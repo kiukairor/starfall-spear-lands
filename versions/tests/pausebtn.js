@@ -1,0 +1,40 @@
+const log = []; let fails = 0;
+const check = (n, ok, x = '') => { log.push(`${ok ? 'PASS' : 'FAIL'} ${n} ${x}`); if (!ok) fails++; };
+setTimeout(() => {
+  try {
+    const b = $('pause-btn');
+    check('hidden on the menu', b.classList.contains('hidden'));
+    localStorage.clear(); $('btn-new').click();
+    for (let i = 0; i < 10 && !$('intro-screen').classList.contains('hidden'); i++) $('intro-next').click();
+    AvatarCreator.finish();
+    updateHud();
+    check('shown in game', !b.classList.contains('hidden'));
+    check('says Pause', b.textContent.includes('Pause') && !b.disabled);
+    b.click(); updateHud();
+    check('click pauses', G.paused && !$('pause-screen').classList.contains('hidden'));
+    check('now says Play', b.textContent.includes('Play'));
+    G.player.vx = 0;
+    b.click(); updateHud();
+    check('click plays again', !G.paused && $('pause-screen').classList.contains('hidden') && b.textContent.includes('Pause'));
+    onKeyPress('p'); check('P pauses', G.paused); onKeyPress('p'); check('P plays', !G.paused);
+    openJournal(); updateHud();
+    check('disabled while the journal is open', b.disabled);
+    b.click(); check('click ignored then', !$('journal-screen').classList.contains('hidden') && $('pause-screen').classList.contains('hidden'));
+    closeJournal(); updateHud();
+    check('enabled again', !b.disabled);
+    R.cam.mode = 'angled'; G.player.invuln = 99;
+    const a0 = G.player.angle, x0 = G.player.x, y0 = G.player.y;
+    input.keys.add('d'); for (let i = 0; i < 20; i++) update(1 / 60); input.keys.delete('d');
+    check('turn steering: D turns on the spot in angled view', Math.abs(G.player.angle - a0) > 0.5 && Math.hypot(G.player.x - x0, G.player.y - y0) < 3, (G.player.angle - a0).toFixed(2));
+    const a1 = G.player.angle;
+    input.keys.add('w'); for (let i = 0; i < 20; i++) update(1 / 60); input.keys.delete('w');
+    const mv = Math.atan2(G.player.y - y0, G.player.x - x0);
+    check('turn steering: W walks where the hero faces', Math.abs(angleDiff(mv, a1)) < 0.2);
+    check('steering toggle', toggleSteering() === 'direct' && toggleSteering() === 'turn');
+    quitToMenu();
+    check('hidden after quitting', b.classList.contains('hidden'));
+    check('no errors', !window.__errs.length, JSON.stringify(window.__errs));
+  } catch (e) { log.push('EXC ' + e.message + ' ' + e.stack); fails++; }
+  log.unshift(fails ? fails + ' FAILED' : 'ALL PASS');
+  const pre = document.createElement('pre'); pre.id = 'testlog'; pre.textContent = log.join('\n'); document.body.appendChild(pre);
+}, 500);

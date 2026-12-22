@@ -1,0 +1,1691 @@
+// Core game simulation: state, planets, input, combat (melee, guns, gadgets), AI, bosses,
+// thieves, raids and day/night. The simulation is 2D (x, y on the ground in px);
+// js/render3d.js draws it in 3D. Planet coordinates start at (0, 0) on every planet.
+
+const G = {
+  prog: null,
+  planet: null,
+  zones: [], // sectors of the current planet
+  player: null,
+  enemies: [],
+  projectiles: [], // enemy shots
+  shots: [], // player shots
+  grenades: [],
+  beams: [], // rail gun beams and other short-lived lines (render only)
+  telegraphs: [], // boss slam warnings
+  pickups: [],
+  running: false,
+  paused: false,
+  modal: false,
+  dialogue: null,
+  time: 0,
+  clock: 0,
+  wasNight: false,
+  spawnT: 0,
+  incomeT: 0,
+  saveT: 0,
+  raidT: 0,
+  raid: null,
+  thiefCd: 0,
+  hitStop: 0,
+  charge: null,
+  drone: null,
+  shieldT: 0,
+  healT: 0,
+  gadgetCd: {},
+  bossCd: 0,
+  currentZone: null,
+  nearShop: null,
+  nearLockedShop: null,
+  nearNpc: null,
+  nearShip: false,
+  nearPoint: null,
+  shopZone: null,
+  arsenal: false,
+  waypoint: null, // { zone }: a terminal the player asked to be guided to
+  grabbed: null, // { w, uses, t }: a weapon taken from an enemy
+  boxes: [], // bonus boxes on this planet (js/bonus.js)
+  bonus: {}, // active bonus timers, e.g. { freeze: 4.2 }
+  roulette: null,
+  kart: null, // js/kart.js
+  shells: [],
+  nearGarage: false,
+};
+
+const ZS = WORLD.zoneSize;
+const ZONE_BY_ID = {};
+let ZONE_GRID = [];
+const COLLIDE_CELL = 200;
+const colliderGrid = new Map();
+
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const angleDiff = (a, b) => Math.abs(((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI);
+
+function seededRandom(seed) {
+  return function () {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- World setup ----------
+
+let DECOR_DEFS = null;
+const FLOWER_COLORS = ['#ff6b8a', '#ffffff', '#ffd23f', '#b98cff', '#ff8a3a'];
+const SHIP_OFFSET = { x: 280, y: 40 };
+
+function addCollider(c) {
+  const key = `${Math.floor(c.x / COLLIDE_CELL)},${Math.floor(c.y / COLLIDE_CELL)}`;
+  if (!colliderGrid.has(key)) colliderGrid.set(key, []);
+  colliderGrid.get(key).push(c);
+}
+
+function blockedAt(x, y, r, tallOnly = false) {
+  const cx = Math.floor(x / COLLIDE_CELL), cy = Math.floor(y / COLLIDE_CELL);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
+      if ((!tallOnly || c.tall) && dist(x, y, c.x, c.y) < c.r + r) return true;
+    }
+  }
+  return false;
+}
+
+function resolveCollision(ent) {
+  const cx = Math.floor(ent.x / COLLIDE_CELL), cy = Math.floor(ent.y / COLLIDE_CELL);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
+      const dx = ent.x - c.x, dy = ent.y - c.y;
+      const d = Math.hypot(dx, dy), min = c.r + ent.r;
+      if (d < min && d > 0.001) {
+        ent.x = c.x + (dx / d) * min;
+        ent.y = c.y + (dy / d) * min;
+      }
+    }
+  }
+}
+
+// Places that must stay free of scenery: quest points of the main story.
+function questSpots(z) {
+  const spots = [];
+  for (const st of MAIN_QUEST) {
+    if (st.zone !== z.id) continue;
+    if (st.dx !== undefined) spots.push([z.cx + st.dx, z.cy + st.dy]);
+    if (st.points) for (const p of st.points) spots.push([z.cx + p[0], z.cy + p[1]]);
+  }
+  return spots;
+}
+
+// Lays out every sector of every planet once: positions, scenery, colliders and hazards.
+function prepareZones() {
+  DECOR_DEFS = buildDecorDefs();
+  ZONES.forEach((z, i) => {
+    ZONE_BY_ID[z.id] = z;
+    z.x0 = z.col * ZS;
+    z.y0 = z.row * ZS;
+    z.cx = z.x0 + ZS / 2;
+    z.cy = z.y0 + ZS / 2;
+    z.killsToConquer = 6 + z.tier * 3;
+    z.maxAlive = 3 + Math.min(z.tier, 5);
+    z.hazards = [];
+    z.decorItems = [];
+    z.colliders = [{ x: z.cx, y: z.cy - 8, r: 48, tall: true }]; // the terminal
+    if (z.outpost) {
+      z.colliders.push({ x: z.cx + SHIP_OFFSET.x, y: z.cy + SHIP_OFFSET.y, r: 105, tall: true });
+      for (const n of NPCS) if (n.zone === z.id) z.colliders.push({ x: z.cx + n.dx, y: z.cy + n.dy, r: 14 });
+    }
+    const spots = questSpots(z);
+    const blocked = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
+
+    const theme = THEMES[z.theme];
+    const rnd = seededRandom(1234 + i * 97);
+    const clearR = z.outpost ? 360 : 190;
+    const all = Object.keys(theme.decor);
+    const total = all.reduce((s, k) => s + theme.decor[k], 0);
+
+    // Lakes and lava pools first, so they get room and stay inside their sector.
+    for (const kind of all.filter(k => DECOR_DEFS[k].hazard)) {
+      const def = DECOR_DEFS[kind];
+      const want = Math.max(1, Math.round((theme.decor[kind] / total) * 26));
+      for (let n = 0, made = 0; n < 60 && made < want; n++) {
+        const size = 0.75 + rnd() * 0.6;
+        const r = def.hazardRadius * size;
+        const x = z.x0 + r + 30 + rnd() * (ZS - 2 * r - 60);
+        const y = z.y0 + r + 30 + rnd() * (ZS - 2 * r - 60);
+        if (dist(x, y, z.cx, z.cy) < clearR + r) continue;
+        if (spots.some(s => dist(x, y, s[0], s[1]) < r + 130)) continue;
+        if (z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + r + 50)) continue;
+        z.decorItems.push({ x, y, kind, size, rot: rnd() * TAU, color: '#ffffff' });
+        z.hazards.push({ x, y, r, kind: def.hazard, depth: (def.depth || 0) * (0.85 + size * 0.15) });
+        made++;
+      }
+    }
+
+    const kinds = all.filter(k => !DECOR_DEFS[k].hazard);
+    const ktotal = kinds.reduce((s, k) => s + theme.decor[k], 0);
+    let placed = 0;
+    for (let n = 0; n < 260 && placed < 80 && kinds.length; n++) {
+      let roll = rnd() * ktotal, kind = kinds[0];
+      for (const k of kinds) { roll -= theme.decor[k]; if (roll <= 0) { kind = k; break; } }
+      const def = DECOR_DEFS[kind];
+      const size = 0.75 + rnd() * 0.6;
+      const x = z.x0 + 50 + rnd() * (ZS - 100);
+      const y = z.y0 + 50 + rnd() * (ZS - 100);
+      if (dist(x, y, z.cx, z.cy) < clearR) continue;
+      if (spots.some(s => dist(x, y, s[0], s[1]) < 120)) continue;
+      const solid = def.collide * size;
+      if (solid && blocked(x, y, solid + 30)) continue;
+      if (z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + solid + 18)) continue;
+      z.decorItems.push({ x, y, kind, size, rot: rnd() * TAU, color: FLOWER_COLORS[Math.floor(rnd() * FLOWER_COLORS.length)] });
+      if (solid) z.colliders.push({ x, y, r: solid, tall: !!def.tall });
+      placed++;
+    }
+  });
+}
+
+// Depth of water (metres) at a point: 0 on dry land, rising smoothly from the shore to the middle.
+function waterDepthAt(x, y, z = zoneAt(x, y)) {
+  let depth = 0;
+  for (const h of z.hazards) {
+    if (h.kind !== 'water') continue;
+    const r = dist(x, y, h.x, h.y);
+    if (r >= h.r) continue;
+    const k = Math.min(1, (1 - r / h.r) / 0.65);
+    depth = Math.max(depth, h.depth * k * k * (3 - 2 * k));
+  }
+  return depth;
+}
+
+const SWIM_DEPTH = 0.9; // deeper than this you swim: slow, and no attacks
+const DROWN_DEPTH = 1.35; // deeper than this your head is under water
+const BREATH = 6; // seconds you can stay under water
+
+function outpostOf(planetId) { return ZONE_BY_ID[PLANET_BY_ID[planetId].outpost]; }
+
+function shipPos() {
+  const o = outpostOf(G.planet.id);
+  return { x: o.cx + SHIP_OFFSET.x, y: o.cy + SHIP_OFFSET.y };
+}
+
+// Switch the simulation to another planet. The renderer rebuilds its scene in buildWorld().
+function loadPlanet(id) {
+  const planet = PLANET_BY_ID[id];
+  G.planet = planet;
+  G.prog.planet = id;
+  WORLD.cols = planet.cols;
+  WORLD.rows = planet.rows;
+  WORLD.width = planet.cols * ZS;
+  WORLD.height = planet.rows * ZS;
+  G.zones = ZONES.filter(z => z.planet === id);
+  ZONE_GRID = [];
+  for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
+  colliderGrid.clear();
+  for (const z of G.zones) for (const c of z.colliders) addCollider(c);
+  G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = [];
+  G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
+  G.kart = null; G.shells = []; G.roulette = null; G.grabbed = null;
+  G.currentZone = null;
+  G.player = makePlayer();
+  spawnBoxes();
+  buildWorld(planet);
+}
+
+function zoneAt(x, y) {
+  const c = clamp(Math.floor(x / ZS), 0, WORLD.cols - 1);
+  const r = clamp(Math.floor(y / ZS), 0, WORLD.rows - 1);
+  return ZONE_GRID[r][c];
+}
+
+function distToZone(z, x, y) {
+  const dx = Math.max(z.x0 - x, 0, x - (z.x0 + ZS));
+  const dy = Math.max(z.y0 - y, 0, y - (z.y0 + ZS));
+  return Math.hypot(dx, dy);
+}
+
+function distToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+
+// ---------- Day / night ----------
+
+function nightAmount() {
+  if (G.planet && G.planet.alwaysNight) return 1;
+  const c = G.clock % DAY_CYCLE.length;
+  if (c < DAY_CYCLE.duskStart) return 0;
+  if (c < DAY_CYCLE.nightStart) return (c - DAY_CYCLE.duskStart) / (DAY_CYCLE.nightStart - DAY_CYCLE.duskStart);
+  if (c < DAY_CYCLE.dawnStart) return 1;
+  return 1 - (c - DAY_CYCLE.dawnStart) / (DAY_CYCLE.length - DAY_CYCLE.dawnStart);
+}
+const isNight = () => nightAmount() >= 0.5;
+
+function clockLabel() {
+  if (G.planet.alwaysNight) return '🌑 Eternal night';
+  const c = G.clock % DAY_CYCLE.length;
+  if (c < DAY_CYCLE.duskStart) return `☀️ Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
+  if (c < DAY_CYCLE.nightStart) return '🌇 Dusk';
+  if (c < DAY_CYCLE.dawnStart) return `🌙 Night · dawn in ${Math.ceil(DAY_CYCLE.dawnStart - c)}s`;
+  return '🌅 Dawn';
+}
+
+function updateDayNight(dt) {
+  G.clock += dt;
+  if (G.planet.alwaysNight) return;
+  const night = isNight();
+  if (night !== G.wasNight) {
+    G.wasNight = night;
+    if (night) banner('🌙 Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
+    else banner('☀️ Dawn breaks', 'The night creatures burn away in the sunlight');
+  }
+  if (nightAmount() < 0.3) {
+    for (const e of G.enemies) {
+      if (e.night && !e.dead) { e.dead = true; burst(e.x, e.y, '#555555', 12); }
+    }
+  }
+}
+
+// ---------- Input ----------
+
+const input = { keys: new Set(), dragging: false, lastX: 0 };
+
+// Keys are read by physical position (e.code), named after the QWERTY layout, so WASD,
+// Q and 1-9 work the same on AZERTY, QWERTZ and other keyboards.
+const CODE_NAMES = {
+  Space: ' ', ShiftLeft: 'shift', ShiftRight: 'shift', Escape: 'escape', Enter: 'enter', NumpadEnter: 'enter', Tab: 'tab',
+  ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright',
+};
+function physicalKey(e) {
+  const c = e.code || '';
+  if (c.startsWith('Key')) return c.slice(3).toLowerCase();
+  if (c.startsWith('Digit')) return c.slice(5);
+  if (/^Numpad\d$/.test(c)) return c.slice(-1);
+  return CODE_NAMES[c] || (e.key || '').toLowerCase();
+}
+
+// The letter printed on the user's keyboard for a physical key (e.g. Q is "A" on AZERTY).
+let KEY_LAYOUT = null;
+if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+  navigator.keyboard.getLayoutMap().then(m => { KEY_LAYOUT = m; if (typeof refreshHelp === 'function') refreshHelp(); }).catch(() => {});
+}
+function keyLabel(k) {
+  if (k.length === 1 && k >= 'a' && k <= 'z') return ((KEY_LAYOUT && KEY_LAYOUT.get('Key' + k.toUpperCase())) || k).toUpperCase();
+  return { ' ': 'SPACE', shift: 'Shift', escape: 'Esc', tab: 'Tab', enter: 'Enter' }[k] || k.toUpperCase();
+}
+const K = keyLabel;
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = physicalKey(e);
+  if (!e.repeat) onKeyPress(k, (e.key || '').toLowerCase());
+  input.keys.add(k);
+  if (G.running && [' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+});
+window.addEventListener('keyup', e => input.keys.delete(physicalKey(e)));
+window.addEventListener('blur', () => { input.keys.clear(); input.dragging = false; });
+
+const gameCanvas = document.getElementById('game');
+gameCanvas.addEventListener('mousedown', e => { input.dragging = true; input.lastX = e.clientX; });
+window.addEventListener('mouseup', () => { input.dragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!input.dragging || !G.running || G.paused) return;
+  rotateCamera((e.clientX - input.lastX) * 0.006);
+  input.lastX = e.clientX;
+});
+gameCanvas.addEventListener('wheel', e => {
+  if (!G.running) return;
+  e.preventDefault();
+  zoomCamera(e.deltaY > 0 ? 1.1 : 0.9);
+}, { passive: false });
+gameCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+const held = (...keys) => keys.some(k => input.keys.has(k));
+
+function onKeyPress(k, printed = k) {
+  if (k === 'm' || printed === 'm') { toggleMute(); return; }
+  if (!G.running) return;
+  if (G.dialogue) {
+    if (k === ' ' || k === 'enter' || k === 'e') advanceDialogue();
+    return;
+  }
+  if (G.modal) {
+    if (k === 'enter') $('modal-btn').click();
+    return;
+  }
+  if (G.starMap) {
+    starMapKey(k);
+    return;
+  }
+  if (G.shopZone) {
+    if (k === 'e' || k === 'escape') closeShop();
+    return;
+  }
+  if (G.arsenal) {
+    if (k === 'tab' || k === 'escape') closeArsenal();
+    return;
+  }
+  if (G.journal) {
+    if (k === 'j' || k === 'escape') closeJournal();
+    return;
+  }
+  if (k === 'j' && !G.warping) { if (G.paused) togglePause(false); openJournal(); return; }
+  if (k === 'escape') { togglePause(); return; }
+  if (k === 'tab' && !G.paused && !G.warping) { openArsenal(); return; }
+  if (G.paused || G.warping) return;
+  if (G.kart) {
+    if (k === 'e') exitKart();
+    else if (k === ' ') throwShell();
+    else if (k === 'f') useGadget();
+    else if (k === 'c') cycleCamera();
+    else if (k === 'h') drinkPotion();
+    return;
+  }
+  if (k === 'e') interact();
+  else if (k === 'g') grabAction();
+  else if (k === 'q') cycleWeapon();
+  else if (k >= '1' && k <= '9') equipIndex(Number(k) - 1);
+  else if (k === 'h') drinkPotion();
+  else if (k === 'f') useGadget();
+  else if (k === 't') cycleGadget();
+  else if (k === 'shift') dash();
+  else if (k === 'c') cycleCamera();
+}
+
+function interact() {
+  if (G.nearNpc) {
+    sfx('ui');
+    storyOnTalk(G.nearNpc.id);
+  } else if (G.nearPoint) {
+    startActivation(G.nearPoint);
+  } else if (G.nearGarage) {
+    startKart(Infinity, true);
+  } else if (G.nearShip) {
+    sfx('ui');
+    if (!storyOnShip()) openStarMap();
+  } else if (G.nearShop) {
+    sfx('ui');
+    openShop(G.nearShop);
+  }
+}
+
+function togglePause(force) {
+  const pause = force === undefined ? !G.paused : force;
+  G.paused = pause;
+  if (pause) {
+    const st = G.prog.story;
+    setText($('pause-story'), `${chapterOf(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
+    showScreen('pause-screen');
+  } else hideScreen('pause-screen');
+}
+
+// ---------- Lifecycle ----------
+
+function maxHp() {
+  return PLAYER.baseHp + G.prog.maxHpLevel * PLAYER.hpPerLevel;
+}
+
+function makePlayer() {
+  const ship = shipPos();
+  return {
+    x: ship.x - 120, y: ship.y + 150, r: PLAYER.radius,
+    angle: -Math.PI / 2, hp: maxHp(),
+    atkT: -1, atkCd: 0, hitSet: new Set(), hand: 0, smashed: false, recoil: 0,
+    dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
+    kbx: 0, kby: 0, invuln: 0, hazardT: 0, slowT: 0, dotT: 0, dotDps: 0,
+    depth: 0, breath: BREATH, drownT: 0, splashT: 0,
+  };
+}
+
+function startGame(prog) {
+  G.prog = prog;
+  G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
+  G.time = 0; G.clock = 0; G.wasNight = false;
+  G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0; G.bonus = {};
+  R.cam.ready = false;
+  R.cam.yaw = -Math.PI / 2;
+  R.particles.length = 0;
+  R.floaters.length = 0;
+  loadPlanet(prog.planet);
+  showScreen('hud');
+  startMusic();
+  if (prog.story.step === 0 && prog.kills === 0) {
+    setTimeout(() => toast('Move with WASD and attack with SPACE. Press C to change the camera.', '#ffe9a8'), 1500);
+    setTimeout(() => toast('Follow the cyan arrow to your next objective. Press E to talk.', '#5ff0ff'), 5500);
+  }
+  const step = currentStep();
+  if (prog.story.step > 0) toast(`Objective: ${step.text}`, '#5ff0ff');
+}
+
+function saveGame() {
+  if (G.prog) writeSave(G.prog);
+}
+
+function quitToMenu() {
+  saveGame();
+  G.running = false;
+  G.paused = false;
+  hideScreen('pause-screen');
+  hideScreen('hud');
+  R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  stopMusic();
+  showMenu();
+}
+
+// Fly to another planet: the UI plays the warp effect, then the world is rebuilt.
+function travelTo(planetId) {
+  if (G.warping) return;
+  G.warping = true;
+  saveGame();
+  sfx('warp');
+  playWarp(PLANET_BY_ID[planetId].name, () => {
+    loadPlanet(planetId);
+    R.cam.ready = false;
+    G.warping = false;
+    banner(G.planet.name, G.planet.desc);
+    startMusic();
+    storyOnArrive(planetId);
+    saveGame();
+  });
+}
+
+// ---------- Weapons, gadgets and items ----------
+
+function currentWeapon() { return G.grabbed ? G.grabbed.w : WEAPONS[G.prog.equipped]; }
+
+// The hotbar holds up to 9 weapons, selected with 1-9 or cycled with Q.
+const HOTBAR_SIZE = 9;
+function hotbar() { return G.prog.hotbar.length ? G.prog.hotbar : G.prog.weapons; }
+
+function equipWeapon(id, announce = true) {
+  if (!id || !G.prog.weapons.includes(id)) return;
+  if (id === G.prog.equipped && !G.grabbed) return;
+  if (G.grabbed) dropGrabbed();
+  G.prog.equipped = id;
+  G.player.atkT = -1;
+  if (announce) toast(`Equipped ${WEAPONS[id].name}`);
+  sfx('ui');
+}
+
+function equipIndex(i) { equipWeapon(hotbar()[i]); }
+
+function cycleWeapon() {
+  const list = hotbar();
+  equipWeapon(list[(list.indexOf(G.prog.equipped) + 1) % list.length]);
+}
+
+function toggleHotbar(id) {
+  const bar = G.prog.hotbar;
+  const i = bar.indexOf(id);
+  if (i >= 0) { if (bar.length > 1) bar.splice(i, 1); }
+  else if (bar.length < HOTBAR_SIZE) bar.push(id);
+  else { toast(`The hotbar is full (${HOTBAR_SIZE}). Remove a weapon first.`, '#ff8a7a'); return; }
+  sortHotbar();
+  saveGame();
+}
+
+function sortHotbar() {
+  G.prog.hotbar.sort((a, b) => G.prog.weapons.indexOf(a) - G.prog.weapons.indexOf(b));
+}
+
+const CLASS_ORDER = { spear: 0, blade: 1, daggers: 2, axe: 3, hammer: 4, gun: 5 };
+function sortWeapons() {
+  G.prog.weapons.sort((a, b) => CLASS_ORDER[WEAPONS[a].cls] - CLASS_ORDER[WEAPONS[b].cls] || WEAPONS[a].tier - WEAPONS[b].tier || WEAPONS[a].price - WEAPONS[b].price);
+}
+
+function grantWeapon(id, announce = true) {
+  if (G.prog.weapons.includes(id)) return false;
+  G.prog.weapons.push(id);
+  sortWeapons();
+  if (G.prog.hotbar.length < HOTBAR_SIZE) { G.prog.hotbar.push(id); sortHotbar(); }
+  if (announce) {
+    const slot = G.prog.hotbar.indexOf(id);
+    toast(`New weapon: ${WEAPONS[id].name}! ${slot >= 0 ? `Press ${slot + 1} to equip it.` : `Press ${K('tab')} to open your arsenal.`}`, '#7fe0ff');
+    sfx('pickup');
+  }
+  saveGame();
+  return true;
+}
+
+function grantGadget(id) {
+  const prog = G.prog;
+  if (prog.gadgets.includes(id)) return false;
+  prog.gadgets.push(id);
+  prog.gadget = id;
+  toast(`New gadget: ${GADGETS[id].icon} ${GADGETS[id].name}. Press F to use it.`, '#7fe0ff');
+  saveGame();
+  return true;
+}
+
+function cycleGadget() {
+  const list = G.prog.gadgets;
+  if (!list.length) return;
+  G.prog.gadget = list[(list.indexOf(G.prog.gadget) + 1) % list.length];
+  toast(`Gadget: ${GADGETS[G.prog.gadget].icon} ${GADGETS[G.prog.gadget].name}`);
+  sfx('ui');
+}
+
+// Gadget damage grows with the danger of the planet you are on.
+function gadgetPower() { return 1 + 0.3 * Math.max(...G.zones.map(z => z.tier)); }
+
+function useGadget() {
+  const prog = G.prog;
+  const id = prog.gadget;
+  if (!id) { toast('No gadget yet. Gadgets come from the story and from shops.', '#ff8a7a'); return; }
+  const gd = GADGETS[id];
+  if ((G.gadgetCd[id] || 0) > 0) { toast(`${gd.name} recharging: ${Math.ceil(G.gadgetCd[id])}s`, '#ff8a7a'); return; }
+  G.gadgetCd[id] = gd.cooldown;
+  const p = G.player;
+  const pow = gadgetPower();
+  if (id === 'frag_grenade') {
+    const target = gunTarget(p, 360, 1.0);
+    const tx = target ? target.x : p.x + Math.cos(p.angle) * 260;
+    const ty = target ? target.y : p.y + Math.sin(p.angle) * 260;
+    const t = 0.8;
+    G.grenades.push({ x: p.x, y: p.y, h: 1.4, vx: (tx - p.x) / t, vy: (ty - p.y) / t, vh: 6, t, damage: Math.round(gd.damage * pow), aoe: gd.aoe });
+    sfx('swing');
+  } else if (id === 'nano_heal') {
+    G.healT = gd.duration;
+    toast('Nanites are repairing you', '#6bff8a');
+    sfx('pickup');
+  } else if (id === 'gravity_pulse') {
+    const w = { damage: Math.round(gd.damage * pow), knockback: 900, stun: gd.stun };
+    for (const e of G.enemies) {
+      if (e.dead || e.spawnT > 0) continue;
+      const d = dist(p.x, p.y, e.x, e.y);
+      if (d < gd.aoe + e.r) damageEnemy(e, w, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1));
+    }
+    R.rings.push({ x: p.x, y: p.y, r: 0, max: gd.aoe, life: 0.45, color: '#8a6aff' });
+    shakeCamera(10);
+    sfx('boom');
+  } else if (id === 'combat_drone') {
+    G.drone = { t: gd.duration, x: p.x, y: p.y, shootT: 0.3, a: 0 };
+    toast('Combat drone deployed', '#7fe0ff');
+    sfx('charge');
+  } else if (id === 'energy_shield') {
+    G.shieldT = gd.duration;
+    sfx('charge');
+  }
+}
+
+function drinkPotion() {
+  const p = G.player;
+  if (G.prog.potions <= 0) { toast('No medkits left. Buy some at a terminal.', '#ff8a7a'); return; }
+  if (p.hp >= maxHp()) return;
+  G.prog.potions--;
+  p.hp = Math.min(maxHp(), p.hp + ECONOMY.potionHeal);
+  floater(p.x, p.y, `+${ECONOMY.potionHeal}`, '#6bff8a');
+  burst(p.x, p.y, '#6bff8a', 14);
+  sfx('pickup');
+}
+
+function dash() {
+  const p = G.player;
+  if (p.dashCd > 0 || p.depth >= SWIM_DEPTH) return;
+  p.dashX = Math.cos(p.angle);
+  p.dashY = Math.sin(p.angle);
+  p.dashT = PLAYER.dashTime;
+  p.dashCd = PLAYER.dashCooldown;
+  sfx('dash');
+}
+
+// ---------- Player ----------
+
+function attackDuration(w) {
+  switch (w.cls) {
+    case 'spear': return clamp(w.cooldown * 0.7, 0.14, 0.3);
+    case 'blade': case 'daggers': return clamp(w.cooldown * 0.8, 0.15, 0.32);
+    case 'axe': return 0.42;
+    case 'hammer': return clamp(w.cooldown * 0.75, 0.45, 0.7);
+    default: return 0.14;
+  }
+}
+
+// 0..1 progress of the current attack animation.
+function attackPhase(p, w) { return p.atkT < 0 ? -1 : p.atkT / attackDuration(w); }
+
+function spearExtension(p, w) {
+  if (p.atkT < 0) return 0;
+  const t = p.atkT / attackDuration(w);
+  return t < 0.35 ? Math.sqrt(t / 0.35) : 1 - (t - 0.35) / 0.65;
+}
+
+function meleeReach(w) {
+  if (w.cls === 'spear') return spearGeometry(w, 1).tip + 30;
+  if (w.cls === 'hammer') return w.reach + w.aoe;
+  return w.reach + 20;
+}
+
+// Turn toward the best enemy in front of the hero, so keyboard aiming feels fair.
+function autoAim(p, w) {
+  const reach = meleeReach(w);
+  let best = null, bestScore = Infinity;
+  for (const e of G.enemies) {
+    if (e.dead || e.spawnT > 0) continue;
+    const d = dist(p.x, p.y, e.x, e.y);
+    if (d > reach + e.r) continue;
+    const diff = angleDiff(p.angle, Math.atan2(e.y - p.y, e.x - p.x));
+    if (diff > PLAYER.autoAimAngle) continue;
+    const score = d * (1 + diff);
+    if (score < bestScore) { bestScore = score; best = e; }
+  }
+  if (best) p.angle = Math.atan2(best.y - p.y, best.x - p.x);
+}
+
+// Closest enemy inside the cone in front of the hero.
+function gunTarget(p, range, cone = PLAYER.gunAimAngle) {
+  let best = null, bestScore = Infinity;
+  for (const e of G.enemies) {
+    if (e.dead || e.spawnT > 0) continue;
+    const d = dist(p.x, p.y, e.x, e.y);
+    if (d > range) continue;
+    const diff = angleDiff(p.angle, Math.atan2(e.y - p.y, e.x - p.x));
+    if (diff > cone) continue;
+    const score = d * (1 + 2 * diff);
+    if (score < bestScore) { bestScore = score; best = e; }
+  }
+  return best;
+}
+
+function updatePlayer(dt) {
+  const p = G.player;
+  if (G.kart) {
+    updateKart(dt);
+    const zone = zoneAt(p.x, p.y);
+    if (G.prog.owned[zone.id] && !(G.raid && G.raid.zone === zone)) p.hp = Math.min(maxHp(), p.hp + PLAYER.regenInOwnedLand * dt);
+    return;
+  }
+  updateGrabbed();
+  const w = currentWeapon();
+  const fwd = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0);
+  const side = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
+  const busy = p.atkT >= 0 && !isRanged(w);
+  let mx = 0, my = 0;
+  if (R.cam.mode === 'behind') {
+    // Tank controls: A/D turn, W/S walk forward/back.
+    if (!busy) p.angle += side * PLAYER.turnSpeed * dt;
+    const k = fwd < 0 ? 0.6 : 1;
+    mx = Math.cos(p.angle) * fwd * k;
+    my = Math.sin(p.angle) * fwd * k;
+  } else {
+    // Camera-relative movement; the hero turns to face where they walk.
+    const f = cameraForward();
+    mx = f.x * fwd - f.y * side;
+    my = f.y * fwd + f.x * side;
+    const len = Math.hypot(mx, my);
+    if (len) {
+      mx /= len; my /= len;
+      if (!busy) p.angle = lerpAngle(p.angle, Math.atan2(my, mx), 1 - Math.pow(0.00002, dt));
+    }
+  }
+  if (held('z')) rotateCamera(-1.8 * dt); // physical Z/X (W/X on AZERTY)
+  if (held('x')) rotateCamera(1.8 * dt);
+
+  const zone = zoneAt(p.x, p.y);
+  let speed = PLAYER.speed;
+  p.hazardT -= dt;
+  for (const h of zone.hazards) {
+    if (h.kind === 'lava' && p.hazardT <= 0 && dist(p.x, p.y, h.x, h.y) < h.r) { p.hazardT = 0.5; hurtPlayer(8, h.x, h.y); }
+  }
+  updateWater(p, zone, dt);
+  speed *= 1 - 0.55 * Math.min(1, p.depth / SWIM_DEPTH);
+  if (bonusActive('star')) speed *= 1.35;
+  if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
+  if (p.dotT > 0) { p.dotT -= dt; p.hp -= p.dotDps * dt; if (p.hp <= 0 && !G.modal) playerDied(); }
+
+  p.dashCd -= dt;
+  if (p.dashT > 0) {
+    p.dashT -= dt;
+    p.x += p.dashX * PLAYER.dashSpeed * dt;
+    p.y += p.dashY * PLAYER.dashSpeed * dt;
+  } else {
+    const slow = busy ? 0.55 : p.atkT >= 0 ? 0.8 : 1;
+    p.x += mx * speed * slow * dt;
+    p.y += my * speed * slow * dt;
+  }
+  p.x += p.kbx * dt; p.y += p.kby * dt;
+  const damp = Math.pow(0.001, dt);
+  p.kbx *= damp; p.kby *= damp;
+  resolveCollision(p);
+  p.x = clamp(p.x, p.r, WORLD.width - p.r);
+  p.y = clamp(p.y, p.r, WORLD.height - p.r);
+
+  p.atkCd -= dt;
+  p.recoil = Math.max(0, p.recoil - dt * 6);
+  if (held(' ') && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
+  if (p.atkT >= 0) {
+    p.atkT += dt;
+    if (p.atkT > attackDuration(w)) p.atkT = -1;
+    else meleeHits(p, w);
+  }
+
+  p.invuln -= dt;
+  G.shieldT = Math.max(0, G.shieldT - dt);
+  if (G.healT > 0) {
+    G.healT -= dt;
+    p.hp = Math.min(maxHp(), p.hp + (GADGETS.nano_heal.heal / GADGETS.nano_heal.duration) * dt);
+  }
+  for (const id in G.gadgetCd) G.gadgetCd[id] -= dt;
+  const raided = G.raid && G.raid.zone === zone;
+  if (G.prog.owned[zone.id] && !raided) p.hp = Math.min(maxHp(), p.hp + PLAYER.regenInOwnedLand * dt);
+}
+
+// Wading, swimming and drowning.
+function updateWater(p, zone, dt) {
+  const was = p.depth;
+  p.depth = waterDepthAt(p.x, p.y, zone);
+  if (was < 0.15 && p.depth >= 0.15) { burst(p.x, p.y, '#bfe8ff', 14, 0.1); sfx('splash'); }
+  if (p.depth > 0.1) {
+    p.splashT -= dt;
+    const moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright');
+    if (moving && p.splashT <= 0) {
+      p.splashT = 0.22;
+      puff(p.x, p.y, '#dff4ff', 0.02);
+      R.rings.push({ x: p.x, y: p.y, r: 4, max: 34, life: 0.5, color: '#bfe8ff' });
+    }
+  }
+  if (p.depth > DROWN_DEPTH) {
+    if (p.breath === BREATH) toast('You are under water! Swim back to the shore before you run out of air.', '#8fd8ff');
+    p.breath = Math.max(0, p.breath - dt);
+    if (Math.random() < 0.2) puff(p.x + rand(-8, 8), p.y + rand(-8, 8), '#ffffff', 0.05);
+    if (p.breath <= 0) {
+      p.drownT -= dt;
+      if (p.drownT <= 0) {
+        p.drownT = 0.6;
+        p.hp -= 7;
+        floater(p.x, p.y, '-7 🫧', '#8fd8ff');
+        hurtFlash();
+        sfx('hurt', 0.5);
+        if (p.hp <= 0) playerDied();
+      }
+    }
+  } else {
+    p.breath = Math.min(BREATH, p.breath + dt * 2.5);
+  }
+}
+
+function startAttack(p, w) {
+  p.atkT = 0;
+  p.atkCd = w.cooldown;
+  p.hitSet.clear();
+  p.smashed = false;
+  p.swingId = (p.swingId || 0) + 1;
+  if (G.grabbed) useGrabbed();
+  if (isRanged(w)) { fireGun(p, w); return; }
+  autoAim(p, w);
+  if (w.cls === 'daggers') p.hand ^= 1;
+  sfx(w.cls === 'hammer' ? 'heavy' : 'swing');
+}
+
+function meleeHits(p, w) {
+  if (w.cls === 'spear') return checkSpearHits(p, w);
+  const t = attackPhase(p, w);
+  const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+  if (w.cls === 'hammer') {
+    if (p.smashed || t < 0.55) return;
+    p.smashed = true;
+    const cx = p.x + cos * w.reach, cy = p.y + sin * w.reach;
+    for (const e of G.enemies) {
+      if (e.dead || e.spawnT > 0) continue;
+      const d = dist(cx, cy, e.x, e.y);
+      if (d < w.aoe + e.r) damageEnemy(e, w, (e.x - p.x) / (dist(p.x, p.y, e.x, e.y) || 1), (e.y - p.y) / (dist(p.x, p.y, e.x, e.y) || 1));
+    }
+    R.rings.push({ x: cx, y: cy, r: 0, max: w.aoe, life: 0.35, color: w.glow });
+    burst(cx, cy, w.glow, 16, 0.2);
+    shakeCamera(10);
+    sfx('boom');
+    return;
+  }
+  // Arc swing: hit everyone in the cone during the middle of the swing.
+  if (t < 0.25 || t > 0.8) return;
+  for (const e of G.enemies) {
+    if (e.dead || e.spawnT > 0 || p.hitSet.has(e)) continue;
+    const d = dist(p.x, p.y, e.x, e.y);
+    if (d > w.reach + e.r) continue;
+    if (angleDiff(p.angle, Math.atan2(e.y - p.y, e.x - p.x)) > w.arc / 2) continue;
+    p.hitSet.add(e);
+    damageEnemy(e, w, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1), true);
+  }
+}
+
+function checkSpearHits(p, w) {
+  const ext = spearExtension(p, w);
+  if (ext < 0.3) return;
+  const { tip } = spearGeometry(w, ext);
+  const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+  const ox = p.x - sin * SPEAR_SIDE, oy = p.y + cos * SPEAR_SIDE;
+  const ax = ox + cos * 8, ay = oy + sin * 8;
+  const bx = ox + cos * tip, by = oy + sin * tip;
+  for (const e of G.enemies) {
+    if (e.dead || e.spawnT > 0 || p.hitSet.has(e)) continue;
+    if (distToSegment(e.x, e.y, ax, ay, bx, by) < e.r + w.width / 2) {
+      p.hitSet.add(e);
+      damageEnemy(e, w, cos, sin, true);
+    }
+  }
+}
+
+function fireGun(p, w) {
+  const target = gunTarget(p, w.range);
+  if (target) p.angle = Math.atan2(target.y - p.y, target.x - p.x);
+  p.recoil = 1;
+  const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+  // Muzzle: in front of the right hand.
+  const mx = p.x + cos * 34 - sin * 9, my = p.y + sin * 34 + cos * 9;
+  burst(mx, my, w.color, 3, 1.3);
+  R.flashes.push({ x: mx, y: my, life: 0.06, color: w.color });
+  if (w.kind === 'rail') {
+    const ex = mx + cos * w.range, ey = my + sin * w.range;
+    let end = w.range;
+    for (let s = 20; s < w.range; s += 20) if (blockedAt(mx + cos * s, my + sin * s, 2, true)) { end = s; break; }
+    for (const e of G.enemies) {
+      if (e.dead || e.spawnT > 0) continue;
+      const along = (e.x - mx) * cos + (e.y - my) * sin;
+      if (along < 0 || along > end) continue;
+      if (distToSegment(e.x, e.y, mx, my, ex, ey) < e.r + 10) damageEnemy(e, w, cos, sin);
+    }
+    G.beams.push({ x1: mx, y1: my, x2: mx + cos * end, y2: my + sin * end, life: 0.18, max: 0.18, color: w.color });
+    shakeCamera(5);
+    sfx('rail');
+    return;
+  }
+  const n = w.pellets || 1;
+  for (let i = 0; i < n; i++) {
+    const spread = w.spread || 0;
+    const a = p.angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : rand(-spread, spread) / 2);
+    const speed = w.speed * (n > 1 ? rand(0.9, 1.1) : 1);
+    G.shots.push({ x: mx, y: my, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: w.range / w.speed, w, pierce: w.pierce || 0, hit: new Set(),
+      color: w.color, kind: w.kind });
+  }
+  sfx(w.kind === 'shotgun' ? 'shotgun' : w.kind === 'launcher' ? 'launch' : w.kind === 'bow' ? 'swing' : 'laser');
+}
+
+function explode(x, y, radius, w, color) {
+  for (const e of G.enemies) {
+    if (e.dead || e.spawnT > 0) continue;
+    const d = dist(x, y, e.x, e.y);
+    if (d < radius + e.r) damageEnemy(e, w, (e.x - x) / (d || 1), (e.y - y) / (d || 1));
+  }
+  R.rings.push({ x, y, r: 0, max: radius, life: 0.4, color });
+  burst(x, y, color, 26, 0.6);
+  burst(x, y, '#ffffff', 8, 0.6);
+  R.flashes.push({ x, y, life: 0.12, color, big: true });
+  shakeCamera(9);
+  sfx('boom');
+}
+
+function updateShots(dt) {
+  for (const s of G.shots) {
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.life -= dt;
+    const blocked = blockedAt(s.x, s.y, 3, true);
+    if (blocked || s.life <= 0) {
+      if (s.w.aoe) explode(s.x, s.y, s.w.aoe, s.w, s.color);
+      else if (blocked) burst(s.x, s.y, s.color, 4, 1.2);
+      s.life = 0;
+      continue;
+    }
+    for (const e of G.enemies) {
+      if (e.dead || e.spawnT > 0 || s.hit.has(e)) continue;
+      if (dist(s.x, s.y, e.x, e.y) > e.r + 7) continue;
+      if (s.w.aoe) { explode(s.x, s.y, s.w.aoe, s.w, s.color); s.life = 0; break; }
+      s.hit.add(e);
+      const sp = Math.hypot(s.vx, s.vy) || 1;
+      damageEnemy(e, s.w, s.vx / sp, s.vy / sp);
+      if (s.pierce-- <= 0) { s.life = 0; break; }
+    }
+  }
+  G.shots = G.shots.filter(s => s.life > 0);
+
+  for (const g of G.grenades) {
+    g.t -= dt;
+    g.x += g.vx * dt; g.y += g.vy * dt;
+    g.vh -= 18 * dt; g.h = Math.max(0.15, g.h + g.vh * dt);
+    if (g.t <= 0) explode(g.x, g.y, g.aoe, { damage: g.damage, knockback: 500 }, '#ffb040');
+  }
+  G.grenades = G.grenades.filter(g => g.t > 0);
+
+  for (const b of G.beams) b.life -= dt;
+  G.beams = G.beams.filter(b => b.life > 0);
+
+  const d = G.drone;
+  if (d) {
+    const p = G.player;
+    d.t -= dt;
+    d.a += dt * 1.6;
+    d.x += (p.x + Math.cos(d.a) * 55 - d.x) * Math.min(1, dt * 5);
+    d.y += (p.y + Math.sin(d.a) * 55 - d.y) * Math.min(1, dt * 5);
+    d.shootT -= dt;
+    if (d.shootT <= 0) {
+      const gd = GADGETS.combat_drone;
+      let best = null, bd = 420;
+      for (const e of G.enemies) {
+        if (e.dead || e.spawnT > 0) continue;
+        const dd = dist(d.x, d.y, e.x, e.y);
+        if (dd < bd) { bd = dd; best = e; }
+      }
+      if (best) {
+        d.shootT = gd.rate;
+        const a = Math.atan2(best.y - d.y, best.x - d.x);
+        const w = { damage: Math.round(gd.damage * gadgetPower()), knockback: 40, range: 420, speed: 900 };
+        G.shots.push({ x: d.x, y: d.y, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: 0.5, w, pierce: 0, hit: new Set(), color: '#5ff0ff', kind: 'pistol' });
+        sfx('laser', 0.4);
+      }
+    }
+    if (d.t <= 0) { burst(d.x, d.y, '#5ff0ff', 12, 1.6); G.drone = null; }
+  }
+}
+
+function hurtPlayer(dmg, fromX, fromY) {
+  const p = G.player;
+  if (p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping) return false;
+  if (bonusActive('star')) return false;
+  if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
+  if (G.shieldT > 0) {
+    p.invuln = 0.25;
+    floater(p.x, p.y, 'Blocked', '#5ff0ff');
+    burst(p.x, p.y, '#5ff0ff', 6, 1.2);
+    return false;
+  }
+  p.hp -= dmg;
+  p.invuln = PLAYER.invulnTime;
+  const d = dist(fromX, fromY, p.x, p.y) || 1;
+  p.kbx += ((p.x - fromX) / d) * 260;
+  p.kby += ((p.y - fromY) / d) * 260;
+  shakeCamera(8);
+  floater(p.x, p.y, `-${dmg}`, '#ff5a4a');
+  burst(p.x, p.y, '#d8352a', 8);
+  hurtFlash();
+  sfx('hurt');
+  if (p.hp <= 0) playerDied();
+  return true;
+}
+
+function playerDied() {
+  if (G.modal) return;
+  const prog = G.prog;
+  const lost = Math.floor(prog.gold * ECONOMY.deathGoldLoss);
+  prog.gold -= lost;
+  saveGame();
+  sfx('death');
+  showModal('You have fallen!',
+    `You lost ${lost} credits. Your sectors, weapons and story progress are safe. ARIA beams you back to the ship.`,
+    'Respawn at the ship',
+    () => {
+      G.player = makePlayer();
+      G.enemies = [];
+      G.projectiles = [];
+      G.shots = [];
+      G.charge = null;
+    });
+}
+
+// ---------- Enemies ----------
+
+function makeEnemy(type, zone, x, y, extra = {}) {
+  const t = type.boss ? 0 : Math.max(0, zone.tier - 1);
+  const nightMul = type.night ? 1.2 : 1;
+  const hp = Math.round(type.hp * (1 + 0.18 * t) * nightMul);
+  return Object.assign({
+    type, zone: zone.id, x, y, r: type.radius, hp, maxHp: hp,
+    damage: Math.round(type.damage * (1 + 0.12 * t)),
+    gold: type.gold * (1 + 0.1 * t) * (type.night ? ECONOMY.nightGoldBonus : 1),
+    night: !!type.night,
+    kbx: 0, kby: 0, atkCd: 0, atkAnim: 0, shootT: rand(0.8, 1.6), hurtT: 0,
+    burnT: 0, dotDps: 0, dotColor: null, slowT: 0, stunT: 0, spawnT: 0.5,
+    face: rand(0, TAU), seed: rand(0, 10), wx: x, wy: y, wanderT: 0, strafe: Math.random() < 0.5 ? 1 : -1,
+    fleeT: 0, carryGold: 0, carryWeapon: null, label: type.special ? type.name : null, dead: false,
+    bossT: type.boss ? 2 : 0, chargeT: 0, chargeX: 0, chargeY: 0, moveI: 0,
+  }, extra);
+}
+
+function spawnPoint(z, minDist = 380, near = null) {
+  const p = G.player;
+  for (let tries = 0; tries < 20; tries++) {
+    const x = near ? clamp(near.x + rand(-180, 180), z.x0 + 60, z.x0 + ZS - 60) : rand(z.x0 + 60, z.x0 + ZS - 60);
+    const y = near ? clamp(near.y + rand(-180, 180), z.y0 + 60, z.y0 + ZS - 60) : rand(z.y0 + 60, z.y0 + ZS - 60);
+    if (dist(x, y, p.x, p.y) < minDist || blockedAt(x, y, 24)) continue;
+    return { x, y };
+  }
+  return null;
+}
+
+function spawnEnemy(typeId, z, extra, near) {
+  const pt = spawnPoint(z, near ? 200 : 380, near);
+  if (!pt) return null;
+  const e = makeEnemy(ENEMY_TYPES[typeId], z, pt.x, pt.y, extra);
+  if (extra && extra.spawnT !== undefined) e.spawnT = extra.spawnT;
+  G.enemies.push(e);
+  return e;
+}
+
+function stealableWeapons() {
+  return G.prog.weapons.filter(id => id !== 'scrap_spear');
+}
+
+function updateSpawning(dt) {
+  G.thiefCd -= dt;
+  G.spawnT -= dt;
+  if (G.spawnT > 0) return;
+  G.spawnT = 0.5;
+  const p = G.player;
+  const here = zoneAt(p.x, p.y);
+  const night = isNight();
+  const bossAlive = G.enemies.some(e => e.storyBoss);
+  for (const z of G.zones) {
+    if (z.outpost || distToZone(z, p.x, p.y) > 500) continue;
+
+    // Infiltrators hide with your stolen weapons, even in sectors you own.
+    for (const entry of G.prog.thieves) {
+      if (entry.zone === z.id && !G.enemies.some(e => e.thiefEntry === entry)) {
+        const e = spawnEnemy('infiltrator', z, { carryWeapon: entry.weapon, thiefEntry: entry, label: 'Infiltrator', labelColor: '#c08aff' });
+        if (e) e.spawnT = 0;
+      }
+    }
+
+    const raided = G.raid && G.raid.zone === z;
+    if (raided) { spawnRaiders(z); continue; }
+    // Owned sectors stay calm, unless the story needs enemies there.
+    const storyNeed = storyNeedsEnemies(z);
+    const owned = G.prog.owned[z.id];
+    if (owned && !storyNeed) continue;
+
+    const alive = G.enemies.reduce((n, e) => n + (e.zone === z.id && !e.type.special ? 1 : 0), 0);
+    let cap = z === here ? z.maxAlive : Math.ceil(z.maxAlive / 2);
+    if (owned) cap = Math.ceil(z.maxAlive / 2);
+    if (bossAlive) cap = Math.ceil(cap / 2);
+    if (alive >= cap) continue;
+    const storyTypes = storyNeed ? storyEnemyTypes(z) : null;
+    const list = storyTypes || ((night || G.planet.alwaysNight) && z.night.length ? z.night : z.enemies);
+    if (!list.length) continue;
+    let typeId = pick(list);
+    const thiefAround = G.enemies.some(e => e.type.id === 'infiltrator');
+    if (!storyTypes && !owned && z.tier >= 2 && G.thiefCd <= 0 && !thiefAround && G.prog.thieves.length < 2 && stealableWeapons().length && Math.random() < 0.06) {
+      typeId = 'infiltrator';
+      G.thiefCd = 140;
+    }
+    spawnEnemy(typeId, z, typeId === 'infiltrator' ? { labelColor: '#c08aff' } : {});
+  }
+  // Forget enemies that are far away so the world stays light.
+  G.enemies = G.enemies.filter(e => e.storyBoss || distToZone(ZONE_BY_ID[e.zone], p.x, p.y) < 900);
+}
+
+function fleeFrom(e, p, dx, dy, d) {
+  if (d < 480) return { mx: -dx / d, my: -dy / d };
+  return wander(e);
+}
+
+function wander(e) {
+  const z = ZONE_BY_ID[e.zone];
+  if (e.wanderT <= 0 || dist(e.x, e.y, e.wx, e.wy) < 10) {
+    e.wanderT = rand(2, 5);
+    e.wx = clamp(e.x + rand(-200, 200), z.x0 + 40, z.x0 + ZS - 40);
+    e.wy = clamp(e.y + rand(-200, 200), z.y0 + 40, z.y0 + ZS - 40);
+  }
+  const wd = dist(e.x, e.y, e.wx, e.wy) || 1;
+  return { mx: ((e.wx - e.x) / wd) * 0.35, my: ((e.wy - e.y) / wd) * 0.35 };
+}
+
+function enemyShot(e, angle, R0, speedMul = 1) {
+  const dmg = Math.round(R0.damage * (e.damage / e.type.damage));
+  G.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(angle) * R0.speed * speedMul, vy: Math.sin(angle) * R0.speed * speedMul, damage: dmg, kind: R0.kind, color: R0.color,
+    r: R0.kind === 'arrow' || R0.kind === 'laser' ? 6 : 9, life: R0.range / R0.speed + 0.4, slow: R0.slow, poison: R0.poison, h: Math.min(2.2, 1.0 + (e.type.fly || 0)) });
+}
+
+// Bosses pick a special move every few seconds.
+function updateBoss(e, dt, dx, dy, d) {
+  const B = e.type.boss;
+  const Rg = e.type.ranged;
+  if (e.chargeT > 0) return;
+  e.bossT -= dt * (e.hp < e.maxHp / 2 ? 1.35 : 1);
+  if (e.bossT > 0) return;
+  e.bossT = B.every * rand(0.85, 1.15);
+  const move = B.moves[e.moveI++ % B.moves.length];
+  const a = Math.atan2(dy, dx);
+  e.atkAnim = 0.35;
+  if (move === 'volley') {
+    for (let i = 0; i < 7; i++) enemyShot(e, a + (i / 6 - 0.5) * 0.9, Rg);
+    sfx('laser');
+  } else if (move === 'nova') {
+    for (let i = 0; i < 16; i++) enemyShot(e, (i / 16) * TAU + e.seed, Rg, 0.8);
+    sfx('boom', 0.6);
+  } else if (move === 'slam') {
+    const p = G.player;
+    G.telegraphs.push({ x: p.x, y: p.y, r: 120, t: 1.0, max: 1.0, damage: Math.round(e.damage * 1.3) });
+    sfx('charge');
+  } else if (move === 'charge') {
+    e.chargeT = 0.8;
+    e.chargeX = dx / d; e.chargeY = dy / d;
+    floater(e.x, e.y, '!!', '#ff6a5a', 3);
+  } else if (move === 'summon' && B.minion) {
+    const z = ZONE_BY_ID[e.zone];
+    for (let i = 0; i < 3; i++) spawnEnemy(B.minion, z, {}, { x: e.x, y: e.y });
+    burst(e.x, e.y, e.type.color, 20, 2);
+  } else if (move === 'blink') {
+    burst(e.x, e.y, '#c04aff', 20, 1.5);
+    const p = G.player;
+    const ang = rand(0, TAU);
+    const z = ZONE_BY_ID[e.zone];
+    e.x = clamp(p.x + Math.cos(ang) * 230, z.x0 + 60, z.x0 + ZS - 60);
+    e.y = clamp(p.y + Math.sin(ang) * 230, z.y0 + 60, z.y0 + ZS - 60);
+    burst(e.x, e.y, '#c04aff', 20, 1.5);
+    sfx('warp', 0.4);
+  }
+}
+
+function updateTelegraphs(dt) {
+  const p = G.player;
+  for (const t of G.telegraphs) {
+    t.t -= dt;
+    if (t.t <= 0) {
+      if (dist(p.x, p.y, t.x, t.y) < t.r + p.r) hurtPlayer(t.damage, t.x, t.y);
+      R.rings.push({ x: t.x, y: t.y, r: 0, max: t.r, life: 0.3, color: '#ff6a3a' });
+      burst(t.x, t.y, '#ff8a3a', 20, 0.3);
+      shakeCamera(10);
+      sfx('boom');
+    }
+  }
+  G.telegraphs = G.telegraphs.filter(t => t.t > 0);
+}
+
+function updateEnemy(e, dt) {
+  const t = e.type;
+  const p = G.player;
+  const z = ZONE_BY_ID[e.zone];
+  e.hurtT -= dt;
+  e.atkCd -= dt;
+  e.atkAnim -= dt;
+  e.wanderT -= dt;
+  if (e.spawnT > 0) { e.spawnT -= dt; return; }
+
+  if (e.burnT > 0) {
+    e.burnT -= dt;
+    e.hp -= e.dotDps * dt;
+    if (e.hp <= 0) { killEnemy(e); return; }
+  }
+  let speed = t.speed;
+  if (e.slowT > 0) { e.slowT -= dt; speed *= 0.5; }
+  if (!t.fly) { e.depth = waterDepthAt(e.x, e.y, z); speed *= 1 - 0.5 * Math.min(1, e.depth / SWIM_DEPTH); }
+
+  const dx = p.x - e.x, dy = p.y - e.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const playerHere = zoneAt(p.x, p.y) === z;
+  let move = { mx: 0, my: 0 };
+
+  if (e.stunT > 0) {
+    e.stunT -= dt;
+  } else if (e.chargeT > 0) {
+    e.chargeT -= dt;
+    move = { mx: e.chargeX * 3.2, my: e.chargeY * 3.2 };
+    if (Math.random() < 0.5) puff(e.x, e.y, '#bbbbbb', 0.3);
+  } else if (e.carryWeapon) {
+    move = playerHere ? fleeFrom(e, p, dx, dy, d) : wander(e);
+  } else if (e.fleeT > 0) {
+    e.fleeT -= dt;
+    move = fleeFrom(e, p, dx, dy, d);
+    speed *= 1.1;
+    if (e.fleeT <= 0) {
+      if (d > 260 || !playerHere) {
+        e.dead = true;
+        burst(e.x, e.y, '#444444', 10);
+        toast(`The ${t.name.toLowerCase()} escaped with ${e.carryGold} credits!`, '#ff8a7a');
+        return;
+      }
+      e.fleeT = 2;
+    }
+  } else if ((playerHere || e.storyBoss) && d < t.aggro) {
+    if (t.boss) {
+      updateBoss(e, dt, dx, dy, d);
+      move = d > e.r + p.r ? { mx: dx / d, my: dy / d } : move;
+    } else if (t.ranged && !e.disarmed) {
+      const Rg = t.ranged;
+      if (d > Rg.range * 0.85) move = { mx: dx / d, my: dy / d };
+      else if (d < Rg.range * 0.5) move = { mx: -dx / d, my: -dy / d };
+      else move = { mx: (-dy / d) * e.strafe * 0.6, my: (dx / d) * e.strafe * 0.6 };
+      e.shootT -= dt;
+      if (e.shootT <= 0 && d < Rg.range) {
+        e.shootT = Rg.cooldown * rand(0.8, 1.2);
+        e.atkAnim = 0.25;
+        enemyShot(e, Math.atan2(dy, dx), Rg);
+        if (d < 700) sfx(Rg.kind === 'arrow' ? 'swing' : 'elaser', 0.35);
+      }
+    } else {
+      move = { mx: dx / d, my: dy / d };
+    }
+  } else if (e.raid) {
+    const sd = dist(e.x, e.y, z.cx, z.cy + 120) || 1;
+    if (sd > 120) move = { mx: (z.cx - e.x) / sd, my: (z.cy + 120 - e.y) / sd };
+  } else {
+    move = wander(e);
+  }
+
+  if (move.mx || move.my) e.face = lerpAngle(e.face, Math.atan2(move.my, move.mx), 1 - Math.pow(0.001, dt));
+  if ((playerHere || e.storyBoss) && d < t.aggro && !e.fleeT && !e.carryWeapon && !e.chargeT) e.face = Math.atan2(dy, dx);
+  e.x += (move.mx * speed + e.kbx) * dt;
+  e.y += (move.my * speed + e.kby) * dt;
+  const damp = Math.pow(0.002, dt);
+  e.kbx *= damp; e.kby *= damp;
+  if (!t.fly) resolveCollision(e);
+  e.x = clamp(e.x, z.x0 + e.r, z.x0 + ZS - e.r);
+  e.y = clamp(e.y, z.y0 + e.r, z.y0 + ZS - e.r);
+
+  const canHit = !e.fleeT && !e.carryWeapon && e.stunT <= 0;
+  if (canHit && d < e.r + p.r + 4 && e.atkCd <= 0) {
+    e.atkCd = 0.9;
+    e.atkAnim = 0.25;
+    if (hurtPlayer(e.damage, e.x, e.y)) {
+      if (t.lifesteal) e.hp = Math.min(e.maxHp, e.hp + e.damage * t.lifesteal);
+      if (t.steals === 'gold') stealGold(e);
+      if (t.steals === 'weapon') stealWeapon(e);
+    }
+  }
+}
+
+function stealGold(e) {
+  const prog = G.prog;
+  const z = ZONE_BY_ID[e.zone];
+  let amount = Math.round(e.type.stealAmount * (1 + 0.15 * z.tier));
+  if (prog.purse) amount = Math.round(amount / 2);
+  amount = Math.min(prog.gold, amount);
+  if (amount <= 0) return;
+  prog.gold -= amount;
+  e.carryGold = amount;
+  e.fleeT = 8;
+  floater(G.player.x, G.player.y, `-${amount} credits`, '#ffd54a', 2.6);
+  toast(`A ${e.type.name.toLowerCase()} stole ${amount} credits! Catch them before they escape!`, '#ff8a7a');
+}
+
+function stealWeapon(e) {
+  const prog = G.prog;
+  const list = stealableWeapons();
+  if (!list.length) return;
+  const id = pick(list);
+  prog.weapons.splice(prog.weapons.indexOf(id), 1);
+  prog.hotbar = prog.hotbar.filter(x => x !== id);
+  if (prog.equipped === id) prog.equipped = prog.weapons[prog.weapons.length - 1];
+  e.carryWeapon = id;
+  const entry = { zone: e.zone, weapon: id };
+  prog.thieves.push(entry);
+  e.thiefEntry = entry;
+  banner(`Your ${WEAPONS[id].name} was stolen!`, `Hunt down the Infiltrator in ${ZONE_BY_ID[e.zone].name}. They are marked on your map.`);
+  saveGame();
+}
+
+function separateEnemies() {
+  const list = G.enemies;
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const min = a.r + b.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > 0 && d2 < min * min) {
+        const d = Math.sqrt(d2);
+        const push = (min - d) / 2;
+        const ma = a.type.mass, mb = b.type.mass;
+        a.x -= (dx / d) * push * (2 * mb / (ma + mb)); a.y -= (dy / d) * push * (2 * mb / (ma + mb));
+        b.x += (dx / d) * push * (2 * ma / (ma + mb)); b.y += (dy / d) * push * (2 * ma / (ma + mb));
+      }
+    }
+  }
+}
+
+function damageEnemy(e, w, dirX, dirY, melee = false) {
+  const crit = Math.random() < 0.1;
+  const night = isNight();
+  const bonus = 1 + (w.dayBonus && !night ? w.dayBonus : 0) + (w.nightBonus && night ? w.nightBonus : 0);
+  const own = w.grabbedFrom && w.grabbedFrom === e.type.id ? 1.5 : 1; // their own weapon hurts them more
+  const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (crit ? 2 : 1) * rand(0.9, 1.1));
+  e.hp -= dmg;
+  e.hurtT = 0.1;
+  const kb = e.type.boss ? 0.25 : 1;
+  e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
+  e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
+  if (w.burn || w.poison) { e.burnT = 3; e.dotDps = w.burn || w.poison; e.dotColor = w.burn ? '#ff8a2a' : '#7dff4a'; }
+  if (w.slow) e.slowT = w.slow;
+  if (w.stun && !e.type.boss) e.stunT = w.stun;
+  if (w.lifesteal) G.player.hp = Math.min(maxHp(), G.player.hp + dmg * w.lifesteal);
+  floater(e.x, e.y, crit ? `${dmg}!` : `${dmg}`, crit ? '#ffd54a' : '#ffffff', 1.8 + (e.type.fly || 0));
+  burst(e.x, e.y, e.type.robot ? '#ffd27a' : e.type.color, 6, 1 + (e.type.fly || 0));
+  if (melee) { G.hitStop = Math.max(G.hitStop, crit ? 0.06 : 0.035); shakeCamera(crit ? 6 : 3); }
+  sfx(crit ? 'crit' : 'hit', 0.7);
+  if (e.hp <= 0) killEnemy(e);
+}
+
+function dropGold(x, y, gold) {
+  const coins = Math.min(6, gold);
+  for (let i = 0; i < coins; i++) {
+    const value = Math.floor(gold / (coins - i));
+    gold -= value;
+    dropPickup('coin', x, y, value);
+  }
+}
+
+function killEnemy(e) {
+  if (e.dead) return;
+  e.dead = true;
+  const prog = G.prog;
+  const z = ZONE_BY_ID[e.zone];
+  prog.kills++;
+  if (!prog.owned[z.id]) prog.zoneKills[z.id] = (prog.zoneKills[z.id] || 0) + 1;
+  burst(e.x, e.y, e.type.color, e.type.boss ? 60 : 18, 1 + (e.type.fly || 0));
+  if (e.type.robot) burst(e.x, e.y, '#ffb040', 10, 1);
+  if (e.type.boss) { dropBox(e.x, e.y, e.zone); shakeCamera(20); sfx('boom'); R.rings.push({ x: e.x, y: e.y, r: 0, max: 220, life: 0.6, color: e.type.color }); }
+  sfx('kill', 0.6);
+
+  dropGold(e.x, e.y, Math.max(1, Math.round(e.gold * rand(0.8, 1.25))));
+  if (e.carryGold) {
+    dropGold(e.x, e.y, e.carryGold);
+    toast(`You caught the thief! ${e.carryGold} credits recovered.`, '#6bff8a');
+  }
+  if (e.carryWeapon) {
+    dropPickup('weapon', e.x, e.y, 0, e.carryWeapon);
+    prog.thieves = prog.thieves.filter(t => t !== e.thiefEntry);
+    banner('Infiltrator defeated!', `Pick up your ${WEAPONS[e.carryWeapon].name}`);
+    saveGame();
+  }
+  if (Math.random() < ECONOMY.potionDropChance) dropPickup('potion', e.x, e.y);
+  if (Math.random() < ECONOMY.weaponDropChance) {
+    const choices = Object.values(WEAPONS).filter(w => w.tier > 0 && w.tier <= z.tier && !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id));
+    if (choices.length) dropPickup('weapon', e.x, e.y, 0, pick(choices).id);
+  }
+  if (e.warlord) raidDefended();
+  if (!e.disarmed) maybeDropEnemyWeapon(e);
+  storyOnKill(e);
+
+  checkMilestones();
+  if (!prog.owned[z.id] && prog.zoneKills[z.id] >= z.killsToConquer) conquerZone(z);
+}
+
+function checkMilestones() {
+  const prog = G.prog;
+  const next = ECONOMY.killMilestones[prog.milestonesClaimed];
+  if (!next || prog.kills < next) return;
+  prog.milestonesClaimed++;
+  const p = G.player;
+  const unowned = Object.values(WEAPONS)
+    .filter(w => !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id) && !prog.thieves.some(t => t.weapon === w.id))
+    .sort((a, b) => a.tier - b.tier || a.price - b.price);
+  if (unowned.length) {
+    dropPickup('weapon', p.x + Math.cos(p.angle) * 50, p.y + Math.sin(p.angle) * 50, 0, unowned[0].id, true);
+    banner(`${next} kills!`, 'A weapon reward has dropped in front of you');
+  } else {
+    const bonus = 100 * prog.milestonesClaimed;
+    prog.gold += bonus;
+    banner(`${next} kills!`, `Reward: ${bonus} credits`);
+  }
+}
+
+function conquerZone(z) {
+  const prog = G.prog;
+  prog.owned[z.id] = true;
+  const bonus = z.tier * ECONOMY.conquestBonusPerTier;
+  prog.gold += bonus;
+  for (const e of G.enemies) {
+    if (e.zone === z.id && !e.dead && !e.carryWeapon && !e.storyBoss) { e.dead = true; burst(e.x, e.y, '#ffffff', 10); }
+  }
+  banner(`${z.name} secured!`, `+${bonus} credits · Terminal unlocked: ${z.shop.name}`);
+  toast(`${z.name} now earns you ${z.tier * ECONOMY.incomePerTier} credits every ${ECONOMY.incomeInterval}s. Defend it from raids!`, '#ffd54a');
+  shakeCamera(12);
+  sfx('quest');
+  saveGame();
+  if (ZONES.every(zz => prog.owned[zz.id]) && !prog.allSectors) {
+    prog.allSectors = true;
+    saveGame();
+    setTimeout(() => banner('Every sector is yours!', `${prog.kills} kills across six worlds`), 1500);
+  }
+}
+
+// ---------- Raids ----------
+
+function updateRaids(dt) {
+  if (G.raid) {
+    G.raid.timeLeft -= dt;
+    if (G.raid.timeLeft <= 0) raidLost();
+    return;
+  }
+  G.raidT -= dt;
+  if (G.raidT > 0) return;
+  G.raidT = rand(RAIDS.minInterval, RAIDS.maxInterval);
+  const lands = G.zones.filter(z => G.prog.owned[z.id] && !z.outpost);
+  if (!lands.length) return;
+  const z = pick(lands);
+  G.raid = { zone: z, timeLeft: RAIDS.defendTime, name: pick(WARLORD_NAMES), warlord: null, warlordHp: null };
+  banner(`⚔️ ${G.raid.name} is raiding ${z.name}!`, `Defeat the warlord within ${RAIDS.defendTime}s or you lose the sector and its terminal`);
+  sfx('boss');
+}
+
+function spawnRaiders(z) {
+  const raid = G.raid;
+  const near = { x: z.cx, y: z.cy + 150 };
+  if (!raid.warlord || !G.enemies.includes(raid.warlord)) {
+    const tier = Math.max(2, z.tier);
+    const e = spawnEnemy('warlord', { ...z, tier }, { raid: true, warlord: true, label: `👑 ${raid.name}`, labelColor: '#ff6a5a', zone: z.id }, near);
+    if (e) {
+      if (raid.warlordHp) e.hp = raid.warlordHp;
+      raid.warlord = e;
+    }
+  } else {
+    raid.warlordHp = raid.warlord.hp;
+  }
+  const soldiers = G.enemies.filter(e => e.raid && !e.warlord).length;
+  if (soldiers < RAIDS.soldiers) spawnEnemy('raider', { ...z, tier: Math.max(2, z.tier) }, { raid: true, zone: z.id }, near);
+}
+
+function endRaidEnemies() {
+  for (const e of G.enemies) if (e.raid && !e.dead) { e.dead = true; burst(e.x, e.y, '#888888', 10); }
+}
+
+function raidDefended() {
+  const raid = G.raid;
+  if (!raid) return;
+  const z = raid.zone;
+  const bonus = 60 * Math.max(2, z.tier);
+  G.prog.gold += bonus;
+  endRaidEnemies();
+  G.raid = null;
+  banner(`${z.name} defended!`, `${raid.name} is defeated. +${bonus} credits`);
+  saveGame();
+}
+
+function raidLost() {
+  const raid = G.raid;
+  const z = raid.zone;
+  G.prog.owned[z.id] = false;
+  G.prog.zoneKills[z.id] = Math.floor(z.killsToConquer / 2);
+  endRaidEnemies();
+  G.raid = null;
+  banner(`${z.name} has fallen!`, `${raid.name} took the sector and its terminal. Take it back!`);
+  saveGame();
+}
+
+// ---------- Enemy projectiles, pickups, income ----------
+
+function updateProjectiles(dt) {
+  const p = G.player;
+  for (const pr of G.projectiles) {
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    pr.life -= dt;
+    const z = zoneAt(pr.x, pr.y);
+    if (G.prog.owned[z.id] && !(G.raid && G.raid.zone === z)) { pr.life = 0; continue; }
+    if (dist(pr.x, pr.y, p.x, p.y) < p.r + pr.r) {
+      pr.life = 0;
+      if (hurtPlayer(pr.damage, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1)) {
+        if (pr.slow) p.slowT = pr.slow;
+        if (pr.poison) { p.dotT = 3; p.dotDps = pr.poison; }
+      }
+    }
+  }
+  G.projectiles = G.projectiles.filter(pr => pr.life > 0);
+}
+
+function dropPickup(kind, x, y, value = 0, weapon = null, still = false) {
+  const a = rand(0, TAU), s = still ? 0 : rand(60, 160);
+  G.pickups.push({ kind, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, value, weapon, t: 0 });
+}
+
+function updatePickups(dt) {
+  const p = G.player;
+  const prog = G.prog;
+  const damp = Math.pow(0.02, dt);
+  for (const pk of G.pickups) {
+    pk.t += dt;
+    pk.x += pk.vx * dt; pk.y += pk.vy * dt;
+    pk.vx *= damp; pk.vy *= damp;
+    if (pk.t < 0.35) continue;
+    const d = dist(pk.x, pk.y, p.x, p.y);
+    const pull = bonusActive('magnet') && pk.kind === 'coin' ? 650 : 120;
+    if (d < pull && pk.kind !== 'weapon' && pk.kind !== 'grab') {
+      const sp = pull > 120 ? 900 : 420;
+      pk.x += ((p.x - pk.x) / d) * sp * dt;
+      pk.y += ((p.y - pk.y) / d) * sp * dt;
+    }
+    if (pk.kind === 'grab' && pk.t > 20) { pk.taken = true; continue; }
+    if (d < p.r + 14) {
+      if (pk.kind === 'grab' && G.kart) continue;
+      pk.taken = true;
+      if (pk.kind === 'coin') {
+        const value = pk.value * (bonusActive('magnet') ? 2 : 1);
+        prog.gold += value;
+        floater(p.x + rand(-10, 10), p.y, `+${value}`, '#ffd54a', 2.4);
+        sfx('coin', 0.5);
+      } else if (pk.kind === 'potion') {
+        if (prog.potions < ECONOMY.maxPotions) { prog.potions++; toast('Found a medkit!', '#6bff8a'); sfx('pickup'); }
+        else { prog.gold += 10; floater(p.x, p.y, '+10', '#ffd54a', 2.4); }
+      } else if (pk.kind === 'weapon') {
+        if (!grantWeapon(pk.weapon)) prog.gold += WEAPONS[pk.weapon].tier * 30;
+      } else if (pk.kind === 'quest') {
+        storyOnPickupItem();
+      } else if (pk.kind === 'grab') {
+        if (G.grabbed) dropGrabbed();
+        G.grabbed = pk.grab;
+        p.atkT = -1;
+        toast(`✋ Picked up the ${pk.grab.w.name} (${pk.grab.uses} hits). ${K('g')} throws it.`, '#ffb040');
+        sfx('grab');
+      }
+    }
+    if (pk.kind === 'coin' && pk.t > 40) pk.taken = true;
+  }
+  G.pickups = G.pickups.filter(pk => !pk.taken);
+}
+
+function landIncome() {
+  return ZONES.reduce((sum, z) => sum + (G.prog.owned[z.id] ? z.tier * ECONOMY.incomePerTier : 0), 0);
+}
+
+function updateIncome(dt) {
+  G.incomeT += dt;
+  if (G.incomeT < ECONOMY.incomeInterval) return;
+  G.incomeT = 0;
+  const income = landIncome();
+  if (income > 0) {
+    G.prog.gold += income;
+    toast(`+${income} credits from your sectors`, '#ffd54a');
+  }
+}
+
+// ---------- Sectors and interaction ----------
+
+function updateZoneTracking() {
+  const p = G.player;
+  const z = zoneAt(p.x, p.y);
+  if (z !== G.currentZone) {
+    G.currentZone = z;
+    if (z.outpost) banner(z.name, 'Outpost · safe zone');
+    else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
+    else banner(z.name, `Tier ${z.tier} · Defeat ${z.killsToConquer - (G.prog.zoneKills[z.id] || 0)} more enemies to secure it`);
+  }
+  G.nearShop = null;
+  G.nearLockedShop = null;
+  for (const zz of G.zones) {
+    if (dist(p.x, p.y, zz.cx, zz.cy) < 120) {
+      if (G.prog.owned[zz.id]) G.nearShop = zz; else G.nearLockedShop = zz;
+    }
+  }
+  G.nearNpc = null;
+  for (const n of npcsHere()) {
+    const np = npcPos(n);
+    if (dist(p.x, p.y, np.x, np.y) < 85) G.nearNpc = n;
+  }
+  const ship = shipPos();
+  G.nearShip = dist(p.x, p.y, ship.x, ship.y) < 215;
+  const gp = garagePos();
+  G.nearGarage = !G.kart && dist(p.x, p.y, gp.x, gp.y) < 90;
+  G.nearPoint = nearActivation();
+  const wp = G.waypoint && ZONE_BY_ID[G.waypoint.zone];
+  if (wp && wp.planet === G.planet.id && dist(p.x, p.y, wp.cx, wp.cy) < 140) {
+    G.waypoint = null;
+    toast(`You reached ${wp.shop.name}`, '#ffd54a');
+  }
+}
+
+// Where the gold "find a shop" marker points on the current planet.
+function waypointTarget() {
+  const wp = G.waypoint && ZONE_BY_ID[G.waypoint.zone];
+  if (!wp) return null;
+  if (wp.planet !== G.planet.id) {
+    const ship = shipPos();
+    return { x: ship.x, y: ship.y, label: `Fly to ${PLANET_BY_ID[wp.planet].name} (${wp.shop.name})` };
+  }
+  return { x: wp.cx, y: wp.cy, label: wp.shop.name };
+}
+
+// ---------- Main loop ----------
+
+function update(dt) {
+  G.time += dt;
+  G.dialogueGrace = (G.dialogueGrace || 0) - dt;
+  G.bossCd = Math.max(0, G.bossCd - dt);
+  updateBonusTimers(dt);
+  updateRoulette(dt);
+  // Time Freeze: the world stands still (enemies, their shots, spawns, raids, the clock) but you don't.
+  const frozen = timeFrozen();
+  if (!frozen) updateDayNight(dt);
+  updatePlayer(dt);
+  updateZoneTracking();
+  storyUpdate(dt);
+  if (!frozen) {
+    updateRaids(dt);
+    updateSpawning(dt);
+    for (const e of G.enemies) if (!e.dead) updateEnemy(e, dt);
+    separateEnemies();
+  }
+  G.enemies = G.enemies.filter(e => !e.dead);
+  updateShots(dt);
+  updateShells(dt);
+  updateBoxes(dt);
+  if (!frozen) {
+    updateTelegraphs(dt);
+    updateProjectiles(dt);
+  }
+  updatePickups(dt);
+  updateIncome(dt);
+  G.prog.playTime = (G.prog.playTime || 0) + dt;
+  G.saveT += dt;
+  if (G.saveT > 15) { G.saveT = 0; saveGame(); }
+}
+
+let lastFrame = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
+  lastFrame = ts;
+  if (G.running) {
+    const frozen = G.paused || G.dialogue || G.warping;
+    if (!frozen) {
+      // Hit-stop: freeze the action for a few frames on strong hits.
+      if (G.hitStop > 0) G.hitStop -= dt;
+      else update(dt);
+    }
+    render3d(frozen ? 0 : dt);
+    updateHud();
+    updateMusic(dt);
+  }
+  requestAnimationFrame(frame);
+}

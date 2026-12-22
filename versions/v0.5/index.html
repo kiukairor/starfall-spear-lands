@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starfall: Spear Lands</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="overlay"></canvas>
+  <div id="vignette"></div>
+  <div id="hurt-flash"></div>
+  <div id="water-tint"></div>
+
+  <!-- Main menu -->
+  <div id="menu-screen" class="screen hidden">
+    <div id="menu-stars"></div>
+    <div class="panel menu-panel">
+      <div class="logo-sub">SPEAR LANDS</div>
+      <h1 class="logo">STARFALL</h1>
+      <p class="subtitle">Wake the Ancient ship. Find the five Star Keys. Stop the Void Syndicate.</p>
+      <button id="btn-continue" class="btn primary hidden">Continue</button>
+      <button id="btn-new" class="btn">New Game</button>
+      <div class="hint">Sound on? Press M at any time to mute.</div>
+    </div>
+  </div>
+
+  <!-- Story intro -->
+  <div id="intro-screen" class="screen hidden">
+    <div class="intro-box">
+      <div id="intro-text"></div>
+      <button id="intro-next" class="btn primary">Continue ▸</button>
+    </div>
+  </div>
+
+  <!-- Avatar creation -->
+  <div id="avatar-screen" class="screen hidden">
+    <div class="panel wide avatar-panel">
+      <h1>Create your hero</h1>
+      <div class="avatar-layout">
+        <div class="preview-col">
+          <canvas id="avatar-preview" width="300" height="360"></canvas>
+          <div class="hint">Drag to rotate</div>
+        </div>
+        <div class="avatar-options">
+          <label class="opt-group">
+            <span>Name</span>
+            <input id="av-name" maxlength="16" placeholder="Hero" autocomplete="off">
+          </label>
+          <div id="av-options"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button id="av-random" class="btn">🎲 Randomize</button>
+        <button id="av-start" class="btn primary">Begin the story</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="hud-box">
+      <div id="hud-name"></div>
+      <div class="bar hp-bar"><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
+      <div class="hud-stats">
+        <span title="Credits">◈ <b id="hud-gold"></b></span>
+        <span title="Kills">⚔️ <b id="hud-kills"></b></span>
+        <span title="Medkits (H)">✚ <b id="hud-potions"></b></span>
+        <span title="Star Keys">🔑 <b id="hud-keys"></b></span>
+      </div>
+      <div id="hud-gadget" class="gadget-slot"></div>
+      <div id="hud-income" class="hud-small"></div>
+      <div id="hud-bonus"></div>
+      <div id="hud-thieves" class="hud-small thieves"></div>
+    </div>
+    <div id="hud-zone" class="hud-box">
+      <div id="hud-planet"></div>
+      <div id="hud-zone-name"></div>
+      <div class="bar zone-bar"><div id="hud-zone-fill"></div></div>
+      <div id="hud-zone-status" class="hud-small"></div>
+    </div>
+    <div id="hud-boss" class="hidden">
+      <div id="hud-boss-name"></div>
+      <div class="bar boss-bar"><div id="hud-boss-fill"></div></div>
+    </div>
+    <div id="hud-raid" class="hidden"></div>
+    <div id="hud-right">
+      <canvas id="minimap" class="hud-box" width="174" height="174"></canvas>
+      <div id="hud-quest" class="hud-box">
+        <div id="hud-chapter"></div>
+        <div id="hud-objective"></div>
+        <div id="hud-where" class="hud-small"></div>
+        <div id="hud-side" class="hud-small"></div>
+        <div id="hud-journal" class="hud-small"></div>
+      </div>
+      <div id="hud-clock" class="hud-box hud-chip"></div>
+      <div id="hud-camera" class="hud-box hud-chip"></div>
+    </div>
+    <div id="hud-banner"></div>
+    <div id="roulette" class="hidden"><div id="roulette-icon"></div><div id="roulette-name"></div></div>
+    <div id="hud-prompt" class="hidden"></div>
+    <div id="hud-messages"></div>
+    <div id="hotbar"></div>
+    <div id="hud-help"></div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue" class="hidden">
+    <div id="dlg-portrait"></div>
+    <div class="dlg-body">
+      <div id="dlg-name"></div>
+      <div id="dlg-title"></div>
+      <div id="dlg-text"></div>
+      <div class="dlg-hint">SPACE / E ▸</div>
+    </div>
+  </div>
+
+  <!-- Star map -->
+  <div id="starmap-screen" class="screen hidden">
+    <div class="panel wide starmap-panel">
+      <h2>Star map · The Lumen</h2>
+      <canvas id="starmap" width="900" height="460"></canvas>
+      <div id="starmap-info"></div>
+      <div class="row">
+        <button id="starmap-go" class="btn primary">Travel</button>
+        <button id="starmap-close" class="btn">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+  <div id="warp" class="hidden"><div id="warp-text"></div></div>
+
+  <!-- Arsenal: your weapons, the hotbar, and where to find everything else -->
+  <div id="arsenal-screen" class="screen hidden">
+    <div class="panel wide arsenal-panel">
+      <h2>Arsenal</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="mine">My weapons</button>
+        <button class="tab" data-tab="catalog">Where to find more</button>
+        <button class="tab" data-tab="gadgets">Gadgets</button>
+      </div>
+      <p id="arsenal-hint" class="subtitle"></p>
+      <div id="arsenal-items"></div>
+      <div class="row"><button id="arsenal-close" class="btn">Close (Tab)</button></div>
+    </div>
+  </div>
+
+  <!-- Journal: the story so far, what to do now, side quests -->
+  <div id="journal-screen" class="screen hidden">
+    <div class="panel wide journal-panel">
+      <h2>📖 Journal</h2>
+      <div id="journal-keys"></div>
+      <div class="journal-body">
+        <div id="journal-chapters"></div>
+        <div id="journal-content"></div>
+      </div>
+      <div class="row">
+        <button id="journal-replay" class="btn">🔁 Replay the last conversation</button>
+        <button id="journal-close" class="btn primary">Close (J)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop -->
+  <div id="shop-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2 id="shop-title"></h2>
+      <p id="shop-gold" class="subtitle"></p>
+      <div id="shop-items"></div>
+      <div class="row"><button id="shop-find" class="btn">🔍 Where to find other weapons</button><button id="shop-close" class="btn">Close (E)</button></div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-screen" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <div id="pause-story" class="hud-small"></div>
+      <button id="pause-resume" class="btn primary">Resume</button>
+      <button id="pause-journal" class="btn">📖 Journal: the story so far</button>
+      <button id="pause-gfx" class="btn">🎨 Graphics: Beautiful</button>
+      <button id="pause-music" class="btn">🎵 Music: on</button>
+      <button id="pause-quit" class="btn">Save &amp; quit to menu</button>
+    </div>
+  </div>
+
+  <!-- Generic modal (death, victory) -->
+  <div id="modal-screen" class="screen hidden">
+    <div class="panel">
+      <h2 id="modal-title"></h2>
+      <p id="modal-text"></p>
+      <button id="modal-btn" class="btn primary"></button>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/bonus.js"></script>
+  <script src="js/kart.js"></script>
+  <script src="js/grab.js"></script>
+  <script src="js/render3d.js"></script>
+  <script src="js/gfx.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

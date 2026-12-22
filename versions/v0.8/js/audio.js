@@ -1,0 +1,306 @@
+// Sound: every effect and the ambient music are synthesised with the Web Audio API (no files).
+// Browsers only allow audio after the first click or key press, so the context starts lazily.
+
+const AUDIO = { ctx: null, master: null, sfxGain: null, musicGain: null, muted: false, musicOn: true, last: {}, track: null, noise: null };
+
+function audioCtx() {
+  if (AUDIO.ctx) return AUDIO.ctx;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  const ctx = new Ctx();
+  AUDIO.ctx = ctx;
+  AUDIO.master = ctx.createGain();
+  AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.8;
+  AUDIO.master.connect(ctx.destination);
+  AUDIO.sfxGain = ctx.createGain();
+  AUDIO.sfxGain.gain.value = 0.5;
+  AUDIO.sfxGain.connect(AUDIO.master);
+  AUDIO.musicGain = ctx.createGain();
+  AUDIO.musicGain.gain.value = 0.32;
+  AUDIO.musicGain.connect(AUDIO.master);
+  const len = ctx.sampleRate;
+  AUDIO.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = AUDIO.noise.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  return ctx;
+}
+
+// The audio context is only created on a real key press or click (browser autoplay rules).
+['keydown', 'mousedown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
+  const fresh = !AUDIO.ctx;
+  const ctx = audioCtx();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (fresh && ctx) startMusic();
+}));
+
+function toggleMute() {
+  AUDIO.muted = !AUDIO.muted;
+  if (AUDIO.master) AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.8;
+  if (G.running) toast(AUDIO.muted ? '🔇 Sound off (M)' : '🔊 Sound on (M)');
+}
+
+// A tone: oscillator with a pitch slide and a quick volume envelope.
+function tone(type, f0, f1, dur, vol, when = 0) {
+  const ctx = AUDIO.ctx, t = ctx.currentTime + when;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(AUDIO.sfxGain);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+// Filtered noise burst: whooshes, hits and explosions.
+function noise(dur, vol, filterType, f0, f1, when = 0) {
+  const ctx = AUDIO.ctx, t = ctx.currentTime + when;
+  const src = ctx.createBufferSource();
+  src.buffer = AUDIO.noise;
+  const f = ctx.createBiquadFilter();
+  f.type = filterType;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(AUDIO.sfxGain);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.02);
+}
+
+const SFX = {
+  swing: v => noise(0.16, 0.5 * v, 'bandpass', 1800, 500),
+  heavy: v => { noise(0.3, 0.5 * v, 'bandpass', 900, 200); tone('sine', 160, 60, 0.3, 0.3 * v); },
+  hit: v => { noise(0.08, 0.6 * v, 'lowpass', 2500, 400); tone('square', 220, 90, 0.07, 0.12 * v); },
+  crit: v => { noise(0.12, 0.7 * v, 'lowpass', 4000, 500); tone('square', 520, 140, 0.12, 0.18 * v); },
+  kill: v => { tone('triangle', 300, 80, 0.25, 0.3 * v); noise(0.2, 0.3 * v, 'lowpass', 1500, 200); },
+  laser: v => tone('sawtooth', 1400, 280, 0.12, 0.16 * v),
+  elaser: v => tone('square', 700, 200, 0.14, 0.08 * v),
+  rail: v => { tone('sawtooth', 2400, 80, 0.4, 0.22 * v); noise(0.3, 0.3 * v, 'highpass', 3000, 800); },
+  shotgun: v => { noise(0.22, 0.8 * v, 'lowpass', 3000, 300); tone('square', 150, 50, 0.15, 0.2 * v); },
+  launch: v => { tone('sine', 300, 900, 0.2, 0.2 * v); noise(0.2, 0.3 * v, 'bandpass', 800, 1800); },
+  boom: v => { noise(0.7, 0.9 * v, 'lowpass', 1200, 60); tone('sine', 90, 30, 0.6, 0.5 * v); },
+  hurt: v => { tone('square', 180, 70, 0.2, 0.22 * v); noise(0.1, 0.3 * v, 'lowpass', 1200, 300); },
+  dash: v => noise(0.22, 0.4 * v, 'highpass', 600, 3000),
+  coin: v => { tone('square', 1320, 1320, 0.05, 0.06 * v); tone('square', 1760, 1760, 0.09, 0.06 * v, 0.05); },
+  pickup: v => { tone('triangle', 660, 660, 0.08, 0.2 * v); tone('triangle', 990, 990, 0.14, 0.2 * v, 0.08); },
+  ui: v => tone('sine', 880, 1200, 0.06, 0.12 * v),
+  quest: v => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.25, 0.16 * v, i * 0.09)),
+  charge: v => tone('sawtooth', 200, 900, 0.5, 0.1 * v),
+  boss: v => { tone('sawtooth', 110, 55, 1.2, 0.3 * v); tone('sawtooth', 165, 82, 1.2, 0.2 * v); },
+  warp: v => { tone('sawtooth', 80, 1600, 1.4, 0.2 * v); noise(1.4, 0.3 * v, 'bandpass', 300, 4000); },
+  death: v => [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.98, 0.35, 0.2 * v, i * 0.18)),
+  splash: v => { noise(0.35, 0.5 * v, 'lowpass', 2500, 300); noise(0.2, 0.3 * v, 'highpass', 2000, 4000, 0.05); },
+  box: v => [880, 1175, 1568].forEach((f, i) => tone('square', f, f, 0.06, 0.07 * v, i * 0.04)),
+  tick: v => tone('square', 1500, 1500, 0.025, 0.05 * v),
+  bonus: v => [659, 784, 988, 1319].forEach((f, i) => tone('triangle', f, f, 0.18, 0.15 * v, i * 0.06)),
+  freeze: v => { tone('sine', 1800, 200, 0.8, 0.2 * v); noise(0.8, 0.2 * v, 'highpass', 6000, 1500); },
+  unfreeze: v => tone('sine', 200, 1800, 0.5, 0.15 * v),
+  engine: v => { tone('sawtooth', 60, 180, 0.5, 0.15 * v); noise(0.4, 0.2 * v, 'lowpass', 400, 900); },
+  grab: v => { noise(0.12, 0.5 * v, 'bandpass', 1500, 3000); tone('square', 300, 600, 0.1, 0.12 * v); },
+  talk: v => tone('sine', 600 + Math.random() * 300, 500, 0.04, 0.05 * v),
+};
+
+function sfx(name, vol = 1) {
+  const ctx = AUDIO.ctx;
+  if (!ctx || AUDIO.muted || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+  if (now - (AUDIO.last[name] || 0) < 0.04) return; // avoid stacking the same sound
+  AUDIO.last[name] = now;
+  SFX[name] && SFX[name](vol);
+}
+
+// ---------- Music ----------
+// A small step sequencer composes music on the fly. Each sector theme has a style (tempo, scale,
+// chords, instruments, drums); boss fights and the kart get their own tracks. Tracks cross-fade.
+
+const SCALES = {
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11], harmonic: [0, 2, 3, 5, 7, 8, 11], phrygianDom: [0, 1, 4, 5, 7, 8, 10],
+  pentaMajor: [0, 2, 4, 7, 9], pentaMinor: [0, 3, 5, 7, 10],
+};
+// prog: chord roots in semitones, one per bar. drums: pattern name. density: how busy the melody is.
+const MUSIC_STYLES = {
+  calm: { bpm: 84, scale: 'pentaMajor', prog: [0, 9, 5, 7], lead: 'sine', bass: 'triangle', pad: 'triangle', drums: 'light', density: 0.3, octave: 1 },
+  adventure: { bpm: 104, scale: 'dorian', prog: [0, 10, 5, 7], lead: 'square', bass: 'triangle', pad: 'sawtooth', drums: 'groove', density: 0.45, octave: 1 },
+  industrial: { bpm: 114, scale: 'minor', prog: [0, 8, 3, 10], lead: 'sawtooth', bass: 'square', pad: 'sawtooth', drums: 'heavy', density: 0.3, octave: 0 },
+  crystal: { bpm: 78, scale: 'lydian', prog: [0, 7, 9, 4], lead: 'sine', bass: 'sine', pad: 'triangle', drums: 'none', density: 0.45, octave: 2 },
+  tribal: { bpm: 106, scale: 'pentaMinor', prog: [0, 5, 3, 7], lead: 'triangle', bass: 'triangle', pad: 'triangle', drums: 'toms', density: 0.4, octave: 1 },
+  exotic: { bpm: 94, scale: 'phrygianDom', prog: [0, 1, 0, 10], lead: 'sawtooth', bass: 'triangle', pad: 'triangle', drums: 'groove', density: 0.42, octave: 1 },
+  dark: { bpm: 70, scale: 'harmonic', prog: [0, 8, 5, 7], lead: 'sine', bass: 'sawtooth', pad: 'sawtooth', drums: 'sparse', density: 0.22, octave: 1 },
+  epic: { bpm: 126, scale: 'harmonic', prog: [0, 8, 10, 7], lead: 'sawtooth', bass: 'sawtooth', pad: 'sawtooth', drums: 'heavy', density: 0.5, octave: 1 },
+  boss: { bpm: 146, scale: 'minor', prog: [0, 1, 0, 10], lead: 'square', bass: 'sawtooth', pad: 'sawtooth', drums: 'heavy', density: 0.75, octave: 1, fastBass: true },
+  kart: { bpm: 154, scale: 'major', prog: [0, 5, 7, 5], lead: 'square', bass: 'square', pad: 'triangle', drums: 'groove', density: 0.7, octave: 1, fastBass: true },
+};
+const THEME_MUSIC = {
+  outpost: 'calm', ruins: 'adventure', forest: 'adventure', scrap: 'industrial', den: 'industrial',
+  snow: 'crystal', lab: 'crystal', ice: 'crystal', jungle: 'tribal', swamp: 'tribal', mushroom: 'tribal',
+  desert: 'exotic', temple: 'exotic', graveyard: 'dark', hollow: 'dark', citadel: 'dark',
+  volcano: 'epic', dragon: 'epic', voidgate: 'epic',
+};
+const PLANET_ROOT = { haven: 57, glacius: 55, verdant: 53, kesh: 54, nocturne: 50, pyra: 52 }; // MIDI notes
+const DRUMS = {
+  none: {}, light: { kick: [0, 8], hat: [4, 12] }, sparse: { kick: [0], hat: [10] },
+  groove: { kick: [0, 6, 8], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+  heavy: { kick: [0, 3, 8, 10], snare: [4, 12], hat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+  toms: { tom: [0, 3, 6, 10, 12], hat: [2, 6, 10, 14] },
+};
+
+const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
+
+function musicVoice(type, freq, t, dur, vol, filterHz) {
+  const ctx = AUDIO.ctx, tr = AUDIO.track;
+  const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+  o.type = type;
+  o.frequency.value = freq;
+  f.type = 'lowpass';
+  f.frequency.value = filterHz;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, dur / 4));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f).connect(g).connect(tr.out);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function musicDrum(kind, t) {
+  const ctx = AUDIO.ctx, out = AUDIO.track.out;
+  const g = ctx.createGain();
+  g.connect(out);
+  if (kind === 'kick' || kind === 'tom') {
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(kind === 'kick' ? 130 : 220, t);
+    o.frequency.exponentialRampToValueAtTime(kind === 'kick' ? 45 : 90, t + 0.15);
+    g.gain.setValueAtTime(kind === 'kick' ? 0.5 : 0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g);
+    o.start(t); o.stop(t + 0.25);
+  } else {
+    const src = ctx.createBufferSource();
+    src.buffer = AUDIO.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = kind === 'hat' ? 'highpass' : 'bandpass';
+    f.frequency.value = kind === 'hat' ? 7000 : 1800;
+    const len = kind === 'hat' ? 0.04 : 0.15;
+    g.gain.setValueAtTime(kind === 'hat' ? 0.08 : 0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(f).connect(g);
+    src.start(t, Math.random() * 0.5); src.stop(t + len + 0.02);
+  }
+}
+
+// Build a track: a style, a root note and a melody pattern fixed by a seed (so each sector keeps its tune).
+function makeTrack(key) {
+  const [styleId, rootKey, night] = key.split('|');
+  const st = MUSIC_STYLES[styleId];
+  const root = PLANET_ROOT[rootKey] || 57;
+  const scale = SCALES[st.scale];
+  const rnd = seededRandom([...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
+  const melody = [];
+  let idx = Math.floor(scale.length / 2);
+  for (let i = 0; i < 64; i++) {
+    const strong = i % 4 === 0;
+    if (rnd() < st.density * (strong ? 1.4 : 0.8)) {
+      idx = clamp(idx + Math.round((rnd() - 0.5) * 4), 0, scale.length * 2 - 1);
+      melody.push(idx);
+    } else melody.push(-1);
+  }
+  const slow = night === 'n' ? 0.85 : 1;
+  return { key, st, root, scale, melody, bpm: st.bpm * slow, filter: night === 'n' ? 1400 : 2600, step: 0, nextTime: 0, out: null };
+}
+
+function scaleNote(tr, idx) {
+  const n = tr.scale.length;
+  return tr.root + Math.floor(idx / n) * 12 + tr.scale[idx % n];
+}
+
+function scheduleStep(tr, t) {
+  const st = tr.st, step = tr.step % 16, bar = Math.floor(tr.step / 16) % 4;
+  const chord = tr.root + st.prog[bar];
+  const third = tr.scale.includes(4) ? 4 : 3;
+  const sixteenth = 60 / tr.bpm / 4;
+  if (step === 0) for (const iv of [0, third, 7]) musicVoice(st.pad, midiHz(chord + iv), t, sixteenth * 16, 0.05, tr.filter * 0.5);
+  const bassSteps = st.fastBass ? [0, 2, 4, 6, 8, 10, 12, 14] : st.drums === 'none' || st.drums === 'light' ? [0, 8] : [0, 3, 8, 11];
+  if (bassSteps.includes(step)) musicVoice(st.bass, midiHz(chord - 12), t, sixteenth * (st.fastBass ? 1.8 : 3), 0.16, 900);
+  const m = tr.melody[tr.step % 64];
+  if (m >= 0) musicVoice(st.lead, midiHz(scaleNote(tr, m) + 12 * st.octave - 12), t, sixteenth * 1.8, st.lead === 'square' || st.lead === 'sawtooth' ? 0.045 : 0.08, tr.filter);
+  const d = DRUMS[st.drums];
+  for (const kind in d) if (d[kind].includes(step)) musicDrum(kind, t);
+}
+
+function musicTick() {
+  const ctx = AUDIO.ctx, tr = AUDIO.track;
+  if (!ctx || !tr || ctx.state !== 'running') return;
+  if (tr.nextTime < ctx.currentTime) tr.nextTime = ctx.currentTime + 0.05;
+  while (tr.nextTime < ctx.currentTime + 0.25) {
+    scheduleStep(tr, tr.nextTime);
+    tr.nextTime += 60 / tr.bpm / 4;
+    tr.step++;
+  }
+}
+setInterval(musicTick, 60);
+
+function playTrack(key) {
+  const ctx = AUDIO.ctx;
+  if (!ctx) return;
+  const old = AUDIO.track;
+  if (old && old.key === key) return;
+  const t = ctx.currentTime;
+  if (old) {
+    old.out.gain.cancelScheduledValues(t);
+    old.out.gain.setValueAtTime(old.out.gain.value, t);
+    old.out.gain.linearRampToValueAtTime(0, t + 1.5);
+    setTimeout(() => old.out.disconnect(), 2500);
+  }
+  const tr = makeTrack(key);
+  tr.out = ctx.createGain();
+  tr.out.gain.setValueAtTime(0, t);
+  tr.out.gain.linearRampToValueAtTime(1, t + 1.5);
+  tr.out.connect(AUDIO.musicGain);
+  tr.nextTime = t + 0.1;
+  AUDIO.track = tr;
+}
+
+// Which track fits the moment: boss fight > kart > the theme of the sector you are in (calmer at night).
+function wantedTrack() {
+  if (!G.running || !G.planet) return null;
+  const p = G.player;
+  if (G.enemies.some(e => (e.storyBoss || e.warlord) && dist(e.x, e.y, p.x, p.y) < 900)) return `boss|${G.planet.id}|`;
+  if (G.kart) return `kart|${G.planet.id}|`;
+  const z = G.currentZone || G.zones[0];
+  const night = isNight() && !G.planet.alwaysNight ? 'n' : '';
+  return `${THEME_MUSIC[z.theme] || 'calm'}|${G.planet.id}|${night}|${z.theme}`;
+}
+
+let musicWant = null, musicWantT = 0;
+function updateMusic(dt) {
+  if (!AUDIO.ctx || !AUDIO.musicOn) return;
+  const want = wantedTrack();
+  if (!want) return;
+  if (want !== musicWant) { musicWant = want; musicWantT = 0; }
+  musicWantT += dt;
+  // Wait a moment before switching, so walking along a border doesn't flip the music back and forth.
+  const urgent = want.startsWith('boss') || want.startsWith('kart');
+  if (!AUDIO.track || (AUDIO.track.key !== want && musicWantT > (urgent ? 0.2 : 1.2))) playTrack(want);
+}
+
+function startMusic() { musicWant = null; }
+
+function stopMusic() {
+  const tr = AUDIO.track;
+  if (!tr || !AUDIO.ctx) return;
+  const t = AUDIO.ctx.currentTime;
+  tr.out.gain.cancelScheduledValues(t);
+  tr.out.gain.setValueAtTime(tr.out.gain.value, t);
+  tr.out.gain.linearRampToValueAtTime(0, t + 1);
+  setTimeout(() => tr.out.disconnect(), 1500);
+  AUDIO.track = null;
+}
+
+function toggleMusic() {
+  AUDIO.musicOn = !AUDIO.musicOn;
+  if (!AUDIO.musicOn) stopMusic();
+  return AUDIO.musicOn;
+}

@@ -1,0 +1,596 @@
+// DOM user interface: screens, HUD, quest tracker, dialogue, star map, warp, shop and modals.
+
+const $ = id => document.getElementById(id);
+
+function showScreen(id) { $(id).classList.remove('hidden'); }
+function hideScreen(id) { $(id).classList.add('hidden'); }
+
+function setText(el, text) {
+  if (el._text !== text) { el.textContent = text; el._text = text; }
+}
+
+// ---------- Toasts, banners, flashes ----------
+
+function toast(text, color = '#fff') {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.color = color;
+  el.textContent = text;
+  const box = $('hud-messages');
+  box.appendChild(el);
+  while (box.children.length > 5) box.firstChild.remove();
+  setTimeout(() => el.remove(), 4000);
+}
+
+function banner(title, subtitle = '') {
+  const el = $('hud-banner');
+  el.innerHTML = '';
+  const h = document.createElement('div');
+  h.className = 'banner-title';
+  h.textContent = title;
+  const s = document.createElement('div');
+  s.className = 'banner-sub';
+  s.textContent = subtitle;
+  el.append(h, s);
+  el.classList.remove('show');
+  void el.offsetWidth; // restart the CSS animation
+  el.classList.add('show');
+}
+
+function hurtFlash() {
+  const el = $('hurt-flash');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+// ---------- Modal (death, victory) ----------
+
+function showModal(title, text, buttonLabel, onClose) {
+  G.modal = true;
+  G.paused = true;
+  $('modal-title').textContent = title;
+  $('modal-text').textContent = text;
+  const btn = $('modal-btn');
+  btn.textContent = buttonLabel;
+  btn.onclick = () => {
+    hideScreen('modal-screen');
+    G.modal = false;
+    G.paused = false;
+    if (onClose) onClose();
+  };
+  showScreen('modal-screen');
+}
+
+// ---------- Story intro ----------
+
+function showIntro(lines, onDone) {
+  let i = 0;
+  const text = $('intro-text');
+  text.innerHTML = '';
+  showScreen('intro-screen');
+  const next = () => {
+    if (i >= lines.length) {
+      hideScreen('intro-screen');
+      $('intro-next').onclick = null;
+      onDone();
+      return;
+    }
+    const p = document.createElement('p');
+    p.textContent = lines[i++];
+    text.appendChild(p);
+    $('intro-next').textContent = i >= lines.length ? 'Begin ▸' : 'Continue ▸';
+    sfx('ui');
+  };
+  $('intro-next').onclick = next;
+  next();
+}
+
+// ---------- Dialogue ----------
+
+function playDialogue(lines, onDone) {
+  G.dialogue = { lines, i: -1, onDone, shown: 0, full: '', t0: 0 };
+  showScreen('dialogue');
+  nextDialogueLine();
+}
+
+function nextDialogueLine() {
+  const d = G.dialogue;
+  d.i++;
+  if (d.i >= d.lines.length) {
+    hideScreen('dialogue');
+    G.dialogue = null;
+    G.dialogueGrace = 0.35;
+    if (d.onDone) d.onDone();
+    return;
+  }
+  const [who, text] = d.lines[d.i];
+  const ch = CHARACTERS[who] || { name: who, title: '', color: '#fff', icon: '?' };
+  d.full = fillName(text);
+  d.shown = 0;
+  d.t0 = performance.now();
+  const portrait = $('dlg-portrait');
+  portrait.textContent = ch.icon;
+  portrait.style.borderColor = ch.color;
+  portrait.style.boxShadow = `0 0 24px ${ch.color}66`;
+  portrait.classList.toggle('transmission', who === 'voss' || who === 'aria');
+  $('dlg-name').textContent = ch.name;
+  $('dlg-name').style.color = ch.color;
+  $('dlg-title').textContent = ch.title;
+  $('dlg-text').textContent = '';
+}
+
+function advanceDialogue() {
+  const d = G.dialogue;
+  if (!d) return;
+  if (d.shown < d.full.length) { d.shown = d.full.length; $('dlg-text').textContent = d.full; return; }
+  sfx('ui', 0.5);
+  nextDialogueLine();
+}
+
+// Typewriter effect, run every frame.
+function updateDialogue() {
+  const d = G.dialogue;
+  if (!d || d.shown >= d.full.length) return;
+  const n = Math.min(d.full.length, Math.floor((performance.now() - d.t0) / 22));
+  if (n > d.shown) {
+    d.shown = n;
+    $('dlg-text').textContent = d.full.slice(0, n);
+    if (n % 3 === 0) sfx('talk');
+  }
+}
+
+// ---------- HUD ----------
+
+function updateHud() {
+  const p = G.player;
+  const prog = G.prog;
+  const max = maxHp();
+  updateDialogue();
+  $('hud-hp-fill').style.width = `${Math.max(0, p.hp / max) * 100}%`;
+  setText($('hud-hp-text'), `${Math.ceil(Math.max(0, p.hp))} / ${max}${G.shieldT > 0 ? ' · 🛡️' : ''}`);
+  setText($('hud-name'), prog.avatar.name);
+  setText($('hud-gold'), `${prog.gold}`);
+  setText($('hud-kills'), `${prog.kills}`);
+  setText($('hud-potions'), `${prog.potions}/${ECONOMY.maxPotions}`);
+  setText($('hud-keys'), `${prog.story.keys}/5`);
+
+  const gd = prog.gadget ? GADGETS[prog.gadget] : null;
+  if (gd) {
+    const cd = Math.max(0, G.gadgetCd[prog.gadget] || 0);
+    setText($('hud-gadget'), `${gd.icon} ${gd.name} (F)${cd > 0 ? ` · ${Math.ceil(cd)}s` : ' · ready'}${prog.gadgets.length > 1 ? ' · T to switch' : ''}`);
+    $('hud-gadget').classList.toggle('ready', cd <= 0);
+  } else {
+    setText($('hud-gadget'), 'No gadget yet');
+  }
+
+  const income = landIncome();
+  setText($('hud-income'), income ? `+${income} credits every ${ECONOMY.incomeInterval}s from your sectors` : 'Secure sectors to earn credits over time');
+
+  const sig = prog.weapons.join(',') + '|' + prog.equipped;
+  const list = $('hud-weapons');
+  if (list._sig !== sig) {
+    list._sig = sig;
+    list.innerHTML = '';
+    prog.weapons.forEach((id, i) => {
+      const w = WEAPONS[id];
+      const row = document.createElement('div');
+      row.className = 'weapon-row' + (id === prog.equipped ? ' equipped' : '');
+      row.textContent = `${i + 1}. ${CLASS_ICONS[w.cls]} ${w.name}`;
+      list.appendChild(row);
+    });
+  }
+
+  const z = G.currentZone;
+  if (z) {
+    const owned = prog.owned[z.id];
+    setText($('hud-planet'), `◉ ${G.planet.name}`);
+    setText($('hud-zone-name'), `${z.name}${z.tier ? ` · Tier ${z.tier}` : ''}`);
+    const kills = prog.zoneKills[z.id] || 0;
+    setText($('hud-zone-status'), z.outpost ? '★ Outpost: safe, and you heal here' : owned ? '★ Your sector: safe, and you heal here' : `Securing: ${kills} / ${z.killsToConquer} defeated`);
+    $('hud-zone-fill').style.width = owned ? '100%' : `${(kills / z.killsToConquer) * 100}%`;
+    $('hud-zone-fill').classList.toggle('owned', !!owned);
+  }
+
+  // Quest tracker
+  const step = currentStep();
+  setText($('hud-chapter'), chapterOf(prog.story.step));
+  setText($('hud-objective'), `◆ ${step.text}${stepProgressText(step)}`);
+  const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
+    .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
+  setText($('hud-side'), sides.join('\n'));
+
+  // Boss / warlord health bar
+  const boss = G.enemies.find(e => e.storyBoss) || (G.raid && G.raid.warlord && G.enemies.includes(G.raid.warlord) ? G.raid.warlord : null);
+  const bossBox = $('hud-boss');
+  if (boss && boss.spawnT <= 0 && dist(boss.x, boss.y, p.x, p.y) < 900) {
+    bossBox.classList.remove('hidden');
+    setText($('hud-boss-name'), boss.label || boss.type.name);
+    $('hud-boss-fill').style.width = `${Math.max(0, boss.hp / boss.maxHp) * 100}%`;
+  } else {
+    bossBox.classList.add('hidden');
+  }
+
+  setText($('hud-clock'), clockLabel());
+  setText($('hud-camera'), `📷 ${CAMERA_MODES[R.cam.mode].label} (C)`);
+  const raidBox = $('hud-raid');
+  if (G.raid) {
+    setText(raidBox, `⚔️ ${G.raid.name} is raiding ${G.raid.zone.name}! ${Math.ceil(G.raid.timeLeft)}s left`);
+    raidBox.classList.remove('hidden');
+  } else {
+    raidBox.classList.add('hidden');
+  }
+  const thiefText = prog.thieves.map(t => `🗡 ${WEAPONS[t.weapon].name} → ${ZONE_BY_ID[t.zone].name} (${PLANET_BY_ID[ZONE_BY_ID[t.zone].planet].name})`).join('\n');
+  setText($('hud-thieves'), thiefText ? `Stolen weapons:\n${thiefText}` : '');
+
+  const prompt = $('hud-prompt');
+  let text = '';
+  if (!G.paused && !G.dialogue) {
+    if (G.nearNpc) text = `Press E to talk to ${CHARACTERS[G.nearNpc.id].name}`;
+    else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press E to activate the ${G.nearPoint.what}`;
+    else if (G.nearShip) text = storyFlag('ship') ? 'Press E to board the Lumen (star map)' : 'Press E to inspect the old starship';
+    else if (G.nearShop) text = `Press E to open ${G.nearShop.shop.name}`;
+    else if (G.nearLockedShop) text = `Secure ${G.nearLockedShop.name} to unlock this terminal`;
+  }
+  setText(prompt, text);
+  prompt.classList.toggle('hidden', !text);
+
+  drawMinimap();
+}
+
+const CLASS_ICONS = { spear: '🔱', blade: '⚔', daggers: '⚔', axe: '🪓', hammer: '🔨', gun: '🔫' };
+
+function drawMinimap() {
+  const c = $('minimap');
+  const m = c.getContext('2d');
+  const gap = 3, pad = 2;
+  const cell = Math.floor((c.width - pad * 2 - gap * (WORLD.cols - 1)) / WORLD.cols);
+  const prog = G.prog;
+  m.clearRect(0, 0, c.width, c.height);
+  const scale = (cell + gap) / WORLD.zoneSize;
+  const toMap = (x, y) => [pad + x * scale, pad + y * scale];
+  for (const z of G.zones) {
+    const x = pad + z.col * (cell + gap), y = pad + z.row * (cell + gap);
+    m.fillStyle = THEMES[z.theme].ground;
+    m.fillRect(x, y, cell, cell);
+    const raided = G.raid && G.raid.zone === z;
+    m.textAlign = 'center';
+    if (!prog.owned[z.id]) {
+      m.fillStyle = 'rgba(0,0,0,0.5)';
+      m.fillRect(x, y, cell, cell);
+      m.fillStyle = '#fff';
+      m.font = 'bold 12px system-ui, sans-serif';
+      m.fillText(`T${z.tier}`, x + cell / 2, y + cell / 2 + 4);
+    }
+    m.font = '9px system-ui, sans-serif';
+    m.fillStyle = 'rgba(255,255,255,0.85)';
+    m.fillText(z.name, x + cell / 2, y + cell - 5);
+    if (prog.thieves.some(t => t.zone === z.id)) {
+      m.font = '14px system-ui, sans-serif';
+      m.textAlign = 'left';
+      m.fillText('🗡', x + 3, y + 16);
+    }
+    m.lineWidth = 2;
+    m.strokeStyle = raided ? (Math.sin(G.time * 8) > 0 ? '#ff2a2a' : '#5a0000')
+      : G.currentZone === z ? '#fff' : (prog.owned[z.id] ? (z.outpost ? '#5ff0ff' : '#ffd54a') : 'rgba(0,0,0,0.6)');
+    m.strokeRect(x, y, cell, cell);
+  }
+  // Ship and NPCs
+  const sp = shipPos();
+  const [sx, sy] = toMap(sp.x, sp.y);
+  m.font = '13px system-ui, sans-serif';
+  m.textAlign = 'center';
+  m.fillText('🚀', sx, sy + 5);
+  for (const n of npcsHere()) {
+    const np = npcPos(n);
+    const [nx, ny] = toMap(np.x, np.y);
+    m.fillStyle = npcMarker(n.id) === '!' ? '#ffd54a' : '#bff8ff';
+    m.beginPath(); m.arc(nx, ny, 2.5, 0, TAU); m.fill();
+  }
+  // Objective
+  const target = questTarget();
+  if (target) {
+    const [tx, ty] = toMap(target.x, target.y);
+    m.save();
+    m.translate(tx, ty);
+    m.rotate(Math.PI / 4);
+    m.fillStyle = '#5ff0ff';
+    const s = 4 + Math.sin(G.time * 5);
+    m.fillRect(-s, -s, s * 2, s * 2);
+    m.restore();
+  }
+  for (const e of G.enemies) {
+    if (!e.storyBoss && !e.warlord && !e.carryWeapon) continue;
+    const [ex, ey] = toMap(e.x, e.y);
+    m.fillStyle = e.carryWeapon ? '#c08aff' : '#ff3a3a';
+    m.beginPath(); m.arc(ex, ey, 4, 0, TAU); m.fill();
+  }
+  const [px, py] = toMap(G.player.x, G.player.y);
+  m.fillStyle = '#ffffff';
+  m.beginPath(); m.arc(px, py, 3.5, 0, Math.PI * 2); m.fill();
+  m.strokeStyle = '#ffffff'; m.lineWidth = 2;
+  m.beginPath(); m.moveTo(px, py); m.lineTo(px + Math.cos(G.player.angle) * 9, py + Math.sin(G.player.angle) * 9); m.stroke();
+}
+
+// ---------- Star map and warp ----------
+
+const STARMAP = { sel: 0, stars: null };
+
+function planetMapPos(i) {
+  const n = PLANETS.length;
+  const x = 90 + (i / (n - 1)) * 720;
+  const y = 230 + Math.sin(i * 1.3 + 0.5) * 110;
+  return { x, y };
+}
+
+function openStarMap() {
+  G.starMap = true;
+  G.paused = true;
+  STARMAP.sel = PLANETS.findIndex(p => p.id === G.planet.id);
+  showScreen('starmap-screen');
+  renderStarMap();
+}
+
+function closeStarMap() {
+  G.starMap = false;
+  G.paused = false;
+  hideScreen('starmap-screen');
+}
+
+function starMapKey(k) {
+  if (k === 'escape' || k === 'e') closeStarMap();
+  else if (k === 'arrowright' || k === 'd') { STARMAP.sel = Math.min(PLANETS.length - 1, STARMAP.sel + 1); renderStarMap(); sfx('ui', 0.5); }
+  else if (k === 'arrowleft' || k === 'a') { STARMAP.sel = Math.max(0, STARMAP.sel - 1); renderStarMap(); sfx('ui', 0.5); }
+  else if (k === 'enter' || k === ' ') starMapTravel();
+}
+
+function starMapTravel() {
+  const planet = PLANETS[STARMAP.sel];
+  if (!G.prog.unlocked.includes(planet.id) || planet.id === G.planet.id) return;
+  closeStarMap();
+  travelTo(planet.id);
+}
+
+function renderStarMap() {
+  const c = $('starmap');
+  const m = c.getContext('2d');
+  const prog = G.prog;
+  if (!STARMAP.stars) {
+    const rnd = seededRandom(42);
+    STARMAP.stars = Array.from({ length: 220 }, () => [rnd() * c.width, rnd() * c.height, rnd() * 1.6 + 0.3, rnd()]);
+  }
+  const bg = m.createLinearGradient(0, 0, c.width, c.height);
+  bg.addColorStop(0, '#060a1e');
+  bg.addColorStop(1, '#1a0a2a');
+  m.fillStyle = bg;
+  m.fillRect(0, 0, c.width, c.height);
+  for (const [x, y, r, a] of STARMAP.stars) {
+    m.fillStyle = `rgba(255,255,255,${0.3 + a * 0.7})`;
+    m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill();
+  }
+  // Nebula
+  const neb = m.createRadialGradient(600, 160, 10, 600, 160, 260);
+  neb.addColorStop(0, 'rgba(160,80,255,0.25)');
+  neb.addColorStop(1, 'rgba(160,80,255,0)');
+  m.fillStyle = neb;
+  m.fillRect(0, 0, c.width, c.height);
+
+  // Route
+  m.setLineDash([6, 8]);
+  m.lineWidth = 2;
+  for (let i = 0; i < PLANETS.length - 1; i++) {
+    const a = planetMapPos(i), b = planetMapPos(i + 1);
+    m.strokeStyle = prog.unlocked.includes(PLANETS[i + 1].id) ? 'rgba(95,240,255,0.7)' : 'rgba(255,255,255,0.15)';
+    m.beginPath(); m.moveTo(a.x, a.y); m.lineTo(b.x, b.y); m.stroke();
+  }
+  m.setLineDash([]);
+
+  PLANETS.forEach((pl, i) => {
+    const { x, y } = planetMapPos(i);
+    const unlocked = prog.unlocked.includes(pl.id);
+    const r = 34;
+    if (i === STARMAP.sel) {
+      m.strokeStyle = '#5ff0ff';
+      m.lineWidth = 3;
+      m.beginPath(); m.arc(x, y, r + 12 + Math.sin(performance.now() / 300) * 2, 0, TAU); m.stroke();
+    }
+    const g = m.createRadialGradient(x - 10, y - 10, 4, x, y, r);
+    g.addColorStop(0, unlocked ? '#ffffff' : '#666');
+    g.addColorStop(0.3, unlocked ? pl.color : '#444');
+    g.addColorStop(1, unlocked ? shadeHex(pl.color, -0.7) : '#111');
+    m.fillStyle = g;
+    m.shadowColor = unlocked ? pl.color : 'transparent';
+    m.shadowBlur = 25;
+    m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill();
+    m.shadowBlur = 0;
+    m.textAlign = 'center';
+    m.font = 'bold 15px system-ui, sans-serif';
+    m.fillStyle = unlocked ? '#ffffff' : '#777';
+    m.fillText(unlocked ? pl.name : '???', x, y + r + 22);
+    m.font = '12px system-ui, sans-serif';
+    const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
+    const owned = zones.filter(z => prog.owned[z.id]).length;
+    m.fillStyle = '#9fd6ff';
+    m.fillText(unlocked ? `${owned}/${zones.length} sectors` : '🔒 locked', x, y + r + 38);
+    if (pl.id === G.planet.id) { m.font = '20px system-ui'; m.fillText('🚀', x + r, y - r); }
+  });
+
+  const pl = PLANETS[STARMAP.sel];
+  const unlocked = prog.unlocked.includes(pl.id);
+  const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
+  const tiers = zones.map(z => z.tier);
+  $('starmap-info').innerHTML = unlocked
+    ? `<b style="color:${pl.color}">${pl.name}</b> · Danger tier ${Math.min(...tiers)}-${Math.max(...tiers)}${pl.alwaysNight ? ' · Eternal night' : ''}<br>${pl.desc}`
+    : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
+  const go = $('starmap-go');
+  go.disabled = !unlocked || pl.id === G.planet.id;
+  go.textContent = pl.id === G.planet.id ? 'You are here' : unlocked ? `Travel to ${pl.name}` : 'Locked';
+}
+
+function playWarp(name, onMid) {
+  const el = $('warp');
+  setText($('warp-text'), `Warping to ${name}...`);
+  el.classList.remove('hidden', 'out');
+  void el.offsetWidth;
+  el.classList.add('in');
+  setTimeout(() => {
+    onMid();
+    el.classList.remove('in');
+    el.classList.add('out');
+    setTimeout(() => el.classList.add('hidden'), 900);
+  }, 1700);
+}
+
+// ---------- Shop ----------
+
+function openShop(z) {
+  G.shopZone = z;
+  G.paused = true;
+  renderShop();
+  showScreen('shop-screen');
+}
+
+function closeShop() {
+  G.shopZone = null;
+  G.paused = false;
+  hideScreen('shop-screen');
+}
+
+const CLASS_NAMES = { spear: 'Spear', blade: 'Blade', daggers: 'Twin blades', axe: 'Axe', hammer: 'Hammer', gun: 'Gun' };
+
+function weaponStats(w) {
+  const parts = [CLASS_NAMES[w.cls], `Damage ${w.damage}${w.pellets ? ` × ${w.pellets}` : ''}`];
+  if (w.cls === 'gun') parts.push(`Range ${Math.round(w.range / PX)} m`);
+  else parts.push(`Reach ${Math.round(w.reach)}`);
+  parts.push(`Speed ${(1 / w.cooldown).toFixed(1)}/s`);
+  if (w.width >= 30 || (w.arc && w.arc >= 2.4)) parts.push('Wide hit');
+  if (w.aoe) parts.push('Area damage');
+  if (w.pierce) parts.push(`Pierces ${w.pierce}`);
+  if (w.kind === 'rail') parts.push('Pierces all');
+  if (w.lifesteal) parts.push(`Lifesteal ${w.lifesteal * 100}%`);
+  if (w.burn) parts.push(`Burn ${w.burn}/s`);
+  if (w.slow) parts.push('Slows');
+  if (w.poison) parts.push(`Poison ${w.poison}/s`);
+  if (w.stun) parts.push('Stuns');
+  if (w.dayBonus) parts.push(`+${w.dayBonus * 100}% by day`);
+  if (w.nightBonus) parts.push(`+${w.nightBonus * 100}% at night`);
+  return parts.join(' · ');
+}
+
+function shopCard(title, desc, stats, buttonLabel, action, enabled) {
+  return `<div class="shop-card">
+    <div class="shop-card-info">
+      <div class="shop-card-title">${title}</div>
+      <div class="shop-card-desc">${desc}</div>
+      ${stats ? `<div class="shop-card-stats">${stats}</div>` : ''}
+    </div>
+    <button class="btn small${enabled ? ' primary' : ''}" data-action="${action}" ${enabled ? '' : 'disabled'}>${buttonLabel}</button>
+  </div>`;
+}
+
+function renderShop() {
+  const z = G.shopZone;
+  const prog = G.prog;
+  $('shop-title').textContent = z.shop.name;
+  $('shop-gold').textContent = `Your credits: ◈ ${prog.gold}`;
+  let html = '<h3>Weapons</h3>';
+  for (const id of z.shop.weapons) {
+    const w = WEAPONS[id];
+    const owned = prog.weapons.includes(id);
+    const title = `${CLASS_ICONS[w.cls]} ${w.name}`;
+    if (owned) {
+      const equipped = prog.equipped === id;
+      html += shopCard(title, w.desc, weaponStats(w), equipped ? 'Equipped' : 'Equip', `equip:${id}`, !equipped);
+    } else {
+      html += shopCard(title, w.desc, weaponStats(w), `Buy · ◈ ${w.price}`, `buy:${id}`, prog.gold >= w.price);
+    }
+  }
+  if (z.shop.gadgets) {
+    html += '<h3>Gadgets</h3>';
+    for (const id of z.shop.gadgets) {
+      const gd = GADGETS[id];
+      const owned = prog.gadgets.includes(id);
+      html += shopCard(`${gd.icon} ${gd.name}`, gd.desc, `Recharge ${gd.cooldown}s · use with F`,
+        owned ? 'Owned' : `Buy · ◈ ${gd.price}`, `gadget:${id}`, !owned && prog.gold >= gd.price);
+    }
+  }
+  html += '<h3>Supplies</h3>';
+  const full = prog.potions >= ECONOMY.maxPotions;
+  html += shopCard('✚ Medkit', `Restores ${ECONOMY.potionHeal} HP. Press H to use. You have ${prog.potions}/${ECONOMY.maxPotions}.`, '',
+    full ? 'Full' : `Buy · ◈ ${ECONOMY.potionPrice}`, 'potion', !full && prog.gold >= ECONOMY.potionPrice);
+  if (z.shop.upgrades) {
+    const lvl = prog.maxHpLevel;
+    const price = hpUpgradePrice();
+    const maxed = lvl >= ECONOMY.hpUpgradeMax;
+    html += shopCard(`Armor Plating (level ${lvl}/${ECONOMY.hpUpgradeMax})`, `+${PLAYER.hpPerLevel} max HP permanently.`, '',
+      maxed ? 'Maxed' : `Buy · ◈ ${price}`, 'hp', !maxed && prog.gold >= price);
+  }
+  if (z.shop.purse) {
+    html += shopCard('Encrypted Wallet', 'Thieves steal only half as many credits from you.', '',
+      prog.purse ? 'Owned' : `Buy · ◈ ${ECONOMY.pursePrice}`, 'purse', !prog.purse && prog.gold >= ECONOMY.pursePrice);
+  }
+  $('shop-items').innerHTML = html;
+}
+
+function hpUpgradePrice() {
+  return ECONOMY.hpUpgradeBase * (G.prog.maxHpLevel + 1);
+}
+
+function handleShopAction(action) {
+  const prog = G.prog;
+  const [kind, id] = action.split(':');
+  if (kind === 'buy') {
+    const w = WEAPONS[id];
+    if (prog.gold < w.price || prog.weapons.includes(id)) return;
+    prog.gold -= w.price;
+    grantWeapon(id, false);
+    prog.equipped = id;
+    toast(`Bought ${w.name}!`, '#ffd54a');
+  } else if (kind === 'equip') {
+    prog.equipped = id;
+  } else if (kind === 'gadget') {
+    const gd = GADGETS[id];
+    if (prog.gold < gd.price || prog.gadgets.includes(id)) return;
+    prog.gold -= gd.price;
+    grantGadget(id);
+  } else if (kind === 'potion') {
+    if (prog.gold < ECONOMY.potionPrice || prog.potions >= ECONOMY.maxPotions) return;
+    prog.gold -= ECONOMY.potionPrice;
+    prog.potions++;
+  } else if (kind === 'purse') {
+    if (prog.gold < ECONOMY.pursePrice || prog.purse) return;
+    prog.gold -= ECONOMY.pursePrice;
+    prog.purse = true;
+  } else if (kind === 'hp') {
+    const price = hpUpgradePrice();
+    if (prog.gold < price || prog.maxHpLevel >= ECONOMY.hpUpgradeMax) return;
+    prog.gold -= price;
+    prog.maxHpLevel++;
+    G.player.hp += PLAYER.hpPerLevel;
+  }
+  sfx('coin');
+  saveGame();
+  renderShop();
+}
+
+function initUi() {
+  $('shop-items').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (btn && !btn.disabled) handleShopAction(btn.dataset.action);
+  });
+  $('shop-close').onclick = closeShop;
+  $('pause-resume').onclick = () => togglePause(false);
+  $('pause-quit').onclick = quitToMenu;
+  $('starmap-close').onclick = closeStarMap;
+  $('starmap-go').onclick = starMapTravel;
+  $('dialogue').addEventListener('click', advanceDialogue);
+  $('starmap').addEventListener('click', e => {
+    const rect = e.target.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (e.target.width / rect.width);
+    const y = (e.clientY - rect.top) * (e.target.height / rect.height);
+    PLANETS.forEach((pl, i) => {
+      const pos = planetMapPos(i);
+      if (dist(x, y, pos.x, pos.y) < 50) { STARMAP.sel = i; renderStarMap(); sfx('ui', 0.5); }
+    });
+  });
+}

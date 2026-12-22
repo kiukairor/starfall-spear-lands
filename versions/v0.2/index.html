@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spear Lands</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="overlay"></canvas>
+
+  <!-- Main menu -->
+  <div id="menu-screen" class="screen hidden">
+    <div class="panel">
+      <h1>Spear Lands</h1>
+      <p class="subtitle">Fight. Conquer. Defend your lands.</p>
+      <button id="btn-continue" class="btn primary hidden">Continue</button>
+      <button id="btn-new" class="btn">New Game</button>
+    </div>
+  </div>
+
+  <!-- Avatar creation -->
+  <div id="avatar-screen" class="screen hidden">
+    <div class="panel wide avatar-panel">
+      <h1>Create your hero</h1>
+      <div class="avatar-layout">
+        <div class="preview-col">
+          <canvas id="avatar-preview" width="300" height="360"></canvas>
+          <div class="hint">Drag to rotate</div>
+        </div>
+        <div class="avatar-options">
+          <label class="opt-group">
+            <span>Name</span>
+            <input id="av-name" maxlength="16" placeholder="Hero" autocomplete="off">
+          </label>
+          <div id="av-options"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button id="av-random" class="btn">🎲 Randomize</button>
+        <button id="av-start" class="btn primary">Start adventure</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="hud-box">
+      <div id="hud-name"></div>
+      <div class="bar hp-bar"><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
+      <div class="hud-stats">
+        <span title="Gold">💰 <b id="hud-gold"></b></span>
+        <span title="Kills">⚔️ <b id="hud-kills"></b></span>
+        <span title="Potions (H)">🧪 <b id="hud-potions"></b></span>
+      </div>
+      <div id="hud-income" class="hud-small"></div>
+      <div id="hud-milestone" class="hud-small"></div>
+      <div class="hud-title">Weapons (Q / 1-9)</div>
+      <div id="hud-weapons"></div>
+      <div id="hud-thieves" class="hud-small thieves"></div>
+    </div>
+    <div id="hud-zone" class="hud-box">
+      <div id="hud-zone-name"></div>
+      <div class="bar zone-bar"><div id="hud-zone-fill"></div></div>
+      <div id="hud-zone-status" class="hud-small"></div>
+    </div>
+    <div id="hud-raid" class="hidden"></div>
+    <div id="hud-right">
+      <canvas id="minimap" class="hud-box" width="174" height="174"></canvas>
+      <div id="hud-clock" class="hud-box hud-chip"></div>
+      <div id="hud-camera" class="hud-box hud-chip"></div>
+    </div>
+    <div id="hud-banner"></div>
+    <div id="hud-prompt" class="hidden"></div>
+    <div id="hud-messages"></div>
+    <div id="hud-help">WASD move · SPACE attack · Shift dash · C camera · Z/X or drag rotate · Wheel zoom · Q / 1-9 weapon · H potion · E shop · Esc pause</div>
+  </div>
+
+  <!-- Shop -->
+  <div id="shop-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2 id="shop-title"></h2>
+      <p id="shop-gold" class="subtitle"></p>
+      <div id="shop-items"></div>
+      <div class="row"><button id="shop-close" class="btn">Close (E)</button></div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-screen" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <button id="pause-resume" class="btn primary">Resume</button>
+      <button id="pause-quit" class="btn">Save &amp; quit to menu</button>
+    </div>
+  </div>
+
+  <!-- Generic modal (death, victory) -->
+  <div id="modal-screen" class="screen hidden">
+    <div class="panel">
+      <h2 id="modal-title"></h2>
+      <p id="modal-text"></p>
+      <button id="modal-btn" class="btn primary"></button>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render3d.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

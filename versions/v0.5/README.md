@@ -1,0 +1,80 @@
+# Starfall: Spear Lands
+
+A 3D sci-fi action game in the browser. Wake an Ancient starship AI, fly between six planets, find the
+five Star Keys and stop Admiral Kael Voss and the Void Syndicate. Fight with spears, blades, hammers and
+guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and win bonuses from ❓ boxes.
+
+## Play
+
+Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
+(Three.js is bundled in `vendor/`). Progress is saved in the browser automatically.
+Older versions are kept in `versions/` (v0.1 to v0.5).
+
+## Controls
+
+Keys are read by their **position**, so they work the same on QWERTY, AZERTY (ZQSD) and other layouts.
+The help line at the bottom of the screen shows the letters of your own keyboard.
+
+| Action | Key (QWERTY position) |
+| --- | --- |
+| Move | WASD / arrow keys (relative to the camera) |
+| Attack | **Space** (hold to keep attacking; guns and melee auto-aim in front of you) |
+| Dash | Shift |
+| Interact (talk, shop, ship, kart, pylons) | E |
+| Pick a weapon from the hotbar | 1-9, or Q to cycle |
+| Arsenal (choose hotbar weapons, see where to get more) | Tab |
+| Journal (the story so far, what to do now, side quests) | J |
+| Gadget / switch gadget | F / T |
+| Grab an enemy's weapon / throw it | G |
+| Medkit | H |
+| Camera: change / rotate / zoom | C / Z, X or drag / mouse wheel |
+| Mute | M (music on/off and graphics Beautiful/Fast in the pause menu) |
+| Pause | Esc |
+
+**In the kart:** W/S drive, A/D steer, hold Shift while turning to drift (release for a turbo),
+Space throws shells, E gets out.
+
+## Features
+
+- **Story**: six chapters on six planets (Haven, Glacius, Verdant, Kesh, Nocturne, Pyra), with characters,
+  dialogue, objectives (talk, explore, collect, activate pylons, bosses), seven boss fights and side quests.
+  A cyan beacon and arrow always point to your next objective, and the **Journal** (J) tells the story so far,
+  where to go and how to do the current objective, and lets you replay conversations.
+- **Travel**: repair the starship Lumen, then use its star map to fly between planets.
+- **Weapons**: 27 weapons in 6 classes (spears, blades, twin blades, axes, hammers, guns) plus 5 gadgets.
+  The **Arsenal** lists everything you don't own and where to get it; "Show me" puts a gold marker on
+  the way to the right terminal, even on another planet.
+- **Grab weapons**: press G next to an armed enemy to disarm them. It always works on enemies below half
+  health, stunned, frozen in time or facing away. Their weapon hits their own kind 50% harder, wears out
+  after a number of hits, and G throws it for a big final hit. Armed enemies sometimes drop their weapon.
+- **Bonus boxes** ❓ in every sector spin a roulette: Time Freeze (everything stops but you), Overdrive
+  (double damage), Star Power (invincible, touching enemies hurts them), Credit Magnet, Full Repair, or a kart.
+- **Kart mode**: drive a hover-kart from any outpost garage (or win one), ram enemies, drift for turbos and
+  throw green (bouncing) and red (homing) shells. Boxes give shells while you drive.
+- **Lakes**: wade in at the shore, swim in deep water (no attacks), and watch your air under water.
+- **Sectors**: defeat enough enemies to secure a sector, unlock its terminal and earn credits over time.
+  Thieves steal credits and weapons; Syndicate warlords raid your sectors.
+- **Graphics**: glowing neon (bloom), textured ground, grass that sways in the wind and bends around you,
+  rippling water. "Fast" mode in the pause menu turns the extras off; the game switches by itself if it runs slowly.
+- **Avatar**: 12 skin tones from very light to very dark, hair, beards, headgear, suits and neon trims.
+- **Day and night**, weather per sector, and music composed on the fly for every sector theme,
+  with special tracks for boss fights and the kart.
+
+## Code layout
+
+| File | Purpose |
+| --- | --- |
+| `js/data.js` | Balance data: planets, sectors, weapons, gadgets, enemies, themes |
+| `js/story.js` | Characters, NPCs, main quest, side quests and the quest engine |
+| `js/models.js` | 3D models built from primitives: characters, creatures, weapons, ship, kart, scenery |
+| `js/render3d.js` | Three.js scene, sky, lakes, camera, effects and the 2D overlay |
+| `js/gfx.js` | Bloom and colour grading, ground textures, grass, water, graphics quality |
+| `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
+| `js/bonus.js` | Bonus boxes, roulette and timed bonuses |
+| `js/kart.js` | Kart driving, drifting and shells |
+| `js/grab.js` | Grabbing and throwing enemy weapons |
+| `js/audio.js` | Synthesised sound effects and the music sequencer |
+| `js/ui.js` | HUD, hotbar, arsenal, dialogue, star map, shop and modals |
+| `js/avatar.js` | Avatar creation screen |
+| `js/save.js` | localStorage save/load |
+| `js/main.js` | Menu flow and boot |

@@ -1,0 +1,9 @@
+# macOS
+.DS_Store
+
+# Claude Code local settings (machine-specific)
+.claude/settings.local.json
+
+# Generated test pages and logs (contain absolute local paths)
+versions/*/tests/*.html
+versions/*/tests/*.out
