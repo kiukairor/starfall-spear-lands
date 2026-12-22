@@ -8,7 +8,16 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.10. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.11. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.11
+
+- **Mouse look that holds**: one click takes the mouse, Esc gives it back and pauses, windows and menus free it and return it.
+  Hold the **right button** to look closer and aim steadier.
+- **New light on every planet**: a long lavender dawn on Haven, deeper skies, leaves the sun shines through, flocks overhead.
+- **First person rebuilt**: whole sleeves, both twin sabers in view, and thrusts and swings that read from the eyes.
+- **Hand-placed encounters** on all six planets and 12 more places to find (58 in all).
+- **Smoother by itself**: if the game runs slowly it first draws fewer pixels, then switches to Fast. Your own choice is never overruled.
 
 ## New in v0.10
 
@@ -31,6 +40,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | --- | --- |
 | Move | W/S walk forward/back, **A/D turn on the spot** (every camera). Pause menu → Steering switches A/D to moving sideways |
 | Look and aim | **Mouse**: click the game to look around with the mouse; Esc lets go of it. In the high views the hero faces the cursor |
+| Look closer, steadier aim (close views) | Hold the right mouse button |
 | Sneak | V |
 | Large map | N |
 | Attack | **Left click** or Space (hold to keep attacking) |
@@ -42,7 +52,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Gadget / switch gadget | F / T |
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
-| View: shoulder, first person, high / rotate / zoom | C / Z, X or right-drag / mouse wheel |
+| View: shoulder, first person, high / rotate / zoom | C / Z, X (or right-drag in the high views) / mouse wheel |
 | Mute | M (music, camera follow on/off and graphics Beautiful/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 

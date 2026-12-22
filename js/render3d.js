@@ -786,7 +786,16 @@ function syncEntities() {
     v.position.set(e.x / PX, e.type.fly || -Math.min((e.depth || 0) * 1.0, 1.6), e.y / PX);
     v.rotation.y = Math.PI / 2 - e.face;
     v.scale.setScalar(e.spawnT > 0 ? Math.max(0.01, 1 - e.spawnT / (e.storyBoss ? 1.2 : 0.5)) : 1);
-    if (e.dropT && e.spawnT > -0.1 && !e.landed) dropIn(e, v); else v.visible = true;
+    if (e.dropT && e.spawnT > -0.1 && !e.landed) dropIn(e, v);
+    else {
+      // Bodies are detailed: far ones cast no shadow, and beyond the haze they are not drawn.
+      const far = e.storyBoss ? 0 : dist(e.x, e.y, G.player.x, G.player.y) / PX, sh = far < (v.userData.noSh ? 20 : 22);
+      v.visible = far < 72;
+      if (sh === !!v.userData.noSh) {
+        v.userData.noSh = !sh;
+        v.traverse(o => { if (sh ? o.userData.hadSh : o.castShadow) { o.castShadow = sh; o.userData.hadSh = !sh; } });
+      }
+    }
     if (e.type.rooted) {
       // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.
       const want = e.spawnT > 0 ? Math.min(1, e.spawnT / 0.7) : e.buried > 0 ? 1 : 0;
