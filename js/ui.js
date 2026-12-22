@@ -391,6 +391,7 @@ function renderJournal(welcome = false) {
       if (lines.length) html += `<details class="j-talk"${now ? ' open' : ''}><summary>Conversation</summary>${dialogueHtml(lines)}</details>`;
       html += '</div>';
     }
+    if (JOURNAL_CH === Math.min(chapters.length - 1, Math.max(0, chapters.findIndex(q => st.step <= q.last)))) { const sp = spaceJournal(); if (sp) html += `<h3>The space chapter</h3><ul class="j-space">${sp}</ul>`; }
     const left = c.last - Math.max(st.step, c.first - 1);
     if (left > 0 && st.step <= c.last) html += `<div class="j-step locked">🔒 ${left} more objective${left > 1 ? 's' : ''} in this chapter</div>`;
   }
@@ -459,11 +460,11 @@ function renderArsenal() {
     for (const w of missing) {
       const stolen = prog.thieves.find(t => t.weapon === w.id);
       html += `<div class="shop-card catalog" style="border-left: 3px solid ${CLASS_COLORS[w.cls]}">
-        <div class="shop-card-info"><div class="shop-card-title">${CLASS_ICONS[w.cls]} ${w.name} <span class="price">◈ ${w.price}</span></div>
+        <div class="shop-card-info"><div class="shop-card-title">${CLASS_ICONS[w.cls]} ${w.name}${w.space ? '' : ` <span class="price">◈ ${w.price}</span>`}</div>
         <div class="shop-card-desc">${w.desc}</div><div class="shop-card-stats">${weaponStats(w)}</div>
         ${stolen ? `<div class="src lock">Stolen! The infiltrator hides in ${ZONE_BY_ID[stolen.zone].name}.</div>` : ''}
-        ${itemSources(w.id, false).map(sourceHtml).join('')}
-        <div class="src dim">🎲 Can also drop from enemies in tier ${w.tier}+ sectors, or as a kill-count reward.</div></div></div>`;
+        ${w.space ? `<div class="src">Won in space, in the flight "${SPACE_STORY.find(e => e.reward === w.id).title}".</div>` : `${itemSources(w.id, false).map(sourceHtml).join('')}
+        <div class="src dim">🎲 Can also drop from enemies in tier ${w.tier}+ sectors, or as a kill-count reward.</div>`}</div></div>`;
     }
   } else {
     $('arsenal-hint').textContent = `Use the equipped gadget with ${K('f')}, switch with ${K('t')}.`;

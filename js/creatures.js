@@ -500,7 +500,8 @@ function prepareBodies(planet) {
   for (const z of ZONES) if (z.planet === planet.id) for (const id of [...(z.enemies || []), ...(z.night || [])]) want.add(id);
   for (const s of MAIN_QUEST) if (s.boss && ZONE_BY_ID[s.zone] && ZONE_BY_ID[s.zone].planet === planet.id) { want.add(s.boss); const m = ENEMY_TYPES[s.boss].boss; if (m && m.minion) want.add(m.minion); }
   if (planet.id === 'haven') want.add('breaker');
-  BODY_QUEUE = [...want].map(id => BODY_OF[id]).filter(b => b && !SCULPTS[b]);
+  const hands = viewModelBodies(), list = [...want].map(id => BODY_OF[id]);
+  BODY_QUEUE = (R.cam && R.cam.mode === 'first' ? [...hands, ...list] : [...list, ...hands]).filter(b => b && !SCULPTS[b]);
 }
 let BODY_QUEUE = [];
 // A few milliseconds of sculpting per frame.

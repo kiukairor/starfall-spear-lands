@@ -166,7 +166,6 @@ function holdWeapon(model, weapon, w, p, dt) {
   const u = model.userData;
   closeFist(u, 'R');
   const eyes = firstPerson() && !isRanged(w) && p.depth < SWIM_DEPTH;
-  if (eyes) firstPersonHold(model, w, p);
   if (w.cls === 'daggers') { closeFist(u, 'L'); return; }
   if (p.depth >= SWIM_DEPTH || (G.time - (p.dashAt ?? -9) < 0.42 && !eyes)) return;
   if (isRanged(w)) {

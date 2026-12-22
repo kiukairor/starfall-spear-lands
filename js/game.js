@@ -468,7 +468,7 @@ function travelTo(planetId) {
     G.warping = false;
     startMusic();
     saveGame();
-    arrivalShot(() => { storyOnArrive(planetId); saveGame(); });
+    arrivalShot(() => { storyOnArrive(planetId); showFlightLog(); saveGame(); });
   });
 }
 
@@ -1415,7 +1415,7 @@ function killEnemy(e, dirX = 0, dirY = 0) {
   }
   if (Math.random() < kitChance()) dropPickup('potion', e.x, e.y);
   if (Math.random() < ECONOMY.weaponDropChance) {
-    const choices = Object.values(WEAPONS).filter(w => w.tier > 0 && w.tier <= z.tier && !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id));
+    const choices = Object.values(WEAPONS).filter(w => w.tier > 0 && w.tier <= z.tier && !w.space && !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id));
     if (choices.length) dropPickup('weapon', e.x, e.y, 0, pick(choices).id);
   }
   if (e.warlord) raidDefended();
@@ -1432,7 +1432,7 @@ function checkMilestones() {
   prog.milestonesClaimed++;
   const p = G.player;
   const unowned = Object.values(WEAPONS)
-    .filter(w => !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id) && !prog.thieves.some(t => t.weapon === w.id))
+    .filter(w => !w.space && !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id) && !prog.thieves.some(t => t.weapon === w.id))
     .sort((a, b) => a.tier - b.tier || a.price - b.price);
   if (unowned.length) {
     dropPickup('weapon', p.x + Math.cos(p.angle) * 50, p.y + Math.sin(p.angle) * 50, 0, unowned[0].id, true);

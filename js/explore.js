@@ -167,105 +167,13 @@ function lookCamera(dt) {
   R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62);
 }
 
-// In first person the hero's own arms and weapon are drawn from the eyes: the same body as always, with everything
-// that is not an arm left out.
-const ARM_RE = /^(left|right)(forearm|hand)|^def(forearm|hand|f(index|middle|ring|pinky)|thumb)/, UPARM_RE = /^(left|right)arm|^defupperarm/, LEFT_RE = /^left|l\d*$/;
-function armsOnly(hero, on) {
-  if (!!hero.userData.armsOnly === on) return;
-  hero.userData.armsOnly = on;
-  hero.traverse(o => {
-    if (!o.isSkinnedMesh) return;
-    if (!o.userData.fpMat) {
-      const g = o.geometry, idx = g.attributes.skinIndex, wt = g.attributes.skinWeight, arm = o.skeleton.bones.map(b => ARM_RE.test(normBone(b.name)));
-      if (!g.attributes.armW) {
-        // x: how much of a point belongs to an arm, y: how much of that is upper arm, z: right (1) or left (-1).
-        const names = o.skeleton.bones.map(b => normBone(b.name)), up = names.map(n => UPARM_RE.test(n) && !ARM_RE.test(n)), left = names.map(n => LEFT_RE.test(n));
-        const a = new Float32Array(idx.count * 3), get = ['getX', 'getY', 'getZ', 'getW'];
-        for (let i = 0; i < idx.count; i++) {
-          let f = 0, u = 0, side = 0;
-          for (const k of get) { const j = idx[k](i), v = wt[k](i); if (arm[j]) f += v; else if (up[j]) u += v; else continue; side += left[j] ? -v : v; }
-          a[i * 3] = f + u; a[i * 3 + 1] = f + u > 0 ? u / (f + u) : 0; a[i * 3 + 2] = side < 0 ? -1 : 1;
-        }
-        g.setAttribute('armW', new THREE.BufferAttribute(a, 3));
-      }
-      const src = o.material, m = src.clone();
-      m.onBeforeCompile = (sh, ren) => {
-        src.onBeforeCompile(sh, ren);
-        sh.uniforms.uRear = FP_REAR;
-        // The sleeve runs on from the elbow to a shoulder below the edge of the picture, so it never ends in mid-air.
-        sh.vertexShader = 'attribute vec3 armW; varying float vArmW; uniform float uRear;\n' + sh.vertexShader.replace('void main() {', 'void main() { vArmW = armW.x * (1.0 - uRear * step(0.0, armW.z));').replace('#include <project_vertex>', `#include <project_vertex>
-          if (armW.y > 0.0) { mvPosition.xyz = mix(mvPosition.xyz, vec3(armW.z * 0.4, -0.66, 0.12) + normalize(transformedNormal) * 0.1, smoothstep(0.0, 1.0, armW.y)); gl_Position = projectionMatrix * mvPosition; }`);
-        sh.fragmentShader = 'varying float vArmW;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vArmW < 0.5) discard;');
-      };
-      const key = src.customProgramCacheKey();
-      m.customProgramCacheKey = () => 'arms' + key;
-      m.side = THREE.DoubleSide;
-      o.userData.fpMat = m; o.userData.tpMat = src;
-    }
-    o.material = on ? o.userData.fpMat : o.userData.tpMat;
-    o.castShadow = !on;
-  });
-  for (const k of ['head', 'chest']) if (hero.userData[k]) hero.userData[k].visible = !on;
-}
-
-const FP_REAR = { value: 0 }; // 1: the right arm is behind the eyes (spears), so it is not drawn
-const FP = { q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), v: new THREE.Vector3(), swayX: 0, swayY: 0, lastYaw: 0, lastTilt: 0, up: 0.17, fwd: 0.05 };
+// In first person the hero's body steps aside for the hands in js/viewmodel.js.
 function dressFirstPerson() {
-  const h = R.hero, u = h && h.userData, first = firstPerson() && !G.dialogue;
-  if (!u) return;
-  if (u.kind === 'human') armsOnly(h, first);
-  if (R.aria && first) R.aria.visible = false;
-  if (!first) { if (h.rotation.order !== 'XYZ') { h.rotation.order = 'XYZ'; h.rotation.x = 0; h.rotation.z = 0; } return; }
-  const p = G.player, c = R.camera.position, rd = R.realDt || 0.016, w = currentWeapon();
-  FP_REAR.value = w.cls === 'spear' ? 1 : 0;
-  // The weapon lags a little behind quick turns.
-  const dy = ((R.cam.yaw - FP.lastYaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dt = LOOK.tilt - FP.lastTilt;
-  FP.lastYaw = R.cam.yaw; FP.lastTilt = LOOK.tilt;
-  FP.swayX += (clamp(-dy * 1.6, -0.09, 0.09) - FP.swayX) * Math.min(1, rd * 9); FP.swayY += (clamp(-dt * 1.2, -0.07, 0.07) - FP.swayY) * Math.min(1, rd * 9);
-  const swing = R.cam.yaw, fin = p.fin && p.atkT >= 0, ang = fin ? R.cam.yaw + Math.sin(attackPhase(p, w) * Math.PI) * 0.5 : swing;
-  h.rotation.order = 'YXZ';
-  h.rotation.set(-(LOOK.tilt * 0.86 + FP.swayY), Math.PI / 2 - ang + FP.swayX, 0);
-  const sc = u.scale || 1, eyeH = 1.62 * (0.6 + 0.4 * sc), V = FP_POSE[w.cls === 'gun' ? 'gun' : w.cls] || FP_POSE.blade;
-  FP.v.set(V[0], eyeH - V[1], -V[2] - (w.cls === 'spear' ? spearExtension(p, w) * 0.42 : 0) + (isRanged(w) ? p.recoil * 0.05 : 0)).applyEuler(FP.e.copy(h.rotation));
-  h.position.set(c.x - FP.v.x, c.y - FP.v.y - hillAt(c.x, c.z), c.z - FP.v.z);
-}
-// How the body sits under the eyes for each weapon: right, up, forward (metres).
-const FP_POSE = { spear: [0.06, 0.2, 0.34], blade: [0.05, 0.38, 0.18], daggers: [0, 0.38, 0.18], axe: [0.07, 0.34, 0.24], hammer: [0.1, 0.3, 0.3], gun: [0.12, -0.05, 0.24] };
-
-// Swings as seen from the eyes. Each key: phase, hand (right -, up from the shoulder, forward), direction of the weapon.
-const FP_SWING = {
-  idle: [-0.22, -0.3, 0.44, 0.32, 0.86, 0.42],
-  right: [[0, -0.22, -0.3, 0.44, 0.32, 0.86, 0.42], [0.2, -0.42, -0.06, 0.3, -0.75, 0.62, 0.1], [0.34, -0.2, -0.12, 0.58, -0.15, 0.35, 0.95], [0.5, 0.2, -0.3, 0.5, 0.95, 0.0, 0.35], [0.66, 0.2, -0.36, 0.44, 0.9, -0.15, 0.2], [1, -0.22, -0.3, 0.44, 0.32, 0.86, 0.42]],
-  left: [[0, -0.22, -0.3, 0.44, 0.32, 0.86, 0.42], [0.2, 0.2, -0.05, 0.36, 0.9, 0.5, -0.1], [0.34, 0.0, -0.14, 0.58, 0.3, 0.25, 0.95], [0.5, -0.36, -0.26, 0.5, -0.8, 0.1, 0.55], [0.66, -0.4, -0.32, 0.42, -0.85, 0.0, 0.3], [1, -0.22, -0.3, 0.44, 0.32, 0.86, 0.42]],
-  down: [[0, -0.22, -0.3, 0.44, 0.32, 0.86, 0.42], [0.3, -0.14, 0.12, 0.26, 0.1, 0.8, -0.5], [0.42, -0.1, -0.02, 0.56, 0.05, 0.6, 0.8], [0.55, -0.06, -0.4, 0.58, 0.05, -0.25, 1], [0.72, -0.06, -0.42, 0.54, 0.05, -0.3, 1], [1, -0.22, -0.3, 0.44, 0.32, 0.86, 0.42]],
-};
-const fpP = new THREE.Vector3(), fpD = new THREE.Vector3(), FP_K = new Float32Array(6);
-function fpKey(list, t) {
-  let i = 0;
-  while (i < list.length - 2 && t > list[i + 1][0]) i++;
-  const a = list[i], b = list[i + 1], k = easeIO(clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1));
-  for (let j = 0; j < 6; j++) FP_K[j] = a[j + 1] + (b[j + 1] - a[j + 1]) * k;
-  return FP_K;
-}
-// Moves the arms so that hand and weapon follow the keys above (called from grip.js after the body's own pose).
-function firstPersonHold(model, w, p) {
-  const u = model.userData, t = attackPhase(p, w);
-  model.updateMatrixWorld(true);
-  const sy = model.worldToLocal(gripBones(u, 'R').arm.getWorldPosition(gA)).y;
-  const hand = (side, K, flip) => {
-    fpP.set(K[0] * flip, sy + K[1], K[2]); fpD.set(K[3] * flip, K[4], K[5]).normalize();
-    model.localToWorld(fpP); fpD.transformDirection(model.matrixWorld);
-    holdShaft(u, side, fpP, fpD);
-    model.updateMatrixWorld(true);
-  };
-  if (w.cls === 'daggers') {
-    const jab = side => { const on = t >= 0 && (p.hand ? 'L' : 'R') === side ? Math.sin(Math.min(1, t * 1.6) * Math.PI) : 0; FP_K.set([-0.24 + on * 0.16, -0.32 + on * 0.16, 0.36 + on * 0.3, 0.25 + on * 0.1, 0.75 - on * 0.6, 0.55 + on * 0.5]); return FP_K; };
-    hand('R', jab('R'), 1); hand('L', jab('L'), -1);
-    return;
-  }
-  const heavy = w.cls === 'hammer' || w.cls === 'axe', path = t < 0 ? null : p.fin || w.cls === 'hammer' ? FP_SWING.down : p.combo % 2 ? FP_SWING.left : FP_SWING.right;
-  if (path) hand('R', fpKey(path, t), 1);
-  else { FP_K.set(FP_SWING.idle); FP_K[1] += Math.sin(G.time * 1.6) * 0.006 + (heavy ? -0.04 : 0); hand('R', FP_K, 1); }
+  const first = firstPerson() && !G.dialogue && !G.kart && !G.title && !(G.cine) && G.player && !G.flight;
+  if (!first || !R.hero) { hideViewModel(); return; }
+  if (R.aria) R.aria.visible = false;
+  R.hero.visible = false;
+  updateViewModel(G.player, currentWeapon());
 }
 
 // ---------- Quiet and noise ----------

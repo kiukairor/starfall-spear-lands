@@ -136,10 +136,17 @@
     <div class="flight-top hud-box">
       <div id="flight-to"></div>
       <div id="flight-stats"></div>
+      <div id="flight-count"></div>
+      <div id="flight-foe"><span id="flight-foe-name"></span><div class="flight-foe-bar"><div id="flight-foe-fill"></div></div></div>
     </div>
+    <div id="flight-purse"><div><b id="flight-gold">0</b> ◈ <span id="flight-pay"></span></div><div><b id="flight-kills">0</b> shot down</div></div>
+    <div id="flight-radio"><div class="radio-wave"><i></i><i></i><i></i><i></i><i></i></div><div><div id="radio-who"></div><div id="radio-text"></div></div></div>
+    <div id="flight-prize" class="hidden"><div class="prize-card"><span id="flight-prize-icon"></span><div><small>New weapon</small><b id="flight-prize-name"></b></div></div></div>
     <div class="flight-low"><div class="bar flight-bar"><div id="flight-fill"></div></div><div class="flight-row"><span>Shield</span><span id="flight-msl"></span></div></div>
-    <div class="flight-help">Mouse or WASD: steer · Click or Space: fire · E: missiles · Shift: boost · Enter: skip</div>
+    <div id="flight-help" class="flight-help">Mouse or WASD: steer · Click or Space: fire · E: missiles · Shift: boost · Enter: skip</div>
   </div>
+
+  <div id="flight-log" class="hidden"></div>
 
   <!-- Arsenal: your weapons, the hotbar, and where to find everything else -->
   <div id="arsenal-screen" class="screen hidden">
@@ -224,6 +231,7 @@
   <script src="js/sculpt.js"></script>
   <script src="js/creatures.js"></script>
   <script src="js/grip.js"></script>
+  <script src="js/arms.js"></script>
   <script src="js/humans.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/save.js"></script>
@@ -240,11 +248,13 @@
   <script src="js/feel.js"></script>
   <script src="js/bosses.js"></script>
   <script src="js/flight.js"></script>
+  <script src="js/space.js"></script>
   <script src="js/cine.js"></script>
   <script src="js/aim.js"></script>
   <script src="js/gfx.js"></script>
   <script src="js/outposts.js"></script>
   <script src="js/layouts.js"></script>
+  <script src="js/viewmodel.js"></script>
   <script src="js/world.js"></script>
   <script src="js/explore.js"></script>
   <script src="js/main.js"></script>
