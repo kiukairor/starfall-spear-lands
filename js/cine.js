@@ -241,16 +241,24 @@ function arrivalShot(onDone) {
   R.cam.yaw = p.angle = a;
   // Watch the ship come down from the side with the fewest trees and rocks in the way.
   const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX;
-  let view = 2.06, least = 1e9;
-  for (const o of [2.06, 1.08, 1.57, 2.6, 0.54, 3.1, 0.04]) {
-    let n = 0;
-    for (let f = 3; f <= 14.5; f += 0.8) for (const s of [-0.1, 0, 0.1]) { const u = ux + Math.cos(o + s) * f, v = uz + Math.sin(o + s) * f; if (blockedAt(u * PX, v * PX, 34) || landD(u, v) > 0) n++; }
-    if (n < least) { least = n; view = o; }
+  const things = G.zones.flatMap(z => z.decorItems || []).filter(d => d.kind !== 'grass' && Math.hypot(d.x / PX - ux, d.y / PX - uz) < 19);
+  const houses = [...colliderGrid.values()].flat().filter(c => c.r > 26 && Math.hypot(c.x / PX - ux, c.y / PX - uz) < 20);
+  let view = 2.06, far = 14.6, least = 1e9;
+  for (const r of [14.6, 12, 10]) for (let i = 0; i < 24; i++) {
+    const o = 2.06 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, cx = Math.cos(o), cz = Math.sin(o);
+    let n = (14.6 - r) * 0.5 + i * 0.05;
+    for (let f = 3; f <= r + 1; f += 0.8) { const u = ux + cx * f, v = uz + cz * f; if (blockedAt(u * PX, v * PX, 20)) n += 2; if (landD(u, v) > (f > r - 2 ? -1.6 : -0.4)) n += 4; }
+    for (const d of things) {
+      const dx = d.x / PX - ux, dz = d.y / PX - uz, along = dx * cx + dz * cz, off = Math.abs(dx * cz - dz * cx), def = DECOR_DEFS[d.kind] || {}, wide = d.kind === 'crag' ? d.size * 1.1 : def.tall ? 1.7 : def.collide ? 0.8 : 0;
+      if (wide && along > 3 && along < r + 1.5 && off < wide + 0.5) n += 3 * (along > r - 5 ? 2 : 1);
+    }
+    for (const c of houses) { const dx = c.x / PX - ux, dz = c.y / PX - uz, along = dx * cx + dz * cz; if (along > 2 && along < r + 3 && Math.abs(dx * cz - dz * cx) < c.r / PX + 2.2) n += 9; }
+    if (n < least) { least = n; view = o; far = r; }
   }
   playCine([
     { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
-    { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = 14.6 - t * 1.4; pos.set(ux + Math.cos(b) * r, 1.5, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
+    { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = far - t * 1.2; pos.set(ux + Math.cos(b) * r, 1.9, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
     { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
   ], () => { R.cam.ready = false; onDone(); });
 }
