@@ -77,8 +77,10 @@ const SERA_LINES = {
 };
 const seraHome = () => { const l = spaceLog(); return !!l.seen.blacksun && l.sera !== 'lost'; };
 const seraLost = () => spaceLog().sera === 'lost';
+const SERA_RUN = 8.5;
 function openChoice(F) {
   F.choice = { t: 0, pick: '' };
+  F.allies = F.allies.filter(a => a.sera || (F.rel.remove(a.m), false)); // the wings are off chasing the last fighters: only the two of you
   F.sinceHush = true; stopMusic(); G.hush = true; AIM.fire = false; input.keys.clear();
   const el = $('flight-choice'); el.classList.remove('hidden', 'picked');
   for (const b of el.querySelectorAll('button')) { b.onclick = () => chooseSera(b.dataset.pick); b.classList.remove('on'); }
@@ -96,9 +98,9 @@ function sceneCamera(F, dt, pos, look, k) {
   const C = F.choice, f = F.frigate, a = F.allies.find(q => q.sera), S = F.scene3 || (F.scene3 = { p: pos.clone(), l: look.clone(), w: new THREE.Vector3(0, 9, 120) });
   if (f) S.w.set(f.x, f.y, f.z);
   const P = fv[4], L = fv[5] || (fv[5] = new THREE.Vector3());
-  if (C.pick === 'lost' && a && a.aim) { const n = Math.min(1, (a.goT || 0) / 5); P.set(a.x + 9 - n * 4, a.y + 4.2 - n, a.z - 17 + n * 3); L.copy(S.w).lerp(fv[2].set(a.x, a.y, a.z + 14), 0.5); }
-  else if (C.pick === 'lost') { P.set(-14, 6, -6); L.copy(S.w); }
+  if (C.pick === 'lost') { P.set(F.x - 9, F.y + 7, 4 + Math.min(18, C.t * 1.6)); L.copy(S.w); L.y -= 3; }
   else { P.set(F.x + 8, F.y + 5, -13); L.copy(S.w).multiplyScalar(0.55); L.x += F.x * 0.35; }
+  S.cam = P.clone();
   const e = Math.min(1, dt * 1.7); S.p.lerp(P, e); S.l.lerp(L, e);
   pos.lerp(S.p, k); look.lerp(S.l, k);
 }
@@ -116,11 +118,19 @@ function updateHeart(F, dt) {
 function updateChoice(F, dt) {
   const C = F.choice, f = F.frigate, a = F.allies.find(q => q.sera);
   C.t += dt;
+  if (f) { // fires in the wreck, and its heart beating slower and slower
+    if (!f.heart) f.heart = glow('#ff7a2a', 30, 0, 0, 0, F.rel, 0.8);
+    f.heart.position.set(f.x, f.y, f.z - 3); f.heart.scale.setScalar(C.in ? Math.max(0, 1 - (C.t - C.at) / 1.6) * 34 : 26 + 12 * Math.pow(Math.abs(Math.sin(C.t * 1.5)), 5));
+    if (Math.random() < 0.6) flightFx(F, f.x + rand(-26, 26), f.y + rand(-4, 6), f.z - 6 + rand(-6, 6), Math.random() < 0.5 ? '#ff8a3a' : '#7a4a3a', 1, 2, 3.4, 1.6);
+  }
   if (!C.pick) { if (C.t > 25) chooseSera('home'); return false; }
-  if (C.pick === 'home') { if (f) f.hold = false; if (!C.told) { C.told = true; G.hush = false; } return !radioBusy(F) && !F.frigate; }
-  if (a && f && !C.in) { a.aim = f; if (Math.hypot(a.x - f.x, a.y - f.y, a.z - f.z) < 16 && !radioBusy(F)) { C.in = true; C.at = C.t; F.rel.remove(a.m); F.allies.splice(F.allies.indexOf(a), 1); } }
+  if (C.pick === 'home') { if (f) { f.hold = false; F.rel.remove(f.heart); } if (!C.told) { C.told = true; G.hush = false; } return !radioBusy(F) && !F.frigate; }
+  if (a && f && !C.in) { // she comes past your wing and gets smaller
+    if (!a.aim) { a.aim = f; a.goT = 0; a.from = new THREE.Vector3(F.x + 1, F.y + 3, -16); sfx('warp', 0.4); }
+    if (a.goT > SERA_RUN && !radioBusy(F)) { C.in = true; C.at = C.t; F.rel.remove(a.m); F.allies.splice(F.allies.indexOf(a), 1); }
+  }
   if (!a && !C.in) { C.in = true; C.at = C.t; }
-  if (C.in && f && C.t - C.at > 2.6) { heartOut(F, f.x, f.y, f.z); F.rel.remove(f.v); if (f.bubble) F.rel.remove(f.bubble); F.frigate = null; } // a moment in which nothing happens
+  if (C.in && f && C.t - C.at > 2.6) { heartOut(F, f.x, f.y, f.z); F.rel.remove(f.v); F.rel.remove(f.heart); if (f.bubble) F.rel.remove(f.bubble); F.frigate = null; } // a moment in which nothing happens
   if (C.in && !F.frigate && !C.said) { C.said = C.t; }
   if (C.said && C.t - C.said > 4.5 && !C.told) { C.told = true; radio(F, SERA_LINES.after, true); }
   if (!C.told || radioBusy(F)) return false;
@@ -306,7 +316,7 @@ function updateLeg(F, L, dt) {
   if (L.k === 'launch') return F.st > LEG_SECS.launch && (!radioBusy(F) || F.st > 13);
   if (L.k === 'approach') return late;
   if (F.verdict === 'win' && L.choice && !(F.choice && F.choice.over)) {
-    if (!F.choice) { F.askT = !radioBusy(F) && !F.loot.length ? (F.askT || 0) + dt : 0; if (F.askT > 0.7) openChoice(F); return false; }
+    if (!F.choice) { F.askT = !radioBusy(F) && !F.loot.length ? (F.askT || 0) + dt : 0; if (F.askT > 2.4) openChoice(F); return false; }
     if (updateChoice(F, dt)) F.choice.over = true;
     return false;
   }
@@ -367,7 +377,7 @@ function flyRival(F, e, dt) {
 function flyAllies(F, dt) {
   for (const a of F.allies) {
     a.t += dt; const tx = a.side * (13 + (a.slot % 9)) + Math.sin(a.t * 0.8 + a.ph) * 6, ty = 3 + Math.cos(a.t * 0.9 + a.ph) * 6 + (a.slot % 5), tz = a.slot + Math.sin(a.t * 0.6 + a.ph) * 14;
-    if (a.aim) { a.goT = (a.goT || 0) + dt; const w = Math.min(1, dt * (0.25 + a.goT * 0.22)); a.x += (a.aim.x - a.x) * w; a.y += (a.aim.y - a.y) * w; a.z += (a.aim.z - a.z) * w; a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(0, 0, 0); a.fl.scale.setScalar(5 + Math.random() * 2); continue; }
+    if (a.aim) { a.goT += dt; const w = Math.pow(clamp(a.goT / SERA_RUN, 0, 1), 1.25), ox2 = a.x, oy2 = a.y; a.x = mix(a.from.x, a.aim.x, w); a.y = mix(a.from.y, a.aim.y - 1, w) + Math.sin(w * Math.PI) * 4; a.z = mix(a.from.z, a.aim.z - 4, w); a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(-(a.y - oy2) * 0.4, 0, -(a.x - ox2) * 1.2 + Math.sin(a.goT * 0.9) * 0.12); a.m.visible = w < 1; a.fl.scale.setScalar((4 + Math.random()) * (1 + w * 1.4)); if (w < 1) flightFx(F, a.x, a.y, a.z - 4, '#ff9ab0', 2, 0.6, 1.5 + w, 2.6); continue; }
     const ox = a.x; a.x += clamp((tx - a.x) * 1.2, -30, 30) * dt; a.y += clamp((ty - a.y) * 1.2, -24, 24) * dt; a.z += clamp((tz - a.z) * 1.1, -60, 80) * dt;
     a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(0, 0, clamp(-(a.x - ox) / Math.max(dt, 0.001) * 0.03, -1, 1)); a.fl.scale.setScalar(3.2 + Math.random());
     a.fire -= dt;

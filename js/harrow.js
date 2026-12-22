@@ -162,7 +162,7 @@ function updateHarrow(dt) {
   if (!H.lampSet) { H.lampAt.copy(T); H.lampSet = true; } H.lampAt.lerp(T, Math.min(1, dt * (H.eye ? 1.4 : 1))); H.lampAt.y = floorAt(H.lampAt.x, H.lampAt.z) + 0.3;
   lampHarrow(H);
 }
-function puffs(H, dt) { H.puffs = H.puffs.filter(p => { p.t += dt; const k = p.t / p.life; if (k >= 1) { H.g.remove(p.s); p.s.material.dispose(); return false; } p.s.position.x += p.v[0] * dt * (1 - k); p.s.position.y += p.v[1] * dt; p.s.position.z += p.v[2] * dt * (1 - k); p.s.scale.setScalar(p.size * (1 + k * 2.4)); p.s.material.rotation += p.spin * dt; p.s.material.opacity = p.k * Math.min(1, k * 9) * (1 - k); return true; }); }
+function puffs(H, dt) { H.puffs = H.puffs.filter(p => { p.t += dt; const k = p.t / p.life; if (k >= 1) { H.g.remove(p.s); p.s.material.dispose(); return false; } p.s.position.x += p.v[0] * dt * (1 - k); p.s.position.y += p.v[1] * dt; p.s.position.z += p.v[2] * dt * (1 - k); p.s.scale.setScalar(p.size * (1 + k * 2.4)); p.s.material.rotation += p.spin * dt; p.s.material.opacity = p.k * Math.min(1, k * 9) * (1 - k) * clamp((R.camera.position.distanceTo(p.s.position) - p.size * 0.45) / 16, 0, 1); return true; }); }
 function lampHarrow(H) {
   const on = H.power * H.lampOn, a = hv[2].set(0, -3.4, 23).applyMatrix4(H.body.matrixWorld), to = H.lampAt, len = a.distanceTo(to), c = H.cone;
   c.visible = H.pool.visible = on > 0.01; c.position.copy(a); hv[3].copy(a).sub(to).normalize(); HQ.setFromUnitVectors(hv[4].set(0, 1, 0), hv[3]); c.quaternion.copy(HQ); c.scale.set(8.5, len, 8.5); c.material.uniforms.k.value = on * (0.35 + 0.65 * nightAmount() + 0.35);

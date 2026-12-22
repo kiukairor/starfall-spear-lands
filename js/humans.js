@@ -230,11 +230,15 @@ function capeGeometry() {
 }
 function capeMaterial(color) {
   if (CAPE_MATS[color]) return CAPE_MATS[color];
-  const m = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.82 });
+  const m = new THREE.MeshStandardMaterial({ color: sunBleached(new THREE.Color(color)), side: THREE.DoubleSide, roughness: 0.88 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, CAPE);
-    sh.vertexShader = 'uniform float capeTime, capeRun;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
-      vec3 transformed = position;
+    sh.fragmentShader = 'varying vec3 vCape;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 wq = vCape.xy * vec2(210.0, 210.0); float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y)));
+      float wear = sin(vCape.x * 23.0 + sin(vCape.y * 9.0) * 1.7) * sin(vCape.y * 13.0 + sin(vCape.x * 11.0)) * 0.5;
+      diffuseColor.rgb *= (1.0 + sin((wq.x + wq.y) * 3.1416) * 0.14 * wf + wear * 0.12) * mix(1.0, 0.66, smoothstep(0.62, 1.2, -vCape.y + wear * 0.12)); // dust and mud towards the hem`);
+    sh.vertexShader = 'uniform float capeTime, capeRun; varying vec3 vCape;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      vec3 transformed = position; vCape = position;
       float ct = clamp(-position.y / 1.15, 0.0, 1.0);
       float wave = sin(capeTime * (2.1 + capeRun * 7.0) - ct * 4.5 + position.x * 5.0);
       transformed.z -= pow(ct, 1.4) * (0.04 + capeRun * 0.62) + wave * ct * (0.028 + capeRun * 0.075);
@@ -534,8 +538,9 @@ function skinColorFor(base, m, skin) {
 }
 
 // Clothes: a weave you see from close by, seams and wear from a little further, and colours that have seen some sun.
+const sunBleached = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * 0.74, h.l * 0.86); };
 function wovenCloth(m, hex, threads) {
-  const c = m.color.set(hex), h = {}; c.getHSL(h); c.setHSL(h.h, h.s * 0.74, h.l * 0.86);
+  sunBleached(m.color.set(hex));
   m.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec2 wq = vUv * ${threads.toFixed(1)}; float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y)));

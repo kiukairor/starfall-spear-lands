@@ -108,7 +108,7 @@ function nearModel(g) {
 function buildViewModel(av) {
   if (VM.root) R.scene.remove(VM.root);
   const root = VM.root = new THREE.Group(), suit = av.suit === 'armor';
-  const skin = new THREE.Color(suit ? '#2c2f36' : av.skin), cloth = av.outfit;
+  const skin = new THREE.Color(suit ? '#2c2f36' : av.skin), cloth = sunBleached(new THREE.Color(av.outfit)).getHexString().replace(/^/, '#');
   VM.arms = {};
   for (const s of ['R', 'L']) {
     const arm = { hands: {}, holder: new THREE.Group(), sleeve: new THREE.Group() };

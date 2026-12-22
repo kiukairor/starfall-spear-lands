@@ -25,9 +25,9 @@ function takeOff(planetId, go) {
   const mid = WORLD.width / PX / 2, head = Math.atan2(mid - sx, mid - sz), fx = Math.sin(head), fz = Math.cos(head), rx = -fz, rz = fx, { view, far } = clearView(sx, sz), turn = T.yaw + Math.atan2(Math.sin(head - T.yaw), Math.cos(head - T.yaw)), yaw0 = T.yaw;
   // Towers of cloud around the way up, thicker and thicker.
   const clouds = new THREE.Group(), sprites = [], rnd = seededRandom(5), path = [];
-  { let y = 31, z = 0; for (let i = 0; i <= 100; i++) { const t = i / 100; path.push([y, z]); y += 0.074 * (9 + 34 * bez(clamp(t * 1.5, 0, 1))); z += 0.074 * (16 + 34 * t); } }
+  { let y = 31, z = 0; for (let i = 0; i <= 100; i++) { const t = i / 100; path.push([y, z]); y += 0.074 * (9 + 28 * bez(clamp(t * 1.5, 0, 1))); z += 0.074 * (16 + 34 * t); } }
   for (let i = 0; i < 90; i++) {
-    const u = 0.16 + 0.84 * Math.sqrt((i + rnd()) / 90), [py, pz] = path[Math.min(100, Math.round(u * 100))], a = rnd() * TAU, r = (9 + rnd() * 46) * (1.25 - u * 0.75), low = rnd();
+    const u = 0.16 + 0.84 * Math.sqrt((i + rnd()) / 90), [py, pz] = path[Math.min(100, Math.round(u * 100))], a = rnd() * TAU, r = (12 + rnd() * 50) * (1.25 - u * 0.75), low = rnd();
     const m = new THREE.SpriteMaterial({ map: smokeTexture(), color: new THREE.Color(1, 1, 1).lerp(R.skyColor, 0.12 + low * 0.3).multiplyScalar(2.3 - low * 0.7), transparent: true, opacity: 0, depthWrite: false, rotation: rnd() * TAU, fog: false }), s = new THREE.Sprite(m);
     s.position.set(Math.cos(a) * r, py + Math.sin(a) * r * 0.7, pz + (rnd() - 0.5) * 20); s.userData.k = 0.45 + rnd() * 0.5; s.scale.setScalar(16 + rnd() * 34); clouds.add(s); sprites.push(s);
   }
@@ -60,12 +60,12 @@ function takeOff(planetId, go) {
         let ax = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
         if (!ax && performance.now() / 1000 - AIM.lastMove < 3) ax = clamp(((AIM.sx / window.innerWidth) * 2 - 1) * 1.6, -1, 1);
         T.vx += (ax * 26 - T.vx) * Math.min(1, dt * 2.6); T.x = clamp(T.x + T.vx * dt, -55, 55);
-        T.v = 66 + t * 90; const climb = 9 + 34 * bez(clamp(t * 1.5, 0, 1)); T.along += (16 + 34 * t) * dt / pace; T.pos.y += climb * dt / pace;
+        T.v = 66 + t * 90; const climb = 9 + 28 * bez(clamp(t * 1.5, 0, 1)), g = climb / (16 + 34 * t); T.along += (16 + 34 * t) * dt / pace; T.pos.y += climb * dt / pace;
         T.pos.x = T.o.x + fx * T.along + rx * T.x; T.pos.z = T.o.z + fz * T.along + rz * T.x;
-        T.pitch = -0.32 - 0.42 * bez(t); T.roll = T.vx * 0.026; T.yaw = turn - T.vx * 0.012;
+        T.g = g; T.pitch = mix(-0.32, -Math.atan(g), bez(clamp(t * 3, 0, 1))); T.roll = T.vx * 0.026; T.yaw = turn - T.vx * 0.012;
         for (const s of sprites) s.material.opacity = s.userData.k * clamp((t - 0.03) * 5, 0, 1);
         cloudWhite(Math.pow(clamp((t - 0.6) / 0.36, 0, 1), 1.6)); R.shake = Math.max(R.shake, 2 + t * 7); place();
       },
-      at: (t, pos, look) => { const k = 13 + t * 2, up = T.pitch; TK.a.set(T.pos.x - fx * k * Math.cos(up) - rx * T.vx * 0.09, T.pos.y - k * Math.sin(-up) * 0.75 + 3.4, T.pos.z - fz * k * Math.cos(up) - rz * T.vx * 0.09); pos.copy(TK.a); look.set(T.pos.x + fx * 16, T.pos.y + 16 * Math.sin(-up) * 0.9 + 0.8, T.pos.z + fz * 16); } },
+      at: (t, pos, look) => { const k = 13 + t * 2, up = T.pitch; TK.a.set(T.pos.x - fx * k * Math.cos(up) - rx * T.vx * 0.09, T.pos.y - k * Math.sin(-up) * 0.72 + 3.2, T.pos.z - fz * k * Math.cos(up) - rz * T.vx * 0.09); pos.copy(TK.a); look.set(T.pos.x + fx * 16, T.pos.y + 16 * Math.tan(-up) * 0.92 + 0.6, T.pos.z + fz * 16); } },
   ], done, { rare: true });
 }
