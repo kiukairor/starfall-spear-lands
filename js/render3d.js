@@ -820,16 +820,13 @@ function syncRealHero(u, w, p) {
   const t = attackPhase(p, w);
   const speed = modelSpeed(R.hero, G.time);
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const st = { speed, idle: isRanged(w) ? 'Pistol_Idle_Loop' : melee ? 'Sword_Idle' : 'Idle_Loop' };
+  const st = { speed, idle: isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (isRanged(w)) {
     st.upper = p.recoil > 0.05 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral';
     st.upperT = p.recoil > 0.05 ? (1 - p.recoil) * 0.5 : -1;
   } else if (w.cls === 'spear') {
-    // Ready: both hands forward on the shaft. At ease (standing, no fight): the spear stands beside you like a staff.
-    const ease = (speed < 0.3 && p.atkT < 0 && !(G.combatT > 0) && G.time - (p.comboAt ?? -9) > 1.5) || G.title ? 1 : 0;
-    R.spearEase = (R.spearEase ?? ease) + (ease - (R.spearEase ?? ease)) * Math.min(1, R.realDt * 7);
-    if (R.spearEase < 0.6) { st.upper = 'Pistol_Aim_Neutral'; st.upperT = -1; }
+    if (spearMix(p, speed, R.realDt).ready > 0.5) { st.upper = 'Pistol_Aim_Neutral'; st.upperT = -1; } // see holdSpear in grip.js
   } else if (melee && t >= 0) {
     st.upper = w.cls === 'daggers' ? (p.hand ? 'Punch_Cross' : 'Punch_Jab') : 'Sword_Attack';
     st.upperT = w.cls === 'daggers' ? t * 0.8 : 0.12 + t * 0.62;
@@ -842,22 +839,8 @@ function syncRealHero(u, w, p) {
   }
   if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
   animateHuman(R.hero, st, G.time);
-  if (w.cls === 'spear') {
-    const ext = spearExtension(p, w);
-    const g = spearGeometry(w, p.fin ? 0.8 : ext), k = R.spearEase;
-    R.weapon.position.set(-SPEAR_SIDE / PX, 1.18, g.tip / PX);
-    R.weapon.rotation.x = 0;
-    if (k > 0.01) {
-      // Upright in the right hand, butt on the ground.
-      R.hero.updateMatrixWorld(true);
-      R.hero.worldToLocal(tmpV.setFromMatrixPosition(u.hands[0].matrixWorld));
-      const e = easeIO(clamp(k, 0, 1));
-      tmpV.y = g.length / PX;
-      R.weapon.position.lerp(tmpV, e);
-      R.weapon.rotation.x = -Math.PI / 2 * e;
-    }
-    R.weapon.visible = !(rolled < 1 && p.atkT < 0);
-  }
+  if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
+  else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
   if (!isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
     addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
@@ -984,7 +967,7 @@ function syncEntities() {
     else if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else animateModel(v, Math.max(0, e.atkAnim / 0.25), t);
     setFlash(v, e.hurtT > 0);
-    if (e.disarmed && v.userData.hands && v.userData.hands[0].visible) v.userData.hands[0].visible = false;
+    if (e.disarmed && v.userData.hands && v.userData.hands[0].visible) (v.userData.hands[0].visible = false, v.userData.held && (v.userData.held.visible = false));
     if (e.burnT > 0 && Math.random() < 0.4) puff(e.x, e.y, e.dotColor || '#ff8a2a', 0.6 + Math.random());
     if (e.stunT > 0 && Math.random() < 0.2) puff(e.x, e.y, '#ffffa0', v.userData.height + 0.2);
   }

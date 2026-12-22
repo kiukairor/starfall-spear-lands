@@ -359,7 +359,7 @@ function addHeldWeapon(hand, kind, o) {
       break;
     case 'axe':
       mesh(box(0.05, 0.05, 0.85), wood, 0, 0, 0.35, hand);
-      mesh(box(0.04, 0.32, 0.22), metal, 0, 0.12, 0.7, hand);
+      mesh(axeHead(), metal, 0, 0, 0.7, hand).rotation.x = -Math.PI / 2;
       break;
     case 'club': { const c = mesh(cyl(0.1, 0.05, 0.7, 7), wood, 0, 0, 0.32, hand); c.rotation.x = Math.PI / 2; break; }
     case 'spear': {
@@ -983,6 +983,21 @@ function makeSpearModel(w) {
 
 // Hand-held weapons (everything except spears). The grip sits in the hand and the weapon
 // extends along the hand's -Y axis, i.e. along the arm. userData.tip is the far end.
+// A bearded axe head in the YZ plane, edge towards +Z, thin at the edge.
+function axeHead() {
+  return geo('axehead', () => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.03, 0.06); s.quadraticCurveTo(0.14, 0.07, 0.27, 0.2); s.quadraticCurveTo(0.36, 0.0, 0.25, -0.27);
+    s.quadraticCurveTo(0.16, -0.1, -0.03, -0.06); s.lineTo(-0.03, 0.06);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.036, bevelEnabled: false, curveSegments: 10 });
+    g.translate(0, 0, -0.018); g.rotateY(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * clamp(1.25 - p.getZ(i) * 4, 0.12, 1));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 function makeWeaponModel(w) {
   if (w.cls === 'spear') return makeSpearModel(w);
   const g = new THREE.Group();
@@ -991,20 +1006,24 @@ function makeWeaponModel(w) {
   let tip = 0.6;
   if (w.cls === 'blade' || w.cls === 'daggers') {
     const L = (w.reach - (w.cls === 'daggers' ? 40 : 35)) / PX;
-    mesh(box(0.05, 0.2, 0.05), dark, 0, -0.02, 0, g);
-    mesh(box(0.22, 0.04, 0.07), steel, 0, -0.13, 0, g);
+    mesh(cyl(0.019, 0.023, 0.22, 10), dark, 0, -0.01, 0, g);
+    mesh(sphere(0.032, 10, 8), steel, 0, 0.11, 0, g);
+    mesh(box(0.2, 0.03, 0.045), steel, 0, -0.13, 0, g);
     const bm = w.glow ? neon(w.blade) : metalMat(w.blade, 0.22);
     mesh(box(0.06, L, 0.02), bm, 0, -0.15 - L / 2, 0, g);
     if (w.glow) for (let i = 1; i <= 3; i++) glow(w.glow, 0.32, 0, -0.15 - (L * i) / 3.5, 0, g, 0.55);
     tip = 0.15 + L;
   } else if (w.cls === 'axe') {
-    mesh(box(0.05, 1.0, 0.05), mat(w.handle || '#5a3a22'), 0, -0.4, 0, g);
+    mesh(cyl(0.022, 0.026, 1.0, 10), mat(w.handle || '#5a3a22'), 0, -0.4, 0, g);
     const hm = w.glow ? neon(w.blade) : metalMat(w.blade, 0.3);
-    mesh(box(0.04, 0.34, 0.36), hm, 0, -0.78, 0.16, g);
+    mesh(axeHead(), hm, 0, -0.78, 0, g);
+    mesh(box(0.06, 0.16, 0.09), dark, 0, -0.78, 0, g);
+    mesh(sphere(0.032, 10, 8), steel, 0, 0.1, 0, g);
     if (w.glow) glow(w.glow, 0.6, 0, -0.78, 0.2, g, 0.6);
     tip = 0.95;
   } else if (w.cls === 'hammer') {
-    mesh(box(0.06, 1.1, 0.06), dark, 0, -0.45, 0, g);
+    mesh(cyl(0.025, 0.028, 1.1, 10), dark, 0, -0.45, 0, g);
+    mesh(cyl(0.036, 0.036, 0.06, 10), steel, 0, 0.09, 0, g);
     mesh(box(0.5, 0.32, 0.32), metalMat(w.head, 0.4), 0, -1.0, 0, g);
     mesh(box(0.52, 0.06, 0.34), neon(w.glow), 0, -1.0, 0, g);
     glow(w.glow, 0.8, 0, -1.0, 0, g, 0.6);
@@ -1021,13 +1040,17 @@ function makeWeaponModel(w) {
       const thick = w.kind === 'launcher' ? 0.16 : w.kind === 'shotgun' ? 0.09 : 0.06;
       const barrel = mesh(cyl(thick, thick, len, 8), dark, 0, -len / 2, 0.02, g);
       barrel.castShadow = true;
-      mesh(box(0.12, 0.22, 0.2), dark, 0, 0.0, -0.06, g);
+      mesh(box(0.05, 0.065, 0.17), dark, 0, 0, -0.1, g).rotation.x = -0.15; // the handle, inside the fist
+      mesh(box(0.09, 0.26, 0.12), dark, 0, -0.03, 0.02, g);
       mesh(box(0.025, len * 0.8, 0.03), acc, 0, -len / 2, thick + 0.03, g);
       if (w.kind === 'rail') for (let i = 0; i < 3; i++) mesh(geo('railring', () => new THREE.TorusGeometry(0.09, 0.02, 5, 12)), acc, 0, -0.25 - i * 0.25, 0.02, g).rotation.x = Math.PI / 2;
       if (w.kind === 'shotgun') mesh(cyl(thick, thick, len, 8), dark, 0, -len / 2, -0.1, g);
       if (w.kind === 'smg' || w.kind === 'rifle') mesh(box(0.05, 0.08, 0.18), dark, 0, -0.15, -0.14, g);
       if (w.kind === 'launcher') glow(w.color, 0.5, 0, -len, 0.02, g, 0.7);
     }
+    if (w.kind !== 'bow') for (const m of g.children) m.position.z += 0.085; // the barrel sits above the hand
+    if (len >= 0.5) g.userData.fore = Math.min(0.36, len * 0.5);
+    if (len >= 0.7) { mesh(box(0.045, 0.3, 0.07), dark, 0, 0.2, 0.07, g); mesh(box(0.05, 0.03, 0.14), dark, 0, 0.35, 0.05, g); } // stock
     tip = len;
   }
   g.userData.tip = tip;

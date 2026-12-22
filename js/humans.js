@@ -271,9 +271,15 @@ function baseSockets(root, b, frame) {
     let across = idx && pin ? worldPos(idx).sub(worldPos(pin)).normalize() : fwd.clone();
     across.sub(fingers.clone().multiplyScalar(across.dot(fingers))).normalize();
     const g = ortho(across.clone().negate(), fingers);
-    sockets['grip' + s] = make(b['hand' + s], hand.clone().addScaledVector(fingers, palm * 0.85), ...g);
+    // Handles lie in the hollow of the closed fist: just before the knuckles, on the palm's side (palms face down at rest).
+    const palmN = new THREE.Vector3().crossVectors(fingers, across).normalize();
+    if (palmN.dot(up) > 0) palmN.negate();
+    const hollow = hand.clone().addScaledVector(fingers, palm * 0.86).addScaledVector(palmN, palm * 0.36);
+    sockets['grip' + s] = make(b['hand' + s], hollow, ...g);
+    sockets['grip' + s].fist = fistPose(b, s, fingers, across, palmN);
+    sockets['grip' + s].handRest = b['hand' + s].quaternion.clone();
     const p = ortho(fingers.clone().negate(), across);
-    sockets['point' + s] = make(b['hand' + s], hand.clone().addScaledVector(fingers, palm * 0.6), ...p);
+    sockets['point' + s] = make(b['hand' + s], hollow, ...p);
     const fore = worldPos(b['foreArm' + s]);
     const along = hand.clone().sub(fore).normalize();
     const out = (s === 'L' ? left : left.clone().negate());
@@ -622,9 +628,12 @@ function makeRealHuman(o, figure) {
   }
   const grip = new THREE.Group(); // classic enemy weapons point along +Z
   grip.rotation.x = Math.PI / 2;
-  sockets.gripR.add(grip);
-  if (o.weapon && o.weapon !== 'none') addHeldWeapon(grip, o.weapon, o);
-  if (o.staff) addHeldWeapon(grip, 'staff', { staffGlow: '#ffd27a' });
+  const held = o.staff ? 'staff' : o.weapon && o.weapon !== 'none' ? o.weapon : null;
+  if (held === 'gun' || held === 'bow') { sockets.pointR.add(grip); grip.position.z = 0.07; } // barrels follow the pointing hand
+  else sockets.gripR.add(grip);
+  if (held === 'gun') mesh(box(0.05, 0.15, 0.06), metalMat('#1c1c22'), 0, -0.07, 0, grip);
+  if (held === 'staff') { const st = new THREE.Group(); st.rotation.x = Math.PI / 2; st.position.set(0, 0.05, -0.32); grip.add(st); addHeldWeapon(st, 'staff', o.staff ? { staffGlow: '#ffd27a' } : o); }
+  else if (held) addHeldWeapon(grip, held, o);
   if (o.shield) {
     const sh = mesh(cyl(0.24, 0.24, 0.04, 20), metalMat(o.shield, 0.45), 0.07, -0.14, 0.03, sockets.foreL);
     sh.rotation.z = Math.PI / 2;
@@ -633,6 +642,7 @@ function makeRealHuman(o, figure) {
   root.userData = {
     kind: 'human', figure, base, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
     hands: [sockets.gripR, sockets.gripL], points: [sockets.pointR, sockets.pointL], elbows: [sockets.foreR, sockets.foreL],
+    held: held ? grip : null, gunHeld: held === 'gun', longHeld: held === 'staff' || held === 'spear' ? held : null,
     head, chest: sockets.chest, height: 2.0 * s, scale: s, seed: Math.random() * 10,
     gun: o.weapon === 'gun' || o.weapon === 'bow', caster: !!(o.staff || o.weapon === 'staff'),
     anim: { base: null, t: 0, prev: null, prevT: 0, fade: 0, upper: null, upperT: 0, upperW: 0, lastT: null, speed: 0 },
@@ -744,6 +754,7 @@ function animatePerson(model, attack, time, extra = {}) {
   if (!extra.dead && extra.wind > 0 && !u.gun) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.04 + extra.wind * 0.2; } // weapon raised
   if (extra.hurt && !st.upper) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.7; }
   animateHuman(model, st, time);
+  if (u.held && !extra.dead) holdEnemyWeapon(model, attack > 0 || extra.wind > 0);
 }
 
 loadHumans();

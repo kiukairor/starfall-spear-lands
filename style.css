@@ -95,7 +95,7 @@ body.cine #cine-bars { border-width: 10.5vh 0; }
 #cine-cap b { display: block; font-size: clamp(56px, 8.4vw, 132px); line-height: 0.9; font-weight: 700; font-style: italic; }
 #cine-cap.big { left: 6vw; text-align: left; }
 #cine-cap.big.show { animation: slam 0.42s 0.95s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
-#cine-cap.big span { color: var(--gold); display: block; max-width: 46vw; margin-top: 8px; }
+#cine-cap.big span { color: #ffe2a6; display: block; max-width: 46vw; margin-top: 8px; }
 @keyframes capin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes slam { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
 #cine-skip { display: none; position: fixed; right: 3vw; bottom: 3.6vh; z-index: 8; font-size: 16px; color: rgba(255, 255, 255, 0.6); pointer-events: none; }
@@ -189,7 +189,7 @@ h3 { font-size: 20px; text-align: left; margin-top: 8px; color: var(--gold); }
 
 /* ---------- HUD: type straight on the picture, no boxes ---------- */
 
-#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45); }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.6); }
 .hud-box { position: absolute; }
 #hud-left { left: 26px; bottom: 24px; width: 300px; }
 #hud-name { display: none; }

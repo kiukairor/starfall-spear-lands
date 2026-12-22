@@ -176,10 +176,8 @@ const AvatarCreator = {
     const u = model.userData;
     if (this.hv !== HUMANS.version) { this.rebuildModel(); requestAnimationFrame(t2 => this.drawPreview(t2)); return; }
     if (u.kind === 'human') {
-      // Spear held forward with both hands, thrust now and then.
-      const ext = Math.pow(Math.max(0, Math.sin(t * 2.2)), 6);
-      animateHuman(model, { speed: 0, upper: 'Pistol_Aim_Neutral', upperT: -1 }, t);
-      u.spear.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(WEAPONS.scrap_spear, ext).tip / PX);
+      animateHuman(model, { speed: 0 }, t);
+      holdSpear(model, u.spear, WEAPONS.scrap_spear, 0, { ready: 0, ease: 1, carry: 0 });
       renderer.render(scene, camera);
       requestAnimationFrame(t2 => this.drawPreview(t2));
       return;

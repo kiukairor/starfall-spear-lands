@@ -261,9 +261,9 @@ function bossEntrance(e) {
       if (!e.roared && t > 0.32) { e.roared = true; shakeCamera(20); sfx('roar'); shockwave(e.x, e.y, 1); R.rings.push({ x: e.x, y: e.y, r: 0, max: 260, life: 0.6, color: e.type.color }); }
     },
     at: (t, pos, look) => {
-      const k = easeIO(t), r = size * (2.5 - k * 0.65), b = a + Math.PI + 0.55 - k * 0.35;
-      pos.set(ex + Math.cos(b) * r, 0.7 + size * 0.22 + fly * 0.5, ez + Math.sin(b) * r);
-      look.set(ex, size * 0.55 + fly, ez);
+      const k = easeIO(t), r = size * (2.7 - k * 0.6), b = a + Math.PI + 0.55 - k * 0.35;
+      pos.set(ex + Math.cos(b) * r, 0.7 + size * 0.2 + fly * 0.5, ez + Math.sin(b) * r);
+      look.set(ex, size * 0.6 + fly, ez);
     } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
 const BOSS_TITLES = {
