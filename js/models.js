@@ -1173,9 +1173,12 @@ function makeGarage() {
 
 function makeAria() {
   const g = new THREE.Group();
-  mesh(sphere(0.16, 12, 10), neon('#bff8ff'), 0, 0, 0, g);
-  const ring = mesh(geo('aria-ring', () => new THREE.TorusGeometry(0.28, 0.025, 6, 24)), neon('#5ff0ff'), 0, 0, 0, g);
-  glow('#5ff0ff', 1.0, 0, 0, 0, g, 0.8);
+  // A small Ancient lens: a dark shell in two halves, a quiet light between them.
+  const shell = scanMaterial('#6f6a62', 'metal', 0.4, { metalness: 0.7, roughness: 0.42 });
+  for (const s of [1, -1]) mesh(geo('aria-shell' + s, () => new THREE.SphereGeometry(0.115, 24, 10, 0, TAU, s > 0 ? 0 : Math.PI * 0.56, Math.PI * 0.44)), shell, 0, s * 0.012, 0, g);
+  mesh(sphere(0.085, 16, 12), neon('#6fd8e6'), 0, 0, 0, g);
+  const ring = mesh(geo('aria-ring', () => new THREE.TorusGeometry(0.185, 0.009, 8, 40)), shell, 0, 0, 0, g);
+  glow('#5ff0ff', 0.5, 0, 0, 0, g, 0.32);
   g.userData.ring = ring;
   return g;
 }

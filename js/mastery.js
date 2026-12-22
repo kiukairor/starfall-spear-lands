@@ -97,19 +97,21 @@ function updateEchoes(dt) {
     if (R.echo) R.world.remove(R.echo);
     R.echoKey = G.planet.id + key; R.echo = null;
     if (q) {
-      const g = new THREE.Group(), stone = scanMaterial('#8b8578', 'masonry', 1.6, { roughness: 0.95 }), done = key.endsWith('+');
-      const m = mesh(plateShape(0.9, 3.1, 0.5, 0.12), stone, 0, 1.3, 0, g); m.rotation.set(0.05, 0.3, 0.04); m.castShadow = true;
-      mesh(plateShape(1.7, 0.3, 1.3, 0.1), stone, 0, 0.1, 0, g);
-      const eye = mesh(new THREE.OctahedronGeometry(0.16), neon(done ? '#ffe2a0' : '#ff6a4a'), 0.12, 1.9, 0.33, g); eye.userData.eye = true;
-      glow(done ? '#ffe2a0' : '#ff6a4a', 1.6, 0.12, 1.9, 0.4, g, 0.55);
+      const g = new THREE.Group(), stone = scanMaterial('#4c463f', 'bark', 1.2, { roughness: 0.95 }), done = key.endsWith('+');
+      for (const [w, h, x, z, lean, turn] of [[0.62, 2.3, 0, 0, 0.05, 0.3], [0.44, 1.3, -0.62, 0.22, 0.22, 0.9], [0.36, 0.8, 0.55, 0.3, -0.3, 1.7]]) { const m = mesh(geo(`echo-stone${h}`, () => { const q = new THREE.CylinderGeometry(w * 0.42, w * 0.72, h, 6, 5); const v = q.attributes.position; for (let i = 0; i < v.count; i++) { const n = Math.sin(v.getY(i) * 5 + Math.atan2(v.getZ(i), v.getX(i)) * 3) * 0.07; v.setX(i, v.getX(i) * (1 + n)); v.setZ(i, v.getZ(i) * (0.62 + n)); } q.computeVertexNormals(); return q; }), stone, x, h * 0.42, z, g); m.rotation.set(0.05, turn, lean); m.castShadow = m.receiveShadow = true; }
+      const eye = mesh(new THREE.OctahedronGeometry(0.16), neon(done ? '#ffe2a0' : '#ff6a4a'), 0, 1.55, 0.3, g); eye.userData.eye = true;
+      glow(done ? '#ffe2a0' : '#ff6a4a', 1.5, 0, 1.55, 0.36, g, 0.5);
       g.position.set(q.x / PX, hillAt(q.x / PX, q.y / PX), q.y / PX); R.world.add(g); R.echo = g;
     }
   }
   if (R.echo) R.echo.visible = !G.trial;
-  if (q && !G.trial && !G.nearPlace && dist(p.x, p.y, q.x, q.y) < 95 && !G.enemies.some(e => e.storyBoss && !e.dead)) G.nearPlace = { kind: 'echo', echo: q, name: ENEMY_TYPES[q.id].name };
   const T = G.trial;
   if (!T) return;
   if (dist(p.x, p.y, T.x, T.y) > 900) { T.e.dead = true; T.e.quietDeath = true; T.e.hp = 0; G.trial = null; G.hazards = []; G.telegraphs = []; toast('The echo fades', '#c9ced8'); }
+}
+function nearEcho() {
+  const p = G.player, q = !G.trial && !G.nearPlace && echoHere();
+  if (q && dist(p.x, p.y, q.x, q.y) < 95 && !G.enemies.some(e => e.storyBoss && !e.dead)) G.nearPlace = { kind: 'echo', echo: q, name: ENEMY_TYPES[q.id].name };
 }
 function startEcho(q) {
   const p = G.player, a = Math.atan2(q.y - p.y, q.x - p.x), type = ENEMY_TYPES[q.id];
@@ -139,7 +141,7 @@ function updateSera(dt) {
   const e = G.enemies.find(q => q.storyBoss && !q.echo && !q.dead && q.type.id === 'admiral_voss'), S = R.sera;
   if (e && !e.metSera) { e.metSera = true; vossArrives(e); if (e.unshielded) setTimeout(() => toast('ARIA: "No shield. That is her doing, {name}. Make it count."'.replace('{name}', G.prog.avatar.name), '#9ff4ff'), 5200); }
   if (e && e.seraT !== undefined && !S && e.spawnT <= 0 && !G.cine && (e.seraT -= dt) < 0) {
-    e.seraT = 17; const a = rand(0, TAU);
+    e.seraT = 17; const p = G.player, a = Math.atan2(p.y - e.y, p.x - e.x) + rand(-0.35, 0.35); // out of the sky behind him, over your head
     const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, '#7a3148'); m.scale.setScalar(1.5); glow('#ff6f8f', 3.4, 0, -0.1, -1.7, m, 0.9); m.castShadow = true; R.world.add(m);
     R.sera = { m, a, t: 0, e, hit: 0 }; sfx('warp', 0.5);
     toast(pick(['Sera: "Heads down!"', 'Sera: "This one is for the apple trees."', 'Sera: "On your left, wingmate."', 'Sera: "Admiral! Remember me?"']), '#ff9ab0');

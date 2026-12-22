@@ -91,6 +91,27 @@ function chooseSera(pick) {
   setTimeout(() => el.classList.add('hidden'), 900);
   radio(F, SERA_LINES[pick], true);
 }
+// The camera of that scene: past your wing to the dying ship; then with Sera, all the way in; then far off, alone.
+function sceneCamera(F, dt, pos, look, k) {
+  const C = F.choice, f = F.frigate, a = F.allies.find(q => q.sera), S = F.scene3 || (F.scene3 = { p: pos.clone(), l: look.clone(), w: new THREE.Vector3(0, 9, 120) });
+  if (f) S.w.set(f.x, f.y, f.z);
+  const P = fv[4], L = fv[5] || (fv[5] = new THREE.Vector3());
+  if (C.pick === 'lost' && a && a.aim) { const n = Math.min(1, (a.goT || 0) / 5); P.set(a.x + 9 - n * 4, a.y + 4.2 - n, a.z - 17 + n * 3); L.copy(S.w).lerp(fv[2].set(a.x, a.y, a.z + 14), 0.5); }
+  else if (C.pick === 'lost') { P.set(-14, 6, -6); L.copy(S.w); }
+  else { P.set(F.x + 8, F.y + 5, -13); L.copy(S.w).multiplyScalar(0.55); L.x += F.x * 0.35; }
+  const e = Math.min(1, dt * 1.7); S.p.lerp(P, e); S.l.lerp(L, e);
+  pos.lerp(S.p, k); look.lerp(S.l, k);
+}
+// The heart of a dreadnought going out: light first, then a ring that crosses the whole sky, and no sound at all.
+function heartOut(F, x, y, z) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const core = glow('#fff0d8', 10, x, y, z, F.rel, 1); ring.position.set(x, y, z); ring.rotation.set(-1.25, 0.25, 0); F.rel.add(ring); F.heart = { ring, core, t: 0 }; F.white = 1.15;
+}
+function updateHeart(F, dt) {
+  const H = F.heart; if (!H) return;
+  H.t += dt; const k = 1 - Math.exp(-H.t * 0.9); H.ring.scale.setScalar(6 + k * 230); H.ring.material.opacity = Math.max(0, 0.9 - H.t * 0.2); H.core.scale.setScalar(150 * Math.exp(-H.t * 0.55) + 6 + Math.sin(H.t * 9)); H.core.material.opacity = Math.max(0, 1 - H.t * 0.13);
+  if (H.t > 8) { F.rel.remove(H.ring); F.rel.remove(H.core); F.heart = null; }
+}
 // Runs while the wreck of the Black Sun hangs there: the question, her last flight, and what comes after it.
 function updateChoice(F, dt) {
   const C = F.choice, f = F.frigate, a = F.allies.find(q => q.sera);
@@ -99,9 +120,9 @@ function updateChoice(F, dt) {
   if (C.pick === 'home') { if (f) f.hold = false; if (!C.told) { C.told = true; G.hush = false; } return !radioBusy(F) && !F.frigate; }
   if (a && f && !C.in) { a.aim = f; if (Math.hypot(a.x - f.x, a.y - f.y, a.z - f.z) < 16 && !radioBusy(F)) { C.in = true; C.at = C.t; F.rel.remove(a.m); F.allies.splice(F.allies.indexOf(a), 1); } }
   if (!a && !C.in) { C.in = true; C.at = C.t; }
-  if (C.in && f && C.t - C.at > 3.2) f.hold = false; // three seconds in which nothing happens
+  if (C.in && f && C.t - C.at > 2.6) { heartOut(F, f.x, f.y, f.z); F.rel.remove(f.v); if (f.bubble) F.rel.remove(f.bubble); F.frigate = null; } // a moment in which nothing happens
   if (C.in && !F.frigate && !C.said) { C.said = C.t; }
-  if (C.said && C.t - C.said > 3 && !C.told) { C.told = true; radio(F, SERA_LINES.after, true); }
+  if (C.said && C.t - C.said > 4.5 && !C.told) { C.told = true; radio(F, SERA_LINES.after, true); }
   if (!C.told || radioBusy(F)) return false;
   G.hush = false;
   return true;
@@ -285,7 +306,7 @@ function updateLeg(F, L, dt) {
   if (L.k === 'launch') return F.st > LEG_SECS.launch && (!radioBusy(F) || F.st > 13);
   if (L.k === 'approach') return late;
   if (F.verdict === 'win' && L.choice && !(F.choice && F.choice.over)) {
-    if (!F.choice) { if (!radioBusy(F) && !F.loot.length) openChoice(F); return false; }
+    if (!F.choice) { F.askT = !radioBusy(F) && !F.loot.length ? (F.askT || 0) + dt : 0; if (F.askT > 0.7) openChoice(F); return false; }
     if (updateChoice(F, dt)) F.choice.over = true;
     return false;
   }
@@ -307,7 +328,7 @@ function updateLeg(F, L, dt) {
     const f = F.frigate, left = f ? f.cores.filter(c => c.hp > 0).length : 0;
     if (L.lock && !F.half && f && L.cores - left >= L.lock) { F.half = true; f.locked = true; F.lockT = 0; radio(F, L.locked, true); }
     if (f && f.locked) { F.lockT += dt; if (F.lockT > 5.5 && !F.sera) { F.sera = true; spawnAllies(F, 1, true); } if (F.lockT > 9 || !radioBusy(F)) { f.locked = false; F.white = 0.8; F.shake = 1.4; sfx('boom'); } }
-    if (!f) win = F.broken === true; else if (f.dead && f.dead > 1) { F.broken = true; if (L.choice && f.hold === undefined) f.hold = true; } else if (late && !f.dead) { win = false; f.leave = true; }
+    if (!f) win = F.broken === true; else if (f.dead && f.dead > 1) { F.broken = true; if (L.choice) { if (f.hold === undefined) f.hold = true; win = true; } } else if (late && !f.dead) { win = false; f.leave = true; }
     if (!f && !F.broken) win = false;
   }
   if (win === null) return false;
@@ -355,7 +376,7 @@ function flyAllies(F, dt) {
   }
 }
 function updateSpace(F, dt) {
-  updateRadio(F, dt); updateLoot(F, dt); flyAllies(F, dt);
+  updateRadio(F, dt); updateHeart(F, dt); updateLoot(F, dt); flyAllies(F, dt);
   F.payShow = (F.payShow || 0) - dt; F.skipT = (F.skipT || 0) - dt;
   const w = F.ward;
   if (w) {

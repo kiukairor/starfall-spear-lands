@@ -322,7 +322,9 @@ function updateFlight(dt) {
   // Steering: keys, or the mouse when it moved recently.
   let ax = (held('a', 'arrowleft') ? 1 : 0) - (held('d', 'arrowright') ? 1 : 0);
   let ay = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0);
-  const mouse = performance.now() / 1000 - AIM.lastMove < 3;
+  const still = F.choice && !F.choice.over; F.sceneK = clamp((F.sceneK || 0) + (still ? dt / 1.6 : -dt / 1.6), 0, 1);
+  if (still) { ax = clamp((7 - F.x) / 6, -1, 1); ay = clamp((-5 - F.y) / 6, -1, 1); }
+  const mouse = !still && performance.now() / 1000 - AIM.lastMove < 3;
   if (mouse && !ax && !ay) {
     const tx = -((AIM.sx / window.innerWidth) * 2 - 1) * FLIGHT.tube * 1.15, ty = -((AIM.sy / window.innerHeight) * 2 - 1) * FLIGHT.tube * 0.85;
     ax = clamp((tx - F.x) / 4, -1, 1); ay = clamp((ty - F.y) / 4, -1, 1);
@@ -332,7 +334,7 @@ function updateFlight(dt) {
   F.vy += (ay * 32 - F.vy) * Math.min(1, dt * 4);
   F.x = clamp(F.x + F.vx * dt, -FLIGHT.tube, FLIGHT.tube);
   F.y = clamp(F.y + F.vy * dt, -FLIGHT.tube * 0.7, FLIGHT.tube * 0.7);
-  const boost = held('shift') && !launch, want = launch ? 60 + F.st * 40 : entry ? 230 : boost ? FLIGHT.boost : FLIGHT.cruise;
+  const boost = held('shift') && !launch, want = launch ? 60 + F.st * 40 : entry ? 230 : still ? 9 : boost ? FLIGHT.boost : FLIGHT.cruise;
   F.speed += ((F.bumpT > 0 ? FLIGHT.cruise * 0.45 : want) - F.speed) * Math.min(1, dt * 2.4);
   F.bumpT -= dt; F.hitT -= dt; F.mark = (F.mark || 0) - dt;
   const mv = F.speed * dt;
@@ -394,6 +396,7 @@ function updateFlight(dt) {
   const ca = mix(0.7, Math.PI, ck2), cr = mix(12.5, 11.5 + (F.speed - FLIGHT.cruise) * 0.014, ck2); // it swings round the ship
   fv[0].set(Math.sin(ca) * cr + F.x * 0.82 * ck2, mix(-1.6, F.y * 0.8 + 2.9, ck2) + Math.sin(ck2 * Math.PI) * 2.4, Math.cos(ca) * cr);
   fv[1].set(F.x * mix(1, 0.62, ck2), F.y * mix(1, 0.62, ck2) + mix(0.5, 1.2, ck2), mix(0, 26, ck2));
+  if (F.sceneK > 0) sceneCamera(F, dt, fv[0], fv[1], bez(F.sceneK));
   cam.position.copy(fv[0]).add(fv[2].set(rand(-sh, sh), rand(-sh, sh), 0));
   cam.up.set(0, 1, 0); cam.lookAt(fv[1]); cam.rotation.z += -F.vx * 0.0045 * ck2;
   const fov = launch ? mix(44, 62, ck2) : 62 + clamp((F.speed - FLIGHT.cruise) / 110, 0, 1) * 17 + ek * 4;
@@ -406,7 +409,7 @@ function updateFlight(dt) {
 const easeIn3 = t => t * t * t;
 
 function updateDogfight(F, dt, leg) {
-  const guns = F.down <= 0 && leg !== 'launch' && leg !== 'approach';
+  const guns = F.down <= 0 && !(F.choice && !F.choice.over) && leg !== 'launch' && leg !== 'approach';
   if (F.down > 0) { F.down -= dt; if (F.down <= 0) { F.shield = 70; sfx('bonus', 0.5); } if (Math.random() < 0.4) flightFx(F, F.x + rand(-2, 2), F.y, -2, '#a0a0b0', 1, 3, 2.4, 0.7); }
   F.calm = (F.calm || 0) - dt; if (F.calm <= 0 && F.down <= 0) F.shield = Math.min(100, F.shield + 9 * dt);
   F.lock = guns ? flightTarget(F) : null;
@@ -515,6 +518,7 @@ function updateDogfight(F, dt, leg) {
 
 function updateFlightHud() {
   const F = G.flight, L = F.plan[F.stage];
+  $('flight-hud').classList.toggle('scene', !!F.choice && !F.choice.over);
   $('flight-fill').style.width = `${F.shield}%`;
   $('flight-fill').classList.toggle('low', F.shield < 35);
   setText($('flight-msl'), F.mslT > 0 ? `Missiles ${Math.ceil(F.mslT)}` : `Missiles ready · ${K('e')}`);
@@ -534,7 +538,7 @@ function drawFlightHud(F) {
   const c = R.octx, W = window.innerWidth, H = window.innerHeight, cam = F.camera;
   c.clearRect(0, 0, W, H);
   if (F.white > 0) { c.fillStyle = `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
-  const leg = F.leg; if (leg === 'launch' || leg === 'approach') return;
+  const leg = F.leg; if (leg === 'launch' || leg === 'approach' || (F.choice && !F.choice.over)) return;
   cam.updateMatrixWorld();
   const at = v => { v.project(cam); return v.z < 1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };
   const sight = at(fv[3].set(F.x + F.vx * 0.12, F.y + F.vy * 0.12, 120));

@@ -749,11 +749,11 @@ function syncHeroExtras(p) {
   // ARIA floats beside the hero once found.
   if (storyFlag('aria')) {
     if (!R.aria) { R.aria = makeAria(); R.scene.add(R.aria); }
-    const a = p.angle + 2.3;
-    const tx = p.x / PX + Math.cos(a) * 0.9, tz = p.y / PX + Math.sin(a) * 0.9;
+    const a = p.angle - 1.15; // at your shoulder, ahead of the camera
+    const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
     R.aria.position.z += (tz - R.aria.position.z) * 0.08;
-    R.aria.position.y = 2.3 + Math.sin(G.time * 2) * 0.12;
+    R.aria.position.y = 1.95 + Math.sin(G.time * 2) * 0.12;
     R.aria.userData.ring.rotation.x = G.time * 2;
     R.aria.userData.ring.rotation.y = G.time * 1.3;
     R.aria.visible = true;

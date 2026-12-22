@@ -533,6 +533,21 @@ function skinColorFor(base, m, skin) {
   return new THREE.Color(want.r / avg.r, want.g / avg.g, want.b / avg.b);
 }
 
+// Clothes: a weave you see from close by, seams and wear from a little further, and colours that have seen some sun.
+function wovenCloth(m, hex, threads) {
+  const c = m.color.set(hex), h = {}; c.getHSL(h); c.setHSL(h.h, h.s * 0.74, h.l * 0.86);
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 wq = vUv * ${threads.toFixed(1)}; float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y)));
+      float twill = sin((wq.x + wq.y) * 6.283) * 0.6 + sin((wq.x - wq.y * 0.5) * 12.566) * 0.4;
+      vec2 wn = vUv * 17.0; float wear = sin(wn.x * 1.7 + sin(wn.y * 2.3)) * sin(wn.y * 1.9 + sin(wn.x * 1.3)) * 0.5 + sin(wn.x * 5.1 + wn.y * 3.7) * 0.18;
+      diffuseColor.rgb *= 1.0 + twill * 0.17 * wf + wear * 0.13;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * 1.12, 0.12 + 0.12 * wear);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n      roughnessFactor = clamp(roughnessFactor + twill * 0.1 * wf - wear * 0.08, 0.5, 1.0);');
+  };
+  m.customProgramCacheKey = () => 'woven' + threads;
+}
+
 function dressHuman(base, model, o) {
   const accent = o.accent && o.accent !== 'none' ? o.accent : null;
   model.traverse(obj => {
@@ -545,8 +560,8 @@ function dressHuman(base, model, o) {
         obj.visible = o.beard === 'short' || o.beard === 'long' || o.beard === 'stubble';
         const stubble = o.beard === 'stubble';
         obj.material = tintedMaterial(m, 'beard' + o.hairColor + stubble, c => { c.color.set(o.hairColor || '#2a1a10'); if (stubble) { c.transparent = true; c.opacity = 0.45; } });
-      } else if (/Outfit_Top/.test(n)) obj.material = tintedMaterial(m, 'top' + o.shirt, c => { if (c.map) c.map = greyTexture(m.map); c.color.set(o.shirt || '#3b6fd1'); c.roughness = 0.85; });
-      else if (/Outfit_Bottom/.test(n)) obj.material = tintedMaterial(m, 'bottom' + o.pants, c => { if (c.map) c.map = greyTexture(m.map); c.color.set(o.pants || '#3a3028'); c.roughness = 0.9; });
+      } else if (/Outfit_Top/.test(n)) obj.material = tintedMaterial(m, 'top' + o.shirt, c => { if (c.map) c.map = greyTexture(m.map); wovenCloth(c, o.shirt || '#3b6fd1', 230); c.roughness = 0.88; });
+      else if (/Outfit_Bottom/.test(n)) obj.material = tintedMaterial(m, 'bottom' + o.pants, c => { if (c.map) c.map = greyTexture(m.map); wovenCloth(c, o.pants || '#3a3028', 200); c.roughness = 0.9; });
       else if (/Footwear/.test(n)) obj.material = tintedMaterial(m, 'boots', c => { if (c.map) c.map = greyTexture(m.map); c.color.set('#2a2420'); c.roughness = 0.55; });
     } else if (base.kind === 'woman' && base.palette) {
       obj.material = tintedMaterial(m, 'w' + [o.skin, o.shirt, o.pants, o.hairColor].join(), c => {
