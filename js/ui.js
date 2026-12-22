@@ -132,6 +132,7 @@ function updateHud() {
   setText($('hud-gold'), `${prog.gold}`);
   setText($('hud-kills'), `${prog.kills}`);
   setText($('hud-potions'), `${prog.potions}`);
+  setText($('hud-kit-key'), K('h')); $('hud-kit-key').classList.toggle('call', prog.potions > 0 && p.hp < max * 0.45);
   setText($('hud-keys'), `${prog.story.keys}/5`);
 
   const gd = prog.gadget ? GADGETS[prog.gadget] : null;
@@ -681,7 +682,7 @@ function renderShop() {
   }
   html += '<h3>Supplies</h3>';
   const full = prog.potions >= ECONOMY.maxPotions;
-  html += shopCard('✚ Medkit', `Restores ${ECONOMY.potionHeal} HP. Press H to use. You have ${prog.potions}/${ECONOMY.maxPotions}.`, '',
+  html += shopCard('✚ Medkit', `Restores ${kitHeal()} HP. Press ${K('h')} to use. You have ${prog.potions}/${ECONOMY.maxPotions}.`, '',
     full ? 'Full' : `Buy · ◈ ${ECONOMY.potionPrice}`, 'potion', !full && prog.gold >= ECONOMY.potionPrice);
   if (z.shop.upgrades) {
     const lvl = prog.maxHpLevel;

@@ -26,12 +26,15 @@ function boot() {
     hideScreen('menu-screen');
     startGame(save);
     if (save.story.step > 0) openJournal(true);
+    if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a');
   };
   $('btn-new').onclick = () => {
     if (loadSave() && !confirm('Start a new game? Your current hero and progress will be replaced.')) return;
     hideScreen('menu-screen');
-    AvatarCreator.open(avatar => {
+    AvatarCreator.open((avatar, level) => {
       const prog = newProgress(avatar);
+      prog.difficulty = level;
+      startKit(prog);
       writeSave(prog);
       startGame(prog);
     });

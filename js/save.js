@@ -29,6 +29,8 @@ function newProgress(avatar) {
     unlocked: [START_PLANET],
     story: newStory(),
     playTime: 0,
+    difficulty: CHALLENGE_DEFAULT, // js/challenge.js
+    falls: null,
     prologue: 'raid', // 'raid': the opening fight still has to be won; 'done'
   };
 }
@@ -39,6 +41,8 @@ function loadSave() {
     if (!data || !data.avatar || data.version > SAVE_VERSION) return null;
     // Fill in fields added after the save was written.
     const prog = Object.assign(newProgress(data.avatar), data, { version: SAVE_VERSION });
+    delete prog.newLevel; if (!data.difficulty) prog.newLevel = true; // saves from before there was a choice
+    if (!CHALLENGE[prog.difficulty]) prog.difficulty = CHALLENGE_DEFAULT;
     if (!data.prologue) prog.prologue = 'done'; // saves from before the opening existed
     prog.avatar = Object.assign(defaultAvatar(), data.avatar);
     prog.story = Object.assign(newStory(), data.story);

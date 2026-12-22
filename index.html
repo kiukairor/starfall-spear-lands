@@ -49,6 +49,7 @@
             <span>Name</span>
             <input id="av-name" maxlength="16" placeholder="Hero" autocomplete="off">
           </label>
+          <div class="opt-group"><span>Difficulty</span><div id="av-challenge"></div></div>
           <div id="av-options"></div>
         </div>
       </div>
@@ -65,7 +66,7 @@
       <div id="hud-name"></div>
       <div class="bar hp-bar"><div id="hud-hp-lag"></div><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
       <div class="hud-stats">
-        <span title="Medkits"><i>Medkits</i> <b id="hud-potions"></b></span>
+        <span title="Medkits"><i>Medkits</i> <b id="hud-potions"></b> <kbd id="hud-kit-key">H</kbd></span>
         <span title="Credits"><i>Credits</i> <b id="hud-gold"></b></span>
         <span title="Star Keys"><i>Keys</i> <b id="hud-keys"></b></span>
         <b id="hud-kills" class="hidden"></b>
@@ -188,6 +189,7 @@
       <h2>Paused</h2>
       <div id="pause-story" class="hud-small"></div>
       <button id="pause-resume" class="btn primary">Resume</button>
+      <div class="pause-challenge"><span>Difficulty</span><div id="pause-challenge"></div></div>
       <button id="pause-journal" class="btn">Journal</button>
       <button id="pause-view" class="btn"></button>
       <button id="pause-look" class="btn"></button>
@@ -225,6 +227,7 @@
   <script src="js/humans.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/save.js"></script>
+  <script src="js/challenge.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/avatar.js"></script>

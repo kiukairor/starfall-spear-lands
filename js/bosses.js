@@ -29,12 +29,13 @@ const inArena = (e, x, y, m = 50) => { const o = { x, y, r: m }; keepOnLand(o, M
 // An eruption at a point after a delay. look: rock | ice | fire | sky (a beam from orbit) | acid. pool: seconds of burning ground.
 function erupt(e, x, y, r, delay, o = {}) {
   const q = inArena(e, x, y, 20);
-  G.telegraphs.push(Object.assign({ x: q.x, y: q.y, r, t: delay, max: Math.min(delay, 0.95), damage: Math.round(e.damage * (o.k || 0.9)), from: e, look: 'rock' }, o));
+  delay *= tellTime();
+  G.telegraphs.push(Object.assign({ x: q.x, y: q.y, r, t: delay, max: Math.min(delay, 0.95 * tellTime()), damage: Math.round(e.damage * (o.k || 0.9)), from: e, look: 'rock' }, o));
 }
 const hazard = h => { G.hazards.push(Object.assign({ t: 0, life: 9 }, h)); return h; };
 const wave = (e, x, y, max, speed, color, delay = 0) => hazard({ kind: 'wave', e, x, y, r: 30, max, speed, color, t: -delay, life: max / speed + 0.1 });
 const pool = (e, x, y, r, life, look) => { const q = inArena(e, x, y, 20); if (G.hazards.filter(h => h.kind === 'pool').length > 22) return; hazard({ kind: 'pool', e, x: q.x, y: q.y, r, life, look }); };
-const beam = (e, a, w, life, o = {}) => hazard(Object.assign({ kind: 'beam', e, a, w, life, len: 560, wide: 17, color: '#ff7a2a', h: 1.2, k: 0.55, warn: 0 }, o));
+const beam = (e, a, w, life, o = {}) => hazard(Object.assign({ kind: 'beam', e, a, w: w / tellTime(), life, len: 560, wide: 17, color: '#ff7a2a', h: 1.2, k: 0.55, warn: 0 }, o));
 
 const SIGNATURES = {
   // Scrap Titan and wyrm: a sweeping jet. It starts beside you and comes round: run with it or roll through.

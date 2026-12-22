@@ -340,7 +340,8 @@ function giveReward(r) {
   if (r.flag) prog.story.flags[r.flag] = true;
   if (r.key) {
     prog.story.keys++;
-    banner(`Star Key ${prog.story.keys} of 5`, 'An Ancient Star Key is yours');
+    prog.vigor = (prog.vigor || 0) + 10; // each key makes its bearer a little stronger
+    banner(`Star Key ${prog.story.keys} of 5`, 'An Ancient Star Key is yours · +10 health, for good');
   }
   if (r.unlock && !prog.unlocked.includes(r.unlock)) {
     prog.unlocked.push(r.unlock);
@@ -526,9 +527,12 @@ function storyUpdate(dt) {
     if (!alive && dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 560 && !G.bossCd) {
       const e = spawnEnemy(step.boss, z, { storyBoss: true, label: ENEMY_TYPES[step.boss].name, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
-        e.hp = e.maxHp = Math.round(e.maxHp * 1.4); // combos and counters hit harder than they used to
+        e.maxHp = Math.round(e.maxHp * 1.4); // combos and counters hit harder than they used to
+        const w = G.bossWound && G.bossWound.id === step.boss ? G.bossWound : null; // it has not had time to heal
+        e.hp = w ? Math.round(e.maxHp * clamp(w.left + challenge().bossKeeps, 0.05, 1)) : e.maxHp;
+        G.bossWound = null;
         sfx('boss');
-        bossEntrance(e);
+        if (w) { e.spawnT = 0.9; e.bossT = 2.2; startMusic(); } else bossEntrance(e);
       }
     }
   } else if (step.type === 'activate') {

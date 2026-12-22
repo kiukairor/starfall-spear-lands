@@ -108,11 +108,16 @@ function closeTitle() {
 // A new game starts inside the raid on Haven. It is not a step of the main quest, so old saves are unaffected:
 // prog.prologue is 'raid' until it is won, then 'done' (saves from before it existed count as 'done').
 
-const PROLOGUE_WAVES = [
+// Starbreaker gets the crowd; everyone else meets them a few at a time.
+const PROLOGUE_GENTLE = [{ types: ['scrap_bot'], hp: 1.2 }, { types: ['scrap_bot', 'scrap_drone'], hp: 1.1 }, { types: ['breaker'], hp: 1.0 }];
+const PROLOGUE_CALM = [{ types: ['scrap_bot'], hp: 1.4 }, { types: ['scrap_bot', 'scrap_drone', 'syndicate_thug'], hp: 1.2 }, { types: ['breaker', 'scrap_drone'], hp: 1.25 }];
+const PROLOGUE_CROWD = [
   { types: ['scrap_bot', 'scrap_bot'], hp: 1.5 },
   { types: ['scrap_bot', 'syndicate_thug', 'scrap_drone', 'scrap_bot'], hp: 1.35 },
   { types: ['breaker', 'scrap_bot', 'scrap_drone'], hp: 1.6 },
 ];
+
+const prologueWaves = () => (challenge() === CHALLENGE.gentle ? PROLOGUE_GENTLE : challenge() === CHALLENGE.explorer ? PROLOGUE_CALM : PROLOGUE_CROWD);
 
 function startPrologue() {
   const o = outpostOf('haven'), W = WORLD.width / PX, cx = o.cx / PX, cz = o.cy / PX;
@@ -122,6 +127,7 @@ function startPrologue() {
   const p = G.player;
   p.x = o.cx + 40; p.y = o.cy + 190; p.angle = -Math.PI / 2;
   R.cam.yaw = -Math.PI / 2;
+  G.prologue.home = { x: p.x, y: p.y };
   const hx = p.x / PX, hz = p.y / PX;
   const fall = { from: new THREE.Vector3(cx - 26, 95, cz - 128), to: new THREE.Vector3(cx + 3, 0, cz - 34) };
   const shots = [
@@ -176,7 +182,7 @@ function makeFallingStar() {
 }
 
 function prologueWave(i) {
-  const pr = G.prologue, w = PROLOGUE_WAVES[i], z = outpostOf('haven'), p = G.player;
+  const pr = G.prologue, w = prologueWaves()[i], z = outpostOf('haven'), p = G.player;
   pr.wave = i;
   w.types.forEach((id, k) => {
     // They arrive in front of you, spread out, never behind your back.
@@ -203,7 +209,7 @@ function updatePrologue(dt) {
   if (alive) { pr.next = 1.1; return; }
   pr.next -= dt;
   if (pr.next > 0) return;
-  if (pr.wave + 1 < PROLOGUE_WAVES.length) {
+  if (pr.wave + 1 < prologueWaves().length) {
     prologueWave(pr.wave + 1);
     if (pr.wave === 1) lesson('combo', 'Every third strike in a row is a finisher: it hits all around you', 6);
     if (pr.wave === 2) lesson('deflect', 'Strike a shot out of the air to send it back', 6);

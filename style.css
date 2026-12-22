@@ -432,3 +432,13 @@ body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6
 .j-who { font-weight: 800; margin-right: 4px; }
 #hud-where { color: var(--gold); margin-top: 3px; }
 #hud-journal { color: var(--muted); margin-top: 3px; font-size: 15px; }
+
+/* ---------- Difficulty ---------- */
+.challenge-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; }
+.challenge-row .choice { padding: 9px 6px; font-size: 16px; }
+.challenge-note { margin: 7px 0 0; font-size: 15px; line-height: 1.35; color: rgba(255, 255, 255, 0.78); min-height: 2.7em; text-align: left; }
+.pause-challenge { width: 100%; margin: 4px 0 8px; text-align: left; }
+.pause-challenge > span { display: block; margin-bottom: 6px; color: var(--gold); font-weight: 600; }
+#hud-kit-key { margin: 0 0 0 2px; padding: 0 5px; font-size: 12px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 3px; }
+#hud-kit-key.call { background: #6bff8a; color: #08240f; border-color: #6bff8a; animation: kitcall 0.7s ease-in-out infinite alternate; }
+@keyframes kitcall { to { transform: scale(1.35); } }

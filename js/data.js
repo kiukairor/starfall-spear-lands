@@ -15,7 +15,6 @@ const PLAYER = {
   dashSpeed: 600,
   dashTime: 0.25,
   dashCooldown: 0.75,
-  invulnTime: 0.5,
   autoAimAngle: 0.9, // radians: melee auto-targets enemies inside this cone
   gunAimAngle: 0.75, // radians: guns lock on to enemies inside this cone
 };
@@ -30,9 +29,7 @@ const ECONOMY = {
   incomeInterval: 10, // seconds
   incomePerTier: 4, // credits per sector tier per interval
   conquestBonusPerTier: 50,
-  deathGoldLoss: 0.25,
   weaponDropChance: 0.035,
-  potionDropChance: 0.05,
   nightGoldBonus: 1.5,
   killMilestones: [10, 25, 50, 100, 175, 275, 400, 550, 750, 1000, 1300, 1700],
 };

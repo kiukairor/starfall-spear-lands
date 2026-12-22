@@ -140,13 +140,6 @@ function strikeOf(t) {
     damage: t.boss ? 1.1 : heavy ? 1.35 : 1.3,
   });
 }
-// How many enemies may swing at you at the same moment.
-function attackSlots() {
-  if (G.prologue) return 1;
-  return clamp(1 + Math.ceil(zoneAt(G.player.x, G.player.y).tier / 2), 1, 4);
-}
-const attackersNow = () => G.enemies.reduce((n, e) => n + (!e.dead && !e.type.boss && (e.windT > 0 || e.strikeT > 0) ? 1 : 0), 0);
-
 // Returns a movement when the enemy is busy with an attack (or reeling), or null when it is free to act.
 function enemyStrike(e, dt, dx, dy, d) {
   const t = e.type, S = strikeOf(t), p = G.player;
@@ -170,8 +163,8 @@ function enemyStrike(e, dt, dx, dy, d) {
   if (e.recT > 0) { e.recT -= dt; e.face = lerpAngle(e.face, Math.atan2(dy, dx), 1 - Math.pow(0.2, dt)); return { mx: 0, my: 0 }; }
   if (e.fleeT > 0 || e.carryWeapon || e.chargeT > 0 || e.cast) return null;
   const near = d < e.r + p.r + S.reach * 0.75;
-  if (near && e.atkCd <= 0 && !G.dialogue && (t.boss || attackersNow() < attackSlots())) {
-    e.windMax = e.windT = S.tell * rand(0.95, 1.1) * (G.prologue ? 1.25 : 1);
+  if (near && e.atkCd <= 0 && !G.dialogue && (t.boss ? !restNow() : turnFree())) {
+    e.windMax = e.windT = S.tell * rand(0.95, 1.1) * tellTime();
     e.windA = Math.atan2(dy, dx);
     R.flashes.push({ x: e.x + Math.cos(e.windA) * 10, y: e.y + Math.sin(e.windA) * 10, life: 0.12, color: '#ffb09a', h: (t.fly || 0) + bodyHeight(e) * 0.8 });
     sfx(t.mass >= 2.5 ? 'tellHeavy' : 'tell', 0.7);
@@ -222,7 +215,7 @@ const CASTS = { volley: 0.65, nova: 0.8, charge: 0.75, summon: 0.6, blink: 0.35,
 const RESTS = { volley: 0.7, nova: 1.0, charge: 1.1, summon: 0.5, blink: 0, slam: 0.9 };
 
 function beginCast(e, move, a) {
-  const fast = e.enraged ? 0.82 : 1;
+  const fast = (e.enraged ? 0.82 : 1) * tellTime();
   e.cast = { move, a, t: CASTS[move] * fast, max: CASTS[move] * fast };
   const T = e.cast.max;
   if (SIGNATURES[move]) SIGNATURES[move].tell(e, a, T);
@@ -260,7 +253,7 @@ function enrage(e) {
   sparks(e.x, e.y, e.type.color, 50, 2, 0, 0, 2.4);
   toast(`${e.type.name} is enraged`, '#ff8a7a');
   changeArena(e);
-  if (e.type.boss.minion) for (let i = 0; i < 2; i++) spawnEnemy(e.type.boss.minion, ZONE_BY_ID[e.zone], {}, { x: e.x, y: e.y });
+  if (e.type.boss.minion) for (let i = 0; i < Math.min(2, dial('slots')); i++) spawnEnemy(e.type.boss.minion, ZONE_BY_ID[e.zone], {}, { x: e.x, y: e.y });
 }
 
 // ---------- Impact: everything that answers a hit ----------

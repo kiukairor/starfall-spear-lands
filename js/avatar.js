@@ -51,6 +51,8 @@ const AvatarCreator = {
     this.onDone = onDone;
     this.av = Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
     $('av-name').value = '';
+    this.level = CHALLENGE_DEFAULT;
+    challengePicker($('av-challenge'), this.level, id => { this.level = id; sfx('ui', 0.5); });
     this.buildOptions();
     showScreen('avatar-screen');
     this.setupPreview();
@@ -164,7 +166,7 @@ const AvatarCreator = {
     this.av.name = name.slice(0, 16);
     const av = this.av;
     this.close();
-    this.onDone(av);
+    this.onDone(av, this.level);
   },
 
   drawPreview(ts) {

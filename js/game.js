@@ -377,6 +377,7 @@ function togglePause(force) {
   if (pause) {
     const st = G.prog.story;
     setText($('pause-story'), `${chapterOf(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
+    challengePicker($('pause-challenge'), G.prog.difficulty, setChallenge);
     showScreen('pause-screen');
   } else {
     hideScreen('pause-screen');
@@ -595,8 +596,8 @@ function drinkPotion() {
   if (G.prog.potions <= 0) { toast('No medkits left. Buy some at a terminal.', '#ff8a7a'); return; }
   if (p.hp >= maxHp()) return;
   G.prog.potions--;
-  p.hp = Math.min(maxHp(), p.hp + ECONOMY.potionHeal);
-  floater(p.x, p.y, `+${ECONOMY.potionHeal}`, '#6bff8a');
+  p.hp = Math.min(maxHp(), p.hp + kitHeal());
+  floater(p.x, p.y, `+${kitHeal()}`, '#6bff8a');
   burst(p.x, p.y, '#6bff8a', 14);
   sfx('pickup');
 }
@@ -669,7 +670,7 @@ function autoAim(p, w) {
     const d = dist(p.x, p.y, e.x, e.y);
     if (d > reach + e.r) continue;
     const diff = angleDiff(p.angle, Math.atan2(e.y - p.y, e.x - p.x));
-    if (diff > (mouseAimActive() ? 0.5 : PLAYER.autoAimAngle)) continue;
+    if (diff > (mouseAimActive() ? 0.5 : PLAYER.autoAimAngle) * challenge().aim) continue;
     const score = d * (1 + diff);
     if (score < bestScore) { bestScore = score; best = e; }
   }
@@ -785,6 +786,7 @@ function updatePlayer(dt) {
     G.healT -= dt;
     p.hp = Math.min(maxHp(), p.hp + (GADGETS.nano_heal.heal / GADGETS.nano_heal.duration) * dt);
   }
+  mendHero(p, dt); watchKits(p); markSafe(dt);
   for (const id in G.gadgetCd) G.gadgetCd[id] -= dt;
   const raided = G.raid && G.raid.zone === zone;
   if (G.prog.owned[zone.id] && !raided) p.hp = Math.min(maxHp(), p.hp + PLAYER.regenInOwnedLand * dt);
@@ -1022,6 +1024,7 @@ function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
   if (p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
   if (bonusActive('star')) return false;
+  dmg = hurtAmount(dmg); // js/challenge.js
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
   if (G.shieldT > 0) {
     p.invuln = 0.25;
@@ -1031,7 +1034,8 @@ function hurtPlayer(dmg, fromX, fromY) {
   }
   p.hp -= dmg;
   p.hurtAt = G.time;
-  p.invuln = PLAYER.invulnTime;
+  p.invuln = challenge().invuln;
+  G.breathT = G.time + dial('breath');
   const d = dist(fromX, fromY, p.x, p.y) || 1;
   p.kbx += ((p.x - fromX) / d) * 260;
   p.kby += ((p.y - fromY) / d) * 260;
@@ -1047,31 +1051,12 @@ function hurtPlayer(dmg, fromX, fromY) {
   return true;
 }
 
-function playerDied() {
-  if (G.modal) return;
-  const prog = G.prog;
-  const lost = Math.floor(prog.gold * ECONOMY.deathGoldLoss);
-  prog.gold -= lost;
-  saveGame();
-  sfx('death');
-  showModal('You have fallen!',
-    `You lost ${lost} credits. Your sectors, weapons and story progress are safe. ARIA brings you back.`,
-    'Get up',
-    () => {
-      G.player = makePlayer();
-      G.enemies = []; G.telegraphs = []; G.hazards = [];
-      G.projectiles = [];
-      G.shots = [];
-      G.charge = null;
-    });
-}
-
 // ---------- Enemies ----------
 
 function makeEnemy(type, zone, x, y, extra = {}) {
   const t = type.boss ? 0 : Math.max(0, zone.tier - 1);
   const nightMul = type.night ? 1.2 : 1;
-  const hp = Math.round(type.hp * (1 + 0.18 * t) * nightMul);
+  const hp = Math.max(1, Math.round(type.hp * (1 + 0.18 * t) * nightMul * dial('hp', G.prologue ? 0 : zone.tier)));
   return Object.assign({
     type, zone: zone.id, x, y, r: type.radius, hp, maxHp: hp,
     damage: Math.round(type.damage * (1 + 0.12 * t)),
@@ -1115,9 +1100,9 @@ function wander(e) {
 }
 
 function enemyShot(e, angle, R0, speedMul = 1) {
-  const dmg = Math.round(R0.damage * (e.damage / e.type.damage));
-  G.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(angle) * R0.speed * speedMul, vy: Math.sin(angle) * R0.speed * speedMul, damage: dmg, kind: R0.kind, color: R0.color,
-    r: R0.kind === 'arrow' || R0.kind === 'laser' ? 6 : 9, life: R0.range / R0.speed + 0.4, slow: R0.slow, poison: R0.poison, h: Math.min(2.2, 1.0 + (e.type.fly || 0)) });
+  const dmg = Math.round(R0.damage * (e.damage / e.type.damage)), slowShot = Math.min(1.4, tellTime());
+  G.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(angle) * R0.speed * speedMul / slowShot, vy: Math.sin(angle) * R0.speed * speedMul / slowShot, damage: dmg, kind: R0.kind, color: R0.color,
+    r: R0.kind === 'arrow' || R0.kind === 'laser' ? 6 : 9, life: R0.range / R0.speed * slowShot + 0.4, slow: R0.slow, poison: R0.poison, h: Math.min(2.2, 1.0 + (e.type.fly || 0)) });
 }
 
 // Bosses pick a special move every few seconds.
@@ -1127,8 +1112,8 @@ function updateBoss(e, dt, dx, dy, d) {
   if (e.chargeT > 0 || e.buried > 0) return;
   if (!e.enraged && e.hp < e.maxHp / 2) { enrage(e); return; }
   e.bossT -= dt * (e.enraged ? 1.45 : 1);
-  if (e.bossT > 0 || e.windT > 0 || e.strikeT > 0 || e.recT > 0) return;
-  e.bossT = B.every * rand(0.85, 1.15);
+  if (e.bossT > 0 || restNow() || e.windT > 0 || e.strikeT > 0 || e.recT > 0) return;
+  e.bossT = B.every * rand(0.85, 1.15) * tellTime();
   const move = B.moves[e.moveI++ % B.moves.length];
   beginCast(e, move, Math.atan2(dy, dx));
 }
@@ -1151,7 +1136,7 @@ function bossMove(e, move, a) {
     sfx('boom', 0.6);
   } else if (move === 'slam') {
     const p = G.player;
-    G.telegraphs.push({ x: p.x, y: p.y, r: 120, t: 1.0, max: 1.0, damage: Math.round(e.damage * 1.3) });
+    G.telegraphs.push({ x: p.x, y: p.y, r: 120, t: tellTime(), max: tellTime(), damage: Math.round(e.damage * 1.3) });
     sfx('charge');
   } else if (move === 'charge') {
     e.chargeT = 0.8;
@@ -1160,7 +1145,7 @@ function bossMove(e, move, a) {
     sfx('roar', 0.5);
   } else if (move === 'summon' && B.minion) {
     const z = ZONE_BY_ID[e.zone];
-    for (let i = 0; i < 3; i++) spawnEnemy(B.minion, z, {}, { x: e.x, y: e.y });
+    for (let i = G.enemies.filter(q => !q.dead && q.type.id === B.minion).length; i < Math.min(3, 1 + dangerHere() / 2 | 0, dial('slots') + 1); i++) spawnEnemy(B.minion, z, {}, { x: e.x, y: e.y });
     burst(e.x, e.y, e.type.color, 20, 2);
   } else if (move === 'blink') {
     burst(e.x, e.y, '#c04aff', 20, 1.5);
@@ -1214,7 +1199,7 @@ function updateEnemy(e, dt) {
     e.hp -= e.dotDps * dt;
     if (e.hp <= 0) { killEnemy(e); return; }
   }
-  let speed = t.speed;
+  let speed = t.speed * dial('speed');
   if (e.slowT > 0) { e.slowT -= dt; speed *= 0.5; }
   if (!t.fly) { e.depth = waterDepthAt(e.x, e.y, z); speed *= 1 - 0.5 * Math.min(1, e.depth / SWIM_DEPTH); }
 
@@ -1272,13 +1257,16 @@ function updateEnemy(e, dt) {
       else if (d < Rg.range * 0.5) move = { mx: -dx / d, my: -dy / d };
       else move = { mx: (-dy / d) * e.strafe * 0.6, my: (dx / d) * e.strafe * 0.6 };
       e.shootT -= dt;
-      if (e.shootT < 0.38 && d < Rg.range && !e.aimed) {
+      const aimT = 0.38 * tellTime();
+      if (e.shootT < aimT && !e.aimed && (d >= Rg.range || !turnFree())) e.shootT = aimT; // waits for its turn
+      if (e.shootT < aimT && d < Rg.range && !e.aimed) {
+        e.aimAt = G.time;
         e.aimed = true; // a glint at the muzzle before every shot
-        R.flashes.push({ x: e.x + Math.cos(e.face) * 14, y: e.y + Math.sin(e.face) * 14, life: 0.3, color: Rg.color, h: Math.min(2.2, 1.0 + (t.fly || 0)), follow: e, size: 1.1 });
+        R.flashes.push({ x: e.x + Math.cos(e.face) * 14, y: e.y + Math.sin(e.face) * 14, life: aimT, color: Rg.color, h: Math.min(2.2, 1.0 + (t.fly || 0)), follow: e, size: 1.1 });
       }
       if (e.shootT <= 0 && d < Rg.range) {
         e.aimed = false;
-        e.shootT = Rg.cooldown * rand(0.8, 1.2);
+        e.shootT = Rg.cooldown * rand(0.8, 1.2) * tellTime();
         e.atkAnim = 0.25;
         enemyShot(e, Math.atan2(dy, dx), Rg);
         if (d < 700) sfx(Rg.kind === 'arrow' ? 'swing' : 'elaser', 0.35);
@@ -1425,7 +1413,7 @@ function killEnemy(e, dirX = 0, dirY = 0) {
     banner('Infiltrator defeated!', `Pick up your ${WEAPONS[e.carryWeapon].name}`);
     saveGame();
   }
-  if (Math.random() < ECONOMY.potionDropChance) dropPickup('potion', e.x, e.y);
+  if (Math.random() < kitChance()) dropPickup('potion', e.x, e.y);
   if (Math.random() < ECONOMY.weaponDropChance) {
     const choices = Object.values(WEAPONS).filter(w => w.tier > 0 && w.tier <= z.tier && !prog.weapons.includes(w.id) && !G.pickups.some(pk => pk.weapon === w.id));
     if (choices.length) dropPickup('weapon', e.x, e.y, 0, pick(choices).id);
@@ -1481,6 +1469,7 @@ function updateRaids(dt) {
     if (G.raid.timeLeft <= 0) raidLost();
     return;
   }
+  if (PLANETS.indexOf(G.planet) < challenge().raids) return; // no plundering on the first worlds
   G.raidT -= dt;
   if (G.raidT > 0) return;
   G.raidT = rand(RAIDS.minInterval, RAIDS.maxInterval);
@@ -1551,7 +1540,7 @@ function updateProjectiles(dt) {
       pr.life = 0;
       if (hurtPlayer(pr.damage, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1)) {
         if (pr.slow) p.slowT = pr.slow;
-        if (pr.poison) { p.dotT = 3; p.dotDps = pr.poison; }
+        if (pr.poison) { p.dotT = 3; p.dotDps = pr.poison * dial('damage'); }
       }
     }
   }
