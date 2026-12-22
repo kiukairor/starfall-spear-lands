@@ -543,7 +543,7 @@ function updateFlightHud() {
   const F = G.flight, L = F.plan[F.stage];
   $('flight-hud').classList.toggle('scene', !!F.choice && !F.choice.over);
   $('flight-hud').classList.toggle('quiet', F.leg === 'launch' && F.st < 3.2);
-  $('flight-teach').classList.toggle('on', F.plan[0].teach && !(F.choice) && (F.leg === 'launch' ? F.st > 5 : F.stage === 1 && F.st < 9));
+  $('flight-teach').classList.toggle('on', !!F.plan[0].teach && !(F.choice) && (F.leg === 'launch' ? F.st > 5 : F.stage === 1 && F.st < 9));
   const ends = !F.verdict && F.down <= 0 && (L.courier && L.goal ? 'The courier is gone' : { rival: 'Magpie is gone', jammers: 'The road closes', frigate: `The ${L.name} is gone` }[L.k]), left = legSecs(L) - F.st;
   $('flight-clock').classList.toggle('on', !!ends && left > 0);
   if (ends) { $('flight-clock-fill').style.width = `${clamp(left / legSecs(L), 0, 1) * 100}%`; $('flight-clock').classList.toggle('late', left < 20); setText($('flight-clock-text'), left < 30 ? `${ends} in ${Math.ceil(left)} s` : ''); }

@@ -161,7 +161,7 @@ function* sculptWork(S) {
     nor[v * 3] = gx; nor[v * 3 + 1] = gy; nor[v * 3 + 2] = gz;
     // Baked shading in the folds, and worn edges where the surface bends sharply outwards.
     let occ = 0;
-    for (const [s, w] of [[0.03, 1.1], [0.07, 0.75], [0.14, 0.5]]) occ += Math.max(0, s - fieldAt(L, x + gx * s, y + gy * s, z + gz * s)) / s * w;
+    for (const [s0, w] of [[0.03, 1.1], [0.07, 0.75], [0.14, 0.5]]) { const s = s0 * S.reach; occ += Math.max(0, s - fieldAt(L, x + gx * s, y + gy * s, z + gz * s)) / s * w; }
     const ao = clamp(1 - occ * 0.42, 0.22, 1), e0 = c * 1.6, edge = clamp((fieldAt(L, x - gx * e0, y - gy * e0, z - gz * e0) + e0) / e0 * 1.5 - 0.08, 0, 1);
     // Paint: the nearest shape, with a narrow blend; bones: every near joint, with a wide one.
     let best = 1e9; db.fill(1e9);
@@ -268,7 +268,7 @@ const SC_OPEN = {};
 function sculptSlice(name, ms) {
   if (SCULPTS[name]) return true;
   let w = SC_OPEN[name];
-  if (!w) { const def = BODIES[name], S = new Sculpt(def.cell, def.soft), rig = def.sculpt(S) || {}; w = SC_OPEN[name] = { def, S, rig, run: sculptWork(S) }; }
+  if (!w) { const def = BODIES[name], S = Object.assign(new Sculpt(def.cell, def.soft), { reach: def.reach || 1 }), rig = def.sculpt(S) || {}; w = SC_OPEN[name] = { def, S, rig, run: sculptWork(S) }; }
   const end = performance.now() + ms;
   do {
     const r = w.run.next();

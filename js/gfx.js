@@ -636,8 +636,18 @@ function patchWaterMaterial() {
     const old = part.material;
     // Glossy and slightly see-through: reflects the sky (environment map) and sparkles in the sun.
     part.material = new THREE.MeshStandardMaterial({
-      color: old.color.clone().lerp(new THREE.Color('#0e3a44'), 0.6), transparent: true, opacity: 0.86, depthWrite: false,
-      roughness: 0.1, metalness: 0.1, normalMap: WATER_NORMAL, normalScale: new THREE.Vector2(0.28, 0.28),
+      color: old.color.clone().lerp(new THREE.Color('#1c3a3c'), 0.82).multiplyScalar(0.8), transparent: true, opacity: 0.92, depthWrite: false,
+      roughness: 0.07, metalness: 0, envMapIntensity: 1.3, normalMap: WATER_NORMAL, normalScale: new THREE.Vector2(0.28, 0.28),
     });
+    // Look down and you see into it; look across and it carries the sky. Near the bank it thins out over the ground.
+    const g = part.geometry; g.computeBoundingSphere(); const rad = g.boundingSphere.radius;
+    part.material.onBeforeCompile = sh => {
+      sh.uniforms.wSky = { value: R.skyColor }; sh.uniforms.wTop = { value: R.skyTop };
+      sh.vertexShader = 'varying float vShore;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vShore = length(position) / ${rad.toFixed(3)};`);
+      sh.fragmentShader = 'uniform vec3 wSky, wTop; varying float vShore;\n' + sh.fragmentShader.replace('#include <output_fragment>', `#include <output_fragment>
+        { float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.2); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(wTop, wSky, 0.35 + 0.6 * fr) * 0.8, 0.12 + 0.72 * fr);
+          float sh1 = smoothstep(1.0, 0.8, vShore); gl_FragColor.a *= mix(0.25, mix(0.86, 1.0, fr), sh1); }`);
+    };
+    part.material.customProgramCacheKey = () => 'water' + rad.toFixed(3);
   }
 }

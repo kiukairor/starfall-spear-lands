@@ -131,7 +131,7 @@ function hubParts(id) {
   if (HUB_PARTS[id]) return HUB_PARTS[id];
   const g = new THREE.Group(), scanned = (c, key, m, extra) => scanMaterial(c, key, m, extra);
   const M = { steel: scanned('#5b5f64', 'paint', 1.4, { metalness: 0.55, roughness: 0.55 }), paint: scanned({ haven: '#7d6a50', pyra: '#7a4a30' }[id] || '#7d8890', 'paint', 1.6, { metalness: 0.2, roughness: 0.6 }), copper: scanned('#8c4f2c', 'paint', 2, { metalness: 0.6, roughness: 0.5 }), orange: scanned('#c45f28', 'paint', 2, { metalness: 0.15, roughness: 0.55 }), gold: scanned('#c09a4a', 'paint', 2, { metalness: 0.8, roughness: 0.35 }), stone: scanned('#8d8779', 'stone', 5, { roughness: 0.95 }), wood: scanned({ nocturne: '#4a3a34', verdant: '#7a5636' }[id] || '#6a4a30', 'planks', 2.2, { roughness: 0.85 }), tile: scanned('#2f7f86', 'paint', 1, { roughness: 0.3 }),
-    glass: new THREE.MeshStandardMaterial({ color: '#1b2830', roughness: 0.07, metalness: 0.4, envMapIntensity: 1.6 }), lamp: mat('#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
+    glass: new THREE.MeshStandardMaterial({ color: '#44565c', roughness: 0.14, metalness: 0, envMapIntensity: 2.4, emissive: '#6a4422', emissiveIntensity: 0.55 }), lamp: mat('#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
   const p = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); };
   HUB_TRIM[id](p, M, (x, y, z) => new THREE.BoxGeometry(x, y, z), (a, b, h) => new THREE.CylinderGeometry(a, b, h, 10));
   packParts(g);

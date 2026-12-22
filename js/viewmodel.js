@@ -3,9 +3,9 @@
 // The hands are modelled once round an upright bar (thumb up, knuckles away from you) and then laid on whatever is held.
 
 SC_HIDES.skin = { bump: 0.0011, relief: 'h = scN(q * 420.0) * 0.45 + scN(q * vec3(190.0, 260.0, 190.0)) * 0.55;',
-  paint: 'diffuseColor.rgb *= 0.93 + 0.12 * scN(q * 60.0); float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.86, 0.78), rim * 0.5); roughnessFactor = clamp(roughnessFactor + 0.12 * (scN(q * 90.0) - 0.5), 0.3, 1.0);' };
-SC_HIDES.cloth = { bump: 0.0016, relief: 'vec2 wv = vec2(atan(q.x, q.z) * 26.0, q.y * 520.0); h = (sin(wv.x * 3.0 + sin(wv.y) * 0.9) * 0.25 + sin(wv.y) * 0.3) * step(vSurf.x, 0.995) + scN(q * 120.0) * 0.5;',
-  paint: 'diffuseColor.rgb *= 0.86 + 0.2 * scN(q * 38.0) + 0.06 * h; float fz = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); diffuseColor.rgb += diffuseColor.rgb * fz * 0.35;' };
+  paint: '{ float lum = dot(vColor, vec3(0.333)); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.0, 0.74, 0.66), diffuseColor.rgb, smoothstep(0.35, 0.8, lum)); } diffuseColor.rgb *= 0.84 + 0.16 * scN(q * 60.0) + 0.1 * scN(q * 240.0); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 0.9, 0.86), scN(q * 34.0 + 5.0)); float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.86, 0.78), rim * 0.5); roughnessFactor = clamp(roughnessFactor + 0.12 * (scN(q * 90.0) - 0.5), 0.3, 1.0);' };
+SC_HIDES.cloth = { bump: 0.0016, relief: 'vec2 wv = vec2(atan(q.x, q.y) * 44.0, q.z * 640.0); float fine = clamp(1.4 - fwidth(wv.y) * 0.9, 0.0, 1.0); h = (sin(wv.x) * 0.25 + sin(wv.y + step(0.0, sin(wv.x)) * 3.14) * 0.3) * fine + scN(q * vec3(70.0, 70.0, 34.0)) * 1.5;',
+  paint: 'diffuseColor.rgb *= 0.74 + 0.26 * scN(q * vec3(60.0, 60.0, 22.0)) + 0.1 * h; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.27, 0.22) * (0.5 + dot(diffuseColor.rgb, vec3(0.7))), 0.3 * smoothstep(0.45, 0.8, scN(q * 17.0 + 3.0))); float fz = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); diffuseColor.rgb += diffuseColor.rgb * fz * 0.35;' };
 
 // A right hand round a bar of radius r along Y. trigger: the first finger lies along a gun's side.
 function sculptHand(S, r, trigger) {
@@ -74,9 +74,9 @@ function sculptSleeve(S, left) {
   return { height: 0.5 };
 }
 const VM_HANDS = { grip: [0.0165, false], shaft: [0.021, false], gun: [0.018, true], fore: [0.034, false] };
-for (const k in VM_HANDS) BODIES['hand_' + k] = { cell: 0.0031, soft: 0.02, hide: 'skin', sculpt: S => sculptHand(S, ...VM_HANDS[k]) };
-BODIES.sleeve_R = { cell: 0.0058, soft: 0.03, hide: 'cloth', sculpt: S => sculptSleeve(S, false) };
-BODIES.sleeve_L = { cell: 0.0058, soft: 0.03, hide: 'cloth', sculpt: S => sculptSleeve(S, true) };
+for (const k in VM_HANDS) BODIES['hand_' + k] = { cell: 0.0031, soft: 0.02, reach: 0.17, hide: 'skin', sculpt: S => sculptHand(S, ...VM_HANDS[k]) };
+BODIES.sleeve_R = { reach: 0.4, cell: 0.0058, soft: 0.03, hide: 'cloth', sculpt: S => sculptSleeve(S, false) };
+BODIES.sleeve_L = { reach: 0.4, cell: 0.0058, soft: 0.03, hide: 'cloth', sculpt: S => sculptSleeve(S, true) };
 
 // ---------- Drawing it ----------
 
