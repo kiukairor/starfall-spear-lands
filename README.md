@@ -7,8 +7,19 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 ## Play
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
-(Three.js is bundled in `vendor/`). Progress is saved in the browser automatically.
-Older versions are kept in `versions/` (v0.1 to v0.8).
+(Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
+This is v0.9. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.9
+
+- **Opening**: a living title scene, a short film and a first fight at dawn that teaches attack, dodge and counter while you play.
+- **Combat**: three-hit combos with a spinning finisher, enemy wind-ups you can see and hear, perfect dodges that slow time and
+  charge a counter, deflected shots, staggers, machines that break apart, and hit-stop, camera and recorded sounds to match.
+- **Weapons are held**: fingers close round every handle and both arms follow long weapons (spears, axes, hammers, rifles).
+- **Worlds**: every planet has its own light, sky, colour grade, mountains and one giant landmark on the horizon, shown as you land.
+- **Bosses** get an entrance, readable attacks and a second, angrier half. The Scrap Titan is a new machine.
+- **Camera**: closer and lower, behind the hero. The old high view is still there (C).
+- New starship, capes that move, lava, HUD and typography.
 
 ## Controls
 
@@ -20,7 +31,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Move | W/S walk forward/back, **A/D turn on the spot** (every camera). Pause menu → Steering switches A/D to moving sideways |
 | Aim | **Mouse**: the hero faces the cursor, a crosshair shows where shots go |
 | Attack | **Left click** or Space (hold to keep attacking) |
-| Dash | Shift |
+| Dash | Shift. Just before a blow lands it is a **perfect dodge**: time slows and your next hit is a counter |
 | Interact (talk, shop, ship, kart, pylons) | E |
 | Pick a weapon from the hotbar | 1-9, or Q to cycle |
 | Arsenal (choose hotbar weapons, see where to get more) | Tab |
@@ -29,7 +40,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
 | Camera: change / rotate / zoom | C / Z, X or right-drag / mouse wheel |
-| Mute | M (music on/off and graphics Beautiful/Fast in the pause menu) |
+| Mute | M (music, camera follow on/off and graphics Beautiful/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 
 **In the kart:** W/S drive, A/D steer, hold Shift while turning to drift (release for a turbo),
@@ -69,7 +80,7 @@ Space throws shells, E gets out.
   the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Fast" mode in the pause menu turns the extras off; the game switches by itself if it runs slowly.
 - **Avatar**: man or woman, 12 skin tones from very light to very dark, hair, beards, headgear, suits
   (the armoured suit is the trooper body) and neon trims.
-- **Day and night**, weather per sector, and music composed on the fly for every sector theme,
+- **Day and night**, weather per sector, recorded and synthesised sounds, and music composed on the fly for every sector theme,
   with special tracks for boss fights and the kart.
 
 ## Code layout
@@ -80,6 +91,10 @@ Space throws shells, E gets out.
 | `js/story.js` | Characters, NPCs, main quest, side quests and the quest engine |
 | `js/models.js` | 3D models built from primitives: creatures, weapons, ship, kart, scenery, leaf-card trees |
 | `js/humans.js` | Realistic people: loads the bodies, moves the animation library onto each skeleton, skin and clothes colours, hair, sockets for hats and weapons |
+| `js/grip.js` | Hands on weapons: closed fists, two-bone arm IK, spear and gun poses |
+| `js/look.js` | The look of each planet: light, sky, fog, colour grade, mountains, landmarks |
+| `js/feel.js` | Combat feel: combos, wind-ups, perfect dodge, stagger, hit effects, boss attacks |
+| `js/cine.js` | Title scene, opening film, first fight, boss entrances, arrivals |
 | `js/scenery.js` | Photo ground, photo stone/bark/metal, scanned rocks, barrels, crates and ferns |
 | `assets/` | 3D bodies, animations, scans and photos packed as scripts (`CREDITS.md` lists sources and licences) |
 | `tools/` | `pack.js` packs files into `assets/*.js`; `strip.js`, `compact.js`, `classic.js` prepared the assets and loaders |
@@ -91,7 +106,7 @@ Space throws shells, E gets out.
 | `js/bonus.js` | Bonus boxes, roulette and timed bonuses |
 | `js/kart.js` | Kart driving, drifting and shells |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
-| `js/audio.js` | Synthesised sound effects and the music sequencer |
+| `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the music sequencer |
 | `js/ui.js` | HUD, hotbar, arsenal, dialogue, star map, shop and modals |
 | `js/avatar.js` | Avatar creation screen |
 | `js/save.js` | localStorage save/load |

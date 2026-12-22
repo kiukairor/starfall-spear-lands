@@ -666,7 +666,7 @@ function renderStarMap() {
     const owned = zones.filter(z => prog.owned[z.id]).length;
     m.fillStyle = '#9fd6ff';
     m.fillText(unlocked ? `${owned}/${zones.length} sectors` : '🔒 locked', x, y + r + 38);
-    if (pl.id === G.planet.id) { m.fillStyle = '#f2c46d'; m.fillText('You are here', x, y - r - 12); }
+    if (pl.id === G.planet.id) { m.fillStyle = '#f2c46d'; m.fillText('You are here', x, y - r - 22); }
   });
 
   const pl = PLANETS[STARMAP.sel];
