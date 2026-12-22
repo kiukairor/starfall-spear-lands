@@ -7,35 +7,35 @@
 // body: the big planet or moon drawn by the sky shader. fog: [density, how much it hugs the ground].
 const LOOKS = {
   haven: {
-    day: { top: '#1a57a6', horizon: '#cfc9b8', sun: '#ffd8a0', power: 3.1, fill: 1.0 },
+    day: { top: '#1c4f9e', horizon: '#eaa98c', sun: '#ffc892', power: 2.75, fill: 1.12 },
     night: { top: '#050a20', horizon: '#26375f', sun: '#8fb4ff', power: 0.85, fill: 0.5 },
-    dusk: '#ff8a4a', sunDir: [0.62, 0.36, -0.7], fog: [0.0056, 0.10], fogSun: 0.85,
-    body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#d9c3a8', b: '#8f7fae', ring: '#e8d6ff', tilt: [0.32, 0.93, 0.2] },
+    dusk: '#ff7a5a', sunDir: [0.66, 0.27, -0.7], fog: [0.0062, 0.10], fogSun: 0.6, exp: 0.8,
+    body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#f0b48e', b: '#7a62a4', ring: '#f2d2e8', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.24, 0.34, -0.9], size: 0.03, a: '#ffe9cf', b: '#b8937a' },
     stars: 1, band: 0.7, meteors: 1, clouds: 0.42, aurora: 0,
     grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 1.06, con: 1.07 }, landmark: 'ring',
   },
   glacius: {
-    day: { top: '#174a86', horizon: '#a9cbe4', sun: '#fff0de', power: 2.5, fill: 1.0 },
+    day: { top: '#1a4c94', horizon: '#d6b9d2', sun: '#ffdcb8', power: 2.5, fill: 1.0 },
     night: { top: '#030818', horizon: '#1d4660', sun: '#9fdcff', power: 0.95, fill: 0.55 },
-    dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0078, 0.13], fogSun: 0.55,
+    dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0078, 0.13], fogSun: 0.55, exp: 0.82,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#7fa6e6', b: '#2c4c95', ring: '#d8ecff', tilt: [-0.45, 0.86, 0.22] },
     stars: 1, band: 0.4, meteors: 0, clouds: 0.3, aurora: 1,
     grade: { lift: [-0.004, 0.006, 0.026], gain: [0.95, 1.0, 1.07], sat: 0.94, con: 1.09 }, landmark: 'spires',
   },
   verdant: {
-    day: { top: '#0f5a6a', horizon: '#9db58c', sun: '#ffe9a8', power: 3.0, fill: 1.0 },
+    day: { top: '#0c4a5e', horizon: '#a3a86c', sun: '#ffdc8c', power: 2.7, fill: 1.0 },
     night: { top: '#02100f', horizon: '#14433a', sun: '#8affd0', power: 0.75, fill: 0.55 },
-    dusk: '#ffb04a', sunDir: [0.3, 0.52, -0.8], fog: [0.0098, 0.18], fogSun: 0.8,
+    dusk: '#ffb04a', sunDir: [0.34, 0.4, -0.8], fog: [0.0092, 0.18], fogSun: 0.75, exp: 0.76,
     body: { dir: [-0.5, 0.33, -0.8], size: 0.085, a: '#f4e2a8', b: '#a87f4a' },
     body2: { dir: [-0.33, 0.42, -0.85], size: 0.035, a: '#c8f4dc', b: '#5a9a88' },
     stars: 0.8, band: 0.3, meteors: 0, clouds: 0.62, aurora: 0,
     grade: { lift: [0.0, 0.012, 0.006], gain: [1.03, 1.0, 0.94], sat: 0.96, con: 1.06 }, landmark: 'worldtree',
   },
   kesh: {
-    day: { top: '#2f6f8c', horizon: '#e9ae74', sun: '#ffc27a', power: 3.3, fill: 0.95 },
+    day: { top: '#23648f', horizon: '#ea9f66', sun: '#ffbf78', power: 3.0, fill: 0.95 },
     night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
-    dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0068, 0.10], fogSun: 0.8,
+    dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0064, 0.10], fogSun: 0.65, exp: 0.78,
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
@@ -123,6 +123,14 @@ function updateOccluder() {
 }
 const tmpSize = new THREE.Vector2();
 
+const LEAF = { uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+function leafLight(sh) {
+  Object.assign(sh.uniforms, LEAF);
+  sh.fragmentShader = 'uniform vec3 uLeafSky, uLeafSun, uLeafDir;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    { vec3 lv = -normalize(vViewPosition); lv = (vec4(lv, 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
+      totalEmissiveRadiance += diffuseColor.rgb * (uLeafSky + uLeafSun * bk) * vec3(1.05, 1.0, 0.7); }`);
+}
+
 // ---------- Sky ----------
 
 const SKY_SHADER = {
@@ -185,7 +193,7 @@ const SKY_SHADER = {
       vec2 cuv = d.xz / (max(h, 0.0) + 0.16) * 1.3 + vec2(time * 0.006, time * 0.0025);
       float n = h > -0.02 ? fbm(cuv + fbm(cuv * 0.7) * 0.6) : 0.0;
       float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h);
-      vec4 pa = planet(d, bodyA, bodyA1, bodyA2, ringAmt, 0.18 + 0.62 * (1.0 - night) * (1.0 - moonlit));
+      vec4 pa = planet(d, bodyA, bodyA1, bodyA2, ringAmt, 0.16 + 0.34 * (1.0 - night) * (1.0 - moonlit));
       if (uMask > 0.5) {
         // Light source for the sun shafts: the disc and its halo, hidden by clouds and planets.
         float m = (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (1.0 - c * 0.7) * smoothstep(-0.02, 0.03, h);
@@ -224,7 +232,7 @@ const SKY_SHADER = {
           col += mix(vec3(0.1, 1.0, 0.55), vec3(0.45, 0.25, 1.0), smoothstep(0.12, 0.6, h + fi * 0.08)) * curtain * rays * amt * 0.75 * up;
         }
       }
-      vec4 pb = planet(d, bodyB, bodyB1, bodyB2, 0.0, 0.2 + 0.6 * (1.0 - dark));
+      vec4 pb = planet(d, bodyB, bodyB1, bodyB2, 0.0, 0.18 + 0.36 * (1.0 - dark));
       float sink = smoothstep(-0.03, 0.12, h);
       col = mix(col, max(pb.rgb, col * 0.9), pb.a * sink);
       col = mix(col, max(pa.rgb, col * 0.62), pa.a * sink);
@@ -289,6 +297,7 @@ function applyLook(planet) {
   u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
   u.auroraAmt.value = L.aurora; u.meteorAmt.value = L.meteors; u.smokeAmt.value = L.smoke || 0; u.moonlit.value = L.moonlit ? 1 : 0;
   FOGU.a[1] = L.fog[1];
+  R.renderer.toneMappingExposure = L.exp || 0.92;
   if (POST.comp) {
     const c = POST.comp.uniforms, g = L.grade;
     c.lift.value.set(...g.lift); c.gain.value.set(...g.gain); c.saturation.value = g.sat; c.contrast.value = g.con;
@@ -336,7 +345,11 @@ function updateLook(dt, px, pz, theme) {
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) + L.night.fill * night;
-  R.hemi.intensity = 1.15 * F;
+  R.hemi.intensity = 1.35 * F;
+  // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
+  LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.4).multiplyScalar(0.55 * F);
+  LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar(0.22 * P);
+  LEAF.uLeafDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]);
   R.hemi.color.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.35);
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.35);
   if (R.rim) {

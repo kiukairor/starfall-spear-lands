@@ -23,10 +23,10 @@ const GROUND_KIND = {
   graveyard: 'rock', hollow: 'rock', citadel: 'tile', volcano: 'rock', dragon: 'rock', voidgate: 'rock',
 };
 const GRASS_THEMES = {
-  outpost: { base: '#4a6a3a', tip: '#7a9c56', density: 0.35 },
-  ruins: { base: '#3f7a2e', tip: '#7fb24e', density: 1 },
+  outpost: { base: '#45603a', tip: '#7d8f56', density: 0.35 },
+  ruins: { base: '#38602e', tip: '#7f9a4e', density: 1 },
   forest: { base: '#2a5228', tip: '#6a9a48', density: 1 },
-  jungle: { base: '#1e5222', tip: '#5aa040', density: 1 },
+  jungle: { base: '#1c4a22', tip: '#5b9040', density: 1 },
   swamp: { base: '#3a4a2a', tip: '#7a8a4a', density: 0.6 },
   mushroom: { base: '#4a3a5a', tip: '#a08ac8', density: 0.7 },
   graveyard: { base: '#3a3a32', tip: '#7a7a5a', density: 0.35 },

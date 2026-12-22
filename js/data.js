@@ -229,7 +229,7 @@ const ENEMY_TYPES = {
 // Visual themes. decor weights pick scenery; weather: snow | embers | spores | leaves | sand | rain | ash | void | null.
 const THEMES = {
   outpost: { ground: '#4f6342', ground2: '#5c704c', fog: '#bfe0ff', decor: { neon_lamp: 3, hex_crate: 3, solar_panel: 2, antenna: 1, barrier: 2, bush: 2, grass: 3 }, weather: null },
-  ruins: { ground: '#64a048', ground2: '#78b252', fog: '#c8ecff', decor: { pillar: 4, arch: 2, rune_stone: 3, tree: 2, bush: 3, flower: 4, grass: 5, rock: 1, pond: 2 }, weather: 'leaves' },
+  ruins: { ground: '#55803f', ground2: '#74894a', fog: '#c8ecff', decor: { pillar: 4, arch: 2, rune_stone: 3, tree: 2, bush: 3, flower: 4, grass: 5, rock: 1, pond: 2 }, weather: 'leaves' },
   scrap: { ground: '#7a6a52', ground2: '#8a7860', fog: '#d8c8a8', decor: { scrap_pile: 5, wreck: 2, antenna: 2, barrel: 3, hex_crate: 2, rock: 2 }, weather: 'sand' },
   forest: { ground: '#3f6e3a', ground2: '#4e7d40', fog: '#a8c8a8', decor: { tree: 6, pine: 3, bush: 3, fern: 4, rock: 1, mushroom_small: 3, rune_stone: 1, lake: 2 }, weather: 'leaves' },
   snow: { ground: '#d2dde8', ground2: '#c4d2e0', fog: '#e8f0ff', decor: { snowpine: 7, rock: 3, ice_crystal: 1, pod: 1, pond: 2 }, weather: 'snow' },

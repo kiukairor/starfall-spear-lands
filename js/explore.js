@@ -13,7 +13,8 @@ function setView(mode, say = true) {
   R.cam.mode = CAMERA_MODES[mode] ? mode : 'shoulder';
   localStorage.setItem(VIEW_KEY, R.cam.mode);
   R.cam.ready = false;
-  if (!lookMode() && document.pointerLockElement) { LOOK.skipPause = performance.now(); document.exitPointerLock(); }
+  if (!lookMode() && document.pointerLockElement) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
+  if (!lookMode()) LOOK.want = LOOK.want && G.running;
   if (say) toast(CAMERA_MODES[R.cam.mode].label);
   const b = $('pause-view'); if (b) b.textContent = `View: ${CAMERA_MODES[R.cam.mode].label}`;
 }
@@ -24,25 +25,49 @@ function turnView(dx, dy) {
   LOOK.tilt = clamp(LOOK.tilt - dy * k, -1.1, R.cam.mode === 'first' ? 1.1 : 0.7);
 }
 
+// While you play, the browser captures the mouse: it has no edge to run into. Windows that need a pointer give it
+// back and take it again when they close; Esc gives it back and pauses.
 const viewCanvas = document.getElementById('game');
-viewCanvas.addEventListener('mousedown', () => {
-  if (lookMode() && !screenOpen() && !document.pointerLockElement && viewCanvas.requestPointerLock) {
-    try { const q = viewCanvas.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (err) { /* the mouse still works without the lock */ }
-  }
-});
+const canCapture = () => lookMode() && !screenOpen() && !document.pointerLockElement && !!viewCanvas.requestPointerLock;
+function captureMouse() {
+  if (!canCapture()) return;
+  LOOK.askedAt = performance.now();
+  try { const q = viewCanvas.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (err) { /* the mouse still works without the lock */ }
+}
+window.addEventListener('mousedown', e => {
+  if (e.target !== viewCanvas) return;
+  if (LOOK.locked && G.dialogue) { advanceDialogue(); return; } // the conversation box cannot be clicked while the mouse is captured
+  if (!canCapture()) return;
+  // Clicking to take the mouse back is not an attack (unless this browser never captures it).
+  if (LOOK.works && G.running && !G.cine) e.stopPropagation();
+  LOOK.want = LOOK.clicked = true;
+  captureMouse();
+}, true);
+document.addEventListener('pointerlockerror', () => { LOOK.want = false; if (LOOK.clicked && !LOOK.works) LOOK.never = true; });
 document.addEventListener('pointerlockchange', () => {
-  const on = document.pointerLockElement === viewCanvas;
+  const on = document.pointerLockElement === viewCanvas, now = performance.now();
+  if (on) { LOOK.works = LOOK.want = true; LOOK.fresh = 2; }
   // The browser keeps Esc for itself while the mouse is captured: treat its release as the pause key.
-  if (!on && LOOK.locked && performance.now() - LOOK.skipPause > 400 && G.running && !screenOpen() && lookMode() && !G.cine) togglePause(true);
-  LOOK.locked = on;
+  if (!on && LOOK.locked && !LOOK.letGo) {
+    LOOK.escAt = now; LOOK.want = false;
+    if (G.running && !screenOpen() && !G.cine) togglePause(true);
+  }
+  LOOK.locked = on; LOOK.letGo = false;
+  document.body.classList.toggle('mouse-in', on);
 });
 window.addEventListener('mousemove', e => {
   if (!lookMode() || screenOpen() || G.cine) return;
-  if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return; // some browsers report a jump when the lock starts
+  if (LOOK.fresh > 0) { LOOK.fresh--; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 60) return; } // some browsers report a jump when the capture starts
+  if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return; // now and then a browser reports a wild jump
   turnView(e.movementX, e.movementY);
 });
+// Called every frame: windows get the pointer, and the game takes it back afterwards.
 function releaseMouse() {
-  if (LOOK.locked && screenOpen()) { LOOK.skipPause = performance.now(); document.exitPointerLock(); }
+  const open = screenOpen() && !G.dialogue;
+  if (LOOK.locked && open) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
+  else if (LOOK.want && !LOOK.locked && canCapture() && performance.now() - (LOOK.askedAt || 0) > 1500 && performance.now() - LOOK.skipPause > 150 && document.hasFocus()) captureMouse();
+  const hint = !LOOK.never && canCapture() && !G.cine && !G.prologue && performance.now() - (LOOK.askedAt || 0) > 400;
+  if (hint !== LOOK.hint) { LOOK.hint = hint; $('mouse-hint').classList.toggle('hidden', !hint); }
 }
 
 // Where the crosshair points on the ground plan: the nearest enemy along the middle of the view, or a point far ahead.
@@ -143,7 +168,7 @@ function lookCamera(dt) {
 
 // In first person the hero's own arms and weapon are drawn from the eyes: the same body as always, with everything
 // that is not an arm left out.
-const ARM_RE = /^(left|right)(forearm|hand)|^def(forearm|hand|f(index|middle|ring|pinky)|thumb)/;
+const ARM_RE = /^(left|right)(forearm|hand)|^def(forearm|hand|f(index|middle|ring|pinky)|thumb)/, UPARM_RE = /^(left|right)arm|^defupperarm/, LEFT_RE = /^left|l\d*$/;
 function armsOnly(hero, on) {
   if (!!hero.userData.armsOnly === on) return;
   hero.userData.armsOnly = on;
@@ -152,14 +177,22 @@ function armsOnly(hero, on) {
     if (!o.userData.fpMat) {
       const g = o.geometry, idx = g.attributes.skinIndex, wt = g.attributes.skinWeight, arm = o.skeleton.bones.map(b => ARM_RE.test(normBone(b.name)));
       if (!g.attributes.armW) {
-        const a = new Float32Array(idx.count);
-        for (let i = 0; i < idx.count; i++) a[i] = (arm[idx.getX(i)] ? wt.getX(i) : 0) + (arm[idx.getY(i)] ? wt.getY(i) : 0) + (arm[idx.getZ(i)] ? wt.getZ(i) : 0) + (arm[idx.getW(i)] ? wt.getW(i) : 0);
-        g.setAttribute('armW', new THREE.BufferAttribute(a, 1));
+        // x: how much of a point belongs to an arm, y: how much of that is upper arm, z: right (1) or left (-1).
+        const names = o.skeleton.bones.map(b => normBone(b.name)), up = names.map(n => UPARM_RE.test(n) && !ARM_RE.test(n)), left = names.map(n => LEFT_RE.test(n));
+        const a = new Float32Array(idx.count * 3), get = ['getX', 'getY', 'getZ', 'getW'];
+        for (let i = 0; i < idx.count; i++) {
+          let f = 0, u = 0, side = 0;
+          for (const k of get) { const j = idx[k](i), v = wt[k](i); if (arm[j]) f += v; else if (up[j]) u += v; else continue; side += left[j] ? -v : v; }
+          a[i * 3] = f + u; a[i * 3 + 1] = f + u > 0 ? u / (f + u) : 0; a[i * 3 + 2] = side < 0 ? -1 : 1;
+        }
+        g.setAttribute('armW', new THREE.BufferAttribute(a, 3));
       }
       const src = o.material, m = src.clone();
       m.onBeforeCompile = (sh, ren) => {
         src.onBeforeCompile(sh, ren);
-        sh.vertexShader = 'attribute float armW; varying float vArmW;\n' + sh.vertexShader.replace('void main() {', 'void main() { vArmW = armW;');
+        // The sleeve runs on from the elbow to a shoulder below the edge of the picture, so it never ends in mid-air.
+        sh.vertexShader = 'attribute vec3 armW; varying float vArmW;\n' + sh.vertexShader.replace('void main() {', 'void main() { vArmW = armW.x;').replace('#include <project_vertex>', `#include <project_vertex>
+          if (armW.y > 0.0) { mvPosition.xyz = mix(mvPosition.xyz, vec3(armW.z * 0.4, -0.66, 0.12) + normalize(transformedNormal) * 0.1, smoothstep(0.0, 1.0, armW.y)); gl_Position = projectionMatrix * mvPosition; }`);
         sh.fragmentShader = 'varying float vArmW;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vArmW < 0.5) discard;');
       };
       const key = src.customProgramCacheKey();
@@ -374,7 +407,7 @@ function noticePlayer(e, dt, dx, dy, d) {
   const range = (q.kind === 'sentry' ? 720 : 560) * (G.sneak ? 0.55 : 1) * (isNight() && !e.type.night ? 0.75 : 1);
   if (e.los && q.kind !== 'sleep' && d < range && angleDiff(e.face, Math.atan2(dy, dx)) < 1.05) gain = 0.6 + 2.6 * (1 - d / range) ** 1.2;
   const heard = d < G.noise * (e.los ? 1 : 0.6) * (q.kind === 'sleep' ? 0.62 : 1);
-  if (heard) { gain = Math.max(gain, q.kind === 'sleep' ? 0.9 : 1.3); e.ix = p.x; e.iy = p.y; }
+  if (heard) { gain = Math.max(gain, q.kind === 'sleep' ? 2.2 : 1.8); e.ix = p.x; e.iy = p.y; }
   if (q.kind === 'ambush' && e.los && d < 300) gain = 9;
   if (d < e.r + p.r + 26 && !G.sneak) gain = 9;
   if (gain) { if (e.alert < 0.25 && e.alert + gain * dt >= 0.25) { tellHead(e, '?', '#ffe08a'); sfx('ui', 0.4); } e.alert += gain * dt; e.calmT = 1.6; if (e.los) { e.ix = p.x; e.iy = p.y; } }

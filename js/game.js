@@ -278,7 +278,7 @@ const gameCanvas = document.getElementById('game');
 gameCanvas.addEventListener('mousedown', e => { if (e.button !== 0) { input.dragging = true; input.lastX = e.clientX; } });
 window.addEventListener('mouseup', e => { if (e.button !== 0) input.dragging = false; });
 window.addEventListener('mousemove', e => {
-  if (!input.dragging || !G.running || G.paused) return;
+  if (!input.dragging || !G.running || G.paused || lookMode()) return; // the close views turn with the mouse anyway
   rotateCamera((e.clientX - input.lastX) * 0.006);
   input.lastX = e.clientX;
 });
@@ -326,6 +326,7 @@ function onKeyPress(k, printed = k) {
   }
   if (k === 'j' && !G.warping) { if (G.paused) togglePause(false); openJournal(); return; }
   if ((k === 'escape' || k === 'n') && MAPV.big) { toggleMap(false); return; }
+  if (k === 'escape' && performance.now() - (LOOK.escAt || -9e9) < 250) return; // this press already paused, by freeing the mouse
   if (k === 'escape' || k === 'p') { togglePause(); return; }
   if (k === 'tab' && !G.paused && !G.warping) { openArsenal(); return; }
   if (G.paused || G.warping) return;
@@ -377,7 +378,10 @@ function togglePause(force) {
     const st = G.prog.story;
     setText($('pause-story'), `${chapterOf(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
     showScreen('pause-screen');
-  } else hideScreen('pause-screen');
+  } else {
+    hideScreen('pause-screen');
+    if (LOOK.works && lookMode()) { LOOK.want = true; LOOK.askedAt = 0; captureMouse(); }
+  }
   updatePauseButton();
 }
 
@@ -417,6 +421,7 @@ function startGame(prog) {
   R.cam.ready = false;
   R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.08;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
+  LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
   R.floaters.length = 0;
   G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.lessons = {};
@@ -1297,8 +1302,18 @@ function updateEnemy(e, dt) {
 
   if (move.mx || move.my) e.face = lerpAngle(e.face, Math.atan2(move.my, move.mx), 1 - Math.pow(0.001, dt));
   if (hunting && (!e.pack || e.los) && !e.fleeT && !e.carryWeapon && !(e.chargeT > 0) && !(e.windT > 0) && !(e.strikeT > 0) && !(e.recT > 0) && !(e.stagT > 0) && !e.cast) e.face = lerpAngle(e.face, Math.atan2(dy, dx), 1 - Math.pow(0.0005, dt));
+  const ex = e.x, ey = e.y;
   e.x += (move.mx * speed + e.kbx) * dt;
   e.y += (move.my * speed + e.kby) * dt;
+  // Nobody can fight in deep water, so walkers follow the shore instead of swimming after you.
+  if (!t.fly && !t.boss && e.depth > 0.4) {
+    const dn = waterDepthAt(e.x, e.y, z);
+    if (dn > SWIM_DEPTH * 0.85 && dn >= e.depth) {
+      const s = e.shore || (e.shore = Math.random() < 0.5 ? 1 : -1);
+      e.x = ex - move.my * speed * s * dt; e.y = ey + move.mx * speed * s * dt;
+      if (waterDepthAt(e.x, e.y, z) > e.depth) { e.x = ex; e.y = ey; e.shore = -s; }
+    }
+  }
   const damp = Math.pow(0.002, dt);
   e.kbx *= damp; e.kby *= damp;
   if (!t.fly) resolveCollision(e); else keepOnLand(e);

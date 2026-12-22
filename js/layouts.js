@@ -86,6 +86,17 @@ const LAYOUTS = {
       ['v_pump', 'murky_swamp', 'log', 45, 81, 'A Syndicate Ledger', '"Water: poisoned. Village: quiet. Bonus: approved."'],
       ['v_ring', 'spore_grove', 'shrine', 125, 85, 'The Quiet Ring', 'Nothing grows inside the ring, and nothing hurts there either.'],
       ['v_sac', 'spore_grove', 'cache', 95, 99, 'The Collector\'s Case', 'Pressed flowers, a lens, and a purse. The last label reads: "breathing".', { gold: 260, potion: 1 }],
+      ['v_wing', 'deep_jungle', 'log', 126, 60, 'The Pilot\'s Last Page', '"Hung in the tree two days. The cat waited under me the whole time. On the third day it slept, and so I am writing this from the ground."'],
+      ['v_raft', 'murky_swamp', 'cache', 34, 130, 'The Sunken Raft', 'Tied to nothing, going nowhere, and still locked.', { gold: 240, potion: 1 }],
+      ['v_moth', 'spore_grove', 'log', 76, 100, 'A Child\'s Drawing', 'Six people under a big yellow flower. Somebody has carefully crossed out the flower.'],
+    ],
+    packs: [
+      // The hunters' trail: something stalks it, something else has made a nest across it.
+      ['deep_jungle', 'patrol', 78, 24, ['panther'], 88, 27], ['deep_jungle', 'sleep', 91, 21, ['hive_drone', 'hive_drone']], ['deep_jungle', 'sentry', 107, 19, ['lizardman']], ['deep_jungle', 'ambush', 124, 28, ['panther', 'panther']], ['deep_jungle', 'elite', 118, 47, ['lizardman']], ['deep_jungle', 'patrol', 98, 50, ['hive_drone', 'hive_drone'], 108, 45],
+      // The swamp road: watchers at each pump, slimes asleep in the reeds.
+      ['murky_swamp', 'sentry', 25, 80, ['lizardman']], ['murky_swamp', 'sleep', 31, 96, ['bio_slime', 'bio_slime']], ['murky_swamp', 'patrol', 42, 102, ['lizardman', 'hive_drone'], 54, 105], ['murky_swamp', 'ambush', 14, 108, ['bio_slime', 'lizardman']], ['murky_swamp', 'elite', 21, 126, ['lizardman']], ['murky_swamp', 'sentry', 50, 86, ['hive_drone', 'hive_drone']],
+      // The grove: sporelings pretend to be mushrooms until you are among them.
+      ['spore_grove', 'ambush', 76, 104, ['sporeling', 'sporeling']], ['spore_grove', 'patrol', 90, 108, ['hive_drone', 'hive_drone'], 97, 101], ['spore_grove', 'elite', 123, 88, ['sporeling']], ['spore_grove', 'sleep', 118, 76, ['panther', 'panther']],
     ],
   },
   kesh: {
@@ -104,6 +115,17 @@ const LAYOUTS = {
       ['k_dial', 'sun_temple', 'shrine', 18, 42, 'The Broken Sundial', 'It still tells the time, for a different sun.'],
       ['k_roof', 'syndicate_den', 'vista', 114, 52, 'Smuggler\'s Lookout', 'Den to the north, dunes to the south, and no cover in between.'],
       ['k_note', 'syndicate_den', 'log', 82, 54, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
+      ['k_glass', 'dune_sea', 'shrine', 128, 104, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
+      ['k_step', 'sun_temple', 'log', 47, 43, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down."'],
+      ['k_tent', 'syndicate_den', 'rest', 120, 64, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
+    ],
+    packs: [
+      // Open sand: you see them from far away, and they see you. Two of them are under it.
+      ['dune_sea', 'patrol', 74, 104, ['sand_raider', 'sand_raider'], 86, 108], ['dune_sea', 'ambush', 104, 91, ['sand_scorpion', 'sand_scorpion']], ['dune_sea', 'sleep', 120, 112, ['sand_scorpion']], ['dune_sea', 'sentry', 124, 98, ['sand_raider']], ['dune_sea', 'elite', 108, 121, ['sand_scorpion']], ['dune_sea', 'sleep', 75, 118, ['sand_raider', 'sand_raider']],
+      // The canyon to the temple: archers above, guardians that have not moved for an age.
+      ['sun_temple', 'sentry', 28, 69, ['skeleton_archer']], ['sun_temple', 'ambush', 22, 58, ['skeleton_archer', 'skeleton_archer']], ['sun_temple', 'sleep', 19, 47, ['ruin_guardian']], ['sun_temple', 'patrol', 29, 45, ['sun_priest', 'sun_priest'], 40, 42], ['sun_temple', 'elite', 56, 48, ['ruin_guardian']],
+      // The den's back door and its front door.
+      ['syndicate_den', 'patrol', 80, 48, ['syndicate_thug', 'syndicate_gunner'], 85, 44], ['syndicate_den', 'sentry', 83, 38, ['syndicate_gunner']], ['syndicate_den', 'sleep', 98, 24, ['syndicate_brute']], ['syndicate_den', 'ambush', 103, 40, ['syndicate_thug', 'syndicate_thug']], ['syndicate_den', 'elite', 112, 57, ['syndicate_brute']],
     ],
   },
   nocturne: {
@@ -122,6 +144,17 @@ const LAYOUTS = {
       ['n_tree', 'hollow_woods', 'shrine', 124, 37, 'The Hanging Tree', 'Bells instead of leaves. They ring when nothing passes.'],
       ['n_gate', 'black_citadel', 'log', 60, 21, 'The Doorkeeper\'s Book', '"Visitors tonight: none. Visitors who left: none. Visitors still inside: do not ask me."'],
       ['n_view', 'black_citadel', 'vista', 31, 60, 'The Kneeling Place', 'The Citadel fills the sky. Somebody wore two hollows in this stone.'],
+      ['n_coin', 'grave_fields', 'log', 36, 113, 'The Ferryman\'s Tin', 'Two coins for each eye, as is proper. The tin holds eleven hundred.'],
+      ['n_sled', 'hollow_woods', 'cache', 89, 42, 'The Runaway Hearse', 'The horses are gone. The box in the back is full of something other than its owner.', { gold: 460, potion: 2 }],
+      ['n_ink', 'black_citadel', 'cache', 21, 50, 'The Assassin\'s First Knife', 'A child\'s knife, a purse, a list of one name. The name is Shade.', { gold: 480, potion: 1 }],
+    ],
+    packs: [
+      // The dead lie still until someone runs past them.
+      ['grave_fields', 'sentry', 66, 110, ['skeleton_archer']], ['grave_fields', 'sleep', 47, 101, ['husk', 'husk']], ['grave_fields', 'patrol', 55, 110, ['bone_sentinel'], 45, 112], ['grave_fields', 'ambush', 30, 116, ['husk', 'wraith']], ['grave_fields', 'elite', 20, 113, ['bone_sentinel']], ['grave_fields', 'sleep', 13, 101, ['husk', 'husk']], ['grave_fields', 'sentry', 51, 122, ['wraith']],
+      // The woods: things that hunt by ear.
+      ['hollow_woods', 'patrol', 114, 78, ['werewolf'], 106, 68], ['hollow_woods', 'sleep', 98, 55, ['night_bat', 'night_bat']], ['hollow_woods', 'sentry', 113, 48, ['void_cultist']], ['hollow_woods', 'ambush', 119, 30, ['shadow', 'shadow']], ['hollow_woods', 'elite', 97, 24, ['werewolf']], ['hollow_woods', 'sleep', 90, 36, ['werewolf']],
+      // The road of the Citadel is watched from both ends.
+      ['black_citadel', 'patrol', 76, 20, ['void_cultist', 'bone_sentinel'], 69, 28], ['black_citadel', 'sentry', 54, 27, ['bone_sentinel']], ['black_citadel', 'elite', 26, 67, ['vampire']], ['black_citadel', 'ambush', 24, 54, ['void_cultist', 'bone_sentinel']],
     ],
   },
   pyra: {
@@ -140,6 +173,17 @@ const LAYOUTS = {
       ['p_peak', 'dragon_spire', 'vista', 34, 13, 'The Dragon\'s Chair', 'From here you see the Gate, and the Gate sees you.'],
       ['p_oath', 'void_gate', 'log', 112, 64, 'The Last Admiral Before Voss', '"I came to close it. I listened for one night too many. Do not listen."'],
       ['p_box', 'void_gate', 'cache', 82, 38, 'Syndicate Payroll', 'Nobody lined up to collect it.', { gold: 640, potion: 2 }],
+      ['p_mask', 'ember_wastes', 'cache', 106, 88, 'The Diver\'s Locker', 'Heat suits for a crew of six. Five are missing, and nobody has used the ladder up.', { gold: 580, potion: 1 }],
+      ['p_song', 'dragon_spire', 'rest', 42, 47, 'The Smith\'s Shade', 'An anvil, a bench, a bucket of cold water. The smith left the bucket for whoever comes next.'],
+      ['p_star', 'void_gate', 'shrine', 92, 32, 'The Sixth Pedestal', 'There were five Star Keys. There are six pedestals. ARIA says nothing at all.'],
+    ],
+    packs: [
+      // The front line: machines on the causeways, imps in the cracks.
+      ['ember_wastes', 'patrol', 74, 105, ['imp', 'imp'], 66, 109], ['ember_wastes', 'sentry', 91, 107, ['mech_walker']], ['ember_wastes', 'ambush', 103, 111, ['imp', 'imp']], ['ember_wastes', 'elite', 117, 120, ['magma_brute']], ['ember_wastes', 'sleep', 119, 92, ['magma_brute']], ['ember_wastes', 'patrol', 87, 92, ['imp', 'imp'], 92, 84],
+      // The spire: dragonlings asleep on warm stone. Let them sleep.
+      ['dragon_spire', 'sentry', 32, 79, ['syndicate_brute']], ['dragon_spire', 'sleep', 26, 56, ['dragonling']], ['dragon_spire', 'patrol', 24, 49, ['imp', 'imp'], 34, 51], ['dragon_spire', 'ambush', 17, 24, ['imp', 'imp']], ['dragon_spire', 'elite', 39, 18, ['dragonling']], ['dragon_spire', 'sleep', 50, 33, ['dragonling']],
+      // The last road to the Gate.
+      ['void_gate', 'patrol', 76, 43, ['syndicate_elite', 'void_cultist'], 84, 38], ['void_gate', 'sentry', 113, 76, ['mech_walker']], ['void_gate', 'elite', 110, 58, ['syndicate_elite']], ['void_gate', 'ambush', 66, 44, ['void_cultist', 'void_cultist']],
     ],
   },
 };

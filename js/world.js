@@ -161,6 +161,11 @@ function wallAt(x, z) {
   // Ledges break a cliff into shelves; the top rolls.
   let y = h * (0.78 + 0.3 * n) * (S.rock > 0.6 ? t * 0.8 + 0.2 * sstep(run * 1.1, run * 2.6, d) : t);
   y += Math.sign(h) * Math.min(1, d / 4) * (0.35 * landNoise(x * 1.9, z * 1.9) + 0.3);
+  // Outcrops inside open ground are low mounds; the boulders on them are real rocks (see fillZone).
+  for (const r of LAND.layout.rocks || []) {
+    const q = Math.hypot(x - r[0], z - r[1]);
+    if (q < r[2] + 1.6) return Math.min(0.5, r[2] * 0.2) * sstep(r[2] + 0.6, r[2] * 0.3, q);
+  }
   const out = Math.max(0, -x, x - W, -z, z - W);
   if (out > 0) {
     const north = z < 0 ? sstep(0, -8, z) : 0;
@@ -248,7 +253,7 @@ function fillZone(z, rnd) {
   // Water where the layout says; lava pools wherever there is room to walk around them.
   for (const l of (L.lakes || {})[z.id] || []) {
     const def = DECOR_DEFS.lake;
-    z.hazards.push({ x: l[0] * M, y: l[1] * M, r: def.hazardRadius * l[2], kind: 'water', depth: def.depth * (0.85 + l[2] * 0.15) });
+    z.hazards.push({ x: l[0] * M, y: l[1] * M, r: def.hazardRadius * l[2], kind: 'water', depth: z.theme === 'swamp' ? 0.7 : def.depth * (0.85 + l[2] * 0.15) }); // you wade through a swamp
     z.decorItems.push({ x: l[0] * M, y: l[1] * M, kind: 'lake', size: l[2], rot: rnd() * TAU, color: '#ffffff' });
   }
   if (theme.decor.lava) for (let n = 0, made = 0; n < 400 && made < theme.decor.lava + 2; n++) {
@@ -259,18 +264,32 @@ function fillZone(z, rnd) {
     made++;
   }
 
+  for (const r of L.rocks || []) {
+    if ((r[0] > ZM ? 1 : 0) !== z.col || (r[1] > ZM ? 1 : 0) !== z.row) continue;
+    const cr = seededRandom(Math.round(r[0] * 13 + r[1] * 7));
+    solidAt(r[0] * M, r[1] * M, r[2] * 0.85 * M);
+    const crag = (dx, dz, s, h) => z.decorItems.push({ x: (r[0] + dx) * M, y: (r[1] + dz) * M, kind: 'crag', size: s, h, rot: cr() * TAU, color: '#ffffff' });
+    crag(0, 0, r[2] * 1.95, -0.1);
+    for (let i = 0, a = cr() * TAU; i < 3; i++) { a += 1.6 + cr() * 0.9; crag(Math.cos(a) * r[2] * 0.72, Math.sin(a) * r[2] * 0.72, r[2] * (0.75 + cr() * 0.5), -0.12); }
+  }
+
   const kinds = Object.keys(theme.decor).filter(k => !DECOR_DEFS[k].hazard && k !== 'grass');
   const pickKind = list => { let roll = rnd() * list.reduce((s, k) => s + theme.decor[k], 0); for (const k of list) { roll -= theme.decor[k]; if (roll <= 0) return k; } return list[0]; };
   const put = (x, y, kind, size, h = 0) => z.decorItems.push({ x, y, kind, size, h, rot: rnd() * TAU, color: FLOWER_COLORS[Math.floor(rnd() * FLOWER_COLORS.length)] });
 
   // On the walkable land: big things stand against the walls or well clear of them, so no gap ever traps you.
   if (kinds.length) for (let n = 0, made = 0; n < 1500 && made < (z.outpost ? 34 : 74); n++) {
-    const [x, y] = spot(), kind = pickKind(kinds), def = DECOR_DEFS[kind], size = 0.8 + rnd() * 0.55, solid = def.collide * size;
+    let [x, y] = spot();
+    const kind = pickKind(kinds), def = DECOR_DEFS[kind], size = 0.8 + rnd() * 0.55, solid = def.collide * size;
     const d = -landD(x / M, y / M) * M;
     if (d < 14 || kept(x, y, solid) || water(x, y, solid + 14)) continue;
     if (solid) {
       const room = d > solid + 95, hug = d < solid + 26 && d > solid * 0.4;
       if ((!room && !hug) || (room && rnd() < 0.55) || crowded(x, y, solid + (hug ? 24 : 80)) || LAND.trailNear(x / M, y / M) < 1.7 + solid / M) continue;
+      if (!room) { // right against the wall: a gap too narrow to walk through would catch you like a hook
+        const u = x / M, v = y / M, gx = landD(u + 0.6, v) - landD(u - 0.6, v), gy = landD(u, v + 0.6) - landD(u, v - 0.6), l = Math.hypot(gx, gy), k = Math.max(0, d - solid * 0.3);
+        if (l > 0.02) { x += gx / l * k; y += gy / l * k; }
+      }
       solidAt(x, y, solid, !!def.tall);
     } else if (crowded(x, y, 10)) continue;
     put(x, y, kind, size);
@@ -539,10 +558,13 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const DECOR_FAR = { fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
+const CRAG_COL = { haven: '#d8c6ac', glacius: '#c4d6e8', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#8a746c' };
+const planetOfDecor = () => G.planet && G.planet.id;
+const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
 function buildDecor() {
   applyScenery();
   if (!DECOR_DEFS.pebbles) DECOR_DEFS.pebbles = { collide: 0, shadow: false, parts: [{ geometry: THREE.BufferGeometryUtils.mergeBufferGeometries([[0, 0, 0.13], [0.3, 0.16, 0.07], [-0.24, 0.22, 0.09], [0.12, -0.3, 0.06]].map(([x, z, s], i) => { const g = lumpy(s, 0.3, 40 + i, 1); return (g.index ? g.toNonIndexed() : g.clone()).scale(1, 0.62, 1).translate(x, s * 0.3, z); })), material: mat('#8f897e', { rough: 0.95 }) }] };
+  DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
   if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }) }] };
   R.decorHv = SCENERY.version;
@@ -640,7 +662,7 @@ const GRASS_VERT = `
   vec2 root = instanceMatrix[3].xz, wr = root + floor((uCam - root) / ${GRASS_TILE.toFixed(1)} + 0.5) * ${GRASS_TILE.toFixed(1)};
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
-  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.36).toFixed(1)}, ${(GRASS_TILE * 0.49).toFixed(1)}, distance(wr, uCam)));
+  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.36).toFixed(1)}, ${(GRASS_TILE * 0.49).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.55, 1.5, distance(wr, cameraPosition.xz)); // none right in front of the lens
   mvPosition = instanceMatrix * mvPosition;
   mvPosition.xz += wr - root;
   mvPosition.y *= grow;

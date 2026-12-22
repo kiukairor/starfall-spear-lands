@@ -1400,7 +1400,7 @@ function decorPart(geometry, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
         side: THREE.DoubleSide, roughness: 0.78, vertexColors: true });
       // Both sides of a card use the crown's outward normal, so the back of a card is not dark.
       material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
-        THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')); };
+        THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')); leafLight(sh); };
       material.customProgramCacheKey = () => 'leafcard';
     }
     material = MAT_CACHE[key];
@@ -1453,8 +1453,8 @@ function buildDecorDefs() {
   for (let i = 0; i < 8; i++) palm.push(P(frond, i % 2 ? '#4a8a3a' : '#3f7c32', { x: 0.2, y: 2.75, rz: i % 2 ? 0.15 : -0.1, around: (i / 8) * Math.PI * 2, side: THREE.DoubleSide, shade: 'none', tex: 'leaf' }));
   palm.push(P(lumpy(0.16, 0.2, 5, 1), '#5a4430', { x: 0.2, y: 2.72 }));
   D.palm = { tall: true, collide: 12, parts: palm };
-  D.deadtree = { tall: true, collide: 12, parts: [P(sculpt(new THREE.CylinderGeometry(0.08, 0.2, 2.1, 7, 6), 0.14, 2.4, 8), '#4f4336', { y: 1.05, rough: 0.95 }),
-    P(sculpt(new THREE.CylinderGeometry(0.03, 0.07, 1.0, 5, 3), 0.15, 2, 9), '#4f4336', { x: 0.32, y: 1.65, rz: -0.95 }), P(sculpt(new THREE.CylinderGeometry(0.025, 0.06, 0.8, 5, 3), 0.15, 2, 10), '#4f4336', { x: -0.26, y: 1.45, rz: 0.9 })] };
+  D.deadtree = { tall: true, collide: 12, parts: [P(sculpt(new THREE.CylinderGeometry(0.012, 0.2, 2.6, 7, 7), 0.14, 2.4, 8), '#4f4336', { y: 1.3, rough: 0.95 }),
+    P(sculpt(new THREE.CylinderGeometry(0.006, 0.07, 1.2, 5, 4), 0.15, 2, 9), '#4f4336', { x: 0.32, y: 1.65, rz: -0.95 }), P(sculpt(new THREE.CylinderGeometry(0.006, 0.06, 1.0, 5, 4), 0.15, 2, 10), '#4f4336', { x: -0.26, y: 1.45, rz: 0.9 })] };
   D.bush = { collide: 0, parts: [P(leafCards(34, 0.75, 0.42, 0.6, 0.6, 11), '#3f7232', { y: 0.36, shade: 'foliage', leaves: true }),
     P(leafCards(16, 0.42, 0.3, 0.4, 0.5, 12), '#355f2a', { x: 0.45, y: 0.26, z: 0.1, shade: 'foliage', leaves: true })] };
   D.rock = { collide: 22, parts: [P(lumpy(0.6, 0.34, 14), '#7a766e', { y: 0.26, sy: 0.62, rough: 0.92 }), P(lumpy(0.3, 0.34, 15), '#8a867c', { x: 0.48, y: 0.12, z: 0.22, sy: 0.7, rough: 0.92 })] };
