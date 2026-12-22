@@ -229,17 +229,23 @@ function sculptMaterial(hide, veins = '#000000') {
   const key = hide + veins;
   if (SC_MATS[key]) return SC_MATS[key];
   const H = SC_HIDES[hide], m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1 });
-  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 };
+  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, sc = scanCode(H);
+  const A = H.scan && scan(H.scan.use[0]), B = H.scan && scan(H.scan.metal[0]);
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { veins: v, dis, scT: SC_TIME });
-    sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = surf; vRest = position;');
-    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sh.fragmentShader
+    if (A) Object.assign(sh.uniforms, { scA: A.d, scAn: A.n, scB: B.d, scBn: B.n });
+    sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = surf; vRest = position; vRestN = normal;');
+    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 q = vRest; float h = 0.0; roughnessFactor = vSurf.x; metalnessFactor = vSurf.y;
+        ${sc.read}
         ${H.relief}
         { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
-          float far = clamp(1.0 - length(vViewPosition) / 38.0, 0.0, 1.0); vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(det) * normal - ${H.bump.toFixed(4)} * far * (1.0 - step(0.05, vSurf.z)) * gr); }
+          float far = clamp(1.0 - length(vViewPosition) / 38.0, 0.0, 1.0); float hx = dFdx(h) * ${H.bump.toFixed(4)}, hy = dFdy(h) * ${H.bump.toFixed(4)}; vec3 gr = sign(det) * (hx * r1 + hy * r2) * (1.0 - step(0.05, vSurf.z)) * far;
+          gr += sign(det) * (dot(scSlope, dFdx(q)) * r1 + dot(scSlope, dFdy(q)) * r2) * scUnit * scRel;
+          normal = normalize(abs(det) * normal - gr); }
         ${H.paint}
+        ${sc.lay}
         totalEmissiveRadiance += vColor * vSurf.z;
         if (dis > 0.0) { float dn = scN(q * 11.0) * 0.7 + scN(q * 29.0) * 0.3 + (q.y - 0.8) * 0.18; if (dn < dis) discard; totalEmissiveRadiance += vec3(1.0, 0.42, 0.12) * 5.0 * smoothstep(0.09, 0.0, dn - dis); }`);
   };

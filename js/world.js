@@ -332,11 +332,11 @@ function terrainMaterial(kind, rockCol, roof = false) {
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 } };
+  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'attribute vec2 blend; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal;');
-    s.fragmentShader = 'uniform sampler2D uRock, uMud; uniform vec3 uRockCol; uniform float uM, uGrey; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 ga = texture2D(map, vUv).rgb, gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7).rgb;
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
@@ -347,28 +347,28 @@ function terrainMaterial(kind, rockCol, roof = false) {
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
-        vec3 rp = vWp * 0.21, dx = dFdx(rp), dy = dFdy(rp);
+        vec3 rp = vWp * 0.21; gSlope = vec3(0.0); vec3 dx = dFdx(rp), dy = dFdy(rp);
         if (vBlend.y > 0.03) {
           // Rock is projected from the side it faces most (two sides where they meet).
-          vec3 an = pow(abs(vWn), vec3(4.0)); an /= an.x + an.y + an.z;
-          vec3 rk = vec3(0.0), rk2 = vec3(0.0);
-          if (an.x > 0.12) { rk += textureGrad(uRock, rp.zy, dx.zy, dy.zy).rgb * an.x; rk2 += textureGrad(uRock, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).rgb * an.x; }
-          if (an.y > 0.12) { rk += textureGrad(uRock, rp.xz, dx.xz, dy.xz).rgb * an.y; rk2 += textureGrad(uRock, rp.xz * 0.23, dx.xz * 0.23, dy.xz * 0.23).rgb * an.y; }
-          if (an.z > 0.12) { rk += textureGrad(uRock, rp.xy, dx.xy, dy.xy).rgb * an.z; rk2 += textureGrad(uRock, rp.xy * 0.23 + 0.2, dx.xy * 0.23, dy.xy * 0.23).rgb * an.z; }
+          vec3 an = pow(abs(vWn), vec3(4.0)); an = max(an / (an.x + an.y + an.z) - 0.12, 0.0); an /= an.x + an.y + an.z;
+          vec3 rk = vec3(0.0), rk2 = vec3(0.0), nn;
+          if (an.x > 0.0) { rk += textureGrad(uRock, rp.zy, dx.zy, dy.zy).rgb * an.x; rk2 += textureGrad(uRock, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).rgb * an.x; nn = textureGrad(uRockN, rp.zy, dx.zy, dy.zy).xyz + textureGrad(uRockN, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).xyz; gSlope.zy -= (nn.xy - 1.0) * an.x; }
+          if (an.y > 0.0) { rk += textureGrad(uRock, rp.xz, dx.xz, dy.xz).rgb * an.y; rk2 += textureGrad(uRock, rp.xz * 0.23, dx.xz * 0.23, dy.xz * 0.23).rgb * an.y; nn = textureGrad(uRockN, rp.xz, dx.xz, dy.xz).xyz; gSlope.xz -= (nn.xy * 2.0 - 1.0) * an.y; }
+          if (an.z > 0.0) { rk += textureGrad(uRock, rp.xy, dx.xy, dy.xy).rgb * an.z; rk2 += textureGrad(uRock, rp.xy * 0.23 + 0.2, dx.xy * 0.23, dy.xy * 0.23).rgb * an.z; nn = textureGrad(uRockN, rp.xy, dx.xy, dy.xy).xyz + textureGrad(uRockN, rp.xy * 0.23 + 0.2, dx.xy * 0.23, dy.xy * 0.23).xyz; gSlope.xy -= (nn.xy - 1.0) * an.z; }
           rk = mix(rk, vec3(dot(rk, vec3(0.36))), uGrey); rk2 = mix(rk2, vec3(dot(rk2, vec3(0.36))), uGrey);
           float strata = 0.8 + 0.2 * sin(vWp.y * 3.1 + rk2.g * 7.0) * (0.6 + 0.4 * sin(vWp.y * 7.3 + vWp.x * 0.4));
           gRock = smoothstep(0.3, 0.6, vBlend.y + (rk2.g - 0.6) * 0.9 + (rk.g - 0.6) * 0.25 * near);
           gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
         }`)
-      .replace('void main() {', 'vec3 gRockCol;\nvoid main() {')
+      .replace('void main() {', 'vec3 gRockCol, gSlope;\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>
         normal = normalize(mix(normal, flatN, gRock));
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
-          float det = dot(sx, r1), hh = dot(gRockCol, vec3(0.5)) * gRock;
-          vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2) * 0.035 * smoothstep(16.0, 5.0, length(vViewPosition));
+          float det = dot(sx, r1); // real relief from the scan: steady when you move, unlike relief guessed from the colours
+          vec3 grad = sign(det) * (dot(gSlope, dFdx(vWp)) * r1 + dot(gSlope, dFdy(vWp)) * r2) * gRock * 0.9;
           normal = normalize(abs(det) * normal - grad); }`);
   };
   m.customProgramCacheKey = () => 'terrain' + roof;
@@ -637,7 +637,8 @@ function buildGrass() {
     if (wall) a *= 1 - wall.rock * sstep(0, 0.6, d);
     if (waterDepthAt(x * PX, z * PX) > 0 || caveDist(x, z) < 0.8) a = 0;
     c.set(th.tip).lerp(t.set(th.base), 0.3 + 0.25 * n).offsetHSL(n * 0.025, -0.05, n * 0.05);
-    px[k * 4] = c.r * 172; px[k * 4 + 1] = c.g * 172; px[k * 4 + 2] = c.b * 150; px[k * 4 + 3] = clamp(a, 0, 1) * 255;
+    const dry = clamp(0.5 + 0.9 * landNoise(x * 0.13 + 40, z * 0.13), 0, 1) * 0.35; // drier patches in the meadow
+    px[k * 4] = c.r * 150 * (1 + dry); px[k * 4 + 1] = c.g * 138; px[k * 4 + 2] = c.b * 140 * (1 - dry * 0.4); px[k * 4 + 3] = clamp(a, 0, 1) * 255;
   }
   for (const z of G.zones) for (const o of z.colliders) { // none under scenery
     const r = o.r / PX + 0.1, ci = Math.round((o.x / PX - lo) / S), cj = Math.round((o.y / PX - lo) / S), w = Math.ceil(r / S);
@@ -649,7 +650,7 @@ function buildGrass() {
   const count = 20000, im = new THREE.InstancedMesh(track(grassGeometry().clone()), grassMaterial(), count), rnd = seededRandom(4242), ic = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const s = 0.55 + rnd() * 0.75;
-    dummy.position.set(rnd() * GRASS_TILE, 0, rnd() * GRASS_TILE); dummy.rotation.set(0, rnd() * TAU, 0); dummy.scale.set(1.3 + s * 0.8, 0.2 + s * 0.34, 1.3 + s * 0.8); dummy.updateMatrix();
+    dummy.position.set(rnd() * GRASS_TILE, 0, rnd() * GRASS_TILE); dummy.rotation.set(0, rnd() * TAU, 0); dummy.scale.set(1.2 + s * 0.8, 0.13 + s * 0.3, 1.2 + s * 0.8); dummy.updateMatrix();
     im.setMatrixAt(i, dummy.matrix); im.setColorAt(i, ic.setScalar(0.82 + rnd() * 0.36));
   }
   im.receiveShadow = true; im.frustumCulled = false; im.userData.full = count;
@@ -662,7 +663,7 @@ const GRASS_VERT = `
   vec2 root = instanceMatrix[3].xz, wr = root + floor((uCam - root) / ${GRASS_TILE.toFixed(1)} + 0.5) * ${GRASS_TILE.toFixed(1)};
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
-  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.36).toFixed(1)}, ${(GRASS_TILE * 0.49).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.55, 1.5, distance(wr, cameraPosition.xz)); // none right in front of the lens
+  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.36).toFixed(1)}, ${(GRASS_TILE * 0.49).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
   mvPosition = instanceMatrix * mvPosition;
   mvPosition.xz += wr - root;
   mvPosition.y *= grow;
@@ -687,7 +688,7 @@ function buildHouses(planet) {
   R.hub.rotation.y = H.hub[2];
   for (const [x, y, s, a] of H.houses) {
     const m = sculptedProp('hub_' + planet.id, 4);
-    m.position.set(z.cx / PX + x, 0, z.cy / PX + y); m.scale.multiplyScalar(s); m.rotation.y = a;
+    m.position.set(z.cx / PX + x, 0, z.cy / PX + y); m.scale.multiplyScalar(s); m.rotation.y = a; dressHub(m, planet.id);
     R.world.add(m);
   }
 }

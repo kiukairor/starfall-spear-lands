@@ -41,6 +41,12 @@ function initGfx() {
   // Rendered in high dynamic range (half floats); tone mapping happens in the final pass.
   const hdr = { type: THREE.HalfFloatType };
   POST.rt = new THREE.WebGLRenderTarget(1, 1, Object.assign({ samples: gl2 ? 4 : 0 }, hdr));
+  // Half size: what glows, and how far away everything is. The contact shadows are worked out from that distance.
+  POST.g = new THREE.WebGLRenderTarget(1, 1, hdr);
+  POST.g.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+  const flat = { type: THREE.UnsignedByteType, depthBuffer: false };
+  POST.o = new THREE.WebGLRenderTarget(1, 1, flat);
+  POST.o2 = new THREE.WebGLRenderTarget(1, 1, flat);
   POST.a = new THREE.WebGLRenderTarget(1, 1, hdr);
   POST.b = new THREE.WebGLRenderTarget(1, 1, hdr);
   POST.c = new THREE.WebGLRenderTarget(1, 1, hdr);
@@ -77,14 +83,45 @@ function initGfx() {
       }`,
     depthTest: false, depthWrite: false,
   });
+  POST.copy = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: vert,
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = texture2D(tDiffuse, vUv); }', depthTest: false, depthWrite: false });
+  // Contact shadows: how much of the sky each spot can see, from the distances around it. Near things darken where they meet:
+  // feet and ground, walls and floor, leaves inside a bush, fingers round a grip. r = light, g = distance (for the soft edge).
+  POST.ao = new THREE.ShaderMaterial({
+    uniforms: { tDepth: { value: null }, px: { value: new THREE.Vector2() }, proj: { value: new THREE.Vector4() } }, vertexShader: vert,
+    fragmentShader: `uniform sampler2D tDepth; uniform vec2 px; uniform vec4 proj; varying vec2 vUv; // proj: tan x, tan y, near, far
+      float dist(vec2 uv) { float z = texture2D(tDepth, uv).r * 2.0 - 1.0; return 2.0 * proj.z * proj.w / (proj.w + proj.z - z * (proj.w - proj.z)); }
+      vec3 at(vec2 uv) { float d = dist(uv); return vec3((uv * 2.0 - 1.0) * proj.xy * d, -d); }
+      void main() {
+        vec3 p = at(vUv);
+        float d = -p.z;
+        if (d > 70.0) { gl_FragColor = vec4(1.0); return; }
+        vec3 l = p - at(vUv - vec2(px.x, 0.0)), r = at(vUv + vec2(px.x, 0.0)) - p, b = p - at(vUv - vec2(0.0, px.y)), t = at(vUv + vec2(0.0, px.y)) - p;
+        vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
+        float spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))), sum = 0.0;
+        float world = mix(0.35, 1.5, smoothstep(1.0, 12.0, d)), rad = clamp(world / (d * proj.y) * 0.5, px.y * 3.0, 0.22);
+        for (int i = 0; i < 14; i++) {
+          float k = (float(i) + 0.5) / 14.0, a = spin + float(i) * 2.39996;
+          vec3 v = at(vUv + vec2(cos(a) * px.x / px.y, sin(a)) * rad * k * (0.35 + 0.65 * k)) - p;
+          float q = dot(v, v), len = sqrt(q);
+          sum += max(0.0, dot(v, n) / (len + 0.001) - 0.09 - d * 0.0012) * (1.0 - smoothstep(world * 0.6, world * 1.5, len));
+        }
+        float ao = clamp(1.0 - sum / 14.0 * 2.5, 0.0, 1.0);
+        gl_FragColor = vec4(mix(ao, 1.0, smoothstep(28.0, 70.0, d)), sqrt(d / 80.0), 0.0, 1.0);
+      }`, depthTest: false, depthWrite: false });
+  POST.aoBlur = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: vert,
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
+      void main() { vec2 c = texture2D(tDiffuse, vUv).rg; float s = c.r, w = 1.0;
+        for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tDiffuse, vUv + dir * float(i)).rg; float k = exp(-abs(q.g - c.g) * 90.0) * (1.0 - abs(float(i)) * 0.16); s += q.r * k; w += k; }
+        gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, depthTest: false, depthWrite: false });
   // Final image: scene + two bloom sizes, film tone mapping, then a gentle grade (contrast, saturation, warm highlights).
   POST.comp = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, strength: { value: 0.6 },
+    uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, tAO: { value: null }, ao: { value: 0 }, strength: { value: 0.6 },
       saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
       rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
       punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
     vertexShader: vert,
-    fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays; uniform float strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger;
+    fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO; uniform float ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger;
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
       void main() {
         vec2 uv = vUv, c0 = vUv - 0.5;
@@ -104,6 +141,11 @@ function initGfx() {
           c /= 6.0;
         }
         c = max(c, 0.0);
+        if (ao > 0.0) { // bright, lit and glowing things keep their light; shade gets deeper and a little warmer
+          float o = mix(1.0, texture2D(tAO, uv).r, ao), lm = dot(c, vec3(0.3, 0.6, 0.1));
+          o = mix(o, 1.0, smoothstep(0.7, 2.2, lm) * 0.75);
+          c *= pow(vec3(o), vec3(0.94, 1.0, 1.05));
+        }
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         c += rayCol * texture2D(tRays, uv).r;
@@ -138,6 +180,8 @@ function resizeGfx(w, h) {
   POST.w = Math.max(1, Math.floor(w * pr));
   POST.h = Math.max(1, Math.floor(h * pr));
   POST.rt.setSize(POST.w, POST.h);
+  const gw = Math.ceil(POST.w / 2), gh = Math.ceil(POST.h / 2);
+  POST.g.setSize(gw, gh); POST.o.setSize(gw, gh); POST.o2.setSize(gw, gh);
   POST.a.setSize(Math.ceil(POST.w / 4), Math.ceil(POST.h / 4));
   POST.b.setSize(Math.ceil(POST.w / 4), Math.ceil(POST.h / 4));
   POST.c.setSize(Math.ceil(POST.w / 8), Math.ceil(POST.h / 8));
@@ -276,7 +320,19 @@ function renderScene() {
     r.setRenderTarget(target);
     r.render(POST.scene, POST.cam);
   };
-  renderGlowSource(POST.a);
+  renderGlowSource(POST.g);
+  POST.copy.uniforms.tDiffuse.value = POST.g.texture;
+  pass(POST.copy, POST.a);
+  const shade = G.flight ? 0 : 1; // nothing touches anything in space
+  if (shade) {
+    const c = R.camera, th = Math.tan(c.fov * Math.PI / 360), q = POST.ao.uniforms;
+    q.tDepth.value = POST.g.depthTexture; q.px.value.set(1 / POST.g.width, 1 / POST.g.height); q.proj.value.set(th * c.aspect, th, c.near, c.far);
+    pass(POST.ao, POST.o);
+    const u = POST.aoBlur.uniforms;
+    u.tDiffuse.value = POST.o.texture; u.dir.value.set(1.4 / POST.g.width, 0); pass(POST.aoBlur, POST.o2);
+    u.tDiffuse.value = POST.o2.texture; u.dir.value.set(0, 1.4 / POST.g.height); pass(POST.aoBlur, POST.o);
+  }
+  POST.comp.uniforms.tAO.value = POST.o.texture; POST.comp.uniforms.ao.value = shade;
   // Sun shafts: smear the visible sunlight away from the sun, wherever it is near the screen.
   tmpV.copy(R.skyUniforms.sunDir.value).multiplyScalar(300).add(R.camera.position).applyMatrix4(R.camera.matrixWorldInverse);
   const ahead = tmpV.z < 0;
@@ -313,6 +369,20 @@ function renderScene() {
 // Only things that give off light glow: neon trims, lamps, shots, fire, crystals, sky bodies.
 // Everything else is drawn black (so walls still hide the glow behind them) into a small target.
 const GLOW_BLACK = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
+// The same black, for materials that need care: leaves with holes, the terrain (it carries its own hills), two-sided things.
+const GLOW_BLACKS = {};
+function blackFor(m) {
+  if (Array.isArray(m)) return GLOW_BLACK;
+  const cut = m.alphaTest > 0 && m.map, land = m.defines && m.defines.NO_HILL !== undefined;
+  if (!cut && !land && m.side === THREE.FrontSide) return GLOW_BLACK;
+  const key = (cut ? m.map.uuid : '') + '|' + land + '|' + m.side;
+  if (!GLOW_BLACKS[key]) {
+    const b = GLOW_BLACKS[key] = GLOW_BLACK.clone(); b.side = m.side;
+    if (cut) { b.map = m.map; b.alphaTest = m.alphaTest; }
+    if (land) b.defines = { NO_HILL: '' };
+  }
+  return GLOW_BLACKS[key];
+}
 function isGlowMaterial(m) {
   if (m.userData.glow !== undefined) return m.userData.glow;
   let glow = false;
@@ -333,6 +403,7 @@ function renderGlowSource(target) {
   scene.traverseVisible(o => {
     if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return;
     const m = o.material;
+    if (o === R.grass) { hidden.push(o); return; } // its blades are placed by their own shader
     if (o === R.sky) return; // drawn in mask mode: only the sun
     // Glow sprites already fake a halo; drawing them again here would double it.
     if (!o.isSprite && !Array.isArray(m) && isGlowMaterial(m)) return;
@@ -340,7 +411,7 @@ function renderGlowSource(target) {
     else swapped.push([o, m]);
   });
   for (const o of hidden) o.visible = false;
-  for (const [o] of swapped) o.material = GLOW_BLACK;
+  for (const [o, m] of swapped) o.material = blackFor(m);
   const bg = scene.background;
   scene.background = null;
   const autoShadow = r.shadowMap.autoUpdate;
@@ -460,7 +531,10 @@ function grassMaterial() {
     shader.vertexShader = 'uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT);
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
-      THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', ''));
+      THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 4.0) * smoothstep(0.02, 0.2, vColor.g) * 0.8; }`);
+    Object.assign(shader.uniforms, LEAF);
+    shader.fragmentShader = 'uniform vec3 uLeafSun, uLeafDir;\n' + shader.fragmentShader;
   };
   GRASS.material = m;
   return m;
@@ -472,19 +546,20 @@ function grassGeometry() {
   if (GRASS.geometry) return GRASS.geometry;
   const pos = [], col = [], nor = [];
   const rnd = seededRandom(77);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI + rnd() * 0.6;
-    const w = 0.011 + rnd() * 0.006, h = 0.65 + rnd() * 0.35;
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI + rnd() * 0.6;
+    const w = 0.005 + rnd() * 0.0045, h = 0.45 + rnd() * 0.55;
     const ca = Math.cos(a) * w, sa = Math.sin(a) * w;
-    const ox = (rnd() - 0.5) * 0.08, oz = (rnd() - 0.5) * 0.08; // blades spread a little at the root
-    const la = a + 1.57 + (rnd() - 0.5) * 0.8, lean = 0.08 + rnd() * 0.2;
+    const ox = (rnd() - 0.5) * 0.15, oz = (rnd() - 0.5) * 0.15; // blades spread a little at the root
+    const la = a + 1.57 + (rnd() - 0.5) * 0.8, lean = 0.05 + rnd() * 0.2;
     const lx = Math.cos(la) * lean, lz = Math.sin(la) * lean;
     // Root, middle (bent a little) and tip.
     const r0 = [ox - ca, 0, oz - sa], r1 = [ox + ca, 0, oz + sa];
     const m0 = [ox - ca * 0.7 + lx * 0.3, h * 0.5, oz - sa * 0.7 + lz * 0.3], m1 = [ox + ca * 0.7 + lx * 0.3, h * 0.5, oz + sa * 0.7 + lz * 0.3];
     const t = [ox + lx, h, oz + lz];
     pos.push(...r0, ...r1, ...m1, ...r0, ...m1, ...m0, ...m0, ...m1, ...t);
-    col.push(0.32, 0.32, 0.32, 0.32, 0.32, 0.32, 0.7, 0.7, 0.7, 0.32, 0.32, 0.32, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 1, 1, 1);
+    const v = 0.75 + rnd() * 0.4, dry = rnd() < 0.2 ? 1 : 0, A = [0.3, 0.3, 0.3], M = [0.58 * v * (1 + dry * 0.35), 0.58 * v, 0.55 * v * (1 - dry * 0.2)], T = [0.86 * v * (1 + dry * 0.55), 0.84 * v * (1 + dry * 0.1), 0.7 * v]; // one blade in five is dry
+    col.push(...A, ...A, ...M, ...A, ...M, ...M, ...M, ...M, ...T);
     for (let k = 0; k < 9; k++) nor.push(0, 1, 0);
   }
   const g = new THREE.BufferGeometry();

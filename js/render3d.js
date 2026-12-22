@@ -413,6 +413,7 @@ function updateAtmosphere(dt) {
 function setFlash(model, on) {
   if (model.userData.flashing === on) return;
   model.userData.flashing = on;
+  if (model.userData.rim) { model.userData.rim.hitK.value = on ? 1 : 0; return; } // glows from its edges instead of turning into a white cut-out
   model.traverse(o => {
     if (!o.isMesh) return;
     if (on) { o.userData.baseMat = o.material; o.material = FLASH_MAT; }
@@ -1134,7 +1135,8 @@ function updateEffects(dt) {
   for (const f of R.flashes) {
     f.life -= dt;
     if (f.follow) { f.x = f.follow.x + Math.cos(f.follow.face) * 16; f.y = f.follow.y + Math.sin(f.follow.face) * 16; }
-    R.fx.add(glow(f.color, f.big ? 5 : f.size || 1.3, f.x / PX, f.h || (f.big ? 1 : 1.3), f.y / PX, null, 0.9));
+    const gap = clamp(Math.hypot(f.x / PX - R.camera.position.x, f.y / PX - R.camera.position.z) / 6, 0.22, 1); // no white-out when it happens in your face
+    R.fx.add(glow(f.color, (f.big ? 5 : f.size || 1.3) * gap, f.x / PX, f.h || (f.big ? 1 : 1.3), f.y / PX, null, 0.9));
   }
   R.flashes = R.flashes.filter(f => f.life > 0);
   for (const b of G.beams) {

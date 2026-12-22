@@ -500,7 +500,7 @@ function syncTells() {
 
 // A coloured edge light on every enemy, so they stand out from any background; it flares while one winds up.
 function rimLight(view, e) {
-  const u = { dis: { value: 0 }, rimCol: { value: new THREE.Color(e.night ? '#b46aff' : e.type.boss ? '#ff6a3a' : '#ff8a5a') }, rimK: { value: 0.5 } };
+  const u = { dis: { value: 0 }, rimCol: { value: new THREE.Color(e.night ? '#b46aff' : e.type.boss ? '#ff6a3a' : '#ff8a5a') }, rimK: { value: 0.5 }, hitK: { value: 0 } };
   view.userData.rim = u;
   view.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
@@ -508,8 +508,8 @@ function rimLight(view, e) {
     m.onBeforeCompile = (sh, r) => {
       if (src.onBeforeCompile) src.onBeforeCompile(sh, r);
       Object.assign(sh.uniforms, u);
-      sh.fragmentShader = 'uniform vec3 rimCol; uniform float rimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance += rimCol * rimK * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
+      sh.fragmentShader = 'uniform vec3 rimCol; uniform float rimK, hitK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), gap = smoothstep(0.8, 6.0, length(vViewPosition)); totalEmissiveRadiance += rimCol * rimK * (0.25 + 0.75 * gap) * pow(edge, 2.6) + hitK * vec3(1.0, 0.5, 0.26) * (0.1 + 0.3 * gap + 1.1 * edge * edge * (0.45 + 0.55 * gap)); }');
     };
     const key = src.customProgramCacheKey();
     m.customProgramCacheKey = () => 'rim' + key;

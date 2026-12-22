@@ -1186,6 +1186,15 @@ function makeAria() {
 // 'foliage' darkens the underside of leaves. Unlit (basic) parts are left alone.
 // A picture of a cluster of leaves on a transparent background, near-white so the material colour tints it.
 let LEAF_TEX = null;
+// Sprays of real leaves (photographed, CC0) once they are decoded; the drawn ones until then.
+const LEAF_PHOTO = {};
+function leafPhoto(key) {
+  if (LEAF_PHOTO[key]) return LEAF_PHOTO[key];
+  const t = LEAF_PHOTO[key] = new THREE.CanvasTexture(leafTexture().image);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  if (window.SF_ASSETS && SF_ASSETS[key]) imageFromAsset(key).then(i => i && swapImage(t, i));
+  return t;
+}
 function leafTexture() {
   if (LEAF_TEX) return LEAF_TEX;
   const S = 512, cv = document.createElement('canvas');
@@ -1274,16 +1283,16 @@ function decorPart(geometry, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
     for (let i = 0; i < pos.count; i++) {
       const h = pos.getY(i);
       let k = 0.5 + 0.5 * Math.min(1, Math.max(0, h / 0.9)) ** 0.7; // contact shadow near the ground
-      if (shade === 'foliage' && nor) k *= 0.62 + 0.38 * (nor.getY(i) * 0.5 + 0.5); // darker underneath
+      if (shade === 'foliage' && nor) k = (0.72 + 0.28 * k) * (0.74 + 0.26 * (nor.getY(i) * 0.5 + 0.5)); // darker underneath
       col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
   let material;
   if (leaves) {
-    const key = `${color}|leafcard`;
+    const pic = tex || 'leaf_tree', key = `${color}|${pic}|leafcard`;
     if (!MAT_CACHE[key]) {
-      material = MAT_CACHE[key] = new THREE.MeshStandardMaterial({ color, map: leafTexture(), alphaTest: 0.45,
+      material = MAT_CACHE[key] = new THREE.MeshStandardMaterial({ color, map: leafPhoto(pic), alphaTest: 0.42,
         side: THREE.DoubleSide, roughness: 0.78, vertexColors: true });
       // Both sides of a card use the crown's outward normal, so the back of a card is not dark.
       material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
@@ -1318,8 +1327,8 @@ function buildDecorDefs() {
   // most games; their normals point away from the crown's centre so the light wraps softly around it.
   const branch = (len, r, x, y, z, rz, ry) => P(sculpt(new THREE.CylinderGeometry(r * 0.5, r, len, 6, 3), 0.12, 2, 20 + x * 10), '#5b4331', { x, y, z, rz, ry, rough: 0.95 });
   D.tree = { tall: true, collide: 18, parts: [P(trunk, '#5b4331', { y: 0.9, rough: 0.95 }), branch(0.9, 0.07, 0.32, 1.75, 0, -0.85, 0), branch(0.8, 0.06, -0.28, 1.85, 0.1, 0.8, 0.4), branch(0.7, 0.05, 0.05, 2.1, -0.3, 0.2, 1.4),
-    P(leafCards(64, 1.25, 0.95, 1.25, 0.95, 1), '#4a7a34', { y: 2.3, shade: 'foliage', leaves: true }),
-    P(leafCards(26, 0.7, 0.55, 0.7, 0.8, 2), '#3c6a2a', { x: 0.55, y: 1.85, z: 0.3, shade: 'foliage', leaves: true })] };
+    P(leafCards(76, 1.25, 0.95, 1.25, 1.02, 1), '#5a7436', { y: 2.3, shade: 'foliage', leaves: true }),
+    P(leafCards(30, 0.7, 0.55, 0.7, 0.85, 2), '#4f6a30', { x: 0.55, y: 1.85, z: 0.3, shade: 'foliage', leaves: true })] };
   const pineTiers = (col, snow) => {
     const out = [P(sculpt(new THREE.CylinderGeometry(0.08, 0.15, 1.2, 7, 4), 0.08, 2, 6), '#4e3523', { y: 0.6, rough: 0.95 })];
     [[1.0, 1.25, 1.05], [0.82, 1.1, 1.65], [0.62, 0.95, 2.25], [0.4, 0.8, 2.8]].forEach(([r, h, y], i) => {
@@ -1342,8 +1351,8 @@ function buildDecorDefs() {
   D.palm = { tall: true, collide: 12, parts: palm };
   D.deadtree = { tall: true, collide: 12, parts: [P(sculpt(new THREE.CylinderGeometry(0.012, 0.2, 2.6, 7, 7), 0.14, 2.4, 8), '#4f4336', { y: 1.3, rough: 0.95 }),
     P(sculpt(new THREE.CylinderGeometry(0.006, 0.07, 1.2, 5, 4), 0.15, 2, 9), '#4f4336', { x: 0.32, y: 1.65, rz: -0.95 }), P(sculpt(new THREE.CylinderGeometry(0.006, 0.06, 1.0, 5, 4), 0.15, 2, 10), '#4f4336', { x: -0.26, y: 1.45, rz: 0.9 })] };
-  D.bush = { collide: 0, parts: [P(leafCards(34, 0.75, 0.42, 0.6, 0.6, 11), '#3f7232', { y: 0.36, shade: 'foliage', leaves: true }),
-    P(leafCards(16, 0.42, 0.3, 0.4, 0.5, 12), '#355f2a', { x: 0.45, y: 0.26, z: 0.1, shade: 'foliage', leaves: true })] };
+  D.bush = { collide: 0, parts: [P(leafCards(42, 0.75, 0.42, 0.6, 0.6, 11), '#4c6b30', { y: 0.36, shade: 'foliage', leaves: true, tex: 'leaf_bush' }),
+    P(leafCards(16, 0.42, 0.3, 0.4, 0.5, 12), '#46622e', { x: 0.45, y: 0.26, z: 0.1, shade: 'foliage', leaves: true, tex: 'leaf_bush' })] };
   D.rock = { collide: 22, parts: [P(lumpy(0.6, 0.34, 14), '#7a766e', { y: 0.26, sy: 0.62, rough: 0.92 }), P(lumpy(0.3, 0.34, 15), '#8a867c', { x: 0.48, y: 0.12, z: 0.22, sy: 0.7, rough: 0.92 })] };
   D.flower = { collide: 0, shadow: false, parts: [P(C(0.015, 0.015, 0.3, 4), '#3a7a2a', { y: 0.15 }), P(S(0.09, 6, 4), '#ffffff', { y: 0.33, inst: true })] };
   D.grass = { collide: 0, shadow: false, parts: [P(K(0.05, 0.4, 3), '#4a7a2a', { y: 0.2 }), P(K(0.05, 0.32, 3), '#5a8a32', { x: 0.1, y: 0.16, rz: -0.3 }), P(K(0.05, 0.3, 3), '#4a7a2a', { x: -0.1, y: 0.15, rz: 0.3 })] };

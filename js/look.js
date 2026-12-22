@@ -13,7 +13,7 @@ const LOOKS = {
     body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#f0b48e', b: '#7a62a4', ring: '#f2d2e8', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.24, 0.34, -0.9], size: 0.03, a: '#ffe9cf', b: '#b8937a' },
     stars: 1, band: 0.7, meteors: 1, clouds: 0.42, aurora: 0,
-    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 1.06, con: 1.07 }, landmark: 'ring',
+    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 0.94, con: 1.03 }, landmark: 'ring',
   },
   glacius: {
     day: { top: '#1a4c94', horizon: '#d6b9d2', sun: '#ffdcb8', power: 2.5, fill: 1.0 },
@@ -21,7 +21,7 @@ const LOOKS = {
     dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0078, 0.13], fogSun: 0.55, exp: 0.82,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#7fa6e6', b: '#2c4c95', ring: '#d8ecff', tilt: [-0.45, 0.86, 0.22] },
     stars: 1, band: 0.4, meteors: 0, clouds: 0.3, aurora: 1,
-    grade: { lift: [-0.004, 0.006, 0.026], gain: [0.95, 1.0, 1.07], sat: 0.94, con: 1.09 }, landmark: 'spires',
+    grade: { lift: [-0.004, 0.006, 0.026], gain: [0.95, 1.0, 1.07], sat: 0.9, con: 1.04 }, landmark: 'spires',
   },
   verdant: {
     day: { top: '#0c4a5e', horizon: '#a3a86c', sun: '#ffdc8c', power: 2.7, fill: 1.0 },
@@ -30,7 +30,7 @@ const LOOKS = {
     body: { dir: [-0.5, 0.33, -0.8], size: 0.085, a: '#f4e2a8', b: '#a87f4a' },
     body2: { dir: [-0.33, 0.42, -0.85], size: 0.035, a: '#c8f4dc', b: '#5a9a88' },
     stars: 0.8, band: 0.3, meteors: 0, clouds: 0.62, aurora: 0,
-    grade: { lift: [0.0, 0.012, 0.006], gain: [1.03, 1.0, 0.94], sat: 0.96, con: 1.06 }, landmark: 'worldtree',
+    grade: { lift: [0.0, 0.012, 0.006], gain: [1.03, 1.0, 0.94], sat: 0.84, con: 1.03 }, landmark: 'worldtree',
   },
   kesh: {
     day: { top: '#23648f', horizon: '#ea9f66', sun: '#ffbf78', power: 3.0, fill: 0.95 },
@@ -39,7 +39,7 @@ const LOOKS = {
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
-    grade: { lift: [0.012, 0.002, -0.004], gain: [1.05, 0.99, 0.92], sat: 1.0, con: 1.08 }, landmark: 'pyramid',
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.05, 0.99, 0.92], sat: 0.92, con: 1.03 }, landmark: 'pyramid',
   },
   nocturne: {
     day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
@@ -47,7 +47,7 @@ const LOOKS = {
     dusk: '#46337e', sunDir: [0.36, 0.42, -0.84], fog: [0.0125, 0.22], fogSun: 0.75, moonlit: true,
     body: { dir: [0.36, 0.42, -0.84], size: 0.17, a: '#e6dcff', b: '#7a64b0', ring: '#a884ff', tilt: [0.6, 0.72, 0.1] },
     stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
-    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 1.05, con: 1.08 }, landmark: 'citadel',
+    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel',
   },
   pyra: {
     day: { top: '#231a24', horizon: '#b0593a', sun: '#ffc094', power: 2.6, fill: 1.0 },
@@ -55,7 +55,7 @@ const LOOKS = {
     dusk: '#f0683a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
     body: { dir: [0.62, 0.5, -0.6], size: 0.1, a: '#5a2a6a', b: '#1a0a2a', ring: '#c04aff', tilt: [0.5, 0.7, 0.5] },
     stars: 0.5, band: 0.2, meteors: 0.7, clouds: 0.85, aurora: 0, sunSize: 3.2, smoke: 1,
-    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.95], sat: 0.92, con: 1.06 }, landmark: 'volcano',
+    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.95], sat: 0.9, con: 1.03 }, landmark: 'volcano',
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
@@ -126,7 +126,14 @@ const tmpSize = new THREE.Vector2();
 const LEAF = { uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
 function leafLight(sh) {
   Object.assign(sh.uniforms, LEAF);
-  sh.fragmentShader = 'uniform vec3 uLeafSky, uLeafSun, uLeafDir;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  // No two plants are the same green: some older and yellower, some darker, and the crown is lighter on its sunny side.
+  sh.vertexShader = 'varying float vLeafV;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vLeafV = 0.5;
+    #ifdef USE_INSTANCING
+      vLeafV = fract(sin(dot(floor(instanceMatrix[3].xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.75 + 0.25 * fract(sin(dot(floor(position * 2.2), vec3(12.9, 78.2, 37.7))) * 437.58);
+    #endif`);
+  sh.fragmentShader = 'uniform vec3 uLeafSky, uLeafSun, uLeafDir; varying float vLeafV;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    diffuseColor.rgb *= mix(vec3(0.74, 0.86, 0.8), vec3(1.3, 1.08, 0.78), vLeafV);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     { vec3 lv = -normalize(vViewPosition); lv = (vec4(lv, 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
       totalEmissiveRadiance += diffuseColor.rgb * (uLeafSky + uLeafSun * bk) * vec3(1.05, 1.0, 0.7); }`);
 }
@@ -345,13 +352,13 @@ function updateLook(dt, px, pz, theme) {
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) + L.night.fill * night;
-  R.hemi.intensity = 1.35 * F;
+  R.hemi.intensity = 1.85 * F;
   // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
-  LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.4).multiplyScalar(0.55 * F);
-  LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar(0.22 * P);
+  LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.4).multiplyScalar(0.85 * F);
+  LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar(0.34 * P);
   LEAF.uLeafDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]);
   R.hemi.color.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.35);
-  R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.35);
+  R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(1.5); // light thrown back by the ground: no black undersides
   if (R.rim) {
     const y = R.cam.yaw;
     R.rim.intensity = 0.95 * F;
