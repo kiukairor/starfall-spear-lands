@@ -117,7 +117,7 @@ const PROLOGUE_WAVES = [
 function startPrologue() {
   const o = outpostOf('haven'), W = WORLD.width / PX, cx = o.cx / PX, cz = o.cy / PX;
   G.clock = 224; // the last of the night: dawn breaks when the raid is over
-  G.wasNight = true;
+  G.wasNight = false;
   G.prologue = { state: 'cine', wave: -1, next: 0, taught: {} };
   const p = G.player;
   p.x = o.cx + 40; p.y = o.cy + 190; p.angle = -Math.PI / 2;
@@ -239,15 +239,16 @@ function lesson(id, text, secs = 6) {
 function bossEntrance(e) {
   const p = G.player;
   const ex = e.x / PX, ez = e.y / PX, a = Math.atan2(e.y - p.y, e.x - p.x);
-  const size = Math.max(2.2, (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
+  const v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
   e.spawnT = Math.max(e.spawnT, 0.9);
+  e.face = a + Math.PI;
   playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: BOSS_TITLES[e.type.id] || 'Syndicate war machine',
     tick: (t, dt) => {
       e.spawnT = Math.max(0, e.spawnT - dt);
       if (!e.roared && t > 0.32) { e.roared = true; shakeCamera(20); sfx('roar'); shockwave(e.x, e.y, 1); R.rings.push({ x: e.x, y: e.y, r: 0, max: 260, life: 0.6, color: e.type.color }); }
     },
     at: (t, pos, look) => {
-      const k = easeIO(t), r = size * (2.7 - k * 0.7), b = a + Math.PI + 0.55 - k * 0.35;
+      const k = easeIO(t), r = size * (2.5 - k * 0.65), b = a + Math.PI + 0.55 - k * 0.35;
       pos.set(ex + Math.cos(b) * r, 0.7 + size * 0.22 + fly * 0.5, ez + Math.sin(b) * r);
       look.set(ex, size * 0.55 + fly, ez);
     } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });

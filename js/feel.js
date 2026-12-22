@@ -39,6 +39,7 @@ function updateFeel(dt) {
   G.counterT = Math.max(0, (G.counterT || 0) - dt);
   p.bufAtk = Math.max(0, (p.bufAtk || 0) - dt);
   if (p.bufDash > 0) { p.bufDash -= dt; if (p.dashCd <= 0) { p.bufDash = 0; dash(); } }
+  if (G.bossDoneT > 0) { G.bossDoneT -= dt; if (G.bossDoneT <= 0) completeStep(); } // the story waits for the boss to finish falling
   G.combatT = Math.max(0, (G.combatT || 0) - dt);
   for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && dist(e.x, e.y, p.x, p.y) < 340 && !e.fleeT) { G.combatT = 2.5; break; }
 }
@@ -344,14 +345,14 @@ const ARC_FRAG = `uniform vec3 color; uniform float k, arc, flip, seed; varying 
     float r = length(vP), a = atan(vP.y, vP.x) * flip;
     float u = a / arc + 0.5;
     if (u < 0.0 || u > 1.0) discard;
-    float head = k * 1.9, tail = head - 0.85;
+    float head = k * 1.9, tail = head - (arc > 5.0 ? 0.55 : 0.85);
     float body = smoothstep(tail, head, u) * step(u, head) * (1.0 - smoothstep(0.55, 1.0, k));
-    float thin = mix(0.42, 0.8, u);                       // the crescent narrows behind the blade
+    float thin = arc > 5.0 ? 0.74 : mix(0.5, 0.82, u);                       // the crescent narrows behind the blade
     float band = smoothstep(thin, 0.97, r) * smoothstep(1.0, 0.985, r);
     float streak = 0.55 + 0.45 * n1(r * 34.0);
     float edge = pow(smoothstep(0.8, 0.99, r), 3.0);
     float al = body * band * streak;
-    gl_FragColor = vec4(color * al * 1.5 + vec3(1.0) * edge * body * 2.2, 1.0);
+    gl_FragColor = vec4(color * al * 0.55 + mix(color, vec3(1.0), 0.6) * edge * body * 1.25, 1.0);
   }`;
 function addArc(p, w, kind) {
   let arcM = R.arcs.find(m => !m.visible);
@@ -396,7 +397,7 @@ function addArc(p, w, kind) {
 function shatter(view, e) {
   const parts = [];
   view.updateMatrixWorld(true);
-  view.traverse(o => { if (o.isMesh && o.visible && !o.isSkinnedMesh && parts.length < 16) parts.push(o); });
+  view.traverse(o => { if (o.isMesh && o.visible && !o.isSkinnedMesh && parts.length < 30) parts.push(o); });
   const dx = e.killX || 0, dz = e.killY || 0, big = e.type.boss ? 1.8 : 1;
   for (const o of parts) {
     const m = new THREE.Mesh(o.geometry, o.userData.baseMat || o.material);
@@ -407,7 +408,7 @@ function shatter(view, e) {
     R.scene.add(m);
     R.debris.push(m);
   }
-  while (R.debris.length > 90) R.scene.remove(R.debris.shift());
+  while (R.debris.length > 120) R.scene.remove(R.debris.shift());
 }
 
 // Cracked, burnt ground left by heavy blows.
@@ -496,11 +497,32 @@ function syncTells() {
   for (; n < R.tells.length; n++) R.tells[n].visible = false;
 }
 
+// A coloured edge light on every enemy, so they stand out from any background; it flares while one winds up.
+function rimLight(view, e) {
+  const u = { rimCol: { value: new THREE.Color(e.night ? '#b46aff' : e.type.boss ? '#ff6a3a' : '#ff8a5a') }, rimK: { value: 0.5 } };
+  view.userData.rim = u;
+  view.traverse(o => {
+    if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
+    const src = o.material, m = src.clone();
+    m.onBeforeCompile = (sh, r) => {
+      if (src.onBeforeCompile) src.onBeforeCompile(sh, r);
+      Object.assign(sh.uniforms, u);
+      sh.fragmentShader = 'uniform vec3 rimCol; uniform float rimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance += rimCol * rimK * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
+    };
+    const key = src.customProgramCacheKey();
+    m.customProgramCacheKey = () => 'rim' + key;
+    m.skinning = src.skinning;
+    o.material = m;
+  });
+}
+
 // Lean, recoil and wind-up of any enemy model, on top of its own animation.
 function poseEnemy(e, v) {
   v.rotation.order = 'YXZ';
   const wind = e.windT > 0 ? 1 - e.windT / e.windMax : e.cast ? 1 - e.cast.t / e.cast.max : 0;
   const strike = e.strikeT > 0 ? 1 : 0;
+  v.userData.wind = e.windT > 0 ? easeIO(wind) : 0; v.userData.cast = !!e.cast;
   e.leanNow = (e.leanNow || 0) + ((-0.3 * easeIO(wind) + strike * 0.42) - (e.leanNow || 0)) * Math.min(1, R.realDt * 22);
   const human = v.userData.kind === 'human' ? 0.45 : 1;
   let rx = e.leanNow * human, rz = 0;
@@ -512,6 +534,7 @@ function poseEnemy(e, v) {
     e.lean = Math.max(0, e.lean - R.dt * 4.2);
   }
   v.rotation.x = rx; v.rotation.z = rz;
+  if (v.userData.rim) v.userData.rim.rimK.value = v.userData.kind === 'human' ? 0.55 + wind * 2.6 : 0.16 + wind * 0.9;
   if (e.cast || e.windT > 0) { const j = wind * 0.018; v.position.x += rand(-j, j); v.position.z += rand(-j, j); }
   if (e.recT > 0 && (e.type.boss || e.type.mass >= 2.5) && Math.random() < 0.12) puff(e.x + rand(-14, 14), e.y + rand(-14, 14), '#cfd8dc', bodyHeight(e) * 0.8);
 }
@@ -528,7 +551,9 @@ function dropIn(e, v) {
     R.rings.push({ x: e.x, y: e.y, r: 0, max: 90, life: 0.4, color: '#ff8a5a' });
     burst(e.x, e.y, '#b8a890', 16, 0.2);
     scorch(e.x, e.y, 46);
-    shakeCamera(9);
+    const heavy = e.type.mass >= 2.5;
+    shakeCamera(heavy ? 18 : 9);
+    if (heavy) { shockwave(e.x, e.y, 0.8); flashLight(e.x, e.y, '#ff9a5a', 7); sfx('impact', 0.5); }
     sfx('land');
   }
 }

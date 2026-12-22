@@ -179,10 +179,12 @@ function updateHud() {
   const bossBox = $('hud-boss');
   if (boss && boss.spawnT <= 0 && dist(boss.x, boss.y, p.x, p.y) < 900) {
     bossBox.classList.remove('hidden');
+    $('hud-zone').classList.add('away');
     setText($('hud-boss-name'), boss.label || boss.type.name);
     $('hud-boss-fill').style.width = `${Math.max(0, boss.hp / boss.maxHp) * 100}%`;
   } else {
     bossBox.classList.add('hidden');
+    $('hud-zone').classList.remove('away');
   }
 
   setText($('hud-clock'), clockLabel());
@@ -199,7 +201,7 @@ function updateHud() {
 
   const prompt = $('hud-prompt');
   let text = '';
-  if (!G.paused && !G.dialogue) {
+  if (!G.paused && !G.dialogue && !G.prologue && !G.cine) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;

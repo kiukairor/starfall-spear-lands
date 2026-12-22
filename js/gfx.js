@@ -116,7 +116,7 @@ function initGfx() {
         c = (c - 0.5) * contrast + 0.5;
         c = c * gain + lift * (1.0 - l);
         c = mix(c, c * vec3(0.78, 0.98, 1.2) + vec3(0.0, 0.015, 0.05), focus);
-        c *= 1.0 - smoothstep(0.16, 0.62, r2) * (0.6 + 0.3 * focus);
+        c *= 1.0 - smoothstep(0.18, 0.7, r2) * (0.42 + 0.35 * focus);
         c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
         c = mix(c, flash.rgb, flash.a);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
@@ -576,7 +576,37 @@ function waterNormalTexture() {
   return tex;
 }
 
+// Lava: dark crust plates drifting over a white-hot core, brightest in the cracks.
+const LAVA_TIME = { value: 0 };
+function patchLavaMaterial() {
+  const m = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.lavaTime = LAVA_TIME;
+    sh.vertexShader = 'varying vec3 vLp; varying vec2 vLo;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vLo = position.xz; vec4 lw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        lw = instanceMatrix * lw;
+      #endif
+      vLp = (modelMatrix * lw).xyz;`);
+    sh.fragmentShader = `uniform float lavaTime; varying vec3 vLp; varying vec2 vLo;
+      vec2 lh(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+      float cracks(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 8.0, b = 8.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = 0.5 + 0.4 * sin(lavaTime * 0.35 + 6.28 * lh(i + g)); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+        return b - a; }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 q = vLp.xz + 0.18 * sin(vLp.zx * 2.3 + lavaTime * 0.3);
+      float c1 = cracks(q * 1.5), c2 = cracks(q * 3.6 + 7.0), rd = length(vLo) / 1.4;
+      float heat = (1.0 - smoothstep(0.02, 0.34, c1)) + 0.45 * (1.0 - smoothstep(0.0, 0.25, c2)) + 0.18 + 0.1 * sin(lavaTime * 1.4 + vLp.x);
+      heat *= 1.15 - 0.75 * smoothstep(0.55, 1.0, rd);
+      diffuseColor.rgb = mix(vec3(0.035, 0.012, 0.01), vec3(1.15, 0.16, 0.015), smoothstep(0.1, 0.6, heat));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(2.1, 0.95, 0.22), smoothstep(0.7, 1.35, heat));`);
+  };
+  m.customProgramCacheKey = () => 'lava';
+  DECOR_DEFS.lava.parts[0].material = m;
+  DECOR_DEFS.lava.parts.splice(1, 1); // the old flat bright disc
+}
+
 function patchWaterMaterial() {
+  patchLavaMaterial();
   WATER_NORMAL = waterNormalTexture();
   for (const kind of ['pond', 'lake']) {
     const part = DECOR_DEFS[kind].parts[0];

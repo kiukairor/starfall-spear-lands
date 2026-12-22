@@ -3,7 +3,7 @@
 // (names, health bars, damage numbers, quest beacon and arrow).
 
 const CAMERA_MODES = {
-  action: { pitch: 0.33, dist: 8.6, label: 'Action view' },
+  action: { pitch: 0.29, dist: 8.4, label: 'Action view' },
   angled: { pitch: 0.8, dist: 12, label: 'High view' },
   top: { pitch: 1.32, dist: 24, label: 'Top-down view' },
   behind: { pitch: 0.3, dist: 6, label: 'Behind-the-shoulder view' },
@@ -205,11 +205,11 @@ function buildTerrain(planet) {
       const plazaTex = track(groundTexture('tile').clone());
       plazaTex.needsUpdate = true;
       plazaTex.repeat.set(4, 4);
-      const plaza = new THREE.Mesh(track(new THREE.CylinderGeometry(8, 8.3, 0.12, 8)), new THREE.MeshStandardMaterial({ color: '#5a626e', map: plazaTex, roughness: 0.55, metalness: 0.5 }));
+      const plaza = new THREE.Mesh(track(new THREE.CylinderGeometry(8, 8.3, 0.12, 8)), new THREE.MeshStandardMaterial({ color: '#6d6a64', map: plazaTex, roughness: 0.7, metalness: 0.15 }));
       plaza.position.set(z.cx / PX, 0.06, z.cy / PX);
       plaza.receiveShadow = true;
       R.world.add(plaza);
-      const ring = new THREE.Mesh(track(new THREE.TorusGeometry(7.8, 0.05, 4, 8)), neon('#5ff0ff'));
+      const ring = new THREE.Mesh(track(new THREE.TorusGeometry(7.8, 0.035, 4, 8)), mat('#d9a653', { rough: 0.35, metal: 0.7 }));
       ring.rotation.x = Math.PI / 2;
       ring.position.set(z.cx / PX, 0.14, z.cy / PX);
       R.world.add(ring);
@@ -356,7 +356,7 @@ function buildNpcs() {
 }
 
 function buildParticles() {
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX_PARTICLES);
+  const im = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x333333 }), MAX_PARTICLES);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.setColorAt(0, tmpColor.set('#ffffff'));
   im.count = 0;
@@ -383,14 +383,14 @@ function buildWeather() {
 // A tall light beam that marks the current objective.
 function makeBeacon(color = '#5ff0ff') {
   const g = new THREE.Group();
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 40, 12, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beam.position.y = 20;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.y = 30;
   g.add(beam);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 6, 32), neon(color));
+  g.userData.beam = beam;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.025, 6, 48), mat(color, { basic: true, opacity: 0.8 }));
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.1;
   g.add(ring);
-  glow(color, 3, 0, 0.6, 0, g, 0.6);
   g.userData.ring = ring;
   return g;
 }
@@ -499,7 +499,7 @@ function updateCamera(dt) {
     f.x += ((n ? (sx / n) * 0.24 : 0) - f.x) * ease; f.z += ((n ? (sz / n) * 0.24 : 0) - f.z) * ease;
     f.big += (big - f.big) * ease;
     look.x += f.x; look.z += f.z;
-    dist += f.big * 4.2 + Math.min(2, n * 0.3); pitch += f.big * 0.09;
+    dist += f.big * 2.4 + Math.min(1.6, n * 0.25); pitch += f.big * 0.02;
     look.y += f.big * 0.7;
   }
   if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
@@ -682,7 +682,13 @@ function animateModel(model, attack, time) {
       u.legs[0].rotation.x = sw * 0.6;
       u.legs[1].rotation.x = -sw * 0.6;
       u.body.position.y = Math.abs(Math.sin(ph)) * 0.08 * mv;
-      u.body.rotation.x = -attack * 0.15;
+      // Heavy sway while walking; a blow is drawn back with the whole torso, then thrown.
+      u.top.rotation.x = 0.08 + Math.sin(time * 1.7) * 0.02 - (u.wind || 0) * 0.32 + attack * 0.6;
+      u.top.rotation.y = -sw * 0.18 - (u.wind || 0) * 0.45 + attack * 0.6;
+      u.top.rotation.z = Math.sin(ph) * 0.05 * mv;
+      u.arms[0].rotation.x = -0.15 + sw * 0.25 - (u.wind || 0) * 2.1 - attack * 0.9;
+      u.arms[1].rotation.x = -0.2 - sw * 0.2 - (u.cast ? 0.65 : 0);
+      u.head.rotation.y = Math.sin(time * 0.9 + (u.seed || 0)) * 0.3 * (1 - (u.wind || 0));
       break;
     case 'dragon':
       u.wings[0].rotation.z = Math.sin(time * 8) * 0.5;
@@ -761,6 +767,7 @@ function poseHero(u, w, p, t) {
 }
 
 function syncHero() {
+  CAPE.capeTime.value = G.time;
   const p = G.player, prog = G.prog;
   const key = heroKey(prog.avatar) + HUMANS.version;
   if (R.heroKey !== key) {
@@ -777,6 +784,8 @@ function syncHero() {
     R.weaponId = w.id;
   }
   const u = stepPhase(R.hero, p.x, p.y);
+  const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.dt, 0.004) / 8, 0, 1);
+  if (R.dt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(G.time * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.dt * 5); R.capeX = p.x; R.capeY = p.y; }
   R.hero.position.set(p.x / PX, (p.lift || 0) - Math.min(p.depth * 1.05, 1.75), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
@@ -943,6 +952,7 @@ function syncEntities() {
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid') { R.scene.remove(v); v = null; }
     if (!v) {
       v = makeEnemyModel(e.type);
+      rimLight(v, e);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;
       v.userData.baseScale = e.type.model.size || 1;
@@ -1184,6 +1194,7 @@ function syncOutposts() {
   if (R.decorHv !== SCENERY.version) buildDecor();
   const talking = G.dialogue && G.dialogue.lines ? (G.dialogue.lines[G.dialogue.i] || [])[0] : null;
   for (const { npc, model } of R.npcViews) {
+    model.visible = !G.prologue; // everyone takes cover during the raid
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260) model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
@@ -1193,8 +1204,9 @@ function syncOutposts() {
 
   // Quest beacon
   const target = questTarget();
-  R.beacon.visible = !!target;
+  R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine;
   if (target) {
+    R.beacon.userData.beam.visible = dist(target.x, target.y, G.player.x, G.player.y) > 220; // no pillar in your face
     R.beacon.position.set(target.x / PX, 0, target.y / PX);
     R.beacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4) * 0.15);
   }
@@ -1321,20 +1333,20 @@ function renderOverlay() {
 
   for (const z of G.zones) {
     const x = z.cx / PX, zz = z.cy / PX;
-    if (!near(x, zz, 45)) continue;
+    if (G.prologue || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13) continue;
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
-    overlayText(c, owned ? z.shop.name : `🔒 ${z.shop.name}`, s.x, s.y, owned ? '#bff8ff' : '#ffb0a8', 14);
+    overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? '#ffffff' : '#ffb0a8', 16);
   }
 
   for (const { npc, model } of R.npcViews) {
     const np = npcPos(npc);
-    if (!near(np.x / PX, np.y / PX, 40)) continue;
+    if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
     const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);
     if (!s) continue;
     const ch = CHARACTERS[npc.id];
-    overlayText(c, ch.name, s.x, s.y, ch.color, 13);
+    if (near(np.x / PX, np.y / PX, 20)) overlayText(c, ch.name, s.x, s.y, '#ffffff', 16);
     const mk = npcMarker(npc.id);
     if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
   }
@@ -1354,18 +1366,19 @@ function renderOverlay() {
       c.fillRect(s.x - bw / 2, y - 4, bw * Math.max(0, e.hp / e.maxHp), 5);
       y -= 8;
     }
-    if (e.label) { overlayText(c, e.label, s.x, y, e.labelColor || '#ffffff', 12); y -= 15; }
-    if (e.carryGold) overlayText(c, `💰 ${e.carryGold}`, s.x, y, '#ffd54a', 13);
-    if (e.carryWeapon) overlayText(c, `🗡 ${WEAPONS[e.carryWeapon].name}`, s.x, y, '#c08aff', 13);
+    if (e.label && !e.storyBoss) { overlayText(c, e.label, s.x, y, e.labelColor || '#ffffff', 12); y -= 15; }
+    if (e.carryGold) overlayText(c, `${e.carryGold}`, s.x, y, '#ffd54a', 13);
+    if (e.carryWeapon) overlayText(c, `${WEAPONS[e.carryWeapon].name}`, s.x, y, '#c08aff', 13);
   }
 
   // Grab hint over an armed enemy within reach
-  const gt = !G.kart && grabTarget();
+  let gt = !G.kart && !G.prologue && grabTarget();
+  if (gt && grabChance(gt) < 0.6) gt = null;
   if (gt) {
     const v = R.views.get(gt);
     const s = v && project(gt.x / PX, (v.userData.height || 2) + 0.75, gt.y / PX);
     const sure = grabChance(gt) >= 1;
-    if (s) overlayText(c, `✋ ${K('g')} grab${sure ? '' : ` (${Math.round(grabChance(gt) * 100)}%)`}`, s.x, s.y, sure ? '#7dff4a' : '#ffd27a', 13);
+    if (s) overlayText(c, `${K('g')} · take its weapon`, s.x, s.y, sure ? '#7dff4a' : '#ffd27a', 13);
   }
 
   const hs = project(p.x / PX, 2.5, p.y / PX);
@@ -1384,13 +1397,13 @@ function renderOverlay() {
   }
 
   // Objective marker: label on the beacon, or an arrow at the screen edge.
-  const target = questTarget();
+  const target = G.prologue ? null : questTarget();
   if (target) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     if (!drawEdgeArrow(c, x, 1.5, z, `${target.label} · ${meters} m`)) {
       const s = project(x, 3.2, z);
-      if (s && meters > 3) overlayText(c, `◆ ${target.label} · ${meters} m`, s.x, s.y, '#5ff0ff', 13);
+      if (s && meters > 8) overlayText(c, `${target.label} · ${meters} m`, s.x, s.y, '#ffd98a', 17);
     }
   }
 
@@ -1398,9 +1411,9 @@ function renderOverlay() {
   if (way) {
     const x = way.x / PX, z = way.y / PX;
     const meters = Math.round(dist(p.x, p.y, way.x, way.y) / PX);
-    if (!drawEdgeArrow(c, x, 1.5, z, `🏪 ${way.label} · ${meters} m`, '#ffd54a')) {
+    if (!drawEdgeArrow(c, x, 1.5, z, `${way.label} · ${meters} m`, '#ffd54a')) {
       const s = project(x, 4.6, z);
-      if (s) overlayText(c, `🏪 ${way.label} · ${meters} m`, s.x, s.y, '#ffd54a', 13);
+      if (s) overlayText(c, `${way.label} · ${meters} m`, s.x, s.y, '#ffd54a', 13);
     }
   }
 

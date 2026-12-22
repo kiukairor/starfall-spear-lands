@@ -216,7 +216,8 @@ h3 { font-size: 20px; text-align: left; margin-top: 8px; color: var(--gold); }
 #hud-zone-fill { height: 100%; background: #fff; transition: width 0.2s; }
 #hud-zone-fill.owned { background: var(--gold); }
 
-#hud-boss { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); width: min(620px, 60vw); }
+#hud-zone.away { opacity: 0; }
+#hud-boss { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(620px, 60vw); }
 #hud-boss-name { font-weight: 700; font-style: italic; font-size: 30px; line-height: 1; }
 .boss-bar { height: 9px; margin-top: 6px; transform: skewX(-24deg); }
 #hud-boss-fill { height: 100%; background: var(--danger); transition: width 0.15s; }

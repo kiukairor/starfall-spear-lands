@@ -7,39 +7,39 @@
 // body: the big planet or moon drawn by the sky shader. fog: [density, how much it hugs the ground].
 const LOOKS = {
   haven: {
-    day: { top: '#1d5fae', horizon: '#e9d3ae', sun: '#ffd8a0', power: 3.1, fill: 1.0 },
+    day: { top: '#1a57a6', horizon: '#cfc9b8', sun: '#ffd8a0', power: 3.1, fill: 1.0 },
     night: { top: '#050a20', horizon: '#26375f', sun: '#8fb4ff', power: 0.85, fill: 0.5 },
-    dusk: '#ff8a4a', sunDir: [0.62, 0.36, -0.7], fog: [0.0072, 0.10], fogSun: 0.85,
+    dusk: '#ff8a4a', sunDir: [0.62, 0.36, -0.7], fog: [0.0056, 0.10], fogSun: 0.85,
     body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#d9c3a8', b: '#8f7fae', ring: '#e8d6ff', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.24, 0.34, -0.9], size: 0.03, a: '#ffe9cf', b: '#b8937a' },
     stars: 1, band: 0.7, meteors: 1, clouds: 0.42, aurora: 0,
     grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 1.06, con: 1.07 }, landmark: 'ring',
   },
   glacius: {
-    day: { top: '#174a86', horizon: '#c3def0', sun: '#fff0de', power: 2.5, fill: 1.0 },
+    day: { top: '#174a86', horizon: '#a9cbe4', sun: '#fff0de', power: 2.5, fill: 1.0 },
     night: { top: '#030818', horizon: '#1d4660', sun: '#9fdcff', power: 0.95, fill: 0.55 },
-    dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0095, 0.13], fogSun: 0.55,
+    dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0078, 0.13], fogSun: 0.55,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#7fa6e6', b: '#2c4c95', ring: '#d8ecff', tilt: [-0.45, 0.86, 0.22] },
     stars: 1, band: 0.4, meteors: 0, clouds: 0.3, aurora: 1,
     grade: { lift: [-0.004, 0.006, 0.026], gain: [0.95, 1.0, 1.07], sat: 0.94, con: 1.09 }, landmark: 'spires',
   },
   verdant: {
-    day: { top: '#1d6f73', horizon: '#c9dc9a', sun: '#fff0b0', power: 2.8, fill: 1.0 },
+    day: { top: '#0f5a6a', horizon: '#9db58c', sun: '#ffe9a8', power: 3.0, fill: 1.0 },
     night: { top: '#02100f', horizon: '#14433a', sun: '#8affd0', power: 0.75, fill: 0.55 },
-    dusk: '#ffb04a', sunDir: [0.3, 0.52, -0.8], fog: [0.0135, 0.16], fogSun: 1.0,
+    dusk: '#ffb04a', sunDir: [0.3, 0.52, -0.8], fog: [0.0098, 0.18], fogSun: 0.8,
     body: { dir: [-0.5, 0.33, -0.8], size: 0.085, a: '#f4e2a8', b: '#a87f4a' },
     body2: { dir: [-0.33, 0.42, -0.85], size: 0.035, a: '#c8f4dc', b: '#5a9a88' },
     stars: 0.8, band: 0.3, meteors: 0, clouds: 0.62, aurora: 0,
-    grade: { lift: [0.0, 0.012, 0.006], gain: [1.0, 1.04, 0.9], sat: 1.05, con: 1.06 }, landmark: 'worldtree',
+    grade: { lift: [0.0, 0.012, 0.006], gain: [1.03, 1.0, 0.94], sat: 0.96, con: 1.06 }, landmark: 'worldtree',
   },
   kesh: {
-    day: { top: '#a8562a', horizon: '#ffd694', sun: '#ffc070', power: 3.5, fill: 0.95 },
+    day: { top: '#2f6f8c', horizon: '#e9ae74', sun: '#ffc27a', power: 3.3, fill: 0.95 },
     night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
-    dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0088, 0.09], fogSun: 1.25,
+    dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0068, 0.10], fogSun: 0.8,
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
-    grade: { lift: [0.012, 0.002, -0.004], gain: [1.08, 1.0, 0.86], sat: 1.02, con: 1.08 }, landmark: 'pyramid',
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.05, 0.99, 0.92], sat: 1.0, con: 1.08 }, landmark: 'pyramid',
   },
   nocturne: {
     day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
@@ -299,6 +299,7 @@ const lookA = new THREE.Color(), lookB = new THREE.Color(), lookC = new THREE.Co
 
 // Sky, fog and light for this moment. px, pz: where the hero stands (metres).
 function updateLook(dt, px, pz, theme) {
+  LAVA_TIME.value += dt || 0;
   const L = lookOf(G.planet), night = nightAmount(), k = 1 - Math.pow(0.2, dt || 0.016);
   const dusk = L.moonlit ? 0 : clamp(1 - Math.abs(night - 0.45) / 0.45, 0, 1);
   // Horizon: the planet's own colour, tinted a little by the sector you are in.

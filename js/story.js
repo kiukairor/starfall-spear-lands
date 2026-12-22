@@ -433,7 +433,7 @@ function storyOnKill(e) {
       dropPickup('quest', e.x, e.y, 0, null, true);
     }
   } else if (step.type === 'boss' && e.storyBoss) {
-    completeStep();
+    G.bossDoneT = 1.3;
   }
   // Side quests
   for (const q of SIDE_QUESTS) {
@@ -509,7 +509,7 @@ function storyOnArrive(planetId) {
 
 // Called every frame: reach targets, activation charging, boss spawns.
 function storyUpdate(dt) {
-  if (G.dialogue || G.cine || G.prologue) return;
+  if (G.dialogue || G.cine || G.prologue || G.bossDoneT > 0) return;
   const step = currentStep();
   const p = G.player;
   const z = stepZone(step);
@@ -519,7 +519,7 @@ function storyUpdate(dt) {
   } else if (step.type === 'boss') {
     const alive = G.enemies.some(e => e.storyBoss && !e.dead);
     if (!alive && zoneAt(p.x, p.y) === z && !G.bossCd) {
-      const e = spawnEnemy(step.boss, z, { storyBoss: true, label: `☠ ${ENEMY_TYPES[step.boss].name}`, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
+      const e = spawnEnemy(step.boss, z, { storyBoss: true, label: ENEMY_TYPES[step.boss].name, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
         sfx('boss');
         bossEntrance(e);

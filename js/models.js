@@ -844,29 +844,68 @@ function makeBug(o) {
   return root;
 }
 
+// A walking wreck: boiler torso hunched over a furnace, one crusher claw, one rotary cannon, bird legs.
 function makeMech(o) {
-  const root = new THREE.Group();
-  const body = pivot(0, 0, 0, root);
-  const m = metalMat(o.color), dark = mat(shadeHex(o.color, -0.4)), acc = neon(o.accent);
-  mesh(box(0.9, 0.6, 0.8), m, 0, 1.5, 0, body);
-  mesh(box(0.5, 0.16, 0.06), acc, 0, 1.6, 0.41, body);
-  glow(o.accent, 0.6, 0, 1.6, 0.48, body, 0.6);
-  mesh(box(0.3, 0.3, 0.3), dark, 0, 1.95, 0.1, body);
+  const root = new THREE.Group(), body = pivot(0, 0, 0, root), D = THREE.DoubleSide;
+  const plate = mat(o.color, { rough: 0.55, tex: 'metal', side: D }), rust = mat('#7a4630', { rough: 0.9, tex: 'metal', side: D });
+  const dark = mat('#2c2a2c', { rough: 0.6, side: D }), steel = mat('#8d9096', { rough: 0.35, metal: true }), hot = neon(o.accent);
+  const L = (name, secs, m, x, y, z, parent, seg) => { const q = mesh(geo('mech-' + name, () => loftGeometry(secs, seg || 14)), m, x, y, z, parent); q.castShadow = true; return q; };
+  const top = pivot(0, 1.45, 0, body);
+  mesh(cyl(0.3, 0.42, 0.35, 12), dark, 0, -0.02, 0, top);
+  mesh(box(0.86, 0.26, 0.5), plate, 0, -0.2, -0.02, top);
+  // Torso, lying along z: tank at the back, armoured prow in front.
+  L('torso', [[-0.72, 0.02, 0.02, 0.02], [-0.7, 0.4, 0.4, 0.34, 2.4], [-0.3, 0.6, 0.6, 0.42, 2.6], [0.2, 0.68, 0.62, 0.46, 3], [0.52, 0.56, 0.46, 0.4, 3.4], [0.62, 0.4, 0.3, 0.3, 3.4], [0.6, 0.3, 0.2, 0.22, 3], [0.42, 0.28, 0.18, 0.2, 3]], plate, 0, 0.42, 0, top, 24);
+  for (const z of [-0.45, -0.05]) L('band' + z, [[-0.05, 0.62, 0.62, 0.44, 2.7], [0.05, 0.64, 0.64, 0.45, 2.7]], rust, 0, 0.42, z, top, 24).scale.setScalar(1.05);
+  // The furnace, behind bars.
+  mesh(sphere(0.23, 14, 10), hot, 0, 0.4, 0.42, top).scale.z = 0.5;
+  glow(o.accent, 1.5, 0, 0.4, 0.72, top, 0.55);
+  for (let i = -2; i <= 2; i++) mesh(box(0.035, 0.44, 0.05), dark, i * 0.105, 0.41, 0.6, top);
+  // A low head sunk between the shoulders, with one eye.
+  const head = pivot(0, 0.98, 0.34, top);
+  L('head', [[-0.3, 0.2, 0.12, 0.12, 3], [0.1, 0.23, 0.16, 0.13, 3], [0.34, 0.13, 0.06, 0.1, 3]], rust, 0, 0, 0, head);
+  mesh(box(0.24, 0.045, 0.05), hot, 0, 0.03, 0.27, head);
+  // Exhaust stacks and scrap bolted on.
+  for (const [x, h, t] of [[-0.3, 0.7, 0.3], [-0.12, 0.5, 0.36], [0.28, 0.85, 0.24]]) { const e = mesh(cyl(0.075, 0.06, h, 10), dark, x, 1.05 + h * 0.3, -0.5, top); e.rotation.x = -t; }
+  for (const [x, y, z, w, h, d, r] of [[0.5, 0.86, -0.1, 0.4, 0.05, 0.5, 0.5], [-0.62, 0.35, 0.1, 0.05, 0.42, 0.5, 0.1], [0.3, 0.05, 0.56, 0.3, 0.22, 0.05, 0.15]]) mesh(box(w, h, d), rust, x, y, z, top).rotation.z = -r;
+  const arms = [];
   for (const side of [-1, 1]) {
-    mesh(box(0.2, 0.2, 0.8), dark, side * 0.6, 1.6, 0.25, body);
-    mesh(cyl(0.06, 0.06, 0.3, 6), acc, side * 0.6, 1.6, 0.7, body).rotation.x = Math.PI / 2;
+    const arm = pivot(side * 0.82, 0.68, 0.05, top);
+    L('pad' + side, [[-0.36, 0.05, 0.05, 0.05], [-0.28, 0.24, 0.26, 0.12, 2.5], [0.12, 0.33, 0.36, 0.14, 2.5], [0.36, 0.2, 0.2, 0.1, 2.5]], side < 0 ? plate : rust, side * 0.06, 0.08, 0, arm).rotation.z = -side * 0.25;
+    mesh(sphere(0.2, 12, 8), dark, 0, 0, 0, arm);
+    mesh(cyl(0.1, 0.12, 0.5, 10), steel, side * 0.06, -0.3, 0, arm);
+    const fore = pivot(side * 0.08, -0.55, 0.02, arm);
+    fore.rotation.x = -1.0;
+    mesh(sphere(0.17, 12, 8), dark, 0, 0, 0, fore);
+    if (side < 0) {
+      // Crusher: a heavy forearm with three hooked fingers.
+      const f = L('fore', [[0, 0.17, 0.17, 0.17, 3], [0.3, 0.27, 0.25, 0.25, 3], [0.62, 0.3, 0.28, 0.28, 3], [0.7, 0.2, 0.2, 0.2, 3]], plate, 0, 0, 0, fore); f.rotation.x = Math.PI / 2;
+      for (let i = 0; i < 3; i++) {
+        const k = pivot(0, -0.68, 0, fore); k.rotation.y = i * TAU3 + 0.5;
+        const c1 = mesh(cone(0.09, 0.5, 6), steel, 0, -0.17, 0.2, k); c1.rotation.x = Math.PI - 0.35;
+        mesh(sphere(0.08, 8, 6), dark, 0, 0, 0.17, k);
+      }
+    } else {
+      mesh(cyl(0.24, 0.2, 0.5, 14), rust, 0, -0.3, 0, fore);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; mesh(cyl(0.045, 0.045, 0.6, 8), steel, Math.cos(a) * 0.12, -0.8, Math.sin(a) * 0.12, fore); mesh(cyl(0.03, 0.03, 0.02, 8), hot, Math.cos(a) * 0.12, -1.105, Math.sin(a) * 0.12, fore); }
+      mesh(cyl(0.18, 0.18, 0.06, 14), dark, 0, -0.95, 0, fore);
+    }
+    arms.push(arm);
   }
   const legs = [];
   for (const side of [-1, 1]) {
-    const leg = pivot(side * 0.32, 1.2, 0, body);
-    mesh(box(0.2, 0.6, 0.24), dark, 0, -0.3, 0.1, leg).rotation.x = -0.3;
-    mesh(box(0.16, 0.6, 0.2), m, 0, -0.85, 0.05, leg);
-    mesh(box(0.34, 0.1, 0.5), dark, 0, -1.15, 0.1, leg);
+    const leg = pivot(side * 0.44, 1.22, 0, body);
+    mesh(sphere(0.2, 12, 8), dark, 0, 0, 0, leg);
+    const th = L('thigh', [[0, 0.17, 0.2, 0.2, 3], [0.35, 0.2, 0.24, 0.2, 3], [0.66, 0.11, 0.12, 0.12, 3]], plate, side * 0.05, 0.02, 0.02, leg); th.rotation.x = Math.PI / 2 - 0.55;
+    mesh(sphere(0.13, 10, 8), steel, side * 0.05, -0.55, 0.36, leg);
+    const sh = L('shin', [[0, 0.1, 0.12, 0.12, 3], [0.3, 0.13, 0.17, 0.13, 3], [0.66, 0.08, 0.09, 0.09, 3]], rust, side * 0.05, -0.55, 0.36, leg); sh.rotation.x = Math.PI / 2 + 0.62;
+    mesh(cyl(0.035, 0.035, 0.55, 8), steel, side * 0.05, -0.72, 0.06, leg).rotation.x = -0.5;
+    for (const a of [-0.4, 0, 0.4]) { const t = L('toe', [[-0.1, 0.09, 0.09, 0.04, 3], [0.2, 0.08, 0.07, 0.04, 3], [0.42, 0.02, 0.01, 0.03]], dark, side * 0.05, -1.17, 0, leg); t.rotation.y = a; }
     legs.push(leg);
   }
-  root.userData = { kind: 'mech', body, legs, height: 2.2 };
+  root.userData = { kind: 'mech', body, top, arms, head, legs, height: 2.75 };
   return root;
 }
+const TAU3 = Math.PI * 2 / 3;
 
 function makeEnemyModel(type) {
   const o = type.model;
@@ -997,14 +1036,31 @@ function makeWeaponModel(w) {
 
 // ---------- Outposts: terminals, the ship, quest objects, ARIA ----------
 
+// The shop's display: a weapon drawing on dark glass, or a lock.
+const SCREENS = {};
+function terminalScreen(owned) {
+  if (SCREENS[owned]) return SCREENS[owned];
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
+  const c = cv.getContext('2d'), col = owned ? '#f2c46d' : '#d8604a';
+  c.fillStyle = '#0a1016'; c.fillRect(0, 0, 256, 160);
+  c.strokeStyle = c.fillStyle = col; c.lineWidth = 7; c.lineCap = 'round';
+  if (owned) {
+    c.beginPath(); c.moveTo(40, 122); c.lineTo(176, 54); c.stroke();
+    c.beginPath(); c.moveTo(222, 31); c.lineTo(168, 36); c.lineTo(186, 71); c.fill();
+  } else { c.fillRect(96, 74, 64, 50); c.beginPath(); c.arc(128, 74, 22, Math.PI, 0); c.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
+  return (SCREENS[owned] = new THREE.MeshBasicMaterial({ map: t }));
+}
+
 function makeTerminal(owned, accent) {
   const g = new THREE.Group();
   const col = owned ? accent : '#ff4a4a';
   const base = metalMat(owned ? '#3a4250' : '#3a3a3e');
   mesh(cyl(1.0, 1.15, 0.25, 8), base, 0, 0.12, 0, g).receiveShadow = true;
-  mesh(cyl(1.02, 1.02, 0.04, 8), neon(col), 0, 0.26, 0, g);
+  mesh(cyl(1.02, 1.02, 0.04, 8), mat('#d79a3c', { rough: 0.35, metal: 0.6 }), 0, 0.26, 0, g);
+  mesh(cyl(0.92, 0.92, 0.05, 8), base, 0, 0.265, 0, g);
   mesh(box(0.7, 1.4, 0.5), base, 0, 0.95, -0.1, g);
-  const screen = mesh(box(1.2, 0.75, 0.06), neon(owned ? shadeHex(accent, -0.5) : '#3a1010'), 0, 1.45, 0.25, g);
+  const screen = mesh(box(1.2, 0.75, 0.06), terminalScreen(owned), 0, 1.45, 0.25, g);
   screen.rotation.x = -0.35;
   mesh(box(1.26, 0.04, 0.08), neon(col), 0, 1.84, 0.13, g).rotation.x = -0.35;
   for (const side of [-1, 1]) {
@@ -1021,36 +1077,67 @@ function makeTerminal(owned, accent) {
   return g;
 }
 
+// A hull skinned over cross-sections: [z, half width, top, bottom, squareness (2 = ellipse, more = boxier), y offset].
+function loftGeometry(sections, seg = 28) {
+  const pos = [], idx = [], uv = [], n = sections.length;
+  for (const [z, w, top, bot, e = 2, oy = 0] of sections) for (let i = 0; i < seg; i++) {
+    const a = (i / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = 2 / e;
+    pos.push(Math.sign(c) * Math.pow(Math.abs(c), q) * w, oy + Math.sign(s) * Math.pow(Math.abs(s), q) * (s > 0 ? top : bot), z);
+    uv.push(Math.abs(i / seg - 0.5) * 3, z * 0.8);
+  }
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) {
+    const p = j * seg + i, q = j * seg + (i + 1) % seg;
+    idx.push(p, q, p + seg, q, q + seg, p + seg);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// A flat tapered blade (wing or fin): root and tip chords as [x, y, zFront, zBack, thickness].
+function bladeGeometry(root, tip) {
+  const pos = [], ring = ([x, y, f, b, t]) => [[x, y, f], [x, y + t, f * 0.55 + b * 0.45], [x, y, b], [x, y - t, f * 0.55 + b * 0.45]];
+  const A = ring(root), B = ring(tip);
+  const quad = (p, q, r, s) => pos.push(...p, ...q, ...r, ...p, ...r, ...s);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(A[i], A[j], B[j], B[i]); }
+  quad(B[0], B[1], B[2], B[3]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+// The Lumen: a long Ancient courier, white hull and gold leading edges, wings swept forward like a diving bird.
 function makeShipModel(repaired) {
   const g = new THREE.Group();
-  const hull = metalMat(repaired ? '#d8dce6' : '#8a8a8a'), dark = metalMat('#3a3e4a');
-  const acc = neon(repaired ? '#5ff0ff' : '#4a5a5a');
-  // Landing pad
-  mesh(cyl(4.2, 4.4, 0.18, 6), metalMat('#4a505a'), 0, 0.09, 0, g).receiveShadow = true;
-  mesh(geo('padring', () => new THREE.TorusGeometry(4.0, 0.06, 4, 6)), acc, 0, 0.2, 0, g).rotation.x = Math.PI / 2;
-  const ship = pivot(0, 1.2, 0, g);
-  ship.rotation.z = repaired ? 0 : 0.12;
-  mesh(box(1.6, 0.8, 4.2), hull, 0, 0, 0, ship);
-  const nose = mesh(cone(0.8, 1.8, 4), hull, 0, 0, 2.9, ship);
-  nose.rotation.x = Math.PI / 2;
-  nose.rotation.y = Math.PI / 4;
-  const cockpit = mesh(sphere(0.62, 14, 10), mat('#5ff0ff', { opacity: 0.6 }), 0, 0.38, 1.4, ship);
-  cockpit.scale.set(0.9, 0.6, 1.5);
+  const D = THREE.DoubleSide;
+  const hull = mat(repaired ? '#dcd6c8' : '#8d8578', { rough: repaired ? 0.42 : 0.85, side: D });
+  const dark = mat('#2b2f38', { rough: 0.55, side: D }), gold = mat(repaired ? '#d79a3c' : '#6d5a3c', { rough: 0.35, side: D });
+  const light = repaired ? neon('#8fd0ff') : mat('#23262c', { rough: 0.6 });
+  mesh(cyl(4.6, 4.9, 0.16, 40), mat('#5c5f62', { rough: 0.9, tex: 'stone' }), 0, 0.08, 0, g).receiveShadow = true;
+  const ship = pivot(0, 1.55, 0, g);
+  ship.rotation.z = repaired ? 0 : 0.14;
+  ship.rotation.x = repaired ? 0 : -0.05;
+  mesh(geo('ship-hull', () => loftGeometry([[4.6, 0.02, 0.02, 0.02, 2, -0.12], [4.2, 0.16, 0.08, 0.07, 2, -0.11], [3.0, 0.42, 0.24, 0.17, 2.1, -0.06], [1.6, 0.66, 0.44, 0.3, 2.3], [0.2, 0.86, 0.56, 0.4, 2.6], [-1.3, 0.92, 0.58, 0.42, 2.8], [-2.5, 0.72, 0.46, 0.34, 2.6], [-3.1, 0.5, 0.32, 0.24, 2.4], [-3.12, 0.02, 0.02, 0.02]])), hull, 0, 0, 0, ship);
+  mesh(geo('ship-belly', () => loftGeometry([[3.4, 0.05, 0.05, 0.1], [2.2, 0.4, 0.12, 0.2, 2.6], [-1.6, 0.62, 0.2, 0.24, 3], [-2.9, 0.3, 0.1, 0.12]])), dark, 0, -0.26, 0, ship);
+  mesh(geo('ship-glass', () => loftGeometry([[2.75, 0.03, 0.03, 0.03, 2, 0.2], [2.2, 0.24, 0.17, 0.1, 2, 0.24], [1.4, 0.36, 0.3, 0.1, 2, 0.33], [0.5, 0.34, 0.27, 0.1, 2, 0.42], [-0.3, 0.08, 0.06, 0.05, 2, 0.52]])), mat('#0c1a26', { rough: 0.06, metal: 0.6 }), 0, 0, 0, ship);
   for (const side of [-1, 1]) {
-    const wing = mesh(box(2.6, 0.12, 1.8), hull, side * 1.9, -0.1, -0.6, ship);
-    wing.rotation.y = side * 0.35;
-    mesh(box(2.4, 0.05, 0.08), acc, side * 1.9, -0.02, 0.2, ship).rotation.y = side * 0.35;
-    mesh(box(0.12, 0.9, 1.0), dark, side * 3.0, 0.3, -1.1, ship);
-    const eng = mesh(cyl(0.38, 0.45, 1.3, 10), dark, side * 0.95, 0, -2.4, ship);
-    eng.rotation.x = Math.PI / 2;
-    mesh(cyl(0.3, 0.3, 0.05, 10), neon(repaired ? '#6ab0ff' : '#222'), side * 0.95, 0, -3.06, ship).rotation.x = Math.PI / 2;
-    if (repaired) glow('#6ab0ff', 1.6, side * 0.95, 0, -3.2, ship, 0.8);
-    const leg = mesh(box(0.12, 1.1, 0.12), dark, side * 0.7, -0.8, 0.8, ship);
+    const W = (name, r, t, m) => mesh(geo(`ship-${name}${side}`, () => bladeGeometry([side * r[0], ...r.slice(1)], [side * t[0], ...t.slice(1)])), m, 0, 0, 0, ship);
+    W('wing', [0.7, -0.05, 0.5, -2.5, 0.12], [4.1, -0.42, 1.5, 0.55, 0.03], hull);
+    W('edge', [0.7, -0.05, 0.62, 0.36, 0.05], [4.15, -0.42, 1.62, 1.4, 0.02], gold);
+    W('flap', [0.9, -0.05, -1.9, -2.75, 0.09], [2.5, -0.2, -0.75, -1.25, 0.04], dark);
+    W('fin', [0.55, 0.3, -1.3, -2.9, 0.05], [1.15, 1.5, -2.7, -3.5, 0.02], hull);
+    W('finedge', [0.55, 0.3, -1.2, -1.45, 0.03], [1.15, 1.52, -2.62, -2.8, 0.015], gold);
+    mesh(geo('ship-pod', () => loftGeometry([[0.5, 0.06, 0.06, 0.06], [0.3, 0.24, 0.24, 0.24], [-1.2, 0.33, 0.33, 0.33], [-2.4, 0.27, 0.27, 0.27], [-2.5, 0.2, 0.2, 0.2]], 20)), dark, side * 1.12, -0.12, -0.9, ship);
+    mesh(cyl(0.2, 0.2, 0.05, 18), light, side * 1.12, -0.12, -3.38, ship).rotation.x = Math.PI / 2;
+    if (repaired) glow('#7fc0ff', 1.5, side * 1.12, -0.12, -3.5, ship, 0.7);
+    const leg = mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, 0.9, ship);
     leg.castShadow = true;
-    mesh(box(0.12, 1.1, 0.12), dark, side * 0.7, -0.8, -1.4, ship);
+    mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, -1.7, ship);
+    if (!repaired) mesh(geo('ship-scar', () => new THREE.CircleGeometry(0.34, 9)), mat('#17140f', { rough: 1, side: D }), side * 0.5, 0.52, -0.6 - side * 0.7, ship).rotation.x = -Math.PI / 2 + 0.1;
   }
-  mesh(box(0.1, 0.8, 1.2), hull, 0, 0.75, -1.6, ship);
-  mesh(box(0.05, 0.6, 0.06), acc, 0, 0.8, -1.0, ship);
   g.userData.ship = ship;
   return g;
 }
@@ -1360,7 +1447,7 @@ function buildDecorDefs() {
   D.shell = { collide: 0, shadow: false, parts: [P(K(0.16, 0.12, 7), '#f0b0b8', { y: 0.05 })] };
   // Water sits slightly below the ground: the terrain is dug into a basin under it (see buildTerrain),
   // so you wade in at the shore and sink deeper towards the middle. depth is in metres.
-  const foam = r => P(new THREE.RingGeometry(r * 0.93, r, 40), '#e8f6ff', { y: -0.055, rx: -Math.PI / 2, opacity: 0.45 });
+  const foam = r => P(new THREE.RingGeometry(r * 0.975, r, 48), '#cfe4ea', { y: -0.055, rx: -Math.PI / 2, opacity: 0.2 });
   D.pond = { collide: 0, shadow: false, hazard: 'water', hazardRadius: 96, depth: 1.15, parts: [P(C(2.4, 2.4, 0.02, 28), '#3a7ab0', { y: -0.07, opacity: 0.62 }), foam(2.4)] };
   D.lake = { collide: 0, shadow: false, hazard: 'water', hazardRadius: 168, depth: 1.8, parts: [P(C(4.2, 4.2, 0.02, 40), '#2f6aa0', { y: -0.07, opacity: 0.65 }), foam(4.2),
     P(C(0.28, 0.28, 0.01, 8), '#4a8a3a', { x: 2.7, y: -0.05, z: 1.2 }), P(C(0.22, 0.22, 0.01, 8), '#5a9a44', { x: -1.8, y: -0.05, z: 2.8 }), P(C(0.25, 0.25, 0.01, 8), '#4a8a3a', { x: 0.6, y: -0.05, z: -3.2 })] };

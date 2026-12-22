@@ -271,12 +271,12 @@ function nightAmount() {
 const isNight = () => nightAmount() >= 0.5;
 
 function clockLabel() {
-  if (G.planet.alwaysNight) return '🌑 Eternal night';
+  if (G.planet.alwaysNight) return 'Eternal night';
   const c = G.clock % DAY_CYCLE.length;
-  if (c < DAY_CYCLE.duskStart) return `☀️ Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
-  if (c < DAY_CYCLE.nightStart) return '🌇 Dusk';
-  if (c < DAY_CYCLE.dawnStart) return `🌙 Night · dawn in ${Math.ceil(DAY_CYCLE.dawnStart - c)}s`;
-  return '🌅 Dawn';
+  if (c < DAY_CYCLE.duskStart) return `Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
+  if (c < DAY_CYCLE.nightStart) return 'Dusk';
+  if (c < DAY_CYCLE.dawnStart) return `Night · dawn in ${Math.ceil(DAY_CYCLE.dawnStart - c)}s`;
+  return 'Dawn';
 }
 
 function updateDayNight(dt) {
@@ -285,8 +285,8 @@ function updateDayNight(dt) {
   const night = isNight();
   if (night !== G.wasNight) {
     G.wasNight = night;
-    if (night) banner('🌙 Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
-    else banner('☀️ Dawn breaks', 'The night creatures burn away in the sunlight');
+    if (night) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
+    else banner('Dawn breaks', 'The night creatures burn away in the sunlight');
   }
   if (nightAmount() < 0.3) {
     for (const e of G.enemies) {
@@ -444,8 +444,6 @@ function updatePauseButton() {
   const busy = !menu && (G.paused || G.dialogue || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || (G.warping && !G.flight));
   b.disabled = !!busy;
   b.classList.toggle('paused', menu);
-  const label = menu ? '▶ Play' : '⏸ Pause';
-  if (b.textContent !== label) b.textContent = label;
 }
 
 // ---------- Lifecycle ----------
@@ -475,7 +473,7 @@ function startGame(prog) {
   R.cam.yaw = -Math.PI / 2;
   R.particles.length = 0;
   R.floaters.length = 0;
-  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.prologue = null; G.lessons = {};
+  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.lessons = {};
   if (G.title) closeTitle();
   loadPlanet(prog.planet);
   showScreen('hud');

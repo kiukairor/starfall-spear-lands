@@ -210,6 +210,41 @@ async function loadHumans() {
   }
 }
 
+// ---------- Capes ----------
+// Gathered at the shoulders, folds opening towards the hem; the vertex shader makes it hang, sway and stream.
+const CAPE = { capeTime: { value: 0 }, capeRun: { value: 0 } };
+const CAPE_MATS = {};
+function capeGeometry() {
+  return geo('realcape', () => {
+    const nx = 22, ny = 16, g = new THREE.PlaneGeometry(1, 1, nx, ny), ps = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < ps.count; i++) {
+      const u = uv.getX(i) * 2 - 1, t = 1 - uv.getY(i);
+      const half = 0.21 + 0.15 * Math.sqrt(t) + 0.06 * t;              // width
+      const wrap = u * (1.15 - 0.45 * t);                               // curls round the shoulders
+      const fold = Math.cos(u * 10.5 + 0.6 * Math.sin(t * 2)) * (0.012 + 0.034 * t);
+      ps.setXYZ(i, Math.sin(wrap) / Math.sin(1.15 - 0.45 * t) * half, -t * (1.12 + 0.05 * Math.cos(u * 3)), Math.cos(wrap) * -0.1 + 0.07 * u * u - fold - t * 0.06);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
+function capeMaterial(color) {
+  if (CAPE_MATS[color]) return CAPE_MATS[color];
+  const m = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.82 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, CAPE);
+    sh.vertexShader = 'uniform float capeTime, capeRun;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      vec3 transformed = position;
+      float ct = clamp(-position.y / 1.15, 0.0, 1.0);
+      float wave = sin(capeTime * (2.1 + capeRun * 7.0) - ct * 4.5 + position.x * 5.0);
+      transformed.z -= pow(ct, 1.4) * (0.04 + capeRun * 0.62) + wave * ct * (0.028 + capeRun * 0.075);
+      transformed.y += pow(ct, 2.0) * capeRun * 0.3;
+      transformed.x += sin(capeTime * 1.3 - ct * 3.0) * ct * 0.03;`);
+  };
+  m.customProgramCacheKey = () => 'cape';
+  return (CAPE_MATS[color] = m);
+}
+
 // ---------- Sockets: where hair, hats, weapons and capes attach ----------
 
 // Each socket: the bone it follows, and its position and rotation relative to that bone.
@@ -581,10 +616,8 @@ function makeRealHuman(o, figure) {
     addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
   }
   if (o.cape) {
-    const cg = geo('realcape', () => { const g = new THREE.PlaneGeometry(0.42, 1.0, 6, 8); const ps = g.attributes.position;
-      for (let i = 0; i < ps.count; i++) { const t = (0.5 - ps.getY(i)) / 1.0; ps.setX(i, ps.getX(i) * (1 + t * 0.4)); ps.setZ(i, -t * 0.16 - Math.cos(ps.getX(i) * 14) * 0.012); }
-      g.translate(0, -0.5, 0); g.computeVertexNormals(); return g; });
-    const cape = mesh(cg, mat(o.cape, { side: THREE.DoubleSide, rough: 0.85, tex: 'cloth' }), 0, base.sockets.chest.shoulderY * k / s, -0.13, sockets.chest);
+    const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, base.sockets.chest.shoulderY * k / s, -0.1, sockets.chest);
+    cape.frustumCulled = false;
     cape.castShadow = true;
   }
   const grip = new THREE.Group(); // classic enemy weapons point along +Z
