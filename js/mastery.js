@@ -60,7 +60,8 @@ function crackBoss(e) {
 function bladeSkill(e, w, counter) {
   let k = 1 + 0.03 * embers();
   if (e.brokenT > 0) k *= 1.5;
-  if (!challenge().reads || !w.id || w.riposte || w.id === 'deflect') return k;
+  if (e.shieldUp && !e.brokenT && w.id !== 'deflect' && !w.riposte && !counter) k *= wardOff(e);
+  if (!challenge().reads || !w.id || w.riposte || w.id === 'deflect' || G.prog.hotbar.filter(Boolean).length < 2) return k; // with one weapon there is nothing to change to
   const r = G.read && G.time - G.read.at < 7 ? G.read : (G.read = { id: w.id, n: 0 });
   r.at = G.time;
   if (counter) { r.n = 0; return k; }
@@ -101,7 +102,7 @@ function updateEchoes(dt) {
       for (const [w, h, x, z, lean, turn] of [[0.62, 2.3, 0, 0, 0.05, 0.3], [0.44, 1.3, -0.62, 0.22, 0.22, 0.9], [0.36, 0.8, 0.55, 0.3, -0.3, 1.7]]) { const m = mesh(geo(`echo-stone${h}`, () => { const q = new THREE.CylinderGeometry(w * 0.42, w * 0.72, h, 6, 5); const v = q.attributes.position; for (let i = 0; i < v.count; i++) { const n = Math.sin(v.getY(i) * 5 + Math.atan2(v.getZ(i), v.getX(i)) * 3) * 0.07; v.setX(i, v.getX(i) * (1 + n)); v.setZ(i, v.getZ(i) * (0.62 + n)); } q.computeVertexNormals(); return q; }), stone, x, h * 0.42, z, g); m.rotation.set(0.05, turn, lean); m.castShadow = m.receiveShadow = true; }
       const eye = mesh(new THREE.OctahedronGeometry(0.16), neon(done ? '#ffe2a0' : '#ff6a4a'), 0, 1.55, 0.3, g); eye.userData.eye = true;
       glow(done ? '#ffe2a0' : '#ff6a4a', 1.5, 0, 1.55, 0.36, g, 0.5);
-      g.position.set(q.x / PX, hillAt(q.x / PX, q.y / PX), q.y / PX); R.world.add(g); R.echo = g;
+      g.position.set(q.x / PX, 0, q.y / PX); R.world.add(g); R.echo = g;
     }
   }
   if (R.echo) R.echo.visible = !G.trial;
@@ -131,17 +132,43 @@ function echoBeaten(e) {
 
 // ---------- The last fight ----------
 
-// Sera lives: she strafes Voss while you fight. Sera is gone: so is his shield.
+// Sera lives: Voss still has his shield, and only her guns can open it. You hold out until she comes, then strike. Sera is
+// gone: so is the shield, and you fight him alone. A riposte goes through it either way.
+const WARD_OPEN = () => challenge() === CHALLENGE.gentle ? 10 : 7.5;
+function wardOff(e) {
+  if (R.ward) R.ward.hit = 1;
+  if ((e.wardT || 0) < G.time) { e.wardT = G.time + 1.4; floater(e.x, e.y, 'SHIELD', '#9fd4ff', bodyHeight(e) * 0.8, 'word'); sfx('parry', 0.7); }
+  lesson('ward', 'His shield eats most of it. Stay alive until Sera breaks it', 5);
+  return challenge() === CHALLENGE.gentle ? 0.45 : 0.28;
+}
+function updateWard(dt) {
+  const e = G.enemies.find(q => q.seraT !== undefined && !q.dead);
+  let W = R.ward;
+  if (!e || (W && W.m.parent !== R.world)) { if (W) { R.world.remove(W.m); W.m.geometry.dispose(); W.m.material.dispose(); R.ward = null; } if (!e) return; W = null; }
+  if (!W) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME, k: { value: 0 }, hit: { value: 0 } },
+      vertexShader: 'varying vec3 vP, vN, vV; void main() { vP = position; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
+      fragmentShader: 'uniform float T, k, hit; varying vec3 vP, vN, vV; ' + HZ_NOISE + ' void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2), n = n2(vP.xy * 5.0 + vec2(T * 0.6, -T)) * 0.6 + n2(vP.zy * 11.0 + T) * 0.4, l = smoothstep(0.06, 0.0, abs(n - 0.5)); float torn = smoothstep(k * 1.25 - 0.1, k * 1.25 - 0.3, n); if (k < 0.01) discard; vec3 c = mix(vec3(0.22, 0.5, 1.0), vec3(0.9, 0.95, 1.0), hit * 0.7 + l * 0.3); gl_FragColor = vec4(c * (f * 0.75 + l * (0.2 + hit * 0.7) + hit * 0.18 + 0.03) * torn, 1.0); }' }));
+    R.world.add(m); W = R.ward = { m, k: 0, hit: 0 };
+  }
+  e.openT = Math.max(0, (e.openT || 0) - dt); e.shieldUp = e.openT <= 0 && e.spawnT <= 0;
+  if (!e.shieldUp && e.wasUp) { sfx('boom', 0.8); shockwave(e.x, e.y, 0.9); sparks(e.x, e.y, '#9fd4ff', 50, 1.4, 0, 0, 1.9); floater(e.x, e.y, 'NOW', '#ffe2a0', bodyHeight(e) * 0.9, 'word'); }
+  if (e.shieldUp && e.wasUp === false) sfx('warp', 0.35);
+  e.wasUp = e.shieldUp;
+  W.k += ((e.shieldUp ? 1 : 0) - W.k) * Math.min(1, dt * (e.shieldUp ? 3 : 9)); W.hit = Math.max(0, W.hit - dt * 4);
+  const h = bodyHeight(e), x = e.x / PX, z = e.y / PX; W.m.position.set(x, hillAt(x, z) + h * 0.5, z); W.m.scale.set(h * 0.72, h * 0.66, h * 0.72);
+  W.m.material.uniforms.k.value = W.k; W.m.material.uniforms.hit.value = W.hit;
+}
 function vossArrives(e) {
   if (G.trial || e.type.id !== 'admiral_voss' || !spaceLog().seen.blacksun) return;
   if (seraLost()) { e.maxHp = Math.round(e.maxHp * 0.7); e.hp = Math.min(e.hp, e.maxHp); e.unshielded = true; }
-  else e.seraT = 9;
+  else e.seraT = 6;
 }
 function updateSera(dt) {
   const e = G.enemies.find(q => q.storyBoss && !q.echo && !q.dead && q.type.id === 'admiral_voss'), S = R.sera;
   if (e && !e.metSera) { e.metSera = true; vossArrives(e); if (e.unshielded) setTimeout(() => toast('ARIA: "No shield. That is her doing, {name}. Make it count."'.replace('{name}', G.prog.avatar.name), '#9ff4ff'), 5200); }
   if (e && e.seraT !== undefined && !S && e.spawnT <= 0 && !G.cine && (e.seraT -= dt) < 0) {
-    e.seraT = 17; const p = G.player, a = Math.atan2(p.y - e.y, p.x - e.x) + rand(-0.35, 0.35); // out of the sky behind him, over your head
+    e.seraT = WARD_OPEN() + 8.5; const p = G.player, a = Math.atan2(p.y - e.y, p.x - e.x) + rand(-0.35, 0.35); // out of the sky behind him, over your head
     const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, '#7a3148'); m.scale.setScalar(1.5); glow('#ff6f8f', 3.4, 0, -0.1, -1.7, m, 0.9); m.castShadow = true; R.world.add(m);
     R.sera = { m, a, t: 0, e, hit: 0 }; sfx('warp', 0.5);
     toast(pick(['Sera: "Heads down!"', 'Sera: "This one is for the apple trees."', 'Sera: "On your left, wingmate."', 'Sera: "Admiral! Remember me?"']), '#ff9ab0');
@@ -153,11 +180,11 @@ function updateSera(dt) {
     S.hit = 0.07; const o = rand(-60, 60), bx = S.e.x + Math.cos(S.a) * (k - 0.5) * 700 + o * Math.sin(S.a), by = S.e.y + Math.sin(S.a) * (k - 0.5) * 700 - o * Math.cos(S.a);
     sparks(bx, by, '#ff9ab0', 16, 0.4, 0, 0, 1.5); scorch(bx, by, 26); flashLight(bx, by, '#ff9ab0', 5); shakeCamera(7); sfx('elaser', 0.5);
   }
-  if (k > 0.5 && !S.done && !S.e.dead) { S.done = true; const e2 = S.e; if (!e2.invuln) { damageEnemy(e2, { id: 'deflect', damage: e2.maxHp * 0.035, knockback: 0 }, Math.cos(S.a), Math.sin(S.a)); if (!e2.dead) { e2.cast = null; e2.windT = 0; e2.recT = Math.max(e2.recT || 0, 1.8); G.telegraphs = G.telegraphs.filter(t => t.owner !== e2); } } }
+  if (k > 0.5 && !S.done && !S.e.dead) { S.done = true; const e2 = S.e; if (!e2.invuln) { e2.openT = WARD_OPEN(); damageEnemy(e2, { id: 'deflect', damage: e2.maxHp * 0.02, knockback: 0 }, Math.cos(S.a), Math.sin(S.a)); if (!e2.dead) { e2.cast = null; e2.windT = 0; e2.recT = Math.max(e2.recT || 0, 1.8); G.telegraphs = G.telegraphs.filter(t => t.owner !== e2); } } }
   if (k > 1) { R.world.remove(S.m); S.m.material.dispose(); R.sera = null; }
 }
 
 function updateMastery(dt) {
   for (const e of G.enemies) if (e.brokenT > 0) { e.brokenT -= dt; if (Math.random() < 0.3) sparks(e.x + rand(-e.r, e.r), e.y + rand(-e.r, e.r), '#ffe2a0', 2, bodyHeight(e) * 0.7); }
-  updateFlicker(dt); updateEchoes(dt); updateSera(dt);
+  updateFlicker(dt); updateEchoes(dt); updateSera(dt); updateWard(dt);
 }

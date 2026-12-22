@@ -11,7 +11,7 @@ Object.assign(WEAPONS, {
   haulers_lance: { cls: 'spear', name: 'Hauler\'s Lance', tier: 2, price: 420, space: true, damage: 26, reach: 105, width: 18, cooldown: 0.44, knockback: 330, shaft: '#b86a2a', tip: '#ffe2a8', glow: '#ffb35c', desc: 'A docking hook made into a lance by the crew of the Long Patience. It hits like a freighter.' },
   magpie_feathers: { cls: 'daggers', name: 'Magpie Feathers', tier: 3, price: 760, space: true, damage: 14, reach: 78, arc: 1.8, cooldown: 0.19, knockback: 130, lifesteal: 0.05, blade: '#ffd0dc', glow: '#ff4a72', desc: 'Two black and red throwing knives that give back a little of the life they take.' },
   carrion_breaker: { cls: 'hammer', name: 'Carrion Breaker', tier: 4, price: 1150, space: true, damage: 50, reach: 74, aoe: 108, cooldown: 0.82, knockback: 500, stun: 0.9, head: '#6a4a44', glow: '#ff8a3a', desc: 'A piece of the frigate Carrion, still hot. The ground remembers every blow.' },
-  dawnbreaker: { cls: 'blade', name: 'Dawnbreaker', tier: 6, price: 2100, space: true, damage: 60, reach: 108, arc: 2.5, cooldown: 0.34, knockback: 280, burn: 12, dayBonus: 0.3, blade: '#ffe9b0', glow: '#ffb040', desc: 'Forged from the heart of the Black Sun. Magpie had both your names cut into the grip.' },
+  dawnbreaker: { cls: 'blade', name: 'Dawnbreaker', tier: 6, price: 2100, space: true, damage: 60, reach: 108, arc: 2.5, cooldown: 0.34, knockback: 280, burn: 12, dayBonus: 0.3, blade: '#ffe9b0', glow: '#ffb040', desc: 'It was in your hold when you landed. Two names are cut into the grip: yours and Sera\'s.' },
 });
 for (const id in WEAPONS) WEAPONS[id].id = id;
 
@@ -21,8 +21,8 @@ const SPACE_STORY = [
   { id: 'spark', planet: 'glacius', title: 'Something Shiny', reward: 'comet_pistol', pay: 120,
     missed: 'A Syndicate pilot called Magpie came to look at the Lumen, and left in a hurry.',
     legs: [
-      { k: 'launch', radio: [['aria', 'Nine thousand years on the ground. Hold on, {name}. I have missed this.'], ['tobi', 'It flies! It really flies! Steer with the mouse or the keys, and hold fire when you see red!']] },
-      { k: 'foes', n: 4, text: 'Shoot down the raiders', radio: [['aria', 'Syndicate raiders in the belt. The guns are yours. Hold the button down, I will help you aim.']], win: [['aria', 'All clear. Fly close to what they dropped, I will pull it in.'], ['aria', 'One more contact. Fast, and alone.']] },
+      { k: 'launch', teach: true, radio: [['aria', 'Nine thousand years on the ground. Hold on, {name}. I have missed this.'], ['tobi', 'It flies! It really flies! Steer with the mouse or the keys. See red? Hold the button and shoot!']] },
+      { k: 'foes', n: 4, text: 'Shoot down the raiders', radio: [['aria', 'Syndicate raiders in the belt. The guns are yours. Hold the mouse button or Space, and I will help you aim.']], win: [['aria', 'All clear. Fly close to what they dropped, I will pull it in.'], ['aria', 'One more contact. Fast, and alone.']] },
       { k: 'rival', hp: 760, goal: true, text: 'Drive Magpie away', radio: [['magpie', 'So that is the ship the Admiral dreams about. Shiny. I collect shiny things.'], ['magpie', 'They call me Magpie. Hold still, colonist. I am only looking.']], half: [['magpie', 'Oh! It bites.']],
         win: [['magpie', 'Fine, fine! Keep it polished for me. I will be back for the keys.'], ['aria', 'She dropped something. And she was not trying to win, {name}. She was measuring us.']], lose: [['magpie', 'Too slow, farmer. See you around.'], ['aria', 'She is gone. We will meet her again, I am sure of it.']] },
       { k: 'approach' }] },
@@ -48,7 +48,7 @@ const SPACE_STORY = [
       { k: 'launch', radio: [['aria', 'I have been reading Captain Raxa\'s files. There is a recording about Calder\'s Rest. Magpie has to hear it.'], ['aria', 'The frigate Carrion is blocking every channel. Break its reactors and I can broadcast.']] },
       { k: 'foes', n: 4, ace: true, text: 'Break through the escort', radio: [['aria', 'Four raiders and an ace, the gold one. Aces carry good weapons.']] },
       { k: 'frigate', cores: 3, hp: 420, goal: true, name: 'Carrion', text: 'Break the three reactors of the Carrion', radio: [['magpie', 'Turn back. The Carrion is my home ship. I will not go easy on you.'], ['aria', 'She has not fired a single shot at us yet.']],
-        win: [['voss', '"Calder\'s Rest refused to pay. Burn it. And leave some Free Colonies wreckage for the survivors to find."'], ['magpie', '... Turn it off.'], ['magpie', 'My brother was on Calder\'s Rest.'], ['aria', 'She has cut the channel. Give her time.']], lose: [['aria', 'The Carrion is turning away. I can still send the recording, but only a part of it.'], ['voss', '"Calder\'s Rest refused to pay. Burn it."'], ['magpie', '... That was his voice.']] },
+        win: [['voss', '"Calder\'s Rest will not pay. Burn it. Leave Free Colony wrecks behind. Let them take the blame."'], ['magpie', '... Turn it off.'], ['magpie', 'My brother was on Calder\'s Rest.'], ['aria', 'She has cut the channel. Give her time.']], lose: [['aria', 'The Carrion is turning away. I can still send the recording, but only a part of it.'], ['voss', '"Calder\'s Rest will not pay. Burn it."'], ['magpie', '... That was his voice.']] },
       { k: 'approach' }] },
   { id: 'blacksun', planet: 'pyra', title: 'Black Sun', reward: 'dawnbreaker', pay: 700,
     missed: 'The Free Colonies fought the dreadnought Black Sun, and Magpie changed sides. Her name is Sera.',
@@ -57,7 +57,7 @@ const SPACE_STORY = [
       { k: 'foes', n: 6, ace: true, text: 'Clear a way through the fighters', radio: [['voss', 'One ship. They send one ship.'], ['ilse', 'Count again, Admiral. Free Colonies, with me!']], allies: 4, win: [['brann', 'Glacius wing here. Go for the big one, we will keep the small ones busy!']] },
       { k: 'frigate', cores: 5, hp: 420, big: true, lock: 3, goal: true, secs: 130, name: 'Black Sun', text: 'Break the reactors of the Black Sun', radio: [['zara', 'I sold them that ship. The reactors are the glowing bits. You are welcome.']],
         locked: [['aria', 'It has closed a shield around the last reactors. Our guns cannot get through!'], ['magpie', 'Hold still, Admiral. I am only looking.'], ['magpie', 'The shield is down! Two left, {name}. Together!']],
-        choice: true, win: [['voss', 'Magpie! You will burn for this, you ungrateful...'], ['magpie', 'My name is Sera. And that was for Calder\'s Rest.'], ['aria', 'The heart of that ship is still burning, {name}. Voss draws his shield from it.'], ['magpie', 'Then somebody has to fly in and put it out. I know the way. I grew up on ships like this.'], ['aria', 'Sera, there will be no time to fly out again.'], ['magpie', 'I know. Your call, {name}. I never had a wingmate to ask before.']], lose: [['ilse', 'The Black Sun is running! Not a clean win, but the way to Pyra is open.'], ['magpie', 'My name is Sera. I will chase him. You finish Voss.']] },
+        choice: true, win: [['voss', 'Magpie! You will burn for this, you ungrateful...'], ['magpie', 'My name is Sera. And that was for Calder\'s Rest.'], ['aria', 'The heart of that ship is still burning, {name}. Voss draws his shield from it.'], ['magpie', 'Then somebody has to fly in and put it out. I know the way. I grew up on ships like this.'], ['aria', 'Sera, there will be no time to fly out again.'], ['magpie', 'I know. Your call, {name}. I never had a wingmate to ask before.']], lose: [['ilse', 'The Black Sun is running! Not a clean win, but the way to Pyra is open.'], ['magpie', 'My name is Sera. I will hunt his ship. You go and get him.']] },
       { k: 'approach' }] },
 ];
 // Short trips on roads you know: a new word each time, in turn.
@@ -79,11 +79,27 @@ const seraHome = () => { const l = spaceLog(); return !!l.seen.blacksun && l.ser
 const seraLost = () => spaceLog().sera === 'lost';
 const SERA_RUN = 8.5;
 function openChoice(F) {
-  F.choice = { t: 0, pick: '' };
+  F.choice = { t: 0, pick: '', hold: 0, press: '' };
+  for (const e of F.foes) { F.rel.remove(e.m); e.m.material.dispose(); } F.foes = []; F.shots = [];
   F.allies = F.allies.filter(a => a.sera || (F.rel.remove(a.m), false)); // the wings are off chasing the last fighters: only the two of you
   F.sinceHush = true; stopMusic(); G.hush = true; AIM.fire = false; input.keys.clear();
   const el = $('flight-choice'); el.classList.remove('hidden', 'picked');
-  for (const b of el.querySelectorAll('button')) { b.onclick = () => chooseSera(b.dataset.pick); b.classList.remove('on'); }
+  for (const b of el.querySelectorAll('button')) {
+    b.classList.remove('on'); b.style.setProperty('--h', 0);
+    b.onpointerdown = () => { if (F.choice) F.choice.press = b.dataset.pick; };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (F.choice) F.choice.press = ''; };
+  }
+}
+// An answer has to be held for a moment: nobody decides this with the key they were steering with. There is no clock.
+const CHOICE_HOLD = 0.9;
+function holdChoice(F, dt) {
+  const C = F.choice, key = held('a', 'arrowleft') ? 'lost' : held('d', 'arrowright') ? 'home' : '';
+  if (!key) C.free = true; // whatever was down when the question came up does not count
+  const want = C.t < 1 ? '' : C.press || (C.free ? key : '');
+  if (want && want === C.want) C.hold += dt; else { C.hold = 0; C.want = want; if (want) sfx('ui'); }
+  for (const b of $('flight-choice').querySelectorAll('button')) b.style.setProperty('--h', b.dataset.pick === want ? clamp(C.hold / CHOICE_HOLD, 0, 1) : 0);
+  if (C.hold >= CHOICE_HOLD) chooseSera(want);
+  else if (C.t > 24 && !C.nudged) { C.nudged = true; radio(F, [['magpie', 'No hurry. It is only a dreadnought.']]); }
 }
 function chooseSera(pick) {
   const F = G.flight, C = F && F.choice;
@@ -106,12 +122,14 @@ function sceneCamera(F, dt, pos, look, k) {
 }
 // The heart of a dreadnought going out: light first, then a ring that crosses the whole sky, and no sound at all.
 function heartOut(F, x, y, z) {
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const ring = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 1 }, T: SC_TIME },
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float k, T; varying vec2 vP; ' + HZ_NOISE + ' void main() { float r = length(vP), a = atan(vP.y, vP.x), n = 0.65 + 0.7 * n2(vec2(a * 6.0, r * 5.0 - T * 0.8)); float b = pow(smoothstep(0.25, 0.97, r), 3.0) * smoothstep(1.0, 0.965, r); gl_FragColor = vec4((vec3(1.0, 0.62, 0.32) + vec3(0.5, 0.55, 0.6) * pow(b, 3.0)) * b * n * k * 1.5, 1.0); }' }));
   const core = glow('#fff0d8', 10, x, y, z, F.rel, 1); ring.position.set(x, y, z); ring.rotation.set(-1.25, 0.25, 0); F.rel.add(ring); F.heart = { ring, core, t: 0 }; F.white = 1.15;
 }
 function updateHeart(F, dt) {
   const H = F.heart; if (!H) return;
-  H.t += dt; const k = 1 - Math.exp(-H.t * 0.9); H.ring.scale.setScalar(6 + k * 230); H.ring.material.opacity = Math.max(0, 0.9 - H.t * 0.2); H.core.scale.setScalar(150 * Math.exp(-H.t * 0.55) + 6 + Math.sin(H.t * 9)); H.core.material.opacity = Math.max(0, 1 - H.t * 0.13);
+  H.t += dt; const k = 1 - Math.exp(-H.t * 0.9); H.ring.scale.setScalar(6 + k * 230); H.ring.material.uniforms.k.value = Math.max(0, 1 - H.t * 0.16); H.core.scale.setScalar(150 * Math.exp(-H.t * 0.55) + 6 + Math.sin(H.t * 9)); H.core.material.opacity = Math.max(0, 1 - H.t * 0.13);
   if (H.t > 8) { F.rel.remove(H.ring); F.rel.remove(H.core); F.heart = null; }
 }
 // Runs while the wreck of the Black Sun hangs there: the question, her last flight, and what comes after it.
@@ -123,7 +141,7 @@ function updateChoice(F, dt) {
     f.heart.position.set(f.x, f.y, f.z - 3); f.heart.scale.setScalar(C.in ? Math.max(0, 1 - (C.t - C.at) / 1.6) * 34 : 26 + 12 * Math.pow(Math.abs(Math.sin(C.t * 1.5)), 5));
     if (Math.random() < 0.6) flightFx(F, f.x + rand(-26, 26), f.y + rand(-4, 6), f.z - 6 + rand(-6, 6), Math.random() < 0.5 ? '#ff8a3a' : '#7a4a3a', 1, 2, 3.4, 1.6);
   }
-  if (!C.pick) { if (C.t > 25) chooseSera('home'); return false; }
+  if (!C.pick) { holdChoice(F, dt); return false; }
   if (C.pick === 'home') { if (f) { f.hold = false; F.rel.remove(f.heart); } if (!C.told) { C.told = true; G.hush = false; } return !radioBusy(F) && !F.frigate; }
   if (a && f && !C.in) { // she comes past your wing and gets smaller
     if (!a.aim) { a.aim = f; a.goT = 0; a.from = new THREE.Vector3(F.x + 1, F.y + 3, -16); sfx('warp', 0.4); }
@@ -176,7 +194,7 @@ function updateRadio(F, dt) {
   if (!l) { if (A.line) { A.line = null; el.classList.remove('on'); } return; }
   const c = CHARACTERS[l[0]];
   Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 });
-  A.t = 1.7 + A.text.length * 0.052;
+  A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle ? 1.35 : 1); // time to read it, whoever is reading
   el.style.setProperty('--who', c.color);
   setText($('radio-who'), c.name);
   setText($('radio-text'), '');
@@ -204,7 +222,7 @@ function spawnAce(F, weapon) {
   spawnFoes(F, 1);
   const e = F.foes[F.foes.length - 1];
   tintShip(e.m, '#e0a83c'); e.m.scale.setScalar(2.1);
-  e.hp = e.maxHp = Math.round(260 * dial('hp')); e.r = 4; e.ace = true; e.name = weapon ? 'Ace' : 'Ace'; e.carry = weapon; e.fl.material = e.fl.material.clone(); e.fl.material.color.set('#ffd86a');
+  e.hp = e.maxHp = Math.round(260 * dial('hp')); e.r = 4; e.ace = true; e.name = 'Ace'; e.carry = weapon; e.fl.material = e.fl.material.clone(); e.fl.material.color.set('#ffd86a');
 }
 // The Long Patience: a spine with six containers, an engine block and a small bridge.
 function makeFreighter() {
@@ -243,7 +261,7 @@ function spawnAllies(F, n, sera) {
     const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, sera ? '#7a3148' : ['#9fc0e8', '#e8d8b0', '#a8d8b0', '#e8a888'][i % 4]); m.scale.setScalar(sera ? 2.1 : 1.8);
     const fl = glow(sera ? '#ff6f8f' : '#7ac8ff', 3.8, 0, -0.1, -1.7, m, 0.85), s = i % 2 ? 1 : -1;
     F.rel.add(m);
-    F.allies.push({ m, fl, sera, x: s * (30 + i * 6), y: 14 + i * 3, z: -70 - i * 16, ph: i * 1.7, side: s, slot: 34 + i * 13, fire: 1 + i * 0.4, t: 0 });
+    F.allies.push({ m, fl, sera, x: s * (30 + i * 6), y: 14 + i * 3, z: -70 - i * 16, ph: i * 1.7, side: s, slot: 34 + i * 13, fire: 1 + i * 0.4, burst: 0, t: 0 });
   }
 }
 
@@ -307,8 +325,8 @@ function goalCount(F, L) {
   if (L.k === 'escort') return `Wave ${Math.max(1, F.wave)} / ${L.waves}`;
   return '';
 }
-const LEG_SECS = { launch: 5.6, foes: 60, rival: 75, escort: 90, jammers: 80, frigate: 95, approach: 6.4 };
-const legSecs = L => (L.secs || LEG_SECS[L.k]) * (challenge() === CHALLENGE.gentle && L.k !== 'launch' && L.k !== 'approach' ? 1.35 : 1);
+const LEG_SECS = { launch: 6.4, foes: 60, rival: 75, escort: 90, jammers: 80, frigate: 95, approach: 6.4 };
+const legSecs = L => (L.secs || LEG_SECS[L.k]) * (challenge() === CHALLENGE.gentle && L.k !== 'launch' && L.k !== 'approach' ? 1.6 : 1);
 
 // Runs every frame: true when the leg is over.
 function updateLeg(F, L, dt) {
@@ -317,7 +335,7 @@ function updateLeg(F, L, dt) {
   if (L.k === 'approach') return late;
   if (F.verdict === 'win' && L.choice && !(F.choice && F.choice.over)) {
     if (!F.choice) { F.askT = !radioBusy(F) && !F.loot.length ? (F.askT || 0) + dt : 0; if (F.askT > 2.4) openChoice(F); return false; }
-    if (updateChoice(F, dt)) F.choice.over = true;
+    if (updateChoice(F, dt)) { F.choice.over = true; givePromised(F); }
     return false;
   }
   if (F.verdict) return !radioBusy(F) && !F.loot.length && (F.endT -= dt) < 0;
@@ -348,12 +366,18 @@ function updateLeg(F, L, dt) {
   radio(F, win ? L.win : L.lose, true);
   return false;
 }
+// The Dawnbreaker comes with the end of the scene, or at the latest when the flight is over.
+function givePromised(F) {
+  if (!F.promised) return;
+  const id = F.promised; F.promised = null; spaceLog().won[F.ep.id] = true; winWeapon(F, id); saveGame();
+}
 function endGoal(F, win) {
   F.won = win;
   const ep = F.ep || F.owed;
   if (!ep) return;
   if (F.ep) spaceLog().seen[F.ep.id] = true;
-  if (win) {
+  if (win && F.plan[F.stage].choice) { payFlight(F, ep.pay); F.promised = ep.reward; } // hers to give, after the question
+  else if (win) {
     spaceLog().won[ep.id] = true;
     if (F.ep) { payFlight(F, ep.pay); dropLoot(F, F.x + rand(-6, 6), F.y + 5, 60, 10, ep.reward); }
     sfx('quest');
@@ -376,13 +400,13 @@ function flyRival(F, e, dt) {
 }
 function flyAllies(F, dt) {
   for (const a of F.allies) {
-    a.t += dt; const tx = a.side * (13 + (a.slot % 9)) + Math.sin(a.t * 0.8 + a.ph) * 6, ty = 3 + Math.cos(a.t * 0.9 + a.ph) * 6 + (a.slot % 5), tz = a.slot + Math.sin(a.t * 0.6 + a.ph) * 14;
+    a.t += dt; const calm = F.choice && !F.choice.over ? 0.12 : 1, tx = a.side * (13 + (a.slot % 9)) + Math.sin(a.t * 0.8 + a.ph) * 6 * calm, ty = 3 + Math.cos(a.t * 0.9 + a.ph) * 6 * calm + (a.slot % 5), tz = a.slot + Math.sin(a.t * 0.6 + a.ph) * 14 * calm;
     if (a.aim) { a.goT += dt; const w = Math.pow(clamp(a.goT / SERA_RUN, 0, 1), 1.25), ox2 = a.x, oy2 = a.y; a.x = mix(a.from.x, a.aim.x, w); a.y = mix(a.from.y, a.aim.y - 1, w) + Math.sin(w * Math.PI) * 4; a.z = mix(a.from.z, a.aim.z - 4, w); a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(-(a.y - oy2) * 0.4, 0, -(a.x - ox2) * 1.2 + Math.sin(a.goT * 0.9) * 0.12); a.m.visible = w < 1; a.fl.scale.setScalar((4 + Math.random()) * (1 + w * 1.4)); if (w < 1) flightFx(F, a.x, a.y, a.z - 4, '#ff9ab0', 2, 0.6, 1.5 + w, 2.6); continue; }
     const ox = a.x; a.x += clamp((tx - a.x) * 1.2, -30, 30) * dt; a.y += clamp((ty - a.y) * 1.2, -24, 24) * dt; a.z += clamp((tz - a.z) * 1.1, -60, 80) * dt;
     a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(0, 0, clamp(-(a.x - ox) / Math.max(dt, 0.001) * 0.03, -1, 1)); a.fl.scale.setScalar(3.2 + Math.random());
     a.fire -= dt;
     const foes = F.foes.filter(e => !e.flee && e.t > 0), t = foes[Math.floor(a.t * 0.5 + a.ph) % (foes.length || 1)] || (F.frigate && !F.frigate.dead ? F.frigate.cores.find(c => c.hp > 0) : null);
-    if (a.fire <= 0 && t) { a.fire = a.burst++ % 4 ? 0.12 : rand(0.8, 1.6); a.burst = a.burst || 1; posOf(t, fv[0]); fv[0].set(fv[0].x - a.x + rand(-3, 3), fv[0].y - a.y + rand(-3, 3), fv[0].z - a.z).normalize().multiplyScalar(300); F.shots.push({ x: a.x, y: a.y, z: a.z, vx: fv[0].x, vy: fv[0].y, vz: fv[0].z, t: 0.8, mine: true, ally: true, n: a.sera ? 5 : 3 }); }
+    if (a.fire <= 0 && t) { a.fire = ++a.burst % 4 ? 0.12 : rand(0.8, 1.6); posOf(t, fv[0]); fv[0].set(fv[0].x - a.x + rand(-3, 3), fv[0].y - a.y + rand(-3, 3), fv[0].z - a.z).normalize().multiplyScalar(300); F.shots.push({ x: a.x, y: a.y, z: a.z, vx: fv[0].x, vy: fv[0].y, vz: fv[0].z, t: 0.8, mine: true, ally: true, n: a.sera ? 5 : 3 }); }
   }
 }
 function updateSpace(F, dt) {
@@ -408,6 +432,7 @@ function updateSpace(F, dt) {
 function closeFlight(F, skipped) {
   const log = spaceLog();
   if (F.ep) { log.seen[F.ep.id] = true; }
+  givePromised(F);
   log.trips++; log.downed += F.kills;
   for (const l of F.loot) if (!l.done) { if (l.pay) { G.prog.gold += l.pay; F.earned += l.pay; } if (l.weapon && grantWeapon(l.weapon, false)) F.prizes.push(l.weapon); } // nothing already won is left behind
   G.flightLog = { title: F.ep ? F.ep.title : `Flight to ${F.to.name}`, ep: F.ep, part: F.ep ? SPACE_STORY.indexOf(F.ep) + 1 : 0, won: !!F.won, skipped, kills: F.kills, earned: F.earned, prizes: F.prizes, owed: SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]) };

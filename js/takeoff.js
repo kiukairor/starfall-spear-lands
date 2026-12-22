@@ -20,12 +20,12 @@ function takeOff(planetId, go) {
   if (!ship || !storyFlag('ship')) { go(); return; }
   buildSculpt('fighter');
   const known = (G.prog.flown || []).includes(planetId), pace = known ? 0.62 : 1;
-  const sx = root.position.x, sz = root.position.z, base = hillAt(sx, sz), T = { pos: new THREE.Vector3(sx, 1.2, sz), yaw: root.rotation.y, pitch: 0, roll: 0, v: 0, vx: 0, x: 0, puffT: 0 };
+  const sx = root.position.x, sz = root.position.z, base = hillAt(sx, sz), T = { pos: new THREE.Vector3(sx, base + 1.2, sz), yaw: root.rotation.y, pitch: 0, roll: 0, v: 0, vx: 0, x: 0, puffT: 0 };
   // Towards the middle of the land first, so that it rolls away underneath.
   const mid = WORLD.width / PX / 2, head = Math.atan2(mid - sx, mid - sz), fx = Math.sin(head), fz = Math.cos(head), rx = -fz, rz = fx, { view, far } = clearView(sx, sz), turn = T.yaw + Math.atan2(Math.sin(head - T.yaw), Math.cos(head - T.yaw)), yaw0 = T.yaw;
   // Towers of cloud around the way up, thicker and thicker.
   const clouds = new THREE.Group(), sprites = [], rnd = seededRandom(5), path = [];
-  { let y = 31, z = 0; for (let i = 0; i <= 100; i++) { const t = i / 100; path.push([y, z]); y += 0.074 * (9 + 28 * bez(clamp(t * 1.5, 0, 1))); z += 0.074 * (16 + 34 * t); } }
+  { let y = base + 31, z = 0; for (let i = 0; i <= 100; i++) { const t = i / 100; path.push([y, z]); y += 0.074 * (9 + 28 * bez(clamp(t * 1.5, 0, 1))); z += 0.074 * (16 + 34 * t); } }
   for (let i = 0; i < 90; i++) {
     const u = 0.16 + 0.84 * Math.sqrt((i + rnd()) / 90), [py, pz] = path[Math.min(100, Math.round(u * 100))], a = rnd() * TAU, r = (12 + rnd() * 50) * (1.25 - u * 0.75), low = rnd();
     const m = new THREE.SpriteMaterial({ map: smokeTexture(), color: new THREE.Color(1, 1, 1).lerp(R.skyColor, 0.12 + low * 0.3).multiplyScalar(2.3 - low * 0.7), transparent: true, opacity: 0, depthWrite: false, rotation: rnd() * TAU, fog: false }), s = new THREE.Sprite(m);
@@ -34,9 +34,9 @@ function takeOff(planetId, go) {
   clouds.visible = false; R.scene.add(clouds);
   const flames = [-1, 1].map(g => { const f = glow('#8fd4ff', 3, g * 1.12, -0.12, -3.9, ship, 0.95); return f; }), blast = glow('#bfe6ff', 9, 0, 0.4, 0, root, 0);
   const place = () => {
-    ship.position.set(T.pos.x - sx, T.pos.y, T.pos.z - sz).applyAxisAngle(TK.v.set(0, 1, 0), -root.rotation.y);
+    ship.position.set(T.pos.x - sx, T.pos.y - hillAt(T.pos.x, T.pos.z), T.pos.z - sz).applyAxisAngle(TK.v.set(0, 1, 0), -root.rotation.y);
     ship.rotation.set(T.pitch, T.yaw - root.rotation.y, T.roll, 'YXZ');
-    for (const f of flames) f.scale.setScalar(2.2 + T.v * 0.05 + Math.random() * 0.7);
+    for (const f of flames) f.scale.setScalar(2.4 + T.v * 0.016 + Math.random() * 0.5);
   };
   const dust = n => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = rand(60, 200); puff(sx * PX + Math.cos(a) * d, sz * PX + Math.sin(a) * d, '#d8ccb8', 0.3); } };
   G.aboard = T; AIM.lastMove = -1e9; stopMusic(); G.hush = true;
@@ -48,12 +48,12 @@ function takeOff(planetId, go) {
   playCine([
     // On the pad, at the height of a wheel: the engines spool up, the grass lies flat.
     { dur: D[0], fov: 40, start: () => { sfx('spool'); cloudWhite(0); },
-      tick: (t, dt) => { T.pos.y = 1.2 + bez(clamp((t - 0.55) / 0.45, 0, 1)) * 2.4 + Math.sin(G.time * 31) * 0.02 * t; T.v = t * 26; blast.material.opacity = 0.75 * t; R.shake = Math.max(R.shake, 5 * t); dust(t > 0.2 ? 3 : 0); place(); },
+      tick: (t, dt) => { T.pos.y = base + 1.2 + bez(clamp((t - 0.55) / 0.45, 0, 1)) * 2.4 + Math.sin(G.time * 31) * 0.02 * t; T.v = t * 26; blast.material.opacity = 0.75 * t; R.shake = Math.max(R.shake, 5 * t); dust(t > 0.2 ? 3 : 0); place(); },
       at: (t, pos, look) => { const a = view - t * 0.1, r = Math.min(far, 12.5) - t * 1.2; pos.set(sx + Math.cos(a) * r, base + 1.35, sz + Math.sin(a) * r); look.set(sx, base + 1.8 + t * 1.3, sz); } },
     // Up past the roofs. Everything you did down there gets small.
     { dur: D[1], fov: 50, start: () => { sfx('lift'); shakeCamera(12); ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = false; }); },
-      tick: (t, dt) => { const k = t * t; T.pos.y = 3.6 + k * 27; T.v = 26 + 40 * t; T.yaw = mix(yaw0, turn, bez(t)); T.pitch = -0.32 * bez(t); T.roll = Math.sin(t * Math.PI) * -0.16; T.pos.x = sx + fx * k * 9; T.pos.z = sz + fz * k * 9; blast.material.opacity = 0.75 * (1 - t); dust(t < 0.5 ? 3 : 0); place(); },
-      at: (t, pos, look) => { const v0 = Math.PI / 2 - (view - 0.1), end = v0 + Math.atan2(Math.sin(head + Math.PI - v0), Math.cos(head + Math.PI - v0)), a = mix(v0, end, bez(clamp(t * 1.3 - 0.3, 0, 1))), r = mix(Math.min(far, 12.5) - 1.2, 13, t); pos.set(T.pos.x + Math.sin(a) * r, base + mix(1.35, T.pos.y + 3.8, bez(clamp(t * 2.2, 0, 1))), T.pos.z + Math.cos(a) * r); look.set(T.pos.x + fx * 4 * t, T.pos.y + 0.6 - t * 1.4, T.pos.z + fz * 4 * t); } },
+      tick: (t, dt) => { const k = t * t; T.pos.y = base + 3.6 + k * 27; T.v = 26 + 40 * t; T.yaw = mix(yaw0, turn, bez(t)); T.pitch = -0.32 * bez(t); T.roll = Math.sin(t * Math.PI) * -0.16; T.pos.x = sx + fx * k * 9; T.pos.z = sz + fz * k * 9; blast.material.opacity = 0.75 * (1 - t); dust(t < 0.5 ? 3 : 0); place(); },
+      at: (t, pos, look) => { const v0 = Math.PI / 2 - (view - 0.1), end = v0 + Math.atan2(Math.sin(head + Math.PI - v0), Math.cos(head + Math.PI - v0)), a = mix(v0, end, bez(clamp(t * 1.3 - 0.3, 0, 1))), r = mix(Math.min(far, 12.5) - 1.2, 13, t); pos.set(T.pos.x + Math.sin(a) * r, mix(base + 1.35, T.pos.y + 3.8, bez(clamp(t * 2.2, 0, 1))), T.pos.z + Math.cos(a) * r); look.set(T.pos.x + fx * 4 * t, T.pos.y + 0.6 - t * 1.4, T.pos.z + fz * 4 * t); } },
     // Yours: bank left and right, through the towers of cloud, until there is nothing but white.
     { dur: D[2], fov: 62, cap: known ? '' : `${K('a')} ${K('d')} or the mouse: she is yours`, start: () => { sfx('rushUp'); clouds.visible = true; clouds.position.set(T.pos.x, 0, T.pos.z); clouds.rotation.y = head; T.o = T.pos.clone(); T.along = 0; },
       tick: (t, dt) => {

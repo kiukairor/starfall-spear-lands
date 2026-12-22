@@ -193,9 +193,7 @@ function glowTexture() {
   c.width = c.height = 64;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.55)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  for (const [at, a] of [[0, 1], [0.08, 0.72], [0.18, 0.4], [0.32, 0.19], [0.5, 0.075], [0.72, 0.02], [1, 0]]) grad.addColorStop(at, `rgba(255,255,255,${a})`); // falls off like light does, without an edge
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
   GLOW_TEX = new THREE.CanvasTexture(c);

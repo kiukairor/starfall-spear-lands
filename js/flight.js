@@ -48,6 +48,18 @@ function airDome(look, rel) {
   return m;
 }
 
+// The air of a world seen from far away: a soft band outside its edge (out), or the haze that gathers just inside it.
+function limb(r, color, out) {
+  return new THREE.Mesh(new THREE.SphereGeometry(r, 64, 40), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: out ? THREE.BackSide : THREE.FrontSide, uniforms: { c: { value: new THREE.Color(color).lerp(new THREE.Color('#dfe8ff'), 0.25) } },
+    vertexShader: 'varying vec3 vN, vV, vW; void main() { vN = normalize(normalMatrix * normal); vec4 m = modelViewMatrix * vec4(position, 1.0); vV = normalize(-m.xyz); vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * m; }',
+    fragmentShader: `uniform vec3 c; varying vec3 vN, vV, vW; void main() { float d = abs(dot(normalize(vN), normalize(vV))), s = clamp(dot(normalize(vW), normalize(vec3(-420.0, 260.0, 90.0))) * 0.75 + 0.45, 0.05, 1.0); gl_FragColor = vec4(c * s * ${out ? 'pow(clamp(d / 0.42, 0.0, 1.0), 2.4) * 0.8' : 'pow(1.0 - d, 2.6) * 0.75'}, 1.0); }` }));
+}
+function ringMaterial(color) {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color).lerp(new THREE.Color('#d9cbb8'), 0.6) } },
+    vertexShader: 'varying float vR; void main() { vR = (length(position.xy) - 318.0) / 152.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 c; varying float vR; ' + HZ_NOISE + ' void main() { float b = n2(vec2(vR * 26.0, 1.0)) * 0.6 + n2(vec2(vR * 70.0, 7.0)) * 0.4; float a = smoothstep(0.0, 0.08, vR) * smoothstep(1.0, 0.72, vR) * (0.25 + b) * (1.0 - 0.9 * smoothstep(0.03, 0.0, abs(vR - 0.62))); gl_FragColor = vec4(c * (0.55 + 0.5 * b), a * 0.5); }' });
+}
+
 function buildFlightScene(to) {
   const s = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4000);
@@ -56,6 +68,8 @@ function buildFlightScene(to) {
   const sun = new THREE.DirectionalLight('#fff0dc', 3.1);
   sun.position.set(-420, 260, 90);
   s.add(sun);
+  const fill = new THREE.DirectionalLight('#8fa4d8', 0.7); fill.position.set(120, 60, -300); s.add(fill); // no rock is ever a hole in the picture
+  const blaze = new THREE.DirectionalLight('#ffc98a', 0); blaze.position.set(0, 60, 300); s.add(blaze); // whatever burns ahead
   const L = lookOf(to);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     uniforms: { a: { value: new THREE.Color(L.day.top) }, b: { value: new THREE.Color(L.dusk) } },
@@ -93,10 +107,9 @@ function buildFlightScene(to) {
   const planet = new THREE.Group();
   const globe = new THREE.Mesh(new THREE.SphereGeometry(260, 48, 32), new THREE.MeshStandardMaterial({ map: planetTexture(to), roughness: 0.9 }));
   planet.add(globe);
-  const atmo = new THREE.Mesh(new THREE.SphereGeometry(275, 48, 32), new THREE.MeshBasicMaterial({ color: to.sky.top, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }));
-  planet.add(atmo);
+  planet.add(limb(286, to.sky.top, true), limb(261.5, to.sky.top, false));
   for (const b of to.sky.bodies || []) if (b.ring) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(330, 430, 64), new THREE.MeshBasicMaterial({ color: b.ring, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(318, 470, 96, 1), ringMaterial(b.ring));
     ring.rotation.x = Math.PI / 2.3;
     planet.add(ring);
     break;
@@ -110,6 +123,10 @@ function buildFlightScene(to) {
   const air = airDome(lookOf(G.planet), rel), air2 = airDome(L, rel);
   const cloudTex = smokeTexture(), clouds = [];
   for (let i = 0; i < 26; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(L.day.horizon), 0.25), transparent: true, opacity: 0, depthWrite: false })); c.userData = { a: Math.random() * TAU, r: 5 + Math.random() * 40, z: Math.random() * 260 }; c.scale.setScalar(26 + Math.random() * 34); rel.add(c); clouds.push(c); }
+
+  // The top of the clouds you have just come through: a white floor that falls away behind you.
+  const floor = [];
+  for (let i = 0; i < 44; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(lookOf(G.planet).day.horizon), 0.15 + Math.random() * 0.3).multiplyScalar(1.15), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU })); c.userData = { x: (Math.random() - 0.5) * 420, y: -26 - Math.random() * 16, z: -60 + Math.random() * 520, k: 0.55 + Math.random() * 0.4 }; c.scale.set(110 + Math.random() * 90, 60 + Math.random() * 40, 1); rel.add(c); floor.push(c); }
 
   // The Lumen, without its landing pad.
   const shipRoot = makeShipModel(true);
@@ -167,7 +184,7 @@ function buildFlightScene(to) {
     vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main() { vP = position; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
     fragmentShader: 'uniform float T, k; varying vec3 vP; varying vec3 vN; varying vec3 vV; ' + HZ_NOISE + ' void main() { float an = atan(vP.y, vP.x), s = n2(vec2(an * 5.0, vP.z * 3.0 + T * 9.0)) * 0.6 + n2(vec2(an * 13.0, vP.z * 7.0 + T * 17.0)) * 0.4; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6); float a = (0.12 + f) * smoothstep(0.25, 0.8, s + vP.z * 0.25) * smoothstep(-0.4, 0.5, vP.z); vec3 c = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.82, 0.5), a); gl_FragColor = vec4(c * a * 1.9 * k, 1.0); }' }));
   plasma.scale.set(6.2, 2.9, 7.2); plasma.position.z = 0.6; plasma.visible = false; holder.add(plasma);
-  return { scene: s, camera: cam, ship: holder, model: ship, flame, streaks, planet, globe, home, rocks, rockMesh, rings, rel, air, air2, clouds, bolts, fx, plasma, sun, foes: [], shots: [], missiles: [] };
+  return { scene: s, camera: cam, ship: holder, model: ship, flame, streaks, planet, globe, home, rocks, rockMesh, rings, rel, air, air2, clouds, floor, bolts, fx, plasma, sun, blaze, foes: [], shots: [], missiles: [] };
 }
 
 // ---------- The trip ----------
@@ -195,12 +212,12 @@ function startFlight(to, onArrive) {
   prepareBodies(to); BODY_QUEUE.unshift('hub_' + to.id);
   const F = buildFlightScene(to);
   Object.assign(F, { to, onArrive, ep: plan.ep, owed: plan.owed, loot: [], allies: [], prizes: [], earned: 0, jammers: null, ward: null, rival: null, z: 0, x: 0, y: 0, vx: 0, vy: 0, speed: 40, bumpT: 0, shake: 0, got: 0, kills: 0, t: 0, st: 0, shield: 100, down: 0, fireT: 0, side: 1, mslT: 0, done: false, hitT: 0,
-    plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 0.8, line: null, age: 0, n: 0, text: '' } });
-  G.flight = F;
+    plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 3.4, line: null, age: 0, n: 0, text: '' } });
+  G.flight = F; HILL.fill(0); // no hills up here; landing on a world brings its own
   $('flight-log').classList.add('hidden'); $('flight-radio').classList.remove('on'); $('flight-prize').classList.add('hidden');
   if (plan.sera) spawnAllies(F, 1, true); // she keeps her word
   AIM.fire = false;
-  hideScreen('hud');
+  hideScreen('hud'); G.hush = true; stopMusic(); // above the clouds: a breath of silence first
   setText($('flight-to'), plan.ep ? `Space chapter ${SPACE_STORY.indexOf(plan.ep) + 1} · ${plan.title}` : to.name);
   showScreen('flight-hud');
   nextLeg(F);
@@ -317,6 +334,7 @@ function updateFlight(dt) {
   if (!F || F.done) return;
   SC_TIME.value += dt; GFX.clock += dt;
   F.t += dt; F.st += dt;
+  if (G.hush && F.leg === 'launch' && F.st > 4 || G.hush && F.leg !== 'launch' && !F.choice) { G.hush = false; startMusic(); }
   const leg = F.leg, cam = F.camera, launch = leg === 'launch', entry = leg === 'approach', ek = entry ? clamp(F.st / LEG_SECS.approach, 0, 1) : 0;
 
   // Steering: keys, or the mouse when it moved recently.
@@ -342,7 +360,7 @@ function updateFlight(dt) {
 
   F.ship.position.set(F.x, F.y, 0);
   F.ship.rotation.set(-F.vy * 0.013 + (launch ? -0.55 * (1 - easeIO(clamp(F.st / 5, 0, 1))) : 0) + ek * 0.12, F.vx * 0.006, -F.vx * 0.021 + Math.sin(F.t * 1.3) * 0.02);
-  for (const f of F.flame) f.scale.setScalar(1.7 + (F.speed - 60) / 48 + Math.random() * 0.5);
+  for (const f of F.flame) f.scale.setScalar(2.1 + clamp((F.speed - 60) / 90, 0, 1.6) + Math.random() * 0.4);
 
   // The worlds and their air.
   const lk = launch ? clamp(F.st / LEG_SECS.launch, 0, 1) : 1, hk = lk * lk;
@@ -350,12 +368,17 @@ function updateFlight(dt) {
   F.home.position.set(0, -270 - hk * 160 - F.z * 0.16, 40 - hk * 160 - F.z * 0.3);
   F.air.material.uniforms.k.value = 1 - easeIO(clamp(lk * 1.25, 0, 1)); F.air.visible = lk < 1;
   const near = clamp((F.stage + clamp(F.st / legSecs(F.plan[F.stage]), 0, 1)) / F.plan.length, 0, 1); F.near = (F.near || 0) + (near - (F.near || 0)) * Math.min(1, dt * 1.2);
-  const pd = mix(1500, 560, F.near) - easeIn3(ek) * 270;
-  F.planet.position.set(mix(330, 60, F.near) * (1 - ek), mix(150, 20, F.near) * (1 - ek) - ek * 215, pd);
+  // On the way in it grows until its edge has left the picture: you land on a world, not on a ball.
+  const pd = mix(1500, 560, F.near) - easeIn3(ek) * 270, big = 1 + easeIO(ek) * 2.4;
+  F.planet.scale.setScalar(big);
+  F.planet.position.set(mix(330, 60, F.near) * (1 - ek), mix(150, 20, F.near) * (1 - ek) - ek * 215 * (0.6 + big * 0.4), pd + (big - 1) * 262);
   F.globe.rotation.y += dt * 0.012;
   for (const c of F.planet.children) if (c.geometry.type === 'RingGeometry') c.visible = ek < 0.05;
   F.air2.material.uniforms.k.value = clamp((ek - 0.45) / 0.55, 0, 1); F.air2.visible = ek > 0.4;
   if (entry && ek > 0.8) cloudWhite(Math.pow(clamp((ek - 0.8) / 0.19, 0, 1), 1.5));
+  const fl = launch ? clamp(1.25 - lk * 1.3, 0, 1) : 0;
+  for (const c of F.floor) { const u = c.userData; c.visible = fl > 0.01; if (!c.visible) continue; u.z -= mv * 0.9; if (u.z < -70) u.z += 520; c.position.set(u.x, u.y - hk * 210, u.z); c.material.opacity = fl * u.k * clamp((460 - u.z) / 200, 0, 1); }
+  F.blaze.intensity += ((F.heart ? 7 * Math.exp(-F.heart.t * 0.8) : 0) - F.blaze.intensity) * Math.min(1, dt * 14);
   const ck = launch ? Math.sin(clamp(lk * 1.25, 0, 1) * Math.PI) : clamp((ek - 0.6) / 0.25, 0, 1);
   for (const c of F.clouds) { const u = c.userData; u.z -= mv * 1.5; if (u.z < -18) { u.z += 280; u.a = Math.random() * TAU; } c.visible = ck > 0.01; c.material.opacity = ck * 0.5 * clamp((280 - u.z) / 90, 0, 1); c.position.set(Math.cos(u.a) * u.r, Math.sin(u.a) * u.r * 0.7, u.z); }
   const pk = ek > 0 ? Math.sin(clamp(ek * 1.15, 0, 1) * Math.PI) : 0; F.plasma.visible = pk > 0.01; F.plasma.material.uniforms.k.value = pk * (0.85 + Math.random() * 0.3);
@@ -519,6 +542,11 @@ function updateDogfight(F, dt, leg) {
 function updateFlightHud() {
   const F = G.flight, L = F.plan[F.stage];
   $('flight-hud').classList.toggle('scene', !!F.choice && !F.choice.over);
+  $('flight-hud').classList.toggle('quiet', F.leg === 'launch' && F.st < 3.2);
+  $('flight-teach').classList.toggle('on', F.plan[0].teach && !(F.choice) && (F.leg === 'launch' ? F.st > 5 : F.stage === 1 && F.st < 9));
+  const ends = !F.verdict && F.down <= 0 && (L.courier && L.goal ? 'The courier is gone' : { rival: 'Magpie is gone', jammers: 'The road closes', frigate: `The ${L.name} is gone` }[L.k]), left = legSecs(L) - F.st;
+  $('flight-clock').classList.toggle('on', !!ends && left > 0);
+  if (ends) { $('flight-clock-fill').style.width = `${clamp(left / legSecs(L), 0, 1) * 100}%`; $('flight-clock').classList.toggle('late', left < 20); setText($('flight-clock-text'), left < 30 ? `${ends} in ${Math.ceil(left)} s` : ''); }
   $('flight-fill').style.width = `${F.shield}%`;
   $('flight-fill').classList.toggle('low', F.shield < 35);
   setText($('flight-msl'), F.mslT > 0 ? `Missiles ${Math.ceil(F.mslT)}` : `Missiles ready · ${K('e')}`);

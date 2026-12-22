@@ -89,6 +89,7 @@ function nearMaterial(src, color) {
   if (VM_MATS.has(key)) return VM_MATS.get(key);
   const m = src.clone(), own = Object.prototype.hasOwnProperty.call(src, 'onBeforeCompile') ? src.onBeforeCompile : null, k0 = src.customProgramCacheKey();
   if (color) m.color.set(color);
+  m.defines = Object.assign({}, m.defines, src.defines, { NO_HILL: '' }); // it hangs from your eyes, which already stand on the hill
   m.onBeforeCompile = (sh, ren) => {
     if (own) own(sh, ren);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = (gl_Position.z + gl_Position.w) * 0.12 - gl_Position.w;');
@@ -100,7 +101,7 @@ function nearMaterial(src, color) {
 function nearModel(g) {
   g.traverse(o => {
     o.frustumCulled = false; o.castShadow = false;
-    if (o.isSprite) { o.material = o.material.clone(); o.material.depthTest = false; o.scale.multiplyScalar(0.45); o.material.opacity *= 0.45; } else if (o.isMesh) o.material = nearMaterial(o.material);
+    if (o.isSprite) { o.material = o.material.clone(); o.material.defines = { NO_HILL: '' }; o.material.depthTest = false; o.scale.multiplyScalar(0.45); o.material.opacity *= 0.45; } else if (o.isMesh) o.material = nearMaterial(o.material);
   });
   return g;
 }
@@ -125,7 +126,7 @@ function buildViewModel(av) {
   }
   VM.gun = new THREE.Group(); VM.gun2 = new THREE.Group();
   root.add(VM.gun, VM.gun2);
-  VM.flash = glow('#ffffff', 0.34, 0, 0, 0, root, 1); VM.flash.material = VM.flash.material.clone(); VM.flash.material.depthTest = false; VM.flash.visible = false;
+  VM.flash = glow('#ffffff', 0.34, 0, 0, 0, root, 1); VM.flash.material = VM.flash.material.clone(); VM.flash.material.defines = { NO_HILL: '' }; VM.flash.material.depthTest = false; VM.flash.visible = false;
   R.scene.add(root);
   VM.weapon = '';
 }

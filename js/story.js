@@ -78,7 +78,7 @@ const MAIN_QUEST = [
     done: [['aria', 'Power cells: online. Warp core: online. The Lumen flies again!'],
       ['mira', 'You did more for Haven in one day than anyone in years. Take these grenades. Press F to throw one.'],
       ['voss', 'So the little colonist woke up the old machine. How touching.'],
-      ['voss', 'I am Admiral Kael Voss. The five Star Keys will be mine, and with them, the Void Heart.'],
+      ['voss', 'I am Admiral Kael Voss. Five keys open the Void Heart. With it, nobody says no to me again.'],
       ['voss', 'Stay on your farm, colonist. Or don\'t. I would enjoy hunting you.'],
       ['aria', 'The Star Keys seal the Void Gate on Pyra. If Voss opens it, every world in this sector will burn.'],
       ['aria', 'My records place the first key on Glacius. Press E at the ship to open the star map.']],
@@ -167,7 +167,7 @@ const MAIN_QUEST = [
     done: [['aria', 'The shield is down. Voss is at the Void Gate. This is it, {name}.']] },
   { type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Defeat Admiral Kael Voss at the Void Gate',
     start: [['voss', 'At last. Hand over the keys, and I will let you watch the new age begin.']],
-    done: [['voss', 'Impossible... beaten by a... colonist...'],
+    done: [['voss', 'A thief and a farmer. I never counted you.'],
       ['aria', 'The fifth key! All five Star Keys together. I can seal the Void Gate forever.'],
       ['aria', '...It is done. The Void Heart sleeps again. The sector is safe.'],
       ['ilse', 'Every colony from Haven to Pyra will know your name, {name}.'],
@@ -306,12 +306,18 @@ function startStep(index) {
     toast(`New objective: ${step.text}`, '#5ff0ff');
     sfx('quest');
   };
-  if (step.start) playDialogue(step.start, announce); else announce();
+  const opening = step.boss === 'admiral_voss' ? vossOpens(step.start) : step.start;
+  if (opening) playDialogue(opening, announce); else announce();
   // Arriving on the right planet completes a travel step at once.
   if (step.type === 'travel' && G.planet && G.planet.id === step.planet) completeStep();
   saveGame();
 }
 
+// What he says when you stand in front of him depends on how the Black Sun ended.
+function vossOpens(lines) {
+  if (!spaceLog().seen.blacksun) return lines;
+  return [['voss', seraLost() ? 'You cost me my ship and my best pilot. The keys. Now.' : 'You brought my Magpie home. I will take the keys first, and then her wings.']];
+}
 // The end of the war, told by whoever is still there to tell it.
 function vossDone(lines) {
   if (!spaceLog().seen.blacksun) return lines;

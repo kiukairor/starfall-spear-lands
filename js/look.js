@@ -335,8 +335,10 @@ function updateLook(dt, px, pz, theme) {
   FOGU.sunDir.set([tmpV.x, tmpV.y, tmpV.z]);
   const fs = L.fogSun * (1 - night * 0.75);
   FOGU.sunCol.set([lookB.r * 0.55, lookB.g * 0.55, lookB.b * 0.55]);
-  FOGU.a[0] = L.fog[0] * (1 + 0.25 * night); FOGU.a[2] = fs;
-  R.scene.fog.near = 7; // clear air around the hero
+  // Clear air around the hero, and much clearer while something big and important is trying to kill you.
+  R.clearAir = (R.clearAir || 0) + ((G.enemies.some(e => e.storyBoss && !e.dead) ? 1 : 0) - (R.clearAir || 0)) * Math.min(1, (dt || 0.016) * 0.8);
+  FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
+  R.scene.fog.near = 7 + 22 * R.clearAir;
   R.scene.background.copy(R.skyColor);
   R.scene.fog.color.copy(R.skyColor);
   R.sky.position.copy(R.camera.position);

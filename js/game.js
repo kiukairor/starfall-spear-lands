@@ -297,10 +297,7 @@ function onKeyPress(k, printed = k) {
   if (!G.running) return;
   if (G.cine) { if (k === 'enter' || k === 'escape' || (k === ' ' && !G.cine.rare)) skipCine(); return; }
   if (G.flight) {
-    const C = G.flight.choice, asked = C && !C.pick && C.t > 1.2;
     if (k === 'escape' || k === 'p') togglePause();
-    else if (asked && (k === 'a' || k === 'arrowleft')) chooseSera('lost');
-    else if (asked && (k === 'd' || k === 'arrowright')) chooseSera('home');
     else if (k === 'enter' && !G.paused) skipFlight();
     return;
   }
@@ -1630,7 +1627,7 @@ function updateZoneTracking() {
   const z = zoneAt(p.x, p.y);
   if (z !== G.currentZone) {
     G.currentZone = z;
-    if (G.prologue) { /* the opening has its own titles */ }
+    if (G.prologue || G.enemies.some(e => e.storyBoss && !e.dead)) { /* the opening and the big fights have their own titles */ }
     else if (z.outpost) banner(z.name, 'Outpost · safe zone');
     else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
     else banner(z.name, zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
