@@ -23,7 +23,7 @@ const SPACE_STORY = [
     legs: [
       { k: 'launch', radio: [['aria', 'Nine thousand years on the ground. Hold on, {name}. I have missed this.'], ['tobi', 'It flies! It really flies! Steer with the mouse or the keys, and hold fire when you see red!']] },
       { k: 'foes', n: 4, text: 'Shoot down the raiders', radio: [['aria', 'Syndicate raiders in the belt. The guns are yours. Hold the button down, I will help you aim.']], win: [['aria', 'All clear. Fly close to what they dropped, I will pull it in.'], ['aria', 'One more contact. Fast, and alone.']] },
-      { k: 'rival', hp: 300, goal: true, text: 'Drive Magpie away', radio: [['magpie', 'So that is the ship the Admiral dreams about. Shiny. I collect shiny things.'], ['magpie', 'They call me Magpie. Hold still, colonist. I am only looking.']], half: [['magpie', 'Oh! It bites.']],
+      { k: 'rival', hp: 760, goal: true, text: 'Drive Magpie away', radio: [['magpie', 'So that is the ship the Admiral dreams about. Shiny. I collect shiny things.'], ['magpie', 'They call me Magpie. Hold still, colonist. I am only looking.']], half: [['magpie', 'Oh! It bites.']],
         win: [['magpie', 'Fine, fine! Keep it polished for me. I will be back for the keys.'], ['aria', 'She dropped something. And she was not trying to win, {name}. She was measuring us.']], lose: [['magpie', 'Too slow, farmer. See you around.'], ['aria', 'She is gone. We will meet her again, I am sure of it.']] },
       { k: 'approach' }] },
   { id: 'patience', planet: 'verdant', title: 'The Long Patience', reward: 'haulers_lance', pay: 200,
@@ -39,7 +39,7 @@ const SPACE_STORY = [
     legs: [
       { k: 'launch', radio: [['zara', 'Lumen, my dear. We have not met. The Syndicate put three jammers on my trade route. Break them, and I will be very charming when you land.']] },
       { k: 'jammers', n: 3, foes: 2, text: 'Destroy the jammers', radio: [['aria', 'Three jammers ahead. Aim for the light in the middle.']], win: [['zara', 'Beautiful! I can hear my customers complaining again.']] },
-      { k: 'rival', hp: 460, wing: 2, goal: true, text: 'Beat Magpie and her wingmen', radio: [['magpie', 'Third key, third try. The Admiral is losing patience with both of us.'], ['magpie', 'You fly like someone who has a home to go back to. I had one. Calder\'s Rest.']], half: [['magpie', 'Your friends, the Free Colonies, burned it to the ground. Ask them about it!'], ['aria', 'That is not in any record I have.']],
+      { k: 'rival', hp: 1050, wing: 2, goal: true, text: 'Beat Magpie and her wingmen', radio: [['magpie', 'Third key, third try. The Admiral is losing patience with both of us.'], ['magpie', 'You fly like someone who has a home to go back to. I had one. Calder\'s Rest.']], half: [['magpie', 'Your friends, the Free Colonies, burned it to the ground. Ask them about it!'], ['aria', 'That is not in any record I have.']],
         win: [['magpie', 'Enough! Keep the knives. I have better ones.'], ['aria', 'Calder\'s Rest. I will look for the truth, {name}. Somebody wrote it down. Somebody always does.']], lose: [['magpie', 'I could have had you there. ... Why did I not?'], ['aria', 'Calder\'s Rest. I will look for the truth, {name}.']] },
       { k: 'approach' }] },
   { id: 'carrion', planet: 'nocturne', title: 'What Raxa Knew', reward: 'carrion_breaker', pay: 380,
@@ -47,7 +47,7 @@ const SPACE_STORY = [
     legs: [
       { k: 'launch', radio: [['aria', 'I have been reading Captain Raxa\'s files. There is a recording about Calder\'s Rest. Magpie has to hear it.'], ['aria', 'The frigate Carrion is blocking every channel. Break its reactors and I can broadcast.']] },
       { k: 'foes', n: 4, ace: true, text: 'Break through the escort', radio: [['aria', 'Four raiders and an ace, the gold one. Aces carry good weapons.']] },
-      { k: 'frigate', cores: 3, hp: 200, goal: true, name: 'Carrion', text: 'Break the three reactors of the Carrion', radio: [['magpie', 'Turn back. The Carrion is my home ship. I will not go easy on you.'], ['aria', 'She has not fired a single shot at us yet.']],
+      { k: 'frigate', cores: 3, hp: 420, goal: true, name: 'Carrion', text: 'Break the three reactors of the Carrion', radio: [['magpie', 'Turn back. The Carrion is my home ship. I will not go easy on you.'], ['aria', 'She has not fired a single shot at us yet.']],
         win: [['voss', '"Calder\'s Rest refused to pay. Burn it. And leave some Free Colonies wreckage for the survivors to find."'], ['magpie', '... Turn it off.'], ['magpie', 'My brother was on Calder\'s Rest.'], ['aria', 'She has cut the channel. Give her time.']], lose: [['aria', 'The Carrion is turning away. I can still send the recording, but only a part of it.'], ['voss', '"Calder\'s Rest refused to pay. Burn it."'], ['magpie', '... That was his voice.']] },
       { k: 'approach' }] },
   { id: 'blacksun', planet: 'pyra', title: 'Black Sun', reward: 'dawnbreaker', pay: 700,
@@ -55,7 +55,7 @@ const SPACE_STORY = [
     legs: [
       { k: 'launch', radio: [['aria', 'There it is, {name}. The Black Sun, Voss\'s dreadnought. It is parked between us and Pyra.']] },
       { k: 'foes', n: 6, ace: true, text: 'Clear a way through the fighters', radio: [['voss', 'One ship. They send one ship.'], ['ilse', 'Count again, Admiral. Free Colonies, with me!']], allies: 4, win: [['brann', 'Glacius wing here. Go for the big one, we will keep the small ones busy!']] },
-      { k: 'frigate', cores: 5, hp: 190, big: true, lock: 3, goal: true, secs: 130, name: 'Black Sun', text: 'Break the reactors of the Black Sun', radio: [['zara', 'I sold them that ship. The reactors are the glowing bits. You are welcome.']],
+      { k: 'frigate', cores: 5, hp: 420, big: true, lock: 3, goal: true, secs: 130, name: 'Black Sun', text: 'Break the reactors of the Black Sun', radio: [['zara', 'I sold them that ship. The reactors are the glowing bits. You are welcome.']],
         locked: [['aria', 'It has closed a shield around the last reactors. Our guns cannot get through!'], ['magpie', 'Hold still, Admiral. I am only looking.'], ['magpie', 'The shield is down! Two left, {name}. Together!']],
         win: [['voss', 'Magpie! You will burn for this, you ungrateful...'], ['magpie', 'My name is Sera. And that was for Calder\'s Rest.'], ['magpie', 'Go down there and finish him, {name}. I will keep the sky clear.']], lose: [['ilse', 'The Black Sun is running! Not a clean win, but the way to Pyra is open.'], ['magpie', 'My name is Sera. I will chase him. You finish Voss.']] },
       { k: 'approach' }] },
@@ -135,7 +135,7 @@ function spawnAce(F, weapon) {
   spawnFoes(F, 1);
   const e = F.foes[F.foes.length - 1];
   tintShip(e.m, '#e0a83c'); e.m.scale.setScalar(2.1);
-  e.hp = e.maxHp = Math.round(150 * dial('hp')); e.r = 4; e.ace = true; e.name = weapon ? 'Ace' : 'Ace'; e.carry = weapon; e.fl.material = e.fl.material.clone(); e.fl.material.color.set('#ffd86a');
+  e.hp = e.maxHp = Math.round(260 * dial('hp')); e.r = 4; e.ace = true; e.name = weapon ? 'Ace' : 'Ace'; e.carry = weapon; e.fl.material = e.fl.material.clone(); e.fl.material.color.set('#ffd86a');
 }
 // The Long Patience: a spine with six containers, an engine block and a small bridge.
 function makeFreighter() {
@@ -166,7 +166,7 @@ function spawnJammers(F, n) {
     const s = mesh(new THREE.SphereGeometry(1.15, 20, 14), new THREE.MeshBasicMaterial({ color: '#ff8a3a' }), 0, 0, 0, v); s.material.userData.glow = true;
     glow('#ff5a2a', 6, 0, 0, 0, s, 0.7);
     F.rel.add(v);
-    F.jammers.push({ v, body, s, hp: Math.round(120 * dial('hp')), r: 4.2, w: new THREE.Vector3(), hit: 0, jam: true, a: i / n * TAU, z: 420 + i * 60, t: 0 });
+    F.jammers.push({ v, body, s, hp: Math.round(260 * dial('hp')), r: 4.2, w: new THREE.Vector3(), hit: 0, jam: true, a: i / n * TAU, z: 420 + i * 60, t: 0 });
   }
 }
 function spawnAllies(F, n, sera) {

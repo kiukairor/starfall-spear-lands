@@ -56,7 +56,7 @@ function sculptSleeve(S, left) {
   for (let i = 0; i < 11; i++) { // cloth gathers in rings that never quite close
     const z = 0.065 + i * 0.034 + Math.sin(i * 2.7) * 0.009, a = i * 2.4, rr = 0.040 + z * 0.044;
     S.limb('arm', [Math.cos(a) * rr * 0.86, Math.sin(a) * rr * 0.86 - z * 0.03, z], [Math.cos(a + 1.35) * rr * 0.9, Math.sin(a + 1.35) * rr * 0.9 - z * 0.03, z + 0.022], 0.0075, 0.0055, 0.02);
-    S.limb('arm', [Math.cos(a + 2.6) * rr * 1.06, Math.sin(a + 2.6) * rr * 1.06 - z * 0.03, z], [Math.cos(a + 3.8) * rr * 1.06, Math.sin(a + 3.8) * rr * 1.06 - z * 0.03, z + 0.018], 0.004, 0.003, 0.012, true);
+    S.limb('arm', [Math.cos(a + 2.6) * rr * 1.06, Math.sin(a + 2.6) * rr * 1.06 - z * 0.03, z], [Math.cos(a + 3.8) * rr * 1.06, Math.sin(a + 3.8) * rr * 1.06 - z * 0.03, z + 0.018], 0.0022, 0.0018, 0.02, true);
   }
   cloth('#b9bdc6');
   S.hoop('arm', [0, 0, 0.034], 0.036, 0.0062, 0.004, [Math.PI / 2, 0, 0]);

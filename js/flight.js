@@ -51,10 +51,10 @@ function airDome(look, rel) {
 function buildFlightScene(to) {
   const s = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4000);
-  s.add(new THREE.HemisphereLight('#a8c8ff', '#4a3a60', 1.1));
+  s.add(new THREE.HemisphereLight(new THREE.Color('#a8c8ff').lerp(new THREE.Color(lookOf(to).day.top), 0.4), new THREE.Color('#4a3a60').lerp(new THREE.Color(lookOf(to).dusk), 0.4), 1.5));
   s.environment = R.scene.environment;
-  const sun = new THREE.DirectionalLight('#fff0dc', 1.7);
-  sun.position.set(-300, 240, 420);
+  const sun = new THREE.DirectionalLight('#fff0dc', 3.1);
+  sun.position.set(-420, 260, 90);
   s.add(sun);
   const L = lookOf(to);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
@@ -70,8 +70,11 @@ function buildFlightScene(to) {
         vec3 d = normalize(vD);
         float w = fbm(d * 2.2 + 3.0), g = smoothstep(0.42, 0.8, fbm(d * 2.6 + w * 1.6)), g2 = smoothstep(0.45, 0.85, fbm(d * 3.4 - w * 1.3 + 9.0));
         float dust = smoothstep(0.35, 0.7, fbm(d * 6.0 + w * 2.0 + 20.0));
-        vec3 c = vec3(0.006, 0.009, 0.02) + (a * g * 0.75 + b * g2 * g * 1.1 + b * g2 * 0.16) * mix(0.35, 1.0, dust);
-        vec3 q = d * 170.0, id = floor(q); float r = h(id), s = step(0.985, r) * smoothstep(0.42, 0.0, length(fract(q) - 0.5));
+        vec3 c = vec3(0.010, 0.014, 0.030) + (a * g * 1.25 + b * g2 * g * 1.9 + b * g2 * 0.42) * mix(0.3, 1.0, dust);
+        // A bright river of far-off stars across the sky, and the glow around the sun of these worlds.
+        float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.86, -0.25))) * 3.6, 2.0)); c += mix(b, vec3(1.0, 0.92, 0.82), 0.55) * band * (0.05 + 0.34 * smoothstep(0.3, 0.75, fbm(d * 7.0 + 5.0))) * mix(0.25, 1.0, dust);
+        float su = max(0.0, dot(d, normalize(vec3(-420.0, 260.0, 90.0)))); c += vec3(1.0, 0.86, 0.66) * (pow(su, 900.0) * 14.0 + pow(su, 24.0) * 0.32 + pow(su, 5.0) * 0.07);
+        vec3 q = d * 170.0, id = floor(q); float r = h(id), s = step(0.985 - band * 0.03, r) * smoothstep(0.42, 0.0, length(fract(q) - 0.5));
         c += vec3(0.9, 0.95, 1.0) * s * (0.4 + 1.6 * fract(r * 991.0));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -127,7 +130,7 @@ function buildFlightScene(to) {
   const rockParts = SCENERY.ready && SCENERY.parts.rock ? SCENERY.parts.rock.parts : null;
   const rockGeo = rockParts ? rockParts[0].geometry : lumpy(0.6, 0.35, 21);
   const rockMat = rockParts ? rockParts[0].material.clone() : mat('#6a645a', { tex: 'stone' }).clone();
-  rockMat.color = new THREE.Color('#8a8070');
+  rockMat.color = new THREE.Color('#d6c4ae').multiplyScalar(1.5); rockMat.roughness = 0.95; rockMat.envMapIntensity = 1.4;
   const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, FLIGHT.asteroids + 40);
   rockMesh.frustumCulled = false;
   rel.add(rockMesh);
@@ -220,7 +223,7 @@ function spawnFoes(F, n, behind) {
     const m = new THREE.Mesh(g, sculptMaterial('plate').clone()); m.material.onBeforeCompile = sculptMaterial('plate').onBeforeCompile; m.material.customProgramCacheKey = sculptMaterial('plate').customProgramCacheKey;
     m.scale.setScalar(1.7);
     const fl = glow('#ff7a4a', 3.6, 0, -0.1, -1.7, m, 0.8);
-    const e = { m, fl, hp: Math.round(34 * dial('hp')), r: 3.4, x: rand(-30, 30), y: behind ? rand(12, 22) : rand(-14, 20), z: behind ? -40 - i * 14 : 330 + i * 26, ph: rand(0, 9), slot: rand(50, 88), t: -i * 0.35, fire: rand(2, 4.5), run: rand(5, 11), vx: 0, vy: 0, hit: 0 };
+    const e = { m, fl, hp: Math.round(58 * dial('hp')), r: 3.4, x: rand(-30, 30), y: behind ? rand(12, 22) : rand(-14, 20), z: behind ? -40 - i * 14 : 330 + i * 26, ph: rand(0, 9), slot: rand(50, 88), t: -i * 0.35, fire: rand(2, 4.5), run: rand(5, 11), vx: 0, vy: 0, hit: 0 };
     F.rel.add(m); F.foes.push(e);
   }
 }
