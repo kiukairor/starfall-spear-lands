@@ -15,3 +15,5 @@ The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the R
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
+
+Version 0.10 adds no third-party assets: its creatures, buildings, terrain and rocks are made in code.

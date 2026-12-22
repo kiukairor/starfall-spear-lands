@@ -8,18 +8,19 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.9. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.10. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
 
-## New in v0.9
+## New in v0.10
 
-- **Opening**: a living title scene, a short film and a first fight at dawn that teaches attack, dodge and counter while you play.
-- **Combat**: three-hit combos with a spinning finisher, enemy wind-ups you can see and hear, perfect dodges that slow time and
-  charge a counter, deflected shots, staggers, machines that break apart, and hit-stop, camera and recorded sounds to match.
-- **Weapons are held**: fingers close round every handle and both arms follow long weapons (spears, axes, hammers, rifles).
-- **Worlds**: every planet has its own light, sky, colour grade, mountains and one giant landmark on the horizon, shown as you land.
-- **Bosses** get an entrance, readable attacks and a second, angrier half. The Scrap Titan is a new machine.
-- **Camera**: closer and lower, behind the hero. The old high view is still there (C).
-- New starship, capes that move, lava, HUD and typography.
+- **Worlds to explore**: six hand-shaped maps with winding paths, cliffs, caves, ruins, a frozen lake and lava gorges.
+  Each planet has its own settlement, and 46 small places to find: views, shrines, notes, hidden caches and resting spots.
+- **Two close views**: over the shoulder (the default) and **first person** with your own hands and weapon. C changes view;
+  the pause menu has the choice and mouse look. The older high views are still there.
+- **Fewer, more deliberate enemies**: patrols, sentries, sleepers, ambushes and lone elites. They see and hear you.
+  Sneak (V) past them, or strike first for triple damage.
+- **Find a sector's places to secure it**, instead of counting kills.
+- **New bodies** for the machines, creatures and bosses, new boss attacks, and a new flight with a space battle.
+- A round map that fills in as you explore (N opens the large one).
 
 ## Controls
 
@@ -29,7 +30,9 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Action | Key (QWERTY position) |
 | --- | --- |
 | Move | W/S walk forward/back, **A/D turn on the spot** (every camera). Pause menu → Steering switches A/D to moving sideways |
-| Aim | **Mouse**: the hero faces the cursor, a crosshair shows where shots go |
+| Look and aim | **Mouse**: click the game to look around with the mouse; Esc lets go of it. In the high views the hero faces the cursor |
+| Sneak | V |
+| Large map | N |
 | Attack | **Left click** or Space (hold to keep attacking) |
 | Dash | Shift. Just before a blow lands it is a **perfect dodge**: time slows and your next hit is a counter |
 | Interact (talk, shop, ship, kart, pylons) | E |
@@ -39,7 +42,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Gadget / switch gadget | F / T |
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
-| Camera: change / rotate / zoom | C / Z, X or right-drag / mouse wheel |
+| View: shoulder, first person, high / rotate / zoom | C / Z, X or right-drag / mouse wheel |
 | Mute | M (music, camera follow on/off and graphics Beautiful/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 
@@ -65,7 +68,7 @@ Space throws shells, E gets out.
 - **Kart mode**: drive a hover-kart from any outpost garage (or win one), ram enemies, drift for turbos and
   throw green (bouncing) and red (homing) shells. Boxes give shells while you drive.
 - **Lakes**: wade in at the shore, swim in deep water (no attacks), and watch your air under water.
-- **Sectors**: defeat enough enemies to secure a sector, unlock its terminal and earn credits over time.
+- **Sectors**: find every place in a sector to secure it, unlock its terminal and earn credits over time.
   Thieves steal credits and weapons; Syndicate warlords raid your sectors.
 - **Aiming**: guns only help a tiny bit with aiming. Shots spread when you move or hold the trigger, and enemies
   zigzag towards you, so you have to aim. Without a mouse, you aim where you face.
@@ -88,6 +91,7 @@ Space throws shells, E gets out.
 | File | Purpose |
 | --- | --- |
 | `js/data.js` | Balance data: planets, sectors, weapons, gadgets, enemies, themes |
+| `js/layouts.js`, `js/world.js`, `js/explore.js` | The six maps; terrain, caves and scenery; views, stealth, enemy groups, places and map |
 | `js/story.js` | Characters, NPCs, main quest, side quests and the quest engine |
 | `js/models.js` | 3D models built from primitives: creatures, weapons, ship, kart, scenery, leaf-card trees |
 | `js/humans.js` | Realistic people: loads the bodies, moves the animation library onto each skeleton, skin and clothes colours, hair, sockets for hats and weapons |
