@@ -245,7 +245,7 @@ function updateGfx(dt) {
 // Keep it smooth by itself. Below 48 frames a second for a while: fewer pixels, in two steps nobody notices much.
 // Still below 32, or far too slow from the start: Fast. A choice made in the menu is never overruled.
 function watchSpeed() {
-  const f = GFX.fps, now = performance.now(), gap = Math.min(0.25, (now - (f.last || now)) / 1000);
+  const f = GFX.fps, now = performance.now(), gap = clamp((now - (f.last || now)) / 1000, 0, 0.25);
   f.last = now;
   if (!GFX.auto || !isHighGfx() || !G.running || G.paused || G.dialogue || G.cine || document.hidden) return;
   if (f.world !== R.world) { f.world = R.world; f.t = f.frames = 0; f.rest = 3; } // the first seconds on a world are always uneven

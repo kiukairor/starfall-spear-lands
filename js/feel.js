@@ -384,7 +384,8 @@ function addArc(p, w, kind) {
   if (kind === 'thrust') {
     d.len = (spearGeometry(w, 1).tip + 16) / PX;
     d.st.material.color.set(col).multiplyScalar(1.6);
-    d.st.position.set(0.3, 0.06, SPEAR_SIDE / PX);
+    d.near = firstPerson() ? 1.3 : 0; // from the eyes the streak starts ahead of the hands, not in the lens
+    d.st.position.set(0.3 + d.near, 0.06, SPEAR_SIDE / PX);
   } else {
     const reach = ((w.cls === 'spear' ? spearGeometry(w, 0.75).tip : w.reach) + (kind === 'spin' ? 16 : 6)) / PX;
     const u = d.m.material.uniforms;
@@ -605,7 +606,7 @@ function updateFeelGfx(dt) {
     const k = d.t / d.dur;
     if (k >= 1) { a.visible = false; continue; }
     if (p && G.running) a.position.set(p.x / PX, 1.12, p.y / PX);
-    if (d.kind === 'thrust') { const w = 0.16 * (1 - k) + 0.01; d.st.scale.set(d.len * Math.min(1, 0.5 + k * 2.4), w, w); d.st.material.opacity = 0.7 * (1 - k); }
+    if (d.kind === 'thrust') { const w = (d.near ? 0.07 : 0.16) * (1 - k) + 0.01; d.st.scale.set(Math.max(0.6, d.len - d.near) * Math.min(1, 0.5 + k * 2.4), w, w); d.st.material.opacity = 0.7 * (1 - k); }
     else d.m.material.uniforms.k.value = k;
   }
 

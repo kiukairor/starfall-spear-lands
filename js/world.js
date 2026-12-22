@@ -693,9 +693,9 @@ function buildHouses(planet) {
 }
 
 // ---------- Wings ----------
-// A flock that circles high above you: white birds on Haven, bats over Nocturne, embers' kites on Pyra. One draw call.
+// A flock that circles high above you: birds on Haven, bats over Nocturne, kites on Kesh and Pyra. One draw call.
 
-const FLOCKS = { haven: ['#f6efe4', 15, 1], glacius: ['#eef6ff', 9, 1.1], verdant: ['#ffd9a0', 18, 0.9], kesh: ['#4a3628', 7, 1.9], nocturne: ['#150d22', 22, 0.9], pyra: ['#2a1310', 9, 1.7] };
+const FLOCKS = { haven: ['#3b2a44', 24, 1.15], glacius: ['#28344a', 15, 1.2], verdant: ['#2b2616', 27, 1.05], kesh: ['#38261b', 12, 2], nocturne: ['#0d0716', 30, 1.05], pyra: ['#1c0b0a', 12, 1.9] };
 function buildFlock(planet) {
   const [color, n, size] = FLOCKS[planet.id] || FLOCKS.haven, g = track(new THREE.BufferGeometry()), rnd = seededRandom(planet.id.length * 19 + 5);
   // Body, two inner wings, two outer wings; x across, z back.
@@ -718,7 +718,7 @@ function buildFlock(planet) {
       #include <encodings_fragment>
       }` });
   const im = new THREE.InstancedMesh(g, m, n), fly = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const band = i % 3; fly.set([band * 2.1 + rnd() * 0.75, 20 + band * 9 + rnd() * 7, (band === 1 ? -1 : 1) * (0.8 + rnd() * 0.12), rnd()], i * 4); im.setMatrixAt(i, dummy.matrix); }
+  for (let i = 0; i < n; i++) { const band = i % 3; fly.set([band * 2.1 + rnd() * 1.5, 20 + band * 9 + rnd() * 7, (band === 1 ? -1 : 1) * (0.8 + rnd() * 0.12), rnd()], i * 4); im.setMatrixAt(i, dummy.matrix); }
   g.setAttribute('fly', new THREE.InstancedBufferAttribute(fly, 4));
   im.frustumCulled = false; R.flock = im; R.world.add(im);
 }

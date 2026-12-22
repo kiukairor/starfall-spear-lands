@@ -1234,30 +1234,22 @@ function makeShellModel(color) {
   return g;
 }
 
-// Floating "?" box with a rainbow face, like in kart racers.
+// Floating "?" box.
 let BOX_MAT = null;
 function makeItemBox() {
   if (!BOX_MAT) {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
     const x = c.getContext('2d');
-    const grad = x.createLinearGradient(0, 0, 128, 128);
-    ['#ff4adf', '#ffd23a', '#5ff0ff', '#7dff4a'].forEach((col, i) => grad.addColorStop(i / 3, col));
-    x.fillStyle = grad;
-    x.fillRect(0, 0, 128, 128);
-    x.fillStyle = 'rgba(255,255,255,0.35)';
-    x.fillRect(8, 8, 112, 112);
-    x.strokeStyle = '#ffffff';
-    x.lineWidth = 8;
-    x.strokeRect(6, 6, 116, 116);
-    x.font = 'bold 92px system-ui, sans-serif';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.lineWidth = 6;
-    x.strokeStyle = 'rgba(0,0,0,0.5)';
-    x.strokeText('?', 64, 70);
-    x.fillStyle = '#ffffff';
-    x.fillText('?', 64, 70);
+    // A dark glass case with a lit frame: it has to read against snow, sand and night alike.
+    const grad = x.createRadialGradient(64, 64, 8, 64, 64, 84);
+    grad.addColorStop(0, '#5a3aa8'); grad.addColorStop(1, '#170d33');
+    x.fillStyle = grad; x.fillRect(0, 0, 128, 128);
+    const rim = x.createLinearGradient(0, 0, 128, 128);
+    ['#ff4adf', '#ffb02a', '#3fd8ff'].forEach((col, i) => rim.addColorStop(i / 2, col));
+    x.strokeStyle = rim; x.lineWidth = 11; x.strokeRect(6, 6, 116, 116);
+    x.font = 'bold 84px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#ffcf4a'; x.fillText('?', 64, 70);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     BOX_MAT = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92 });
@@ -1265,7 +1257,7 @@ function makeItemBox() {
   const g = new THREE.Group();
   const cube = new THREE.Mesh(box(0.62, 0.62, 0.62), BOX_MAT);
   g.add(cube);
-  glow('#ffffff', 1.6, 0, 0, 0, g, 0.35);
+  glow('#b48aff', 1.5, 0, 0, 0, g, 0.3);
   g.userData.cube = cube;
   return g;
 }
@@ -1514,7 +1506,10 @@ function buildDecorDefs() {
   D.arch = { tall: true, collide: 20, parts: [P(stoneBox(0.6, 3.2, 0.6, 0.03, 24), '#b2a991', { x: -1.2, y: 1.6, rough: 0.92 }), P(stoneBox(0.6, 3.2, 0.6, 0.03, 25), '#b2a991', { x: 1.2, y: 1.6, rough: 0.92 }), P(stoneBox(3.1, 0.6, 0.7, 0.025, 26), '#a29a82', { y: 3.4, rough: 0.92 }), P(B(1.6, 0.06, 0.06), '#5ff0ff', { y: 3.1, z: 0.36, basic: true })] };
   D.rune_stone = { collide: 16, parts: [P(stoneBox(0.7, 1.3, 0.3, 0.06, 27), '#76766e', { y: 0.65, rz: 0.06, rough: 0.95 }), P(B(0.3, 0.06, 0.02), '#5ff0ff', { y: 0.9, z: 0.16, basic: true }), P(B(0.06, 0.4, 0.02), '#5ff0ff', { y: 0.6, z: 0.16, basic: true }), P(B(0.25, 0.06, 0.02), '#5ff0ff', { y: 0.35, z: 0.16, basic: true })] };
   D.obelisk = { tall: true, collide: 22, parts: [P(B(1.2, 0.3, 1.2), '#a89878', { y: 0.15 }), P(stoneCyl(0.3, 0.5, 4.2, 4, 0.02, 28), '#c2b28a', { y: 2.4, ry: Math.PI / 4, rough: 0.9 }), P(K(0.32, 0.6, 4), '#ffd23a', { y: 4.8, ry: Math.PI / 4, basic: true })] };
-  D.void_spire = { tall: true, collide: 16, parts: [P(K(0.45, 3.4, 5), '#2a1a3a', { y: 1.7 }), P(K(0.2, 1.4, 5), '#c04aff', { x: 0.4, y: 0.7, rz: -0.3, basic: true }), P(new THREE.OctahedronGeometry(0.2), '#e0b0ff', { y: 3.5, basic: true })] };
+  // Black claws of rock that lean together over a glowing heart.
+  const claw = (r, h, bend, seed) => { const g = sculpt(new THREE.ConeGeometry(r, h, 9, 9), 0.13, 3.1, seed), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const k = (q.getY(i) + h / 2) / h; q.setX(i, q.getX(i) + bend * k * k); } g.computeVertexNormals(); return g; };
+  D.void_spire = { tall: true, collide: 16, parts: [P(claw(0.42, 3.5, 0.75, 31), '#4a3f5c', { x: -0.3, y: 1.7, rough: 0.6 }), P(claw(0.32, 2.3, 0.6, 32), '#443a56', { x: 0.42, y: 1.1, z: 0.12, ry: 2.6, rough: 0.6 }), P(claw(0.24, 1.4, 0.45, 33), '#3d3450', { x: 0.05, y: 0.65, z: -0.42, ry: 4.5, rough: 0.6 }),
+    P(new THREE.OctahedronGeometry(0.13).scale(0.8, 2.2, 0.8), '#c04aff', { x: 0.1, y: 1.15, z: 0.05, basic: true }), P(claw(0.07, 0.7, 0.12, 34), '#8a3ad0', { x: 0.2, y: 0.3, z: -0.2, rz: -0.3, basic: true })] };
   // --- Tech and scrap ---
   const scrap = [P(B(1.2, 0.5, 0.9), '#6a5a4a', { y: 0.25, ry: 0.4 }), P(B(0.6, 0.4, 0.6), '#8a8070', { x: 0.5, y: 0.6, ry: 1.1, rz: 0.3 }), P(C(0.15, 0.15, 1.4, 6), '#5a5a60', { x: -0.4, y: 0.5, rz: 1.1 }), P(new THREE.TorusGeometry(0.3, 0.07, 5, 10), '#3a3a3a', { x: 0.2, y: 0.25, z: 0.6, rx: 1.2 })];
   D.scrap_pile = { collide: 26, parts: scrap };
@@ -1527,7 +1522,7 @@ function buildDecorDefs() {
   D.barrier = { collide: 0, parts: [P(B(1.8, 0.8, 0.3), '#5a5f6a', { y: 0.4 }), P(B(1.8, 0.1, 0.32), '#c8862e', { y: 0.65 }), P(B(0.3, 1.0, 0.36), '#3a3e46', { x: -0.9, y: 0.5 }), P(B(0.3, 1.0, 0.36), '#3a3e46', { x: 0.9, y: 0.5 })] };
   D.pod = { collide: 22, parts: [P(S(0.8, 12, 10), '#c8ccd6', { y: 0.5, sz: 1.4, rx: 0.4 }), P(S(0.4, 10, 8), '#5ff0ff', { y: 0.75, z: 0.55, opacity: 0.6 }), P(C(1.2, 1.4, 0.15, 12), '#5a5a5a', { y: 0.05 })] };
   // Surface detail: stone for ruins and rocks, bark for trunks, leaves for foliage, metal for tech.
-  const STONE = ['pillar', 'arch', 'rune_stone', 'obelisk', 'tombstone', 'rock', 'tower', 'skull'];
+  const STONE = ['void_spire', 'pillar', 'arch', 'rune_stone', 'obelisk', 'tombstone', 'rock', 'tower', 'skull'];
   const TECH = ['scrap_pile', 'wreck', 'antenna', 'neon_lamp', 'cryo_tank', 'solar_panel', 'hex_crate', 'barrier', 'pod', 'barrel'];
   const BARK = ['#5b4331', '#4e3523', '#4f4336', '#8a6e52', '#6b4a2a', '#5a3a22', '#3a2a1e'];
   for (const name in D) for (const part of D[name].parts) {

@@ -191,8 +191,9 @@ function armsOnly(hero, on) {
       const src = o.material, m = src.clone();
       m.onBeforeCompile = (sh, ren) => {
         src.onBeforeCompile(sh, ren);
+        sh.uniforms.uRear = FP_REAR;
         // The sleeve runs on from the elbow to a shoulder below the edge of the picture, so it never ends in mid-air.
-        sh.vertexShader = 'attribute vec3 armW; varying float vArmW;\n' + sh.vertexShader.replace('void main() {', 'void main() { vArmW = armW.x;').replace('#include <project_vertex>', `#include <project_vertex>
+        sh.vertexShader = 'attribute vec3 armW; varying float vArmW; uniform float uRear;\n' + sh.vertexShader.replace('void main() {', 'void main() { vArmW = armW.x * (1.0 - uRear * step(0.0, armW.z));').replace('#include <project_vertex>', `#include <project_vertex>
           if (armW.y > 0.0) { mvPosition.xyz = mix(mvPosition.xyz, vec3(armW.z * 0.4, -0.66, 0.12) + normalize(transformedNormal) * 0.1, smoothstep(0.0, 1.0, armW.y)); gl_Position = projectionMatrix * mvPosition; }`);
         sh.fragmentShader = 'varying float vArmW;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vArmW < 0.5) discard;');
       };
@@ -207,6 +208,7 @@ function armsOnly(hero, on) {
   for (const k of ['head', 'chest']) if (hero.userData[k]) hero.userData[k].visible = !on;
 }
 
+const FP_REAR = { value: 0 }; // 1: the right arm is behind the eyes (spears), so it is not drawn
 const FP = { q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), v: new THREE.Vector3(), swayX: 0, swayY: 0, lastYaw: 0, lastTilt: 0, up: 0.17, fwd: 0.05 };
 function dressFirstPerson() {
   const h = R.hero, u = h && h.userData, first = firstPerson() && !G.dialogue;
@@ -215,6 +217,7 @@ function dressFirstPerson() {
   if (R.aria && first) R.aria.visible = false;
   if (!first) { if (h.rotation.order !== 'XYZ') { h.rotation.order = 'XYZ'; h.rotation.x = 0; h.rotation.z = 0; } return; }
   const p = G.player, c = R.camera.position, rd = R.realDt || 0.016, w = currentWeapon();
+  FP_REAR.value = w.cls === 'spear' ? 1 : 0;
   // The weapon lags a little behind quick turns.
   const dy = ((R.cam.yaw - FP.lastYaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dt = LOOK.tilt - FP.lastTilt;
   FP.lastYaw = R.cam.yaw; FP.lastTilt = LOOK.tilt;
@@ -364,7 +367,7 @@ function updateSpawning(dt) {
   if (G.raid && distToZone(G.raid.zone, p.x, p.y) < 500) spawnRaiders(G.raid.zone);
   // The story asks for enemies here and none are left nearby: a hunting party comes for you.
   const types = !boss && !G.raid && storyNeedsEnemies(here) ? storyEnemyTypes(here) || (here.enemies.length ? here.enemies : here.night) : null;
-  if (types && !here.outpost && !G.enemies.some(e => !e.dead && dist(e.x, e.y, p.x, p.y) < 1000)) {
+  if (types && !here.outpost && !G.enemies.some(e => !e.dead && e.zone === here.id && dist(e.x, e.y, p.x, p.y) < 1000)) {
     G.partyT = (G.partyT ?? 5) - 0.3;
     if (G.partyT <= 0) {
       G.partyT = 9;
