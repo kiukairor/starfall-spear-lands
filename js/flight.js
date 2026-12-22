@@ -108,7 +108,7 @@ function buildFlightScene(to) {
   const home = new THREE.Mesh(globe.geometry, new THREE.MeshStandardMaterial({ map: planetTexture(G.planet), roughness: 0.9 }));
   rel.add(home);
   const air = airDome(lookOf(G.planet), rel), air2 = airDome(L, rel);
-  const cloudTex = glowTexture(), clouds = [];
+  const cloudTex = smokeTexture(), clouds = [];
   for (let i = 0; i < 26; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(L.day.horizon), 0.25), transparent: true, opacity: 0, depthWrite: false })); c.userData = { a: Math.random() * TAU, r: 5 + Math.random() * 40, z: Math.random() * 260 }; c.scale.setScalar(26 + Math.random() * 34); rel.add(c); clouds.push(c); }
 
   // The Lumen, without its landing pad.
@@ -205,6 +205,7 @@ function startFlight(to, onArrive) {
   showScreen('flight-hud');
   nextLeg(F);
   updateFlightHud();
+  requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.5))); // out of the cloud
 }
 
 function nextLeg(F) {
@@ -257,13 +258,9 @@ function arriveFlight(skipped = false) {
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  // A bright flash, the new world appears behind it.
-  const el = $('warp');
-  setText($('warp-text'), F.to.name);
-  el.classList.remove('hidden', 'in', 'out');
-  void el.offsetWidth;
-  el.classList.add('out');
-  setTimeout(() => el.classList.add('hidden'), 900);
+  // The last cloud opens on the new world.
+  cloudWhite(1);
+  setTimeout(() => cloudWhite(0, 1.6), 120);
   G.flight = null;
   const keep = new Set([...Object.values(GEO_CACHE), ...Object.values(SCULPTS).map(s => s.geometry)]);
   if (SCENERY.parts && SCENERY.parts.rock) keep.add(SCENERY.parts.rock.parts[0].geometry);
@@ -356,6 +353,7 @@ function updateFlight(dt) {
   F.globe.rotation.y += dt * 0.012;
   for (const c of F.planet.children) if (c.geometry.type === 'RingGeometry') c.visible = ek < 0.05;
   F.air2.material.uniforms.k.value = clamp((ek - 0.45) / 0.55, 0, 1); F.air2.visible = ek > 0.4;
+  if (entry && ek > 0.8) cloudWhite(Math.pow(clamp((ek - 0.8) / 0.19, 0, 1), 1.5));
   const ck = launch ? Math.sin(clamp(lk * 1.25, 0, 1) * Math.PI) : clamp((ek - 0.6) / 0.25, 0, 1);
   for (const c of F.clouds) { const u = c.userData; u.z -= mv * 1.5; if (u.z < -18) { u.z += 280; u.a = Math.random() * TAU; } c.visible = ck > 0.01; c.material.opacity = ck * 0.5 * clamp((280 - u.z) / 90, 0, 1); c.position.set(Math.cos(u.a) * u.r, Math.sin(u.a) * u.r * 0.7, u.z); }
   const pk = ek > 0 ? Math.sin(clamp(ek * 1.15, 0, 1) * Math.PI) : 0; F.plasma.visible = pk > 0.01; F.plasma.material.uniforms.k.value = pk * (0.85 + Math.random() * 0.3);
@@ -392,7 +390,7 @@ function updateFlight(dt) {
 
   // Camera: beside the ship at lift-off, then behind it, leaning into turns; it pulls back when you boost.
   F.shake = Math.max(0, F.shake - dt * 2.2);
-  const sh = F.shake * F.shake * 0.75, ck2 = launch ? easeIO(clamp((F.st - 1.7) / 2.8, 0, 1)) : 1;
+  const sh = F.shake * F.shake * 0.75, ck2 = launch ? easeIO(clamp(0.55 + F.st / 4, 0, 1)) : 1;
   const ca = mix(0.7, Math.PI, ck2), cr = mix(12.5, 11.5 + (F.speed - FLIGHT.cruise) * 0.014, ck2); // it swings round the ship
   fv[0].set(Math.sin(ca) * cr + F.x * 0.82 * ck2, mix(-1.6, F.y * 0.8 + 2.9, ck2) + Math.sin(ck2 * Math.PI) * 2.4, Math.cos(ca) * cr);
   fv[1].set(F.x * mix(1, 0.62, ck2), F.y * mix(1, 0.62, ck2) + mix(0.5, 1.2, ck2), mix(0, 26, ck2));

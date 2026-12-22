@@ -220,7 +220,7 @@ function smoulder(H, dt) { if (!dt) return; H.fresh -= dt; H.smoke = (H.smoke ||
 function harrowMorning(done) {
   for (const n of ['harrow_hull', 'harrow_thigh', 'harrow_shin']) buildSculpt(n);
   const p = G.player, hx = p.x / PX, hz = p.y / PX, H = summonHarrow(), way = Math.atan2(-0.62, 0.78), dx = Math.sin(way), dz = Math.cos(way), y0 = floorAt(hx, hz);
-  H.ring = undefined; H.eye = null; H.lampSet = false; H.lampOn = 1; H.mode = 'walk'; H.speed = HARROW.speed; standHarrow(H, hx - dx * 118, hz - dz * 118, way); H.goal = { x: hx + dx * 260, z: hz + dz * 260 }; H.wait = 0.4; H.then = h => patrolHarrow(h, null);
+  H.ring = undefined; H.eye = null; H.lampSet = false; H.lampOn = 1; H.mode = 'walk'; H.speed = HARROW.speed; standHarrow(H, hx - dx * 134, hz - dz * 134, way); H.goal = { x: hx + dx * 260, z: hz + dz * 260 }; H.wait = 0.4; H.then = h => patrolHarrow(h, null);
   const face = Math.atan2(-dz, -dx); p.angle = face; p.aimT = 0;
   const ahead = (d, s = 0) => [hx + dx * d - dz * s, hz + dz * d + dx * s];
   const dawn = (t, dt) => { G.clock = Math.min(G.clock + dt * 0.62, 239.5); };
@@ -231,14 +231,14 @@ function harrowMorning(done) {
     { dur: 4.4, fov: 58, start: () => { const [x, z] = ahead(-9, 15); H.aim = new THREE.Vector3(x, 0, z); H.wait = 0; for (const L of H.legs) if (L.k < 1) { L.k = 1; L.foot.copy(L.to); } H.next = 0; },
       at: (t, pos, look) => { const [x, z] = ahead(9, -4.5), [a, b] = ahead(-6, 9), k = bez(clamp((t - 0.3) * 1.6, 0, 1)); pos.set(x, y0 + 1.5, z); look.set(a, y0 + 13 - k * 7.5, b); } },
     // From its own back: railings a person could lean on, and a whole colony between its legs.
-    { dur: 5.2, fov: 62, cap: 'The Harrow. It walks from world to world, and it digs.', start: () => { H.eye = new THREE.Vector3(hx, 0, hz); },
-      at: (t, pos, look) => { const m = hv[2].set(11 - t * 2, 8.2, -23 + t * 7).applyMatrix4(H.body.matrixWorld); pos.copy(m); look.set(hx + dx * (6 - t * 4), 0, hz + dz * (6 - t * 4)); } },
+    { dur: 5.2, fov: 52, cap: 'The Harrow. It walks from world to world, and it digs.', start: () => { H.eye = new THREE.Vector3(hx, 0, hz); },
+      at: (t, pos, look) => { const m = hv[2].set(25 - t * 5, 25 - t * 3, -44 + t * 9).applyMatrix4(H.body.matrixWorld); pos.copy(m); hv[3].set(-3, -4, 12).applyMatrix4(H.body.matrixWorld); look.copy(hv[3]).lerp(hv[2].set(hx, 0, hz), 0.35 + 0.15 * t); } },
     // The lamp finds the hero. It looks. It decides.
     { dur: 5.0, fov: 40, start: () => { H.lampAt.set(hx + dz * 26, 0, hz - dx * 26); setTimeout(() => R.harrow === H && sfx('horn', 1), 1500); },
-      at: (t, pos, look) => { const [x, z] = ahead(-3.6 - t * 0.4, 1.7 - t * 0.6); pos.set(x, y0 + 0.9, z); look.set(hx + dx * 5, y0 + 2.6 + bez(t) * 3.6, hz + dz * 5); } },
-    { dur: 5.6, fov: 46, cap: 'It was not looking for us. It was looking for the star.', start: () => { H.eye = null; },
-      at: (t, pos, look) => { const [x, z] = ahead(-5.6, -1.7); pos.set(x, y0 + 1.6 + t * 0.8, z); look.set(hx + dx * 30, y0 + 12 + bez(t) * 4, hz + dz * 30); } },
-  ].map(s => Object.assign({ tick: dawn }, s)), done);
+      at: (t, pos, look) => { const [x, z] = ahead(-3.6 - t * 0.4, 1.7 - t * 0.6); pos.set(x, y0 + 1.15, z); look.set(hx + dx * 1.5, y0 + 1.75 + bez(t) * 0.35, hz + dz * 1.5); } },
+    { dur: 5.6, fov: 46, cap: 'It was not looking for us. It was looking for the star.', start: () => { H.eye = null; H.lampSet = false; standHarrow(H, hx + dx * 74, hz + dz * 74, way); },
+      at: (t, pos, look) => { const [x, z] = ahead(-5.2 - t * 0.8, -1.5); pos.set(x, y0 + 1.25 + t * 0.5, z); look.set(hx + dx * 30, y0 + 9.5 + bez(t) * 2, hz + dz * 30); } },
+  ].map(s => Object.assign({ tick: dawn }, s)), done, { rare: true });
 }
 
 // 2. The Scrap Fields. It has come back, it stands over you, and it opens.
@@ -252,7 +252,7 @@ function harrowDrop(e, then) {
     { dur: 3.6, fov: 60, start: () => { H.goal = null; H.mode = 'stand'; sfx('horn', 0.7); setTimeout(() => sfx('hydraulics', 1), 900); },
       tick: t => { H.fire.scale.setScalar(26 + 16 * bez(clamp(t * 2 - 0.6, 0, 1))); if (t > 0.62 && e.hidden) { e.hidden = false; e.spawnT = e.dropT = 1.25; } },
       at: (t, pos, look) => { const k = bez(clamp((t - 0.55) * 2.6, 0, 1)); pos.set(ex - ux * 11 + uz * 5, y0 + 1.3, ez - uz * 11 - ux * 5); look.set(ex, y0 + mix(46, 3, k), ez); } },
-  ], () => { e.hidden = false; e.spawnT = Math.min(e.spawnT, 0.5); then(); });
+  ], () => { e.hidden = false; e.spawnT = Math.min(e.spawnT, 0.5); then(); }, { rare: true });
 }
 
 // 3. The Titan was its heart.
@@ -265,5 +265,5 @@ function harrowFalls(done) {
     { dur: 3.0, fov: 64, at: (t, pos, look) => { pos.set(px - ux * 3.4 + uz * 1.2, y0 + 0.9, pz - uz * 3.4 - ux * 1.2); look.set(mix(px, H.pos.x, 0.7), y0 + 24 + t * 8, mix(pz, H.pos.z, 0.7)); } },
     { dur: 6.4, fov: 50, at: (t, pos, look) => { pos.set(px - ux * 17 - uz * 6, y0 + 7.5, pz - uz * 17 + ux * 6); hv[2].set(mix(px, H.pos.x, 0.8), 0, mix(pz, H.pos.z, 0.8)); look.set(hv[2].x, y0 + mix(26, 11, bez(t)), hv[2].z); } },
     { dur: 5.0, fov: 46, title: 'The Harrow has fallen', cap: 'It emptied eleven worlds. Haven was to be the twelfth.', at: (t, pos, look) => { pos.set(px - ux * 4.6 + uz * 1.5, y0 + 1.3 + t * 0.7, pz - uz * 4.6 - ux * 1.5); look.set(px + ux * 30, y0 + 7, pz + uz * 30); } },
-  ], done);
+  ], done, { rare: true });
 }

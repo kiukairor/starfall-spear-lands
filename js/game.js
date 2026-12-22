@@ -294,7 +294,7 @@ const held = (...keys) => keys.some(k => input.keys.has(k));
 function onKeyPress(k, printed = k) {
   if (k === 'm' || printed === 'm') { toggleMute(); return; }
   if (!G.running) return;
-  if (G.cine) { if (k === 'enter' || k === ' ' || k === 'escape') skipCine(); return; }
+  if (G.cine) { if (k === 'enter' || k === 'escape' || (k === ' ' && !G.cine.rare)) skipCine(); return; }
   if (G.flight) {
     if (k === 'escape' || k === 'p') togglePause();
     else if (k === 'enter' && !G.paused) skipFlight();
@@ -457,11 +457,13 @@ function quitToMenu() {
 
 // Fly to another planet: a short trip at the controls of the ship (js/flight.js), then the world is rebuilt.
 function travelTo(planetId) {
-  if (G.warping) return;
-  G.warping = true;
+  if (G.warping || G.cine) return;
   $('lesson').classList.add('hidden');
   saveGame();
-  sfx('warp');
+  takeOff(planetId, () => leaveFor(planetId));
+}
+function leaveFor(planetId) {
+  G.warping = true;
   startFlight(PLANET_BY_ID[planetId], () => {
     loadPlanet(planetId);
     R.cam.ready = false;

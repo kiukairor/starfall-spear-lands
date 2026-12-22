@@ -5,8 +5,9 @@ const easeIO = t => t * t * (3 - 2 * t);
 const mix = (a, b, t) => a + (b - a) * t;
 
 // hold: keep the simulation still while it plays. skip: may be skipped with a key or click.
-function playCine(shots, onDone, { hold = true, skip = true } = {}) {
-  G.cine = { shots, i: 0, t: 0, onDone, hold, skip, born: performance.now() };
+// rare: a scene worth seeing. Only Enter or Esc leaves it, not a stray click from the fight before.
+function playCine(shots, onDone, { hold = true, skip = true, rare = false } = {}) {
+  G.cine = { shots, i: 0, t: 0, onDone, hold, skip, rare, born: performance.now() };
   document.body.classList.add('cine');
   hideScreen('hud');
   setText($('cine-skip'), skip ? `${K('enter')} · skip` : '');
@@ -61,7 +62,7 @@ function updateCine(dt) {
   c.t = 0;
   startShot();
 }
-window.addEventListener('mousedown', e => { if (G.cine && e.button === 0) skipCine(); });
+window.addEventListener('mousedown', e => { if (G.cine && !G.cine.rare && e.button === 0) skipCine(); });
 
 // ---------- Title ----------
 // The title is the game itself: your hero on the last planet you visited, looking at the horizon.

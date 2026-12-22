@@ -1,0 +1,65 @@
+// Leaving a world without a cut: the engines wake on the pad, the Lumen lifts off over the land you were just walking on, you
+// steer it up into the clouds, and it comes out above them, among the stars, where js/flight.js takes over. Landing goes the
+// other way: fire, cloud, ground. One white sheet of cloud covers the moment where one scene becomes the other.
+
+function cloudWhite(k, secs = 0) {
+  const el = $('cloud');
+  el.style.transition = secs ? `opacity ${secs}s ease-out` : 'none';
+  el.style.opacity = k;
+}
+
+const TK = { v: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), q: new THREE.Quaternion() };
+Object.assign(SFX, {
+  spool: v => { tone('sawtooth', 38, 150, 3.2, 0.22 * v); tone('triangle', 190, 760, 3.2, 0.1 * v); noise(3.4, 0.45 * v, 'lowpass', 160, 1500); },
+  lift: v => { sample('deep', 0.9 * v, 0.55); noise(5, 0.7 * v, 'lowpass', 1300, 220); tone('sine', 52, 30, 4.5, 0.7 * v); },
+  rushUp: v => { noise(5.6, 0.6 * v, 'bandpass', 260, 2600); tone('sawtooth', 70, 190, 5.4, 0.1 * v); },
+});
+
+function takeOff(planetId, go) {
+  const p = G.player, root = R.ship, ship = root && root.userData.ship;
+  if (!ship || !storyFlag('ship')) { go(); return; }
+  buildSculpt('fighter');
+  const known = (G.prog.flown || []).includes(planetId), pace = known ? 0.62 : 1;
+  const sx = root.position.x, sz = root.position.z, base = hillAt(sx, sz), T = { pos: new THREE.Vector3(sx, 1.2, sz), yaw: root.rotation.y, pitch: 0, roll: 0, v: 0, vx: 0, x: 0, puffT: 0 };
+  // Towards the middle of the land first, so that it rolls away underneath.
+  const mid = WORLD.width / PX / 2, head = Math.atan2(mid - sx, mid - sz), fx = Math.sin(head), fz = Math.cos(head), rx = -fz, rz = fx, turn = T.yaw + Math.atan2(Math.sin(head - T.yaw), Math.cos(head - T.yaw)), yaw0 = T.yaw;
+  const clouds = new THREE.Group(), tint = R.skyColor.clone().lerp(new THREE.Color('#ffffff'), 0.72), sprites = [], rnd = seededRandom(5);
+  for (let i = 0; i < 70; i++) { const m = new THREE.SpriteMaterial({ map: smokeTexture(), color: tint, transparent: true, opacity: 0, depthWrite: false, rotation: rnd() * TAU, fog: false }), s = new THREE.Sprite(m); s.userData.at = [(rnd() - 0.5) * 170, 74 + rnd() * 80, (rnd() - 0.5) * 60 + 40 + i * 3.2]; s.userData.k = 0.35 + rnd() * 0.5; s.scale.setScalar(34 + rnd() * 52); clouds.add(s); sprites.push(s); }
+  clouds.visible = false; R.scene.add(clouds);
+  const flames = [-1, 1].map(g => { const f = glow('#8fd4ff', 3, g * 1.12, -0.12, -3.9, ship, 0.95); return f; }), blast = glow('#bfe6ff', 9, 0, 0.4, 0, root, 0);
+  const place = () => {
+    ship.position.set(T.pos.x - sx, T.pos.y, T.pos.z - sz).applyAxisAngle(TK.v.set(0, 1, 0), -root.rotation.y);
+    ship.rotation.set(T.pitch, T.yaw - root.rotation.y, T.roll, 'YXZ');
+    for (const f of flames) f.scale.setScalar(2.2 + T.v * 0.05 + Math.random() * 0.7);
+  };
+  const dust = n => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = rand(60, 200); puff(sx * PX + Math.cos(a) * d, sz * PX + Math.sin(a) * d, '#d8ccb8', 0.3); } };
+  G.aboard = T; AIM.lastMove = -1e9; stopMusic(); G.hush = true;
+  const D = [2.9, 4.0, 7.4].map(d => d * pace);
+  const done = () => {
+    R.scene.remove(clouds); for (const s of sprites) s.material.dispose();
+    G.aboard = null; G.hush = false; cloudWhite(1); go();
+  };
+  playCine([
+    // On the pad, at the height of a wheel: the engines spool up, the grass lies flat.
+    { dur: D[0], fov: 40, start: () => { sfx('spool'); cloudWhite(0); },
+      tick: (t, dt) => { T.pos.y = 1.2 + bez(clamp((t - 0.55) / 0.45, 0, 1)) * 2.4 + Math.sin(G.time * 31) * 0.02 * t; T.v = t * 26; blast.material.opacity = 0.75 * t; R.shake = Math.max(R.shake, 5 * t); dust(t > 0.2 ? 3 : 0); place(); },
+      at: (t, pos, look) => { const a = yaw0 + 0.62 - t * 0.16; pos.set(sx + Math.sin(a) * (10.5 - t), 0.95, sz + Math.cos(a) * (10.5 - t)); look.set(sx, 1.7 + t * 1.2, sz); } },
+    // Up past the roofs. Everything you did down there gets small.
+    { dur: D[1], fov: 50, start: () => { sfx('lift'); shakeCamera(12); ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = false; }); },
+      tick: (t, dt) => { const k = t * t; T.pos.y = 3.6 + k * 27; T.v = 26 + 40 * t; T.yaw = mix(yaw0, turn, bez(t)); T.pitch = -0.32 * bez(t); T.roll = Math.sin(t * Math.PI) * -0.16; T.pos.x = sx + fx * k * 9; T.pos.z = sz + fz * k * 9; blast.material.opacity = 0.75 * (1 - t); dust(t < 0.5 ? 3 : 0); place(); },
+      at: (t, pos, look) => { const a = mix(yaw0 + 0.46, head + Math.PI, bez(t)), r = mix(9.5, 13, t); pos.set(T.pos.x + Math.sin(a) * r, Math.max(1.2, T.pos.y - 2.6 + bez(t) * 6.4), T.pos.z + Math.cos(a) * r); look.set(T.pos.x + fx * 4 * t, T.pos.y + 0.6 - t * 1.4, T.pos.z + fz * 4 * t); } },
+    // Yours: bank left and right, through the towers of cloud, until there is nothing but white.
+    { dur: D[2], fov: 62, cap: known ? '' : `${K('a')} ${K('d')} or the mouse: she is yours`, start: () => { sfx('rushUp'); clouds.visible = true; clouds.position.set(T.pos.x, 0, T.pos.z); clouds.rotation.y = head; T.o = T.pos.clone(); T.along = 0; },
+      tick: (t, dt) => {
+        let ax = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
+        if (!ax && performance.now() / 1000 - AIM.lastMove < 3) ax = clamp(((AIM.sx / window.innerWidth) * 2 - 1) * 1.6, -1, 1);
+        T.vx += (ax * 26 - T.vx) * Math.min(1, dt * 2.6); T.x = clamp(T.x + T.vx * dt, -55, 55);
+        T.v = 66 + t * 90; const climb = 9 + 34 * bez(clamp(t * 1.5, 0, 1)); T.along += (16 + 34 * t) * dt / pace; T.pos.y += climb * dt / pace;
+        T.pos.x = T.o.x + fx * T.along + rx * T.x; T.pos.z = T.o.z + fz * T.along + rz * T.x;
+        T.pitch = -0.32 - 0.42 * bez(t); T.roll = T.vx * 0.026; T.yaw = turn - T.vx * 0.012;
+        for (const s of sprites) { const [x, y, z] = s.userData.at; s.position.set(x, y, z); s.material.opacity = s.userData.k * clamp((t - 0.05) * 4, 0, 1); }
+        cloudWhite(Math.pow(clamp((t - 0.5) / 0.44, 0, 1), 1.7)); R.shake = Math.max(R.shake, 2 + t * 7); place();
+      },
+      at: (t, pos, look) => { const k = 13 + t * 2, up = T.pitch; TK.a.set(T.pos.x - fx * k * Math.cos(up) - rx * T.vx * 0.09, T.pos.y - k * Math.sin(-up) * 0.75 + 3.4, T.pos.z - fz * k * Math.cos(up) - rz * T.vx * 0.09); pos.copy(TK.a); look.set(T.pos.x + fx * 16, T.pos.y + 16 * Math.sin(-up) * 0.9 + 0.8, T.pos.z + fz * 16); } },
+  ], done, { rare: true });
+}

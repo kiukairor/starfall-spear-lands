@@ -609,7 +609,7 @@ function syncHero() {
   if (G.kart) { syncHeroExtras(p); return; }
   R.weapon.visible = true;
   if (R.weapon2) R.weapon2.visible = true;
-  if (G.landT > 0.3 && G.cine) { R.hero.visible = false; return; } // still aboard
+  if (G.aboard || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
   R.hero.rotation.y = Math.PI / 2 - p.angle;
   if (u.kind === 'human') { syncRealHero(u, w, p); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
@@ -1032,7 +1032,7 @@ function syncOutposts() {
     R.world.add(R.ship);
     R.shipKey = shipKey;
   }
-  if (repaired) {
+  if (repaired && !G.aboard) {
     // Coming in to land: down on its engines, dust rolling away.
     if (G.landT > 0) {
       G.landT -= R.dt; const k = clamp(G.landT / 4.6, 0, 1), sp = shipPos();
