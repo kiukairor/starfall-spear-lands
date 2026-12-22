@@ -241,7 +241,7 @@ function sculptMaterial(hide, veins = '#000000') {
         ${sc.read}
         ${H.relief}
         { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
-          float far = clamp(1.0 - length(vViewPosition) / 38.0, 0.0, 1.0); float hx = dFdx(h) * ${H.bump.toFixed(4)}, hy = dFdy(h) * ${H.bump.toFixed(4)}; vec3 gr = sign(det) * (hx * r1 + hy * r2) * (1.0 - step(0.05, vSurf.z)) * far;
+          float far = clamp(1.0 - length(vViewPosition) / ${(H.far || 38).toFixed(1)}, 0.0, 1.0); float hx = dFdx(h) * ${H.bump.toFixed(4)}, hy = dFdy(h) * ${H.bump.toFixed(4)}; vec3 gr = sign(det) * (hx * r1 + hy * r2) * (1.0 - step(0.05, vSurf.z)) * far;
           gr += sign(det) * (dot(scSlope, dFdx(q)) * r1 + dot(scSlope, dFdy(q)) * r2) * scUnit * scRel;
           normal = normalize(abs(det) * normal - gr); }
         ${H.paint}

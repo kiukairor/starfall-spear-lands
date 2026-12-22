@@ -369,6 +369,7 @@ function updateAtmosphere(dt) {
   const p = G.player;
   const px = p.x / PX, pz = p.y / PX;
   updateLook(dt, px, pz, theme);
+  updateHarrow(dt);
 
   // Weather follows the current sector; fade out before switching type.
   const want = theme.weather;
@@ -783,6 +784,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(e);
+    if (e.hidden) { v.visible = false; continue; }
     stepPhase(v, e.x, e.y);
     v.position.set(e.x / PX, e.type.fly || -Math.min((e.depth || 0) * 1.0, 1.6), e.y / PX);
     v.rotation.y = Math.PI / 2 - e.face;

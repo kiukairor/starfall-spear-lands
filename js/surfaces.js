@@ -40,7 +40,7 @@ function scanCode(H) {
       vec3 scDx = dFdx(q), scDy = dFdy(q);
       if (scM) { scPic = ${f(b4)}; scRel = ${f(b3)}; scRead(scB, scBn, q * ${f(b1)}, scDx * ${f(b1)}, scDy * ${f(b1)}, scW); } else scRead(scA, scAn, q * ${f(a1)}, scDx * ${f(a1)}, scDy * ${f(a1)}, scW);
       scPic *= 1.0 - step(0.05, vSurf.z); scRel *= 1.0 - step(0.05, vSurf.z);`,
-    lay: `{ vec3 k = pow(max(scSurf.rgb, 0.0), vec3(1.5)); diffuseColor.rgb *= mix(vec3(1.0), k, scPic); roughnessFactor = clamp(mix(roughnessFactor, roughnessFactor * 0.45 + scSurf.a * 0.62, scPic * 0.8), 0.16, 1.0); }` };
+    lay: `{ vec3 k = pow(max(scSurf.rgb, 0.0), vec3(1.5)); diffuseColor.rgb *= mix(vec3(1.0), k, scPic); roughnessFactor = clamp(mix(roughnessFactor, roughnessFactor * 0.45 + scSurf.a * 0.62, scPic * 0.8), 0.16, 1.0); metalnessFactor *= 1.0 - 0.45 * scPic; }` };
 }
 
 // The same scans on plain meshes made of boxes and tubes: size is how many metres one copy covers.

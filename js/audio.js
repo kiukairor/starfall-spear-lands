@@ -353,7 +353,7 @@ function wantedTrack() {
 let musicWant = null, musicWantT = 0;
 function updateMusic(dt) {
   if (AUDIO.ctx) AUDIO.duck.frequency.setTargetAtTime(G.focusT > 0 || G.slowT > 0.1 ? 420 : 18000, AUDIO.ctx.currentTime, 0.06);
-  if (!AUDIO.ctx || !AUDIO.musicOn) return;
+  if (!AUDIO.ctx || !AUDIO.musicOn || G.hush) return;
   const want = wantedTrack();
   if (!want) return;
   if (want !== musicWant) { musicWant = want; musicWantT = 0; }

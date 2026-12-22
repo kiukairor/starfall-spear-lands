@@ -203,6 +203,13 @@ function prologueWave(i) {
 
 function updatePrologue(dt) {
   const pr = G.prologue;
+  if (pr && pr.state === 'hush') { // the music has stopped; only the ground speaks
+    pr.next += dt;
+    const beat = [1.6, 3.7, 5.6].filter(t => pr.next > t).length;
+    if (beat > pr.beat) { pr.beat = beat; sfx('colossus', 0.12 + beat * 0.1); R.shake = Math.max(R.shake || 0, 1.5 + beat * 1.8); for (const b of G.pickups) if (b.vy !== undefined) b.vy = 0; }
+    if (pr.next > 6.6) { pr.state = 'cine'; harrowMorning(prologueWon); }
+    return;
+  }
   if (!pr || pr.state !== 'fight') return;
   G.clock = 224; // hold the night until it is won
   const alive = G.enemies.filter(e => e.raider && !e.dead).length;
@@ -215,8 +222,11 @@ function updatePrologue(dt) {
     if (pr.wave === 2) lesson('deflect', 'Strike a shot out of the air to send it back', 6);
     return;
   }
-  // Won: the sun comes up.
-  G.prologue = null;
+  // Won. But something heard the star fall, too.
+  pr.state = 'hush'; pr.next = 0; pr.beat = 0; G.hush = true; stopMusic();
+}
+function prologueWon() {
+  G.prologue = null; G.hush = false; R.cam.ready = false;
   G.prog.prologue = 'done';
   G.wasNight = false;
   G.prog.gold += 25;
@@ -272,10 +282,11 @@ function arrivalShot(onDone) {
 // ---------- Boss entrances ----------
 // name card over a slow push towards the boss, then back to you.
 function bossEntrance(e) {
+  if (e.type.id === 'scrap_titan' && !e.landed) { harrowDrop(e, () => { e.landed = true; bossEntrance(e); }); return; }
   const p = G.player;
   const ex = e.x / PX, ez = e.y / PX, a = Math.atan2(e.y - p.y, e.x - p.x);
   const v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
-  e.spawnT = Math.max(e.spawnT, 0.9);
+  if (!e.landed) e.spawnT = Math.max(e.spawnT, 0.9);
   e.face = a + Math.PI;
   // Take the side with a clear view; if there is none, film from above the rocks.
   let turn = 0.55, lift = 0, best = 1e9;

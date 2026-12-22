@@ -425,7 +425,7 @@ function startGame(prog) {
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
   R.floaters.length = 0;
-  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.lessons = {};
+  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.hush = false; G.lessons = {};
   if (G.title) closeTitle();
   loadPlanet(prog.planet);
   showScreen('hud');

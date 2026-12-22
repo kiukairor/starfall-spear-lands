@@ -39,7 +39,7 @@ function updateFeel(dt) {
   G.counterT = Math.max(0, (G.counterT || 0) - dt);
   p.bufAtk = Math.max(0, (p.bufAtk || 0) - dt);
   if (p.bufDash > 0) { p.bufDash -= dt; if (p.dashCd <= 0) { p.bufDash = 0; dash(); } }
-  if (G.bossDoneT > 0) { G.bossDoneT -= dt; if (G.bossDoneT <= 0) completeStep(); } // the story waits for the boss to finish falling
+  if (G.bossDoneT > 0) { G.bossDoneT -= dt; if (G.bossDoneT <= 0) { if (currentStep().boss === 'scrap_titan') harrowFalls(completeStep); else completeStep(); } } // the story waits for the boss to finish falling
   G.combatT = Math.max(0, (G.combatT || 0) - dt);
   for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && dist(e.x, e.y, p.x, p.y) < 340 && !e.fleeT) { G.combatT = 2.5; break; }
 }
@@ -544,10 +544,10 @@ function poseEnemy(e, v) {
 
 // Enemies that arrive from the sky: a streak of light, then a landing.
 function dropIn(e, v) {
-  const k = clamp(e.spawnT / 0.5, 0, 1);
+  const secs = e.dropS || 0.5, k = clamp(e.spawnT / secs, 0, 1);
   v.scale.setScalar(1);
-  v.position.y += k * k * 26;
-  v.visible = e.spawnT < 0.5;
+  v.position.y += (e.dropH ? 1 - (1 - k) * (1 - k) : k * k) * (e.dropH || 26);
+  v.visible = e.spawnT < secs;
   if (v.visible && k > 0.05 && Math.random() < 0.8) sparks(e.x, e.y, '#ff8a5a', 3, v.position.y + 1.6, 0, 0, 0.4);
   if (e.spawnT <= 0.02 && !e.landed) {
     e.landed = true;
