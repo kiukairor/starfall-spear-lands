@@ -9,7 +9,7 @@ const GFX = {
   fps: { t: 0, frames: 0, checks: 0 },
 };
 const POST = {};
-const GRASS = { uniforms: { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 } } };
+const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 } } };
 const GROUND_TEX = {};
 let WATER_NORMAL = null;
 
@@ -449,22 +449,7 @@ function grassMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 });
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, GRASS.uniforms);
-    shader.vertexShader = 'uniform float uTime; uniform vec2 uPlayer; uniform float uWind;\n' + shader.vertexShader.replace('#include <project_vertex>', `
-      vec4 mvPosition = vec4(transformed, 1.0);
-      #ifdef USE_INSTANCING
-        mvPosition = instanceMatrix * mvPosition;
-      #endif
-      float hh = position.y * position.y;
-      float sway = sin(uTime * 1.7 + mvPosition.x * 0.31 + mvPosition.z * 0.23) * 0.6 + sin(uTime * 3.3 + mvPosition.x * 1.1 + mvPosition.z * 0.7) * 0.25;
-      mvPosition.x += sway * 0.09 * hh * uWind;
-      mvPosition.z += sway * 0.05 * hh * uWind;
-      vec2 away = mvPosition.xz - uPlayer;
-      float dd = length(away);
-      float push = (1.0 - smoothstep(0.15, 1.0, dd)) * position.y * 0.32;
-      mvPosition.xz += (away / max(dd, 0.001)) * push;
-      mvPosition.y -= push * 0.45;
-      mvPosition = modelViewMatrix * mvPosition;
-      gl_Position = projectionMatrix * mvPosition;`);
+    shader.vertexShader = 'uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT);
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', ''));
@@ -500,51 +485,6 @@ function grassGeometry() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); // times the instance colour: darker roots
   GRASS.geometry = g;
   return g;
-}
-
-// Thousands of grass tufts on grassy sectors (not in water, scenery or the outpost plaza).
-function buildGrass() {
-  R.grass = null;
-  const PER_ZONE = 2600;
-  const spots = [];
-  for (const z of G.zones) {
-    const gt = GRASS_THEMES[z.theme];
-    if (!gt) continue;
-    const rnd = seededRandom(4242 + z.col * 7 + z.row * 13 + G.planet.id.length * 3);
-    const n = Math.floor(PER_ZONE * gt.density);
-    for (let i = 0, tries = 0; i < n && tries < n * 3; tries++) {
-      // Grass grows in clumps: pick a clump centre, then scatter around it.
-      const x = z.x0 + 10 + rnd() * (ZS - 20), y = z.y0 + 10 + rnd() * (ZS - 20);
-      if (z.outpost && dist(x, y, z.cx, z.cy) < 360) continue;
-      if (blockedAt(x, y, 8) || waterDepthAt(x, y, z) > 0) continue;
-      if (z.hazards.some(h => h.kind === 'lava' && dist(x, y, h.x, h.y) < h.r + 10)) continue;
-      spots.push({ x, y, gt, s: 0.55 + rnd() * 0.75, r: rnd() * TAU, v: rnd() });
-      i++;
-    }
-  }
-  if (!spots.length) return;
-  const g = grassGeometry().clone();
-  track(g);
-  const im = new THREE.InstancedMesh(g, grassMaterial(), spots.length);
-  const tip = new THREE.Color();
-  spots.forEach((sp, i) => {
-    dummy.position.set(sp.x / PX, 0, sp.y / PX);
-    dummy.rotation.set(0, sp.r, 0);
-    dummy.scale.set(1.2 + sp.s * 0.6, 0.2 + sp.s * 0.24, 1.2 + sp.s * 0.6);
-    dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix);
-    tip.set(sp.gt.tip).lerp(tmpColor.set(sp.gt.base), 0.35).offsetHSL((sp.v - 0.5) * 0.05, -0.08, (sp.v - 0.5) * 0.12);
-    im.setColorAt(i, tip);
-  });
-  im.instanceMatrix.needsUpdate = true;
-  im.instanceColor.needsUpdate = true;
-  im.receiveShadow = true;
-  im.castShadow = false;
-  im.frustumCulled = false;
-  im.userData.full = spots.length;
-  if (!isHighGfx()) im.count = Math.floor(spots.length * 0.4);
-  R.grass = im;
-  R.world.add(im);
 }
 
 // ---------- Water ----------

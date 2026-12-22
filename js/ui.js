@@ -156,11 +156,11 @@ function updateHud() {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
     setText($('hud-zone-name'), `${z.name}${z.tier ? ` · Tier ${z.tier}` : ''}`);
-    const kills = prog.zoneKills[z.id] || 0;
-    setText($('hud-zone-status'), z.outpost || owned ? '' : `${kills} / ${z.killsToConquer} defeated`);
-    $('hud-zone-fill').style.width = owned ? '100%' : `${(kills / z.killsToConquer) * 100}%`;
+    const n = zoneFound(z), all = z.places.length;
+    setText($('hud-zone-status'), z.outpost || n >= all ? '' : `${n} of ${all} places found`);
+    $('hud-zone-fill').style.width = owned || !all ? '100%' : `${(n / all) * 100}%`;
     $('hud-zone-fill').classList.toggle('owned', !!owned);
-    $('hud-zone').classList.toggle('quiet', !!owned || !!z.outpost);
+    $('hud-zone').classList.toggle('quiet', !!z.outpost || n >= all);
   }
 
   // Quest tracker
@@ -204,13 +204,14 @@ function updateHud() {
   if (!G.paused && !G.dialogue && !G.prologue && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
+    else if (G.nearPlace) text = G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
     else if (G.nearLockedShop) {
       const lz = G.nearLockedShop;
       const sells = lz.shop.weapons.map(id => WEAPONS[id].name).join(', ');
-      text = `${lz.shop.name}: defeat ${lz.killsToConquer - (prog.zoneKills[lz.id] || 0)} more enemies in ${lz.name} to unlock it · sells ${sells}`;
+      text = `${lz.shop.name}: locked until you find ${placesLeft(lz)} more place${placesLeft(lz) === 1 ? '' : 's'} in ${lz.name} · sells ${sells}`;
     }
   }
   setText(prompt, text);
@@ -236,7 +237,7 @@ function refreshHelp() {
   const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
-  const rows = [[move, 'move'], ['Mouse', 'aim'], ['Click / Space', 'strike'], ['Shift', 'roll'], ['Right-drag', 'turn camera'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
+  const rows = [[move, 'move'], ['Mouse', 'look, aim'], ['Click / Space', 'strike'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
     [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
   el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
 }
@@ -427,7 +428,7 @@ function sourceHtml(src) {
   const known = G.prog.unlocked.includes(pl.id);
   if (!known) return `<div class="src locked">🔒 A terminal on an undiscovered planet. Follow the story to find it.</div>`;
   const open = G.prog.owned[z.id];
-  const status = open ? '<span class="ok">open</span>' : `<span class="lock">locked: secure ${z.name} first (${G.prog.zoneKills[z.id] || 0}/${z.killsToConquer})</span>`;
+  const status = open ? '<span class="ok">open</span>' : `<span class="lock">locked: explore ${z.name} first (${zoneFound(z)}/${z.places.length} places found)</span>`;
   const here = G.waypoint && G.waypoint.zone === z.id;
   return `<div class="src">🏪 <b>${z.shop.name}</b> in ${z.name} · ${pl.name} · ${status}
     <button class="btn tiny${here ? ' primary' : ''}" data-action="way:${z.id}">${here ? '📍 Guiding' : '📍 Show me'}</button></div>`;
@@ -488,82 +489,6 @@ function handleArsenalAction(action) {
     if (G.waypoint) { toast(`📍 Follow the gold marker to ${ZONE_BY_ID[id].shop.name}`, '#ffd54a'); sfx('quest'); }
   }
   renderArsenal();
-}
-
-function drawMinimap() {
-  const c = $('minimap');
-  const m = c.getContext('2d');
-  const gap = 3, pad = 2;
-  const cell = Math.floor((c.width - pad * 2 - gap * (WORLD.cols - 1)) / WORLD.cols);
-  const prog = G.prog;
-  m.clearRect(0, 0, c.width, c.height);
-  const scale = (cell + gap) / WORLD.zoneSize;
-  const toMap = (x, y) => [pad + x * scale, pad + y * scale];
-  for (const z of G.zones) {
-    const x = pad + z.col * (cell + gap), y = pad + z.row * (cell + gap);
-    m.fillStyle = THEMES[z.theme].ground;
-    m.fillRect(x, y, cell, cell);
-    const raided = G.raid && G.raid.zone === z;
-    m.textAlign = 'center';
-    if (!prog.owned[z.id]) {
-      m.fillStyle = 'rgba(0,0,0,0.5)';
-      m.fillRect(x, y, cell, cell);
-      m.fillStyle = '#fff';
-      m.font = "600 15px 'Barlow Condensed', sans-serif";
-      m.fillText(`${'I'.repeat(z.tier)}`, x + cell / 2, y + cell / 2 + 4);
-    }
-    if (prog.thieves.some(t => t.zone === z.id)) {
-      m.font = '14px system-ui, sans-serif';
-      m.textAlign = 'left';
-      m.fillText('🗡', x + 3, y + 16);
-    }
-    m.lineWidth = 2;
-    m.strokeStyle = raided ? (Math.sin(G.time * 8) > 0 ? '#ff2a2a' : '#5a0000')
-      : G.currentZone === z ? '#fff' : (prog.owned[z.id] ? (z.outpost ? '#5ff0ff' : '#ffd54a') : 'rgba(0,0,0,0.6)');
-    m.strokeRect(x, y, cell, cell);
-  }
-  // Ship and NPCs
-  const sp = shipPos();
-  const [sx, sy] = toMap(sp.x, sp.y);
-  m.font = '13px system-ui, sans-serif';
-  m.textAlign = 'center';
-  m.fillStyle = '#ffffff';
-  m.beginPath(); m.moveTo(sx, sy - 6); m.lineTo(sx + 4.5, sy + 5); m.lineTo(sx, sy + 2.5); m.lineTo(sx - 4.5, sy + 5); m.fill();
-  for (const n of npcsHere()) {
-    const np = npcPos(n);
-    const [nx, ny] = toMap(np.x, np.y);
-    m.fillStyle = npcMarker(n.id) === '!' ? '#ffd54a' : '#bff8ff';
-    m.beginPath(); m.arc(nx, ny, 2.5, 0, TAU); m.fill();
-  }
-  // Objective
-  const target = questTarget();
-  if (target) {
-    const [tx, ty] = toMap(target.x, target.y);
-    m.save();
-    m.translate(tx, ty);
-    m.rotate(Math.PI / 4);
-    m.fillStyle = '#5ff0ff';
-    const s = 4 + Math.sin(G.time * 5);
-    m.fillRect(-s, -s, s * 2, s * 2);
-    m.restore();
-  }
-  const way = waypointTarget();
-  if (way) {
-    const [wx, wy] = toMap(way.x, way.y);
-    m.fillStyle = '#ffd54a';
-    m.beginPath(); m.arc(wx, wy, 4 + Math.sin(G.time * 5), 0, TAU); m.fill();
-  }
-  for (const e of G.enemies) {
-    if (!e.storyBoss && !e.warlord && !e.carryWeapon) continue;
-    const [ex, ey] = toMap(e.x, e.y);
-    m.fillStyle = e.carryWeapon ? '#c08aff' : '#ff3a3a';
-    m.beginPath(); m.arc(ex, ey, 4, 0, TAU); m.fill();
-  }
-  const [px, py] = toMap(G.player.x, G.player.y);
-  m.fillStyle = '#ffffff';
-  m.beginPath(); m.arc(px, py, 3.5, 0, Math.PI * 2); m.fill();
-  m.strokeStyle = '#ffffff'; m.lineWidth = 2;
-  m.beginPath(); m.moveTo(px, py); m.lineTo(px + Math.cos(G.player.angle) * 9, py + Math.sin(G.player.angle) * 9); m.stroke();
 }
 
 // ---------- Star map ----------
@@ -831,6 +756,11 @@ function initUi() {
   steerLabel();
   const followLabel = () => { $('pause-follow').textContent = `Camera follows you: ${CAMERA_FOLLOW ? 'on' : 'off'}`; };
   followLabel();
+  $('pause-view').textContent = `View: ${CAMERA_MODES[localStorage.getItem(VIEW_KEY)] ? CAMERA_MODES[localStorage.getItem(VIEW_KEY)].label : CAMERA_MODES.shoulder.label}`;
+  $('pause-view').onclick = cycleCamera;
+  const lookLabel = () => { $('pause-look').textContent = `Mouse speed: ${Math.round(LOOK.speed * 100)}%`; };
+  lookLabel();
+  $('pause-look').onclick = () => { const v = [0.5, 0.75, 1, 1.35, 1.8], i = v.indexOf(LOOK.speed); LOOK.speed = v[(i + 1) % v.length]; localStorage.setItem(LOOK_KEY, LOOK.speed); lookLabel(); };
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();

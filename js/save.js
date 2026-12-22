@@ -21,6 +21,7 @@ function newProgress(avatar) {
     purse: false,
     owned,
     zoneKills: {},
+    found: {}, opened: {}, cleared: {}, seen: {}, vigor: 0, rest: null, // exploring: see js/explore.js
     thieves: [], // { zone, weapon }: infiltrators hiding with stolen weapons
     milestonesClaimed: 0,
     victory: false,

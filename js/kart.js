@@ -92,8 +92,6 @@ function updateKart(dt) {
     shakeCamera(6);
     sfx('hit', 0.6);
   }
-  const cx = clamp(p.x, p.r, WORLD.width - p.r), cy = clamp(p.y, p.r, WORLD.height - p.r);
-  if (cx !== p.x || cy !== p.y) { k.speed *= 0.5; p.x = cx; p.y = cy; }
   k.wheel += dist(ox, oy, p.x, p.y) / 14;
   if (k.boostT > 0 && Math.random() < 0.7) puff(p.x - Math.cos(k.heading) * 34, p.y - Math.sin(k.heading) * 34, '#ff8a2a', 0.35);
 

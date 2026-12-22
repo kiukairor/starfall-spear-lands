@@ -1,0 +1,682 @@
+// The land itself: where you can walk, how high the ground is, what it looks like, and what grows on it.
+// A layout (layouts.js) gives open rooms and winding paths. They become a distance field: negative inside the
+// walkable land, positive outside. Everything uses it: collisions, line of sight, the camera, scenery, the map.
+//
+// Heights come from two sources. "Hills" are a few smooth bumps that every shader adds by itself (see the chunk
+// patch below), so figures, props and effects stand on them without knowing. "Walls" (cliffs, banks, dunes, drops)
+// rise outside the walkable land and only exist in the terrain mesh.
+
+const ZM = ZS / PX;                       // metres per sector
+const LAND = { layout: null, d: null, n: 0, lo: -26, step: 0.5, size: 0, h: null, caves: [], bumps: [] };
+const HILL_N = 20, HILL = new Float32Array(HILL_N * 4);
+
+function hillAt(x, z) {
+  let y = 0;
+  for (let i = 0; i < HILL.length; i += 4) {
+    if (!HILL[i + 3]) break;
+    const dx = x - HILL[i], dz = z - HILL[i + 1], k = 1 - (dx * dx + dz * dz) / (HILL[i + 2] * HILL[i + 2]);
+    if (k > 0) y += HILL[i + 3] * k * k;
+  }
+  return y;
+}
+const HILL_GLSL = `uniform vec4 uHill[${HILL_N}];
+  float hillY(vec2 p) { float y = 0.0; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
+`;
+const HILL_UNIFORM = { value: HILL };
+// Vertex shader for flat effects lying on the ground (blade arcs, warnings, pools).
+const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
+  void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
+
+(function patchHills() {
+  const C = THREE.ShaderChunk;
+  C.clipping_planes_pars_vertex += '\n' + HILL_GLSL;
+  C.project_vertex = `vec4 mvPosition = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+	mvPosition = instanceMatrix * mvPosition;
+#endif
+mvPosition = modelMatrix * mvPosition;
+#ifndef NO_HILL
+	mvPosition.y += hillY( mvPosition.xz );
+#endif
+mvPosition = viewMatrix * mvPosition;
+gl_Position = projectionMatrix * mvPosition;`;
+  C.worldpos_vertex = C.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', `worldPosition = modelMatrix * worldPosition;
+	#ifndef NO_HILL
+		worldPosition.y += hillY( worldPosition.xz );
+	#endif`);
+  for (const k in THREE.ShaderLib) {
+    const s = THREE.ShaderLib[k];
+    if (!s.uniforms || !/clipping_planes_pars_vertex/.test(s.vertexShader)) continue;
+    s.uniforms.uHill = HILL_UNIFORM;
+  }
+  const S = THREE.ShaderLib.sprite;
+  S.vertexShader = S.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); mvPosition.y += hillY( mvPosition.xz ); mvPosition = viewMatrix * mvPosition;');
+  // Culling works on the unlifted position: lift its sphere too.
+  const F = THREE.Frustum.prototype, ball = new THREE.Sphere();
+  F.intersectsObject = function (o) {
+    const g = o.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+    if (HILL[3]) { ball.center.y += hillAt(ball.center.x, ball.center.z); ball.radius += 0.8; }
+    return this.intersectsSphere(ball);
+  };
+  const lift = new THREE.Vector3();
+  F.intersectsSprite = function (o) {
+    lift.setFromMatrixPosition(o.matrixWorld); lift.y += hillAt(lift.x, lift.z);
+    ball.center.copy(lift); ball.radius = 0.75 * Math.max(o.scale.x, o.scale.y, 1);
+    return this.intersectsSphere(ball);
+  };
+})();
+
+// ---------- Layout ----------
+
+const segDist = (px, pz, ax, az, bx, bz) => {
+  const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+};
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const landNoise = (x, z) => Math.sin(x * 0.43 + 1.7 * Math.sin(z * 0.21)) * Math.cos(z * 0.39 + 1.3 * Math.sin(x * 0.17)) * 0.6 + Math.sin(x * 1.13 + z * 0.83) * Math.sin(z * 1.27 - x * 0.31) * 0.4;
+
+// The distance field of one planet (metres), once per planet.
+const LAND_CACHE = {};
+function landField(id) {
+  if (LAND_CACHE[id]) return LAND_CACHE[id];
+  const L = LAYOUTS[id], n = Math.round((WORLD.zoneSize * 2 / PX - LAND.lo * 2) / LAND.step) + 1, d = new Float32Array(n * n), trail = new Float32Array(n * n);
+  const segs = [];
+  for (const p of L.paths) for (let i = 1; i + 3 < p.length; i += 2) segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], p[0] / 2]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = LAND.lo + i * LAND.step, z = LAND.lo + j * LAND.step;
+    let v = 99, tr = 99;
+    for (const s of segs) { if (Math.abs(x - (s[0] + s[2]) / 2) + Math.abs(z - (s[1] + s[3]) / 2) > 60) continue; const q = segDist(x, z, s[0], s[1], s[2], s[3]); v = smin(v, q - s[4], 2.5); tr = Math.min(tr, q); }
+    for (const r of L.rooms) v = smin(v, Math.hypot(x - r[0], z - r[1]) - r[2], 3);
+    v += landNoise(x, z) * 0.75;
+    for (const r of L.rocks || []) v = Math.max(v, r[2] - Math.hypot(x - r[0], z - r[1]) + landNoise(x * 1.7, z * 1.7) * 0.4);
+    d[j * n + i] = v; trail[j * n + i] = tr;
+  }
+  return (LAND_CACHE[id] = { d, trail, n });
+}
+function sampleField(f, n, x, z) {
+  const u = clamp((x - LAND.lo) / LAND.step, 0, n - 1.001), v = clamp((z - LAND.lo) / LAND.step, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i;
+  return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + n] * (1 - a) + f[k + n + 1] * a) * b;
+}
+// Distance to the edge of the walkable land in metres, at a point in metres: negative inside.
+const landD = (x, z) => sampleField(LAND.d, LAND.n, x, z);
+const walkable = (x, y, r = 0) => landD(x / PX, y / PX) < -r / PX;
+
+// Keep something round of radius r on the walkable land. True if it touched the edge.
+function keepOnLand(ent, r = ent.r) {
+  let hit = false;
+  for (let k = 0; k < 4; k++) {
+    const x = ent.x / PX, z = ent.y / PX, d = landD(x, z) + r / PX;
+    if (d <= 0) return hit;
+    hit = true;
+    const e = 0.6;
+    let gx = landD(x + e, z) - landD(x - e, z), gz = landD(x, z + e) - landD(x, z - e);
+    const l = Math.hypot(gx, gz);
+    if (l < 0.02) { const s = LAND.safe || { x: ent.x, y: ent.y }; gx = x - s.x / PX; gz = z - s.y / PX; }
+    const q = Math.hypot(gx, gz) || 1;
+    ent.x -= gx / q * Math.min(d + 0.01, 2) * PX; ent.y -= gz / q * Math.min(d + 0.01, 2) * PX;
+  }
+  return hit;
+}
+
+// Can a see b? (world px) Walls and tall scenery block the view; a drop does not.
+function clearLine(ax, ay, bx, by, step = 34) {
+  const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / step);
+  for (let i = 1; i < n; i++) if (blockedAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, 1, true)) return false;
+  return true;
+}
+
+function styleAt(x, z) {
+  const S = LAND.styles, wx = sstep(ZM - 5, ZM + 5, x + landNoise(x * 0.4, z * 0.4) * 3), wz = sstep(ZM - 5, ZM + 5, z + landNoise(z * 0.4, x * 0.4) * 3);
+  const mix = k => (S[0][k] * (1 - wx) + S[1][k] * wx) * (1 - wz) + (S[2][k] * (1 - wx) + S[3][k] * wx) * wz;
+  return { h: mix('h'), run: mix('run'), rock: mix('rock') };
+}
+const STYLE = { cliff: h => ({ h, run: 2.0, rock: 1 }), bank: h => ({ h, run: 3.2, rock: 0.25 }), dune: h => ({ h, run: 8, rock: 0 }), drop: h => ({ h: -h, run: 2.4, rock: 1 }) };
+const isDrop = (x, z) => LAND.drop && styleAt(x, z).h < 0;
+
+function caveDist(x, z) {
+  let best = 99;
+  for (const c of LAND.caves) for (let i = 1; i + 3 < c.length; i += 2) best = Math.min(best, segDist(x, z, c[i], c[i + 1], c[i + 2], c[i + 3]) - c[0]);
+  return best;
+}
+const inCave = (x, z) => LAND.caves.length > 0 && caveDist(x, z) < 0.2;
+
+// Height of cliffs, banks and drops at a point in metres (0 on walkable land).
+function wallAt(x, z) {
+  const d = landD(x, z), W = WORLD.width / PX;
+  if (d <= 0) return 0;
+  const S = styleAt(x, z), cave = LAND.caves.length ? 1 - sstep(1.5, 5, caveDist(x, z)) : 0;
+  let h = S.h, run = S.run;
+  if (cave > 0 && h > 0) { h += (Math.max(h, 7) - h) * cave; run += (1.3 - run) * cave; }
+  const n = landNoise(x * 0.5, z * 0.5), t = sstep(0, run, d);
+  // Ledges break a cliff into shelves; the top rolls.
+  let y = h * (0.78 + 0.3 * n) * (S.rock > 0.6 ? t * 0.8 + 0.2 * sstep(run * 1.1, run * 2.6, d) : t);
+  y += Math.sign(h) * Math.min(1, d / 4) * (0.35 * landNoise(x * 1.9, z * 1.9) + 0.3);
+  const out = Math.max(0, -x, x - W, -z, z - W);
+  if (out > 0) {
+    const north = z < 0 ? sstep(0, -8, z) : 0;
+    const hills = (h < 0 ? 4 : Math.min(h, 7)) + 9 * (1 - Math.exp(-Math.pow(out / 34, 1.5))) * (1 + 0.4 * landNoise(x * 0.12, z * 0.12)) * (1 - 0.75 * north);
+    y += (hills - y) * sstep(0, 14, out);
+  }
+  return y;
+}
+const groundAt = (x, z) => hillAt(x, z) + wallAt(x, z);
+// Used by the title and other shots that place a camera outside the land.
+function edgeHeight(x, z) { return wallAt(x, z); }
+
+// Put the story, the settlement and the sectors where the layout wants them (once, at start-up).
+function placeStory() {
+  const queues = {};
+  for (const [pid, L] of Object.entries(LAYOUTS)) for (const id in L.q) queues[id] = L.q[id].slice();
+  for (const st of MAIN_QUEST) {
+    if (!st.zone || (st.dx === undefined && !st.points)) continue;
+    const z = ZONE_BY_ID[st.zone], q = queues[st.zone].shift();
+    if (st.points) st.points = q.map(p => [p[0] * PX - z.cx, p[1] * PX - z.cy]);
+    else { st.dx = q[0] * PX - z.cx; st.dy = q[1] * PX - z.cy; }
+  }
+}
+
+const homeOf = id => LAYOUTS[id].home;
+function setHome(id) {
+  const H = homeOf(id);
+  SHIP_OFFSET.x = H.ship[0] * PX; SHIP_OFFSET.y = H.ship[1] * PX;
+  HUB_OFFSET.x = H.hub[0] * PX; HUB_OFFSET.y = H.hub[1] * PX;
+  GARAGE_OFFSET.x = H.kart[0] * PX; GARAGE_OFFSET.y = H.kart[1] * PX;
+}
+
+function useLand(id) {
+  const L = LAYOUTS[id], f = landField(id), ids = [];
+  for (const z of ZONES) if (z.planet === id) ids[z.row * 2 + z.col] = z;
+  Object.assign(LAND, { id, layout: L, d: f.d, trail: f.trail, n: f.n, caves: L.caves || [] });
+  LAND.styles = ids.map(z => STYLE[L.style[z.id][0]](L.style[z.id][1]));
+  LAND.drop = LAND.styles.some(s => s.h < 0);
+  LAND.safe = { x: L.home.t[0] * PX, y: (L.home.t[1] + 3) * PX };
+  HILL.fill(0);
+  L.rooms.filter(r => r[3]).slice(0, HILL_N).forEach((r, i) => HILL.set([r[0], r[1], Math.max(r[2] * 2.2, r[3] * 5.2), r[3]], i * 4));
+}
+
+// Where everything stands in every sector: positions, colliders, water, scenery. Runs once.
+function prepareZones() {
+  DECOR_DEFS = buildDecorDefs();
+  WORLD.width = WORLD.height = ZS * 2;
+  for (const z of ZONES) {
+    const L = LAYOUTS[z.planet], t = z.outpost ? L.home.t : L.t[z.id];
+    ZONE_BY_ID[z.id] = z;
+    z.x0 = z.col * ZS; z.y0 = z.row * ZS;
+    z.cx = t[0] * PX; z.cy = t[1] * PX;
+    z.places = (L.places || []).filter(p => p[1] === z.id).map(p => ({ id: p[0], zone: z.id, kind: p[2], x: p[3] * PX, y: p[4] * PX, name: p[5], text: p[6], gold: 0, ...(p[7] || {}) }));
+    z.hazards = []; z.decorItems = []; z.colliders = [];
+  }
+  let ni = {};
+  for (const n of NPCS) { const h = homeOf(ZONE_BY_ID[n.zone].planet).npc, i = ni[n.zone] = (ni[n.zone] ?? -1) + 1; n.dx = h[i][0] * PX; n.dy = h[i][1] * PX; }
+  placeStory();
+  ZONES.forEach((z, i) => { useLand(z.planet); fillZone(z, seededRandom(1234 + i * 97)); });
+}
+
+// Which scenery hugs the walls, and which grows out on the slopes beyond them.
+const DECOR_OUTSIDE = new Set(['tree', 'pine', 'snowpine', 'palm', 'deadtree', 'mushroom_giant', 'bush', 'fern', 'rock', 'cactus', 'void_spire', 'ice_crystal', 'crystal', 'tombstone', 'scrap_pile', 'reeds']);
+const DECOR_SMALL = new Set(['bush', 'fern', 'flower', 'mushroom_small', 'skull', 'shell', 'reeds']);
+function fillZone(z, rnd) {
+  const L = LAND.layout, theme = THEMES[z.theme], M = PX;
+  const solidAt = (x, y, r, tall = true) => z.colliders.push({ x, y, r, tall });
+  solidAt(z.cx, z.cy - 8, 48);
+  if (z.outpost) {
+    const H = L.home, at = o => [z.cx + o[0] * M, z.cy + o[1] * M];
+    solidAt(...at(H.ship), 105); solidAt(...at(H.hub), HUB_OFFSET.r);
+    const k = at(H.kart); solidAt(k[0], k[1] - 58, 22, false);
+    for (const h of H.houses) solidAt(...at(h), 118 * h[2]);
+    for (const n of NPCS) if (n.zone === z.id) solidAt(z.cx + n.dx, z.cy + n.dy, 14, false);
+  }
+  const keep = questSpots(z).map(s => [s[0], s[1], 190]);
+  for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
+  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]);
+  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
+  const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
+  const crowded = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
+  const water = (x, y, r) => z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + r);
+  const spot = () => [z.x0 + rnd() * ZS, z.y0 + rnd() * ZS];
+
+  // Water where the layout says; lava pools wherever there is room to walk around them.
+  for (const l of (L.lakes || {})[z.id] || []) {
+    const def = DECOR_DEFS.lake;
+    z.hazards.push({ x: l[0] * M, y: l[1] * M, r: def.hazardRadius * l[2], kind: 'water', depth: def.depth * (0.85 + l[2] * 0.15) });
+    z.decorItems.push({ x: l[0] * M, y: l[1] * M, kind: 'lake', size: l[2], rot: rnd() * TAU, color: '#ffffff' });
+  }
+  if (theme.decor.lava) for (let n = 0, made = 0; n < 400 && made < theme.decor.lava + 2; n++) {
+    const [x, y] = spot(), size = 0.8 + rnd() * 0.6, r = DECOR_DEFS.lava.hazardRadius * size;
+    if (!walkable(x, y, r + 60) || kept(x, y, r) || water(x, y, r + 80) || hillAt(x / M, y / M) > 0.1) continue;
+    z.hazards.push({ x, y, r, kind: 'lava', depth: 0 });
+    z.decorItems.push({ x, y, kind: 'lava', size, rot: rnd() * TAU, color: '#ffffff' });
+    made++;
+  }
+
+  const kinds = Object.keys(theme.decor).filter(k => !DECOR_DEFS[k].hazard && k !== 'grass');
+  const pickKind = list => { let roll = rnd() * list.reduce((s, k) => s + theme.decor[k], 0); for (const k of list) { roll -= theme.decor[k]; if (roll <= 0) return k; } return list[0]; };
+  const put = (x, y, kind, size, h = 0) => z.decorItems.push({ x, y, kind, size, h, rot: rnd() * TAU, color: FLOWER_COLORS[Math.floor(rnd() * FLOWER_COLORS.length)] });
+
+  // On the walkable land: big things stand against the walls or well clear of them, so no gap ever traps you.
+  if (kinds.length) for (let n = 0, made = 0; n < 1500 && made < (z.outpost ? 34 : 74); n++) {
+    const [x, y] = spot(), kind = pickKind(kinds), def = DECOR_DEFS[kind], size = 0.8 + rnd() * 0.55, solid = def.collide * size;
+    const d = -landD(x / M, y / M) * M;
+    if (d < 14 || kept(x, y, solid) || water(x, y, solid + 14)) continue;
+    if (solid) {
+      const room = d > solid + 95, hug = d < solid + 26 && d > solid * 0.4;
+      if ((!room && !hug) || (room && rnd() < 0.55) || crowded(x, y, solid + (hug ? 24 : 80)) || LAND.trailNear(x / M, y / M) < 1.7 + solid / M) continue;
+      solidAt(x, y, solid, !!def.tall);
+    } else if (crowded(x, y, 10)) continue;
+    put(x, y, kind, size);
+    made++;
+  }
+
+  // Beyond the edge: trees, rocks and ruins on the slopes, thick near the path so you cannot see through.
+  const out = kinds.filter(k => DECOR_OUTSIDE.has(k)), S = LAND.styles[z.row * 2 + z.col];
+  if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
+    const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
+    if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
+    if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
+    const big = kind === 'rock' ? 1.3 + rnd() * 2 : 0.95 + rnd() * 0.7;
+    put(x * M, y * M, kind, big, wallAt(x, y) - 0.12 * big - (S.rock > 0.6 ? 0.15 : 0));
+    made++;
+  }
+  // Loose stones and plants at the foot of the walls.
+  const small = kinds.filter(k => DECOR_SMALL.has(k));
+  for (let n = 0, made = 0; n < 1600 && made < 120; n++) {
+    const [x, y] = spot(), d = -landD(x / M, y / M);
+    if (d < -0.4 || d > 2.4 || rnd() < d / 3 || kept(x, y, -40) || water(x, y, 6)) continue;
+    const plant = small.length && rnd() < 0.42;
+    put(x, y, plant ? pickKind(small) : 'pebbles', plant ? 0.7 + rnd() * 0.6 : 0.5 + rnd() * 1.1);
+    made++;
+  }
+}
+LAND.trailNear = (x, z) => sampleField(LAND.trail, LAND.n, x, z);
+
+// ---------- Terrain ----------
+
+// Ground photo close up, packed earth on the trails, bare rock on anything steep.
+function terrainMaterial(kind, rockCol, roof = false) {
+  const g = groundPhoto(kind) || groundPhoto('rock'), rock = groundPhoto('rock'), mud = groundPhoto(kind === 'snow' ? 'snow' : 'mud');
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'snow' ? 0.8 : 0.96, metalness: 0, side: roof ? THREE.DoubleSide : THREE.FrontSide });
+  m.defines.NO_HILL = '';
+  if (!g || !rock) return m;
+  m.map = track(groundPhotoClone(g, g.map, g.metres));
+  m.map.repeat.set(1, 1);
+  m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
+  m.normalMap.repeat.set(1, 1);
+  m.normalScale.set(0.9, 0.9);
+  const U = { uRock: { value: rock.map }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = 'attribute vec2 blend; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal;');
+    s.fragmentShader = 'uniform sampler2D uRock, uMud; uniform vec3 uRockCol; uniform float uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n' + s.fragmentShader
+      .replace('#include <map_fragment>', `
+        vec3 ga = texture2D(map, vUv).rgb, gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7).rgb;
+        float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
+        vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
+        vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
+        float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
+        if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
+        diffuseColor.rgb *= gnd;
+        gRock = 0.0; gRockCol = vec3(0.0);
+        vec3 rp = vWp * 0.21, dx = dFdx(rp), dy = dFdy(rp);
+        if (vBlend.y > 0.03) {
+          // Rock is projected from the side it faces most (two sides where they meet).
+          vec3 an = pow(abs(vWn), vec3(4.0)); an /= an.x + an.y + an.z;
+          vec3 rk = vec3(0.0), rk2 = vec3(0.0);
+          if (an.x > 0.12) { rk += textureGrad(uRock, rp.zy, dx.zy, dy.zy).rgb * an.x; rk2 += textureGrad(uRock, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).rgb * an.x; }
+          if (an.y > 0.12) { rk += textureGrad(uRock, rp.xz, dx.xz, dy.xz).rgb * an.y; rk2 += textureGrad(uRock, rp.xz * 0.23, dx.xz * 0.23, dy.xz * 0.23).rgb * an.y; }
+          if (an.z > 0.12) { rk += textureGrad(uRock, rp.xy, dx.xy, dy.xy).rgb * an.z; rk2 += textureGrad(uRock, rp.xy * 0.23 + 0.2, dx.xy * 0.23, dy.xy * 0.23).rgb * an.z; }
+          float strata = 0.8 + 0.2 * sin(vWp.y * 3.1 + rk2.g * 7.0) * (0.6 + 0.4 * sin(vWp.y * 7.3 + vWp.x * 0.4));
+          gRock = smoothstep(0.3, 0.6, vBlend.y + (rk2.g - 0.6) * 0.9 + (rk.g - 0.6) * 0.25 * near);
+          gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
+        }`)
+      .replace('void main() {', 'vec3 gRockCol;\nvoid main() {')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
+      .replace('#include <normal_fragment_maps>', `
+        vec3 flatN = normal;
+        #include <normal_fragment_maps>
+        normal = normalize(mix(normal, flatN, gRock));
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1), hh = dot(gRockCol, vec3(0.5)) * gRock;
+          vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2) * 0.035 * smoothstep(16.0, 5.0, length(vViewPosition));
+          normal = normalize(abs(det) * normal - grad); }`);
+  };
+  m.customProgramCacheKey = () => 'terrain' + roof;
+  return m;
+}
+const ROCK_COL = { haven: '#a89a86', glacius: '#a9bccb', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#6b4c42' };
+
+// The settlement shares the ground of this neighbour.
+const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);
+function buildTerrain(planet) {
+  const W = WORLD.width / PX;
+  buildMountains(planet, W);
+  const lo = LAND.lo, N = 252, S = (W - 2 * lo) / N, V = N + 1, pos = new Float32Array(V * V * 3), col = new Float32Array(V * V * 3), uv = new Float32Array(V * V * 2), bl = new Float32Array(V * V * 2);
+  const snowy = planet.id === 'glacius', c = new THREE.Color(), b = new THREE.Color(), mud = new THREE.Color('#6a5a3a');
+  const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), t = THEMES[z.theme]; return { z, a: new THREE.Color(t.ground), b: new THREE.Color(t.ground2) }; });
+  if (THEMES.outpost === THEMES[outpostOf(planet.id).theme]) { const i = TH.findIndex(t => t.z.outpost), q = TH[nextTo(i)]; TH[i] = { z: TH[i].z, a: q.a.clone().lerp(TH[i].a, planet.id === 'haven' || planet.id === 'verdant' ? 0.6 : 0.12), b: q.b.clone() }; }
+  const metres = z => { const p = groundPhoto(GROUND_KIND[z.theme] === 'tile' ? 'rock' : GROUND_KIND[z.theme]); return p ? p.metres : 6; };
+  LAND.hgt = new Float32Array(V * V);
+  for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+    const k = j * V + i, x = lo + i * S, z = lo + j * S, d = landD(x, z), wall = d > 0 ? wallAt(x, z) : 0;
+    let y = wall + hillAt(x, z), wet = 0;
+    if (d < 1) { wet = waterDepthAt(x * PX, z * PX); if (wet > 0) y -= wet + 0.05; }
+    if (d < 0) y += 0.05 * landNoise(x * 2.1, z * 2.1) * Math.min(1, -d); // the ground is never quite flat
+    pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+    LAND.hgt[k] = y;
+    const wx = sstep(ZM - 7, ZM + 7, x + landNoise(x * 0.5, z * 0.5) * 6), wz = sstep(ZM - 7, ZM + 7, z + landNoise(z * 0.5, x * 0.5) * 6), n = clamp(0.5 + 0.5 * landNoise(x * 0.8, z * 0.8), 0, 1);
+    c.setRGB(0, 0, 0);
+    TH.forEach((t, q) => { const w = (q & 1 ? wx : 1 - wx) * (q & 2 ? wz : 1 - wz); if (w > 0) { b.copy(t.a).lerp(t.b, n); c.r += b.r * w; c.g += b.g * w; c.b += b.b * w; } });
+    if (wet > 0) c.lerp(mud, Math.min(1, 0.4 + wet * 1.5));
+    if (snowy && wall > 5) c.lerp(b.set('#eef4fa'), Math.min(1, (wall - 5) / 3));
+    // Shade where the ground meets a wall, and inside caves.
+    const ao = d < 0 ? 0.72 + 0.28 * Math.min(1, -d / 1.6) : 0.72 + 0.28 * Math.min(1, d / 3), dark = LAND.caves.length ? 0.45 + 0.55 * sstep(-0.5, 2.5, caveDist(x, z)) : 1;
+    c.multiplyScalar(ao * dark);
+    col.set([c.r, c.g, c.b], k * 3);
+    uv[k * 2] = x; uv[k * 2 + 1] = z;
+    const tr = LAND.trailNear(x, z);
+    bl[k * 2] = d < 0.5 ? (1 - sstep(0.5, 1.9, tr)) * 0.75 * (snowy ? 0.6 : 1) : 0;
+  }
+  // Four index groups, one ground photo each; the border between them wanders.
+  const lists = [[], [], [], []];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = lo + (i + 0.5) * S, z = lo + (j + 0.5) * S, q = (x + landNoise(x * 0.5, z * 0.5) * 5 > ZM ? 1 : 0) + (z + landNoise(z * 0.5, x * 0.5) * 5 > ZM ? 2 : 0), a = j * V + i;
+    lists[q].push(a, a + V, a + 1, a + 1, a + V, a + V + 1);
+  }
+  const base = new THREE.BufferGeometry();
+  base.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  base.setIndex(lists.flat());
+  base.computeVertexNormals();
+  const nor = base.attributes.normal;
+  for (let k = 0; k < V * V; k++) {
+    const x = pos[k * 3], z = pos[k * 3 + 2], d = landD(x, z), rocky = d > 0 ? styleAt(x, z).rock : 0;
+    bl[k * 2 + 1] = clamp((0.86 - nor.getY(k)) * 3.2, 0, 1) * (d > -0.3 ? 0.35 + 0.65 * rocky : 0.4);
+  }
+  LAND.V = V; LAND.S = S;
+  for (let q = 0; q < 4; q++) {
+    const z = TH[q].z, g = track(new THREE.BufferGeometry()), kind = GROUND_KIND[z.outpost ? TH[nextTo(q)].z.theme : z.theme], use = kind === 'tile' ? 'rock' : kind;
+    const M = groundPhoto(use) ? groundPhoto(use).metres : 6, uq = new Float32Array(uv.length);
+    for (let k = 0; k < uv.length; k++) uq[k] = uv[k] / M;
+    g.setAttribute('position', base.attributes.position); g.setAttribute('normal', nor);
+    g.setAttribute('color', TH.colA || (TH.colA = new THREE.BufferAttribute(col, 3))); g.setAttribute('blend', TH.blA || (TH.blA = new THREE.BufferAttribute(bl, 2)));
+    g.setAttribute('uv', new THREE.BufferAttribute(uq, 2));
+    g.setIndex(lists[q]);
+    const c0 = [(q & 1) ? W * 0.75 + 7 : W * 0.25 - 7, (q & 2) ? W * 0.75 + 7 : W * 0.25 - 7];
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c0[0], 3, c0[1]), 80);
+    const m = new THREE.Mesh(g, terrainMaterial(use, ROCK_COL[planet.id]));
+    m.receiveShadow = m.castShadow = true;
+    m.customDepthMaterial = TERRAIN_DEPTH;
+    m.userData.terrain = true;
+    R.world.add(m);
+  }
+  if (LAND.drop) buildAbyss(planet, W);
+  buildCaves(planet);
+  if (LAND.layout.ice) buildIce(LAND.layout.ice);
+}
+const TERRAIN_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+TERRAIN_DEPTH.defines = { NO_HILL: '' };
+
+// Terrain height from the mesh's own grid (metres).
+function terrainY(x, z) {
+  const V = LAND.V, u = clamp((x - LAND.lo) / LAND.S, 0, V - 1.001), v = clamp((z - LAND.lo) / LAND.S, 0, V - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * V + i, h = LAND.hgt;
+  return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + V] * (1 - a) + h[k + V + 1] * a) * b;
+}
+
+function buildMountains(planet, W) {
+  const outside = THEMES[G.zones.find(z => !z.outpost).theme], rnd = seededRandom(planet.id.length * 131), white = planet.id === 'glacius';
+  const mg = track(ridgedPeak(planet.id.length)), mpos = mg.attributes.position, mcol = new Float32Array(mpos.count * 3);
+  const low = new THREE.Color(shadeHex(outside.ground, -0.45)).lerp(new THREE.Color('#5a544c'), 0.35), rockLow = new THREE.Color(shadeHex(outside.ground, -0.6)).lerp(new THREE.Color('#4a4038'), 0.6);
+  const high = new THREE.Color(white ? '#e8eef4' : shadeHex(outside.ground, 0.1)).lerp(new THREE.Color('#b8ac9a'), white ? 0 : 0.6);
+  for (let i = 0; i < mpos.count; i++) {
+    const up = mg.attributes.normal.getY(i), t = mpos.getY(i) + 0.5;
+    tmpColor.copy(low).lerp(lookC.copy(rockLow), clamp((0.62 - up) * 4, 0, 1)).lerp(high, clamp((t - 0.55) * 2.6 + (up - 0.5), 0, 1) * (white ? 1 : 0.7));
+    mcol.set([tmpColor.r, tmpColor.g, tmpColor.b], i * 3);
+  }
+  mg.setAttribute('color', new THREE.BufferAttribute(mcol, 3));
+  const im = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 60);
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * TAU, s = 18 + rnd() * 26, north = Math.max(0, -Math.sin(a)) ** 3; // low in the north, where the landmark stands
+    const sx = s * (0.8 + rnd() * 0.6), sy = s * (0.55 + rnd() * 0.65) * (1 - 0.55 * north), r = W * 0.72 + Math.max(sx, s) + 14 + rnd() * 34;
+    dummy.position.set(W / 2 + Math.cos(a) * r, sy / 2 + 2, W / 2 + Math.sin(a) * r);
+    dummy.scale.set(sx, sy, s); dummy.rotation.set(0, rnd() * TAU, 0); dummy.updateMatrix();
+    im.setMatrixAt(i, dummy.matrix);
+  }
+  im.frustumCulled = false;
+  R.world.add(im);
+}
+
+// Lava far below the paths (Pyra).
+function buildAbyss(planet, W) {
+  const S = 220, g = track(new THREE.PlaneGeometry(S, S, 1, 1)); g.rotateX(-Math.PI / 2);
+  const m = new THREE.ShaderMaterial({ uniforms: { T: SC_TIME, fog: { value: new THREE.Color('#5a2214') } }, vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+    fragmentShader: `uniform float T; uniform vec3 fog; varying vec3 vW; ${HZ_NOISE}
+      void main() { vec2 p = vW.xz * 0.16; vec2 q = p + 0.7 * vec2(n2(p * 1.3 + T * 0.03), n2(p * 1.3 + 7.0 - T * 0.025));
+        float c = n2(q * 1.6 + T * 0.02) * 0.6 + n2(q * 4.1 - T * 0.03) * 0.4, crack = smoothstep(0.13, 0.0, abs(c - 0.5));
+        vec3 col = mix(vec3(0.07, 0.02, 0.015), vec3(1.0, 0.3, 0.05), crack) + vec3(1.0, 0.65, 0.2) * pow(crack, 4.0) * 1.3 + vec3(0.5, 0.1, 0.02) * smoothstep(0.45, 0.8, n2(p * 0.5 + T * 0.01));
+        gl_FragColor = vec4(mix(col, fog, 1.0 - exp(-distance(vW, cameraPosition) * 0.012)), 1.0);
+        #include <encodings_fragment>
+      }` });
+  const lava = new THREE.Mesh(g, m); lava.position.set(W / 2, -4.6, W / 2); lava.frustumCulled = false;
+  R.world.add(lava);
+}
+
+// A sheet of old ice over the lake: dark, deep, cracked.
+function buildIce([x, z, r]) {
+  const g = track(new THREE.CircleGeometry(r, 64)); g.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.93, envMapIntensity: 1.3 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
+    s.fragmentShader = `varying vec3 vWp; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+      vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition);
+      vec2 deep = q + vd.xz / max(0.15, -vd.y) * 0.5;
+      float a = abs(n2(q * 0.55) - 0.5), b = abs(n2(q * 1.7 + 4.0) - 0.5), dk = abs(n2(deep * 0.8 + 9.0) - 0.5), bub = smoothstep(0.78, 0.9, n2(deep * 5.0));
+      float line = smoothstep(0.018, 0.0, a) + 0.5 * smoothstep(0.02, 0.0, b);
+      float snow = smoothstep(0.5, 0.75, n2(q * 0.35 + 2.0) * 0.7 + n2(q * 2.3) * 0.3 + smoothstep(${(r - 3.5).toFixed(1)}, ${r.toFixed(1)}, length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)}))) * 0.6);
+      diffuseColor.rgb = mix(vec3(0.03, 0.12, 0.18), vec3(0.16, 0.4, 0.5), n2(deep * 0.3)) + smoothstep(0.05, 0.0, dk) * vec3(0.12, 0.25, 0.3) + bub * 0.18;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.75);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow);
+      float iceK = 1.0 - snow;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.1 + 0.4 * clamp(line, 0.0, 1.0), iceK);');
+  };
+  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true;
+  R.world.add(ice);
+}
+
+// Rock roofs over the cave paths. Hidden in the high views, so you never lose sight of the hero.
+function buildCaves(planet) {
+  R.roof = null;
+  if (!LAND.caves.length) return;
+  R.roof = new THREE.Group();
+  for (const cv of LAND.caves) {
+    const xs = cv.slice(1).filter((_, i) => i % 2 === 0), zs = cv.slice(1).filter((_, i) => i % 2), pad = cv[0] + 3.4, s = 0.45;
+    const x0 = Math.min(...xs) - pad, z0 = Math.min(...zs) - pad, nx = Math.ceil((Math.max(...xs) + pad - x0) / s), nz = Math.ceil((Math.max(...zs) + pad - z0) / s);
+    const dist2 = (x, z) => { let m = 99; for (let i = 0; i + 1 < xs.length; i++) m = Math.min(m, segDist(x, z, xs[i], zs[i], xs[i + 1], zs[i + 1])); return m; };
+    const pos = [], col = [], bl = [], idx = [], id = new Map();
+    const vert = (i, j, top) => {
+      const key = (j * (nx + 1) + i) * 2 + top;
+      if (id.has(key)) return id.get(key);
+      const x = x0 + i * s, z = z0 + j * s, e = pad - dist2(x, z), th = sstep(-0.2, 1.8, e), n = landNoise(x * 1.6, z * 1.6), base = hillAt(x, z);
+      const y = top ? base + 3.5 + 3.6 * th + n * 0.5 : base + 3.3 + (1 - th) * 0.5 + n * 0.35 - 0.7 * sstep(cv[0] * 0.5, cv[0] + 0.6, dist2(x, z));
+      pos.push(x + n * 0.2, y, z + landNoise(z, x) * 0.2);
+      const k = top ? 0.85 : 0.34; col.push(k, k, k); bl.push(0, top && th > 0.8 && planet.id === 'glacius' ? 0 : 1);
+      id.set(key, pos.length / 3 - 1);
+      return pos.length / 3 - 1;
+    };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (dist2(x0 + (i + 0.5) * s, z0 + (j + 0.5) * s) > pad) continue;
+      for (const t of [0, 1]) { const a = vert(i, j, t), b = vert(i + 1, j, t), c = vert(i, j + 1, t), d = vert(i + 1, j + 1, t); if (t) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+    }
+    const g = track(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('blend', new THREE.Float32BufferAttribute(bl, 2));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((v, i) => i % 3 === 1 ? [] : [v / 6]), 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, terrainMaterial(planet.id === 'glacius' ? 'snow' : 'rock', ROCK_COL[planet.id], true));
+    m.castShadow = m.receiveShadow = true; m.customDepthMaterial = TERRAIN_DEPTH_2;
+    R.roof.add(m);
+    // Something faintly alive in the dark.
+    const rnd = seededRandom(Math.round(xs[0] * 7)), tint = planet.id === 'glacius' ? '#7fdcff' : '#ffb45e';
+    for (let i = 0; i < 9; i++) {
+      const k = Math.floor(rnd() * (xs.length - 1)), t = rnd(), a = Math.atan2(zs[k + 1] - zs[k], xs[k + 1] - xs[k]) + (rnd() < 0.5 ? 1 : -1) * 1.57, w = cv[0] * (0.75 + rnd() * 0.15), x = xs[k] + (xs[k + 1] - xs[k]) * t + Math.cos(a) * w, z = zs[k] + (zs[k + 1] - zs[k]) * t + Math.sin(a) * w;
+      const cr = new THREE.Mesh(geo('cave-shard', () => new THREE.ConeGeometry(0.09, 0.55, 5)), mat(tint, { basic: true })); cr.position.set(x, 0.15 + rnd() * 0.2, z); cr.rotation.set(rnd() - 0.5, 0, rnd() - 0.5); cr.scale.setScalar(0.6 + rnd() * 0.9); R.roof.add(cr);
+      if (i % 3 === 0) R.roof.add(glow(tint, 2.4, x, 0.5, z, null, 0.35));
+    }
+  }
+  R.world.add(R.roof);
+}
+const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HILL: '' }; TERRAIN_DEPTH_2.side = THREE.DoubleSide;
+
+// ---------- Scenery, only what can be seen ----------
+// Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
+
+const DECOR_FAR = { fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
+function buildDecor() {
+  applyScenery();
+  if (!DECOR_DEFS.pebbles) DECOR_DEFS.pebbles = { collide: 0, shadow: false, parts: [{ geometry: THREE.BufferGeometryUtils.mergeBufferGeometries([[0, 0, 0.13], [0.3, 0.16, 0.07], [-0.24, 0.22, 0.09], [0.12, -0.3, 0.06]].map(([x, z, s], i) => { const g = lumpy(s, 0.3, 40 + i, 1); return (g.index ? g.toNonIndexed() : g.clone()).scale(1, 0.62, 1).translate(x, s * 0.3, z); })), material: mat('#8f897e', { rough: 0.95 }) }] };
+  // Far rocks use the light sculpted version of the scan.
+  if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }) }] };
+  R.decorHv = SCENERY.version;
+  for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
+  R.decor = [];
+  const by = {};
+  for (const z of G.zones) for (const d of z.decorItems) (by[d.kind] = by[d.kind] || []).push(d);
+  if (by.rock && DECOR_DEFS.rock_far) by.rock_far = by.rock;
+  for (const kind in by) {
+    const def = DECOR_DEFS[kind], items = by[kind], n = items.length, far = kind === 'rock' && DECOR_DEFS.rock_far ? 14 : kind === 'rock_far' ? 95 : DECOR_FAR[kind] || 85;
+    const mats = new Float32Array(n * 16), cols = new Float32Array(n * 3);
+    items.forEach((d, i) => {
+      dummy.position.set(d.x / PX, d.h || 0, d.y / PX); dummy.rotation.set(0, d.rot, 0); dummy.scale.setScalar(d.size); dummy.updateMatrix();
+      dummy.matrix.toArray(mats, i * 16); tmpColor.set(d.color || '#ffffff').toArray(cols, i * 3);
+    });
+    const ims = def.parts.map(p => {
+      if (def.tall || def.shadow !== false) patchOccluder(p.material);
+      const im = new THREE.InstancedMesh(p.geometry, p.material, n);
+      if (p.inst) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+      im.castShadow = def.shadow !== false && !p.material.isMeshBasicMaterial;
+      im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false;
+      R.world.add(im);
+      return im;
+    });
+    R.decor.push({ kind, items, mats, cols, ims, far, min: kind === 'rock_far' ? 14 : 0, tall: !!def.tall });
+  }
+  LAND.seenFrom = null;
+}
+function streamDecor() {
+  if (!R.decor) return;
+  const c = R.camera, e = c.matrixWorld.elements, fx = -e[8], fz = -e[10], fl = Math.hypot(fx, fz) || 1, cx = c.position.x, cz = c.position.z, s = LAND.seenFrom;
+  const steep = fl < 0.55; // looking down from above: no view cone
+  if (s && Math.hypot(cx - s[0], cz - s[1]) < 1 && (fx * s[2] + fz * s[3]) / (fl * s[4]) > 0.996) return;
+  LAND.seenFrom = [cx, cz, fx, fz, fl];
+  const q = isHighGfx() ? 1 : 0.6, cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
+  for (const d of R.decor) {
+    let n = 0;
+    const far2 = (d.far * q) ** 2, min2 = d.min * d.min;
+    for (let i = 0; i < d.items.length; i++) {
+      const dx = d.mats[i * 16 + 12] - cx, dz = d.mats[i * 16 + 14] - cz, r2 = dx * dx + dz * dz;
+      if (r2 > far2 || r2 < min2) continue;
+      if (r2 > (d.tall ? 200 : 40) && !steep && (dx * fx + dz * fz) / (Math.sqrt(r2) * fl) < cone) continue;
+      for (const im of d.ims) {
+        const a = im.instanceMatrix.array, o = n * 16, p = i * 16;
+        for (let k = 0; k < 16; k++) a[o + k] = d.mats[p + k];
+        if (im.instanceColor) { const ca = im.instanceColor.array; ca[n * 3] = d.cols[i * 3]; ca[n * 3 + 1] = d.cols[i * 3 + 1]; ca[n * 3 + 2] = d.cols[i * 3 + 2]; }
+      }
+      n++;
+    }
+    for (const im of d.ims) { im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  }
+}
+
+// ---------- Grass that follows you ----------
+// One square of tufts wraps around the camera; a picture of the land says where grass grows, its colour and height.
+
+const GRASS_TILE = 34;
+function buildGrass() {
+  R.grass = null;
+  if (!G.zones.some(z => GRASS_THEMES[z.theme] && !z.outpost)) return;
+  const N = 384, lo = LAND.lo, S = (WORLD.width / PX - 2 * lo) / N, px = new Uint8Array(N * N * 4), hg = new Uint16Array(N * N), c = new THREE.Color(), t = new THREE.Color();
+  const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), nb = G.zones.find(q => q.row * 2 + q.col === nextTo(i)); return GRASS_THEMES[z.outpost ? nb.theme : z.theme] || null; });
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = lo + (i + 0.5) * S, z = lo + (j + 0.5) * S, k = j * N + i, q = (x + landNoise(x * 0.5, z * 0.5) * 5 > ZM ? 1 : 0) + (z + landNoise(z * 0.5, x * 0.5) * 5 > ZM ? 2 : 0), th = TH[q];
+    hg[k] = THREE.DataUtils.toHalfFloat(terrainY(x, z) - hillAt(x, z));
+    if (!th) continue;
+    const d = landD(x, z), n = landNoise(x * 0.9, z * 0.9), tr = LAND.trailNear(x, z), wall = d > 0 ? styleAt(x, z) : null;
+    let a = th.density * clamp(0.7 + n * 0.75, 0, 1) * sstep(0.7, 2.0, tr + n * 0.5);
+    if (d < 0) a = Math.max(a, th.density * 0.9 * sstep(1.6, 0.3, -d)); // long at the foot of the walls
+    if (wall) a *= 1 - wall.rock * sstep(0, 0.6, d);
+    if (waterDepthAt(x * PX, z * PX) > 0 || caveDist(x, z) < 0.8) a = 0;
+    c.set(th.tip).lerp(t.set(th.base), 0.3 + 0.25 * n).offsetHSL(n * 0.025, -0.05, n * 0.05);
+    px[k * 4] = c.r * 172; px[k * 4 + 1] = c.g * 172; px[k * 4 + 2] = c.b * 150; px[k * 4 + 3] = clamp(a, 0, 1) * 255;
+  }
+  for (const z of G.zones) for (const o of z.colliders) { // none under scenery
+    const r = o.r / PX + 0.1, ci = Math.round((o.x / PX - lo) / S), cj = Math.round((o.y / PX - lo) / S), w = Math.ceil(r / S);
+    for (let j = -w; j <= w; j++) for (let i = -w; i <= w; i++) if (Math.hypot(i, j) * S < r) { const k = (cj + j) * N + ci + i; if (px[k * 4 + 3] !== undefined) px[k * 4 + 3] = 0; }
+  }
+  const mask = track(new THREE.DataTexture(px, N, N)), ht = track(new THREE.DataTexture(hg, N, N, THREE.RedFormat, THREE.HalfFloatType));
+  for (const x of [mask, ht]) { x.magFilter = x.minFilter = THREE.LinearFilter; x.needsUpdate = true; }
+  GRASS.uniforms.uMask.value = mask; GRASS.uniforms.uHt.value = ht; GRASS.uniforms.uSpan.value.set(lo, N * S);
+  const count = 20000, im = new THREE.InstancedMesh(track(grassGeometry().clone()), grassMaterial(), count), rnd = seededRandom(4242), ic = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const s = 0.55 + rnd() * 0.75;
+    dummy.position.set(rnd() * GRASS_TILE, 0, rnd() * GRASS_TILE); dummy.rotation.set(0, rnd() * TAU, 0); dummy.scale.set(1.3 + s * 0.8, 0.2 + s * 0.34, 1.3 + s * 0.8); dummy.updateMatrix();
+    im.setMatrixAt(i, dummy.matrix); im.setColorAt(i, ic.setScalar(0.82 + rnd() * 0.36));
+  }
+  im.receiveShadow = true; im.frustumCulled = false; im.userData.full = count;
+  if (!isHighGfx()) im.count = Math.floor(count * 0.4);
+  R.grass = im;
+  R.world.add(im);
+}
+const GRASS_VERT = `
+  vec4 mvPosition = vec4(transformed, 1.0);
+  vec2 root = instanceMatrix[3].xz, wr = root + floor((uCam - root) / ${GRASS_TILE.toFixed(1)} + 0.5) * ${GRASS_TILE.toFixed(1)};
+  vec2 guv = (wr - uSpan.x) / uSpan.y;
+  vec4 mk = texture2D(uMask, guv);
+  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.36).toFixed(1)}, ${(GRASS_TILE * 0.49).toFixed(1)}, distance(wr, uCam)));
+  mvPosition = instanceMatrix * mvPosition;
+  mvPosition.xz += wr - root;
+  mvPosition.y *= grow;
+  mvPosition.xz = mix(wr, mvPosition.xz, step(0.01, grow));
+  float hh = position.y * position.y * grow;
+  float sway = sin(uTime * 1.7 + mvPosition.x * 0.31 + mvPosition.z * 0.23) * 0.6 + sin(uTime * 3.3 + mvPosition.x * 1.1 + mvPosition.z * 0.7) * 0.25;
+  mvPosition.x += sway * 0.1 * hh * uWind;
+  mvPosition.z += sway * 0.05 * hh * uWind;
+  vec2 away = mvPosition.xz - uPlayer;
+  float dd = length(away), push = (1.0 - smoothstep(0.15, 1.0, dd)) * position.y * 0.32;
+  mvPosition.xz += (away / max(dd, 0.001)) * push;
+  mvPosition.y -= push * 0.45 * grow;
+  mvPosition.y += texture2D(uHt, guv).r + hillY(mvPosition.xz);
+  vColor *= mk.rgb;
+  mvPosition = viewMatrix * mvPosition;
+  gl_Position = projectionMatrix * mvPosition;`;
+
+// ---------- Settlements ----------
+
+function buildHouses(planet) {
+  const z = outpostOf(planet.id), H = homeOf(planet.id);
+  R.hub.rotation.y = H.hub[2];
+  for (const [x, y, s, a] of H.houses) {
+    const m = sculptedProp('hub_' + planet.id, 4);
+    m.position.set(z.cx / PX + x, 0, z.cy / PX + y); m.scale.multiplyScalar(s); m.rotation.y = a;
+    R.world.add(m);
+  }
+}
+
+// ---------- Per frame ----------
+
+function updateLand() {
+  const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
+  if (R.roof) R.roof.visible = !!hi;
+  if (GRASS.uniforms.uCam) {
+    // The patch leans the way you look, so little of it is behind you.
+    const e = R.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, k = G.cine || lookMode() ? 10 : 0;
+    const bx = k ? R.camera.position.x : G.player.x / PX, bz = k ? R.camera.position.z : G.player.y / PX;
+    GRASS.uniforms.uCam.value.set(bx - e[8] / l * k, bz - e[10] / l * k);
+  }
+  streamDecor();
+  // Under a roof the sky's light fades and yours grows.
+  const p = G.player, dark = R.roof ? 1 - sstep(-1.2, 1.5, caveDist(p.x / PX, p.y / PX)) : 0;
+  LAND.dark = (LAND.dark || 0) + (dark - (LAND.dark || 0)) * Math.min(1, (R.realDt || 0.016) * 3);
+  R.hemi.intensity *= 1 - 0.62 * LAND.dark;
+  if (R.rim) R.rim.intensity *= 1 - 0.75 * LAND.dark;
+  R.lantern.intensity = Math.max(R.lantern.intensity, 1.3 * LAND.dark, firstPerson() ? 0.55 : 0);
+  R.lantern.position.y += hillAt(p.x / PX, p.y / PX);
+}

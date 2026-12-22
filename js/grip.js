@@ -106,6 +106,7 @@ function twistChest(u, a) {
 // Spears, three ways to hold one, blended by `mix`:
 // ready (both hands, tip forward, thrusts with ext), ease (upright, butt on the ground), carry (one hand, level, arm swinging).
 function holdSpear(model, weapon, w, ext, mix) {
+  if (firstPerson()) ext *= 0.4; // the whole body moves instead: see dressFirstPerson
   const u = model.userData, g = spearGeometry(w, ext), len = g.length / PX + 0.15;
   if (mix.ready > 0.01) twistChest(u, (-0.4 + ext * 1.0) * mix.ready);
   model.updateMatrixWorld(true);
@@ -132,7 +133,7 @@ function holdSpear(model, weapon, w, ext, mix) {
 // Which way the hero holds a spear right now.
 const SPEAR_MIX = { ready: 0, ease: 1, carry: 0 };
 function spearMix(p, speed, dt) {
-  const busy = p.atkT >= 0 || G.combatT > 0 || G.time - (p.comboAt ?? -9) < 1.5;
+  const busy = firstPerson() || p.atkT >= 0 || G.combatT > 0 || G.time - (p.comboAt ?? -9) < 1.5;
   const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || G.time - (p.dashAt ?? -9) < 0.42 ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
   const rate = Math.min(1, dt * (p.atkT >= 0 ? 32 : 9));
   let sum = 0;
@@ -164,8 +165,10 @@ let heavyEase = 1;
 function holdWeapon(model, weapon, w, p, dt) {
   const u = model.userData;
   closeFist(u, 'R');
+  const eyes = firstPerson() && !isRanged(w) && p.depth < SWIM_DEPTH;
+  if (eyes) firstPersonHold(model, w, p);
   if (w.cls === 'daggers') { closeFist(u, 'L'); return; }
-  if (p.depth >= SWIM_DEPTH || G.time - (p.dashAt ?? -9) < 0.42) return;
+  if (p.depth >= SWIM_DEPTH || (G.time - (p.dashAt ?? -9) < 0.42 && !eyes)) return;
   if (isRanged(w)) {
     if (w.kind === 'bow') return;
     const fore = weapon.userData.fore || 0;
@@ -176,7 +179,7 @@ function holdWeapon(model, weapon, w, p, dt) {
   if (!along) return;
   heavyEase += ((p.atkT >= 0 ? 0 : 1) - heavyEase) * Math.min(1, dt * (p.atkT >= 0 ? 30 : 8));
   model.updateMatrixWorld(true);
-  if (heavyEase > 0.02) {
+  if (heavyEase > 0.02 && !eyes) {
     const sy = model.worldToLocal(gripBones(u, 'R').arm.getWorldPosition(gA)).y;
     gP.set(-0.2, sy - 0.44, 0.2); gDir.set(0.5, 0.75, 0.32);
     model.localToWorld(gP); gDir.transformDirection(model.matrixWorld);

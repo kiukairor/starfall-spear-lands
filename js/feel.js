@@ -335,13 +335,12 @@ function sparks(x, y, color, n, h = 1.1, dx = 0, dy = 0, power = 1) {
 function flashLight(x, y, color, power) {
   if (!R.fxLight) return;
   R.fxLight.color.set(color); R.fxLight.intensity = Math.max(R.fxLight.intensity, power);
-  R.fxLight.position.set(x / PX, 1.6, y / PX);
+  R.fxLight.position.set(x / PX, 1.6 + hillAt(x / PX, y / PX), y / PX);
 }
 function shockwave(x, y, s) { R.wave = { x: x / PX, y: y / PX, t: 0, s }; }
 function impactFlash(a) { R.flash = Math.max(R.flash, a); }
 
 // A crescent of light that follows a swing. kind: 'arc' (cut), 'spin' (finisher) or 'thrust'.
-const ARC_VERT = 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const ARC_FRAG = `uniform vec3 color; uniform float k, arc, flip, seed; varying vec2 vP;
   float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1 + seed) * 43758.5), fract(sin((i + 1.0) * 127.1 + seed) * 43758.5), f); }
   void main() {
@@ -362,8 +361,8 @@ function addArc(p, w, kind) {
   if (!arcM) {
     if (R.arcs.length > 7) return;
     arcM = new THREE.Group();
-    const m = new THREE.Mesh(geo('arc-ring', () => new THREE.RingGeometry(0.3, 1, 64, 1)), new THREE.ShaderMaterial({ vertexShader: ARC_VERT, fragmentShader: ARC_FRAG,
-      uniforms: { color: { value: new THREE.Color() }, k: { value: 0 }, arc: { value: 2 }, flip: { value: 1 }, seed: { value: 0 } },
+    const m = new THREE.Mesh(geo('arc-ring', () => new THREE.RingGeometry(0.3, 1, 64, 1)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: ARC_FRAG,
+      uniforms: { uHill: HILL_UNIFORM, color: { value: new THREE.Color() }, k: { value: 0 }, arc: { value: 2 }, flip: { value: 1 }, seed: { value: 0 } },
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2;
     const tilt = new THREE.Group();
@@ -422,7 +421,7 @@ function shatter(view, e) {
 function scorch(x, y, r) {
   let m = R.scorch.length < 14 ? null : R.scorch.shift();
   if (!m) {
-    m = new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2)), new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, color: '#000000', polygonOffset: true, polygonOffsetFactor: -2 }));
+    m = new THREE.Mesh(geo('scorch', () => new THREE.PlaneGeometry(2, 2, 14, 14)), new THREE.MeshBasicMaterial({ map: scorchTexture(), transparent: true, depthWrite: false, color: '#000000', polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.x = -Math.PI / 2;
     R.scene.add(m);
   }
@@ -472,8 +471,8 @@ const TELL_FRAG = `uniform float k, half1, kind, len; uniform vec3 color; varyin
   }`;
 function tellMesh(i) {
   if (R.tells[i]) return R.tells[i];
-  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: ARC_VERT, fragmentShader: TELL_FRAG,
-    uniforms: { k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, len: { value: 1 }, color: { value: new THREE.Color('#ff4a26') } },
+  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_FRAG,
+    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, len: { value: 1 }, color: { value: new THREE.Color('#ff4a26') } },
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
   m.rotation.order = 'YXZ';
   m.renderOrder = 2;

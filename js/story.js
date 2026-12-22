@@ -60,14 +60,14 @@ const MAIN_QUEST = [
     done: [['mira', '{name}! Thank the stars you\'re alive. Syndicate drones hit the colony last night.'],
       ['mira', 'They weren\'t after food or credits. They were digging in the Overgrown Ruins, north of here.'],
       ['mira', 'Take your spear and clear them out. And find out what they were looking for.']] },
-  { type: 'kill', count: 6, zone: 'overgrown_ruins', text: 'Destroy the Syndicate machines in the Overgrown Ruins' },
+  { type: 'kill', count: 4, zone: 'overgrown_ruins', text: 'Destroy the Syndicate machines in the Overgrown Ruins' },
   { type: 'reach', zone: 'overgrown_ruins', dx: -260, dy: -240, text: 'Investigate the strange signal in the ruins',
     done: [['aria', '...Signal acquired. Life form detected. Hello?'],
       ['aria', 'I am ARIA, the mind of the Ancient starship Lumen. I have been asleep for nine thousand years.'],
       ['aria', 'The Syndicate tried to rip my core out of these ruins. You stopped them. I choose you, {name}.'],
       ['aria', 'My ship crashed beside your colony long before it was built. Help me repair it, and I will take you to the stars.']],
     reward: { flag: 'aria' } },
-  { type: 'collect', item: 'Power Cell', icon: '🔋', count: 3, zone: 'scrap_fields', types: ['scrap_bot', 'scrap_drone'], chance: 0.4,
+  { type: 'collect', item: 'Power Cell', icon: '🔋', count: 3, zone: 'scrap_fields', types: ['scrap_bot', 'scrap_drone'], chance: 1,
     text: 'Collect power cells from robots in the Scrap Fields',
     start: [['aria', 'The Lumen needs three power cells. The Scrap Fields to the east are full of old robots. They run on exactly what we need.']],
     done: [['aria', 'Three cells. Now the warp core... I can sense it inside something very large.']] },
@@ -92,7 +92,7 @@ const MAIN_QUEST = [
       ['brann', 'If you\'re going after them, I won\'t stop you. The armory is yours.']] },
   { type: 'reach', zone: 'cryo_lab', dx: 240, dy: -230, text: 'Search the Cryo Lab for Dr. Oren',
     done: [['aria', 'Life signs behind that door... and Syndicate troopers closing in. It\'s an ambush!']] },
-  { type: 'kill', count: 8, zone: 'cryo_lab', text: 'Fight off the ambush in the Cryo Lab',
+  { type: 'kill', count: 5, zone: 'cryo_lab', text: 'Fight off the ambush in the Cryo Lab',
     done: [['oren', 'You... you\'re not Syndicate. Oh, thank goodness.'],
       ['oren', 'They wanted my research. The first Star Key is frozen inside an Ancient guardian under the Frozen Lake.'],
       ['oren', 'Its prison is held by three ice pylons. Wake the pylons and the guardian will wake too. Be ready.'],
@@ -111,7 +111,7 @@ const MAIN_QUEST = [
     done: [['nalu', 'Sky-walker. The forest is sick. The Syndicate poured poison into the Spore Grove.'],
       ['nalu', 'The hive there grew a queen, huge and angry. Her spores are killing my people.'],
       ['nalu', 'Bring me five spore sacs from the hive creatures. I can brew a cure from them.']] },
-  { type: 'collect', item: 'Spore Sac', icon: '🟡', count: 5, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 0.4, text: 'Collect spore sacs from hive drones and sporelings',
+  { type: 'collect', item: 'Spore Sac', icon: '🟡', count: 4, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 1, text: 'Collect spore sacs from hive drones and sporelings',
     done: [['nalu', 'Good. The cure is brewing. But the swamp still breathes poison. The Syndicate left three toxic pumps there.']] },
   { type: 'activate', zone: 'murky_swamp', what: 'toxic pump', points: [[-260, -240], [270, -180], [-30, 290]], text: 'Shut down the toxic pumps in the Murky Swamp (press E next to one)',
     done: [['nalu', 'The air is clearing. Now only the Queen remains. She guards the second key in the Spore Grove.']] },
@@ -147,7 +147,7 @@ const MAIN_QUEST = [
     done: [['ves', 'A living face! The lanterns are all that keep the dark away here.'],
       ['ves', 'Shade waits in the Black Citadel, but its gate is sealed by the souls of the dead.'],
       ['ves', 'Free four soul shards from the restless dead of the Grave Fields, and the gate will open.']] },
-  { type: 'collect', item: 'Soul Shard', icon: '💠', count: 4, zone: 'grave_fields', chance: 0.35, text: 'Free soul shards from the dead in the Grave Fields',
+  { type: 'collect', item: 'Soul Shard', icon: '💠', count: 4, zone: 'grave_fields', chance: 1, text: 'Free soul shards from the dead in the Grave Fields',
     done: [['ves', 'The shards are singing... The Citadel gate is open. May the lanterns guide you.']] },
   { type: 'boss', boss: 'shade', zone: 'black_citadel', dx: -250, dy: -250, text: 'Defeat Shade in the Black Citadel',
     done: [['aria', 'The fourth key... and a message hidden in Shade\'s armor.'],
@@ -161,7 +161,7 @@ const MAIN_QUEST = [
   { chapter: 'Chapter 6 · The Void Gate', type: 'talk', npc: 'ilse', text: 'Report to Commander Ilse at the Forward Base',
     done: [['ilse', 'Commander Ilse, Free Colonies. Brann, Nalu and Zara sent word about you. You have friends now, {name}.'],
       ['ilse', 'The Syndicate holds the Ember Wastes. Break their lines and we can push on to the Gate.']] },
-  { type: 'kill', count: 14, zone: 'ember_wastes', text: 'Break the Syndicate lines in the Ember Wastes',
+  { type: 'kill', count: 6, zone: 'ember_wastes', text: 'Break the Syndicate lines in the Ember Wastes',
     done: [['ilse', 'Their lines are broken! But three seals on Dragon Spire still shield the Gate.']] },
   { type: 'activate', zone: 'dragon_spire', what: 'gate seal', points: [[-250, -260], [260, -250], [250, 250]], text: 'Break the gate seals on Dragon Spire (press E next to one)',
     done: [['aria', 'The shield is down. Voss is at the Void Gate. This is it, {name}.']] },
@@ -178,28 +178,28 @@ const MAIN_QUEST = [
 
 // Side quests: an NPC asks you to kill some enemies on their planet. Rewarded once.
 const SIDE_QUESTS = [
-  { id: 'tobi_scrap', npc: 'tobi', title: 'Scrap for Tobi', types: ['scrap_bot', 'scrap_drone'], count: 12, planet: 'haven', reward: { gold: 120, weapon: 'ion_repeater' },
-    offer: [['tobi', 'Whoa, you\'re the one with the Ancient ship? So cool!'], ['tobi', 'Can you get me robot parts? Smash 12 robots on Haven and I\'ll give you my blaster prototype!']],
+  { id: 'tobi_scrap', npc: 'tobi', title: 'Scrap for Tobi', types: ['scrap_bot', 'scrap_drone'], count: 6, planet: 'haven', reward: { gold: 120, weapon: 'ion_repeater' },
+    offer: [['tobi', 'Whoa, you\'re the one with the Ancient ship? So cool!'], ['tobi', 'Can you get me robot parts? Smash 6 robots on Haven and I\'ll give you my blaster prototype!']],
     waiting: [['tobi', 'Still need more robot parts! Scrap bots and drones, anywhere on Haven.']],
     finish: [['tobi', 'Amazing! Here, my Ion Repeater. Careful, it gets hot.']] },
-  { id: 'oren_data', npc: 'oren', title: 'Cold Data', types: ['cryo_trooper', 'sentry_bot'], count: 10, planet: 'glacius', reward: { gold: 250, weapon: 'frost_carbine' },
-    offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 10 cryo troopers or sentries and I can rebuild my work.']],
+  { id: 'oren_data', npc: 'oren', title: 'Cold Data', types: ['cryo_trooper', 'sentry_bot'], count: 5, planet: 'glacius', reward: { gold: 250, weapon: 'frost_carbine' },
+    offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 5 cryo troopers or sentries and I can rebuild my work.']],
     waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
     finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
-  { id: 'kiri_hunt', npc: 'kiri', title: 'The Great Hunt', types: ['panther', 'lizardman'], count: 10, planet: 'verdant', reward: { gold: 350, weapon: 'plasma_katana' },
-    offer: [['kiri', 'The poison drove the panthers and lizardmen mad. Hunt 10 of them with me, sky-walker.']],
+  { id: 'kiri_hunt', npc: 'kiri', title: 'The Great Hunt', types: ['panther', 'lizardman'], count: 5, planet: 'verdant', reward: { gold: 350, weapon: 'plasma_katana' },
+    offer: [['kiri', 'The poison drove the panthers and lizardmen mad. Hunt 5 of them with me, sky-walker.']],
     waiting: [['kiri', 'The hunt is not over. Panthers and lizardmen, anywhere on Verdant.']],
     finish: [['kiri', 'You hunt like one of us. This blade burns like the sun. It\'s yours.']] },
-  { id: 'zara_bounty', npc: 'zara', title: 'Bounty: Sand Raiders', types: ['sand_raider', 'syndicate_thug'], count: 8, planet: 'kesh', flag: 'zara_bounty', reward: { gold: 500, weapon: 'shock_pistol' },
-    offer: [['zara', 'Business proposal: the sand raiders keep robbing my caravans. Take down 8 raiders or thugs and I\'ll pay well.']],
+  { id: 'zara_bounty', npc: 'zara', title: 'Bounty: Sand Raiders', types: ['sand_raider', 'syndicate_thug'], count: 4, planet: 'kesh', flag: 'zara_bounty', reward: { gold: 500, weapon: 'shock_pistol' },
+    offer: [['zara', 'Business proposal: the sand raiders keep robbing my caravans. Take down 4 raiders or thugs and I\'ll pay well.']],
     waiting: [['zara', 'My caravans are still being robbed. Sand raiders and Syndicate thugs, please.']],
     finish: [['zara', 'Pleasure doing business. Credits, plus my favourite Shock Pistol.']] },
-  { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 10, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
-    offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 10 of them?']],
+  { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 5, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
+    offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
     waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],
     finish: [['lio', 'The lanterns are safe tonight. Take my Shadow Edge, it suits the dark.']] },
-  { id: 'dex_mechs', npc: 'dex', title: 'Scrap the Mechs', types: ['mech_walker'], count: 6, planet: 'pyra', reward: { gold: 900, weapon: 'magma_cleaver' },
-    offer: [['dex', 'Those Syndicate mech walkers are tearing up my squad. Bring down 6 of them.']],
+  { id: 'dex_mechs', npc: 'dex', title: 'Scrap the Mechs', types: ['mech_walker'], count: 3, planet: 'pyra', reward: { gold: 900, weapon: 'magma_cleaver' },
+    offer: [['dex', 'Those Syndicate mech walkers are tearing up my squad. Bring down 3 of them.']],
     waiting: [['dex', 'More mechs out there, soldier. Ember Wastes and the Void Gate.']],
     finish: [['dex', 'Outstanding work. Here, this Magma Cleaver goes through armor like butter.']] },
 ];
@@ -275,9 +275,6 @@ function stepWhere(step) {
   const z = step.zone ? ZONE_BY_ID[step.zone] : step.npc ? ZONE_BY_ID[NPC_BY_ID[step.npc].zone] : out;
   let text = `${z.name} on ${planet.name}`;
   if (z !== out) text += `, ${compass(z.col - out.col, z.row - out.row)} of ${out.name}`;
-  if ((step.type === 'reach' || step.type === 'boss') && (Math.abs(step.dx) > 150 || Math.abs(step.dy) > 150)) {
-    text += ` (${compass(step.dx / 250, step.dy / 250)} corner)`;
-  }
   return text;
 }
 
@@ -286,14 +283,14 @@ function stepHowTo(step) {
   const typesText = step.types ? step.types.map(t => ENEMY_TYPES[t].name + 's').join(' or ') : 'enemies';
   switch (step.type) {
     case 'talk': return `Walk up to ${CHARACTERS[step.npc].name} (the cyan beacon) and press ${K('e')}.`;
-    case 'kill': return `Defeat ${step.count} ${typesText} there. The counter in the top-right box goes up with each one.`;
-    case 'collect': return `Defeat ${typesText} there. Some of them drop a ${step.icon} ${step.item}: walk over it to pick it up.`;
+    case 'kill': return `Find and defeat ${step.count} ${typesText} there. The marker leads to their tracks. Attack from behind before they notice you for triple damage.`;
+    case 'collect': return `Defeat ${typesText} there. Each one carries a ${step.icon} ${step.item}: walk over it to pick it up.`;
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
-    case 'boss': return `Go into the sector: the boss appears when you arrive. Keep moving to dodge the red warning circles on the ground.`;
+    case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
-    case 'done': return 'The story is over. Conquer the sectors you haven\'t taken yet, finish side quests and collect every weapon (Tab).';
+    case 'done': return 'The story is over. Find every hidden place, finish side quests and collect every weapon (Tab).';
   }
   return '';
 }
@@ -384,7 +381,15 @@ function questTarget() {
     case 'kill':
     case 'collect':
       if (z && zoneAt(G.player.x, G.player.y) !== z) return { x: z.cx, y: z.cy, label: z.name };
-      return null;
+      { // the nearest group that has what you need
+        let best = null;
+        for (const q of G.packs) {
+          if ((z && q.zone !== z.id) || (step.types && !q.types.some(t => step.types.includes(t))) || packCleared(q)) continue;
+          const d = dist(q.x, q.y, G.player.x, G.player.y);
+          if (!best || d < best.d) best = { x: q.x, y: q.y, d, label: 'Tracks' };
+        }
+        return best && best.d > 500 ? best : null;
+      }
   }
   return null;
 }
@@ -518,7 +523,7 @@ function storyUpdate(dt) {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();
   } else if (step.type === 'boss') {
     const alive = G.enemies.some(e => e.storyBoss && !e.dead);
-    if (!alive && zoneAt(p.x, p.y) === z && !G.bossCd) {
+    if (!alive && dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 560 && !G.bossCd) {
       const e = spawnEnemy(step.boss, z, { storyBoss: true, label: ENEMY_TYPES[step.boss].name, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
         e.hp = e.maxHp = Math.round(e.maxHp * 1.4); // combos and counters hit harder than they used to
@@ -539,9 +544,9 @@ function storyUpdate(dt) {
     c.t += dt;
     c.waveT -= dt;
     if (c.waveT <= 0) {
-      c.waveT = 2.2;
+      c.waveT = 5;
       const typeId = pick(isNight() && z.night.length ? z.night : (z.enemies.length ? z.enemies : z.night));
-      spawnEnemy(typeId, z, {}, { x: px, y: py });
+      if (G.enemies.filter(e => !e.dead && dist(e.x, e.y, px, py) < 700).length < 2) spawnEnemy(typeId, z, {}, { x: px, y: py });
     }
     if (c.t >= c.need) {
       G.charge = null;

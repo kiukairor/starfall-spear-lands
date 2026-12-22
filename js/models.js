@@ -1008,7 +1008,7 @@ function axeHead() {
 function makeWeaponModel(w) {
   if (w.cls === 'spear') return makeSpearModel(w);
   const g = new THREE.Group();
-  const dark = metalMat('#2a2a30', 0.45), steel = metalMat('#8a8f9a', 0.3);
+  const dark = metalMat('#4c4f58', 0.55), steel = metalMat('#8a8f9a', 0.3);
   const glowCol = w.glow || w.color;
   let tip = 0.6;
   if (w.cls === 'blade' || w.cls === 'daggers') {

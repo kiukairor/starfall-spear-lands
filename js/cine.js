@@ -122,7 +122,6 @@ function startPrologue() {
   const p = G.player;
   p.x = o.cx + 40; p.y = o.cy + 190; p.angle = -Math.PI / 2;
   R.cam.yaw = -Math.PI / 2;
-  R.cam.mode = 'action';
   const hx = p.x / PX, hz = p.y / PX;
   const fall = { from: new THREE.Vector3(cx - 26, 95, cz - 128), to: new THREE.Vector3(cx + 3, 0, cz - 34) };
   const shots = [
@@ -184,7 +183,7 @@ function prologueWave(i) {
     let x = p.x, y = p.y;
     for (let tries = 0; tries < 30; tries++) {
       const a = -Math.PI / 2 + (k - (w.types.length - 1) / 2) * 0.75 + rand(-0.2, 0.2) + (tries > 12 ? rand(-1.5, 1.5) : 0), d = 190 + rand(0, 60);
-      x = clamp(p.x + Math.cos(a) * d, z.x0 + 60, z.x0 + ZS - 60); y = clamp(p.y + Math.sin(a) * d, z.y0 + 60, z.y0 + ZS - 60);
+      x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d;
       if (!blockedAt(x, y, 26)) break;
     }
     const e = makeEnemy(ENEMY_TYPES[id], z, x, y, { raider: true });

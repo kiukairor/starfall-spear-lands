@@ -157,6 +157,8 @@ const SFX = {
   death: v => [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.98, 0.35, 0.2 * v, i * 0.18)),
   splash: v => { sample('splash1', 0.5 * v); noise(0.35, 0.5 * v, 'lowpass', 2500, 300); noise(0.2, 0.3 * v, 'highpass', 2000, 4000, 0.05); },
   box: v => [880, 1175, 1568].forEach((f, i) => tone('square', f, f, 0.06, 0.07 * v, i * 0.04)),
+  chest: v => { sample('stone1', 0.6 * v, 0.6); tone('triangle', 180, 95, 0.3, 0.25 * v); [660, 880, 1320].forEach((f, i) => tone('triangle', f, f, 0.22, 0.12 * v, 0.18 + i * 0.07)); },
+  heal: v => [440, 554, 659].forEach((f, i) => tone('sine', f, f, 0.6, 0.13 * v, i * 0.12)),
   tick: v => tone('square', 1500, 1500, 0.025, 0.05 * v),
   bonus: v => [659, 784, 988, 1319].forEach((f, i) => tone('triangle', f, f, 0.18, 0.15 * v, i * 0.06)),
   freeze: v => { tone('sine', 1800, 200, 0.8, 0.2 * v); noise(0.8, 0.2 * v, 'highpass', 6000, 1500); },

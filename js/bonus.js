@@ -16,7 +16,7 @@ const BONUSES = {
 // Weighted pools: one on foot, one in the kart.
 const FOOT_POOL = { freeze: 3, overdrive: 3, star: 2, magnet: 3, repair: 2, kart: 2 };
 const KART_POOL = { green_shell: 4, red_shell: 3, triple: 2, boost: 3, star: 1, freeze: 1 };
-const BOXES_PER_SECTOR = 3;
+const BOXES_PER_SECTOR = 1;
 const BOX_RESPAWN = 25;
 
 function weightedPick(pool) {
@@ -31,9 +31,9 @@ function spawnBoxes() {
   G.boxes = [];
   for (const z of G.zones) {
     if (z.outpost) continue;
-    for (let n = 0, made = 0; n < 60 && made < BOXES_PER_SECTOR; n++) {
+    for (let n = 0, made = 0; n < 200 && made < BOXES_PER_SECTOR; n++) {
       const x = rand(z.x0 + 90, z.x0 + ZS - 90), y = rand(z.y0 + 90, z.y0 + ZS - 90);
-      if (blockedAt(x, y, 40) || waterDepthAt(x, y, z) > 0 || dist(x, y, z.cx, z.cy) < 150) continue;
+      if (!walkable(x, y, 60) || blockedAt(x, y, 40) || waterDepthAt(x, y, z) > 0 || dist(x, y, z.cx, z.cy) < 150) continue;
       if (z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + 30)) continue;
       G.boxes.push({ x, y, zone: z.id, active: true, respawnT: 0, seed: Math.random() * 10 });
       made++;

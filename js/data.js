@@ -3,7 +3,7 @@
 // Distances are in world units ("px"); the 3D renderer shows 40 px as 1 metre.
 
 // Size of the current planet; set by loadPlanet() in js/game.js.
-const WORLD = { zoneSize: 1000, cols: 2, rows: 2, width: 2000, height: 2000 };
+const WORLD = { zoneSize: 2800, cols: 2, rows: 2, width: 5600, height: 5600 };
 
 const PLAYER = {
   speed: 235,
@@ -41,7 +41,7 @@ const ECONOMY = {
 const DAY_CYCLE = { length: 240, duskStart: 140, nightStart: 155, dawnStart: 220 };
 
 // The Void Syndicate raids sectors you own on the planet you are on (never outposts).
-const RAIDS = { firstDelay: 180, minInterval: 170, maxInterval: 260, defendTime: 60, soldiers: 3 };
+const RAIDS = { firstDelay: 700, minInterval: 600, maxInterval: 900, defendTime: 110, soldiers: 2 };
 const WARLORD_NAMES = ['Commander Rusk', 'Vexa the Red', 'Baron Kade', 'Iron Mara', 'Sable Nyx', 'Korrak Vane', 'Duke Malric', 'Ysolde Ironhand'];
 
 // Weapon classes:

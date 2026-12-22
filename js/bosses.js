@@ -25,7 +25,7 @@ const bossHurt = (e, x, y, k = 1) => {
   if (G.time - (p.dashAt ?? -9) < 0.32) { perfectDodge(); return true; }
   return hurtPlayer(Math.round(e.damage * k), x, y);
 };
-const inArena = (e, x, y, m = 50) => { const z = ZONE_BY_ID[e.zone]; return { x: clamp(x, z.x0 + m, z.x0 + ZS - m), y: clamp(y, z.y0 + m, z.y0 + ZS - m) }; };
+const inArena = (e, x, y, m = 50) => { const o = { x, y, r: m }; keepOnLand(o, Math.min(m, 200)); return o; };
 // An eruption at a point after a delay. look: rock | ice | fire | sky (a beam from orbit) | acid. pool: seconds of burning ground.
 function erupt(e, x, y, r, delay, o = {}) {
   const q = inArena(e, x, y, 20);
@@ -169,8 +169,8 @@ const HZ_FRAG = {
 };
 const HZ_LOOK = { fire: ['#ff7a1a', '#2a0c04'], slag: ['#ff7a1a', '#2a0c04'], acid: ['#b8f03a', '#1c3208'], void: ['#b04aff', '#12041e'], ice: ['#a8ecff', '#123a52'], sand: ['#d8a860', '#4a3014'] };
 function hazardMesh(kind) {
-  const flat = kind === 'pool' || kind === 'vortex', g = kind === 'wave' || kind === 'ring' ? geo('hz-wall', () => { const c = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); c.translate(0, 0.5, 0); return c; }) : flat ? geo('hz-flat', () => { const q = new THREE.PlaneGeometry(2, 2); q.rotateX(-Math.PI / 2); return q; }) : geo('hz-beam', () => { const q = new THREE.PlaneGeometry(1, 1); q.translate(0, 0.5, 0); return q; });
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { T: SC_TIME, k: { value: 1 }, S: { value: Math.random() * 20 }, col: { value: new THREE.Color() }, dark: { value: new THREE.Color() } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  const flat = kind === 'pool' || kind === 'vortex', g = kind === 'wave' || kind === 'ring' ? geo('hz-wall', () => { const c = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true); c.translate(0, 0.5, 0); return c; }) : flat ? geo('hz-flat', () => { const q = new THREE.PlaneGeometry(2, 2, 16, 16); q.rotateX(-Math.PI / 2); return q; }) : geo('hz-beam', () => { const q = new THREE.PlaneGeometry(1, 1); q.translate(0, 0.5, 0); return q; });
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { T: SC_TIME, k: { value: 1 }, S: { value: Math.random() * 20 }, col: { value: new THREE.Color() }, dark: { value: new THREE.Color() }, uHill: HILL_UNIFORM }, vertexShader: GROUND_VERT,
     fragmentShader: 'uniform float T, k, S; uniform vec3 col, dark; varying vec2 vUv; ' + HZ_NOISE + ' void main() { ' + HZ_FRAG[kind] + '\n#include <encodings_fragment>\n}', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: flat ? THREE.NormalBlending : THREE.AdditiveBlending }));
   if (flat) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -3; }
   m.frustumCulled = false; m.renderOrder = flat ? 1 : 3;

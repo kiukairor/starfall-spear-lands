@@ -3,12 +3,13 @@
 // (names, health bars, damage numbers, quest beacon and arrow).
 
 const CAMERA_MODES = {
-  action: { pitch: 0.29, dist: 8.4, label: 'Action view' },
+  shoulder: { label: 'Over the shoulder' },
+  first: { label: 'First person' },
+  action: { pitch: 0.29, dist: 8.4, label: 'Wide view' },
   angled: { pitch: 0.8, dist: 12, label: 'High view' },
   top: { pitch: 1.32, dist: 24, label: 'Top-down view' },
-  behind: { pitch: 0.3, dist: 6, label: 'Behind-the-shoulder view' },
 };
-const CAMERA_ORDER = ['action', 'behind', 'angled', 'top'];
+const CAMERA_ORDER = ['shoulder', 'first', 'action', 'angled', 'top'];
 const CAMERA_FOV = 56;
 const MAX_PARTICLES = 1200;
 
@@ -25,7 +26,7 @@ const R = {
   floaters: [], rings: [], flashes: [], swingSeen: 0,
   fx: null,
   weather: null, weatherKind: null, weatherOpacity: 0,
-  cam: { mode: 'action', yaw: -Math.PI / 2, zoom: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false, frame: { x: 0, z: 0, big: 0 } },
+  cam: { mode: 'shoulder', yaw: -Math.PI / 2, zoom: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false, frame: { x: 0, z: 0, big: 0 } },
   shake: 0, kick: { x: 0, z: 0 }, zoomPunch: 0, realDt: 0.016,
   skyColor: new THREE.Color('#bfe3ff'),
   skyTop: new THREE.Color('#4a8ad8'),
@@ -144,226 +145,12 @@ function buildWorld(planet) {
   buildNpcs();
   buildLandmark(planet);
   buildHub(planet);
+  buildHouses(planet);
+  buildPlaces();
   applyLook(planet);
   R.lookFresh = true;
   R.weatherKind = null;
   R.weatherOpacity = 0;
-}
-
-function buildTerrain(planet) {
-  const size = WORLD.zoneSize / PX;
-  const W = WORLD.width / PX, H = WORLD.height / PX;
-  // Wild land beyond the map: it carries on from the edge sectors, then rolls up into hills and
-  // the ring of mountains, with a line of trees and rocks along the edge (see buildEdgeLand).
-  const outside = THEMES[G.zones.find(z => !z.outpost).theme];
-  buildEdgeLand(planet, W, H);
-  const rnd = seededRandom(planet.id.length * 131);
-  // Craggy mountains: a sculpted cone, rock at the bottom fading to lighter stone (or snow) at the top.
-  const mg = track(ridgedPeak(planet.id.length));
-  const mpos = mg.attributes.position, mcol = new Float32Array(mpos.count * 3);
-  const low = new THREE.Color(shadeHex(outside.ground, -0.45)).lerp(new THREE.Color('#5a544c'), 0.35), rockLow = new THREE.Color(shadeHex(outside.ground, -0.6)).lerp(new THREE.Color('#4a4038'), 0.6);
-  const high = new THREE.Color(planet.id === 'glacius' ? '#e8eef4' : shadeHex(outside.ground, 0.1)).lerp(new THREE.Color('#b8ac9a'), planet.id === 'glacius' ? 0 : 0.6);
-  for (let i = 0; i < mpos.count; i++) {
-    const up = mg.attributes.normal.getY(i), t = mpos.getY(i) + 0.5;
-    // Ground colour on ledges, bare rock on the faces, pale summits.
-    tmpColor.copy(low).lerp(lookC.copy(rockLow), clamp((0.62 - up) * 4, 0, 1)).lerp(high, clamp((t - 0.55) * 2.6 + (up - 0.5), 0, 1) * (planet.id === 'glacius' ? 1 : 0.7));
-    mcol.set([tmpColor.r, tmpColor.g, tmpColor.b], i * 3);
-  }
-  mg.setAttribute('color', new THREE.BufferAttribute(mcol, 3));
-  const mountains = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: false }), 70);
-  // Each mountain sits fully outside the playable square (plus a margin for the camera).
-  const halfDiag = Math.hypot(W, H) / 2;
-  for (let i = 0; i < 70; i++) {
-    const a = (i / 70) * TAU;
-    const s = 14 + rnd() * 22;
-    // Low in the north, where the landmark stands; higher everywhere else.
-    const north = Math.max(0, -Math.sin(a)) ** 3;
-    const sx = s * (0.8 + rnd() * 0.6), sy = s * (0.5 + rnd() * 0.6) * (1 - 0.6 * north);
-    const r = halfDiag + Math.max(sx, s) + 24 + rnd() * 30;
-    dummy.scale.set(sx, sy, s);
-    const mx = W / 2 + Math.cos(a) * r, mz = H / 2 + Math.sin(a) * r;
-    dummy.position.set(mx, sy / 2 - 1 + edgeHeight(mx, mz, W, H) * 0.85, mz);
-    dummy.rotation.set(0, rnd() * TAU, 0);
-    dummy.updateMatrix();
-    mountains.setMatrixAt(i, dummy.matrix);
-  }
-  mountains.frustumCulled = false;
-  R.world.add(mountains);
-
-  for (const z of G.zones) {
-    const th = THEMES[z.theme];
-    const wet = z.hazards.some(h => h.kind === 'water');
-    const seg = wet ? 72 : 24;
-    const g = track(new THREE.PlaneGeometry(size, size, seg, seg));
-    g.rotateX(-Math.PI / 2);
-    const rn = seededRandom(777 + z.col * 31 + z.row * 17 + planet.id.length);
-    const a = new THREE.Color(th.ground), b = new THREE.Color(th.ground2);
-    const mud = new THREE.Color(shadeHex(th.ground, -0.45)).lerp(new THREE.Color('#6a5a3a'), 0.4);
-    const colors = [];
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const n = (Math.sin(pos.getX(i) * 0.35 + z.col) + Math.cos(pos.getZ(i) * 0.3 + z.row)) * 0.25 + rn() * 0.5;
-      tmpColor.copy(a).lerp(b, clamp(n, 0, 1));
-      if (wet) {
-        // Dig a basin under each lake, with a muddy shore.
-        const depth = waterDepthAt(z.cx + pos.getX(i) * PX, z.cy + pos.getZ(i) * PX, z);
-        if (depth > 0) {
-          pos.setY(i, -depth - 0.05);
-          tmpColor.lerp(mud, Math.min(1, 0.4 + depth * 1.5));
-        }
-      }
-      // Neighbouring sectors run into each other over a few metres instead of meeting at a line.
-      for (const nb of G.zones) {
-        if (nb === z || Math.abs(nb.col - z.col) + Math.abs(nb.row - z.row) !== 1) continue;
-        const near = size / 2 - (nb.col !== z.col ? pos.getX(i) * (nb.col - z.col) : pos.getZ(i) * (nb.row - z.row));
-        if (near < 4) tmpColor.lerp(lookC.set(THEMES[nb.theme].ground).lerp(lookB.set(THEMES[nb.theme].ground2), 0.4), 0.5 * Math.pow(1 - near / 4, 1.2));
-      }
-      colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
-    }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    if (wet) g.computeVertexNormals();
-    const ground = new THREE.Mesh(g, groundMaterial(z.theme, size));
-    ground.position.set(z.cx / PX, 0, z.cy / PX);
-    ground.receiveShadow = true;
-    R.world.add(ground);
-
-    if (z.outpost) {
-      // A metal plaza with neon rings around the terminal.
-      const plazaTex = track(groundTexture('tile').clone());
-      plazaTex.needsUpdate = true;
-      plazaTex.repeat.set(4, 4);
-      const plaza = new THREE.Mesh(track(new THREE.CylinderGeometry(8, 8.3, 0.12, 8)), new THREE.MeshStandardMaterial({ color: { haven: '#8a8478', glacius: '#8f9aa4', verdant: '#6f6a50', kesh: '#b89868', nocturne: '#55525e', pyra: '#544a44' }[planet.id], map: plazaTex, roughness: 0.7, metalness: 0.15 }));
-      plaza.position.set(z.cx / PX, 0.06, z.cy / PX);
-      plaza.receiveShadow = true;
-      R.world.add(plaza);
-      const ring = new THREE.Mesh(track(new THREE.TorusGeometry(7.8, 0.035, 4, 8)), mat('#d9a653', { rough: 0.35, metal: 0.7 }));
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(z.cx / PX, 0.14, z.cy / PX);
-      R.world.add(ring);
-    }
-
-    // Glowing sector borders: gold when owned, red when raided.
-    const borderMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
-    const edge = new THREE.Group();
-    // Only between sectors: the outer edge of the map ends in hills and a tree line instead.
-    const sides = [[0, -size / 2 + 0.1, size, 0.07, z.row > 0], [0, size / 2 - 0.1, size, 0.07, z.row < WORLD.rows - 1],
-      [-size / 2 + 0.1, 0, 0.07, size, z.col > 0], [size / 2 - 0.1, 0, 0.07, size, z.col < WORLD.cols - 1]];
-    for (const [x, zz, w, d, inner] of sides) {
-      if (!inner) continue;
-      const m = new THREE.Mesh(box(w, 0.04, d), borderMat);
-      m.position.set(x, 0.04, zz);
-      edge.add(m);
-    }
-    edge.position.copy(ground.position);
-    R.world.add(edge);
-    R.borders[z.id] = borderMat;
-  }
-}
-
-// Height of the land outside the playable square (metres), d metres beyond its edge.
-function edgeHeight(x, z, W, H) {
-  const dx = Math.max(0, -x, x - W), dz = Math.max(0, -z, z - H);
-  const d = Math.hypot(dx, dz);
-  if (d <= 0) return -0.08;
-  const n = Math.sin(x * 0.071 + 1.3) * Math.cos(z * 0.063) * 0.5 + Math.sin(x * 0.17 + z * 0.11) * 0.25 + Math.sin(x * 0.031 - z * 0.043) * 0.5;
-  const rise = 8.5 * (1 - Math.exp(-Math.pow(Math.max(0, d - 1.5) / 42, 1.6))); // low hills, so the horizon stays open
-  return rise * (0.8 + 0.35 * n) + Math.min(1, d / 6) * (0.35 + 0.3 * n);
-}
-
-function buildEdgeLand(planet, W, H) {
-  const M = 140, seg = 140;
-  const g = track(new THREE.PlaneGeometry(W + M * 2, H + M * 2, seg, seg));
-  g.rotateX(-Math.PI / 2);
-  g.translate(W / 2, 0, H / 2);
-  const pos = g.attributes.position, colors = [];
-  const c = new THREE.Color(), rockC = new THREE.Color(), high = new THREE.Color();
-  const snowy = planet.id === 'glacius';
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    const h = edgeHeight(x, z, W, H);
-    pos.setY(i, h);
-    // Colour: the nearest edge sector's ground, getting rockier (or snowier) as the hills rise.
-    const zone = zoneAt(clamp(x, 0, W - 0.01) * PX, clamp(z, 0, H - 0.01) * PX);
-    const th = THEMES[zone.theme];
-    c.set(th.ground).lerp(tmpColor.set(th.ground2), 0.5 + 0.5 * Math.sin(x * 0.3 + z * 0.27));
-    rockC.set(shadeHex(th.ground, -0.35)).lerp(tmpColor.set('#6a645a'), 0.45);
-    high.set(snowy ? '#e8eef4' : shadeHex(th.ground, -0.15));
-    c.lerp(rockC, clamp((h - 2) / 9, 0, 1) * 0.7);
-    c.lerp(high, clamp((h - 5) / 6, 0, 1) * (snowy ? 1 : 0.5));
-    colors.push(c.r, c.g, c.b);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
-  const kind = GROUND_KIND[G.zones.find(z => !z.outpost).theme] || 'rock';
-  const photo = kind !== 'tile' && groundPhoto(kind);
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 });
-  if (photo) {
-    m.map = track(groundPhotoClone(photo, photo.map, W + M * 2));
-    m.normalMap = track(groundPhotoClone(photo, photo.normal, W + M * 2));
-  }
-  const land = new THREE.Mesh(g, m);
-  land.receiveShadow = true;
-  R.world.add(land);
-
-  // Trees, bushes and rocks just outside the edge, so the map ends in a natural tree line.
-  R.edgeDecor = [];
-  const rnd = seededRandom(planet.id.length * 977 + 5);
-  const kindsFor = zone => {
-    const ks = Object.keys(THEMES[zone.theme].decor || {}).filter(k => DECOR_DEFS[k] && !DECOR_DEFS[k].hazard &&
-      (DECOR_DEFS[k].tall || ['rock', 'bush', 'fern', 'crystal', 'ice_crystal', 'scrap_pile', 'cactus', 'tombstone', 'mushroom_small', 'reeds'].includes(k)) && !['antenna', 'neon_lamp', 'tower', 'banner', 'tent', 'wreck'].includes(k));
-    return ks.length ? ks : ['rock'];
-  };
-  const perim = 2 * (W + H), step = 1.6;
-  for (let t = 0; t < perim; t += step) {
-    // A point on the edge, then pushed outwards.
-    let x, z, ox, oz;
-    if (t < W) { x = t; z = 0; ox = 0; oz = -1; }
-    else if (t < W + H) { x = W; z = t - W; ox = 1; oz = 0; }
-    else if (t < 2 * W + H) { x = W - (t - W - H); z = H; ox = 0; oz = 1; }
-    else { x = 0; z = H - (t - 2 * W - H); ox = -1; oz = 0; }
-    for (let row = 0; row < 3; row++) {
-      if (rnd() < 0.25) continue;
-      const out = 1.2 + row * 3.2 + rnd() * 2.8, along = (rnd() - 0.5) * step;
-      const px = x + ox * out + (oz !== 0 ? along : 0), pz = z + oz * out + (ox !== 0 ? along : 0);
-      const zone = zoneAt(clamp(px, 0, W - 0.01) * PX, clamp(pz, 0, H - 0.01) * PX);
-      const ks = kindsFor(zone);
-      const k = rnd() < 0.3 ? 'rock' : ks[Math.floor(rnd() * ks.length)];
-      const size = k === 'rock' ? 1.2 + rnd() * 2.2 : 0.9 + rnd() * 0.7 + row * 0.15;
-      R.edgeDecor.push({ x: px * PX, y: pz * PX, h: edgeHeight(px, pz, W, H) - 0.05, kind: k, size, rot: rnd() * TAU, color: '#ffffff' });
-    }
-  }
-}
-
-function buildDecor() {
-  applyScenery();
-  R.decorHv = SCENERY.version;
-  for (const m of R.world.children.filter(o => o.userData.decor)) { R.world.remove(m); m.dispose(); }
-  const byKind = {};
-  for (const z of G.zones) for (const d of z.decorItems) (byKind[d.kind] = byKind[d.kind] || []).push(d);
-  for (const d of R.edgeDecor || []) if (DECOR_DEFS[d.kind]) (byKind[d.kind] = byKind[d.kind] || []).push(d);
-  for (const kind in byKind) {
-    const def = DECOR_DEFS[kind];
-    const items = byKind[kind];
-    for (const p of def.parts) {
-      if (def.tall || def.shadow !== false) patchOccluder(p.material);
-      const im = new THREE.InstancedMesh(p.geometry, p.material, items.length);
-      items.forEach((d, i) => {
-        dummy.position.set(d.x / PX, d.h || 0, d.y / PX);
-        dummy.rotation.set(0, d.rot, 0);
-        dummy.scale.setScalar(d.size);
-        dummy.updateMatrix();
-        im.setMatrixAt(i, dummy.matrix);
-        if (p.inst) im.setColorAt(i, tmpColor.set(d.color));
-      });
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      im.castShadow = def.shadow !== false && !p.material.isMeshBasicMaterial;
-      im.receiveShadow = true;
-      im.frustumCulled = false; // instances span the whole planet
-      im.userData.decor = true;
-      R.world.add(im);
-    }
-  }
 }
 
 function buildNpcs() {
@@ -408,7 +195,7 @@ function buildWeather() {
 }
 
 // A tall light beam that marks the current objective.
-function makeBeacon(color = '#5ff0ff') {
+function makeBeacon(color = '#ffd9a0') {
   const g = new THREE.Group();
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   beam.position.y = 30;
@@ -450,14 +237,11 @@ function shakeCamera(amount) { R.shake = Math.max(R.shake, amount); }
 
 function cycleCamera() {
   const i = CAMERA_ORDER.indexOf(R.cam.mode);
-  R.cam.mode = CAMERA_ORDER[(i + 1) % CAMERA_ORDER.length];
-  if (R.cam.mode === 'behind') R.cam.yaw = G.player.angle;
-  toast(`📷 ${CAMERA_MODES[R.cam.mode].label}`);
+  setView(CAMERA_ORDER[(i + 1) % CAMERA_ORDER.length]);
 }
 
 function rotateCamera(delta) {
-  if (R.cam.mode === 'behind') G.player.angle += delta;
-  else R.cam.yaw += delta;
+  R.cam.yaw += delta;
 }
 
 function zoomCamera(factor) { R.cam.zoom = clamp(R.cam.zoom * factor, 0.55, 1.7); }
@@ -493,18 +277,19 @@ const wobble = (t, s) => Math.sin(t * 37 + s) * 0.5 + Math.sin(t * 61 + s * 2.3)
 
 function updateCamera(dt) {
   if (G.cine) { cineCamera(dt); return; }
+  if (lookMode()) { lookCamera(dt); return; }
   const p = G.player, c = R.cam;
   const m = G.kart && c.mode !== 'top' ? KART_CAMERA : CAMERA_MODES[c.mode];
-  const low = c.mode === 'behind' || c.mode === 'action' || !!G.kart;
+  const low = c.mode === 'action' || !!G.kart;
   // In behind view and while driving, the camera swings round behind the hero.
-  if (c.mode === 'behind' || (G.kart && c.mode !== 'top')) c.yaw = lerpAngle(c.yaw, p.angle, 1 - Math.pow(G.kart ? 0.02 : 0.003, dt));
+  if (G.kart && c.mode !== 'top') c.yaw = lerpAngle(c.yaw, p.angle, 1 - Math.pow(0.02, dt));
   else if (c.mode === 'action' && CAMERA_FOLLOW && dt > 0 && !input.dragging) {
     const walking = held('w', 'arrowup') && p.atkT < 0;
     let d = ((p.angle - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
     const fight = G.combatT > 0 ? 0.35 : 1;
     if (walking && Math.abs(d) > 0.12) c.yaw += clamp(d, -1.2, 1.2) * 1.15 * fight * dt;
   }
-  const look = tmpV.set(p.x / PX, c.mode === 'action' ? 1.65 : c.mode === 'behind' ? 1.7 : 1.0, p.y / PX);
+  const look = tmpV.set(p.x / PX, c.mode === 'action' ? 1.65 : 1.0, p.y / PX);
   let dist = m.dist * c.zoom, pitch = m.pitch;
   if (G.kart && c.mode !== 'top') {
     // The faster you drive, the lower and closer the camera, looking further down the road; a boost throws it back.
@@ -514,11 +299,7 @@ function updateCamera(dt) {
     look.x += Math.cos(p.angle) * 2.6 * v; look.z += Math.sin(p.angle) * 2.6 * v; look.y = 1.15;
     if (v > 0.75 && dt > 0) R.shake = Math.max(R.shake, 1.2 + v * 1.4 + R.kartK * 3);
   }
-  if (c.mode === 'behind') {
-    // Over-the-shoulder: aim slightly to the hero's right so they don't hide the view.
-    look.x -= Math.sin(p.angle) * 0.7;
-    look.z += Math.cos(p.angle) * 0.7;
-  } else if (c.mode === 'action' && !G.kart) {
+  if (c.mode === 'action' && !G.kart) {
     // Look a little ahead, lean towards the fight, and step back when something huge is near.
     look.x += Math.cos(c.yaw) * 1.3; look.z += Math.sin(c.yaw) * 1.3;
     let sx = 0, sz = 0, n = 0, big = 0;
@@ -539,18 +320,16 @@ function updateCamera(dt) {
   }
   if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
   let flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist;
-  if (c.mode === 'behind') {
-    // Pull the camera in front of trees and walls so they don't block the view.
-    for (let s = 0.5; s <= flat; s += 0.4) {
-      if (blockedAt((look.x - Math.cos(c.yaw) * s) * PX, (look.z - Math.sin(c.yaw) * s) * PX, 6, true)) {
-        const k = Math.max(2.2, s - 0.6) / flat;
-        flat *= k; height *= k;
-        break;
-      }
+  look.y += hillAt(p.x / PX, p.y / PX);
+  if (low) {
+    // Slide in front of rock and trunks instead of going through them.
+    for (let s = 0.6; s <= flat; s += 0.35) {
+      const k = s / flat, x = look.x - Math.cos(c.yaw) * s, z = look.z - Math.sin(c.yaw) * s, y = look.y + height * k;
+      if (terrainY(x, z) + 0.5 > y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.6)) { const q = Math.max(1.4, s - 0.7) / flat; flat *= q; height *= q; break; }
     }
   }
   const desired = tmpV2.set(look.x - Math.cos(c.yaw) * flat, look.y + height, look.z - Math.sin(c.yaw) * flat);
-  if (low) desired.y = Math.max(desired.y, edgeHeight(desired.x, desired.z, WORLD.width / PX, WORLD.height / PX) + 1.2);
+  if (low) desired.y = Math.max(desired.y, terrainY(desired.x, desired.z) + 0.6);
   if (!c.ready) { c.pos.copy(desired); c.look.copy(look); c.ready = true; }
   c.pos.lerp(desired, 1 - Math.pow(0.0008, dt));
   c.look.lerp(look, 1 - Math.pow(0.0004, dt));
@@ -606,7 +385,8 @@ function updateAtmosphere(dt) {
   const look = WEATHER_LOOK[kind];
   wm.color.set(look[0]);
   wm.size = look[1];
-  R.weather.position.set(px, 0, pz);
+  R.weather.position.set(px, Math.max(0, R.camera.position.y - hillAt(px, pz) - 6) * 0, pz);
+  R.weather.visible = !(LAND.dark > 0.5);
   const arr = R.weather.geometry.attributes.position.array;
   const t = G.time;
   for (let i = 0; i < arr.length; i += 3) {
@@ -856,14 +636,15 @@ function syncRealHero(u, w, p) {
   const t = attackPhase(p, w);
   const speed = modelSpeed(R.hero, G.time);
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const st = { speed, idle: isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
+  const eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
+  const st = { speed, idle: eyes ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (isRanged(w)) {
     st.upper = p.recoil > 0.05 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral';
     st.upperT = p.recoil > 0.05 ? (1 - p.recoil) * 0.5 : -1;
   } else if (w.cls === 'spear') {
     if (spearMix(p, speed, R.realDt).ready > 0.5) { st.upper = 'Pistol_Aim_Neutral'; st.upperT = -1; } // see holdSpear in grip.js
-  } else if (melee && t >= 0) {
+  } else if (eyes) { /* nothing to add */ } else if (melee && t >= 0) {
     st.upper = w.cls === 'daggers' ? (p.hand ? 'Punch_Cross' : 'Punch_Jab') : 'Sword_Attack';
     st.upperT = w.cls === 'daggers' ? t * 0.8 : 0.12 + t * 0.62;
   } else if (G.time - (p.hurtAt || -9) < 0.3) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.6; }
@@ -1213,11 +994,6 @@ function syncOutposts() {
     }
     R.terminals[z.id].group.userData.holo.rotation.y = G.time * 1.2;
     R.terminals[z.id].group.userData.holo.position.y = 2.9 + Math.sin(G.time * 2 + z.col) * 0.1;
-    const m = R.borders[z.id];
-    const raided = G.raid && G.raid.zone === z;
-    if (raided) { m.color.set(Math.sin(G.time * 8) > 0 ? '#ff2a2a' : '#5a0000'); m.opacity = 0.95; }
-    else if (owned) { m.color.set('#ffd9a0'); m.opacity = 0.16; }
-    else { m.color.set('#ff7a5a'); m.opacity = 0.14; }
   }
 
   if (!R.garage) {
@@ -1362,7 +1138,7 @@ function updateEffects(dt) {
 // ---------- 2D overlay ----------
 
 function project(x, y, z) {
-  tmpV.set(x, y, z).project(R.camera);
+  tmpV.set(x, y + hillAt(x, z), z).project(R.camera);
   if (tmpV.z > 1 || tmpV.z < -1) return null;
   return { x: (tmpV.x + 1) / 2 * window.innerWidth, y: (1 - tmpV.y) / 2 * window.innerHeight };
 }
@@ -1378,7 +1154,8 @@ function overlayText(c, text, x, y, color, size = 13, display = false) {
 }
 
 // An arrow at the edge of the screen pointing to an off-screen objective.
-function drawEdgeArrow(c, x, y, z, label, color = '#5ff0ff') {
+function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
+  y += hillAt(x, z);
   const W = window.innerWidth, H = window.innerHeight;
   tmpV.set(x, y, z).applyMatrix4(R.camera.matrixWorldInverse);
   const behind = tmpV.z > 0;
@@ -1413,7 +1190,7 @@ function renderOverlay() {
 
   for (const z of G.zones) {
     const x = z.cx / PX, zz = z.cy / PX;
-    if (G.prologue || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13) continue;
+    if (G.prologue || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
@@ -1518,10 +1295,13 @@ function render3d(dt) {
   syncEntities();
   syncOutposts();
   updateCamera(dt);
+  dressFirstPerson();
   R.camera.updateMatrixWorld();
+  syncPlaces();
   updateOccluder();
   updateAimPoint();
   updateAtmosphere(dt);
+  updateLand();
   dimWorld(dt);
   updateEffects(dt);
   syncTells();

@@ -91,6 +91,7 @@ function addCollider(c) {
 }
 
 function blockedAt(x, y, r, tallOnly = false) {
+  if (!walkable(x, y, r) && !(tallOnly && isDrop(x / PX, y / PX))) return true;
   const cx = Math.floor(x / COLLIDE_CELL), cy = Math.floor(y / COLLIDE_CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
@@ -112,6 +113,7 @@ function resolveCollision(ent) {
       }
     }
   }
+  keepOnLand(ent);
 }
 
 // Places that must stay free of scenery: quest points of the main story.
@@ -123,74 +125,6 @@ function questSpots(z) {
     if (st.points) for (const p of st.points) spots.push([z.cx + p[0], z.cy + p[1]]);
   }
   return spots;
-}
-
-// Lays out every sector of every planet once: positions, scenery, colliders and hazards.
-function prepareZones() {
-  DECOR_DEFS = buildDecorDefs();
-  ZONES.forEach((z, i) => {
-    ZONE_BY_ID[z.id] = z;
-    z.x0 = z.col * ZS;
-    z.y0 = z.row * ZS;
-    z.cx = z.x0 + ZS / 2;
-    z.cy = z.y0 + ZS / 2;
-    z.killsToConquer = 6 + z.tier * 3;
-    z.maxAlive = 3 + Math.min(z.tier, 5);
-    z.hazards = [];
-    z.decorItems = [];
-    z.colliders = [{ x: z.cx, y: z.cy - 8, r: 48, tall: true }]; // the terminal
-    if (z.outpost) {
-      z.colliders.push({ x: z.cx + SHIP_OFFSET.x, y: z.cy + SHIP_OFFSET.y, r: 105, tall: true });
-      z.colliders.push({ x: z.cx + HUB_OFFSET.x, y: z.cy + HUB_OFFSET.y, r: HUB_OFFSET.r, tall: true }, { x: z.cx + GARAGE_OFFSET.x, y: z.cy + GARAGE_OFFSET.y - 58, r: 22 });
-      for (const n of NPCS) if (n.zone === z.id) z.colliders.push({ x: z.cx + n.dx, y: z.cy + n.dy, r: 14 });
-    }
-    const spots = questSpots(z);
-    const blocked = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
-
-    const theme = THEMES[z.theme];
-    const rnd = seededRandom(1234 + i * 97);
-    const clearR = z.outpost ? 360 : 190;
-    const all = Object.keys(theme.decor);
-    const total = all.reduce((s, k) => s + theme.decor[k], 0);
-
-    // Lakes and lava pools first, so they get room and stay inside their sector.
-    for (const kind of all.filter(k => DECOR_DEFS[k].hazard)) {
-      const def = DECOR_DEFS[kind];
-      const want = Math.max(1, Math.round((theme.decor[kind] / total) * 26));
-      for (let n = 0, made = 0; n < 60 && made < want; n++) {
-        const size = 0.75 + rnd() * 0.6;
-        const r = def.hazardRadius * size;
-        const x = z.x0 + r + 30 + rnd() * (ZS - 2 * r - 60);
-        const y = z.y0 + r + 30 + rnd() * (ZS - 2 * r - 60);
-        if (dist(x, y, z.cx, z.cy) < clearR + r) continue;
-        if (spots.some(s => dist(x, y, s[0], s[1]) < r + 130)) continue;
-        if (z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + r + 50)) continue;
-        z.decorItems.push({ x, y, kind, size, rot: rnd() * TAU, color: '#ffffff' });
-        z.hazards.push({ x, y, r, kind: def.hazard, depth: (def.depth || 0) * (0.85 + size * 0.15) });
-        made++;
-      }
-    }
-
-    const kinds = all.filter(k => !DECOR_DEFS[k].hazard);
-    const ktotal = kinds.reduce((s, k) => s + theme.decor[k], 0);
-    let placed = 0;
-    for (let n = 0; n < 260 && placed < 80 && kinds.length; n++) {
-      let roll = rnd() * ktotal, kind = kinds[0];
-      for (const k of kinds) { roll -= theme.decor[k]; if (roll <= 0) { kind = k; break; } }
-      const def = DECOR_DEFS[kind];
-      const size = 0.75 + rnd() * 0.6;
-      const x = z.x0 + 50 + rnd() * (ZS - 100);
-      const y = z.y0 + 50 + rnd() * (ZS - 100);
-      if (dist(x, y, z.cx, z.cy) < clearR) continue;
-      if (spots.some(s => dist(x, y, s[0], s[1]) < 120)) continue;
-      const solid = def.collide * size;
-      if (solid && blocked(x, y, solid + 30)) continue;
-      if (z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + solid + 18)) continue;
-      z.decorItems.push({ x, y, kind, size, rot: rnd() * TAU, color: FLOWER_COLORS[Math.floor(rnd() * FLOWER_COLORS.length)] });
-      if (solid) z.colliders.push({ x, y, r: solid, tall: !!def.tall });
-      placed++;
-    }
-  });
 }
 
 // Depth of water (metres) at a point: 0 on dry land, rising smoothly from the shore to the middle.
@@ -220,6 +154,7 @@ function shipPos() {
 // Switch the simulation to another planet. The renderer rebuilds its scene in buildWorld().
 function loadPlanet(id) {
   const planet = PLANET_BY_ID[id];
+  useLand(id); setHome(id);
   G.planet = planet;
   G.prog.planet = id;
   WORLD.cols = planet.cols;
@@ -235,6 +170,8 @@ function loadPlanet(id) {
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.shells = []; G.roulette = null; G.grabbed = null;
   G.currentZone = null;
+  G.crumbs = []; G.noise = 0; G.partyT = 5; G.nearPlace = null; toggleSneak(false); MAPV.id = '';
+  G.packs = planPacks(planet);
   G.player = makePlayer();
   spawnBoxes();
   buildWorld(planet);
@@ -388,6 +325,7 @@ function onKeyPress(k, printed = k) {
     return;
   }
   if (k === 'j' && !G.warping) { if (G.paused) togglePause(false); openJournal(); return; }
+  if ((k === 'escape' || k === 'n') && MAPV.big) { toggleMap(false); return; }
   if (k === 'escape' || k === 'p') { togglePause(); return; }
   if (k === 'tab' && !G.paused && !G.warping) { openArsenal(); return; }
   if (G.paused || G.warping) return;
@@ -409,6 +347,8 @@ function onKeyPress(k, printed = k) {
   else if (k === 'shift') { if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
   else if (k === ' ') G.player.bufAtk = FEEL.buffer;
   else if (k === 'c') cycleCamera();
+  else if (k === 'v') toggleSneak();
+  else if (k === 'n') toggleMap();
 }
 
 function interact() {
@@ -417,6 +357,8 @@ function interact() {
     storyOnTalk(G.nearNpc.id);
   } else if (G.nearPoint) {
     startActivation(G.nearPoint);
+  } else if (G.nearPlace) {
+    usePlace(G.nearPlace);
   } else if (G.nearGarage) {
     startKart(Infinity, true);
   } else if (G.nearShip) {
@@ -451,13 +393,13 @@ function updatePauseButton() {
 // ---------- Lifecycle ----------
 
 function maxHp() {
-  return PLAYER.baseHp + G.prog.maxHpLevel * PLAYER.hpPerLevel;
+  return PLAYER.baseHp + G.prog.maxHpLevel * PLAYER.hpPerLevel + (G.prog.vigor || 0);
 }
 
 function makePlayer() {
-  const ship = shipPos();
+  const home = outpostOf(G.planet.id), at = restSpot() || { x: home.cx + 60, y: home.cy + 190 };
   return {
-    x: ship.x - 120, y: ship.y + 150, r: PLAYER.radius,
+    x: at.x, y: at.y, r: PLAYER.radius,
     angle: -Math.PI / 2, hp: maxHp(),
     atkT: -1, atkCd: 0, hitSet: new Set(), hand: 0, smashed: false, recoil: 0,
     dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
@@ -467,13 +409,14 @@ function makePlayer() {
 }
 
 function startGame(prog) {
-  G.prog = prog;
+  G.prog = upgradeSave(prog);
   R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
   G.time = 0; G.clock = 0; G.wasNight = false;
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0; G.bonus = {};
   R.cam.ready = false;
-  R.cam.yaw = -Math.PI / 2;
+  R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.08;
+  setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
   R.particles.length = 0;
   R.floaters.length = 0;
   G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.lessons = {};
@@ -488,6 +431,7 @@ function startGame(prog) {
 }
 
 function saveGame() {
+  packSeen();
   if (G.prog) writeSave(G.prog);
 }
 
@@ -667,6 +611,7 @@ function dash() {
   p.dashT = PLAYER.dashTime;
   p.dashCd = PLAYER.dashCooldown;
   sfx('dash');
+  if (G.sneak) toggleSneak(false);
 }
 
 // ---------- Player ----------
@@ -677,7 +622,7 @@ function moveIntent(p) {
   const side = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
   if (!fwd && !side) return { x: 0, y: 0 };
   // Turning in place with A/D still lets you roll sideways.
-  const a = R.cam.mode === 'behind' || STEER === 'turn' ? p.angle : R.cam.yaw;
+  const a = !lookMode() && STEER === 'turn' ? p.angle : R.cam.yaw;
   return { x: Math.cos(a) * fwd - Math.sin(a) * side, y: Math.sin(a) * fwd + Math.cos(a) * side };
 }
 
@@ -766,9 +711,10 @@ function updatePlayer(dt) {
   const side = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
   const busy = p.atkT >= 0 && !isRanged(w);
   let mx = 0, my = 0;
-  if (R.cam.mode === 'behind' || STEER === 'turn') {
+  if (lookMode()) ({ mx, my } = lookMove(p, busy, dt));
+  else if (STEER === 'turn') {
     // Tank controls: A/D turn, W/S walk forward/back. Turning with the keys takes over from the mouse.
-    if (side && R.cam.mode !== 'behind') AIM.lastMove = -99;
+    if (side) AIM.lastMove = -99;
     if (!busy) p.angle += side * PLAYER.turnSpeed * dt;
     const k = fwd < 0 ? 0.6 : 1;
     mx = Math.cos(p.angle) * fwd * k;
@@ -784,7 +730,9 @@ function updatePlayer(dt) {
       if (!busy) p.angle = lerpAngle(p.angle, Math.atan2(my, mx), 1 - Math.pow(0.00002, dt));
     }
   }
-  applyMouseAim(p, busy);
+  if (!lookMode()) applyMouseAim(p, busy);
+  if (G.sneak) { mx *= 0.48; my *= 0.48; }
+  updateNoise(dt, !!(mx || my));
   if (held('z')) rotateCamera(-1.8 * dt); // physical Z/X (W/X on AZERTY)
   if (held('x')) rotateCamera(1.8 * dt);
 
@@ -814,8 +762,6 @@ function updatePlayer(dt) {
   const damp = Math.pow(0.001, dt);
   p.kbx *= damp; p.kby *= damp;
   resolveCollision(p);
-  p.x = clamp(p.x, p.r, WORLD.width - p.r);
-  p.y = clamp(p.y, p.r, WORLD.height - p.r);
 
   p.atkCd -= dt;
   p.recoil = Math.max(0, p.recoil - dt * 6);
@@ -1103,8 +1049,8 @@ function playerDied() {
   saveGame();
   sfx('death');
   showModal('You have fallen!',
-    `You lost ${lost} credits. Your sectors, weapons and story progress are safe. ARIA beams you back to the ship.`,
-    'Respawn at the ship',
+    `You lost ${lost} credits. Your sectors, weapons and story progress are safe. ARIA brings you back.`,
+    'Get up',
     () => {
       G.player = makePlayer();
       G.enemies = []; G.telegraphs = []; G.hazards = [];
@@ -1133,17 +1079,6 @@ function makeEnemy(type, zone, x, y, extra = {}) {
   }, extra);
 }
 
-function spawnPoint(z, minDist = 380, near = null) {
-  const p = G.player;
-  for (let tries = 0; tries < 20; tries++) {
-    const x = near ? clamp(near.x + rand(-180, 180), z.x0 + 60, z.x0 + ZS - 60) : rand(z.x0 + 60, z.x0 + ZS - 60);
-    const y = near ? clamp(near.y + rand(-180, 180), z.y0 + 60, z.y0 + ZS - 60) : rand(z.y0 + 60, z.y0 + ZS - 60);
-    if (dist(x, y, p.x, p.y) < minDist || blockedAt(x, y, 24)) continue;
-    return { x, y };
-  }
-  return null;
-}
-
 function spawnEnemy(typeId, z, extra, near) {
   const pt = spawnPoint(z, near ? 200 : 380, near);
   if (!pt) return null;
@@ -1155,53 +1090,6 @@ function spawnEnemy(typeId, z, extra, near) {
 
 function stealableWeapons() {
   return G.prog.weapons.filter(id => id !== 'scrap_spear');
-}
-
-function updateSpawning(dt) {
-  G.thiefCd -= dt;
-  G.spawnT -= dt;
-  if (G.spawnT > 0) return;
-  G.spawnT = 0.5;
-  const p = G.player;
-  const here = zoneAt(p.x, p.y);
-  const night = isNight();
-  const bossAlive = G.enemies.some(e => e.storyBoss);
-  for (const z of G.zones) {
-    if (z.outpost || distToZone(z, p.x, p.y) > 500) continue;
-
-    // Infiltrators hide with your stolen weapons, even in sectors you own.
-    for (const entry of G.prog.thieves) {
-      if (entry.zone === z.id && !G.enemies.some(e => e.thiefEntry === entry)) {
-        const e = spawnEnemy('infiltrator', z, { carryWeapon: entry.weapon, thiefEntry: entry, label: 'Infiltrator', labelColor: '#c08aff' });
-        if (e) e.spawnT = 0;
-      }
-    }
-
-    const raided = G.raid && G.raid.zone === z;
-    if (raided) { spawnRaiders(z); continue; }
-    // Owned sectors stay calm, unless the story needs enemies there.
-    const storyNeed = storyNeedsEnemies(z);
-    const owned = G.prog.owned[z.id];
-    if (owned && !storyNeed) continue;
-
-    const alive = G.enemies.reduce((n, e) => n + (e.zone === z.id && !e.type.special ? 1 : 0), 0);
-    let cap = z === here ? z.maxAlive : Math.ceil(z.maxAlive / 2);
-    if (owned) cap = Math.ceil(z.maxAlive / 2);
-    if (bossAlive) cap = Math.ceil(cap / 2);
-    if (alive >= cap) continue;
-    const storyTypes = storyNeed ? storyEnemyTypes(z) : null;
-    const list = storyTypes || ((night || G.planet.alwaysNight) && z.night.length ? z.night : z.enemies);
-    if (!list.length) continue;
-    let typeId = pick(list);
-    const thiefAround = G.enemies.some(e => e.type.id === 'infiltrator');
-    if (!storyTypes && !owned && z.tier >= 2 && G.thiefCd <= 0 && !thiefAround && G.prog.thieves.length < 2 && stealableWeapons().length && Math.random() < 0.06) {
-      typeId = 'infiltrator';
-      G.thiefCd = 140;
-    }
-    spawnEnemy(typeId, z, typeId === 'infiltrator' ? { labelColor: '#c08aff' } : {});
-  }
-  // Forget enemies that are far away so the world stays light.
-  G.enemies = G.enemies.filter(e => e.storyBoss || distToZone(ZONE_BY_ID[e.zone], p.x, p.y) < 900);
 }
 
 function fleeFrom(e, p, dx, dy, d) {
@@ -1328,11 +1216,14 @@ function updateEnemy(e, dt) {
   const d = Math.hypot(dx, dy) || 1;
   const playerHere = zoneAt(p.x, p.y) === z;
   let move = { mx: 0, my: 0 };
+  const hunting = e.pack ? !!e.aware : (playerHere || e.storyBoss) && d < t.aggro;
 
   let busy = null;
   if (e.stunT > 0) {
     e.stunT -= dt;
     e.windT = 0;
+  } else if (e.pack && !noticePlayer(e, dt, dx, dy, d)) {
+    move = idleLife(e, dt);
   } else if (updateCast(e, dt) || (busy = enemyStrike(e, dt, dx, dy, d))) {
     if (busy) move = busy;
   } else if (e.chargeT > 0) {
@@ -1361,8 +1252,12 @@ function updateEnemy(e, dt) {
       }
       e.fleeT = 2;
     }
-  } else if ((playerHere || e.storyBoss) && d < t.aggro && !(e.buried > 0)) {
-    if (t.boss) {
+  } else if (hunting && !(e.buried > 0)) {
+    if (e.pack && !e.los) { // round the corner, along your footsteps
+      const c = e.crumb || p, cd = dist(c.x, c.y, e.x, e.y) || 1;
+      move = cd > 20 ? { mx: (c.x - e.x) / cd, my: (c.y - e.y) / cd } : move;
+      if (cd <= 40) { const i = G.crumbs.indexOf(c); if (i >= 0 && G.crumbs[i + 1]) e.crumb = G.crumbs[i + 1]; }
+    } else if (t.boss) {
       updateBoss(e, dt, dx, dy, d);
       move = d > e.r + p.r ? { mx: dx / d, my: dy / d } : move;
     } else if (t.ranged && !e.disarmed) {
@@ -1401,14 +1296,12 @@ function updateEnemy(e, dt) {
   }
 
   if (move.mx || move.my) e.face = lerpAngle(e.face, Math.atan2(move.my, move.mx), 1 - Math.pow(0.001, dt));
-  if ((playerHere || e.storyBoss) && d < t.aggro && !e.fleeT && !e.carryWeapon && !(e.chargeT > 0) && !(e.windT > 0) && !(e.strikeT > 0) && !(e.recT > 0) && !(e.stagT > 0) && !e.cast) e.face = lerpAngle(e.face, Math.atan2(dy, dx), 1 - Math.pow(0.0005, dt));
+  if (hunting && (!e.pack || e.los) && !e.fleeT && !e.carryWeapon && !(e.chargeT > 0) && !(e.windT > 0) && !(e.strikeT > 0) && !(e.recT > 0) && !(e.stagT > 0) && !e.cast) e.face = lerpAngle(e.face, Math.atan2(dy, dx), 1 - Math.pow(0.0005, dt));
   e.x += (move.mx * speed + e.kbx) * dt;
   e.y += (move.my * speed + e.kby) * dt;
   const damp = Math.pow(0.002, dt);
   e.kbx *= damp; e.kby *= damp;
-  if (!t.fly) resolveCollision(e);
-  e.x = clamp(e.x, z.x0 + e.r, z.x0 + ZS - e.r);
-  e.y = clamp(e.y, z.y0 + e.r, z.y0 + ZS - e.r);
+  if (!t.fly) resolveCollision(e); else keepOnLand(e);
 }
 
 function stealGold(e) {
@@ -1464,11 +1357,11 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   if (e.dead || e.invuln || (G.cine && !G.cine.title)) return;
   const counter = melee && G.counterT > 0;
   if (counter) G.counterT = 0;
-  const crit = counter || Math.random() < 0.1;
+  const sneak = sneakBonus(e), crit = counter || sneak > 1 || Math.random() < 0.1;
   const night = isNight();
   const bonus = 1 + (w.dayBonus && !night ? w.dayBonus : 0) + (w.nightBonus && night ? w.nightBonus : 0);
   const own = w.grabbedFrom && w.grabbedFrom === e.type.id ? 1.5 : 1; // their own weapon hurts them more
-  const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (crit ? 2 : 1) * rand(0.9, 1.1));
+  const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * rand(0.9, 1.1));
   e.hp -= dmg;
   e.hurtT = 0.07;
   const kb = e.type.boss ? 0.25 : 1;
@@ -1500,7 +1393,6 @@ function killEnemy(e, dirX = 0, dirY = 0) {
   const prog = G.prog;
   const z = ZONE_BY_ID[e.zone];
   prog.kills++;
-  if (!prog.owned[z.id]) prog.zoneKills[z.id] = (prog.zoneKills[z.id] || 0) + 1;
   burst(e.x, e.y, e.type.color, e.type.boss ? 60 : 18, 1 + (e.type.fly || 0));
   if (e.type.robot) burst(e.x, e.y, '#ffb040', 10, 1);
   if (e.type.boss) { dropBox(e.x, e.y, e.zone); shakeCamera(20); sfx('boom'); R.rings.push({ x: e.x, y: e.y, r: 0, max: 220, life: 0.6, color: e.type.color }); }
@@ -1527,7 +1419,6 @@ function killEnemy(e, dirX = 0, dirY = 0) {
   storyOnKill(e);
 
   checkMilestones();
-  if (!prog.owned[z.id] && prog.zoneKills[z.id] >= z.killsToConquer) conquerZone(z);
 }
 
 function checkMilestones() {
@@ -1554,9 +1445,6 @@ function conquerZone(z) {
   prog.owned[z.id] = true;
   const bonus = z.tier * ECONOMY.conquestBonusPerTier;
   prog.gold += bonus;
-  for (const e of G.enemies) {
-    if (e.zone === z.id && !e.dead && !e.carryWeapon && !e.storyBoss) { e.dead = true; burst(e.x, e.y, '#ffffff', 10); }
-  }
   banner(`${z.name} secured!`, `+${bonus} credits · Terminal unlocked: ${z.shop.name}`);
   toast(`${z.name} now earns you ${z.tier * ECONOMY.incomePerTier} credits every ${ECONOMY.incomeInterval}s. Defend it from raids!`, '#ffd54a');
   shakeCamera(12);
@@ -1584,7 +1472,7 @@ function updateRaids(dt) {
   if (!lands.length) return;
   const z = pick(lands);
   G.raid = { zone: z, timeLeft: RAIDS.defendTime, name: pick(WARLORD_NAMES), warlord: null, warlordHp: null };
-  banner(`⚔️ ${G.raid.name} is raiding ${z.name}!`, `Defeat the warlord within ${RAIDS.defendTime}s or you lose the sector and its terminal`);
+  banner(`⚔️ ${G.raid.name} is raiding ${z.name}!`, `Defeat the warlord within ${RAIDS.defendTime}s or they plunder it`);
   sfx('boss');
 }
 
@@ -1624,11 +1512,11 @@ function raidDefended() {
 function raidLost() {
   const raid = G.raid;
   const z = raid.zone;
-  G.prog.owned[z.id] = false;
-  G.prog.zoneKills[z.id] = Math.floor(z.killsToConquer / 2);
+  const lost = Math.min(G.prog.gold, 40 * Math.max(2, z.tier));
+  G.prog.gold -= lost;
   endRaidEnemies();
   G.raid = null;
-  banner(`${z.name} has fallen!`, `${raid.name} took the sector and its terminal. Take it back!`);
+  banner(`${z.name} was plundered`, `${raid.name} got away with ${lost} credits`);
   saveGame();
 }
 
@@ -1641,6 +1529,7 @@ function updateProjectiles(dt) {
     pr.y += pr.vy * dt;
     pr.life -= dt;
     const z = zoneAt(pr.x, pr.y);
+    if (blockedAt(pr.x, pr.y, 1, true)) { pr.life = 0; burst(pr.x, pr.y, pr.color, 4, pr.h || 1); continue; }
     if (G.prog.owned[z.id] && !(G.raid && G.raid.zone === z) && !G.prologue) { pr.life = 0; continue; }
     if (dist(pr.x, pr.y, p.x, p.y) < p.r + pr.r) {
       pr.life = 0;
@@ -1728,7 +1617,7 @@ function updateZoneTracking() {
     if (G.prologue) { /* the opening has its own titles */ }
     else if (z.outpost) banner(z.name, 'Outpost · safe zone');
     else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
-    else banner(z.name, `Tier ${z.tier} · Defeat ${z.killsToConquer - (G.prog.zoneKills[z.id] || 0)} more enemies to secure it`);
+    else banner(z.name, zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
   }
   G.nearShop = null;
   G.nearLockedShop = null;
@@ -1747,6 +1636,7 @@ function updateZoneTracking() {
   const gp = garagePos();
   G.nearGarage = !G.kart && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();
+  updatePlaces();
   const wp = G.waypoint && ZONE_BY_ID[G.waypoint.zone];
   if (wp && wp.planet === G.planet.id && dist(p.x, p.y, wp.cx, wp.cy) < 140) {
     G.waypoint = null;
@@ -1809,6 +1699,7 @@ function frame(ts) {
   const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
   lastFrame = ts;
   R.realDt = dt;
+  releaseMouse();
   if (G.title || G.flight || G.cine || !G.running || G.paused) sculptNext(7); else if (BODY_QUEUE.length) sculptNext(3);
   if (G.title) {
     renderTitle(dt);

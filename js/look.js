@@ -115,8 +115,8 @@ function updateOccluder() {
   const p = R.hero ? R.hero.position : null;
   const size = R.renderer.getDrawingBufferSize(tmpSize);
   OCCLUDE.uHoleRes.value.copy(size);
-  if (!p || G.title) { OCCLUDE.uHole.value.z = 0; return; }
-  tmpV.set(p.x, p.y + 1.1, p.z).applyMatrix4(R.camera.matrixWorldInverse);
+  if (!p || G.title || firstPerson() || !R.hero.visible) { OCCLUDE.uHole.value.z = 0; return; }
+  tmpV.set(p.x, p.y + 1.1 + hillAt(p.x, p.z), p.z).applyMatrix4(R.camera.matrixWorldInverse);
   const depth = -tmpV.z;
   tmpV.applyMatrix4(R.camera.projectionMatrix);
   OCCLUDE.uHole.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5, Math.max(0, depth - 1.1), 1);
@@ -331,8 +331,9 @@ function updateLook(dt, px, pz, theme) {
   R.sun.color.copy(lookB);
   R.sun.intensity = P * (1 - 0.25 * dusk) + (R.lightning || 0);
   tmpV.set(L.sunDir[0], Math.max(0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
-  R.sun.target.position.set(px, 0, pz);
-  R.sun.position.set(px + tmpV.x * 46, tmpV.y * 46, pz + tmpV.z * 46);
+  const lift = hillAt(px, pz);
+  R.sun.target.position.set(px, lift, pz);
+  R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) + L.night.fill * night;
   R.hemi.intensity = 1.15 * F;

@@ -21,12 +21,15 @@ const aimNdc = new THREE.Vector2();
 const aimHit = new THREE.Vector3();
 
 function mouseAimActive() {
-  if (!G.running || G.kart || R.cam.mode === 'behind') return false;
+  if (!G.running || G.kart) return false;
+  if (lookMode()) return true;
   return AIM.fire || performance.now() / 1000 - AIM.lastMove < AIM_IDLE;
 }
 
 // Called every frame after the camera moves: where the cursor touches the aim plane.
 function updateAimPoint() {
+  if (lookMode() && G.player && !G.title) { updateLookAim(); document.body.classList.toggle('aiming', !screenOpen()); return; }
+  if (G.player) aimPlane.constant = -(AIM_HEIGHT + hillAt(G.player.x / PX, G.player.y / PX));
   aimNdc.set((AIM.sx / window.innerWidth) * 2 - 1, -(AIM.sy / window.innerHeight) * 2 + 1);
   aimRay.setFromCamera(aimNdc, R.camera);
   AIM.onGround = !!aimRay.ray.intersectPlane(aimPlane, aimHit);
@@ -60,21 +63,26 @@ function drawCrosshair(c) {
   if (!mouseAimActive() || G.paused || G.dialogue) return;
   const p = G.player;
   const w = currentWeapon();
-  const x = AIM.sx, y = AIM.sy;
+  const x = AIM.sx, y = AIM.sy, look = lookMode();
+  if (!isRanged(w) && look) {
+    c.fillStyle = LOOK.over ? '#ffb08a' : 'rgba(255,255,255,0.75)';
+    c.beginPath(); c.arc(x, y, LOOK.over ? 3 : 2.1, 0, TAU); c.fill();
+    return;
+  }
   if (!isRanged(w)) {
     c.strokeStyle = 'rgba(255,255,255,0.8)';
     c.lineWidth = 2;
     c.beginPath(); c.arc(x, y, 6, 0, TAU); c.stroke();
     return;
   }
-  let over = false;
+  let over = look && LOOK.over;
   for (const e of G.enemies) {
     if (e.dead || e.spawnT > 0) continue;
     if (dist(AIM.x, AIM.y, e.x, e.y) < e.r + 8) { over = true; break; }
   }
-  const range = dist(p.x, p.y, AIM.x, AIM.y);
+  const range = look ? 0 : dist(p.x, p.y, AIM.x, AIM.y);
   const s = project(p.x / PX, AIM_HEIGHT, p.y / PX);
-  const screenDist = s ? Math.hypot(x - s.x, y - s.y) : 100;
+  const screenDist = look ? window.innerHeight * 0.9 : s ? Math.hypot(x - s.x, y - s.y) : 100;
   const gap = 5 + currentSpread(p, w) * screenDist * 0.5;
   const col = range > w.range ? 'rgba(160,170,180,0.7)' : over ? '#ff4a4a' : '#7ff4ff';
   c.strokeStyle = col;
