@@ -109,9 +109,9 @@ function closeTitle() {
 // prog.prologue is 'raid' until it is won, then 'done' (saves from before it existed count as 'done').
 
 const PROLOGUE_WAVES = [
-  { types: ['scrap_bot', 'scrap_bot'], hp: 0.8 },
-  { types: ['scrap_bot', 'syndicate_thug', 'scrap_drone'], hp: 0.9 },
-  { types: ['breaker', 'scrap_bot', 'scrap_drone'], hp: 1 },
+  { types: ['scrap_bot', 'scrap_bot'], hp: 1.5 },
+  { types: ['scrap_bot', 'syndicate_thug', 'scrap_drone', 'scrap_bot'], hp: 1.35 },
+  { types: ['breaker', 'scrap_bot', 'scrap_drone'], hp: 1.6 },
 ];
 
 function startPrologue() {
@@ -190,6 +190,7 @@ function prologueWave(i) {
     const e = makeEnemy(ENEMY_TYPES[id], z, x, y, { raider: true });
     e.hp = e.maxHp = Math.round(e.maxHp * w.hp);
     e.spawnT = e.dropT = 0.9 + k * 0.28;
+    if (i === 0) e.guardT = Infinity; // the first ones finish their blow, so you learn what a warning looks like
     e.face = Math.atan2(p.y - y, p.x - x);
     G.enemies.push(e);
   });
@@ -232,6 +233,18 @@ function lesson(id, text, secs = 6) {
   el.classList.add('show');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.add('hidden'), secs * 1000);
+}
+
+// ---------- Arrivals ----------
+// Landing on a world: one slow look at its horizon and landmark, then down to the hero.
+function arrivalShot(onDone) {
+  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
+  R.cam.yaw = p.angle = a;
+  playCine([
+    { dur: 4.2, fov: 46, title: G.planet.name, cap: G.planet.desc,
+      at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
+    { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
+  ], () => { R.cam.ready = false; onDone(); });
 }
 
 // ---------- Boss entrances ----------

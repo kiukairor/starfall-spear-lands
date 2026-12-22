@@ -506,16 +506,16 @@ function quitToMenu() {
 function travelTo(planetId) {
   if (G.warping) return;
   G.warping = true;
+  $('lesson').classList.add('hidden');
   saveGame();
   sfx('warp');
   startFlight(PLANET_BY_ID[planetId], () => {
     loadPlanet(planetId);
     R.cam.ready = false;
     G.warping = false;
-    banner(G.planet.name, G.planet.desc);
     startMusic();
-    storyOnArrive(planetId);
     saveGame();
+    arrivalShot(() => { storyOnArrive(planetId); saveGame(); });
   });
 }
 

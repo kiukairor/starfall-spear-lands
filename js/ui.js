@@ -658,15 +658,15 @@ function renderStarMap() {
     m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill();
     m.shadowBlur = 0;
     m.textAlign = 'center';
-    m.font = 'bold 15px system-ui, sans-serif';
+    m.font = '600 19px \'Barlow Condensed\', sans-serif';
     m.fillStyle = unlocked ? '#ffffff' : '#777';
     m.fillText(unlocked ? pl.name : '???', x, y + r + 22);
-    m.font = '12px system-ui, sans-serif';
+    m.font = '500 15px \'Barlow Condensed\', sans-serif';
     const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
     const owned = zones.filter(z => prog.owned[z.id]).length;
     m.fillStyle = '#9fd6ff';
     m.fillText(unlocked ? `${owned}/${zones.length} sectors` : '🔒 locked', x, y + r + 38);
-    if (pl.id === G.planet.id) { m.font = '20px system-ui'; m.fillText('🚀', x + r, y - r); }
+    if (pl.id === G.planet.id) { m.fillStyle = '#f2c46d'; m.fillText('You are here', x, y - r - 12); }
   });
 
   const pl = PLANETS[STARMAP.sel];

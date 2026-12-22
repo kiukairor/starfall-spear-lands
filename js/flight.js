@@ -37,32 +37,6 @@ function planetTexture(planet) {
   return t;
 }
 
-function nebulaTexture(tint) {
-  const cv = document.createElement('canvas');
-  cv.width = 1024; cv.height = 512;
-  const c = cv.getContext('2d');
-  c.fillStyle = '#02030a';
-  c.fillRect(0, 0, 1024, 512);
-  const rnd = seededRandom(99);
-  const tints = [tint, '#3a1a6a', '#0a3a6a', '#6a1a4a'];
-  for (let i = 0; i < 70; i++) {
-    const x = rnd() * 1024, y = 120 + rnd() * 270, r = 40 + rnd() * 160;
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    const col = new THREE.Color(tints[i % tints.length]);
-    g.addColorStop(0, `rgba(${col.r * 255 | 0},${col.g * 255 | 0},${col.b * 255 | 0},${0.12 + rnd() * 0.14})`);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g;
-    c.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  for (let i = 0; i < 900; i++) { // faint far stars painted on the sky
-    c.fillStyle = `rgba(255,255,255,${0.2 + rnd() * 0.6})`;
-    c.fillRect(rnd() * 1024, rnd() * 512, 1, 1);
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.encoding = THREE.sRGBEncoding;
-  return t;
-}
-
 function buildFlightScene(to) {
   const s = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4000);
@@ -70,7 +44,27 @@ function buildFlightScene(to) {
   const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
   sun.position.set(-300, 400, 200);
   s.add(sun);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.MeshBasicMaterial({ map: nebulaTexture(to.sky.top), side: THREE.BackSide, depthWrite: false }));
+  const L = lookOf(to);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    uniforms: { a: { value: new THREE.Color(L.day.top) }, b: { value: new THREE.Color(L.dusk) } },
+    vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // Two clouds of gas, coloured like the sky and the sunset of the world ahead, cut by dark dust, with fixed stars.
+    fragmentShader: `uniform vec3 a, b; varying vec3 vD;
+      float h(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+      float fbm(vec3 p) { float v = 0.0, w = 0.5; for (int i = 0; i < 5; i++) { v += n(p) * w; p = p * 2.03 + 1.7; w *= 0.5; } return v; }
+      void main() {
+        vec3 d = normalize(vD);
+        float w = fbm(d * 2.2 + 3.0), g = smoothstep(0.42, 0.8, fbm(d * 2.6 + w * 1.6)), g2 = smoothstep(0.45, 0.85, fbm(d * 3.4 - w * 1.3 + 9.0));
+        float dust = smoothstep(0.35, 0.7, fbm(d * 6.0 + w * 2.0 + 20.0));
+        vec3 c = vec3(0.006, 0.009, 0.02) + (a * g * 0.75 + b * g2 * g * 1.1 + b * g2 * 0.16) * mix(0.35, 1.0, dust);
+        vec3 q = d * 170.0, id = floor(q); float r = h(id), s = step(0.985, r) * smoothstep(0.42, 0.0, length(fract(q) - 0.5));
+        c += vec3(0.9, 0.95, 1.0) * s * (0.4 + 1.6 * fract(r * 991.0));
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }` }));
   s.add(sky);
 
   // Stars close by, streaming past.

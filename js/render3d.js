@@ -826,7 +826,10 @@ function syncRealHero(u, w, p) {
     st.upper = p.recoil > 0.05 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral';
     st.upperT = p.recoil > 0.05 ? (1 - p.recoil) * 0.5 : -1;
   } else if (w.cls === 'spear') {
-    st.upper = 'Pistol_Aim_Neutral'; st.upperT = -1; // both hands forward on the shaft
+    // Ready: both hands forward on the shaft. At ease (standing, no fight): the spear stands beside you like a staff.
+    const ease = (speed < 0.3 && p.atkT < 0 && !(G.combatT > 0) && G.time - (p.comboAt ?? -9) > 1.5) || G.title ? 1 : 0;
+    R.spearEase = (R.spearEase ?? ease) + (ease - (R.spearEase ?? ease)) * Math.min(1, R.realDt * 7);
+    if (R.spearEase < 0.6) { st.upper = 'Pistol_Aim_Neutral'; st.upperT = -1; }
   } else if (melee && t >= 0) {
     st.upper = w.cls === 'daggers' ? (p.hand ? 'Punch_Cross' : 'Punch_Jab') : 'Sword_Attack';
     st.upperT = w.cls === 'daggers' ? t * 0.8 : 0.12 + t * 0.62;
@@ -841,7 +844,18 @@ function syncRealHero(u, w, p) {
   animateHuman(R.hero, st, G.time);
   if (w.cls === 'spear') {
     const ext = spearExtension(p, w);
-    R.weapon.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(w, p.fin ? 0.8 : ext).tip / PX);
+    const g = spearGeometry(w, p.fin ? 0.8 : ext), k = R.spearEase;
+    R.weapon.position.set(-SPEAR_SIDE / PX, 1.18, g.tip / PX);
+    R.weapon.rotation.x = 0;
+    if (k > 0.01) {
+      // Upright in the right hand, butt on the ground.
+      R.hero.updateMatrixWorld(true);
+      R.hero.worldToLocal(tmpV.setFromMatrixPosition(u.hands[0].matrixWorld));
+      const e = easeIO(clamp(k, 0, 1));
+      tmpV.y = g.length / PX;
+      R.weapon.position.lerp(tmpV, e);
+      R.weapon.rotation.x = -Math.PI / 2 * e;
+    }
     R.weapon.visible = !(rolled < 1 && p.atkT < 0);
   }
   if (!isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {

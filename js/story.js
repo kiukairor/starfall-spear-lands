@@ -521,6 +521,7 @@ function storyUpdate(dt) {
     if (!alive && zoneAt(p.x, p.y) === z && !G.bossCd) {
       const e = spawnEnemy(step.boss, z, { storyBoss: true, label: ENEMY_TYPES[step.boss].name, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
+        e.hp = e.maxHp = Math.round(e.maxHp * 1.4); // combos and counters hit harder than they used to
         sfx('boss');
         bossEntrance(e);
       }

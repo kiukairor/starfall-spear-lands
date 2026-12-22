@@ -32,6 +32,13 @@ function randomAvatar(name = 'Hero') {
   return av;
 }
 
+// Looks the creator opens with; "Surprise me" goes fully random.
+const FIRST_LOOKS = [
+  { cape: '#8a1a2a', outfit: '#3b6fd1', pants: '#3a3028' },
+  { cape: '#1a3a8a', suit: 'armor', skin: '#8a5634', hairColor: '#1d1a17', hair: 'short', beard: 'short' },
+  { cape: '#d8a830', skin: '#d09a6a', hair: 'ponytail', hairColor: '#1d1a17', outfit: '#2b2b2b' },
+];
+
 const AvatarCreator = {
   av: null,
   onDone: null,
@@ -42,7 +49,7 @@ const AvatarCreator = {
 
   open(onDone) {
     this.onDone = onDone;
-    this.av = randomAvatar('');
+    this.av = Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
     $('av-name').value = '';
     this.buildOptions();
     showScreen('avatar-screen');

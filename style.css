@@ -95,14 +95,14 @@ body.cine #cine-bars { border-width: 10.5vh 0; }
 #cine-cap b { display: block; font-size: clamp(56px, 8.4vw, 132px); line-height: 0.9; font-weight: 700; font-style: italic; }
 #cine-cap.big { left: 6vw; text-align: left; }
 #cine-cap.big.show { animation: slam 0.42s 0.95s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
-#cine-cap.big span { color: var(--gold); }
+#cine-cap.big span { color: var(--gold); display: block; max-width: 46vw; margin-top: 8px; }
 @keyframes capin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes slam { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
 #cine-skip { display: none; position: fixed; right: 3vw; bottom: 3.6vh; z-index: 8; font-size: 16px; color: rgba(255, 255, 255, 0.6); pointer-events: none; }
 body.cine #cine-skip { display: block; }
 body.cine #pause-btn, body.title #pause-btn, body.cine #dialogue { display: none; }
 #lesson {
-  position: fixed; left: 50%; bottom: 23vh; transform: translateX(-50%); z-index: 6; pointer-events: none; white-space: nowrap;
+  position: fixed; left: 50%; bottom: 23vh; translate: -50% 0; z-index: 6; pointer-events: none; white-space: nowrap;
   font-size: 25px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000, 0 0 22px rgba(0, 0, 0, 0.9);
   padding: 7px 30px; background: linear-gradient(90deg, transparent, rgba(6, 9, 15, 0.6) 18%, rgba(6, 9, 15, 0.6) 82%, transparent);
 }

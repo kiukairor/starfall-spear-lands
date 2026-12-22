@@ -143,7 +143,7 @@ function strikeOf(t) {
 // How many enemies may swing at you at the same moment.
 function attackSlots() {
   if (G.prologue) return 1;
-  return clamp(1 + Math.floor((zoneAt(G.player.x, G.player.y).tier + 1) / 2), 1, 3);
+  return clamp(1 + Math.ceil(zoneAt(G.player.x, G.player.y).tier / 2), 1, 4);
 }
 const attackersNow = () => G.enemies.reduce((n, e) => n + (!e.dead && !e.type.boss && (e.windT > 0 || e.strikeT > 0) ? 1 : 0), 0);
 
@@ -210,9 +210,10 @@ function staggerEnemy(e, w, crit, melee) {
   if (t.boss) return;
   if (t.mass >= 2.5 && !big) return;
   if (!melee && !big) { e.flinch = 0.6; return; }
-  if (e.windT > 0 && (e.guardT || 0) > G.time && !big) return; // it will not be interrupted twice in a row
+  // Early in the wind-up a hit breaks the attack; past half way, or twice in a row, only a heavy blow does.
+  if (e.windT > 0 && !big && ((e.guardT || 0) > G.time || e.windT < e.windMax * 0.55)) return;
   if (e.windT > 0) { e.windT = 0; e.guardT = G.time + 1.6; e.atkCd = Math.max(e.atkCd, 0.5); }
-  e.stagT = Math.max(e.stagT || 0, big ? 0.42 : 0.2);
+  e.stagT = Math.max(e.stagT || 0, big ? 0.42 : 0.15);
 }
 
 // ---------- Bosses: every special move is announced ----------
