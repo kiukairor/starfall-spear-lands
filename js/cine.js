@@ -239,10 +239,18 @@ function lesson(id, text, secs = 6) {
 function arrivalShot(onDone) {
   const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
   R.cam.yaw = p.angle = a;
+  // Watch the ship come down from the side with the fewest trees and rocks in the way.
+  const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX;
+  let view = 2.06, least = 1e9;
+  for (const o of [2.06, 1.08, 1.57, 2.6, 0.54, 3.1, 0.04]) {
+    let n = 0;
+    for (let f = 3; f <= 14.5; f += 0.8) for (const s of [-0.1, 0, 0.1]) { const u = ux + Math.cos(o + s) * f, v = uz + Math.sin(o + s) * f; if (blockedAt(u * PX, v * PX, 34) || landD(u, v) > 0) n++; }
+    if (n < least) { least = n; view = o; }
+  }
   playCine([
     { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
-    { dur: 2.6, fov: 44, at: (t, pos, look) => { const s = shipPos(), sx = s.x / PX, sz = s.y / PX; pos.set(sx - 7 + t * 1.2, 1.5, sz + 13 - t); look.set(sx, 1.6 + (R.shipFall || 0) * 0.92, sz); } },
+    { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = 14.6 - t * 1.4; pos.set(ux + Math.cos(b) * r, 1.5, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
     { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
   ], () => { R.cam.ready = false; onDone(); });
 }
