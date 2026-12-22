@@ -1144,6 +1144,7 @@ function project(x, y, z) {
 }
 
 function overlayText(c, text, x, y, color, size = 13, display = false) {
+  if (!display) { const b = hudQuestBox(); if (x > b.left - 60 && y > b.top - 150 && y < b.bottom + 40) return; } // never on top of the map or the objective
   c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
   c.lineWidth = display ? 4 : 3;
   c.lineJoin = 'round';
@@ -1151,6 +1152,13 @@ function overlayText(c, text, x, y, color, size = 13, display = false) {
   c.fillStyle = color;
   c.strokeText(text, x, y);
   c.fillText(text, x, y);
+}
+
+let questBox = null, questBoxAt = -9;
+function hudQuestBox() {
+  const now = performance.now() / 1000;
+  if (!questBox || now - questBoxAt > 1) { questBoxAt = now; questBox = document.getElementById('hud-quest').getBoundingClientRect(); }
+  return questBox;
 }
 
 // An arrow at the edge of the screen pointing to an off-screen objective.
@@ -1166,7 +1174,7 @@ function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
   if (onScreen) return false;
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
-  const sx = (nx / m + 1) / 2 * W, sy = (1 - ny / m) / 2 * H;
+  const sx = (nx / m + 1) / 2 * W, sy0 = (1 - ny / m) / 2 * H, box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
   c.save();
   c.translate(sx, sy);
   c.rotate(a);

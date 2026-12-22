@@ -1489,7 +1489,19 @@ function buildDecorDefs() {
   const ribbed = (r0, r1, h) => { const g = new THREE.CylinderGeometry(r0, r1, h, 24, 6); const ps = g.attributes.position;
     for (let i = 0; i < ps.count; i++) { const a = Math.atan2(ps.getZ(i), ps.getX(i)); const k = 1 + 0.08 * Math.cos(a * 8); ps.setX(i, ps.getX(i) * k); ps.setZ(i, ps.getZ(i) * k); }
     g.computeVertexNormals(); return g; };
-  D.cactus = { tall: true, collide: 14, parts: [P(ribbed(0.2, 0.26, 1.7), '#4a7f3a', { y: 0.85, rough: 0.7 }), P(C(0.11, 0.11, 0.55, 6), '#4c8a3c', { x: 0.38, y: 1.15 }), P(C(0.11, 0.11, 0.3, 6), '#4c8a3c', { x: 0.25, y: 0.9, rz: Math.PI / 2 }), P(C(0.1, 0.1, 0.45, 6), '#4c8a3c', { x: -0.35, y: 0.95 }), P(C(0.1, 0.1, 0.25, 6), '#4c8a3c', { x: -0.22, y: 0.75, rz: Math.PI / 2 })] };
+  // Saguaro: ribbed, dusty green, arms that bend up, a flower on some tips.
+  const rib = (r, h, n = 9) => {
+    const g = new THREE.CapsuleGeometry(r, h, 5, n * 2), q = g.attributes.position;
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), k = 1 + 0.13 * Math.cos(Math.atan2(z, x) * n); q.setX(i, x * k); q.setZ(i, z * k); }
+    g.computeVertexNormals();
+    return g;
+  };
+  const elbow = (r, R) => new THREE.TorusGeometry(R, r, 8, 7, Math.PI / 2);
+  const CG = '#62754f', CG2 = '#6e8058';
+  D.cactus = { tall: true, collide: 14, parts: [P(rib(0.2, 1.9), CG, { y: 1.02, rough: 0.9 }),
+    P(rib(0.115, 0.62, 7), CG2, { x: 0.46, y: 1.5, rough: 0.9 }), P(elbow(0.115, 0.28), CG2, { x: 0.18, y: 1.2, rz: -Math.PI / 2, rough: 0.9 }),
+    P(rib(0.1, 0.4, 7), CG2, { x: -0.42, y: 1.16, rough: 0.9 }), P(elbow(0.1, 0.24), CG2, { x: -0.18, y: 0.95, rz: Math.PI, rough: 0.9 }),
+    P(S(0.06, 7, 5), '#e88aa8', { x: 0.46, y: 1.95 }), P(S(0.07, 7, 5), '#f2b8a0', { x: 0.05, y: 2.2 })] };
   D.skull = { collide: 0, parts: [P(S(0.16, 8, 6), '#efe9d6', { y: 0.13 }), P(B(0.05, 0.05, 0.03), '#1a1a1a', { x: 0.06, y: 0.16, z: 0.14 }), P(B(0.05, 0.05, 0.03), '#1a1a1a', { x: -0.06, y: 0.16, z: 0.14 })] };
   D.tombstone = { collide: 14, parts: [P(stoneBox(0.55, 0.7, 0.16, 0.05, 18), '#8a8a86', { y: 0.35, rough: 0.95 }), P(stoneCyl(0.275, 0.275, 0.16, 14, 0.04, 19), '#8a8a86', { y: 0.7, rx: Math.PI / 2, rough: 0.95 }), P(stoneBox(0.7, 0.06, 0.4, 0.04, 20), '#5a5a50', { y: 0.03, z: 0.2 })] };
   const tower = [P(C(1.3, 1.45, 4, 10), '#9a9a94', { y: 2 }), P(K(1.6, 1.6, 10), '#3a5ab0', { y: 4.8 })];

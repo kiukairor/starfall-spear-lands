@@ -50,12 +50,12 @@ const LOOKS = {
     grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 1.05, con: 1.08 }, landmark: 'citadel',
   },
   pyra: {
-    day: { top: '#1c0709', horizon: '#d2481c', sun: '#ff9050', power: 2.5, fill: 0.85 },
-    night: { top: '#080204', horizon: '#7a1f12', sun: '#ff6a3a', power: 1.3, fill: 0.6 },
-    dusk: '#ff3a1a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
+    day: { top: '#231a24', horizon: '#b0593a', sun: '#ffc094', power: 2.6, fill: 1.0 },
+    night: { top: '#0a070c', horizon: '#5e2c28', sun: '#ff9a74', power: 1.4, fill: 0.75 },
+    dusk: '#f0683a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
     body: { dir: [0.62, 0.5, -0.6], size: 0.1, a: '#5a2a6a', b: '#1a0a2a', ring: '#c04aff', tilt: [0.5, 0.7, 0.5] },
     stars: 0.5, band: 0.2, meteors: 0.7, clouds: 0.85, aurora: 0, sunSize: 3.2, smoke: 1,
-    grade: { lift: [0.018, 0.002, 0.004], gain: [1.1, 0.96, 0.86], sat: 1.06, con: 1.1 }, landmark: 'volcano',
+    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.95], sat: 0.92, con: 1.06 }, landmark: 'volcano',
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;

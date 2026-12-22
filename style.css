@@ -236,7 +236,7 @@ body.bigmap #minimap { position: fixed; inset: 0; margin: auto; width: min(78vh,
 @keyframes placein { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
 #hud::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(6, 10, 14, 0.62) 100%); }
 body.sneaking #hud::after { opacity: 1; }
-#hud-quest { margin-top: 10px; }
+#hud-quest { margin-top: 10px; padding: 8px 14px 10px 46px; margin-right: -14px; background: radial-gradient(ellipse 100% 90% at 78% 50%, rgba(8, 12, 18, 0.46), rgba(8, 12, 18, 0.26) 45%, transparent 72%); }
 #hud-chapter { font-size: 16px; color: var(--gold); }
 #hud-objective { font-size: 21px; font-weight: 600; line-height: 1.12; margin-top: 1px; }
 .hud-chip { font-size: 16px; color: rgba(255, 255, 255, 0.72); }

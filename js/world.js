@@ -121,6 +121,13 @@ function keepOnLand(ent, r = ent.r) {
   return hit;
 }
 
+// Can something walk straight from a to b?
+function walkLine(ax, ay, bx, by) {
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 30);
+  for (let i = 1; i < n; i++) if (landD((ax + (bx - ax) * i / n) / PX, (ay + (by - ay) * i / n) / PX) > -0.15) return false;
+  return true;
+}
+
 // Can a see b? (world px) Walls and tall scenery block the view; a drop does not.
 function clearLine(ax, ay, bx, by, step = 34) {
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / step);
@@ -306,11 +313,11 @@ function terrainMaterial(kind, rockCol, roof = false) {
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres } };
+  const U = { uRock: { value: rock.map }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'attribute vec2 blend; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal;');
-    s.fragmentShader = 'uniform sampler2D uRock, uMud; uniform vec3 uRockCol; uniform float uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uRock, uMud; uniform vec3 uRockCol; uniform float uM, uGrey; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 ga = texture2D(map, vUv).rgb, gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7).rgb;
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
@@ -318,6 +325,7 @@ function terrainMaterial(kind, rockCol, roof = false) {
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
+        if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
         vec3 rp = vWp * 0.21, dx = dFdx(rp), dy = dFdy(rp);
@@ -328,6 +336,7 @@ function terrainMaterial(kind, rockCol, roof = false) {
           if (an.x > 0.12) { rk += textureGrad(uRock, rp.zy, dx.zy, dy.zy).rgb * an.x; rk2 += textureGrad(uRock, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).rgb * an.x; }
           if (an.y > 0.12) { rk += textureGrad(uRock, rp.xz, dx.xz, dy.xz).rgb * an.y; rk2 += textureGrad(uRock, rp.xz * 0.23, dx.xz * 0.23, dy.xz * 0.23).rgb * an.y; }
           if (an.z > 0.12) { rk += textureGrad(uRock, rp.xy, dx.xy, dy.xy).rgb * an.z; rk2 += textureGrad(uRock, rp.xy * 0.23 + 0.2, dx.xy * 0.23, dy.xy * 0.23).rgb * an.z; }
+          rk = mix(rk, vec3(dot(rk, vec3(0.36))), uGrey); rk2 = mix(rk2, vec3(dot(rk2, vec3(0.36))), uGrey);
           float strata = 0.8 + 0.2 * sin(vWp.y * 3.1 + rk2.g * 7.0) * (0.6 + 0.4 * sin(vWp.y * 7.3 + vWp.x * 0.4));
           gRock = smoothstep(0.3, 0.6, vBlend.y + (rk2.g - 0.6) * 0.9 + (rk.g - 0.6) * 0.25 * near);
           gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
@@ -346,7 +355,8 @@ function terrainMaterial(kind, rockCol, roof = false) {
   m.customProgramCacheKey = () => 'terrain' + roof;
   return m;
 }
-const ROCK_COL = { haven: '#a89a86', glacius: '#a9bccb', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#6b4c42' };
+const ROCK_GREY = { glacius: 0.94, kesh: 0.55, nocturne: 0.7, pyra: 0.85 }; // how much of the moss in the photo is taken out
+const ROCK_COL = { haven: '#a89a86', glacius: '#8fa9c4', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#66544e' };
 
 // The settlement shares the ground of this neighbour.
 const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);

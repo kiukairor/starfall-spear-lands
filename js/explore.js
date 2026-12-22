@@ -185,7 +185,7 @@ function dressFirstPerson() {
   const dy = ((R.cam.yaw - FP.lastYaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dt = LOOK.tilt - FP.lastTilt;
   FP.lastYaw = R.cam.yaw; FP.lastTilt = LOOK.tilt;
   FP.swayX += (clamp(-dy * 1.6, -0.09, 0.09) - FP.swayX) * Math.min(1, rd * 9); FP.swayY += (clamp(-dt * 1.2, -0.07, 0.07) - FP.swayY) * Math.min(1, rd * 9);
-  const swing = p.atkT >= 0 ? p.angle : R.cam.yaw, fin = p.fin && p.atkT >= 0, ang = fin ? R.cam.yaw + Math.sin(attackPhase(p, w) * Math.PI) * 0.5 : swing;
+  const swing = R.cam.yaw, fin = p.fin && p.atkT >= 0, ang = fin ? R.cam.yaw + Math.sin(attackPhase(p, w) * Math.PI) * 0.5 : swing;
   h.rotation.order = 'YXZ';
   h.rotation.set(-(LOOK.tilt * 0.86 + FP.swayY), Math.PI / 2 - ang + FP.swayX, 0);
   const sc = u.scale || 1, eyeH = 1.62 * (0.6 + 0.4 * sc), V = FP_POSE[w.cls === 'gun' ? 'gun' : w.cls] || FP_POSE.blade;
@@ -362,8 +362,8 @@ function noticePlayer(e, dt, dx, dy, d) {
   const q = e.pack, p = G.player;
   if (e.aware) {
     e.losT = (e.losT || 0) - dt;
-    if (e.losT <= 0) { e.losT = 0.22; e.los = d < 1500 && clearLine(e.x, e.y, p.x, p.y); if (!e.los) e.crumb = lastSeenCrumb(e); }
-    e.lostT = e.los && d < 1150 ? 0 : (e.lostT || 0) + dt;
+    if (e.losT <= 0) { e.losT = 0.22; e.los = d < 1500 && clearLine(e.x, e.y, p.x, p.y); e.gap = e.los && !e.type.fly && !walkLine(e.x, e.y, p.x, p.y); if (!e.los || e.gap) e.crumb = lastSeenCrumb(e, e.gap); }
+    e.lostT = e.los && d < 1150 && !(e.gap && !e.crumb && !e.type.ranged) ? 0 : (e.lostT || 0) + dt;
     if (e.lostT > 9 || d > 2000) { e.aware = false; e.alert = 0.3; e.lostT = 0; e.crumb = null; if (d < 1200) tellHead(e, '…', '#cfd8dc'); }
     return true;
   }
@@ -382,7 +382,7 @@ function noticePlayer(e, dt, dx, dy, d) {
   if (e.alert >= 1) { alarm(e); return true; }
   return false;
 }
-function lastSeenCrumb(e) { for (let i = G.crumbs.length - 1; i >= 0; i--) { const c = G.crumbs[i]; if (dist(c.x, c.y, e.x, e.y) < 1300 && clearLine(e.x, e.y, c.x, c.y, 50)) return c; } return e.crumb || null; }
+function lastSeenCrumb(e, gap) { for (let i = G.crumbs.length - 1; i >= 0; i--) { const c = G.crumbs[i]; if (dist(c.x, c.y, e.x, e.y) < 1300 && walkLine(e.x, e.y, c.x, c.y)) return c; } return gap ? null : e.crumb || null; }
 function tellHead(e, text, color) { R.floaters.push({ x: e.x / PX, y: (e.type.fly || 0) + bodyHeight(e) + 0.55, z: e.y / PX, text, color, life: 1.1, age: 0, kind: 'word' }); }
 function alarm(e, quiet = false) {
   if (e.aware) return;

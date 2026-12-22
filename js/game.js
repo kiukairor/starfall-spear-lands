@@ -1253,7 +1253,7 @@ function updateEnemy(e, dt) {
       e.fleeT = 2;
     }
   } else if (hunting && !(e.buried > 0)) {
-    if (e.pack && !e.los) { // round the corner, along your footsteps
+    if (e.pack && (!e.los || (e.gap && !t.ranged && !t.boss && e.crumb))) { // round the corner, along your footsteps
       const c = e.crumb || p, cd = dist(c.x, c.y, e.x, e.y) || 1;
       move = cd > 20 ? { mx: (c.x - e.x) / cd, my: (c.y - e.y) / cd } : move;
       if (cd <= 40) { const i = G.crumbs.indexOf(c); if (i >= 0 && G.crumbs[i + 1]) e.crumb = G.crumbs[i + 1]; }
@@ -1555,6 +1555,10 @@ function updatePickups(dt) {
     pk.t += dt;
     pk.x += pk.vx * dt; pk.y += pk.vy * dt;
     pk.vx *= damp; pk.vy *= damp;
+    if (pk.kind !== 'weapon' && pk.t > 0.35 && !pk.safe) { // never leave loot where nobody can walk
+      pk.safe = true;
+      for (let i = 0; i < 24 && (!walkable(pk.x, pk.y, 20) || blockedAt(pk.x, pk.y, 16)); i++) { const d = dist(pk.x, pk.y, p.x, p.y) || 1; pk.x += (p.x - pk.x) / d * 16; pk.y += (p.y - pk.y) / d * 16; }
+    }
     if (pk.t < 0.35) continue;
     const d = dist(pk.x, pk.y, p.x, p.y);
     const pull = bonusActive('magnet') && pk.kind === 'coin' ? 650 : 120;

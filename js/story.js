@@ -536,8 +536,8 @@ function storyUpdate(dt) {
     if (!c) return;
     const pt = step.points[c.i];
     const px = z.cx + pt[0], py = z.cy + pt[1];
-    if (dist(p.x, p.y, px, py) > 130) {
-      c.t = Math.max(0, c.t - dt * 0.5);
+    if (dist(p.x, p.y, px, py) > 300) { // room to fight around it
+      c.t = Math.max(0, c.t - dt * 0.35);
       if (c.t === 0) { G.charge = null; toast(`Stay near the ${step.what} to activate it`, '#ff8a7a'); }
       return;
     }
