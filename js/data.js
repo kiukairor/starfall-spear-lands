@@ -162,14 +162,14 @@ const ENEMY_TYPES = {
   bone_sentinel: { name: 'Bone Sentinel', hp: 82, speed: 100, damage: 15, radius: 15, gold: 16, mass: 1.2, aggro: 440, color: '#e9e4d4', night: true,
     model: { kind: 'humanoid', skeleton: true, skin: '#e9e4d4', shirt: '#e9e4d4', pants: '#e9e4d4', weapon: 'sword', shield: '#5a4a3a', eyes: '#ff4a2a', glowEyes: true } },
   shadow: { name: 'Shadow Thief', hp: 72, speed: 165, damage: 10, radius: 15, gold: 20, mass: 1, aggro: 480, color: '#1a1a2a', night: true, steals: 'gold', stealAmount: 50, human: true,
-    model: { kind: 'humanoid', skin: '#1a1a2a', shirt: '#1a1a2a', pants: '#111118', hat: 'hood', hatColor: '#111118', cape: '#111118', weapon: 'dagger', eyes: '#c04aff', glowEyes: true } },
+    model: { kind: 'humanoid', skin: '#1a1a2a', shirt: '#1a1a2a', pants: '#111118', hat: 'hood', hatColor: '#111118', figure: 'man', cape: '#111118', weapon: 'dagger', eyes: '#c04aff', glowEyes: true } },
   werewolf: { name: 'Werewolf', hp: 130, speed: 175, damage: 20, radius: 19, gold: 26, mass: 2, aggro: 500, color: '#6a5a4a', night: true,
     model: { kind: 'humanoid', scale: 1.2, bulk: 1.3, skin: '#6a5a4a', shirt: '#6a5a4a', pants: '#4a3a2a', fur: true, ears: 'wolf', snout: true, tail: true, weapon: 'none', eyes: '#ffcf3a', glowEyes: true } },
   vampire: { name: 'Vampire', hp: 120, speed: 130, damage: 18, radius: 16, gold: 30, mass: 1.3, aggro: 480, color: '#6a1a2a', night: true, human: true, lifesteal: 0.5,
-    model: { kind: 'humanoid', skin: '#e8e0e8', shirt: '#1a1a1a', pants: '#1a1a1a', cape: '#8a1a2a', hairColor: '#111', hair: 'short', weapon: 'none', eyes: '#ff2a2a', glowEyes: true } },
+    model: { kind: 'humanoid', skin: '#e8e0e8', shirt: '#1a1a1a', pants: '#1a1a1a', cape: '#8a1a2a', hairColor: '#111', hair: 'short', figure: 'man', weapon: 'none', eyes: '#ff2a2a', glowEyes: true } },
   void_cultist: { name: 'Void Cultist', hp: 80, speed: 90, damage: 10, radius: 15, gold: 22, mass: 1, aggro: 480, color: '#8a4aff', night: true, human: true,
     ranged: { range: 350, cooldown: 1.8, speed: 300, damage: 15, color: '#c04aff', kind: 'void' },
-    model: { kind: 'humanoid', skin: '#c8b8d8', shirt: '#2a1a3a', pants: '#1a1028', hat: 'hood', hatColor: '#2a1a3a', cape: '#4a2a6a', weapon: 'staff', staffGlow: '#c04aff', eyes: '#c04aff', glowEyes: true } },
+    model: { kind: 'humanoid', skin: '#c8b8d8', shirt: '#2a1a3a', pants: '#1a1028', hat: 'hood', hatColor: '#2a1a3a', cape: '#4a2a6a', weapon: 'staff', staffGlow: '#c04aff', figure: 'man', eyes: '#c04aff', glowEyes: true } },
 
   // --- Pyra ---
   imp: { name: 'Fire Imp', hp: 58, speed: 160, damage: 12, radius: 13, gold: 16, mass: 0.8, aggro: 440, color: '#e04a2a',
@@ -223,7 +223,7 @@ const ENEMY_TYPES = {
   admiral_voss: { name: 'Admiral Kael Voss', hp: 3200, speed: 125, damage: 40, radius: 30, gold: 1000, mass: 8, aggro: 900, color: '#ff3a3a', human: true, special: true,
     boss: { every: 2.2, moves: ['volley', 'nova', 'charge', 'slam', 'summon', 'blink'], minion: 'syndicate_elite' },
     ranged: { range: 460, cooldown: 99, speed: 420, damage: 22, color: '#ff4a4a', kind: 'void' },
-    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#e8c0a0', shirt: '#e8e8f0', pants: '#2a2a34', hat: 'crownhelm', hatColor: '#c0c0d0', accent: '#ff3a3a', armor: '#d0d0dc', cape: '#a01a2a', beard: 'short', hairColor: '#d8d8e0', weapon: 'sword', shield: '#a01a2a' } },
+    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#e8c0a0', shirt: '#e8e8f0', pants: '#2a2a34', hat: 'crownhelm', hatColor: '#c0c0d0', accent: '#ff3a3a', armor: '#d0d0dc', cape: '#a01a2a', beard: 'short', hairColor: '#d8d8e0', great: true, weapon: 'sword', shield: '#a01a2a' } },
 };
 
 // Visual themes. decor weights pick scenery; weather: snow | embers | spores | leaves | sand | rain | ash | void | null.

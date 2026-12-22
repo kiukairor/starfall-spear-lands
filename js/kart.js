@@ -5,7 +5,7 @@ const KART = {
   maxSpeed: 560, boostSpeed: 840, accel: 950, brake: 1500, reverse: 230,
   turn: 2.5, driftTurn: 3.5, ramMin: 220, shellSpeed: 720, maxShells: 5,
 };
-const GARAGE_OFFSET = { x: -40, y: -260 };
+const GARAGE_OFFSET = { x: -285, y: -165 };
 
 function garagePos() {
   const o = outpostOf(G.planet.id);

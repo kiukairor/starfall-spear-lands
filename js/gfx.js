@@ -274,7 +274,7 @@ function renderScene() {
   const ahead = tmpV.z < 0;
   tmpV.applyMatrix4(R.camera.projectionMatrix);
   const off = Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y));
-  const ray = ahead ? clamp((2.4 - off) / 1.2, 0, 1) : 0;
+  const ray = ahead && !G.flight ? clamp((2.4 - off) / 1.2, 0, 1) : 0;
   if (ray > 0) {
     POST.rays.uniforms.tDiffuse.value = POST.a.texture;
     POST.rays.uniforms.sun.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5);

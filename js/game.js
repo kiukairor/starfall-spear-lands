@@ -141,6 +141,7 @@ function prepareZones() {
     z.colliders = [{ x: z.cx, y: z.cy - 8, r: 48, tall: true }]; // the terminal
     if (z.outpost) {
       z.colliders.push({ x: z.cx + SHIP_OFFSET.x, y: z.cy + SHIP_OFFSET.y, r: 105, tall: true });
+      z.colliders.push({ x: z.cx + HUB_OFFSET.x, y: z.cy + HUB_OFFSET.y, r: HUB_OFFSET.r, tall: true }, { x: z.cx + GARAGE_OFFSET.x, y: z.cy + GARAGE_OFFSET.y - 58, r: 22 });
       for (const n of NPCS) if (n.zone === z.id) z.colliders.push({ x: z.cx + n.dx, y: z.cy + n.dy, r: 14 });
     }
     const spots = questSpots(z);
@@ -230,13 +231,14 @@ function loadPlanet(id) {
   for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
-  G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = [];
+  G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.shells = []; G.roulette = null; G.grabbed = null;
   G.currentZone = null;
   G.player = makePlayer();
   spawnBoxes();
   buildWorld(planet);
+  prepareBodies(planet);
 }
 
 function zoneAt(x, y) {
@@ -285,7 +287,7 @@ function updateDayNight(dt) {
   const night = isNight();
   if (night !== G.wasNight) {
     G.wasNight = night;
-    if (night) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
+    if (night && !G.prologue) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
     else banner('Dawn breaks', 'The night creatures burn away in the sunlight');
   }
   if (nightAmount() < 0.3) {
@@ -466,6 +468,7 @@ function makePlayer() {
 
 function startGame(prog) {
   G.prog = prog;
+  R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
   G.time = 0; G.clock = 0; G.wasNight = false;
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0; G.bonus = {};
@@ -1104,7 +1107,7 @@ function playerDied() {
     'Respawn at the ship',
     () => {
       G.player = makePlayer();
-      G.enemies = [];
+      G.enemies = []; G.telegraphs = []; G.hazards = [];
       G.projectiles = [];
       G.shots = [];
       G.charge = null;
@@ -1227,7 +1230,7 @@ function enemyShot(e, angle, R0, speedMul = 1) {
 function updateBoss(e, dt, dx, dy, d) {
   const B = e.type.boss;
   const Rg = e.type.ranged;
-  if (e.chargeT > 0) return;
+  if (e.chargeT > 0 || e.buried > 0) return;
   if (!e.enraged && e.hp < e.maxHp / 2) { enrage(e); return; }
   e.bossT -= dt * (e.enraged ? 1.45 : 1);
   if (e.bossT > 0 || e.windT > 0 || e.strikeT > 0 || e.recT > 0) return;
@@ -1240,6 +1243,7 @@ function updateBoss(e, dt, dx, dy, d) {
 function bossMove(e, move, a) {
   const B = e.type.boss, Rg = e.type.ranged;
   e.atkAnim = 0.35;
+  if (SIGNATURES[move]) { SIGNATURES[move].go(e, a); return; }
   if (move === 'volley') {
     const n = e.enraged ? 9 : 7;
     for (let i = 0; i < n; i++) enemyShot(e, a + (i / (n - 1) - 0.5) * 0.95, Rg);
@@ -1281,9 +1285,12 @@ function updateTelegraphs(dt) {
   for (const t of G.telegraphs) {
     t.t -= dt;
     if (t.owner) { if (t.owner.dead) t.t = 0; continue; } // drawn only: the boss does the damage
+    if (t.from && t.from.dead) { t.t = 0; continue; }
+    if (t.fall && t.t > 0 && t.t < 0.95) { R.flashes.push({ x: t.x, y: t.y, life: 0.02, color: '#ff9a4a', h: 0.5 + t.t * 24, size: 3.2 }); sparks(t.x, t.y, '#ff8a3a', 2, 0.5 + t.t * 24, 0, 0, 0.5); }
     if (t.t <= 0) {
       if (G.time - (p.dashAt ?? -9) < 0.32 && dist(p.dashFx, p.dashFy, t.x, t.y) < t.r) perfectDodge();
-      if (dist(p.x, p.y, t.x, t.y) < t.r + p.r) hurtPlayer(t.damage, t.x, t.y);
+      if (dist(p.x, p.y, t.x, t.y) < t.r + p.r * 0.6) hurtPlayer(t.damage, t.x, t.y);
+      if (t.look) { eruptFx(t); continue; }
       R.rings.push({ x: t.x, y: t.y, r: 0, max: t.r, life: 0.3, color: '#ff6a3a' });
       burst(t.x, t.y, '#b8a890', 24, 0.3);
       sparks(t.x, t.y, '#ff9a5a', 34, 0.4, 0, 0, 1.6);
@@ -1354,7 +1361,7 @@ function updateEnemy(e, dt) {
       }
       e.fleeT = 2;
     }
-  } else if ((playerHere || e.storyBoss) && d < t.aggro) {
+  } else if ((playerHere || e.storyBoss) && d < t.aggro && !(e.buried > 0)) {
     if (t.boss) {
       updateBoss(e, dt, dx, dy, d);
       move = d > e.r + p.r ? { mx: dx / d, my: dy / d } : move;
@@ -1454,7 +1461,7 @@ function separateEnemies() {
 }
 
 function damageEnemy(e, w, dirX, dirY, melee = false) {
-  if (e.dead || (G.cine && !G.cine.title)) return;
+  if (e.dead || e.invuln || (G.cine && !G.cine.title)) return;
   const counter = melee && G.counterT > 0;
   if (counter) G.counterT = 0;
   const crit = counter || Math.random() < 0.1;
@@ -1788,6 +1795,7 @@ function update(dt) {
   if (!frozen) {
     updateTelegraphs(edt);
     updateProjectiles(edt);
+    updateHazards(edt);
   }
   updatePickups(dt);
   updateIncome(dt);
@@ -1801,6 +1809,7 @@ function frame(ts) {
   const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
   lastFrame = ts;
   R.realDt = dt;
+  if (G.title || G.flight || G.cine || !G.running || G.paused) sculptNext(7); else if (BODY_QUEUE.length) sculptNext(3);
   if (G.title) {
     renderTitle(dt);
     updateMusic(dt);

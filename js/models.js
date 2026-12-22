@@ -354,6 +354,11 @@ function addHeldWeapon(hand, kind, o) {
   switch (kind) {
     case 'dagger': mesh(box(0.04, 0.04, 0.32), metal, 0, 0, 0.16, hand); break;
     case 'sword':
+      if (o.great) { // Voss's greatsword
+        mesh(geo('greatsword', () => bladeBar([[0, 0.05], [0.25, 0.042], [0.95, 0.05], [1.2, 0.002]], 0.012)), metalMat('#d8dce4', 0.2), 0, 0, 0.1, hand); mesh(box(0.012, 0.016, 0.9), neon('#ff4a3a'), 0.008, 0, 0.6, hand); mesh(box(0.05, 0.34, 0.05), metalMat('#b8862e', 0.3), 0, 0, 0.09, hand);
+        const gr = mesh(cyl(0.018, 0.018, 0.3, 8), mat('#3a1a1a'), 0, 0, -0.05, hand); gr.rotation.x = Math.PI / 2; mesh(sphere(0.035, 10, 8), metalMat('#b8862e', 0.3), 0, 0, -0.21, hand);
+        break;
+      }
       mesh(box(0.06, 0.03, 0.7), metal, 0, 0, 0.42, hand);
       mesh(box(0.24, 0.05, 0.05), mat('#8a6a2a'), 0, 0, 0.06, hand);
       break;
@@ -909,7 +914,8 @@ const TAU3 = Math.PI * 2 / 3;
 
 function makeEnemyModel(type) {
   const o = type.model;
-  let m;
+  let m = sculptedEnemy(type);
+  if (m) return m;
   switch (o.kind) {
     case 'humanoid': m = makeHumanoid(o); break;
     case 'quadruped': m = makeQuadruped(o); break;
@@ -923,6 +929,7 @@ function makeEnemyModel(type) {
     case 'mech': m = makeMech(o); break;
     default: m = makeSlime({ color: '#ff00ff' });
   }
+  if (BOSS_KITS[type.id]) wearKit(m, BOSS_KITS[type.id]);
   if (o.size) {
     m.userData.body.scale.multiplyScalar(o.size);
     m.userData.height *= o.size;
@@ -1501,11 +1508,11 @@ function buildDecorDefs() {
   D.scrap_pile = { collide: 26, parts: scrap };
   D.wreck = { tall: true, collide: 34, parts: [P(B(1.4, 1.2, 2.4), '#5a5f6a', { y: 0.55, rz: 0.25, ry: 0.3 }), P(B(0.4, 1.6, 0.4), '#4a4f58', { x: 0.9, y: 0.9, rz: -0.5 }), P(B(0.5, 0.12, 0.06), '#ff6a1a', { y: 0.9, z: 1.22, basic: true }), P(C(0.3, 0.3, 0.8, 8), '#3a3e46', { x: -0.6, y: 1.2, rx: 1.2 })] };
   D.antenna = { tall: true, collide: 12, parts: [P(C(0.06, 0.12, 4.2, 6), '#7a7f8a', { y: 2.1 }), P(B(0.9, 0.06, 0.06), '#7a7f8a', { y: 3.4 }), P(B(0.6, 0.06, 0.06), '#7a7f8a', { y: 3.0 }), P(S(0.1, 6, 4), '#ff3a3a', { y: 4.25, basic: true }), P(C(0.5, 0.6, 0.2, 8), '#4a4f58', { y: 0.1 })] };
-  D.neon_lamp = { collide: 8, parts: [P(C(0.05, 0.08, 2.4, 6), '#3a3e46', { y: 1.2 }), P(B(0.5, 0.06, 0.08), '#3a3e46', { x: 0.2, y: 2.4 }), P(B(0.4, 0.08, 0.16), '#bff8ff', { x: 0.35, y: 2.34, basic: true }), P(C(0.06, 0.06, 0.3, 6), '#5ff0ff', { y: 1.0, basic: true })] };
+  D.neon_lamp = { collide: 8, parts: [P(C(0.05, 0.08, 2.4, 6), '#3a3e46', { y: 1.2 }), P(B(0.5, 0.06, 0.08), '#3a3e46', { x: 0.2, y: 2.4 }), P(B(0.4, 0.08, 0.16), '#ffd9a0', { x: 0.35, y: 2.34, basic: true })] };
   D.cryo_tank = { tall: true, collide: 20, parts: [P(C(0.5, 0.55, 0.3, 12), '#5a6a7a', { y: 0.15 }), P(C(0.45, 0.45, 1.8, 12), '#8fe9ff', { y: 1.2, opacity: 0.55 }), P(C(0.5, 0.5, 0.25, 12), '#5a6a7a', { y: 2.2 }), P(C(0.2, 0.2, 1.2, 8), '#bff8ff', { y: 1.2, basic: true })] };
-  D.solar_panel = { collide: 18, parts: [P(C(0.05, 0.05, 1.0, 5), '#5a5f6a', { y: 0.5 }), P(B(1.4, 0.05, 0.9), '#1a2a5a', { y: 1.05, rx: -0.5 }), P(B(1.42, 0.02, 0.04), '#5ff0ff', { y: 1.08, z: 0.2, rx: -0.5, basic: true })] };
-  D.hex_crate = { collide: 16, parts: [P(B(0.8, 0.7, 0.8), '#4a505a', { y: 0.35 }), P(B(0.82, 0.05, 0.82), '#5ff0ff', { y: 0.5, basic: true }), P(B(0.6, 0.55, 0.6), '#4a505a', { x: 0.2, y: 0.97, ry: 0.6 })] };
-  D.barrier = { collide: 0, parts: [P(B(1.8, 0.8, 0.3), '#5a5f6a', { y: 0.4 }), P(B(1.8, 0.08, 0.32), '#ffb040', { y: 0.65, basic: true }), P(B(0.3, 1.0, 0.36), '#3a3e46', { x: -0.9, y: 0.5 }), P(B(0.3, 1.0, 0.36), '#3a3e46', { x: 0.9, y: 0.5 })] };
+  D.solar_panel = { collide: 18, parts: [P(C(0.05, 0.05, 1.0, 5), '#5a5f6a', { y: 0.5 }), P(B(1.4, 0.05, 0.9), '#1a2a5a', { y: 1.05, rx: -0.5 }), P(B(1.46, 0.03, 0.95), '#7a7f8a', { y: 1.02, rx: -0.5 })] };
+  D.hex_crate = { collide: 16, parts: [P(B(0.8, 0.7, 0.8), '#4a505a', { y: 0.35 }), P(B(0.83, 0.08, 0.83), '#b8863a', { y: 0.5 }), P(B(0.6, 0.55, 0.6), '#4a505a', { x: 0.2, y: 0.97, ry: 0.6 })] };
+  D.barrier = { collide: 0, parts: [P(B(1.8, 0.8, 0.3), '#5a5f6a', { y: 0.4 }), P(B(1.8, 0.1, 0.32), '#c8862e', { y: 0.65 }), P(B(0.3, 1.0, 0.36), '#3a3e46', { x: -0.9, y: 0.5 }), P(B(0.3, 1.0, 0.36), '#3a3e46', { x: 0.9, y: 0.5 })] };
   D.pod = { collide: 22, parts: [P(S(0.8, 12, 10), '#c8ccd6', { y: 0.5, sz: 1.4, rx: 0.4 }), P(S(0.4, 10, 8), '#5ff0ff', { y: 0.75, z: 0.55, opacity: 0.6 }), P(C(1.2, 1.4, 0.15, 12), '#5a5a5a', { y: 0.05 })] };
   // Surface detail: stone for ruins and rocks, bark for trunks, leaves for foliage, metal for tech.
   const STONE = ['pillar', 'arch', 'rune_stone', 'obelisk', 'tombstone', 'rock', 'tower', 'skull'];

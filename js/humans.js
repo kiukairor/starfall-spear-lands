@@ -621,6 +621,7 @@ function makeRealHuman(o, figure) {
     if (o.mask) { const mk = mesh(dome(HEAD_R + 0.012, 0.3, 20), mat('#2a2a2a', { rough: 0.7, tex: 'cloth' }), 0, -0.03, 0.02, head); mk.rotation.x = 2.0; }
     addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
   }
+  if (o.glowEyes) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
   if (o.cape) {
     const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, base.sockets.chest.shoulderY * k / s, -0.1, sockets.chest);
     cape.frustumCulled = false;

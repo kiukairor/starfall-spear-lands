@@ -342,12 +342,17 @@ kbd { font: inherit; font-weight: 600; color: #fff; margin-right: 9px; }
 /* ---------- Space flight between planets ---------- */
 
 #flight-hud { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
-#flight-hud .flight-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 360px; padding: 10px 16px; text-align: center; }
-#flight-to { font-weight: 900; color: #dff8ff; margin-bottom: 6px; }
-.flight-bar { height: 8px; }
-#flight-fill { height: 100%; width: 0; background: linear-gradient(90deg, #cfe6ee, #ffd86a); }
-#flight-stats { margin-top: 6px; color: #ffd86a; }
-.flight-help { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 16px; color: rgba(220, 240, 255, 0.75); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+#flight-hud .flight-top { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); text-align: center; background: none; border: 0; box-shadow: none; padding: 0; }
+#flight-to { font-weight: 700; font-size: 17px; color: rgba(223, 240, 255, 0.75); text-shadow: 0 1px 3px #000; }
+#flight-stats { margin-top: 2px; font-size: 27px; font-weight: 700; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
+#flight-stats.fresh { animation: legin 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes legin { from { opacity: 0; transform: translateY(14px); } }
+.flight-low { position: absolute; left: 30px; bottom: 34px; width: 300px; }
+.flight-bar { height: 11px; transform: skewX(-18deg); background: rgba(8, 12, 20, 0.55); }
+#flight-fill { height: 100%; width: 0; background: #f2efe6; transition: width 0.15s; }
+#flight-fill.low { background: #ff6a4a; }
+.flight-row { display: flex; justify-content: space-between; margin-top: 6px; font-size: 16px; color: #e8f0f8; text-shadow: 0 1px 3px #000; }
+.flight-help { position: absolute; bottom: 14px; right: 26px; font-size: 15px; color: rgba(220, 240, 255, 0.7); text-shadow: 0 1px 2px #000; white-space: nowrap; }
 #flight-hud.bump { animation: bump 0.5s ease-out; }
 @keyframes bump { 0% { box-shadow: inset 0 0 120px rgba(255, 60, 40, 0.7); } 100% { box-shadow: inset 0 0 0 rgba(255, 60, 40, 0); } }
 

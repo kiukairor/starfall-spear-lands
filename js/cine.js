@@ -241,8 +241,9 @@ function arrivalShot(onDone) {
   const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
   R.cam.yaw = p.angle = a;
   playCine([
-    { dur: 4.2, fov: 46, title: G.planet.name, cap: G.planet.desc,
+    { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
+    { dur: 2.6, fov: 44, at: (t, pos, look) => { const s = shipPos(), sx = s.x / PX, sz = s.y / PX; pos.set(sx - 7 + t * 1.2, 1.5, sz + 13 - t); look.set(sx, 1.6 + (R.shipFall || 0) * 0.92, sz); } },
     { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
   ], () => { R.cam.ready = false; onDone(); });
 }
@@ -255,14 +256,18 @@ function bossEntrance(e) {
   const v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
   e.spawnT = Math.max(e.spawnT, 0.9);
   e.face = a + Math.PI;
+  // Take the side with a clear view; if there is none, film from above the rocks.
+  let turn = 0.55, lift = 0, best = 1e9;
+  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, 50)) n++; if (n < best) { best = n; turn = o; } }
+  if (best) lift = 2.2;
   playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: BOSS_TITLES[e.type.id] || 'Syndicate war machine',
     tick: (t, dt) => {
       e.spawnT = Math.max(0, e.spawnT - dt);
       if (!e.roared && t > 0.32) { e.roared = true; shakeCamera(20); sfx('roar'); shockwave(e.x, e.y, 1); R.rings.push({ x: e.x, y: e.y, r: 0, max: 260, life: 0.6, color: e.type.color }); }
     },
     at: (t, pos, look) => {
-      const k = easeIO(t), r = size * (2.7 - k * 0.6), b = a + Math.PI + 0.55 - k * 0.35;
-      pos.set(ex + Math.cos(b) * r, 0.7 + size * 0.2 + fly * 0.5, ez + Math.sin(b) * r);
+      const k = easeIO(t), r = size * (2.7 - k * 0.6), b = a + Math.PI + turn - Math.sign(turn) * k * 0.3;
+      pos.set(ex + Math.cos(b) * r, 0.7 + size * 0.2 + fly * 0.5 + lift, ez + Math.sin(b) * r);
       look.set(ex, size * 0.6 + fly, ez);
     } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }

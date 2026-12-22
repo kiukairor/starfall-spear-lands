@@ -201,7 +201,7 @@ function updateHud() {
 
   const prompt = $('hud-prompt');
   let text = '';
-  if (!G.paused && !G.dialogue && !G.prologue && !G.cine) {
+  if (!G.paused && !G.dialogue && !G.prologue && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;

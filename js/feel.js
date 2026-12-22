@@ -225,6 +225,7 @@ function beginCast(e, move, a) {
   const fast = e.enraged ? 0.82 : 1;
   e.cast = { move, a, t: CASTS[move] * fast, max: CASTS[move] * fast };
   const T = e.cast.max;
+  if (SIGNATURES[move]) SIGNATURES[move].tell(e, a, T);
   if (move === 'charge') G.telegraphs.push({ kind: 'lane', owner: e, x: e.x, y: e.y, a, len: e.type.speed * 3.2 * 0.8 + e.r, wide: e.r * 2.1, t: T, max: T });
   if (move === 'volley') G.telegraphs.push({ kind: 'fan', owner: e, x: e.x, y: e.y, a, r: 330, half: 0.5, t: T, max: T });
   if (move === 'nova') G.telegraphs.push({ kind: 'nova', owner: e, x: e.x, y: e.y, r: e.r + 90, t: T, max: T });
@@ -258,6 +259,7 @@ function enrage(e) {
   sfx('roar');
   sparks(e.x, e.y, e.type.color, 50, 2, 0, 0, 2.4);
   toast(`${e.type.name} is enraged`, '#ff8a7a');
+  changeArena(e);
   if (e.type.boss.minion) for (let i = 0; i < 2; i++) spawnEnemy(e.type.boss.minion, ZONE_BY_ID[e.zone], {}, { x: e.x, y: e.y });
 }
 
@@ -398,7 +400,11 @@ function addArc(p, w, kind) {
 function shatter(view, e) {
   const parts = [];
   view.updateMatrixWorld(true);
-  view.traverse(o => { if (o.isMesh && o.visible && !o.isSkinnedMesh && parts.length < 30) parts.push(o); });
+  if (view.userData.kind === 'sculpt') {
+    // Sculpted bodies break along their joints, each piece starting where it was.
+    const u = view.userData, mt = sculptMaterial(u.sc.def.hide, u.sc.def.veins);
+    for (const pc of sculptPieces(u.sc)) { const b = u.skin.skeleton.bones[pc.bone]; parts.push({ geometry: pc.geometry, material: mt, userData: {}, matrixWorld: b.matrixWorld }); }
+  } else view.traverse(o => { if (o.isMesh && o.visible && !o.isSkinnedMesh && parts.length < 30) parts.push(o); });
   const dx = e.killX || 0, dz = e.killY || 0, big = e.type.boss ? 1.8 : 1;
   for (const o of parts) {
     const m = new THREE.Mesh(o.geometry, o.userData.baseMat || o.material);
@@ -490,6 +496,7 @@ function syncTells() {
     put(0, e.x, e.y, e.windA, r, r, 1 - e.windT / e.windMax, S.half);
   }
   for (const t of G.telegraphs) {
+    if (t.t > t.max) continue; // not announced yet
     const k = 1 - t.t / t.max;
     if (t.kind === 'lane') put(2, t.x, t.y, t.a, t.len, t.wide / 2, k);
     else if (t.kind === 'fan') put(0, t.x, t.y, t.a, t.r, t.r, k, t.half);
@@ -500,7 +507,7 @@ function syncTells() {
 
 // A coloured edge light on every enemy, so they stand out from any background; it flares while one winds up.
 function rimLight(view, e) {
-  const u = { rimCol: { value: new THREE.Color(e.night ? '#b46aff' : e.type.boss ? '#ff6a3a' : '#ff8a5a') }, rimK: { value: 0.5 } };
+  const u = { dis: { value: 0 }, rimCol: { value: new THREE.Color(e.night ? '#b46aff' : e.type.boss ? '#ff6a3a' : '#ff8a5a') }, rimK: { value: 0.5 } };
   view.userData.rim = u;
   view.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
@@ -515,6 +522,7 @@ function rimLight(view, e) {
     m.customProgramCacheKey = () => 'rim' + key;
     m.skinning = src.skinning;
     o.material = m;
+    o.userData.rimmed = true;
   });
 }
 
@@ -525,7 +533,8 @@ function poseEnemy(e, v) {
   const strike = e.strikeT > 0 ? 1 : 0;
   v.userData.wind = e.windT > 0 ? easeIO(wind) : 0; v.userData.cast = !!e.cast;
   e.leanNow = (e.leanNow || 0) + ((-0.3 * easeIO(wind) + strike * 0.42) - (e.leanNow || 0)) * Math.min(1, R.realDt * 22);
-  const human = v.userData.kind === 'human' ? 0.45 : 1;
+  const human = v.userData.kind === 'human' ? 0.45 : v.userData.kind === 'sculpt' ? 0.3 : 1;
+  v.userData.castK = e.cast ? wind : 0;
   let rx = e.leanNow * human, rz = 0;
   if (e.lean > 0) {
     // Tip away from the blow, whichever side it came from.
@@ -535,7 +544,7 @@ function poseEnemy(e, v) {
     e.lean = Math.max(0, e.lean - R.dt * 4.2);
   }
   v.rotation.x = rx; v.rotation.z = rz;
-  if (v.userData.rim) v.userData.rim.rimK.value = v.userData.kind === 'human' ? 0.55 + wind * 2.6 : 0.16 + wind * 0.9;
+  if (v.userData.rim) v.userData.rim.rimK.value = v.userData.kind === 'human' ? 0.55 + wind * 2.6 : v.userData.kind === 'sculpt' ? 0.14 + wind * 1.3 : 0.16 + wind * 0.9;
   if (e.cast || e.windT > 0) { const j = wind * 0.018; v.position.x += rand(-j, j); v.position.z += rand(-j, j); }
   if (e.recT > 0 && (e.type.boss || e.type.mass >= 2.5) && Math.random() < 0.12) puff(e.x + rand(-14, 14), e.y + rand(-14, 14), '#cfd8dc', bodyHeight(e) * 0.8);
 }
@@ -560,6 +569,8 @@ function dropIn(e, v) {
 }
 
 function updateFeelGfx(dt) {
+  SC_TIME.value += dt;
+  syncHazards(dt);
   const rd = R.realDt || dt, p = G.player;
   // Sparks: stretched along their flight.
   const list = R.sparks, im = R.sparkMesh;
@@ -614,7 +625,7 @@ function updateFeelGfx(dt) {
   R.fxLight.intensity = R.fxLight.intensity < 0.03 ? 0 : R.fxLight.intensity * Math.pow(0.0004, rd);
   R.punch = Math.max(0, R.punch - rd * 3.4);
   R.flash = Math.max(0, R.flash - rd * 2.2);
-  const dashing = p && p.dashT > 0 && !G.title ? 1 : 0;
+  const dashing = G.title || !p ? 0 : p.dashT > 0 ? 1 : G.kart ? clamp((G.kart.speed - 380) / 460, 0, 1) * (G.kart.boostT > 0 ? 0.9 : 0.45) : 0;
   R.rush += (dashing - R.rush) * Math.min(1, rd * (dashing ? 22 : 7));
   if (!POST.comp) return;
   const u = POST.comp.uniforms;

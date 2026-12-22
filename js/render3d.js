@@ -99,12 +99,32 @@ function resizeRenderer() {
 // Geometries built for one planet are freed when you fly to the next one.
 function track(geometry) { R.disposables.push(geometry); return geometry; }
 
+// What a planet's scenery, buildings and townsfolk hold on the graphics card. Shapes and paints that are shared
+// (GEO_CACHE, the scenery table, the human bodies) stay; everything made for this one world goes.
+
+function freeWorld(world) {
+  const keep = new Set(Object.values(GEO_CACHE)), used = new Set(Object.values(MAT_CACHE));
+  for (const d of Object.values(DECOR_DEFS || {})) for (const p of d.parts) { keep.add(p.geometry); used.add(p.material); }
+  for (const s of Object.values(SCULPTS)) keep.add(s.geometry);
+  for (const s of Object.values(SCENERY.parts || {})) for (const p of s.parts) keep.add(p.geometry);
+  world.traverse(o => {
+    if (o.isInstancedMesh) o.dispose(); // the per-instance positions
+    if (o.isSkinnedMesh) { if (o.skeleton) o.skeleton.dispose(); return; }
+    if (o.isMesh && !keep.has(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
+  });
+}
+
 function buildWorld(planet) {
   if (R.world) {
     R.scene.remove(R.world);
     for (const g of R.disposables) g.dispose();
+    freeWorld(R.world);
   }
-  for (const v of R.views.values()) R.scene.remove(v);
+  for (const v of R.views.values()) { R.scene.remove(v); freeView(v); }
+  for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
+  R.fading = [];
+  for (const g of [...(R.props || []), ...R.debris || []]) R.scene.remove(g);
+  R.props = []; R.debris = [];
   R.views.clear();
   for (const c of R.corpses) R.scene.remove(c.v);
   R.corpses = [];
@@ -123,6 +143,7 @@ function buildWorld(planet) {
   buildGrass();
   buildNpcs();
   buildLandmark(planet);
+  buildHub(planet);
   applyLook(planet);
   R.lookFresh = true;
   R.weatherKind = null;
@@ -191,6 +212,12 @@ function buildTerrain(planet) {
           tmpColor.lerp(mud, Math.min(1, 0.4 + depth * 1.5));
         }
       }
+      // Neighbouring sectors run into each other over a few metres instead of meeting at a line.
+      for (const nb of G.zones) {
+        if (nb === z || Math.abs(nb.col - z.col) + Math.abs(nb.row - z.row) !== 1) continue;
+        const near = size / 2 - (nb.col !== z.col ? pos.getX(i) * (nb.col - z.col) : pos.getZ(i) * (nb.row - z.row));
+        if (near < 4) tmpColor.lerp(lookC.set(THEMES[nb.theme].ground).lerp(lookB.set(THEMES[nb.theme].ground2), 0.4), 0.5 * Math.pow(1 - near / 4, 1.2));
+      }
       colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -205,7 +232,7 @@ function buildTerrain(planet) {
       const plazaTex = track(groundTexture('tile').clone());
       plazaTex.needsUpdate = true;
       plazaTex.repeat.set(4, 4);
-      const plaza = new THREE.Mesh(track(new THREE.CylinderGeometry(8, 8.3, 0.12, 8)), new THREE.MeshStandardMaterial({ color: '#6d6a64', map: plazaTex, roughness: 0.7, metalness: 0.15 }));
+      const plaza = new THREE.Mesh(track(new THREE.CylinderGeometry(8, 8.3, 0.12, 8)), new THREE.MeshStandardMaterial({ color: { haven: '#8a8478', glacius: '#8f9aa4', verdant: '#6f6a50', kesh: '#b89868', nocturne: '#55525e', pyra: '#544a44' }[planet.id], map: plazaTex, roughness: 0.7, metalness: 0.15 }));
       plaza.position.set(z.cx / PX, 0.06, z.cy / PX);
       plaza.receiveShadow = true;
       R.world.add(plaza);
@@ -310,7 +337,7 @@ function buildEdgeLand(planet, W, H) {
 function buildDecor() {
   applyScenery();
   R.decorHv = SCENERY.version;
-  for (const m of R.world.children.filter(o => o.userData.decor)) R.world.remove(m);
+  for (const m of R.world.children.filter(o => o.userData.decor)) { R.world.remove(m); m.dispose(); }
   const byKind = {};
   for (const z of G.zones) for (const d of z.decorItems) (byKind[d.kind] = byKind[d.kind] || []).push(d);
   for (const d of R.edgeDecor || []) if (DECOR_DEFS[d.kind]) (byKind[d.kind] = byKind[d.kind] || []).push(d);
@@ -479,6 +506,14 @@ function updateCamera(dt) {
   }
   const look = tmpV.set(p.x / PX, c.mode === 'action' ? 1.65 : c.mode === 'behind' ? 1.7 : 1.0, p.y / PX);
   let dist = m.dist * c.zoom, pitch = m.pitch;
+  if (G.kart && c.mode !== 'top') {
+    // The faster you drive, the lower and closer the camera, looking further down the road; a boost throws it back.
+    const v = clamp(G.kart.speed / KART.maxSpeed, 0, 1.5), b = G.kart.boostT > 0 ? 1 : 0;
+    R.kartK = (R.kartK || 0) + (b - (R.kartK || 0)) * Math.min(1, (R.realDt || dt) * (b ? 7 : 2.5));
+    dist *= 1 - 0.2 * Math.min(1, v) + 0.12 * R.kartK; pitch -= 0.13 * Math.min(1, v);
+    look.x += Math.cos(p.angle) * 2.6 * v; look.z += Math.sin(p.angle) * 2.6 * v; look.y = 1.15;
+    if (v > 0.75 && dt > 0) R.shake = Math.max(R.shake, 1.2 + v * 1.4 + R.kartK * 3);
+  }
   if (c.mode === 'behind') {
     // Over-the-shoulder: aim slightly to the hero's right so they don't hide the view.
     look.x -= Math.sin(p.angle) * 0.7;
@@ -535,7 +570,7 @@ function updateCamera(dt) {
   R.camera.lookAt(c.look);
   if (roll) R.camera.rotateZ(roll);
   // A small field-of-view kick while dashing makes it feel faster.
-  const fov = CAMERA_FOV + (p.dashT > 0 ? 8 : 0) + (G.kart ? Math.max(0, G.kart.speed) / 45 : 0) - (G.focusT > 0 ? 5 : 0);
+  const fov = CAMERA_FOV + (p.dashT > 0 ? 8 : 0) + (G.kart ? Math.max(0, G.kart.speed) / 34 : 0) - (G.focusT > 0 ? 5 : 0);
   if (Math.abs(R.camera.fov - fov) > 0.05) {
     R.camera.fov += (fov - R.camera.fov) * Math.min(1, rd * 10);
     R.camera.updateProjectionMatrix();
@@ -791,6 +826,7 @@ function syncHero() {
   if (G.kart) { syncHeroExtras(p); return; }
   R.weapon.visible = true;
   if (R.weapon2) R.weapon2.visible = true;
+  if (G.landT > 0.3 && G.cine) { R.hero.visible = false; return; } // still aboard
   R.hero.rotation.y = Math.PI / 2 - p.angle;
   if (u.kind === 'human') { syncRealHero(u, w, p); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
@@ -858,7 +894,7 @@ function syncKart(u) {
     return;
   }
   if (!R.kart) {
-    R.kart = makeKartModel(G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#ff4adf');
+    R.kart = makeKartModel(G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c');
     R.scene.add(R.kart);
   }
   R.kart.visible = true;
@@ -866,7 +902,14 @@ function syncKart(u) {
   R.kart.position.set(p.x / PX, bob, p.y / PX);
   R.kart.rotation.y = Math.PI / 2 - k.heading;
   R.hero.rotation.y = Math.PI / 2 - k.heading;
-  R.kart.rotation.z = (held('d', 'arrowright') ? -1 : held('a', 'arrowleft') ? 1 : 0) * (k.drift > 0 ? 0.1 : 0.04);
+  // It leans on its outer wheels, slides its tail out in a drift, squats when it accelerates.
+  const st = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0), ez = Math.min(1, R.dt * 9), v = clamp(k.speed / KART.maxSpeed, -1, 1.5), was = k.lv || 0;
+  k.lean = (k.lean || 0) + (st * v * (k.drift > 0 ? 0.16 : 0.07) - (k.lean || 0)) * ez;
+  k.slip = (k.slip || 0) + ((k.drift > 0 ? st * 0.42 : st * v * 0.08) - (k.slip || 0)) * ez;
+  k.squat = (k.squat || 0) + (clamp((k.speed - was) / Math.max(R.dt, 0.005) / 9000, -0.09, 0.09) - (k.squat || 0)) * ez; k.lv = k.speed;
+  R.kart.rotation.z = k.lean; R.kart.rotation.x = -k.squat; R.kart.rotation.y -= k.slip; R.hero.rotation.y -= k.slip;
+  if (R.dt > 0 && Math.abs(v) > 0.45 && Math.random() < Math.abs(v)) for (const s of [-1, 1]) puff(p.x - Math.cos(k.heading) * 26 - Math.sin(k.heading) * 20 * s, p.y - Math.sin(k.heading) * 26 + Math.cos(k.heading) * 20 * s, (THEMES[(G.currentZone || G.zones[0]).theme] || {}).ground2 || '#a09070', 0.12);
+  if (R.dt > 0 && k.drift > 0) for (const s of [-1, 1]) sparks(p.x - Math.cos(k.heading) * 28 - Math.sin(k.heading) * 22 * s, p.y - Math.sin(k.heading) * 28 + Math.cos(k.heading) * 22 * s, k.drift > 1.4 ? '#ff8a2a' : k.drift > 0.7 ? '#7ad8ff' : '#fff0d0', 2, 0.1, -Math.cos(k.heading), -Math.sin(k.heading), 0.8);
   for (const wh of R.kart.userData.wheels) wh.rotation.x = k.wheel;
   for (const f of R.kart.userData.flames) { f.visible = k.boostT > 0; f.scale.setScalar(0.5 + Math.random() * 0.4); }
   R.hero.position.y = 0.12 + bob;
@@ -946,7 +989,7 @@ function syncEntities() {
   const t = G.time;
   for (const e of G.enemies) {
     let v = R.views.get(e);
-    if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid') { R.scene.remove(v); v = null; }
+    if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
     if (!v) {
       v = makeEnemyModel(e.type);
       rimLight(v, e);
@@ -962,12 +1005,24 @@ function syncEntities() {
     v.rotation.y = Math.PI / 2 - e.face;
     v.scale.setScalar(e.spawnT > 0 ? Math.max(0.01, 1 - e.spawnT / (e.storyBoss ? 1.2 : 0.5)) : 1);
     if (e.dropT && e.spawnT > -0.1 && !e.landed) dropIn(e, v); else v.visible = true;
+    if (e.type.rooted) {
+      // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.
+      const want = e.spawnT > 0 ? Math.min(1, e.spawnT / 0.7) : e.buried > 0 ? 1 : 0;
+      e.sink = (e.sink ?? want) + (want - (e.sink ?? want)) * Math.min(1, R.dt * (want ? 7 : 13));
+      v.scale.setScalar(1); v.position.y = -e.sink * v.userData.height * 1.25;
+      if (R.dt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
+    }
     poseEnemy(e, v);
     if (timeFrozen()) { /* everything stands still */ }
     else if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
-    else animateModel(v, Math.max(0, e.atkAnim / 0.25), t);
+    else if (v.userData.kind === 'sculpt') {
+      v.userData.aim = e.type.ranged ? clamp((0.75 - e.shootT) / 0.5, 0, 1) : 0;
+      animateSculpt(v, Math.max(0, e.atkAnim / 0.25), t);
+      if (v.userData.bow) { v.updateMatrixWorld(true); drawBow(v.userData); }
+    } else animateModel(v, Math.max(0, e.atkAnim / 0.25), t);
     setFlash(v, e.hurtT > 0);
-    if (e.disarmed && v.userData.hands && v.userData.hands[0].visible) (v.userData.hands[0].visible = false, v.userData.held && (v.userData.held.visible = false));
+    if (e.disarmed && v.userData.weaponHand) v.userData.weaponHand.visible = false;
+    else if (e.disarmed && v.userData.hands && v.userData.hands[0] && v.userData.hands[0].visible) (v.userData.hands[0].visible = false, v.userData.held && (v.userData.held.visible = false));
     if (e.burnT > 0 && Math.random() < 0.4) puff(e.x, e.y, e.dotColor || '#ff8a2a', 0.6 + Math.random());
     if (e.stunT > 0 && Math.random() < 0.2) puff(e.x, e.y, '#ffffa0', v.userData.height + 0.2);
   }
@@ -1048,9 +1103,13 @@ function syncEntities() {
     if (v.userData.kind === 'human' && ent.hp !== undefined && ent.hp <= 0 && R.corpses.length < 12) {
       setFlash(v, false);
       R.corpses.push({ v, t: 0, vx: (ent.killX || 0) * 5, vz: (ent.killY || 0) * 5 });
+    } else if (v.userData.kind === 'sculpt' && ent.hp <= 0 && v.visible && !ent.quietDeath && !BREAKS.has(v.userData.sc.def.hide) && (R.fading = R.fading || []).length < 14) {
+      setFlash(v, false);
+      R.fading.push({ v, t: 0, vx: (ent.killX || 0) * 5, vz: (ent.killY || 0) * 5, fly: v.position.y, side: Math.random() < 0.5 ? -1 : 1, big: ent.type.boss ? 1.8 : 1 });
     } else {
       if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
       R.scene.remove(v);
+      if (ent.type) freeView(v);
     }
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {
@@ -1061,7 +1120,20 @@ function syncEntities() {
     c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
     animatePerson(c.v, 0, t, { dead: true, speed: 0 });
     if (c.t > 2.2) c.v.position.y -= R.dt * 0.5;
-    if (c.t > 4) { R.scene.remove(c.v); R.corpses.splice(i, 1); }
+    if (c.t > 4) { R.scene.remove(c.v); freeView(c.v); R.corpses.splice(i, 1); }
+  }
+
+  // Living things topple, then burn away from the top down.
+  for (let i = (R.fading || []).length - 1; i >= 0; i--) {
+    const c = R.fading[i], v = c.v, k = clamp(c.t / (0.34 * c.big), 0, 1);
+    c.t += R.dt;
+    v.position.x += c.vx * R.dt; v.position.z += c.vz * R.dt; c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
+    v.position.y = c.fly * (1 - k * k) + 0.12 * k; v.rotation.x = -0.35 * k; v.rotation.z = c.side * k * k * 1.35;
+    const d = clamp((c.t - 0.3 * c.big) / (0.95 * c.big), 0, 1);
+    v.userData.rim.dis.value = d * 1.25; v.userData.rim.rimK.value = 0.3;
+    if (d > 0) v.userData.skin.castShadow = d < 0.5;
+    if (d > 0 && d < 0.9 && R.dt > 0) sparks(v.position.x * PX + rand(-22, 22) * c.big, v.position.z * PX + rand(-22, 22) * c.big, '#ff8a3a', 1, 0.3, 0, 0, 0.35);
+    if (d >= 1) { R.scene.remove(v); freeView(v); R.fading.splice(i, 1); }
   }
 
   // Combat drone
@@ -1144,17 +1216,18 @@ function syncOutposts() {
     const m = R.borders[z.id];
     const raided = G.raid && G.raid.zone === z;
     if (raided) { m.color.set(Math.sin(G.time * 8) > 0 ? '#ff2a2a' : '#5a0000'); m.opacity = 0.95; }
-    else if (owned) { m.color.set(z.outpost ? '#5ff0ff' : '#ffd54a'); m.opacity = 0.3; }
+    else if (owned) { m.color.set('#ffd9a0'); m.opacity = 0.16; }
     else { m.color.set('#ff7a5a'); m.opacity = 0.14; }
   }
 
   if (!R.garage) {
     R.garage = makeGarage();
-    R.garageKart = makeKartModel('#ff4adf');
+    R.garageKart = makeKartModel('#c8402c');
     R.garage.add(R.garageKart);
     R.world.add(R.garage);
     const gp = garagePos();
     R.garage.position.set(gp.x / PX, 0, gp.y / PX);
+    R.garage.rotation.y = 0.75;
   }
   R.garageKart.visible = !(G.kart && G.kart.garage);
   const repaired = storyFlag('ship');
@@ -1168,7 +1241,17 @@ function syncOutposts() {
     R.world.add(R.ship);
     R.shipKey = shipKey;
   }
-  if (repaired) R.ship.userData.ship.position.y = 1.2 + Math.sin(G.time * 1.5) * 0.08;
+  if (repaired) {
+    // Coming in to land: down on its engines, dust rolling away.
+    if (G.landT > 0) {
+      G.landT -= R.dt; const k = clamp(G.landT / 4.6, 0, 1), sp = shipPos();
+      R.shipFall = k * k * 26; R.ship.rotation.y = -0.6 + k * k * 1.6;
+      if (k < 0.45 && R.dt > 0) for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; puff(sp.x + Math.cos(a) * rand(60, 170), sp.y + Math.sin(a) * rand(60, 170), '#cfc4b0', 0.3); }
+      if (G.landT <= 0) { sfx('thump'); shakeCamera(8); }
+    } else R.shipFall = 0;
+    R.ship.userData.ship.position.y = 1.2 + R.shipFall + Math.sin(G.time * 1.5) * 0.08;
+    R.ship.userData.ship.rotation.x = -(R.shipFall || 0) * 0.008;
+  }
   else if (Math.random() < 0.15) { const sp = shipPos(); puff(sp.x + rand(-30, 30), sp.y + rand(-30, 30), '#555555', 1.5); }
 
   const pts = activationPoints();
@@ -1439,6 +1522,7 @@ function render3d(dt) {
   updateOccluder();
   updateAimPoint();
   updateAtmosphere(dt);
+  dimWorld(dt);
   updateEffects(dt);
   syncTells();
   updateFeelGfx(dt);
