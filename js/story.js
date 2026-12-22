@@ -457,6 +457,7 @@ function storyOnPickupItem() {
 
 // Returns true if the NPC had something to say.
 function storyOnTalk(npcId) {
+  if (G.prologue) { toast('Not now! Drive them off first.', '#ff8a7a'); return true; }
   const step = currentStep();
   if (step.type === 'talk' && step.npc === npcId) { completeStep(); return true; }
   const q = SIDE_BY_NPC[npcId];
@@ -508,7 +509,7 @@ function storyOnArrive(planetId) {
 
 // Called every frame: reach targets, activation charging, boss spawns.
 function storyUpdate(dt) {
-  if (G.dialogue) return;
+  if (G.dialogue || G.cine || G.prologue) return;
   const step = currentStep();
   const p = G.player;
   const z = stepZone(step);
@@ -520,9 +521,8 @@ function storyUpdate(dt) {
     if (!alive && zoneAt(p.x, p.y) === z && !G.bossCd) {
       const e = spawnEnemy(step.boss, z, { storyBoss: true, label: `☠ ${ENEMY_TYPES[step.boss].name}`, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
-        banner(`☠ ${e.type.name}`, 'Boss fight!');
         sfx('boss');
-        shakeCamera(14);
+        bossEntrance(e);
       }
     }
   } else if (step.type === 'activate') {

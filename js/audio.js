@@ -1,4 +1,4 @@
-// Sound: every effect and the ambient music are synthesised with the Web Audio API (no files).
+// Sound: short recorded hits (assets/sounds.js) layered over synthesised tones, and music composed on the fly.
 // Browsers only allow audio after the first click or key press, so the context starts lazily.
 
 const AUDIO = { ctx: null, master: null, sfxGain: null, musicGain: null, muted: false, musicOn: true, last: {}, track: null, noise: null };
@@ -11,17 +11,31 @@ function audioCtx() {
   AUDIO.ctx = ctx;
   AUDIO.master = ctx.createGain();
   AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.8;
-  AUDIO.master.connect(ctx.destination);
+  // A compressor glues layered hits together and keeps the peaks safe.
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+  AUDIO.master.connect(comp).connect(ctx.destination);
   AUDIO.sfxGain = ctx.createGain();
   AUDIO.sfxGain.gain.value = 0.5;
   AUDIO.sfxGain.connect(AUDIO.master);
   AUDIO.musicGain = ctx.createGain();
   AUDIO.musicGain.gain.value = 0.32;
-  AUDIO.musicGain.connect(AUDIO.master);
+  // Music passes through a filter that closes while time is slowed.
+  AUDIO.duck = ctx.createBiquadFilter();
+  AUDIO.duck.type = 'lowpass'; AUDIO.duck.frequency.value = 18000;
+  AUDIO.musicGain.connect(AUDIO.duck).connect(AUDIO.master);
+  // A short outdoor echo: decaying noise as the impulse.
+  const ir = ctx.createBuffer(2, ctx.sampleRate * 1.8, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  const rev = ctx.createConvolver(), wet = ctx.createGain(), tone1 = ctx.createBiquadFilter();
+  rev.buffer = ir; wet.gain.value = 0.16; tone1.type = 'lowpass'; tone1.frequency.value = 3800;
+  AUDIO.sfxGain.connect(rev); AUDIO.musicGain.connect(rev);
+  rev.connect(tone1).connect(wet).connect(AUDIO.master);
   const len = ctx.sampleRate;
   AUDIO.noise = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = AUDIO.noise.getChannelData(0);
   for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  startWind(ctx);
   return ctx;
 }
 
@@ -70,19 +84,68 @@ function noise(dur, vol, filterType, f0, f1, when = 0) {
   src.stop(t + dur + 0.02);
 }
 
+// Recorded sounds are stored as mu-law bytes, decoded once on first use.
+const SAMPLES = {};
+function sample(name, vol, rate = 1, when = 0) {
+  const ctx = AUDIO.ctx;
+  let buf = SAMPLES[name];
+  if (!buf) {
+    const raw = atob(SOUND_DATA[name]);
+    buf = SAMPLES[name] = ctx.createBuffer(1, raw.length, 24000);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < raw.length; i++) { const v = raw.charCodeAt(i) / 127.5 - 1; d[i] = Math.sign(v) * (Math.pow(256, Math.abs(v)) - 1) / 255; }
+  }
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf;
+  src.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+  g.gain.value = vol;
+  src.connect(g).connect(AUDIO.sfxGain);
+  src.start(ctx.currentTime + when);
+}
+const oneOf = (...names) => names[Math.floor(Math.random() * names.length)];
+
+// Wind over open ground, swelling slowly; quieter in menus and fights.
+function startWind(ctx) {
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+  src.buffer = AUDIO.noise; src.loop = true;
+  f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = 0.8;
+  g.gain.value = 0.035;
+  lfo.frequency.value = 0.09; depth.gain.value = 0.02;
+  lfo.connect(depth).connect(g.gain);
+  src.connect(f).connect(g).connect(AUDIO.master);
+  src.start(); lfo.start();
+}
+
+// Layers of a hit: recorded crack on top, a pitched body, and a low thump for weight.
 const SFX = {
-  swing: v => noise(0.16, 0.5 * v, 'bandpass', 1800, 500),
-  heavy: v => { noise(0.3, 0.5 * v, 'bandpass', 900, 200); tone('sine', 160, 60, 0.3, 0.3 * v); },
-  hit: v => { noise(0.08, 0.6 * v, 'lowpass', 2500, 400); tone('square', 220, 90, 0.07, 0.12 * v); },
-  crit: v => { noise(0.12, 0.7 * v, 'lowpass', 4000, 500); tone('square', 520, 140, 0.12, 0.18 * v); },
-  kill: v => { tone('triangle', 300, 80, 0.25, 0.3 * v); noise(0.2, 0.3 * v, 'lowpass', 1500, 200); },
-  laser: v => tone('sawtooth', 1400, 280, 0.12, 0.16 * v),
-  elaser: v => tone('square', 700, 200, 0.14, 0.08 * v),
-  rail: v => { tone('sawtooth', 2400, 80, 0.4, 0.22 * v); noise(0.3, 0.3 * v, 'highpass', 3000, 800); },
+  swing: v => { noise(0.17, 0.5 * v, 'bandpass', 700 + Math.random() * 300, 2600); noise(0.1, 0.16 * v, 'highpass', 5000, 2500, 0.03); },
+  finisher: v => { noise(0.42, 0.7 * v, 'bandpass', 420, 2800); tone('sine', 120, 260, 0.32, 0.2 * v); },
+  heavy: v => { noise(0.3, 0.6 * v, 'bandpass', 300, 1200); tone('sine', 160, 60, 0.3, 0.3 * v); },
+  hit: v => { sample(oneOf('flesh1', 'flesh2'), 0.45 * v); tone('sine', 220, 80, 0.08, 0.3 * v); },
+  crit: v => { sample('clang', 0.4 * v, 1.25); tone('sine', 190, 50, 0.16, 0.5 * v); },
+  hitMetal: v => { sample(oneOf('metal1', 'metal2', 'metal3'), 1.0 * v); sample('clang', 0.22 * v, 1.5); tone('sine', 150, 48, 0.12, 0.5 * v); },
+  hitStone: v => { sample(oneOf('stone1', 'stone2'), 0.95 * v, 1.1); tone('sine', 130, 45, 0.13, 0.5 * v); },
+  hitFlesh: v => { sample(oneOf('flesh1', 'flesh2', 'flesh3'), 0.85 * v, 0.85); tone('sine', 170, 50, 0.12, 0.55 * v); },
+  thump: v => { tone('sine', 110, 32, 0.32, 0.9 * v); },
+  parry: v => { sample('clang', 0.8 * v, 1.7); tone('sine', 1900, 1900, 0.35, 0.09 * v); tone('sine', 2850, 2850, 0.28, 0.05 * v); },
+  // Warnings: two quick rising notes for light attacks, a struck gong for heavy ones.
+  tell: v => { tone('triangle', 740, 760, 0.07, 0.2 * v); tone('triangle', 1110, 1140, 0.12, 0.2 * v, 0.07); },
+  tellHeavy: v => { sample('gong', 0.35 * v, 0.62); tone('sawtooth', 90, 210, 0.45, 0.13 * v); },
+  focus: v => { tone('sine', 1300, 160, 0.7, 0.3 * v); sample('field', 0.4 * v, 0.6); tone('triangle', 1568, 1568, 0.5, 0.1 * v); },
+  unfocus: v => tone('sine', 180, 900, 0.22, 0.12 * v),
+  roar: v => { sample('deep', 0.6 * v, 1.5); tone('sawtooth', 95, 48, 1.1, 0.35 * v); tone('sawtooth', 142, 61, 0.9, 0.22 * v); noise(0.9, 0.35 * v, 'bandpass', 700, 180); },
+  land: v => { sample('stone2', 0.7 * v, 0.7); tone('sine', 100, 34, 0.35, 0.8 * v); },
+  fall: v => { noise(3.2, 0.32 * v, 'bandpass', 3000, 300); tone('sine', 900, 90, 3.1, 0.13 * v); },
+  impact: v => { sample('deep', 1.1 * v, 0.8); sample('boom2', 0.7 * v, 0.7); tone('sine', 70, 24, 1.6, 0.9 * v); },
+  step: v => noise(0.05, 0.09 * v, 'lowpass', 900 + Math.random() * 500, 250),
+  kill: v => { sample('boom1', 0.4 * v, 1.35); tone('triangle', 300, 60, 0.28, 0.32 * v); },
+  laser: v => { sample('zap1', 0.42 * v, 1.1); tone('sawtooth', 1200, 240, 0.09, 0.07 * v); },
+  elaser: v => { sample('zapEnemy', 0.26 * v); },
+  rail: v => { sample('zapBig', 0.7 * v); tone('sawtooth', 2400, 80, 0.4, 0.13 * v); tone('sine', 110, 38, 0.3, 0.6 * v); },
   shotgun: v => { noise(0.22, 0.8 * v, 'lowpass', 3000, 300); tone('square', 150, 50, 0.15, 0.2 * v); },
   launch: v => { tone('sine', 300, 900, 0.2, 0.2 * v); noise(0.2, 0.3 * v, 'bandpass', 800, 1800); },
-  boom: v => { noise(0.7, 0.9 * v, 'lowpass', 1200, 60); tone('sine', 90, 30, 0.6, 0.5 * v); },
-  hurt: v => { tone('square', 180, 70, 0.2, 0.22 * v); noise(0.1, 0.3 * v, 'lowpass', 1200, 300); },
+  boom: v => { sample(oneOf('boom1', 'boom2'), 0.85 * v, 0.9); noise(0.5, 0.4 * v, 'lowpass', 1200, 60); tone('sine', 90, 28, 0.6, 0.7 * v); },
+  hurt: v => { sample('flesh3', 0.9 * v, 0.7); tone('sine', 140, 42, 0.28, 0.8 * v); tone('sawtooth', 210, 90, 0.16, 0.1 * v); },
   dash: v => noise(0.22, 0.4 * v, 'highpass', 600, 3000),
   coin: v => { tone('square', 1320, 1320, 0.05, 0.06 * v); tone('square', 1760, 1760, 0.09, 0.06 * v, 0.05); },
   pickup: v => { tone('triangle', 660, 660, 0.08, 0.2 * v); tone('triangle', 990, 990, 0.14, 0.2 * v, 0.08); },
@@ -92,7 +155,7 @@ const SFX = {
   boss: v => { tone('sawtooth', 110, 55, 1.2, 0.3 * v); tone('sawtooth', 165, 82, 1.2, 0.2 * v); },
   warp: v => { tone('sawtooth', 80, 1600, 1.4, 0.2 * v); noise(1.4, 0.3 * v, 'bandpass', 300, 4000); },
   death: v => [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.98, 0.35, 0.2 * v, i * 0.18)),
-  splash: v => { noise(0.35, 0.5 * v, 'lowpass', 2500, 300); noise(0.2, 0.3 * v, 'highpass', 2000, 4000, 0.05); },
+  splash: v => { sample('splash1', 0.5 * v); noise(0.35, 0.5 * v, 'lowpass', 2500, 300); noise(0.2, 0.3 * v, 'highpass', 2000, 4000, 0.05); },
   box: v => [880, 1175, 1568].forEach((f, i) => tone('square', f, f, 0.06, 0.07 * v, i * 0.04)),
   tick: v => tone('square', 1500, 1500, 0.025, 0.05 * v),
   bonus: v => [659, 784, 988, 1319].forEach((f, i) => tone('triangle', f, f, 0.18, 0.15 * v, i * 0.06)),
@@ -134,6 +197,8 @@ const MUSIC_STYLES = {
   boss: { bpm: 146, scale: 'minor', prog: [0, 1, 0, 10], lead: 'square', bass: 'sawtooth', pad: 'sawtooth', drums: 'heavy', density: 0.75, octave: 1, fastBass: true },
   kart: { bpm: 154, scale: 'major', prog: [0, 5, 7, 5], lead: 'square', bass: 'square', pad: 'triangle', drums: 'groove', density: 0.7, octave: 1, fastBass: true },
 };
+MUSIC_STYLES.title = { bpm: 62, scale: 'lydian', prog: [0, 7, 9, 5], lead: 'sine', bass: 'sine', pad: 'sawtooth', drums: 'none', density: 0.3, octave: 2, wide: true };
+MUSIC_STYLES.raid = { bpm: 118, scale: 'minor', prog: [0, 0, 8, 10], lead: 'triangle', bass: 'sawtooth', pad: 'sawtooth', drums: 'toms', density: 0.2, octave: 1, fastBass: true };
 const THEME_MUSIC = {
   outpost: 'calm', ruins: 'adventure', forest: 'adventure', scrap: 'industrial', den: 'industrial',
   snow: 'crystal', lab: 'crystal', ice: 'crystal', jungle: 'tribal', swamp: 'tribal', mushroom: 'tribal',
@@ -226,6 +291,13 @@ function scheduleStep(tr, t) {
   if (bassSteps.includes(step)) musicVoice(st.bass, midiHz(chord - 12), t, sixteenth * (st.fastBass ? 1.8 : 3), 0.16, 900);
   const m = tr.melody[tr.step % 64];
   if (m >= 0) musicVoice(st.lead, midiHz(scaleNote(tr, m) + 12 * st.octave - 12), t, sixteenth * 1.8, st.lead === 'square' || st.lead === 'sawtooth' ? 0.045 : 0.08, tr.filter);
+  // A fight nearby brings the drums forward, whatever the tune.
+  if (G.combatT > 0 && !G.title && st.drums !== 'heavy' && !G.kart) {
+    if ([0, 3, 6, 10].includes(step)) musicDrum('tom', t);
+    if (step % 8 === 0) musicDrum('kick', t);
+    if (step % 2 === 0) musicDrum('hat', t);
+  }
+  if (st.wide && step === 0) for (const iv of [0, 7, 14]) musicVoice('triangle', midiHz(chord + iv) * 1.004, t, sixteenth * 17, 0.045, 900);
   const d = DRUMS[st.drums];
   for (const kind in d) if (d[kind].includes(step)) musicDrum(kind, t);
 }
@@ -265,7 +337,9 @@ function playTrack(key) {
 
 // Which track fits the moment: boss fight > kart > the theme of the sector you are in (calmer at night).
 function wantedTrack() {
+  if (G.title) return `title|${G.planet.id}|`;
   if (!G.running || !G.planet) return null;
+  if (G.prologue) return G.prologue.state === 'cine' ? 'title|haven|n' : 'raid|haven|';
   const p = G.player;
   if (G.enemies.some(e => (e.storyBoss || e.warlord) && dist(e.x, e.y, p.x, p.y) < 900)) return `boss|${G.planet.id}|`;
   if (G.kart) return `kart|${G.planet.id}|`;
@@ -276,6 +350,7 @@ function wantedTrack() {
 
 let musicWant = null, musicWantT = 0;
 function updateMusic(dt) {
+  if (AUDIO.ctx) AUDIO.duck.frequency.setTargetAtTime(G.focusT > 0 || G.slowT > 0.1 ? 420 : 18000, AUDIO.ctx.currentTime, 0.06);
   if (!AUDIO.ctx || !AUDIO.musicOn) return;
   const want = wantedTrack();
   if (!want) return;

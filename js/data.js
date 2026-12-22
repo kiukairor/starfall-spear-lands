@@ -12,9 +12,9 @@ const PLAYER = {
   hpPerLevel: 20,
   regenInOwnedLand: 6, // hp per second
   turnSpeed: 3.2, // radians per second when turning in behind-the-shoulder view
-  dashSpeed: 740,
-  dashTime: 0.16,
-  dashCooldown: 0.9,
+  dashSpeed: 600,
+  dashTime: 0.25,
+  dashCooldown: 0.75,
   invulnTime: 0.5,
   autoAimAngle: 0.9, // radians: melee auto-targets enemies inside this cone
   gunAimAngle: 0.75, // radians: guns lock on to enemies inside this cone
@@ -106,6 +106,8 @@ const ENEMY_TYPES = {
     model: { kind: 'drone', color: '#8a8f96', eye: '#ff4a3a' } },
   scrap_bot: { name: 'Scrap Bot', hp: 34, speed: 115, damage: 8, radius: 15, gold: 5, mass: 1.2, aggro: 380, color: '#9a8a6a', robot: true,
     model: { kind: 'humanoid', robot: true, scale: 0.8, skin: '#8a8070', shirt: '#a08a5a', pants: '#5a5048', eyes: '#ff4a2a', glowEyes: true, weapon: 'pipe' } },
+  breaker: { name: 'Scrap Breaker', hp: 95, speed: 80, damage: 13, radius: 21, gold: 20, mass: 2.7, aggro: 700, color: '#b07a4a', robot: true, label: true,
+    model: { kind: 'humanoid', robot: true, scale: 1.22, bulk: 1.5, skin: '#6a5a4a', shirt: '#b0643a', pants: '#3a3430', eyes: '#ff4a2a', glowEyes: true, weapon: 'hammer' } },
   bio_slime: { name: 'Bio-Slime', hp: 24, speed: 75, damage: 6, radius: 15, gold: 3, mass: 1, aggro: 320, color: '#4affc0', model: { kind: 'slime', color: '#3ad8a0' } },
   cyber_wolf: { name: 'Cyber Wolf', hp: 48, speed: 170, damage: 11, radius: 16, gold: 8, mass: 1.2, aggro: 460, color: '#4a4f58', model: { kind: 'quadruped', color: '#4a4f58', eyes: '#3ab0ff', neon: '#3ab0ff' } },
   syndicate_thug: { name: 'Syndicate Thug', hp: 42, speed: 145, damage: 7, radius: 15, gold: 8, mass: 1, aggro: 430, color: '#2a2a34', steals: 'gold', stealAmount: 22, human: true,

@@ -50,6 +50,10 @@ const G = {
   kart: null, // js/kart.js
   shells: [],
   nearGarage: false,
+  cine: null, // js/cine.js: a camera sequence is playing
+  title: false, // the title screen shows the live world
+  prologue: null, // the opening raid on Haven
+  slowT: 0, slowScale: 1, focusT: 0, counterT: 0, combatT: 0, // js/feel.js
 };
 
 const ZS = WORLD.zoneSize;
@@ -351,6 +355,7 @@ const held = (...keys) => keys.some(k => input.keys.has(k));
 function onKeyPress(k, printed = k) {
   if (k === 'm' || printed === 'm') { toggleMute(); return; }
   if (!G.running) return;
+  if (G.cine) { if (k === 'enter' || k === ' ' || k === 'escape') skipCine(); return; }
   if (G.flight) {
     if (k === 'escape' || k === 'p') togglePause();
     else if (k === 'enter' && !G.paused) skipFlight();
@@ -399,7 +404,8 @@ function onKeyPress(k, printed = k) {
   else if (k === 'h') drinkPotion();
   else if (k === 'f') useGadget();
   else if (k === 't') cycleGadget();
-  else if (k === 'shift') dash();
+  else if (k === 'shift') { if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
+  else if (k === ' ') G.player.bufAtk = FEEL.buffer;
   else if (k === 'c') cycleCamera();
 }
 
@@ -469,14 +475,13 @@ function startGame(prog) {
   R.cam.yaw = -Math.PI / 2;
   R.particles.length = 0;
   R.floaters.length = 0;
+  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.prologue = null; G.lessons = {};
+  if (G.title) closeTitle();
   loadPlanet(prog.planet);
   showScreen('hud');
   showScreen('pause-btn');
   startMusic();
-  if (prog.story.step === 0 && prog.kills === 0) {
-    setTimeout(() => toast('Move with WASD and attack with SPACE. Press C to change the camera.', '#ffe9a8'), 1500);
-    setTimeout(() => toast('Follow the cyan arrow to your next objective. Press E to talk.', '#5ff0ff'), 5500);
-  }
+  if (prog.prologue === 'raid' && prog.story.step === 0 && prog.planet === 'haven') { startPrologue(); return; }
   const step = currentStep();
   if (prog.story.step > 0) toast(`Objective: ${step.text}`, '#5ff0ff');
 }
@@ -489,6 +494,8 @@ function quitToMenu() {
   saveGame();
   G.running = false;
   G.paused = false;
+  G.cine = null; G.prologue = null;
+  document.body.classList.remove('cine');
   hideScreen('pause-screen');
   hideScreen('hud');
   hideScreen('pause-btn');
@@ -647,8 +654,15 @@ function drinkPotion() {
 function dash() {
   const p = G.player;
   if (p.dashCd > 0 || p.depth >= SWIM_DEPTH) return;
-  p.dashX = Math.cos(p.angle);
-  p.dashY = Math.sin(p.angle);
+  // Roll where you are moving; standing still, roll forward.
+  const m = moveIntent(p);
+  const len = Math.hypot(m.x, m.y);
+  p.dashX = len ? m.x / len : Math.cos(p.angle);
+  p.dashY = len ? m.y / len : Math.sin(p.angle);
+  p.dashAt = G.time; p.dashFx = p.x; p.dashFy = p.y;
+  p.atkT = -1; p.fin = false; // a roll cancels a swing
+  G.prog.dashes = (G.prog.dashes || 0) + 1;
+  burst(p.x, p.y, '#cfc4b0', 6, 0.12);
   p.dashT = PLAYER.dashTime;
   p.dashCd = PLAYER.dashCooldown;
   sfx('dash');
@@ -656,7 +670,21 @@ function dash() {
 
 // ---------- Player ----------
 
+// Where the movement keys point, in world directions.
+function moveIntent(p) {
+  const fwd = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0);
+  const side = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
+  if (!fwd && !side) return { x: 0, y: 0 };
+  // Turning in place with A/D still lets you roll sideways.
+  const a = R.cam.mode === 'behind' || STEER === 'turn' ? p.angle : R.cam.yaw;
+  return { x: Math.cos(a) * fwd - Math.sin(a) * side, y: Math.sin(a) * fwd + Math.cos(a) * side };
+}
+
 function attackDuration(w) {
+  const base = baseAttackDuration(w);
+  return G.player.fin && isCombo(w) ? Math.max(0.36, base * FEEL.finisher.slow) : base;
+}
+function baseAttackDuration(w) {
   switch (w.cls) {
     case 'spear': return clamp(w.cooldown * 0.7, 0.14, 0.3);
     case 'blade': case 'daggers': return clamp(w.cooldown * 0.8, 0.15, 0.32);
@@ -791,10 +819,10 @@ function updatePlayer(dt) {
   p.atkCd -= dt;
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
-  if ((held(' ') || AIM.fire) && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
+  if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
-    if (p.atkT > attackDuration(w)) p.atkT = -1;
+    if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; }
     else meleeHits(p, w);
   }
 
@@ -846,17 +874,22 @@ function updateWater(p, zone, dt) {
 function startAttack(p, w) {
   p.atkT = 0;
   p.atkCd = w.cooldown;
+  p.bufAtk = 0;
   p.hitSet.clear();
   p.smashed = false;
   p.swingId = (p.swingId || 0) + 1;
   if (G.grabbed) useGrabbed();
   if (isRanged(w)) { fireGun(p, w); return; }
   autoAim(p, w);
+  beginCombo(p, w);
+  if (p.fin) p.atkCd = Math.max(w.cooldown * 1.3, attackDuration(w) + 0.05);
   if (w.cls === 'daggers') p.hand ^= 1;
-  sfx(w.cls === 'hammer' ? 'heavy' : 'swing');
+  sfx(p.fin ? 'finisher' : w.cls === 'hammer' ? 'heavy' : 'swing', 0.8 + p.combo * 0.12);
 }
 
 function meleeHits(p, w) {
+  deflectShots(p, w);
+  if (p.fin) return finisherHits(p, w);
   if (w.cls === 'spear') return checkSpearHits(p, w);
   const t = attackPhase(p, w);
   const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
@@ -870,9 +903,14 @@ function meleeHits(p, w) {
       if (d < w.aoe + e.r) damageEnemy(e, w, (e.x - p.x) / (dist(p.x, p.y, e.x, e.y) || 1), (e.y - p.y) / (dist(p.x, p.y, e.x, e.y) || 1));
     }
     R.rings.push({ x: cx, y: cy, r: 0, max: w.aoe, life: 0.35, color: w.glow });
-    burst(cx, cy, w.glow, 16, 0.2);
-    shakeCamera(10);
+    burst(cx, cy, '#b8a890', 18, 0.2);
+    sparks(cx, cy, w.glow || '#ffd08a', 26, 0.4, 0, 0, 1.3);
+    scorch(cx, cy, w.aoe * 0.8);
+    shockwave(cx, cy, 0.6);
+    flashLight(cx, cy, w.glow || '#ffd08a', 5);
+    shakeCamera(14);
     sfx('boom');
+    sfx('thump');
     return;
   }
   // Arc swing: hit everyone in the cone during the middle of the swing.
@@ -911,6 +949,8 @@ function fireGun(p, w) {
   const aimSpread = currentSpread(p, w);
   addRecoilHeat(w);
   p.recoil = 1;
+  kickCamera(-Math.cos(p.angle), -Math.sin(p.angle), w.kind === 'shotgun' || w.kind === 'rail' || w.kind === 'launcher' ? 0.28 : w.kind === 'rifle' ? 0.18 : 0.05);
+  flashLight(p.x + Math.cos(p.angle) * 40, p.y + Math.sin(p.angle) * 40, w.color, 2.6);
   const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
   // Muzzle: in front of the right hand.
   const mx = p.x + cos * 34 - sin * 9, my = p.y + sin * 34 + cos * 9;
@@ -954,7 +994,11 @@ function explode(x, y, radius, w, color) {
   burst(x, y, color, 26, 0.6);
   burst(x, y, '#ffffff', 8, 0.6);
   R.flashes.push({ x, y, life: 0.12, color, big: true });
-  shakeCamera(9);
+  sparks(x, y, color, 34, 0.7, 0, 0, 1.5);
+  scorch(x, y, radius * 0.75);
+  shockwave(x, y, 0.8);
+  flashLight(x, y, color, 8);
+  shakeCamera(15);
   sfx('boom');
 }
 
@@ -1023,7 +1067,7 @@ function updateShots(dt) {
 
 function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
-  if (p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping) return false;
+  if (p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
   if (bonusActive('star')) return false;
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
   if (G.shieldT > 0) {
@@ -1038,9 +1082,12 @@ function hurtPlayer(dmg, fromX, fromY) {
   const d = dist(fromX, fromY, p.x, p.y) || 1;
   p.kbx += ((p.x - fromX) / d) * 260;
   p.kby += ((p.y - fromY) / d) * 260;
-  shakeCamera(8);
+  shakeCamera(12);
+  kickCamera((p.x - fromX) / d, (p.y - fromY) / d, 0.35);
+  stopTime(0.07);
+  R.punch = 1;
   floater(p.x, p.y, `-${dmg}`, '#ff5a4a');
-  burst(p.x, p.y, '#d8352a', 8);
+  sparks(p.x, p.y, '#ff6a5a', 10, 1.2, (p.x - fromX) / d, (p.y - fromY) / d, 1);
   hurtFlash();
   sfx('hurt');
   if (p.hp <= 0) playerDied();
@@ -1183,17 +1230,28 @@ function updateBoss(e, dt, dx, dy, d) {
   const B = e.type.boss;
   const Rg = e.type.ranged;
   if (e.chargeT > 0) return;
-  e.bossT -= dt * (e.hp < e.maxHp / 2 ? 1.35 : 1);
-  if (e.bossT > 0) return;
+  if (!e.enraged && e.hp < e.maxHp / 2) { enrage(e); return; }
+  e.bossT -= dt * (e.enraged ? 1.45 : 1);
+  if (e.bossT > 0 || e.windT > 0 || e.strikeT > 0 || e.recT > 0) return;
   e.bossT = B.every * rand(0.85, 1.15);
   const move = B.moves[e.moveI++ % B.moves.length];
-  const a = Math.atan2(dy, dx);
+  beginCast(e, move, Math.atan2(dy, dx));
+}
+
+// The move itself, once its warning is over (see beginCast in js/feel.js). a: the direction it committed to.
+function bossMove(e, move, a) {
+  const B = e.type.boss, Rg = e.type.ranged;
   e.atkAnim = 0.35;
   if (move === 'volley') {
-    for (let i = 0; i < 7; i++) enemyShot(e, a + (i / 6 - 0.5) * 0.9, Rg);
+    const n = e.enraged ? 9 : 7;
+    for (let i = 0; i < n; i++) enemyShot(e, a + (i / (n - 1) - 0.5) * 0.95, Rg);
+    flashLight(e.x, e.y, Rg.color, 6);
     sfx('laser');
   } else if (move === 'nova') {
     for (let i = 0; i < 16; i++) enemyShot(e, (i / 16) * TAU + e.seed, Rg, 0.8);
+    if (e.enraged) for (let i = 0; i < 16; i++) enemyShot(e, ((i + 0.5) / 16) * TAU + e.seed, Rg, 0.5);
+    shockwave(e.x, e.y, 0.8);
+    flashLight(e.x, e.y, Rg.color, 8);
     sfx('boom', 0.6);
   } else if (move === 'slam') {
     const p = G.player;
@@ -1201,8 +1259,9 @@ function updateBoss(e, dt, dx, dy, d) {
     sfx('charge');
   } else if (move === 'charge') {
     e.chargeT = 0.8;
-    e.chargeX = dx / d; e.chargeY = dy / d;
-    floater(e.x, e.y, '!!', '#ff6a5a', 3);
+    e.chargeX = Math.cos(a); e.chargeY = Math.sin(a);
+    e.ramHit = false;
+    sfx('roar', 0.5);
   } else if (move === 'summon' && B.minion) {
     const z = ZONE_BY_ID[e.zone];
     for (let i = 0; i < 3; i++) spawnEnemy(B.minion, z, {}, { x: e.x, y: e.y });
@@ -1223,11 +1282,18 @@ function updateTelegraphs(dt) {
   const p = G.player;
   for (const t of G.telegraphs) {
     t.t -= dt;
+    if (t.owner) { if (t.owner.dead) t.t = 0; continue; } // drawn only: the boss does the damage
     if (t.t <= 0) {
+      if (G.time - (p.dashAt ?? -9) < 0.32 && dist(p.dashFx, p.dashFy, t.x, t.y) < t.r) perfectDodge();
       if (dist(p.x, p.y, t.x, t.y) < t.r + p.r) hurtPlayer(t.damage, t.x, t.y);
       R.rings.push({ x: t.x, y: t.y, r: 0, max: t.r, life: 0.3, color: '#ff6a3a' });
-      burst(t.x, t.y, '#ff8a3a', 20, 0.3);
-      shakeCamera(10);
+      burst(t.x, t.y, '#b8a890', 24, 0.3);
+      sparks(t.x, t.y, '#ff9a5a', 34, 0.4, 0, 0, 1.6);
+      scorch(t.x, t.y, t.r * 0.9);
+      shockwave(t.x, t.y, 0.9);
+      flashLight(t.x, t.y, '#ff8a4a', 7);
+      shakeCamera(17);
+      sfx('thump');
       sfx('boom');
     }
   }
@@ -1258,10 +1324,21 @@ function updateEnemy(e, dt) {
   const playerHere = zoneAt(p.x, p.y) === z;
   let move = { mx: 0, my: 0 };
 
+  let busy = null;
   if (e.stunT > 0) {
     e.stunT -= dt;
+    e.windT = 0;
+  } else if (updateCast(e, dt) || (busy = enemyStrike(e, dt, dx, dy, d))) {
+    if (busy) move = busy;
   } else if (e.chargeT > 0) {
     e.chargeT -= dt;
+    if (e.chargeT <= 0) e.recT = RESTS.charge;
+    // The charge runs you over unless you roll out of its lane.
+    if (!e.ramHit && d < e.r + p.r + 12) {
+      e.ramHit = true;
+      if (G.time - (p.dashAt ?? -9) < 0.32) perfectDodge();
+      else hurtPlayer(Math.round(e.damage * 1.3), e.x, e.y);
+    }
     move = { mx: e.chargeX * 3.2, my: e.chargeY * 3.2 };
     if (Math.random() < 0.5) puff(e.x, e.y, '#bbbbbb', 0.3);
   } else if (e.carryWeapon) {
@@ -1289,7 +1366,12 @@ function updateEnemy(e, dt) {
       else if (d < Rg.range * 0.5) move = { mx: -dx / d, my: -dy / d };
       else move = { mx: (-dy / d) * e.strafe * 0.6, my: (dx / d) * e.strafe * 0.6 };
       e.shootT -= dt;
+      if (e.shootT < 0.38 && d < Rg.range && !e.aimed) {
+        e.aimed = true; // a glint at the muzzle before every shot
+        R.flashes.push({ x: e.x + Math.cos(e.face) * 14, y: e.y + Math.sin(e.face) * 14, life: 0.3, color: Rg.color, h: Math.min(2.2, 1.0 + (t.fly || 0)), follow: e, size: 1.1 });
+      }
       if (e.shootT <= 0 && d < Rg.range) {
+        e.aimed = false;
         e.shootT = Rg.cooldown * rand(0.8, 1.2);
         e.atkAnim = 0.25;
         enemyShot(e, Math.atan2(dy, dx), Rg);
@@ -1314,7 +1396,7 @@ function updateEnemy(e, dt) {
   }
 
   if (move.mx || move.my) e.face = lerpAngle(e.face, Math.atan2(move.my, move.mx), 1 - Math.pow(0.001, dt));
-  if ((playerHere || e.storyBoss) && d < t.aggro && !e.fleeT && !e.carryWeapon && !e.chargeT) e.face = Math.atan2(dy, dx);
+  if ((playerHere || e.storyBoss) && d < t.aggro && !e.fleeT && !e.carryWeapon && !(e.chargeT > 0) && !(e.windT > 0) && !(e.strikeT > 0) && !(e.recT > 0) && !(e.stagT > 0) && !e.cast) e.face = lerpAngle(e.face, Math.atan2(dy, dx), 1 - Math.pow(0.0005, dt));
   e.x += (move.mx * speed + e.kbx) * dt;
   e.y += (move.my * speed + e.kby) * dt;
   const damp = Math.pow(0.002, dt);
@@ -1322,17 +1404,6 @@ function updateEnemy(e, dt) {
   if (!t.fly) resolveCollision(e);
   e.x = clamp(e.x, z.x0 + e.r, z.x0 + ZS - e.r);
   e.y = clamp(e.y, z.y0 + e.r, z.y0 + ZS - e.r);
-
-  const canHit = !e.fleeT && !e.carryWeapon && e.stunT <= 0;
-  if (canHit && d < e.r + p.r + 4 && e.atkCd <= 0) {
-    e.atkCd = 0.9;
-    e.atkAnim = 0.25;
-    if (hurtPlayer(e.damage, e.x, e.y)) {
-      if (t.lifesteal) e.hp = Math.min(e.maxHp, e.hp + e.damage * t.lifesteal);
-      if (t.steals === 'gold') stealGold(e);
-      if (t.steals === 'weapon') stealWeapon(e);
-    }
-  }
 }
 
 function stealGold(e) {
@@ -1385,13 +1456,16 @@ function separateEnemies() {
 }
 
 function damageEnemy(e, w, dirX, dirY, melee = false) {
-  const crit = Math.random() < 0.1;
+  if (e.dead || (G.cine && !G.cine.title)) return;
+  const counter = melee && G.counterT > 0;
+  if (counter) G.counterT = 0;
+  const crit = counter || Math.random() < 0.1;
   const night = isNight();
   const bonus = 1 + (w.dayBonus && !night ? w.dayBonus : 0) + (w.nightBonus && night ? w.nightBonus : 0);
   const own = w.grabbedFrom && w.grabbedFrom === e.type.id ? 1.5 : 1; // their own weapon hurts them more
   const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (crit ? 2 : 1) * rand(0.9, 1.1));
   e.hp -= dmg;
-  e.hurtT = 0.1;
+  e.hurtT = 0.07;
   const kb = e.type.boss ? 0.25 : 1;
   e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
   e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
@@ -1399,11 +1473,10 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   if (w.slow) e.slowT = w.slow;
   if (w.stun && !e.type.boss) e.stunT = w.stun;
   if (w.lifesteal) G.player.hp = Math.min(maxHp(), G.player.hp + dmg * w.lifesteal);
-  floater(e.x, e.y, crit ? `${dmg}!` : `${dmg}`, crit ? '#ffd54a' : '#ffffff', 1.8 + (e.type.fly || 0));
-  burst(e.x, e.y, e.type.robot ? '#ffd27a' : e.type.color, 6, 1 + (e.type.fly || 0));
-  if (melee) { G.hitStop = Math.max(G.hitStop, crit ? 0.06 : 0.035); shakeCamera(crit ? 6 : 3); }
-  sfx(crit ? 'crit' : 'hit', 0.7);
-  if (e.hp <= 0) killEnemy(e);
+  floater(e.x, e.y, `${dmg}`, crit ? '#ffd54a' : w.finisher ? '#bff4ff' : '#ffffff', 1.8 + (e.type.fly || 0), crit ? 'crit' : w.finisher ? 'big' : 'hit');
+  staggerEnemy(e, w, crit, melee);
+  impactFeedback(e, w, dirX, dirY, crit, melee, e.hp <= 0);
+  if (e.hp <= 0) killEnemy(e, dirX, dirY);
 }
 
 function dropGold(x, y, gold) {
@@ -1415,8 +1488,9 @@ function dropGold(x, y, gold) {
   }
 }
 
-function killEnemy(e) {
+function killEnemy(e, dirX = 0, dirY = 0) {
   if (e.dead) return;
+  killFeedback(e, dirX, dirY);
   e.dead = true;
   const prog = G.prog;
   const z = ZONE_BY_ID[e.zone];
@@ -1562,7 +1636,7 @@ function updateProjectiles(dt) {
     pr.y += pr.vy * dt;
     pr.life -= dt;
     const z = zoneAt(pr.x, pr.y);
-    if (G.prog.owned[z.id] && !(G.raid && G.raid.zone === z)) { pr.life = 0; continue; }
+    if (G.prog.owned[z.id] && !(G.raid && G.raid.zone === z) && !G.prologue) { pr.life = 0; continue; }
     if (dist(pr.x, pr.y, p.x, p.y) < p.r + pr.r) {
       pr.life = 0;
       if (hurtPlayer(pr.damage, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1)) {
@@ -1646,7 +1720,8 @@ function updateZoneTracking() {
   const z = zoneAt(p.x, p.y);
   if (z !== G.currentZone) {
     G.currentZone = z;
-    if (z.outpost) banner(z.name, 'Outpost · safe zone');
+    if (G.prologue) { /* the opening has its own titles */ }
+    else if (z.outpost) banner(z.name, 'Outpost · safe zone');
     else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
     else banner(z.name, `Tier ${z.tier} · Defeat ${z.killsToConquer - (G.prog.zoneKills[z.id] || 0)} more enemies to secure it`);
   }
@@ -1695,14 +1770,17 @@ function update(dt) {
   updateRoulette(dt);
   // Time Freeze: the world stands still (enemies, their shots, spawns, raids, the clock) but you don't.
   const frozen = timeFrozen();
+  const edt = dt * enemyTime(); // enemies and their shots crawl after a perfect dodge
   if (!frozen) updateDayNight(dt);
+  updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
+  updatePrologue(dt);
   storyUpdate(dt);
   if (!frozen) {
     updateRaids(dt);
     updateSpawning(dt);
-    for (const e of G.enemies) if (!e.dead) updateEnemy(e, dt);
+    for (const e of G.enemies) if (!e.dead) updateEnemy(e, edt);
     separateEnemies();
   }
   G.enemies = G.enemies.filter(e => !e.dead);
@@ -1710,8 +1788,8 @@ function update(dt) {
   updateShells(dt);
   updateBoxes(dt);
   if (!frozen) {
-    updateTelegraphs(dt);
-    updateProjectiles(dt);
+    updateTelegraphs(edt);
+    updateProjectiles(edt);
   }
   updatePickups(dt);
   updateIncome(dt);
@@ -1724,7 +1802,11 @@ let lastFrame = 0;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
   lastFrame = ts;
-  if (G.running && G.flight) {
+  R.realDt = dt;
+  if (G.title) {
+    renderTitle(dt);
+    updateMusic(dt);
+  } else if (G.running && G.flight) {
     if (!G.paused) updateFlight(dt);
     renderFlight();
     updatePauseButton();
@@ -1733,10 +1815,11 @@ function frame(ts) {
     const frozen = G.paused || G.dialogue || G.warping;
     if (!frozen) {
       // Hit-stop: freeze the action for a few frames on strong hits.
-      if (G.hitStop > 0) G.hitStop -= dt;
-      else update(dt);
+      if (G.cine && G.cine.hold) { updateCine(dt); holdScene(dt); }
+      else if (G.hitStop > 0) G.hitStop -= dt;
+      else update(gameDt(dt));
     }
-    render3d(frozen ? 0 : dt);
+    render3d(frozen ? 0 : gameScale(dt));
     updateHud();
     updateMusic(dt);
   }

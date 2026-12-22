@@ -3,11 +3,13 @@
 // (names, health bars, damage numbers, quest beacon and arrow).
 
 const CAMERA_MODES = {
-  angled: { pitch: 0.8, dist: 12, label: 'Angled view' },
+  action: { pitch: 0.33, dist: 8.6, label: 'Action view' },
+  angled: { pitch: 0.8, dist: 12, label: 'High view' },
   top: { pitch: 1.32, dist: 24, label: 'Top-down view' },
   behind: { pitch: 0.3, dist: 6, label: 'Behind-the-shoulder view' },
 };
-const CAMERA_ORDER = ['angled', 'top', 'behind'];
+const CAMERA_ORDER = ['action', 'behind', 'angled', 'top'];
+const CAMERA_FOV = 56;
 const MAX_PARTICLES = 1200;
 
 const R = {
@@ -17,15 +19,14 @@ const R = {
   views: new Map(),
   hero: null, heroKey: '', weapon: null, weapon2: null, weaponId: '', aria: null, droneView: null,
   corpses: [], dt: 0, npcHv: 0, terminals: {}, borders: {}, ship: null, shipKey: '', npcViews: [], pylons: null, pylonKey: '', beacon: null,
-  sky: null, skyBodies: null,
+  sky: null,
   overlay: null, octx: null,
   particles: [], particleMesh: null,
-  floaters: [], rings: [], flashes: [], slashes: [], swingSeen: 0,
+  floaters: [], rings: [], flashes: [], swingSeen: 0,
   fx: null,
   weather: null, weatherKind: null, weatherOpacity: 0,
-  stars: null,
-  cam: { mode: 'angled', yaw: -Math.PI / 2, zoom: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false },
-  shake: 0,
+  cam: { mode: 'action', yaw: -Math.PI / 2, zoom: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false, frame: { x: 0, z: 0, big: 0 } },
+  shake: 0, kick: { x: 0, z: 0 }, zoomPunch: 0, realDt: 0.016,
   skyColor: new THREE.Color('#bfe3ff'),
   skyTop: new THREE.Color('#4a8ad8'),
 };
@@ -51,7 +52,7 @@ function initRenderer() {
   R.scene = new THREE.Scene();
   R.scene.background = R.skyColor.clone();
   R.scene.fog = new THREE.Fog(R.skyColor.getHex(), 30, 90);
-  R.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
+  R.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 900);
 
   R.hemi = new THREE.HemisphereLight(0xffffff, 0x4a5a3a, 0.75);
   R.scene.add(R.hemi);
@@ -68,7 +69,6 @@ function initRenderer() {
   buildSky();
   buildParticles();
   buildWeather();
-  buildStars();
   R.fx = new THREE.Group();
   R.scene.add(R.fx);
   R.beacon = makeBeacon();
@@ -79,6 +79,7 @@ function initRenderer() {
   R.overlay = document.getElementById('overlay');
   R.octx = R.overlay.getContext('2d');
   initGfx();
+  initFeel();
 }
 
 function resizeRenderer() {
@@ -121,12 +122,11 @@ function buildWorld(planet) {
   buildDecor();
   buildGrass();
   buildNpcs();
-  buildSkyBodies(planet);
+  buildLandmark(planet);
+  applyLook(planet);
+  R.lookFresh = true;
   R.weatherKind = null;
   R.weatherOpacity = 0;
-  const theme = THEMES[G.zones[0].theme];
-  R.skyColor.set(theme.fog);
-  R.skyTop.set(planet.alwaysNight ? planet.sky.night : planet.sky.top);
 }
 
 function buildTerrain(planet) {
@@ -138,22 +138,27 @@ function buildTerrain(planet) {
   buildEdgeLand(planet, W, H);
   const rnd = seededRandom(planet.id.length * 131);
   // Craggy mountains: a sculpted cone, rock at the bottom fading to lighter stone (or snow) at the top.
-  const mg = track(raggedCone(1, 1, 0.22, planet.id.length));
+  const mg = track(ridgedPeak(planet.id.length));
   const mpos = mg.attributes.position, mcol = new Float32Array(mpos.count * 3);
-  const low = new THREE.Color(shadeHex(outside.ground, -0.55)), high = new THREE.Color(planet.id === 'glacius' ? '#e8eef4' : shadeHex(outside.ground, -0.1));
+  const low = new THREE.Color(shadeHex(outside.ground, -0.45)).lerp(new THREE.Color('#5a544c'), 0.35), rockLow = new THREE.Color(shadeHex(outside.ground, -0.6)).lerp(new THREE.Color('#4a4038'), 0.6);
+  const high = new THREE.Color(planet.id === 'glacius' ? '#e8eef4' : shadeHex(outside.ground, 0.1)).lerp(new THREE.Color('#b8ac9a'), planet.id === 'glacius' ? 0 : 0.6);
   for (let i = 0; i < mpos.count; i++) {
-    tmpColor.copy(low).lerp(high, Math.max(0, Math.min(1, (mpos.getY(i) + 0.5) * 1.1)) ** 1.6);
+    const up = mg.attributes.normal.getY(i), t = mpos.getY(i) + 0.5;
+    // Ground colour on ledges, bare rock on the faces, pale summits.
+    tmpColor.copy(low).lerp(lookC.copy(rockLow), clamp((0.62 - up) * 4, 0, 1)).lerp(high, clamp((t - 0.55) * 2.6 + (up - 0.5), 0, 1) * (planet.id === 'glacius' ? 1 : 0.7));
     mcol.set([tmpColor.r, tmpColor.g, tmpColor.b], i * 3);
   }
   mg.setAttribute('color', new THREE.BufferAttribute(mcol, 3));
-  const mountains = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 70);
+  const mountains = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: false }), 70);
   // Each mountain sits fully outside the playable square (plus a margin for the camera).
   const halfDiag = Math.hypot(W, H) / 2;
   for (let i = 0; i < 70; i++) {
     const a = (i / 70) * TAU;
     const s = 14 + rnd() * 22;
-    const sx = s * (0.8 + rnd() * 0.6), sy = s * (0.9 + rnd());
-    const r = halfDiag + Math.max(sx, s) + 14 + rnd() * 25;
+    // Low in the north, where the landmark stands; higher everywhere else.
+    const north = Math.max(0, -Math.sin(a)) ** 3;
+    const sx = s * (0.8 + rnd() * 0.6), sy = s * (0.5 + rnd() * 0.6) * (1 - 0.6 * north);
+    const r = halfDiag + Math.max(sx, s) + 24 + rnd() * 30;
     dummy.scale.set(sx, sy, s);
     const mx = W / 2 + Math.cos(a) * r, mz = H / 2 + Math.sin(a) * r;
     dummy.position.set(mx, sy / 2 - 1 + edgeHeight(mx, mz, W, H) * 0.85, mz);
@@ -214,8 +219,8 @@ function buildTerrain(planet) {
     const borderMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
     const edge = new THREE.Group();
     // Only between sectors: the outer edge of the map ends in hills and a tree line instead.
-    const sides = [[0, -size / 2 + 0.1, size, 0.16, z.row > 0], [0, size / 2 - 0.1, size, 0.16, z.row < WORLD.rows - 1],
-      [-size / 2 + 0.1, 0, 0.16, size, z.col > 0], [size / 2 - 0.1, 0, 0.16, size, z.col < WORLD.cols - 1]];
+    const sides = [[0, -size / 2 + 0.1, size, 0.07, z.row > 0], [0, size / 2 - 0.1, size, 0.07, z.row < WORLD.rows - 1],
+      [-size / 2 + 0.1, 0, 0.07, size, z.col > 0], [size / 2 - 0.1, 0, 0.07, size, z.col < WORLD.cols - 1]];
     for (const [x, zz, w, d, inner] of sides) {
       if (!inner) continue;
       const m = new THREE.Mesh(box(w, 0.04, d), borderMat);
@@ -234,7 +239,7 @@ function edgeHeight(x, z, W, H) {
   const d = Math.hypot(dx, dz);
   if (d <= 0) return -0.08;
   const n = Math.sin(x * 0.071 + 1.3) * Math.cos(z * 0.063) * 0.5 + Math.sin(x * 0.17 + z * 0.11) * 0.25 + Math.sin(x * 0.031 - z * 0.043) * 0.5;
-  const rise = Math.pow(Math.max(0, d - 1.5) / 40, 1.5) * 16; // gentle at first, then steeper
+  const rise = 8.5 * (1 - Math.exp(-Math.pow(Math.max(0, d - 1.5) / 42, 1.6))); // low hills, so the horizon stays open
   return rise * (0.8 + 0.35 * n) + Math.min(1, d / 6) * (0.35 + 0.3 * n);
 }
 
@@ -256,8 +261,8 @@ function buildEdgeLand(planet, W, H) {
     c.set(th.ground).lerp(tmpColor.set(th.ground2), 0.5 + 0.5 * Math.sin(x * 0.3 + z * 0.27));
     rockC.set(shadeHex(th.ground, -0.35)).lerp(tmpColor.set('#6a645a'), 0.45);
     high.set(snowy ? '#e8eef4' : shadeHex(th.ground, -0.15));
-    c.lerp(rockC, clamp((h - 1.5) / 7, 0, 1));
-    c.lerp(high, clamp((h - 12) / 14, 0, 1) * (snowy ? 1 : 0.5));
+    c.lerp(rockC, clamp((h - 2) / 9, 0, 1) * 0.7);
+    c.lerp(high, clamp((h - 5) / 6, 0, 1) * (snowy ? 1 : 0.5));
     colors.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -313,6 +318,7 @@ function buildDecor() {
     const def = DECOR_DEFS[kind];
     const items = byKind[kind];
     for (const p of def.parts) {
+      if (def.tall || def.shadow !== false) patchOccluder(p.material);
       const im = new THREE.InstancedMesh(p.geometry, p.material, items.length);
       items.forEach((d, i) => {
         dummy.position.set(d.x / PX, d.h || 0, d.y / PX);
@@ -349,83 +355,6 @@ function buildNpcs() {
   }
 }
 
-// Sky dome: a gradient from the horizon (fog colour) to the top colour, with the sun and drifting clouds.
-const SKY_SHADER = {
-  vertex: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragment: `uniform vec3 top, horizon, sunColor, sunDir; uniform float night, time, cover;
-    varying vec3 vDir;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-    float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; } return v; }
-    void main() {
-      vec3 d = normalize(vDir);
-      float h = d.y;
-      vec3 col = mix(horizon, top, pow(clamp(h, 0.0, 1.0), 0.5));
-      col = mix(col, horizon * 0.8, smoothstep(0.0, -0.3, h));
-      float sd = max(dot(d, sunDir), 0.0);
-      col += sunColor * (pow(sd, 700.0) * 8.0 + pow(sd, 10.0) * 0.35) * (1.0 - night);
-      if (h > 0.0) {
-        vec2 uv = d.xz / (h + 0.15) * 1.4 + vec2(time * 0.006, time * 0.003);
-        float n = fbm(uv);
-        float c = smoothstep(0.62 - cover * 0.3, 0.92, n) * smoothstep(0.0, 0.2, h);
-        vec3 lit = mix(vec3(1.0, 0.98, 0.95), horizon, 0.3) * (1.0 - night * 0.88) + sunColor * pow(sd, 6.0) * 0.4 * (1.0 - night);
-        vec3 cloud = lit * (0.62 + 0.45 * smoothstep(0.5, 1.0, n));
-        col = mix(col, cloud, c * 0.9);
-      }
-      gl_FragColor = vec4(col, 1.0);
-      #include <tonemapping_fragment>
-      #include <encodings_fragment>
-    }`,
-};
-
-function buildSky() {
-  const g = new THREE.SphereGeometry(600, 48, 24);
-  R.skyUniforms = {
-    top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunColor: { value: new THREE.Color('#fff2d8') },
-    sunDir: { value: new THREE.Vector3(0.6, 0.55, 0.4).normalize() }, night: { value: 0 }, time: { value: 0 }, cover: { value: 0.5 },
-  };
-  R.sky = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex, fragmentShader: SKY_SHADER.fragment,
-    side: THREE.BackSide, depthWrite: false, fog: false }));
-  R.sky.renderOrder = -2;
-  R.sky.frustumCulled = false;
-  R.scene.add(R.sky);
-}
-
-function paintSky(top, horizon, night = 0) {
-  const u = R.skyUniforms;
-  u.top.value.copy(top);
-  u.horizon.value.copy(horizon);
-  u.night.value = night;
-  u.time.value = GFX.clock;
-  u.cover.value = G.planet && G.planet.sky.clouds !== undefined ? G.planet.sky.clouds : 0.5;
-  if (R.sun) u.sunDir.value.copy(R.sun.position).sub(R.sun.target.position).normalize();
-}
-
-// Moons, planets and rings hanging in the sky; they follow the camera so they look infinitely far.
-function buildSkyBodies(planet) {
-  if (R.skyBodies) R.scene.remove(R.skyBodies);
-  R.skyBodies = new THREE.Group();
-  for (const b of planet.sky.bodies) {
-    const d = new THREE.Vector3(...b.dir).normalize().multiplyScalar(520);
-    const body = new THREE.Mesh(sphere(b.size, 24, 16), new THREE.MeshBasicMaterial({ color: b.color, fog: false }));
-    body.position.copy(d);
-    R.skyBodies.add(body);
-    const halo = glow(b.color, b.size * 4.2, d.x, d.y, d.z, R.skyBodies, 0.35);
-    halo.material.fog = false;
-    if (b.ring) {
-      const ring = new THREE.Mesh(geo(`skyring${b.size}`, () => new THREE.RingGeometry(b.size * 1.4, b.size * 2.1, 48)),
-        new THREE.MeshBasicMaterial({ color: b.ring, side: THREE.DoubleSide, transparent: true, opacity: 0.55, fog: false }));
-      ring.position.copy(d);
-      ring.lookAt(0, 0, 0);
-      ring.rotateX(1.1);
-      R.skyBodies.add(ring);
-    }
-  }
-  R.skyBodies.renderOrder = -1;
-  R.scene.add(R.skyBodies);
-}
-
 function buildParticles() {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX_PARTICLES);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -449,22 +378,6 @@ function buildWeather() {
   R.weather = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.14, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
   R.weather.frustumCulled = false;
   R.scene.add(R.weather);
-}
-
-function buildStars() {
-  const n = 1200;
-  const pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const a = rand(0, TAU), e = rand(0.05, 1.5);
-    pos[i * 3] = Math.cos(a) * Math.cos(e) * 500;
-    pos[i * 3 + 1] = Math.sin(e) * 500;
-    pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 500;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  R.stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, color: 0xffffff, transparent: true, opacity: 0, fog: false, depthWrite: false, sizeAttenuation: true }));
-  R.stars.frustumCulled = false;
-  R.scene.add(R.stars);
 }
 
 // A tall light beam that marks the current objective.
@@ -498,8 +411,10 @@ function puff(x, y, color, h = 0.3) {
   R.particles.push({ x: x / PX + rand(-0.2, 0.2), y: h, z: y / PX + rand(-0.2, 0.2), vx: 0, vy: 1.2, vz: 0, life: 0.45, max: 0.45, size: 0.12, color: new THREE.Color(color), grav: 0 });
 }
 
-function floater(x, y, text, color, h = 2.2) {
-  R.floaters.push({ x: x / PX, y: h, z: y / PX, text, color, life: 0.9 });
+// kind: 'hit', 'big' and 'crit' are damage numbers that pop and arc; 'word' is a large call-out.
+function floater(x, y, text, color, h = 2.2, kind = '') {
+  const drift = kind && kind !== 'word' ? rand(-1.1, 1.1) : 0;
+  R.floaters.push({ x: x / PX, y: h, z: y / PX, vx: drift, text, color, kind, life: 0.9, age: 0 });
 }
 
 function shakeCamera(amount) { R.shake = Math.max(R.shake, amount); }
@@ -527,22 +442,68 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
-const KART_CAMERA = { pitch: 0.5, dist: 9 };
+const KART_CAMERA = { pitch: 0.3, dist: 7.4 };
+
+// Camera follow: while you walk, the view slowly swings round to where you are heading. Pause menu setting.
+const FOLLOW_KEY = 'starfall.follow';
+let CAMERA_FOLLOW = localStorage.getItem(FOLLOW_KEY) !== 'off';
+function toggleFollow() {
+  CAMERA_FOLLOW = !CAMERA_FOLLOW;
+  localStorage.setItem(FOLLOW_KEY, CAMERA_FOLLOW ? 'on' : 'off');
+  return CAMERA_FOLLOW;
+}
+
+// A push of the camera along a direction on the ground (metres), used for hits, recoil and landings.
+function kickCamera(dx, dz, amount) {
+  const k = R.kick;
+  k.x += dx * amount; k.z += dz * amount;
+  const l = Math.hypot(k.x, k.z);
+  if (l > 0.7) { k.x *= 0.7 / l; k.z *= 0.7 / l; }
+}
+
+// Smooth pseudo-random wobble for shakes: reads as weight, not as jitter.
+const wobble = (t, s) => Math.sin(t * 37 + s) * 0.5 + Math.sin(t * 61 + s * 2.3) * 0.3 + Math.sin(t * 97 + s * 4.1) * 0.2;
 
 function updateCamera(dt) {
+  if (G.cine) { cineCamera(dt); return; }
   const p = G.player, c = R.cam;
   const m = G.kart && c.mode !== 'top' ? KART_CAMERA : CAMERA_MODES[c.mode];
+  const low = c.mode === 'behind' || c.mode === 'action' || !!G.kart;
   // In behind view and while driving, the camera swings round behind the hero.
   if (c.mode === 'behind' || (G.kart && c.mode !== 'top')) c.yaw = lerpAngle(c.yaw, p.angle, 1 - Math.pow(G.kart ? 0.02 : 0.003, dt));
-  const lookH = c.mode === 'behind' ? 1.7 : 1.0;
-  const look = tmpV.set(p.x / PX, lookH, p.y / PX);
+  else if (c.mode === 'action' && CAMERA_FOLLOW && dt > 0 && !input.dragging) {
+    const walking = held('w', 'arrowup') && p.atkT < 0;
+    let d = ((p.angle - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    const fight = G.combatT > 0 ? 0.35 : 1;
+    if (walking && Math.abs(d) > 0.12) c.yaw += clamp(d, -1.2, 1.2) * 1.15 * fight * dt;
+  }
+  const look = tmpV.set(p.x / PX, c.mode === 'action' ? 1.65 : c.mode === 'behind' ? 1.7 : 1.0, p.y / PX);
+  let dist = m.dist * c.zoom, pitch = m.pitch;
   if (c.mode === 'behind') {
     // Over-the-shoulder: aim slightly to the hero's right so they don't hide the view.
     look.x -= Math.sin(p.angle) * 0.7;
     look.z += Math.cos(p.angle) * 0.7;
+  } else if (c.mode === 'action' && !G.kart) {
+    // Look a little ahead, lean towards the fight, and step back when something huge is near.
+    look.x += Math.cos(c.yaw) * 1.3; look.z += Math.sin(c.yaw) * 1.3;
+    let sx = 0, sz = 0, n = 0, big = 0;
+    for (const e of G.enemies) {
+      const ex = (e.x - p.x) / PX, ez = (e.y - p.y) / PX, d2 = Math.hypot(ex, ez);
+      if (e.dead || d2 > (e.storyBoss ? 16 : 9)) continue;
+      const w = e.storyBoss ? 3 : 1;
+      sx += ex * w; sz += ez * w; n += w;
+      if (e.type.boss || e.warlord) big = Math.max(big, 1 - d2 / 22);
+    }
+    const f = c.frame;
+    const ease = Math.min(1, dt * 1.8);
+    f.x += ((n ? (sx / n) * 0.24 : 0) - f.x) * ease; f.z += ((n ? (sz / n) * 0.24 : 0) - f.z) * ease;
+    f.big += (big - f.big) * ease;
+    look.x += f.x; look.z += f.z;
+    dist += f.big * 4.2 + Math.min(2, n * 0.3); pitch += f.big * 0.09;
+    look.y += f.big * 0.7;
   }
-  const dist = m.dist * c.zoom;
-  let flat = Math.cos(m.pitch) * dist, height = Math.sin(m.pitch) * dist;
+  if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
+  let flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist;
   if (c.mode === 'behind') {
     // Pull the camera in front of trees and walls so they don't block the view.
     for (let s = 0.5; s <= flat; s += 0.4) {
@@ -554,25 +515,31 @@ function updateCamera(dt) {
     }
   }
   const desired = tmpV2.set(look.x - Math.cos(c.yaw) * flat, look.y + height, look.z - Math.sin(c.yaw) * flat);
+  if (low) desired.y = Math.max(desired.y, edgeHeight(desired.x, desired.z, WORLD.width / PX, WORLD.height / PX) + 1.2);
   if (!c.ready) { c.pos.copy(desired); c.look.copy(look); c.ready = true; }
-  const k = 1 - Math.pow(0.0008, dt);
-  c.pos.lerp(desired, k);
-  c.look.lerp(look, 1 - Math.pow(0.00005, dt));
+  c.pos.lerp(desired, 1 - Math.pow(0.0008, dt));
+  c.look.lerp(look, 1 - Math.pow(0.0004, dt));
   R.camera.position.copy(c.pos);
+  const k = R.kick, rd = R.realDt || dt;
+  const back = Math.pow(0.0006, rd);
+  R.camera.position.x += k.x; R.camera.position.z += k.z;
+  k.x *= back; k.z *= back;
+  let roll = 0;
   if (R.shake > 0) {
-    R.camera.position.x += rand(-1, 1) * R.shake * 0.02;
-    R.camera.position.y += rand(-1, 1) * R.shake * 0.02;
-    R.shake = Math.max(0, R.shake - dt * 30);
+    const t = performance.now() / 1000, a = Math.min(1, R.shake / 22) ** 1.35;
+    R.camera.position.x += wobble(t, 1) * a * 0.34;
+    R.camera.position.y += wobble(t, 5) * a * 0.3;
+    roll = wobble(t, 9) * a * 0.028;
+    R.shake = Math.max(0, R.shake - rd * 26);
   }
   R.camera.lookAt(c.look);
+  if (roll) R.camera.rotateZ(roll);
   // A small field-of-view kick while dashing makes it feel faster.
-  const fov = 55 + (p.dashT > 0 ? 7 : 0) + (G.kart ? Math.max(0, G.kart.speed) / 60 : 0);
+  const fov = CAMERA_FOV + (p.dashT > 0 ? 8 : 0) + (G.kart ? Math.max(0, G.kart.speed) / 45 : 0) - (G.focusT > 0 ? 5 : 0);
   if (Math.abs(R.camera.fov - fov) > 0.05) {
-    R.camera.fov += (fov - R.camera.fov) * Math.min(1, dt * 12);
+    R.camera.fov += (fov - R.camera.fov) * Math.min(1, rd * 10);
     R.camera.updateProjectionMatrix();
   }
-  R.scene.fog.near = dist + 8;
-  R.scene.fog.far = dist + 75 - 30 * nightAmount();
 }
 
 // ---------- Lighting, sky and weather ----------
@@ -583,36 +550,10 @@ const WEATHER_LOOK = {
 };
 
 function updateAtmosphere(dt) {
-  const night = nightAmount();
-  const planet = G.planet;
   const theme = THEMES[(G.currentZone || G.zones[0]).theme];
-  const nightSky = new THREE.Color(planet.sky.night);
-  tmpColor.set(theme.fog).lerp(nightSky, night * 0.85);
-  const k = 1 - Math.pow(0.2, dt || 0.016);
-  R.skyColor.lerp(tmpColor, k);
-  tmpColor.set(planet.sky.top).lerp(nightSky, night);
-  R.skyTop.lerp(tmpColor, k);
-  paintSky(R.skyTop, R.skyColor, night);
-  R.scene.background.copy(R.skyColor);
-  R.scene.fog.color.copy(R.skyColor);
-  R.sky.position.copy(R.camera.position);
-  R.skyBodies.position.copy(R.camera.position);
-
   const p = G.player;
   const px = p.x / PX, pz = p.y / PX;
-  // Most ambient light comes from the sky itself (environment map, see gfx.js); the sun is low enough for long shadows.
-  R.hemi.intensity = 0.2 - 0.1 * night;
-  R.hemi.color.setRGB(1 - 0.5 * night, 1 - 0.4 * night, 1 - 0.05 * night);
-  R.sun.intensity = 1.55 - 1.15 * night;
-  R.sun.color.setRGB(1 - 0.5 * night, 0.93 - 0.35 * night, 0.82 + 0.18 * night);
-  R.sun.position.set(px + 20 - 40 * night, 19, pz + 13);
-  R.sun.target.position.set(px, 0, pz);
-  // Suit light: a cyan glow around the hero at night.
-  R.lantern.intensity = 1.8 * night;
-  R.lantern.position.set(px, 2.6, pz);
-
-  R.stars.material.opacity = 0.12 + 0.88 * night;
-  R.stars.position.copy(R.camera.position);
+  updateLook(dt, px, pz, theme);
 
   // Weather follows the current sector; fade out before switching type.
   const want = theme.weather;
@@ -836,7 +777,7 @@ function syncHero() {
     R.weaponId = w.id;
   }
   const u = stepPhase(R.hero, p.x, p.y);
-  R.hero.position.set(p.x / PX, -Math.min(p.depth * 1.05, 1.75), p.y / PX);
+  R.hero.position.set(p.x / PX, (p.lift || 0) - Math.min(p.depth * 1.05, 1.75), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
   R.weapon.visible = true;
@@ -859,10 +800,9 @@ function syncHero() {
   }
   if ((w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers') && t > 0.3 && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
-    addSlash(p, w);
+    addArc(p, w, p.fin ? 'spin' : 'arc');
   }
-  R.hero.visible = !(p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0);
-  if (p.dashT > 0) puff(p.x, p.y, '#bff8ff', 0.4);
+  R.hero.visible = true;
   syncHeroExtras(p);
 }
 
@@ -882,18 +822,25 @@ function syncRealHero(u, w, p) {
     st.upper = w.cls === 'daggers' ? (p.hand ? 'Punch_Cross' : 'Punch_Jab') : 'Sword_Attack';
     st.upperT = w.cls === 'daggers' ? t * 0.8 : 0.12 + t * 0.62;
   } else if (G.time - (p.hurtAt || -9) < 0.3) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.6; }
-  if (p.dashT > 0) { st.clip = 'Sprint_Loop'; st.speed = 8; }
+  const rolled = (G.time - (p.dashAt ?? -9)) / 0.42;
+  if (rolled < 1 && p.atkT < 0) {
+    // A real roll, facing the way you go.
+    st.clip = 'Roll'; st.clipT = 0.08 + rolled * 0.72; st.upper = null;
+    R.hero.rotation.y = Math.PI / 2 - Math.atan2(p.dashY, p.dashX);
+  }
+  if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
   animateHuman(R.hero, st, G.time);
   if (w.cls === 'spear') {
     const ext = spearExtension(p, w);
-    R.weapon.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(w, ext).tip / PX);
+    R.weapon.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(w, p.fin ? 0.8 : ext).tip / PX);
+    R.weapon.visible = !(rolled < 1 && p.atkT < 0);
   }
-  if (melee && t > 0.3 && R.swingSeen !== p.swingId) {
+  if (!isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
-    addSlash(p, w);
+    addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
   }
-  R.hero.visible = !(p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0);
-  if (p.dashT > 0) puff(p.x, p.y, '#bff8ff', 0.4);
+  R.hero.visible = true;
+  stepSounds(u, speed, p);
   syncHeroExtras(p);
 }
 
@@ -980,17 +927,12 @@ function syncHeroExtras(p) {
   } else if (R.aria) R.aria.visible = false;
 }
 
-// A glowing arc that flashes along a melee swing.
-function addSlash(p, w) {
-  const arc = w.arc || 2;
-  const radius = (w.reach - 10) / PX;
-  const g = new THREE.RingGeometry(radius * 0.35, radius, 24, 1, -arc / 2, arc);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: w.glow || '#ffffff', transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.rotation.z = -p.angle;
-  m.position.set(p.x / PX, 1.15, p.y / PX);
-  R.fx.add(m);
-  R.slashes.push({ mesh: m, life: 0.16, max: 0.16 });
+// Footsteps follow the walk cycle of the mocap clip.
+function stepSounds(u, speed, p) {
+  const a = u.anim;
+  if (speed < 0.8 || !a || !a.base || p.depth > 0.1 || G.title) return;
+  const half = Math.floor((a.t / a.base.duration) * 2);
+  if (half !== u.stepHalf) { u.stepHalf = half; sfx('step', Math.min(1, speed / 5)); if (speed > 4) puff(p.x, p.y, '#c8bca4', 0.05); }
 }
 
 function syncEntities() {
@@ -1011,9 +953,11 @@ function syncEntities() {
     stepPhase(v, e.x, e.y);
     v.position.set(e.x / PX, e.type.fly || -Math.min((e.depth || 0) * 1.0, 1.6), e.y / PX);
     v.rotation.y = Math.PI / 2 - e.face;
-    v.scale.setScalar(e.spawnT > 0 ? 1 - e.spawnT / (e.storyBoss ? 1.2 : 0.5) : 1);
+    v.scale.setScalar(e.spawnT > 0 ? Math.max(0.01, 1 - e.spawnT / (e.storyBoss ? 1.2 : 0.5)) : 1);
+    if (e.dropT && e.spawnT > -0.1 && !e.landed) dropIn(e, v); else v.visible = true;
+    poseEnemy(e, v);
     if (timeFrozen()) { /* everything stands still */ }
-    else if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0, swim: (e.depth || 0) >= SWIM_DEPTH });
+    else if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else animateModel(v, Math.max(0, e.atkAnim / 0.25), t);
     setFlash(v, e.hurtT > 0);
     if (e.disarmed && v.userData.hands && v.userData.hands[0].visible) v.userData.hands[0].visible = false;
@@ -1075,25 +1019,6 @@ function syncEntities() {
     v.position.set(g.x / PX, g.h, g.y / PX);
     v.userData.light.visible = Math.floor(g.t * 12) % 2 === 0;
   }
-  for (const tg of G.telegraphs) {
-    let v = R.views.get(tg);
-    if (!v) {
-      v = new THREE.Group();
-      const edge = new THREE.Mesh(geo('tg-edge', () => new THREE.RingGeometry(0.92, 1, 40)), new THREE.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
-      const fill = new THREE.Mesh(geo('tg-fill', () => new THREE.CircleGeometry(1, 40)), new THREE.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
-      edge.rotation.x = fill.rotation.x = -Math.PI / 2;
-      v.add(edge, fill);
-      v.userData.fill = fill;
-      R.views.set(tg, v);
-      R.scene.add(v);
-    }
-    seen.add(tg);
-    const r = tg.r / PX;
-    v.position.set(tg.x / PX, 0.06, tg.y / PX);
-    v.scale.set(r, 1, r);
-    const k = 1 - tg.t / tg.max;
-    v.userData.fill.scale.set(k, k, 1);
-  }
   for (const b of G.boxes) {
     let v = R.views.get(b);
     if (!v) { v = makeItemBox(); R.views.set(b, v); R.scene.add(v); }
@@ -1115,12 +1040,18 @@ function syncEntities() {
     // People who die fall down and stay a moment before sinking away.
     if (v.userData.kind === 'human' && ent.hp !== undefined && ent.hp <= 0 && R.corpses.length < 12) {
       setFlash(v, false);
-      R.corpses.push({ v, t: 0 });
-    } else R.scene.remove(v);
+      R.corpses.push({ v, t: 0, vx: (ent.killX || 0) * 5, vz: (ent.killY || 0) * 5 });
+    } else {
+      if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
+      R.scene.remove(v);
+    }
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {
     const c = R.corpses[i];
     c.t += R.dt;
+    c.v.rotation.x = c.v.rotation.z = 0;
+    c.v.position.x += c.vx * R.dt; c.v.position.z += c.vz * R.dt;
+    c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
     animatePerson(c.v, 0, t, { dead: true, speed: 0 });
     if (c.t > 2.2) c.v.position.y -= R.dt * 0.5;
     if (c.t > 4) { R.scene.remove(c.v); R.corpses.splice(i, 1); }
@@ -1206,8 +1137,8 @@ function syncOutposts() {
     const m = R.borders[z.id];
     const raided = G.raid && G.raid.zone === z;
     if (raided) { m.color.set(Math.sin(G.time * 8) > 0 ? '#ff2a2a' : '#5a0000'); m.opacity = 0.95; }
-    else if (owned) { m.color.set(z.outpost ? '#5ff0ff' : '#ffd54a'); m.opacity = 0.8; }
-    else { m.color.set('#ff5a4a'); m.opacity = 0.25; }
+    else if (owned) { m.color.set(z.outpost ? '#5ff0ff' : '#ffd54a'); m.opacity = 0.3; }
+    else { m.color.set('#ff7a5a'); m.opacity = 0.14; }
   }
 
   if (!R.garage) {
@@ -1301,7 +1232,10 @@ function updateEffects(dt) {
   im.instanceMatrix.needsUpdate = true;
   if (im.instanceColor) im.instanceColor.needsUpdate = true;
 
-  for (const f of R.floaters) { f.y += 1.0 * dt; f.life -= dt; }
+  for (const f of R.floaters) {
+    f.age += dt; f.life -= dt;
+    if (f.kind && f.kind !== 'word') { f.x += f.vx * dt; f.y += (2.6 - f.age * 5.5) * dt; } else f.y += dt;
+  }
   R.floaters = R.floaters.filter(f => f.life > 0);
 
   // Shockwave rings, muzzle flashes, slashes and beams live in R.fx.
@@ -1319,16 +1253,10 @@ function updateEffects(dt) {
   R.rings = R.rings.filter(r => r.life > 0);
   for (const f of R.flashes) {
     f.life -= dt;
-    R.fx.add(glow(f.color, f.big ? 5 : 1.3, f.x / PX, f.big ? 1 : 1.3, f.y / PX, null, 0.9));
+    if (f.follow) { f.x = f.follow.x + Math.cos(f.follow.face) * 16; f.y = f.follow.y + Math.sin(f.follow.face) * 16; }
+    R.fx.add(glow(f.color, f.big ? 5 : f.size || 1.3, f.x / PX, f.h || (f.big ? 1 : 1.3), f.y / PX, null, 0.9));
   }
   R.flashes = R.flashes.filter(f => f.life > 0);
-  for (const s of R.slashes) {
-    s.life -= dt;
-    s.mesh.material.opacity = Math.max(0, (s.life / s.max) * 0.55);
-    R.fx.add(s.mesh);
-    if (s.life <= 0) { s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
-  }
-  R.slashes = R.slashes.filter(s => s.life > 0);
   for (const b of G.beams) {
     const len = dist(b.x1, b.y1, b.x2, b.y2) / PX;
     const m = new THREE.Mesh(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: b.life / b.max, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1347,10 +1275,11 @@ function project(x, y, z) {
   return { x: (tmpV.x + 1) / 2 * window.innerWidth, y: (1 - tmpV.y) / 2 * window.innerHeight };
 }
 
-function overlayText(c, text, x, y, color, size = 13) {
-  c.font = `bold ${size}px system-ui, sans-serif`;
-  c.lineWidth = 3;
-  c.strokeStyle = 'rgba(0,0,0,0.7)';
+function overlayText(c, text, x, y, color, size = 13, display = false) {
+  c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
+  c.lineWidth = display ? 4 : 3;
+  c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(4,8,16,0.62)';
   c.fillStyle = color;
   c.strokeText(text, x, y);
   c.fillText(text, x, y);
@@ -1385,6 +1314,7 @@ function renderOverlay() {
   const c = R.octx;
   c.clearRect(0, 0, window.innerWidth, window.innerHeight);
   c.textAlign = 'center';
+  if (G.cine) return;
   const camPos = R.camera.position;
   const near = (x, z, d) => Math.hypot(x - camPos.x, z - camPos.z) < d;
   const p = G.player;
@@ -1439,7 +1369,6 @@ function renderOverlay() {
   }
 
   const hs = project(p.x / PX, 2.5, p.y / PX);
-  if (hs && R.cam.mode !== 'behind') overlayText(c, G.prog.avatar.name, hs.x, hs.y, '#ffffff', 13);
 
   // Activation progress ring
   if (G.charge) {
@@ -1479,7 +1408,9 @@ function renderOverlay() {
     const fs = project(f.x, f.y, f.z);
     if (!fs) continue;
     c.globalAlpha = Math.min(1, f.life * 2);
-    overlayText(c, f.text, fs.x, fs.y, f.color, 16);
+    const pop = f.kind ? 1 + Math.max(0, 0.16 - f.age) * (f.kind === 'crit' ? 7 : 4) : 1;
+    const size = { crit: 34, big: 27, hit: 20, word: 30 }[f.kind] || 16;
+    overlayText(c, f.text, fs.x, fs.y, f.color, Math.round(size * pop), !!f.kind);
   }
   c.globalAlpha = 1;
   drawCrosshair(c);
@@ -1494,9 +1425,13 @@ function render3d(dt) {
   syncEntities();
   syncOutposts();
   updateCamera(dt);
+  R.camera.updateMatrixWorld();
+  updateOccluder();
   updateAimPoint();
   updateAtmosphere(dt);
   updateEffects(dt);
+  syncTells();
+  updateFeelGfx(dt);
   updateGfx(dt);
   renderScene();
   renderOverlay();

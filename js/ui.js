@@ -62,30 +62,6 @@ function showModal(title, text, buttonLabel, onClose) {
   showScreen('modal-screen');
 }
 
-// ---------- Story intro ----------
-
-function showIntro(lines, onDone) {
-  let i = 0;
-  const text = $('intro-text');
-  text.innerHTML = '';
-  showScreen('intro-screen');
-  const next = () => {
-    if (i >= lines.length) {
-      hideScreen('intro-screen');
-      $('intro-next').onclick = null;
-      onDone();
-      return;
-    }
-    const p = document.createElement('p');
-    p.textContent = lines[i++];
-    text.appendChild(p);
-    $('intro-next').textContent = i >= lines.length ? 'Begin ▸' : 'Continue ▸';
-    sfx('ui');
-  };
-  $('intro-next').onclick = next;
-  next();
-}
-
 // ---------- Dialogue ----------
 
 function playDialogue(lines, onDone) {
@@ -149,24 +125,27 @@ function updateHud() {
   const max = maxHp();
   updateDialogue();
   $('hud-hp-fill').style.width = `${Math.max(0, p.hp / max) * 100}%`;
-  setText($('hud-hp-text'), `${Math.ceil(Math.max(0, p.hp))} / ${max}${G.shieldT > 0 ? ' · 🛡️' : ''}`);
+  setText($('hud-hp-text'), `${Math.ceil(Math.max(0, p.hp))}`);
+  $('hud-left').classList.toggle('low', p.hp < max * 0.3);
+  $('hud-hp-lag').style.width = `${Math.max(0, p.hp / max) * 100}%`;
   setText($('hud-name'), prog.avatar.name);
   setText($('hud-gold'), `${prog.gold}`);
   setText($('hud-kills'), `${prog.kills}`);
-  setText($('hud-potions'), `${prog.potions}/${ECONOMY.maxPotions}`);
+  setText($('hud-potions'), `${prog.potions}`);
   setText($('hud-keys'), `${prog.story.keys}/5`);
 
   const gd = prog.gadget ? GADGETS[prog.gadget] : null;
   if (gd) {
     const cd = Math.max(0, G.gadgetCd[prog.gadget] || 0);
-    setText($('hud-gadget'), `${gd.icon} ${gd.name} (F)${cd > 0 ? ` · ${Math.ceil(cd)}s` : ' · ready'}${prog.gadgets.length > 1 ? ' · T to switch' : ''}`);
+    setText($('hud-gadget'), `${K('f')} · ${gd.name}${cd > 0 ? ` · ${Math.ceil(cd)}s` : ''}`);
+    $('hud-gadget').classList.remove('hidden');
     $('hud-gadget').classList.toggle('ready', cd <= 0);
   } else {
-    setText($('hud-gadget'), 'No gadget yet');
+    $('hud-gadget').classList.add('hidden');
   }
 
   const income = landIncome();
-  setText($('hud-income'), income ? `+${income} credits every ${ECONOMY.incomeInterval}s from your sectors` : 'Secure sectors to earn credits over time');
+  setText($('hud-income'), '');
 
   renderHotbar();
   renderStatus();
@@ -175,24 +154,25 @@ function updateHud() {
   const z = G.currentZone;
   if (z) {
     const owned = prog.owned[z.id];
-    setText($('hud-planet'), `◉ ${G.planet.name}`);
+    setText($('hud-planet'), G.planet.name);
     setText($('hud-zone-name'), `${z.name}${z.tier ? ` · Tier ${z.tier}` : ''}`);
     const kills = prog.zoneKills[z.id] || 0;
-    setText($('hud-zone-status'), z.outpost ? '★ Outpost: safe, and you heal here' : owned ? '★ Your sector: safe, and you heal here' : `Securing: ${kills} / ${z.killsToConquer} defeated`);
+    setText($('hud-zone-status'), z.outpost || owned ? '' : `${kills} / ${z.killsToConquer} defeated`);
     $('hud-zone-fill').style.width = owned ? '100%' : `${(kills / z.killsToConquer) * 100}%`;
     $('hud-zone-fill').classList.toggle('owned', !!owned);
+    $('hud-zone').classList.toggle('quiet', !!owned || !!z.outpost);
   }
 
   // Quest tracker
   const step = currentStep();
   setText($('hud-chapter'), chapterOf(prog.story.step));
-  setText($('hud-objective'), `◆ ${step.text}${stepProgressText(step)}`);
+  setText($('hud-objective'), G.prologue ? 'Drive off the raiders' : `${step.text}${stepProgressText(step)}`);
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
   setText($('hud-side'), sides.join('\n'));
   const where = stepWhere(step);
-  setText($('hud-where'), where ? `📍 ${where}` : '');
-  setText($('hud-journal'), `${K('j')}: journal, story and help`);
+  setText($('hud-where'), where && !G.prologue ? where : '');
+  setText($('hud-journal'), '');
 
   // Boss / warlord health bar
   const boss = G.enemies.find(e => e.storyBoss) || (G.raid && G.raid.warlord && G.enemies.includes(G.raid.warlord) ? G.raid.warlord : null);
@@ -206,15 +186,15 @@ function updateHud() {
   }
 
   setText($('hud-clock'), clockLabel());
-  setText($('hud-camera'), `📷 ${CAMERA_MODES[R.cam.mode].label} (C)`);
+  
   const raidBox = $('hud-raid');
   if (G.raid) {
-    setText(raidBox, `⚔️ ${G.raid.name} is raiding ${G.raid.zone.name}! ${Math.ceil(G.raid.timeLeft)}s left`);
+    setText(raidBox, `${G.raid.name} is raiding ${G.raid.zone.name}! ${Math.ceil(G.raid.timeLeft)}s left`);
     raidBox.classList.remove('hidden');
   } else {
     raidBox.classList.add('hidden');
   }
-  const thiefText = prog.thieves.map(t => `🗡 ${WEAPONS[t.weapon].name} → ${ZONE_BY_ID[t.zone].name} (${PLANET_BY_ID[ZONE_BY_ID[t.zone].planet].name})`).join('\n');
+  const thiefText = prog.thieves.map(t => `${WEAPONS[t.weapon].name} → ${ZONE_BY_ID[t.zone].name} (${PLANET_BY_ID[ZONE_BY_ID[t.zone].planet].name})`).join('\n');
   setText($('hud-thieves'), thiefText ? `Stolen weapons:\n${thiefText}` : '');
 
   const prompt = $('hud-prompt');
@@ -222,13 +202,13 @@ function updateHud() {
   if (!G.paused && !G.dialogue) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
-    else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart 🏎️`;
+    else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
     else if (G.nearLockedShop) {
       const lz = G.nearLockedShop;
       const sells = lz.shop.weapons.map(id => WEAPONS[id].name).join(', ');
-      text = `🔒 ${lz.shop.name}: defeat ${lz.killsToConquer - (prog.zoneKills[lz.id] || 0)} more enemies in ${lz.name} to unlock it · sells ${sells}`;
+      text = `${lz.shop.name}: defeat ${lz.killsToConquer - (prog.zoneKills[lz.id] || 0)} more enemies in ${lz.name} to unlock it · sells ${sells}`;
     }
   }
   setText(prompt, text);
@@ -237,16 +217,26 @@ function updateHud() {
   drawMinimap();
 }
 
-const CLASS_ICONS = { spear: '🔱', blade: '⚔', daggers: '⚔', axe: '🪓', hammer: '🔨', gun: '🔫' };
+// Weapon silhouettes, drawn for the hotbar (24 x 24).
+const weaponSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CLASS_ICONS = {
+  spear: weaponSvg('<path d="M21.5 2.5l-7 3.2 3.8 3.8zM14.6 8L3 19.6 4.4 21 16 9.4z"/>'),
+  blade: weaponSvg('<path d="M21 3l-1.2 5L10 17.8 6.2 14 16 4.200zM5.200 13.600l5.200 5.200-1.300 1.300-1.900-1.900-2.600 2.600-1.400-1.400 2.600-2.600-1.900-1.900z"/>'),
+  daggers: weaponSvg('<path d="M21 3l-1 4-6 6-3-3 6-6zM10 11.500l2.500 2.500-1.200 1.200-.8-.8-2.300 2.300-1-1 2.300-2.300-.8-.8zM3 3l1 4 3 3 2.500-2.500L7 4zM13.500 16.500l1.200-1.200.8.8 1-1 .9.9-1 1 2.800 2.800-1.200 1.200-2.800-2.800-.9.9z"/>'),
+  axe: weaponSvg('<path d="M13 5l1.500-1.500L20 9l-1.500 1.500zM12 6l6 6c-2.500 2.500-5.500 3-8.500 2C10.500 11 9.500 9 12 6zM13.200 9.600L4.500 18.300 5.800 19.600 14.500 10.900z"/>'),
+  hammer: weaponSvg('<path d="M11.500 3L21 12.500 17.500 16 8 6.500zM11.500 11.200L3 19.700 4.600 21.300 13.100 12.800z"/>'),
+  gun: weaponSvg('<path d="M2 8h15l1-1.500h1V8h3v3.500h-7l-1.500 2H9.500L8 19H4l1.500-6H2z"/>'),
+};
 const CLASS_COLORS = { spear: '#5ff0ff', blade: '#9fe0ff', daggers: '#ff8ad8', axe: '#ffb060', hammer: '#b08aff', gun: '#7dff4a' };
 
 // Control hints use the letters printed on the player's own keyboard.
 function refreshHelp() {
-  const el = $('hud-help');
+  const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
-  const steer = STEER === 'turn' ? `${K('a')}/${K('d')} turn · ` : '';
-  el.textContent = `${move} move · ${steer}mouse aim · click / SPACE attack · right-drag camera · Shift dash · ${K('e')} interact · 1-9 / ${K('q')} weapon · ${K('tab')} arsenal · ${K('j')} journal · ${K('f')} gadget · ${K('g')} grab · ${K('h')} medkit · ${K('c')} camera · ${K('z')}/${K('x')} rotate · M mute · Esc / P pause`;
+  const rows = [[move, 'move'], ['Mouse', 'aim'], ['Click / Space', 'strike'], ['Shift', 'roll'], ['Right-drag', 'turn camera'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
+    [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
+  el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
 }
 
 // Timed effects and breath under water, shown under the stats.
@@ -294,12 +284,12 @@ function renderHotbar() {
   if (g) {
     const slot = document.createElement('div');
     slot.className = 'slot active grabbed';
-    slot.innerHTML = `<span class="slot-key">✋</span><span class="slot-icon">${CLASS_ICONS[g.w.cls]}</span><span class="slot-name">${g.w.name}</span><span class="slot-uses">${Math.ceil(g.uses)} hits · ${K('g')} throw</span>`;
+    slot.innerHTML = `<span class="slot-key"></span><span class="slot-icon">${CLASS_ICONS[g.w.cls]}</span><span class="slot-name">${g.w.name}</span><span class="slot-uses">${Math.ceil(g.uses)} hits · ${K('g')} throw</span>`;
     bar.appendChild(slot);
   }
   const more = document.createElement('div');
   more.className = 'slot more';
-  more.innerHTML = `<span class="slot-key">${K('tab')}</span><span class="slot-icon">🎒</span><span class="slot-name">Arsenal</span>`;
+  more.innerHTML = `<span class="slot-key">${K('tab')}</span><span class="slot-icon">${weaponSvg('<path d="M7 7V5a5 5 0 0110 0v2h2v14H5V7zm2 0h6V5a3 3 0 00-6 0zM8 12v3h8v-3z"/>')}</span><span class="slot-name">Arsenal</span>`;
   bar.appendChild(more);
 }
 
@@ -467,7 +457,7 @@ function renderArsenal() {
       html += `<div class="shop-card catalog" style="border-left: 3px solid ${CLASS_COLORS[w.cls]}">
         <div class="shop-card-info"><div class="shop-card-title">${CLASS_ICONS[w.cls]} ${w.name} <span class="price">◈ ${w.price}</span></div>
         <div class="shop-card-desc">${w.desc}</div><div class="shop-card-stats">${weaponStats(w)}</div>
-        ${stolen ? `<div class="src lock">🗡 Stolen! The infiltrator hides in ${ZONE_BY_ID[stolen.zone].name}.</div>` : ''}
+        ${stolen ? `<div class="src lock">Stolen! The infiltrator hides in ${ZONE_BY_ID[stolen.zone].name}.</div>` : ''}
         ${itemSources(w.id, false).map(sourceHtml).join('')}
         <div class="src dim">🎲 Can also drop from enemies in tier ${w.tier}+ sectors, or as a kill-count reward.</div></div></div>`;
     }
@@ -517,12 +507,9 @@ function drawMinimap() {
       m.fillStyle = 'rgba(0,0,0,0.5)';
       m.fillRect(x, y, cell, cell);
       m.fillStyle = '#fff';
-      m.font = 'bold 12px system-ui, sans-serif';
-      m.fillText(`T${z.tier}`, x + cell / 2, y + cell / 2 + 4);
+      m.font = "600 15px 'Barlow Condensed', sans-serif";
+      m.fillText(`${'I'.repeat(z.tier)}`, x + cell / 2, y + cell / 2 + 4);
     }
-    m.font = '9px system-ui, sans-serif';
-    m.fillStyle = 'rgba(255,255,255,0.85)';
-    m.fillText(z.name, x + cell / 2, y + cell - 5);
     if (prog.thieves.some(t => t.zone === z.id)) {
       m.font = '14px system-ui, sans-serif';
       m.textAlign = 'left';
@@ -538,7 +525,8 @@ function drawMinimap() {
   const [sx, sy] = toMap(sp.x, sp.y);
   m.font = '13px system-ui, sans-serif';
   m.textAlign = 'center';
-  m.fillText('🚀', sx, sy + 5);
+  m.fillStyle = '#ffffff';
+  m.beginPath(); m.moveTo(sx, sy - 6); m.lineTo(sx + 4.5, sy + 5); m.lineTo(sx, sy + 2.5); m.lineTo(sx - 4.5, sy + 5); m.fill();
   for (const n of npcsHere()) {
     const np = npcPos(n);
     const [nx, ny] = toMap(np.x, np.y);
@@ -837,8 +825,11 @@ function initUi() {
   };
   $('pause-quit').onclick = quitToMenu;
   $('pause-gfx').onclick = toggleGraphics;
-  const steerLabel = () => { $('pause-steer').textContent = STEER === 'turn' ? '🎮 Steering: A/D turn on the spot' : '🎮 Steering: A/D move sideways'; };
+  const steerLabel = () => { $('pause-steer').textContent = STEER === 'turn' ? `Steering: ${K('a')}/${K('d')} turn` : `Steering: ${K('a')}/${K('d')} sidestep`; };
   steerLabel();
+  const followLabel = () => { $('pause-follow').textContent = `Camera follows you: ${CAMERA_FOLLOW ? 'on' : 'off'}`; };
+  followLabel();
+  $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();
   $('pause-journal').onclick = () => { G.paused = false; hideScreen('pause-screen'); openJournal(); };
@@ -851,7 +842,7 @@ function initUi() {
     renderJournal();
     sfx('ui', 0.5);
   });
-  $('pause-music').onclick = () => { $('pause-music').textContent = `🎵 Music: ${toggleMusic() ? 'on' : 'off'}`; };
+  $('pause-music').onclick = () => { $('pause-music').textContent = `Music: ${toggleMusic() ? 'on' : 'off'}`; };
   $('starmap-close').onclick = closeStarMap;
   $('arsenal-close').onclick = closeArsenal;
   $('arsenal-items').addEventListener('click', e => {

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Starfall: Spear Lands</title>
+  <link rel="stylesheet" href="assets/font.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,29 +16,28 @@
 
   <!-- Main menu -->
   <div id="menu-screen" class="screen hidden">
-    <div id="menu-stars"></div>
-    <div class="panel menu-panel">
-      <div class="logo-sub">SPEAR LANDS</div>
-      <h1 class="logo">STARFALL</h1>
-      <p class="subtitle">Wake the Ancient ship. Find the five Star Keys. Stop the Void Syndicate.</p>
-      <button id="btn-continue" class="btn primary hidden">Continue</button>
-      <button id="btn-new" class="btn">New Game</button>
-      <div class="hint">Sound on? Press M at any time to mute.</div>
+    <div class="title-block">
+      <h1 class="logo">Starfall</h1>
+      <div class="logo-sub">Spear Lands</div>
+      <nav class="title-menu">
+        <button id="btn-continue" class="title-btn hidden"><b>Continue</b><span id="continue-info"></span></button>
+        <button id="btn-new" class="title-btn"><b>New game</b></button>
+        <button id="btn-gfx" class="title-btn minor"><span id="gfx-info"></span></button>
+      </nav>
     </div>
+    <div id="title-place"></div>
   </div>
 
-  <!-- Story intro -->
-  <div id="intro-screen" class="screen hidden">
-    <div class="intro-box">
-      <div id="intro-text"></div>
-      <button id="intro-next" class="btn primary">Continue ▸</button>
-    </div>
-  </div>
+  <!-- Cinematics -->
+  <div id="cine-bars"></div>
+  <div id="cine-cap"></div>
+  <div id="cine-skip"></div>
+  <div id="lesson" class="hidden"></div>
 
   <!-- Avatar creation -->
   <div id="avatar-screen" class="screen hidden">
     <div class="panel wide avatar-panel">
-      <h1>Create your hero</h1>
+      <h1>Who stands for Haven?</h1>
       <div class="avatar-layout">
         <div class="preview-col">
           <canvas id="avatar-preview" width="300" height="360"></canvas>
@@ -52,7 +52,7 @@
         </div>
       </div>
       <div class="row">
-        <button id="av-random" class="btn">🎲 Randomize</button>
+        <button id="av-random" class="btn">Surprise me</button>
         <button id="av-start" class="btn primary">Begin the story</button>
       </div>
     </div>
@@ -62,12 +62,12 @@
   <div id="hud" class="hidden">
     <div id="hud-left" class="hud-box">
       <div id="hud-name"></div>
-      <div class="bar hp-bar"><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
+      <div class="bar hp-bar"><div id="hud-hp-lag"></div><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
       <div class="hud-stats">
-        <span title="Credits">◈ <b id="hud-gold"></b></span>
-        <span title="Kills">⚔️ <b id="hud-kills"></b></span>
-        <span title="Medkits (H)">✚ <b id="hud-potions"></b></span>
-        <span title="Star Keys">🔑 <b id="hud-keys"></b></span>
+        <span title="Medkits"><i>Medkits</i> <b id="hud-potions"></b></span>
+        <span title="Credits"><i>Credits</i> <b id="hud-gold"></b></span>
+        <span title="Star Keys"><i>Keys</i> <b id="hud-keys"></b></span>
+        <b id="hud-kills" class="hidden"></b>
       </div>
       <div id="hud-gadget" class="gadget-slot"></div>
       <div id="hud-income" class="hud-small"></div>
@@ -156,14 +156,14 @@
   <!-- Journal: the story so far, what to do now, side quests -->
   <div id="journal-screen" class="screen hidden">
     <div class="panel wide journal-panel">
-      <h2>📖 Journal</h2>
+      <h2>Journal</h2>
       <div id="journal-keys"></div>
       <div class="journal-body">
         <div id="journal-chapters"></div>
         <div id="journal-content"></div>
       </div>
       <div class="row">
-        <button id="journal-replay" class="btn">🔁 Replay the last conversation</button>
+        <button id="journal-replay" class="btn">Replay the last conversation</button>
         <button id="journal-close" class="btn primary">Close (J)</button>
       </div>
     </div>
@@ -175,22 +175,24 @@
       <h2 id="shop-title"></h2>
       <p id="shop-gold" class="subtitle"></p>
       <div id="shop-items"></div>
-      <div class="row"><button id="shop-find" class="btn">🔍 Where to find other weapons</button><button id="shop-close" class="btn">Close (E)</button></div>
+      <div class="row"><button id="shop-find" class="btn">Where to find other weapons</button><button id="shop-close" class="btn">Close (E)</button></div>
     </div>
   </div>
 
   <!-- Pause -->
-  <button id="pause-btn" class="hidden" title="Pause / play (Esc or P)">⏸ Pause</button>
+  <button id="pause-btn" class="hidden" title="Pause / play (Esc or P)"></button>
   <div id="pause-screen" class="screen hidden">
     <div class="panel">
       <h2>Paused</h2>
       <div id="pause-story" class="hud-small"></div>
       <button id="pause-resume" class="btn primary">Resume</button>
-      <button id="pause-journal" class="btn">📖 Journal: the story so far</button>
-      <button id="pause-gfx" class="btn">🎨 Graphics: Beautiful</button>
-      <button id="pause-steer" class="btn">🎮 Steering: A/D turn on the spot</button>
-      <button id="pause-music" class="btn">🎵 Music: on</button>
-      <button id="pause-quit" class="btn">Save &amp; quit to menu</button>
+      <button id="pause-journal" class="btn">Journal</button>
+      <button id="pause-gfx" class="btn"></button>
+      <button id="pause-follow" class="btn"></button>
+      <button id="pause-steer" class="btn"></button>
+      <button id="pause-music" class="btn">Music: on</button>
+      <button id="pause-quit" class="btn">Save &amp; quit to title</button>
+      <div id="pause-keys"></div>
     </div>
   </div>
 
@@ -209,6 +211,7 @@
   <script src="vendor/SkeletonUtils.js"></script>
   <script src="assets/humans.js"></script>
   <script src="assets/world.js"></script>
+  <script src="assets/sounds.js"></script>
   <script src="js/data.js"></script>
   <script src="js/story.js"></script>
   <script src="js/models.js"></script>
@@ -222,7 +225,10 @@
   <script src="js/bonus.js"></script>
   <script src="js/kart.js"></script>
   <script src="js/grab.js"></script>
+  <script src="js/look.js"></script>
   <script src="js/render3d.js"></script>
+  <script src="js/feel.js"></script>
+  <script src="js/cine.js"></script>
   <script src="js/aim.js"></script>
   <script src="js/gfx.js"></script>
   <script src="js/flight.js"></script>

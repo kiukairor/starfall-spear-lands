@@ -1,0 +1,517 @@
+// The look of each world: sky, sun, fog, colour grade and a giant landmark on the horizon.
+// Everything here is presentation only; the simulation never reads it.
+// Loaded before the renderer starts, because it extends three.js' fog for every material.
+
+// day / night: sky top, horizon and light. sun.dir points towards the sun (the default camera looks north, -z,
+// so a negative z puts the sun ahead of you: long shadows towards the camera and lit edges on everything).
+// body: the big planet or moon drawn by the sky shader. fog: [density, how much it hugs the ground].
+const LOOKS = {
+  haven: {
+    day: { top: '#1d5fae', horizon: '#e9d3ae', sun: '#ffd8a0', power: 3.1, fill: 1.0 },
+    night: { top: '#050a20', horizon: '#26375f', sun: '#8fb4ff', power: 0.85, fill: 0.5 },
+    dusk: '#ff8a4a', sunDir: [0.62, 0.36, -0.7], fog: [0.0072, 0.10], fogSun: 0.85,
+    body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#d9c3a8', b: '#8f7fae', ring: '#e8d6ff', tilt: [0.32, 0.93, 0.2] },
+    body2: { dir: [0.24, 0.34, -0.9], size: 0.03, a: '#ffe9cf', b: '#b8937a' },
+    stars: 1, band: 0.7, meteors: 1, clouds: 0.42, aurora: 0,
+    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 1.06, con: 1.07 }, landmark: 'ring',
+  },
+  glacius: {
+    day: { top: '#174a86', horizon: '#c3def0', sun: '#fff0de', power: 2.5, fill: 1.0 },
+    night: { top: '#030818', horizon: '#1d4660', sun: '#9fdcff', power: 0.95, fill: 0.55 },
+    dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0095, 0.13], fogSun: 0.55,
+    body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#7fa6e6', b: '#2c4c95', ring: '#d8ecff', tilt: [-0.45, 0.86, 0.22] },
+    stars: 1, band: 0.4, meteors: 0, clouds: 0.3, aurora: 1,
+    grade: { lift: [-0.004, 0.006, 0.026], gain: [0.95, 1.0, 1.07], sat: 0.94, con: 1.09 }, landmark: 'spires',
+  },
+  verdant: {
+    day: { top: '#1d6f73', horizon: '#c9dc9a', sun: '#fff0b0', power: 2.8, fill: 1.0 },
+    night: { top: '#02100f', horizon: '#14433a', sun: '#8affd0', power: 0.75, fill: 0.55 },
+    dusk: '#ffb04a', sunDir: [0.3, 0.52, -0.8], fog: [0.0135, 0.16], fogSun: 1.0,
+    body: { dir: [-0.5, 0.33, -0.8], size: 0.085, a: '#f4e2a8', b: '#a87f4a' },
+    body2: { dir: [-0.33, 0.42, -0.85], size: 0.035, a: '#c8f4dc', b: '#5a9a88' },
+    stars: 0.8, band: 0.3, meteors: 0, clouds: 0.62, aurora: 0,
+    grade: { lift: [0.0, 0.012, 0.006], gain: [1.0, 1.04, 0.9], sat: 1.05, con: 1.06 }, landmark: 'worldtree',
+  },
+  kesh: {
+    day: { top: '#a8562a', horizon: '#ffd694', sun: '#ffc070', power: 3.5, fill: 0.95 },
+    night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
+    dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0088, 0.09], fogSun: 1.25,
+    body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
+    body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
+    stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.08, 1.0, 0.86], sat: 1.02, con: 1.08 }, landmark: 'pyramid',
+  },
+  nocturne: {
+    day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
+    night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
+    dusk: '#46337e', sunDir: [0.36, 0.42, -0.84], fog: [0.0125, 0.22], fogSun: 0.75, moonlit: true,
+    body: { dir: [0.36, 0.42, -0.84], size: 0.17, a: '#e6dcff', b: '#7a64b0', ring: '#a884ff', tilt: [0.6, 0.72, 0.1] },
+    stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
+    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 1.05, con: 1.08 }, landmark: 'citadel',
+  },
+  pyra: {
+    day: { top: '#1c0709', horizon: '#d2481c', sun: '#ff9050', power: 2.5, fill: 0.85 },
+    night: { top: '#080204', horizon: '#7a1f12', sun: '#ff6a3a', power: 1.3, fill: 0.6 },
+    dusk: '#ff3a1a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
+    body: { dir: [0.62, 0.5, -0.6], size: 0.1, a: '#5a2a6a', b: '#1a0a2a', ring: '#c04aff', tilt: [0.5, 0.7, 0.5] },
+    stars: 0.5, band: 0.2, meteors: 0.7, clouds: 0.85, aurora: 0, sunSize: 3.2, smoke: 1,
+    grade: { lift: [0.018, 0.002, 0.004], gain: [1.1, 0.96, 0.86], sat: 1.06, con: 1.1 }, landmark: 'volcano',
+  },
+};
+const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
+
+// ---------- Fog ----------
+// Distance fog that thickens near the ground and glows around the sun. The shared arrays below are handed to
+// every built-in material by reference, so one write per frame reaches all of them.
+const FOGU = { a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
+(function patchFog() {
+  const C = THREE.ShaderChunk;
+  C.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogRay;\n#endif';
+  C.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z; vFogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n#endif';
+  C.fog_pars_fragment = `#ifdef USE_FOG
+    uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float vFogDepth; varying vec3 vFogRay;
+    uniform vec4 uFogA; uniform vec3 uFogSunDir; uniform vec3 uFogSunCol;
+  #endif`;
+  C.fog_fragment = `#ifdef USE_FOG
+    float fogD = length( vFogRay );
+    float fogY = max( 0.0, cameraPosition.y + vFogRay.y );
+    float fogK = uFogA.x * ( 0.55 + 0.9 * exp( - fogY * uFogA.y ) );
+    float fogFactor = 1.0 - exp( - pow( max( 0.0, fogD - fogNear ) * fogK, 1.25 ) );
+    float fogS = pow( max( dot( vFogRay / max( fogD, 0.001 ), uFogSunDir ), 0.0 ), 7.0 );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + uFogSunCol * fogS * uFogA.z, fogFactor );
+  #endif`;
+  for (const k in THREE.ShaderLib) {
+    const u = THREE.ShaderLib[k].uniforms;
+    if (!u || !u.fogColor) continue;
+    u.uFogA = { value: FOGU.a };
+    u.uFogSunDir = { value: FOGU.sunDir };
+    u.uFogSunCol = { value: FOGU.sunCol };
+  }
+})();
+
+// ---------- See-through scenery ----------
+// Trees and walls between the camera and the hero dissolve in a soft circle, so the low camera never loses you.
+const OCCLUDE = { uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uHoleRes: { value: new THREE.Vector2(1, 1) } };
+function patchOccluder(material) {
+  if (material.userData.occluder || !material.isMeshStandardMaterial) return;
+  material.userData.occluder = true;
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey;
+  const baseKey = key.call(material);
+  material.onBeforeCompile = function (shader, r) {
+    before.call(this, shader, r);
+    Object.assign(shader.uniforms, OCCLUDE);
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform vec4 uHole; uniform vec2 uHoleRes;
+      void main() {
+        if (vViewPosition.z < uHole.z) {
+          vec2 hq = gl_FragCoord.xy / uHoleRes - uHole.xy; hq.x *= uHoleRes.x / uHoleRes.y; hq.y *= 0.8;
+          float hn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          if (hn > smoothstep(0.06, 0.2, length(hq)) + 0.06) discard;
+        }`);
+  };
+  material.customProgramCacheKey = () => 'occ' + baseKey;
+  material.needsUpdate = true;
+}
+function updateOccluder() {
+  const p = R.hero ? R.hero.position : null;
+  const size = R.renderer.getDrawingBufferSize(tmpSize);
+  OCCLUDE.uHoleRes.value.copy(size);
+  if (!p || G.title) { OCCLUDE.uHole.value.z = 0; return; }
+  tmpV.set(p.x, p.y + 1.1, p.z).applyMatrix4(R.camera.matrixWorldInverse);
+  const depth = -tmpV.z;
+  tmpV.applyMatrix4(R.camera.projectionMatrix);
+  OCCLUDE.uHole.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5, Math.max(0, depth - 1.1), 1);
+}
+const tmpSize = new THREE.Vector2();
+
+// ---------- Sky ----------
+
+const SKY_SHADER = {
+  vertex: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragment: `
+    uniform vec3 top, horizon, sunColor, sunDir;
+    uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit;
+    uniform vec4 bodyA, bodyB;            // direction, angular radius
+    uniform vec3 bodyA1, bodyA2, bodyB1, bodyB2, ringCol, ringN;
+    uniform float ringAmt;
+    varying vec3 vDir;
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.1; a *= 0.5; } return v; }
+
+    // A lit planet: shaded sphere with cloud bands, soft limb and an optional ring. Returns colour and coverage.
+    vec4 planet(vec3 d, vec4 body, vec3 c1, vec3 c2, float rings, float haze) {
+      vec3 C = body.xyz; float rho = body.w;
+      float b = dot(d, C), disc = b * b - (1.0 - rho * rho);
+      vec3 L = normalize(vec3(sunDir.x * 1.2, sunDir.y + 0.35, 0.35));
+      vec4 res = vec4(0.0);
+      float ts = 1e5;
+      float edge = smoothstep(-0.0009, 0.0009, disc);
+      if (disc > -0.0009) {
+        ts = b - sqrt(max(disc, 0.0));
+        vec3 n = (d * ts - C) / rho;
+        float lat = dot(n, ringN), lon = dot(n, normalize(cross(ringN, vec3(0.0, 0.0, 1.0))));
+        float w = fbm(vec2(lon * 2.2 + time * 0.002, lat * 7.0)) - 0.5;
+        float bands = fbm(vec2(lat * 9.0 + w * 1.8, 3.7 + lon * 0.4));
+        vec3 col = mix(c2, c1, smoothstep(0.25, 0.75, bands));
+        float lit = smoothstep(-0.25, 0.85, dot(n, L));
+        float rim = pow(1.0 - max(0.0, -dot(n, d)), 3.0);
+        col = col * (0.05 + 1.05 * lit) + mix(c1, horizon, 0.5) * rim * lit * 0.8;
+        res = vec4(col, edge);
+      }
+      if (rings > 0.0) {
+        float dn = dot(d, ringN);
+        float tr = dot(C, ringN) / (abs(dn) < 1e-4 ? 1e-4 : dn);
+        vec3 rp = d * tr - C;
+        float r = length(rp) / rho;
+        if (tr > 0.0 && r > 1.25 && r < 2.35) {
+          float g = 0.35 + 0.65 * noise(vec2(r * 26.0, 1.5));
+          g *= smoothstep(1.25, 1.36, r) * smoothstep(2.35, 2.1, r) * (1.0 - 0.85 * smoothstep(0.03, 0.0, abs(r - 1.86)));
+          float shade = 1.0 - 0.8 * smoothstep(1.05, 0.9, length(rp - L * dot(rp, L)) / rho) * step(dot(rp, L), 0.0);
+          float a = g * rings * 0.75;
+          if (tr < ts || res.a < 0.5) { res.rgb = mix(res.rgb * res.a, ringCol * shade, a) ; res.a = max(res.a, a); if (res.a > 0.001 && edge < 0.5) res.rgb = ringCol * shade; }
+        }
+      }
+      res.rgb = mix(res.rgb, horizon, haze);
+      return res;
+    }
+
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      float sd = max(dot(d, sunDir), 0.0);
+      float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (1.0 - night);
+      vec2 cuv = d.xz / (max(h, 0.0) + 0.16) * 1.3 + vec2(time * 0.006, time * 0.0025);
+      float n = h > -0.02 ? fbm(cuv + fbm(cuv * 0.7) * 0.6) : 0.0;
+      float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h);
+      vec4 pa = planet(d, bodyA, bodyA1, bodyA2, ringAmt, 0.18 + 0.62 * (1.0 - night) * (1.0 - moonlit));
+      if (uMask > 0.5) {
+        // Light source for the sun shafts: the disc and its halo, hidden by clouds and planets.
+        float m = (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (1.0 - c * 0.7) * smoothstep(-0.02, 0.03, h);
+        gl_FragColor = vec4(sunColor * disc * 1.6 * (1.0 - c), 1.0 + m);
+        return;
+      }
+      vec3 col = mix(horizon, top, pow(clamp(h * 1.15, 0.0, 1.0), 0.48));
+      // Glow of the sun low in the haze.
+      float az = pow(max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz)), 0.0), 3.0);
+      col += sunColor * az * exp(-max(h, 0.0) * 6.0) * 0.22 * (1.0 - night * 0.7);
+      col += sunColor * (pow(sd, 9.0) * 0.22 + pow(sd, 60.0) * 0.5) * (1.0 - night * 0.6);
+
+      float up = smoothstep(0.0, 0.16, h);
+      float dark = max(night, moonlit);
+      if (dark > 0.02 && h > 0.0) {
+        // Stars in cube cells, some of them twinkling, and a dusty band across the sky.
+        vec3 sp = d * 130.0; vec3 id = floor(sp); vec3 f = fract(sp) - 0.5;
+        float s = hash3(id);
+        float tw = 0.65 + 0.35 * sin(time * (1.0 + s * 4.0) + s * 90.0);
+        float st = step(0.965, s) * smoothstep(0.32, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5));
+        col += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(s * 77.0)) * st * tw * (0.5 + 3.0 * fract(s * 531.0)) * starAmt * dark * up;
+        float bd = dot(d, normalize(vec3(0.55, 0.5, 0.62)));
+        float bn = fbm(d.xz * 5.0 + d.y * 3.0);
+        float band = exp(-bd * bd * 22.0) * bn;
+        col += (mix(vec3(0.16, 0.2, 0.42), vec3(0.5, 0.28, 0.5), bn) * band * 0.75 + vec3(0.5, 0.45, 0.4) * pow(band, 3.0) * 1.2) * bandAmt * dark * up;
+      }
+      if (auroraAmt > 0.0 && h > 0.02) {
+        // Curtains of light that sway slowly.
+        float amt = auroraAmt * (0.16 + 0.84 * dark);
+        vec2 q = d.xz / (h + 0.28);
+        for (int i = 0; i < 3; i++) {
+          float fi = float(i);
+          float path = q.y * 0.9 + sin(q.x * 1.3 + time * 0.09 + fi * 2.1) * 0.45 + (fbm(q * 0.9 + time * 0.03 + fi * 9.0) - 0.5) * 1.6 + 1.1 + fi * 0.75;
+          float curtain = exp(-abs(path) * 5.0) * smoothstep(-0.12, 0.05, path + 0.06);
+          float rays = 0.55 + 0.45 * noise(vec2(q.x * 16.0 + fi * 31.0, time * 0.5));
+          col += mix(vec3(0.1, 1.0, 0.55), vec3(0.45, 0.25, 1.0), smoothstep(0.12, 0.6, h + fi * 0.08)) * curtain * rays * amt * 0.75 * up;
+        }
+      }
+      vec4 pb = planet(d, bodyB, bodyB1, bodyB2, 0.0, 0.2 + 0.6 * (1.0 - dark));
+      float sink = smoothstep(-0.03, 0.12, h);
+      col = mix(col, max(pb.rgb, col * 0.9), pb.a * sink);
+      col = mix(col, max(pa.rgb, col * 0.62), pa.a * sink);
+      col += sunColor * disc * 9.0;
+      if (meteorAmt > 0.0 && h > 0.03) {
+        // Falling stars: every world of Starfall lives under them.
+        for (int i = 0; i < 4; i++) {
+          float fi = float(i), T = time * 0.16 + fi * 0.37, k = fract(T), id2 = floor(T) + fi * 17.0;
+          vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0));
+          vec3 dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
+          float go = k * 5.0; if (go > 1.0) continue;
+          vec3 hd = normalize(a0 + dv * go * 0.55), tl = normalize(a0 + dv * max(0.0, go - 0.3) * 0.55);
+          vec3 seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0);
+          float dd = length(d - tl - seg * u);
+          col += vec3(0.75, 0.9, 1.0) * smoothstep(0.0032, 0.0, dd) * u * u * 5.0 * sin(go * 3.14159) * meteorAmt * (0.25 + 0.75 * dark);
+        }
+      }
+      if (h > 0.0) {
+        float lum = 1.0 - dark * 0.86;
+        vec3 lit = mix(vec3(1.0, 0.97, 0.94), horizon, 0.45) * lum;
+        vec3 edgeLit = sunColor * pow(sd, 5.0) * (1.0 - smoothstep(0.55, 0.95, n)) * 1.4 * (1.0 - night * 0.75);
+        vec3 cloud = lit * (0.42 + 0.5 * smoothstep(1.0, 0.45, n)) + edgeLit;
+        vec3 smoke = mix(vec3(0.02, 0.012, 0.014), horizon * 0.8, smoothstep(0.35, 0.0, h) * 0.6 + 0.25 * smoothstep(0.7, 0.4, n));
+        col = mix(col, mix(cloud, smoke, smokeAmt), c * mix(0.82, 0.92, smokeAmt));
+      } else col = mix(col, horizon * 0.72, smoothstep(0.0, -0.35, h));
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }`,
+};
+
+function buildSky() {
+  const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), col = c => ({ value: new THREE.Color(c) }), num = v => ({ value: v });
+  R.skyUniforms = {
+    top: col('#4a8ad8'), horizon: col('#bfe3ff'), sunColor: col('#fff2d8'), sunDir: v3(0.6, 0.4, -0.7),
+    night: num(0), time: num(0), cover: num(0.5), uMask: num(0), sunSize: num(1), starAmt: num(1), bandAmt: num(1), auroraAmt: num(0),
+    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
+    bodyA1: col('#fff'), bodyA2: col('#888'), bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
+  };
+  R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
+    fragmentShader: SKY_SHADER.fragment, side: THREE.BackSide, depthWrite: false, fog: false }));
+  R.sky.renderOrder = -2;
+  R.sky.frustumCulled = false;
+  R.scene.add(R.sky);
+}
+
+// Called when a planet is loaded: everything in the sky that does not change with the time of day.
+function applyLook(planet) {
+  const L = lookOf(planet), u = R.skyUniforms;
+  const setBody = (slot, b) => {
+    const v = u[slot].value;
+    if (!b) { v.set(0, -1, 0, 0.0001); return; }
+    tmpV.set(...b.dir).normalize();
+    v.set(tmpV.x, tmpV.y, tmpV.z, b.size);
+    u[slot + '1'].value.set(b.a); u[slot + '2'].value.set(b.b);
+  };
+  setBody('bodyA', L.body);
+  setBody('bodyB', L.body2);
+  u.ringAmt.value = L.body && L.body.ring ? 1 : 0;
+  if (L.body && L.body.ring) u.ringCol.value.set(L.body.ring);
+  u.ringN.value.set(...((L.body && L.body.tilt) || [0.2, 0.95, 0.2])).normalize();
+  u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
+  u.auroraAmt.value = L.aurora; u.meteorAmt.value = L.meteors; u.smokeAmt.value = L.smoke || 0; u.moonlit.value = L.moonlit ? 1 : 0;
+  FOGU.a[1] = L.fog[1];
+  if (POST.comp) {
+    const c = POST.comp.uniforms, g = L.grade;
+    c.lift.value.set(...g.lift); c.gain.value.set(...g.gain); c.saturation.value = g.sat; c.contrast.value = g.con;
+  }
+}
+
+const lookA = new THREE.Color(), lookB = new THREE.Color(), lookC = new THREE.Color();
+
+// Sky, fog and light for this moment. px, pz: where the hero stands (metres).
+function updateLook(dt, px, pz, theme) {
+  const L = lookOf(G.planet), night = nightAmount(), k = 1 - Math.pow(0.2, dt || 0.016);
+  const dusk = L.moonlit ? 0 : clamp(1 - Math.abs(night - 0.45) / 0.45, 0, 1);
+  // Horizon: the planet's own colour, tinted a little by the sector you are in.
+  lookA.set(L.day.horizon).lerp(lookC.set(theme.fog), 0.22).lerp(lookC.set(L.night.horizon), night).lerp(lookC.set(L.dusk), dusk * 0.55);
+  R.skyColor.lerp(lookA, R.lookFresh ? 1 : k);
+  lookA.set(L.day.top).lerp(lookC.set(L.night.top), night);
+  R.skyTop.lerp(lookA, R.lookFresh ? 1 : k);
+  R.lookFresh = false;
+
+  const u = R.skyUniforms;
+  u.top.value.copy(R.skyTop); u.horizon.value.copy(R.skyColor); u.night.value = L.moonlit ? 0 : night; u.time.value = GFX.clock;
+  lookB.set(L.day.sun).lerp(lookC.set(L.dusk), dusk * 0.7);
+  u.sunColor.value.copy(lookB);
+  // The sun sinks at dusk; at night the light comes from the big moon side instead.
+  tmpV.set(L.sunDir[0], L.sunDir[1] * (1 - 0.72 * dusk) - (night > 0.5 && !L.moonlit ? 0.25 : 0) * night, L.sunDir[2]).normalize();
+  u.sunDir.value.copy(tmpV);
+  FOGU.sunDir.set([tmpV.x, tmpV.y, tmpV.z]);
+  const fs = L.fogSun * (1 - night * 0.75);
+  FOGU.sunCol.set([lookB.r * 0.55, lookB.g * 0.55, lookB.b * 0.55]);
+  FOGU.a[0] = L.fog[0] * (1 + 0.25 * night); FOGU.a[2] = fs;
+  R.scene.fog.near = 7; // clear air around the hero
+  R.scene.background.copy(R.skyColor);
+  R.scene.fog.color.copy(R.skyColor);
+  R.sky.position.copy(R.camera.position);
+
+  // Key light. After sunset it becomes moonlight from the same side, higher up.
+  const P = L.day.power * (1 - night) + L.night.power * night;
+  lookB.lerp(lookC.set(L.night.sun), night);
+  R.sun.color.copy(lookB);
+  R.sun.intensity = P * (1 - 0.25 * dusk) + (R.lightning || 0);
+  tmpV.set(L.sunDir[0], Math.max(0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
+  R.sun.target.position.set(px, 0, pz);
+  R.sun.position.set(px + tmpV.x * 46, tmpV.y * 46, pz + tmpV.z * 46);
+  // Fill from the camera side and from the sky, so shaded faces keep their colour.
+  const F = L.day.fill * (1 - night) + L.night.fill * night;
+  R.hemi.intensity = 1.15 * F;
+  R.hemi.color.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.35);
+  R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.35);
+  if (R.rim) {
+    const y = R.cam.yaw;
+    R.rim.intensity = 0.95 * F;
+    R.rim.color.copy(R.skyTop).lerp(lookC.set('#ffffff'), 0.6);
+    R.rim.position.set(px - Math.cos(y) * 12 + 6, 9, pz - Math.sin(y) * 12);
+    R.rim.target.position.set(px, 1, pz);
+  }
+  R.lantern.intensity = 1.5 * night;
+  R.lantern.position.set(px, 2.6, pz);
+}
+
+// ---------- Landmarks ----------
+// One giant thing per world, far beyond the edge of the map, straight ahead of the default view.
+
+function mergeAll(list) {
+  const g = THREE.BufferGeometryUtils.mergeBufferGeometries(list.map(x => {
+    const n = x.index ? x.toNonIndexed() : x;
+    for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k);
+    return n;
+  }));
+  return track(g);
+}
+function placed(g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+  dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
+  return g.applyMatrix4(dummy.matrix);
+}
+
+const LANDMARKS = {
+  // An Ancient gate, half buried, one side broken off and still floating.
+  ring(add, rnd) {
+    const stone = [], light = [];
+    const RR = 46, N = 34;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * TAU, gone = i > 3 && i < 9;
+      if (gone && rnd() < 0.55) continue;
+      const push = gone ? 5 + rnd() * 9 : 0, x = Math.cos(a) * (RR + push), y = Math.sin(a) * (RR + push) + (gone ? rnd() * 5 : 0);
+      const tw = gone ? rnd() - 0.5 : 0;
+      stone.push(placed(sculpt(new THREE.BoxGeometry(8.6, 9.2, 7, 2, 2, 2), 0.1, 2, i), x, y, 0, tw, tw, a, gone ? 0.8 : 1));
+      if (!gone) light.push(placed(new THREE.BoxGeometry(0.7, 6.6, 7.6), Math.cos(a) * (RR - 4.4), Math.sin(a) * (RR - 4.4), 0, 0, 0, a));
+    }
+    add(mergeAll(stone), mat('#8d8478', { tex: 'stone', rough: 0.95 }), -30, 26, -150, 0.35, 0.12);
+    add(mergeAll(light), neon('#7fefff'), -30, 26, -150, 0.35, 0.12);
+  },
+  spires(add, rnd) {
+    const ice = [];
+    for (let i = 0; i < 26; i++) {
+      const a = rnd() * TAU, r = Math.pow(rnd(), 0.7) * 48, h = 92 * Math.exp(-r / 30) + 10 + rnd() * 16;
+      ice.push(placed(new THREE.CylinderGeometry(0.2, h * 0.085 + 1.2, h, 6, 1), Math.cos(a) * r * 1.5, h * 0.42, Math.sin(a) * r * 0.5, (rnd() - 0.5) * 0.24, rnd() * 3, -Math.cos(a) * r * 0.009 + (rnd() - 0.5) * 0.12));
+    }
+    const m = new THREE.MeshStandardMaterial({ color: '#8fc4e8', roughness: 0.18, metalness: 0.1, flatShading: true, emissive: '#1d5f9a', emissiveIntensity: 0.35 });
+    add(mergeAll(ice), m, -34, -2, -150, 0, 0);
+    add(mergeAll([placed(new THREE.CylinderGeometry(0.4, 1.4, 70, 6), 0, 32, 0)]), mat('#8ff0ff', { basic: true, opacity: 0.5 }), -34, 0, -150, 0, 0);
+  },
+  worldtree(add, rnd) {
+    const wood = [], crown = [], pods = [];
+    const tree = (x, z, h, s) => {
+      wood.push(placed(sculpt(new THREE.CylinderGeometry(2.6 * s, 7.5 * s, h, 14, 8), 0.12, 3, x), x, h / 2, z, 0, 0, (rnd() - 0.5) * 0.08));
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; wood.push(placed(new THREE.CylinderGeometry(0.5 * s, 2.2 * s, h * 0.42, 6), x + Math.cos(a) * 7 * s, h * 0.86, z + Math.sin(a) * 7 * s, Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8)); }
+      for (let i = 0; i < 13; i++) { const a = rnd() * TAU, r = (6 + rnd() * 20) * s; crown.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 2), 0.2, 1.8, i), x + Math.cos(a) * r, h * (0.94 + rnd() * 0.2), z + Math.sin(a) * r * 0.7, 0, rnd() * 6, 0, 13 * s, 5.4 * s, 11 * s)); }
+      for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = (6 + rnd() * 20) * s; pods.push(placed(new THREE.SphereGeometry(0.7 * s, 8, 6), x + Math.cos(a) * r, h * (0.62 + rnd() * 0.24), z + Math.sin(a) * r * 0.7, 0, 0, 0, 1, 1.7, 1)); }
+    };
+    tree(0, 0, 78, 1); tree(-62, -20, 50, 0.7); tree(54, -30, 56, 0.72); tree(98, 10, 38, 0.55);
+    add(mergeAll(wood), mat('#4c4030', { tex: 'bark', rough: 0.95 }), -18, -4, -140, 0, 0);
+    add(mergeAll(crown), mat('#3d6b34', { tex: 'leaf', rough: 0.9 }), -18, -4, -140, 0, 0);
+    add(mergeAll(pods), neon('#ffd86a'), -18, -4, -140, 0, 0);
+  },
+  pyramid(add, rnd) {
+    const st = [], gold = [];
+    for (let i = 0; i < 11; i++) { const w = 104 - i * 9; st.push(placed(new THREE.BoxGeometry(w, 5.6, w), 0, i * 5.4, 0)); }
+    st.push(placed(new THREE.BoxGeometry(15, 66, 15), 0, 28, 38, -0.62)); // the great stair
+    for (const [x, z, h, t] of [[-78, 30, 62, 0.02], [76, 26, 54, -0.05], [-118, 8, 40, 0.3], [112, -6, 44, 0.04]]) {
+      st.push(placed(new THREE.CylinderGeometry(3, 5.4, h, 4), x, h / 2 - 3, z, 0, 0.78, t));
+      gold.push(placed(new THREE.ConeGeometry(4.3, 7, 4), x - Math.sin(t) * h * 0.98, h - 0.5, z, 0, 0.78, t));
+    }
+    gold.push(placed(new THREE.TorusGeometry(10, 1.1, 8, 40), 0, 76, 0));
+    gold.push(placed(new THREE.SphereGeometry(4.4, 20, 14), 0, 76, 0));
+    add(mergeAll(st), mat('#b98f5c', { tex: 'stone', rough: 0.95 }), 34, -4, -165, 0, 0.22);
+    add(mergeAll(gold), neon('#ffc250'), 34, -4, -165, 0, 0.22);
+  },
+  citadel(add, rnd) {
+    const st = [], win = [];
+    for (let i = 0; i < 24; i++) {
+      const r = Math.pow(rnd(), 0.8) * 46, a = rnd() * TAU, h = 104 * Math.exp(-r / 26) + 14 + rnd() * 14, w = 3.6 + h * 0.045;
+      const x = Math.cos(a) * r * 1.35, z = Math.sin(a) * r * 0.4;
+      st.push(placed(new THREE.CylinderGeometry(w * 0.62, w, h, 6), x, h / 2, z, 0, rnd()));
+      st.push(placed(new THREE.ConeGeometry(w * 0.95, h * 0.34, 6), x, h * 1.16, z, 0, rnd()));
+      for (let k = 0; k < h / 9; k++) if (rnd() < 0.62) win.push(placed(new THREE.BoxGeometry(0.75, 2.1, 0.5), x + (rnd() - 0.5) * w * 0.8, 6 + k * 8.5 + rnd() * 3, z + w * 0.86));
+    }
+    for (let i = 0; i < 9; i++) st.push(placed(sculpt(new THREE.IcosahedronGeometry(3 + rnd() * 4, 1), 0.35, 2, i), (rnd() - 0.5) * 130, 58 + rnd() * 52, (rnd() - 0.5) * 30, rnd(), rnd(), rnd(), 1, 1.7, 1));
+    add(mergeAll(st), mat('#1d1828', { rough: 0.7 }), -26, -4, -140, 0, 0);
+    add(mergeAll(win), neon('#ff4a6a'), -26, -4, -140, 0, 0);
+  },
+  volcano(add, rnd) {
+    const g = new THREE.ConeGeometry(86, 78, 40, 18, true), pos = g.attributes.position, lava = [];
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i), t = (y + 39) / 78, a = Math.atan2(pos.getZ(i), pos.getX(i));
+      const flare = 0.55 + 0.45 * (1 - t) + (t > 0.86 ? (t - 0.86) * 2.6 : 0), n = 1 + 0.1 * Math.sin(a * 7 + t * 5) + 0.06 * Math.sin(a * 17);
+      const r = Math.hypot(pos.getX(i), pos.getZ(i)) * flare * n + (t > 0.86 ? 11 : t * 9);
+      pos.setXYZ(i, Math.cos(a) * r, Math.min(y, 31 + Math.sin(a * 5) * 2.4), Math.sin(a) * r);
+    }
+    g.computeVertexNormals();
+    for (let k = 0; k < 7; k++) {
+      let a = 0.5 + k * 0.36 + rnd() * 0.2, r = 17;
+      for (let i = 0; i < 15; i++) {
+        const t = i / 15, y = 30 - t * 60; r = 17 + t * 34 + t * t * 13; a += (rnd() - 0.5) * 0.09;
+        lava.push(placed(new THREE.BoxGeometry(1.1 + (1 - t) * 2.2, 5.4, 1.4), Math.cos(a) * r, y, Math.sin(a) * r, -0.62, Math.PI / 2 - a, 0));
+      }
+    }
+    lava.push(placed(new THREE.CylinderGeometry(15, 15, 1, 24), 0, 29.5, 0));
+    add(mergeAll([g]), mat('#2c1d1a', { tex: 'stone', rough: 1 }), -34, 33, -160, 0, 0);
+    add(mergeAll(lava), neon('#ff5a1a'), -34, 33, -160, 0, 0);
+    const s = glow('#ff5a1a', 110, -34, 74, -158, null, 0.55); s.material.fog = false;
+    R.world.add(s);
+    // The Void Gate stands beside it.
+    add(mergeAll([placed(new THREE.TorusGeometry(24, 2.6, 8, 48), 0, 0, 0)]), mat('#1a1420', { rough: 0.5 }), 74, 25, -140, 0, -0.35);
+    add(mergeAll([placed(new THREE.TorusGeometry(20.6, 0.6, 6, 48), 0, 0, 0)]), neon('#c04aff'), 74, 25, -140, 0, -0.35);
+  },
+};
+
+function buildLandmark(planet) {
+  const W = WORLD.width / PX;
+  const make = LANDMARKS[lookOf(planet).landmark];
+  if (!make) return;
+  make((geometry, material, x, y, z, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geometry, material);
+    m.position.set(W / 2 + x, y, z);
+    m.rotation.set(0, ry, rz);
+    m.frustumCulled = false;
+    m.userData.landmark = true;
+    R.world.add(m);
+  }, seededRandom(planet.id.length * 53 + 3));
+}
+
+// A craggy peak (unit size, base at y -0.5): ridges run down from the summit, broken up by noise.
+function ridgedPeak(seed) {
+  const A = 72, N = 20, pos = [], idx = [], rnd = seededRandom(seed * 97 + 3), ph = [0, 1, 2, 3].map(() => rnd() * TAU);
+  const ridge = (a, r) => {
+    const w = r * 1.3;
+    let v = 1 - Math.abs(Math.sin(a * 2.5 + ph[0] + Math.sin(r * 5 + ph[1]) * 0.5));
+    v += 0.5 * (1 - Math.abs(Math.sin(a * 6 + ph[2] + w * 3)));
+    v += 0.25 * (1 - Math.abs(Math.sin(a * 13 + ph[3] - w * 9 + Math.sin(r * 17) * 0.6)));
+    return v / 1.75;
+  };
+  for (let j = 0; j <= N; j++) for (let i = 0; i < A; i++) {
+    const r = j / N, a = (i / A) * TAU, k = ridge(a, r);
+    const y = Math.pow(1 - r, 1.35) * (0.62 + 0.38 * k * (0.4 + r)) + 0.16 * k * r * (1 - r) * 2 - 0.5;
+    const rr = r * (0.82 + 0.3 * k);
+    pos.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < A; i++) {
+    const p = j * A + i, q = j * A + (i + 1) % A;
+    idx.push(p, q, p + A, q, q + A, p + A);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// The rock the hero stands on in the title: a jutting ledge above the trees.
+function buildLedge(x, z, h) {
+  const S = 20, n = 90, g = track(new THREE.PlaneGeometry(S, S, n, n));
+  g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i), pz = pos.getZ(i);
+    const d = Math.hypot(px * 0.62 - 0.3 * Math.sin(pz), (pz - 2.4) * 0.52) + 0.35 * Math.sin(px * 1.7 + pz) + 0.2 * Math.sin(pz * 3.1 - px * 2);
+    const top = h + 0.1 * Math.sin(px * 1.3) * Math.sin(pz * 1.7) * Math.min(1, Math.hypot(px, pz) / 2.5) + 0.05 * Math.sin(px * 7 + pz * 4) * Math.min(1, Math.hypot(px, pz) / 1.5);
+    const k = clamp((d - 1.9) / 1.5, 0, 1);
+    pos.setY(i, top - (h + 3) * Math.pow(k, 0.7) - 0.5 * k * Math.abs(Math.sin(px * 2.3 + pz * 1.9)));
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat('#7d7266', { tex: 'stone', rough: 0.95 }));
+  m.position.set(x, 0, z);
+  m.castShadow = m.receiveShadow = true;
+  R.world.add(m);
+}

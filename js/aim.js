@@ -94,6 +94,7 @@ const aimCanvas = document.getElementById('game');
 aimCanvas.addEventListener('mousedown', e => {
   if (e.button === 0 && G.running && !G.paused) {
     AIM.fire = true;
+    if (G.player) G.player.bufAtk = FEEL.buffer;
     AIM.lastMove = performance.now() / 1000;
   }
 });

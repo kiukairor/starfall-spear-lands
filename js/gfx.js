@@ -45,6 +45,20 @@ function initGfx() {
   POST.b = new THREE.WebGLRenderTarget(1, 1, hdr);
   POST.c = new THREE.WebGLRenderTarget(1, 1, hdr);
   POST.d = new THREE.WebGLRenderTarget(1, 1, hdr);
+  POST.s = new THREE.WebGLRenderTarget(1, 1, hdr); // sun shafts
+  POST.rays = new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, sun: { value: new THREE.Vector2() } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    // The sky writes how much sunlight it lets through into alpha (1 + light); everything solid writes 1.
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 sun; varying vec2 vUv;
+      void main() {
+        vec2 stp = (sun - vUv) * 0.034; vec2 p = vUv + stp * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))));
+        float sum = 0.0, w = 1.0;
+        for (int i = 0; i < 26; i++) { sum += clamp(texture2D(tDiffuse, clamp(p, 0.002, 0.998)).a - 1.0, 0.0, 3.0) * w; w *= 0.955; p += stp; }
+        gl_FragColor = vec4(vec3(sum / 26.0), 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
   POST.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   POST.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   POST.quad.frustumCulled = false;
@@ -65,29 +79,53 @@ function initGfx() {
   });
   // Final image: scene + two bloom sizes, film tone mapping, then a gentle grade (contrast, saturation, warm highlights).
   POST.comp = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, strength: { value: 0.55 },
-      saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 } },
+    uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, strength: { value: 0.6 },
+      saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
+      rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+      punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
     vertexShader: vert,
-    fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2; uniform float strength, saturation, contrast, night; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays; uniform float strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger;
+      uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
       void main() {
-        vec3 c = texture2D(tScene, vUv).rgb;
-        vec3 b = texture2D(tBloom1, vUv).rgb * 0.8 + texture2D(tBloom2, vUv).rgb * 0.9;
+        vec2 uv = vUv, c0 = vUv - 0.5;
+        // A shockwave bends the picture as it passes.
+        if (shock.w > 0.001) {
+          vec2 q = vUv - shock.xy; q.x *= aspect; float r = length(q);
+          float k = exp(-pow((r - shock.z) * 16.0, 2.0)) * shock.w;
+          uv -= (q / max(r, 0.001)) * vec2(1.0 / aspect, 1.0) * k * 0.035;
+        }
+        float r2 = dot(c0, c0);
+        vec3 c;
+        float ca = punch * 0.012 * r2 * 4.0;
+        if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
+        else c = texture2D(tScene, uv).rgb;
+        if (rush > 0.01) { // streaks towards the edge while dashing
+          for (int i = 1; i < 6; i++) c += texture2D(tScene, uv - c0 * float(i) * 0.016 * rush * smoothstep(0.02, 0.3, r2)).rgb;
+          c /= 6.0;
+        }
+        c = max(c, 0.0);
+        vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
+        c += rayCol * texture2D(tRays, uv).r;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
         c = gl_FragColor.rgb;
         float l = dot(c, vec3(0.299, 0.587, 0.114));
-        c = mix(vec3(l), c, saturation);
+        c = mix(vec3(l), c, saturation * (1.0 - 0.7 * focus));
         c = (c - 0.5) * contrast + 0.5;
-        c += vec3(0.02, 0.01, -0.008) * smoothstep(0.5, 1.0, l);   // warm highlights
-        c += vec3(-0.006, 0.0, 0.016) * (1.0 - smoothstep(0.0, 0.35, l)); // cool shadows
+        c = c * gain + lift * (1.0 - l);
+        c = mix(c, c * vec3(0.78, 0.98, 1.2) + vec3(0.0, 0.015, 0.05), focus);
+        c *= 1.0 - smoothstep(0.16, 0.62, r2) * (0.6 + 0.3 * focus);
+        c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
+        c = mix(c, flash.rgb, flash.a);
+        c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }`,
     depthTest: false, depthWrite: false,
   });
 
-  // A soft back light outlines characters against the ground.
+  // A soft light from the camera side keeps faces and trunks readable (placed in updateLook).
   R.rim = new THREE.DirectionalLight(0x9fd8ff, 0.28);
   R.scene.add(R.rim, R.rim.target);
 
@@ -104,6 +142,7 @@ function resizeGfx(w, h) {
   POST.b.setSize(Math.ceil(POST.w / 4), Math.ceil(POST.h / 4));
   POST.c.setSize(Math.ceil(POST.w / 8), Math.ceil(POST.h / 8));
   POST.d.setSize(Math.ceil(POST.w / 8), Math.ceil(POST.h / 8));
+  POST.s.setSize(Math.ceil(POST.w / 4), Math.ceil(POST.h / 4));
 }
 
 function applyQuality() {
@@ -117,8 +156,8 @@ function applyQuality() {
   }
   if (R.grass) R.grass.count = high ? R.grass.userData.full : Math.floor(R.grass.userData.full * 0.4);
   if (typeof resizeRenderer === 'function' && R.overlay) resizeRenderer();
-  const btn = document.getElementById('pause-gfx');
-  if (btn) btn.textContent = `🎨 Graphics: ${high ? 'Beautiful' : 'Fast'}`;
+  const label = `Graphics: ${isHighGfx() ? 'beautiful' : 'fast'}`;
+  for (const id of ['pause-gfx', 'gfx-info']) document.getElementById(id).textContent = label;
 }
 
 function toggleGraphics() {
@@ -158,9 +197,9 @@ function updateEnvironment(force = false) {
   const theme = G.zones && G.zones.length ? THEMES[(G.currentZone || G.zones[0]).theme] : null;
   const u = ENV.uniforms;
   // The sky as seen from the ground lights things softly; scaled so it doesn't wash colours out.
-  u.top.value.copy(R.skyTop).multiplyScalar(0.55);
-  u.horizon.value.copy(R.skyColor).multiplyScalar(0.55);
-  u.ground.value.set(theme ? theme.ground : '#5a5a50').multiplyScalar(0.45 * (1 - 0.6 * night));
+  u.top.value.copy(R.skyTop).multiplyScalar(0.95);
+  u.horizon.value.copy(R.skyColor).multiplyScalar(0.85);
+  u.ground.value.set(theme ? theme.ground : '#5a5a50').multiplyScalar(0.6 * (1 - 0.6 * night));
   u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3);
   u.sunDir.value.copy(R.skyUniforms.sunDir.value);
   const q = c => [c.r, c.g, c.b].map(v => Math.round(v * 25)).join(',');
@@ -200,10 +239,6 @@ function updateGfx(dt) {
   if (WATER_NORMAL) {
     WATER_NORMAL.offset.set(GFX.clock * 0.02, GFX.clock * 0.013);
   }
-  if (R.rim && G.player) {
-    R.rim.position.set(G.player.x / PX - 12, 14, G.player.y / PX - 16);
-    R.rim.target.position.set(G.player.x / PX, 0, G.player.y / PX);
-  }
   // Watch the frame rate for the first minute: if it is low, switch to Fast once.
   const f = GFX.fps;
   if (GFX.auto && isHighGfx() && G.running && !G.paused && f.checks < 6 && dt > 0) {
@@ -234,6 +269,17 @@ function renderScene() {
     r.render(POST.scene, POST.cam);
   };
   renderGlowSource(POST.a);
+  // Sun shafts: smear the visible sunlight away from the sun, wherever it is near the screen.
+  tmpV.copy(R.skyUniforms.sunDir.value).multiplyScalar(300).add(R.camera.position).applyMatrix4(R.camera.matrixWorldInverse);
+  const ahead = tmpV.z < 0;
+  tmpV.applyMatrix4(R.camera.projectionMatrix);
+  const off = Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y));
+  const ray = ahead ? clamp((2.4 - off) / 1.2, 0, 1) : 0;
+  if (ray > 0) {
+    POST.rays.uniforms.tDiffuse.value = POST.a.texture;
+    POST.rays.uniforms.sun.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5);
+    pass(POST.rays, POST.s);
+  }
   const blur = (src, dst, x, y, w, h) => {
     POST.blur.uniforms.tDiffuse.value = src.texture;
     POST.blur.uniforms.dir.value.set(x / w, y / h);
@@ -249,6 +295,10 @@ function renderScene() {
   u.tBloom1.value = POST.a.texture;
   u.tBloom2.value = POST.c.texture;
   u.night.value = G.planet ? nightAmount() : 0;
+  u.tRays.value = POST.s.texture;
+  u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
+  u.time.value = GFX.clock;
+  u.aspect.value = POST.w / POST.h;
   pass(POST.comp, null);
 }
 
@@ -275,6 +325,7 @@ function renderGlowSource(target) {
   scene.traverseVisible(o => {
     if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return;
     const m = o.material;
+    if (o === R.sky) return; // drawn in mask mode: only the sun
     // Glow sprites already fake a halo; drawing them again here would double it.
     if (!o.isSprite && !Array.isArray(m) && isGlowMaterial(m)) return;
     if (o.isSprite || o.isPoints || o.isLine || (!Array.isArray(m) && m.transparent)) hidden.push(o);
@@ -289,7 +340,9 @@ function renderGlowSource(target) {
   r.setRenderTarget(target);
   r.setClearColor(0x000000, 1);
   r.clear();
+  R.skyUniforms.uMask.value = 1;
   r.render(scene, R.camera);
+  R.skyUniforms.uMask.value = 0;
   r.shadowMap.autoUpdate = autoShadow;
   scene.background = bg;
   for (const o of hidden) o.visible = true;
@@ -530,7 +583,7 @@ function patchWaterMaterial() {
     const old = part.material;
     // Glossy and slightly see-through: reflects the sky (environment map) and sparkles in the sun.
     part.material = new THREE.MeshStandardMaterial({
-      color: old.color, transparent: true, opacity: 0.82, depthWrite: false,
+      color: old.color.clone().lerp(new THREE.Color('#0e3a44'), 0.6), transparent: true, opacity: 0.86, depthWrite: false,
       roughness: 0.1, metalness: 0.1, normalMap: WATER_NORMAL, normalScale: new THREE.Vector2(0.28, 0.28),
     });
   }

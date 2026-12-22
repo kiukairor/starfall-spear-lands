@@ -2,13 +2,13 @@
 
 function showMenu() {
   const save = loadSave();
-  const cont = $('btn-continue');
-  if (save) {
-    cont.textContent = `Continue as ${save.avatar.name} · ${chapterOf(save.story.step).split(' · ')[0]}`;
-    cont.classList.remove('hidden');
-  } else {
-    cont.classList.add('hidden');
-  }
+  $('btn-continue').classList.toggle('hidden', !save);
+  $('btn-continue').classList.toggle('minor', false);
+  if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterOf(save.story.step)}`;
+  openTitle(save);
+  $('title-place').textContent = G.planet.name;
+  hideScreen('hud');
+  hideScreen('pause-btn');
   showScreen('menu-screen');
 }
 
@@ -30,12 +30,13 @@ function boot() {
   $('btn-new').onclick = () => {
     if (loadSave() && !confirm('Start a new game? Your current hero and progress will be replaced.')) return;
     hideScreen('menu-screen');
-    showIntro(STORY_INTRO, () => AvatarCreator.open(avatar => {
+    AvatarCreator.open(avatar => {
       const prog = newProgress(avatar);
       writeSave(prog);
       startGame(prog);
-    }));
+    });
   };
+  $('btn-gfx').onclick = toggleGraphics;
   $('av-random').onclick = () => AvatarCreator.randomize();
   $('av-start').onclick = () => AvatarCreator.finish();
   $('av-name').addEventListener('keydown', e => { if (e.key === 'Enter') AvatarCreator.finish(); });
