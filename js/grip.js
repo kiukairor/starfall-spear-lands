@@ -106,7 +106,7 @@ function twistChest(u, a) {
 // Spears, three ways to hold one, blended by `mix`:
 // ready (both hands, tip forward, thrusts with ext), ease (upright, butt on the ground), carry (one hand, level, arm swinging).
 function holdSpear(model, weapon, w, ext, mix) {
-  if (firstPerson()) ext *= 0.4; // the whole body moves instead: see dressFirstPerson
+  if (firstPerson()) ext = 0; // the whole body moves instead: see dressFirstPerson
   const u = model.userData, g = spearGeometry(w, ext), len = g.length / PX + 0.15;
   if (mix.ready > 0.01) twistChest(u, (-0.4 + ext * 1.0) * mix.ready);
   model.updateMatrixWorld(true);
@@ -134,7 +134,7 @@ function holdSpear(model, weapon, w, ext, mix) {
 const SPEAR_MIX = { ready: 0, ease: 1, carry: 0 };
 function spearMix(p, speed, dt) {
   const busy = firstPerson() || p.atkT >= 0 || G.combatT > 0 || G.time - (p.comboAt ?? -9) < 1.5;
-  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || G.time - (p.dashAt ?? -9) < 0.42 ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
+  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && G.time - (p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
   const rate = Math.min(1, dt * (p.atkT >= 0 ? 32 : 9));
   let sum = 0;
   for (const k in SPEAR_MIX) { SPEAR_MIX[k] += ((k === want ? 1 : 0) - SPEAR_MIX[k]) * rate; sum += SPEAR_MIX[k]; }
