@@ -5,7 +5,7 @@ const GFX_KEY = 'starfall.gfx';
 const GFX = {
   quality: localStorage.getItem(GFX_KEY) || 'high', // 'high' = Beautiful, 'low' = Fast
   auto: !localStorage.getItem(GFX_KEY), // drop to Fast by itself if the game runs slowly
-  clock: 0,
+  clock: 0, scale: 1,
   fps: { t: 0, frames: 0, checks: 0 },
 };
 const POST = {};
@@ -148,7 +148,7 @@ function resizeGfx(w, h) {
 function applyQuality() {
   const high = isHighGfx();
   const r = R.renderer;
-  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1));
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1) * (high ? GFX.scale : 1));
   const size = high ? 2048 : 1024;
   if (R.sun.shadow.mapSize.x !== size) {
     R.sun.shadow.mapSize.set(size, size);
@@ -162,7 +162,7 @@ function applyQuality() {
 
 function toggleGraphics() {
   GFX.quality = isHighGfx() ? 'low' : 'high';
-  GFX.auto = false;
+  GFX.auto = false; GFX.scale = 1;
   localStorage.setItem(GFX_KEY, GFX.quality);
   applyQuality();
 }
@@ -239,20 +239,28 @@ function updateGfx(dt) {
   if (WATER_NORMAL) {
     WATER_NORMAL.offset.set(GFX.clock * 0.02, GFX.clock * 0.013);
   }
-  // Watch the frame rate for the first minute: if it is low, switch to Fast once.
-  const f = GFX.fps;
-  if (GFX.auto && isHighGfx() && G.running && !G.paused && f.checks < 6 && dt > 0) {
-    f.t += dt; f.frames++;
-    if (f.t >= 5) {
-      const fps = f.frames / f.t;
-      f.checks++; f.t = 0; f.frames = 0;
-      if (fps < 32 && f.checks > 1) {
-        GFX.quality = 'low';
-        applyQuality();
-        toast('🎨 Graphics set to Fast for smoother play (change it in the pause menu)', '#8fb0c8');
-      }
-    }
-  }
+  watchSpeed();
+}
+
+// Keep it smooth by itself. Below 48 frames a second for a while: fewer pixels, in two steps nobody notices much.
+// Still below 32, or far too slow from the start: Fast. A choice made in the menu is never overruled.
+function watchSpeed() {
+  const f = GFX.fps, now = performance.now(), gap = Math.min(0.25, (now - (f.last || now)) / 1000);
+  f.last = now;
+  if (!GFX.auto || !isHighGfx() || !G.running || G.paused || G.dialogue || G.cine || document.hidden) return;
+  if (f.world !== R.world) { f.world = R.world; f.t = f.frames = 0; f.rest = 3; } // the first seconds on a world are always uneven
+  if (f.rest > 0) { f.rest -= gap; return; }
+  f.t += gap; f.frames++;
+  if (f.t < 3) return;
+  const fps = f.frames / f.t;
+  f.t = f.frames = 0; f.now = fps;
+  f.slow = fps < 48 ? (f.slow || 0) + 1 : 0;
+  if (f.slow < 2) return;
+  f.slow = 0; f.rest = 1;
+  if (fps > 24 && (GFX.scale > 0.65)) GFX.scale -= 0.2;
+  else if (fps < 32) { GFX.quality = 'low'; toast('Graphics set to Fast for smoother play (change it in the pause menu)', '#8fb0c8'); }
+  else return;
+  applyQuality();
 }
 
 function renderScene() {

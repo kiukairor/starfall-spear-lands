@@ -142,6 +142,7 @@ function buildWorld(planet) {
   buildTerrain(planet);
   buildDecor();
   buildGrass();
+  buildFlock(planet);
   buildNpcs();
   buildLandmark(planet);
   buildHub(planet);
@@ -1060,7 +1061,7 @@ function syncOutposts() {
 
   // Quest beacon
   const target = questTarget();
-  R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine;
+  R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead);
   if (target) {
     R.beacon.userData.beam.visible = dist(target.x, target.y, G.player.x, G.player.y) > 220; // no pillar in your face
     R.beacon.position.set(target.x / PX, 0, target.y / PX);

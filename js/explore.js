@@ -7,6 +7,7 @@ const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
 const LOOK = { tilt: -0.08, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart;
 const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
+const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
 const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight;
 
 function setView(mode, say = true) {
@@ -130,7 +131,7 @@ function lookCamera(dt) {
   } else {
     // Anchor beside the head, then back along the view until something is in the way.
     let side = LOOK.side;
-    const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1);
+    const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
     let free = want;
     for (let s = 0.1; s <= want + 0.25; s += 0.07) if (!camOK(x - fz * s, base + eye, z + fx * s)) { free = Math.max(0, s - 0.3); break; }
     LOOK.side = side += (Math.min(want, free) - side) * Math.min(1, rd * (free < side ? 20 : 5));
@@ -161,7 +162,7 @@ function lookCamera(dt) {
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);
-  const fov = (first ? 74 : 62) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5;
+  const fov = (first ? 74 : 62) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, rd * 10); cam.updateProjectionMatrix(); }
   R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62);
 }

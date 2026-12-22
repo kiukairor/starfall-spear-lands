@@ -751,6 +751,7 @@ function updatePlayer(dt) {
   speed *= 1 - 0.55 * Math.min(1, p.depth / SWIM_DEPTH);
   if (bonusActive('star')) speed *= 1.35;
   if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
+  if (focusing()) speed *= 0.55;
   if (p.dotT > 0) { p.dotT -= dt; p.hp -= p.dotDps * dt; if (p.hp <= 0 && !G.modal) playerDied(); }
 
   p.dashCd -= dt;

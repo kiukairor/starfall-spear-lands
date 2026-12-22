@@ -10,7 +10,7 @@ const GROUND_PHOTO = { grass: 7, mud: 4, sand: 8, rock: 6, snow: 5 };
 // Scanned models replacing scenery parts: [asset, { w: width, h: height, x, y, z, ry }] in metres, the same
 // footprint as the sculpted versions so collisions don't change. keep: sculpted parts to keep (neon trims).
 const SCENERY_MODELS = {
-  rock: { tint: '#8c877e', parts: [['moon_rock_03', { w: 1.3, h: 0.8 }], ['moon_rock_02', { w: 0.65, h: 0.45, x: 0.52, z: 0.25, ry: 1.2 }]] },
+  rock: { tint: '#b9b0a2', parts: [['moon_rock_03', { w: 1.3, h: 0.8 }], ['moon_rock_02', { w: 0.65, h: 0.45, x: 0.52, z: 0.25, ry: 1.2 }]] },
   barrel: { parts: [['Barrel_01', { w: 0.62, h: 0.8 }]] },
   crate: { parts: [['old_military_crate', { w: 0.85, h: 0.7, ry: 0.3 }]] },
   fern: { parts: [['fern_02', { w: 0.95, h: 0.5 }]], shadow: false },

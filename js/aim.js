@@ -49,7 +49,7 @@ function aimAssistCone() { return mouseAimActive() ? AIM_ASSIST.mouse : AIM_ASSI
 // How far off the shot can go: the gun's own spread, more when moving, more when the trigger is held.
 function currentSpread(p, w) {
   const moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright') ? 1 : 0;
-  return (GUN_SPREAD[w.kind] ?? 0.03) + moving * 0.06 + AIM.heat;
+  return ((GUN_SPREAD[w.kind] ?? 0.03) + moving * 0.06 + AIM.heat) * (focusing() ? 0.4 : 1);
 }
 
 function addRecoilHeat(w) {

@@ -692,6 +692,37 @@ function buildHouses(planet) {
   }
 }
 
+// ---------- Wings ----------
+// A flock that circles high above you: white birds on Haven, bats over Nocturne, embers' kites on Pyra. One draw call.
+
+const FLOCKS = { haven: ['#f6efe4', 15, 1], glacius: ['#eef6ff', 9, 1.1], verdant: ['#ffd9a0', 18, 0.9], kesh: ['#4a3628', 7, 1.9], nocturne: ['#150d22', 22, 0.9], pyra: ['#2a1310', 9, 1.7] };
+function buildFlock(planet) {
+  const [color, n, size] = FLOCKS[planet.id] || FLOCKS.haven, g = track(new THREE.BufferGeometry()), rnd = seededRandom(planet.id.length * 19 + 5);
+  // Body, two inner wings, two outer wings; x across, z back.
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.34, 0.05, 0, 0.1, -0.05, 0, 0.1, -0.05, 0, 0.1, 0.05, 0, 0.1, 0, 0, 0.32,
+    0.03, 0, -0.13, 0.42, 0, -0.16, 0.03, 0, 0.12, 0.42, 0, -0.16, 0.4, 0, 0.06, 0.03, 0, 0.12, 0.42, 0, -0.16, 0.92, 0, 0.08, 0.4, 0, 0.06,
+    -0.03, 0, -0.13, -0.03, 0, 0.12, -0.42, 0, -0.16, -0.42, 0, -0.16, -0.03, 0, 0.12, -0.4, 0, 0.06, -0.42, 0, -0.16, -0.4, 0, 0.06, -0.92, 0, 0.08], 3));
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { T: SC_TIME, uC: { value: new THREE.Color(color) }, uFog: { value: R.scene.fog.color }, uMid: { value: new THREE.Vector2() } },
+    vertexShader: `attribute vec4 fly; uniform float T; uniform vec2 uMid; varying float vD, vS;
+      void main() {
+        float a = fly.x + T * fly.z * 0.16, r = fly.y, beat = sin(T * (7.0 + fly.w * 3.0) + fly.x * 9.0) * smoothstep(-0.5, 0.4, sin(T * 0.5 + fly.x * 5.0));
+        vec3 p = position * ${size.toFixed(2)}; float w = abs(position.x);
+        p.y += (beat * 0.55 * w + 0.12 * w) * ${size.toFixed(2)};
+        vec2 dir = vec2(-sin(a), cos(a)) * sign(fly.z), right = vec2(dir.y, -dir.x);
+        p.y += p.x * 0.35 * sign(fly.z); // leaning into the turn
+        vec3 c = vec3(uMid.x + cos(a) * r, 13.0 + fly.w * 9.0 + sin(T * 0.4 + fly.x * 3.0) * 1.6, uMid.y + sin(a) * r * 0.8);
+        c.xz += right * p.x - dir * p.z; c.y += p.y;
+        vS = 0.75 + 0.35 * beat * sign(position.x); vec4 mv = viewMatrix * vec4(c, 1.0); vD = length(mv.xyz); gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform vec3 uC, uFog; varying float vD, vS; void main() { gl_FragColor = vec4(mix(uC * vS * 0.8, uFog, 1.0 - exp(-vD * 0.011)), 1.0);
+      #include <encodings_fragment>
+      }` });
+  const im = new THREE.InstancedMesh(g, m, n), fly = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const band = i % 3; fly.set([band * 2.1 + rnd() * 0.75, 20 + band * 9 + rnd() * 7, (band === 1 ? -1 : 1) * (0.8 + rnd() * 0.12), rnd()], i * 4); im.setMatrixAt(i, dummy.matrix); }
+  g.setAttribute('fly', new THREE.InstancedBufferAttribute(fly, 4));
+  im.frustumCulled = false; R.flock = im; R.world.add(im);
+}
+
 // ---------- Per frame ----------
 
 function updateLand() {
@@ -704,6 +735,10 @@ function updateLand() {
     GRASS.uniforms.uCam.value.set(bx - e[8] / l * k, bz - e[10] / l * k);
   }
   streamDecor();
+  if (R.flock) { // it drifts after you, slowly
+    const q = R.flock.material.uniforms.uMid.value, k = Math.min(1, (R.realDt || 0) * 0.08), fx = G.player.x / PX, fz = G.player.y / PX - 14;
+    if (Math.hypot(q.x - fx, q.y - fz) > 60) q.set(fx, fz); else { q.x += (fx - q.x) * k; q.y += (fz - q.y) * k; }
+  }
   // Under a roof the sky's light fades and yours grows.
   const p = G.player, dark = R.roof ? 1 - sstep(-1.2, 1.5, caveDist(p.x / PX, p.y / PX)) : 0;
   LAND.dark = (LAND.dark || 0) + (dark - (LAND.dark || 0)) * Math.min(1, (R.realDt || 0.016) * 3);
