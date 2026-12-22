@@ -99,8 +99,8 @@ function footfall(H, L) {
 }
 function dustPuff(H, x, y, z, size, life, a, up = 1.6, dark = false) {
   if (H.puffs.length > 90) return;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexture(), color: dark ? '#2a2624' : LOOKS[G.planet.id].dusk, transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU }));
-  s.material.color.lerp(new THREE.Color(dark ? '#1c1a1a' : '#8a7a68'), 0.75); s.position.set(x, y, z); s.scale.setScalar(size); g_add(H, s);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTexture(), color: dark ? '#2a2624' : LOOKS[G.planet.id].dusk, fog: dark, transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU }));
+  s.material.color.lerp(new THREE.Color(dark ? '#1c1a1a' : '#a48c70'), 0.8).multiplyScalar(dark ? 1 : 1.15 - 0.6 * nightAmount()); s.position.set(x, y, z); s.scale.setScalar(size); g_add(H, s);
   H.puffs.push({ s, life, t: 0, size, v: [Math.cos(a) * rand(3, 8), up * rand(0.5, 1.4), Math.sin(a) * rand(3, 8)], spin: rand(-0.3, 0.3), k: dark ? 0.55 : 0.5 });
 }
 const g_add = (H, s) => H.g.add(s);
@@ -195,9 +195,8 @@ function fallStep(H, dt) {
   if (!H.creak && T > 0.7) { H.creak = 1; sfx('groan', 0.8); } if (H.creak === 1 && T > 3) { H.creak = 2; sfx('groan', 1); }
   if (k >= 1 && !H.down) {
     H.down = true; impactFlash(0.25); shakeCamera(26); sfx('colossus', 1); sfx('impact', 1); setTimeout(() => sfx('colossus', 0.6), 700);
-    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, r = rand(4, 30); dustPuff(H, W.x + Math.cos(a) * r, rand(1, 9), W.z + Math.sin(a) * r, rand(16, 30), rand(6, 12), a, rand(1, 4)); }
-    for (const p of H.puffs) { p.v[0] *= 3.4; p.v[2] *= 3.4; }
-    R.rings.push({ x: W.x * PX, y: W.z * PX, r: 0, max: 3400, life: 2.4, color: '#e8d0b0' });
+    for (let i = 0; i < 84; i++) { const a = i / 84 * TAU * 3, r = rand(6, 44); dustPuff(H, W.x + Math.cos(a) * r, rand(2, 16), W.z + Math.sin(a) * r, rand(20, 40), rand(8, 15), a, rand(1.5, 6)); }
+    for (const p of H.puffs) { p.v[0] *= 3.6; p.v[2] *= 3.6; p.k = 0.8; }
   }
   if (T > 24) { wreckHarrow(H); H.fresh = 60; }
 }
@@ -243,7 +242,8 @@ function harrowMorning(done) {
 
 // 2. The Scrap Fields. It has come back, it stands over you, and it opens.
 function harrowDrop(e, then) {
-  if (!HARROW_READY() || !R.harrow || R.harrow.mode === 'wreck') return then();
+  for (const n of ['harrow_hull', 'harrow_thigh', 'harrow_shin']) buildSculpt(n);
+  summonHarrow();
   const p = G.player, H = R.harrow, ex = e.x / PX, ez = e.y / PX, y0 = floorAt(ex, ez), a = Math.atan2(ez - p.y / PX, ex - p.x / PX), ux = Math.cos(a), uz = Math.sin(a), px = p.x / PX, pz = p.y / PX;
   H.ring = undefined; H.then = null; H.mode = 'walk'; H.speed = HARROW.speed; H.eye = new THREE.Vector3(px, 0, pz); H.lampOn = 1;
   const w = Math.atan2(-ux, -uz); standHarrow(H, ex + ux * 46, ez + uz * 46, w); H.goal = { x: ex + ux * 4, z: ez + uz * 4 }; H.wait = 0.2; e.spawnT = e.dropT = 99; e.landed = false; e.hidden = true; e.dropH = 46; e.dropS = 1.2;

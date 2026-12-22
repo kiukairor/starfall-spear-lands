@@ -206,6 +206,7 @@ const SC_HIDES = {
   metal: { bump: 0.004, relief: 'float n = scN(q * 9.0); vec3 pl = abs(fract(q * vec3(3.1, 3.7, 3.3) + 0.17) - 0.5); float seam = smoothstep(0.018, 0.004, min(pl.y, pl.z)); h = -seam * 0.9 + scN(q * 60.0) * 0.12 + n * 0.25;',
     paint: `float grime = smoothstep(0.35, 0.8, scN(q * 5.0) * 0.65 + scN(q * 19.0) * 0.35), chip = smoothstep(0.35, 0.62, vSurf.w * 1.25 + (scN(q * 38.0) - 0.5) * 0.9);
       diffuseColor.rgb *= mix(1.0, 0.5, grime * 0.75) * (1.0 - seam * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.4, 0.38), chip * (1.0 - step(0.05, vSurf.z)));
+      if (vSurf.z < 0.05) { float g0 = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(g0), diffuseColor.rgb, 0.66) * 0.82; roughnessFactor = max(roughnessFactor, 0.46); } // sun-bleached paint, not plastic
       metalnessFactor = mix(metalnessFactor, 0.85, chip); roughnessFactor = clamp(mix(roughnessFactor + grime * 0.25, 0.38, chip), 0.1, 1.0);` },
   scales: { bump: 0.007, relief: 'vec2 ce = scCell(q * vec3(24.0, 20.0, 20.0)); h = smoothstep(0.02, 0.35, ce.y - ce.x);', paint: 'diffuseColor.rgb *= (0.62 + 0.5 * h) * (0.8 + 0.4 * scN(q * 6.0)); roughnessFactor = mix(0.85, roughnessFactor, h);' },
   fur: { bump: 0.012, relief: 'h = scN(q * vec3(46.0, 11.0, 34.0)) * 0.7 + scN(q * vec3(95.0, 20.0, 70.0)) * 0.4;', paint: 'diffuseColor.rgb *= 0.5 + 0.85 * h * (0.75 + 0.5 * scN(q * 4.0));' },

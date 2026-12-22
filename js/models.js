@@ -1038,8 +1038,9 @@ function bladeGeometry(root, tip) {
 function makeShipModel(repaired) {
   const g = new THREE.Group();
   const D = THREE.DoubleSide;
-  const hull = mat(repaired ? '#dcd6c8' : '#8d8578', { rough: repaired ? 0.42 : 0.85, side: D });
-  const dark = mat('#2b2f38', { rough: 0.55, side: D }), gold = mat(repaired ? '#d79a3c' : '#6d5a3c', { rough: 0.35, side: D });
+  // Nine thousand years old: scratched paint over metal, not plastic.
+  const old = (c, size, o) => scanMaterial(c, 'paint', size, Object.assign({ side: D }, o)), hull = old(repaired ? '#b9b2a2' : '#7d7568', 2.4, { roughness: repaired ? 0.62 : 0.9, metalness: 0.12 });
+  const dark = old('#33373f', 1.6, { roughness: 0.6, metalness: 0.4 }), gold = old(repaired ? '#b57e34' : '#6d5a3c', 1.2, { roughness: 0.5, metalness: 0.35 });
   const light = repaired ? neon('#8fd0ff') : mat('#23262c', { rough: 0.6 });
   mesh(cyl(4.6, 4.9, 0.16, 40), mat('#5c5f62', { rough: 0.9, tex: 'stone' }), 0, 0.08, 0, g).receiveShadow = true;
   const ship = pivot(0, 1.55, 0, g);

@@ -252,12 +252,8 @@ function lesson(id, text, secs = 6) {
 }
 
 // ---------- Arrivals ----------
-// Landing on a world: one slow look at its horizon and landmark, then down to the hero.
-function arrivalShot(onDone) {
-  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
-  R.cam.yaw = p.angle = a;
-  // Watch the ship come down from the side with the fewest trees and rocks in the way.
-  const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX;
+// The side of the landing pad with the fewest trees, houses and rocks in the way of a camera.
+function clearView(ux, uz) {
   const things = G.zones.flatMap(z => z.decorItems || []).filter(d => d.kind !== 'grass' && Math.hypot(d.x / PX - ux, d.y / PX - uz) < 19);
   const houses = [...colliderGrid.values()].flat().filter(c => c.r > 26 && Math.hypot(c.x / PX - ux, c.y / PX - uz) < 20);
   let view = 2.06, far = 14.6, least = 1e9;
@@ -272,6 +268,13 @@ function arrivalShot(onDone) {
     for (const c of houses) { const dx = c.x / PX - ux, dz = c.y / PX - uz, along = dx * cx + dz * cz; if (along > 2 && along < r + 3 && Math.abs(dx * cz - dz * cx) < c.r / PX + 2.2) n += 9; }
     if (n < least) { least = n; view = o; far = r; }
   }
+  return { view, far };
+}
+// Landing on a world: one slow look at its horizon and landmark, then down to the hero.
+function arrivalShot(onDone) {
+  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
+  R.cam.yaw = p.angle = a;
+  const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX, { view, far } = clearView(ux, uz);
   playCine([
     { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
