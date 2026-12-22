@@ -1444,7 +1444,7 @@ function buildDecorDefs() {
     const key = `${hex}|decor|${tex}|${m.roughness}|${m.vertexColors}`;
     const nm = typeof surfaceNormal === 'function' ? surfaceNormal(tex) : null;
     part.material = MAT_CACHE[key] || (MAT_CACHE[key] = Object.assign(m.clone(), { map: surfaceTexture(tex) }, nm ? { normalMap: nm } : {}));
-    if (metalLook) { part.material.metalness = 0.55; part.material.roughness = 0.45; }
+    if (metalLook && !part.material.userData.painted) { part.material.userData = { painted: true }; part.material.metalness = 0.15; part.material.roughness = 0.6; part.material.color.lerp(new THREE.Color('#8d8a80'), 0.25).multiplyScalar(1.35); } // painted metal: bare metal in a dark sky is a black hole
   }
   return D;
 }
