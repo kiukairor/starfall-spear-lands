@@ -35,6 +35,7 @@ const enemyTime = () => (G.focusT > 0 ? mix(1, FEEL.focusScale, Math.min(1, G.fo
 
 function updateFeel(dt) {
   const p = G.player;
+  if (!G.prologue) updateMastery(dt);
   if (G.focusT > 0) { G.focusT -= dt; if (G.focusT <= 0) sfx('unfocus'); }
   G.counterT = Math.max(0, (G.counterT || 0) - dt);
   p.bufAtk = Math.max(0, (p.bufAtk || 0) - dt);
@@ -122,7 +123,7 @@ function perfectDodge() {
   R.rings.push({ x: p.x, y: p.y, r: 0, max: 210, life: 0.5, color: '#7fefff' });
   shockwave(p.x, p.y, 0.7);
   sfx('focus');
-  if (G.prog.kills < 60) lesson('counter', 'Perfect dodge: your next hit does double damage', 4);
+  if (G.prog.kills < 60) lesson('counter', 'Perfect dodge: strike now for a riposte. Every kind of weapon has its own', 4);
 }
 
 // ---------- Enemies: attacks with a tell ----------
@@ -164,7 +165,7 @@ function enemyStrike(e, dt, dx, dy, d) {
   if (e.fleeT > 0 || e.carryWeapon || e.chargeT > 0 || e.cast) return null;
   const near = d < e.r + p.r + S.reach * 0.75;
   if (near && e.atkCd <= 0 && !G.dialogue && (t.boss ? !restNow() : turnFree())) {
-    e.windMax = e.windT = S.tell * rand(0.95, 1.1) * tellTime();
+    e.windMax = e.windT = offBeat(e, S.tell * rand(0.95, 1.1) * tellTime());
     e.windA = Math.atan2(dy, dx);
     R.flashes.push({ x: e.x + Math.cos(e.windA) * 10, y: e.y + Math.sin(e.windA) * 10, life: 0.12, color: '#ffb09a', h: (t.fly || 0) + bodyHeight(e) * 0.8 });
     sfx(t.mass >= 2.5 ? 'tellHeavy' : 'tell', 0.7);

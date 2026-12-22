@@ -57,7 +57,7 @@ const SPACE_STORY = [
       { k: 'foes', n: 6, ace: true, text: 'Clear a way through the fighters', radio: [['voss', 'One ship. They send one ship.'], ['ilse', 'Count again, Admiral. Free Colonies, with me!']], allies: 4, win: [['brann', 'Glacius wing here. Go for the big one, we will keep the small ones busy!']] },
       { k: 'frigate', cores: 5, hp: 420, big: true, lock: 3, goal: true, secs: 130, name: 'Black Sun', text: 'Break the reactors of the Black Sun', radio: [['zara', 'I sold them that ship. The reactors are the glowing bits. You are welcome.']],
         locked: [['aria', 'It has closed a shield around the last reactors. Our guns cannot get through!'], ['magpie', 'Hold still, Admiral. I am only looking.'], ['magpie', 'The shield is down! Two left, {name}. Together!']],
-        win: [['voss', 'Magpie! You will burn for this, you ungrateful...'], ['magpie', 'My name is Sera. And that was for Calder\'s Rest.'], ['magpie', 'Go down there and finish him, {name}. I will keep the sky clear.']], lose: [['ilse', 'The Black Sun is running! Not a clean win, but the way to Pyra is open.'], ['magpie', 'My name is Sera. I will chase him. You finish Voss.']] },
+        choice: true, win: [['voss', 'Magpie! You will burn for this, you ungrateful...'], ['magpie', 'My name is Sera. And that was for Calder\'s Rest.'], ['aria', 'The heart of that ship is still burning, {name}. Voss draws his shield from it.'], ['magpie', 'Then somebody has to fly in and put it out. I know the way. I grew up on ships like this.'], ['aria', 'Sera, there will be no time to fly out again.'], ['magpie', 'I know. Your call, {name}. I never had a wingmate to ask before.']], lose: [['ilse', 'The Black Sun is running! Not a clean win, but the way to Pyra is open.'], ['magpie', 'My name is Sera. I will chase him. You finish Voss.']] },
       { k: 'approach' }] },
 ];
 // Short trips on roads you know: a new word each time, in turn.
@@ -68,6 +68,44 @@ const SPACE_CHAT = [
 ];
 const SPACE_CHAT_SERA = [['magpie', 'Wingmate on your left, {name}. Try to keep up.'], ['magpie', 'I found an old picture of Calder\'s Rest. There were apple trees. I had forgotten the trees.'], ['magpie', 'Race you to the sky line. Loser buys the soup.'], ['magpie', 'I still like shiny things. I just ask first now.']];
 
+// The one choice of the chapter. Sera can put out the heart of the Black Sun and not come back, or live and leave Voss his
+// shield. It is kept in prog.space.sera ('lost' or 'home') and decides how the last fight on Pyra goes.
+const SERA_LINES = {
+  lost: [['magpie', 'Good. I hoped you would say that. And I hoped you would not.'], ['magpie', 'There were apple trees, {name}. Did I tell you? Whole hills of them.']],
+  after: [['aria', '...'], ['aria', 'The heart is out. Voss has no shield any more.'], ['aria', 'I am keeping her channel open, {name}. Just in case.']],
+  home: [['magpie', 'You are a terrible strategist, colonist.'], ['magpie', '... Thank you. I am coming down with you. Keep your head low when I say so.'], ['aria', 'Voss keeps his shield. But he has never had to fight the two of you.']],
+};
+const seraHome = () => { const l = spaceLog(); return !!l.seen.blacksun && l.sera !== 'lost'; };
+const seraLost = () => spaceLog().sera === 'lost';
+function openChoice(F) {
+  F.choice = { t: 0, pick: '' };
+  F.sinceHush = true; stopMusic(); G.hush = true; AIM.fire = false; input.keys.clear();
+  const el = $('flight-choice'); el.classList.remove('hidden', 'picked');
+  for (const b of el.querySelectorAll('button')) { b.onclick = () => chooseSera(b.dataset.pick); b.classList.remove('on'); }
+}
+function chooseSera(pick) {
+  const F = G.flight, C = F && F.choice;
+  if (!C || C.pick || C.t < 0.6) return;
+  C.pick = pick; C.t = 0; spaceLog().sera = pick; saveGame(); sfx('ui');
+  const el = $('flight-choice'); el.querySelector(`[data-pick=${pick}]`).classList.add('on'); el.classList.add('picked');
+  setTimeout(() => el.classList.add('hidden'), 900);
+  radio(F, SERA_LINES[pick], true);
+}
+// Runs while the wreck of the Black Sun hangs there: the question, her last flight, and what comes after it.
+function updateChoice(F, dt) {
+  const C = F.choice, f = F.frigate, a = F.allies.find(q => q.sera);
+  C.t += dt;
+  if (!C.pick) { if (C.t > 25) chooseSera('home'); return false; }
+  if (C.pick === 'home') { if (f) f.hold = false; if (!C.told) { C.told = true; G.hush = false; } return !radioBusy(F) && !F.frigate; }
+  if (a && f && !C.in) { a.aim = f; if (Math.hypot(a.x - f.x, a.y - f.y, a.z - f.z) < 16 && !radioBusy(F)) { C.in = true; C.at = C.t; F.rel.remove(a.m); F.allies.splice(F.allies.indexOf(a), 1); } }
+  if (!a && !C.in) { C.in = true; C.at = C.t; }
+  if (C.in && f && C.t - C.at > 3.2) f.hold = false; // three seconds in which nothing happens
+  if (C.in && !F.frigate && !C.said) { C.said = C.t; }
+  if (C.said && C.t - C.said > 3 && !C.told) { C.told = true; radio(F, SERA_LINES.after, true); }
+  if (!C.told || radioBusy(F)) return false;
+  G.hush = false;
+  return true;
+}
 const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips: 0, downed: 0 }, G.prog.space));
 
 // Which flight is this? The next part of the story, when you head for its world (or have been there before);
@@ -75,7 +113,7 @@ const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips:
 function planFlight(to) {
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
   if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || G.prog.story.step > 28)) return { ep: next, title: next.title, legs: next.legs };
-  const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun, chat = sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : SPACE_CHAT[log.trips % SPACE_CHAT.length];
+  const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun && log.sera !== 'lost', gone = log.sera === 'lost', chat = gone && log.trips % 4 === 1 ? (storyFlag('victory') ? ['magpie', '...nyone there? ...ple trees... I can see...'] : ['aria', 'Her channel is still open. Only noise. I listen anyway.']) : sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : SPACE_CHAT[log.trips % SPACE_CHAT.length];
   const tier = clamp(PLANETS.indexOf(to) + 1, 1, 6), ace = log.trips % 3 === 2 ? aceWeapon(tier) : null, legs = [{ k: 'launch', radio: [chat] }];
   if (owed) legs.push({ k: 'foes', n: 2, courier: owed.reward, goal: true, text: `Stop the courier with the ${WEAPONS[owed.reward].name}`, radio: [['aria', `That gold ship is carrying the ${WEAPONS[owed.reward].name}. Finders, keepers.`]], win: [['aria', 'It is ours.']], lose: [['aria', 'The courier got away. It will fly this road again.']] });
   else legs.push({ k: 'foes', n: ace ? 2 : 3, courier: ace, short: true, text: ace ? 'An ace! Shoot it down' : 'Raiders on the road' });
@@ -246,6 +284,11 @@ function updateLeg(F, L, dt) {
   const late = F.st > legSecs(L);
   if (L.k === 'launch') return F.st > LEG_SECS.launch && (!radioBusy(F) || F.st > 13);
   if (L.k === 'approach') return late;
+  if (F.verdict === 'win' && L.choice && !(F.choice && F.choice.over)) {
+    if (!F.choice) { if (!radioBusy(F) && !F.loot.length) openChoice(F); return false; }
+    if (updateChoice(F, dt)) F.choice.over = true;
+    return false;
+  }
   if (F.verdict) return !radioBusy(F) && !F.loot.length && (F.endT -= dt) < 0;
   let win = null;
   if (L.k === 'foes') {
@@ -264,7 +307,7 @@ function updateLeg(F, L, dt) {
     const f = F.frigate, left = f ? f.cores.filter(c => c.hp > 0).length : 0;
     if (L.lock && !F.half && f && L.cores - left >= L.lock) { F.half = true; f.locked = true; F.lockT = 0; radio(F, L.locked, true); }
     if (f && f.locked) { F.lockT += dt; if (F.lockT > 5.5 && !F.sera) { F.sera = true; spawnAllies(F, 1, true); } if (F.lockT > 9 || !radioBusy(F)) { f.locked = false; F.white = 0.8; F.shake = 1.4; sfx('boom'); } }
-    if (!f) win = F.broken === true; else if (f.dead && f.dead > 1) { F.broken = true; } else if (late && !f.dead) { win = false; f.leave = true; }
+    if (!f) win = F.broken === true; else if (f.dead && f.dead > 1) { F.broken = true; if (L.choice && f.hold === undefined) f.hold = true; } else if (late && !f.dead) { win = false; f.leave = true; }
     if (!f && !F.broken) win = false;
   }
   if (win === null) return false;
@@ -303,6 +346,7 @@ function flyRival(F, e, dt) {
 function flyAllies(F, dt) {
   for (const a of F.allies) {
     a.t += dt; const tx = a.side * (13 + (a.slot % 9)) + Math.sin(a.t * 0.8 + a.ph) * 6, ty = 3 + Math.cos(a.t * 0.9 + a.ph) * 6 + (a.slot % 5), tz = a.slot + Math.sin(a.t * 0.6 + a.ph) * 14;
+    if (a.aim) { a.goT = (a.goT || 0) + dt; const w = Math.min(1, dt * (0.25 + a.goT * 0.22)); a.x += (a.aim.x - a.x) * w; a.y += (a.aim.y - a.y) * w; a.z += (a.aim.z - a.z) * w; a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(0, 0, 0); a.fl.scale.setScalar(5 + Math.random() * 2); continue; }
     const ox = a.x; a.x += clamp((tx - a.x) * 1.2, -30, 30) * dt; a.y += clamp((ty - a.y) * 1.2, -24, 24) * dt; a.z += clamp((tz - a.z) * 1.1, -60, 80) * dt;
     a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(0, 0, clamp(-(a.x - ox) / Math.max(dt, 0.001) * 0.03, -1, 1)); a.fl.scale.setScalar(3.2 + Math.random());
     a.fire -= dt;
@@ -355,5 +399,5 @@ function showFlightLog() {
 // For the journal: the chapter so far.
 function spaceJournal() {
   const log = spaceLog();
-  return SPACE_STORY.filter(e => log.seen[e.id]).map(e => `<li class="${log.won[e.id] ? 'done' : ''}"><b>${e.title}</b> ${e.missed}${log.won[e.id] ? '' : ` <i>The ${WEAPONS[e.reward].name} is still out there.</i>`}</li>`).join('');
+  return SPACE_STORY.filter(e => log.seen[e.id]).map(e => `<li class="${log.won[e.id] ? 'done' : ''}"><b>${e.title}</b> ${e.missed}${e.id === 'blacksun' && log.sera ? (log.sera === 'lost' ? ' She put out its heart, and did not come back.' : ' You asked her to live, and she did.') : ''}${log.won[e.id] ? '' : ` <i>The ${WEAPONS[e.reward].name} is still out there.</i>`}</li>`).join('');
 }

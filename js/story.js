@@ -312,6 +312,14 @@ function startStep(index) {
   saveGame();
 }
 
+// The end of the war, told by whoever is still there to tell it.
+function vossDone(lines) {
+  if (!spaceLog().seen.blacksun) return lines;
+  const extra = seraLost()
+    ? [['ilse', 'We looked for her until the fuel ran out. There was only light up there.'], ['aria', 'I have planted something behind the ship, {name}. Tobi helped. It is an apple tree.'], ['aria', '... Wait. Her channel. It is very faint. Listen.'], ['magpie', '...ple trees...']]
+    : [['magpie', 'So that is what winning feels like. My knees are shaking. Do yours do that?'], ['magpie', 'Calder\'s Rest is empty, but the soil is good. I bought some seeds from Zara. Apple.'], ['magpie', 'Come and visit, {name}. Bring soup.']];
+  return [...lines.slice(0, -1), ...extra, lines[lines.length - 1]];
+}
 function completeStep() {
   const step = currentStep();
   if (step.type === 'done') return;
@@ -328,7 +336,8 @@ function completeStep() {
     startStep(G.prog.story.step + 1);
   };
   sfx('quest');
-  if (step.done) playDialogue(step.done, finish); else finish();
+  const said = step.boss === 'admiral_voss' ? vossDone(step.done) : step.done;
+  if (said) playDialogue(said, finish); else finish();
 }
 
 function giveReward(r) {
@@ -438,6 +447,8 @@ function storyOnKill(e) {
       s.miss = 0;
       dropPickup('quest', e.x, e.y, 0, null, true);
     }
+  } else if (e.echo) {
+    echoBeaten(e);
   } else if (step.type === 'boss' && e.storyBoss) {
     G.bossDoneT = 1.3;
   }

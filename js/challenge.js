@@ -26,7 +26,7 @@ const CHALLENGE = {
     mendTo:  [1, 1, 1, 0.85, 0.7, 0.6, 0.5],
     kit:     [0.2, 0.18, 0.16, 0.13, 0.11, 0.09, 0.08],
     mendWait: 4.5, invuln: 0.9, aim: 1.4, lose: [0, 0, 0, 0.05, 0.05, 0.1, 0.1], kits: 3, wake: 2, autoKit: 0, help: 0.1, bossKeeps: 0.1, raids: 2 },
-  breaker: { name: 'Starbreaker', text: 'Fast, hard and crowded. For people who like to earn it.',
+  breaker: { name: 'Starbreaker', text: 'Fast, hard and crowded. Enemies read you if you repeat yourself. For people who like to earn it.',
     damage:  [0.75, 0.85, 0.92, 1.0,  1.05, 1.1,  1.15],
     tell:    [1.1,  1.0,  1.0,  1.0,  0.96, 0.93, 0.9],
     slots:   [1, 2, 2, 3, 3, 4, 4],
@@ -36,10 +36,10 @@ const CHALLENGE = {
     mend:    [0, 0, 0, 0, 0, 0, 0],
     mendTo:  [0, 0, 0, 0, 0, 0, 0],
     kit:     [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
-    mendWait: 99, invuln: 0.5, aim: 1, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0 },
+    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0 },
 };
 const CHALLENGE_DEFAULT = 'explorer';
-const challenge = () => CHALLENGE[G.prog && G.prog.difficulty] || CHALLENGE[CHALLENGE_DEFAULT];
+const challenge = () => G.trial ? CHALLENGE.breaker : CHALLENGE[G.prog && G.prog.difficulty] || CHALLENGE[CHALLENGE_DEFAULT];
 
 // The danger tier of the ground under the hero (the opening raid counts as home), or of the world ahead in flight.
 function dangerHere() {
@@ -113,16 +113,17 @@ function wakeSpot(fell) {
 
 function playerDied() {
   if (G.modal) return;
+  const echo = !!G.trial; G.trial = null;
   const prog = G.prog, c = challenge(), fell = { x: G.player.x, y: G.player.y };
-  const lost = Math.floor(prog.gold * dial('lose')), boss = G.enemies.find(e => e.storyBoss && !e.dead);
+  const lost = echo ? 0 : Math.floor(prog.gold * dial('lose')), boss = G.enemies.find(e => e.storyBoss && !e.echo && !e.dead);
   prog.gold -= lost;
   G.player.hp = 0;
-  prog.falls = { step: prog.story.step, n: fallsHere() + 1 };
+  if (!echo) prog.falls = { step: prog.story.step, n: fallsHere() + 1 };
   if (boss) G.bossWound = { id: boss.type.id, left: boss.hp / boss.maxHp };
   saveGame();
   sfx('death');
-  const again = prog.falls.n >= 2 && c !== CHALLENGE.gentle ? ' You can change the difficulty at any time in the pause menu.' : '';
-  const soft = prog.falls.n >= 2 && c.help ? ' Your armor now takes more of each blow.' : '';
+  const again = !echo && prog.falls.n >= 2 && c !== CHALLENGE.gentle ? ' You can change the difficulty at any time in the pause menu.' : '';
+  const soft = !echo && prog.falls.n >= 2 && c.help ? ' Your armor now takes more of each blow.' : '';
   showModal('You are down',
     `ARIA pulls you out. You get up close by, in full health.${boss && c.bossKeeps < 1 ? ` The ${boss.type.name} is still wounded.` : ''}${lost ? ` You dropped ${lost} credits.` : ' Nothing is lost.'}${soft}${again}`,
     'Get up', () => getUp(fell));

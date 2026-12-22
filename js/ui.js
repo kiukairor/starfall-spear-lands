@@ -181,7 +181,7 @@ function updateHud() {
   if (boss && boss.spawnT <= 0 && dist(boss.x, boss.y, p.x, p.y) < 900) {
     bossBox.classList.remove('hidden');
     $('hud-zone').classList.add('away');
-    setText($('hud-boss-name'), boss.label || boss.type.name);
+    setText($('hud-boss-name'), `${boss.label || boss.type.name}${boss.cracks ? '  ' + '◆'.repeat(boss.cracks) : ''}`);
     $('hud-boss-fill').style.width = `${Math.max(0, boss.hp / boss.maxHp) * 100}%`;
   } else {
     bossBox.classList.add('hidden');
@@ -205,7 +205,7 @@ function updateHud() {
   if (!G.paused && !G.dialogue && !G.prologue && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
-    else if (G.nearPlace) text = G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
+    else if (G.nearPlace) text = G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;

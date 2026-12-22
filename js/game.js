@@ -170,6 +170,7 @@ function loadPlanet(id) {
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.shells = []; G.roulette = null; G.grabbed = null;
   G.currentZone = null;
+  G.trial = null; G.flicker = null; R.sera = null; R.echo = null; R.echoKey = '';
   G.crumbs = []; G.noise = 0; G.partyT = 5; G.nearPlace = null; toggleSneak(false); MAPV.id = '';
   G.packs = planPacks(planet);
   G.player = makePlayer();
@@ -296,7 +297,10 @@ function onKeyPress(k, printed = k) {
   if (!G.running) return;
   if (G.cine) { if (k === 'enter' || k === 'escape' || (k === ' ' && !G.cine.rare)) skipCine(); return; }
   if (G.flight) {
+    const C = G.flight.choice, asked = C && !C.pick && C.t > 1.2;
     if (k === 'escape' || k === 'p') togglePause();
+    else if (asked && (k === 'a' || k === 'arrowleft')) chooseSera('lost');
+    else if (asked && (k === 'd' || k === 'arrowright')) chooseSera('home');
     else if (k === 'enter' && !G.paused) skipFlight();
     return;
   }
@@ -901,7 +905,7 @@ function checkSpearHits(p, w) {
 
 function fireGun(p, w) {
   // A small aim help only: the shot snaps to an enemy that is almost exactly under the aim line.
-  const target = gunTarget(p, w.range, aimAssistCone());
+  const sure = G.counterT > 0, target = gunTarget(p, w.range, aimAssistCone() * (sure ? 4 : 1));
   if (target) p.angle = Math.atan2(target.y - p.y, target.x - p.x);
   const aimSpread = currentSpread(p, w);
   addRecoilHeat(w);
@@ -935,7 +939,7 @@ function fireGun(p, w) {
     const spread = w.spread || 0;
     const a = p.angle + rand(-aimSpread, aimSpread) / 2 + (n > 1 ? (i / (n - 1) - 0.5) * spread : rand(-spread, spread) / 2);
     const speed = w.speed * (n > 1 ? rand(0.9, 1.1) : 1);
-    G.shots.push({ x: mx, y: my, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: w.range / w.speed, w, pierce: w.pierce || 0, hit: new Set(),
+    G.shots.push({ x: mx, y: my, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: w.range / w.speed, w, pierce: sure ? 9 : w.pierce || 0, hit: new Set(),
       color: w.color, kind: w.kind });
   }
   sfx(w.kind === 'shotgun' ? 'shotgun' : w.kind === 'launcher' ? 'launch' : w.kind === 'bow' ? 'swing' : 'laser');
@@ -1361,13 +1365,13 @@ function separateEnemies() {
 
 function damageEnemy(e, w, dirX, dirY, melee = false) {
   if (e.dead || e.invuln || (G.cine && !G.cine.title)) return;
-  const counter = melee && G.counterT > 0;
+  const counter = G.counterT > 0 && !w.riposte && w.id !== 'deflect' && !!WEAPONS[w.id] && (melee || w.cls === 'hammer' || isRanged(w));
   if (counter) G.counterT = 0;
   const sneak = sneakBonus(e), crit = counter || sneak > 1 || Math.random() < 0.1;
   const night = isNight();
   const bonus = 1 + (w.dayBonus && !night ? w.dayBonus : 0) + (w.nightBonus && night ? w.nightBonus : 0);
   const own = w.grabbedFrom && w.grabbedFrom === e.type.id ? 1.5 : 1; // their own weapon hurts them more
-  const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * rand(0.9, 1.1));
+  const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
   e.hp -= dmg;
   e.hurtT = 0.07;
   const kb = e.type.boss ? 0.25 : 1;
@@ -1381,6 +1385,7 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   staggerEnemy(e, w, crit, melee);
   impactFeedback(e, w, dirX, dirY, crit, melee, e.hp <= 0);
   if (e.hp <= 0) killEnemy(e, dirX, dirY);
+  if (counter) riposte(e, w);
 }
 
 function dropGold(x, y, gold) {

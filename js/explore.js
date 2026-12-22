@@ -415,6 +415,7 @@ function placeCard(kind, name, text, gain) {
 }
 function usePlace(q) {
   const prog = G.prog, p = G.player;
+  if (q.kind === 'echo') { startEcho(q.echo); return; }
   if (q.kind === 'cache') {
     prog.opened[q.id] = 1;
     sfx('chest'); shakeCamera(4);

@@ -254,7 +254,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true;
+  F.done = true; if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -485,8 +485,8 @@ function updateDogfight(F, dt, leg) {
       if (f.t > 14 && !f.wing) { f.wing = true; spawnFoes(F, 2); }
       if (f.gone > 420) { F.rel.remove(v); F.frigate = null; } // out of time: it slips away
     } else {
-      f.dead += dt; f.next = (f.next || 0) - dt;
-      if (f.next <= 0 && f.dead < 2.9) { f.next = 0.16; fv[0].set(rand(-0.6, 0.6), rand(-0.3, 0.5), rand(-3, 3)).applyMatrix4(v.matrixWorld); flightBoom(F, fv[0].x, fv[0].y, fv[0].z, rand(0.8, 1.7)); }
+      f.dead += dt; if (f.hold) f.dead = Math.min(f.dead, 1.6); f.next = (f.next || 0) - dt;
+      if (f.next <= 0 && f.dead < 2.9) { f.next = f.hold ? 0.7 : 0.16; fv[0].set(rand(-0.6, 0.6), rand(-0.3, 0.5), rand(-3, 3)).applyMatrix4(v.matrixWorld); flightBoom(F, fv[0].x, fv[0].y, fv[0].z, rand(0.8, 1.7)); }
       const b = clamp((f.dead - 1.1) / 3, 0, 1); u.bones.aft.rotation.set(-b * 0.35, b * 0.2, b * 0.5); u.bones.fore.rotation.set(b * 0.6, -b * 0.3, -b * 0.6); u.bones.fore.position.z = 0.6 + b * 1.6; v.position.y -= b * b * 26;
       if (f.dead > 2.9 && !f.big) { f.big = true; for (let i = 0; i < 6; i++) { fv[0].set(rand(-0.4, 0.4), 0, i - 2.5).applyMatrix4(v.matrixWorld); flightBoom(F, fv[0].x, fv[0].y, fv[0].z, 3.4); } F.shake = 2; F.white = 1; }
       if (f.dead > 3.5) { F.rel.remove(v); if (f.bubble) F.rel.remove(f.bubble); F.frigate = null; }
