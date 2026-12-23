@@ -16,10 +16,11 @@ const CHORD_KINDS = { '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], sus4: [0, 5, 7], 7
 function readChord(s) { const [body, low] = s.split('/'), m = /^([A-G][#b]?)(.*)$/.exec(body), root = pcOf(m[1]), pcs = CHORD_KINDS[m[2]].map(i => (root + i) % 12); return { name: s, root, pcs, bass: low ? pcOf(low) : root }; }
 const above = (pc, lo) => lo + (((pc - lo) % 12) + 12) % 12; // the lowest note of this name from `lo` up
 
-const MIXES = { land: [[1, 0, 0], [0.85, 1, 0], [0.6, 0.8, 1]], phases: [[1, 0, 0], [1, 1, 0], [1, 1, 1]] };
+// How loud each layer is at calm, tension and fight. More players, each a little softer: a fight must leave room for its sounds.
+const MIXES = { land: [[1, 0, 0], [0.9, 1, 0], [0.62, 0.78, 0.92]], phases: [[1, 0, 0], [0.8, 0.8, 0], [0.68, 0.68, 0.68]] };
 
 class Sheet {
-  constructor({ bpm, tr = 0, loop = true, mix = 'land' }) { Object.assign(this, { bpm, tr, loop, mix: MIXES[mix], parts: [], ev: [[], [], []], at: 0, marks: [], bars: [], lines: [] }); }
+  constructor({ bpm, tr = 0, loop = true, mix = 'land', vol = 1 }) { Object.assign(this, { bpm, tr, loop, vol, mix: MIXES[mix], parts: [], ev: [[], [], []], at: 0, marks: [], bars: [], lines: [] }); }
   part(i, o) { const lay = o.lay || 0; let k = this.parts.findIndex(p => p.i === i && p.lay === lay && p.pan === o.pan && p.lp === o.lp); if (k < 0) k = this.parts.push({ i, lay, pan: o.pan, lp: o.lp, send: o.send }) - 1; return k; }
   put(i, o, b, d, n, v, w) { this.ev[o.lay || 0].push({ p: this.part(i, o), b, d, n: n + (o.fixed ? 0 : this.tr), v, w }); }
   // A passage: how many bars, its chords (repeated if it is longer), and what is played.
@@ -29,7 +30,7 @@ class Sheet {
     if (mark) this.marks.push(this.at); this.bars.push(...S.ch.map(c => ({ b: c.b + S.from, d: c.d, name: c.name, pcs: c.pcs, bass: c.bass })));
     write(S); this.at += S.len; return this;
   }
-  done(name) { for (const l of this.ev) l.sort((x, y) => x.b - y.b); return { name, bpm: this.bpm, tr: this.tr, loop: this.loop, mix: this.mix, parts: this.parts, layers: this.ev, beats: this.at, marks: this.marks.length ? this.marks : [0], harmony: this.bars, lines: this.lines }; }
+  done(name) { for (const l of this.ev) l.sort((x, y) => x.b - y.b); return { name, bpm: this.bpm, tr: this.tr, vol: this.vol, loop: this.loop, mix: this.mix, parts: this.parts, layers: this.ev, beats: this.at, marks: this.marks.length ? this.marks : [0], harmony: this.bars, lines: this.lines }; }
 }
 // Options everywhere: v loudness, or [start, end] over the passage; lay layer; from and to in bars.
 const Passage = {
@@ -72,7 +73,7 @@ const Passage = {
   },
   // A melody: 'D4:3 A4:1 -:2'. oct moves it by octaves, at starts it later (in beats).
   line(i, notes, o) {
-    let b = o.at || 0; for (const w of notes.trim().split(/\s+/)) { const [n, d] = w.split(':'); if (n !== '-' && this.inside(b, o)) { const p = pitchOf(n) + 12 * (o.oct || 0), v = this.vol(o.v || 0.6, b); this.B.put(i, o, this.from + b, +d * 0.98, p, v, o.fall ? v * 0.55 : v); if (o.lead !== false) this.B.lines.push({ b: this.from + b, d: +d, n: p + this.B.tr }); } b += +d; } return this;
+    let b = o.at || 0; for (const w of notes.trim().split(/\s+/)) { const [n, d] = w.split(':'); if (n !== '-' && this.inside(b, o)) { const p = pitchOf(n) + 12 * (o.oct || 0), v = this.vol(o.v || 0.6, b); this.B.put(i, o, this.from + b, +d * 0.98, p, v, o.fall ? v * 0.55 : v); if (o.lead !== false) this.B.lines.push({ b: this.from + b, d: +d, n: p + this.B.tr, lay: o.lay || 0, i }); } b += +d; } return this;
   },
   // Drums in sixteenths: X accent, x beat, o ghost.
   drum(i, pat, o) { const { v = 0.6, rate = 0.25, n = 60 } = o, p = pat.replace(/\s/g, ''); for (let k = 0, b = 0; b < this.len - 1e-6; k++, b = k * rate) { const x = p[k % p.length]; if (x !== '.' && this.inside(b, o)) this.B.put(i, Object.assign({ fixed: true }, o), this.from + b, rate, n, this.vol(v, b) * (x === 'X' ? 1 : x === 'x' ? 0.75 : 0.42)); } return this; },
@@ -102,7 +103,7 @@ const half = (s, k) => s.split('|').slice(k * 8, k * 8 + 8).join('|'), first8 = 
 
 const SCOREBOOK = {
   // Title: the motif alone on a quiet organ, then the whole theme, then everything stops and a piano remembers it.
-  title: [{ bpm: 60 }, B => B
+  title: [{ bpm: 60, vol: 1.15 }, B => B
     .sec(8, first8, s => s.bass('pedal', { v: [0.2, 0.34], lo: 36 }).line('organq', tuneA, { v: 0.5 }).pad('organq', { from: 4, lo: 48, hi: 60, n: 2, v: 0.2 }), { mark: true })
     .sec(16, DARK, s => s.bass('basses', { v: [0.3, 0.5], lo: 28 }).pad('violas', { lo: 53, hi: 69, v: [0.26, 0.42] }).line('celli', TUNE, { oct: -1, v: [0.55, 0.72] }).pad('organq', { v: 0.2, lo: 48, hi: 65 }).arp('harp', { from: 8, v: 0.3, lo: 57 }))
     .sec(16, DARK, s => s.ost('violinspic', { lo: 62, v: [0.16, 0.5] }).ost('violaspic', { lo: 50, v: [0.2, 0.45], rate: 0.5 }).line('horn', TUNE, { v: [0.5, 0.95] }).line('violins', TUNE, { oct: 1, from: 8, v: [0.2, 0.8], lead: false }).line('trumpet', TUNE, { from: 12, v: 0.7, lead: false })
@@ -111,7 +112,7 @@ const SCOREBOOK = {
     .sec(8, 'Dm', s => s.line('piano', MOTIF, { at: 8, v: [0.5, 0.36] }).bass('pedal', { from: 4, to: 6, lo: 36, v: 0.16 }), { mark: true })],
 
   // Haven, the home world: the same notes over F major. Harp, flute, a warm horn.
-  haven: [{ bpm: 72 }, B => B
+  haven: [{ bpm: 72, vol: 0.8 }, B => B
     .sec(8, half(HOME, 0), s => s.arp('harp', { lo: 53, v: 0.42, pat: [0, 1, 2, 3, 4, 3, 2, 1] }).pad('organq', { lo: 53, hi: 69, v: 0.22 }).battle(), { mark: true })
     .sec(16, HOME, s => s.arp('harp', { lo: 53, v: 0.34, pat: [0, 1, 2, 3, 4, 3, 2, 1] }).line('flute', TUNE, { v: [0.62, 0.74] }).pad('violas', { lo: 53, hi: 69, v: 0.3 }).bass('basses', { from: 8, lo: 29, v: 0.32 }).battle())
     .sec(16, HOME, s => s.line('horn', TUNE, { oct: -1, v: [0.55, 0.75] }).pad('violins', { lo: 69, hi: 84, n: 2, v: [0.18, 0.4] }).pad('violas', { lo: 53, hi: 69, v: 0.36 }).bass('pizz', { pat: 'x...o...', lo: 41, v: 0.5 }).bass('basses', { lo: 29, v: 0.36 }).arp('harp', { from: 8, lo: 65, v: 0.26 }).battle())
@@ -120,7 +121,7 @@ const SCOREBOOK = {
     .sec(8, 'F | F | Bb/F | F | F | F | C/F | F', s => s.arp('harp', { rate: 1, to: 3, lo: 65, v: 0.3, pat: [2, 1, 0, -1] }).pad('organq', { lo: 53, hi: 65, n: 2, v: [0.2, 0.08] }).battle(), { mark: true })],
 
   // Glacius, the world of the future: the motif turns into a machine, sixteen pulses to the bar, under glass.
-  glacius: [{ bpm: 80, tr: 4 }, B => {
+  glacius: [{ bpm: 80, vol: 0.8, tr: 4 }, B => {
     const COLD = 'Dm9 | G/D | C/E:1 F:3 | Fmaj7 | Fmaj7 | G | Em:1 Am:3 | Am7 | Am | G/B | G:1 C:3 | C | Dm9 | Bb6 | C:1 Dm:3 | Dm9', bright = [2, 4, 5, 7, 9, 11, 0];
     return B
       .sec(8, half(COLD, 0), s => s.ost('pulse', { lo: 62, v: [0.16, 0.34], scale: bright, pan: -0.35 }).pad('haze', { lo: 45, hi: 64, v: 0.34 }).battle({ kit: 'x...x...x...x.x.' }), { mark: true })
@@ -130,7 +131,7 @@ const SCOREBOOK = {
   }],
 
   // Verdant: thumb piano and marimba in triplets, flute and oboe answering across the trees.
-  verdant: [{ bpm: 76, tr: 5 }, B => {
+  verdant: [{ bpm: 76, vol: 0.8, tr: 5 }, B => {
     const GREEN = 'Dm | G/B | Am/C:1 F:3 | F | F | G | Em:1 Am:3 | Am | Am | G/B | G:1 C:3 | C | Bbmaj7 | Gm | A7:1 Dm:3 | Dm', bright = [2, 4, 5, 7, 9, 11, 0], t = 1 / 3, kit = 'x.....x...x.....';
     return B
       .sec(8, half(GREEN, 0), s => s.ost('kalimba', { rate: t, lo: 60, v: [0.3, 0.5], scale: bright }).drum('frame', 'x..o.o', { rate: t, v: 0.32 }).battle({ kit }), { mark: true })
@@ -140,7 +141,7 @@ const SCOREBOOK = {
   }],
 
   // Kesh: the second and third steps lean on each other, zither and hand drums over a long drone.
-  kesh: [{ bpm: 84, tr: 2 }, B => {
+  kesh: [{ bpm: 84, vol: 0.8, tr: 2 }, B => {
     const SAND = 'D | Gm/D | Eb/D:1 D:3 | D | D7/F# | Gm/Bb | Eb/G:1 D/A:3 | D/A | D7 | Gm | Gm:1 Cm:3 | Cm/G | Bbmaj7 | Eb | Cm:1 D:3 | D', dune = [2, 3, 6, 7, 9, 10, 0];
     const tune = 'D4:3 A4:1 G4:4 Eb4:1 F#4:7 F#4:3 C5:1 Bb4:4 G4:1 A4:7 A4:3 Eb5:1 D5:4 Bb4:1 C5:7 D5:3 A5:1 G5:4 Eb5:1 F#5:7', dar = 'X..o..x.x..xo.x.', B8 = { dar, kit: 'X..x..x.X..x..x.' };
     return B
@@ -151,7 +152,7 @@ const SCOREBOOK = {
   }],
 
   // Nocturne: far-apart chords, cellos alone, a bell. Long rests.
-  nocturne: [{ bpm: 54, tr: -2 }, B => {
+  nocturne: [{ bpm: 54, vol: 0.8, tr: -2 }, B => {
     const DIM = 'Dm | Eb | A/C#:1 Dm:3 | Bbm/Db | Bbm/Db | Gm/Bb | Eb:1 A:3 | A7 | F#m | Bb/D | Gm:1 A:3 | A7 | Dm | Eb | A/C#:1 Dm:3 | Dm', tune = TUNE.replace('C5:7', 'C#5:7');
     return B
       .sec(8, 'Dm | Dm | Bbm/Db | Bbm/Db | Dm | Dm | F#m/C# | F#m/C#', s => s.hit('bell', 0, { v: 0.4, n: 74 }).pad('organq', { lo: 50, hi: 64, n: 2, v: 0.24 }).pad('glass', { from: 2, lo: 74, hi: 84, n: 1, v: 0.3 }).line('piano', '-:8 F4:4 -:4 A4:4 -:4 C#5:4', { v: 0.36 }).battle({ v: 0.9 }), { mark: true })
@@ -162,7 +163,7 @@ const SCOREBOOK = {
   }],
 
   // Pyra, the last world: the theme in the trombones, organ, anvils.
-  pyra: [{ bpm: 66, tr: -3 }, B => {
+  pyra: [{ bpm: 66, vol: 0.8, tr: -3 }, B => {
     const FIRE = 'Dm | Eb/D | Cm:1 Bb/D:3 | Bb | F/A | Gm | Eb/G:1 A:3 | A | Dm/F | Bb | Gm:1 Cm:3 | Cm/Eb | Dm | Eb | A/C#:1 Dm:3 | Dm', tune = TUNE.replace('E4:1', 'Eb4:1'), K = { anvil: true, kit: 'X.....x.X..x..x.' };
     return B
       .sec(8, 'Dm | Dm | Eb/D | Dm | Dm | Dm | Gm/D | A/D', s => s.bass('pedal', { lo: 36, v: 0.44 }).bass('basses', { lo: 26, v: 0.4 }).drum('bassdrum', 'x.........o.....', { v: 0.4 }).hit('gong', 0, { v: 0.26 }).pad('trombone', { from: 4, lo: 45, hi: 58, n: 2, v: [0.16, 0.36] }).battle(K), { mark: true })
@@ -172,7 +173,7 @@ const SCOREBOOK = {
   }],
 
   // Night on any world: a piano, some strings, and rests long enough to hear the crickets.
-  night: [{ bpm: 56 }, B => {
+  night: [{ bpm: 56, vol: 1.1 }, B => {
     const N = 'Bbmaj7 | Am7 | Gm7 | Dm | Fmaj7/A | Gm7 | C:1 Dm:3 | Dm';
     return B
       .sec(8, N, s => s.line('piano', tuneA, { v: 0.46 }).pad('organq', { lo: 46, hi: 60, n: 2, v: 0.18 }).battle({ v: 0.9 }), { mark: true })
@@ -195,7 +196,7 @@ const SCOREBOOK = {
   }],
 
   // A boss: the motif upside down in the low brass. Three phases; in the last one the theme answers from above.
-  boss: [{ bpm: 100, tr: -2, mix: 'phases' }, B => {
+  boss: [{ bpm: 100, vol: 0.85, tr: -2, mix: 'phases' }, B => {
     const FALLING = 'Dm:3 Gm:1 | A | C:1 Bb:3 | Bb | F:3 Bbm:1 | C | Eb:1 Dm:3 | A', beast = MOTIF_DOWN + ' F3:3 Bb2:1 C3:4 Eb3:1 D3:3 C#3:4';
     const one = s => s.ost('bassspic', { lo: 28, v: 0.6, pat: [0, 0, 4, 0, 3, 0, 1, 2] }).ost('cellispic', { lo: 40, v: 0.52 }).drum('bassdrum', 'X.....x...x.....', { v: 0.7 }).timp('x...o.o.', { v: 0.5 }).bass('tubastac', { rate: 1, pat: 'x...', lo: 32, v: 0.6 });
     const two = s => s.ost('violaspic', { lay: 1, lo: 57, v: 0.42, pat: [0, 2, 4, 2] }).drum('tom', '..x..x..x.x.xxx.', { lay: 1, v: 0.52 }).drum('snare', '....X.......X..o', { lay: 1, v: 0.4 }).pad('organ', { lay: 1, lo: 50, hi: 66, v: 0.32 }).bass('pedal', { lay: 1, lo: 36, v: 0.45 });
@@ -209,7 +210,7 @@ const SCOREBOOK = {
   bossintro: [{ bpm: 60, loop: false }, B => B.sec(1, 'Dm', s => s.bass('pedal', { lo: 36, v: [0.3, 0.8] }).pad('celli', { lo: 38, hi: 52, n: 2, v: [0.2, 0.8] }).pad('trombone', { lo: 41, hi: 53, n: 2, v: [0.05, 0.7] }).hit('gong', 1, { v: 0.6 }).hit('bassdrumbig', 1, { v: 0.9 }).rise(3.1, 3, 0.7))],
 
   // Between the worlds: the ground falls away, then the organ runs.
-  space: [{ bpm: 72 }, B => {
+  space: [{ bpm: 72, vol: 0.8 }, B => {
     const SKY = 'Bbmaj7 | C/Bb | Am7:1 Dm:3 | Dm7/C | Bbmaj7 | Gm7 | C:1 F/A:3 | F/A | Dm9/F | Bb | Gm:1 C:3 | C | Bb | Eb | C:1 F:3 | F', K = { kit: 'x..x..x.x.x.x...', olo: 45 };
     return B
       .sec(8, 'Bb/F | Bb/F | C/F | C/F | Dm/F | Dm/F | F | F', s => s.bass('pedal', { lo: 36, v: [0.14, 0.6] }).pad('organq', { lo: 53, hi: 72, v: [0.1, 0.5] }).pad('violins', { lo: 69, hi: 86, n: 2, v: [0.05, 0.5] }).rise(32, 10, 0.5).battle(K))
@@ -264,12 +265,12 @@ const SCOREBOOK = {
   }],
 
   // Karts: the theme in a good mood.
-  kart: [{ bpm: 132 }, B => B
+  kart: [{ bpm: 132, vol: 0.9 }, B => B
     .sec(16, HOME, s => s.bass('pizz', { pat: 'x.5.x.5.', lo: 41, v: 0.62 }).arp('marimba', { rate: 0.5, lo: 60, pat: [0, 2, 1, 3], v: 0.4 }).line('clarinet', TUNE, { v: 0.6 }).drum('shaker', 'x.o.', { v: 0.7 }).drum('snare', '....x.......x.o.', { v: 0.24 }).drum('bassdrum', 'x.......x.......', { v: 0.4 }))
     .sec(16, HOME, s => s.bass('pizz', { pat: 'x.5.x.5.', lo: 41, v: 0.62 }).ost('violinspic', { rate: 0.5, lo: 65, v: 0.42, scale: [5, 7, 9, 10, 0, 2, 4] }).line('horn', TUNE, { v: 0.66 }).line('glock', TUNE, { v: 0.4, oct: 1, lead: false }).drum('tom', '......x...x...x.', { v: 0.34 }).drum('snare', '....x.......x.oo', { v: 0.3 }).drum('bassdrum', 'x.......x.......', { v: 0.45 }).drum('shaker', 'x.o.', { v: 0.7 }))],
 
   // The opening film, second by second: two pictures, the falling star, the impact at 13.7 s, and nothing after it.
-  opening: [{ bpm: 60, loop: false }, B => B
+  opening: [{ bpm: 60, vol: 1.2, loop: false }, B => B
     .sec(5, 'Dm:3 F/A:1 | C/G | F/A:1 Eb/G:3 | Eb/G | Dm', s => s.line('organq', 'D4:3 A4:1 G4:4 A4:1 Bb4:3 G4:1.6', { v: 0.55 }).pad('violas', { to: 3, lo: 53, hi: 67, n: 2, v: [0.16, 0.6] }).bass('pedal', { to: 3, lo: 36, v: 0.4 }).pad('violins', { from: 2.5, to: 3.4, lo: 74, hi: 90, n: 2, v: [0.1, 0.7] }).rise(13.7, 4, 0.6)
       .hit('bassdrumbig', 13.7, { v: 0.9 }).drum('bassdrum', 'x...x...', { from: 4, v: 0.5 }).bass('bassspic', { from: 4, pat: 'xooo', lo: 28, v: 0.5 }))],
 };

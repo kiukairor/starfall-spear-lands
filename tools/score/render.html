@@ -13,15 +13,17 @@ const ready = async () => { SCORE.state === 'idle' && loadOrchestra('../../asset
 async function bench(secs, act, { step = 0.25, rate = 44100 } = {}) {
   const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate); Object.defineProperty(off, 'state', { value: 'running' });
   AUDIO.ctx = null; SCORE.live = null; SCORE.time = 0; SCORE.want = ''; SCORE.done = null; SCORE.cue = null; SCORE.first = {}; SCORE.ducked = undefined; SCORE.clockSet = undefined; AUDIO.track = null; window.AudioContext = function () { return off; }; audioCtx();
-  let ms = 0, worst = 0; const go = t => { const a = performance.now(); act(t); const d = performance.now() - a; ms += d; worst = Math.max(worst, d); };
-  go(0); for (let t = step; t < secs; t += step) off.suspend(t).then(() => { go(t); off.resume(); });
-  const a = performance.now(), buf = await off.startRendering(), took = performance.now() - a, L = buf.getChannelData(0), Rr = buf.getChannelData(1), out = new Float32Array(L.length * 2);
+  let ms = 0, worst = 0, failed = null; const go = t => { const a = performance.now(); try { act(t); } catch (e) { failed = failed || e; } const d = performance.now() - a; ms += d; worst = Math.max(worst, d); };
+  go(0); if (!off.suspend) { SCORE.live.cap = 1e9; SCORE.live.tick(secs); } else for (let t = step; t < secs; t += step) off.suspend(t).then(() => { go(t); off.resume(); });
+  const a = performance.now(), buf = await off.startRendering().then(b => { if (failed) throw failed; return b; }), took = performance.now() - a, L = buf.getChannelData(0), Rr = buf.getChannelData(1), out = new Float32Array(L.length * 2);
   for (let i = 0; i < L.length; i++) { out[i * 2] = L[i]; out[i * 2 + 1] = Rr[i]; }
   const b = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
   return { pcm: btoa(s), took, ms, worst, E: SCORE.live && { peak: SCORE.live.peak, dropped: SCORE.live.dropped, count: SCORE.live.count } };
 }
 const JOBS = {
   piece: (name, level = 0, secs) => { const tr = name === 'night' ? 0 : undefined, p = scorePiece(name, tr), len = secs || p.beats * 60 / p.bpm + 5; return bench(len, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.start(p, { at: 0.2, level }); } E.tick(0.9); }); },
+  // Twelve strokes of each instrument, one every half second, to compare written and heard times.
+  strokes: names => { const p = new Sheet({ bpm: 120 }); names.forEach(n => p.sec(3, 'Dm', s => { for (let b = 0; b < 12; b++) s.hit(n, b, PLAYERS[n] && SCORE.bank[n].notes.length > 2 ? { n: 62, v: 0.8, d: 0.4 } : { v: 0.8, d: 0.4 }); })); const q = p.done('strokes'); return bench(names.length * 6 + 2, t => { const E = scoreEngine(); if (!t) { E.wet.gain.value = 0; E.start(q, { at: 0.2 }); } E.tick(0.9); }); },
   synth: (key, secs = 40) => bench(secs, t => { if (!t) playTrack(key); musicTick(); }, { step: 0.12 }),
   sfx: names => bench(names.length * 2.5 + 1, t => { names.forEach((n, i) => { if (Math.abs(t - (0.5 + i * 2.5)) < 0.01) SFX[n](1); }); }),
   // The game's own logic, driven by a script of [time, function body].

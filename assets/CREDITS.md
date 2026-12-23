@@ -1,7 +1,7 @@
 # Asset credits
 
-3D assets are bundled in `assets/humans.js` and `assets/world.js`, recorded sounds in `assets/sounds.js` and the font in
-`assets/font.css` (all base64, so the game runs from disk).
+3D assets are bundled in `assets/humans.js` and `assets/world.js`, recorded sounds in `assets/sounds.js`, the instruments
+of the music in `assets/orchestra.js` and the font in `assets/font.css` (all base64, so the game runs from disk).
 The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the README).
 
 | Asset | Source | Licence |
@@ -15,8 +15,12 @@ The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the R
 | Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |
+| Instruments of the music: organ, strings, brass, woodwinds, piano, harp, glockenspiel, timpani, bass drum, snare, crash cymbal, gong, anvil | Versilian Studios and contributors, VSCO 2 Community Edition (github.com/sgossner/VSCO-2-CE) | CC0 1.0 |
+| Instruments of the music: thumb piano, zither, marimba, glasses, chime, hand drums, tenor drum, shaker, claves and wood click (the clock), rising cymbal | Versilian Studios and contributors, Versilian Community Sample Library (github.com/sgossner/VCSL) | CC0 1.0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
 Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above. Creatures, buildings,
-ships, weapons, hands and terrain shapes are made in code, and so are the area sounds and the music.
+ships, weapons, hands and terrain shapes are made in code, and so are the area sounds. The music was
+written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
+pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.

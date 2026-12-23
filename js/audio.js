@@ -171,6 +171,7 @@ function sfx(name, vol = 1) {
   const now = ctx.currentTime;
   if (now - (AUDIO.last[name] || 0) < 0.04) return; // avoid stacking the same sound
   AUDIO.last[name] = now;
+  scoreBow(name);
   SFX[name] && SFX[name](vol);
 }
 

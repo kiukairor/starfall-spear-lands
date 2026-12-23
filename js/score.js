@@ -26,7 +26,7 @@ const PLAYERS = {
   gong: [0.6, 0, 1.5, 0.3, 0.5, 0], cymswell: [0.34, 0, 0.8, -0.2, 0.4, 0], crash: [0.36, 0, 0.8, -0.25, 0.4, 0], anvil: [0.3, 0, 0.3, 0.3, 0.6, 0], frame: [0.62, 0, 0.2, 0.1, 0.35, 0],
   darbuka: [0.6, 0, 0.1, -0.15, 0.3, 0], darbukahi: [0.34, 0, 0.1, -0.15, 0.3, 0], shaker: [0.16, 0, 0.05, 0.25, 0.2, 0], tick: [0.3, 0, 0.05, 0.12, 0.45, 0], tock: [0.34, 0, 0.05, -0.12, 0.45, 0], moan: [0.7, 0, 0.8, 0, 0.6, 0],
 };
-const SCORE = { state: 'idle', bank: {}, live: null, cue: null, hushTill: 0, held: null, clock: 0, want: '', wantT: 0, calmT: 0, level: 0, volume: 0.62, first: {} };
+const SCORE = { state: 'idle', bank: {}, live: null, cue: null, hushTill: 0, held: null, clock: 0, want: '', wantT: 0, calmT: 0, level: 0, volume: 0.36, first: {} };
 
 // ---------- Loading: in the background, a little at a time ----------
 
@@ -35,10 +35,12 @@ function loadOrchestra(src = 'assets/orchestra.js') {
   SCORE.state = 'loading'; SCORE.since = performance.now();
   const s = document.createElement('script');
   s.src = src; s.async = true;
-  s.onload = () => decodeOrchestra().then(() => { SCORE.state = 'ready'; SCORE.took = performance.now() - SCORE.since; }, err => { SCORE.state = 'failed'; SCORE.bank = {}; window.ORCHESTRA = null; console.warn('Recorded music not available, using the synth', err); });
+  s.onload = () => decodeOrchestra().then(() => { SCORE.state = 'ready'; SCORE.took = performance.now() - SCORE.since; writeOut(Object.keys(SCOREBOOK)); }, err => { SCORE.state = 'failed'; SCORE.bank = {}; window.ORCHESTRA = null; console.warn('Recorded music not available, using the synth', err); });
   s.onerror = () => { SCORE.state = 'failed'; };
   document.head.appendChild(s);
 }
+// Works the pieces out one at a time between frames, so that starting one later costs nothing.
+function writeOut(names) { const n = names.shift(); if (!n) return; if (n !== 'night') scorePiece(n); else for (const w in SCORE_ROOT) scorePiece(n, SCORE_ROOT[w]); setTimeout(writeOut, 60, names); }
 async function decodeOrchestra() {
   const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, all = window.ORCHESTRA;
   let dec; try { dec = new Off(1, 1, 32000); } catch (e) { dec = new Off(1, 1, 44100); } // the rate of the recordings: a third less memory than 48 kHz
@@ -53,7 +55,7 @@ async function decodeOrchestra() {
   for (const name in all) if (name !== '_cal') SCORE.bank[name] = { loop: all[name].k === 'loop', notes: [] };
   const work = async () => {
     for (let j; (j = jobs.shift());) {
-      const [name, kind, n] = j, buf = await decode(n.d), note = { buf, root: n.r, gain: n.g, start: SCORE.pad, peak: n.p || 0 };
+      const [name, kind, n] = j, buf = await decode(n.d), note = { buf, root: n.r, gain: n.g, start: SCORE.pad + (kind === 'loop' ? 0 : 0.004), peak: n.p || 0 }; // struck notes keep 5 ms before the blow
       n.d = null;
       if (kind === 'loop') { const sr = buf.sampleRate, a = Math.round((n.a + SCORE.pad) * sr), b = Math.min(buf.length - 1, Math.round((n.b + SCORE.pad) * sr)); blendLoop(buf.getChannelData(0), sr, a, b, n.q); note.a = a / sr; note.b = b / sr; }
       SCORE.bank[name].notes.push(note);
@@ -141,7 +143,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
   // Start a piece so that its first beat (or beat `from`) falls at time `at`.
   E.start = (piece, { at = ctx.currentTime + 0.12, level: lv = 0, fadeIn = 0.02, from = 0 } = {}) => {
     const P = { piece, name: piece.name, spb: 60 / piece.bpm, t0: at - from * 60 / piece.bpm, level: lv, srcs: [], layers: [], dead: 0 };
-    P.dry = ctx.createGain(); P.wetIn = ctx.createGain(); P.dry.connect(E.dry); P.wetIn.connect(E.send); P.main = fader([P.dry, P.wetIn], fadeIn > 0.05 ? 0 : 1); if (fadeIn > 0.05) fade(P.main, 1, at, fadeIn);
+    P.dry = ctx.createGain(); P.wetIn = ctx.createGain(); P.dry.connect(E.dry); P.wetIn.connect(E.send); P.main = fader([P.dry, P.wetIn], fadeIn > 0.05 ? 0 : piece.vol); if (fadeIn > 0.05) fade(P.main, piece.vol, at, fadeIn);
     piece.layers.forEach((ev, i) => { const d = ctx.createGain(), w = ctx.createGain(), g = piece.mix[lv][i]; d.connect(P.dry); w.connect(P.wetIn); P.layers.push({ ev, dry: d, wet: w, f: fader([d, w], g), on: g > 0, off: 0, i: 0, turn: 0 }); });
     P.seats = piece.parts.map(q => seat(PLAYERS[q.i], P.layers[q.lay].dry, P.layers[q.lay].wet, q));
     for (const L of P.layers) if (L.on) seek(P, L, from);
@@ -154,7 +156,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     for (let j = 0; j < i; j++) { const e = L.ev[j]; if (e.b + e.d > inside + 1 && SCORE.bank[P.piece.parts[e.p].i] && SCORE.bank[P.piece.parts[e.p].i].loop) L.held = (L.held || []).concat(e); } // chords already lying there
     if (L.held) { for (const e of L.held) play(P, e, b, e.d - (inside - e.b)); L.held = null; }
   }
-  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), d * P.spb, e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs); }
+  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs); }
 
   E.nextBeat = (P, every = 1, margin = 0.07) => timeOf(P, Math.ceil(beatAt(P, ctx.currentTime + margin) / every) * every);
   E.setLevel = (P, lv) => {
@@ -174,14 +176,13 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     const now = ctx.currentTime, till = now + ahead;
     E.playing = E.playing.filter(P => {
       if (P.dead && now > P.dead) { P.dry.disconnect(); P.wetIn.disconnect(); return false; }
-      if (P.dead) return true;
       if (P.srcs.length > 90) P.srcs = P.srcs.filter(s => s.end > now);
-      const len = P.piece.beats;
+      const len = P.piece.beats, last = P.dead ? Math.min(till, P.dead - 0.2) : till; // a piece that will stop plays on until then
       for (const L of P.layers) {
         if (!L.on) continue; if (L.off && now > L.off) { L.on = false; continue; }
         for (let guard = 0; guard < 400; guard++) {
-          if (L.i >= L.ev.length) { if (!P.piece.loop || !L.ev.length || timeOf(P, (L.turn + 1) * len) > till + 0.1) break; L.turn++; L.i = 0; }
-          const e = L.ev[L.i], b = e.b + L.turn * len; if (timeOf(P, b) > till + 0.1) break; L.i++; if (e.p !== undefined) play(P, e, b);
+          if (L.i >= L.ev.length) { if (!P.piece.loop || !L.ev.length || timeOf(P, (L.turn + 1) * len) > last + 0.1) break; L.turn++; L.i = 0; }
+          const e = L.ev[L.i], b = e.b + L.turn * len; if (timeOf(P, b) > last + 0.1) break; L.i++; if (e.p !== undefined) play(P, e, b);
         }
       }
       return true;
@@ -212,7 +213,7 @@ function scoreEngine() {
   const fast = typeof isHighGfx === 'function' && !isHighGfx(); // the computer is having a hard time already
   const ctx = AUDIO.ctx, safe = ctx.createDynamicsCompressor(); safe.threshold.value = -9; safe.ratio.value = 8; safe.attack.value = 0.006; safe.release.value = 0.25;
   SCORE.live = makeScoreEngine(ctx, safe, fast ? { hall: 2, voices: 26 } : {});
-  SCORE.gain = ctx.createGain(); SCORE.gain.gain.value = SCORE.volume; safe.connect(SCORE.gain).connect(AUDIO.duck);
+  SCORE.gain = ctx.createGain(); SCORE.gain.gain.value = SCORE.volume; SCORE.side = ctx.createGain(); safe.connect(SCORE.gain).connect(SCORE.side).connect(AUDIO.duck);
   return SCORE.live;
 }
 setInterval(() => { const E = SCORE.live; if (E && AUDIO.ctx.state === 'running') { E.muted = AUDIO.muted; E.tick(); } }, 140);
@@ -228,6 +229,9 @@ function scoreSwell(seconds = 4, { cut = false, hush = 2 } = {}) {
 function scoreHit() { const E = SCORE.live, P = scoreCurrent(); if (E && SCORE.state === 'ready' && AUDIO.musicOn) E.hit(62 + (P ? P.piece.tr : 0)); }
 function scoreClock(v = 1) { SCORE.clock = clamp(v, 0, 1); }
 function scoreTension(v = null) { SCORE.held = v; }
+// The music bows for a moment when the player has to hear something: a warning, a parry, a wound. js/audio.js calls this.
+const SCORE_BOWS = { tell: 0.4, tellHeavy: 0.4, parry: 0.5, hurt: 0.55, focus: 0.5, horn: 0.5, colossus: 0.6, impact: 0.5, quest: 0.6 };
+function scoreBow(name) { const k = SCORE_BOWS[name]; if (!k || !SCORE.side) return; const g = SCORE.side.gain, t = AUDIO.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, 0.015); g.setTargetAtTime(1, t + 0.3, 0.2); }
 SCORE.time = 0; // seconds in which the game was running and visible: waits do not run out behind a hidden tab
 
 const SCORE_ROOT = { haven: 0, glacius: 4, verdant: 5, kesh: 2, nocturne: -2, pyra: -3 };
@@ -238,7 +242,7 @@ function wantedScore() {
   const C = SCORE.cue, near = (e, d) => dist(e.x, e.y, G.player.x, G.player.y) < d, held = SCORE.held;
   if (C) return [C.name, held === null ? 0 : held, true];
   if (G.title) return ['title', 0];
-  if (!G.running || !G.planet) return null;
+  if (!G.running || !G.planet || (G.modal && G.player.hp <= 0)) return null; // nothing plays while you are down
   const pr = G.prologue, H = typeof R !== 'undefined' && R.harrow, F = G.flight, shot = G.cine ? G.cine.i : 0;
   if (pr && pr.state === 'cine' && !G.hush) return ['opening', 0, 2]; // written to the picture, so not on the next beat but now
   if (pr && pr.state === 'cine') return shot >= 2 ? ['walker', 0, true] : null; // first only wind and a footstep
@@ -267,11 +271,14 @@ function wantedScore() {
 function updateScore(dt) {
   const E = scoreEngine(); if (!E) return;
   SCORE.time += dt; const now = AUDIO.ctx.currentTime;
-  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.62 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
+  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.45 : G.flight && G.flight.talk && G.flight.talk.line ? 0.75 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
   if (SCORE.clock !== SCORE.clockSet) { SCORE.clockSet = SCORE.clock; E.clock(SCORE.clock); }
   if (SCORE.cutAt) { if (SCORE.time < SCORE.cutAt.at) return; SCORE.hushTill = SCORE.time + SCORE.cutAt.hush; SCORE.cue = null; SCORE.cutAt = null; }
   if (SCORE.time < SCORE.hushTill) return;
   let P = scoreCurrent();
+  if (P && P.key === 'opening' && G.cine && P.shot !== G.cine.i) { // on a slow computer the film falls behind: catch it again at every cut
+    const s = [0, 5.2, 10.4, 15][P.shot = G.cine.i]; if (s && Math.abs(E.beatAt(P, now) - s) > 0.2) { E.stop(P, 0.15); const Q = E.start(P.piece, { at: now + 0.05, from: s + 0.05, fadeIn: 0.15 }); Q.key = P.key; Q.id = P.id; Q.shot = P.shot; P = Q; }
+  }
   if (P && E.over(P)) { E.stop(P, 0.5); if (SCORE.cue && SCORE.cue.name === P.key && !SCORE.cue.hold) SCORE.cue = null; SCORE.done = P.key; P = null; }
   const W = wantedScore();
   if (!W) { if (P) E.stop(P, 0.9); SCORE.want = ''; return; }
