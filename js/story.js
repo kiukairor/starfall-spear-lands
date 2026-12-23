@@ -201,7 +201,7 @@ const MAIN_QUEST = [
       ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
   { type: 'travel', planet: 'haven', text: 'Fly the Lumen through the Void Gate' },
-  { type: 'talk', npc: 'tobi', text: 'The morning after: find Tobi beside the Lumen',
+  { type: 'talk', npc: 'tobi', text: 'Find Tobi beside the Lumen',
     done: [['tobi', 'You are back! And the ship never left! But I SAW it leave! I am going to need a bigger notebook.'],
       ['mira', 'The sky is quiet. First time in my life. Sit down, {name}. There is soup.'],
       ['aria', 'I am a circle, {name}. A circle has no end. So I am still here.'],
