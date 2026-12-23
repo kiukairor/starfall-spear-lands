@@ -3,6 +3,7 @@
 const AVATAR_OPTIONS = [
   { field: 'skin', label: 'Skin', type: 'swatch', values: ['#efd0ba', '#e4bfa2', '#d6a886', '#c5936f', '#b57f5a', '#9b6a49', '#845538', '#6c452e', '#5b3a26', '#4c301f', '#40281a', '#362115'] },
   { field: 'figure', label: 'Figure', type: 'choice', values: [['man', 'Man'], ['woman', 'Woman']] },
+  { field: 'face', label: 'Face', type: 'choice', values: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4'], ['e', '5'], ['f', '6']] },
   { field: 'body', label: 'Body', type: 'choice', values: [['slim', 'Slim'], ['normal', 'Normal'], ['strong', 'Strong']] },
   { field: 'hair', label: 'Hair style', type: 'choice', values: [['short', 'Short'], ['long', 'Long'], ['spiky', 'Tousled'], ['ponytail', 'Ponytail'], ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['braids', 'Braids'], ['quiff', 'Quiff'], ['side', 'Side sweep'], ['curly', 'Curly'], ['afro', 'Afro'], ['dreads', 'Dreadlocks'], ['bob', 'Bob'], ['topknot', 'Topknot'], ['slick', 'Combed back'], ['crop', 'Cropped'], ['bald', 'Bald']] },
   { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#17130f', '#33241a', '#4c3423', '#6e4d31', '#9a7850', '#bfa273', '#5e2d1b', '#86482a', '#86817a', '#d2ccc0'] },
@@ -31,7 +32,7 @@ function calmColours(av) { for (const f in OLD_COLOURS) if (av && av[f] in OLD_C
 function optionValues(opt) { return opt.values.map(v => (Array.isArray(v) ? v[0] : v)); }
 
 function defaultAvatar() {
-  return { name: 'Hero', skin: '#d6a886', figure: 'man', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
+  return { name: 'Hero', skin: '#d6a886', figure: 'man', face: 'a', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
 }
 
 function randomAvatar(name = 'Hero') {

@@ -1087,10 +1087,10 @@ function syncOutposts() {
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260) model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
     if (model.userData.kind === 'human') animatePerson(model, 0, G.time, { speed: 0, idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
+    else model.userData.body.position.y = Math.sin(G.time * 2 + np.x) * 0.02;
     if (model.userData.kind === 'human' && model.userData.head && (d < 420 || model.userData.gaze)) { // and they look at you; in a conversation a little past you, towards the one who watches
       const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.dt);
     }
-    else model.userData.body.position.y = Math.sin(G.time * 2 + np.x) * 0.02;
   }
 
   // Quest beacon

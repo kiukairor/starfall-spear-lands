@@ -2,7 +2,7 @@
 // together here into ONE mesh with ONE material per person, like js/people.js did for the older bodies. Load after js/stout.js.
 //   material name in the file = "dye.stuff": the dye says which colour of the person is multiplied on, the stuff how it shines.
 // A figure that is missing in the file, or switched off in NEW_FOLK (js/humans.js), falls back to the older body.
-const DYE = { own: 0, skin: 1, eye: 2, hair: 3, top: 4, over: 5, bottom: 6, shoes: 7, trim: 8, under: 9, hat: 10, accent: 11, armor: 12 };
+const DYE = { own: 0, skin: 1, eye: 2, hair: 3, top: 4, over: 5, bottom: 6, shoes: 7, trim: 8, under: 9, hat: 10, accent: 11, armor: 12, lash: 13, brow: 14 };
 const STUFF = { plain: 0, skin: 1, eye: 2, hair: 3, cloth: 4, knit: 5, leather: 6, fur: 7, metal: 8, glass: 9, glow: 10, mouth: 11 };
 // roughness, metal, weave, what the shader does with it (0 nothing, 1 skin, 2 eye, 3 hair, 4 cloth, 5 glow)
 const STUFF_LOOK = [[0.7, 0, 0, 0], [0.52, 0, 0, 1], [0.12, 0, 0, 2], [0.5, 0, 0, 3], [0.92, 0, 1, 4], [0.96, 0, 0.5, 4], [0.58, 0, 0, 0], [1, 0, 0, 4], [0.42, 0.9, 0, 0], [0.1, 0.35, 0, 0], [0.5, 0, 0, 5], [0.35, 0, 0, 0]].map(v => new THREE.Vector4(...v));
@@ -16,11 +16,12 @@ function folkStuff(name) {
 }
 // Turn one mesh into raw numbers in body space. at: matrix; bones: index of each bone of the mesh in the skeleton of the person (or null: head space).
 function folkPiece(o, m, ix, base, name = '') {
-  const g = o.geometry, a = g.attributes, n = a.position.count, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), [dye, stuff] = folkStuff(o.material.name), p = folkRaw();
+  const g = o.geometry, a = g.attributes, n = a.position.count, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m), [dy, stuff] = folkStuff(o.material.name), dye = /^lashes/.test(name) ? DYE.lash : /^brows/.test(name) ? DYE.brow : dy, p = folkRaw();
+  const inner = dye === DYE.under && /^top_/.test(name) ? 0.006 : 0; // a shirt keeps clear of the jacket over it
   const hang = a._hang, b = base.boneIx, ward = dye === DYE.skin ? (/^head/.test(name) ? 2 : 0) : dye === DYE.eye || stuff === STUFF.mouth ? 0 : 1;
   for (let i = 0; i < n; i++) {
     v.fromBufferAttribute(a.position, i).applyMatrix4(m); p.pos.push(v.x, v.y, v.z);
-    v.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); p.nor.push(v.x, v.y, v.z);
+    v.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); p.nor.push(v.x, v.y, v.z); if (inner) { const j = i * 3; p.pos[j] -= v.x * inner; p.pos[j + 1] -= v.y * inner; p.pos[j + 2] -= v.z * inner; }
     p.uv.push(a.uv ? a.uv.getX(i) : 0, a.uv ? a.uv.getY(i) : 0);
     if (ix) for (const c of ['getX', 'getY', 'getZ', 'getW']) { p.si.push(ix[a.skinIndex[c](i)] || 0); p.sw.push(a.skinWeight[c](i)); }
     else { const w = hang ? hang.getX(i) * 0.65 : 0; p.si.push(b.head, b.spine2, 0, 0); p.sw.push(1 - w, w, 0, 0); }
@@ -59,7 +60,7 @@ function foldFolk(base) {
     if (o.material.map && !FOLK.sheet && folkStuff(o.material.name)[0] >= DYE.hair) { FOLK.sheet = o.material.map; FOLK.sheetN = o.material.normalMap; }
   }
   const h = base.sockets.head, hb = base.scene.getObjectByName(h.bone), x = Object.assign({}, base.scene.userData, main.userData); base.scene.traverse(o => { if (o.userData && o.userData.headR) Object.assign(x, o.userData); });
-  base.headAt = x.headAt ? new THREE.Vector3(...x.headAt) : hb.localToWorld(h.pos.clone()).applyMatrix4(back); base.headR = x.headR || h.radius; base.extras = x;
+  base.headAt = x.headAt ? new THREE.Vector3(...x.headAt).applyMatrix4(back) : hb.localToWorld(h.pos.clone()).applyMatrix4(back); base.headR = x.headR || h.radius; base.extras = x;
   base.bind = main.bindMatrix.clone().multiply(restOf(main, back).invert());
   base.ball = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, main.matrixWorld).invert());
   base.look = { map: base.map || FOLK.pics['skin_' + base.kind], nor: base.nor || FOLK.pics['nor_' + base.kind], roots: FOLK.pics['roots_' + base.kind] };
@@ -73,6 +74,7 @@ async function loadFolkPics() {
     const im = new Image(); im.onerror = () => ok(); im.onload = () => { const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (/^roots/.test(key)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; FOLK.pics[key] = t; ok(); };
     im.src = 'data:image/webp;base64,' + SF_ASSETS['folk_' + key];
   });
+  for (const k in SF_ASSETS.folk_pieces || {}) FOLK.hides[k] = SF_ASSETS.folk_pieces[k];
   await Promise.all(['skin_man', 'skin_woman', 'ward'].map(k => load(k, true)).concat(['nor_man', 'nor_woman', 'roots_man', 'roots_woman', 'ward_nor'].map(k => load(k, false))));
   FOLK.sheet = FOLK.pics.ward || null; FOLK.sheetN = FOLK.pics.ward_nor || null;
 }
@@ -86,7 +88,7 @@ async function loadFolkSet() {
 function folkGet(base, name) {
   if (base.pieces[name]) return base.pieces[name];
   const set = FOLK.set[name]; if (!set) return null;
-  const c = base.headAt, R = base.headR, m = new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).scale(new THREE.Vector3(R, R, R));
+  const c = base.headAt, R = base.headR, m = new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(base.frame.clone().invert())).scale(new THREE.Vector3(R, R, R)); // (the body's own upright is a degree or two off the file's)
   for (const o of set) folkAdd(base.pieces, name, folkPiece(o, m.clone().multiply(o.matrixWorld), null, base));
   return base.pieces[name];
 }
@@ -142,7 +144,7 @@ function folkPress(base, hair, hat) {
 }
 
 // ---------- The material ----------
-const FOLK_VERT = 'attribute vec4 part; attribute vec4 move; uniform vec3 tint[13]; uniform vec4 stuffs[12]; uniform vec4 build; uniform float bodyUp, puff; uniform vec2 act; varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye;';
+const FOLK_VERT = 'attribute vec4 part; attribute vec4 move; uniform vec3 tint[15]; uniform vec4 stuffs[12]; uniform vec4 build; uniform float bodyUp, puff; uniform vec2 act; varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye;';
 const FOLK_SHAPE = `#include <begin_vertex>
   { int di = int(part.x + 0.5), si = int(part.y + 0.5); vTint = tint[di]; vLook = stuffs[si]; vWard = part.z; vDye = part.x; vBody = position * bodyUp;
     transformed += move.xyz * (move.w < 0.5 ? act.x : act.y);
@@ -157,12 +159,12 @@ const FOLK_PAINT = `
   vec4 skinT = texture2D(map, vUv), wardT = texture2D(ward, vUv), sheet = vWard > 0.5 && vWard < 1.5 ? wardT : skinT;
   folkKind = floor(vLook.w + 0.5); float wovenR = 0.0;
   #ifndef FOLK_SOLID
-  if (folkKind == 3.0) { float a = sheet.a, w = max(fwidth(a), 0.001); a = clamp((a - 0.42) / w * 0.7 + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
+  if (folkKind == 3.0) { vec2 tz = vec2(textureSize(ward, 0)), du = dFdx(vUv) * tz, dv = dFdy(vUv) * tz; float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), fine = step(12.5, vDye) * step(vDye, 13.5), a = clamp((sheet.a * (1.0 + 0.28 * lod * (1.0 - fine)) - mix(0.42, 0.5 + 0.12 * lod, fine)) / max(fwidth(sheet.a), 0.02) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
   #endif
   diffuseColor.rgb *= sheet.rgb;
   if (folkKind == 2.0) { float ir = 1.0 - smoothstep(irisAt.z * 0.945, irisAt.z * 1.055, distance(vUv, irisAt.xy)); diffuseColor.rgb = sheet.rgb * mix(vec3(0.80, 0.77, 0.74), iris * irisAt.w, ir); }
   else diffuseColor.rgb *= vTint;
-  if (vWard > 1.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; float bd = clamp(rt.g * shave.x + rt.r * shave.y, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * 0.9 + diffuseColor.rgb * 0.12, bd * (0.35 + 0.65 * rt.b)); }
+  if (vWard > 1.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; float hs = 0.35 + 0.65 * rt.b, bd = rt.g * shave.x * hs + clamp(rt.r * 1.5, 0.0, 1.0) * shave.y * mix(hs, 1.0, clamp(shave.y * 2.0 - 1.0, 0.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * 0.95 + diffuseColor.rgb * 0.05, clamp(bd, 0.0, 0.94)); }
   if (folkKind == 1.0) { // skin: pores from very close
     float po = scN(vBody * 260.0) * 0.6 + scN(vBody * 90.0) * 0.4, far = smoothstep(3.0, 0.6, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.10 * far; wovenR = (po - 0.5) * 0.14 * far;
   } else if (folkKind == 4.0) { // cloth: a weave from close by, and wear
@@ -178,7 +180,7 @@ const FOLK_LIGHT = `
     reflectedLight.directDiffuse += directLight.color * lit * BRDF_Lambert(material.diffuseColor) + back * vec3(0.80, 0.30, 0.18) * material.diffuseColor * 0.45;
   } else if (folkKind == 3.0) {
     vec3 hv = normalize(directLight.direction + geometry.viewDir); float th = dot(folkStrand, hv), th2 = dot(normalize(folkStrand + geometry.normal * 0.18), hv), s1 = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0), s2 = pow(sqrt(max(0.0, 1.0 - th2 * th2)), 18.0), wrap = saturate((dot(geometry.normal, directLight.direction) + 0.25) / 1.25);
-    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.045) * s1 + material.diffuseColor * 0.32 * s2);
+    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.016) * s1 + material.diffuseColor * 0.16 * s2);
   } else { reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor); if (folkKind == 4.0) reflectedLight.directDiffuse += irradiance * material.diffuseColor * pow(1.0 - saturate(dot(geometry.normal, geometry.viewDir)), 3.0) * 0.35; }
 }
 void RE_IndirectDiffuse_Physical`;
@@ -195,15 +197,17 @@ function folkMaterial(base, o, tints, extra) {
     ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, cover: FOLK.cover, fill: FOLK.fill, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.6) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = FOLK_VERT + '\n' + sh.vertexShader.replace('#include <begin_vertex>', FOLK_SHAPE);
+    sh.vertexShader = FOLK_VERT + '\n' + sh.vertexShader.replace('#include <begin_vertex>', FOLK_SHAPE)
+      .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace(/shadowWorldNormal \* directionalLightShadows\[ i \]\.shadowNormalBias/, 'shadowWorldNormal * (int(part.y + 0.5) == 3 ? 0.03 : directionalLightShadows[ i ].shadowNormalBias)')); // hair looks for its shadow a little outside: locks do not blacken each other
     sh.fragmentShader = FOLK_PARS + 'uniform vec3 glowEye;\n' + SC_NOISE + sh.fragmentShader.replace('#include <map_fragment>', FOLK_PAINT)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vLook.x + wovenR, 0.06, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLook.y;')
       .replace('#include <normal_fragment_maps>', `
+        if (folkKind == 3.0) normal *= faceDirection; // locks are lit as one mass, whichever side one sees
         folkSoft = normal; { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv); vec3 a1 = cross(q1, normal), a0 = cross(normal, q0), T = a1 * s0.x + a0 * s1.x, B = a1 * s0.y + a0 * s1.y; float dt = max(dot(T, T), dot(B, B)), sc = dt == 0.0 ? 0.0 : faceDirection * inversesqrt(dt);
-          folkStrand = normalize(B + 1e-9); vec3 mapN = (vWard > 0.5 && vWard < 1.5 ? texture2D(wardN, vUv) : texture2D(normalMap, vUv)).xyz * 2.0 - 1.0; if (folkKind == 2.0) mapN = vec3(0.0, 0.0, 1.0); normal = normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + normal * mapN.z); }
+          folkStrand = normalize(B + 1e-9); vec3 mapN = (vWard > 0.5 && vWard < 1.5 ? texture2D(wardN, vUv) : texture2D(normalMap, vUv)).xyz * 2.0 - 1.0; if (folkKind == 2.0 || folkKind == 3.0) mapN = vec3(0.0, 0.0, 1.0); normal = normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + normal * mapN.z); }
         { vec3 hp = (vBody / bodyUpF - headIn.xyz) / headIn.w; folkThin = folkKind == 1.0 ? clamp(smoothstep(0.62, 0.86, abs(hp.x)) * step(-0.75, hp.y) + 0.5 * smoothstep(0.88, 1.08, hp.z) * step(abs(hp.x), 0.3) + 0.12, 0.0, 1.0) : 0.0; }`)
       .replace('#include <lights_physical_pars_fragment>', folkLights())
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (folkKind == 1.0) { material.specularColor = vec3(0.028); }')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (folkKind == 1.0) { material.specularColor = vec3(0.028); } if (folkKind == 3.0) material.specularColor = vec3(0.012);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (folkKind == 5.0) totalEmissiveRadiance += vTint * 0.9; if (folkKind == 2.0) totalEmissiveRadiance += glowEye;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n if (folkKind > 0.5 && folkKind < 3.5) reflectedLight.indirectDiffuse += material.diffuseColor * fill * (0.35 + 0.65 * saturate(normal.z)) * vec3(1.0, 0.95, 0.9);')
       .replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
@@ -213,13 +217,13 @@ function folkMaterial(base, o, tints, extra) {
 }
 
 // ---------- Dressing somebody ----------
-const FOLK_OLD = new Set(['mira', 'brann', 'voss']);
+const FOLK_BUSHY = new Set(['brann', 'voss', 'ves']), FOLK_OLD = new Set(['mira', 'brann', 'voss']);
 const FOLK_HAIR = { spiky: 'tousled', puffs: 'afro', none: 'bald' }, FOLK_HATS = { crownhelm: 'crownhelm', horned: 'viking', pirate: 'hood', wizard: 'hood' };
 const has = (base, n) => !!(base.pieces[n] || FOLK.set[n]);
 const firstOf = (base, ...n) => n.find(k => has(base, k));
 // Who wears what: names of pieces, from the inside out.
 function folkOutfit(base, o, figure) {
-  const w = new Set(o.wear || []), L = ['head', 'eyes', 'mouth', 'teeth', 'brows', 'lashes', 'hands', 'torso', 'arms', 'forearms', 'legs', 'feet'], add = (...n) => { const k = firstOf(base, ...n); if (k) L.push(k); return k; }, armor = figure === 'trooper' || !!o.armor;
+  const w = new Set(o.wear || []), L = ['head', 'eyes', 'mouth', 'teeth', FOLK_BUSHY.has(o.face) && has(base, 'brows_bushy') ? 'brows_bushy' : 'brows', 'lashes', 'hands', 'torso', 'arms', 'forearms', 'legs', 'feet'], add = (...n) => { const k = firstOf(base, ...n); if (k) L.push(k); return k; }, armor = figure === 'trooper' || !!o.armor;
   if (armor && has(base, 'top_armor')) { add('top_armor'); add('bottom_armor', 'bottom_trousers'); add('shoes_armor', 'shoes_boots'); }
   else {
     const coat = w.has('coat') ? 'top_coat' : w.has('robe') ? 'top_robe' : o.puff || w.has('parka') ? 'top_parka' : w.has('tails') ? 'top_tails' : w.has('jacket') ? 'top_jacket' : w.has('vest') ? 'top_vest' : null;
@@ -235,13 +239,17 @@ function folkOutfit(base, o, figure) {
   const c = new THREE.Color(o.skin || '#b57f5a'), deep = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b < 0.115, tile = o.old || FOLK_OLD.has(o.face) ? 'old' : deep ? 'deep' : '';
   return { list: L, hat, hair, cap: style !== 'bald' && has(base, 'hair_cap'), beard, tile, bald: style === 'bald' };
 }
+// How somebody usually looks at the world.
+const FOLK_MOOD = { mira: { smile: 0.3 }, tobi: { smile: 0.45 }, kiri: { smile: 0.3 }, zara: { smile: 0.25 }, dex: { smile: 0.25 }, voss: { frown: 0.4 }, brann: { frown: 0.25 }, ves: { smile: 0.15 } };
 const folkRandom = o => seededRandom(Math.abs([...(String(o.skin) + o.shirt + o.hairColor + (o.seed ?? ''))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) + 1);
 function folkFaces(base, o) {
   const all = [...base.faces].filter(k => /^face_/.test(k)), r = folkRandom(o); if (!all.length) return {};
-  if (o.face && base.faces.has('face_' + o.face)) return { ['face_' + o.face]: 1 };
-  const free = all.filter(k => /^face_[a-z]$/.test(k)), L = free.length ? free : all; if (o.plain) return {};
+  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.face]);
+  const free = all.filter(k => /^face_[mw]_[a-z]$/.test(k)), L = free.length ? free : all; if (o.plain) return {};
   const a = L[Math.floor(r() * L.length)], b = L[Math.floor(r() * L.length)], t = r() * 0.5; return a === b ? { [a]: 1 } : { [a]: 1 - t, [b]: t };
 }
+// A heavy build is one more set of differences, on the body and on everything worn over it.
+const folkCan = (base, morph) => Object.values(base.pieces).some(p => p.morph && p.morph[morph]);
 function folkGeometry(p) {
   const g = new THREE.BufferGeometry(), n = p.pos.length / 3, F = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s));
   F('position', new Float32Array(p.pos), 3); F('normal', new Float32Array(p.nor), 3); F('uv', new Float32Array(p.uv), 2); F('skinIndex', new Uint8Array(p.si), 4); F('skinWeight', new Float32Array(p.sw), 4); F('part', new Uint8Array(p.part), 4); F('move', new Float32Array(p.move), 4);
@@ -256,22 +264,25 @@ function folkCut(base, fit, faces) {
     const L = [], get = k => { const far = low && has(base, k + '_lo') ? k + '_lo' : k; let p = folkFaced(base, far, faces); if (p && fit.tile && /^head/.test(far)) p = folkTile(p, fit.tile); return p && folkMoves(base, far, p); };
     for (const k of new Set(fit.list)) if (!hidden.has(k)) { const p = get(k); if (p) L.push(p); }
     if (fit.cap) L.push(get('hair_cap'));
-    const hat = fit.hat && get(fit.hat); if (hat) L.push(hat);
-    if (fit.hair && !(hat && (FOLK.hides[fit.hat] || {}).hair === false)) { const h = get(fit.hair); L.push(hat ? folkPress(base, h, hat) : h); }
+    const hat = fit.hat && get(fit.hat), flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
+    if (fit.hair && flat !== false) { const h = folkGet(base, fit.hair); L.push(flat && h.morph && h.morph[flat] ? folkFaced(base, fit.hair, { [flat]: 1 }) : hat && /hood|helm|bandana|trooper|viking|crown/.test(fit.hat) ? folkPress(base, h, hat) : h); }
     const g = folkGeometry(folkJoin(L.filter(Boolean))); g.boundingSphere = base.ball; return g;
   };
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;
 }
+const folkBuild = (o, figure, heavy) => { const b = buildOf(o, figure); return b && heavy ? Object.assign({}, b, { belly: 0 }) : b; };
 function dressFolk(base, root, o, figure) {
   let main = null; root.traverse(q => { if (q.isSkinnedMesh) main = q; });
-  const fit = folkOutfit(base, o, figure), cut = folkCut(base, fit, folkFaces(base, o)), C = h => new THREE.Color(h), man = base.kind === 'man', w = o.wear || [], outer = w.some(k => ['coat', 'robe', 'jacket', 'vest', 'tails', 'parka', 'hood'].includes(k)) || o.puff, over = o.over || o.shirt || '#4a5d74';
-  const cloth = (h, k = 1) => { const c = sunBleached(C(h)), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; return c.multiplyScalar((l > 0.22 ? (0.22 + (l - 0.22) * 0.5) / l : 1) * k / (base.extras.clothMean || 0.55)); }, skin = folkSkin(o.skin || '#b57f5a').multiplyScalar(1 / (base.extras.skinMean || 0.5)), hair = C(o.hairColor || '#33241a'), T = Array.from({ length: 13 }, () => C('#ffffff'));
-  T[DYE.skin] = skin; T[DYE.hair] = hair.clone().multiplyScalar(1 / (base.extras.clothMean || 0.55)); T[DYE.top] = cloth(outer && man ? o.under || '#a89d8a' : o.shirt || '#8d8472'); T[DYE.over] = cloth(over); T[DYE.bottom] = cloth(o.pants || '#41372c'); T[DYE.shoes] = cloth(o.boots || '#3a2e24'); T[DYE.trim] = cloth(o.trim || '#5a4530'); T[DYE.under] = cloth(o.under || '#a89d8a'); T[DYE.hat] = cloth(o.hatColor || shadeHex(over, -0.1)); T[DYE.accent] = o.accent && o.accent !== 'none' ? C(o.accent) : C('#1c1d20'); T[DYE.armor] = cloth(o.armor || '#5a5a60');
-  const m = folkMaterial(base, o, T, { shave: new THREE.Vector2(o.beard === 'stubble' ? 0.85 : fit.beard ? 0.9 : figure !== 'woman' && !o.plain ? 0.12 : 0, fit.bald ? 0.3 : 1), build: o.plain && !o.build ? null : buildOf(o, figure === 'trooper' ? 'man' : figure), iris: C(o.eyes && !o.glowEyes ? o.eyes : '#4a3423'), glowEye: o.glowEyes ? C(o.eyes).multiplyScalar(2.2) : null });
+  const fit = folkOutfit(base, o, figure), heavy = figure === 'stout' ? 1 : folkCan(base, 'body_stout') ? clamp(((o.build && o.build.belly) || 0) * 0.55, 0, 1) : 0, cut = folkCut(base, fit, Object.assign(folkFaces(base, o), heavy ? { body_stout: heavy } : null)), C = h => new THREE.Color(h), man = base.kind === 'man', w = o.wear || [], outer = w.some(k => ['coat', 'robe', 'jacket', 'vest', 'tails', 'parka', 'hood'].includes(k)) || o.puff, over = o.over || o.shirt || '#4a5d74';
+  const cloth = (h, k = 1) => { const c = sunBleached(C(h)), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; return c.multiplyScalar((l > 0.22 ? (0.22 + (l - 0.22) * 0.5) / l : 1) * 0.68 * k / (base.extras.clothMean || 0.55)); }, skin = folkSkin(o.skin || '#b57f5a').multiplyScalar(1 / (base.extras.skinMean || 0.5)), hair = folkHair(o.hairColor || '#33241a'), T = Array.from({ length: 15 }, () => C('#ffffff'));
+  T[DYE.skin] = skin; T[DYE.hair] = hair.clone().multiplyScalar(1 / (base.extras.clothMean || 0.55)); T[DYE.lash] = C('#1a120d').lerp(hair, 0.15).lerp(skin, 0.06); T[DYE.brow] = hair.clone().multiplyScalar(0.75 / (base.extras.clothMean || 0.55)); T[DYE.top] = cloth(outer && man ? o.under || '#a89d8a' : o.shirt || '#8d8472'); T[DYE.over] = cloth(over); T[DYE.bottom] = cloth(o.pants || '#41372c'); T[DYE.shoes] = cloth(o.boots || '#3a2e24'); T[DYE.trim] = cloth(o.trim || '#5a4530'); T[DYE.under] = cloth(o.under || '#a89d8a'); T[DYE.hat] = cloth(o.hatColor || shadeHex(over, -0.1)); T[DYE.accent] = o.accent && o.accent !== 'none' ? C(o.accent) : C('#1c1d20'); T[DYE.armor] = cloth(o.armor || '#5a5a60');
+  const m = folkMaterial(base, o, T, { shave: new THREE.Vector2(o.beard === 'stubble' ? 0.85 : fit.beard ? 0.9 : figure !== 'woman' && !o.plain ? 0.12 : 0, fit.bald && !fit.hat ? 0.3 : 1), build: o.plain && !o.build ? null : folkBuild(o, figure === 'trooper' ? 'man' : figure, heavy), iris: C(o.eyes && !o.glowEyes ? o.eyes : '#4a3423'), glowEye: o.glowEyes ? C(o.eyes).multiplyScalar(2.2) : null });
   main.geometry = cut.hi; main.material = m; main.bind(main.skeleton, base.bind); main.castShadow = false; main.receiveShadow = true; main.frustumCulled = true;
   const sh = new THREE.SkinnedMesh(cut.lo, SHADOW_ONLY); sh.bind(main.skeleton, base.bind); sh.castShadow = true; sh.layers.set(2); sh.position.copy(main.position); sh.quaternion.copy(main.quaternion); sh.scale.copy(main.scale); main.parent.add(sh);
   LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; return main;
 }
+// White hair is light grey: it has to leave room for its own light.
+function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); }
 // Skin never gets paper white or pitch black: light and dark tones are brought a little towards the middle.
 function folkSkin(hex) {
   const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b, want = l > 0.24 ? 0.24 + (l - 0.24) * 0.55 : Math.max(l, 0.045); c.lerp(new THREE.Color(l, l, l), 0.12); return c.multiplyScalar(want / Math.max(l, 0.001)); // and a little less orange: the light of the game is warm already

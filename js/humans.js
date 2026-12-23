@@ -105,8 +105,12 @@ function skeletonInfo(root, bones) {
 // body, and hanging arms leave the shoulders of a figure modelled with open arms too high. Angles in body space, W: rotations by bone.
 const mendQ = new THREE.Quaternion(), mendZ = new THREE.Vector3(0, 0, 1), mendY = new THREE.Vector3(0, 1, 0), mendV = new THREE.Vector3();
 function mendPose(W, at, dst, name) {
-  let up = 0; const idle = name === 'Idle_Loop' || name === 'Idle_Talking_Loop', turn = (id, axis, a) => { if (at[id] !== undefined) W[at[id]].premultiply(mendQ.setFromAxisAngle(axis, a)); };
+  const idle = name === 'Idle_Loop' || name === 'Idle_Talking_Loop', turn = (id, axis, a) => { if (at[id] !== undefined) W[at[id]].premultiply(mendQ.setFromAxisAngle(axis, a)); };
   const way = id => mendV.copy(dst.dir[id]).applyQuaternion(mendQ.copy(dst.q[id]).invert()).applyQuaternion(W[at[id]]);
+  let up = 0; if (idle && at.head !== undefined) { // eyes ahead instead of on the ground
+    mendV.set(0, 0, 1).applyQuaternion(mendQ.copy(dst.q.head).invert()).applyQuaternion(W[at.head]); const pitch = Math.asin(clamp(mendV.y, -1, 1)), yaw = Math.atan2(mendV.x, mendV.z), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    for (const [id, part] of [['neck', 0.4], ['head', 1]]) { turn(id, side, (pitch + 0.03) * 0.85 * part); turn(id, mendY, -yaw * 0.6 * part); }
+  }
   for (const s of ['L', 'R']) {
     const k = s === 'L' ? -1 : 1, hang = clamp(-way('arm' + s).y * 1.3 - 0.2, 0, 1); turn('shoulder' + s, mendZ, k * 0.17 * hang);
     if (idle) {
@@ -211,6 +215,7 @@ async function loadHumans() {
     for (const [kind, old] of Object.entries(HUMAN_BASES)) {
       const key = NEW_FOLK[kind] && SF_ASSETS['folk_' + kind] ? 'folk_' + kind : old;
       if (kind === 'trooper' && NEW_FOLK.trooper && HUMANS.bases.man && HUMANS.bases.man.folk && HUMANS.bases.man.pieces.top_armor) { HUMANS.bases.trooper = HUMANS.bases.man; continue; }
+      if (kind === 'stout' && NEW_FOLK.stout && HUMANS.bases.man && HUMANS.bases.man.folk && folkCan(HUMANS.bases.man, 'body_stout')) { HUMANS.bases.stout = HUMANS.bases.man; continue; }
       if (!SF_ASSETS[key]) continue;
       humanLog('parse ' + key);
       const g = await parseGlb(key); g.scene.userData.folk = key !== old;
