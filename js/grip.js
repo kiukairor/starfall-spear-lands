@@ -97,9 +97,18 @@ function holdShaft(u, s, P, dir, weight = 1, knuckles = null) {
 // places to hold, right hand first, in the space of that part: [point, way the thumb points]. Call it after the pose.
 function holdWheel(model, wheel, grips) {
   const u = model.userData; if (u.kind !== 'human' || !wheel) return 0;
-  model.updateWorldMatrix(true, true); wheel.updateWorldMatrix(true, false); let k = 1;
+  model.updateWorldMatrix(true, true); wheel.updateWorldMatrix(true, false); let k = 1, short = 0;
+  ['R', 'L'].forEach((s, i) => { const g = gripBones(u, s), a = g.arm.getWorldPosition(gA), e = g.fore.getWorldPosition(gB), h = g.hand.getWorldPosition(gE), arm = a.distanceTo(e) + e.distanceTo(h); short = Math.max(short, a.distanceTo(gP.copy(grips[i][0]).applyMatrix4(wheel.matrixWorld)) / arm - 0.98); });
+  if (short > 0) leanChest(model, Math.min(0.24, short * 1.6)); // broad shoulders are further from the far side of the wheel: lean towards it
   ['R', 'L'].forEach((s, i) => { gP.copy(grips[i][0]).applyMatrix4(wheel.matrixWorld); gDir.copy(grips[i][1]).transformDirection(wheel.matrixWorld); k = Math.min(k, holdShaft(u, s, gP, gDir)); });
   return k; // 1: both hands reach it
+}
+
+// Lean the chest forward (the head keeps looking ahead).
+function leanChest(model, a) {
+  const u = model.userData, side = gN.set(1, 0, 0).transformDirection(model.matrixWorld);
+  for (const [id, k] of [['spine1', 0.5], ['spine2', 0.5], ['neck', -0.9]]) { const b = u.bones[u.base.ids.indexOf(id)]; if (!b) continue; b.getWorldQuaternion(gq1); setWorldQuat(b, gq2.setFromAxisAngle(side, a * k).multiply(gq1)); }
+  model.updateMatrixWorld(true);
 }
 
 // Turn the chest left or right (the head keeps looking ahead).

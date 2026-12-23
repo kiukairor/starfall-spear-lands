@@ -113,7 +113,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
 | View: shoulder, first person, high / rotate / zoom | C / Z, X (or right-drag in the high views) / mouse wheel |
-| Mute | M (music, camera follow on/off and graphics Beautiful/Balanced/Fast in the pause menu) |
+| Mute | M (music, voices, camera follow on/off and graphics Beautiful/Balanced/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 
 **In the kart:** W/S drive, A/D steer, hold Shift while turning to drift (release for a turbo),
