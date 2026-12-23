@@ -35,12 +35,13 @@ function folkPiece(o, m, ix, base, name = '') {
 const folkRaw = () => ({ pos: [], nor: [], uv: [], si: [], sw: [], part: [], move: [], idx: [] });
 const FOLK_KEYS = [['pos', 3], ['nor', 3], ['uv', 2], ['si', 4], ['sw', 4], ['part', 4], ['move', 4]];
 function folkJoin(list) {
-  const out = folkRaw();
-  for (const p of list) { const o = out.pos.length / 3; for (const [k] of FOLK_KEYS) { const a = out[k], b = p[k]; for (let i = 0; i < b.length; i++) a.push(b[i]); } for (let i = 0; i < p.idx.length; i++) out.idx.push(p.idx[i] + o); }
+  const out = {}, n = list.reduce((s, p) => s + p.pos.length / 3, 0);
+  for (const [k, size] of FOLK_KEYS) { const a = out[k] = new Float32Array(n * size); let o = 0; for (const p of list) { a.set(p[k], o); o += p[k].length; } }
+  out.idx = new Uint32Array(list.reduce((s, p) => s + p.idx.length, 0)); let o = 0, v = 0; for (const p of list) { for (let i = 0; i < p.idx.length; i++) out.idx[o++] = p.idx[i] + v; v += p.pos.length / 3; }
   return out;
 }
 function folkAdd(set, name, p) { // two materials on one mesh arrive as two meshes: together again
-  const q = set[name]; if (!q) { set[name] = p; return; }
+  const q = set[name]; if (!q) { for (const [k] of FOLK_KEYS) p[k] = Float32Array.from(p[k]); p.idx = Uint32Array.from(p.idx); set[name] = p; return; } // small and tidy: they stay in memory
   const n = q.pos.length / 3, m = p.pos.length / 3, j = folkJoin([q, p]);
   if (q.morph || p.morph) { j.morph = {}; for (const k of new Set([...Object.keys(q.morph || {}), ...Object.keys(p.morph || {})])) { const d = new Float32Array((n + m) * 3); if (q.morph && q.morph[k]) d.set(q.morph[k]); if (p.morph && p.morph[k]) d.set(p.morph[k], n * 3); j.morph[k] = d; } }
   set[name] = j;
@@ -125,7 +126,7 @@ function folkNear(p, head) {
 function folkMoves(base, name, p) {
   let src = p.morph, link = null; if (!src) { if (!/^(beard|lashes|mouth|teeth)/.test(name) || !base.pieces.head || !base.pieces.head.morph) return p; src = base.pieces.head.morph; link = p.near || (p.near = folkNear(p, base.pieces.head)); }
   const t = src.talk, b = src.blink; if (!t && !b) return p;
-  const move = new Array(p.pos.length / 3 * 4).fill(0), len = (d, j) => d ? Math.hypot(d[j * 3], d[j * 3 + 1], d[j * 3 + 2]) : 0;
+  const move = new Float32Array(p.pos.length / 3 * 4), len = (d, j) => d ? Math.hypot(d[j * 3], d[j * 3 + 1], d[j * 3 + 2]) : 0;
   for (let i = 0; i < p.pos.length / 3; i++) { const j = link ? link[i] : i, lt = len(t, j), lb = len(b, j), d = lt >= lb ? t : b; if (Math.max(lt, lb) < 1e-5) continue; move[i * 4] = d[j * 3]; move[i * 4 + 1] = d[j * 3 + 1]; move[i * 4 + 2] = d[j * 3 + 2]; move[i * 4 + 3] = lt >= lb ? 0 : 1; }
   return Object.assign({}, p, { move });
 }
@@ -162,7 +163,7 @@ const FOLK_PAINT = `
   if (folkKind == 3.0) { vec2 tz = vec2(textureSize(ward, 0)), du = dFdx(vUv) * tz, dv = dFdy(vUv) * tz; float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), fine = step(12.5, vDye) * step(vDye, 13.5), a = clamp((sheet.a * (1.0 + 0.28 * lod * (1.0 - fine)) - mix(0.42, 0.5 + 0.12 * lod, fine)) / max(fwidth(sheet.a), 0.02) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
   #endif
   diffuseColor.rgb *= sheet.rgb;
-  if (folkKind == 2.0) { float ir = 1.0 - smoothstep(irisAt.z * 0.945, irisAt.z * 1.055, distance(vUv, irisAt.xy)); diffuseColor.rgb = sheet.rgb * mix(vec3(0.80, 0.77, 0.74), iris * irisAt.w, ir); }
+  if (folkKind == 2.0) { float ir = 1.0 - smoothstep(irisAt.z * 0.945, irisAt.z * 1.055, distance(vUv, irisAt.xy)); diffuseColor.rgb = sheet.rgb * mix(vec3(0.62, 0.59, 0.56), iris * irisAt.w, ir); }
   else diffuseColor.rgb *= vTint;
   if (vWard > 1.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; float hs = 0.35 + 0.65 * rt.b, bd = rt.g * shave.x * hs + clamp(rt.r * 1.5, 0.0, 1.0) * shave.y * mix(hs, 1.0, clamp(shave.y * 2.0 - 1.0, 0.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * 0.95 + diffuseColor.rgb * 0.05, clamp(bd, 0.0, 0.94)); }
   if (folkKind == 1.0) { // skin: pores from very close
@@ -298,9 +299,9 @@ const onGlass = model => { model.traverse(o => { if (o.isSkinnedMesh && o.materi
 const gazeP = new THREE.Vector3(), gazeF = new THREE.Vector3(), gazeU = new THREE.Vector3(), gazeL = new THREE.Vector3(), gazeQ = new THREE.Quaternion(), gazeR = new THREE.Quaternion();
 function lookTowards(model, x, y, z, much, dt) {
   const u = model.userData, s = u.head, h = s && s.parent, n = h && h.parent; if (!n || !n.isBone) return; const g = u.gaze || (u.gaze = { a: 0, b: 0 });
-  model.updateWorldMatrix(false, true); s.getWorldPosition(gazeP); gazeF.set(0, 0, 1).transformDirection(s.matrixWorld); gazeU.set(0, 1, 0);
+  s.getWorldPosition(gazeP); gazeF.set(0, 0, 1).transformDirection(s.matrixWorld); gazeU.set(0, 1, 0);
   const yaw = Math.atan2(gazeF.x, gazeF.z), pitch = Math.asin(clamp(gazeF.y, -1, 1)); let a = 0, b = 0;
   if (much > 0) { const dx = x - gazeP.x, dy = y - gazeP.y, dz = z - gazeP.z; a = Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw)); if (Math.abs(a) > 1.7) a = 0; a = clamp(a, -1.05, 1.05) * much; b = clamp(Math.atan2(dy, Math.hypot(dx, dz)) - pitch, -0.45, 0.45) * much; }
   const k = dt < 0 ? 1 : 1 - Math.pow(0.02, dt); g.a += (a - g.a) * k; g.b += (b - g.b) * k; if (Math.abs(g.a) + Math.abs(g.b) < 0.004) return;
-  for (const [bone, part] of [[n, 0.4], [h, 0.6]]) { gazeL.set(Math.cos(yaw), 0, -Math.sin(yaw)); gazeR.setFromAxisAngle(gazeU, g.a * part).multiply(gazeQ.setFromAxisAngle(gazeL, -g.b * part)); setWorldQuat(bone, gazeR.multiply(bone.getWorldQuaternion(gazeQ))); bone.updateMatrixWorld(true); }
+  for (const [bone, part] of [[n, 0.4], [h, 0.6]]) { gazeL.set(Math.cos(yaw), 0, -Math.sin(yaw)); gazeR.setFromAxisAngle(gazeU, g.a * part).multiply(gazeQ.setFromAxisAngle(gazeL, -g.b * part)); setWorldQuat(bone, gazeR.multiply(bone.getWorldQuaternion(gazeQ))); }
 }

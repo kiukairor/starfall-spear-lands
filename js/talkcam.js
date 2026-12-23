@@ -3,7 +3,7 @@
 const TALK = { k: 0, who: null, side: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 62, base: 0, h: new THREE.Vector3(), a: new THREE.Vector3(), q: new THREE.Quaternion(), cam: new THREE.PerspectiveCamera() };
 function talkPartner() {
   const d = G.dialogue; if (!d || !d.lines || G.cine || G.flight || G.kart || !G.running) return null;
-  const near = id => R.npcViews.find(v => v.npc.id === id && v.model.visible && v.model.userData.kind === 'human' && Math.hypot(v.model.position.x - G.player.x / PX, v.model.position.z - G.player.y / PX) < 6), now = (d.lines[d.i] || [])[0];
+  const all = R.chair && R.chair.man && R.chair.g.parent && R.chair.g.visible ? [...R.npcViews, { npc: { id: 'voss' }, model: R.chair.man }] : R.npcViews, near = id => all.find(v => v.npc.id === id && v.model.visible && v.model.userData.kind === 'human' && (v.model.getWorldPosition(TALK.h), Math.hypot(TALK.h.x - G.player.x / PX, TALK.h.z - G.player.y / PX) < 6)), now = (d.lines[d.i] || [])[0];
   return near(now) || TALK.who && d.lines.some(l => l[0] === TALK.who) && near(TALK.who) || d.lines.map(l => near(l[0])).find(Boolean) || null;
 }
 // Where the camera stands for this person; null if a wall leaves no room.
@@ -18,7 +18,7 @@ function talkSpot(model) {
   const d = Math.min(1.65, best.free - 0.12); TALK.side = best.s;
   TALK.a.set(H.x + best.x * d, y0 + 0.03, H.z + best.z * d);
   // The face stands a little to one side and above the text.
-  const px = -best.z * best.s * 0.13, pz = best.x * best.s * 0.13; return { pos: TALK.a, look: { x: H.x + px, y: y0 - 0.32 * d / 1.65, z: H.z + pz } };
+  const px = -best.z * best.s * 0.13, pz = best.x * best.s * 0.13; return { pos: TALK.a, look: { x: H.x + px, y: y0 - 0.27 * d / 1.65, z: H.z + pz } };
 }
 function talkCamera() {
   const cam = R.camera, rd = R.realDt || 0, v = talkPartner(), spot = v && talkSpot(v.model), want = spot ? 1 : 0;
@@ -33,7 +33,7 @@ function talkCamera() {
   const k = TALK.k * TALK.k * (3 - 2 * TALK.k), t = performance.now() / 1000; TALK.base = cam.fov;
   TALK.cam.position.copy(TALK.pos); TALK.cam.position.y += Math.sin(t * 0.7) * 0.004; TALK.cam.lookAt(TALK.look);
   cam.position.lerp(TALK.cam.position, k); cam.quaternion.slerp(TALK.cam.quaternion, k);
-  cam.fov = TALK.base + (36 - TALK.base) * k; cam.updateProjectionMatrix(); TALK.shown = cam.fov; cam.updateMatrixWorld();
+  cam.fov = TALK.base + (31 - TALK.base) * k; cam.updateProjectionMatrix(); TALK.shown = cam.fov; cam.updateMatrixWorld();
   if (k > 0.5 && R.hero) { const hx = G.player.x / PX - cam.position.x, hz = G.player.y / PX - cam.position.z; if (Math.hypot(hx, hz) < 0.55) R.hero.visible = false; }
 }
 // The usual cameras ease the lens from where it was: give them their own value back before they run.
