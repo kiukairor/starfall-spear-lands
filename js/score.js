@@ -272,7 +272,7 @@ function updateScore(dt) {
   const E = scoreEngine(); if (!E) return;
   E.cap = GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? 44 : 36; // fewer instruments on a computer that is having a hard time
   SCORE.time += dt; const now = AUDIO.ctx.currentTime;
-  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? (Voice.who ? 0.55 : 0.75) : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
+  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? (Voice.who ? 0.55 : 0.75) : Voice.who ? 0.55 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
   if (SCORE.clock !== SCORE.clockSet) { SCORE.clockSet = SCORE.clock; E.clock(SCORE.clock); }
   if (SCORE.cutAt) { if (SCORE.time < SCORE.cutAt.at) return; SCORE.hushTill = SCORE.time + SCORE.cutAt.hush; SCORE.cue = null; SCORE.cutAt = null; }
   if (SCORE.time < SCORE.hushTill) return;
