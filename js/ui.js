@@ -105,7 +105,7 @@ function nextDialogueLine() {
   $('dlg-name').style.color = ch.color;
   $('dlg-title').textContent = ch.title;
   $('dlg-text').textContent = '';
-  if (who !== 'hero') sfx(who === 'aria' || who === 'voss' ? 'radio' : 'talk');
+  if (!Voice.line(d.lines, d.i) && who !== 'hero') sfx(who === 'aria' || who === 'voss' ? 'radio' : 'talk');
 }
 
 function advanceDialogue() {
@@ -786,6 +786,7 @@ function initUi() {
     renderJournal();
     sfx('ui', 0.5);
   });
+  $('pause-voices').textContent = Voice.label(); $('pause-voices').onclick = () => { $('pause-voices').textContent = Voice.turn(); };
   $('pause-music').onclick = () => { $('pause-music').textContent = `Music: ${toggleMusic() ? 'on' : 'off'}`; };
   $('starmap-close').onclick = closeStarMap;
   $('arsenal-close').onclick = closeArsenal;
