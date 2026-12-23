@@ -793,7 +793,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0);
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt);
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass) {

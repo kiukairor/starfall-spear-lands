@@ -8,7 +8,21 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.12. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.13. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.13
+
+- **Lighter on your computer**: about half the drawing work of v0.12 for the same picture or a better one, a **Balanced** setting between
+  Beautiful and Fast, a quicker automatic choice, and a line in the pause menu that shows frames per second, setting and graphics card.
+- **Glacius is somewhere else now**: a town under glass, towers, silent traffic, a moving walkway, people with opinions, and a lake that
+  you should see for yourself. Mind the calendar. It upsets people.
+- **The wrong thing in the wrong age**: people notice what you carry. So does something else.
+- **Somebody small** has been stealing the fuses of Glacius Base.
+- **An orchestra**: a written score on recorded instruments, with one tune that follows you from the first morning. It knows when to be quiet.
+- **People of their own**: haircuts, builds, coats, robes and faces instead of one body for everybody.
+- **New hands** in first person, with fingers that close, pull a trigger and hold a second grip.
+- **Better stone**: cliffs without stretched rock, and boulders in the colour of their world.
+- And a good place to sit on Haven, around dusk.
 
 ## New in v0.12
 
@@ -71,7 +85,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
 | View: shoulder, first person, high / rotate / zoom | C / Z, X (or right-drag in the high views) / mouse wheel |
-| Mute | M (music, camera follow on/off and graphics Beautiful/Fast in the pause menu) |
+| Mute | M (music, camera follow on/off and graphics Beautiful/Balanced/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 
 **In the kart:** W/S drive, A/D steer, hold Shift while turning to drift (release for a turbo),
@@ -108,7 +122,7 @@ Space throws skip-stones, E gets out.
   and ferns, and trees and bushes made of leaf cards.
 - **Graphics**: realistic lighting (sky reflections, film tone mapping, long sun shadows), a sky with clouds,
   sculpted rocks, trees and stone with surface detail, detailed characters, glowing neon (bloom),
-  the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Fast" mode in the pause menu turns the extras off; the game switches by itself if it runs slowly.
+  the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Balanced" and "Fast" in the pause menu draw less; the game chooses by itself if it runs slowly, and never overrules your own choice.
 - **Avatar**: man or woman, 12 skin tones from very light to very dark, hair, beards, headgear, suits
   (the armoured suit is the trooper body) and neon trims.
 - **Day and night**, weather per sector, recorded and synthesised sounds, and an orchestral score on recorded instruments that follows the action,
@@ -142,6 +156,11 @@ Space throws skip-stones, E gets out.
 | `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
 | `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
+| `js/glacius.js` | The town, the towers, the traffic and the lake of Glacius |
+| `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
+| `js/buddy.js`, `js/evening.js` | The fuse thief; dusk at Halfway Rock |
+| `js/people.js`, `js/hands.js` | Haircuts, clothes and builds in one mesh per person; the modelled hands |
+| `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
 | `js/letters.js` | The six apple trees, their pages and the meeting on Haven |
 | `js/portraits.js` | Photographs of the characters for the conversation window |
 | `js/bonus.js` | Supply cells, roulette and timed bonuses |

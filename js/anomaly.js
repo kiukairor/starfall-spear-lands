@@ -140,6 +140,7 @@ function viewAnomaly(dt) {
   const a = anomState(G.prog), id = G.planet.id;
   if (ODD.world !== R.world || ODD.planet !== id) setOdd();
   updateHens(dt);
+  if (ODD.frost) { const f = ODD.frost, k = Math.min(1, (G.time - f.t0) / 1.4); f.m.scale.setScalar(Math.max(0.01, f.big * easeIO(k))); if (k >= 1 || k < 0) ODD.frost = null; }
   if (!ODD.crack) return;
   const w = crackWidth(id), m = ODD.crack, u = m.material.uniforms;
   if (!ODD.film) { m.userData.w += (CRACK_W[w] - m.userData.w) * Math.min(1, dt * 1.6); u.W.value = m.userData.w; u.K.value += ((w ? 1 : 0) - u.K.value) * Math.min(1, dt * 1.2); }
@@ -215,7 +216,7 @@ function useRift(a, q) {
 function frostOver(q) {
   const m = new THREE.Mesh(geo('frost-disc', () => new THREE.CircleGeometry(1, 40)), new THREE.MeshStandardMaterial({ color: '#cfeaf6', roughness: 0.18, metalness: 0, transparent: true, opacity: 0.88 })), pond = q.id === 'h_pond';
   m.rotation.x = -Math.PI / 2; m.position.set(pond ? 30 : q.x, pond ? 0.05 : 0.5, pond ? 45 : q.z); m.receiveShadow = true; R.world.add(m); const big = pond ? 3.4 : 1.1, t0 = G.time;
-  const grow = () => { const k = Math.min(1, (G.time - t0) / 1.4); m.scale.setScalar(Math.max(0.01, big * easeIO(k))); if (k < 1 && m.parent) requestAnimationFrame(grow); }; grow();
+  m.scale.setScalar(0.01); ODD.frost = { m, big, t0 };
 }
 
 // ---------- Glacius: the calendar, the arch, the Hall of Old Things ----------

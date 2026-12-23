@@ -164,6 +164,12 @@ function applyScenery() {
   }
   const own = SCENERY.parts.rock, t = ROCK_TINT[G.planet && G.planet.id] || ROCK_TINT.haven;
   if (own) for (const p of own.parts) p.material.color.setRGB(t[0], t[1], t[2]);
+  // The laboratory and the town of Glacius were built white: the same barriers, crates and masts, in enamel instead of old iron.
+  const pale = G.planet && G.planet.id === 'glacius', enamel = new THREE.Color('#e4eaee');
+  for (const kind in DECOR_DEFS) for (const part of DECOR_DEFS[kind].parts) {
+    const m = part.material, u = m && m.userData; if (!u || !u.painted) continue;
+    const c = u.own || (u.own = m.color.clone()), h = {}; c.getHSL(h); m.color.copy(c); if (pale) m.color.lerp(enamel, h.s > 0.35 ? 0.12 : h.l < 0.16 ? 0.45 : 0.86);
+  }
 }
 const ROCK_TINT = { // the photographed boulders are brown: this brings them to the stone of the cliffs beside them
   haven: [0.72, 0.69, 0.63], glacius: [0.55, 0.74, 1.05], verdant: [0.52, 0.60, 0.42], kesh: [1.0, 0.76, 0.52], nocturne: [0.45, 0.46, 0.62], pyra: [0.44, 0.35, 0.33],
