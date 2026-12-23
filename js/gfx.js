@@ -129,15 +129,32 @@ function initGfx() {
       void main() { vec2 c = texture2D(tDiffuse, vUv).rg; float s = c.r, w = 1.0;
         for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tDiffuse, vUv + dir * float(i)).rg; float k = exp(-abs(q.g - c.g) * 90.0) * (1.0 - abs(float(i)) * 0.16); s += q.r * k; w += k; }
         gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, depthTest: false, depthWrite: false });
+  // The lens of a conversation: whoever speaks is sharp, what lies far behind melts into soft discs. Half size, only while somebody talks.
+  POST.lens = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, px: { value: new THREE.Vector2() }, proj: { value: new THREE.Vector2() }, at: { value: new THREE.Vector3() } }, vertexShader: vert,
+    fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 px, proj; uniform vec3 at; varying vec2 vUv; // proj: near, far; at: sharp distance, how much, largest disc (share of the height)
+      float soft(vec2 uv) { float z = texture2D(tDepth, uv).r * 2.0 - 1.0, d = 2.0 * proj.x * proj.y / (proj.y + proj.x - z * (proj.y - proj.x)); return clamp((1.0 - at.x / d - 0.16) * 1.35, 0.0, 1.0) * at.y; }
+      void main() {
+        float c0 = soft(vUv), spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); vec3 s = min(texture2D(tDiffuse, vUv).rgb, 6.0); float w = 1.0, aspect = px.y / px.x;
+        if (c0 > 0.01) for (int i = 1; i < 30; i++) { float r = sqrt(float(i) / 30.0), a = float(i) * 2.39996 + spin; vec2 uv = vUv + vec2(cos(a) / aspect, sin(a)) * r * at.z * c0; float c = soft(uv), k = smoothstep(r * c0 - 0.12, r * c0 + 0.02, c); vec3 q = min(texture2D(tDiffuse, uv).rgb, 6.0); k *= 1.0 + 0.7 * dot(q, vec3(0.33)); s += q * k; w += k; } // what is sharp never bleeds into the blur
+        gl_FragColor = vec4(s / w, c0);
+      }`, depthTest: false, depthWrite: false });
   // Final image: scene + two bloom sizes, film tone mapping, then a gentle grade (contrast, saturation, warm highlights).
   POST.comp = new THREE.ShaderMaterial({
     uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, tAO: { value: null }, ao: { value: 0 }, strength: { value: 0.6 },
       saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
       rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-      sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
+      film: { value: 0.62 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
     vertexShader: vert,
-    fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO; uniform float ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
+    fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO, tLens; uniform float film, lens, ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
+      // A softer film: strong light loses its colour before it burns out, and no single channel shouts (the AgX curve of Troy Sobotka, in the short form by Benjamin Wrensch).
+      vec3 agx(vec3 v) {
+        v = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * v;
+        v = clamp((log2(max(v, 1e-6)) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = v * v, b = a * a;
+        v = 15.5 * b * a - 40.14 * b * v + 31.96 * b - 6.868 * a * v + 0.4298 * a + 0.1191 * v - 0.00232;
+        v = pow(max(v, 0.0), vec3(1.18)); float l = dot(v, vec3(0.2126, 0.7152, 0.0722)); v = max(mix(vec3(l), v, 1.22), 0.0);
+        return clamp(mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * v, 0.0, 1.0);
+      }
       void main() {
         vec2 uv = vUv, c0 = vUv - 0.5;
         // A shockwave bends the picture as it passes.
@@ -159,6 +176,7 @@ function initGfx() {
             c = clamp((c + (a + b2 + d + e) * w) / (1.0 + 4.0 * w), lo, hi);
           }
         }
+        if (lens > 0.0) { vec4 q = texture2D(tLens, uv); c = mix(c, q.rgb, smoothstep(0.02, 0.22, q.a) * lens); }
         if (rush > 0.01) { // streaks towards the edge while dashing
           for (int i = 1; i < 6; i++) c += texture2D(tScene, uv - c0 * float(i) * 0.016 * rush * smoothstep(0.02, 0.3, r2)).rgb;
           c /= 6.0;
@@ -172,11 +190,13 @@ function initGfx() {
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
+        vec3 raw = c * toneMappingExposure;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
-        c = gl_FragColor.rgb;
+        c = mix(gl_FragColor.rgb, agx(raw * 1.24), film);
         float l = dot(c, vec3(0.299, 0.587, 0.114));
+        { float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), ch = (hi - lo) / max(hi, 0.001); c = mix(c, vec3(l), 0.26 * smoothstep(0.45, 0.95, ch) * smoothstep(0.02, 0.25, hi)); } // what is already loud is turned down a little
         c = mix(vec3(l), c, saturation * (1.0 - 0.7 * focus));
         c = (c - 0.5) * contrast + 0.5;
         c = c * gain + lift * (1.0 - l);
@@ -424,6 +444,13 @@ function renderScene() {
     blurPass(POST.a, POST.d, 1, 0, cw, ch);
     blurPass(POST.d, POST.c, 0, 1, cw, ch);
   }
+  // Conversation: sharp at the face, soft behind it.
+  const lens = L.post && typeof TALK !== 'undefined' && !G.flight ? TALK.k * TALK.k : 0; u.lens.value = lens > 0.02 ? 1 : 0;
+  if (lens > 0.02) {
+    if (!POST.f) POST.f = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }); if (POST.f.width !== POST.g.width || POST.f.height !== POST.g.height) POST.f.setSize(POST.g.width, POST.g.height);
+    const q = POST.lens.uniforms, c = R.camera; q.tDiffuse.value = POST.rt.texture; q.tDepth.value = POST.rt.depthTexture; q.px.value.set(1 / POST.f.width, 1 / POST.f.height); q.proj.value.set(c.near, c.far); q.at.value.set(Math.max(0.5, c.position.distanceTo(TALK.look)), lens, 0.02);
+    drawPass(POST.lens, POST.f); u.tLens.value = POST.f.texture;
+  } else if (POST.f) { POST.f.dispose(); POST.f = null; u.tLens.value = null; }
   u.tAO.value = POST.o.texture;
   u.tBloom1.value = POST.a.texture;
   u.tBloom2.value = POST.c.texture;
@@ -530,19 +557,35 @@ function groundMaterial(theme, metres) {
 
 function grassMaterial() {
   if (GRASS.material) return GRASS.material;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, map: grassPicture() });
+  m.alphaToCoverage = true;
   m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, GRASS.uniforms);
+    Object.assign(shader.uniforms, GRASS.uniforms, { cover: FOLK.cover });
     shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 4.0) * smoothstep(0.02, 0.2, vColor.g) * 0.8; }`);
+      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3; }`);
     Object.assign(shader.uniforms, LEAF);
-    shader.fragmentShader = 'uniform vec3 uLeafSun, uLeafDir;\n' + shader.fragmentShader;
+    // Blades of a picture: they keep their width far away, and their edges are smoothed by the samples of the picture where there are any.
+    shader.fragmentShader = 'uniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `
+      { vec2 tz = vUv * vec2(512.0, 256.0), du = dFdx(tz), dv = dFdy(tz); float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), a = clamp((diffuseColor.a * (1.0 + 0.30 * lod) - 0.45) / max(fwidth(diffuseColor.a), 0.03) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }`).replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
   };
   GRASS.material = m;
   return m;
+}
+
+// A strip of a meadow, painted once: some hundred thin blades of three kinds, bent, dark at the foot, with stalks and ears of grass between them.
+// The top edge is a plain white band for the blades that are real geometry.
+function grassPicture() {
+  if (GRASS.picture) return GRASS.picture; const W = 512, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), R = seededRandom(2024);
+  const blade = (x, h, w, lean, l, warm) => { const top = [x + lean * h, H - h], mid = [x + lean * h * 0.32, H - h * 0.58], g = c.createLinearGradient(0, H, 0, H - h), t = k => `rgb(${Math.round(l * k * (1 + warm))},${Math.round(l * k)},${Math.round(l * k * (0.94 - warm))})`; g.addColorStop(0, t(0.52)); g.addColorStop(0.45, t(0.86)); g.addColorStop(1, t(1.08)); c.fillStyle = g;
+    for (const o of [-W, 0, W]) { c.beginPath(); c.moveTo(x - w + o, H + 2); c.quadraticCurveTo(mid[0] - w * 0.8 + o, mid[1], top[0] + o, top[1]); c.quadraticCurveTo(mid[0] + w * 0.8 + o, mid[1], x + w + o, H + 2); c.fill(); } return top; };
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 62; i++) { const h = (0.34 + 0.5 * Math.pow(R(), 1.3)) * 226 * (1.05 - k * 0.12); blade(R() * W, h, 1.7 + R() * 1.9, (R() - 0.5) * 0.85, 132 + k * 34 + R() * 40, R() < 0.22 ? 0.16 : 0.02); }
+  for (let i = 0; i < 9; i++) { const q = blade(R() * W, 170 + R() * 56, 0.9, (R() - 0.5) * 0.4, 205, 0.12); for (let e = 0; e < 7; e++) { c.fillStyle = `rgb(${214 - e * 5},${196 - e * 5},${150 - e * 5})`; c.beginPath(); c.ellipse(q[0] + (e % 2 ? 2.2 : -2.2), q[1] + 3 + e * 4.2, 1.7, 3.6, e % 2 ? 0.45 : -0.45, 0, TAU); c.fill(); } }
+  // The colour goes on where there is nothing, so that no dark edge appears in the distance.
+  const im = c.getImageData(0, 0, W, H), d = im.data; for (let x = 0; x < W; x++) { let l = [120, 120, 112]; for (let y = 0; y < H; y++) { const i = (y * W + x) * 4; if (y < 14) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 255; continue; } if (d[i + 3] > 200) l = [d[i], d[i + 1], d[i + 2]]; else { const k = d[i + 3] / 255; for (let e = 0; e < 3; e++) d[i + e] = d[i + e] * k + (150 - 50 * y / H) * (1 - k); } } } c.putImageData(im, 0, 0);
+  const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), W, H); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return (GRASS.picture = t);
 }
 
 // One tuft: thin, curved blades of different heights, dark at the root and lighter at the tip. Normals point up so they light
@@ -550,8 +593,8 @@ function grassMaterial() {
 function grassGeometry(near) {
   const key = near ? 'near' : 'far';
   if (GRASS[key]) return GRASS[key];
-  const pos = [], col = [], nor = [], idx = [], rnd = seededRandom(77);
-  for (let i = 0; i < 7; i++) {
+  const pos = [], col = [], nor = [], idx = [], uv = [], rnd = seededRandom(77), white = () => { while (uv.length < pos.length / 3 * 2) uv.push(0.5, 0.02); };
+  for (let i = 0; i < (near ? 5 : 0); i++) {
     const a = (i / 7) * Math.PI + rnd() * 0.6;
     const w = (0.005 + rnd() * 0.0045) * (near ? 1 : 2.1), h = 0.45 + rnd() * 0.55;
     const ca = Math.cos(a) * w, sa = Math.sin(a) * w;
@@ -565,8 +608,11 @@ function grassGeometry(near) {
     if (near) { pos.push(ox - ca * 0.7 + lx * 0.3, h * 0.5, oz - sa * 0.7 + lz * 0.3, ox + ca * 0.7 + lx * 0.3, h * 0.5, oz + sa * 0.7 + lz * 0.3); col.push(...M, ...M); idx.push(o, o + 1, o + 3, o, o + 3, o + 2, o + 2, o + 3, o + 4); } else idx.push(o, o + 1, o + 2);
     pos.push(ox + lx, h, oz + lz); col.push(...T);
   }
+  white();
+  // Two pictures of meadow that cross each other fill the space between: as many triangles as the four plain blades of before.
+  for (let i = 0; i < 2; i++) { const a = i * 1.5708 + 0.4, w = near ? 0.17 : 0.21, h = near ? 0.92 : 1.0, ca = Math.cos(a) * w, sa = Math.sin(a) * w, o = pos.length / 3, u = 0.5 * i + 0.1, F = near ? 1.15 : 1.3; pos.push(-ca, 0, -sa, ca, 0, sa, -ca + sa * 0.3, h, -sa - ca * 0.3, ca + sa * 0.3, h, sa - ca * 0.3); uv.push(u, 0.995, u + 0.36, 0.995, u, 0.075, u + 0.36, 0.075); col.push(F, F, F * 0.95, F, F, F * 0.95, 2.7, 2.65, 2.3, 2.7, 2.65, 2.3); idx.push(o, o + 1, o + 3, o, o + 3, o + 2); }
   for (let k = 0; k < pos.length; k += 3) nor.push(0, 1, 0);
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); // times the tuft's own colour
@@ -648,9 +694,9 @@ function patchWaterMaterial() {
     part.material.onBeforeCompile = sh => {
       sh.uniforms.wSky = { value: R.skyColor }; sh.uniforms.wTop = { value: R.skyTop };
       sh.vertexShader = 'varying float vShore;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vShore = length(position) / ${rad.toFixed(3)};`);
-      sh.fragmentShader = 'uniform vec3 wSky, wTop; varying float vShore;\n' + sh.fragmentShader.replace('#include <output_fragment>', `#include <output_fragment>
+      sh.fragmentShader = 'uniform vec3 wSky, wTop; varying float vShore;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (texture2D( normalMap, vUv ).xyz + texture2D( normalMap, vUv.yx * vec2(2.3, -2.1) ).xyz + texture2D( normalMap, vUv * 0.37 + 0.2 ).xyz) * 0.6667 - 1.0;')).replace('#include <output_fragment>', `#include <output_fragment>
         { float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.2); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(wTop, wSky, 0.2 + 0.6 * fr) * vec3(0.62, 0.74, 0.78), 0.06 + 0.6 * fr);
-          float sh1 = smoothstep(1.0, 0.8, vShore); gl_FragColor.a *= mix(0.25, mix(0.86, 1.0, fr), sh1); }`);
+          float sh1 = smoothstep(1.0, 0.8, vShore); gl_FragColor.a *= mix(0.12, mix(0.80, 1.0, fr), sh1); }`);
     };
     part.material.customProgramCacheKey = () => 'water' + rad.toFixed(3);
   }

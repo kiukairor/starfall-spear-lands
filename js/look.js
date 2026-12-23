@@ -7,13 +7,13 @@
 // body: the big planet or moon drawn by the sky shader. fog: [density, how much it hugs the ground].
 const LOOKS = {
   haven: {
-    day: { top: '#1c4f9e', horizon: '#eaa98c', sun: '#ffc892', power: 2.75, fill: 1.12 },
+    day: { top: '#1c4f9e', horizon: '#eaa98c', sun: '#ffd2a4', power: 2.75, fill: 1.12 },
     night: { top: '#050a20', horizon: '#26375f', sun: '#8fb4ff', power: 0.85, fill: 0.5 },
-    dusk: '#ff7a5a', sunDir: [0.66, 0.27, -0.7], fog: [0.0062, 0.10], fogSun: 0.6, exp: 0.8,
+    dusk: '#ff7a5a', sunDir: [0.66, 0.27, -0.7], fog: [0.0062, 0.10], fogSun: 0.6, exp: 0.88,
     body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#f0b48e', b: '#7a62a4', ring: '#f2d2e8', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.24, 0.34, -0.9], size: 0.03, a: '#ffe9cf', b: '#b8937a' },
     stars: 1, band: 0.7, meteors: 1, clouds: 0.42, aurora: 0,
-    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 0.94, con: 1.03 }, landmark: 'ring',
+    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 0.94, con: 1.03 }, landmark: 'ring', shade: [0.5, 0],
   },
   glacius: {
     day: { top: '#122a6c', horizon: '#7f9ed0', sun: '#ffae78', power: 2.2, fill: 0.62 },
@@ -21,25 +21,25 @@ const LOOKS = {
     dusk: '#ff8f86', sunDir: [-0.66, 0.2, -0.7], fog: [0.0055, 0.10], fogSun: 1.15, exp: 0.8,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#7fa6e6', b: '#2c4c95', ring: '#d8ecff', tilt: [-0.45, 0.86, 0.22] },
     stars: 1.6, band: 0.5, meteors: 0, clouds: 0.26, aurora: 0.7,
-    grade: { lift: [-0.002, 0.004, 0.026], gain: [1.0, 0.99, 1.04], sat: 0.98, con: 1.05 }, landmark: '',
+    grade: { lift: [-0.002, 0.004, 0.026], gain: [1.0, 0.99, 1.04], sat: 0.98, con: 1.05 }, landmark: '', shade: [0.34, 0],
   },
   verdant: {
-    day: { top: '#0c4a5e', horizon: '#a3a86c', sun: '#ffdc8c', power: 2.7, fill: 1.0 },
+    day: { top: '#1b5f7c', horizon: '#b4bc94', sun: '#ffe0a0', power: 2.9, fill: 1.0 },
     night: { top: '#02100f', horizon: '#14433a', sun: '#8affd0', power: 0.75, fill: 0.55 },
-    dusk: '#ffb04a', sunDir: [0.34, 0.4, -0.8], fog: [0.0092, 0.18], fogSun: 0.75, exp: 0.76,
+    dusk: '#ffb04a', sunDir: [0.34, 0.4, -0.8], fog: [0.0092, 0.18], fogSun: 0.75, exp: 0.92,
     body: { dir: [-0.5, 0.33, -0.8], size: 0.085, a: '#f4e2a8', b: '#a87f4a' },
     body2: { dir: [-0.33, 0.42, -0.85], size: 0.035, a: '#c8f4dc', b: '#5a9a88' },
     stars: 0.8, band: 0.3, meteors: 0, clouds: 0.62, aurora: 0,
-    grade: { lift: [0.0, 0.012, 0.006], gain: [1.03, 1.0, 0.94], sat: 0.84, con: 1.03 }, landmark: 'worldtree',
+    grade: { lift: [0.0, 0.004, 0.006], gain: [1.03, 0.99, 0.95], sat: 0.88, con: 1.03 }, landmark: 'worldtree', shade: [0.32, 0.36],
   },
   kesh: {
-    day: { top: '#23648f', horizon: '#ea9f66', sun: '#ffbf78', power: 3.0, fill: 0.95 },
+    day: { top: '#1f6c9c', horizon: '#e6b48c', sun: '#ffcb92', power: 3.0, fill: 0.95 },
     night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
     dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0064, 0.10], fogSun: 0.65, exp: 0.78,
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
-    grade: { lift: [0.012, 0.002, -0.004], gain: [1.05, 0.99, 0.92], sat: 0.92, con: 1.03 }, landmark: 'pyramid',
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.03, 0.99, 0.95], sat: 0.95, con: 1.03 }, landmark: 'pyramid', shade: [0.24, 0],
   },
   nocturne: {
     day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
@@ -47,15 +47,15 @@ const LOOKS = {
     dusk: '#46337e', sunDir: [0.36, 0.42, -0.84], fog: [0.0125, 0.22], fogSun: 0.75, moonlit: true,
     body: { dir: [0.36, 0.42, -0.84], size: 0.17, a: '#e6dcff', b: '#7a64b0', ring: '#a884ff', tilt: [0.6, 0.72, 0.1] },
     stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
-    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel',
+    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
   pyra: {
-    day: { top: '#231a24', horizon: '#b0593a', sun: '#ffc094', power: 2.6, fill: 1.0 },
+    day: { top: '#1c2130', horizon: '#a8684e', sun: '#ffc8a0', power: 2.6, fill: 1.0 },
     night: { top: '#0a070c', horizon: '#5e2c28', sun: '#ff9a74', power: 1.4, fill: 0.75 },
     dusk: '#f0683a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
     body: { dir: [0.62, 0.5, -0.6], size: 0.1, a: '#5a2a6a', b: '#1a0a2a', ring: '#c04aff', tilt: [0.5, 0.7, 0.5] },
     stars: 0.5, band: 0.2, meteors: 0.7, clouds: 0.85, aurora: 0, sunSize: 3.2, smoke: 1,
-    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.95], sat: 0.9, con: 1.03 }, landmark: 'volcano',
+    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.95], sat: 0.9, con: 1.03 }, landmark: 'volcano', shade: [0.45, 0],
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
@@ -63,7 +63,8 @@ const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
 // ---------- Fog ----------
 // Distance fog that thickens near the ground and glows around the sun. The shared arrays below are handed to
 // every built-in material by reference, so one write per frame reaches all of them.
-const FOGU = { a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
+// uCloud: how far the clouds have drifted (x, z in metres), how dark their shadow is, how much light falls in flecks through leaves.
+const FOGU = { cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
 (function patchFog() {
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogRay;\n#endif';
@@ -80,8 +81,17 @@ const FOGU = { a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Ar
     float fogS = pow( max( dot( vFogRay / max( fogD, 0.001 ), uFogSunDir ), 0.0 ), 7.0 );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + uFogSunCol * fogS * uFogA.z, fogFactor );
   #endif`;
+  // Shadows of clouds wander over the land, and under big trees the sun arrives in flecks: only the sun itself, never the light of the sky.
+  const sun = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
+  if (!C.lights_fragment_begin.includes(sun)) throw new Error('light code of three.js has changed');
+  C.lights_pars_begin = `uniform vec4 uCloud;
+    float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
+      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
+      return s; }\n` + C.lights_pars_begin;
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifndef NO_CLOUD\n if (uCloud.z + uCloud.w > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
+    if (u) u.uCloud = { value: FOGU.cloud };
     if (!u || !u.fogColor) continue;
     u.uFogA = { value: FOGU.a };
     u.uFogSunDir = { value: FOGU.sunDir };
@@ -156,6 +166,7 @@ const SKY_SHADER = {
       return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
     float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.1; a *= 0.5; } return v; }
 
+    float puff(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.1; a *= 0.5; } return v; }
     // A lit planet: shaded sphere with cloud bands, soft limb and an optional ring. Returns colour and coverage.
     vec4 planet(vec3 d, vec4 body, vec3 c1, vec3 c2, float rings, float haze) {
       vec3 C = body.xyz; float rho = body.w;
@@ -262,7 +273,9 @@ const SKY_SHADER = {
         float lum = 1.0 - dark * 0.86;
         vec3 lit = mix(vec3(1.0, 0.97, 0.94), horizon, 0.45) * lum;
         vec3 edgeLit = sunColor * pow(sd, 5.0) * (1.0 - smoothstep(0.55, 0.95, n)) * 1.4 * (1.0 - night * 0.75);
-        vec3 cloud = lit * (0.42 + 0.5 * smoothstep(1.0, 0.45, n)) + edgeLit;
+        float body = 0.0; if (c > 0.003) { vec2 to = normalize(sunDir.xz + 1e-4) * 0.16; body = puff(cuv * 1.7) - puff((cuv + to) * 1.7); } // less cloud towards the sun = this side is lit
+        float form = clamp(0.5 + body * 3.4, 0.0, 1.0);
+        vec3 cloud = lit * (0.36 + 0.5 * smoothstep(1.0, 0.45, n)) * mix(vec3(0.58, 0.64, 0.78), vec3(1.16, 1.1, 1.02), form) + edgeLit * (0.6 + 0.8 * form) + sunColor * 0.16 * form * lum * smoothstep(0.1, 0.5, c);
         vec3 smoke = mix(vec3(0.02, 0.012, 0.014), horizon * 0.8, smoothstep(0.35, 0.0, h) * 0.6 + 0.25 * smoothstep(0.7, 0.4, n));
         col = mix(col, mix(cloud, smoke, smokeAmt), c * mix(0.82, 0.92, smokeAmt));
       } else col = mix(col, horizon * 0.72, smoothstep(0.0, -0.35, h));
@@ -349,23 +362,25 @@ function updateLook(dt, px, pz, theme) {
   const P = L.day.power * (1 - night) + L.night.power * night;
   lookB.lerp(lookC.set(L.night.sun), night);
   R.sun.color.copy(lookB);
-  R.sun.intensity = P * (1 - 0.25 * dusk) + (R.lightning || 0);
+  R.sun.intensity = P * 1.14 * (1 - 0.25 * dusk) + (R.lightning || 0); // a stronger sun and less fill than before: things get a lit side and a shaded side
+  { const q = L.shade || [0, 0], k = G.flight || G.title ? 0 : 1; FOGU.cloud[0] += (dt || 0) * 1.7; FOGU.cloud[1] += (dt || 0) * 0.9; FOGU.cloud[2] = q[0] * k * (1 - 0.6 * night); FOGU.cloud[3] = q[1] * k * (1 - 0.8 * night) * (LAND.dark > 0.5 ? 0 : 1); }
   tmpV.set(L.sunDir[0], Math.max(0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
   const lift = hillAt(px, pz);
   R.sun.target.position.set(px, lift, pz);
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) + L.night.fill * night;
-  R.hemi.intensity = 1.85 * F;
+  R.hemi.intensity = 1.52 * F;
   // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
   LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.4).multiplyScalar(0.85 * F);
   LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar(0.34 * P);
   LEAF.uLeafDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]);
-  R.hemi.color.copy(R.skyColor).lerp(lookC.set('#ffffff'), 0.35);
+  // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
+  { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, 0.38).lerp(lookC.set('#ffffff'), 0.35); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(1.5); // light thrown back by the ground: no black undersides
   if (R.rim) {
     const y = R.cam.yaw;
-    R.rim.intensity = 0.95 * F;
+    R.rim.intensity = 0.78 * F;
     R.rim.color.copy(R.skyTop).lerp(lookC.set('#ffffff'), 0.6);
     R.rim.position.set(px - Math.cos(y) * 12 + 6, 9, pz - Math.sin(y) * 12);
     R.rim.target.position.set(px, 1, pz);

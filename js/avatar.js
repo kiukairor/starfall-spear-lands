@@ -9,7 +9,7 @@ const AVATAR_OPTIONS = [
   { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#17130f', '#33241a', '#4c3423', '#6e4d31', '#9a7850', '#bfa273', '#5e2d1b', '#86482a', '#86817a', '#d2ccc0'] },
   { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#2b1c12', '#5b3d22', '#7a6238', '#56704e', '#4f7490', '#7d858a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
-  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown']] },
+  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown']] },
   { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored']] },
   { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
   { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#4a5d74', '#7c3d35', '#566548', '#574c62', '#94713f', '#35353a', '#bfb7a6', '#466668', '#6b5540'] },

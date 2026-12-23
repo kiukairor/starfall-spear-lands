@@ -81,7 +81,7 @@ async function loadFolkPics() {
     const im = new Image(); im.onerror = () => ok(); im.onload = () => { const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (/^roots/.test(key)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; FOLK.pics[key] = t; ok(); };
     im.src = 'data:image/webp;base64,' + SF_ASSETS['folk_' + key];
   });
-  for (const k in SF_ASSETS.folk_pieces || {}) FOLK.hides[k] = SF_ASSETS.folk_pieces[k];
+  for (const k in SF_ASSETS.folk_pieces || {}) FOLK.hides[k] = SF_ASSETS.folk_pieces[k]; Object.assign(FOLK.hides, WEAR_HIDES);
   await Promise.all(['skin_man', 'skin_woman', 'ward'].map(k => load(k, true)).concat(['nor_man', 'nor_woman', 'roots_man', 'roots_woman', 'ward_nor'].map(k => load(k, false))));
   FOLK.sheet = FOLK.pics.ward || null; FOLK.sheetN = FOLK.pics.ward_nor || null;
 }
@@ -93,8 +93,8 @@ async function loadFolkSet() {
 }
 // A piece of a person: from the body file, or from the common set put on this head.
 function folkGet(base, name) {
-  if (base.pieces[name]) return base.pieces[name];
-  const set = FOLK.set[name]; if (!set) return null;
+  if (!FOLK_UNFIT.has(base.kind + ' ' + name) && base.pieces[name]) return base.pieces[name];
+  const set = FOLK.set[name]; if (!set) return makeWear(base, name);
   const c = base.headAt, R = base.headR, m = new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(base.frame.clone().invert())).scale(new THREE.Vector3(R, R, R)); // (the body's own upright is a degree or two off the file's)
   for (const o of set) folkAdd(base.pieces, name, folkPiece(o, m.clone().multiply(o.matrixWorld), null, base, name));
   return base.pieces[name];
@@ -189,7 +189,7 @@ const FOLK_LIGHT = `
     reflectedLight.directDiffuse += directLight.color * lit * BRDF_Lambert(material.diffuseColor) + back * vec3(0.80, 0.30, 0.18) * material.diffuseColor * 0.45;
   } else if (folkKind == 3.0) {
     vec3 hv = normalize(directLight.direction + geometry.viewDir); float th = dot(folkStrand, hv), th2 = dot(normalize(folkStrand + geometry.normal * 0.18), hv), s1 = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0), s2 = pow(sqrt(max(0.0, 1.0 - th2 * th2)), 18.0), wrap = saturate((dot(geometry.normal, directLight.direction) + 0.25) / 1.25);
-    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.0045) * (s1 + 0.12 * s2) * (0.4 + sheet_l) + material.diffuseColor * (0.10 * s1 + 0.22 * s2));
+    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.011) * (s1 + 0.16 * s2) * (0.25 + 1.3 * sheet_l) + material.diffuseColor * (0.20 * s1 + 0.34 * s2));
   } else { reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor); if (folkKind == 4.0) reflectedLight.directDiffuse += irradiance * material.diffuseColor * pow(1.0 - saturate(dot(geometry.normal, geometry.viewDir)), 3.0) * 0.35; }
 }
 void RE_IndirectDiffuse_Physical`;
@@ -218,8 +218,22 @@ function folkMaterial(base, o, tints, extra) {
       .replace('#include <lights_physical_pars_fragment>', folkLights())
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (folkKind == 1.0) { material.specularColor = vec3(0.028 * (1.0 - 0.85 * min(folkRoot, 1.0))); } if (folkKind == 3.0) material.specularColor = min(vec3(0.012), material.diffuseColor * 0.12 + 0.001);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (folkKind == 5.0) totalEmissiveRadiance += vTint * vLook.z; if (folkKind == 2.0) totalEmissiveRadiance += glowEye;')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n if (folkKind > 0.5 && folkKind < 3.5) reflectedLight.indirectDiffuse += material.diffuseColor * fill * (0.35 + 0.65 * saturate(normal.z)) * vec3(1.0, 0.95, 0.9);')
-      .replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n if (folkKind > 0.5 && folkKind < 3.5) reflectedLight.indirectDiffuse += material.diffuseColor * fill * (0.35 + 0.65 * saturate(normal.z)) * vec3(1.0, 0.95, 0.9);
+        #if NUM_DIR_LIGHTS > 0
+        if (fill > 0.001) { // the lamp of a conversation: a big soft one from the sunny side, an edge of light from behind on the other, a spark in the eye
+          float sd = directionalLights[0].direction.x < 0.0 ? -1.0 : 1.0; vec3 kd = normalize(vec3(sd * 0.62, 0.42, 0.66)), vd = normalize(vViewPosition), sn = folkKind == 1.0 ? folkSoft : normal;
+          float ky = saturate((dot(sn, kd) + 0.22) / 1.22), ed = pow(1.0 - saturate(dot(sn, vd)), 3.0) * smoothstep(-0.15, 0.6, -sd * sn.x + 0.5 * sn.y);
+          reflectedLight.indirectDiffuse += material.diffuseColor * fill * 2.1 * ky * ky * ky * vec3(1.0, 0.93, 0.84);
+          reflectedLight.indirectSpecular += fill * ed * (folkKind == 3.0 ? 0.55 : folkKind == 1.0 ? 0.42 : 0.16) * vec3(0.86, 0.94, 1.0) * (0.25 + material.diffuseColor * 2.4);
+          if (folkKind == 2.0) reflectedLight.indirectSpecular += fill * 9.0 * pow(saturate(dot(reflect(-vd, normal), normalize(kd + vec3(0.0, 0.18, 0.0)))), 260.0);
+        }
+        #endif`)
+      .replace('#include <output_fragment>', `
+        if (folkKind == 1.0 || folkKind == 3.0) { // the eye forgives a purple sky, but not a purple face: part of the light's colour is taken out, and pale skin never burns out
+          vec3 bd = max(material.diffuseColor, vec3(0.004)), li = outgoingLight / bd; float ll = dot(li, vec3(0.3, 0.55, 0.15)); outgoingLight = bd * mix(li, vec3(ll) * vec3(1.03, 1.0, 0.96), clamp(0.18 + 1.6 * fill, 0.0, 0.42));
+          float lum = dot(outgoingLight, vec3(0.3, 0.6, 0.1)), top = 0.34; if (folkKind == 1.0 && lum > top) outgoingLight *= (top + (lum - top) / (1.0 + (lum - top) * 1.9)) / lum;
+        }
+        gl_FragColor = vec4(outgoingLight, diffuseColor.a);`);
     sh.fragmentShader = 'uniform float bodyUpF; uniform vec4 headIn;\n' + sh.fragmentShader; Object.assign(sh.uniforms, { bodyUpF: { value: base.up }, headIn: { value: new THREE.Vector4(base.headAt.x, base.headAt.y, base.headAt.z, base.headR) } });
   };
   m.customProgramCacheKey = () => 'folk'; m.shape = u; return m;
@@ -227,10 +241,10 @@ function folkMaterial(base, o, tints, extra) {
 
 // ---------- Dressing somebody ----------
 const FOLK_BUSHY = new Set('brann voss ves'.split(' ')), FOLK_OLD = new Set('mira brann voss'.split(' '));
-const FOLK_HAIR = { spiky: 'tousled', ring: 'crop', none: 'bald' }, FOLK_HATS = { crownhelm: 'crownhelm', horned: 'viking', pirate: 'hood', wizard: 'hood' };
-// Pieces that are in the file but do not look right yet: the robe (torn hem), the man's scarf (sinks into his collar). Something else is worn instead.
+const FOLK_HAIR = { spiky: 'tousled', none: 'bald' }, FOLK_HATS = { crownhelm: 'crownhelm', horned: 'viking', pirate: 'hood', wizard: 'hood' };
+// Pieces of the file that do not look right: the robe (torn hem), the man's scarf (sinks into his collar). js/wardrobe.js makes others.
 const FOLK_UNFIT = new Set(['man top_robe', 'woman top_robe', 'man wear_scarf']);
-const has = (base, n) => !!(base.pieces[n] || FOLK.set[n]) && !FOLK_UNFIT.has(base.kind + ' ' + n);
+const has = (base, n) => !!(base.pieces[n] || FOLK.set[n]) && !FOLK_UNFIT.has(base.kind + ' ' + n) || typeof WEAR !== 'undefined' && !!WEAR[n];
 // The light version of a piece, if it covers the same body: one that is shorter by a hand would make a coat lose its tails far away.
 function folkFar(base, k) {
   if (!has(base, k + '_lo')) return false; const a = folkGet(base, k), b = folkGet(base, k + '_lo'); if (b.reach === undefined) for (const p of [a, b]) { p.reach = 9; for (let i = 1; i < p.pos.length; i += 3) if (p.pos[i] < p.reach) p.reach = p.pos[i]; }
@@ -243,11 +257,14 @@ function folkOutfit(base, o, figure) {
   const w = new Set(o.wear || []), L = ['head', 'eyes', 'mouth', 'teeth', FOLK_BUSHY.has(o.face) && has(base, 'brows_bushy') ? 'brows_bushy' : 'brows', 'lashes', 'hands', 'torso', 'arms', 'forearms', 'legs', 'feet'], add = (...n) => { const k = firstOf(base, ...n); if (k) L.push(k); return k; }, armor = NEW_FOLK.trooper && (figure === 'trooper' || !!o.armor);
   if (armor && has(base, 'top_armor')) { add('top_armor'); add('bottom_armor', 'bottom_trousers'); add('shoes_armor', 'shoes_boots'); }
   else {
-    const coat = w.has('robe') || w.has('coat') ? o.plain || hood || w.has('long') ? 'top_coat' : 'top_jacket' : o.puff || w.has('parka') ? 'top_parka' : w.has('tails') ? 'top_tails' : w.has('jacket') ? 'top_jacket' : w.has('vest') ? 'top_vest' : null;
+    const coat = w.has('robe') ? 'top_robe' : w.has('coat') ? o.plain || hood || w.has('long') ? 'top_coat' : 'top_jacket' : o.puff || w.has('parka') ? 'top_parka' : w.has('tails') ? 'top_tails' : w.has('jacket') ? 'top_jacket' : w.has('vest') ? 'top_vest' : null;
     add('top_shirt'); if (coat) add(coat, 'top_jacket');
+    if (coat === 'top_coat') { w.add('belt'); if (!hood) w.add('cowl'); } /* a belt covers the seam at the waist of the long coat; its hood hangs down behind */ else if (coat === 'top_jacket' && (w.has('coat') || o.puff) && !hood && !w.has('scarf') && !w.has('ruff')) w.add('cowl');
     if (w.has('skirt')) add('bottom_skirt'); add('bottom_trousers'); add('shoes_boots'); // legs stay under a skirt: the hem swings
   }
-  for (const k of ['belt', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + k);
+  if (L.includes('top_robe') || L.includes('top_parka')) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'scarf']) if (k !== 'scarf' || L.includes('top_parka')) w.delete(k); // these bring their own collar
+  if (L.includes('top_coat')) w.delete('apron'); // under a coat it would only show as a rag
+  for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + k);
   if (w.has('glasses')) add('face_goggles', 'face_glasses'); if (o.mask) add('face_mask');
   const beard = ['short', 'long', 'moustache'].includes(o.beard) ? add('beard_' + o.beard, 'beard_short') : null;
   let hat = o.hat && o.hat !== 'none' ? FOLK_HATS[o.hat] || o.hat : w.has('hood') ? 'hood' : null; if (hat === 'visor' && figure === 'trooper' && !o.plain) hat = 'trooper';
@@ -298,7 +315,7 @@ function folkCut(base, fit, faces) {
     for (const k of new Set(fit.list)) if (!hidden.has(k)) { const p = get(k); if (p) L.push(p); }
     if (fit.cap) L.push(get('hair_cap'));
     const hat = fit.hat && get(fit.hat), flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
-    if (fit.hair && flat !== false && !hidden.has('hair_*')) { const h = folkGet(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair); const pressed = flat && h.morph && h.morph[flat] && folkFaced(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair, { [flat]: 1 }); L.push(pressed ? fit.hat === 'hat_hood' ? folkPress(base, pressed, hat) : pressed : hat && /hood|helm|bandana|trooper|viking|crown/.test(fit.hat) ? folkPress(base, h, hat) : h); }
+    if (fit.hair && flat !== false && !hidden.has('hair_*')) { const h = folkGet(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair); const pressed = flat && h.morph && h.morph[flat] && folkFaced(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair, { [flat]: 1 }); L.push(pressed ? fit.hat === 'hat_hood' ? folkPress(base, pressed, hat) : pressed : hat && /hood|helm|bandana|trooper|viking|crown|brim/.test(fit.hat) ? folkPress(base, h, hat) : h); }
     const g = folkGeometry(folkJoin(L.filter(Boolean))); g.boundingSphere = base.ball; return g;
   };
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;

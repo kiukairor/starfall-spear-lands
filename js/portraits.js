@@ -21,6 +21,7 @@ function faceOf(id) {
   const n = NPCS.find(q => q.id === id);
   if (!n || !HUMANS.ready) return null;
   FACE.list[id] = null;
+  const sky = FOGU.cloud.slice(); FOGU.cloud.fill(0); // and under no cloud
   const hills = HILL.slice(); // the body shaders stand on the hills of the world you are on
   try {
     const { renderer, scene, cam, key } = faceStudio(), m = onGlass(makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
@@ -34,7 +35,7 @@ function faceOf(id) {
     FACE.list[id] = renderer.domElement.toDataURL('image/png');
     scene.remove(m);
   } catch (e) { console.info('No portrait for', id, e.message); }
-  HILL.set(hills);
+  HILL.set(hills); FOGU.cloud.set(sky);
   return FACE.list[id];
 }
 // One after the other while the title screen or a quiet moment gives the time for it.

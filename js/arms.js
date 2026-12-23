@@ -34,7 +34,7 @@ function packParts(g) {
     if (o.isSprite) keep.push(o);
     if (!o.isMesh) return;
     const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
+    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k) && !(k === 'color' && o.material.vertexColors)) q.deleteAttribute(k);
     if (!q.attributes.uv) q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));
     if (!by.has(o.material)) by.set(o.material, []);
     by.get(o.material).push(q);

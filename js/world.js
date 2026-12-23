@@ -361,6 +361,7 @@ function terrainMaterial(kind, rockCol, roof = false) {
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
+        { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
@@ -380,7 +381,7 @@ function terrainMaterial(kind, rockCol, roof = false) {
           gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
         }`)
       .replace('void main() {', 'vec3 gRockCol, gSlope;\nvoid main() {')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.42 * gn) * mix(1.0, 0.82, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>
@@ -601,7 +602,7 @@ const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', noctur
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
 function buildDecor() {
-  applyScenery();
+  applyScenery(); plantFlora();
   if (!DECOR_DEFS.pebbles) DECOR_DEFS.pebbles = { collide: 0, shadow: false, parts: [{ geometry: THREE.BufferGeometryUtils.mergeBufferGeometries([[0, 0, 0.13], [0.3, 0.16, 0.07], [-0.24, 0.22, 0.09], [0.12, -0.3, 0.06]].map(([x, z, s], i) => { const g = lumpy(s, 0.3, 40 + i, 1); return (g.index ? g.toNonIndexed() : g.clone()).scale(1, 0.62, 1).translate(x, s * 0.3, z); })), material: mat('#8f897e', { rough: 0.95 }) }] };
   DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: planetOfDecor() === 'glacius' ? new THREE.Color().setRGB(0.40, 0.64, 1.0) : new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
@@ -667,11 +668,11 @@ const GRASS_TILE = 40;
 function buildGrass() {
   R.grass = null;
   if (!G.zones.some(z => GRASS_THEMES[z.theme] && !z.outpost)) return;
-  const N = 384, lo = LAND.lo, S = (WORLD.width / PX - 2 * lo) / N, px = new Uint8Array(N * N * 4), hg = new Uint16Array(N * N), c = new THREE.Color(), t = new THREE.Color();
+  const N = 384, lo = LAND.lo, S = (WORLD.width / PX - 2 * lo) / N, px = new Uint8Array(N * N * 4), hg = new Uint16Array(N * N), hy = new Float32Array(N * N), c = new THREE.Color(), t = new THREE.Color();
   const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), nb = G.zones.find(q => q.row * 2 + q.col === nextTo(i)); return GRASS_THEMES[z.outpost ? nb.theme : z.theme] || null; });
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = lo + (i + 0.5) * S, z = lo + (j + 0.5) * S, k = j * N + i, q = (x + landNoise(x * 0.5, z * 0.5) * 5 > ZM ? 1 : 0) + (z + landNoise(z * 0.5, x * 0.5) * 5 > ZM ? 2 : 0), th = TH[q];
-    hg[k] = THREE.DataUtils.toHalfFloat(terrainY(x, z) - hillAt(x, z));
+    hy[k] = terrainY(x, z); hg[k] = THREE.DataUtils.toHalfFloat(hy[k] - hillAt(x, z));
     if (!th) continue;
     const d = landD(x, z), n = landNoise(x * 0.9, z * 0.9), tr = LAND.trailNear(x, z), wall = d > 0 ? styleAt(x, z) : null;
     let a = th.density * clamp(0.7 + n * 0.75, 0, 1) * sstep(0.7, 2.0, tr + n * 0.5);
@@ -680,8 +681,9 @@ function buildGrass() {
     if (waterDepthAt(x * PX, z * PX) > 0 || caveDist(x, z) < 0.8) a = 0;
     c.set(th.tip).lerp(t.set(th.base), 0.3 + 0.25 * n).offsetHSL(n * 0.025, -0.05, n * 0.05);
     const dry = clamp(0.5 + 0.9 * landNoise(x * 0.13 + 40, z * 0.13), 0, 1) * 0.35; // drier patches in the meadow
-    px[k * 4] = c.r * 150 * (1 + dry); px[k * 4 + 1] = c.g * 138; px[k * 4 + 2] = c.b * 140 * (1 - dry * 0.4); px[k * 4 + 3] = clamp(a, 0, 1) * 255;
+    px[k * 4] = c.r * 116 * (1 + dry); px[k * 4 + 1] = c.g * 158; px[k * 4 + 2] = c.b * 134 * (1 - dry * 0.4); px[k * 4 + 3] = clamp(a, 0, 1) * 255;
   }
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i, st = Math.hypot(hy[k + 1] - hy[k - 1], hy[k + N] - hy[k - N]) / (2 * S); if (st > 0.4) px[k * 4 + 3] *= 1 - 0.95 * sstep(0.4, 0.8, st); } // thin on steep ground
   for (const z of G.zones) for (const o of z.colliders) { // none under scenery
     const r = o.r / PX + 0.1, ci = Math.round((o.x / PX - lo) / S), cj = Math.round((o.y / PX - lo) / S), w = Math.ceil(r / S);
     for (let j = -w; j <= w; j++) for (let i = -w; i <= w; i++) if (Math.hypot(i, j) * S < r) { const k = (cj + j) * N + ci + i; if (px[k * 4 + 3] !== undefined) px[k * 4 + 3] = 0; }

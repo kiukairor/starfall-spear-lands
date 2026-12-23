@@ -31,9 +31,9 @@ function appleTree(page) {
   for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); p.geometry.computeBoundingBox(); if (crown.isEmpty() || p.geometry.boundingBox.max.y > crown.max.y) crown.copy(p.geometry.boundingBox); }
   T.scale.setScalar(size); g.add(T);
   const cc = crown.getCenter(new THREE.Vector3()).multiplyScalar(size), ch = crown.getSize(new THREE.Vector3()).multiplyScalar(size * 0.5);
-  const red = mat('#c42a22', { rough: 0.35 }), wood = mat('#6b4a2e', { rough: 0.9, tex: 'bark' }), apples = new THREE.Group();
-  for (let i = 0; i < 13; i++) { const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e) * 0.84; mesh(geo('apple', () => new THREE.SphereGeometry(0.062, 10, 8)), red, cc.x + Math.cos(a) * ch.x * r, cc.y + ch.y * e * 0.84, cc.z + Math.sin(a) * ch.z * r, apples); }
-  for (const [x, z] of [[0.55, 0.35], [-0.3, 0.6]]) mesh(geo('apple', () => new THREE.SphereGeometry(0.062, 10, 8)), red, x, 0.06, z, apples);
+  const red = mat('#ffffff', { rough: 0.38, vc: true }), wood = mat('#6b4a2e', { rough: 0.9, tex: 'bark' }), apples = new THREE.Group();
+  for (let i = 0; i < 13; i++) { const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e) * 0.84; mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, cc.x + Math.cos(a) * ch.x * r, cc.y + ch.y * e * 0.84, cc.z + Math.sin(a) * ch.z * r, apples); }
+  for (const [x, z] of [[0.55, 0.35], [-0.3, 0.6]]) mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, x, 0.06, z, apples);
   // A low fence of sticks, so that nobody steps on it.
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; const m = mesh(geo('stick', () => new THREE.CylinderGeometry(0.018, 0.024, 0.42, 5)), wood, Math.cos(a) * 0.95, 0.2, Math.sin(a) * 0.95, apples); m.rotation.set(Math.sin(i * 3) * 0.16, 0, Math.cos(i * 5) * 0.16); }
   g.add(packParts(apples));

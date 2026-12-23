@@ -38,6 +38,14 @@ const HEADGEAR = {
     const k = hgCap('hat.plain', 'metal', r, c, low), strap = [[0.93, -0.2, 0.05], [0.88, -0.62, 0.22], [0.62, -1.0, 0.52], [0, -1.19, 0.66], [-0.62, -1.0, 0.52], [-0.88, -0.62, 0.22], [-0.93, -0.2, 0.05]].map(p => new THREE.Vector3(...p));
     return [k.shell, hgTube('trim.leather', 'plain', k.line, 0.034, true), hgTube('trim.leather', 'plain', strap, 0.028, false, 30, 5)];
   },
+  // Felt against the sun: a pinched crown, a leather band, a wide brim that rises at the sides and dips in front.
+  brim() {
+    const c = -0.03, rx = 0.93, rz = 1.10, y0 = a => 0.40 + 0.05 * Math.cos(a), on = (a, k, y) => new THREE.Vector3(Math.sin(a) * rx * k, y, c + Math.cos(a) * rz * k);
+    const crown = (s, t) => { const a = s * TAU, h = Math.pow(t, 0.8), k = t < 0.72 ? mix(1.03, 0.90, t / 0.72) : 0.90 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.72) / 0.28, 2))), top = 0.86 + 0.05 * Math.cos(a), p = on(a, k, y0(a) + top * Math.min(1, h * 1.12)), dent = 0.20 * Math.exp(-Math.pow(p.x / 0.20, 2)) * folkEase(0.62, 0.95, t), pinch = 0.13 * Math.exp(-Math.pow((Math.abs(p.x) - 0.42) / 0.2, 2)) * folkEase(0.2, 0.8, p.z) * folkEase(0.45, 0.85, t); p.y -= dent + pinch; p.x *= 1 - 0.10 * folkEase(0.3, 0.9, p.z) * folkEase(0.4, 0.9, t); return p; };
+    const edge = (a, k) => { const w = mix(1.0, 1.80, k) + 0.02 * Math.sin(a * 5) * k, p = on(a, w, y0(a) + 0.015); p.y += 0.24 * k * k * Math.pow(Math.abs(Math.sin(a)), 3) - 0.16 * k * Math.pow(Math.max(0, Math.cos(a)), 2) - 0.06 * k + 0.02 * Math.sin(a * 3 + 1) * k; return p; };
+    const brim = (s, t) => { const a = s * TAU, top = t < 0.5, k = top ? t * 2 : 2 - t * 2, p = edge(a, k); p.y += (top ? 0.022 : -0.022) * (k > 0.98 ? 0.3 : 1); return p; };
+    return [hgNet('hat.cloth', 'cloth', 44, 14, (s, t) => crown(s, 1 - t)), hgNet('hat.cloth', 'cloth', 52, 10, brim), hgTube('trim.leather', 'plain', Array.from({ length: 26 }, (_, i) => { const a = i / 26 * TAU, p = on(a, 1.035, y0(a) + 0.07); return p; }), 0.045, true, 52, 6)];
+  },
   // Riveted iron: a brow band, a ridge from front to back, a guard for the nose, two horns.
   viking() {
     const r = [0.99, 1.16, 1.19], c = [0, -0.04, -0.03], low = a => 0.33 - 0.27 * (1 - Math.cos(a)) * 0.5, k = hgCap('hat.metal', 'metal', r, c, low), out = [k.shell], v3 = p => new THREE.Vector3(...p);
@@ -65,7 +73,7 @@ const HEADGEAR = {
     return out;
   },
 };
-const HEADGEAR_RULES = { helmet: { hair: 'under_hat', morphs: { head: 'ears_in' } }, viking: { hair: 'under_hat', morphs: { head: 'ears_in' } }, crown: { hair: 'under_band' }, spacehelm: { hair: 'under_hat', hides: ['hair_*'], morphs: { head: 'ears_in' } } };
+const HEADGEAR_RULES = { brim: { hair: 'under_hat' }, helmet: { hair: 'under_hat', morphs: { head: 'ears_in' } }, viking: { hair: 'under_hat', morphs: { head: 'ears_in' } }, crown: { hair: 'under_band' }, spacehelm: { hair: 'under_hat', hides: ['hair_*'], morphs: { head: 'ears_in' } } };
 function makeHeadgear() { for (const k in HEADGEAR) if (!FOLK.set['hat_' + k]) { FOLK.set['hat_' + k] = HEADGEAR[k](); FOLK.hides['hat_' + k] = HEADGEAR_RULES[k]; } }
 // A cloth over nose, mouth and chin: the lower half of the face itself, smoothed and lifted a few millimetres, so that it fits every face.
 function makeFaceMask(base) {
@@ -139,6 +147,7 @@ const MADE_CUTS = {
   braids: lo => { const s = []; for (const g of [-1, 1]) { const mid = new THREE.CatmullRomCurve3([[0.70, -0.28, -0.52], [0.78, -0.60, -0.52], [0.80, -1.00, -0.40], [0.78, -1.40, -0.08], [0.72, -1.80, 0.20], [0.68, -2.25, 0.30]].map(p => new THREE.Vector3(g * p[0], p[1], p[2]))), n = lo ? 9 : 30;
     for (let q = 0; q < 3; q++) hgPush(s, Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = mid.getPointAt(t), f = t * 9 * Math.PI + q * TAU / 3, w = mix(0.078, 0.045, t) * Math.min(1, t * 7 + 0.3) * (t > 0.93 ? 0.4 : 1); return [p.x + Math.sin(f) * w, p.y, p.z + Math.sin(f * 2) * w * 0.55]; }), lo); } return hgHair(hgSlick(lo), ...s); }, // three strands, over and under
   dreads: lo => hgHair(hgDreads(!!lo)),
+  ring: lo => { const r = hgRaw('hair_crop' + lo) || hgRaw('hair_short' + lo); return r && hgHair(hgBend(r, (i, p) => ({ p })), null).length ? hgHair(hgBend(r, (i, p) => { const u = hgOut(p); return { p: p.map(e => e * (1 + 0.035 * hgEase(0.3, -0.3, p[1]))) }; }, (L, q) => { const m = hgMid(L, q); return m[1] < 0.34 + 0.05 * Math.sin(m[0] * 9 + m[2] * 7) && m[2] < 0.42; })) : null; }, // a fringe round a bald crown
   quiff: lo => { const r = hgRaw('hair_short' + lo); return r && hgHair(hgBend(r, (i, p) => { const w = hgEase(-0.15, 0.75, p[2]) * hgEase(0.25, 0.72, p[1]) * (1 - 0.5 * hgEase(0.3, 0.75, Math.abs(p[0]))), s = p[1] < 0.4 ? 1 - 0.05 : 1; return { p: [p[0] * s, p[1] + 0.34 * w, p[2] * s + 0.04 * w] }; })); },
   mohawk: lo => { const r = hgRaw('hair_short' + lo); return r && hgHair(hgBend(r, (i, p) => { const w = 1 - hgEase(0.10, 0.36, Math.abs(p[0])), u = hgOut(p), g = 1 + 0.42 * w * hgEase(0.98, 1.10, u.k); return { p: [p[0] * mix(1, 0.55, w), p[1] * g, p[2] * g] }; }, (L, q) => { const m = hgMid(L, q); return Math.abs(m[0]) < 0.30 && (m[1] > 0.35 || m[2] < -0.3); })); },
   afro: lo => { const r = hgRaw('hair_curly' + lo); return r && hgHair(hgBend(r, (i, p, n) => { const u = hgOut(p), w = 1 - 0.75 * hgEase(0.35, 0.95, p[2]) * (1 - hgEase(0.35, 0.8, p[1])), k = mix(Math.max(0.95, u.k), 0.95 + clamp((u.k - 0.95) / 0.30, 0, 1) * (0.42 + 0.08 * hgEase(0, 0.9, p[1])), w * hgEase(-0.95, -0.1, p[1])); return { p: p.map(e => e / u.k * k), n: [mix(n[0], u.d.x, 0.7), mix(n[1], u.d.y, 0.7), mix(n[2], u.d.z, 0.7)] }; })); },
