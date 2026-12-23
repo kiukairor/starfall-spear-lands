@@ -7,7 +7,7 @@ const TREE_SETS = [
   { planet: 'haven', kind: 'tree', glb: 'haven_trees', name: 'haven', shapes: { a: 20, b: 14, c: 16 }, tone: [0.56, 0.64, 0.50] },
   { planet: 'haven', kind: 'pine', glb: 'haven_trees', name: 'haven', shapes: { b: 25, c: 25 }, tone: [0.56, 0.64, 0.50] },
   { planet: 'verdant', kind: 'tree', glb: 'verdant_trees', name: 'verdant', shapes: { a: 25, b: 25 }, tone: [0.74, 0.76, 0.70] },
-  { planet: 'verdant', kind: 'palm', glb: 'verdant_trees', name: 'verdant', shapes: { c: 30, d: 20 }, tone: [0.74, 0.76, 0.70] },
+  { planet: 'verdant', kind: 'palm', glb: 'verdant_trees', name: 'verdant', shapes: { c: 30, d: 20 }, tone: [0.50, 0.55, 0.46] },
 ]; // a set whose GLB is not packed is left out, and the old trees stay
 const TREE_NEAR = 21, TREE_MID = 44, TREE_FAR = 115; // metres, times the "far" of the quality level
 const DECOR_MIN = {};
@@ -59,12 +59,14 @@ function treeMaterial(m, cold, tone, far) {
       .replace('#include <color_fragment>', `float leafy = smoothstep(0.0, 0.015, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.22, 0.45, diffuseColor.r));
         #include <color_fragment>
         diffuseColor.rgb *= mix(vec3(1.0), vec3(${t}) * mix(${cold ? 'vec3(0.56, 0.90, 0.92), vec3(0.84, 1.04, 0.92)' : 'vec3(0.76, 0.88, 0.84), vec3(1.26, 1.08, 0.80)'}, vLeafV), leafy);`)
-      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', ''))
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', far
+        // A flat picture has no side of its own: it is lit like the crown it shows, up and towards whoever looks at it. (Its own normal could point at a sun behind it, and the tree went white.)
+        ? 'normal = normalize(normalize(vViewPosition) * 0.62 + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.55);' : ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         { float nd = length(vViewPosition); if (nd < uLeafNear && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.3, 1.0, nd / uLeafNear)) discard; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
-          totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk) * vec3(1.05, 1.0, 0.7)'}, leafy); }`);
+          totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk * 0.6) * vec3(1.05, 1.0, 0.7)'}, leafy); }`);
   };
   m.customProgramCacheKey = () => 'tree' + !!cold + !!far + t;
   return m;

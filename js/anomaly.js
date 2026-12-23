@@ -100,7 +100,7 @@ void main() {
   vec3 col = mix(low, top, smoothstep(-0.02, 0.42, r.y)); col = mix(col, land, smoothstep(0.006, -0.006, r.y));
   // The other place is a real one: a picture all the way round, taken there.
   float edgeIn = smoothstep(0.0, -0.16, d); vec2 uv = vec2(fract((az - az0) / 6.2831853 + 0.5), clamp((te + 0.45) / 1.3, 0.004, 0.996)); uv += (vec2(n2(vec2(uv.y * 60.0, T * 0.7)), n2(vec2(uv.x * 260.0, T * 0.9))) - 0.5) * vec2(0.0012, 0.004) * (1.0 - edgeIn);
-  vec3 pic = texture2D(pano, uv).rgb; pic = pow(pic, vec3(2.2)); pic = pic * (0.92 + 0.9 * pic) * 1.12; col = mix(col, pic, ready);
+  vec3 pic = texture2D(pano, uv).rgb; pic = pow(pic, vec3(2.2)); pic = pic * (0.92 + 0.9 * pic) * 1.12; col = mix(col, pic, ready * smoothstep(0.84, 0.60, te));
   if (snow > 0.5) for (int i = 0; i < 3; i++) { float s = 40.0 + float(i) * 26.0; vec2 g = vec2(az * s * 0.8 + T * (0.5 - float(i) * 0.3), te * s + T * (3.4 + float(i))), c = floor(g); float h = h1(c + float(i) * 17.0); col += vec3(0.75, 0.82, 0.95) * smoothstep(0.13, 0.03, length(fract(g) - vec2(0.3 + 0.4 * h, 0.5))) * step(0.62, h) * 0.6; }
   vec3 rim = mix(vec3(1.0, 0.62, 0.72), vec3(0.62, 1.0, 0.86), 0.5 + 0.5 * sin(vP.y * 2.6 + T * 0.8 + o * 9.0));
   float line = exp(-abs(d) * 85.0) * 2.6, halo = (exp(-o * 13.0) * 0.55 + exp(-o * 3.6) * 0.10) * (0.85 + 0.15 * sin(T * 3.1 + vP.y * 4.0));

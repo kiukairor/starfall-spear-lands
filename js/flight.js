@@ -70,18 +70,9 @@ function ringMaterial(color) {
     fragmentShader: 'uniform vec3 c; varying float vR; ' + HZ_NOISE + ' void main() { float b = n2(vec2(vR * 26.0, 1.0)) * 0.6 + n2(vec2(vR * 70.0, 7.0)) * 0.4; float a = smoothstep(0.0, 0.08, vR) * smoothstep(1.0, 0.72, vR) * (0.25 + b) * (1.0 - 0.9 * smoothstep(0.03, 0.0, abs(vR - 0.62))); gl_FragColor = vec4(c * (0.55 + 0.5 * b), a * 0.5); }' });
 }
 
-function buildFlightScene(to) {
-  const s = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4000);
-  s.add(new THREE.HemisphereLight(new THREE.Color('#a8c8ff').lerp(new THREE.Color(lookOf(to).day.top), 0.4), new THREE.Color('#4a3a60').lerp(new THREE.Color(lookOf(to).dusk), 0.4), 1.5));
-  s.environment = R.scene.environment;
-  const sun = new THREE.DirectionalLight('#fff0dc', 3.1);
-  sun.position.set(-420, 260, 90);
-  s.add(sun);
-  const fill = new THREE.DirectionalLight('#8fa4d8', 0.7); fill.position.set(120, 60, -300); s.add(fill); // no rock is ever a hole in the picture
-  const blaze = new THREE.DirectionalLight('#ffc98a', 0); blaze.position.set(0, 60, 300); s.add(blaze); // whatever burns ahead
-  const L = lookOf(to);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+// The sky of space, in the colours of the world ahead.
+function flightSky(L) {
+  return new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     uniforms: { a: { value: new THREE.Color(L.day.top) }, b: { value: new THREE.Color(L.dusk) } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     // Two clouds of gas, coloured like the sky and the sunset of the world ahead, cut by dark dust, with fixed stars.
@@ -104,6 +95,19 @@ function buildFlightScene(to) {
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` }));
+}
+function buildFlightScene(to) {
+  const s = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4000);
+  s.add(new THREE.HemisphereLight(new THREE.Color('#a8c8ff').lerp(new THREE.Color(lookOf(to).day.top), 0.4), new THREE.Color('#4a3a60').lerp(new THREE.Color(lookOf(to).dusk), 0.4), 1.5));
+  s.environment = R.scene.environment;
+  const sun = new THREE.DirectionalLight('#fff0dc', 3.1);
+  sun.position.set(-420, 260, 90);
+  s.add(sun);
+  const fill = new THREE.DirectionalLight('#8fa4d8', 0.7); fill.position.set(120, 60, -300); s.add(fill); // no rock is ever a hole in the picture
+  const blaze = new THREE.DirectionalLight('#ffc98a', 0); blaze.position.set(0, 60, 300); s.add(blaze); // whatever burns ahead
+  const L = lookOf(to);
+  const sky = flightSky(L);
   s.add(sky);
 
   // Dust streaking past: the faster you go, the longer the lines.
@@ -275,6 +279,7 @@ function spawnFrigate(F, L) {
 function skipFlight() {
   const F = G.flight;
   if (!F) return;
+  if (F.road) { if (F.skipT > 0) endPrism(true); else { F.skipT = 3; sfx('ui'); } return; }
   if (F.skipT > 0 || F.leg === 'approach') { if (F.last) scoreClock(0); arriveFlight(true); return; }
   F.skipT = 3; sfx('ui');
 }
@@ -341,6 +346,7 @@ function flightHit(F, o, n) {
 }
 
 function updateFlight(dt) {
+  if (G.flight && G.flight.road) { stepPrism(G.flight, dt); return; }
   const F = G.flight;
   if (!F || F.done) return;
   SC_TIME.value += dt; GFX.clock += dt;
@@ -612,5 +618,5 @@ function renderFlight() {
   const S = R.scene, C = R.camera, sd = R.skyUniforms.sunDir.value, old = sd.clone();
   R.scene = F.scene; R.camera = c; sd.copy(F.sun.position).normalize();
   try { c.updateMatrixWorld(); renderScene(); } finally { R.scene = S; R.camera = C; sd.copy(old); }
-  drawFlightHud(F);
+  if (!F.road) drawFlightHud(F); else R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 }

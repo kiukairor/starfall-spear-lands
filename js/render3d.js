@@ -685,7 +685,7 @@ function syncKart(u) {
   }
   if (k.skiff) { syncSkiff(u); return; }
   if (!R.kart) {
-    R.kart = makeKartModel(G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c');
+    R.kart = makeKartModel(kartPaint() || G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c');
     R.scene.add(R.kart);
   }
   R.kart.visible = true;
@@ -1024,7 +1024,7 @@ function syncOutposts() {
 
   if (!R.garage) {
     R.garage = makeGarage();
-    R.garageKart = makeKartModel('#c8402c');
+    R.garageKart = makeKartModel(kartPaint() || '#c8402c');
     R.garageKart.traverse(o => { o.castShadow = o.isMesh; }); packTown(R.garageKart); R.garage.add(R.garageKart);
     R.world.add(R.garage);
     const gp = garagePos();

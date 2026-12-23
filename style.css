@@ -539,3 +539,17 @@ body.on-white #cine-skip { opacity: 0; }
 #skiff-hud svg.gone { opacity: .22; transform: scale(.8); filter: none; }
 #skiff-hud .sk-sub { font-size: 15px; }
 #skiff-hud.hot .sk-sub { color: #ffd98a; opacity: 1; }
+
+/* The Prism Run */
+#flight-hud.road > *:not(#flight-radio) { display: none; }
+#flight-hud.road #flight-radio { top: auto; bottom: 92px; left: 26px; width: min(460px, 40vw); }
+#prism-hud { position: fixed; inset: 0; pointer-events: none; z-index: 7; color: #fff; text-shadow: 0 2px 8px #000a; }
+#prism-hud .pr-place { position: absolute; right: 40px; bottom: 26px; font-weight: 800; line-height: .9; }
+#prism-hud .pr-place b { font-size: 92px; } #prism-hud .pr-place i { font-size: 30px; font-style: normal; margin-left: 3px; vertical-align: 40px; }
+#prism-hud .pr-ticks { position: absolute; left: 30px; bottom: 52px; font-size: 24px; font-weight: 700; color: #ffe2a0; }
+#prism-hud .pr-stones { position: absolute; left: 30px; bottom: 28px; font-size: 17px; }
+#prism-hud .pr-bar { position: absolute; left: 50%; top: 34px; width: min(560px, 46vw); height: 4px; transform: translateX(-50%); border-radius: 2px; background: linear-gradient(90deg, #ff5a3a, #46d070, #ffc04a, #8a5cff, #66d4ff, #ffa6c0); }
+#prism-hud .pr-bar span { position: absolute; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+#prism-hud .pr-bar .me { top: -9px; width: 22px; height: 22px; margin-left: -11px; background: #fff; border-color: #2a2622; }
+#prism-hud .pr-count { position: absolute; left: 0; right: 0; top: 26%; text-align: center; font-size: 150px; font-weight: 800; }
+#prism-hud .pr-help { position: absolute; left: 0; right: 0; top: 62px; text-align: center; font-size: 16px; }

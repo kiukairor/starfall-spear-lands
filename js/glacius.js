@@ -72,7 +72,7 @@ function buildTowers(group) {
   const far = []; for (let i = 0; i < 22; i++) { const a = -0.35 - i / 21 * 2.5 + (rnd() - 0.5) * 0.05, d = 150 + rnd() * 90; far.push([78 + Math.cos(a) * d, 74 + Math.sin(a) * d, 46 + Math.pow(rnd(), 1.6) * 92, 6 + rnd() * 6, ['leaf', 'twins', 'stack', 'leaf'][Math.floor(rnd() * 4)]]); }
   for (const [x, z, h, r, kind] of [...near, ...far]) {
     const g0 = hillAt(x, z), base = x > 0 && x < 140 && z > 0 && z < 140 ? g0 - 1.5 : -8;
-    const turn = rnd() * TAU; for (const g of TOWER_KINDS[kind](h, r, rnd)) walls.push(placed(g, x, base, z, 0, turn));
+    const turn = rnd() * TAU; if (TOWER_LIB.leaf_near) walls.push({ kind, far: !(x > 0 && x < 140 && z > 0 && z < 140), x, y: base, z, turn, h, r }); else for (const g of TOWER_KINDS[kind](h, r, rnd)) walls.push(placed(g, x, base, z, 0, turn));
     if (h > 34) { gold.push(placed(new THREE.CylinderGeometry(0.03, 0.12, h * 0.22, 6), x, base + h * 1.1, z)); gold.push(placed(new THREE.SphereGeometry(0.3, 8, 6), x, base + h * 1.21, z)); }
   }
   // Slender bridges between neighbours, slung like garlands.
@@ -83,7 +83,8 @@ function buildTowers(group) {
   }
   const m = new THREE.MeshStandardMaterial({ map: T.wall, emissiveMap: T.lights, emissive: '#ffffff', emissiveIntensity: 1.35, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.9 });
   const add = (list, mt, cast) => { const o = new THREE.Mesh(mergeAll(list), mt); o.castShadow = cast; o.matrixAutoUpdate = false; group.add(o); return o; };
-  add(walls, m, true).receiveShadow = true; add(white, mat('#e8e4dc', { rough: 0.5 }), true); add(gold, mat('#ffd9a0', { basic: true }), false);
+  if (TOWER_LIB.leaf_near) group.add(towerMesh(walls)); else add(walls, m, true).receiveShadow = true;
+  add(white, mat('#e8e4dc', { rough: 0.5 }), true); add(gold, mat('#ffd9a0', { basic: true }), false);
 }
 
 // ---------- The hall ----------

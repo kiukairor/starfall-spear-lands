@@ -134,9 +134,9 @@ const MAIN_QUEST = [
   // ----- Chapter 4: Kesh, the Sun Age -----
   { chapter: 'Chapter 4 · Temple of the Sun', type: 'talk', npc: 'zara', text: 'Find Zara in the Kesh Bazaar',
     done: [['zara', 'Nice ship. I would steal it, but it would bite. I am Zara, my dear. I sell things.'],
-      ['zara', 'You want into the Sun Temple? The door opens when the three sun obelisks in the Dune Sea are lit.'],
+      ['zara', 'You want into the Sun Temple? The door opens when the three sun obelisks in the Singing Dunes are lit.'],
       ['zara', 'Light them, and I will tell you a secret about Voss. Free. Well. Nearly free.']] },
-  { type: 'activate', zone: 'dune_sea', what: 'sun obelisk', points: [[-270, -230], [260, -260], [240, 260]], crack: ['kesh', 1], text: 'Light the sun obelisks in the Dune Sea (press E next to one)',
+  { type: 'activate', zone: 'dune_sea', what: 'sun obelisk', points: [[-270, -230], [260, -260], [240, 260]], crack: ['kesh', 1], text: 'Light the sun obelisks in the Singing Dunes (press E next to one)',
     done: [['aria', 'The obelisks are throwing their light on the temple. The door is open.'],
       ['aria', 'They built all this for a sun that crossed the sky once. At night. Going the wrong way.']] },
   { type: 'reach', zone: 'sun_temple', dx: -40, dy: -300, text: 'Enter the inner sanctum of the Sun Temple',

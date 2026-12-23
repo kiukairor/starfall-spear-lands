@@ -295,7 +295,7 @@ const ZONES = [
   // Kesh
   { id: 'kesh_bazaar', planet: 'kesh', name: 'Kesh Bazaar', col: 0, row: 1, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
     shop: { name: 'Grand Bazaar', weapons: ['sun_bow', 'shock_pistol'], gadgets: ['energy_shield'], upgrades: true, purse: true } },
-  { id: 'dune_sea', planet: 'kesh', name: 'Dune Sea', col: 1, row: 1, tier: 4, theme: 'desert', enemies: ['sand_scorpion', 'sand_raider'], night: ['bone_sentinel', 'shadow'],
+  { id: 'dune_sea', planet: 'kesh', name: 'Singing Dunes', col: 1, row: 1, tier: 4, theme: 'desert', enemies: ['sand_scorpion', 'sand_raider'], night: ['bone_sentinel', 'shadow'],
     shop: { name: 'The Water Seller', weapons: ['shock_pistol'] } },
   { id: 'sun_temple', planet: 'kesh', name: 'Sun Temple', col: 0, row: 0, tier: 4, theme: 'temple', enemies: ['ruin_guardian', 'sun_priest', 'skeleton_archer'], night: ['bone_sentinel', 'wraith'],
     shop: { name: 'The Offering Table', weapons: ['solar_lance'] } },
