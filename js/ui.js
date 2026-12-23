@@ -86,7 +86,10 @@ function nextDialogueLine() {
   d.shown = 0;
   d.t0 = performance.now();
   const portrait = $('dlg-portrait');
-  portrait.textContent = ch.icon;
+  const face = faceOf(who);
+  portrait.textContent = face ? '' : ch.icon;
+  portrait.style.backgroundImage = face ? `url(${face}), linear-gradient(160deg, ${ch.color}55, #0a0f18 75%)` : '';
+  portrait.classList.toggle('face', !!face);
   portrait.style.borderColor = ch.color;
   portrait.style.boxShadow = `0 0 24px ${ch.color}66`;
   portrait.classList.toggle('transmission', who === 'voss' || who === 'aria');

@@ -46,6 +46,7 @@ function boot() {
 
   showMenu();
   requestAnimationFrame(frame);
+  setTimeout(photographPeople, 900);
 }
 
 boot();

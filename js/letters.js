@@ -19,7 +19,7 @@ Object.assign(WEAPONS, { ladder_pole: { id: 'ladder_pole', cls: 'spear', name: '
 const ORCHARD = { x: 17, y: 108 };
 NPCS.push(
   { id: 'ilo', zone: 'haven_outpost', dx: 0, dy: 0, when: iloHere, model: { figure: 'man', skin: '#c68a5c', shirt: '#7a8a4a', pants: '#4a3a2a', hair: 'short', hairColor: '#2a1d14', beard: 'short', cape: '#6a5a3a' } },
-  { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => iloHere() && seraHome(), model: { figure: 'woman', skin: '#c68a5c', shirt: '#26262c', pants: '#3a3a42', hair: 'short', hairColor: '#e8e4dc', armor: '#e4e0d8', accent: '#ff6f8f' } });
+  { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => iloHere() && seraHome(), model: { figure: 'woman', skin: '#c68a5c', shirt: '#e4e0d8', pants: '#26262c', hair: 'short', hairColor: '#17151d', armor: '#e4e0d8', accent: '#ff6f8f' } });
 function placeOrchard() {
   const z = ZONE_BY_ID.haven_outpost;
   for (const n of NPCS) if (n.id === 'ilo' || n.id === 'magpie') { const s = n.id === 'ilo' ? 1.3 : -1.2; n.dx = (ORCHARD.x + s) * PX - z.cx; n.dy = (ORCHARD.y + 1.1) * PX - z.cy; }
@@ -27,15 +27,17 @@ function placeOrchard() {
 
 function appleTree(page) {
   const g = new THREE.Group(), def = DECOR_DEFS.tree, T = new THREE.Group();
-  for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); }
-  T.scale.setScalar(0.42); g.add(T);
+  const crown = new THREE.Box3(), size = 0.56; // the crown is the part that reaches highest: that is where the apples hang
+  for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); p.geometry.computeBoundingBox(); if (crown.isEmpty() || p.geometry.boundingBox.max.y > crown.max.y) crown.copy(p.geometry.boundingBox); }
+  T.scale.setScalar(size); g.add(T);
+  const cc = crown.getCenter(new THREE.Vector3()).multiplyScalar(size), ch = crown.getSize(new THREE.Vector3()).multiplyScalar(size * 0.5);
   const red = mat('#c42a22', { rough: 0.35 }), wood = mat('#6b4a2e', { rough: 0.9, tex: 'bark' }), apples = new THREE.Group();
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.42 + (i % 3) * 0.16, y = 1.05 + (i * 5 % 7) * 0.09; mesh(geo('apple', () => new THREE.SphereGeometry(0.062, 10, 8)), red, Math.cos(a) * r, y, Math.sin(a) * r, apples); }
+  for (let i = 0; i < 13; i++) { const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e) * 0.84; mesh(geo('apple', () => new THREE.SphereGeometry(0.062, 10, 8)), red, cc.x + Math.cos(a) * ch.x * r, cc.y + ch.y * e * 0.84, cc.z + Math.sin(a) * ch.z * r, apples); }
   for (const [x, z] of [[0.55, 0.35], [-0.3, 0.6]]) mesh(geo('apple', () => new THREE.SphereGeometry(0.062, 10, 8)), red, x, 0.06, z, apples);
   // A low fence of sticks, so that nobody steps on it.
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; const m = mesh(geo('stick', () => new THREE.CylinderGeometry(0.018, 0.024, 0.42, 5)), wood, Math.cos(a) * 0.95, 0.2, Math.sin(a) * 0.95, apples); m.rotation.set(Math.sin(i * 3) * 0.16, 0, Math.cos(i * 5) * 0.16); }
   g.add(packParts(apples));
-  if (page) { const f = mesh(geo('page', () => new THREE.PlaneGeometry(0.2, 0.27)), new THREE.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.9, side: THREE.DoubleSide, emissive: '#6a5a34', emissiveIntensity: 0.5 }), 0.24, 0.72, 0.2, g); f.rotation.y = 0.6; g.userData.page = f; g.userData.light = glow('#ffe2a8', 1.1, 0.24, 0.72, 0.24, g, 0.4); }
+  if (page) { const f = mesh(geo('page', () => new THREE.PlaneGeometry(0.2, 0.27)), new THREE.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.9, side: THREE.DoubleSide, emissive: '#6a5a34', emissiveIntensity: 0.5 }), 0.2, 0.62, 0.2, g); f.rotation.y = 0.6; g.userData.page = f; g.userData.light = glow('#ffe2a8', 1.1, 0.2, 0.62, 0.24, g, 0.4); }
   return g;
 }
 function updateLetters() {

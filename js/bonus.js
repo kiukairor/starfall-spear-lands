@@ -1,4 +1,4 @@
-// Bonus boxes: floating "?" boxes in every sector. Touch one to spin the roulette and win a bonus
+// Supply cells: one or more in every sector. Touch one to spin the roulette and win a bonus
 // (Time Freeze, Overdrive, Star Power, ...). While driving a kart, boxes give shells and boosts instead.
 
 const BONUSES = {
