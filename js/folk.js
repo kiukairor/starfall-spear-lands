@@ -276,12 +276,14 @@ function folkTile(p, tile) { const uv = p.uv.slice(); for (let i = 0; i < uv.len
 // Clothes that sit better: a man's shoulders slope and are a little narrower, a scarf lies close to the neck (closer over a shirt than over a jacket).
 const folkEase = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function folkFit(base, name, p, list) {
-  const top = base.kind === 'man' && /^top_/.test(name), scarf = /^wear_scarf/.test(name); if (!top && !scarf) return p;
+  const top = base.kind === 'man' && /^top_/.test(name), scarf = /^wear_scarf/.test(name), long = list.includes('top_coat') || list.includes('bottom_skirt'), legs = long && /^bottom_trousers/.test(name), tails = /^top_coat/.test(name); if (!top && !scarf && !legs && !tails) return p;
   const pos = p.pos.slice(), up = base.up, k = list.some(n => /^top_(jacket|coat|vest)/.test(n)) ? 0.84 : 0.73;
   for (let i = 0; i < pos.length; i += 3) {
     const x = Math.abs(pos[i]) * up, y = pos[i + 1] * up;
-    if (top) { const s = folkEase(0.07, 0.19, x) * (1 - folkEase(0.27, 0.48, x)) * folkEase(1.2, 1.42, y); pos[i] -= Math.sign(pos[i]) * 0.024 * s / up; pos[i + 1] -= 0.026 * s / up; }
-    else { const w = folkEase(1.30, 1.42, y), f = 1 - (1 - k) * w; pos[i] *= f; pos[i + 2] = (pos[i + 2] - 0.02) * f + 0.02; }
+    if (tails) { const f = 1 + 0.07 * folkEase(0.98, 0.86, y); pos[i] *= f; pos[i + 2] *= f; }
+    if (legs) { const f = 1 - 0.22 * folkEase(0.42, 0.62, y) * (1 - folkEase(0.86, 0.98, y)), c = Math.sign(pos[i]) * 0.1 / up; pos[i] = (pos[i] - c) * f + c; pos[i + 2] *= f; } /* slim thighs under a long coat: they do not come through when running */
+    else if (top) { const s = folkEase(0.07, 0.19, x) * (1 - folkEase(0.27, 0.48, x)) * folkEase(1.2, 1.42, y); pos[i] -= Math.sign(pos[i]) * 0.024 * s / up; pos[i + 1] -= 0.026 * s / up; }
+    else if (scarf) { const w = folkEase(1.30, 1.42, y), f = 1 - (1 - k) * w; pos[i] *= f; pos[i + 2] = (pos[i + 2] - 0.02) * f + 0.02; }
   }
   return Object.assign({}, p, { pos });
 }
