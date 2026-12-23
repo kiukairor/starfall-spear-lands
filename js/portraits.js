@@ -25,7 +25,7 @@ function faceOf(id) {
   try {
     const { renderer, scene, cam, key } = faceStudio(), m = onGlass(makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
     HILL.fill(0); scene.add(m);
-    if (m.userData.kind === 'human') animateHuman(m, { speed: 0 }, 1.3);
+    if (m.userData.kind === 'human') animateHuman(m, { speed: 0 }, 1.3); if (m.userData.act) m.userData.act.set(0, 0); // nobody blinks in a portrait
     m.rotation.y = -0.42; m.updateMatrixWorld(true); const folk = m.userData.base && m.userData.base.folk;
     let head = null; m.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
     const p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);

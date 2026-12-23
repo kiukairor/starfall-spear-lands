@@ -124,7 +124,7 @@ const HG_LOCK = [0.770, 0.792, 0.012, 0.215, 2.6];
 function hgDreads(low) {
   const R = seededRandom(77), out = [];
   for (const [deg, n] of [[14, 4], [36, 9], [58, 12], [78, 12], [98, 9]]) for (let i = 0; i < n; i++) {
-    const a = (i + (deg % 4 ? 0.5 : 0) + (R() - 0.5) * 0.5) / n * TAU, th = (deg + (R() - 0.5) * 8) * Math.PI / 180, front = Math.cos(a), r1 = R(), r2 = R(), r3 = R(); if (th > (front > 0.55 ? 0.95 : front > -0.2 ? 1.25 : 1.95)) continue; // behind the hairline
+    const a = (i + (deg % 4 ? 0.5 : 0) + (R() - 0.5) * 0.5) / n * TAU, th = (deg + (R() - 0.5) * 8) * Math.PI / 180, front = Math.cos(a), r1 = R(), r2 = R(), r3 = R(); if (th > (front > 0.55 ? 1.10 : front > -0.2 ? 1.25 : 1.95)) continue; // behind the hairline
     const d = new THREE.Vector3(Math.sin(a) * Math.sin(th), Math.cos(th), front * Math.sin(th)), k = hgSkull(d) * 0.97, p = [d.x * k, d.y * k, d.z * k], v = [d.x * 0.9, d.y * 0.7 + 0.1, d.z * 0.5 - 0.5], L = [p.slice()], steps = 11 + Math.floor(r1 * 3), st = 0.205;
     for (let s = 0; s < steps; s++) { const over = p[2] > -0.15 && p[1] > 0.25, goal = over ? [d.x * 0.35, -0.05, -1] : [d.x * 0.12 + (r2 - 0.5) * 0.12, -1, p[2] > -0.25 ? -0.55 : 0.02], q = over ? 0.55 : 0.42; for (let e = 0; e < 3; e++) v[e] = mix(v[e], goal[e], q); const l = hgLen(v); for (let e = 0; e < 3; e++) p[e] += v[e] / l * st;
       p[0] += Math.sin(s * 1.3 + r3 * 9) * 0.018; p[2] += Math.cos(s * 1.1 + r2 * 9) * 0.018; const lay = 1.05 + 0.10 * r3; if (p[1] > -0.75) { const u = hgOut(p); if (u.k < lay) for (let e = 0; e < 3; e++) p[e] *= lay / u.k; } else { const h = Math.hypot(p[0], p[2] + 0.1), m = 0.70 + 0.14 * r3; if (h < m) { p[0] *= m / h; p[2] = (p[2] + 0.1) * m / h - 0.1; } } L.push(p.slice()); }

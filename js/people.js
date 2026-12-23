@@ -328,7 +328,7 @@ function personMaterial(base, map, o) {
     sh.fragmentShader = PERSON_FRAG + 'uniform float padded;\n' + SC_NOISE + sh.fragmentShader.replace('#include <map_fragment>', PERSON_PAINT)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vKind.x + wovenR, 0.12, 1.0);')
       .replace('#include <normal_fragment_maps>', 'folkSoft = normal; folkStrand = vec3(0.0, 1.0, 0.0);\n#include <normal_fragment_maps>').replace('#include <lights_physical_pars_fragment>', folkLights())
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vKind.w > 1.5 && vKind.w < 2.5) totalEmissiveRadiance += vTint * 0.9;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vKind.w > 1.5 && vKind.w < 2.5) totalEmissiveRadiance += vTint * 0.3;');
   };
   m.customProgramCacheKey = () => 'person';
   m.shape = u;
@@ -363,7 +363,7 @@ function dressOne(base, root, o, figure) {
   const C = PERSON_TINT, white = new THREE.Color(1, 1, 1), tone = p => skinColorFor(base, { userData: { skinAvg: base['tone' + p] } }, o.skin || '#c68a5c'), cloth = h => sunBleached(C(h)), hair = C(o.hairColor || '#2a1a10');
   const T = man ? [tone(0), tone(1), cloth(o.shirt || '#3b6fd1'), cloth(o.pants || '#3a3028'), C(o.boots || '#2a2420'), white, white, hair, hair, cloth(o.over || o.hat === 'hood' && o.hatColor || o.cape || shadeHex(o.shirt || '#3b6fd1', -0.25)), cloth(o.trim || '#6a4a30'), cloth(o.under || '#c8bfae'), cloth(o.vest || shadeHex(o.pants || '#3a3028', 0.12))]
     : figure === 'woman' ? [white, white, white, white, white, white, white, hair, hair, cloth(o.over || o.cape || shadeHex(o.shirt || '#6a8a5a', -0.25)), cloth(o.trim || '#6a4a30'), white, white]
-      : [white, white, C(o.armor || o.shirt || '#5a5a66'), white, white, white, white, white, white, white, C(o.accent && o.accent !== 'none' ? o.accent : '#ff3a2a'), white, white];
+      : [white, white, cloth(o.armor || o.shirt || '#5a5a66'), white, white, white, white, white, white, white, C(o.accent && o.accent !== 'none' ? o.accent : '#8a4038').multiplyScalar(0.26), white, white]; // painted plates, dim lamps
   if (man && (wear.includes('coat') || wear.includes('robe'))) T[PART.top] = T[PART.cloth];
   const m = personMaterial(base, figure === 'woman' && base.palette ? womanTexture(base, o) : base.look.map, { tints: T, build: buildOf(o, figure), puff: o.puff || 0, fuller: figure === 'woman' ? { afro: 0.035, curly: 0.018, long: 0.006, bob: 0.008, crop: -0.012, slick: -0.006, quiff: 0.012 }[style] || 0 : 0 });
   if (figure === 'trooper') m.shape.kinds = { value: PART_KIND.map((k, i) => new THREE.Vector4(...(i === PART.top ? [0.6, 0, 0, 0] : i === PART.trim ? [0.15, 0, 1, 2] : k))) };

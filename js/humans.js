@@ -8,10 +8,9 @@
 const HUMANS = { ready: false, failed: false, version: 0, anims: null, bases: {}, log: [] };
 const humanLog = msg => HUMANS.log.push(msg + ' ' + Math.round(performance.now()));
 
-// Bodies: 'man' (Ready Player Me avatar), 'woman' (Mixamo Michelle), 'trooper' (Mixamo Vanguard, armoured with a mask).
-const HUMAN_BASES = { man: 'rpm', woman: 'michelle', trooper: 'soldier' };
-// The people of v0.15 (js/folk.js, assets/folk.js) take their place. false = that figure goes back to the older body.
-const NEW_FOLK = { man: true, woman: true, trooper: false, stout: true }; // trooper: the new armour looks padded, the older one is better
+// Bodies: 'man' and 'woman' (js/folk.js, assets/folk.js; 'stout' is the man with a heavy build), 'trooper' (Mixamo Vanguard, armoured with a mask).
+const HUMAN_BASES = { man: 'folk_man', woman: 'folk_woman', stout: 'folk_man', trooper: 'soldier' };
+const NEW_FOLK = { trooper: false }; // true: the trooper wears armour pieces on the man's body (they look padded, the Vanguard is better)
 
 // The animations kept in assets/humans.js, and how fast the walk cycles move (metres per second at 1.8 m tall).
 const HUMAN_CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Roll', 'Sword_Attack', 'Sword_Idle',
@@ -212,13 +211,12 @@ async function loadHumans() {
     const src = skeletonInfo(lib.scene, libBones);
     m.stopAllAction();
     await loadFolkPics();
-    for (const [kind, old] of Object.entries(HUMAN_BASES)) {
-      const key = NEW_FOLK[kind] && SF_ASSETS['folk_' + kind] ? 'folk_' + kind : old;
-      if (kind === 'trooper' && NEW_FOLK.trooper && HUMANS.bases.man && HUMANS.bases.man.folk && HUMANS.bases.man.pieces.top_armor) { HUMANS.bases.trooper = HUMANS.bases.man; continue; }
-      if (kind === 'stout' && NEW_FOLK.stout && HUMANS.bases.man && HUMANS.bases.man.folk && folkCan(HUMANS.bases.man, 'body_stout')) { HUMANS.bases.stout = HUMANS.bases.man; continue; }
+    for (const [kind, key] of Object.entries(HUMAN_BASES)) {
+      const man = HUMANS.bases.man;
+      if (man && (kind === 'stout' || kind === 'trooper' && NEW_FOLK.trooper && man.pieces.top_armor)) { HUMANS.bases[kind] = man; continue; }
       if (!SF_ASSETS[key]) continue;
       humanLog('parse ' + key);
-      const g = await parseGlb(key); g.scene.userData.folk = key !== old;
+      const g = await parseGlb(key); g.scene.userData.folk = /^folk_/.test(key);
       humanLog('bake ' + key);
       const bones = findBones(g.scene);
       const ids = HUMAN_BONES.map(b => b[0]).filter(id => bones[id] && libBones[id]);
@@ -233,7 +231,6 @@ async function loadHumans() {
       HUMANS.bases[kind] = base;
     }
     await loadFolkSet(); makeHeadgear(); makeHaircuts(); for (const k in HUMANS.bases) if (HUMANS.bases[k].folk) makeFaceMask(HUMANS.bases[k]);
-    if (SF_ASSETS.hair && Object.values(HUMANS.bases).some(b => !b.folk)) await SculptedHair.load(assetBuffer('hair'), Object.values(HUMANS.bases).filter(b => !b.folk));
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
     HUMANS.version++;
   } catch (err) {

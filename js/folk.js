@@ -27,9 +27,16 @@ function folkPiece(o, m, ix, base, name = '') {
     p.part.push(dye, stuff, ward === 2 && a.uv && Math.max(a.uv.getX(i), a.uv.getY(i)) > 0.501 ? 0 : ward, 0); p.move.push(0, 0, 0, 0);
   }
   for (let i = 0; i < g.index.count; i++) p.idx.push(g.index.getX(i));
+  if (dye === DYE.under && /^top_(jacket|coat)/.test(name)) for (let t = 0, L = p.idx, k = p.idx = []; t < L.length; t += 3) if (Math.min(...[0, 1, 2].map(e => Math.abs(p.pos[L[t + e] * 3]))) < 0.07) k.push(L[t], L[t + 1], L[t + 2]); /* of the shirt under a jacket only the middle is ever seen; the rest would poke through */
   const mt = g.morphAttributes && g.morphAttributes.position; // whole faces, kept as differences
   if (mt && o.morphTargetDictionary) { p.morph = {}; for (const k in o.morphTargetDictionary) { const q = mt[o.morphTargetDictionary[k]], d = new Float32Array(n * 3), l = new THREE.Matrix3().setFromMatrix4(m); for (let i = 0; i < n; i++) { v.fromBufferAttribute(q, i).applyMatrix3(l); d[i * 3] = v.x; d[i * 3 + 1] = v.y; d[i * 3 + 2] = v.z; } p.morph[k] = d; } }
-  return p;
+  return folkTidy(p);
+}
+// Two materials on one mesh share one list of points: each keeps only its own.
+function folkTidy(p) {
+  const n = p.pos.length / 3, at = new Int32Array(n).fill(-1); let c = 0; for (const i of p.idx) if (at[i] < 0) at[i] = 1; for (let i = 0; i < n; i++) if (at[i] > 0) at[i] = c++; if (c === n) return p;
+  const cut = (a, s) => { const q = new Float32Array(c * s); for (let i = 0; i < n; i++) if (at[i] >= 0) for (let e = 0; e < s; e++) q[at[i] * s + e] = a[i * s + e]; return q; };
+  for (const [k, s] of FOLK_KEYS) p[k] = cut(p[k], s); for (const k in p.morph || {}) p.morph[k] = cut(p.morph[k], 3); p.idx = p.idx.map(i => at[i]); return p;
 }
 const folkRaw = () => ({ pos: [], nor: [], uv: [], si: [], sw: [], part: [], move: [], idx: [] });
 const FOLK_KEYS = [['pos', 3], ['nor', 3], ['uv', 2], ['si', 4], ['sw', 4], ['part', 4], ['move', 4]];
@@ -161,10 +168,11 @@ const FOLK_PAINT = `
   #ifndef FOLK_SOLID
   if (folkKind == 3.0) { vec2 tz = vec2(textureSize(ward, 0)), du = dFdx(vUv) * tz, dv = dFdy(vUv) * tz; float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), fine = step(12.5, vDye) * step(vDye, 13.5), a = clamp((sheet.a * (1.0 + 0.28 * lod * (1.0 - fine)) - mix(0.42, 0.5 + 0.12 * lod, fine)) / max(fwidth(sheet.a), 0.02) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
   #endif
+  if (folkKind == 4.0) sheet.rgb = mix(sheet.rgb, vec3(0.55), max(0.5 * smoothstep(0.55, 0.15, sheet.g), vDye > 4.5 && vDye < 5.5 ? 0.85 * smoothstep(0.96, 0.84, vBody.y) : 0.0)); /* the shadows painted into the cloth stay light: the sun makes its own */
   diffuseColor.rgb *= sheet.rgb; sheet_l = sheet.g;
   if (folkKind == 2.0) { float ir = 1.0 - smoothstep(irisAt.z * 0.945, irisAt.z * 1.055, distance(vUv, irisAt.xy)); diffuseColor.rgb = sheet.rgb * mix(vec3(0.62, 0.59, 0.56), iris * irisAt.w, ir); }
   else diffuseColor.rgb *= vTint;
-  if (vWard > 1.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; folkRoot = clamp((rt.g * shave.x * 1.6 + rt.b - 0.85) / 0.5, 0.0, 1.0) * min(shave.x * 1.2, 0.8) + clamp((rt.r * 1.8 + rt.b - 1.05) / 0.4, 0.0, 1.0) * shave.y; diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * (0.40 + 0.44 * rt.b), clamp(folkRoot, 0.0, 0.94)); }
+  if (vWard > 1.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; folkRoot = clamp((rt.g * shave.x * 1.6 + rt.b - 0.85) / 0.5, 0.0, 1.0) * min(shave.x * 1.2, 0.8) + clamp((rt.r * 1.8 + rt.b - 1.05) / 0.4, 0.0, 1.0) * shave.y; diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * (0.34 + 0.40 * rt.b), clamp(folkRoot, 0.0, 0.94)); }
   if (folkKind == 1.0) { // skin: pores from very close
     float po = scN(vBody * 260.0) * 0.6 + scN(vBody * 90.0) * 0.4, far = smoothstep(3.0, 0.6, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.10 * far; wovenR = (po - 0.5) * 0.14 * far;
   } else if (folkKind == 4.0) { // cloth: a weave from close by, and wear
@@ -294,7 +302,7 @@ function dressFolk(base, root, o, figure) {
   LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; return main;
 }
 // White hair is light grey: it has to leave room for its own light.
-function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.017, 0.0125, 0.0098), 0.75); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
+function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.029, 0.0212, 0.0162), 0.85); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
 // Skin never gets paper white or pitch black: light and dark tones are brought a little towards the middle.
 function folkSkin(hex) {
   const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b, want = l > 0.24 ? 0.24 + (l - 0.24) * 0.55 : Math.max(l, 0.045); c.lerp(new THREE.Color(l, l, l), 0.12); return c.multiplyScalar(want / Math.max(l, 0.001)); // and a little less orange: the light of the game is warm already
