@@ -13,7 +13,8 @@ function setText(el, text) {
 
 const UI_ODD = {};
 function toast(text, color = '#fff', ms = 4000, thought = false) {
-  const el = document.createElement('div');
+  const old = $('hud-messages').lastChild; if (old && old.textContent === text && performance.now() - old.born < 1500) return; // one key held down, one message
+  const el = document.createElement('div'); el.born = performance.now();
   el.className = thought ? 'toast thought' : 'toast';
   if (ms !== 4000) el.style.animationDuration = ms + 'ms';
   el.style.color = color;

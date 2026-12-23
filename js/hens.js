@@ -106,6 +106,7 @@ function drawHens() {
 function smackHen(h, dx, dz) {
   const d = Math.hypot(dx, dz) || 1; h.vy = 3; h.kx = dx / d * 2.2; h.kz = dz / d * 2.2; cluck(1.6, 1.5); sfx('hit', 0.4); burst(h.x * PX, h.z * PX, '#f4f1ea', 14, 0.5);
   if (!h.committee) { if (!G.prog.anom.said.hen) { G.prog.anom.said.hen = 1; toast('She looks at you until you feel bad.', '#e8e0d0'); } return; }
+  if (G.prologue) return; // no votes during the raid
   if (++HENS.hits < 3 || HENS.storm > 0) { if (HENS.hits === 2) toast('The hens are looking at each other.', '#ffd98a'); return; }
   HENS.hits = 0; HENS.storm = 10; toast('The Committee has voted.', '#ffd98a'); shakeCamera(5); sfx('tell', 0.8); G.prog.anom.said.committee = 1;
   const px = G.player.x / PX, pz = G.player.y / PX; for (const q of HENS.list) if (q.committee) q.home = q.home;
