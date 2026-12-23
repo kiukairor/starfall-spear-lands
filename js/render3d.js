@@ -151,6 +151,7 @@ function buildWorld(planet) {
   buildHouses(planet);
   buildPlaces();
   applyLook(planet);
+  buildGlacius();
   R.lookFresh = true;
   R.weatherKind = null;
   R.weatherOpacity = 0;
@@ -390,7 +391,7 @@ function updateAtmosphere(dt) {
   wm.color.set(look[0]);
   wm.size = look[1];
   R.weather.position.set(px, Math.max(0, R.camera.position.y - hillAt(px, pz) - 6) * 0, pz);
-  R.weather.visible = !(LAND.dark > 0.5);
+  R.weather.visible = !(LAND.dark > 0.5) && !(R.city && inHall(R.camera.position.x, R.camera.position.z, -1));
   const arr = R.weather.geometry.attributes.position.array;
   const t = G.time;
   for (let i = 0; i < arr.length; i += 3) {
@@ -533,13 +534,13 @@ function attachWeapon(w) {
   const u = R.hero.userData;
   if (R.weapon) R.weapon.parent.remove(R.weapon);
   if (R.weapon2) R.weapon2.parent.remove(R.weapon2);
-  R.weapon = makeWeaponModel(w);
+  R.weapon = oneShadow(makeWeaponModel(w), 'arm-' + w.id);
   R.weapon2 = null;
   if (w.cls === 'spear') R.hero.add(R.weapon);
   else if (u.kind === 'human' && isRanged(w)) u.points[0].add(R.weapon);
   else u.hands[0].add(R.weapon);
   if (w.cls === 'daggers') {
-    R.weapon2 = makeWeaponModel(w);
+    R.weapon2 = oneShadow(makeWeaponModel(w), 'arm-' + w.id);
     u.hands[1].add(R.weapon2);
   }
 }
@@ -1019,7 +1020,7 @@ function syncOutposts() {
   if (!R.garage) {
     R.garage = makeGarage();
     R.garageKart = makeKartModel('#c8402c');
-    R.garage.add(R.garageKart);
+    R.garageKart.traverse(o => { o.castShadow = o.isMesh; }); packTown(R.garageKart); R.garage.add(R.garageKart);
     R.world.add(R.garage);
     const gp = garagePos();
     R.garage.position.set(gp.x / PX, 0, gp.y / PX);

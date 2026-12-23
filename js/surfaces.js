@@ -58,6 +58,6 @@ function scanMaterial(color, key, size, extra = {}) {
         vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
         normal = normalize(abs(det) * normal - sign(det) * (dot(scSlope, dFdx(vRest)) * r1 + dot(scSlope, dFdy(vRest)) * r2)); }`);
   };
-  m.customProgramCacheKey = () => 'scan' + k;
+  m.customProgramCacheKey = () => 'scan' + k; m.userData.scan = [key, size];
   return (SCAN_MATS[id] = m);
 }

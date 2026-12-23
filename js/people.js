@@ -272,7 +272,7 @@ const PERSON_SHAPE = `#include <begin_vertex>
     transformed += normal * trunk * (build.x * belly * 0.085 * (0.45 + 0.55 * max(normal.z, 0.0)) + build.z * hip * 0.035);
     transformed.x += b.x * trunk * build.y * chest * 0.2; transformed.z += b.z * trunk * build.y * chest * 0.14;
     if (pi >= 1 && pi <= 4) transformed += normal * build.w * 0.013 * (1.0 - trunk);
-    if (pi == 2 || pi == 3) transformed += normal * dress.x * (pi == 2 ? 1.0 : 0.45) * (0.014 + 0.016 * abs(sin(b.y * 40.0 + b.z * 2.0)));
+    if (bodyUp > 1.05 ? pi == 9 : pi == 2 || pi == 3) transformed += normal * dress.x * (pi == 2 ? 1.0 : 0.45) * (0.014 + 0.016 * abs(sin(b.y * 40.0 + b.z * 2.0)));
     if (pi == 0 || pi == 5 || pi == 6 || pi == 7 || pi == 8) { // the face: jaw, nose, cheeks, brow
       float jaw = 1.0 - smoothstep(1.62, 1.7, b.y), up = smoothstep(1.53, 1.58, b.y);
       transformed.x *= 1.0 + up * (face.x * 0.16 * jaw + face.z * 0.09 * exp(-pow((b.y - 1.68) / 0.03, 2.0)));

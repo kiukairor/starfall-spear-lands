@@ -16,12 +16,12 @@ const LOOKS = {
     grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 0.94, con: 1.03 }, landmark: 'ring',
   },
   glacius: {
-    day: { top: '#1a4c94', horizon: '#d6b9d2', sun: '#ffdcb8', power: 2.5, fill: 1.0 },
-    night: { top: '#030818', horizon: '#1d4660', sun: '#9fdcff', power: 0.95, fill: 0.55 },
-    dusk: '#ff9ac0', sunDir: [-0.66, 0.27, -0.7], fog: [0.0078, 0.13], fogSun: 0.55, exp: 0.82,
+    day: { top: '#122a6c', horizon: '#7f9ed0', sun: '#ffae78', power: 2.2, fill: 0.62 },
+    night: { top: '#040a22', horizon: '#27406e', sun: '#a8c8ff', power: 0.9, fill: 0.55 },
+    dusk: '#ff8f86', sunDir: [-0.66, 0.2, -0.7], fog: [0.0055, 0.10], fogSun: 1.15, exp: 0.8,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#7fa6e6', b: '#2c4c95', ring: '#d8ecff', tilt: [-0.45, 0.86, 0.22] },
-    stars: 1, band: 0.4, meteors: 0, clouds: 0.3, aurora: 1,
-    grade: { lift: [-0.004, 0.006, 0.026], gain: [0.95, 1.0, 1.07], sat: 0.9, con: 1.04 }, landmark: 'spires',
+    stars: 1.6, band: 0.5, meteors: 0, clouds: 0.26, aurora: 0.7,
+    grade: { lift: [-0.002, 0.004, 0.026], gain: [1.0, 0.99, 1.04], sat: 0.98, con: 1.05 }, landmark: '',
   },
   verdant: {
     day: { top: '#0c4a5e', horizon: '#a3a86c', sun: '#ffdc8c', power: 2.7, fill: 1.0 },
@@ -404,16 +404,6 @@ const LANDMARKS = {
     }
     add(mergeAll(stone), mat('#8d8478', { tex: 'stone', rough: 0.95 }), -30, 26, -150, 0.35, 0.12);
     add(mergeAll(light), neon('#7fefff'), -30, 26, -150, 0.35, 0.12);
-  },
-  spires(add, rnd) {
-    const ice = [];
-    for (let i = 0; i < 26; i++) {
-      const a = rnd() * TAU, r = Math.pow(rnd(), 0.7) * 48, h = 92 * Math.exp(-r / 30) + 10 + rnd() * 16;
-      ice.push(placed(new THREE.CylinderGeometry(0.2, h * 0.085 + 1.2, h, 6, 1), Math.cos(a) * r * 1.5, h * 0.42, Math.sin(a) * r * 0.5, (rnd() - 0.5) * 0.24, rnd() * 3, -Math.cos(a) * r * 0.009 + (rnd() - 0.5) * 0.12));
-    }
-    const m = new THREE.MeshStandardMaterial({ color: '#8fc4e8', roughness: 0.18, metalness: 0.1, flatShading: true, emissive: '#1d5f9a', emissiveIntensity: 0.35 });
-    add(mergeAll(ice), m, -34, -2, -150, 0, 0);
-    add(mergeAll([placed(new THREE.CylinderGeometry(0.4, 1.4, 70, 6), 0, 32, 0)]), mat('#8ff0ff', { basic: true, opacity: 0.5 }), -34, 0, -150, 0, 0);
   },
   worldtree(add, rnd) {
     const wood = [], crown = [], pods = [];

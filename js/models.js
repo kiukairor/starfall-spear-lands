@@ -106,6 +106,7 @@ function mat(color, opts = {}) {
     } else {
       m = new THREE.MeshStandardMaterial(Object.assign(params, { metalness: 0, roughness: opts.rough ?? 0.85 }));
     }
+    if (opts.tex) m.userData.tex = opts.tex;
     MAT_CACHE[key] = m;
   }
   return MAT_CACHE[key];
@@ -1092,7 +1093,7 @@ function makeShipModel(repaired) {
     mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, -1.7, ship);
     if (!repaired) mesh(geo('ship-scar', () => new THREE.CircleGeometry(0.34, 9)), mat('#17140f', { rough: 1, side: D }), side * 0.5, 0.52, -0.6 - side * 0.7, ship).rotation.x = -Math.PI / 2 + 0.1;
   }
-  packParts(ship);
+  packParts(ship); oneShadow(ship, 'lumen' + !!repaired);
   g.userData.ship = ship;
   return g;
 }

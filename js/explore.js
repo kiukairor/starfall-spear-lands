@@ -512,7 +512,7 @@ function buildPlaces() {
   for (const z of G.zones) for (const q of z.places) {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const u = m.userData; packStill(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag]);
+    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag]);
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }

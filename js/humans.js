@@ -401,8 +401,9 @@ function womanTexture(base, o) {
   const x = c.getContext('2d', { willReadFrequently: true });
   const img = x.createImageData(pal.w, pal.h);
   const d = img.data, s = pal.src;
-  const tone = skinTone(o.skin || '#8a5634').convertLinearToSRGB();
-  const targets = [null, [tone.r * 255, tone.g * 255, tone.b * 255], hexRgb(o.hairColor || '#1d1a17'), hexRgb(o.shirt || '#808080'), hexRgb(o.pants || '#3a3028')];
+  const tone = skinTone(o.skin || '#8a5634').convertLinearToSRGB(), softer = (c, s, l, least) => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * s, Math.max(least, h.l * l)); }, worn = hex => { const c = softer(new THREE.Color(hex), 0.74, 0.9, 0.09); return [c.r * 255, c.g * 255, c.b * 255]; };
+  softer(tone, 0.74, 1.06, 0.27);
+  const targets = [null, [tone.r * 255, tone.g * 255, tone.b * 255], hexRgb(o.hairColor || '#1d1a17'), worn(o.shirt || '#808080'), worn(o.pants || '#3a3028')];
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const k = pal.cls[p];
     d[i + 3] = s[i + 3];
@@ -410,7 +411,8 @@ function womanTexture(base, o) {
     const a = pal.avg[k], t = targets[k];
     if (k === 1) {
       // Skin keeps its own shading: scale each channel from the original tone to the new one.
-      for (let j = 0; j < 3; j++) d[i + j] = s[i + j] * (t[j] / Math.max(1, a[j]));
+      const l = (0.3 * s[i] + 0.59 * s[i + 1] + 0.11 * s[i + 2]) / Math.max(1, 0.3 * a[0] + 0.59 * a[1] + 0.11 * a[2]);
+      for (let j = 0; j < 3; j++) d[i + j] = 0.3 * s[i + j] * (t[j] / Math.max(1, a[j])) + 0.7 * t[j] * (0.25 + 0.75 * l);
     } else {
       const l = (0.3 * s[i] + 0.59 * s[i + 1] + 0.11 * s[i + 2]) / Math.max(1, 0.3 * a[0] + 0.59 * a[1] + 0.11 * a[2]);
       const lift = k === 2 ? 0.35 + 0.75 * l : l; // hair keeps its curls whatever the colour

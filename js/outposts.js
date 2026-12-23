@@ -13,12 +13,7 @@ BODIES.hub_haven = { cell: 0.036, hide: 'plaster', sculpt(S) {
   W(); S.drum('b', [-1.12, 0.2, 0.42], 0.3, 0.21, 0.03, 0.02); C(); S.ball('b', [-1.12, 0.41, 0.42], [0.31, 0.17, 0.31], 0.01); return {};
 } };
 // Glacius: a survey station on legs, above the snow, with a great dish.
-BODIES.hub_glacius = { cell: 0.036, hide: 'plate', sculpt(S) {
-  S.bone('b', 0, 0, 0); const W = () => S.paint('#d6dce2', { rough: 0.4, metal: 0.2 }), D = () => S.paint('#33383f', { rough: 0.5, metal: 0.5 });
-  W(); S.limb('b', [-0.85, 0.8, 0], [0.85, 0.8, 0], 0.4, 0.4, 0.03); 
-  W(); S.drum('b', [0, 0.72, 0.5], 0.24, 0.3, 0.03, 0.02); 
-  D(); S.limb('b', [0.55, 1.1, -0.05], [0.55, 1.5, -0.05], 0.1, 0.06, 0.02); W(); S.ball('b', [0.55, 1.78, 0.08], [0.62, 0.62, 0.3], 0.01, [-0.55, 0.35, 0]); S.carve(q => q.cutBall('b', [0.62, 1.88, 0.26], [0.56, 0.56, 0.3])); return {};
-} };
+// (Glacius: see glacius.js)
 // Verdant: a lodge grown inside a giant hollow tree, lanterns on its boughs.
 BODIES.hub_verdant = { cell: 0.038, hide: 'wood', sculpt(S) {
   S.bone('b', 0, 0, 0); const B = () => S.paint('#5e4630', { rough: 0.95 }), M = () => S.paint('#5f8a3a', { rough: 1 }), T = () => S.paint('#8a5f34', { rough: 0.85 }), L = () => S.paint('#ffd070', { glow: 2 });
@@ -91,18 +86,6 @@ const HUB_PARTS = {}, HUB_TRIM = {
     for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, d = new THREE.Vector3(-Math.cos(a) * 1.7, 2.9, -Math.sin(a) * 1.7); p(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(Math.cos(a) * 1.8, 4.7, Math.sin(a) * 1.8), new THREE.Vector3(0, 8.0, 0)), 1, 0.016, 4), M.steel, 0, 0, 0); }
     p(B(1.1, 0.95, 0.6), M.paint, 3.9, 0.55, -1.7, 0, 1.2); for (let i = 0; i < 6; i++) p(B(0.9, 0.035, 0.05), M.steel, 4.17, 0.25 + i * 0.12, -1.8, 0.4, 1.2); p(C(0.03, 0.03, 1.7), M.steel, 3.75, 1.6, -1.35);
   },
-  glacius(p, M, B, C) {
-    const X = new THREE.TorusGeometry(1.62, 0.13, 10, 40);
-    for (const x of [-1.84, 1.84]) p(X, M.orange, x, 3.2, 0, 0, Math.PI / 2); for (const x of [-3.4, 0.62, -0.62, 3.4]) p(new THREE.TorusGeometry(1.6, 0.045, 6, 40), M.steel, x, 3.2, 0, 0, Math.PI / 2);
-    // Six braced legs on wide feet.
-    for (const x of [-2.8, 0, 2.8]) for (const g of [-1, 1]) { const a = new THREE.Vector3(x, 2.5, g * 0.8), b = new THREE.Vector3(x * 1.12, 0.12, g * 2.1), tube = (u, v, r) => p(new THREE.TubeGeometry(new THREE.LineCurve3(u, v), 1, r, 10), M.steel, 0, 0, 0); tube(a, b, 0.11); tube(a.clone().lerp(b, 0.42), b, 0.165); tube(new THREE.Vector3(x, 1.75, 0), a.clone().lerp(b, 0.55), 0.05); p(C(0.44, 0.52, 0.12), M.steel, b.x, 0.08, b.z); p(new THREE.SphereGeometry(0.2, 10, 8), M.steel, b.x, 0.22, b.z); }
-    // Round-cornered windows in a strip, airlock door, steps with rails.
-    for (const x of [-3.7, -2.75, -1.0, 1.0, 2.75, 3.7]) { p(B(0.62, 0.44, 0.1), M.steel, x, 3.62, 1.55, -0.28); p(B(0.5, 0.32, 0.12), M.lampSoft, x, 3.62, 1.565, -0.28); }
-    p(B(1.5, 2.1, 0.12), M.steel, 0, 2.86, 2.9); p(B(1.22, 1.86, 0.1), M.orange, 0, 2.84, 2.98); p(B(0.5, 0.5, 0.08), M.glass, 0, 3.32, 3.02); p(C(0.13, 0.13, 0.06), M.steel, 0, 2.62, 3.06, Math.PI / 2); for (const y of [2.1, 2.36]) p(B(0.9, 0.05, 0.04), M.steel, 0, y, 3.04); p(B(0.6, 0.06, 0.1), M.lamp, 0, 4.02, 2.98);
-    p(B(1.7, 0.08, 0.9), M.steel, 0, 1.72, 3.36); for (let j = 0; j < 6; j++) p(B(1.3, 0.06, 0.3), M.steel, 0, 1.46 - j * 0.27, 3.92 + j * 0.27); for (const g of [-1, 1]) { const T = (a, b, r = 0.035) => p(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), 1, r, 6), M.steel, 0, 0, 0); T([g * 0.66, 1.62, 3.8], [g * 0.66, 0.02, 5.4], 0.06); T([g * 0.7, 2.6, 3.0], [g * 0.7, 2.6, 3.8]); T([g * 0.7, 2.6, 3.8], [g * 0.7, 0.98, 5.4]); T([g * 0.7, 1.7, 3.78], [g * 0.7, 2.6, 3.78]); T([g * 0.7, 0.05, 5.38], [g * 0.7, 1.0, 5.38]); }
-    // Dish receiver on three struts, mast, snow on the roof.
-    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; p(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(2.2 + Math.cos(a) * 1.7, 7.4 + Math.sin(a) * 1.4, 1.0), new THREE.Vector3(3.0, 8.3, 2.7)), 1, 0.035, 5), M.steel, 0, 0, 0); } p(new THREE.SphereGeometry(0.18, 10, 8), M.orange, 3.0, 8.3, 2.7); p(C(0.03, 0.09, 3.6), M.steel, -3.2, 6.2, 0); for (const y of [6.8, 7.4]) p(B(0.9, 0.04, 0.04), M.steel, -3.2, y, 0); p(new THREE.SphereGeometry(0.07, 8, 6), M.red, -3.2, 8.05, 0);
-  },
   verdant(p, M, B, C) {
     // Plank rail round the balcony, a round door in a carved frame, rope ladder and lantern hooks.
     for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, x = Math.cos(a) * 3.3 + 0.1, z = Math.sin(a) * 3.3 - 0.3; p(B(0.13, 1.0, 0.13), M.wood, x, 4.62, z, 0, -a); p(B(0.86, 0.1, 0.16), M.wood, Math.cos(a + 0.13) * 3.3 + 0.1, 5.1, Math.sin(a + 0.13) * 3.3 - 0.3, 0, Math.PI / 2 - a - 0.13); p(B(0.84, 0.06, 0.08), M.wood, Math.cos(a + 0.13) * 3.3 + 0.1, 4.66, Math.sin(a + 0.13) * 3.3 - 0.3, 0, Math.PI / 2 - a - 0.13); p(B(0.8, 0.07, 1.7), M.wood, Math.cos(a) * 2.75 + 0.1, 4.2, Math.sin(a) * 2.75 - 0.3, 0, Math.PI / 2 - a); }
@@ -135,12 +118,12 @@ function hubParts(id) {
     glass: new THREE.MeshStandardMaterial({ color: '#44565c', roughness: 0.14, metalness: 0, envMapIntensity: 2.4, emissive: '#6a4422', emissiveIntensity: 0.55 }), lamp: mat({ nocturne: '#c4702a' }[id] || '#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
   const p = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); };
   HUB_TRIM[id](p, M, (x, y, z) => new THREE.BoxGeometry(x, y, z), (a, b, h) => new THREE.CylinderGeometry(a, b, h, 10));
-  packParts(g);
-  return (HUB_PARTS[id] = g.children.map(o => [o.geometry, o.material]));
+  g.children.forEach(o => { o.castShadow = !o.material.isMeshBasicMaterial; }); packTown(g);
+  return (HUB_PARTS[id] = g.children.map(o => { o.updateMatrix(); return [o.material.map ? o.geometry.applyMatrix4(o.matrix) : o.geometry, o.material, o.layers.mask === 4]; }));
 }
 function dressHub(m, id) {
   if (!HUB_TRIM[id]) return;
-  for (const [geo, mt] of hubParts(id)) { const o = new THREE.Mesh(geo, mt); o.scale.setScalar(0.25); o.castShadow = !mt.isMeshBasicMaterial; o.receiveShadow = true; m.add(o); }
+  for (const [geo, mt, shade] of hubParts(id)) { const o = new THREE.Mesh(geo, mt); o.scale.setScalar(0.25); o.castShadow = shade; o.receiveShadow = !shade; if (shade) o.layers.set(2); m.add(o); }
 }
 function buildHub(planet) {
   const z = outpostOf(planet.id), m = sculptedProp('hub_' + planet.id, 4);
@@ -163,7 +146,7 @@ makeGarage = function () { const g = new THREE.Group(); g.add(sculptedProp('shed
 (function () {
   const O = {
     haven: { ground: '#5f8a48', ground2: '#6f9a52', fog: '#c8ecff', kind: 'grass', grass: { base: '#3f7a2e', tip: '#7fb24e', density: 0.7 }, decor: { tree: 4, bush: 4, flower: 4, hex_crate: 2, neon_lamp: 2, solar_panel: 1, grass: 4 }, weather: 'leaves' },
-    glacius: { ground: '#d2dde8', ground2: '#c4d2e0', fog: '#e8f0ff', kind: 'snow', decor: { snowpine: 5, rock: 2, hex_crate: 2, neon_lamp: 2, antenna: 1, ice_crystal: 1 }, weather: 'snow' },
+    glacius: { ground: '#d2dde8', ground2: '#c4d2e0', fog: '#9fb8e0', kind: 'snow', decor: { snowpine: 6, rock: 2 }, weather: 'snow' },
     verdant: { ground: '#33682e', ground2: '#3f7836', fog: '#a0d0a0', kind: 'grass', grass: { base: '#1e5222', tip: '#5aa040', density: 0.8 }, decor: { palm: 3, fern: 6, bush: 4, flower: 3, neon_lamp: 1, hex_crate: 1 }, weather: 'leaves' },
     kesh: { ground: '#d8c07a', ground2: '#e4cc88', fog: '#f0e0b0', kind: 'sand', decor: { tent: 3, cactus: 3, barrel: 2, rock: 2, neon_lamp: 1, hex_crate: 1 }, weather: 'sand' },
     nocturne: { ground: '#45434a', ground2: '#393640', fog: '#4a4a6a', kind: 'rock', grass: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 }, decor: { deadtree: 4, neon_lamp: 4, fence: 2, rock: 2, tombstone: 1 }, weather: 'void' },

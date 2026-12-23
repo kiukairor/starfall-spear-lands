@@ -236,7 +236,7 @@ const DECOR_OUTSIDE = new Set(['tree', 'pine', 'snowpine', 'palm', 'deadtree', '
 const DECOR_SMALL = new Set(['bush', 'fern', 'flower', 'mushroom_small', 'skull', 'shell', 'reeds']);
 // The outline of each settlement building as circles [x, z, radius] in metres, measured from the model. Nobody walks into a wall.
 const HUB_SOLID = {
-  haven: [[0, 0, 4], [-4.4, 1.6, 1.4], [0, 3.4, 1.6]], glacius: [[0, 0.2, 1.2], [-3.2, 0, 1], [2.4, 0, 1], [0, 2, 1], [-1.8, 0, 1], [3.6, 0, 0.8]],
+  haven: [[0, 0, 4], [-4.4, 1.6, 1.4], [0, 3.4, 1.6]], glacius: [[0, -0.2, 3.5], [-1, 2.6, 0.6], [0.4, 2.6, 0.5]],
   verdant: [[0, -0.2, 3.2], [3.4, -1.4, 0.8], [-3.2, -2.6, 0.6], [-4, -0.4, 0.6], [1.8, -3.4, 0.6], [3.6, 0.8, 0.6], [-2.8, 1.8, 0.6], [2, 2.6, 0.6]],
   kesh: [[-0.4, -0.2, 3], [-4, 0.2, 2], [3.8, -0.6, 1.2], [0.8, -0.2, 2.6], [3.2, 2.2, 0.6], [4.6, 2.2, 0.6], [-5, 3.6, 0.6], [-3.6, 3.6, 0.6]],
   nocturne: [[0, 0, 3.6]], pyra: [[-0.6, 0.2, 4.2], [2.2, 0.2, 3.6], [-2.8, -0.4, 3], [-4.6, 1.2, 1.2], [3.6, -1.2, 2.2], [-5.4, 4.6, 0.4], [-4.4, 4.6, 0.4], [-3.4, 4.6, 0.4]],
@@ -251,13 +251,14 @@ function fillZone(z, rnd) {
     const solidHub = (o, s, a) => { const [x, y] = at(o), c = Math.cos(a), n = Math.sin(a); for (const [u, v, r] of HUB_SOLID[z.planet] || [[0, 0, 2.95]]) solidAt(x + (u * c + v * n) * s * M, y + (v * c - u * n) * s * M, r * s * M); };
     solidHub(H.hub, 1, H.hub[2]);
     for (const [x, y, r] of { haven: [[18, 99.5, 1.3]], pyra: [[15, 104.5, 2], [16.6, 106.7, 1.6]] }[z.planet] || []) solidAt(x * M, y * M, r * M); // dead corners behind a house
+    for (const [x, y, r] of H.solid || []) solidAt(x * M, y * M, r * M, false);
     const k = at(H.kart); solidAt(k[0], k[1] - 58, 22, false);
     for (const h of H.houses) solidHub(h, h[2], h[3]);
     for (const n of NPCS) if (n.zone === z.id && !n.when) solidAt(z.cx + n.dx, z.cy + n.dy, 14, false);
   }
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
-  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]);
+  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
   const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
   const crowded = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
@@ -512,20 +513,35 @@ function buildAbyss(planet, W) {
 
 // A sheet of old ice over the lake: dark, deep, cracked.
 function buildIce([x, z, r]) {
+  const E = `vec2(${x.toFixed(1)}, ${(z + 0.8).toFixed(1)})`;
   const g = track(new THREE.CircleGeometry(r, 64)); g.rotateX(-Math.PI / 2);
-  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.93, envMapIntensity: 1.3 });
+  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15 });
   m.onBeforeCompile = s => {
+    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vWp; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
-      vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition);
-      vec2 deep = q + vd.xz / max(0.15, -vd.y) * 0.5;
-      float a = abs(n2(q * 0.55) - 0.5), b = abs(n2(q * 1.7 + 4.0) - 0.5), dk = abs(n2(deep * 0.8 + 9.0) - 0.5), bub = smoothstep(0.78, 0.9, n2(deep * 5.0));
-      float line = smoothstep(0.018, 0.0, a) + 0.5 * smoothstep(0.02, 0.0, b);
-      float snow = smoothstep(0.5, 0.75, n2(q * 0.35 + 2.0) * 0.7 + n2(q * 2.3) * 0.3 + smoothstep(${(r - 3.5).toFixed(1)}, ${r.toFixed(1)}, length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)}))) * 0.6);
-      diffuseColor.rgb = mix(vec3(0.03, 0.12, 0.18), vec3(0.16, 0.4, 0.5), n2(deep * 0.3)) + smoothstep(0.05, 0.0, dk) * vec3(0.12, 0.25, 0.3) + bub * 0.18;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.75);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow);
-      float iceK = 1.0 - snow;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.1 + 0.4 * clamp(line, 0.0, 1.0), iceK);');
+    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+      // Glass-clear ice, looked into: every layer below slides against the one above as you walk.
+      vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition); vec2 dn = vd.xz / max(0.42, -vd.y * 0.8 + 0.3); float mid = length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)})), run = uLake.z;
+      // Straight cracks between irregular plates: the distance to the border of the nearest cell.
+      vec2 cq = q * 0.2 + (vec2(n2(q * 0.9), n2(q * 0.9 + 5.0)) - 0.5) * 0.16, ci = floor(cq), cfr = fract(cq); float d1 = 9.0, d2 = 9.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), w = o + vec2(h1(ci + o), h1(ci + o + 17.0)) - cfr; float dd = dot(w, w); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
+      float gap = sqrt(d2) - sqrt(d1), some = smoothstep(0.35, 0.6, n2(q * 0.16 + 3.0)), line = smoothstep(0.016, 0.003, gap) * some;
+      vec2 p1 = q + dn * 0.45, p2 = q + dn * 1.3, p3 = q + dn * 3.2, p4 = q + dn * 6.5;
+      float wall = smoothstep(0.10, 0.0, gap) * some * 0.4 + smoothstep(0.6, 0.85, n2(p2 * vec2(0.5, 1.4))) * 0.12; // cracks that go down
+      vec2 cell = floor(p1 * 1.3), cf = fract(p1 * 1.3) - 0.5; float pick = h1(cell), disc = smoothstep(0.3 * pick, 0.3 * pick - 0.05, length(cf - (vec2(h1(cell + 3.0), h1(cell + 7.0)) - 0.5) * 0.4)) * step(0.86, pick) * smoothstep(0.55, 0.75, n2(q * 0.3 + 11.0)); // plates of trapped air
+      float cur = n2(vec2(p3.x * 0.35 + n2(p3 * 0.2 + run * 0.1) * 3.0, p3.y * 0.35 - run * 0.25)); // the stopped current
+      vec3 deep = mix(vec3(0.05, 0.27, 0.34), vec3(0.006, 0.035, 0.065), smoothstep(16.0, 5.0, mid)); deep += vec3(0.03, 0.12, 0.14) * smoothstep(0.55, 0.8, cur);
+      // The eye.
+      vec2 e = p4 - ${E}; float lid = (1.0 - e.x * e.x / 42.0) * 3.7, open = lid * uLake.w, seen = smoothstep(0.0, 0.5, open - abs(e.y)) * step(abs(e.x), 6.4), brow = smoothstep(0.55, 0.0, abs(abs(e.y) - lid - 0.25)) * step(abs(e.x), 6.4);
+      vec2 iv = e - uEye.xy; float ir = length(iv), an = atan(iv.y, iv.x), fib = n2(vec2(an * 11.0, ir * 1.6)) * 0.6 + n2(vec2(an * 27.0, ir * 3.0)) * 0.4, pu = 1.0 + 0.22 * uEye.z;
+      vec3 white = vec3(0.34, 0.46, 0.46) * (1.0 - 0.09 * length(e)), gold = mix(vec3(1.0, 0.72, 0.28), vec3(0.42, 0.15, 0.04), smoothstep(1.0, 3.0, ir)) * (0.55 + 0.75 * fib); gold *= 1.0 - 0.6 * smoothstep(2.6, 3.0, ir);
+      vec3 eye = mix(white, gold, smoothstep(3.05, 2.9, ir)); eye *= 1.0 - 0.97 * smoothstep(pu + 0.12, pu - 0.05, ir); eye += vec3(0.8, 0.95, 1.0) * smoothstep(0.42, 0.2, length(iv - vec2(-1.0, -1.1))); eye *= smoothstep(-0.2, 1.6, open - abs(e.y));
+      vec3 eyeC = mix(vec3(0.0), eye, seen); deep = mix(deep, vec3(0.02, 0.09, 0.11), brow * 0.6);
+      float dim = 0.8 - 0.35 * smoothstep(0.4, 0.75, cur) - 0.3 * wall;
+      float edge = smoothstep(${(r - 4).toFixed(1)}, ${(r - 0.6).toFixed(1)}, mid + n2(q * 0.8) * 2.4 - 1.2), snow = clamp(edge + smoothstep(0.7, 0.86, n2(q * 0.28 + 2.0) * 0.8 + n2(q * 2.3) * 0.2) * 0.7, 0.0, 1.0);
+      diffuseColor.rgb = mix(deep, eyeC, seen * dim); diffuseColor.rgb += vec3(0.32, 0.5, 0.55) * wall * 0.5 + vec3(0.4, 0.55, 0.6) * disc * 0.35;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow);
+      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow);
+      float iceK = 1.0 - snow;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn;');
   };
   const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true;
   R.world.add(ice);
@@ -599,6 +615,7 @@ function buildDecor() {
       dummy.position.set(d.x / PX, d.h || 0, d.y / PX); dummy.rotation.set(0, d.rot, 0); dummy.scale.setScalar(d.size); dummy.updateMatrix();
       dummy.matrix.toArray(mats, i * 16); tmpColor.set(d.color || '#ffffff').toArray(cols, i * 3);
     });
+    if (def.slim !== def.parts) def.slim = def.parts = fewerParts(def.parts);
     const ims = def.parts.map(p => {
       if (def.tall || def.shadow !== false) patchOccluder(p.material);
       const im = new THREE.InstancedMesh(p.geometry, p.material, n);
@@ -733,8 +750,8 @@ function buildHouses(planet) {
     m.position.set(z.cx / PX + x, 0, z.cy / PX + y); m.scale.multiplyScalar(s); m.rotation.y = a;
     R.world.add(m); m.updateMatrix(); mats.push(m.matrix.clone());
   }
-  for (const [geometry, material] of hubParts(planet.id)) {
-    const im = new THREE.InstancedMesh(geometry, material, mats.length); im.receiveShadow = !material.isMeshBasicMaterial; im.frustumCulled = false;
+  for (const [geometry, material, shade] of hubParts(planet.id)) {
+    const im = new THREE.InstancedMesh(geometry, material, mats.length); im.receiveShadow = !material.isMeshBasicMaterial; im.frustumCulled = false; if (shade) { im.castShadow = true; im.layers.set(2); }
     mats.forEach((q, i) => im.setMatrixAt(i, q.clone().scale(tmpV.setScalar(0.25))));
     R.world.add(im);
   }
@@ -774,6 +791,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
+  updateCity(R.dt || 0);
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass) {

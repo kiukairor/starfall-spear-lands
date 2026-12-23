@@ -1684,6 +1684,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
+  stepCity(dt);
   updatePrologue(dt);
   storyUpdate(dt);
   if (!frozen) {
