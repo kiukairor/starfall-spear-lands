@@ -40,9 +40,9 @@ function keysScene(done) {
       GV.film = [0.05 + home * 0.06, 0, home, 0];
     }, at: (t, pos, look) => { const k = easeIO(t); W(1.9 - k * 0.4, 1.75 + k * 0.7, 6.3 + k * 2.6, pos); W(0.5 - k * 0.3, 1.9 + k * 2.1, -4 - k * 8, look); } },
     // The last one. Nothing falls on it, nothing sounds.
-    { dur: 7.2, fov: 30, start: () => { scoreHush(120); }, tick: t => { const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); for (let i = 0; i < 5; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); beams[i].material.opacity = 0.4; } GV.film = [0.35, 0, 5, 0]; },
+    { dur: 9.2, fov: 30, start: () => { scoreHush(120); }, tick: t => { const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); for (let i = 0; i < 5; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); beams[i].material.opacity = 0.4; } GV.film = [0.35, 0, 5, 0]; },
       at: (t, pos, look) => { const k = easeIO(t); W(1.0 - k * 0.45, 2.0 - k * 0.2, 2.9 - k * 0.5, pos); W(0, 1.45 + k * 0.08, 0, look); } },
-    { dur: 3.2, fov: 34, at: (t, pos, look) => { const k = easeIO(t); W(-0.62 + k * 0.2, 1.72, 0.35 + k * 0.12, pos); W(0, 1.62, 3.1, look); } },
+    { dur: 1.2, fov: 34, at: (t, pos, look) => { const k = easeIO(t); W(-0.62 + k * 0.2, 1.72, 0.35 + k * 0.12, pos); W(0, 1.62, 3.1, look); } },
   ], () => {
     R.handsFree = false; R.ariaAt = null; PED.film = false; for (const k of keys) { k.userData.go = null; k.visible = true; } for (let i = 0; i < 5; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); keys[i].scale.setScalar(KEY_SIZE); beams[i].material.opacity = 0.4; }
     GV.film = [0.35, 0, 5, 0]; PED.hold = true; R.cam.ready = false; done();
@@ -172,7 +172,7 @@ function havenBelow(g, rnd) {
   for (const [ox, oz, ry] of [[25, -8, 0.3], [27, 12, 0.3], [-29, -8, -0.2]]) for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) if (rnd() < 0.93) { const u = (j - 6.5) * 1.05, v = (i - 5) * 1.25, q = 0.42 + rnd() * 0.22; crop.push(placed(new THREE.IcosahedronGeometry(1, 0), ox + u * Math.cos(ry) + v * Math.sin(ry), 0.2, oz - u * Math.sin(ry) + v * Math.cos(ry), rnd(), rnd() * 6, 0, 0.55, q, 0.42)); }
   const land = (l, m) => { const o = new THREE.Mesh(mergeAll(l), m); o.frustumCulled = false; town.add(o); }; land(lamp, mat('#3a3028', { rough: 0.8 })); land(head, neon('#ffd89a')); land(crop, mat('#4c6a34', { rough: 1 })); land(path, mat('#7d7a62', { rough: 1 }));
   // and there, on the path, somebody with a spear
-  mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), mat('#5a7ab8', { rough: 0.8 }), yx, 0.95, yz, town); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 5), mat('#e8d4a8'), yx + 0.42, 1.45, yz, town); pool(yx, yz, 11, 0.9, '#ffe0b0'); town.userData.you = glow('#fff0c8', 3.2, yx, 1.6, yz, town, 0.95);
+  mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), mat('#5a7ab8', { rough: 0.8 }), yx, 0.95, yz, town); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 5), mat('#e8d4a8'), yx + 0.42, 1.45, yz, town); pool(yx, yz, 11, 0.9, '#ffe0b0'); town.userData.you = glow('#fff0c8', 6, yx, 1.6, yz, town, 0.95);
   town.scale.setScalar(3.1); town.position.y = 0.3; town.rotation.y = Math.PI; g.add(town); g.userData.town = town;
   const r = new THREE.Group(); LANDMARKS.ring((q, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(q, m); o.rotation.y = ry; o.frustumCulled = false; r.add(o); return o; }, rnd); r.position.set(300, 10, 560); r.rotation.set(0.1, 0.5, 0.06); r.scale.setScalar(1.7); g.add(r);
   g.position.set(40, 0, 0);
@@ -220,11 +220,11 @@ function lastLegs() {
     { k: 'launch', age: 'pyra', radio: [['aria', 'Hold on, {name}. Nine thousand years, the other way.'], ['ilse', 'All colonies: stop what you are doing and look up. You will want to tell your children.'], home ? ['magpie', 'This is as far as wings go, wingmate. Bring soup.'] : lost ? ['aria', 'I am leaving her channel open. Just in case.'] : null].filter(Boolean) },
     { k: 'age', age: 'pyra', key: 4, radio: [['aria', 'The fifth I leave here. He will find it. He always does. He needs something to hold.']] },
     { k: 'break', age: 'pyra', radio: [['', 1.9], ['aria', 'That was my hull. It has a long way to fall. Do not worry. It lands on a nice hill and waits for a colony.']] },
-    { k: 'age', age: 'verdant', key: 1, beat: FINALE.home, radio: [['aria', 'The second. And there: that is your face they are carving. They have made your nose too big.'], ...(lost ? [['magpie', '...{name}? Is that you up there? Look how many there are now.'], ['aria', '... Whole hills of them.']] : [])] },
+    { k: 'age', age: 'verdant', key: 1, beat: FINALE.home, radio: [['aria', `The second. And there: that is your face they are carving.${lost ? '' : ' They have made your nose too big.'}`], ...(lost ? [['', 1.2], ['magpie', '...{name}? Is that you up there? Look how many there are now.'], ['aria', '... Whole hills of them.']] : [])] },
     { k: 'age', age: 'kesh', key: 2, beat: FINALE.home + 16, radio: [['aria', 'The third. They will build nine hundred steps for this. Wave at the masons.'], ['zara', 'I saw that, my dear. I will be selling pictures of it for four thousand years.']] },
     { k: 'age', age: 'nocturne', key: 3, beat: FINALE.home + 32, radio: [['aria', 'The fourth. Look down. They are lighting a lantern from us.'], ['ves', 'Oh. A light. Somebody write down the time.']] },
     { k: 'age', age: 'glacius', key: 0, beat: FINALE.home + 48, radio: [['aria', 'Too far. I always overshoot. The first key, into the lake. Be nice to the Colossus. It gets lonely.'], ['brann', 'Unidentified light, this is Glacius Sec... no. Never mind. Hello, friend.']] },
-    { k: 'home', age: 'haven', radio: [['', 1.6], ['aria', 'There is the farm. There is the path. And there, with the spear. Do you see?'], ['', 3], ['aria', 'You looked up. I always wondered if you looked up.'], ['', 1], ['aria', 'This is your stop, {name}. Yours is the morning after. Mine is this one.']] },
+    { k: 'home', age: 'haven', radio: [['', 5.5], ['aria', 'There is the farm. There is the path. And there, with the spear. Do you see?'], ['', 2.6], ['aria', 'You looked up. I always wondered if you looked up.'], ['', 1.8], ['aria', 'This is your stop, {name}. Yours is the morning after. Mine is this one.']] },
   ];
 }
 const LAST_FLIGHT = { id: 'circle', planet: 'haven', title: 'The Circle', pay: 0, missed: '' };
@@ -318,7 +318,7 @@ function lastFlightHud(F, L) {
 }
 function lastSpeed(F) { const L = F.plan[F.stage]; return L.k === 'launch' ? (F.goT ? 190 : 74) : L.k === 'break' ? 60 : L.k === 'home' ? clamp((F.markZ - 128) * 0.17, 5, 120) : 88; }
 function lastCamera(F, dt, pos, look) {
-  const L = F.plan[F.stage], b = L.k === 'break' ? easeIO(clamp(F.st / 1.6, 0, 1)) * (1 - easeIO(clamp((F.st - 8.2) / 1.6, 0, 1))) : 0; F.camB = b;
+  const L = F.plan[F.stage], b = L.k === 'break' ? easeIO(clamp(F.st / 1.6, 0, 1)) * (1 - easeIO(clamp((F.st - 10.4) / 1.8, 0, 1))) : 0; F.camB = b;
   if (b > 0) { const h = F.hull, d = h ? clamp((F.y - h.position.y) / 26, 0, 1) : 0; fv[3].set(F.x + 11.5, F.y + 4.6 + d * 2.4, 9.5 - d * 3); pos.lerp(fv[3], b); fv[3].set(F.x - 0.6, F.y - 0.9 - d * 9.5, -1.4 - d * 7); look.lerp(fv[3], b); }
   if (L.k === 'home') { const k = easeIO(clamp(F.st / 9, 0, 1)); pos.y += 3 * k; look.y -= 10.5 * k; look.x += 13 * k; }
   if (L.k === 'age') { const k = Math.sin(clamp(F.ageT / 12, 0, 1) * Math.PI); pos.y += 1.6 * k; look.y -= 5.5 * k; const m = F.marks[F.age]; if (m) look.x += clamp(m.position.x, -90, 90) * 0.055 * k; }
@@ -326,7 +326,7 @@ function lastCamera(F, dt, pos, look) {
 function lastLegOver(F, L, dt) {
   if (L.k === 'launch') return !!F.passed;
   if (L.k === 'age') return F.st > AGE_SECS && !radioBusy(F);
-  if (L.k === 'break') return F.st > 10.2 && !radioBusy(F);
+  if (L.k === 'break') return F.st > AGE_SECS && !radioBusy(F); // four bars more, so that the tune goes on where it is
   const over = F.st > 12 && !radioBusy(F); if (over && !F.endAt) F.endAt = F.st; if (F.endAt) cloudWhite(easeIO(clamp((F.st - F.endAt - 0.2) / 1.5, 0, 1))); return F.endAt && F.st - F.endAt > 1.8;
 }
 function startLastLeg(F, L) {
@@ -396,15 +396,18 @@ function buildMorning() { // a table, a pot, five bowls
 
 // ---------- The circle closes ----------
 
+// The picture goes to black (k = 1) and comes back.
+function nightfall(k, secs = 0) { const el = $('nightfall'); el.style.transition = secs ? `opacity ${secs}s ease-in` : 'none'; el.style.opacity = k; }
 function circleCloses(done) {
-  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), c0 = G.clock, close = () => showModal('The circle is closed', `${G.prog.avatar.name}, you sealed the Void Gate, and the star that fell on Haven has come home. Every world is still out there, each in its own time. Keep flying.`, 'Keep flying', () => { scoreRelease(); done(); });
+  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), c0 = G.clock;
   scoreAt('finale', FINALE.quiet); G.hush = true;
   playCine([
     { dur: 9, fov: 44, at: (t, pos, look) => { const k = easeIO(t), a = view + 0.3 - k * 0.35; pos.set(sx + Math.cos(a) * (r0 + k * 5), y + 1.5 + k * k * 8, sz + Math.sin(a) * (r0 + k * 5)); look.set(sx, y + 1.9 + k * 1.5, sz); } },
-    { dur: 13, fov: 50, title: 'Starfall', cap: 'For everyone who looks up', tick: (t, dt) => { G.clock = mix(c0, 196, easeIO(clamp(t * 1.25, 0, 1))); R.lookFresh = true;
-        if (t > 0.76) { if (!R.fallStar) { R.fallStar = makeFallingStar(); R.fallStar.scale.setScalar(0.55); } const q = clamp((t - 0.76) / 0.2, 0, 1), c = Math.cos(view), s = Math.sin(view), at = (u, h, d) => TK.b.set(sx - c * d - s * u, y + h, sz - s * d + c * u); R.fallStar.position.copy(at(-70 + 95 * q, 118 - 62 * q, 150)); R.fallStar.userData.trail.lookAt(at(-70, 118, 150)); R.fallStar.visible = q < 1; } }, // somebody else's first morning
+    { dur: 15.5, fov: 50, title: 'Starfall', cap: 'For everyone who looks up', tick: (t, dt) => { G.clock = mix(c0, 196, easeIO(clamp(t * 1.5, 0, 1))); R.lookFresh = true;
+        nightfall(t > 0.95 ? (t - 0.95) / 0.05 : 0);
+        if (t > 0.6) { if (!R.fallStar) { R.fallStar = makeFallingStar(); R.fallStar.scale.setScalar(0.55); } const q = clamp((t - 0.6) / 0.17, 0, 1), c = Math.cos(view), s = Math.sin(view), at = (u, h, d) => TK.b.set(sx - c * d - s * u, y + h, sz - s * d + c * u); R.fallStar.position.copy(at(-70 + 95 * q, 118 - 62 * q, 150)); R.fallStar.userData.trail.lookAt(at(-70, 118, 150)); R.fallStar.visible = q < 1; } }, // somebody else's first morning
       end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); R.fallStar = null; } }, at: (t, pos, look) => { const k = easeIO(t), a = view - 0.05; pos.set(sx + Math.cos(a) * (r0 + 5), y + 9.5 + k * 5, sz + Math.sin(a) * (r0 + 5)); look.set(sx - Math.cos(a) * 8 * k, y + 3.4 + k * 26, sz - Math.sin(a) * 8 * k - 8 * k); } },
-  ], () => { G.clock = 6; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; close(); }, { rare: true });
+  ], () => { G.clock = 6; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true }); // no words after the last ones: black, and then a morning like any other
 }
 
 // ---------- Loading a save in the middle of it ----------
@@ -431,8 +434,11 @@ function viewChair() { // the man himself, as soon as people can be drawn; bent 
   }
   if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, G.time * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
 }
+// The ending can be seen again: from the empty pedestal, for whoever stands there after it is all over.
+function flyAgain() { playDialogue([['aria', 'Again? Yes. I was hoping you would ask.']], () => { startStep(STEP.circle); lumenComes(); }); }
 function stepEnding() {
   if (G.planet.id === 'pyra' && G.prog.story.step >= STEP.keys && !G.boxes.calm) { G.boxes = G.boxes.filter(b => b.zone !== 'void_gate'); G.boxes.calm = true; } // no presents in front of the open Gate
+  if (G.planet.id === 'pyra' && G.prog.story.step === STEP.done && !G.nearPlace && !G.cine && !G.dialogue && !G.warping && !(G.combatT > 0) && Math.hypot(G.player.x / PX - PED.x, G.player.y / PX - PED.z) < 2.2) G.nearPlace = { kind: 'odd', text: 'fly through the Gate once more', use: flyAgain };
   if (G.planet.id !== 'pyra' || !storyOver() || G.prog.found.p_chair) return;
   if (Math.hypot(G.player.x / PX - CHAIR.x, G.player.y / PX - CHAIR.z) < 3.4 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Admiral\'s Chair', 'He sits with the fifth key in both hands and does not look up. On the ground beside him somebody has left an apple.', ''); saveGame(); }
 }

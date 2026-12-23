@@ -4,6 +4,7 @@
 // missed keeps coming back until you win it.
 
 CHARACTERS.magpie = { name: 'Magpie', title: 'Syndicate ace', color: '#ff6f8f', icon: '✦' };
+function nameSera() { CHARACTERS.magpie.name = spaceLog().sera ? 'Sera' : 'Magpie'; } // she has said it now
 
 // Weapons that can only be won up there (they join the others in data.js).
 Object.assign(WEAPONS, {
@@ -184,6 +185,7 @@ function aceWeapon(tier) {
 // ---------- Radio ----------
 
 function radio(F, lines, now) {
+  nameSera();
   if (!lines) return;
   if (now) F.talk.queue.length = 0;
   F.talk.queue.push(...lines);
@@ -201,7 +203,7 @@ function updateRadio(F, dt) {
   const c = CHARACTERS[l[0]];
   if (!c) { A.t = l[1]; if (A.line) { A.line = null; el.classList.remove('on'); } A.wait = l[1]; return; } // a pause
   Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 });
-  A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle ? 1.35 : 1); // time to read it, whoever is reading
+  A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle && !F.last ? 1.35 : 1); // time to read it, whoever is reading; the last flight keeps time with its music
   el.style.setProperty('--who', c.color);
   setText($('radio-who'), c.name);
   setText($('radio-text'), '');

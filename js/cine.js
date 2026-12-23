@@ -10,7 +10,7 @@ function playCine(shots, onDone, { hold = true, skip = true, rare = false } = {}
   G.cine = { shots, i: 0, t: 0, onDone, hold, skip, rare, born: performance.now() };
   document.body.classList.add('cine'); $('hud-banner').classList.remove('show'); // a title does not come back after the film
   hideScreen('hud');
-  setText($('cine-skip'), skip ? `${K('enter')} · skip` : '');
+  skipHint();
   startShot();
 }
 function startShot() {
@@ -35,7 +35,20 @@ function endCine() {
   for (let i = c.i; i < c.shots.length; i++) if (c.shots[i].end) c.shots[i].end();
   if (c.onDone) c.onDone();
 }
-function skipCine() { if (G.cine && G.cine.skip && performance.now() - G.cine.born > 350) endCine(); }
+// A film that comes only once asks before it goes, and does not listen at all at first: that key press was meant for the talk before it.
+function skipCine() {
+  const c = G.cine, now = performance.now(); if (!c || !c.skip) return;
+  const age = now - c.born, tapping = now - (c.tap || -1e9) < 1200; c.tap = now;
+  if (age < (c.rare ? 2500 : 350) || c.rare && tapping && !c.ask && age < 7000) return; // still tapping through what was said before
+  if (c.rare && !(now - (c.ask || -1e9) < 3000)) { c.ask = now; skipHint(); return; }
+  endCine();
+}
+// Rare films show no line at all but for a few seconds near the start, or when asked. Never on white.
+function skipHint() {
+  const c = G.cine, now = performance.now(), age = now - c.born, asked = c.rare && now - (c.ask || -1e9) < 3000;
+  const on = c.skip && (!c.rare || asked || age > 2500 && age < 6500) && !(+$('cloud').style.opacity > 0.25);
+  setText($('cine-skip'), !on ? '' : asked ? `${K('enter')} again · skip` : `${K('enter')} · skip`);
+}
 
 const cineLook = new THREE.Vector3();
 function cineCamera() {
@@ -53,7 +66,7 @@ function cineCamera() {
 function updateCine(dt) {
   const c = G.cine;
   if (!c) return;
-  c.t += dt;
+  c.t += dt; skipHint();
   const s = c.shots[c.i];
   if (s.tick) s.tick(Math.min(1, c.t / s.dur), dt);
   if (c.t < s.dur) return;

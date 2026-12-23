@@ -186,6 +186,7 @@ const MAIN_QUEST = [
     done: [['aria', 'The shield is down. Voss is at the Void Gate. This is it, {name}.']] },
   { type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Defeat Admiral Kael Voss at the Void Gate',
     start: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],
+      ['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.'],
       ['voss', 'Hand over the keys. This time I write the ending.']],
     done: [['voss', 'A thief and a farmer. I never counted you.'],
       ['aria', 'Twelve, Admiral. You never could count.'],
@@ -197,7 +198,7 @@ const MAIN_QUEST = [
     done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
       ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. I am about to find out how.'],
-      ['tobi', 'I SAID that! Forever AND last night! Nobody listens to the mechanic!'],
+      ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
   { type: 'travel', planet: 'haven', text: 'Fly the Lumen through the Void Gate' },
   { type: 'talk', npc: 'tobi', text: 'The morning after: find Tobi beside the Lumen',
@@ -329,7 +330,7 @@ function stepHowTo(step) {
     case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
-    case 'done': return 'The story is over. Find every hidden place, finish side quests and collect every weapon (Tab).';
+    case 'done': return 'The story is over. The empty pedestal at the Void Gate remembers it: stand there to fly the last flight again. Find every hidden place, finish side quests and collect every weapon (Tab).';
   }
   return '';
 }
@@ -341,8 +342,9 @@ function startStep(index) {
   s.count = 0;
   s.points = [];
   const step = currentStep();
-  if (step.chapter && index > 0) banner(step.chapter.split(' · ')[1] || step.chapter, step.chapter.split(' · ')[0]);
+  if (step.chapter && index > 0 && index !== STEP.done) banner(step.chapter.split(' · ')[1] || step.chapter, step.chapter.split(' · ')[0]);
   const announce = () => {
+    if (index > STEP.keys) return; // the ending speaks for itself
     toast(`New objective: ${step.text}`, '#5ff0ff');
     sfx('quest');
   };
@@ -354,11 +356,12 @@ function startStep(index) {
 }
 
 // What he says when you stand in front of him depends on how the Black Sun ended.
+const VOSS_WHY = [['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.']];
 function vossOpens(lines) {
   if (!spaceLog().seen.blacksun) return lines;
   return seraLost()
-    ? [['voss', 'You cost me my ship and my best pilot. The keys. Now.'], ['voss', 'Eleven times I have stood here. Never before without my shield. She did that. Interesting.']]
-    : [['voss', 'You brought my Magpie home. I will take the keys first, and then her wings.'], ['voss', 'Eleven times, colonist. Never once with her beside you. Interesting.']];
+    ? [['voss', 'You cost me my ship and my best pilot. The keys. Now.'], ['voss', 'Eleven times I have stood here. Never before without my shield. She did that. Interesting.'], ...VOSS_WHY]
+    : [['voss', 'You brought my Magpie home. I will take the keys first, and then her wings.'], ['voss', 'Eleven times, colonist. Never once with her beside you. Interesting.'], ...VOSS_WHY];
 }
 // The end of the war, told by whoever is still there to tell it.
 function vossDone(lines) {
@@ -370,7 +373,7 @@ function vossDone(lines) {
 }
 // The morning after: one more voice, whichever one is left.
 function morningDone(lines) {
-  const seen = spaceLog().seen.blacksun, who = !seen ? ['ilse', 'Every colony from Haven to Pyra will know your name, {name}.'] : seraLost() ? ['aria', 'There is a new leaf on the tree behind the ship. I have counted it twice.'] : ['magpie', 'You took your time. The apples are nearly ready. Nearly.'];
+  const seen = spaceLog().seen.blacksun, who = !seen ? ['aria', 'Ilse is on the radio. Every colony wants to thank you. I said you were eating.'] : seraLost() ? ['aria', 'There is a new leaf on the tree behind the ship. I have counted it twice.'] : ['magpie', 'You took your time. The apples are nearly ready. Nearly.'];
   return [...lines.slice(0, 2), who, ...lines.slice(2)];
 }
 // Cracks the story itself opens. A save from before they existed gets them when it is loaded.
@@ -384,7 +387,8 @@ function completeStep() {
   if (step.type === 'done') return;
   if (step.scene === 'keys') { keysScene(() => playDialogue(step.done, () => { startStep(STEP.circle); lumenComes(); })); return; }
   const finish = () => {
-    giveReward(step.reward);
+    if (G.prog.story.step === STEP.morning) { if (!G.prog.thanked) G.prog.gold += step.reward.gold; G.prog.thanked = 1; G.prog.story.flags.victory = true; } // once, and without a jingle: the last film begins
+    else giveReward(step.reward);
     if (step.crack) setTimeout(() => { if (G.running) openCrack(step.crack[0], step.crack[1], step.type === 'boss'); }, 1500);
     if (step.reward && step.reward.flag === 'victory') {
       G.prog.victory = true;
@@ -394,7 +398,7 @@ function completeStep() {
     }
     startStep(G.prog.story.step + 1);
   };
-  sfx('quest');
+  if (G.prog.story.step < STEP.circle) sfx('quest');
   const said = step.boss === 'admiral_voss' ? vossDone(step.done) : G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
   if (said) playDialogue(said, finish); else finish();
 }

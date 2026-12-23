@@ -155,13 +155,11 @@ function sleepBeside(dt, px, pz) {
 // ---------- The last fight ----------
 
 const DG_SAYS = ['ARIA: "Mind your head. Fire, coming in."', 'ARIA: "It is showing off. Let it."', 'ARIA: "Your spear is burning. That is the good kind of burning."'];
-// He says it out loud, once each: what he believes, and what he is afraid of.
-const VOSS_SAYS = [[0.5, 'They will all be back, next time around. That is what you never understood.'], [0.25, 'With the Heart I can ask again. And again. Until the answer is yes.']];
 function helpWithVoss(dt) {
   const e = G.enemies.find(q => q.storyBoss && !q.dead && !q.echo && q.type.id === 'admiral_voss'); if (!e) { DG.boss = null; if (DG.mode === 'pass' || DG.mode === 'drop') return; return; }
   if (DG.boss !== e) { DG.boss = e; DG.at = [0.75, 0.5, 0.25]; DG.said = 0; DG.wait = 0; }
   DG.wait -= dt; if (e.spawnT > 0 || G.cine) return;
-  const k = e.hp / e.maxHp, words = VOSS_SAYS[e.vossWords || 0]; if (words && k <= words[0]) { e.vossWords = (e.vossWords || 0) + 1; toast(`Voss: "${words[1]}"`, CHARACTERS.voss.color, 6500); }
+  const k = e.hp / e.maxHp;
   const adds = G.enemies.filter(q => !q.dead && q !== e && q.spawnT <= 0).length;
   if (DG.mode === 'circle' && (DG.at.length && k <= DG.at[0] || adds >= 2 && DG.wait <= 0)) { DG.at = DG.at.filter(q => q < k); startPass(e); }
 }

@@ -485,6 +485,7 @@ body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6
 .j-space { list-style: none; padding: 0; margin: 0 0 12px; text-align: left; } .j-space li { padding: 6px 0; line-height: 1.4; } .j-space b { color: var(--gold); margin-right: 6px; } .j-space i { color: #ffb08a; }
 
 /* The sheet of cloud between a world and space. */
+#nightfall { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: #000; }
 #cloud { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 90% 70% at 50% 42%, #ffffff 0%, #f1edf0 45%, #d5cfdb 100%); }
 
 /* The one choice of the space chapter. */

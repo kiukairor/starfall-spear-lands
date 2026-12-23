@@ -72,6 +72,7 @@ function showModal(title, text, buttonLabel, onClose) {
 // ---------- Dialogue ----------
 
 function playDialogue(lines, onDone) {
+  if (G.prog && G.prog.space) nameSera();
   G.dialogue = { lines, i: -1, onDone, shown: 0, full: '', t0: 0 };
   showScreen('dialogue'); $('lesson').classList.add('hidden');
   nextDialogueLine();
