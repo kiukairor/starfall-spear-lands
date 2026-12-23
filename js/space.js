@@ -226,15 +226,15 @@ function spawnAce(F, weapon) {
 }
 // The Long Patience: a spine with six containers, an engine block and a small bridge.
 function makeFreighter() {
-  const g = new THREE.Group(), hull = finish('#b9b2a4', { metal: 0.3, rough: 0.6, grain: 'paint' }), dark = finish('#6b717c', { metal: 0.6, rough: 0.5 }), cols = ['#c8642c', '#3f7f8f', '#d8a83c', '#8a4a3a', '#4a7a5a', '#b8b0a0'];
+  const ship = (c, k = 0.42) => panelled(scanMaterial(c, 'paint', 5, { metalness: 0.2, roughness: 0.62 }), k), g = new THREE.Group(), hull = ship('#c4bcac'), dark = ship('#6b717c', 0.9), cols = ['#c8642c', '#3f7f8f', '#d8a83c', '#8a4a3a', '#4a7a5a', '#b8b0a0'];
   const add = (q, m, x, y, z) => mesh(q, m, x, y, z, g);
   add(plateShape(1.6, 1.4, 20, 0.2), dark, 0, 0, 0);
-  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const m = finish(cols[(i * 2 + (s > 0 ? 1 : 0)) % 6], { metal: 0.3, rough: 0.62, grain: 'paint' }); add(plateShape(3, 3, 5, 0.18), m, s * 2.5, -0.1, -4.8 + i * 5.4); for (let k = -2; k <= 2; k++) add(plateShape(3.12, 3.12, 0.16, 0.05), dark, s * 2.5, -0.1, -4.8 + i * 5.4 + k * 1.05); }
+  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const m = ship(cols[(i * 2 + (s > 0 ? 1 : 0)) % 6]); add(plateShape(3, 3, 5, 0.18), m, s * 2.5, -0.1, -4.8 + i * 5.4); for (let k = -2; k <= 2; k++) add(plateShape(3.12, 3.12, 0.16, 0.05), dark, s * 2.5, -0.1, -4.8 + i * 5.4 + k * 1.05); }
   add(plateShape(5.4, 3.8, 4, 0.4), hull, 0, 0.2, -11); add(plateShape(3, 2.2, 3.6, 0.5), hull, 0, 1.2, 11); add(plateShape(2.6, 0.5, 0.3, 0.1), neon('#ffd9a0'), 0, 1.6, 12.8);
   for (const s of [-1, 0, 1]) { const n = add(new THREE.CylinderGeometry(0.75, 1.0, 1.6, 16), dark, s * 1.7, 0.2, -13.4); n.rotation.x = -Math.PI / 2; }
   add(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 6), dark, 0, 3.4, 10); add(plateShape(1.8, 0.1, 0.9, 0.04), hull, 0, 4.9, 10);
   packParts(g);
-  for (const s of [-1, 0, 1]) glow('#ffb35c', 4.2, s * 1.7, 0.2, -14.6, g, 0.8);
+  for (const s of [-1, 0, 1]) { glow('#ffb35c', 3.4, s * 1.7, 0.2, -14.3, g, 0.8); jet(g, s * 1.7, 0.2, -14.1, 0.6, '#ff9a3a').scale.z = 5.5; }
   return g;
 }
 function spawnEscort(F) {
@@ -245,7 +245,7 @@ function spawnEscort(F) {
 function spawnJammers(F, n) {
   F.jammers = [];
   for (let i = 0; i < n; i++) {
-    const v = new THREE.Group(), dark = finish('#6b717c', { metal: 0.6, rough: 0.5 }), red = finish('#8a3a34', { metal: 0.4, rough: 0.55, grain: 'paint' });
+    const v = new THREE.Group(), dark = scanMaterial('#6b717c', 'paint', 3, { metalness: 0.35, roughness: 0.55 }), red = scanMaterial('#8a3a34', 'paint', 3, { metalness: 0.2, roughness: 0.6 });
     const body = new THREE.Group(); v.add(body);
     mesh(new THREE.TorusGeometry(3.4, 0.34, 8, 28), red, 0, 0, 0, body); mesh(new THREE.TorusGeometry(2.3, 0.14, 6, 24), dark, 0, 0, 0, body);
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, s = mesh(plateShape(0.34, 3.2, 0.5, 0.1), dark, Math.cos(a) * 4.6, Math.sin(a) * 4.6, 0, body); s.rotation.z = a - Math.PI / 2; const b = mesh(plateShape(0.24, 1.9, 0.3, 0.06), dark, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0, body); b.rotation.z = a - Math.PI / 2; }

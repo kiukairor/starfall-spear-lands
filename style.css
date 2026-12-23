@@ -445,7 +445,7 @@ body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6
 
 /* ---------- The space chapter ---------- */
 #flight-count { font-size: 20px; font-weight: 600; color: #ffd98a; text-shadow: 0 2px 6px #000; min-height: 24px; font-variant-numeric: tabular-nums; }
-#flight-foe { width: min(420px, 60vw); margin: 4px auto 0; opacity: 0; transition: opacity 0.4s; }
+#flight-foe { width: min(420px, 30vw); margin: 4px auto 0; opacity: 0; transition: opacity 0.4s; }
 #flight-foe.on { opacity: 1; }
 #flight-foe-name { font-size: 18px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px #000; }
 .flight-foe-bar { height: 8px; margin-top: 3px; background: rgba(6, 9, 16, 0.6); transform: skewX(-18deg); overflow: hidden; }
@@ -454,7 +454,7 @@ body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6
 #flight-purse b { color: #fff; font-size: 24px; font-variant-numeric: tabular-nums; }
 #flight-pay { position: absolute; right: 100%; margin-right: 14px; top: 0; color: #ffd86a; font-size: 24px; font-weight: 700; opacity: 0; transition: opacity 0.35s; }
 #flight-pay.on { opacity: 1; }
-#flight-radio { --who: #5ff0ff; position: absolute; left: 30px; top: 74px; width: min(440px, 34vw); display: flex; gap: 14px; align-items: flex-start; opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s; padding: 12px 16px; background: linear-gradient(90deg, rgba(6, 10, 18, 0.78), rgba(6, 10, 18, 0.5) 75%, transparent); border-left: 3px solid var(--who); }
+#flight-radio { --who: #5ff0ff; position: absolute; left: 30px; top: 74px; width: min(440px, 30vw); display: flex; gap: 14px; align-items: flex-start; opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s; padding: 12px 16px; background: linear-gradient(90deg, rgba(6, 10, 18, 0.78), rgba(6, 10, 18, 0.5) 75%, transparent); border-left: 3px solid var(--who); }
 #flight-radio.on { opacity: 1; transform: none; }
 #radio-who { font-weight: 700; font-size: 18px; color: var(--who); line-height: 1.1; }
 #radio-text { font-size: 20px; line-height: 1.3; color: #fff; min-height: 1.3em; text-shadow: 0 1px 3px #000; }
@@ -463,9 +463,9 @@ body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6
 #flight-radio.on .radio-wave i { animation: wave 0.5s ease-in-out infinite alternate; }
 .radio-wave i:nth-child(2) { animation-delay: -0.21s !important; } .radio-wave i:nth-child(3) { animation-delay: -0.37s !important; } .radio-wave i:nth-child(4) { animation-delay: -0.12s !important; } .radio-wave i:nth-child(5) { animation-delay: -0.44s !important; }
 @keyframes wave { from { height: 6px; } to { height: 34px; } }
-#flight-prize { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); }
+#flight-prize { position: absolute; right: 30px; top: 118px; }
 #flight-prize.show { animation: prize 4.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes prize { 0% { opacity: 0; transform: translateX(-50%) scale(0.7); } 10%, 82% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px); } }
+@keyframes prize { 0% { opacity: 0; transform: translateX(60px); } 10%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-24px); } }
 .prize-card { display: flex; gap: 18px; align-items: center; padding: 16px 28px 16px 22px; background: rgba(6, 10, 18, 0.82); border-top: 3px solid var(--gold); color: #fff; }
 .prize-card small { display: block; font-size: 17px; color: var(--gold); } .prize-card b { font-size: 34px; line-height: 1.05; }
 #flight-prize-icon svg, .log-icon svg { width: 58px; height: 58px; fill: var(--gold); display: block; }

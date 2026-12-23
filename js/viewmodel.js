@@ -161,7 +161,7 @@ const VM_POSE = {
   blade: [0.235, -0.225, 0.43, -0.30, 0.86, 0.42], axe: [0.215, -0.29, 0.42, 0.13, 0.74, 0.66], hammer: [0.21, -0.32, 0.43, 0.11, 0.71, 0.70], daggers: [0.225, -0.225, 0.42, -0.16, 0.84, 0.52],
   spear: [0.215, -0.235, 0.30, -0.235, 0.115, 1], pistol: [0.125, -0.185, 0.46, -0.03, 0.02, 1], long: [0.135, -0.205, 0.33, -0.035, 0.035, 1], bow: [-0.02, -0.12, 0.50, 0, 0, 1],
 };
-const VM_AIM = { spear: [0.17, -0.165, 0.27, -0.16, 0.075, 1], pistol: [0.0, -0.118, 0.40, 0, 0.0, 1], long: [0.0, -0.132, 0.27, 0, 0.0, 1], bow: [0.05, -0.05, 0.47, 0, 0, 1], blade: [0.17, -0.2, 0.42, -0.5, 0.8, 0.35], axe: [0.2, -0.24, 0.42, -0.4, 0.84, 0.36], hammer: [0.2, -0.28, 0.42, -0.4, 0.8, 0.42], daggers: [0.17, -0.19, 0.42, -0.3, 0.8, 0.5] };
+const VM_AIM = { spear: [0.17, -0.165, 0.27, -0.16, 0.075, 1], pistol: [0.0, -0.118, 0.40, 0, 0.0, 1], long: [0.0, -0.132, 0.27, 0, 0.0, 1], bow: [0.07, -0.13, 0.64, 0, 0, 1], blade: [0.17, -0.2, 0.42, -0.5, 0.8, 0.35], axe: [0.2, -0.24, 0.42, -0.4, 0.84, 0.36], hammer: [0.2, -0.28, 0.42, -0.4, 0.8, 0.42], daggers: [0.17, -0.19, 0.42, -0.3, 0.8, 0.5] };
 // Swings as keys: moment, then a pose as above.
 const VM_SWING = {
   right: [[0, 0], [0.18, 0.34, -0.03, 0.34, 0.85, 0.75, -0.1], [0.34, 0.10, -0.07, 0.56, 0.15, 0.5, 1], [0.5, -0.22, -0.20, 0.50, -1, 0.05, 0.45], [0.68, -0.25, -0.27, 0.44, -1, -0.15, 0.25], [1, 0]],
@@ -202,6 +202,7 @@ function updateViewModel(p, w) {
   const bx = Math.sin(ph) * 0.016 * run + VM.sway[0] * 0.5, by = -Math.abs(Math.cos(ph)) * 0.017 * run + Math.sin(G.time * 1.7) * 0.0028 + VM.sway[1] * 0.4 - (1 - VM.up) * 0.42 - VM.run * 0.1;
   const A = VM_POSE[cls], Z = VM_AIM[cls];
   for (let j = 0; j < 6; j++) VM_B[j] = A[j] + (Z[j] - A[j]) * VM.aim;
+  VM_B[1] -= (VM.model.userData.over || 0) * VM.aim; // a scope would stand in the way: look over it
   let K = VM_B;
   const put = (g, k) => { vA.set(k[0] + bx, k[1] + by, -k[2]); vB.set(k[3] + VM.sway[0] * 2.2, k[4] + VM.sway[1] * 2 + Math.cos(ph * 2) * 0.012 * run, -k[5]).normalize(); };
   const P = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3();
@@ -218,8 +219,9 @@ function updateViewModel(p, w) {
       vZ.copy(D).negate(); vX.crossVectors(U, vZ); VM.gun.quaternion.setFromRotationMatrix(vM.makeBasis(vZ.clone().negate(), U.clone(), vX.clone().negate().negate()));
       VM.gun.quaternion.setFromRotationMatrix(vM.makeBasis(vX.crossVectors(U, vZ).clone(), vZ.clone(), U.clone().negate()));
       Q.copy(P); vmHand('L', 'shaft', Q, U, VM_ELBOW.L, D);
+      // While aiming, the drawing hand stays out of your eye.
       const draw = p.atkCd > 0 ? clamp(1 - p.atkCd / (w.cooldown || 1), 0, 1) : 1;
-      S.copy(P).addScaledVector(D, -0.10 - 0.17 * draw); S.x += 0.012; vmHand('R', 'grip', S, U, VM_ELBOW.R, D);
+      S.copy(P).addScaledVector(D, -0.10 - 0.17 * draw * (1 - VM.aim * 0.5)); S.x += 0.012 + VM.aim * 0.02; vmHand('R', 'grip', S, U, VM_ELBOW.R, D);
     } else {
       const N = D.clone().negate(); // the gun's own +Y runs back along the barrel, +Z is up
       vX.crossVectors(N, U); VM.gun.quaternion.setFromRotationMatrix(vM.makeBasis(vX, N, U));

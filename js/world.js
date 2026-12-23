@@ -233,15 +233,25 @@ function prepareZones() {
 // Which scenery hugs the walls, and which grows out on the slopes beyond them.
 const DECOR_OUTSIDE = new Set(['tree', 'pine', 'snowpine', 'palm', 'deadtree', 'mushroom_giant', 'bush', 'fern', 'rock', 'cactus', 'void_spire', 'ice_crystal', 'crystal', 'tombstone', 'scrap_pile', 'reeds']);
 const DECOR_SMALL = new Set(['bush', 'fern', 'flower', 'mushroom_small', 'skull', 'shell', 'reeds']);
+// The outline of each settlement building as circles [x, z, radius] in metres, measured from the model. Nobody walks into a wall.
+const HUB_SOLID = {
+  haven: [[0, 0, 4], [-4.4, 1.6, 1.4], [0, 3.4, 1.6]], glacius: [[0, 0.2, 1.2], [-3.2, 0, 1], [2.4, 0, 1], [0, 2, 1], [-1.8, 0, 1], [3.6, 0, 0.8]],
+  verdant: [[0, -0.2, 3.2], [3.4, -1.4, 0.8], [-3.2, -2.6, 0.6], [-4, -0.4, 0.6], [1.8, -3.4, 0.6], [3.6, 0.8, 0.6], [-2.8, 1.8, 0.6], [2, 2.6, 0.6]],
+  kesh: [[-0.4, -0.2, 3], [-4, 0.2, 2], [3.8, -0.6, 1.2], [0.8, -0.2, 2.6], [3.2, 2.2, 0.6], [4.6, 2.2, 0.6], [-5, 3.6, 0.6], [-3.6, 3.6, 0.6]],
+  nocturne: [[0, 0, 3.6]], pyra: [[-0.6, 0.2, 4.2], [2.2, 0.2, 3.6], [-2.8, -0.4, 3], [-4.6, 1.2, 1.2], [3.6, -1.2, 2.2], [-5.4, 4.6, 0.4], [-4.4, 4.6, 0.4], [-3.4, 4.6, 0.4]],
+};
 function fillZone(z, rnd) {
   const L = LAND.layout, theme = THEMES[z.theme], M = PX;
   const solidAt = (x, y, r, tall = true) => z.colliders.push({ x, y, r, tall });
   solidAt(z.cx, z.cy - 8, 48);
   if (z.outpost) {
     const H = L.home, at = o => [z.cx + o[0] * M, z.cy + o[1] * M];
-    solidAt(...at(H.ship), 105); solidAt(...at(H.hub), HUB_OFFSET.r);
+    solidAt(...at(H.ship), 105);
+    const solidHub = (o, s, a) => { const [x, y] = at(o), c = Math.cos(a), n = Math.sin(a); for (const [u, v, r] of HUB_SOLID[z.planet] || [[0, 0, 2.95]]) solidAt(x + (u * c + v * n) * s * M, y + (v * c - u * n) * s * M, r * s * M); };
+    solidHub(H.hub, 1, H.hub[2]);
+    for (const [x, y, r] of { haven: [[18, 99.5, 1.3]], pyra: [[15, 104.5, 2], [16.6, 106.7, 1.6]] }[z.planet] || []) solidAt(x * M, y * M, r * M); // dead corners behind a house
     const k = at(H.kart); solidAt(k[0], k[1] - 58, 22, false);
-    for (const h of H.houses) solidAt(...at(h), 118 * h[2]);
+    for (const h of H.houses) solidHub(h, h[2], h[3]);
     for (const n of NPCS) if (n.zone === z.id) solidAt(z.cx + n.dx, z.cy + n.dy, 14, false);
   }
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
