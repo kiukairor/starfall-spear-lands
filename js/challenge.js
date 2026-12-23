@@ -102,7 +102,12 @@ function markSafe(dt) {
   SAFE.list.push({ x: p.x, y: p.y });
   if (SAFE.list.length > 24) SAFE.list.shift();
 }
+// The shelter you rested at, if it is nearer than the last safe spot on your way.
 function wakeSpot(fell) {
+  const s = safeSpot(fell), r = restSpot();
+  return r && (!s || dist(r.x, r.y, fell.x, fell.y) < dist(s.x, s.y, fell.x, fell.y)) && dist(r.x, r.y, fell.x, fell.y) < 60 * PX ? r : s;
+}
+function safeSpot(fell) {
   const step = currentStep(), z = stepZone(step), arena = step.type === 'boss' && z && z.planet === G.planet.id ? { x: z.cx + step.dx, y: z.cy + step.dy } : null;
   for (let i = SAFE.list.length - 1; i >= 0; i--) {
     const s = SAFE.list[i];

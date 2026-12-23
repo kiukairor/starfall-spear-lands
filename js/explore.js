@@ -454,7 +454,7 @@ function usePlace(q) {
     p.hp = maxHp(); prog.rest = { planet: G.planet.id, id: q.id };
     prog.potions = Math.max(prog.potions, 2);
     sfx('heal'); burst(q.x, q.y, '#ffb45e', 20, 0.8);
-    toast('Rested. If you fall on this world, you wake up here.', '#ffd98a');
+    toast('Rested. If you fall close to here, you wake up here.', '#ffd98a');
     saveGame();
   }
 }
