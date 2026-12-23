@@ -98,14 +98,16 @@ function updateEchoes(dt) {
     if (R.echo) R.world.remove(R.echo);
     R.echoKey = G.planet.id + key; R.echo = null;
     if (q) {
-      const g = new THREE.Group(), stone = scanMaterial('#4c463f', 'bark', 1.2, { roughness: 0.95 }), done = key.endsWith('+');
-      for (const [w, h, x, z, lean, turn] of [[0.62, 2.3, 0, 0, 0.05, 0.3], [0.44, 1.3, -0.62, 0.22, 0.22, 0.9], [0.36, 0.8, 0.55, 0.3, -0.3, 1.7]]) { const m = mesh(geo(`echo-stone${h}`, () => { const q = new THREE.CylinderGeometry(w * 0.42, w * 0.72, h, 6, 5); const v = q.attributes.position; for (let i = 0; i < v.count; i++) { const n = Math.sin(v.getY(i) * 5 + Math.atan2(v.getZ(i), v.getX(i)) * 3) * 0.07; v.setX(i, v.getX(i) * (1 + n)); v.setZ(i, v.getZ(i) * (0.62 + n)); } q.computeVertexNormals(); return q; }), stone, x, h * 0.42, z, g); m.rotation.set(0.05, turn, lean); m.castShadow = m.receiveShadow = true; }
-      const eye = mesh(new THREE.OctahedronGeometry(0.16), neon(done ? '#ffe2a0' : '#ff6a4a'), 0, 1.55, 0.3, g); eye.userData.eye = true;
-      glow(done ? '#ffe2a0' : '#ff6a4a', 1.5, 0, 1.55, 0.36, g, 0.5);
+      // A dark slab the Ancients set up, split by a line of light, with a ring that turns around what it remembers.
+      const g = new THREE.Group(), done = key.endsWith('+'), hot = done ? '#ffe2a0' : '#ff6a4a', stone = mat('#4a474e', { rough: 0.72, tex: 'stone' });
+      for (const [w, h, d, x, z, lean, turn] of [[1.0, 3.1, 0.42, 0, 0, 0.03, 0], [0.5, 1.2, 0.34, -1.05, 0.35, 0.16, 0.7], [0.42, 0.75, 0.3, 0.98, 0.5, -0.24, 1.9], [0.36, 0.5, 0.3, 1.5, -0.3, 0.5, 0.4]]) { const m = mesh(geo(`echo-slab${h}`, () => stoneBox(w, h, d, 0.07, Math.round(h * 31))), stone, x, h * (h > 2 ? 0.46 : 0.3), z, g); m.rotation.set(0.03, turn, lean); m.castShadow = m.receiveShadow = true; }
+      for (const [w, h, y] of [[0.035, 0.9, 0.75], [0.035, 0.62, 2.5], [0.42, 0.03, 0.28]]) mesh(geo(`echo-line${h}${w}`, () => new THREE.BoxGeometry(w, h, 0.03)), neon(hot), 0, y, 0.235, g);
+      const eye = mesh(new THREE.OctahedronGeometry(0.13), neon(hot), 0, 1.7, 0.42, g), halo = mesh(geo('echo-ring', () => new THREE.TorusGeometry(0.36, 0.022, 8, 40)), neon(hot), 0, 1.7, 0.42, g); eye.userData.eye = true; g.userData.halo = halo;
+      glow(hot, 2.6, 0, 1.7, 0.5, g, 0.55); glow(hot, 3.4, 0, 0.25, 0.6, g, 0.22);
       g.position.set(q.x / PX, 0, q.y / PX); R.world.add(g); R.echo = g;
     }
   }
-  if (R.echo) R.echo.visible = !G.trial;
+  if (R.echo) { R.echo.visible = !G.trial; const H = R.echo.userData.halo; if (H) H.rotation.set(Math.sin(G.time * 0.7) * 0.5, G.time * 0.9, 0); }
   const T = G.trial;
   if (!T) return;
   if (dist(p.x, p.y, T.x, T.y) > 900) { T.e.dead = true; T.e.quietDeath = true; T.e.hp = 0; G.trial = null; G.hazards = []; G.telegraphs = []; toast('The echo fades', '#c9ced8'); }
@@ -169,7 +171,7 @@ function updateSera(dt) {
   if (e && !e.metSera) { e.metSera = true; vossArrives(e); if (e.unshielded) setTimeout(() => toast('ARIA: "No shield. That is her doing, {name}. Make it count."'.replace('{name}', G.prog.avatar.name), '#9ff4ff'), 5200); }
   if (e && e.seraT !== undefined && !S && e.spawnT <= 0 && !G.cine && (e.seraT -= dt) < 0) {
     e.seraT = WARD_OPEN() + 8.5; const p = G.player, a = Math.atan2(p.y - e.y, p.x - e.x) + rand(-0.35, 0.35); // out of the sky behind him, over your head
-    const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, '#7a3148'); m.scale.setScalar(1.5); glow('#ff6f8f', 3.4, 0, -0.1, -1.7, m, 0.9); m.castShadow = true; R.world.add(m);
+    const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, '#7a3148'); m.scale.setScalar(1.5); glow('#ff6f8f', 3.4, 0, -0.1, -1.7, m, 0.9); jet(m, 0, -0.1, -1.55, 0.2, '#ff4a7a').scale.z = 2.4; m.castShadow = true; R.world.add(m);
     R.sera = { m, a, t: 0, e, hit: 0 }; sfx('warp', 0.5);
     toast(pick(['Sera: "Heads down!"', 'Sera: "This one is for the apple trees."', 'Sera: "On your left, wingmate."', 'Sera: "Admiral! Remember me?"']), '#ff9ab0');
   }

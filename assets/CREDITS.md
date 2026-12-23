@@ -11,9 +11,12 @@ The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the R
 | "Woman" body (Michelle) and "Trooper" body (Vanguard) | Adobe Mixamo, from the three.js examples | Mixamo licence (royalty-free in projects) |
 | Rocks (moon_rock_02/03), barrel, military crate, fern | Poly Haven | CC0 |
 | Ground photos (grass, mud, sand, rock, snow), stone, bark, metal textures | Poly Haven | CC0 |
+| Building surfaces: damaged_plaster, green_metal_rust, stone_wall_04, weathered_planks, bark_brown_02 | Poly Haven | CC0 |
+| Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
-Versions 0.10 and 0.11 add no third-party assets: its creatures, buildings, terrain and rocks are made in code.
+Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above. Creatures, buildings,
+ships, weapons, hands and terrain shapes are made in code, and so are the area sounds and the music.

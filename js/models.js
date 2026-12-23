@@ -1032,13 +1032,28 @@ function bladeGeometry(root, tip) {
   return g;
 }
 
+// Hull plates: thin dark joints with every plate a shade of its own, soot dragged back from the joints by nine thousand years of air.
+function panelled(m, k = 1) {
+  const n = m.clone();
+  n.onBeforeCompile = sh => {
+    m.onBeforeCompile(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec2 q = vec2(abs(vRest.x), vRest.z) * ${k.toFixed(2)}; float row = floor(q.y * 1.3), of = fract(sin(row * 12.9898) * 437.5); vec2 c = vec2(q.x * 2.1 + of, q.y * 1.3), f = abs(fract(c) - 0.5), w = fwidth(c);
+        float seam = max(smoothstep(0.488 - w.x, 0.497, f.x) * (1.0 - smoothstep(0.1, 0.4, w.x)), smoothstep(0.49 - w.y, 0.497, f.y) * (1.0 - smoothstep(0.1, 0.4, w.y))), id = fract(sin(dot(floor(c), vec2(12.98, 78.2))) * 437.5);
+        float soot = exp(-(1.0 - fract(c.y)) * 3.2) * (0.35 + 0.65 * fract(sin(floor(q.x * 34.0) * 91.7 + row) * 43.7));
+        diffuseColor.rgb *= (0.84 + 0.28 * id) * (1.0 - 0.62 * seam) * (1.0 - 0.34 * soot); roughnessFactor = clamp(roughnessFactor + (id - 0.5) * 0.16 + seam * 0.3, 0.12, 1.0); }`);
+  };
+  n.customProgramCacheKey = () => m.customProgramCacheKey() + 'pan' + k;
+  return n;
+}
+
 // The Lumen: a long Ancient courier, white hull and gold leading edges, wings swept forward like a diving bird.
 function makeShipModel(repaired) {
   const g = new THREE.Group();
   const D = THREE.DoubleSide;
   // Nine thousand years old: scratched paint over metal, not plastic.
-  const old = (c, size, o) => scanMaterial(c, 'paint', size, Object.assign({ side: D }, o)), hull = old(repaired ? '#b9b2a2' : '#7d7568', 2.4, { roughness: repaired ? 0.62 : 0.9, metalness: 0.12 });
-  const dark = old('#33373f', 1.6, { roughness: 0.6, metalness: 0.4 }), gold = old(repaired ? '#b57e34' : '#6d5a3c', 1.2, { roughness: 0.5, metalness: 0.35 });
+  const old = (c, size, o) => scanMaterial(c, 'paint', size, Object.assign({ side: D }, o)), hull = panelled(old(repaired ? '#c2baa8' : '#7d7568', 2.4, { roughness: repaired ? 0.55 : 0.9, metalness: 0.15 }));
+  const dark = panelled(old('#565b64', 1.6, { roughness: 0.55, metalness: 0.3 }), 2.2), deep = mat('#1b1e24', { rough: 0.8 }), gold = old(repaired ? '#b57e34' : '#6d5a3c', 1.2, { roughness: 0.5, metalness: 0.35 });
   const light = repaired ? neon('#8fd0ff') : mat('#23262c', { rough: 0.6 });
   mesh(cyl(4.6, 4.9, 0.16, 40), mat('#5c5f62', { rough: 0.9, tex: 'stone' }), 0, 0.08, 0, g).receiveShadow = true;
   const ship = pivot(0, 1.55, 0, g);
@@ -1055,7 +1070,20 @@ function makeShipModel(repaired) {
     W('fin', [0.55, 0.3, -1.3, -2.9, 0.05], [1.15, 1.5, -2.7, -3.5, 0.02], hull);
     W('finedge', [0.55, 0.3, -1.2, -1.45, 0.03], [1.15, 1.52, -2.62, -2.8, 0.015], gold);
     mesh(geo('ship-pod', () => loftGeometry([[0.5, 0.06, 0.06, 0.06], [0.3, 0.24, 0.24, 0.24], [-1.2, 0.33, 0.33, 0.33], [-2.4, 0.27, 0.27, 0.27], [-2.5, 0.2, 0.2, 0.2]], 20)), dark, side * 1.12, -0.12, -0.9, ship);
-    mesh(cyl(0.2, 0.2, 0.05, 18), light, side * 1.12, -0.12, -3.38, ship).rotation.x = Math.PI / 2;
+    // Engine: a gold lip around a dark throat with light deep inside, ribs, and a nozzle of petals.
+    const px = side * 1.12, tor = (r, t, z, m) => mesh(geo(`ship-ring${r}-${t}`, () => new THREE.TorusGeometry(r, t, 8, 26)), m, px, -0.12, z, ship);
+    tor(0.235, 0.036, -0.6, gold); mesh(geo('ship-throat', () => new THREE.CylinderGeometry(0.2, 0.05, 0.34, 20, 1, true).rotateX(Math.PI / 2)), mat('#1b1e24', { rough: 0.8, side: D }), px, -0.12, -0.72, ship); mesh(geo('ship-core', () => new THREE.SphereGeometry(0.075, 12, 8)), light, px, -0.12, -0.78, ship);
+    for (const [z, r] of [[-1.3, 0.312], [-1.62, 0.326], [-1.94, 0.334]]) tor(r, 0.018, z, deep);
+    mesh(geo('ship-nozzle', () => new THREE.CylinderGeometry(0.29, 0.21, 0.42, 14, 1, true).rotateX(Math.PI / 2)), mat('#3a3128', { rough: 0.45, metal: 0.55, side: D }), px, -0.12, -3.42, ship);
+    mesh(cyl(0.2, 0.2, 0.05, 18), light, px, -0.12, -3.34, ship).rotation.x = Math.PI / 2;
+    mesh(geo('ship-strut', () => new THREE.BoxGeometry(0.62, 0.09, 0.9)), dark, side * 0.76, -0.12, -1.9, ship).rotation.z = side * 0.06;
+    // Light runs along the hull in one thin line, and out to the tips of the wings.
+    W('inlay', [0.885, 0.045, 0.6, -1.9, 0.02], [0.93, 0.045, 0.3, -1.7, 0.02], light);
+    W('vein', [1.0, 0.018, -0.28, -0.34, 0.03], [3.9, -0.385, 1.13, 1.09, 0.02], light);
+    if (repaired) glow(side < 0 ? '#ff5a4a' : '#6affa0', 0.55, side * 4.12, -0.42, 1.0, ship, 0.9);
+    // Underneath: pipes, vents and a skid bay.
+    mesh(geo('ship-pipe', () => new THREE.CylinderGeometry(0.035, 0.035, 3.2, 8).rotateX(Math.PI / 2)), gold, side * 0.3, -0.5, -0.5, ship); mesh(geo('ship-bay', () => new THREE.BoxGeometry(0.26, 0.05, 1.1)), deep, side * 0.46, -0.44, 0.5, ship);
+    for (let i = 0; i < 4; i++) mesh(geo('ship-vent', () => new THREE.BoxGeometry(0.34, 0.035, 0.07)), deep, side * 0.42, 0.415 - i * 0.004, -1.5 - i * 0.17, ship).rotation.z = -side * 0.34;
     if (repaired) glow('#7fc0ff', 1.5, side * 1.12, -0.12, -3.5, ship, 0.7);
     const leg = mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, 0.9, ship);
     leg.castShadow = true;
@@ -1298,7 +1326,9 @@ function decorPart(geometry, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
         side: THREE.DoubleSide, roughness: 0.78, vertexColors: true });
       // Both sides of a card use the crown's outward normal, so the back of a card is not dark.
       material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
-        THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')); leafLight(sh); };
+        THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+        // Leaves right in front of the eye thin out instead of filling the picture.
+        { float nd = length(vViewPosition); if (nd < 1.9 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.55, 1.9, nd)) discard; }`); leafLight(sh); };
       material.customProgramCacheKey = () => 'leafcard';
     }
     material = MAT_CACHE[key];

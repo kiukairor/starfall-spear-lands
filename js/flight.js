@@ -48,6 +48,16 @@ function airDome(look, rel) {
   return m;
 }
 
+// The fire behind an engine: a tongue of light that stretches with the throttle, white at the root, breaking up at the tip.
+const JET_GEO = () => geo('jet', () => { const g = new THREE.CylinderGeometry(0.06, 1, 1, 18, 8, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, -0.5); return g; }), JET_MATS = {};
+function jet(parent, x, y, z, r, color) {
+  const m = JET_MATS[color] || (JET_MATS[color] = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { T: SC_TIME, c: { value: new THREE.Color(color) }, uHill: HILL_UNIFORM },
+    vertexShader: HILL_GLSL + 'varying float vL; varying vec3 vN, vV; varying vec2 vQ; void main() { vL = -position.z; vQ = vec2(atan(position.y, position.x), position.z); vN = normalMatrix * normal; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); vec4 m = viewMatrix * w; vV = -m.xyz; gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'uniform float T; uniform vec3 c; varying float vL; varying vec3 vN, vV; varying vec2 vQ; ' + HZ_NOISE + ' void main() { float f = abs(dot(normalize(vN), normalize(vV))), n = n2(vec2(vQ.x * 2.0, vQ.y * 5.0 + T * 26.0)); float a = pow(1.0 - vL, 1.6) * (0.25 + 0.75 * f) * (0.55 + 0.75 * n) * (0.8 + 0.2 * sin(vL * 34.0 - T * 40.0)); gl_FragColor = vec4(mix(c, vec3(1.0), pow(1.0 - vL, 6.0) * 0.7) * a * 1.05, 1.0); }' }));
+  const j = new THREE.Mesh(JET_GEO(), m); j.position.set(x, y, z); j.scale.set(r, r, 1); j.frustumCulled = false; j.castShadow = false; parent.add(j);
+  return j;
+}
+
 // The air of a world seen from far away: a soft band outside its edge (out), or the haze that gathers just inside it.
 function limb(r, color, out) {
   return new THREE.Mesh(new THREE.SphereGeometry(r, 64, 40), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: out ? THREE.BackSide : THREE.FrontSide, uniforms: { c: { value: new THREE.Color(color).lerp(new THREE.Color('#dfe8ff'), 0.25) } },
@@ -136,7 +146,7 @@ function buildFlightScene(to) {
   ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = false; }); // legs up
   const flame = [];
   for (const side of [-1, 1]) {
-    const f = glow('#7ac8ff', 2.4, side * 0.95, 0, -3.5, ship, 0.9);
+    const f = glow('#7ac8ff', 2.4, side * 1.12, -0.12, -3.6, ship, 0.9); f.jet = jet(ship, side * 1.12, -0.12, -3.4, 0.27, '#4aa4ff');
     flame.push(f);
   }
   const holder = new THREE.Group();
@@ -240,7 +250,7 @@ function spawnFoes(F, n, behind) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(g, sculptMaterial('plate').clone()); m.material.onBeforeCompile = sculptMaterial('plate').onBeforeCompile; m.material.customProgramCacheKey = sculptMaterial('plate').customProgramCacheKey;
     m.scale.setScalar(1.7);
-    const fl = glow('#ff7a4a', 3.6, 0, -0.1, -1.7, m, 0.8);
+    const fl = glow('#ff7a4a', 3.6, 0, -0.1, -1.7, m, 0.8); jet(m, 0, -0.1, -1.55, 0.2, '#ff5a22').scale.z = 1.7;
     const e = { m, fl, hp: Math.round(58 * dial('hp')), r: 3.4, x: rand(-30, 30), y: behind ? rand(12, 22) : rand(-14, 20), z: behind ? -40 - i * 14 : 330 + i * 26, ph: rand(0, 9), slot: rand(50, 88), t: -i * 0.35, fire: rand(2, 4.5), run: rand(5, 11), vx: 0, vy: 0, hit: 0 };
     F.rel.add(m); F.foes.push(e);
   }
@@ -360,7 +370,7 @@ function updateFlight(dt) {
 
   F.ship.position.set(F.x, F.y, 0);
   F.ship.rotation.set(-F.vy * 0.013 + (launch ? -0.55 * (1 - easeIO(clamp(F.st / 5, 0, 1))) : 0) + ek * 0.12, F.vx * 0.006, -F.vx * 0.021 + Math.sin(F.t * 1.3) * 0.02);
-  for (const f of F.flame) f.scale.setScalar(2.1 + clamp((F.speed - 60) / 90, 0, 1.6) + Math.random() * 0.4);
+  for (const f of F.flame) { const k = clamp((F.speed - 40) / 150, 0.05, 1.3); f.scale.setScalar(1.9 + k * 1.1 + Math.random() * 0.3); f.jet.scale.set(0.27 + k * 0.05, 0.27 + k * 0.05, 1 + k * 5.5 + Math.random() * 0.5); }
 
   // The worlds and their air.
   const lk = launch ? clamp(F.st / LEG_SECS.launch, 0, 1) : 1, hk = lk * lk;

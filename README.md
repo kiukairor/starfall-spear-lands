@@ -8,7 +8,23 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.11. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.12. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.12
+
+- **Choose your challenge**: *Stargazer* (one enemy at a time, slow clear warnings, wounds that close by themselves, good for
+  children and new players), *Explorer* (the default) or *Starbreaker*. Change it any time in the pause menu. On every setting
+  the game now starts gently and gets harder from planet to planet, and falling costs little: you get up close by.
+- **The Harrow**: something very large walks over Haven on your first morning. It does not stay standing.
+- **A chapter in space**: five flights that tell one story, about a pilot called Magpie. Each has a goal and a weapon to win, and
+  the last one ends with a decision that changes the fight against Voss. What you miss comes back on a later trip.
+- **Take-off and landing without a cut**, up through the clouds with you at the controls.
+- **Hands that hold**: in first person your fingers close round every weapon, with a real sleeve behind them.
+- **For people who like to get good at it**: a riposte for each kind of weapon after a perfect dodge, bosses you can break, and
+  **Echoes**: standing stones where every beaten boss waits for a rematch at full strength.
+- **More real to look at**: photo-scanned plaster, rust, stone and planks on the buildings, new leaves, woven clothes, warmer lamps,
+  real engine fire, water that carries the sky.
+- **Every area has its own sound**: birds and doves over the ruins, singing ice, frogs, creaking scrap, crickets at night.
 
 ## New in v0.11
 
@@ -65,8 +81,8 @@ Space throws shells, E gets out.
   dialogue, objectives (talk, explore, collect, activate pylons, bosses), seven boss fights and side quests.
   A cyan beacon and arrow always point to your next objective, and the **Journal** (J) tells the story so far,
   where to go and how to do the current objective, and lets you replay conversations.
-- **Travel**: repair the starship Lumen, then use its star map to fly between planets. The trip is a short flight at the
-  controls of the ship: steer through an asteroid field, fly through gold stardust rings for credits, Shift to boost, Enter to skip.
+- **Travel**: repair the starship Lumen, then use its star map to fly between planets, at the controls of the ship: steer with
+  the mouse or WASD, hold the button or Space to fire, E for missiles, Shift to boost. Enter twice skips a flight; the story goes on.
 - **Weapons**: 27 weapons in 6 classes (spears, blades, twin blades, axes, hammers, guns) plus 5 gadgets.
   The **Arsenal** lists everything you don't own and where to get it; "Show me" puts a gold marker on
   the way to the right terminal, even on another planet.
@@ -115,7 +131,14 @@ Space throws shells, E gets out.
 | `js/render3d.js` | Three.js scene, sky, lakes, camera, effects and the 2D overlay |
 | `js/gfx.js` | Bloom, tone mapping, sky reflections, ground textures, grass, water, graphics quality |
 | `js/aim.js` | Mouse aiming, crosshair, shot spread |
-| `js/flight.js` | The space flight between planets |
+| `js/challenge.js` | The three difficulty settings and the curve over the planets |
+| `js/harrow.js` | The walker over Haven: how it moves, its scenes, its wreck |
+| `js/takeoff.js` | Take-off, and the cloud that joins ground and space |
+| `js/flight.js`, `js/space.js` | Flying the ship; the space chapter: story, goals, rewards, the choice |
+| `js/mastery.js` | Ripostes, breaking bosses, Echoes, the last fight |
+| `js/arms.js`, `js/viewmodel.js` | Weapon models; hands and sleeves in first person |
+| `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
+| `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
 | `js/bonus.js` | Bonus boxes, roulette and timed bonuses |
 | `js/kart.js` | Kart driving, drifting and shells |

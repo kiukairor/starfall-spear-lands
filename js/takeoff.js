@@ -32,11 +32,11 @@ function takeOff(planetId, go) {
     s.position.set(Math.cos(a) * r, py + Math.sin(a) * r * 0.7, pz + (rnd() - 0.5) * 20); s.userData.k = 0.45 + rnd() * 0.5; s.scale.setScalar(16 + rnd() * 34); clouds.add(s); sprites.push(s);
   }
   clouds.visible = false; R.scene.add(clouds);
-  const flames = [-1, 1].map(g => { const f = glow('#8fd4ff', 3, g * 1.12, -0.12, -3.9, ship, 0.95); return f; }), blast = glow('#bfe6ff', 9, 0, 0.4, 0, root, 0);
+  const flames = [-1, 1].map(g => { const f = glow('#8fd4ff', 3, g * 1.12, -0.12, -3.7, ship, 0.95); f.jet = jet(ship, g * 1.12, -0.12, -3.4, 0.27, '#4aa4ff'); return f; }), blast = glow('#bfe6ff', 9, 0, 0.4, 0, root, 0);
   const place = () => {
     ship.position.set(T.pos.x - sx, T.pos.y - hillAt(T.pos.x, T.pos.z), T.pos.z - sz).applyAxisAngle(TK.v.set(0, 1, 0), -root.rotation.y);
     ship.rotation.set(T.pitch, T.yaw - root.rotation.y, T.roll, 'YXZ');
-    for (const f of flames) f.scale.setScalar(2.4 + T.v * 0.016 + Math.random() * 0.5);
+    for (const f of flames) { f.scale.setScalar(2.2 + T.v * 0.01 + Math.random() * 0.4); f.jet.scale.set(0.29, 0.29, 0.3 + T.v * 0.036 + Math.random() * 0.4); }
   };
   const dust = n => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = rand(60, 200); puff(sx * PX + Math.cos(a) * d, sz * PX + Math.sin(a) * d, '#d8ccb8', 0.3); } };
   G.aboard = T; AIM.lastMove = -1e9; stopMusic(); G.hush = true;

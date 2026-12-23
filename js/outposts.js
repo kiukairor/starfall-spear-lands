@@ -156,7 +156,7 @@ makeTerminal = function (owned) {
   const holo = pivot(0, 2.9, 0, g); holo.visible = false; g.userData.holo = holo;
   return g;
 };
-makeGarage = function () { const g = new THREE.Group(); g.add(sculptedProp('shed')); return g; };
+makeGarage = function () { const g = new THREE.Group(); g.add(sculptedProp('shed')); mesh(box(3.52, 0.1, 3.22), scanMaterial('#8d867a', 'stone', 1.3, { roughness: 0.95 }), 0, 0.045, 0, g).receiveShadow = true; return g; };
 
 // Every outpost stands on its own planet's ground, among that planet's things.
 (function () {

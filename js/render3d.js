@@ -1173,7 +1173,7 @@ function overlayText(c, text, x, y, color, size = 13, display = false) {
 let questBox = null, questBoxAt = -9;
 function hudQuestBox() {
   const now = performance.now() / 1000;
-  if (!questBox || now - questBoxAt > 1) { questBoxAt = now; questBox = document.getElementById('hud-quest').getBoundingClientRect(); }
+  if (!questBox || now - questBoxAt > 1) { questBoxAt = now; const q = document.getElementById('hud-quest').getBoundingClientRect(), k = document.getElementById('hud-clock').getBoundingClientRect(); questBox = { left: q.left, bottom: Math.max(q.bottom, k.bottom) }; }
   return questBox;
 }
 
@@ -1221,13 +1221,14 @@ function renderOverlay() {
     overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? '#ffffff' : '#ffb0a8', 16);
   }
 
+  const target = G.prologue ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
     const np = npcPos(npc);
     if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
     const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);
     if (!s) continue;
     const ch = CHARACTERS[npc.id];
-    if (near(np.x / PX, np.y / PX, 20)) overlayText(c, ch.name, s.x, s.y, '#ffffff', 16);
+    if (ch.name !== aimed && near(np.x / PX, np.y / PX, 20)) overlayText(c, ch.name, s.x, s.y, '#ffffff', 16);
     const mk = npcMarker(npc.id);
     if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
   }
@@ -1278,8 +1279,7 @@ function renderOverlay() {
   }
 
   // Objective marker: label on the beacon, or an arrow at the screen edge.
-  const target = G.prologue ? null : questTarget();
-  if (target) {
+  if (target && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     if (!drawEdgeArrow(c, x, 1.5, z, `${target.label} · ${meters} m`)) {

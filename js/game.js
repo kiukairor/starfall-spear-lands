@@ -1716,12 +1716,12 @@ function frame(ts) {
   if (G.title || G.flight || G.cine || !G.running || G.paused) sculptNext(7); else if (BODY_QUEUE.length) sculptNext(3);
   if (G.title) {
     renderTitle(dt);
-    updateMusic(dt);
+    updateMusic(dt); updateNature(dt);
   } else if (G.running && G.flight) {
     if (!G.paused) updateFlight(dt);
     renderFlight();
     updatePauseButton();
-    updateMusic(dt);
+    updateMusic(dt); updateNature(dt);
   } else if (G.running) {
     const frozen = G.paused || G.dialogue || G.warping;
     if (!frozen) {
@@ -1732,7 +1732,7 @@ function frame(ts) {
     }
     render3d(frozen ? 0 : gameScale(dt));
     updateHud();
-    updateMusic(dt);
+    updateMusic(dt); updateNature(dt);
   }
   requestAnimationFrame(frame);
 }

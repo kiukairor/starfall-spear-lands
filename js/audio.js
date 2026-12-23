@@ -29,13 +29,12 @@ function audioCtx() {
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
   const rev = ctx.createConvolver(), wet = ctx.createGain(), tone1 = ctx.createBiquadFilter();
   rev.buffer = ir; wet.gain.value = 0.16; tone1.type = 'lowpass'; tone1.frequency.value = 3800;
-  AUDIO.sfxGain.connect(rev); AUDIO.musicGain.connect(rev);
+  AUDIO.rev = rev; AUDIO.sfxGain.connect(rev); AUDIO.musicGain.connect(rev);
   rev.connect(tone1).connect(wet).connect(AUDIO.master);
   const len = ctx.sampleRate;
   AUDIO.noise = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = AUDIO.noise.getChannelData(0);
   for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-  startWind(ctx);
   return ctx;
 }
 
@@ -103,18 +102,6 @@ function sample(name, vol, rate = 1, when = 0) {
   src.start(ctx.currentTime + when);
 }
 const oneOf = (...names) => names[Math.floor(Math.random() * names.length)];
-
-// Wind over open ground, swelling slowly; quieter in menus and fights.
-function startWind(ctx) {
-  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
-  src.buffer = AUDIO.noise; src.loop = true;
-  f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = 0.8;
-  g.gain.value = 0.035;
-  lfo.frequency.value = 0.09; depth.gain.value = 0.02;
-  lfo.connect(depth).connect(g.gain);
-  src.connect(f).connect(g).connect(AUDIO.master);
-  src.start(); lfo.start();
-}
 
 // Layers of a hit: recorded crack on top, a pitched body, and a low thump for weight.
 const SFX = {

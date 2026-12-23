@@ -212,9 +212,9 @@ function tintShip(m, color, glowCol) {
 }
 function spawnRival(F, L) {
   const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, '#7a3148'); m.scale.setScalar(2.5);
-  const fl = glow('#ff4a72', 4.4, 0, -0.1, -1.7, m, 0.95), hp = Math.round(L.hp * dial('hp') * 1.15);
+  const fl = glow('#ff4a72', 4.4, 0, -0.1, -1.7, m, 0.95), jt = jet(m, 0, -0.1, -1.55, 0.22, '#ff2a5a'), hp = Math.round(L.hp * dial('hp') * 1.15);
   const e = { m, fl, rival: true, name: 'Magpie', hp, maxHp: hp, r: 4.6, x: 46, y: 16, z: -60, ph: 2, slot: 74, t: 0, fire: 3.5, run: 9, vx: 0, vy: 0, hit: 0, roll: 0 };
-  F.rel.add(m); F.foes.push(e); F.rival = e;
+  jt.scale.z = 2.6; F.rel.add(m); F.foes.push(e); F.rival = e;
   for (let i = 0; i < (L.wing || 0); i++) spawnFoes(F, 1, true);
   sfx('roar', 0.6);
 }
@@ -259,7 +259,7 @@ function spawnJammers(F, n) {
 function spawnAllies(F, n, sera) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(buildSculpt('fighter').geometry); tintShip(m, sera ? '#7a3148' : ['#9fc0e8', '#e8d8b0', '#a8d8b0', '#e8a888'][i % 4]); m.scale.setScalar(sera ? 2.1 : 1.8);
-    const fl = glow(sera ? '#ff6f8f' : '#7ac8ff', 3.8, 0, -0.1, -1.7, m, 0.85), s = i % 2 ? 1 : -1;
+    const fl = glow(sera ? '#ff6f8f' : '#7ac8ff', 3.8, 0, -0.1, -1.7, m, 0.85), s = i % 2 ? 1 : -1; jet(m, 0, -0.1, -1.55, 0.2, sera ? '#ff4a7a' : '#4aa4ff').scale.z = sera ? 2.4 : 1.8;
     F.rel.add(m);
     F.allies.push({ m, fl, sera, x: s * (30 + i * 6), y: 14 + i * 3, z: -70 - i * 16, ph: i * 1.7, side: s, slot: 34 + i * 13, fire: 1 + i * 0.4, burst: 0, t: 0 });
   }

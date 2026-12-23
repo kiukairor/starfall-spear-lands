@@ -510,6 +510,6 @@ body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6
 #flight-clock > div { width: min(220px, 40vw); height: 4px; margin: 0 auto; background: rgba(6, 9, 16, 0.55); } #flight-clock i { display: block; height: 100%; width: 100%; background: rgba(230, 240, 250, 0.8); }
 #flight-clock span { display: block; font-size: 17px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px #000; min-height: 20px; } #flight-clock.late i { background: #ff7a5a; } #flight-clock.late span { color: #ffb09a; }
 /* The first flight shows the two things that matter. */
-#flight-teach { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; gap: 38px; opacity: 0; } #flight-teach.on { opacity: 1; }
+#flight-teach { position: absolute; left: 0; right: 0; bottom: 92px; display: flex; justify-content: center; gap: 38px; opacity: 0; } #flight-teach.on { opacity: 1; }
 #flight-teach span { padding: 12px 20px; background: rgba(6, 10, 18, 0.72); color: rgba(235, 243, 250, 0.85); font-size: 18px; } #flight-teach b { display: block; margin-top: 6px; font-size: 27px; color: #fff; line-height: 1; }
 #flight-teach kbd { font: 700 18px 'Barlow Semi Condensed', sans-serif; color: var(--gold); }
