@@ -202,7 +202,7 @@ function updateViewModel(p, w) {
   const bx = Math.sin(ph) * 0.016 * run + VM.sway[0] * 0.5, by = -Math.abs(Math.cos(ph)) * 0.017 * run + Math.sin(G.time * 1.7) * 0.0028 + VM.sway[1] * 0.4 - (1 - VM.up) * 0.42 - VM.run * 0.1;
   const A = VM_POSE[cls], Z = VM_AIM[cls];
   for (let j = 0; j < 6; j++) VM_B[j] = A[j] + (Z[j] - A[j]) * VM.aim;
-  VM_B[1] -= (VM.model.userData.over || 0) * VM.aim; // a scope would stand in the way: look over it
+  VM_B[1] -= (VM.model.userData.over || 0) * VM.aim; VM_B[2] += (VM.model.userData.ahead || 0) * VM.aim; // a scope would stand in the way: look over it
   let K = VM_B;
   const put = (g, k) => { vA.set(k[0] + bx, k[1] + by, -k[2]); vB.set(k[3] + VM.sway[0] * 2.2, k[4] + VM.sway[1] * 2 + Math.cos(ph * 2) * 0.012 * run, -k[5]).normalize(); };
   const P = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3();

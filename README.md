@@ -2,7 +2,7 @@
 
 A 3D sci-fi action game in the browser. Wake an Ancient starship AI, fly between six planets, find the
 five Star Keys and stop Admiral Kael Voss and the Void Syndicate. Fight with spears, blades, hammers and
-guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and win bonuses from ❓ boxes.
+guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and win bonuses from supply cells.
 
 ## Play
 
@@ -89,7 +89,7 @@ Space throws shells, E gets out.
 - **Grab weapons**: press G next to an armed enemy to disarm them. It always works on enemies below half
   health, stunned, frozen in time or facing away. Their weapon hits their own kind 50% harder, wears out
   after a number of hits, and G throws it for a big final hit. Armed enemies sometimes drop their weapon.
-- **Bonus boxes** ❓ in every sector spin a roulette: Time Freeze (everything stops but you), Overdrive
+- **Supply cells** in every sector spin a roulette: Time Freeze (everything stops but you), Overdrive
   (double damage), Star Power (invincible, touching enemies hurts them), Credit Magnet, Full Repair, or a kart.
 - **Kart mode**: drive a hover-kart from any outpost garage (or win one), ram enemies, drift for turbos and
   throw green (bouncing) and red (homing) shells. Boxes give shells while you drive.
@@ -140,7 +140,7 @@ Space throws shells, E gets out.
 | `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
 | `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
-| `js/bonus.js` | Bonus boxes, roulette and timed bonuses |
+| `js/bonus.js` | Supply cells, roulette and timed bonuses |
 | `js/kart.js` | Kart driving, drifting and shells |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
 | `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the music sequencer |

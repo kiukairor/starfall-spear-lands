@@ -221,7 +221,7 @@ function gunParts(g, w, add, M) {
   // The part the other hand holds.
   const f0 = 0.17, f1 = Math.min(len - 0.1, K === 'smg' ? 0.34 : 0.42), fm = K === 'launcher' ? dark : wrap;
   u.fore = (f0 + f1) / 2; u.foreY = K === 'launcher' ? 0.05 : z - 0.012;
-  if (K === 'launcher') { tube(f0, f1, 0.034, wrap, 0, 0.045); tube(len - 0.1, len + 0.01, 0.064, dark); tube(0.13, 0.18, 0.066, dark); for (let i = 0; i < 3; i++) add(plateShape(0.02, 0.05, 0.012, 0.003), lit, 0, -0.3 - i * 0.11, z + 0.055); glow(w.color, 0.4, 0, -len, z, g, 0.5); }
+  if (K === 'launcher') { u.over = 0.055; u.ahead = 0.16; tube(f0, f1, 0.034, wrap, 0, 0.045); tube(len - 0.1, len + 0.01, 0.064, dark); tube(0.13, 0.18, 0.066, dark); for (let i = 0; i < 3; i++) add(plateShape(0.02, 0.05, 0.012, 0.003), lit, 0, -0.3 - i * 0.11, z + 0.055); glow(w.color, 0.4, 0, -len, z, g, 0.5); }
   else add(plateShape(0.05, f1 - f0, 0.05, 0.016), fm, 0, -u.fore, z - 0.012);
   // Sight rail, sights and light cells.
   add(plateShape(0.016, 0.24, 0.01, 0.003), dark, 0, -0.03, z + 0.047); for (let i = 0; i < 8; i++) add(plateShape(0.02, 0.012, 0.006, 0.002), dark, 0, 0.07 - i * 0.028, z + 0.053);
