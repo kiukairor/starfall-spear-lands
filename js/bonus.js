@@ -152,7 +152,7 @@ function bonusRows() {
   }
   if (G.kart) {
     const k = G.kart;
-    rows.push(['#ff4adf', `🏎️ Kart${k.t < 900 ? ` · ${Math.ceil(k.t)}s` : ''} · ${k.stones.map(s => (s === 'hunter' ? '♨️' : '🪨')).join('') || 'no skip-stones'} · ${K('e')} to get out`]);
+    if (k.skiff) rows.push(['#7cc8ff', `The Captain's skiff · ${K(' ')} horn · ${K('shift')} hurry · ${K('e')} to get out`]); else rows.push(['#ff4adf', `🏎️ Kart${k.t < 900 ? ` · ${Math.ceil(k.t)}s` : ''} · ${k.stones.map(s => (s === 'hunter' ? '♨️' : '🪨')).join('') || 'no skip-stones'} · ${K('e')} to get out`]);
   }
   return rows;
 }

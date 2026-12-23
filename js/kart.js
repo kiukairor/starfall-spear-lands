@@ -13,17 +13,19 @@ function garagePos() {
 }
 
 // duration: seconds (Infinity for a garage kart). Garage karts come with three grey skip-stones.
-function startKart(duration = Infinity, fromGarage = false) {
+function startKart(duration = Infinity, fromGarage = false, quiet = false) {
   const p = G.player;
   if (G.grabbed) dropGrabbed();
   G.kart = { speed: 0, heading: p.angle, t: duration, stones: fromGarage ? ['plain', 'plain', 'plain'] : ['plain'], boostT: 0, drift: 0, garage: fromGarage, wheel: 0 };
   p.atkT = -1;
   burst(p.x, p.y, '#ff4adf', 16, 0.5);
   sfx('engine');
+  if (quiet) return;
   toast(`🏎️ W/S to drive, A/D to steer, hold Shift to drift, SPACE throws skip-stones, ${K('e')} gets out`, '#ff8ae8');
 }
 
 function exitKart(reason) {
+  if (G.kart && G.kart.skiff) { leaveSkiff(); return; }
   const p = G.player;
   burst(p.x, p.y, '#ff4adf', 16, 0.5);
   if (reason === 'time') toast('🏎️ The kart ran out of power', '#ff8ae8');
@@ -58,9 +60,9 @@ function updateKart(dt) {
   else if (throttle < 0) k.speed -= (k.speed > 0 ? KART.brake : KART.accel * 0.6) * dt;
   else k.speed *= Math.pow(0.35, dt);
   const zone = zoneAt(p.x, p.y);
-  let max = k.boostT > 0 ? KART.boostSpeed : KART.maxSpeed;
+  let max = k.skiff ? (k.boostT > 0 ? SKIFF.boost : SKIFF.max) : k.boostT > 0 ? KART.boostSpeed : KART.maxSpeed;
   if (bonusActive('comet')) max *= 1.15;
-  if (waterDepthAt(p.x, p.y, zone) > 0) max *= 0.85; // it hovers over water, but drags a little
+  if (!k.skiff && waterDepthAt(p.x, p.y, zone) > 0) max *= 0.85; // it hovers over water, but drags a little
   k.boostT -= dt;
   if (k.boostT > 0) k.speed = Math.max(k.speed, KART.boostSpeed * 0.95);
   k.speed = clamp(k.speed, -KART.reverse, max);
@@ -127,6 +129,7 @@ function updateKart(dt) {
 
 function throwStone() {
   const k = G.kart, p = G.player;
+  if (k.skiff) { chime(); return; } // it has a horn, and the horn is polite
   if (!k.stones.length) { toast('No skip-stones left: drive through a ribbon crate', '#ff8ae8'); sfx('ui'); return; }
   const color = k.stones.shift();
   const speed = KART.stoneSpeed + Math.max(0, k.speed);

@@ -1690,7 +1690,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepDragon(dt);
+  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepDragon(dt); stepSkiff(dt);
   updatePrologue(dt);
   storyUpdate(dt);
   if (!frozen) {

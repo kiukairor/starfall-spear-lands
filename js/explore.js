@@ -475,7 +475,7 @@ function restSpot() {
 
 function makePlaceModel(q) {
   const g = new THREE.Group(), planet = G.planet.id, D = DECOR_DEFS;
-  const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kind]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
+  const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
   const stone = scanMaterial(shadeHex(ROCK_COL[planet], 0.05), 'stone', 2.2, { roughness: 0.95 }), dark = scanMaterial(shadeHex(ROCK_COL[planet], -0.28), 'stone', 1.6, { roughness: 0.9 });
   if (q.id === 'g_ledge') { // ice, grown into pipes by the wind, tall in the middle
     const ice = new THREE.MeshStandardMaterial({ color: '#9fd4ea', roughness: 0.12, metalness: 0, emissive: '#1c5a80', emissiveIntensity: 0.35, flatShading: true }), pipes = new THREE.Group(), rnd = seededRandom(11);

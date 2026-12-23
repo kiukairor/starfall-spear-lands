@@ -63,7 +63,7 @@ function fewerParts(parts) {
   for (const p of parts) {
     const m = p.material, plain = m.isMeshStandardMaterial && !p.inst && !m.transparent && !(m.normalMap && p.shade === 'none') && !m.roughnessMap;
     if (!plain) { out.push(p); continue; }
-    const k = [m.map && m.map.uuid, m.side, m.alphaTest, m.metalness > 0.4, !!p.leaves, Object.keys(p.geometry.attributes).filter(q => q !== 'color').sort().join()].join('|');
+    const k = [m.map && m.map.uuid, m.userData.scan && m.userData.scan.join(), m.side, m.alphaTest, m.metalness > 0.4, !!p.leaves, Object.keys(p.geometry.attributes).filter(q => q !== 'color').sort().join()].join('|');
     if (by.has(k)) by.get(k).push(p); else { by.set(k, [p]); out.push(by.get(k)); }
   }
   return out.map(q => {

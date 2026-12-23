@@ -306,6 +306,7 @@ function fillZone(z, rnd) {
         const u = x / M, v = y / M, gx = landD(u + 0.6, v) - landD(u - 0.6, v), gy = landD(u, v + 0.6) - landD(u, v - 0.6), l = Math.hypot(gx, gy), k = Math.max(0, d - solid * 0.3);
         if (l > 0.02) { x += gx / l * k; y += gy / l * k; }
       }
+      if (z.outpost && dist(x, y, z.cx + GARAGE_OFFSET.x + 130, z.cy + GARAGE_OFFSET.y + 140) < solid + 125) { rnd(); rnd(); continue; } // the way out of the kart shed
       solidAt(x, y, solid, !!def.tall);
     } else if (crowded(x, y, 10)) continue;
     put(x, y, kind, size);
@@ -610,7 +611,7 @@ function buildDecor() {
   for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
   R.decor = [];
   const by = {};
-  for (const z of G.zones) for (const d of z.decorItems) (by[d.kind] = by[d.kind] || []).push(d);
+  for (const z of G.zones) for (const d of z.decorItems) { const k = kitKind(d.kind, d.x, d.y); (by[k] = by[k] || []).push(d); }
   if (by.rock && DECOR_DEFS.rock_far) by.rock_far = by.rock;
   for (const kind in by) {
     const def = DECOR_DEFS[kind], items = by[kind], n = items.length, far = kind === 'rock' && DECOR_DEFS.rock_far ? 14 : kind === 'rock_far' ? 95 : DECOR_FAR[kind] || 85;
@@ -795,7 +796,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewChair();
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewChair(); viewSkiff(R.dt || 0);
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass) {

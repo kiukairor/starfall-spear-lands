@@ -683,6 +683,7 @@ function syncKart(u) {
     if (R.kart) R.kart.visible = false;
     return;
   }
+  if (k.skiff) { syncSkiff(u); return; }
   if (!R.kart) {
     R.kart = makeKartModel(G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c');
     R.scene.add(R.kart);

@@ -101,14 +101,14 @@ void main() {
   // The other place is a real one: a picture all the way round, taken there.
   float edgeIn = smoothstep(0.0, -0.16, d); vec2 uv = vec2(fract((az - az0) / 6.2831853 + 0.5), clamp((te + 0.45) / 1.3, 0.004, 0.996)); uv += (vec2(n2(vec2(uv.y * 60.0, T * 0.7)), n2(vec2(uv.x * 260.0, T * 0.9))) - 0.5) * vec2(0.0012, 0.004) * (1.0 - edgeIn);
   vec3 pic = texture2D(pano, uv).rgb; pic = pow(pic, vec3(2.2)); pic = pic * (0.92 + 0.9 * pic) * 1.12; col = mix(col, pic, ready);
-  if (snow > 0.5) for (int i = 0; i < 3; i++) { float s = 40.0 + float(i) * 26.0; vec2 g = vec2(az * s * 0.8 + T * (0.5 - float(i) * 0.3), te * s + T * (3.4 + float(i))), c = floor(g); float h = h1(c.x * 7.3 + c.y * 31.7 + float(i)); col += vec3(0.75, 0.82, 0.95) * smoothstep(0.13, 0.03, length(fract(g) - vec2(0.3 + 0.4 * h, 0.5))) * step(0.62, h) * 0.6; }
+  if (snow > 0.5) for (int i = 0; i < 3; i++) { float s = 40.0 + float(i) * 26.0; vec2 g = vec2(az * s * 0.8 + T * (0.5 - float(i) * 0.3), te * s + T * (3.4 + float(i))), c = floor(g); float h = h1(c + float(i) * 17.0); col += vec3(0.75, 0.82, 0.95) * smoothstep(0.13, 0.03, length(fract(g) - vec2(0.3 + 0.4 * h, 0.5))) * step(0.62, h) * 0.6; }
   vec3 rim = mix(vec3(1.0, 0.62, 0.72), vec3(0.62, 1.0, 0.86), 0.5 + 0.5 * sin(vP.y * 2.6 + T * 0.8 + o * 9.0));
   float line = exp(-abs(d) * 85.0) * 2.6, halo = (exp(-o * 13.0) * 0.55 + exp(-o * 3.6) * 0.10) * (0.85 + 0.15 * sin(T * 3.1 + vP.y * 4.0));
   float edge = smoothstep(1.0, 0.8, abs(v)) * smoothstep(1.5, 0.9, abs(vP.x)); col += rim * exp(d * 16.0) * 0.5 * step(d, 0.0) + vec3(1.0, 0.95, 0.85) * vein;
   gl_FragColor = vec4((col * inside + (1.0 - inside) * rim * halo + vec3(1.0, 0.95, 0.9) * line) * edge, inside * edge);
 }`;
 // What lies on the other side: top of the sky, horizon, sun, land (until the picture is there), then which world, which way the picture is turned, and whether it snows there.
-const CRACK_VIEW = { glacius: ['#3a78c8', '#ffd9a0', '#fff0c8', '#4a6a34', 'haven', 0, 0], haven: ['#16307a', '#a8b8e8', '#ffb880', '#c8d8ee', 'glacius', 0, 1], verdant: ['#2a5cb0', '#c8d4f0', '#ffc890', '#8a9ac0', 'glacius', 0, 1], kesh: ['#1a1636', '#5a4a8a', '#e8e0ff', '#1c1830', 'nocturne', 0, 0], nocturne: ['#4a90d8', '#ffe8b8', '#fff4d0', '#c89a5a', 'kesh', 0, 0] };
+const CRACK_VIEW = { glacius: ['#3a78c8', '#ffd9a0', '#fff0c8', '#4a6a34', 'haven', -2.39, 0], haven: ['#16307a', '#a8b8e8', '#ffb880', '#c8d8ee', 'glacius', 1.57, 1], verdant: ['#2a5cb0', '#c8d4f0', '#ffc890', '#8a9ac0', 'glacius', -0.2, 1], kesh: ['#1a1636', '#5a4a8a', '#e8e0ff', '#1c1830', 'nocturne', -2.5, 0], nocturne: ['#4a90d8', '#ffe8b8', '#fff4d0', '#c89a5a', 'kesh', -1.88, 0] };
 const PANO = {}; // world: texture, asked for when a crack is about to be seen
 function panoOf(world, then) {
   const P = PANO[world] || (PANO[world] = { tex: null, wait: [] }); if (P.tex) return then(P.tex); P.wait.push(then); if (P.asked || !window.SF_ASSETS || !SF_ASSETS['pano_' + world]) return; P.asked = true;
@@ -137,6 +137,7 @@ function setOdd() {
   ODD.world = R.world; ODD.planet = G.planet.id; ODD.visit = 0; ODD.land = 0; ODD.hold = ''; ODD.used = null; ODD.spotOf = ''; ODD.marks = []; ODD.crack = null; ODD.busy = 0; ODD.greeted = false;
   if (!RIFTS[G.planet.id] && !CRACK_VIEW[G.planet.id]) return;
   const c = crackSpot(), m = ODD.crack = crackMesh(G.planet.id, 1.45, false); m.position.set(c.x, terrainY(c.x, c.z) + 1.55, c.z); m.visible = false; R.world.add(m);
+  if (G.planet.id !== 'glacius') { const s = shipPos(); m.material.uniforms.az0.value = Math.atan2(c.x - s.x / PX, c.z - s.y / PX) - CRACK_VIEW[G.planet.id][5]; } // the best of the view is the first you see, walking up from the ship
   ODD.pool = glow('#ffd8d0', 3.4, c.x, 0.15, c.z, R.world, 0); m.userData.w = CRACK_W[crackWidth(G.planet.id)];
   for (const q of RIFTS[G.planet.id] || []) { const k = crackMesh(G.planet.id, 1.1, true); k.position.set(q.x, terrainY(q.x, q.z) + 0.07, q.z); k.rotation.set(-Math.PI / 2, 0, 0.7); k.material.uniforms.W.value = 0.05; k.visible = false; R.world.add(k); ODD.marks.push([q, k]); }
 }

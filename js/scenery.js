@@ -30,7 +30,7 @@ const imageFromAsset = key => new Promise(resolve => {
   const img = new Image();
   img.onload = () => resolve(img);
   img.onerror = () => resolve(null);
-  img.src = 'data:image/jpeg;base64,' + SF_ASSETS[key];
+  img.src = `data:image/${SF_ASSETS[key].startsWith('UklGR') ? 'webp' : 'jpeg'};base64,` + SF_ASSETS[key];
 });
 
 // A tiny stand-in image until the photo is decoded: neutral grey, or a flat normal.
