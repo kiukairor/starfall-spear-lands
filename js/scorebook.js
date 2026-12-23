@@ -80,7 +80,7 @@ const Passage = {
   timp(pat, o) { const { v = 0.6, rate = 0.5 } = o, p = pat.replace(/\s/g, ''); for (let k = 0, b = 0; b < this.len - 1e-6; k++, b = k * rate) { const x = p[k % p.length]; if (x !== '.' && this.inside(b, o)) { const c = this.chordAt(b); this.B.put('timpani', o, this.from + b, rate, above(c.bass, 43), this.vol(v, b) * (x === 'x' ? 1 : 0.55)); } } return this; },
   hit(i, b, o = {}) { this.B.put(i, Object.assign({ fixed: o.n === undefined }, o), this.from + b, o.d || 1, o.n || 60, o.v || 0.6); return this; },
   // Up to a peak at beat b: cymbal and drum roll over `d` beats.
-  rise(b, d, v = 0.7, lay = 0) { this.B.put('timproll', { lay }, this.from + b - d, d, 50, 0.04, v); this.B.ev[lay].push({ p: this.B.part('cymswell', { lay }), b: Math.max(0, this.from + b - 2.9 * this.B.bpm / 60), d: 4, n: 60, v: v * 0.9 }); return this; },
+  rise(b, d, v = 0.7, lay = 0) { this.B.put('timproll', { lay }, this.from + b - d, d, above(this.chordAt(b - 0.1).root, 43), 0.04, v); this.B.ev[lay].push({ p: this.B.part('cymswell', { lay }), b: Math.max(0, this.from + b - 2.9 * this.B.bpm / 60), d: 4, n: 60, v: v * 0.9 }); return this; },
   // The two upper layers for any passage: tension on the low strings, then the fight on top of it.
   battle({ kit = 'x..x..x.x..x..x.', ost = 'cellispic', olo = 45, hit = 'X.....X.....X...', v = 1, anvil, dar } = {}) {
     const n = this.len / 4;

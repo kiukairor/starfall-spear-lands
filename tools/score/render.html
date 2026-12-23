@@ -24,6 +24,8 @@ const JOBS = {
   piece: (name, level = 0, secs) => { const tr = name === 'night' ? 0 : undefined, p = scorePiece(name, tr), len = secs || p.beats * 60 / p.bpm + 5; return bench(len, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.start(p, { at: 0.2, level }); } E.tick(0.9); }); },
   // Twelve strokes of each instrument, one every half second, to compare written and heard times.
   strokes: names => { const p = new Sheet({ bpm: 120 }); names.forEach(n => p.sec(3, 'Dm', s => { for (let b = 0; b < 12; b++) s.hit(n, b, PLAYERS[n] && SCORE.bank[n].notes.length > 2 ? { n: 62, v: 0.8, d: 0.4 } : { v: 0.8, d: 0.4 }); })); const q = p.done('strokes'); return bench(names.length * 6 + 2, t => { const E = scoreEngine(); if (!t) { E.wet.gain.value = 0; E.start(q, { at: 0.2 }); } E.tick(0.9); }); },
+  // One held note of 14 seconds per looped instrument, dry: a bad loop shows up as a wobble that returns every few seconds.
+  held: names => { const p = new Sheet({ bpm: 60 }); names.forEach(n => p.sec(4, 'Dm', s => s.hit(n, 0, { n: Math.round(SCORE.bank[n].notes[Math.floor(SCORE.bank[n].notes.length / 2)].root) + 1, v: 0.6, d: 14 }))); const q = p.done('held'); return bench(names.length * 16 + 2, t => { const E = scoreEngine(); if (!t) { E.wet.gain.value = 0; E.start(q, { at: 0.2 }); } E.tick(0.9); }); },
   synth: (key, secs = 40) => bench(secs, t => { if (!t) playTrack(key); musicTick(); }, { step: 0.12 }),
   sfx: names => bench(names.length * 2.5 + 1, t => { names.forEach((n, i) => { if (Math.abs(t - (0.5 + i * 2.5)) < 0.01) SFX[n](1); }); }),
   // The game's own logic, driven by a script of [time, function body].
