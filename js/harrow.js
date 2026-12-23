@@ -222,13 +222,16 @@ function harrowMorning(done) {
   H.ring = undefined; H.eye = null; H.lampSet = false; H.lampOn = 1; H.mode = 'walk'; H.speed = HARROW.speed; standHarrow(H, hx - dx * 134, hz - dz * 134, way); H.goal = { x: hx + dx * 260, z: hz + dz * 260 }; H.wait = 0.4; H.then = h => patrolHarrow(h, null);
   const face = Math.atan2(-dz, -dx); p.angle = face; p.aimT = 0;
   const ahead = (d, s = 0) => [hx + dx * d - dz * s, hz + dz * d + dx * s];
+  // Where the camera kneels while the foot comes down: the first place that has no house or tree in front of it.
+  const clear = ([d, s, k]) => { const [x, z] = ahead(d, s), [a, b] = ahead(-6, 9 * k); for (let i = 0; i < 15; i++) if (blockedAt((x + (a - x) * i / 18) * PX, (z + (b - z) * i / 18) * PX, i < 5 ? 60 : 24)) return false; return true; };
+  const kneel = [[9, -4.5, 1], [9, 4.5, -1], [7, -2.5, 1], [7, 2.5, -1], [11, -2, 1], [11, 2, -1], [5, -6, 1], [5, 6, -1], [4, 0.5, 1], [4, -0.5, -1], [2.6, 1.4, 1], [2.6, -1.4, -1]], spot = kneel.find(clear) || kneel[8];
   const dawn = (t, dt) => { G.clock = Math.min(G.clock + dt * 0.62, 239.5); };
   playCine([
     // Behind the hero, close to the grass. Nothing but wind, and a shape that is too big to be a shape.
     { dur: 6.2, fov: 52, at: (t, pos, look) => { const [x, z] = ahead(4.4 + t * 0.5, 1.25); pos.set(x, y0 + 0.75, z); look.set(hx - dx * 40, y0 + 9 + bez(t) * 15, hz - dz * 40); } },
     // A foot. The ground jumps.
-    { dur: 4.4, fov: 58, start: () => { const [x, z] = ahead(-9, 15); H.aim = new THREE.Vector3(x, 0, z); H.wait = 0; for (const L of H.legs) if (L.k < 1) { L.k = 1; L.foot.copy(L.to); } H.next = 0; },
-      at: (t, pos, look) => { const [x, z] = ahead(9, -4.5), [a, b] = ahead(-6, 9), k = bez(clamp((t - 0.3) * 1.6, 0, 1)); pos.set(x, y0 + 1.5, z); look.set(a, y0 + 13 - k * 7.5, b); } },
+    { dur: 4.4, fov: 58, start: () => { const [x, z] = ahead(-9, 15 * spot[2]); H.aim = new THREE.Vector3(x, 0, z); H.wait = 0; for (const L of H.legs) if (L.k < 1) { L.k = 1; L.foot.copy(L.to); } H.next = 0; },
+      at: (t, pos, look) => { const [x, z] = ahead(spot[0], spot[1]), [a, b] = ahead(-6, 9 * spot[2]), k = bez(clamp((t - 0.3) * 1.6, 0, 1)); pos.set(x, y0 + 1.5, z); look.set(a, y0 + 13 - k * 7.5, b); } },
     // From its own back: railings a person could lean on, and a whole colony between its legs.
     { dur: 5.2, fov: 52, cap: 'The Harrow. It walks from world to world, and it digs.', start: () => { H.eye = new THREE.Vector3(hx, 0, hz); },
       at: (t, pos, look) => { const m = hv[2].set(25 - t * 5, 25 - t * 3, -44 + t * 9).applyMatrix4(H.body.matrixWorld); pos.copy(m); hv[3].set(-3, -4, 12).applyMatrix4(H.body.matrixWorld); look.copy(hv[3]).lerp(hv[2].set(hx, 0, hz), 0.35 + 0.15 * t); } },

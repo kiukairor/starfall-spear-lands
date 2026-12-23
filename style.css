@@ -40,6 +40,7 @@ body.aiming #game { cursor: none; }
 }
 #hurt-flash.show { animation: hurt 0.45s ease-out; }
 @keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
+body.cine #hurt-flash { display: none; }
 
 .hidden { display: none !important; }
 

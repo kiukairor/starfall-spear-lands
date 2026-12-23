@@ -270,7 +270,7 @@ function wantedScore() {
 // Called every frame by updateMusic. Cheap: it only compares, the notes are written by the timer above.
 function updateScore(dt) {
   const E = scoreEngine(); if (!E) return;
-  E.cap = GFX.quality === 'low' ? 26 : GFX.quality === 'high' ? 44 : 36; // fewer instruments on a computer that is having a hard time
+  E.cap = GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? 44 : 36; // fewer instruments on a computer that is having a hard time
   SCORE.time += dt; const now = AUDIO.ctx.currentTime;
   const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? 0.75 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
   if (SCORE.clock !== SCORE.clockSet) { SCORE.clockSet = SCORE.clock; E.clock(SCORE.clock); }

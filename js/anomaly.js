@@ -68,7 +68,7 @@ const RIFTS = {
     { id: 'h_pond', x: 27.2, z: 47.4, needs: 'cold', name: 'The Dry Shelf', hint: 'There is something on the bottom of this pond. If only it would hold still.', verb: 'freeze the pond', color: '#bfeaff', gain: 120, text: 'The whole pond stops with a crack. Under it, on a shelf of clay: a purse, and a wrench with a T scratched on it.', flag: 'wrench' },
     { id: 'h_stone', x: 34.6, z: 55.4, needs: 'newer', name: 'The Stone Hums Back', hint: 'The stone is humming four notes, over and over, as if it waits for something to hum with it.', verb: 'hold it to the stone', color: '#ffe0b0', gain: 80, text: 'It answers the hum in your hand. You have heard those four notes before, on your first morning.', tune: true },
   ],
-  verdant: [{ id: 'v_fire', x: 100, z: 25, needs: 'light', name: 'The Firefly Tree', hint: 'The fireflies come close, look at your hands, and leave again. They want a light worth following.', verb: 'hold up your light', color: '#c8ffb0', gain: 260, text: 'They take the colour of your blade and dance it once around the tree. Where they settle, there is a nest of shiny things. Fireflies collect too.' }],
+  verdant: [{ id: 'v_fire', x: 90.2, z: 23.2, needs: 'light', name: 'The Firefly Tree', hint: 'The fireflies come close, look at your hands, and leave again. They want a light worth following.', verb: 'hold up your light', color: '#c8ffb0', gain: 260, text: 'They take the colour of your blade and dance it once around the tree. Where they settle, there is a nest of shiny things. Fireflies collect too.' }],
   kesh: [{ id: 'k_fount', x: 23.6, z: 101, needs: 'cold', name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
   nocturne: [{ id: 'n_row', x: 80, z: 16, needs: 'light', name: 'The Dead Lanterns', hint: 'Nine lanterns, all dead. They would need a light that was not lit from this night.', verb: 'light the first lantern', color: '#ffd9a0', gain: 420, text: 'One after another they catch, all nine, down the road. Lio, far away: "Nine more! I have never counted past forty. I will have to learn new numbers."' }],
 };
@@ -203,18 +203,26 @@ function riftHere(a, q, d) {
   else if (d < 2.4 && !ODD['h' + q.id + q.needs]) { ODD['h' + q.id + q.needs] = 1; oddSay('hero', q.hint); }
 }
 function useRift(a, q) {
-  a.uses[q.id] = 1; a.on = 1; const x = q.x * PX, y = q.z * PX, c = new THREE.Color(q.color);
+  a.uses[q.id] = 1; a.on = 1; ODD.holdT = -10; const x = q.x * PX, y = q.z * PX, c = new THREE.Color(q.color);
   shakeCamera(5); burst(x, y, q.color, 60, 1.2); if (q.needs === 'cold' || q.needs === 'fire') iceCrack(1); else sfx('charge');
   for (let i = 1; i < 6; i++) setTimeout(() => { if (G.running && G.planet) { burst(x + Math.cos(i * 1.3) * i * 26, y + Math.sin(i * 1.3) * i * 26, q.color, 18, 1 + i * 0.3); } }, i * 170);
   if (q.tune && AUDIO.ctx && NATURE.out) [392, 440, 587, 784].forEach((f, i) => { voice('sine', f, f, 1.6, 0.14, i * 0.42, 0, 0.02); voice('triangle', f * 2, f * 2, 1.0, 0.03, i * 0.42, 0, 0.02); });
-  if (q.id === 'h_pond' || q.id === 'k_fount') frostOver(q);
+  if (q.id === 'h_pond') frostOver(q);
   let gain = ''; if (q.gain === 'vigor') { G.prog.vigor = (G.prog.vigor || 0) + 5; G.player.hp = maxHp(); gain = '+5 health, for good'; } else { gain = `+${q.gain} credits`; setTimeout(() => { if (G.running) dropGold(x, y, q.gain); }, 700); }
   if (q.flag) a.said[q.flag] = 1; setTimeout(() => { if (G.running) { placeCard('Wrong age, right tool', q.name, q.text, gain); sfx('quest'); } }, 900);
   if ((MADE_IN[G.prog.equipped] ?? -1) > ERA[G.planet.id] && crackWidth(G.planet.id) < 3) setTimeout(() => { if (G.running) openCrack(G.planet.id, crackWidth(G.planet.id) + 1); }, 9000);
   saveGame();
 }
+function frostPicture() { // clear blue in the middle, white at the rim, and the lines where it stopped
+  return cityTexture('frost', 512, 512, (c, w) => {
+    const g = c.createRadialGradient(w / 2, w / 2, 10, w / 2, w / 2, w / 2), rnd = seededRandom(31); for (const [k, q] of [[0, '#2f6f94'], [0.45, '#4d93b6'], [0.8, '#9ccbe0'], [0.93, '#e4f3fa'], [1, '#ffffff']]) g.addColorStop(k, q); c.fillStyle = g; c.fillRect(0, 0, w, w);
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(235,248,255,${0.05 + rnd() * 0.16})`; c.beginPath(); c.arc(rnd() * w, rnd() * w, 1 + rnd() * rnd() * 16, 0, TAU); c.fill(); }
+    const crack = (x, y, a, n, wide) => { c.lineWidth = wide; c.strokeStyle = 'rgba(244,252,255,.85)'; c.beginPath(); c.moveTo(x, y); for (let i = 0; i < n; i++) { a += (rnd() - 0.5) * 0.7; const l = 12 + rnd() * 26; x += Math.cos(a) * l; y += Math.sin(a) * l; c.lineTo(x, y); if (wide > 1 && rnd() < 0.4) { c.stroke(); crack(x, y, a + (rnd() < 0.5 ? 0.9 : -0.9), 4, wide * 0.45); c.lineWidth = wide; c.beginPath(); c.moveTo(x, y); } } c.stroke(); };
+    for (let i = 0; i < 7; i++) crack(w * 0.52, w * 0.47, i / 7 * TAU + rnd() * 0.5, 10, 2.6);
+  });
+}
 function frostOver(q) {
-  const m = new THREE.Mesh(geo('frost-disc', () => new THREE.CircleGeometry(1, 40)), new THREE.MeshStandardMaterial({ color: '#cfeaf6', roughness: 0.18, metalness: 0, transparent: true, opacity: 0.88 })), pond = q.id === 'h_pond';
+  const m = new THREE.Mesh(geo('frost-disc', () => new THREE.CircleGeometry(1, 40)), new THREE.MeshStandardMaterial({ map: frostPicture(), color: '#ffffff', roughness: 0.2, metalness: 0, transparent: true, opacity: 0.94, envMapIntensity: 1.3 })), pond = q.id === 'h_pond';
   m.rotation.x = -Math.PI / 2; m.position.set(pond ? 30 : q.x, pond ? 0.05 : 0.5, pond ? 45 : q.z); m.receiveShadow = true; R.world.add(m); const big = pond ? 3.4 : 1.1, t0 = G.time;
   m.scale.setScalar(0.01); ODD.frost = { m, big, t0 };
 }
