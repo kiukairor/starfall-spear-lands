@@ -11,7 +11,7 @@ const humanLog = msg => HUMANS.log.push(msg + ' ' + Math.round(performance.now()
 // Bodies: 'man' (Ready Player Me avatar), 'woman' (Mixamo Michelle), 'trooper' (Mixamo Vanguard, armoured with a mask).
 const HUMAN_BASES = { man: 'rpm', woman: 'michelle', trooper: 'soldier' };
 // The people of v0.15 (js/folk.js, assets/folk.js) take their place. false = that figure goes back to the older body.
-const NEW_FOLK = { man: true, woman: true, trooper: true, stout: true };
+const NEW_FOLK = { man: true, woman: true, trooper: false, stout: true }; // trooper: the new armour looks padded, the older one is better
 
 // The animations kept in assets/humans.js, and how fast the walk cycles move (metres per second at 1.8 m tall).
 const HUMAN_CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Roll', 'Sword_Attack', 'Sword_Idle',
@@ -232,7 +232,7 @@ async function loadHumans() {
       if (g.scene.userData.folk) foldFolk(base); else { prepareBaseMaterials(base); onePiece(base); }
       HUMANS.bases[kind] = base;
     }
-    await loadFolkSet();
+    await loadFolkSet(); makeHeadgear(); makeHaircuts(); for (const k in HUMANS.bases) if (HUMANS.bases[k].folk) makeFaceMask(HUMANS.bases[k]);
     if (SF_ASSETS.hair && Object.values(HUMANS.bases).some(b => !b.folk)) await SculptedHair.load(assetBuffer('hair'), Object.values(HUMANS.bases).filter(b => !b.folk));
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
     HUMANS.version++;
@@ -528,7 +528,7 @@ function makeRealHuman(o, figure) {
   }
   if (o.glowEyes && !base.folk) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
   let cloth = null; const capeY = base.sockets.chest.shoulderY * k / s;
-  if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, capeY, -0.1);
+  if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, capeY, -0.1, base.folk ? (base.kind === 'woman' ? 0.76 : 0.92) : 1);
   else if (o.cape) {
     const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, capeY, -0.1, sockets.chest);
     cape.frustumCulled = false;

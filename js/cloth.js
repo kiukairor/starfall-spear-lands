@@ -31,11 +31,11 @@ function clothMaterial(color) {
   m.customProgramCacheKey = () => 'cloth'; return m;
 }
 // parent: the socket on the chest; y, z: where the neck of the cape sits in it.
-function makeCloth(color, parent, y, z) {
+function makeCloth(color, parent, y, z, wide = 1) { // wide: narrower shoulders, narrower collar
   const { nx, ny } = CLOTH, R0 = clothRest(), X = nx * 2 - 1, Y = ny * 2 - 1, g = new THREE.BufferGeometry(), n = X * Y, rest = new Float32Array(n * 3), idx = [];
   for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { rest.set([i / (X - 1) * 2 - 1, j / (Y - 1), 0], (j * X + i) * 3); if (i && j) { const a = j * X + i; idx.push(a - X - 1, a - 1, a - X, a - X, a - 1, a); } }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('dip', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('rest', new THREE.BufferAttribute(rest, 3)); g.setIndex(idx);
-  const mt = clothMaterial(color), m = new THREE.Mesh(g, mt); m.position.set(0, y, z); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; parent.add(m);
+  const mt = clothMaterial(color), m = new THREE.Mesh(g, mt); m.position.set(0, y, z); m.scale.x = wide; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; parent.add(m);
   // A rolled collar along the shoulders, and a round clasp at each end.
   const top = []; for (let i = 0; i < nx; i++) top.push(new THREE.Vector3(R0.P[i * 3] * 1.0, R0.P[i * 3 + 1] + 0.012, R0.P[i * 3 + 2] + 0.012)); const roll = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(top), 36, 0.024, 8), rp = roll.attributes.position; for (let i = 0; i < rp.count; i++) { const k = Math.sin(i * 0.9) * 0.0025 + Math.sin(i * 0.37) * 0.003; rp.setXYZ(i, rp.getX(i), rp.getY(i) + k, rp.getZ(i) + k); } roll.computeVertexNormals();
   mesh(roll, scanMaterial('#' + sunBleached(new THREE.Color(color)).multiplyScalar(0.72).getHexString(), 'cloth', 3), 0, 0, 0, m).castShadow = true;

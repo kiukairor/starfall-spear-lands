@@ -111,9 +111,10 @@ function loadRig() {
   if (VM.asked || !hasRig()) return; VM.asked = true;
   parseGlb('hands').then(g => { VM.rig = new HandsRig(g); VM.key = ''; }).catch(e => { console.warn('The modelled hands could not be loaded.', e); VM.noRig = true; VM.key = ''; });
 }
+const handSkin = hex => HUMANS.bases.man && HUMANS.bases.man.folk ? '#' + folkSkin(hex).getHexString() : hex; // the same skin as the body has
 function rigHands(root, av, suit, cloth) {
-  const rig = VM.rig; rig.tint(suit ? '#4a4e58' : av.skin, cloth); root.add(rig.root);
-  if (!VM.rigged) { VM.rigged = true; const skin = nearMaterial(rig.m.skinR.material), wear = nearMaterial(rig.m.clothR.material); rig.m.skinR.material = rig.m.skinL.material = skin; rig.m.clothR.material = rig.m.clothL.material = wear; for (const k in rig.m) { rig.m[k].castShadow = false; rig.m[k].receiveShadow = true; } rig.tint(suit ? '#4a4e58' : av.skin, cloth); }
+  const rig = VM.rig; rig.tint(suit ? '#4a4e58' : handSkin(av.skin), cloth); root.add(rig.root);
+  if (!VM.rigged) { VM.rigged = true; const skin = nearMaterial(rig.m.skinR.material), wear = nearMaterial(rig.m.clothR.material); rig.m.skinR.material = rig.m.skinL.material = skin; rig.m.clothR.material = rig.m.clothL.material = wear; for (const k in rig.m) { rig.m[k].castShadow = false; rig.m[k].receiveShadow = true; } rig.tint(suit ? '#4a4e58' : handSkin(av.skin), cloth); }
 }
 function buildViewModel(av) {
   if (VM.root) R.scene.remove(VM.root);

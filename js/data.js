@@ -108,18 +108,18 @@ const ENEMY_TYPES = {
   bio_slime: { name: 'Bio-Slime', hp: 24, speed: 75, damage: 6, radius: 15, gold: 3, mass: 1, aggro: 320, color: '#4affc0', model: { kind: 'slime', color: '#3ad8a0' } },
   cyber_wolf: { name: 'Cyber Wolf', hp: 48, speed: 170, damage: 11, radius: 16, gold: 8, mass: 1.2, aggro: 460, color: '#4a4f58', model: { kind: 'quadruped', color: '#4a4f58', eyes: '#3ab0ff', neon: '#3ab0ff' } },
   syndicate_thug: { name: 'Syndicate Thug', hp: 42, speed: 145, damage: 7, radius: 15, gold: 8, mass: 1, aggro: 430, color: '#2a2a34', steals: 'gold', stealAmount: 22, human: true,
-    model: { kind: 'humanoid', skin: '#c79a78', shirt: '#33323a', pants: '#26262b', hat: 'bandana', hatColor: '#6e2c35', mask: true, accent: '#ff3a6a', weapon: 'dagger', wear: ['vest', 'belt'], over: '#46343a', trim: '#2a2825', under: '#56555a' } },
+    model: { kind: 'humanoid', skin: '#c79a78', shirt: '#33323a', pants: '#26262b', hat: 'bandana', hatColor: '#6e2c35', mask: true, accent: '#b8505c', weapon: 'dagger', wear: ['vest', 'belt'], over: '#46343a', trim: '#2a2825', under: '#56555a' } },
   syndicate_gunner: { name: 'Syndicate Gunner', hp: 40, speed: 95, damage: 6, radius: 15, gold: 10, mass: 1, aggro: 500, color: '#3a2a34', human: true,
     ranged: { range: 380, cooldown: 1.6, speed: 420, damage: 8, color: '#ff3a6a', kind: 'laser' },
-    model: { kind: 'humanoid', skin: '#b57f5a', shirt: '#3d3339', pants: '#26262b', hat: 'visor', hatColor: '#2a2a30', accent: '#ff3a6a', weapon: 'gun' } },
+    model: { kind: 'humanoid', skin: '#b57f5a', shirt: '#3d3339', pants: '#26262b', hat: 'visor', hatColor: '#2a2a30', accent: '#b8505c', weapon: 'gun' } },
 
   // --- Glacius ---
   yeti: { name: 'Yeti', hp: 140, speed: 85, damage: 20, radius: 24, gold: 22, mass: 3, aggro: 380, color: '#e8f0f8',
-    model: { kind: 'humanoid', scale: 1.35, bulk: 1.5, skin: '#9ab8d0', shirt: '#eef4fa', pants: '#eef4fa', fur: true, weapon: 'none', eyes: '#1a3a6a' } },
+    model: { kind: 'humanoid', scale: 1.35, bulk: 1.5, skin: '#9ab8d0', shirt: '#cfd3d2', pants: '#cfd3d2', fur: true, weapon: 'none', eyes: '#1a3a6a' } },
   frost_wolf: { name: 'Frost Wolf', hp: 55, speed: 170, damage: 12, radius: 16, gold: 10, mass: 1.2, aggro: 460, color: '#e8f0f8', model: { kind: 'quadruped', color: '#dce8f2', eyes: '#6ad8ff' } },
   cryo_trooper: { name: 'Cryo Trooper', hp: 62, speed: 85, damage: 8, radius: 15, gold: 16, mass: 1.1, aggro: 480, color: '#6ab0e0', human: true,
     ranged: { range: 340, cooldown: 1.9, speed: 320, damage: 11, color: '#bff3ff', kind: 'ice', slow: 1.2 },
-    model: { kind: 'humanoid', skin: '#e4bfa2', shirt: '#a9b2b8', pants: '#46586a', hat: 'spacehelm', hatColor: '#b8bfc4', accent: '#6ad8ff', weapon: 'gun' } },
+    model: { kind: 'humanoid', skin: '#e4bfa2', shirt: '#a9b2b8', pants: '#46586a', hat: 'spacehelm', hatColor: '#b8bfc4', accent: '#8fd4dc', weapon: 'gun' } },
   sentry_bot: { name: 'Cryo Sentry', hp: 75, speed: 70, damage: 12, radius: 17, gold: 16, mass: 2, aggro: 440, color: '#9ab0c8', robot: true,
     ranged: { range: 360, cooldown: 1.2, speed: 450, damage: 7, color: '#6ad8ff', kind: 'laser' },
     model: { kind: 'humanoid', robot: true, skin: '#9ab0c8', shirt: '#dce8f2', pants: '#5a6a7a', eyes: '#6ad8ff', glowEyes: true, weapon: 'gun', bulk: 1.2 } },
@@ -132,12 +132,12 @@ const ENEMY_TYPES = {
     model: { kind: 'bug', color: '#d8a830', wing: '#f8f0c0' } },
   sporeling: { name: 'Sporeling', hp: 60, speed: 65, damage: 11, radius: 17, gold: 13, mass: 1.2, aggro: 320, color: '#d8403a',
     ranged: { range: 260, cooldown: 2.6, speed: 220, damage: 10, color: '#c8ff6a', kind: 'orb', poison: 4 },
-    model: { kind: 'humanoid', scale: 0.85, skin: '#f0e0c0', shirt: '#f0e0c0', pants: '#c8b090', hat: 'mushroom', hatColor: '#c040a0', weapon: 'none', eyes: '#2a1a10' } },
+    model: { kind: 'humanoid', scale: 0.85, skin: '#f0e0c0', shirt: '#f0e0c0', pants: '#c8b090', hat: 'mushroom', hatColor: '#8a4f6c', weapon: 'none', eyes: '#2a1a10' } },
 
   // --- Kesh ---
   sand_scorpion: { name: 'Sand Scorpion', hp: 70, speed: 115, damage: 14, radius: 18, gold: 15, mass: 1.6, aggro: 360, color: '#c8a060', model: { kind: 'crab', color: '#c89a58', size: 1.15 } },
   sand_raider: { name: 'Sand Raider', hp: 65, speed: 150, damage: 10, radius: 15, gold: 14, mass: 1, aggro: 450, color: '#a08060', steals: 'gold', stealAmount: 40, human: true,
-    model: { kind: 'humanoid', skin: '#a87450', shirt: '#a8916e', pants: '#6f5840', hat: 'hood', hatColor: '#988160', mask: true, wear: ['coat', 'belt'], over: '#988160', trim: '#553e2a', weapon: 'sword', accent: '#ffb040' } },
+    model: { kind: 'humanoid', skin: '#a87450', shirt: '#a8916e', pants: '#6f5840', hat: 'hood', hatColor: '#988160', mask: true, wear: ['coat', 'belt'], over: '#988160', trim: '#553e2a', weapon: 'sword', accent: '#c99a55' } },
   ruin_guardian: { name: 'Ruin Guardian', hp: 170, speed: 70, damage: 22, radius: 22, gold: 26, mass: 4, aggro: 340, color: '#a09078',
     model: { kind: 'humanoid', golem: true, scale: 1.3, bulk: 1.6, skin: '#a09078', shirt: '#a09078', pants: '#8a7a64', core: '#ffb040', eyes: '#ffb040', glowEyes: true, weapon: 'none' } },
   sun_priest: { name: 'Sun Priest', hp: 70, speed: 80, damage: 9, radius: 15, gold: 18, mass: 1, aggro: 470, color: '#ffd23a', human: true,
@@ -147,7 +147,7 @@ const ENEMY_TYPES = {
     ranged: { range: 360, cooldown: 1.8, speed: 360, damage: 10, color: '#d9c49a', kind: 'arrow' },
     model: { kind: 'humanoid', skeleton: true, skin: '#e9e4d4', shirt: '#e9e4d4', pants: '#e9e4d4', weapon: 'bow', eyes: '#ff4a2a', glowEyes: true } },
   syndicate_brute: { name: 'Syndicate Brute', hp: 150, speed: 95, damage: 21, radius: 21, gold: 26, mass: 2.6, aggro: 420, color: '#4a2a34', human: true,
-    model: { kind: 'humanoid', scale: 1.2, bulk: 1.5, skin: '#c5936f', shirt: '#3d3339', pants: '#26262b', hat: 'visor', hatColor: '#2f3035', accent: '#ff3a6a', armor: '#5a5a62', weapon: 'hammer' } },
+    model: { kind: 'humanoid', scale: 1.2, bulk: 1.5, skin: '#c5936f', shirt: '#3d3339', pants: '#26262b', hat: 'visor', hatColor: '#2f3035', accent: '#b8505c', armor: '#5a5a62', weapon: 'hammer' } },
 
   // --- Nocturne and night creatures everywhere ---
   husk: { name: 'Husk', hp: 62, speed: 62, damage: 12, radius: 15, gold: 10, mass: 1.3, aggro: 380, color: '#6a8a5a', night: true,
@@ -182,15 +182,15 @@ const ENEMY_TYPES = {
     model: { kind: 'mech', color: '#5a5f6a', accent: '#ff6a1a' } },
   syndicate_elite: { name: 'Syndicate Elite', hp: 140, speed: 110, damage: 18, radius: 17, gold: 34, mass: 1.8, aggro: 520, color: '#5a2a3a', human: true,
     ranged: { range: 400, cooldown: 1.3, speed: 480, damage: 14, color: '#ff3a6a', kind: 'laser' },
-    model: { kind: 'humanoid', skin: '#e8b48a', shirt: '#3a1a24', pants: '#1a1a22', hat: 'spacehelm', hatColor: '#2a2a30', accent: '#ff3a6a', armor: '#6a2a3a', weapon: 'gun', shield: '#3a1a24' } },
+    model: { kind: 'humanoid', skin: '#e8b48a', shirt: '#3a1a24', pants: '#1a1a22', hat: 'spacehelm', hatColor: '#2a2a30', accent: '#b8505c', armor: '#6a2a3a', weapon: 'gun', shield: '#3a1a24' } },
 
   // --- special people ---
   infiltrator: { name: 'Syndicate Infiltrator', hp: 95, speed: 178, damage: 6, radius: 15, gold: 30, mass: 1, aggro: 520, color: '#5a2a7a', steals: 'weapon', human: true, special: true,
-    model: { kind: 'humanoid', skin: '#e8b48a', shirt: '#3a1a5a', pants: '#1a1028', hat: 'hood', hatColor: '#2a1a3a', wear: ['coat', 'belt'], weapon: 'dagger', mask: true, accent: '#c08aff' } },
+    model: { kind: 'humanoid', skin: '#e8b48a', shirt: '#352c40', pants: '#1a1028', hat: 'hood', hatColor: '#2a1a3a', wear: ['coat', 'belt'], weapon: 'dagger', mask: true, accent: '#a78fd0' } },
   warlord: { name: 'Warlord', hp: 420, speed: 95, damage: 26, radius: 24, gold: 120, mass: 4, aggro: 900, color: '#8a1a1a', human: true, special: true,
-    model: { kind: 'humanoid', scale: 1.4, bulk: 1.4, skin: '#d09a6a', shirt: '#4a2429', pants: '#26262b', hat: 'crownhelm', hatColor: '#9a7d3e', cape: '#6b2329', armor: '#5a5a66', accent: '#ff3a6a', weapon: 'axe', shield: '#8a1a2a' } },
+    model: { kind: 'humanoid', scale: 1.4, bulk: 1.4, skin: '#d09a6a', shirt: '#4a2429', pants: '#26262b', hat: 'crownhelm', hatColor: '#9a7d3e', cape: '#6b2329', armor: '#5a5a66', accent: '#b8505c', weapon: 'axe', shield: '#8a1a2a' } },
   raider: { name: 'Syndicate Raider', hp: 100, speed: 115, damage: 16, radius: 17, gold: 15, mass: 1.6, aggro: 900, color: '#6a2a2a', human: true,
-    model: { kind: 'humanoid', skin: '#d9a77a', shirt: '#4a1a24', pants: '#1a1a22', hat: 'visor', hatColor: '#3a3a40', accent: '#ff3a6a', weapon: 'sword', shield: '#4a1a24' } },
+    model: { kind: 'humanoid', skin: '#d9a77a', shirt: '#4a1a24', pants: '#1a1a22', hat: 'visor', hatColor: '#3a3a40', accent: '#b8505c', weapon: 'sword', shield: '#4a1a24' } },
 
   // --- story bosses ---
   scrap_titan: { name: 'Scrap Titan', hp: 430, speed: 70, damage: 22, radius: 40, gold: 150, mass: 10, aggro: 900, color: '#9a8a6a', robot: true, special: true,
@@ -212,15 +212,15 @@ const ENEMY_TYPES = {
   syndicate_captain: { name: 'Captain Raxa', hp: 1500, speed: 120, damage: 30, radius: 26, gold: 420, mass: 6, aggro: 900, color: '#ff3a6a', human: true, special: true,
     boss: { every: 2.6, moves: ['volley', 'summon', 'charge'], minion: 'syndicate_gunner' },
     ranged: { range: 440, cooldown: 99, speed: 460, damage: 14, color: '#ff3a6a', kind: 'laser' },
-    model: { kind: 'humanoid', scale: 1.5, bulk: 1.3, skin: '#c68a5c', shirt: '#3a1a24', pants: '#1a1a22', hat: 'spacehelm', hatColor: '#3a2228', accent: '#ff3a6a', armor: '#6f2f38', cape: '#6b2329', weapon: 'gun', hair: 'mohawk', hairColor: '#ff3a6a' } },
+    model: { kind: 'humanoid', scale: 1.5, bulk: 1.3, skin: '#c68a5c', shirt: '#3a1a24', pants: '#1a1a22', hat: 'spacehelm', hatColor: '#3a2228', accent: '#b8505c', armor: '#6f2f38', cape: '#6b2329', weapon: 'gun', hair: 'mohawk', hairColor: '#7a2f34' } },
   shade: { name: 'Shade', hp: 2000, speed: 140, damage: 34, radius: 26, gold: 520, mass: 6, aggro: 900, color: '#8a4aff', human: true, special: true,
     boss: { every: 2.4, moves: ['nova', 'blink', 'volley', 'summon'], minion: 'wraith' },
     ranged: { range: 440, cooldown: 99, speed: 320, damage: 18, color: '#c04aff', kind: 'void' },
-    model: { kind: 'humanoid', scale: 1.45, skin: '#1a1028', shirt: '#1a1028', pants: '#100818', hat: 'hood', hatColor: '#100818', cape: '#4a2a6a', accent: '#c04aff', weapon: 'sword', eyes: '#c04aff', glowEyes: true } },
+    model: { kind: 'humanoid', scale: 1.45, skin: '#1a1028', shirt: '#1a1028', pants: '#100818', hat: 'hood', hatColor: '#100818', cape: '#4a2a6a', accent: '#8f78b8', weapon: 'sword', eyes: '#c04aff', glowEyes: true } },
   admiral_voss: { name: 'Admiral Kael Voss', hp: 3200, speed: 125, damage: 40, radius: 30, gold: 1000, mass: 8, aggro: 900, color: '#ff3a3a', human: true, special: true,
     boss: { every: 2.2, moves: ['volley', 'nova', 'charge', 'slam', 'summon', 'blink'], minion: 'syndicate_elite' },
     ranged: { range: 460, cooldown: 99, speed: 420, damage: 22, color: '#ff4a4a', kind: 'void' },
-    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#cfa98f', face: 'voss', shirt: '#b9b9bc', pants: '#2a2a30', hat: 'crownhelm', hatColor: '#a4a5aa', accent: '#ff3a3a', armor: '#b0b0b4', cape: '#74222a', beard: 'short', hairColor: '#d8d8e0', great: true, weapon: 'sword', shield: '#a01a2a' } },
+    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#cfa98f', face: 'voss', shirt: '#b9b9bc', pants: '#2a2a30', hat: 'crownhelm', hatColor: '#a4a5aa', accent: '#b04a42', armor: '#b0b0b4', cape: '#74222a', beard: 'short', hairColor: '#d8d8e0', great: true, weapon: 'sword', shield: '#a01a2a' } },
 };
 
 // Visual themes. decor weights pick scenery; weather: snow | embers | spores | leaves | sand | rain | ash | void | null.
