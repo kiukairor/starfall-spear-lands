@@ -18,12 +18,14 @@ This is v0.12. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 - **The Harrow**: something very large walks over Haven on your first morning. It does not stay standing.
 - **A chapter in space**: five flights that tell one story, about a pilot called Magpie. Each has a goal and a weapon to win, and
   the last one ends with a decision that changes the fight against Voss. What you miss comes back on a later trip.
+- **Six small apple trees**, one hidden on every world, each with a page tied to it. Find them all, and somebody will be waiting for you.
 - **Take-off and landing without a cut**, up through the clouds with you at the controls.
 - **Hands that hold**: in first person your fingers close round every weapon, with a real sleeve behind them.
 - **For people who like to get good at it**: a riposte for each kind of weapon after a perfect dodge, bosses you can break, and
   **Echoes**: standing stones where every beaten boss waits for a rematch at full strength.
 - **More real to look at**: photo-scanned plaster, rust, stone and planks on the buildings, new leaves, woven clothes, warmer lamps,
   real engine fire, water that carries the sky.
+- **Faces** in the conversation window, supply cells instead of question-mark boxes, and a camera that looks around posts and corners.
 - **Every area has its own sound**: birds and doves over the ruins, singing ice, frogs, creaking scrap, crickets at night.
 
 ## New in v0.11
@@ -140,6 +142,8 @@ Space throws shells, E gets out.
 | `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
 | `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
+| `js/letters.js` | The six apple trees, their pages and the meeting on Haven |
+| `js/portraits.js` | Photographs of the characters for the conversation window |
 | `js/bonus.js` | Supply cells, roulette and timed bonuses |
 | `js/kart.js` | Kart driving, drifting and shells |
 | `js/grab.js` | Grabbing and throwing enemy weapons |

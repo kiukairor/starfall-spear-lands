@@ -1070,7 +1070,8 @@ function syncOutposts() {
   if (R.decorHv !== SCENERY.version) buildDecor();
   const talking = G.dialogue && G.dialogue.lines ? (G.dialogue.lines[G.dialogue.i] || [])[0] : null;
   for (const { npc, model } of R.npcViews) {
-    model.visible = !G.prologue; // everyone takes cover during the raid
+    model.visible = !G.prologue && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
+    if (!model.visible) continue;
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260) model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
@@ -1228,6 +1229,7 @@ function renderOverlay() {
 
   const target = G.prologue ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
+    if (!npcVisible(npc)) continue;
     const np = npcPos(npc);
     if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
     const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);

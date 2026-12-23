@@ -15,14 +15,14 @@ const pagesFound = () => (G.prog.pages || (G.prog.pages = []));
 const iloHere = () => pagesFound().length >= Object.keys(PAGES).length;
 Object.assign(WEAPONS, { ladder_pole: { id: 'ladder_pole', cls: 'spear', name: 'The Ladder Pole', tier: 5, price: 2600, space: true, from: 'Six pages, tied to six small trees. Somebody will want to thank you.', damage: 58, reach: 124, width: 20, cooldown: 0.38, knockback: 330, lifesteal: 0.09, shaft: '#8a5a34', tip: '#e8f2d8', glow: '#a8e07a', desc: 'Applewood from Calder\'s Rest, with two names carved in it. It gives back a little of what you lose.' } });
 
-// Two people who may one day stand under a tree on Haven.
-const ORCHARD = { x: 17, y: 108 };
+// Two people who may one day stand beside the first tree.
+const ORCHARD = PAGES.haven;
 NPCS.push(
   { id: 'ilo', zone: 'haven_outpost', dx: 0, dy: 0, when: iloHere, model: { figure: 'man', skin: '#c68a5c', shirt: '#7a8a4a', pants: '#4a3a2a', hair: 'short', hairColor: '#2a1d14', beard: 'short', cape: '#6a5a3a' } },
   { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => iloHere() && seraHome(), model: { figure: 'woman', skin: '#c68a5c', shirt: '#e4e0d8', pants: '#26262c', hair: 'short', hairColor: '#17151d', armor: '#e4e0d8', accent: '#ff6f8f' } });
 function placeOrchard() {
   const z = ZONE_BY_ID.haven_outpost;
-  for (const n of NPCS) if (n.id === 'ilo' || n.id === 'magpie') { const s = n.id === 'ilo' ? 1.3 : -1.2; n.dx = (ORCHARD.x + s) * PX - z.cx; n.dy = (ORCHARD.y + 1.1) * PX - z.cy; }
+  for (const n of NPCS) if (n.id === 'ilo' || n.id === 'magpie') { const s = n.id === 'ilo' ? [1.5, 0.9] : [0.3, 1.7]; n.dx = (ORCHARD.x + s[0]) * PX - z.cx; n.dy = (ORCHARD.y + s[1]) * PX - z.cy; }
 }
 
 function appleTree(page) {
@@ -46,7 +46,6 @@ function updateLetters() {
     if (R.letters) R.world.remove(R.letters);
     R.lettersKey = key; R.letters = new THREE.Group();
     const t = appleTree(!pagesFound().includes(G.planet.id)); t.position.set(q.x, 0, q.y); R.letters.add(t); R.letters.userData.t = t;
-    if (iloHere() && G.planet.id === 'haven') { const o = appleTree(false); o.position.set(ORCHARD.x, 0, ORCHARD.y); R.letters.add(o); }
     R.world.add(R.letters);
   }
   const f = R.letters.userData.t.userData.page; if (f) f.rotation.z = Math.sin(G.time * 2.3) * 0.12;
@@ -83,5 +82,5 @@ function letterTalk(id) {
 }
 function lettersJournal() {
   const l = pagesFound(); if (!l.length) return '';
-  return Object.keys(PAGES).map(id => `<div class="j-step${l.includes(id) ? ' done' : ''}"><div class="j-title">${esc(PLANET_BY_ID[id].name)}</div><div class="j-how">${esc(l.includes(id) ? PAGES[id].text : `An apple tree, ${PAGES[id].hint}.`)}</div></div>`).join('') + (iloHere() ? `<div class="j-step"><div class="j-how">${storyFlag('ilo_met') ? 'Ilo has planted a tree on the west side of Haven Colony.' : 'A man in a good coat is waiting on the west side of Haven Colony.'}</div></div>` : '');
+  return Object.keys(PAGES).map(id => `<div class="j-step${l.includes(id) ? ' done' : ''}"><div class="j-title">${esc(PLANET_BY_ID[id].name)}</div><div class="j-how">${esc(l.includes(id) ? PAGES[id].text : `An apple tree, ${PAGES[id].hint}.`)}</div></div>`).join('') + (iloHere() ? `<div class="j-step"><div class="j-how">${storyFlag('ilo_met') ? 'Ilo looks after the first tree, north-west of Haven Colony.' : 'A man in a good coat is waiting beside the first tree, north-west of Haven Colony.'}</div></div>` : '');
 }
