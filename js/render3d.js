@@ -879,7 +879,7 @@ function syncEntities() {
     let v = R.views.get(b);
     if (!v) { v = makeItemBox(); R.views.set(b, v); R.scene.add(v); }
     seen.add(b);
-    v.visible = b.active;
+    v.visible = b.active && !G.cine;
     v.position.set(b.x / PX, 1.0 + Math.sin(t * 2.5 + b.seed) * 0.15, b.y / PX);
     v.userData.cube.rotation.set(t * 0.7 + b.seed, t * 1.1, 0.3);
   }

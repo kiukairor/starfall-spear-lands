@@ -1157,29 +1157,15 @@ function makeShellModel(color) {
 }
 
 // Floating "?" box.
-let BOX_MAT = null;
+// A supply cell: a cage of dark steel round a core of amber light. Breaking it gives a boost for a while.
 function makeItemBox() {
-  if (!BOX_MAT) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d');
-    // A dark glass case with a lit frame: it has to read against snow, sand and night alike.
-    const grad = x.createRadialGradient(64, 64, 8, 64, 64, 84);
-    grad.addColorStop(0, '#5a3aa8'); grad.addColorStop(1, '#170d33');
-    x.fillStyle = grad; x.fillRect(0, 0, 128, 128);
-    const rim = x.createLinearGradient(0, 0, 128, 128);
-    ['#ff4adf', '#ffb02a', '#3fd8ff'].forEach((col, i) => rim.addColorStop(i / 2, col));
-    x.strokeStyle = rim; x.lineWidth = 11; x.strokeRect(6, 6, 116, 116);
-    x.font = 'bold 84px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = '#ffcf4a'; x.fillText('?', 64, 70);
-    const tex = new THREE.CanvasTexture(c);
-    tex.encoding = THREE.sRGBEncoding;
-    BOX_MAT = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92 });
-  }
-  const g = new THREE.Group();
-  const cube = new THREE.Mesh(box(0.62, 0.62, 0.62), BOX_MAT);
+  const g = new THREE.Group(), cube = new THREE.Group(), steel = scanMaterial('#4c525c', 'paint', 3, { metalness: 0.4, roughness: 0.5 }), a = 0.27, w = 0.075;
+  for (const u of [-1, 1]) for (const v of [-1, 1]) { mesh(box(2 * a + w, w, w), steel, 0, u * a, v * a, cube); mesh(box(w, 2 * a + w, w), steel, u * a, 0, v * a, cube); mesh(box(w, w, 2 * a + w), steel, u * a, v * a, 0, cube); }
+  for (const u of [-1, 1]) { mesh(box(0.26, 0.05, 0.26), steel, 0, u * a, 0, cube); mesh(box(0.05, 0.05, 0.54), steel, 0, u * a, 0, cube); mesh(box(0.54, 0.05, 0.05), steel, 0, u * a, 0, cube); }
+  packParts(cube);
+  const core = mesh(new THREE.OctahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: '#ffb84a' }), 0, 0, 0, cube); core.material.userData.glow = true;
   g.add(cube);
-  glow('#b48aff', 1.5, 0, 0, 0, g, 0.3);
+  glow('#ffb04a', 1.3, 0, 0, 0, g, 0.45);
   g.userData.cube = cube;
   return g;
 }

@@ -34,7 +34,7 @@ const CHALLENGE = {
     slots:   [1, 2, 2, 3, 3, 4, 4],
     breath:  [0.6, 0, 0, 0, 0, 0, 0],
     hp:      [1, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
-    stand:   [1, 1, 1, 1, 1, 1, 1],
+    stand:   [1, 1.35, 1, 1, 1, 1.1, 1],
     speed:   [1, 1, 1, 1, 1.03, 1.05, 1.08],
     mend:    [0, 0, 0, 0, 0, 0, 0],
     mendTo:  [0, 0, 0, 0, 0, 0, 0],
@@ -133,7 +133,7 @@ function playerDied() {
 }
 
 function getUp(fell) {
-  const prog = G.prog, c = challenge(), spot = c.bossKeeps < 1 ? wakeSpot(fell) : null, yaw = R.cam.yaw;
+  const prog = G.prog, c = challenge(), spot = wakeSpot(fell), yaw = R.cam.yaw;
   G.projectiles = []; G.shots = []; G.telegraphs = []; G.hazards = []; G.charge = null; G.grenades = [];
   if (G.prologue) { // the raid goes on where it was: only the ones still standing come back at you
     const left = G.enemies.filter(e => e.raider && !e.dead);
