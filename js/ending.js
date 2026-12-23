@@ -385,8 +385,8 @@ function landingFilm(done) {
 // That morning they stand beside the ship, and there is soup.
 const morningNow = () => G.prog && G.prog.story && G.planet && G.planet.id === 'haven' && !G.title && (G.prog.story.step === STEP.morning || G.prog.story.step === STEP.circle || R.mornWorld && R.mornWorld === R.world);
 function morningPos(n) {
-  if (n.id !== 'tobi' && n.id !== 'mira' || !morningNow()) return null;
-  const s = shipPos(), o = outpostOf('haven'), a = Math.atan2(o.cy - s.y, o.cx - s.x) + (n.id === 'tobi' ? -0.32 : 0.34), r = n.id === 'tobi' ? 250 : 262; return { x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r };
+  const side = { tobi: -0.32, mira: 0.34, magpie: -0.62 }[n.id]; if (!side || !morningNow()) return null;
+  const s = shipPos(), o = outpostOf('haven'), a = Math.atan2(o.cy - s.y, o.cx - s.x) + side, r = n.id === 'tobi' ? 250 : 262; return { x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r };
 }
 function buildMorning() { // a table, a pot, five bowls
   if (!morningNow()) return; R.mornWorld = R.world; const q = morningPos({ id: 'mira' }), t = morningPos({ id: 'tobi' }), x = (q.x * 0.62 + t.x * 0.38) / PX, z = (q.y * 0.62 + t.y * 0.38) / PX, g = new THREE.Group(), wood = mat('#7a5a3a', { tex: 'bark', rough: 0.9 }), clay = mat('#c89a6a', { rough: 0.8 });
