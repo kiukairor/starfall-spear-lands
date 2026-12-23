@@ -501,7 +501,7 @@ function makeRealHuman(o, figure) {
   fit.position.y = -base.size.minY * k;
   const skin = (base.folk ? dressFolk : dressOne)(base, body, o, figure);
 
-  const bones = findBones(body); if (base.folk && s < 0.85) bones.head.scale.setScalar(1 + (0.85 - s) * 1.1); // a child is not a small grown-up
+  const bones = findBones(body); if (base.folk && s < 0.85) bones.head.scale.setScalar(1 + (0.85 - s) * 1.1); /* a child is not a small grown-up */ else if (base.folk && base.kind === 'man') bones.head.scale.setScalar(1.045);
   root.updateMatrixWorld(true);
   const sockets = {};
   for (const [name, def] of Object.entries(base.sockets)) {

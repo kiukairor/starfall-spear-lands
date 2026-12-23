@@ -1,20 +1,23 @@
 # Asset credits
 
-3D assets are bundled in `assets/humans.js`, `assets/world.js` and `assets/critters.js`, recorded sounds in `assets/sounds.js`, the instruments
+3D assets are bundled in `assets/folk.js`, `assets/humans.js`, `assets/world.js` and `assets/critters.js`, recorded sounds in `assets/sounds.js`, the instruments
 of the music in `assets/orchestra.js` and the font in `assets/font.css` (all base64, so the game runs from disk).
-The original files of the bodies and world pieces are in `assets/src/`. Rebuild with `tools/pack.js` (see the README).
+The original files of the animations, the trooper and the world pieces are in `assets/src/`. Rebuild with `tools/pack.js` (see the README).
 
 | Asset | Source | Licence |
 | --- | --- | --- |
 | Animations (idle, walk, jog, sprint, sword, pistol, swim, drive, talk, death...) | Quaternius, Universal Animation Library (standard) | CC0 |
-| "Man" body | Ready Player Me avatar, from the three.js examples | Ready Player Me terms (free avatars for apps) |
-| "Woman" body (Michelle) and "Trooper" body (Vanguard) | Adobe Mixamo, from the three.js examples | Mixamo licence (royalty-free in projects) |
+| People: bodies, heads, faces, eyes, teeth, skins, skeleton, brows and lashes | MakeHuman and MPFB core data and system assets, the MakeHuman team (makehumancommunity.org) | CC0 1.0 |
+| Shirt, jacket, vest, upper part of the coat, trousers, boots | MakeHuman system assets `male_casualsuit01`, `male_casualsuit05`, `shoes01`, the MakeHuman team; reshaped and repainted for this game | CC0 1.0 |
+| Hood | `donitz_monk_robe_hood` by donitz, MakeHuman community assets | CC0 |
+| Long skirt (shape) | `toigo_long_full_skirt` by Toigo, MakeHuman community assets | CC0 |
+| All haircuts and beards, headband, bandana, visor, helmets, crown, coat tails, belt, scarf, mask, cloth and leather | made for this game | same as the game |
+| "Trooper" body (Vanguard) | Adobe Mixamo, from the three.js examples | Mixamo licence (royalty-free in projects) |
 | Rocks (moon_rock_02/03), barrel, military crate, fern | Poly Haven | CC0 |
 | Ground photos (grass, mud, sand, rock, snow), stone, bark, metal textures | Poly Haven | CC0 |
 | Building surfaces: damaged_plaster, green_metal_rust, stone_wall_04, weathered_planks, bark_brown_02 | Poly Haven | CC0 |
 | Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
-| Hands and forearms in first person, the ears of the women, and the head and hands of the stout body: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, clothes, skeleton and textures made for this game | Blender Studio | CC0 |
-| Sculpted haircuts (`hair`) | Made for this game | - |
+| Hands and forearms in first person: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, skeleton and textures made for this game | Blender Studio | CC0 |
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
 | Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
 | The skiff of Glacius, with its snow cover. Its lettering is painted with Inter (rsms.me/inter) | made for this game; Inter: The Inter Project Authors | same as the game; Inter: SIL Open Font Licence 1.1 |
@@ -28,6 +31,7 @@ The original files of the bodies and world pieces are in `assets/src/`. Rebuild 
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
 Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets except the letters on the skiff.
+Version 0.15 replaced the bodies of the man, the woman and the stout man (before: Ready Player Me, Mixamo and Blender Studio) with the MakeHuman people above.
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.

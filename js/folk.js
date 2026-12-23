@@ -188,7 +188,7 @@ const FOLK_LIGHT = `
     reflectedLight.directDiffuse += directLight.color * lit * BRDF_Lambert(material.diffuseColor) + back * vec3(0.80, 0.30, 0.18) * material.diffuseColor * 0.45;
   } else if (folkKind == 3.0) {
     vec3 hv = normalize(directLight.direction + geometry.viewDir); float th = dot(folkStrand, hv), th2 = dot(normalize(folkStrand + geometry.normal * 0.18), hv), s1 = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0), s2 = pow(sqrt(max(0.0, 1.0 - th2 * th2)), 18.0), wrap = saturate((dot(geometry.normal, directLight.direction) + 0.25) / 1.25);
-    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.007) * s1 * (0.4 + sheet_l) + material.diffuseColor * (0.10 * s1 + 0.22 * s2));
+    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.008) * (s1 + 0.12 * s2) * (0.4 + sheet_l) + material.diffuseColor * (0.10 * s1 + 0.22 * s2));
   } else { reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor); if (folkKind == 4.0) reflectedLight.directDiffuse += irradiance * material.diffuseColor * pow(1.0 - saturate(dot(geometry.normal, geometry.viewDir)), 3.0) * 0.35; }
 }
 void RE_IndirectDiffuse_Physical`;
@@ -242,7 +242,7 @@ function folkOutfit(base, o, figure) {
   const w = new Set(o.wear || []), L = ['head', 'eyes', 'mouth', 'teeth', FOLK_BUSHY.has(o.face) && has(base, 'brows_bushy') ? 'brows_bushy' : 'brows', 'lashes', 'hands', 'torso', 'arms', 'forearms', 'legs', 'feet'], add = (...n) => { const k = firstOf(base, ...n); if (k) L.push(k); return k; }, armor = NEW_FOLK.trooper && (figure === 'trooper' || !!o.armor);
   if (armor && has(base, 'top_armor')) { add('top_armor'); add('bottom_armor', 'bottom_trousers'); add('shoes_armor', 'shoes_boots'); }
   else {
-    const coat = w.has('robe') || w.has('coat') ? o.plain || hood ? 'top_coat' : 'top_jacket' : o.puff || w.has('parka') ? 'top_parka' : w.has('tails') ? 'top_tails' : w.has('jacket') ? 'top_jacket' : w.has('vest') ? 'top_vest' : null;
+    const coat = w.has('robe') || w.has('coat') ? o.plain || hood || w.has('long') ? 'top_coat' : 'top_jacket' : o.puff || w.has('parka') ? 'top_parka' : w.has('tails') ? 'top_tails' : w.has('jacket') ? 'top_jacket' : w.has('vest') ? 'top_vest' : null;
     add('top_shirt'); if (coat) add(coat, 'top_jacket');
     if (w.has('skirt')) add('bottom_skirt'); add('bottom_trousers'); add('shoes_boots'); // legs stay under a skirt: the hem swings
   }
@@ -255,14 +255,14 @@ function folkOutfit(base, o, figure) {
   const c = new THREE.Color(o.skin || '#b57f5a'), deep = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b < 0.115, tile = o.old || FOLK_OLD.has(o.face) ? 'old' : deep ? 'deep' : '';
   return { list: L, hat, hair, cap: style !== 'bald' && has(base, 'hair_cap'), beard, tile, bald: style === 'bald' };
 }
-// How somebody usually looks at the world.
-const FOLK_MOOD = { mira: { smile: 0.3 }, tobi: { smile: 0.45 }, kiri: { smile: 0.3 }, zara: { smile: 0.25 }, dex: { smile: 0.25 }, voss: { frown: 0.4 }, brann: { frown: 0.25 }, ves: { smile: 0.15 } };
+// How somebody usually looks at the world. A frown below zero is a raised, relaxed brow.
+const FOLK_CALM = { frown: -0.55, smile: 0.15 }, FOLK_MOOD = { mira: { smile: 0.6, frown: -0.95 }, tobi: { smile: 0.55, frown: -0.7 }, kiri: { smile: 0.45, frown: -0.65 }, ilo: { smile: 0.4, frown: -0.7 }, zara: { smile: 0.35, frown: -0.5 }, sera: { smile: 0.25, frown: -0.6 }, dex: { smile: 0.1, frown: -0.15 }, brann: { frown: -0.1 }, ves: { smile: 0.1, frown: -0.2 }, voss: { frown: 0.4 } };
 const folkRandom = o => seededRandom(Math.abs([...(String(o.skin) + o.shirt + o.hairColor + (o.seed ?? ''))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) + 1);
 function folkFaces(base, o) {
   const all = [...base.faces].filter(k => /^face_/.test(k)), r = folkRandom(o); if (!all.length) return {};
-  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.face]);
-  const free = all.filter(k => /^face_[mw]_[a-z]$/.test(k)), L = free.length ? free : all; if (o.plain) return {};
-  const a = L[Math.floor(r() * L.length)], b = L[Math.floor(r() * L.length)], t = r() * 0.5; return a === b ? { [a]: 1 } : { [a]: 1 - t, [b]: t };
+  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.face] || FOLK_CALM);
+  const free = all.filter(k => /^face_[mw]_[a-z]$/.test(k)), L = free.length ? free : all, calm = o.glowEyes || o.mask ? {} : FOLK_CALM; if (o.plain) return Object.assign({}, calm);
+  const a = L[Math.floor(r() * L.length)], b = L[Math.floor(r() * L.length)], t = r() * 0.5; return Object.assign(a === b ? { [a]: 1 } : { [a]: 1 - t, [b]: t }, calm);
 }
 // A heavy build is one more set of differences, on the body and on everything worn over it.
 const folkCan = (base, morph) => Object.values(base.pieces).some(p => p.morph && p.morph[morph]);
@@ -273,13 +273,25 @@ function folkGeometry(p) {
 }
 // The skin of the face comes in three kinds side by side: young, old, deep.
 function folkTile(p, tile) { const uv = p.uv.slice(); for (let i = 0; i < uv.length / 2; i++) if (p.part[i * 4 + 2] === 2) uv[i * 2 + (tile === 'old' ? 0 : 1)] += 0.5; return Object.assign({}, p, { uv }); }
+// Clothes that sit better: a man's shoulders slope and are a little narrower, a scarf lies close to the neck (closer over a shirt than over a jacket).
+const folkEase = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function folkFit(base, name, p, list) {
+  const top = base.kind === 'man' && /^top_/.test(name), scarf = /^wear_scarf/.test(name); if (!top && !scarf) return p;
+  const pos = p.pos.slice(), up = base.up, k = list.some(n => /^top_(jacket|coat|vest)/.test(n)) ? 0.84 : 0.73;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = Math.abs(pos[i]) * up, y = pos[i + 1] * up;
+    if (top) { const s = folkEase(0.07, 0.19, x) * (1 - folkEase(0.27, 0.48, x)) * folkEase(1.2, 1.42, y); pos[i] -= Math.sign(pos[i]) * 0.024 * s / up; pos[i + 1] -= 0.026 * s / up; }
+    else { const w = folkEase(1.30, 1.42, y), f = 1 - (1 - k) * w; pos[i] *= f; pos[i + 2] = (pos[i + 2] - 0.02) * f + 0.02; }
+  }
+  return Object.assign({}, p, { pos });
+}
 function folkCut(base, fit, faces) {
   const key = [base.kind, ...fit.list, fit.hair, fit.hat, fit.cap, fit.tile, JSON.stringify(faces)].join('|'); if (FOLK.cuts.has(key)) return FOLK.cuts.get(key);
   const hidden = new Set(), shape = {}, worn = fit.hat === 'hat_trooper' ? [...fit.list, fit.hat] : [...fit.list, fit.hat, fit.hair];
   for (const k of worn) { const h = FOLK.hides[k] || {}; for (const q of h.hides || []) hidden.add(q.replace(/^body_/, '')); for (const q in h.morphs || {}) (shape[q] || (shape[q] = {}))[h.morphs[q]] = 1; } // ears lie flat under long hair, a shirt is drawn in under a vest
   if (fit.hat === 'hat_trooper') for (const k of ['eyes', 'brows', 'brows_bushy', 'lashes', 'teeth', fit.beard]) hidden.add(k);
   const make = low => {
-    const L = [], get = k => { const far = low && folkFar(base, k) ? k + '_lo' : k; let p = folkFaced(base, far, shape[k] ? Object.assign({}, faces, shape[k]) : faces); if (p && fit.tile && /^head/.test(far)) p = folkTile(p, fit.tile); return p && folkMoves(base, far, p); };
+    const L = [], get = k => { const far = low && folkFar(base, k) ? k + '_lo' : k; let p = folkFaced(base, far, shape[k] ? Object.assign({}, faces, shape[k]) : faces); if (p) p = folkFit(base, far, p, fit.list); if (p && fit.tile && /^head/.test(far)) p = folkTile(p, fit.tile); return p && folkMoves(base, far, p); };
     for (const k of new Set(fit.list)) if (!hidden.has(k)) { const p = get(k); if (p) L.push(p); }
     if (fit.cap) L.push(get('hair_cap'));
     const hat = fit.hat && get(fit.hat), flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
@@ -302,7 +314,7 @@ function dressFolk(base, root, o, figure) {
   LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; return main;
 }
 // White hair is light grey: it has to leave room for its own light.
-function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.029, 0.0212, 0.0162), 0.85); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
+function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.031, 0.0225, 0.017), 0.88); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
 // Skin never gets paper white or pitch black: light and dark tones are brought a little towards the middle.
 function folkSkin(hex) {
   const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b, want = l > 0.24 ? 0.24 + (l - 0.24) * 0.55 : Math.max(l, 0.045); c.lerp(new THREE.Color(l, l, l), 0.12); return c.multiplyScalar(want / Math.max(l, 0.001)); // and a little less orange: the light of the game is warm already

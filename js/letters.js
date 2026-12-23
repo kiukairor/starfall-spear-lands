@@ -19,7 +19,7 @@ Object.assign(WEAPONS, { ladder_pole: { id: 'ladder_pole', cls: 'spear', name: '
 const ORCHARD = PAGES.haven;
 NPCS.push(
   { id: 'ilo', zone: 'haven_outpost', dx: 0, dy: 0, when: iloHere, model: { figure: 'man', face: 'ilo', skin: '#b3805c', shirt: '#666a48', pants: '#43392c', hair: 'curly', hairColor: '#221812', beard: 'short', wear: ['jacket', 'belt'], over: '#666a48', trim: '#6d5537', under: '#b3a78f', build: { limbs: 0.3, nose: 0.6, cheeks: -0.4 } } },
-  { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => (iloHere() || morningNow()) && seraHome(), model: { figure: 'woman', face: 'sera', skin: '#b3805c', shirt: '#b8b1a4', pants: '#2a2b30', hair: 'quiff', hairColor: '#17130f', wear: ['jacket', 'scarf', 'belt'], over: '#2f3137', trim: '#94505f', build: { limbs: -0.1 } } });
+  { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => (iloHere() || morningNow()) && seraHome(), model: { figure: 'woman', face: 'sera', skin: '#b3805c', shirt: '#b8b1a4', pants: '#2a2b30', hair: 'bob', hairColor: '#17130f', wear: ['jacket', 'scarf', 'belt'], over: '#2f3137', trim: '#94505f', build: { limbs: -0.1 } } });
 function placeOrchard() {
   const z = ZONE_BY_ID.haven_outpost;
   for (const n of NPCS) if (n.id === 'ilo' || n.id === 'magpie') { const s = n.id === 'ilo' ? [1.5, 0.9] : [0.3, 1.7]; n.dx = (ORCHARD.x + s[0]) * PX - z.cx; n.dy = (ORCHARD.y + s[1]) * PX - z.cy; }

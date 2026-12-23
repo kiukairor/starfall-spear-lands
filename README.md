@@ -8,7 +8,16 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.14. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.15. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.15
+
+- **They speak.** Every line of the story has a voice: the people in front of you, ARIA in the ship, the radio in flight.
+  Lips and eyes move with it. Volume and off switch in the pause menu; going on to the next line stops the voice at once.
+- **New people.** Real faces, natural skin, eyes that look at you and blink, hair in strands, cloth in worn, quiet colours.
+  Everybody has an own face, and the camera comes closer when you talk.
+- **New headgear and haircuts** that sit on the head: hood, headband, bandana, helmets, crown, space helmet, and sixteen haircuts
+  from cropped to braids and dreadlocks. Heroes from older saves keep their choices; loud old colours become their calm neighbours.
 
 ## New in v0.14
 
@@ -133,8 +142,8 @@ Space throws skip-stones, E gets out.
   Thieves steal credits and weapons; Syndicate warlords raid your sectors.
 - **Aiming**: guns only help a tiny bit with aiming. Shots spread when you move or hold the trigger, and enemies
   zigzag towards you, so you have to aim. Without a mouse, you aim where you face.
-- **Realistic people**: the hero, townsfolk and human enemies are real rigged 3D bodies (man, woman, armoured
-  trooper) moved by motion-captured animations: walking, jogging, sprinting, sword swings, aiming and shooting,
+- **Realistic people**: the hero, townsfolk and human enemies are real rigged 3D bodies (man, woman, a heavy build, armoured
+  trooper), each with an own face, moved by motion-captured animations: walking, jogging, sprinting, sword swings, aiming and shooting,
   swimming, driving, talking and falling when they die. Skin tones, hair (fitted to the head), beards and clothes
   colours follow your avatar. Creatures and robots keep their own models.
 - **Photo scenery**: photo-scanned ground (with relief), stone, bark and metal, scanned rocks, barrels, crates
@@ -155,7 +164,7 @@ Space throws skip-stones, E gets out.
 | `js/layouts.js`, `js/world.js`, `js/explore.js` | The six maps; terrain, caves and scenery; views, stealth, enemy groups, places and map |
 | `js/story.js` | Characters, NPCs, main quest, side quests and the quest engine |
 | `js/models.js` | 3D models built from primitives: creatures, weapons, ship, kart, scenery, leaf-card trees |
-| `js/humans.js` | Realistic people: loads the bodies, moves the animation library onto each skeleton, skin and clothes colours, hair, sockets for hats and weapons |
+| `js/humans.js` | Realistic people: loads the bodies, moves the animation library onto each skeleton, sockets for hats and weapons |
 | `js/grip.js` | Hands on weapons: closed fists, two-bone arm IK, spear and gun poses |
 | `js/look.js` | The look of each planet: light, sky, fog, colour grade, mountains, landmarks |
 | `js/feel.js` | Combat feel: combos, wind-ups, perfect dodge, stagger, hit effects, boss attacks |
@@ -177,7 +186,11 @@ Space throws skip-stones, E gets out.
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
 | `js/glacius.js` | The town, the towers, the traffic and the lake of Glacius |
 | `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
-| `js/people.js`, `js/hair.js`, `js/stout.js` | One-piece people: clothes, haircuts, builds, and a second body for broad men |
+| `js/folk.js` | The people: puts head, face, hair, beard, headgear and clothes of `assets/folk.js` together into one mesh with one material; skin, hair and cloth shading; moving mouths and eyelids; eyes that follow you |
+| `js/headgear.js` | Helmets, crown, space helmet and mask, and eight haircuts made from the modelled ones |
+| `js/people.js` | One-piece people: builds, shared tools, and the armoured trooper |
+| `js/talkcam.js` | The camera in conversations |
+| `js/voice.js` | The voices: finds the recording of a line, plays it as if from nearby, the ship or the radio, and tells the mouths how loud it is |
 | `js/buddy.js`, `js/evening.js`, `js/relics.js` | The fuse thief; dusk at Halfway Rock; what stands where the wrong tool is the right one |
 | `js/hands.js` | The modelled first-person hands |
 | `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
