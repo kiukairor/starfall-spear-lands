@@ -65,6 +65,26 @@ function cutPiece(p, test) {
   return q;
 }
 
+// The side of a piece where edge(x, y, z) is above zero, cut along a clean line (triangles on the border are cut in two).
+function clipPiece(p, edge) {
+  const q = rawPiece(), n = p.pos.length / 3, to = new Int32Array(n).fill(-1), k = new Float32Array(n), cuts = new Map();
+  for (let i = 0; i < n; i++) k[i] = edge(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]);
+  const add = i => { if (to[i] < 0) { to[i] = q.pos.length / 3; copyPoint(p, i, q); } return to[i]; };
+  const between = (i, j) => { // the point of the line from i (inside) to j (outside) where the edge is zero
+    const key = i * n + j; if (cuts.has(key)) return cuts.get(key);
+    const t = k[i] / (k[i] - k[j]), at = q.pos.length / 3, near = t < 0.5 ? i : j; cuts.set(key, at);
+    for (let c = 0; c < 3; c++) { q.pos.push(p.pos[i * 3 + c] + (p.pos[j * 3 + c] - p.pos[i * 3 + c]) * t); q.nor.push(p.nor[i * 3 + c] + (p.nor[j * 3 + c] - p.nor[i * 3 + c]) * t); }
+    for (let c = 0; c < 2; c++) q.uv.push(p.uv[i * 2 + c] + (p.uv[j * 2 + c] - p.uv[i * 2 + c]) * t);
+    for (let c = 0; c < 4; c++) { q.si.push(p.si[near * 4 + c]); q.sw.push(p.sw[near * 4 + c]); } q.part.push(p.part[i]); return at;
+  };
+  for (let t = 0; t < p.idx.length; t += 3) {
+    const f = [p.idx[t], p.idx[t + 1], p.idx[t + 2]], poly = [];
+    for (let e = 0; e < 3; e++) { const a = f[e], b = f[(e + 1) % 3]; if (k[a] > 0) poly.push(add(a)); if (k[a] > 0 !== k[b] > 0) poly.push(k[a] > 0 ? between(a, b) : between(b, a)); }
+    for (let e = 2; e < poly.length; e++) q.idx.push(poly[0], poly[e - 1], poly[e]);
+  }
+  return q;
+}
+
 // ---------- One mesh from the parts a body came in ----------
 // From the numbers in the file to body space, through the skeleton at rest.
 const restOf = (o, back) => new THREE.Matrix4().multiplyMatrices(back, o.skeleton.bones[0].matrixWorld).multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix);
@@ -99,7 +119,7 @@ function onePiece(base) {
     // The file has him in evening dress. Without the tie and the tails it is a work jacket over a shirt and a waistcoat.
     const all = looseParts(P[PART.top]), take = f => { const got = all.filter(q => !q.used && f(q)); got.forEach(q => { q.used = true; }); return got.length ? joinPieces(got) : rawPiece(); };
     P.tie = take(q => q.lo[1] > 1.5 && q.hi[1] < 1.58 || q.n === 99 || q.n === 13); P.under = dye(take(q => q.hi[1] > 1.6 && q.n < 400 || q.n === 88 || q.n === 24), PART.under); P.vest = dye(take(q => q.n === 124), PART.vest);
-    const coat = take(() => true); P.tails = cutPiece(coat, (x, y, z) => y < 0.9 && Math.abs(x) < 0.3); P[PART.top] = cutPiece(coat, (x, y, z) => y > 0.86 || Math.abs(x) > 0.3);
+    const coat = take(() => true); P.tails = clipPiece(coat, (x, y) => Math.min(0.9 - y, 0.3 - Math.abs(x))); P[PART.top] = clipPiece(coat, (x, y) => Math.max(y - 0.87, Math.abs(x) - 0.3));
     base.scalp = P[PART.face];
   } else if (base.kind === 'woman') {
     hairOfWoman(base);
@@ -208,7 +228,7 @@ function hairExtras(base, style) {
   const tress = (x, y, z, r, len, dx = 0, dz = 0, n = 5) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), q = r * (1 - 0.45 * t * t); L.push(solidPiece(new THREE.SphereGeometry(q * R, 8, 6), placeAt(c.x + (x + dx * t) * R, c.y + (y - len * t) * R, c.z + (z + dz * t) * R, 1, Math.max(1, len / n / r * 1.25), 1), PART.hair, soft)); } };
   if (style === 'ponytail') { S(0.3, 0, 0.28, -1.1); tress(0, 0.12, -1.32, 0.26, 1.9, 0, 0.1, 6); }
   if (style === 'bun') { S(0.42, 0, 0.55, -0.98, 1, 0.9, 0.85); }
-  if (style === 'topknot') { S(0.3, 0, 1.12, -0.25, 1, 1.15, 1); S(0.2, 0, 0.98, -0.22, 1.2, 0.6, 1.2); }
+  if (style === 'topknot') { const k = base.kind === 'woman' ? 0.36 : 0; S(0.3, 0, 1.12 - k, -0.25, 1, 1.15, 1); S(0.2, 0, 0.98 - k, -0.22, 1.2, 0.6, 1.2); }
   if (style === 'braids') for (const g of [-1, 1]) tress(g * 0.82, -0.35, -0.42, 0.17, 1.9, g * 0.12, 0.35, 8);
   if (style === 'dreads') for (let i = 0; i < 13; i++) { const a = -1.75 + i / 12 * 3.5, q = 1 + (i % 3) * 0.05; tress(Math.sin(a) * 0.93 * q, 0.15 + 0.12 * Math.cos(a), -Math.cos(a) * 0.98 * q + 0.05, 0.13, 1.35 + (i * 5 % 4) * 0.13, Math.sin(a) * 0.15, -0.05, 6); }
   if (style === 'long' || style === 'bob') for (let i = 0; i < 9; i++) { const a = -1.7 + i / 8 * 3.4; tress(Math.sin(a) * 0.9, 0.12, -Math.cos(a) * 0.9, 0.31, style === 'bob' ? 0.95 : 1.75, 0, 0.05, 4); }
@@ -217,12 +237,12 @@ function hairExtras(base, style) {
 }
 
 // ---------- What they wear over it ----------
-// Rings of cloth from the waist (or the shoulders) down, hung on hips and legs.
+// Rings of cloth from the waist (or the shoulders) down, hung on hips and legs. The first ring tucks in under the belt: no gap.
 function skirtPiece(base, y0, y1, r0, r1, open, part, folds = 7) {
   const lady = base.kind === 'woman'; if (lady) { r0 *= 0.82; r1 *= 0.96; }
-  const p = rawPiece(), H = base.size.height / 1.83, nx = 40, ny = 9, b = base.boneIx, z0 = 0.012;
+  const p = rawPiece(), H = base.size.height / 1.83, nx = 40, ny = 10, b = base.boneIx, z0 = 0.012;
   for (const s of [1, 0]) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const t = j / ny, a = open + (i / nx) * (TAU - 2 * open), f = 1 + Math.sin(a * folds + 0.8) * 0.06 * t + Math.sin(a * (folds + 4) + t) * 0.02 * t, r = (r0 + (r1 - r0) * Math.pow(t, 0.9)) * f - (s ? 0 : 0.008) + (lady ? 0.03 * Math.sin(Math.min(1, t * 1.9) * Math.PI) : 0), y = (y0 + (y1 - y0) * t) * H;
+    const t = Math.max(0, j - 1) / (ny - 1), a = open + (i / nx) * (TAU - 2 * open), f = 1 + Math.sin(a * folds + 0.8) * 0.06 * t + Math.sin(a * (folds + 4) + t) * 0.02 * t, r = ((r0 + (r1 - r0) * Math.pow(t, 0.9)) * f - (s ? 0 : 0.008) + (lady ? 0.03 * Math.sin(Math.min(1, t * 1.9) * Math.PI) : 0)) * (j ? 1 : 0.6), y = (y0 + (y1 - y0) * t + (j ? 0 : 0.012)) * H;
     p.pos.push(Math.sin(a) * r * 1.05 * H, y, (Math.cos(a) * r * 0.9 + z0) * H); p.nor.push(Math.sin(a) * (s ? 1 : -1), 0.1, Math.cos(a) * (s ? 1 : -1)); p.uv.push(0.9, 0.9); p.part.push(part);
     const leg = clamp((1.0 - y / H) / (lady ? 0.24 : 0.42), 0, 1) * 0.92, lf = sstep(-0.07, 0.07, Math.sin(a) * r);
     p.si.push(b.hips, b.upLegL, b.upLegR, b.spine); p.sw.push((1 - leg) * (y / H > 1.05 ? 0.5 : 1), leg * lf, leg * (1 - lf), (1 - leg) * (y / H > 1.05 ? 0.5 : 0));
@@ -235,9 +255,8 @@ function skirtPiece(base, y0, y1, r0, r1, open, part, folds = 7) {
 }
 // A second layer that follows the body: the points of a part inside a region, moved outwards.
 function layerPiece(base, from, inside, lift, part) {
-  const p = base.pieces[from], out = rawPiece(), to = new Int32Array(p.pos.length / 3).fill(-1), H = base.size.height / 1.83, k = i => { const e = inside(p.pos[i * 3] / H, p.pos[i * 3 + 1] / H, p.pos[i * 3 + 2] / H); return e; };
-  const add = i => { if (to[i] >= 0) return to[i]; const h = lift * clamp(k(i) / 0.02, 0.05, 1); to[i] = out.pos.length / 3; for (let q = 0; q < 3; q++) { out.pos.push(p.pos[i * 3 + q] + p.nor[i * 3 + q] * h); out.nor.push(p.nor[i * 3 + q]); } out.uv.push(p.uv[i * 2], p.uv[i * 2 + 1]); for (let q = 0; q < 4; q++) { out.si.push(p.si[i * 4 + q]); out.sw.push(p.sw[i * 4 + q]); } out.part.push(part); return to[i]; };
-  for (let t = 0; t < p.idx.length; t += 3) { const a = p.idx[t], b = p.idx[t + 1], c = p.idx[t + 2]; if (k(a) > 0 && k(b) > 0 && k(c) > 0) out.idx.push(add(a), add(b), add(c)); }
+  const H = base.size.height / 1.83, out = clipPiece(base.pieces[from], (x, y, z) => inside(x / H, y / H, z / H)); out.part.fill(part);
+  for (let i = 0; i < out.part.length; i++) { const o = i * 3, h = lift * clamp(inside(out.pos[o] / H, out.pos[o + 1] / H, out.pos[o + 2] / H) / 0.012, 0.3, 1); for (let q = 0; q < 3; q++) out.pos[o + q] += out.nor[o + q] * h; }
   return out;
 }
 function wearPieces(base, list) {
@@ -247,7 +266,7 @@ function wearPieces(base, list) {
   for (const what of list) {
     if (what === 'coat') { L.push(skirtPiece(base, 1.11, 0.5, 0.2, 0.31, 0.26, PART.cloth)); if (!man) L.push(layerPiece(base, PART.top, (x, y, z) => man ? y - 1.06 : Math.min(y - 1.0, 0.56 - Math.abs(x), 1.485 - y + (z < 0 ? 0.02 : -0.03)), 0.013, PART.cloth)); }
     if (what === 'robe') { L.push(skirtPiece(base, 1.11, 0.1, 0.19, 0.38, 0, PART.cloth, 9)); if (!man) L.push(layerPiece(base, PART.top, (x, y, z) => man ? y - 1.05 : Math.min(y - 1.0, 0.52 - Math.abs(x), 1.49 - y), 0.013, PART.cloth)); }
-    if (what === 'jacket') L.push(layerPiece(base, PART.top, (x, y, z) => man ? -1 : Math.min(y - 0.99, 0.56 - Math.abs(x), 1.485 - y + (z < 0 ? 0.02 : -0.02), z > 0.03 ? Math.abs(x) - 0.012 - Math.max(0, y - 1.2) * 0.3 : 9), 0.014, PART.cloth));
+    if (what === 'jacket') L.push(layerPiece(base, PART.top, (x, y, z) => man ? -1 : Math.min(y - 0.99, 0.56 - Math.abs(x), 1.485 - y + (z < 0 ? 0.02 : -0.02), z > 0.03 && y > 1.24 ? Math.abs(x) - (y - 1.24) * 0.32 + 0.004 : 9), 0.014, PART.cloth));
     if (what === 'shirt') L.push(layerPiece(base, PART.top, (x, y, z) => man ? -1 : Math.min(y - 0.99, 0.34 - Math.abs(x), 1.48 - y + (z < 0 ? 0.01 : 0)), 0.006, PART.cloth));
     if (what === 'skirt') L.push(skirtPiece(base, 1.08, 0.42, 0.172, 0.34, 0, PART.cloth, 8));
     if (what === 'apron') L.push(layerPiece(base, PART.top, (x, y, z) => Math.min(z - 0.02, 0.13 - Math.abs(x), y - 1.0, 1.44 - y), 0.01, PART.trim), skirtPiece(base, 1.06, 0.6, 0.172, 0.21, 1.95, PART.trim, 3));

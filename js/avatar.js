@@ -4,7 +4,7 @@ const AVATAR_OPTIONS = [
   { field: 'skin', label: 'Skin', type: 'swatch', values: ['#ffe0c4', '#f6d3b3', '#e8b48a', '#d09a6a', '#c68a5c', '#a0673d', '#8a5634', '#6b4128', '#553220', '#432616', '#341c10', '#26140b'] },
   { field: 'figure', label: 'Figure', type: 'choice', values: [['man', 'Man'], ['woman', 'Woman']] },
   { field: 'body', label: 'Body', type: 'choice', values: [['slim', 'Slim'], ['normal', 'Normal'], ['strong', 'Strong']] },
-  { field: 'hair', label: 'Hair style', type: 'choice', values: [['short', 'Short'], ['long', 'Long'], ['spiky', 'Spiky'], ['ponytail', 'Ponytail'], ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['braids', 'Braids'], ['quiff', 'Quiff'], ['side', 'Side sweep'], ['curly', 'Curly'], ['afro', 'Afro'], ['dreads', 'Dreadlocks'], ['bob', 'Bob'], ['topknot', 'Topknot'], ['slick', 'Combed back'], ['crop', 'Cropped'], ['bald', 'Bald']] },
+  { field: 'hair', label: 'Hair style', type: 'choice', values: [['short', 'Short'], ['long', 'Long'], ['spiky', 'Tousled'], ['ponytail', 'Ponytail'], ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['braids', 'Braids'], ['quiff', 'Quiff'], ['side', 'Side sweep'], ['curly', 'Curly'], ['afro', 'Afro'], ['dreads', 'Dreadlocks'], ['bob', 'Bob'], ['topknot', 'Topknot'], ['slick', 'Combed back'], ['crop', 'Cropped'], ['bald', 'Bald']] },
   { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#1d1a17', '#4a2f1b', '#8a5a2b', '#d9b25f', '#c4502d', '#e8e4dc', '#5a6bd8', '#d85aa8'] },
   { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#1b1b1b', '#5a3a1b', '#2a6ad8', '#2a9a4a', '#8a8a8a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },

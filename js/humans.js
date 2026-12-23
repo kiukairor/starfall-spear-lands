@@ -204,6 +204,7 @@ async function loadHumans() {
       onePiece(base);
       HUMANS.bases[kind] = base;
     }
+    if (SF_ASSETS.hair) await SculptedHair.load(assetBuffer('hair'), Object.values(HUMANS.bases));
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
     HUMANS.version++;
   } catch (err) {

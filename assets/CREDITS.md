@@ -13,7 +13,8 @@ The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the R
 | Ground photos (grass, mud, sand, rock, snow), stone, bark, metal textures | Poly Haven | CC0 |
 | Building surfaces: damaged_plaster, green_metal_rust, stone_wall_04, weathered_planks, bark_brown_02 | Poly Haven | CC0 |
 | Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
-| Hands and forearms in first person: started from "Body Male - Realistic" by Dan Ulrich, Blender Studio Human Base Meshes 1.4.1 (download.blender.org); fingers, pose, sleeves, skeleton and textures made for this game | Blender Studio | CC0 |
+| Hands and forearms in first person, the ears of the women, and the head and hands of the stout body: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, clothes, skeleton and textures made for this game | Blender Studio | CC0 |
+| Sculpted haircuts (`hair`) | Made for this game | - |
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |

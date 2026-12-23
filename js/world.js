@@ -595,15 +595,16 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#d8c6ac', glacius: '#8fbdf0', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#8a746c' };
+const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#8a746c' };
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
 function buildDecor() {
   applyScenery();
   if (!DECOR_DEFS.pebbles) DECOR_DEFS.pebbles = { collide: 0, shadow: false, parts: [{ geometry: THREE.BufferGeometryUtils.mergeBufferGeometries([[0, 0, 0.13], [0.3, 0.16, 0.07], [-0.24, 0.22, 0.09], [0.12, -0.3, 0.06]].map(([x, z, s], i) => { const g = lumpy(s, 0.3, 40 + i, 1); return (g.index ? g.toNonIndexed() : g.clone()).scale(1, 0.62, 1).translate(x, s * 0.3, z); })), material: mat('#8f897e', { rough: 0.95 }) }] };
-  DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
+  DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: planetOfDecor() === 'glacius' ? new THREE.Color().setRGB(0.40, 0.64, 1.0) : new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
-  if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }) }] };
+  if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }).clone() }] };
+  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ glacius: '#6d7d92', verdant: '#626b52', kesh: '#a5835e', nocturne: '#58566e', pyra: '#5c4841' }[planetOfDecor()] || '#7c766c');
   R.decorHv = SCENERY.version;
   for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
   R.decor = [];

@@ -158,6 +158,7 @@ Space throws skip-stones, E gets out.
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
 | `js/glacius.js` | The town, the towers, the traffic and the lake of Glacius |
 | `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
+| `js/people.js`, `js/hair.js`, `js/stout.js` | One-piece people: clothes, haircuts, builds, and a second body for broad men |
 | `js/buddy.js`, `js/evening.js`, `js/relics.js` | The fuse thief; dusk at Halfway Rock; what stands where the wrong tool is the right one |
 | `js/people.js`, `js/hands.js` | Haircuts, clothes and builds in one mesh per person; the modelled hands |
 | `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
