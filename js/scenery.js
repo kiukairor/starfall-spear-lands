@@ -147,6 +147,8 @@ async function loadScenery() {
     }
     SCENERY.ready = true;
     SCENERY.version++;
+    await loadWorldTrees(); SCENERY.version++;
+    await loadIceWave(); await loadVoidGate(); lateLand();
   } catch (err) {
     console.warn('Scanned scenery could not be loaded, using the sculpted one.', err);
   }

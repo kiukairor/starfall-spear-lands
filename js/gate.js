@@ -52,16 +52,19 @@ function gateWedge(r0, r1, a0, a1, depth, bevel) {
 // The ring itself, centred on its own middle, facing +z. Used on Pyra and, once, in the sky.
 function makeGate(R0 = GATE.r) {
   const g = new THREE.Group(), rnd = seededRandom(41), stone = [], metal = [], N = 30, u = { T: SC_TIME, open: { value: 0 }, heat: { value: 0 }, calm: { value: 0 }, lit: { value: 0 }, glow: { value: 0 } };
-  for (let i = 0; i < N; i++) {
-    const a = i / N * TAU, da = TAU / N, r1 = R0 + 7.4 + rnd() * 1.1, dp = 7 + rnd() * 1.6;
-    stone.push(gateWedge(R0 + 2.3, r1, a + 0.014, a + da - 0.014, dp, 0.34));
-    if (i % 2 === 0) { const m = a + da / 2, h = i % 6 === 0 ? 9 : 5.2; stone.push(placed(new THREE.CylinderGeometry(0.5, 1.9, h, 5, 1), Math.cos(m) * (r1 + h / 2 - 0.8), Math.sin(m) * (r1 + h / 2 - 0.8), 0, 0, 0, m - Math.PI / 2)); }
-  }
-  for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, da = TAU / 60; metal.push(gateWedge(R0 - 0.1, R0 + 2.1, a + 0.006, a + da - 0.006, 4.6, 0.16)); }
-  for (const a of GATE_SOCKETS) { const q = new THREE.CylinderGeometry(3.2, 3.7, 1.8, 20); metal.push(placed(q, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 4.6, Math.PI / 2)); const t = new THREE.TorusGeometry(3.0, 0.42, 8, 24); metal.push(placed(t, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 5.5)); }
   const add = (q, m) => { const o = new THREE.Mesh(q, m); o.frustumCulled = false; g.add(o); return o; };
-  add(mergeAll(stone), scanMaterial('#6a5558', 'plaster', 9, { roughness: 0.95, fog: false }));
-  add(mergeAll(metal), scanMaterial('#3d3a44', 'paint', 6, { roughness: 0.42, metalness: 0.65, fog: false }));
+  g.userData.carved = !!gateBody(g, u, R0);
+  if (!g.userData.carved) { // the plain ring, until the carved one is loaded
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, da = TAU / N, r1 = R0 + 7.4 + rnd() * 1.1, dp = 7 + rnd() * 1.6;
+      stone.push(gateWedge(R0 + 2.3, r1, a + 0.014, a + da - 0.014, dp, 0.34));
+      if (i % 2 === 0) { const m = a + da / 2, h = i % 6 === 0 ? 9 : 5.2; stone.push(placed(new THREE.CylinderGeometry(0.5, 1.9, h, 5, 1), Math.cos(m) * (r1 + h / 2 - 0.8), Math.sin(m) * (r1 + h / 2 - 0.8), 0, 0, 0, m - Math.PI / 2)); }
+    }
+    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, da = TAU / 60; metal.push(gateWedge(R0 - 0.1, R0 + 2.1, a + 0.006, a + da - 0.006, 4.6, 0.16)); }
+    for (const a of GATE_SOCKETS) { const q = new THREE.CylinderGeometry(3.2, 3.7, 1.8, 20); metal.push(placed(q, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 4.6, Math.PI / 2)); const t = new THREE.TorusGeometry(3.0, 0.42, 8, 24); metal.push(placed(t, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 5.5)); }
+    add(mergeAll(stone), scanMaterial('#6a5558', 'plaster', 9, { roughness: 0.95, fog: false }));
+    add(mergeAll(metal), scanMaterial('#3d3a44', 'paint', 6, { roughness: 0.42, metalness: 0.65, fog: false }));
+  }
   // The band with the signs, a hand in front of the metal.
   const seg = 120, pos = [], uv = [], idx = []; for (let i = 0; i <= seg; i++) { const a = Math.PI * 0.5 - i / seg * TAU; for (const [r, v] of [[R0 + 0.25, 0], [R0 + 1.8, 1]]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, 2.62); uv.push(i / seg * 5, v); } if (i < seg) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
   const bg = track(new THREE.BufferGeometry()); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx);
@@ -89,20 +92,29 @@ function buildGate(planet) {
   GV.world = null; if (planet.id !== 'pyra') return;
   const g = makeGate(); g.position.set(GATE.x, GATE.y, GATE.z); R.world.add(g);
   // Two watch-stones, a broken causeway over the drop, and what the ring has pulled loose.
-  const rnd = seededRandom(9), st = [], bright = [];
-  for (const s of [-1, 1]) for (const [dx, h, w, dz] of [[47, 52, 8.5, 4], [61, 34, 6.5, 14], [73, 22, 5, 26]]) {
+  const rnd = seededRandom(9), st = [], bright = [], ws = gateStones(g.userData.u);
+  if (ws) { ws.position.set(GATE.x, 0, GATE.z); R.world.add(ws); }
+  else for (const s of [-1, 1]) for (const [dx, h, w, dz] of [[47, 52, 8.5, 4], [61, 34, 6.5, 14], [73, 22, 5, 26]]) {
     st.push(placed(sculpt(new THREE.CylinderGeometry(w * 0.42, w, h, 4, 6), 0.05, 0.6, dx), GATE.x + s * dx, h / 2 - 6, GATE.z + dz, 0, Math.PI / 4 + s * 0.12, -s * 0.03));
     st.push(placed(new THREE.ConeGeometry(w * 0.64, w * 1.2, 4), GATE.x + s * (dx - 0.4), h - 6 + w * 0.55, GATE.z + dz, 0, Math.PI / 4 + s * 0.12, -s * 0.03));
     bright.push(placed(new THREE.BoxGeometry(w * 0.09, h * 0.62, 0.4), GATE.x + s * dx, h * 0.46 - 4, GATE.z + dz + w * 0.56));
   }
   for (let i = 0; i < 13; i++) { const z = 3 - i * 3.9, w = 11 - i * 0.12, y = -0.5 + Math.max(0, i - 2) * 0.42; for (const s of [-1, 1]) { if (rnd() < 0.12) continue; const drop = rnd() < 0.3 ? rnd() * 0.9 : 0; st.push(placed(stoneBox(w * 0.49, 0.9 + rnd() * 0.5, 3.5, 0.12, i * 2 + s + 5), GATE.x + s * w * 0.26 + (rnd() - 0.5) * 0.4, y - drop, z, (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.06)); st.push(placed(sculpt(new THREE.ConeGeometry(1.7, 3.6 + rnd() * 3, 5, 2), 0.2, 1.4, i), GATE.x + s * w * 0.24, y - drop - 2.4, z, Math.PI)); } }
-  add3(st, scanMaterial('#4a3c40', 'plaster', 8, { roughness: 0.97 })); const lines = add3(bright, neon('#ff3a5a')); lines.visible = true;
+  add3(st, scanMaterial('#4a3c40', 'plaster', 8, { roughness: 0.97 })); const lines = ws ? {} : add3(bright, neon('#ff3a5a')); if (!ws) lines.visible = true;
   function add3(list, m) { const o = new THREE.Mesh(mergeAll(list), m); o.frustumCulled = false; o.userData.landmark = true; R.world.add(o); return o; }
   const rocks = new THREE.InstancedMesh(lumpy(1, 0.35, 33), scanMaterial('#5a4648', 'stone', 2, { roughness: 0.95 }), 46); rocks.frustumCulled = false; R.world.add(rocks);
   const orbit = []; for (let i = 0; i < 46; i++) orbit.push({ a: rnd() * TAU, r: GATE.r + 11 + rnd() * rnd() * 34, z: (rnd() - 0.4) * 26, s: 0.5 + rnd() * rnd() * 2.6, w: (0.012 + rnd() * 0.03), q: new THREE.Quaternion().random() });
   // Every crack you opened anywhere is a thin line of light in this sky, and all of them end here.
   const sky = new THREE.Mesh(track(new THREE.BufferGeometry()), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 1 } }, vertexShader: 'attribute vec2 e; varying vec2 vE; void main() { vE = e; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float T, k; varying vec2 vE; ' + HZ_NOISE + ' void main() { float s = abs(vE.y - 0.5) * 2.0, l = pow(1.0 - s, 2.5) * smoothstep(0.0, 0.25, vE.x) * smoothstep(1.0, 0.8, vE.x); gl_FragColor = vec4(mix(vec3(1.0, 0.7, 0.78), vec3(0.7, 1.0, 0.9), n2(vec2(vE.x * 5.0 - T * 0.4, 3.0))) * l * (0.5 + 0.8 * n2(vec2(vE.x * 22.0 + T * 1.5, 1.0))) * k, 1.0); }' })); sky.frustumCulled = false; sky.renderOrder = -3; R.world.add(sky);
-  Object.assign(GV, { world: R.world, g, rocks, orbit, lines, sky, lineN: -1, open: 0.06, heat: 1, lit: 0 });
+  GV.stones = ws; Object.assign(GV, { world: R.world, g, rocks, orbit, lines, sky, lineN: -1, open: 0.06, heat: 1, lit: 0 });
+}
+// The carved models arrive a moment after the game starts. If you already stand in front of the plain ones, change them now.
+function lateLand() {
+  if (GV.g && GV.world === R.world && !GV.g.userData.carved && GATE_LIB.near) {
+    const D = GV.g.userData, gone = GV.g.children.filter(o => o.isMesh && o.material.userData.scan); for (const o of gone) GV.g.remove(o);
+    D.carved = !!gateBody(GV.g, D.u, GATE.r);
+  }
+  if (R.lakeWave && !R.lakeWave.geometry.attributes._fall) { const w = iceWave(), o = R.lakeWave; if (w) { w.castShadow = w.receiveShadow = false; w.frustumCulled = false; w.visible = o.visible; R.world.remove(o); R.world.add(w); R.lakeWave = w; } }
 }
 function gateLines() {
   const c = (G.prog.anom || {}).cracks || {}, n = Object.values(c).reduce((a, b) => a + b, 0); if (n === GV.lineN) return; GV.lineN = n;

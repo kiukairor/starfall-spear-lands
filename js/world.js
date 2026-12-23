@@ -613,6 +613,7 @@ function buildDecor() {
   const by = {};
   for (const z of G.zones) for (const d of z.decorItems) { const k = kitKind(d.kind, d.x, d.y); (by[k] = by[k] || []).push(d); }
   if (by.rock && DECOR_DEFS.rock_far) by.rock_far = by.rock;
+  treeKinds(by);
   for (const kind in by) {
     const def = DECOR_DEFS[kind], items = by[kind], n = items.length, far = kind === 'rock' && DECOR_DEFS.rock_far ? 14 : kind === 'rock_far' ? 95 : DECOR_FAR[kind] || 85;
     const mats = new Float32Array(n * 16), cols = new Float32Array(n * 3);
@@ -630,7 +631,7 @@ function buildDecor() {
       R.world.add(im);
       return im;
     });
-    R.decor.push({ kind, items, mats, cols, ims, far, min: kind === 'rock_far' ? 14 : 0, tall: !!def.tall });
+    R.decor.push({ kind, items, mats, cols, ims, far, min: kind === 'rock_far' ? 14 : DECOR_MIN[kind] || 0, tall: !!def.tall });
   }
   LAND.seenFrom = null;
 }
@@ -643,7 +644,7 @@ function streamDecor() {
   const q = gfxLevel().far, cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
   for (const d of R.decor) {
     let n = 0;
-    const far2 = (d.far * q) ** 2, min2 = d.min * d.min;
+    const far2 = (d.far * q) ** 2, min2 = (d.min * (DECOR_MIN[d.kind] ? q : 1)) ** 2;
     for (let i = 0; i < d.items.length; i++) {
       const dx = d.mats[i * 16 + 12] - cx, dz = d.mats[i * 16 + 14] - cz, r2 = dx * dx + dz * dz;
       if (r2 > far2 || r2 < min2) continue;

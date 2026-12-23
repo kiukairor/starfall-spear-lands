@@ -358,7 +358,7 @@ function buildWave() {
       totalEmissiveRadiance += vec3(0.05, 0.62, 0.62) * thin * back * (1.0 - lace * 0.7) * (0.55 + 0.45 * uSunC) * mix(0.85, 0.35, frozen) * (0.8 + 0.4 * n2(vSheet * vec2(0.8, 14.0)));`);
   };
   m.customProgramCacheKey = () => 'wave';
-  const wave = new THREE.Mesh(g, m); wave.castShadow = false; wave.receiveShadow = false; wave.frustumCulled = false; R.world.add(wave); R.lakeWave = wave;
+  const wave = iceWave() || new THREE.Mesh(g, m); wave.castShadow = false; wave.receiveShadow = false; wave.frustumCulled = false; R.world.add(wave); R.lakeWave = wave;
 
   // Beads of spray under the lip and all over the bay, and snow crystals as big as plates.
   const bead = track(new THREE.OctahedronGeometry(1, 0)), nb = 420, nf = 64, rx = seededRandom(8), put = (im, i, x, y, z, s, seed) => { dummy.position.set(x, y, z); dummy.rotation.set(seed * 6, seed * 17, seed * 29); dummy.scale.set(s, s * (1 + seed * 0.8), s); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); };
