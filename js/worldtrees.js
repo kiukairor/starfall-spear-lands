@@ -87,7 +87,7 @@ function treeShape(set, d) {
 function treeKinds(by) {
   for (const set of TREE_SETS) {
     const lib = TREE_LIB[set.glb], list = by[set.kind], old = DECOR_DEFS[set.kind];
-    if (set.planet !== G.planet.id || !lib || !list) continue;
+    if (set.planet !== G.planet.id || !lib || !list || !set.far) continue; // still loading: the old trees stand until the version changes
     const put = (id, items, geometry, material, level) => {
       if (!items.length) return;
       DECOR_DEFS[id] = DECOR_DEFS[id] || { tall: old.tall, collide: old.collide, shadow: level === 0, parts: [{ geometry, material, inst: false, shade: 'none', leaves: true }] };
