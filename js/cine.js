@@ -202,17 +202,30 @@ function makeFallingStar() {
   return g;
 }
 
+// They arrive in front of you, spread out, never behind your back; and never in a wall or behind one, or the raid would not end.
+function raidSpot(k) {
+  const p = G.player;
+  for (let tries = 0; tries < 90; tries++) {
+    const a = -Math.PI / 2 + k * 0.75 + rand(-0.2, 0.2) + (tries > 12 ? rand(-1.5, 1.5) : 0) + (tries > 40 ? rand(-1.7, 1.7) : 0), d = tries > 40 ? 70 + rand(0, 180) : 190 + rand(0, 60);
+    const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+    if (!blockedAt(x, y, 30) && clearLine(p.x, p.y, x, y)) return [x, y];
+  }
+  return [p.x + 50, p.y];
+}
+// One that is stuck, out of sight or far away for a while drops in again, close by.
+function findRaiders(dt) {
+  const p = G.player;
+  for (const e of G.enemies) {
+    if (!e.raider || e.dead || e.spawnT > 0) continue;
+    e.lostT = blockedAt(e.x, e.y, e.r * 0.7) || dist(e.x, e.y, p.x, p.y) > 460 || !clearLine(p.x, p.y, e.x, e.y) ? (e.lostT || 0) + dt : 0;
+    if (e.lostT > 7) { [e.x, e.y] = raidSpot(0); e.lostT = 0; e.windT = 0; e.landed = false; e.spawnT = e.dropT = 0.9; e.face = Math.atan2(p.y - e.y, p.x - e.x); }
+  }
+}
 function prologueWave(i) {
   const pr = G.prologue, w = prologueWaves()[i], z = outpostOf('haven'), p = G.player;
   pr.wave = i;
   w.types.forEach((id, k) => {
-    // They arrive in front of you, spread out, never behind your back.
-    let x = p.x, y = p.y;
-    for (let tries = 0; tries < 30; tries++) {
-      const a = -Math.PI / 2 + (k - (w.types.length - 1) / 2) * 0.75 + rand(-0.2, 0.2) + (tries > 12 ? rand(-1.5, 1.5) : 0), d = 190 + rand(0, 60);
-      x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d;
-      if (!blockedAt(x, y, 26)) break;
-    }
+    const [x, y] = raidSpot(k - (w.types.length - 1) / 2);
     const e = makeEnemy(ENEMY_TYPES[id], z, x, y, { raider: true });
     e.hp = e.maxHp = Math.round(e.maxHp * w.hp);
     e.spawnT = e.dropT = 0.9 + k * 0.28;
@@ -234,7 +247,7 @@ function updatePrologue(dt) {
   if (!pr || pr.state !== 'fight') return;
   G.clock = 224; // hold the night until it is won
   const alive = G.enemies.filter(e => e.raider && !e.dead).length;
-  if (alive) { pr.next = 1.1; return; }
+  if (alive) { pr.next = 1.1; findRaiders(dt); return; }
   pr.next -= dt;
   if (pr.next > 0) return;
   if (pr.wave + 1 < prologueWaves().length) {
