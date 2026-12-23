@@ -2,7 +2,7 @@
 
 3D assets are bundled in `assets/humans.js`, `assets/world.js` and `assets/critters.js`, recorded sounds in `assets/sounds.js`, the instruments
 of the music in `assets/orchestra.js` and the font in `assets/font.css` (all base64, so the game runs from disk).
-The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the README).
+The original files of the bodies and world pieces are in `assets/src/`. Rebuild with `tools/pack.js` (see the README).
 
 | Asset | Source | Licence |
 | --- | --- | --- |

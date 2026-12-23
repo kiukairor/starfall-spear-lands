@@ -13,7 +13,8 @@ This is v0.13. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 ## New in v0.13
 
 - **Lighter on your computer**: about half the drawing work of v0.12 for the same picture or a better one, a **Balanced** setting between
-  Beautiful and Fast, a quicker automatic choice, and a line in the pause menu that shows frames per second, setting and graphics card.
+  Beautiful and Fast, a quicker automatic choice, and a line in the pause menu (now on one page)
+  that shows frames per second, setting and graphics card.
 - **Glacius is somewhere else now**: a town under glass, towers, silent traffic, a moving walkway, people with opinions, and a lake that
   you should see for yourself. Mind the calendar. It upsets people.
 - **The wrong thing in the wrong age**: people notice what you carry. So does something else.
