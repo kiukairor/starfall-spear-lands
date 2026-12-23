@@ -123,7 +123,7 @@ const AvatarCreator = {
     renderer.setSize(canvas.width, canvas.height, false);
     renderer.shadowMap.enabled = true;
     renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.58; // cloth, hair and skin look like the swatch that was chosen, and like in the game
     const scene = new THREE.Scene();
     scene.environment = studioEnvironment(renderer);
     const camera = new THREE.PerspectiveCamera(35, canvas.width / canvas.height, 0.1, 50);
@@ -131,7 +131,7 @@ const AvatarCreator = {
     camera.lookAt(0, 1.08, 0);
     scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x4a4238, 0.3));
     // Soft front light so faces of every skin tone are easy to see.
-    const fill = new THREE.DirectionalLight(0xc4d4e6, 0.5);
+    const fill = new THREE.DirectionalLight(0xdcd8d2, 0.5);
     fill.position.set(-4, 1.4, 3);
     scene.add(fill);
     const sun = new THREE.DirectionalLight(0xffeedd, 2.1);

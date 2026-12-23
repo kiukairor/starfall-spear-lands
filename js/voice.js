@@ -60,7 +60,7 @@ const Voice = {
   start(who, text, holds, wait = 0.6) {
     this.stop(); const ctx = AUDIO.ctx, clip = this.volume > 0 && ctx && ctx.state === 'running' && !AUDIO.muted ? this.clip(who, text) : null; if (!clip) return 0;
     const N = this.now = { who, clip, holds, src: null, gain: null, t0: performance.now(), on: false, asked: ctx.currentTime }, S = this.sound(clip), go = buf => {
-      if (this.now !== N) return; if (!buf || ctx.currentTime - N.asked > wait) { this.now = null; if (!buf) sfx(who === 'aria' || who === 'voss' || G.flight ? 'radio' : 'talk'); return; } // too late: a voice that starts in the middle of the reading is worse than none
+      if (this.now !== N) return; if (!buf || ctx.currentTime - N.asked > wait) { this.now = null; if (!buf) sfx(who === 'aria' || who === 'voss' || G.flight ? 'radio' : 'talk'); return; } // too late: a voice that starts in the middle of the reading is worse than none (in a conversation, which waits for you, it may take a little longer)
       const W = this.wires(), way = this.way(who, text), s = N.src = ctx.createBufferSource(), g = N.gain = ctx.createGain(); s.buffer = buf; s.connect(g).connect(W[way]);
       if (way === 'air') sfx('radio', 0.9); s.onended = () => { if (this.now === N) this.hush(way === 'air'); }; s.start(ctx.currentTime + (way === 'air' ? 0.05 : 0.01)); N.on = true; this.who = who; this.said++;
     };
@@ -73,7 +73,7 @@ const Voice = {
     const t = AUDIO.ctx.currentTime; N.src.onended = null; try { N.gain.gain.setValueAtTime(N.gain.gain.value, t); N.gain.gain.linearRampToValueAtTime(0, t + 0.05); N.src.stop(t + 0.06); } catch (e) { /* it was over */ }
   },
   line(lines, i) {
-    const [who, text] = lines[i], d = G.dialogue, ok = who !== 'hero' && this.start(who, text, () => G.dialogue === d && d.i === i);
+    const [who, text] = lines[i], d = G.dialogue, ok = who !== 'hero' && this.start(who, text, () => G.dialogue === d && d.i === i, 1.8);
     if (!ok) this.stop(); this.next(lines[i + 1]); return !!ok;
   },
   radio(F, l) { const secs = this.start(l[0], l[1], () => G.flight === F && F.talk.line === l, F.last ? 0.25 : 0.6); this.next(F.talk.queue.find(q => CHARACTERS[q[0]])); return secs; },
