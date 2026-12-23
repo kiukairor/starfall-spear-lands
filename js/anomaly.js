@@ -80,35 +80,45 @@ const crackWidth = id => (G.prog.anom && G.prog.anom.cracks[id]) || 0;
 // ---------- The crack itself ----------
 
 const CRACK_VERT = 'varying vec3 vP, vW; void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const crackFrag = () => `varying vec3 vP, vW; uniform float T, W, K, H, sky, home; uniform vec3 top, low, sun, land; ${HZ_NOISE}
+// Every age breaks in its own way. Each shape sets d (inside: below 0) and may add light in the opening (vein).
+const CRACK_SHAPE = {
+  glacius: `float zig = (n2(vec2(vP.y * 1.5, 3.1)) - 0.5) * 0.34 + (abs(fract(vP.y * 1.9 + 0.2) - 0.5) - 0.25) * 0.22 + (n2(vec2(vP.y * 13.0, 9.0)) - 0.5) * 0.05;
+    float w = W * pow(1.0 - v * v, 0.7) * (0.55 + 0.7 * n2(vec2(vP.y * 2.6, T * 0.22))), side = vP.x - zig * (0.35 + W * 0.4); d = abs(side + sin(vP.y * 21.0) * 0.012 * W) - w * 0.5;`, // ice: a jagged line
+  haven: `float bow = (cos(v * 2.1 + 0.3) - 0.62) * (0.20 + W * 0.28), side = vP.x - bow, thread = abs(fract(vP.y * 11.0) - 0.5) * 0.10 * W * step(0.0, side) * (0.4 + n2(vec2(floor(vP.y * 11.0), 2.0)));
+    d = abs(side) - W * 0.5 * pow(1.0 - v * v, 0.85) * (0.92 + 0.08 * sin(T * 1.3 + vP.y * 2.0)) + thread;`, // home-made cloth: a tear with a frayed edge
+  verdant: `float t = v * 0.5 + 0.5, leaf = 1.62 * pow(t, 0.62) * pow(1.0 - t, 0.9), side = vP.x - sin(v * 1.6) * 0.10, saw = fract(vP.y * 5.0 - abs(side) * 2.6) * 0.055 * W;
+    d = abs(side) - W * 0.62 * leaf + saw * leaf; float rib = abs(fract(vP.y * 2.6 - abs(side) * 2.2) - 0.5) * 0.38; vein = (exp(-abs(side) * 150.0) * 0.9 + exp(-rib * 120.0) * 0.35) * smoothstep(0.2, 0.7, W);`, // the forest: a leaf, with its ribs
+  kesh: `float t = v * 0.5 + 0.5, step1 = 1.0 - floor(t * 7.0) / 7.6; d = max(abs(vP.x) - W * 0.56 * step1, abs(vP.y) - H * K * 0.985);`, // masons: a door in steps
+  nocturne: `float R0 = H * K * 0.96, th = W * 0.86 + 0.01, R1 = R0 * 1.12; vec2 q = vec2(vP.x - R0 * 0.72, vP.y); d = max(length(q) - R0, R1 - length(q - vec2(R1 - R0 + th, 0.0)));`, // the long night: a moon
+};
+const crackFrag = planet => `varying vec3 vP, vW; uniform float T, W, K, H, sky, az0, ready, snow; uniform vec3 top, low, sun, land; uniform sampler2D pano; ${HZ_NOISE}
 void main() {
-  float v = vP.y / (H * max(K, 0.001)); if (abs(v) > 1.0) discard; float open = pow(1.0 - v * v, 0.7);
-  float zig = (n2(vec2(vP.y * 1.5, 3.1)) - 0.5) * 0.34 + (abs(fract(vP.y * 1.9 + 0.2) - 0.5) - 0.25) * 0.22 + (n2(vec2(vP.y * 13.0, 9.0)) - 0.5) * 0.05;
-  float w = W * open * (0.55 + 0.7 * n2(vec2(vP.y * 2.6, T * 0.22))), side = vP.x - zig * (0.35 + W * 0.4), d = abs(side + sin(vP.y * 21.0) * 0.012 * W) - w * 0.5, o = max(d, 0.0);
-  float px = fwidth(side) + 0.004, inside = smoothstep(px, -px, d) * sky;
-  vec3 r = normalize(vW - cameraPosition); float az = atan(r.x, r.z), hill = (n2(vec2(az * 5.0, 1.0)) - 0.35) * 0.16 + (n2(vec2(az * 17.0, 4.0)) - 0.5) * 0.03;
-  vec3 col = mix(low, top, smoothstep(-0.02, 0.42, r.y)) + sun * (0.7 * exp(-pow(length(vec2(fract(az * 0.32 + 0.5) - 0.5, (r.y - 0.12) * 0.32)) * 9.0, 2.0)));
-  col = mix(col, land * (0.6 + 0.5 * n2(vec2(az * 60.0, r.y * 90.0))), smoothstep(0.006, -0.006, r.y - hill));
-  if (home < 9.0) { // a yard you know: the white house with the orange roof, and its fence
-    vec2 q = vec2(az - home, r.y - 0.012) * 0.72; float e = 0.0025;
-    vec3 roof = mix(vec3(0.42, 0.12, 0.03), vec3(0.95, 0.42, 0.14), smoothstep(-0.05, 0.04, q.y * 0.8 - q.x)) * (0.86 + 0.14 * step(0.18, fract(q.x * 52.0)));
-    col = mix(col, vec3(0.93, 0.87, 0.76) * (0.72 + 0.28 * smoothstep(0.05, -0.05, q.x)), smoothstep(e, -e, abs(q.x) - 0.054) * smoothstep(e, -e, abs(q.y + 0.005) - 0.019));
-    col = mix(col, vec3(0.16, 0.22, 0.26), smoothstep(e, -e, abs(q.x + 0.012) - 0.011) * smoothstep(e, -e, abs(q.y + 0.01) - 0.013));
-    col = mix(col, roof, smoothstep(e, -e, length(vec2(q.x, max(q.y - 0.013, 0.0) * 1.45)) - 0.061) * smoothstep(-e, e, q.y - 0.013));
-    float post = max(step(fract(az * 46.0), 0.14) * smoothstep(e, -e, abs(q.y + 0.036) - 0.012), smoothstep(e, -e, abs(q.y + 0.032) - 0.0022)); col = mix(col, vec3(0.42, 0.29, 0.18), post * step(0.06, abs(q.x)));
-  }
+  float v = vP.y / (H * max(K, 0.001)), d = 1.0, vein = 0.0; if (abs(v) > 1.0) discard;
+  ${CRACK_SHAPE[planet]}
+  float o = max(d, 0.0), px = fwidth(d) + 0.004, inside = smoothstep(px, -px, d) * sky;
+  vec3 r = normalize(vW - cameraPosition); float az = atan(r.x, r.z), te = r.y / max(length(r.xz), 0.05);
+  vec3 col = mix(low, top, smoothstep(-0.02, 0.42, r.y)); col = mix(col, land, smoothstep(0.006, -0.006, r.y));
+  // The other place is a real one: a picture all the way round, taken there.
+  float edgeIn = smoothstep(0.0, -0.16, d); vec2 uv = vec2(fract((az - az0) / 6.2831853 + 0.5), clamp((te + 0.45) / 1.3, 0.004, 0.996)); uv += (vec2(n2(vec2(uv.y * 60.0, T * 0.7)), n2(vec2(uv.x * 260.0, T * 0.9))) - 0.5) * vec2(0.0012, 0.004) * (1.0 - edgeIn);
+  vec3 pic = texture2D(pano, uv).rgb; pic = pow(pic, vec3(2.2)); pic = pic * (0.92 + 0.9 * pic) * 1.12; col = mix(col, pic, ready);
+  if (snow > 0.5) for (int i = 0; i < 3; i++) { float s = 40.0 + float(i) * 26.0; vec2 g = vec2(az * s * 0.8 + T * (0.5 - float(i) * 0.3), te * s + T * (3.4 + float(i))), c = floor(g); float h = h1(c.x * 7.3 + c.y * 31.7 + float(i)); col += vec3(0.75, 0.82, 0.95) * smoothstep(0.13, 0.03, length(fract(g) - vec2(0.3 + 0.4 * h, 0.5))) * step(0.62, h) * 0.6; }
   vec3 rim = mix(vec3(1.0, 0.62, 0.72), vec3(0.62, 1.0, 0.86), 0.5 + 0.5 * sin(vP.y * 2.6 + T * 0.8 + o * 9.0));
   float line = exp(-abs(d) * 85.0) * 2.6, halo = (exp(-o * 13.0) * 0.55 + exp(-o * 3.6) * 0.10) * (0.85 + 0.15 * sin(T * 3.1 + vP.y * 4.0));
-  float edge = smoothstep(1.0, 0.8, abs(v)) * smoothstep(1.5, 0.9, abs(vP.x));
+  float edge = smoothstep(1.0, 0.8, abs(v)) * smoothstep(1.5, 0.9, abs(vP.x)); col += rim * exp(d * 16.0) * 0.5 * step(d, 0.0) + vec3(1.0, 0.95, 0.85) * vein;
   gl_FragColor = vec4((col * inside + (1.0 - inside) * rim * halo + vec3(1.0, 0.95, 0.9) * line) * edge, inside * edge);
 }`;
-// What lies on the other side: top of the sky, horizon, sun, land.
-const CRACK_VIEW = { glacius: ['#3a78c8', '#ffd9a0', '#fff0c8', '#4a6a34'], haven: ['#16307a', '#a8b8e8', '#ffb880', '#c8d8ee'], verdant: ['#2a5cb0', '#c8d4f0', '#ffc890', '#8a9ac0'], kesh: ['#1a1636', '#5a4a8a', '#e8e0ff', '#1c1830'], nocturne: ['#4a90d8', '#ffe8b8', '#fff4d0', '#c89a5a'] };
-const homeAz = () => { const c = CRACK_AT.glacius; const v = c.view - 0.22; return Math.atan2(-Math.cos(v), -Math.sin(v)); }; // straight through the crack as the film looks at it
+// What lies on the other side: top of the sky, horizon, sun, land (until the picture is there), then which world, which way the picture is turned, and whether it snows there.
+const CRACK_VIEW = { glacius: ['#3a78c8', '#ffd9a0', '#fff0c8', '#4a6a34', 'haven', 0, 0], haven: ['#16307a', '#a8b8e8', '#ffb880', '#c8d8ee', 'glacius', 0, 1], verdant: ['#2a5cb0', '#c8d4f0', '#ffc890', '#8a9ac0', 'glacius', 0, 1], kesh: ['#1a1636', '#5a4a8a', '#e8e0ff', '#1c1830', 'nocturne', 0, 0], nocturne: ['#4a90d8', '#ffe8b8', '#fff4d0', '#c89a5a', 'kesh', 0, 0] };
+const PANO = {}; // world: texture, asked for when a crack is about to be seen
+function panoOf(world, then) {
+  const P = PANO[world] || (PANO[world] = { tex: null, wait: [] }); if (P.tex) return then(P.tex); P.wait.push(then); if (P.asked || !window.SF_ASSETS || !SF_ASSETS['pano_' + world]) return; P.asked = true;
+  imageFromAsset('pano_' + world).then(i => { if (!i) return; const t = P.tex = new THREE.Texture(i); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; for (const f of P.wait) f(t); P.wait = []; });
+}
+const homeAz = () => { const v = CRACK_AT.glacius.view - 0.22; return Math.atan2(-Math.cos(v), -Math.sin(v)); }; // straight through the crack as the film looks at it
 function crackMesh(planet, h, flat) {
-  const c = CRACK_VIEW[planet].map(q => new THREE.Color(q)), m = new THREE.ShaderMaterial({ vertexShader: CRACK_VERT, fragmentShader: crackFrag(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    extensions: { derivatives: true }, uniforms: { T: SC_TIME, W: { value: 0.05 }, K: { value: 1 }, H: { value: h }, sky: { value: flat ? 0 : 1 }, home: { value: planet === 'glacius' && !flat ? homeAz() : 99 }, top: { value: c[0] }, low: { value: c[1] }, sun: { value: c[2] }, land: { value: c[3] } } });
-  const o = new THREE.Mesh(geo('crack-' + h, () => new THREE.PlaneGeometry(3.2, h * 2 + 0.1)), m); o.frustumCulled = true; o.renderOrder = 3; o.userData.w = 0; return o;
+  const V = CRACK_VIEW[planet], c = V.slice(0, 4).map(q => new THREE.Color(q)), m = new THREE.ShaderMaterial({ vertexShader: CRACK_VERT, fragmentShader: crackFrag(planet), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    extensions: { derivatives: true }, uniforms: { T: SC_TIME, W: { value: 0.05 }, K: { value: 1 }, H: { value: h }, sky: { value: flat ? 0 : 1 }, az0: { value: (planet === 'glacius' ? homeAz() : 0) - V[5] }, snow: { value: V[6] }, ready: { value: 0 }, pano: { value: null }, top: { value: c[0] }, low: { value: c[1] }, sun: { value: c[2] }, land: { value: c[3] } } });
+  const o = new THREE.Mesh(geo('crack-' + h, () => new THREE.PlaneGeometry(3.2, h * 2 + 0.1)), m); o.frustumCulled = true; o.renderOrder = 3; o.userData.w = 0; o.userData.look = V[4]; return o;
 }
 // Twelve metres from the ship, on open ground, on the side of the town.
 const CRACK_AT = { glacius: { x: 116.4, z: 108.4, view: Math.PI - 0.12, far: 7.6 } }; // chosen by hand where the street is full
@@ -144,6 +154,7 @@ function viewAnomaly(dt) {
   if (!ODD.crack) return;
   const w = crackWidth(id), m = ODD.crack, u = m.material.uniforms;
   if (!ODD.film) { m.userData.w += (CRACK_W[w] - m.userData.w) * Math.min(1, dt * 1.6); u.W.value = m.userData.w; u.K.value += ((w ? 1 : 0) - u.K.value) * Math.min(1, dt * 1.2); }
+  if ((w > 0 || ODD.film) && !m.userData.asked) { m.userData.asked = true; panoOf(m.userData.look, t => { u.pano.value = t; u.ready.value = 1; }); }
   m.visible = u.K.value > 0.02 && (w > 0 || !!ODD.film); ODD.pool.visible = m.visible; ODD.pool.material.opacity = 0.16 + u.W.value * 0.22;
   if (m.visible) m.rotation.y = Math.atan2(R.camera.position.x - m.position.x, R.camera.position.z - m.position.z);
   for (const [q, k] of ODD.marks) k.visible = !!a.on && !a.uses[q.id] && (!q.when || q.when());

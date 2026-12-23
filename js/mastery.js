@@ -48,7 +48,8 @@ function crackBoss(e) {
   if (e.brokenT > 0) return;
   e.cracks = (e.cracks || 0) + 1;
   if (e.cracks < CRACKS) { floater(e.x, e.y, `CRACK ${e.cracks}/${CRACKS}`, '#ffb35c', bodyHeight(e) * 0.8, 'word'); return; }
-  e.cracks = 0; e.brokenT = 4; e.cast = null; e.windT = 0; e.strikeT = 0; e.chargeT = 0; e.recT = 4;
+  const heavy = dragonLands(e) ? 1.5 : 0;
+  e.cracks = 0; e.brokenT = 4 + heavy; e.cast = null; e.windT = 0; e.strikeT = 0; e.chargeT = 0; e.recT = 4 + heavy;
   G.telegraphs = G.telegraphs.filter(t => t.owner !== e);
   floater(e.x, e.y, 'BROKEN', '#ffe2a0', bodyHeight(e) * 0.9, 'word');
   slowMotion(0.9, 0.2); impactFlash(0.5); shockwave(e.x, e.y, 1.4); shakeCamera(22); R.zoomPunch = 1;
@@ -153,7 +154,7 @@ function updateWard(dt) {
       fragmentShader: 'uniform float T, k, hit; varying vec3 vP, vN, vV; ' + HZ_NOISE + ' void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2), n = n2(vP.xy * 5.0 + vec2(T * 0.6, -T)) * 0.6 + n2(vP.zy * 11.0 + T) * 0.4, l = smoothstep(0.06, 0.0, abs(n - 0.5)); float torn = smoothstep(k * 1.25 - 0.1, k * 1.25 - 0.3, n); if (k < 0.01) discard; vec3 c = mix(vec3(0.22, 0.5, 1.0), vec3(0.9, 0.95, 1.0), hit * 0.7 + l * 0.3); gl_FragColor = vec4(c * (f * 0.75 + l * (0.2 + hit * 0.7) + hit * 0.18 + 0.03) * torn, 1.0); }' }));
     R.world.add(m); W = R.ward = { m, k: 0, hit: 0 };
   }
-  e.openT = Math.max(0, (e.openT || 0) - dt); e.shieldUp = e.openT <= 0 && e.spawnT <= 0;
+  e.openT = Math.max(0, (e.openT || 0) - dt); e.shieldUp = e.openT <= 0 && e.spawnT <= 0 && !(e.brokenT > 0);
   if (!e.shieldUp && e.wasUp) { sfx('boom', 0.8); shockwave(e.x, e.y, 0.9); sparks(e.x, e.y, '#9fd4ff', 50, 1.4, 0, 0, 1.9); floater(e.x, e.y, 'NOW', '#ffe2a0', bodyHeight(e) * 0.9, 'word'); }
   if (e.shieldUp && e.wasUp === false) sfx('warp', 0.35);
   e.wasUp = e.shieldUp;

@@ -381,8 +381,15 @@ const CHAIR = { x: 113.6, z: 60.4 };
 function buildChair() {
   if (G.planet.id !== 'pyra' || !storyOver()) return; const g = new THREE.Group(), st = scanMaterial('#4a3f44', 'stone', 1.6, { roughness: 0.9 });
   mesh(stoneBox(1.1, 0.5, 0.95, 0.06, 4), st, 0, 0.27, 0, g); mesh(stoneBox(1.05, 1.5, 0.26, 0.07, 5), st, 0, 0.95, -0.42, g); for (const s of [-1, 1]) mesh(stoneBox(0.2, 0.42, 0.9, 0.05, 6 + s), st, s * 0.56, 0.68, 0, g); packParts(g);
-  const type = ENEMY_TYPES.admiral_voss, man = makeEnemyModel ? null : null; void type; void man; // the figure itself comes with the next pass
-  mesh(new THREE.SphereGeometry(0.055, 14, 10), mat('#b8302a', { rough: 0.35 }), 0.85, 0.05, 0.5, g); g.position.set(CHAIR.x, 0, CHAIR.z); g.rotation.y = -0.5; g.traverse(o => { o.castShadow = o.receiveShadow = true; }); R.world.add(g); addCollider({ x: CHAIR.x * PX, y: CHAIR.z * PX, r: 28 });
+  mesh(new THREE.SphereGeometry(0.055, 14, 10), mat('#b8302a', { rough: 0.35 }), 0.85, 0.05, 0.5, g); g.position.set(CHAIR.x, 0, CHAIR.z); g.rotation.y = -0.5; g.traverse(o => { o.castShadow = o.receiveShadow = true; }); R.world.add(g); addCollider({ x: CHAIR.x * PX, y: CHAIR.z * PX, r: 28 }); R.chair = { g, v: -1 };
+}
+function viewChair() { // the man himself, as soon as people can be drawn; bent over what he holds
+  const C = R.chair; if (!C || C.g.parent !== R.world || !HUMANS.version) return;
+  if (C.v !== HUMANS.version) {
+    C.v = HUMANS.version; if (C.man) C.g.remove(C.man); const m = C.man = makeHumanoid({ weapon: 'none', figure: 'man', skin: '#d8b498', shirt: '#e4e2de', pants: '#2c2a30', hair: 'crop', hairColor: '#c9c6c0', beard: 'short', wear: ['coat', 'belt'], over: '#e8e6e2', trim: '#a8262a', build: { chest: 0.6, jaw: 0.6, brow: 0.8 } });
+    m.position.set(0, 0.06, 0.02); C.g.add(m); const k = makeStarKey('#ff7a3a'); k.scale.setScalar(0.42); k.position.set(0, 0.92, 0.42); k.rotation.x = -0.9; C.g.add(k);
+  }
+  if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, G.time * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
 }
 function stepEnding() {
   if (G.planet.id !== 'pyra' || !storyOver() || G.prog.found.p_chair) return;

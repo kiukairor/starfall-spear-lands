@@ -505,6 +505,12 @@ function prepareBodies(planet) {
   BODY_QUEUE = (R.cam && R.cam.mode === 'first' ? [...hands, ...list] : [...list, ...hands]).filter(b => b && !SCULPTS[b]);
 }
 let BODY_QUEUE = [];
+// Are the bodies of these enemies made? If not, they move to the front of the queue.
+function bodiesReady(types) {
+  let ready = true;
+  for (const t of types) { const b = BODY_OF[t]; if (!b || SCULPTS[b]) continue; ready = false; if (!askSculpt(b)) { const i = BODY_QUEUE.indexOf(b); if (i > 0) BODY_QUEUE.splice(i, 1); if (i !== 0) BODY_QUEUE.unshift(b); } }
+  return ready;
+}
 // A few milliseconds of sculpting per frame.
 function sculptNext(ms = 5) {
   while (BODY_QUEUE.length && SCULPTS[BODY_QUEUE[0]]) BODY_QUEUE.shift();

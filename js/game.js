@@ -166,7 +166,7 @@ function loadPlanet(id) {
   for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
-  PED.film = PED.hold = false; GV.film = null; R.heroNod = 0; if (lumenWaits(id)) moveLumen();
+  PED.film = PED.hold = false; GV.film = null; R.heroNod = 0; R.heroReach = null; DG.film = false; if (lumenWaits(id)) moveLumen();
   G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.stones = []; G.roulette = null; G.grabbed = null;
@@ -1201,6 +1201,7 @@ function updateEnemy(e, dt) {
   e.atkAnim -= dt;
   e.wanderT -= dt;
   if (e.spawnT > 0) { e.spawnT -= dt; return; }
+  if (t.id === 'dragonling' && dragonCalms(e)) { e.aware = false; e.windT = 0; e.angle = Math.atan2(DG.z * PX - e.y, DG.x * PX - e.x); return; } // family
 
   if (e.burnT > 0) {
     e.burnT -= dt;
@@ -1379,6 +1380,7 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   const kb = e.type.boss ? 0.25 : 1;
   e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
   e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
+  if (G.kilnT > 0 && !w.burn && !w.poison && w.id !== 'kiln') { e.burnT = 3; e.dotDps = 10; e.dotColor = '#ff8a2a'; } // the dragon has just been here
   if (w.burn || w.poison) { e.burnT = 3; e.dotDps = w.burn || w.poison; e.dotColor = w.burn ? '#ff8a2a' : '#7dff4a'; }
   if (w.slow) e.slowT = w.slow;
   if (w.stun && !e.type.boss) e.stunT = w.stun;
@@ -1688,7 +1690,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding();
+  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepDragon(dt);
   updatePrologue(dt);
   storyUpdate(dt);
   if (!frozen) {

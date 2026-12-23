@@ -617,7 +617,7 @@ function syncHero() {
   if (R.weapon2) R.weapon2.visible = !R.handsFree;
   if (G.aboard || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
   R.hero.rotation.y = Math.PI / 2 - p.angle;
-  if (u.kind === 'human') { syncRealHero(u, w, p); if (R.heroNod) nodHead(R.heroNod); return; }
+  if (u.kind === 'human') { syncRealHero(u, w, p); if (R.heroNod) nodHead(R.heroNod); if (R.heroReach) reachOut(R.heroReach); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
   u.legs[1].rotation.x = -Math.sin(u.phase) * 0.7 * u.moving;
   bendKnees(u, u.phase, u.moving);

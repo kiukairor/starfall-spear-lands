@@ -633,7 +633,9 @@ function storyUpdate(dt) {
       shakeCamera(8);
       sfx('quest');
       toast(`${step.what[0].toUpperCase() + step.what.slice(1)} activated (${G.prog.story.points.length}/${step.points.length})`, '#5ff0ff');
-      if (G.prog.story.points.length >= step.points.length) { if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); }
+      const all = G.prog.story.points.length >= step.points.length;
+      if (step.zone === 'dragon_spire') dragonSeal(G.prog.story.points.length, () => { if (all) completeStep(); });
+      else if (all) { if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); }
       saveGame();
     }
   }

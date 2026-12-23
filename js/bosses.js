@@ -75,7 +75,7 @@ const ARENAS = {
   sand_wyrm: { line: 'The desert opens: do not let it pull you in', start(e) { const z = ZONE_BY_ID[e.zone], q = inArena(e, (e.x + G.player.x) / 2, (e.y + G.player.y) / 2, 260); void z; hazard({ kind: 'vortex', e, x: q.x, y: q.y, r: 300, life: 1e9 }); } },
   syndicate_captain: { line: 'Laser grid online', start(e) { const q = inArena(e, (e.x + G.player.x) / 2, (e.y + G.player.y) / 2, 240); hazard({ kind: 'pylon', e, x: q.x, y: q.y, life: 1e9 }); for (let i = 0; i < 3; i++) beam(e, i * TAU / 3, 0.42, 1e9, { cx: q.x, cy: q.y, color: '#ff3a6a', wide: 9, len: 400, h: 0.7, k: 0.45, warn: 1.6, off: 20 }); } },
   shade: { line: 'The light goes out', start(e) { R.eclipse = { k: 0, want: 0.86, color: '#5a2a8a' }; ringWall(e, 470, 340, 'void'); } },
-  admiral_voss: { line: 'The Gate is opening. There is nowhere left to run', start(e) { R.eclipse = { k: 0, want: 0.55, color: '#a02a2a' }; ringWall(e, 500, 300, 'void'); e.rainLook = 'void'; e.rainT = 0; } },
+  admiral_voss: { line: 'The Gate is opening. There is nowhere left to run', start(e) { R.eclipse = { k: 0, want: 0.55, color: '#a02a2a' }; if (e.storyBoss) gateRoars(); ringWall(e, 500, 300, 'void'); e.rainLook = 'void'; e.rainT = 0; } },
 };
 function ringWall(e, from, to, look) { const q = inArena(e, (e.x + G.player.x) / 2, (e.y + G.player.y) / 2, 330); hazard({ kind: 'ring', e, x: q.x, y: q.y, r: from + 260, from, to, look, life: 1e9 }); }
 function changeArena(e) {

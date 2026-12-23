@@ -290,7 +290,10 @@ function updateSpawning(dt) {
     if (q.members) {
       if (q.members.every(e => e.dead)) { G.prog.cleared[q.id] = G.prog.playTime || 0; q.members = null; saveGame(); }
       else if (d > 3400 && !q.members.some(e => e.aware)) { for (const e of q.members) e.dead = true; q.members = null; }
-    } else if (!boss && d < 2300 && !packCleared(q) && !(G.prog.owned[q.zone] && q.kind === 'ambush') && (d > 900 || !clearLine(p.x, p.y, q.x, q.y))) wakePack(q);
+    } else if (!boss && d < 2300 && !packCleared(q) && !(G.prog.owned[q.zone] && q.kind === 'ambush') && (d > 900 || !clearLine(p.x, p.y, q.x, q.y))) {
+      if (d > 1100 && !bodiesReady(q.types.concat(isNight() ? q.z.night : [])) && (q.sleepT = (q.sleepT || 0) + 0.3) < 14) continue; // it sleeps on until the workers have made its bodies: made in a frame, one body costs half a second
+      wakePack(q);
+    }
   }
   for (const entry of G.prog.thieves) { // infiltrators who still hold one of your weapons
     const z = ZONE_BY_ID[entry.zone];
@@ -301,7 +304,9 @@ function updateSpawning(dt) {
   const types = !boss && !G.raid && storyNeedsEnemies(here) ? storyEnemyTypes(here) || (here.enemies.length ? here.enemies : here.night) : null;
   if (types && !here.outpost && !G.enemies.some(e => !e.dead && e.zone === here.id && dist(e.x, e.y, p.x, p.y) < 1000)) {
     G.partyT = (G.partyT ?? 5) - 0.3;
+    if (G.partyT <= 0 && !bodiesReady(types) && (G.partyWait = (G.partyWait || 0) + 0.3) < 14) G.partyT = 0.3;
     if (G.partyT <= 0) {
+      G.partyWait = 0;
       G.partyT = 9;
       for (let n = 0, made = 0; n < 40 && made < 2; n++) {
         const a = rand(0, TAU), d = rand(420, 760), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
@@ -479,6 +484,7 @@ function makePlaceModel(q) {
     return g;
   }
   if (q.id === 'p_star') return makePedestals(g);
+  if (q.id === 'p_egg') return makeEgg(g);
   if (q.kind === 'shrine') {
     // A ring of leaning stones around one that hums.
     const ring = new THREE.Group();
