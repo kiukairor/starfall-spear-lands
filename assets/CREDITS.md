@@ -16,6 +16,10 @@ The original files of the bodies and world pieces are in `assets/src/`. Rebuild 
 | Hands and forearms in first person, the ears of the women, and the head and hands of the stout body: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, clothes, skeleton and textures made for this game | Blender Studio | CC0 |
 | Sculpted haircuts (`hair`) | Made for this game | - |
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
+| Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
+| The skiff of Glacius, with its snow cover. Its lettering is painted with Inter (rsms.me/inter) | made for this game; Inter: The Inter Project Authors | same as the game; Inter: SIL Open Font Licence 1.1 |
+| Trees of Haven, Glacius and Verdant, the frozen wave, the Void Gate, the pearl towers, the Sun Temple | made for this game | same as the game |
+| Views through the cracks | pictures of this game's own worlds | same as the game |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |
 | Instruments of the music: organ, strings, brass, woodwinds, piano, harp, glockenspiel, timpani, bass drum, snare, crash cymbal, gong, anvil | Versilian Studios and contributors, VSCO 2 Community Edition (github.com/sgossner/VSCO-2-CE) | CC0 1.0 |
@@ -23,7 +27,7 @@ The original files of the bodies and world pieces are in `assets/src/`. Rebuild 
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
-Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments.
+Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets except the letters on the skiff.
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.

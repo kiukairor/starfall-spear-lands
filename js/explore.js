@@ -514,7 +514,9 @@ function makePlaceModel(q) {
     for (let i = 0; i < 9; i++) { const y = i * 0.17, r = 0.5 - i * 0.045; const m = mesh(geo('cairn' + i, () => lumpy(1, 0.3, 90 + i, 1)), i % 2 ? stone : dark, Math.sin(i * 2.4) * 0.08, y + 0.1, Math.cos(i * 1.7) * 0.08, cairn); m.scale.set(r, 0.15, r * 0.85); m.rotation.y = i * 1.3; }
     g.add(packParts(cairn));
     mesh(cyl(0.02, 0.028, 2.9, 6), mat('#5a4634', { rough: 0.9 }), 0.34, 1.45, 0, g);
-    const f = new THREE.Mesh(geo('flag', () => { const p = new THREE.PlaneGeometry(1, 0.42, 14, 3); p.translate(0.5, 0, 0); return p; }), new THREE.MeshStandardMaterial({ color: '#c8402c', side: THREE.DoubleSide, roughness: 0.9 })); f.position.set(0.36, 2.6, 0); f.castShadow = true; g.add(f); g.userData.flag = f;
+    const f = new THREE.Mesh(geo('flag', () => { const p = new THREE.PlaneGeometry(1.15, 0.5, 22, 6), a = p.attributes.position, c = []; p.translate(0.575, 0, 0); // a tail torn by the wind, a pale stripe, sewn edges
+      for (let i = 0; i < a.count; i++) { const x = a.getX(i), v = a.getY(i) / 0.25, w = x / 1.15; a.setY(i, a.getY(i) * (1 - 0.22 * w)); if (w > 0.6) a.setX(i, x - (1 - Math.abs(v)) * 0.34 * (w - 0.6) / 0.4 + 0.05 * Math.sin(v * 9) * (w - 0.6)); tmpColor.set(Math.abs(v) < 0.3 ? '#e8d8b0' : w < 0.06 || Math.abs(v) > 0.95 ? '#8a2c20' : '#c2482e').multiplyScalar(1 - 0.18 * w); c.push(tmpColor.r, tmpColor.g, tmpColor.b); }
+      p.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return p; }), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 })); f.position.set(0.36, 2.6, 0); f.castShadow = true; g.add(f); g.userData.flag = f;
   } else {
     decor('campfire', 0, 0, 1.1); decor('tent', -1.9, -1.4, 1, 0.9);
     const log = mesh(cyl(0.16, 0.18, 1.5, 8), mat('#5a4434', { tex: 'bark', rough: 0.95 }), 1.2, 0.16, 0.5, g); log.rotation.set(Math.PI / 2, 0, 0.4);
@@ -541,7 +543,7 @@ function syncPlaces() {
     if (u.light) u.light.scale.setScalar((found ? 0.55 : 1) * (q.kind === 'shrine' ? 1.9 : 0.9) * (1 + Math.sin(t * 2.1) * 0.08));
     if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.dt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
     if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.dt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
-    if (u.flag) { const a = u.flag.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, Math.sin(x * 6 - t * 7) * 0.09 * x + Math.sin(x * 11 - t * 11) * 0.03 * x); } a.needsUpdate = true; }
+    if (u.flag) { const a = u.flag.geometry.attributes.position, n = u.flag.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i); const y = a.getY(i), p = x * 6 - t * 7 + y * 1.6, q = x * 11 - t * 11 - y * 2; a.setZ(i, Math.sin(p) * 0.09 * x + Math.sin(q) * 0.03 * x); const s = 0.54 * x * Math.cos(p) + 0.09 * Math.sin(p) + 0.33 * x * Math.cos(q), l = 1 / Math.hypot(s, 1); n.setXYZ(i, -s * l, 0, l); } a.needsUpdate = n.needsUpdate = true; }
   }
 }
 

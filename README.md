@@ -8,7 +8,21 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.13. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.14. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.14
+
+- **The story has its ending.** Chapter 7, *The First Morning*: there is one thing left to do at the Gate after the Admiral falls. Finished
+  games of older versions are taken there too: fly back to Pyra. Give it a quiet quarter of an hour, with sound.
+- **Every world in its own age**: Verdant is the Green Age, Kesh the Sun Age, Nocturne the Long Night, Pyra the First Fire, each with
+  its own shops, props, voices and jokes about what you carry. The cracks between them have their own shapes, and widen.
+- **An egg.** Look after it. Later it looks after you: a dragon flies at your side in the last battle.
+- **The Void Gate** is a place now, not a picture: stone, bronze and a very large eye.
+- **The skiff of Glacius** can be borrowed. The guards call it something else.
+- **The Prism Run**, a race on a road of light between Haven and Glacius, once a crack there is wide enough.
+- **Trees, towers, ice and a temple** made for their worlds; the hero's cape is cloth; the machines of the quests look like machines.
+- Fights begin when the enemies are really there: a pack sleeps until its bodies are ready.
+- As light to draw as v0.13: about 6 % more draw calls, 8 % fewer triangles.
 
 ## New in v0.13
 

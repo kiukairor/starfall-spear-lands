@@ -1412,7 +1412,16 @@ function buildDecorDefs() {
   const tower = [P(C(1.3, 1.45, 4, 10), '#9a9a94', { y: 2 }), P(K(1.6, 1.6, 10), '#3a5ab0', { y: 4.8 })];
   for (let i = 0; i < 8; i++) tower.push(P(B(0.35, 0.4, 0.3), '#8a8a84', { x: 1.25, y: 4.15, around: (i / 8) * Math.PI * 2 }));
   D.tower = { tall: true, collide: 55, parts: tower };
-  D.banner = { collide: 0, parts: [P(C(0.04, 0.04, 2.6, 5), '#3a2a1e', { y: 1.3 }), P(B(0.04, 0.9, 0.6), '#b8302e', { y: 2.0, z: 0.32 }), P(S(0.07, 6, 4), '#ffd54a', { y: 2.65 })] };
+  // A war banner: heavy cloth in folds on a cross bar, a gold border, the pale star of the Syndicate, a tail cut by many winds.
+  const fold = (z, y) => 0.05 * Math.sin(z * 17 + y * 1.4) * (0.35 + 0.65 * clamp((2.5 - y) / 1.6, 0, 1)) + 0.02 * Math.sin(z * 31 + y * 5);
+  const sheet = (z0, z1, y0, y1, nz, ny, off, cut = 0) => { // both sides, z0..z1 wide, hanging from y1 to y0
+    const pos = [], idx = []; for (const s of [1, -1]) { const b = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nz; i++) { const z = mix(z0, z1, i / nz), m = (z - 0.42) / 0.36, low = y0 + cut * (1 - Math.abs(m)) + (cut ? 0.05 * Math.sin(z * 41) : 0), y = mix(low, y1, j / ny); pos.push(fold(z, y) + s * off, y, z); }
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nz; i++) { const a = b + j * (nz + 1) + i, c = a + 1, d = a + nz + 1, e = d + 1; if (s > 0) idx.push(a, d, c, c, d, e); else idx.push(a, c, d, c, e, d); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const star = () => { const pos = [], n = 16; for (const s of [1, -1]) for (let i = 0; i < n; i++) { const p = k => { const a = k / n * TAU + Math.PI / 2, r = k % 2 ? 0.055 : k % 4 ? 0.12 : 0.21, z = 0.42 + Math.cos(a) * r, y = 1.86 + Math.sin(a) * r; return [fold(z, y) + s * 0.016, y, z]; }, c = [fold(0.42, 1.86) + s * 0.016, 1.86, 0.42]; pos.push(...c, ...(s > 0 ? [...p(i + 1), ...p(i)] : [...p(i), ...p(i + 1)])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals(); return g; };
+  D.banner = { collide: 0, parts: [P(C(0.035, 0.05, 2.9, 7), '#3a2a1e', { y: 1.45 }), P(C(0.022, 0.022, 0.86, 6), '#3a2a1e', { y: 2.56, z: 0.4, rx: Math.PI / 2 }), P(sheet(0.06, 0.78, 0.95, 2.54, 22, 9, 0.006, 0.3), '#8e2020'),
+    P(THREE.BufferGeometryUtils.mergeBufferGeometries([sheet(0.06, 0.12, 1.0, 2.54, 3, 9, 0.011), sheet(0.72, 0.78, 1.0, 2.54, 3, 9, 0.011), sheet(0.06, 0.78, 2.4, 2.47, 22, 1, 0.011)]), '#c89a3c'), P(star(), '#e6d8b8'), P(S(0.06, 8, 6), '#d8a848', { y: 2.95 })] };
   D.lava = { collide: 0, shadow: false, hazard: 'lava', hazardRadius: 52, parts: [P(C(1.4, 1.4, 0.04, 18), '#ff6a1a', { y: 0.02, basic: true }), P(C(0.75, 0.75, 0.05, 14), '#ffc04a', { y: 0.03, x: -0.2, basic: true }), P(C(1.55, 1.55, 0.02, 18), '#2a1a16', { y: 0.01 })] };
   // --- Ancient ruins ---
   D.pillar = { tall: true, collide: 18, parts: [P(stoneCyl(0.35, 0.4, 3.2, 18, 0.025, 21), '#c2b9a2', { y: 1.6, rough: 0.92 }), P(stoneBox(0.95, 0.25, 0.95, 0.05, 22), '#aaa18a', { y: 3.3, rough: 0.92 }), P(stoneBox(1.0, 0.2, 1.0, 0.05, 23), '#aaa18a', { y: 0.1, rough: 0.92 }), P(B(0.06, 1.2, 0.06), '#5ff0ff', { y: 1.8, z: 0.38, basic: true })] };
