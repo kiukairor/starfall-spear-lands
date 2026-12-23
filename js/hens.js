@@ -11,13 +11,13 @@ function henGeometry() {
     tmpColor.set(color); for (let i = 0; i < k; i++) { const s = low + (1 - low) * (0.5 + 0.5 * n.attributes.normal.getY(i)); col[i * 3] = tmpColor.r * s; col[i * 3 + 1] = tmpColor.g * s; col[i * 3 + 2] = tmpColor.b * s; }
     n.setAttribute('color', new THREE.BufferAttribute(col, 3)); n.setAttribute('limb', new THREE.BufferAttribute(lb, 1)); parts.push(n);
   };
-  const ball = (x, y, z, a, b, c, rx = 0, ry = 0, rz = 0, d = 10) => placed(new THREE.SphereGeometry(1, d, Math.max(5, d - 3)), x, y, z, rx, ry, rz, a, b, c), feather = (x, y, z, rx, ry, rz, l, w) => placed(new THREE.SphereGeometry(1, 6, 4), x, y, z, rx, ry, rz, w, 0.012, l);
+  const ball = (x, y, z, a, b, c, rx = 0, ry = 0, rz = 0, d = 12) => placed(new THREE.SphereGeometry(1, Math.round(d * 1.7), Math.max(6, Math.round(d * 1.2))), x, y, z, rx, ry, rz, a, b, c), feather = (x, y, z, rx, ry, rz, l, w) => placed(new THREE.SphereGeometry(1, 9, 6), x, y, z, rx, ry, rz, w, 0.009, l);
   const slate = '#74839c', dark = '#4d5a72', pale = '#a9b6c8', white = '#f4f1ea', leg = '#e0913a';
   add(ball(0, 0.25, -0.01, 0.155, 0.15, 0.205, -0.12, 0, 0, 16), slate, 0, 0.5); add(ball(0, 0.215, 0.05, 0.125, 0.12, 0.13), pale, 0, 0.6);
   for (const s of [-1, 1]) { add(ball(s * 0.145, 0.265, -0.02, 0.035, 0.085, 0.145, -0.2, s * 0.12, 0), dark, 0, 0.6); for (let i = 0; i < 5; i++) add(feather(s * (0.158 + i * 0.002), 0.285 - i * 0.026, -0.05 - i * 0.022, -0.15 - i * 0.06, 0, s * 1.35, 0.1, 0.026), i % 2 ? slate : dark); }
   for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.35 + (i % 7) / 7 * 0.6, x = Math.cos(a) * r * 0.15, z = -0.01 + Math.sin(a) * r * 0.19; add(feather(x, 0.25 + 0.148 * Math.sqrt(Math.max(0.05, 1 - r * r)), z, 0.35 + r * 0.6 * -Math.sin(a), 0, -x * 5, 0.045, 0.026), i % 3 ? slate : pale); }
   for (let i = -3; i <= 3; i++) add(feather(i * 0.022, 0.40 - Math.abs(i) * 0.012, -0.235, 0.95 - Math.abs(i) * 0.06, i * 0.16, i * 0.28, 0.115, 0.032), i % 2 ? dark : slate);
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 13; i++) { const a = (i + r * 0.5) / 13 * TAU, R0 = 0.075 + r * 0.018; add(placed(new THREE.SphereGeometry(1, 5, 4), Math.cos(a) * R0, 0.405 - r * 0.032, 0.115 + Math.sin(a) * R0, Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7, 0.03, 0.028, 0.03), white, 1, 0.75); } // the ruff
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 15; i++) { const a = (i + r * 0.5) / 15 * TAU, R0 = 0.062 + r * 0.019; add(placed(new THREE.SphereGeometry(1, 8, 6), Math.cos(a) * R0, 0.418 - r * 0.03, 0.115 + Math.sin(a) * R0, Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85, 0.024, 0.04, 0.024), white, 1, 0.7); } // the ruff
   add(ball(0, 0.44, 0.12, 0.05, 0.075, 0.052), slate, 1); add(ball(0, 0.505, 0.14, 0.056, 0.055, 0.06, 0, 0, 0, 12), pale, 1);
   add(placed(new THREE.ConeGeometry(0.022, 0.06, 6), 0, 0.497, 0.215, Math.PI / 2 + 0.2), leg, 1); for (let i = 0; i < 4; i++) add(ball(0, 0.562 + [0, 0.012, 0.008, -0.006][i], 0.175 - i * 0.028, 0.009, 0.02, 0.018, 0, 0, 0, 6), '#c8302c', 1); add(ball(0, 0.458, 0.198, 0.012, 0.024, 0.012, 0, 0, 0, 6), '#c8302c', 1);
   for (const s of [-1, 1]) { add(ball(s * 0.045, 0.515, 0.167, 0.014, 0.017, 0.014, 0, 0, 0, 8), '#fff6dc', 1, 0.9); add(ball(s * 0.052, 0.514, 0.174, 0.008, 0.011, 0.009, 0, 0, 0, 6), '#0c0c10', 1, 0.9); add(placed(new THREE.BoxGeometry(0.03, 0.007, 0.03), s * 0.047, 0.532, 0.168, 0.25, 0, -s * 0.35), slate, 1); // she always looks cross
@@ -30,7 +30,10 @@ function henMesh() {
   m.onBeforeCompile = s => {
     const bend = `vec3 henBend(vec3 p, bool n) { if (limb > 0.5 && limb < 1.5) { vec3 c = n ? vec3(0.0) : vec3(0.0, 0.33, 0.08); p -= c; float a = act.y * 1.55, q = cos(a), r = sin(a); p.yz = vec2(q * p.y - r * p.z, r * p.y + q * p.z); p += c; if (!n) p.z += sin(act.x * 2.0) * 0.022; }
       else if (limb > 1.5) { vec3 c = n ? vec3(0.0) : vec3(0.0, 0.19, 0.0); p -= c; float a = sin(act.x + (limb > 2.5 ? 3.1416 : 0.0)) * 0.6 * step(0.001, act.x), q = cos(a), r = sin(a); p.yz = vec2(q * p.y - r * p.z, r * p.y + q * p.z); p += c; } return p; }`;
-    s.vertexShader = 'attribute float limb; attribute vec2 act;\n' + bend + '\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = henBend(normal, true);').replace('#include <begin_vertex>', 'vec3 transformed = henBend(position, false);');
+    s.fragmentShader = 'varying vec3 vHen;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vec2(atan(vHen.x, vHen.y - 0.22) * 5.2, vHen.z * 26.0); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = vec2(fract(q.x) - 0.5, fract(q.y)); float e = length(vec2(f.x * 1.5, f.y - 0.1)); // rows of small feathers, darker at the edge
+        diffuseColor.rgb *= mix(1.0, 0.80 + 0.30 * smoothstep(0.95, 0.35, e), smoothstep(0.36, 0.30, vHen.y) * smoothstep(0.10, 0.16, vHen.y)); }`);
+    s.vertexShader = 'attribute float limb; attribute vec2 act; varying vec3 vHen;\n' + bend + '\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = henBend(normal, true);').replace('#include <begin_vertex>', 'vec3 transformed = henBend(position, false); vHen = position;');
   };
   m.customProgramCacheKey = () => 'hen';
   const g = geo('hen', henGeometry).clone(); g.setAttribute('act', act);
@@ -40,7 +43,7 @@ function henMesh() {
 // A hat for every age: she likes to fit in.
 function henHat(id) {
   const g = new THREE.Group();
-  if (id === 'glacius') { const w = mat('#c84a3a', { rough: 0.95 }); const t = mesh(geo('hen-scarf', () => new THREE.TorusGeometry(0.082, 0.028, 7, 16)), w, 0, -0.085, -0.02, g); t.rotation.x = Math.PI / 2; mesh(geo('hen-scarf-end', () => new THREE.BoxGeometry(0.05, 0.13, 0.018)), w, 0.07, -0.13, 0.05, g).rotation.set(-0.2, 0.5, 0.2); }
+  if (id === 'glacius') { const w = mat('#c84a3a', { rough: 0.95 }); const t = mesh(geo('hen-scarf', () => new THREE.TorusGeometry(0.098, 0.036, 12, 28)), w, 0, -0.105, -0.02, g); t.rotation.x = Math.PI / 2; mesh(geo('hen-scarf-end', () => new THREE.BoxGeometry(0.05, 0.15, 0.018)), w, 0.09, -0.17, 0.085, g).rotation.set(-0.2, 0.5, 0.2); }
   if (id === 'verdant') { const l = mat('#5a9a3a', { rough: 0.8, side: THREE.DoubleSide }); for (const a of [-0.5, 0.1, 0.7]) { const q = mesh(geo('hen-leaf', () => { const s = new THREE.SphereGeometry(1, 8, 4); s.scale(0.03, 0.006, 0.11); return s; }), l, Math.sin(a) * 0.05, 0.07, -0.06, g); q.rotation.set(0.7, a, 0); } }
   if (id === 'kesh') { const c = mat('#f0e2c0', { rough: 0.95 }), t = mesh(geo('hen-wrap', () => lumpy(0.07, 0.12, 8, 2)), c, 0, 0.055, -0.01, g); t.scale.y = 0.75; mesh(sphere(0.016, 8, 6), mat('#c03a5a', { rough: 0.3 }), 0, 0.06, 0.058, g); }
   if (id === 'nocturne') { const c = mat('#17131f', { rough: 0.9 }); mesh(cyl(0.085, 0.085, 0.008, 18), c, 0, 0.05, -0.01, g); mesh(cyl(0.048, 0.055, 0.1, 16), c, 0, 0.1, -0.01, g); mesh(cyl(0.0555, 0.0555, 0.018, 16), mat('#8a2a3a', { rough: 0.7 }), 0, 0.062, -0.01, g); }

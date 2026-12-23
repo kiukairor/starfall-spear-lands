@@ -3,18 +3,19 @@
 const EVENING = { g: null, k: 0, film: false, day: -1 }, DUSK_SPOT = { x: 56, z: 87, yaw: 2.0 };
 const MOON_FRAG = `varying vec2 vQ; varying vec3 vD; uniform vec3 tone, shade; uniform float seed, K; ${HZ_NOISE}
 void main() {
-  float r = length(vQ); if (r > 1.0) { discard; }
+  float r = length(vQ), air = smoothstep(0.015, 0.16, vD.y);
+  if (r > 1.0) { float h = exp(-(r - 1.0) * 6.5) * smoothstep(1.7, 1.2, r); gl_FragColor = vec4(mix(vec3(0.95, 0.42, 0.30), tone, 0.3 + 0.7 * air), h * 0.42 * smoothstep(0.0, 0.1, vD.y) * K); return; } // the air around it glows
   vec3 n = vec3(vQ, sqrt(max(0.0, 1.0 - r * r))); vec2 q = n.xy / (0.55 + n.z * 0.75) * 2.2 + seed;
   float sea = smoothstep(0.42, 0.62, n2(q * 1.1) * 0.65 + n2(q * 2.7 + 5.0) * 0.35), fine = n2(q * 9.0) * 0.6 + n2(q * 21.0) * 0.4, pit = smoothstep(0.62, 0.78, n2(q * 5.3 + 9.0));
-  vec3 c = mix(tone, shade, sea * 0.6) * (0.82 + 0.3 * fine) * (1.0 - pit * 0.16); c *= 0.62 + 0.38 * n.z;
+  vec3 c = mix(tone, shade, sea * 0.6) * (0.82 + 0.3 * fine) * (1.0 - pit * 0.16); c *= 0.30 + 0.70 * pow(n.z, 0.6); c *= 0.66 + 0.40 * smoothstep(-0.75, 0.55, dot(n, normalize(vec3(-0.5, 0.35, 0.65))));
   float haze = smoothstep(0.015, 0.16, vD.y); c = mix(vec3(0.95, 0.42, 0.30), c, 0.35 + 0.65 * haze);
-  gl_FragColor = vec4(c * 1.25, smoothstep(1.0, 0.975, r) * smoothstep(0.012, 0.085, vD.y) * K);
+  gl_FragColor = vec4(c * 1.25, mix(0.42, 1.0, smoothstep(1.0, 0.955, r)) * smoothstep(0.012, 0.085, vD.y) * K);
 }`;
 function moonPair() {
   const g = new THREE.Group();
-  for (const [tone, shade, seed, size, side, up] of [['#ffb469', '#a85a34', 3.1, 0.125, 0.045, 0], ['#dcecff', '#8ea6cc', 11.7, 0.044, 0.275, 0.075]]) {
+  for (const [tone, shade, seed, size, side, up] of [['#ffb469', '#a85a34', 3.1, 0.125, 0.045, 0.035], ['#dcecff', '#8ea6cc', 11.7, 0.044, 0.275, 0.105]]) {
     const m = new THREE.Mesh(geo('moon-disc', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: true, uniforms: { tone: { value: new THREE.Color(tone) }, shade: { value: new THREE.Color(shade) }, seed: { value: seed }, K: { value: 0 } }, fragmentShader: MOON_FRAG,
-      vertexShader: 'varying vec2 vQ; varying vec3 vD; void main() { vQ = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vD = normalize(w.xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }' }));
+      vertexShader: 'varying vec2 vQ; varying vec3 vD; void main() { vQ = position.xy * 1.7; vec4 w = modelMatrix * vec4(position * 1.7, 1.0); vD = normalize(w.xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }' }));
     m.frustumCulled = false; m.renderOrder = -2; m.userData = { size, side, up }; g.add(m);
   }
   return g;

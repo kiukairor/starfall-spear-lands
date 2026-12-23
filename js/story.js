@@ -71,8 +71,8 @@ const MAIN_QUEST = [
       ['aria', 'My ship lies beside your colony. It was there long before the colony was. Help me repair it, and I will take you to the stars.']],
     reward: { flag: 'aria' } },
   { type: 'collect', item: 'Power Cell', icon: '🔋', count: 3, zone: 'scrap_fields', types: ['scrap_bot', 'scrap_drone'], chance: 1,
-    text: 'Collect power cells from robots in the Scrap Fields',
-    start: [['aria', 'The Lumen needs three power cells. The Scrap Fields to the east are full of old robots. They run on exactly what we need.'], ['aria', 'It fell in two pieces, I think. I am one. The other is very warm, and far to the east.']],
+    text: 'Find power cells in the Scrap Fields', at: { h_yard: 'A power cell in the lamp of the cabin, still warm.', h_stash: 'A power cell under the blankets. He was saving it.' },
+    start: [['aria', 'The Lumen needs three power cells. The Scrap Fields to the east are full of old robots. They run on exactly what we need.'], ['aria', 'So did the people who worked there. If you would rather look than fight, try the foreman\'s cabin, and whatever his scrappers hid from him.'], ['aria', 'It fell in two pieces, I think. I am one. The other is very warm, and far to the east.']],
     done: [['aria', 'Three cells. Now the warp core... I can sense it inside something very large.']] },
   { type: 'boss', boss: 'scrap_titan', zone: 'scrap_fields', dx: 260, dy: 260, text: 'Defeat the Scrap Titan and take the warp core',
     start: [['aria', 'The walker from this morning is turning around. It smells the warp core, and so do I: the core is in its belly, inside a war machine made of scrap.'], ['aria', 'That machine is its heart, {name}. If the Titan dies, the Harrow dies.']],
@@ -323,7 +323,7 @@ function stepHowTo(step) {
   switch (step.type) {
     case 'talk': return `Walk up to ${CHARACTERS[step.npc].name} (the cyan beacon) and press ${K('e')}.`;
     case 'kill': return `Find and defeat ${step.count} ${typesText} there. The marker leads to their tracks. Attack from behind before they notice you for triple damage.`;
-    case 'collect': return `Defeat ${typesText} there. Each one carries a ${step.icon} ${step.item}: walk over it to pick it up.`;
+    case 'collect': return `Defeat ${typesText} there. Each one carries a ${step.icon} ${step.item}: walk over it to pick it up.${step.at ? ' Some lie hidden: look into the places on your map.' : ''}`;
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
     case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
@@ -521,6 +521,11 @@ function storyOnKill(e) {
   }
 }
 
+// A step may also hide what it wants in places: finding the place is worth as much as a fight.
+function storyOnPlace(q) {
+  const step = currentStep(), s = G.prog.story; if (step.type !== 'collect' || !step.at || !step.at[q.id] || s.count >= step.count || (s.got || (s.got = {}))[q.id]) return;
+  s.got[q.id] = 1; toast(step.at[q.id], '#ffe0a0'); storyOnPickupItem();
+}
 function storyOnPickupItem() {
   const step = currentStep();
   if (step.type !== 'collect') return;

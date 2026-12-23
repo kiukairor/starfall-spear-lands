@@ -417,6 +417,7 @@ function updatePlaces() {
     const d = dist(p.x, p.y, q.x, q.y);
     if (d > 200) continue;
     if (!G.prog.found[q.id] && d < 165 && !G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700)) findPlace(z, q);
+    if (d < 165) storyOnPlace(q);
     if (d < 100 && ((q.kind === 'cache' && !G.prog.opened[q.id]) || q.kind === 'rest')) G.nearPlace = q;
   }
   nearEcho();
