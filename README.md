@@ -111,7 +111,7 @@ Space throws skip-stones, E gets out.
   the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Fast" mode in the pause menu turns the extras off; the game switches by itself if it runs slowly.
 - **Avatar**: man or woman, 12 skin tones from very light to very dark, hair, beards, headgear, suits
   (the armoured suit is the trooper body) and neon trims.
-- **Day and night**, weather per sector, recorded and synthesised sounds, and music composed on the fly for every sector theme,
+- **Day and night**, weather per sector, recorded and synthesised sounds, and an orchestral score on recorded instruments that follows the action,
   with special tracks for boss fights and the kart.
 
 ## Code layout
@@ -129,7 +129,7 @@ Space throws skip-stones, E gets out.
 | `js/cine.js` | Title scene, opening film, first fight, boss entrances, arrivals |
 | `js/scenery.js` | Photo ground, photo stone/bark/metal, scanned rocks, barrels, crates and ferns |
 | `assets/` | 3D bodies, animations, scans and photos packed as scripts (`CREDITS.md` lists sources and licences) |
-| `tools/` | `pack.js` packs files into `assets/*.js`; `strip.js`, `compact.js`, `classic.js` prepared the assets and loaders |
+| `tools/` | `pack.js` packs files into `assets/*.js`; `strip.js`, `compact.js`, `classic.js` prepared the assets and loaders; `score/` builds and measures the music |
 | `js/render3d.js` | Three.js scene, sky, lakes, camera, effects and the 2D overlay |
 | `js/gfx.js` | Bloom, tone mapping, sky reflections, ground textures, grass, water, graphics quality |
 | `js/aim.js` | Mouse aiming, crosshair, shot spread |
@@ -147,7 +147,8 @@ Space throws skip-stones, E gets out.
 | `js/bonus.js` | Supply cells, roulette and timed bonuses |
 | `js/kart.js` | Kart driving, drifting and skip-stones |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
-| `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the music sequencer |
+| `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the synth music that stands in if the score cannot play |
+| `js/scorebook.js`, `js/score.js` | The written music: one motif and its variations, and the orchestra that plays it in layers |
 | `js/ui.js` | HUD, hotbar, arsenal, dialogue, star map, shop and modals |
 | `js/avatar.js` | Avatar creation screen |
 | `js/save.js` | localStorage save/load |
