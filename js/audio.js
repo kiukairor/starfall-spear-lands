@@ -1,4 +1,5 @@
-// Sound: short recorded hits (assets/sounds.js) layered over synthesised tones, and music composed on the fly.
+// Sound: short recorded hits (assets/sounds.js) layered over synthesised tones. The music is an orchestra of recorded notes
+// (js/score.js plays js/scorebook.js); the small synth further down takes over if the recordings cannot be used.
 // Browsers only allow audio after the first click or key press, so the context starts lazily.
 
 const AUDIO = { ctx: null, master: null, sfxGain: null, musicGain: null, muted: false, musicOn: true, last: {}, track: null, noise: null };
@@ -42,13 +43,22 @@ function audioCtx() {
 ['keydown', 'mousedown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
   const fresh = !AUDIO.ctx;
   const ctx = audioCtx();
-  if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume();
   if (fresh && ctx) startMusic();
 }));
+// Behind a hidden tab the picture stands still, so the sound does too: the clock of the audio stops, nothing piles up, and
+// everything goes on from the same note when you come back.
+let hideT = 0;
+document.addEventListener('visibilitychange', () => {
+  const ctx = AUDIO.ctx; if (!ctx) return;
+  clearTimeout(hideT);
+  if (document.hidden) { AUDIO.master.gain.setTargetAtTime(0, ctx.currentTime, 0.05); hideT = setTimeout(() => { if (document.hidden) ctx.suspend(); }, 260); }
+  else Promise.resolve(ctx.resume()).catch(() => {}).then(() => { AUDIO.master.gain.cancelScheduledValues(ctx.currentTime); AUDIO.master.gain.setTargetAtTime(AUDIO.muted ? 0 : 0.8, ctx.currentTime, 0.12); });
+});
 
 function toggleMute() {
   AUDIO.muted = !AUDIO.muted;
-  if (AUDIO.master) AUDIO.master.gain.value = AUDIO.muted ? 0 : 0.8;
+  if (AUDIO.master) { const g = AUDIO.master.gain, t = AUDIO.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(AUDIO.muted ? 0 : 0.8, t + 0.04); }
   if (G.running) toast(AUDIO.muted ? '🔇 Sound off (M)' : '🔊 Sound on (M)');
 }
 
@@ -164,7 +174,7 @@ function sfx(name, vol = 1) {
   SFX[name] && SFX[name](vol);
 }
 
-// ---------- Music ----------
+// ---------- Music: the synth that stands in when the orchestra cannot play ----------
 // A small step sequencer composes music on the fly. Each sector theme has a style (tempo, scale,
 // chords, instruments, drums); boss fights and the kart get their own tracks. Tracks cross-fade.
 
@@ -340,7 +350,9 @@ function wantedTrack() {
 let musicWant = null, musicWantT = 0;
 function updateMusic(dt) {
   if (AUDIO.ctx) AUDIO.duck.frequency.setTargetAtTime(G.focusT > 0 || G.slowT > 0.1 ? 420 : 18000, AUDIO.ctx.currentTime, 0.06);
-  if (!AUDIO.ctx || !AUDIO.musicOn || G.hush) return;
+  if (!AUDIO.ctx || !AUDIO.musicOn) return;
+  if (SCORE.state === 'ready') { if (AUDIO.track) fadeTrack(); updateScore(dt); return; }
+  if (G.hush || (SCORE.state !== 'failed' && performance.now() - (SCORE.since || performance.now()) < 15000)) return; // the orchestra is still finding its seats
   const want = wantedTrack();
   if (!want) return;
   if (want !== musicWant) { musicWant = want; musicWantT = 0; }
@@ -352,7 +364,8 @@ function updateMusic(dt) {
 
 function startMusic() { musicWant = null; }
 
-function stopMusic() {
+function stopMusic() { stopScore(); fadeTrack(); }
+function fadeTrack() {
   const tr = AUDIO.track;
   if (!tr || !AUDIO.ctx) return;
   const t = AUDIO.ctx.currentTime;
