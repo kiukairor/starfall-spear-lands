@@ -1,15 +1,18 @@
 // The faces in the conversation window: every person is photographed once, in the light of the character studio, by a small
 // renderer of its own that is thrown away afterwards. Until a picture is ready (or without WebGL to spare) the old sign shows.
 const FACE = { list: {}, v: -1, studio: null, busy: 0 };
+// The shadow of a lamp close to a person: chin on neck, hat on brow. half: metres round the target.
+function softShadow(l, half) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 0.1, far: 14 }); l.shadow.bias = -0.0012; l.shadow.normalBias = 0.012; l.shadow.radius = 5; return l; }
 function faceStudio() {
   if (FACE.studio) return FACE.studio;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(1); renderer.setSize(200, 200, false);
-  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(21, 1, 0.05, 20), light = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l); };
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(21, 1, 0.05, 20), light = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l, l.target); return l; };
   scene.environment = studioEnvironment(renderer);
-  light('#fff0d8', 2.1, 2.2, 3.2, 3); light('#8fc4ff', 1.5, -3, 2.4, -2.4); light('#dfeaff', 0.35, -2, 1, 4);
-  return FACE.studio = { renderer, scene, cam };
+  // A window to one side, the room's light from the other, a thin edge from behind.
+  const key = softShadow(light('#ffeedd', 2.0, 2.0, 1.7, 2.6), 0.75); light('#b9cbe0', 0.5, -2.6, 0.6, 2.2); light('#cfdcec', 0.9, -2.0, 2.2, -2.6);
+  return FACE.studio = { renderer, scene, cam, key };
 }
 function closeStudio() { if (!FACE.studio) return; FACE.studio.renderer.dispose(); FACE.studio.renderer.forceContextLoss(); FACE.studio = null; }
 function faceOf(id) {
@@ -20,13 +23,13 @@ function faceOf(id) {
   FACE.list[id] = null;
   const hills = HILL.slice(); // the body shaders stand on the hills of the world you are on
   try {
-    const { renderer, scene, cam } = faceStudio(), m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model));
+    const { renderer, scene, cam, key } = faceStudio(), m = onGlass(makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
     HILL.fill(0); scene.add(m);
     if (m.userData.kind === 'human') animateHuman(m, { speed: 0 }, 1.3);
     m.rotation.y = -0.42; m.updateMatrixWorld(true);
     let head = null; m.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
     const p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);
-    p.y += 0.045; cam.position.set(p.x + 0.02, p.y + 0.02, p.z + 1.42); cam.lookAt(p.x, p.y - 0.015, p.z);
+    p.y += 0.045; cam.position.set(p.x + 0.02, p.y + 0.02, p.z + 1.42); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
     renderer.render(scene, cam);
     FACE.list[id] = renderer.domElement.toDataURL('image/png');
     scene.remove(m);

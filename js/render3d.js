@@ -168,7 +168,7 @@ function buildNpcs() {
     const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model));
     const p = npcPos(n);
     m.position.set(p.x / PX, 0, p.y / PX);
-    m.rotation.y = Math.atan2(z.cx - p.x, z.cy + 200 - p.y);
+    m.rotation.y = Math.atan2(z.cx - p.x, z.cy + 200 - p.y); m.userData.who = n.id;
     R.world.add(m);
     R.npcViews.push({ npc: n, model: m });
   }
@@ -1337,7 +1337,7 @@ function render3d(dt) {
   syncHero();
   syncEntities();
   syncOutposts();
-  updateCamera(dt);
+  freeLens(); updateCamera(dt); talkCamera();
   dressFirstPerson();
   R.camera.updateMatrixWorld();
   syncPlaces();

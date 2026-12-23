@@ -1,25 +1,37 @@
 // Avatar creation screen with a rotatable 3D preview.
 
 const AVATAR_OPTIONS = [
-  { field: 'skin', label: 'Skin', type: 'swatch', values: ['#ffe0c4', '#f6d3b3', '#e8b48a', '#d09a6a', '#c68a5c', '#a0673d', '#8a5634', '#6b4128', '#553220', '#432616', '#341c10', '#26140b'] },
+  { field: 'skin', label: 'Skin', type: 'swatch', values: ['#efd0ba', '#e4bfa2', '#d6a886', '#c5936f', '#b57f5a', '#9b6a49', '#845538', '#6c452e', '#5b3a26', '#4c301f', '#40281a', '#362115'] },
   { field: 'figure', label: 'Figure', type: 'choice', values: [['man', 'Man'], ['woman', 'Woman']] },
   { field: 'body', label: 'Body', type: 'choice', values: [['slim', 'Slim'], ['normal', 'Normal'], ['strong', 'Strong']] },
   { field: 'hair', label: 'Hair style', type: 'choice', values: [['short', 'Short'], ['long', 'Long'], ['spiky', 'Tousled'], ['ponytail', 'Ponytail'], ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['braids', 'Braids'], ['quiff', 'Quiff'], ['side', 'Side sweep'], ['curly', 'Curly'], ['afro', 'Afro'], ['dreads', 'Dreadlocks'], ['bob', 'Bob'], ['topknot', 'Topknot'], ['slick', 'Combed back'], ['crop', 'Cropped'], ['bald', 'Bald']] },
-  { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#1d1a17', '#4a2f1b', '#8a5a2b', '#d9b25f', '#c4502d', '#e8e4dc', '#5a6bd8', '#d85aa8'] },
-  { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#1b1b1b', '#5a3a1b', '#2a6ad8', '#2a9a4a', '#8a8a8a'] },
+  { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#17130f', '#33241a', '#4c3423', '#6e4d31', '#9a7850', '#bfa273', '#5e2d1b', '#86482a', '#86817a', '#d2ccc0'] },
+  { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#2b1c12', '#5b3d22', '#7a6238', '#56704e', '#4f7490', '#7d858a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
   { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown']] },
   { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored']] },
-  { field: 'accent', label: 'Neon trim', type: 'swatch', values: ['none', '#5ff0ff', '#ff3a6a', '#7dff4a', '#ffd23a', '#c04aff', '#ff8a2a'] },
-  { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#3b6fd1', '#c23b3b', '#3b9a4a', '#7b4bb8', '#d68a1e', '#2b2b2b', '#e0e0e0', '#2a9a9a'] },
-  { field: 'pants', label: 'Trousers', type: 'swatch', values: ['#3a3028', '#2a3a6a', '#4a4a4a', '#6a4a2a', '#2a4a2a', '#e0d8c8'] },
-  { field: 'cape', label: 'Cape', type: 'swatch', values: ['none', '#8a1a2a', '#1a3a8a', '#2a6a2a', '#3a1a5a', '#d8a830'] },
+  { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
+  { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#4a5d74', '#7c3d35', '#566548', '#574c62', '#94713f', '#35353a', '#bfb7a6', '#466668', '#6b5540'] },
+  { field: 'pants', label: 'Trousers', type: 'swatch', values: ['#41372c', '#343d4c', '#4a4a48', '#5f4a34', '#3f4a38', '#a99d86'] },
+  { field: 'cape', label: 'Cape', type: 'swatch', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
 ];
+
+// Heroes made before v0.15 keep their looks in the calmer colours of today: each old swatch has its successor.
+const OLD_COLOURS = {
+  skin: { '#ffe0c4': '#efd0ba', '#f6d3b3': '#e4bfa2', '#e8b48a': '#d6a886', '#d09a6a': '#c5936f', '#c68a5c': '#b57f5a', '#a0673d': '#9b6a49', '#8a5634': '#845538', '#6b4128': '#6c452e', '#553220': '#5b3a26', '#432616': '#4c301f', '#341c10': '#40281a', '#26140b': '#362115' },
+  hairColor: { '#1d1a17': '#17130f', '#4a2f1b': '#4c3423', '#8a5a2b': '#6e4d31', '#d9b25f': '#bfa273', '#c4502d': '#86482a', '#e8e4dc': '#d2ccc0', '#5a6bd8': '#3d4a62', '#d85aa8': '#7d4a5a' },
+  eyes: { '#1b1b1b': '#2b1c12', '#5a3a1b': '#5b3d22', '#2a6ad8': '#4f7490', '#2a9a4a': '#56704e', '#8a8a8a': '#7d858a' },
+  accent: { '#5ff0ff': '#8fd4dc', '#ff3a6a': '#d86a72', '#7dff4a': '#9cc684', '#ffd23a': '#d9b863', '#c04aff': '#a78fd0', '#ff8a2a': '#d98f5c' },
+  outfit: { '#3b6fd1': '#4a5d74', '#c23b3b': '#7c3d35', '#3b9a4a': '#566548', '#7b4bb8': '#574c62', '#d68a1e': '#94713f', '#2b2b2b': '#35353a', '#e0e0e0': '#bfb7a6', '#2a9a9a': '#466668' },
+  pants: { '#3a3028': '#41372c', '#2a3a6a': '#343d4c', '#4a4a4a': '#4a4a48', '#6a4a2a': '#5f4a34', '#2a4a2a': '#3f4a38', '#e0d8c8': '#a99d86' },
+  cape: { '#8a1a2a': '#6b2b2d', '#1a3a8a': '#2f3e58', '#2a6a2a': '#3e5039', '#3a1a5a': '#45364f', '#d8a830': '#8f7140' },
+};
+function calmColours(av) { for (const f in OLD_COLOURS) if (av && av[f] in OLD_COLOURS[f]) av[f] = OLD_COLOURS[f][av[f]]; return av; }
 
 function optionValues(opt) { return opt.values.map(v => (Array.isArray(v) ? v[0] : v)); }
 
 function defaultAvatar() {
-  return { name: 'Hero', skin: '#e8b48a', figure: 'man', body: 'normal', hair: 'short', hairColor: '#4a2f1b', eyes: '#1b1b1b', beard: 'none', headgear: 'none', suit: 'jacket', accent: '#5ff0ff', outfit: '#3b6fd1', pants: '#3a3028', cape: 'none' };
+  return { name: 'Hero', skin: '#d6a886', figure: 'man', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
 }
 
 function randomAvatar(name = 'Hero') {
@@ -28,16 +40,18 @@ function randomAvatar(name = 'Hero') {
   if (Math.random() < 0.5 || av.figure === 'woman') av.beard = 'none';
   if (Math.random() < 0.4) av.headgear = 'none';
   if (Math.random() < 0.5) av.cape = 'none';
-  if (av.accent === 'none' && Math.random() < 0.7) av.accent = '#5ff0ff';
   return av;
 }
 
 // Looks the creator opens with; "Surprise me" goes fully random.
 const FIRST_LOOKS = [
-  { cape: '#8a1a2a', outfit: '#3b6fd1', pants: '#3a3028' },
-  { cape: '#1a3a8a', suit: 'armor', skin: '#8a5634', hairColor: '#1d1a17', hair: 'short', beard: 'short' },
-  { cape: '#d8a830', skin: '#d09a6a', hair: 'ponytail', hairColor: '#1d1a17', outfit: '#2b2b2b' },
+  { cape: '#6b2b2d', outfit: '#4a5d74', pants: '#41372c' },
+  { cape: '#2f3e58', suit: 'coat', skin: '#845538', hairColor: '#17130f', hair: 'short', beard: 'short', outfit: '#566548' },
+  { cape: 'none', figure: 'woman', skin: '#c5936f', hair: 'ponytail', hairColor: '#33241a', outfit: '#6b5540' },
 ];
+
+// Choices about the head bring the camera close; clothes and build show the whole figure.
+const CLOSE_LOOK = new Set(['skin', 'face', 'hair', 'hairColor', 'eyes', 'beard', 'headgear']);
 
 const AvatarCreator = {
   av: null,
@@ -46,6 +60,8 @@ const AvatarCreator = {
   three: null,
   yaw: 0.5,
   dragging: false,
+  near: 0,
+  headOn: false,
 
   open(onDone) {
     this.onDone = onDone;
@@ -90,7 +106,7 @@ const AvatarCreator = {
           b.className = 'choice' + (selected ? ' selected' : '');
           b.textContent = text;
         }
-        b.onclick = () => { this.av[opt.field] = value; this.buildOptions(); this.rebuildModel(); };
+        b.onclick = () => { this.av[opt.field] = value; this.headOn = CLOSE_LOOK.has(opt.field); this.buildOptions(); this.rebuildModel(); };
         row.appendChild(b);
       }
       group.append(label, row);
@@ -112,20 +128,16 @@ const AvatarCreator = {
     const camera = new THREE.PerspectiveCamera(35, canvas.width / canvas.height, 0.1, 50);
     camera.position.set(0, 1.55, 4.3);
     camera.lookAt(0, 1.08, 0);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x4a5a3a, 0.35));
+    scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x4a4238, 0.3));
     // Soft front light so faces of every skin tone are easy to see.
-    const fill = new THREE.DirectionalLight(0xdfeeff, 0.6);
-    fill.position.set(-2, 2, 5);
+    const fill = new THREE.DirectionalLight(0xc4d4e6, 0.5);
+    fill.position.set(-4, 1.4, 3);
     scene.add(fill);
-    const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
-    sun.position.set(3, 6, 4);
-    sun.castShadow = true;
+    const sun = new THREE.DirectionalLight(0xffeedd, 2.1);
+    sun.position.set(3, 3.6, 4.4); softShadow(sun, 1.6); sun.target.position.set(0, 1, 0); scene.add(sun.target); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const edge = new THREE.DirectionalLight(0xcfdcec, 0.8); edge.position.set(-2.4, 3, -3.4); scene.add(edge);
     scene.add(sun);
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.1, 8), mat('#4a505a'));
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.03, 4, 8), neon('#5ff0ff'));
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.01;
-    scene.add(ring);
+    const ground = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.43, 0.1, 64), mat('#3c3f44', { rough: 0.9 }));
     ground.position.y = -0.05;
     ground.receiveShadow = true;
     scene.add(ground);
@@ -146,7 +158,7 @@ const AvatarCreator = {
     const t = this.three;
     if (!t) return;
     if (t.model) t.holder.remove(t.model);
-    t.model = makeHeroModel(this.av);
+    t.model = onGlass(makeHeroModel(this.av));
     this.hv = HUMANS.version;
     const spear = makeSpearModel(WEAPONS.scrap_spear);
     t.model.add(spear);
@@ -173,14 +185,17 @@ const AvatarCreator = {
     if (!this.running) return;
     const t = ts / 1000;
     const { renderer, scene, camera, model } = this.three;
-    if (!this.dragging) this.yaw += 0.006;
+    const k = this.near += ((this.headOn ? 1 : 0) - this.near) * 0.09, tall = (model.userData.scale || 1) * (model.userData.base ? model.userData.base.size.height : 1.8);
+    // From close by the figure turns gently from side to side; from afar it goes round and round.
+    if (!this.dragging) { if (this.headOn) { const to = Math.sin(t * 0.45) * 0.75; this.yaw = lerpAngle(this.yaw, to, 0.05); } else this.yaw += 0.006; }
     model.rotation.y = this.yaw;
+    camera.position.set(0, mix(1.55, tall - 0.12, k), mix(4.3, 1.5, k)); camera.lookAt(0, mix(1.08, tall - 0.17, k), 0);
     const u = model.userData;
     if (this.hv !== HUMANS.version) { this.rebuildModel(); requestAnimationFrame(t2 => this.drawPreview(t2)); return; }
     if (u.kind === 'human') {
       animateHuman(model, { speed: 0 }, t);
       holdSpear(model, u.spear, WEAPONS.scrap_spear, 0, { ready: 0, ease: 1, carry: 0 });
-      renderer.render(scene, camera);
+      FOLK.cover.value = 1; renderer.render(scene, camera);
       requestAnimationFrame(t2 => this.drawPreview(t2));
       return;
     }

@@ -18,8 +18,8 @@ Object.assign(WEAPONS, { ladder_pole: { id: 'ladder_pole', cls: 'spear', name: '
 // Two people who may one day stand beside the first tree.
 const ORCHARD = PAGES.haven;
 NPCS.push(
-  { id: 'ilo', zone: 'haven_outpost', dx: 0, dy: 0, when: iloHere, model: { figure: 'man', skin: '#c68a5c', shirt: '#7a8a4a', pants: '#4a3a2a', hair: 'curly', hairColor: '#2a1d14', beard: 'short', wear: ['belt'], over: '#5e4c34', trim: '#8a6a42', under: '#d8cdb8', build: { limbs: 0.3, nose: 0.6, cheeks: -0.4 } } },
-  { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => (iloHere() || morningNow()) && seraHome(), model: { figure: 'woman', skin: '#c68a5c', shirt: '#e4e0d8', pants: '#26262c', hair: 'quiff', hairColor: '#17151d', wear: ['jacket', 'scarf', 'belt'], over: '#26262c', trim: '#ff6f8f', build: { limbs: -0.1 } } });
+  { id: 'ilo', zone: 'haven_outpost', dx: 0, dy: 0, when: iloHere, model: { figure: 'man', face: 'ilo', skin: '#b3805c', shirt: '#666a48', pants: '#43392c', hair: 'curly', hairColor: '#221812', beard: 'short', wear: ['jacket', 'belt'], over: '#666a48', trim: '#6d5537', under: '#b3a78f', build: { limbs: 0.3, nose: 0.6, cheeks: -0.4 } } },
+  { id: 'magpie', zone: 'haven_outpost', dx: 0, dy: 0, when: () => (iloHere() || morningNow()) && seraHome(), model: { figure: 'woman', face: 'sera', skin: '#b3805c', shirt: '#b8b1a4', pants: '#2a2b30', hair: 'quiff', hairColor: '#17130f', wear: ['jacket', 'scarf', 'belt'], over: '#2f3137', trim: '#94505f', build: { limbs: -0.1 } } });
 function placeOrchard() {
   const z = ZONE_BY_ID.haven_outpost;
   for (const n of NPCS) if (n.id === 'ilo' || n.id === 'magpie') { const s = n.id === 'ilo' ? [1.5, 0.9] : [0.3, 1.7]; n.dx = (ORCHARD.x + s[0]) * PX - z.cx; n.dy = (ORCHARD.y + s[1]) * PX - z.cy; }

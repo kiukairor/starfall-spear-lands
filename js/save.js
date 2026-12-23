@@ -44,7 +44,7 @@ function loadSave() {
     delete prog.newLevel; if (!data.difficulty) prog.newLevel = true; // saves from before there was a choice
     if (!CHALLENGE[prog.difficulty]) prog.difficulty = CHALLENGE_DEFAULT;
     if (!data.prologue) prog.prologue = 'done'; // saves from before the opening existed
-    prog.avatar = Object.assign(defaultAvatar(), data.avatar);
+    prog.avatar = calmColours(Object.assign(defaultAvatar(), data.avatar));
     prog.story = Object.assign(newStory(), data.story);
     prog.weapons = prog.weapons.filter(id => WEAPONS[id]);
     if (!prog.weapons.length) prog.weapons = ['scrap_spear'];

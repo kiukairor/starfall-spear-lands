@@ -10,6 +10,8 @@ const humanLog = msg => HUMANS.log.push(msg + ' ' + Math.round(performance.now()
 
 // Bodies: 'man' (Ready Player Me avatar), 'woman' (Mixamo Michelle), 'trooper' (Mixamo Vanguard, armoured with a mask).
 const HUMAN_BASES = { man: 'rpm', woman: 'michelle', trooper: 'soldier' };
+// The people of v0.15 (js/folk.js, assets/folk.js) take their place. false = that figure goes back to the older body.
+const NEW_FOLK = { man: true, woman: true, trooper: true, stout: true };
 
 // The animations kept in assets/humans.js, and how fast the walk cycles move (metres per second at 1.8 m tall).
 const HUMAN_CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Roll', 'Sword_Attack', 'Sword_Idle',
@@ -162,7 +164,7 @@ function measureBody(root, bones) {
   let minY = Infinity, maxY = -Infinity;
   const v = new THREE.Vector3();
   root.traverse(o => {
-    if (!o.isSkinnedMesh || /Headwear/.test(o.material.name)) return;
+    if (!o.isSkinnedMesh || /Headwear/.test(o.material.name) || root.userData.folk && !/^(body_)?(head|shoes|feet)/.test(o.name) && !/^(body_)?(head|shoes|feet)/.test(o.parent.name)) return;
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i += 7) {
       v.fromBufferAttribute(pos, i);
@@ -186,10 +188,12 @@ async function loadHumans() {
     m.clipAction(tpose).play(); m.setTime(0);
     const src = skeletonInfo(lib.scene, libBones);
     m.stopAllAction();
-    for (const [kind, key] of Object.entries(HUMAN_BASES)) {
+    for (const [kind, old] of Object.entries(HUMAN_BASES)) {
+      const key = NEW_FOLK[kind] && SF_ASSETS['folk_' + kind] ? 'folk_' + kind : old;
+      if (kind === 'trooper' && NEW_FOLK.trooper && HUMANS.bases.man && HUMANS.bases.man.folk && HUMANS.bases.man.pieces.top_armor) { HUMANS.bases.trooper = HUMANS.bases.man; continue; }
       if (!SF_ASSETS[key]) continue;
       humanLog('parse ' + key);
-      const g = await parseGlb(key);
+      const g = await parseGlb(key); g.scene.userData.folk = key !== old;
       humanLog('bake ' + key);
       const bones = findBones(g.scene);
       const ids = HUMAN_BONES.map(b => b[0]).filter(id => bones[id] && libBones[id]);
@@ -200,11 +204,11 @@ async function loadHumans() {
         if (clip) base.clips[name] = bakeClip(src, clip, dst, ids);
       }
       humanLog('materials ' + key);
-      prepareBaseMaterials(base);
-      onePiece(base);
+      if (g.scene.userData.folk) foldFolk(base); else { prepareBaseMaterials(base); onePiece(base); }
       HUMANS.bases[kind] = base;
     }
-    if (SF_ASSETS.hair) await SculptedHair.load(assetBuffer('hair'), Object.values(HUMANS.bases));
+    await loadFolkSet();
+    if (SF_ASSETS.hair && Object.values(HUMANS.bases).some(b => !b.folk)) await SculptedHair.load(assetBuffer('hair'), Object.values(HUMANS.bases).filter(b => !b.folk));
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
     HUMANS.version++;
   } catch (err) {
@@ -444,7 +448,7 @@ function skinColorFor(base, m, skin) {
 }
 
 // Clothes: a weave you see from close by, seams and wear from a little further, and colours that have seen some sun.
-const sunBleached = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * 0.74, h.l * 0.86); };
+const sunBleached = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * 0.92, h.l * 0.95); };
 // ---------- Making a person ----------
 
 // Which body fits a character description, or null for creatures, robots and skeletons (they stay hand-built).
@@ -470,10 +474,10 @@ function makeRealHuman(o, figure) {
   fit.add(body);
   const f = new THREE.Vector3(0, 0, 1).applyQuaternion(base.frame);
   fit.rotation.y = -Math.atan2(f.x, f.z);
-  const k = (1.8 * s) / base.size.height;
+  const k = base.folk ? s : (1.8 * s) / base.size.height; // the newer bodies have their own true height
   fit.scale.setScalar(k);
   fit.position.y = -base.size.minY * k;
-  dressOne(base, body, o, figure);
+  const skin = (base.folk ? dressFolk : dressOne)(base, body, o, figure);
 
   const bones = findBones(body);
   root.updateMatrixWorld(true);
@@ -492,11 +496,12 @@ function makeRealHuman(o, figure) {
   }
   const head = sockets.head;
   head.scale.multiplyScalar(base.sockets.head.radius * k / s / HEAD_R);
-  if (figure !== 'trooper') {
+  if (base.folk) { if (!skin.fit.hat && o.hat && o.hat !== 'none') addHat(head, o.hat, o.hatColor || '#5a4a3a', o); }
+  else if (figure !== 'trooper') {
     if (o.mask) { const mk = mesh(dome(HEAD_R + 0.012, 0.3, 20), mat('#2a2a2a', { rough: 0.7, tex: 'cloth' }), 0, -0.03, 0.02, head); mk.rotation.x = 2.0; }
     if (o.hat !== 'hood' || figure !== 'man') addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
   }
-  if (o.glowEyes) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
+  if (o.glowEyes && !base.folk) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
   let cloth = null; const capeY = base.sockets.chest.shoulderY * k / s;
   if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, capeY, -0.1);
   else if (o.cape) {
@@ -518,7 +523,7 @@ function makeRealHuman(o, figure) {
     mesh(sphere(0.045, 8, 6), o.accent ? neon(o.accent) : metalMat('#c8ccd0'), 0.1, -0.14, 0.03, sockets.foreL);
   }
   root.userData = {
-    kind: 'human', figure, base, cloth, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
+    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, who: null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
     hands: [sockets.gripR, sockets.gripL], points: [sockets.pointR, sockets.pointL], elbows: [sockets.foreR, sockets.foreL],
     held: held ? grip : null, gunHeld: held === 'gun', longHeld: held === 'staff' || held === 'spear' ? held : null,
     head, chest: sockets.chest, height: 2.0 * s, scale: s, seed: Math.random() * 10,
@@ -606,6 +611,7 @@ function animateHuman(model, st, time) {
   const q = u.pose;
   u.bones.forEach((b, i) => b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize());
   u.hipsBone.position.copy(u.hips);
+  if (u.act) moveFace(u, time);
   if (u.cloth) stepCloth(model, u.cloth, dt);
 }
 

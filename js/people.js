@@ -302,11 +302,11 @@ const PERSON_SHAPE = `#include <begin_vertex>
     }
     if (pi == 8) transformed += normal * dress.y;
   }`;
-const PERSON_FRAG = `varying vec3 vTint, vBody; varying vec4 vKind;\n`;
+const PERSON_FRAG = `varying vec3 vTint, vBody; varying vec4 vKind; vec3 folkSoft, folkStrand; float folkThin, folkKind;\n`;
 const PERSON_PAINT = `#ifdef USE_MAP
     vec4 sheet = texture2D(map, vUv); if (vKind.z > 0.5) sheet = vec4(1.0); diffuseColor.rgb *= sheet.rgb;
   #endif
-  diffuseColor.rgb *= vTint; float wovenR = 0.0;
+  diffuseColor.rgb *= vTint; float wovenR = 0.0; folkKind = vKind.w > 2.5 ? 1.0 : 0.0; folkThin = 0.2;
   if (vKind.w > 2.5) { // skin: pores, warmer where the blood is close
     float po = scN(vBody * 210.0) * 0.6 + scN(vBody * 70.0) * 0.4, far = smoothstep(9.0, 2.0, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.16 * far;
     diffuseColor.rgb *= mix(vec3(1.0), vec3(1.09, 0.95, 0.91), smoothstep(0.35, 0.8, scN(vBody * 17.0)) * 0.7); wovenR = (po - 0.5) * 0.12;
@@ -327,6 +327,7 @@ function personMaterial(base, map, o) {
     sh.vertexShader = PERSON_VERT + '\n' + sh.vertexShader.replace('#include <begin_vertex>', PERSON_SHAPE);
     sh.fragmentShader = PERSON_FRAG + 'uniform float padded;\n' + SC_NOISE + sh.fragmentShader.replace('#include <map_fragment>', PERSON_PAINT)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vKind.x + wovenR, 0.12, 1.0);')
+      .replace('#include <normal_fragment_maps>', 'folkSoft = normal; folkStrand = vec3(0.0, 1.0, 0.0);\n#include <normal_fragment_maps>').replace('#include <lights_physical_pars_fragment>', folkLights())
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vKind.w > 1.5 && vKind.w < 2.5) totalEmissiveRadiance += vTint * 0.9;');
   };
   m.customProgramCacheKey = () => 'person';

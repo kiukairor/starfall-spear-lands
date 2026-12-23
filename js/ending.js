@@ -430,7 +430,7 @@ function buildChair() {
 function viewChair() { // the man himself, as soon as people can be drawn; bent over what he holds
   const C = R.chair; if (!C || C.g.parent !== R.world || !HUMANS.version) return;
   if (C.v !== HUMANS.version) {
-    C.v = HUMANS.version; if (C.man) C.g.remove(C.man); const m = C.man = makeHumanoid({ weapon: 'none', figure: 'man', skin: '#d8b498', shirt: '#e4e2de', pants: '#2c2a30', hair: 'crop', hairColor: '#c9c6c0', beard: 'short', wear: ['coat', 'belt'], over: '#e8e6e2', trim: '#a8262a', build: { chest: 0.6, jaw: 0.6, brow: 0.8 } });
+    C.v = HUMANS.version; if (C.man) C.g.remove(C.man); const m = C.man = makeHumanoid({ weapon: 'none', figure: 'man', face: 'voss', skin: '#cfa98f', shirt: '#b9b6ae', pants: '#2c2a30', hair: 'crop', hairColor: '#aaa69e', beard: 'short', wear: ['coat', 'belt'], over: '#b9b6ae', trim: '#6f2c2e', build: { chest: 0.6, jaw: 0.6, brow: 0.8 } });
     m.position.set(0, 0.06, 0.02); C.g.add(m); const k = makeStarKey('#ff7a3a'); k.scale.setScalar(0.42); k.position.set(0, 0.92, 0.42); k.rotation.x = -0.9; C.g.add(k);
   }
   if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, G.time * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
