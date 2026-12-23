@@ -1,4 +1,4 @@
-// The Void Gate's stone and bronze. loadVoidGate() once before Pyra or the last flight is built; then see README.md for the two places in gate.js.
+// The Void Gate's stone and bronze. loadVoidGate() runs once, before Pyra or the last flight is built; js/gate.js uses it.
 const GATE_LIB = {};
 async function loadVoidGate() {
   if (GATE_LIB.near || !window.SF_ASSETS || !SF_ASSETS.gate) return;

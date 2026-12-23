@@ -1,4 +1,4 @@
-// The pearl towers of Glacius: real floors in place of a painted wall. loadTowers() once, then see README.md for the three lines in buildTowers().
+// The pearl towers of Glacius: real floors in place of a painted wall. loadTowers() runs once; buildTowers() in js/glacius.js places them.
 const TOWER_LIB = {}, TOWER_SIZE = { leaf_near: [44.2, 4.6], leaf_far: [95.2, 6.4], twins_near: [44.2, 4.4], twins_far: [102, 6.4], stack_near: [52.2, 4.6], stack_far: [106.6, 6.6] };
 async function loadTowers() {
   if (TOWER_LIB.leaf_near || !window.SF_ASSETS || !SF_ASSETS.towers) return;

@@ -349,7 +349,8 @@ function cockpitGlass() {
       float side = abs(p.x) - (asp * 0.94 - 0.30 * smoothstep(-0.2, 1.0, p.y)), low = -p.y - 0.80 + 0.10 * p.x * p.x, topb = p.y - 0.93 + 0.03 * p.x * p.x, strut = abs(abs(p.x) - 0.62 - 0.42 * (p.y + 0.9) * 0.35) - 0.022;
       float f = max(max(side, low), max(topb, p.y > 0.3 ? -strut : -1.0)), frame = smoothstep(-0.004, 0.004, f), edge = smoothstep(0.03, 0.0, abs(f)) * 0.5;
       vec3 metal = vec3(0.012, 0.016, 0.022) + vec3(0.22, 0.55, 0.8) * edge * (0.35 + 0.8 * k) * (0.7 + 0.5 * n2(vec2(a * 9.0, T * 7.0)));
-      float dim = smoothstep(0.45, 1.5, r) * 0.82; gl_FragColor = vec4(mix(mix(vec3(0.012, 0.03, 0.07), light, clamp(l * 1.3 + 0.15 * k, 0.0, 1.0)), metal, frame), max(frame, max(dim, clamp(l * 0.75, 0.0, 0.9)))); }` })); m.frustumCulled = false; m.renderOrder = 999; return m;
+      float dim = mix(0.34, 0.0, smoothstep(0.1, 0.9, k)) + smoothstep(0.22, 1.25, r) * 0.6; // night, and in the middle the light that falls with the ship
+      dim = min(dim, 0.9); gl_FragColor = vec4(mix(mix(vec3(0.012, 0.03, 0.07), light, clamp(l * 1.3 + 0.15 * k, 0.0, 1.0)), metal, frame), max(frame, max(dim, clamp(l * 0.75, 0.0, 0.9)))); }` })); m.frustumCulled = false; m.renderOrder = 999; return m;
 }
 function nodHead(k) { // the hero looks up; called after the body has taken its pose
   const s = R.hero && R.hero.userData.head, b = s && s.parent; if (!b || !k) return; R.hero.updateMatrixWorld(true);
@@ -362,10 +363,10 @@ function landingFilm(done) {
   G.enemies = []; G.packs = []; G.landT = 0; G.clock = 224; G.wasNight = true; p.x = H.x; p.y = H.y; p.angle = R.cam.yaw = -Math.PI / 2; p.dashT = 0; G.firstMorning = true; G.hush = true; if (R.aria) R.aria.visible = false; scoreHush(1e4); scoreClock(0);
   if (prog.weapons.includes('scrap_spear')) equipWeapon('scrap_spear', false);
   const star = fallingStarShot(hx, hz, cx, cz), tick2 = star.tick;
-  const first = { dur: 7.6, fov: 58,
+  const first = { dur: 7.6, fov: 30, // near enough that the end of the land stays out of the picture
     start: () => { G.clearNight = 1;  glass = cockpitGlass(); R.scene.add(glass); if (AUDIO.ctx && NATURE.out) { hiss(8.4, 0.5, 'bandpass', 420, 1500, 0, 0, 0.7); hiss(8.4, 0.25, 'highpass', 2600, 4200, 0.4, 0.3, 0.6); } },
-    tick: t => { G.clock = 224; const u = glass.material.uniforms; u.k.value = 0.35 + 0.65 * t; u.asp.value = window.innerWidth / window.innerHeight; first.fov = mix(58, 8, easeIO(clamp((t - 0.4) / 0.38, 0, 1))); R.heroNod = 0.62 * easeIO(clamp((t - 0.72) / 0.14, 0, 1)); R.shake = Math.max(R.shake, 2.2 * t); },
-    at: (t, pos, look) => { pos.lerpVectors(from, to, 0.18 + 0.5 * t); const k = easeIO(clamp(t / 0.5, 0, 1)); look.set(mix(cx + 4, hx, k), mix(-6, 1.35, k), mix(cz - 26, hz, k)); },
+    tick: t => { G.clock = 224; const u = glass.material.uniforms; u.k.value = 0.35 + 0.65 * t; u.asp.value = window.innerWidth / window.innerHeight; first.fov = mix(30, 8, easeIO(clamp((t - 0.3) / 0.48, 0, 1))); R.heroNod = 0.62 * easeIO(clamp((t - 0.72) / 0.14, 0, 1)); R.shake = Math.max(R.shake, 2.2 * t); },
+    at: (t, pos, look) => { pos.lerpVectors(from, to, 0.34 + 0.34 * t); const k = easeIO(clamp(t / 0.5, 0, 1)); look.set(mix(cx + 3, hx, k), mix(-2, 1.35, k), mix(cz - 8, hz, k)); },
     end: () => { G.clearNight = 0; if (glass) { R.scene.remove(glass); glass.material.dispose(); glass = null; } R.heroNod = 0; } };
   star.start = (s => () => { s(); R.heroNod = 0.5; })(star.start);
   star.tick = (t, dt) => { G.clock = 224; tick2(t, dt); if (t > 0.74) cloudWhite(easeIO(clamp((t - 0.74) / 0.16, 0, 1))); };

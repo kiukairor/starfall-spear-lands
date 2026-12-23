@@ -1,6 +1,6 @@
 // Trees of the worlds: several shapes per kind, three levels each (near, middle, a picture for the distance).
 // One atlas and one material per world, alpha-tested, no blending. Works with buildDecor and streamDecor as they are:
-// see README.md for the two lines that switch it on.
+// js/world.js plants them where it planted the older ones.
 const TREE_SETS = [
   // planet and kind of the THEMES tables: the packed GLB, the name of its shapes and how often each stands there (fiftieths of the places)
   { planet: 'glacius', kind: 'snowpine', glb: 'pines', name: 'pine', shapes: { a: 18, b: 17, c: 12, d: 3 }, cold: 1 },
