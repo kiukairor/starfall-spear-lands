@@ -18,6 +18,7 @@ This is v0.15. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
   Everybody has an own face, and the camera comes closer when you talk.
 - **New headgear and haircuts** that sit on the head: hood, headband, bandana, helmets, crown, space helmet, and sixteen haircuts
   from cropped to braids and dreadlocks. Heroes from older saves keep their choices; loud old colours become their calm neighbours.
+- The dragon is larger in the last battle, and trees no longer jump into another shape as you walk towards them.
 
 ## New in v0.14
 
