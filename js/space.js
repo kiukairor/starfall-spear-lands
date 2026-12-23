@@ -25,7 +25,7 @@ const SPACE_STORY = [
       { k: 'foes', n: 4, text: 'Shoot down the raiders', radio: [['aria', 'Syndicate raiders in the belt. The guns are yours. Hold the mouse button or Space, and I will help you aim.']], win: [['aria', 'All clear. Fly close to what they dropped, I will pull it in.'], ['aria', 'One more contact. Fast, and alone.']] },
       { k: 'rival', hp: 760, goal: true, text: 'Drive Magpie away', radio: [['magpie', 'So that is the ship the Admiral dreams about. Shiny. I collect shiny things.'], ['magpie', 'They call me Magpie. Hold still, colonist. I am only looking.']], half: [['magpie', 'Oh! It bites.']],
         win: [['magpie', 'Fine, fine! Keep it polished for me. I will be back for the keys.'], ['aria', 'She dropped something. And she was not trying to win, {name}. She was measuring us.']], lose: [['magpie', 'Too slow, farmer. See you around.'], ['aria', 'She is gone. We will meet her again, I am sure of it.']] },
-      { k: 'approach' }] },
+      { k: 'approach', radio: [['aria', 'Odd. My clock says nine minutes. The stars say two hundred and sixty-four years.'], ['aria', 'One of us is wrong. It is usually the stars.']] }] },
   { id: 'patience', planet: 'verdant', title: 'The Long Patience', reward: 'haulers_lance', pay: 200,
     missed: 'A freighter full of medicine was attacked. Magpie told the raiders to stop, and they did not listen.',
     legs: [
@@ -63,9 +63,12 @@ const SPACE_STORY = [
 // Short trips on roads you know: a new word each time, in turn.
 const SPACE_CHAT = [
   ['tobi', 'I can see you from the roof! Well, I can see a dot. I am waving at the dot.'], ['aria', 'I have named the third asteroid from the left. It is called Gerald.'], ['zara', 'If you see any crates floating about, they are mine. All of them. Always.'],
-  ['oren', 'Did you know that nothing in space smells of anything? I miss soup.'], ['brann', 'Glacius base here. Quiet day. I do not trust quiet days.'], ['aria', 'You steer better than my first captain. Do not tell him. He was very proud.'],
+  ['oren', 'Did you know that nothing in space smells of anything? I miss soup.'], ['brann', 'Glacius base here. Quiet day. I do not trust quiet days.'], ['aria', 'You steer better than my first captain. Do not tell my first captain.'],
   ['tobi', 'I painted a Lumen on the water tower! It looks a bit like a fish.'], ['nalu', 'The forest asks where you go when you become a star. I said: shopping.'],
 ];
+// Once the first crack is open, the radio knows about it too.
+const SPACE_CHAT_ODD = [['tobi', 'Is it true it is the year 3391 over there? Ask them if we still have soup.'], ['brann', 'Glacius Base. My grandfather was born after you left home this morning, friend. I need to sit down.'], ['aria', 'Brann asked what year it is on Haven. Then there was nothing on the line for a long time.'], ['oren', 'Question: if I send a letter to Haven, does it arrive before I was born? Do I need a different stamp?'], ['mira', 'One of my hens is still not home, {name}. I have started to set her a plate.']];
+const oddChat = () => { const a = G.prog.anom; if (!a || !a.date || (a.chat || 0) >= SPACE_CHAT_ODD.length) return null; a.chat = (a.chat || 0) + 1; return SPACE_CHAT_ODD[a.chat - 1]; };
 const SPACE_CHAT_SERA = [['magpie', 'Wingmate on your left, {name}. Try to keep up.'], ['magpie', 'I found an old picture of Calder\'s Rest. There were apple trees. I had forgotten the trees.'], ['magpie', 'Race you to the sky line. Loser buys the soup.'], ['magpie', 'I still like shiny things. I just ask first now.']];
 
 // The one choice of the chapter. Sera can put out the heart of the Black Sun and not come back, or live and leave Voss his
@@ -162,7 +165,7 @@ const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips:
 function planFlight(to) {
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
   if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || G.prog.story.step > 28)) return { ep: next, title: next.title, legs: next.legs };
-  const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun && log.sera !== 'lost', gone = log.sera === 'lost', chat = gone && log.trips % 4 === 1 ? (storyFlag('victory') ? ['magpie', '...nyone there? ...ple trees... I can see...'] : ['aria', 'Her channel is still open. Only noise. I listen anyway.']) : sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : SPACE_CHAT[log.trips % SPACE_CHAT.length];
+  const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun && log.sera !== 'lost', gone = log.sera === 'lost', chat = gone && log.trips % 4 === 1 ? (storyFlag('victory') ? ['magpie', '...nyone there? ...ple trees... I can see...'] : ['aria', 'Her channel is still open. Only noise. I listen anyway.']) : sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : oddChat() || SPACE_CHAT[log.trips % SPACE_CHAT.length];
   const tier = clamp(PLANETS.indexOf(to) + 1, 1, 6), ace = log.trips % 3 === 2 ? aceWeapon(tier) : null, legs = [{ k: 'launch', radio: [chat] }];
   if (owed) legs.push({ k: 'foes', n: 2, courier: owed.reward, goal: true, text: `Stop the courier with the ${WEAPONS[owed.reward].name}`, radio: [['aria', `That gold ship is carrying the ${WEAPONS[owed.reward].name}. Finders, keepers.`]], win: [['aria', 'It is ours.']], lose: [['aria', 'The courier got away. It will fly this road again.']] });
   else legs.push({ k: 'foes', n: ace ? 2 : 3, courier: ace, short: true, text: ace ? 'An ace! Shoot it down' : 'Raiders on the road' });

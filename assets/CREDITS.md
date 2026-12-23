@@ -1,6 +1,6 @@
 # Asset credits
 
-3D assets are bundled in `assets/humans.js` and `assets/world.js`, recorded sounds in `assets/sounds.js`, the instruments
+3D assets are bundled in `assets/humans.js`, `assets/world.js` and `assets/critters.js`, recorded sounds in `assets/sounds.js`, the instruments
 of the music in `assets/orchestra.js` and the font in `assets/font.css` (all base64, so the game runs from disk).
 The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the README).
 
@@ -13,6 +13,8 @@ The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the R
 | Ground photos (grass, mud, sand, rock, snow), stone, bark, metal textures | Poly Haven | CC0 |
 | Building surfaces: damaged_plaster, green_metal_rust, stone_wall_04, weathered_planks, bark_brown_02 | Poly Haven | CC0 |
 | Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
+| Hands and forearms in first person: started from "Body Male - Realistic" by Dan Ulrich, Blender Studio Human Base Meshes 1.4.1 (download.blender.org); fingers, pose, sleeves, skeleton and textures made for this game | Blender Studio | CC0 |
+| Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |
 | Instruments of the music: organ, strings, brass, woodwinds, piano, harp, glockenspiel, timpani, bass drum, snare, crash cymbal, gong, anvil | Versilian Studios and contributors, VSCO 2 Community Edition (github.com/sgossner/VSCO-2-CE) | CC0 1.0 |
@@ -20,7 +22,7 @@ The original files are in `assets/src/`. Rebuild with `tools/pack.js` (see the R
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
-Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above. Creatures, buildings,
-ships, weapons, hands and terrain shapes are made in code, and so are the area sounds. The music was
+Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, Zapachou and the instruments.
+The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.

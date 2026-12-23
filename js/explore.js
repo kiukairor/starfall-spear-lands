@@ -442,6 +442,7 @@ function placeCard(kind, name, text, gain) {
 function usePlace(q) {
   const prog = G.prog, p = G.player;
   if (q.kind === 'echo') { startEcho(q.echo); return; }
+  if (q.kind === 'odd') { q.use(); return; }
   if (q.kind === 'cache') {
     prog.opened[q.id] = 1;
     sfx('chest'); shakeCamera(4);
@@ -470,7 +471,13 @@ function restSpot() {
 function makePlaceModel(q) {
   const g = new THREE.Group(), planet = G.planet.id, D = DECOR_DEFS;
   const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kind]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
-  const stone = mat(shadeHex(ROCK_COL[planet], -0.12), { rough: 0.95 }), dark = mat(shadeHex(ROCK_COL[planet], -0.38), { rough: 0.9 });
+  const stone = scanMaterial(shadeHex(ROCK_COL[planet], 0.05), 'stone', 2.2, { roughness: 0.95 }), dark = scanMaterial(shadeHex(ROCK_COL[planet], -0.28), 'stone', 1.6, { roughness: 0.9 });
+  if (q.id === 'g_ledge') { // ice, grown into pipes by the wind, tall in the middle
+    const ice = new THREE.MeshStandardMaterial({ color: '#9fd4ea', roughness: 0.12, metalness: 0, emissive: '#1c5a80', emissiveIntensity: 0.35, flatShading: true }), pipes = new THREE.Group(), rnd = seededRandom(11);
+    for (let i = 0; i < 26; i++) { const a = -1.45 + i / 25 * 2.9, ring = i % 3, k = Math.cos(a), h = 0.8 + 2.9 * Math.pow(Math.max(0, k), 1.3) * (0.75 + rnd() * 0.4) - ring * 0.35, r = 0.12 + rnd() * 0.11; const m = mesh(track(new THREE.CylinderGeometry(r * (0.75 + rnd() * 0.2), r * 1.25, h, 6)), ice, Math.sin(a) * (2.1 + ring * 0.3), h / 2 - 0.05, 1.3 - k * (2.1 + ring * 0.3), pipes); m.rotation.set((rnd() - 0.5) * 0.1, rnd() * 3, (rnd() - 0.5) * 0.1 - Math.sin(a) * 0.08); m.castShadow = m.receiveShadow = true; }
+    g.add(packParts(pipes)); g.userData.light = glow('#9fe0ff', 2.6, 0, 1.2, -0.6, g, 0.4); g.rotation.y = -0.9;
+    return g;
+  }
   if (q.kind === 'shrine') {
     // A ring of leaning stones around one that hums.
     const ring = new THREE.Group();
@@ -617,5 +624,6 @@ function toggleMap(on = !MAPV.big) { MAPV.big = on; document.body.classList.togg
 function upgradeSave(prog) {
   for (const k of ['found', 'opened', 'cleared', 'seen']) if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {};
   prog.vigor = prog.vigor || 0;
+  anomState(prog); prog.buddy = prog.buddy || { zap: 0 };
   return prog;
 }

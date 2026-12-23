@@ -11,15 +11,17 @@ function setText(el, text) {
 
 // ---------- Toasts, banners, flashes ----------
 
-function toast(text, color = '#fff') {
+const UI_ODD = {};
+function toast(text, color = '#fff', ms = 4000, thought = false) {
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = thought ? 'toast thought' : 'toast';
+  if (ms !== 4000) el.style.animationDuration = ms + 'ms';
   el.style.color = color;
   el.textContent = text;
   const box = $('hud-messages');
   box.appendChild(el);
   while (box.children.length > 5) box.firstChild.remove();
-  setTimeout(() => el.remove(), 4000);
+  setTimeout(() => el.remove(), ms);
 }
 
 function banner(title, subtitle = '') {
@@ -208,7 +210,7 @@ function updateHud() {
   if (!G.paused && !G.dialogue && !G.prologue && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
-    else if (G.nearPlace) text = G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
+    else if (G.nearPlace) text = G.nearPlace.kind === 'odd' ? `Press ${K('e')} to ${G.nearPlace.text}` : G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
@@ -376,6 +378,7 @@ function renderJournal(welcome = false) {
       html += `<div class="j-step${qs && qs.state === 'done' ? ' done' : qs ? ' now' : ''}"><div class="j-title">${esc(q.title)}</div><div class="j-how">${esc(state)}</div></div>`;
     }
     const pages = lettersJournal(); if (pages) html += `<h3>Six apple trees</h3>${pages}`;
+    html += oddJournal();
   } else {
     const c = chapters[JOURNAL_CH];
     html += `<h3>${esc(c.title)}</h3><p class="j-synopsis">${esc(CHAPTER_STORIES[JOURNAL_CH] || '')}</p>`;
@@ -768,6 +771,8 @@ function initUi() {
   const lookLabel = () => { $('pause-look').textContent = `Mouse speed: ${Math.round(LOOK.speed * 100)}%`; };
   lookLabel();
   $('pause-look').onclick = () => { const v = [0.5, 0.75, 1, 1.35, 1.8], i = v.indexOf(LOOK.speed); LOOK.speed = v[(i + 1) % v.length]; localStorage.setItem(LOOK_KEY, LOOK.speed); lookLabel(); };
+  const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
+  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = oddLabel;
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();

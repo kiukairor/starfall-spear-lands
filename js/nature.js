@@ -3,7 +3,7 @@
 // (left or right, near or far) and falls silent in a fight. Everything is made on the spot, no recordings.
 
 const AIR = { // [filter, frequency, sharpness, loudness, speed of the gusts, depth of the gusts]
-  haven_outpost: ['bandpass', 420, 0.7, 0.053, 0.09, 0.4], glacius_base: ['bandpass', 640, 1.8, 0.126, 0.13, 0.7], verdant_camp: ['bandpass', 1500, 0.5, 0.022, 0.07, 0.4], kesh_bazaar: ['bandpass', 760, 0.6, 0.048, 0.11, 0.6], nocturne_refuge: ['bandpass', 240, 1.6, 0.141, 0.06, 0.7], pyra_base: ['lowpass', 170, 0.6, 0.127, 0.05, 0.4],
+  haven_outpost: ['bandpass', 420, 0.7, 0.053, 0.09, 0.4], glacius_base: ['bandpass', 330, 0.6, 0.075, 0.07, 0.35], verdant_camp: ['bandpass', 1500, 0.5, 0.022, 0.07, 0.4], kesh_bazaar: ['bandpass', 760, 0.6, 0.048, 0.11, 0.6], nocturne_refuge: ['bandpass', 240, 1.6, 0.141, 0.06, 0.7], pyra_base: ['lowpass', 170, 0.6, 0.127, 0.05, 0.4],
   ruins: ['bandpass', 520, 0.7, 0.051, 0.10, 0.5], scrap: ['bandpass', 330, 2.6, 0.213, 0.08, 0.8], forest: ['bandpass', 1900, 0.4, 0.046, 0.08, 0.7],
   snow: ['bandpass', 780, 2.4, 0.268, 0.15, 0.85], lab: ['lowpass', 120, 1.2, 0.155, 0.30, 0.15], ice: ['bandpass', 1050, 3.2, 0.221, 0.07, 0.9],
   jungle: ['bandpass', 2600, 0.4, 0.028, 0.06, 0.4], swamp: ['lowpass', 260, 0.7, 0.095, 0.05, 0.4], mushroom: ['bandpass', 300, 3.0, 0.179, 0.04, 0.6],
@@ -51,11 +51,18 @@ const CALLS = {
   beep(k, p) { voice('sine', 1180, 1180, 0.08, 0.022 * k, 0, p); voice('sine', 1180, 1180, 0.08, 0.022 * k, 0.16, p); },
   whisper(k, p) { for (let i = 0; i < 5; i++) hiss(rnd2(0.1, 0.24), 0.045 * k, 'bandpass', rnd2(1400, 2600), rnd2(1800, 3400), i * 0.2, p * (i % 2 ? -1 : 1), 4); },
   bell(k, p) { for (const [m, v] of [[1, 1], [2.02, 0.5], [2.98, 0.4], [4.2, 0.2]]) voice('sine', 196 * m, 195 * m, 3.4 / m, 0.045 * v * k, 0, p, 0.004); },
+  // A town of the year 3391: the three notes before an announcement and the announcement nobody can make out, shuttles passing overhead,
+  // cups on the terrace, a lift arriving, a street organ far off.
+  gong(k, p) { [523.3, 659.3, 784].forEach((f, i) => { voice('sine', f, f, 1.5, 0.05 * k, i * 0.34, p, 0.006); voice('sine', f * 2.76, f * 2.76, 0.4, 0.008 * k, i * 0.34, p, 0.003); }); let t = 1.5; for (let i = 0; i < 11; i++) { const f = rnd2(170, 250), d = rnd2(0.08, 0.17); voice('triangle', f, f * rnd2(0.85, 1.12), d, 0.026 * k, t, p, 0.02); hiss(d, 0.03 * k, 'bandpass', rnd2(700, 1500), rnd2(600, 1300), t, p, 5); t += d + (Math.random() < 0.25 ? 0.22 : 0.025); } },
+  shuttle(k, p) { const s = p < 0 ? 1 : -1; hiss(3.6, 0.09 * k, 'bandpass', 420, 210, 0, p, 1.6); hiss(2.6, 0.05 * k, 'bandpass', 900, 300, 1, p * -0.6, 1.4); voice('sine', 196, 131, 3.4, 0.05 * k, 0, p + s * 0.4 * Math.abs(p), 1.1); voice('sine', 294.5, 196, 3.4, 0.026 * k, 0, p, 1.2); },
+  cups(k, p) { for (let i = 0; i < 2 + Math.random() * 3; i++) { const f = rnd2(2600, 4200); voice('sine', f, f, 0.16, 0.018 * k, i * rnd2(0.09, 0.3), p, 0.001); voice('sine', f * 1.51, f * 1.51, 0.09, 0.009 * k, i * 0.2, p, 0.001); } },
+  lift(k, p) { voice('sine', 1046, 1046, 0.9, 0.03 * k, 0, p, 0.004); voice('sine', 784, 784, 1.1, 0.03 * k, 0.22, p, 0.004); hiss(0.5, 0.035 * k, 'bandpass', 1500, 600, 0.6, p, 1); },
+  organ(k, p) { const N = pick([[392, 440, 523, 440, 392, 330], [523, 494, 440, 392, 440, 494], [330, 392, 523, 494, 392, 440]]); N.forEach((f, i) => { voice('triangle', f, f, 0.42, 0.017 * k, i * 0.36, p, 0.04); voice('sine', f * 2, f * 2, 0.36, 0.008 * k, i * 0.36, p, 0.04); }); },
   voidcall(k, p) { voice('sine', 62, 88, 3.2, 0.14 * k, 0, 0, 1.2); voice('triangle', 311, 294, 2.8, 0.018 * k, 0.3, p, 1.1); },
 };
 // Who lives where: [by day, by night, seconds between voices].
 const VOICES = {
-  haven_outpost: [['bird', 'bird', 'dove', 'chime'], ['cricket', 'cricket', 'owl'], 3.4], glacius_base: [['gust', 'beep', 'creak'], ['gust', 'howl'], 6], verdant_camp: [['bird', 'cicada', 'leaves'], ['frog', 'cricket', 'cicada'], 2.6], kesh_bazaar: [['chime', 'hawk', 'sand'], ['cricket', 'chime'], 5], nocturne_refuge: [['owl', 'chime', 'creak'], ['owl', 'chime', 'creak'], 5.5], pyra_base: [['rumble', 'clank', 'ember'], ['rumble', 'ember'], 5],
+  haven_outpost: [['bird', 'bird', 'dove', 'chime'], ['cricket', 'cricket', 'owl'], 3.4], glacius_base: [['gong', 'shuttle', 'cups', 'lift', 'shuttle', 'organ', 'cups'], ['shuttle', 'lift', 'organ', 'gust', 'gong'], 3.6], verdant_camp: [['bird', 'cicada', 'leaves'], ['frog', 'cricket', 'cicada'], 2.6], kesh_bazaar: [['chime', 'hawk', 'sand'], ['cricket', 'chime'], 5], nocturne_refuge: [['owl', 'chime', 'creak'], ['owl', 'chime', 'creak'], 5.5], pyra_base: [['rumble', 'clank', 'ember'], ['rumble', 'ember'], 5],
   ruins: [['bird', 'dove', 'bird', 'leaves'], ['cricket', 'owl'], 3], scrap: [['creak', 'clank', 'hawk'], ['creak', 'clank', 'cricket'], 4.6], forest: [['bird', 'leaves', 'dove', 'bird'], ['owl', 'cricket', 'leaves'], 2.6],
   snow: [['gust', 'hawk', 'gust'], ['gust', 'howl'], 6], lab: [['beep', 'drip', 'clank'], ['beep', 'drip', 'creak'], 3.8], ice: [['ice', 'gust', 'ice'], ['ice', 'ice', 'howl'], 4.6],
   jungle: [['cicada', 'bird', 'bird', 'frog'], ['cicada', 'frog', 'frog', 'cricket'], 1.9], swamp: [['frog', 'bubble', 'cicada'], ['frog', 'frog', 'bubble'], 2.4], mushroom: [['drip', 'chime', 'bubble'], ['chime', 'drip', 'chime'], 3],

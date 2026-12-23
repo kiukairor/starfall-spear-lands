@@ -97,7 +97,7 @@ function updateHens(dt) {
 function drawHens() {
   const im = HENS.mesh, act = im.userData.act, L = HENS.list; im.count = Math.min(HEN_MAX, L.length);
   for (let i = 0; i < im.count; i++) {
-    const h = L[i]; dummy.position.set(h.x, terrainY(h.x, h.z) + h.y + Math.abs(Math.sin(h.ph)) * 0.014, h.z); dummy.rotation.set(0, h.a, Math.sin(h.ph) * 0.09 + (h.y > 0.2 ? Math.sin(h.ph * 0.6) * 0.5 : 0)); dummy.scale.setScalar(h.s * (h.grow ?? 1)); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
+    const h = L[i]; dummy.position.set(h.x, h.y + Math.abs(Math.sin(h.ph)) * 0.014, h.z); dummy.rotation.set(0, h.a, Math.sin(h.ph) * 0.09 + (h.y > 0.2 ? Math.sin(h.ph * 0.6) * 0.5 : 0)); dummy.scale.setScalar(h.s * (h.grow ?? 1)); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
     act.array[i * 2] = h.ph; act.array[i * 2 + 1] = h.peck;
     if (h.rude && HENS.hat) { const a = h.peck * 1.55; HENS.hat.visible = true; HENS.hat.position.set(0, 0.33 + Math.cos(a) * 0.18 - Math.sin(a) * 0.055, 0.08 + Math.sin(a) * 0.18 + Math.cos(a) * 0.055 + Math.sin(h.ph * 2) * 0.022).applyMatrix4(dummy.matrix); HENS.hat.rotation.copy(dummy.rotation); HENS.hat.rotateX(a); HENS.hat.scale.copy(dummy.scale); }
   }

@@ -308,7 +308,7 @@ function bossEntrance(e) {
     } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
 const BOSS_TITLES = {
-  scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Jailer of the first key', hive_queen: 'Mother of the sick forest',
+  scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'Mother of the sick forest',
   sand_wyrm: 'It has slept under the temple since the Ancients left', syndicate_captain: 'Voss\'s right hand', shade: 'You were dead when you landed',
   admiral_voss: 'He will burn every world to hold one gate',
 };

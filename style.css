@@ -267,6 +267,7 @@ body.sneaking #hud::after { opacity: 1; }
   background: var(--glass-strong); border-left: 3px solid var(--gold); padding: 7px 18px; font-size: 21px; font-weight: 600;
 }
 #hud-messages { position: absolute; bottom: 150px; left: 26px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.toast.thought { font-style: italic; }
 .toast { font-size: 20px; font-weight: 600; max-width: 420px; animation: toast 4s ease-out forwards; }
 @keyframes toast {
   0% { opacity: 0; transform: translateX(-10px); }

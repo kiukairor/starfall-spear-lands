@@ -59,7 +59,7 @@ const LAYOUTS = {
       ['g_core', 'cryo_lab', 'log', 101, 48, 'Lab Terminal Seven', '"The thing under the lake is not frozen. It is waiting. I asked for a transfer."'],
       ['g_serv', 'cryo_lab', 'cache', 83, 19, 'Cold Storage', 'Row after row of empty pods, and one that is not.', { gold: 140, weapon: 'frost_carbine' }],
       ['g_ledge', 'cryo_lab', 'shrine', 127, 69, 'The Frozen Hymn', 'Wind plays the ice like pipes. Stand still and it becomes a tune.'],
-      ['g_isle', 'frozen_lake', 'shrine', 61, 59, 'The Keeper\'s Lamp', 'A lamp that has burned for nine thousand years. Your hands stop shaking.'],
+      ['g_isle', 'frozen_lake', 'shrine', 61, 59, 'The Keeper\'s Lamp', 'A lamp that has burned for nine thousand years. Your hands stop shaking. The glass is the same as in the lights of the Lumen.'],
       ['g_boat', 'frozen_lake', 'log', 38, 47, 'The Ice Boat', '"We saw a light under us, moving. Then we saw that it was following the boat."'],
       ['g_cave', 'frozen_lake', 'cache', 7, 62, 'Smuggler\'s Grotto', 'Syndicate seals, all broken. Somebody was robbing the robbers.', { gold: 200, potion: 2 }],
     ],

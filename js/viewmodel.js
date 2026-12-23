@@ -105,11 +105,21 @@ function nearModel(g) {
   return g;
 }
 
+// The modelled hands arrive a moment after the first picture; without them the sculpted ones are used.
+const hasRig = () => !!(window.SF_ASSETS && SF_ASSETS.hands && THREE.GLTFLoader) && !VM.noRig;
+function loadRig() {
+  if (VM.asked || !hasRig()) return; VM.asked = true;
+  parseGlb('hands').then(g => { VM.rig = new HandsRig(g); VM.key = ''; }).catch(e => { console.warn('The modelled hands could not be loaded.', e); VM.noRig = true; VM.key = ''; });
+}
+function rigHands(root, av, suit, cloth) {
+  const rig = VM.rig; rig.tint(suit ? '#4a4e58' : av.skin, cloth); root.add(rig.root);
+  if (!VM.rigged) { VM.rigged = true; const skin = nearMaterial(rig.m.skinR.material), wear = nearMaterial(rig.m.clothR.material); rig.m.skinR.material = rig.m.skinL.material = skin; rig.m.clothR.material = rig.m.clothL.material = wear; for (const k in rig.m) { rig.m[k].castShadow = false; rig.m[k].receiveShadow = true; } rig.tint(suit ? '#4a4e58' : av.skin, cloth); }
+}
 function buildViewModel(av) {
   if (VM.root) R.scene.remove(VM.root);
   const root = VM.root = new THREE.Group(), suit = av.suit === 'armor';
   const skin = new THREE.Color(suit ? '#2c2f36' : av.skin), cloth = sunBleached(new THREE.Color(av.outfit)).getHexString().replace(/^/, '#');
-  VM.arms = {};
+  VM.arms = null; if (hasRig()) { loadRig(); if (VM.rig) rigHands(root, av, suit, cloth); } else { VM.arms = {};
   for (const s of ['R', 'L']) {
     const arm = { hands: {}, holder: new THREE.Group(), sleeve: new THREE.Group() };
     for (const k in VM_HANDS) {
@@ -122,7 +132,7 @@ function buildViewModel(av) {
     arm.sleeve.add(sl);
     root.add(arm.holder, arm.sleeve);
     VM.arms[s] = arm;
-  }
+  } }
   VM.gun = new THREE.Group(); VM.gun2 = new THREE.Group();
   root.add(VM.gun, VM.gun2);
   VM.flash = glow('#ffffff', 0.34, 0, 0, 0, root, 1); VM.flash.material = VM.flash.material.clone(); VM.flash.material.defines = { NO_HILL: '' }; VM.flash.material.depthTest = false; VM.flash.visible = false;
@@ -135,6 +145,7 @@ const VM_ELBOW = { R: [0.36, -0.47, 0.06], L: [-0.36, -0.47, 0.02] };
 
 // Lay a hand on a bar: P the middle of the fist, dir where the thumb points, both as seen from the eyes.
 function vmHand(s, kind, P, dir, elbow = VM_ELBOW[s], knuckles = null) {
+  if (VM.rig) { VM.rig.place(s, kind, P, dir, elbow, knuckles); return; } if (!VM.arms) return;
   const a = VM.arms[s];
   for (const k in a.hands) a.hands[k].visible = k === kind;
   vE.set(elbow[0], elbow[1], elbow[2]);
@@ -154,7 +165,7 @@ function vmHand(s, kind, P, dir, elbow = VM_ELBOW[s], knuckles = null) {
   a.sleeve.quaternion.setFromRotationMatrix(vM.makeBasis(vB, vX, vC));
   a.sleeve.visible = true;
 }
-function vmHide(s) { VM.arms[s].holder.visible = VM.arms[s].sleeve.visible = false; }
+function vmHide(s) { if (VM.rig) { VM.rig.hide(s); return; } if (VM.arms) VM.arms[s].holder.visible = VM.arms[s].sleeve.visible = false; }
 
 // Poses. Hand x (right), y (up), z (away), then where the weapon's far end points: x, y, away.
 const VM_POSE = {
@@ -177,7 +188,8 @@ function vmKeys(list, t, base) {
   return VM_K;
 }
 
-function updateViewModel(p, w) {
+function updateViewModel(p, w) { poseViewModel(p, w); if (VM.rig) { if (p.recoil > 0.9 && !VM.pulled) VM.rig.pull(); VM.pulled = p.recoil > 0.9; VM.rig.update(R.realDt || 0.016); } }
+function poseViewModel(p, w) {
   const av = G.prog.avatar, key = [av.skin, av.outfit, av.suit].join();
   if (!VM.root || VM.key !== key) { buildViewModel(av); VM.key = key; }
   const rd = R.realDt || 0.016, gun = isRanged(w), long = gun && w.kind !== 'pistol' && w.kind !== 'bow', cls = gun ? (w.kind === 'bow' ? 'bow' : long ? 'long' : 'pistol') : w.cls;
@@ -230,7 +242,7 @@ function updateViewModel(p, w) {
       const f = VM.model.userData.fore;
       if (long && f) { const F = P.clone().addScaledVector(D, f).addScaledVector(U, VM.model.userData.foreY ?? 0.05); vmHand('L', 'fore', F, D, [-0.42, -0.5, -0.12]); }
       else { // the other hand closes round the first, from the left and a little lower
-        vmHand('L', 'fore', P.clone().addScaledVector(U, -0.034).addScaledVector(D, 0.012), Q, [-0.30, -0.5, -0.02], vA.copy(D).addScaledVector(vB.set(1, 0, 0), 0.55).normalize().clone());
+        vmHand('L', VM.rig ? 'cup' : 'fore', P.clone().addScaledVector(U, -0.034).addScaledVector(D, 0.012), Q, [-0.30, -0.5, -0.02], vA.copy(D).addScaledVector(vB.set(1, 0, 0), 0.55).normalize().clone());
       }
     }
     VM.flash.visible = p.recoil > 0.72; // a spark at the muzzle
@@ -274,4 +286,4 @@ function updateViewModel(p, w) {
 }
 function hideViewModel() { if (VM.root) VM.root.visible = false; }
 // Made ahead of time (js/world.js calls this while the world loads), so the first look through the eyes does not stutter.
-const viewModelBodies = () => [...Object.keys(VM_HANDS).map(k => 'hand_' + k), 'sleeve_R', 'sleeve_L'];
+const viewModelBodies = () => hasRig() ? [] : [...Object.keys(VM_HANDS).map(k => 'hand_' + k), 'sleeve_R', 'sleeve_L'];

@@ -55,7 +55,7 @@ function takeOff(planetId, go) {
       tick: (t, dt) => { const k = t * t; T.pos.y = base + 3.6 + k * 27; T.v = 26 + 40 * t; T.yaw = mix(yaw0, turn, bez(t)); T.pitch = -0.32 * bez(t); T.roll = Math.sin(t * Math.PI) * -0.16; T.pos.x = sx + fx * k * 9; T.pos.z = sz + fz * k * 9; blast.material.opacity = 0.75 * (1 - t); dust(t < 0.5 ? 3 : 0); place(); },
       at: (t, pos, look) => { const v0 = Math.PI / 2 - (view - 0.1), end = v0 + Math.atan2(Math.sin(head + Math.PI - v0), Math.cos(head + Math.PI - v0)), a = mix(v0, end, bez(clamp(t * 1.3 - 0.3, 0, 1))), r = mix(Math.min(far, 12.5) - 1.2, 13, t); pos.set(T.pos.x + Math.sin(a) * r, mix(base + 1.35, T.pos.y + 3.8, bez(clamp(t * 2.2, 0, 1))), T.pos.z + Math.cos(a) * r); look.set(T.pos.x + fx * 4 * t, T.pos.y + 0.6 - t * 1.4, T.pos.z + fz * 4 * t); } },
     // Yours: bank left and right, through the towers of cloud, until there is nothing but white.
-    { dur: D[2], fov: 62, cap: known ? '' : `${K('a')} ${K('d')} or the mouse: she is yours`, start: () => { sfx('rushUp'); clouds.visible = true; clouds.position.set(T.pos.x, 0, T.pos.z); clouds.rotation.y = head; T.o = T.pos.clone(); T.along = 0; },
+    { dur: D[2], fov: 62, cap: known ? '' : `${K('a')} ${K('d')} or the mouse: she is yours`, start: () => { sfx('rushUp'); scoreSwell(D[2] * 0.93, { cut: true, hush: 2.5 }); clouds.visible = true; clouds.position.set(T.pos.x, 0, T.pos.z); clouds.rotation.y = head; T.o = T.pos.clone(); T.along = 0; },
       tick: (t, dt) => {
         let ax = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
         if (!ax && performance.now() / 1000 - AIM.lastMove < 3) ax = clamp(((AIM.sx / window.innerWidth) * 2 - 1) * 1.6, -1, 1);

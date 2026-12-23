@@ -376,7 +376,7 @@ function togglePause(force) {
   const pause = force === undefined ? !G.paused : force;
   G.paused = pause;
   if (pause) {
-    showQuality();
+    showQuality(); if (UI_ODD.label) UI_ODD.label();
     const st = G.prog.story;
     setText($('pause-story'), `${chapterOf(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
     challengePicker($('pause-challenge'), G.prog.difficulty, setChallenge);
@@ -563,7 +563,7 @@ function useGadget() {
   if ((G.gadgetCd[id] || 0) > 0) { toast(`${gd.name} recharging: ${Math.ceil(G.gadgetCd[id])}s`, '#ff8a7a'); return; }
   G.gadgetCd[id] = gd.cooldown;
   const p = G.player;
-  const pow = gadgetPower();
+  const pow = gadgetPower(); if (!ODD.used || ODD.used.id !== id) ODD.used = { id, at: G.time }; else ODD.used.at = G.time;
   if (id === 'frag_grenade') {
     const target = gunTarget(p, 360, 1.0);
     const tx = target ? target.x : p.x + Math.cos(p.angle) * 260;
@@ -1684,7 +1684,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt);
+  stepCity(dt); stepAnomaly(dt); stepBuddy(dt);
   updatePrologue(dt);
   storyUpdate(dt);
   if (!frozen) {

@@ -162,7 +162,7 @@ const SFX = {
   unfreeze: v => tone('sine', 200, 1800, 0.5, 0.15 * v),
   engine: v => { tone('sawtooth', 60, 180, 0.5, 0.15 * v); noise(0.4, 0.2 * v, 'lowpass', 400, 900); },
   grab: v => { noise(0.12, 0.5 * v, 'bandpass', 1500, 3000); tone('square', 300, 600, 0.1, 0.12 * v); },
-  talk: v => tone('sine', 600 + Math.random() * 300, 500, 0.04, 0.05 * v),
+  talk: v => { const f = 560 + Math.random() * 260; tone('triangle', f, f * 0.84, 0.055, 0.16 * v); tone('sine', f * 2, f * 1.7, 0.04, 0.05 * v); },
 };
 
 function sfx(name, vol = 1) {

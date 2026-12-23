@@ -201,7 +201,7 @@ function buildBoard(group) {
         gl_FragColor = vec4(col, 1.0);
         #include <encodings_fragment>
       }` });
-  const im = new THREE.InstancedMesh(g, m, BOARD.cols * BOARD.rows), hang = new THREE.Group(); hang.position.set(CITY.x1 - 4.6, 4.75, CITY.z + 2.2); hang.rotation.y = Math.PI / 2; group.add(hang);
+  const im = new THREE.InstancedMesh(g, m, BOARD.cols * BOARD.rows), hang = new THREE.Group(); hang.position.set(CITY.x1 - 4.6, 4.75, CITY.z + 2.2); hang.rotation.y = Math.PI / 2; group.add(hang); Object.assign(BOARD, { x: hang.position.x, y: 4.75, z: hang.position.z, n: [1, 0] });
   for (let r = 0; r < BOARD.rows; r++) for (let c = 0; c < BOARD.cols; c++) { dummy.position.set((c + 0.5) * cw - W / 2, H / 2 - (r + 0.5) * (ch + 0.06), 0.13); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); im.setMatrixAt(r * BOARD.cols + c, dummy.matrix); }
   im.frustumCulled = false; hang.add(im); R.city.board = im;
   const f = new THREE.Group(); mesh(box(W + 0.5, H + 0.4, 0.2), mat('#17191e', { rough: 0.6 }), 0, 0, 0, f); for (const s of [-1, 1]) { mesh(box(0.14, H + 0.5, 0.34), M.brass, s * (W / 2 + 0.28), 0, 0, f); mesh(cyl(0.035, 0.035, 9, 6), M.brass, s * W * 0.36, H / 2 + 4.6, 0, f); } for (const s of [-1, 1]) mesh(box(W + 0.7, 0.14, 0.34), M.brass, 0, s * (H / 2 + 0.22), 0, f); mesh(box(W, 0.05, 0.12), M.lamp, 0, H / 2 + 0.34, 0.1, f);
@@ -424,6 +424,7 @@ function updateCitizens(dt) {
   const C = R.city, px = G.player.x / PX, pz = G.player.y / PX, near = Math.hypot(px - CITY.x, pz - CITY.z) < 52;
   if (C.hv !== HUMANS.version) { for (const q of C.people) R.world.remove(q.m); buildCitizens(); }
   for (const q of R.city.people) {
+    if (C.empty) { q.m.visible = false; continue; } // a film wants the street for itself
     const { c, m } = q; m.visible = near && !G.prologue; if (!m.visible) continue;
     let speed = 0;
     if (c.walk) {
@@ -455,8 +456,8 @@ function buildArch(group) {
 }
 function lakeState(fresh) {
   const st = G.prog.story, u = LAKE_TIME.value, L = R.lake || (R.lake = {});
-  const done = st.step > 10, points = st.step === 10 ? st.points.length : 0;
-  if (fresh) { L.film = false; L.run = 0; u.set(done ? 1 : 0, done ? 99 : 0, 0, 1); }
+  const done = st.step > 10 || R.lake && R.lake.woken, points = st.step === 10 ? st.points.length : 0;
+  if (fresh) { L.film = false; L.run = 0; L.woken = false; u.set(done ? 1 : 0, done ? 99 : 0, 0, 1); }
   return { done, points };
 }
 function updateCity(dt) {
@@ -513,15 +514,15 @@ function lakeWakes(done) {
     { dur: 3.0, fov: 44, at: (t, pos, look) => { pos.set(cx + Math.cos(LAKE.mid + 0.3) * 9, 2.2, cz + Math.sin(LAKE.mid + 0.3) * 9); look.set(cx + Math.cos(LAKE.mid) * 17, 13 - t * 3.5, cz + Math.sin(LAKE.mid) * 17); },
       tick: (t, dt) => { u.y += dt * 0.55; u.z += dt * 0.8 * t; u.x = Math.min(0.12, t * 0.12); if (t > 0.3) at('c2', () => iceCrack(0.8)); if (t > 0.7) at('c3', () => { iceCrack(1.2); shakeCamera(9); }); } },
     // The whole bay: the wave comes down and the birds are gone over your head.
-    { dur: 4.6, fov: 56, start: () => waveRoar(), at: (t, pos, look) => { const k = easeIO(t), a = LAKE.mid + Math.PI - 0.25; pos.set(cx + Math.cos(a) * (19.5 - k * 1.5), 4.6 + k * 2.4, cz + Math.sin(a) * (19.5 - k * 1.5)); look.set(cx + Math.cos(LAKE.mid) * 9, 9 - k * 5.5, cz + Math.sin(LAKE.mid) * 9); },
+    { dur: 4.6, fov: 56, start: () => { waveRoar(); scoreSwell(3.3, { cut: true, hush: 60 }); }, at: (t, pos, look) => { const k = easeIO(t), a = LAKE.mid + Math.PI - 0.25; pos.set(cx + Math.cos(a) * (19.5 - k * 1.5), 4.6 + k * 2.4, cz + Math.sin(a) * (19.5 - k * 1.5)); look.set(cx + Math.cos(LAKE.mid) * 9, 9 - k * 5.5, cz + Math.sin(LAKE.mid) * 9); },
       tick: (t, dt) => { u.y += dt; u.z += dt * 5; u.x = 0.12 + 0.5 * Math.pow(Math.min(1, t / 0.8), 2.1); R.shake = Math.max(R.shake, 5 + t * 14); if (t > 0.08) at('birds', () => { for (let i = 0; i < 9; i++) CALLS.bird && NATURE.out && setTimeout(() => CALLS.bird(1.6, Math.random() * 1.6 - 0.8), i * 90); }); if (t > 0.74) at('hit', () => { impactFlash(0.8); shakeCamera(26); sfx('impact'); for (let i = 0; i < 60; i++) { const a = LAKE.mid + (Math.random() - 0.5) * 2.4, r = 6 + Math.random() * 9; sparks((cx + Math.cos(a) * r) * PX, (cz + Math.sin(a) * r) * PX, '#dff6fb', 3, 1.6, Math.cos(a + Math.PI) * 5, Math.sin(a + Math.PI) * 5, 2.4); } }); } },
     // Far below, something looks up.
-    { dur: 3.4, fov: 40, at: (t, pos, look) => { const k = easeIO(t); pos.set(cx + 4.5 - k * 2, 9.5 - k * 1.2, cz + 9 - k * 2); look.set(cx, -1, cz + 0.6); },
-      tick: (t, dt) => { u.y += dt; u.z += dt * 2; u.x = 0.62; const s = Math.max(0, 1 - Math.abs(t - 0.36) * 7); u.w = 1 - 0.97 * Math.pow(s, 0.5); LAKE_EYE.value.set(t > 0.42 ? 0.55 : 0, t > 0.42 ? 1.1 : 0, t > 0.42 ? 1 : 0); if (t > 0.3) at('deep', () => sfx('colossus', 0.4)); } },
+    { dur: 3.8, fov: 44, at: (t, pos, look) => { const k = easeIO(t); pos.set(cx + 4.5 - k * 2, 9.5 - k * 1.2, cz + 9 - k * 2); look.set(cx + 0.4, -1, cz + 3.4 - k * 0.6); },
+      tick: (t, dt) => { u.y += dt; u.z += dt * 2; u.x = 0.62; const s = Math.max(0, 1 - Math.abs(t - 0.36) * 7); u.w = 1 - 0.97 * Math.pow(s, 0.5); LAKE_EYE.value.set(t > 0.42 ? 0.55 : 0, t > 0.42 ? 1.1 : 0, t > 0.42 ? 1 : 0); if (t > 0.3) at('deep', () => sfx('colossus', 0.4)); if (t > 0.12) at('time', () => scoreCue('time')); } },
     // The water stands up again around you, and this time it stays.
     { dur: 2.6, fov: 58, at: (t, pos, look) => { const k = easeIO(t), a = LAKE.mid + Math.PI + 0.2; pos.set(cx + Math.cos(a) * 13, 1.8 + k * 0.6, cz + Math.sin(a) * 13); look.set(cx + Math.cos(LAKE.mid) * 20, 4 + k * 1.4, cz + Math.sin(LAKE.mid) * 20); },
       tick: (t, dt) => { u.y += dt; u.z += dt * 2 * (1 - t); u.x = 0.62 + 0.38 * easeIO(Math.min(1, t / 0.7)); for (const q of [0.05, 0.22, 0.4, 0.58]) if (t > q) at('f' + q, () => { iceCrack(0.7 + q); shakeCamera(5); }); } },
-  ], () => { L.film = false; G.hush = false; u.x = 1; u.y = Math.max(u.y, 10); u.w = 1; R.cam.ready = false; done(); }, { rare: true });
+  ], () => { L.film = false; L.woken = true; G.hush = false; scoreRelease(); u.x = 1; u.y = Math.max(u.y, 10); u.w = 1; R.cam.ready = false; done(); }, { rare: true });
 }
 function waveRoar() { if (AUDIO.ctx && NATURE.out) { NATURE.out.gain.setValueAtTime(0.9, AUDIO.ctx.currentTime); hiss(4.6, 0.75, 'lowpass', 120, 1500, 0, 0, 0.7); hiss(3.4, 0.35, 'bandpass', 500, 3800, 1.6, 0.2, 0.6); voice('sine', 44, 30, 4.8, 0.5, 0, 0, 2.6); hiss(3.8, 0.4, 'bandpass', 3400, 500, 4.2, 0, 0.5); } }
 function drip(k) { if (AUDIO.ctx && NATURE.out) { NATURE.out.gain.setValueAtTime(0.9, AUDIO.ctx.currentTime); voice('sine', 1250, 2500, 0.09, 0.16 * k, 0, 0, 0.002); voice('sine', 1230, 2400, 0.12, 0.06 * k, 0.21, 0.3, 0.002); } }

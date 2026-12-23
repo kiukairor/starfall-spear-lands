@@ -34,7 +34,7 @@ const NPCS = [
 ];
 
 const STORY_INTRO = [
-  'The year is 3127.',
+  'On Haven, the year is 3127.',
   'Long ago the Ancients ruled these stars. Before they vanished, they locked away a terrible power, the Void Heart, behind a gate on the fire world Pyra.',
   'They sealed the gate with five Star Keys and hid them across the sector.',
   'Now Admiral Kael Voss and his Void Syndicate are hunting for those keys.',
@@ -69,13 +69,15 @@ const MAIN_QUEST = [
     reward: { flag: 'aria' } },
   { type: 'collect', item: 'Power Cell', icon: '🔋', count: 3, zone: 'scrap_fields', types: ['scrap_bot', 'scrap_drone'], chance: 1,
     text: 'Collect power cells from robots in the Scrap Fields',
-    start: [['aria', 'The Lumen needs three power cells. The Scrap Fields to the east are full of old robots. They run on exactly what we need.']],
+    start: [['aria', 'The Lumen needs three power cells. The Scrap Fields to the east are full of old robots. They run on exactly what we need.'], ['aria', 'It fell in two pieces, I think. I am one. The other is very warm, and far to the east.']],
     done: [['aria', 'Three cells. Now the warp core... I can sense it inside something very large.']] },
   { type: 'boss', boss: 'scrap_titan', zone: 'scrap_fields', dx: 260, dy: 260, text: 'Defeat the Scrap Titan and take the warp core',
     start: [['aria', 'The walker from this morning is turning around. It smells the warp core, and so do I: the core is in its belly, inside a war machine made of scrap.'], ['aria', 'That machine is its heart, {name}. If the Titan dies, the Harrow dies.']],
     done: [['aria', 'Warp core recovered.'], ['aria', 'I have read about the Harrow. It has emptied eleven worlds. Nobody ever stopped it. You did it with a spear.'], ['aria', 'Bring everything back to the Lumen in Haven Colony. I would like to see the sky again.']] },
   { type: 'ship', text: 'Repair the Lumen in Haven Colony (press E at the ship)',
     done: [['aria', 'Power cells: online. Warp core: online. The Lumen flies again!'],
+      ['tobi', 'Wait. This wreck has been here forever. And it also landed last night?'],
+      ['tobi', '... I only fix things. I do not ask them questions.'],
       ['mira', 'You did more for Haven in one day than anyone in years. Take these grenades. Press F to throw one.'],
       ['voss', 'So the little colonist woke up the old machine. How touching.'],
       ['voss', 'I am Admiral Kael Voss. Five keys open the Void Heart. With it, nobody says no to me again.'],
@@ -87,22 +89,23 @@ const MAIN_QUEST = [
 
   // ----- Chapter 2: Glacius -----
   { chapter: 'Chapter 2 · Frozen Signal', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann at Glacius Base',
-    done: [['brann', 'A visitor? With an Ancient ship? You picked a bad week, friend.'],
-      ['brann', 'The Syndicate took our Cryo Lab to the north. Dr. Oren was inside. We haven\'t heard from her since.'],
-      ['brann', 'If you\'re going after them, I won\'t stop you. The armory is yours.']] },
+    done: [['brann', 'A visitor. Flying a museum piece. You picked a bad week, friend.'],
+      ['brann', 'The Syndicate took our Cryo Lab, north of here. Dr. Oren was inside. Not a word since.'],
+      ['brann', 'Go after them if you like. The armory is open. And mind the calendar over there. It upsets people.']] },
   { type: 'reach', zone: 'cryo_lab', dx: 240, dy: -230, text: 'Search the Cryo Lab for Dr. Oren',
-    done: [['aria', 'Life signs behind that door... and Syndicate troopers closing in. It\'s an ambush!']] },
+    done: [['aria', 'Life signs behind that door. And troopers, coming this way. It is a trap, {name}.']] },
   { type: 'kill', count: 5, zone: 'cryo_lab', text: 'Fight off the ambush in the Cryo Lab',
-    done: [['oren', 'You... you\'re not Syndicate. Oh, thank goodness.'],
-      ['oren', 'They wanted my research. The first Star Key is frozen inside an Ancient guardian under the Frozen Lake.'],
-      ['oren', 'Its prison is held by three ice pylons. Wake the pylons and the guardian will wake too. Be ready.'],
-      ['oren', 'I\'ll head back to the base. Come and see me there if you can help my research.']],
+    done: [['oren', 'You are not Syndicate. You are not even from this century. Is that a spear? A real one?'],
+      ['oren', 'Sorry. The key. It is under the Frozen Lake, inside the Colossus. They wanted my notes on it.'],
+      ['oren', 'The lake is not cold, you see. It is stopped. Three pylons hold the stop. Wake them, and everything in there starts again. Everything.'],
+      ['oren', 'I will be at the Base. Come by. I have so many questions about soup.']],
     reward: { flag: 'oren_saved' } },
   { type: 'activate', zone: 'frozen_lake', what: 'ice pylon', points: [[-280, -250], [270, -220], [0, 300]], text: 'Wake the ice pylons on the Frozen Lake (stand next to one and press E)',
-    done: [['aria', 'The ice is cracking... something enormous is waking up!']] },
+    done: [['aria', 'The lake is moving again. So is the thing under it.']] },
   { type: 'boss', boss: 'frost_colossus', zone: 'frozen_lake', dx: 0, dy: -300, text: 'Defeat the Frost Colossus',
-    done: [['aria', 'The first Star Key! It is warm, isn\'t it? It remembers its makers.'],
-      ['aria', 'There is a signal inside the key... coordinates for a jungle world called Verdant. The second key is there.']],
+    done: [['aria', 'The first Star Key. It is warm, is it not? It remembers its makers.'],
+      ['aria', 'Strange. I have held this before. That cannot be right. I was asleep.'],
+      ['aria', 'There is a signal inside it. A jungle world called Verdant. The second key is there.']],
     reward: { gold: 300, key: true, unlock: 'verdant' } },
   { type: 'travel', planet: 'verdant', text: 'Fly to Verdant' },
 
@@ -110,7 +113,7 @@ const MAIN_QUEST = [
   { chapter: 'Chapter 3 · The Hive', type: 'talk', npc: 'nalu', text: 'Talk to Chief Nalu at Verdant Camp',
     done: [['nalu', 'Cloud-walker. The forest is sick. The Syndicate poured poison into the Spore Grove.'],
       ['nalu', 'The hive there grew a queen, huge and angry. Her spores are killing my people.'],
-      ['nalu', 'Bring me five spore sacs from the hive creatures. I can brew a cure from them.']] },
+      ['nalu', 'Bring me four spore sacs from the hive creatures. I can brew a cure from them.']] },
   { type: 'collect', item: 'Spore Sac', icon: '🟡', count: 4, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 1, text: 'Collect spore sacs from hive drones and sporelings',
     done: [['nalu', 'Good. The cure is brewing. But the swamp still breathes poison. The Syndicate left three toxic pumps there.']] },
   { type: 'activate', zone: 'murky_swamp', what: 'toxic pump', points: [[-260, -240], [270, -180], [-30, 290]], text: 'Shut down the toxic pumps in the Murky Swamp (press E next to one)',
@@ -331,6 +334,7 @@ function completeStep() {
   if (step.type === 'done') return;
   const finish = () => {
     giveReward(step.reward);
+    if (step.boss === 'frost_colossus') setTimeout(() => { if (G.running) openCrack('glacius', 2, true); }, 1500);
     if (step.reward && step.reward.flag === 'victory') {
       G.prog.victory = true;
       saveGame();
@@ -484,6 +488,7 @@ function storyOnTalk(npcId) {
   const step = currentStep();
   if (letterTalk(npcId)) return true;
   if (step.type === 'talk' && step.npc === npcId) { completeStep(); return true; }
+  if (oddTalk(npcId)) return true;
   const q = SIDE_BY_NPC[npcId];
   const s = G.prog.story;
   if (q && (!q.flag || storyFlag(q.flag))) {

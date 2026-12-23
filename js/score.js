@@ -210,7 +210,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
 
 function scoreEngine() {
   if (SCORE.live || !AUDIO.ctx) return SCORE.live;
-  const fast = typeof isHighGfx === 'function' && !isHighGfx(); // the computer is having a hard time already
+  const fast = GFX.quality === 'low'; // the computer is having a hard time already
   const ctx = AUDIO.ctx, safe = ctx.createDynamicsCompressor(); safe.threshold.value = -9; safe.ratio.value = 8; safe.attack.value = 0.006; safe.release.value = 0.25;
   SCORE.live = makeScoreEngine(ctx, safe, fast ? { hall: 2, voices: 26 } : {});
   SCORE.gain = ctx.createGain(); SCORE.gain.gain.value = SCORE.volume; SCORE.side = ctx.createGain(); safe.connect(SCORE.gain).connect(SCORE.side).connect(AUDIO.duck);
@@ -270,8 +270,9 @@ function wantedScore() {
 // Called every frame by updateMusic. Cheap: it only compares, the notes are written by the timer above.
 function updateScore(dt) {
   const E = scoreEngine(); if (!E) return;
+  E.cap = GFX.quality === 'low' ? 26 : GFX.quality === 'high' ? 44 : 36; // fewer instruments on a computer that is having a hard time
   SCORE.time += dt; const now = AUDIO.ctx.currentTime;
-  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.45 : G.flight && G.flight.talk && G.flight.talk.line ? 0.75 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
+  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? 0.75 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
   if (SCORE.clock !== SCORE.clockSet) { SCORE.clockSet = SCORE.clock; E.clock(SCORE.clock); }
   if (SCORE.cutAt) { if (SCORE.time < SCORE.cutAt.at) return; SCORE.hushTill = SCORE.time + SCORE.cutAt.hush; SCORE.cue = null; SCORE.cutAt = null; }
   if (SCORE.time < SCORE.hushTill) return;

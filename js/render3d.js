@@ -194,6 +194,7 @@ function buildWeather() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   R.weather = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.14, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  weatherMaterial(R.weather.material);
   R.weather.frustumCulled = false;
   R.scene.add(R.weather);
 }
@@ -392,24 +393,25 @@ function updateAtmosphere(dt) {
   wm.size = look[1];
   R.weather.position.set(px, Math.max(0, R.camera.position.y - hillAt(px, pz) - 6) * 0, pz);
   R.weather.visible = !(LAND.dark > 0.5) && !(R.city && inHall(R.camera.position.x, R.camera.position.z, -1));
-  const arr = R.weather.geometry.attributes.position.array;
-  const t = G.time;
-  for (let i = 0; i < arr.length; i += 3) {
-    if (kind === 'snow') { arr[i + 1] -= 2.2 * dt; arr[i] += Math.sin(t + i) * 0.4 * dt; }
-    else if (kind === 'embers') { arr[i + 1] += 1.6 * dt; arr[i] += Math.sin(t * 2 + i) * 0.6 * dt; }
-    else if (kind === 'spores' || kind === 'void') { arr[i + 1] += (kind === 'void' ? 0.5 : 0) * dt + Math.sin(t + i) * 0.3 * dt; arr[i + 2] += Math.cos(t * 0.7 + i) * 0.3 * dt; }
-    else if (kind === 'leaves') { arr[i + 1] -= 0.9 * dt; arr[i] += 0.8 * dt; arr[i + 2] += Math.sin(t + i) * 0.5 * dt; }
-    else if (kind === 'sand') { arr[i] += 7 * dt; arr[i + 1] += Math.sin(t * 3 + i) * 0.4 * dt; }
-    else if (kind === 'rain') { arr[i + 1] -= 14 * dt; arr[i] += 1.5 * dt; }
-    else if (kind === 'ash') { arr[i + 1] -= 0.6 * dt; arr[i] += Math.sin(t + i) * 0.7 * dt; }
-    if (arr[i + 1] < 0) arr[i + 1] += 16;
-    if (arr[i + 1] > 16) arr[i + 1] -= 16;
-    if (arr[i] > 25) arr[i] -= 50;
-    if (arr[i] < -25) arr[i] += 50;
-    if (arr[i + 2] > 25) arr[i + 2] -= 50;
-    if (arr[i + 2] < -25) arr[i + 2] += 50;
-  }
-  R.weather.geometry.attributes.position.needsUpdate = true;
+  // How it falls: speed, sway and pace. The graphics card moves every flake (weatherMaterial below).
+  const D = WEATHER_DRIFT[kind] || WEATHER_DRIFT.snow, U = WEATHER_U;
+  U.uFall.value.x = (U.uFall.value.x + D[0] * dt) % 50; U.uFall.value.y = (U.uFall.value.y + D[1] * dt) % 16;
+  U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
+}
+const WEATHER_DRIFT = { // metres a second sideways and up, then how far it sways in x, y and z, and how quickly
+  snow: [0, -2.2, 0.4, 0, 0, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
+  leaves: [0.8, -0.9, 0, 0, 0.5, 1], sand: [7, 0, 0, 0.13, 0, 3], rain: [1.5, -14, 0, 0, 0, 1], ash: [0, -0.6, 0.7, 0, 0, 1],
+};
+const WEATHER_U = { uFall: { value: new THREE.Vector2() }, uSway: { value: new THREE.Vector3() }, uPace: { value: 0 } };
+function weatherMaterial(m) {
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, WEATHER_U);
+    s.vertexShader = 'uniform vec2 uFall; uniform vec3 uSway; uniform float uPace;\n' + s.vertexShader.replace('#include <begin_vertex>', `
+      float own = dot(position, vec3(7.1, 13.7, 3.3));
+      vec3 transformed = position + vec3(uFall, 0.0) + uSway * vec3(cos(uPace + own), sin(uPace + own * 1.7), sin(uPace + own * 0.6));
+      transformed.xz = mod(transformed.xz + 25.0, 50.0) - 25.0; transformed.y = mod(transformed.y, 16.0);`);
+  };
+  m.customProgramCacheKey = () => 'weather';
 }
 
 // ---------- Entities ----------

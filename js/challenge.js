@@ -51,7 +51,7 @@ function dangerHere() {
   return clamp(zoneAt(G.player.x, G.player.y).tier, 0, 6);
 }
 const dial = (key, tier = dangerHere()) => challenge()[key][clamp(tier, 0, 6)];
-const tellTime = () => dial('tell');
+const tellTime = () => dial('tell') + (buddyWarns() ? 0.3 : 0); // the small one hears it coming
 
 // Falling again and again at the same step makes the blows softer (never on Starbreaker).
 const fallsHere = () => (G.prog.falls && G.prog.falls.step === G.prog.story.step ? G.prog.falls.n : 0);

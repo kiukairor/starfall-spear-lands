@@ -251,7 +251,7 @@ const THEMES = {
 const PLANETS = [
   { id: 'haven', name: 'Haven', desc: 'Your home: a green colony world built on Ancient ruins.', color: '#5fbf6a', cols: 2, rows: 2, outpost: 'haven_outpost',
     sky: { top: '#4a8ad8', night: '#050a1c', bodies: [{ color: '#d8c8ff', size: 9, dir: [0.5, 0.35, -0.8], ring: '#b0a0e0' }, { color: '#ffe0b0', size: 4, dir: [-0.7, 0.5, -0.5] }] } },
-  { id: 'glacius', name: 'Glacius', desc: 'A frozen moon with a research lab and an Ancient guardian under the ice.', color: '#a8e0ff', cols: 2, rows: 2, outpost: 'glacius_base',
+  { id: 'glacius', name: 'Glacius', desc: 'Warm lights under the ice. The calendar on the wall is wrong.', color: '#a8e0ff', cols: 2, rows: 2, outpost: 'glacius_base',
     sky: { top: '#7ab0e0', night: '#060c20', bodies: [{ color: '#6a8ad8', size: 18, dir: [-0.4, 0.3, -0.85], ring: '#d0e0ff' }] } },
   { id: 'verdant', name: 'Verdant', desc: 'A jungle planet where a mutated hive is spreading toxic spores.', color: '#4ac85a', cols: 2, rows: 2, outpost: 'verdant_camp',
     sky: { top: '#4a9a8a', night: '#041410', bodies: [{ color: '#f0d890', size: 6, dir: [0.6, 0.45, -0.6] }, { color: '#c0f0d0', size: 3, dir: [-0.5, 0.6, -0.6] }] } },

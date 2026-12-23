@@ -365,7 +365,9 @@ function terrainMaterial(kind, rockCol, roof = false) {
         vec3 rp = vWp * 0.21; gSlope = vec3(0.0); vec3 dx = dFdx(rp), dy = dFdy(rp);
         if (vBlend.y > 0.03) {
           // Rock is projected from the side it faces most (two sides where they meet).
-          vec3 an = pow(abs(vWn), vec3(4.0)); an = max(an / (an.x + an.y + an.z) - 0.12, 0.0); an /= an.x + an.y + an.z;
+          // The true face of the slope counts most: the smoothed one leans towards the flat ground beside it, and that stretched the rock.
+          vec3 face = normalize(cross(dFdx(vWp), dFdy(vWp))); if (face.y < 0.0) face = -face;
+          vec3 an = pow(abs(normalize(mix(vWn, face, 0.8))), vec3(4.0)); an = max(an / (an.x + an.y + an.z) - 0.12, 0.0); an /= an.x + an.y + an.z;
           vec3 rk = vec3(0.0), rk2 = vec3(0.0), nn;
           if (an.x > 0.0) { rk += textureGrad(uRock, rp.zy, dx.zy, dy.zy).rgb * an.x; rk2 += textureGrad(uRock, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).rgb * an.x; nn = textureGrad(uRockN, rp.zy, dx.zy, dy.zy).xyz + textureGrad(uRockN, rp.zy * 0.23 + 0.4, dx.zy * 0.23, dy.zy * 0.23).xyz; gSlope.zy -= (nn.xy - 1.0) * an.x; }
           if (an.y > 0.0) { rk += textureGrad(uRock, rp.xz, dx.xz, dy.xz).rgb * an.y; rk2 += textureGrad(uRock, rp.xz * 0.23, dx.xz * 0.23, dy.xz * 0.23).rgb * an.y; nn = textureGrad(uRockN, rp.xz, dx.xz, dy.xz).xyz; gSlope.xz -= (nn.xy * 2.0 - 1.0) * an.y; }
@@ -791,7 +793,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0);
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0);
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass) {
