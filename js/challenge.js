@@ -17,7 +17,7 @@ const CHALLENGE = {
     kit:     [0.25, 0.25, 0.24, 0.22, 0.2, 0.18, 0.18],  // chance that a beaten enemy leaves a medkit
     mendWait: 2.5, invuln: 1.3, aim: 2.4, lose: [0, 0, 0, 0, 0, 0, 0], kits: 5, wake: 3, autoKit: 0.32, help: 0.16, bossKeeps: 0, raids: 3, pull: 0.35 },
   explorer: { name: 'Explorer', text: 'A friendly start that asks more of you on every new world.',
-    damage:  [0.34, 0.36, 0.41, 0.48, 0.53, 0.68, 0.82],
+    damage:  [0.32, 0.31, 0.4, 0.48, 0.53, 0.68, 0.82],
     tell:    [1.6,  1.5,  1.4,  1.27, 1.16, 1.07, 1.0],
     slots:   [1, 1, 1, 2, 2, 3, 3],
     breath:  [1.7,  1.5,  1.25, 0.95, 0.65, 0.4,  0.2],
