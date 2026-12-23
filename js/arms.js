@@ -45,6 +45,24 @@ function packParts(g) {
   return g;
 }
 
+// The same for scenery that stands still: every attribute stays, moving parts (keep) and glows are left alone.
+function packStill(g, keep = []) {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), by = new Map(), skip = new Set(keep.filter(Boolean)), gone = [];
+  const walk = o => { for (const c of o.children) { if (skip.has(c)) continue; if (c.isMesh && !c.isSkinnedMesh && !c.isInstancedMesh && !c.material.transparent) gone.push(c); walk(c); } };
+  walk(g);
+  for (const o of gone) {
+    const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)), k = o.material.uuid + Object.keys(q.attributes).sort().join() + Object.values(q.attributes).map(a => a.array.constructor.name).join();
+    if (!by.has(k)) by.set(k, { m: o.material, cast: false, get: false, list: [] });
+    const b = by.get(k); b.cast = b.cast || o.castShadow; b.get = b.get || o.receiveShadow; b.list.push(q);
+  }
+  if (by.size === gone.length) return g;
+  for (const o of gone) { o.isMesh = false; o.visible = !!o.children.length; if (!o.children.length) o.parent.remove(o); else { o.geometry = EMPTY_SHAPE; o.isMesh = true; } }
+  for (const b of by.values()) { const o = new THREE.Mesh(THREE.BufferGeometryUtils.mergeVertices(THREE.BufferGeometryUtils.mergeBufferGeometries(b.list), 1e-4), b.m); o.castShadow = b.cast; o.receiveShadow = b.get; g.add(o); }
+  return g;
+}
+const EMPTY_SHAPE = new THREE.BufferGeometry();
+
 // A forged blade: diamond section, width by a profile of [distance along it, half width]; runs along -Y with its edges in X.
 function bladeShape(profile, thick, curve = 0) {
   const pos = [], q = (a, b, c) => pos.push(...a, ...b, ...c), bend = y => curve * y * y;

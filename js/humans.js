@@ -1,7 +1,8 @@
 // Realistic people: skinned 3D bodies (assets/humans.js) driven by motion-captured animations.
 // The animations come from one library (Quaternius Universal Animation Library, CC0) and are moved onto
 // every body's own skeleton when the game starts ("retargeting"), so all people share the same moves.
-// Hair, hats, masks, capes, shields and weapons are attached to the bones of the head, chest and hands.
+// Hats, masks, capes, shields and weapons are attached to the bones of the head, chest and hands; js/people.js makes the body,
+// its hair and its clothes one single mesh.
 // Until the bodies are loaded (or if loading fails) the game uses the older hand-built characters.
 
 const HUMANS = { ready: false, failed: false, version: 0, anims: null, bases: {}, log: [] };
@@ -177,6 +178,7 @@ function measureBody(root, bones) {
 async function loadHumans() {
   if (!window.SF_ASSETS || !THREE.GLTFLoader || !SF_ASSETS.anims) { HUMANS.failed = true; return; }
   try {
+    if (document.readyState === 'loading') await new Promise(ok => addEventListener('DOMContentLoaded', ok)); // every script is there
     const lib = await parseGlb('anims');
     const libBones = findBones(lib.scene);
     const tpose = lib.animations.find(a => a.name === 'A_TPose');
@@ -199,7 +201,7 @@ async function loadHumans() {
       }
       humanLog('materials ' + key);
       prepareBaseMaterials(base);
-      if (kind === 'man') base.hair = { short: hairShell(base, 'short'), long: hairShell(base, 'long'), mohawk: hairShell(base, 'mohawk') };
+      onePiece(base);
       HUMANS.bases[kind] = base;
     }
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
@@ -300,100 +302,6 @@ function baseSockets(root, b, frame) {
   sockets.chest = make(b.spine2, worldPos(b.spine2), left, up, fwd);
   sockets.chest.shoulderY = worldPos(b.armL).y - worldPos(b.spine2).y;
   return sockets;
-}
-
-// ---------- Hair ----------
-
-// Hair that fits the head exactly: the scalp part of the head mesh, lifted off the skin (more on top, tapering
-// to nothing at the hairline) and bent by the same bones. Styles: short, long (lower at the back), mohawk.
-function hairShell(base, style) {
-  let head = null;
-  base.scene.traverse(o => { if (o.isSkinnedMesh && /Skin/.test(o.material.name) && !head) head = o; });
-  if (!head || !head.geometry.index) return null;
-  base.scene.updateMatrixWorld(true);
-  const def = base.sockets.head, bone = base.scene.getObjectByName(def.bone);
-  const centre = bone.localToWorld(def.pos.clone()), R = def.radius;
-  const left = new THREE.Vector3(1, 0, 0).applyQuaternion(base.frame), up = new THREE.Vector3(0, 1, 0).applyQuaternion(base.frame), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(base.frame);
-  const g = head.geometry, pos = g.attributes.position, nor = g.attributes.normal, idx = g.index.array;
-  const perMetre = base.size.height / 1.8; // body units per metre
-  const geoPerWorld = 1 / new THREE.Vector3().setFromMatrixScale(head.matrixWorld).x;
-  const lift = new Float32Array(pos.count);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    head.boneTransform(i, v);
-    v.applyMatrix4(head.matrixWorld).sub(centre).divideScalar(R);
-    const x = v.dot(left), u = v.dot(up), f = v.dot(fwd);
-    let edge, h;
-    if (style === 'mohawk') { edge = Math.min(0.22 - Math.abs(x), u + 0.25 - 0.3 * f); h = 0.012 + 0.045 * clamp(u + 0.3, 0, 1); }
-    else {
-      const thr = (style === 'long' ? -0.25 : -0.08) + (style === 'long' ? 0.62 : 0.46) * f; // hairline: high at the brow, low at the nape
-      edge = u - thr;
-      if (Math.abs(x) > 0.68 && f > -0.45 && u < 0.32) edge = Math.min(edge, 0.32 - u - 0.4); // keep the ears free
-      h = (style === 'long' ? 0.012 : 0.006) + 0.012 * clamp(u, 0, 1);
-    }
-    lift[i] = edge <= 0 ? -1 : h * Math.min(1, edge / 0.18) + 0.0015;
-  }
-  const keep = [];
-  for (let t = 0; t < idx.length; t += 3) {
-    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
-    if (lift[a] > 0 || lift[b] > 0 || lift[c] > 0) keep.push(a, b, c);
-  }
-  const out = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) if (g.attributes[name]) out.setAttribute(name, g.attributes[name].clone());
-  const op = out.attributes.position;
-  for (let i = 0; i < op.count; i++) {
-    const h = Math.max(0.0015, lift[i]) * perMetre * geoPerWorld;
-    op.setXYZ(i, op.getX(i) + nor.getX(i) * h, op.getY(i) + nor.getY(i) * h, op.getZ(i) + nor.getZ(i) * h);
-  }
-  out.setIndex(keep);
-  out.computeVertexNormals();
-  return { geometry: out, headName: head.name };
-}
-
-function hairMaterial(color) {
-  const k = 'hair' + color;
-  if (!TINTED.has(k)) {
-    const m = mat(color, { tex: 'bark', rough: 0.5 }); // the bark streaks read as strands
-    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
-    TINTED.set(k, m);
-  }
-  return TINTED.get(k);
-}
-
-// Put a hair shell on one person, bound to their own skeleton.
-function addHairShell(base, body, style, color) {
-  const shell = base.hair && base.hair[style];
-  if (!shell) return null;
-  const head = body.getObjectByName(shell.headName);
-  if (!head || !head.isSkinnedMesh) return null;
-  const hair = new THREE.SkinnedMesh(shell.geometry, hairMaterial(color));
-  hair.bind(head.skeleton, head.bindMatrix);
-  hair.castShadow = true;
-  hair.frustumCulled = false;
-  head.parent.add(hair);
-  hair.position.copy(head.position); hair.quaternion.copy(head.quaternion); hair.scale.copy(head.scale);
-  return hair;
-}
-
-// Ponytails, buns, braids and spikes on top of the hair shell (in head-socket units, like the classic heads).
-function addHairExtras(head, style, color) {
-  const m = mat(color, { tex: 'bark', rough: 0.5 });
-  if (style === 'long') { const h = mesh(capsule(0.07, 0.2), m, 0, -0.16, -0.1, head); h.scale.set(1.6, 1, 0.55); }
-  if (style === 'ponytail') {
-    mesh(sphere(0.04, 10, 8), m, 0, 0.02, -0.13, head);
-    const t = mesh(capsule(0.032, 0.22), m, 0, -0.13, -0.16, head);
-    t.rotation.x = 0.25;
-  }
-  if (style === 'bun') mesh(sphere(0.055, 12, 10), m, 0, 0.1, -0.12, head);
-  if (style === 'braids') for (const sd of [-1, 1]) { const b = mesh(capsule(0.022, 0.24), m, sd * 0.1, -0.17, -0.04, head); b.rotation.z = sd * 0.08; }
-  if (style === 'spiky') {
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      const c = mesh(cone(0.03, 0.1, 5), m, Math.cos(a) * 0.06, 0.13, Math.sin(a) * 0.06 - 0.02, head);
-      c.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
-    }
-  }
 }
 
 // ---------- Materials: skin tones and clothes colours ----------
@@ -515,13 +423,6 @@ function womanTexture(base, o) {
   return t;
 }
 
-// Clone a material with a new colour (and optionally a grey map so the colour shows), cached per key.
-function tintedMaterial(m, key, apply) {
-  const k = m.uuid + key;
-  if (!TINTED.has(k)) { const c = m.clone(); apply(c); TINTED.set(k, c); }
-  return TINTED.get(k);
-}
-
 // Skin colour to paint (linear). Very dark tones are lifted a little, so under the game's light they look
 // like the swatch you picked, deep brown, and not like black plastic.
 function skinTone(hex) {
@@ -539,50 +440,6 @@ function skinColorFor(base, m, skin) {
 
 // Clothes: a weave you see from close by, seams and wear from a little further, and colours that have seen some sun.
 const sunBleached = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * 0.74, h.l * 0.86); };
-function wovenCloth(m, hex, threads) {
-  sunBleached(m.color.set(hex));
-  m.onBeforeCompile = sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 wq = vUv * ${threads.toFixed(1)}; float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y)));
-      float twill = sin((wq.x + wq.y) * 6.283) * 0.6 + sin((wq.x - wq.y * 0.5) * 12.566) * 0.4;
-      vec2 wn = vUv * 17.0; float wear = sin(wn.x * 1.7 + sin(wn.y * 2.3)) * sin(wn.y * 1.9 + sin(wn.x * 1.3)) * 0.5 + sin(wn.x * 5.1 + wn.y * 3.7) * 0.18;
-      diffuseColor.rgb *= 1.0 + twill * 0.17 * wf + wear * 0.13;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * 1.12, 0.12 + 0.12 * wear);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n      roughnessFactor = clamp(roughnessFactor + twill * 0.1 * wf - wear * 0.08, 0.5, 1.0);');
-  };
-  m.customProgramCacheKey = () => 'woven' + threads;
-}
-
-function dressHuman(base, model, o) {
-  const accent = o.accent && o.accent !== 'none' ? o.accent : null;
-  model.traverse(obj => {
-    if (!obj.isMesh) return;
-    const m = obj.material, n = m.name;
-    if (base.kind === 'man') {
-      if (/Skin|Body/.test(n)) obj.material = tintedMaterial(m, 'skin' + o.skin, c => { c.color.copy(skinColorFor(base, m, o.skin || '#c68a5c')); c.roughness = 0.66; c.envMapIntensity = 0.35; });
-      else if (/Headwear/.test(n)) obj.visible = false;
-      else if (/Beard/.test(n)) {
-        obj.visible = o.beard === 'short' || o.beard === 'long' || o.beard === 'stubble';
-        const stubble = o.beard === 'stubble';
-        obj.material = tintedMaterial(m, 'beard' + o.hairColor + stubble, c => { c.color.set(o.hairColor || '#2a1a10'); if (stubble) { c.transparent = true; c.opacity = 0.45; } });
-      } else if (/Outfit_Top/.test(n)) obj.material = tintedMaterial(m, 'top' + o.shirt, c => { if (c.map) c.map = greyTexture(m.map); wovenCloth(c, o.shirt || '#3b6fd1', 230); c.roughness = 0.88; });
-      else if (/Outfit_Bottom/.test(n)) obj.material = tintedMaterial(m, 'bottom' + o.pants, c => { if (c.map) c.map = greyTexture(m.map); wovenCloth(c, o.pants || '#3a3028', 200); c.roughness = 0.9; });
-      else if (/Footwear/.test(n)) obj.material = tintedMaterial(m, 'boots', c => { if (c.map) c.map = greyTexture(m.map); c.color.set('#2a2420'); c.roughness = 0.55; });
-    } else if (base.kind === 'woman' && base.palette) {
-      obj.material = tintedMaterial(m, 'w' + [o.skin, o.shirt, o.pants, o.hairColor].join(), c => {
-        // Her gloss map is not a metal map: she is not made of metal.
-        c.map = womanTexture(base, o); c.metalnessMap = null; c.roughnessMap = null; c.metalness = 0; c.roughness = 0.66; c.envMapIntensity = 0.45;
-      });
-    } else if (base.kind === 'trooper') {
-      if (/Visor/.test(n)) obj.material = tintedMaterial(m, 'visor' + accent, c => { c.emissive = new THREE.Color(accent || '#ff3a2a'); c.emissiveIntensity = 0.55; c.metalness = 0.6; c.roughness = 0.15; });
-      else obj.material = tintedMaterial(m, 'armor' + (o.armor || o.shirt), c => {
-        if (c.map) c.map = greyTexture(m.map, 150);
-        c.color.set(o.armor || o.shirt || '#5a5a66'); c.metalness = 0.1; c.roughness = 0.6; c.envMapIntensity = 0.5;
-      });
-    }
-  });
-}
-
 // ---------- Making a person ----------
 
 // Which body fits a character description, or null for creatures, robots and skeletons (they stay hand-built).
@@ -611,7 +468,7 @@ function makeRealHuman(o, figure) {
   const k = (1.8 * s) / base.size.height;
   fit.scale.setScalar(k);
   fit.position.y = -base.size.minY * k;
-  dressHuman(base, body, o);
+  dressOne(base, body, o, figure);
 
   const bones = findBones(body);
   root.updateMatrixWorld(true);
@@ -630,16 +487,9 @@ function makeRealHuman(o, figure) {
   }
   const head = sockets.head;
   head.scale.multiplyScalar(base.sockets.head.radius * k / s / HEAD_R);
-  const style = o.hair || 'short';
-  const covered = ['hood', 'spacehelm', 'helmet', 'crownhelm', 'viking', 'horned', 'bandana', 'pirate', 'wizard'].includes(o.hat);
-  if (figure === 'man' && style !== 'bald') {
-    addHairShell(base, body, style === 'long' ? 'long' : style === 'mohawk' ? 'mohawk' : 'short', o.hairColor || '#2a1a10');
-    if (!covered || style === 'long' || style === 'ponytail' || style === 'braids') addHairExtras(head, style, o.hairColor || '#2a1a10');
-  }
   if (figure !== 'trooper') {
-    if (figure === 'man' && o.beard === 'long') { const bm = mat(o.hairColor || '#4a2f1b', { tex: 'bark', rough: 0.7 }); const lb = mesh(cone(0.06, 0.16, 14), bm, 0, -0.2, 0.07, head); lb.rotation.x = Math.PI; }
     if (o.mask) { const mk = mesh(dome(HEAD_R + 0.012, 0.3, 20), mat('#2a2a2a', { rough: 0.7, tex: 'cloth' }), 0, -0.03, 0.02, head); mk.rotation.x = 2.0; }
-    addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
+    if (o.hat !== 'hood' || figure !== 'man') addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
   }
   if (o.glowEyes) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
   if (o.cape) {

@@ -947,7 +947,9 @@ function makeHeroModel(av) {
     accent: av.accent && av.accent !== 'none' ? av.accent : null,
     armor: av.suit === 'armor' ? shadeHex(av.outfit, 0.45) : null,
     bulk: BODY_BULK[av.body] || 1, weapon: 'none',
-    figure: av.suit === 'armor' ? 'trooper' : av.figure || 'man',
+    figure: av.suit === 'armor' ? 'trooper' : av.figure || 'man', plain: true, puff: av.suit === 'parka' ? 1 : 0,
+    wear: { jacket: av.figure === 'woman' ? ['jacket', 'belt'] : ['belt'], coat: ['coat'], worker: ['vest', 'belt'], parka: av.figure === 'woman' ? ['jacket', 'ruff'] : ['ruff'] }[av.suit] || [],
+    over: { coat: shadeHex(av.outfit, -0.2), worker: shadeHex(av.outfit, -0.45) }[av.suit] || av.outfit,
   });
 }
 

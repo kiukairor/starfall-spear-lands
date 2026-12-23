@@ -171,7 +171,7 @@ function* sculptArrays(P, nb, c, soft, reach) {
     for (let i = 0; i < 7; i++) look[i] /= wsum || 1;
     const lit = look[5] > 0.05 ? 1 : ao;
     col[v * 3] = look[0] * lit; col[v * 3 + 1] = look[1] * lit; col[v * 3 + 2] = look[2] * lit;
-    surf[v * 4] = Math.round(clamp(look[3], 0, 1) * 255); surf[v * 4 + 1] = Math.round(clamp(look[4], 0, 1) * 255); surf[v * 4 + 2] = Math.round(clamp(look[5] / 8, 0, 1) * 255); surf[v * 4 + 3] = Math.round(clamp(edge * look[6] / 2, 0, 1) * 255);
+    surf[v * 4] = Math.round(clamp(look[3], 0, 1) * 255); surf[v * 4 + 1] = Math.round(clamp(look[4], 0, 1) * 255); surf[v * 4 + 2] = Math.round(clamp(look[5] / 8, 0, 1) * 255); surf[v * 4 + 3] = Math.round(clamp(edge * look[6] / 4 + 0.5, 0, 1) * 254);
     const ws = [];
     for (let b = 0; b < db.length; b++) { const w = 1 - (db[b] - best) / soft; if (w > 0) ws.push([w * w, b]); }
     ws.sort((a, b) => b[0] - a[0]);
@@ -238,9 +238,9 @@ function updateLods() {
   const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
   if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
   for (const l of LODS) {
-    const e = l.m.matrixWorld.elements, far = Math.hypot(e[12] - c.x, e[14] - c.z) > l.at * k;
-    if (far && !SC_LIGHT[l.name]) { askSculpt(l.name + '~'); continue; }
-    l.m.geometry = far ? SC_LIGHT[l.name] : l.hi;
+    const e = l.m.matrixWorld.elements, far = Math.hypot(e[12] - c.x, e[14] - c.z) > l.at * k, lo = l.lo || SC_LIGHT[l.name];
+    if (far && !lo) { askSculpt(l.name + '~'); continue; }
+    l.m.geometry = far ? lo : l.hi;
   }
 }
 
@@ -288,7 +288,7 @@ function sculptMaterial(hide, veins = '#000000') {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { veins: v, dis, scT: SC_TIME });
     if (A) Object.assign(sh.uniforms, { scA: A.d, scAn: A.n, scB: B.d, scBn: B.n });
-    sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = surf * vec4(1.0, 1.0, 8.0, 2.0); vRest = position; vRestN = normal;');
+    sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = vec4(surf.xy, surf.z * 8.0, (surf.w * 1.00394 - 0.5) * 4.0); vRest = position; vRestN = normal;');
     sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 q = vRest; float h = 0.0; roughnessFactor = vSurf.x; metalnessFactor = vSurf.y;

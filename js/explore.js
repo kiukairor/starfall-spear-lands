@@ -512,13 +512,14 @@ function buildPlaces() {
   for (const z of G.zones) for (const q of z.places) {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    const u = m.userData; packStill(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag]);
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }
 function syncPlaces() {
   const t = G.time, px = G.player.x, py = G.player.y;
   for (const { q, m } of R.placeViews || []) {
-    const near = dist(q.x, q.y, px, py) < 3200, u = m.userData, found = G.prog.found[q.id];
+    const near = dist(q.x, q.y, px, py) < 3000 * gfxLevel().far, u = m.userData, found = G.prog.found[q.id];
     m.visible = near;
     if (!near) continue;
     if (u.mark) u.mark.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
