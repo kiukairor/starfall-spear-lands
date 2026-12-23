@@ -595,7 +595,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#d8c6ac', glacius: '#c4d6e8', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#8a746c' };
+const CRAG_COL = { haven: '#d8c6ac', glacius: '#8fbdf0', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#8a746c' };
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
 function buildDecor() {

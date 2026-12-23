@@ -4,6 +4,9 @@
 const RELIC = { of: null, t: 0, build: null };
 const ROW = [[80.6, 14.7], [83.2, 19.0], [85.8, 16.9], [88.2, 20.5], [90.8, 18.0], [78.6, 19.7], [75.2, 20.2], [75.6, 24.6], [71.8, 25.9]]; // the first one, then down the road both ways
 
+// A halo that is dimmed on its own (js/models.js shares the material of equal halos).
+const ownGlow = (...a) => { const s = glow(...a); s.material = s.material.clone(); return s; };
+
 const RELICS = {
   verdant(g) {
     const x = 90.4, z = 20.8, y = terrainY(x, z) - hillAt(x, z) - 0.15, tree = new THREE.Group();
@@ -15,11 +18,11 @@ const RELICS = {
       vertexShader: `attribute float seed; uniform float T, K, A, px; uniform vec3 C; varying float vL;
 void main() { // each on its own small round; when they dance, all on one large ring that climbs the tree
   float t = T * (0.25 + seed * 0.3), a = position.x + t * (seed > 0.5 ? 1.0 : -1.0) * 0.6; vec3 p = vec3(cos(a) * position.z, position.y + sin(T * (0.6 + seed) + seed * 40.0) * 0.35, sin(a * 1.2) * position.z * 0.8);
-  float d = A * 2.1 + seed * 6.283; vec3 q = vec3(cos(d) * (2.5 - seed * 0.5), 0.6 + fract(seed * 7.0 + A * 0.12) * 3.6, sin(d) * 2.0 - 0.9);
+  float d = A * 1.7 - seed * 15.7, up = seed * 3.7 + 0.35; vec3 q = vec3(cos(d) * (2.3 - seed * 0.7), up + sin(A * 3.0 + seed * 9.0) * 0.07, sin(d) * (2.3 - seed * 0.7) - 1.2);
   vec4 mv = viewMatrix * vec4(C + mix(p, q, K), 1.0); gl_Position = projectionMatrix * mv; vL = mix(smoothstep(-0.2, 0.7, sin(T * (1.1 + seed * 1.3) + seed * 60.0)), 1.0, K); gl_PointSize = px * (0.13 + 0.07 * K) / -mv.z;
 }`, fragmentShader: 'uniform vec3 tone; varying float vL; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4((tone * exp(-r * 4.5) * 1.5 + vec3(1.0) * exp(-r * 13.0)) * vL * smoothstep(1.0, 0.6, r), 1.0); }' });
     const pts = new THREE.Points(ge, m); pts.frustumCulled = false; g.add(pts);
-    return { set(on, first) { this.on = on; if (on) { m.uniforms.tone.value.set(first && WEAPONS[G.prog.equipped] ? WEAPONS[G.prog.equipped].color : '#9fe8ff').lerp(new THREE.Color('#ffffff'), 0.15); this.t = first ? 0 : 99; } },
+    return { set(on, first) { this.on = on; if (on) { m.uniforms.tone.value.set(first && ((WEAPONS[G.prog.equipped] || {}).glow || '#7fdcff')).lerp(new THREE.Color('#ffffff'), 0.15); this.t = first ? 0 : 99; } },
       tick(dt) { m.uniforms.px.value = R.renderer.domElement.height / (2 * Math.tan(R.camera.fov * Math.PI / 360)); if (this.on) { this.t += dt; m.uniforms.A.value += dt * 1.6; } m.uniforms.K.value += ((this.on && this.t < 9 ? 1 : 0) - m.uniforms.K.value) * Math.min(1, dt * 1.4); } };
   },
   nocturne(g) {
@@ -30,7 +33,7 @@ void main() { // each on its own small round; when they dance, all on one large 
       const at = new THREE.Vector3(0.44, 1.72, 0).applyAxisAngle(AXIS_Y, turn).applyAxisAngle(AXIS_Z, lean).add(new THREE.Vector3(x, y, z)); glass.push(at); });
     const m = new THREE.Mesh(track(mergeAll(posts)), iron); m.castShadow = m.receiveShadow = true; g.add(m);
     const pane = new THREE.InstancedMesh(geo('row-pane', () => new THREE.CylinderGeometry(0.1, 0.085, 0.28, 6)), track(new THREE.MeshBasicMaterial()), ROW.length), glows = []; pane.frustumCulled = false; g.add(pane);
-    glass.forEach((p, i) => { pane.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); pane.setColorAt(i, new THREE.Color('#1a1820')); const h = glow('#ffb45e', 2.6, p.x, p.y, p.z, g, 0); const f = glow('#ff9a4a', 4.4, p.x, 0.12, p.z, g, 0); glows.push([h, f]); });
+    glass.forEach((p, i) => { pane.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); pane.setColorAt(i, new THREE.Color('#1a1820')); const h = ownGlow('#ffb45e', 2.6, p.x, p.y, p.z, g, 0); const f = ownGlow('#ff9a4a', 4.4, p.x, 0.12, p.z, g, 0); glows.push([h, f]); });
     const c = new THREE.Color(), dead = new THREE.Color('#1a1820'), lit = new THREE.Color('#ffcf8a');
     return { t: 0, set(on, first) { this.on = on; this.t = first ? 0 : 99; this.n = first ? 0 : 9; this.last = -1; },
       tick(dt) { if (!this.on && this.last === 0) return; if (this.on) this.t += dt; let all = 1; const flick = Math.floor(SC_TIME.value * 9); if (this.on && this.t > 9 && flick === this.flick) return; this.flick = flick;
@@ -46,7 +49,7 @@ void main() { // each on its own small round; when they dance, all on one large 
     for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, l = 0.25 + r() * 0.5; list.push(placed(new THREE.ConeGeometry(0.05, l, 5), Math.cos(a) * 0.8, 1.58 - l / 2, Math.sin(a) * 0.8, Math.PI)); if (i % 2) { const q = 0.14 + r() * 0.2; list.push(placed(new THREE.ConeGeometry(0.035, q, 5), Math.cos(a) * 0.4, 2.16 - q / 2, Math.sin(a) * 0.4, Math.PI)); } }
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; for (let k = 0; k < 7; k++) { const t = k / 6, R0 = 0.42 + t * 0.55; list.push(placed(new THREE.IcosahedronGeometry(0.055 + t * 0.03, 0), Math.cos(a) * R0, 2.16 + 0.35 * Math.sin(t * 2.2) - t * 0.9, Math.sin(a) * R0)); } } // the water stopped in the air
     list.push(placed(new THREE.ConeGeometry(0.16, 0.7, 6), 0, 2.45, 0)); ice.add(new THREE.Mesh(track(mergeAll(list.map(q => q.index ? q.toNonIndexed() : q))), clear));
-    const top = new THREE.Mesh(geo('fount-ice', () => new THREE.CircleGeometry(1.33, 32)), new THREE.MeshStandardMaterial({ map: frostPicture(), roughness: 0.15, metalness: 0, envMapIntensity: 1.4 })); top.rotation.x = -Math.PI / 2; top.position.y = 0.66; ice.add(top); const mist = glow('#dff4ff', 3.2, 0, 0.9, 0, ice, 0.18); ice.visible = false; g.add(ice);
+    const top = new THREE.Mesh(geo('fount-ice', () => new THREE.CircleGeometry(1.33, 32)), new THREE.MeshStandardMaterial({ map: frostPicture(), roughness: 0.15, metalness: 0, envMapIntensity: 1.4 })); top.rotation.x = -Math.PI / 2; top.position.y = 0.66; ice.add(top); const mist = ownGlow('#dff4ff', 3.2, 0, 0.9, 0, ice, 0.18); ice.visible = false; g.add(ice);
     return { set(on, first) { this.on = on; this.t = first ? 0 : 9; ice.visible = on; }, tick(dt) { if (!this.on || this.t > 3) return; this.t += dt; const k = easeIO(clamp(this.t / 1.2, 0.01, 1)); ice.scale.set(k, 0.3 + 0.7 * k, k); mist.material.opacity = 0.5 - 0.32 * clamp(this.t / 3, 0, 1); } };
   },
   glacius(g) { // the window: a hole of clear, dark water with somebody in it, seen from above and behind
@@ -60,7 +63,7 @@ void main() { // each on its own small round; when they dance, all on one large 
       c.strokeStyle = 'rgba(235,250,255,.5)'; c.lineWidth = 1.6; for (let i = 0; i < 9; i++) { let a = r() * TAU, x = w / 2 + Math.cos(a) * 250, y = w / 2 + Math.sin(a) * 250; a += Math.PI + (r() - 0.5); c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 22; y += Math.sin(a) * 22; c.lineTo(x, y); } c.stroke(); }
     });
     const q = RIFTS.glacius[0], m = new THREE.Mesh(geo('window', () => new THREE.CircleGeometry(1.75, 40)), new THREE.MeshStandardMaterial({ map: pic, roughness: 0.05, metalness: 0, envMapIntensity: 1.1, emissive: '#ffffff', emissiveMap: pic, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-    m.rotation.set(-Math.PI / 2, 0, 0.5); m.position.set(q.x, 0.09, q.z); m.receiveShadow = true; m.visible = false; g.add(m); const warm = glow('#ffb060', 3.4, q.x, 0.5, q.z, g, 0);
+    m.rotation.set(-Math.PI / 2, 0, 0.5); m.position.set(q.x, 0.09, q.z); m.receiveShadow = true; m.visible = false; g.add(m); const warm = ownGlow('#ffb060', 3.4, q.x, 0.5, q.z, g, 0);
     return { set(on, first) { this.on = on; this.t = first ? 0 : 9; m.visible = on; }, tick(dt) { if (!this.on || this.t > 4) { warm.visible = false; return; } this.t += dt; m.scale.setScalar(Math.max(0.01, easeIO(clamp(this.t / 1.6, 0, 1)))); warm.visible = true; warm.material.opacity = 0.7 * clamp(1 - this.t / 3, 0, 1); } };
   },
 };
