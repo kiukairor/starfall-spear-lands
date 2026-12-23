@@ -219,12 +219,12 @@ function hairExtras(base, style) {
 // ---------- What they wear over it ----------
 // Rings of cloth from the waist (or the shoulders) down, hung on hips and legs.
 function skirtPiece(base, y0, y1, r0, r1, open, part, folds = 7) {
-  if (base.kind === 'woman') { r0 *= 0.82; r1 *= 0.96; }
+  const lady = base.kind === 'woman'; if (lady) { r0 *= 0.82; r1 *= 0.96; }
   const p = rawPiece(), H = base.size.height / 1.83, nx = 40, ny = 9, b = base.boneIx, z0 = 0.012;
   for (const s of [1, 0]) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const t = j / ny, a = open + (i / nx) * (TAU - 2 * open), f = 1 + Math.sin(a * folds + 0.8) * 0.06 * t + Math.sin(a * (folds + 4) + t) * 0.02 * t, r = (r0 + (r1 - r0) * Math.pow(t, 0.9)) * f - (s ? 0 : 0.008), y = (y0 + (y1 - y0) * t) * H;
+    const t = j / ny, a = open + (i / nx) * (TAU - 2 * open), f = 1 + Math.sin(a * folds + 0.8) * 0.06 * t + Math.sin(a * (folds + 4) + t) * 0.02 * t, r = (r0 + (r1 - r0) * Math.pow(t, 0.9)) * f - (s ? 0 : 0.008) + (lady ? 0.03 * Math.sin(Math.min(1, t * 1.9) * Math.PI) : 0), y = (y0 + (y1 - y0) * t) * H;
     p.pos.push(Math.sin(a) * r * 1.05 * H, y, (Math.cos(a) * r * 0.9 + z0) * H); p.nor.push(Math.sin(a) * (s ? 1 : -1), 0.1, Math.cos(a) * (s ? 1 : -1)); p.uv.push(0.9, 0.9); p.part.push(part);
-    const leg = clamp((1.0 - y / H) / 0.42, 0, 1) * 0.92, lf = sstep(-0.07, 0.07, Math.sin(a) * r);
+    const leg = clamp((1.0 - y / H) / (lady ? 0.24 : 0.42), 0, 1) * 0.92, lf = sstep(-0.07, 0.07, Math.sin(a) * r);
     p.si.push(b.hips, b.upLegL, b.upLegR, b.spine); p.sw.push((1 - leg) * (y / H > 1.05 ? 0.5 : 1), leg * lf, leg * (1 - lf), (1 - leg) * (y / H > 1.05 ? 0.5 : 0));
   }
   const V = nx + 1, N = V * (ny + 1);

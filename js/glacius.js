@@ -223,9 +223,25 @@ function buildOrrery(group) {
   m.customProgramCacheKey = () => 'orrery'; const o = new THREE.Mesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(parts)), m); o.frustumCulled = false; g.add(o);
 }
 
+// The shop stands of this age: a pearl stem, a tilted desk of wood with the same screen, and a brass ring that carries the sign.
+const plainTerminal = makeTerminal;
+makeTerminal = function (owned, accent) {
+  if (!onGlacius()) return plainTerminal(owned, accent);
+  const g = new THREE.Group(), M = hallMats();
+  mesh(geo('stand', () => new THREE.LatheGeometry([[0, 0], [0.62, 0], [0.66, 0.05], [0.6, 0.12], [0.3, 0.2], [0.2, 0.5], [0.2, 0.82], [0.34, 1.02], [0.36, 1.08], [0, 1.1]].map(q => new THREE.Vector2(...q)), 28)), M.white, 0, 0, 0, g);
+  for (const [w, h, d, m, k] of [[1.26, 0.82, 0.05, M.white, -0.035], [1.32, 0.88, 0.03, M.brass, -0.055]]) mesh(box(w, h, d), m, 0, 1.222 + k * 0.41, 0.17 + k * 0.91, g).rotation.x = -0.42;
+  for (const x of [-0.5, 0.5]) mesh(cyl(0.022, 0.03, 1.15, 8), M.brass, x, 1.72, -0.24, g);
+  mesh(geo('stand-ring', () => new THREE.TorusGeometry(0.36, 0.035, 8, 36)), M.brass, 0, 2.42, -0.24, g); mesh(cyl(0.02, 0.02, 1.02, 6), M.brass, 0, 2.2, -0.24, g).rotation.z = Math.PI / 2;
+  const sign = mesh(geo('stand-sign', () => new THREE.OctahedronGeometry(0.17)), mat(owned ? '#ffc27a' : '#6a7078', { basic: true }), 0, 2.42, -0.24, g); sign.scale.set(1, 1.35, 0.35);
+  packTown(g);
+  const s = mesh(new THREE.PlaneGeometry(1.1, 0.66), terminalScreen(owned), 0, 1.222, 0.17, g); s.rotation.x = -0.42; s.castShadow = false;
+  const holo = pivot(0, 2.9, 0, g); holo.visible = false; g.userData.holo = holo;
+  return g;
+};
+
 // ---------- In the street ----------
 const WALKWAY = { x0: 108.4, x1: 117.2, z: 113.1, w: 1.5, speed: 62 }; // two bands side by side: the first runs into town, the second out
-const VENDING = { x: 106.9, z: 111.4, near: false, n: 0 }, WRONG_NAMES = ['Kevin', 'Margaret', 'Unit Seven', 'Grandmother', 'Captain Brann', 'Valued Fern'];
+const VENDING = { x: 104.4, z: 114.7, turn: 0.75, near: false, n: 0 }, WRONG_NAMES = ['Kevin', 'Margaret', 'Unit Seven', 'Grandmother', 'Captain Brann', 'Valued Fern'];
 function buildFurniture(group) {
   const M = hallMats(), g = new THREE.Group(), rnd = seededRandom(12), add = (ge, m, x, y, z, ry = 0, to = g) => { const o = mesh(ge, m, x, y, z, to); o.rotation.y = ry; return o; };
   const tubs = [[97.2, 102.6], [109.4, 104.2], [101.6, 117.4], [106.6, 97.4], [112.2, 118.6]], trees = [];
@@ -246,9 +262,9 @@ function buildFurniture(group) {
   const band = cityTexture('band', 64, 128, (c, w, h) => { c.fillStyle = '#3a4048'; c.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#30353c' : '#474e58'; c.fillRect(0, i * 8, w, 5); } c.strokeStyle = '#d8a85a'; c.lineWidth = 6; c.beginPath(); c.moveTo(20, 80); c.lineTo(32, 56); c.lineTo(44, 80); c.stroke(); });
   R.city.bands = [-1, 1].map(s => { const t = band.clone(); t.needsUpdate = true; const ge = track(new THREE.PlaneGeometry(W.w, L)); ge.rotateX(-Math.PI / 2); ge.rotateY(s < 0 ? Math.PI / 2 : -Math.PI / 2); t.repeat.set(1, L / 2); const o = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); o.position.set(mid, 0.075, W.z + s * (W.w / 2 + 0.05)); o.receiveShadow = true; group.add(o); return t; });
   // The vending pillar: a friendly brass-capped column with a warm window full of soup.
-  const v = new THREE.Group(); v.position.set(VENDING.x, 0, VENDING.z); v.rotation.y = -0.5; mesh(geo('vend', () => new THREE.LatheGeometry([[0, 0], [0.5, 0], [0.52, 0.12], [0.44, 0.2], [0.44, 1.9], [0.5, 1.98], [0.46, 2.12], [0.3, 2.26], [0, 2.3]].map(q => new THREE.Vector2(...q)), 28)), M.white, 0, 0, 0, v); mesh(geo('vend-ring', () => new THREE.TorusGeometry(0.47, 0.035, 8, 32).rotateX(Math.PI / 2)), M.brass, 0, 1.92, 0, v); mesh(geo('vend-ring', null), M.brass, 0, 0.2, 0, v);
+  const v = new THREE.Group(); v.position.set(VENDING.x, 0, VENDING.z); v.rotation.y = VENDING.turn; mesh(geo('vend', () => new THREE.LatheGeometry([[0, 0], [0.5, 0], [0.52, 0.12], [0.44, 0.2], [0.44, 1.9], [0.5, 1.98], [0.46, 2.12], [0.3, 2.26], [0, 2.3]].map(q => new THREE.Vector2(...q)), 28)), M.white, 0, 0, 0, v); mesh(geo('vend-ring', () => new THREE.TorusGeometry(0.47, 0.035, 8, 32).rotateX(Math.PI / 2)), M.brass, 0, 1.92, 0, v); mesh(geo('vend-ring', null), M.brass, 0, 0.2, 0, v);
   mesh(geo('vend-win', () => new THREE.CylinderGeometry(0.452, 0.452, 0.82, 20, 1, true, -0.62, 1.24)), new THREE.MeshBasicMaterial({ map: cityTexture('soup', 256, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffdca0'); g.addColorStop(1, '#d98a42'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { c.fillStyle = ['#c0432c', '#e8dcc4', '#6a8a4a', '#c0432c'][(i * 3 + j) % 4]; c.fillRect(10 + i * 41, 18 + j * 82, 30, 54); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(10 + i * 41, 34 + j * 82, 30, 16); c.fillStyle = 'rgba(70,40,20,.6)'; c.fillRect(0, 74 + j * 82, w, 6); } }) }), 0, 1.28, 0, v); mesh(box(0.36, 0.2, 0.06), M.dark, 0, 0.58, 0.43, v);
-  const eyes = new THREE.Group(); for (const s of [-1, 1]) mesh(sphere(0.045, 10, 8), mat('#2a2e36', { basic: true }), s * 0.13, 2.03, 0.47, eyes); v.add(eyes); g.add(v); R.city.vendEyes = eyes; g.updateMatrixWorld(true); group.add(eyes); eyes.position.set(VENDING.x, 0, VENDING.z); eyes.rotation.y = -0.5;
+  const eyes = new THREE.Group(); for (const s of [-1, 1]) mesh(sphere(0.045, 10, 8), mat('#2a2e36', { basic: true }), s * 0.13, 2.03, 0.47, eyes); v.add(eyes); g.add(v); R.city.vendEyes = eyes; g.updateMatrixWorld(true); group.add(eyes); eyes.position.set(VENDING.x, 0, VENDING.z); eyes.rotation.y = VENDING.turn;
   // The Hall of Old Things: three glass cases.
   for (let i = 0; i < 3; i++) { const [x, z, ry] = OLD_CASES[i], q = new THREE.Group(); q.position.set(x, 0, z); q.rotation.y = ry; q.scale.setScalar(0.84); mesh(box(1.5, 0.8, 0.8), M.wood, 0, 0.4, 0, q); mesh(box(1.6, 0.06, 0.9), M.brass, 0, 0.83, 0, q); const gl = mesh(box(1.44, 1.1, 0.74), M.glass, 0, 1.41, 0, q); gl.castShadow = false; mesh(box(1.5, 0.05, 0.8), M.brass, 0, 1.98, 0, q); mesh(box(1.2, 0.03, 0.1), M.lamp, 0, 1.94, 0.2, q); mesh(box(0.5, 0.14, 0.03), M.brass, 0, 0.62, 0.42, q); g.add(q);
     if (i === 0) { const s = makeWeaponModel(WEAPONS.scrap_spear); s.scale.setScalar(0.5); s.rotation.set(0, 0, 1.45); s.position.set(-0.1, 1.2, 0); q.add(s); }
@@ -468,7 +484,7 @@ function updateCity(dt) {
     for (const [h, v] of C.hands) h.rotation.x = t * v * (h.position.x > 0 ? 1 : -1) * (h.position.x > 0 ? 1 : 1) + 0.9; 
     C.bands.forEach((b, i) => { b.offset.y = (t * WALKWAY.speed / PX / 2) % 1; });
     if ((C.pageT -= dt) <= 0) { C.pageT = 9.5; C.page = (C.page + 1) % BOARD_PAGES.length; if (hi) { boardWrite(boardPage(C.page)); if (Math.hypot(px - 108.6, pz - 109.3) < 13 && G.running && !G.paused) for (let i = 0; i < 16; i++) flapClick(i * 0.055 + Math.random() * 0.03); } }
-    if (C.vendEyes) { const a = Math.atan2(px - VENDING.x, pz - VENDING.z); C.vendEyes.rotation.y = lerpAngle(C.vendEyes.rotation.y, clamp(a + 0.5, -1.2, 1.2) - 0.5, Math.min(1, dt * 5)); C.vendEyes.scale.y = (t * 0.37) % 1 < 0.03 ? 0.15 : 1; C.vendEyes.position.y = 2.03 * (1 - C.vendEyes.scale.y); }
+    if (C.vendEyes) { const a = Math.atan2(px - VENDING.x, pz - VENDING.z); C.vendEyes.rotation.y = lerpAngle(C.vendEyes.rotation.y, VENDING.turn + clamp(Math.atan2(Math.sin(a - VENDING.turn), Math.cos(a - VENDING.turn)), -1.2, 1.2), Math.min(1, dt * 5)); C.vendEyes.scale.y = (t * 0.37) % 1 < 0.03 ? 0.15 : 1; C.vendEyes.position.y = 2.03 * (1 - C.vendEyes.scale.y); }
   }
   updateCitizens(dt);
   // The barge: one crossing every three minutes.

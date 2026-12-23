@@ -407,6 +407,7 @@ function womanTexture(base, o) {
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const k = pal.cls[p];
     d[i + 3] = s[i + 3];
+    if (!k && s[i + 1] - s[i] > 50 && s[i + 2] - s[i] > 60) { for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, targets[4][j] * 1.3 + 18) * (s[i + 1] / 255); continue; } // the glowing strips on the knees become plain patches
     if (!k) { d[i] = s[i]; d[i + 1] = s[i + 1]; d[i + 2] = s[i + 2]; continue; }
     const a = pal.avg[k], t = targets[k];
     if (k === 1) {

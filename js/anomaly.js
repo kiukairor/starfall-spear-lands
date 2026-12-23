@@ -80,7 +80,7 @@ const crackWidth = id => (G.prog.anom && G.prog.anom.cracks[id]) || 0;
 // ---------- The crack itself ----------
 
 const CRACK_VERT = 'varying vec3 vP, vW; void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-const crackFrag = () => `varying vec3 vP, vW; uniform float T, W, K, H, sky; uniform vec3 top, low, sun, land; ${HZ_NOISE}
+const crackFrag = () => `varying vec3 vP, vW; uniform float T, W, K, H, sky, home; uniform vec3 top, low, sun, land; ${HZ_NOISE}
 void main() {
   float v = vP.y / (H * max(K, 0.001)); if (abs(v) > 1.0) discard; float open = pow(1.0 - v * v, 0.7);
   float zig = (n2(vec2(vP.y * 1.5, 3.1)) - 0.5) * 0.34 + (abs(fract(vP.y * 1.9 + 0.2) - 0.5) - 0.25) * 0.22 + (n2(vec2(vP.y * 13.0, 9.0)) - 0.5) * 0.05;
@@ -88,7 +88,15 @@ void main() {
   float px = fwidth(side) + 0.004, inside = smoothstep(px, -px, d) * sky;
   vec3 r = normalize(vW - cameraPosition); float az = atan(r.x, r.z), hill = (n2(vec2(az * 5.0, 1.0)) - 0.35) * 0.16 + (n2(vec2(az * 17.0, 4.0)) - 0.5) * 0.03;
   vec3 col = mix(low, top, smoothstep(-0.02, 0.42, r.y)) + sun * (0.7 * exp(-pow(length(vec2(fract(az * 0.32 + 0.5) - 0.5, (r.y - 0.12) * 0.32)) * 9.0, 2.0)));
-  col = mix(col, land * (0.6 + 0.5 * n2(vec2(az * 60.0, r.y * 90.0))), smoothstep(0.006, -0.006, r.y - hill)); 
+  col = mix(col, land * (0.6 + 0.5 * n2(vec2(az * 60.0, r.y * 90.0))), smoothstep(0.006, -0.006, r.y - hill));
+  if (home < 9.0) { // a yard you know: the white house with the orange roof, and its fence
+    vec2 q = vec2(az - home, r.y - 0.012) * 0.72; float e = 0.0025;
+    vec3 roof = mix(vec3(0.42, 0.12, 0.03), vec3(0.95, 0.42, 0.14), smoothstep(-0.05, 0.04, q.y * 0.8 - q.x)) * (0.86 + 0.14 * step(0.18, fract(q.x * 52.0)));
+    col = mix(col, vec3(0.93, 0.87, 0.76) * (0.72 + 0.28 * smoothstep(0.05, -0.05, q.x)), smoothstep(e, -e, abs(q.x) - 0.054) * smoothstep(e, -e, abs(q.y + 0.005) - 0.019));
+    col = mix(col, vec3(0.16, 0.22, 0.26), smoothstep(e, -e, abs(q.x + 0.012) - 0.011) * smoothstep(e, -e, abs(q.y + 0.01) - 0.013));
+    col = mix(col, roof, smoothstep(e, -e, length(vec2(q.x, max(q.y - 0.013, 0.0) * 1.45)) - 0.061) * smoothstep(-e, e, q.y - 0.013));
+    float post = max(step(fract(az * 46.0), 0.14) * smoothstep(e, -e, abs(q.y + 0.036) - 0.012), smoothstep(e, -e, abs(q.y + 0.032) - 0.0022)); col = mix(col, vec3(0.42, 0.29, 0.18), post * step(0.06, abs(q.x)));
+  }
   vec3 rim = mix(vec3(1.0, 0.62, 0.72), vec3(0.62, 1.0, 0.86), 0.5 + 0.5 * sin(vP.y * 2.6 + T * 0.8 + o * 9.0));
   float line = exp(-abs(d) * 85.0) * 2.6, halo = (exp(-o * 13.0) * 0.55 + exp(-o * 3.6) * 0.10) * (0.85 + 0.15 * sin(T * 3.1 + vP.y * 4.0));
   float edge = smoothstep(1.0, 0.8, abs(v)) * smoothstep(1.5, 0.9, abs(vP.x));
@@ -96,9 +104,10 @@ void main() {
 }`;
 // What lies on the other side: top of the sky, horizon, sun, land.
 const CRACK_VIEW = { glacius: ['#3a78c8', '#ffd9a0', '#fff0c8', '#4a6a34'], haven: ['#16307a', '#a8b8e8', '#ffb880', '#c8d8ee'], verdant: ['#2a5cb0', '#c8d4f0', '#ffc890', '#8a9ac0'], kesh: ['#1a1636', '#5a4a8a', '#e8e0ff', '#1c1830'], nocturne: ['#4a90d8', '#ffe8b8', '#fff4d0', '#c89a5a'] };
+const homeAz = () => { const c = CRACK_AT.glacius; const v = c.view - 0.22; return Math.atan2(-Math.cos(v), -Math.sin(v)); }; // straight through the crack as the film looks at it
 function crackMesh(planet, h, flat) {
   const c = CRACK_VIEW[planet].map(q => new THREE.Color(q)), m = new THREE.ShaderMaterial({ vertexShader: CRACK_VERT, fragmentShader: crackFrag(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    extensions: { derivatives: true }, uniforms: { T: SC_TIME, W: { value: 0.05 }, K: { value: 1 }, H: { value: h }, sky: { value: flat ? 0 : 1 }, top: { value: c[0] }, low: { value: c[1] }, sun: { value: c[2] }, land: { value: c[3] } } });
+    extensions: { derivatives: true }, uniforms: { T: SC_TIME, W: { value: 0.05 }, K: { value: 1 }, H: { value: h }, sky: { value: flat ? 0 : 1 }, home: { value: planet === 'glacius' && !flat ? homeAz() : 99 }, top: { value: c[0] }, low: { value: c[1] }, sun: { value: c[2] }, land: { value: c[3] } } });
   const o = new THREE.Mesh(geo('crack-' + h, () => new THREE.PlaneGeometry(3.2, h * 2 + 0.1)), m); o.frustumCulled = true; o.renderOrder = 3; o.userData.w = 0; return o;
 }
 // Twelve metres from the ship, on open ground, on the side of the town.

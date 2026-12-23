@@ -275,7 +275,10 @@ function arrivalShot(onDone) {
   const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
   R.cam.yaw = p.angle = a;
   const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX, { view, far } = clearView(ux, uz);
+  const city = onGlacius(); // the Bright Age shows its hall, its towers and the city behind them
   playCine([
+    city ? { dur: 4.6, fov: 50, title: G.planet.name, cap: G.planet.desc,
+      at: (t, pos, look) => { const k = easeIO(t); pos.set(135 - k * 14, 30 - k * 12, 142 - k * 15.5); look.set(99 - k * 3, 10 - k * 0.5, 101 - k * 3); } } :
     { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
     { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = far - t * 1.2; pos.set(ux + Math.cos(b) * r, 1.9, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
