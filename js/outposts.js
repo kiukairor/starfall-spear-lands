@@ -164,8 +164,8 @@ const kartBody = c => ({ cell: 0.021, hide: 'metal', sculpt(S) {
   S.bone('b', 0, 0, 0); const P = (q = c) => S.paint(q, { rough: 0.32, metal: 0.25 }), K = () => S.paint('#24262c', { rough: 0.55, metal: 0.4 }), W = () => S.paint('#ece6da', { rough: 0.4 }), M = () => S.paint('#a8adb5', { rough: 0.25, metal: 0.9 });
   K(); S.block('b', [0, 0.22, 0.05], [0.44, 0.045, 0.98], 0.03, 0.02); P(); S.limb('b', [0, 0.33, 0.35], [0, 0.25, 1.22], 0.24, 0.1, 0.05); S.block('b', [0, 0.18, 1.24], [0.56, 0.035, 0.15], 0.02, 0.03, [0.08, 0, 0]); W(); S.block('b', [0, 0.42, 0.85], [0.055, 0.03, 0.34], 0.02, 0.01, [0.17, 0, 0]);
   sides((i, g) => { P(); S.limb('b', [g * 0.42, 0.34, -0.5], [g * 0.4, 0.3, 0.42], 0.19, 0.12, 0.05); W(); S.block('b', [g * 0.535, 0.36, -0.12], [0.02, 0.03, 0.3], 0.01, 0.006); K(); S.limb('b', [g * 0.2, 0.28, 0.72], [g * 0.52, 0.22, 0.72], 0.03, 0.03, 0.01); S.limb('b', [g * 0.2, 0.3, -0.62], [g * 0.52, 0.27, -0.62], 0.04, 0.04, 0.01); M(); S.limb('b', [g * 0.24, 0.42, -0.72], [g * 0.28, 0.5, -1.12], 0.055, 0.08, 0.012); K(); S.ball('b', [g * 0.28, 0.5, -1.13], [0.055, 0.055, 0.04], 0.005); K(); S.limb('b', [g * 0.3, 0.5, -0.82], [g * 0.36, 0.86, -0.98], 0.025, 0.025, 0.01); S.paint('#ffe8b0', { glow: 2.2 }); S.ball('b', [g * 0.34, 0.3, 1.2], [0.055, 0.035, 0.05], 0.004); S.paint('#ff3a2a', { glow: 1.8 }); S.block('b', [g * 0.44, 0.4, -0.7], [0.07, 0.022, 0.02], 0.008, 0.003); });
-  P(); S.block('b', [0, 0.9, -1.0], [0.6, 0.022, 0.16], 0.014, 0.01, [0.16, 0, 0]); sides((i, g) => S.block('b', [g * 0.6, 0.86, -1.0], [0.018, 0.11, 0.18], 0.012, 0.008)); K(); S.block('b', [0, 0.56, -0.42], [0.22, 0.28, 0.06], 0.05, 0.02, [-0.18, 0, 0]); S.block('b', [0, 0.32, -0.12], [0.22, 0.05, 0.26], 0.04, 0.02); M(); S.block('b', [0, 0.48, -0.72], [0.17, 0.12, 0.14], 0.03, 0.01); for (let j = 0; j < 4; j++) S.block('b', [0, 0.6, -0.82 + j * 0.065], [0.15, 0.03, 0.016], 0.006, 0.004);
-  K(); S.limb('b', [0, 0.42, 0.62], [0, 0.68, 0.42], 0.022, 0.02, 0.008); S.hoop('b', [0, 0.69, 0.41], 0.145, 0.02, 0.006, [-0.9, 0, 0]); return {};
+  P(); S.block('b', [0, 0.9, -1.0], [0.6, 0.022, 0.16], 0.014, 0.01, [0.16, 0, 0]); sides((i, g) => S.block('b', [g * 0.6, 0.86, -1.0], [0.018, 0.11, 0.18], 0.012, 0.008)); K(); S.block('b', [0, 0.56, -0.42], [0.22, 0.28, 0.06], 0.05, 0.02, [-0.18, 0, 0]); S.block('b', [0, 0.36, -0.1], [0.22, 0.09, 0.27], 0.04, 0.02); M(); S.block('b', [0, 0.48, -0.72], [0.17, 0.12, 0.14], 0.03, 0.01); for (let j = 0; j < 4; j++) S.block('b', [0, 0.6, -0.82 + j * 0.065], [0.15, 0.03, 0.016], 0.006, 0.004);
+  return {};
 } });
 const makeKartWheels = makeKartModel;
 makeKartModel = function (color) {
@@ -175,6 +175,34 @@ makeKartModel = function (color) {
   const { wheels, flames } = old.userData;
   for (const o of [...wheels, ...flames]) g.add(o);
   for (const f of flames) f.position.y = 0.5;
-  g.userData = { wheels, flames };
+  const steer = kartWheel(color); g.add(steer); g.userData = { wheels, flames, steer: steer.userData.turn };
   return g;
 };
+// The steering wheel turns, so it is a part of its own. It stands where the arms of a seated driver end, with its top leaning away.
+const KART_SEAT = { y: 0.02, z: -0.05, turn: 0.72 }, KART_RIM = 0.185; // where the driver sits (metres, in the kart) and how far the wheel turns (radians)
+const KART_GRIPS = [-1, 1].map(s => [new THREE.Vector3(s * KART_RIM * 0.87, KART_RIM * 0.5, 0), new THREE.Vector3(-s * 0.5, 0.87, 0)]);
+function kartWheel(color) {
+  const at = new THREE.Group(), turn = new THREE.Group(), p = new THREE.Group(), dark = metalMat('#1c1d22', 0.6), bright = metalMat('#a8adb5', 0.3);
+  mesh(geo('kart-rim', () => new THREE.TorusGeometry(KART_RIM, 0.0165, 10, 44)), dark, 0, 0, 0, p); mesh(geo('kart-mark', () => new THREE.TorusGeometry(KART_RIM, 0.0185, 10, 6, 0.3)), metalMat(color), 0, 0, 0, p).rotation.z = Math.PI / 2 - 0.15;
+  mesh(cyl(0.042, 0.05, 0.03, 18), dark, 0, 0, 0.012, p).rotation.x = Math.PI / 2; mesh(cyl(0.022, 0.022, 0.034, 14), metalMat(color), 0, 0, 0.004, p).rotation.x = Math.PI / 2;
+  for (const a of [0, Math.PI, -Math.PI / 2]) { const m = mesh(box(KART_RIM - 0.03, 0.028, 0.008), bright, Math.cos(a) * KART_RIM * 0.56, Math.sin(a) * KART_RIM * 0.56, 0.008, p); m.rotation.z = a; }
+  mesh(cyl(0.017, 0.028, 0.72, 14), dark, 0, 0, 0.375, at).rotation.x = -Math.PI / 2; mesh(cyl(0.034, 0.034, 0.09, 14), bright, 0, 0, 0.1, at).rotation.x = Math.PI / 2; // the column
+  turn.add(packParts(p)); turn.userData.act = true; at.add(turn); at.position.set(0, 0.845, 0.02); at.rotation.x = 0.5; at.userData.turn = turn; return at;
+}
+// Seats a person in a kart and puts their hands on its wheel. steer: -1 left .. 1 right.
+function driveKart(model, kart, steer, time) {
+  const w = kart.userData.steer; if (w) w.rotation.z = steer * KART_SEAT.turn;
+  if (model.userData.kind !== 'human') return; drivePose(model, time, steer); if (w) { const d = columnDrop(model); w.parent.position.set(0, 0.845 - d, 0.02 - d * 0.8); } holdWheel(model, w, KART_GRIPS);
+}
+// A driver with lower shoulders sets the column lower: 0 .. 5 cm, measured once per body.
+function columnDrop(model) {
+  const u = model.userData; if (u.drop !== undefined || u.anim.fade > 0) return u.drop || 0; const a = gripBones(u, 'L').arm; if (!a) return 0; // (not while still sitting down)
+  model.updateWorldMatrix(true, true); return (u.drop = clamp((1.03 - model.worldToLocal(a.getWorldPosition(new THREE.Vector3())).y) * 0.38, 0, 0.05));
+}
+// The driving clip, with the eyes on the road whatever the body, and a glance into the bend.
+function drivePose(model, time, steer = 0) {
+  const u = model.userData, s = u.head, b = s && s.parent; animateHuman(model, { speed: 0, clip: 'Driving_Loop' }, time); if (!b) return;
+  model.updateWorldMatrix(true, true); const m = model.matrixWorld, up = new THREE.Vector3(0, 1, 0).transformDirection(m), left = new THREE.Vector3(1, 0, 0).transformDirection(m), face = new THREE.Vector3(0, 0, 1).transformDirection(s.matrixWorld);
+  const nod = new THREE.Quaternion().setFromAxisAngle(left, clamp(Math.asin(clamp(face.dot(up), -1, 1)) + 0.07, -0.6, 0.6)), look = new THREE.Quaternion().setFromAxisAngle(up, -steer * 0.22);
+  setWorldQuat(b, look.multiply(nod).multiply(b.getWorldQuaternion(new THREE.Quaternion()))); b.updateMatrixWorld(true);
+}

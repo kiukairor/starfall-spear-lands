@@ -93,6 +93,15 @@ function holdShaft(u, s, P, dir, weight = 1, knuckles = null) {
   return weight;
 }
 
+// Both hands on something that is steered, at ten to two, whatever the body. `wheel` is the part that turns; `grips` are the
+// places to hold, right hand first, in the space of that part: [point, way the thumb points]. Call it after the pose.
+function holdWheel(model, wheel, grips) {
+  const u = model.userData; if (u.kind !== 'human' || !wheel) return 0;
+  model.updateWorldMatrix(true, true); wheel.updateWorldMatrix(true, false); let k = 1;
+  ['R', 'L'].forEach((s, i) => { gP.copy(grips[i][0]).applyMatrix4(wheel.matrixWorld); gDir.copy(grips[i][1]).transformDirection(wheel.matrixWorld); k = Math.min(k, holdShaft(u, s, gP, gDir)); });
+  return k; // 1: both hands reach it
+}
+
 // Turn the chest left or right (the head keeps looking ahead).
 function twistChest(u, a) {
   const at = id => u.bones[u.base.ids.indexOf(id)];

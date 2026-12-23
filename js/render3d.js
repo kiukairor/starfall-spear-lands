@@ -681,12 +681,14 @@ function syncKart(u) {
   const p = G.player, k = G.kart;
   if (!k) {
     if (R.kart) R.kart.visible = false;
+    if (R.heroLeans) { R.heroLeans = false; R.hero.rotation.set(0, R.hero.rotation.y, 0); }
     return;
   }
+  R.heroLeans = true;
   if (k.skiff) { syncSkiff(u); return; }
   if (!R.kart) {
     R.kart = makeKartModel(kartPaint() || G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c');
-    R.scene.add(R.kart);
+    R.kart.rotation.order = 'YXZ'; R.scene.add(R.kart);
   }
   R.kart.visible = true;
   const bob = Math.sin(G.time * 18) * 0.015 * Math.min(1, Math.abs(k.speed) / 300);
@@ -695,6 +697,7 @@ function syncKart(u) {
   R.hero.rotation.y = Math.PI / 2 - k.heading;
   // It leans on its outer wheels, slides its tail out in a drift, squats when it accelerates.
   const st = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0), ez = Math.min(1, R.dt * 9), v = clamp(k.speed / KART.maxSpeed, -1, 1.5), was = k.lv || 0;
+  k.steer = (k.steer || 0) + (st - (k.steer || 0)) * Math.min(1, R.dt * 8);
   k.lean = (k.lean || 0) + (st * v * (k.drift > 0 ? 0.16 : 0.07) - (k.lean || 0)) * ez;
   k.slip = (k.slip || 0) + ((k.drift > 0 ? st * 0.42 : st * v * 0.08) - (k.slip || 0)) * ez;
   k.squat = (k.squat || 0) + (clamp((k.speed - was) / Math.max(R.dt, 0.005) / 9000, -0.09, 0.09) - (k.squat || 0)) * ez; k.lv = k.speed;
@@ -707,8 +710,8 @@ function syncKart(u) {
   R.hero.position.x -= Math.cos(k.heading) * 0.15;
   R.hero.position.z -= Math.sin(k.heading) * 0.15;
   if (u.kind === 'human') {
-    R.hero.position.y = 0.02 + bob;
-    animateHuman(R.hero, { speed: 0, clip: 'Driving_Loop' }, G.time);
+    R.hero.rotation.copy(R.kart.rotation); R.kart.updateMatrixWorld(true); R.hero.position.set(0, KART_SEAT.y, KART_SEAT.z).applyMatrix4(R.kart.matrixWorld); // sits in it, leans with it
+    driveKart(R.hero, R.kart, k.steer, G.time);
     R.weapon.visible = false;
     if (R.weapon2) R.weapon2.visible = false;
     R.hero.visible = true;

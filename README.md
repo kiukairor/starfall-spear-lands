@@ -20,6 +20,7 @@ This is v0.14. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 - **An egg.** Look after it. Later it looks after you: a dragon flies at your side in the last battle.
 - **The Void Gate** is a place now, not a picture: stone, bronze and a very large eye.
 - **The skiff of Glacius** can be borrowed. The guards call it something else.
+- **Both hands on the wheel.** The steering wheel of the kart and the yoke of the skiff turn, and the driver's hands turn with them.
 - **The Prism Run**, a race on a road of light between Haven and Glacius, once a crack there is wide enough.
 - **Trees, towers, ice and a temple** made for their worlds; the hero's cape is cloth; the machines of the quests look like machines.
 - Fights begin when the enemies are really there: a pack sleeps until its bodies are ready.
