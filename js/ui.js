@@ -387,7 +387,7 @@ function renderJournal(welcome = false) {
     html += oddJournal();
   } else {
     const c = chapters[JOURNAL_CH];
-    html += `<h3>${esc(c.title)}</h3><p class="j-synopsis">${esc(CHAPTER_STORIES[JOURNAL_CH] || '')}</p>`;
+    html += `<h3>${esc(c.title)}</h3><p class="j-synopsis">${esc(JOURNAL_CH === 0 && st.step > 2 ? SHIP_STORY[1] : (CHAPTER_STORIES[JOURNAL_CH] || ['', ''])[1])}</p>`;
     if (JOURNAL_CH === 0) html += `<details class="j-talk"><summary>Prologue</summary>${STORY_INTRO.map(t => `<div class="j-line">${esc(t)}</div>`).join('')}</details>`;
     for (let i = c.first; i <= Math.min(c.last, st.step); i++) {
       const step = MAIN_QUEST[i];
