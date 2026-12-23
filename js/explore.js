@@ -415,6 +415,7 @@ function updatePlaces() {
     if (d < 100 && ((q.kind === 'cache' && !G.prog.opened[q.id]) || q.kind === 'rest')) G.nearPlace = q;
   }
   nearEcho();
+  updateLetters();
 }
 function findPlace(z, q) {
   const prog = G.prog;
@@ -472,8 +473,9 @@ function makePlaceModel(q) {
   const stone = mat(shadeHex(ROCK_COL[planet], -0.12), { rough: 0.95 }), dark = mat(shadeHex(ROCK_COL[planet], -0.38), { rough: 0.9 });
   if (q.kind === 'shrine') {
     // A ring of leaning stones around one that hums.
-    for (let i = 0; i < 7; i++) { if (i === 5) continue; const a = i / 7 * TAU + 0.4, h = 0.7 + (i * 37 % 10) / 10 * 1.1; const m = mesh(geo('stone' + i, () => stoneBox(0.42, 1, 0.26, 0.07, 60 + i)), stone, Math.cos(a) * 2.1, h * 0.45, Math.sin(a) * 2.1, g); m.scale.y = h; m.rotation.set(Math.sin(a) * 0.14, -a, Math.cos(a) * -0.14); }
-    const c = mesh(geo('stone-main', () => stoneBox(0.62, 2.1, 0.42, 0.08, 71)), dark, 0, 1, 0, g); c.rotation.y = 0.4;
+    const ring = new THREE.Group();
+    for (let i = 0; i < 7; i++) { if (i === 5) continue; const a = i / 7 * TAU + 0.4, h = 0.7 + (i * 37 % 10) / 10 * 1.1; const m = mesh(geo('stone' + i, () => stoneBox(0.42, 1, 0.26, 0.07, 60 + i)), stone, Math.cos(a) * 2.1, h * 0.45, Math.sin(a) * 2.1, ring); m.scale.y = h; m.rotation.set(Math.sin(a) * 0.14, -a, Math.cos(a) * -0.14); }
+    const c = mesh(geo('stone-main', () => stoneBox(0.62, 2.1, 0.42, 0.08, 71)), dark, 0, 1, 0, ring); c.rotation.y = 0.4; g.add(packParts(ring));
     g.userData.light = glow('#ffd9a0', 1.9, 0, 1.45, 0.05, g, 0.5);
     const r = new THREE.Mesh(geo('shrine-mark', () => new THREE.TorusGeometry(0.17, 0.018, 6, 28)), mat('#ffe2b0', { basic: true })); r.position.set(0.1, 1.45, 0.24); r.rotation.y = 0.4; g.add(r); g.userData.mark = r;
   } else if (q.kind === 'cache') {
@@ -493,7 +495,9 @@ function makePlaceModel(q) {
     decor('barrel', 1.0, 0.4, 0.95, 2);
   } else if (q.kind === 'vista') {
     // A cairn and a wind-torn flag at the best view around.
-    for (let i = 0; i < 9; i++) { const y = i * 0.17, r = 0.5 - i * 0.045; const m = mesh(geo('cairn' + i, () => lumpy(1, 0.3, 90 + i, 1)), i % 2 ? stone : dark, Math.sin(i * 2.4) * 0.08, y + 0.1, Math.cos(i * 1.7) * 0.08, g); m.scale.set(r, 0.15, r * 0.85); m.rotation.y = i * 1.3; }
+    const cairn = new THREE.Group();
+    for (let i = 0; i < 9; i++) { const y = i * 0.17, r = 0.5 - i * 0.045; const m = mesh(geo('cairn' + i, () => lumpy(1, 0.3, 90 + i, 1)), i % 2 ? stone : dark, Math.sin(i * 2.4) * 0.08, y + 0.1, Math.cos(i * 1.7) * 0.08, cairn); m.scale.set(r, 0.15, r * 0.85); m.rotation.y = i * 1.3; }
+    g.add(packParts(cairn));
     mesh(cyl(0.02, 0.028, 2.9, 6), mat('#5a4634', { rough: 0.9 }), 0.34, 1.45, 0, g);
     const f = new THREE.Mesh(geo('flag', () => { const p = new THREE.PlaneGeometry(1, 0.42, 14, 3); p.translate(0.5, 0, 0); return p; }), new THREE.MeshStandardMaterial({ color: '#c8402c', side: THREE.DoubleSide, roughness: 0.9 })); f.position.set(0.36, 2.6, 0); f.castShadow = true; g.add(f); g.userData.flag = f;
   } else {

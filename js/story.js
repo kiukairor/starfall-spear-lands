@@ -231,7 +231,7 @@ function stepPlanet(step) {
 
 function fillName(text) { return text.replace(/\{name\}/g, G.prog.avatar.name); }
 
-function npcVisible(n) { return !n.flag || storyFlag(n.flag); }
+function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.when()); }
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
@@ -482,6 +482,7 @@ function storyOnPickupItem() {
 function storyOnTalk(npcId) {
   if (G.prologue) { toast('Not now! Drive them off first.', '#ff8a7a'); return true; }
   const step = currentStep();
+  if (letterTalk(npcId)) return true;
   if (step.type === 'talk' && step.npc === npcId) { completeStep(); return true; }
   const q = SIDE_BY_NPC[npcId];
   const s = G.prog.story;
@@ -506,6 +507,7 @@ function storyOnTalk(npcId) {
 function npcMarker(npcId) {
   const step = currentStep();
   if (step.type === 'talk' && step.npc === npcId) return '!';
+  if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';
   const q = SIDE_BY_NPC[npcId];
   if (!q || (q.flag && !storyFlag(q.flag))) return '';
   const st = G.prog.story.side[q.id];

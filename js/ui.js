@@ -345,6 +345,7 @@ function dialogueHtml(lines) {
   }).join('');
 }
 
+const spaceSource = id => { const f = SPACE_STORY.find(e => e.reward === id); return f ? `Won in space, in the flight "${f.title}".` : 'Won in space.'; };
 function renderJournal(welcome = false) {
   const st = G.prog.story;
   const chapters = storyChapters();
@@ -371,6 +372,7 @@ function renderJournal(welcome = false) {
         : qs.state === 'done' ? '✓ Done' : qs.count >= q.count ? `Finished! Go back to ${where} for your reward.` : `${qs.count} / ${q.count} · given by ${where}`;
       html += `<div class="j-step${qs && qs.state === 'done' ? ' done' : qs ? ' now' : ''}"><div class="j-title">${esc(q.title)}</div><div class="j-how">${esc(state)}</div></div>`;
     }
+    const pages = lettersJournal(); if (pages) html += `<h3>Six apple trees</h3>${pages}`;
   } else {
     const c = chapters[JOURNAL_CH];
     html += `<h3>${esc(c.title)}</h3><p class="j-synopsis">${esc(CHAPTER_STORIES[JOURNAL_CH] || '')}</p>`;
@@ -463,7 +465,7 @@ function renderArsenal() {
         <div class="shop-card-info"><div class="shop-card-title">${CLASS_ICONS[w.cls]} ${w.name}${w.space ? '' : ` <span class="price">◈ ${w.price}</span>`}</div>
         <div class="shop-card-desc">${w.desc}</div><div class="shop-card-stats">${weaponStats(w)}</div>
         ${stolen ? `<div class="src lock">Stolen! The infiltrator hides in ${ZONE_BY_ID[stolen.zone].name}.</div>` : ''}
-        ${w.space ? `<div class="src">Won in space, in the flight "${SPACE_STORY.find(e => e.reward === w.id).title}".</div>` : `${itemSources(w.id, false).map(sourceHtml).join('')}
+        ${w.space ? `<div class="src">${esc(w.from || spaceSource(w.id))}</div>` : `${itemSources(w.id, false).map(sourceHtml).join('')}
         <div class="src dim">🎲 Can also drop from enemies in tier ${w.tier}+ sectors, or as a kill-count reward.</div>`}</div></div>`;
     }
   } else {

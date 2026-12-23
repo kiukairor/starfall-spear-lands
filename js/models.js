@@ -1166,6 +1166,7 @@ function makeItemBox() {
   const core = mesh(new THREE.OctahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: '#ffb84a' }), 0, 0, 0, cube); core.material.userData.glow = true;
   g.add(cube);
   glow('#ffb04a', 1.3, 0, 0, 0, g, 0.45);
+  g.traverse(o => { o.castShadow = false; });
   g.userData.cube = cube;
   return g;
 }

@@ -83,7 +83,7 @@ function offBeat(e, tell) {
 
 // ---------- Echoes ----------
 
-Object.assign(WEAPONS, { first_light: { cls: 'spear', name: 'First Light', tier: 6, price: 4000, space: true, damage: 78, reach: 118, width: 20, cooldown: 0.36, knockback: 340, lifesteal: 0.04, burn: 14, shaft: '#2c2a34', tip: '#fff2cf', glow: '#ffe2a0', desc: 'Seven embers, one spear. The Ancients carried it when they closed the Gate the first time.' } });
+Object.assign(WEAPONS, { first_light: { cls: 'spear', name: 'First Light', tier: 6, price: 4000, space: true, damage: 78, reach: 118, width: 20, cooldown: 0.36, knockback: 340, lifesteal: 0.04, burn: 14, shaft: '#2c2a34', tip: '#fff2cf', glow: '#ffe2a0', from: 'Given by the Echoes: beat every returned boss at its standing stone.', desc: 'Seven embers, one spear. The Ancients carried it when they closed the Gate the first time.' } });
 for (const id in WEAPONS) WEAPONS[id].id = id;
 const embers = () => ((G.prog && G.prog.embers) || []).length;
 function echoHere() { // the arena on this world, once its boss is beaten

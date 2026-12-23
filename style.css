@@ -387,14 +387,13 @@ kbd { font: inherit; font-weight: 600; color: #fff; margin-right: 9px; }
 
 #roulette {
   position: absolute; top: 120px; left: 50%; transform: translateX(-50%); text-align: center;
-  width: 120px; padding: 10px; background: var(--glass-strong); border: 2px solid #ffffff; border-radius: 10px;
-  box-shadow: 0 0 22px rgba(255, 74, 223, 0.6);
+  width: 150px; padding: 12px 10px 10px; background: rgba(6, 10, 18, 0.82); border-top: 3px solid rgba(255, 255, 255, 0.55); color: #fff;
 }
 #roulette-icon { font-size: 48px; line-height: 56px; }
-#roulette-name { font-size: 16px; font-weight: 800; min-height: 14px; }
+#roulette-name { font-size: 19px; font-weight: 700; min-height: 14px; }
 #roulette.landed { animation: pop 0.3s ease-out; border-color: var(--gold); }
 @keyframes pop { from { transform: translateX(-50%) scale(1.4); } to { transform: translateX(-50%) scale(1); } }
-body.time-frozen #game { filter: saturate(0.25) hue-rotate(185deg) brightness(1.08) contrast(1.05); }
+body.time-frozen #game { filter: saturate(0.3) brightness(1.05) contrast(1.06); }
 #avatar-screen { justify-content: flex-start; padding-left: 4vw; background: linear-gradient(90deg, rgba(4, 7, 14, 0.75), transparent 90%); backdrop-filter: none; }
 body.time-frozen #vignette { box-shadow: inset 0 0 120px rgba(140, 220, 255, 0.6); }
 

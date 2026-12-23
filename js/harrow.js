@@ -240,6 +240,15 @@ function harrowMorning(done) {
   ].map(s => Object.assign({ tick: dawn }, s)), done, { rare: true });
 }
 
+// Where to stand with the camera behind somebody at (px, pz) who faces (ux, uz): the first [metres back, metres to the side] of
+// the list with no mast, crate or rock in the picture. The scene must not depend on where the last blow was struck.
+const FLAT = new Set(['grass', 'flower', 'fern', 'lake', 'pond', 'lava', 'reeds', 'mushroom_small', 'puddle']);
+function openSide(px, pz, ux, uz, list) {
+  const things = G.zones.flatMap(z => z.decorItems).filter(d => !FLAT.has(d.kind) && Math.hypot(d.x / PX - px, d.y / PX - pz) < 22);
+  const free = ([back, side]) => { const x = px - ux * back + uz * side, z = pz - uz * back - ux * side; return things.every(d => { const dx = d.x / PX - x, dz = d.y / PX - z, f = dx * ux + dz * uz, s = Math.abs(dx * uz - dz * ux); return f < -1.4 || f > 15 || s > 1.5 + Math.max(0, f) * 0.22; }); };
+  return list.find(free) || list[0];
+}
+
 // 2. The Scrap Fields. It has come back, it stands over you, and it opens.
 function harrowDrop(e, then) {
   for (const n of ['harrow_hull', 'harrow_thigh', 'harrow_shin']) buildSculpt(n);
@@ -247,8 +256,9 @@ function harrowDrop(e, then) {
   const p = G.player, H = R.harrow, ex = e.x / PX, ez = e.y / PX, y0 = floorAt(ex, ez), a = Math.atan2(ez - p.y / PX, ex - p.x / PX), ux = Math.cos(a), uz = Math.sin(a), px = p.x / PX, pz = p.y / PX;
   H.ring = undefined; H.then = null; H.mode = 'walk'; H.speed = HARROW.speed; H.eye = new THREE.Vector3(px, 0, pz); H.lampOn = 1;
   const w = Math.atan2(-ux, -uz); standHarrow(H, ex + ux * 46, ez + uz * 46, w); H.goal = { x: ex + ux * 4, z: ez + uz * 4 }; H.wait = 0.2; e.spawnT = e.dropT = 99; e.landed = false; e.hidden = true; e.dropH = 46; e.dropS = 1.2;
+  const [b0, s0] = openSide(px, pz, ux, uz, [[5, -1.4], [5, 1.4], [3.8, -1.6], [3.8, 1.6], [6.4, -2.6], [6.4, 2.6]]);
   playCine([
-    { dur: 5.6, fov: 56, at: (t, pos, look) => { pos.set(px - ux * 5 - uz * 1.4, y0 + 1.1, pz - uz * 5 + ux * 1.4); look.set(ex + ux * 16, y0 + 12 + bez(t) * 20, ez + uz * 16); } },
+    { dur: 5.6, fov: 56, at: (t, pos, look) => { pos.set(px - ux * b0 + uz * s0, y0 + 1.1, pz - uz * b0 - ux * s0); look.set(ex + ux * 16, y0 + 12 + bez(t) * 20, ez + uz * 16); } },
     { dur: 3.6, fov: 60, start: () => { H.goal = null; H.mode = 'stand'; sfx('horn', 0.7); setTimeout(() => sfx('hydraulics', 1), 900); },
       tick: t => { H.fire.scale.setScalar(26 + 16 * bez(clamp(t * 2 - 0.6, 0, 1))); if (t > 0.62 && e.hidden) { e.hidden = false; e.spawnT = e.dropT = 1.25; } },
       at: (t, pos, look) => { const k = bez(clamp((t - 0.55) * 2.6, 0, 1)); pos.set(ex - ux * 11 + uz * 5, y0 + 1.3, ez - uz * 11 - ux * 5); look.set(ex, y0 + mix(46, 3, k), ez); } },
@@ -261,9 +271,10 @@ function harrowFalls(done) {
   if (H.mode !== 'stand') { const q = G.player; standHarrow(H, q.x / PX + 40, q.y / PX - 20, -1); H.mode = 'stand'; poseHarrow(H, HARROW.hull); }
   if (!fellHarrow()) return done();
   const p = G.player, px = p.x / PX, pz = p.y / PX, y0 = floorAt(px, pz), W = HARROW_GRAVE, a = Math.atan2(W.z - pz, W.x - px), ux = Math.cos(a), uz = Math.sin(a); p.angle = a; R.cam.yaw = a;
+  const [b1, s1] = openSide(px, pz, ux, uz, [[4.6, 1.5], [4.6, -1.5], [3.6, 1.6], [3.6, -1.6], [6, 2.6], [6, -2.6], [3, 1.2], [3, -1.2]]);
   playCine([
-    { dur: 3.0, fov: 64, at: (t, pos, look) => { pos.set(px - ux * 3.4 + uz * 1.2, y0 + 0.9, pz - uz * 3.4 - ux * 1.2); look.set(mix(px, H.pos.x, 0.7), y0 + 24 + t * 8, mix(pz, H.pos.z, 0.7)); } },
+    { dur: 3.0, fov: 64, at: (t, pos, look) => { pos.set(px - ux * b1 * 0.75 + uz * s1 * 0.8, y0 + 0.9, pz - uz * b1 * 0.75 - ux * s1 * 0.8); look.set(mix(px, H.pos.x, 0.7), y0 + 24 + t * 8, mix(pz, H.pos.z, 0.7)); } },
     { dur: 6.4, fov: 50, at: (t, pos, look) => { pos.set(px - ux * 17 - uz * 6, y0 + 7.5, pz - uz * 17 + ux * 6); hv[2].set(mix(px, H.pos.x, 0.8), 0, mix(pz, H.pos.z, 0.8)); look.set(hv[2].x, y0 + mix(26, 11, bez(t)), hv[2].z); } },
-    { dur: 5.0, fov: 46, title: 'The Harrow has fallen', cap: 'It emptied eleven worlds. Haven was to be the twelfth.', at: (t, pos, look) => { pos.set(px - ux * 4.6 + uz * 1.5, y0 + 1.3 + t * 0.7, pz - uz * 4.6 - ux * 1.5); look.set(px + ux * 30, y0 + 7, pz + uz * 30); } },
+    { dur: 5.0, fov: 46, title: 'The Harrow has fallen', cap: 'It emptied eleven worlds. Haven was to be the twelfth.', at: (t, pos, look) => { pos.set(px - ux * b1 + uz * s1, y0 + 1.3 + t * 0.7, pz - uz * b1 - ux * s1); look.set(px + ux * 30, y0 + 7, pz + uz * 30); } },
   ], done, { rare: true });
 }

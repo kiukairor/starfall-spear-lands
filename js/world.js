@@ -225,7 +225,8 @@ function prepareZones() {
     z.hazards = []; z.decorItems = []; z.colliders = [];
   }
   let ni = {};
-  for (const n of NPCS) { const h = homeOf(ZONE_BY_ID[n.zone].planet).npc, i = ni[n.zone] = (ni[n.zone] ?? -1) + 1; n.dx = h[i][0] * PX; n.dy = h[i][1] * PX; }
+  for (const n of NPCS) { const h = homeOf(ZONE_BY_ID[n.zone].planet).npc, i = ni[n.zone] = (ni[n.zone] ?? -1) + 1; if (!h[i]) continue; n.dx = h[i][0] * PX; n.dy = h[i][1] * PX; }
+  placeOrchard();
   placeStory();
   ZONES.forEach((z, i) => { useLand(z.planet); fillZone(z, seededRandom(1234 + i * 97)); });
 }
@@ -252,7 +253,7 @@ function fillZone(z, rnd) {
     for (const [x, y, r] of { haven: [[18, 99.5, 1.3]], pyra: [[15, 104.5, 2], [16.6, 106.7, 1.6]] }[z.planet] || []) solidAt(x * M, y * M, r * M); // dead corners behind a house
     const k = at(H.kart); solidAt(k[0], k[1] - 58, 22, false);
     for (const h of H.houses) solidHub(h, h[2], h[3]);
-    for (const n of NPCS) if (n.zone === z.id) solidAt(z.cx + n.dx, z.cy + n.dy, 14, false);
+    for (const n of NPCS) if (n.zone === z.id && !n.when) solidAt(z.cx + n.dx, z.cy + n.dy, 14, false);
   }
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
