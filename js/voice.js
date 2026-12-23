@@ -1,8 +1,9 @@
 // The characters speak. Every line was recorded once (tools/voices/, assets/voices*.js) and is found by who says it and a short
 // hash of its English text with {name} left in, so a line can move about freely and a changed text simply falls silent until it
-// is recorded again. Two doors lead here: the conversation window (js/ui.js) and the radio in flight (js/space.js).
+// is recorded again. The doors: the conversation window (js/ui.js), the radio in flight (js/space.js), and remarks in passing (js/anomaly.js).
 //   Voice.line(lines, i)    a line of a conversation begins; the next one is made ready
 //   Voice.radio(F, line)    a line on the radio begins; returns how long it lasts, 0 if nobody recorded it
+//   Voice.aside(who, text)  a remark shown as a notice (js/anomaly.js), if nobody else is speaking
 //   Voice.who, Voice.level()  who is speaking right now (or null), and how loud, 0..1: for faces with a mouth that moves
 //   Voice.step()            every frame: a voice never outlives the scene it belongs to
 // A line without a recording gets the soft tap it always had.
@@ -38,7 +39,7 @@ const Voice = {
   // near: somebody in front of you, with a little of the open air. ship: ARIA, close by and very slightly doubled. air: over the radio.
   wires() {
     if (this.bus) return this.bus; const c = AUDIO.ctx, gain = v => { const g = c.createGain(); g.gain.value = v; return g; }, tone = (type, f, q, db) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (db) b.gain.value = db; return b; };
-    const out = this.out = gain(this.volume), near = gain(1), ship = gain(1), air = gain(1), room = gain(0.5);
+    const out = this.out = gain(this.volume), near = gain(1), ship = gain(0.88), air = gain(0.92), room = gain(0.5); // equally loud in the end, and no way ever clips
     this.meter = c.createAnalyser(); this.meter.fftSize = 256; out.connect(this.meter); out.connect(AUDIO.master);
     near.connect(out); near.connect(room).connect(AUDIO.rev); // the same outdoor echo the footsteps and blows have
     const thin = tone('highpass', 170), shine = tone('peaking', 2700, 0.8, 2.5); ship.connect(thin).connect(shine).connect(out);
@@ -76,6 +77,8 @@ const Voice = {
     if (!ok) this.stop(); this.next(lines[i + 1]); return !!ok;
   },
   radio(F, l) { const secs = this.start(l[0], l[1], () => G.flight === F && F.talk.line === l, F.last ? 0.25 : 0.6); this.next(F.talk.queue.find(q => CHARACTERS[q[0]])); return secs; },
+  // A remark in passing, shown as a notice: only when nobody else is speaking.
+  aside(who, text) { if (!CHARACTERS[who] || this.now || G.dialogue || G.flight || G.cine) return; const id = G.planet.id; this.start(who, text, () => !G.dialogue && !G.flight && !G.cine && !G.modal && !G.warping && G.planet.id === id, 1.5); },
   next(l) { if (!l || l[0] === 'hero' || !(this.volume > 0) || !AUDIO.ctx) return; const c = this.clip(l[0], l[1]); if (c) this.sound(c); },
   level() {
     if (!this.who || !this.meter || AUDIO.muted || AUDIO.ctx.state !== 'running') return 0;

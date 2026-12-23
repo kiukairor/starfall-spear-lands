@@ -225,7 +225,7 @@ function folkMaterial(base, o, tints, extra) {
 }
 
 // ---------- Dressing somebody ----------
-const FOLK_BUSHY = new Set(['brann', 'voss', 'ves']), FOLK_OLD = new Set(['mira', 'brann', 'voss']);
+const FOLK_BUSHY = new Set('brann voss ves'.split(' ')), FOLK_OLD = new Set('mira brann voss'.split(' '));
 const FOLK_HAIR = { spiky: 'tousled', ring: 'crop', none: 'bald' }, FOLK_HATS = { crownhelm: 'crownhelm', horned: 'viking', pirate: 'hood', wizard: 'hood' };
 // Pieces that are in the file but do not look right yet: the robe (torn hem), the man's scarf (sinks into his collar). Something else is worn instead.
 const FOLK_UNFIT = new Set(['man top_robe', 'woman top_robe', 'man wear_scarf']);

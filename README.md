@@ -12,8 +12,8 @@ This is v0.15. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 
 ## New in v0.15
 
-- **They speak.** Every line of the story has a voice: the people in front of you, ARIA in the ship, the radio in flight.
-  Lips and eyes move with it. Volume and off switch in the pause menu; going on to the next line stops the voice at once.
+- **They speak.** Every conversation, every radio call and most remarks are spoken, by computer-made voices, and the lips move with
+  them. The text stays on the screen, the next line stops the voice at once, and the pause menu has a button for how loud the voices are, or off.
 - **New people.** Real faces, natural skin, eyes that look at you and blink, hair in strands, cloth in worn, quiet colours.
   Everybody has an own face, and the camera comes closer when you talk.
 - **New headgear and haircuts** that sit on the head: hood, headband, bandana, helmets, crown, space helmet, and sixteen haircuts
@@ -171,7 +171,7 @@ Space throws skip-stones, E gets out.
 | `js/cine.js` | Title scene, opening film, first fight, boss entrances, arrivals |
 | `js/scenery.js` | Photo ground, photo stone/bark/metal, scanned rocks, barrels, crates and ferns |
 | `assets/` | 3D bodies, animations, scans and photos packed as scripts (`CREDITS.md` lists sources and licences) |
-| `tools/` | `pack.js` packs files into `assets/*.js`; `strip.js`, `compact.js`, `classic.js` prepared the assets and loaders; `score/` builds and measures the music |
+| `tools/` | `pack.js` packs files into `assets/*.js`; `strip.js`, `compact.js`, `classic.js` prepared the assets and loaders; `score/` builds and measures the music; `voices/` lists every spoken line and packs the recordings |
 | `js/render3d.js` | Three.js scene, sky, lakes, camera, effects and the 2D overlay |
 | `js/gfx.js` | Bloom, tone mapping, sky reflections, ground textures, grass, water, graphics quality |
 | `js/aim.js` | Mouse aiming, crosshair, shot spread |
@@ -190,7 +190,7 @@ Space throws skip-stones, E gets out.
 | `js/headgear.js` | Helmets, crown, space helmet and mask, and eight haircuts made from the modelled ones |
 | `js/people.js` | One-piece people: builds, shared tools, and the armoured trooper |
 | `js/talkcam.js` | The camera in conversations |
-| `js/voice.js` | The voices: finds the recording of a line, plays it as if from nearby, the ship or the radio, and tells the mouths how loud it is |
+| `js/voice.js` | The voices: the spoken lines (`assets/voices*.js`): finds the recording of a line, plays it in the world, in the ship or over the radio, stops it with its scene, and tells the mouths how loud it is |
 | `js/buddy.js`, `js/evening.js`, `js/relics.js` | The fuse thief; dusk at Halfway Rock; what stands where the wrong tool is the right one |
 | `js/hands.js` | The modelled first-person hands |
 | `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
