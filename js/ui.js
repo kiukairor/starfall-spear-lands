@@ -105,13 +105,14 @@ function nextDialogueLine() {
   $('dlg-name').style.color = ch.color;
   $('dlg-title').textContent = ch.title;
   $('dlg-text').textContent = '';
+  if (who !== 'hero') sfx(who === 'aria' || who === 'voss' ? 'radio' : 'talk');
 }
 
 function advanceDialogue() {
   const d = G.dialogue;
   if (!d) return;
   if (d.shown < d.full.length) { d.shown = d.full.length; $('dlg-text').textContent = d.full; return; }
-  sfx('ui', 0.5);
+  if (d.i + 1 >= d.lines.length) sfx('ui', 0.5);
   nextDialogueLine();
 }
 
@@ -123,7 +124,6 @@ function updateDialogue() {
   if (n > d.shown) {
     d.shown = n;
     $('dlg-text').textContent = d.full.slice(0, n);
-    if (n % 3 === 0) sfx('talk');
   }
 }
 

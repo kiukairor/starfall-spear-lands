@@ -195,14 +195,14 @@ function updateRadio(F, dt) {
   A.t -= dt;
   if (A.line) {
     const n = Math.min(A.text.length, Math.floor((A.age += dt) * 46));
-    if (n !== A.n) { A.n = n; setText($('radio-text'), A.text.slice(0, n)); if (n % 3 === 0 && n < A.text.length) sfx('talk', 0.7); }
+    if (n !== A.n) { A.n = n; setText($('radio-text'), A.text.slice(0, n)); }
   }
   if (A.t > 0) return;
   const l = A.queue.shift();
   if (!l) { if (A.line) { A.line = null; el.classList.remove('on'); } return; }
   const c = CHARACTERS[l[0]];
   if (!c) { A.t = l[1]; if (A.line) { A.line = null; el.classList.remove('on'); } A.wait = l[1]; return; } // a pause
-  Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 });
+  Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 }); sfx('radio', F.last ? 0.5 : 0.8);
   A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle && !F.last ? 1.35 : 1); // time to read it, whoever is reading; the last flight keeps time with its music
   el.style.setProperty('--who', c.color);
   setText($('radio-who'), c.name);
