@@ -9,7 +9,8 @@ const TREE_SETS = [
   { planet: 'verdant', kind: 'tree', glb: 'verdant_trees', name: 'verdant', shapes: { a: 25, b: 25 }, tone: [0.74, 0.76, 0.70] },
   { planet: 'verdant', kind: 'palm', glb: 'verdant_trees', name: 'verdant', shapes: { c: 30, d: 20 }, tone: [0.50, 0.55, 0.46] },
 ]; // a set whose GLB is not packed is left out, and the old trees stay
-const TREE_NEAR = 21, TREE_MID = 44, TREE_FAR = 115; // metres, times the "far" of the quality level
+const TREE_NEAR = 19.7, TREE_MID = 43, TREE_FAR = 115; // metres, times the "far" of the quality level
+const TREE_BLEND = [1.3, 2.3]; // no tree pops: around these distances one level dissolves into the next (half width), and for a little longer both are drawn, because the lists are only made anew after a metre
 const DECOR_MIN = {};
 const TREE_LIB = {}; // glb name: { mesh name: geometry, material }
 
@@ -47,13 +48,15 @@ function treeMaterial(m, cold, tone, far) {
   if (m.map) m.map.anisotropy = 4;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LEAF);
-    sh.vertexShader = (far ? 'attribute vec2 share;\n' : '') + 'varying float vLeafV;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vLeafV = 0.5;
+    sh.vertexShader = (far ? 'attribute vec2 share;\n' : 'attribute float lvl;\n') + 'varying float vLeafV; varying vec2 vKeep; uniform float uTreeFar;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vLeafV = 0.5; vKeep = vec2(0.0, 1.0); // the share of the dots of this level: from, to
       #ifdef USE_INSTANCING
         vLeafV = fract(sin(dot(floor(instanceMatrix[3].xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453);
+        float td = distance(instanceMatrix[3].xz, cameraPosition.xz) / uTreeFar, tn = 1.0 - smoothstep(${(TREE_NEAR - TREE_BLEND[0]).toFixed(2)}, ${(TREE_NEAR + TREE_BLEND[0]).toFixed(2)}, td), tm = 1.0 - smoothstep(${(TREE_MID - TREE_BLEND[0]).toFixed(2)}, ${(TREE_MID + TREE_BLEND[0]).toFixed(2)}, td);
+        vKeep = ${far ? 'vec2(tm, 1.0)' : 'lvl < 0.5 ? vec2(0.0, tn) : vec2(tn, tm)'};
         ${far ? 'vec2 cell = floor(instanceMatrix[3].xz * 8.0); float at = mod(cell.x * 7.0 + cell.y * 13.0, 50.0); if (at < share.x - 0.5 || at > share.y - 0.5) transformed = vec3(0.0);' : ''}
       #endif`);
-    sh.fragmentShader = 'uniform float uLeafNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir; varying float vLeafV;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uLeafNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir; varying float vLeafV; varying vec2 vKeep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 tx = dFdx(vUv) * 1024.0, ty = dFdy(vUv) * 1024.0; diffuseColor.a *= 1.0 + 0.3 * max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty)))); }`)
       .replace('#include <color_fragment>', `float leafy = smoothstep(0.0, 0.015, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.22, 0.45, diffuseColor.r));
@@ -63,7 +66,7 @@ function treeMaterial(m, cold, tone, far) {
         // A flat picture has no side of its own: it is lit like the crown it shows, up and towards whoever looks at it. (Its own normal could point at a sun behind it, and the tree went white.)
         ? 'normal = normalize(normalize(vViewPosition) * 0.62 + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.55);' : ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-        { float nd = length(vViewPosition); if (nd < uLeafNear && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.3, 1.0, nd / uLeafNear)) discard; }`)
+        { float nd = length(vViewPosition), dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (nd < uLeafNear && dots > smoothstep(0.3, 1.0, nd / uLeafNear)) discard; if (dots < vKeep.x || dots >= vKeep.y && vKeep.y < 1.0) discard; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
           totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk * 0.6) * vec3(1.05, 1.0, 0.7)'}, leafy); }`);
@@ -91,7 +94,8 @@ function treeKinds(by) {
     const put = (id, items, geometry, material, level) => {
       if (!items.length) return;
       DECOR_DEFS[id] = DECOR_DEFS[id] || { tall: old.tall, collide: old.collide, shadow: level === 0, parts: [{ geometry, material, inst: false, shade: 'none', leaves: true }] };
-      DECOR_MIN[id] = [0, TREE_NEAR, TREE_MID][level]; DECOR_FAR[id] = [TREE_NEAR, TREE_MID, TREE_FAR][level];
+      const b = TREE_BLEND[1]; DECOR_MIN[id] = [0, TREE_NEAR - b, TREE_MID - b][level]; DECOR_FAR[id] = [TREE_NEAR + b, TREE_MID + b, TREE_FAR][level];
+      if (level < 2 && !geometry.attributes.lvl) geometry.setAttribute('lvl', new THREE.BufferAttribute(new Uint8Array(geometry.attributes.position.count).fill(level), 1));
       by[id] = items;
     };
     delete by[set.kind];

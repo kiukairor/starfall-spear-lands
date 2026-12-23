@@ -124,7 +124,7 @@ function updateOccluder() {
 }
 const tmpSize = new THREE.Vector2();
 
-const LEAF = { uLeafNear: { value: 1.9 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+const LEAF = { uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
 function leafLight(sh) {
   Object.assign(sh.uniforms, LEAF);
   // No two plants are the same green: some older and yellower, some darker, and the crown is lighter on its sunny side.

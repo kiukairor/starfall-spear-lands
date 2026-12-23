@@ -641,7 +641,7 @@ function streamDecor() {
   const steep = fl < 0.55; // looking down from above: no view cone
   if (s && Math.hypot(cx - s[0], cz - s[1]) < 1 && (fx * s[2] + fz * s[3]) / (fl * s[4]) > 0.996) return;
   LAND.seenFrom = [cx, cz, fx, fz, fl];
-  const q = gfxLevel().far, cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
+  const q = LEAF.uTreeFar.value = gfxLevel().far, cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
   for (const d of R.decor) {
     let n = 0;
     const far2 = (d.far * q) ** 2, min2 = (d.min * (DECOR_MIN[d.kind] ? q : 1)) ** 2;
