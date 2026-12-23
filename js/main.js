@@ -1,12 +1,13 @@
 // Entry point: menu flow and boot.
 
 function showMenu() {
+  SAVE_SLOT = SAVE_KEY; captainLabels();
   const save = loadSave();
   $('btn-continue').classList.toggle('hidden', !save);
   $('btn-continue').classList.toggle('minor', false);
   if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterOf(save.story.step)}`;
   openTitle(save);
-  $('title-place').textContent = `${G.planet.name} · v0.15`;
+  $('title-place').textContent = `${G.planet.name} · v0.16`;
   hideScreen('hud');
   hideScreen('pause-btn');
   showScreen('menu-screen');
@@ -25,7 +26,7 @@ function boot() {
     if (!save) return;
     hideScreen('menu-screen');
     startGame(save);
-    if (save.story.step > 0) openJournal(true);
+    recapStory();
     if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a');
   };
   $('btn-new').onclick = () => {
@@ -39,6 +40,7 @@ function boot() {
       startGame(prog);
     });
   };
+  initCaptain();
   $('btn-gfx').onclick = toggleGraphics;
   $('av-random').onclick = () => AvatarCreator.randomize();
   $('av-start').onclick = () => AvatarCreator.finish();

@@ -1,6 +1,7 @@
 // Progress persistence in localStorage.
 
 const SAVE_KEY = 'starfall.save.v3';
+let SAVE_SLOT = SAVE_KEY; // Captain's mode writes somewhere else (js/captain.js)
 const SAVE_VERSION = 3;
 
 function newProgress(avatar) {
@@ -35,9 +36,10 @@ function newProgress(avatar) {
   };
 }
 
-function loadSave() {
+function loadSave() { return loadSaveFrom(SAVE_SLOT); }
+function loadSaveFrom(slot) {
   try {
-    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const data = JSON.parse(localStorage.getItem(slot));
     if (!data || !data.avatar || data.version > SAVE_VERSION) return null;
     // Fill in fields added after the save was written.
     const prog = Object.assign(newProgress(data.avatar), data, { version: SAVE_VERSION });
@@ -68,7 +70,7 @@ function loadSave() {
 
 function writeSave(prog) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(prog));
+    localStorage.setItem(SAVE_SLOT, JSON.stringify(prog));
   } catch (err) {
     console.warn('Could not write save', err);
   }

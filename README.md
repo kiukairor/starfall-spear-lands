@@ -10,6 +10,18 @@ Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step i
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
 This is v0.15. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
 
+## New in v0.16
+
+- **You always know what to do.** Every step of the story has one short goal, on a card and spoken by a friend. Small lights on the
+  ground lead the way. **R** says it again, and so does the game itself if you are lost for a while or come back from a long pause.
+- **Shorter, plainer words** in the whole story, all spoken again, and a "You did it!" when something is done.
+- **The story so far**, in a few spoken sentences, when you continue a game, and in the pause menu.
+- **The star map starts on the next world**: one press at the ship and one on the map, and you fly.
+- **Falling down twice** in the same place offers an easier game right there.
+- **Captain's mode**, for grown-ups with a code: visit every world, step of the story, boss, film and flight, and the ending, without
+  having finished anything. It has a save of its own; the normal game stays as it is. On the title screen and in the pause menu.
+  **L** opens the list, **K** skips the film, talk, fight or puzzle of the moment.
+
 ## New in v0.15
 
 - **They speak.** Every conversation, every radio call and most remarks are spoken, by computer-made voices, and the lips move with
@@ -113,6 +125,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Gadget / switch gadget | F / T |
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
+| What do I do now? (says the goal again) | R |
 | View: shoulder, first person, high / rotate / zoom | C / Z, X (or right-drag in the high views) / mouse wheel |
 | Mute | M (music, voices, camera follow on/off and graphics Beautiful/Balanced/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |

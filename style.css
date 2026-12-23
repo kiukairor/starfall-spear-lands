@@ -563,3 +563,37 @@ body:has(#dialogue:not(.hidden)) :is(#hud-left, #hotbar, #hud-messages, #hud-pro
 #hud-zone, #hud-right, #hud-left { transition: opacity .45s; }
 body.face-to-face #hud-zone, body.face-to-face #hud-right, body.face-to-face #hud-left { opacity: 0; }
 body.face-to-face #dlg-portrait { display: none; } /* the face itself is in view */
+
+/* ---------- What to do now, and what you did (js/guide.js) ---------- */
+#goal, #did { position: fixed; left: 50%; translate: -50% 0; pointer-events: none; text-align: center; width: max-content; max-width: min(720px, 62vw); box-sizing: border-box; color: #fff; text-shadow: 0 1px 3px #000, 0 0 18px rgba(0, 0, 0, 0.8); }
+#goal { top: 9vh; z-index: 6; padding: 10px 46px 13px; background: linear-gradient(90deg, transparent, rgba(6, 9, 15, 0.72) 14%, rgba(6, 9, 15, 0.72) 86%, transparent); }
+#did { top: 7vh; z-index: 13; padding: 12px 60px 16px; background: linear-gradient(90deg, transparent, rgba(84, 52, 4, 0.82) 16%, rgba(84, 52, 4, 0.82) 84%, transparent); }
+#goal i, #did i, #pause-now i { display: block; font-style: normal; font-size: 17px; font-weight: 600; color: var(--gold); }
+#goal b, #did b { display: block; font-size: clamp(24px, 2.7vw, 38px); font-weight: 700; line-height: 1.08; margin: 1px 0 3px; }
+#goal span { font-size: clamp(17px, 1.6vw, 22px); font-weight: 500; }
+#goal.show { animation: capin 0.35s ease-out both; }
+#did.show { animation: didit 3.5s ease-out both; }
+#goal.hidden, #did.hidden, #captain-chip.hidden { display: none; }
+@keyframes didit { 0% { opacity: 0; transform: scale(0.7); } 7% { opacity: 1; transform: scale(1.06); } 12%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+body.cine #goal, body.title #goal, body:has(#dialogue:not(.hidden)) #goal, body:has(.screen:not(.hidden)) #goal, body.cine #did { visibility: hidden; }
+#pause-now { padding: 4px 0 2px; } #pause-now b { display: block; font-size: 30px; line-height: 1.1; } #pause-now span { font-size: 19px; } #pause-now p { margin: 8px 0 0; font-size: 18px; color: var(--muted); }
+#hud-journal { color: rgba(255, 255, 255, 0.8); }
+
+/* ---------- Captain's mode (js/captain.js) ---------- */
+#captain-screen { z-index: 36; }
+#captain-screen .panel { width: 860px; }
+#captain-screen p { margin: 0 0 10px; color: var(--muted); font-size: 18px; }
+#captain-shut { position: absolute; right: 14px; top: 10px; font: inherit; font-size: 32px; line-height: 1; color: #fff; background: none; border: 0; cursor: pointer; }
+#captain-word { font: inherit; font-size: 28px; text-align: center; width: 280px; padding: 8px; margin: 6px 10px 6px 0; color: #fff; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--gold); text-transform: uppercase; }
+#captain-word::placeholder { text-transform: none; color: rgba(255, 255, 255, 0.45); font-size: 21px; }
+#captain-no { min-height: 26px; color: #ff9a8a; font-size: 19px; }
+#captain-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 10px; }
+#captain-list { height: 44vh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
+#captain-list.end, #captain-list.films { grid-template-columns: 1fr; }
+#captain-list h3 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 21px; color: var(--gold); }
+#captain-list .btn { text-align: left; margin: 0; } #captain-list small { display: block; font-size: 15px; font-weight: 400; opacity: 0.75; }
+#captain-set { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0; } #captain-set .btn { font-size: 16px; padding: 6px 12px; margin: 0; }
+#captain-chip { position: fixed; left: 76px; top: 24px; z-index: 9; pointer-events: none; white-space: pre; font-size: 16px; font-weight: 600; color: #ffe2a6; background: rgba(60, 36, 4, 0.72); padding: 3px 16px; border-radius: 4px; }
+.title-btn.minor.low { margin-top: 2px; }
+body:has(#goal:not(.hidden)) #hud-zone-status { visibility: hidden; }
+#starmap { width: auto; max-width: 100%; max-height: 50vh; margin: 0 auto; }

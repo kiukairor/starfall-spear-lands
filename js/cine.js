@@ -161,7 +161,7 @@ function startPrologue() {
     G.prologue.state = 'fight';
     R.cam.ready = false;
     banner('Defend Haven', 'Chapter 1 · The Fallen Star');
-    startMusic();
+    startMusic(); setGoal(true, 1.2);
     lesson('move', `${['w', 'a', 's', 'd'].map(K).join(' ')} to move · mouse to aim · hold left click or SPACE to strike`, 7);
   });
 }
@@ -267,7 +267,7 @@ function prologueWon() {
   banner('Haven stands', 'Dawn breaks over the colony');
   sfx('quest');
   saveGame();
-  setTimeout(() => { if (G.running) lesson('talk', `Follow the light to Elder Mira, then press ${K('e')} to talk`, 8); }, 3200);
+  setTimeout(() => { if (G.running) setGoal(true, 0); }, 3200);
 }
 
 // A short instruction in the lower third. Each is shown once per session.

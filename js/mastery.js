@@ -115,7 +115,7 @@ function updateEchoes(dt) {
 }
 function nearEcho() {
   const p = G.player, q = !G.trial && !G.nearPlace && echoHere();
-  if (q && dist(p.x, p.y, q.x, q.y) < 95 && !G.enemies.some(e => e.storyBoss && !e.dead)) G.nearPlace = { kind: 'echo', echo: q, name: ENEMY_TYPES[q.id].name };
+  if (q && G.prog.story.step > MAIN_QUEST.findIndex(s => s.boss === q.id) + 2 && dist(p.x, p.y, q.x, q.y) < 95 && !G.enemies.some(e => e.storyBoss && !e.dead)) G.nearPlace = { kind: 'echo', echo: q, name: ENEMY_TYPES[q.id].name };
 }
 function startEcho(q) {
   const p = G.player, a = Math.atan2(q.y - p.y, q.x - p.x), type = ENEMY_TYPES[q.id];

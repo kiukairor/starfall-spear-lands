@@ -54,6 +54,7 @@ function hurtFlash() {
 // ---------- Modal (death, victory) ----------
 
 function showModal(title, text, buttonLabel, onClose) {
+  $('modal-easier').classList.add('hidden');
   G.modal = true;
   G.paused = true;
   $('modal-title').textContent = title;
@@ -178,13 +179,12 @@ function updateHud() {
   // Quest tracker
   const step = currentStep();
   setText($('hud-chapter'), chapterOf(prog.story.step));
-  setText($('hud-objective'), G.prologue ? 'Drive off the raiders' : `${step.text}${stepProgressText(step)}`);
+  setText($('hud-objective'), G.prologue ? 'Beat the robots!' : `${step.text}${stepProgressText(step)}`);
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
   setText($('hud-side'), sides.join('\n'));
-  const where = stepWhere(step);
-  setText($('hud-where'), where && !G.prologue ? where : '');
-  setText($('hud-journal'), '');
+  setText($('hud-where'), G.prologue ? '' : stepHint(step));
+  setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : `${K('r')} · what do I do now?`);
 
   // Boss / warlord health bar
   const boss = G.enemies.find(e => e.storyBoss) || (G.raid && G.raid.warlord && G.enemies.includes(G.raid.warlord) ? G.raid.warlord : null);
@@ -250,7 +250,7 @@ function refreshHelp() {
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
   const rows = [[move, 'move'], ['Mouse', 'look, aim'], ['Click / Space', 'strike'], ['Right button', 'look closer'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
-    [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
+    [K('r'), 'what now?'], [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
   el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
 }
 
@@ -518,10 +518,12 @@ function planetMapPos(i) {
   return { x, y };
 }
 
+// The world the story wants you on, if you are not there and may fly to it.
+function storyWorld() { const id = stepPlanet(currentStep()); return id && id !== G.planet.id && G.prog.unlocked.includes(id) ? id : null; }
 function openStarMap() {
   G.starMap = true;
   G.paused = true;
-  STARMAP.sel = PLANETS.findIndex(p => p.id === G.planet.id);
+  STARMAP.sel = PLANETS.findIndex(p => p.id === (storyWorld() || G.planet.id)); // where the story goes next is chosen already
   showScreen('starmap-screen');
   renderStarMap();
 }
@@ -533,10 +535,10 @@ function closeStarMap() {
 }
 
 function starMapKey(k) {
-  if (k === 'escape' || k === 'e') closeStarMap();
+  if (k === 'escape' || k === 'e' && PLANETS[STARMAP.sel].id === G.planet.id) closeStarMap();
   else if (k === 'arrowright' || k === 'd') { STARMAP.sel = Math.min(PLANETS.length - 1, STARMAP.sel + 1); renderStarMap(); sfx('ui', 0.5); }
   else if (k === 'arrowleft' || k === 'a') { STARMAP.sel = Math.max(0, STARMAP.sel - 1); renderStarMap(); sfx('ui', 0.5); }
-  else if (k === 'enter' || k === ' ') starMapTravel();
+  else if (k === 'enter' || k === ' ' || k === 'e') starMapTravel();
 }
 
 function starMapTravel() {
@@ -603,10 +605,9 @@ function renderStarMap() {
     m.fillStyle = unlocked ? '#ffffff' : '#777';
     m.fillText(unlocked ? pl.name : '???', x, y + r + 22);
     m.font = '500 15px \'Barlow Condensed\', sans-serif';
-    const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
-    const owned = zones.filter(z => prog.owned[z.id]).length;
     m.fillStyle = '#9fd6ff';
-    m.fillText(unlocked ? `${owned}/${zones.length} sectors` : '🔒 locked', x, y + r + 38);
+    m.fillText(unlocked ? '' : 'not yet', x, y + r + 38);
+    if (pl.id === storyWorld()) { m.fillStyle = '#ffd98a'; m.font = '700 21px \'Barlow Condensed\', sans-serif'; m.fillText('Go here!', x, y - r - 22); }
     if (pl.id === G.planet.id) { m.fillStyle = '#f2c46d'; m.fillText('You are here', x, y - r - 22); }
   });
 
@@ -615,11 +616,11 @@ function renderStarMap() {
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
   $('starmap-info').innerHTML = unlocked
-    ? `<b style="color:${pl.color}">${pl.name}</b> · ${WILD[Math.min(...tiers)]} to ${WILD[Math.max(...tiers)]}${pl.alwaysNight ? ' · Eternal night' : ''}<br>${pl.desc}`
+    ? `<b style="color:${pl.color}">${pl.name}</b> · ${[...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ' · Eternal night' : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;
-  go.textContent = pl.id === G.planet.id ? 'You are here' : unlocked ? `Travel to ${pl.name}` : 'Locked';
+  go.textContent = pl.id === G.planet.id ? 'You are here' : unlocked ? `Fly to ${pl.name} (${K('e')})` : 'Locked';
 }
 
 // ---------- Shop ----------
@@ -755,7 +756,7 @@ function initUi() {
   });
   $('shop-close').onclick = closeShop;
   $('shop-find').onclick = () => { closeShop(); openArsenal('catalog'); };
-  $('pause-resume').onclick = () => togglePause(false);
+  $('pause-resume').onclick = () => togglePause(false); $('pause-again').onclick = () => { togglePause(false); whatNow(); };
   $('pause-btn').onclick = e => {
     e.currentTarget.blur(); // so Space keeps attacking instead of pressing the button
     if (!e.currentTarget.disabled) togglePause();

@@ -130,11 +130,12 @@ function playerDied() {
   if (boss) G.bossWound = { id: boss.type.id, left: boss.hp / boss.maxHp };
   saveGame();
   sfx('death');
-  const again = !echo && prog.falls.n >= 2 && c !== CHALLENGE.gentle ? ' You can change the difficulty at any time in the pause menu.' : '';
+  const again = !echo && prog.falls.n >= 2 && c !== CHALLENGE.gentle ? ' This is a hard one. You can make it easier.' : '';
   const soft = !echo && prog.falls.n >= 2 && c.help ? ' Your armor now takes more of each blow.' : '';
   showModal('You are down',
     `ARIA pulls you out. You get up close by, in full health.${boss && c.bossKeeps < 1 ? ` The ${boss.type.name} is still wounded.` : ''}${lost ? ` You dropped ${lost} credits.` : ' Nothing is lost.'}${soft}${again}`,
     'Get up', () => getUp(fell));
+  offerEasier();
 }
 
 function getUp(fell) {

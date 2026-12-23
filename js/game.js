@@ -296,6 +296,7 @@ const held = (...keys) => keys.some(k => input.keys.has(k));
 
 function onKeyPress(k, printed = k) {
   if (k === 'm' || printed === 'm') { toggleMute(); return; }
+  if (captainKey(k)) return;
   if (!G.running) return;
   if (G.cine) { if (k === 'enter' || k === 'escape' || (k === ' ' && !G.cine.rare)) skipCine(); return; }
   if (G.flight) {
@@ -353,6 +354,7 @@ function onKeyPress(k, printed = k) {
   else if (k === 'c') cycleCamera();
   else if (k === 'v') toggleSneak();
   else if (k === 'n') toggleMap();
+  else if (k === 'r') whatNow();
 }
 
 function interact() {
@@ -376,7 +378,7 @@ function interact() {
 
 function togglePause(force) {
   const pause = force === undefined ? !G.paused : force;
-  G.paused = pause;
+  G.paused = pause; guidePause(pause);
   if (pause) {
     showQuality(); if (UI_ODD.label) UI_ODD.label();
     const st = G.prog.story;
@@ -418,7 +420,7 @@ function makePlayer() {
 }
 
 function startGame(prog) {
-  G.prog = upgradeSave(prog);
+  G.prog = upgradeSave(prog); guideReset();
   R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
   G.time = 0; G.clock = 0; G.wasNight = false;
@@ -438,7 +440,7 @@ function startGame(prog) {
   if (prog.prologue === 'raid' && prog.story.step === 0 && prog.planet === 'haven') { startPrologue(); return; }
   const step = currentStep();
   storyCracks();
-  if (prog.story.step > 0) toast(`Objective: ${step.text}`, '#5ff0ff');
+  if (prog.story.step > 0 && !CAP.quiet) setGoal();
   endingOnLoad();
 }
 
@@ -464,7 +466,7 @@ function quitToMenu() {
 // Fly to another planet: a short trip at the controls of the ship (js/flight.js), then the world is rebuilt.
 function travelTo(planetId) {
   if (G.warping || G.cine) return;
-  $('lesson').classList.add('hidden');
+  $('lesson').classList.add('hidden'); guideReset();
   saveGame();
   takeOff(planetId, () => leaveFor(planetId));
 }
@@ -1031,7 +1033,7 @@ function updateShots(dt) {
 
 function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
-  if (p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
+  if (captainSafe() || p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
   if (bonusActive('comet')) return false;
   dmg = hurtAmount(dmg); // js/challenge.js
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
@@ -1693,7 +1695,7 @@ function update(dt) {
   updateZoneTracking();
   stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepDragon(dt); stepSkiff(dt); stepPrismGate();
   updatePrologue(dt);
-  storyUpdate(dt);
+  storyUpdate(dt); stepGuide(dt);
   if (!frozen) {
     updateRaids(dt);
     updateSpawning(dt);
@@ -1740,9 +1742,10 @@ function frame(ts) {
       else if (G.hitStop > 0) G.hitStop -= dt;
       else update(gameDt(dt));
     }
-    render3d(frozen ? 0 : gameScale(dt));
+    viewTrail(); render3d(frozen ? 0 : gameScale(dt));
     updateHud();
     updateMusic(dt); updateNature(dt);
   }
+  stepCaptain();
   requestAnimationFrame(frame);
 }

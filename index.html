@@ -24,6 +24,7 @@
         <button id="btn-continue" class="title-btn hidden"><b>Continue</b><span id="continue-info"></span></button>
         <button id="btn-new" class="title-btn"><b>New game</b></button>
         <button id="btn-gfx" class="title-btn minor"><span id="gfx-info"></span></button>
+        <button id="btn-captain" class="title-btn minor low"><span></span></button>
       </nav>
     </div>
     <div id="title-place"></div>
@@ -34,6 +35,34 @@
   <div id="cine-cap"></div>
   <div id="cine-skip"></div>
   <div id="lesson" class="hidden"></div>
+  <div id="goal" class="hidden"><i>Now</i><b id="goal-text"></b><span id="goal-hint"></span></div>
+  <div id="did" class="hidden"><i>You did it!</i><b id="did-text"></b></div>
+  <div id="captain-chip" class="hidden"></div>
+
+  <!-- Captain's mode: go anywhere (js/captain.js) -->
+  <div id="captain-screen" class="screen hidden">
+    <div class="panel wide">
+      <button id="captain-shut" title="Close (Esc)">×</button>
+      <h2>Captain's mode</h2>
+      <div id="captain-code">
+        <p>For grown-ups: with the code you can visit every world, every boss and every film, even if you have not finished a single level.</p>
+        <input id="captain-word" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Type the code">
+        <button id="captain-ok" class="btn primary">Open</button>
+        <div id="captain-no"></div>
+      </div>
+      <div id="captain-all">
+        <p>Your normal game stays exactly as it is. This is a second one, just for looking around.</p>
+        <div id="captain-tabs"></div>
+        <div id="captain-list"></div>
+        <div id="captain-set">
+          <button id="captain-safe" class="btn"></button><button id="captain-sera" class="btn"></button><button id="captain-mine" class="btn">Play a copy of my own game</button>
+          <button id="captain-skip" class="btn">Skip what is happening now</button><button id="captain-lock" class="btn">Lock with the code again</button>
+        </div>
+        <button id="captain-back" class="btn">Close</button>
+      </div>
+      <button id="captain-close" class="hidden"></button>
+    </div>
+  </div>
   <div id="mouse-hint" class="hidden">Click to look around with the mouse</div>
 
   <!-- Avatar creation -->
@@ -200,8 +229,10 @@
   <div id="pause-screen" class="screen hidden">
     <div class="panel">
       <h2>Paused</h2>
-      <div id="pause-story" class="hud-small"></div>
+      <div id="pause-now"><i>What to do now</i><b id="pause-goal"></b><span id="pause-hint"></span><p id="pause-sofar"></p></div>
       <button id="pause-resume" class="btn primary">Resume</button>
+      <button id="pause-again" class="btn">Resume, and tell me again</button>
+      <div id="pause-story" class="hud-small"></div>
       <div class="pause-challenge"><span>Difficulty</span><div id="pause-challenge"></div></div>
       <div class="pause-set">
         <button id="pause-music" class="btn">Music: on</button>
@@ -215,6 +246,7 @@
         <button id="pause-journal" class="btn">Journal</button>
       </div>
       <div id="speed-line"></div>
+      <button id="pause-captain" class="btn"></button>
       <button id="pause-quit" class="btn">Save &amp; quit to title</button>
       <div id="pause-keys"></div>
     </div>
@@ -226,6 +258,7 @@
       <h2 id="modal-title"></h2>
       <p id="modal-text"></p>
       <button id="modal-btn" class="btn primary"></button>
+      <button id="modal-easier" class="btn hidden"></button>
     </div>
   </div>
 
@@ -312,6 +345,8 @@
   <script src="js/portraits.js"></script>
   <script src="js/explore.js"></script>
   <script src="js/talkcam.js"></script>
+  <script src="js/guide.js"></script>
+  <script src="js/captain.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
