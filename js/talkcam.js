@@ -11,14 +11,14 @@ function talkSpot(model) {
   const u = model.userData, sc = u.scale || 1; u.head.getWorldPosition(TALK.h); const H = TALK.h, y0 = H.y + hillAt(H.x, H.z);
   const dx = G.player.x / PX - H.x, dz = G.player.y / PX - H.z, a0 = Math.atan2(dz, dx); let best = null;
   for (const s of [TALK.side, -TALK.side]) {
-    const a = a0 + s * 0.5, x = Math.cos(a), z = Math.sin(a), free = camRay(H.x + x * 0.25, y0, H.z + z * 0.25, x, 0, z, 1.35) + 0.25;
+    const a = a0 + s * 0.5, x = Math.cos(a), z = Math.sin(a), free = camRay(H.x + x * 0.25, y0, H.z + z * 0.25, x, 0, z, 1.55) + 0.25;
     if (!best || free > best.free + 0.35) best = { s, x, z, free };
   }
   if (best.free < 0.95) return null;
-  const d = Math.min(1.5, best.free - 0.1); TALK.side = best.s;
+  const d = Math.min(1.65, best.free - 0.12); TALK.side = best.s;
   TALK.a.set(H.x + best.x * d, y0 + 0.03, H.z + best.z * d);
   // The face stands a little to one side and above the text.
-  const px = -best.z * best.s * 0.13, pz = best.x * best.s * 0.13; return { pos: TALK.a, look: { x: H.x + px, y: y0 - 0.2 * Math.sqrt(sc), z: H.z + pz } };
+  const px = -best.z * best.s * 0.13, pz = best.x * best.s * 0.13; return { pos: TALK.a, look: { x: H.x + px, y: y0 - 0.32 * d / 1.65, z: H.z + pz } };
 }
 function talkCamera() {
   const cam = R.camera, rd = R.realDt || 0, v = talkPartner(), spot = v && talkSpot(v.model), want = spot ? 1 : 0;
@@ -27,8 +27,8 @@ function talkCamera() {
     TALK.pos.lerp(TALK.a.copy(spot.pos), e); TALK.look.lerp(TALK.h.set(spot.look.x, spot.look.y, spot.look.z), e);
   }
   TALK.k = clamp(TALK.k + (want ? rd / 0.75 : -rd / 0.55), 0, 1); if (!G.dialogue && !TALK.k) TALK.who = null;
-  if (TALK.on !== TALK.k > 0.25) document.body.classList.toggle('face-to-face', TALK.on = TALK.k > 0.25);
-  FOLK.fill.value = 0.34 * TALK.k; // a little light from beside the camera: no face drowns in its own shadow
+  if (TALK.on !== !!want) document.body.classList.toggle('face-to-face', TALK.on = !!want);
+  FOLK.fill.value = 0.16 * TALK.k; // a little light from beside the camera: no face drowns in its own shadow
   if (!TALK.k) return;
   const k = TALK.k * TALK.k * (3 - 2 * TALK.k), t = performance.now() / 1000; TALK.base = cam.fov;
   TALK.cam.position.copy(TALK.pos); TALK.cam.position.y += Math.sin(t * 0.7) * 0.004; TALK.cam.lookAt(TALK.look);

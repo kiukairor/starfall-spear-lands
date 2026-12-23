@@ -11,7 +11,7 @@ function faceStudio() {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(21, 1, 0.05, 20), light = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l, l.target); return l; };
   scene.environment = studioEnvironment(renderer);
   // A window to one side, the room's light from the other, a thin edge from behind.
-  const key = softShadow(light('#ffeedd', 2.0, 2.0, 1.7, 2.6), 0.75); light('#b9cbe0', 0.5, -2.6, 0.6, 2.2); light('#cfdcec', 0.9, -2.0, 2.2, -2.6);
+  const key = softShadow(light('#ffeedd', 1.55, 2.0, 1.7, 2.6), 0.75); light('#b9cbe0', 0.35, -2.6, 0.6, 2.2); light('#cfdcec', 0.9, -2.0, 2.2, -2.6);
   return FACE.studio = { renderer, scene, cam, key };
 }
 function closeStudio() { if (!FACE.studio) return; FACE.studio.renderer.dispose(); FACE.studio.renderer.forceContextLoss(); FACE.studio = null; }
@@ -26,10 +26,10 @@ function faceOf(id) {
     const { renderer, scene, cam, key } = faceStudio(), m = onGlass(makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
     HILL.fill(0); scene.add(m);
     if (m.userData.kind === 'human') animateHuman(m, { speed: 0 }, 1.3);
-    m.rotation.y = -0.42; m.updateMatrixWorld(true);
+    m.rotation.y = -0.42; m.updateMatrixWorld(true); const folk = m.userData.base && m.userData.base.folk;
     let head = null; m.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
     const p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);
-    p.y += 0.045; cam.position.set(p.x + 0.02, p.y + 0.02, p.z + 1.42); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
+    p.y += 0.045; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } cam.position.set(p.x + 0.02, p.y + 0.02, p.z + (folk ? 1.2 : 1.42)); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
     renderer.render(scene, cam);
     FACE.list[id] = renderer.domElement.toDataURL('image/png');
     scene.remove(m);

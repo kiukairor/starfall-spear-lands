@@ -101,6 +101,22 @@ function skeletonInfo(root, bones) {
 // Bake one library clip onto a body: for every frame, each bone gets the same rotation (relative to the
 // reference pose, in the body's own frame) as in the library, after lining up the bone directions.
 // Bones are visited parents first, so each one's parent rotation is already known (no matrix updates needed).
+// Small corrections of posture for the bodies of v0.15. The library's people stand like gunmen, legs apart and arms away from the
+// body, and hanging arms leave the shoulders of a figure modelled with open arms too high. Angles in body space, W: rotations by bone.
+const mendQ = new THREE.Quaternion(), mendZ = new THREE.Vector3(0, 0, 1), mendY = new THREE.Vector3(0, 1, 0), mendV = new THREE.Vector3();
+function mendPose(W, at, dst, name) {
+  let up = 0; const idle = name === 'Idle_Loop' || name === 'Idle_Talking_Loop', turn = (id, axis, a) => { if (at[id] !== undefined) W[at[id]].premultiply(mendQ.setFromAxisAngle(axis, a)); };
+  const way = id => mendV.copy(dst.dir[id]).applyQuaternion(mendQ.copy(dst.q[id]).invert()).applyQuaternion(W[at[id]]);
+  for (const s of ['L', 'R']) {
+    const k = s === 'L' ? -1 : 1, hang = clamp(-way('arm' + s).y * 1.3 - 0.2, 0, 1); turn('shoulder' + s, mendZ, k * 0.17 * hang);
+    if (idle) {
+      if (name === 'Idle_Loop') for (const b of ['arm', 'foreArm', 'hand', 'thumb1', 'index1', 'middle1', 'ring1', 'pinky1', 'thumb2', 'index2', 'middle2', 'ring2', 'pinky2', 'thumb3', 'index3', 'middle3', 'ring3', 'pinky3']) turn(/\d/.test(b) ? b.replace(/\d/, s + '$&') : b + s, mendZ, k * 0.10);
+      const y = way('upLeg' + s).y + way('leg' + s).y; turn('upLeg' + s, mendZ, k * 0.125); turn('leg' + s, mendZ, k * 0.125); up += (y - way('upLeg' + s).y - way('leg' + s).y) * dst.legLen * 0.25;
+      turn('foot' + s, mendY, k * 0.16); turn('toe' + s, mendY, k * 0.16);
+    }
+  }
+  return up;
+}
 function bakeClip(src, clip, dst, ids, fps = 30) {
   const n = Math.max(2, Math.round(clip.duration * fps) + 1);
   const B = ids.length;
@@ -113,7 +129,7 @@ function bakeClip(src, clip, dst, ids, fps = 30) {
   const world = ids.map(() => new THREE.Quaternion());
   const sv = new THREE.Vector3(), ss = new THREE.Vector3();
   const scale = dst.legLen / src.legLen;
-  const hipsParentInv = new THREE.Matrix4().copy(dst.bones.hips.parent.matrixWorld).invert();
+  const hipsParentInv = new THREE.Matrix4().copy(dst.bones.hips.parent.matrixWorld).invert(), at = {}; ids.forEach((id, i) => { at[id] = i; });
   for (let f = 0; f < n; f++) {
     mixer.setTime(Math.min(clip.duration - 1e-4, (f / (n - 1)) * clip.duration));
     src.root.updateMatrixWorld(true);
@@ -122,13 +138,16 @@ function bakeClip(src, clip, dst, ids, fps = 30) {
       // Library rotation now, relative to the library's reference, in body space ...
       hq1.copy(src.inv).multiply(hq3).multiply(srcRestInv[i]);
       // ... applied to the lined-up target bone, back in world space, then made local to its parent.
-      hq1.multiply(align[i]).multiply(dst.q[ids[i]]).premultiply(dst.frame);
-      world[i].copy(hq1);
+      world[i].copy(hq1).multiply(align[i]).multiply(dst.q[ids[i]]);
+    }
+    const up = dst.folk ? mendPose(world, at, dst, clip.name) : 0;
+    for (let i = 0; i < B; i++) {
+      hq1.copy(world[i].premultiply(dst.frame));
       hq2.copy(parentIdx[i] >= 0 ? world[parentIdx[i]] : parentRest[i]).invert().multiply(hq1);
       out.q.set([hq2.x, hq2.y, hq2.z, hq2.w], (f * B + i) * 4);
     }
     // Hips movement (bob, crouch, falling down), scaled by leg length.
-    sv.setFromMatrixPosition(src.bones.hips.matrixWorld).sub(src.hipsPos).applyQuaternion(src.inv).multiplyScalar(scale).applyQuaternion(dst.frame).add(dst.hipsPos);
+    sv.setFromMatrixPosition(src.bones.hips.matrixWorld).sub(src.hipsPos).applyQuaternion(src.inv).multiplyScalar(scale); sv.y += up; sv.applyQuaternion(dst.frame).add(dst.hipsPos);
     sv.applyMatrix4(hipsParentInv);
     out.hips.set([sv.x, sv.y, sv.z], f * 3);
   }
@@ -188,6 +207,7 @@ async function loadHumans() {
     m.clipAction(tpose).play(); m.setTime(0);
     const src = skeletonInfo(lib.scene, libBones);
     m.stopAllAction();
+    await loadFolkPics();
     for (const [kind, old] of Object.entries(HUMAN_BASES)) {
       const key = NEW_FOLK[kind] && SF_ASSETS['folk_' + kind] ? 'folk_' + kind : old;
       if (kind === 'trooper' && NEW_FOLK.trooper && HUMANS.bases.man && HUMANS.bases.man.folk && HUMANS.bases.man.pieces.top_armor) { HUMANS.bases.trooper = HUMANS.bases.man; continue; }
@@ -197,7 +217,7 @@ async function loadHumans() {
       humanLog('bake ' + key);
       const bones = findBones(g.scene);
       const ids = HUMAN_BONES.map(b => b[0]).filter(id => bones[id] && libBones[id]);
-      const dst = skeletonInfo(g.scene, bones);
+      const dst = skeletonInfo(g.scene, bones); dst.folk = g.scene.userData.folk;
       const base = { kind, scene: g.scene, ids, clips: {}, size: measureBody(g.scene, bones), frame: dst.frame, sockets: baseSockets(g.scene, bones, dst.frame) };
       for (const name of HUMAN_CLIPS) {
         const clip = lib.animations.find(a => a.name === name);

@@ -562,3 +562,4 @@ body:has(#dialogue:not(.hidden)) :is(#hud-left, #hotbar, #hud-messages, #hud-pro
 /* Face to face with somebody: the map and the objective step back */
 #hud-zone, #hud-right, #hud-left { transition: opacity .45s; }
 body.face-to-face #hud-zone, body.face-to-face #hud-right, body.face-to-face #hud-left { opacity: 0; }
+body.face-to-face #dlg-portrait { display: none; } /* the face itself is in view */
