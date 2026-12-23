@@ -14,6 +14,7 @@ This is v0.14. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 
 - **The story has its ending.** Chapter 7, *The First Morning*: there is one thing left to do at the Gate after the Admiral falls. Finished
   games of older versions are taken there too: fly back to Pyra. Give it a quiet quarter of an hour, with sound.
+  Its films do not vanish at one key press: Enter asks first. Afterwards the empty pedestal at the Gate lets you fly it again.
 - **Every world in its own age**: Verdant is the Green Age, Kesh the Sun Age, Nocturne the Long Night, Pyra the First Fire, each with
   its own shops, props, voices and jokes about what you carry. The cracks between them have their own shapes, and widen.
 - **An egg.** Look after it. Later it looks after you: a dragon flies at your side in the last battle.
