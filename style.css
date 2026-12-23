@@ -312,6 +312,9 @@ svg[viewBox="0 0 24 24"] { fill: #f4efe4; }
 #pause-btn:hover { opacity: 1; }
 #pause-btn:disabled { opacity: 0.2; cursor: default; }
 #pause-screen .panel { width: 640px; }
+.pause-set { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; width: 100%; }
+.pause-set .btn { width: 100%; font-size: 18px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+@media (max-width: 620px) { .pause-set { grid-template-columns: 1fr; } }
 #pause-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 18px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--neon-dim); text-align: left; font-size: 17px; color: var(--muted); }
 kbd { font: inherit; font-weight: 600; color: #fff; margin-right: 9px; }
 
