@@ -168,11 +168,11 @@ function havenBelow(g, rnd) {
     pool(x, z, 26 * s, 0.75); glow('#ffb45a', 9 * s, x, 2.2, z + 3.4 * s, town, 0.8);
   }
   const lampAt = (x, z) => { lamp.push(placed(new THREE.CylinderGeometry(0.04, 0.05, 2.2, 5), x, 1.1, z)); head.push(placed(new THREE.BoxGeometry(0.34, 0.34, 0.34), x, 2.3, z)); glow('#ffcf8a', 3.4, x, 2.2, z, town, 0.95); pool(x, z, 9, 0.6, '#ffb060'); };
-  let px = 0, pz = 3; for (let i = 0; i < 26; i++) { const a = Math.sin(i * 0.36) * 0.55, nx = px - Math.sin(a) * 2, nz = pz + Math.cos(a) * 1.9; path.push(placed(new THREE.BoxGeometry(1.5, 0.12, 2.5), (px + nx) / 2, 0.1, (pz + nz) / 2, 0, -a)); if (i % 5 === 1) lampAt(nx + (i % 2 ? 1.4 : -1.4), nz); px = nx; pz = nz; }
+  let px = 0, pz = 3, yx = 0, yz = 0; for (let i = 0; i < 26; i++) { const a = Math.sin(i * 0.36) * 0.55, nx = px - Math.sin(a) * 2, nz = pz + Math.cos(a) * 1.9; path.push(placed(new THREE.BoxGeometry(1.5, 0.12, 2.5), (px + nx) / 2, 0.1, (pz + nz) / 2, 0, -a)); if (i % 5 === 1) lampAt(nx + (i % 2 ? 1.4 : -1.4), nz); px = nx; pz = nz; if (i === 12) { yx = nx; yz = nz; } }
   for (const [ox, oz, ry] of [[25, -8, 0.3], [27, 12, 0.3], [-29, -8, -0.2]]) for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) if (rnd() < 0.93) { const u = (j - 6.5) * 1.05, v = (i - 5) * 1.25, q = 0.42 + rnd() * 0.22; crop.push(placed(new THREE.IcosahedronGeometry(1, 0), ox + u * Math.cos(ry) + v * Math.sin(ry), 0.2, oz - u * Math.sin(ry) + v * Math.cos(ry), rnd(), rnd() * 6, 0, 0.55, q, 0.42)); }
-  const land = (l, m) => { const o = new THREE.Mesh(mergeAll(l), m); o.frustumCulled = false; town.add(o); }; land(lamp, mat('#3a3028', { rough: 0.8 })); land(head, neon('#ffd89a')); land(crop, mat('#4c6a34', { rough: 1 })); land(path, mat('#a08a68', { rough: 1 }));
+  const land = (l, m) => { const o = new THREE.Mesh(mergeAll(l), m); o.frustumCulled = false; town.add(o); }; land(lamp, mat('#3a3028', { rough: 0.8 })); land(head, neon('#ffd89a')); land(crop, mat('#4c6a34', { rough: 1 })); land(path, mat('#7d7a62', { rough: 1 }));
   // and there, on the path, somebody with a spear
-  const [yx, yz] = [2.6, 21]; mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), mat('#5a7ab8', { rough: 0.8 }), yx, 0.95, yz, town); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 5), mat('#e8d4a8'), yx + 0.42, 1.45, yz, town); pool(yx, yz, 11, 0.9, '#ffe0b0'); town.userData.you = glow('#fff0c8', 3.2, yx, 1.6, yz, town, 0.95);
+  mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), mat('#5a7ab8', { rough: 0.8 }), yx, 0.95, yz, town); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 5), mat('#e8d4a8'), yx + 0.42, 1.45, yz, town); pool(yx, yz, 11, 0.9, '#ffe0b0'); town.userData.you = glow('#fff0c8', 3.2, yx, 1.6, yz, town, 0.95);
   town.scale.setScalar(3.1); town.position.y = 0.3; town.rotation.y = Math.PI; g.add(town); g.userData.town = town;
   const r = new THREE.Group(); LANDMARKS.ring((q, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(q, m); o.rotation.y = ry; o.frustumCulled = false; r.add(o); return o; }, rnd); r.position.set(300, 10, 560); r.rotation.set(0.1, 0.5, 0.06); r.scale.setScalar(1.7); g.add(r);
   g.position.set(40, 0, 0);
@@ -250,7 +250,7 @@ function enterAge(F, id, L) {
   const A = AGES[id], u = F.ageLand.material.uniforms; for (const k of ['top', 'hor', 'sun', 'low', 'mid', 'high', 'water']) u[k].value.set(A[k]);
   u.shp.value.set(A.amp, A.freq, A.ridge, A.sea); u.dune.value = A.dune; u.leaf.value = A.leaf || 0; u.lava.value = A.lava; u.lights.value = A.lights; u.fog.value = A.fog; u.town.value.set(0, 1e6, 0);
   F.ageSky.material.uniforms.stars.value = A.stars; F.age = id; F.ageT = 0; F.scroll = PLANETS.findIndex(p => p.id === id) * 5000 + 300; F.ageLand.visible = F.ageSky.visible = true; F.home.visible = F.air.visible = false;
-  for (const k in F.marks) F.marks[k].visible = k === id; for (const k in F.woods) F.woods[k].visible = k === id; F.moon.visible = id === 'haven'; F.markZ = id === 'haven' ? 980 : 860;
+  for (const k in F.marks) F.marks[k].visible = k === id; for (const k in F.woods) F.woods[k].visible = k === id; F.moon.visible = id === 'haven'; F.markZ = id === 'haven' ? 820 : 860;
   F.hemi.color.set(A.hor).lerp(FC.set(A.top), 0.35); F.hemi.groundColor.set(A.mid); F.sun.color.set(A.sun); F.sun.intensity = id === 'haven' || id === 'nocturne' ? 1.3 : 3;
   for (const c of F.cracks) F.rel.remove(c.g); F.cracks = [];
   const n = L.k === 'age' ? Math.max(2, crackWidth(id)) : 0; // storyCracks is over by now, but every age had at least two
