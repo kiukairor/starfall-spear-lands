@@ -302,7 +302,7 @@ const PERSON_SHAPE = `#include <begin_vertex>
     }
     if (pi == 8) transformed += normal * dress.y;
   }`;
-const PERSON_FRAG = `varying vec3 vTint, vBody; varying vec4 vKind; vec3 folkSoft, folkStrand; float folkThin, folkKind;\n`;
+const PERSON_FRAG = `varying vec3 vTint, vBody; varying vec4 vKind; vec3 folkSoft, folkStrand; float folkThin, folkKind, sheet_l = 0.5;\n`;
 const PERSON_PAINT = `#ifdef USE_MAP
     vec4 sheet = texture2D(map, vUv); if (vKind.z > 0.5) sheet = vec4(1.0); diffuseColor.rgb *= sheet.rgb;
   #endif

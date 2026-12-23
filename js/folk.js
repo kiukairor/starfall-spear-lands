@@ -155,14 +155,14 @@ const FOLK_SHAPE = `#include <begin_vertex>
     transformed.z += b.z * trunk * (build.x * belly * (b.z > 0.0 ? 0.42 : 0.12) + build.z * hip * 0.12 + build.y * chest * 0.12);
     if (si != 1 && si != 3 || b.y < 1.45) transformed += normal * build.w * 0.008 * (1.0 - mid) * low;
   }`;
-const FOLK_PARS = `varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye; uniform sampler2D ward, wardN; uniform float cover, fill; uniform vec3 iris, hairTint; uniform vec2 shave; uniform sampler2D roots; uniform vec4 irisAt; vec3 folkSoft, folkStrand; float folkThin, folkKind;\n`;
+const FOLK_PARS = `varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye; uniform sampler2D ward, wardN; uniform float cover, fill; uniform vec3 iris, hairTint; uniform vec2 shave; uniform sampler2D roots; uniform vec4 irisAt; vec3 folkSoft, folkStrand; float folkThin, folkKind, sheet_l = 0.5;\n`;
 const FOLK_PAINT = `
   vec4 skinT = texture2D(map, vUv), wardT = texture2D(ward, vUv), sheet = vWard > 0.5 && vWard < 1.5 ? wardT : skinT;
   folkKind = floor(vLook.w + 0.5); float wovenR = 0.0;
   #ifndef FOLK_SOLID
   if (folkKind == 3.0) { vec2 tz = vec2(textureSize(ward, 0)), du = dFdx(vUv) * tz, dv = dFdy(vUv) * tz; float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), fine = step(12.5, vDye) * step(vDye, 13.5), a = clamp((sheet.a * (1.0 + 0.28 * lod * (1.0 - fine)) - mix(0.42, 0.5 + 0.12 * lod, fine)) / max(fwidth(sheet.a), 0.02) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
   #endif
-  diffuseColor.rgb *= sheet.rgb;
+  diffuseColor.rgb *= sheet.rgb; sheet_l = sheet.g;
   if (folkKind == 2.0) { float ir = 1.0 - smoothstep(irisAt.z * 0.945, irisAt.z * 1.055, distance(vUv, irisAt.xy)); diffuseColor.rgb = sheet.rgb * mix(vec3(0.62, 0.59, 0.56), iris * irisAt.w, ir); }
   else diffuseColor.rgb *= vTint;
   if (vWard > 1.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; float hs = 0.35 + 0.65 * rt.b, bd = rt.g * shave.x * hs + clamp(rt.r * 1.5, 0.0, 1.0) * shave.y * mix(hs, 1.0, clamp(shave.y * 2.0 - 1.0, 0.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * 0.95 + diffuseColor.rgb * 0.05, clamp(bd, 0.0, 0.94)); }
@@ -181,7 +181,7 @@ const FOLK_LIGHT = `
     reflectedLight.directDiffuse += directLight.color * lit * BRDF_Lambert(material.diffuseColor) + back * vec3(0.80, 0.30, 0.18) * material.diffuseColor * 0.45;
   } else if (folkKind == 3.0) {
     vec3 hv = normalize(directLight.direction + geometry.viewDir); float th = dot(folkStrand, hv), th2 = dot(normalize(folkStrand + geometry.normal * 0.18), hv), s1 = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0), s2 = pow(sqrt(max(0.0, 1.0 - th2 * th2)), 18.0), wrap = saturate((dot(geometry.normal, directLight.direction) + 0.25) / 1.25);
-    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.016) * s1 + material.diffuseColor * 0.16 * s2);
+    reflectedLight.directDiffuse += directLight.color * wrap * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * wrap * (vec3(0.022) * s1 * (0.4 + sheet_l) + (material.diffuseColor * 0.22 + 0.002) * s2);
   } else { reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor); if (folkKind == 4.0) reflectedLight.directDiffuse += irradiance * material.diffuseColor * pow(1.0 - saturate(dot(geometry.normal, geometry.viewDir)), 3.0) * 0.35; }
 }
 void RE_IndirectDiffuse_Physical`;
@@ -205,7 +205,7 @@ function folkMaterial(base, o, tints, extra) {
       .replace('#include <normal_fragment_maps>', `
         if (folkKind == 3.0) normal *= faceDirection; // locks are lit as one mass, whichever side one sees
         folkSoft = normal; { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv); vec3 a1 = cross(q1, normal), a0 = cross(normal, q0), T = a1 * s0.x + a0 * s1.x, B = a1 * s0.y + a0 * s1.y; float dt = max(dot(T, T), dot(B, B)), sc = dt == 0.0 ? 0.0 : faceDirection * inversesqrt(dt);
-          folkStrand = normalize(B + 1e-9); vec3 mapN = (vWard > 0.5 && vWard < 1.5 ? texture2D(wardN, vUv) : texture2D(normalMap, vUv)).xyz * 2.0 - 1.0; if (folkKind == 2.0 || folkKind == 3.0) mapN = vec3(0.0, 0.0, 1.0); normal = normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + normal * mapN.z); }
+          { vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, fall = up - normal * dot(up, normal), own = normalize(B + 1e-9); if (dot(own, fall) < 0.0) own = -own; folkStrand = normalize(normalize(fall + 1e-5) + own * 0.35); } /* hair falls: one band of light over all locks */ vec3 mapN = (vWard > 0.5 && vWard < 1.5 ? texture2D(wardN, vUv) : texture2D(normalMap, vUv)).xyz * 2.0 - 1.0; if (folkKind == 2.0 || folkKind == 3.0) mapN = vec3(0.0, 0.0, 1.0); normal = normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + normal * mapN.z); }
         { vec3 hp = (vBody / bodyUpF - headIn.xyz) / headIn.w; folkThin = folkKind == 1.0 ? clamp(smoothstep(0.62, 0.86, abs(hp.x)) * step(-0.75, hp.y) + 0.5 * smoothstep(0.88, 1.08, hp.z) * step(abs(hp.x), 0.3) + 0.12, 0.0, 1.0) : 0.0; }`)
       .replace('#include <lights_physical_pars_fragment>', folkLights())
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (folkKind == 1.0) { material.specularColor = vec3(0.028); } if (folkKind == 3.0) material.specularColor = vec3(0.012);')
@@ -283,7 +283,7 @@ function dressFolk(base, root, o, figure) {
   LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; return main;
 }
 // White hair is light grey: it has to leave room for its own light.
-function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); }
+function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.030, 0.022, 0.017), 0.7); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
 // Skin never gets paper white or pitch black: light and dark tones are brought a little towards the middle.
 function folkSkin(hex) {
   const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b, want = l > 0.24 ? 0.24 + (l - 0.24) * 0.55 : Math.max(l, 0.045); c.lerp(new THREE.Color(l, l, l), 0.12); return c.multiplyScalar(want / Math.max(l, 0.001)); // and a little less orange: the light of the game is warm already
