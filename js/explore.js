@@ -478,6 +478,7 @@ function makePlaceModel(q) {
     g.add(packParts(pipes)); g.userData.light = glow('#9fe0ff', 2.6, 0, 1.2, -0.6, g, 0.4); g.rotation.y = -0.9;
     return g;
   }
+  if (q.id === 'p_star') return makePedestals(g);
   if (q.kind === 'shrine') {
     // A ring of leaning stones around one that hums.
     const ring = new THREE.Group();
@@ -519,7 +520,7 @@ function buildPlaces() {
   for (const z of G.zones) for (const q of z.places) {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag]);
+    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]);
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }

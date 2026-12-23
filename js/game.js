@@ -166,6 +166,7 @@ function loadPlanet(id) {
   for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
+  PED.film = PED.hold = false; GV.film = null; R.heroNod = 0; if (lumenWaits(id)) moveLumen();
   G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.stones = []; G.roulette = null; G.grabbed = null;
@@ -435,7 +436,9 @@ function startGame(prog) {
   startMusic();
   if (prog.prologue === 'raid' && prog.story.step === 0 && prog.planet === 'haven') { startPrologue(); return; }
   const step = currentStep();
+  storyCracks();
   if (prog.story.step > 0) toast(`Objective: ${step.text}`, '#5ff0ff');
+  endingOnLoad();
 }
 
 function saveGame() {
@@ -472,6 +475,7 @@ function leaveFor(planetId) {
     G.warping = false;
     startMusic();
     saveGame();
+    if (G.prog.story.step === STEP.circle && planetId === 'haven') { G.flightLog = null; landingFilm(() => { storyOnArrive(planetId); saveGame(); }); return; }
     arrivalShot(() => { storyOnArrive(planetId); showFlightLog(); saveGame(); });
   });
 }
@@ -1684,7 +1688,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt);
+  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding();
   updatePrologue(dt);
   storyUpdate(dt);
   if (!frozen) {

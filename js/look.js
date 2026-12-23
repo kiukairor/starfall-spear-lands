@@ -341,6 +341,7 @@ function updateLook(dt, px, pz, theme) {
   FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
   R.scene.fog.near = 7 + 22 * R.clearAir;
   R.scene.background.copy(R.skyColor);
+  if (G.clearNight) { R.scene.fog.near = 60; R.scene.fog.far = 420; }
   R.scene.fog.color.copy(R.skyColor);
   R.sky.position.copy(R.camera.position);
 
@@ -465,9 +466,6 @@ const LANDMARKS = {
     add(mergeAll(lava), neon('#ff5a1a'), -34, 33, -160, 0, 0);
     const s = glow('#ff5a1a', 110, -34, 74, -158, null, 0.55); s.material.fog = false;
     R.world.add(s);
-    // The Void Gate stands beside it.
-    add(mergeAll([placed(new THREE.TorusGeometry(24, 2.6, 8, 48), 0, 0, 0)]), mat('#1a1420', { rough: 0.5 }), 74, 25, -140, 0, -0.35);
-    add(mergeAll([placed(new THREE.TorusGeometry(20.6, 0.6, 6, 48), 0, 0, 0)]), neon('#c04aff'), 74, 25, -140, 0, -0.35);
   },
 };
 

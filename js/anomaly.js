@@ -7,9 +7,9 @@ const ERA = { pyra: 0, verdant: 1, kesh: 2, nocturne: 3, haven: 4, glacius: 5 };
 const AGE_NAME = { pyra: 'the First Fire', verdant: 'the Green Age', kesh: 'the Sun Age', nocturne: 'the Long Night', haven: 'the Homestead', glacius: 'the Bright Age' };
 // Which age made it. What is not listed has been round the circle and belongs everywhere.
 const MADE_IN = {
-  void_spear: 0, magma_cleaver: 0, inferno_shotgun: 0, star_cannon: 0, war_axe: 1, venom_needler: 1, solar_lance: 2, sun_bow: 2, shadow_edge: 3, long_rifle: 3, titan_maul: 3,
-  scrap_spear: 4, pulse_spear: 4, energy_blade: 4, pulse_blaster: 4, scatter_gun: 4, ion_pike: 4,
-  ion_repeater: 5, twin_sabers: 5, cryo_lance: 5, arc_trident: 5, plasma_katana: 5, gravity_hammer: 5, frost_carbine: 5, shock_pistol: 5, rail_gun: 5, plasma_launcher: 5,
+  void_spear: 0, magma_cleaver: 0, inferno_shotgun: 0, star_cannon: 0, war_axe: 2, venom_needler: 1, solar_lance: 2, sun_bow: 2, shadow_edge: 3, long_rifle: 3, titan_maul: 3,
+  scrap_spear: 4, pulse_spear: 4, energy_blade: 4, pulse_blaster: 4, scatter_gun: 4, ion_pike: 4, ion_repeater: 4,
+  twin_sabers: 5, cryo_lance: 5, arc_trident: 5, plasma_katana: 5, gravity_hammer: 5, frost_carbine: 5, shock_pistol: 5, rail_gun: 5, plasma_launcher: 5,
 };
 const GADGET_ERA = { frag_grenade: 4, nano_heal: 4, combat_drone: 5, energy_shield: 5, gravity_pulse: 5 };
 const RIFT_NEEDS = {
@@ -25,7 +25,7 @@ const isGlow = id => ['energy_blade', 'plasma_katana', 'twin_sabers', 'solar_lan
 const NOTICES = {
   glacius: [
     ['scrap_spear', 'brann', 'Is that a spear? My grandmother had one. On the wall.'], ['scrap_spear', 'oren', 'Do not sell that. Promise me. Lend it to me for an hour instead.'], ['pulse_spear', 'hero', 'Everybody is smiling at my spear.'],
-    ['pulse_blaster', 'brann', 'That would not pass inspection, friend. It would not have passed in my grandfather\'s day.'], ['pulse_blaster', 'aria', 'Tobi\'s blaster is in their history books, {name}. Under "accidents".'],
+    ['pulse_blaster', 'brann', 'That would not pass inspection, friend. It would not have passed in my grandfather\'s day.'], ['ion_repeater', 'aria', 'Tobi\'s blaster is in their history books, {name}. Under "accidents".'],
     ['energy_blade', 'aria', 'They have one of those on a cake stand, {name}. For cakes.'], ['ion_pike', 'brann', 'We hang the washing on those.'], ['scatter_gun', 'brann', 'A farm gun. Lovely. Which end is the dangerous one? Both. I see.'],
     ['used:frag_grenade', 'aria', 'They heard that three domes away. Nobody here has heard a bang in a century.'], ['war_axe', 'oren', 'Stone and bronze. Actual bronze. May I lick it? Scientifically.'], ['sun_bow', 'hero', 'I think I am the museum.'], ['long_rifle', 'brann', 'Does it need feeding?'], ['era0', 'oren', 'That is in our oldest story. It was bigger in the story.'],
   ],
@@ -186,6 +186,7 @@ function oddSay(who, text) {
   const c = CHARACTERS[who]; toast(fillName(c ? `${c.name}: ${text}` : text), c ? c.color : '#fff', c ? 6500 : 5500, !c);
 }
 function openCrack(id, to, quiet) {
+  if (storyOver()) return; // the circle is closed, and so is the air
   const a = anomState(G.prog), was = a.cracks[id] || 0; to = Math.min(3, to); if (to <= was) return; a.cracks[id] = to; a.on = 1;
   if (!quiet && G.planet.id === id) { iceCrack(0.6); if (typeof scoreHush === 'function' && !(G.combatT > 0)) scoreHush(2.4); toast(fillName('ARIA: ' + CRACK_LINES[to]), CHARACTERS.aria.color, 6500); if (R.world && ODD.crack) { ODD.crack.visible = true; burst(ODD.crack.position.x * PX, ODD.crack.position.z * PX, '#ffe6e0', 26, 1.6); } }
   saveGame();
@@ -231,7 +232,7 @@ function frostOver(q) {
 
 function glaciusOdd(a, x, z, danger, dt) {
   const step = G.prog.story.step, hall = Math.hypot(x - CITY.x, z - CITY.z);
-  if (!a.date && step >= 8 && hall < 13 && !danger) { if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
+  if (!a.date && step >= 8 && !storyOver() && hall < 13 && !danger) { if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
   // The scanner arch in the lab yard: Bright weapons must wait, antiques may pass.
   const da = Math.hypot(x - ARCH.x, z - ARCH.z), bar = R.city && R.city.bar, id = G.prog.equipped, old = RIFT_NEEDS.older(id);
   if (bar) { const want = da < 3.4 && (old || MADE_IN[id] === undefined) || a.uses.g_arch && da < 3.4 ? 1.25 : 0; bar.rotation.z += (want - bar.rotation.z) * Math.min(1, dt * 5); }
@@ -277,7 +278,7 @@ function crackScene(a, c) {
   ], () => {
     R.city.empty = false; ODD.film = false; u.W.value = m.userData.w = 0.045; u.K.value = 1; R.cam.ready = false; saveGame();
     playDialogue([['aria', 'That is a chicken.'], ['brann', 'What is a chicken?'], ['aria', 'That is Mira\'s chicken, {name}. The rude one. She was in the yard this morning, two hundred and sixty-four years ago.'],
-      ['aria', 'Things that do not belong in an age pull at it. You carry a spear out of a museum. I am nine thousand years old. We are not helping.'], ['brann', 'Then you are very late for something, friend. Or very early. Does it bite?']],
+      ['aria', 'She does not belong here, {name}. Neither does your spear. Neither, I am told, do I. It seems the air minds.'], ['brann', 'Then you are very late for something, friend. Or very early. Does it bite?']],
     () => { G.hush = false; scoreRelease(); setHens(); banner('A crack between the ages', 'It stands by your ship. Put your hand in.'); saveGame(); });
   }, { rare: true });
 }
@@ -289,7 +290,7 @@ const NPC_LINES = [
   { who: 'mira', when: () => G.prog.anom.said.committee, line: [['mira', 'Leave my hens alone, {name}. They remember.']] },
   { who: 'tobi', when: () => G.prog.anom.said.wrench, line: [['tobi', 'My wrench! Where? IN the pond? Under it? How did you ... never mind!']] },
   { who: 'tobi', when: () => (G.prog.buddy || {}).zap === 4, line: [['tobi', 'You have a WHAT? Does it bite? Can it charge a battery? Can it charge TWO batteries? Bring it here!']] },
-  { who: 'mira', when: () => crackWidth('haven') > 1, line: [['mira', 'There is a line of light by your ship. The beans near it are up already. It is March.'], ['mira', 'I am not complaining. I am telling you that I have noticed.']] },
+  { who: 'mira', when: () => crackWidth('haven') > 1, line: [['mira', 'There is a line of light by your ship. The beans near it are up already. I planted them on Tuesday.'], ['mira', 'I am not complaining. I am telling you that I have noticed.']] },
   { who: 'brann', when: () => (G.prog.buddy || {}).zap < 4 && G.prog.story.step > 7, line: [['brann', 'That is the fuse thief again. Third blackout this week. If you see something small and guilty, tell me.']] },
   { who: 'brann', when: () => (G.prog.buddy || {}).zap === 4, line: [['brann', 'You found the fuse thief. And it likes you. Fine. It is your fuse thief now. Keep it off my skiff.']] },
   { who: 'brann', when: () => G.prog.anom.date, line: [['brann', 'The chicken has been on the walkway since noon. It walks and walks and gets nowhere.'], ['brann', 'I have worked here nineteen years, friend. I understand that chicken.']] },
@@ -298,6 +299,11 @@ const NPC_LINES = [
   { who: 'nalu', when: () => crackWidth('verdant') > 1, line: [['nalu', 'A line of light stands by your canoe. A bird came out of it, wearing a leaf. It has already chosen a hut.']] },
   { who: 'zara', when: () => crackWidth('kesh') > 1, line: [['zara', 'There is a slit of light by your ship, my dear, and a hen in a turban guarding it. I offered her a partnership. She walked away. A professional.']] },
   { who: 'ves', when: () => crackWidth('nocturne') > 1, line: [['ves', 'A bird in a tall hat came to the gate this evening. It is always this evening. I gave it a lantern.']] },
+  { who: 'kiri', when: () => G.prog.found.v_spear, line: [['kiri', 'Everybody tries. My father tried. It likes you. That is not fair.']] },
+  { who: 'zara', when: () => MADE_IN[G.prog.equipped] === 5, line: [['zara', 'Put that away, my dear. I have not sold those here yet.']] },
+  { who: 'zara', when: () => crackWidth('kesh') > 0, line: [['zara', 'Where did I get it? When, dear. The question is always when.']] },
+  { who: 'zara', when: () => G.prog.story.step > 21, line: [['zara', 'Everybody in this sector buys from me. Nobody ever asks why my prices are the same in every century.']] },
+  { who: 'dex', when: () => storyOver(), line: [['dex', 'I heard the dragon sleeps by your ship now. Nobody will steal the ship, then. Good thinking, soldier.']] },
 ];
 function oddTalk(id) {
   const a = anomState(G.prog); const i = NPC_LINES.findIndex((q, j) => q.who === id && !a.said['npc' + j] && q.when()); if (i < 0) return false;

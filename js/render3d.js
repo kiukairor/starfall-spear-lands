@@ -150,6 +150,7 @@ function buildWorld(planet) {
   buildHub(planet);
   buildHouses(planet);
   buildPlaces();
+  buildGate(planet); buildMorning(); buildChair();
   applyLook(planet);
   buildGlacius();
   R.lookFresh = true;
@@ -612,11 +613,11 @@ function syncHero() {
   R.hero.position.set(p.x / PX, (p.lift || 0) - Math.min(p.depth * 1.05, 1.75), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
-  R.weapon.visible = true;
-  if (R.weapon2) R.weapon2.visible = true;
+  R.weapon.visible = !R.handsFree;
+  if (R.weapon2) R.weapon2.visible = !R.handsFree;
   if (G.aboard || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
   R.hero.rotation.y = Math.PI / 2 - p.angle;
-  if (u.kind === 'human') { syncRealHero(u, w, p); return; }
+  if (u.kind === 'human') { syncRealHero(u, w, p); if (R.heroNod) nodHead(R.heroNod); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
   u.legs[1].rotation.x = -Math.sin(u.phase) * 0.7 * u.moving;
   bendKnees(u, u.phase, u.moving);
@@ -752,13 +753,14 @@ function syncHeroExtras(p) {
   }
 
   // ARIA floats beside the hero once found.
-  if (storyFlag('aria')) {
+  if (storyFlag('aria') && !G.firstMorning) {
     if (!R.aria) { R.aria = makeAria(); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
     R.aria.position.z += (tz - R.aria.position.z) * 0.08;
     R.aria.position.y = 1.95 + Math.sin(G.time * 2) * 0.12;
+    if (R.ariaAt) R.aria.position.copy(R.ariaAt);
     R.aria.userData.ring.rotation.x = G.time * 2;
     R.aria.userData.ring.rotation.y = G.time * 1.3;
     R.aria.visible = true;

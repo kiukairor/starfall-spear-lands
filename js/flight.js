@@ -227,6 +227,7 @@ function startFlight(to, onArrive) {
   $('flight-log').classList.add('hidden'); $('flight-radio').classList.remove('on'); $('flight-prize').classList.add('hidden');
   if (plan.sera) spawnAllies(F, 1, true); // she keeps her word
   AIM.fire = false;
+  $('flight-hud').classList.remove('last'); if (plan.last) openLastFlight(F);
   hideScreen('hud'); G.hush = true; stopMusic(); // above the clouds: a breath of silence first
   setText($('flight-to'), plan.ep ? `Space chapter ${SPACE_STORY.indexOf(plan.ep) + 1} · ${plan.title}` : to.name);
   showScreen('flight-hud');
@@ -274,7 +275,7 @@ function spawnFrigate(F, L) {
 function skipFlight() {
   const F = G.flight;
   if (!F) return;
-  if (F.skipT > 0 || F.leg === 'approach') { arriveFlight(true); return; }
+  if (F.skipT > 0 || F.leg === 'approach') { if (F.last) scoreClock(0); arriveFlight(true); return; }
   F.skipT = 3; sfx('ui');
 }
 
@@ -287,7 +288,7 @@ function arriveFlight(skipped = false) {
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   // The last cloud opens on the new world.
   cloudWhite(1);
-  setTimeout(() => cloudWhite(0, 1.6), 120);
+  if (!F.last) setTimeout(() => cloudWhite(0, 1.6), 120); else { scoreClock(0); requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 0.9))); }
   G.flight = null;
   const keep = new Set([...Object.values(GEO_CACHE), ...Object.values(SCULPTS).map(s => s.geometry)]);
   if (SCENERY.parts && SCENERY.parts.rock) keep.add(SCENERY.parts.rock.parts[0].geometry);
@@ -301,7 +302,7 @@ function arriveFlight(skipped = false) {
   if (!G.prog.flown.includes(F.to.id)) G.prog.flown.push(F.to.id);
   AIM.fire = false;
   showScreen('hud');
-  G.landT = 5.2;
+  G.landT = F.last ? 0 : 5.2;
   F.onArrive();
 }
 
@@ -344,7 +345,7 @@ function updateFlight(dt) {
   if (!F || F.done) return;
   SC_TIME.value += dt; GFX.clock += dt;
   F.t += dt; F.st += dt;
-  if (G.hush && F.leg === 'launch' && F.st > 4 || G.hush && F.leg !== 'launch' && !F.choice) { G.hush = false; startMusic(); }
+  if (!F.last && G.hush && F.leg === 'launch' && F.st > 4 || !F.last && G.hush && F.leg !== 'launch' && !F.choice) { G.hush = false; startMusic(); }
   const leg = F.leg, cam = F.camera, launch = leg === 'launch', entry = leg === 'approach', ek = entry ? clamp(F.st / LEG_SECS.approach, 0, 1) : 0;
 
   // Steering: keys, or the mouse when it moved recently.
@@ -357,13 +358,14 @@ function updateFlight(dt) {
     const tx = -((AIM.sx / window.innerWidth) * 2 - 1) * FLIGHT.tube * 1.15, ty = -((AIM.sy / window.innerHeight) * 2 - 1) * FLIGHT.tube * 0.85;
     ax = clamp((tx - F.x) / 4, -1, 1); ay = clamp((ty - F.y) / 4, -1, 1);
   }
-  if (launch || ek > 0.3) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
+  if (F.last && (leg === 'break' || leg === 'home' || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
+  if (launch && !F.last || ek > 0.3) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   F.vx += (ax * 42 - F.vx) * Math.min(1, dt * 4);
   F.vy += (ay * 32 - F.vy) * Math.min(1, dt * 4);
   F.x = clamp(F.x + F.vx * dt, -FLIGHT.tube, FLIGHT.tube);
   F.y = clamp(F.y + F.vy * dt, -FLIGHT.tube * 0.7, FLIGHT.tube * 0.7);
-  const boost = held('shift') && !launch, want = launch ? 60 + F.st * 40 : entry ? 230 : still ? 9 : boost ? FLIGHT.boost : FLIGHT.cruise;
-  F.speed += ((F.bumpT > 0 ? FLIGHT.cruise * 0.45 : want) - F.speed) * Math.min(1, dt * 2.4);
+  const boost = held('shift') && !launch, want = launch ? 60 + F.st * 40 : entry ? 230 : still ? 9 : boost ? FLIGHT.boost : FLIGHT.cruise, goal = F.last ? lastSpeed(F) : want;
+  F.speed += ((F.bumpT > 0 ? FLIGHT.cruise * 0.45 : goal) - F.speed) * Math.min(1, dt * 2.4);
   F.bumpT -= dt; F.hitT -= dt; F.mark = (F.mark || 0) - dt;
   const mv = F.speed * dt;
   F.z += mv;
@@ -400,7 +402,7 @@ function updateFlight(dt) {
   sp.needsUpdate = true; F.streaks.material.opacity = clamp(F.speed / 480, 0.08, 0.5) * (launch ? lk : 1);
 
   // Asteroids drift past; bumping one shakes the ship and slows it down.
-  F.rocks.forEach((r, i) => {
+  if (!F.last) F.rocks.forEach((r, i) => {
     r.z -= mv;
     if (r.z < -40) { const on = leg === 'foes' || (leg === 'rival' && i % 3 === 0) || (r.far && !entry); r.z = on ? 500 + Math.random() * 260 : 5000; r.hp = r.r * 9; if (!r.far) { r.x = (Math.random() - 0.5) * FLIGHT.tube * 2.4; r.y = (Math.random() - 0.5) * FLIGHT.tube * 1.7; } }
     if (!r.far && r.z < 3 && r.z > -3 && Math.hypot(r.x - F.x, r.y - F.y) < r.r * 1.25 + 1.5) { r.z = -60; F.bumpT = 0.9; flightFx(F, F.x, F.y, 4, '#b0a090', 30, 16, 1.6, 0.8); hitShip(F, 14, r.x, r.y); sfx('hitStone', 0.9); }
@@ -415,8 +417,9 @@ function updateFlight(dt) {
     if (Math.hypot(g.position.x - F.x, g.position.y - F.y) < 3.9) { g.visible = false; F.got++; payFlight(F, FLIGHT.ringPay); F.shield = Math.min(100, F.shield + 12); flightFx(F, F.x, F.y, 0, '#ffd86a', 24, 14, 0.9, 0.5); sfx('coin'); }
   }
 
-  updateDogfight(F, dt, leg);
+  if (!F.last) updateDogfight(F, dt, leg);
   updateSpace(F, dt);
+  if (F.last) stepLastFlight(F, dt);
 
   // Fire and debris.
   const x = F.fx;
@@ -430,6 +433,7 @@ function updateFlight(dt) {
   fv[0].set(Math.sin(ca) * cr + F.x * 0.82 * ck2, mix(-1.6, F.y * 0.8 + 2.9, ck2) + Math.sin(ck2 * Math.PI) * 2.4, Math.cos(ca) * cr);
   fv[1].set(F.x * mix(1, 0.62, ck2), F.y * mix(1, 0.62, ck2) + mix(0.5, 1.2, ck2), mix(0, 26, ck2));
   if (F.sceneK > 0) sceneCamera(F, dt, fv[0], fv[1], bez(F.sceneK));
+  if (F.last) lastCamera(F, dt, fv[0], fv[1]);
   cam.position.copy(fv[0]).add(fv[2].set(rand(-sh, sh), rand(-sh, sh), 0));
   cam.up.set(0, 1, 0); cam.lookAt(fv[1]); cam.rotation.z += -F.vx * 0.0045 * ck2;
   const fov = launch ? mix(44, 62, ck2) : 62 + clamp((F.speed - FLIGHT.cruise) / 110, 0, 1) * 17 + ek * 4;
@@ -551,6 +555,7 @@ function updateDogfight(F, dt, leg) {
 
 function updateFlightHud() {
   const F = G.flight, L = F.plan[F.stage];
+  if (F.last) { lastFlightHud(F, L); return; }
   $('flight-hud').classList.toggle('scene', !!F.choice && !F.choice.over);
   $('flight-hud').classList.toggle('quiet', F.leg === 'launch' && F.st < 3.2);
   $('flight-teach').classList.toggle('on', !!F.plan[0].teach && !(F.choice) && (F.leg === 'launch' ? F.st > 5 : F.stage === 1 && F.st < 9));
@@ -575,8 +580,8 @@ function updateFlightHud() {
 function drawFlightHud(F) {
   const c = R.octx, W = window.innerWidth, H = window.innerHeight, cam = F.camera;
   c.clearRect(0, 0, W, H);
-  if (F.white > 0) { c.fillStyle = `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
-  const leg = F.leg; if (leg === 'launch' || leg === 'approach' || (F.choice && !F.choice.over)) return;
+  if (F.white > 0) { c.fillStyle = F.last ? `rgba(236,246,255,${Math.min(1, F.white)})` : `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
+  const leg = F.leg; if (F.last || leg === 'launch' || leg === 'approach' || (F.choice && !F.choice.over)) return;
   cam.updateMatrixWorld();
   const at = v => { v.project(cam); return v.z < 1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };
   const sight = at(fv[3].set(F.x + F.vx * 0.12, F.y + F.vy * 0.12, 120));

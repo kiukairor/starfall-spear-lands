@@ -29,7 +29,7 @@ const SPACE_STORY = [
   { id: 'patience', planet: 'verdant', title: 'The Long Patience', reward: 'haulers_lance', pay: 200,
     missed: 'A freighter full of medicine was attacked. Magpie told the raiders to stop, and they did not listen.',
     legs: [
-      { k: 'launch', radio: [['oren', 'Lumen? This is Dr. Oren, aboard the freighter Long Patience. We carry medicine for the jungle camps, and somebody is following us.']] },
+      { k: 'launch', radio: [['oren', 'Lumen? Dr. Oren. I know, I said I would be at the Base. The jungle camps need medicine, and the Long Patience needed a doctor. Somebody is following us.']] },
       { k: 'escort', n: 3, waves: 3, goal: true, text: 'Protect the Long Patience', radio: [['aria', 'Raiders, closing on the freighter. Keep them off her, {name}.'], ['oren', 'We have no guns. We have bandages and a very nervous cook.']],
         half: [['magpie', 'Medicine? They told me you were running guns.'], ['magpie', 'All raiders, break off. ... I said break off!'], ['aria', 'They are not listening to her. Interesting.']],
         win: [['oren', 'We are through! The crew wants you to have something. It used to be a docking hook.'], ['magpie', 'I steal, colonist. I do not let people die of fever. Remember that when we fight.']], lose: [['oren', 'Our engines are gone, but we are alive. We will crawl to the camp. Thank you for trying.'], ['magpie', 'I steal. I do not let people die of fever. That was not my order.']] },
@@ -54,7 +54,7 @@ const SPACE_STORY = [
     missed: 'The Free Colonies fought the dreadnought Black Sun, and Magpie changed sides. Her name is Sera.',
     legs: [
       { k: 'launch', radio: [['aria', 'There it is, {name}. The Black Sun, Voss\'s dreadnought. It is parked between us and Pyra.']] },
-      { k: 'foes', n: 6, ace: true, text: 'Clear a way through the fighters', radio: [['voss', 'One ship. They send one ship.'], ['ilse', 'Count again, Admiral. Free Colonies, with me!']], allies: 4, win: [['brann', 'Glacius wing here. Go for the big one, we will keep the small ones busy!']] },
+      { k: 'foes', n: 6, ace: true, text: 'Clear a way through the fighters', radio: [['voss', 'One ship. They send one ship.'], ['ilse', 'Count again, Admiral. Free Colonies, with me!']], allies: 4, win: [['brann', 'Glacius wing. Go for the big one, friend. We will write tickets for the small ones.']] },
       { k: 'frigate', cores: 5, hp: 420, big: true, lock: 3, goal: true, secs: 130, name: 'Black Sun', text: 'Break the reactors of the Black Sun', radio: [['zara', 'I sold them that ship. The reactors are the glowing bits. You are welcome.']],
         locked: [['aria', 'It has closed a shield around the last reactors. Our guns cannot get through!'], ['magpie', 'Hold still, Admiral. I am only looking.'], ['magpie', 'The shield is down! Two left, {name}. Together!']],
         choice: true, win: [['voss', 'Magpie! You will burn for this, you ungrateful...'], ['magpie', 'My name is Sera. And that was for Calder\'s Rest.'], ['aria', 'The heart of that ship is still burning, {name}. Voss draws his shield from it.'], ['magpie', 'Then somebody has to fly in and put it out. I know the way. I grew up on ships like this.'], ['aria', 'Sera, there will be no time to fly out again.'], ['magpie', 'I know. Your call, {name}. I never had a wingmate to ask before.']], lose: [['ilse', 'The Black Sun is running! Not a clean win, but the way to Pyra is open.'], ['magpie', 'My name is Sera. I will hunt his ship. You go and get him.']] },
@@ -67,7 +67,7 @@ const SPACE_CHAT = [
   ['tobi', 'I painted a Lumen on the water tower! It looks a bit like a fish.'], ['nalu', 'The forest asks where you go when you become a star. I said: shopping.'],
 ];
 // Once the first crack is open, the radio knows about it too.
-const SPACE_CHAT_ODD = [['tobi', 'Is it true it is the year 3391 over there? Ask them if we still have soup.'], ['brann', 'Glacius Base. My grandfather was born after you left home this morning, friend. I need to sit down.'], ['aria', 'Brann asked what year it is on Haven. Then there was nothing on the line for a long time.'], ['oren', 'Question: if I send a letter to Haven, does it arrive before I was born? Do I need a different stamp?'], ['mira', 'One of my hens is still not home, {name}. I have started to set her a plate.']];
+const SPACE_CHAT_ODD = [['tobi', 'Is it true it is the year 3391 over there? Ask them if I am famous.'], ['brann', 'Glacius Base. My grandfather was born after you left home this morning, friend. I need to sit down.'], ['aria', 'Brann asked what year it is on Haven. Then there was nothing on the line for a long time.'], ['oren', 'Question: if I send a letter to Haven, does it arrive before I was born? Do I need a different stamp?'], ['mira', 'One of my hens is still not home, {name}. I have started to set her a plate.']];
 const oddChat = () => { const a = G.prog.anom; if (!a || !a.date || (a.chat || 0) >= SPACE_CHAT_ODD.length) return null; a.chat = (a.chat || 0) + 1; return SPACE_CHAT_ODD[a.chat - 1]; };
 const SPACE_CHAT_SERA = [['magpie', 'Wingmate on your left, {name}. Try to keep up.'], ['magpie', 'I found an old picture of Calder\'s Rest. There were apple trees. I had forgotten the trees.'], ['magpie', 'Race you to the sky line. Loser buys the soup.'], ['magpie', 'I still like shiny things. I just ask first now.']];
 
@@ -163,6 +163,7 @@ const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips:
 // Which flight is this? The next part of the story, when you head for its world (or have been there before);
 // otherwise a short trip, with a reward you missed carried by a courier.
 function planFlight(to) {
+  if (lastFlightNow(to)) return { ep: null, title: LAST_FLIGHT.title, legs: lastLegs(), last: true };
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
   if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || G.prog.story.step > 28)) return { ep: next, title: next.title, legs: next.legs };
   const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun && log.sera !== 'lost', gone = log.sera === 'lost', chat = gone && log.trips % 4 === 1 ? (storyFlag('victory') ? ['magpie', '...nyone there? ...ple trees... I can see...'] : ['aria', 'Her channel is still open. Only noise. I listen anyway.']) : sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : oddChat() || SPACE_CHAT[log.trips % SPACE_CHAT.length];
@@ -196,6 +197,7 @@ function updateRadio(F, dt) {
   const l = A.queue.shift();
   if (!l) { if (A.line) { A.line = null; el.classList.remove('on'); } return; }
   const c = CHARACTERS[l[0]];
+  if (!c) { A.t = l[1]; if (A.line) { A.line = null; el.classList.remove('on'); } A.wait = l[1]; return; } // a pause
   Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 });
   A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle ? 1.35 : 1); // time to read it, whoever is reading
   el.style.setProperty('--who', c.color);
@@ -203,7 +205,7 @@ function updateRadio(F, dt) {
   setText($('radio-text'), '');
   el.classList.add('on');
 }
-const radioBusy = F => !!F.talk.line || F.talk.queue.length > 0;
+const radioBusy = F => !!F.talk.line || F.talk.queue.length > 0 || F.last && F.talk.t > 0;
 
 // ---------- Things out there ----------
 
@@ -310,6 +312,7 @@ function winWeapon(F, id) {
 // ---------- Legs ----------
 
 function startLeg(F, L) {
+  if (F.last) { startLastLeg(F, L); return; }
   F.goalText = L.text || '';
   F.half = false;
   if (L.k === 'foes') { spawnFoes(F, L.n); if (L.ace) spawnAce(F, aceWeapon(clamp(PLANETS.indexOf(F.to) + 1, 1, 6))); if (L.courier) spawnAce(F, L.courier); F.need = F.foes.length; if (L.allies) F.alliesAt = 5; }
@@ -333,6 +336,7 @@ const legSecs = L => (L.secs || LEG_SECS[L.k]) * (challenge() === CHALLENGE.gent
 
 // Runs every frame: true when the leg is over.
 function updateLeg(F, L, dt) {
+  if (F.last) return lastLegOver(F, L, dt);
   const late = F.st > legSecs(L);
   if (L.k === 'launch') return F.st > LEG_SECS.launch && (!radioBusy(F) || F.st > 13);
   if (L.k === 'approach') return late;

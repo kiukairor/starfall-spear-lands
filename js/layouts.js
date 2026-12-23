@@ -80,6 +80,7 @@ const LAYOUTS = {
     t: { deep_jungle: [96, 53], murky_swamp: [30, 90], spore_grove: [92, 106] },
     q: { murky_swamp: [[[20, 122], [50, 101], [49, 83]]], spore_grove: [[117, 119]] },
     places: [
+      ['v_spear', 'deep_jungle', 'shrine', 66, 29.4, 'The Spear in the Stump', 'Grown into the wood for longer than the tribe has had a name. No hunter can pull it. It is a pipe with a sharpened blade. It fits your hand.'],
       ['v_tree', 'deep_jungle', 'vista', 113, 14, 'The Hunter\'s Perch', 'The canopy moves like a sea. Something large swims under it.'],
       ['v_idol', 'deep_jungle', 'shrine', 122, 40, 'The Sleeping Idol', 'It has your face, or it did, before the moss.'],
       ['v_drop', 'deep_jungle', 'cache', 85, 41, 'The Lost Supply Drop', 'The parachute is still in the tree. So is the pilot\'s hat.', { gold: 220, potion: 1 }],
@@ -117,7 +118,7 @@ const LAYOUTS = {
       ['k_roof', 'syndicate_den', 'vista', 114, 52, 'Smuggler\'s Lookout', 'Den to the north, dunes to the south, and no cover in between.'],
       ['k_note', 'syndicate_den', 'log', 82, 54, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
       ['k_glass', 'dune_sea', 'shrine', 128, 104, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
-      ['k_step', 'sun_temple', 'log', 47, 43, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down."'],
+      ['k_step', 'sun_temple', 'log', 47, 43, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
       ['k_tent', 'syndicate_den', 'rest', 120, 64, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
     ],
     packs: [
@@ -140,7 +141,7 @@ const LAYOUTS = {
     places: [
       ['n_crypt', 'grave_fields', 'cache', 52, 129, 'The Unlocked Crypt', 'Opened from the inside. Nobody took the silver.', { gold: 420, potion: 1 }],
       ['n_name', 'grave_fields', 'log', 23, 121, 'A Fresh Headstone', 'It carries your name. The date is smudged. You feel strangely better for having seen it.'],
-      ['n_lamp', 'grave_fields', 'shrine', 18, 87, 'The First Lantern', 'Lit on the night the sun went out, and never since put down.'],
+      ['n_lamp', 'grave_fields', 'shrine', 18, 87, 'The First Lantern', 'Lit on the night the sun went out, and never since put down. They say it was lit from a light that went over, once, very fast.'],
       ['n_fire', 'hollow_woods', 'rest', 126, 76, 'The Ring of Lanterns', 'The dark stops at the edge of the light, as if at a door.'],
       ['n_tree', 'hollow_woods', 'shrine', 124, 37, 'The Hanging Tree', 'Bells instead of leaves. They ring when nothing passes.'],
       ['n_gate', 'black_citadel', 'log', 60, 21, 'The Doorkeeper\'s Book', '"Visitors tonight: none. Visitors who left: none. Visitors still inside: do not ask me."'],
@@ -165,7 +166,7 @@ const LAYOUTS = {
     rocks: [[90, 100, 1.7], [30, 56, 1.5], [118, 121, 1.4]],
     home: { t: [28, 110], ship: [18.4, 12], hub: [-7, -8.5, 0.5], kart: [9.6, -5, -1], npc: [[-5, 2.4], [3.6, 7]], houses: [[-12, 1.4, 0.6, 1.5], [4.4, -11, 0.55, -0.3]] },
     t: { ember_wastes: [88, 106], dragon_spire: [29, 50], void_gate: [79, 42] },
-    q: { dragon_spire: [[[13, 28], [37, 13], [54, 36]]], void_gate: [[108, 24]] },
+    q: { dragon_spire: [[[13, 28], [37, 13], [54, 36]]], void_gate: [[108, 24], [92, 32]] },
     places: [
       ['p_line', 'ember_wastes', 'log', 118, 116, 'The Forgotten Trench', '"Tell Ilse we held. Tell her it was hot. Tell her the coffee was terrible to the end."'],
       ['p_fall', 'ember_wastes', 'cache', 96, 79, 'The Burning Shuttle', 'It has been on fire for a week. The strongbox does not seem to mind.', { gold: 560, potion: 2 }],

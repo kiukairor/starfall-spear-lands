@@ -84,7 +84,7 @@ function nextDialogueLine() {
     return;
   }
   const [who, text] = d.lines[d.i];
-  const ch = CHARACTERS[who] || { name: who, title: '', color: '#fff', icon: '?' };
+  const ch = CHARACTERS[who] || who === 'hero' && { name: G.prog.avatar.name, title: 'thinking', color: '#e8e4dc', icon: '…' } || { name: who, title: '', color: '#fff', icon: '?' };
   d.full = fillName(text);
   d.shown = 0;
   d.t0 = performance.now();
@@ -669,27 +669,21 @@ function renderShop() {
   const prog = G.prog;
   $('shop-title').textContent = z.shop.name;
   $('shop-gold').textContent = `Your credits: ◈ ${prog.gold}`;
-  let html = '<h3>Weapons</h3>';
-  for (const id of z.shop.weapons) {
-    const w = WEAPONS[id];
-    const owned = prog.weapons.includes(id);
-    const title = `${CLASS_ICONS[w.cls]} ${w.name}`;
-    if (owned) {
-      const equipped = prog.equipped === id;
-      html += shopCard(title, w.desc, weaponStats(w), equipped ? 'Equipped' : 'Equip', `equip:${id}`, !equipped);
-    } else {
-      html += shopCard(title, w.desc, weaponStats(w), `Buy · ◈ ${w.price}`, `buy:${id}`, prog.gold >= w.price);
-    }
-  }
-  if (z.shop.gadgets) {
-    html += '<h3>Gadgets</h3>';
-    for (const id of z.shop.gadgets) {
-      const gd = GADGETS[id];
-      const owned = prog.gadgets.includes(id);
-      html += shopCard(`${gd.icon} ${gd.name}`, gd.desc, `Recharge ${gd.cooldown}s · use with F`,
-        owned ? 'Owned' : `Buy · ◈ ${gd.price}`, `gadget:${id}`, !owned && prog.gold >= gd.price);
-    }
-  }
+  // Every age sells what it can make. What it cannot make yet stands beside the counter, in a crate with Zara's mark on it.
+  const late = era => z.planet !== 'pyra' && era !== undefined && era > ERA[z.planet];
+  const weaponCard = id => {
+    const w = WEAPONS[id], title = `${CLASS_ICONS[w.cls]} ${w.name}`, equipped = prog.equipped === id;
+    return prog.weapons.includes(id) ? shopCard(title, w.desc, weaponStats(w), equipped ? 'Equipped' : 'Equip', `equip:${id}`, !equipped)
+      : shopCard(title, w.desc, weaponStats(w), `Buy · ◈ ${w.price}`, `buy:${id}`, prog.gold >= w.price);
+  };
+  const gadgetCard = id => {
+    const gd = GADGETS[id], owned = prog.gadgets.includes(id);
+    return shopCard(`${gd.icon} ${gd.name}`, gd.desc, `Recharge ${gd.cooldown}s · use with F`, owned ? 'Owned' : `Buy · ◈ ${gd.price}`, `gadget:${id}`, !owned && prog.gold >= gd.price);
+  };
+  const cards = pick => z.shop.weapons.filter(id => late(MADE_IN[id]) === pick).map(weaponCard).join('') + (z.shop.gadgets || []).filter(id => late(GADGET_ERA[id]) === pick).map(gadgetCard).join('');
+  const own = cards(false), crate = cards(true);
+  let html = own ? `<h3>On the counter</h3>${own}` : '';
+  if (crate) html += `<h3>A locked crate, humming</h3><p class="shop-crate">Zara's mark is burnt into the lid. "Not from here. Not from now. Full price, my dear."</p>${crate}`;
   html += '<h3>Supplies</h3>';
   const full = prog.potions >= ECONOMY.maxPotions;
   html += shopCard('✚ Medkit', `Restores ${kitHeal()} HP. Press ${K('h')} to use. You have ${prog.potions}/${ECONOMY.maxPotions}.`, '',
@@ -698,7 +692,7 @@ function renderShop() {
     const lvl = prog.maxHpLevel;
     const price = hpUpgradePrice();
     const maxed = lvl >= ECONOMY.hpUpgradeMax;
-    html += shopCard(`Armor Plating (level ${lvl}/${ECONOMY.hpUpgradeMax})`, `+${PLAYER.hpPerLevel} max HP permanently.`, '',
+    html += shopCard(`${{ verdant: 'Hunter\'s Hide', kesh: 'Bronze Scales', nocturne: 'Warded Coat' }[z.planet] || 'Armor Plating'} (level ${lvl}/${ECONOMY.hpUpgradeMax})`, `+${PLAYER.hpPerLevel} max HP permanently.`, '',
       maxed ? 'Maxed' : `Buy · ◈ ${price}`, 'hp', !maxed && prog.gold >= price);
   }
   if (z.shop.purse) {

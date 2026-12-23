@@ -170,10 +170,11 @@ function wallAt(x, z) {
     if (q < r[2] + 1.6) return Math.min(0.5, r[2] * 0.2) * sstep(r[2] + 0.6, r[2] * 0.3, q);
   }
   const out = Math.max(0, -x, x - W, -z, z - W);
+  if (LAND.layout === LAYOUTS.pyra && z < 4) y = mix(y, Math.min(y, -5), sstep(46, 30, Math.abs(x - GATE.x)) * sstep(4, -4, z)); // the drop in front of the Gate
   if (out > 0) {
     const north = z < 0 ? sstep(0, -8, z) : 0;
     const hills = (h < 0 ? 4 : Math.min(h, 7)) + 9 * (1 - Math.exp(-Math.pow(out / 34, 1.5))) * (1 + 0.4 * landNoise(x * 0.12, z * 0.12)) * (1 - 0.75 * north);
-    y += (hills - y) * sstep(0, 14, out);
+    y += (hills - y) * sstep(0, 14, out) * (LAND.layout === LAYOUTS.pyra && z < 0 ? 1 - sstep(46, 30, Math.abs(x - GATE.x)) : 1);
   }
   return y;
 }
@@ -794,7 +795,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0);
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0);
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass) {

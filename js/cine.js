@@ -130,29 +130,12 @@ function startPrologue() {
   R.cam.yaw = -Math.PI / 2;
   G.prologue.home = { x: p.x, y: p.y };
   const hx = p.x / PX, hz = p.y / PX;
-  const fall = { from: new THREE.Vector3(cx - 26, 95, cz - 128), to: new THREE.Vector3(cx + 3, 0, cz - 34) };
   const shots = [
-    { dur: 5.2, fov: 40, cap: 'The Ancients ruled these stars. Then, in a single night, they were gone.',
+    { dur: 5.2, fov: 40, cap: 'The year is 3127. The Ancients ruled these stars once. Then, in a single night, they were gone.',
       at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 6, 7 + e * 2, cz - 8); look.set(cx - 34 + e * 12, 46 - e * 17, cz - 100); } },
     { dur: 5.2, fov: 34, cap: 'They left five Star Keys, and one gate that must never open.',
       at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 16 - e * 7, 9.5, cz - 14 - e * 5); look.set(W / 2 - 30, 30 - e * 5, cz - 170); } },
-    { dur: 4.6, fov: 52, cap: 'Tonight one of their stars fell on Haven.',
-      start: () => { R.fallStar = makeFallingStar(); sfx('fall'); },
-      tick: t => {
-        const k = Math.min(1, t / 0.72), s = R.fallStar;
-        if (!s) return;
-        s.position.lerpVectors(fall.from, fall.to, k * k * 0.6 + k * 0.4);
-        s.userData.trail.lookAt(fall.from);
-        if (k >= 1 && !s.userData.hit) {
-          s.userData.hit = true; s.visible = false;
-          impactFlash(1); shakeCamera(24); sfx('impact');
-          R.rings.push({ x: fall.to.x * PX, y: fall.to.z * PX, r: 0, max: 900, life: 1.1, color: '#9fe8ff' });
-          burst(fall.to.x * PX, fall.to.z * PX, '#bff4ff', 90, 2.5);
-          sparks(fall.to.x * PX, fall.to.z * PX, '#8fe8ff', 60, 1.5, 0, 0, 3.2);
-        }
-      },
-      end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); R.fallStar = null; } },
-      at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 2.4, hz - 14); } },
+    fallingStarShot(hx, hz, cx, cz),
     { dur: 3.4, fov: 50, cap: 'And the Void Syndicate came to collect it.',
       start: () => { p.angle = -Math.PI / 2; prologueWave(0); },
       at: (t, pos, look) => { const e = easeIO(t); pos.set(hx - 3.2 + e * 1.2, 1.1 + e * 0.9, hz + 2.6 + e * 2.2); look.set(hx + 0.9, 1.5, hz - 3.2); } },
@@ -166,6 +149,28 @@ function startPrologue() {
     startMusic();
     lesson('move', `${['w', 'a', 's', 'd'].map(K).join(' ')} to move · mouse to aim · hold left click or SPACE to strike`, 7);
   });
+}
+
+// The star that falls on Haven. The opening shows it, and the end of the story shows it again: the same shot, the same words.
+function fallingStarShot(hx, hz, cx, cz) {
+  const fall = { from: new THREE.Vector3(cx - 26, 95, cz - 128), to: new THREE.Vector3(cx + 3, 0, cz - 34) };
+  return { dur: 4.6, fov: 52, cap: 'Tonight one of their stars fell on Haven.',
+    start: () => { R.fallStar = makeFallingStar(); sfx('fall'); },
+    tick: t => {
+      const k = Math.min(1, t / 0.72), s = R.fallStar;
+      if (!s) return;
+      s.position.lerpVectors(fall.from, fall.to, k * k * 0.6 + k * 0.4);
+      s.userData.trail.lookAt(fall.from);
+      if (k >= 1 && !s.userData.hit) {
+        s.userData.hit = true; s.visible = false;
+        impactFlash(1); shakeCamera(24); sfx('impact');
+        R.rings.push({ x: fall.to.x * PX, y: fall.to.z * PX, r: 0, max: 900, life: 1.1, color: '#9fe8ff' });
+        burst(fall.to.x * PX, fall.to.z * PX, '#bff4ff', 90, 2.5);
+        sparks(fall.to.x * PX, fall.to.z * PX, '#8fe8ff', 60, 1.5, 0, 0, 3.2);
+      }
+    },
+    end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); R.fallStar = null; } },
+    at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 2.4, hz - 14); } };
 }
 
 function makeFallingStar() {
@@ -311,7 +316,7 @@ function bossEntrance(e) {
     } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
 const BOSS_TITLES = {
-  scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'Mother of the sick forest',
+  scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'The forest made her. Somebody else made her angry',
   sand_wyrm: 'It has slept under the temple since the Ancients left', syndicate_captain: 'Voss\'s right hand', shade: 'You were dead when you landed',
   admiral_voss: 'He will burn every world to hold one gate',
 };

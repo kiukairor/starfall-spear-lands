@@ -259,7 +259,7 @@ function wantedScore() {
   if (boss && G.cine) return boss.landed === false ? ['walker', 0, true] : ['bossintro', 0, 2];
   if (boss) { const k = boss.hp / boss.maxHp; return ['boss', held !== null ? held : k > 0.66 ? 0 : k > 0.33 ? 1 : 2, true]; }
   if (G.bossDoneT > 0) { if (!SCORE.won) SCORE.won = currentStep().boss || 'boss'; return null; } // it falls in silence
-  if (SCORE.won) { const w = SCORE.won; SCORE.won = null; if (w !== 'scrap_titan') { scoreCue(w === 'admiral_voss' ? 'finale' : 'victory', { soft: true }); return [SCORE.cue.name, 0, true]; } }
+  if (SCORE.won) { const w = SCORE.won; SCORE.won = null; if (w !== 'scrap_titan') { scoreCue('victory', { soft: true }); return [SCORE.cue.name, 0, true]; } }
   if (G.enemies.some(e => e.warlord && !e.dead && near(e, 900))) return ['raid', held !== null ? held : 2, true];
   if (G.kart) return ['kart', 0, true];
   let lv = G.combatT > 0 ? 2 : G.enemies.some(e => !e.dead && e.aware && near(e, 760)) ? 1 : 0; const z = G.currentZone || G.zones[0];
