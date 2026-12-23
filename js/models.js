@@ -1090,6 +1090,7 @@ function makeShipModel(repaired) {
     mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, -1.7, ship);
     if (!repaired) mesh(geo('ship-scar', () => new THREE.CircleGeometry(0.34, 9)), mat('#17140f', { rough: 1, side: D }), side * 0.5, 0.52, -0.6 - side * 0.7, ship).rotation.x = -Math.PI / 2 + 0.1;
   }
+  packParts(ship);
   g.userData.ship = ship;
   return g;
 }
@@ -1146,26 +1147,25 @@ function makeKartModel(color) {
   return g;
 }
 
-function makeShellModel(color) {
-  const g = new THREE.Group();
-  const shell = mesh(dome(0.22, 0.5, 14), mat(color === 'red' ? '#e83a3a' : '#3ac85a'), 0, 0.02, 0, g);
-  shell.scale.y = 0.85;
-  mesh(cyl(0.23, 0.23, 0.06, 14), metalMat('#ffffff'), 0, 0.03, 0, g);
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; mesh(sphere(0.05, 6, 4), metalMat('#ffffff'), Math.cos(a) * 0.12, 0.17, Math.sin(a) * 0.12, g); }
-  glow(color === 'red' ? '#ff4a4a' : '#4aff6a', 0.9, 0, 0.1, 0, g, 0.5);
+// A skip-stone: a flat river stone that skips over the ground. The warm one has a coal inside and finds its target.
+function makeSkipStone(kind) {
+  const g = new THREE.Group(), warm = kind === 'hunter';
+  const m = mesh(geo('skip-stone', () => { const q = lumpy(0.24, 0.12, 5, 2).clone(); q.scale(1, 0.32, 0.86); q.computeVertexNormals(); return q; }), scanMaterial(warm ? '#6a4a3a' : '#8c949a', 'stone', 0.7, { roughness: 0.6 }), 0, 0.08, 0, g);
+  m.rotation.z = 0.12;
+  glow(warm ? '#ff9a3a' : '#cfe0ea', warm ? 0.9 : 0.5, 0, 0.08, 0, g, warm ? 0.6 : 0.25);
   return g;
 }
 
-// Floating "?" box.
-// A supply cell: a cage of dark steel round a core of amber light. Breaking it gives a boost for a while.
+// A ribbon crate: a present somebody left on the road. Woven sides, two bands of cloth and a bow.
 function makeItemBox() {
-  const g = new THREE.Group(), cube = new THREE.Group(), steel = scanMaterial('#4c525c', 'paint', 3, { metalness: 0.4, roughness: 0.5 }), a = 0.27, w = 0.075;
-  for (const u of [-1, 1]) for (const v of [-1, 1]) { mesh(box(2 * a + w, w, w), steel, 0, u * a, v * a, cube); mesh(box(w, 2 * a + w, w), steel, u * a, 0, v * a, cube); mesh(box(w, w, 2 * a + w), steel, u * a, v * a, 0, cube); }
-  for (const u of [-1, 1]) { mesh(box(0.26, 0.05, 0.26), steel, 0, u * a, 0, cube); mesh(box(0.05, 0.05, 0.54), steel, 0, u * a, 0, cube); mesh(box(0.54, 0.05, 0.05), steel, 0, u * a, 0, cube); }
+  const g = new THREE.Group(), cube = new THREE.Group(), wood = scanMaterial('#c8a070', 'planks', 0.8, { roughness: 0.8 }), cloth = mat('#2f8f94', { rough: 0.7 }), a = 0.3;
+  mesh(box(2 * a, 2 * a, 2 * a), wood, 0, 0, 0, cube);
+  mesh(box(2 * a + 0.05, 0.09, 2 * a + 0.05), wood, 0, a, 0, cube);
+  mesh(box(2 * a + 0.07, 2 * a + 0.1, 0.12), cloth, 0, 0.01, 0, cube); mesh(box(0.12, 2 * a + 0.1, 2 * a + 0.07), cloth, 0, 0.01, 0, cube);
+  for (const s of [-1, 1]) { const q = mesh(geo('crate-bow', () => new THREE.TorusGeometry(0.1, 0.032, 6, 14)), cloth, s * 0.1, a + 0.13, 0, cube); q.rotation.set(0, 0, s * 0.5); q.scale.set(1.2, 0.8, 1.6); }
   packParts(cube);
-  const core = mesh(new THREE.OctahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: '#ffb84a' }), 0, 0, 0, cube); core.material.userData.glow = true;
   g.add(cube);
-  glow('#ffb04a', 1.3, 0, 0, 0, g, 0.45);
+  glow('#8fe0d8', 1.3, 0, 0, 0, g, 0.4);
   g.traverse(o => { o.castShadow = false; });
   g.userData.cube = cube;
   return g;

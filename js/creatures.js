@@ -506,7 +506,12 @@ function prepareBodies(planet) {
 }
 let BODY_QUEUE = [];
 // A few milliseconds of sculpting per frame.
-function sculptNext(ms = 5) { if (BODY_QUEUE.length && sculptSlice(BODY_QUEUE[0], ms)) BODY_QUEUE.shift(); }
+function sculptNext(ms = 5) {
+  while (BODY_QUEUE.length && SCULPTS[BODY_QUEUE[0]]) BODY_QUEUE.shift();
+  if (!BODY_QUEUE.length) return;
+  if (ms < 1000 && askSculpt(BODY_QUEUE[0])) { for (const b of BODY_QUEUE) askSculpt(b); return; } // the workers do it
+  if (sculptSlice(BODY_QUEUE[0], ms)) BODY_QUEUE.shift();
+}
 
 // Shade: what the Void left of a knight. Hood, ribbed plate, a coat torn into streamers.
 BODIES.shade = { cell: 0.0145, soft: 0.07, hide: 'chitin', veins: '#8a3aff', sculpt(S) {

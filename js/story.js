@@ -108,7 +108,7 @@ const MAIN_QUEST = [
 
   // ----- Chapter 3: Verdant -----
   { chapter: 'Chapter 3 · The Hive', type: 'talk', npc: 'nalu', text: 'Talk to Chief Nalu at Verdant Camp',
-    done: [['nalu', 'Sky-walker. The forest is sick. The Syndicate poured poison into the Spore Grove.'],
+    done: [['nalu', 'Cloud-walker. The forest is sick. The Syndicate poured poison into the Spore Grove.'],
       ['nalu', 'The hive there grew a queen, huge and angry. Her spores are killing my people.'],
       ['nalu', 'Bring me five spore sacs from the hive creatures. I can brew a cure from them.']] },
   { type: 'collect', item: 'Spore Sac', icon: '🟡', count: 4, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 1, text: 'Collect spore sacs from hive drones and sporelings',
@@ -187,7 +187,7 @@ const SIDE_QUESTS = [
     waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
     finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
   { id: 'kiri_hunt', npc: 'kiri', title: 'The Great Hunt', types: ['panther', 'lizardman'], count: 5, planet: 'verdant', reward: { gold: 350, weapon: 'plasma_katana' },
-    offer: [['kiri', 'The poison drove the panthers and lizardmen mad. Hunt 5 of them with me, sky-walker.']],
+    offer: [['kiri', 'The poison drove the panthers and lizardmen mad. Hunt 5 of them with me, cloud-walker.']],
     waiting: [['kiri', 'The hunt is not over. Panthers and lizardmen, anywhere on Verdant.']],
     finish: [['kiri', 'You hunt like one of us. This blade burns like the sun. It\'s yours.']] },
   { id: 'zara_bounty', npc: 'zara', title: 'Bounty: Sand Raiders', types: ['sand_raider', 'syndicate_thug'], count: 4, planet: 'kesh', flag: 'zara_bounty', reward: { gold: 500, weapon: 'shock_pistol' },

@@ -48,7 +48,7 @@ const G = {
   bonus: {}, // active bonus timers, e.g. { freeze: 4.2 }
   roulette: null,
   kart: null, // js/kart.js
-  shells: [],
+  stones: [],
   nearGarage: false,
   cine: null, // js/cine.js: a camera sequence is playing
   title: false, // the title screen shows the live world
@@ -168,7 +168,7 @@ function loadPlanet(id) {
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
   G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
-  G.kart = null; G.shells = []; G.roulette = null; G.grabbed = null;
+  G.kart = null; G.stones = []; G.roulette = null; G.grabbed = null;
   G.currentZone = null;
   G.trial = null; G.flicker = null; R.sera = null; R.echo = null; R.echoKey = '';
   G.crumbs = []; G.noise = 0; G.partyT = 5; G.nearPlace = null; toggleSneak(false); MAPV.id = '';
@@ -333,7 +333,7 @@ function onKeyPress(k, printed = k) {
   if (G.paused || G.warping) return;
   if (G.kart) {
     if (k === 'e') exitKart();
-    else if (k === ' ') throwShell();
+    else if (k === ' ') throwStone();
     else if (k === 'f') useGadget();
     else if (k === 'c') cycleCamera();
     else if (k === 'h') drinkPotion();
@@ -376,6 +376,7 @@ function togglePause(force) {
   const pause = force === undefined ? !G.paused : force;
   G.paused = pause;
   if (pause) {
+    showQuality();
     const st = G.prog.story;
     setText($('pause-story'), `${chapterOf(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
     challengePicker($('pause-challenge'), G.prog.difficulty, setChallenge);
@@ -753,7 +754,7 @@ function updatePlayer(dt) {
   }
   updateWater(p, zone, dt);
   speed *= 1 - 0.55 * Math.min(1, p.depth / SWIM_DEPTH);
-  if (bonusActive('star')) speed *= 1.35;
+  if (bonusActive('comet')) speed *= 1.35;
   if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
   if (focusing()) speed *= 0.55;
   if (p.dotT > 0) { p.dotT -= dt; p.hp -= p.dotDps * dt; if (p.hp <= 0 && !G.modal) playerDied(); }
@@ -1026,7 +1027,7 @@ function updateShots(dt) {
 function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
   if (p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
-  if (bonusActive('star')) return false;
+  if (bonusActive('comet')) return false;
   dmg = hurtAmount(dmg); // js/challenge.js
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
   if (G.shieldT > 0) {
@@ -1693,7 +1694,7 @@ function update(dt) {
   }
   G.enemies = G.enemies.filter(e => !e.dead);
   updateShots(dt);
-  updateShells(dt);
+  updateStones(dt);
   updateBoxes(dt);
   if (!frozen) {
     updateTelegraphs(edt);
@@ -1711,6 +1712,7 @@ let lastFrame = 0;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
   lastFrame = ts;
+  watchSpeed(ts);
   R.realDt = dt;
   releaseMouse();
   if (G.title || G.flight || G.cine || !G.running || G.paused) sculptNext(7); else if (BODY_QUEUE.length) sculptNext(3);

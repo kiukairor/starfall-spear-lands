@@ -67,6 +67,7 @@ BODIES.shed = { cell: 0.032, hide: 'metal', sculpt(S) {
 function sculptedProp(name, scale = 1) {
   const sc = buildSculpt(name), m = new THREE.Mesh(sc.geometry, sculptMaterial(sc.def.hide));
   m.scale.setScalar(scale); m.castShadow = m.receiveShadow = true;
+  if (sc.geometry.attributes.position.count > 3000) lodFor(m, name, sc.geometry.boundingSphere.radius / 1.6 * scale);
   return m;
 }
 

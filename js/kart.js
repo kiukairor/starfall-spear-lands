@@ -1,9 +1,9 @@
 // Kart mode: drive a hover-kart from an outpost garage (or from a bonus box) to go much faster,
-// ram enemies, drift for a mini-turbo and throw shells (Space). E gets you out.
+// ram enemies, drift for a mini-turbo and throw skip-stones (Space). E gets you out.
 
 const KART = {
   maxSpeed: 560, boostSpeed: 840, accel: 950, brake: 1500, reverse: 230,
-  turn: 2.5, driftTurn: 3.5, ramMin: 220, shellSpeed: 720, maxShells: 5,
+  turn: 2.5, driftTurn: 3.5, ramMin: 220, stoneSpeed: 720, maxStones: 5,
 };
 const GARAGE_OFFSET = { x: -285, y: -165 };
 
@@ -12,15 +12,15 @@ function garagePos() {
   return { x: o.cx + GARAGE_OFFSET.x, y: o.cy + GARAGE_OFFSET.y };
 }
 
-// duration: seconds (Infinity for a garage kart). Garage karts come with three green shells.
+// duration: seconds (Infinity for a garage kart). Garage karts come with three grey skip-stones.
 function startKart(duration = Infinity, fromGarage = false) {
   const p = G.player;
   if (G.grabbed) dropGrabbed();
-  G.kart = { speed: 0, heading: p.angle, t: duration, shells: fromGarage ? ['green', 'green', 'green'] : ['green'], boostT: 0, drift: 0, garage: fromGarage, wheel: 0 };
+  G.kart = { speed: 0, heading: p.angle, t: duration, stones: fromGarage ? ['plain', 'plain', 'plain'] : ['plain'], boostT: 0, drift: 0, garage: fromGarage, wheel: 0 };
   p.atkT = -1;
   burst(p.x, p.y, '#ff4adf', 16, 0.5);
   sfx('engine');
-  toast(`🏎️ W/S to drive, A/D to steer, hold Shift to drift, SPACE throws shells, ${K('e')} gets out`, '#ff8ae8');
+  toast(`🏎️ W/S to drive, A/D to steer, hold Shift to drift, SPACE throws skip-stones, ${K('e')} gets out`, '#ff8ae8');
 }
 
 function exitKart(reason) {
@@ -32,9 +32,9 @@ function exitKart(reason) {
   sfx('ui');
 }
 
-function addShells(color, n) {
+function addStones(color, n) {
   if (!G.kart) return;
-  for (let i = 0; i < n && G.kart.shells.length < KART.maxShells; i++) G.kart.shells.push(color);
+  for (let i = 0; i < n && G.kart.stones.length < KART.maxStones; i++) G.kart.stones.push(color);
 }
 
 function nearestCollider(x, y, r) {
@@ -59,7 +59,7 @@ function updateKart(dt) {
   else k.speed *= Math.pow(0.35, dt);
   const zone = zoneAt(p.x, p.y);
   let max = k.boostT > 0 ? KART.boostSpeed : KART.maxSpeed;
-  if (bonusActive('star')) max *= 1.15;
+  if (bonusActive('comet')) max *= 1.15;
   if (waterDepthAt(p.x, p.y, zone) > 0) max *= 0.85; // it hovers over water, but drags a little
   k.boostT -= dt;
   if (k.boostT > 0) k.speed = Math.max(k.speed, KART.boostSpeed * 0.95);
@@ -125,21 +125,21 @@ function updateKart(dt) {
   }
 }
 
-function throwShell() {
+function throwStone() {
   const k = G.kart, p = G.player;
-  if (!k.shells.length) { toast('No shells: drive through ❓ boxes to get more', '#ff8ae8'); sfx('ui'); return; }
-  const color = k.shells.shift();
-  const speed = KART.shellSpeed + Math.max(0, k.speed);
-  G.shells.push({ x: p.x + Math.cos(k.heading) * 40, y: p.y + Math.sin(k.heading) * 40, vx: Math.cos(k.heading) * speed, vy: Math.sin(k.heading) * speed,
+  if (!k.stones.length) { toast('No skip-stones left: drive through a ribbon crate', '#ff8ae8'); sfx('ui'); return; }
+  const color = k.stones.shift();
+  const speed = KART.stoneSpeed + Math.max(0, k.speed);
+  G.stones.push({ x: p.x + Math.cos(k.heading) * 40, y: p.y + Math.sin(k.heading) * 40, vx: Math.cos(k.heading) * speed, vy: Math.sin(k.heading) * speed,
     color, life: 6, bounces: 3, spin: 0 });
   sfx('launch');
 }
 
-function updateShells(dt) {
-  for (const s of G.shells) {
+function updateStones(dt) {
+  for (const s of G.stones) {
     s.life -= dt;
     s.spin += dt * 14;
-    if (s.color === 'red') {
+    if (s.color === 'hunter') {
       // Home in on the closest enemy in range.
       let best = null, bd = 750;
       for (const e of G.enemies) {
@@ -169,12 +169,12 @@ function updateShells(dt) {
     if (s.x < 10 || s.x > WORLD.width - 10) { s.vx = -s.vx; s.x = clamp(s.x, 10, WORLD.width - 10); bounced = true; }
     if (s.y < 10 || s.y > WORLD.height - 10) { s.vy = -s.vy; s.y = clamp(s.y, 10, WORLD.height - 10); bounced = true; }
     if (bounced) { s.bounces--; burst(s.x, s.y, '#ffffff', 4, 0.3); sfx('hit', 0.4); if (s.bounces < 0) s.life = 0; }
-    if (Math.random() < 0.3) puff(s.x, s.y, s.color === 'red' ? '#ff8a8a' : '#8aff9a', 0.2);
+    if (Math.random() < 0.3) puff(s.x, s.y, s.color === 'hunter' ? '#ffb86a' : '#b8c4cc', 0.2);
     for (const e of G.enemies) {
       if (e.dead || e.spawnT > 0 || dist(s.x, s.y, e.x, e.y) > e.r + 14) continue;
       const sp = Math.hypot(s.vx, s.vy) || 1;
       damageEnemy(e, { damage: Math.round(45 * gadgetPower()), knockback: 650 }, s.vx / sp, s.vy / sp);
-      burst(s.x, s.y, s.color === 'red' ? '#ff3a3a' : '#4aff6a', 18, 0.4);
+      burst(s.x, s.y, s.color === 'hunter' ? '#ffa03a' : '#dfe8f0', 18, 0.4);
       R.rings.push({ x: s.x, y: s.y, r: 0, max: 60, life: 0.3, color: '#ffffff' });
       shakeCamera(6);
       sfx('boom', 0.6);
@@ -182,5 +182,5 @@ function updateShells(dt) {
       break;
     }
   }
-  G.shells = G.shells.filter(s => s.life > 0);
+  G.stones = G.stones.filter(s => s.life > 0);
 }

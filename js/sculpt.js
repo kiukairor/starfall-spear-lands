@@ -97,10 +97,10 @@ function fieldAt(list, x, y, z) {
   return d;
 }
 
-// Turn the shapes into a mesh (naive surface nets on a sparse grid). It pauses regularly (yield), so the work can
-// be spread over many frames.
-function* sculptWork(S) {
-  const P = S.prims, c = S.cell, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+// Turn the shapes into a mesh (naive surface nets on a sparse grid). It pauses regularly (yield), so the work can be spread
+// over many frames. It only uses the functions above and plain numbers: the same code runs in a worker, beside the game.
+function* sculptArrays(P, nb, c, soft, reach) {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const q of P) {
     if (q.cut) continue;
     const r = q.t === 0 ? Math.max(q.e, q.g) : q.t === 1 ? Math.max(q.a, q.c, q.d) : q.t === 2 ? Math.hypot(q.a, q.c, q.d) + q.e : q.t === 3 ? Math.hypot(q.a, q.c) + q.e : q.a + q.c;
@@ -144,8 +144,8 @@ function* sculptWork(S) {
       if (a) idx.push(A, B, C, A, C, D); else idx.push(A, C, B, A, D, C);
     }
   } }
-  const n = pos.length / 3, nor = new Float32Array(n * 3), col = new Float32Array(n * 3), surf = new Float32Array(n * 4), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), h = c * 0.6;
-  const db = new Float32Array(S.bones.length);
+  const n = pos.length / 3, nor = new Int16Array(n * 4), col = new Float32Array(n * 3), surf = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), h = c * 0.6;
+  const db = new Float32Array(nb);
   for (let v = 0; v < n; v++) {
     if (v % 120 === 0) yield;
     let x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
@@ -158,10 +158,10 @@ function* sculptWork(S) {
       if (it === 0) { const d = clamp(fieldAt(L, x, y, z), -c, c); x -= gx * d; y -= gy * d; z -= gz * d; }
     }
     pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
-    nor[v * 3] = gx; nor[v * 3 + 1] = gy; nor[v * 3 + 2] = gz;
+    nor[v * 4] = gx * 32767; nor[v * 4 + 1] = gy * 32767; nor[v * 4 + 2] = gz * 32767;
     // Baked shading in the folds, and worn edges where the surface bends sharply outwards.
     let occ = 0;
-    for (const [s0, w] of [[0.03, 1.1], [0.07, 0.75], [0.14, 0.5]]) { const s = s0 * S.reach; occ += Math.max(0, s - fieldAt(L, x + gx * s, y + gy * s, z + gz * s)) / s * w; }
+    for (const [s0, w] of [[0.03, 1.1], [0.07, 0.75], [0.14, 0.5]]) { const s = s0 * reach; occ += Math.max(0, s - fieldAt(L, x + gx * s, y + gy * s, z + gz * s)) / s * w; }
     const ao = clamp(1 - occ * 0.42, 0.22, 1), e0 = c * 1.6, edge = clamp((fieldAt(L, x - gx * e0, y - gy * e0, z - gz * e0) + e0) / e0 * 1.5 - 0.08, 0, 1);
     // Paint: the nearest shape, with a narrow blend; bones: every near joint, with a wide one.
     let best = 1e9; db.fill(1e9);
@@ -171,24 +171,77 @@ function* sculptWork(S) {
     for (let i = 0; i < 7; i++) look[i] /= wsum || 1;
     const lit = look[5] > 0.05 ? 1 : ao;
     col[v * 3] = look[0] * lit; col[v * 3 + 1] = look[1] * lit; col[v * 3 + 2] = look[2] * lit;
-    surf[v * 4] = look[3]; surf[v * 4 + 1] = look[4]; surf[v * 4 + 2] = look[5]; surf[v * 4 + 3] = edge * look[6];
+    surf[v * 4] = Math.round(clamp(look[3], 0, 1) * 255); surf[v * 4 + 1] = Math.round(clamp(look[4], 0, 1) * 255); surf[v * 4 + 2] = Math.round(clamp(look[5] / 8, 0, 1) * 255); surf[v * 4 + 3] = Math.round(clamp(edge * look[6] / 2, 0, 1) * 255);
     const ws = [];
-    for (let b = 0; b < db.length; b++) { const w = 1 - (db[b] - best) / S.soft; if (w > 0) ws.push([w * w, b]); }
+    for (let b = 0; b < db.length; b++) { const w = 1 - (db[b] - best) / soft; if (w > 0) ws.push([w * w, b]); }
     ws.sort((a, b) => b[0] - a[0]);
     let t = 0; for (let i = 0; i < Math.min(4, ws.length); i++) t += ws[i][0];
-    for (let i = 0; i < Math.min(4, ws.length); i++) { si[v * 4 + i] = ws[i][1]; sw[v * 4 + i] = ws[i][0] / t; }
+    let left = 255; for (let i = Math.min(4, ws.length) - 1; i >= 0; i--) { const w = i ? Math.round(ws[i][0] / t * 255) : left; left -= w; si[v * 4 + i] = ws[i][1]; sw[v * 4 + i] = w; }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('surf', new THREE.BufferAttribute(surf, 4));
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
-  g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-  g.setIndex(idx);
+  return { pos: new Float32Array(pos), nor, col, surf, si, sw, idx: n < 65536 ? new Uint16Array(idx) : new Uint32Array(idx) };
+}
+function sculptGeometry(A) {
+  const g = new THREE.BufferGeometry(), B = (n, a, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, k, norm));
+  B('position', A.pos, 3); B('normal', A.nor, 4, true); B('color', A.col, 3); B('surf', A.surf, 4, true); B('skinIndex', A.si, 4); B('skinWeight', A.sw, 4, true);
+  g.setIndex(new THREE.BufferAttribute(A.idx, 1));
   g.computeBoundingSphere();
   g.boundingSphere.radius *= 1.6;
   return g;
+}
+
+// ---------- Beside the game ----------
+// One or two workers do the sculpting, so new bodies never cost a frame. If the browser does not allow them (or a body is
+// needed at once), the same work happens in the main program. "name~" is the light version of a body, for the distance.
+const SC_WORKERS = { list: null, asked: new Set(), turn: 0 };
+function sculptWorkers() {
+  if (SC_WORKERS.list) return SC_WORKERS.list;
+  SC_WORKERS.list = [];
+  try {
+    const code = `const clamp = ${clamp}; const SC_STEP = ${SC_STEP}; ${primDist} ${primRaw} ${fieldAt} ${sculptArrays}
+      onmessage = e => { const q = e.data, w = sculptArrays(q.P, q.nb, q.c, q.soft, q.reach); let r; do r = w.next(); while (!r.done); const A = r.value; postMessage({ name: q.name, A }, Object.values(A).map(a => a.buffer)); };`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    for (let i = 0; i < ((navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1); i++) {
+      const w = new Worker(url);
+      w.onmessage = e => keepSculpt(e.data.name, e.data.A);
+      w.onerror = () => { SC_WORKERS.list = []; SC_WORKERS.asked.clear(); };
+      SC_WORKERS.list.push(w);
+    }
+  } catch (e) { SC_WORKERS.list = []; }
+  return SC_WORKERS.list;
+}
+const SC_LOW = 2.3; // the light version has blocks this much larger
+function sculptPlan(name) {
+  const def = BODIES[name], S = Object.assign(new Sculpt(def.cell, def.soft), { reach: def.reach || 1 }), rig = def.sculpt(S) || {};
+  return { def, S, rig };
+}
+const SC_PLANS = {}, planOf = name => SC_PLANS[name] || (SC_PLANS[name] = sculptPlan(name));
+function keepSculpt(name, A) {
+  const low = name.endsWith('~'), base = low ? name.slice(0, -1) : name, w = planOf(base);
+  SC_WORKERS.asked.delete(name); delete SC_OPEN[name];
+  if (low) { SC_LIGHT[base] = sculptGeometry(A); return; }
+  if (!SCULPTS[base]) SCULPTS[base] = { geometry: sculptGeometry(A), bones: w.S.bones, rig: w.rig, def: w.def };
+}
+const SC_LIGHT = {}; // light versions by name
+function askSculpt(name) {
+  const W = sculptWorkers(), low = name.endsWith('~'), base = low ? name.slice(0, -1) : name;
+  if (!W.length || !BODIES[base]) return false;
+  if ((low ? SC_LIGHT[base] : SCULPTS[base]) || SC_WORKERS.asked.has(name)) return true;
+  const { S } = planOf(base);
+  SC_WORKERS.asked.add(name);
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0 })), nb: S.bones.length, c: S.cell * (low ? SC_LOW : 1), soft: S.soft, reach: S.reach });
+  return true;
+}
+// Far away the light version is drawn. size: metres of the thing itself.
+const LODS = Object.assign([], { tick: 0 });
+function lodFor(m, name, size) { LODS.push({ m, name, at: 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; }
+function updateLods() {
+  const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
+  if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
+  for (const l of LODS) {
+    const e = l.m.matrixWorld.elements, far = Math.hypot(e[12] - c.x, e[14] - c.z) > l.at * k;
+    if (far && !SC_LIGHT[l.name]) { askSculpt(l.name + '~'); continue; }
+    l.m.geometry = far ? SC_LIGHT[l.name] : l.hi;
+  }
 }
 
 // ---------- Surfaces ----------
@@ -235,7 +288,7 @@ function sculptMaterial(hide, veins = '#000000') {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { veins: v, dis, scT: SC_TIME });
     if (A) Object.assign(sh.uniforms, { scA: A.d, scAn: A.n, scB: B.d, scBn: B.n });
-    sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = surf; vRest = position; vRestN = normal;');
+    sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = surf * vec4(1.0, 1.0, 8.0, 2.0); vRest = position; vRestN = normal;');
     sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 q = vRest; float h = 0.0; roughnessFactor = vSurf.x; metalnessFactor = vSurf.y;
@@ -268,11 +321,11 @@ const SC_OPEN = {};
 function sculptSlice(name, ms) {
   if (SCULPTS[name]) return true;
   let w = SC_OPEN[name];
-  if (!w) { const def = BODIES[name], S = Object.assign(new Sculpt(def.cell, def.soft), { reach: def.reach || 1 }), rig = def.sculpt(S) || {}; w = SC_OPEN[name] = { def, S, rig, run: sculptWork(S) }; }
+  if (!w) { const { S } = planOf(name); w = SC_OPEN[name] = { run: sculptArrays(S.prims, S.bones.length, S.cell, S.soft, S.reach) }; }
   const end = performance.now() + ms;
   do {
     const r = w.run.next();
-    if (r.done) { SCULPTS[name] = { geometry: r.value, bones: w.S.bones, rig: w.rig, def: w.def }; delete SC_OPEN[name]; return true; }
+    if (r.done) { keepSculpt(name, r.value); return true; }
   } while (performance.now() < end);
   return false;
 }
@@ -290,6 +343,7 @@ function makeSculpted(name, o = {}) {
   m.castShadow = true; m.receiveShadow = true;
   if (!sc.inverses) sc.inverses = sc.bones.map(b => new THREE.Matrix4().makeTranslation(-b.p[0], -b.p[1], -b.p[2]));
   body.add(m);
+  if (sc.geometry.attributes.position.count > 2500) lodFor(m, name, (sc.rig.height || 1.8) * s);
   m.bind(new THREE.Skeleton(list, sc.inverses), new THREE.Matrix4());
   const u = root.userData = Object.assign({ kind: 'sculpt', body, bones: B, skin: m, sc, scale: s, height: (sc.rig.height || 1.8) * s, seed: Math.random() * 10, hands: [], t0: null }, { rig: sc.rig });
   if (sc.rig.type === 'biped') setupBiped(u, sc, o);

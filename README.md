@@ -75,7 +75,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 
 **In the kart:** W/S drive, A/D steer, hold Shift while turning to drift (release for a turbo),
-Space throws shells, E gets out.
+Space throws skip-stones, E gets out.
 
 ## Features
 
@@ -91,10 +91,10 @@ Space throws shells, E gets out.
 - **Grab weapons**: press G next to an armed enemy to disarm them. It always works on enemies below half
   health, stunned, frozen in time or facing away. Their weapon hits their own kind 50% harder, wears out
   after a number of hits, and G throws it for a big final hit. Armed enemies sometimes drop their weapon.
-- **Supply cells** in every sector spin a roulette: Time Freeze (everything stops but you), Overdrive
-  (double damage), Star Power (invincible, touching enemies hurts them), Credit Magnet, Full Repair, or a kart.
+- **Ribbon crates** in every sector hold a surprise: Time Freeze (everything stops but you), Overdrive
+  (double damage), Comet (invincible, touching enemies hurts them), Credit Magnet, Full Repair, or a kart.
 - **Kart mode**: drive a hover-kart from any outpost garage (or win one), ram enemies, drift for turbos and
-  throw green (bouncing) and red (homing) shells. Boxes give shells while you drive.
+  throw skip-stones: grey ones bounce, warm ones find their target. Ribbon crates give more while you drive.
 - **Lakes**: wade in at the shore, swim in deep water (no attacks), and watch your air under water.
 - **Sectors**: find every place in a sector to secure it, unlock its terminal and earn credits over time.
   Thieves steal credits and weapons; Syndicate warlords raid your sectors.
@@ -145,7 +145,7 @@ Space throws shells, E gets out.
 | `js/letters.js` | The six apple trees, their pages and the meeting on Haven |
 | `js/portraits.js` | Photographs of the characters for the conversation window |
 | `js/bonus.js` | Supply cells, roulette and timed bonuses |
-| `js/kart.js` | Kart driving, drifting and shells |
+| `js/kart.js` | Kart driving, drifting and skip-stones |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
 | `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the music sequencer |
 | `js/ui.js` | HUD, hotbar, arsenal, dialogue, star map, shop and modals |

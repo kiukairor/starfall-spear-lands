@@ -1,21 +1,21 @@
-// Supply cells: one or more in every sector. Touch one to spin the roulette and win a bonus
-// (Time Freeze, Overdrive, Star Power, ...). While driving a kart, boxes give shells and boosts instead.
+// Ribbon crates: one or more in every sector. Touch one and see what is inside: a bonus for a while
+// (Time Freeze, Overdrive, Comet, ...). While driving a kart they hold skip-stones and boosts instead.
 
 const BONUSES = {
   freeze: { name: 'Time Freeze', icon: '⏱️', color: '#8fd8ff', duration: 6, desc: 'Enemies and their shots stop. You keep moving and fighting.' },
   overdrive: { name: 'Overdrive', icon: '🔥', color: '#ff6a3a', duration: 8, desc: 'Double damage' },
-  star: { name: 'Star Power', icon: '⭐', color: '#ffd23a', duration: 7, desc: 'Invincible and faster. Enemies you touch get hurt.' },
+  comet: { name: 'Comet', icon: '☄️', color: '#9fdcff', duration: 7, desc: 'Invincible and faster. Enemies you touch get hurt.' },
   magnet: { name: 'Credit Magnet', icon: '🧲', color: '#ffd54a', duration: 15, desc: 'Pulls in credits from far away, and they are worth double' },
   repair: { name: 'Full Repair', icon: '✚', color: '#6bff8a', desc: 'Heals you completely' },
   kart: { name: 'Hover-Kart', icon: '🏎️', color: '#ff4adf', duration: 35, desc: 'Drive a hover-kart for 35 seconds' },
-  green_shell: { name: 'Green Shell', icon: '🟢', color: '#4aff6a', kart: true, desc: 'Flies straight and bounces off walls' },
-  red_shell: { name: 'Red Shell', icon: '🔴', color: '#ff3a3a', kart: true, desc: 'Homes in on the nearest enemy' },
-  triple: { name: 'Triple Shells', icon: '🟢🟢🟢', color: '#4aff6a', kart: true, desc: 'Three green shells' },
-  boost: { name: 'Turbo Mushroom', icon: '🍄', color: '#ff8a3a', kart: true, desc: 'A burst of speed' },
+  stone: { name: 'Skip-stone', icon: '🪨', color: '#c8d4dc', kart: true, desc: 'Skips straight ahead and bounces off walls' },
+  warm_stone: { name: 'Warm Stone', icon: '♨️', color: '#ffa03a', kart: true, desc: 'Finds the nearest enemy by itself' },
+  triple: { name: 'Pocketful of Stones', icon: '🪨🪨🪨', color: '#c8d4dc', kart: true, desc: 'Three skip-stones' },
+  boost: { name: 'Tailwind', icon: '💨', color: '#ff8a3a', kart: true, desc: 'A burst of speed' },
 };
 // Weighted pools: one on foot, one in the kart.
-const FOOT_POOL = { freeze: 3, overdrive: 3, star: 2, magnet: 3, repair: 2, kart: 2 };
-const KART_POOL = { green_shell: 4, red_shell: 3, triple: 2, boost: 3, star: 1, freeze: 1 };
+const FOOT_POOL = { freeze: 3, overdrive: 3, comet: 2, magnet: 3, repair: 2, kart: 2 };
+const KART_POOL = { stone: 4, warm_stone: 3, triple: 2, boost: 3, comet: 1, freeze: 1 };
 const BOXES_PER_SECTOR = 1;
 const BOX_RESPAWN = 25;
 
@@ -96,11 +96,11 @@ function grantBonus(id) {
     case 'kart':
       startKart(b.duration);
       break;
-    case 'green_shell': case 'red_shell':
-      addShells(id === 'red_shell' ? 'red' : 'green', 1);
+    case 'stone': case 'warm_stone':
+      addStones(id === 'warm_stone' ? 'hunter' : 'plain', 1);
       break;
     case 'triple':
-      addShells('green', 3);
+      addStones('plain', 3);
       break;
     case 'boost':
       if (G.kart) { G.kart.boostT = 1.6; sfx('dash'); }
@@ -127,19 +127,19 @@ function updateBonusTimers(dt) {
     }
   }
   const p = G.player;
-  // Star Power: enemies you touch are hurt and thrown back.
-  if (bonusActive('star')) {
+  // Comet: enemies you touch are hurt and thrown back.
+  if (bonusActive('comet')) {
     const w = { damage: Math.round(28 * gadgetPower()), knockback: 650 };
     for (const e of G.enemies) {
       if (e.dead || e.spawnT > 0) continue;
-      e.starHitT = (e.starHitT || 0) - dt;
+      e.cometT = (e.cometT || 0) - dt;
       const d = dist(p.x, p.y, e.x, e.y);
-      if (d < e.r + p.r + 8 && e.starHitT <= 0) {
-        e.starHitT = 0.35;
+      if (d < e.r + p.r + 8 && e.cometT <= 0) {
+        e.cometT = 0.35;
         damageEnemy(e, w, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1));
       }
     }
-    if (Math.random() < 0.5) puff(p.x, p.y, `hsl(${(G.time * 600) % 360}, 100%, 60%)`, rand(0.3, 2));
+    if (Math.random() < 0.5) puff(p.x, p.y, Math.random() < 0.3 ? '#ffffff' : '#8fd4ff', rand(0.3, 2));
   }
   if (bonusActive('overdrive') && Math.random() < 0.3) puff(p.x, p.y, '#ff6a3a', rand(0.5, 2));
 }
@@ -152,7 +152,7 @@ function bonusRows() {
   }
   if (G.kart) {
     const k = G.kart;
-    rows.push(['#ff4adf', `🏎️ Kart${k.t < 900 ? ` · ${Math.ceil(k.t)}s` : ''} · ${k.shells.map(s => (s === 'red' ? '🔴' : '🟢')).join('') || 'no shells'} · ${K('e')} to get out`]);
+    rows.push(['#ff4adf', `🏎️ Kart${k.t < 900 ? ` · ${Math.ceil(k.t)}s` : ''} · ${k.stones.map(s => (s === 'hunter' ? '♨️' : '🪨')).join('') || 'no skip-stones'} · ${K('e')} to get out`]);
   }
   return rows;
 }

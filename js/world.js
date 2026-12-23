@@ -449,10 +449,15 @@ function buildTerrain(planet) {
     const c0 = [(q & 1) ? W * 0.75 + 7 : W * 0.25 - 7, (q & 2) ? W * 0.75 + 7 : W * 0.25 - 7];
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c0[0], 3, c0[1]), 80);
     const m = new THREE.Mesh(g, terrainMaterial(use, ROCK_COL[planet.id]));
-    m.receiveShadow = m.castShadow = true;
-    m.customDepthMaterial = TERRAIN_DEPTH;
+    m.receiveShadow = true; m.renderOrder = 1;
     m.userData.terrain = true;
     R.world.add(m);
+  }
+  { // every second point, a little lower, only for the shadow map
+    const g = track(new THREE.BufferGeometry()), ix = [], low = pos.slice(); for (let k = 1; k < low.length; k += 3) low[k] -= 0.05 + (1 - nor.array[k]) * 0.45;
+    for (let j = 0; j + 2 < V; j += 2) for (let i = 0; i + 2 < V; i += 2) { const a = j * V + i, b = a + 2, c = a + 2 * V, d = c + 2; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) - 0 > 0.35 || landD(pos[a * 3], pos[a * 3 + 2]) > -1.5) ix.push(a, c, b, b, c, d); }
+    g.setAttribute('position', new THREE.BufferAttribute(low, 3)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, TERRAIN_DEPTH); m.layers.set(2); m.castShadow = true; m.customDepthMaterial = TERRAIN_DEPTH; m.frustumCulled = false; m.userData.terrain = true; R.world.add(m);
   }
   if (LAND.drop) buildAbyss(planet, W);
   buildCaves(planet);
@@ -486,7 +491,7 @@ function buildMountains(planet, W) {
     dummy.scale.set(sx, sy, s); dummy.rotation.set(0, rnd() * TAU, 0); dummy.updateMatrix();
     im.setMatrixAt(i, dummy.matrix);
   }
-  im.frustumCulled = false;
+  im.frustumCulled = false; im.renderOrder = 1.5;
   R.world.add(im);
 }
 
@@ -501,7 +506,7 @@ function buildAbyss(planet, W) {
         gl_FragColor = vec4(mix(col, fog, 1.0 - exp(-distance(vW, cameraPosition) * 0.012)), 1.0);
         #include <encodings_fragment>
       }` });
-  const lava = new THREE.Mesh(g, m); lava.position.set(W / 2, -4.6, W / 2); lava.frustumCulled = false;
+  const lava = new THREE.Mesh(g, m); lava.position.set(W / 2, -4.6, W / 2); lava.frustumCulled = false; lava.renderOrder = 1.5;
   R.world.add(lava);
 }
 
@@ -613,7 +618,7 @@ function streamDecor() {
   const steep = fl < 0.55; // looking down from above: no view cone
   if (s && Math.hypot(cx - s[0], cz - s[1]) < 1 && (fx * s[2] + fz * s[3]) / (fl * s[4]) > 0.996) return;
   LAND.seenFrom = [cx, cz, fx, fz, fl];
-  const q = isHighGfx() ? 1 : 0.6, cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
+  const q = gfxLevel().far, cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
   for (const d of R.decor) {
     let n = 0;
     const far2 = (d.far * q) ** 2, min2 = d.min * d.min;
@@ -628,14 +633,14 @@ function streamDecor() {
       }
       n++;
     }
-    for (const im of d.ims) { im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    for (const im of d.ims) { im.count = n; im.visible = n > 0; if (!n) continue; im.instanceMatrix.updateRange.count = n * 16; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) { im.instanceColor.updateRange.count = n * 3; im.instanceColor.needsUpdate = true; } }
   }
 }
 
 // ---------- Grass that follows you ----------
 // One square of tufts wraps around the camera; a picture of the land says where grass grows, its colour and height.
 
-const GRASS_TILE = 34;
+const GRASS_TILE = 40;
 function buildGrass() {
   R.grass = null;
   if (!G.zones.some(z => GRASS_THEMES[z.theme] && !z.outpost)) return;
@@ -661,38 +666,60 @@ function buildGrass() {
   const mask = track(new THREE.DataTexture(px, N, N)), ht = track(new THREE.DataTexture(hg, N, N, THREE.RedFormat, THREE.HalfFloatType));
   for (const x of [mask, ht]) { x.magFilter = x.minFilter = THREE.LinearFilter; x.needsUpdate = true; }
   GRASS.uniforms.uMask.value = mask; GRASS.uniforms.uHt.value = ht; GRASS.uniforms.uSpan.value.set(lo, N * S);
-  const count = 20000, im = new THREE.InstancedMesh(track(grassGeometry().clone()), grassMaterial(), count), rnd = seededRandom(4242), ic = new THREE.Color();
-  for (let i = 0; i < count; i++) {
-    const s = 0.55 + rnd() * 0.75;
-    dummy.position.set(rnd() * GRASS_TILE, 0, rnd() * GRASS_TILE); dummy.rotation.set(0, rnd() * TAU, 0); dummy.scale.set(1.2 + s * 0.8, 0.13 + s * 0.3, 1.2 + s * 0.8); dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix); im.setColorAt(i, ic.setScalar(0.82 + rnd() * 0.36));
+  // Tufts sorted into cells of 4 m, so that only the cells in view are sent to the card.
+  const C = GRASS_TILE / GRASS_CELL, per = 280, rnd = seededRandom(4242), tufts = new Float32Array(C * C * per * 4);
+  for (let c = 0; c < C * C; c++) for (let i = 0; i < per; i++) {
+    const s = 0.55 + rnd() * 0.75; tufts.set([((c % C) + rnd()) * GRASS_CELL, (Math.floor(c / C) + rnd()) * GRASS_CELL, rnd() * TAU, s], (c * per + i) * 4);
   }
-  im.receiveShadow = true; im.frustumCulled = false; im.userData.full = count;
-  if (!isHighGfx()) im.count = Math.floor(count * 0.4);
-  R.grass = im;
-  R.world.add(im);
+  const make = (g0, most) => {
+    const g = track(new THREE.InstancedBufferGeometry()), a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
+    for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
+    a.setUsage(THREE.DynamicDrawUsage); g.setIndex(g0.index); g.setAttribute('tuft', a); g.instanceCount = 0;
+    const m = new THREE.Mesh(g, grassMaterial()); m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 0.5; R.world.add(m);
+    return m;
+  };
+  R.grass = { C, per, tufts, near: make(grassGeometry(true), 60 * per), far: make(grassGeometry(false), C * C * per) };
+  GRASS.key = '';
+}
+const GRASS_CELL = 4;
+function streamGrass(bx, bz) {
+  const F = R.grass; if (!F) return;
+  const c = R.camera, e = c.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l, cx = c.position.x, cz = c.position.z, k = GRASS.key;
+  if (k && Math.hypot(bx - k[0], bz - k[1]) < 0.8 && Math.hypot(cx - k[4], cz - k[5]) < 0.8 && fx * k[2] + fz * k[3] > 0.9985) return;
+  GRASS.key = [bx, bz, fx, fz, cx, cz];
+  const L = gfxLevel(), T = GRASS_TILE, H = GRASS_CELL / 2, near = F.near.geometry, far = F.far.geometry, na = near.attributes.tuft, fa = far.attributes.tuft, take = Math.round(F.per * L.grass);
+  const steep = l < 0.55, half = Math.min(1.4, Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) + 0.08), split = (8.5 * L.near) ** 2, most = na.array.length;
+  let n = 0, f = 0;
+  for (let i = 0; i < F.C * F.C; i++) {
+    const x0 = (i % F.C) * GRASS_CELL + H, z0 = Math.floor(i / F.C) * GRASS_CELL + H, ox = Math.floor((bx - x0) / T + 0.5) * T, oz = Math.floor((bz - z0) / T + 0.5) * T;
+    const x = x0 + ox, z = z0 + oz, dx = x - cx, dz = z - cz, r2 = dx * dx + dz * dz, r = Math.sqrt(r2);
+    if (Math.hypot(x - bx, z - bz) > T * 0.45 + 3.7) continue;
+    if (!steep && r > 4.5 && Math.acos(clamp((dx * fx + dz * fz) / r, -1, 1)) > half + Math.asin(Math.min(1, 3.4 / r))) continue;
+    const close = r2 < split && n + take * 4 <= most, out = close ? na.array : fa.array, src = F.tufts;
+    let o = close ? n : f;
+    for (let q = i * F.per * 4, end = q + take * 4; q < end; q += 4) { out[o++] = src[q] + ox; out[o++] = src[q + 1] + oz; out[o++] = src[q + 2]; out[o++] = src[q + 3]; }
+    if (close) n = o; else f = o;
+  }
+  for (const [m, a, v] of [[F.near, na, n], [F.far, fa, f]]) { m.geometry.instanceCount = v / 4; m.visible = v > 0; a.updateRange.count = v; a.needsUpdate = v > 0; }
 }
 const GRASS_VERT = `
-  vec4 mvPosition = vec4(transformed, 1.0);
-  vec2 root = instanceMatrix[3].xz, wr = root + floor((uCam - root) / ${GRASS_TILE.toFixed(1)} + 0.5) * ${GRASS_TILE.toFixed(1)};
+  vec2 wr = tuft.xy; float cs = cos(tuft.z), sn = sin(tuft.z), wide = 1.2 + tuft.w * 0.8;
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
-  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.36).toFixed(1)}, ${(GRASS_TILE * 0.49).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
-  mvPosition = instanceMatrix * mvPosition;
-  mvPosition.xz += wr - root;
-  mvPosition.y *= grow;
-  mvPosition.xz = mix(wr, mvPosition.xz, step(0.01, grow));
+  float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
+  vec3 gw = vec3(wr.x + (transformed.x * cs + transformed.z * sn) * wide, transformed.y * (0.13 + tuft.w * 0.3) * grow, wr.y + (transformed.z * cs - transformed.x * sn) * wide);
+  gw.xz = mix(wr, gw.xz, step(0.01, grow));
   float hh = position.y * position.y * grow;
-  float sway = sin(uTime * 1.7 + mvPosition.x * 0.31 + mvPosition.z * 0.23) * 0.6 + sin(uTime * 3.3 + mvPosition.x * 1.1 + mvPosition.z * 0.7) * 0.25;
-  mvPosition.x += sway * 0.1 * hh * uWind;
-  mvPosition.z += sway * 0.05 * hh * uWind;
-  vec2 away = mvPosition.xz - uPlayer;
+  float sway = sin(uTime * 1.7 + gw.x * 0.31 + gw.z * 0.23) * 0.6 + sin(uTime * 3.3 + gw.x * 1.1 + gw.z * 0.7) * 0.25;
+  gw.x += sway * 0.1 * hh * uWind;
+  gw.z += sway * 0.05 * hh * uWind;
+  vec2 away = gw.xz - uPlayer;
   float dd = length(away), push = (1.0 - smoothstep(0.15, 1.0, dd)) * position.y * 0.32;
-  mvPosition.xz += (away / max(dd, 0.001)) * push;
-  mvPosition.y -= push * 0.45 * grow;
-  mvPosition.y += texture2D(uHt, guv).r + hillY(mvPosition.xz);
-  vColor *= mk.rgb;
-  mvPosition = viewMatrix * mvPosition;
+  gw.xz += (away / max(dd, 0.001)) * push;
+  gw.y -= push * 0.45 * grow;
+  gw.y += texture2D(uHt, guv).r + hillY(gw.xz);
+  vColor *= mk.rgb * (0.82 + 0.36 * fract(tuft.z * 7.13));
+  vec4 mvPosition = viewMatrix * vec4(gw, 1.0);
   gl_Position = projectionMatrix * mvPosition;`;
 
 // ---------- Settlements ----------
@@ -700,10 +727,16 @@ const GRASS_VERT = `
 function buildHouses(planet) {
   const z = outpostOf(planet.id), H = homeOf(planet.id);
   R.hub.rotation.y = H.hub[2];
+  const mats = [], tmpV = new THREE.Vector3();
   for (const [x, y, s, a] of H.houses) {
     const m = sculptedProp('hub_' + planet.id, 4);
-    m.position.set(z.cx / PX + x, 0, z.cy / PX + y); m.scale.multiplyScalar(s); m.rotation.y = a; dressHub(m, planet.id);
-    R.world.add(m);
+    m.position.set(z.cx / PX + x, 0, z.cy / PX + y); m.scale.multiplyScalar(s); m.rotation.y = a;
+    R.world.add(m); m.updateMatrix(); mats.push(m.matrix.clone());
+  }
+  for (const [geometry, material] of hubParts(planet.id)) {
+    const im = new THREE.InstancedMesh(geometry, material, mats.length); im.receiveShadow = !material.isMeshBasicMaterial; im.frustumCulled = false;
+    mats.forEach((q, i) => im.setMatrixAt(i, q.clone().scale(tmpV.setScalar(0.25))));
+    R.world.add(im);
   }
 }
 
@@ -743,11 +776,12 @@ function buildFlock(planet) {
 function updateLand() {
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
-  if (GRASS.uniforms.uCam) {
+  if (R.grass) {
     // The patch leans the way you look, so little of it is behind you.
     const e = R.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, k = G.cine || lookMode() ? 10 : 0;
     const bx = k ? R.camera.position.x : G.player.x / PX, bz = k ? R.camera.position.z : G.player.y / PX;
     GRASS.uniforms.uCam.value.set(bx - e[8] / l * k, bz - e[10] / l * k);
+    streamGrass(bx - e[8] / l * k, bz - e[10] / l * k);
   }
   streamDecor();
   if (R.flock) { // it drifts after you, slowly

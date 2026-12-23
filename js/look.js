@@ -282,7 +282,7 @@ function buildSky() {
   };
   R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
     fragmentShader: SKY_SHADER.fragment, side: THREE.BackSide, depthWrite: false, fog: false }));
-  R.sky.renderOrder = -2;
+  R.sky.renderOrder = 2; // last of the solid things: only where nothing covers it
   R.sky.frustumCulled = false;
   R.scene.add(R.sky);
 }

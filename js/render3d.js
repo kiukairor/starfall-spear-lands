@@ -41,8 +41,8 @@ const dummy = new THREE.Object3D();
 // ---------- Setup ----------
 
 function initRenderer() {
-  R.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: true });
-  R.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  R.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: false, powerPreference: 'high-performance' });
+  R.renderer.debug.checkShaderErrors = !!window.SF_DEBUG; // asking after every program would make the card finish them one by one
   R.renderer.shadowMap.enabled = true;
   R.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Film-like tone mapping and correct colour output: natural colours instead of flat, clipped ones.
@@ -88,7 +88,7 @@ function resizeRenderer() {
   R.renderer.setSize(w, h, false);
   R.camera.aspect = w / h;
   R.camera.updateProjectionMatrix();
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // names and numbers: sharp enough, and half the pixels of a dense screen
   R.overlay.width = w * dpr;
   R.overlay.height = h * dpr;
   R.overlay.style.width = w + 'px';
@@ -107,6 +107,7 @@ function freeWorld(world) {
   const keep = new Set(Object.values(GEO_CACHE)), used = new Set(Object.values(MAT_CACHE));
   for (const d of Object.values(DECOR_DEFS || {})) for (const p of d.parts) { keep.add(p.geometry); used.add(p.material); }
   for (const s of Object.values(SCULPTS)) keep.add(s.geometry);
+  for (const g of Object.values(SC_LIGHT)) keep.add(g);
   for (const s of Object.values(SCENERY.parts || {})) for (const p of s.parts) keep.add(p.geometry);
   world.traverse(o => {
     if (o.isInstancedMesh) o.dispose(); // the per-instance positions
@@ -130,6 +131,7 @@ function buildWorld(planet) {
   for (const c of R.corpses) R.scene.remove(c.v);
   R.corpses = [];
   R.disposables = [];
+  LODS.length = 0;
   R.world = new THREE.Group();
   R.scene.add(R.world);
   R.terminals = {};
@@ -721,7 +723,7 @@ function syncKart(u) {
   R.hero.visible = true;
 }
 
-// Shield bubble, Star Power colours, ARIA.
+// Shield bubble, comet light, ARIA.
 function syncHeroExtras(p) {
   if (!R.shield) {
     R.shield = new THREE.Mesh(sphere(1.25, 20, 14), new THREE.MeshBasicMaterial({ color: '#5ff0ff', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -732,16 +734,16 @@ function syncHeroExtras(p) {
     R.shield.position.set(p.x / PX, 1.0, p.y / PX);
     R.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(G.time * 30) * 0.1 : 0);
   }
-  // Star Power: the hero flickers through rainbow colours.
-  if (!R.starMat) R.starMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const star = bonusActive('star');
-  if (star) R.starMat.color.setHSL((G.time * 2) % 1, 1, 0.6);
-  const starOn = star && Math.floor(G.time * 12) % 2 === 0;
-  if (!!R.hero.userData.starOn !== starOn) {
-    R.hero.userData.starOn = starOn;
+  // Comet: the hero burns blue and white.
+  if (!R.cometMat) R.cometMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const comet = bonusActive('comet');
+  if (comet) R.cometMat.color.setHSL(0.55, 1, 0.72 + 0.2 * Math.sin(G.time * 9));
+  const cometOn = comet && Math.floor(G.time * 12) % 2 === 0;
+  if (!!R.hero.userData.cometOn !== cometOn) {
+    R.hero.userData.cometOn = cometOn;
     R.hero.traverse(o => {
       if (!o.isMesh) return;
-      if (starOn) { o.userData.baseMat = o.userData.baseMat || o.material; o.material = R.starMat; }
+      if (cometOn) { o.userData.baseMat = o.userData.baseMat || o.material; o.material = R.cometMat; }
       else if (o.userData.baseMat) o.material = o.userData.baseMat;
     });
   }
@@ -883,12 +885,12 @@ function syncEntities() {
     v.position.set(b.x / PX, 1.0 + Math.sin(t * 2.5 + b.seed) * 0.15, b.y / PX);
     v.userData.cube.rotation.set(t * 0.7 + b.seed, t * 1.1, 0.3);
   }
-  for (const sh of G.shells) {
+  for (const sh of G.stones) {
     let v = R.views.get(sh);
-    if (!v) { v = makeShellModel(sh.color); R.views.set(sh, v); R.scene.add(v); }
+    if (!v) { v = makeSkipStone(sh.color); R.views.set(sh, v); R.scene.add(v); }
     seen.add(sh);
     v.position.set(sh.x / PX, 0.1, sh.y / PX);
-    v.rotation.y = sh.spin;
+    v.rotation.y = sh.spin; v.position.y = 0.1 + Math.abs(Math.sin(sh.life * 9)) * 0.28; // it skips
   }
   for (const [ent, v] of R.views) {
     if (seen.has(ent)) continue;
@@ -1333,11 +1335,12 @@ function render3d(dt) {
   updateAimPoint();
   updateAtmosphere(dt);
   updateLand();
+  updateLods();
   dimWorld(dt);
   updateEffects(dt);
   syncTells();
   updateFeelGfx(dt);
   updateGfx(dt);
-  renderScene();
+  timeCard(renderScene);
   renderOverlay();
 }
