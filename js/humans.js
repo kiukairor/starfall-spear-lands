@@ -47,7 +47,7 @@ const normBone = n => n.toLowerCase().replace(/^mixamorig/, '').replace(/[^a-z0-
 
 function findBones(root) {
   const byNorm = {};
-  root.traverse(o => { if (o.isBone || o.type === 'Object3D' || o.isObject3D) byNorm[normBone(o.name)] = byNorm[normBone(o.name)] || o; });
+  root.traverse(o => { const k = normBone(o.name), q = byNorm[k]; if (!q || o.isBone && !q.isBone) byNorm[k] = o; }); // a mesh may be called "head" too: the bone wins
   const out = {};
   for (const [id, mixamo, rigify] of HUMAN_BONES) {
     const b = byNorm[normBone(mixamo)] || byNorm[normBone(rigify)];
