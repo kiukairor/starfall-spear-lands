@@ -10,33 +10,36 @@ const CHALLENGE = {
     slots:   [1, 1, 1, 1, 1, 2, 2],                      // how many may attack at the same moment
     breath:  [2.4,  2.2,  2.0,  1.8,  1.6,  1.4,  1.2],  // after a hit, seconds in which nobody starts a new attack
     hp:      [0.6,  0.6,  0.6,  0.65, 0.7,  0.72, 0.75],
+    stand:   [1, 1.5, 1.1, 1, 1, 1, 1],                  // a boss is an event: how much longer it stands
     speed:   [0.82, 0.84, 0.86, 0.88, 0.9,  0.92, 0.94],
     mend:    [9, 9, 9, 8, 8, 7, 7],                      // % of full health a second, once left alone
     mendTo:  [1, 1, 1, 1, 1, 1, 1],
     kit:     [0.25, 0.25, 0.24, 0.22, 0.2, 0.18, 0.18],  // chance that a beaten enemy leaves a medkit
-    mendWait: 2.5, invuln: 1.3, aim: 2.4, lose: [0, 0, 0, 0, 0, 0, 0], kits: 5, wake: 3, autoKit: 0.32, help: 0.16, bossKeeps: 0, raids: 3 },
+    mendWait: 2.5, invuln: 1.3, aim: 2.4, lose: [0, 0, 0, 0, 0, 0, 0], kits: 5, wake: 3, autoKit: 0.32, help: 0.16, bossKeeps: 0, raids: 3, pull: 0.35 },
   explorer: { name: 'Explorer', text: 'A friendly start that asks more of you on every new world.',
     damage:  [0.36, 0.40, 0.42, 0.49, 0.60, 0.72, 0.84],
     tell:    [1.6,  1.5,  1.4,  1.27, 1.16, 1.07, 1.0],
     slots:   [1, 1, 1, 2, 2, 3, 3],
     breath:  [1.7,  1.5,  1.25, 0.95, 0.65, 0.4,  0.2],
     hp:      [0.75, 0.75, 0.82, 0.92, 1.0,  1.06, 1.12],
+    stand:   [1, 2.0, 1.1, 1, 1, 1, 1],
     speed:   [0.88, 0.9,  0.94, 0.97, 1,    1,    1.03],
     mend:    [7, 6, 5.5, 4.5, 3.5, 3, 2.5],
     mendTo:  [1, 1, 1, 0.85, 0.7, 0.6, 0.5],
     kit:     [0.2, 0.18, 0.16, 0.13, 0.11, 0.09, 0.08],
-    mendWait: 4.5, invuln: 0.9, aim: 1.4, lose: [0, 0, 0, 0.05, 0.05, 0.1, 0.1], kits: 3, wake: 2, autoKit: 0, help: 0.1, bossKeeps: 0.1, raids: 2 },
+    mendWait: 4.5, invuln: 0.9, aim: 1.4, lose: [0, 0, 0, 0.05, 0.05, 0.1, 0.1], kits: 3, wake: 2, autoKit: 0, help: 0.1, bossKeeps: 0.1, raids: 2, pull: 0.55 },
   breaker: { name: 'Starbreaker', text: 'Fast, hard and crowded. Enemies read you if you repeat yourself. For people who like to earn it.',
     damage:  [0.75, 0.85, 0.92, 1.0,  1.05, 1.1,  1.15],
     tell:    [1.1,  1.0,  1.0,  1.0,  0.96, 0.93, 0.9],
     slots:   [1, 2, 2, 3, 3, 4, 4],
     breath:  [0.6, 0, 0, 0, 0, 0, 0],
     hp:      [1, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    stand:   [1, 1, 1, 1, 1, 1, 1],
     speed:   [1, 1, 1, 1, 1.03, 1.05, 1.08],
     mend:    [0, 0, 0, 0, 0, 0, 0],
     mendTo:  [0, 0, 0, 0, 0, 0, 0],
     kit:     [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
-    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0 },
+    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0, pull: 1 },
 };
 const CHALLENGE_DEFAULT = 'explorer';
 const challenge = () => G.trial ? CHALLENGE.breaker : CHALLENGE[G.prog && G.prog.difficulty] || CHALLENGE[CHALLENGE_DEFAULT];

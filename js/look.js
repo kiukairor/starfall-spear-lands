@@ -112,6 +112,7 @@ function patchOccluder(material) {
   material.needsUpdate = true;
 }
 function updateOccluder() {
+  LEAF.uLeafNear.value = G.cine || G.title ? 6 : 1.9; // no tree may stand in front of a scene
   const p = R.hero ? R.hero.position : null;
   const size = R.renderer.getDrawingBufferSize(tmpSize);
   OCCLUDE.uHoleRes.value.copy(size);
@@ -123,7 +124,7 @@ function updateOccluder() {
 }
 const tmpSize = new THREE.Vector2();
 
-const LEAF = { uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+const LEAF = { uLeafNear: { value: 1.9 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
 function leafLight(sh) {
   Object.assign(sh.uniforms, LEAF);
   // No two plants are the same green: some older and yellower, some darker, and the crown is lighter on its sunny side.
@@ -132,7 +133,7 @@ function leafLight(sh) {
     #ifdef USE_INSTANCING
       vLeafV = fract(sin(dot(floor(instanceMatrix[3].xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.75 + 0.25 * fract(sin(dot(floor(position * 2.2), vec3(12.9, 78.2, 37.7))) * 437.58);
     #endif`);
-  sh.fragmentShader = 'uniform vec3 uLeafSky, uLeafSun, uLeafDir; varying float vLeafV;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  sh.fragmentShader = 'uniform float uLeafNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir; varying float vLeafV;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     diffuseColor.rgb *= mix(vec3(0.74, 0.86, 0.8), vec3(1.3, 1.08, 0.78), vLeafV);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     { vec3 lv = -normalize(vViewPosition); lv = (vec4(lv, 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
       totalEmissiveRadiance += diffuseColor.rgb * (uLeafSky + uLeafSun * bk) * vec3(1.05, 1.0, 0.7); }`);

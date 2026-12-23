@@ -135,7 +135,7 @@ function startPrologue() {
     { dur: 5.2, fov: 40, cap: 'The Ancients ruled these stars. Then, in a single night, they were gone.',
       at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 6, 7 + e * 2, cz - 8); look.set(cx - 34 + e * 12, 46 - e * 17, cz - 100); } },
     { dur: 5.2, fov: 34, cap: 'They left five Star Keys, and one gate that must never open.',
-      at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 16 - e * 7, 5.4, cz - 14 - e * 5); look.set(W / 2 - 30, 30 - e * 5, cz - 170); } },
+      at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 16 - e * 7, 9.5, cz - 14 - e * 5); look.set(W / 2 - 30, 30 - e * 5, cz - 170); } },
     { dur: 4.6, fov: 52, cap: 'Tonight one of their stars fell on Haven.',
       start: () => { R.fallStar = makeFallingStar(); sfx('fall'); },
       tick: t => {

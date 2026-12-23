@@ -4,7 +4,7 @@
 
 SC_HIDES.skin = { bump: 0.0011, relief: 'h = scN(q * 420.0) * 0.45 + scN(q * vec3(190.0, 260.0, 190.0)) * 0.55;',
   paint: '{ float lum = dot(vColor, vec3(0.333)); diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.0, 0.74, 0.66), diffuseColor.rgb, smoothstep(0.35, 0.8, lum)); } diffuseColor.rgb *= 0.84 + 0.16 * scN(q * 60.0) + 0.1 * scN(q * 240.0); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 0.9, 0.86), scN(q * 34.0 + 5.0)); float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.86, 0.78), rim * 0.5); roughnessFactor = clamp(roughnessFactor + 0.12 * (scN(q * 90.0) - 0.5), 0.3, 1.0);' };
-SC_HIDES.cloth = { bump: 0.0016, relief: 'vec2 wv = vec2(atan(q.x, q.y) * 44.0, q.z * 640.0); float fine = clamp(1.4 - fwidth(wv.y) * 0.9, 0.0, 1.0); h = (sin(wv.x) * 0.25 + sin(wv.y + step(0.0, sin(wv.x)) * 3.14) * 0.3) * fine + scN(q * vec3(70.0, 70.0, 34.0)) * 1.5;',
+SC_HIDES.cloth = { bump: 0.0016, relief: 'vec2 wv = vec2(atan(q.x, q.y) * 44.0, q.z * 640.0); float fine = smoothstep(1.35, 0.45, max(fwidth(wv.x), fwidth(wv.y))); h = (sin(wv.x) * 0.25 + sin(wv.y + step(0.0, sin(wv.x)) * 3.14) * 0.3) * fine + scN(q * vec3(70.0, 70.0, 34.0)) * 1.5;',
   paint: 'diffuseColor.rgb *= 0.74 + 0.26 * scN(q * vec3(60.0, 60.0, 22.0)) + 0.1 * h; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.27, 0.22) * (0.5 + dot(diffuseColor.rgb, vec3(0.7))), 0.3 * smoothstep(0.45, 0.8, scN(q * 17.0 + 3.0))); float fz = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); diffuseColor.rgb += diffuseColor.rgb * fz * 0.35;' };
 
 // A right hand round a bar of radius r along Y. trigger: the first finger lies along a gun's side.
@@ -53,10 +53,9 @@ function sculptSleeve(S, left) {
   cloth('#ffffff');
   S.limb('arm', [0, 0, 0.032], [0, -0.006, 0.23], 0.0385, 0.049, 0.02);
   S.limb('arm', [0, -0.006, 0.23], [0, -0.02, 0.56], 0.049, 0.064, 0.05);
-  for (let i = 0; i < 11; i++) { // cloth gathers in rings that never quite close
+  for (let i = 0; i < 11; i++) { // cloth gathers in folds that never quite close
     const z = 0.065 + i * 0.034 + Math.sin(i * 2.7) * 0.009, a = i * 2.4, rr = 0.040 + z * 0.044;
-    S.limb('arm', [Math.cos(a) * rr * 0.86, Math.sin(a) * rr * 0.86 - z * 0.03, z], [Math.cos(a + 1.35) * rr * 0.9, Math.sin(a + 1.35) * rr * 0.9 - z * 0.03, z + 0.022], 0.0075, 0.0055, 0.02);
-    S.limb('arm', [Math.cos(a + 2.6) * rr * 1.06, Math.sin(a + 2.6) * rr * 1.06 - z * 0.03, z], [Math.cos(a + 3.8) * rr * 1.06, Math.sin(a + 3.8) * rr * 1.06 - z * 0.03, z + 0.018], 0.0022, 0.0018, 0.02, true);
+    S.limb('arm', [Math.cos(a) * rr * 0.86, Math.sin(a) * rr * 0.86 - z * 0.03, z], [Math.cos(a + 1.35) * rr * 0.9, Math.sin(a + 1.35) * rr * 0.9 - z * 0.03, z + 0.022], 0.0088, 0.006, 0.026);
   }
   cloth('#b9bdc6');
   S.hoop('arm', [0, 0, 0.034], 0.036, 0.0062, 0.004, [Math.PI / 2, 0, 0]);

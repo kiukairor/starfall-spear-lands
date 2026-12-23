@@ -126,7 +126,7 @@ function updateHazards(dt) {
       if (h.t > 1.2 && d > h.r - p.r - 14) { const nx = (p.x - h.x) / d, ny = (p.y - h.y) / d; if (G.time > (h.next || 0)) { h.next = G.time + 0.8; hurtPlayer(Math.round(h.e.damage * 0.35), p.x + nx * 30, p.y + ny * 30); } p.x = h.x + nx * (h.r - p.r - 15); p.y = h.y + ny * (h.r - p.r - 15); }
       const bd = dist(h.x, h.y, h.e.x, h.e.y); if (bd > h.r - h.e.r && h.e.buried === undefined) { h.e.x = h.x + (h.e.x - h.x) / bd * (h.r - h.e.r); h.e.y = h.y + (h.e.y - h.y) / bd * (h.r - h.e.r); }
     } else if (h.kind === 'vortex') {
-      if (h.t > 1 && d < h.r && !h.e.dead) { const k = (1 - d / h.r) * 62 + 26, nx = (h.x - p.x) / (d || 1), ny = (h.y - p.y) / (d || 1); if (p.dashT <= 0 && !G.kart) { p.x += (nx * k - ny * k * 0.7) * dt; p.y += (ny * k + nx * k * 0.7) * dt; } if (d < 58 && G.time > (h.next || 0)) { h.next = G.time + 0.8; hurtPlayer(Math.round(h.e.damage * 0.5), h.x, h.y); } }
+      if (h.t > 1 && d < h.r && !h.e.dead) { const k = ((1 - d / h.r) * 62 + 26) * challenge().pull, nx = (h.x - p.x) / (d || 1), ny = (h.y - p.y) / (d || 1); if (p.dashT <= 0 && !G.kart) { p.x += (nx * k - ny * k * 0.7) * dt; p.y += (ny * k + nx * k * 0.7) * dt; } if (d < 58 && G.time > (h.next || 0)) { h.next = G.time + 0.8 / challenge().pull; hurtPlayer(Math.round(h.e.damage * 0.4), h.x, h.y); } }
     }
   }
   G.hazards = G.hazards.filter(h => h.t < h.life);

@@ -923,7 +923,12 @@ function syncEntities() {
     c.t += R.dt;
     v.position.x += c.vx * R.dt; v.position.z += c.vz * R.dt; c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
     v.position.y = c.fly * (1 - k * k) + 0.12 * k; v.rotation.x = -0.35 * k; v.rotation.z = c.side * k * k * 1.35;
-    const d = clamp((c.t - 0.3 * c.big) / (0.95 * c.big), 0, 1);
+    let d = clamp((c.t - 0.3 * c.big) / (0.95 * c.big), 0, 1);
+    if (c.big > 1.2) { // a giant coming down on the camera burns away before it fills the picture
+      const h = v.userData.height || 3, y = hillAt(v.position.x, v.position.z) + v.position.y, a = v.rotation.z, q = v.rotation.y, cp = R.camera.position; let near = 99;
+      for (const f of [0.2, 0.5, 0.85]) { const o = -Math.sin(a) * h * f; near = Math.min(near, Math.hypot(v.position.x + o * Math.cos(q) - cp.x, y + Math.cos(a) * h * f - cp.y, v.position.z - o * Math.sin(q) - cp.z)); }
+      c.near = Math.max(c.near || 0, clamp((h * 0.55 + 1.2 - near) / 1.4, 0, 0.8)); d = Math.max(d, c.near * Math.min(1, c.t * 5));
+    }
     v.userData.rim.dis.value = d * 1.25; v.userData.rim.rimK.value = 0.3;
     if (d > 0) v.userData.skin.castShadow = d < 0.5;
     if (d > 0 && d < 0.9 && R.dt > 0) sparks(v.position.x * PX + rand(-22, 22) * c.big, v.position.z * PX + rand(-22, 22) * c.big, '#ff8a3a', 1, 0.3, 0, 0, 0.35);

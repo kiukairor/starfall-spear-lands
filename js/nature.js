@@ -3,13 +3,13 @@
 // (left or right, near or far) and falls silent in a fight. Everything is made on the spot, no recordings.
 
 const AIR = { // [filter, frequency, sharpness, loudness, speed of the gusts, depth of the gusts]
-  haven_outpost: ['bandpass', 420, 0.7, 0.030, 0.09, 0.4], glacius_base: ['bandpass', 640, 1.8, 0.050, 0.13, 0.7], verdant_camp: ['bandpass', 1500, 0.5, 0.020, 0.07, 0.4], kesh_bazaar: ['bandpass', 760, 0.6, 0.034, 0.11, 0.6], nocturne_refuge: ['bandpass', 240, 1.6, 0.050, 0.06, 0.7], pyra_base: ['lowpass', 170, 0.6, 0.090, 0.05, 0.4],
-  ruins: ['bandpass', 520, 0.7, 0.032, 0.10, 0.5], scrap: ['bandpass', 330, 2.6, 0.060, 0.08, 0.8], forest: ['bandpass', 1900, 0.4, 0.026, 0.08, 0.7],
-  snow: ['bandpass', 780, 2.4, 0.060, 0.15, 0.85], lab: ['lowpass', 120, 1.2, 0.110, 0.30, 0.15], ice: ['bandpass', 1050, 3.2, 0.044, 0.07, 0.9],
-  jungle: ['bandpass', 2600, 0.4, 0.022, 0.06, 0.4], swamp: ['lowpass', 260, 0.7, 0.060, 0.05, 0.4], mushroom: ['bandpass', 300, 3.0, 0.040, 0.04, 0.6],
-  desert: ['bandpass', 1100, 0.8, 0.050, 0.12, 0.9], temple: ['bandpass', 210, 4.0, 0.070, 0.05, 0.6], den: ['lowpass', 140, 1.4, 0.120, 0.40, 0.12],
-  graveyard: ['bandpass', 290, 3.4, 0.070, 0.07, 0.9], hollow: ['bandpass', 520, 4.2, 0.046, 0.05, 0.9], citadel: ['lowpass', 110, 2.0, 0.140, 0.06, 0.5],
-  volcano: ['lowpass', 130, 1.0, 0.130, 0.10, 0.5], dragon: ['bandpass', 380, 1.8, 0.070, 0.09, 0.8], voidgate: ['bandpass', 95, 5.0, 0.180, 0.11, 0.7],
+  haven_outpost: ['bandpass', 420, 0.7, 0.053, 0.09, 0.4], glacius_base: ['bandpass', 640, 1.8, 0.126, 0.13, 0.7], verdant_camp: ['bandpass', 1500, 0.5, 0.022, 0.07, 0.4], kesh_bazaar: ['bandpass', 760, 0.6, 0.048, 0.11, 0.6], nocturne_refuge: ['bandpass', 240, 1.6, 0.141, 0.06, 0.7], pyra_base: ['lowpass', 170, 0.6, 0.127, 0.05, 0.4],
+  ruins: ['bandpass', 520, 0.7, 0.051, 0.10, 0.5], scrap: ['bandpass', 330, 2.6, 0.213, 0.08, 0.8], forest: ['bandpass', 1900, 0.4, 0.046, 0.08, 0.7],
+  snow: ['bandpass', 780, 2.4, 0.268, 0.15, 0.85], lab: ['lowpass', 120, 1.2, 0.155, 0.30, 0.15], ice: ['bandpass', 1050, 3.2, 0.221, 0.07, 0.9],
+  jungle: ['bandpass', 2600, 0.4, 0.028, 0.06, 0.4], swamp: ['lowpass', 260, 0.7, 0.095, 0.05, 0.4], mushroom: ['bandpass', 300, 3.0, 0.179, 0.04, 0.6],
+  desert: ['bandpass', 1100, 0.8, 0.071, 0.12, 0.9], temple: ['bandpass', 210, 4.0, 0.221, 0.05, 0.6], den: ['lowpass', 140, 1.4, 0.107, 0.40, 0.12],
+  graveyard: ['bandpass', 290, 3.4, 0.248, 0.07, 0.9], hollow: ['bandpass', 520, 4.2, 0.326, 0.05, 0.9], citadel: ['lowpass', 110, 2.0, 0.249, 0.06, 0.5],
+  volcano: ['lowpass', 130, 1.0, 0.291, 0.10, 0.5], dragon: ['bandpass', 380, 1.8, 0.351, 0.09, 0.8], voidgate: ['bandpass', 95, 5.0, 0.717, 0.11, 0.7],
 };
 const NATURE = { t: 1, bed: null, id: '' };
 
@@ -63,6 +63,7 @@ const VOICES = {
   graveyard: [['bell', 'gust', 'owl', 'whisper'], ['bell', 'gust', 'owl', 'whisper'], 6], hollow: [['whisper', 'owl', 'creak'], ['whisper', 'owl', 'creak'], 4.6], citadel: [['bell', 'rumble', 'whisper'], ['bell', 'rumble', 'whisper'], 7],
   volcano: [['rumble', 'ember', 'ember', 'bubble'], ['rumble', 'ember', 'ember'], 3], dragon: [['gust', 'rumble', 'ember'], ['gust', 'howl', 'ember'], 4.6], voidgate: [['voidcall', 'whisper', 'rumble'], ['voidcall', 'whisper'], 5],
 };
+const LEVEL = { rumble: 0.5, voidcall: 0.55, cicada: 2.6, whisper: 2.8, gust: 2.0, beep: 1.7, ember: 1.6, creak: 1.6, leaves: 1.3, drip: 1.3 }; // measured, so that no voice stands out of the choir
 const airKey = z => (AIR[z.id] ? z.id : AIR[z.theme] ? z.theme : 'haven_outpost');
 
 function startNature(ctx) {
@@ -88,5 +89,6 @@ function updateNature(dt) {
   }
   if (fight || G.paused || (N.t -= dt) > 0) return;
   const V = VOICES[key], night = isNight() || G.planet.alwaysNight; N.t = V[2] * rnd2(0.45, 1.6);
-  CALLS[pick(V[night ? 1 : 0])](rnd2(0.35, 1), rnd2(-0.85, 0.85));
+  const who = pick(V[night ? 1 : 0]);
+  CALLS[who](rnd2(0.4, 1) * 1.5 * (LEVEL[who] || 1), rnd2(-0.85, 0.85));
 }

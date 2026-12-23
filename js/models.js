@@ -1328,7 +1328,7 @@ function decorPart(geometry, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
       material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
         THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         // Leaves right in front of the eye thin out instead of filling the picture.
-        { float nd = length(vViewPosition); if (nd < 1.9 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.55, 1.9, nd)) discard; }`); leafLight(sh); };
+        { float nd = length(vViewPosition); if (nd < uLeafNear && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.3, 1.0, nd / uLeafNear)) discard; }`); leafLight(sh); };
       material.customProgramCacheKey = () => 'leafcard';
     }
     material = MAT_CACHE[key];

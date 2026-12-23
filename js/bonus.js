@@ -115,7 +115,7 @@ function grantBonus(id) {
 }
 
 function bonusActive(id) { return (G.bonus[id] || 0) > 0; }
-const timeFrozen = () => bonusActive('freeze');
+const timeFrozen = () => bonusActive('freeze') && !G.cine; // scenes are never grey
 
 function updateBonusTimers(dt) {
   for (const id in G.bonus) {

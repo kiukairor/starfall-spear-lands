@@ -1059,7 +1059,7 @@ function hurtPlayer(dmg, fromX, fromY) {
 function makeEnemy(type, zone, x, y, extra = {}) {
   const t = type.boss ? 0 : Math.max(0, zone.tier - 1);
   const nightMul = type.night ? 1.2 : 1;
-  const hp = Math.max(1, Math.round(type.hp * (1 + 0.18 * t) * nightMul * dial('hp', G.prologue ? 0 : zone.tier)));
+  const hp = Math.max(1, Math.round(type.hp * (1 + 0.18 * t) * nightMul * dial('hp', G.prologue ? 0 : zone.tier) * (type.boss ? dial('stand', zone.tier) : 1)));
   return Object.assign({
     type, zone: zone.id, x, y, r: type.radius, hp, maxHp: hp,
     damage: Math.round(type.damage * (1 + 0.12 * t)),

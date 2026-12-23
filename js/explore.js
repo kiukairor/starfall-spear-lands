@@ -4,7 +4,7 @@
 // ---------- Looking around ----------
 
 const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
-const LOOK = { tilt: -0.08, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, aimX: 0, aimY: 0, over: false };
+const LOOK = { tilt: -0.08, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart;
 const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
 const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
@@ -106,14 +106,25 @@ function lookMove(p, busy, dt) {
   return { mx, my };
 }
 
-// The camera sits behind the right shoulder, or in the hero's eyes. It never enters rock: it slides in instead.
-const camOK = (x, y, z) => terrainY(x, z) + 0.22 < y && !blockedNear(x, z, y) && !(R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75);
-function blockedNear(x, z, y) {
+// The camera sits behind a shoulder, or in the hero's eyes. It never enters rock or walls: it slides in, changes shoulder, or
+// looks over the head. Posts and trunks are too thin to matter: it only avoids stopping inside one.
+function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
+  if (terrainY(x, z) + 0.22 >= y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75)) return 2;
   const px = x * PX, py = z * PX, cx = Math.floor(px / COLLIDE_CELL), cy = Math.floor(py / COLLIDE_CELL);
+  let hit = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
-    if ((c.tall || y < hillAt(x, z) + 0.9) && dist(px, py, c.x, c.y) < c.r * (c.r > 60 ? 0.95 : 0.7) + 7) return true;
+    if ((c.tall || y < hillAt(x, z) + 0.9) && dist(px, py, c.x, c.y) < c.r * (c.r > 60 ? 0.95 : 0.7) + 7) { if (c.r > 24) return 2; hit = 1; }
   }
-  return false;
+  return hit;
+}
+function camRay(x, y, z, dx, dy, dz, max) {
+  let thin = 0;
+  for (let s = 0.2; s <= max; s += 0.12) {
+    const h = camHit(x + dx * s, y + dy * s, z + dz * s);
+    if (h === 2) return Math.max(0.15, (thin || s) - 0.28);
+    thin = h ? thin || s : 0;
+  }
+  return thin ? Math.max(0.15, thin - 0.28) : max;
 }
 function lookCamera(dt) {
   const p = G.player, c = R.cam, rd = R.realDt || dt, first = R.cam.mode === 'first', cam = R.camera;
@@ -130,19 +141,32 @@ function lookCamera(dt) {
     px = x + fx * 0.06 - fz * bx; pz = z + fz * 0.06 + fx * bx; py = base + eye + by - dip * 0.75;
   } else {
     // Anchor beside the head, then back along the view until something is in the way.
-    let side = LOOK.side;
-    const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
-    let free = want;
-    for (let s = 0.1; s <= want + 0.25; s += 0.07) if (!camOK(x - fz * s, base + eye, z + fx * s)) { free = Math.max(0, s - 0.3); break; }
-    LOOK.side = side += (Math.min(want, free) - side) * Math.min(1, rd * (free < side ? 20 : 5));
-    const ax = x - fz * side, az = z + fx * side, ay = base + eye + 0.16 - dip * 0.35;
-    let big = 0;
+    let side = LOOK.side, big = 0;
     for (const e of G.enemies) if (!e.dead && (e.type.boss || e.warlord)) big = Math.max(big, 1 - dist(e.x, e.y, p.x, p.y) / 900);
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
-    let dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0), d = dMax;
-    for (let s = 0.2; s <= dMax; s += 0.12) if (!camOK(ax - fx * cp * s, ay - sp * s, az - fz * cp * s)) { d = Math.max(0.15, s - 0.28); break; }
-    LOOK.len = d < LOOK.len ? d + (LOOK.len - d) * Math.pow(1e-9, rd) : LOOK.len + (d - LOOK.len) * Math.min(1, rd * 4);
-    px = ax - fx * cp * LOOK.len; py = ay - sp * LOOK.len; pz = az - fz * cp * LOOK.len;
+    const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
+    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0), ay = base + eye + 0.16 - dip * 0.35;
+    const probe = h => {
+      let free = want;
+      for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }
+      return { free, d: camRay(x - fz * free * h, ay, z + fx * free * h, -fx * cp, -sp, -fz * cp, dMax) };
+    };
+    // The right shoulder, unless a wall leaves no room there and the left one has it.
+    let at = probe(LOOK.hand);
+    LOOK.handT = Math.max(0, LOOK.handT - rd);
+    if (!LOOK.handT) {
+      if (at.d < 1.6 || at.free < want * 0.4) { const o = probe(-LOOK.hand); if (o.d > at.d + 0.6 || (o.free > at.free + 0.25 && o.d > at.d - 0.2)) { LOOK.hand *= -1; LOOK.handT = 0.7; at = o; } }
+      else if (LOOK.hand < 0) { const o = probe(1); if (o.d > dMax - 0.2 && o.free > want - 0.05) { LOOK.hand = 1; LOOK.handT = 0.7; at = o; } }
+    }
+    const goal = at.free * LOOK.hand;
+    LOOK.side = side += (goal - side) * Math.min(1, rd * (at.free < Math.abs(side) ? 16 : 5));
+    const ax = x - fz * side, az = z + fx * side, d = at.d;
+    LOOK.len = d < LOOK.len ? d + (LOOK.len - d) * Math.pow(1e-9, rd) : LOOK.len + (d - LOOK.len) * Math.min(1, rd * 5);
+    // Back against a wall: look over the head instead of through it.
+    let up = clamp((1.45 - LOOK.len) / 0.9, 0, 1) * 0.72;
+    while (up > 0.05 && camHit(ax - fx * cp * LOOK.len, ay + up + 0.1, az - fz * cp * LOOK.len)) up -= 0.12;
+    LOOK.rise += (Math.max(0, up) - LOOK.rise) * Math.min(1, rd * 9);
+    px = ax - fx * cp * LOOK.len; py = ay - sp * LOOK.len + LOOK.rise; pz = az - fz * cp * LOOK.len;
   }
   if (!c.ready) { c.pos.set(px, py, pz); c.ready = true; LOOK.sy = py; }
   LOOK.sy += (py - LOOK.sy) * Math.min(1, rd * 22);
@@ -164,7 +188,7 @@ function lookCamera(dt) {
   if (roll) cam.rotateZ(roll);
   const fov = (first ? 74 : 62) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, rd * 10); cam.updateProjectionMatrix(); }
-  R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62);
+  R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62 || LOOK.rise > 0.45);
 }
 
 // In first person the hero's body steps aside for the hands in js/viewmodel.js.
