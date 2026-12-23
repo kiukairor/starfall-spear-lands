@@ -155,11 +155,14 @@ function sleepBeside(dt, px, pz) {
 // ---------- The last fight ----------
 
 const DG_SAYS = ['ARIA: "Mind your head. Fire, coming in."', 'ARIA: "It is showing off. Let it."', 'ARIA: "Your spear is burning. That is the good kind of burning."'];
+// He says it out loud, once each: what he believes, and what he is afraid of.
+const VOSS_SAYS = [[0.5, 'They will all be back, next time around. That is what you never understood.'], [0.25, 'With the Heart I can ask again. And again. Until the answer is yes.']];
 function helpWithVoss(dt) {
   const e = G.enemies.find(q => q.storyBoss && !q.dead && !q.echo && q.type.id === 'admiral_voss'); if (!e) { DG.boss = null; if (DG.mode === 'pass' || DG.mode === 'drop') return; return; }
   if (DG.boss !== e) { DG.boss = e; DG.at = [0.75, 0.5, 0.25]; DG.said = 0; DG.wait = 0; }
   DG.wait -= dt; if (e.spawnT > 0 || G.cine) return;
-  const k = e.hp / e.maxHp, adds = G.enemies.filter(q => !q.dead && q !== e && q.spawnT <= 0).length;
+  const k = e.hp / e.maxHp, words = VOSS_SAYS[e.vossWords || 0]; if (words && k <= words[0]) { e.vossWords = (e.vossWords || 0) + 1; toast(`Voss: "${words[1]}"`, CHARACTERS.voss.color, 6500); }
+  const adds = G.enemies.filter(q => !q.dead && q !== e && q.spawnT <= 0).length;
   if (DG.mode === 'circle' && (DG.at.length && k <= DG.at[0] || adds >= 2 && DG.wait <= 0)) { DG.at = DG.at.filter(q => q < k); startPass(e); }
 }
 function startPass(e) {
@@ -260,6 +263,6 @@ function dragonGrown(done) {
       at: (t, pos, look) => { const k = easeIO(t); pos.set(px - Math.cos(a) * 3.6 + sx * sg * 2.4, y() + 0.7, pz - Math.sin(a) * 3.6 + sz * sg * 2.4); look.set(gx, y() + 2.4 + k * 3.4, gz); } },
     // Over your head and straight at the Gate.
     { dur: 5.6, fov: 52, title: DRAGON_NAME, cap: 'Four wings, one kiln, and a long memory', start: () => { DG.k = 1.5; dragonClip('fly', false, 0.1); scoreCue('victory', { soft: true }); GV.shine = 1.2; dragonRoar(0.9); }, tick: t => { const k = clamp(t * 1.05, 0, 1), e = 0.26 + 0.74 * k * (0.55 + 0.45 * k), q = t > 0.62 ? (t - 0.62) / 0.38 : 0; DG.x = 95 + e * 15 + q * q * 9; DG.y = 6.2 + e * 13.5; DG.z = 46 - e * 56 + q * q * 8; DG.a = Math.PI - 0.26 - q * 1.15; DG.pitch = -0.2; DG.roll = q * 0.75; dragonClip(t > 0.44 && t < 0.72 ? 'flyact' : 'fly', false, 0.2); },
-      at: (t, pos, look) => { const k = easeIO(t); pos.set(100, terrainY(100, 34) + 2.2 + k * 0.8, 38); look.set(mix(105, 107, k), mix(13, 21, k), -30); } },
+      at: (t, pos, look) => { const k = easeIO(t); pos.set(100, terrainY(100, 34) + 2.2 + k * 0.8, 38); const d = easeIO(clamp((t - 0.06) / 0.42, 0, 1)); look.set(mix(100, mix(105, 107, k), d), mix(62, 20, d), -30); } },
   ], () => { end(); toast('Dex: "Soldier. There is a dragon behind you. ... You know. Good. Carry on."', CHARACTERS.dex.color, 7000); }, { rare: true });
 }

@@ -8,7 +8,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 // rare: a scene worth seeing. Only Enter or Esc leaves it, not a stray click from the fight before.
 function playCine(shots, onDone, { hold = true, skip = true, rare = false } = {}) {
   G.cine = { shots, i: 0, t: 0, onDone, hold, skip, rare, born: performance.now() };
-  document.body.classList.add('cine');
+  document.body.classList.add('cine'); $('hud-banner').classList.remove('show'); // a title does not come back after the film
   hideScreen('hud');
   setText($('cine-skip'), skip ? `${K('enter')} · skip` : '');
   startShot();

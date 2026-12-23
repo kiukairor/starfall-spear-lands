@@ -2,10 +2,11 @@
 // The simulation knows one kind of each ("barrier", "hex_crate", ...) with one footprint; kitKind() says what it looks like here.
 // Haven keeps the plain modern things. At the last camp on Pyra stands something from every age: everybody came.
 
-const KIT_WORLDS = ['verdant', 'kesh', 'nocturne', 'glacius'], KIT_KINDS = new Set(['barrier', 'hex_crate', 'crate', 'barrel', 'neon_lamp', 'antenna']);
+const KIT_WORLDS = ['verdant', 'kesh', 'nocturne', 'glacius'], KIT_KINDS = new Set(['barrier', 'hex_crate', 'crate', 'barrel', 'neon_lamp', 'antenna']), KIT_OWN = { glacius: ['pillar', 'ice_crystal'], pyra: ['pillar'] };
 function kitKind(kind, x = 0, y = 0) {
-  if (!KIT_KINDS.has(kind)) return kind;
-  let w = G.planet && G.planet.id; const n = Math.abs(Math.round(x * 7.3 + y * 3.1));
+  let w = G.planet && G.planet.id;
+  if (!KIT_KINDS.has(kind)) return KIT_OWN[w] && KIT_OWN[w].includes(kind) ? kitDef(kind, w) : kind;
+  const n = Math.abs(Math.round(x * 7.3 + y * 3.1));
   if (w === 'pyra') { if (kind === 'barrier') return kitDef('barrier', 'pyra'); if (kind === 'antenna') return kitDef(kind, 'kesh'); w = [...KIT_WORLDS, 'haven'][n % 5]; }
   return KIT_WORLDS.includes(w) ? kitDef(kind, w) : kind;
 }
@@ -14,14 +15,14 @@ function kitDef(kind, w) {
   if (DECOR_DEFS[name]) return name;
   const draw = KITS[w][kind] || (kind === 'crate' && KITS[w].hex_crate); if (!draw) return kind;
   const parts = []; draw(kitPen(parts), kind === 'crate');
-  DECOR_DEFS[name] = { collide: base.collide, tall: kind === 'antenna', parts: fewerParts(parts) };
+  DECOR_DEFS[name] = { collide: base.collide, tall: !!base.tall && kind !== 'neon_lamp', parts: fewerParts(parts) };
   return name;
 }
 // p(scan, colour, geometry, place): a part with a photographed surface; p.lit: one that shines.
 function kitPen(parts) {
   const M = { wood: ['bark', 0.7, 0.9, 0], stone: ['stone', 1.4, 0.92, 0], clay: ['plaster', 0.9, 0.85, 0], brass: ['paint', 1.2, 0.36, 0.85], iron: ['paint', 0.9, 0.6, 0.6], enamel: ['paint', 1.4, 0.4, 0.05], cloth: ['plaster', 0.5, 0.95, 0] };
   const p = (s, c, g, o = {}) => { const [k, size, roughness, metalness] = M[s], q = decorPart(g, c, o); q.material = scanMaterial(c, k, size, { vertexColors: true, roughness, metalness, side: o.side || THREE.FrontSide }); if (!q.geometry.attributes.color) q.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.geometry.attributes.position.count * 3).fill(1), 3)); parts.push(q); };
-  p.lit = (c, g, o = {}) => parts.push(decorPart(g, c, { ...o, basic: true }));
+  p.push = q => parts.push(q); p.lit = (c, g, o = {}) => parts.push(decorPart(g, c, { ...o, basic: true }));
   return p;
 }
 const kBox = (w, h, d) => new THREE.BoxGeometry(w, h, d), kCyl = (a, b, h, s = 9) => new THREE.CylinderGeometry(a, b, h, s), kRing = (r, t, s = 20) => new THREE.TorusGeometry(r, t, 5, s), kTurn = (pts, s = 14) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), s);
@@ -84,6 +85,15 @@ const KITS = {
     },
   },
   glacius: { // white enamel, brass and warm light: a rich, late age that liked beautiful things
+    pillar(p) { // a public clock column, buried to the knee in snow
+      p('enamel', '#e4e8ea', kTurn([[0.5, 0], [0.5, 0.16], [0.36, 0.3], [0.27, 0.42], [0.25, 1.4], [0.235, 2.5], [0.3, 2.66], [0.42, 2.74], [0.42, 2.84], [0.02, 2.86]], 20)); for (const [y, r] of [[0.44, 0.275], [1.5, 0.255], [2.5, 0.25]]) p('brass', '#c99a52', kRing(r, 0.022, 24), { y, rx: Math.PI / 2 }); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; p('brass', '#c99a52', kCyl(0.011, 0.011, 1.0, 5), { x: Math.cos(a) * 0.253, y: 0.96, z: Math.sin(a) * 0.253 }); }
+      p('brass', '#d8aa60', kTurn([[0.3, 0], [0.34, 0.08], [0.1, 0.3], [0.05, 0.5], [0.07, 0.56], [0.01, 0.66]], 16), { y: 2.84 }); p.lit('#ffdfae', kCyl(0.243, 0.243, 0.1, 20), { y: 2.0 }); p('enamel', '#f6f9fc', lumpy(0.46, 0.22, 77, 3), { y: 2.9, sy: 0.32 }); p('enamel', '#f4f8fc', lumpy(0.8, 0.25, 78, 3), { x: 0.16, y: 0.02, z: 0.1, sy: 0.34 });
+    },
+    ice_crystal(p) { // six-sided ice, dark at the root and white at the tip, with a flaw or two inside
+      const rnd = seededRandom(12), all = []; for (let i = 0; i < 8; i++) { const a = i * 2.4 + rnd(), d = i ? 0.24 + rnd() * 0.3 : 0, h = i ? 0.9 + rnd() * 1.5 : 3.0, r = (i ? 0.13 : 0.3) + rnd() * 0.09, g = new THREE.CylinderGeometry(r * 0.72, r, h, 6, 5), q = g.attributes.position; for (let k = 0; k < q.count; k++) if (q.getY(k) > h * 0.49) { const c = Math.hypot(q.getX(k), q.getZ(k)) < 0.01; q.setY(k, h * 0.5 + (c ? r * 1.6 : q.getX(k) * 0.6)); if (!c) { q.setX(k, q.getX(k) * 0.98); } } all.push(placed(g, Math.cos(a) * d, h * 0.45, Math.sin(a) * d, Math.sin(a) * 0.42 * (i ? 1 : 0.1), 0, -Math.cos(a) * 0.42 * (i ? 1 : 0.1))); }
+      const g = mergeAll(all.map(q => q.index ? q.toNonIndexed() : q)), q = g.attributes.position, col = new Float32Array(q.count * 3), c = new THREE.Color(), lo = new THREE.Color('#2f7fa8'), hi = new THREE.Color('#f2fbff'); g.computeVertexNormals(); for (let k = 0; k < q.count; k++) { const t = clamp(q.getY(k) / 2.6, 0, 1), f = 0.5 + 0.5 * Math.sin(q.getY(k) * 7 + Math.floor(k / 6) * 1.7); c.copy(lo).lerp(hi, clamp(t * 1.05 + f * 0.22, 0, 1)); col.set([c.r, c.g, c.b], k * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = decorPart(g, '#ffffff', { opacity: 0.93, rough: 0.12 }); m.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.14, metalness: 0, envMapIntensity: 1.5, emissive: '#1c5a80', emissiveIntensity: 0.22 }); p.push(m);
+    },
     barrier(p) {
       p('enamel', '#e9ecec', kBox(1.86, 0.16, 0.36), { y: 0.08 }); for (const x of [-0.88, 0.88]) { p('brass', '#c99a52', kCyl(0.055, 0.065, 1.0, 12), { x, y: 0.55 }); p('brass', '#d8aa60', new THREE.SphereGeometry(0.085, 12, 9), { x, y: 1.08 }); } p('brass', '#c99a52', kCyl(0.028, 0.028, 1.72, 8), { y: 0.95, rz: Math.PI / 2 });
       p('enamel', '#7fa9bd', kBox(1.62, 0.62, 0.05), { y: 0.56 }); for (const g of [-1, 1]) for (let i = 0; i < 3; i++) p('brass', '#c99a52', new THREE.TorusGeometry(0.62 - i * 0.17, 0.011, 4, 18, Math.PI), { y: 0.26, z: g * 0.032 }); p('enamel', '#f4f7fa', lumpy(0.2, 0.3, 31), { x: -0.55, y: 0.12, z: 0.24, sx: 1.8, sy: 0.4 });
@@ -99,6 +109,10 @@ const KITS = {
     },
   },
   pyra: { // nobody had built anything yet: stones, set side by side
+    pillar(p) { // basalt, grown in six-sided columns; the fire is still in it
+      for (const [x, z, h, r, a] of [[0, 0, 3.9, 0.36, 0], [0.55, 0.2, 2.7, 0.31, 0.5], [-0.5, 0.3, 2.1, 0.33, 0.2], [0.12, -0.55, 3.1, 0.3, 0.9], [-0.42, -0.36, 1.3, 0.28, 0.4], [0.62, -0.42, 0.8, 0.27, 0.1]]) { p('stone', h > 2.9 ? '#4a3f3e' : '#574a47', new THREE.CylinderGeometry(r * 0.94, r, h, 6), { x, y: h / 2 - 0.1, z, ry: a, rz: x * 0.05, rx: -z * 0.05 }); p('stone', '#6a5a55', new THREE.CylinderGeometry(r * 0.8, r * 0.95, 0.07, 6), { x: x - h * x * 0.05, y: h - 0.08, z: z - h * z * 0.05, ry: a }); }
+      p.lit('#ff6a2a', new THREE.BoxGeometry(0.05, 1.5, 0.05), { x: 0.3, y: 0.7, z: 0.33, rz: 0.06 }); p.lit('#ff8a3a', new THREE.BoxGeometry(0.04, 0.9, 0.04), { x: -0.24, y: 0.45, z: 0.42, rz: -0.08 });
+    },
     barrier(p) { for (let i = 0; i < 6; i++) { const h = [0.72, 1.02, 0.86, 1.1, 0.8, 0.94][i], x = -0.8 + i * 0.32, r = 0.2 + (i % 2) * 0.015; p('clay', i % 2 ? '#5a504e' : '#4c4442', new THREE.CylinderGeometry(r * 0.96, r, h, 6), { x, y: h / 2 - 0.03, z: (i % 2) * 0.06, ry: i * 0.4, rz: ((i * 31 % 7) - 3) * 0.018 }); } },
   },
 };

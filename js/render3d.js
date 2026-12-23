@@ -1071,7 +1071,7 @@ function syncOutposts() {
     R.world.add(R.pylons);
     R.pylonKey = pkey;
   }
-  if (R.pylons) for (const m of R.pylons.children) m.userData.crystal.rotation.y = G.time * 1.5;
+  if (R.pylons) for (const m of R.pylons.children) m.userData.crystal.rotation[m.userData.axis || 'y'] = G.time * (m.userData.axis ? 1.1 : 0.7);
 
   // NPCs idle-breathe and turn towards the hero when close; the one you talk to gestures.
   if (R.npcHv !== HUMANS.version) buildNpcs();
@@ -1174,8 +1174,8 @@ function project(x, y, z) {
 }
 
 function overlayText(c, text, x, y, color, size = 13, display = false) {
-  if (!display) { const b = hudQuestBox(); if (x > b.left - 60 && y > b.top - 150 && y < b.bottom + 40) return; } // never on top of the map or the objective
   c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
+  if (!display) { if (G.dialogue && !G.cine) return; const b = hudQuestBox(), w = c.measureText(text).width / 2; if (x + w > b.left - 10 && y > b.top - 150 && y < b.bottom + 40) return; } // never on top of the map, the objective or a conversation
   c.lineWidth = display ? 4 : 3;
   c.lineJoin = 'round';
   c.strokeStyle = 'rgba(4,8,16,0.62)';
@@ -1213,7 +1213,8 @@ function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
   c.shadowBlur = 12;
   c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.fill();
   c.restore();
-  overlayText(c, label, clamp(sx, 70, W - 70), clamp(sy + (sy > H / 2 ? -22 : 30), 20, H - 10), color, 12);
+  c.font = "600 14px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
+  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 30), 20, H - 10), color, 12);
   return true;
 }
 

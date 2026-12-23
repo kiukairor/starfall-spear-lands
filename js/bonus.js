@@ -30,7 +30,7 @@ function weightedPick(pool) {
 function spawnBoxes() {
   G.boxes = [];
   for (const z of G.zones) {
-    if (z.outpost) continue;
+    if (z.outpost || z.id === 'void_gate' && G.prog && G.prog.story && G.prog.story.step >= STEP.keys) continue; // no presents at the Gate once it matters
     for (let n = 0, made = 0; n < 200 && made < BOXES_PER_SECTOR; n++) {
       const x = rand(z.x0 + 90, z.x0 + ZS - 90), y = rand(z.y0 + 90, z.y0 + ZS - 90);
       if (!walkable(x, y, 60) || blockedAt(x, y, 40) || waterDepthAt(x, y, z) > 0 || dist(x, y, z.cx, z.cy) < 150) continue;
@@ -62,7 +62,7 @@ function updateBoxes(dt) {
     sfx('box');
     startRoulette(G.kart ? KART_POOL : FOOT_POOL);
   }
-  G.boxes = G.boxes.filter(b => b.active || !b.once);
+  if (G.boxes.some(b => !b.active && b.once)) { const calm = G.boxes.calm; G.boxes = G.boxes.filter(b => b.active || !b.once); G.boxes.calm = calm; }
 }
 
 // The roulette spins for a moment like in a kart racer, then lands on a bonus.

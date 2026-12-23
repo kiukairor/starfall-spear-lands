@@ -171,7 +171,7 @@ function initGfx() {
         }
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
-        c += rayCol * texture2D(tRays, uv).r;
+        vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>

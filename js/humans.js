@@ -497,8 +497,10 @@ function makeRealHuman(o, figure) {
     if (o.hat !== 'hood' || figure !== 'man') addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
   }
   if (o.glowEyes) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
-  if (o.cape) {
-    const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, base.sockets.chest.shoulderY * k / s, -0.1, sockets.chest);
+  let cloth = null; const capeY = base.sockets.chest.shoulderY * k / s;
+  if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, capeY, -0.1);
+  else if (o.cape) {
+    const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, capeY, -0.1, sockets.chest);
     cape.frustumCulled = false;
     cape.castShadow = true;
   }
@@ -516,7 +518,7 @@ function makeRealHuman(o, figure) {
     mesh(sphere(0.045, 8, 6), o.accent ? neon(o.accent) : metalMat('#c8ccd0'), 0.1, -0.14, 0.03, sockets.foreL);
   }
   root.userData = {
-    kind: 'human', figure, base, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
+    kind: 'human', figure, base, cloth, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
     hands: [sockets.gripR, sockets.gripL], points: [sockets.pointR, sockets.pointL], elbows: [sockets.foreR, sockets.foreL],
     held: held ? grip : null, gunHeld: held === 'gun', longHeld: held === 'staff' || held === 'spear' ? held : null,
     head, chest: sockets.chest, height: 2.0 * s, scale: s, seed: Math.random() * 10,
@@ -604,6 +606,7 @@ function animateHuman(model, st, time) {
   const q = u.pose;
   u.bones.forEach((b, i) => b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize());
   u.hipsBone.position.copy(u.hips);
+  if (u.cloth) stepCloth(model, u.cloth, dt);
 }
 
 // Speed of a model over the ground (m/s), smoothed, from how far it moved since the last frame.

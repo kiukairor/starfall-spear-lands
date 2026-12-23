@@ -944,7 +944,7 @@ function makeHeroModel(av) {
   return makeHumanoid({
     skin: av.skin, shirt: av.outfit, pants: av.pants, hair: av.hair, hairColor: av.hairColor,
     eyes: av.eyes, hat: av.headgear, hatColor: av.headgearColor || shadeHex(av.outfit, -0.3),
-    beard: av.beard, cape: av.cape && av.cape !== 'none' ? av.cape : null,
+    beard: av.beard, cape: av.cape && av.cape !== 'none' ? av.cape : null, realCape: true,
     accent: av.accent && av.accent !== 'none' ? av.accent : null,
     armor: av.suit === 'armor' ? shadeHex(av.outfit, 0.45) : null,
     bulk: BODY_BULK[av.body] || 1, weapon: 'none',
@@ -1099,19 +1099,6 @@ function makeShipModel(repaired) {
 }
 
 const PYLON_COLORS = { 'ice pylon': '#8fe9ff', 'toxic pump': '#7dff4a', 'sun obelisk': '#ffd23a', 'gate seal': '#c04aff' };
-
-function makePylon(what, active) {
-  const g = new THREE.Group();
-  const col = PYLON_COLORS[what] || '#5ff0ff';
-  mesh(cyl(0.7, 0.9, 0.4, 6), metalMat('#6a6a70'), 0, 0.2, 0, g);
-  mesh(box(0.5, 2.0, 0.5), metalMat('#7a7a80'), 0, 1.3, 0, g);
-  for (const side of [-1, 1]) mesh(box(0.06, 1.6, 0.52), active ? neon(col) : metalMat('#3a3a40'), side * 0.25, 1.3, 0, g);
-  const crystal = mesh(new THREE.OctahedronGeometry(0.45), active ? neon(col) : mat(shadeHex(col, -0.6)), 0, 2.9, 0, g);
-  crystal.scale.y = 1.6;
-  if (active) glow(col, 3, 0, 2.9, 0, g, 0.8);
-  g.userData.crystal = crystal;
-  return g;
-}
 
 // Hover-kart: low chassis, four chunky wheels, neon underglow. userData.wheels spin with speed.
 function makeKartModel(color) {

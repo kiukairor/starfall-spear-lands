@@ -67,11 +67,11 @@ function lumenComes() {
 // Each age as you fly over it: the shape of its land, its colours, its light. sun: from where, and what colour.
 const AGES = {
   pyra: { top: '#2a1a26', hor: '#d0643a', sun: '#ffb27a', dir: [-0.5, 0.2, 0.8], low: '#140c0e', mid: '#2e1c1a', high: '#5a4038', amp: 74, freq: 0.0052, ridge: 1, dune: 0, sea: 0.1, water: '#ff5a14', lava: 1, lights: 0, stars: 0.4, fog: 0.0013 },
-  verdant: { top: '#146078', hor: '#b4cba0', sun: '#ffe0a0', dir: [0.5, 0.3, 0.8], low: '#1c4a20', mid: '#2f7030', high: '#79a840', amp: 52, freq: 0.0062, ridge: 0.15, dune: 0, sea: 0.34, water: '#2c7a7a', lava: 0, lights: 0, stars: 0.15, fog: 0.0008, leaf: 1 },
+  verdant: { top: '#146078', hor: '#b4cba0', sun: '#ffe0a0', dir: [0.5, 0.3, 0.8], low: '#1c4a20', mid: '#2f7030', high: '#79a840', amp: 52, freq: 0.0062, ridge: 0.15, dune: 0, sea: 0.34, water: '#2c7a7a', lava: 0, lights: 0, stars: 0.15, fog: 0.0008, leaf: 0.35 },
   kesh: { top: '#2a6ca0', hor: '#ffb878', sun: '#ffcb8a', dir: [-0.35, 0.24, 0.9], low: '#a86a3a', mid: '#d89a5a', high: '#f0c486', amp: 34, freq: 0.0046, ridge: 0, dune: 1, sea: 0, water: '#3a8a9a', lava: 0, lights: 0, stars: 0.2, fog: 0.0007 },
   nocturne: { top: '#0a0618', hor: '#54408c', sun: '#c4b2ff', dir: [0.4, 0.5, 0.76], low: '#130f22', mid: '#221b38', high: '#3c3260', amp: 50, freq: 0.0064, ridge: 0.5, dune: 0, sea: 0.2, water: '#1a1638', lava: 0, lights: 1, stars: 1, fog: 0.0010 },
   glacius: { top: '#18387e', hor: '#a8c0e6', sun: '#ffc094', dir: [-0.6, 0.18, 0.78], low: '#8fb2d4', mid: '#d4e4f2', high: '#ffffff', amp: 82, freq: 0.0050, ridge: 0.9, dune: 0, sea: 0.22, water: '#6fb4d8', lava: 0, lights: 0.25, stars: 0.4, fog: 0.0007 },
-  haven: { top: '#050a20', hor: '#2c4070', sun: '#a8c4ff', dir: [0.5, 0.5, -0.6], low: '#24483c', mid: '#336450', high: '#4f7f6a', amp: 30, freq: 0.0050, ridge: 0.1, dune: 0, sea: 0.16, water: '#16305a', lava: 0, lights: 0.12, stars: 1.2, fog: 0.0013 },
+  haven: { top: '#120a30', hor: '#5c3f72', sun: '#c8b8ff', dir: [0.5, 0.5, -0.6], low: '#2c5a3c', mid: '#3c7044', high: '#62905a', amp: 34, freq: 0.0050, ridge: 0.1, dune: 0, sea: 0.12, water: '#2a2450', lava: 0, lights: 0, stars: 1.2, fog: 0.0009 }, // the evening of the first film
 };
 const LAND_Y = -58, LAND_BEND = 2600; // the ground lies this far below the ship and curves away with distance
 
@@ -81,7 +81,7 @@ const AGE_HGT = `uniform vec2 off; uniform vec4 shp; uniform float dune, leaf; u
   float hgt(vec2 w) { vec2 q = w * shp.y; float n = fb(q), r = 1.0 - abs(2.0 * fb(q * 0.8 + 9.0) - 1.0); r = pow(clamp(r, 0.0, 1.0), 2.6);
     float d = pow(0.5 + 0.5 * sin(q.y * 9.0 + q.x * 3.0 + 5.0 * n2(q * 1.3)), 1.8);
     float h = mix(n, r, shp.z); h = mix(h, h * 0.6 + d * 0.4, dune); h = max(h - shp.w, 0.0) * shp.x; float near = 1.0 - smoothstep(0.55, 1.0, length(w - flat0.xy) / flat0.z);
-    return mix(h * (0.22 + 0.95 * smoothstep(24.0, 210.0, abs(w.x))), flat0.w + n2(w * 0.05) * 1.6, near) + leaf * step(0.4, h) * (1.0 - near) * (3.4 * n2(w * 0.11) + 1.6 * n2(w * 0.31)); }`;
+    return mix(h * (0.22 + 0.95 * smoothstep(24.0, 210.0, abs(w.x))), flat0.w + n2(w * 0.05) * 0.5, near) + leaf * step(0.4, h) * (1.0 - near) * (3.4 * n2(w * 0.11) + 1.6 * n2(w * 0.31)); }`;
 function makeAgeLand() {
   const nx = 100, nz = 150, g = new THREE.PlaneGeometry(1900, 1700, nx, nz).rotateX(-Math.PI / 2).translate(0, 0, 760), P = g.attributes.position; // finer near the ship
   for (let i = 0; i < P.count; i++) { const x = P.getX(i) / 950, z = (P.getZ(i) + 90) / 1700; P.setX(i, 950 * Math.sign(x) * Math.pow(Math.abs(x), 1.6)); P.setZ(i, -90 + 1700 * Math.pow(clamp(z, 0, 1), 1.45)); }
@@ -138,7 +138,7 @@ function ageMark(id) {
   if (id === 'pyra') { LANDMARKS.volcano(add, rnd); g.position.set(-190, 34, 0); }
   if (id === 'kesh') { LANDMARKS.pyramid(add, rnd); g.position.set(120, -4, 0); g.rotation.y = 0.5; }
   if (id === 'nocturne') { LANDMARKS.citadel(add, rnd); g.position.set(-130, -4, 0); }
-  if (id === 'haven') havenBelow(g, add, rnd);
+  if (id === 'haven') havenBelow(g, rnd);
   if (id === 'verdant') { // a hill with a face, scaffolds, and a nose that is too big
     const st = [], wood = [], S = (x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, k = 0.1) => st.push(placed(sculpt(new THREE.BoxGeometry(w, h, d, 5, 5, 4), k, 0.35, x + y), x, y, z, rx, ry, rz));
     st.push(placed(sculpt(new THREE.SphereGeometry(1, 28, 20), 0.12, 2.2, 4), 0, 4, 0, 0, 0, 0, 62, 20, 44), placed(sculpt(new THREE.SphereGeometry(1, 26, 22), 0.03, 3, 2), 0, 46, 0, 0, 0, 0, 20, 29, 21));
@@ -159,21 +159,59 @@ function ageMark(id) {
   g.visible = false; return g;
 }
 
-// Haven from above, on the night the story began: the farm, the path, the domes, and one small light on the path.
-function havenBelow(g, add, rnd) {
-  const wall = [], roof = [], win = [], crop = [], path = [], tree = [], B = (x, y, z, w, h, d, ry = 0) => placed(new THREE.BoxGeometry(w, h, d), x, y, z, 0, ry);
-  for (const [x, z, r] of [[0, 0, 7], [22, 10, 5.4], [-19, 14, 5], [9, 27, 4.6], [-30, -9, 4.4], [33, -12, 4.8]]) {
-    wall.push(placed(new THREE.CylinderGeometry(r, r * 1.05, r * 0.62, 20), x, r * 0.31, z)); roof.push(placed(new THREE.SphereGeometry(r * 1.06, 22, 9, 0, TAU, 0, Math.PI / 2), x, r * 0.6, z, 0, 0, 0, 1, 0.62, 1));
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r; win.push(placed(new THREE.BoxGeometry(1.5, 1.1, 0.4), x + Math.cos(a) * r * 1.04, r * 0.34, z + Math.sin(a) * r * 1.04, 0, Math.PI / 2 - a)); }
-    glow('#ffb45a', r * 4.4, x, 2.4, z, g, 0.55);
+// Haven from above, on the night the story began: the same houses as down there, the fields, the path with its lamps, and one small light on it.
+function havenBelow(g, rnd) {
+  const lamp = [], head = [], crop = [], path = [], H = homeOf('haven'), town = new THREE.Group(), sc = buildSculpt('hub_haven'), skin = sculptMaterial(sc.def.hide);
+  const pool = (x, z, size, k = 0.5, c = '#ff9a3c') => { const m = new THREE.Mesh(geo('pool', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), geoPool(c, k)); m.position.set(x, 0.35, z); m.scale.setScalar(size); m.frustumCulled = false; town.add(m); };
+  for (const [x, z, s, a] of [[H.hub[0], H.hub[1], 1, H.hub[2]], ...H.houses, [15, 7, 0.6, 2.4], [-19, 9, 0.55, 2]]) {
+    const m = new THREE.Mesh(sc.geometry, skin); m.scale.setScalar(4 * s); m.position.set(x, 0, z); m.rotation.y = a; m.frustumCulled = false; dressHub(m, 'haven'); m.traverse(o => { o.layers.set(0); o.frustumCulled = false; }); town.add(m);
+    pool(x, z, 26 * s, 0.75); glow('#ffb45a', 9 * s, x, 2.2, z + 3.4 * s, town, 0.8);
   }
-  for (const [ox, oz, ry] of [[52, 30, 0.3], [58, -6, 0.3], [-54, 34, -0.2]]) for (let i = 0; i < 9; i++) crop.push(placed(new THREE.BoxGeometry(26, 1.1, 1.5), ox + Math.sin(ry) * (i - 4) * 3.1, 0.5, oz + Math.cos(ry) * (i - 4) * 3.1, 0, ry));
-  let px = -8, pz = -78; for (let i = 0; i < 30; i++) { const a = Math.sin(i * 0.33) * 0.5, nx = px + Math.sin(a) * 4 + 0.35, nz = pz + Math.cos(a) * 3.6; path.push(placed(new THREE.BoxGeometry(3.2, 0.3, 5), (px + nx) / 2, 0.2, (pz + nz) / 2, 0, a)); if (i % 5 === 2) { win.push(placed(new THREE.BoxGeometry(0.5, 0.5, 0.5), nx + 2.6, 2.6, nz)); glow('#ffca80', 6, nx + 2.6, 2.6, nz, g, 0.7); } px = nx; pz = nz; }
-  for (let i = 0; i < 90; i++) { const a = rnd() * TAU, r = 48 + rnd() * 70, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) > 34 && Math.abs(x) < 74 && z > -20 && z < 48 || Math.abs(x) < 12 && z < 0) continue; const s = 2.6 + rnd() * 3; tree.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.25, 1.4, i), x, s * 0.9, z, 0, rnd() * 6, 0, s, s * 1.1, s)); }
-  const land = (l, m) => add(mergeAll(l), m, 0, 0, 0); land(wall, mat('#b8ab94', { rough: 0.9 })); land(roof, mat('#a8512a', { rough: 0.7 })); land(win, neon('#ffc470')); land(crop, mat('#3c7a34', { rough: 1 })); land(path, mat('#8a7a5e', { rough: 1 })); land(tree, mat('#1e4a30', { rough: 1 }));
-  mesh(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 8), mat('#5a7ab8', { rough: 0.8 }), 2.4, 1.5, -26, g); mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.2, 5), mat('#c8b48a'), 3.0, 2.3, -26, g); g.userData.you = glow('#fff0c8', 5, 2.6, 2.4, -26, g, 0.85);
-  const r = new THREE.Group(), was = g.children.length; LANDMARKS.ring((q, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(q, m); o.rotation.y = ry; o.frustumCulled = false; r.add(o); return o; }, rnd); void was; r.position.set(-150, 44, 190); g.add(r);
-  g.position.set(46, 0, 0); g.rotation.y = -0.1; g.scale.setScalar(1.35);
+  const lampAt = (x, z) => { lamp.push(placed(new THREE.CylinderGeometry(0.04, 0.05, 2.2, 5), x, 1.1, z)); head.push(placed(new THREE.BoxGeometry(0.34, 0.34, 0.34), x, 2.3, z)); glow('#ffcf8a', 3.4, x, 2.2, z, town, 0.95); pool(x, z, 9, 0.6, '#ffb060'); };
+  let px = 0, pz = 3; for (let i = 0; i < 26; i++) { const a = Math.sin(i * 0.36) * 0.55, nx = px - Math.sin(a) * 2, nz = pz + Math.cos(a) * 1.9; path.push(placed(new THREE.BoxGeometry(1.5, 0.12, 2.5), (px + nx) / 2, 0.1, (pz + nz) / 2, 0, -a)); if (i % 5 === 1) lampAt(nx + (i % 2 ? 1.4 : -1.4), nz); px = nx; pz = nz; }
+  for (const [ox, oz, ry] of [[25, -8, 0.3], [27, 12, 0.3], [-29, -8, -0.2]]) for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) if (rnd() < 0.93) { const u = (j - 6.5) * 1.05, v = (i - 5) * 1.25, q = 0.42 + rnd() * 0.22; crop.push(placed(new THREE.IcosahedronGeometry(1, 0), ox + u * Math.cos(ry) + v * Math.sin(ry), 0.2, oz - u * Math.sin(ry) + v * Math.cos(ry), rnd(), rnd() * 6, 0, 0.55, q, 0.42)); }
+  const land = (l, m) => { const o = new THREE.Mesh(mergeAll(l), m); o.frustumCulled = false; town.add(o); }; land(lamp, mat('#3a3028', { rough: 0.8 })); land(head, neon('#ffd89a')); land(crop, mat('#4c6a34', { rough: 1 })); land(path, mat('#a08a68', { rough: 1 }));
+  // and there, on the path, somebody with a spear
+  const [yx, yz] = [2.6, 21]; mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), mat('#5a7ab8', { rough: 0.8 }), yx, 0.95, yz, town); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.9, 5), mat('#e8d4a8'), yx + 0.42, 1.45, yz, town); pool(yx, yz, 11, 0.9, '#ffe0b0'); town.userData.you = glow('#fff0c8', 3.2, yx, 1.6, yz, town, 0.95);
+  town.scale.setScalar(3.1); town.position.y = 0.3; town.rotation.y = Math.PI; g.add(town); g.userData.town = town;
+  const r = new THREE.Group(); LANDMARKS.ring((q, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(q, m); o.rotation.y = ry; o.frustumCulled = false; r.add(o); return o; }, rnd); r.position.set(300, 10, 560); r.rotation.set(0.1, 0.5, 0.06); r.scale.setScalar(1.7); g.add(r);
+  g.position.set(40, 0, 0);
+}
+const POOL_MATS = {};
+function geoPool(c, k) { return POOL_MATS[c + k] || (POOL_MATS[c + k] = new THREE.MeshBasicMaterial({ map: glowTexture(), color: c, transparent: true, opacity: k, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); }
+
+// Real trees over the land of an age. They stand still in the world and the shader puts them on the same ground the land shader draws.
+const AGE_TREES = { verdant: ['verdant_trees', { a: 520, b: 460, c: 520 }, 2.1], haven: ['haven_trees', { a: 300, b: 320, c: 280 }, 2.8], glacius: ['pines', { a: 280, b: 280, c: 160 }, 2.2] };
+function ageForest(id, u) {
+  const [key, shapes, size] = AGE_TREES[id], lib = TREE_LIB[key], set = TREE_SETS.find(s => s.glb === key); if (!lib) return null;
+  const m = treeMaterial(lib.material.clone(), set.cold, set.tone), f = m.onBeforeCompile, g = new THREE.Group(), rnd = seededRandom(id.length * 13 + 5), A = AGES[id], q = new THREE.Matrix4();
+  const lit = { uLeafNear: { value: 0.01 }, uLeafSky: { value: new THREE.Color(A.hor).multiplyScalar(id === 'haven' ? 0.1 : 0.3) }, uLeafSun: { value: new THREE.Color(A.sun).multiplyScalar(id === 'haven' ? 0.1 : 0.5) }, uLeafDir: { value: new THREE.Vector3(...A.dir).normalize() } };
+  m.onBeforeCompile = (sh, r) => {
+    f(sh, r); Object.assign(sh.uniforms, lit, { off: u.off, shp: u.shp, dune: u.dune, leaf: u.leaf, flat0: u.flat0, ageFog: u.fog, ageDay: u.day, ageHor: u.hor });
+    sh.vertexShader = AGE_HGT + sh.vertexShader.replace('#include <project_vertex>', `vec2 tp = instanceMatrix[3].xz; float zz = mod(tp.y - off.y, 1400.0) - 70.0; vec2 ww = vec2(tp.x, zz + off.y); float hh = hgt(ww);
+      float grow = smoothstep(0.9, 1.6, hh) * step(0.36, n2(ww * 0.011 + 3.0)) * step(flat0.z * 0.5, length(ww - flat0.xy)); if (length(ww - flat0.xy) < flat0.z) grow *= step(0.45, n2(ww * 0.05));
+      vec4 tq = instanceMatrix * vec4(transformed * grow, 1.0); tq.y += hh - 0.4 + ${LAND_Y.toFixed(1)} - (tp.x * tp.x * 0.35 + zz * zz) / ${(LAND_BEND * 2).toFixed(1)}; tq.z += zz - tp.y; vec4 mvPosition = modelViewMatrix * tq; gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = 'uniform float ageFog, ageDay; uniform vec3 ageHor;\n' + sh.fragmentShader.replace('#include <output_fragment>', `outgoingLight = mix(outgoingLight * mix(0.35, 1.0, ageDay), ageHor * ageDay, 1.0 - exp(-length(vViewPosition) * ageFog * 1.4));
+      #include <output_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'agetree' + key;
+  for (const k in shapes) {
+    const im = new THREE.InstancedMesh(lib[`${set.name}_${k}_1`], m, shapes[k]); im.frustumCulled = false;
+    for (let i = 0; i < shapes[k]; i++) { const s = size * (0.7 + rnd() * 0.7); im.setMatrixAt(i, q.makeRotationY(rnd() * TAU).scale(new THREE.Vector3(s, s, s)).setPosition((rnd() < 0.5 ? -1 : 1) * Math.pow(rnd(), 1.5) * 560, 0, rnd() * 1400)); }
+    g.add(im);
+  }
+  g.visible = false; return g;
+}
+// The great planet over Haven, as you have seen it every evening.
+function havenMoon() {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T: SC_TIME }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vN = normalize(position); vec4 w = modelMatrix * vec4(position, 1.0); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float T; varying vec3 vN, vV; ${HZ_NOISE} void main() { vec3 A = normalize(vec3(0.34, 0.92, 0.1)); float lat = dot(vN, A), w = n2(vec2(atan(vN.x, vN.z) * 3.0, lat * 9.0)); float b = n2(vec2(lat * 11.0 + w * 1.3, 2.0)) * 0.6 + n2(vec2(lat * 27.0 + w * 1.6, 9.0)) * 0.4;
+      vec3 c = mix(vec3(0.42, 0.16, 0.30), vec3(0.92, 0.58, 0.46), smoothstep(0.25, 0.75, b)); float lit = smoothstep(-0.2, 0.9, dot(vN, normalize(vec3(0.75, 0.35, -0.55)))), e = max(dot(vN, vV), 0.0); c = c * (0.05 + 0.8 * lit) + vec3(0.7, 0.4, 0.5) * pow(1.0 - e, 3.0) * lit * 0.5;
+      gl_FragColor = vec4(c, smoothstep(0.0, 0.12, e));
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }` }));
+  m.scale.setScalar(360); m.position.set(-430, 230, 1700); m.renderOrder = -3; m.frustumCulled = false; m.visible = false; return m;
 }
 
 function lastLegs() {
@@ -199,6 +237,8 @@ function openLastFlight(F) {
   const L = F.ageLand = makeAgeLand(), S = F.ageSky = makeAgeSky(L.material.uniforms); L.visible = S.visible = false; F.rel.add(L, S);
   F.hemi = F.scene.children.find(o => o.isHemisphereLight); F.fill = F.scene.children.filter(o => o.isDirectionalLight)[1];
   F.marks = {}; for (const id in AGES) { F.marks[id] = ageMark(id); F.rel.add(F.marks[id]); }
+  F.woods = {}; for (const id in AGE_TREES) { const w = ageForest(id, L.material.uniforms); if (w) { F.woods[id] = w; F.rel.add(w); } }
+  F.moon = havenMoon(); F.rel.add(F.moon);
   F.gate = makeGate(34); F.gate.visible = false; F.rel.add(F.gate); setGate(F.gate, 1, 0, 5);
   F.keys = KEY_COLORS.map(c => { const k = makeStarKey(c); k.visible = false; k.scale.setScalar(3); F.rel.add(k); return k; });
   F.cracks = []; F.scroll = 0; F.ageT = 0; F.white = 0; F.shell = 0;
@@ -210,7 +250,7 @@ function enterAge(F, id, L) {
   const A = AGES[id], u = F.ageLand.material.uniforms; for (const k of ['top', 'hor', 'sun', 'low', 'mid', 'high', 'water']) u[k].value.set(A[k]);
   u.shp.value.set(A.amp, A.freq, A.ridge, A.sea); u.dune.value = A.dune; u.leaf.value = A.leaf || 0; u.lava.value = A.lava; u.lights.value = A.lights; u.fog.value = A.fog; u.town.value.set(0, 1e6, 0);
   F.ageSky.material.uniforms.stars.value = A.stars; F.age = id; F.ageT = 0; F.scroll = PLANETS.findIndex(p => p.id === id) * 5000 + 300; F.ageLand.visible = F.ageSky.visible = true; F.home.visible = F.air.visible = false;
-  for (const k in F.marks) F.marks[k].visible = k === id; F.markZ = id === 'haven' ? 980 : 860;
+  for (const k in F.marks) F.marks[k].visible = k === id; for (const k in F.woods) F.woods[k].visible = k === id; F.moon.visible = id === 'haven'; F.markZ = id === 'haven' ? 980 : 860;
   F.hemi.color.set(A.hor).lerp(FC.set(A.top), 0.35); F.hemi.groundColor.set(A.mid); F.sun.color.set(A.sun); F.sun.intensity = id === 'haven' || id === 'nocturne' ? 1.3 : 3;
   for (const c of F.cracks) F.rel.remove(c.g); F.cracks = [];
   const n = L.k === 'age' ? Math.max(2, crackWidth(id)) : 0; // storyCracks is over by now, but every age had at least two
@@ -244,7 +284,7 @@ function stepLastFlight(F, dt) {
   const run = clamp(1 - F.ageT / 5.5, 0, 1), A = AGES[F.age] || AGES.pyra, ang = run * run * 9, sd = TK.a.set(...A.dir).normalize(), c = Math.cos(ang), sn = Math.sin(ang);
   u.sunD.value.set(sd.x, sd.y * c - sd.z * sn * 0.35, sd.z * c + sd.y * sn * 0.35).normalize(); u.day.value = clamp(0.35 + 0.65 * c + (u.sunD.value.y > 0 ? 0 : -0.2), 0.12, 1); S.spin.value = 0.05 + 0.95 * Math.max(run, L.k === 'home' ? 0.25 : 0); S.turn.value -= dt * (0.02 + run * 0.6); F.sun.position.copy(u.sunD.value).multiplyScalar(400);
   u.off.value.set(0, F.scroll);
-  const mk = F.marks[F.age]; if (mk && F.markZ !== undefined) { const b = mk.userData.base || (mk.userData.base = mk.position.clone()); mk.position.set(b.x, b.y + 4 + LAND_Y - b.x * b.x * 0.35 / (LAND_BEND * 2) - F.markZ * F.markZ / (LAND_BEND * 2), F.markZ + b.z); mk.visible = F.markZ > -160 && L.k !== 'launch'; }
+  const mk = F.marks[F.age]; if (mk && F.markZ !== undefined) { const b = mk.userData.base || (mk.userData.base = mk.position.clone()); mk.position.set(b.x, b.y + 4 + LAND_Y - b.x * b.x * 0.35 / (LAND_BEND * 2) - F.markZ * F.markZ / (LAND_BEND * 2), F.markZ + b.z); mk.rotation.x = clamp(F.markZ, 0, 600) / LAND_BEND; mk.visible = F.markZ > -160 && L.k !== 'launch'; } // lies on the bent ground
   if (mk && F.markZ !== undefined) u.flat0.value.set(mk.position.x, F.scroll + F.markZ, F.age === 'nocturne' ? 90 : 130, 3); else u.flat0.value.set(0, -1e6, 1, 0);
   if (L.k === 'home') { // slow, low, and almost there
     F.halo && F.halo[1].scale.setScalar(24 + 16 * clamp((F.st - 8) / 10, 0, 1));
@@ -392,6 +432,7 @@ function viewChair() { // the man himself, as soon as people can be drawn; bent 
   if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, G.time * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
 }
 function stepEnding() {
+  if (G.planet.id === 'pyra' && G.prog.story.step >= STEP.keys && !G.boxes.calm) { G.boxes = G.boxes.filter(b => b.zone !== 'void_gate'); G.boxes.calm = true; } // no presents in front of the open Gate
   if (G.planet.id !== 'pyra' || !storyOver() || G.prog.found.p_chair) return;
   if (Math.hypot(G.player.x / PX - CHAIR.x, G.player.y / PX - CHAIR.z) < 3.4 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Admiral\'s Chair', 'He sits with the fifth key in both hands and does not look up. On the ground beside him somebody has left an apple.', ''); saveGame(); }
 }

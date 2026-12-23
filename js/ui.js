@@ -2,6 +2,9 @@
 
 const $ = id => document.getElementById(id);
 
+// How hard an area bites, in words.
+const WILD = ['safe', 'quiet', 'rough', 'dangerous', 'very dangerous', 'deadly', 'the edge of the map'];
+
 function showScreen(id) { $(id).classList.remove('hidden'); }
 function hideScreen(id) { $(id).classList.add('hidden'); }
 
@@ -38,6 +41,7 @@ function banner(title, subtitle = '') {
   el.classList.remove('show');
   void el.offsetWidth; // restart the CSS animation
   el.classList.add('show');
+  el.onanimationend = () => el.classList.remove('show');
 }
 
 function hurtFlash() {
@@ -162,7 +166,7 @@ function updateHud() {
   if (z) {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
-    setText($('hud-zone-name'), `${z.name}${z.tier ? ` · Tier ${z.tier}` : ''}`);
+    setText($('hud-zone-name'), `${z.name}${z.tier ? ` · ${WILD[z.tier]}` : ''}`);
     const n = zoneFound(z), all = z.places.length;
     setText($('hud-zone-status'), z.outpost || n >= all ? '' : `${n} of ${all} places found`);
     $('hud-zone-fill').style.width = owned || !all ? '100%' : `${(n / all) * 100}%`;
@@ -473,7 +477,7 @@ function renderArsenal() {
         <div class="shop-card-desc">${w.desc}</div><div class="shop-card-stats">${weaponStats(w)}</div>
         ${stolen ? `<div class="src lock">Stolen! The infiltrator hides in ${ZONE_BY_ID[stolen.zone].name}.</div>` : ''}
         ${w.space ? `<div class="src">${esc(w.from || spaceSource(w.id))}</div>` : `${itemSources(w.id, false).map(sourceHtml).join('')}
-        <div class="src dim">🎲 Can also drop from enemies in tier ${w.tier}+ sectors, or as a kill-count reward.</div>`}</div></div>`;
+        <div class="src dim">🎲 Can also drop from enemies in ${WILD[Math.min(6, w.tier)]} places and worse, or as a kill-count reward.</div>`}</div></div>`;
     }
   } else {
     $('arsenal-hint').textContent = `Use the equipped gadget with ${K('f')}, switch with ${K('t')}.`;
@@ -610,7 +614,7 @@ function renderStarMap() {
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
   $('starmap-info').innerHTML = unlocked
-    ? `<b style="color:${pl.color}">${pl.name}</b> · Danger tier ${Math.min(...tiers)}-${Math.max(...tiers)}${pl.alwaysNight ? ' · Eternal night' : ''}<br>${pl.desc}`
+    ? `<b style="color:${pl.color}">${pl.name}</b> · ${WILD[Math.min(...tiers)]} to ${WILD[Math.max(...tiers)]}${pl.alwaysNight ? ' · Eternal night' : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;

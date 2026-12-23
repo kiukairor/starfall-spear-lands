@@ -106,8 +106,8 @@ body.cine #pause-btn, body.title #pause-btn, body.cine #dialogue { display: none
 #mouse-hint.hidden { display: none; }
 
 #lesson {
-  position: fixed; left: 50%; bottom: 23vh; translate: -50% 0; z-index: 6; pointer-events: none; white-space: nowrap;
-  font-size: 25px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000, 0 0 22px rgba(0, 0, 0, 0.9);
+  position: fixed; left: 50%; bottom: max(23vh, 132px); translate: -50% 0; z-index: 6; pointer-events: none; width: max-content; max-width: 94vw; text-align: center; box-sizing: border-box;
+  font-size: clamp(17px, 2.1vw, 25px); font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000, 0 0 22px rgba(0, 0, 0, 0.9);
   padding: 7px 30px; background: linear-gradient(90deg, transparent, rgba(6, 9, 15, 0.6) 18%, rgba(6, 9, 15, 0.6) 82%, transparent);
 }
 #lesson.show { animation: capin 0.3s ease-out both; }
@@ -553,3 +553,7 @@ body.on-white #cine-skip { opacity: 0; }
 #prism-hud .pr-bar .me { top: -9px; width: 22px; height: 22px; margin-left: -11px; background: #fff; border-color: #2a2622; }
 #prism-hud .pr-count { position: absolute; left: 0; right: 0; top: 26%; text-align: center; font-size: 150px; font-weight: 800; }
 #prism-hud .pr-help { position: absolute; left: 0; right: 0; top: 62px; text-align: center; font-size: 16px; }
+
+/* A conversation takes the lower half of the screen: what lies there steps aside. */
+#hud-left, #hotbar, #hud-messages, #hud-prompt, #lesson { transition: opacity 0.25s; }
+body:has(#dialogue:not(.hidden)) :is(#hud-left, #hotbar, #hud-messages, #hud-prompt, #lesson) { opacity: 0; }

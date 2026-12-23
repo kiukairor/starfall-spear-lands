@@ -376,16 +376,16 @@ function buildWave() {
 // A flock caught in the middle of a turn. When time comes back it finishes the turn and is gone over the hills.
 function buildStoppedBirds() {
   if (!R.flock) return;
-  const g = track(R.flock.geometry.clone()), n = 34, fly = new Float32Array(n * 4), rnd = seededRandom(66), im = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uLake: LAKE_TIME, uC: { value: new THREE.Color('#1d2a3c') }, uFog: { value: R.scene.fog.color } },
+  const g = track(R.flock.geometry.clone()), n = 13, fly = new Float32Array(n * 4), rnd = seededRandom(66), im = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uLake: LAKE_TIME, uC: { value: new THREE.Color('#1d2a3c') }, uFog: { value: R.scene.fog.color } },
     vertexShader: `attribute vec4 fly; uniform vec4 uLake; varying float vD, vS;
       void main() { float t = max(0.0, uLake.y - fly.w * 0.5), go = t * t * 0.9 + t * 1.2, a = fly.x + min(go * 0.22, 2.2), r = fly.y + go * 1.1;
-        float beat = sin(fly.x * 9.0 + fly.w * 40.0 + t * 15.0); vec3 p = position * 1.25; float w = abs(position.x); p.y += (beat * 0.6 * w + 0.1 * w) * 1.25; p.y += p.x * 0.55;
+        float beat = sin(fly.x * 9.0 + fly.w * 40.0 + t * 15.0); vec3 p = position * (0.5 + fly.w * 0.22); float w = abs(position.x); p.y += (beat * 0.6 * w + 0.1 * w) * 0.6; p.y += p.x * 0.55;
         vec2 dir = vec2(-sin(a), cos(a)), right = vec2(dir.y, -dir.x); vec3 c = vec3(${LAKE.x.toFixed(1)} + cos(a) * r, fly.z + go * 0.75, ${LAKE.z.toFixed(1)} + sin(a) * r); c.xz += right * p.x - dir * p.z; c.y += p.y;
         vS = 0.8 + 0.4 * beat * sign(position.x); vec4 mv = viewMatrix * vec4(c, 1.0); vD = length(mv.xyz); gl_Position = projectionMatrix * mv; if (t > 9.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
     fragmentShader: `uniform vec3 uC, uFog; varying float vD, vS; void main() { gl_FragColor = vec4(mix(uC * vS, uFog, 1.0 - exp(-vD * 0.008)), 1.0);
       #include <encodings_fragment>
       }` }), n);
-  for (let i = 0; i < n; i++) { const k = i / n; fly.set([k * 5.4 + rnd() * 0.35, 5.5 + rnd() * 4 + k * 3, 2.6 + k * 7.5 + rnd() * 1.2, rnd()], i * 4); im.setMatrixAt(i, dummy.matrix); }
+  for (let i = 0; i < n; i++) { const k = i / n; fly.set([k * 2.6 + rnd() * 0.5 - 2.7, 10 + rnd() * 9, 5.5 + k * 7 + rnd() * 4.5, rnd()], i * 4); im.setMatrixAt(i, dummy.matrix); }
   g.setAttribute('fly', new THREE.InstancedBufferAttribute(fly, 4)); im.frustumCulled = false; R.world.add(im); R.lakeBirds = im;
 }
 
