@@ -35,18 +35,20 @@ function endCine() {
   for (let i = c.i; i < c.shots.length; i++) if (c.shots[i].end) c.shots[i].end();
   if (c.onDone) c.onDone();
 }
-// A film that comes only once asks before it goes, and does not listen at all at first: that key press was meant for the talk before it.
+// A film that comes only once asks before it goes, and does not listen at all at first: that key press was meant for the talk
+// before it. Its clock is the film that was really on the screen, so keys pressed while the machine was busy do not add up.
 function skipCine() {
-  const c = G.cine, now = performance.now(); if (!c || !c.skip) return;
-  const age = now - c.born, tapping = now - (c.tap || -1e9) < 1200; c.tap = now;
-  if (age < (c.rare ? 2500 : 350) || c.rare && tapping && !c.ask && age < 7000) return; // still tapping through what was said before
-  if (c.rare && !(now - (c.ask || -1e9) < 3000)) { c.ask = now; skipHint(); return; }
-  endCine();
+  const c = G.cine; if (!c || !c.skip) return;
+  if (!c.rare || c.born < 0) { if (performance.now() - c.born > 350) endCine(); return; }
+  const seen = c.seen || 0, tapping = seen - (c.tap ?? -9) < 1.2; c.tap = seen;
+  if (seen < 2.5 || tapping && !c.ask && seen < 7) return;
+  if (!c.ask || seen - c.ask > 3) { c.ask = seen; skipHint(); return; }
+  if (seen - c.ask > 0.2) endCine();
 }
 // Rare films show no line at all but for a few seconds near the start, or when asked. Never on white.
 function skipHint() {
-  const c = G.cine, now = performance.now(), age = now - c.born, asked = c.rare && now - (c.ask || -1e9) < 3000;
-  const on = c.skip && (!c.rare || asked || age > 2500 && age < 6500) && !(+$('cloud').style.opacity > 0.25);
+  const c = G.cine, seen = c.seen || 0, asked = c.rare && c.ask && seen - c.ask < 3;
+  const on = c.skip && (!c.rare || asked || seen > 2.5 && seen < 6.5) && !(+$('cloud').style.opacity > 0.25);
   setText($('cine-skip'), !on ? '' : asked ? `${K('enter')} again · skip` : `${K('enter')} · skip`);
 }
 
@@ -66,7 +68,7 @@ function cineCamera() {
 function updateCine(dt) {
   const c = G.cine;
   if (!c) return;
-  c.t += dt; skipHint();
+  c.t += dt; c.seen = (c.seen || 0) + Math.min(dt, 0.1); skipHint();
   const s = c.shots[c.i];
   if (s.tick) s.tick(Math.min(1, c.t / s.dur), dt);
   if (c.t < s.dur) return;

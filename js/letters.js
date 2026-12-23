@@ -67,7 +67,7 @@ function allPages() {
 function letterTalk(id) {
   if (seraHome()) CHARACTERS.magpie.title = 'Your wingmate';
   if (id !== 'ilo' && id !== 'magpie') return false;
-  if (id === 'magpie' && (!iloHere() || morningNow() && storyFlag('ilo_met'))) { playDialogue([['magpie', 'Sit down, wingmate. I saved you the big bowl.']]); return true; } // she came for the soup
+  if (id === 'magpie' && (!iloHere() || morningNow())) { playDialogue([['magpie', 'Sit down, wingmate. I saved you the big bowl.']]); return true; } // she came for the soup
   const first = !storyFlag('ilo_met');
   if (first) {
     const gift = 'This was the ladder pole of the oldest tree on Calder\'s Rest. We carved our names in it.';
