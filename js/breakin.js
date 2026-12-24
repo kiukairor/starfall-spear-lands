@@ -291,7 +291,7 @@ function outOver() { // the porch: a captain with his back to the Hall, a doctor
 // ---------- Afterwards: only a room of old things ----------
 
 function stepAfter(dt, c) {
-  const h = hallMe(); if (!remarksBusy()) { if (nearTo(HALL.look.spear.x, HALL.look.spear.z, 3)) nOnce('G60'); if (G.player.under && nearTo(88, 32, 3)) nOnce('G64'); if (underWater()) nOnce('G62'); }
+  const h = hallMe(); if (!remarksBusy()) { if (nearTo(HALL.look.spear.x, HALL.look.spear.z, 3)) nOnce('G60'); if (G.player.under && nearTo(88, 32, 3)) nOnce('G64'); if (underWater()) nOnce('G62'); if (nearTo(COLOSSUS.x, COLOSSUS.z, 12)) nOnce('G61'); }
   for (const L of LW.list) if (LW.mode === 'rest' && Math.hypot(L.x - h.x, L.z - h.z) < 2.1 && !G.nearNpc) { G.nearPlace = { kind: 'odd', text: 'speak to the lamplighter', use: () => { L.tilt = 0.3; Voice.stop(); Voice.tell(...NL.G59); } }; break; }
 }
 CHAPTER_TALK.brann = () => { if (!bkOn()) return false; if (BK.step === 'after') { const s = bkC().said || (bkC().said = {}); if (s.B10) return false; s.B10 = 1; playDialogue([NL.B10]); saveGame(); return true; } if (hallNote('brann')) { playDialogue([NL.G27]); return true; } return false; };

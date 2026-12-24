@@ -64,7 +64,7 @@ const LOOKS = {
     real: 1, cloud: ['#17131a', '#5e4a44'], gap: 0.35, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 1.9, haze: '#54433d', smog: '#33292a',
     day: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 },
     night: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 }, skySun: '#2a0f08', ambient: '#767270', below: '#8e5a40',
-    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.18, moonlit: true,
+    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.26, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
     grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', burn: [-70, -112, 0.75], shade: [0.2, 0],
@@ -76,6 +76,12 @@ const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
 // Distance fog that thickens near the ground and glows around the sun. The shared arrays below are handed to
 // every built-in material by reference, so one write per frame reaches all of them.
 // uCloud: how far the clouds have drifted (x, z in metres), how dark their shadow is, how much light falls in flecks through leaves.
+// How much of the sun arrives at a point: shadows of clouds, bands of shade behind far trees, flecks under big ones. In the light of every surface; grass works it out at its corners (js/gfx.js).
+const CLOUD_SHADE = `float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
+      if (uBars.z > 0.0) { // mood: the low sun comes through what stands beyond the shadow map: long bands of shade across the land, upright planes, so houses and people cross them too
+        float a1 = dot(w.xz, vec2(-uBars.y, uBars.x)), t1 = dot(w.xz, uBars.xy), n1 = sin(a1 * 0.34 + 1.2 * sin(t1 * 0.023 + a1 * 0.09)) + 0.55 * sin(a1 * 0.83 + 2.1 + 0.7 * sin(t1 * 0.04)) + 0.3 * sin(a1 * 1.9 + t1 * 0.05); s *= 1.0 - uBars.z * smoothstep(0.12, 0.42 + 0.02 * abs(t1 - uBars.w), n1); }
+      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
+      return s; }`;
 const FOGU = { wash: new Float32Array([0, 0, 0, 0]), cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
 const SUN_BARS = new Float32Array(4); // towards the sun (x, z), how dark, where along it they are sharp (without bars: how much a gleam is held back)
 const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures get an edge of sky light and a little of their own colour, so that they are found at once in the dark (art bible 1.5)
@@ -99,12 +105,9 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   const sun = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
   if (!C.lights_fragment_begin.includes(sun)) throw new Error('light code of three.js has changed');
   C.lights_pars_begin = `uniform vec4 uCloud, uBars;
-    float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
-      if (uBars.z > 0.0) { // mood: the low sun comes through what stands beyond the shadow map: long bands of shade across the land, upright planes, so houses and people cross them too
-        float a1 = dot(w.xz, vec2(-uBars.y, uBars.x)), t1 = dot(w.xz, uBars.xy), n1 = sin(a1 * 0.34 + 1.2 * sin(t1 * 0.023 + a1 * 0.09)) + 0.55 * sin(a1 * 0.83 + 2.1 + 0.7 * sin(t1 * 0.04)) + 0.3 * sin(a1 * 1.9 + t1 * 0.05); s *= 1.0 - uBars.z * smoothstep(0.12, 0.42 + 0.02 * abs(t1 - uBars.w), n1); }
-      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
-      return s; }\n` + C.lights_pars_begin;
-  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifndef NO_CLOUD\n if (uCloud.z + uCloud.w + uBars.z > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
+    float shadeOnce = 1.0; // mood: grass brings its shade along (js/gfx.js)
+    ${CLOUD_SHADE}\n` + C.lights_pars_begin;
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifdef SHADE_ONCE\n directLight.color *= shadeOnce;\n#elif !defined( NO_CLOUD )\n if (uCloud.z + uCloud.w + uBars.z > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
   C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef USE_FOG\n if ( vFig < 0.5 )';
   const put = (chunk, a, b) => { if (!C[chunk].includes(a)) throw new Error('shader code of three.js has changed: ' + chunk); C[chunk] = C[chunk].replace(a, b); };
@@ -426,7 +429,7 @@ function updateLook(dt, px, pz, theme) {
   { const c = R.sun.shadow.camera, n = L.real && L.sunDir[1] < 0.35 ? 16 : 1; if (c.near !== n) { c.near = n; c.far = n > 1 ? 96 : 120; R.sun.shadow.bias = n > 1 ? -0.0007 : -0.0005; c.updateProjectionMatrix(); GFX.shadowDue = true; } } // under a low sun the box of the shadows lies flat and swallowed half a town
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) * (L.real ? MOOD.fill || 1 : 1) + L.night.fill * night;
-  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) * BRIGHT[BRIGHT_AT].fill + 0.7 * MOOD.flash;
+  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) + 0.7 * MOOD.flash;
   // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
   LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), L.real ? 0.12 : 0.4).multiplyScalar((L.real ? 0.55 : 0.85) * F); // bible 1.3: leaves are not lamps
   LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar((L.real ? 0.22 : 0.34) * P * (1 - 0.5 * storm));
