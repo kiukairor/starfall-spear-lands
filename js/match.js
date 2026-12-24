@@ -362,13 +362,13 @@ function mtEvent(M, [name, a, by]) {
     case 'throwin': mtStamp(); toast('The referee throws it back in.', '#c8b0a0', 1800); mtBonk(0.5, P); break;
     case 'golden': banner('The next goal wins'); mtHorn(); break;
     case 'goal': mtScored(M, a, by); break;
-    case 'over': mtHorn(); if (a) { banner('You won!', `${M.score[0]} : ${M.score[1]}`); scoreCue('victory', { soft: true }); mtSorry(0.7); dragonClip('happy', true); } else { banner('The Cinders win', `${M.score[0]} : ${M.score[1]}`); mtCrowd(1); } break;
+    case 'over': mtHorn(); if (a) { banner('You won!', `${M.score[0]} : ${M.score[1]}`); scoreCue('victory', { soft: true }); mtSorry(0.7); dragonClip('happy', true); if (M.cat && BD.mode === 'match') buddyClip('victory', true); } else { banner('The Cinders win', `${M.score[0]} : ${M.score[1]}`); mtCrowd(1); } break;
   }
 }
 function mtScored(M, us, by) {
   const b = M.b, [X, Y] = mtAt(b.x, b.z); MT.net = [us ? 1 : 0, 1]; MT.show = [us, M.score[us ? 0 : 1], 2.6]; shakeCamera(8); mtHorn(); flashLight(X, Y, us ? MT_BLUE : MT_RED, 7); sparks(X, Y, us ? '#8fd4ff' : '#ff9a4a', 36, 1.2, us ? -1 : 1, 0, 1.6); shockwave(X, Y, 0.5);
-  if (us) { banner('Goal!', by === 'dog' ? 'Dracofour, with his head' : /chief|wing|keeper/.test(by) ? 'They did that themselves' : `${M.score[0]} : ${M.score[1]}`); mtS(() => [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.12, i * 0.08, 0, 0.01))); mtSorry(0.5); if (!MT.said.goal) { MT.said.goal = 1; setTimeout(() => { if (matchHere()) mtSays('first'); }, 700); } if (M.dog && by !== 'dog') dragonClip('happy', true); }
-  else { banner('Goal for the Cinders', by === 'me' ? 'That was the wrong goal' : `${M.score[0]} : ${M.score[1]}`); mtCrowd(1); if (M.dog && hasClip('scared')) dragonClip('scared', true); } // he cannot look
+  if (us) { banner('Goal!', by === 'dog' ? 'Dracofour, with his head' : /chief|wing|keeper/.test(by) ? 'They did that themselves' : `${M.score[0]} : ${M.score[1]}`); mtS(() => [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.12, i * 0.08, 0, 0.01))); mtSorry(0.5); if (!MT.said.goal) { MT.said.goal = 1; setTimeout(() => { if (matchHere()) mtSays('first'); }, 700); } if (M.dog && by !== 'dog') dragonClip('happy', true); if (M.cat && BD.mode === 'match') buddyClip('victory', true); }
+  else { banner('Goal for the Cinders', by === 'me' ? 'That was the wrong goal' : `${M.score[0]} : ${M.score[1]}`); mtCrowd(1); if (M.dog && hasClip('scared')) dragonClip('scared', true); if (M.cat && BD.mode === 'match') buddyClip('shake', true); } // he cannot look
 }
 
 // ---------- Every picture ----------
