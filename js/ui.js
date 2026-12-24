@@ -21,7 +21,7 @@ const titleText = t => calmText(t).replace(/\.$/, '');
 
 // Short notes wait in line, one is shown at a time. A spoken line ("ARIA: ...") has right of way, and what has waited too long is forgotten.
 const UI_ODD = {}, NOTE = { list: [], now: null, t: 0, hush: 0, WAIT: 9000 };
-const SPOKEN = /^([A-Z][\w.' -]{1,22}): /;
+const SPOKEN = /^(?!New |Side |Parking|Objective|Graphics|Gadget|Difficulty|Numbers|Brightness|Vending)(?![^:]*(?:recharging: |: done))([A-Z][\w.' -]{1,22}): /; // a person speaks; "New weapon: ..." is a note
 function toast(text, color = '#fff', ms = 4000, thought = false) {
   const coins = /^\+(\d+) credits$/.exec(text); if (coins) { creditsShown(); return; } // the number itself says it
   const spoken = SPOKEN.test(text) || thought && ms >= 5000, now = performance.now(), n = { text: spoken ? text : calmText(text), color, ms, thought, spoken, at: now };
