@@ -46,11 +46,11 @@ function raxaActs(e, dt) {
     if (A.hit && A.ram > 4.6) { A.ram = 0; T.at = [T.at[0], 83.6]; e.invuln = false; LR.swerve.t = 3.2; LR.swerve.force = 1; keshSay('X4'); }
   }
   if (A.n === 3 && !A.ram && Math.abs(S.tip) > 0.08 && LR.swerve && LR.swerve.horn && !(e.brokenT > 0) && !e.over) { // now it is she who slides
-    e.y += LR.swerve.dir * 3.4 * PX * dt; stopBoss(e, 0.4); if (Math.abs(e.y / PX - S.z) > S.half[1] - 0.95 && A.slipAt !== LR.swerve.dir + LR.swerve.n) { A.slipAt = LR.swerve.dir + LR.swerve.n; e.brokenT = 3.6; stopBoss(e, 3.6); word3('NOW!', e.x, e.y); shakeCamera(8); sfx('impact', 0.6); slowMotion(0.5, 0.35); }
+    e.y += LR.swerve.dir * 3.4 * PX * dt; stopBoss(e, 0.4); if (Math.abs(e.y / PX - S.z) > S.half[1] - 0.95 && A.slipAt !== LR.swerve.dir + LR.swerve.n) { A.slipAt = LR.swerve.dir + LR.swerve.n; e.brokenT = 3.6; stopBoss(e, 3.6); cueNow(e, K(' ')); shakeCamera(8); sfx('impact', 0.6); slowMotion(0.5, 0.35); }
   }
 }
 function truckCrash(A, e) {
-  const S = SMOKE, T = LR.truck, p = G.player; shakeCamera(30); sfx('boom'); sfx('thump'); sfx('crit'); G.hitStop = 0.1; kHiss(1.4, 0.5, 'bandpass', 700, 200, 0, 0, 0.7); for (let i = 0; i < 9; i++) sparks((S.x - 7 + i * 1.8) * PX, (CV.z1 + 0.6) * PX, i % 2 ? '#ffd080' : '#ff9a40', 14, 0.6 + S.h, 0, 1, 1.4); sandPuffs(S.x, CV.z1 + 1, 18, 3, 1, 6); word3('CRUNCH!', S.x * PX, (S.z - 2) * PX);
+  const S = SMOKE, T = LR.truck, p = G.player; shakeCamera(30); sfx('boom'); sfx('thump'); sfx('crit'); G.hitStop = 0.1; kHiss(1.4, 0.5, 'bandpass', 700, 200, 0, 0, 0.7); for (let i = 0; i < 9; i++) sparks((S.x - 7 + i * 1.8) * PX, (CV.z1 + 0.6) * PX, i % 2 ? '#ffd080' : '#ff9a40', 14, 0.6 + S.h, 0, 1, 1.4); sandPuffs(S.x, CV.z1 + 1, 18, 3, 1, 6); hardKnock(S.x * PX, (S.z - 2) * PX, 1, true);
   if (!p.over) p.kby += 260; for (const q of G.enemies) if (!q.dead && q !== e && q.deck === 2 && !q.over) q.kby = 900; const r = T.v.userData.rail; if (r) T.rail = { t: 0 };
 }
 // The far rail comes off, turns over and stays behind on the sand. Called by viewSmoke.
@@ -67,14 +67,14 @@ function stepSteamWheel(A, dt) {
   const w = A.wheel; if (!w || w.dead && w.gone) return; const h = w.hook, need = 3, was = h.n; h.cd -= dt; w.kbx = w.kby = 0; w.stunT = w.burnT = 0; if (w.hp < w.maxHp * (1 - Math.min(h.n, need) / need) - 0.5 || w.dead) { if (h.cd <= 0) { h.n++; h.cd = 0.4; } w.hp = Math.max(1, w.maxHp * (1 - h.n / need)); w.dead = false; }
   if (h.n > was) { sfx('parry', 0.8); shakeCamera(8); A.spin = 14; for (let i = 0; i < 10; i++) cloud(SMOKE.x - 7.6 + rand(-0.4, 0.8), SMOKE.h + rand(0.8, 2), SMOKE.z + rand(-1.6, 1.6), rand(0.8, 1.6), 0.95, 0.93, 0.9, rand(0.7, 1.2), 3); kHiss(0.7, 0.35, 'highpass', 1800, 3600, 0, 0, 0.8); }
   A.spin = (A.spin || 1) * Math.pow(0.2, dt); A.turn = (A.turn || 0) + A.spin * dt; w.turn = A.turn;
-  if (h.n >= need && !A.blown) { A.blown = 1; w.dead = w.gone = true; const e = A.e; for (let i = 0; i < 46; i++) cloud(SMOKE.x - 8.6 + rand(-0.8, 2.4), SMOKE.h + rand(0.8, 3.4), SMOKE.z + rand(-2.4, 2.4), rand(1.6, 3.4), 0.96, 0.94, 0.9, rand(1, 2), 4); sfx('boom'); kHiss(2, 0.6, 'highpass', 1200, 4200, 0, 0, 0.5); shakeCamera(22); word3('PFFFFT!', e.x, e.y); for (const q of A.pots) q.m.removeFromParent(); A.pots = []; G.telegraphs = G.telegraphs.filter(t => t.from !== e);
-    raxaLeaps(e, { x: (SMOKE.x + 1.5) * PX, y: SMOKE.z * PX, h: 0 }, 1.0, 3.4, () => { raxaDown(e); e.brokenT = 4; stopBoss(e, 4); word3('NOW!', e.x, e.y); A.n = 2.5; if (LR.swerve) { LR.swerve.t = 9; LR.swerve.horn = 0; } }); }
+  if (h.n >= need && !A.blown) { A.blown = 1; w.dead = w.gone = true; const e = A.e; for (let i = 0; i < 46; i++) cloud(SMOKE.x - 8.6 + rand(-0.8, 2.4), SMOKE.h + rand(0.8, 3.4), SMOKE.z + rand(-2.4, 2.4), rand(1.6, 3.4), 0.96, 0.94, 0.9, rand(1, 2), 4); sfx('boom'); kHiss(2, 0.6, 'highpass', 1200, 4200, 0, 0, 0.5); shakeCamera(22); for (const q of A.pots) q.m.removeFromParent(); A.pots = []; G.telegraphs = G.telegraphs.filter(t => t.from !== e);
+    raxaLeaps(e, { x: (SMOKE.x + 1.5) * PX, y: SMOKE.z * PX, h: 0 }, 1.0, 3.4, () => { raxaDown(e); e.brokenT = 4; stopBoss(e, 4); cueNow(e, K(' ')); A.n = 2.5; if (LR.swerve) { LR.swerve.t = 9; LR.swerve.horn = 0; } }); }
 }
 function endActs() { const A = LR.acts; if (!A) return; for (const q of A.pots) q.m.removeFromParent(); if (A.wheel) A.wheel.dead = A.wheel.gone = true; LR.acts = LR.leap = null; }
 // Not in the middle when the deck tips: over the side, one bounce on the sand, and back again. It costs a little and looks silly.
 function truckOverboard(dir) {
-  const p = G.player, S = SMOKE, x = clamp(p.x / PX, S.x - 5, S.x + 6.5); yelpHero(); word3('OOPS!', p.x, p.y);
-  heroFlies({ x: (x - 1.5) * PX, y: (S.z + dir * 6.4) * PX, h: 0.2 }, 0.75, 1.1, () => { sandPuffs(p.x / PX, p.y / PX, 14, 2.4, 0.4, 1.6); shakeCamera(12); sfx('thump'); word3('BOING!', p.x, p.y); p.hp = Math.max(1, p.hp - Math.round(maxHp() * (challenge() === CHALLENGE.gentle ? 0.04 : 0.1))); heroFlies({ x: x * PX, y: S.z * PX, h: S.h }, 1.0, 3.2, () => { p.deck = 2; }, { spin: 7 }); }, { spin: 5 });
+  const p = G.player, S = SMOKE, x = clamp(p.x / PX, S.x - 5, S.x + 6.5); yelpHero();
+  heroFlies({ x: (x - 1.5) * PX, y: (S.z + dir * 6.4) * PX, h: 0.2 }, 0.75, 1.1, () => { sandPuffs(p.x / PX, p.y / PX, 14, 2.4, 0.4, 1.6); shakeCamera(12); sfx('thump'); hardKnock(p.x, p.y, 0.5); p.hp = Math.max(1, p.hp - Math.round(maxHp() * (challenge() === CHALLENGE.gentle ? 0.04 : 0.1))); heroFlies({ x: x * PX, y: S.z * PX, h: S.h }, 1.0, 3.2, () => { p.deck = 2; }, { spin: 7 }); }, { spin: 5 });
 }
 // The one line on the screen says what to do now, not what the whole step is about.
 OWN_STEPS.k_buggy.now = () => (G.kart ? 'Push the rust carts away!' : null);

@@ -389,7 +389,7 @@ function togglePause(force) {
   if (pause) {
     showQuality(); if (UI_ODD.label) UI_ODD.label();
     const st = G.prog.story;
-    setText($('pause-story'), `${chapterTitle(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
+    setText($('pause-story'), `${chapterTitle(st.step)} · ${Math.floor((G.prog.playTime || 0) / 60)} minutes played`);
     challengePicker($('pause-challenge'), G.prog.difficulty, setChallenge);
     showScreen('pause-screen');
   } else {
@@ -510,7 +510,7 @@ function equipWeapon(id, announce = true) {
   if (G.grabbed) dropGrabbed();
   G.prog.equipped = id;
   G.player.atkT = -1;
-  if (announce) toast(`Equipped ${WEAPONS[id].name}`);
+  if (announce) weaponsShown(); // the bar opens and says it
   sfx('ui');
 }
 
@@ -621,7 +621,6 @@ function drinkPotion() {
   if (p.hp >= maxHp()) return;
   G.prog.potions--;
   p.hp = Math.min(maxHp(), p.hp + kitHeal());
-  floater(p.x, p.y, `+${kitHeal()}`, '#6bff8a');
   burst(p.x, p.y, '#6bff8a', 14);
   sfx('pickup');
 }
@@ -1017,7 +1016,7 @@ function hurtPlayer(dmg, fromX, fromY) {
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
   if (G.shieldT > 0) {
     p.invuln = 0.25;
-    floater(p.x, p.y, 'Blocked', '#5ff0ff');
+    sfx('parry', 0.6);
     burst(p.x, p.y, '#5ff0ff', 6, 1.2);
     return false;
   }
@@ -1189,7 +1188,7 @@ function updateEnemy(e, dt) {
   if (e.burnT > 0) {
     e.burnT -= dt;
     e.hp -= e.dotDps * dt; FR.by[e.dotBy || 'hero'] += Math.min(e.dotDps * dt, e.hp + e.dotDps * dt);
-    if (e.hp <= 0) { if (e.dotBy && e.dotBy !== 'hero') floater(e.x, e.y, FRIEND[e.dotBy].name + '!', FRIEND[e.dotBy].color, 2.9, 'word'); killEnemy(e); return; }
+    if (e.hp <= 0) { killEnemy(e); return; }
   }
   if (e.road && roadMind(e, dt)) return; // on Kesh: carts, jumpers and thieves of water (js/raiders.js)
   let speed = t.speed * dial('speed');
@@ -1311,7 +1310,7 @@ function stealGold(e) {
   prog.gold -= amount;
   e.carryGold = amount;
   e.fleeT = 8;
-  floater(G.player.x, G.player.y, `-${amount} credits`, '#ffd54a', 2.6);
+  sfx('coin', 0.8); creditsShown(4); // the number at the bar counts down
   toast(`A ${e.type.name.toLowerCase()} stole ${amount} credits! Catch them before they escape!`, '#ff8a7a');
 }
 
@@ -1575,11 +1574,10 @@ function updatePickups(dt) {
       if (pk.kind === 'coin') {
         const value = pk.value;
         prog.gold += value;
-        floater(p.x + rand(-10, 10), p.y, `+${value}`, '#ffd54a', 2.4);
         sfx('coin', 0.5);
       } else if (pk.kind === 'potion') {
         if (prog.potions < ECONOMY.maxPotions) { prog.potions++; toast('Found a medkit!', '#6bff8a'); sfx('pickup'); }
-        else { prog.gold += 10; floater(p.x, p.y, '+10', '#ffd54a', 2.4); }
+        else { prog.gold += 10; sfx('coin', 0.5); }
       } else if (pk.kind === 'weapon') {
         if (!grantWeapon(pk.weapon)) prog.gold += WEAPONS[pk.weapon].tier * 30;
       } else if (pk.kind === 'quest') {
@@ -1620,9 +1618,7 @@ function updateZoneTracking() {
   if (z !== G.currentZone) {
     G.currentZone = z;
     if (G.prologue || onRoad() || G.enemies.some(e => e.storyBoss && !e.dead)) { /* the opening and the big fights have their own titles */ }
-    else if (z.outpost) banner(z.name, 'Outpost · safe zone');
-    else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
-    else banner(z.name, peacefulWorld() && !chapterHas('v_queen') ? '' : zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
+    else placeName(z.name, zoneSay(z)); // four seconds, then gone (js/ui.js)
   }
   G.nearShop = null;
   G.nearLockedShop = null;

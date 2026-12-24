@@ -119,7 +119,6 @@ function perfectDodge() {
   G.counterT = FEEL.counter;
   p.dashCd = 0.05;
   p.invuln = Math.max(p.invuln, 0.35);
-  floater(p.x, p.y, 'PERFECT', '#9ff4ff', 2.6, 'word');
   R.rings.push({ x: p.x, y: p.y, r: 0, max: 210, life: 0.5, color: '#7fefff' });
   shockwave(p.x, p.y, 0.7);
   sfx('focus');

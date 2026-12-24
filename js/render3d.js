@@ -88,7 +88,7 @@ function resizeRenderer() {
   R.renderer.setSize(w, h, false);
   R.camera.aspect = w / h;
   R.camera.updateProjectionMatrix();
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // names and numbers: sharp enough, and half the pixels of a dense screen
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); // lettering is sharp on every graphics level: this sheet holds a few words and costs next to nothing
   R.overlay.width = w * dpr;
   R.overlay.height = h * dpr;
   R.overlay.style.width = w + 'px';
@@ -235,12 +235,12 @@ function puff(x, y, color, h = 0.3) {
   R.particles.push({ x: x / PX + rand(-0.2, 0.2), y: h, z: y / PX + rand(-0.2, 0.2), vx: 0, vy: 1.2, vz: 0, life: 0.45, max: 0.45, size: 0.12, color: new THREE.Color(color), grav: 0 });
 }
 
-// kind: 'hit', 'big' and 'crit' are damage numbers that pop and arc; 'word' is a large call-out.
-// Off unless the player asks for them (pause menu): hits are felt by weight, sound and light. Without them only what the hero gets or loses is said, small and calm.
+// Damage numbers ('hit', 'big', 'crit'): off unless the player asks for them (pause menu). A hit is felt by weight, sound, sparks and the way the other one staggers (js/feel.js).
+// Words in the air ('word') are gone for good: for "now" there is cueNow (js/ui.js), for the rest the sound and the picture that are there already.
 const NUMBERS_KEY = 'starfall_numbers', NUMBERS = { on: localStorage.getItem(NUMBERS_KEY) === '1' };
 function floater(x, y, text, color, h = 2.2, kind = '') {
-  if (!NUMBERS.on && (kind || text[0] === '-' || !/^[+]/.test(text) && text !== 'Too strong!')) return;
-  const drift = kind && kind !== 'word' ? rand(-1.1, 1.1) : 0;
+  if (!NUMBERS.on || kind === 'word' || !/^[-+]?\d+$/.test(text)) return;
+  const drift = kind ? rand(-1.1, 1.1) : 0;
   R.floaters.push({ x: x / PX, y: h, z: y / PX, vx: drift, text, color, kind, life: 0.9, age: 0 });
 }
 
@@ -1082,7 +1082,7 @@ function updateEffects(dt) {
 
   for (const f of R.floaters) {
     f.age += dt; f.life -= dt;
-    if (f.kind && f.kind !== 'word') { f.x += f.vx * dt; f.y += (2.6 - f.age * 5.5) * dt; } else f.y += dt;
+    if (f.kind) { f.x += f.vx * dt; f.y += (2.6 - f.age * 5.5) * dt; } else f.y += dt;
   }
   R.floaters = R.floaters.filter(f => f.life > 0);
 
@@ -1124,12 +1124,13 @@ function project(x, y, z) {
   return { x: (tmpV.x + 1) / 2 * window.innerWidth, y: (1 - tmpV.y) / 2 * window.innerHeight };
 }
 
+const BONE = '#e6dfd0', BRASS = '#cda767';
 function overlayText(c, text, x, y, color, size = 13, display = false) {
-  c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
+  c.font = display ? `600 ${size}px 'Barlow Condensed', sans-serif` : `500 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
   if (!display) { if (G.dialogue && !G.cine) return; const q = labelPlace(x, y, c.measureText(text).width / 2, size); if (!q) return; ({ x, y } = q); }
-  c.lineWidth = display ? 4 : 3;
+  c.lineWidth = 3;
   c.lineJoin = 'round';
-  c.strokeStyle = 'rgba(4,8,16,0.62)';
+  c.strokeStyle = 'rgba(6,7,10,0.72)';
   c.fillStyle = color;
   c.strokeText(text, x, y);
   c.fillText(text, x, y);
@@ -1141,9 +1142,9 @@ let questBox = null, questBoxAt = -9, mapBox = null, topBox = null;
 function hudQuestBox() {
   const now = performance.now() / 1000;
   if (!questBox || now - questBoxAt > 1) {
-    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest')), k = place($('hud-clock'));
-    questBox = Object.assign(q, { bottom: Math.max(q.bottom, k.bottom) }); mapBox = MAPV.big ? null : place($('minimap'));
-    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
+    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
+    questBox = q; mapBox = MAPV.big ? null : place($('minimap'));
+    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
   }
   return questBox;
 }
@@ -1154,8 +1155,16 @@ function labelPlace(x, y, w, size) {
   return { x, y };
 }
 
-// An arrow at the edge of the screen pointing to an off-screen objective.
-function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
+// A small sign at the edge of the screen for a goal that is out of sight. It leaves when the hero has been heading the right way for six
+// seconds, and comes back after four seconds of standing still, when he goes astray, or on R.
+const ARROW = { k: 1, t: 0, still: 0, key: '' };
+function stepArrow(dt, target) {
+  const p = G.player, A = ARROW, key = target ? target.label : ''; if (key !== A.key) { A.key = key; A.t = 0; A.k = 1; } if (!target) return;
+  const v = Math.hypot(p.vx || 0, p.vy || 0) > 20 || held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'), on = v && Math.abs(angleDiff(Math.atan2(target.y - p.y, target.x - p.x), p.angle)) < 0.53; A.still = v ? 0 : A.still + dt;
+  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
+}
+const farSay = (label, m) => m > 60 ? `${label} · ${m} m` : label; // metres only when they mean something
+function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   y += hillAt(x, z);
   const W = window.innerWidth, H = window.innerHeight;
   tmpV.set(x, y, z).applyMatrix4(R.camera.matrixWorldInverse);
@@ -1168,16 +1177,12 @@ function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
   const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
-  c.save();
-  c.translate(sx, sy);
-  c.rotate(a);
-  c.fillStyle = color;
-  c.shadowColor = color;
-  c.shadowBlur = 12;
-  c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.fill();
-  c.restore();
-  c.font = "600 14px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
-  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 30), 20, H - 10), color, 12);
+  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.7 * alpha;
+  c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
+  for (const w of [4.5, 2]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.6)' : BONE; c.beginPath(); c.moveTo(1, -7); c.lineTo(8, 0); c.lineTo(1, 7); c.stroke(); }
+  c.restore(); c.globalAlpha = 0.9 * alpha;
+  c.font = "500 15px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
+  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -20 : 28), 20, H - 10), BONE, 13); c.restore();
   return true;
 }
 
@@ -1196,7 +1201,7 @@ function renderOverlay() {
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
-    overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? '#ffffff' : '#ffb0a8', 16);
+    overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
   }
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
@@ -1207,7 +1212,7 @@ function renderOverlay() {
     const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);
     if (!s) continue;
     const ch = CHARACTERS[npc.id];
-    if (ch.name !== aimed && near(np.x / PX, np.y / PX, 20)) overlayText(c, ch.name, s.x, s.y, '#ffffff', 16);
+    if (ch.name !== aimed && near(np.x / PX, np.y / PX, 12)) overlayText(c, ch.name, s.x, s.y, BONE, 14);
     const mk = npcMarker(npc.id);
     if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
   }
@@ -1219,17 +1224,13 @@ function renderOverlay() {
     const s = project(e.x / PX, top, e.y / PX);
     if (!s) continue;
     let y = s.y;
-    if (e.hp < e.maxHp && !e.storyBoss) {
-      const bw = 34;
-      c.fillStyle = 'rgba(0,0,0,0.6)';
-      c.fillRect(s.x - bw / 2, y - 4, bw, 5);
-      c.fillStyle = e.night ? '#b04aff' : '#ff4a5a';
-      c.fillRect(s.x - bw / 2, y - 4, bw * Math.max(0, e.hp / e.maxHp), 5);
-      y -= 8;
+    if (e.hp < e.maxHp && !e.storyBoss && !e.dead) { // a thin line, for a moment after a blow
+      if (e.seenHp !== e.hp) { e.seenHp = e.hp; e.barAt = G.time; } const f = clamp((2.6 - (G.time - e.barAt)) * 2, 0, 1);
+      if (f > 0) { const bw = 30; c.globalAlpha = f; c.fillStyle = 'rgba(8,9,12,0.7)'; c.fillRect(s.x - bw / 2 - 1, y - 4, bw + 2, 4); c.fillStyle = '#b0402e'; c.fillRect(s.x - bw / 2, y - 3, bw * Math.max(0, e.hp / e.maxHp), 2); c.globalAlpha = 1; y -= 8; }
     }
-    if (e.label && !e.storyBoss && !friendlyBeast(e)) { overlayText(c, e.label, s.x, y, e.labelColor || '#ffffff', 12); y -= 15; }
-    if (e.carryGold) overlayText(c, `${e.carryGold}`, s.x, y, '#ffd54a', 13);
-    if (e.carryWeapon) overlayText(c, `${WEAPONS[e.carryWeapon].name}`, s.x, y, '#c08aff', 13);
+    if (e.label && !e.storyBoss && !friendlyBeast(e)) { overlayText(c, e.label, s.x, y, BONE, 12); y -= 15; }
+    if (e.carryGold) overlayText(c, `${e.carryGold} credits`, s.x, y, BRASS, 13);
+    if (e.carryWeapon) overlayText(c, `${WEAPONS[e.carryWeapon].name}`, s.x, y, BRASS, 13);
   }
 
   // Grab hint over an armed enemy within reach
@@ -1239,7 +1240,7 @@ function renderOverlay() {
     const v = R.views.get(gt);
     const s = v && project(gt.x / PX, (v.userData.height || 2) + 0.75, gt.y / PX);
     const sure = grabChance(gt) >= 1;
-    if (s) overlayText(c, `${K('g')} · take its weapon`, s.x, s.y, sure ? '#7dff4a' : '#ffd27a', 13);
+    if (s) overlayText(c, `${K('g')} · take its weapon`, s.x, s.y, sure ? BONE : '#a39c90', 14);
   }
 
   const hs = project(p.x / PX, 2.5, p.y / PX);
@@ -1261,9 +1262,10 @@ function renderOverlay() {
   if (target && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
-    if (!drawEdgeArrow(c, x, 1.5, z, `${target.label} · ${meters} m`)) {
-      const s = project(x, 3.2, z);
-      if (s && meters > 8) overlayText(c, `${target.label} · ${meters} m`, s.x, s.y, '#ffd98a', 17);
+    stepArrow(R.dt || 0, target);
+    if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), ARROW.k)) {
+      const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
+      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 15); c.globalAlpha = 1; }
     }
   }
 
@@ -1271,9 +1273,9 @@ function renderOverlay() {
   if (way) {
     const x = way.x / PX, z = way.y / PX;
     const meters = Math.round(dist(p.x, p.y, way.x, way.y) / PX);
-    if (!drawEdgeArrow(c, x, 1.5, z, `${way.label} · ${meters} m`, '#ffd54a')) {
+    if (!drawEdgeArrow(c, x, 1.5, z, farSay(way.label, meters))) {
       const s = project(x, 4.6, z);
-      if (s) overlayText(c, `${way.label} · ${meters} m`, s.x, s.y, '#ffd54a', 13);
+      if (s) overlayText(c, farSay(way.label, meters), s.x, s.y, BRASS, 14);
     }
   }
 
@@ -1281,8 +1283,8 @@ function renderOverlay() {
     const fs = project(f.x, f.y, f.z);
     if (!fs) continue;
     c.globalAlpha = Math.min(1, f.life * 2);
-    const pop = f.kind ? 1 + Math.max(0, 0.16 - f.age) * (f.kind === 'crit' ? 7 : 4) : 1;
-    const size = { crit: 34, big: 27, hit: 20, word: 30 }[f.kind] || 16;
+    const pop = f.kind ? 1 + Math.max(0, 0.16 - f.age) * (f.kind === 'crit' ? 4 : 2) : 1;
+    const size = { crit: 26, big: 22, hit: 18 }[f.kind] || 15;
     overlayText(c, f.text, fs.x, fs.y, f.color, Math.round(size * pop), !!f.kind);
   }
   c.globalAlpha = 1;

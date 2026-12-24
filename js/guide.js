@@ -11,7 +11,7 @@ function stepHint(step) {
     case 'talk': return `Walk up to ${CHARACTERS[step.npc].name}, then press ${e}`;
     case 'kill': return 'Click, or press SPACE, to strike';
     case 'collect': return `Beat them, then walk over the ${step.item.toLowerCase()} to take it`;
-    case 'reach': return 'Follow the lights on the ground';
+    case 'reach': return trailSay();
     case 'activate': return `Stand next to it, press ${e}, and stay close`;
     case 'boss': return 'Red ground is danger: roll away with SHIFT';
     case 'ship': return `Walk up to the ship, then press ${e}`;
@@ -27,18 +27,18 @@ function stepHint(step) {
 function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait = wait; GUIDE.idle = 0; }
 function showGoal(speak) {
   const step = goalStep(), pro = G.prologue; if (!pro && step === currentStep() && (step.type === 'done' || G.prog.story.step > STEP.keys)) return;
-  const el = $('hud-quest'); el.classList.remove('now'); void el.offsetWidth; el.classList.add('now'); questBoxAt = -9; GUIDE.shown = 8; GUIDE.flash = 8;
+  if (hushed()) { GUIDE.want = { speak }; GUIDE.wait = 1; return; } const el = $('hud-quest'); el.classList.remove('now'); void el.offsetWidth; el.classList.add('now'); questBoxAt = -9; GUIDE.shown = 6; GUIDE.flash = 8;
   const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) Voice.aside(say[0], say[1]);
 }
 const PROLOGUE_SAY = ['mira', 'Robots! Look around with the mouse, and click to hit them. You can do it, {name}!'];
 function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; }
 function guideReset() { Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
-  if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; showGoal(true);
+  if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
   if (!G.prologue && goalStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
 function cheer(step) {
-  if (!step.win) return; $('did-text').textContent = step.win; const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
+  if (!step.win) return; $('did-text').textContent = titleText(step.win); const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
   goalSmall(); GUIDE.shown = 0; if (AUDIO.ctx && NATURE.out) [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.13, i * 0.1, 0, 0.01));
 }
 
@@ -51,7 +51,7 @@ function recapStory() {
   const step = currentStep(); playDialogue(step.say ? [storySoFar(), step.say] : [storySoFar()], () => setGoal(false, 0.2));
 }
 function guidePause(on) {
-  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots!' : step.text + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : stepHint(step); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
+  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots' : titleText(step.text) + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : calmText(stepHint(step) || ''); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
   else if (GUIDE.pausedAt && performance.now() - GUIDE.pausedAt > 20000) setGoal();
 }
 
@@ -95,6 +95,7 @@ function stepSlow(dt) {
 // stand, the way is downhill. Everything is worked out a little at a time, so no frame waits for it.
 
 const TRAIL = { n: 40, gap: 1.15, from: 2.2 };
+const trailSay = () => 'Follow the lights on the ground';
 function trailGrid() {
   const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;
   if (!q || q.world !== R.world || q.key !== key) q = g.grid = { world: R.world, key, n, free: new Uint8Array(n * n), at: 0, done: false };
