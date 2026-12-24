@@ -71,7 +71,7 @@ function pageLight() { // the night closes round the book; one small light from 
 const shipSpot = () => { const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6), p = G.player; return Math.hypot(p.x / PX - s.x / PX - f * 5.4 - c * 3.4, p.y / PX - s.y / PX - c * 5.4 + f * 3.4) < 1.2; };
 function shipCam(pos, look) {
   const p = G.player, s = shipPos(), px = p.x / PX, pz = p.y / PX, a = Math.atan2(s.y / PX - pz, s.x / PX - px), dx = Math.cos(a), dz = Math.sin(a), y = terrainY(px, pz), k = Math.sin(G.time * 0.13) * 0.05; // to the right of dx, dz lies -dz, dx
-  pos.set(px - dx * 1.32 + dz * (0.98 + k), y + 1.72, pz - dz * 1.32 - dx * (0.98 + k)); look.set(pos.x + dx * 7.5 - dz * 2.5, y + 1.55, pos.z + dz * 7.5 + dx * 2.5); return 44;
+  pos.set(px - dx * 1.32 + dz * (0.98 + k), y + 1.86, pz - dz * 1.32 - dx * (0.98 + k)); look.set(pos.x + dx * 7.5 - dz * 2.5, y + 0.62, pos.z + dz * 7.5 + dx * 2.5); return 46; // the ship stands above the words
 }
 function viewShipCam() {
   const d = G.dialogue, l = d && !G.cine && d.lines[d.i], on = l && l[0] === 'aria' && pageShip('aria') && shipSpot();

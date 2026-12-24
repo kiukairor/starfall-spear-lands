@@ -967,5 +967,5 @@ function updateLand() {
   R.hemi.intensity *= 1 - 0.62 * LAND.dark;
   if (R.rim) R.rim.intensity *= 1 - 0.75 * LAND.dark;
   R.lantern.intensity = Math.max(R.lantern.intensity, 1.3 * LAND.dark, firstPerson() ? 0.55 : 0);
-  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(R.dt || 0);
+  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(R.dt || 0); viewEntryLight();
 }

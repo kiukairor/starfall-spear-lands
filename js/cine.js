@@ -387,6 +387,13 @@ function arrivalShot(onDone) {
 
 // ---------- Boss entrances ----------
 // name card over a slow push towards the boss, then back to you.
+// Captain Raxa stands dark against a dark sky: for her one shot a narrow warm light on her face, the weapon lower, and the small one behind you.
+const ENTRY = { e: null, h: new THREE.Vector3(), d: new THREE.Vector3() };
+function viewEntryLight() { // after every other lamp of the frame (js/world.js); js/kiln.js puts the lantern back as soon as this stops
+  const e = ENTRY.e; if (!e) return; if (!G.cine || e.dead) { e.rests = false; ENTRY.e = null; return; } const v = R.views.get(e), L = R.lantern, { h, d } = ENTRY; if (!v) return;
+  if (v.userData.head) v.userData.head.getWorldPosition(h); else h.copy(v.position).setY(v.position.y + v.userData.height * 0.92); h.y += deckAt(h.x, h.z); /* the deck under her is only in the shaders */ d.copy(R.camera.position).sub(h).normalize();
+  L.position.set(h.x + d.x * 0.85 - d.z * 0.55, h.y + 0.22, h.z + d.z * 0.85 + d.x * 0.55); L.color.set('#ffb070'); L.distance = 2.3; L.intensity = 9;
+}
 function bossEntrance(e) {
   if (e.type.id === 'scrap_titan' && !e.landed) { harrowDrop(e, () => { e.landed = true; bossEntrance(e); }); return; }
   const p = G.player;
@@ -394,10 +401,12 @@ function bossEntrance(e) {
   const base = deckAt(ex, ez), v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
   if (!e.landed) e.spawnT = Math.max(e.spawnT, 0.9);
   e.face = a + Math.PI;
-  // Take the side with a clear view; if there is none, film from above the rocks.
+  if (e.type.id === 'syndicate_captain') { ENTRY.e = e; e.rests = true; if (BD.mode === 'follow') { BD.x = p.x - Math.cos(a) * 70; BD.y = p.y - Math.sin(a) * 70; } }
+  // Take the side with a clear view, also of a pillar right in front of him (it can hide a man, not a giant); if there is none, film from above the rocks.
   let turn = 0.55, lift = 0, best = 1e9;
-  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, 50)) n++; if (n < best) { best = n; turn = o; } }
+  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of size < 3.8 ? [2.75, 2.4, 2.05, 1.6, 1.25, 0.95] : [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, f > 1.5 ? 50 : 30)) n++; if (n < best) { best = n; turn = o; } }
   if (best) lift = 2.2;
+  const px = p.x / PX, pz = p.y / PX; if (R.aria) R.ariaAt = new THREE.Vector3(px - Math.cos(a) * 3.5, terrainY(px, pz) + 2, pz - Math.sin(a) * 3.5); // her light waits behind you, not in front of his face
   playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: e.type.id in BOSS_TITLES ? BOSS_TITLES[e.type.id] : 'Syndicate war machine',
     tick: (t, dt) => {
       e.spawnT = Math.max(0, e.spawnT - dt);
@@ -407,7 +416,7 @@ function bossEntrance(e) {
       const k = easeIO(t), r = size * (2.7 - k * 0.6), b = a + Math.PI + turn - Math.sign(turn) * k * 0.3;
       pos.set(ex + Math.cos(b) * r, base + 0.7 + size * 0.2 + fly * 0.5 + lift, ez + Math.sin(b) * r);
       look.set(ex, base + size * 0.6 + fly, ez);
-    } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
+    } }], () => { e.spawnT = 0; e.bossT = 1.4; R.ariaAt = null; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
 const BOSS_TITLES = {
   scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'The forest made her. Somebody else made her angry',

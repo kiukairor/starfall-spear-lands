@@ -656,7 +656,7 @@ function animatePerson(model, attack, time, extra = {}) {
   const st = { speed, idle: extra.idle };
   if (extra.dead) { st.clip = 'Death01'; st.once = true; }
   else if (extra.swim) st.clip = speed > 0.3 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
-  if (!extra.dead && u.gun) { st.upper = attack > 0 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral'; st.upperT = attack > 0 ? 1 - attack : -1; }
+  if (!extra.dead && u.gun) { u.low = !!extra.rest && !(attack > 0); if (!u.low) { st.upper = attack > 0 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral'; st.upperT = attack > 0 ? 1 - attack : -1; } }
   else if (!extra.dead && attack > 0) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.15 + (1 - attack) * 0.6; }
   if (!extra.dead && extra.wind > 0 && !u.gun) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.04 + extra.wind * 0.2; } // weapon raised
   if (extra.hurt && !st.upper) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.7; }
