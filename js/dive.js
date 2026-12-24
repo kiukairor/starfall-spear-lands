@@ -225,14 +225,14 @@ const WET_WEB = `uniform float wT, wL; float wetWeb(vec2 p, float t) { float s =
   for (int i = 0; i < 2; i++) { p = mat2(0.82, 0.57, -0.57, 0.82) * p * 1.31 + 2.7; vec2 q = p + 0.62 * vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0.83)); q += 0.31 * vec2(sin(q.y * 2.6 - t * 1.27), cos(q.x * 2.3 + t * 1.1)); float l = abs(sin(q.x * 1.6) + sin(q.y * 1.6)) * 0.62; s += pow(clamp(1.0 - l, 0.0, 1.0), 4.0); }
   return s; }\n`;
 // Any solid material under water: the net of light from the surface moves over it, and light comes through thin leaves.
-// sway: a line of shader code that moves "transformed" (wP: where the thing stands, wT: time).
+// sway: a line of shader code that moves "transformed" (wP: where the thing stands, wT: time). near: closer to the camera than this, plants bend out of its way.
 function wetPaint(m, sway = '', through = 0, near = 0) {
   m.onBeforeCompile = sh => {
     sh.uniforms.wT = WET.t; sh.uniforms.wL = WET.lit; sh.uniforms.wLamp = WET.lamp;
     sh.vertexShader = 'varying vec3 vWet; uniform float wT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 wP = modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\n wP = (modelMatrix * instanceMatrix[3]).xyz;\n#endif\n ${sway}`)
-      .replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq = instanceMatrix * wq;\n#endif\n vWet = (modelMatrix * wq).xyz; }');
+      .replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq = instanceMatrix * wq;\n#endif\n wq = modelMatrix * wq; ' + (near ? `vec2 da = wP.xz - cameraPosition.xz; float dl = length(da), dk = smoothstep(${near.toFixed(2)}, ${(near * 0.3).toFixed(2)}, dl), dh = max(0.0, wq.y - wP.y) * (1.0 - 0.55 * dk), dt = dk * 1.2; wq.y = min(wq.y, wP.y + dh * cos(dt)); wq.xz += da / max(dl, 0.01) * dh * sin(dt); mvPosition = viewMatrix * wq; gl_Position = projectionMatrix * mvPosition; ` : '') + 'vWet = wq.xyz; }');
     sh.fragmentShader = 'varying vec3 vWet; uniform vec4 wLamp; float wetLamp() { return wLamp.w * exp(-distance(vWet, wLamp.xyz) * 0.3); }\n' + WET_WEB + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { float wd = max(0.0, -vWet.y);${near ? ` float vd = distance(vWet, cameraPosition); if (vd < ${near.toFixed(2)} && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) > smoothstep(${(near * 0.4).toFixed(2)}, ${near.toFixed(2)}, vd)) discard;` : ''} diffuseColor.rgb *= exp(-wd * vec3(0.21, 0.045, 0.055) * (1.0 - 0.85 * min(1.0, wetLamp()))); }`)
+      { float wd = max(0.0, -vWet.y); diffuseColor.rgb *= exp(-wd * vec3(0.21, 0.045, 0.055) * (1.0 - 0.85 * min(1.0, wetLamp()))); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float wd = -vWet.y, ww = wetWeb(vWet.xz * 0.95 + vWet.y * 0.3, wT * 0.9); if (wd > 0.02) totalEmissiveRadiance += diffuseColor.rgb * wL * exp(-wd * 0.12) * smoothstep(0.02, 0.5, wd) * (vec3(0.72, 1.0, 0.86) * ww * (0.45 + 0.75 * ww) + ${through.toFixed(2)}); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.84, 0.58) * wetLamp() * 0.95; }`);
   };
@@ -249,7 +249,7 @@ function dvJoin(list) { for (const g of list) for (const k of Object.keys(g.attr
 const DV_MAT = {};
 const dvMat = kind => DV_MAT[kind] || (DV_MAT[kind] = kind === 'metal' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.4 }), '', 0.28)
   : kind === 'find' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), '', 0.3)
-  : kind === 'leaf' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), 'float wh = position.y * position.y; transformed.x += wh * (0.16 * sin(wT * 0.9 + wP.x * 0.7 + position.y * 2.2) + 0.07 * sin(wT * 1.7 + wP.z)); transformed.z += wh * 0.14 * cos(wT * 0.7 + wP.z * 0.8 + position.y * 1.7);', 0.3, 1.7)
+  : kind === 'leaf' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), 'float wh = position.y * position.y; transformed.x += wh * (0.16 * sin(wT * 0.9 + wP.x * 0.7 + position.y * 2.2) + 0.07 * sin(wT * 1.7 + wP.z)); transformed.z += wh * 0.14 * cos(wT * 0.7 + wP.z * 0.8 + position.y * 1.7);', 0.3, 2.6)
   : kind === 'pad' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })
   : wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide })));
 
