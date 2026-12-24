@@ -262,7 +262,7 @@ function goSecondBell(c) {
 // The vault: nothing in this room finishes, and nothing hurries.
 function stepVault(dt, c) {
   const p = G.player, V = HALL.vault; if (!p.under) { BK.still = 0; return; } if (nearTo(V.x, V.z, 2.6)) nOnce('B8');
-  if (BK.key) { if ((BK.key += dt) > 6.2) { BK.key = 0; if (goalElsewhere()) toast('The Hall\'s copy, in plaster. Still warm.', '#ffd98a', 5000); chapterMark('g_vault'); } return; }
+  if (BK.key) { if ((BK.key += dt) > 6.2 && (!Voice.now || BK.key > 14)) { /* the drop falls when she has said it */ BK.key = 0; if (goalElsewhere()) toast('The Hall\'s copy, in plaster. Still warm.', '#ffd98a', 5000); chapterMark('g_vault'); $('did').classList.add('hidden'); /* the key says it itself, in larger letters */ } return; }
   if (!nearTo(V.x, V.z, 2.5)) return; const n = Math.floor(BK.hold); bkUse({ kind: 'odd', hold: true, text: ['lift the glass', 'set the globe down', 'lift the key'][Math.min(2, n)], use() {} });
   if (!held('e')) { BK.held = false; return; } if (BK.hold === 0) nOnce('G48'); if (BK.held === n) return; // one breath between two parts: let go and hold again
   BK.hold += dt / 1.7; if (Math.floor(BK.hold) > n) { BK.hold = n + 1; BK.held = n + 1; if (bkSnd()) voice('sine', [740, 520, 988][n], [735, 515, 984][n], 1.2, 0.08, 0, 0, 0.004); }
@@ -313,14 +313,21 @@ function bkNoted(id) { const c = bkC(); if (id === 'wave') { c.look.wave = 1; nO
 function bkStart() { // a world has been loaded
   Object.assign(BK, { world: R.world, why: '', step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {} }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
 }
+// Whoever waits in the dark, or holds the glass still, or keeps still for the thief is not lost: the guide does not talk into it. Only after
+// three minutes the goal shows itself once more, without a word. R answers at any time.
+function bkHush(dt) {
+  if (!(LW.quiet || WT.k > 0.3 || BK.thief || BK.key)) { BK.idle = 0; return; }
+  if (GUIDE.idle > 0) GUIDE.idle = 0; if (GUIDE.want && GUIDE.want.speak && LW.quiet && inHallNow()) GUIDE.want.speak = false;
+  if ((BK.idle = (BK.idle || 0) + dt) > 180) { BK.idle = 0; if (!BK.key && !BK.thief && !BK.guest) setGoal(false, 0.2); }
+}
 function stepBreakin(dt) {
   if (!bkOn()) { if (BK.world) { BK.world = null; LW.quiet = false; bkFree(); lwSet('off'); } return; } if (BK.world !== R.world) bkStart(); if (G.cine || G.dialogue || G.flight || G.prologue) return;
   const c = bkC(), s = stepFrom('g_look') ? chapterNext('glacius') || 'after' : 'early'; BK.t += dt;
-  if (BK.step !== s) { BK.step = s; if (NIGHT[s]) { bkNeeds(c, s); if (s !== 'g_night' && s !== 'g_vault' && s !== 'g_out') { LW.quiet = false; lwSet('visit'); } if (zapHas()) { if (s === 'g_watch' || s === 'g_thief') zapSit('gone'); else if (BK.zap === 'gone') zapSit(''); } NIGHT[s].begin(c); } else { LW.quiet = false; lwSet(s === 'after' ? 'rest' : 'visit'); if (s === 'after') { hallHours(false); hallDoor('grille', true); if (BK.zap) zapSit(''); } } }
+  if (BK.step !== s) { BK.step = s; BK.idle = 0; if (NIGHT[s]) { bkNeeds(c, s); if (s !== 'g_night' && s !== 'g_vault' && s !== 'g_out') { LW.quiet = false; lwSet('visit'); } if (zapHas()) { if (s === 'g_watch' || s === 'g_thief') zapSit('gone'); else if (BK.zap === 'gone') zapSit(''); } NIGHT[s].begin(c); } else { LW.quiet = false; lwSet(s === 'after' ? 'rest' : 'visit'); if (s === 'after') { hallHours(false); hallDoor('grille', true); if (BK.zap) zapSit(''); } } }
   // By day something eats a fuse in the Lamp Room, twice in every round. Whoever has him for a friend already (a game from before this
   // chapter): he slips away when the watching begins, and it is he who sits there.
   if (LW.mode === 'visit' && !chapterHas('g_thief')) { const u = lwMod(LW.t, 48); if (u > 20 && (BK.bite ?? 0) < 20 && !BK.thief) { hallDark('lamps', 8); darkSound(); } BK.bite = u; BK.eyes = HS.dark.lamps > 0 && !BK.thief ? { x: HALL.cupboard.x, y: 1.1, z: HALL.cupboard.z - 0.55 } : BK.thief ? BK.eyes : null; if (BK.eyes && !BK.thief && Math.random() < dt * 1.6 && nearTo(66, 45, 20)) crunch(0.5); } else if (!BK.thief) BK.eyes = null;
-  bkTrail(); BK.chew = Math.max(0, BK.chew - dt); stepHallFolk(dt); lwStep(dt); stepGuest(dt); if (LW.quiet) lwKeepOff(G.player); if (NIGHT[s]) NIGHT[s].step(dt, c); else if (s === 'after') stepAfter(dt, c); stepCut(dt); stepZap(dt); stepWatch(dt, bkNoted); nightSounds(dt);
+  bkHush(dt); bkTrail(); BK.chew = Math.max(0, BK.chew - dt); stepHallFolk(dt); lwStep(dt); stepGuest(dt); if (LW.quiet) lwKeepOff(G.player); if (NIGHT[s]) NIGHT[s].step(dt, c); else if (s === 'after') stepAfter(dt, c); stepCut(dt); stepZap(dt); stepWatch(dt, bkNoted); nightSounds(dt);
 }
 // Ticks, brass feet, and the low string that begins when a light has found you.
 function nightSounds(dt) {
