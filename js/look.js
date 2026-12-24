@@ -13,8 +13,8 @@ const LOOKS = {
     real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6,
     haze: '#6f8196', fillSky: '#8ea6bf', fillLand: '#4a4a3c', nightSky: '#5f7fb8', lit: 4,
     grace: { clouds: 0.36, exp: 1.04, fill: 0.75, sat: 0.95 },
-    day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.42 },
-    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.30 },
+    day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.55 },
+    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.38 },
     dusk: '#8f4a28', sunDir: [0.66, 0.16, -0.7], fog: [0.0090, 0.16], fogSun: 0.8, exp: 0.88,
     body: { dir: [-0.42, 0.12, -0.88], size: 0.30, a: '#6a5a66', b: '#1c1a2e', ring: '#8a7f8f', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.16, 0.40, -0.9], size: 0.055, a: '#b9b2a4', b: '#5c5750' },
@@ -117,7 +117,7 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   put('output_fragment', 'diffuseColor.a = 1.0;', `diffuseColor.a = 1.0;\n ${flat} diffuseColor.a = 1.0 - uWash.w;\n#endif`);
   C.fog_pars_fragment += '\n#if defined( STANDARD ) && defined( USE_FOG )\nuniform vec4 uFigEdge;\n#endif';
   C.lights_physical_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 && vFig > 0.5 ) { vec3 dc = diffuseColor.rgb; float hi = max( dc.r, max( dc.g, dc.b ) ), ch = ( hi - min( dc.r, min( dc.g, dc.b ) ) ) / max( hi, 0.001 ), l = dot( dc, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( dc, vec3( l ) * vec3( 0.94, 0.98, 1.06 ), 0.62 * smoothstep( 0.0, 0.35, ( dc.b - dc.r ) / max( hi, 0.001 ) ) * smoothstep( 0.1, 0.6, ch ) ); } // blue cloth is worn grey-blue cloth here\n#endif\n` + C.lights_physical_fragment;
-  C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.18 + diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
+  C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.28 + diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
     if (u) { u.uFigEdge = { value: FIG_EDGE }; u.uCloud = { value: FOGU.cloud }; u.uWash = { value: FOGU.wash }; }
@@ -415,7 +415,7 @@ function updateLook(dt, px, pz, theme) {
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
   { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, L.real ? 0.6 : 0.38).lerp(lookC.set('#ffffff'), L.real ? 0.22 : 0.35); if (L.ambient) R.hemi.color.set(L.ambient); if (L.fillSky) R.hemi.color.set(L.fillSky).lerp(lookC.set(L.nightSky), night); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(L.real ? 1.0 : 1.5); if (L.below) R.hemi.groundColor.set(L.below).multiplyScalar(1.35); if (L.fillLand) R.hemi.groundColor.set(L.fillLand).multiplyScalar(1 - 0.4 * night); // the shade is cold: only the sun and the fires are warm
-  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.5, mix(c.g, l, 0.5) * 0.5, mix(c.b, l, 0.5) * 0.5, 0.05]); } else FIG_EDGE.fill(0);
+  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.72, mix(c.g, l, 0.5) * 0.72, mix(c.b, l, 0.5) * 0.72, 0.06]); } else FIG_EDGE.fill(0);
   // light thrown back by the ground: no black undersides
   if (R.rim) {
     const y = R.cam.yaw;
