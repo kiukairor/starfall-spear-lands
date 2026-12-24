@@ -38,8 +38,8 @@ That is all: no build step, no server. A computer with a mouse and a keyboard is
 If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced*, *Fast* and, for small old laptops, *Light* if you want to choose.
 Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
-**This is v0.19.1.** It repairs v0.19: weapons that floated beside the hero on Kesh's decks and on the Citadel, figures that stood frozen after a change
-of world, Ilo's sixth page that nobody could reach, long halts in the great fight on Verdant, and a story that could wait for ever when the sound stopped.
+**This is v0.20.** Glacius is a new chapter: a museum of glass and iron beside a lake that has been in the same second for three hundred years.
+By day you may look at everything. At night you break in, and nobody fights: stay out of the lamplight. The last hour of the story is new as well.
 [Everything that is new](docs/CHANGES.md)
 
 ## Controls

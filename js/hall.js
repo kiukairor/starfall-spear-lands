@@ -95,7 +95,7 @@ function hallCam(x, y, z) {
   if (G.player && G.player.under) { const f = stairY(z), inV = Math.hypot(x - V.x, z - V.z) < V.r + 0.2; if (inV) return y > V.y + 0.2 && y < V.top - 0.15 ? 0 : 2; if (vaultField(x, z) > -0.12) return z > S.z0 - 3.2 && y > 0.5 ? undefined : 2; return y > f + 0.2 && (y < f + 2.9 || z > S.z0 - 3) ? 0 : 2; }
   if (hBox(x, z, 55.3, 16.2, 128.8, 47.8) > 0) return undefined;
   if (y < 0.2) return 2; const w = hallIndoors(x, z); if (w > -0.1) return y > hallTop(x, z) + 0.4 ? undefined : 2;
-  if (x > 125 && x < 127.8 && y < 4.8 && Math.abs(Math.abs(z - 32) - 2.5) < 0.42 || y < 1.95 && Math.hypot(x - HALL.table.x, z - HALL.table.z) < HALL.table.r + 0.3) return 2; // the open leaves of the great door; the model on its table with its bronze ribs
+  if (y < 1.95 && Math.hypot(x - HALL.table.x, z - HALL.table.z) < HALL.table.r + 0.3) return 2; // the model on its table with its bronze ribs
   if (x > 120) return y > 8 ? 2 : undefined; if (x > 64 && Math.abs(z - 32) > 6.3 && y > HALL_BALCONY - 0.5 && y < HALL_BALCONY + 1.6) return 2;
   return y > hallTop(x, z) - 0.7 ? 2 : undefined;
 }
