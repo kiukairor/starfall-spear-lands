@@ -187,7 +187,7 @@ function rainPicture() {
       #include <encodings_fragment>
     }` })); land.frustumCulled = false; g.add(land);
   const gate = makeGate(30); gate.position.set(0, 25, -88); g.add(gate); setGate(gate, 0, 0, 0, 1); if (gate.userData.u.dark) gate.userData.u.dark.value = 1;
-  const slit = makeSlit(true, 90); slit.position.set(0, 0, -19.6); slit.rotation.y = 0.2; slit.material.uniforms.k.value = 1.25; slit.material.uniforms.high.value = 2.7; slit.material.uniforms.wide.value = 1.5; g.add(slit);
+  const slit = makeSlit(true, 90); slit.position.set(0, 0, -19.6); slit.rotation.y = 0.2; slit.material.uniforms.k.value = 2.1; slit.material.uniforms.high.value = 2.7; slit.material.uniforms.wide.value = 1.5; g.add(slit);
   const st = []; for (let i = 0; i < 6; i++) { const low = i === 5, h = low ? 0.52 : 2.35 + [0.25, -0.2, 0.4, 0, 0.15][i]; st.push(placed(low ? new THREE.BoxGeometry(1.3, h, 0.8) : sculpt(new THREE.BoxGeometry(0.92, h, 0.46, 3, 8, 2), 0.07, 1.5, 40 + i), 3.4 + [0, 0.35, -0.1, 0.25, 0.05, -1.0][i], h / 2 - 0.04, 3.4 - i * 4.62, 0, Math.PI / 2 + i * 0.05)); }
   const body = (w, h, d, x, y, z, rx = 0) => st.push(placed(new THREE.SphereGeometry(1, 12, 9), x, y, z, rx, 0, 0, w, h, d)), X = 2.4, Z = -19.7; body(0.23, 0.36, 0.19, X, 0.88, Z, 0); body(0.105, 0.13, 0.115, X - 0.10, 1.34, Z); body(0.27, 0.105, 0.17, X - 0.27, 0.56, Z); body(0.095, 0.29, 0.115, X - 0.50, 0.27, Z); body(0.17, 0.05, 0.06, X - 0.30, 0.74, Z + 0.17); // a man with an open hand on his knee, twelve pixels high
   const dark = new THREE.Mesh(mergeAll(st), new THREE.MeshStandardMaterial({ color: '#3a3032', roughness: 0.95 })); g.add(dark);
@@ -197,5 +197,5 @@ function rainPicture() {
 }
 function dropPicture() { document.body.classList.remove('last-title'); const P = R.picture; if (!P) return; R.picture = null; freeMade(P.scene); }
 function drawPicture() {
-  const P = R.picture, S = R.scene, C = R.camera, sd = R.skyUniforms.sunDir.value, old = sd.clone(); R.scene = P.scene; R.camera = P.camera; sd.copy(P.sun).normalize(); try { renderScene(); } finally { R.scene = S; R.camera = C; sd.copy(old); }
+  const P = R.picture, S = R.scene, C = R.camera, sd = R.skyUniforms.sunDir.value, old = sd.clone(), air = R.clearAir; R.clearAir = 0.95; R.scene = P.scene; R.camera = P.camera; sd.copy(P.sun).normalize(); try { renderScene(); } finally { R.scene = S; R.camera = C; sd.copy(old); R.clearAir = air; } // thin air: the man on the stone is seen, and the light stays the brightest thing
 }
