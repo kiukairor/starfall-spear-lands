@@ -88,7 +88,7 @@ function resizeRenderer() {
   R.renderer.setSize(w, h, false);
   R.camera.aspect = w / h;
   R.camera.updateProjectionMatrix();
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // names and numbers: sharp enough, and half the pixels of a dense screen
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); // lettering is sharp on every graphics level: this sheet holds a few words and costs next to nothing
   R.overlay.width = w * dpr;
   R.overlay.height = h * dpr;
   R.overlay.style.width = w + 'px';
@@ -179,7 +179,7 @@ function buildNpcs() {
 }
 
 function buildParticles() {
-  const im = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x333333 }), MAX_PARTICLES);
+  const im = sparkMesh(MAX_PARTICLES); // js/mood.js
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.setColorAt(0, tmpColor.set('#ffffff'));
   im.count = 0;
@@ -204,21 +204,6 @@ function buildWeather() {
   R.scene.add(R.weather);
 }
 
-// A tall light beam that marks the current objective.
-function makeBeacon(color = '#ffd9a0') {
-  const g = new THREE.Group();
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beam.position.y = 30;
-  g.add(beam);
-  g.userData.beam = beam;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.025, 6, 48), mat(color, { basic: true, opacity: 0.8 }));
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.1;
-  g.add(ring);
-  g.userData.ring = ring;
-  return g;
-}
-
 // ---------- Effects API used by the game ----------
 
 function burst(x, y, color, n, h = 1.0) {
@@ -235,12 +220,12 @@ function puff(x, y, color, h = 0.3) {
   R.particles.push({ x: x / PX + rand(-0.2, 0.2), y: h, z: y / PX + rand(-0.2, 0.2), vx: 0, vy: 1.2, vz: 0, life: 0.45, max: 0.45, size: 0.12, color: new THREE.Color(color), grav: 0 });
 }
 
-// kind: 'hit', 'big' and 'crit' are damage numbers that pop and arc; 'word' is a large call-out.
-// Off unless the player asks for them (pause menu): hits are felt by weight, sound and light. Without them only what the hero gets or loses is said, small and calm.
+// Damage numbers ('hit', 'big', 'crit'): off unless the player asks for them (pause menu). A hit is felt by weight, sound, sparks and the way the other one staggers (js/feel.js).
+// Words in the air ('word') are gone for good: for "now" there is cueNow (js/ui.js), for the rest the sound and the picture that are there already.
 const NUMBERS_KEY = 'starfall_numbers', NUMBERS = { on: localStorage.getItem(NUMBERS_KEY) === '1' };
 function floater(x, y, text, color, h = 2.2, kind = '') {
-  if (!NUMBERS.on && (kind || text[0] === '-' || !/^[+]/.test(text) && text !== 'Too strong!')) return;
-  const drift = kind && kind !== 'word' ? rand(-1.1, 1.1) : 0;
+  if (!NUMBERS.on || kind === 'word' || !/^[-+]?\d+$/.test(text)) return;
+  const drift = kind ? rand(-1.1, 1.1) : 0;
   R.floaters.push({ x: x / PX, y: h, z: y / PX, vx: drift, text, color, kind, life: 0.9, age: 0 });
 }
 
@@ -369,7 +354,7 @@ function aimCamera(c, dt, fov, quick, lean = 0) {
 
 const WEATHER_LOOK = {
   snow: ['#ffffff', 0.14], embers: ['#ff8a2a', 0.12], spores: ['#c8a8ff', 0.1], leaves: ['#8ac850', 0.12],
-  sand: ['#e8d8a0', 0.08], rain: ['#a8c8ff', 0.07], ash: ['#9a8a8a', 0.1], void: ['#c08aff', 0.11],
+  sand: ['#e8d8a0', 0.08], rain: ['#a8c8ff', 0.07], ash: ['#9a8a8a', 0.1], void: ['#c08aff', 0.11], cinders: ['#8d847e', 0.10], // mood: Pyra, grey ash coming down and a few embers going up
 };
 
 function updateAtmosphere(dt) {
@@ -380,7 +365,7 @@ function updateAtmosphere(dt) {
   updateHarrow(dt);
 
   // Weather follows the current sector; fade out before switching type.
-  const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : theme.weather;
+  const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : G.planet.id === 'pyra' && theme.weather ? 'cinders' : theme.weather;
   if (want !== R.weatherKind) {
     R.weatherOpacity = Math.max(0, R.weatherOpacity - dt * 1.5);
     if (R.weatherOpacity === 0) R.weatherKind = want;
@@ -400,22 +385,25 @@ function updateAtmosphere(dt) {
   // How it falls: speed, sway and pace. The graphics card moves every flake (weatherMaterial below).
   const D = WEATHER_DRIFT[kind] || WEATHER_DRIFT.snow, U = WEATHER_U;
   U.uFall.value.x = (U.uFall.value.x + D[0] * dt) % 50; U.uFall.value.y = (U.uFall.value.y + D[1] * dt) % 16;
-  U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
+  U.uMix.value.set(kind === 'cinders' ? 1 : 0, (U.uMix.value.y + 1.5 * dt) % 16, kind === 'snow' || kind === 'cinders' ? 1 : 0); U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
 }
 const WEATHER_DRIFT = { // metres a second sideways and up, then how far it sways in x, y and z, and how quickly
-  snow: [0, -2.2, 0.4, 0, 0, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
+  snow: [1.7, -2.4, 0.4, 0, 0.3, 1], cinders: [0.6, -0.65, 0.7, 0, 0.5, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
   leaves: [0.8, -0.9, 0, 0, 0.5, 1], sand: [7, 0, 0, 0.13, 0, 3], rain: [1.5, -14, 0, 0, 0, 1], ash: [0, -0.6, 0.7, 0, 0, 1],
 };
-const WEATHER_U = { uFall: { value: new THREE.Vector2() }, uSway: { value: new THREE.Vector3() }, uPace: { value: 0 } };
+const WEATHER_U = { uMix: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector2() }, uSway: { value: new THREE.Vector3() }, uPace: { value: 0 } };
 function weatherMaterial(m) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, WEATHER_U);
-    s.vertexShader = 'uniform vec2 uFall; uniform vec3 uSway; uniform float uPace;\n' + s.vertexShader.replace('#include <begin_vertex>', `
-      float own = dot(position, vec3(7.1, 13.7, 3.3));
-      vec3 transformed = position + vec3(uFall, 0.0) + uSway * vec3(cos(uPace + own), sin(uPace + own * 1.7), sin(uPace + own * 0.6));
+    s.vertexShader = 'uniform vec2 uFall; uniform vec3 uSway, uMix; uniform float uPace; varying float vHot;\n' + s.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n gl_PointSize *= uMix.z > 0.5 ? 0.55 + 0.9 * fract(own * 3.7) : 1.0;').replace('#include <begin_vertex>', `
+      float own = dot(position, vec3(7.1, 13.7, 3.3)); vHot = uMix.x * step(0.86, fract(own * 0.73));
+      vec3 transformed = position + vec3(uFall.x, mix(uFall.y, uMix.y, vHot), 0.0) + uSway * vec3(cos(uPace + own), sin(uPace + own * 1.7), sin(uPace + own * 0.6));
       transformed.xz = mod(transformed.xz + 25.0, 50.0) - 25.0; transformed.y = mod(transformed.y, 16.0);`);
+    // mood: round and soft instead of square; an ember burns
+    s.fragmentShader = 'varying float vHot;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; diffuseColor.a *= smoothstep(0.5, 0.22, d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(3.2, 0.95, 0.18), vHot); }`);
   };
-  m.customProgramCacheKey = () => 'weather';
+  m.customProgramCacheKey = () => 'weather2';
 }
 
 // ---------- Entities ----------
@@ -789,8 +777,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(pk);
-    v.position.set(pk.x / PX, 0.35 + Math.sin(t * 4 + pk.x) * 0.08, pk.y / PX);
-    v.rotation.y = t * 2.5;
+    layPickup(pk, v);
   }
   for (const pr of G.projectiles) {
     let v = R.views.get(pr);
@@ -903,32 +890,29 @@ function syncEntities() {
   }
 }
 
+// Things on the ground lie still, as things do. Every three seconds something on them catches the light; close by it can be heard.
+function layPickup(pk, v) {
+  if (pk.turn === undefined) { pk.turn = (pk.x * 0.7 + pk.y * 0.3) % TAU; pk.glint = 0.6 + (pk.turn % 1) * 1.5; }
+  const p = G.player, d = dist(pk.x, pk.y, p.x, p.y) / PX, hop = pk.t < 0.42 ? Math.sin(pk.t / 0.42 * Math.PI) * 0.7 : 0, up = pk.kind === 'weapon' || pk.kind === 'grab' ? 0 : clamp((3 - d) / 2.4, 0, 1) * 0.75;
+  v.position.set(pk.x / PX, 0.04 + Math.max(hop, up), pk.y / PX); v.rotation.y = pk.turn + (pk.t < 0.42 ? pk.t * 9 : 3.8);
+  if (d > 30 || !(R.dt > 0) || (pk.glint -= R.dt) > 0) return; pk.glint = 3;
+  R.flashes.push({ x: pk.x, y: pk.y, life: 0.2, color: pk.kind === 'quest' ? '#ffd9a0' : '#fff3dc', h: pk.kind === 'coin' ? 0.12 : 0.5, size: pk.kind === 'coin' ? 0.35 : 0.8 });
+  if (d < 8 && pk.kind !== 'coin' && canPlay()) { const q = 0.035 * (1 - d / 10); voice('sine', 1568, 1560, 0.9, q, 0, 0); voice('sine', 2349, 2340, 0.7, q * 0.5, 0.07, 0); }
+}
+const pickupName = pk => (pk.kind === 'weapon' ? WEAPONS[pk.weapon].name : pk.kind === 'grab' ? pk.grab.w.name : pk.kind === 'quest' ? currentStep().item || '' : pk.kind === 'potion' ? 'Medkit' : '');
 function makePickupModel(pk) {
-  const g = new THREE.Group();
-  if (pk.kind === 'coin') {
-    const c = mesh(cyl(0.16, 0.16, 0.05, 6), neon('#ffd54a'), 0, 0, 0, g);
-    c.rotation.x = Math.PI / 2;
-    glow('#ffd54a', 0.5, 0, 0, 0, g, 0.5);
-  } else if (pk.kind === 'potion') {
-    mesh(box(0.3, 0.22, 0.2), mat('#eeeeee'), 0, 0, 0, g);
-    mesh(box(0.08, 0.16, 0.21), neon('#ff3a3a'), 0, 0, 0, g);
-    mesh(box(0.16, 0.06, 0.21), neon('#ff3a3a'), 0, 0, 0, g);
-  } else if (pk.kind === 'quest') {
-    mesh(new THREE.OctahedronGeometry(0.22), neon('#5ff0ff'), 0, 0.1, 0, g);
-    glow('#5ff0ff', 1.4, 0, 0.1, 0, g, 0.8);
+  const g = new THREE.Group(), iron = metalMat('#3b3732'), brass = metalMat('#a9854a');
+  if (pk.kind === 'coin') for (let i = 0; i < 3; i++) { const c = mesh(cyl(0.075, 0.075, 0.018, 16), coinMetal(), Math.cos(i * 2.1) * 0.085, 0.02 + i * 0.012, Math.sin(i * 2.1) * 0.085, g); c.rotation.set(i === 2 ? 0.7 : 0.06, 0, 0.05 * i); }
+  else if (pk.kind === 'potion') { // a rolled bandage case: canvas, two straps, a cross of bone colour
+    mesh(box(0.34, 0.2, 0.22), scanMaterial('#4d4636', 'cloth', 0.5, { roughness: 0.95 }), 0, 0.1, 0, g); for (const x of [-0.11, 0.11]) mesh(box(0.035, 0.212, 0.232), mat('#2b211a', { rough: 0.7 }), x, 0.1, 0, g);
+    for (const [w, h] of [[0.036, 0.11], [0.11, 0.036]]) { mesh(box(w, h, 0.005), mat('#d8d0bf', { rough: 0.8 }), 0, 0.1, 0.113, g); mesh(box(w, 0.005, h), mat('#d8d0bf', { rough: 0.8 }), 0, 0.203, 0, g); }
+  } else if (pk.kind === 'quest') { // what you were sent for: an iron-bound case, and light in its cracks
+    mesh(box(0.42, 0.28, 0.3), scanMaterial('#5b4029', 'planks', 0.8, { roughness: 0.85 }), 0, 0.16, 0, g); mesh(box(0.4, 0.02, 0.306), neon('#ffc27a'), 0, 0.225, 0, g);
+    for (const x of [-0.15, 0.15]) mesh(box(0.045, 0.3, 0.32), iron, x, 0.16, 0, g); mesh(box(0.09, 0.09, 0.03), brass, 0, 0.2, 0.158, g); glow('#ffb060', 1.5, 0, 0.25, 0, g, 0.42);
   } else {
-    const grab = pk.kind === 'grab';
-    const w = grab ? pk.grab.w : WEAPONS[pk.weapon];
-    const s = makeWeaponModel(w);
-    if (w.cls === 'spear') { s.rotation.x = -0.4; s.position.set(0, 0.4, 0.8); }
-    else { s.rotation.z = Math.PI / 2; s.position.set(0.4, 0.3, 0); }
-    g.add(s);
-    const col = grab ? '#ffb040' : '#7fe0ff';
-    const ring = new THREE.Mesh(geo('ring', () => new THREE.TorusGeometry(0.6, 0.05, 6, 24)), mat(col, { basic: true }));
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = -0.3;
-    g.add(ring);
-    glow(col, 1.6, 0, 0, 0, g, 0.4);
+    const w = pk.kind === 'grab' ? pk.grab.w : WEAPONS[pk.weapon], m = makeWeaponModel(w);
+    if (w.cls === 'spear') { m.rotation.x = -0.4; m.position.set(0, 0.4, 0.8); } else { m.rotation.z = Math.PI / 2; m.position.set(0.4, 0.16, 0); }
+    g.add(m); glow('#ffd9a0', 1.2, 0, 0.3, 0, g, 0.16);
   }
   return g;
 }
@@ -1030,27 +1014,25 @@ function syncOutposts() {
     if (!model.visible) continue;
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
-    if (d < 260) model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
+    if (d < 260 || d < CALLER.sees * PX && npcMarker(npc.id) === '!') model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
     if (model.userData.kind === 'human') animatePerson(model, 0, G.time, { speed: 0, idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
     else model.userData.body.position.y = Math.sin(G.time * 2 + np.x) * 0.02;
     if (model.userData.kind === 'human' && model.userData.head && (d < 420 || model.userData.gaze)) { // and they look at you; in a conversation a little past you, towards the one who watches
       const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.dt);
     }
+    viewCaller(npc, model, np, d); // a lantern in the hand of whoever wants you: js/guide.js
   }
 
   // Quest beacon
   const target = matchOn() ? null : questTarget(); // while you play, the ball is the goal
   R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead);
   if (target) {
-    R.beacon.userData.beam.visible = dist(target.x, target.y, G.player.x, G.player.y) > 220; // no pillar in your face
-    R.beacon.position.set(target.x / PX, 0, target.y / PX);
-    R.beacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4) * 0.15);
+    placeBeacon(R.beacon, target, true); // js/mood.js
   }
   const way = waypointTarget();
   R.wayBeacon.visible = !!way;
   if (way) {
-    R.wayBeacon.position.set(way.x / PX, 0, way.y / PX);
-    R.wayBeacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4 + 1) * 0.15);
+    placeBeacon(R.wayBeacon, way);
   }
 }
 
@@ -1069,11 +1051,7 @@ function updateEffects(dt) {
   const im = R.particleMesh;
   for (let i = 0; i < n; i++) {
     const pt = list[i];
-    dummy.position.set(pt.x, pt.y, pt.z);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.setScalar(pt.size * (pt.life / pt.max));
-    dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix);
+    setSpark(im, i, pt); // js/mood.js
     im.setColorAt(i, pt.color);
   }
   im.count = n;
@@ -1082,7 +1060,7 @@ function updateEffects(dt) {
 
   for (const f of R.floaters) {
     f.age += dt; f.life -= dt;
-    if (f.kind && f.kind !== 'word') { f.x += f.vx * dt; f.y += (2.6 - f.age * 5.5) * dt; } else f.y += dt;
+    if (f.kind) { f.x += f.vx * dt; f.y += (2.6 - f.age * 5.5) * dt; } else f.y += dt;
   }
   R.floaters = R.floaters.filter(f => f.life > 0);
 
@@ -1124,12 +1102,13 @@ function project(x, y, z) {
   return { x: (tmpV.x + 1) / 2 * window.innerWidth, y: (1 - tmpV.y) / 2 * window.innerHeight };
 }
 
+const BONE = '#e6dfd0', BRASS = '#cda767';
 function overlayText(c, text, x, y, color, size = 13, display = false) {
-  c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
+  c.font = display ? `600 ${size}px 'Barlow Condensed', sans-serif` : `500 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
   if (!display) { if (G.dialogue && !G.cine) return; const q = labelPlace(x, y, c.measureText(text).width / 2, size); if (!q) return; ({ x, y } = q); }
-  c.lineWidth = display ? 4 : 3;
+  c.lineWidth = 3;
   c.lineJoin = 'round';
-  c.strokeStyle = 'rgba(4,8,16,0.62)';
+  c.strokeStyle = 'rgba(6,7,10,0.72)';
   c.fillStyle = color;
   c.strokeText(text, x, y);
   c.fillText(text, x, y);
@@ -1141,9 +1120,9 @@ let questBox = null, questBoxAt = -9, mapBox = null, topBox = null;
 function hudQuestBox() {
   const now = performance.now() / 1000;
   if (!questBox || now - questBoxAt > 1) {
-    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest')), k = place($('hud-clock'));
-    questBox = Object.assign(q, { bottom: Math.max(q.bottom, k.bottom) }); mapBox = MAPV.big ? null : place($('minimap'));
-    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
+    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
+    questBox = q; mapBox = MAPV.big ? null : place($('minimap'));
+    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
   }
   return questBox;
 }
@@ -1154,8 +1133,16 @@ function labelPlace(x, y, w, size) {
   return { x, y };
 }
 
-// An arrow at the edge of the screen pointing to an off-screen objective.
-function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
+// A small sign at the edge of the screen for a goal that is out of sight. It leaves when the hero has been heading the right way for six
+// seconds, and comes back after four seconds of standing still, when he goes astray, or on R.
+const ARROW = { k: 1, t: 0, still: 0, key: '' };
+function stepArrow(dt, target) {
+  const p = G.player, A = ARROW, key = target ? target.label : ''; if (key !== A.key) { A.key = key; A.t = 0; A.k = 1; } if (!target) return;
+  const v = Math.hypot(p.vx || 0, p.vy || 0) > 20 || held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'), on = v && Math.abs(angleDiff(Math.atan2(target.y - p.y, target.x - p.x), p.angle)) < 0.53; A.still = v ? 0 : A.still + dt;
+  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
+}
+const farSay = (label, m) => m > 60 ? `${label} · ${m} m` : label; // metres only when they mean something
+function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   y += hillAt(x, z);
   const W = window.innerWidth, H = window.innerHeight;
   tmpV.set(x, y, z).applyMatrix4(R.camera.matrixWorldInverse);
@@ -1168,16 +1155,12 @@ function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
   const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
-  c.save();
-  c.translate(sx, sy);
-  c.rotate(a);
-  c.fillStyle = color;
-  c.shadowColor = color;
-  c.shadowBlur = 12;
-  c.beginPath(); c.moveTo(16, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.fill();
-  c.restore();
-  c.font = "600 14px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
-  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 30), 20, H - 10), color, 12);
+  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.7 * alpha;
+  c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
+  for (const w of [4.5, 2]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.6)' : BONE; c.beginPath(); c.moveTo(1, -7); c.lineTo(8, 0); c.lineTo(1, 7); c.stroke(); }
+  c.restore(); c.globalAlpha = 0.9 * alpha;
+  c.font = "500 15px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
+  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -20 : 28), 20, H - 10), BONE, 13); c.restore();
   return true;
 }
 
@@ -1196,7 +1179,7 @@ function renderOverlay() {
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
-    overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? '#ffffff' : '#ffb0a8', 16);
+    if (owned || G.planet.id !== 'verdant' || chapterHas('v_queen')) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
   }
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
@@ -1207,11 +1190,10 @@ function renderOverlay() {
     const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);
     if (!s) continue;
     const ch = CHARACTERS[npc.id];
-    if (ch.name !== aimed && near(np.x / PX, np.y / PX, 20)) overlayText(c, ch.name, s.x, s.y, '#ffffff', 16);
-    const mk = npcMarker(npc.id);
-    if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
+    const wants = npcMarker(npc.id) === '!'; if (ch.name !== aimed && near(np.x / PX, np.y / PX, wants ? 22 : 12)) overlayText(c, ch.name, s.x, s.y - (wants ? 8 : 0), wants ? BRASS : BONE, wants ? 16 : 14);
   }
 
+  for (const pk of G.pickups) if (pk.kind !== 'coin' && pk.t > 0.6 && dist(pk.x, pk.y, p.x, p.y) < 4 * PX) { const s = project(pk.x / PX, 0.75, pk.y / PX); if (s) overlayText(c, pickupName(pk), s.x, s.y, BONE, 14); }
   for (const e of G.enemies) {
     const v = R.views.get(e);
     if (!v || !near(e.x / PX, e.y / PX, 40)) continue;
@@ -1219,17 +1201,13 @@ function renderOverlay() {
     const s = project(e.x / PX, top, e.y / PX);
     if (!s) continue;
     let y = s.y;
-    if (e.hp < e.maxHp && !e.storyBoss) {
-      const bw = 34;
-      c.fillStyle = 'rgba(0,0,0,0.6)';
-      c.fillRect(s.x - bw / 2, y - 4, bw, 5);
-      c.fillStyle = e.night ? '#b04aff' : '#ff4a5a';
-      c.fillRect(s.x - bw / 2, y - 4, bw * Math.max(0, e.hp / e.maxHp), 5);
-      y -= 8;
+    if (e.hp < e.maxHp && !e.storyBoss && !e.dead) { // a thin line, for a moment after a blow
+      if (e.seenHp !== e.hp) { e.seenHp = e.hp; e.barAt = G.time; } const f = clamp((2.6 - (G.time - e.barAt)) * 2, 0, 1);
+      if (f > 0) { const bw = 30; c.globalAlpha = f; c.fillStyle = 'rgba(8,9,12,0.7)'; c.fillRect(s.x - bw / 2 - 1, y - 4, bw + 2, 4); c.fillStyle = '#b0402e'; c.fillRect(s.x - bw / 2, y - 3, bw * Math.max(0, e.hp / e.maxHp), 2); c.globalAlpha = 1; y -= 8; }
     }
-    if (e.label && !e.storyBoss && !friendlyBeast(e)) { overlayText(c, e.label, s.x, y, e.labelColor || '#ffffff', 12); y -= 15; }
-    if (e.carryGold) overlayText(c, `${e.carryGold}`, s.x, y, '#ffd54a', 13);
-    if (e.carryWeapon) overlayText(c, `${WEAPONS[e.carryWeapon].name}`, s.x, y, '#c08aff', 13);
+    if (e.label && !e.storyBoss && !friendlyBeast(e)) { overlayText(c, e.label, s.x, y, BONE, 12); y -= 15; }
+    if (e.carryGold) overlayText(c, `${e.carryGold} credits`, s.x, y, BRASS, 13);
+    if (e.carryWeapon) overlayText(c, `${WEAPONS[e.carryWeapon].name}`, s.x, y, BRASS, 13);
   }
 
   // Grab hint over an armed enemy within reach
@@ -1239,7 +1217,7 @@ function renderOverlay() {
     const v = R.views.get(gt);
     const s = v && project(gt.x / PX, (v.userData.height || 2) + 0.75, gt.y / PX);
     const sure = grabChance(gt) >= 1;
-    if (s) overlayText(c, `${K('g')} · take its weapon`, s.x, s.y, sure ? '#7dff4a' : '#ffd27a', 13);
+    if (s) overlayText(c, `${K('g')} · take its weapon`, s.x, s.y, sure ? BONE : '#a39c90', 14);
   }
 
   const hs = project(p.x / PX, 2.5, p.y / PX);
@@ -1261,9 +1239,10 @@ function renderOverlay() {
   if (target && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
-    if (!drawEdgeArrow(c, x, 1.5, z, `${target.label} · ${meters} m`)) {
-      const s = project(x, 3.2, z);
-      if (s && meters > 8) overlayText(c, `${target.label} · ${meters} m`, s.x, s.y, '#ffd98a', 17);
+    stepArrow(R.dt || 0, target);
+    if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), ARROW.k)) {
+      const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
+      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 15); c.globalAlpha = 1; }
     }
   }
 
@@ -1271,9 +1250,9 @@ function renderOverlay() {
   if (way) {
     const x = way.x / PX, z = way.y / PX;
     const meters = Math.round(dist(p.x, p.y, way.x, way.y) / PX);
-    if (!drawEdgeArrow(c, x, 1.5, z, `${way.label} · ${meters} m`, '#ffd54a')) {
+    if (!drawEdgeArrow(c, x, 1.5, z, farSay(way.label, meters))) {
       const s = project(x, 4.6, z);
-      if (s) overlayText(c, `${way.label} · ${meters} m`, s.x, s.y, '#ffd54a', 13);
+      if (s) overlayText(c, farSay(way.label, meters), s.x, s.y, BRASS, 14);
     }
   }
 
@@ -1281,8 +1260,8 @@ function renderOverlay() {
     const fs = project(f.x, f.y, f.z);
     if (!fs) continue;
     c.globalAlpha = Math.min(1, f.life * 2);
-    const pop = f.kind ? 1 + Math.max(0, 0.16 - f.age) * (f.kind === 'crit' ? 7 : 4) : 1;
-    const size = { crit: 34, big: 27, hit: 20, word: 30 }[f.kind] || 16;
+    const pop = f.kind ? 1 + Math.max(0, 0.16 - f.age) * (f.kind === 'crit' ? 4 : 2) : 1;
+    const size = { crit: 26, big: 22, hit: 18 }[f.kind] || 15;
     overlayText(c, f.text, fs.x, fs.y, f.color, Math.round(size * pop), !!f.kind);
   }
   c.globalAlpha = 1;
