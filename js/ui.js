@@ -768,6 +768,8 @@ function initUi() {
   const lookLabel = () => { $('pause-look').textContent = `Mouse speed: ${Math.round(LOOK.speed * 100)}%`; };
   lookLabel();
   $('pause-look').onclick = () => { const v = [0.5, 0.75, 1, 1.35, 1.8], i = v.indexOf(LOOK.speed); LOOK.speed = v[(i + 1) % v.length]; localStorage.setItem(LOOK_KEY, LOOK.speed); lookLabel(); };
+  const numbersLabel = () => { $('pause-numbers').textContent = `Numbers over a fight: ${NUMBERS.on ? 'on' : 'off'}`; };
+  numbersLabel(); $('pause-numbers').onclick = () => { NUMBERS.on = !NUMBERS.on; localStorage.setItem(NUMBERS_KEY, NUMBERS.on ? '1' : '0'); if (!NUMBERS.on) R.floaters.length = 0; numbersLabel(); };
   const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
   $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = oddLabel;
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
