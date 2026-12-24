@@ -22,6 +22,10 @@ This is v0.18. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 - **The back of the Wyrm.** The third Star Key is stuck in the biggest animal of all, and you drive up its tail to pull it out.
 - **The big brake.** Nobody has pulled it in forty years. After that Kesh sees its first night. Later the convoy rolls again whenever you
   like, with races, raids, and a well to dive in.
+- **Rattle, the toy box.** On the way to Nocturne space tears like paper, for a minute you are a cut-out in a paper world, and then you are
+  as big as a toy on a shelf in a child's room at bedtime. Wind up the tin knight and drive the **Bedtime Cup**: down the shelf, across the
+  carpet, under the bed. **Drive into a striped tin** and something useful pops out; **Space** uses it. Losing does not stop the story.
+  Rattle stays on the star map, with duels against single toys.
 - **Driving that feels like driving**, on every world: speed builds up, a slide really slides, engines sing with the speed, jumps land with
   a thump, and nothing makes a hit noise any more when you touch a wall.
 - **Somebody new comes aboard**: the raiders' cook, twice as wide as the others, with a pan.
