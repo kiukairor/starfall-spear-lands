@@ -48,7 +48,11 @@ const HALL_GLSL = `
     #endif
   }
   void hallLamp(vec3 l, float power, float reach, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-    vec3 to = l - hallWp; float d2 = dot(to, to), w = d2 / (reach * reach); if (w >= 1.0) return; w = 1.0 - w * w; float k = power * w * w / (1.9 + d2) * hallLevel(l); if (k > 0.0004) hallShine(to, HALL_GOLD * k, geometry, material, reflectedLight);
+    vec3 to = l - hallWp; float d2 = dot(to, to), w = d2 / (reach * reach); if (w >= 1.0) return; w = 1.0 - w * w; float k = power * w * w / (1.9 + d2) * hallLevel(l); if (k <= 0.0004) return;
+    #ifndef LITE
+      if (d2 > 49.0 && hallN.y < 0.9) { reflectedLight.directDiffuse += max(dot(hallN, to), 0.0) / sqrt(d2) * k * RECIPROCAL_PI * HALL_GOLD * material.diffuseColor; return; } // a lamp far off warms a wall, but nobody sees its highlight there; on the floor it is the streak
+    #endif
+    hallShine(to, HALL_GOLD * k, geometry, material, reflectedLight);
   }
   void hallLights(vec3 wp, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight, inout vec3 sky, inout vec3 ibl, inout vec3 mirror) {
     hallWp = wp; vec3 n = inverseTransformDirection(geometry.normal, viewMatrix); hallN = n;
@@ -61,9 +65,9 @@ const HALL_GLSL = `
     }
     float figK = 1.0;
     #ifdef USE_FOG
-      if (vFig > 0.5) figK = 0.45; // a face stays a face
+      if (vFig > 0.5) figK = 1.15; // whoever lives is seen
     #endif
-    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += figK * material.diffuseColor * mix(vec3(0.210, 0.330, 0.510), vec3(0.050, 0.082, 0.135), uHallP[0].x) * (0.8 + 1.4 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)); // the blue hour finds its way under the balconies too; with the lamps out it is all there is
+    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += figK * material.diffuseColor * mix(vec3(0.210, 0.330, 0.510), vec3(0.115, 0.175, 0.270), uHallP[0].x) * (0.8 + 1.4 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)); // the blue hour finds its way under the balconies too; with the lamps out it is all there is
     if (inside > 0.5 && deep < 0.5 && wp.x < 120.0 && side < 8.0) { // the moon through the roof: two pale carpets along the nave, cut by the iron ribs
       vec2 q = wp.xz + wp.y * vec2(0.30, 0.42); float bay = abs(fract(q.x / 8.0) - 0.5), strip = abs(abs(q.y - 32.0) - 2.7); float m = smoothstep(0.47, 0.44, bay) * smoothstep(1.75, 1.35, strip) * (1.0 - 0.35 * smoothstep(0.44, 0.48, abs(fract(q.x) - 0.5))) * (1.0 - 0.45 * smoothstep(0.42, 0.47, abs(fract(q.y / 1.35) - 0.5))) * (0.62 + 0.38 * sin(q.x * 0.21 + uHallR.w * 0.05 + 1.3 * sin(q.y * 0.6)));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.24, 0.39, 0.66) * 5.0 * m * (0.12 + 0.88 * (1.0 - uHallP[0].x)) * (0.25 + 0.75 * max(n.y, 0.0)) * (1.0 - aisle); }
@@ -121,6 +125,8 @@ function ariaSlit(k) { const A = R.aria; if (!A || A.children.length < 5) return
 // The Hall's code is only in the programs of Glacius (found by Mood: every world paid for it). three.js writes the number of its lights into
 // a program before it is made, and keeps one program for each number: a second sky light without any light is the switch.
 function hallSwitch(on) { const l = R.hallKey || (R.hallKey = new THREE.HemisphereLight('#000000', '#000000', 0)); if (on && l.parent !== R.scene) R.scene.add(l); if (!on && l.parent) l.removeFromParent(); }
+// Under the roof the picture is developed more softly: the contrast of the open snow (1.14) turned everything darker than 0.06 into pure black, and that was half the Hall. Nothing in it is darker than the art bible's shadow (#070c18).
+function hallGrade(u, L) { const k = LAND.still || 0, g = L.grade, l = u.lift.value; u.contrast.value = mix(g.con, 1.0, k); l.set(mix(g.lift[0], 0.010, k), mix(g.lift[1], 0.020, k), mix(g.lift[2], 0.044, k)); u.tone.value.x = mix(L.tone[0], 0.08, k); }
 function hallLightOff() { HALL_U.on[0] = 0; ariaSlit(1); }
 
 // Every frame: the numbers follow the rules (js/hall.js).
