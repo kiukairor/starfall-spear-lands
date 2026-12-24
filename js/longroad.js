@@ -14,7 +14,7 @@ const convoyStands = () => !!keshLog().stop;
 const roadBusy = () => onRoad() && !G.cine && !convoyStands() && (raidLeft() > 0 || SMOKE.on || !!LR.hatch || !!CV.fly || !!LR.racing || stepIs('k_drop') || stepIs('k_run'));
 const crewLeft = () => G.enemies.reduce((n, e) => n + (!e.dead && e.raider && !e.cart ? 1 : 0), 0);
 // Four sorts of cloth, so that a crowd of raiders is a crowd and not one raider four times.
-const RAIDER_CLOTH = [{ hatColor: '#c04426', over: '#c89038', shirt: '#e2cfa0' }, { hatColor: '#2f7f86', over: '#a8492a', shirt: '#d8c090' }, { hatColor: '#d8902c', over: '#6a4468', shirt: '#c8a878' }, { hatColor: '#5a4a86', over: '#d8c89a', shirt: '#a83e24' }];
+const RAIDER_CLOTH = [{ hatColor: '#c04426', over: '#c89038', shirt: '#e2cfa0', scrap: 'pan' }, { hatColor: '#2f7f86', over: '#a8492a', shirt: '#d8c090', scrap: 'wrench' }, { hatColor: '#d8902c', over: '#6a4468', shirt: '#c8a878', scrap: 'pipe' }, { hatColor: '#5a4a86', over: '#d8c89a', shirt: '#a83e24', scrap: 'fork' }];
 let raiderN = 0;
 const roadLook = (type, k = raiderN++) => { if (type.id !== 'sand_raider' || !onRoad()) return type; const i = Math.abs(Math.floor(k)) % 4, L = roadLook.list || (roadLook.list = []); return L[i] || (L[i] = Object.assign({}, type, { model: Object.assign({}, type.model, RAIDER_CLOTH[i]) })); };
 const cvActor = id => { const v = makeEnemyModel(roadLook(ENEMY_TYPES[id])); if (typeof rimLight === 'function') rimLight(v, { type: ENEMY_TYPES[id] }); v.traverse(o => { if (o.isMesh) o.castShadow = true; }); return v; };

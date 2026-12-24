@@ -727,7 +727,7 @@ function syncEntities() {
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
     if (!v) {
       v = makeEnemyModel(onRoad() ? roadLook(e.type, (e.look ?? (e.look = raiderN++))) : e.type);
-      rimLight(v, e);
+      rimLight(v, e); if (onRoad()) thinShadows(v);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;
       v.userData.baseScale = e.type.model.size || 1;
