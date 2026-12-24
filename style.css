@@ -574,7 +574,7 @@ body.face-to-face #dlg-portrait { display: none; } /* the face itself is in view
 @keyframes didit { 0% { opacity: 0; transform: scale(0.7); } 7% { opacity: 1; transform: scale(1.06); } 12%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 body.cine #did { visibility: hidden; }
 /* The goal, said aloud: the same box beside the map, large for a moment */
-#hud-quest { box-sizing: border-box; }
+#hud-quest { box-sizing: border-box; } #hud-objective { text-wrap: balance; }
 #hud-quest.now { width: min(430px, 44vw); padding: 10px 18px 14px 60px; background: linear-gradient(90deg, transparent, rgba(6, 9, 15, 0.8) 22%, rgba(6, 9, 15, 0.8)); animation: goalin 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 #hud-quest.now #hud-objective { font-size: clamp(25px, 2.4vw, 35px); line-height: 1.08; margin: 1px 0 4px; } #hud-quest.now #hud-where { font-size: clamp(18px, 1.5vw, 22px); color: #ffe2a6; }
 #hud-quest.now :is(#hud-journal, #hud-side) { display: none; }
