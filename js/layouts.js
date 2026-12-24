@@ -166,7 +166,7 @@ const LAYOUTS = {
     rocks: [[90, 100, 1.7], [30, 56, 1.5], [118, 121, 1.4]],
     home: { t: [28, 110], ship: [18.4, 12], hub: [-7, -8.5, 0.5], kart: [9.6, -5, -1], npc: [[-5, 2.4], [3.6, 7]], houses: [[-12, 1.4, 0.6, 1.5], [4.4, -11, 0.55, -0.3]] },
     t: { ember_wastes: [88, 106], dragon_spire: [29, 50], void_gate: [79, 42] },
-    q: { dragon_spire: [[[13, 28], [37, 13], [54, 36]]], void_gate: [[108, 24], [92, 32]] },
+    q: { void_gate: [[108, 24], [92, 32]] },
     places: [
       ['p_line', 'ember_wastes', 'log', 118, 116, 'The Forgotten Trench', '"Tell Ilse we held. Tell her it was hot. Tell her the coffee was terrible to the end."'],
       ['p_fall', 'ember_wastes', 'cache', 96, 79, 'The Burning Shuttle', 'It has been on fire for a week. The strongbox does not seem to mind.', { gold: 560, potion: 2 }],
@@ -183,7 +183,7 @@ const LAYOUTS = {
       // The front line: machines on the causeways, imps in the cracks.
       ['ember_wastes', 'patrol', 74, 105, ['imp', 'imp'], 66, 109], ['ember_wastes', 'sentry', 91, 107, ['mech_walker']], ['ember_wastes', 'ambush', 103, 111, ['imp', 'imp']], ['ember_wastes', 'elite', 117, 120, ['magma_brute']], ['ember_wastes', 'sleep', 119, 92, ['magma_brute']], ['ember_wastes', 'patrol', 87, 92, ['imp', 'imp'], 92, 84],
       // The spire: dragonlings asleep on warm stone. Let them sleep.
-      ['dragon_spire', 'sentry', 32, 79, ['syndicate_brute']], ['dragon_spire', 'sleep', 26, 56, ['dragonling']], ['dragon_spire', 'patrol', 24, 49, ['imp', 'imp'], 34, 51], ['dragon_spire', 'ambush', 17, 24, ['imp', 'imp']], ['dragon_spire', 'elite', 39, 18, ['dragonling']], ['dragon_spire', 'sleep', 50, 33, ['dragonling']],
+      ['dragon_spire', 'sentry', 32, 79, ['syndicate_brute']], ['dragon_spire', 'sleep', 26, 56, ['dragonling']], ['dragon_spire', 'patrol', 24, 49, ['imp', 'imp'], 34, 51], ['dragon_spire', 'elite', 39, 18, ['dragonling']], ['dragon_spire', 'sleep', 50, 33, ['dragonling']],
       // The last road to the Gate.
       ['void_gate', 'patrol', 76, 43, ['syndicate_elite', 'void_cultist'], 84, 38], ['void_gate', 'sentry', 113, 76, ['mech_walker']], ['void_gate', 'elite', 110, 58, ['syndicate_elite']], ['void_gate', 'ambush', 66, 44, ['void_cultist', 'void_cultist']],
     ],

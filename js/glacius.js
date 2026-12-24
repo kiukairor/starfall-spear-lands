@@ -474,7 +474,7 @@ function buildArch(group) {
 }
 function lakeState(fresh) {
   const st = G.prog.story, u = LAKE_TIME.value, L = R.lake || (R.lake = {});
-  const done = st.step > 10 || R.lake && R.lake.woken, points = st.step === 10 ? st.points.length : 0;
+  const done = st.step > STEP_AT.g_pylons || R.lake && R.lake.woken, points = st.step === STEP_AT.g_pylons ? st.points.length : 0;
   if (fresh) { L.film = false; L.run = 0; L.woken = false; u.set(done ? 1 : 0, done ? 99 : 0, 0, 1); }
   return { done, points };
 }
@@ -505,7 +505,7 @@ function updateCity(dt) {
 function flapClick(when) { if (AUDIO.ctx && NATURE.out) hiss(0.022, 0.05, 'bandpass', 2600, 1500, when, 0.1, 2.2); }
 function boardPage(i) {
   const s = G.prog.story, P = BOARD_PAGES[i].slice();
-  if (i === 1 && s.step > 9) P[2] = 'CRYO LAB      09:20 ON TIME'; if (i === 2 && s.step > 9) P[3] = 'FOUND: ONE DR. OREN'; if (i === 2 && s.step > 9) P[4] = 'LOST: ONE BOOT'; if (i === 2 && (G.prog.buddy || {}).zap === 4) P[2] = 'FUSES EATEN: 0';
+  if (i === 1 && s.step > STEP_AT.g_free) P[2] = 'CRYO LAB      09:20 ON TIME'; if (i === 2 && s.step > STEP_AT.g_free) P[3] = 'FOUND: ONE DR. OREN'; if (i === 2 && s.step > STEP_AT.g_free) P[4] = 'LOST: ONE BOOT'; if (i === 2 && (G.prog.buddy || {}).zap === 4) P[2] = 'FUSES EATEN: 0';
   return P;
 }
 

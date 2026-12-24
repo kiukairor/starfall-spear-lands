@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'starfall.save.v3';
 let SAVE_SLOT = SAVE_KEY; // Captain's mode writes somewhere else (js/captain.js)
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4; // 4: story.at, the name of the step
 
 function newProgress(avatar) {
   const owned = {};
@@ -60,7 +60,7 @@ function loadSaveFrom(slot) {
     prog.thieves = prog.thieves.filter(t => WEAPONS[t.weapon] && ZONE_BY_ID[t.zone]);
     prog.unlocked = prog.unlocked.filter(id => PLANET_BY_ID[id]);
     if (!PLANET_BY_ID[prog.planet] || !prog.unlocked.includes(prog.planet)) prog.planet = START_PLANET;
-    prog.story.step = clamp(prog.story.step, 0, MAIN_QUEST.length - 1);
+    prog.story = readStory(prog);
     return prog;
   } catch (err) {
     console.warn('Could not read save', err);
@@ -68,8 +68,19 @@ function loadSaveFrom(slot) {
   }
 }
 
+// The step is kept by name (story.at) since version 4. Before that there was only a number, and Pyra had another chapter.
+function readStory(prog) {
+  const s = prog.story, i = stepOfSave(s), id = MAIN_QUEST[i].id, was = s.at || STEPS_V3[s.step | 0];
+  if (id !== was || !s.at && i === STEP_AT.p_light) { s.count = 0; s.points = []; if (prog.buddy) prog.buddy.kiln = Math.min(prog.buddy.kiln || 0, i > STEP_AT.p_light ? 3 : 0); }
+  if (!s.at && i === STEP_AT.p_light) s.flags.crashAgain = true; // the old chapter of Pyra is gone: they land in the new one (js/crash.js)
+  if (!s.at && i >= STEP.voss) (prog.buddy = prog.buddy || { zap: 0 }).kiln = 3;
+  if (s.side) delete s.side.dex_mechs;
+  s.step = i; s.at = id; return s;
+}
+
 function writeSave(prog) {
   try {
+    prog.story.at = MAIN_QUEST[prog.story.step].id;
     localStorage.setItem(SAVE_SLOT, JSON.stringify(prog));
   } catch (err) {
     console.warn('Could not write save', err);

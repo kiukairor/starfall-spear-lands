@@ -168,7 +168,7 @@ const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips:
 function planFlight(to) {
   if (lastFlightNow(to)) return { ep: null, title: LAST_FLIGHT.title, legs: lastLegs(), last: true };
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
-  if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || G.prog.story.step > 28)) return { ep: next, title: next.title, legs: next.legs };
+  if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || stepFrom('p_light'))) return { ep: next, title: next.title, legs: next.legs };
   const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun && log.sera !== 'lost', gone = log.sera === 'lost', chat = gone && log.trips % 4 === 1 ? (storyFlag('victory') ? ['magpie', '...nyone there? ...ple trees... I can see...'] : ['aria', 'Her channel is still open. Only noise. I listen anyway.']) : sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : oddChat() || SPACE_CHAT[log.trips % SPACE_CHAT.length];
   const tier = clamp(PLANETS.indexOf(to) + 1, 1, 6), ace = log.trips % 3 === 2 ? aceWeapon(tier) : null, legs = [{ k: 'launch', radio: [chat] }];
   if (owed) legs.push({ k: 'foes', n: 2, courier: owed.reward, goal: true, text: `Stop the courier with the ${WEAPONS[owed.reward].name}`, radio: [['aria', `That gold ship is carrying the ${WEAPONS[owed.reward].name}. Finders, keepers.`]], win: [['aria', 'It is ours.']], lose: [['aria', 'The courier got away. It will fly this road again.']] });

@@ -50,6 +50,8 @@ const CHAPTER_STORIES = [
   ['aria', 'We have one Star Key. The second one is here on Verdant. The forest is sick, and we are helping Chief Nalu.'],
   ['aria', 'We came to Kesh for the third Star Key. It is hidden in the Sun Temple.'],
   ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. A fighter called Shade has it, in the Black Citadel.'],
+  ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
+  ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
   ['aria', 'We have four Star Keys. Admiral Voss has the last one. He is waiting at the Void Gate, here on Pyra.'],
   ['aria', 'Voss is beaten, and we have all five Star Keys. Now it is time to bring them home.'],
   ['aria', 'Voss is gone, and every world is safe. Now we can fly wherever you like.'],
@@ -58,17 +60,19 @@ const CHAPTER_STORIES = [
 const SHIP_STORY = ['aria', 'I am ARIA, and my starship is broken. We are looking for the parts to fix it. Then we can fly to the stars.'];
 // Step types: talk (npc) · kill (count, zone?, types?) · collect (item, count, zone?, types?, chance)
 // · reach (zone, dx, dy) · activate (zone, points, what) · boss (boss, zone, dx, dy) · ship · travel (planet) · done
+// · own (zone, spots: places in metres that stay free of scenery): a step with its own rules, see OWN_STEPS below
+// id: the name of the step. Saves and other files use it, never the number.
 // say: what to do now, in one short spoken line (js/guide.js). win: the words on the "you did it" card. Written for children of
 // seven to ten: short sentences, who and where by name, never two tasks at once. The jokes may stay, the task must be plain.
 const MAIN_QUEST = [
   // ----- Chapter 1: Haven -----
-  { chapter: 'Chapter 1 · The Fallen Star', type: 'talk', npc: 'mira', text: 'Talk to Elder Mira',
+  { id: 'h_mira', chapter: 'Chapter 1 · The Fallen Star', type: 'talk', npc: 'mira', text: 'Talk to Elder Mira',
     say: ['mira', 'Over here, by the light! Come and talk to me.'],
     done: [['mira', '{name}, you are safe! That giant walker stepped right over my house.'],
       ['mira', 'It left robots in the old ruins. They are digging for something. Please stop them, and find out what they want.']] },
-  { type: 'kill', count: 4, zone: 'overgrown_ruins', text: 'Beat 4 of the machines in the old ruins',
+  { id: 'h_ruins', type: 'kill', count: 4, zone: 'overgrown_ruins', text: 'Beat 4 of the machines in the old ruins',
     say: ['mira', 'Go to the old ruins, and beat four of the machines there. Follow the lights on the ground.'], win: 'The digging has stopped!' },
-  { type: 'reach', zone: 'overgrown_ruins', dx: -260, dy: -240, text: 'Follow the strange sound in the ruins',
+  { id: 'h_hum', type: 'reach', zone: 'overgrown_ruins', dx: -260, dy: -240, text: 'Follow the strange sound in the ruins',
     say: ['mira', 'Can you hear that humming? Follow the lights. Something is down there.'], win: 'You found something!',
     done: [['aria', '... Hello? You are standing on my roof. Nobody has, for nine thousand years. I counted.'],
       ['aria', 'I am ARIA. I am the mind of a starship, the Lumen. I was asleep, and those robots came to take me away.'],
@@ -76,16 +80,16 @@ const MAIN_QUEST = [
       ['hero', 'I never told it my name.'],
       ['aria', 'My ship stands next to your colony, but it is broken. Help me fix it, and we can fly to the stars!']],
     reward: { flag: 'aria' } },
-  { type: 'collect', item: 'Power Cell', icon: '🔋', count: 3, zone: 'scrap_fields', types: ['scrap_bot', 'scrap_drone'], chance: 1,
+  { id: 'h_cells', type: 'collect', item: 'Power Cell', icon: '🔋', count: 3, zone: 'scrap_fields', types: ['scrap_bot', 'scrap_drone'], chance: 1,
     text: 'Find 3 power cells in the Scrap Fields', at: { h_yard: 'A power cell in the lamp of the cabin, still warm.', h_stash: 'A power cell under the blankets. He was saving it.' },
     say: ['aria', 'Go to the Scrap Fields. Beat the old robots, and pick up three power cells.'], win: 'You have all 3 power cells!',
     start: [['aria', 'First, my ship needs three power cells. The old robots in the Scrap Fields carry them.'], ['aria', 'Beat a robot, and take its cell. Or look inside the cabin there. Somebody has hidden one.']],
     done: [['aria', 'Three power cells! Now we need the warp core. It is the heart of my ship, and something very big has swallowed it.']] },
-  { type: 'boss', boss: 'scrap_titan', zone: 'scrap_fields', dx: 260, dy: 260, text: 'Beat the Scrap Titan and take the warp core',
+  { id: 'h_titan', type: 'boss', boss: 'scrap_titan', zone: 'scrap_fields', dx: 260, dy: 260, text: 'Beat the Scrap Titan and take the warp core',
     say: ['aria', 'Beat the Scrap Titan! When the ground lights up, roll away.'], win: 'You beat the Scrap Titan!',
     start: [['aria', 'The giant walker is coming back. My warp core is inside it, in a robot called the Scrap Titan.'], ['aria', 'The Titan is its heart, {name}. Beat the Titan, and the walker falls too.']],
     done: [['aria', 'We have the warp core!'], ['aria', 'That walker was the Harrow. It robbed eleven worlds, and nobody could stop it. You did it with a spear!'], ['aria', 'Now bring everything to my ship, in Haven Colony. I would like to see the sky again.']] },
-  { type: 'ship', text: 'Fix the ship: walk to the Lumen and press E',
+  { id: 'h_ship', type: 'ship', text: 'Fix the ship: walk to the Lumen and press E',
     say: ['aria', 'Go back to my ship in Haven Colony. Press E, and fix it.'], win: 'The ship can fly!',
     done: [['aria', 'Power cells, warm. Warp core, warm. The Lumen flies. I had forgotten what that sounds like.'],
       ['tobi', 'Wait. This wreck has been here forever. And it also landed last night?'],
@@ -96,84 +100,84 @@ const MAIN_QUEST = [
       ['aria', 'If he opens that gate, every world will burn. We must find the five Star Keys before he does!'],
       ['aria', 'The first key is on Glacius, the ice world. Let us fly there.']],
     reward: { gold: 150, gadget: 'frag_grenade', flag: 'ship', unlock: 'glacius' } },
-  { type: 'travel', planet: 'glacius', text: 'Fly to Glacius: press E at the ship',
+  { id: 'to_glacius', type: 'travel', planet: 'glacius', text: 'Fly to Glacius: press E at the ship',
     say: ['aria', 'Press E at the ship, and choose Glacius on the star map.'] },
 
   // ----- Chapter 2: Glacius -----
-  { chapter: 'Chapter 2 · Frozen Signal', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann',
+  { id: 'g_brann', chapter: 'Chapter 2 · Frozen Signal', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann',
     say: ['aria', 'Go and talk to Captain Brann. Follow the lights.'],
     start: [['aria', 'This is Glacius, the ice world. The first Star Key is here somewhere. Captain Brann guards this place, and can help us.']],
     done: [['brann', 'A visitor! In a very old ship. You come at a bad time, friend.'],
       ['brann', 'Voss sent soldiers to our Cryo Lab, north of here. Dr. Oren is still inside. Please get the doctor out.'],
       ['brann', 'You can buy a better weapon here first. And have a look at our calendar. Visitors say it is wrong.']] },
-  { type: 'reach', zone: 'cryo_lab', dx: 240, dy: -230, text: 'Find Dr. Oren in the Cryo Lab',
+  { id: 'g_lab', type: 'reach', zone: 'cryo_lab', dx: 240, dy: -230, text: 'Find Dr. Oren in the Cryo Lab',
     say: ['aria', 'Go north to the Cryo Lab, and look for Dr. Oren.'], win: 'You found the doctor!',
     done: [['aria', 'Dr. Oren is behind that door. Careful, {name}! Soldiers are coming. It is a trap!']] },
-  { type: 'kill', count: 5, zone: 'cryo_lab', text: 'Beat 5 soldiers and free Dr. Oren',
+  { id: 'g_free', type: 'kill', count: 5, zone: 'cryo_lab', text: 'Beat 5 soldiers and free Dr. Oren',
     say: ['aria', 'Beat five of them, and Dr. Oren is free!'], win: 'Dr. Oren is free!',
     done: [['oren', 'You are not a soldier. You are not even from this century! Is that a spear? A real one?'],
       ['oren', 'You want the Star Key? It is in the Frozen Lake. A giant made of ice is holding it.'],
       ['oren', 'Time has stopped in that lake. Switch on the three ice pylons, and time moves again. So does the giant!'],
       ['oren', 'I will be at the Base. Come by. I have so many questions about soup.']],
     reward: { flag: 'oren_saved' } },
-  { type: 'activate', zone: 'frozen_lake', what: 'ice pylon', points: [[-280, -250], [270, -220], [0, 300]], text: 'Switch on the 3 ice pylons at the Frozen Lake',
+  { id: 'g_pylons', type: 'activate', zone: 'frozen_lake', what: 'ice pylon', points: [[-280, -250], [270, -220], [0, 300]], text: 'Switch on the 3 ice pylons at the Frozen Lake',
     say: ['aria', 'Go to the Frozen Lake. Stand next to an ice pylon, and press E. There are three.'], win: 'Time is moving again!',
     done: [['aria', 'The lake is moving again. So is the thing under it.']] },
-  { type: 'boss', boss: 'frost_colossus', zone: 'frozen_lake', dx: 0, dy: -300, crack: ['glacius', 2], text: 'Beat the Frost Colossus and take the Star Key',
+  { id: 'g_colossus', type: 'boss', boss: 'frost_colossus', zone: 'frozen_lake', dx: 0, dy: -300, crack: ['glacius', 2], text: 'Beat the Frost Colossus and take the Star Key',
     say: ['aria', 'Beat the Frost Colossus, and the first Star Key is ours!'], win: 'You beat the Frost Colossus!',
     done: [['aria', 'The first Star Key! It is warm. Can you feel it?'],
       ['aria', 'Strange. I have held this before. That cannot be right. I was asleep.'],
       ['aria', 'It is showing me where the next key is. We must go to Verdant, the jungle world.']],
     reward: { gold: 300, key: true, unlock: 'verdant' } },
-  { type: 'travel', planet: 'verdant', text: 'Fly to Verdant: press E at the ship',
+  { id: 'to_verdant', type: 'travel', planet: 'verdant', text: 'Fly to Verdant: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Verdant!'],
     done: [['aria', 'No radio. No machines. No metal anywhere. I think we have flown back in time, {name}. A very long way!']] },
 
   // ----- Chapter 3: Verdant, the Green Age -----
-  { chapter: 'Chapter 3 · The Hive', type: 'talk', npc: 'nalu', text: 'Talk to Chief Nalu',
+  { id: 'v_nalu', chapter: 'Chapter 3 · The Hive', type: 'talk', npc: 'nalu', text: 'Talk to Chief Nalu',
     say: ['aria', 'Go and talk to Chief Nalu.'],
     start: [['aria', 'The second Star Key is here in the jungle. Chief Nalu knows every tree. Let us ask.']],
     done: [['nalu', 'Cloud-walker! The forest is sick. Men in hard shells poured black water into it.'],
       ['nalu', 'The bugs drank it. Now their queen is huge and angry, and her breath makes my people ill.'],
       ['nalu', 'Bring me four spore sacs from her children. With them I can cook a medicine.']] },
-  { type: 'collect', item: 'Spore Sac', icon: '🟡', count: 4, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 1, text: 'Collect 4 spore sacs for the medicine',
+  { id: 'v_spores', type: 'collect', item: 'Spore Sac', icon: '🟡', count: 4, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 1, text: 'Collect 4 spore sacs for the medicine',
     say: ['aria', 'Beat the flying hive bugs and the walking mushrooms. Pick up four spore sacs.'], win: 'You have all 4 spore sacs!',
     done: [['nalu', 'Good! The medicine is cooking. But three pumps in the swamp are still making poison. Switch them off!'],
       ['aria', 'Pumps, {name}. In a time without machines. Voss was here before us.']] },
-  { type: 'activate', zone: 'murky_swamp', what: 'toxic pump', points: [[-260, -240], [270, -180], [-30, 290]], crack: ['verdant', 1], text: 'Switch off the 3 poison pumps in the Murky Swamp',
+  { id: 'v_pumps', type: 'activate', zone: 'murky_swamp', what: 'toxic pump', points: [[-260, -240], [270, -180], [-30, 290]], crack: ['verdant', 1], text: 'Switch off the 3 poison pumps in the Murky Swamp',
     say: ['aria', 'Go to the Murky Swamp. Stand next to a pump, and press E. There are three.'], win: 'The air is clean!',
     done: [['nalu', 'The air is clean. Now only the Queen is left. She sits on a shining stone in the Spore Grove.']] },
-  { type: 'boss', boss: 'hive_queen', zone: 'spore_grove', dx: 250, dy: 250, crack: ['verdant', 2], text: 'Beat the Hive Queen in the Spore Grove',
+  { id: 'v_queen', type: 'boss', boss: 'hive_queen', zone: 'spore_grove', dx: 250, dy: 250, crack: ['verdant', 2], text: 'Beat the Hive Queen in the Spore Grove',
     say: ['aria', 'That shining stone is a Star Key! Go to the Spore Grove, and beat the Hive Queen.'], win: 'You beat the Hive Queen!',
     done: [['nalu', 'The forest breathes again! Take the shining stone, {name}. It fell from the sky. It was never ours.'],
       ['aria', 'The second Star Key! And this is the year I fell from the sky. I could almost wave at myself.'],
       ['aria', 'The next key is on Kesh, the desert world.']],
     reward: { gold: 450, key: true, unlock: 'kesh' } },
-  { type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
+  { id: 'to_kesh', type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'],
     done: [['aria', 'We are still in the past, {name}. They have sails and swords here, and a very big temple.']] },
 
   // ----- Chapter 4: Kesh, the Sun Age -----
-  { chapter: 'Chapter 4 · Temple of the Sun', type: 'talk', npc: 'zara', text: 'Talk to Zara in the bazaar',
+  { id: 'k_zara', chapter: 'Chapter 4 · Temple of the Sun', type: 'talk', npc: 'zara', text: 'Talk to Zara in the bazaar',
     say: ['aria', 'Find Zara in the bazaar, and talk to her.'],
     start: [['aria', 'The third Star Key is inside the Sun Temple, but the door is locked. A trader called Zara knows how to open it.']],
     done: [['zara', 'Nice ship. I would steal it, but it would bite. I am Zara, my dear. I sell things.'],
       ['zara', 'You want to go into the Sun Temple? Three tall stones stand in the dunes. Light all three, and the door opens.'],
       ['zara', 'Do that, and I will tell you a secret about Voss. For free. Well. Nearly free.']] },
-  { type: 'activate', zone: 'dune_sea', what: 'sun obelisk', points: [[-270, -230], [260, -260], [240, 260]], crack: ['kesh', 1], text: 'Light the 3 tall sun stones in the dunes',
+  { id: 'k_stones', type: 'activate', zone: 'dune_sea', what: 'sun obelisk', points: [[-270, -230], [260, -260], [240, 260]], crack: ['kesh', 1], text: 'Light the 3 tall sun stones in the dunes',
     say: ['aria', 'Go to the Singing Dunes. Stand next to a tall stone, and press E. There are three.'], win: 'The temple door is open!',
     done: [['aria', 'Look, the light is falling on the temple. The door is open!'],
       ['aria', 'They built all this for a sun that crossed the sky once. At night. Going the wrong way.']] },
-  { type: 'reach', zone: 'sun_temple', dx: -40, dy: -300, text: 'Go inside the Sun Temple',
+  { id: 'k_temple', type: 'reach', zone: 'sun_temple', dx: -40, dy: -300, text: 'Go inside the Sun Temple',
     say: ['aria', 'Go inside the Sun Temple. Follow the lights.'], win: 'You are inside the temple!',
     done: [['aria', 'The sand is moving! It is a giant worm, {name}. It sleeps on the Star Key, because the key is warm.']] },
-  { type: 'boss', boss: 'sand_wyrm', zone: 'sun_temple', dx: 200, dy: -260, text: 'Beat the Sand Wyrm and take the Star Key',
+  { id: 'k_wyrm', type: 'boss', boss: 'sand_wyrm', zone: 'sun_temple', dx: 200, dy: -260, text: 'Beat the Sand Wyrm and take the Star Key',
     say: ['aria', 'Beat the Sand Wyrm! When it dives into the sand, keep running.'], win: 'You beat the Sand Wyrm!',
     done: [['aria', 'The third Star Key! Only two more.'],
       ['zara', 'Now my secret. Voss has a captain called Raxa. She hides east of here, and she knows where the fourth key is.'],
       ['zara', 'She rents the den from me. Try not to break the furniture.']],
     reward: { gold: 400, key: true, flag: 'zara_bounty' } },
-  { type: 'boss', boss: 'syndicate_captain', zone: 'syndicate_den', dx: 250, dy: -250, crack: ['kesh', 2], text: 'Beat Captain Raxa in her den',
+  { id: 'k_raxa', type: 'boss', boss: 'syndicate_captain', zone: 'syndicate_den', dx: 250, dy: -250, crack: ['kesh', 2], text: 'Beat Captain Raxa in her den',
     say: ['aria', 'Go to the Syndicate Den, and beat Captain Raxa.'], win: 'You beat Captain Raxa!',
     start: [['zara', 'Raxa never goes anywhere without her gunners. Good luck, hero.'],
       ['raxa', 'I went back four thousand years to hide, and still somebody finds me!']],
@@ -181,22 +185,22 @@ const MAIN_QUEST = [
       ['voss', 'Shade is waiting for you on Nocturne. Nobody comes back from Nocturne.'],
       ['aria', 'Raxa had a map. The fourth Star Key is on Nocturne, the dark world. Be careful, {name}.']],
     reward: { gold: 500, unlock: 'nocturne' } },
-  { type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
+  { id: 'to_nocturne', type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Nocturne!'],
     done: [['aria', 'My clock has stopped, {name}. Every clock here says five to midnight. The night never ends.']] },
 
   // ----- Chapter 5: Nocturne, the Long Night -----
-  { chapter: 'Chapter 5 · Eternal Night', type: 'talk', npc: 'ves', text: 'Talk to Old Ves',
+  { id: 'n_ves', chapter: 'Chapter 5 · Eternal Night', type: 'talk', npc: 'ves', text: 'Talk to Old Ves',
     say: ['aria', 'Go and talk to Old Ves, the lantern keeper.'],
     start: [['aria', 'A dark fighter called Shade has the fourth Star Key. Old Ves lives here. Let us ask for help.']],
     done: [['ves', 'A living face. Good evening. It is always good evening here.'],
       ['ves', 'Shade lives in the Black Citadel. Its gate is locked. Only soul shards can open it.'],
       ['ves', 'Get four soul shards from the ghosts in the Grave Fields. Do hurry. It is getting late. It has been getting late for some time.']] },
-  { type: 'collect', item: 'Soul Shard', icon: '💠', count: 4, zone: 'grave_fields', chance: 1, crack: ['nocturne', 1], text: 'Collect 4 soul shards in the Grave Fields',
+  { id: 'n_shards', type: 'collect', item: 'Soul Shard', icon: '💠', count: 4, zone: 'grave_fields', chance: 1, crack: ['nocturne', 1], text: 'Collect 4 soul shards in the Grave Fields',
     say: ['aria', 'Go to the Grave Fields. Beat the monsters there, and pick up four soul shards.'], win: 'You have all 4 soul shards!',
     done: [['ves', 'The shards are singing, and the gate is open! Now go to the Black Citadel. May the lanterns guide you.'],
       ['lio', 'I will keep count of them while you are gone. There are forty. There are always forty.']] },
-  { type: 'boss', boss: 'shade', zone: 'black_citadel', dx: -250, dy: -250, crack: ['nocturne', 2], text: 'Beat Shade in the Black Citadel',
+  { id: 'n_shade', type: 'boss', boss: 'shade', zone: 'black_citadel', dx: -250, dy: -250, crack: ['nocturne', 2], text: 'Beat Shade in the Black Citadel',
     say: ['aria', 'Go into the Black Citadel, and beat Shade!'], win: 'You beat Shade!',
     start: [['shade', 'Nine hundred years of the same evening. And here you are, at last.'],
       ['shade', 'They buried you once, you know. I went to the funeral. It was very well attended.']],
@@ -205,25 +209,69 @@ const MAIN_QUEST = [
       ['voss', 'I have the fifth one. Come to Pyra, and we will see who keeps them all.'],
       ['aria', 'It is a trap. But we have to stop him. If he opens the gate, time stops everywhere. Off to Pyra!']],
     reward: { gold: 700, key: true, unlock: 'pyra' } },
-  { type: 'travel', planet: 'pyra', text: 'Fly to Pyra: press E at the ship',
-    say: ['aria', 'Go back to the ship and press E. We fly to Pyra!'],
-    done: [['aria', 'This is Pyra, the oldest world of all. Time began here, {name}. Let us make sure it does not end here.']] },
+  { id: 'to_pyra', type: 'travel', planet: 'pyra', text: 'Fly to Pyra: press E at the ship',
+    say: ['aria', 'Go back to the ship and press E. We fly to Pyra!'] },
 
-  // ----- Chapter 6: Pyra, the First Fire -----
-  { chapter: 'Chapter 6 · The Void Gate', type: 'talk', npc: 'ilse', text: 'Talk to Commander Ilse',
-    say: ['aria', 'Go and talk to Commander Ilse.'],
-    start: [['aria', 'Voss is at the Void Gate with the last Star Key. Commander Ilse and her people are fighting him. Let us help.']],
-    done: [['ilse', 'I am Commander Ilse. Brann, Nalu and Zara told me all about you. You have friends now, {name}.'],
-      ['ilse', 'Look around the fire. Every world you helped has sent somebody to help you.'],
-      ['ilse', 'First, we must beat the soldiers in the Ember Wastes. Then we can go on to the Gate.']] },
-  { type: 'kill', count: 6, zone: 'ember_wastes', text: 'Beat 6 enemies in the Ember Wastes',
-    say: ['aria', 'Go to the Ember Wastes, and beat six enemies.'], win: 'The way is open!',
-    done: [['ilse', 'Well done! But the Gate has a shield. Three seals on Dragon Spire keep it up. Break them!']] },
-  { type: 'activate', zone: 'dragon_spire', what: 'gate seal', points: [[-250, -260], [260, -250], [250, 250]], text: 'Break the 3 seals on Dragon Spire',
-    say: ['aria', 'Go up to Dragon Spire. Stand next to a seal, and press E. There are three.'], win: 'The shield is down!',
-    done: [['aria', 'The shield is down. Voss is at the Void Gate. This is it, {name}.']] },
-  { type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Beat Admiral Voss at the Void Gate',
-    say: ['aria', 'Go to the Void Gate. Beat Admiral Voss, and take the last Star Key!'], win: 'You beat Admiral Voss!',
+  // ----- Chapter 6: Pyra, the First Fire. No ship, no weapons: you raise a creature, and it carries you home. -----
+  // Steps of the type 'own' are played by js/kiln.js (Pyra) and js/homecoming.js (Haven): OWN_STEPS[id] says where, how and when.
+  // lamps: how much of ARIA's light is left (js/kiln.js).
+  { id: 'p_light', chapter: 'Chapter 6 · The Kiln', type: 'own', zone: 'dragon_spire', spots: [[19, 31]], lamps: 5, text: 'Find ARIA\'s light in the broken ship',
+    say: ['aria', 'I am here, in the nose of the ship. Follow my light.'], win: 'You have ARIA!',
+    done: [['aria', 'Careful. That is all of me, in one hand.'],
+      ['aria', 'The ship cannot fly. The hold is bent shut, and every weapon you own is inside it.'],
+      ['aria', 'And that did not count as dropping you. I held on the whole way down.'],
+      ['aria', 'It thinks you are its mother. Congratulations.'],
+      ['aria', 'I have five lamps of power left. Let us not waste them.']] },
+  { id: 'p_feed', type: 'own', zone: 'dragon_spire', lamps: 5, count: 3, text: 'Feed the little dragon 3 glowing coals',
+    say: ['aria', 'He is hungry. Find three glowing coals, and let him eat them.'], win: 'He ate them all!',
+    done: [['aria', 'Three coals, and he grew a whole tail. Do not feed him the ship.']] },
+  { id: 'p_point', type: 'own', zone: 'dragon_spire', lamps: 4, count: 2, text: 'Look at an imp and click. Dracofour attacks!',
+    say: ['aria', 'Imps! You have no spear. Look at one and click. He knows what to do.'], win: 'Your dragon did it!',
+    done: [['aria', 'Whistle, and your friends attack what you are looking at. Try it whenever you like.']] },
+  { id: 'p_leap', type: 'own', zone: 'dragon_spire', spots: [[34, 13], [36, 15]], lamps: 4, count: 3, text: 'Climb the Dragon\'s Chair. Teach him to fly.',
+    say: ['aria', 'He has four wings and has never used one. Take him up to the Dragon\'s Chair.'], win: 'He can fly!',
+    done: [['aria', 'I will talk a little less now. Four lamps.']] },
+  { id: 'p_camp', type: 'talk', npc: 'ilse', lamps: 3, text: 'Follow the smoke to the camp. Talk to Ilse.',
+    say: ['aria', 'See the smoke? That is a camp. Follow it down the hill.'], win: 'You reached the camp!',
+    done: [['ilse', 'You fell out of the sky, walked down the Spire with no weapon, and brought a dragon. Sit down.'],
+      ['ilse', 'I am Commander Ilse. Every world you helped has sent somebody to this fire.'],
+      ['ilse', 'Your ship will not fly from here. Only one thing on Pyra flies, and it is chewing my tent.'],
+      ['dex', 'To ride him through space you need a helmet. Yours fell out in the crash.'],
+      ['dex', 'The imps have it. They are using it as a ball. I am not joking. I never joke.'],
+      ['ilse', 'Every sword I have is in a hand already. Your dragon is your weapon now. Feed him well.']] },
+  { id: 'p_match', type: 'own', zone: 'ember_wastes', spots: [[88, 104]], lamps: 3, text: 'Win your helmet back from the imps',
+    say: ['dex', 'Go to the Ember Wastes. Beat the imps at their own game, and take your helmet back.'], win: 'You won your helmet!', reward: { flag: 'helmet' } },
+  { id: 'p_gate', type: 'own', zone: 'void_gate', spots: [[112, 62]], lamps: 3, text: 'Walk towards the Gate. Watch him grow.',
+    say: ['aria', 'Time runs fast near the Gate. Walk towards the light, and watch him grow.'], win: 'He is huge!',
+    done: [['voss', 'A farmer. No ship, no spear. And a lizard.'],
+      ['voss', 'Eleven times you came to this gate in a ship, colonist. Never once on foot. Interesting.'],
+      ['voss', 'Take them.']] },
+  { id: 'p_ride', type: 'own', zone: 'void_gate', lamps: 1, text: 'Climb on Dracofour: press E. Fly home!',
+    say: ['aria', 'One lamp. Climb on, now. Home is that way. He knows.'] },
+
+  // ----- Chapter 7: Haven again, and a ship built in one night -----
+  { id: 'h_home', chapter: 'Chapter 7 · The New Ship', type: 'talk', npc: 'tobi', lamps: 0, text: 'Bring ARIA\'s light to Tobi',
+    say: ['mira', 'Over here, both of you! Bring her light to Tobi.'],
+    done: [['tobi', 'You rode it? Through SPACE? I have so many questions. Where is the ship?'],
+      ['mira', 'Where is ARIA? ... Oh. She is very quiet.'],
+      ['tobi', 'Her light is out. I can wake her, but only inside a ship. So we build a ship.'],
+      ['tobi', 'The dragon can fetch the pieces tonight. Everybody will help. I only need one thing.'],
+      ['tobi', 'My good wrench. I dropped it in the old pond when I was six. Can you dive?']] },
+  { id: 'h_wrench', type: 'own', zone: 'overgrown_ruins', lamps: 0, text: 'Dive into the old pond. Find Tobi\'s wrench.',
+    say: ['tobi', 'Jump into the pond in the old ruins. Dive down, and look for something shiny.'], win: 'You found the wrench!' },
+  { id: 'h_lumen', type: 'own', zone: 'haven_outpost', npc: 'tobi', lamps: 0, text: 'Go back to Tobi. The new ship is ready!',
+    say: ['tobi', 'You found it! Come to the colony. Everybody is building!'], win: 'The Lumen is new!',
+    done: [['aria', '... Did I miss anything?'],
+      ['aria', 'I dreamed I was flying without a ship. Ridiculous.'],
+      ['tobi', 'The hold is open! All your weapons are here. And one sandwich. It is very old.'],
+      ['aria', 'A new hull, and a pot lid in my side. I feel wonderful. Let us go and finish this.'],
+      ['mira', 'Come back for supper. All of you. Yes, the dragon too.']] },
+  { id: 'to_pyra2', type: 'travel', planet: 'pyra', text: 'Fly back to Pyra. Dracofour flies beside you.',
+    say: ['aria', 'Back to Pyra. And this time we bring a dragon.'] },
+
+  // ----- Chapter 8: the Void Gate -----
+  { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Beat Admiral Voss. Your friends fight with you!',
+    say: ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.'], win: 'You beat Admiral Voss!',
     start: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],
       ['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.'],
       ['voss', 'Hand over the keys. This time I write the ending.']],
@@ -232,28 +280,44 @@ const MAIN_QUEST = [
       ['aria', 'The fifth key. All five, {name}. Bring them to the pedestals. There is something I have to tell you, and I would rather say it there.']],
     reward: { gold: 1500, key: true } },
 
-  // ----- Chapter 7: the ending. Steps are only ever added after the old ones, so every save keeps its place. -----
-  { chapter: 'Chapter 7 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', text: 'Put the 5 Star Keys on the stone pedestals',
+  // ----- Chapter 9: the ending. A save remembers the id of its step (js/save.js), so steps may be added anywhere. -----
+  { id: 'keys', chapter: 'Chapter 9 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', text: 'Put the 5 Star Keys on the stone pedestals',
     say: ['aria', 'Take the five keys to the stone pedestals, {name}.'],
     done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
       ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. I am about to find out how.'],
       ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
-  { type: 'travel', planet: 'haven', text: 'Board the ship and fly through the Void Gate' },
-  { type: 'talk', npc: 'tobi', text: 'Talk to Tobi, next to the ship',
+  { id: 'circle', type: 'travel', planet: 'haven', text: 'Board the ship and fly through the Void Gate' },
+  { id: 'morning', type: 'talk', npc: 'tobi', text: 'Talk to Tobi, next to the ship',
     done: [['tobi', 'You are back! And the ship never left! But I SAW it leave! I am going to need a bigger notebook.'],
       ['mira', 'The sky is quiet. First time in my life. Sit down, {name}. There is soup.'],
       ['aria', 'The star that fell on Haven was us, {name}. We flew back to the very beginning.'],
       ['aria', 'I am a circle, {name}. A circle has no end. So I am still here.'],
       ['aria', 'Thank you for waking me. Every time.']],
     reward: { gold: 500, flag: 'victory' } },
-  { chapter: 'Epilogue · Free flight', type: 'done', text: 'Fly where you like, and find every secret' },
+  { id: 'done', chapter: 'Epilogue · Free flight', type: 'done', text: 'Fly where you like, and find every secret' },
 ];
 
 // The steps other files ask about, by name instead of by number.
-const STEP = { voss: MAIN_QUEST.findIndex(s => s.boss === 'admiral_voss'), done: MAIN_QUEST.length - 1 };
-STEP.keys = STEP.voss + 1; STEP.circle = STEP.voss + 2; STEP.morning = STEP.voss + 3;
+const STEP_AT = Object.fromEntries(MAIN_QUEST.map((s, i) => [s.id, i]));
+const stepIndex = id => (id in STEP_AT ? STEP_AT[id] : -1);
+const STEP = { voss: stepIndex('voss'), keys: stepIndex('keys'), circle: stepIndex('circle'), morning: stepIndex('morning'), done: stepIndex('done') };
+const stepIs = id => !!G.prog && G.prog.story.step === STEP_AT[id];
+const stepFrom = id => !!G.prog && G.prog.story.step >= STEP_AT[id]; // this step or a later one
+const stepPast = id => !!G.prog && G.prog.story.step > STEP_AT[id];
+// What a step of the type 'own' does. at(): { x, y, label } or null, where the marker points. hint(): how, in a handful of words.
+// begin(): the step starts, or is taken up again on this world. step(dt): every frame, only on its own world. skip(): the captain.
+const OWN_STEPS = {};
+const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_STEPS[s.id] || {} : null; };
+
+// The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
+const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
+const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light' }; // steps that no longer exist, and where they lead now
+function stepOfSave(story) { // the place of a saved story in today's list
+  const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
+  return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
+}
 const storyOver = () => G.prog.story.step >= STEP.done;
 
 // Side quests: an NPC asks you to kill some enemies on their planet. Rewarded once.
@@ -278,10 +342,6 @@ const SIDE_QUESTS = [
     offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
     waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],
     finish: [['lio', 'The lanterns are safe tonight. Take my Shadow Edge, it suits the dark.']] },
-  { id: 'dex_mechs', npc: 'dex', title: 'Scrap the Mechs', types: ['mech_walker'], count: 3, planet: 'pyra', reward: { gold: 900, weapon: 'magma_cleaver' },
-    offer: [['dex', 'Those Syndicate mech walkers are tearing up my squad. Bring down 3 of them.']],
-    waiting: [['dex', 'More mechs out there, soldier. Ember Wastes and the Void Gate.']],
-    finish: [['dex', 'Outstanding work. Here, this Magma Cleaver goes through armor like butter.']] },
 ];
 
 const NPC_BY_ID = {};
@@ -321,6 +381,7 @@ function stepProgressText(step) {
   const s = G.prog.story;
   if (step.type === 'kill' || step.type === 'collect') return ` (${s.count}/${step.count})`;
   if (step.type === 'activate') return ` (${s.points.length}/${step.points.length})`;
+  if (step.type === 'own' && step.count) return ` (${s.count}/${step.count})`;
   return '';
 }
 
@@ -369,6 +430,7 @@ function stepHowTo(step) {
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
     case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
+    case 'own': return `Follow the lights on the ground. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
     case 'done': return 'The story is over. The empty pedestal at the Void Gate remembers it: stand there to fly the last flight again. Find every hidden place, finish side quests and collect every weapon (Tab).';
@@ -378,7 +440,7 @@ function stepHowTo(step) {
 
 function startStep(index) {
   const s = G.prog.story;
-  s.step = index;
+  s.step = index; s.at = MAIN_QUEST[index].id;
   if (index >= STEP.done) storyCracks(); // the circle is closed, and so are the cracks
   s.count = 0;
   s.points = [];
@@ -388,13 +450,15 @@ function startStep(index) {
     if (index > STEP.keys) return; // the ending speaks for itself
     setGoal(); sfx('quest');
   };
-  const opening = step.boss === 'admiral_voss' ? vossOpens(step.start) : step.start;
+  G.ownKey = ''; // js/kiln.js: an own step begins
+  const opening = step.boss === 'admiral_voss' ? [VOSS_BACK, ...vossOpens(step.start)] : step.start;
   if (opening) playDialogue(opening, announce); else announce();
   // Arriving on the right planet completes a travel step at once.
   if (step.type === 'travel' && G.planet && G.planet.id === step.planet) completeStep();
   saveGame();
 }
 
+const VOSS_BACK = ['voss', 'You came back. With a kitchen pot and a pet.'];
 // What he says when you stand in front of him depends on how the Black Sun ended.
 const VOSS_WHY = [['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.']];
 function vossOpens(lines) {
@@ -475,6 +539,7 @@ function questTarget() {
   if (planet && planet !== here) return { x: ship.x, y: ship.y, label: `Fly to ${PLANET_BY_ID[planet].name}` };
   const z = stepZone(step);
   switch (step.type) {
+    case 'own': return ownStep().at ? ownStep().at() : null;
     case 'talk': { const p = npcPos(NPC_BY_ID[step.npc]); return { x: p.x, y: p.y, label: CHARACTERS[step.npc].name }; }
     case 'ship': return { x: ship.x, y: ship.y, label: 'The Lumen' };
     case 'reach': return { x: z.cx + step.dx, y: z.cy + step.dy, label: step.scene ? 'The pedestals' : 'Here' };
@@ -647,6 +712,7 @@ function storyUpdate(dt) {
   const p = G.player;
   const z = stepZone(step);
   if (!z || z.planet !== G.planet.id) return;
+  if (step.type === 'own') { stepOwn(ownStep(), dt); return; }
   if (step.type === 'reach') {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();
   } else if (step.type === 'boss') {
@@ -687,11 +753,16 @@ function storyUpdate(dt) {
       sfx('quest');
       toast(`${step.what[0].toUpperCase() + step.what.slice(1)} activated (${G.prog.story.points.length}/${step.points.length})`, '#5ff0ff');
       const all = G.prog.story.points.length >= step.points.length;
-      if (step.zone === 'dragon_spire') dragonSeal(G.prog.story.points.length, () => { if (all) completeStep(); });
-      else if (all) { if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); }
+      if (all) { if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); }
       saveGame();
     }
   }
+}
+
+// An own step on its own world: begin() once after the step starts or the world is loaded, then step(dt).
+function stepOwn(o, dt) {
+  const key = G.prog.story.at + ':' + R.landN; if (G.ownKey !== key) { G.ownKey = key; if (o.begin) o.begin(); }
+  if (o.step && G.ownKey === key) o.step(dt);
 }
 
 // The activation point the player can use right now (E), if any.

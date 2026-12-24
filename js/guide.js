@@ -16,6 +16,7 @@ function stepHint(step) {
     case 'boss': return 'Red ground is danger: roll away with SHIFT';
     case 'ship': return `Walk up to the ship, then press ${e}`;
     case 'travel': return `Walk up to the ship, then press ${e}`;
+    case 'own': return ownStep().hint ? ownStep().hint() : '';
   }
   return '';
 }
@@ -43,7 +44,7 @@ function cheer(step) {
 
 // ---------- The story so far ----------
 
-function storySoFar() { const s = G.prog.story.step, c = storyChapters().findIndex(q => s >= q.first && s <= q.last); return c === 0 && s > 2 ? SHIP_STORY : CHAPTER_STORIES[Math.max(0, c)]; }
+function storySoFar() { const s = G.prog.story.step, c = storyChapters().findIndex(q => s >= q.first && s <= q.last); return c === 0 && s > STEP_AT.h_hum ? SHIP_STORY : CHAPTER_STORIES[Math.max(0, c)]; }
 // Three short sentences and the goal, spoken, when a game is taken up again.
 function recapStory() {
   const s = G.prog.story.step; if (G.cine || G.prologue || G.dialogue) return; if (!s || s >= STEP.circle) { if (!s) setGoal(); return; }

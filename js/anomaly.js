@@ -62,7 +62,7 @@ const REACH = {
 // Things only a stranger to this age can do. x, z in metres; needs: see RIFT_NEEDS.
 const RIFTS = {
   glacius: [
-    { id: 'g_stop', x: 27, z: 41, needs: 'fire', name: 'Somebody Under the Ice', when: () => G.prog.story.step > 11, hint: 'Something is stopped in there. It would take a fire older than this ice.', verb: 'melt a window', color: '#ffb060', gain: 'vigor', text: 'Stopped in the middle of a step, far down: somebody with a spear. The face is turned away.' },
+    { id: 'g_stop', x: 27, z: 41, needs: 'fire', name: 'Somebody Under the Ice', when: () => stepPast('g_colossus'), hint: 'Something is stopped in there. It would take a fire older than this ice.', verb: 'melt a window', color: '#ffb060', gain: 'vigor', text: 'Stopped in the middle of a step, far down: somebody with a spear. The face is turned away.' },
   ],
   haven: [
     { id: 'h_pond', x: 27.2, z: 47.4, needs: 'cold', name: 'The Dry Shelf', hint: 'There is something on the bottom of this pond. If only it would hold still.', verb: 'freeze the pond', color: '#bfeaff', gain: 120, text: 'The whole pond stops with a crack. Under it, on a shelf of clay: a purse, and a wrench with a T scratched on it.', flag: 'wrench' },
@@ -73,7 +73,7 @@ const RIFTS = {
   nocturne: [{ id: 'n_row', x: 80, z: 16, needs: 'light', name: 'The Dead Lanterns', hint: 'Nine lanterns, all dead. They would need a light that was not lit from this night.', verb: 'light the first lantern', color: '#ffd9a0', gain: 420, text: 'One after another they catch, all nine, down the road. Lio, far away: "Nine more! I have never counted past forty. I will have to learn new numbers."' }],
 };
 
-const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step > 11) { a.on = 1; a.late = 1; } return a; };
+const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step > STEP_AT.g_colossus) { a.on = 1; a.late = 1; } return a; };
 const ODD = { t: 0, hold: '', holdT: 0, visit: 0, land: 0, used: null, last: -99 };
 const crackWidth = id => (G.prog.anom && G.prog.anom.cracks[id]) || 0;
 
@@ -243,8 +243,8 @@ function frostOver(q) {
 // ---------- Glacius: the calendar, the arch, the Hall of Old Things ----------
 
 function glaciusOdd(a, x, z, danger, dt) {
-  const step = G.prog.story.step, hall = Math.hypot(x - CITY.x, z - CITY.z);
-  if (!a.date && step >= 8 && !storyOver() && hall < 13 && !danger) { if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
+  const hall = Math.hypot(x - CITY.x, z - CITY.z);
+  if (!a.date && stepFrom('g_lab') && !storyOver() && hall < 13 && !danger) { if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
   // The scanner arch in the lab yard: Bright weapons must wait, antiques may pass.
   const da = Math.hypot(x - ARCH.x, z - ARCH.z), bar = R.city && R.city.bar, id = G.prog.equipped, old = RIFT_NEEDS.older(id);
   if (bar) { const want = da < 3.4 && (old || MADE_IN[id] === undefined) || a.uses.g_arch && da < 3.4 ? 1.25 : 0; bar.rotation.z += (want - bar.rotation.z) * Math.min(1, dt * 5); }
@@ -262,7 +262,7 @@ function glaciusOdd(a, x, z, danger, dt) {
 }
 // The first time. The board turns its own date over; far off, something thin and bright opens beside the ship; somebody comes out.
 function calendarScene(a) {
-  const B = BOARD, c = crackSpot(), late = G.prog.story.step > 11; a.date = 1; a.on = 1;
+  const B = BOARD, c = crackSpot(), late = stepPast('g_colossus'); a.date = 1; a.on = 1;
   scoreClock(0.9);
   const flip = () => { boardWrite(['', '', '', '', '']); for (let i = 0; i < 26; i++) flapClick(i * 0.045); setTimeout(() => { boardWrite(['GLACIUS BASE', '', 'DAY 211', 'OF THE YEAR 3391', '']); for (let i = 0; i < 30; i++) flapClick(i * 0.05); }, 1100); if (R.city) R.city.pageT = 14; };
   playCine([
@@ -303,7 +303,7 @@ const NPC_LINES = [
   { who: 'tobi', when: () => G.prog.anom.said.wrench, line: [['tobi', 'My wrench! Where? IN the pond? Under it? How did you ... never mind!']] },
   { who: 'tobi', when: () => (G.prog.buddy || {}).zap === 4, line: [['tobi', 'You have a WHAT? Does it bite? Can it charge a battery? Can it charge TWO batteries? Bring it here!']] },
   { who: 'mira', when: () => crackWidth('haven') > 1, line: [['mira', 'There is a line of light by your ship. The beans near it are up already. I planted them on Tuesday.'], ['mira', 'I am not complaining. I am telling you that I have noticed.']] },
-  { who: 'brann', when: () => (G.prog.buddy || {}).zap < 4 && G.prog.story.step > 7, line: [['brann', 'That is the fuse thief again. Third blackout this week. If you see something small and guilty, tell me.']] },
+  { who: 'brann', when: () => (G.prog.buddy || {}).zap < 4 && stepPast('g_brann'), line: [['brann', 'That is the fuse thief again. Third blackout this week. If you see something small and guilty, tell me.']] },
   { who: 'brann', when: () => (G.prog.buddy || {}).zap === 4, line: [['brann', 'You found the fuse thief. And it likes you. Fine. It is your fuse thief now. Keep it off my skiff.']] },
   { who: 'brann', when: () => G.prog.anom.date, line: [['brann', 'The chicken has been on the walkway since noon. It walks and walks and gets nowhere.'], ['brann', 'I have worked here nineteen years, friend. I understand that chicken.']] },
   { who: 'oren', when: () => (G.prog.buddy || {}).zap === 4, line: [['oren', 'You fed it? We tried for a year! What did you use?'], ['oren', 'Iron. Of course. It eats old electricity. The slow kind. Ours is too fast for it, poor thing.']] },
@@ -314,7 +314,7 @@ const NPC_LINES = [
   { who: 'kiri', when: () => G.prog.found.v_spear, line: [['kiri', 'Everybody tries. My father tried. It likes you. That is not fair.']] },
   { who: 'zara', when: () => MADE_IN[G.prog.equipped] === 5, line: [['zara', 'Put that away, my dear. I have not sold those here yet.']] },
   { who: 'zara', when: () => crackWidth('kesh') > 0, line: [['zara', 'Where did I get it? When, dear. The question is always when.']] },
-  { who: 'zara', when: () => G.prog.story.step > 21, line: [['zara', 'Everybody in this sector buys from me. Nobody ever asks why my prices are the same in every century.']] },
+  { who: 'zara', when: () => stepPast('k_wyrm'), line: [['zara', 'Everybody in this sector buys from me. Nobody ever asks why my prices are the same in every century.']] },
   { who: 'dex', when: () => storyOver(), line: [['dex', 'I heard the dragon sleeps by your ship now. Nobody will steal the ship, then. Good thinking, soldier.']] },
 ];
 function oddTalk(id) {

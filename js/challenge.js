@@ -1,6 +1,6 @@
 // How hard the game is. Three settings, and one curve for each that rises with the danger tier of the place you are in
 // (0 = home, 1-2 = Haven and the first snow, ... 6 = Pyra). Everything that hurts, warns or heals the hero asks here, so
-// this is the only file to touch for balance. The setting is saved with the game (prog.difficulty) and can change any time.
+// this is the only file to touch for balance. friends: how much of a fight Zapachou and the dragon take off you (js/friends.js). The setting is saved with the game (prog.difficulty) and can change any time.
 
 const CHALLENGE = {
   gentle: { name: 'Stargazer', text: 'Story first. Slow, clear attacks, one enemy at a time, and you heal by yourself. Good for younger players.',
@@ -15,7 +15,7 @@ const CHALLENGE = {
     mend:    [9, 9, 9, 8, 8, 7, 7],                      // % of full health a second, once left alone
     mendTo:  [1, 1, 1, 1, 1, 1, 1],
     kit:     [0.25, 0.25, 0.24, 0.22, 0.2, 0.18, 0.18],  // chance that a beaten enemy leaves a medkit
-    mendWait: 2.5, invuln: 1.3, aim: 2.4, lose: [0, 0, 0, 0, 0, 0, 0], kits: 5, wake: 3, autoKit: 0.32, help: 0.16, bossKeeps: 0, raids: 3, pull: 0.35 },
+    mendWait: 2.5, invuln: 1.3, aim: 2.4, lose: [0, 0, 0, 0, 0, 0, 0], kits: 5, wake: 3, autoKit: 0.32, help: 0.16, bossKeeps: 0, raids: 3, pull: 0.35, friends: { pack: 1.3, boss: 1.3 } },
   explorer: { name: 'Explorer', text: 'A friendly start that asks more of you on every new world.',
     damage:  [0.32, 0.31, 0.4, 0.48, 0.53, 0.68, 0.82],
     tell:    [1.6,  1.5,  1.4,  1.27, 1.16, 1.07, 1.0],
@@ -27,7 +27,7 @@ const CHALLENGE = {
     mend:    [7, 6, 5.5, 4.5, 3.5, 3, 2.5],
     mendTo:  [1, 1, 1, 0.85, 0.7, 0.6, 0.5],
     kit:     [0.2, 0.18, 0.16, 0.13, 0.11, 0.09, 0.08],
-    mendWait: 4.5, invuln: 0.9, aim: 1.4, lose: [0, 0, 0, 0.05, 0.05, 0.1, 0.1], kits: 3, wake: 2, autoKit: 0, help: 0.1, bossKeeps: 0.1, raids: 2, pull: 0.55 },
+    mendWait: 4.5, invuln: 0.9, aim: 1.4, lose: [0, 0, 0, 0.05, 0.05, 0.1, 0.1], kits: 3, wake: 2, autoKit: 0, help: 0.1, bossKeeps: 0.1, raids: 2, pull: 0.55, friends: { pack: 1, boss: 1 } },
   breaker: { name: 'Starbreaker', text: 'Fast, hard and crowded. Enemies read you if you repeat yourself. For people who like to earn it.',
     damage:  [0.75, 0.85, 0.92, 1.0,  1.05, 1.1,  1.15],
     tell:    [1.1,  1.0,  1.0,  1.0,  0.96, 0.93, 0.9],
@@ -39,7 +39,7 @@ const CHALLENGE = {
     mend:    [0, 0, 0, 0, 0, 0, 0],
     mendTo:  [0, 0, 0, 0, 0, 0, 0],
     kit:     [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
-    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0, pull: 1 },
+    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0, pull: 1, friends: { pack: 0.75, boss: 0.65 } },
 };
 const CHALLENGE_DEFAULT = 'explorer';
 const challenge = () => G.trial ? CHALLENGE.breaker : CHALLENGE[G.prog && G.prog.difficulty] || CHALLENGE[CHALLENGE_DEFAULT];
@@ -56,13 +56,14 @@ const tellTime = () => dial('tell') + (buddyWarns() ? 0.3 : 0); // the small one
 // Falling again and again at the same step makes the blows softer (never on Starbreaker).
 const fallsHere = () => (G.prog.falls && G.prog.falls.step === G.prog.story.step ? G.prog.falls.n : 0);
 const mercy = () => 1 - Math.min(0.45, fallsHere() * challenge().help);
-const hurtAmount = dmg => Math.max(1, Math.round(dmg * dial('damage') * (G.flight ? 1 : mercy())));
+const bareSkin = () => (G.flight || !unarmed() ? 1 : challenge() === CHALLENGE.gentle ? 0.4 : 0.6); // a hero without weapons is let off lightly
+const hurtAmount = dmg => Math.max(1, Math.round(dmg * dial('damage') * bareSkin() * (G.flight ? 1 : mercy())));
 
 // Whose turn it is to attack. Shots count as attacks too, so on the first worlds one enemy at a time means just that.
 const restNow = () => G.time < (G.breathT || 0);
-function attackSlots() { return dial('slots'); }
+function attackSlots() { return unarmed() ? 1 : dial('slots'); }
 function attackersNow() {
-  const one = dial('slots') < 3; // later on a boss and its guards may strike together
+  const one = attackSlots() < 3; // later on a boss and its guards may strike together
   return G.enemies.reduce((n, e) => n + (!e.dead && (e.windT > 0 || e.strikeT > 0 || (e.aimed && G.time - e.aimAt < 1.4) || (e.cast && one)) && (one || !e.type.boss) ? 1 : 0), 0);
 }
 const turnFree = () => !restNow() && attackersNow() < attackSlots();

@@ -1,6 +1,6 @@
 // Mouse aiming: the hero faces the mouse cursor, left click attacks, a crosshair shows where shots go.
 // Guns only get a tiny aim help, and shots spread when you move or keep the trigger held, so you can miss.
-// Right-drag (or Z/X) rotates the camera. Without a mouse, the hero aims where they face, as before.
+// Right-drag rotates the camera. Without a mouse, the hero aims where they face, as before.
 
 const AIM = {
   sx: 0, sy: 0,          // cursor on screen

@@ -36,7 +36,8 @@ function captainProg(step, planet) {
   for (const e of SPACE_STORY) if (reached.has(e.planet) && MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === e.planet) < step) { g.space.seen[e.id] = g.space.won[e.id] = true; if (WEAPONS[e.reward]) g.weapons.push(e.reward); if (e.id === 'blacksun') g.space.sera = CAP.set.sera; }
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';
   g.hotbar = [...new Set(['scrap_spear', g.equipped, ...near.filter(id => g.weapons.includes(id)), ...g.weapons])].slice(0, 9).sort((a, b) => g.weapons.indexOf(a) - g.weapons.indexOf(b));
-  if (step > 8) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > 11 ? 4 : 0, kiln: step > STEP.voss - 1 ? 3 : 0 }; if (step > STEP.voss) g.gateSeen = 1;
+  if (step > STEP_AT.g_lab) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_colossus ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
+  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step);
   if (step >= STEP.done) { g.victory = true; g.story.flags.victory = true; g.thanked = g.asked = 1; }
   return g;
 }
@@ -86,10 +87,10 @@ const captainAt = (x, z, d) => captainStand(x * PX, z * PX, d * PX);
 const CAPTAIN_FILMS = [
   ['The first night: robots attack Haven', () => captainGo({ step: 0, set: g => { g.prologue = 'raid'; } })],
   ['The giant walker steps over the village', () => captainGo({ step: 0, film: () => { G.prologue = { state: 'cine', wave: 9, taught: {} }; harrowMorning(prologueWon); } })],
-  ['The walker falls', () => captainGo({ step: 4, film: () => { const s = MAIN_QUEST[4], z = ZONE_BY_ID[s.zone]; captainStand(z.cx + s.dx, z.cy + s.dy, 260); summonHarrow(); harrowFalls(completeStep); } })],
-  ['Glacius: the calendar that is wrong', () => captainGo({ step: 8, film: () => { captainAt(CITY.x, CITY.z, 6); calendarScene(anomState(G.prog)); } })],
-  ['Glacius: the little electric friend', () => captainGo({ step: 10, set: g => { g.buddy.zap = 3; g.equipped = 'scrap_spear'; }, film: () => { startStep(10); captainAt(BUDDY_AT[3][0], BUDDY_AT[3][1], 9); } })],
-  ['Glacius: the lake wakes up', () => captainGo({ step: 10, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
+  ['The walker falls', () => captainGo({ step: STEP_AT.h_titan, film: () => { const s = MAIN_QUEST[STEP_AT.h_titan], z = ZONE_BY_ID[s.zone]; captainStand(z.cx + s.dx, z.cy + s.dy, 260); summonHarrow(); harrowFalls(completeStep); } })],
+  ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_lab, film: () => { captainAt(CITY.x, CITY.z, 6); calendarScene(anomState(G.prog)); } })],
+  ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_pylons, set: g => { g.buddy.zap = 3; g.equipped = 'scrap_spear'; }, film: () => { startStep(STEP_AT.g_pylons); captainAt(BUDDY_AT[3][0], BUDDY_AT[3][1], 9); } })],
+  ['Glacius: the lake wakes up', () => captainGo({ step: STEP_AT.g_pylons, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
   ['Pyra: the egg opens', () => captainGo({ step: STEP.voss - 1, film: () => { G.prog.story.points = [0]; dragonSeal(1, () => {}); } })],
   ['Pyra: the dragon is grown', () => captainGo({ step: STEP.voss - 1, set: g => { g.buddy.kiln = 2; }, film: () => { G.prog.story.points = [0, 1, 2]; dragonSeal(3, completeStep); } })],
   ['Pyra: the Void Gate', () => captainGo({ step: STEP.voss, film: () => { captainAt(PED.x, PED.z, 8); gateReveal(); } })],
@@ -106,8 +107,8 @@ const CAPTAIN_EXTRAS = [
   ['After the story: Haven, free to go anywhere', () => captainGo({ step: STEP.done })],
   ['The apple orchard and its letter', () => captainGo({ step: STEP.done, set: g => { g.pages = Object.keys(PAGES).filter(id => id !== 'haven'); }, film: () => captainAt(ORCHARD.x, ORCHARD.y, 6) })],
   ['Drive a kart on Haven', () => captainGo({ step: STEP.done, film: () => { const q = garagePos(); captainStand(q.x, q.y, 220); startKart(Infinity, true); } })],
-  ['Drive the ice skiff on Glacius', () => captainGo({ step: 9, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
-  ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP.voss - 5, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: takePrism })],
+  ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
+  ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP_AT.n_shade, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: takePrism })],
 ];
 const captainBosses = () => MAIN_QUEST.map((s, i) => [s, i]).filter(([s]) => s.boss).map(([s, i]) => [`${ENEMY_TYPES[s.boss].name}`, () => captainGo({ step: i }), PLANET_BY_ID[captainPlanet(i)].name]);
 const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(e.planet), `the flight to ${PLANET_BY_ID[e.planet].name}`]);

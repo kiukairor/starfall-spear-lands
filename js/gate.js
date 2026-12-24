@@ -158,7 +158,7 @@ function gateReveal() {
   ], () => { R.cam.ready = false; saveGame(); }, { rare: true });
 }
 function stepGate() {
-  if (G.planet.id !== 'pyra' || G.cine || G.dialogue || G.prog.gateSeen || G.prog.story.step < STEP.voss - 3 || G.combatT > 0) return;
+  if (G.planet.id !== 'pyra' || G.cine || G.dialogue || G.prog.gateSeen || !stepPast('p_ride') || G.combatT > 0) return;
   const x = G.player.x / PX, z = G.player.y / PX;
   if (Math.hypot(x - PED.x, z - PED.z) < 10.5) gateReveal();
 }

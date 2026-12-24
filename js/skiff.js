@@ -1,7 +1,7 @@
 // The Captain's patrol skiff on Glacius: borrow it, collect his five parking tickets, and keep away from the politest guards in
 // the galaxy. Nothing here hurts, and nothing is ever lost.   prog.skiff = { tickets: { 0..4: 1 }, own, caught }
 
-const SKIFF = { max: 700, boost: 900, step: 7, tickets: [[25, 118], [106, 43], [58, 56], [10, 59], [34, 33]], names: ['Roof of Glacius', 'Lab yard', 'Keeper\'s Lamp', 'Smuggler\'s Grotto', 'Middle of the lake'] };
+const SKIFF = { max: 700, boost: 900, step: 'g_brann', tickets: [[25, 118], [106, 43], [58, 56], [10, 59], [34, 33]], names: ['Roof of Glacius', 'Lab yard', 'Keeper\'s Lamp', 'Smuggler\'s Grotto', 'Middle of the lake'] };
 const SK = { world: null };
 const skiffState = () => G.prog.skiff || (G.prog.skiff = { tickets: {} });
 const BRANN_SAYS = ['That is my skiff, friend. I can see you. I am waving.', 'Bring it back by supper and we will call it borrowing.', 'I have sent two units. They are very polite. Please be polite back.', 'You are in the bus lane. There has not been a bus for sixty years. It is still the bus lane.', 'I am not angry. I am filling in forms. That is worse.'];
@@ -23,7 +23,7 @@ function loadSkiff() {
     SF_ASSETS.skiff = null; SK.clip = ''; R.scene.add(v);
   }).catch(e => console.warn('The skiff could not be loaded.', e));
 }
-const skiffHere = () => G.planet.id === 'glacius' && G.prog.story.step >= SKIFF.step && !G.prologue && !G.flight;
+const skiffHere = () => G.planet.id === 'glacius' && stepFrom(SKIFF.step) && !G.prologue && !G.flight;
 function skiffPad() { // six metres from the garage, where nothing else stands
   if (SK.pad) return SK.pad; const g = garagePos(), gx = g.x / PX, gz = g.y / PX, o = outpostOf('glacius'); let best = null, bs = 1e9; const folk = [...npcsHere().map(npcPos), crackSpot() && { x: crackSpot().x * PX, y: crackSpot().z * PX }].filter(Boolean);
   for (let r = 5; r < 13; r += 0.8) for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, x = gx + Math.cos(a) * r, z = gz + Math.sin(a) * r; let n = Math.abs(r - 6) + Math.hypot(x - o.cx / PX, z - o.cy / PX) * 0.1; for (const [u, w] of [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.6], [0, -1.6], [1.2, 1.8], [-1.2, 1.8], [1.2, -1.8], [-1.2, -1.8]]) if (blockedAt((x + u) * PX, (z + w) * PX, 26)) n += 6; if (landD(x, z) > -2.4) n += 9; for (const f of folk) if (Math.hypot(f.x / PX - x, f.y / PX - z) < 3.2) n += 7; if (n < bs) { bs = n; best = { x, z }; } }

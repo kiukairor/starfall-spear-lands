@@ -117,6 +117,7 @@ function resolveCollision(ent) {
 }
 
 // Places that must stay free of scenery: quest points of the main story.
+const planetOf = prog => prog.planet;
 function questSpots(z) {
   const spots = [];
   for (const st of MAIN_QUEST) {
@@ -177,6 +178,7 @@ function loadPlanet(id) {
   G.packs = planPacks(planet);
   G.player = makePlayer();
   spawnBoxes();
+  R.landN = (R.landN || 0) + 1; kilnFlags(G.prog.story, G.prog.story.step);
   buildWorld(planet);
   prepareBodies(planet);
 }
@@ -332,7 +334,7 @@ function onKeyPress(k, printed = k) {
   if ((k === 'escape' || k === 'n') && MAPV.big) { toggleMap(false); return; }
   if (k === 'escape' && performance.now() - (LOOK.escAt || -9e9) < 250) return; // this press already paused, by freeing the mouse
   if (k === 'escape' || k === 'p') { togglePause(); return; }
-  if (k === 'tab' && !G.paused && !G.warping) { openArsenal(); return; }
+  if (k === 'tab' && !G.paused && !G.warping) { if (unarmed()) emptyHand(); else openArsenal(); return; }
   if (G.paused || G.warping) return;
   if (G.kart) {
     if (k === 'e') exitKart();
@@ -355,6 +357,7 @@ function onKeyPress(k, printed = k) {
   else if (k === 'v') toggleSneak();
   else if (k === 'n') toggleMap();
   else if (k === 'r') whatNow();
+  else if (k === 'x') whistle();
 }
 
 function interact() {
@@ -440,6 +443,7 @@ function startGame(prog) {
   if (prog.prologue === 'raid' && prog.story.step === 0 && prog.planet === 'haven') { startPrologue(); return; }
   const step = currentStep();
   storyCracks();
+  if (storyFlag('crashAgain') && planetOf(prog) === 'pyra' && !CAP.quiet) { playDialogue([['aria', 'Something has changed on Pyra while we were away. Hold on tight when we land.']], () => crashFilm(() => { startStep(G.prog.story.step); saveGame(); })); return; } // a save from before the crash was written
   if (prog.story.step > 0 && !CAP.quiet) setGoal();
   endingOnLoad();
 }
@@ -479,7 +483,9 @@ function leaveFor(planetId) {
     startMusic();
     saveGame();
     if (G.prog.story.step === STEP.circle && planetId === 'haven') { G.flightLog = null; landingFilm(() => { storyOnArrive(planetId); saveGame(); }); return; }
-    arrivalShot(() => { storyOnArrive(planetId); showFlightLog(); saveGame(); });
+    const landed = () => { storyOnArrive(planetId); showFlightLog(); saveGame(); };
+    if (crashDue(planetId)) { G.flightLog = null; const again = storyFlag('crashAgain'); crashFilm(() => { if (again) startStep(G.prog.story.step); else storyOnArrive(planetId); saveGame(); }); return; } // the Gate has pulled her out of the sky
+    arrivalShot(landed);
   });
 }
 
@@ -492,7 +498,7 @@ const HOTBAR_SIZE = 9;
 function hotbar() { return G.prog.hotbar.length ? G.prog.hotbar : G.prog.weapons; }
 
 function equipWeapon(id, announce = true) {
-  if (!id || !G.prog.weapons.includes(id)) return;
+  if (!id || !G.prog.weapons.includes(id)) return; if (unarmed()) { emptyHand(); return; }
   if (id === G.prog.equipped && !G.grabbed) return;
   if (G.grabbed) dropGrabbed();
   G.prog.equipped = id;
@@ -563,7 +569,7 @@ function cycleGadget() {
 function gadgetPower() { return 1 + 0.3 * Math.max(...G.zones.map(z => z.tier)); }
 
 function useGadget() {
-  const prog = G.prog;
+  const prog = G.prog; if (unarmed()) { emptyHand(); return; }
   const id = prog.gadget;
   if (!id) { toast('No gadget yet. Gadgets come from the story and from shops.', '#ff8a7a'); return; }
   const gd = GADGETS[id];
@@ -750,8 +756,6 @@ function updatePlayer(dt) {
   if (!lookMode()) applyMouseAim(p, busy);
   if (G.sneak) { mx *= 0.48; my *= 0.48; }
   updateNoise(dt, !!(mx || my));
-  if (held('z')) rotateCamera(-1.8 * dt); // physical Z/X (W/X on AZERTY)
-  if (held('x')) rotateCamera(1.8 * dt);
 
   const zone = zoneAt(p.x, p.y);
   let speed = PLAYER.speed;
@@ -784,7 +788,8 @@ function updatePlayer(dt) {
   p.atkCd -= dt;
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
-  if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
+  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!(G.dialogueGrace > 0)) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
+  else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
     if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; }
@@ -1208,8 +1213,8 @@ function updateEnemy(e, dt) {
 
   if (e.burnT > 0) {
     e.burnT -= dt;
-    e.hp -= e.dotDps * dt;
-    if (e.hp <= 0) { killEnemy(e); return; }
+    e.hp -= e.dotDps * dt; FR.by[e.dotBy || 'hero'] += Math.min(e.dotDps * dt, e.hp + e.dotDps * dt);
+    if (e.hp <= 0) { if (e.dotBy && e.dotBy !== 'hero') floater(e.x, e.y, FRIEND[e.dotBy].name + '!', FRIEND[e.dotBy].color, 2.9, 'word'); killEnemy(e); return; }
   }
   let speed = t.speed * dial('speed');
   if (e.slowT > 0) { e.slowT -= dt; speed *= 0.5; }
@@ -1373,18 +1378,18 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   if (e.dead || e.invuln || (G.cine && !G.cine.title)) return;
   const counter = G.counterT > 0 && !w.riposte && w.id !== 'deflect' && !!WEAPONS[w.id] && (melee || w.cls === 'hammer' || isRanged(w));
   if (counter) G.counterT = 0;
-  const sneak = sneakBonus(e), crit = counter || sneak > 1 || Math.random() < 0.1;
+  const sneak = Math.max(sneakBonus(e), e.stunT > 0 && e.stunBy === 'zap' && !e.type.boss ? e.elite ? 2 : 3 : 1), crit = counter || sneak > 1 || Math.random() < 0.1;
   const night = isNight();
   const bonus = 1 + (w.dayBonus && !night ? w.dayBonus : 0) + (w.nightBonus && night ? w.nightBonus : 0);
   const own = w.grabbedFrom && w.grabbedFrom === e.type.id ? 1.5 : 1; // their own weapon hurts them more
   const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
-  e.hp -= dmg;
+  e.hp -= dmg; heroStruck(e, dmg);
   e.hurtT = 0.07;
   const kb = e.type.boss ? 0.25 : 1;
   e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
   e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
-  if (G.kilnT > 0 && !w.burn && !w.poison && w.id !== 'kiln') { e.burnT = 3; e.dotDps = 10; e.dotColor = '#ff8a2a'; } // the dragon has just been here
-  if (w.burn || w.poison) { e.burnT = 3; e.dotDps = w.burn || w.poison; e.dotColor = w.burn ? '#ff8a2a' : '#7dff4a'; }
+  if (G.kilnT > 0 && !w.burn && !w.poison && w.id !== 'kiln') { e.burnT = 3; e.dotDps = 10; e.dotColor = '#ff8a2a'; e.dotBy = 'hero'; } // the dragon has just been here
+  if (w.burn || w.poison) { e.burnT = 3; e.dotDps = w.burn || w.poison; e.dotBy = 'hero'; e.dotColor = w.burn ? '#ff8a2a' : '#7dff4a'; }
   if (w.slow) e.slowT = w.slow;
   if (w.stun && !e.type.boss) e.stunT = w.stun;
   if (w.lifesteal) G.player.hp = Math.min(maxHp(), G.player.hp + dmg * w.lifesteal);
@@ -1433,6 +1438,7 @@ function killEnemy(e, dirX = 0, dirY = 0) {
     if (choices.length) dropPickup('weapon', e.x, e.y, 0, pick(choices).id);
   }
   if (e.warlord) raidDefended();
+  friendsAtKill(e);
   if (!e.disarmed) maybeDropEnemyWeapon(e);
   storyOnKill(e);
 
@@ -1655,7 +1661,7 @@ function updateZoneTracking() {
     if (dist(p.x, p.y, np.x, np.y) < 85) G.nearNpc = n;
   }
   const ship = shipPos();
-  G.nearShip = dist(p.x, p.y, ship.x, ship.y) < 215;
+  G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < 215;
   const gp = garagePos();
   G.nearGarage = !G.kart && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();
@@ -1693,7 +1699,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepDragon(dt); stepSkiff(dt); stepPrismGate();
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepSkiff(dt); stepPrismGate();
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

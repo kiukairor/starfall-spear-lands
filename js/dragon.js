@@ -1,9 +1,13 @@
-// The kiln dragon of Pyra. It hatches when the first gate seal breaks, has the size of a pony at the second and of a house at
-// the third (time runs fast this close to the Gate), and in the last fight it lays lines of fire across the field, never on you.
-// Afterwards it sleeps beside the landing pad.   prog.buddy.kiln: 0 egg, 1 hatchling, 2 pony, 3 grown
+// The kiln dragon of Pyra. It hatches beside the wreck of your ship (js/crash.js), learns to fly on the Dragon's Chair, grows as
+// big as a house on the way to the Gate (js/kiln.js) and carries you home (js/ride.js). From then on it goes where you go: it
+// sleeps in your outposts, circles over every world, and comes down for one line of fire when you whistle (js/friends.js).
+//   prog.buddy.kiln: 0 egg, 1 hatchling, 2 pony, 3 grown · fed: coals eaten · big: 0 to 1, how far it has grown on the way to the Gate
 
 const DRAGON_NAME = 'Dracofour'; // the only place where its name is written: text, journal and captions read it from here
 const DG = { mode: '', x: 0, z: 0, y: 0, a: 0, pitch: 0, roll: 0, vx: 0, vz: 0, k: 1, clip: '', puffT: 0, passes: [], lines: 0 };
+const kilnAt = step => step < STEP_AT.p_light ? 0 : step <= STEP_AT.p_leap ? 1 : step <= STEP_AT.p_gate ? 2 : 3; // how old it is at a step of the story
+const dragonHere = () => !!G.planet && kilnAge() > 0 && (G.planet.id === 'pyra' || kilnAge() === 3) && !G.prologue && !storyFlag('crashAgain');
+const kilnSize = () => { const b = buddyState(), a = kilnAge(); return a === 1 ? KILN_SCALE[1] * (1 + 0.12 * (b.fed || 0)) : a === 2 ? mix(KILN_SCALE[2], 0.74, b.big || 0) : KILN_SCALE[a]; };
 const kilnAge = () => (G.prog && G.prog.buddy && G.prog.buddy.kiln) || 0;
 const KILN_SCALE = [0.075, 0.075, 0.3, 1.0], KILN_WAR = 1.75, KILN_PASS = 2.1; // in the last fight it is as large as it seems: seen from below, over a field without anything to compare it with
 
@@ -66,13 +70,13 @@ function dragonMouth() { const b = DG.bones.fire; b.getWorldPosition(dgP); dgD.s
 const dragonBreathes = () => DG.clip === 'flyact' || DG.clip === 'act' && DG.clipT > 0.8 && DG.clipT < 1.7;
 
 function viewDragon(dt) {
-  const want = G.planet.id === 'pyra' && G.prog.story.step >= STEP.voss - 3; if (want && !DG.load) loadDragon();
+  const want = dragonHere() || DG.film || G.planet.id === 'pyra' && stepFrom('to_pyra'); if (want && !DG.load) loadDragon();
   const v = DG.view; if (!v) return; if (v.parent !== R.scene) { R.scene.add(v); for (const j of DG.jets) R.scene.add(j); }
   if (DG.warm > 0) { DG.warm--; v.visible = true; v.position.set(R.camera.position.x, -400, R.camera.position.z); DG.high.visible = DG.low.visible = true; return; } // drawn once out of sight, so that its first entrance does not stutter
   const on = want && !!DG.mode && !G.title; v.visible = on; for (const j of DG.jets) j.visible = false; viewFireLine(dt); if (!on) return;
   v.position.set(DG.x, DG.y, DG.z); v.rotation.set(DG.pitch, DG.a, DG.roll); v.scale.setScalar(DG.k);
   const c = R.camera.position, d = Math.hypot(c.x - DG.x, c.z - DG.z, c.y - DG.y - terrainY(DG.x, DG.z)) / Math.max(0.3, DG.k); DG.high.visible = d < 46; DG.low.visible = !DG.high.visible;
-  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(DG.look !== undefined ? DG.look : clamp(kilnAge() - 1, 0, 2)); DG.fire.update(dt);
+  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(DG.look !== undefined ? DG.look : kilnAge() === 2 && (buddyState().big || 0) > 0.55 ? 2 : clamp(kilnAge() - 1, 0, 2)); DG.fire.update(dt);
   if (dragonBreathes()) {
     v.updateMatrixWorld(true); dragonMouth(); const flick = 0.85 + Math.random() * 0.3;
     for (const j of DG.jets) { j.visible = true; j.position.copy(dgP); j.quaternion.setFromUnitVectors(DG_Z, dgD); const r = j.userData.r * DG.k * flick; j.scale.set(r, r, j.userData.l * DG.k * flick); }
@@ -103,44 +107,91 @@ function viewFireLine(dt) { const L = DG.line; if (!L) return; const u = L.m.mat
 // ---------- What it does ----------
 
 const DG_ARENA = { x: 108, z: 27 };
-function dragonTo(mode, o) { Object.assign(DG, { mode, t: 0, pace: 1, look: undefined, k: KILN_SCALE[kilnAge()], pitch: 0, roll: 0 }, o); }
+function dragonTo(mode, o) { Object.assign(DG, { mode, t: 0, pace: 1, look: undefined, k: kilnSize(), pitch: 0, roll: 0 }, o); }
+// Where the grown one is when nothing else is asked of it: around the Gate while Voss is there, asleep in your outpost, else over your head.
+const nearArena = () => G.planet.id === 'pyra' && Math.hypot(G.player.x / PX - DG_ARENA.x, G.player.y / PX - DG_ARENA.z) < 46;
+const kilnSleeps = () => (G.planet.id === 'pyra' || G.planet.id === 'haven') && !!zoneAt(G.player.x, G.player.y).outpost && !(G.combatT > 0);
+function dragonRests(o) { dragonTo(kilnAge() < 3 ? 'follow' : stepIs('p_ride') ? 'wait' : nearArena() && !storyOver() ? 'circle' : 'sky', o); }
 function stepDragon(dt) {
-  const id = G.planet.id, p = G.player, px = p.x / PX, pz = p.y / PX;
-  if (DG.world !== R.world) { DG.world = R.world; DG.mode = ''; DG.boss = null; DG.bed = false; endFireLine(); if (id === 'pyra') dragonCatchUp(); }
+  const p = G.player, px = p.x / PX, pz = p.y / PX;
+  if (DG.world !== R.world) { DG.world = R.world; DG.mode = ''; DG.boss = null; DG.bed = null; DG.big = DG.puffing = null; DG.moving = false; endFireLine(); dragonCatchUp(); }
   G.kilnT = Math.max(0, (G.kilnT || 0) - dt); if (G.kilnT > 0 && !G.cine && Math.random() < dt * 22) sparks(p.x + Math.cos(p.angle) * 46 + rand(-14, 14), p.y + Math.sin(p.angle) * 46 + rand(-14, 14), '#ffa03a', 1, 1.2, 0, 0, 0.5);
-  if (id !== 'pyra' || !kilnAge() || G.cine && !DG.film) return;
-  DG.t += dt; const L = DG.line; if (L) { L.t += dt; lineBurns(L); }
+  if (!dragonHere() || G.cine && !DG.film || DG.mode === 'match' || DG.film) return;
+  DG.t += dt; DG.call = Math.max(0, (DG.call || 0) - dt); const L = DG.line; if (L) { L.t += dt; lineBurns(L); }
   const age = kilnAge();
-  if (!DG.mode) dragonTo(age < 3 ? 'follow' : storyOver() ? 'sleep' : 'circle', { x: px - 2, z: pz + 2, y: 0 });
+  if (!DG.mode) { if (age === 3 && kilnSleeps() && !stepIs('p_ride')) { DG.bed = sleepSpot(); dragonTo('sleep', { x: DG.bed[0], z: DG.bed[1], y: 0, a: DG.bed[2] }); } else dragonRests({ x: px - 2, z: pz + 2, y: age === 3 && !stepIs('p_ride') ? 26 : 0 }); }
   if (DG.mode === 'follow') followOnFoot(dt, px, pz, age);
   else if (DG.mode === 'circle') circleGate(dt);
+  else if (DG.mode === 'sky') circleSky(dt, px, pz);
+  else if (DG.mode === 'home') flyHome(dt);
   else if (DG.mode === 'pass') flyPass(dt);
   else if (DG.mode === 'drop') heavyLanding(dt);
   else if (DG.mode === 'sleep') sleepBeside(dt, px, pz);
+  else if (DG.mode === 'wait') waitForYou(dt, px, pz);
   if (age === 3) helpWithVoss(dt);
 }
-// Old saves, and pages closed in the middle: it is as old as the seals say.
-function dragonCatchUp() {
-  const st = buddyState(), s = G.prog.story, seals = s.step === STEP.voss - 1 ? s.points.length : s.step >= STEP.voss ? 3 : 0;
-  if (seals > (st.kiln || 0)) { const was = st.kiln || 0; st.kiln = seals; if (!was && !storyOver()) setTimeout(() => { if (G.running && G.planet.id === 'pyra') toast(`ARIA: "The egg on the Spire has hatched. It thinks you are its mother. Congratulations." ${DRAGON_NAME} is with you now.`, CHARACTERS.aria.color, 8000); }, 5000); }
-}
+// Old saves, and pages closed in the middle: it is as old as the story says.
+function dragonCatchUp() { const st = buddyState(); st.kiln = Math.max(st.kiln || 0, storyFlag('crashAgain') ? 0 : kilnAt(G.prog.story.step)); if (stepPast('p_feed')) st.fed = 3; if (stepPast('p_gate')) st.big = 1; }
 function flyTowards(x, z, y, speed, dt, turn = 3) {
   const a = Math.atan2(x - DG.x, z - DG.z), d = Math.hypot(x - DG.x, z - DG.z), na = lerpAngle(DG.a, a, Math.min(1, dt * turn)), da = Math.atan2(Math.sin(a - DG.a), Math.cos(a - DG.a)); DG.a = na; const v = Math.min(speed, d * 2.4); DG.x += Math.sin(na) * v * dt; DG.z += Math.cos(na) * v * dt; DG.y += (y - DG.y) * Math.min(1, dt * 2.5); DG.roll += (clamp(-da * 0.5, -0.5, 0.5) - DG.roll) * Math.min(1, dt * 3); return d;
 }
-function followOnFoot(dt, px, pz, age) {
-  const p = G.player, fight = G.combatT > 0, back = age === 1 ? 2.1 : 3.4, a = p.angle + (fight ? 1.9 : age === 1 ? 0.8 : 1.05), tx = px + Math.cos(a) * back, tz = pz + Math.sin(a) * back, d = Math.hypot(tx - DG.x, tz - DG.z), up = age === 1 ? 0.75 : 1.5;
-  if (d > 30) { DG.x = tx; DG.z = tz; }
-  if (d > (DG.moving ? 0.5 : 2.6)) { DG.moving = true; DG.idleT = 0; dragonClip('fly'); DG.pace = age === 1 ? 2.1 : 1.35; flyTowards(tx, tz, up + Math.sin(G.time * 5) * 0.08, 9.5, dt, 6); }
-  else { DG.moving = false; DG.idleT = (DG.idleT || 0) + dt; DG.y += (0 - DG.y) * Math.min(1, dt * 5); DG.roll *= Math.pow(0.02, dt); DG.pace = 1; const look = Math.atan2(px - DG.x, pz - DG.z); DG.a = lerpAngle(DG.a, look, Math.min(1, dt * 3)); if (DG.clip === 'sneeze' && DG.clipT < 1.6 || DG.clip === 'act' && DG.clipT < 2.4) { /* let it finish */ } else if (DG.idleT > 9 && G.combatT <= 0) { DG.idleT = 0; dragonClip('sneeze', true); } else dragonClip(age === 1 ? 'sit' : 'idle'); }
-  // Every ten seconds something small gets toasted.
-  DG.toastT = (DG.toastT || 4) - dt; if (DG.toastT > 0) return;
-  const e = G.enemies.filter(q => !q.dead && q.spawnT <= 0 && !q.type.boss && q.type.id !== 'dragonling' && q.aware && Math.hypot(q.x / PX - DG.x, q.y / PX - DG.z) < 7).sort((q, w) => q.hp - w.hp)[0]; if (!e) return;
-  DG.toastT = 10; DG.a = Math.atan2(e.x / PX - DG.x, e.y / PX - DG.z); dragonClip('act', true, 0.1); DG.act.time = 0.55; DG.clipT = 0.55; setTimeout(() => { if (e.dead || !G.running) return; const n = Math.hypot(e.x / PX - DG.x, e.y / PX - DG.z) || 1; damageEnemy(e, { id: 'kiln', damage: 20, knockback: 60, burn: 8 }, (e.x / PX - DG.x) / n, (e.y / PX - DG.z) / n); sparks(e.x, e.y, '#ffa03a', 16, 1); sfx('boom', 0.25); }, 350);
+// The hatchling cannot fly yet: it hops after you like a rabbit, over everything in its way. The pony flies.
+const kilnFlies = () => kilnAge() > 1;
+function hopTowards(tx, tz, speed, dt) {
+  const d = Math.hypot(tx - DG.x, tz - DG.z), a = Math.atan2(tx - DG.x, tz - DG.z), v = Math.min(speed, d * 4 + 0.6); DG.a = lerpAngle(DG.a, a, Math.min(1, dt * 11)); DG.hop = (DG.hop || 0) + dt * (4.2 + v * 0.55);
+  const up = Math.abs(Math.sin(DG.hop)), nx = DG.x + Math.sin(a) * v * dt, nz = DG.z + Math.cos(a) * v * dt; DG.x = nx; DG.z = nz; DG.y = up * (0.16 + v * 0.03) + (blockedAt(nx * PX, nz * PX, 6) ? 0.5 : 0); DG.pitch = -Math.cos(DG.hop) * 0.22 * Math.sign(Math.sin(DG.hop)); DG.roll = 0; return d;
 }
-const dragonCalms = e => (DG.mode === 'follow') && kilnAge() > 0 && Math.hypot(e.x / PX - DG.x, e.y / PX - DG.z) < 13;
+function followOnFoot(dt, px, pz, age) {
+  const p = G.player, size = kilnSize(); DG.k += (size - DG.k) * Math.min(1, dt * 1.2); const k = DG.k, flies = kilnFlies();
+  if (DG.big && (DG.big.dead || G.time > (DG.bigEnd || 0) && !FR.order)) DG.big = null; if (DG.big && !DG.bigEnd) DG.bigEnd = G.time + 7; if (!DG.big) DG.bigEnd = 0;
+  DG.puffT = (DG.puffT ?? 1) - dt; if (DG.lure) { followLure(dt, px, pz); return; } const foe = DG.call > 0 || kilnWaits() || stepIs('p_match') && typeof matchHere === 'function' && matchHere() ? null : DG.big || friendFoe('kiln'); FR.aim.kiln = foe;
+  // It goes to whoever it has picked, stops in front of them and blows.
+  if (foe) {
+    const ex = foe.x / PX, ez = foe.y / PX, off = foe.r / PX + 1.1 + k * 4.2, a = Math.atan2(DG.z - ez, DG.x - ex), d = Math.hypot(DG.x - ex, DG.z - ez), face = Math.atan2(ex - DG.x, ez - DG.z); DG.idleT = 0;
+    if (DG.puffing) { const q = DG.puffing; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 14)); DG.pitch *= Math.pow(0.01, dt); if (flies) DG.y += ((foe.type.fly ? 0.8 : 0) - DG.y) * Math.min(1, dt * 6); else DG.y = Math.max(0, DG.y - dt * 3); if ((q.t -= dt) <= 0) { DG.puffing = null; kilnPuff(q.e, q.big); } return; }
+    if (d > off + 0.8) { DG.moving = true; if (flies) { dragonClip('fly'); DG.pace = 1.7; flyTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 0.9 + k * 1.4, 13, dt, 9); } else { dragonClip('idle'); DG.pace = 2; hopTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 9.5, dt); } if (DG.t % 20 < 0) return; return; }
+    DG.moving = false; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 10)); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.pace = 1;
+    if (DG.puffT <= 0) { const big = foe === DG.big && FR.ready.kiln >= 1; DG.puffT = FRIEND.kiln.every; DG.puffAt = G.time; DG.puffing = { e: foe, t: 0.34, big }; dragonClip('act', true, 0.08); if (DG.act) DG.act.time = 0.55; DG.clipT = 0.55; if (big) dragonRoar(0.7); }
+    else if (!(DG.clip === 'act' && DG.clipT < 2)) dragonClip(age === 1 ? 'sit' : 'idle');
+    return;
+  }
+  DG.puffing = null; const spark = zapWith() && !stepPast('h_wrench') ? 1 : 0; // for the first day the two friends keep their distance
+  const back = 1.7 + k * 5.4, a = p.angle + (age === 1 ? 0.8 + spark * 0.5 : 1.05 + spark * 0.3 + (stepIs('p_gate') ? 0.9 : 0)), tx = px + Math.cos(a) * back, tz = pz + Math.sin(a) * back, d = Math.hypot(tx - DG.x, tz - DG.z), up = 0.75 + k * 2.4;
+  if (d > 34) { DG.x = tx; DG.z = tz; }
+  if (d > (DG.moving ? 0.5 : 2.2 + k)) { DG.moving = true; DG.idleT = 0; if (flies) { dragonClip('fly'); DG.pace = 1.6 - k * 0.7; flyTowards(tx, tz, up + Math.sin(G.time * 5) * 0.08, 9.5, dt, 6); } else { dragonClip('idle'); DG.pace = 2; hopTowards(tx, tz, 8.6, dt); } return; }
+  DG.moving = false; DG.idleT = (DG.idleT || 0) + dt; if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.roll *= Math.pow(0.02, dt); DG.pitch *= Math.pow(0.02, dt); DG.pace = 1;
+  const look = Math.atan2(px - DG.x, pz - DG.z); DG.a = lerpAngle(DG.a, look, Math.min(1, dt * 3));
+  if (DG.clip === 'sneeze' && DG.clipT < 1.6 || DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'happy' && DG.clipT < 2.6) { /* let it finish */ } else if (DG.idleT > 9 && G.combatT <= 0) { DG.idleT = 0; dragonClip('sneeze', true); if (zapWith()) BD.fluff = 1.5; } else dragonClip(age === 1 ? 'sit' : 'idle');
+}
+// Something it wants, or a place it is told to stand on (js/kiln.js).
+function followLure(dt, px, pz) {
+  const L = DG.lure, d = Math.hypot(L.x - DG.x, L.z - DG.z); DG.puffing = null;
+  if (d > 0.35) { DG.moving = true; dragonClip(kilnFlies() ? 'fly' : 'idle'); DG.pace = 2.2; if (kilnFlies()) flyTowards(L.x, L.z, 0.9, 10, dt, 7); else hopTowards(L.x, L.z, 9, dt); return; }
+  DG.moving = false; DG.y = Math.max(0, DG.y - dt * 3); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); DG.pace = 1; const to = L.look || [px, pz]; DG.a = lerpAngle(DG.a, Math.atan2(to[0] - DG.x, to[1] - DG.z), Math.min(1, dt * 6)); if (!(DG.clip === 'happy' && DG.clipT < 2.4)) dragonClip('idle');
+}
+// One breath: on the one in front, and with the big one on everybody around it.
+function kilnPuff(e, big) {
+  if (e.dead) return; const age = kilnAge(), ex = e.x / PX, ez = e.y / PX, all = big ? G.enemies.filter(q => !q.dead && !friendlyBeast(q) && dist(q.x, q.y, e.x, e.y) < (2.2 + DG.k * 5) * PX + q.r) : [e];
+  if (FR.fight) FR.fight.kiln = true; if (big) { FR.ready.kiln = 0; DG.big = null; shockwave(e.x, e.y, 0.8); shakeCamera(10); scorch(e.x, e.y, 80 + DG.k * 90); flashLight(e.x, e.y, '#ff9a3a', 9); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; sparks(e.x + Math.cos(a) * 50, e.y + Math.sin(a) * 50, '#ffb04a', 3, 0.6, Math.cos(a), Math.sin(a), 1.3); } } else flashLight(e.x, e.y, '#ff9a3a', 5);
+  for (const q of all) friendHit(q, 'kiln', isBoss(q) ? (big ? FRIEND.kiln.bigBoss : FRIEND.kiln.boss) : FRIEND.kiln.share[age - 1] * (big ? 2 : 1) * (q.elite ? 0.5 : 1), { burn: 0.12, dx: q.x / PX - DG.x, dy: q.y / PX - DG.z, push: big ? 420 : 160, big });
+}
+const dragonCalms = e => DG.mode && kilnAge() > 0 && (kilnAge() === 3 || Math.hypot(e.x / PX - DG.x, e.y / PX - DG.z) < 13);
 function circleGate(dt) { DG.pace = 0.85; dragonClip('fly'); const w = 0.26, a = (DG.phase = (DG.phase === undefined ? 2.4 : DG.phase) + w * dt), war = !!(DG.boss && !DG.boss.dead), r = war ? 34 : 42, X = DG_ARENA.x - 4 + Math.cos(a) * r, Z = -20 + Math.sin(a) * r * 0.9, Y = (war ? 24 : 31) + Math.sin(a * 2.3) * 5; DG.k += ((war ? KILN_WAR : KILN_SCALE[3]) - DG.k) * Math.min(1, dt * 0.8); const k = Math.min(1, dt * (0.6 + DG.t)); DG.x += (X - DG.x) * k; DG.z += (Z - DG.z) * k; DG.y += (Y - DG.y) * Math.min(1, dt * 1.2); DG.a = lerpAngle(DG.a, Math.atan2(-Math.sin(a), Math.cos(a) * 0.9), Math.min(1, dt * 2)); DG.roll += (-0.42 - DG.roll) * Math.min(1, dt); DG.pitch *= Math.pow(0.1, dt); }
+// High over your head, wherever that is: a shape against the sky.
+function circleSky(dt, px, pz) {
+  if (kilnSleeps() && DG.t > 2 && !FR.fight) { DG.bed = DG.bed || sleepSpot(); if (Math.hypot(px - DG.bed[0], pz - DG.bed[1]) < 55) { dragonTo('home', { k: DG.k, x: DG.x, z: DG.z, y: DG.y }); return; } }
+  if (nearArena() && !storyOver()) { dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) }); return; }
+  DG.pace = 0.9; dragonClip('fly'); const w = 0.34, a = DG.phase = (DG.phase === undefined ? 1 : DG.phase) + w * dt, r = 25, X = px + Math.cos(a) * r, Z = pz + Math.sin(a) * r, Y = 23 + Math.sin(a * 1.7) * 3, k = Math.min(1, dt * (0.5 + DG.t * 0.5)); if (Math.hypot(X - DG.x, Z - DG.z) > 120) { DG.x = X; DG.z = Z; }
+  DG.k += (KILN_SCALE[3] * 1.15 - DG.k) * Math.min(1, dt); DG.x += (X - DG.x) * k; DG.z += (Z - DG.z) * k; DG.y += (Y - DG.y) * Math.min(1, dt * 1.1); DG.a = lerpAngle(DG.a, Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(1, dt * 2)); DG.roll += (-0.42 - DG.roll) * Math.min(1, dt); DG.pitch *= Math.pow(0.1, dt);
+}
+function flyHome(dt) { // down to its bed beside the landing pad
+  const [x, z, a] = DG.bed, d = flyTowards(x, z, clamp(DG.t < 1 ? 20 : 20 - (DG.t - 1) * 5, 0.2, 20), 13, dt, 2.2); DG.k += (KILN_SCALE[3] - DG.k) * Math.min(1, dt); dragonClip(DG.y < 2 ? 'land' : 'fly', DG.y < 2, 0.3); if (!kilnSleeps()) { dragonTo('sky', { k: DG.k, x: DG.x, z: DG.z, y: DG.y }); return; }
+  if (d < 1.2 && DG.y < 0.5 || DG.t > 14) { dragonTo('sleep', { x, z, y: 0, a }); shakeCamera(8); sfx('thump', 0.7); }
+}
+// On Pyra's rim: it stands beside you, one wing low, and looks at you.
+function waitForYou(dt, px, pz) { DG.y *= Math.pow(0.02, dt); DG.k = 1; DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (!(DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'bow' && DG.clipT < 3.4)) dragonClip('idle', false, 0.5); if (DG.clip !== 'act') DG.a = lerpAngle(DG.a, Math.atan2(px - DG.x, pz - DG.z), Math.min(1, dt * 0.8)); }
 function sleepSpot() { // open ground near the pad, out of everybody's way: [x, z, angle]
-  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, folk = NPCS.filter(n => ZONE_BY_ID[n.zone].planet === 'pyra').map(npcPos), hit = (x, z) => blockedAt(x * PX, z * PX, 34) ? 1 : 0; let best = [sx + 12, sz, 0], bs = 1e9;
+  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, folk = NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id).map(npcPos), hit = (x, z) => blockedAt(x * PX, z * PX, 34) ? 1 : 0; let best = [sx + 12, sz, 0], bs = 1e9;
   for (let r = 9; r <= 26; r += 1) for (let i = 0; i < 36; i++) {
     const a = i / 36 * TAU, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; let n0 = r * 0.3 + Math.max(0, landD(x, z) + 5) * 4 + hit(x, z) * 9; if (n0 >= bs) continue; for (const f of folk) if (Math.hypot(f.x / PX - x, f.y / PX - z) < 6) n0 += 8;
     for (let w = 0; w < 8; w++) { const q = w / 8 * TAU, u = Math.sin(q), v = Math.cos(q); let n = n0; for (const [l, m] of [[4.4, 0], [3.2, 1.2], [3.2, -1.2], [1.6, 2], [1.6, -2], [-1, 2.2], [-1, -2.2], [-2.8, 1.4], [-2.8, -1.4], [-4.6, 0], [-6, 0]]) n += hit(x + u * l + v * m, z + v * l - u * m) * 3; if (n < bs) { bs = n; best = [x, z, q]; } }
@@ -148,44 +199,54 @@ function sleepSpot() { // open ground near the pad, out of everybody's way: [x, 
   return best;
 }
 function sleepBeside(dt, px, pz) {
-  if (!DG.bed) { const q = sleepSpot(); DG.bed = true; DG.x = q[0]; DG.z = q[1]; DG.y = 0; DG.a = q[2]; addCollider({ x: q[0] * PX, y: q[1] * PX, r: 3.1 * PX }); keepOnLand(G.player); resolveCollision(G.player); }
-  const d = Math.hypot(px - DG.x, pz - DG.z); if (d < 9 && !DG.peeked && (G.time > (DG.peekT || 0))) { DG.peeked = true; dragonClip('peek', true, 0.5); DG.peekT = G.time + 14; } else if (!(DG.clip === 'peek' && DG.clipT < 3)) dragonClip('sleep', false, 0.6); if (d > 14) DG.peeked = false;
+  if (!DG.bed) { const q = sleepSpot(); DG.bed = q; DG.x = q[0]; DG.z = q[1]; DG.y = 0; DG.a = q[2]; }
+  const p = G.player, d = Math.hypot(px - DG.x, pz - DG.z), solid = 3.1 + p.r / PX; if (d < solid && !G.dialogue) { const l = d || 1; p.x = (DG.x + (px - DG.x) / l * solid) * PX; p.y = (DG.z + (pz - DG.z) / l * solid) * PX; }
+  if (!kilnSleeps() && d > 16 || DG.call > 0) { dragonTo('sky', { x: DG.x, z: DG.z, y: 0.5, phase: Math.atan2(DG.z - pz, DG.x - px) }); dragonClip('takeoff', true, 0.2); sfx('rushUp', 0.4); DG.call = 0; return; }
+  if (d < 9 && !DG.peeked && (G.time > (DG.peekT || 0))) { DG.peeked = true; dragonClip('peek', true, 0.5); DG.peekT = G.time + 14; } else if (!(DG.clip === 'peek' && DG.clipT < 3)) dragonClip('sleep', false, 0.6); if (d > 14) DG.peeked = false;
 }
 
 // ---------- The last fight ----------
 
-const DG_SAYS = ['ARIA: "Mind your head. Fire, coming in."', 'ARIA: "It is showing off. Let it."', 'ARIA: "Your spear is burning. That is the good kind of burning."'];
-function helpWithVoss(dt) {
-  const e = G.enemies.find(q => q.storyBoss && !q.dead && !q.echo && q.type.id === 'admiral_voss'); if (!e) { DG.boss = null; if (DG.mode === 'pass' || DG.mode === 'drop') return; return; }
-  if (DG.boss !== e) { DG.boss = e; DG.at = [0.75, 0.5, 0.25]; DG.said = 0; DG.wait = 0; }
+const FIRST_BURN = ['voss', 'That hurt. Nothing has hurt me in eleven turns.'];
+function helpWithVoss(dt) { // three lines come by themselves: at three quarters, at half and at a quarter of his health. The others are yours to whistle for.
+  const e = G.enemies.find(q => q.storyBoss && !q.dead && !q.echo && q.type.id === 'admiral_voss'); if (!e) { DG.boss = null; return; }
+  if (DG.boss !== e) { DG.boss = e; DG.at = [0.75, 0.5, 0.25]; DG.said = 0; DG.wait = 8; }
   DG.wait -= dt; if (e.spawnT > 0 || G.cine) return;
-  const k = e.hp / e.maxHp;
-  const adds = G.enemies.filter(q => !q.dead && q !== e && q.spawnT <= 0).length;
-  if (DG.mode === 'circle' && (DG.at.length && k <= DG.at[0] || adds >= 2 && DG.wait <= 0)) { DG.at = DG.at.filter(q => q < k); startPass(e); }
+  if (DG.mode === 'sky' && nearArena()) dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) });
+  const k = e.hp / e.maxHp, adds = G.enemies.filter(q => !q.dead && q !== e && q.spawnT <= 0).length;
+  if (DG.mode === 'circle' && DG.wait <= 0 && (DG.at.length && k <= DG.at[0] || adds >= 2 && FR.ready.kiln >= 1)) { DG.at = DG.at.filter(q => q < k); startPass(e); }
 }
-function startPass(e) {
-  const p = G.player, adds = G.enemies.filter(q => !q.dead && q !== e && q.spawnT <= 0), M = adds.length ? { x: adds.reduce((s, q) => s + q.x, 0) / adds.length / PX, z: adds.reduce((s, q) => s + q.y, 0) / adds.length / PX } : { x: mix(e.x, p.x, 0.35) / PX, z: mix(e.y, p.y, 0.35) / PX };
-  const look = Math.atan2(e.y - p.y, e.x - p.x), n = DG.said, a = n === 0 ? look + Math.PI + 0.3 : look + (n % 2 ? 1 : -1) * 1.35; // first from behind him, straight at you and over your head; then across the field
-  dragonTo('pass', { k: DG.k, M, dx: Math.cos(a), dz: Math.sin(a), lit: false }); DG.wait = 26; if (n < 2) DG.wait = 20;
-  const sera = R.sera || e.seraT !== undefined, say = n === 1 && sera ? 'Sera: "You have a DRAGON? I leave you alone for five minutes!"' : DG_SAYS[n % 3]; DG.said++; toast(say, n === 1 && sera ? '#ff9ab0' : CHARACTERS.aria.color, 5000); dragonRoar(1); sfx('rushUp', 0.4);
+// It comes down for one line of fire. e: on whom (the middle of a crowd, if there is one). asked: you whistled.
+function startPass(e, asked) {
+  const p = G.player, near = G.enemies.filter(q => !q.dead && q.spawnT <= 0 && !friendlyBeast(q) && dist(q.x, q.y, e.x, e.y) < 7 * PX), boss = isBoss(e), n = DG.said = DG.said || 0, look = Math.atan2(e.y - p.y, e.x - p.x);
+  let M = { x: e.x / PX, z: e.y / PX }, a = look + (n % 2 ? 1 : -1) * 1.35; // across the field, never along the line to you
+  if (near.length > 1 && !boss) { let bn = 0; for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI, dx = Math.cos(q), dz = Math.sin(q); let c = 0; for (const o of near) if (Math.abs((o.x - e.x) * dz - (o.y - e.y) * dx) < o.r + 40) c++; if (c > bn) { bn = c; a = q; } } }
+  if (e.vx === undefined && boss) M = { x: mix(e.x, p.x, 0.06) / PX, z: mix(e.y, p.y, 0.06) / PX };
+  dragonTo('pass', { k: DG.k, M, e, dx: Math.cos(a), dz: Math.sin(a), lit: false }); DG.wait = asked ? 6 : 14; DG.said++; FR.ready.kiln = 0; dragonRoar(1); sfx('rushUp', 0.4);
 }
 const PASS_SECS = 5.4, PASS_LEN = 21;
+function dragonUp() { const gate = nearArena() && !storyOver(), p = G.player; dragonTo(gate ? 'circle' : 'sky', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: gate ? Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) : Math.atan2(DG.z - p.y / PX, DG.x - p.x / PX) }); }
 function flyPass(dt) {
   const u = DG.t / PASS_SECS, s = (u - 0.5) * 170, q = Math.min(1, Math.abs(s) / 85), h = 8.6 + 20 * Math.pow(q, 1.8), y0 = DG.y, x = DG.M.x + DG.dx * s, z = DG.M.z + DG.dz * s; if (DG.t <= dt * 1.5) { DG.x = x; DG.z = z; DG.y = h; }
   DG.k += (KILN_PASS - DG.k) * Math.min(1, dt * 2); DG.x = x; DG.z = z; DG.y = h; DG.a = Math.atan2(DG.dx, DG.dz); DG.pitch = clamp((y0 - h) / Math.max(dt, 0.004) * 0.018, -0.5, 0.5); DG.roll = Math.sin(u * 7) * 0.12;
-  const breath = s > -24 && s < 12; dragonClip(breath ? 'flyact' : 'fly', false, 0.2); DG.pace = 1.1;
-  if (breath) { shakeCamera(5); if (!DG.lit) { DG.lit = true; const e = DG.boss; if (e && !e.dead && !e.cast && !(e.chargeT > 0)) { e.windT = 0; e.recT = Math.max(e.recT || 0, challenge() === CHALLENGE.breaker ? 0.9 : 2.2); G.telegraphs = G.telegraphs.filter(t => t.owner !== e); } // he looks up as well
+  if (!DG.lit && DG.e && !DG.e.dead) { const q = Math.min(1, dt * 3); DG.M.x += (DG.e.x / PX - DG.M.x) * q; DG.M.z += (DG.e.y / PX - DG.M.z) * q; } const breath = s > -24 && s < 12; dragonClip(breath ? 'flyact' : 'fly', false, 0.2); DG.pace = 1.1;
+  if (breath) { shakeCamera(5); if (!DG.lit) { DG.lit = true; const e = DG.boss || DG.e; if (e && isBoss(e) && !e.dead && !e.cast && !(e.chargeT > 0)) { e.windT = 0; e.recT = Math.max(e.recT || 0, challenge() === CHALLENGE.breaker ? 0.9 : 2.2); G.telegraphs = G.telegraphs.filter(t => t.owner !== e); } // he looks up as well
     fireLine(DG.M.x, DG.M.z, DG.dx, DG.dz, PASS_LEN); G.kilnT = 8.5; dragonRoar(0.7); sfx('boom', 0.5); lesson('kiln', 'Your weapon burns for a while: hit something', 5); } }
   if (DG.line && DG.line.t < 3) { const f = clamp((s + 24 - 4) / 27, 0, 1); if (f > DG.line.front) { DG.line.front = f; const X = DG.M.x + DG.dx * (f - 0.5) * PASS_LEN, Z = DG.M.z + DG.dz * (f - 0.5) * PASS_LEN; if (Math.random() < 0.6) scorch(X * PX, Z * PX, 46); flashLight(X * PX, Z * PX, '#ff8a2a', 6); } }
-  if (u >= 1) dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) });
+  if (u >= 1) dragonUp();
 }
-function lineBurns(L) { // everybody in it but you and the Admiral
+function lineBurns(L) { // everybody in it but you
   if (L.t > 4.4) return; const x0 = (L.x - L.dx * L.len / 2) * PX, y0 = (L.z - L.dz * L.len / 2) * PX, x1 = x0 + L.dx * L.len * L.front * PX, y1 = y0 + L.dz * L.len * L.front * PX;
-  for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && !e.type.boss && !L.hit.has(e) && distToSegment(e.x, e.y, x0, y0, x1, y1) < e.r + 44) { L.hit.add(e); damageEnemy(e, { id: 'kiln', damage: 60, knockback: 180, burn: 12 }, L.dx, L.dz); }
+  for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && !L.hit.has(e) && !friendlyBeast(e) && distToSegment(e.x, e.y, x0, y0, x1, y1) < e.r + 48) {
+    L.hit.add(e); if (FR.fight) FR.fight.kiln = true; const boss = isBoss(e);
+    if (boss && e.shieldUp) { e.openT = Math.max(e.openT || 0, 4); stopBoss(e, 1.6); floater(e.x, e.y, 'SHIELD DOWN', '#ffb35c', bodyHeight(e) * 0.9, 'word'); shakeCamera(12); continue; } // it burns the shield off him
+    friendHit(e, 'kiln', boss ? FRIEND.kiln.lineBoss : e.elite ? 0.5 : FRIEND.kiln.line, { line: true, stun: boss ? 1.4 : 0, dx: L.dx, dy: L.dz, push: 180, burn: 0.1 });
+    if (boss && e.type.id === 'admiral_voss' && !e.echo && !e.burnt) { e.burnt = true; Voice.stop(); Voice.aside(...FIRST_BURN); }
+  }
 }
 // Three ripostes: he is on one knee, and something very heavy lands behind him.
 function dragonLands(e) {
-  if (e.type.id !== 'admiral_voss' || !e.storyBoss || kilnAge() < 3 || !DG.view || DG.mode === 'drop' || !DG.mode) return false;
+  if (!isBoss(e) || kilnAge() < 3 || !dragonHere() || !DG.view || DG.mode === 'drop' || !DG.mode || LAND.dark > 0.5) return false;
   const p = G.player, a0 = Math.atan2(e.y - p.y, e.x - p.x); let a = a0, best = 1e9; for (const o of [0.75, -0.75, 0.5, -0.5, 1.05, -1.05, 1.4, -1.4]) { const x = e.x / PX + Math.cos(a0 + o) * 7.4, z = e.y / PX + Math.sin(a0 + o) * 7.4, n = Math.abs(Math.abs(o) - 0.75) + (landD(x, z) > -2 ? 5 : 0) + (blockedAt(x * PX, z * PX, 90) ? 2 : 0); if (n < best) { best = n; a = a0 + o; } }
   if (best > 4) return false;
   dragonTo('drop', { k: 1.35, gx: e.x / PX + Math.cos(a) * 7.4, gz: e.y / PX + Math.sin(a) * 7.4, a: Math.atan2(-Math.cos(a), -Math.sin(a)), e, down: false, away: false }); dragonRoar(1); return true;
@@ -197,7 +258,7 @@ function heavyLanding(dt) {
   if (!DG.down) { DG.down = true; shakeCamera(26); shockwave(DG.x * PX, DG.z * PX, 1.4); sfx('impact', 1); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; puff((DG.x + Math.cos(a) * 3.4) * PX, (DG.z + Math.sin(a) * 3.4) * PX, '#b89a86', 0.3); } }
   if (!DG.away && t > T + 0.8 && DG.clip === 'land') { dragonClip('happy', true); dragonRoar(0.8); }
   if (!DG.away && t > T + 1 && (!(DG.e.brokenT > 0) || DG.e.dead)) { DG.away = true; DG.awayT = 0; dragonClip('takeoff', true); }
-  if (DG.away) { DG.awayT += dt; const k = Math.max(0, DG.awayT - 0.55); DG.y = k * k * 9 + k * 3; DG.x = DG.gx + Math.sin(DG.a) * 0; if (DG.awayT > 1.5) dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) }); }
+  if (DG.away) { DG.awayT += dt; const k = Math.max(0, DG.awayT - 0.55); DG.y = k * k * 9 + k * 3; DG.x = DG.gx + Math.sin(DG.a) * 0; if (DG.awayT > 1.5) dragonUp(); }
 }
 
 // ---------- Egg, pony, house ----------
@@ -215,15 +276,8 @@ function makeEgg(g) { // a clutch of warm stones, and one that is not a stone
 }
 function openEgg(k) { const u = DG.nest && DG.nest.userData; if (!u || !u.egg) return; u.top.position.set(-0.95 * k, -0.42 * k + 0.6 * Math.sin(k * Math.PI), -0.55 * k); u.top.rotation.set(-1.2 * k, 0, 1.7 * k); u.u.k.value = k >= 1 ? 0.08 : u.u.k.value; }
 
-function dragonSeal(n, done) { // called when a gate seal breaks, with the number of broken ones
-  const st = buddyState(), was = st.kiln || 0; st.kiln = Math.max(was, n); saveGame();
-  if (n === 1 && was < 1) { dragonHatches(done); return; }
-  if (n === 2 && was < 2) { DG.k = KILN_SCALE[2]; dragonTo('follow', { x: DG.x, z: DG.z, y: DG.y }); const a = G.player.angle + 2.6; DG.x = G.player.x / PX + Math.cos(a) * 3.4; DG.z = G.player.y / PX + Math.sin(a) * 3.4; burst(DG.x * PX, DG.z * PX, '#ffb060', 30, 1); dragonRoar(0.5); dragonClip('happy', true); toast(`ARIA: "${DRAGON_NAME} was the size of a cat a minute ago. Time runs fast this close to the Gate. Do not buy it shoes."`, CHARACTERS.aria.color, 8000); done(); return; }
-  if (n === 3 && was < 3) { dragonGrown(done); return; }
-  done();
-}
 function dragonHatches(done) {
-  const u = DG.nest && DG.nest.userData, end = () => { DG.film = false; dragonTo('follow', { k: KILN_SCALE[1] }); const p = G.player, a = p.angle + 0.6; DG.x = p.x / PX + Math.cos(a) * 1.6; DG.z = p.y / PX + Math.sin(a) * 1.6; DG.y = 0.4; openEgg(1); R.cam.ready = false; banner(`${DRAGON_NAME} follows you`, 'Small, hungry and on fire'); toast('ARIA: "It thinks you are its mother. Congratulations."', CHARACTERS.aria.color, 6000); saveGame(); done(); };
+  const u = DG.nest && DG.nest.userData, end = () => { DG.film = false; dragonTo('follow', { k: KILN_SCALE[1] }); const p = G.player, a = p.angle + 0.6; DG.x = p.x / PX + Math.cos(a) * 1.6; DG.z = p.y / PX + Math.sin(a) * 1.6; DG.y = 0.4; openEgg(1); R.cam.ready = false; saveGame(); done(); };
   if (!DG.view || !u) { end(); return; }
   const g = DG.nest, x = g.position.x, z = g.position.z, y = terrainY(x, z), p = G.player, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }; let ca = 0, best = 1e9;
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; let n = 0; for (let r = 1.5; r < 5; r += 0.7) if (blockedAt((x + Math.cos(a) * r) * PX, (z + Math.sin(a) * r) * PX, 14) || landD(x + Math.cos(a) * r, z + Math.sin(a) * r) > -0.3) n++; n += Math.abs(Math.atan2(Math.sin(a - 0.9), Math.cos(a - 0.9))) * 0.2; if (n < best) { best = n; ca = a; } }
@@ -247,20 +301,18 @@ function dragonGrown(done) {
   // Room for a house: the freest direction, with the seal neither in front nor behind.
   for (let i = 0; i < 36; i++) { const q = i / 36 * TAU, x = px + Math.cos(q) * 7, z = pz + Math.sin(q) * 7; let n = Math.max(0, landD(x, z) + 3.6) * 2 + (blockedAt(x * PX, z * PX, 110) ? 3 : 0) + (blockedAt(x * PX, z * PX, 40) ? 4 : 0) + (landD(px - Math.cos(q) * 4, pz - Math.sin(q) * 4) > -0.6 ? 3 : 0); for (const o of poles) n += Math.abs(Math.cos(Math.atan2(o[1] - pz, o[0] - px) - q)) * 3; if (n < best) { best = n; a = q; } }
   const D0 = 5.25, gx = px + Math.cos(a) * D0, gz = pz + Math.sin(a) * D0, face = Math.atan2(px - gx, pz - gz), sx = -Math.sin(a), sz = Math.cos(a), sg = side(a) > 0 ? -1 : 1, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
-  const end = () => { DG.film = false; R.handsFree = false; R.heroReach = null; if (R.pylons) R.pylons.visible = true; dragonTo('circle', { phase: 2.4 }); DG.x = 90; DG.z = -10; DG.y = 34; R.cam.ready = false; saveGame(); done(); };
+  const end = () => { DG.film = false; R.handsFree = false; R.heroReach = null; if (R.pylons) R.pylons.visible = true; dragonTo('wait', { x: gx, z: gz, y: 0, a: face, k: 1 }); if (DG.nestPole) DG.nestPole = null; R.cam.ready = false; saveGame(); done(); };
   if (!DG.view) { end(); return; }
   DG.film = true; scoreHush(8); G.enemies = G.enemies.filter(e => e.type.boss); G.telegraphs.length = 0; p.dashT = 0; input.keys.clear();
   playCine([
     // You, and behind you something is growing.
-    { dur: 4.2, fov: 36, start: () => { dragonTo('film', { x: gx, z: gz, y: 0, a: face, k: 0.3, look: 1 }); dragonClip('idle'); p.angle = a + Math.PI; }, tick: t => { const k = easeIO(clamp((t - 0.15) / 0.6, 0, 1)); DG.k = mix(0.3, 1, k); DG.look = k > 0.6 ? 2 : 1; shakeCamera(2 + 6 * k); if (t > 0.2) at('g', () => { if (AUDIO.ctx && NATURE.out) { voice('sine', 34, 58, 2.6, 0.5, 0, 0, 0.6); hiss(2.6, 0.4, 'lowpass', 90, 400, 0, 0, 0.7); } }); if (t > 0.8) at('r', () => dragonRoar(0.9)); },
+    { dur: 4.2, fov: 36, start: () => { dragonTo('film', { x: gx, z: gz, y: 0, a: face, k: 0.62, look: 1 }); dragonClip('idle'); p.angle = a + Math.PI; }, tick: t => { const k = easeIO(clamp((t - 0.15) / 0.6, 0, 1)); DG.k = mix(0.62, 1, k); DG.look = k > 0.3 ? 2 : 1; shakeCamera(2 + 6 * k); if (t > 0.2) at('g', () => { if (AUDIO.ctx && NATURE.out) { voice('sine', 34, 58, 2.6, 0.5, 0, 0, 0.6); hiss(2.6, 0.4, 'lowpass', 90, 400, 0, 0, 0.7); } }); if (t > 0.8) at('r', () => dragonRoar(0.9)); },
       at: (t, pos, look) => { const k = easeIO(t); pos.set(px - Math.cos(a) * (3.1 + k * 1.2) + sx * sg * 0.9, y() + 1.25 - k * 0.45, pz - Math.sin(a) * (3.1 + k * 1.2) + sz * sg * 0.9); look.set(px + Math.cos(a) * 2, y() + 1.5 + k * 1.3, pz + Math.sin(a) * 2); } },
     // It remembers who was there when it was the size of a cat.
     { dur: 4.2, fov: 40, start: () => { if (R.pylons) R.pylons.visible = false; p.angle = a; R.handsFree = true; dragonClip('bow', true); scoreHush(20); if (AUDIO.ctx && NATURE.out) hiss(3, 0.18, 'lowpass', 300, 120, 0.4, 0, 0.7); }, tick: t => { DG.pace = t > 0.38 && t < 0.86 ? 0.35 : 1; DG.k = 1; DG.look = 2; R.heroReach = { k: easeIO(clamp((t - 0.24) / 0.2, 0, 1)), x: px + Math.cos(a) * 3, y: y() + 1.15, z: pz + Math.sin(a) * 3 }; if (t > 0.46) at('t', () => { bell(293.66, 0.7); bell(440, 0.5, 0.4); }); },
       at: (t, pos, look) => { const k = easeIO(t); pos.set(px + Math.cos(a) * (0.9 + k * 0.3) + sx * sg * (4.4 - k * 0.9), y() + 1.2 + k * 0.15, pz + Math.sin(a) * (0.9 + k * 0.3) + sz * sg * (4.4 - k * 0.9)); look.set(px + Math.cos(a) * 1.5, y() + 1.2, pz + Math.sin(a) * 1.5); } },
-    { dur: 2.1, fov: 60, start: () => { DG.pace = 1; dragonClip('takeoff', true); R.handsFree = false; R.heroReach = null; }, tick: (t, dt) => { const s = t * 2.1; if (s > 0.5) { at('w', () => { sfx('rushUp', 0.6); shakeCamera(14); for (let i = 0; i < 24; i++) { const q = i / 24 * TAU; puff((gx + Math.cos(q) * 3) * PX, (gz + Math.sin(q) * 3) * PX, '#b89a86', 0.3); } }); const k = s - 0.55; DG.y = Math.max(0, k * k * 2.6 + k * 1.5); } void dt; },
-      at: (t, pos, look) => { const k = easeIO(t); pos.set(px - Math.cos(a) * 3.6 + sx * sg * 2.4, y() + 0.7, pz - Math.sin(a) * 3.6 + sz * sg * 2.4); look.set(gx, y() + 2.4 + k * 3.4, gz); } },
-    // Over your head and straight at the Gate.
-    { dur: 5.6, fov: 52, title: DRAGON_NAME, cap: 'Four wings, one kiln, and a long memory', start: () => { DG.k = 1.5; dragonClip('fly', false, 0.1); scoreCue('victory', { soft: true }); GV.shine = 1.2; dragonRoar(0.9); }, tick: t => { const k = clamp(t * 1.05, 0, 1), e = 0.26 + 0.74 * k * (0.55 + 0.45 * k), q = t > 0.62 ? (t - 0.62) / 0.38 : 0; DG.x = 95 + e * 15 + q * q * 9; DG.y = 6.2 + e * 13.5; DG.z = 46 - e * 56 + q * q * 8; DG.a = Math.PI - 0.26 - q * 1.15; DG.pitch = -0.2; DG.roll = q * 0.75; dragonClip(t > 0.44 && t < 0.72 ? 'flyact' : 'fly', false, 0.2); },
-      at: (t, pos, look) => { const k = easeIO(t); pos.set(100, terrainY(100, 34) + 2.2 + k * 0.8, 38); const d = easeIO(clamp((t - 0.06) / 0.42, 0, 1)); look.set(mix(100, mix(105, 107, k), d), mix(62, 20, d), -30); } },
-  ], () => { end(); toast('Dex: "Soldier. There is a dragon behind you. ... You know. Good. Carry on."', CHARACTERS.dex.color, 7000); }, { rare: true });
+    // Both of them, small, in front of the thing that did it.
+    { dur: 3.6, fov: 44, title: DRAGON_NAME, cap: 'Four wings, one kiln, and a long memory', start: () => { DG.pace = 1; R.handsFree = false; R.heroReach = null; dragonClip('happy', true, 0.4); p.angle = Math.atan2(GATE.z - pz, GATE.x - px); GV.shine = 1.4; scoreCue('victory', { soft: true }); }, tick: t => { if (t > 0.42) at('roar', () => { dragonRoar(1); shakeCamera(10); }); },
+      at: (t, pos, look) => { const k = easeIO(t), g = Math.atan2(GATE.z - pz, GATE.x - px), r = 8.5 + k * 2; pos.set(px - Math.cos(g) * r + Math.sin(g) * 3.2, y() + 1.5 + k * 1.2, pz - Math.sin(g) * r - Math.cos(g) * 3.2); look.set(px + Math.cos(g) * 14, y() + 4.6, pz + Math.sin(g) * 14); } },
+  ], end, { rare: true });
 }

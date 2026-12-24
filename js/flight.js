@@ -143,7 +143,7 @@ function buildFlightScene(to) {
   for (let i = 0; i < 44; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(lookOf(G.planet).day.horizon), 0.15 + Math.random() * 0.3).multiplyScalar(1.15), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU })); c.userData = { x: (Math.random() - 0.5) * 420, y: -26 - Math.random() * 16, z: -60 + Math.random() * 520, k: 0.55 + Math.random() * 0.4 }; c.scale.set(110 + Math.random() * 90, 60 + Math.random() * 40, 1); rel.add(c); floor.push(c); }
 
   // The Lumen, without its landing pad.
-  const shipRoot = makeShipModel(true);
+  const shipRoot = makeLumen();
   const ship = shipRoot.userData.ship;
   shipRoot.remove(ship);
   ship.position.set(0, 0, 0);

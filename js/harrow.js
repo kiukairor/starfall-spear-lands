@@ -80,8 +80,8 @@ function standHarrow(H, x, z, yaw) {
 }
 
 // The Harrow of this world, if there is one. mode: walk (along path), stand, fall, wreck.
-function wantHarrow() { return G.planet && G.planet.id === 'haven' && !G.title && G.running && !G.prologue && G.prog.story.step <= 4; }
-const harrowWreck = () => G.planet && G.planet.id === 'haven' && !G.title && G.prog.story.step > 4;
+function wantHarrow() { return G.planet && G.planet.id === 'haven' && !G.title && G.running && !G.prologue && G.prog.story.step <= STEP_AT.h_titan; }
+const harrowWreck = () => G.planet && G.planet.id === 'haven' && !G.title && G.prog.story.step > STEP_AT.h_titan;
 const HARROW_READY = () => ['harrow_hull', 'harrow_thigh', 'harrow_shin'].every(n => SCULPTS[n]);
 const HARROW_GRAVE = { x: 196, z: 96, y: 7, yaw: 2.5, tilt: [0.12, 0.5] };
 

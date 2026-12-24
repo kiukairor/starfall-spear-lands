@@ -150,7 +150,7 @@ function buildWorld(planet) {
   buildHub(planet);
   buildHouses(planet);
   buildPlaces();
-  buildGate(planet); buildMorning(); buildChair();
+  buildGate(planet); buildWreck(planet); buildMorning(); buildChair();
   applyLook(planet);
   buildGlacius();
   R.lookFresh = true;
@@ -613,9 +613,9 @@ function syncHero() {
   R.hero.position.set(p.x / PX, (p.lift || 0) - Math.min(p.depth * 1.05, 1.75), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
-  R.weapon.visible = !R.handsFree;
-  if (R.weapon2) R.weapon2.visible = !R.handsFree;
-  if (G.aboard || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
+  const bare = R.handsFree || unarmed() && !G.grabbed; R.weapon.visible = !bare;
+  if (R.weapon2) R.weapon2.visible = !bare;
+  if (G.aboard || R.heroHide || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
   R.hero.rotation.y = Math.PI / 2 - p.angle;
   if (u.kind === 'human') { syncRealHero(u, w, p); if (R.heroNod) nodHead(R.heroNod); if (R.heroReach) reachOut(R.heroReach); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
@@ -645,9 +645,10 @@ function syncRealHero(u, w, p) {
   const t = attackPhase(p, w);
   const speed = modelSpeed(R.hero, G.time);
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
-  const st = { speed, idle: eyes ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
+  const bare = unarmed() && !G.grabbed && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
+  const st = { speed, idle: eyes || bare ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
+  else if (bare) { if (FR.waveT > 0.1 || R.heroShrug > 0) { st.upper = R.heroShrug > 0 ? 'Interact' : 'Punch_Jab'; st.upperT = R.heroShrug > 0 ? 1.1 - R.heroShrug : 0.7 - FR.waveT; } } // points at what it wants attacked, or looks at an empty hand
   else if (isRanged(w)) {
     st.upper = p.recoil > 0.05 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral';
     st.upperT = p.recoil > 0.05 ? (1 - p.recoil) * 0.5 : -1;
@@ -665,9 +666,10 @@ function syncRealHero(u, w, p) {
   }
   if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
   animateHuman(R.hero, st, G.time);
-  if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
+  if (bare) holdLight(R.hero);
+  else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
-  if (!isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
+  if (!bare && !isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
     addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
   }
@@ -757,7 +759,7 @@ function syncHeroExtras(p) {
   }
 
   // ARIA floats beside the hero once found.
-  if (storyFlag('aria') && !G.firstMorning) {
+  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
     if (!R.aria) { R.aria = makeAria(); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
@@ -1038,17 +1040,19 @@ function syncOutposts() {
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
   { const c = R.camera.position, g = R.garage.position; R.garage.visible = !G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5; }
   const repaired = storyFlag('ship');
-  const shipKey = String(repaired);
+  const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen());
   if (R.shipKey !== shipKey) {
     if (R.ship) R.world.remove(R.ship);
-    R.ship = makeShipModel(repaired);
+    R.ship = repaired ? makeLumen() : makeShipModel(false);
     const sp = shipPos();
     R.ship.position.set(sp.x / PX, 0, sp.y / PX);
     R.ship.rotation.y = -0.6;
     R.world.add(R.ship);
     R.shipKey = shipKey;
   }
-  if (repaired && !G.aboard) {
+  R.ship.userData.ship.visible = !empty; syncYard(empty);
+  if (empty) { /* nothing stands here now */ }
+  else if (repaired && !G.aboard) {
     // Coming in to land: down on its engines, dust rolling away.
     if (G.landT > 0) {
       G.landT -= R.dt; const k = clamp(G.landT / 4.6, 0, 1), sp = shipPos();

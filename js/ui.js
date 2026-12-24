@@ -160,6 +160,7 @@ function updateHud() {
   const income = landIncome();
   setText($('hud-income'), '');
 
+  { const bare = unarmed() && !G.grabbed; $('hotbar').classList.toggle('hidden', bare); if (bare) $('hud-gadget').classList.add('hidden'); } hudFriends(); hudLamps();
   renderHotbar();
   renderStatus();
   renderRoulette();
@@ -249,7 +250,7 @@ function refreshHelp() {
   const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
-  const rows = [[move, 'move'], ['Mouse', 'look, aim'], ['Click / Space', 'strike'], ['Right button', 'look closer'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
+  const rows = [[move, 'move'], ['Mouse', 'look, aim'], ['Click / Space', 'strike'], [K('x'), 'whistle: your friends attack'], ['Right button', 'look closer'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
     [K('r'), 'what now?'], [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
   el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
 }
@@ -387,7 +388,7 @@ function renderJournal(welcome = false) {
     html += oddJournal();
   } else {
     const c = chapters[JOURNAL_CH];
-    html += `<h3>${esc(c.title)}</h3><p class="j-synopsis">${esc(JOURNAL_CH === 0 && st.step > 2 ? SHIP_STORY[1] : (CHAPTER_STORIES[JOURNAL_CH] || ['', ''])[1])}</p>`;
+    html += `<h3>${esc(c.title)}</h3><p class="j-synopsis">${esc(JOURNAL_CH === 0 && st.step > STEP_AT.h_hum ? SHIP_STORY[1] : (CHAPTER_STORIES[JOURNAL_CH] || ['', ''])[1])}</p>`;
     if (JOURNAL_CH === 0) html += `<details class="j-talk"><summary>Prologue</summary>${STORY_INTRO.map(t => `<div class="j-line">${esc(t)}</div>`).join('')}</details>`;
     for (let i = c.first; i <= Math.min(c.last, st.step); i++) {
       const step = MAIN_QUEST[i];
@@ -688,8 +689,8 @@ function renderShop() {
   };
   const cards = pick => z.shop.weapons.filter(id => late(MADE_IN[id]) === pick).map(weaponCard).join('') + (z.shop.gadgets || []).filter(id => late(GADGET_ERA[id]) === pick).map(gadgetCard).join('');
   const own = cards(false), crate = cards(true);
-  let html = own ? `<h3>On the counter</h3>${own}` : '';
-  if (crate) html += `<h3>A locked crate, humming</h3><p class="shop-crate">Zara's mark is burnt into the lid. "Not from here. Not from now. Full price, my dear."</p>${crate}`;
+  let html = own && !unarmed() ? `<h3>On the counter</h3>${own}` : ''; if (unarmed()) html = '<p class="shop-crate">"Every sword I have is in a hand already. Medkits I can give you."</p>';
+  if (crate && !unarmed()) html += `<h3>A locked crate, humming</h3><p class="shop-crate">Zara's mark is burnt into the lid. "Not from here. Not from now. Full price, my dear."</p>${crate}`;
   html += '<h3>Supplies</h3>';
   const full = prog.potions >= ECONOMY.maxPotions;
   html += shopCard('✚ Medkit', `Restores ${kitHeal()} HP. Press ${K('h')} to use. You have ${prog.potions}/${ECONOMY.maxPotions}.`, '',

@@ -1051,7 +1051,8 @@ function panelled(m, k = 1) {
 }
 
 // The Lumen: a long Ancient courier, white hull and gold leading edges, wings swept forward like a diving bird.
-function makeShipModel(repaired) {
+// repaired: it flies · torn: the side (-1, 1) of a wing that came off (js/crash.js)
+function makeShipModel(repaired, torn = 0) {
   const g = new THREE.Group();
   const D = THREE.DoubleSide;
   // Nine thousand years old: scratched paint over metal, not plastic.
@@ -1067,9 +1068,9 @@ function makeShipModel(repaired) {
   mesh(geo('ship-glass', () => loftGeometry([[2.75, 0.03, 0.03, 0.03, 2, 0.2], [2.2, 0.24, 0.17, 0.1, 2, 0.24], [1.4, 0.36, 0.3, 0.1, 2, 0.33], [0.5, 0.34, 0.27, 0.1, 2, 0.42], [-0.3, 0.08, 0.06, 0.05, 2, 0.52]])), mat('#0c1a26', { rough: 0.06, metal: 0.6 }), 0, 0, 0, ship);
   for (const side of [-1, 1]) {
     const W = (name, r, t, m) => mesh(geo(`ship-${name}${side}`, () => bladeGeometry([side * r[0], ...r.slice(1)], [side * t[0], ...t.slice(1)])), m, 0, 0, 0, ship);
-    W('wing', [0.7, -0.05, 0.5, -2.5, 0.12], [4.1, -0.42, 1.5, 0.55, 0.03], hull);
-    W('edge', [0.7, -0.05, 0.62, 0.36, 0.05], [4.15, -0.42, 1.62, 1.4, 0.02], gold);
-    W('flap', [0.9, -0.05, -1.9, -2.75, 0.09], [2.5, -0.2, -0.75, -1.25, 0.04], dark);
+    if (side !== torn) W('wing', [0.7, -0.05, 0.5, -2.5, 0.12], [4.1, -0.42, 1.5, 0.55, 0.03], hull);
+    if (side !== torn) W('edge', [0.7, -0.05, 0.62, 0.36, 0.05], [4.15, -0.42, 1.62, 1.4, 0.02], gold);
+    if (side !== torn) W('flap', [0.9, -0.05, -1.9, -2.75, 0.09], [2.5, -0.2, -0.75, -1.25, 0.04], dark);
     W('fin', [0.55, 0.3, -1.3, -2.9, 0.05], [1.15, 1.5, -2.7, -3.5, 0.02], hull);
     W('finedge', [0.55, 0.3, -1.2, -1.45, 0.03], [1.15, 1.52, -2.62, -2.8, 0.015], gold);
     mesh(geo('ship-pod', () => loftGeometry([[0.5, 0.06, 0.06, 0.06], [0.3, 0.24, 0.24, 0.24], [-1.2, 0.33, 0.33, 0.33], [-2.4, 0.27, 0.27, 0.27], [-2.5, 0.2, 0.2, 0.2]], 20)), dark, side * 1.12, -0.12, -0.9, ship);
@@ -1082,8 +1083,8 @@ function makeShipModel(repaired) {
     mesh(geo('ship-strut', () => new THREE.BoxGeometry(0.62, 0.09, 0.9)), dark, side * 0.76, -0.12, -1.9, ship).rotation.z = side * 0.06;
     // Light runs along the hull in one thin line, and out to the tips of the wings.
     W('inlay', [0.885, 0.045, 0.6, -1.9, 0.02], [0.93, 0.045, 0.3, -1.7, 0.02], light);
-    W('vein', [1.0, 0.018, -0.28, -0.34, 0.03], [3.9, -0.385, 1.13, 1.09, 0.02], light);
-    if (repaired) glow(side < 0 ? '#ff5a4a' : '#6affa0', 0.55, side * 4.12, -0.42, 1.0, ship, 0.9);
+    if (side !== torn) W('vein', [1.0, 0.018, -0.28, -0.34, 0.03], [3.9, -0.385, 1.13, 1.09, 0.02], light);
+    if (repaired && side !== torn) glow(side < 0 ? '#ff5a4a' : '#6affa0', 0.55, side * 4.12, -0.42, 1.0, ship, 0.9);
     // Underneath: pipes, vents and a skid bay.
     mesh(geo('ship-pipe', () => new THREE.CylinderGeometry(0.035, 0.035, 3.2, 8).rotateX(Math.PI / 2)), gold, side * 0.3, -0.5, -0.5, ship); mesh(geo('ship-bay', () => new THREE.BoxGeometry(0.26, 0.05, 1.1)), deep, side * 0.46, -0.44, 0.5, ship);
     for (let i = 0; i < 4; i++) mesh(geo('ship-vent', () => new THREE.BoxGeometry(0.34, 0.035, 0.07)), deep, side * 0.42, 0.415 - i * 0.004, -1.5 - i * 0.17, ship).rotation.z = -side * 0.34;
@@ -1093,7 +1094,7 @@ function makeShipModel(repaired) {
     mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, -1.7, ship);
     if (!repaired) mesh(geo('ship-scar', () => new THREE.CircleGeometry(0.34, 9)), mat('#17140f', { rough: 1, side: D }), side * 0.5, 0.52, -0.6 - side * 0.7, ship).rotation.x = -Math.PI / 2 + 0.1;
   }
-  packParts(ship); oneShadow(ship, 'lumen' + !!repaired);
+  packParts(ship); oneShadow(ship, 'lumen' + !!repaired + torn);
   g.userData.ship = ship;
   return g;
 }
