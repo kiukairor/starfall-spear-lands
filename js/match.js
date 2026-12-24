@@ -274,6 +274,7 @@ function mtFinish(result) {
 function mtFree() { if (DG.mode === 'match') { DG.mode = ''; DG.y = Math.max(0, DG.y); } if (typeof BD !== 'undefined' && BD.mode === 'match') { const { x, y } = BD; BD.mode = ''; if (typeof buddyTo === 'function') buddyTo('follow', x, y); } }
 
 function stepMatch(dt) {
+  stepKickAbout(dt);
   if (MT.world !== R.world) { if (MT.mode) { MT.mode = ''; MT.onEnd = null; mtHud(false); } MT.world = R.world; MT.pos = null; MT.lost = 0; MT.said = {}; MT.M = null; MT.fans = null; MT.pitch = null; }
   if (G.planet.id !== 'pyra' && !MT.mode) return;
   const p = G.player, px = p.x / PX, pz = p.y / PX, M = MT.M; MT.t += dt; MT.stamp = Math.max(0, (MT.stamp || 0) - dt);
@@ -371,6 +372,7 @@ function mtScored(M, us, by) {
 // ---------- Every picture ----------
 
 function viewMatch(dt) {
+  viewKickAbout(dt);
   if (G.planet.id !== 'pyra') { if (MT.folk) for (const v of [...MT.folk, MT.ref]) v.visible = false; return; }
   if (!MT.pitch || MT.pitch.world !== R.world) buildPitch(); const P = MT.pitch, c = R.camera.position, near = Math.hypot(c.x - MATCH.x, c.z - MATCH.z), here = matchHere() && !!MT.M && MT.mode !== 'fans', M = MT.M; P.g.visible = near < 75; const t = G.time;
   if (here) P.g.position.set(MT.cx, 0, MT.cz); if (P.g.visible) { const k = 0.82 + 0.18 * Math.sin(t * 2.1); P.hot.material.color.set('#ff7a26').multiplyScalar(1.5 * k); }
@@ -415,4 +417,27 @@ function mtHudView() {
   if (key !== MT.hud) { MT.hud = key; const I = el.querySelectorAll('i'); I.forEach((e, i) => { const n = i < 3 ? i : 5 - i, need = M.need; e.style.display = n < need ? '' : 'none'; e.classList.toggle('on', M.score[i < 3 ? 0 : 1] > n); }); setText(el.querySelector('span'), M.golden || M.need === 1 ? 'next goal wins' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`); el.querySelector('.mt-dog').style.display = D ? '' : 'none'; if (D) { el.querySelector('u').style.width = `${(1 - Math.min(1, D.cd / 12)) * 100}%`; setText(el.querySelector('em'), D.cd > 0 ? 'Dracofour is catching his breath' : `${K('x')}  call Dracofour`); el.querySelector('.mt-dog').classList.toggle('ready', D.cd <= 0); } }
   const a = $('match-ball'), s = project(MT.cx + M.b.x, M.b.y, MT.cz + M.b.z), W = window.innerWidth, H = window.innerHeight, off = !s || s.x < 30 || s.x > W - 30 || s.y > H - 30 || s.y < 30; a.style.display = off && M.phase === 'play' ? 'block' : 'none'; if (!off) return; // an arrow at the edge when you have lost sight of it
   const c = R.camera, e = c.matrixWorld.elements, dx = MT.cx + M.b.x - c.position.x, dz = MT.cz + M.b.z - c.position.z, right = dx * e[0] + dz * e[2], fwd = -(dx * e[8] + dz * e[10]), an = Math.atan2(right, fwd); a.style.left = `${W / 2 + Math.sin(an) * Math.min(W * 0.42, 420)}px`; a.style.top = `${H / 2 - Math.cos(an) * H * 0.34}px`; a.style.transform = `translate(-50%, -50%) rotate(${an}rad)`;
+}
+
+// ---------- After the story: a ball by Mira's hens ----------
+// Rags and string, for a kick-about. Run into it, or swing at it. The hens play in goal without knowing it.
+const KB = { x: 27.5, z: 101.5, r: 0.24, b: null, world: null, swing: false, far: 0, said: 0 };
+const kickAbout = () => G.planet.id === 'haven' && !G.prologue && storyOver();
+function stepKickAbout(dt) {
+  if (!kickAbout() || !R.world) return; const p = G.player, px = p.x / PX, pz = p.y / PX; if (KB.world !== R.world) { KB.world = R.world; KB.b = { x: KB.x, z: KB.z, y: KB.r, vx: 0, vy: 0, vz: 0 }; KB.far = 0; KB.mesh = null; }
+  const b = KB.b, dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz) || 0.01; if (d > 60) { KB.far += dt; if (KB.far > 4) KB.world = null; return; } // somebody tidies up when you are gone
+  KB.far = 0; const hit = (a, v, up) => { b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = up; b.y = Math.max(b.y, KB.r + 0.02); mtBonk(Math.min(1, v * 0.07), clamp(dx * 0.1, -0.7, 0.7)); };
+  if (p.atkT >= 0 && !KB.swing) { KB.swing = true; if (d < 2.1 && b.y < 2 && Math.abs(angleDiff(p.angle, Math.atan2(dz, dx))) < 1.2) { hit(p.angle, 8.5, 4.2); burst(b.x * PX, b.z * PX, '#e8dcc0', 8, 0.3); } } else if (p.atkT < 0) KB.swing = false;
+  const wide = G.kart ? 1.15 : 0.55, sp = Math.hypot(p.vx || 0, p.vy || 0) / PX; if (d < wide && b.y < 1.4) { const v = G.kart ? Math.max(9, sp) : 5.6; hit(Math.atan2(dz, dx), v, G.kart ? 5 : 1.4); b.x = px + dx / d * wide; b.z = pz + dz / d * wide; }
+  if (Math.hypot(b.vx, b.vz) < 0.02 && b.y <= KB.r && b.vy === 0) return;
+  const n = Math.ceil(Math.hypot(b.vx, b.vz) * dt / 0.15) || 1, h = dt / n; for (let i = 0; i < n; i++) {
+    const free = (x, z) => !blockedAt(x * PX, z * PX, KB.r * PX) && landD(x, z) < -0.3; if (free(b.x + b.vx * h, b.z)) b.x += b.vx * h; else b.vx *= -0.6; if (free(b.x, b.z + b.vz * h)) b.z += b.vz * h; else b.vz *= -0.6;
+    b.vy -= 13 * h; b.y += b.vy * h; if (b.y < KB.r) { b.y = KB.r; if (b.vy < -1.6) { mtBonk(Math.min(0.4, -b.vy * 0.05), 0); b.vy *= -0.55; } else b.vy = 0; const s = Math.hypot(b.vx, b.vz), k = s > 0 ? Math.max(0, s * Math.exp(-0.7 * h) - 1.1 * h) / s : 0; b.vx *= k; b.vz *= k; }
+    for (const q of HENS.list) { const u = b.x - q.x, w = b.z - q.z, l = Math.hypot(u, w) || 0.01; if (q.vote || l > 0.42 || b.y > 0.75) continue; const v = Math.hypot(b.vx, b.vz); b.x = q.x + u / l * 0.43; b.z = q.z + w / l * 0.43; b.vx = u / l * v * 0.75; b.vz = w / l * v * 0.75; if (v > 2 && !(q.y > 0)) { q.vy = 2.4; q.kx = -u / l; q.kz = -w / l; cluck(1.4, 1.3 + Math.random() * 0.4); if (KB.said < G.time) { KB.said = G.time + 14; toast(pick(['Saved! By a hen.', 'What a goalkeeper.', 'She says it was not in.']), '#ffd98a', 2600); } } }
+  }
+}
+function viewKickAbout(dt) {
+  if (!kickAbout() || !KB.b || KB.world !== R.world) return; const b = KB.b;
+  if (!KB.mesh) { const g = new THREE.Group(); mesh(geo('kb-ball', () => new THREE.IcosahedronGeometry(KB.r, 2)), mat('#d8c49a', { rough: 0.95 }), 0, 0, 0, g); [['#3f7fb0', 0, 0], ['#c8582c', Math.PI / 2, 0], ['#e8dcc0', 0, Math.PI / 2]].forEach(([c, x, y]) => { mesh(geo('kb-band', () => new THREE.TorusGeometry(KB.r * 0.97, 0.034, 6, 26)), mat(c, { rough: 0.9 }), 0, 0, 0, g).rotation.set(x, y, 0); }); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); KB.mesh = packTown(g); R.world.add(KB.mesh); }
+  const m = KB.mesh, v = Math.hypot(b.vx, b.vz); m.visible = Math.hypot(b.x - R.camera.position.x, b.z - R.camera.position.z) < 55; m.position.set(b.x, b.y, b.z); if (dt > 0 && v > 0.05) { mtV.set(b.vz / v, 0, -b.vx / v); mtQ.setFromAxisAngle(mtV, v * dt / KB.r); m.quaternion.premultiply(mtQ); }
 }
