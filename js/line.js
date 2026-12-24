@@ -1,15 +1,14 @@
-// The queue: whoever joins it walks behind the hero in single file, smallest first, and does what the hero does. Seven small rules:
-//   they walk where the hero walked · they stop like a concertina · they crouch when the hero crouches, front to back
-//   they wait on the bank in a row when the hero swims, and watch · after ten seconds of standing still they sit down, one by one
-//   they can be sent to places of their own (linePosts) · whoever is lost trots back, or is simply there again when nobody looks
+// The procession: whoever joins it walks behind the hero in single file, smallest first. Four small rules:
+//   they walk where the hero walked, and stop when the hero stops · when the hero crouches they lower their heads, front to back
+//   they wait on the bank in a row when the hero swims, and watch · whoever is lost comes back, or is simply there again when nobody looks
 //   lineJoin(body, size)   body: { x, z, a (it looks that way, like G.player.angle), kind or len, ... } in metres
 //                          the line writes x, z, a, v and act = 'walk' | 'stand' | 'crouch' | 'sit' | 'bank', and eases low and sit (0 to 1)
 //   lineLeave(body)        linePosts([{ x, z, a }, ...], who) one place for each, in order; linePosts(null) and they follow again
 //   LINE.gap               metres left free in front of the last one: for somebody who is not there any more
-//   LINE.event(kind)       'stop' | 'crouch' | 'bank' | 'sit': something they did together, for whoever wants to say a word about it
+//   LINE.event(kind)       'crouch' | 'bank': something they did together, for whoever wants to say a word about it
 
-const LINE = { list: [], world: null, trail: [], S: 0, still: 0, lowT: 0, posts: null, bank: null, gap: 0, heroV: 0, event: null, wave: null, hx: 0, hz: 0 };
-const LINE_FAR = 9.4;
+const LINE = { list: [], world: null, trail: [], S: 0, still: 0, lowT: 0, posts: null, bank: null, gap: 0, heroV: 0, event: null, hx: 0, hz: 0 };
+const LINE_FAR = 13;
 const lineLen = q => q.body.len || GF_INFO[q.body.kind] && GF_INFO[q.body.kind].len || 1;
 function lineJoin(body, size) { if (!LINE.list.some(q => q.body === body)) LINE.list.push({ body, size, s: null, v: 0, wait: 0 }); LINE.list.sort((a, b) => a.size - b.size); }
 function lineLeave(body) { LINE.list = LINE.list.filter(q => q.body !== body); }
@@ -49,11 +48,11 @@ function stepLine(dt) {
   if (L.bank && p.depth < 0.3) { L.bank = null; lineReset(); }
   if (ground && !L.bank) { const T = L.trail, e = T[T.length - 1], d = Math.hypot(x - e.x, z - e.z); if (d > 0.22) { T.push({ x, z, s: L.S += d }); if (T.length > 420) T.splice(0, 60); } }
   L.still = walks || G.sneak || L.bank ? 0 : L.still + dt; if (G.sneak && ground) { if (!L.lowT) say('crouch'); L.lowT += dt; L.upT = 0; } else { L.lowT = 0; L.upT = (L.upT || 0) + dt; }
-  const post = L.posts || L.bank, tip = L.trail[L.trail.length - 1]; let aheadS = L.S + Math.hypot(x - tip.x, z - tip.z), aheadV = L.heroV, len = 0.7, bumped = false; const n = L.list.length;
+  const post = L.posts || L.bank, tip = L.trail[L.trail.length - 1]; let aheadS = L.S + Math.hypot(x - tip.x, z - tip.z), aheadV = L.heroV, len = 0.7; const n = L.list.length;
   L.list.forEach((q, i) => {
     const b = q.body, my = lineLen(q), mossy = my > 3, top = Math.max(mossy ? 7 : 7.6, L.heroV * 1.3); let gap = (len + my) / 2 + 0.42 + (L.gap && i === n - 1 ? L.gap : 0); if (mossy) gap = Math.max(gap, LINE_FAR - (L.S - aheadS)) / 0.86; // the big one keeps behind the eye of the camera, also when everybody has closed up
      len = my; b.v = b.v || 0;
-    b.low = damp(b.low || 0, L.lowT > 0.1 + i * 0.17 && !post ? 1 : L.lowT || L.upT < 0.05 + i * 0.14 ? b.low || 0 : 0, 11, dt); const rest = L.still > 10 + i * 0.55 && !L.posts; if (rest && !q.sat && i === 0) say('sit'); q.sat = rest; b.sit = damp(b.sit || 0, rest ? 1 : 0, 5, dt);
+    b.low = damp(b.low || 0, L.lowT > 0.1 + i * 0.17 && !post ? 1 : L.lowT || L.upT < 0.05 + i * 0.14 ? b.low || 0 : 0, 11, dt); b.sit = damp(b.sit || 0, 0, 5, dt);
     if (post && post.of.get(b)) { // a place of its own
       const t = post.of.get(b), d = Math.hypot(t.x - b.x, t.z - b.z); q.s = null; if (d > 34 && !lineSeen(b.x, b.z) && !lineSeen(t.x, t.z)) { b.x = t.x; b.z = t.z; }
       if (d > 0.35) gfWalk(b, t.x, t.z, d < 1.5 ? 2.2 : mossy ? 4.4 : 5.4, dt); else { b.v = 0; const look = L.bank ? Math.atan2(z - b.z, x - b.x) : t.a; b.a = lerpAngle(b.a, look, Math.min(1, dt * (3.4 - i * 0.35))); b.act = L.bank ? 'bank' : 'stand'; } aheadS = L.S; aheadV = 0; return;
@@ -64,13 +63,11 @@ function stepLine(dt) {
       else if (gfWalk(b, want.x, want.z, Math.min(top + 1, 3 + d), dt) < 0.4) { q.s = want.s ?? aheadS - gap; q.v = b.v; q.lost = 0; }
       aheadS = Math.min(aheadS - gap, q.s ?? 1e9); aheadV = b.v; return;
     }
-    // In the queue. While the one in front walks, keep the distance; when it stops, walk on until you bump into it.
+    // In the line. While the one in front walks, keep the distance; when it stops, close up a little and stand.
     const d = aheadS - q.s, go = aheadV > 0.45, close = gap * (mossy ? 0.86 : 0.68); let want = go ? clamp(aheadV + (d - gap) * 2.4, 0, top) : d > close ? clamp((d - close) * 4 + 0.9, 0, top) : 0; if (go && d < gap * 0.8) want = Math.min(want, aheadV * 0.4);
-    const was = q.v; q.v += clamp(want - q.v, -(mossy ? 11 : 22) * dt, (mossy ? 7 : 13) * dt); let s = q.s + q.v * dt; if (!go && s > aheadS - close) { s = Math.max(q.s, aheadS - close); if (was > 1.1 && G.time - (q.bump || -9) > 0.6) { q.bump = G.time; b.jolt = 0.7; if (i > 0) L.list[i - 1].body.jolt = 1; gfVoice(b, 'squeak'); if (i === n - 1 && n > 1) { L.wave = { i: n - 1, t: 0 }; bumped = true; } } q.v = 0; }
+    q.v += clamp(want - q.v, -(mossy ? 11 : 22) * dt, (mossy ? 7 : 13) * dt); let s = q.s + q.v * dt; if (!go && s > aheadS - close) { s = Math.max(q.s, aheadS - close); q.v = 0; }
     const at = lineAt(s), was2 = Math.hypot(at.x - b.x, at.z - b.z); if (was2 > 0.012) { const a = Math.atan2(at.z - b.z, at.x - b.x), look = lineAt(s + my * 0.35 + 0.3); b.a = lerpAngle(b.a, Math.hypot(look.x - at.x, look.z - at.z) > 0.12 ? Math.atan2(look.z - at.z, look.x - at.x) : a, Math.min(1, dt * (mossy ? 4 : 9))); }
-    b.x = at.x; b.z = at.z; q.s = s; b.v = q.v; b.act = q.v > 0.25 ? 'walk' : b.low > 0.5 ? 'crouch' : b.sit > 0.5 ? 'sit' : 'stand'; aheadS = s; aheadV = q.v;
+    b.x = at.x; b.z = at.z; q.s = s; b.v = q.v; b.act = q.v > 0.25 ? 'walk' : b.low > 0.5 ? 'crouch' : 'stand'; aheadS = s; aheadV = q.v;
   });
-  if (bumped) say('stop');
-  if (L.wave) { L.wave.t += dt; if (L.wave.t > 0.1) { L.wave.t = 0; const q = L.list[L.wave.i]; if (q) { q.body.jolt = Math.max(q.body.jolt || 0, 0.8); gfVoice(q.body, 'squeak'); } if (--L.wave.i < 0) L.wave = null; } } // the bump of the last one travels back up
 }
 function viewLine(dt) { }
