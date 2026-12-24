@@ -298,14 +298,14 @@ function keeperSpells() { // the lantern on a suit of armour
 }
 const greyMat = new Map();
 function viewCitadel(dt) {
-  const V = BR.V; if (!V) return; const t = G.time, b = nightBook(), [hx, hz] = heroAt(); if (!LIFTS.some(l => l.keeper)) keeperSpells(); viewDancers(dt); const box_ = BR.near && !morningCame(); if (V.drum) { V.drum.rotation.x = -BR.run * 1.6; V.key.rotation.z = BR.run * 2.2; const red = BR.caught >= 3 && BR.st === 'slow' ? 0.35 + 0.65 * BR.droop : BR.caught >= 3 && BR.st === 'stop' ? 1 : 0; V.barrel.material.emissiveIntensity = red * 1.6; V.boxGlow.userData.set(0, red * 0.8); if (box_) { const s = BR.st === 'slow' ? 0.012 * Math.sin(t * 40) * BR.droop : 0; V.box.rotation.z = s; } }
-  V.doorK = (V.doorK || 0) + ((b.keeper || !nightOpen() ? 1 : 0) - (V.doorK || 0)) * Math.min(1, dt * 1.6); V.door.rotation.y = -1.75 * easeIO(V.doorK); const late = morningCame(); V.hm.rotation.z = late ? -(G.clock % 120) / 120 * TAU : 0.5236; V.hh.rotation.z = late ? -(G.clock % 1440) / 1440 * TAU : 0.0436; V.glove.visible = !late; V.pend.rotation.z = late ? 0.3 * Math.sin(t * 2.4) : 0.28 + 0.015 * Math.sin(t * 9);
+  const V = BR.V; if (!V) return; const t = viewTime(), b = nightBook(), [hx, hz] = heroAt(); if (!LIFTS.some(l => l.keeper)) keeperSpells(); viewDancers(dt); const box_ = BR.near && !morningCame(); if (V.drum) { V.drum.rotation.x = -BR.run * 1.6; V.key.rotation.z = BR.run * 2.2; const red = BR.caught >= 3 && BR.st === 'slow' ? 0.35 + 0.65 * BR.droop : BR.caught >= 3 && BR.st === 'stop' ? 1 : 0; V.barrel.material.emissiveIntensity = red * 1.6; V.boxGlow.userData.set(0, red * 0.8); if (box_) { const s = BR.st === 'slow' ? 0.012 * Math.sin(t * 40) * BR.droop : 0; V.box.rotation.z = s; } }
+  V.doorK = (V.doorK || 0) + ((b.keeper || !nightOpen() ? 1 : 0) - (V.doorK || 0)) * Math.min(1, dt * 1.6); V.door.rotation.y = -1.75 * easeIO(V.doorK); const late = morningCame(); V.hm.rotation.z = late ? -(G.clock % 120) / 120 * TAU : 0.5236; V.hh.rotation.z = late ? -(G.clock % 1440) / 1440 * TAU : 0.0436; V.glove.visible = !late; V.pend.rotation.z = late ? 0.3 * Math.sin(G.time * 2.4) : 0.28 + 0.015 * Math.sin(G.time * 9); /* the clocks are the only thing on Nocturne that stands still in a talk */
   SH.lamps.forEach((l, i) => { l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * 7); V.flames.userData.set(i, l.k * 0.6); V.flames.userData.set(i + 4, l.k * 0.25); if (l.k > 0.05 && nearHero(l.x, l.z, 40)) inkLight(l.x, l.z, 3.6 * l.k); }); if (nightOpen() && (hx < 16 || BR.film)) inkLight(...V.clockLamp);
   for (const e of G.enemies) if (e.type.grey) { const v = R.views.get(e); if (v && !v.userData.greyed) { v.userData.greyed = true; v.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) { let m = greyMat.get(o.material.uuid); if (!m) { m = new THREE.MeshStandardMaterial({ color: '#5c5c60', roughness: 0.9 }); greyMat.set(o.material.uuid, m); } o.material = m; } else if (o.isSprite) o.visible = false; }); stepAside(v, true); } }
   viewKeeper(dt); viewKeeperBody(dt); viewShadeSits(dt); viewShadeBody(dt);
 }
 function viewKeeper(dt) {
-  const e = DK.e, v = e && !e.dead ? R.views.get(e) : null, b = nightBook(), t = G.time;
+  const e = DK.e, v = e && !e.dead ? R.views.get(e) : null, b = nightBook(), t = viewTime();
   if (!DK.V) { // the helmet by itself, as Lift holds it
     const g = DK.V = { helm: new THREE.Group() }, steel = scanMaterial('#565a60', 'metal', 0.6, { roughness: 0.5, metalness: 0.72 }), dark = mat('#050506', { basic: true }), h = g.helm; mesh(sphere(1, 22, 16), steel, 0, 0, 0, h).scale.set(0.096, 0.12, 0.12); const jaw = mesh(cone(0.085, 0.2, 14), steel, 0, -0.075, 0.075, h); jaw.rotation.x = Math.PI / 2 + 0.25; const back = mesh(cone(0.07, 0.16, 12), steel, 0, -0.07, -0.09, h); back.rotation.x = -Math.PI / 2 - 0.35; const comb = mesh(sphere(1, 12, 8), steel, 0, 0.07, -0.03, h); comb.scale.set(0.016, 0.06, 0.12); mesh(box(0.15, 0.014, 0.05), dark, 0, 0.008, 0.095, h); h.scale.setScalar(2.1); R.world.add(h);
   }
@@ -317,7 +317,7 @@ function viewKeeper(dt) {
   const D = DK.V; D.helm.visible = !!v && DK.helmet > 0; if (v && v.userData.bones && v.userData.bones.head) v.userData.bones.head.scale.setScalar(DK.helmet > 0 ? 0.001 : 1);
   if (D.helm.visible) { const k = 4.3 - DK.helmet, up = easeIO(clamp(k / 0.8, 0, 1)) * easeIO(clamp(DK.helmet / 0.45, 0, 1)), a = Math.atan2(G.player.y - e.y, G.player.x - e.x); D.helm.position.set(e.x / PX, 3.6 + 1.1 * up + 0.05 * Math.sin(t * 1.6) * up, e.y / PX); D.helm.rotation.set(0.28 * up, Math.PI / 2 - lerpAngle(e.face, a, up), 0); } // it keeps looking at you
 }
-const t2 = () => G.time * 1.3;
+const t2 = () => viewTime() * 1.3;
 // A tall tired man in dancing shoes.
 function viewShadeSits(dt) {
   if (SH.wait && !SH.e) SH.wait = false; const early = !SH.sit && nightOpen() && !chapterHas('n_shade') && !(SH.e && !SH.e.dead && !SH.wait) && inRoom(30); // before you come: as he has for nine hundred years
@@ -325,7 +325,7 @@ function viewShadeSits(dt) {
   const v = SH.e && !SH.e.dead && R.views.get(SH.e); if (v && !SH.wait) { SH.rise = Math.min(4, (SH.rise || 0) + dt); v.userData.sit = 1 - easeIO(clamp((SH.rise - 0.3) / 2.4, 0, 1)); } else SH.rise = 0; // he gets up
   if (!SH.sit && !early) { if (SH.V) SH.V.visible = false; return; } if (!SH.V) { if (!bodiesReady(['shade'])) return; SH.V = makeSculpted('shade', { scale: BODY_SCALE.shade, eyes: ENEMY_TYPES.shade.model.eyes, accent: ENEMY_TYPES.shade.model.accent }); R.world.add(SH.V); }
   const m = SH.V, u = m.userData, { x, z, a } = SITS, [hx, hz] = heroAt(); m.visible = true; m.position.set(x, 0, z); m.rotation.set(0, Math.PI / 2 - a, 0); u.sit = 1; u.moving = u.wind = 0;
-  SH.eye = (SH.eye || 0) + ((SH.up || SH.sit > 1 && Math.hypot(hx - x, hz - z) < 5 ? 1 : 0) - (SH.eye || 0)) * Math.min(1, dt * 0.8); u.eye = SH.eye; u.eyeTurn = clamp(lerpAngle(0, Math.atan2(hx - x, hz - z) - (Math.PI / 2 - a), 1), -0.7, 0.7); animateSculpt(m, 0, G.time);
+  SH.eye = (SH.eye || 0) + ((SH.up || SH.sit > 1 && Math.hypot(hx - x, hz - z) < 5 ? 1 : 0) - (SH.eye || 0)) * Math.min(1, dt * 0.8); u.eye = SH.eye; u.eyeTurn = clamp(lerpAngle(0, Math.atan2(hx - x, hz - z) - (Math.PI / 2 - a), 1), -0.7, 0.7); animateSculpt(m, 0, viewTime());
 }
 // The real Doorkeeper (assets/keeper.js, js/keeperbody.js), 4 m of old iron with nobody in it. The simple body above keeps the books: where it is, when it strikes, who is in its way.
 const KEEP5 = { gltf: null, ask: null }, KEEP_FEEL = 3.4; // seconds in which its hand looks for the face that is no longer there
@@ -343,7 +343,7 @@ function keeperActor() {
 }
 function viewKeeperBody(dt) {
   if (!nightOpen() && !morningCame()) return; if (BR.near || onStage(['n_ball', 'n_door'])) askKeeper(); if (!KEEP5.gltf || !BR.V) { if (DK.S) for (const c of DK.S.children) c.visible = !bodySoon('keeper', KEEP5); return; } const e = DK.e && !DK.e.dead ? DK.e : null, v = e && R.views.get(e), b = nightBook(), sits = !e && DK.S && DK.S.visible; if (!DK.A) { if (!sits && !v) return; DK.A = keeperActor(); }
-  const A = DK.A, r = A.root, H = A.loose, [hx, hz] = heroAt(), t = G.time; r.visible = !!(sits || v); if (DK.S) for (const c of DK.S.children) c.visible = false; if (DK.V) for (const c of DK.V.helm.children) c.visible = false; if (v) bare(v); if (!r.visible) { H.visible = false; return; }
+  const A = DK.A, r = A.root, H = A.loose, [hx, hz] = heroAt(), t = viewTime(); r.visible = !!(sits || v); if (DK.S) for (const c of DK.S.children) c.visible = false; if (DK.V) for (const c of DK.V.helm.children) c.visible = false; if (v) bare(v); if (!r.visible) { H.visible = false; return; }
   let step, bareHead = false;
   if (v) {
     const x = e.x / PX, z = e.y / PX, d = Math.hypot(x - (A.x ?? x), z - (A.z ?? z)); step = d > 1.2 ? 0 : d; A.x = x; A.z = z; r.position.set(x, 0, z); r.rotation.y = Math.PI / 2 - e.face; A.pace = (A.pace || 0) + ((dt > 0 ? step / dt : 0) - (A.pace || 0)) * Math.min(1, dt * 7); const len = A.now ? A.clips[A.now].getClip().duration : 0, off = DK.helmet > 0;

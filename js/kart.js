@@ -254,7 +254,7 @@ function syncRide(u) {
   for (const f of M.flames || []) f.visible = false; for (const j of M.jets) { j.visible = q > 0.25 || k.boostT > 0; j.scale.set(0.13, 0.13, (k.boostT > 0 ? 2.3 : 0.28 + 0.3 * Math.max(0, q)) * (0.85 + Math.random() * 0.3)); }
   if (M.move) M.move(k, dt);
   const seat = M.seat || KART_SEAT, human = u.kind === 'human'; R.hero.rotation.copy(R.kart.rotation); R.kart.updateMatrixWorld(true); R.hero.position.set(0, human ? seat.y : seat.y + 0.1, seat.z).applyMatrix4(R.kart.matrixWorld); // sits in it, leans with it
-  if (human) driveKart(R.hero, R.kart, k.steer, G.time);
+  if (human) driveKart(R.hero, R.kart, k.steer, viewTime());
   else { u.legs[0].rotation.set(-1.5, 0, 0.12); u.legs[1].rotation.set(-1.5, 0, -0.12); u.knees[0].rotation.x = u.knees[1].rotation.x = 1.3; u.arms[0].rotation.set(-1.0, 0, 0.15); u.arms[1].rotation.set(-1.0, 0, -0.15); u.elbows[0].rotation.x = u.elbows[1].rotation.x = -0.5; u.body.position.y = 0; }
   R.weapon.visible = false; if (R.weapon2) R.weapon2.visible = false; R.hero.visible = true;
 }

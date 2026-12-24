@@ -208,7 +208,7 @@ function viewPedestals(dt) {
   const { keys, beams } = v.userData, s = G.prog.story.step;
   keys.forEach((k, i) => {
     if (!PED.film) { k.visible = s === STEP.circle; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = s === STEP.circle ? 0.4 : 0; }
-    if (k.visible) { k.rotation.y += dt * 0.9; k.userData.ring.rotation.z += dt * 0.6; if (!PED.film) k.position.y += Math.sin(G.time * 1.4 + i) * 0.05; k.userData.h.scale.setScalar(1.5 + Math.sin(G.time * 2.2 + i * 1.3) * 0.12); }
+    if (k.visible) { k.rotation.y += dt * 0.9; k.userData.ring.rotation.z += dt * 0.6; if (!PED.film) k.position.y += Math.sin(viewTime() * 1.4 + i) * 0.05; k.userData.h.scale.setScalar(1.5 + Math.sin(viewTime() * 2.2 + i * 1.3) * 0.12); }
     beams[i].visible = beams[i].material.opacity > 0.01;
   });
 }

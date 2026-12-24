@@ -38,13 +38,14 @@ function viewBuddy(dt) {
   const d = Math.hypot(R.camera.position.x - x, R.camera.position.z - z, R.camera.position.y - terrainY(x, z)); if (BD.high && BD.low) { BD.high.visible = d < 6.5 * gfxLevel().near; BD.low.visible = !BD.high.visible; } if (d > 45) { v.visible = false; return; }
   if (BD.act && (BD.clip === 'walk' || BD.clip === 'run')) BD.act.timeScale = clamp(BD.speed / PX / (1.4 * (BD.clip === 'run' ? ZapBody.PACE.run : ZapBody.PACE.walk)), 0.6, 2.6);
   if (BD.once) { BD.once -= dt; if (BD.once <= 0) { BD.once = 0; BD.clip = ''; } }
+  if (LIVE.on && !BD.once && (!BD.clip || BD.clip === 'walk' || BD.clip === 'run')) buddyClip('idle'); // nobody walks on the spot while somebody speaks
   BD.mix.update(dt);
   const k = Math.min(1, dt * 1.5); BD.tail += ((BD.want || 1) - BD.tail) * k; BD.fluff += (1 - BD.fluff) * dt * 0.35; BD.glow += (1 - BD.glow) * Math.min(1, dt * 2.5);
-  if (st.zap === 4 && zapLevel() === 3 && Math.random() < dt * 9) { const a = G.time * 1.6 + (Math.random() < 0.5 ? 0 : Math.PI); sparks(BD.x + Math.cos(a) * 26, BD.y + Math.sin(a) * 26, '#a8ffe0', 1, 0.45, 0, 0, 0.2); }
+  if (st.zap === 4 && zapLevel() === 3 && Math.random() < dt * 9) { const a = viewTime() * 1.6 + (Math.random() < 0.5 ? 0 : Math.PI); sparks(BD.x + Math.cos(a) * 26, BD.y + Math.sin(a) * 26, '#a8ffe0', 1, 0.45, 0, 0, 0.2); }
   // Black from the hold, until it has had enough of it.
   if (BD.soot > 0) { BD.sootT = (BD.sootT ?? 24) - dt; if (BD.sootT <= 0 && BD.clip !== 'shake' && !(G.combatT > 0) && BD.speed < 14) buddyClip('shake', true); if (BD.clip === 'shake' && BD.once < 1.2) { BD.soot = Math.max(0, BD.soot - dt * 1.1); if (Math.random() < dt * 40) puff(BD.x + rand(-26, 26), BD.y + rand(-26, 26), '#2e282a', 0.4); if (!BD.soot) { BD.sootT = null; mrrp(1); } } }
   const b = BD.body; b.puff = clamp(BD.fluff, 1, 1.7); b.tail = clamp(BD.tail, 1, 2.4); b.level = zapLevel(); b.glow = BD.glow; b.soot = clamp(BD.soot || 0, 0, 1); b.charge(st.zap === 4 ? BD.charge : 0.28);
-  const eye = G.cine ? R.camera.position : BD.zapT || FR.aim.zap ? null : d < 9 ? napE.set(G.player.x / PX, 1.5 + terrainY(G.player.x / PX, G.player.y / PX), G.player.y / PX) : null; b.look(BD.clip === 'sleep' || BD.mode === 'flee' ? null : eye, 0.9); b.sad = st.zap === 4 && !G.cine && G.player.hp < maxHp() * 0.25 ? 0.8 : 0; b.update(dt);
+  const says = speakerAt('zapachou'), eye = G.cine ? R.camera.position : says ? napE.set(says.x, says.up, says.z) : BD.zapT || FR.aim.zap ? null : d < 9 ? napE.set(G.player.x / PX, 1.5 + terrainY(G.player.x / PX, G.player.y / PX), G.player.y / PX) : null; b.look(BD.clip === 'sleep' || BD.mode === 'flee' ? null : eye, 0.9); b.sad = st.zap === 4 && !G.cine && G.player.hp < maxHp() * 0.25 ? 0.8 : 0; b.update(dt);
   BD.light.material.opacity = clamp((BD.glow - 1) * 0.18, 0, 0.5);
 }
 

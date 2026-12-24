@@ -34,7 +34,7 @@ function stepForge() {
   if (d < 150 && !G.cine && !G.dialogue && !(G.combatT > 0) && !G.kart) { if (n === 0 && kilnWith() && !FORGE.fire) G.nearPlace = { kind: 'odd', text: `ask ${DRAGON_NAME} to light the forge`, use: lightForge }; else if (n === 1) G.nearPlace = { kind: 'odd', text: 'pull the axe out of the ashes', use: takeCleaver }; }
 }
 function viewForge(dt) {
-  if (!FORGE.g || FORGE.world !== R.world) return; const c = R.camera.position, near = Math.hypot(c.x - FORGE.x / PX, c.z - FORGE.y / PX) < 60, n = forgeState().forge || 0, f = n ? 0.85 + 0.15 * Math.sin(G.time * 9) * Math.sin(G.time * 5.3) : 0; FORGE.g.visible = near; if (!near) return;
-  FORGE.coals.forEach((q, i) => coalHeat(q, n ? 0.75 + 0.25 * Math.sin(G.time * 4 + i * 2) : 0.02)); FORGE.halo.material.opacity = 0.55 * f; FORGE.axe.visible = n === 1; FORGE.paw.visible = !n && kilnWith(); FORGE.paw.material.opacity = 0.5 + 0.3 * Math.sin(G.time * 2.6);
+  if (!FORGE.g || FORGE.world !== R.world) return; const c = R.camera.position, near = Math.hypot(c.x - FORGE.x / PX, c.z - FORGE.y / PX) < 60, n = forgeState().forge || 0, f = n ? 0.85 + 0.15 * Math.sin(viewTime() * 9) * Math.sin(viewTime() * 5.3) : 0; FORGE.g.visible = near; if (!near) return;
+  FORGE.coals.forEach((q, i) => coalHeat(q, n ? 0.75 + 0.25 * Math.sin(viewTime() * 4 + i * 2) : 0.02)); FORGE.halo.material.opacity = 0.55 * f; FORGE.axe.visible = n === 1; FORGE.paw.visible = !n && kilnWith(); FORGE.paw.material.opacity = 0.5 + 0.3 * Math.sin(viewTime() * 2.6);
   if (n && Math.random() < dt * 22) R.particles.push({ x: FORGE.x / PX + rand(-0.5, 0.5), y: 0.6, z: FORGE.y / PX + rand(-0.5, 0.5), vx: rand(-0.2, 0.2), vy: rand(1, 2.6), vz: rand(-0.2, 0.2), life: 0.9, max: 0.9, size: rand(0.05, 0.16), color: new THREE.Color(Math.random() < 0.5 ? '#ffb050' : '#ff6a20'), grav: 0 });
 }

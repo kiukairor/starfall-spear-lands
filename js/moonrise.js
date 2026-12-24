@@ -149,7 +149,7 @@ function viewSky() {
 // ---------- What it looks like ----------
 
 function viewMoon(dt) {
-  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); { const c = R.camera.position, x = p.x / PX, z = p.y / PX, dx = Math.max(0, Math.min(Math.abs(x - BALLROOM.cx), Math.abs(c.x - BALLROOM.cx)) - 12), dz = Math.max(0, Math.min(Math.abs(z - BALLROOM.cz), Math.abs(c.z - BALLROOM.cz)) - 7.5), want = !morningCame() && BR.near && !F ? 1 - clamp(Math.hypot(dx, dz) / 1.4, 0, 1) : 0;
+  const V = MN.V; if (!V) return; const t = viewTime(), b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); { const c = R.camera.position, x = p.x / PX, z = p.y / PX, dx = Math.max(0, Math.min(Math.abs(x - BALLROOM.cx), Math.abs(c.x - BALLROOM.cx)) - 12), dz = Math.max(0, Math.min(Math.abs(z - BALLROOM.cz), Math.abs(c.z - BALLROOM.cz)) - 7.5), want = !morningCame() && BR.near && !F ? 1 - clamp(Math.hypot(dx, dz) / 1.4, 0, 1) : 0;
     BR.roof = damp(BR.roof || 0, want, R.cam.ready ? 2.4 : 60, dt); const k = BR.roof; if (k > 0.004) { lookFx.lid[0] = 58 * Math.pow(2.2 / 58, k); lookFx.lid[1] = 132 * Math.pow(11 / 132, k); lookFx.dim = Math.pow(0.11, k); } } // the dark under the roof: it comes as you step in and goes as you step out, never from one picture to the next
   const shadeUp = chapterHas('n_shade') || chapterNext('nocturne') === 'n_shade' || BR.near; // seen only from the arena on
   if (MN.carry) {

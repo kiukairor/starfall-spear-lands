@@ -453,7 +453,7 @@ function updateCitizens(dt) {
       if (!close) q.walked += dt * (ride ? W.speed / PX : c.speed); speed = close || ride ? 0 : c.speed;
       m.position.set(x, ride ? 0.08 : 0, z); m.rotation.y = lerpAngle(m.rotation.y, close ? Math.atan2(px - x, pz - z) : Math.atan2(b[0] - a[0], b[1] - a[1]), Math.min(1, dt * 6));
     }
-    if (m.userData.kind === 'human') animatePerson(m, 0, G.time + m.userData.off, { speed, idle: c.talk ? 'Idle_Talking_Loop' : 'Idle_Loop' });
+    if (m.userData.kind === 'human') animatePerson(m, 0, viewTime() + m.userData.off, { speed, idle: c.talk ? 'Idle_Talking_Loop' : 'Idle_Loop' });
   }
 }
 

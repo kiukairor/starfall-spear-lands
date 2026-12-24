@@ -435,7 +435,7 @@ function viewChair() { // the man himself, as soon as people can be drawn; bent 
     C.v = HUMANS.version; if (C.man) C.g.remove(C.man); const m = C.man = makeHumanoid({ weapon: 'none', figure: 'man', face: 'voss', skin: '#cfa98f', shirt: '#b9b6ae', pants: '#2c2a30', hair: 'crop', hairColor: '#aaa69e', beard: 'short', wear: ['coat', 'belt'], over: '#b9b6ae', trim: '#6f2c2e', build: { chest: 0.6, jaw: 0.6, brow: 0.8 } });
     m.position.set(0, 0.06, 0.02); C.g.add(m); const k = makeStarKey('#ff7a3a'); k.scale.setScalar(0.42); k.position.set(0, 0.92, 0.42); k.rotation.x = -0.9; C.g.add(k);
   }
-  if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, G.time * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
+  if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, viewTime() * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
 }
 // The ending can be seen again: from the empty pedestal, for whoever stands there after it is all over.
 function flyAgain() { playDialogue([['aria', 'Again? Yes. I was hoping you would ask.']], () => { startStep(STEP.circle); lumenComes(); }); }

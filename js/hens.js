@@ -70,10 +70,10 @@ function updateHens(dt) {
   if (HENS.planet !== G.planet.id || !HENS.mesh || HENS.mesh.parent !== R.world || HENS.rude !== !!rudeHen()) setHens();
   const im = HENS.mesh, p = G.player, px = p.x / PX, pz = p.y / PX, L = HENS.list;
   if (!L.length || !L.some(h => Math.hypot(h.x - px, h.z - pz) < 55)) { im.visible = false; if (HENS.hat) HENS.hat.visible = false; return; }
-  im.visible = true; const t = G.time;
+  im.visible = true; const t = viewTime();
   // Your swing. She does not forget.
   if (p.atkT >= 0 && !HENS.swing) { HENS.swing = true; const w = WEAPONS[G.prog.equipped]; if (!isRanged(w)) for (const h of L) { const dx = h.x - px, dz = h.z - pz; if (!h.vote && Math.hypot(dx, dz) < Math.min(2.6, w.reach / PX + 0.5) && angleDiff(p.angle, Math.atan2(dz, dx)) < 0.9) { smackHen(h, dx, dz); break; } } } else if (p.atkT < 0) HENS.swing = false;
-  if (HENS.storm > 0 && (HENS.storm -= dt) <= 0) { for (const h of L) if (h.vote) h.mood = 'leave'; }
+  if (HENS.storm > 0 && !LIVE.on && (HENS.storm -= dt) <= 0) { for (const h of L) if (h.vote) h.mood = 'leave'; }
   for (let i = L.length - 1; i >= 0; i--) {
     const h = L[i]; let sp = 0; h.t -= dt; const dx = px - h.x, dz = pz - h.z, d = Math.hypot(dx, dz);
     if (h.vy !== undefined) { h.y += h.vy * dt; h.vy -= 9 * dt; h.x += h.kx * dt; h.z += h.kz * dt; h.ph += dt * 30; if (h.y <= 0) { h.y = 0; delete h.vy; } }
