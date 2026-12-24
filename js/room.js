@@ -78,7 +78,7 @@ function roomBed(s, plank) {
 // The child is artist 2's (js/child.js, assets/child.js): one body, one clip for every act. Fetched while one climbs, given back with the room.
 const CHILD = { gltf: null, ask: false };
 function childLoad() { if (CHILD.ask || CHILD.gltf || !window.SF_ASSETS || !SF_ASSETS.room_child || !window.RoomChild) return; CHILD.ask = true; parseGlb('room_child').then(g => { CHILD.gltf = g; CHILD.ask = false; }).catch(e => { CHILD.ask = false; console.warn('the child of the room', e); }); }
-function childSits(F) { if (F.kid || !CHILD.gltf) return; const c = F.kid = new RoomChild(CHILD.gltf); c.dim.value = 0.75; CHILD.gltf = null; c.root.rotation.y = Math.PI; F.chair.add(c.root); if (GFX.quality === 'low') c.low(true); }
+function childSits(F) { if (F.kid || !CHILD.gltf) return; const c = F.kid = new RoomChild(CHILD.gltf); CHILD.gltf = null; c.root.rotation.y = Math.PI; F.chair.add(c.root); if (GFX.quality === 'low') c.low(true); }
 function roomBuild(F) {
   const s = F.scene, wood = stoneMat({ color: '#7a5a42', deep: 0.05, lay: 3, m: 1.7, tone: 0.4, relief: 1.2 }), wall = stoneMat({ color: '#b5a894', deep: 0.06, fine: 1.5, lay: 4, m: 2.4, tone: 0.35, relief: 0.7 }), plank = c => stoneMat({ color: c, deep: 0.03, lay: 3, m: 0.9, tone: 0.3, relief: 0.8, rough: 0.6 }), W = ROOM.w, D = ROOM.d, M = (c, o) => mat(c, o), B = (w, h, d) => new THREE.BoxGeometry(w, h, d), add = (g, m, x, y, z, p = s) => mesh(g, m, x, y, z, p);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, D * 2), wood); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; s.add(fl);

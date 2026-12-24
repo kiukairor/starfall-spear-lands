@@ -55,7 +55,7 @@ class HerdRules {
   // the light: where it is, how fast it goes
   step(dt, lx, lz, o = {}) {
     const ev = this.ev; ev.length = 0; this.t += dt; const T = this.trail, L = T[T.length - 1], d = Math.hypot(lx - L[0], lz - L[1]); if (d > 0.35) { this.len += d; T.push([lx, lz, this.len]); if (T.length > 900) T.splice(1, 200); }
-    const v = o.v ?? 0; this.run = v > 4.9 ? this.run + dt : Math.max(0, this.run - dt); const lead = this.cows[0], near = Math.hypot(lx - lead.x, lz - lead.z); if (this.run > 1.1 && near < 12) { this.run = -5; ev.push('run'); this.scatter(3, o.green); }
+    const v = o.v ?? 0; this.run = this.run < 0 ? this.run + dt : o.dash ? 9 : v > 4.9 ? this.run + dt : Math.max(0, this.run - dt); const lead = this.cows[0], near = Math.hypot(lx - lead.x, lz - lead.z); if (this.run > 1.1 && near < 12) { this.run = -6; ev.push('run'); this.scatter(3, o.green); }
     if (o.horn && this.t > (this.hornT || 0)) { this.hornT = this.t + 9; ev.push('horn'); this.scatter(3, o.green); }
     { const q = this.at(this.head), e = Math.hypot(lx - q[0], lz - q[1]); if (this.len - this.head > HERD.close + 1 && e < (this.wait ? HERD.gap * 0.72 : (this.len - this.head) * 0.55)) { while (T.length > 1 && T[T.length - 1][2] > this.head) T.pop(); T.push([q[0], q[1], this.head], [lx, lz, this.head + e]); this.len = this.head + e; } } // you came back to fetch them: from here on it is the short way
     const gap = this.len - this.head; let go = 0; this.stop = Math.max(0, this.stop - dt); if (this.stop <= 0) { this.calm = v < 0.6 && near < 30 ? (this.calm || 0) + dt : 0; if (this.calm > 2.5 && gap > HERD.gap * 0.7) this.come = true; if (gap < HERD.gap * 0.7) this.come = false; if (this.come || (this.wait ? gap < HERD.gap * 0.75 : gap < HERD.gap)) { // stand still with the light and they come, however far you went ahead
@@ -70,6 +70,8 @@ class HerdRules {
     return ev;
   }
 }
+// With the lantern in the hand and the herd behind one, one walks. Only a jump (SHIFT) frightens them.
+function herdPace(v) { const H = EJ.herd; if (!H || G.kart) return v; const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z); return Math.min(v, PX * (3 + clamp((d - 15) / 8, 0, 1) * 9)); }
 const cowGreen = c => { let x = c.x, z = c.z; for (let i = 0; i < 8; i++) { const d = crowdField(x, z), m = -0.75 - d; if (Math.abs(m) < 0.1) break; x += cwG[0] * m; z += cwG[1] * m; } return [x, z]; }; // a window box is on a wall
 const moo = (k, x, z) => { if (!AUDIO.ctx || !NATURE.out) return; const p = G.player, d = Math.hypot(x - p.x / PX, z - p.y / PX), v = 0.16 * k / (1 + d * 0.08), f = 92 + Math.random() * 26; voice('sawtooth', f, f * 0.82, 1.5 + Math.random() * 0.8, v * 0.6, 0, 0, 0.25); voice('triangle', f * 2, f * 1.6, 1.3, v * 0.5, 0.05, 0, 0.3); };
 const REFUGES = [[682, 632.6], [701.5, 640], [721, 647.4]];
@@ -79,8 +81,8 @@ Object.assign(jobs.e_cattle, {
   step(dt) {
     const H = EJ.herd; if (!H) return; const p = G.player, x = p.x / PX, z = p.y / PX, c = H.cows[0], honk = typeof WHEELS !== 'undefined' && WHEELS.honkAt ? G.time - WHEELS.honkAt.t < 0.4 && Math.hypot(WHEELS.honkAt.x - c.x, WHEELS.honkAt.z - c.z) < 22 : G.kart && G.honk && G.time - G.honk < 0.4;
     if (H.call) { H.call = false; if (!H.wait) moo(1, c.x, c.z); H.stop = 0; H.head = Math.max(H.head, H.len - HERD.gap * 0.7); } // X: she comes when you whistle
-    if (H.t < 0.1 && !H.said) { H.said = 1; remark(EW.E149); } const ev = H.step(dt, x, z, { v: Math.hypot(CROWD.hvx, CROWD.hvz), horn: honk, green: cowGreen });
-    for (const e of ev) { if (e === 'run') remark(EW.E152); if (e === 'horn') remark(EW.E154); if (e === 'stray' || e === 'wait' && Math.random() < 0.7) moo(1, c.x, c.z); }
+    if (H.t < 0.1 && !H.said) { H.said = 1; remark(EW.E149); } const ev = H.step(dt, x, z, { v: Math.hypot(CROWD.hvx, CROWD.hvz), horn: honk, dash: p.dashT > 0 && Math.hypot(c.x - x, c.z - z) < 7, green: cowGreen });
+    for (const e of ev) { if (e === 'run' && G.time > (H.ranT || 0)) { H.ranT = G.time + 45; remark(EW.E152); } if (e === 'horn') remark(EW.E154); if (e === 'stray' || e === 'wait' && Math.random() < 0.7) moo(1, c.x, c.z); }
     if (Math.random() < dt / 11) { const q = pick(H.cows); moo(0.7, q.x, q.z); }
     REFUGES.forEach((r, i) => { if (!H.seen[i] && Math.hypot(c.x - r[0], c.z - r[1]) < 4.2) { H.seen[i] = 1; if (i !== 2) { H.stop = 6; H.look = 6; if (i === 0) remark(EW.E153); } } }); H.look = Math.max(0, (H.look || 0) - dt);
     if (!H.seen.road && cityAt(x, z).ground === 'asphalt' && H.len > 160) { H.seen.road = 1; remark(EW.E155); }
