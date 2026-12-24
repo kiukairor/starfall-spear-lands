@@ -114,7 +114,7 @@ function raceConvoy(F, K, low) { // five sail wagons, seen from outside
   const o = K.P[Math.floor(K.len * 0.42 / RACE.step)]; g.position.set(o.p.x + o.r.x * 46, low, o.p.z + o.r.z * 46); g.rotation.y = 0; g.scale.setScalar(1.35); F.scene.add(g); return g;
 }
 const wyrmTries = () => G.prog.wyrmTries || 0;
-function beginWyrm(F) { F.tries = wyrmTries(); F.diveS = -95; F.diveV = challenge() === CHALLENGE.gentle ? 33 : [37.2, 33.5, 29][Math.min(2, F.tries)]; F.topBody = F.plates; }
+function beginWyrm(F) { F.tries = wyrmTries(); F.diveS = -95; F.diveV = challenge() === CHALLENGE.gentle ? 33 : [37.2, 33.5, 29][Math.min(2, F.tries)]; F.topBody = F.plates; if (F.opts.calm) { F.diveS = -500; F.diveV = 0; F.keyGot = 1; F.key.visible = false; F.key = null; } }
 function stepWyrm(F, dt, go) {
   // Behind you it goes under, plate by plate. That is the clock.
   if (go || F.diveS > -80) { F.diveS += F.diveV * dt; if (F.tries >= 2 || challenge() === CHALLENGE.gentle) F.diveS = Math.min(F.diveS, F.s - 16); } else if (F.over) F.diveS += F.diveV * dt; F.dv.dive.value = F.diveS; F.sandRun.value += dt * 17; const near = clamp(1 - (F.s - F.diveS) / 90, 0, 1); F.near = near;
@@ -131,7 +131,7 @@ function stepWyrm(F, dt, go) {
 
 // Before the start the camera looks back at what is coming up behind you; at the end it flies ahead and shows all of it.
 function lookWyrm(F, dt, pos, look) {
-  const f = roadAt(F.K, F.s, PQ), p = F.kart.position; if (F.hold > 0) { const k = easeIO(clamp((F.hold - 0.7) / 1.4, 0, 1)); if (k > 0) { pos.lerp(PV.copy(p).addScaledVector(f.t, 13).addScaledVector(f.r, -7).addScaledVector(f.u, 3.4), k); look.lerp(PV.copy(p).addScaledVector(f.t, -14).addScaledVector(f.u, 3), k); const q = clamp((F.hold0 - F.hold) / 2, 0, 1); for (let i = 0; i < 5; i++) if (dt && Math.random() < dt * 70) F.dust.put(p.x + f.t.x * (-46 + q * 16) + f.r.x * rand(-14, 14), p.y - 7 + q * 3, p.z + f.t.z * (-46 + q * 16) + f.r.z * rand(-14, 14), rand(-3, 3), rand(9, 19) * (0.4 + q), rand(-3, 6), rand(2, 4.5), rand(1.2, 2), '#e8bc84', 0.6, 1.8); F.shake = Math.max(F.shake, 0.1 * q); } return; }
+  const f = roadAt(F.K, F.s, PQ), p = F.kart.position; if (F.hold > 0) { const k = F.opts.calm ? 0 : easeIO(clamp((F.hold - 0.7) / 1.4, 0, 1)); if (k > 0) { pos.lerp(PV.copy(p).addScaledVector(f.t, 13).addScaledVector(f.r, -7).addScaledVector(f.u, 3.4), k); look.lerp(PV.copy(p).addScaledVector(f.t, -14).addScaledVector(f.u, 3), k); const q = clamp((F.hold0 - F.hold) / 2, 0, 1); for (let i = 0; i < 5; i++) if (dt && Math.random() < dt * 70) F.dust.put(p.x + f.t.x * (-46 + q * 16) + f.r.x * rand(-14, 14), p.y - 7 + q * 3, p.z + f.t.z * (-46 + q * 16) + f.r.z * rand(-14, 14), rand(-3, 3), rand(9, 19) * (0.4 + q), rand(-3, 6), rand(2, 4.5), rand(1.2, 2), '#e8bc84', 0.6, 1.8); F.shake = Math.max(F.shake, 0.1 * q); } return; }
   if (F.s > F.K.marks.head.e - 4) { if (!F.show) { F.show = 1; F.slowT = 1.1; } F.showK = Math.min(1, (F.showK || 0) + dt * 2.6); const k = easeIO(F.showK); pos.lerp(PV.copy(p).addScaledVector(f.t, 8.5).addScaledVector(f.r, -4.2).add(PC1V.set(0, 1.6, 0)), k); look.lerp(PV.copy(p).addScaledVector(f.t, -8).addScaledVector(f.r, 3).add(PC1V.set(0, -1, 0)), k); }
 }
 const PC1V = new THREE.Vector3(), scaleShape = () => geo('wyrm-scale', () => { const g = new THREE.CircleGeometry(0.42, 7), a = g.attributes.position; for (let i = 0; i < a.count; i++) { a.setZ(i, 0.12 - (a.getX(i) ** 2 + a.getY(i) ** 2) * 0.6); if (a.getY(i) < -0.2) a.setY(i, a.getY(i) * 1.35); } const b = g.clone().rotateY(Math.PI); return mergeAll([g, b]); });

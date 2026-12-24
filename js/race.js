@@ -3,7 +3,7 @@
 // (G.flight with road: true): same pause, same radio, its own picture and its own rules. The world underneath stays loaded.
 //
 //   startRace(id, opts, onDone)      onDone({ place, won, time, ticks, skipped })
-//   opts: { hold: seconds before GO, easy: how many times this one was lost, lines: [[who, text], ...] said before the start }
+//   opts: { back: the other way round, calm: nobody chases you (js/tracks-kesh.js), hold: seconds before GO, easy: how many times this one was lost, lines: [[who, text], ...] said before the start }
 
 const RACE = { step: 2, g: 22, every: 40, low: 19 };
 const RACE_RIDES = { // m/s and radians, as in VEHICLES (js/drive.js)
@@ -17,9 +17,9 @@ const RACE_RIDES = { // m/s and radians, as in VEHICLES (js/drive.js)
 // plan: [length in metres, turn to the right in degrees, climb in degrees, letters, more]. Letters: r rails on both sides, g no road at
 // all, b a row of striped tins, c a crate, j a ramp at the end, s soft edges, t something crosses here, d dark.
 // more: { w: half width, mark: name of the place, x: where the ramp stands, vy: how hard it throws }
-function raceTrack(T) {
+function raceTrack(T, back) { // back: the same pieces the other way round
   const D = RACE.step, P = [], p = new THREE.Vector3(0, T.high || 0, 0), v = new THREE.Vector3(), K = { P, crates: [], tins: [], ramps: [], cross: [], marks: {} }, bank = T.bank ?? 0.34; let yaw = 0, pitch = 0, k = 0, climb = 0, s = 0, w = T.half;
-  for (const [len, turn, up, f = '', o = {}] of T.plan) {
+  for (const [len, turn, up, f = '', o = {}] of back ? T.plan.slice().reverse().map(([l, a, b, ...q]) => [l, -a, -b, ...q]) : T.plan) {
     const want = turn * Math.PI / 180 / len, n = Math.round(len / D), has = q => f.includes(q); if (has('c')) K.crates.push(s + len * 0.6); if (has('b')) K.tins.push(s + len * 0.55); if (has('j')) K.ramps.push({ s: s + len - 3, x: o.x || 0, w: o.rw || T.half, vy: o.vy || 8 }); if (has('t')) K.cross.push(s + len * 0.5); if (o.mark) K.marks[o.mark] = { s, e: s + len };
     for (let i = 0; i < n; i++) {
       k += (want * 1.12 - k) * 0.07; climb += (up * Math.PI / 180 - climb) * 0.05; yaw -= k * D; pitch = climb; w += ((o.w || T.half) - w) * 0.12;
@@ -54,7 +54,7 @@ const raceBests = () => G.prog.best || (G.prog.best = {}); // the shortest time 
 const raceEase = F => challenge() === CHALLENGE.gentle || F.easy >= 2;
 function startRace(id, opts = {}, onDone = () => {}) {
   if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(); SK.told = 1; if (G.kart) exitKart('time');
-  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.25, 4200), K = raceTrack(T), V = RACE_RIDES[T.ride];
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.25, 4200), K = raceTrack(T, opts.back), V = RACE_RIDES[T.ride];
   s.environment = R.scene.environment;
   const F = { road: true, race: id, T, K, V, opts, onDone, hills, scene: s, camera: cam, sun: null, s: 4, x: T.foes.length ? -3 : 0, c: newRide(0), fy: 0, ticks: 0, t: 0, run: 0, fallT: 0, shake: 0, place: 1, done: false, spin: 0, shots: [], things: [], live: [], talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, over: 0, easy: opts.easy || 0, hits: 0, stuck: 0, wAt: -9 };
   G.flight = F; HILL.fill(0); hideScreen('hud');
