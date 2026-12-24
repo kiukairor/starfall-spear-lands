@@ -91,12 +91,11 @@ function grabAction() {
       const d = dist(p.x, p.y, e.x, e.y) || 1;
       e.kbx += ((e.x - p.x) / d) * 300; e.kby += ((e.y - p.y) / d) * 300;
       p.atkT = -1;
-      floater(e.x, e.y, 'DISARMED!', '#ffb040', 2.4);
+      sparks(e.x, e.y, '#ffd9a0', 14, 1.3, 0, 0, 1.2); shakeCamera(6);
       burst(e.x, e.y, '#ffb040', 12, 1.2);
       toast(`✋ You grabbed the ${G.grabbed.w.name}! ${G.grabbed.uses} hits left. ${K('g')} throws it.`, '#ffb040');
       sfx('grab');
     } else {
-      floater(e.x, e.y, 'Too strong!', '#ff8a7a', 2.4);
       toast('They pushed you off. Weaken them below half health first, or grab them from behind.', '#ff8a7a');
       hurtPlayer(Math.max(1, Math.round(e.damage * 0.5)), e.x, e.y);
       sfx('hit');

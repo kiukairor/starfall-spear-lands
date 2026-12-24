@@ -288,7 +288,7 @@ function lineBurns(L) { // everybody in it but you
   if (L.t > 4.4) return; const x0 = (L.x - L.dx * L.len / 2) * PX, y0 = (L.z - L.dz * L.len / 2) * PX, x1 = x0 + L.dx * L.len * L.front * PX, y1 = y0 + L.dz * L.len * L.front * PX;
   for (const e of G.enemies) if (!e.dead && e.spawnT <= 0 && !L.hit.has(e) && !friendlyBeast(e) && distToSegment(e.x, e.y, x0, y0, x1, y1) < e.r + 48) {
     L.hit.add(e); if (FR.fight) FR.fight.kiln = true; const boss = isBoss(e);
-    if (boss && e.shieldUp) { e.openT = Math.max(e.openT || 0, 4); stopBoss(e, 1.6); floater(e.x, e.y, 'SHIELD DOWN', '#ffb35c', bodyHeight(e) * 0.9, 'word'); shakeCamera(12); continue; } // it burns the shield off him
+    if (boss && e.shieldUp) { e.openT = Math.max(e.openT || 0, 4); stopBoss(e, 1.6); cueNow(e, K(' ')); shakeCamera(12); continue; } // it burns the shield off him
     friendHit(e, 'kiln', boss ? FRIEND.kiln.lineBoss : e.elite ? 0.5 : FRIEND.kiln.line, { line: true, stun: boss ? 1.4 : 0, dx: L.dx, dy: L.dz, push: 180, burn: 0.1 });
     if (boss && e.type.id === 'admiral_voss' && !e.echo && !e.burnt) { e.burnt = true; Voice.stop(); Voice.tell(...FIRST_BURN); }
   }

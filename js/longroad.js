@@ -29,7 +29,7 @@ const onDeckAt = (x, z) => { const p = G.player; p.x = x * PX; p.y = z * PX; p.d
 
 // The deserter's tent: two poles, a line, a strip of striped cloth, and his boots.
 function makeRoadTent(g) {
-  const M = cvMats(), p = cvPut(g), cloth = track(new THREE.PlaneGeometry(1.7, 1.35, 6, 4)), T = new THREE.MeshStandardMaterial({ map: cityTexture('road-tent', 128, 128, (c, w) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#e8d6ae' : '#8a3f34'; c.fillRect(i * 16, 0, 16, w); } c.fillStyle = 'rgba(90,60,30,.18)'; for (let i = 0; i < 30; i++) c.fillRect((i * 37) % 128, (i * 53) % 128, 14, 5); }), side: THREE.DoubleSide, roughness: 0.95 });
+  const M = cvMats(), p = cvPut(g), cloth = track(new THREE.PlaneGeometry(1.7, 1.35, 6, 4)), T = new THREE.MeshStandardMaterial({ map: cityTexture('road-tent', 128, 128, (c, w) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#8f8064' : '#5a332a'; c.fillRect(i * 16, 0, 16, w); } c.fillStyle = 'rgba(90,60,30,.18)'; for (let i = 0; i < 30; i++) c.fillRect((i * 37) % 128, (i * 53) % 128, 14, 5); }), side: THREE.DoubleSide, roughness: 0.95 });
   for (const s of [-1, 1]) { p(cloth, T, 0, 0.56, s * 0.42, s * -0.62, 0, 0); p(cvLine([s * 0.82, 0, 0], [s * 0.82, 1.2, 0], 0.03, 6), M.dark); } p(cvLine([-1.25, 0.05, 0], [-0.82, 1.14, 0], 0.012, 5), M.rope); p(cvLine([1.25, 0.05, 0], [0.82, 1.14, 0], 0.012, 5), M.rope); p(new THREE.BoxGeometry(1.4, 0.07, 0.5), M.ochre, 0, 0.05, 0);
   for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.075, 0.085, 0.3, 8), M.black, 1.02 + s * 0.09, 0.15, 0.5); p(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), M.bronze, -1.0, 0.05, 0.55); p(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), M.bronze, -0.84, 0.05, 0.62); g.userData.light = glow('#ffd98a', 1.4, 0, 0.6, 0.5, g, 0.3); return g;
 }
@@ -105,9 +105,9 @@ function sailExitOk() {
 function hoistUp() { const p = G.player, a = LR.hoist; LR.hoist = null; if (a && a.x) { a.back = Math.min(a.back, 1.4); heroFlies({ x: a.x * PX, y: (CV.mid + a.s * 1.7) * PX, h: 3 }, 0.75, 1.8, saveGame); } else heroFlies({ x: 36.2 * PX, y: 70 * PX, h: 3 }, 0.8, 1.6, saveGame); void p; }
 // A broken buggy: the sail rips, a wheel rolls away, you fly, and the net is there.
 function buggyBreaks(why) {
-  const p = G.player, k = G.kart, L = keshLog(); if (!k || LR.drop) return; if ((L.broke || 0) >= 5) { p.kbx -= 500; p.kby += (p.y / PX > CV.mid ? 1 : -1) * 260; word3('BOING!', p.x, p.y); sfx('bounce' in SFX ? 'bounce' : 'thump'); shakeCamera(8); return; } // the one with the mattress
+  const p = G.player, k = G.kart, L = keshLog(); if (!k || LR.drop) return; if ((L.broke || 0) >= 5) { p.kbx -= 500; p.kby += (p.y / PX > CV.mid ? 1 : -1) * 260; hardKnock(p.x, p.y, 0.4); sfx('bounce' in SFX ? 'bounce' : 'thump'); shakeCamera(8); return; } // the one with the mattress
   L.broke = (L.broke || 0) + 1; const x = p.x / PX, z = p.y / PX; G.kart = null; delete G.prog.driving; if (typeof humStopAll === 'function') humStopAll('drive-'); LR.wasKart = false; if (LR.wreck) cvDrop(LR.wreck.v); const v = roadBuggy(false); CV.root.add(v); LR.wreck = { v, x, z, t: 0, s: Math.sign(z - CV.mid) || 1 };
-  shakeCamera(16); sparks(p.x, p.y, '#ffc06a', 26, 0.7, -1, 0, 1.6); sandPuffs(x, z, 18, 2.4, 0.6, 2); kHiss(0.34, 0.75, 'bandpass', 900, 260, 0, 0, 0.6); kVoice('square', 88, 34, 0.3, 0.3, 0, 0, 0.002); yelpHero(); word3(pick(['CRACK!', 'CRUNCH!']), p.x, p.y);
+  shakeCamera(16); sparks(p.x, p.y, '#ffc06a', 26, 0.7, -1, 0, 1.6); sandPuffs(x, z, 18, 2.4, 0.6, 2); kHiss(0.34, 0.75, 'bandpass', 900, 260, 0, 0, 0.6); kVoice('square', 88, 34, 0.3, 0.3, 0, 0, 0.002); yelpHero(); hardKnock(p.x, p.y, 1);
   const n = L.broke, dragon = typeof kilnWith === 'function' && kilnWith() && kilnAge() === 3; heroFlies({ x: 30.4 * PX, y: 70 * PX, h: 1.7 }, 1.25, 7, () => { sfx('bounce' in SFX ? 'bounce' : 'thump'); heroFlies({ x: 36.4 * PX, y: 70 * PX, h: 3 }, 0.8, 2.6, () => { saveGame(); }, { h0: 1.7 }); }, { spin: 7 });
   setTimeout(() => { if (!G.running || !onRoad()) return; if (dragon && !L.said.M73) keshOnce('M73'); else if (!L.said.M23) { if (why === 'rock') keshOnce('M23', 'M19'); else keshOnce('M23'); } else if (why === 'rock' && !L.said.M19) keshOnce('M19'); else if (n === 2) keshOnce('M20'); }, 1500);
 }
@@ -120,7 +120,7 @@ function stepSand(dt) {
   if (!top) for (const r of CV.props.rocks) { if (r.gone) continue; const dx = r.x - x, dz = r.z - z, w = r.s * r.solid; if (Math.abs(dx) > w + 1.3 || Math.abs(dz) > w + 0.75) continue; r.gone = true; r.dirty = true; sandPuffs(r.x, r.z, 9, 2, 0.6, 1.4);
     if (Math.abs(dz) > w * 0.72 + 0.3) { p.kby -= Math.sign(dz || 1) * 420; r.gone = false; LR.rockT = 0.6; shakeCamera(6); sfx('thump'); sparks(p.x, p.y, '#ffd9a0', 6, 0.4, -1, 0, 1); r.z += Math.sign(dz || 1) * 0.6; } else { buggyBreaks('rock'); return; } }
   if (!(k.air > 0)) for (const K of CV.props.kinds) if (K.kind === 'dune') for (const d of K.list) if (x > d.x - 1.5 * d.s && x < d.x + 2.4 * d.s && Math.abs(z - d.z) < 2.6 * d.s && typeof kartJump === 'function') { kartJump(5.4 + d.s * 0.7); sandPuffs(x - 1, z, 6); }
-  if (x < 13 && LR.bow <= 0) { LR.bow = 0.85; sandPuffs(x, z, 26, 4, 0.5, 4); sfx('boom', 0.5); shakeCamera(12); if (typeof kartJump === 'function') kartJump(8.5); if (!keshOnce('M40')) word3('WHOOSH!', p.x, p.y); } if (LR.bow > 0) { LR.bow -= dt; p.kbx = 1050; p.invuln = Math.max(p.invuln, 0.2); }
+  if (x < 13 && LR.bow <= 0) { LR.bow = 0.85; sandPuffs(x, z, 26, 4, 0.5, 4); sfx('boom', 0.5); shakeCamera(12); if (typeof kartJump === 'function') kartJump(8.5); keshOnce('M40'); } if (LR.bow > 0) { LR.bow -= dt; p.kbx = 1050; p.invuln = Math.max(p.invuln, 0.2); }
 }
 // Clay pots, at the nearest cart ahead or beside.
 const potsNear = p => p.x / PX > CV.x0 - 6 && p.x / PX < CV.x1 + 6 && Math.abs(p.y / PX - CV.mid) < 11;
@@ -130,7 +130,7 @@ function throwPot() {
 }
 function viewPots(dt) {
   for (let i = LR.pots.length - 1; i >= 0; i--) { const q = LR.pots[i]; q.t += dt; const k = Math.min(1, q.t / q.T); if (q.e && !q.e.dead) { q.tx = q.e.x / PX; q.tz = q.e.y / PX; } const x = mix(q.x, q.tx, k), z = mix(q.z, q.tz, k), y = mix(q.h, 1.2, k) + Math.sin(k * Math.PI) * 2.2; q.m.position.set(x, y - deckAt(x, z), z); q.m.rotation.set(q.t * 9, 0, q.t * 7);
-    if (k >= 1) { cvDrop(q.m); LR.pots.splice(i, 1); kHiss(0.18, 0.4, 'highpass', 2400, 1500, 0, 0, 0.8); kVoice('triangle', 900, 420, 0.12, 0.14, 0, 0, 0.002); burst(x * PX, z * PX, '#d88a52', 18, 1); if (q.e && !q.e.dead && !G.cine) { damageEnemy(q.e, { id: 'pot', damage: 25, knockback: 0 }, 1, 0); if (q.e.cart) { q.e.cart.reel = 0.5; q.e.cart.vz += rand(-3, 3); } word3(pick(['CRASH!', 'TINKLE!', 'CLONK!']), x * PX, z * PX); } } }
+    if (k >= 1) { cvDrop(q.m); LR.pots.splice(i, 1); kHiss(0.18, 0.4, 'highpass', 2400, 1500, 0, 0, 0.8); kVoice('triangle', 900, 420, 0.12, 0.14, 0, 0, 0.002); burst(x * PX, z * PX, '#d88a52', 18, 1); if (q.e && !q.e.dead && !G.cine) { damageEnemy(q.e, { id: 'pot', damage: 25, knockback: 0 }, 1, 0); if (q.e.cart) { q.e.cart.reel = 0.5; q.e.cart.vz += rand(-3, 3); } hardKnock(x * PX, z * PX, 0.4); } } }
 }
 
 // ---------- Skid ----------
@@ -202,7 +202,7 @@ function viewChains(dt) {
 }
 function fireHook(i) { const [x, z] = HOOKS[i], c = { i, x, z, t: 0, m: linkMesh() }; LR.chains.push(c); sfx('launch'); setTimeout(() => { if (!G.running || !onRoad() || !LR.hooks) return; sfx('thump'); sfx('crit'); shakeCamera(12); sparks(x * PX, z * PX, '#ffc06a', 24, 0.8, 0, -1, 1); if (!stepIs('k_chains')) return; const e = makeEnemy(ENEMY_TYPES.smoke_hook, roadZone(), x * PX, (z - 0.35) * PX, { spawnT: 0, face: -Math.PI / 2, deck: 1, road: 'none', hook: { i, n: 0, c, cd: 0 }, label: 'Hit the hook!', labelColor: '#ffc040' }); e.hp = e.maxHp = 1e6; G.enemies.push(e); LR.hooks.push(e); }, 520); }
 function stepHooks(dt) { // four blows each, whatever they are struck with
-  const need = LR.hookNeed || 4; for (const e of LR.hooks) { const h = e.hook; h.cd -= dt; e.kbx = e.kby = 0; e.stunT = e.burnT = 0; const full = e.maxHp * (1 - h.n / need); if (e.hp < full - 0.5 || e.dead) { if (h.cd <= 0) { h.n++; h.cd = 0.24; sfx('parry', 0.7); shakeCamera(5); sparks(e.x, e.y, '#ffd080', 16, 0.9, 0, -1, 1); } e.hp = Math.max(1, e.maxHp * (1 - h.n / need)); if (h.n >= need && !e.done) { e.done = true; h.c.off = 0.01; h.c.x = e.x / PX; h.c.z = e.y / PX; e.dead = true; e.gone = true; sfx('boom', 0.6); word3('CLANG!', e.x, e.y); G.hitStop = 0.08; hookOff(); } else e.dead = false; } }
+  const need = LR.hookNeed || 4; for (const e of LR.hooks) { const h = e.hook; h.cd -= dt; e.kbx = e.kby = 0; e.stunT = e.burnT = 0; const full = e.maxHp * (1 - h.n / need); if (e.hp < full - 0.5 || e.dead) { if (h.cd <= 0) { h.n++; h.cd = 0.24; sfx('parry', 0.7); shakeCamera(5); sparks(e.x, e.y, '#ffd080', 16, 0.9, 0, -1, 1); } e.hp = Math.max(1, e.maxHp * (1 - h.n / need)); if (h.n >= need && !e.done) { e.done = true; h.c.off = 0.01; h.c.x = e.x / PX; h.c.z = e.y / PX; e.dead = true; e.gone = true; sfx('boom', 0.6); hardKnock(e.x, e.y, 1, true); G.hitStop = 0.08; hookOff(); } else e.dead = false; } }
   LR.hooks = LR.hooks.filter(e => !e.done);
 }
 // Raxa's crew slides down the chain.

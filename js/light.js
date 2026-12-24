@@ -72,10 +72,11 @@ function lightShaders() {
   put('shadowmap_pars_fragment', 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', `vec2 lp = shadowCoord.xy * shadowMapSize - 0.5, lf = fract( lp ), lt = 1.0 / shadowMapSize, lu = ( floor( lp ) + 0.5 ) * lt;
     lf = smoothstep( 0.0, 1.0, lf );
     shadow = mix( mix( texture2DCompare( shadowMap, lu, shadowCoord.z ), texture2DCompare( shadowMap, lu + vec2( lt.x, 0.0 ), shadowCoord.z ), lf.x ), mix( texture2DCompare( shadowMap, lu + vec2( 0.0, lt.y ), shadowCoord.z ), texture2DCompare( shadowMap, lu + lt, shadowCoord.z ), lf.x ), lf.y );`);
-  // The shine of a light: the short form for telephones (Karis), close to the long one.
+  // The shine of a light: the full one without its two square roots (Hammon's short form for the shadowing of rough ground). The edge reflection stays exact: it is what makes stones shine under a low light.
   either('bsdfs', `float alpha = pow2( roughness );
 	vec3 halfDir = normalize( lightDir + viewDir );
-	float dotNL = saturate( dot( normal, lightDir ) );`, `{ float la = roughness * roughness, la2 = la * la; vec3 lh = normalize( lightDir + viewDir ); float ln = saturate( dot( normal, lh ) ), lv = saturate( dot( lightDir, lh ) ), ld = ln * ln * ( la2 - 1.0 ) + 1.00001; return f0 * min( la2 / ( ld * ld * max( 0.1, lv * lv ) * ( roughness + 0.5 ) * 12.566 ), 24.0 ); }
+	float dotNL = saturate( dot( normal, lightDir ) );`, `{ float la = roughness * roughness, la2 = la * la; vec3 lh = normalize( lightDir + viewDir ); float ln = saturate( dot( normal, lh ) ), lv = saturate( dot( viewDir, lh ) ), nl = saturate( dot( normal, lightDir ) ), nv = saturate( dot( normal, viewDir ) ), ld = ln * ln * ( la2 - 1.0 ) + 1.0;
+	  return F_Schlick( f0, f90, lv ) * min( la2 * 0.15915 / ( ld * ld * max( mix( 2.0 * nl * nv, nl + nv, la ), 0.001 ) ), 60.0 ); }
 	float alpha = 0.0, dotNL = 0.0; vec3 halfDir = normal;`);
   // The light of the sky: the same colours from which js/gfx.js makes its environment picture, worked out instead of looked up in a blurred cube.
   put('envmap_physical_pars_fragment', '#if defined( USE_ENVMAP )', `#if defined( USE_ENVMAP )
@@ -185,15 +186,104 @@ function lightDraw(draw) {
 // ---------- The last pass ----------
 // The same colours, without looking up glow and shafts that are not drawn on this level. What is not found stays in.
 
+// The two painted pieces of js/paint.js and the mist of js/mood.js, for a small graphics chip. The same uniforms, the same places and the same colours; what is
+// gone: the strokes of the brush, colour gathering in the shade, the hatching in the black place, the wet reflection of a light, three of the six lights, the engraving (nobody asks for it).
+const LITE_HEAD = `
+  float liteL(vec2 uv) { vec3 q = texture2D(tScene, uv).rgb; float l = dot(q, vec3(0.3, 0.6, 0.1)); return l / (0.25 + l); }
+  // Edges: where light and dark meet hard, a point takes some of its neighbour across the edge. Five looks, instead of drawing everything twice.
+  vec3 liteEdge(vec2 uv) { vec3 c = texture2D(tScene, uv).xyz; float m = dot(c, vec3(0.3, 0.6, 0.1)); m = m / (0.25 + m); float a = liteL(uv + px * vec2(-0.5, -0.5)), b = liteL(uv + px * vec2(0.5, -0.5)), d = liteL(uv + px * vec2(-0.5, 0.5)), e = liteL(uv + px * vec2(0.5, 0.5)), lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e)));
+    if (hi - lo < max(0.045, hi * 0.11)) return c; vec2 dir = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); float s = 1.0 / (min(abs(dir.x), abs(dir.y)) + 0.03); dir = clamp(dir * s, -6.0, 6.0) * px;
+    return min((texture2D(tScene, uv + dir * 0.17).rgb + texture2D(tScene, uv - dir * 0.17).rgb + texture2D(tScene, uv + dir * 0.45).rgb + texture2D(tScene, uv - dir * 0.45).rgb) * 0.25, max(c * 4.0, vec3(4.0))); }
+  float liteCloud(vec2 p) { return fxNoise(p) * 0.62 + fxNoise(p * 2.6 + 5.1) * 0.38; }
+  vec3 liteWash(vec3 dir, float day) { // fxSky with four looks into the noise instead of thirty
+    float h = max(dir.y, 0.0), night = paintSky.x, sun = max(dot(normalize(dir.xz + 1e-4), normalize(sunAt.xz + 1e-4)), 0.0); vec3 lightC = vec3(0.0), darkC = vec3(0.0);
+    if (day > 0.0) {
+      float warm = pow(sun, 3.0) * exp(-h * 2.6); vec2 q = dir.xz / (h + 0.18) * 0.8 + vec2(time * 0.006, 4.0); float n = liteCloud(q), up = liteCloud(q + vec2(0.10) + normalize(sunAt.xz + 1e-4) * 0.14);
+      vec3 c = mix(vec3(0.50, 0.52, 0.46), vec3(0.17, 0.30, 0.42), smoothstep(0.0, 0.5, h)) + vec3(0.78, 0.50, 0.20) * warm + vec3(0.24, 0.15, 0.05) * exp(-h * 3.0) * (0.4 + 0.6 * sun); vec3 cloud = mix(vec3(0.105, 0.125, 0.145), vec3(0.34, 0.36, 0.36), smoothstep(0.02, 0.35, up - n + 0.16)) + vec3(1.0, 0.66, 0.30) * smoothstep(0.62, 0.44, n) * (0.16 + 0.75 * warm);
+      c = mix(c, cloud, smoothstep(0.40, 0.60, n) * 0.94); lightC = mix(c, c * vec3(0.16, 0.20, 0.32), night);
+    }
+    if (day < 1.0) {
+      vec2 q = dir.xz / (h + 0.16) * 0.9 + vec2(time * 0.010, time * 0.004); float n = liteCloud(q), low = liteCloud(q * 2.1 + 13.0);
+      vec3 c = mix(vec3(0.150, 0.200, 0.195), vec3(0.030, 0.048, 0.056), smoothstep(0.0, 0.55, h)); c *= mix(0.42, 1.55, smoothstep(0.30, 0.68, n)); c = mix(c, vec3(0.012, 0.018, 0.022), 0.72 * smoothstep(0.52, 0.72, low) * smoothstep(0.03, 0.2, h));
+      float slit = exp(-pow(abs(h - 0.055 - 0.02 * n) * 17.0, 2.0)) * pow(sun, 5.0), halo = pow(sun, 3.0) * exp(-h * 5.5); c += vec3(0.86, 0.70, 0.42) * (slit * 0.55 + halo * 0.16) * (1.0 - 0.75 * night);
+      c *= 1.0 - 0.45 * night; c += vec3(0.62, 0.70, 0.80) * paintMood.y * (0.25 + 0.75 * smoothstep(0.35, 0.65, n)); darkC = c;
+    }
+    return mix(darkC, lightC, day);
+  }
+`;
+const LITE_PICK = `
+        vec2 fxUv = uv; float fxFig = 1.0, fxHere = 0.0, fxRound = 0.0, fxInk = 0.0; if (fxOn > 0.5 && fx.x > 0.0) { // a body of ink has no fixed outline
+          fxFig = texture2D(tScene, uv).a; vec2 g = gl_FragCoord.xy; fxInk = max(fxMark(uv), fxMark(uv + (vec2(fxNoise(g * 0.06 + time * 0.7), fxNoise(g * 0.06 + 17.0 - time * 0.6)) - 0.5) * px * 30.0));
+        }`;
+const LITE_TAIL = `
+        if (fxOn > 0.5) { c = max(c, 0.0);
+          float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0), at = eye + ray * far, dir = normalize(ray); bool sky = z > 0.99995;
+          float d = 1e4, out_ = 0.0, hole = 1.0, guard = 0.0, day = paintMood.x, nz = paintSky.x, fig = smoothstep(0.55, 0.85, fxFig), tooth = fxHash(floor(gl_FragCoord.xy * 0.9)), high = at.y - mistY;
+          float n1 = 0.5, big = 0.5; if (!sky) { n1 = fxNoise(at.xz * 0.32 + vec2(time * 0.05, -time * 0.04)); big = fxNoise(at.xz * 0.13) * 0.65 + n1 * 0.35; } // two looks into the noise serve everything below
+          if (fx.x > 0.0 && !sky) { // whoever carries a light throws it on what is near, and holds the black back
+            vec3 add = vec3(0.0); for (int i = 0; i < 3; i++) if (lamps[i].z > 0.0) { vec3 q = vec3(lamps[i].x, lampC[i].w, lamps[i].y) - at; float q2 = dot(q, q), far2 = lamps[i].z * lamps[i].z * 4.0; if (q2 < far2) { add += lampC[i].rgb * 0.62 / (1.5 + q2 * 0.20) * (1.0 - q2 / far2); guard = max(guard, 1.0 - smoothstep(lamps[i].z * 0.72, lamps[i].z, length(q.xz) + (n1 - 0.5) * 1.8)); } }
+            add /= 1.0 + 0.8 * max(add.r, max(add.g, add.b)); c += (c * 3.4 + 0.035) * add * (1.0 - 0.7 * day) * mix(1.25, 0.2, fig);
+          }
+          float lum = dot(c, vec3(0.3, 0.59, 0.11));
+          if (bare.w > 0.0 && !sky) { // the black place, its edge that never keeps still, its veins over the ground, and the colour that comes back
+            float r = length(at.xz - bare.xy), reach = bare.z + 2.6 + 7.0 * paintMood.z; d = r + max(at.y - eye.y, 0.0) * 0.30 + (n1 - 0.5) * 6.0; out_ = 1.0 - smoothstep(bare.z - 1.6, bare.z - 0.2, d);
+            out_ = max(out_, smoothstep(0.80, 0.92, 1.0 - abs(n1 * 2.0 - 1.0)) * (1.0 - smoothstep(bare.z - 1.0, reach, r)) * (1.0 - smoothstep(0.5, 1.4, high))); out_ *= (1.0 - guard) * (1.0 - 0.92 * fig);
+            if (painted > 0.0) { float f = d + (big - 0.5) * 5.5 * smoothstep(0.0, 4.0, painted); hole = smoothstep(painted - 0.5, painted + 0.7, f); d = f; day = max(day, (1.0 - smoothstep(painted - 6.0, painted + 1.0, f)) * bare.w); }
+          }
+          if (fx.x > 0.0) {
+            float strong = bare.w > 0.0 ? max(bare.w * (1.0 - smoothstep(bare.z, bare.z + 9.0, d)) * step(painted, 0.0), painted > 0.0 ? 1.0 - smoothstep(1.0, 11.0, abs(d - painted)) : 0.0) : 0.0, much = mix(fx.x, 1.0, 0.8 * strong), rich = paintSky.w; vec3 w;
+            if (sky) { w = liteWash(dir, day); if (paintSky.z > 0.0) { vec4 q = fxBow(dir); w += q.rgb * q.a * paintSky.z * 0.26; } }
+            else {
+              float v = max(max(c.r, max(c.g, c.b)), 0.004), blade = 1.0 - smoothstep(0.1, 0.2, abs(fxFig - 0.5)), rim = far < 70.0 ? fxEdge(uv, mix(1.0, 1.4, fig)) * mix(0.45, 0.8, fig) * (1.0 - 0.9 * blade) * smoothstep(70.0, 30.0, far) : 0.0; vec3 hue = c / v, wd = vec3(0.0), wl = vec3(0.0);
+              if (day > 0.0) { // the morning after: gold where the low sun falls, deep cold green where it does not
+                float t = clamp(v * mix(1.75, 1.22, rich), 0.0, 1.0) * mix(0.88 + 0.22 * big, 1.0, fig); wl = pow(hue, vec3(mix(0.95, 1.05, fig) + 0.22 * rich)) * t; wl = mix(vec3(dot(wl, vec3(0.3, 0.59, 0.11))), wl, 1.0 + 0.10 * rich);
+                wl *= mix(vec3(0.70, 0.90, 1.02), vec3(1.26, 1.03, 0.72), smoothstep(0.05, 0.50, t)); wl += vec3(0.020, 0.034, 0.038) * (1.0 - t); wl *= 0.94; float warm = pow(max(dot(normalize(dir.xz + 1e-4), normalize(sunAt.xz + 1e-4)), 0.0), 3.0);
+                wl = mix(wl, mix(vec3(0.34, 0.37, 0.31), vec3(0.98, 0.72, 0.38), warm), smoothstep(12.0, 110.0, far) * mix(0.42, 0.72, warm)); wl *= (1.0 - 0.315 * rim) * mix(1.0, 0.42, nz);
+              }
+              if (day < 1.0) { // the storm: deep green and blue in the shade, a dull gold where the sun still gets through, ink along every edge
+                float t = clamp(v * 1.18, 0.0, 1.0) * mix(0.80 + 0.30 * big, 1.0, fig); t = mix(t, t * t * (3.0 - 2.0 * t), 0.55); wd = pow(hue, vec3(mix(0.85, 1.0, fig))) * t; wd = mix(vec3(dot(wd, vec3(0.3, 0.59, 0.11))), wd, 0.92);
+                wd *= mix(vec3(0.60, 0.90, 1.02), vec3(1.20, 1.01, 0.74), smoothstep(0.10, 0.62, t)); wd += (vec3(0.010, 0.022, 0.028) + vec3(0.016, 0.022, 0.020) * smoothstep(2.2, 0.0, high) * smoothstep(60.0, 12.0, far)) * (1.0 - t);
+                { float up_ = 1.0 - clamp(-dir.y, 0.0, 1.0); wd += vec3(0.040, 0.053, 0.053) * smoothstep(1.1, 0.0, high) * (1.0 - fig) * (0.35 + 0.65 * big) * (0.7 + 1.1 * up_ * up_ * up_); } // the wet ground gives back a little of the sky
+                wd *= 0.92; wd = mix(wd, c * vec3(1.18, 0.96, 0.70), smoothstep(0.80, 0.98, max(lum, v * 0.92)) * 0.9); wd *= 1.0 - 0.53 * rim; wd += vec3(0.42, 0.50, 0.58) * paintMood.y * (0.25 + 0.75 * t) * 0.55;
+              }
+              w = mix(wd, wl, day); if (paintSky.z > 0.0 && far > 40.0) { vec4 q = fxBow(dir); w += q.rgb * q.a * paintSky.z * 0.10 * smoothstep(40.0, 80.0, far); }
+            }
+            w += (tooth - 0.5) * mix(0.016, 0.034, day); c = mix(c, w, much);
+            if (paintMood.w > 0.0) { vec2 m = min(vUv, 1.0 - vUv) / px; float edge = min(m.x, m.y) + (fxNoise(gl_FragCoord.xy * 0.03) - 0.5) * 26.0; c = mix(c * (1.0 - 0.16 * smoothstep(20.0, 9.0, edge) * paintMood.w), mix(vec3(0.030, 0.034, 0.042), vec3(0.965, 0.95, 0.91), paintMood.x), smoothstep(9.0, 3.0, edge) * paintMood.w); }
+          }
+          float ink = max(out_ * hole * bare.w, sky ? 0.0 : fxInk);
+          if (ink > 0.001) { // black: only the bright line where one thing ends in front of another is scratched into it
+            vec3 p = vec3(0.028, 0.029, 0.038) + (tooth - 0.5) * 0.014 + c * 0.055; p = mix(p, vec3(0.74, 0.72, 0.66), clamp(fxEdge(uv, 1.0) + 0.16 * smoothstep(0.25, 0.7, lum) * smoothstep(60.0, 20.0, far), 0.0, 1.0) * mix(0.62, 0.30, smoothstep(20.0, 60.0, far)));
+            p += vec3(0.13, 0.16, 0.21) * (1.0 - smoothstep(0.0, 0.5, abs(ink - 0.5))); if (painted > 0.0) p += c / max(max(c.r, max(c.g, c.b)), 0.02) * 0.3 * (1.0 - smoothstep(0.0, 4.5, d - painted)); c = mix(c, p, ink);
+          }
+          if (fx.x > 0.0 && !sky) { // mist as high as a knee
+            float m = exp(-max(high, 0.0) * 1.25) * (1.0 - exp(-max(far - 2.2, 0.0) * 0.085)) * (0.34 + 0.52 * n1); vec3 air_ = mix(mix(vec3(0.225, 0.290, 0.290), vec3(0.150, 0.160, 0.185), out_) + vec3(0.25) * paintMood.y, vec3(0.62, 0.52, 0.34) * mix(1.0, 0.3, nz), day * hole + day * (1.0 - step(0.001, bare.w)) * (1.0 - hole));
+            c = mix(c, air_, clamp(m, 0.0, 0.66) * mix(1.0, 0.45, day));
+          }
+          if (paleK > 0.0) { // light and mist behind something tall: without it the Queen would be black on black
+            float s_ = dot(pale.xz - eye.xz, dir.xz) / max(dot(dir.xz, dir.xz), 1e-4), beyond = sky ? 1.0 : smoothstep(s_ + 8.0, s_ + 19.0, far); if (s_ > 0.0 && beyond > 0.0) {
+              vec3 near_ = eye + dir * s_; float side = length(near_.xz - pale.xz) / pale.w, high_ = (near_.y - pale.y) / (pale.w * 1.25), across = (near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x, body = smoothstep(1.35, 0.05, length(vec2(side, max(high_, 0.0)))); if (body > 0.0) {
+              float turn = atan(across, near_.y - pale.y - pale.w * 1.5), ray_ = 0.62 + 0.37 * fxNoise(vec2(turn * 13.0, time * 0.06)), roll = fxNoise(vec2(across + time * 0.5, near_.y * 1.5 - time * 0.2) * 0.11), a = body * smoothstep(0.12, 0.62, roll + body * 0.55);
+              vec3 light_ = mix(mix(vec3(0.13, 0.17, 0.18), vec3(0.66, 0.73, 0.70), body * body), mix(vec3(0.42, 0.30, 0.16), vec3(1.0, 0.80, 0.48), body * body) * mix(1.0, 0.3, nz), paintMood.x) * ray_ * (1.0 + 1.6 * paintMood.y);
+              c = mix(c, light_, clamp(a, 0.0, 0.96) * beyond * paleK * (sky ? 1.0 : 1.0 - 0.6 * guard)); }
+            }
+          }
+          if (painted > 0.0 && bare.w > 0.0) c += (c * vec3(1.3, 1.0, 0.6) + vec3(0.13, 0.095, 0.04)) * (1.0 - smoothstep(0.0, 2.6, abs(d - painted - 0.2))) * (1.0 - hole) * bare.w; // the wet edge
+        }`;
+// Mist that thins with height, worked out in one step instead of six along the way; one look into the noise tears it.
+const LITE_AIR = `
+        if (air.x > 0.0) {
+          float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0); float len = length(ray), L = min(z > 0.99995 ? 1e4 : far * len, air.w), top_ = max(eye.y - airMove.z, 0.0); vec3 dir = ray / len;
+          float down = dir.y < -1e-4 ? min(L, top_ / -dir.y) : L, k = dir.y * air.y, s_ = abs(k * down) < 1e-3 ? down : (1.0 - exp(-k * down)) / k, sum = exp(-top_ * air.y) * s_ + (L - down); vec2 w = (eye + dir * L * 0.35).xz + airMove.xy;
+          sum *= mix(1.0, smoothstep(0.30, 0.72, fxNoise(w * 0.06)) * 2.0, air.z * 0.6); float a = 1.0 - exp(-sum * air.x), ph = max(dot(dir, airDir), 0.0); ph *= ph * ph * ph * ph; c = mix(c, airCol + airSun * ph, a);
+        }`;
+
+// The last pass on "Light": colours, film and danger as always; no bloom, rays, lens and shade pictures (nobody drew them), and the cheap pieces from above.
 function lightComp() {
   if (LIGHT.comp) return LIGHT.comp; const m = POST.comp; let f = m.fragmentShader;
-  // Edges: where light and dark meet hard, a point takes some of its neighbour across the edge. Five looks, instead of drawing everything twice.
-  f = f.replace('void main() {', `float liteL(vec2 uv) { vec3 q = texture2D(tScene, uv).rgb; float l = dot(q, vec3(0.3, 0.6, 0.1)); return l / (0.25 + l); }
-    vec3 liteEdge(vec2 uv) { vec3 c = texture2D(tScene, uv).xyz; float m = dot(c, vec3(0.3, 0.6, 0.1)); m = m / (0.25 + m); float a = liteL(uv + px * vec2(-0.5, -0.5)), b = liteL(uv + px * vec2(0.5, -0.5)), d = liteL(uv + px * vec2(-0.5, 0.5)), e = liteL(uv + px * vec2(0.5, 0.5)), lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e)));
-      if (hi - lo < max(0.045, hi * 0.11)) return c; vec2 dir = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); float s = 1.0 / (min(abs(dir.x), abs(dir.y)) + 0.03); dir = clamp(dir * s, -6.0, 6.0) * px;
-      return min((texture2D(tScene, uv + dir * 0.17).rgb + texture2D(tScene, uv - dir * 0.17).rgb + texture2D(tScene, uv + dir * 0.45).rgb + texture2D(tScene, uv - dir * 0.45).rgb) * 0.25, max(c * 4.0, vec3(4.0))); }
-    void main() {`).replace('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);');
-  for (const [a, b] of [[/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, ''], [/c \+= b \* strength \* [^;]*;/, ''], [/vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, ''], [/if \(lens > 0\.0\) \{[^}]*\}/, '']]) f = f.replace(a, b);
+  const put = (a, b, name) => { const g = typeof a === 'string' ? f.includes(a) : a.test(f); if (!g) console.warn('Light: this piece of the last pass has changed:', name); f = f.replace(a, () => b); };
+  put(PAINT_PICK, LITE_PICK, 'pick'); put(PAINT_TAIL, LITE_TAIL, 'tail'); put(MOOD_AIR, LITE_AIR, 'air'); put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
+  for (const a of [/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, /c \+= b \* strength \* [^;]*;/, /vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, /if \(lens > 0\.0\) \{[^}]*\}/]) put(a, '', String(a));
   return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: m.defines, depthTest: false, depthWrite: false }));
 }
 
@@ -241,6 +331,7 @@ function lightWaits() {
 }
 // From initSpeed (js/speed.js), before the first program is made.
 function lightInit() {
+  { const p = window.paintUniforms; if (typeof p === 'function') window.paintUniforms = function (u) { const L = lookFx.lights; if (LIGHT.on && L.length > 3) { const e = R.camera.matrixWorld.elements, d = q => Math.hypot(q[0] - e[12], q[1] - e[14]) - q[2]; L.sort((a, b) => d(a) - d(b)); } return p.apply(this, arguments); }; } // three lights: the nearest
   // Every program made on this level begins with "#define LITE": that is how any shader of the game says what it does without (see LIGHT-MODE.md). The type of the
   // shadows is part of the name three.js files a program under, so the programs of the other levels stay their own.
   { const gl = R.renderer.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(gl, s, LIGHT.on ? t.replace(/^(#version 300 es\s*\n)?/, '$1#define LITE\n') : t); }; }
