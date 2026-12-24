@@ -194,7 +194,7 @@ const MAIN_QUEST = [
   { id: 'r_cup2', type: 'own', text: 'Race 2: across the Carpet Sea',
     say: ['tock', 'Race two! Across the Carpet Sea. Watch for the train.'], win: 'You crossed the Carpet!' },
   { id: 'r_cup3', type: 'own', text: 'Race 3: under the bed, before Lights Out',
-    say: ['tock', 'Last race! Under the Bed. It is dark, and it is nearly bedtime.'], win: 'The Bedtime Cup!' },
+    say: ['tock', 'Last race! Under the Bed. It is dark, and it is nearly bedtime.'], get win() { return typeof RTL === 'undefined' || RTL.won ? 'The Bedtime Cup!' : 'You finished the Cup!'; } },
   { id: 'r_star', type: 'own', text: 'Drive into the star that is not a sticker',
     say: ['aria', 'Look up. One of those stars is not a sticker. Drive into it.'] }] : []),
   { id: 'to_nocturne', type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
