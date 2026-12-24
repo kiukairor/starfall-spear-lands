@@ -200,6 +200,7 @@ function oddSay(who, text) {
 }
 function openCrack(id, to, quiet) {
   if (storyOver()) return; // the circle is closed, and so is the air
+  if (id === 'verdant' && GREEN.Q && GREEN.Q.seen && !chapterHas('v_queen')) return; // not in front of the Queen
   const a = anomState(G.prog), was = a.cracks[id] || 0; to = Math.min(3, to); if (to <= was) return; a.cracks[id] = to; a.on = 1;
   if (!quiet && G.planet.id === id) { iceCrack(0.6); if (typeof scoreHush === 'function' && !(G.combatT > 0)) scoreHush(2.4); Voice.tell('aria', CRACK_LINES[to]); if (R.world && ODD.crack) { ODD.crack.visible = true; burst(ODD.crack.position.x * PX, ODD.crack.position.z * PX, '#ffe6e0', 26, 1.6); } }
   saveGame();

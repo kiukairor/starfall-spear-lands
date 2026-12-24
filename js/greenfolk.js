@@ -8,7 +8,7 @@
 
 const GF = { list: [], world: null, t: 0 };
 const GF_INFO = { // len: how long it is in the queue; r: how wide; pitch: of its voice
-  spore: { len: 1.0, r: 0.35, size: 1.0, pitch: 0.5 }, cub: { len: 1.7, r: 0.35, size: 1.05, pitch: 0.6 }, lizard: { len: 1.2, r: 0.4, size: 1.15, pitch: 0.6 },
+  spore: { len: 1.0, r: 0.35, size: 1.0, pitch: 0.5 }, cub: { len: 1.8, r: 0.35, size: 1.3, pitch: 0.6 }, lizard: { len: 1.2, r: 0.4, size: 1.15, pitch: 0.6 },
   drone: { len: 1.4, r: 0.4, size: 1.25, pitch: 0.7, fly: 1.35 }, moss: { len: 11, r: 1.9, size: 1.95, pitch: 0.2 }, queen: { len: 8, r: 2, size: 2.0, pitch: 0.16 },
 };
 function gfAdd(kind, x, z, o) { const I = GF_INFO[kind], q = Object.assign({ kind, x, z, y: 0, a: 0, act: 'stand', v: 0, low: 0, sit: 0, hop: 0, nod: 0, jolt: 0, grey: 0, size: I.size, len: I.len, seed: Math.random() * 10, on: true, look: null }, o); GF.list.push(q); return q; }
