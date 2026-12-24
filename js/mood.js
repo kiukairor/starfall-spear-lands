@@ -268,6 +268,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
   if (dt > 0 && MOOD.storm > 0.35 && L.bolts !== 0 && !G.title && (MOOD.nextBolt -= dt * MOOD.storm) <= 0) { MOOD.nextBolt = 7 + Math.random() * 11; moodBolt(); }
   if (MOOD.flashT > 0) { MOOD.flashT -= dt; const k = 1 - MOOD.flashT / 0.62; MOOD.flash = Math.max(0, k < 0.12 ? k / 0.12 : k < 0.3 ? 1 - (k - 0.12) * 3 : k < 0.42 ? 0.46 + (k - 0.3) * 3.2 : 0.84 * (1 - (k - 0.42) / 0.58)); } else MOOD.flash = 0;
+  if (typeof FLASHES !== 'undefined' && !FLASHES.on) MOOD.flash = 0; // pause menu, "Lightning flashes: off" (js/storm.js): the thunder stays, its light does not
   MOOD.bolt.w = MOOD.flash; if (MOOD.thunder > 0 && (MOOD.thunder -= dt) <= 0) moodThunder();
 }
 function moodBolt() { const L = lookOf(G.planet), f = L.front || [-0.6, 0, -0.8], a = Math.atan2(f[2], f[0]) + (Math.random() - 0.5) * 1.5, y = 0.10 + Math.random() * 0.06; MOOD.bolt.set(Math.cos(a), y, Math.sin(a), 0); MOOD.flashT = 0.62; MOOD.thunder = 1.6 + Math.random() * 2.6; }
@@ -425,7 +426,7 @@ function spaceEnv() {
 // Lightning inside the cloud you fall through: k = how deep you are in it.
 function stormDeck(F, k, dt) {
   const D = F.deck || (F.deck = { t: 0.5, f: 0 }); D.t -= dt; D.f *= Math.exp(-dt * 7);
-  if (k > 0.25 && D.t < 0) { D.t = 0.35 + Math.random() * 1.1; D.f = 0.6 + Math.random() * 0.4; D.at = Math.random() * TAU; if (Math.random() < 0.5) moodThunder(); }
+  if (k > 0.25 && D.t < 0) { D.t = 0.35 + Math.random() * 1.1; D.f = typeof FLASHES !== 'undefined' && !FLASHES.on ? 0 : 0.6 + Math.random() * 0.4; D.at = Math.random() * TAU; if (Math.random() < 0.5) moodThunder(); }
   for (const c of F.clouds) { const near = Math.max(0, Math.cos(c.userData.a - (D.at || 0))); c.material.color.copy(c.userData.tint).multiplyScalar(1 + D.f * near * 5); }
 }
 
