@@ -112,8 +112,9 @@ function stepSlow(dt) {
 const TRAIL = { from: 2.2, max: 44, looks: {
   haven: { kind: 0, gap: 1.7, n: 28, size: 0.26, color: '#ffce7a', say: 'Follow the fireflies' }, verdant: { kind: 0, gap: 1.9, n: 24, size: 0.22, color: '#d8c47a', cold: '#aebcd0', say: 'Follow the fireflies' },
   glacius: { kind: 1, gap: 0.74, n: 44, size: 0.19, color: '#ffb454', dark: '#1b2a44', say: 'Follow the footprints' }, kesh: { kind: 2, gap: 1.5, n: 30, size: 0.9, color: '#f0cf9a', say: 'Follow the sand in the wind' },
-  nocturne: { kind: 0, gap: 2.6, n: 18, size: 0.30, color: '#aebcd0', slow: 0.55, say: 'Follow the pale lights' }, pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' } } };
-const trailLook = () => TRAIL.looks[G.planet && G.planet.id] || TRAIL.looks.haven, trailSay = () => trailLook().say;
+  nocturne: { kind: 0, gap: 2.6, n: 18, size: 0.30, color: '#aebcd0', slow: 0.55, say: 'Follow the pale lights' }, morning: { kind: 0, gap: 1.9, n: 24, size: 0.34, color: '#ff9238', slow: 0.7, say: 'Follow the fireflies' }, // pale lights cannot be seen on pale stone by day
+  pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' } } };
+const trailLook = () => TRAIL.looks[G.planet && (G.planet.id === 'nocturne' && morningCame() ? 'morning' : G.planet.id)] || TRAIL.looks.haven, trailSay = () => trailLook().say;
 function trailGrid() {
   const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;
   if (!q || q.world !== R.world || q.key !== key) q = g.grid = { world: R.world, key, n, free: new Uint8Array(n * n), at: 0, done: false };
@@ -142,7 +143,12 @@ function stepTrail(dt, t, d) {
   const g = GUIDE, q = trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
   const want = on ? (G.combatT > 0 ? 0.25 : 1) : 0; g.k += clamp(want - g.k, -dt * 2, dt * 1.5); if (!on) return;
   if (!g.field || g.field.q !== q || Math.hypot(g.field.tx - t.x / PX, g.field.tz - t.y / PX) > 2) { g.field = trailField(q, t.x / PX, t.y / PX); g.pathT = 0; }
-  if ((g.pathT -= dt) <= 0) { g.pathT = 0.2; g.path = trailWay(g.field, G.player.x / PX, G.player.y / PX); trailPlaces(); }
+  if ((g.pathT -= dt) <= 0) { g.pathT = 0.2; g.path = stairWay(g.field) || trailWay(g.field, G.player.x / PX, G.player.y / PX); trailPlaces(); }
+}
+// On the winding stair of the citadel the way is the stair itself, down to its foot, and the lights lie on its steps. (Seen from above, the straight way would lead over the parapet.)
+function stairWay(f) {
+  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * Math.min(1, u / 3), P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
+  for (let u = Math.min(MN.u, 2.94) - 0.03; u > 0; u -= 0.03) { const [x, z] = stairAt(u); P.push([x, z, y(u)]); } const [x, z] = stairAt(0); return P.concat(trailWay(f, x, z));
 }
 function trailPlaces() { // which lights belong to the way as it is now: keep those that still lie on it, add where there is a gap, let the others go out
   const g = GUIDE, L = trailLook(), P = g.path, list = g.lights && g.lightsOf === R.world ? g.lights : []; g.lights = list; g.lightsOf = R.world; for (const q of list) q.on = false;
@@ -150,7 +156,7 @@ function trailPlaces() { // which lights belong to the way as it is now: keep th
   for (let i = 0; i + 1 < P.length && n < L.n; i++) {
     const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az) || 1e-6, ux = (bx - ax) / l, uz = (bz - az) / l; while (left <= run + l && n < L.n) {
       const f = left - run, x = ax + ux * f, z = az + uz * f; let q = null, best = L.gap * 0.62; for (const o of list) { const d = Math.hypot(o.x - x, o.z - z); if (!o.on && d < best) { best = d; q = o; } }
-      if (!q && list.length < TRAIL.max) { const w = L.kind === 1 ? 0.13 * -side : L.kind === 0 ? (Math.random() - 0.5) * 1.1 : (Math.random() - 0.5) * 0.7, qx = x - uz * w, qz = z + ux * w, y = terrainY(qx, qz);
+      if (!q && list.length < TRAIL.max) { const w = L.kind === 1 ? 0.13 * -side : L.kind === 0 ? (Math.random() - 0.5) * 1.1 : (Math.random() - 0.5) * 0.7, qx = x - uz * w, qz = z + ux * w, ya = P[i][2], y = ya !== undefined && P[i + 1][2] !== undefined ? ya + (P[i + 1][2] - ya) * f / l : terrainY(qx, qz);
         q = { x: qx, z: qz, y, a: Math.atan2(uz, ux) + (L.kind === 1 ? side * -0.1 : 0), seed: Math.random(), side: -side, k: 0, tilt: (terrainY(qx + ux * 0.16, qz + uz * 0.16) - terrainY(qx - ux * 0.16, qz - uz * 0.16)) / 0.32, lean: (terrainY(qx - uz * 0.1, qz + ux * 0.1) - terrainY(qx + uz * 0.1, qz - ux * 0.1)) / 0.2 }; list.push(q); }
       if (q) { q.on = true; q.left = left; side = q.side; } n++; left += L.gap;
     } run += l;
