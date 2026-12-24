@@ -13,6 +13,9 @@ const CHARACTERS = {
   kiri: { name: 'Kiri', title: 'Jungle hunter', color: '#c8ff6a', icon: '🏹' },
   zara: { name: 'Zara', title: 'Smuggler of Kesh', color: '#ffc070', icon: '💰' },
   ves: { name: 'Old Ves', title: 'Lantern keeper', color: '#ffe08a', icon: '🏮' },
+  dob: { name: 'Dob', title: 'Gravedigger', color: '#b8c49a', icon: '⚰' },
+  ottoline: { name: 'Countess Ottoline', title: 'Hostess of the last ball', color: '#e6b8ff', icon: '🪭' },
+  minna: { name: 'Minna Halfpast', title: 'Clockmaker', color: '#ffcf9a', icon: '⏰' },
   lio: { name: 'Lio', title: 'Refuge scout', color: '#c8b8ff', icon: '🌙' },
   ilse: { name: 'Commander Ilse', title: 'Free Colonies', color: '#ff9a6a', icon: '⭐' },
   dex: { name: 'Sergeant Dex', title: 'Free Colonies', color: '#ffb08a', icon: '🎖️' },
@@ -48,9 +51,9 @@ const STORY_INTRO = [
 const CHAPTER_STORIES = [
   ['mira', 'Robots attacked Haven, your home. They are digging for something in the old ruins. Find out what it is.'],
   ['aria', 'We are looking for five Star Keys, and we must find them before Admiral Voss does. The first one is here on Glacius.'],
-  ['aria', 'We have one Star Key. The second one is here on Verdant. The forest is sick, and we are helping Chief Nalu.'],
+  ['aria', 'We have one Star Key. The second one is here on Verdant. The forest has lost its colours. We need five friends to bring them back.'],
   ['aria', 'We came to Kesh for the third Star Key. Here even the market has wheels, and it never stops. Raiders want it, and something very big is following us.'],
-  ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. A fighter called Shade has it, in the Black Citadel.'],
+  ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. Somebody has stolen the moon, and it never gets morning. We are finding out who.'],
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
   ['aria', 'We have four Star Keys. Admiral Voss has the last one. He is waiting at the Void Gate, here on Pyra.'],
@@ -135,26 +138,23 @@ const MAIN_QUEST = [
     say: ['aria', 'Go back to the ship and press E. We fly to Verdant!'],
     done: [['aria', 'No radio. No machines. No metal anywhere. I think we have flown back in time, {name}. A very long way!']] },
 
-  // ----- Chapter 3: Verdant, the Green Age -----
-  { id: 'v_nalu', chapter: 'Chapter 3 · The Hive', type: 'talk', npc: 'nalu', text: 'Talk to Chief Nalu',
-    say: ['aria', 'Go and talk to Chief Nalu.'],
-    start: [['aria', 'The second Star Key is here in the jungle. Chief Nalu knows every tree. Let us ask.']],
-    done: [['nalu', 'Cloud-walker! The forest is sick. Men in hard shells poured black water into it.'],
-      ['nalu', 'The bugs drank it. Now their queen is huge and angry, and her breath makes my people ill.'],
-      ['nalu', 'Bring me four spore sacs from her children. With them I can cook a medicine.']] },
-  { id: 'v_spores', type: 'collect', item: 'Spore Sac', icon: '🟡', count: 4, planet: 'verdant', types: ['hive_drone', 'sporeling'], chance: 1, text: 'Collect 4 spore sacs for the medicine',
-    say: ['aria', 'Beat the flying hive bugs and the walking mushrooms. Pick up four spore sacs.'], win: 'You have all 4 spore sacs!',
-    done: [['nalu', 'Good! The medicine is cooking. But three pumps in the swamp are still making poison. Switch them off!'],
-      ['aria', 'Pumps, {name}. In a time without machines. Voss was here before us.']] },
-  { id: 'v_pumps', type: 'activate', zone: 'murky_swamp', what: 'toxic pump', points: [[-260, -240], [270, -180], [-30, 290]], crack: ['verdant', 1], text: 'Switch off the 3 poison pumps in the Murky Swamp',
-    say: ['aria', 'Go to the Murky Swamp. Stand next to a pump, and press E. There are three.'], win: 'The air is clean!',
-    done: [['nalu', 'The air is clean. Now only the Queen is left. She sits on a shining stone in the Spore Grove.']] },
-  { id: 'v_queen', type: 'boss', boss: 'hive_queen', zone: 'spore_grove', dx: 250, dy: 250, crack: ['verdant', 2], text: 'Beat the Hive Queen in the Spore Grove',
-    say: ['aria', 'That shining stone is a Star Key! Go to the Spore Grove, and beat the Hive Queen.'], win: 'You beat the Hive Queen!',
-    done: [['nalu', 'The forest breathes again! Take the shining stone, {name}. It fell from the sky. It was never ours.'],
-      ['aria', 'The second Star Key! And this is the year I fell from the sky. I could almost wave at myself.'],
-      ['aria', 'The next key is on Kesh, the desert world.']],
-    reward: { gold: 450, key: true, unlock: 'kesh' } },
+  // ----- Chapter 3: Verdant, the Green Age. Nobody is beaten here: js/verdant.js plays it, js/chapter.js keeps it in the save -----
+  { id: 'v_nalu', chapter: 'Chapter 3 · Five Friends', type: 'own', zone: 'verdant_camp', npc: 'nalu', text: 'Climb down the vine. Talk to Chief Nalu.',
+    say: ['aria', 'Go and talk to Chief Nalu.'], win: 'You have a bow!' },
+  { id: 'v_cub', type: 'own', zone: 'deep_jungle', text: 'Crouch and keep still. Let the cub come.',
+    say: ['aria', 'A tail in the ferns. Crouch down and keep still. Stiller than that.'], win: 'A friend!', reward: { gold: 90 } },
+  { id: 'v_drum', type: 'own', zone: 'deep_jungle', crack: ['verdant', 1], text: 'Drum back what the lizard people drum',
+    say: ['aria', 'Drums, up at the Perch. I think that is an invitation.'], win: 'A friend!', reward: { gold: 90 } },
+  { id: 'v_lily', type: 'own', zone: 'deep_jungle', text: 'Dive for the blue lily. Bring it to the hive.',
+    say: ['aria', 'The hive is grey and half asleep. But one drone keeps flying to the lake.'], win: 'A friend!', reward: { gold: 90 } },
+  { id: 'v_hide', type: 'own', zone: 'spore_grove', count: 3, text: 'Find the 3 mushrooms that giggle',
+    say: ['aria', 'Small mushrooms with feet. They saw you. Three of them are pretending very hard.'], win: 'A friend!', reward: { gold: 90 } },
+  { id: 'v_itch', type: 'own', zone: 'spore_grove', text: 'Climb the moss-back. Scratch where it itches.',
+    say: ['aria', 'That is not a hill. It is in the way, and it is itchy.'], win: 'A friend!', reward: { gold: 90 } },
+  { id: 'v_pot', type: 'own', zone: 'spore_grove', text: 'Lead your friends to Nalu\'s pot',
+    say: ['aria', 'Nalu has his pot at the grove gate. Bring everybody.'], win: 'Five colours!' },
+  { id: 'v_queen', type: 'own', zone: 'spore_grove', crack: ['verdant', 2], text: 'Follow your friends to the Queen. Help them.',
+    say: ['aria', 'They are going in ahead of you. Stay close. They know what to do, mostly.'], win: 'The second Star Key!', reward: { gold: 450, key: true, unlock: 'kesh' } },
   { id: 'to_kesh', type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'] },
 
@@ -201,26 +201,25 @@ const MAIN_QUEST = [
     say: ['aria', 'Go back to the ship and press E. We fly to Nocturne!'],
     done: [['aria', 'My clock has stopped, {name}. Every clock here says five to midnight. The night never ends.']] },
 
-  // ----- Chapter 5: Nocturne, the Long Night -----
-  { id: 'n_ves', chapter: 'Chapter 5 · Eternal Night', type: 'talk', npc: 'ves', text: 'Talk to Old Ves',
-    say: ['aria', 'Go and talk to Old Ves, the lantern keeper.'],
-    start: [['aria', 'A dark fighter called Shade has the fourth Star Key. Old Ves lives here. Let us ask for help.']],
-    done: [['ves', 'A living face. Good evening. It is always good evening here.'],
-      ['ves', 'Shade lives in the Black Citadel. Its gate is locked. Only soul shards can open it.'],
-      ['ves', 'Get four soul shards from the ghosts in the Grave Fields. Do hurry. It is getting late. It has been getting late for some time.']] },
-  { id: 'n_shards', type: 'collect', item: 'Soul Shard', icon: '💠', count: 4, zone: 'grave_fields', chance: 1, crack: ['nocturne', 1], text: 'Collect 4 soul shards in the Grave Fields',
-    say: ['aria', 'Go to the Grave Fields. Beat the monsters there, and pick up four soul shards.'], win: 'You have all 4 soul shards!',
-    done: [['ves', 'The shards are singing, and the gate is open! Now go to the Black Citadel. May the lanterns guide you.'],
-      ['lio', 'I will keep count of them while you are gone. There are forty. There are always forty.']] },
-  { id: 'n_shade', type: 'boss', boss: 'shade', zone: 'black_citadel', dx: -250, dy: -250, crack: ['nocturne', 2], text: 'Beat Shade in the Black Citadel',
-    say: ['aria', 'Go into the Black Citadel, and beat Shade!'], win: 'You beat Shade!',
-    start: [['shade', 'Nine hundred years of the same evening. And here you are, at last.'],
-      ['shade', 'They buried you once, you know. I went to the funeral. It was very well attended.']],
-    done: [['aria', 'The fourth Star Key! And a message for us.'],
-      ['voss', 'Four keys! How kind of you to collect them for me, colonist.'],
-      ['voss', 'I have the fifth one. Come to Pyra, and we will see who keeps them all.'],
-      ['aria', 'It is a trap. But we have to stop him. If he opens the gate, time stops everywhere. Off to Pyra!']],
-    reward: { gold: 700, key: true, unlock: 'pyra' } },
+  // ----- Chapter 5: Nocturne, the Long Night. Somebody stole the moon: js/case.js and its neighbours play it, js/chapter.js keeps it in the save -----
+  { id: 'n_ves', chapter: 'Chapter 5 · The Stolen Moon', type: 'own', zone: 'nocturne_refuge', npc: 'ves', text: 'Talk to Old Ves. Take his lantern.',
+    say: ['aria', 'Go and talk to Old Ves, the lantern keeper.'], win: 'A lantern!' },
+  { id: 'n_pond', type: 'own', zone: 'grave_fields', text: 'Find the pond where the moon was last seen',
+    say: ['aria', 'The moon was last seen over the pond. Let us go and look at a pond.'] },
+  { id: 'n_glove', type: 'own', zone: 'grave_fields', text: 'Dive into the moon\'s reflection',
+    say: ['aria', 'Dive in. I want to know what a reflection is lying on.'], win: 'A clue!' },
+  { id: 'n_three', type: 'own', zone: 'grave_fields', count: 3, text: 'Show the glove to three people',
+    say: ['aria', 'Three people here could reach the sky. Let us show them a glove.'], win: 'Three spells!' },
+  { id: 'n_trail', type: 'own', zone: 'hollow_woods', crack: ['nocturne', 1], text: 'Use Glow. Follow the silver footprints.',
+    say: ['aria', 'Use Glow at the ladder. Whoever climbed it has silver on their shoes.'], win: 'A clue!' },
+  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Freeze when the music stops.',
+    say: ['aria', 'A ball, nine hundred years long. When the music stops, nobody moves. That includes you.'] },
+  { id: 'n_door', type: 'own', zone: 'black_citadel', text: 'Beat the armour that guards the clock',
+    say: ['aria', 'A suit of armour at the clock room door. Your hands are free. Knock first.'], win: 'A clue!' },
+  { id: 'n_shade', type: 'own', boss: 'shade', zone: 'black_citadel', crack: ['nocturne', 2], text: 'Climb to the top room. Face Shade.',
+    say: ['aria', 'He is at the top. One more stair. Lantern high.'] },
+  { id: 'n_moon', type: 'own', zone: 'black_citadel', text: 'Take the key. Carry the moon up. Let go.',
+    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], win: 'Morning!', reward: { gold: 700, key: true, unlock: 'pyra' } },
   { id: 'to_pyra', type: 'travel', planet: 'pyra', text: 'Fly to Pyra: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Pyra!'] },
 
@@ -325,7 +324,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_pond' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
@@ -390,11 +389,11 @@ function stepProgressText(step) {
   const s = G.prog.story;
   if (step.type === 'kill' || step.type === 'collect') return ` (${s.count}/${step.count})`;
   if (step.type === 'activate') return ` (${s.points.length}/${step.points.length})`;
-  if (step.type === 'own' && step.count) return ` (${s.count}/${step.count})`;
+  if (step.type === 'own' && step.count) return ` (${chapterWorld(step.id) ? chapterCount(step.id) : s.count}/${step.count})`;
   return '';
 }
 
-function chapterOf(index) {
+function chapterTitle(index) {
   for (let i = index; i >= 0; i--) if (MAIN_QUEST[i].chapter) return MAIN_QUEST[i].chapter;
   return '';
 }
@@ -540,6 +539,7 @@ function giveReward(r) {
 // The place the quest arrow points to, on the current planet.
 const OWN_NAMES = { p_light: 'ARIA', p_feed: 'A coal', p_point: 'An imp', p_leap: 'The Dragon\'s Chair', p_match: 'The Cinders', p_gate: 'The Void Gate', p_ride: 'Dracofour', h_wrench: 'The old pond', h_lumen: 'Tobi' };
 function questTarget() {
+  if (goalElsewhere()) { const g = goalStep(), o = g.at ? g : OWN_STEPS[g.id], t = o && o.at && o.at(); return t ? Object.assign({ label: OWN_NAMES[g.id] || 'Here' }, t) : null; } // js/chapter.js
   const step = currentStep();
   const s = G.prog.story;
   const planet = stepPlanet(step);
@@ -668,6 +668,8 @@ function storyOnTalk(npcId) {
   if (letterTalk(npcId)) return true;
   if (step.type === 'talk' && step.npc === npcId) { completeStep(); return true; }
   if (step.type === 'own' && ownStep().talk && ownStep().talk(npcId)) return true;
+  if (goalElsewhere()) { const o = OWN_STEPS[goalStep().id]; if (o && o.talk && o.talk(npcId)) return true; }
+  if (chapterTalk(npcId)) return true; // js/chapter.js
   if (lakeTalk(npcId) || oddTalk(npcId)) return true;
   const q = SIDE_BY_NPC[npcId];
   const s = G.prog.story;
@@ -691,7 +693,7 @@ function storyOnTalk(npcId) {
 // What a marker above an NPC should show: '!' (new or ready), '…' (in progress) or ''.
 function npcMarker(npcId) {
   const step = currentStep();
-  if (step.type === 'talk' && step.npc === npcId) return '!';
+  if ((step.type === 'talk' || step.type === 'own' && !chapterHas(step.id)) && step.npc === npcId || goalElsewhere() && goalStep().npc === npcId) return '!';
   if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';
   const q = SIDE_BY_NPC[npcId];
   if (!q || (q.flag && !storyFlag(q.flag))) return '';

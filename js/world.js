@@ -854,7 +854,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewSkiff(R.dt || 0); viewConvoy();
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewChapter(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewSkiff(R.dt || 0); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water

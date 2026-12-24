@@ -5,7 +5,7 @@ function showMenu() {
   const save = loadSave();
   $('btn-continue').classList.toggle('hidden', !save);
   $('btn-continue').classList.toggle('minor', false);
-  if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterOf(save.story.step)}`;
+  if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterTitle(save.story.step)}`;
   openTitle(save);
   $('title-place').textContent = `${G.planet.name} · v0.18`;
   hideScreen('hud');

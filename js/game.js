@@ -388,7 +388,7 @@ function togglePause(force) {
   if (pause) {
     showQuality(); if (UI_ODD.label) UI_ODD.label();
     const st = G.prog.story;
-    setText($('pause-story'), `${chapterOf(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
+    setText($('pause-story'), `${chapterTitle(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
     challengePicker($('pause-challenge'), G.prog.difficulty, setChallenge);
     showScreen('pause-screen');
   } else {
@@ -489,6 +489,7 @@ function leaveFor(planetId) {
     if (G.prog.story.step === STEP.circle && planetId === 'haven') { G.flightLog = null; landingFilm(() => { storyOnArrive(planetId); saveGame(); }); return; }
     const landed = () => { storyOnArrive(planetId); showFlightLog(); saveGame(); };
     if (crashDue(planetId)) { G.flightLog = null; const again = storyFlag('crashAgain'); crashFilm(() => { if (again) startStep(G.prog.story.step); else storyOnArrive(planetId); saveGame(); }); return; } // the Gate has pulled her out of the sky
+    if (planetId === 'nocturne' && stepIs('to_nocturne')) { nocturneArrive(landed); return; } // js/glass.js
     arrivalShot(landed);
   });
 }
@@ -1668,7 +1669,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   {

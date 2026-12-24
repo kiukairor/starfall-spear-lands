@@ -180,9 +180,9 @@ function updateHud() {
   }
 
   // Quest tracker
-  const step = currentStep();
-  setText($('hud-chapter'), chapterOf(prog.story.step));
-  setText($('hud-objective'), G.prologue ? 'Beat the robots!' : `${step.type === 'own' && ownStep() && ownStep().now && ownStep().now() || step.text}${stepProgressText(step)}`);
+  const step = goalStep(), own = step.type === 'own' && OWN_STEPS[step.id];
+  setText($('hud-chapter'), chapterTitle(STEP_AT[step.id] ?? prog.story.step));
+  setText($('hud-objective'), G.prologue ? 'Beat the robots!' : `${own && own.now && own.now() || step.text}${stepProgressText(step)}`);
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
   setText($('hud-side'), sides.join('\n'));
@@ -684,8 +684,8 @@ function renderShop() {
   };
   const cards = pick => z.shop.weapons.filter(id => late(MADE_IN[id]) === pick).map(weaponCard).join('') + (z.shop.gadgets || []).filter(id => late(GADGET_ERA[id]) === pick).map(gadgetCard).join('');
   const own = cards(false), crate = cards(true);
-  let html = own && !unarmed() ? `<h3>On the counter</h3>${own}` : ''; if (unarmed()) html = '<p class="shop-crate">"Every sword I have is in a hand already. Medkits I can give you."</p>';
-  if (crate && !unarmed()) html += `<h3>A locked crate, humming</h3><p class="shop-crate">Zara's mark is burnt into the lid. "Not from here. Not from now. Full price, my dear."</p>${crate}`;
+  let html = own && !storyFlag('unarmed') ? `<h3>On the counter</h3>${own}` : ''; if (storyFlag('unarmed')) html = '<p class="shop-crate">"Every sword I have is in a hand already. Medkits I can give you."</p>';
+  if (crate && !storyFlag('unarmed')) html += `<h3>A locked crate, humming</h3><p class="shop-crate">Zara's mark is burnt into the lid. "Not from here. Not from now. Full price, my dear."</p>${crate}`;
   html += '<h3>Supplies</h3>';
   const full = prog.potions >= ECONOMY.maxPotions;
   html += shopCard('✚ Medkit', `Restores ${kitHeal()} HP. Press ${K('h')} to use. You have ${prog.potions}/${ECONOMY.maxPotions}.`, '',

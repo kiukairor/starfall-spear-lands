@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'starfall.save.v3';
 let SAVE_SLOT = SAVE_KEY; // Captain's mode writes somewhere else (js/captain.js)
-const SAVE_VERSION = 5; // 4: story.at, the name of the step; 5: the new Kesh
+const SAVE_VERSION = 6; // 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne
 
 function newProgress(avatar) {
   const owned = {};
@@ -32,6 +32,7 @@ function newProgress(avatar) {
     playTime: 0,
     difficulty: CHALLENGE_DEFAULT, // js/challenge.js
     falls: null,
+    green: null, night: null, // the chapters of Verdant and Nocturne (js/chapter.js)
     rattle: null, // the toy box: seen, cup, times... (js/rattle.js); null: never been there
     prologue: 'raid', // 'raid': the opening fight still has to be won; 'done'
   };
@@ -76,6 +77,12 @@ function readStory(prog, version) {
   if (/^k_(zara|stones|temple|wyrm|raxa)$/.test(was)) { s.flags.keshNew = true; if (was === 'k_raxa') s.flags.keshKey = true; }
   if (version < 5 && was === 'to_nocturne' && prog.planet !== 'nocturne') { i = stepIndex('k_sky'); id = 'k_sky'; s.flags.keshNew = true; } // the first flight to Nocturne is not what it was
   if (version < 5 && i > STEP_AT.k_sky) s.flags.keshNew = true;
+  if (version < 6) { // Verdant and Nocturne are new. Whoever stood in the middle of one gets it whole, with credits for what was collected; whoever is past them finds them open (js/chapter.js)
+    if (was === 'v_spores') prog.gold += 60 * (s.count | 0); if (was === 'n_shards') prog.gold += 50 * (s.count | 0);
+    if (was === 'v_pumps') prog.gold += 240; if (was === 'n_shade') prog.gold += 200;
+    const to = was === 'v_queen' ? 'v_cub' : was === 'n_shade' ? 'n_pond' : null; if (to) { id = to; i = STEP_AT[to]; }
+    chapterCatchUp(prog, i);
+  }
   if (id !== was || !s.at && i === STEP_AT.p_light) { s.count = 0; s.points = []; if (prog.buddy) prog.buddy.kiln = Math.min(prog.buddy.kiln || 0, i > STEP_AT.p_light ? 3 : 0); }
   if (!s.at && i === STEP_AT.p_light) s.flags.crashAgain = true; // the old chapter of Pyra is gone: they land in the new one (js/crash.js)
   if (!s.at && i >= STEP.voss) (prog.buddy = prog.buddy || { zap: 0 }).kiln = 3;

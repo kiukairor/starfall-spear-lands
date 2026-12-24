@@ -16,7 +16,7 @@ function stepHint(step) {
     case 'boss': return 'Red ground is danger: roll away with SHIFT';
     case 'ship': return `Walk up to the ship, then press ${e}`;
     case 'travel': return `Walk up to the ship, then press ${e}`;
-    case 'own': return ownStep().hint ? ownStep().hint() : '';
+    case 'own': { if (step.hint) return step.hint(); const o = OWN_STEPS[step.id] || {}; return o.hint ? o.hint() : ''; }
   }
   return '';
 }
@@ -26,7 +26,7 @@ function stepHint(step) {
 // Asked for now, shown as soon as nobody speaks and no film runs.
 function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait = wait; GUIDE.idle = 0; }
 function showGoal(speak) {
-  const step = currentStep(), pro = G.prologue; if (!pro && (step.type === 'done' || G.prog.story.step > STEP.keys)) return;
+  const step = goalStep(), pro = G.prologue; if (!pro && step === currentStep() && (step.type === 'done' || G.prog.story.step > STEP.keys)) return;
   const el = $('hud-quest'); el.classList.remove('now'); void el.offsetWidth; el.classList.add('now'); questBoxAt = -9; GUIDE.shown = 8; GUIDE.flash = 8;
   const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) Voice.aside(say[0], say[1]);
 }
@@ -35,7 +35,7 @@ function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; 
 function guideReset() { Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
   if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; showGoal(true);
-  if (!G.prologue && currentStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
+  if (!G.prologue && goalStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
 function cheer(step) {
   if (!step.win) return; $('did-text').textContent = step.win; const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
@@ -51,7 +51,7 @@ function recapStory() {
   const step = currentStep(); playDialogue(step.say ? [storySoFar(), step.say] : [storySoFar()], () => setGoal(false, 0.2));
 }
 function guidePause(on) {
-  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = currentStep(); $('pause-goal').textContent = pro ? 'Beat the robots!' : step.text + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : stepHint(step); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
+  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots!' : step.text + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : stepHint(step); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
   else if (GUIDE.pausedAt && performance.now() - GUIDE.pausedAt > 20000) setGoal();
 }
 
@@ -64,11 +64,11 @@ function stepGuide(dt) {
   if (g.want && (g.wait -= dt) <= 0 && (!Voice.now || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
   if (key !== g.key) { g.key = key; g.idle = 0; g.best = d; } else if (d < g.best - 120) { g.best = d; g.idle = 0; }
-  if (!(G.combatT > 0) && !G.kart && !G.prologue && st.step < STEP.circle) g.idle += dt; if (g.idle > 75) { g.idle = -60; setGoal(); }
+  if (!(G.combatT > 0) && !G.kart && !G.prologue && (st.step < STEP.circle || goalElsewhere())) g.idle += dt; if (g.idle > 75) { g.idle = -60; setGoal(); }
   stepTrail(dt, t, d); stepSlow(dt);
 }
 // Where to go: the quest marker, unless it is somewhere behind the prologue or the end of the story.
-function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.story.step >= STEP.done ? null : questTarget(); }
+function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.story.step >= STEP.done && !goalElsewhere() ? null : questTarget(); }
 
 // ---------- Why am I slow? ----------
 // Nothing may slow the hero without saying so. One line in one place, the most lasting reason first. A key pressed by accident (V) is
@@ -96,7 +96,7 @@ function stepSlow(dt) {
 
 const TRAIL = { n: 40, gap: 1.15, from: 2.2 };
 function trailGrid() {
-  const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}`; let q = g.grid;
+  const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;
   if (!q || q.world !== R.world || q.key !== key) q = g.grid = { world: R.world, key, n, free: new Uint8Array(n * n), at: 0, done: false };
   for (let k = 0; k < 1600 && q.at < n * n; k++, q.at++) q.free[q.at] = blockedAt((q.at % n + 0.5) * PX, (Math.floor(q.at / n) + 0.5) * PX, 20) ? 0 : 1;
   if (!q.done && q.at >= n * n) { q.done = true; g.field = null; } return q.done ? q : null;
