@@ -177,11 +177,17 @@ function stepPack(F, dt, gentle) {
     P.q.push(P.q.shift()); }
   const n = P.front ?? Math.min(2, F.foes.length); P.q.forEach((r, i) => { r.aim = i < n ? TOYPACK.ahead[n - 1 - i] : TOYPACK.behind[i - n]; const d = r.aim - (r.s - F.s); r.pace = clamp(P.pace * (1 + clamp(d / (d > 0 ? 70 : 95), -0.17, i < n ? 0.27 : 0.12)), 26, i < n ? 56 : 49); });
 }
+// One against one: with a slow driver the rival shows off instead of driving away. He lets you come, drops behind, and passes you again. On the last stretch he only drives.
+function duelPace(F, r, dt, gap) {
+  r.avg = (r.avg ?? 41) + (clamp(F.v, 22, 54) - (r.avg ?? 41)) * Math.min(1, dt / 6); const weak = challenge() === CHALLENGE.breaker ? 0 : clamp((40.5 - r.avg) / 2.5, 0, 1); if (weak <= 0) { r.pace = 0; return; }
+  if (F.s > F.K.fin - 260) { r.pace = r.base * (1 - 0.06 * weak); return; }
+  const aim = 7 + 13 * Math.sin(F.t * 0.42 + 1), d = aim + gap, free = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, 0.21); r.pace = mix(r.base * free, clamp(r.avg * (1 + clamp(d / 60, -0.42, 0.22)), 15, 50), weak);
+}
 function stepRival(F, r, dt, run, gentle) {
   const K = F.K, T = F.T, g = roadAt(K, r.s, PQ), gap = F.s - r.s; if (r.think) r.think(F, r, dt, gap, run);
   // How well its spring is wound follows from where you are. Nothing is hidden: the key in its back shows it (js/toys.js).
   let k = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, gentle ? 0.10 : 0.21); if (T.keys && run && !F.over) { r.lead = gap < -150 ? r.lead + dt : 0; if (r.lead > 10) { r.lead = 0; r.down = 2; F.rundown = (F.rundown || 0) + 1; if (T.down) T.down(F, r); } } r.down = Math.max(0, r.down - dt); r.spin = Math.max(0, r.spin - dt); r.wet = Math.max(0, (r.wet || 0) - dt);
-  if (r.pace && !F.over) k = r.pace / r.base; if (F.easy >= 2 && T.keys) k *= 0.96; if (r.wet > 0) k *= 0.6; if (r.stall > 0) { r.stall -= dt; k *= 0.35; } const w = !run || r.down > 0 || F.still ? 0 : r.park ? clamp((r.park - r.s) * 1.3, 0, r.base) : r.spin > 0 ? 9 : r.base * k * (1 + 0.04 * Math.sin(F.t * 0.7 + r.ph)) * (r.wide && Math.abs(g.k) > 0.004 ? 0.94 : 1); r.wind = r.down > 0 ? 0 : k;
+  if (!T.keys && !T.items && F.foes.length === 1 && run && !F.over) duelPace(F, r, dt, gap); if (r.pace && !F.over) k = r.pace / r.base; if (F.easy >= 2 && T.keys) k *= 0.96; if (r.wet > 0) k *= 0.6; if (r.stall > 0) { r.stall -= dt; k *= 0.35; } const w = !run || r.down > 0 || F.still ? 0 : r.park ? clamp((r.park - r.s) * 1.3, 0, r.base) : r.spin > 0 ? 9 : r.base * k * (1 + 0.04 * Math.sin(F.t * 0.7 + r.ph)) * (r.wide && Math.abs(g.k) > 0.004 ? 0.94 : 1); r.wind = r.down > 0 ? 0 : k;
   if (r.park) { const left = r.park - r.s; r.v = left < 0.3 || F.still ? 0 : Math.min(Math.max(r.v, 2.5), Math.sqrt(2 * 30 * left)); } // rolls to its place and stands
   else if (!r.fly) r.v += (w - r.v) * Math.min(1, dt * (r.spin > 0 || r.down > 0 ? 4 : r.pull || 1.1)); if (!r.off) r.s += r.v * dt; r.roll += r.v * dt;
   const best = clamp(g.k * 700, -1, 1) * g.w * (r.wide ? -0.5 : 0.4); r.lane = clamp(r.lane + Math.sin(F.t * (r.weave ? 1.3 : 0.5) + r.ph) * dt * (r.weave ? 5 : 1.6) + (best - r.lane) * Math.min(1, dt * Math.abs(g.k) * 60), -g.w * 0.74, g.w * 0.74); if (T.keys && !r.parkX) { const near = r.s - F.s, side = Math.sign(r.x - F.x) || 1; if (Math.abs(near) < 17 && Math.abs(r.lane - F.x) < 2.9) r.lane = clamp(F.x + side * 3.2, -g.w * 0.8, g.w * 0.8); } if (r.parkX !== undefined) r.lane = r.parkX; if (r.dodge) r.lane = clamp(r.dodge, -g.w * 0.8, g.w * 0.8); if (!r.off) r.x += (r.lane - r.x) * Math.min(1, dt * 1.4); hop(r, g, dt);
