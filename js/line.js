@@ -9,12 +9,15 @@
 //   LINE.event(kind)       'stop' | 'crouch' | 'bank' | 'sit': something they did together, for whoever wants to say a word about it
 
 const LINE = { list: [], world: null, trail: [], S: 0, still: 0, lowT: 0, posts: null, bank: null, gap: 0, heroV: 0, event: null, wave: null, hx: 0, hz: 0 };
+const LINE_FAR = 9.4;
 const lineLen = q => q.body.len || GF_INFO[q.body.kind] && GF_INFO[q.body.kind].len || 1;
 function lineJoin(body, size) { if (!LINE.list.some(q => q.body === body)) LINE.list.push({ body, size, s: null, v: 0, wait: 0 }); LINE.list.sort((a, b) => a.size - b.size); }
 function lineLeave(body) { LINE.list = LINE.list.filter(q => q.body !== body); }
 const lineHas = body => LINE.list.some(q => q.body === body);
-function linePosts(spots, who) { LINE.posts = spots ? { spots, who } : null; if (!spots) lineReset(); }
-const linePosted = () => !LINE.posts || LINE.list.every((q, i) => !LINE.posts.spots[i] || Math.hypot(q.body.x - LINE.posts.spots[i].x, q.body.z - LINE.posts.spots[i].z) < 0.5);
+const linePlaces = spots => { const m = new Map(); LINE.list.forEach((q, i) => { if (spots[i]) m.set(q.body, spots[i]); }); return m; }; // the place belongs to the friend, not to the number in the queue: one of them may leave
+function linePosts(spots, who) { LINE.posts = spots ? { spots, who, of: linePlaces(spots) } : null; if (!spots) lineReset(); }
+const linePostOf = body => (LINE.posts || LINE.bank) && (LINE.posts || LINE.bank).of.get(body);
+const linePosted = () => !LINE.posts || LINE.list.every(q => { const t = LINE.posts.of.get(q.body); return !t || Math.hypot(q.body.x - t.x, q.body.z - t.z) < 0.5; });
 
 function lineReset() { // the way starts again where the hero is; everybody walks there first
   const p = G.player, x = p.x / PX, z = p.y / PX; LINE.trail = [{ x: x - Math.cos(p.angle) * 0.6, z: z - Math.sin(p.angle) * 0.6, s: LINE.S }, { x, z, s: LINE.S += 0.6 }]; for (const q of LINE.list) q.s = null;
@@ -32,7 +35,7 @@ function lineBank(h) {
     const w = lineLen(q) * 0.55 + 0.75, a = a0 + (run + w / 2) / (h.r / PX), big = lineLen(q) > 3; run += w; let r = h.r / PX; while (r > 1 && lakeDepth(h, h.x + Math.cos(a) * r * PX, h.y + Math.sin(a) * r * PX) < 0.12) r -= 0.2; r += big ? 3.4 : 0.9;
     for (let i = 0; i < 6 && blockedAt((cx + Math.cos(a) * r) * PX, (cz + Math.sin(a) * r) * PX, 10); i++) r += i % 2 ? -0.5 * i : 0.5 * i; out.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, a: a + Math.PI });
   }
-  return { spots: out, h };
+  return { spots: out, of: linePlaces(out), h };
 }
 
 function stepLine(dt) {
@@ -48,10 +51,11 @@ function stepLine(dt) {
   L.still = walks || G.sneak || L.bank ? 0 : L.still + dt; if (G.sneak && ground) { if (!L.lowT) say('crouch'); L.lowT += dt; L.upT = 0; } else { L.lowT = 0; L.upT = (L.upT || 0) + dt; }
   const post = L.posts || L.bank, tip = L.trail[L.trail.length - 1]; let aheadS = L.S + Math.hypot(x - tip.x, z - tip.z), aheadV = L.heroV, len = 0.7, bumped = false; const n = L.list.length;
   L.list.forEach((q, i) => {
-    const b = q.body, my = lineLen(q), mossy = my > 3, top = Math.max(mossy ? 7 : 7.6, L.heroV * 1.3), gap = (len + my) / 2 + 0.42 + (L.gap && i === n - 1 ? L.gap : 0); len = my; b.v = b.v || 0;
+    const b = q.body, my = lineLen(q), mossy = my > 3, top = Math.max(mossy ? 7 : 7.6, L.heroV * 1.3); let gap = (len + my) / 2 + 0.42 + (L.gap && i === n - 1 ? L.gap : 0); if (mossy) gap = Math.max(gap, LINE_FAR - (L.S - aheadS)) / 0.86; // the big one keeps behind the eye of the camera, also when everybody has closed up
+     len = my; b.v = b.v || 0;
     b.low = damp(b.low || 0, L.lowT > 0.1 + i * 0.17 && !post ? 1 : L.lowT || L.upT < 0.05 + i * 0.14 ? b.low || 0 : 0, 11, dt); const rest = L.still > 10 + i * 0.55 && !L.posts; if (rest && !q.sat && i === 0) say('sit'); q.sat = rest; b.sit = damp(b.sit || 0, rest ? 1 : 0, 5, dt);
-    if (post && post.spots[i]) { // a place of its own
-      const t = post.spots[i], d = Math.hypot(t.x - b.x, t.z - b.z); q.s = null; if (d > 34 && !lineSeen(b.x, b.z) && !lineSeen(t.x, t.z)) { b.x = t.x; b.z = t.z; }
+    if (post && post.of.get(b)) { // a place of its own
+      const t = post.of.get(b), d = Math.hypot(t.x - b.x, t.z - b.z); q.s = null; if (d > 34 && !lineSeen(b.x, b.z) && !lineSeen(t.x, t.z)) { b.x = t.x; b.z = t.z; }
       if (d > 0.35) gfWalk(b, t.x, t.z, d < 1.5 ? 2.2 : mossy ? 4.4 : 5.4, dt); else { b.v = 0; const look = L.bank ? Math.atan2(z - b.z, x - b.x) : t.a; b.a = lerpAngle(b.a, look, Math.min(1, dt * (3.4 - i * 0.35))); b.act = L.bank ? 'bank' : 'stand'; } aheadS = L.S; aheadV = 0; return;
     }
     if (q.s === null) { // on the way to the queue

@@ -171,7 +171,7 @@ function updateHud() {
   if (z) {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
-    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); setText($('hud-zone-name'), `${z.name}${z.tier && !peacefulWorld() ? ` · ${WILD[z.tier]}` : ''}`);
+    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); document.body.classList.toggle('peaceful', peacefulWorld()); setText($('hud-zone-name'), `${z.name}${z.tier && !peacefulWorld() ? ` · ${WILD[z.tier]}` : ''}`);
     const n = zoneFound(z), all = z.places.length;
     setText($('hud-zone-status'), z.outpost || n >= all ? '' : `${n} of ${all} places found`);
     $('hud-zone-fill').style.width = owned || !all ? '100%' : `${(n / all) * 100}%`;
@@ -186,7 +186,7 @@ function updateHud() {
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
   setText($('hud-side'), sides.join('\n'));
-  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : stepHint(step));
+  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : String(stepHint(step) || '').replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
   setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : `${K('r')} · what do I do now?`);
 
   // Boss / warlord health bar

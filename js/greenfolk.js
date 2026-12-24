@@ -55,7 +55,7 @@ Object.assign(STANCES, {
 function gfPaint(v) {
   const u = { gfGrey: { value: 0 }, gfShine: { value: 0 } };
   v.traverse(o => {
-    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.rimmed) return; const src = o.material, m = src.clone();
+    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.rimmed) return; const src = o.material, m = src.clone(); m.defines = Object.assign({}, m.defines, { FIGURE: '' });
     m.onBeforeCompile = (sh, r) => { if (src.onBeforeCompile) src.onBeforeCompile(sh, r); Object.assign(sh.uniforms, u); sh.fragmentShader = 'uniform float gfGrey, gfShine;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', '{ float gl = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl * 1.15 + 0.03), gfGrey); totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(dot(totalEmissiveRadiance, vec3(0.33)) * 0.35), gfGrey) + diffuseColor.rgb * gfShine; }\n#include <lights_physical_fragment>'); };
     const key = src.customProgramCacheKey ? src.customProgramCacheKey() : ''; m.customProgramCacheKey = () => 'gf-' + key; o.material = m; o.userData.rimmed = true;
   });
@@ -122,17 +122,23 @@ function mossPose(b, q, dt, t) {
 
 // ---------- Every picture ----------
 
+// Nobody stands between the eye of the camera and the hero: whoever would, steps aside (only in the picture; js/line.js knows nothing of it).
+function gfAside(q, c, dt) {
+  const p = G.player, hx = p.x / PX - c.x, hz = p.y / PX - c.z, L = Math.hypot(hx, hz) || 1, dx = q.x - c.x, dz = q.z - c.z, along = (dx * hx + dz * hz) / L, off = (dx * hz - dz * hx) / L, on = !G.cine && !G.dialogue && L < 14 && along > -1 && along < L - 0.25 && !linePostOf(q);
+  if (!q.lean_) q.lean_ = off >= 0 ? 1 : -1; if (Math.abs(off) > 0.6) q.lean_ = Math.sign(off); const need = on ? ({ drone: 2.1, lizard: 1.35, moss: 0 }[q.kind] ?? 0.95) * clamp((along + 1) / 1.5, 0, 1) * clamp((L - 0.25 - along) / 0.9, 0, 1) : 0;
+  q.push = damp(q.push || 0, need > Math.abs(off) ? (need - Math.abs(off)) * q.lean_ : 0, 5, dt); q.px = hz / L * q.push; q.pz = -hx / L * q.push;
+}
 function viewGreen(dt) {
   const t = GF.t += dt, c = R.camera.position;
   for (const q of GF.list) {
     const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'moss' || q.kind === 'queen' ? 150 : 80);
     if (!show) { if (q.body) q.body.g.visible = false; continue; }
-    if (q.body && q.body.plain && MOSSB.g) { q.body.g.removeFromParent(); q.body = null; }
-    if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) o.castShadow = o.castShadow && q.kind !== 'drone'; }); }
+    if (q.body && (q.body.plain && MOSSB.g || q.body.waits && q.body.waits())) { q.body.g.removeFromParent(); freeView(q.body.g); q.body = null; }
+    if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow && q.kind !== 'drone'; if (q.kind === 'moss' || q.kind === 'drone') for (const m of [o.material].flat()) patchOccluder(m, true); } }); }
     const b = q.body, g = b.g; if (g.parent !== R.scene) R.scene.add(g); g.visible = true;
     q.hop = Math.max(0, q.hop - dt); q.beat = Math.max(0, (q.beat || 0) - dt); q.cheer = Math.max(0, (q.cheer || 0) - dt); q.jolt = Math.max(0, q.jolt - dt * 3.4); q.nodV = q.nodTo || 0; q.nod = damp(q.nod, q.nodV, 22, dt); if (q.nodT > 0 && (q.nodT -= dt) <= 0) q.nodTo = 0; if (q.paw > 0) q.paw = Math.max(0, q.paw - dt);
     const I = GF_INFO[q.kind], fly = I.fly ? mix(I.fly, 0.32, Math.max(q.low, q.sit)) * (q.kind === 'queen' ? q.size / 1.0 : 1) + (q.up || 0) : 0, j = Math.sin(q.jolt * Math.PI) * 0.16 * (q.kind === 'moss' ? 1.6 : 1), leap = q.hop > 0 ? Math.abs(Math.sin(q.hop / 0.34 * Math.PI)) * 0.34 : 0; if (q.kind === 'drone') g.castShadow = false;
-    g.position.set(q.x + Math.cos(q.a) * j, q.y + fly + leap, q.z + Math.sin(q.a) * j); g.rotation.y = Math.PI / 2 - q.a; g.rotation.z = q.tilt || 0; const w = q.wob ? 1 + Math.sin(t * 24) * 0.06 * q.wob : 1; g.scale.set(q.size * w, q.size * (2 - w), q.size * w);
+    if (lineHas(q)) gfAside(q, c, dt); else q.px = q.pz = 0; g.position.set(q.x + Math.cos(q.a) * j + (q.px || 0), q.y + fly + leap, q.z + Math.sin(q.a) * j + (q.pz || 0)); if (q.kind === 'moss' && !G.cine) { const l = mossLocal(q, c.x, c.z); if (Math.abs(l.x) < 1.7 && l.z > -3 && l.z < 4 && c.y - hillAt(q.x, q.z) < 3.3) g.visible = false; } // the eye is inside its coat g.rotation.y = Math.PI / 2 - q.a; g.rotation.z = q.tilt || 0; const w = q.wob ? 1 + Math.sin(t * 24) * 0.06 * q.wob : 1; g.scale.set(q.size * w, q.size * (2 - w), q.size * w);
     if (b.paint) { b.paint.gfGrey.value = q.grey; b.paint.gfShine.value = (q.shine || 0) * 0.5; } b.pose(q, dt, t);
   }
 }

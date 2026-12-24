@@ -1622,7 +1622,7 @@ function updateZoneTracking() {
     if (G.prologue || onRoad() || G.enemies.some(e => e.storyBoss && !e.dead)) { /* the opening and the big fights have their own titles */ }
     else if (z.outpost) banner(z.name, 'Outpost · safe zone');
     else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
-    else banner(z.name, zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
+    else banner(z.name, peacefulWorld() && !chapterHas('v_queen') ? '' : zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
   }
   G.nearShop = null;
   G.nearLockedShop = null;

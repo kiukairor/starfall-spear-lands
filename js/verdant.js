@@ -48,13 +48,14 @@ function greenScenery() { const z = ZONE_BY_ID.deep_jungle, rnd = seededRandom(7
 // Where Nalu and Kiri are, and when. Everybody else asks js/story.js.
 function greenPos(n) {
   if (n.id !== 'nalu' && n.id !== 'kiri' || !G.prog || !G.planet || G.planet.id !== 'verdant') return null; const at = (x, z) => ({ x: x * PX, y: z * PX }), v = chapterHas; if (n.id === 'nalu' && GREEN.naluAt) return at(GREEN.naluAt.x, GREEN.naluAt.z); if (n.id === 'nalu' && !v('v_nalu')) { const f = naluFoot(); return at(f.x, f.z); }
-  if (n.id === 'nalu') { if (v('v_itch') && !v('v_queen') && greenCount() === 5) { if (v('v_pot')) { const q = greenSpot('queen'); return at(q.x - 9.5, q.z - 3.5); } const p = greenSpot('pot'); return at(p.x - 1.1, p.z - 1.2); } return null; }
+  if (n.id === 'nalu') { if (v('v_itch') && !v('v_queen') && greenCount() === 5) { if (v('v_pot')) { const q = greenSpot('queen'), P = greenSpot('pot'), a = Math.atan2(P.z - q.z, P.x - q.x) + 0.62, c = GREEN.naluQ || (GREEN.naluQ = greenClear(q.x + Math.cos(a) * 10.5, q.z + Math.sin(a) * 10.5, 0.5)); return at(c.x, c.z); } const p = greenSpot('pot'); return at(p.x - 1.1, p.z - 1.2); } return null; }
   if (!v('v_nalu')) return null; if (!v('v_drum')) { const f = greenSpot('fire'); const q = greenClear(f.x - 0.6, f.z + 4.9, 0.4); return at(q.x, q.z); } return at(67.9, 31.6); // later she sits by the Spear in the Stump and reads the ground
 }
 
 // ---------- Everybody comes to life when the world is loaded ----------
 
 function greenBuild() {
+  GREEN.naluQ = null; loadMoss(); loadCub();
   gfClear(); GREEN.world = R.world; GREEN.t = 0; for (const k in GREEN_SPOT) delete GREEN_SPOT[k]; Object.assign(GREEN, { C: null, L: null, H: null, M: null, P: null, Q: null, hold: null, props: [], walls: [], hat: null }); G.holdHero = null; drumStop(true);
   LINE.world = R.world; LINE.list.length = 0; LINE.posts = LINE.bank = null; LINE.trail = []; LINE.gap = 0; LINE.event = greenTogether; const p = G.player, v = chapterHas, h = greenHero(), near = i => ({ x: h.x - 2 - i * 1.3, z: h.z + 1.5 + (i % 2) }), over = v('v_queen');
   { const q = greenSpot('cub'); GREEN.cub = gfAdd('cub', q.x, q.z, { hx: q.x, hz: q.z, a: 2.4 }); }
@@ -87,13 +88,13 @@ const greenWalls = on => { for (const c of GREEN.walls) c.r = on ? c.full : -1e4
 
 function stepCub(dt) {
   const q = GREEN.cub; if (chapterHas('v_cub')) return; const C = GREEN.C || (GREEN.C = { k: 0, flee: 0, sniff: 0, seen: 0 }), h = greenHero(), d = Math.hypot(h.x - q.hx, h.z - q.hz), dn = Math.hypot(h.x - q.x, h.z - q.z), v = LINE.heroV, still = G.sneak && v < 0.35 && !G.kart, zap = zapWith();
-  q.look = d < 16 && C.flee <= 0 ? h : null; q.tail = damp(q.tail || 0, C.sniff ? 0.6 : d < 30 ? 1.25 : 0.7, 3, dt); C.bloom = damp(C.bloom || 0, still && d < 14 ? 0.12 + C.k * 0.88 : 0, 4, dt);
+  q.look = d < 16 && C.flee <= 0 ? h : null; q.peeks = !C.sniff && !still && C.k <= 0; q.tail = damp(q.tail || 0, C.sniff ? 0.6 : d < 30 ? 1.25 : 0.7, 3, dt); C.bloom = damp(C.bloom || 0, still && d < 14 ? 0.12 + C.k * 0.88 : 0, 4, dt);
   if (C.flee > 0) { C.flee -= dt; if (C.flee > 7.5) { const a = Math.atan2(q.z - h.z, q.x - h.x); gfWalk(q, q.x + Math.cos(a) * 3, q.z + Math.sin(a) * 3, 6.6, dt); q.low = 0; } else { q.on = Math.hypot(q.x - q.hx, q.z - q.hz) < 0.6 || lineSeen(q.x, q.z) && C.flee > 6; if (!q.on || C.flee < 6.4) { q.x = q.hx; q.z = q.hz; q.act = 'stand'; q.low = 1; } } if (C.flee <= 0) q.on = true; return; }
   const running = v > 3.4 && dn < 6.2 || dn < 1.8 && v > 1.4 && !C.sniff; if (running && !C.sniff) { C.flee = 10; C.k = 0; gfVoice(q, 'shy'); puff(q.x * PX, q.z * PX, '#dfe8d0'); greenSay('V11'); return; }
   if (C.sniff) { // at the boot: it smells it, looks up, and bats the bow
-    C.sniff += dt; q.a = lerpAngle(q.a, gfToHero(q), Math.min(1, dt * 8)); q.low = damp(q.low, C.sniff < 1.5 ? 0.6 : 0, 6, dt); q.nodTo = C.sniff < 1.4 ? 0.7 + Math.sin(C.sniff * 14) * 0.18 : -0.35; q.act = 'stand'; q.v = 0;
-    if (C.sniff > 1.7 && !C.bat) { C.bat = 1; q.paw = 1; gfVoice(q); bowSwing(); } if (C.sniff > 2.5 && C.bat === 1) { C.bat = 2; q.paw = 1; q.hop = 0.34; gfVoice(q, 'glad'); bowSwing(); burst(q.x * PX, q.z * PX, '#fff0b0', 12, 0.8); }
-    if (C.sniff > 3.6) { q.nodTo = 0; q.look = null; C.bloom = 0; lineJoin(q, 0.55); chapterMark('v_cub'); greenSay('V13'); } return;
+    C.sniff += dt; q.a = lerpAngle(q.a, gfToHero(q), Math.min(1, dt * 8)); q.low = damp(q.low, C.sniff < 1.5 ? 0.6 : 0, 6, dt); q.nodTo = C.sniff < 1.4 ? 0.7 + Math.sin(C.sniff * 14) * 0.18 : -0.35; q.act = 'stand'; q.v = 0; if (C.sniff < 1.5 && !q.clip) q.clip = { name: 'sniff' }; else if (C.sniff > 1.6 && q.clip && q.clip.name === 'sniff') q.clip = { name: 'reach', once: true };
+    if (C.sniff > 2.0 && !C.bat) { C.bat = 1; q.paw = 1; gfVoice(q); bowSwing(); } if (C.sniff > 2.8 && C.bat === 1) { C.bat = 2; q.paw = 1; gfVoice(q, 'glad'); bowSwing(); burst(q.x * PX, q.z * PX, '#fff0b0', 12, 0.8); }
+    if (C.sniff > 4.1) { q.clip = null; q.nodTo = 0; q.look = null; C.bloom = 0; lineJoin(q, 0.55); chapterMark('v_cub'); greenSay('V13'); } return;
   }
   if (still && d < 14) { C.k = Math.min(1, C.k + dt / ([4, 6, 9][greenLevel()] * (zap ? 0.5 : 1))); C.wait = (C.wait || 0) + dt; } else { if (C.k > 0.12) { gfVoice(q, 'shy'); C.back = 0.5; } if (v > 0.35 || !G.sneak) C.k = 0; }
   // Nearer in four small runs; between them the head goes up, and down.
@@ -240,7 +241,7 @@ function stepVerdant(dt) {
   const h = greenHero(), t = homeOf('verdant').t; if (LINE.list.length >= 3 && Math.hypot(h.x - t[0], h.z - t[1]) < 11 && !greenPos({ id: 'nalu' })) greenSay('V30');
 }
 function viewVerdant(dt) {
-  lookFx.paper = 1; lookFx.pool = 1; if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t;
+  lookFx.paper = 1; lookFx.pool = 1; GREEN.rich = damp(GREEN.rich || 0, chapterHas('v_queen') || GREEN.Q && GREEN.Q.painted > 2 ? 1 : 0, 0.5, dt); lookFx.rich = GREEN.rich; if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t;
   if (P.flames) { P.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 9 + i * 2) * 0.18 - i * 0.18, 0.8 + Math.sin(t * 11 + i * 3) * 0.25 + (i === 1 ? 0.25 : 0), 1 + Math.cos(t * 8 + i) * 0.18 - i * 0.18); m.rotation.y = t * 2 + i; }); P.fire.material.opacity = 0.5 + Math.sin(t * 13) * 0.08; }
   for (const d of GREEN.drums) { const s = d.userData.skin, k = s.userData.lit = Math.max(0, (s.userData.lit || 0) - dt * 3.4); s.material.emissive.set('#ffb040').multiplyScalar(k * 1.6); s.position.y = s.userData.y0 ?? (s.userData.y0 = s.position.y); s.position.y -= k * 0.02; }
   if (GREEN.hiveMat) { const k = GREEN.hiveK, g = mix(0.42, 1, k); GREEN.hiveMat.color.setRGB(mix(0.5, 1, k), mix(0.66, 1, k), mix(1.5, 1, k)); GREEN.hiveGlow.material.opacity = 0.3 * k; GREEN.honey.forEach((m, i) => { m.visible = k > 0.5; m.scale.y = 1 + Math.sin(t * 0.9 + i) * 0.25; }); }

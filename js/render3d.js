@@ -120,6 +120,7 @@ function freeWorld(world) {
 function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
 
 function buildWorld(planet) {
+  GRASS.uniforms.uBare.value.w = 0; R.camBack = 0;
   if (planet.id !== 'kesh') keshRests();
   if (R.world) {
     R.scene.remove(R.world);
@@ -319,6 +320,7 @@ function updateCamera(dt) {
     dist += f.big * 2.4 + Math.min(1.6, n * 0.25); pitch += f.big * 0.02;
     look.y += f.big * 0.7;
   }
+  if (R.camBack > 0.01) { dist += R.camBack; look.y += R.camBack * 0.42; } // a step back, for something big overhead (js/greenend.js)
   if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
   let flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist;
   look.y += hillAt(p.x / PX, p.y / PX);
