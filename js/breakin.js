@@ -231,7 +231,7 @@ const NIGHT = {
     left() { buddyState().zap = 4; BK.thief = null; bkBare(false); if (BK.spear) BK.spear.visible = false; zapSit('shoulder'); },
   },
   g_night: {
-    now: c => { const N = c.night || {}; return !N.on ? 'Meet Dr. Oren at the model of the Hall' : N.grille ? 'Down to the vault' : inHallNow() || G.player.under ? 'Reach the vault' : ''; }, // what lies behind one is not a task any more
+    now: c => { const N = c.night || {}; return !N.on ? 'Meet Dr. Oren at the model of the Hall' : N.grille ? 'Down to the vault' : inHallNow() || G.player.under ? 'Reach the vault' : N.cup || N.draught ? 'In by the Ice Door. Reach the vault' : ''; }, // what lies behind one is not a task any more
     begin(c) { c.night = c.night || {}; if (!zapHas()) buddyState().zap = 4; BK.lock = 0; GUIDE.want = { speak: false }; if (c.night.on) { nightFalls(c); bkDoorstep(c.night); GUIDE.want = { speak: true }; return; } zapSit('shoulder'); const o = HP.oren; if (!o || Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 3) hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); },
     step: stepNightWay,
     at(c) {
