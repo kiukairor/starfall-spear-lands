@@ -7,19 +7,19 @@ function spokedWheel(r, wide, wood, iron) { // a wooden wheel with an iron tyre
   mesh(cyl(r * 0.17, r * 0.17, wide * 2.1, 10), iron, 0, 0, 0, p).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) mesh(box(wide * 0.5, r * 1.8, wide * 0.55), wood, 0, 0, 0, p).rotation.x = i * Math.PI / 4;
   return packParts(p);
 }
-let SAIL_TEX = null;
-function sailTexture() { // sewn from strips, sun-bleached, with two bands of rust red
-  if (SAIL_TEX) return SAIL_TEX; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'), rnd = seededRandom(7);
-  x.fillStyle = '#efdfba'; x.fillRect(0, 0, 256, 512); for (let i = 0; i < 8; i++) { x.fillStyle = `rgba(${150 + rnd() * 60 | 0},${110 + rnd() * 50 | 0},60,${0.05 + rnd() * 0.09})`; x.fillRect(0, i * 64, 256, 64); }
-  x.fillStyle = '#b8482a'; x.fillRect(0, 300, 256, 54); x.fillRect(0, 384, 256, 22); x.strokeStyle = 'rgba(80,50,20,0.55)'; x.lineWidth = 2; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(0, i * 64); x.lineTo(256, i * 64 + 4); x.stroke(); x.setLineDash([5, 6]); x.beginPath(); x.moveTo(0, i * 64 + 6); x.lineTo(256, i * 64 + 10); x.stroke(); x.setLineDash([]); }
-  x.fillStyle = '#d8c090'; x.fillRect(150, 150, 54, 46); x.strokeRect(150, 150, 54, 46); // one patch
-  const t = SAIL_TEX = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+const SAIL_TEX = {};
+function sailTexture(own = true) { // sewn from strips, sun-bleached, with two bands of rust red
+  if (SAIL_TEX[own]) return SAIL_TEX[own]; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'), rnd = seededRandom(7);
+  x.fillStyle = own ? '#efdfba' : '#4a3a34'; x.fillRect(0, 0, 256, 512); for (let i = 0; i < 8; i++) { x.fillStyle = `rgba(${150 + rnd() * 60 | 0},${110 + rnd() * 50 | 0},60,${0.05 + rnd() * 0.09})`; x.fillRect(0, i * 64, 256, 64); }
+  x.fillStyle = own ? '#b8482a' : '#ff8a1a'; x.fillRect(0, 300, 256, 54); x.fillRect(0, 384, 256, 22); x.strokeStyle = 'rgba(80,50,20,0.55)'; x.lineWidth = 2; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(0, i * 64); x.lineTo(256, i * 64 + 4); x.stroke(); x.setLineDash([5, 6]); x.beginPath(); x.moveTo(0, i * 64 + 6); x.lineTo(256, i * 64 + 10); x.stroke(); x.setLineDash([]); }
+  x.fillStyle = own ? '#d8c090' : '#a85a2a'; x.fillRect(150, 150, 54, 46); if (!own) { x.fillRect(40, 210, 70, 60); x.fillRect(20, 440, 90, 50); } x.strokeRect(150, 150, 54, 46); // one patch
+  const t = SAIL_TEX[own] = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
 }
 // A triangle of cloth between a mast and a boom, a small net of points: belly, flutter and the crack when the wind takes it.
-function sailCloth(w, h) {
+function sailCloth(w, h, own = true) {
   const X = 8, Y = 10, g = new THREE.BufferGeometry(), n = (X + 1) * (Y + 1), P = new Float32Array(n * 3), U = new Float32Array(n * 2), I = []; for (let j = 0; j <= Y; j++) for (let i = 0; i <= X; i++) { U.set([i / X * (1 - j / Y * 0.94), j / Y], (j * (X + 1) + i) * 2); if (i && j) { const a = j * (X + 1) + i; I.push(a - X - 2, a - X - 1, a, a - X - 2, a, a - 1); } }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: sailTexture(), emissive: '#ffffff', emissiveMap: sailTexture(), emissiveIntensity: 0.16, side: THREE.DoubleSide, roughness: 0.92 })); m.castShadow = true; m.frustumCulled = false;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: sailTexture(own), emissive: '#ffffff', emissiveMap: sailTexture(own), emissiveIntensity: 0.16, side: THREE.DoubleSide, roughness: 0.92 })); m.castShadow = true; m.frustumCulled = false;
   m.userData.blow = (t, full, flap) => { for (let j = 0; j <= Y; j++) for (let i = 0; i <= X; i++) { const v = j / Y, u = i / X, half = 1 - v * 0.94, e = Math.sin(Math.PI * Math.min(1, u * 1.08)) * Math.sin(Math.PI * (0.12 + v * 0.8)), fl = Math.sin(t * 17 + u * 6 - v * 4) * 0.035 * flap * u + Math.sin(t * 29 + u * 9 + v * 7) * 0.016 * flap * u; P.set([(full * 0.42 * e + fl) * (0.6 + 0.4 * half), v * h, -u * w * half], (j * (X + 1) + i) * 3); } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); };
   m.userData.blow(0, 1, 1); return m;
 }
@@ -42,8 +42,8 @@ function makeSailBuggy(own = true) {
   const wheels = [], front = []; for (const [x, z, r] of [[0, 1.12, 0.3], [-0.98, -0.72, 0.42], [0.98, -0.72, 0.42]]) { const w = pivot(x, r, z, g); w.add(spokedWheel(r, 0.1, wood, iron)); wheels.push(w); if (!x) front.push(w); }
   for (const s of [-1, 1]) mesh(box(0.035, 0.5, 0.05), bronze, s * 0.1, 0.5, 1.12, g).rotation.x = -0.2;
   // Mast, boom and sail turn together; the wind is always from behind.
-  const rig = pivot(0, 0.8, 0.72, g); mesh(cyl(0.028, 0.045, 3.5, 9), wood, 0, 1.75, 0, rig); mesh(cyl(0.02, 0.03, 1.95, 8), wood, 0, 1.0, -0.95, rig).rotation.x = Math.PI / 2 - 0.05; mesh(sphere(0.05, 10, 8), bronze, 0, 3.52, 0, rig); const cloth = sailCloth(1.8, 2.35); cloth.position.set(0, 1.05, -0.03); rig.add(cloth);
-  const flag = own ? null : null; void flag; rig.rotation.y = 0.85;
+  const rig = pivot(0, 0.8, 0.72, g); mesh(cyl(0.028, 0.045, 3.5, 9), wood, 0, 1.75, 0, rig); mesh(cyl(0.02, 0.03, 1.95, 8), wood, 0, 1.0, -0.95, rig).rotation.x = Math.PI / 2 - 0.05; mesh(sphere(0.05, 10, 8), bronze, 0, 3.52, 0, rig); const cloth = sailCloth(1.8, 2.35, own); cloth.position.set(0, 1.05, -0.03); rig.add(cloth);
+  rig.rotation.y = 0.85;
   let t = 0, full = 0.8; g.userData = { wheels, front, steer: col.userData.turn, seat: { y: 0.06, z: -0.02 }, basket, rig, cloth, move(k, dt) { t += dt * (0.7 + 0.5 * Math.min(2, Math.abs(k.speed) / 400)); const side = k.st * 0.4 + (k.slide || 0) * 0.25; full += ((k.boostT > 0 ? 1.5 : 0.75 + 0.25 * clamp(k.speed / 360, -1, 1)) - full) * Math.min(1, dt * (k.boostT > 0 ? 16 : 3)); rig.rotation.y += (0.85 - side - rig.rotation.y) * Math.min(1, dt * 4); cloth.userData.blow(t, full, k.boostT > 0 ? 1.8 : 1); pots.forEach((o, i) => { o.visible = i < (k.stones ? k.stones.length : 3); }); } };
   return g;
 }
