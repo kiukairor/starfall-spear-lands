@@ -47,10 +47,17 @@ function crowdSpawn(first) {
 function crowdPut(o) { const w = newWalker(o.x, o.z, Object.assign({ mode: 'fixed', um: -1, keep: true }, o)); CROWD.list.push(w); return w; }
 // Queues: people who have been waiting since twelve minutes past four. For a taxi, for a bus. They keep their place.
 const CROWD_QUEUES = [[{ x: 595.6, z: 385 }, 8, -Math.PI / 2, 0.6], // for a taxi: at the far end of the painted bay, under the lamp
-  ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
+  ['stationdoor', 4, 2.2, 1.6], [{ x: 437.2, z: 464.8 }, 5, 5.24, 1.4]]; // for the bus: behind Odile, up along the wall, out of everybody's lane; place, how many, which way the queue runs, how far from the place it starts
+// Room to wait: no wall, and no car's way, over a crossing either. A queue in a lane holds up the whole town.
+const queueRoom = (x, z) => landD(x, z) < -0.7 && laneFar(x, z) > 2.1;
+let laneSegs = null;
+function laneFar(x, z) { // metres to the nearest line that cars follow, up to 9
+  if (!laneSegs) { const N = earthLanes(), S = laneSegs = [], add = P => { for (let i = 0; i + 3 < P.length; i += 2) S.push(P[i], P[i + 1], P[i + 2], P[i + 3]); }; for (const l of N.list) { const P = l.pts, n = P.length; add(P); for (const q of N.nodes[l.to].out) { const o = laneOf(q); if (o.id !== l.twin && o.to !== l.from) add([P[n - 2], P[n - 1], ...crossingCurve(l, o), o.pts[0], o.pts[1]]); } } }
+  let b = 9; const S = laneSegs; for (let i = 0; i < S.length; i += 4) if (Math.abs(S[i] - x) < 40 && Math.abs(S[i + 1] - z) < 40) b = Math.min(b, segDist(x, z, S[i], S[i + 1], S[i + 2], S[i + 3])); return b;
+}
 function crowdQueues() {
   const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = q[0].x ? q[0] : P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;
-    q.on = []; let a = q[2], best = -1; for (let i = 0; i < 12; i++) { const b = q[2] + i * TAU / 12; let n = 0; while (n < q[1] && landD(c.x + Math.cos(b) * (q[3] + n * 0.92), c.z + Math.sin(b) * (q[3] + n * 0.92)) < -0.7) n++; if (n > best) { best = n; a = b; } if (n === q[1]) break; }
+    q.on = []; let a = q[2], best = -1; for (let i = 0; i < 12; i++) { const b = q[2] + i * TAU / 12; let n = 0; while (n < q[1] && queueRoom(c.x + Math.cos(b) * (q[3] + n * 0.92), c.z + Math.sin(b) * (q[3] + n * 0.92))) n++; if (n > best) { best = n; a = b; } if (n === q[1]) break; }
     for (let n = 0; n < Math.min(best, Math.ceil(q[1] * (crowdSize()[0] > 100 ? 1 : 0.7))); n++) { const w = crowdPut({ x: c.x + Math.cos(a) * (q[3] + n * 0.92) + (n % 3 - 1) * 0.09, z: c.z + Math.sin(a) * (q[3] + n * 0.92) + (n % 2 - 0.5) * 0.12, keep: false, a: Math.atan2(-Math.cos(a), -Math.sin(a)) + (n % 3 - 1) * 0.12, L: -1 }); w.um = n % 4 === 3 ? -1 : n * 3 % 7; w.age = -1e9; w.queue = n; w.act2 = queueAct; q.on.push(w); } }
 }
 function queueAct(w, dt) { // now and then one turns half away, to the street or to the wall; nobody at the same time as the next
