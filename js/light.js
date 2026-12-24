@@ -244,9 +244,13 @@ function lightApply() {
 // a thing they turn the first minute into a slide show; here all that is in the world is given to the graphics chip at once, right after building,
 // and the next picture waits until it is through (8 seconds at most; the last picture stays on the screen meanwhile).
 function lightWarm() {
-  if (!LIGHT.on || !R.renderer || !R.scene || !R.camera || !POST.rt) return; const r = R.renderer, gl = r.getContext(), was = r.getRenderTarget(); if (LIGHT.par === undefined) LIGHT.par = gl.getExtension('KHR_parallel_shader_compile') || null;
+  const hall = !LIGHT.on && !!G.planet && G.planet.id === 'glacius'; // the Hall's programs are the longest of the game: there every level makes them side by side
+  if (!LIGHT.on && !hall || !R.renderer || !R.scene || !R.camera || !POST.rt) return;
+  if (hall) { updateEnvironment(true); ENV.sig = ''; ENV.t = -99; } // the size of the picture of the surroundings stands in every program: without it all of them would be made twice. Its colours come with the first picture
+  const r = R.renderer, gl = r.getContext(), was = r.getRenderTarget(); if (LIGHT.par === undefined) LIGHT.par = gl.getExtension('KHR_parallel_shader_compile') || null;
   const check = r.debug.checkShaderErrors; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for each one
-  try { r.setRenderTarget(POST.rt); R.scene.traverse = R.scene.traverseVisible; r.compile(R.scene, R.camera); } catch (e) { console.warn('warm', e); } finally { delete R.scene.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  const wood = hall ? (R.decor || []).flatMap(q => q.ims).filter(o => !o.visible) : []; for (const o of wood) o.visible = true; // trees and rocks are switched on by the first picture
+  try { r.setRenderTarget(POST.rt); R.scene.traverse = R.scene.traverseVisible; r.compile(R.scene, R.camera); } catch (e) { console.warn('warm', e); } finally { delete R.scene.traverse; for (const o of wood) o.visible = false; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
   if (LIGHT.par) LIGHT.until = performance.now() + 8000;
 }
 function lightWaits() {
