@@ -137,7 +137,7 @@ const ENEMY_TYPES = {
   // --- Kesh ---
   sand_scorpion: { name: 'Sand Scorpion', hp: 70, speed: 115, damage: 14, radius: 18, gold: 15, mass: 1.6, aggro: 360, color: '#c8a060', model: { kind: 'crab', color: '#c89a58', size: 1.15 } },
   sand_raider: { name: 'Sand Raider', hp: 65, speed: 150, damage: 10, radius: 15, gold: 14, mass: 1, aggro: 450, color: '#a08060', steals: 'gold', stealAmount: 40, human: true,
-    model: { kind: 'humanoid', skin: '#a87450', shirt: '#a8916e', pants: '#6f5840', hat: 'hood', hatColor: '#988160', mask: true, wear: ['coat', 'belt'], over: '#988160', trim: '#553e2a', weapon: 'sword', accent: '#c99a55' } },
+    model: { kind: 'humanoid', scale: 1.12, bulk: 0.65, skin: '#8a5c40', shirt: '#7d6c54', pants: '#54432f', hat: 'hood', hatColor: '#75644c', mask: true, wear: ['coat', 'belt'], over: '#6f5f49', trim: '#5a2420', weapon: 'sword', accent: '#6b2620' } },
   ruin_guardian: { name: 'Ruin Guardian', hp: 170, speed: 70, damage: 22, radius: 22, gold: 26, mass: 4, aggro: 340, color: '#a09078',
     model: { kind: 'humanoid', golem: true, scale: 1.3, bulk: 1.6, skin: '#a09078', shirt: '#a09078', pants: '#8a7a64', core: '#ffb040', eyes: '#ffb040', glowEyes: true, weapon: 'none' } },
   sun_priest: { name: 'Sun Priest', hp: 70, speed: 80, damage: 9, radius: 15, gold: 18, mass: 1, aggro: 470, color: '#ffd23a', human: true,

@@ -29,7 +29,7 @@ const LOOKS = {
     dusk: '#3d5480', sunDir: [-0.66, 0.10, -0.7], fog: [0.0085, 0.14], fogSun: 0.5, exp: 0.86,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#3f5c94', b: '#0e1c40', ring: '#7f93b4', tilt: [-0.45, 0.86, 0.22] },
     stars: 1.6, band: 0.5, meteors: 0, clouds: 0.46, aurora: 0.8,
-    grade: { lift: [-0.006, 0.0, 0.012], gain: [1.0, 1.0, 1.0], sat: 0.76, con: 1.14 }, landmark: '', shade: [0.55, 0],
+    grade: { lift: [-0.006, 0.0, 0.012], gain: [1.0, 1.0, 1.0], sat: 0.76, con: 1.14 }, landmark: 'wreck', shade: [0.55, 0],
   },
   verdant: {
     day: { top: '#1b5f7c', horizon: '#b4bc94', sun: '#ffe0a0', power: 2.9, fill: 1.0 },
@@ -481,6 +481,24 @@ const LANDMARKS = {
     gold.push(placed(new THREE.SphereGeometry(4.4, 20, 14), 0, 76, 0));
     add(mergeAll(st), mat('#5e4532', { tex: 'stone', rough: 0.95 }), 34, -4, -165, 0, 0.22);
     add(mergeAll(gold), mat('#8a5a2a', { rough: 0.45, metal: true }), 34, -4, -165, 0, 0.22);
+  },
+  // Glacius: a warship of the old war, as long as a street of the city is, that came down on its bow and froze there. One mesh.
+  wreck(add, rnd) {
+    const G0 = [], hull = [[-150, 3], [-138, 10], [-112, 19], [-70, 26], [-20, 28], [22, 27], [38, 25]], P = [], I = [], S = 14;
+    hull.forEach(([x, r], j) => { for (let i = 0; i < S; i++) { const a = i / S * TAU, q = Math.pow(Math.pow(Math.abs(Math.cos(a)), 3) + Math.pow(Math.abs(Math.sin(a)), 3), -1 / 3), torn = j === hull.length - 1 ? (rnd() - 0.35) * 26 : (rnd() - 0.5) * 2; P.push(x + torn, Math.sin(a) * r * q * 0.92 + (rnd() - 0.5) * 1.6, Math.cos(a) * r * q * 0.55 + (rnd() - 0.5) * 1.2); } });
+    for (let j = 0; j + 1 < hull.length; j++) for (let i = 0; i < S; i++) { const p = j * S + i, q = j * S + (i + 1) % S; I.push(p, q, p + S, q, q + S, p + S); }
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count * 2 }, (_, i) => i % 2 ? g.attributes.position.getY(i >> 1) / 22 : g.attributes.position.getX(i >> 1) / 22), 2)); G0.push(g);
+    const box = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => G0.push(placed(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz)), cyl = (a, b, h, x, y, z, rx = 0, ry = 0, rz = 0) => G0.push(placed(new THREE.CylinderGeometry(a, b, h, 9), x, y, z, rx, ry, rz));
+    // The bridge, stepped like a castle, with bare masts; guns that point nowhere.
+    box(62, 9, 20, -34, 28, 0); box(40, 10, 16, -30, 37, 0); box(22, 13, 12, -26, 47, 0, 0, 0, 0.03); box(12, 8, 10, -27, 57, 0, 0, 0, -0.05); for (const [x, h, t] of [[-24, 30, 0.10], [-31, 22, -0.06], [-12, 26, 0.22], [-48, 16, -0.3]]) cyl(0.35, 0.9, h, x, 58 + h * 0.3, 0, 0, 0, t);
+    for (const [x, y, t] of [[-92, 21, 0.12], [-72, 25, 0.05], [4, 29, -0.35]]) { box(13, 6, 13, x, y, 0, 0, 0.2, t); for (const z of [-2.6, 2.6]) cyl(0.9, 1.2, 30, x - 17, y + 2.5, z, 0, 0, Math.PI / 2 + t); }
+    // Behind the break only the bones are left: a keel, ribs, torn plates, and the engine block still hanging on them.
+    box(84, 5, 8, 74, -20, 0, 0, 0, 0.04); box(70, 3.4, 5, 70, 20, 0, 0, 0, -0.05); for (let i = 0; i < 9; i++) if (i !== 5) { const r = 25 - i * 0.9; G0.push(placed(new THREE.TorusGeometry(r, 1.25, 5, 18, TAU * (i % 3 === 1 ? 0.62 : i % 4 === 2 ? 0.8 : 1)), 46 + i * 8, 0, 0, 0, Math.PI / 2, i % 2 ? 0.6 : 2.4, 0.56, 0.92, 1)); }
+    for (let i = 0; i < 9; i++) box(8 + rnd() * 10, 7 + rnd() * 12, 0.9, 44 + rnd() * 64, (rnd() - 0.5) * 34, 12.5 * (i % 2 ? 1 : -1), 0.1, 0, rnd() - 0.5);
+    box(30, 34, 24, 124, 0, 0, 0, 0, -0.03); for (const [y, z] of [[12, 0], [-3, -7], [-3, 7], [-15, 0]]) cyl(5.6, 8.4, 17, 146, y, z, 0, 0, Math.PI / 2); box(26, 40, 2.4, 118, 30, 0, 0, 0, -0.42); box(20, 26, 2.2, 122, -26, 0, 0, 0, 0.4);
+    // The ice that has grown round the bow, and what fell off on the way down.
+    for (let i = 0; i < 16; i++) { const a = rnd() * TAU, h = 26 + rnd() * 46; G0.push(placed(new THREE.CylinderGeometry(1.2 + rnd() * 3, 9 + rnd() * 8, h, 6), -120 + Math.cos(a) * 58, -46 + h * 0.2, Math.sin(a) * 34, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.7 - 0.25)); }
+    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#27303b', 78, 150, null, '#8b9db2'), -150, 40, -118, 0.52, 0.30);
   },
   citadel(add, rnd) {
     const st = [], win = [];

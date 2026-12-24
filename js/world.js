@@ -401,7 +401,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
         if (uRollV > 0.0) { float far = 1.0 - smoothstep(16.0, 48.0, length(vViewPosition)), run = min(1.0, uRollV * 4.0) * far; vec2 q = vec2((vWp.x + uRoll) * 0.16, vWp.z * 5.5); gnd *= 1.0 + 0.62 * run * (blowN(q) * 0.55 + blowN(q * vec2(1.7, 2.9)) * 0.45 - 0.5); } // long smears the way it runs
         gPool = 0.0; if (uWet > 0.01) { // rain: the ground gets darker, and in its hollows water stands
-          #ifndef SHADOWMAP_TYPE_BASIC
+          #ifndef LITE
           float hol = blowN(vWp.xz * 0.31 + 3.0) * 0.62 + blowN(vWp.xz * 1.05) * 0.26 + (1.0 - ga.g) * 0.22; gPool = smoothstep(0.45, 0.8, uWet) * smoothstep(0.52, 0.60, hol) * (0.35 + 0.65 * trail) * (1.0 - smoothstep(0.03, 0.2, vBlend.y));
           #endif
           gnd *= mix(1.0, 0.62, uWet * 0.8) * mix(1.0, 0.45, gPool); }
