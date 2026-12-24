@@ -68,7 +68,7 @@ function buddyTo(mode, x, y) { Object.assign(BD, { mode, x, y, z: 0, vx: 0, vy: 
 function stepBuddy(dt) {
   const st = buddyState(), id = G.planet.id, p = G.player, px = p.x / PX, pz = p.y / PX;
   if (BD.planet !== id || BD.world !== R.world) { BD.world = R.world; BD.mode = ''; BD.planet = id; BD.arrive = 0; BD.hint = 0; BD.dip = 0; }
-  if (G.cine || G.dialogue || G.prologue) return;
+  if (G.cine || G.dialogue || G.prologue || friendsBusy(BD.mode)) return;
   if (id === 'glacius' && st.zap < 4) meetBuddy(st, dt, px, pz);
   if (st.zap === 4 && buddyHere() && !BD.mode) {
     if (id === 'glacius') buddyTo('follow', p.x - 60, p.y + 40);
@@ -78,7 +78,16 @@ function stepBuddy(dt) {
   }
   if (!BD.mode) return;
   if (BD.mode === 'flee') { BD.t += dt; BD.x += BD.vx * dt; BD.y += BD.vy * dt; BD.speed = 300; buddyClip('run'); if (Math.random() < dt * 14) puff(BD.x, BD.y, '#eef6ff', 0.1); if (BD.t > 1.5) { burst(BD.x, BD.y, '#eef6ff', 18, 0.4); BD.mode = ''; } return; }
+  if (BD.mode === 'nap') { napOnDragon(dt, p, st); return; }
+  if (BD.mode === 'follow' && DG.mode === 'sleep' && DG.t > 3 && stepPast('h_lumen') && !G.kart && !(G.combatT > 0) && !(BD.call > 0) && BD.boltT <= 0 && Math.hypot(px - DG.x, pz - DG.z) < 15) { BD.mode = 'nap'; BD.nap = 0; BD.nx = BD.x; BD.ny = BD.y; }
   if (BD.mode === 'follow') followHero(dt, p, st);
+}
+// It has found the warmest bed there is: on the back of the sleeping dragon.
+const napP = new THREE.Vector3();
+function napOnDragon(dt, p, st) {
+  const v = DG.view, b = v && (v.getObjectByName('chest') || v); if (DG.mode !== 'sleep' || !b || G.combatT > 0 || BD.call > 0 || G.kart || dist(p.x, p.y, DG.x * PX, DG.z * PX) > 19 * PX) { BD.mode = 'follow'; BD.z = 0; BD.vx = BD.vy = 0; const s = freeSpot(DG.x * PX + (p.x > DG.x * PX ? 150 : -150), DG.z * PX, 20); if (s) { BD.x = s.x; BD.y = s.y; } mrrp(1); return; }
+  b.getWorldPosition(napP); BD.nap += dt; const k = clamp((BD.nap - 0.2) / 1.1, 0, 1), top = napP.y - hillAt(napP.x, napP.z) + 0.62 * kilnSize(); BD.x = mix(BD.nx, napP.x * PX, k); BD.y = mix(BD.ny, napP.z * PX, k); BD.z = top * k + Math.sin(k * Math.PI) * 1.3; BD.speed = k < 1 ? 300 : 0;
+  if (k < 1) { buddyClip('run'); BD.a = Math.atan2(napP.x * PX - BD.nx, napP.z * PX - BD.ny); } else { buddyClip('sleep'); if (!st.nap && BD.nap > 3) { st.nap = 1; remark(['aria', 'Look. The small one has found the warmest bed on Haven.']); saveGame(); } }
 }
 // Three meetings, and then a friend.
 function meetBuddy(st, dt, px, pz) {

@@ -49,13 +49,14 @@ const LOOKS = {
     stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
     grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
+  // Black rock and fire. The sky is ash with one dull red band low down; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    day: { top: '#1c2130', horizon: '#a8684e', sun: '#ffc8a0', power: 3.1, fill: 0.84 },
-    night: { top: '#0a070c', horizon: '#5e2c28', sun: '#ff9a74', power: 1.4, fill: 0.75 },
-    dusk: '#f0683a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
-    body: { dir: [0.62, 0.5, -0.6], size: 0.1, a: '#5a2a6a', b: '#1a0a2a', ring: '#c04aff', tilt: [0.5, 0.7, 0.5] },
-    stars: 0.5, band: 0.2, meteors: 0.7, clouds: 0.85, aurora: 0, sunSize: 3.2, smoke: 1,
-    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.96], sat: 0.94, con: 1.07 }, landmark: 'volcano', shade: [0.45, 0],
+    day: { top: '#060507', horizon: '#4a1a12', sun: '#c9b6ff', power: 1.35, fill: 0.72 },
+    night: { top: '#060507', horizon: '#4a1a12', sun: '#c9b6ff', power: 1.35, fill: 0.72 },
+    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0105, 0.12], fogSun: 0.5, moonlit: true,
+    body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
+    stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1,
+    grade: { lift: [0.007, 0.002, 0.006], gain: [1.05, 0.98, 0.98], sat: 1.02, con: 1.1 }, landmark: 'volcano', shade: [0.2, 0],
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;

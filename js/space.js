@@ -165,7 +165,14 @@ const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips:
 
 // Which flight is this? The next part of the story, when you head for its world (or have been there before);
 // otherwise a short trip, with a reward you missed carried by a courier.
-function planFlight(to) {
+function planFlight(to) { const plan = flightPlan(to); if (crashDue(to.id) && !plan.last) { plan.doom = true; plan.legs = [...plan.legs.slice(0, -1), DOOM_LEG]; } return plan; }
+// The Gate has seen you coming: the last leg to Pyra does not end on the landing pad (js/crash.js).
+const DOOM_LEG = { k: 'approach', doom: true, text: '', radio: [['aria', 'That light is the Void Gate. It is looking at us.'], ['aria', 'It is pulling. It wants my heart. Hold on to something!'], ['aria', 'Not that! That is the steering!']] };
+function doomLeg(F, dt) { // red lamps, a deep hum, and the light in front bends towards you
+  F.shake = Math.max(F.shake, 0.25 + Math.min(0.75, F.st * 0.08)); if (!F.doomed) { F.doomed = true; $('flight-hud').classList.add('doom'); if (AUDIO.ctx && NATURE.out) { voice('sine', 38, 62, 12, 0.4, 0, 0, 2.5); for (let i = 0; i < 9; i++) { voice('triangle', 523, 523, 0.16, 0.07, i * 1.1, 0, 0.01); voice('triangle', 392, 392, 0.22, 0.07, i * 1.1 + 0.2, 0, 0.01); } } }
+  F.vx += Math.sin(F.st * 5.1) * dt * 26; F.vy += Math.sin(F.st * 3.7) * dt * 22; return F.st > 5 && !radioBusy(F) || F.st > 14;
+}
+function flightPlan(to) {
   if (stepIs('p_ride')) return ridePlan();
   if (lastFlightNow(to)) return { ep: null, title: LAST_FLIGHT.title, legs: lastLegs(), last: true };
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
@@ -174,7 +181,8 @@ function planFlight(to) {
   const tier = clamp(PLANETS.indexOf(to) + 1, 1, 6), ace = log.trips % 3 === 2 ? aceWeapon(tier) : null, legs = [{ k: 'launch', radio: [chat] }];
   if (owed) legs.push({ k: 'foes', n: 2, courier: owed.reward, goal: true, text: `Stop the courier with the ${WEAPONS[owed.reward].name}`, radio: [['aria', `That gold ship is carrying the ${WEAPONS[owed.reward].name}. Finders, keepers.`]], win: [['aria', 'It is ours.']], lose: [['aria', 'The courier got away. It will fly this road again.']] });
   else legs.push({ k: 'foes', n: ace ? 2 : 3, courier: ace, short: true, text: ace ? 'An ace! Shoot it down' : 'Raiders on the road' });
-  legs.push({ k: 'approach' });
+  if (stepIs('to_pyra2') && to.id === 'pyra') { legs[0] = { k: 'launch', radio: [['aria', 'He is flying beside my window. He keeps looking in. I think he is checking on you.']] }; legs.push({ k: 'approach', radio: [['ilse', 'Lumen, is that you? You look new. Voss is still at the Gate. He is waiting.']] }); }
+  else legs.push({ k: 'approach' });
   return { ep: null, owed, title: to.name, legs, sera };
 }
 // A shop weapon you do not have yet, about as strong as the world you are flying to.
@@ -345,6 +353,7 @@ function updateLeg(F, L, dt) {
   if (F.last) return lastLegOver(F, L, dt);
   const late = F.st > legSecs(L);
   if (L.k === 'launch') return F.st > LEG_SECS.launch && (!radioBusy(F) || F.st > 13);
+  if (L.doom) return doomLeg(F, dt);
   if (L.k === 'approach' || L.k === 'quiet') return late;
   if (F.verdict === 'win' && L.choice && !(F.choice && F.choice.over)) {
     if (!F.choice) { F.askT = !radioBusy(F) && !F.loot.length ? (F.askT || 0) + dt : 0; if (F.askT > 2.4) openChoice(F); return false; }

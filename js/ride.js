@@ -150,15 +150,18 @@ function rideEnds(F) { // before the flight throws its things away
 function rideHit(F, x, y) {
   const B = F.beast; if (B.roll > 0) return; B.roll = 1; B.side = x > F.x ? 1 : -1; F.bumpT = 0.8; F.hitT = 0.25; F.shake = Math.max(F.shake, 0.8); sfx('hurt', 0.4); dragonRoar(0.5); flightFx(F, F.x, F.y, 1, '#ffb060', 16, 14, 1.3, 0.5);
 }
+function fireTongues(F, o, d, n) {
+  const f = F.fx; for (let j = 0; j < n; j++) { // tongues that spread and slow down
+    const i = f.i = (f.i + 1) % f.n, s = 95 + Math.random() * 75, w = 9 + Math.random() * 7, hot = Math.random(); f.p.set([o.x, o.y, o.z + 0.5], i * 3); f.v.set([d.x * s + (Math.random() - 0.5) * w * 1.6, d.y * s + (Math.random() - 0.5) * w * 1.6, d.z * s], i * 3); const life = 0.5 + Math.random() * 0.45; f.k.set([life, life, 2.6 + Math.random() * 3.6, 0], i * 4); f.c.set(hot > 0.7 ? [1, 0.82, 0.42] : hot > 0.25 ? [1, 0.45, 0.1] : [0.75, 0.16, 0.03], i * 3);
+  }
+}
 function rideGuns(F, guns, dt) { // fire instead of shots: near, wide, and it does not miss much
   const B = F.beast, on = guns && B.roll < 0.4 && (held(' ') || AIM.fire); B.t += dt; B.roll = Math.max(0, B.roll - dt * 1.15); B.fire = clamp(B.fire + (on ? dt * 6 : -dt * 4), 0, 1);
   if (B.fire > 0.05) { if (DG.clip !== 'flyact') dragonClip('flyact', false, 0.12); } else if (DG.clip !== 'fly') dragonClip('fly', false, 0.35);
   if (!on || B.fire < 0.5) return;
   DG.view.updateMatrixWorld(true); dragonMouth(); const o = rdO.copy(dgP), d = rdD; if (F.lock && posOf(F.lock, d).z < 115) d.sub(o).normalize(); else d.set(F.x + F.vx * 0.35, F.y + F.vy * 0.35, 90).sub(o).normalize(); B.dir = d.clone();
   B.puff -= dt; if (B.puff <= 0) { B.puff = 0.55; if (AUDIO.ctx && NATURE.out) { hiss(0.7, 0.55, 'bandpass', 340, 900, 0, 0, 0.5); hiss(0.7, 0.3, 'lowpass', 120, 420, 0, 0, 0.7); } F.shake = Math.max(F.shake, 0.3); }
-  const f = F.fx; for (let j = 0; j < 9; j++) { // tongues that spread and slow down
-    const i = f.i = (f.i + 1) % f.n, s = 95 + Math.random() * 75, w = 9 + Math.random() * 7, hot = Math.random(); f.p.set([o.x, o.y, o.z + 0.5], i * 3); f.v.set([d.x * s + (Math.random() - 0.5) * w * 1.6, d.y * s + (Math.random() - 0.5) * w * 1.6, d.z * s], i * 3); const life = 0.5 + Math.random() * 0.45; f.k.set([life, life, 2.6 + Math.random() * 3.6, 0], i * 4); f.c.set(hot > 0.7 ? [1, 0.82, 0.42] : hot > 0.25 ? [1, 0.45, 0.1] : [0.75, 0.16, 0.03], i * 3);
-  }
+  fireTongues(F, o, d, 9);
   const burn = (q, n) => { const p = posOf(q, fv[2]), z = p.z - o.z; if (z < 0 || z > 112) return; const k = z / d.z, r = Math.hypot(p.x - o.x - d.x * k, p.y - o.y - d.y * k); if (r < 3.4 + z * 0.085 + (q.r || 2)) flightHit(F, q, n); };
   B.tick = (B.tick || 0) - dt; if (B.tick > 0) return; B.tick = 0.1; for (const e of [...F.foes]) if (!e.flee && e.t > 0) burn(e, 11); for (const r of F.rocks) if (!r.far && r.z < 80) burn(r, 14);
 }
@@ -170,4 +173,28 @@ function viewRide(F, dt) { // his place, his wings and the two flames, every fra
   RID.hero.visible = true; seatRider();
   // A breath of nothing at all; then somebody far away remembers the tune of home.
   if (q) { if (!B.quiet) { B.quiet = 1; stopMusic(); G.hush = true; scoreHush(12); setText($('flight-stats'), ''); } if (B.quiet === 1 && F.st > 10) { B.quiet = 2; G.hush = false; startMusic(); scoreCue('ride', { hold: true }); } if ((B.wing = (B.wing || 0) - dt) < 0 && AUDIO.ctx && NATURE.out) { B.wing = 1.7; hiss(0.9, 0.12, 'lowpass', 240, 90, 0, 0, 0.8); } }
+}
+
+// ---------- From now on he flies beside you ----------
+
+const wingFlies = F => !F.beast && !F.last && !F.road && kilnAge() === 3 && stepPast('h_lumen') && DG.load && DG.view && DG.mix;
+function wingBegins(F) {
+  const v = DG.view; F.wing = { x: 15, y: 3, z: 6, t: 0, wait: 4, foe: null, fire: 0, look: 0, roll: 0 }; F.rel.add(v); for (const j of DG.jets) { F.rel.add(j); j.visible = false; }
+  v.visible = true; v.scale.setScalar(RIDE_K); DG.k = RIDE_K; DG.act = null; DG.clip = ''; dragonClip('fly', false, 0); DG.fire.age(2);
+}
+function wingEnds() { for (const o of [DG.view, ...DG.jets]) if (o) { o.removeFromParent(); R.scene.add(o); } for (const j of DG.jets) j.visible = false; DG.act = null; DG.clip = ''; DG.world = null; }
+function viewWing(F, dt) { // off your left wing; one raider out of every wave is his
+  const W = F.wing, v = DG.view; W.t += dt; W.wait -= dt; const war = F.leg === 'foes' || F.leg === 'escort' || F.leg === 'jammers', quiet = F.leg === 'launch' || F.leg === 'approach', wave = F.stage + ':' + (F.wave || 0);
+  if (!W.foe && war && W.done !== wave && W.wait < 0 && !(F.verdict)) { const l = F.foes.filter(e => !e.flee && !e.rival && !e.ace && e.t > 1).map(e => [e, posOf(e, fv[2]).z]).filter(q => q[1] > 14 && q[1] < 120).sort((a, b) => a[1] - b[1])[0]; if (l) { W.foe = l[0]; W.done = wave; W.at = 0; dragonRoar(0.45); } }
+  let tx = clamp(F.x + 15.5, -44, 44) + Math.sin(W.t * 0.6) * 1.6, ty = F.y + 2.4 + Math.sin(W.t * 0.83) * 1.3, tz = quiet ? 9 : 5; const e = W.foe; let on = false;
+  if (e) {
+    if (e.flee || e.hp <= 0 || !F.foes.includes(e) || (W.at += dt) > 9) { W.foe = null; W.wait = 5; } else {
+      const p = posOf(e, fv[2]); tx = p.x + 3; ty = p.y + 2.5; tz = clamp(p.z - 17, -2, 90); v.updateMatrixWorld(true); dragonMouth(); const o = rdO.copy(dgP), d = rdD.copy(p).sub(o), r = d.length(); d.normalize();
+      if (r < 24 && p.z > o.z) { on = true; W.dir = (W.dir || new THREE.Vector3()).copy(d); fireTongues(F, o, d, 6); if ((W.puff = (W.puff || 0) - dt) < 0) { W.puff = 0.55; if (AUDIO.ctx && NATURE.out) hiss(0.6, 0.3, 'bandpass', 340, 900, 0, 0, 0.5); } if ((W.tick = (W.tick || 0) - dt) < 0) { W.tick = 0.1; flightHit(F, e, e.maxHp ? e.maxHp * 0.16 : 14); } }
+    }
+  } else if (quiet) { tx = F.x + 11; ty = F.y + 1.6 + Math.sin(W.t * 0.8) * 0.8; } // he keeps looking in at the window
+  const k = 1 - Math.exp(-dt * (e ? 2.3 : 1.5)), ox = W.x, oy = W.y; W.x += (tx - W.x) * k; W.y += (ty - W.y) * k; W.z += (tz - W.z) * k; W.fire = clamp(W.fire + (on ? dt * 6 : -dt * 4), 0, 1);
+  const vx = (W.x - ox) / Math.max(dt, 0.004), vy = (W.y - oy) / Math.max(dt, 0.004); v.position.set(W.x, W.y - 0.6, W.z); v.rotation.set(-vy * 0.012, vx * 0.006 - (quiet ? 0.22 : 0), clamp(-vx * 0.02, -0.9, 0.9) + Math.sin(W.t * 0.7) * 0.05); v.scale.setScalar(RIDE_K);
+  const want = W.fire > 0.05 ? 'flyact' : 'fly'; if (DG.clip !== want) dragonClip(want, false, 0.2); DG.pace = 1 + (e ? 0.35 : 0); if (DG.act) DG.act.timeScale = DG.pace; DG.mix.update(dt); DG.fire.update(dt); DG.high.visible = true; DG.low.visible = false;
+  v.updateMatrixWorld(true); for (const j of DG.jets) { j.visible = W.fire > 0.3; if (!j.visible) continue; dragonMouth(); const q = (0.8 + Math.random() * 0.35) * W.fire; j.position.copy(dgP); j.quaternion.setFromUnitVectors(DG_Z, W.dir || dgD); j.scale.set(j.userData.r * RIDE_K * q, j.userData.r * RIDE_K * q, j.userData.l * 1.9 * q); }
 }

@@ -203,7 +203,7 @@ OWN_STEPS.p_match = {
     const p = G.player; if (KN.match || typeof startMatch !== 'function') return; if (Math.hypot(p.x / PX - 88, p.y / PX - 104) > 9.5) return; KN.match = true; const run = R.world;
     startMatch({ x: 88, z: 104, onEnd: () => { if (R.world !== run || !stepIs('p_match')) return; KN.match = false; G.prog.story.flags.helmet = true; completeStep(); } });
   },
-  skip() { if (typeof matchOn === 'function' && matchOn() && typeof skipMatch === 'function') skipMatch(); else completeStep(); },
+  skip() { if (typeof matchSkip !== 'function' || !matchSkip()) completeStep(); },
 };
 
 // Time runs fast near the Gate: he grows with every step you take towards it, and never shrinks.
@@ -222,7 +222,10 @@ OWN_STEPS.p_gate = {
 
 function stepKiln(dt) { // before the friends move
   if (KN.world !== R.world) { KN.world = R.world; KN.say.length = 0; KN.carry = null; KN.zapT = 0; KN.told = 0; KN.match = false; }
-  DG.lure = null; stepRemarks();
+  DG.lure = null; stepRemarks(); if (G.planet.id !== 'pyra' || G.cine || G.dialogue || !kilnChapter()) return;
+  // The way down to the camp: his small cousins lower their heads, and then one who does not.
+  const h = G.prog.kiln || (G.prog.kiln = {}); if (h.bow && h.brute) return; const p = G.player;
+  for (const e of G.enemies) { if (e.dead) continue; const d = dist(e.x, e.y, p.x, p.y); if (!h.bow && e.bow > 0.8 && d < 560) { h.bow = 1; remark(['aria', 'They are bowing. Not to you. To him.']); } if (!h.brute && stepIs('p_camp') && e.type.id === 'syndicate_brute' && d < 620) { h.brute = 1; remark(['aria', 'A big one. Keep moving, and let him do the biting.']); } }
 }
 function viewKiln(dt) {
   viewCoals(dt); viewWreck(dt); if (KN.ledge && KN.ledgeWorld === R.world && !stepIs('p_leap')) KN.ledge.visible = false;

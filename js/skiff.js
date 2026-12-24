@@ -42,11 +42,12 @@ function removeSkiffWall() { for (const c of SK.wall || []) for (const [, list] 
 function parkSkiff(x, z, h) { SK.parked = true; SK.at = { x, z, h }; if (SK.bare) skiffClip('down', true); removeSkiffWall(); SK.wall = [-0.9, 0.9].map(s => ({ x: (x + Math.cos(h) * s) * PX, y: (z + Math.sin(h) * s) * PX, r: 34 })); for (const c of SK.wall) addCollider(c); keepOnLand(G.player); resolveCollision(G.player); hudSkiff(); }
 function leaveSkiff(how) { // how: undefined (E), 'caught'
   const p = G.player, P = skiffPad(), st = skiffState(), k = G.kart, home = dist(p.x, p.y, P.x * PX, P.z * PX) < 260, n = Object.keys(k.got || {}).length, was = SK.chase; G.kart = null; p.dashCd = 0.3; SK.chase = false; SK.flakes = 0; for (const d of SK.drones) d.leave = true;
-  if (how === 'caught') { st.caught = (st.caught || 0) + 1; cloudWhite(1, 0.5); const w = R.world; setTimeout(() => { if (R.world === w && G.running) { const s = freeSpot(P.x * PX + 90, P.z * PX + 60, 20) || { x: P.x * PX + 90, y: P.z * PX + 60 }; p.x = s.x; p.y = s.y; parkSkiff(P.x, P.z, P.h); R.cam.ready = false; brannSays('Thank you for flying with Glacius Security. Mind the step.'); } cloudWhite(0, 0.8); }, 650); saveGame(); return; }
+  if (how === 'caught') { delete st.at; st.caught = (st.caught || 0) + 1; cloudWhite(1, 0.5); const w = R.world; setTimeout(() => { if (R.world === w && G.running) { const s = freeSpot(P.x * PX + 90, P.z * PX + 60, 20) || { x: P.x * PX + 90, y: P.z * PX + 60 }; p.x = s.x; p.y = s.y; parkSkiff(P.x, P.z, P.h); R.cam.ready = false; brannSays('Thank you for flying with Glacius Security. Mind the step.'); } cloudWhite(0, 0.8); }, 650); saveGame(); return; }
   const s = freeSpot(p.x + Math.cos(p.angle + 1.57) * 80, p.y + Math.sin(p.angle + 1.57) * 80, 18); 
   if (home) {
     parkSkiff(P.x, P.z, P.h); if (n >= 5 && !st.own) { st.own = true; G.prog.gold += 500; brannSays('Keep it. The paperwork to take it back is longer than my career.'); banner('The skiff is yours', 'With a second seat, for somebody small'); sfx('level'); scoreCue('victory', { soft: true }); } else brannSays(was || n ? 'Parked straight. I am almost impressed.' : 'You sat in it. Everybody sits in it.');
-  } else { parkSkiff(P.x, P.z, P.h); toast('The skiff beeps twice and drives itself home. It is better at parking than you.', DASH, 5000); }
+    delete st.at;
+  } else { st.at = { x: +(p.x / PX).toFixed(1), z: +(p.y / PX).toFixed(1), h: +k.heading.toFixed(2) }; parkSkiff(st.at.x, st.at.z, st.at.h); toast('"I will wait here. I have nowhere to be."', DASH, 4000); }
   if (s) { p.x = s.x; p.y = s.y; } sfx('ui'); saveGame();
 }
 function takeTicket(i) {
@@ -65,7 +66,7 @@ function makeGuard() {
 function stepSkiff(dt) {
   if (SK.world !== R.world) { SK.world = R.world; SK.pad = null; SK.at = null; SK.wall = null; SK.parked = false; SK.chase = false; SK.flakes = 0; SK.bare = !!(G.prog.skiff && G.prog.skiff.own); SK.clip = ''; for (const d of SK.drones || []) R.scene.remove(d.v); SK.drones = []; for (const t of SK.rings || []) if (t.parent) t.parent.remove(t); SK.rings = null; hudSkiff(); }
   if (!skiffHere()) return; const p = G.player, riding = !!(G.kart && G.kart.skiff), st = skiffState();
-  if (!SK.at) { const P = skiffPad(); parkSkiff(P.x, P.z, P.h); }
+  if (!SK.at) { const P = st.at || skiffPad(); parkSkiff(P.x, P.z, P.h); }
   if (!riding) {
     if (SK.parked && !G.kart && !G.cine && !G.dialogue && SK.view && dist(p.x, p.y, SK.at.x * PX, SK.at.z * PX) < 122 && !(G.combatT > 0) && !G.enemies.some(e => e.storyBoss && !e.dead)) G.nearPlace = { kind: 'odd', text: st.own ? 'take your skiff out' : 'borrow the Captain\'s skiff', use: borrowSkiff };
   } else {

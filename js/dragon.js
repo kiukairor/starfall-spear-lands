@@ -116,7 +116,7 @@ function stepDragon(dt) {
   const p = G.player, px = p.x / PX, pz = p.y / PX;
   if (DG.world !== R.world) { DG.world = R.world; DG.mode = ''; DG.boss = null; DG.bed = null; DG.big = DG.puffing = null; DG.moving = false; endFireLine(); dragonCatchUp(); }
   G.kilnT = Math.max(0, (G.kilnT || 0) - dt); if (G.kilnT > 0 && !G.cine && Math.random() < dt * 22) sparks(p.x + Math.cos(p.angle) * 46 + rand(-14, 14), p.y + Math.sin(p.angle) * 46 + rand(-14, 14), '#ffa03a', 1, 1.2, 0, 0, 0.5);
-  if (!dragonHere() || G.cine && !DG.film || DG.mode === 'match' || DG.film) return;
+  if (!dragonHere() || G.cine && !DG.film || friendsBusy(DG.mode) || DG.film) return;
   DG.t += dt; DG.call = Math.max(0, (DG.call || 0) - dt); const L = DG.line; if (L) { L.t += dt; lineBurns(L); }
   const age = kilnAge();
   if (!DG.mode) { if (age === 3 && kilnSleeps() && !stepIs('p_ride')) { DG.bed = sleepSpot(); dragonTo('sleep', { x: DG.bed[0], z: DG.bed[1], y: 0, a: DG.bed[2] }); } else dragonRests({ x: px - 2, z: pz + 2, y: age === 3 && !stepIs('p_ride') ? 26 : 0 }); }

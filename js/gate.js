@@ -106,6 +106,11 @@ function buildGate(planet) {
   const orbit = []; for (let i = 0; i < 46; i++) orbit.push({ a: rnd() * TAU, r: GATE.r + 11 + rnd() * rnd() * 34, z: (rnd() - 0.4) * 26, s: 0.5 + rnd() * rnd() * 2.6, w: (0.012 + rnd() * 0.03), q: new THREE.Quaternion().random() });
   // Every crack you opened anywhere is a thin line of light in this sky, and all of them end here.
   const sky = new THREE.Mesh(track(new THREE.BufferGeometry()), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 1 } }, vertexShader: 'attribute vec2 e; varying vec2 vE; void main() { vE = e; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float T, k; varying vec2 vE; ' + HZ_NOISE + ' void main() { float s = abs(vE.y - 0.5) * 2.0, l = pow(1.0 - s, 2.5) * smoothstep(0.0, 0.25, vE.x) * smoothstep(1.0, 0.8, vE.x); gl_FragColor = vec4(mix(vec3(1.0, 0.7, 0.78), vec3(0.7, 1.0, 0.9), n2(vec2(vE.x * 5.0 - T * 0.4, 3.0))) * l * (0.5 + 0.8 * n2(vec2(vE.x * 22.0 + T * 1.5, 1.0))) * k, 1.0); }' })); sky.frustumCulled = false; sky.renderOrder = -3; R.world.add(sky);
+  // One thin standing line of light, seen from everywhere on Pyra: that is where you have to go. It turns to face you and never gets thinner than a thread.
+  const beam = GV.beam = new THREE.Mesh(track(new THREE.PlaneGeometry(1, 1, 1, 24).translate(0, 0.5, 0)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 1 } },
+    vertexShader: 'varying vec2 vQ; varying float vN; void main() { vec3 b = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec2 d = normalize(cameraPosition.xz - b.xz + vec2(0.001)); float far = length(cameraPosition.xz - b.xz); vN = smoothstep(26.0, 70.0, far); vQ = vec2(position.x * 2.0, position.y); vec3 p = b + vec3(d.y, 0.0, -d.x) * position.x * (9.0 + far * 0.03) + vec3(0.0, position.y * 330.0, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'uniform float T, k; varying vec2 vQ; varying float vN; void main() { float x = abs(vQ.x), y = vQ.y, f = 0.86 + 0.14 * sin(T * 1.9 + y * 30.0) * sin(T * 0.7 - y * 11.0), core = smoothstep(0.055, 0.012, x), halo = exp(-x * 7.0) * 0.30 + exp(-x * 2.6) * 0.07 * (1.0 - x); gl_FragColor = vec4((vec3(1.0, 0.95, 1.0) * core * 1.5 + vec3(0.62, 0.36, 1.0) * halo) * f * k * vN * smoothstep(1.0, 0.45, y), 1.0); }' }));
+  beam.position.set(GATE.x, GATE.y - 2, GATE.z); beam.frustumCulled = false; beam.renderOrder = 3; beam.userData.landmark = true; R.world.add(beam);
   GV.stones = ws; Object.assign(GV, { world: R.world, g, rocks, orbit, lines, sky, lineN: -1, open: 0.06, heat: 1, lit: 0 });
 }
 // The carved models arrive a moment after the game starts. If you already stand in front of the plain ones, change them now.
@@ -139,7 +144,7 @@ function viewGate(dt) {
   if (GV.world !== R.world || !GV.g) return;
   const [o, h, l, c] = gateMood(), k = Math.min(1, dt * 0.9);
   GV.open += (o - GV.open) * k; GV.heat += (h - GV.heat) * k; GV.calm = (GV.calm || 0) + ((c || 0) - (GV.calm || 0)) * k; GV.lit += clamp(l - GV.lit, -dt * 1.5, dt * 2.5); GV.shine = Math.max(0, (GV.shine || 0) - dt * 0.8);
-  setGate(GV.g, GV.open, GV.heat, GV.lit, GV.calm, GV.shine); gateLines();
+  setGate(GV.g, GV.open, GV.heat, GV.lit, GV.calm, GV.shine); gateLines(); if (GV.beam) { GV.beam.material.uniforms.k.value += ((stepPast('voss') ? 0 : 1) - GV.beam.material.uniforms.k.value) * Math.min(1, dt * 0.6); GV.beam.visible = GV.beam.material.uniforms.k.value > 0.01; }
   GV.lines.material = neon(GV.heat > 0.5 ? '#ff3a5a' : GV.lit > 0 ? '#ffd9a0' : '#7a5a4a');
   GV.orbit.forEach((q, i) => { q.a += q.w * dt * (0.4 + GV.open * 4); const y = GATE.y + Math.sin(q.a) * q.r; GV.rocks.setMatrixAt(i, sm1.compose(TK.a.set(GATE.x + Math.cos(q.a) * q.r, Math.max(-14, y), GATE.z + q.z), q.q, TK.b.setScalar(y < -4 ? 0 : q.s))); }); GV.rocks.instanceMatrix.needsUpdate = true;
 }

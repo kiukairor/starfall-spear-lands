@@ -689,7 +689,7 @@ function syncKart(u) {
   R.heroLeans = true;
   if (k.skiff) { syncSkiff(u); return; }
   if (!R.kart) {
-    R.kart = makeKartModel(kartPaint() || G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c');
+    R.kart = makeCar(true);
     R.kart.rotation.order = 'YXZ'; R.scene.add(R.kart);
   }
   R.kart.visible = true;
@@ -819,7 +819,7 @@ function syncEntities() {
       v.scale.setScalar(1); v.position.y = -e.sink * v.userData.height * 1.25;
       if (R.dt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
     }
-    poseEnemy(e, v);
+    poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
     if (timeFrozen()) { /* everything stands still */ }
     else if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else if (v.userData.kind === 'sculpt') {
@@ -1029,7 +1029,7 @@ function syncOutposts() {
 
   if (!R.garage) {
     R.garage = makeGarage();
-    R.garageKart = makeKartModel(kartPaint() || '#c8402c');
+    R.garageKart = makeCar();
     R.garageKart.traverse(o => { o.castShadow = o.isMesh; }); packTown(R.garageKart); R.garage.add(R.garageKart);
     R.world.add(R.garage);
     const gp = garagePos();

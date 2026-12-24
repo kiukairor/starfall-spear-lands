@@ -316,6 +316,11 @@ const NPC_LINES = [
   { who: 'zara', when: () => crackWidth('kesh') > 0, line: [['zara', 'Where did I get it? When, dear. The question is always when.']] },
   { who: 'zara', when: () => stepPast('k_wyrm'), line: [['zara', 'Everybody in this sector buys from me. Nobody ever asks why my prices are the same in every century.']] },
   { who: 'dex', when: () => storyOver(), line: [['dex', 'I heard the dragon sleeps by your ship now. Nobody will steal the ship, then. Good thinking, soldier.']] },
+  { who: 'ilse', when: () => kilnAge() > 0 && stepPast('p_camp') && stepIs('p_match'), line: [['ilse', 'He ate a helmet, two spoons and a flag. The flag was the enemy\'s. Good dragon.']] },
+  { who: 'dex', when: () => stepPast('p_match') && !stepPast('p_gate'), line: [['dex', 'You beat the Cinders? Nobody beats the Cinders. They are painting your face on a rock.']] },
+  { who: 'dex', when: () => stepPast('to_pyra2'), line: [['dex', 'The imps want a rematch. They have started training. It is terrible to watch.']] },
+  { who: 'ilse', when: () => stepIs('voss'), line: [['ilse', 'They are all at the Gate. Go. We are right behind your dragon. A long way behind.']] },
+  { who: 'tobi', when: () => stepPast('h_lumen'), line: [['tobi', 'There was a pot lid in her hull when we first found her. Who mends a starship with a pot lid? ... I just did.']] },
 ];
 function oddTalk(id) {
   const a = anomState(G.prog); const i = NPC_LINES.findIndex((q, j) => q.who === id && !a.said['npc' + j] && q.when()); if (i < 0) return false;

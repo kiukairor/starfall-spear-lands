@@ -150,7 +150,7 @@ makeGarage = function () { const g = new THREE.Group(); g.add(sculptedProp('shed
     verdant: { ground: '#33682e', ground2: '#3f7836', fog: '#a0d0a0', kind: 'grass', grass: { base: '#1e5222', tip: '#5aa040', density: 0.8 }, decor: { palm: 3, fern: 6, bush: 4, flower: 3, neon_lamp: 1, hex_crate: 1 }, weather: 'leaves' },
     kesh: { ground: '#d8c07a', ground2: '#e4cc88', fog: '#f0e0b0', kind: 'sand', decor: { tent: 3, cactus: 3, barrel: 2, rock: 2, neon_lamp: 1, hex_crate: 1 }, weather: 'sand' },
     nocturne: { ground: '#45434a', ground2: '#393640', fog: '#4a4a6a', kind: 'rock', grass: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 }, decor: { deadtree: 4, neon_lamp: 4, fence: 2, rock: 2, tombstone: 1 }, weather: 'void' },
-    pyra: { ground: '#43322c', ground2: '#523c36', fog: '#6a3a2a', kind: 'rock', decor: { rock: 4, barrier: 4, hex_crate: 3, barrel: 2, neon_lamp: 1 }, weather: 'embers' },
+    pyra: { ground: '#262124', ground2: '#30292a', fog: '#4a2018', kind: 'rock', decor: { rock: 4, barrier: 4, hex_crate: 3, barrel: 2, neon_lamp: 1 }, weather: 'embers' },
   };
   for (const id in O) {
     const t = 'outpost_' + id, o = O[id];

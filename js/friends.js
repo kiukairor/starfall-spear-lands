@@ -11,9 +11,10 @@ const FRIEND = {
 };
 const FRIEND_FAR = 12 * PX, HOLD_AT = 0.1; // no friend takes a boss below a tenth: that part is yours
 const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order: null, foe: null, foeT: -9, aim: {}, said: 0, ring: 0, ringCd: 0, fight: null };
+const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves
 const unarmed = () => !!G.prog && !!G.prog.story.flags.unarmed;
 const zapWith = () => BD.mode === 'follow' && buddyHere(); // running beside you now
-const kilnWith = () => !!DG.mode && DG.mode !== 'match' && DG.mode !== 'nest' && !DG.film && kilnAge() > 0 && dragonHere();
+const kilnWith = () => !!DG.mode && !friendsBusy(DG.mode) && DG.mode !== 'nest' && !DG.film && kilnAge() > 0 && dragonHere();
 const zapLevel = () => { const b = buddyState(); return (b.wins || 0) >= 40 && (b.bosses || 0) >= 1 ? 3 : (b.wins || 0) >= 15 ? 2 : 1; };
 const kilnRest = () => { const n = buddyState().helps || 0; return n >= 30 ? 20 : n >= 10 ? 25 : FRIEND.kiln.rest; };
 const isBoss = e => !!(e.type.boss || e.storyBoss);
@@ -108,7 +109,7 @@ function whistleTarget() { // what you look at: the enemy nearest to the middle 
 function whistleTune(e) { if (!AUDIO.ctx || !NATURE.out) return; const f = e ? [1500, 2500] : [2300, 1650]; voice('sine', f[0], f[1], 0.16, 0.13, 0, 0, 0.01); voice('sine', f[1], f[1] * 1.06, 0.2, 0.11, 0.17, 0, 0.01); hiss(0.3, 0.03, 'highpass', 4000, 5200, 0, 0, 1); }
 let whistleAt = -9;
 function whistle(click) { // X. click: the left button or Space of a hero without weapons
-  if (typeof matchOn === 'function' && matchOn()) { matchWhistle(); return; }
+  if (typeof matchAsk === 'function' && matchAsk()) return; if (typeof matchOn === 'function' && matchOn()) { matchWhistle(); return; }
   if (!G.player || G.cine || G.dialogue || G.kart || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
   whistleAt = performance.now() / 1000; const Z = zapWith(), D = kilnWith(), p = G.player;
   if (!Z && !D) { if (unarmed()) emptyHand(); else toast('Nobody hears you. Not yet.', '#fff', 3000, true); return; }

@@ -229,10 +229,10 @@ function startFlight(to, onArrive) {
     plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 3.4, line: null, age: 0, n: 0, text: '' } });
   G.flight = F; HILL.fill(0); // no hills up here; landing on a world brings its own
   $('flight-log').classList.add('hidden'); $('flight-radio').classList.remove('on'); $('flight-prize').classList.add('hidden');
-  if (plan.ride) rideBegins(F);
+  if (plan.ride) rideBegins(F); else if (wingFlies(F)) wingBegins(F);
   if (plan.sera) spawnAllies(F, 1, true); // she keeps her word
   AIM.fire = false;
-  $('flight-hud').classList.remove('last'); $('flight-hud').classList.toggle('ride', !!plan.ride); if (plan.last) openLastFlight(F);
+  $('flight-hud').classList.remove('last', 'doom'); $('flight-hud').classList.toggle('ride', !!plan.ride); if (plan.last) openLastFlight(F);
   hideScreen('hud'); G.hush = true; stopMusic(); // above the clouds: a breath of silence first
   setText($('flight-to'), plan.ep ? `Space chapter ${SPACE_STORY.indexOf(plan.ep) + 1} · ${plan.title}` : to.name);
   showScreen('flight-hud');
@@ -288,7 +288,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true; if (F.beast) rideEnds(F); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
+  F.done = true; if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -425,7 +425,7 @@ function updateFlight(dt) {
   }
 
   if (!F.last) updateDogfight(F, dt, leg);
-  updateSpace(F, dt); if (F.beast) viewRide(F, dt);
+  updateSpace(F, dt); if (F.beast) viewRide(F, dt); else if (F.wing) viewWing(F, dt);
   if (F.last) stepLastFlight(F, dt);
 
   // Fire and debris.

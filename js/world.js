@@ -401,7 +401,7 @@ function terrainMaterial(kind, rockCol, roof = false) {
   return m;
 }
 const ROCK_GREY = { glacius: 0.94, kesh: 0.55, nocturne: 0.7, pyra: 0.85 }; // how much of the moss in the photo is taken out
-const ROCK_COL = { haven: '#a89a86', glacius: '#8fa9c4', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#66544e' };
+const ROCK_COL = { haven: '#a89a86', glacius: '#8fa9c4', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#38323a' };
 
 // The settlement shares the ground of this neighbour.
 const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);
@@ -604,7 +604,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#8a746c' };
+const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#4a444c' };
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
 function buildDecor() {
@@ -806,7 +806,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewKiln(R.dt || 0); viewRider(); viewChair(); viewPrismGate(); viewSkiff(R.dt || 0);
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewKiln(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewPrismGate(); viewSkiff(R.dt || 0);
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass) {

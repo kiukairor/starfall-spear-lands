@@ -241,9 +241,9 @@ const THEMES = {
   graveyard: { ground: '#4a4a48', ground2: '#3e3e3a', fog: '#4a4a6a', decor: { tombstone: 7, deadtree: 4, skull: 2, fence: 2 }, weather: 'void' },
   hollow: { ground: '#3a3444', ground2: '#2e2a38', fog: '#3a3058', decor: { deadtree: 6, void_spire: 2, rock: 2, mushroom_small: 3, crystal: 2 }, weather: 'void' },
   citadel: { ground: '#4a4a52', ground2: '#3e3e46', fog: '#3a3a5a', decor: { tower: 2, banner: 3, pillar: 3, void_spire: 2, rock: 2 }, weather: 'void' },
-  volcano: { ground: '#3d3533', ground2: '#4d4240', fog: '#6a3a2a', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
-  dragon: { ground: '#574844', ground2: '#483b38', fog: '#8a4a3a', decor: { lava: 3, rock: 4, skull: 3, crystal: 1, pillar: 1 }, weather: 'embers' },
-  voidgate: { ground: '#2a2230', ground2: '#342a3a', fog: '#4a2a4a', decor: { void_spire: 5, pillar: 3, lava: 2, rune_stone: 2 }, weather: 'ash' },
+  volcano: { ground: '#201d20', ground2: '#2b2628', fog: '#4a2018', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
+  dragon: { ground: '#2a2527', ground2: '#1f1c1f', fog: '#4c2219', decor: { lava: 3, rock: 4, skull: 3, crystal: 1, pillar: 1 }, weather: 'embers' },
+  voidgate: { ground: '#1d1a22', ground2: '#26212c', fog: '#36204a', decor: { void_spire: 5, pillar: 3, lava: 2, rune_stone: 2 }, weather: 'ash' },
 };
 
 // Each planet is its own map: a grid of sectors. The outpost sector holds your ship, NPCs and an armory.
@@ -259,7 +259,7 @@ const PLANETS = [
     sky: { top: '#d89a5a', night: '#140a10', bodies: [{ color: '#fff0b0', size: 10, dir: [0.3, 0.5, -0.8] }, { color: '#ff9a6a', size: 5, dir: [-0.6, 0.35, -0.7] }] } },
   { id: 'nocturne', name: 'Nocturne', desc: 'One evening that never ended. Everybody is still waiting for midnight.', color: '#8a6ad8', cols: 2, rows: 2, outpost: 'nocturne_refuge', alwaysNight: true,
     sky: { top: '#0a0618', night: '#0a0618', bodies: [{ color: '#c0b0ff', size: 14, dir: [0.4, 0.45, -0.8], ring: '#8a6ad8' }, { color: '#ff8aa8', size: 4, dir: [-0.6, 0.5, -0.6] }] } },
-  { id: 'pyra', name: 'Pyra', desc: 'The world as it was on the day it was made. Every age has sent somebody to fight here.', color: '#ff6a3a', cols: 2, rows: 2, outpost: 'pyra_base',
+  { id: 'pyra', name: 'Pyra', desc: 'The world as it was on the day it was made. Every age has sent somebody to fight here.', color: '#ff6a3a', cols: 2, rows: 2, outpost: 'pyra_base', alwaysNight: true, noDay: 'No day, no night',
     sky: { top: '#5a1a1a', night: '#100406', bodies: [{ color: '#ff4a2a', size: 22, dir: [-0.3, 0.25, -0.9] }, { color: '#2a0a3a', size: 8, dir: [0.6, 0.6, -0.5], ring: '#c04aff' }] } },
 ];
 
@@ -313,11 +313,11 @@ const ZONES = [
   // Pyra
   { id: 'pyra_base', planet: 'pyra', name: 'Forward Base', col: 0, row: 1, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
     shop: { name: 'Forward Armory', weapons: ['magma_cleaver', 'plasma_launcher'], upgrades: true } },
-  { id: 'ember_wastes', planet: 'pyra', name: 'Ember Wastes', col: 1, row: 1, tier: 6, theme: 'volcano', enemies: ['imp', 'magma_brute', 'mech_walker'], night: ['vampire', 'werewolf'],
+  { id: 'ember_wastes', planet: 'pyra', name: 'Ember Wastes', col: 1, row: 1, tier: 6, theme: 'volcano', enemies: ['imp', 'magma_brute', 'mech_walker'], night: [],
     shop: { name: 'War Forge', weapons: ['magma_cleaver'] } },
-  { id: 'dragon_spire', planet: 'pyra', name: 'Dragon Spire', col: 0, row: 0, tier: 6, theme: 'dragon', enemies: ['dragonling', 'imp', 'syndicate_brute'], night: ['vampire', 'void_cultist'],
+  { id: 'dragon_spire', planet: 'pyra', name: 'Dragon Spire', col: 0, row: 0, tier: 6, theme: 'dragon', enemies: ['dragonling', 'imp', 'syndicate_brute'], night: [],
     shop: { name: 'Dragon Forge', weapons: ['void_spear'] } },
-  { id: 'void_gate', planet: 'pyra', name: 'The Void Gate', col: 1, row: 0, tier: 6, theme: 'voidgate', enemies: ['syndicate_elite', 'mech_walker', 'void_cultist'], night: ['vampire', 'void_cultist'],
+  { id: 'void_gate', planet: 'pyra', name: 'The Void Gate', col: 1, row: 0, tier: 6, theme: 'voidgate', enemies: ['syndicate_elite', 'mech_walker', 'void_cultist'], night: [],
     shop: { name: 'Ancient Cache', weapons: ['star_cannon'] } },
 ];
 

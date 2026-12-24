@@ -27,9 +27,8 @@ function startKart(duration = Infinity, fromGarage = false, quiet = false) {
 function exitKart(reason) {
   if (G.kart && G.kart.skiff) { leaveSkiff(); return; }
   const p = G.player;
-  burst(p.x, p.y, '#ff4adf', 16, 0.5);
-  if (reason === 'time') toast('🏎️ The kart ran out of power', '#ff8ae8');
-  G.kart = null;
+  if (reason === 'time') { burst(p.x, p.y, '#ff4adf', 16, 0.5); toast('🏎️ The kart ran out of power', '#ff8ae8'); } else if (G.kart && G.kart.t === Infinity) parkCar(); else burst(p.x, p.y, '#ff4adf', 16, 0.5);
+  G.kart = null; delete G.prog.driving;
   p.dashCd = 0.3;
   sfx('ui');
 }
@@ -88,12 +87,8 @@ function updateKart(dt) {
   p.kbx *= Math.pow(0.001, dt); p.kby *= Math.pow(0.001, dt);
   const tx = p.x, ty = p.y;
   resolveCollision(p);
-  if (dist(tx, ty, p.x, p.y) > 0.5 && Math.abs(k.speed) > 150) {
-    k.speed *= 0.45;
-    burst(p.x, p.y, '#ffd27a', 8, 0.4);
-    shakeCamera(6);
-    sfx('hit', 0.6);
-  }
+  k.touchT = (k.touchT || 0) - dt; const push = dist(tx, ty, p.x, p.y);
+  if (push > 0.5) { carHits(k, p, (p.x - tx) / push, (p.y - ty) / push, dt); if (!G.kart) return; } // js/cars.js
   k.wheel += dist(ox, oy, p.x, p.y) / 14;
   if (k.boostT > 0 && Math.random() < 0.7) puff(p.x - Math.cos(k.heading) * 34, p.y - Math.sin(k.heading) * 34, '#ff8a2a', 0.35);
 

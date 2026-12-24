@@ -215,7 +215,7 @@ function nightAmount() {
 const isNight = () => nightAmount() >= 0.5;
 
 function clockLabel() {
-  if (G.planet.alwaysNight) return 'Eternal night';
+  if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
   const c = G.clock % DAY_CYCLE.length;
   if (c < DAY_CYCLE.duskStart) return `Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
@@ -788,7 +788,7 @@ function updatePlayer(dt) {
   p.atkCd -= dt;
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
-  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!(G.dialogueGrace > 0)) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
+  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
   else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
@@ -1209,7 +1209,8 @@ function updateEnemy(e, dt) {
   e.atkAnim -= dt;
   e.wanderT -= dt;
   if (e.spawnT > 0) { e.spawnT -= dt; return; }
-  if (t.id === 'dragonling' && dragonCalms(e)) { e.aware = false; e.windT = 0; e.angle = Math.atan2(DG.z * PX - e.y, DG.x * PX - e.x); return; } // family
+  e.bow = Math.max(0, (e.bow || 0) - dt * 1.5);
+  if (t.id === 'dragonling' && dragonCalms(e)) { e.aware = false; e.windT = 0; e.bow = Math.min(1, e.bow + dt * 3.2); e.angle = Math.atan2(DG.z * PX - e.y, DG.x * PX - e.x); return; } // family
 
   if (e.burnT > 0) {
     e.burnT -= dt;
@@ -1699,7 +1700,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepSkiff(dt); stepPrismGate();
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

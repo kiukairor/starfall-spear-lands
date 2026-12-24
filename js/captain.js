@@ -52,7 +52,7 @@ function captainSettle() {
     if (G.flight) { const F = G.flight; F.onArrive = () => { G.warping = false; }; if (F.road) endPrism(true); else { if (F.last) scoreClock(0); arriveFlight(true); } }
     else if (G.cine) endCine(); else { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); }
   }
-  G.warping = false; G.prologue = null; G.hush = false; G.firstMorning = false; G.clearNight = 0; G.landT = 0; G.trial = null; R.shipFall = 0; R.handsFree = false; R.ariaAt = null; R.heroNod = 0;
+  G.warping = false; G.prologue = null; G.hush = false; G.firstMorning = false; G.clearNight = 0; G.landT = 0; G.trial = null; R.shipFall = 0; R.handsFree = false; R.ariaAt = null; R.heroNod = 0; R.heroHide = false; R.camera.up.set(0, 1, 0); R.camera.rotation.order = 'XYZ'; DG.film = false; HC.film = false; KN.say.length = 0;
   scoreRelease(); scoreClock(1); cloudWhite(0, 0.8); nightfall(0); Voice.stop(); document.body.classList.remove('on-white', 'cine', 'bigmap'); MAPV.big = false; hideScreen('modal-screen'); hideScreen('pause-screen'); hideScreen('flight-hud'); hideScreen('dialogue');
 }
 // Open ground about d pixels from a point, in sight of it; and turn to face it.
@@ -63,7 +63,7 @@ function captainStand(x, y, d) {
   }
   const p = G.player; if (best) { p.x = best[0]; p.y = best[1]; } p.angle = R.cam.yaw = Math.atan2(y - p.y, x - p.x); LOOK.tilt = -0.08; R.cam.ready = false; G.currentZone = zoneAt(p.x, p.y);
 }
-const CAPTAIN_NEAR = { talk: 210, reach: 420, boss: 640, kill: 520, collect: 520, activate: 260, ship: 240, travel: 200 };
+const CAPTAIN_NEAR = { talk: 210, reach: 420, boss: 640, kill: 520, collect: 520, activate: 260, ship: 240, travel: 200, own: 150 };
 function captainFace() { const t = questTarget(); if (t) captainStand(t.x, t.y, CAPTAIN_NEAR[currentStep().type] || 260); }
 
 // place: { step, planet?, set?(prog), film?() }. Without a film the step begins the way it does in the game.
@@ -91,8 +91,11 @@ const CAPTAIN_FILMS = [
   ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_lab, film: () => { captainAt(CITY.x, CITY.z, 6); calendarScene(anomState(G.prog)); } })],
   ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_pylons, set: g => { g.buddy.zap = 3; g.equipped = 'scrap_spear'; }, film: () => { startStep(STEP_AT.g_pylons); captainAt(BUDDY_AT[3][0], BUDDY_AT[3][1], 9); } })],
   ['Glacius: the lake wakes up', () => captainGo({ step: STEP_AT.g_pylons, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
-  ['Pyra: the egg opens', () => captainGo({ step: STEP.voss - 1, film: () => { G.prog.story.points = [0]; dragonSeal(1, () => {}); } })],
-  ['Pyra: the dragon is grown', () => captainGo({ step: STEP.voss - 1, set: g => { g.buddy.kiln = 2; }, film: () => { G.prog.story.points = [0, 1, 2]; dragonSeal(3, completeStep); } })],
+  ['Pyra: the crash, and the egg opens', () => captainFlight('pyra')],
+  ['Pyra: the leap from the Dragon\'s Chair', () => captainGo({ step: STEP_AT.p_leap })],
+  ['Pyra: he grows with every step to the Gate', () => captainGo({ step: STEP_AT.p_gate })],
+  ['Pyra: you ride home', () => captainGo({ step: STEP_AT.p_ride })],
+  ['Haven: the night they build your ship', () => captainGo({ step: STEP_AT.h_lumen, film: () => { startStep(STEP_AT.h_lumen); const s = shipPos(); captainStand(s.x, s.y, 260); setTimeout(() => { if (stepIs('h_lumen') && captainOn() && !G.cine) { const o = ownStep(); if (o.talk) o.talk('tobi'); } }, 400); } })],
   ['Pyra: the Void Gate', () => captainGo({ step: STEP.voss, film: () => { captainAt(PED.x, PED.z, 8); gateReveal(); } })],
 ];
 const CAPTAIN_END = [
@@ -157,7 +160,8 @@ function captainSkip() {
   if (step.type === 'travel') { travelTo(step.planet); return; }
   if (at && at !== G.planet.id) { captainGo({ step: st.step }); return; }
   if (step.type === 'boss') { const b = G.enemies.find(e => e.storyBoss && !e.dead); if (b) killEnemy(b); else { G.bossCd = 2; completeStep(); } return; }
-  if (step.type === 'activate') { G.charge = null; st.points = step.points.map((_, i) => i); if (step.zone === 'dragon_spire') dragonSeal(3, completeStep); else if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); return; }
+  if (step.type === 'own') { const o = ownStep(); if (o && o.skip) o.skip(); else completeStep(); return; }
+  if (step.type === 'activate') { G.charge = null; st.points = step.points.map((_, i) => i); if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); return; }
   if (step.count) st.count = step.count; completeStep();
 }
 function captainKey(k) { // true: this key was for the captain
