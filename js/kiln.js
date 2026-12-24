@@ -25,11 +25,12 @@ function remark(...lines) { for (const l of lines) KN.say.push(l); }
 const remarksBusy = () => KN.say.length > 0 || G.time < KN.sayT || !!Voice.now;
 function stepRemarks() {
   if (!KN.say.length || G.time < KN.sayT || Voice.now || G.cine || G.dialogue || G.flight || GUIDE.want) return;
-  const [who, text] = KN.say.shift(); oddSay(who, text); KN.sayT = G.time + 1.2 + (Voice.now ? 0 : text.length * 0.05);
+  const [who, text] = KN.say.shift(); oddSay(who, text); KN.sayT = G.time + 1.2 + (Voice.now ? 0 : Voice.slow(text));
 }
 function filmSay(who, text) {
   const c = $('cine-cap'), n = CHARACTERS[who]; c.classList.remove('show', 'big'); void c.offsetWidth; c.innerHTML = ''; const b = document.createElement('i'); b.style.color = n.color; b.textContent = n.name + ': '; const s = document.createElement('span'); s.append(b, fillName(text)); c.appendChild(s); c.classList.add('show');
-  const film = G.cine; return Voice.start(who, text, () => !!G.cine && G.cine === film, 1.2);
+  const film = G.cine; if (film && !Voice.heard(who, text)) { const s = film.shots[film.i], left = s.dur - film.t, need = Voice.slow(text); if (need > left) film.pace = clamp(left / need, 0.35, 1); } // nobody speaks it: the picture waits for the reader
+  return Voice.start(who, text, () => !!G.cine && G.cine === film, 1.2);
 }
 
 // ---------- ARIA's light in your hand ----------

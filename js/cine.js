@@ -14,9 +14,7 @@ function playCine(shots, onDone, { hold = true, skip = true, rare = false } = {}
   startShot();
 }
 function startShot() {
-  const c = G.cine, s = c.shots[c.i];
-  if (s.start) s.start();
-  const cap = $('cine-cap');
+  const c = G.cine, s = c.shots[c.i], cap = $('cine-cap'); c.pace = 1;
   cap.classList.remove('show');
   void cap.offsetWidth;
   cap.innerHTML = '';
@@ -24,6 +22,7 @@ function startShot() {
   if (s.cap) { const e = document.createElement('span'); e.textContent = s.cap; cap.appendChild(e); }
   cap.classList.toggle('big', !!s.title);
   if (s.cap || s.title) cap.classList.add('show');
+  if (s.start) s.start(); // last, so that a line spoken here is not wiped away (filmSay)
 }
 function endCine() {
   const c = G.cine;
@@ -68,7 +67,7 @@ function cineCamera() {
 function updateCine(dt) {
   const c = G.cine;
   if (!c) return;
-  c.t += dt; c.seen = (c.seen || 0) + Math.min(dt, 0.1); skipHint();
+  c.t += dt * (c.pace || 1); c.seen = (c.seen || 0) + Math.min(dt, 0.1); skipHint();
   const s = c.shots[c.i];
   if (s.tick) s.tick(Math.min(1, c.t / s.dur), dt);
   if (c.t < s.dur) return;

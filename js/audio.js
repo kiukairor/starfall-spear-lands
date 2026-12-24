@@ -163,7 +163,6 @@ const SFX = {
   engine: v => { tone('sawtooth', 60, 180, 0.5, 0.15 * v); noise(0.4, 0.2 * v, 'lowpass', 400, 900); },
   grab: v => { noise(0.12, 0.5 * v, 'bandpass', 1500, 3000); tone('square', 300, 600, 0.1, 0.12 * v); },
   // One quiet sound as a line begins: a soft tap for somebody who stands there, a short click for a voice on the radio.
-  talk: v => { noise(0.035, 0.13 * v, 'lowpass', 700, 260); tone('sine', 170 + Math.random() * 25, 120, 0.05, 0.07 * v); },
   radio: v => { noise(0.022, 0.1 * v, 'bandpass', 1700, 1300); noise(0.05, 0.035 * v, 'bandpass', 1300, 900, 0.03); },
 };
 

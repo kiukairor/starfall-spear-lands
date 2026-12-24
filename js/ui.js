@@ -106,7 +106,7 @@ function nextDialogueLine() {
   $('dlg-name').style.color = ch.color;
   $('dlg-title').textContent = ch.title;
   $('dlg-text').textContent = '';
-  if (!Voice.line(d.lines, d.i) && who !== 'hero') sfx(who === 'aria' || who === 'voss' ? 'radio' : 'talk');
+  Voice.line(d.lines, d.i);
 }
 
 function advanceDialogue() {

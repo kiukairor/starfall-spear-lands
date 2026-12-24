@@ -71,7 +71,7 @@ function holdDown(e, who) {
   if (e.held && G.time < e.held) return; e.held = G.time + 12; e.brokenT = 4.5; stopBoss(e, 4.5); FR.order = null;
   slowMotion(0.7, 0.3); shakeCamera(14); sfx('impact', 0.7); shockwave(e.x, e.y, 0.9); floater(e.x, e.y, 'NOW', '#ffe2a0', bodyHeight(e) * 0.9, 'word');
   FR.net = { e, t: 4.5 }; if (kilnAge() === 3) dragonLands(e);
-  if (!e.heldOnce) { e.heldOnce = true; Voice.stop(); Voice.aside(...FR_LINES.hold); }
+  if (!e.heldOnce) { e.heldOnce = true; Voice.stop(); Voice.tell(...FR_LINES.hold); }
 }
 const FR_LINES = {
   hold: ['aria', 'They are holding him! The last blow is yours!'],
@@ -94,11 +94,11 @@ function friendsAtKill(e) { // called by killEnemy: everybody who helped learns 
 }
 function zapGrows(n) {
   banner(['', 'Spark', 'Crackle', 'Storm'][n], n === 2 ? 'Zapachou\'s bolt now jumps to a second enemy' : 'Zapachou\'s bolt now jumps to three'); BD.show = 2.2; BD.fluff = 1.5; BD.tail = 2.4; BD.glow = 4; buddyClip('happy', true); mrrp(1.5, 1.25); sfx('quest');
-  shockwave(BD.x, BD.y, 0.5); burst(BD.x, BD.y, '#c8ffe8', 40, 0.8); if (!buddyState().toldUp) { buddyState().toldUp = 1; setTimeout(() => G.running && Voice.aside(...FR_LINES.zapGrows), 1600); } saveGame();
+  shockwave(BD.x, BD.y, 0.5); burst(BD.x, BD.y, '#c8ffe8', 40, 0.8); if (!buddyState().toldUp) { buddyState().toldUp = 1; setTimeout(() => G.running && Voice.tell(...FR_LINES.zapGrows), 1600); } saveGame();
 }
 function kilnHelped() { // one more fight in which his fire counted
   const b = buddyState(), was = kilnRest(); b.helps = (b.helps || 0) + 1; if (kilnRest() === was || kilnAge() < 3) return;
-  banner(DRAGON_NAME, `He is ready again after ${kilnRest()} seconds`); dragonRoar(0.7); setTimeout(() => G.running && Voice.aside(...FR_LINES.kilnGrows), 1400); saveGame();
+  banner(DRAGON_NAME, `He is ready again after ${kilnRest()} seconds`); dragonRoar(0.7); setTimeout(() => G.running && Voice.tell(...FR_LINES.kilnGrows), 1400); saveGame();
 }
 
 // ---------- The whistle ----------

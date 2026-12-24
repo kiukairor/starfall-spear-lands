@@ -68,7 +68,7 @@ function takeFind(f, h) {
     if (typeof stepIs === 'function' && stepIs('h_wrench')) { DV.wrench = 1.1; toast('Got it. And a boot.', '#fff', 4000, true); }
     else { prog.gold += 60; placeCard('From the bottom of the pond', 'A Boot', 'The left one. It has been down there for a long time, and it has a snail in it now. The snail stays.', '+60 credits'); }
   } else if (f.id === 'lk_box') { card(); prog.gold += 400; prog.potions = (prog.potions || 0) + 2; sfx('chest'); }
-  else if (f.id === 'lk_spears') { card('Nobody has ever been here'); prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); if (ariaUp()) DV.later = { t: 6, run: () => Voice.aside(...DIVE_LINES.spears) }; }
+  else if (f.id === 'lk_spears') { card('Nobody has ever been here'); prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); if (ariaUp()) DV.later = { t: 6, run: () => Voice.tell(...DIVE_LINES.spears) }; }
   else { card(); }
   saveGame();
 }
@@ -135,7 +135,7 @@ function swimStroke() {
 function wentUnder(p) {
   DV.dives++; DV.idle = 0; sfx('splash', 0.7); burst(p.x, p.y, '#dff4ff', 16, 0.1); R.rings.push({ x: p.x, y: p.y, r: 6, max: 70, life: 0.7, color: '#dff4ff' }); const h = dvHead(p);
   for (let i = 0; i < 26; i++) dvBubble(h.x + rand(-0.4, 0.4), h.y - rand(0, 1), h.z + rand(-0.4, 0.4), rand(0.015, 0.07));
-  if (ariaUp() && !G.prog.found.lk_said) { G.prog.found.lk_said = 1; DV.later = { t: 0.7, run: () => Voice.aside(...DIVE_LINES.first) }; }
+  if (ariaUp() && !G.prog.found.lk_said) { G.prog.found.lk_said = 1; DV.later = { t: 0.7, run: () => Voice.tell(...DIVE_LINES.first) }; }
 }
 function cameUp(p) {
   sfx('splash', 0.8); burst(p.x, p.y, '#dff4ff', 20, 0.15); R.rings.push({ x: p.x, y: p.y, r: 6, max: 80, life: 0.8, color: '#dff4ff' }); if (DV.out) { DV.rest = DIVE.rest; dvCough(); } else dvGasp(); DV.out = false;

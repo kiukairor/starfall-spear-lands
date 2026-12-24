@@ -258,7 +258,7 @@ function startMatch(o = {}) {
   else banner(M.need === 1 ? 'The next goal wins' : 'Once more', `${K('x')} calls Dracofour`);
 }
 const MATCH_LINES = { start: ['aria', 'They want to play for it. Three goals win. Kick it through the ring of bones.'], first: ['aria', 'Goal! I have waited nine thousand years to say that.'], won: ['aria', 'You won! They are giving it back. It smells of imp.'], lost: ['aria', 'They won, and they are being very loud about it. Again?'] };
-function mtSays(id) { const [who, text] = MATCH_LINES[id]; toast(`ARIA: ${text}`, CHARACTERS[who].color, 6500); Voice.aside(who, text); }
+function mtSays(id) { const [who, text] = MATCH_LINES[id]; Voice.tell(who, text); }
 // Whoever slept or walked near the pitch steps off it; nobody else plays.
 function mtClear() {
   for (const e of G.enemies) { if (e.dead || e.storyBoss) continue; const x = e.x / PX - MT.cx, z = e.y / PX - MT.cz; if (Math.abs(x) > 12 || Math.abs(z) > 8.5) continue; let best = null, bd = 1e9; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, X = MT.cx * PX + Math.cos(a) * 15 * PX, Y = MT.cz * PX + Math.sin(a) * 10.5 * PX, d = dist(e.x, e.y, X, Y); if (d < bd && walkable(X, Y, e.r) && !blockedAt(X, Y, e.r)) { bd = d; best = [X, Y]; } } if (best) { e.x = best[0]; e.y = best[1]; e.wx = e.x; e.wy = e.y; } }

@@ -195,12 +195,12 @@ function notice(a, id, dt) {
 // One line, never a window: a thought of yours in italics, or somebody's voice in their colour.
 function oddSay(who, text) {
   if (AUDIO.ctx && NATURE.out) { voice('sine', 1175, 1170, 0.9, 0.05, 0, -0.2, 0.01); voice('sine', 1760, 1755, 1.1, 0.035, 0.12, 0.2, 0.01); }
-  const c = CHARACTERS[who]; toast(fillName(c ? `${c.name}: ${text}` : text), c ? c.color : '#fff', c ? 6500 : 5500, !c); Voice.aside(who, text);
+  Voice.tell(who, text);
 }
 function openCrack(id, to, quiet) {
   if (storyOver()) return; // the circle is closed, and so is the air
   const a = anomState(G.prog), was = a.cracks[id] || 0; to = Math.min(3, to); if (to <= was) return; a.cracks[id] = to; a.on = 1;
-  if (!quiet && G.planet.id === id) { iceCrack(0.6); if (typeof scoreHush === 'function' && !(G.combatT > 0)) scoreHush(2.4); toast(fillName('ARIA: ' + CRACK_LINES[to]), CHARACTERS.aria.color, 6500); Voice.aside('aria', CRACK_LINES[to]); if (R.world && ODD.crack) { ODD.crack.visible = true; burst(ODD.crack.position.x * PX, ODD.crack.position.z * PX, '#ffe6e0', 26, 1.6); } }
+  if (!quiet && G.planet.id === id) { iceCrack(0.6); if (typeof scoreHush === 'function' && !(G.combatT > 0)) scoreHush(2.4); Voice.tell('aria', CRACK_LINES[to]); if (R.world && ODD.crack) { ODD.crack.visible = true; burst(ODD.crack.position.x * PX, ODD.crack.position.z * PX, '#ffe6e0', 26, 1.6); } }
   saveGame();
 }
 function reachIn(a, id, n) {

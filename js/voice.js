@@ -6,7 +6,8 @@
 //   Voice.aside(who, text)  a remark shown as a notice (js/anomaly.js), if nobody else is speaking
 //   Voice.who, Voice.level()  who is speaking right now (or null), and how loud, 0..1: for faces with a mouth that moves
 //   Voice.step()            every frame: a voice never outlives the scene it belongs to
-// A line without a recording gets the soft tap it always had.
+//   Voice.tell(who, text)   the same remark, written and spoken
+// A line nobody hears (no recording, or voices off) is quiet text, and stays long enough for a slow reader: Voice.slow(text) seconds.
 
 const VOICE_KEY = 'starfall.voices', VOICE_STEPS = [1, 0.75, 0.5, 0];
 function voiceId(who, text) { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0; return who + '_' + h.toString(36); }
@@ -57,10 +58,12 @@ const Voice = {
   },
 
   // ---------- Speaking ----------
+  slow(text) { return 2 + text.length * 0.085; },
+  heard(who, text) { return this.volume > 0 && !!AUDIO.ctx && AUDIO.ctx.state === 'running' && !AUDIO.muted && !!this.clip(who, text); },
   start(who, text, holds, wait = 0.6) {
     this.stop(); const ctx = AUDIO.ctx, clip = this.volume > 0 && ctx && ctx.state === 'running' && !AUDIO.muted ? this.clip(who, text) : null; if (!clip) return 0;
     const N = this.now = { who, clip, holds, src: null, gain: null, t0: performance.now(), on: false, asked: ctx.currentTime }, S = this.sound(clip), go = buf => {
-      if (this.now !== N) return; if (!buf || ctx.currentTime - N.asked > wait) { this.now = null; if (!buf) sfx(who === 'aria' || who === 'voss' || G.flight ? 'radio' : 'talk'); return; } // too late: a voice that starts in the middle of the reading is worse than none (in a conversation, which waits for you, it may take a little longer)
+      if (this.now !== N) return; if (!buf || ctx.currentTime - N.asked > wait) { this.now = null; return; } // too late: a voice that starts in the middle of the reading is worse than none (in a conversation, which waits for you, it may take a little longer)
       const W = this.wires(), way = this.way(who, text), s = N.src = ctx.createBufferSource(), g = N.gain = ctx.createGain(); s.buffer = buf; s.connect(g).connect(W[way]);
       if (way === 'air') sfx('radio', 0.9); s.onended = () => { if (this.now === N) this.hush(way === 'air'); }; s.start(ctx.currentTime + (way === 'air' ? 0.05 : 0.01)); N.on = true; this.who = who; this.said++;
     };
@@ -79,6 +82,7 @@ const Voice = {
   radio(F, l) { const secs = this.start(l[0], l[1], () => G.flight === F && F.talk.line === l, F.last ? 0.25 : 0.6); this.next(F.talk.queue.find(q => CHARACTERS[q[0]])); return secs; },
   // A remark in passing, shown as a notice: only when nobody else is speaking.
   aside(who, text) { if (!CHARACTERS[who] || this.now || G.dialogue || G.flight || G.cine) return; const id = G.planet.id; this.start(who, text, () => !G.dialogue && !G.flight && !G.cine && !G.modal && !G.warping && G.planet.id === id, 1.5); },
+  tell(who, text) { const c = CHARACTERS[who]; toast(fillName(c ? `${c.name}: ${text}` : text), c ? c.color : '#fff', Math.max(c ? 6500 : 5500, this.heard(who, text) ? 0 : this.slow(text) * 1000), !c); this.aside(who, text); },
   next(l) { if (!l || l[0] === 'hero' || !(this.volume > 0) || !AUDIO.ctx) return; const c = this.clip(l[0], l[1]); if (c) this.sound(c); },
   level() {
     if (!this.who || !this.meter || AUDIO.muted || AUDIO.ctx.state !== 'running') return 0;
