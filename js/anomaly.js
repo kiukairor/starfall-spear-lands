@@ -73,7 +73,7 @@ const RIFTS = {
   kesh: [{ id: 'k_fount', x: 65.6, z: 105, needs: 'cold', when: () => CV.still, name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
 };
 
-const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step > STEP_AT.g_colossus) { a.on = 1; a.late = 1; } return a; };
+const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step >= STEP_AT.to_verdant) { a.on = 1; a.late = 1; } return a; };
 const ODD = { t: 0, hold: '', holdT: 0, visit: 0, land: 0, used: null, last: -99 };
 const crackWidth = id => (G.prog.anom && G.prog.anom.cracks[id]) || 0;
 
