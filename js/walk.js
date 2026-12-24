@@ -28,7 +28,7 @@ function walkWords(who, text) {
 }
 // While you walk (and while she explains the fifth stone), the day goes out of the world. What is left is the burning rim of the disc, behind you both, and the rain.
 function walkDim(k) {
-  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 + 0.04 * q); // the film of js/mood.js deepens the shadows once more, so the day goes out less far than it would without it
+  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 + (gfxLevel().post ? -0.14 : 0.04) * q); // the film of js/mood.js deepens the shadows once more, so the day goes out less far than it would without it
   R.sun.intensity *= 1 - 0.78 * q; R.hemi.intensity *= 1 - 0.46 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.72 * q); if (R.scene.background && R.scene.background.multiplyScalar) R.scene.background.multiplyScalar(1 - 0.72 * q); if (u) { u.top.value.multiplyScalar(1 - 0.72 * q); u.horizon.value.multiplyScalar(1 - 0.66 * q); }
   if (R.rim) { const p = G.player, x = p.x / PX, z = p.y / PX; R.rim.intensity = mix(R.rim.intensity, 1.5, q); R.rim.color.lerp(wkC.set('#ff9a5c'), q); R.rim.position.lerp(wkE.set(x + 3.5, 6.5, z - 14), q); }
 }

@@ -412,8 +412,8 @@ function circleCloses(done) { // the ship in the morning, black, and then what i
   scoreAt('open', 0); G.hush = true;
   playCine([
     { dur: 8.5, fov: 44, tick: t => { if (t > 0.9 && !gone) { gone = true; nightfall(1, 0.75); } }, at: (t, pos, look) => { const k = easeIO(t), a = view + 0.3 - k * 0.35; pos.set(sx + Math.cos(a) * (r0 + k * 5), y + 1.5 + k * k * 8, sz + Math.sin(a) * (r0 + k * 5)); look.set(sx, y + 1.9 + k * 1.5, sz); } },
-    { dur: 5.2, fov: 30, start: () => { rainPicture(); nightfall(1); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => { rain(Math.min(1, t * 2.5) * 0.55); seen(t * 5.2 / long); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
-    { dur: 10.8, fov: 30, title: 'Starfall', cap: 'For everyone who looks up', tick: t => { rain(0.55 * Math.min(1, (1 - t) * 6)); seen((5.2 + t * 10.8) / long); nightfall(t > 0.93 ? (t - 0.93) / 0.07 : 0); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
+    { dur: 5.2, fov: 30, start: () => { rainPicture(); nightfall(1); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => { rain(Math.min(1, t * 2.5) * 0.7); seen(t * 5.2 / long); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
+    { dur: 10.8, fov: 30, title: 'Starfall', cap: 'For everyone who looks up', tick: t => { rain(0.7 * Math.min(1, (1 - t) * 6)); seen((5.2 + t * 10.8) / long); nightfall(t > 0.93 ? (t - 0.93) / 0.07 : 0); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
   ], () => { dropPicture(); SLITRAIN.film = null; G.clock = 6; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true }); // no words after the last ones: black, and then a morning like any other
 }
 
