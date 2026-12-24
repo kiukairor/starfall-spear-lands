@@ -191,7 +191,7 @@ function raidWave(o = {}) {
 // How a quiet moment is counted: never less than eight seconds, never more than twenty-five.
 function stepDirector(dt) {
   if (RAID.live && !raidLeft()) { RAID.live = false; RAID.quiet = rand(8, 13) * (RAID.mode === 'slow' ? 3 : 1); if (RAID.done) RAID.done(); }
-  if (RAID.live) { RAID.t += dt; return; } if (RAID.mode === 'off' || G.cine || CV.want < 5 || SMOKE.on) return; if ((RAID.quiet -= dt) <= 0) raidWave(RAID.plan ? RAID.plan() : {});
+  if (RAID.live) { RAID.t += dt; if (RAID.t > 80) for (const e of G.enemies) if (e.raider && !e.dead) { if (e.cart) { if (e.cart.state !== 'leave') { e.cart.state = 'leave'; e.cart.t = 0; } } else if (e.deck === 1 && !e.road && RAID.t > 110) e.road = 'jar'; } return; } if (RAID.mode === 'off' || G.cine || CV.want < 5 || SMOKE.on) return; if ((RAID.quiet -= dt) <= 0) raidWave(RAID.plan ? RAID.plan() : {});
 }
 function clearRaid() { for (const e of G.enemies) if (e.raider || e.cart) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead); RAID.live = false; RAID.quiet = 6; for (const j of RAID.jars) if (j.at === 'carry') j.at = 'rack'; }
 
@@ -199,7 +199,9 @@ function clearRaid() { for (const e of G.enemies) if (e.raider || e.cart) e.dead
 
 function roadMind(e, dt) {
   if (e.road === 'cart') { cartMind(e, dt); return true; } if (e.road === 'ride') { rideMind(e, dt); return true; } if (e.road === 'hop') { hopMind(e, dt); return true; }
-  if (e.road === 'jar') return jarMind(e, dt); if (e.road === 'none') return true; return false;
+  if (e.road === 'jar') return jarMind(e, dt); if (e.road === 'none') return true;
+  if (e.raider && e.deck === 1 && !e.over && (G.kart || G.player.deck !== 1) && !G.cine && (e.awayT = (e.awayT || 0) + dt) > 2.2) { e.awayT = 0; e.road = 'jar'; } // nobody to fight up here: to the jars, and away, so that the next wave can come
+  return false;
 }
 function cartMind(e, dt) {
   const c = e.cart, k = G.kart, p = G.player, side = c.side, edge = side > 0 ? CV.z1 + 0.8 : CV.z0 - 0.8; let X = e.x / PX, Z = e.y / PX, tx = c.bx, tz = edge + side * 9, vmax = 7, lat = 6; c.t -= dt; c.reel -= dt; const near = c.crew.some(r => !r.dead && r.road === 'ride');
@@ -244,7 +246,7 @@ function jarMind(e, dt) {
   const p = G.player, d = dist(e.x, e.y, p.x, p.y), J = e.jar, sp = e.type.speed * dial('speed', 4) / PX; e.windT = e.strikeT = 0; if (e.stunT > 0) { e.stunT -= dt; return true; }
   if (J && (d < e.r + p.r + 20 && !p.over && p.deck === 1 || e.hurtT > 0)) { J.at = 'back'; J.t = 0; J.from = [e.x / PX, 1.5, e.y / PX]; e.jar = null; e.road = undefined; e.stunT = 1.1; e.bumped = 1; RAID.saved++; keshLog().jars = (keshLog().jars || 0) + 1; G.prog.gold += 20; floater(e.x, e.y, '+20', '#ffd54a', 2.6); word3('BUMP!', e.x, e.y); sfx('coin'); sfx('thump', 0.6); return true; }
   let tx, tz, slow = 1;
-  if (!J) { let best = null; for (const j of RAID.jars) if (j.at === 'rack' && (!j.want || j.want === e || j.want.dead)) { const q = Math.abs(j.x - e.x / PX) + Math.random() * 0.01; if (!best || q < best.q) best = { j, q }; } if (!best) { e.road = undefined; return false; } const j = best.j; j.want = e; tx = j.x; tz = CV.mid + Math.sign(j.z - CV.mid) * 1.25; if (Math.hypot(tx - e.x / PX, tz - e.y / PX) < 0.35) { e.lift = (e.lift || 0) + dt; e.face = Math.atan2(j.z - tz, 0.01); e.atkAnim = 0.12; if (e.lift > 0.8) { e.jar = j; j.at = 'carry'; j.by = e; e.lift = 0; e.out = Math.sign(j.z - CV.mid); keshOnce('M08'); } return true; } }
+  if (!J) { let best = null; for (const j of RAID.jars) if (j.at === 'rack' && (!j.want || j.want === e || j.want.dead)) { const q = Math.abs(j.x - e.x / PX) + Math.random() * 0.01; if (!best || q < best.q) best = { j, q }; } if (!best) { e.road = undefined; if (G.kart || p.deck !== 1) { overRail(e, 0, Math.sign(e.y / PX - CV.mid) || 1); return true; } return false; } const j = best.j; j.want = e; tx = j.x; tz = CV.mid + Math.sign(j.z - CV.mid) * 1.25; if (Math.hypot(tx - e.x / PX, tz - e.y / PX) < 0.35) { e.lift = (e.lift || 0) + dt; e.face = Math.atan2(j.z - tz, 0.01); e.atkAnim = 0.12; if (e.lift > 0.8) { e.jar = j; j.at = 'carry'; j.by = e; e.lift = 0; e.out = Math.sign(j.z - CV.mid); keshOnce('M08'); } return true; } }
   else { tx = e.x / PX > 86 ? 92.4 : 77.6; const at = Math.abs(tx - e.x / PX) < 0.6; tz = at ? CV.mid + e.out * 2.6 : CV.mid + e.out * 0.6; slow = 0.42; if (at && Math.abs(tz - e.y / PX) < 0.4) { J.at = 'gone'; RAID.lost++; jarFlies(J, e); e.dead = e.gone = true; RAID.leapers = (RAID.leapers || 0) + 1; e.out2 = e.out; sfx('dash', 0.4); return true; } }
   const mx = tx - e.x / PX, mz = tz - e.y / PX, l = Math.hypot(mx, mz) || 1, s = Math.min(l, sp * slow * dt); e.x += mx / l * s * PX + e.kbx * dt; e.y += mz / l * s * PX + e.kby * dt; e.kbx *= Math.pow(0.002, dt); e.kby *= Math.pow(0.002, dt); e.face = lerpAngle(e.face, Math.atan2(mz, mx), Math.min(1, dt * 9)); keepOnLand(e); return true;
 }
