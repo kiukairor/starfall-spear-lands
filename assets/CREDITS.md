@@ -23,8 +23,8 @@ The original files of the animations, the trooper and the world pieces are in `a
 | The Lumen and her wreck: model, paint, skeleton and animations | made for this game | same as the game |
 | The skiff of Glacius, with its snow cover. Its lettering is painted with Inter (rsms.me/inter) | made for this game; Inter: The Inter Project Authors | same as the game; Inter: SIL Open Font Licence 1.1 |
 | Trees of Haven, Glacius and Verdant, the frozen wave, the Void Gate, the pearl towers, the Sun Temple | made for this game | same as the game |
-| Kesh: rust cart, raiders with their pans and forks, sail buggy, the Sand Wyrm and its skin. The bodies under the raiders' clothes are the MakeHuman man above | made for this game | same as the game |
-| Surfaces on the cart, the raiders and the buggy: rust_coarse_01, rusty_metal_03, rusty_metal_04, rusty_metal_05, rusty_painted_metal, weathered_brown_planks, rough_wood, hessian_230, fabric_leather_02 | Poly Haven | CC0 |
+| Kesh: rust cart, raiders with their pans and forks, sail buggy, Old Smoke (the truck of the raiders), the Sand Wyrm and its skin. The bodies under the raiders' clothes are the MakeHuman man above | made for this game | same as the game |
+| Surfaces on the cart, the raiders, the buggy and Old Smoke: rust_coarse_01, rusty_metal_03, rusty_metal_04, rusty_metal_05, rusty_painted_metal, weathered_brown_planks, rough_wood, hessian_230, fabric_leather_02 | Poly Haven | CC0 |
 | Views through the cracks | pictures of this game's own worlds | same as the game |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
 | Recorded sounds: metal, wood, thumps, swings | rubberduck, 100 CC0 SFX (opengameart.org/content/100-cc0-sfx) | CC0 |

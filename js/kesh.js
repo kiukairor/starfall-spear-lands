@@ -2,7 +2,7 @@
 //   parseGlb('kesh').then(keshLoad)   once; after that
 //   keshCart()                        a rust cart: Group, looks along +z, userData { body, wheels, flag }, same places as makeCart()
 //   keshRaider(person, i)             puts look i (0..3) on a man made by makeEnemyModel / makeRealHuman; call it BEFORE rimLight
-//   keshSmoke()                       Old Smoke: Group, x forward, deck at y = 0, userData as makeSmoke()
+//   keshSmoke()                       Old Smoke: Group, x forward, deck at y = 0, userData as makeSmoke()  (js/smokebody.js)
 //   keshBuggy()                       the sail buggy without its cloth
 const KESH = { ready: false, n: {}, look: 0 };
 function keshLoad(g) {
