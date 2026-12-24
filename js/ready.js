@@ -6,7 +6,7 @@
 //   readyBegin(name, { cover, done, most })   from the next picture on; done() once, when all is there or after `most` seconds
 //   READY.on, READY.share (0 to 1, for the bar)
 // The gate stays for a while after the cover has opened: a model that arrives late then comes a few pictures later instead of stopping them all.
-const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), run: 0, hold: false, building: false, then: null, spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: !!navigator.webdriver && !window.__ready };
+const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), run: 0, hold: false, building: false, arrived: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: !!navigator.webdriver && !window.__ready };
 const READY_MODELS = 5000, READY_MS = 90, READY_KEY = 'starfall.ready'; // so many ms of new things in one picture; how many there were the last time (for the bar only)
 
 function readyBegin(name, o = {}) {
@@ -31,7 +31,8 @@ function readyAfter() {
   if (Y.open) { if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
   if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
-  if (Y.quiet < 3 && !late) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
+  if (Y.quiet < 3 && !late && !(Y.arrived && t - Y.arrived > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
+  if (Y.hold && !Y.arrived) { Y.arrived = t; Y.quiet = 0; const L = Y.then; Y.then = []; for (const f of L) f(); return; } // the world is there: the film of the arrival sets its first picture, what belongs to it is made too, a second at most
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
   const f = Y.done; Y.done = null; if (f) f();
 }
@@ -56,13 +57,15 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 // ---------- A landing, a saved game ----------
 // The cover: the colour of the cloud, the name of the world, a bar. Every loadPlanet() of the game gets it by itself; whoever calls it may go on at once, the pictures are held until all is there.
 //   readyLand(id, go)   the numbers first, step by step, then go(), which calls loadPlanet()
-//   readyThen(f)        f when the cover opens (at once, if there is none)
+//   readyThen(f)        f when the world is there, just before the cover opens (at once, if there is none)
 function readyCover(id) { document.body.classList.remove('opening'); const el = $('landing'); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
 function readyLand(id, go) { if (READY.off) { go(); return; } readyCover(id); READY.building = true; readyRun([...readySteps(id), () => { READY.building = false; go(); }]); }
-function readyThen(f) { if (READY.hold) READY.then = f; else f(); }
+function readyThen(f) { if (READY.hold && !READY.arrived) READY.then.push(f); else f(); }
+{ const was = window.startShot; window.startShot = function () { const c = G.cine; readyThen(() => { if (G.cine === c) was(); }); }; } // no voice and no sound of a film behind the cover
+{ const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
 { const load = window.loadPlanet; window.loadPlanet = function (id) {
-  const Y = READY; Y.run++; Y.building = Y.hold = false; Y.then = null; const v = load.apply(this, arguments); if (Y.off || G.title) return v;
-  readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); const f = Y.then; Y.then = null; if (f) f(); } }); return v;
+  const Y = READY; Y.run++; Y.building = Y.hold = false; Y.arrived = 0; Y.then = []; const v = load.apply(this, arguments); if (Y.off || G.title) return v;
+  readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); } }); return v;
 }; }
 
 // ---------- The title ----------

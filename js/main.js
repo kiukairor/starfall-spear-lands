@@ -29,8 +29,7 @@ function bootGame() {
     readyLand(save.planet, () => {
     hideScreen('menu-screen');
     startGame(save);
-    recapStory();
-    if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a');
+    readyThen(() => { recapStory(); if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a'); });
     });
   };
   $('btn-new').onclick = () => {
