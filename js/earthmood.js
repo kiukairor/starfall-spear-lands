@@ -34,6 +34,7 @@ const earthLitAt = (x, z) => { const L = earthProg().lit; for (const b of EC.blo
 function poolHere(p) { return dawnK() > 0.5 ? 'morning' : ['sour', 'thawing', 'civil'][moodBand(p)]; }
 
 function say(pool, at) {
+  if (at && quietAt(at.x, at.z)) return false; // before the city hall
   const p = G.player; at = at || { x: p.x / PX, z: p.y / PX }; if (typeof at === 'string') at = earthPlaces()[at];
   if (G.cine || G.dialogue || G.flight || G.paused || !G.planet || G.planet.id !== 'earth') return false; const asked = Array.isArray(pool);
   if (remarksBusy() || !asked && G.time < MOODS.next) return false;
