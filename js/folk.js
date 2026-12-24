@@ -161,7 +161,7 @@ const FOLK_SHAPE = `#include <begin_vertex>
     transformed.z += b.z * trunk * (build.x * belly * (b.z > 0.0 ? 0.42 : 0.12) + build.z * hip * 0.12 + build.y * chest * 0.12);
     if (si != 1 && si != 3 || b.y < 1.45) transformed += normal * build.w * 0.008 * (1.0 - mid) * low;
   }`;
-const FOLK_PARS = `varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye; uniform sampler2D ward, wardN; uniform float cover, fill; uniform vec3 iris, hairTint; uniform vec2 shave; uniform sampler2D roots; uniform vec4 irisAt; vec3 folkSoft, folkStrand; float folkThin, folkKind, sheet_l = 0.5, folkRoot = 0.0;\n`;
+const FOLK_PARS = `varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye; uniform sampler2D ward, wardN; uniform float cover, fill, lamp; uniform vec3 iris, hairTint; uniform vec2 shave; uniform sampler2D roots; uniform vec4 irisAt; vec3 folkSoft, folkStrand; float folkThin, folkKind, sheet_l = 0.5, folkRoot = 0.0;\n`;
 const FOLK_PAINT = `
   vec4 skinT = texture2D(map, vUv), wardT = texture2D(ward, vUv), sheet = vWard > 0.5 && vWard < 1.5 ? wardT : skinT;
   folkKind = floor(vLook.w + 0.5); float wovenR = 0.0;
@@ -203,7 +203,7 @@ function folkMaterial(base, o, tints, extra) {
   const m = new THREE.MeshStandardMaterial({ map: base.look.map, normalMap: base.look.nor, metalness: 0, roughness: 1, envMapIntensity: 0.6, side: THREE.DoubleSide });
   m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
   const B = extra.build || {}, u = { tint: { value: tints }, stuffs: { value: STUFF_LOOK }, bodyUp: { value: base.up }, puff: { value: o.puff || 0 }, act: { value: new THREE.Vector2() }, build: { value: new THREE.Vector4(B.belly || 0, B.chest || 0, B.hips || 0, B.limbs || 0) },
-    ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, cover: FOLK.cover, fill: FOLK.fill, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
+    ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, cover: FOLK.cover, fill: FOLK.fill, lamp: { value: 0 }, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = FOLK_VERT + '\n' + sh.vertexShader.replace('#include <begin_vertex>', FOLK_SHAPE)
@@ -226,6 +226,7 @@ function folkMaterial(base, o, tints, extra) {
           reflectedLight.indirectDiffuse += material.diffuseColor * fill * 2.6 * ky * ky * ky * vec3(1.0, 0.93, 0.84);
           reflectedLight.indirectSpecular += fill * ed * (folkKind == 3.0 ? 0.55 : folkKind == 1.0 ? 0.42 : 0.16) * vec3(0.86, 0.94, 1.0) * (0.25 + material.diffuseColor * 2.4);
           if (folkKind == 2.0) reflectedLight.indirectSpecular += fill * 9.0 * pow(saturate(dot(reflect(-vd, normal), normalize(kd + vec3(0.0, 0.18, 0.0)))), 260.0);
+          if (lamp > 0.001) reflectedLight.indirectDiffuse += material.diffuseColor * lamp * (0.12 + ky * ky) * mix(0.3, 1.0, smoothstep(headIn.y - 2.4 * headIn.w, headIn.y - 0.9 * headIn.w, vBody.y / bodyUpF)) * vec3(1.0, 0.89, 0.74); // more of it for the face of one person who speaks in the dark (js/talkcam.js)
         }
         #endif`)
       .replace('#include <output_fragment>', `
