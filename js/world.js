@@ -643,7 +643,7 @@ function buildDecor() {
     });
     R.decor.push({ kind, items, mats, cols, ims, far, min: kind === 'rock_far' ? 14 : DECOR_MIN[kind] || 0, tall: !!def.tall });
   }
-  LAND.seenFrom = null;
+  LAND.seenFrom = null; CLEARED.forEach(clearOut);
 }
 function streamDecor() {
   if (!R.decor) return;
@@ -671,9 +671,14 @@ function streamDecor() {
 }
 
 // For a film: nothing tall may stand within r metres of the given places [x, z, r]. Call the answer to put it all back.
+const CLEARED = []; // what is out of the way now: { spots, was }
+function clearOut(c) {
+  c.was = []; for (const d of R.decor || []) if (d.tall || /bush|crag|rock|fern|reeds/.test(d.kind)) for (let i = 0; i < d.items.length; i++) { const o = i * 16; if (d.mats[o + 13] > -300 && c.spots.some(q => Math.hypot(d.mats[o + 12] - q[0], d.mats[o + 14] - q[1]) < q[2])) { c.was.push([d.mats, o + 13, d.mats[o + 13]]); d.mats[o + 13] -= 600; } }
+  LAND.seenFrom = null;
+}
 function filmClears(spots) {
-  const was = []; for (const d of R.decor || []) if (d.tall || /bush|crag|rock|fern|reeds/.test(d.kind)) for (let i = 0; i < d.items.length; i++) { const o = i * 16; if (spots.some(q => Math.hypot(d.mats[o + 12] - q[0], d.mats[o + 14] - q[1]) < q[2])) { was.push([d.mats, o + 13, d.mats[o + 13]]); d.mats[o + 13] -= 600; } }
-  LAND.seenFrom = null; return () => { for (const [m, i, y] of was) m[i] = y; was.length = 0; LAND.seenFrom = null; };
+  const c = { spots, was: [] }; CLEARED.push(c); clearOut(c);
+  return () => { const i = CLEARED.indexOf(c); if (i >= 0) CLEARED.splice(i, 1); for (const [m, k, y] of c.was) m[k] = y; c.was.length = 0; LAND.seenFrom = null; };
 }
 
 // ---------- Grass that follows you ----------

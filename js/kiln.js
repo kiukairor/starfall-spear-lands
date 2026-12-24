@@ -12,7 +12,7 @@ const kilnSpot = () => (G.planet && G.planet.id === 'pyra' && kilnChapter() && !
 const ariaHeld = () => !!G.prog && stepFrom('p_feed') && !stepPast('h_lumen') && !storyFlag('crashAgain') && !storyFlag('ariaBack');
 const lampsLeft = () => (KN.lampK = currentStep().lamps === undefined ? 5 : stepIs('p_gate') && (buddyState().big || 0) > 0.5 ? 2 : currentStep().lamps);
 const newLumen = () => !!G.prog && storyFlag('newShip');
-const padEmpty = () => !!G.planet && !!G.prog && !storyFlag('crashAgain') && (G.planet.id === 'pyra' && kilnChapter() || G.planet.id === 'haven' && stepFrom('h_home') && !stepPast('h_lumen'));
+const padEmpty = () => !!G.planet && !!G.prog && !storyFlag('crashAgain') && !(typeof HC !== 'undefined' && HC.built === G.prog) && (G.planet.id === 'pyra' && kilnChapter() || G.planet.id === 'haven' && stepFrom('h_home') && !stepPast('h_lumen'));
 function kilnFlags(s, step) {
   const f = s.flags, set = (k, on) => { if (on) f[k] = true; else delete f[k]; }, in_ = (a, b) => step >= STEP_AT[a] && step <= STEP_AT[b];
   set('unarmed', in_('p_light', 'h_lumen') && !f.crashAgain); set('newShip', step > STEP_AT.h_lumen); set('ariaBack', false);
@@ -179,6 +179,7 @@ function leapFilm(n, done) {
     const k = easeIO((t - T3) / (1 - T3)), A = path(T3 - 1e-4), x = big ? 3.1 : 1.6, z = big ? 1.4 : 0.6; return [mix(A[0], x, k), mix(A[1], 0, k * k), mix(A[2], z, k)];
   };
   let lx = x0, lz = z0, ly = 0;
+  const back = filmClears([[x0 - 4.6, z0 - 1.4, 3.6], [x0 - 2, z0 - 3.4, 3]]); // no rock between you and him
   playCine([{ dur: D, fov: n === 0 ? 52 : 50, start: () => { sfx('swing', 0.7); },
     tick: (t, dt) => {
       const q = path(t); DG.x = x0 + q[0]; DG.z = z0 + q[2]; DG.y = Math.max(q[1] < 0 ? -20 : 0, y0 + q[1] - hillAt(DG.x, DG.z)); S.y = q[1]; const vx = DG.x - lx, vz = DG.z - lz, vy = S.y - ly, h = Math.hypot(vx, vz); lx = DG.x; ly = S.y; lz = DG.z; const grow = big ? easeIO(clamp((t - 0.45) / 0.4, 0, 1)) : 0; DG.k = mix(small, KILN_SCALE[2], grow); DG.look = grow > 0.4 ? 1 : 0;
@@ -193,7 +194,7 @@ function leapFilm(n, done) {
     }, end: () => { },
     at: (t, pos, look) => { // from beside the ledge, a little over the abyss, so that both of you are in the picture
       const k = easeIO(t), s = big ? 0.94 : 1; pos.set(x0 - 5.5 * s + k * 0.5, y0 + (big ? 2.3 : 1.5) + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (S.y > 0 ? S.y : S.y * 0.8); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.85), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.85), f)); } }],
-  () => { R.scene.remove(coal); DG.film = false; DG.x = x0 + (big ? 3.1 : 1.6); DG.z = z0 + (big ? 1.4 : 0.6); DG.y = 0; DG.pitch = DG.roll = 0; DG.k = big ? KILN_SCALE[2] : small; DG.look = undefined; p.angle = Math.atan2(dz, dx); R.cam.ready = false; if (!big) kilnChew(); done(); }, { rare: true });
+  () => { back(); R.scene.remove(coal); DG.film = false; DG.x = x0 + (big ? 3.1 : 1.6); DG.z = z0 + (big ? 1.4 : 0.6); DG.y = 0; DG.pitch = DG.roll = 0; DG.k = big ? KILN_SCALE[2] : small; DG.look = undefined; p.angle = Math.atan2(dz, dx); R.cam.ready = false; if (!big) kilnChew(); done(); }, { rare: true });
 }
 
 // The ball game belongs to js/match.js.

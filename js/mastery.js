@@ -183,7 +183,7 @@ function updateSera(dt) {
     S.hit = 0.07; const o = rand(-60, 60), bx = S.e.x + Math.cos(S.a) * (k - 0.5) * 700 + o * Math.sin(S.a), by = S.e.y + Math.sin(S.a) * (k - 0.5) * 700 - o * Math.cos(S.a);
     sparks(bx, by, '#ff9ab0', 16, 0.4, 0, 0, 1.5); scorch(bx, by, 26); flashLight(bx, by, '#ff9ab0', 5); shakeCamera(7); sfx('elaser', 0.5);
   }
-  if (k > 0.5 && !S.done && !S.e.dead) { S.done = true; const e2 = S.e; if (!e2.invuln) { e2.openT = WARD_OPEN(); damageEnemy(e2, { id: 'deflect', damage: e2.maxHp * 0.02, knockback: 0 }, Math.cos(S.a), Math.sin(S.a)); if (!e2.dead) { e2.cast = null; e2.windT = 0; e2.recT = Math.max(e2.recT || 0, 1.8); G.telegraphs = G.telegraphs.filter(t => t.owner !== e2); } } }
+  if (k > 0.5 && !S.done && !S.e.dead) { S.done = true; const e2 = S.e; if (!e2.invuln) { e2.openT = WARD_OPEN(); const was = e2.hp, mine = FR.by.hero, foe = [FR.foe, FR.foeT], shot = Math.min(e2.maxHp * 0.02, e2.hp - e2.maxHp * HOLD_AT); if (shot > 0) damageEnemy(e2, { id: 'deflect', damage: shot, knockback: 0 }, Math.cos(S.a), Math.sin(S.a)); e2.hp = Math.max(e2.hp, Math.min(was, e2.maxHp * HOLD_AT)); FR.by.hero = mine; [FR.foe, FR.foeT] = foe; FR.by.sera = (FR.by.sera || 0) + was - e2.hp; /* she, too, leaves the last tenth to you */ if (!e2.dead) { e2.cast = null; e2.windT = 0; e2.recT = Math.max(e2.recT || 0, 1.8); G.telegraphs = G.telegraphs.filter(t => t.owner !== e2); } } }
   if (k > 1) { R.world.remove(S.m); S.m.material.dispose(); R.sera = null; }
 }
 

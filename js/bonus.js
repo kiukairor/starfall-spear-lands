@@ -30,7 +30,7 @@ function weightedPick(pool) {
 function spawnBoxes() {
   G.boxes = [];
   for (const z of G.zones) {
-    if (z.outpost || z.id === 'void_gate' && G.prog && G.prog.story && G.prog.story.step >= STEP.keys) continue; // no presents at the Gate once it matters
+    if (z.outpost || typeof kilnChapter === 'function' && kilnChapter() && G.planet.id === 'pyra' || z.id === 'void_gate' && G.prog && G.prog.story && G.prog.story.step >= STEP.keys) continue; // no presents at the Gate once it matters, and none beside a wreck
     for (let n = 0, made = 0; n < 200 && made < BOXES_PER_SECTOR; n++) {
       const x = rand(z.x0 + 90, z.x0 + ZS - 90), y = rand(z.y0 + 90, z.y0 + ZS - 90);
       if (!walkable(x, y, 60) || blockedAt(x, y, 40) || waterDepthAt(x, y, z) > 0 || dist(x, y, z.cx, z.cy) < 150) continue;
