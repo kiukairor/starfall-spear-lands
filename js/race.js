@@ -25,7 +25,7 @@ function raceTrack(T, back) { // back: the same pieces the other way round
       k += (want * 1.12 - k) * 0.07; climb += (up * Math.PI / 180 - climb) * 0.05; yaw -= k * D; pitch = climb; w += ((o.w || T.half) - w) * 0.12; bk += ((o.bank ?? bank) - bk) * 0.08;
       const t = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), R0 = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)), b = clamp(k * 21, -1, 1) * bk;
       const U0 = v.crossVectors(R0, t).normalize().clone(); if (U0.y < 0) U0.negate();
-      P.push({ s, p: p.clone(), t, r: R0.clone().multiplyScalar(Math.cos(b)).addScaledVector(U0, -Math.sin(b)), u: U0.clone().multiplyScalar(Math.cos(b)).addScaledVector(R0, Math.sin(b)), k, w, gap: has('g'), rail: has('r'), dark: has('d'), z: o.z || 0, gl: has('g') ? s + (n - i) * D : 0 });
+      P.push({ s, p: p.clone(), t, r: R0.clone().multiplyScalar(Math.cos(b)).addScaledVector(U0, -Math.sin(b)), u: U0.clone().multiplyScalar(Math.cos(b)).addScaledVector(R0, Math.sin(b)), k, w, gap: has('g'), rail: has('r'), hold: has('e'), dark: has('d'), z: o.z || 0, gl: has('g') ? s + (n - i) * D : 0 });
       p.addScaledVector(t, D); s += D;
     }
   }
@@ -35,7 +35,7 @@ const newFrame = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), r: new
 function roadAt(K, s, out = PF) { // the frame at a distance s along the road
   const P = K.P, q = clamp(s / RACE.step, 0, P.length - 1.001), i = Math.floor(q), f = q - i, a = P[i], b = P[i + 1];
   for (const c of ['p', 't', 'r', 'u']) out[c].lerpVectors(a[c], b[c], f); if (s < 0) out.p.addScaledVector(a.t, s); if (s > K.len) out.p.addScaledVector(b.t, s - K.len); if (K.heave) out.p.y += K.heave(out.p.z);
-  out.k = a.k; out.w = a.w + (b.w - a.w) * f; out.gap = a.gap; out.rail = a.rail; out.dark = a.dark; out.gl = a.gl; return out;
+  out.k = a.k; out.w = a.w + (b.w - a.w) * f; out.gap = a.gap; out.rail = a.rail; out.hold = a.hold; out.dark = a.dark; out.gl = a.gl; return out;
 }
 const PM = new THREE.Matrix4(), PB = new THREE.Matrix4(), PV = new THREE.Vector3(), PC = new THREE.Vector3(), PLK = new THREE.Vector3();
 // How high a wedge has carried you: it is eleven metres long, and the road throws you from its top.
@@ -142,10 +142,11 @@ function stepRace(F, dt) {
   if (c.air <= 0) { for (const q of K.ramps) if (!(q.done > F.t) && F.s > q.s - 1.2 && F.s < q.s + 2.2 && Math.abs(F.x - q.x) < q.w && F.fallT <= 0) { q.done = F.t + 1; c.vy = q.vy * clamp(v / 40, 0.6, 1.15); c.air = 1.5; F.up = 0; } if (f.gap && F.fallT <= 0) { if (v < RACE.low && !gentle && !F.shine) raceFall(F); else { c.vy = RACE.g / 2 * Math.max(0.3, (f.gl - F.s + 5) / Math.max(v, 14)); c.air = 0.001; F.gapped = 1; } } }
 
   // Edges: a rail holds you, no rail does not. Somebody else does.
-  const edge = f.w - 0.75, ax = Math.abs(F.x); F.scrape = Math.max(0, (F.scrape || 0) - dt);
+  // 'e' in the plan: a narrow piece whose edge holds you all the same, and the leap before it steers you onto it (not on the hardest level).
+  const edge = f.w - 0.75, hold = f.hold && challenge() !== CHALLENGE.breaker; if (hold && f.gap && F.fallT <= 0) { F.x += (clamp(F.x, -4.5, 4.5) - F.x) * Math.min(1, dt * 6); c.course *= Math.pow(0.25, dt); } const ax = Math.abs(F.x); F.scrape = Math.max(0, (F.scrape || 0) - dt);
   if (F.fallT <= 0) {
     if (T.soft && !f.rail) { if (ax > f.w + T.verge) { F.x = Math.sign(F.x) * (f.w + T.verge); if (Math.sin(c.course) * F.x > 0) c.course *= 0.2; } }
-    else if (f.rail || F.over || T.rails || gentle && !f.gap && ax > edge && ax < edge + 0.4 && !held('shift')) { if (ax > edge) { const side = Math.sign(F.x); if (!(F.touch > F.t) && v > 12) { c.speed *= 0.9; railSparks(F, f, side); } F.touch = F.t + 0.25; F.x = side * edge; if (c.course * side > 0) c.course = 0; if (c.heading * side > 0 && !c.slide) c.heading *= Math.pow(0.001, dt); if (F.pushX * side > 0) F.pushX = 0; F.scrape = 0.12; } }
+    else if (f.rail || hold && !f.gap || F.over || T.rails || gentle && !f.gap && ax > edge && ax < edge + 0.4 && !held('shift')) { if (ax > edge) { const side = Math.sign(F.x); if (!(F.touch > F.t) && v > 12) { c.speed *= 0.9; railSparks(F, f, side); } F.touch = F.t + 0.25; F.x = side * edge; if (c.course * side > 0) c.course = 0; if (c.heading * side > 0 && !c.slide) c.heading *= Math.pow(0.001, dt); if (F.pushX * side > 0) F.pushX = 0; F.scrape = 0.12; } }
     else if (c.air <= 0 && ax > f.w + 0.7) raceFall(F);
   } else {
     const q = F.fallT; F.fallT -= dt; if (F.fallT > 1.05) F.fy -= (2 - F.fallT) * 26 * dt;
