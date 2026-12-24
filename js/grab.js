@@ -1,5 +1,5 @@
 // Grab an opponent's weapon and use it against them. Press G next to an armed enemy:
-// it always works when they are below half health, stunned, frozen in time or facing away.
+// it always works when they are below half health, stunned or facing away.
 // A grabbed weapon has limited uses, hits its former owner's kind 50% harder, and G throws it.
 
 const GRAB_RANGE = 80;
