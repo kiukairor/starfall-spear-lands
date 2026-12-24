@@ -72,7 +72,10 @@ function treeMaterial(m, cold, tone, far, bark) { // bark: how dark everything i
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, mix(0.8, 1.0, vBig));')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
-          totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk * 0.6) * vec3(1.05, 1.0, 0.7)'}, leafy); }`);
+          totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk * 0.6) * vec3(1.05, 1.0, 0.7)'}, leafy); }${far ? `
+        #ifdef LITE
+          totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * vec3(1.15, 1.0, 0.55) * 0.4 * leafy; // LIGHT: the flat pictures stand closer there, beside real crowns with the sun on them
+        #endif` : ''}`);
   };
   // Ours: snow in low sun is warm white, not sand.
   if (cold) { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', `{ float sw = smoothstep(0.30, 0.55, min(diffuseColor.r, diffuseColor.b)) * (1.0 - leafy), l = dot(outgoingLight, vec3(0.3, 0.55, 0.15)); outgoingLight = mix(outgoingLight, l * mix(vec3(0.94, 1.0, 1.10), vec3(1.06, 1.0, 0.94), smoothstep(-0.05, 0.25, outgoingLight.r - outgoingLight.b)), sw * 0.72); }

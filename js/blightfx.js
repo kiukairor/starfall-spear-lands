@@ -13,10 +13,10 @@ const blPan = (x, z) => { const p = G.player, a = Math.atan2(z - p.y / PX, x - p
 
 // ---------- Shared pieces of shader ----------
 const BL_NOISE = `
+  float bh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   #ifdef LITE
   float bn(vec3 p) { return 0.5 + 0.27 * sin(p.x * 2.1 + 1.7 * sin(p.z * 1.6 + p.y * 0.7)) * cos(p.y * 1.9 + 1.3 * sin(p.x * 1.1)) + 0.20 * sin(p.z * 2.7 + p.y * 2.2 + p.x); }
   #else
-  float bh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float bn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(bh(i), bh(i + vec3(1, 0, 0)), f.x), mix(bh(i + vec3(0, 1, 0)), bh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(bh(i + vec3(0, 0, 1)), bh(i + vec3(1, 0, 1)), f.x), mix(bh(i + vec3(0, 1, 1)), bh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   #endif
 `;
