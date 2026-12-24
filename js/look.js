@@ -8,6 +8,7 @@
 const LOOKS = {
   // real: 1 = the sky, the mist, the film and the weather of js/mood.js (docs: the art bible of the dark fairy tale, table 1.3)
   // cloud: [shaded side, lit side], gap: how open the sky is under the edge of the clouds where the sun stands, front: where the storm stands
+  // low: smoke over the ground on Fast, where the last pass has no mist
   // air: [mist, how quickly it ends with height, how torn it is], tone: [depth of the shadows, how cold they are, how quiet the colours are]
   haven: {
     real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
@@ -67,7 +68,7 @@ const LOOKS = {
     dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.26, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
-    grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', burn: [-70, -112, 0.75], shade: [0.2, 0],
+    grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', burn: [-70, -112, 0.75], shade: [0.2, 0], low: 0.045,
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
@@ -97,6 +98,7 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
     float fogD = length( vFogRay );
     float fogY = max( 0.0, cameraPosition.y + vFogRay.y );
     float fogK = uFogA.x * ( 0.55 + 0.9 * exp( - fogY * uFogA.y ) );
+    if ( uFogA.w > 0.0 ) fogK += uFogA.w * exp( - fogY * 1.5 ) * ( 0.6 + 0.4 * sin( ( cameraPosition.x + vFogRay.x ) * 0.13 + 1.9 * sin( ( cameraPosition.z + vFogRay.z ) * 0.08 ) ) ); // mood: smoke that lies on the ground, where there is no mist in the last pass (Fast)
     float fogFactor = 1.0 - exp( - pow( max( 0.0, fogD - fogNear ) * fogK, 1.25 ) );
     float fogS = pow( max( dot( vFogRay / max( fogD, 0.001 ), uFogSunDir ), 0.0 ), 7.0 );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + uFogSunCol * fogS * uFogA.z, fogFactor );
@@ -451,6 +453,7 @@ function updateLook(dt, px, pz, theme) {
   // Clear air around the hero, and much clearer while something big and important is trying to kill you.
   R.clearAir = (R.clearAir || 0) + ((G.enemies.some(e => e.storyBoss && !e.dead) ? 1 : 0) - (R.clearAir || 0)) * Math.min(1, (dt || 0.016) * 0.8);
   FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir) * (L.real && gfxLevel().mist === 0 ? 1.3 : 1); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
+  FOGU.a[3] = L.low && gfxLevel().mist === 0 ? Math.round(L.low * (1 + 0.8 * storm) * (1 - 0.65 * R.clearAir) * 2000) / 2000 : 0; // mood: it stands still, because a number that moves would go to every program in every picture
   R.scene.fog.near = 7 + 22 * R.clearAir;
   R.scene.background.copy(R.skyColor);
   if (G.clearNight) { R.scene.fog.near = 60; R.scene.fog.far = 420; }
