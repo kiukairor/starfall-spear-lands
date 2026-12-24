@@ -220,7 +220,7 @@ const ENEMY_TYPES = {
   admiral_voss: { name: 'Admiral Kael Voss', hp: 3200, speed: 125, damage: 40, radius: 30, gold: 1000, mass: 8, aggro: 900, color: '#ff3a3a', human: true, special: true,
     boss: { every: 2.2, moves: ['volley', 'nova', 'charge', 'slam', 'summon', 'blink'], minion: 'syndicate_elite' },
     ranged: { range: 460, cooldown: 99, speed: 420, damage: 22, color: '#ff4a4a', kind: 'void' },
-    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#cfa98f', face: 'voss', shirt: '#2c2c32', pants: '#16161a', hat: 'crownhelm', hatColor: '#565a62', accent: '#c8602c', armor: '#5c6068', cape: '#121015', beard: 'short', hairColor: '#8c8c92', great: true, weapon: 'sword', shield: '#4a4c52' } },
+    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#cfa98f', face: 'voss', shirt: '#2c2c32', pants: '#16161a', hat: 'crownhelm', hatColor: '#3c3f45', accent: '#c8602c', armor: '#3f4248', cape: '#121015', beard: 'short', hairColor: '#8c8c92', great: true, weapon: 'sword', shield: '#4a4c52' } },
 };
 
 // Visual themes. decor weights pick scenery; weather: snow | embers | spores | leaves | sand | rain | ash | void | null.
@@ -241,8 +241,8 @@ const THEMES = {
   graveyard: { ground: '#46502f', ground2: '#3c4429', fog: '#4a4a6a', decor: { tombstone: 7, deadtree: 4, skull: 2, fence: 2 }, weather: 'void' },
   hollow: { ground: '#3a4a2a', ground2: '#313d26', fog: '#3a3058', decor: { deadtree: 6, void_spire: 2, rock: 2, mushroom_small: 3, crystal: 2 }, weather: 'void' },
   citadel: { ground: '#56684a', ground2: '#64705a', fog: '#3a3a5a', decor: { tower: 2, banner: 3, pillar: 3, void_spire: 2, rock: 2 }, weather: 'void' },
-  volcano: { ground: '#201d20', ground2: '#2b2628', fog: '#4a2018', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
-  dragon: { ground: '#2a2527', ground2: '#1f1c1f', fog: '#4c2219', decor: { lava: 4, rock: 5, skull: 0.5, pillar: 1 }, weather: 'embers' },
+  volcano: { ground: '#272525', ground2: '#343031', fog: '#3a2a26', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
+  dragon: { ground: '#322e2e', ground2: '#262324', fog: '#3a2a26', decor: { lava: 4, rock: 5, skull: 0.5, pillar: 1 }, weather: 'embers' },
   voidgate: { ground: '#1d1a22', ground2: '#26212c', fog: '#36204a', decor: { void_spire: 5, pillar: 3, lava: 2, rune_stone: 2 }, weather: 'ash' },
 };
 
@@ -253,7 +253,7 @@ const PLANETS = [
     sky: { top: '#4a8ad8', night: '#050a1c', bodies: [{ color: '#d8c8ff', size: 9, dir: [0.5, 0.35, -0.8], ring: '#b0a0e0' }, { color: '#ffe0b0', size: 4, dir: [-0.7, 0.5, -0.5] }] } },
   { id: 'glacius', name: 'Glacius', desc: 'Warm lights under the ice. The calendar on the wall is wrong.', color: '#a8e0ff', cols: 2, rows: 2, outpost: 'glacius_base',
     sky: { top: '#7ab0e0', night: '#060c20', bodies: [{ color: '#6a8ad8', size: 18, dir: [-0.4, 0.3, -0.85], ring: '#d0e0ff' }] } },
-  { id: 'verdant', name: 'Verdant', desc: 'A jungle with no roads and no metal. Something is making it sick.', color: '#4ac85a', cols: 2, rows: 2, outpost: 'verdant_camp',
+  { id: 'verdant', name: 'Verdant', desc: 'A jungle with no roads and no metal. Something is making it sick.', card: 'a forest that does not wake', color: '#4ac85a', cols: 2, rows: 2, outpost: 'verdant_camp',
     sky: { top: '#4a9a8a', night: '#041410', bodies: [{ color: '#f0d890', size: 6, dir: [0.6, 0.45, -0.6] }, { color: '#c0f0d0', size: 3, dir: [-0.5, 0.6, -0.6] }] } },
   { id: 'kesh', name: 'Kesh', desc: 'Five sail wagons that never stop, on a desert where the night eats whatever does.', color: '#e8c070', cols: 2, rows: 2, outpost: 'kesh_bazaar',
     sky: { top: '#d89a5a', night: '#140a10', bodies: [{ color: '#fff0b0', size: 10, dir: [0.3, 0.5, -0.8] }, { color: '#ff9a6a', size: 5, dir: [-0.6, 0.35, -0.7] }] } },

@@ -1,8 +1,9 @@
 // Speed test, in the Captain's list (L, "Extras"): the game goes by itself through ten heavy places, counts for six seconds in each how
 // many pictures a second this computer really makes, and shows one page to photograph or copy. Nothing is sent anywhere.
-// The picture quality stays as it is while the test runs, so that the numbers belong to one level.
+// The picture quality stays as it is while the test runs, so that the numbers belong to one level. A second button runs the same ten
+// places on "Light" (js/light.js) and puts both tables on the page; afterwards the level is again what it was.
 
-const SPT = { on: false, i: 0, phase: '', t0: 0, calm: 0, gaps: [], work: 0, card: [], rows: [], level: '', last: 0 };
+const SPT = { on: false, sets: [], back: null, i: 0, phase: '', t0: 0, calm: 0, gaps: [], work: 0, card: [], rows: [], level: '', last: 0 };
 const sptAt = (x, z, d) => () => captainAt(x, z, d);
 // go: how to get there (as in the Captain's list). ready: what must be true before counting. turn: how fast the head turns meanwhile.
 const SPEED_PLACES = [
@@ -19,8 +20,9 @@ const SPEED_PLACES = [
 ];
 const SPT_SECS = 6, SPT_WAIT = 45;
 
-function speedTest() {
-  if (!captainKnown()) return; Object.assign(SPT, { on: true, i: 0, rows: [], shown: false, level: '' }); $('speed-page').classList.add('hidden'); sptGo();
+function speedTest(level) {
+  if (!captainKnown()) return; if (!level) SPT.sets = []; else if (GFX.quality !== level) { SPT.back = SPT.back || [GFX.auto, GFX.quality, GFX.scale]; setQuality(level, true); }
+  Object.assign(SPT, { on: true, i: 0, rows: [], shown: false, level: '' }); $('speed-page').classList.add('hidden'); sptGo();
 }
 function sptGo() {
   const q = SPEED_PLACES[SPT.i]; Object.assign(SPT, { phase: 'way', t0: performance.now(), calm: 0, gaps: [], work: 0, card: [], hidden: false }); SPEED.gpu = 0;
@@ -29,8 +31,9 @@ function sptGo() {
 function sptNext(row) {
   SPT.rows.push(Object.assign({ name: SPEED_PLACES[SPT.i].name }, row)); if (++SPT.i < SPEED_PLACES.length) sptGo(); else sptEnd();
 }
-function sptEnd() { SPT.on = false; $('speed-bar').classList.add('hidden'); captainSettle(); captainGo({ step: STEP.done }); G.paused = true; if (document.pointerLockElement) { LOOK.skipPause = performance.now(); document.exitPointerLock(); } sptPage(); }
-function sptStop() { SPT.on = false; $('speed-bar').classList.add('hidden'); toast('The speed test has been stopped.', '#ffd98a'); if (G.running) { captainSettle(); captainGo({ step: STEP.done }); } }
+function sptBack() { const b = SPT.back; if (!b) return; SPT.back = null; if (b[0]) setQuality('auto', true); else setQuality(b[1], true); }
+function sptEnd() { SPT.on = false; SPT.sets = SPT.sets.concat({ level: SPT.level || gfxLevel().name, auto: GFX.auto, rows: SPT.rows }).slice(-2); sptBack(); $('speed-bar').classList.add('hidden'); captainSettle(); captainGo({ step: STEP.done }); G.paused = true; if (document.pointerLockElement) { LOOK.skipPause = performance.now(); document.exitPointerLock(); } sptPage(); }
+function sptStop() { SPT.on = false; sptBack(); $('speed-bar').classList.add('hidden'); toast('The speed test has been stopped.', '#ffd98a'); if (G.running) { captainSettle(); captainGo({ step: STEP.done }); } }
 
 // Called at the start of every picture, with the time the browser gives it; sptWorked at its end.
 function stepSpeedTest(ts) {
@@ -53,17 +56,19 @@ function sptWorked() { if (SPT.on && SPT.phase === 'count') SPT.work += performa
 // ---------- The page ----------
 
 function sptText() {
-  const B = /(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/.exec(navigator.userAgent.replace(/Chrome\/\d+[^ ]*(?= .*(Edg|OPR)\/)/, '')) || [], who = { Version: 'Safari', Edg: 'Edge', OPR: 'Opera' }[B[1]] || B[1] || 'browser', row = SPT.rows.find(r => r.px) || {}, card = SPT.rows.some(r => r.card);
-  const pad = (t, n) => String(t).padEnd(n), num = (t, n) => String(t).padStart(n);
-  return [`Starfall: Spear Lands, speed test (${$('title-place').textContent.split('·').pop().trim()})`, `Graphics chip: ${SPEED.name}`, `Quality: ${SPT.level || gfxLevel().name}${GFX.auto ? ' (automatic)' : ''}   Window: ${window.innerWidth} × ${window.innerHeight} (x${window.devicePixelRatio || 1})   Drawn: ${row.px || '?'}   ${who} ${B[2] || ''}`, '',
+  const B = /(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/.exec(navigator.userAgent.replace(/Chrome\/\d+[^ ]*(?= .*(Edg|OPR)\/)/, '')) || [], who = { Version: 'Safari', Edg: 'Edge', OPR: 'Opera' }[B[1]] || B[1] || 'browser';
+  const pad = (t, n) => String(t).padEnd(n), num = (t, n) => String(t).padStart(n), sets = SPT.sets.length ? SPT.sets : [{ level: SPT.level || gfxLevel().name, auto: GFX.auto, rows: SPT.rows }];
+  const table = q => { const row = q.rows.find(r => r.px) || {}, card = q.rows.some(r => r.card); return [`Quality: ${q.level}${q.auto ? ' (automatic)' : ''}   Drawn: ${row.px || '?'}`,
     pad('Place', 34) + num('pictures/s', 11) + num('worst 5 %', 11) + num('game ms', 10) + (card ? num('chip ms', 10) : ''),
-    ...SPT.rows.map(r => pad(r.name, 34) + (r.fps ? num(r.fps.toFixed(0), 11) + num(r.low.toFixed(0), 11) + num(r.work.toFixed(1), 10) + (card ? num(r.card ? r.card.toFixed(1) : '-', 10) : '') + (r.hidden ? '  (disturbed)' : '') : num('did not start', 22))),
-    '', 'pictures/s: average over 6 seconds. A screen shows at most its own number, often 60 or 120.', 'worst 5 %: the slowest moments. game ms: work of the game itself for one picture.'].join('\n');
+    ...q.rows.map(r => pad(r.name, 34) + (r.fps ? num(r.fps.toFixed(0), 11) + num(r.low.toFixed(0), 11) + num(r.work.toFixed(1), 10) + (card ? num(r.card ? r.card.toFixed(1) : '-', 10) : '') + (r.hidden ? '  (disturbed)' : '') : num('did not start', 22))), '']; };
+  return [`Starfall: Spear Lands, speed test (${$('title-place').textContent.split('·').pop().trim()})`, `Graphics chip: ${SPEED.name}   Processor threads: ${navigator.hardwareConcurrency || '?'}   Memory: ${navigator.deviceMemory ? navigator.deviceMemory + (navigator.deviceMemory >= 8 ? ' GB or more' : ' GB') : '?'}`, `Window: ${window.innerWidth} × ${window.innerHeight} (x${window.devicePixelRatio || 1})   ${who} ${B[2] || ''}`, '',
+    ...sets.flatMap(table), 'pictures/s: average over 6 seconds. A screen shows at most its own number, often 60 or 120; "Light" never makes more than 30.', 'worst 5 %: the slowest moments. game ms: work of the game itself for one picture.'].join('\n');
 }
 function sptPage() {
   $('speed-text').textContent = sptText(); $('speed-page').classList.remove('hidden');
   const close = () => { $('speed-page').classList.add('hidden'); G.paused = false; captainPanel(); };
   $('speed-close').onclick = close; $('speed-again').onclick = () => { G.paused = false; speedTest(); };
+  let b = $('speed-lite'); if (!b) { b = document.createElement('button'); b.id = 'speed-lite'; b.className = 'btn'; $('speed-again').after(b); } b.textContent = 'The same on "Light"'; b.classList.toggle('hidden', SPT.sets.some(q => q.level === GFX_LEVELS.light.name)); b.onclick = () => { G.paused = false; speedTest('light'); };
   $('speed-copy').onclick = () => { const t = sptText(), ok = () => { $('speed-copy').textContent = 'Copied'; setTimeout(() => { $('speed-copy').textContent = 'Copy as text'; }, 2000); }, old = () => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* then a photograph */ } a.remove(); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old(); };
 }
-R10_EXTRAS.unshift({ tab: 'extras', name: 'Speed test: how fast is the game on this computer?', go: speedTest });
+R10_EXTRAS.unshift({ tab: 'extras', name: 'Speed test: how fast is the game on this computer?', go: () => speedTest() });

@@ -255,6 +255,18 @@ const EW = {
   E213: ['street', 'Have you seen the gold in the road? They will want to charge us for that.'], // morning
   E214: ['basile', 'That is our white. Who fired you?'], // at the Lumen, first light
   E215: ['aria', 'You did. Not yet.'], // same
+  // The morning, once from each of them (added while building: what they said at the end of their jobs is only true at night)
+  E216: ['basile', 'The door is open. Nine are cracked. With the rest I can find nothing wrong. I have looked.'],
+  E217: ['odile', 'Every stop, on time, and people standing at them. One of them said good morning. I let it pass.'],
+  E218: ['marius', 'The four thirteen has left. Loud, dirty, eleven seconds late. I have written to complain.'],
+  E219: ['sana', 'It is Wednesday. We play tonight. We shall lose. New game, new people to blame.'],
+  E220: ['pym', 'We agree about the hour now. He walked over the bridge to tell me so. We had nothing else to say. It was very pleasant.'],
+  E221: ['tosca', 'The river has brought nothing down this morning. What am I to do with a clean river?'],
+  E222: ['emile', 'The grass is back where the gate is. They have not thanked you. But the old one has looked at you. That is a great deal.'],
+  E223: ['haru', 'It is struck. My arms have gone to bed. The rest of me will follow.'],
+  E224: ['leonie', 'My kitchen is where I left it. I took a bowl of the soup to number eleven. The lamp was on. I left it on the step.'],
+  E225: ['aldo', 'The shelves are empty. All those labels, and nothing to tie them to. It is very light in here.'],
+  E226: ['tosca', 'He gave it back. All of it. I have told nobody. Nobody would believe me.'], // the same night, after the forms
   // Not in the design: where to turn, for everybody who drives without a mark on the road (asked for by Wheels, used in every driving job)
   LEFT: ['aria', 'Left here.'], RIGHT: ['aria', 'Right here.'], BACK: ['aria', 'That was our street. We turn round when we can.'], NEAR: ['aria', 'There. Slowly now.'],
 };
