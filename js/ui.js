@@ -802,10 +802,9 @@ function initUi() {
   numbersLabel(); $('pause-numbers').onclick = () => { NUMBERS.on = !NUMBERS.on; localStorage.setItem(NUMBERS_KEY, NUMBERS.on ? '1' : '0'); if (!NUMBERS.on) R.floaters.length = 0; numbersLabel(); };
   const flashLabel = () => { const on = typeof FLASHES !== 'undefined'; $('pause-flash').classList.toggle('hidden', !on); if (on) $('pause-flash').textContent = `Lightning flashes: ${FLASHES.on ? 'soft' : 'off'}`; };
   $('pause-flash').onclick = () => { FLASHES.on = !FLASHES.on; localStorage.setItem('starfall_flashes', FLASHES.on ? '1' : '0'); flashLabel(); };
-  const lightLabel = () => { const on = typeof brightLabel === 'function'; $('pause-bright').classList.toggle('hidden', !on); if (on) $('pause-bright').textContent = brightLabel(); };
-  $('pause-bright').onclick = () => { toggleBright(); lightLabel(); }; flashLabel(); lightLabel();
+  flashLabel(); brightLines(true);
   const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
-  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { oddLabel(); flashLabel(); lightLabel(); pauseFacts(); };
+  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { oddLabel(); flashLabel(); brightLines(); pauseFacts(); };
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();
@@ -841,3 +840,17 @@ function initUi() {
     });
   });
 }
+
+// ---------- Brightness: one line on the title and one on the pause page ----------
+// setBrightness(x) and getBrightness() are in js/mood.js; 1 is the picture as it was painted. The menu steps back while the hand is on it, so that one sees what it does.
+function brightLines(first) {
+  const on = typeof setBrightness === 'function', L = [...document.querySelectorAll('.bright-line')]; let t = 0;
+  const show = () => { const x = getBrightness(); for (const l of L) { const i = l.querySelector('input'); i.value = x; i.style.setProperty('--at', `${(i.value - i.min) / (i.max - i.min) * 100}%`); } };
+  for (const l of L) l.classList.toggle('hidden', !on); if (!on) return; show(); if (!first) return;
+  for (const i of L.map(l => l.querySelector('input'))) {
+    i.oninput = () => { setBrightness(Number(i.value)); show(); document.body.classList.add('brightening'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('brightening'), 1600); };
+    i.onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter') { i.blur(); if (e.key === 'Escape' && G.running) onKeyPress('escape', 'escape'); } }; // the game does not listen while a line like this has the keys
+  }
+}
+const TOO_DARK_KEY = 'starfall.toodark';
+function tooDarkLine() { const on = typeof setBrightness === 'function' && !localStorage.getItem(TOO_DARK_KEY); $('too-dark').classList.toggle('hidden', !on); if (on) localStorage.setItem(TOO_DARK_KEY, '1'); } // once, at the very first start

@@ -454,7 +454,8 @@ function findPlace(z, q) {
   if (!left && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
   else saveGame();
 }
-function placeCard(kind, name, text, gain) {
+function placeCard(kind, name, text, gain, n = 0) {
+  if (n < 12 && !$('did').classList.contains('hidden')) { setTimeout(() => { if (G.running) placeCard(kind, name, text, gain, n + 1); }, 400); return; } // one large word at a time: first "Done", then the place
   const el = $('place-card');
   el.innerHTML = '';
   for (const [c, t] of [['pc-kind', kind], ['pc-name', name], ['pc-text', text], ['pc-gain', gain]]) { const d = document.createElement('div'); d.className = c; d.textContent = t; el.appendChild(d); }
