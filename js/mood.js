@@ -343,7 +343,9 @@ function hazyStone(color, y0, y1, glowing, snow, tex = 'stone') { // snow: the c
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture(tex), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal(tex); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
   m.onBeforeCompile = s => { s.uniforms.uTop = R.skyUniforms.top; s.uniforms.uSkyT = R.skyUniforms.time; s.fragmentShader = 'uniform vec3 uTop; uniform float uSkyT;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (snow ? ` diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(snow).toArray().map(v => v.toFixed(3)).join(', ')}), smoothstep(0.35, 0.75, (vec4(normal, 0.0) * viewMatrix).y));` : '')).replace('#include <fog_fragment>', `vec3 bare = gl_FragColor.rgb;
       #include <fog_fragment>
-      { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); /* its top is lost in the real clouds behind it */ }`); };
+      #ifdef USE_FOG
+      { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); /* its top is lost in the real clouds behind it */ }
+      #endif`); }; // no haze in the last flight: then it is plain stone
   m.customProgramCacheKey = () => 'hazy3' + y0 + '|' + y1 + (snow || ''); return track(m);
 }
 
