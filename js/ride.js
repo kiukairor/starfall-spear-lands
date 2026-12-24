@@ -31,14 +31,18 @@ function rideHero() {
 // Puts the rider where the neck begins, whatever the neck is doing.
 function seatRider() {
   const h = RID.hero, v = DG.view; if (!h || !v || !h.parent) return;
-  v.updateMatrixWorld(true); const b = DG.bones.neck1 || DG.bones.chest; b.getWorldPosition(rdP); v.getWorldQuaternion(rdQ);
+  v.updateMatrixWorld(true); if (DG.bones.saddle) { // the new body brings its own seat, two horns to hold on to, and two rings for the feet
+    const s = DG.bones.saddle; s.getWorldQuaternion(rdQ); s.getWorldPosition(rdP).add(rdV.set(0, 0.12 * DG.k - 0.9, 0).applyQuaternion(rdQ)); h.position.copy(h.parent.worldToLocal(rdP)); h.quaternion.copy(rdQ); h.scale.setScalar(1); ridePose(h, 1, DG.bones); return;
+  }
+  const b = DG.bones.neck1 || DG.bones.chest; b.getWorldPosition(rdP); v.getWorldQuaternion(rdQ);
   rdP.add(rdV.set(0, RIDE_SEAT[0] * DG.k, RIDE_SEAT[1] * DG.k).applyQuaternion(rdQ)).add(rdV.set(0, -0.86, 0).applyQuaternion(rdQ));
   h.position.copy(h.parent.worldToLocal(rdP)); h.quaternion.copy(rdQ); h.scale.setScalar(1); ridePose(h);
 }
-function ridePose(h, reach = 1) {
+function ridePose(h, reach = 1, B) {
   const u = h.userData; if (u.kind !== 'human') return; animateHuman(h, { speed: 0, clip: 'Driving_Loop' }, SC_TIME.value); h.updateMatrixWorld(true);
   // Knees apart, feet back: he is wider than any chair.
   const at = id => u.bones && u.bones[u.base.ids.indexOf(id)]; for (const [s, g] of [['R', -1], ['L', 1]]) { const th = at('thigh' + s) || at('upLeg' + s), sh = at('calf' + s) || at('leg' + s); if (th && sh && th.parent) { rdV.set(g * 0.62, 0.42, 0.42).applyMatrix4(h.matrixWorld); swingBone(th, sh, rdV, 1); } }
+  if (B && B.grip_L && B.stirrup_L) { for (const [s, e] of [['R', 'R'], ['L', 'L']]) { const th = at('thigh' + s) || at('upLeg' + s), sh = at('calf' + s) || at('leg' + s), ft = at('foot' + s); if (sh && ft) { B['stirrup_' + e].getWorldPosition(rdV); swingBone(sh, ft, rdV, 0.9); } } for (const i of [0, 1]) aimArm(h, i, B['grip_' + (i ? 'L' : 'R')].getWorldPosition(rdV).clone(), reach); return; }
   for (const i of [0, 1]) aimArm(h, i, rdV.set((i ? 1 : -1) * 0.24, 1.06, 0.7).applyMatrix4(h.matrixWorld).clone(), reach); // the two horns that curl like the handles of a pot
 }
 
@@ -97,7 +101,7 @@ function rideTakeOff(go) {
   RID.seat = seatRider;
   playCine([
     // One wing low. You climb on.
-    { dur: 4.0, fov: 40, start: () => { dragonClip('bow', true); if (AUDIO.ctx && NATURE.out) hiss(1.4, 0.16, 'lowpass', 300, 140, 0.1, 0, 0.7); },
+    { dur: 4.0, fov: 40, start: () => { dragonDo('mount', 'bow', true); if (AUDIO.ctx && NATURE.out) hiss(1.4, 0.16, 'lowpass', 300, 140, 0.1, 0, 0.7); },
       tick: t => {
         const k = clamp((t - 0.34) / 0.2, 0, 1); if (t > 0.3) at('jump', () => sfx('dash', 0.5)); if (t > 0.55) at('sit', () => { sfx('thump', 0.35); burst(x0 * PX, z0 * PX, '#6a5a54', 14, 1.6); }); if (t > 0.66) at('up', () => dragonClip('happy', true, 0.4)); if (t > 0.86) at('roar', () => dragonRoar(0.8));
         if (k >= 1) RID.seat = seatRider; else RID.seat = () => { seatRider(); rdO.copy(h.position); const e = easeIO(k); h.position.set(mix(foot[0], rdO.x, e), mix(0, rdO.y, e) + Math.sin(k * Math.PI) * 1.1, mix(foot[1], rdO.z, e)); if (k < 0.55) { h.rotation.set(0, Math.atan2(x0 + f0[0] * 1.2 - foot[0], z0 + f0[1] * 1.2 - foot[1]), 0); animateHuman(h, { speed: 0, clip: k > 0 ? 'Jump_Loop' : 'Idle_Loop' }, G.time); } };

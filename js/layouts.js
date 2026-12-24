@@ -183,7 +183,7 @@ const LAYOUTS = {
       // The front line: machines on the causeways, imps in the cracks.
       ['ember_wastes', 'patrol', 74, 105, ['imp', 'imp'], 66, 109], ['ember_wastes', 'sentry', 91, 107, ['mech_walker']], ['ember_wastes', 'ambush', 103, 111, ['imp', 'imp']], ['ember_wastes', 'elite', 117, 120, ['magma_brute']], ['ember_wastes', 'sleep', 119, 92, ['magma_brute']], ['ember_wastes', 'patrol', 87, 92, ['imp', 'imp'], 92, 84],
       // The spire: dragonlings asleep on warm stone. Let them sleep.
-      ['dragon_spire', 'sentry', 32, 79, ['syndicate_brute']], ['dragon_spire', 'sleep', 26, 56, ['dragonling']], ['dragon_spire', 'patrol', 24, 49, ['imp', 'imp'], 34, 51], ['dragon_spire', 'elite', 39, 18, ['dragonling']], ['dragon_spire', 'sleep', 50, 33, ['dragonling']],
+      ['dragon_spire', 'elite', 32, 79, ['syndicate_brute']], ['dragon_spire', 'sleep', 26, 56, ['dragonling']], ['dragon_spire', 'patrol', 24, 49, ['imp', 'imp'], 34, 51], ['dragon_spire', 'elite', 39, 18, ['dragonling']], ['dragon_spire', 'sleep', 50, 33, ['dragonling']],
       // The last road to the Gate.
       ['void_gate', 'patrol', 76, 43, ['syndicate_elite', 'void_cultist'], 84, 38], ['void_gate', 'sentry', 113, 76, ['mech_walker']], ['void_gate', 'elite', 110, 58, ['syndicate_elite']], ['void_gate', 'ambush', 66, 44, ['void_cultist', 'void_cultist']],
     ],

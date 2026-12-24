@@ -8,6 +8,7 @@
 
 const KN = { world: null, coals: [], carry: null, say: [], sayT: 0, lamp: null, lampK: 5, view: null };
 const kilnChapter = () => stepFrom('p_light') && !stepPast('p_ride') && !storyFlag('crashAgain'); // on Pyra, with the wreck
+const kilnSpot = () => (G.planet && G.planet.id === 'pyra' && kilnChapter() && !stepPast('p_leap') ? { x: WAKE.x * PX, y: WAKE.z * PX } : null); // a game saved beside the wreck goes on beside the wreck
 const ariaHeld = () => !!G.prog && stepFrom('p_feed') && !stepPast('h_lumen') && !storyFlag('crashAgain') && !storyFlag('ariaBack');
 const lampsLeft = () => (KN.lampK = currentStep().lamps === undefined ? 5 : stepIs('p_gate') && (buddyState().big || 0) > 0.5 ? 2 : currentStep().lamps);
 const newLumen = () => !!G.prog && storyFlag('newShip');
@@ -112,7 +113,7 @@ OWN_STEPS.p_feed = {
     const c = KN.carry; if (c) {
       if ((c.t += dt) > 20) { c.st = 'cold'; c.t = 0; KN.carry = null; toast('It went cold. There are more.', '#fff', 4000, true); if (AUDIO.ctx && NATURE.out) hiss(0.8, 0.2, 'lowpass', 1800, 300, 0, 0, 0.7); return; }
       DG.lure = { x: x + Math.cos(p.angle) * 1.15, z: z + Math.sin(p.angle) * 1.15, face: true };
-      if (kilnWith() && c.t > 0.7 && Math.hypot(DG.x - x, DG.z - z) < 1.75) { c.st = 'gone'; KN.carry = null; KN.eatT = 1.5; dragonClip('happy', true); DG.lure = null; kilnChew(); const b = buddyState(); b.fed = Math.min(3, (b.fed || 0) + 1); st.count++; DG.puffShow = 1.1; saveGame(); }
+      if (kilnWith() && c.t > 0.7 && Math.hypot(DG.x - x, DG.z - z) < 1.75) { c.st = 'gone'; KN.carry = null; KN.eatT = 1.5; dragonDo('eat', 'happy', true); DG.lure = null; kilnChew(); const b = buddyState(); b.fed = Math.min(3, (b.fed || 0) + 1); st.count++; DG.puffShow = 1.1; saveGame(); }
     }
     if (KN.eatT > 0 && (KN.eatT -= dt) <= 0) { KN.eatT = 0; if (st.count >= need) completeStep(); else if (st.count === 1) setGoal(false, 0); }
   },

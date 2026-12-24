@@ -50,13 +50,19 @@ function loadDragon() {
   if (DG.load) return; DG.load = true;
   if (!window.SF_ASSETS || !SF_ASSETS.kiln || !THREE.GLTFLoader) return;
   parseGlb('kiln').then(g => {
-    const v = DG.view = new THREE.Group(), s = DG.body = g.scene; v.add(s); v.rotation.order = 'YXZ'; DG.fire = new KilnFire(s); DG.bones = DG.fire.bones;
+    const v = DG.view = new THREE.Group(), s = DG.body = g.scene; v.add(s); v.rotation.order = 'YXZ'; DG.fire = typeof DracoBody === 'function' ? new DracoBody(s) : new KilnFire(s); DG.bones = DG.fire.bones;
     s.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; DG[/low/.test(o.name) ? 'low' : 'high'] = o; } });
     DG.mix = new THREE.AnimationMixer(s); DG.clips = g.animations; DG.clip = ''; DG.warm = 3; R.scene.add(v);
     DG.jets = [['#ff7a1a', 0.95, 9.5], ['#ffc45a', 0.55, 7]].map(([c, r, l]) => { const j = jet(R.scene, 0, 0, 0, r, c); j.userData.r = r; j.userData.l = l; j.visible = false; return j; });
     DG.puff = null; SF_ASSETS.kiln = null;
   }).catch(e => console.warn('The dragon could not be loaded.', e));
 }
+const hasClip = name => !!DG.clips && !!THREE.AnimationClip.findByName(DG.clips, name);
+const dragonDo = (name, old, once, fade) => dragonClip(hasClip(name) ? name : old, once, fade); // a move the older body does not know
+function dragonAge() { const b = buddyState(); if (DG.look !== undefined) return DG.look; if (!DG.fire.look) return kilnAge() === 2 && (b.big || 0) > 0.55 ? 2 : clamp(kilnAge() - 1, 0, 2); return kilnAge() === 1 ? 0.14 * (b.fed || 0) : kilnAge() === 2 ? 0.9 + 1.0 * (b.big || 0) : 2; }
+// What his eyes are on: the coal in your hand, then whoever he fights, then you.
+function dragonGaze() { const f = DG.fire; if (!f.look) return; const p = G.player, e = FR.aim.kiln, L = DG.lure; if (DG.mode === 'sleep' || DG.film || G.flight) { f.look(null); return; } if (L) f.look(dgG.set(L.x, 1.1 + hillAt(L.x, L.z), L.z), 1); else if (e && !e.dead) f.look(dgG.set(e.x / PX, 1 + hillAt(e.x / PX, e.y / PX), e.y / PX), 1); else if (Math.hypot(DG.x - p.x / PX, DG.z - p.y / PX) < 14) f.look(dgG.set(p.x / PX, 1.5 + hillAt(p.x / PX, p.y / PX), p.y / PX), 0.8); else f.look(null); }
+const dgG = new THREE.Vector3();
 function dragonClip(name, once, fade = 0.25) {
   if (!DG.mix || (DG.clip === name && !once)) return; const c = THREE.AnimationClip.findByName(DG.clips, name); if (!c) return;
   const a = DG.mix.clipAction(c); a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!once; a.setEffectiveWeight(1).setEffectiveTimeScale(1).play();
@@ -76,7 +82,7 @@ function viewDragon(dt) {
   const on = want && !!DG.mode && !G.title; v.visible = on; for (const j of DG.jets) j.visible = false; viewFireLine(dt); if (!on) return;
   v.position.set(DG.x, DG.y, DG.z); v.rotation.set(DG.pitch, DG.a, DG.roll); v.scale.setScalar(DG.k);
   const c = R.camera.position, d = Math.hypot(c.x - DG.x, c.z - DG.z, c.y - DG.y - terrainY(DG.x, DG.z)) / Math.max(0.3, DG.k); DG.high.visible = d < 46; DG.low.visible = !DG.high.visible;
-  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(DG.look !== undefined ? DG.look : kilnAge() === 2 && (buddyState().big || 0) > 0.55 ? 2 : clamp(kilnAge() - 1, 0, 2)); DG.fire.update(dt);
+  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt);
   if (dragonBreathes()) {
     v.updateMatrixWorld(true); dragonMouth(); const flick = 0.85 + Math.random() * 0.3;
     for (const j of DG.jets) { j.visible = true; j.position.copy(dgP); j.quaternion.setFromUnitVectors(DG_Z, dgD); const r = j.userData.r * DG.k * flick; j.scale.set(r, r, j.userData.l * DG.k * flick); }

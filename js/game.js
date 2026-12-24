@@ -411,7 +411,7 @@ function maxHp() {
 }
 
 function makePlayer() {
-  const home = outpostOf(G.planet.id), at = restSpot() || { x: home.cx + 60, y: home.cy + 190 };
+  const home = outpostOf(G.planet.id), at = kilnSpot() || restSpot() || { x: home.cx + 60, y: home.cy + 190 };
   return {
     x: at.x, y: at.y, r: PLAYER.radius,
     angle: -Math.PI / 2, hp: maxHp(),
