@@ -184,7 +184,7 @@ function buildEarth(planet) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * 4 + 2, z = z0 + j * 4 + 2; if (Math.hypot(x - 480, z - 480) > EARTH.R + 12 || earthAt(earthPlan().hole, x, z) < -4) continue; any = true; const a = j * (n + 1) + i, b = a + 1, d = a + n + 1; ix.push(a, d, b, b, d, d + 1); }
     if (any) { const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setIndex(ix); g.computeBoundingSphere(); const m = new THREE.Mesh(g, ground); m.receiveShadow = true; m.userData.terrain = true; m.renderOrder = 1; root.add(m); }
   });
-  T.meshes = now() - t0 | 0; earthEdges(root); earthWater(root); earthDecks(root); earthSolids(root); EARTH.jobLamps = {}; earthPlaces(); earthLanes(); EC.u.uMood.value = earthMoodPicture(); earthMoodFill(); R.world.updateMatrixWorld(true); T.all = now() - t0 | 0;
+  T.meshes = now() - t0 | 0; earthEdges(root); earthWater(root); earthDecks(root); earthSolids(root); EARTH.jobLamps = {}; earthPlaces(); earthLanes(); EC.u.uMood.value = earthMoodPicture(); earthMoodFill(); if (typeof leafOpen === 'function') leafOpen(!!earthProg().done.e_jump); R.world.updateMatrixWorld(true); T.all = now() - t0 | 0;
 }
 // The walls of everything that is a hole: broken masonry that goes down into the dark.
 function earthEdges(root) {
