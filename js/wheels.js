@@ -7,7 +7,7 @@
 
 const WHEELS = { world: null, moving: [], lights: [], onE: null, honkAt: null, list: [], drawn: '', dirty: true, wrecks: [], care: 0, bodies: [], bumpT: 0 };
 const RIDE_NAME = { city: 'the small car', cab: 'the cab', van: 'the van', moped: 'the moped', trike: 'the three-wheeler', bus: 'the bus', tug: 'the tug', trolley: 'the trolleybus', boat: 'the boat' };
-const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#85682a', '#7a5f26', '#8c7030'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#625d4e'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
+const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#77602e', '#6e592c', '#7d6632'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#8c8772'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
 const onEarth = () => !!(LAND.layout && LAND.layout.city);
 const roadRide = () => (G.kart && VEHICLES[G.kart.kind] && VEHICLES[G.kart.kind].road ? G.kart : null);
 
