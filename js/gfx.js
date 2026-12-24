@@ -284,6 +284,7 @@ function applyQuality() {
   const samples = POST.gl2 && !POST.flat && !window.__noMsaa ? L.samples : 0;
   if (POST.rt.samples !== samples) { POST.rt.samples = samples; POST.rt.dispose(); }
   POST.ao.uniforms.taps.value = GFX.quality === 'high' ? 12 : 8;
+  { const D = POST.comp.defines, pic = GFX.quality === 'low' || GFX.quality === 'mid'; if (pic !== (D.NOISE_PIC !== undefined)) { if (pic) { D.NOISE_PIC = ''; POST.comp.uniforms.tNoise = { value: liteNoise() }; } else delete D.NOISE_PIC; POST.comp.needsUpdate = true; } } // the brush (js/paint.js) takes its noise out of a picture
   if (typeof resizeRenderer === 'function' && R.overlay) resizeRenderer();
   LAND.seenFrom = null; GRASS.key = '';
   if (typeof showQuality === 'function') showQuality();

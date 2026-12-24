@@ -257,8 +257,8 @@ const SC_NOISE = `
   float scH(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float scN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(scH(i), scH(i + vec3(1, 0, 0)), f.x), mix(scH(i + vec3(0, 1, 0)), scH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(scH(i + vec3(0, 0, 1)), scH(i + vec3(1, 0, 1)), f.x), mix(scH(i + vec3(0, 1, 1)), scH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-  vec2 scCell(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9.0, b = 9.0;
-    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(x, y, z); vec3 r = g + 0.5 + 0.38 * (vec3(scH(i + g), scH(i + g + 7.0), scH(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  vec2 scCell(vec3 p) { vec3 i = floor(p), f = fract(p), s = floor(f - 0.5); float a = 9.0, b = 9.0; // the eight cells round the point: the other nineteen are too far away to matter
+    for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) { vec3 g = vec3(x, y, z) + s; vec3 r = g + 0.5 + 0.38 * (vec3(scH(i + g), scH(i + g + 7.0), scH(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
     return sqrt(vec2(a, b)); }
 `;
 const SC_HIDES = {

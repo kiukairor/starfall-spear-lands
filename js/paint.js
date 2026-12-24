@@ -56,6 +56,8 @@ const PAINT_HEAD = `
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 #ifdef LITE
   float fxNoise(vec2 p) { return 0.5 + 0.23 * sin(p.x * 2.1 + p.y * 0.7) + 0.23 * sin(p.y * 2.3 - p.x * 0.9); } // two waves in place of noise
+#elif defined(NOISE_PIC)
+  uniform sampler2D tNoise; float fxNoise(vec2 p) { vec2 i = floor(p), f = p - i; return texture2D(tNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; } // the same noise out of a small picture (js/light.js): one look in place of four sums, some forty times a point
 #else
   float fxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), f.x), mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 #endif
