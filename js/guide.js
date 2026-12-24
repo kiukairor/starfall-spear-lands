@@ -217,6 +217,7 @@ const callP = new THREE.Vector3(), callD = new THREE.Vector3(), callS = new THRE
 function viewCaller(npc, model, np, d) { // after the pose of the picture has been set
   const u = model.userData, dt = R.dt || 0, m = d / PX, wants = m < CALLER.far && !G.prologue && npcMarker(npc.id) === '!', c = u.call || (wants ? (u.call = { k: 0, up: 0, t: 0, lamp: handLamp() }) : null); if (!c) return wants;
   c.k += clamp((wants ? 1 : 0) - c.k, -dt * 1.5, dt * 2); c.lamp.visible = c.k > 0.01; if (c.lamp.parent !== R.world) R.world.add(c.lamp); if (!c.lamp.visible) return wants;
+  if (m > CALLER.sees && c.up < 0.01 && c.k > 0.99 && (c.n = (c.n || 0) + 1) % 4) return wants; // far away nobody waves: the lamp follows the hand in every fourth picture
   const near = wants && m < CALLER.sees && m > 2.6 && !G.dialogue && !G.cine; c.t = near ? c.t + dt : 0; c.up += clamp((near ? 1 : 0) - c.up, -dt * 1.6, dt * 1.8);
   const a = model.rotation.y, fx = Math.sin(a), fz = Math.cos(a), base = hillAt(np.x / PX, np.y / PX) + (model.position.y || 0), hands = u.kind === 'human' && u.bones && u.base && u.base.sockets, tall = u.height || 1.75;
   if (hands) {
