@@ -46,7 +46,7 @@ function jobTried(id) { const E = earthProg(), T = E.tries || (E.tries = {}); T[
 function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); goalSmall(); } // a job that is not built yet is over after a breath, so that the chapter can be played
 
 // Put down: by B, by walking away, or because Aldo has found you. It is said once, and it is true: nothing is lost.
-{ const drop = jobDrop; jobDrop = function () { const id = earthJob, j = jobs[id]; drop(); if (!id || earthProg().done[id]) return; const w = j && j.left; toast(typeof w === 'function' ? w() : w || 'It waits for you. The lamp is still lit.', '#fff', 4200, true); }; }
+function jobLeft(id) { const w = jobs[id] && jobs[id].left; if (!earthProg().done[id]) toast(typeof w === 'function' ? w() : w || 'It waits for you. The lamp is still lit.', '#fff', 4200, true); }
 // Whoever stands there and gets no further is told what to do, soon on the easiest level and late on the hardest, and the job gives way a little more each time.
 const STILL = { key: '', t: 0 }, STILL_AFTER = () => (challenge() === CHALLENGE.gentle ? 16 : challenge() === CHALLENGE.breaker ? 90 : 40);
 const STILL_JOBS = {
