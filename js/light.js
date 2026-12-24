@@ -124,6 +124,7 @@ if (LIGHT.small && window.AudioContext) {
 // ---------- Surfaces that need a cheap version of their own ----------
 // Each keeps the uniforms and the corners of the full one and only gets another way to paint.
 
+const LIGHT_LAWN = { value: 0 };
 function lightLand() {
   const own = (name, cheap) => { const make = window[name]; if (typeof make !== 'function') return; window[name] = function () {
     const m = make.apply(this, arguments); if (!m || m.userData.lite) return m; m.userData.lite = true; const full = m.onBeforeCompile;
@@ -133,8 +134,8 @@ function lightLand() {
   { const peak = window.ridgedPeak; window.ridgedPeak = function () { const g = peak.apply(this, arguments), A = 72, N = 20; if (!LIGHT.on || g.attributes.position.count !== A * (N + 1)) return g; const ix = []; for (let j = 0; j < N; j += 4) for (let i = 0; i < A; i += 4) { const p = j * A + i, q = j * A + (i + 4) % A, d = A * 4; ix.push(p, q, p + d, q, q + d, p + d); } g.setIndex(ix); return g; }; }
   // The land: one photograph and its large copy, the trails, and rock from the one side it faces most, without relief.
   own('terrainMaterial', (plain, s) => {
-    if (!s.uniforms.uRock || !s.uniforms.uMud) return null; const hot = /attribute float hot/.test(s.vertexShader);
-    return `uniform sampler2D uRock, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; ${hot ? 'varying float vHot;' : ''}\n` + plain
+    if (!s.uniforms.uRock || !s.uniforms.uMud) return null; const G0 = GRASS.uniforms; Object.assign(s.uniforms, { uMask: G0.uMask, uSpan: G0.uSpan, uLawn: LIGHT_LAWN }); const hot = /attribute float hot/.test(s.vertexShader);
+    return `uniform sampler2D uRock, uMud, uMask; uniform vec2 uSpan; uniform float uLawn; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; ${hot ? 'varying float vHot;' : ''}\n` + plain
       .replace('#include <map_fragment>', `
         vec3 ga = texture2D(map, uRollV > 0.0 ? vec2(vUv.x, vUv.y) : vUv, uRollV > 0.0 ? 1.5 : 0.0).rgb, gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gnd = ga * (0.45 + 0.75 * gb);
         if (vBlend.x > 0.02) { vec3 md = texture2D(uMud, vWp.xz * 0.3).rgb; gnd = mix(gnd, md * md * 1.15, smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7) * 0.85); }
@@ -146,8 +147,9 @@ function lightLand() {
           vec3 rp = vWp * 0.21, an = abs(vWn); vec3 ru = an.x > an.y && an.x > an.z ? vec3(rp.zy, 0.4) : an.y > an.z ? vec3(rp.xz, 0.0) : vec3(rp.xy, 0.2); // the same places in the photograph as the full one: light and dark lie where they always lie
           vec3 rk = texture2D(uRock, ru.xy).rgb, rk2 = texture2D(uRock, ru.xy * 0.23 + ru.z).rgb; rk = mix(rk, vec3(dot(rk, vec3(0.36))), uGrey); rk2 = mix(rk2, vec3(dot(rk2, vec3(0.36))), uGrey);
           float strata = 0.8 + 0.2 * sin(vWp.y * 3.1 + rk2.g * 7.0); gRock = smoothstep(0.3, 0.6, vBlend.y + (rk2.g - 0.6) * 0.9); gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
-        }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
+        }
+        vec4 lawn = vec4(0.0); if (uLawn > 0.0) { lawn = texture2D(uMask, (vWp.xz - uSpan.x) / uSpan.y); lawn = vec4(lawn.rgb * (0.16 + 0.72 * ga.g * (0.4 + 0.6 * gb.g)), uLawn * smoothstep(0.10, 0.55, lawn.a) * (1.0 - gRock)); } // the meadow as one wash: between the few tufts the ground has their colour`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock); diffuseColor.rgb = mix(diffuseColor.rgb, lawn.rgb, lawn.a);')
       .replace('#include <normal_fragment_maps>', '')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + (hot ? '\n { float hk = vHot * vHot; totalEmissiveRadiance += (0.05 + diffuseColor.rgb * 2.6) * vec3(1.0, 0.34, 0.07) * hk; }' : ''));
   });
@@ -180,7 +182,7 @@ function lightPano() {
 // Round the drawing of the world: the panorama takes the place of the sky for this one picture.
 function lightDraw(draw) {
   if (!LIGHT.on || !R.sky || !R.scene.children.includes(R.sky)) { draw(); return; }
-  lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; }
+  LIGHT_LAWN.value = R.grass && !LAND.dark ? 0.8 : 0; lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; }
 }
 
 // ---------- The last pass ----------

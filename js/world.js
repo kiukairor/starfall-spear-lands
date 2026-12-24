@@ -819,6 +819,9 @@ function streamGrass(bx, bz) {
 }
 const GRASS_VERT = `
   vec2 wr = tuft.xy; float cs = cos(tuft.z), sn = sin(tuft.z), wide = 1.2 + tuft.w * 0.8;
+  #ifdef LITE
+    wide *= 0.6; // LIGHT: a third of the tufts, so each is narrower, or it lies there like a broken branch; the ground between them has their colour (js/light.js)
+  #endif
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
   float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
