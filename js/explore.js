@@ -165,7 +165,13 @@ function lookCamera(dt) {
     }
     const goal = at.free * LOOK.hand;
     LOOK.side = side += (goal - side) * Math.min(1, rd * (at.free < Math.abs(side) ? 16 : 5));
-    const ax = x - fz * side, az = z + fx * side, d = at.d;
+    const ax = x - fz * side, az = z + fx * side;
+    // A cliff right beside the lens would fill half the picture: come closer to the hero, slowly, where it is further away. In a gorge, rock on both sides, that would not help.
+    let clear = dMax, slot = false; const lat = LOOK.tight > 0 ? 1.25 : 0.95;
+    for (let s = 2.1; s <= dMax; s += 0.2) { const hx = ax - fx * cp * s, hz = az - fz * cp * s, hy = ay - sp * s - 0.35, r = terrainY(hx - fz * lat, hz + fx * lat) > hy, l = terrainY(hx + fz * lat, hz - fx * lat) > hy; if (r && l) slot = true; else if (r || l) { clear = s; break; } }
+    LOOK.rock = clear < dMax ? (c.ready ? LOOK.rock || 0 : 1) + rd : 0; if (!c.ready) LOOK.tight = 0; if (LOOK.rock > 0.2) { clear = LOOK.tightAt = LOOK.tight > 0 ? Math.min(LOOK.tightAt, clear) : clear; LOOK.tight = 5; } else if ((LOOK.tight = Math.max(0, (LOOK.tight || 0) - (slot ? 0 : rd))) > 0) clear = Math.min(dMax, LOOK.tightAt); else clear = dMax; // having come closer it stays there until the rock has been behind for five seconds: no going to and fro
+    LOOK.clear = LOOK.clear === undefined || !c.ready ? clear : LOOK.clear + (clear - LOOK.clear) * Math.min(1, rd * (clear < LOOK.clear ? 2.2 : 0.6));
+    const d = Math.min(at.d, LOOK.clear);
     LOOK.len = d < LOOK.len ? d + (LOOK.len - d) * Math.pow(1e-9, rd) : LOOK.len + (d - LOOK.len) * Math.min(1, rd * 5);
     // Back against a wall: look over the head instead of through it.
     let up = clamp((1.45 - LOOK.len) / 0.9, 0, 1) * 0.72;
@@ -448,7 +454,8 @@ function findPlace(z, q) {
   if (!left && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
   else saveGame();
 }
-function placeCard(kind, name, text, gain) {
+function placeCard(kind, name, text, gain, n = 0) {
+  if (n < 12 && !$('did').classList.contains('hidden')) { setTimeout(() => { if (G.running) placeCard(kind, name, text, gain, n + 1); }, 400); return; } // one large word at a time: first "Done", then the place
   const el = $('place-card');
   el.innerHTML = '';
   for (const [c, t] of [['pc-kind', kind], ['pc-name', name], ['pc-text', text], ['pc-gain', gain]]) { const d = document.createElement('div'); d.className = c; d.textContent = t; el.appendChild(d); }
@@ -541,7 +548,7 @@ function buildPlaces() {
   for (const z of G.zones) for (const q of z.places) {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]);
+    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]); m.traverse(o => { if (o.isMesh && o.material && !o.material.length) patchOccluder(o.material); });
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }
@@ -594,6 +601,8 @@ function paintLand() {
   }
   x.putImageData(im, 0, 0);
 }
+// Points of the map canvas for each unit it is drawn in, so that lines and names are as fine as the screen can show (a small map for the round one).
+const mapFine = size => Math.min(3, Math.max(1, (size > 300 ? Math.min(window.innerWidth, window.innerHeight) * 0.78 : 132 * UIK) * (window.devicePixelRatio || 1) / size));
 function drawMinimap() {
   if (onRoad() && rolling() && !MAPV.big) { roadMap(); return; } // js/roadpals.js
   const g = seenGrid(), S = 420, W = WORLD.width / PX;
@@ -606,8 +615,8 @@ function drawMinimap() {
     const y = v.getContext('2d'); y.drawImage(MAPV.land, 0, 0); y.globalCompositeOperation = 'destination-in'; y.imageSmoothingEnabled = true; y.drawImage(m, 0, 0, S, S);
   }
   const c = $('minimap'), m = c.getContext('2d'), size = MAPV.big ? 640 : 174;
-  if (c.width !== size) c.width = c.height = size;
-  m.setTransform(1, 0, 0, 1, 0, 0);
+  const fine = mapFine(size), wide = Math.round(size * fine); if (c.width !== wide) c.width = c.height = wide;
+  m.setTransform(fine, 0, 0, fine, 0, 0);
   m.clearRect(0, 0, size, size);
   const p = G.player, span = MAPV.big ? W + 8 : 62, sc = size / span, ox = MAPV.big ? W / 2 : p.x / PX, oy = MAPV.big ? W / 2 : p.y / PX;
   m.save();

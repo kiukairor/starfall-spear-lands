@@ -1,7 +1,7 @@
 // Entry point: menu flow and boot.
 
 function showMenu() {
-  SAVE_SLOT = SAVE_KEY; captainLabels();
+  SAVE_SLOT = SAVE_KEY; captainLabels(); brightLines(); tooDarkLine();
   const save = loadSave();
   $('btn-continue').classList.toggle('hidden', !save);
   $('btn-continue').classList.toggle('minor', false);

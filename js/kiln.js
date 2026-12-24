@@ -202,7 +202,7 @@ function leapFilm(n, done) {
 
 // The ball game belongs to js/match.js.
 OWN_STEPS.p_match = {
-  at: () => ({ x: 88 * PX, y: 104 * PX }), hint: () => !matchOn() ? KN.match ? 'Stay here. It goes on in a moment.' : 'Go to the round field in the Ember Wastes.' : MT.M && (MT.M.golden || MT.M.need === 1) ? 'The next goal wins.' : 'First to three goals.',
+  at: () => ({ x: 88 * PX, y: 104 * PX }), hint: () => !matchOn() ? KN.match ? 'Stay here. It goes on in a moment.' : 'Go to the round field in the Ember Wastes.' : MT.M && (MT.M.golden || MT.M.need === 1) ? 'The next goal wins. Click, or press SPACE, to kick.' : 'First to three goals. Click, or press SPACE, to kick.',
   begin() { KN.match = false; },
   step() {
     const p = G.player; if (KN.match || typeof startMatch !== 'function') return; if (Math.hypot(p.x / PX - 88, p.y / PX - 104) > 9.5) return; KN.match = true; const run = R.world;

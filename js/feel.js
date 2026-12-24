@@ -500,7 +500,7 @@ function rimLight(view, e) {
       if (src.onBeforeCompile) src.onBeforeCompile(sh, r);
       Object.assign(sh.uniforms, u);
       sh.fragmentShader = 'uniform vec3 rimCol; uniform float rimK, hitK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), gap = smoothstep(0.8, 6.0, length(vViewPosition)); totalEmissiveRadiance += rimCol * rimK * (0.25 + 0.75 * gap) * pow(edge, 2.6) + hitK * vec3(1.0, 0.5, 0.26) * (0.1 + 0.3 * gap + 1.1 * edge * edge * (0.45 + 0.55 * gap)); }');
+        '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), gap = smoothstep(0.8, 6.0, length(vViewPosition)); totalEmissiveRadiance += rimCol * rimK * (0.25 + 0.75 * gap) * pow(edge, 2.6) + hitK * vec3(1.0, 0.5, 0.26) * (0.05 + 0.06 * gap + 1.1 * edge * edge * (0.45 + 0.55 * gap)); }');
     };
     const key = src.customProgramCacheKey();
     m.customProgramCacheKey = () => 'rim' + key;
