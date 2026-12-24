@@ -104,7 +104,7 @@ function silverPrints(list, kind, g) {
     fragmentShader: `uniform sampler2D pic; uniform vec4 L; uniform vec3 M; uniform float T, all; varying float vN; varying vec2 vUv; varying vec3 vW;
       void main() { float a = texture2D(pic, vUv).a, d = length(vW.xz - L.xy), k = (1.0 - smoothstep(L.z - 1.4, L.z, d)) * mix(0.13, 1.0, L.w); k = max(k, M.z > 0.0 ? 0.4 * (1.0 - smoothstep(M.z - 0.8, M.z, length(vW.xz - M.xy))) : 0.0); k = max(k, all);
         float tw = 0.75 + 0.25 * sin(T * 2.6 + vW.x * 5.0 + vW.z * 7.0), sp = step(0.985, fract(sin(dot(floor(vW.xz * 34.0), vec2(12.99, 78.23))) * 43758.5 + T * 0.12)); float run = pow(max(0.0, sin(T * 3.2 - vN * 0.62)), 6.0); vec3 c = mix(vec3(0.10, 0.34, 1.25), vec3(1.15, 1.45, 1.9), smoothstep(0.45, 1.0, a)); gl_FragColor = vec4((c * (tw + 1.1 * run) + vec3(1.6) * sp * a) * a * k, 1.0); }` }); // a light runs along them, the way the thief went
-  const o = new THREE.Mesh(ge, m); o.frustumCulled = false; if (g) g.add(o); return o;
+  const o = new THREE.Mesh(ge, m); o.frustumCulled = false; o.userData.inside = 34; if (g) g.add(o); return o; // from further away no lantern can show them
 }
 
 // ---------- Spells ----------

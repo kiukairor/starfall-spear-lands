@@ -220,6 +220,7 @@ const soon = s => s < 50 ? 'less than a minute' : Math.round(s / 60) < 2 ? 'abou
 function clockLabel() {
   if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
   if (onRoad()) return CV.night > 0.5 ? 'The first night' : 'Late afternoon, always';
+  if (G.planet.id === 'glacius') return 'The blue hour';
   const c = G.clock % DAY_CYCLE.length;
   if (c < DAY_CYCLE.duskStart) return `Day. Night falls in ${soon(DAY_CYCLE.duskStart - c)}`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
@@ -234,6 +235,7 @@ function updateDayNight(dt) {
   if (night !== G.wasNight) {
     G.wasNight = night;
     if (G.planet.id === 'verdant') banner(night ? 'Dusk' : 'Morning', night ? 'The fireflies are waking up' : 'The forest stretches');
+    else if (G.planet.id === 'glacius') { /* the blue hour has no end there: nobody announces a night */ }
     else if (night && !G.prologue) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
     else banner('Dawn breaks', 'The night creatures burn away in the sunlight');
   }
@@ -445,7 +447,7 @@ function startGame(prog) {
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
   R.floaters.length = 0;
-  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.hush = false; G.lessons = {};
+  G.slowT = G.focusT = G.counterT = G.combatT = 0; G.hitStop = 0; G.lastSlow = 0; G.bossDoneT = 0; G.prologue = null; G.hush = false; G.ear = 0; G.lessons = {};
   if (G.title) closeTitle();
   loadPlanet(prog.planet);
   showScreen('hud');
@@ -1674,7 +1676,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepWalk(dt); stepPage(dt); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   {

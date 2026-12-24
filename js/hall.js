@@ -37,8 +37,8 @@ for (let n = 2; n <= 20; n++) HALL.cases.push({ n, x: caseX(n), z: 18.1, w: 2.1,
 HALL.cases.push({ n: 1, x: 61.2, z: 28.4, w: 1.1, d: 1.1, h: 2.2, low: false });
 // Low desk cases between the pillars: they part the nave from the aisles, and one can crouch behind them. By each pillar there is a way through.
 // Three of them are tall, and hold what one stops for: a wing, a flag, a drawing by a child.
-const SHOWN = { wing: { x: 100, z: 26, h: 4.35 }, flag: { x: 84, z: 38, h: 3.3 }, drawing: { x: 108, z: 38, h: 2.6 } };
-for (const z of [26, 38]) for (let i = 0; i < 7; i++) if (!(z === 26 && i === 6)) { const x = 68 + i * 8, s = Object.values(SHOWN).find(q => q.x === x && q.z === z); HALL.cases.push({ n: 0, x, z, w: 3.6, d: s ? 1.0 : 0.9, h: s ? s.h : 1.08, low: !s, shown: !!s }); }
+const SHOWN_CASES = { wing: { x: 100, z: 26, h: 4.35 }, flag: { x: 84, z: 38, h: 3.3 }, drawing: { x: 108, z: 38, h: 2.6 } };
+for (const z of [26, 38]) for (let i = 0; i < 7; i++) if (!(z === 26 && i === 6)) { const x = 68 + i * 8, s = Object.values(SHOWN_CASES).find(q => q.x === x && q.z === z); HALL.cases.push({ n: 0, x, z, w: 3.6, d: s ? 1.0 : 0.9, h: s ? s.h : 1.08, low: !s, shown: !!s }); }
 // The Lamp Room: racks across the aisle, from shelf to shelf.
 for (const x of [70, 75.2, 80.4, 85.6, 107.4, 112.6]) HALL.shelves.push({ x, z: 42.7, w: 0.62, d: 3.6, h: 2.7 });
 

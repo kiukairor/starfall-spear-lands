@@ -85,7 +85,8 @@ function flightSky(L) {
         vec3 d = normalize(vD);
         float w = fbm(d * 2.2 + 3.0), g = smoothstep(0.42, 0.8, fbm(d * 2.6 + w * 1.6)), g2 = smoothstep(0.45, 0.85, fbm(d * 3.4 - w * 1.3 + 9.0));
         float dust = smoothstep(0.35, 0.7, fbm(d * 6.0 + w * 2.0 + 20.0));
-        vec3 c = vec3(0.0016, 0.0021, 0.0034) + b * (g2 * g * 0.62 + g2 * 0.12) * mix(0.15, 1.0, dust) + a * g * 0.05; // mood: space is black; one ember of gas in the colour of the world ahead
+        vec3 c = vec3(0.0016, 0.0021, 0.0034) + b * (g2 * g * 0.62 + g2 * 0.12) * mix(0.15, 1.0, dust) + a * g * 0.05 // mood: space is black; one ember of gas in the colour of the world ahead
+          + 1.1 * (vec3(0.040, 0.052, 0.076) * (0.62 + 1.1 * g) + vec3(0.110, 0.052, 0.032) * (g2 * g * 1.9 + g2 * 0.42)) * mix(0.3, 1.0, dust); // and a quarter of the old clouds, dark blue and rust, so that the dark has depth (middle of the picture about 0.03)
         // A bright river of far-off stars across the sky, and the glow around the sun of these worlds.
         float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.86, -0.25))) * 3.6, 2.0)); c += mix(b, vec3(0.86, 0.88, 0.92), 0.8) * band * (0.008 + 0.10 * smoothstep(0.3, 0.75, fbm(d * 7.0 + 5.0))) * mix(0.25, 1.0, dust);
         float su = max(0.0, dot(d, ${SPACE_SUN_GLSL})); c += vec3(1.0, 0.94, 0.86) * (pow(su, 2600.0) * 40.0 + pow(su, 60.0) * 0.16);
@@ -291,7 +292,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true; if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
+  F.done = true; closeHill(F); if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -368,7 +369,7 @@ function updateFlight(dt) {
     const tx = -((AIM.sx / window.innerWidth) * 2 - 1) * FLIGHT.tube * 1.15, ty = -((AIM.sy / window.innerHeight) * 2 - 1) * FLIGHT.tube * 0.85;
     ax = clamp((tx - F.x) / 4, -1, 1); ay = clamp((ty - F.y) / 4, -1, 1);
   }
-  if (F.last && (leg === 'break' || leg === 'home' || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
+  if (F.last && (leg === 'break' || leg === 'home' || leg === 'hill' && F.st > 4 || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   if (launch && !F.last || ek > 0.3) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   F.vx += (ax * 42 - F.vx) * Math.min(1, dt * 4);
   F.vy += (ay * 32 - F.vy) * Math.min(1, dt * 4);
@@ -450,6 +451,7 @@ function updateFlight(dt) {
   cam.up.set(0, 1, 0); cam.lookAt(fv[1]); cam.rotation.z += -F.vx * 0.0045 * ck2;
   const fov = launch ? mix(44, 62, ck2) : 62 + clamp((F.speed - FLIGHT.cruise) / 110, 0, 1) * 17 + ek * 4;
   F.fov = (F.fov || fov) + (fov - (F.fov || fov)) * Math.min(1, dt * 5);
+  if (F.hill && F.hill.on) F.fov = F.hillFov;
   if (Math.abs(cam.fov - F.fov) > 0.05) { cam.fov = F.fov; cam.updateProjectionMatrix(); }
 
   if (updateLeg(F, F.plan[F.stage], dt)) nextLeg(F);
