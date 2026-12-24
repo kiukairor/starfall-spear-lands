@@ -59,7 +59,7 @@ function dressCourt(o) {
     let src = null; COURT.gltf.scene.traverse(q => { if (q.isMesh && q.name === 'Court_' + kind + (stone_ ? '_stone' : '')) src = q; }); const list = []; for (let i = 0; i < n; i++) if (i % 3 === k) list.push(i); if (!src || !list.length) return null;
     const S = src.material, m = track(courtCloth(Object.assign({}, col, { map: S.map, normalMap: S.normalMap, roughnessMap: S.roughnessMap, metalnessMap: S.metalnessMap, metalness: 1, roughness: 1 }), stone_, true)); if (!S.userData.kept) { S.userData.kept = true; if (S.map) S.map.encoding = THREE.sRGBEncoding; }
     const ge = track(new THREE.BufferGeometry()); ge.setIndex(src.geometry.index); for (const a in src.geometry.attributes) ge.setAttribute(a, src.geometry.attributes[a]); const pose = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); ge.setAttribute('pose', pose);
-    const q = new THREE.InstancedMesh(ge, m, list.length); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.userData = { list, pose }; o.add(q); return q;
+    const q = new THREE.InstancedMesh(ge, m, list.length); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.userData = { list, pose, where: o.userData.where }; o.add(q); return q;
   }).filter(Boolean); o.count = 0; o.userData.seen = [-1, -1];
 }
 function viewCourt() { // after everybody has moved
