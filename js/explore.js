@@ -145,7 +145,8 @@ function lookCamera(dt) {
     for (const e of G.enemies) if (!e.dead && (e.type.boss || e.warlord)) big = Math.max(big, 1 - dist(e.x, e.y, p.x, p.y) / 900);
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
     const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
-    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0), ay = base + eye + 0.16 - dip * 0.35;
+    LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
+    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75;
     const probe = h => {
       let free = want;
       for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }
@@ -198,7 +199,7 @@ function dressFirstPerson() {
   if (!first || !R.hero) { hideViewModel(); return; }
   if (R.aria) R.aria.visible = false;
   R.hero.visible = false;
-  updateViewModel(G.player, currentWeapon());
+  if (underWater() || matchOn()) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming and for football
 }
 
 // ---------- Quiet and noise ----------

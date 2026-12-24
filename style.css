@@ -632,6 +632,7 @@ body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #match-ball { position: absolute; width: 46px; height: 46px; color: #ffe08a; filter: drop-shadow(0 0 6px #000a); pointer-events: none; display: none; }
 
 /* Diving (js/dive.js): ten bubbles of air over the hero's head, and one line of help */
+body.in-match #hud-zone, body.in-match #hotbar, body.in-match #hud-weapon, body.under-water #hotbar, body.under-water #hud-weapon { visibility: hidden; }
 #air { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
 #air i { position: absolute; width: 21px; height: 21px; margin: -10px; border-radius: 50%; border: 1.5px solid #dffaff55; box-sizing: border-box; transform: scale(0.42); opacity: 0.45; transition: transform 0.18s, opacity 0.18s; }
 #air i.on, #air i.low { transform: none; opacity: 1; border-color: #f4ffff; background: radial-gradient(circle at 34% 28%, #ffffff 0 13%, #ffffff66 17%, #bff4ff40 45%, #6fd0ec80 78%, #dffaffcc 100%); box-shadow: 0 0 7px #04323f99, inset 0 0 4px #ffffff88; }

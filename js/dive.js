@@ -163,7 +163,7 @@ function stepDive(dt) {
   const free = !G.nearPlace && !DV.ride && !G.dialogue, b = swimSink(p) - 1; // how deep the hero hangs
   let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < bd) { bd = d; best = f; } }
   if (best && free) G.nearPlace = { kind: 'odd', text: best.pearl ? 'take the glowing pearl' : best.say, use: () => takeFind(best, h) };
-  const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 2.5) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
+  const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 3.2) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
 }
 // The friends stay dry. The small one runs along the bank beside you, and when you are gone for long it climbs on the first
 // thing that floats and drifts about on it. The dragon sits down by the water and blows on it until it steams.
@@ -186,7 +186,7 @@ function stepShore(dt) {
 }
 
 if (typeof OWN_STEPS === 'object') OWN_STEPS.h_wrench = {
-  at() { const z = ZONE_BY_ID.overgrown_ruins, h = G.zones.find(q => q.id === z.id).hazards.find(q => q.name === 'pond'); return h ? { x: h.x, y: h.y, label: 'The old pond' } : null; },
+  at() { const z = ZONE_BY_ID.overgrown_ruins, h = G.zones.find(q => q.id === z.id).hazards.find(q => q.name === 'pond'); if (!h) return null; if (G.player.depth < SWIM_DEPTH) return { x: h.x, y: h.y, label: 'The old pond' }; const f = lakeFinds(h).find(q => q.id === 'lk_wrench'); return { x: f.x, y: f.y, label: 'Something shiny' }; },
   hint() { const p = G.player; return p.depth >= SWIM_DEPTH ? 'Hold Space to dive. Look for something shiny.' : 'Swim to the middle of the pond.'; },
   begin() {}, step() { if (G.prog.found.lk_wrench && !(DV.wrench > 0)) { delete G.prog.found.lk_wrench; } }, // a wrench found too early is lost again
   skip() { G.prog.found.lk_wrench = 1; DV.wrench = 0; completeStep(); },
@@ -217,15 +217,17 @@ const WET_WEB = `uniform float wT, wL; float wetWeb(vec2 p, float t) { float s =
   return s; }\n`;
 // Any solid material under water: the net of light from the surface moves over it, and light comes through thin leaves.
 // sway: a line of shader code that moves "transformed" (wP: where the thing stands, wT: time).
-function wetPaint(m, sway = '', through = 0) {
+function wetPaint(m, sway = '', through = 0, near = 0) {
   m.onBeforeCompile = sh => {
     sh.uniforms.wT = WET.t; sh.uniforms.wL = WET.lit;
     sh.vertexShader = 'varying vec3 vWet; uniform float wT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 wP = modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\n wP = (modelMatrix * instanceMatrix[3]).xyz;\n#endif\n ${sway}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq = instanceMatrix * wq;\n#endif\n vWet = (modelMatrix * wq).xyz; }');
-    sh.fragmentShader = 'varying vec3 vWet;\n' + WET_WEB + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float wd = -vWet.y; if (wd > 0.02) totalEmissiveRadiance += diffuseColor.rgb * wL * exp(-wd * 0.19) * smoothstep(0.02, 0.5, wd) * (vec3(0.62, 1.0, 0.9) * wetWeb(vWet.xz * 0.95 + vWet.y * 0.3, wT * 0.9) * 0.85 + ${through.toFixed(2)}); }`);
+    sh.fragmentShader = 'varying vec3 vWet;\n' + WET_WEB + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float wd = max(0.0, -vWet.y);${near ? ` float vd = distance(vWet, cameraPosition); if (vd < ${near.toFixed(2)} && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) > smoothstep(${(near * 0.4).toFixed(2)}, ${near.toFixed(2)}, vd)) discard;` : ''} diffuseColor.rgb *= exp(-wd * vec3(0.21, 0.045, 0.055)); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float wd = -vWet.y, ww = wetWeb(vWet.xz * 0.95 + vWet.y * 0.3, wT * 0.9); if (wd > 0.02) totalEmissiveRadiance += diffuseColor.rgb * wL * exp(-wd * 0.12) * smoothstep(0.02, 0.5, wd) * (vec3(0.72, 1.0, 0.86) * ww * (0.45 + 0.75 * ww) + ${through.toFixed(2)}); }`);
   };
-  m.customProgramCacheKey = () => 'wet' + sway.length + sway.slice(0, 90) + through; return m;
+  m.customProgramCacheKey = () => 'wet' + sway.length + sway.slice(0, 90) + through + '|' + near; return m;
 }
 // Pieces painted from colour a (low) to colour b (high), joined to one shape.
 const dvA = new THREE.Color(), dvB = new THREE.Color(), dvC = new THREE.Color();
@@ -236,8 +238,9 @@ function dvTint(g, a, b = a, spots = 0) {
 }
 function dvJoin(list) { for (const g of list) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return track(THREE.BufferGeometryUtils.mergeBufferGeometries(list)); }
 const DV_MAT = {};
-const dvMat = kind => DV_MAT[kind] || (DV_MAT[kind] = kind === 'metal' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.55 }))
-  : kind === 'leaf' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), 'float wh = position.y * position.y; transformed.x += wh * (0.16 * sin(wT * 0.9 + wP.x * 0.7 + position.y * 2.2) + 0.07 * sin(wT * 1.7 + wP.z)); transformed.z += wh * 0.14 * cos(wT * 0.7 + wP.z * 0.8 + position.y * 1.7);', 0.3)
+const dvMat = kind => DV_MAT[kind] || (DV_MAT[kind] = kind === 'metal' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.4 }), '', 0.28)
+  : kind === 'find' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), '', 0.3)
+  : kind === 'leaf' ? wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), 'float wh = position.y * position.y; transformed.x += wh * (0.16 * sin(wT * 0.9 + wP.x * 0.7 + position.y * 2.2) + 0.07 * sin(wT * 1.7 + wP.z)); transformed.z += wh * 0.14 * cos(wT * 0.7 + wP.z * 0.8 + position.y * 1.7);', 0.3, 1.7)
   : kind === 'pad' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })
   : wetPaint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide })));
 
@@ -245,7 +248,7 @@ const dvMat = kind => DV_MAT[kind] || (DV_MAT[kind] = kind === 'metal' ? wetPain
 function dvBed(h) {
   const V = LAND.V, S = LAND.S, lo = LAND.lo, cx = h.x / PX, cz = h.y / PX, r = h.r / PX + 0.8, i0 = Math.floor((cx - r - lo) / S), i1 = Math.ceil((cx + r - lo) / S), j0 = Math.floor((cz - r - lo) / S), j1 = Math.ceil((cz + r - lo) / S), W = i1 - i0 + 1, n = W * (j1 - j0 + 1);
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 4), dep = new Float32Array(n), ix = [], photo = groundPhoto('sand'), M = photo ? photo.metres * 0.6 : 5, H = (i, j) => LAND.hgt[clamp(j, 0, V - 1) * V + clamp(i, 0, V - 1)];
-  const sand = new THREE.Color('#d9c493'), silt = new THREE.Color('#93a37c'), deep = new THREE.Color('#5d8478'), moss = new THREE.Color('#5c8a3c');
+  const sand = new THREE.Color('#a98a58'), silt = new THREE.Color('#7d8a62'), deep = new THREE.Color('#6d8f86'), moss = new THREE.Color('#4a7a34');
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
     const k = (j - j0) * W + i - i0, x = lo + i * S, z = lo + j * S, d = dep[k] = lakeDepth(h, x * PX, z * PX), t = d / h.depth; pos.set([x, H(i, j) + 0.012, z], k * 3); uv.set([x / M, z / M], k * 2);
     const nx = H(i - 1, j) - H(i + 1, j), nz = H(i, j - 1) - H(i, j + 1), l = Math.hypot(nx, 2 * S, nz); nor.set([nx / l, 2 * S / l, nz / l], k * 3);
@@ -277,11 +280,11 @@ function dvUnderside(h) {
 // Bars of light that lean with the sun and come and go.
 function dvBars(h, n) {
   const g = track(new THREE.BufferGeometry()), P = [], A = [], rnd = seededRandom(n * 7 + 3), ix = [];
-  for (let i = 0; i < n; i++) { const a = rnd() * TAU, q = Math.sqrt(rnd()) * 0.8 * h.r / PX, x = h.x / PX + Math.cos(a) * q, z = h.y / PX + Math.sin(a) * q, w = (0.22 + rnd() * rnd() * 0.9) * (h.size > 1.6 ? 1.35 : 0.6), ph = rnd() * 9; for (let j = 0; j < 4; j++) { P.push(x, j > 1 ? 1 : 0, z); A.push(j % 2 ? 1 : -1, w, ph); } const b = i * 4; ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('bar', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(ix); const L = Math.min(h.depth * 1.05, 6.6);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { wT: WET.t, wL: WET.lit, len: { value: L } },
-    vertexShader: 'attribute vec3 bar; uniform float wT, len; varying vec3 vB; varying float vD; void main() { vec3 ax = normalize(vec3(0.24 + 0.03 * sin(wT * 0.21 + bar.z), 1.0, 0.12)); float t = position.y; vec3 c = vec3(position.x + 0.5 * sin(wT * 0.11 + bar.z * 2.0), -0.08, position.z) - ax * len * t; vec3 s = normalize(cross(cameraPosition - c, ax)); c += s * bar.x * bar.y * (0.7 + 0.7 * t); vB = vec3(bar.x, t, bar.z); vec4 v = viewMatrix * vec4(c, 1.0); vD = -v.z; gl_Position = projectionMatrix * v; }',
-    fragmentShader: 'uniform float wT, wL; varying vec3 vB; varying float vD; void main() { float s = 1.0 - vB.x * vB.x, k = 0.5 + 0.5 * sin(wT * 0.45 + vB.z * 3.0) * sin(wT * 0.27 + vB.z * 5.0), f = 0.75 + 0.25 * sin(vB.x * 7.0 + vB.z * 11.0 + wT * 0.8); float a = s * s * f * pow(1.0 - vB.y, 1.4) * smoothstep(0.0, 0.06, vB.y) * (0.25 + 0.75 * k) * smoothstep(0.5, 2.6, vD) * exp(-vD * 0.07); gl_FragColor = vec4(vec3(0.62, 1.0, 0.9) * a * 0.36 * wL, 1.0); }' }));
+  for (let i = 0; i < n; i++) { const a = rnd() * TAU, q = Math.sqrt(rnd()) * 0.8 * h.r / PX, x = h.x / PX + Math.cos(a) * q, z = h.y / PX + Math.sin(a) * q, w = (0.22 + rnd() * rnd() * 0.9) * (h.size > 1.6 ? 1.35 : 0.6), ph = rnd() * 9; for (let j = 0; j < 4; j++) { P.push(x, j > 1 ? 1 : 0, z); A.push(j % 2 ? 1 : -1, w, ph, Math.min(6.6, Math.max(1.2, lakeDepth(h, (x - 0.25 * h.depth * 0.6) * PX, z * PX) * 0.98))); } const b = i * 4; ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('bar', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(ix);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { wT: WET.t, wL: WET.lit },
+    vertexShader: 'attribute vec4 bar; uniform float wT; varying vec3 vB; varying float vD; void main() { vec3 ax = normalize(vec3(0.24 + 0.03 * sin(wT * 0.21 + bar.z), 1.0, 0.12)); float t = position.y; vec3 c = vec3(position.x + 0.5 * sin(wT * 0.11 + bar.z * 2.0), -0.08, position.z) - ax * bar.w * t; vec3 s = normalize(cross(cameraPosition - c, ax)); c += s * bar.x * bar.y * (0.7 + 0.7 * t); vB = vec3(bar.x, t, bar.z); vec4 v = viewMatrix * vec4(c, 1.0); vD = -v.z; gl_Position = projectionMatrix * v; }',
+    fragmentShader: 'uniform float wT, wL; varying vec3 vB; varying float vD; void main() { float s = 1.0 - vB.x * vB.x, k = 0.5 + 0.5 * sin(wT * 0.45 + vB.z * 3.0) * sin(wT * 0.27 + vB.z * 5.0), f = 0.75 + 0.25 * sin(vB.x * 7.0 + vB.z * 11.0 + wT * 0.8); float a = s * s * f * pow(1.0 - vB.y, 1.15) * smoothstep(0.0, 0.06, vB.y) * (0.25 + 0.75 * k) * smoothstep(0.5, 2.6, vD) * exp(-vD * 0.07); gl_FragColor = vec4(vec3(0.62, 1.0, 0.9) * a * 0.85 * wL, 1.0); }' }));
   m.frustumCulled = false; m.renderOrder = 6; return m;
 }
 // Specks that drift by, wrapped round the camera, and the bubbles.
@@ -396,7 +399,9 @@ function dvThing(f) {
     for (const q of list) { q.rotateZ(0.16); q.rotateX(-0.1); q.translate(0, -0.05, 0); q.scale(1.12, 1.12, 1.12); }
     for (let i = 0; i < 9; i++) { const q = new THREE.SphereGeometry(0.03 + rnd() * 0.04, 6, 4); q.scale(1, 0.4, 1); q.translate((rnd() - 0.5) * 0.5, 0.22 + rnd() * 0.02, (rnd() - 0.5) * 0.9); add(q, '#4f7a34', '#86b04a'); }
   } else if (f.pearl) { // two shells, wide open
-    for (const up of [0, 1]) { const g = new THREE.CircleGeometry(0.3, 40, 0, Math.PI), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y) / 0.3, a = Math.atan2(y, x); p.setXYZ(i, x * (1 + 0.05 * r * Math.cos(a * 22)), y * (0.95 + 0.06 * r * Math.cos(a * 22)), -0.13 * (1 - r * r) + 0.018 * r * Math.cos(a * 22)); } g.computeVertexNormals(); g.rotateX(up ? -0.55 : -1.62); g.translate(0, 0.09, -0.12); add(g, up ? '#e9b8a4' : '#b98a86', up ? '#fbeee0' : '#f4d8c8'); }
+    for (const up of [0, 1]) { // a scallop: ribs from the hinge to a wavy edge, hollow inside
+      const g = new THREE.RingGeometry(0.012, 0.3, 44, 7, 0.06, Math.PI - 0.12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y) / 0.3, a = Math.atan2(y, x), rib = Math.cos(a * 20) * r; p.setXYZ(i, x * (1 + 0.05 * rib), y * (0.95 + 0.05 * rib), -0.11 * Math.sin(Math.min(1, r) * Math.PI * 0.62) + 0.016 * rib); }
+      g.computeVertexNormals(); if (up) { g.rotateX(-0.62); g.translate(0, 0.1, -0.13); } else { g.rotateX(-Math.PI / 2); g.rotateX(0.16); g.scale(1, 1, -1); g.translate(0, 0.16, -0.1); } const q = add(g, '#b86a94', '#b86a94'), c = q.attributes.color, w = q.attributes.position; for (let i = 0; i < w.count; i++) { const r = Math.hypot(w.getX(i), w.getZ(i) + 0.12, up ? w.getY(i) - 0.1 : 0) / 0.32; dvC.set('#7a3466').lerp(dvB.set('#e8a4bc'), clamp(r * 1.15 - 0.15, 0, 1)); if (Math.floor(r * 7) % 2) dvC.multiplyScalar(0.86); dvC.toArray(c.array, i * 3); } }
     { const q = new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8); q.rotateZ(Math.PI / 2); q.translate(0, 0.09, -0.13); add(q, '#8a5f5a'); }
   } else if (f.id === 'lk_box') {
     metal = true; const bx = (w, h, d, x, y, z, a, b) => { const q = new THREE.BoxGeometry(w, h, d, 3, 3, 3); q.translate(x, y, z); add(q, a, b, 0.2); }; bx(0.7, 0.34, 0.44, 0, 0.17, 0, '#4a4f46', '#6f776a'); bx(0.72, 0.13, 0.46, 0, 0.405, 0, '#5a6056', '#868f80'); for (const x of [-0.24, 0.24]) bx(0.07, 0.5, 0.48, x, 0.235, 0, '#8a6a34', '#d0a458'); bx(0.14, 0.16, 0.05, 0, 0.32, 0.235, '#a8823e', '#f0c870'); for (const x of [-0.36, 0.36]) { const q = new THREE.TorusGeometry(0.06, 0.012, 6, 14); q.rotateY(Math.PI / 2); q.translate(x, 0.24, 0); add(q, '#c89a50'); }
@@ -406,11 +411,12 @@ function dvThing(f) {
       const at = t => [x + lx * t, y0 - 0.25 + t * H, z + lz * t]; add(tube([at(0), at(0.5), at(1)], 0.02, 6, 8), '#57584a', '#9aa294', 0.3); const s = new THREE.Shape(); s.moveTo(-0.026, 0); s.lineTo(-0.06, 0.1); s.lineTo(-0.035, 0.13); s.lineTo(-0.05, 0.17); s.lineTo(0, 0.46); s.lineTo(0.05, 0.17); s.lineTo(0.06, 0.1); s.lineTo(0.026, 0); const b = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }); b.rotateY((rnd() - 0.5) * 0.5); b.translate(...at(0.97)); add(b, '#6f7a74', '#c4d0cc', 0.25);
       const w = new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8); w.translate(...at(0.92)); add(w, '#7a5a3c', '#8f6c48'); for (let k = 0; k < 7; k++) { const t = 0.12 + rnd() * 0.75, p = at(t), q = new THREE.SphereGeometry(0.018 + rnd() * 0.022, 7, 5); q.scale(1, 0.75, 1); const a = rnd() * TAU; q.translate(p[0] + Math.cos(a) * 0.026, p[1], p[2] + Math.sin(a) * 0.026); add(q, k % 3 ? '#b8b49c' : '#5c8a4a', k % 3 ? '#ece6d2' : '#8fb65a'); } }
   }
-  const m = new THREE.Mesh(dvJoin(list), dvMat(metal ? 'metal' : 'solid')); m.position.set(f.x / PX, -f.depth, f.y / PX); m.rotation.y = f.id === 'lk_spears' ? 0 : f.id === 'lk_box' ? -f.a - Math.PI / 2 + Math.PI : Math.PI / 2 - f.a + Math.PI; m.castShadow = true; return m;
+  const m = new THREE.Mesh(dvJoin(list), dvMat(metal ? 'metal' : 'find')); m.position.set(f.x / PX, -f.depth, f.y / PX); f.big = { lk_wrench: 1.75, lk_ladle: 1.5, lk_bottle: 1.7 }[f.id] || (f.pearl ? 1.35 : 1); m.scale.setScalar(f.big); m.rotation.y = f.id === 'lk_spears' ? 0 : f.id === 'lk_box' ? -f.a - Math.PI / 2 + Math.PI : Math.PI / 2 - f.a + Math.PI; m.castShadow = true; return m;
 }
-function dvLedge(f) { // the rock the strongbox lies under
-  const rock = (r, x, y, z, sx, sy, sz, k) => { const g = lumpy(r, 0.34, k, 3); g.scale(sx, sy, sz); g.translate(x, y, z); return dvTint(g, '#566258', '#9aa58a', 0.35); }, m = new THREE.Mesh(dvJoin([rock(0.9, 0, 1.18, -0.35, 1.5, 0.42, 1.25, 4), rock(0.6, -1.15, 0.45, -0.3, 0.75, 1.25, 1.0, 5), rock(0.62, 1.2, 0.4, -0.45, 0.8, 1.2, 1.1, 6), rock(0.8, 0.1, 0.5, -1.2, 1.5, 1.0, 0.6, 7), rock(0.3, 0.75, 0.05, 0.75, 1.2, 0.7, 1, 8)]), dvMat('solid'));
-  m.position.set(f.x / PX, -f.depth, f.y / PX); m.rotation.y = -f.a + Math.PI / 2 + Math.PI; m.castShadow = m.receiveShadow = true; return m;
+function dvLedge(f) { // the rock the strongbox lies under: a slab on standing stones, of the same stone as the boulders
+  const g = new THREE.Group(), at = [[0, 1.02, -0.3, 2.35, 0.62, 1.9, 0.3], [-1.12, 0.1, -0.35, 0.95, 1.75, 1.15, 1.4], [1.14, 0.08, -0.45, 1.0, 1.7, 1.2, 2.6], [0.1, 0.1, -1.15, 1.7, 1.5, 0.9, 4.1], [0.8, -0.05, 0.72, 0.55, 0.5, 0.5, 5.2]];
+  for (const p of DECOR_DEFS.crag.parts) { const m = new THREE.InstancedMesh(p.geometry, wetPaint(Object.assign(p.material.clone(), { color: new THREE.Color('#8f9a86') })), at.length); at.forEach(([x, y, z, sx, sy, sz, a], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, a, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); }
+  dummy.scale.setScalar(1); dummy.rotation.set(0, 0, 0); g.position.set(f.x / PX, -f.depth, f.y / PX); g.rotation.y = -f.a + Math.PI / 2 + Math.PI; return g;
 }
 
 // Everything that belongs to one lake. "inside" is only drawn when there is somebody to see it.
@@ -420,7 +426,7 @@ function dvLake(h) {
   if (!h.deep) { inside.add(dvPlants(h, false, Math.round(10 * h.size), 23)); return L; }
   inside.add(dvPlants(h, true, big ? 84 : 9, 11), dvPlants(h, false, big ? 90 : 14, 12)); if (big) { inside.add(L.shoal = dvShoal(h)); L.fish = dvOldFish(h); inside.add(L.fish.g); }
   for (const f of lakeFinds(h)) { f.h = h; const m = dvThing(f), t = { f, m, spark: glow('#fff6d0', 0.01, f.x / PX, -f.depth + 0.35, f.y / PX, null, 1) }; t.spark.material = t.spark.material.clone(); t.spark.material.rotation = 0.4; inside.add(m, t.spark); if (f.id === 'lk_box') inside.add(dvLedge(f));
-    if (f.pearl) { t.pearl = new THREE.Mesh(sphere(0.085, 20, 14), new THREE.MeshStandardMaterial({ color: '#fff2d8', emissive: '#ffcf8a', emissiveIntensity: 0.9, roughness: 0.15 })); t.pearl.position.set(f.x / PX, -f.depth + 0.17, f.y / PX); t.lamp = glow('#ffe2a0', 1.0, f.x / PX, -f.depth + 0.25, f.y / PX, null, 0.5); t.lamp.material = t.lamp.material.clone(); t.pool = new THREE.Mesh(geo('dv-pool', () => new THREE.CircleGeometry(1, 32)), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); t.pool.rotation.x = -Math.PI / 2; t.pool.position.set(f.x / PX, -f.depth + 0.12, f.y / PX); inside.add(t.pearl, t.lamp, t.pool); }
+    if (f.pearl) { t.pearl = new THREE.Mesh(sphere(0.085, 20, 14), new THREE.MeshStandardMaterial({ color: '#fff2d8', emissive: '#ffcf8a', emissiveIntensity: 0.9, roughness: 0.15 })); t.pearl.position.set(f.x / PX, -f.depth + 0.22, f.y / PX); t.pearl.scale.setScalar(1.3); t.lamp = glow('#ffe2a0', 1.0, f.x / PX, -f.depth + 0.25, f.y / PX, null, 0.5); t.lamp.material = t.lamp.material.clone(); t.pool = new THREE.Mesh(geo('dv-pool', () => new THREE.CircleGeometry(1, 32)), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); t.pool.rotation.x = -Math.PI / 2; t.pool.position.set(f.x / PX, -f.depth + 0.12, f.y / PX); inside.add(t.pearl, t.lamp, t.pool); }
     L.things.push(t); }
   return L;
 }
@@ -429,14 +435,16 @@ function dvStepLake(L, dt) {
   if (h.deep) { if (L.shoal) dvStepShoal(L, dt); if (L.fish) dvStepFish(L, dt); for (const [i, w] of lakeWells(h).entries()) if (dt && Math.random() < dt * 7 && Math.hypot(w.x / PX - c.x, w.y / PX - c.z) < 13) { const s = DV.t * 2 + i; dvBubble(w.x / PX + Math.sin(s) * 0.16, -w.depth + 0.1, w.y / PX + Math.cos(s * 1.3) * 0.16, rand(0.07, 0.17)); } }
   for (const t of L.things) {
     const f = t.f, got = !!G.prog.found[f.id], d = Math.hypot(f.x / PX - c.x, -f.depth - c.y, f.y / PX - c.z), took = DV.took && DV.took.id === f.id ? DV.took : null, stays = f.pearl || f.id === 'lk_spears' || f.id === 'lk_gerald' || f.id === 'lk_box'; if (took) took.t += dt;
-    if (!stays) { const k = got ? took ? clamp(1 - took.t * 2.2, 0, 1) : 0 : 1; t.m.visible = k > 0; t.m.scale.setScalar(k || 0.001); if (took && k > 0) { t.m.position.x += (p.x / PX - t.m.position.x) * Math.min(1, dt * 7); t.m.position.z += (p.y / PX - t.m.position.z) * Math.min(1, dt * 7); t.m.position.y += (1 - swimSink(p) - t.m.position.y) * Math.min(1, dt * 7); } }
+    if (!stays) { const k = got ? took ? clamp(1 - took.t * 2.2, 0, 1) : 0 : 1; t.m.visible = k > 0; t.m.scale.setScalar((k || 0.001) * f.big); if (took && k > 0) { t.m.position.x += (p.x / PX - t.m.position.x) * Math.min(1, dt * 7); t.m.position.z += (p.y / PX - t.m.position.z) * Math.min(1, dt * 7); t.m.position.y += (1 - swimSink(p) - t.m.position.y) * Math.min(1, dt * 7); } }
     // A glint every three seconds, seen from far enough to swim towards it.
-    const k = Math.pow(Math.max(0, Math.sin((DV.t + f.d) / 3 * TAU)), 9), on = !got && (d < see || f.id === 'lk_box' && G.prog.found.lk_bottle && d < 22) && f.id !== 'lk_spears' || !got && d < see + 3; t.spark.visible = on; if (on) { const s = (0.25 + 1.15 * k) * (1 + d * 0.09); t.spark.scale.set(s, s, 1); t.spark.material.opacity = 0.18 + 0.82 * k; }
+    const goal = f.id === 'lk_wrench' && stepIs('h_wrench'), k = Math.pow(Math.max(0, Math.sin((DV.t + f.d) / (goal ? 1.6 : 3) * TAU)), goal ? 4 : 9), on = !got && (d < see || goal || f.id === 'lk_box' && G.prog.found.lk_bottle && d < 22) && f.id !== 'lk_spears' || !got && d < see + 3; t.spark.visible = on; if (on) { const s = (0.25 + 1.15 * k) * (1 + d * 0.09); t.spark.scale.set(s, s, 1); t.spark.material.opacity = 0.18 + 0.82 * k; }
     if (t.pearl) { t.pearl.visible = !got || took && took.t < 0.4; const lit = got ? 1 : 0.22; t.glow = (t.glow ?? lit) + (lit - (t.glow ?? lit)) * Math.min(1, dt * 2); t.lamp.material.opacity = 0.62 * t.glow * (0.9 + 0.1 * Math.sin(DV.t * 1.3 + f.a)); t.lamp.scale.setScalar(got ? 4.6 : 1.4); t.pool.material.opacity = 0.7 * t.glow; t.pool.scale.setScalar(got ? 2.6 : 0.8); }
   }
 }
 
 // Where the head is, for bubbles.
+const dvHd = new THREE.Vector3();
+function dvHeadAt() { const u = R.hero.userData, b = u.bones && u.base && u.base.ids && u.bones[u.base.ids.indexOf('head')]; if (b) { b.updateWorldMatrix(true, false); dvHd.setFromMatrixPosition(b.matrixWorld); } else dvHd.copy(R.hero.position).setY(R.hero.position.y + 1.55); return dvHd; }
 function dvHead(p) { const k = p.dive > 0.4 ? 0.62 : 0.1; return { x: p.x / PX + Math.cos(p.angle) * k, y: 1.12 - swimSink(p), z: p.y / PX + Math.sin(p.angle) * k }; }
 
 function viewDive(dt) { // from updateLand: what is there
@@ -451,7 +459,7 @@ function viewDive(dt) { // from updateLand: what is there
 }
 // The body leans into the dive, from its middle, not from its feet.
 function poseDiver(p, dt) {
-  const v = R.hero; if (!v) return; const deep = p.depth >= SWIM_DEPTH && !G.kart, want = deep && p.dive > 0.1 ? clamp(DV.v * 0.42, -0.9, 1.0) : 0; DV.lean = (DV.lean || 0) + (want - (DV.lean || 0)) * Math.min(1, dt * 5); if (Math.abs(DV.lean) < 0.004) { if (DV.leant) { v.rotation.x = 0; DV.leant = false; } return; }
+  const v = R.hero; if (!v) return; v.userData.afloat = p.dive > 0.35; document.body.classList.toggle('under-water', !!DV.sub); const deep = p.depth >= SWIM_DEPTH && !G.kart, want = deep && p.dive > 0.1 ? clamp(DV.v * 0.42, -0.9, 1.0) : 0; DV.lean = (DV.lean || 0) + (want - (DV.lean || 0)) * Math.min(1, dt * 5); if (Math.abs(DV.lean) < 0.004) { if (DV.leant) { v.rotation.x = 0; DV.leant = false; } return; }
   DV.leant = true; v.rotation.order = 'YXZ'; v.rotation.x = DV.lean; const k = Math.sin(DV.lean) * 1.0, a = p.angle; v.position.x -= Math.cos(a) * k; v.position.z -= Math.sin(a) * k; v.position.y += 1 - Math.cos(DV.lean);
 }
 // The camera stays on the same side of the surface as the hero's head.
@@ -464,9 +472,9 @@ function diveLook(dt) {
   const u = POST.comp && POST.comp.uniforms; if (!u) return; const was = DV.k; DV.k = DV.sub ? 1 : 0;
   if (!DV.sub) { if (was) { R.sky.visible = true; FOGU.a[1] = DV.a1; u.gain.value.copy(DV.gain); u.lift.value.copy(DV.lift); u.saturation.value = DV.sat; LAND.seenFrom = null; } return; }
   if (!was) { DV.a1 = FOGU.a[1]; DV.gain = u.gain.value.clone(); DV.lift = u.lift.value.clone(); DV.sat = u.saturation.value; LAND.seenFrom = null; }
-  const night = nightAmount(), cd = clamp(-R.camera.position.y / 6.5, 0, 1), lamp = G.prog.found.lk_lamp, pearls = pearlsFound() / 5, H = WET.haze.value.set('#3fb0a6').lerp(dvC.set('#0f4a5e'), Math.pow(cd, 0.8)).multiplyScalar(1 - 0.62 * night); if (G.zones && lakeHere() && lakeHere().name === 'mirror') H.lerp(dvC.set('#6f9a70'), pearls * 0.22);
+  const night = nightAmount(), cd = clamp(-R.camera.position.y / 6.5, 0, 1), lamp = G.prog.found.lk_lamp, pearls = pearlsFound() / 5, H = WET.haze.value.set('#2b9d9f').lerp(dvC.set('#08405a'), Math.pow(cd, 0.8)).multiplyScalar(1 - 0.62 * night); if (G.zones && lakeHere() && lakeHere().name === 'mirror') H.lerp(dvC.set('#6f9a70'), pearls * 0.22);
   WET.thick.value = (lamp ? 0.032 : 0.055) * (1 + 0.25 * cd); R.sky.visible = false; R.scene.background.copy(H); R.scene.fog.color.copy(H); R.scene.fog.near = 0.6; FOGU.a[0] = WET.thick.value; FOGU.a[1] = 0; FOGU.a[2] = 0.5 * (1 - 0.7 * night); FOGU.sunDir.set([0.22, 0.95, 0.2]); FOGU.sunCol.set([0.35, 0.75, 0.62]);
-  FOGU.cloud[2] = 0; FOGU.cloud[3] = 0; R.sun.color.lerp(dvC.set('#7fe0cc'), 0.55); R.sun.intensity *= 0.95 - 0.45 * cd; R.hemi.color.lerp(dvC.set('#6fd8d0'), 0.6); R.hemi.groundColor.lerp(dvC.set('#2f6a5c'), 0.6); R.hemi.intensity *= 1.05 - 0.3 * cd; if (R.rim) R.rim.intensity *= 0.8;
+  FOGU.cloud[2] = 0; FOGU.cloud[3] = 0; R.sun.color.lerp(dvC.set('#7fe0cc'), 0.55); R.sun.intensity *= 0.78 - 0.34 * cd; R.hemi.color.lerp(dvC.set('#6fd8d0'), 0.6); R.hemi.groundColor.lerp(dvC.set('#2f6a5c'), 0.6); R.hemi.intensity *= 1.05 - 0.3 * cd; if (R.rim) R.rim.intensity *= 0.8;
   u.gain.value.set(DV.gain.x * 0.94, DV.gain.y * 1.02, DV.gain.z * 1.03); u.saturation.value = DV.sat * 1.08;
 }
 
@@ -476,7 +484,7 @@ function popBubble(i) { DV.pop.push(i); dvPlip(i < 3); }
 function airView(p) {
   let el = $('air'); const max = airMax(), show = !G.kart && !G.cine && !G.dialogue && p.depth >= SWIM_DEPTH && (p.dive > 0.35 || p.breath < max - 0.05); if (!el) { if (!show) return; el = document.createElement('div'); el.id = 'air'; $('hud').appendChild(el); }
   if (el.childElementCount !== max) { el.innerHTML = '<i></i>'.repeat(max); DV.airKey = ''; } el.style.display = show ? '' : 'none';  if (p.depth > 1.35 && !underWater() && !G.dialogue && !G.cine) DV.idle += R.dt || 0; else DV.idle = 0; if (!show) return;
-  const n = Math.ceil(p.breath - 0.001), low = n <= 3 && p.dive > 0.35, first = firstPerson(), W = window.innerWidth, H = window.innerHeight, h = R.hero.position, s = first ? null : project(h.x, h.y + 1.55, h.z), x = s ? clamp(s.x, 170, W - 170) : W / 2, y = s ? clamp(s.y - 26, 96, H - 190) : 104;
+  const n = Math.ceil(p.breath - 0.001), low = n <= 3 && p.dive > 0.35, first = firstPerson(), W = window.innerWidth, H = window.innerHeight, h = dvHeadAt(), s = first ? null : project(h.x, h.y + 0.3, h.z), x = s ? clamp(s.x, 170, W - 170) : W / 2, y = s ? clamp(s.y - 26, 96, H - 190) : 104;
   el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; const key = n + '|' + low + '|' + max + '|' + DV.pop.length; if (key === DV.airKey) return; DV.airKey = key;
   [...el.children].forEach((e, i) => { const a = ((i + 0.5) / max - 0.5) * 1.75, r = 128; e.style.left = (Math.sin(a) * r * (max > 10 ? 1.25 : 1)).toFixed(1) + 'px'; e.style.top = ((1 - Math.cos(a)) * r).toFixed(1) + 'px'; e.className = i < n ? (low ? 'low' : 'on') : DV.pop.includes(i) ? 'pop' : ''; }); DV.pop.length = 0;
 }
@@ -485,7 +493,7 @@ function diveHint() {
   const p = G.player, deep = p.depth > 1.35, sub = p.dive > 0.35;
   if (DV.ride) return `<kbd>${K(" ")}</kbd>: let go of the fish`; if (DV.out) return null;
   if (deep && !sub && DV.rest > 0) return 'Catching your breath ...';
-  if (sub) return DV.dives > 3 ? null : p.breath <= 3 ? `Let go of <kbd>${K(' ')}</kbd> to float up` : 'Look where you want to swim';
+  if (sub) return DV.dives > 3 || p.breath > 3 && p.breath < airMax() - 2.5 ? null : p.breath <= 3 ? `Let go of <kbd>${K(' ')}</kbd> to float up` : 'Look where you want to swim';
   if (!deep && held(' ')) return 'Too shallow to dive here: swim to the middle';
   return deep && (DV.dives < 3 || DV.idle > 5) ? `Hold <kbd>${K(' ')}</kbd> to dive` : 'Swimming: slower than on land';
 }

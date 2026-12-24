@@ -410,7 +410,7 @@ function mtReferee(dt, t, vis) {
 
 function mtHud(on) {
   let el = $('match-hud'); if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'match-hud'; el.innerHTML = '<div class="mt-row"><b>You</b><i></i><i></i><i></i><span></span><i class="them"></i><i class="them"></i><i class="them"></i><b>Imps</b></div><div class="mt-dog"><u></u><em></em></div>'; $('hud').appendChild(el); const a = document.createElement('div'); a.id = 'match-ball'; a.innerHTML = '<svg viewBox="-16 -16 32 32"><path d="M0-14L10 6L0 1L-10 6Z" fill="currentColor"/></svg>'; $('hud').appendChild(a); }
-  el.classList.toggle('hidden', !on); if (!on && $('match-ball')) $('match-ball').style.display = 'none'; MT.hud = '';
+  document.body.classList.toggle('in-match', !!on); el.classList.toggle('hidden', !on); if (!on && $('match-ball')) $('match-ball').style.display = 'none'; MT.hud = '';
 }
 function mtHudView() {
   const el = $('match-hud'); if (!el || !matchOn()) return; const M = MT.M, left = Math.max(0, Math.ceil(MATCH.secs - M.t)), D = M.dog, cd = D ? Math.ceil(D.cd) : -1, key = [M.score, M.need, M.golden, left, cd, D && D.mode].join('|');
