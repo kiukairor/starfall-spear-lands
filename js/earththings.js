@@ -9,8 +9,11 @@ function earthThing(name, x, y, z, a, sx = 1) { return { name, x, y, z, a, sx };
 function earthFoot(x, z, off) {
   for (let i = 0; i < 60; i++) { const d = landD(x, z), e = 0.6, gx = landD(x + e, z) - landD(x - e, z), gz = landD(x, z + e) - landD(x, z - e), l = Math.hypot(gx, gz); if (l < 0.05 || d > 0) return null; if (Math.abs(d + off) < 0.06) return [x, z, Math.atan2(-gx, -gz)]; const s = clamp(-d - off, -1, 1.5) * 0.8; x += gx / l * s; z += gz / l * s; } return null;
 }
+// The wall nearest to a spot that somebody only guessed: where a radio plays behind a window (SETS13 in js/score13.js).
+function earthAtWall(x, z) { for (let d = 0; d < 30; d += 0.5) for (let a = 0, n = Math.max(1, Math.ceil(d * 5)); a < n; a++) { const X = x + Math.cos(a / n * TAU) * d, Z = z + Math.sin(a / n * TAU) * d, l = landD(X, Z); if (l < -0.2 && l > -0.9) return [X, Z]; } return null; }
 function earthThingList() {
-  if (ETG.list) return ETG.list; const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
+  if (ETG.list) return ETG.list; if (typeof SETS13 !== 'undefined') for (const q of SETS13) { const w = earthAtWall(q[0], q[1]); if (w) { q[0] = Math.round(w[0]); q[1] = Math.round(w[1]); } }
+  const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
   const pl = earthPlaces(); for (const id of ['bench', 'leonie', 'busstop', 'stationdoor', 'sidedoor', 'cagestairs', 'root', 'landing', 'cabin']) free.push([pl[id].x, pl[id].z, 3.2]);
   for (const [id, x, z, , , t] of EARTH_SOLIDS) if (id === 'fountain') put('fountain', x, z, t, 2.5); else if (id.startsWith('column')) put('poster_column', x, z, t, 1.6);
   for (const s of EARTH_SQUARES) if (s[0] === 3 && s[3] > 10) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4, x = s[1] + Math.cos(a) * s[3] * 0.62, z = s[2] + Math.sin(a) * s[4] * 0.62; if (landD(x, z) < -2 && !busy(x, z, 1.2)) put('bench', x, z, Math.atan2(s[1] - x, s[2] - z), 1.2); }
