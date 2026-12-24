@@ -4,7 +4,7 @@
 const EC = { CH: 160, blocks: null, houses: null, root: null, u: null };
 // How the seven pieces build: floor height, floors, front width, bay width, depth, roof [kind, slope, overhang], colours of plaster and of roofs
 const EARTH_STYLE = [
-  { fh: 3.15, fl: [3, 5], w: [7, 13], bay: 2.5, dep: 11, roof: ['gable', 0.62, 0.45], tint: ['#8d857a', '#7c7a78', '#96897a', '#6f7072', '#857668', '#9a9184'], tile: ['#3d4046', '#5a4038', '#474a50'] },
+  { fh: 3.15, fl: [3, 5], w: [7, 13], bay: 2.5, dep: 11, roof: ['gable', 0.62, 0.45], tint: ['#8d857a', '#7c7a78', '#96897a', '#6f7072', '#857668', '#9a9184'], tile: ['#3d4046', '#6b4032', '#474a50', '#74463a'] },
   { fh: 2.9, fl: [2, 3], w: [5, 6.4], bay: 2.4, dep: 9, roof: ['gable', 0.7, 0.2], tint: ['#6e4a3c', '#7a5342', '#5f4237', '#74503f'], tile: ['#34363b', '#3c3e44'] },
   { fh: 3.6, fl: [5, 11], w: [12, 22], bay: 3.0, dep: 16, roof: ['flat', 0, 0.3], tint: ['#6c5448', '#7b6f62', '#8a7f70', '#5d4a42', '#776a5c'], tile: ['#33363a'] },
   { fh: 3.2, fl: [2, 3], w: [7, 9], bay: 2.8, dep: 11, roof: ['gable', 0.55, 0.5], tint: ['#8b8e92', '#7d8a94', '#96897c', '#8a949a', '#a09a8c', '#7a8078'], tile: ['#3c3f45', '#4b4440'] },
@@ -96,7 +96,7 @@ function earthQuad(M, a, b, c, d, ua, ub, uc, ud, col, k) { // seen from outside
 const earthRGB = {}; const earthCol = h => earthRGB[h] || (earthRGB[h] = (c => [c >> 16, c >> 8 & 255, c & 255])(parseInt(h.slice(1), 16)));
 // kinds of surface: 0 wall with windows, 1 ground floor, 2 roof, 3 bare wall, 4 back wall, 5 cut open (towards a crack)
 function earthHouseMesh(M, h) {
-  const V = h.V, S = h.S, [kind, slope, over] = S.roof, wall = earthCol(h.tint), tile = earthCol(h.tile), R = [h.seed, h.B.id & 255, h.B.id >> 8 | h.B.piece << 4], y1 = h.y0 + h.g0, e = h.eave, rid = h.rid, flat = kind === 'flat', bays = Math.max(1, Math.round(h.w / S.bay)), per = bays / h.w; let s = 0;
+  const V = h.V, S = h.S, [kind, slope, over] = S.roof, old = h.B.piece === 0 && h.rnd < (Math.hypot(h.x - 385, h.z - 520) < 135 ? 0.62 : Math.hypot(h.x - 600, h.z - 575) < 80 ? 0.4 : 0.05), wall = old ? [[128, 104, 78], [142, 126, 104], [120, 92, 74], [104, 84, 68]][h.seed & 3] : earthCol(h.tint), tile = old && h.seed & 4 ? [104, 58, 42] : earthCol(h.tile), R = [h.seed, h.B.id & 255, h.B.id >> 8 | h.B.piece << 4 | (old ? 4 : 0)], y1 = h.y0 + h.g0, e = h.eave, rid = h.rid, flat = kind === 'flat', bays = Math.max(1, Math.round(h.w / S.bay)), per = bays / h.w; let s = 0;
   const cut = h.front === 'cut' && h.B.piece !== 4;
   for (let i = 0; i + 1 < V.length; i++) {
     const a = V[i], b = V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), u0 = s * per, u1 = (s + l) * per; s += l; const lowv = (h.lo - h.y0) / h.g0;
@@ -190,7 +190,7 @@ function earthHall(M) {
   A.forEach((a, i) => { const b = i + 1 < A.length ? A[i + 1] : A[0] + TAU; if (b - a < 1e-4) return; const p = [cx + Math.cos(a) * r, cz + Math.sin(a) * r], q = [cx + Math.cos(b) * r, cz + Math.sin(b) * r], e = edge(a + 1e-5, H.x0, H.z0, H.x1, H.z1), f = edge(b - 1e-5, H.x0, H.z0, H.x1, H.z1), g = edge(a + 1e-5, X0, Z0, X1, Z1), h = edge(b - 1e-5, X0, Z0, X1, Z1), U = [[0, 0], [1, 0], [1, 1], [0, 1]], V = (v, h) => [v[0], h, v[1]];
     earthQuad(M, V(p, t), V(q, t), V(f, t), V(e, t), ...U, inn, B); earthQuad(M, V(q, t + 0.8), V(p, t + 0.8), V(g, t + 0.8), V(h, t + 0.8), ...U, [72, 74, 78], [2, 0, 0, 0]); earthQuad(M, V(h, t), V(g, t), V(g, t + 0.8), V(h, t + 0.8), ...U, out, B);
     const u = a * r / 3, w = b * r / 3; earthQuad(M, V(p, t), V(q, t), V(q, t + 4), V(p, t + 4), [u, 0.02], [w, 0.02], [w, 1], [u, 1], inn, W); earthQuad(M, V(q, t), V(p, t), V(p, t + 4), V(q, t + 4), [w, 0.02], [u, 0.02], [u, 1], [w, 1], out, W);
-    for (let k = 0; k < 8; k++) { const v0 = k / 8 * Math.PI / 2, v1 = (k + 1) / 8 * Math.PI / 2, D = (a, v, o) => [cx + Math.cos(a) * Math.cos(v) * (r + o), t + 4 + Math.sin(v) * (r + o), cz + Math.sin(a) * Math.cos(v) * (r + o)]; earthQuad(M, D(b, v0, 0.5), D(a, v0, 0.5), D(a, v1, 0.5), D(b, v1, 0.5), ...U, cop, B); earthQuad(M, D(a, v0, 0), D(b, v0, 0), D(b, v1, 0), D(a, v1, 0), ...U, inn, B); } });
+    for (let k = 0; k < 8; k++) { const v0 = k / 8 * Math.PI / 2, v1 = (k + 1) / 8 * Math.PI / 2, D = (a, v, o) => [cx + Math.cos(a) * Math.cos(v) * (r + o), t + 4 + Math.sin(v) * (r + o), cz + Math.sin(a) * Math.cos(v) * (r + o)]; earthQuad(M, D(b, v0, 0.5), D(a, v0, 0.5), D(a, v1, 0.5), D(b, v1, 0.5), ...U, cop, [9, 0, 0, 0]); earthQuad(M, D(a, v0, 0), D(b, v0, 0), D(b, v1, 0), D(a, v1, 0), ...U, inn, B); } });
 }
 // Houses whose roofs one can walk on: a plain body, a parapet, planks from one to the next.
 function earthRoofHouses(M) {
@@ -225,8 +225,8 @@ function earthQuarter(M) {
 // Simple bodies of the great buildings, until their own models stand (js/earthmarks.js).
 function earthSolids(root) {
   const H = { station: 9, tower: 67, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9 }, M = earthPen(), N = EARTH.S + 1;
-  earthHall(M); earthRoofHouses(M);
-  for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id !== 'station') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
+  earthHall(M); earthRoofHouses(M); earthMarks(M);
+  for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'pagoda' || id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
   earthQuarter(M);
   const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.frustumCulled = false; o.userData.town = 1; root.add(o);
 }
