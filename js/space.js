@@ -214,7 +214,7 @@ function updateRadio(F, dt) {
   Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 }); const secs = Voice.radio(F, l);
   A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle && !F.last ? 1.35 : 1); // time to read it, whoever is reading; the last flight keeps time with its music
   if (!secs && !F.last) A.t = Math.max(A.t, Voice.slow(A.text) + A.text.length / 46); // nobody speaks it: a slow reader needs longer
-  if (secs && (!F.last || F.leg === 'launch' || F.leg === 'home')) A.t = Math.max(A.t, secs + 0.45); // and never cut off by the next one: only between those two legs the music counts the seconds
+  if (secs && (!F.last || F.leg === 'launch' || F.leg === 'home' || F.age === 'nocturne')) A.t = Math.max(A.t, secs + (F.last && F.leg === 'age' ? 0.3 : 0.45)); // and never cut off by the next one: only between those two legs the music counts the seconds, and over Nocturne there is room
   if (F.road && !F.free && !F.last) A.t = secs ? secs + 0.35 : Math.min(6, 1.6 + A.text.length * 0.052); // at full speed nobody reads twice
   el.style.setProperty('--who', c.color);
   setText($('radio-who'), c.name);
