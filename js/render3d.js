@@ -137,6 +137,7 @@ function buildWorld(planet) {
   R.corpses = [];
   R.disposables = [];
   LODS.length = 0;
+  hallSwitch(planet.id === 'glacius'); // js/halllight.js: before the first picture, so that nothing is made twice
   R.world = new THREE.Group();
   R.scene.add(R.world);
   R.terminals = {};

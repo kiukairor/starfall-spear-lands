@@ -9,6 +9,7 @@
   behind a pillar, walk and do not run. A map, a hen and a small friend who eats fuses help. Whoever is caught is shown to the door, politely, and may try again.
 - **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
 - **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
+- **Come back later, with friends.** One of them does not fit through the door. Look up.
 - **The Star Keys are cut glass** with a light caught inside; no two are the same.
 - **By the lake stands somebody who waited a very long time.** Go near, slowly.
 - All lines of Glacius and of the last hour are spoken.
