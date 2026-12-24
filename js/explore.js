@@ -287,7 +287,7 @@ function updateSpawning(dt) {
   if (G.spawnT > 0) return;
   G.spawnT = 0.3;
   const p = G.player, here = zoneAt(p.x, p.y), boss = G.enemies.some(e => e.storyBoss);
-  if (G.prologue) return;
+  if (G.prologue || onRoad()) return; // who comes at the convoy is decided in js/raiders.js
   for (const q of G.packs) {
     const d = dist(p.x, p.y, q.x, q.y);
     if (q.members) {
@@ -321,7 +321,7 @@ function updateSpawning(dt) {
       }
     }
   } else G.partyT = Math.min(G.partyT ?? 5, 5);
-  G.enemies = G.enemies.filter(e => e.storyBoss || e.pack || distToZone(ZONE_BY_ID[e.zone], p.x, p.y) < 1200);
+  G.enemies = G.enemies.filter(e => e.storyBoss || e.pack || e.raider || distToZone(ZONE_BY_ID[e.zone], p.x, p.y) < 1200);
 }
 
 function spawnPoint(z, minDist = 380, near = null) {

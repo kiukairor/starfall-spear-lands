@@ -178,7 +178,7 @@ function makeDust(scene, n = 200, hills = true) {
 }
 const DUST = { world: null, fov: 60 }, DUSTV = new THREE.Vector2();
 // The dust of the world you are on (metres). js/convoy.js may use it too.
-function dustAt(x, y, z, vx, vy, vz, size, life, color, alpha, grow) { if (DUST.scene !== R.scene) { DUST.scene = R.scene; DUST.world = makeDust(R.scene, 260); } DUST.world.put(x, y, z, vx, vy, vz, size, life, color, alpha, grow); }
+function rideDust(x, y, z, vx, vy, vz, size, life, color, alpha, grow) { if (DUST.scene !== R.scene) { DUST.scene = R.scene; DUST.world = makeDust(R.scene, 260); } DUST.world.put(x, y, z, vx, vy, vz, size, life, color, alpha, grow); }
 
 // ---------- Streaks of air: few, thin, never in front of the driver ----------
 

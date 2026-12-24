@@ -27,7 +27,7 @@ function dropCar(c) { openWall(c.wall); if (c.v) c.v.removeFromParent(); CARS.li
 function layCars() { // when you arrive on a world
   CARS.world = R.world; CARS.list = []; CARS.broken = null; const b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === G.planet.id) { carsHere().push({ x: b.x, y: b.y, h: b.h }); while (carsHere().length > CAR_MAX) carsHere().shift(); } } // the game was closed at the wheel
   for (const c of carsHere()) { const o = { x: c.x, y: c.y, r: 30 }; keepOnLand(o, 30); addCar({ x: o.x, y: o.y, h: c.h, rec: c, since: G.time - 100 }); }
-  if (G.prologue) return;
+  if (G.prologue || onRoad()) return; // nothing stays where it stands on moving sand
   for (const z of G.zones) if (!z.outpost) {
     let best = null; for (let i = 0; i < 24 && !best; i++) { const a = i * 2.4 + 0.7, r = 118 + i * 5, x = z.cx + Math.cos(a) * r, y = z.cy + Math.sin(a) * r; if (blockedAt(x, y, 58) || waterDepthAt(x, y, z) > 0 || z.hazards.some(h => dist(h.x, h.y, x, y) < h.r + 60) || (z.packs || []).some(q => dist(q.x, q.y, x, y) < 90)) continue; best = [x, y, a]; }
     if (best) addCar({ x: best[0], y: best[1], h: best[2] + Math.PI / 2, spare: z.id });

@@ -165,6 +165,7 @@ function loadPlanet(id) {
   G.zones = ZONES.filter(z => z.planet === id);
   ZONE_GRID = [];
   for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
+  if (LAND.layout.flat) for (const r of ZONE_GRID) r.fill(ZONE_BY_ID[LAND.layout.road]); // Kesh is one long road
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
   if (G.prog && G.prog.space) nameSera();
@@ -206,6 +207,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 
 function nightAmount() {
   if (G.planet && G.planet.alwaysNight) return 1;
+  if (G.planet && G.planet.id === 'kesh') return CV.night; // the convoy keeps ahead of the night
   const c = G.clock % DAY_CYCLE.length;
   if (c < DAY_CYCLE.duskStart) return 0;
   if (c < DAY_CYCLE.nightStart) return (c - DAY_CYCLE.duskStart) / (DAY_CYCLE.nightStart - DAY_CYCLE.duskStart);
@@ -216,6 +218,7 @@ const isNight = () => nightAmount() >= 0.5;
 
 function clockLabel() {
   if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
+  if (onRoad()) return CV.night > 0.5 ? 'The first night' : 'Late afternoon, always';
   const c = G.clock % DAY_CYCLE.length;
   if (c < DAY_CYCLE.duskStart) return `Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
@@ -225,7 +228,7 @@ function clockLabel() {
 
 function updateDayNight(dt) {
   G.clock += dt;
-  if (G.planet.alwaysNight) return;
+  if (G.planet.alwaysNight || onRoad()) return;
   const night = isNight();
   if (night !== G.wasNight) {
     G.wasNight = night;
@@ -724,6 +727,7 @@ function toggleSteering() {
 
 function updatePlayer(dt) {
   const p = G.player;
+  if (CV.fly) { stepFly(dt); return; } // thrown, swung or hopping: js/convoy.js
   if (G.kart) {
     updateKart(dt);
     const zone = zoneAt(p.x, p.y);
@@ -1186,6 +1190,7 @@ function updateEnemy(e, dt) {
     e.hp -= e.dotDps * dt; FR.by[e.dotBy || 'hero'] += Math.min(e.dotDps * dt, e.hp + e.dotDps * dt);
     if (e.hp <= 0) { if (e.dotBy && e.dotBy !== 'hero') floater(e.x, e.y, FRIEND[e.dotBy].name + '!', FRIEND[e.dotBy].color, 2.9, 'word'); killEnemy(e); return; }
   }
+  if (e.road && roadMind(e, dt)) return; // on Kesh: carts, jumpers and thieves of water (js/raiders.js)
   let speed = t.speed * dial('speed');
   if (e.slowT > 0) { e.slowT -= dt; speed *= 0.5; }
   if (!t.fly) { e.depth = waterDepthAt(e.x, e.y, z); speed *= 1 - 0.5 * Math.min(1, e.depth / SWIM_DEPTH); }
@@ -1194,7 +1199,7 @@ function updateEnemy(e, dt) {
   const d = Math.hypot(dx, dy) || 1;
   const playerHere = zoneAt(p.x, p.y) === z;
   let move = { mx: 0, my: 0 };
-  const hunting = e.pack ? !!e.aware : (playerHere || e.storyBoss) && d < t.aggro;
+  const hunting = e.pack ? !!e.aware : (playerHere || e.storyBoss) && d < (e.raider ? 2000 : t.aggro);
 
   let busy = null;
   if (e.stunT > 0) {
@@ -1355,7 +1360,7 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
   e.hp -= dmg; heroStruck(e, dmg);
   e.hurtT = 0.07;
-  const kb = e.type.boss ? 0.25 : 1;
+  const kb = (e.type.boss ? 0.25 : 1) * (onRoad() ? 1.5 : 1); // on the convoy everything flies further
   e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
   e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
   if (G.kilnT > 0 && !w.burn && !w.poison && w.id !== 'kiln') { e.burnT = 3; e.dotDps = 10; e.dotColor = '#ff8a2a'; e.dotBy = 'hero'; } // the dragon has just been here
@@ -1459,7 +1464,7 @@ function updateRaids(dt) {
     if (G.raid.timeLeft <= 0) raidLost();
     return;
   }
-  if (PLANETS.indexOf(G.planet) < challenge().raids) return; // no plundering on the first worlds
+  if (PLANETS.indexOf(G.planet) < challenge().raids || onRoad()) return; // no plundering on the first worlds
   G.raidT -= dt;
   if (G.raidT > 0) return;
   G.raidT = rand(RAIDS.minInterval, RAIDS.maxInterval);
@@ -1613,7 +1618,7 @@ function updateZoneTracking() {
   const z = zoneAt(p.x, p.y);
   if (z !== G.currentZone) {
     G.currentZone = z;
-    if (G.prologue || G.enemies.some(e => e.storyBoss && !e.dead)) { /* the opening and the big fights have their own titles */ }
+    if (G.prologue || onRoad() || G.enemies.some(e => e.storyBoss && !e.dead)) { /* the opening and the big fights have their own titles */ }
     else if (z.outpost) banner(z.name, 'Outpost · safe zone');
     else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
     else banner(z.name, zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
@@ -1621,7 +1626,7 @@ function updateZoneTracking() {
   G.nearShop = null;
   G.nearLockedShop = null;
   for (const zz of G.zones) {
-    if (dist(p.x, p.y, zz.cx, zz.cy) < 120) {
+    if (dist(p.x, p.y, zz.cx, zz.cy) < 120 && (zz.outpost ? !onRoad() || p.deck === 1 : !onRoad())) {
       if (G.prog.owned[zz.id]) G.nearShop = zz; else G.nearLockedShop = zz;
     }
   }
@@ -1633,7 +1638,7 @@ function updateZoneTracking() {
   const ship = shipPos();
   G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < 215;
   const gp = garagePos();
-  G.nearGarage = !G.kart && dist(p.x, p.y, gp.x, gp.y) < 90;
+  G.nearGarage = !G.kart && !onRoad() && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();
   updatePlaces();
   const wp = G.waypoint && ZONE_BY_ID[G.waypoint.zone];
@@ -1669,7 +1674,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

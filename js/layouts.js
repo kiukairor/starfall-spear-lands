@@ -101,33 +101,24 @@ const LAYOUTS = {
       ['spore_grove', 'ambush', 76, 104, ['sporeling', 'sporeling']], ['spore_grove', 'patrol', 90, 108, ['hive_drone', 'hive_drone'], 97, 101], ['spore_grove', 'elite', 123, 88, ['sporeling']], ['spore_grove', 'sleep', 118, 76, ['panther', 'panther']],
     ],
   },
+  // Kesh has no hills, roads or walls: one flat desert that runs, and five wagons in the middle of it (js/convoy.js).
+  // flat: half the size of the open square, in metres. road: the zone everything belongs to. solid: what stands on the deck.
   kesh: {
-    style: { kesh_bazaar: ['cliff', 5], dune_sea: ['dune', 5], sun_temple: ['cliff', 10], syndicate_den: ['cliff', 7] },
-    rooms: [[28, 106, 15, 0], [46, 120, 7.5, 0], [106, 106, 25, 0], [24, 46, 10, 0], [31, 18, 16, 0], [96, 28, 9, 0], [120, 23, 14.5, 0], [84, 51, 7, 1.8], [113, 53, 6.5, 2.4], [60, 128, 5, 1.8], [8, 66, 4.6, 0]],
-    paths: [[5, 42, 104, 56, 111, 70, 103, 84, 106], [4.2, 40, 116, 46, 120, 60, 128, 72, 120, 84, 115], [4, 28, 92, 20, 81, 31, 71, 21, 60, 24, 46], [5.4, 24, 38, 28, 28], [4.6, 34, 46, 46, 41, 58, 50, 71, 44, 84, 51], [4.8, 84, 51, 82, 38, 96, 28], [5, 104, 27, 112, 25], [4.8, 96, 28, 104, 42, 113, 53], [4.8, 113, 53, 121, 65, 108, 74, 106, 84], [3.8, 21, 60, 8, 66]],
-    rocks: [[96, 96, 3.2], [116, 102, 3.6], [104, 118, 3], [22, 50, 1.4], [98, 31, 1.5]],
-    home: { t: [28, 106], ship: [18.6, 14], hub: [-7.5, -8, 0.5], kart: [9.5, -4.5, -1], npc: [[-4.6, 3.4], [4, 7]], houses: [[6, -11, 0.62, -0.3], [-12, 2.6, 0.62, 1.5], [-5, 11.4, 0.6, 2.8], [10, 9.4, 0.5, 4]] },
-    t: { dune_sea: [98, 108], sun_temple: [24, 48], syndicate_den: [95, 27] },
-    q: { dune_sea: [[[90, 92], [124, 96], [110, 125]]], sun_temple: [[27, 31], [32, 17]], syndicate_den: [[121, 23]] },
+    flat: 64, road: 'dune_sea', style: { kesh_bazaar: ['dune', 5], dune_sea: ['dune', 5], sun_temple: ['dune', 5], syndicate_den: ['dune', 5] }, rooms: [], paths: [], rocks: [], q: {}, packs: [],
+    solid: [[101.6, 68.6, 0.45, 0], [67.3, 68.45, 0.5, 0], [68.3, 68.45, 0.5, 0], [69.3, 68.45, 0.5, 0], [70.2, 68.45, 0.5, 0], [103.6, 70.9, 0.5, 0], [81.4, 67.75, 0.5, 0], [82.6, 67.75, 0.5, 0], [83.8, 67.75, 0.5, 0], [85.0, 67.75, 0.5, 0], [86.2, 67.75, 0.5, 0], [87.4, 67.75, 0.5, 0], [81.4, 72.25, 0.5, 0], [82.6, 72.25, 0.5, 0], [83.8, 72.25, 0.5, 0], [85.0, 72.25, 0.5, 0], [86.2, 72.25, 0.5, 0], [87.4, 72.25, 0.5, 0]],
+    home: { t: [70, 70], ship: [-38.6, 0], hub: [0, 0, 0], kart: [-900, 0, 0], npc: [[2.6, -1.2], [0, 0]], houses: [] },
+    t: { dune_sea: [70, 90], sun_temple: [30, 30], syndicate_den: [110, 30] },
     places: [
-      ['k_bones', 'dune_sea', 'log', 122, 116, 'The Long Skeleton', '"Forty paces from skull to tail. We camped inside it. The sand moved all night."'],
-      ['k_oasis', 'dune_sea', 'rest', 61, 128, 'The Last Well', 'Sweet water in the shade. Caravans have carved thanks into every stone.'],
-      ['k_dune', 'dune_sea', 'cache', 106, 86, 'The Buried Caravan', 'One wheel above the sand. Below it, everything Zara said was stolen.', { gold: 340, potion: 1 }],
-      ['k_side', 'sun_temple', 'cache', 7, 66, 'The Priest\'s Way Out', 'A crack in the canyon wall, worn smooth by generations of quiet exits.', { gold: 300, potion: 2 }],
-      ['k_dial', 'sun_temple', 'shrine', 18, 42, 'The Broken Sundial', 'It still tells the time, for a different sun.'],
-      ['k_roof', 'syndicate_den', 'vista', 114, 52, 'Smuggler\'s Lookout', 'Den to the north, dunes to the south, and no cover in between.'],
-      ['k_note', 'syndicate_den', 'log', 82, 54, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
-      ['k_glass', 'dune_sea', 'shrine', 128, 104, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
-      ['k_step', 'sun_temple', 'log', 47, 43, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
-      ['k_tent', 'syndicate_den', 'rest', 120, 64, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
-    ],
-    packs: [
-      // Open sand: you see them from far away, and they see you. Two of them are under it.
-      ['dune_sea', 'patrol', 74, 104, ['sand_raider', 'sand_raider'], 86, 108], ['dune_sea', 'ambush', 104, 91, ['sand_scorpion', 'sand_scorpion']], ['dune_sea', 'sleep', 120, 112, ['sand_scorpion']], ['dune_sea', 'sentry', 124, 98, ['sand_raider']], ['dune_sea', 'elite', 108, 121, ['sand_scorpion']], ['dune_sea', 'sleep', 75, 118, ['sand_raider', 'sand_raider']],
-      // The canyon to the temple: archers above, guardians that have not moved for an age.
-      ['sun_temple', 'sentry', 28, 69, ['skeleton_archer']], ['sun_temple', 'ambush', 22, 58, ['skeleton_archer', 'skeleton_archer']], ['sun_temple', 'sleep', 19, 47, ['ruin_guardian']], ['sun_temple', 'patrol', 29, 45, ['sun_priest', 'sun_priest'], 40, 42], ['sun_temple', 'elite', 56, 48, ['ruin_guardian']],
-      // The den's back door and its front door.
-      ['syndicate_den', 'patrol', 80, 48, ['syndicate_thug', 'syndicate_gunner'], 85, 44], ['syndicate_den', 'sentry', 83, 38, ['syndicate_gunner']], ['syndicate_den', 'sleep', 98, 24, ['syndicate_brute']], ['syndicate_den', 'ambush', 103, 40, ['syndicate_thug', 'syndicate_thug']], ['syndicate_den', 'elite', 112, 57, ['syndicate_brute']],
+      ['k_bones', 'dune_sea', 'log', -400, 95, 'The Long Skeleton', '"Forty paces from skull to tail. We camped inside it. The sand moved all night."'],
+      ['k_oasis', 'dune_sea', 'rest', 63.5, 95, 'The Last Well', 'Sweet water in the shade. Caravans have carved thanks into every stone.'],
+      ['k_dune', 'dune_sea', 'cache', -400, 46, 'The Buried Caravan', 'One wheel above the sand. Below it, everything Zara said was stolen.', { gold: 340, potion: 1 }],
+      ['k_side', 'dune_sea', 'cache', 51, 72, 'The Priest\'s Way Out', 'He left the temple with one chest and a very good reason.', { gold: 300, potion: 2 }],
+      ['k_dial', 'dune_sea', 'shrine', -400, 100, 'The Broken Sundial', 'It still tells the time, for a different sun.'],
+      ['k_roof', 'dune_sea', 'vista', 96.6, 71.6, 'The Lookout\'s Mast', 'Forty years of looking backwards. Nobody has ever asked what is in front.'],
+      ['k_note', 'dune_sea', 'log', 74.8, 72, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
+      ['k_glass', 'dune_sea', 'shrine', -400, 40, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
+      ['k_step', 'dune_sea', 'log', 44.6, 68.2, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
+      ['k_tent', 'dune_sea', 'rest', 89.6, 71.8, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
     ],
   },
   nocturne: {

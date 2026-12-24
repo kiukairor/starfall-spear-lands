@@ -61,8 +61,8 @@ function rideNews(k, did, kind) {
   const p = G.player;
   for (const e of did) {
     if (e === 'hop') hopSound(kind);
-    else if (e === 'turbo1' || e === 'turbo2') { boostSound(kind, e === 'turbo2'); shakeCamera(e === 'turbo2' ? 7 : 5); k.kick = 1; const c = Math.cos(k.heading), s = Math.sin(k.heading); for (let i = 0; i < (e === 'turbo2' ? 9 : 6); i++) dustAt(p.x / PX - c * 0.9, 0.35, p.y / PX - s * 0.9, -c * rand(2, 6) + rand(-2, 2), rand(0.4, 1.6), -s * rand(2, 6) + rand(-2, 2), 0.5, rand(0.5, 0.9), groundTint(), 0.5); }
-    else if (e === 'land') { landSound(kind, k.landK); shakeCamera(4 + 3 * k.landK); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; dustAt(p.x / PX + Math.cos(a) * 0.5, 0.15, p.y / PX + Math.sin(a) * 0.5, Math.cos(a) * 3.4 * k.landK, 0.5, Math.sin(a) * 3.4 * k.landK, 0.45, rand(0.4, 0.75), groundTint(), 0.42); } }
+    else if (e === 'turbo1' || e === 'turbo2') { boostSound(kind, e === 'turbo2'); shakeCamera(e === 'turbo2' ? 7 : 5); k.kick = 1; const c = Math.cos(k.heading), s = Math.sin(k.heading); for (let i = 0; i < (e === 'turbo2' ? 9 : 6); i++) rideDust(p.x / PX - c * 0.9, 0.35, p.y / PX - s * 0.9, -c * rand(2, 6) + rand(-2, 2), rand(0.4, 1.6), -s * rand(2, 6) + rand(-2, 2), 0.5, rand(0.5, 0.9), groundTint(), 0.5); }
+    else if (e === 'land') { landSound(kind, k.landK); shakeCamera(4 + 3 * k.landK); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; rideDust(p.x / PX + Math.cos(a) * 0.5, 0.15, p.y / PX + Math.sin(a) * 0.5, Math.cos(a) * 3.4 * k.landK, 0.5, Math.sin(a) * 3.4 * k.landK, 0.45, rand(0.4, 0.75), groundTint(), 0.42); } }
   }
 }
 // The colour of the dust and the noise of the wheels come from the ground of the sector.
@@ -226,8 +226,8 @@ function rideLook(k, dt) {
   const back = sail ? -G.roll.v : 0, hover = k.kind === 'skiff'; k.dustT = (k.dustT || 0) + (flying ? 0 : dt * (k.slide ? 46 : hover ? 10 * u : 26 * clamp(u - 0.18, 0, 1.2)));
   while (k.dustT > 1) {
     k.dustT--; const e = Math.random() < 0.5 ? -1 : 1, bx = x - c * 0.75 - s * 0.55 * e, bz = z - s * 0.75 + c * 0.55 * e, out = k.slide ? -k.slide : 0, v = Math.min(9, road) * 0.16;
-    if (k.slide) dustAt(bx, 0.16, bz, -c * v - s * out * rand(2, 5) + back, rand(0.5, 1.5), -s * v + c * out * rand(2, 5), rand(0.45, 0.75) * thin, rand(0.6, 1.15) * thin, tint, 0.5 * thin, 2.4);
-    else dustAt(bx, 0.12, bz, -c * v + rand(-0.4, 0.4) + back, rand(0.25, 0.8), -s * v + rand(-0.4, 0.4), rand(0.22, 0.42), rand(0.45, 0.8) * (0.6 + 0.5 * u), tint, 0.3, 2.4);
+    if (k.slide) rideDust(bx, 0.16, bz, -c * v - s * out * rand(2, 5) + back, rand(0.5, 1.5), -s * v + c * out * rand(2, 5), rand(0.45, 0.75) * thin, rand(0.6, 1.15) * thin, tint, 0.5 * thin, 2.4);
+    else rideDust(bx, 0.12, bz, -c * v + rand(-0.4, 0.4) + back, rand(0.25, 0.8), -s * v + rand(-0.4, 0.4), rand(0.22, 0.42), rand(0.45, 0.8) * (0.6 + 0.5 * u), tint, 0.3, 2.4);
   }
   if (k.slide && !flying) { const col = k.drift > DRIVE.orange ? '#ff8a2a' : k.drift > DRIVE.blue ? '#5cc8ff' : '#fff0d0', n = k.drift > DRIVE.blue ? 3 : 1; for (const e of [-1, 1]) if (Math.random() < dt * 60) sparks(p.x - c * 28 - s * 24 * e, p.y - s * 28 + c * 24 * e, col, n, 0.12, -c, -s, k.drift > DRIVE.blue ? 1 : 0.6); }
   if (k.boostT > 0 && Math.random() < dt * 40) puff(p.x - c * 36, p.y - s * 36, '#ff8a2a', 0.45 + (k.air || 0));
