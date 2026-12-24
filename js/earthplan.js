@@ -94,7 +94,7 @@ const EARTH_HEIGHTS = [
   [480, 0, 12], [0, 480, 9], [960, 480, 12], [480, 960, 0], [80, 80, 9], [880, 80, 18], [880, 880, 22], [80, 880, 1],
 ];
 // Flat floors: [x, z, half width, half depth, height, soft edge]
-const EARTH_FLATS = [[540, 387, 38, 17, 24, 12], [390, 430, 44, 26, 29, 12], [612, 572, 52, 30, 22, 12], [575, 336, 48, 36, 24, 10], [724, 474, 20, 12, 4.8, 8], [170, 508, 20, 16, 14.4, 8], [398, 830, 22, 14, 1.3, 6], [300, 440, 18, 12, 20.4, 16]];
+const EARTH_FLATS = [[540, 387, 38, 17, 24, 12], [390, 430, 44, 26, 29, 12], [612, 572, 52, 30, 22, 12], [575, 336, 48, 36, 24, 10], [724, 474, 20, 12, 4.8, 42], [170, 508, 20, 16, 14.4, 14], [398, 830, 22, 14, 1.3, 6], [300, 440, 18, 12, 20.4, 16]];
 
 const earthRnd = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const earthBox = (x, z, cx, cz, hx, hz, c, t) => { const s = Math.sin(t), k = Math.cos(t), dx = x - cx, dz = z - cz, u = Math.abs(dx * k + dz * s) - hx + c, v = Math.abs(dz * k - dx * s) - hz + c; return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - c; };
