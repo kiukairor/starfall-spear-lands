@@ -29,7 +29,7 @@ const chapterLater = world => G.prog.story.step > STEP_AT[CHAPTER_STEPS[world][C
 function chapterMark(id) {
   const w = chapterWorld(id), c = chapterOf(w); if (c.done[id]) return false; c.done[id] = 1;
   if (stepIs(id)) { completeStep(); return true; }
-  const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
+  const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); if (id !== 'v_queen') sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
   setGoal(true, 2.5); saveGame(); return true;
 }
 const chapterCount = id => (chapterOf(chapterWorld(id)).n || {})[id] | 0; // how far a step with a count is: 2 of 3

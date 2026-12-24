@@ -111,7 +111,7 @@ const GF_BODY = {
 function gfDrumShape(r, h, color) { // a skin over a hollow log, with cords
   const g = new THREE.Group(), wood = mat('#30241a', { rough: 0.85 }), skin = mat('#8d7f62', { rough: 0.7 }); mesh(geo('gf-drum', () => new THREE.CylinderGeometry(1, 0.8, 1, 20, 1)), wood, 0, h / 2, 0, g).scale.set(r, h, r);
   const top = mesh(geo('gf-skin', () => new THREE.CylinderGeometry(1, 1, 0.05, 20)), skin.clone(), 0, h + 0.01, 0, g); top.scale.set(r * 1.03, 1, r * 1.03); top.userData.own = 1; g.userData.skin = top; const rim = mesh(geo('gf-rim', () => new THREE.TorusGeometry(1, 0.07, 6, 22)), mat(color, { rough: 0.7 }), 0, h - 0.02, 0, g); rim.rotation.x = Math.PI / 2; rim.scale.set(r * 1.02, r * 1.02, r * 1.02); // the colour: a band of dyed hide
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
+  meltStill(g, [top]); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
 }
 
 // The moss-back. Its shape as ground: the back is a meadow, the tail a ramp that lies on the floor. Metres, z forwards.
@@ -153,7 +153,7 @@ function gfAside(q, c, dt) {
 function viewGreen(dt) {
   const t = GF.t += dt, c = R.camera.position;
   for (const q of GF.list) {
-    const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'moss' || q.kind === 'queen' ? 150 : 80);
+    const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'queen' ? 150 : q.kind === 'moss' ? (G.cine ? 150 : 78) : G.cine ? 80 : 50);
     if (!show) { if (q.body) q.body.g.visible = false; continue; }
     if (q.body && (q.body.plain && MOSSB.g || q.body.waits && q.body.waits())) { q.body.g.removeFromParent(); freeView(q.body.g); q.body = null; }
     if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow && q.kind !== 'drone'; if (q.kind === 'moss' || q.kind === 'drone') for (const m of [o.material].flat()) patchOccluder(m, true); } }); }
