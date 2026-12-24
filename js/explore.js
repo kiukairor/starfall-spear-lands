@@ -432,13 +432,15 @@ function updatePlaces() {
   for (const z of G.zones) for (const q of z.places) {
     const d = dist(p.x, p.y, q.x, q.y);
     if (d > 200) continue;
-    if (!G.prog.found[q.id] && d < 165 && !(onRoad() && (roadBusy() || !stepPast('k_run'))) && !G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700)) findPlace(z, q);
+    if (!G.prog.found[q.id] && d < 165 && !blightHour() && !(onRoad() && (roadBusy() || !stepPast('k_run'))) && !G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700)) findPlace(z, q);
     if (d < 165) storyOnPlace(q);
     if (d < 100 && ((q.kind === 'cache' && !G.prog.opened[q.id]) || q.kind === 'rest')) G.nearPlace = q;
   }
   nearEcho();
   updateLetters();
 }
+// From the first whistle to the last word in the grove nobody points at a box in the grass: it is still there afterwards.
+function blightHour() { const Q = GREEN.Q; return G.planet.id === 'verdant' && !!Q && Q.part !== 'wait' && currentStep().id === 'v_queen'; }
 function findPlace(z, q) {
   const prog = G.prog;
   prog.found[q.id] = 1;
@@ -455,7 +457,7 @@ function findPlace(z, q) {
   else saveGame();
 }
 function placeCard(kind, name, text, gain, n = 0) {
-  if (n < 12 && !$('did').classList.contains('hidden')) { setTimeout(() => { if (G.running) placeCard(kind, name, text, gain, n + 1); }, 400); return; } // one large word at a time: first "Done", then the place
+  if (n < 20 && (!$('did').classList.contains('hidden') || performance.now() < CARD.until)) { setTimeout(() => { if (G.running) placeCard(kind, name, text, gain, n + 1); }, 400); return; } // one large word at a time: first "Done" or the name card, then the place
   const el = $('place-card');
   el.innerHTML = '';
   for (const [c, t] of [['pc-kind', kind], ['pc-name', name], ['pc-text', text], ['pc-gain', gain]]) { const d = document.createElement('div'); d.className = c; d.textContent = t; el.appendChild(d); }
