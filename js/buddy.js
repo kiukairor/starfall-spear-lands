@@ -16,7 +16,7 @@ function loadBuddy() {
   if (!window.SF_ASSETS || !SF_ASSETS.zapachou || !THREE.GLTFLoader) return;
   parseGlb('zapachou').then(g => {
     const v = BD.view = new THREE.Group(), s = g.scene; s.scale.setScalar(1.4); v.add(s); 
-    BD.body = new ZapBody(s); // js/zapbody.js: fur, eyes, freckles, soot
+    BD.body = new ZapBody(s); stepAside(v, false, 0.8); // js/zapbody.js: fur, eyes, freckles, soot
     s.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; BD[o.name.includes('low') ? 'low' : 'high'] = o; } });
     BD.mix = new THREE.AnimationMixer(s); BD.clips = g.animations; v.visible = false; R.scene.add(v);
     BD.light = glow('#9dffd8', 1.2, 0, 0.3, 0, v, 0);

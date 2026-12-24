@@ -30,7 +30,7 @@ const GREEN_SAYS = {
   V45: ['aria', 'They have left its place free. I am not going to say anything about that.'],
   pumps: ['aria', 'Pumps. In an age without machines. Voss was here before us. He was trying to get under her.'],
 };
-const GREEN = { world: null, t: 0, cub: null, lizards: [], drones: [], spores: [], moss: null, queen: null };
+const GREEN = { world: null, t: 0, cub: null, lizards: [], drones: [], spores: [], moss: null, queen: null, props: [], walls: [] };
 const greenChapter = () => chapterOf('verdant');
 const greenLevel = () => (challenge() === CHALLENGE.gentle ? 0 : challenge() === CHALLENGE.breaker ? 2 : 1); // 4 / 6 / 9 seconds, 3 / 4 / 5 beats ...
 function greenSay(id) { const c = greenChapter(), s = c.said || (c.said = {}); if (s[id]) return false; s[id] = 1; remark(GREEN_SAYS[id]); return true; }
@@ -82,7 +82,7 @@ function greenProp(g, x, z) { g.position.set(x, 0, z); g.traverse(o => { if (o.i
 // A drum forty metres off in the mist costs as much as one at your feet: small things are drawn only near the lens, and throw a shadow only close by.
 const PROP_BOX = new THREE.Box3(), PROP_V = new THREE.Vector3();
 function propsFar() {
-  const c = R.camera.position; for (const g of GREEN.props) { const w = g.userData.far; if (!w || !w.parent) continue; let q = w.userData.cull; if (!q || q.n !== g.children.length) { g.updateMatrixWorld(true); const b = PROP_BOX.setFromObject(g); q = w.userData.cull = { n: g.children.length, r: b.isEmpty() ? 1 : b.getSize(PROP_V).length() / 2, near: null, cast: [] }; g.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); }
+  if (GREEN.world !== R.world) return; const c = R.camera.position; for (const g of GREEN.props) { const w = g.userData.far; if (!w || !w.parent) continue; let q = w.userData.cull; if (!q || q.n !== g.children.length) { g.updateMatrixWorld(true); const b = PROP_BOX.setFromObject(g); q = w.userData.cull = { n: g.children.length, r: b.isEmpty() ? 1 : b.getSize(PROP_V).length() / 2, near: null, cast: [] }; g.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); }
     const d = Math.hypot(c.x - g.position.x, c.z - g.position.z) - q.r, near = d < (q.near ? 27 : 24); w.visible = d < 34 + q.r * 5; if (near !== q.near) { q.near = near; for (const o of q.cast) if (!o.userData.shaded) o.castShadow = near; } }
 }
 // A hut of fifty thousand triangles needs only two thousand to throw its shadow: a rough copy of it (corners gathered in a grid) does that, all huts in one.
@@ -314,7 +314,7 @@ const BLOBS = [['v_cub', GUARD.cub], ['v_drum', GUARD.lizard], ['v_lily', GUARD.
 
 const at2 = (q, label) => Object.assign({ x: q.x * PX, y: q.z * PX }, label ? { label } : null);
 Object.assign(OWN_NAMES, { v_cub: 'Eyes in the ferns', v_drum: 'Drums', v_lily: 'The hive', v_hide: 'The Quiet Ring', v_itch: 'Not a hill', v_pot: 'The pot', v_queen: 'The Queen' });
-const greenFriend = (id, f) => () => { if (chapterHas(id)) return; f(); chapterMark(id); };
+const greenFriend = (id, f) => () => { if (chapterHas(id)) return; if (GREEN.world !== R.world) greenBuild(); /* K pressed before the first step */ f(); chapterMark(id); };
 Object.assign(OWN_STEPS, {
   v_nalu: { at: () => { const q = npcPos(NPC_BY_ID.nalu); return { x: q.x, y: q.y, label: CHARACTERS.nalu.name }; }, hint: () => `Walk up to Chief Nalu, then press ${K('e')}`, talk: n => n === 'nalu' && (naluTies(), true), skip() { greenChapter().bow = 1; chapterMark('v_nalu'); } },
   v_cub: { at: () => { const q = greenSpot('cub'), h = greenHero(); return Math.hypot(q.x - h.x, q.z - h.z) < 7 ? null : at2(q, 'Eyes in the ferns'); }, hint: () => `${K('v')} · crouch down. Then do not move.`, skip: greenFriend('v_cub', () => { GREEN.cub.on = true; GREEN.cub.free = false; GREEN.cub.ember = 1; GREEN.C = null; lineJoin(GREEN.cub, 0.55); }) },

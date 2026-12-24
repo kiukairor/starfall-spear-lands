@@ -718,7 +718,7 @@ function syncEntities() {
     if (!v) {
       v = makeEnemyModel(onRoad() ? roadLook(e.type, (e.look ?? (e.look = raiderN++))) : e.type);
       if ((e.type.id === 'sand_raider' || e.type.id === 'raider_cook') && onRoad() && KESH.ready) keshRaider(v, e.type.id === 'raider_cook' ? 3 : e.look);
-      rimLight(v, e); if (onRoad()) thinShadows(v);
+      rimLight(v, e); if (!e.storyBoss && !e.type.boss && !e.type.rooted && !((v.userData.height || 0) > 2.8)) stepAside(v); if (onRoad()) thinShadows(v);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;
       v.userData.baseScale = e.type.model.size || 1;
