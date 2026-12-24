@@ -2,7 +2,8 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), root = path.join(__dirname, '../..');
 const src = fs.readFileSync(root + '/js/score.js', 'utf8'), players = src.slice(src.indexOf('const PLAYERS'), src.indexOf('const SCORE = '));
 const box = { clamp: (v, a, b) => Math.max(a, Math.min(b, v)), console }; vm.createContext(box);
-vm.runInContext(fs.readFileSync(root + '/js/scorebook.js', 'utf8') + players + ';this.API = { SCOREBOOK, scorePiece, PLAYERS };', box);
+const dark = fs.readFileSync(root + '/js/score11.js', 'utf8'); // the pieces only, not the part that talks to the game
+vm.runInContext(fs.readFileSync(root + '/js/scorebook.js', 'utf8') + players + dark.slice(0, dark.indexOf('// ---------- What the game asks for')) + ';this.API = { SCOREBOOK, scorePiece, PLAYERS };', box);
 const { SCOREBOOK, scorePiece, PLAYERS } = box.API, NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const ranges = {}, bank = process.env.BANK ? JSON.parse(fs.readFileSync(process.env.BANK, 'utf8').replace(/^[\s\S]*?ORCHESTRA = /, '').replace(/;\s*$/, '')) : null;
 if (process.env.JSON_OUT) { const o = {}; for (const k in SCOREBOOK) { const q = scorePiece(k), P = q.parts; o[k] = Object.assign({}, q, { layers: q.layers.map(l => l.map(e => ({ i: P[e.p].i, b: e.b, d: e.d, n: e.n, v: e.v }))) }); } fs.writeFileSync(process.env.JSON_OUT, JSON.stringify(o)); process.exit(0); } // for measure.py

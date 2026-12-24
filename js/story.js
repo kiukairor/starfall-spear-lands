@@ -153,9 +153,9 @@ const MAIN_QUEST = [
     say: ['aria', 'There is a hill in our way. It was not there this morning.'], win: 'A guardian walks with you', reward: { gold: 240 } },
   { id: 'v_pot', type: 'own', zone: 'spore_grove', text: 'Lead the guardians to Nalu\'s pot',
     say: ['aria', 'Nalu waits with his pot at the gate of the grove. They will follow you.'], win: 'Five colours!' },
-  { id: 'v_queen', type: 'own', zone: 'spore_grove', crack: ['verdant', 2], text: 'Follow the guardians into the Blight',
+  { id: 'v_queen', type: 'own', zone: 'spore_grove', text: 'Follow the guardians into the Blight',
     say: ['aria', 'The guardians know the way. Go where they go.'], win: 'The second Star Key!', reward: { gold: 900, key: true, unlock: 'kesh' } },
-  { id: 'to_kesh', type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
+  { id: 'to_kesh', type: 'travel', planet: 'kesh', crack: ['verdant', 2], text: 'Fly to Kesh: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'] },
 
   // ----- Chapter 4: Kesh, the Sun Age. The road that never stops: js/convoy.js, js/raiders.js, js/longroad.js -----

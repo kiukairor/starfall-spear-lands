@@ -15,7 +15,8 @@ function audioCtx() {
   // A compressor glues layered hits together and keeps the peaks safe.
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
-  AUDIO.master.connect(comp).connect(ctx.destination);
+  AUDIO.veil = ctx.createBiquadFilter(); AUDIO.veil.type = 'lowpass'; AUDIO.veil.Q.value = 0.4; AUDIO.veil.frequency.value = Math.min(20000, ctx.sampleRate / 2 - 100); // closes where the ink is (js/score11.js)
+  AUDIO.master.connect(AUDIO.veil).connect(comp).connect(ctx.destination);
   AUDIO.sfxGain = ctx.createGain();
   AUDIO.sfxGain.gain.value = 0.5;
   AUDIO.sfxGain.connect(AUDIO.master);

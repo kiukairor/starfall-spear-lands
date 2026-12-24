@@ -184,7 +184,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   MOOD.t += dt; const L = lookOf(G.planet); const first = MOOD.fresh; if (!L.real) { MOOD.storm = MOOD.rain = MOOD.wet = MOOD_WET.value = MOOD.flash = MOOD.grace = 0; MOOD.bolt.w = 0; moodRain(0); return; }
   MOOD.want = MOOD.force ?? moodStormNow(); if (MOOD.fresh) { MOOD.storm = MOOD.want; MOOD.fresh = false; } else MOOD.storm += (MOOD.want - MOOD.storm) * Math.min(1, dt * 0.06);
   moodGrace(L, dt);
-  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = MOOD.wet * 0.7; // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
+  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = 0.45 * clamp((MOOD.wet - (L.wet || 0)) / (1.001 - (L.wet || 0)), 0, 1); // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
   moodRain(dt);
   const w = 1 + 1.5 * MOOD.storm; MOOD.drift.x -= dt * 0.9 * w; MOOD.drift.y -= dt * 0.35 * w; GRASS.uniforms.uWind.value = 1 + 1.1 * MOOD.storm;
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
@@ -196,10 +196,16 @@ function moodBolt() { const L = lookOf(G.planet), f = L.front || [-0.6, 0, -0.8]
 function moodThunder() { if (!AUDIO.ctx || AUDIO.ctx.state !== 'running' || !NATURE.out || G.dialogue) return; const p = Math.random() - 0.5; hiss(3.4, 0.10, 'lowpass', 210, 55, 0, p, 0.7); hiss(2.2, 0.06, 'lowpass', 320, 90, 0.5, -p, 0.8); voice('sine', 52, 31, 2.8, 0.10, 0.1, p, 0.5); }
 
 // One earned light per world (art bible 1.6): for a minute or two the sky tears open, then it sinks back. Story code calls graceNow(seconds); R.grace, 0 to 1, holds it by hand.
-function graceNow(seconds = 80) { MOOD.graceT = seconds; }
+function graceNow(seconds = 80, from = 0) { MOOD.graceT = seconds; MOOD.grace = Math.max(MOOD.grace, from); }
+// A Star Key brings it by itself: on Glacius when it is won, on Haven at the first landing with a new one. Until then the sky of Glacius holds back its northern lights.
+function graceOfKeys() {
+  const s = G.prog && G.prog.story, id = G.planet.id; if (!s) return 1; if (MOOD.prog !== G.prog) { MOOD.prog = G.prog; MOOD.keys = MOOD.home = s.keys; }
+  if (s.keys > MOOD.keys) { MOOD.keys = s.keys; if (id === 'glacius') graceNow(110); } if (id === 'haven' && s.keys > MOOD.home && !G.title && !G.flight) { MOOD.home = s.keys; graceNow(80, 0.5); }
+  return id === 'glacius' && s.keys < 1 ? 0.28 : 1;
+}
 function moodGrace(L, dt) {
-  const want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
-  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
+  const held = graceOfKeys(), want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
+  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora * held, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
 }
 
 // ---------- Rain ----------
@@ -421,9 +427,9 @@ function viewGiants() {
 // The matrix of an instance carries the place, the way it flies (second column, times its length) and its size (first column).
 function sparkMesh(n) {
   const g = new THREE.PlaneGeometry(1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...NO_ALPHA,
-    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
-      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
-    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.62 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); if (a < 0.01) discard;
+    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK, vN; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
+      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; vN = smoothstep(0.8, 3.0, distance(cameraPosition, o)); gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK, vN; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.42 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); a *= vN; if (a < 0.01) discard;
       gl_FragColor = vec4(vC * (vK > 0.5 ? 0.45 + 1.7 * hot * hot : 0.75) + vec3(0.5) * hot * hot * hot * max(vC.r, max(vC.g, vC.b)), a);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -431,7 +437,7 @@ function sparkMesh(n) {
   const im = new THREE.InstancedMesh(g, m, n); im.renderOrder = 6; return im;
 }
 function setSpark(im, i, pt) {
-  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 3.4 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
+  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 2.1 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
   A[o] = w; A[o + 1] = A[o + 2] = A[o + 3] = 0; A[o + 4] = pt.vx * l; A[o + 5] = pt.vy * l + (fly ? 0.0001 : 0); A[o + 6] = pt.vz * l; A[o + 7] = 0; A[o + 8] = A[o + 9] = 0; A[o + 10] = fly ? 1 : 0; A[o + 11] = 0; A[o + 12] = pt.x; A[o + 13] = pt.y; A[o + 14] = pt.z; A[o + 15] = 1;
 }
 
