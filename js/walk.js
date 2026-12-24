@@ -195,7 +195,7 @@ function walkHold(dt) { // called instead of the hero's own step
     q.a = lerpAngle(q.a, Math.PI + 0.62, Math.min(1, dt * 0.9)); const n = W.i - (w + 4); if (!W.beside) W.t = Math.min(W.t, 1.2); W.reach += ((W.t > 1.2 && n < 2 ? 1 : 0) - W.reach) * Math.min(1, dt * 1.7);
     if (n < 3) { if (quiet && W.beside && W.t > [3.4, 0, 0][n]) say([2.4, 2.0, 1.5][n]); } else if (n === 3 && quiet && W.beside) { W.i++; walkSay(pageSays('walk'), 0.9); } else if (n > 3 && quiet) { W.stage = 'lift'; W.t = 0; W.hold = 0; W.free = false; input.keys.delete(' '); showLift(true); }
   } else if (W.stage === 'lift') {
-    if (!fire) W.free = true; p.bufAtk = 0; if (fire && W.free && W.beside) { W.hold += dt; p.comboAt = G.time; } else { W.hold = Math.max(0, W.hold - dt * 2); p.comboAt = -9; } liftBar(W.hold);
+    if (!fire || W.t > 1.5) W.free = true; p.bufAtk = 0; /* a key that was down already counts too, once the words can be read */ if (fire && W.free && W.beside) { W.hold += dt; p.comboAt = G.time; } else { W.hold = Math.max(0, W.hold - dt * 2); p.comboAt = -9; } liftBar(W.hold);
     if (W.hold >= 1) { W.stage = 'drawn'; W.t = 0; W.draws = 0; showLift(false); AIM.fire = false; input.keys.delete(' '); walkSay(['voss', 'No. It is always no. Good. I would have thought less of you.'], 0.6); }
   }
 }
