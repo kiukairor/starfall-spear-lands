@@ -17,5 +17,18 @@ exports.also = root => {
   const greet = grab(/playDialogue\(\[\[npcId, pick\((\[.*?\])\)\]\]\)/); for (const id of 'mira tobi brann oren nalu kiri zara ves lio ilse dex'.split(' ')) for (const t of greet) out.push([id, t, 'story.js: greeting']);
   const m = /playDialogue\(\[\[storyFlag\('aria'\) \? 'aria' : 'mira', storyFlag\('aria'\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')/.exec(story); if (!m) throw new Error('lines.js: the wreck'); out.push(['aria', eval(m[1]), 'story.js: the wreck'], ['mira', eval(m[2]), 'story.js: the wreck']);
   const crack = grab(/const CRACK_LINES = (\{.*?\});/, fs.readFileSync(path.join(root, 'js/anomaly.js'), 'utf8')); for (const k in crack) out.push(['aria', crack[k], 'anomaly.js: a crack grows']);
+  if (fs.existsSync(path.join(root, 'js/earthwords.js'))) out.push(...street(root, grab));
   return out;
 };
+// The street of Earth. A line of the pools is said by whoever stands there: recorded by a man (street1) and by a woman (street2). A passenger is one
+// person for the whole ride: street3 a man, street4 a woman (js/fares.js). What is left belongs to one figure: street.
+function street(root, grab) {
+  const read = f => fs.readFileSync(path.join(root, 'js', f), 'utf8'), EW = Function('CHARACTERS', read('earthwords.js') + ';return EW')({}), mood = read('earthmood.js'), fares = read('fares.js'), at = 'earthwords.js: the street', out = [];
+  const pools = new Set([...Object.values(grab(/const EARTH_POOLS = (\{[\s\S]*?\n\});/, mood)).flat(), ...grab(/const PIECE_LINE = (\[.*?\]);/, mood).filter(Boolean), ...[...read('earthtale.js').matchAll(/way: '(E\d+)'/g)].map(m => m[1])]);
+  const ride = /lines: woman \? shuffled\(\[(.*?)\]\) : \[(.*?)\],/.exec(fares), ids = s => [...s.matchAll(/E\d+/g)].map(m => m[0]); if (!ride) throw new Error('gaps.js: the passengers of js/fares.js');
+  const own = { street4: new Set(['E073', 'E079', 'E080', ...ids(ride[1])]), street3: new Set(['E073', 'E079', 'E080', ...ids(ride[2])]) };
+  for (const id of pools) for (const who of ['street1', 'street2']) out.push([who, EW[id][1], at]);
+  for (const who in own) { for (const id of own[who]) out.push([who, EW[id][1], at]); for (const [k, name] of grab(/const FARE_PLACES = (\[.*?\]);\n/, fares)) if (k !== 'market') out.push([who, name[0].toUpperCase() + name.slice(1) + ', please.', at]); }
+  for (const id in EW) if (EW[id][0] === 'street' && !pools.has(id) && !own.street3.has(id) && !own.street4.has(id)) out.push(['street', EW[id][1], at]);
+  return out;
+}
