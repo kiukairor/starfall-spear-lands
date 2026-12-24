@@ -84,15 +84,19 @@ const MOURN_FRAG = woman => `varying vec3 vP, vN, vR; varying vec2 vM; varying f
 // ---------- The hill ----------
 
 function buildHill(F) {
-  const lite = GFX.quality === 'light', g = new THREE.Group(), rnd = seededRandom(40), u = { T: SC_TIME, fade: { value: 0 }, setT: { value: -1 }, night: { value: 1 }, ship: { value: new THREE.Vector3(0, 60, -90) }, beam: { value: new THREE.Vector4(0.62, 0.86, 1.0, 0) }, cross: { value: -9 } }, D = { LAMPS: lite ? 2 : 3 };
+  const lite = GFX.quality === 'light', g = new THREE.Group(), rnd = seededRandom(40), u = { T: SC_TIME, fade: { value: 0 }, setT: { value: -1 }, night: { value: 1 }, ship: { value: new THREE.Vector3(0, 60, -90) }, beam: { value: new THREE.Vector4(0.62, 0.86, 1.0, 0) }, cross: { value: -9 } }, D = lite ? { LAMPS: 2, SMALL: 1 } : { LAMPS: 3 }; // SMALL: the slope once per corner instead of three times per dot, one grain instead of three, one size of star
   const add = (geometry, vertexShader, fragmentShader, o = {}) => { const m = new THREE.Mesh(geometry, new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, u, o.u), defines: D, vertexShader, fragmentShader, extensions: { derivatives: true } }, o.m))); m.frustumCulled = false; g.add(m); return m; };
   // The land: fine near the stone, coarse where it is only black.
   const A = lite ? 48 : 96, B = lite ? 34 : 64, P = [], I = []; for (let j = 0; j <= B; j++) { const r = 420 * Math.pow(j / B, 2.6); for (let i = 0; i < A; i++) { const a = i / A * TAU; P.push(Math.sin(a) * r, 0, Math.cos(a) * r); if (j < B) { const p = j * A + i, q = j * A + (i + 1) % A; I.push(p, p + A, q, q, p + A, q + A); } } }
   const land = new THREE.BufferGeometry(); land.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); land.setIndex(I);
-  add(land, `varying vec3 vP; ${HILL_LIT} void main() { vP = position; vP.y = hillH(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.0); }`,
-    `varying vec3 vP; ${HILL_LIT} ${HZ_NOISE}
+  add(land, `varying vec3 vP, vS; ${HILL_LIT} void main() { vP = position; vP.y = hillH(position.xz); vec2 e = vec2(0.35, 0.0); vS = vec3(vP.y - hillH(position.xz + e), 0.35, vP.y - hillH(position.xz + e.yx)); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.0); }`,
+    `varying vec3 vP, vS; ${HILL_LIT} ${HZ_NOISE}
+#ifdef SMALL
+      void main() { vec2 q = vP.xz; vec3 n = normalize(vS); float a = n2(q * 1.3), c = n2(q * vec2(17.0, 14.0)), b = c; n = normalize(n + vec3(c - 0.5, 0.0, a - 0.5) * 0.35); vec3 grass = mix(vec3(0.040, 0.052, 0.026), vec3(0.085, 0.078, 0.040), a) * (0.55 + 0.6 * c);
+#else
       void main() { vec2 q = vP.xz; float e = 0.06, h0 = hillH(q), far = length(cameraPosition - (vP + vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0))), close = smoothstep(26.0, 6.0, far); vec3 n = normalize(vec3(h0 - hillH(q + vec2(e, 0.0)), e, h0 - hillH(q + vec2(0.0, e))));
         float a = n2(q * 1.3), b = n2(q * vec2(9.0, 7.0)), c = n2(q * vec2(41.0, 33.0)); n = normalize(n + vec3(b - 0.5, 0.0, c - 0.5) * 0.7 * close); vec3 grass = mix(vec3(0.040, 0.052, 0.026), vec3(0.085, 0.078, 0.040), a) * (0.55 + 0.6 * b * mix(1.0, 0.4 + 1.2 * c, close));
+#endif
         float worn = smoothstep(2.3, 0.7, length(q - vec2(0.0, 1.0)) + (b - 0.5)); grass = mix(grass, vec3(0.075, 0.055, 0.040) * (0.6 + 0.7 * c), worn * 0.8);
         vec3 col = grass * (lampsAt(vP, n, 0.35) * 1.3 + skyAt(vP, n) * 2.2); col = mix(col, hillAir(vec3(q.x, 0.0, q.y)) * 0.55, 0.92 * smoothstep(26.0, 240.0, length(q))); gl_FragColor = vec4(col, 1.0);
         ${HILL_OUT} }`);
@@ -103,15 +107,21 @@ function buildHill(F) {
       `varying vec3 vP; varying float vK, vW; ${HILL_LIT} void main() { vec3 n = normalize(vec3(sin(vW) * 0.5, 0.9, cos(vW) * 0.5)); gl_FragColor = vec4(mix(vec3(0.030, 0.040, 0.018), vec3(0.15, 0.14, 0.065), vK) * (lampsAt(vP, n, 0.7) * 1.1 + skyAt(vP, n) * 2.0), 1.0); ${HILL_OUT} }`, { m: { side: THREE.DoubleSide } }); }
   // The stone.
   const S = hillStone(); { const m = add(S.geometry, `varying vec3 vP, vN; varying vec2 vUv; ${HILL_LIT} void main() { vP = (modelMatrix * vec4(position, 1.0)).xyz - vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0); vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    `uniform sampler2D map, bump; uniform float cut; varying vec3 vP, vN; varying vec2 vUv; ${HILL_LIT}
+    `uniform sampler2D map, bump; varying vec3 vP, vN; varying vec2 vUv; ${HILL_LIT}
       void main() { vec3 n = normalize(vN), t = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-4, 0.0, 0.0)), b = cross(n, t); vec3 c = texture2D(map, vUv).rgb;
-        if (cut > 0.5) { vec3 q = texture2D(bump, vUv).xyz * 2.0 - 1.0; n = normalize(t * q.x * 1.2 + b * q.y * 1.2 + n * q.z); } else { vec2 e = vec2(1.0 / 640.0, 1.0 / 1080.0); float h = texture2D(bump, vUv).g; n = normalize(n + t * (texture2D(bump, vUv - vec2(e.x, 0.0)).g - texture2D(bump, vUv + vec2(e.x, 0.0)).g) * 1.6 + b * (texture2D(bump, vUv - vec2(0.0, e.y)).g - texture2D(bump, vUv + vec2(0.0, e.y)).g) * 1.6); }
+        { vec2 e = vec2(1.0 / 640.0, 1.0 / 1080.0); float h = texture2D(bump, vUv).g; n = normalize(n + t * (texture2D(bump, vUv - vec2(e.x, 0.0)).g - texture2D(bump, vUv + vec2(e.x, 0.0)).g) * 1.6 + b * (texture2D(bump, vUv - vec2(0.0, e.y)).g - texture2D(bump, vUv + vec2(0.0, e.y)).g) * 1.6); }
         vec3 v = normalize(cameraPosition - (vP + vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0))); vec3 L = lampsAt(vP, n, 0.05), low = vec3(-0.75, hillH(vec2(-0.75, 1.15)) + 0.22, 1.15) - vP; float q = dot(low, low); L += WARM * flick(3.0) * 1.0 * max(dot(n, normalize(low)), 0.0) / (0.35 + q); // one lantern somebody has put down in front of it
-        gl_FragColor = vec4(c * (L * 1.5 + skyAt(vP, n) * 2.6) + pow(max(dot(n, normalize(normalize(low) + v)), 0.0), 26.0) * WARM * 0.05, 1.0); ${HILL_OUT} }`, { u: { map: { value: S.map }, bump: { value: S.bump }, cut: { value: S.cut ? 1 : 0 } } }); m.position.set(0, 3.0, 0); m.rotation.z = 0.045; }
+        gl_FragColor = vec4(c * (L * 1.5 + skyAt(vP, n) * 2.6) + pow(max(dot(n, normalize(normalize(low) + v)), 0.0), 26.0) * WARM * 0.05, 1.0); ${HILL_OUT} }`, { u: { map: { value: S.map }, bump: { value: S.bump } } }); m.position.set(0, 3.0, 0); m.rotation.z = 0.045; }
   // The sky over it: hills, the edge of the evening, and stars that do not move.
   add(new THREE.SphereGeometry(600, 32, 20), 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', `varying vec3 vD; ${HILL_LIT}
     float h3(vec3 p) { return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5453); }
-    void main() { vec3 d = normalize(vD); float a = atan(d.x, d.z); vec3 c = hillAir(d); for (int j = 0; j < 2; j++) { float f = j == 0 ? 95.0 : 190.0; vec3 g = d * f, id = floor(g); float h = h3(id + float(j) * 9.0); vec3 o = fract(g) - 0.5 - (vec3(h3(id + 3.1), h3(id + 5.7), h3(id + 8.3)) - 0.5) * 0.5; c += mix(vec3(0.62, 0.76, 1.0), vec3(1.0, 0.82, 0.62), h3(id + 1.7)) * step(0.955, h) * exp(-dot(o, o) * (j == 0 ? 70.0 : 34.0)) * (0.16 + 1.5 * pow(h3(id + 2.3), 7.0)) * smoothstep(0.02, 0.24, d.y); }
+    void main() { vec3 d = normalize(vD); float a = atan(d.x, d.z); vec3 c = hillAir(d);
+#ifdef SMALL
+      const int SIZES = 1;
+#else
+      const int SIZES = 2;
+#endif
+      for (int j = 0; j < SIZES; j++) { float f = j == 0 ? 95.0 : 190.0; vec3 g = d * f, id = floor(g); float h = h3(id + float(j) * 9.0); vec3 o = fract(g) - 0.5 - (vec3(h3(id + 3.1), h3(id + 5.7), h3(id + 8.3)) - 0.5) * 0.5; c += mix(vec3(0.62, 0.76, 1.0), vec3(1.0, 0.82, 0.62), h3(id + 1.7)) * step(0.955, h) * exp(-dot(o, o) * (j == 0 ? 70.0 : 34.0)) * (0.16 + 1.5 * pow(h3(id + 2.3), 7.0)) * smoothstep(0.02, 0.24, d.y); }
       float ridge = 0.020 + 0.016 * sin(a * 3.0 + 1.0) + 0.009 * sin(a * 7.0 + 4.0) + 0.0035 * sin(a * 19.0); c = mix(hillAir(vec3(d.x, 0.0, d.z)) * 0.34, c, smoothstep(ridge - 0.0015, ridge + 0.0015, d.y)); gl_FragColor = vec4(c, 1.0); ${HILL_OUT} }`, { m: { side: THREE.BackSide } }).renderOrder = -6;
   // The people, and he who stands outside the ring.
   for (const woman of [1, 0]) { const q = mournerGeometry(woman, lite), I2 = new THREE.InstancedBufferGeometry(), who = []; for (const k in q.attributes) I2.setAttribute(k, q.attributes[k]); for (let i = 0; i < HILL_LAMPS; i++) if (i % 2 === (woman ? 0 : 1)) who.push(i); if (!woman) who.push(40); I2.setAttribute('who', new THREE.InstancedBufferAttribute(new Float32Array(who), 1)); I2.instanceCount = who.length; add(I2, MOURN_VERT(woman), MOURN_FRAG(woman), { m: { side: THREE.DoubleSide } }); }
@@ -134,11 +144,19 @@ function hillStone() {
   const name = String((G.prog.avatar && G.prog.avatar.name) || 'Traveller').toUpperCase(), w = 0.96, h = 1.55, r = seededRandom(41), out = [], E = [[-0.5, -0.2], [-0.49, 0.35], [-0.475, 0.72], [-0.43, 0.87], [-0.30, 0.965], [-0.10, 1.0], [0.12, 0.99], [0.235, 0.955], [0.30, 0.895], [0.395, 0.865], [0.445, 0.78], [0.48, 0.55], [0.50, 0.2], [0.50, -0.2]];
   for (let i = 0; i + 1 < E.length; i++) for (let k = 0; k < 6; k++) { const t = k / 6, j = i ? 1 : 0; out.push(new THREE.Vector2((mix(E[i][0], E[i + 1][0], t) + (r() - 0.5) * 0.014) * w, (mix(E[i][1], E[i + 1][1], t) + (r() - 0.5) * 0.010 * j) * h)); } out.push(new THREE.Vector2(w * 0.5, -0.2 * h));
   const ge = new THREE.ExtrudeGeometry(new THREE.Shape(out), { depth: 0.17, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.035, bevelSegments: 3, curveSegments: 1 }), P = ge.attributes.position, U = ge.attributes.uv; for (let i = 0; i < P.count; i++) { const x = P.getX(i), Y = P.getY(i), z = P.getZ(i); U.setXY(i, clamp(x / 1.04 + 0.5 + (Math.abs(z - 0.085) < 0.086 ? (z - 0.085) * 0.6 : 0), 0.01, 0.99), clamp(Y / (h * 1.03), 0.01, 0.99)); } ge.translate(0, 0, -0.17);
-  if (typeof stoneMaps === 'function') { const m = stoneMaps(name); return { geometry: ge, map: m.map, bump: m.normalMap, cut: true }; }
-  const draw = relief => (c, W, H) => { const q = seededRandom(17); c.fillStyle = relief ? '#8a8a8a' : '#77736c'; c.fillRect(0, 0, W, H); for (let i = 0; i < 5200; i++) { const v = Math.floor(90 + q() * 90), s = 1 + q() * q() * 9; c.fillStyle = `rgba(${v},${v},${relief ? v : v - 6},${relief ? 0.16 : 0.13})`; c.fillRect(q() * W, q() * H, s, s * (0.6 + q())); }
-    c.fillStyle = c.strokeStyle = relief ? '#1c1c1c' : '#2c2926'; c.lineCap = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; let px = 118; do { px -= 4; c.font = `600 ${px}px Georgia, "Times New Roman", serif`; } while (c.measureText(name).width * 1.09 > W * 0.80 && px > 20); let x = W / 2 - c.measureText(name).width * 1.09 / 2; for (const l of name) { const k = c.measureText(l).width * 1.09; c.fillText(l, x + k / 2, H * 0.35); x += k; }
-    c.lineWidth = 5; c.beginPath(); c.moveTo(W * 0.23, H * 0.438); c.lineTo(W * 0.77, H * 0.438); c.stroke(); for (let i = 0; i < 11; i++) { const X = W * (0.235 + 0.05 * i + (i > 4 ? 0.012 : 0) + (i > 9 ? 0.012 : 0)); c.lineWidth = 6 + q() * 4; c.beginPath(); c.moveTo(X, H * 0.622 + q() * 9); c.lineTo(X + (q() - 0.5) * 9, H * 0.682 + q() * 10); c.stroke(); } };
-  return { geometry: ge, map: cityTexture('hill-stone-c-' + name, 640, 1080, draw(false)), bump: cityTexture('hill-stone-r-' + name, 640, 1080, draw(true), { data: true }), cut: false };
+  // New: cut this week. On Nocturne, nine hundred years later, the same stone is black and mossy (stoneMaps in js/case.js); every letter and
+  // every stroke stands in the same place there, because both are drawn with the same numbers in the same order.
+  const draw = relief => (c, W, H) => {
+    const q = seededRandom(23), r = seededRandom(17); c.fillStyle = relief ? '#8a8a8a' : '#77736c'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) { const x = q() * W, y = q() * H, R1 = 40 + q() * 150, v = q() < 0.5 ? 60 : 150, g = c.createRadialGradient(x, y, 0, x, y, R1); g.addColorStop(0, `rgba(${v},${v},${v - 8},${relief ? 0.05 : 0.13})`); g.addColorStop(1, `rgba(${v},${v},${v - 8},0)`); c.fillStyle = g; c.fillRect(x - R1, y - R1, R1 * 2, R1 * 2); }
+    c.lineCap = 'round'; for (let i = 0; i < 1500; i++) { const x = q() * W, y = q() * H, a = 0.9 + (q() - 0.5) * 0.5, l = 7 + q() * 20, v = q() < 0.5 ? 40 : 190; c.strokeStyle = `rgba(${v},${v},${v},${relief ? 0.10 : 0.045})`; c.lineWidth = 1 + q() * 2.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } // the marks of the chisel
+    for (let i = 0; i < 9000; i++) { const v = Math.floor(60 + q() * 140), w = 1 + q() * q() * 3.5; c.fillStyle = `rgba(${v},${v},${v - 5},${relief ? 0.16 : 0.15})`; c.fillRect(q() * W, q() * H, w, w * (0.6 + q())); }
+    c.fillStyle = c.strokeStyle = relief ? '#1c1c1c' : '#262320'; c.textAlign = 'center'; c.textBaseline = 'middle'; let px = 118; do { px -= 4; c.font = `600 ${px}px Georgia, "Times New Roman", serif`; } while (c.measureText(name).width * 1.09 > W * 0.80 && px > 20);
+    let x = W / 2 - c.measureText(name).width * 1.09 / 2; for (const l of name) { const k = c.measureText(l).width * 1.09; c.save(); c.translate(x + k / 2, H * 0.35 + (r() - 0.5) * px * 0.07); c.rotate((r() - 0.5) * 0.07); c.scale(0.96 + r() * 0.08, 0.96 + r() * 0.09); c.fillText(l, 0, 0); c.restore(); x += k; }
+    c.lineWidth = 5; c.beginPath(); c.moveTo(W * 0.23, H * 0.438); c.lineTo(W * 0.50, H * 0.441); c.lineTo(W * 0.77, H * 0.436); c.stroke();
+    for (let i = 0; i < 11; i++) { const X = W * (0.235 + 0.05 * i + (i > 4 ? 0.012 : 0) + (i > 9 ? 0.012 : 0)); c.lineWidth = 6 + r() * 4; c.beginPath(); c.moveTo(X, H * 0.622 + r() * 9); c.lineTo(X + (r() - 0.5) * 9, H * 0.682 + r() * 10); c.stroke(); }
+  };
+  return { geometry: ge, map: cityTexture('hill-stone-n-' + name, 640, 1080, draw(false)), bump: cityTexture('hill-stone-m-' + name, 640, 1080, draw(true), { data: true }) };
 }
 
 // ---------- Its minute ----------
