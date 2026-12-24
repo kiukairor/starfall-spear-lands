@@ -179,7 +179,7 @@ function buildNpcs() {
 }
 
 function buildParticles() {
-  const im = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x333333 }), MAX_PARTICLES);
+  const im = sparkMesh(MAX_PARTICLES); // js/mood.js
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.setColorAt(0, tmpColor.set('#ffffff'));
   im.count = 0;
@@ -891,11 +891,11 @@ function syncEntities() {
 function makePickupModel(pk) {
   const g = new THREE.Group();
   if (pk.kind === 'coin') {
-    const c = mesh(cyl(0.16, 0.16, 0.05, 6), neon('#ffd54a'), 0, 0, 0, g);
+    const c = mesh(cyl(0.115, 0.115, 0.022, 22), coinMetal(), 0, 0, 0, g); // mood: an old coin that catches the light, not a yellow plate
     c.rotation.x = Math.PI / 2;
-    glow('#ffd54a', 0.5, 0, 0, 0, g, 0.5);
+    glow('#ffb454', 0.34, 0, 0, 0, g, 0.6);
   } else if (pk.kind === 'potion') {
-    mesh(box(0.3, 0.22, 0.2), mat('#eeeeee'), 0, 0, 0, g);
+    mesh(box(0.3, 0.22, 0.2), mat('#6f6d60', { rough: 0.7 }), 0, 0, 0, g); glow('#ff4a3a', 0.4, 0, 0, 0, g, 0.45);
     mesh(box(0.08, 0.16, 0.21), neon('#ff3a3a'), 0, 0, 0, g);
     mesh(box(0.16, 0.06, 0.21), neon('#ff3a3a'), 0, 0, 0, g);
   } else if (pk.kind === 'quest') {
@@ -1051,11 +1051,7 @@ function updateEffects(dt) {
   const im = R.particleMesh;
   for (let i = 0; i < n; i++) {
     const pt = list[i];
-    dummy.position.set(pt.x, pt.y, pt.z);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.setScalar(pt.size * (pt.life / pt.max));
-    dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix);
+    setSpark(im, i, pt); // js/mood.js
     im.setColorAt(i, pt.color);
   }
   im.count = n;
