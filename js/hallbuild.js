@@ -48,7 +48,7 @@ function buildMuseum(high, flat) {
   R.hall = { lamps: [], group: high };
   hallFrame(add, slab, turn, tube, M); hallWalls(add, slab, turn, tube, M); hallThings(add, slab, turn, tube, M); hallVault(add, slab, turn, tube, M, T);
   S.traverse(o => { o.castShadow = false; o.receiveShadow = true; }); T.traverse(o => { o.castShadow = false; });
-  high.add(hallJoin(packTown(S)), hallJoin(packTown(T))); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high);
+  high.add(hallJoin(packTown(S)), hallJoin(packTown(T))); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallBeam(high); hallIcicles(high);
 }
 
 // What packTown leaves over (cut stone, velvet) becomes one mesh per paint: two hundred and fifty draws less, and as many again in the floor's mirror.
@@ -385,15 +385,24 @@ function hallLamps(high) {
 // Dust that hangs in the light of the lamps, and the hero's breath in the cold (the last thirty points): one draw.
 const COLDAIR = { at: { value: new THREE.Vector4(0, 0, 0, 9) }, to: { value: new THREE.Vector2(1, 0) }, t: 0 };
 function hallAir(high) {
-  const n = 620, k = 30, r = seededRandom(909), S = new Float32Array((n + k) * 4), g = track(new THREE.BufferGeometry()); for (let i = 0; i < S.length; i++) S[i] = r(); for (let i = n; i < n + k; i++) S[i * 4 + 3] = 2 + r();
+  const n = 730, k = 30, dn = 110, r = seededRandom(909), S = new Float32Array((n + k) * 4), g = track(new THREE.BufferGeometry()); for (let i = 0; i < S.length; i++) S[i] = r(); for (let i = n; i < n + k; i++) S[i * 4 + 3] = 2 + r(); for (let i = 0; i < dn; i++) S[i * 4 + 3] = 1.05 + 0.3 * r(); /* these hang in the beam of the vault */
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + k) * 3), 3)); g.setAttribute('seed', new THREE.BufferAttribute(S, 4));
   const o = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: Object.assign({ tall: { value: 540 }, mouth: COLDAIR.at, away: COLDAIR.to }, hallUniforms()), vertexShader: `attribute vec4 seed; uniform float tall; uniform vec4 mouth; uniform vec2 away; varying vec4 vC; ${HALL_ALIVE}
     void main() { float t = uHallR.w, s; vec3 p; bool air = seed.w > 1.5;
       if (air) { float a = clamp(mouth.w * 0.62 - seed.x * 0.22, 0.0, 1.0), go = 0.06 + 0.62 * sqrt(a); p = mouth.xyz + vec3(away.x * go, 0.10 * a + 0.05 * a * a, away.y * go) + (seed.xyz - 0.5) * (0.08 + 0.42 * a); s = 0.05 + 0.30 * a; vC = vec4(0.46, 0.56, 0.68, 0.021 * smoothstep(0.0, 0.10, a) * pow(1.0 - a, 1.5)); }
+      else if (seed.w > 1.02) { float h = fract(seed.y - t * 0.006 * (0.4 + seed.z)), a = seed.z * 40.0 + t * 0.07 * (seed.x - 0.5), q = sqrt(seed.x) * mix(1.12, 0.5, h); p = vec3(88.0 + q * cos(a), -6.9 + 6.2 * h, 32.0 + q * sin(a)) + 0.10 * vec3(sin(t * 0.3 + a), 0.0, cos(t * 0.23 + a)); s = 0.008 + 0.012 * fract(seed.w * 31.0); vC = vec4(vec3(0.42, 0.66, 0.92) * (0.35 + 0.65 * fract(seed.w * 57.0)) * step(cameraPosition.y, 1.2), 1.0); }
       else { p = vec3(63.0 + 58.0 * seed.x, 0.3 + 8.5 * fract(seed.y - t * 0.004 * (0.4 + seed.w)), 25.5 + 13.0 * seed.z) + 0.5 * vec3(sin(t * 0.13 + seed.w * 40.0), sin(t * 0.21 + seed.x * 40.0), cos(t * 0.11 + seed.y * 40.0)); s = 0.012 + 0.016 * seed.w * seed.w; vC = vec4(0.0); }
-      vec3 l = vec3(64.0 + 8.0 * floor((p.x - 64.0) / 8.0 + 0.5), 4.7, p.z < 32.0 ? 27.25 : 36.75), to = l - p; float glow = hallLevel(l) * smoothstep(7.0, 0.0, length(to)) / (0.5 + dot(to, to)); if (air) vC.rgb += vec3(1.0, 0.5, 0.17) * glow * 1.6; else vC = vec4(vec3(1.0, 0.56, 0.24) * glow * 2.0 + vec3(0.03, 0.045, 0.06) * smoothstep(80.0, 58.0, p.x), 1.0);
+      vec3 l = vec3(64.0 + 8.0 * floor((p.x - 64.0) / 8.0 + 0.5), 4.7, p.z < 32.0 ? 27.25 : 36.75), to = l - p; float glow = hallLevel(l) * smoothstep(7.0, 0.0, length(to)) / (0.5 + dot(to, to)); if (seed.w > 1.02 && !air) {} else if (air) vC.rgb += vec3(1.0, 0.5, 0.17) * glow * 1.6; else vC = vec4(vec3(1.0, 0.56, 0.24) * glow * 2.0 + vec3(0.03, 0.045, 0.06) * smoothstep(80.0, 58.0, p.x), 1.0);
       vec4 mv = viewMatrix * vec4(p, 1.0); float px = s * projectionMatrix[1][1] * tall / max(-mv.z, 0.4); vC.a *= air ? 1.0 : min(1.0, px / 1.4) * smoothstep(0.5, 1.6, -mv.z); gl_PointSize = max(px, air ? 1.0 : 1.4); gl_Position = projectionMatrix * mv; if (vC.a < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
     fragmentShader: 'varying vec4 vC; void main() { float a = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0); gl_FragColor = vec4(vC.rgb * vC.a * a * a, 1.0); }' })); o.frustumCulled = false; o.renderOrder = 9; high.add(o); R.hall.air = o;
+}
+// The one beam of the vault: what light there is over the old glass in the floor falls on the case. A cone without a shadow, soft at its edges, with slow streaks in it.
+function hallBeam(high) {
+  const V = HALL.vault, g = track(new THREE.CylinderGeometry(0.62, 1.32, 6.35, 40, 1, true)); g.translate(V.x, V.y + 3.2, V.z);
+  const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: hallUniforms(), vertexShader: 'varying vec3 vW, vN; void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vW, vN; uniform vec4 uHallR; ${HALL_NOISE} void main() { vec3 v = normalize(cameraPosition - vW); float h = (vW.y + 7.0) / 6.35, a = atan(vW.z - 32.0, vW.x - 88.0), e = abs(dot(normalize(vN.xz), normalize(v.xz))); e = smoothstep(0.0, 0.95, e);
+      float streak = 0.62 + 0.38 * n2(vec2(a * 5.0, uHallR.w * 0.05)) + 0.25 * n2(vec2(a * 13.0, 4.0 - uHallR.w * 0.07)), k = e * e * streak * smoothstep(0.0, 0.10, h) * mix(0.50, 1.15, smoothstep(0.1, 1.0, h)); vec3 c = mix(vec3(0.16, 0.30, 0.46), vec3(0.10, 0.52, 0.36), 0.7 * clamp(uHallR.z, 0.0, 1.0));
+      gl_FragColor = vec4(c * k * 0.34 * smoothstep(0.3, 1.4, length(cameraPosition - vW)), 1.0); }` })); o.renderOrder = 8.5; high.add(o); R.hall.beam = o;
 }
 function viewBreath(dt, p) { // one breath every three seconds and a half, faster when running
   COLDAIR.t += dt * (Math.hypot(p.vx || 0, p.vy || 0) > 180 ? 1.7 : 1); COLDAIR.at.value.w += dt; if (COLDAIR.t < 3.5) return; COLDAIR.t = 0; const f = p.facing === undefined ? p.angle || 0 : p.facing, c = Math.cos(f), s = Math.sin(f); COLDAIR.at.value.set(p.x / PX + c * 0.15, (R.heroY || 0) + (p.lift || 0) / PX + 1.6, p.y / PX + s * 0.15, 0); COLDAIR.to.value.set(c, s);
@@ -414,6 +423,7 @@ function viewHall(dt) {
   if ((R.hall.seeT = (R.hall.seeT || 0) - 1) <= 0) { R.hall.seeT = 40; hallMirrorSees(); }
   { const f = HALL_FOG.value; f.w = SC_TIME.value; f.x = HS.fog || 0; const s = HS.flood ? HS.flood.t : 99; f.z = s < 0.6 ? Math.min(1, s / 0.07) * (1 - sstep(0.2, 0.5, s)) : 0; /* one soft white third of a second, in the glass only */ f.y = s < 40 ? Math.min(1, Math.exp(-(s - 1) * 0.30)) : 0; if (HS.struck) HALL_W.value.z = Math.min(1, HALL_W.value.z + dt * 0.45); }
   if (R.hall.air) { R.hall.air.material.uniforms.tall.value = POST.h || 540; viewBreath(dt, p); }
+  R.hall.beam.visible = R.camera.position.y < 0.6; // only for whoever is down there
   // The key under its glass, while it is there: a small cold light in the vault.
   const lit = Math.hypot(x - 88, z - 32) < 40, gone = chapterHas('g_vault');  HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); if (HS.green >= 0) HS.green += dt; const run = hallGreen(); HALL_U.r[2] = Math.max(MOOD.grace || 0, run * 0.6) + run * 1.7; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
 }
