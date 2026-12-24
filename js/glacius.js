@@ -219,7 +219,7 @@ function buildGlacius() {
   if (!onGlacius()) { hallLightOff(); return; }
   const high = new THREE.Group(), flat = new THREE.Group(); R.city = { high, flat, hands: [], page: 0, pageT: 9 };
   buildMuseum(high, flat); buildClock(high); buildBoard(high); buildOrrery(high); buildArch(flat); R.world.add(high, flat);
-  buildWave(); lakeState(true); setHall(); lakeOpen(G.prog.story.step > STEP_AT.g_out);
+  buildWave(); lakeState(true); setHall(); lakeOpen(G.prog.story.step > STEP_AT.g_out); hallFreeOff(); hallFree();
 }
 // The scanner arch: in the porch, between the great door and the inner one.
 const ARCH = { x: HALL.arch.x, z: HALL.arch.z, ry: Math.PI / 2 };
