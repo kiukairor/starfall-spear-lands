@@ -394,7 +394,7 @@ function updateLook(dt, px, pz, theme) {
   if (L.real) lookA.lerp(lookC.set(L.cloud[1]).multiplyScalar(0.42), 0.55 * storm);
   if (L.real) R.skyColor.lerp(lookA, R.lookFresh ? 1 : k); lookA.set(L.day.top).lerp(lookC.set(L.night.top), night); if (L.real) lookA.lerp(lookC.set(L.cloud[0]), 0.5 * storm);
   R.skyTop.lerp(lookA, R.lookFresh ? 1 : k);
-  R.lookFresh = false;
+  const fresh = !!R.lookFresh; R.lookFresh = false;
 
   const u = R.skyUniforms;
   u.top.value.copy(R.skyTop); u.horizon.value.copy(R.skyColor); u.night.value = L.moonlit ? 0 : night; u.time.value = GFX.clock;
@@ -448,7 +448,19 @@ function updateLook(dt, px, pz, theme) {
     R.rim.target.position.set(px, 1, pz);
   }
   R.lantern.intensity = 1.5 * night;
-  R.lantern.position.set(px, 2.6, pz);
+  R.lantern.position.set(px, 2.6, pz); holdLook(fresh);
+}
+
+// The storm drifts by a hair in every picture, and with it every lamp and the fog: then every material gets all its lights again, every time (0.4 ms of the processor
+// in the colony of Haven). A change too small to be seen (less than 0.6 %) waits here until it is worth passing on. Lightning and a change of world pass at once.
+const HELD_LOOK = { sun: null, colors: [], lamps: [], nums: [], c: [], l: [], n: [] };
+function holdLook(fresh) {
+  const H = HELD_LOOK, far = (a, b) => Math.abs(a - b) > 0.006 * (Math.abs(b) + 0.004);
+  if (H.sun !== R.sun || H.fog !== R.scene.fog || H.planet !== G.planet) { H.sun = R.sun; H.fog = R.scene.fog; H.planet = G.planet; H.colors = [R.scene.fog.color, R.sun.color, R.hemi.color, R.hemi.groundColor, LEAF.uLeafSky.value, LEAF.uLeafSun.value]; H.lamps = [R.sun, R.hemi]; if (R.rim) { H.colors.push(R.rim.color); H.lamps.push(R.rim); } H.nums = [[SUN_BARS, 2], [FOGU.cloud, 2], [FOGU.cloud, 3], [FIG_EDGE, 0], [FIG_EDGE, 1], [FIG_EDGE, 2], [FIG_EDGE, 3]]; H.c = H.colors.map(q => q.clone()); fresh = true; }
+  let go = fresh; for (let i = 0; i < H.colors.length && !go; i++) { const a = H.colors[i], b = H.c[i]; go = far(a.r, b.r) || far(a.g, b.g) || far(a.b, b.b); }
+  for (let i = 0; i < H.lamps.length && !go; i++) go = far(H.lamps[i].intensity, H.l[i]); for (let i = 0; i < H.nums.length && !go; i++) go = far(H.nums[i][0][H.nums[i][1]], H.n[i]);
+  if (go) { H.colors.forEach((q, i) => H.c[i].copy(q)); H.lamps.forEach((q, i) => { H.l[i] = q.intensity; }); H.nums.forEach((q, i) => { H.n[i] = q[0][q[1]]; }); }
+  else { for (let i = 0; i < H.colors.length; i++) H.colors[i].copy(H.c[i]); for (let i = 0; i < H.lamps.length; i++) H.lamps[i].intensity = H.l[i]; for (let i = 0; i < H.nums.length; i++) H.nums[i][0][H.nums[i][1]] = H.n[i]; }
 }
 
 // ---------- Landmarks ----------
