@@ -6,8 +6,10 @@
 // Changing level never needs new shader programs, so it does not make the game stop.
 const GFX_LEVELS = {
   high: { name: 'Beautiful', px: 2.5e6, most: 2, samples: 4, shadow: 2048, every: 2, grass: 1, far: 1, near: 1, ao: 1, post: 1, sharp: 1 },
-  mid: { name: 'Balanced', px: 1.5e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.6, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
-  low: { name: 'Fast', px: 0.95e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
+  mid: { name: 'Balanced', px: 1.42e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.53, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
+  low: { name: 'Fast', px: 0.89e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
+  // LIGHT (js/light.js): for a small old laptop; also cheaper materials, a painted sky, half-size pictures and an even 30 pictures a second.
+  light: { name: 'Light', px: 0.52e6, most: 1, samples: 0, shadow: 1024, every: 2, grass: 0.36, far: 0.58, near: 0.45, ao: 0, post: 0, sharp: 0, mist: 1, rain: 0.33, pano: 2048 },
 };
 const GFX_KEY = 'starfall.gfx';
 const GFX = {
@@ -18,11 +20,11 @@ const GFX = {
 };
 const gfxLevel = () => GFX_LEVELS[GFX.quality];
 const POST = {};
-const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
+const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 }, uLie: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
 const GROUND_TEX = {};
 let WATER_NORMAL = null;
 
-const isHighGfx = () => GFX.quality !== 'low';
+const isHighGfx = () => GFX.quality !== 'low' && GFX.quality !== 'light'; // LIGHT
 
 // Which detail texture each theme's ground uses, and whether grass grows there (colour, density 0..1).
 const GROUND_KIND = {
@@ -169,11 +171,16 @@ function initGfx() {
           uv -= (q / max(r, 0.001)) * vec2(1.0 / aspect, 1.0) * k * 0.035;
         }
         float r2 = dot(c0, c0);
+#ifdef BRUSH
         ${PAINT_PICK}
+#endif
         vec3 c;
         float ca = punch * 0.012 * r2 * 4.0;
+#ifdef BRUSH
         if (fxOn > 0.5 && fx.x > 0.0) c = mix(texture2D(tScene, fxUv).rgb, fxPaint(fxUv, dot1 * mix(6.0, 2.4, step(0.6, fxFig))), fx.x * mix(1.0, 0.75, step(0.6, fxFig)));
-        else if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
+        else
+#endif
+        if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
         else {
           c = texture2D(tScene, uv).rgb;
           if (sharp > 0.0) { // drawn a little coarser than the screen: bring fine detail back, without halos round bright edges
@@ -198,7 +205,7 @@ function initGfx() {
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
-        c *= bright.x; vec3 raw = c * toneMappingExposure; // mood: the setting Brightness
+        c *= bright.x; vec3 raw = c * toneMappingExposure;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
@@ -211,14 +218,18 @@ function initGfx() {
         c = mix(c, c * vec3(0.78, 0.98, 1.2) + vec3(0.0, 0.015, 0.05), focus);
         c *= 1.0 - smoothstep(0.18, 0.7, r2) * (bright.z + 0.30 * focus) * (1.0 - fxOn * fx.x * 0.85);
         ${MOOD_FILM} // mood:
+#ifdef BRUSH
         ${PAINT_TAIL}
+#endif
+        ${MOOD_BRIGHT} // mood:
         c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
         c = mix(c, flash.rgb, flash.a);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * mix(0.018, 0.026, step(0.001, tone.x));
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }`,
-    depthTest: false, depthWrite: false,
+    defines: { BRUSH: '' }, depthTest: false, depthWrite: false,
   });
+  POST.plain = new THREE.ShaderMaterial({ uniforms: POST.comp.uniforms, vertexShader: vert, fragmentShader: POST.comp.fragmentShader, depthTest: false, depthWrite: false }); // mood: the same pass for worlds that are not painted
 
   // A soft light from the camera side keeps faces and trunks readable (placed in updateLook).
   R.rim = new THREE.DirectionalLight(0x9fd8ff, 0.28);
@@ -261,7 +272,7 @@ function resizeGfx(w, h) {
 }
 
 function applyQuality() {
-  const r = R.renderer, L = gfxLevel(), w = window.innerWidth, h = window.innerHeight;
+  const r = R.renderer, L = gfxLevel(), w = window.innerWidth, h = window.innerHeight; lightApply(); // LIGHT
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.most, Math.sqrt(L.px / (w * h))) * GFX.scale);
   if (R.sun.shadow.mapSize.x !== L.shadow) {
     R.sun.shadow.mapSize.set(L.shadow, L.shadow);
@@ -309,7 +320,7 @@ function updateEnvironment(force = false) {
   u.top.value.copy(R.skyTop).multiplyScalar(0.95);
   u.horizon.value.copy(R.skyColor).multiplyScalar(0.85);
   u.ground.value.set(theme ? theme.ground : '#5a5a50').multiplyScalar(0.6 * (1 - 0.6 * night));
-  u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3);
+  u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3 * (lookOf(G.planet).envSun ?? 1)); // mood: envSun
   u.sunDir.value.copy(R.skyUniforms.sunDir.value);
   const q = c => [c.r, c.g, c.b].map(v => Math.round(v * 14)).join(',');
   const sig = `${q(u.top.value)}|${q(u.horizon.value)}|${q(u.ground.value)}|${Math.round(night * 8)}`;
@@ -317,6 +328,7 @@ function updateEnvironment(force = false) {
   if (!force && (sig === ENV.sig || now - ENV.t < 2.5)) return;
   ENV.sig = sig;
   ENV.t = now;
+  lightSky(u); if (LIGHT.on && ENV.target) return; // LIGHT: its materials know the colours of the sky without a picture of it
   // The picture is copied into one that stays: a new one every time would make every material look up its program again.
   const made = ENV.pmrem.fromScene(ENV.scene, 0.02), r = R.renderer;
   if (!ENV.target) {
@@ -414,8 +426,9 @@ function renderScene() {
   r.shadowMap.needsUpdate = GFX.shadowDue || GFX.frame % L.every === 0 || !R.sun.shadow.map;
   GFX.shadowDue = false;
   paintMix(r, lookFx.paper > 0);
+  moodPano(); // mood: the sky is painted once, not for every point
   r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0;
-  r.render(R.scene, R.camera);
+  lightDraw(() => r.render(R.scene, R.camera)); // LIGHT: with a painted sky
   r.shadowMap.needsUpdate = false;
   u.tScene.value = POST.rt.texture;
   u.sharp.value = r.getPixelRatio() < (window.devicePixelRatio || 1) - 0.05 ? L.sharp : 0;
@@ -467,7 +480,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  moodUniforms(u); paintUniforms(u); drawPass(POST.comp, null);
+  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------
@@ -571,14 +584,14 @@ function grassMaterial() {
   m.alphaToCoverage = true;
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, GRASS.uniforms, { cover: FOLK.cover });
-    shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
+    shader.vertexShader = 'uniform vec4 uCloud, uBars; varying float vShadeG;\n' + CLOUD_SHADE + '\nattribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform vec3 uLie[4]; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT + '\n  vShadeG = cloudShade(gw); // mood: at the corners of a blade, not for every point of it').replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3; }`);
+      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; shadeOnce = vShadeG; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3 * shadeOnce; }`); // mood: no light through a blade that stands in shade
     Object.assign(shader.uniforms, LEAF);
     // Blades of a picture: they keep their width far away, and their edges are smoothed by the samples of the picture where there are any.
-    shader.fragmentShader = 'uniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `
+    shader.fragmentShader = '#define SHADE_ONCE\nvarying float vShadeG; uniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `
       { vec2 tz = vUv * vec2(512.0, 256.0), du = dFdx(tz), dv = dFdy(tz); float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), a = clamp((diffuseColor.a * (1.0 + 0.30 * lod) - 0.45) / max(fwidth(diffuseColor.a), 0.03) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 && uWash.x < 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = uWash.x > 0.5 ? 0.5 : cover > 0.5 ? a : 1.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.95, 1.5, 0.5) + 0.06, uWash.x * 0.6); }`).replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
   };
   GRASS.material = m;

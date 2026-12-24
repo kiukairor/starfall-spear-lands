@@ -407,13 +407,13 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v, uWet: MOOD_WET, uTrail: { value: lookReal() ? 1 : 0 } };
+  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v, uWet: MOOD_WET, uTrail: { value: lookReal() ? 1 : 0 }, uRuts: { value: LAND.id === 'kesh' ? 1 : 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'attribute vec2 blend; uniform float uRoll, uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal; vWp.x += uRoll; vUv.x += uRoll / uM;');
-    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV, uWet, uTrail; float gPool; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV, uWet, uTrail, uRuts; float gPool; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 X = fract(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 0.1031), Y = fract(vec4(i.y, i.y, i.y + 1.0, i.y + 1.0) * 0.1031), D = X * (Y + 33.33) + Y * (X + 33.33) + X * (X + 33.33), h = fract((X + Y + D + D) * (X + D)); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
-        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 7.0 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
+        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 1.4 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
         vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
@@ -423,9 +423,12 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
           float pu = smoothstep(0.56, 0.70, blowN(vWp.xz * 0.85) * 0.65 + blowN(vWp.xz * 2.3) * 0.35) * trail, fr = pow(1.0 - clamp(normalize(cameraPosition - vWp).y, 0.0, 1.0), 2.0); gnd = mix(gnd, vec3(0.30, 0.31, 0.275) * (0.6 + 0.8 * ga.g), trail * 0.6 * uWash.z); gnd *= 1.0 - 0.75 * pu * uWash.z; totalEmissiveRadiance += vec3(0.115, 0.145, 0.150) * (0.25 + fr) * pu * uWash.z; }
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
-          vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.7, wq.y * 0.86) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
+          vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.95, wq.y * 0.36) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
-        if (uRollV > 0.0) { float far = 1.0 - smoothstep(16.0, 48.0, length(vViewPosition)), run = min(1.0, uRollV * 4.0) * far; vec2 q = vec2((vWp.x + uRoll) * 0.16, vWp.z * 5.5); gnd *= 1.0 + 0.62 * run * (blowN(q) * 0.55 + blowN(q * vec2(1.7, 2.9)) * 0.45 - 0.5); } // long smears the way it runs
+        float nr = uRuts > 0.0 ? 1.0 - smoothstep(14.0, 44.0, length(vViewPosition)) : 0.0; if (nr > 0.0) { // mood: what drove here before us: pairs of ruts, pressed and half blown over again, and the ripples of the wind between them
+          float X = vWp.x, lane = (vWp.z + 0.55 * sin(X * 0.021) + 0.3 * sin(X * 0.057)) / 7.3, id = floor(lane), z = (fract(lane) - 0.5) * 7.3 + 1.4 * sin(id * 4.7), d = abs(abs(z) - 0.95), old = smoothstep(0.30, 0.62, blowN(vec2(X * 0.05, id * 9.1)));
+          float rut = smoothstep(0.24, 0.13, d) * old, lip = smoothstep(0.10, 0.03, abs(d - 0.27)) * old, tread = 0.5 + 0.5 * sin(X * 11.0 + z * 6.0); gnd *= 1.0 - nr * rut * (0.30 + 0.14 * tread * (1.0 - min(1.0, uRollV * 5.0))) + nr * lip * 0.24;
+          float rp = sin(X * 3.1 + 9.6 * blowN(vWp.xz * 0.7) + vWp.z * 1.1); gnd *= 1.0 + 0.10 * nr * rp * (1.0 - rut) * (1.0 - min(1.0, uRollV * 3.2)) ; }
         gPool = 0.0; if (uWet > 0.01) { // rain: the ground gets darker, and in its hollows water stands
           #ifndef LITE
           float hol = blowN(vWp.xz * 0.31 + 3.0) * 0.62 + blowN(vWp.xz * 1.05) * 0.26 + (1.0 - ga.g) * 0.22; gPool = smoothstep(0.45, 0.8, uWet) * smoothstep(0.52, 0.60, hol) * (0.35 + 0.65 * trail) * (1.0 - smoothstep(0.03, 0.2, vBlend.y));
@@ -819,11 +822,18 @@ function streamGrass(bx, bz) {
 }
 const GRASS_VERT = `
   vec2 wr = tuft.xy; float cs = cos(tuft.z), sn = sin(tuft.z), wide = 1.2 + tuft.w * 0.8;
+  #ifdef LITE
+    wide *= 0.45; // LIGHT: a third of the tufts, so each is narrower and stands up, or it lies there like a broken branch; the ground between them has their colour (js/light.js)
+  #endif
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
   float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
   if (uBare.w > 0.0) { float bd = distance(wr, uBare.xy), bk = uBare.w * (1.0 - smoothstep(uBare.z * 0.55, uBare.z * 1.0, bd)) * (uPainted > 0.0 ? smoothstep(uPainted - 1.6, uPainted + 0.2, bd) : 1.0); grow *= 1.0 - bk * step(0.16, fract(tuft.w * 53.7)) * 0.97; } // the bare grove: one tuft in six is left
   if (uFew > 0.0) grow *= (1.0 - uFew * smoothstep(3.0, 9.0, distance(wr, uPlayer))) * step(uFew * 0.62, fract(tuft.w * 91.3)); // painted: a few strokes round your feet, the rest of the meadow is one wash
+  for (int i = 0; i < 4; i++) if (uLie[i].z > 0.0) grow *= 1.0 - 0.86 * uLie[i].z * (1.0 - smoothstep(0.34, 0.80, distance(wr, uLie[i].xy))); // pressed flat round whatever has fallen here
+  #ifdef LITE
+    grow *= 1.3;
+  #endif
   vec3 gw = vec3(wr.x + (transformed.x * cs + transformed.z * sn) * wide, transformed.y * (0.13 + tuft.w * 0.3) * grow, wr.y + (transformed.z * cs - transformed.x * sn) * wide);
   gw.xz = mix(wr, gw.xz, step(0.01, grow));
   float hh = position.y * position.y * grow;
@@ -836,6 +846,9 @@ const GRASS_VERT = `
   gw.y -= push * 0.45 * grow;
   gw.y += texture2D(uHt, guv).r + hillY(gw.xz);
   vColor *= mk.rgb * (0.82 + 0.36 * fract(tuft.z * 7.13));
+  #ifdef LITE
+    vColor *= 0.8; // LIGHT: quieter, since fewer
+  #endif
   vec4 mvPosition = viewMatrix * vec4(gw, 1.0);
   gl_Position = projectionMatrix * mvPosition;`;
 

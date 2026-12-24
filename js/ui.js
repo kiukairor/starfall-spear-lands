@@ -5,12 +5,18 @@ const $ = id => document.getElementById(id);
 // How hard an area bites, in words.
 const WILD = ['safe', 'quiet', 'rough', 'dangerous', 'very dangerous', 'deadly', 'the edge of the map'];
 
-function showScreen(id) { $(id).classList.remove('hidden'); }
+function showScreen(id) { $(id).classList.remove('hidden'); const p = $(id).querySelector('.panel'); if (p) requestAnimationFrame(() => { p.scrollTop = 0; panelMore(p); }); }
+function panelMore(p) { p.onscroll = p.onscroll || (() => panelMore(p)); p.classList.toggle('more', p.scrollTop + p.clientHeight < p.scrollHeight - 10); } // a page that goes on below fades out there
 function hideScreen(id) { $(id).classList.add('hidden'); }
 
 function setText(el, text) {
   if (el._text !== text) { el.textContent = text; el._text = text; }
 }
+
+// How much larger the words stand in a large window (--ui in style.css).
+let UIK = 1;
+function measureWindow() { try { UIK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1; } catch (e) { UIK = 1; } }
+measureWindow(); window.addEventListener('resize', measureWindow);
 
 // ---------- Words on the screen: one at a time, quiet ----------
 // The rule of the whole screen (art bible, chapters 3 and 5): light, smoke, tracks and sounds lead; words are few, small and bone white. R brings everything back at once.
@@ -21,7 +27,7 @@ const titleText = t => calmText(t).replace(/\.$/, '');
 
 // Short notes wait in line, one is shown at a time. A spoken line ("ARIA: ...") has right of way, and what has waited too long is forgotten.
 const UI_ODD = {}, NOTE = { list: [], now: null, t: 0, hush: 0, WAIT: 9000 };
-const SPOKEN = /^([A-Z][\w.' -]{1,22}): /;
+const SPOKEN = /^(?!New |Side |Parking|Objective|Graphics|Gadget|Difficulty|Numbers|Brightness|Vending)(?![^:]*(?:recharging: |: done))([A-Z][\w.' -]{1,22}): /; // a person speaks; "New weapon: ..." is a note
 function toast(text, color = '#fff', ms = 4000, thought = false) {
   const coins = /^\+(\d+) credits$/.exec(text); if (coins) { creditsShown(); return; } // the number itself says it
   const spoken = SPOKEN.test(text) || thought && ms >= 5000, now = performance.now(), n = { text: spoken ? text : calmText(text), color, ms, thought, spoken, at: now };
@@ -44,7 +50,7 @@ function nextNote() {
 const SOFT = {};
 function speakerColor(c) { if (!SOFT[c]) { if (c === '#5ff0ff') SOFT[c] = '#9fc4c8'; else { const q = new THREE.Color(c), h = q.getHSL({}); SOFT[c] = '#' + q.setHSL(h.h, Math.min(h.s, 0.42), clamp(h.l, 0.68, 0.8)).getHexString(); } } return SOFT[c]; }
 function placeToasts() { // also while they are up: the bar moves when a friend or a lamp joins it
-  const box = $('hud-messages'), left = $('hud-left').getBoundingClientRect(), lamps = $('hud-lamps'), top = lamps && !lamps.classList.contains('hidden') ? lamps.getBoundingClientRect().top - 8 : left.top - 20; if (left.height) box.style.bottom = Math.max(112, window.innerHeight - top) + 'px'; // always above the health bar, however many lines stand there
+  const box = $('hud-messages'), left = $('hud-left').getBoundingClientRect(), lamps = $('hud-lamps'), top = lamps && !lamps.classList.contains('hidden') ? lamps.getBoundingClientRect().top - 8 : left.top - 20; if (left.height) box.style.bottom = Math.max(112, (window.innerHeight - top) / UIK) + 'px'; // always above the health bar, however many lines stand there
 }
 // Silence: for so many seconds nothing new appears, no note, no card, no task. What waits comes afterwards, in order.
 function hushScreen(seconds) { NOTE.hush = performance.now() + seconds * 1000; document.body.classList.add('hushed'); clearTimeout(hushScreen.t); hushScreen.t = setTimeout(() => { document.body.classList.remove('hushed'); nextNote(); if (CARD.next) { const c = CARD.next; CARD.next = null; banner(...c); } }, seconds * 1000); }
@@ -57,6 +63,7 @@ function cardInto(el, title, subtitle) {
 }
 function banner(title, subtitle = '') {
   if (hushed()) { CARD.next = [title, subtitle]; return; }
+  clearTimeout(banner.t); if (!$('did').classList.contains('hidden')) { banner.t = setTimeout(() => { if (G.running) banner(title, subtitle); }, 250); return; } // one large word at a time: "Done" first
   const el = $('hud-banner'); cardInto(el, title, subtitle); CARD.until = performance.now() + 3500; $('hud-zone').classList.remove('on');
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); el.onanimationend = e => { if (e.target === el) el.classList.remove('show'); }; // restart the CSS animation
 }
@@ -305,6 +312,7 @@ const CLASS_COLORS = { spear: '#5ff0ff', blade: '#9fe0ff', daggers: '#ff8ad8', a
 function refreshHelp() {
   if ($('dlg-hint')) $('dlg-hint').innerHTML = `<kbd>Space</kbd> or <kbd>${K('e')}</kbd>`;
   const wheel = document.querySelector('#flight-teach kbd'); if (wheel) wheel.textContent = ['w', 'a', 's', 'd'].map(K).join(' '); // the keys as they are printed on this keyboard
+  if ($('pause-steer')) $('pause-steer').textContent = `Steering: ${K('a')}/${K('d')} ${STEER === 'turn' ? 'turn' : 'sidestep'}`;
   const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
@@ -610,7 +618,7 @@ function mapWorld(m, x, y, r, color, known) {
   m.lineWidth = 1; m.strokeStyle = known ? 'rgba(230,223,208,0.5)' : 'rgba(230,223,208,0.16)'; m.beginPath(); m.arc(x, y, r - 0.5, Math.PI * 0.86, Math.PI * 1.6); m.stroke();
 }
 function renderStarMap() {
-  const c = $('starmap'), m = c.getContext('2d'), prog = G.prog, W = MAPS.w, H = MAPS.h, k = Math.min(3, Math.max(1, (c.clientWidth || W) / W * (window.devicePixelRatio || 1))); // drawn as fine as the screen can show it
+  const c = $('starmap'), m = c.getContext('2d'), prog = G.prog, W = MAPS.w, H = MAPS.h, k = Math.min(3, Math.max(1, (c.clientWidth || W) / W * UIK * (window.devicePixelRatio || 1))); // drawn as fine as the screen can show it
   const pw = Math.round(W * k); if (c.width !== pw) { c.width = pw; c.height = Math.round(H * k); } m.setTransform(pw / W, 0, 0, pw / W, 0, 0);
   if (!STARMAP.stars) { const rnd = seededRandom(42); STARMAP.stars = Array.from({ length: 260 }, () => [rnd() * W, rnd() * H, rnd() ** 3 * 1.1 + 0.25, rnd()]); }
   m.fillStyle = '#05060a'; m.fillRect(0, 0, W, H);
@@ -636,7 +644,7 @@ function renderStarMap() {
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
   $('starmap-info').innerHTML = pl.marble ? `<b>${pl.name}</b><br>${pl.desc}` : unlocked
-    ? `<b>${pl.name}</b> · ${pl.id === 'verdant' ? 'nobody fights here' : [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
+    ? `<b>${pl.name}</b> · ${pl.card || [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;
@@ -783,7 +791,7 @@ function initUi() {
   };
   $('pause-quit').onclick = quitToMenu;
   $('pause-gfx').onclick = toggleGraphics;
-  const steerLabel = () => { $('pause-steer').textContent = STEER === 'turn' ? `Steering: ${K('a')}/${K('d')} turn` : `Steering: ${K('a')}/${K('d')} sidestep`; };
+  const steerLabel = refreshHelp;
   steerLabel();
   const followLabel = () => { $('pause-follow').textContent = `Camera follows you: ${CAMERA_FOLLOW ? 'on' : 'off'}`; };
   followLabel();
@@ -796,10 +804,9 @@ function initUi() {
   numbersLabel(); $('pause-numbers').onclick = () => { NUMBERS.on = !NUMBERS.on; localStorage.setItem(NUMBERS_KEY, NUMBERS.on ? '1' : '0'); if (!NUMBERS.on) R.floaters.length = 0; numbersLabel(); };
   const flashLabel = () => { const on = typeof FLASHES !== 'undefined'; $('pause-flash').classList.toggle('hidden', !on); if (on) $('pause-flash').textContent = `Lightning flashes: ${FLASHES.on ? 'soft' : 'off'}`; };
   $('pause-flash').onclick = () => { FLASHES.on = !FLASHES.on; localStorage.setItem('starfall_flashes', FLASHES.on ? '1' : '0'); flashLabel(); };
-  const lightLabel = () => { const on = typeof brightLabel === 'function'; $('pause-bright').classList.toggle('hidden', !on); if (on) $('pause-bright').textContent = brightLabel(); };
-  $('pause-bright').onclick = () => { toggleBright(); lightLabel(); }; flashLabel(); lightLabel();
+  flashLabel(); brightLines(true);
   const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
-  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { oddLabel(); flashLabel(); lightLabel(); pauseFacts(); };
+  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { oddLabel(); flashLabel(); brightLines(); pauseFacts(); };
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();
@@ -835,3 +842,17 @@ function initUi() {
     });
   });
 }
+
+// ---------- Brightness: one line on the title and one on the pause page ----------
+// setBrightness(x) and getBrightness() are in js/mood.js; 1 is the picture as it was painted. The menu steps back while the hand is on it, so that one sees what it does.
+function brightLines(first) {
+  const on = typeof setBrightness === 'function', L = [...document.querySelectorAll('.bright-line')]; let t = 0;
+  const show = () => { const x = getBrightness(); for (const l of L) { const i = l.querySelector('input'); i.value = x; i.style.setProperty('--at', `${(i.value - i.min) / (i.max - i.min) * 100}%`); } };
+  for (const l of L) l.classList.toggle('hidden', !on); if (!on) return; show(); if (!first) return;
+  for (const i of L.map(l => l.querySelector('input'))) {
+    i.oninput = () => { setBrightness(Number(i.value)); show(); document.body.classList.add('brightening'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('brightening'), 2200); };
+    i.onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter') { i.blur(); if (e.key === 'Escape' && G.running) onKeyPress('escape', 'escape'); } }; // the game does not listen while a line like this has the keys
+  }
+}
+const TOO_DARK_KEY = 'starfall.toodark';
+function tooDarkLine() { const on = typeof setBrightness === 'function' && !localStorage.getItem(TOO_DARK_KEY); $('too-dark').classList.toggle('hidden', !on); if (on) localStorage.setItem(TOO_DARK_KEY, '1'); } // once, at the very first start
