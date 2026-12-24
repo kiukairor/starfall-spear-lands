@@ -62,10 +62,10 @@ const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 
 // Behind the line: you roll out, the toys come and stand round you, and the points stand on dominoes.
 function finishCup(F) {
   const i = F.opts.cup; if (i === undefined) return; F.stay = true; const others = F.foes.slice().sort((a, b) => (a.home || 1e9) - (b.home || 1e9) || b.s - a.s).map(r => r.id); others.splice(F.place - 1, 0, 'you'); F.order = others; cupScore(i, others); F.board = 0.001;
-  F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; F.foes.forEach((r, k) => { r.park = F.K.fin + 13 + [4, 0, 8, 1, 6][k % 5] * 1.5; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; }); if (F.tock) { F.tock.s = F.K.fin + 33; F.tock.x = 0; }
+  F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; F.foes.forEach((r, k) => { r.park = F.K.fin + 37 + [4, 0, 8, 1, 6][k % 5] * 1.3; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; }); if (F.tock) { F.tock.s = F.K.fin + 47; F.tock.x = 0; } F.stopS = F.K.fin + 31;
 }
 function stepBoard(F, dt) {
-  const i = F.opts.cup, was = F.board; F.board += dt; F.c.speed = F.c.speed < 0.6 ? 0 : F.c.speed * Math.pow(0.36, dt); F.c.boostT = 0; F.x += (0 - F.x) * Math.min(1, dt * 0.8); const at = t => was < t && F.board >= t;
+  const i = F.opts.cup, was = F.board; F.board += dt; const left = F.stopS - F.s; F.c.speed = left < 0.4 || F.still ? 0 : Math.min(Math.max(F.c.speed, 2.5), Math.sqrt(2 * 29 * left)); F.c.boostT = 0; F.x += (0 - F.x) * Math.min(1, dt * 0.8); const at = t => was < t && F.board >= t;
   if (at(0.7)) radio(F, [F.place === 1 ? TOCK.first : TOCK.other], true); if (at(1.3)) drawBoard(F, i); if (at(1.3) && i === 2) radio(F, [RTL.won ? TOCK.cup : TOCK.medal]);
   if (F.lights) { stepLightsOut(F, dt); return; } const ready = F.board > 3.4; if (ready && !F.readyShown) { F.readyShown = 1; const b = document.querySelector('#prism-hud .pr-board'); if (b) b.classList.add('ready'); }
   if (ready && (F.hit && !F.hitGo || held('enter') || held('e')) || F.board > 13 && !radioBusy(F)) { if (i === 2) { const b = document.querySelector('#prism-hud .pr-board'); if (b) b.remove(); F.lights = 0.001; F.lightStep = 0; } else F.next(); } F.hitGo = F.hit;

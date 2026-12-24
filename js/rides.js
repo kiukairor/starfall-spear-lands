@@ -56,6 +56,11 @@ function toyKey(size = 1, color = '#d8b048') {
   const q = new THREE.Group(), s = packParts(p); s.position.z = -0.24; q.add(s); mesh(cyl(0.038, 0.038, 0.34, 10), toyTin('#8a8478', 0.35), 0, 0, -0.08, q).rotation.x = Math.PI / 2; q.scale.setScalar(size); return q;
 }
 // A tin kart from a toy box: round, bright, a little scratched, wooden wheels, and a key behind the seat.
+const STICKERS = {};
+function faceSticker(id) {
+  if (STICKERS[id]) return STICKERS[id]; const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c), im = new Image(); c.width = c.height = 128; t.encoding = THREE.sRGBEncoding; const p = c.getContext('2d'); p.fillStyle = '#fdf6e4'; p.fillRect(0, 0, 128, 128); im.onload = () => { p.drawImage(im, 14, 14, 100, 100); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 48 48">${TOY_FACES[id]}</svg>`);
+  return STICKERS[id] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 });
+}
 function makeToyKart(color, opts = {}) {
   const g = new THREE.Group(), b = new THREE.Group(), tin = toyTin(color, 0.32), cream = mat('#f4e6c8', { rough: 0.5 }), dark = toyTin('#3a332e', 0.6), wood = scanMaterial('#d8a868', 'planks', 0.5, { roughness: 0.75 }), gold = toyTin('#d8b048', 0.3);
   const body = geo('toy-body', () => { const q = new THREE.SphereGeometry(1, 26, 16), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const sq = v => Math.sign(v) * Math.pow(Math.abs(v), 0.72); x = sq(x) * 0.52; z = sq(z) * 1.18; y = y < 0 ? sq(y) * 0.14 : sq(y) * 0.27 * (z > 0.35 ? 1 : 0.9); if (y > 0.02 && z < 0.42 && z > -0.62 && Math.abs(x) < 0.4) y = 0.02; a.setXYZ(i, x, y, z); } q.computeVertexNormals(); return q; });
@@ -65,6 +70,8 @@ function makeToyKart(color, opts = {}) {
   mesh(cyl(0.028, 0.028, 1.25, 8), dark, 0, 0.27, 0.72, b).rotation.z = Math.PI / 2; mesh(cyl(0.028, 0.028, 1.3, 8), dark, 0, 0.29, -0.68, b).rotation.z = Math.PI / 2; g.add(packParts(b));
   const wheels = []; for (const [x, z, r] of [[-0.62, 0.72, 0.25], [0.62, 0.72, 0.25], [-0.65, -0.68, 0.29], [0.65, -0.68, 0.29]]) { const w = pivot(x, r, z, g), q = new THREE.Group(); mesh(cyl(r, r, 0.19, 22), wood, 0, 0, 0, q).rotation.z = Math.PI / 2; mesh(cyl(r * 0.62, r * 0.62, 0.21, 18), tin, 0, 0, 0, q).rotation.z = Math.PI / 2; mesh(cyl(r * 0.2, r * 0.2, 0.25, 10), gold, 0, 0, 0, q).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; for (const s of [-1, 1]) mesh(sphere(r * 0.13, 8, 6), cream, s * 0.1, Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42, q); } w.add(packParts(q)); wheels.push(w); }
   const col = kartWheel('#d8b048'); g.add(col); const key = toyKey(opts.key || 1, opts.gold ? '#ffcf4a' : '#d8b048'); key.position.set(0, 0.82, -0.66); g.add(key);
+  // A sticker for every toy you have beaten in a duel, on the tail, where the camera sees them.
+  if (opts.stickers && opts.stickers.length) { const hull = new THREE.Mesh(body, tin), ray = new THREE.Raycaster(), Z = new THREE.Vector3(0, 0, 1); hull.position.set(0, 0.42, 0.02); hull.updateMatrixWorld(); opts.stickers.slice(0, 5).forEach((id, i) => { const [x, z] = [[-0.3, -0.76], [0.3, -0.76], [0, -0.98], [-0.27, -1.0], [0.27, -1.0]][i]; ray.set(new THREE.Vector3(x, 3, z), new THREE.Vector3(0, -1, 0)); const h = ray.intersectObject(hull)[0]; if (!h) return; const m = new THREE.Mesh(geo('toy-sticker', () => new THREE.CircleGeometry(0.125, 22)), faceSticker(id)); m.position.copy(h.point).addScaledVector(h.face.normal, 0.012); m.quaternion.setFromUnitVectors(Z, h.face.normal); g.add(m); }); }
   g.userData = { wheels, front: wheels.slice(0, 2), steer: col.userData.turn, seat: { y: 0.04, z: -0.05 }, key, move(k, dt) { key.rotation.z -= dt * (1.5 + Math.abs(k.speed || 0) / 60); } };
   return g;
 }
