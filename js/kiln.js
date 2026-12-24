@@ -57,6 +57,7 @@ function viewAriaLight(dt) {
 }
 // On Pyra there is no sun: you walk in the light of what you carry and of who walks beside you. As he grows, so does the circle.
 function viewKilnLight() {
+  if (WALK.glove && WALK.glove.g.visible) return; // the one light over the empty hand: js/walk.js, handLight
   if (G.planet && G.planet.id === 'nocturne' && !G.title) { viewLanternLight(); return; }
   if (!G.planet || G.planet.id !== 'pyra' || G.title) { if (R.lantern.distance !== 18) { R.lantern.distance = 18; R.lantern.color.set('#9fe8ff'); } return; }
   const p = G.player, x = p.x / PX, z = p.y / PX, L = R.lantern, d = kilnWith() ? Math.hypot(DG.x - x, DG.z - z) : 99, small = kilnAge() === 1, warm = d < 16 ? clamp((kilnSize() - 0.05) * 1.5, small ? 0.42 : 0.4, 0.85) * (1 - d / 16 * 0.5) : 0, cool = ariaHeld() ? 0.35 + lampsLeft() * 0.13 : 0.55, k = warm / (warm + cool);

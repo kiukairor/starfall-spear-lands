@@ -267,7 +267,7 @@ BODIES.voss_glove = { cell: 0.0031, soft: 0.009, hide: 'hide', sculpt(S) {
   return {};
 } };
 // Cloth close by: a skin swept along a line. at(u, a, s) says how far from the line it lies (metres) and how much light gets in there (0..1).
-const COAT_EDGE = 0.62, crease = (x, y) => (Math.sin(x * 1.7 + 1.3 * Math.sin(y * 0.9 + 0.7)) + Math.sin(y * 1.3 + 1.7 * Math.sin(x * 1.1 + 2.1)) + 0.6 * Math.sin(x * 2.9 - y * 2.3 + 1.1)) / 2.6; // slow wandering, -1..1, so that no fold repeats
+const crease = (x, y) => (Math.sin(x * 1.7 + 1.3 * Math.sin(y * 0.9 + 0.7)) + Math.sin(y * 1.3 + 1.7 * Math.sin(x * 1.1 + 2.1)) + 0.6 * Math.sin(x * 2.9 - y * 2.3 + 1.1)) / 2.6; // slow wandering, -1..1, so that no fold repeats
 const foldAt = (p, sharp = 0.75) => Math.pow(Math.abs(Math.sin(p)), sharp); // round ridges, narrow valleys
 function clothSkin(line, nu, na, at, mat, a0 = 0, a1 = Math.PI * 2) {
   const C = new THREE.CatmullRomCurve3(line.map(q => new THREE.Vector3(...q))), L = C.getLength(), closed = a1 - a0 > 6.28, P = [], K = [], I = [], X = new THREE.Vector3(1, 0, 0), c = new THREE.Vector3(), T = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), cols = closed ? na : na + 1;
@@ -276,9 +276,9 @@ function clothSkin(line, nu, na, at, mat, a0 = 0, a1 = Math.PI * 2) {
   for (let i = 0; i < nu; i++) for (let j = 0; j < na; j++) { const q = (j + 1) % (closed ? na : na + 9), A = i * cols + j, B = i * cols + q; I.push(A, B, A + cols, B, B + cols, A + cols); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
 }
-function vossCloth() { // his forearm on his knee: a sleeve that has been worn for years, its cuff turned up, the coat fallen over the leg and open at one edge
-  const g = new THREE.Group(), few = GFX.quality === 'light', n = few ? 0.5 : 1, S = THREE.DoubleSide, coat = scanMaterial('#aa8f7a', 'cloth', 0.11, { roughness: 0.94, vertexColors: true, side: S }), dark = scanMaterial('#33222a', 'cloth', 0.2, { roughness: 0.9, vertexColors: true, side: S }), red = scanMaterial('#9a2a2e', 'cloth', 0.1, { roughness: 0.7, vertexColors: true, side: S });
-  const arm = [[0.012, 0.030, -0.42], [0.012, 0.002, -0.30], [0.006, -0.006, -0.18], [0.002, -0.008, -0.052]], leg = [[0.080, -0.100, -0.46], [0.060, -0.096, -0.24], [0.040, -0.098, -0.03], [0.030, -0.128, 0.060], [0.024, -0.215, 0.098], [0.020, -0.42, 0.092]];
+function vossCloth() { // his forearm: a sleeve that has been worn for years, its cuff turned up. Nothing of him behind the hand, only the dark stones below
+  const g = new THREE.Group(), few = GFX.quality === 'light', n = few ? 0.5 : 1, S = THREE.DoubleSide, coat = scanMaterial('#93806f', 'cloth', 0.11, { roughness: 0.94, vertexColors: true, side: S }), red = scanMaterial('#9a2a2e', 'cloth', 0.1, { roughness: 0.7, vertexColors: true, side: S });
+  const arm = [[0.012, 0.030, -0.42], [0.012, 0.002, -0.30], [0.006, -0.006, -0.18], [0.002, -0.008, -0.052]];
   // The sleeve: pushed together above the cuff, so the folds lie across and lean; smooth where it is stretched over the arm.
   g.add(clothSkin(arm, 170 * n | 0, 96 * n | 0, (u, a, s) => { const q = crease(a * 1.1 + 3, s * 9), w = s * 66 + 1.7 * Math.sin(a + 0.6) + q * 3.4, v = s * 118 - 1.3 * Math.sin(a - 0.9) + q * 5 + 2, on = clamp(0.35 + crease(a * 0.8 + 9, s * 14 + 4) * 1.3, 0, 1), f = foldAt(w, 0.62) * (0.45 + 0.55 * on), t = foldAt(v, 0.7) * on, loose = 0.4 + 0.6 * clamp(0.55 - 0.6 * Math.sin(a) + 0.35 * Math.cos(a), 0, 1), near = 0.4 + 0.6 * easeIO(clamp((u - 0.3) / 0.45, 0, 1)), A = 0.0105 * loose * near; return [0.0385 + (1 - u) * 0.013 + A * f + A * 0.28 * t, 1 - 0.68 * (1 - f) * (0.4 + 0.6 * loose * near) - 0.12 * (1 - t)]; }, coat));
   // The cuff: a second layer outside, thick at the hem, with its red cord.
@@ -286,19 +286,13 @@ function vossCloth() { // his forearm on his knee: a sleeve that has been worn f
   g.add(clothSkin(cuff, 30 * n | 0, 72 * n | 0, (u, a) => { const f = foldAt(u * 2.2 + 1.3 * Math.sin(a + 0.4) + 0.4, 0.9), lip = Math.sqrt(clamp((1 - u) / 0.05, 0, 1)), in0 = Math.sqrt(clamp(u / 0.06, 0, 1)); return [0.0405 + 0.0095 * in0 * (0.55 + 0.45 * lip) + 0.0022 * f + hem(a), (0.62 + 0.38 * f) * (0.45 + 0.55 * in0)]; }, coat));
   g.add(clothSkin([[0.002, -0.008, -0.046], [0.002, -0.008, -0.075], [0.003, -0.008, -0.12]], 6, 48 * n | 0, (u, a) => [0.0445 - 0.004 * u + hem(a), 0.55 * Math.pow(1 - u, 2)], coat)); // its inside goes dark
   g.add(clothSkin([[0.0024, -0.008, -0.0590], [0.0024, -0.008, -0.0530]], 6, 72 * n | 0, (u, a) => [0.0496 + 0.0028 * Math.sin(u * Math.PI) + hem(a), 0.7 + 0.3 * Math.sin(u * Math.PI)], red));
-  // The leg, and the coat over it. The folds fall from the knee, where the cloth hangs.
-  g.add(clothSkin(leg, 60 * n | 0, 40 * n | 0, (u, a, s) => { const f = foldAt(s * 34 + 1.6 * Math.sin(a + 1.0)); return [0.066 + 0.006 * f, 0.45 + 0.55 * f]; }, dark));
-  const hand = (s, a) => 1 - 0.55 * Math.exp(-Math.pow((s - 0.50) / 0.10, 2)) * clamp(Math.sin(a), 0, 1); // where hand and arm lie on it, less light gets in
-  g.add(clothSkin(leg, 170 * n | 0, 130 * n | 0, (u, a, s) => { // the coat: open on the outer side, thicker along the seam of its edge; long folds from the knee, small ones where it is pulled
-    const e = clamp((a - COAT_EDGE) / 0.34, 0, 1), e2 = clamp((3.95 - a) / 0.5, 0, 1), fall = easeIO(clamp((s - 0.40) / 0.2, 0, 1)), q = crease(a * 1.3, s * 7 + 2), r = crease(a * 2.6 + 5, s * 15), top = clamp(Math.sin(a), 0, 1), f = foldAt(a * mix(1.9, 4.1, fall) + s * 7 + q * 3.2 + 0.4, 0.62), t = foldAt(a * 6.5 - s * 31 + r * 4 + q * 3, 0.7), A = mix(0.0095, 0.019, fall) * (1 - 0.45 * top * (1 - fall)), seam = Math.exp(-Math.pow((a - COAT_EDGE - 0.16) / 0.035, 2));
-    return [0.0745 + A * f + 0.0032 * t * (0.35 + 0.65 * Math.abs(q)) * 1.6 + 0.024 * Math.pow(1 - e, 2) + 0.045 * Math.pow(1 - e2, 2) - 0.0014 * seam, (0.34 + 0.66 * f) * (0.84 + 0.16 * t) * (1 - 0.35 * seam) * hand(s, a)]; }, coat, COAT_EDGE, 3.95));
   return g;
 }
 const handAt = new THREE.Vector3();
 function handLight() { // the hour grows dark round his hand; one low light from the side, across the folds and along the fingers
   const H = WALK.glove, p = G.player, u = R.skyUniforms;
-  R.sun.intensity *= 0.34; R.hemi.intensity *= 0.42; if (R.rim) R.rim.intensity *= 0.5; if (u) { u.top.value.multiplyScalar(0.7); u.horizon.value.multiplyScalar(0.7); }
-  handAt.set(-0.30, 0.34, -0.40).applyEuler(H.g.rotation).add(H.g.position); R.lantern.position.copy(handAt); R.lantern.position.y += hillAt(H.g.position.x, H.g.position.z) - hillAt(p.x / PX, p.y / PX); R.lantern.intensity = 1.7; R.lantern.color.set('#eadfce');
+  R.sun.intensity *= 0.24; R.hemi.intensity *= 0.24; if (R.rim) R.rim.intensity *= 0.5; if (u) { u.top.value.multiplyScalar(0.7); u.horizon.value.multiplyScalar(0.7); }
+  handAt.set(-0.20, 0.42, -0.26).applyEuler(H.g.rotation).add(H.g.position); R.lantern.position.copy(handAt); R.lantern.position.y += hillAt(H.g.position.x, H.g.position.z) - hillAt(p.x / PX, p.y / PX); R.lantern.intensity = 4; R.lantern.distance = 1.15; R.lantern.color.set('#e2e4ea'); // it ends before it reaches the stones
 }
 function palmFloor(F, spot) { // where the drops come to rest: the skin of the open hand under each of them
   const m = F.mesh.glove_r, P = m.geometry.attributes.position, v = new THREE.Vector3(), inv = new THREE.Matrix4(), top = spot.map(() => -1); F.pose('r', 'open'); F.root.parent.updateMatrixWorld(true); m.skeleton.update(); inv.copy(F.root.parent.matrixWorld).invert();
@@ -306,7 +300,7 @@ function palmFloor(F, spot) { // where the drops come to rest: the skin of the o
   spot.forEach((s, j) => { if (top[j] > -0.5) s[1] = top[j] - 0.0004; });
 }
 function vossGlove() {
-  const g = new THREE.Group(), F = borrowHands(g, '', 'glove'); let u = null; if (F) { F.r.position.set(0, 0, 0); F.r.rotation.set(0, 0, Math.PI); F.mesh.glove_r.material.color.setScalar(2.8); F.root.updateMatrixWorld(true); } else try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; } g.add(vossCloth());
+  const g = new THREE.Group(), F = borrowHands(g, '', 'glove'); let u = null; if (F) { F.r.position.set(0, 0, 0); F.r.rotation.set(0, 0, Math.PI); F.mesh.glove_r.material.color.setScalar(3.4); F.root.updateMatrixWorld(true); } else try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; } g.add(vossCloth());
   // The rain that falls into it: threads, small rings where they land, and beads that stay.
   const P = [], Q = [], E = [], I = [], rnd = seededRandom(5), N = GFX.quality === 'light' ? 16 : 40; for (let i = 0; i < N; i++) for (const kind of [0, 1]) { if (kind && !(Math.abs(P[P.length - 12]) < 0.034 && P[P.length - 10] > 0.012 && P[P.length - 10] < 0.092)) continue; const b = P.length / 3, x = (rnd() - 0.5) * 0.17, z = -0.01 + rnd() * 0.19, s = rnd(); if (kind) { P.splice(b * 3); } for (const [c, d] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const px = kind ? P[(b - 4) * 3] : x, pz = kind ? P[(b - 4) * 3 + 2] : z; P.push(px, 0, pz); Q.push(c, d); E.push(kind, kind ? E[(b - 4) * 2 + 1] : s); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); q.setAttribute('e', new THREE.Float32BufferAttribute(E, 2)); q.setIndex(I);
