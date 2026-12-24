@@ -54,7 +54,7 @@ function streetVoice(id, at) {
 }
 // The rest of what they think stays under the breath: a breath out through closed lips, a grumble without words.
 function mutter(at, k = 0.7) {
-  if (!AUDIO.ctx || !AUDIO.noise) return; const p = G.player, dx = at.x - p.x / PX, dz = at.z - p.y / PX, d = Math.hypot(dx, dz); if (d > 16) return;
+  if (!AUDIO.ctx || !AUDIO.noise || !NATURE.out) return; const p = G.player, dx = at.x - p.x / PX, dz = at.z - p.y / PX, d = Math.hypot(dx, dz); if (d > 16) return;
   const v = 0.05 * k / (1 + d * 0.35), pan = clamp((dx * -Math.sin(R.cam.yaw || 0) + dz * Math.cos(R.cam.yaw || 0)) / 8, -0.8, 0.8), low = 82 + ((at.who ? at.who.id : 1) * 37 % 70);
   if (Math.random() < 0.5) hiss(0.28, v * 1.3, 'bandpass', 760, 330, 0, pan, 1.2);
   let t = 0.1; for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) { const f = low * (0.92 + Math.random() * 0.2), l = 0.08 + Math.random() * 0.13; voice('triangle', f * 1.06, f * 0.9, l, v * 0.8, t, pan, 0.02); hiss(l, v * 0.25, 'bandpass', 420, 300, t, pan, 3); t += l + 0.03 + Math.random() * 0.05; }

@@ -65,7 +65,7 @@ function earthSettle(quiet) {
 // ---------- The tremor ----------
 // A groan too low to place; every lamp dims for a second; the quarter heaves, stones fall out of it, and it stays a hand's width higher.
 function earthTremor(long = 7, silent) { if (EQ.down) return; EQ.trem = { t: 0, long }; earthBits(); const on = AUDIO.ctx && NATURE.out && !silent; if (!on) return; const r = Math.random, L = long; // silent: in the film of 4:13 the tune begins just then
-  voice('sine', 34, 25, L * 0.86, 0.55, 0, 0, 1.4); voice('triangle', 43, 30, L * 0.75, 0.20, 0.3, -0.2, 1.3); hiss(L * 0.8, 0.22, 'lowpass', 95, 60, 0, 0, 1.0); for (let i = 0; i < 6; i++) { const d = 0.9 + r() * L * 0.55; hiss(0.4 + r() * 0.7, 0.10 + r() * 0.08, 'bandpass', 210 + r() * 160, 120, d, r() - 0.5, 0.15); voice('sawtooth', 58 + r() * 22, 40, 0.5 + r() * 0.6, 0.025, d, r() - 0.5, 0.2); } // stone on stone
+  voice('sine', 34, 25, L * 0.86, 0.35, 0, 0, 1.4); voice('triangle', 43, 30, L * 0.75, 0.13, 0.3, -0.2, 1.3); hiss(L * 0.8, 0.22, 'lowpass', 95, 60, 0, 0, 1.0); for (let i = 0; i < 6; i++) { const d = 0.9 + r() * L * 0.55; hiss(0.4 + r() * 0.7, 0.10 + r() * 0.08, 'bandpass', 210 + r() * 160, 120, d, r() - 0.5, 0.15); voice('sawtooth', 58 + r() * 22, 40, 0.5 + r() * 0.6, 0.025, d, r() - 0.5, 0.2); } // stone on stone
   for (let i = 0; i < 16; i++) hiss(0.05, 0.035 + r() * 0.03, 'highpass', 4200 + r() * 2600, 3000, 1.0 + r() * 2.6, r() * 1.6 - 0.8, 0.003); for (let i = 0; i < 9; i++) hiss(0.10 + r() * 0.12, 0.05 + r() * 0.05, 'lowpass', 900, 200, 4.2 + r() * 3.4, r() - 0.5, 0.004); // window panes; stones that arrive in the hole
   if (earthProg().done.e_bell && typeof greatBell === 'function') greatBell(65.4, 0.35, 0.3, 1.6, 9);
 }

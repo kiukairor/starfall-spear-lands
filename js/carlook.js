@@ -19,9 +19,22 @@ const CAR_LOOK = {
     float lkn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(lkh(i), lkh(i + vec3(1, 0, 0)), f.x), mix(lkh(i + vec3(0, 1, 0)), lkh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lkh(i + vec3(0, 0, 1)), lkh(i + vec3(1, 0, 1)), f.x), mix(lkh(i + vec3(0, 1, 1)), lkh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
     float lkbox(vec3 o, vec3 i, vec3 c, vec3 h) { vec3 a = (c - h - o) * i, b = (c + h - o) * i, n = min(a, b), x = max(a, b); float t = max(max(n.x, n.y), n.z), u = min(min(x.x, x.y), x.z); return t < u && u > 0.0 ? max(t, 0.0) : 99.0; }
     float lkball(vec3 o, vec3 d, vec3 c, vec3 r) { vec3 p = (o - c) / r, q = d / r; float a = dot(q, q), b = dot(p, q), k = b * b - a * (dot(p, p) - 1.0); return k > 0.0 && b < 0.0 ? (-b - sqrt(k)) / a : 99.0; }
+    uniform float uDrv; uniform vec3 uCoat, uSkin, uHair;   // who drives: 0 nobody, 1 somebody in a dark coat, 2 you
+    float lkarm(vec3 o, vec3 d, vec3 a, vec3 b, float r) { vec3 e = b - a, f = o - a; float ee = dot(e, e), ed = dot(e, d), ef = dot(e, f), df = dot(d, f), A = ee - ed * ed, B = ee * df - ef * ed, C = ee * dot(f, f) - ef * ef - r * r * ee, h = B * B - A * C; if (h < 0.0) return 99.0; float t = (-B - sqrt(h)) / A, y = ef + t * ed; if (y > 0.0 && y < ee) return t > 0.0 ? t : 99.0; vec3 q = y <= 0.0 ? f : o - b; float g = dot(d, q), k = g * g - dot(q, q) + r * r; return k > 0.0 && g < 0.0 ? -g - sqrt(k) : 99.0; }
+    // Whoever sits there: seat (across, height of the sill, depth) and the middle of the wheel. Both hands on the rim, at ten to two.
+    float lkman(vec3 o, vec3 d, vec3 s, vec3 w, inout vec3 c, inout vec3 nn, float t) {
+      vec3 head = s + vec3(0.0, 0.215, 0.13), chest = s + vec3(0.0, -0.10, 0.10); float near = lkball(o, d, s + vec3(0.0, 0.0, 0.22), vec3(0.42, 0.48, 0.52)); if (near > 90.0 && dot(o - s, o - s) > 0.3) return t; float u;
+      u = lkball(o, d, chest, vec3(0.205, 0.27, 0.125)); if (u < t) { t = u; vec3 p = o + d * u - chest; nn = normalize(p / vec3(0.042, 0.073, 0.0156)); c = mix(uCoat, uSkin * 0.7, step(0.215, p.y) * step(abs(p.x), 0.045)); c *= 0.75 + 0.5 * lkn(p * vec3(34.0, 15.0, 30.0)); }
+      u = lkball(o, d, head, vec3(0.076, 0.112, 0.096)); if (u < t) { t = u; vec3 p = o + d * u - head; nn = normalize(p); float hair = max(step(0.052 - 0.35 * max(p.z, 0.0) * step(p.y, 0.09) + 0.03 * step(0.05, p.z), p.y), step(p.z, -0.012) * step(-0.055, p.y)); c = mix(uSkin, uHair, hair); c *= 1.0 - 0.6 * (1.0 - hair) * smoothstep(0.012, 0.004, abs(p.y - 0.012)) * smoothstep(0.012, 0.022, abs(p.x)) * smoothstep(0.052, 0.040, abs(p.x)) * step(0.05, p.z); }
+      u = lkball(o, d, head + vec3(0.0, -0.13, -0.02), vec3(0.052, 0.07, 0.052)); if (u < t) { t = u; nn = normalize(o + d * u - head); c = uSkin * 0.6; }
+      for (int k = 0; k < 2; k++) { float e = k == 0 ? 1.0 : -1.0; vec3 a = s + vec3(e * 0.185, 0.045, 0.10), h = w + vec3(e * 0.152, 0.079, 0.037), m = mix(a, h, 0.47) + vec3(e * 0.075, -0.125, -0.02), wr = mix(h, m, 0.24); 
+        u = min(lkarm(o, d, a, m, 0.056), lkarm(o, d, m, wr, 0.043)); if (u < t) { t = u; vec3 p = o + d * u; nn = normalize(p - mix(a, h, clamp((p.z - a.z) / (h.z - a.z), 0.0, 1.0)) + vec3(0.0, 0.05, 0.0)); c = uCoat * (0.8 + 0.4 * lkn(p * 40.0)); }
+        u = min(lkarm(o, d, wr, h, 0.030), lkball(o, d, h, vec3(0.040, 0.046, 0.042))); if (u < t) { t = u; vec3 p = o + d * u; nn = normalize(p - h); c = uSkin * (0.75 + 0.25 * step(0.4, fract((p.y - p.x * e * 0.5) * 48.0))); } }
+      return t;
+    }
     vec3 lkroom(vec3 o, vec3 d, float id, vec3 sky) {   // what stands behind the glass
-      vec4 A = id < 1.5 ? vec4(0.905, 1.31, 0.665, -0.475) : id < 2.5 ? vec4(0.955, 1.36, 0.80, -0.47) : vec4(1.31, 1.90, 0.87, 9.0);         // sill, roof, half width, pillar
-      vec4 B = id < 1.5 ? vec4(-1.52, 0.62, -0.26, -1.10) : id < 2.5 ? vec4(-1.62, 0.66, -0.22, -1.12) : vec4(0.18, 1.62, 0.50, -9.0);       // back, front, front seats, bench
+      vec4 A = id < 1.5 ? vec4(0.905, 1.31, 0.665, -0.475) : id < 2.5 ? vec4(0.955, 1.36, 0.80, -0.47) : id < 3.5 ? vec4(1.31, 1.90, 0.87, 9.0) : vec4(1.38, 2.60, 1.12, 9.0);         // sill, roof, half width, pillar
+      vec4 B = id < 1.5 ? vec4(-1.52, 0.62, -0.26, -1.10) : id < 2.5 ? vec4(-1.62, 0.66, -0.22, -1.12) : id < 3.5 ? vec4(0.18, 1.62, 0.50, -9.0) : vec4(4.0, 5.36, 4.42, -9.0);       // back, front, front seats, bench
       if (id > 2.5 && o.z < 0.0) return vec3(0.004);
       vec3 i = 1.0 / (d + step(abs(d), vec3(1e-4)) * 1e-4); float t = 99.0, u; vec3 c = vec3(0.0); float sx = A.z * 0.50, top = A.x + 0.13;
       for (int k = 0; k < 2; k++) { float s = k == 0 ? 1.0 : -1.0;
@@ -30,6 +43,8 @@ const CAR_LOOK = {
       u = min(lkbox(o, i, vec3(0.0, A.x - 0.26, B.w - 0.02), vec3(A.z - 0.05, 0.30, 0.08)), lkball(o, d, vec3(0.0, A.x + 0.00, B.w), vec3(A.z - 0.06, 0.09, 0.08))); if (u < t) { t = u; c = vec3(0.026, 0.021, 0.017) * (0.5 + 0.8 * smoothstep(A.x - 0.2, A.x + 0.09, (o + d * u).y)); }
       u = min(lkbox(o, i, vec3(0.0, A.x - 0.10, B.y - 0.12), vec3(A.z, 0.10, 0.20)), lkball(o, d, vec3(sx, A.x + 0.01, B.y - 0.22), vec3(0.17, 0.065, 0.10))); if (u < t) { t = u; vec3 p = o + d * u; c = vec3(0.020, 0.021, 0.023) * (0.6 + 0.8 * smoothstep(A.x - 0.06, A.x + 0.02, p.y)); }
       { vec3 n = normalize(vec3(0.0, 0.42, -0.9)), q = vec3(sx, A.x + 0.035, B.y - 0.42); u = dot(q - o, n) / dot(d, n); vec3 p = o + d * u - q; float r = length(p); if (u > 0.0 && u < t && (abs(r - 0.175) < 0.013 || (abs(p.y) < 0.012 && r < 0.175))) { t = u; c = vec3(0.018); } }
+      if (uDrv > 0.5 && dot(vViewPosition, vViewPosition) < 1600.0) { vec3 nn = vec3(0.0, 1.0, 0.0), cc = vec3(0.0); u = lkman(o, d, vec3(sx, A.x + 0.06, B.z + 0.02), vec3(sx, A.x + 0.035, B.y - 0.42), cc, nn, t);
+        if (u < t) { t = u; float lamp = max(dot(nn, normalize(vec3(-0.25, -0.35, 0.9))), 0.0), top = 0.35 + 0.65 * max(nn.y, 0.0); return cc * (sky * (0.9 + 1.6 * top) + vec3(0.052, 0.042, 0.030) * lamp * (0.4 + 0.6 * uDrv)); } }   // the dashboard lights them a little from below
       { float m = lkball(o, d, vec3(0.0, A.y - 0.07, B.y - 0.36), vec3(0.11, 0.032, 0.02)); if (m < t) { t = m; c = vec3(0.03); } }
       if (t < 90.0) return c * (0.50 + 5.0 * dot(sky, vec3(0.333)));
       vec3 lo = vec3(-A.z, -0.2, B.x), hi = vec3(A.z, A.y, B.y), e = max((lo - o) * i, (hi - o) * i); float x = min(min(e.x, e.y), e.z); vec3 p = o + d * x; float open = 0.0;
@@ -72,8 +87,10 @@ const CAR_LOOK = {
       }
     }
     #include <lights_physical_fragment>` };
+// Who sits at the wheel. A material keeps its own; the colours of yours follow your figure (js/wheelview.js).
+const carDriver = (k, coat, skin, hair) => ({ uDrv: { value: k }, uCoat: { value: new THREE.Color(coat) }, uSkin: { value: new THREE.Color(skin) }, uHair: { value: new THREE.Color(hair) } }), CAR_NOBODY = carDriver(0, '#000000', '#000000', '#000000');
 function carLook(s, o = {}) {
-  s.uniforms.uCarSky = o.sky || { value: new THREE.Color(0.10, 0.125, 0.15) }; s.uniforms.uCarSkyOn = { value: o.sky ? 1 : 0 };
+  s.uniforms.uCarSky = o.sky || { value: new THREE.Color(0.10, 0.125, 0.15) }; s.uniforms.uCarSkyOn = { value: o.sky ? 1 : 0 }; const W = o.who || CAR_NOBODY; s.uniforms.uDrv = W.uDrv; s.uniforms.uCoat = W.uCoat; s.uniforms.uSkin = W.uSkin; s.uniforms.uHair = W.uHair;
   s.vertexShader = CAR_LOOK.vert + s.vertexShader.replace('#include <begin_vertex>', CAR_LOOK.vmain);
   s.fragmentShader = (o.near === false ? '' : '#define CAR_NEAR\n') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + CAR_LOOK.frag).replace('#include <lights_physical_fragment>', CAR_LOOK.look);
   return s;
