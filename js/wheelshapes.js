@@ -2,8 +2,8 @@
 // Every kind is one shape with one paint: the corners know what they are made of (aK: painted | 1 head lamp, 2 tail lamp, 3 lit inside | roughness), so sixty cars are one call for each kind.
 //   roadShape(kind) = { body, wheels: [[x, z, r, wide, front]], lamps: [[x, y, z]], tails: [[x, y, z]], seat: { y, z } or null, poles }
 
-const WS = { made: {}, u: { uLampOn: { value: 1 }, uWet: { value: 0.5 } } };
-const DARKGLASS = '#0b0e12', RUBBER = '#121315', CHROME = '#8a8d90', TIN = '#3a3d40';
+const WS = { made: {}, u: { uLampOn: { value: 1 }, uWet: { value: 0.5 }, uCarNear: { value: 1 } } };
+const DARKGLASS = '#0c1023', RUBBER = '#121315', CHROME = '#8a8d90', TIN = '#3a3d40';
 function shapePen() {
   const L = []; const add = (g, color, o = {}) => { const e = g.index ? g.toNonIndexed() : g.clone(), n = e.attributes.position.count, c = new THREE.Color(color), C = new Float32Array(n * 3), K = new Float32Array(n * 4); for (let i = 0; i < n; i++) { C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; K[i * 4] = o.paint ? 1 : 0; K[i * 4 + 1] = o.glow || 0; K[i * 4 + 2] = o.rough ?? 0.5; K[i * 4 + 3] = o.metal || 0; }
     for (const k of Object.keys(e.attributes)) if (k !== 'position' && k !== 'normal') e.deleteAttribute(k); e.setAttribute('color', new THREE.BufferAttribute(C, 3)); e.setAttribute('aK', new THREE.BufferAttribute(K, 4)); L.push(e); return e; };
@@ -90,6 +90,12 @@ const WHEEL_SHAPES = {
 function roadShape(kind) { if (WS.made[kind]) return WS.made[kind]; const p = shapePen(), o = WHEEL_SHAPES[kind](p); o.body = p.done(); o.kind = kind; return (WS.made[kind] = o); }
 // One wheel of 1 m radius and 1 m width: tyre, rim, five holes. It is stretched to size.
 function wheelRound() { if (WS.wheel) return WS.wheel; const p = shapePen(); p.tube(1, 1, 1, 0, 0, 0, RUBBER, { rz: Math.PI / 2, n: 16, rough: 0.85 }); p.tube(0.62, 0.62, 1.04, 0, 0, 0, '#6e7072', { rz: Math.PI / 2, n: 12, rough: 0.35, metal: 0.7 }); p.tube(0.2, 0.2, 1.1, 0, 0, 0, '#2a2c2e', { rz: Math.PI / 2, n: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.box(1.07, 0.2, 0.16, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, '#101112', { rx: a }); } return (WS.wheel = p.done()); }
+// Mud, rust, streaks of rain and seats behind the glass (js/carlook.js), in this town: the shader adds the hill, so the eye must be brought down by it; and what only shows from close by is
+// a switch, not another program: changing the level never makes a new one.
+function carSkin(s) {
+  carLook(s, { near: true }); s.uniforms.uCarNear = WS.u.uCarNear; if (s.uniforms.uHill) s.vertexShader = s.vertexShader.replace('vec3 ce = cameraPosition - cw[3].xyz;', 'vec3 ce = cameraPosition - cw[3].xyz; ce.y -= hillY(cw[3].xz);');
+  s.fragmentShader = 'uniform float uCarNear;\n' + s.fragmentShader.replace('#define CAR_NEAR\n', '').replace(/#ifdef CAR_NEAR([\s\S]*?)#endif/g, 'if (uCarNear > 0.5) {$1}');
+}
 // Wet paint, dark glass, lamps. lit: the ones that drive; what stands is dark.
 // tyres have a material of their own: three.js does not notice when one material is used both with and without a colour for each piece
 function wheelPaint(lit = true, tyres = false) {
@@ -97,6 +103,7 @@ function wheelPaint(lit = true, tyres = false) {
   m.onBeforeCompile = s => { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = lit ? WS.u.uLampOn : { value: 0 }; s.uniforms.uWet = WS.u.uWet;
     s.vertexShader = 'attribute vec4 aK; varying vec4 vKn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif');
     s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));'); };
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));');
+    if (!tyres && typeof carLook === 'function') carSkin(s); };
   m.customProgramCacheKey = () => 'wheels-' + n; return m;
 }
