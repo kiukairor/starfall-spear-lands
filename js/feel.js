@@ -176,8 +176,8 @@ function enemyStrike(e, dt, dx, dy, d) {
     }
     return { mx: 0, my: 0 };
   }
-  // Waiting for a turn: circle just out of reach instead of leaning on the hero.
-  if (!t.boss && !t.ranged && d < 135 && (e.atkCd > 0 || !near || attackersNow() >= attackSlots()) && d < e.r + p.r + S.reach + 26) {
+  // Waiting for a turn: circle just out of reach instead of leaning on the hero. (On Kesh whoever has a turn also comes for you when you stand still.)
+  if (!t.boss && !t.ranged && d < 135 && (e.atkCd > 0 || !near && !onRoad() || !turnFree()) && d < e.r + p.r + S.reach + 26) {
     const out = d < e.r + p.r + S.reach * 0.7 ? -0.5 : 0;
     return { mx: (dx / d) * out - (dy / d) * e.strafe * 0.5, my: (dy / d) * out + (dx / d) * e.strafe * 0.5 };
   }

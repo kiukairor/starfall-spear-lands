@@ -104,7 +104,7 @@ function passBy(dt) {
   if (!s) { if ((LR.passT = (LR.passT ?? 50) - dt) > 0 || G.dialogue || G.cine) return; const left = PASSERS.filter(id => !G.prog.found[id]); if (!left.length) { LR.passT = 1e9; return; } LR.passT = rand(120, 170); LR.pass = { id: pick(left), x: 168, z: CV.mid + (Math.random() < 0.5 ? -1 : 1) * rand(19, 24) }; if (!remarksBusy()) keshSay('M25'); return; }
   s.x -= G.roll.v * dt; const v = movePlace(s.id, s.x, s.z); if (!s.glint) { s.glint = ownGlow('#fff0b0', 5, 0, 3, 0, CV.root, 0.9); } s.glint.position.set(s.x, 2.6 + 0.4 * Math.sin(CV.t * 3), s.z); s.glint.scale.setScalar(4.5 + 1.5 * Math.sin(CV.t * 6));
   const got = G.prog.found[s.id]; if (v && !got && G.kart && Math.hypot(p.x / PX - s.x, p.y / PX - s.z) < 6.5) { const z = roadZone(), q = v.q; findPlace(z, q); if (q.kind === 'cache') usePlace(Object.assign({}, q, { x: p.x, y: p.y })); s.got = 1; sandPuffs(s.x, s.z, 12, 2); }
-  if (s.x < -60 || s.got) { CV.root.remove(s.glint); movePlace(s.id, -400); LR.pass = null; }
+  if (s.x < -60 || s.got) { cvDrop(s.glint); movePlace(s.id, -400); LR.pass = null; }
 }
 
 // Raxa's echo: her truck comes back out of the dust, all light, and you swing over once more (js/mastery.js).
@@ -117,7 +117,7 @@ function stepRoadEcho() {
 // K in Captain's mode: whatever runs is tidied away, the hero stands on the convoy, and the next step begins.
 function roadTidy() {
   CV.fly = null; CV.cam = null; CV.hold = false; LR.hatch = null; LR.drop = null; LR.hoist = null; LR.swing = null; LR.swerve = null; SMOKE.tip = 0; LR.raxaT = 0; LR.racing = false; if (G.kart) { G.kart = null; LR.wasKart = false; if (typeof humStopAll === 'function') humStopAll('drive-'); }
-  for (const c of LR.chains) CV.root.remove(c.m); LR.chains = []; for (const e of LR.hooks || []) { e.dead = e.gone = true; } LR.hooks = []; clearRaid(); G.enemies = G.enemies.filter(e => !e.dead && !e.storyBoss); if (SMOKE.on) smokeGoes(); LR.dark = 0; CV.want = cruise(); const p = G.player; if (p.deck !== 1 || p.over || p.lift) onDeckAt(62, 70); p.over = false; p.lift = 0; p.hp = Math.max(p.hp, 40);
+  for (const c of LR.chains) cvDrop(c.m); LR.chains = []; for (const e of LR.hooks || []) { e.dead = e.gone = true; } LR.hooks = []; clearRaid(); G.enemies = G.enemies.filter(e => !e.dead && !e.storyBoss); if (SMOKE.on) smokeGoes(); LR.dark = 0; CV.want = cruise(); const p = G.player; if (p.deck !== 1 || p.over || p.lift) onDeckAt(62, 70); p.over = false; p.lift = 0; p.hp = Math.max(p.hp, 40);
 }
 for (const id of ['k_drop', 'k_run', 'k_buggy', 'k_race', 'k_chains', 'k_boss', 'k_back']) OWN_STEPS[id].skip = () => { roadTidy(); if (id === 'k_drop') keshLog().jumped = 1; completeStep(); };
 OWN_STEPS.k_still.skip = () => { roadTidy(); if (LR.wyrm) LR.wyrm.want = 0; CV.night = 1; G.roll.v = 0; setStand(true); standHero(); completeStep(); };

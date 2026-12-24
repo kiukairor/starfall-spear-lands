@@ -104,7 +104,7 @@ function track(geometry) { R.disposables.push(geometry); return geometry; }
 // (GEO_CACHE, the scenery table, the human bodies) stay; everything made for this one world goes.
 
 function freeWorld(world) {
-  const keep = new Set(Object.values(GEO_CACHE)), used = new Set(Object.values(MAT_CACHE));
+  const keep = new Set(Object.values(GEO_CACHE).flatMap(q => (Array.isArray(q) ? q.map(o => o.geometry) : [q]))), used = new Set(Object.values(MAT_CACHE));
   for (const d of Object.values(DECOR_DEFS || {})) for (const p of d.parts) { keep.add(p.geometry); used.add(p.material); }
   for (const s of Object.values(SCULPTS)) keep.add(s.geometry);
   for (const g of Object.values(SC_LIGHT)) keep.add(g);
