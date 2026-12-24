@@ -126,5 +126,5 @@ function showQuality() {
   const l = SPEED.secs, el = document.getElementById('speed-line'); if (!el) return;
   const avg = l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0;
   el.textContent = [l.length ? `${avg} frames a second in the last ${l.length} s of play (slowest ${Math.round(Math.min(...l))})` : 'Frames a second: play for a few seconds first',
-    `${name}${GFX.auto ? ' (automatic)' : ''}, ${POST.w} × ${POST.h}`, SPEED.name + (SPEED.gpu ? `, ${SPEED.gpu.toFixed(1)} ms a frame` : ''), ...(LIGHT.small && !LIGHT.on ? ['load the page again for the full pictures'] : [])].join('  ·  ');
+    `${name}${GFX.auto ? ' (automatic)' : ''}, ${POST.w} × ${POST.h}`, SPEED.name + (SPEED.gpu ? `, ${SPEED.gpu.toFixed(1)} ms a frame` : ''), ...(LIGHT.keep === 256 && !LIGHT.on || LIGHT.keep === 1024 && isHighGfx() ? ['load the page again for the full pictures'] : [])].join('  ·  ');
 }

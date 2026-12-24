@@ -24,6 +24,7 @@ const LIGHT_CHIP = /intel.*\b(hd|uhd)\b(?!.*\b7[3-7]0\b)|\bgma\b|mali|adreno(?!.
   let was = null, own = null; try { own = localStorage.getItem('starfall.gfx'); was = JSON.parse(localStorage.getItem('starfall.speed')); } catch (e) { /* private window */ }
   if (LIGHT.asked) { try { localStorage.setItem('starfall.gfx', 'light'); } catch (e) { /* only for this visit */ } own = 'light'; }
   LIGHT.small = own ? own === 'light' : was && was.level ? was.level === 'light' && (LIGHT.weak || was.fell > 1) : LIGHT.weak; // a strong computer that fell down here once gets another chance
+  LIGHT.keep = LIGHT.small ? 256 : (own ? own === 'low' : was && was.level ? was.level === 'low' : /intel.*\b(hd|uhd)\b/i.test(LIGHT.chip) && !LIGHT.soft) ? 1024 : 0; // pictures up to this size stay whole
 })();
 
 // Its own few lines of style: nothing blurred behind panels (that costs a small chip more than a hundred trees), and the three texts of this file.
@@ -44,17 +45,17 @@ const LIGHT_WAIT = setTimeout(() => { if (LIGHT.no3d || LIGHT.small || LIGHT.rea
 // ---------- Half-size pictures ----------
 // Everything packed in a model arrives through createImageBitmap, the photographs through imageFromAsset (js/scenery.js) and folk.js, which ask lightImage().
 
-const LIGHT_LEAST = 256; // smaller pictures stay as they are
+// "Light" halves everything above 256. "Fast" halves only what is larger than 1024: at its 0.95 million points a head or a dragon never shows more. The other two: nothing.
 if (typeof createImageBitmap === 'function') {
   const make = window.createImageBitmap.bind(window);
   window.createImageBitmap = function (src, ...a) {
-    const r = make(src, ...a); if (!LIGHT.small) return r;
-    return r.then(b => (Math.max(b.width, b.height) <= LIGHT_LEAST || a.length > 1 ? b : make(b, { resizeWidth: Math.max(1, b.width >> 1), resizeHeight: Math.max(1, b.height >> 1), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(q => { b.close(); return q; }, () => b)));
+    const r = make(src, ...a); if (!LIGHT.keep) return r;
+    return r.then(b => (Math.max(b.width, b.height) <= LIGHT.keep || a.length > 1 ? b : make(b, { resizeWidth: Math.max(1, b.width >> 1), resizeHeight: Math.max(1, b.height >> 1), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(q => { b.close(); return q; }, () => b)));
   };
 }
 // An image or a canvas at half size (a canvas), or the same thing if the level is another one.
 function lightImage(img) {
-  if (!LIGHT.small || !img || Math.max(img.width, img.height) <= LIGHT_LEAST) return img;
+  if (!LIGHT.keep || !img || Math.max(img.width, img.height) <= LIGHT.keep) return img;
   const c = document.createElement('canvas'); c.width = Math.max(1, img.width >> 1); c.height = Math.max(1, img.height >> 1); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c;
 }
 
@@ -201,13 +202,14 @@ const ON_CARD = new Set(), GIVE = { wait: 0, bound: null, freed: 0 };
   P.addEventListener = function (t, f) { if (t === 'dispose') ON_CARD.add(this); return E.addEventListener.call(this, t, f); };
   P.removeEventListener = function (t, f) { if (t === 'dispose') ON_CARD.delete(this); return E.removeEventListener.call(this, t, f); }; }
 function giveSoon() { // from now on note which pictures are really bound
-  GIVE.wait = 150; if (GIVE.bound) { GIVE.bound.clear(); return; } GIVE.bound = new Set(); const gl = R.renderer.getContext(), real = gl.bindTexture;
+  GIVE.wait = 100; if (GIVE.bound) { GIVE.bound.clear(); return; } GIVE.bound = new Set(); const gl = R.renderer.getContext(), real = gl.bindTexture;
   gl.bindTexture = function (kind, t) { if (t) GIVE.bound.add(t); return real.call(gl, kind, t); }; GIVE.stop = () => { delete gl.bindTexture; if (gl.bindTexture !== real) gl.bindTexture = real; GIVE.bound = null; };
 }
 function giveBack() {
   const pr = R.renderer.properties, keep = new Set(), see = t => { if (t && t.isTexture) keep.add(t.source); }, mats = new Set(), scenes = [R.scene, G.flight && G.flight.scene];
   for (const S of scenes) if (S) S.traverse(o => { for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) mats.add(m); if (o.skeleton) see(o.skeleton.boneTexture); });
-  for (const m of mats) { for (const k in m) see(m[k]); for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (Array.isArray(v)) v.forEach(see); else see(v); } }
+  const all = U => { for (const k in U || {}) { const v = U[k] && U[k].value; if (Array.isArray(v)) v.forEach(see); else see(v); } };
+  for (const m of mats) { for (const k in m) see(m[k]); all(m.uniforms); all(pr.get(m).uniforms); } // the second: what onBeforeCompile added
   let n = 0; for (const t of [...ON_CARD]) { const g = pr.get(t).__webglTexture; if (!g || t.isRenderTargetTexture || t.isVideoTexture || !t.version || !t.image || keep.has(t.source) || GIVE.bound.has(g)) continue; t.dispose(); n++; }
   GIVE.freed += n; GIVE.stop(); return n;
 }
@@ -242,7 +244,7 @@ function lightInit() {
   { const load = window.loadPlanet; window.loadPlanet = function () { const v = load.apply(this, arguments); lightWarm(); giveSoon(); return v; }; }
   LIGHT.ready = true; clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
   if (typeof drawMinimap === 'function') { const map = window.drawMinimap; let n = 0; window.drawMinimap = function () { if (LIGHT.on && n++ % 3) return; map.apply(this, arguments); }; } // the small map, ten times a second: a tenth of the processor's work
-  const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then
-    if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 30 || LIGHT.until && lightWaits()) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); if (GIVE.wait && !G.flight && !G.cine && !--GIVE.wait) giveBack(); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
+  const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
+    if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 25.5 || LIGHT.until && lightWaits()) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); if (GIVE.wait && !G.flight && !G.cine && !--GIVE.wait) giveBack(); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
   };
 }
