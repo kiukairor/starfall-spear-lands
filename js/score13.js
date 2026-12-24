@@ -17,12 +17,14 @@ Object.assign(PLAYERS, {
 CHORD_KINDS.m6 = [0, 3, 7, 9];
 // The road: level 0 at the bench, 1 half way, 2 at the last third. The city: one more voice for every three jobs done.
 Object.assign(MIXES, { road: [[1.35, 0, 0], [1.15, 1, 0], [0.92, 0.95, 1]], gather: [[1, 0, 0, 0], [1, 1, 0, 0], [1, 1, 1, 0], [1, 1, 1, 1]] });
+// Light carries no tremolo strings: there the same players hold their notes.
+const light13 = n => (scoreSmall() && { tremviolas: 'violas', tremviolins: 'violins' }[n]) || n;
 Object.assign(Passage, {
   // Strings that climb and never arrive. Every passage of six bars goes up one octave, one step a bar: C, D flat, E, G, A flat, B flat, and then C again. There is
   // no F in it, that is the hole they climb over. They come in from the depth unheard and are lost at the top, while the next ones are already under way.
   climb(o = {}) {
     const { v = 0.5, lo = 36, steps = [0, 1, 4, 7, 8, 10], octaves = 4, who = ['tremcelli', 'tremviolas', 'tremviolins', 'tremviolins'], lay = 0 } = o, M = this.B.m, N = steps.length;
-    for (let bar = 0; bar < this.len / M; bar++) for (let k = 0; k < octaves; k++) { const j = bar % N, w = Math.pow(Math.sin(Math.PI * (k * N + j + 0.75) / (octaves * N + 0.5)), 1.3), w2 = Math.pow(Math.sin(Math.PI * (k * N + j + 1.5) / (octaves * N + 0.5)), 1.3); this.B.put(who[k], { lay, lead: false }, this.from + bar * M, M * 1.02, lo + 12 * k + steps[j], v * w * 0.8, v * w2 * 1.1); }
+    for (let bar = 0; bar < this.len / M; bar++) for (let k = 0; k < octaves; k++) { const j = bar % N, w = Math.pow(Math.sin(Math.PI * (k * N + j + 0.75) / (octaves * N + 0.5)), 1.3), w2 = Math.pow(Math.sin(Math.PI * (k * N + j + 1.5) / (octaves * N + 0.5)), 1.3); this.B.put(light13(who[k]), { lay, lead: false }, this.from + bar * M, M * 1.02, lo + 12 * k + steps[j], v * w * 0.8, v * w2 * 1.1); }
     return this;
   },
 });
@@ -49,7 +51,7 @@ Object.assign(SCOREBOOK, {
       s.long('ground', 0, 15.9, 24, 0.12, 0.5).long('basses', 0, 15.9, 36, 0.12, 0.62).long('pedal', 6, 9.9, 36, 0.04, 0.5)
         .line('celli', 'D3:1.5 A3:0.5 G3:2 E3:0.5 F3:3.5', { v: [0.3, 0.46] }).line('menoo', 'D3:1.5 A3:0.5 G3:2 E3:0.5 F3:3.5', { v: [0.16, 0.3], lead: false })
         .line('celli', 'F3:1.5 C4:0.5 Bb3:2 G3:0.5 A3:3.4', { at: 8, v: [0.62, 0.96] }).line('horn', 'F3:1.5 C4:0.5 Bb3:2 G3:0.5 A3:3.4', { at: 8, v: [0.5, 0.92], lead: false }).line('womenoo', 'F4:1.5 C5:0.5 Bb4:2 G4:0.5 A4:3.4', { at: 8, v: [0.2, 0.66], lead: false })
-        .pad('violas', { from: 1, lo: 53, hi: 67, n: 2, v: [0.06, 0.5] }).pad('tremviolins', { from: 2.5, lo: 72, hi: 84, n: 2, v: [0.03, 0.42] }).pad('trombone', { from: 3, lo: 43, hi: 58, n: 2, v: [0.04, 0.6] }).pad('organ', { from: 3, lo: 48, hi: 67, n: 3, v: [0.03, 0.4] })
+        .pad('violas', { from: 1, lo: 53, hi: 67, n: 2, v: [0.06, 0.5] }).pad(light13('tremviolins'), { from: 2.5, lo: 72, hi: 84, n: 2, v: [0.03, 0.42] }).pad('trombone', { from: 3, lo: 43, hi: 58, n: 2, v: [0.04, 0.6] }).pad('organ', { from: 3, lo: 48, hi: 67, n: 3, v: [0.03, 0.4] })
         .long('thunder', 9, 6.9, 60, 0.02, 0.5).long('timproll', 12, 3.9, 48, 0.03, 0.6); });
     // Stone on stone, and it is an F. The second half of the tune, twice as broad as the first.
     B.sec(4, 'F | Bb | Gm:1 C:3 | C:2 F7/C:2', s => { const t = 'A4:3 E5:1 D5:4 Bb4:1 C5:7';
