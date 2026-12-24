@@ -202,8 +202,9 @@ function lightDraw(draw) {
 // (sixteen looks) are the soft edges of every other world. The authors leave more out with #ifdef LITE.
 const LITE_NOISE = `uniform sampler2D tNoise; float fxNoise(vec2 p) { vec2 i = floor(p), f = p - i; return texture2D(tNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; }`;
 function liteNoise() { // 256 x 256 chance values; between them the card itself mixes
+  if (LIGHT.noise) return LIGHT.noise;
   const n = 256, d = new Uint8Array(n * n); let s = 77; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; d[i] = (s ^ s >>> 13) & 255; }
-  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return (LIGHT.noise = t);
 }
 const LITE_HEAD = `
   float liteL(vec2 uv) { vec3 q = texture2D(tScene, uv).rgb; float l = dot(q, vec3(0.3, 0.6, 0.1)); return l / (0.25 + l); }
@@ -216,7 +217,7 @@ const LITE_HEAD = `
 function lightComp() {
   if (LIGHT.comp) return LIGHT.comp; const m = POST.comp; let f = m.fragmentShader;
   const put = (a, b, name) => { const g = typeof a === 'string' ? f.includes(a) : a.test(f); if (!g) console.warn('Light: this piece of the last pass has changed:', name); f = f.replace(a, () => b); };
-  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
+  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#elif[^\n]*\n[^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
   for (const a of [/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, /c \+= b \* strength \* [^;]*;/, /vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, /if \(lens > 0\.0\) \{[^}]*\}/]) put(a, '', String(a));
   return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: m.defines, depthTest: false, depthWrite: false }));
 }
