@@ -355,16 +355,16 @@ function hazyStone(color, y0, y1, glowing, snow, tex = 'stone') { // snow: the c
 const BEACON_LOOK = { haven: ['#a9a49c', 0, 0.62], kesh: ['#8f7460', 0, 0.62], verdant: ['#c9cdbd', 0, 0.5], nocturne: ['#7d8296', 0, 0.55], glacius: ['#c6d4e6', 1, 0.42], pyra: ['#6a5048', 2, 0.55] };
 const NO_ALPHA = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // never tells the last pass that it is a figure
 function makeBeacon(color) {
-  const g = new THREE.Group(), U = { T: SC_TIME, uCol: { value: new THREE.Color('#aaaaaa') }, uSun: { value: new THREE.Color() }, uFire: { value: new THREE.Color(color || '#ff8a3c') }, uKind: { value: 0 }, uAmt: { value: 0.6 }, uAsk: { value: 0 }, uHill: HILL_UNIFORM };
+  const g = new THREE.Group(), U = { T: SC_TIME, uCol: { value: new THREE.Color('#aaaaaa') }, uSun: { value: new THREE.Color() }, uFire: { value: new THREE.Color(color || '#ff8a3c') }, uKind: { value: 0 }, uAmt: { value: 0.6 }, uAsk: { value: 0 }, uTall: { value: 44 }, uHill: HILL_UNIFORM };
   const p = new THREE.PlaneGeometry(1, 1, 1, 24); p.translate(0, 0.5, 0);
   const plume = new THREE.Mesh(p, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...NO_ALPHA,
-    vertexShader: `uniform float T; varying vec2 vP; varying float vD; void main() { float h = position.y * 44.0, w = 0.9 + 6.5 * pow(position.y, 0.8); vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec3 to = cameraPosition - o; vec2 r = normalize(vec2(-to.z, to.x) + 1e-4); vD = length(to.xz);
+    vertexShader: `uniform float T, uTall; varying vec2 vP; varying float vD; void main() { float h = position.y * uTall, w = uTall < 10.0 ? 0.55 : 0.9 + 6.5 * pow(position.y, 0.8); vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec3 to = cameraPosition - o; vec2 r = normalize(vec2(-to.z, to.x) + 1e-4); vD = length(to.xz);
       vec3 q = o; q.xz += r * position.x * w * 2.0; q.xz += vec2(0.22, 0.11) * h * (0.35 + 0.65 * position.y) + vec2(sin(h * 0.16 - T * 0.5), cos(h * 0.13 - T * 0.4)) * 1.1 * position.y; q.y += h; vP = vec2(position.x * 2.0, position.y); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`,
-    fragmentShader: `uniform float T, uKind, uAmt, uAsk; uniform vec3 uCol, uSun, uFire; varying vec2 vP; varying float vD; ${SMOKE_NOISE}
-      void main() { float h = vP.y * 44.0, w = 0.9 + 6.5 * pow(vP.y, 0.8); vec2 q = vec2(vP.x * w, h); float a = 0.0; vec3 c = uCol;
+    fragmentShader: `uniform float T, uKind, uAmt, uAsk, uTall; uniform vec3 uCol, uSun, uFire; varying vec2 vP; varying float vD; ${SMOKE_NOISE}
+      void main() { float h = vP.y * uTall, w = uTall < 10.0 ? 0.55 : 0.9 + 6.5 * pow(vP.y, 0.8); vec2 q = vec2(vP.x * w, h); float a = 0.0; vec3 c = uCol;
         float n = sN(vec2(q.x * 0.55, q.y * 0.30 - T * 0.75)) * 0.55 + sN(vec2(q.x * 1.3 + 4.0, q.y * 0.75 - T * 1.35)) * 0.30 + sN(vec2(q.x * 3.1, q.y * 1.7 - T * 2.0)) * 0.15, edge = 1.0 - abs(vP.x);
         a = smoothstep(0.34, 0.70, n * smoothstep(0.0, 0.55, edge) + 0.16 * (1.0 - vP.y)) * smoothstep(1.0, 0.45, vP.y) * uAmt * (1.0 + 0.6 * uAsk); c = uCol * (0.35 + 0.95 * n) + uSun * smoothstep(0.1, 0.9, vP.x * 0.5 + 0.5) * 0.35 * n;
-        float fl = 0.72 + 0.28 * sin(T * 9.0) * sin(T * 5.3 + 1.0), near = exp(-h * (uKind > 0.5 && uKind < 1.5 ? 0.55 : 0.38)); c += uFire * near * fl * (1.6 + 2.0 * uAsk) * edge; a = max(a, near * edge * edge * 0.75);
+        float fl = 0.72 + 0.28 * sin(T * 9.0) * sin(T * 5.3 + 1.0), near = exp(-h * (uKind > 0.5 && uKind < 1.5 ? 0.55 : 0.38)) * smoothstep(1.0, 0.45, vP.y); c += uFire * near * fl * (1.6 + 2.0 * uAsk) * edge; a = max(a, near * edge * edge * 0.75);
         if (uKind > 1.5) { vec2 s = vec2(q.x * 2.6, q.y * 1.1 - T * 5.0), id = floor(s), f = fract(s) - 0.5; float on = step(0.86, sH(id)) * smoothstep(0.24, 0.05, length(f - (vec2(sH(id + 3.0), sH(id + 9.0)) - 0.5) * 0.5)) * smoothstep(0.55, 0.05, vP.y) * edge; c = mix(c, uFire * 5.0, on); a = max(a, on); }
         gl_FragColor = vec4(c, clamp(a, 0.0, 0.92) * smoothstep(5.0, 9.0, vD)); }` }));
   plume.frustumCulled = false; plume.renderOrder = 5; g.add(plume);
@@ -374,8 +374,8 @@ function makeBeacon(color) {
 }
 const SMOKE_NOISE = 'float sH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float sN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sH(i), sH(i + vec2(1, 0)), f.x), mix(sH(i + vec2(0, 1)), sH(i + vec2(1, 1)), f.x), f.y); }';
 function placeBeacon(b, at, first) {
-  const d = b.userData, q = BEACON_LOOK[G.planet.id] || BEACON_LOOK.haven, far = dist(at.x, at.y, G.player.x, G.player.y) > 220, x = at.x / PX, z = at.y / PX; b.position.set(x, hillAt(x, z), z); d.plume.visible = far; d.birds.visible = far && first;
-  const lum = 0.55 + 0.45 * (1 - nightAmount()); d.U.uCol.value.set(q[0]).multiply(moodC.copy(R.hemi.color).lerp(moodC2.set('#ffffff'), 0.35)).multiplyScalar(lum); d.U.uSun.value.copy(R.sun.color).multiplyScalar(Math.min(1, R.sun.intensity * 0.3)); d.U.uKind.value = q[1]; d.U.uAmt.value = q[2] * (first ? 1 : 0.75); d.U.uAsk.value = first ? clamp(1 - (G.time - (G.askedAt ?? -99) - 6) / 2, 0, 1) : 0;
+  const d = b.userData, q = BEACON_LOOK[G.planet.id] || BEACON_LOOK.haven, far = dist(at.x, at.y, G.player.x, G.player.y) > 220, x = at.x / PX, z = at.y / PX; b.position.set(x, hillAt(x, z), z); const roof = underGlass(x, z); d.plume.visible = far; d.birds.visible = far && first && !roof; d.U.uTall.value = roof ? 3.4 : 44; // under a roof no smoke and no birds: a warm shine at the place
+  const lum = 0.55 + 0.45 * (1 - nightAmount()); d.U.uCol.value.set(q[0]).multiply(moodC.copy(R.hemi.color).lerp(moodC2.set('#ffffff'), 0.35)).multiplyScalar(lum); d.U.uSun.value.copy(R.sun.color).multiplyScalar(Math.min(1, R.sun.intensity * 0.3)); d.U.uKind.value = q[1]; d.U.uAmt.value = roof ? 0 : q[2] * (first ? 1 : 0.75); d.U.uAsk.value = first ? clamp(1 - (G.time - (G.askedAt ?? -99) - 6) / 2, 0, 1) : 0;
 }
 
 // ---------- Space: black, one hard sun, worlds with a night side ----------

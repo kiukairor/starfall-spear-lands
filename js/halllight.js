@@ -53,6 +53,8 @@ const HALL_GLSL = `
     vec3 to = l - hallWp; float d2 = dot(to, to), w = d2 / (reach * reach); if (w >= 1.0) return; w = 1.0 - w * w; float k = power * w * w / (1.9 + d2) * hallLevel(l); if (k <= 0.0004) return;
     #ifndef LITE
       if (d2 > 49.0 && hallN.y < 0.9) { reflectedLight.directDiffuse += max(dot(hallN, to), 0.0) / sqrt(d2) * k * RECIPROCAL_PI * HALL_GOLD * material.diffuseColor; return; } // a lamp far off warms a wall, but nobody sees its highlight there; on the floor it is the streak
+    #else
+      if (hallN.y > 0.9 && hallWp.y < 0.4) k *= 1.0 + 1.5 * uHallP[0].x; /* by day the lamps lie on the black stone here too, where nothing mirrors them */
     #endif
     hallShine(to, HALL_GOLD * k, geometry, material, reflectedLight);
   }
