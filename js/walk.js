@@ -15,9 +15,10 @@ const WALK_SEAT = WALK_STONES[5];
 const walkOwed = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && stepIs('voss') && !storyFlag('walked');
 const vossSits = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && stepPast('voss') && !fiveKeys() && !storyFlag('vossGone');
 const slitOpen = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && (stepFrom('voss') || !!WALK.film);
-const walkBusy = () => !!Voice.now || G.time < WALK.sayT;
+// Somebody speaks, or the silence after it is not over yet: it begins when the voice ends.
+const walkBusy = () => { if (Voice.now) { WALK.sayT = Math.max(WALK.sayT, G.time + (WALK.rest || 0) + 0.2); return true; } return G.time < WALK.sayT; };
 function walkSay(line, rest = 0) { // no little bell before it, as other remarks have: he is standing next to you
-  walkWords(line[0], line[1]); Voice.aside(line[0], line[1]); WALK.sayT = G.time + rest + (Voice.now ? 0.35 : Math.max(2.2, Voice.slow(line[1]))); WALK.rest = rest; WALK.said = true;
+  walkWords(line[0], line[1]); Voice.stop(); Voice.aside(line[0], line[1]); WALK.sayT = G.time + rest + (Voice.now ? 0.2 : Math.max(2.2, Voice.slow(line[1]))); WALK.rest = rest; WALK.said = true;
 }
 
 // His words stand where the words of a film stand, not in the corner with the notices.
@@ -112,7 +113,7 @@ function rainSound(dt) {
   if (k > 0.12 && (SLITRAIN.drop -= dt) <= 0) { SLITRAIN.drop = rnd2(0.09, 0.42) / (0.4 + k); const f = rnd2(900, 2300); voice('sine', f, f * 1.7, rnd2(0.03, 0.06), 0.028 * k * rnd2(0.4, 1), 0, rnd2(-0.6, 0.6), 0.003); }
 }
 function viewWalk(dt) {
-  rainSound(dt);
+  rainSound(dt); if (WALK.on) { GUIDE.idle = 0; GUIDE.want = null; } // nobody repeats the goal while he speaks
   const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? 0.66 : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   if (WALK.glove && WALK.glove.g.visible) { const g = WALK.glove.g.position; R.lantern.color.set('#c4d6e2'); R.lantern.position.set(g.x - 0.42, g.y + 0.55, g.z - 0.5); R.lantern.intensity = 3.4; WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
