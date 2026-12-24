@@ -68,7 +68,7 @@ const WHEEL_SHAPES = {
   trolley(p) {
     p.hull([[-5.5, 1.16, 1.06, 0.36, 2.86, 0.16], [-5.3, 1.25, 1.16, 0.3, 3.02, 0.12], [5.1, 1.25, 1.16, 0.3, 3.02, 0.12], [5.46, 1.16, 1.02, 0.36, 2.84, 0.18]], '#ffffff', { paint: true, rough: 0.32 }); p.both(0.025, 0.86, 10.4, 1.25, 0.86, 0, '#5a1f1a', { rough: 0.35 }); p.box(2.3, 0.8, 0.03, 0, 0.84, -5.5, '#5a1f1a', { rough: 0.35 }); p.box(2.1, 0.8, 0.03, 0, 0.84, 5.47, '#5a1f1a', { rough: 0.35 });
     for (const x of [-0.95, -0.32, 0.32, 0.95]) p.box(0.06, 0.94, 0.05, x, 1.95, -5.52, '#3a2a20', { rough: 0.5 }); p.box(1.96, 0.06, 0.05, 0, 1.47, -5.52, '#3a2a20', { rough: 0.5 });
-    for (let i = 0; i < 7; i++) p.both(0.03, 0.92, 1.16, 1.235, 1.92, -4.3 + i * 1.42 - (i === 6 ? 0.1 : 0), '#33210f', { glow: 3, rough: 0.12 }); p.box(2.12, 1.1, 0.03, 0, 1.9, 5.45, DARKGLASS, { rough: 0.08 }); p.box(1.9, 0.9, 0.03, 0, 1.95, -5.5, '#33210f', { glow: 3, rough: 0.12 }); p.box(1.3, 0.24, 0.05, 0, 2.66, 5.42, '#a87a40', { glow: 3 }); p.box(0.02, 1.95, 0.95, -1.27, 1.42, 4.3, '#15181b', { rough: 0.15 });
+    for (let i = 0; i < 7; i++) p.both(0.03, 0.92, 1.16, 1.235, 1.92, -4.3 + i * 1.42 - (i === 6 ? 0.1 : 0), '#a87838', { glow: 3, rough: 0.12 }); p.box(2.12, 1.1, 0.03, 0, 1.9, 5.45, DARKGLASS, { rough: 0.08 }); p.box(1.9, 0.9, 0.03, 0, 1.95, -5.5, '#a87838', { glow: 3, rough: 0.12 }); p.box(1.3, 0.24, 0.05, 0, 2.66, 5.42, '#a87a40', { glow: 3 }); p.box(0.02, 1.95, 0.95, -1.27, 1.42, 4.3, '#15181b', { rough: 0.15 });
     p.box(1.0, 0.18, 1.7, 0, 3.12, -1.8, TIN); for (const s of [1, -1]) { p.tube(0.14, 0.14, 0.05, s * 0.86, 0.8, 5.46, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.14, 0.26, 0.04, s * 1.0, 0.92, -5.5, '#5a1410', TAIL); }
     return { wheels: wheelsAt(1.08, 3.1, -2.5, 0.48, 0.26), lamps: [[0.86, 0.8, 5.5], [-0.86, 0.8, 5.5]], tails: [[1.0, 0.92, -5.54], [-1.0, 0.92, -5.54]], poles: { x: 0.35, y: 3.2, z: -1.3, len: 5.6 } };
   },
@@ -97,6 +97,6 @@ function wheelPaint(lit = true, tyres = false) {
   m.onBeforeCompile = s => { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = lit ? WS.u.uLampOn : { value: 0 }; s.uniforms.uWet = WS.u.uWet;
     s.vertexShader = 'attribute vec4 aK; varying vec4 vKn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif');
     s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vec3(1.0, 0.56, 0.22) * 0.5 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));'); };
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));'); };
   m.customProgramCacheKey = () => 'wheels-' + n; return m;
 }
