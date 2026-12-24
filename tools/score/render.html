@@ -18,7 +18,7 @@ async function bench(secs, act, { step = 0.25, rate = 44100 } = {}) {
   const a = performance.now(), buf = await off.startRendering().then(b => { if (failed) throw failed; return b; }), took = performance.now() - a, L = buf.getChannelData(0), Rr = buf.getChannelData(1), out = new Float32Array(L.length * 2);
   for (let i = 0; i < L.length; i++) { out[i * 2] = L[i]; out[i * 2 + 1] = Rr[i]; }
   const b = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
-  return { pcm: btoa(s), took, ms, worst, E: SCORE.live && { peak: SCORE.live.peak, dropped: SCORE.live.dropped, count: SCORE.live.count } };
+  return { pcm: btoa(s), took, ms, worst, E: SCORE.live && { peak: SCORE.live.peak, dropped: SCORE.live.dropped, lost: SCORE.live.lost, count: SCORE.live.count } };
 }
 const JOBS = {
   piece: (name, level = 0, secs) => { const tr = name === 'night' ? 0 : undefined, p = scorePiece(name, tr), len = secs || p.beats * 60 / p.bpm + 5; return bench(len, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.cap = name in SCENES11 ? 64 : 44; E.start(p, { at: 0.2, level }); } E.tick(0.9); }); },
