@@ -131,7 +131,7 @@ const LAYOUTS = {
     t: { grave_fields: [50, 107], hollow_woods: [100, 53], black_citadel: [58, 26] },
     places: [
       ['n_crypt', 'grave_fields', 'cache', 52, 129, 'The Unlocked Crypt', 'Opened from the inside. Nobody took the silver.', { gold: 420, potion: 1 }],
-      ['n_name', 'grave_fields', 'log', 23, 121, 'A Fresh Headstone', 'It carries your name. The date is smudged. You feel strangely better for having seen it.'],
+      ['n_name', 'grave_fields', 'log', 23, 121, 'A Fresh Headstone', 'It carries your name. The date is smudged. The flowers are fresh.'],
       ['n_lamp', 'grave_fields', 'shrine', 18, 87, 'The First Lantern', 'Lit on the night the sun went out, and never since put down. They say it was lit from a light that went over, once, very fast.'],
       ['n_fire', 'hollow_woods', 'rest', 126, 76, 'The Ring of Lanterns', 'The dark stops at the edge of the light, as if at a door.'],
       ['n_tree', 'hollow_woods', 'shrine', 124, 37, 'The Hanging Tree', 'Bells instead of leaves. They ring when nothing passes.'],

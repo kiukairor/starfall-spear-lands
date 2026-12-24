@@ -323,6 +323,7 @@ const NPC_LINES = [
   { who: 'tobi', when: () => stepPast('h_lumen'), line: [['tobi', 'There was a pot lid in her hull when we first found her. Who mends a starship with a pot lid? ... I just did.']] },
 ];
 function oddTalk(id) {
+  if (id === 'mira' && oneDayOpen()) { playDialogue([oneDaySaid()], saveGame); return true; }
   const a = anomState(G.prog); const i = NPC_LINES.findIndex((q, j) => q.who === id && !a.said['npc' + j] && q.when()); if (i < 0) return false;
   a.said['npc' + i] = 1; playDialogue(NPC_LINES[i].line, saveGame); return true;
 }
