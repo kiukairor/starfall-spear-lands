@@ -117,7 +117,7 @@ function viewWalk(dt) {
   const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? 0.66 : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   if (WALK.glove && WALK.glove.g.visible) { handLight(); WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
-  const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; }
+  const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; } if (!FHANDS.ask) askHands();
   const M = vossMan(); if (!M) return; const m = M.m, W = WALK, sits = vossSits() || W.film === 'sit'; m.visible = !(W.film === 'gone');
   if (Math.hypot(R.camera.position.x - WALK_B.x, R.camera.position.z - 26) > 90) { m.visible = false; return; }
   if (sits) {
@@ -195,7 +195,7 @@ function walkHold(dt) { // called instead of the hero's own step
     q.a = lerpAngle(q.a, Math.PI + 0.62, Math.min(1, dt * 0.9)); const n = W.i - (w + 4); if (!W.beside) W.t = Math.min(W.t, 1.2); W.reach += ((W.t > 1.2 && n < 2 ? 1 : 0) - W.reach) * Math.min(1, dt * 1.7);
     if (n < 3) { if (quiet && W.beside && W.t > [3.4, 0, 0][n]) say([2.4, 2.0, 1.5][n]); } else if (n === 3 && quiet && W.beside) { W.i++; walkSay(pageSays('walk'), 0.9); } else if (n > 3 && quiet) { W.stage = 'lift'; W.t = 0; W.hold = 0; W.free = false; input.keys.delete(' '); showLift(true); }
   } else if (W.stage === 'lift') {
-    if (!fire) W.free = true; p.bufAtk = 0; if (fire && W.free && W.beside) { W.hold += dt; p.comboAt = G.time; } else { W.hold = Math.max(0, W.hold - dt * 2); p.comboAt = -9; } liftBar(W.hold);
+    if (!fire || W.t > 1.5) W.free = true; p.bufAtk = 0; /* a key that was down already counts too, once the words can be read */ if (fire && W.free && W.beside) { W.hold += dt; p.comboAt = G.time; } else { W.hold = Math.max(0, W.hold - dt * 2); p.comboAt = -9; } liftBar(W.hold);
     if (W.hold >= 1) { W.stage = 'drawn'; W.t = 0; W.draws = 0; showLift(false); AIM.fire = false; input.keys.delete(' '); walkSay(['voss', 'No. It is always no. Good. I would have thought less of you.'], 0.6); }
   }
 }
@@ -233,15 +233,15 @@ function vossHand(extra, lines, done) {
   if (!W.view || W.world !== R.world) { playDialogue([...extra, ...lines], after); return; }
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.projectiles.length = 0; G.combatT = 0; G.hush = true; scoreHush(1e4); stopMusic(); W.film = 'gone';
   const film = () => {
-    const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; const H = vossGlove(), hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
+    const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; let H = vossGlove(); const hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
     G.ear = 0.8;
     playCine([
       { dur: 8.6, fov: 36, start: () => filmSay(...lines[0]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 5.6 + k * 0.3, y + 0.95, S.z + 4.4 - k * 0.5); look.set(S.x - 1.2, y + 1.2, S.z - 0.6); } },
       { dur: 4.8, fov: 30, start: () => filmSay(...lines[1]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 2.9 + k * 0.12, y + 1.32, S.z - 1.3); look.set(S.x - 0.25, y + 1.02, S.z + 0.05); } },
-      { dur: 13.5, fov: 21, start: () => { H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { MOOD.thunder = 0; if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } H.open(easeIO(clamp((t - 0.12) / 0.26, 0, 1)), t * 13.5, dt); },
+      { dur: 13.5, fov: 21, start: () => { if (!H.fine && FHANDS.h) { const o = H.g; H = vossGlove(); H.g.position.copy(o.position); H.g.rotation.copy(o.rotation); R.scene.add(H.g); o.removeFromParent(); freeMade(o); W.glove = H; } H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { MOOD.thunder = 0; if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } { const k = clamp((t - 0.12) / 0.26, 0, 1); H.open(easeIO(k), t * 13.5, k); } },
         at: (t, pos, look) => { const k = easeIO(t); pos.set(hand.x - 0.62 + k * 0.05, hand.y + 0.34 + k * 0.03, hand.z + 0.30 - k * 0.04); look.set(hand.x - 0.06, hand.y + 0.0, hand.z + 0.01); } },
       { dur: 9.4, fov: 40, start: () => { H.g.visible = false; W.film = 'sit'; filmSay(...lines[3]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x + 1.5 - k * 0.1, y + 1.15 + k * 0.1, S.z - 1.7); look.set(S.x - 2.0, y + 1.25, S.z + 1.2); } },
-    ], () => { H.g.removeFromParent(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; G.ear = 0; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
+    ], () => { H.g.removeFromParent(); returnHands(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; G.ear = 0; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
   };
   if (extra.length) playDialogue(extra, film); else film();
 }
@@ -269,7 +269,7 @@ function clothSkin(line, nu, na, at, mat, a0 = 0, a1 = Math.PI * 2) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 function vossCloth() { // his forearm on his knee: a sleeve that has been worn for years, its cuff turned up, the coat fallen over the leg and open at one edge
-  const g = new THREE.Group(), few = GFX.quality === 'light', n = few ? 0.5 : 1, S = THREE.DoubleSide, coat = scanMaterial('#a3937f', 'weave', 0.22, { roughness: 0.94, vertexColors: true, side: S }), dark = scanMaterial('#33222a', 'cloth', 0.2, { roughness: 0.9, vertexColors: true, side: S }), red = scanMaterial('#9a2a2e', 'cloth', 0.1, { roughness: 0.7, vertexColors: true, side: S });
+  const g = new THREE.Group(), few = GFX.quality === 'light', n = few ? 0.5 : 1, S = THREE.DoubleSide, coat = scanMaterial('#a3937f', 'cloth', 0.11, { roughness: 0.94, vertexColors: true, side: S }), dark = scanMaterial('#33222a', 'cloth', 0.2, { roughness: 0.9, vertexColors: true, side: S }), red = scanMaterial('#9a2a2e', 'cloth', 0.1, { roughness: 0.7, vertexColors: true, side: S });
   const arm = [[0.012, 0.030, -0.42], [0.012, 0.002, -0.30], [0.006, -0.006, -0.18], [0.002, -0.008, -0.052]], leg = [[0.080, -0.100, -0.46], [0.060, -0.096, -0.24], [0.040, -0.098, -0.03], [0.030, -0.128, 0.060], [0.024, -0.215, 0.098], [0.020, -0.42, 0.092]];
   // The sleeve: pushed together above the cuff, so the folds lie across and lean; smooth where it is stretched over the arm.
   g.add(clothSkin(arm, 170 * n | 0, 96 * n | 0, (u, a, s) => { const q = crease(a * 1.1 + 3, s * 9), w = s * 66 + 1.7 * Math.sin(a + 0.6) + q * 3.4, v = s * 118 - 1.3 * Math.sin(a - 0.9) + q * 5 + 2, on = clamp(0.35 + crease(a * 0.8 + 9, s * 14 + 4) * 1.3, 0, 1), f = foldAt(w, 0.62) * (0.45 + 0.55 * on), t = foldAt(v, 0.7) * on, loose = 0.4 + 0.6 * clamp(0.55 - 0.6 * Math.sin(a) + 0.35 * Math.cos(a), 0, 1), near = 0.4 + 0.6 * easeIO(clamp((u - 0.3) / 0.45, 0, 1)), A = 0.0105 * loose * near; return [0.0385 + (1 - u) * 0.013 + A * f + A * 0.28 * t, 1 - 0.68 * (1 - f) * (0.4 + 0.6 * loose * near) - 0.12 * (1 - t)]; }, coat));
@@ -292,8 +292,13 @@ function handLight() { // the hour grows dark round his hand; one low light from
   R.sun.intensity *= 0.34; R.hemi.intensity *= 0.42; if (R.rim) R.rim.intensity *= 0.5; if (u) { u.top.value.multiplyScalar(0.7); u.horizon.value.multiplyScalar(0.7); }
   handAt.set(-0.30, 0.34, -0.40).applyEuler(H.g.rotation).add(H.g.position); R.lantern.position.copy(handAt); R.lantern.position.y += hillAt(H.g.position.x, H.g.position.z) - hillAt(p.x / PX, p.y / PX); R.lantern.intensity = 1.7; R.lantern.color.set('#eadfce');
 }
+function palmFloor(F, spot) { // where the drops come to rest: the skin of the open hand under each of them
+  const m = F.mesh.glove_r, P = m.geometry.attributes.position, v = new THREE.Vector3(), inv = new THREE.Matrix4(), top = spot.map(() => -1); F.pose('r', 'open'); F.root.parent.updateMatrixWorld(true); m.skeleton.update(); inv.copy(F.root.parent.matrixWorld).invert();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); spot.forEach((s, j) => { if (Math.hypot(v.x - s[0], v.z - s[2]) < 0.009 && v.y > top[j]) top[j] = v.y; }); }
+  spot.forEach((s, j) => { if (top[j] > -0.5) s[1] = top[j] - 0.0004; });
+}
 function vossGlove() {
-  const g = new THREE.Group(); let u = null; try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; } g.add(vossCloth());
+  const g = new THREE.Group(), F = borrowHands(g, '', 'glove'); let u = null; if (F) { F.r.position.set(0, 0, 0); F.r.rotation.set(0, 0, Math.PI); F.root.updateMatrixWorld(true); } else try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; } g.add(vossCloth());
   // The rain that falls into it: threads, small rings where they land, and beads that stay.
   const P = [], Q = [], E = [], I = [], rnd = seededRandom(5), N = GFX.quality === 'light' ? 16 : 40; for (let i = 0; i < N; i++) for (const kind of [0, 1]) { if (kind && !(Math.abs(P[P.length - 12]) < 0.034 && P[P.length - 10] > 0.012 && P[P.length - 10] < 0.092)) continue; const b = P.length / 3, x = (rnd() - 0.5) * 0.17, z = -0.01 + rnd() * 0.19, s = rnd(); if (kind) { P.splice(b * 3); } for (const [c, d] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const px = kind ? P[(b - 4) * 3] : x, pz = kind ? P[(b - 4) * 3 + 2] : z; P.push(px, 0, pz); Q.push(c, d); E.push(kind, kind ? E[(b - 4) * 2 + 1] : s); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); q.setAttribute('e', new THREE.Float32BufferAttribute(E, 2)); q.setIndex(I);
@@ -302,11 +307,11 @@ function vossGlove() {
     fragmentShader: 'uniform float k; varying vec2 vQ; varying float vK, vS; void main() { vec3 day = vec3(0.66, 0.76, 0.84); float a; if (vK < 0.5) a = step(vS, 0.4) * (1.0 - abs(vQ.x)) * smoothstep(0.0, 0.25, vQ.y) * smoothstep(1.0, 0.6, vQ.y) * 0.75; else { float r = length(vec2(vQ.x, vQ.y * 2.0 - 1.0)); a = step(0.4, vS) * smoothstep(0.62, 0.84, r) * smoothstep(1.0, 0.88, r) * smoothstep(0.75, 0.4, vS) * 0.4; } gl_FragColor = vec4(day, a * k); }' })); rain.frustumCulled = false; rain.renderOrder = 5; g.add(rain);
   const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: '#8fa3b0', roughness: 0.06, metalness: 0.2, emissive: '#33424c', emissiveIntensity: 0.5 }), 26), spot = []; for (let i = 0; i < 26; i++) spot.push([(rnd() - 0.5) * 0.062, 0.0085, 0.025 + rnd() * 0.055, 0.0009 + rnd() * 0.0016, 0.3 + rnd() * 0.65]); beads.frustumCulled = false; g.add(beads);
   const M4 = new THREE.Matrix4(), B = u && u.bones;
-  const open = (k, t = 0) => {
+  const open = (k, t = 0, u1 = k) => { if (F) { F.pose('r', 'fist', 'open', u1); F.r.rotation.set(Math.sin(t * 9.1) * 0.006 + Math.sin(t * 14.7) * 0.004, 0, Math.PI + Math.sin(t * 1.1) * 0.012); }
     rain.material.uniforms.T.value = t; spot.forEach(([x, y, z, r, at], i) => { const s = r * clamp((k - at) * 5, 0, 1) || 1e-5; beads.setMatrixAt(i, M4.makeScale(s, s * 0.55, s).setPosition(x, y, z)); }); beads.instanceMatrix.needsUpdate = true;
     if (!B || !B.f0a) return; const shake = Math.sin(t * 9.1) * 0.010 + Math.sin(t * 14.7) * 0.006;
     for (let i = 0; i < 4; i++) { const f = 1 - easeIO(clamp(k * 1.45 - (3 - i) * 0.13, 0, 1)), rest = 0.16 + i * 0.06; B[`f${i}a`].rotation.set(-(1.38 * f + rest * (1 - f)) + shake, 0, (i - 1.4) * -0.05 * (1 - f)); B[`f${i}b`].rotation.x = -(1.62 * f + (rest + 0.12) * (1 - f)); B[`f${i}c`].rotation.x = -(0.95 * f + rest * (1 - f)); }
     const f = 1 - easeIO(clamp(k * 1.6, 0, 1)); B.ta.rotation.set(-0.55 * f - 0.05, 0.55 * f - 0.05, 0.25 * f); B.tb.rotation.set(-0.35 * f - 0.08, 0.75 * f, 0); B.tc.rotation.set(-0.15 * f - 0.08, 0.6 * f, 0);
   };
-  open(0, 0); return { g, open, said: false };
+  if (F) palmFloor(F, spot); open(0, 0); return { g, open, said: false, fine: !!F };
 }

@@ -20,6 +20,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Hands and forearms in first person: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, skeleton and textures made for this game | Blender Studio | CC0 |
 | Shade (`shade.js`), the Doorkeeper (`keeper.js`), the Countess (`countess.js`) and the drowned court (`court.js`): Shade's head and hands and the Doorkeeper's gauntlets started from "Human Base Meshes" 1.4.1 (link above), reshaped; everything else, textures, skeletons and animations made for this game | Blender Studio, and the game | CC0, and same as the game |
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
+| Hands in the film (`hands.js`): shape based on "Hand - Realistic" by Dan Ulrich, from "Human Base Meshes" 1.4.1, Blender Studio (https://download.blender.org/demo/asset-bundles/human-base-meshes/); reshaped, jointed and painted for this game | Blender Studio | CC0 |
 | The lamplighters (`lamp.js`): shape, brass hands, cloth, textures, skeleton and animations | made for this game | same as the game |
 | Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
 | The Lumen and her wreck: model, paint, skeleton and animations | made for this game | same as the game |

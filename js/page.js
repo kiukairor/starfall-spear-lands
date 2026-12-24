@@ -62,6 +62,7 @@ function pageLight() { // the night closes round the book; one small light from 
   R.lantern.position.lerp(C.lamp, q); R.lantern.position.y -= hillAt(p.x / PX, p.y / PX) * q; R.lantern.intensity = mix(R.lantern.intensity, 1.9 + 0.06 * Math.sin(C.t * 7.3) + 0.05 * Math.sin(C.t * 11.9), q);
 }
 function viewPage() { // her light on its way to the ship and back, also while somebody speaks
+  if (!FHANDS.ask && (stepIs('h_lumen') || pageOwed())) askHands();
   pageLight();
   const A = PAGE.away; if (!A) return; if (A.world !== R.world || !R.aria || (A.back && A.k <= 0)) { PAGE.away = null; R.ariaAt = null; return; }
   if (!A.from) A.from = R.aria.position.clone(); A.k = clamp(A.k + (A.back ? -1 : 1) * (R.realDt || 0) / 1.7, 0, 1); const s = shipPos(), x = s.x / PX, z = s.y / PX;
@@ -141,12 +142,21 @@ function pageChoice(done) {
   if (LOOK.locked) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
   // Everything behind the book steps back into the shade.
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(0.004, 0.005, 0.009, k * mix(0.70, 0.96, smoothstep(0.1, 0.9, length(q * vec2(1.5, 1.5))))); }' })); shade.frustumCulled = false; shade.renderOrder = 6; R.scene.add(shade); const eyeF = new V3();
+  const F = borrowHands(R.scene, 'bare', 'bare', (G.prog.avatar || {}).skin), own = i => { const u = R.hero.userData, b = u.base && u.bones[u.base.ids.indexOf('hand' + (i ? 'L' : 'R'))]; return b || null; }, f = new V3(), n = new V3(), e = new V3(), d = new V3(), Z = new V3(0, 0, 1), turn = v => v.transformDirection(book.matrixWorld);
   const pose = () => { // both forearms carry the book; called after the body has taken its pose
-    const u = R.hero.userData; if (!u.elbows || !u.hands) return; R.hero.updateMatrixWorld(true); const T = C.k.tear, open = 1 - C.k.keep;
-    for (const i of [0, 1]) { const r = i ? -1 : 1, far = r > 0 ? 0.2 : -0.2 * (0.35 + 0.65 * open); hands[i].set(far * 0.96, -0.02, 0.05); if (r > 0 && T > 0) hands[i].lerp(q.set(0.13 - 0.06 * T, 0.02 + 0.17 * T, -0.02), Math.min(1, T * 2)); book.localToWorld(hands[i]); swingBone(u.elbows[i].parent, u.hands[i], hands[i], 1); aimArm(R.hero, i, hands[i], 0.55); }
+    const u = R.hero.userData; if (!u.elbows || !u.hands) return; R.hero.updateMatrixWorld(true); book.updateMatrixWorld(true); const T = C.k.tear, open = 1 - C.k.keep;
+    if (!F) { for (const i of [0, 1]) { const r = i ? -1 : 1, far = r > 0 ? 0.2 : -0.2 * (0.35 + 0.65 * open); hands[i].set(far * 0.96, -0.02, 0.05); if (r > 0 && T > 0) hands[i].lerp(q.set(0.13 - 0.06 * T, 0.02 + 0.17 * T, -0.02), Math.min(1, T * 2)); book.localToWorld(hands[i]); swingBone(u.elbows[i].parent, u.hands[i], hands[i], 1); aimArm(R.hero, i, hands[i], 0.55); } return; }
+    for (const i of [0, 1]) { // the thumb lies on the paper, the fingers carry the cover from below; the sleeve follows the wrist
+      const k = i ? 'l' : 'r', r = i ? -1 : 1, wrist = own(i), fore = u.elbows[i].parent, pinch = i ? 0 : clamp(T * 3, 0, 1), shut = i ? clamp((C.k.keep - 0.42) / 0.4, 0, 1) : 0, swing = i ? -Math.PI * 0.80 * Math.min(C.k.keep, 0.42) * (1 - shut) : 0;
+      if (i) { hands[1].set(0.172, -0.012, 0.052); lid.localToWorld(hands[1]); q.set(0.016, 0.034, 0.055); book.localToWorld(q); hands[1].lerp(q, easeIO(shut)); }
+      else { hands[0].set(0.176, 0.020, 0.030); book.localToWorld(hands[0]); if (T > 0.01) { const P = leaf.geometry.attributes.position, m = P.count / 2 - 1; q.set((P.getX(m) + P.getX(m + P.count / 2)) / 2 - 0.012 * r, (P.getY(m) + P.getY(m + P.count / 2)) / 2, 0.045); leaf.localToWorld(q); hands[0].lerp(q, easeIO(pinch)); } }
+      F.pose(k, 'book', 'pinch', pinch);
+      for (let pass = 0; pass < 2; pass++) { f.set(-0.66 * r, 0.02 + 0.16 * pinch, -0.75).applyAxisAngle(Z, swing); turn(f); if (pass) { fore.getWorldPosition(e); F[k].getWorldPosition(d).sub(e).normalize(); f.lerp(d, 0.45).normalize(); } n.set(-0.42 * r, 0.90, 0.06).applyAxisAngle(Z, swing + 0.7 * pinch * r); turn(n); pinHand(F, k, f, n, 't', hands[i]); F[k].getWorldPosition(e); if (wrist) { wrist.scale.setScalar(1); swingBone(fore.parent, fore, e, 0.55); swingBone(fore, wrist, e, 1); } }
+      if (wrist) hideOwnHand(wrist);
+    }
   };
   const finish = () => { // also when somebody skips it
-    if (!C.pick) C.pick = 'keep'; G.prog.story.flags.page = C.pick; PAGE.film = null; R.heroPose = null; R.handsFree = false; G.ear = 0; book.removeFromParent(); block.material[2].dispose(); leaf.geometry.dispose(); leaf.material.dispose(); freeMade(book); shade.removeFromParent(); shade.geometry.dispose(); shade.material.dispose(); R.lantern.color.copy(lampWas); p.angle = R.cam.yaw = was; R.cam.ready = false; G.hush = false; scoreRelease(); input.keys.clear();
+    if (!C.pick) C.pick = 'keep'; G.prog.story.flags.page = C.pick; PAGE.film = null; R.heroPose = null; R.handsFree = false; G.ear = 0; returnHands(); book.removeFromParent(); block.material[2].dispose(); leaf.geometry.dispose(); leaf.material.dispose(); freeMade(book); shade.removeFromParent(); shade.geometry.dispose(); shade.material.dispose(); R.lantern.color.copy(lampWas); p.angle = R.cam.yaw = was; R.cam.ready = false; G.hush = false; scoreRelease(); input.keys.clear();
     if (el) { el.classList.add('gone'); el.classList.remove('on'); setTimeout(() => { if (!PAGE.film) el.classList.add('hidden'); }, 800); } saveGame(); done();
   };
   C.lamp = at(0.34, 0.44, 1.46, new V3());
