@@ -172,20 +172,20 @@ function trailMaterial() {
         vec2 dir = vec2(cos(how.x), sin(how.x)); vC = mix(color, cold, step(length(c.xz - bare.xy), bare.z)); float far = length(cameraPosition - c), grow = look.y * (1.0 + 0.35 * (bright - 1.0));
         if (look.x < 0.5) { // a firefly on its own small round
           c += vec3(sin(t * 0.9 + s * 40.0) + 0.5 * sin(t * 2.1 + s * 17.0), 0.0, cos(t * 0.7 + s * 23.0) + 0.5 * cos(t * 1.7 + s * 31.0)) * 0.30; c.y += 0.55 + 0.30 * s + 0.22 * sin(t * 1.3 + s * 50.0);
-          float own = smoothstep(-0.35, 0.5, sin(t * 1.15 + s * 60.0)); vK = vec4(how.z * (0.55 * own + 0.25 + 1.1 * lit), 0.0, s, 0.0);
+          float own = smoothstep(-0.35, 0.5, sin(t * 1.15 + s * 60.0)); vK = vec4(how.z * (0.45 * own + 0.6 + 1.1 * lit), 0.0, s, 0.0);
         } else if (look.x < 1.5) { vK = vec4(how.z, lit, s, how.w); }
         else if (look.x < 2.5) { float go = fract(t * 0.38 + s); c.xz += dir * (go - 0.5) * 2.4; c.y += 0.10 + 0.10 * s; vK = vec4(how.z * sin(go * 3.14159) * (0.5 + 0.7 * lit), go, s, 0.0); }
         else { float go = fract(t * 0.30 + s); c.xz += dir * (go - 0.4) * 1.9 + vec2(-dir.y, dir.x) * 0.16 * sin(t * 3.0 + s * 30.0); c.y += 0.08 + go * (0.25 + 0.6 * s); vK = vec4(how.z * smoothstep(0.0, 0.12, go) * (1.0 - go) * (0.55 + 0.9 * lit), go, s, 0.0); }
         if (look.x > 0.5 && look.x < 1.5) { vec2 q = position.xy * vec2(1.75, 0.82) * look.y * 2.0; o = c + vec3(dir.x * q.x - dir.y * q.y, 0.025 + lie.x * q.x + lie.y * q.y, dir.y * q.x + dir.x * q.y); }
         else if (look.x > 1.5 && look.x < 2.5) { vec3 ax = vec3(dir.x, 0.0, dir.y), si = normalize(cross(ax, normalize(cameraPosition - c))); o = c + ax * position.x * grow * 2.4 + si * position.y * grow * 0.42; }
-        else { float r = clamp(grow, far * 0.009, far * 0.021) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
+        else { float r = clamp(grow * 1.9, far * 0.022, far * 0.046) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
         vK.x *= bright; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0);
       }`,
     fragmentShader: `uniform vec4 look; uniform vec3 dark; uniform float T; varying vec2 vUv; varying vec4 vK; varying vec3 vC;
       float egg(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; return length(q); }
       void main() {
         float r = length(vUv); vec3 c; float a;
-        if (look.x < 0.5 || look.x > 2.5) { float core = smoothstep(0.24, 0.07, r), halo = max(0.0, 1.0 - r); halo *= halo * halo; c = (mix(vC, vec3(1.0, 0.97, 0.86), 0.55) * core * 1.5 + vC * halo * 0.8) * vK.x; a = core * min(1.0, vK.x) * 0.9; }
+        if (look.x < 0.5 || look.x > 2.5) { float core = smoothstep(0.24, 0.07, r), halo = max(0.0, 1.0 - r); halo *= halo; c = (mix(vC, vec3(1.0, 0.97, 0.86), 0.55) * core * 1.6 + vC * halo * 0.9) * vK.x; a = core * min(1.0, vK.x) * 0.9; }
         else if (look.x < 1.5) { // the sole of a boot: ball and heel, a waist between them, pressed into the snow
           vec2 p = vUv; p.y *= vK.w; float d = min(egg(p, vec2(0.34, 0.05), vec2(0.58, 0.72)), egg(p, vec2(-0.60, -0.04), vec2(0.34, 0.54))); d = min(d, egg(p, vec2(-0.2, 0.0), vec2(0.42, 0.42))); float tread = 0.82 + 0.18 * step(0.5, fract(p.x * 4.5));
           float inside = smoothstep(1.0, 0.86, d), rim = smoothstep(1.22, 1.0, d) - inside; a = inside * 0.62 * min(1.0, vK.x); c = dark * a * tread + vC * inside * (0.10 + 0.75 * vK.y) * vK.x + vec3(0.75, 0.85, 1.0) * max(0.0, rim) * 0.10 * vK.x; if (inside + rim < 0.01) discard; }
