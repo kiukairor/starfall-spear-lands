@@ -28,6 +28,7 @@ Faults of v0.19 that are repaired:
 - **The story could wait for ever when the sound stopped**, for example when headphones were pulled out in the middle of a sentence. It goes on now.
 - A step of a chapter could wait for ever if you had done it too early.
 - At the top of the tower stair the hero hopped up by more than a metre, and one corner of the ramp had no floor.
+- **On the Long Road the chapter could stand still if you broke the first hook very quickly**, which is easy after a fall. All three hooks come now.
 - **The ground could turn white on "Light"**: whoever went once round through the graphics levels in the pause menu and came back to "Light" stood on
   pale sand instead of grass. The ground stays as it was now.
 - Boots stuck out of the bottom of the sail buggy, and whoever left Kesh above the hatch had a camera that stood still.
