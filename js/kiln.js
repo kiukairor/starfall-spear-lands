@@ -23,7 +23,8 @@ function kilnFlags(s, step) {
 
 // Between two of them there is a breath of silence, and each belongs to its moment: what would come more than six seconds late is not said at all.
 // Lines handed over together follow one another; their moment is the end of the line before. While the next task is announced (js/guide.js) nobody is late: it goes first.
-// A line that tells you what to do carries a third thing in its table: is that still to be done? It goes before everything that waits, is never too late, and falls away only when it is done.
+// Two kinds of line are always said: what tells you what to do, and what a later line or the ending builds on. They carry a third thing in their table: is it still to be done, still true, still about this place?
+// Such a line goes before everything that waits, is never too late, and falls away only when that is over.
 const REMARK = { rest: 0.9, late: 6 };
 function remark(...lines) {
   const q = KN.say, L = lines.filter(l => !l[2] || !q.some(w => w[1] === l[1])).map((l, i) => Object.assign([...l], { due: i ? null : G.time, on: G.planet.id })); let at = q.length;

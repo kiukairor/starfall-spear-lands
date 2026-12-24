@@ -8,16 +8,16 @@ const QUEEN = { big: 2.5, head: 9.6 }; // how big she is, and how far in front o
 Object.assign(GREEN_SAYS, {
   V35: ['nalu', 'Five colours. Nobody has carried all five since my grandmother, and she had help.'],
   V36: ['aria', 'They are going in ahead of you. Stay inside their light.', () => !!GREEN.Q && GREEN.Q.part === 'wait'],
-  V37: ['aria', 'The colour stops here. This is what is left when it has eaten. Scratches.'],
+  V37: ['aria', 'The colour stops here. This is what is left when it has eaten. Scratches.', () => !chapterHas('v_queen') && nearGreen('queen', GREEN.bareR + 14)],
   V38: ['nalu', 'Whistle! The panther is fastest. Keep the dark looking at him.', () => !!GREEN.Q && GREEN.Q.part === 'chase' && !GREEN.Q.run && !GREEN.Q.after],
   V39: ['nalu', 'Now the drums. The slow one. Slow her heart.', () => !!GREEN.Q && GREEN.Q.part === 'drum' && !GREEN.Q.slowed],
   V40: ['nalu', 'The rope, Cloud-walker! Pull!'],
   V41: ['aria', 'It is coming out of her. Stand up. The vine has let go.'],
   V57: ['aria', 'Turn round. Look at it go.'],
   V58: ['nalu', 'She is standing. I have never seen her stand.'],
-  V43: ['aria', 'She was lying on it. All this time she kept it from the ink.'],
+  V43: ['aria', 'She was lying on it. All this time she kept it from the ink.', () => !chapterHas('v_queen')],
   breathe: ['nalu', 'Take the stone, Cloud-walker. It fell from the sky. Nothing near it could finish. Not a storm. Not a dying.', () => !chapterHas('v_queen')],
-  second: ['aria', 'The second key. This is the year I fell from the sky. She has lain on it since that night. I never looked down.'],
+  second: ['aria', 'The second key. This is the year I fell from the sky. She has lain on it since that night. I never looked down.', () => chapterHas('v_queen')],
   V44: ['nalu', 'It is not leaving you. It is staying with her. That is a different thing.'],
 });
 const greenPair = () => [[GREEN.cub, GUARD.cub], [GREEN.lizards[0], GUARD.lizard], [GREEN.drones[0], GUARD.drone], [GREEN.spores[0], GUARD.spore], [GREEN.moss, GUARD.moss]];
