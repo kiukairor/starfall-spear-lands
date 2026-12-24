@@ -487,8 +487,8 @@ exports.SAY = {
   aria_f7d87e: { say: 'The second. [p=0.25] I am looking down, [p=0.1] this time. [p=0.25] And there: [p=0.15] that is your face they are carving. [p=0.3] They have made your nose too big.', speed: 1, takes: 6 },
   aria_ckmy9c: { say: 'You looked up. [p=0.4] You look up every time. [p=0.6] I never get used to it.', speed: 0.92, takes: 6 },
   aria_1pup22q: { say: 'A lantern, [p=0.2] a small hill, [p=0.2] a stone with your name. [p=0.6] The first time, [p=0.2] I dropped you. [p=0.6] I have not dropped you since.', speed: 0.87, takes: 8 },
-  aria_j4qfgl: { say: 'Then I stopped their evening, [p=0.2] so that it would not be over. [p=0.6] Nine hundred years. [p=0.6] For one funeral.', speed: 0.87, takes: 8 },
-  aria_yku13p: { say: 'They left the lanterns burning. [p=0.4] Forty. [p=0.4] A boy counts them. [p=0.6] Nobody has told him what they are [for](/fˈɔɹ/).', speed: 0.87, takes: 8 },
+  aria_1ys9iw5: { say: 'Then I stopped their evening, [p=0.2] so that it would not be over. [p=0.6] Nine hundred years.', speed: 0.774, takes: 8 }, // in the game: a third of af_bella, pace 0.72; only so does her voice fall at the end
+  aria_yku13p: { say: 'They left the lanterns burning. [p=0.4] Forty. [p=0.4] A boy counts them. [p=0.6] Nobody has told him what they are for.', speed: 0.87, takes: 8 }, // it falls at the end: no stress on "for"
   aria_zkx0ln: { say: 'The fourth. [p=0.6] Look down.', speed: 0.87, takes: 5 },
   aria_jjardp: { say: 'Yes. [p=0.6] That is my fold. [p=0.6] Ask me at the Gate. [p=0.4] I will not joke there.', speed: 0.88, takes: 6 },
   tobi_14alhq5: { say: 'That was evidence!', speed: 1.08, takes: 6 },
