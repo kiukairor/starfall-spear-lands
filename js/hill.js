@@ -164,6 +164,9 @@ function stepHill(F, dt) {
 }
 function hillWind(k) { if (!AUDIO.ctx || !NATURE.out) return; hiss(4.6, 0.10 * k, 'bandpass', 240 + 160 * Math.random(), 340 + 220 * Math.random(), 0, (Math.random() - 0.5) * 0.8, 1.1); if (Math.random() < 0.5) hiss(3.2, 0.035 * k, 'bandpass', 1300, 2100, 0.6, (Math.random() - 0.5), 2.4); }
 const hillOver = F => !!F.hill && F.hill.said >= 5 && F.hill.t >= HT.over && !radioBusy(F);
+function hillNow() { // for the Captain: as soon as the last flight has begun, on to the fourth world
+  let n = 0; const run = CAP.run, tm = setInterval(() => { const F = G.flight; if (!captainOn() || CAP.run !== run || n++ > 500) { clearInterval(tm); return; } if (!F || !F.last || F.leg !== 'launch') return; clearInterval(tm); F.stage = F.plan.findIndex(l => l.k === 'hill') - 1; F.gateZ = 0; F.ship.visible = true; nextLeg(F); }, 120);
+}
 function closeHill(F) { // the flight goes on, or somebody has skipped it
   const H = F.hill; if (!H) return; F.hill = null; F.rel.remove(H.g, H.light); H.light.material.dispose(); H.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); F.ship.visible = F.streaks.visible = F.ageSky.visible = F.home.visible = true; F.fov = 0; nightfall(0, 0.2);
 }

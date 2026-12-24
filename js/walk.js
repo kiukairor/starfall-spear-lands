@@ -27,8 +27,8 @@ function walkWords(who, text) {
 }
 // While you walk (and while she explains the fifth stone), the day goes out of the world. What is left is the burning rim of the disc, behind you both, and the rain.
 function walkDim(k) {
-  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 - 0.16 * q);
-  R.sun.intensity *= 1 - 0.84 * q; R.hemi.intensity *= 1 - 0.64 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.72 * q); if (R.scene.background && R.scene.background.multiplyScalar) R.scene.background.multiplyScalar(1 - 0.72 * q); if (u) { u.top.value.multiplyScalar(1 - 0.72 * q); u.horizon.value.multiplyScalar(1 - 0.66 * q); }
+  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 + 0.04 * q); // the film of js/mood.js deepens the shadows once more, so the day goes out less far than it would without it
+  R.sun.intensity *= 1 - 0.78 * q; R.hemi.intensity *= 1 - 0.46 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.72 * q); if (R.scene.background && R.scene.background.multiplyScalar) R.scene.background.multiplyScalar(1 - 0.72 * q); if (u) { u.top.value.multiplyScalar(1 - 0.72 * q); u.horizon.value.multiplyScalar(1 - 0.66 * q); }
   if (R.rim) { const p = G.player, x = p.x / PX, z = p.y / PX; R.rim.intensity = mix(R.rim.intensity, 1.5, q); R.rim.color.lerp(wkC.set('#ff9a5c'), q); R.rim.position.lerp(wkE.set(x + 3.5, 6.5, z - 14), q); }
 }
 const wkC = new THREE.Color();
@@ -102,7 +102,7 @@ function legTo(m, s, knee, foot) { // the same for a leg: so that he sits on thi
 function viewWalk(dt) {
   const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? 0.66 : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
-  if (WALK.glove && WALK.glove.g.visible) { const g = WALK.glove.g.position; R.lantern.color.set('#c4d6e2'); R.lantern.position.set(g.x - 0.42, g.y + 0.55, g.z - 0.5); R.lantern.intensity = 1.5; WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
+  if (WALK.glove && WALK.glove.g.visible) { const g = WALK.glove.g.position; R.lantern.color.set('#c4d6e2'); R.lantern.position.set(g.x - 0.42, g.y + 0.55, g.z - 0.5); R.lantern.intensity = 3.4; WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
   const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; }
   const M = vossMan(); if (!M) return; const m = M.m, W = WALK, sits = vossSits() || W.film === 'sit'; m.visible = !(W.film === 'gone');
   if (Math.hypot(R.camera.position.x - WALK_B.x, R.camera.position.z - 26) > 90) { m.visible = false; return; }
@@ -192,6 +192,9 @@ function walkDrawn(dt, p, q, hx, hz) { // he turns, walks past you to the open f
   if (d < 0.35 && !talk || T > 16) walkEnds();
 }
 function walkEnds() { G.prog.story.flags.walked = true; const p = G.player, gun = WALK.gun; showLift(false); walkOff(); p.angle = R.cam.yaw = Math.atan2(WALK_FIELD.z * PX - p.y, WALK_FIELD.x * PX - p.x); void gun; saveGame(); setGoal(false); } // now the boss of js/story.js stands there
+function walkSkip() { // the Captain's K: the talk is over, and he stands on the open field
+  if (!walkOwed()) return false; if (!WALK.on) { WALK.finger = WALK.finger || G.time; } walkEnds(); return true;
+}
 function vossStep() { if (!AUDIO.ctx || !NATURE.out) return; hiss(0.09, 0.10, 'lowpass', 900, 260, 0, 0.12, 0.8); hiss(0.05, 0.05, 'bandpass', 2600, 1700, 0.03, 0.12, 0.9); }
 // Low, behind the two of you, so that he and you are the same size against the disc.
 const walkP = new THREE.Vector3(), walkL = new THREE.Vector3();

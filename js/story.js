@@ -698,6 +698,7 @@ function storyOnTalk(npcId) {
 // What a marker above an NPC should show: '!' (new or ready), '…' (in progress) or ''.
 function npcMarker(npcId) {
   if (nightMarker(npcId)) return '!'; // js/case.js
+  if (npcId === 'tobi' && pageOwed()) return '!'; // the folded page, js/page.js
   const step = currentStep();
   if ((step.type === 'talk' || step.type === 'own' && !chapterHas(step.id)) && step.npc === npcId || goalElsewhere() && goalStep().npc === npcId) return '!';
   if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';
