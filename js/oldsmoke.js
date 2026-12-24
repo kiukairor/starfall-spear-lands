@@ -76,3 +76,6 @@ function truckOverboard(dir) {
   const p = G.player, S = SMOKE, x = clamp(p.x / PX, S.x - 5, S.x + 6.5); yelpHero(); word3('OOPS!', p.x, p.y);
   heroFlies({ x: (x - 1.5) * PX, y: (S.z + dir * 6.4) * PX, h: 0.2 }, 0.75, 1.1, () => { sandPuffs(p.x / PX, p.y / PX, 14, 2.4, 0.4, 1.6); shakeCamera(12); sfx('thump'); word3('BOING!', p.x, p.y); p.hp = Math.max(1, p.hp - Math.round(maxHp() * (challenge() === CHALLENGE.gentle ? 0.04 : 0.1))); heroFlies({ x: x * PX, y: S.z * PX, h: S.h }, 1.0, 3.2, () => { p.deck = 2; }, { spin: 7 }); }, { spin: 5 });
 }
+// The one line on the screen says what to do now, not what the whole step is about.
+OWN_STEPS.k_buggy.now = () => (G.kart ? 'Push the rust carts away!' : null);
+OWN_STEPS.k_boss.now = () => { const e = raxaHere(), n = LR.acts ? LR.acts.n : 1; if (!e) return null; if (LR.swerve && LR.swerve.horn) return 'The horn! Stand in the middle!'; return n === 2 ? 'Hit the red wheel!' : n === 3 ? 'The rail is gone! Stay in the middle.' : 'Beat Captain Raxa!'; };

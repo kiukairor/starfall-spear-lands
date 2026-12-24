@@ -10,6 +10,8 @@ const ARMS = [[51.6, -1], [51.6, 1], [57.2, -1], [57.2, 1]];
 const chapterOver = () => stepPast('k_sky') || !G.prog.story; // Kesh as it is after its chapter
 const cruise = () => (chapterOver() ? 12 : 16);
 const convoyStands = () => !!keshLog().stop;
+// While somebody has to be fought off, the picture belongs to the road: health, one line, the keys (style.css, body.road-busy).
+const roadBusy = () => onRoad() && !G.cine && !convoyStands() && (raidLeft() > 0 || SMOKE.on || !!LR.hatch || !!CV.fly || !!LR.racing || stepIs('k_drop') || stepIs('k_run'));
 const crewLeft = () => G.enemies.reduce((n, e) => n + (!e.dead && e.raider && !e.cart ? 1 : 0), 0);
 const cvActor = id => { const v = makeEnemyModel(ENEMY_TYPES[id]); if (typeof rimLight === 'function') rimLight(v, { type: ENEMY_TYPES[id] }); v.traverse(o => { if (o.isMesh) o.castShadow = true; }); return v; };
 const roadBuggy = own => { const v = typeof makeSailBuggy === 'function' ? makeSailBuggy(own) : plainBuggy(); v.traverse(o => { if (o.isMesh) o.castShadow = true; }); return v; };

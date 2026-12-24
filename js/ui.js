@@ -182,7 +182,7 @@ function updateHud() {
   // Quest tracker
   const step = currentStep();
   setText($('hud-chapter'), chapterOf(prog.story.step));
-  setText($('hud-objective'), G.prologue ? 'Beat the robots!' : `${step.text}${stepProgressText(step)}`);
+  setText($('hud-objective'), G.prologue ? 'Beat the robots!' : `${step.type === 'own' && ownStep() && ownStep().now && ownStep().now() || step.text}${stepProgressText(step)}`);
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
   setText($('hud-side'), sides.join('\n'));

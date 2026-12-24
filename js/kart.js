@@ -295,12 +295,13 @@ const RIDE_KEYS = [
   ['slide', () => K('shift'), RIDE_ICONS.slide, () => !!G.kart.slide],
   ['throw', () => K(' '), RIDE_ICONS.throw, () => held(' ')],
 ];
+const RIDE_GONE = {}; // until when a key that was used is still shown on its way out
 function rideKeys() {
-  document.body.classList.toggle('driving', !!G.kart);
-  let el = document.getElementById('ride-keys'); const k = G.kart, done = G.prog && (G.prog.rideKeys || (G.prog.rideKeys = {})), list = k && !G.cine && !G.dialogue && !G.flight ? RIDE_KEYS.filter(q => q[0] !== 'throw' || VEHICLES[k.kind].stones) : [], on = list.some(q => !done[q[0]]) && k.inT < 40;
+  document.body.classList.toggle('driving', !!G.kart); document.body.classList.toggle('road-busy', !!G.kart && G.kart.kind === 'sail' || typeof roadBusy === 'function' && roadBusy());
+  let el = document.getElementById('ride-keys'); const k = G.kart, done = G.prog && (G.prog.rideKeys || (G.prog.rideKeys = {})); let list = k && !G.cine && !G.dialogue && !G.flight ? RIDE_KEYS.filter(q => q[0] !== 'throw' || VEHICLES[k.kind].stones) : []; const on = list.some(q => !done[q[0]]) && k.inT < 40;
   if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'ride-keys'; $('hud').appendChild(el); }
   if (!on) { if (el.dataset.k !== '') { el.dataset.k = ''; el.classList.remove('on'); } return; }
-  for (const q of list) if (!done[q[0]] && q[3]()) { done[q[0]] = 1; sfx('tick', 0.6); }
-  const key = list.map(q => q[0] + (done[q[0]] || 0)).join(); if (el.dataset.k === key) return; el.dataset.k = key; el.classList.add('on');
+  for (const q of list) if (!done[q[0]] && q[3]()) { done[q[0]] = 1; RIDE_GONE[q[0]] = performance.now() + 1300; sfx('tick', 0.6); }
+  list = list.filter(q => !done[q[0]] || RIDE_GONE[q[0]] > performance.now()); const key = list.map(q => q[0] + (done[q[0]] || 0)).join(); if (el.dataset.k === key) return; el.dataset.k = key; el.classList.add('on');
   el.innerHTML = list.map(q => `<div class="${done[q[0]] ? 'used' : ''}"><svg viewBox="0 0 24 24">${q[2]}</svg><b>${q[1]()}</b></div>`).join('');
 }
