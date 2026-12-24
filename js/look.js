@@ -39,7 +39,7 @@ const LOOKS = {
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
-    grade: { lift: [0.012, 0.002, -0.004], gain: [1.03, 0.99, 0.95], sat: 0.98, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.05, 0.975, 0.96], sat: 0.94, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
   },
   nocturne: {
     day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },

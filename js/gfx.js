@@ -40,6 +40,9 @@ const GRASS_THEMES = {
   mushroom: { base: '#4a3a5a', tip: '#a08ac8', density: 0.7 },
   graveyard: { base: '#3a3a32', tip: '#7a7a5a', density: 0.35 },
   hollow: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 },
+  // clump: only here and there, in tussocks
+  desert: { base: '#7d6a3c', tip: '#c8ac66', density: 0.6, clump: 0.74 },
+  temple: { base: '#7a6a40', tip: '#bca468', density: 0.5, clump: 0.8 },
 };
 
 // ---------- Setup ----------

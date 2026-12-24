@@ -681,12 +681,13 @@ function buildGrass() {
     if (!th) continue;
     const d = landD(x, z), n = landNoise(x * 0.9, z * 0.9), tr = LAND.trailNear(x, z), wall = d > 0 ? styleAt(x, z) : null;
     let a = th.density * clamp(0.7 + n * 0.75, 0, 1) * sstep(0.7, 2.0, tr + n * 0.5);
-    if (d < 0) a = Math.max(a, th.density * 0.9 * sstep(1.6, 0.3, -d)); // long at the foot of the walls
+    if (th.clump) a = th.density * sstep(th.clump, th.clump + 0.3, 0.5 + 0.5 * landNoise(x * 1.5 + 9, z * 1.5) + 0.22 * landNoise(x * 0.12, z * 0.12 + 5)) * sstep(0.7, 2.0, tr);
+    else if (d < 0) a = Math.max(a, th.density * 0.9 * sstep(1.6, 0.3, -d)); // long at the foot of the walls
     if (wall) a *= 1 - wall.rock * sstep(0, 0.6, d);
     if (waterDepthAt(x * PX, z * PX) > 0 || caveDist(x, z) < 0.8) a = 0;
     c.set(th.tip).lerp(t.set(th.base), 0.3 + 0.25 * n).offsetHSL(n * 0.025, -0.05, n * 0.05);
     const dry = clamp(0.5 + 0.9 * landNoise(x * 0.13 + 40, z * 0.13), 0, 1) * 0.35; // drier patches in the meadow
-    px[k * 4] = c.r * 116 * (1 + dry); px[k * 4 + 1] = c.g * 158; px[k * 4 + 2] = c.b * 134 * (1 - dry * 0.4); px[k * 4 + 3] = clamp(a, 0, 1) * 255;
+    px[k * 4] = c.r * (th.clump ? 150 : 116) * (1 + dry); px[k * 4 + 1] = c.g * (th.clump ? 146 : 158); px[k * 4 + 2] = c.b * 134 * (1 - dry * 0.4); px[k * 4 + 3] = clamp(a, 0, 1) * 255;
   }
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i, st = Math.hypot(hy[k + 1] - hy[k - 1], hy[k + N] - hy[k - N]) / (2 * S); if (st > 0.4) px[k * 4 + 3] *= 1 - 0.95 * sstep(0.4, 0.8, st); } // thin on steep ground
   for (const z of G.zones) for (const o of z.colliders) { // none under scenery
