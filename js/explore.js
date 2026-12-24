@@ -539,7 +539,9 @@ function makePlaceModel(q) {
       for (let i = 0; i < a.count; i++) { const x = a.getX(i), v = a.getY(i) / 0.14, w = x / 1.6; a.setY(i, a.getY(i) * (1 - 0.22 * w)); if (w > 0.6) a.setX(i, x - (1 - Math.abs(v)) * 0.4 * (w - 0.6) / 0.4 + 0.05 * Math.sin(v * 9) * (w - 0.6)); tmpColor.set(w < 0.04 || Math.abs(v) > 0.95 ? '#3a1214' : '#6b1f22').multiplyScalar(1 - 0.18 * w); c.push(tmpColor.r, tmpColor.g, tmpColor.b); }
       p.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return p; }), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 })); f.position.set(0.36, 2.6, 0); f.castShadow = true; g.add(f); g.userData.flag = f;
   } else {
-    decor('campfire', 0, 0, 1.1); decor('tent', -1.9, -1.4, 1, 0.9);
+    const c = decor('campfire', 0, 0, 1.1); for (const o of [...c.children]) if (o.material.isMeshBasicMaterial) o.removeFromParent(); // its two paper cones; the flames come in buildPlaces
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, m = mesh(geo('gf-stone', () => lumpy(0.16, 0.18, 5, 1)), dark, Math.cos(a) * 0.62, 0.05, Math.sin(a) * 0.62, g); m.rotation.y = a * 3; }
+    decor('tent', -1.9, -1.4, 1, 0.9);
     const log = mesh(cyl(0.16, 0.18, 1.5, 8), mat('#5a4434', { tex: 'bark', rough: 0.95 }), 1.2, 0.16, 0.5, g); log.rotation.set(Math.PI / 2, 0, 0.4);
     g.userData.fire = glow('#ff9a3a', 3.2, 0, 0.7, 0, g, 0.55);
   }
@@ -551,6 +553,7 @@ function buildPlaces() {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]); m.traverse(o => { if (o.isMesh && o.material && !o.material.length) patchOccluder(o.material); });
+    if (u.fire) { const f = u.flames = blFlames(4, true), M = new THREE.Matrix4(), x = q.x / PX, z = q.y / PX, y = hillAt(x, z) + 0.1; f.material.uniforms.time = SC_TIME; [[0, 0, 0.9, 1.25], [0.16, 0.1, 0.6, 0.8], [-0.17, 0.05, 0.62, 0.9], [0.03, -0.17, 0.62, 0.7]].forEach(([a, b, w, h], i) => f.setMatrixAt(i, M.makeScale(w, h, 1 + i * 1.7 + x % 5).setPosition(x + a, y, z + b))); R.world.add(f); }
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }
@@ -558,7 +561,7 @@ function syncPlaces() {
   const t = G.time, px = G.player.x, py = G.player.y;
   for (const { q, m } of R.placeViews || []) {
     const near = dist(q.x, q.y, px, py) < 3000 * gfxLevel().far, u = m.userData, found = G.prog.found[q.id];
-    m.visible = near;
+    m.visible = near; if (u.flames) u.flames.visible = near;
     if (!near) continue;
     if (u.mark) u.mark.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
     if (u.light) u.light.scale.setScalar((found ? 0.55 : 1) * (q.kind === 'shrine' ? 1.9 : 0.9) * (1 + Math.sin(t * 2.1) * 0.08));
