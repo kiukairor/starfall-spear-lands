@@ -270,6 +270,7 @@ function leave11() {
 // What should sound now, or null if the rest of the game may choose.
 function wanted11() {
   if (S11.scene) return S11.scene;
+  if (G.running && !G.title && G.planet && G.planet.id === 'earth' && typeof wanted13 === 'function') return wanted13(); // js/score13.js
   if (!G.running || G.title || !G.planet || G.flight || G.prologue || G.hush || SCORE.cue || G.kart) return null;
   if (G.enemies.some(e => e.storyBoss && !e.dead) || G.bossDoneT > 0 || SCORE.won) return null;
   const done = id => typeof chapterHas === 'function' && chapterHas(id);
@@ -289,7 +290,7 @@ function score11(dt, E, P) {
   if (key === 'waltz') {
     if (S11.look) { if (mine) { S11.turn++; S11.at = Math.max(0, E.beatAt(P, now)); if (S11.look === 'sag') { E.droop(P, S11.sag); } else E.stop(P, 0.05); } return true; }
   }
-  const mask = key === 'five' ? S11.five : null, held = SCORE.held, ask = key === 'waltz' ? S11.turn : 0; // at the ball one more part of the orchestra that is not there comes in after every stop
+  const mask = key === 'five' ? S11.five : null, held = SCORE.held, ask = key === 'waltz' ? S11.turn : typeof ask13 === 'function' ? ask13(key) : 0; // at the ball one more part of the orchestra that is not there comes in after every stop
   if (S11.film && !G.paused && (S11.film.idle += dt) > 2) S11.film = null; // the film is over: the rest at its own speed
   const F = S11.film; if (F && G.paused && now - F.c > 0.3) { if (mine) E.stop(P, 1.2); return true; }
   if (F && mine && now - F.c < 0.5 && Math.abs(E.follow(P, F.t + (now - F.c) * F.rate, F.rate)) > 6) { E.stop(P, 1); return true; } // too far apart: it begins again where the picture is

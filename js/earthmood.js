@@ -28,6 +28,7 @@ const PIECE_LINE = [null, 'E067', 'E068', 'E069', 'E070', 'E071', 'E072'];
 // A pool is silent for a minute after it has spoken, and no line comes back within twelve minutes. Lines that are only true for a moment wait for it.
 const POOL_ALSO = { splash: 'splashed', blocked: 'driver' };
 const SAY_POOL = 60, SAY_LINE = 720, SAY_GAP = 9;
+const PIANO = { x: 404.7, y: 5, z: 458.5, far: 45, pupil: [336, 447] }; // the house where somebody teaches the piano; the pupil's went with the next town
 const LINE_FITS = { E043: () => G.rain && G.rain.k > 0.45, E044: at => earthLitAt(at.x, at.z), E045: () => (earthProg().taken || []).length > 1, E046: () => !!earthProg().done.e_bell, E047: () => Object.keys(earthProg().done).length > 0, E042: at => !at.who || at.who.still > 0 || Math.random() < 0.3 };
 const earthLitAt = (x, z) => { const L = earthProg().lit; for (const b of EC.blocks || []) if (L[b.id] && b.pts.some(q => Math.abs(q[0] - x) < 34 && Math.abs(q[1] - z) < 34)) return true; return false; };
 function poolHere(p) { return dawnK() > 0.5 ? 'morning' : ['sour', 'thawing', 'civil'][moodBand(p)]; }

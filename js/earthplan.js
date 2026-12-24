@@ -61,7 +61,9 @@ const EARTH_BRIDGES = [
 ];
 // Buildings of their own (js/earthcity.js builds them): [id, x, z, half width, half depth, turn]
 const EARTH_SOLIDS = [
-  ['station', 575, 336, 46, 34, 0], ['tower', 556.4, 374.6, 3.1, 4.8, 0], ['tower2', 571.6, 374.6, 3.1, 4.8, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 612, 574, 37, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 5, 5, 0], ['customs', 398, 832, 14, 7, 0.3],
+  ['station', 575, 336, 46, 34, 0], ['tower', 556.4, 374.6, 3.1, 4.8, 0], ['tower2', 571.6, 374.6, 3.1, 4.8, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 614, 574, 39, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 5, 5, 0], ['customs', 398, 832, 14, 7, 0.3],
+  ['fountain', 528, 424, 1.35, 1.35, 0], ['column_a', 512, 399, 0.62, 0.62, 0], ['column_b', 634, 549, 0.62, 0.62, 0], ['column_c', 420, 455, 0.62, 0.62, 0],
+  ['hung_1', 871.2, 437.4, 1.55, 1.9, -0.053], ['hung_2', 886.1, 436.6, 1.55, 1.9, -0.053], ['hung_3', 873.9, 487.3, 1.55, 1.9, -0.053], ['hung_4', 888.8, 486.5, 1.55, 1.9, -0.053], ['leaf_1', 636.7, 224.5, 2.6, 2.6, 0.71], ['leaf_2', 647.3, 212.2, 2.6, 2.6, 0.71], ['arch_1', 346.5, 99.1, 3.6, 2.9, -0.343], ['arch_2', 341.5, 84.9, 3.6, 2.9, -0.343], // small ones: js/earththings.js
 ];
 // Roofs to walk on: [id, x, z, half length, half width, turn, height]. Nobody ever stands inside the footprint of a house, so a roof is simply more land, only high up:
 // walking, cameras, people and saves need nothing else. At most ten (js/world.js hands them to every shader in the place of its round hills).
@@ -151,7 +153,7 @@ function earthHeights() {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = i * EARTH.HS, z = j * EARTH.HS; let y = w[m] + w[m + 1] * x / 100 + w[m + 2] * z / 100; for (let k = 0; k < m; k++) y += w[k] * U(x - P[k][0], z - P[k][1]);
     for (const f of EARTH_FLATS) { const q = earthBox(x, z, f[0], f[1], f[2], f[3], 2, 0); y += (f[4] - y) * (1 - sstep(0, f[5], q)); }
-    h[j * n + i] = clamp(y, 0.9, 40);
+    h[j * n + i] = clamp(y, 0.9, 40) + earthHump(x, z);
   }
   return (EARTH.hgt = h);
 }
@@ -160,6 +162,9 @@ function earthY(x, z) {
   const n = EARTH.HN, u = clamp(x / EARTH.HS, 0, n - 1.001), v = clamp(z / EARTH.HS, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i, h = EARTH.hgt;
   return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + n] - h[k]) * b : h[k + n + 1] + (h[k + n] - h[k + n + 1]) * (1 - a) + (h[k + 1] - h[k + n + 1]) * (1 - b);
 }
+// Bridges of the lagoon rise over the water: [from x, z, to x, z, how high]. Wide enough for the points of the ground beside them (4 m).
+const EARTH_HUMPS = [[446, 806, 500, 852, 5.4], [444, 742.4, 460, 744.3, 1.4], [509.5, 763.8, 530.2, 766.1, 1.4], [398.4, 774.6, 415.2, 776.3, 1.4], [342.5, 788, 355, 785, 1.4], [562, 871.4, 576.5, 868.4, 1.4], [458.7, 888.3, 473.3, 891.7, 1.4], [516.8, 781.6, 533, 777.7, 1.4], [407.5, 804, 420.5, 802, 1.4]];
+function earthHump(x, z) { let h = 0; for (const [ax, az, bx, bz, H] of EARTH_HUMPS) { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = ((x - ax) * dx + (z - az) * dz) / l2; if (t <= 0 || t >= 1) continue; const d = Math.abs((x - ax) * dz - (z - az) * dx) / Math.sqrt(l2); if (d < (H > 3 ? 11 : 7)) h = Math.max(h, H * Math.sin(t * Math.PI) ** (H > 3 ? 1.3 : 2)); } return h; }
 // What one stands on: a roof, or the ground.
 function earthHigh(x, z) { for (const s of EARTH_ROOFS) { const dx = x - s[1], dz = z - s[2]; if (Math.abs(dx) + Math.abs(dz) > 36) continue; const c = Math.cos(s[5]), n = Math.sin(s[5]); if (Math.abs(dx * c + dz * n) < s[3] && Math.abs(dz * c - dx * n) < s[4]) return s[6]; } return earthY(x, z); }
 function earthRoofs() { EARTH_ROOFS.forEach((s, i) => HILL.set([s[1], s[2], s[3], s[4], Math.cos(s[5]), Math.sin(s[5]), s[6], 0], i * 8)); }

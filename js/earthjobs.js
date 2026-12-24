@@ -55,10 +55,11 @@ class HerdRules {
   // the light: where it is, how fast it goes
   step(dt, lx, lz, o = {}) {
     const ev = this.ev; ev.length = 0; this.t += dt; const T = this.trail, L = T[T.length - 1], d = Math.hypot(lx - L[0], lz - L[1]); if (d > 0.35) { this.len += d; T.push([lx, lz, this.len]); if (T.length > 900) T.splice(1, 200); }
-    const v = o.v ?? 0; this.run = v > 4.9 ? this.run + dt : Math.max(0, this.run - dt); const lead = this.cows[0], near = Math.hypot(lx - lead.x, lz - lead.z); if (this.run > 1.1 && near < 12) { this.run = -5; ev.push('run'); this.scatter(3, o.green); }
+    const v = o.v ?? 0; this.run = this.run < 0 ? this.run + dt : o.dash ? 9 : v > 4.9 ? this.run + dt : Math.max(0, this.run - dt); const lead = this.cows[0], near = Math.hypot(lx - lead.x, lz - lead.z); if (this.run > 1.1 && near < 12) { this.run = -6; ev.push('run'); this.scatter(3, o.green); }
     if (o.horn && this.t > (this.hornT || 0)) { this.hornT = this.t + 9; ev.push('horn'); this.scatter(3, o.green); }
     { const q = this.at(this.head), e = Math.hypot(lx - q[0], lz - q[1]); if (this.len - this.head > HERD.close + 1 && e < (this.wait ? HERD.gap * 0.72 : (this.len - this.head) * 0.55)) { while (T.length > 1 && T[T.length - 1][2] > this.head) T.pop(); T.push([q[0], q[1], this.head], [lx, lz, this.head + e]); this.len = this.head + e; } } // you came back to fetch them: from here on it is the short way
-    const gap = this.len - this.head; let go = 0; this.stop = Math.max(0, this.stop - dt); if (this.stop <= 0) { if (this.wait ? gap < HERD.gap * 0.75 : gap < HERD.gap) { this.wait = false; go = clamp((gap - HERD.close) * 0.9, 0, 1) * HERD.pace; } else if (!this.wait) { this.wait = true; ev.push('wait'); } }
+    const gap = this.len - this.head; let go = 0; this.stop = Math.max(0, this.stop - dt); if (this.stop <= 0) { this.calm = v < 0.6 && near < 30 ? (this.calm || 0) + dt : 0; if (this.calm > 2.5 && gap > HERD.gap * 0.7) this.come = true; if (gap < HERD.gap * 0.7) this.come = false; if (this.come || (this.wait ? gap < HERD.gap * 0.75 : gap < HERD.gap)) { // stand still with the light and they come, however far you went ahead
+      this.wait = false; go = clamp((gap - HERD.close) * 0.9, 0, 1) * HERD.pace; } else if (!this.wait) { this.wait = true; ev.push('wait'); } }
     this.v += (go - this.v) * Math.min(1, dt * 1.6); this.head = Math.min(this.head + this.v * dt, this.len);
     for (const c of this.cows) {
       let tx, tz, most = this.v * 1.25 + 0.7; if (c.stray) { tx = c.gx; tz = c.gz; most = 1.5; c.eat -= dt; if (c.eat < 0 || Math.hypot(lx - c.x, lz - c.z) < 2.6) { c.stray = 0; ev.push('back'); } } else { const s = this.head - Math.floor(c.i / 2) * HERD.row, q = this.at(s); tx = q[0] - Math.sin(q[2]) * c.side; tz = q[1] + Math.cos(q[2]) * c.side; if (this.land(tx, tz) > -0.5) { tx = q[0]; tz = q[1]; } }
@@ -69,6 +70,8 @@ class HerdRules {
     return ev;
   }
 }
+// With the lantern in the hand and the herd behind one, one walks. Only a jump (SHIFT) frightens them.
+function herdPace(v) { const H = EJ.herd; if (!H || G.kart) return v; const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z); return Math.min(v, PX * (3 + clamp((d - 15) / 8, 0, 1) * 9)); }
 const cowGreen = c => { let x = c.x, z = c.z; for (let i = 0; i < 8; i++) { const d = crowdField(x, z), m = -0.75 - d; if (Math.abs(m) < 0.1) break; x += cwG[0] * m; z += cwG[1] * m; } return [x, z]; }; // a window box is on a wall
 const moo = (k, x, z) => { if (!AUDIO.ctx || !NATURE.out) return; const p = G.player, d = Math.hypot(x - p.x / PX, z - p.y / PX), v = 0.16 * k / (1 + d * 0.08), f = 92 + Math.random() * 26; voice('sawtooth', f, f * 0.82, 1.5 + Math.random() * 0.8, v * 0.6, 0, 0, 0.25); voice('triangle', f * 2, f * 1.6, 1.3, v * 0.5, 0.05, 0, 0.3); };
 const REFUGES = [[682, 632.6], [701.5, 640], [721, 647.4]];
@@ -78,8 +81,8 @@ Object.assign(jobs.e_cattle, {
   step(dt) {
     const H = EJ.herd; if (!H) return; const p = G.player, x = p.x / PX, z = p.y / PX, c = H.cows[0], honk = typeof WHEELS !== 'undefined' && WHEELS.honkAt ? G.time - WHEELS.honkAt.t < 0.4 && Math.hypot(WHEELS.honkAt.x - c.x, WHEELS.honkAt.z - c.z) < 22 : G.kart && G.honk && G.time - G.honk < 0.4;
     if (H.call) { H.call = false; if (!H.wait) moo(1, c.x, c.z); H.stop = 0; H.head = Math.max(H.head, H.len - HERD.gap * 0.7); } // X: she comes when you whistle
-    if (H.t < 0.1 && !H.said) { H.said = 1; remark(EW.E149); } const ev = H.step(dt, x, z, { v: Math.hypot(CROWD.hvx, CROWD.hvz), horn: honk, green: cowGreen });
-    for (const e of ev) { if (e === 'run') remark(EW.E152); if (e === 'horn') remark(EW.E154); if (e === 'stray' || e === 'wait' && Math.random() < 0.7) moo(1, c.x, c.z); }
+    if (H.t < 0.1 && !H.said) { H.said = 1; remark(EW.E149); } const ev = H.step(dt, x, z, { v: Math.hypot(CROWD.hvx, CROWD.hvz), horn: honk, dash: p.dashT > 0 && Math.hypot(c.x - x, c.z - z) < 7, green: cowGreen });
+    for (const e of ev) { if (e === 'run' && G.time > (H.ranT || 0)) { H.ranT = G.time + 45; remark(EW.E152); } if (e === 'horn') remark(EW.E154); if (e === 'stray' || e === 'wait' && Math.random() < 0.7) moo(1, c.x, c.z); }
     if (Math.random() < dt / 11) { const q = pick(H.cows); moo(0.7, q.x, q.z); }
     REFUGES.forEach((r, i) => { if (!H.seen[i] && Math.hypot(c.x - r[0], c.z - r[1]) < 4.2) { H.seen[i] = 1; if (i !== 2) { H.stop = 6; H.look = 6; if (i === 0) remark(EW.E153); } } }); H.look = Math.max(0, (H.look || 0) - dt);
     if (!H.seen.road && cityAt(x, z).ground === 'asphalt' && H.len > 160) { H.seen.road = 1; remark(EW.E155); }
@@ -117,7 +120,8 @@ class CageRules {
     const dx = b.x - me.x, dz = b.z - me.z, d = Math.hypot(dx, dz); if (power >= 0 && d < CAGE.reach && b.y < 1.3) { const s = 8 + power * 8.5; let a = me.a; const g = Math.atan2(-b.z * 0.9, CAGE.L - b.x), off = Math.atan2(Math.sin(g - a), Math.cos(g - a)); if (Math.abs(off) < 0.42) a += off * 0.55; this.hit('me', Math.cos(a) * s, 0.8 + power * 2.2, Math.sin(a) * s); ev.push('kick'); me.cd = 0.25; }
     else if (d < 0.62 && b.y < 0.9 && me.cd <= 0) { const v = Math.hypot(me.vx, me.vz), nx = d > 0.05 ? dx / d : Math.cos(me.a), nz = d > 0.05 ? dz / d : Math.sin(me.a); if (v > 0.6) { this.hit('me', me.vx * 1.12 + nx * 1.2, 0.2, me.vz * 1.12 + nz * 1.2); if ((this.tapT || 0) < this.t) { this.tapT = this.t + 0.3; ev.push('tap'); } } b.x = me.x + nx * 0.63; b.z = me.z + nz * 0.63; }
     if (I.dash) for (const q of this.men) if (q.team && q.spin <= 0 && Math.hypot(q.x - me.x, q.z - me.z) < 1.1) { q.spin = 0.9; ev.push('bump'); }
-    this.move(dt); this.ball(dt); if (this.idle > 8) { this.idle = 0; this.hit('wall', -b.x * 0.9, 3, -b.z * 0.9 + (Math.random() - 0.5) * 3); ev.push('wire'); }
+    this.move(dt); this.ball(dt); { const h = this.hub || (this.hub = { x: b.x, z: b.z, t: 0 }), wire = Math.abs(b.x) > CAGE.L - 0.9 || Math.abs(b.z) > CAGE.W - 0.9; if (Math.hypot(b.x - h.x, b.z - h.z) > 1.3) { h.x = b.x; h.z = b.z; h.t = 0; } else h.t += dt; if (h.t > (wire ? 2.2 : 6)) { h.t = 0; me.cd = 0.9; for (const q of this.men) q.cd = Math.max(q.cd, 0.7); const l = Math.hypot(b.x, b.z) || 1, q = 5 + Math.random() * 1.5; this.hit('wall', -b.x / l * q, 5.2, -b.z / l * q); ev.push('wire'); } } // a ball that several feet hold in one place springs back out of the wire, over them
+    if (this.idle > 8) { this.idle = 0; this.hit('wall', -b.x * 0.9, 3, -b.z * 0.9 + (Math.random() - 0.5) * 3); ev.push('wire'); }
     return ev;
   }
   ball(dt) {
@@ -132,7 +136,7 @@ class CageRules {
     for (const q of this.men) {
       q.cd -= dt; q.kick = Math.max(0, q.kick - dt); if (q.spin > 0) { q.spin -= dt; q.a += dt * 9; q.vx *= 0.9; q.vz *= 0.9; q.x += q.vx * dt; q.z += q.vz * dt; continue; } const s = q.team ? -1 : 1, slow = q.team ? this.level : 1; let tx = q.hx, tz = q.hz, sp = 2.2;
       if (!rest) {
-        if (q.role === 'keeper') { const far = late ? 3.1 : 8, t = b.vx * -s > 2 ? clamp((q.x - b.x) / (b.vx || 1), 0, 1) : 0, z = clamp(b.z + b.vz * t, -CAGE.half - 0.2, CAGE.half + 0.2); tx = -s * (L - 0.6); tz = z * (Math.abs(b.x + s * L) < 9 ? 0.92 : 0.4); sp = far * (q.team ? slow : 1.05); if (Math.hypot(b.x + s * L, b.z) < CAGE.area + 0.2 && Math.hypot(b.vx, b.vz) < 3.5) { tx = b.x; tz = b.z; sp = 4.4; } if (Math.hypot(b.x - q.x, b.z - q.z) < (late ? 0.68 : 1.25) && b.y < 2.4 && (q.cd <= 0 || !late)) { q.cd = 0.7; q.dive = 0.5; const a = (Math.random() - 0.5) * 1.6 + (q.z > 0 ? 0.5 : -0.5); this.hit(q, s * (7 + Math.random() * 3) * Math.cos(a), 1.6, 9 * Math.sin(a)); this.ev.push('save'); } }
+        if (q.role === 'keeper') { const tired = clamp((this.t - CAGE.secs - 25) / (q.team ? 70 : 130), 0, 0.85), far = late ? 3.1 * (1 - tired) : 8, t = b.vx * -s > 2 ? clamp((q.x - b.x) / (b.vx || 1), 0, 1) : 0, z = clamp(b.z + b.vz * t, -CAGE.half - 0.2, CAGE.half + 0.2); tx = -s * (L - 0.6); tz = z * (Math.abs(b.x + s * L) < 9 ? 0.92 : 0.4); sp = far * (q.team ? slow : 1.05); if (Math.hypot(b.x + s * L, b.z) < CAGE.area + 0.2 && Math.hypot(b.vx, b.vz) < 3.5) { tx = b.x; tz = b.z; sp = 4.4; } if (Math.hypot(b.x - q.x, b.z - q.z) < (late ? 0.68 * (1 - tired * 0.6) : 1.25) && b.y < 2.4 && (q.cd <= 0 || !late)) { q.cd = 0.7; q.dive = 0.5; const a = (Math.random() - 0.5) * 1.6 + (q.z > 0 ? 0.5 : -0.5); this.hit(q, s * (7 + Math.random() * 3) * Math.cos(a), 1.6, 9 * Math.sin(a)); this.ev.push('save'); } }
         else {
           const chase = near[q.team] && near[q.team].q === q && !(q.team === 0 && mine < near[0].d && mine < 3.2); if (chase) { const lead = clamp(Math.hypot(b.x - q.x, b.z - q.z) / 6, 0, 0.7); tx = b.x + b.vx * lead - s * 0.3; tz = b.z + b.vz * lead; sp = 4.5 * slow; }
           else { const shift = clamp(b.x * 0.55, -4.5, 4.5); tx = clamp(q.hx + shift + (q.role === 'front' ? s * 1.5 : 0), -L + 1.4, L - 1.4); tz = clamp(q.hz + b.z * 0.35 + Math.sin(this.t * 0.7 + q.hx * 3 + q.hz) * 0.9, -CAGE.W + 0.8, CAGE.W - 0.8); sp = 3.4 * slow; }

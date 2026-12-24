@@ -36,11 +36,11 @@ function earthMend(name, cold = false) {
   const parts = EARTH_MENDS[name]; if (!parts || !parts.length || !EC.root || EG.list.some(q => q.name === name)) return false; const g = earthGoldGeo(parts), fill = { value: new THREE.Vector2(cold ? 1e5 : 0, cold ? 0 : 1) }, o = new THREE.Mesh(g, earthGoldMat(fill)); o.renderOrder = 2; EC.root.add(o); const q = { name, parts, fill, len: g.userData.len, t: 0, cold, open: cold, o, spots: earthGoldSpots(parts) }; EG.list.push(q); if (!cold) q.steam = earthSteam(q); if (cold) earthGoldLand(parts); else sfx('tick', 0.8); return true;
 }
 function earthGoldBuild() { EG.list = []; LAND.d.set(earthPlan().d); // the land is kept between visits: begin with every crack open
-  const S = earthProg().seams; for (const k in S) if (S[k]) earthMend(k, true); }
+  const S = earthProg().seams, all = dawnK() > 0.5; for (const k in EARTH_MENDS) if (S[k] || all) earthMend(k, true); } // in the morning every one is gold
 function earthGoldStep(dt) {
   for (const q of EG.list) { if (q.cold) continue; q.t += dt; const f = q.fill.value, L = q.len + 30; f.x = Math.min(L, q.t * EG.run); const over = Math.max(0, q.t - L / EG.run); f.y = Math.exp(-over / 14); if (!q.open && f.x >= L) { q.open = true; earthGoldLand(q.parts); earthFences(EC.root); // nobody needs a fence there any more
-      } if (over > 80) { q.cold = true; f.set(1e5, 0); q.spots.forEach((p, i) => earthLight('gold' + i, null)); EC.root.remove(q.steam); q.steam.geometry.dispose(); q.steam.material.dispose(); continue; }
-    q.spots.forEach((p, i) => { const b = f.x - p[2], k = b < 0 ? 0 : f.y * (0.34 + 0.66 * Math.exp(-b * 0.05)); if (k > 0.02) earthLight('gold' + i, p[0], p[1], p[3], 30, [9.5 * k, 3.4 * k, 0.75 * k]); else earthLight('gold' + i, null); }); // it lights the walls and what stands in the windows
+      } if (over > 80) { q.cold = true; f.set(1e5, 0); q.spots.forEach((p, i) => earthLight('gold' + q.name + i, null)); EC.root.remove(q.steam); q.steam.geometry.dispose(); q.steam.material.dispose(); continue; }
+    q.spots.forEach((p, i) => { const b = f.x - p[2], k = b < 0 ? 0 : f.y * (0.34 + 0.66 * Math.exp(-b * 0.05)); if (k > 0.02) earthLight('gold' + q.name + i, p[0], p[1], p[3], 30, [9.5 * k, 3.4 * k, 0.75 * k]); else earthLight('gold' + q.name + i, null); }); // it lights the walls and what stands in the windows
   }
 }
 // Where rain meets the gold: steam, lit from below, thinning as it cools. One call.

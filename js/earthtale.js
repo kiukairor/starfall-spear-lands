@@ -39,6 +39,9 @@ function jobTalk(id) {
   if (earthJob === id) { if (j.talk) j.talk(); else remark(...j.again); return true; }
   const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
 }
+// Quiet help, never announced: 0 at the first try, 1 at the second, 2 from the third on. Not on the hardest level. A job that is lost, or left after half a minute, calls jobTried.
+const jobHelp = id => (challenge() === CHALLENGE.breaker ? 0 : Math.min(2, (earthProg().tries || {})[id] || 0));
+function jobTried(id) { const E = earthProg(), T = E.tries || (E.tries = {}); T[id] = (T[id] || 0) + 1; return jobHelp(id); }
 function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); goalSmall(); } // a job that is not built yet is over after a breath, so that the chapter can be played
 
 // ---------- The people with a name ----------
@@ -46,7 +49,7 @@ function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mo
 const FOLK_AT = (id, dx, dz, a) => () => { const q = earthPlaces()[id]; return { x: q.x + dx, z: q.z + dz, a }; };
 const jobFree = id => () => !(jobs[id] && jobs[id].free && earthJob === id && jobs[id].free());
 const EARTH_FOLK = {
-  colette: { at: () => { const s = shipPos(), d = earthStep() === 'e_dawn'; return d ? { x: s.x / PX + 3.4, z: s.y / PX + 1.2, a: -2 } : { x: s.x / PX + 5.4, z: s.y / PX + 3.6, a: -1.2 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
+  colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 558.2, z: 382.6, a: 0.25 } : { x: 558.2, z: 382.6, a: 0.7 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
     model: { figure: 'woman', skin: '#d0a488', shirt: '#6a6c60', pants: '#23262c', hair: 'bun', hairColor: '#8a857c', hat: 'brim', wear: ['coat', 'long', 'belt'], over: '#2b3340', trim: '#a88a3a', old: true, build: { limbs: 0.1, nose: 0.5, cheeks: -0.4, jaw: 0.5 } } },
   basile: { at: FOLK_AT('kiln', 1.3, 0.4, 0.4), job: 'e_plates', model: { figure: 'stout', skin: '#c08a6a', shirt: '#8a7c68', pants: '#3c342c', hair: 'bald', hairColor: '#9a948a', beard: 'long', wear: ['apron', 'vest'], over: '#5a4a3a', trim: '#7a5a3a', old: true, build: { belly: 1, nose: 0.9, brow: 0.8 } } },
   odile: { at: FOLK_AT('busstop', 1.2, 0.3, 0.6), job: 'e_bus', model: { figure: 'woman', skin: '#8a5a40', shirt: '#8a90a0', pants: '#22252c', hair: 'short', hairColor: '#4a4540', wear: ['jacket', 'tie', 'belt'], over: '#28364a', trim: '#8a8a90', build: { jaw: 0.6, limbs: 0.4 } } },
@@ -68,7 +71,7 @@ function seatFor(id, q) {
   else { mesh(box(0.44, 0.04, 0.42), wood, 0, 0.45, -0.02, g); for (const x of [-0.19, 0.19]) { for (const z of [-0.2, 0.16]) mesh(box(0.035, 0.45, 0.035), wood, x, 0.22, z, g); mesh(box(0.035, 0.5, 0.035), wood, x, 0.7, -0.21, g); } for (const y of [0.68, 0.88]) mesh(box(0.4, 0.07, 0.025), wood, 0, y, -0.21, g); }
   g.position.set(q.x, 0, q.z); g.rotation.y = q.a; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); R.world.add(g);
 }
-function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); animatePerson(m, 0, G.time, { speed: 0, idle: 'Sitting_Idle_Loop' }); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
+function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); sitDown(m, G.time); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
 for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => sitPose(m, dt, id === 'leonie' ? 60 : 8);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
@@ -126,7 +129,7 @@ function askSomebody() {
 // ---------- Every step of the rules ----------
 
 function stepEarthTale(dt) {
-  if (TALE.world !== R.world) { Object.assign(TALE, { world: R.world, t: 0, help: null, mock: null, running: false, step: '', tremT: 150 + Math.random() * 60, seamT: 0, upT: 0 }); fillJobs(); earthLampsLit(); earthMoodFill(); }
+  if (TALE.world !== R.world) { Object.assign(TALE, { world: R.world, t: 0, help: null, mock: null, running: false, step: '', tremT: 150 + Math.random() * 60, seamT: 0, upT: 0 }); fillJobs(); for (const id in earthProg().done) if (EARTH_JOBS[id] && EARTH_JOBS[id].place) streetLit(EARTH_JOBS[id].place); earthLampsLit(); earthMoodFill(); } // a save from before the lamps, or the Captain's list: what is done has its light
   TALE.t += dt; stepCrowd(dt); if (G.cine || G.dialogue || G.warping) return;
   const s = earthStep(); if (s !== TALE.step) { TALE.step = s; earthLampsLit(); if (s === 'e_dawn') dawnCall(); }
   if (TALE.mock) { if (earthJob !== TALE.mock.id) TALE.mock = null; else if ((TALE.mock.t -= dt) < 0) { const id = TALE.mock.id; TALE.mock = null; jobDone(id); } }

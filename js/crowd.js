@@ -25,11 +25,11 @@ function crowdHidden(x, z, far = 95) {
 
 // ---------- Who they are ----------
 
-const CROWD_COATS = ['#46484b', '#4b4640', '#5a5d61', '#665a4b', '#464a4c', '#6e604f', '#4c5156', '#746a5a', '#574543', '#4a514a', '#6c6f72', '#7a6248']; // wet wool: grey of every kind, and now and then somebody who once liked a colour
+const CROWD_COATS = ['#2a2b2e', '#38322b', '#2e3128', '#20262f', '#3d3a35', '#2f2822', '#26282a', '#453c31', '#2b3134', '#333329', '#1d1f22', '#40352a'], CROWD_RED = '#4a2422'; // coats for a wet night, and in a whole street one in red (artist 2)
 const CROWD_UMBRELLAS = ['#1e2024', '#22252a', '#1c2026', '#26272a', '#2a2c32', '#202124', '#4a1c20', '#1e3a32', '#232c40', '#574326'];
 function newWalker(x, z, more) {
   const id = CROWD.id++, r = i => earthRnd(id * 3.7 + i, i * 1.9);
-  return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.82 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, woman: r(11) < 0.5, thing: null }, more);
+  return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.82 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, coatHex: id % 37 === 11 ? CROWD_RED : undefined, woman: r(11) < 0.5, thing: null }, more);
 }
 // Over the open ground of a square somebody is always going somewhere, not along the wall but straight through the rain.
 function squareSpot() { const hx = CROWD.hx, hz = CROWD.hz, Q = EARTH_SQUARES.filter(s => Math.hypot(s[1] - hx, s[2] - hz) < 70 + Math.max(s[3], s[4])); if (!Q.length) return null; const s = Q[Math.floor(Math.random() * Q.length)], x = s[1] + (Math.random() * 2 - 1) * s[3], z = s[2] + (Math.random() * 2 - 1) * s[4], d = landD(x, z); return d < -5 && !crowdEdge(x, z) && Math.hypot(x - hx, z - hz) > 7 && earthY(x, z) < 36 ? [x, z] : null; }
@@ -46,13 +46,16 @@ function crowdSpawn(first) {
 // Somebody who stands where the story needs them: crowdPut({ x, z, a, mode: 'fixed', um, act }). They are among the first to get a body.
 function crowdPut(o) { const w = newWalker(o.x, o.z, Object.assign({ mode: 'fixed', um: -1, keep: true }, o)); CROWD.list.push(w); return w; }
 // Queues: people who have been waiting since twelve minutes past four. For a taxi, for a bus. They keep their place.
-const CROWD_QUEUES = [['taxi', 8, 0.35, 2.6], ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
+const CROWD_QUEUES = [[{ x: 555.4, z: 381.8 }, 8, Math.PI, 0.6], // for a taxi: along the front of the station, clear of the crossing
+  ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
 function crowdQueues() {
-  const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;
+  const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = q[0].x ? q[0] : P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;
     q.on = []; let a = q[2], best = -1; for (let i = 0; i < 12; i++) { const b = q[2] + i * TAU / 12; let n = 0; while (n < q[1] && landD(c.x + Math.cos(b) * (q[3] + n * 0.92), c.z + Math.sin(b) * (q[3] + n * 0.92)) < -0.7) n++; if (n > best) { best = n; a = b; } if (n === q[1]) break; }
     for (let n = 0; n < Math.min(best, Math.ceil(q[1] * (crowdSize()[0] > 100 ? 1 : 0.7))); n++) { const w = crowdPut({ x: c.x + Math.cos(a) * (q[3] + n * 0.92) + (n % 3 - 1) * 0.09, z: c.z + Math.sin(a) * (q[3] + n * 0.92) + (n % 2 - 0.5) * 0.12, keep: false, a: Math.atan2(-Math.cos(a), -Math.sin(a)) + (n % 3 - 1) * 0.12, L: -1 }); w.um = n % 4 === 3 ? -1 : n * 3 % 7; w.age = -1e9; w.queue = n; w.act2 = queueAct; q.on.push(w); } }
 }
-function queueAct(w, dt) { w.t -= dt; if (w.t > 0) return; w.t = 6 + (w.id * 7 % 11); w.up = !w.up; w.turn = w.up && !w.look ? (w.id % 2 ? 0.5 : -0.4) : 0; w.a0 = w.a0 ?? w.a; w.a = w.a0 + w.turn; }
+function queueAct(w, dt) { // now and then one turns half away, to the street or to the wall; nobody at the same time as the next
+  w.a0 = w.a0 ?? w.a; if ((w.t -= dt) <= 0) { w.nth = (w.nth || 0) + 1; const r = earthRnd(w.id * 1.3, w.nth * 2.1); w.t = 5 + r * 13; w.turn = w.nth % 2 ? (earthRnd(w.nth, w.id) < 0.5 ? 1 : -1) * (0.35 + r * 0.8) : 0; } if (!w.look || w.hd > 4) crowdTurn(w, w.a0 + (w.turn || 0), dt * 1.1);
+}
 function crowdDrop(f) { CROWD.list = CROWD.list.filter(w => { if (!f(w)) return true; w.gone = true; if (w.mate) { if (w.mate.mode === 'with') { w.mate.mode = 'walk'; w.mate.um = w.um; } w.mate.mate = null; } return false; }); }
 function crowdNear(x, z, r) { const L = []; for (const w of CROWD.list) { const dx = w.x - x, dz = w.z - z; if (dx * dx + dz * dz < r * r) L.push({ x: w.x, z: w.z, vx: Math.sin(w.a) * w.v, vz: Math.cos(w.a) * w.v, id: w.id, w }); } for (const q of CROWD.fixed) for (const c of q()) if (Math.hypot(c.x - x, c.z - z) < r) L.push(c); return L; }
 

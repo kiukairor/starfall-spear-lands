@@ -780,7 +780,7 @@ function updatePlayer(dt) {
   updateWater(p, zone, dt);
   speed *= 1 - (underWater() ? 0.42 : 0.55) * Math.min(1, p.depth / SWIM_DEPTH); if (DV.ride) speed = 0;
   if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
-  if (focusing()) speed *= 0.55;
+  if (focusing()) speed *= 0.55; if (typeof herdPace === 'function') speed = herdPace(speed); // js/earthjobs.js
   if (p.dotT > 0) { p.dotT -= dt; p.hp -= p.dotDps * dt; if (p.hp <= 0 && !G.modal) playerDied(); }
 
   p.dashCd -= dt;
