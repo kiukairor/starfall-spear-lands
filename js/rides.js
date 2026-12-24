@@ -1,0 +1,73 @@
+// What you sit in: the sail buggy of Kesh and the wind-up kart of Rattle, built here from simple shapes. (The kart from the shed is
+// makeCar in js/cars.js, the skiff js/skiff.js.) Forward is +z, metres. rideModel in js/kart.js is the one place that chooses.
+// userData: wheels and front (pivots that roll and steer), steer (the wheel in the driver's hands), seat, move(k, dt).
+
+function spokedWheel(r, wide, wood, iron) { // a wooden wheel with an iron tyre
+  const p = new THREE.Group(); mesh(geo(`tyre${r},${wide}`, () => new THREE.TorusGeometry(r - wide * 0.4, wide * 0.5, 8, 26).rotateY(Math.PI / 2)), iron, 0, 0, 0, p);
+  mesh(cyl(r * 0.17, r * 0.17, wide * 2.1, 10), iron, 0, 0, 0, p).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) mesh(box(wide * 0.5, r * 1.8, wide * 0.55), wood, 0, 0, 0, p).rotation.x = i * Math.PI / 4;
+  return packParts(p);
+}
+const SAIL_TEX = {};
+function sailTexture(own = true) { // sewn from strips, sun-bleached, with two bands of rust red
+  if (SAIL_TEX[own]) return SAIL_TEX[own]; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'), rnd = seededRandom(7);
+  x.fillStyle = own ? '#efdfba' : '#4a3a34'; x.fillRect(0, 0, 256, 512); for (let i = 0; i < 8; i++) { x.fillStyle = `rgba(${150 + rnd() * 60 | 0},${110 + rnd() * 50 | 0},60,${0.05 + rnd() * 0.09})`; x.fillRect(0, i * 64, 256, 64); }
+  x.fillStyle = own ? '#b8482a' : '#ff8a1a'; x.fillRect(0, 300, 256, 54); x.fillRect(0, 384, 256, 22); x.strokeStyle = 'rgba(80,50,20,0.55)'; x.lineWidth = 2; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(0, i * 64); x.lineTo(256, i * 64 + 4); x.stroke(); x.setLineDash([5, 6]); x.beginPath(); x.moveTo(0, i * 64 + 6); x.lineTo(256, i * 64 + 10); x.stroke(); x.setLineDash([]); }
+  x.fillStyle = own ? '#d8c090' : '#a85a2a'; x.fillRect(150, 150, 54, 46); if (!own) { x.fillRect(40, 210, 70, 60); x.fillRect(20, 440, 90, 50); } x.strokeRect(150, 150, 54, 46); // one patch
+  const t = SAIL_TEX[own] = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+// A triangle of cloth between a mast and a boom, a small net of points: belly, flutter and the crack when the wind takes it.
+function sailCloth(w, h, own = true) {
+  const X = 8, Y = 10, g = new THREE.BufferGeometry(), n = (X + 1) * (Y + 1), P = new Float32Array(n * 3), U = new Float32Array(n * 2), I = []; for (let j = 0; j <= Y; j++) for (let i = 0; i <= X; i++) { U.set([i / X * (1 - j / Y * 0.94), j / Y], (j * (X + 1) + i) * 2); if (i && j) { const a = j * (X + 1) + i; I.push(a - X - 2, a - X - 1, a, a - X - 2, a, a - 1); } }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: sailTexture(own), emissive: '#ffffff', emissiveMap: sailTexture(own), emissiveIntensity: 0.16, side: THREE.DoubleSide, roughness: 0.92 })); m.castShadow = true; m.frustumCulled = false;
+  m.userData.blow = (t, full, flap) => { for (let j = 0; j <= Y; j++) for (let i = 0; i <= X; i++) { const v = j / Y, u = i / X, half = 1 - v * 0.94, e = Math.sin(Math.PI * Math.min(1, u * 1.08)) * Math.sin(Math.PI * (0.12 + v * 0.8)), fl = Math.sin(t * 17 + u * 6 - v * 4) * 0.035 * flap * u + Math.sin(t * 29 + u * 9 + v * 7) * 0.016 * flap * u; P.set([(full * 0.42 * e + fl) * (0.6 + 0.4 * half), v * h, -u * w * half], (j * (X + 1) + i) * 3); } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); };
+  m.userData.blow(0, 1, 1); return m;
+}
+function makeSailBuggy(own = true) {
+  const g = new THREE.Group(), hull = new THREE.Group(), wood = scanMaterial('#a87848', 'planks', 1.1, { roughness: 0.85 }), dark = scanMaterial('#6a4426', 'planks', 0.8, { roughness: 0.9 }), bronze = metalMat('#c08a48', 0.38), iron = metalMat('#4c443c', 0.6), rope = mat('#c8ab78', { rough: 1 }), red = mat('#a83c24', { rough: 0.85 });
+  // A low hull like half a boat, pointed in front, wide behind.
+  const shell = geo('buggy-hull', () => { const q = new THREE.BoxGeometry(1.0, 0.3, 2.3, 6, 2, 12), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i), y = a.getY(i), f = clamp((z + 0.1) / 1.25, 0, 1), w = 1 - f * f * 0.78, up = f * f * 0.2 + Math.max(0, -z - 0.7) * 0.16; a.setX(i, a.getX(i) * w * (y < 0 ? 0.74 : 1)); a.setY(i, y + up); } q.computeVertexNormals(); return q; });
+  mesh(shell, wood, 0, 0.44, 0.1, hull); for (const s of [-1, 1]) { const r = mesh(geo('buggy-rail' + s, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.52, 0.66, -1.1], [0.53, 0.6, -0.4], [0.47, 0.62, 0.3], [0.28, 0.72, 0.9], [0.04, 0.82, 1.32]].map(q => new THREE.Vector3(q[0] * s, q[1], q[2]))), 18, 0.03, 7)), bronze, 0, 0, 0, hull); void r; }
+  mesh(sphere(0.07, 12, 8), bronze, 0, 0.83, 1.35, hull); mesh(box(0.56, 0.44, 0.09), dark, 0, 0.76, -0.42, hull).rotation.x = -0.16; mesh(box(0.52, 0.09, 0.46), red, 0, 0.55, -0.12, hull);
+  mesh(cyl(0.035, 0.035, 1.9, 8), iron, 0, 0.42, -0.72, hull).rotation.z = Math.PI / 2; for (const s of [-1, 1]) { mesh(cyl(0.03, 0.03, 0.62, 7), bronze, s * 0.55, 0.5, -0.72, hull).rotation.z = s * 1.25; } // the long axle behind: it slides, it does not tip
+  mesh(cyl(0.05, 0.065, 0.5, 9), bronze, 0, 0.6, 0.72, hull); // the foot of the mast
+  for (const [x, z, a] of [[-0.3, 0.72, 0.6], [0.3, 0.72, -0.6]]) mesh(cyl(0.012, 0.012, 2.2, 5), rope, x * 0.6, 1.7, z - 0.0, hull).rotation.z = a * 0.38;
+  for (let i = 0; i < 3; i++) mesh(geo('pot', () => new THREE.LatheGeometry([[0, 0], [0.09, 0.01], [0.14, 0.09], [0.13, 0.18], [0.07, 0.24], [0.085, 0.28]].map(q => new THREE.Vector2(...q)), 12)), mat('#b4683c', { rough: 0.9 }), 0.36 - i * 0.36, 0.6, -0.92, hull).userData.pot = i;
+  const pots = hull.children.filter(o => o.userData.pot !== undefined); pots.forEach(o => { hull.remove(o); g.add(o); });
+  // The basket on the right, for a frog with an umbrella.
+  const basket = new THREE.Group(); mesh(geo('basket', () => new THREE.CylinderGeometry(0.27, 0.2, 0.3, 14, 1, true)), scanMaterial('#b8925a', 'weave', 0.5, { side: THREE.DoubleSide, roughness: 0.95 }), 0, 0.15, 0, basket); mesh(geo('basket-rim', () => new THREE.TorusGeometry(0.27, 0.028, 7, 20).rotateX(Math.PI / 2)), rope, 0, 0.3, 0, basket); mesh(cyl(0.2, 0.2, 0.03, 12), rope, 0, 0.02, 0, basket); basket.position.set(-0.78, 0.5, -0.18); basket.userData.keep = true;
+  g.add(packParts(hull)); g.add(basket);
+  const col = kartWheel('#c08a48'); g.add(col);
+  // Three wheels: a small one in front, two tall ones behind.
+  const wheels = [], front = []; for (const [x, z, r] of [[0, 1.12, 0.3], [-0.98, -0.72, 0.42], [0.98, -0.72, 0.42]]) { const w = pivot(x, r, z, g); w.add(spokedWheel(r, 0.1, wood, iron)); wheels.push(w); if (!x) front.push(w); }
+  for (const s of [-1, 1]) mesh(box(0.035, 0.5, 0.05), bronze, s * 0.1, 0.5, 1.12, g).rotation.x = -0.2;
+  // Mast, boom and sail turn together; the wind is always from behind.
+  const rig = pivot(0, 0.8, 0.72, g); mesh(cyl(0.028, 0.045, 3.5, 9), wood, 0, 1.75, 0, rig); mesh(cyl(0.02, 0.03, 1.95, 8), wood, 0, 1.0, -0.95, rig).rotation.x = Math.PI / 2 - 0.05; mesh(sphere(0.05, 10, 8), bronze, 0, 3.52, 0, rig); const cloth = sailCloth(1.8, 2.35, own); cloth.position.set(0, 1.05, -0.03); rig.add(cloth);
+  rig.rotation.y = 0.85;
+  let t = 0, full = 0.8; g.userData = { wheels, front, steer: col.userData.turn, seat: { y: 0.06, z: -0.02 }, basket, rig, cloth, move(k, dt) { t += dt * (0.7 + 0.5 * Math.min(2, Math.abs(k.speed) / 400)); const side = k.st * 0.4 + (k.slide || 0) * 0.25; full += ((k.boostT > 0 ? 1.5 : 0.75 + 0.25 * clamp(k.speed / 360, -1, 1)) - full) * Math.min(1, dt * (k.boostT > 0 ? 16 : 3)); rig.rotation.y += (0.85 - side - rig.rotation.y) * Math.min(1, dt * 4); cloth.userData.blow(t, full, k.boostT > 0 ? 1.8 : 1); pots.forEach((o, i) => { o.visible = i < (k.stones ? k.stones.length : 3); }); } };
+  return g;
+}
+
+// A butterfly key, as every toy has one in its back. Turns about z; from behind it is the largest thing on a kart.
+function toyKey(size = 1, color = '#d8b048') {
+  const p = new THREE.Group(), m = metalMat(color, 0.3); for (const s of [-1, 1]) mesh(geo('toy-key', () => new THREE.TorusGeometry(0.17, 0.05, 9, 22)), m, s * 0.2, 0, 0, p).scale.set(1.12, 0.92, 1); mesh(cyl(0.055, 0.055, 0.16, 12), m, 0, 0, 0.04, p).rotation.x = Math.PI / 2;
+  const q = new THREE.Group(), s = packParts(p); s.position.z = -0.24; q.add(s); mesh(cyl(0.038, 0.038, 0.34, 10), metalMat('#8a8478', 0.35), 0, 0, -0.08, q).rotation.x = Math.PI / 2; q.scale.setScalar(size); return q;
+}
+// A tin kart from a toy box: round, bright, a little scratched, wooden wheels, and a key behind the seat.
+function makeToyKart(color, opts = {}) {
+  const g = new THREE.Group(), b = new THREE.Group(), tin = metalMat(color, 0.32), cream = mat('#f4e6c8', { rough: 0.5 }), dark = metalMat('#3a332e', 0.6), wood = scanMaterial('#d8a868', 'planks', 0.5, { roughness: 0.75 }), gold = metalMat('#d8b048', 0.3);
+  const body = geo('toy-body', () => { const q = new THREE.SphereGeometry(1, 26, 16), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const sq = v => Math.sign(v) * Math.pow(Math.abs(v), 0.72); x = sq(x) * 0.52; z = sq(z) * 1.18; y = y < 0 ? sq(y) * 0.14 : sq(y) * 0.27 * (z > 0.35 ? 1 : 0.9); if (y > 0.02 && z < 0.42 && z > -0.62 && Math.abs(x) < 0.4) y = 0.02; a.setXYZ(i, x, y, z); } q.computeVertexNormals(); return q; });
+  mesh(body, tin, 0, 0.42, 0.02, b); mesh(geo('toy-band', () => new THREE.TorusGeometry(1, 0.035, 7, 40).rotateX(Math.PI / 2).scale(0.55, 1.1, 1.21)), cream, 0, 0.4, 0.02, b);
+  mesh(box(0.56, 0.42, 0.1), tin, 0, 0.72, -0.46, b).rotation.x = -0.14; mesh(box(0.46, 0.08, 0.44), mat('#8a3a2c', { rough: 0.95 }), 0, 0.48, -0.16, b);
+  for (const s of [-1, 1]) { mesh(sphere(0.1, 14, 10), cream, s * 0.3, 0.56, 0.98, b); mesh(cyl(0.075, 0.075, 0.02, 14), neon('#ffe6a8'), s * 0.3, 0.57, 1.075, b).rotation.x = Math.PI / 2; for (const z of [-0.6, 0, 0.6]) mesh(sphere(0.022, 8, 6), gold, s * 0.53, 0.5, z, b); }
+  mesh(cyl(0.028, 0.028, 1.25, 8), dark, 0, 0.27, 0.72, b).rotation.z = Math.PI / 2; mesh(cyl(0.028, 0.028, 1.3, 8), dark, 0, 0.29, -0.68, b).rotation.z = Math.PI / 2; g.add(packParts(b));
+  const wheels = []; for (const [x, z, r] of [[-0.62, 0.72, 0.25], [0.62, 0.72, 0.25], [-0.65, -0.68, 0.29], [0.65, -0.68, 0.29]]) { const w = pivot(x, r, z, g), q = new THREE.Group(); mesh(cyl(r, r, 0.19, 22), wood, 0, 0, 0, q).rotation.z = Math.PI / 2; mesh(cyl(r * 0.62, r * 0.62, 0.21, 18), tin, 0, 0, 0, q).rotation.z = Math.PI / 2; mesh(cyl(r * 0.2, r * 0.2, 0.25, 10), gold, 0, 0, 0, q).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; for (const s of [-1, 1]) mesh(sphere(r * 0.13, 8, 6), cream, s * 0.1, Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42, q); } w.add(packParts(q)); wheels.push(w); }
+  const col = kartWheel('#d8b048'); g.add(col); const key = toyKey(opts.key || 1, opts.gold ? '#ffcf4a' : '#d8b048'); key.position.set(0, 0.82, -0.66); g.add(key);
+  g.userData = { wheels, front: wheels.slice(0, 2), steer: col.userData.turn, seat: { y: 0.04, z: -0.05 }, key, move(k, dt) { key.rotation.z -= dt * (1.5 + Math.abs(k.speed || 0) / 60); } };
+  return g;
+}
+
+// The horn: whatever has ears jumps. Hens scatter (js/hens.js); js/convoy.js and js/rattle.js ask G.honk.
+function scareHens(x, y) {
+  let n = 0; for (const h of HENS.list) { if (h.vote || h.still || h.walkway || h.vy !== undefined) continue; const dx = h.x - x / PX, dz = h.z - y / PX, d = Math.hypot(dx, dz); if (d > 9) continue; h.y = 0; h.vy = 2.2 + Math.random() * 1.8; h.kx = dx / (d || 1) * 3.2 + rand(-1, 1); h.kz = dz / (d || 1) * 3.2 + rand(-1, 1); h.walk = 0; if (n++ < 4) cluck(0.6, 1.2); }
+}

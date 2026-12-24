@@ -258,8 +258,6 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
-const KART_CAMERA = { pitch: 0.3, dist: 7.4 };
-
 // Camera follow: while you walk, the view slowly swings round to where you are heading. Pause menu setting.
 const FOLLOW_KEY = 'starfall.follow';
 let CAMERA_FOLLOW = localStorage.getItem(FOLLOW_KEY) !== 'off';
@@ -285,11 +283,12 @@ function updateCamera(dt) {
   if (CV.cam && onRoad()) { roadCamera(dt); return; } // js/convoy.js
   if (lookMode() || underWater()) { lookCamera(dt); return; }
   const p = G.player, c = R.cam;
-  const m = G.kart && c.mode !== 'top' ? KART_CAMERA : CAMERA_MODES[c.mode];
+  if (G.kart && c.mode !== 'top') { kartCamera(dt); return; } // js/kart.js
+  R.ride = null;
+  const m = CAMERA_MODES[c.mode];
   const low = c.mode === 'action' || !!G.kart;
-  // In behind view and while driving, the camera swings round behind the hero.
-  if (G.kart && c.mode !== 'top') c.yaw = lerpAngle(c.yaw, p.angle, 1 - Math.pow(0.02, dt));
-  else if (c.mode === 'action' && CAMERA_FOLLOW && dt > 0 && !input.dragging) {
+  // In behind view the camera swings round behind the hero.
+  if (c.mode === 'action' && CAMERA_FOLLOW && dt > 0 && !input.dragging) {
     const walking = held('w', 'arrowup') && p.atkT < 0;
     let d = ((p.angle - c.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
     const fight = G.combatT > 0 ? 0.35 : 1;
@@ -297,14 +296,6 @@ function updateCamera(dt) {
   }
   const look = tmpV.set(p.x / PX, c.mode === 'action' ? 1.65 : 1.0, p.y / PX);
   let dist = m.dist * c.zoom, pitch = m.pitch;
-  if (G.kart && c.mode !== 'top') {
-    // The faster you drive, the lower and closer the camera, looking further down the road; a boost throws it back.
-    const v = clamp(G.kart.speed / KART.maxSpeed, 0, 1.5), b = G.kart.boostT > 0 ? 1 : 0;
-    R.kartK = (R.kartK || 0) + (b - (R.kartK || 0)) * Math.min(1, (R.realDt || dt) * (b ? 7 : 2.5));
-    dist *= 1 - 0.2 * Math.min(1, v) + 0.12 * R.kartK; pitch -= 0.13 * Math.min(1, v);
-    look.x += Math.cos(p.angle) * 2.6 * v; look.z += Math.sin(p.angle) * 2.6 * v; look.y = 1.15;
-    if (v > 0.75 && dt > 0) R.shake = Math.max(R.shake, 1.2 + v * 1.4 + R.kartK * 3);
-  }
   if (c.mode === 'action' && !G.kart) {
     // Look a little ahead, lean towards the fight, and step back when something huge is near.
     look.x += Math.cos(c.yaw) * 1.3; look.z += Math.sin(c.yaw) * 1.3;
@@ -339,25 +330,28 @@ function updateCamera(dt) {
   if (!c.ready) { c.pos.copy(desired); c.look.copy(look); c.ready = true; }
   c.pos.lerp(desired, 1 - Math.pow(0.0008, dt));
   c.look.lerp(look, 1 - Math.pow(0.0004, dt));
+  // A small field-of-view kick while dashing makes it feel faster.
+  aimCamera(c, dt, CAMERA_FOV + (p.dashT > 0 ? 8 : 0) - (G.focusT > 0 ? 5 : 0), 10);
+}
+// The end of every such view: kicks and shakes on top, then look, then the width of the picture.
+function aimCamera(c, dt, fov, quick, lean = 0) {
   R.camera.position.copy(c.pos);
   const k = R.kick, rd = R.realDt || dt;
   const back = Math.pow(0.0006, rd);
   R.camera.position.x += k.x; R.camera.position.z += k.z;
   k.x *= back; k.z *= back;
-  let roll = 0;
+  let roll = lean;
   if (R.shake > 0) {
     const t = performance.now() / 1000, a = Math.min(1, R.shake / 22) ** 1.35;
     R.camera.position.x += wobble(t, 1) * a * 0.34;
     R.camera.position.y += wobble(t, 5) * a * 0.3;
-    roll = wobble(t, 9) * a * 0.028;
+    roll += wobble(t, 9) * a * 0.028;
     R.shake = Math.max(0, R.shake - rd * 26);
   }
   R.camera.lookAt(c.look);
   if (roll) R.camera.rotateZ(roll);
-  // A small field-of-view kick while dashing makes it feel faster.
-  const fov = CAMERA_FOV + (p.dashT > 0 ? 8 : 0) + (G.kart ? Math.max(0, G.kart.speed) / 34 : 0) - (G.focusT > 0 ? 5 : 0);
   if (Math.abs(R.camera.fov - fov) > 0.05) {
-    R.camera.fov += (fov - R.camera.fov) * Math.min(1, rd * 10);
+    R.camera.fov += (fov - R.camera.fov) * Math.min(1, rd * quick);
     R.camera.updateProjectionMatrix();
   }
 }
@@ -678,59 +672,15 @@ function syncRealHero(u, w, p) {
   syncHeroExtras(p);
 }
 
-// Seated pose and kart model while driving.
+// Seated pose and the model of the vehicle while driving: js/kart.js.
 function syncKart(u) {
-  const p = G.player, k = G.kart;
-  if (!k) {
+  if (!G.kart) {
     if (R.kart) R.kart.visible = false;
     if (R.heroLeans) { R.heroLeans = false; R.hero.rotation.set(0, R.hero.rotation.y, 0); }
     return;
   }
   R.heroLeans = true;
-  if (k.skiff) { syncSkiff(u); return; }
-  if (!R.kart) {
-    R.kart = makeCar(true);
-    R.kart.rotation.order = 'YXZ'; R.scene.add(R.kart);
-  }
-  R.kart.visible = true;
-  const bob = Math.sin(G.time * 18) * 0.015 * Math.min(1, Math.abs(k.speed) / 300);
-  R.kart.position.set(p.x / PX, bob, p.y / PX);
-  R.kart.rotation.y = Math.PI / 2 - k.heading;
-  R.hero.rotation.y = Math.PI / 2 - k.heading;
-  // It leans on its outer wheels, slides its tail out in a drift, squats when it accelerates.
-  const st = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0), ez = Math.min(1, R.dt * 9), v = clamp(k.speed / KART.maxSpeed, -1, 1.5), was = k.lv || 0;
-  k.steer = (k.steer || 0) + (st - (k.steer || 0)) * Math.min(1, R.dt * 8);
-  k.lean = (k.lean || 0) + (st * v * (k.drift > 0 ? 0.16 : 0.07) - (k.lean || 0)) * ez;
-  k.slip = (k.slip || 0) + ((k.drift > 0 ? st * 0.42 : st * v * 0.08) - (k.slip || 0)) * ez;
-  k.squat = (k.squat || 0) + (clamp((k.speed - was) / Math.max(R.dt, 0.005) / 9000, -0.09, 0.09) - (k.squat || 0)) * ez; k.lv = k.speed;
-  R.kart.rotation.z = k.lean; R.kart.rotation.x = -k.squat; R.kart.rotation.y -= k.slip; R.hero.rotation.y -= k.slip;
-  if (R.dt > 0 && Math.abs(v) > 0.45 && Math.random() < Math.abs(v)) for (const s of [-1, 1]) puff(p.x - Math.cos(k.heading) * 26 - Math.sin(k.heading) * 20 * s, p.y - Math.sin(k.heading) * 26 + Math.cos(k.heading) * 20 * s, (THEMES[(G.currentZone || G.zones[0]).theme] || {}).ground2 || '#a09070', 0.12);
-  if (R.dt > 0 && k.drift > 0) for (const s of [-1, 1]) sparks(p.x - Math.cos(k.heading) * 28 - Math.sin(k.heading) * 22 * s, p.y - Math.sin(k.heading) * 28 + Math.cos(k.heading) * 22 * s, k.drift > 1.4 ? '#ff8a2a' : k.drift > 0.7 ? '#7ad8ff' : '#fff0d0', 2, 0.1, -Math.cos(k.heading), -Math.sin(k.heading), 0.8);
-  for (const wh of R.kart.userData.wheels) wh.rotation.x = k.wheel;
-  for (const f of R.kart.userData.flames) { f.visible = k.boostT > 0; f.scale.setScalar(0.5 + Math.random() * 0.4); }
-  R.hero.position.y = 0.12 + bob;
-  R.hero.position.x -= Math.cos(k.heading) * 0.15;
-  R.hero.position.z -= Math.sin(k.heading) * 0.15;
-  if (u.kind === 'human') {
-    R.hero.rotation.copy(R.kart.rotation); R.kart.updateMatrixWorld(true); R.hero.position.set(0, KART_SEAT.y, KART_SEAT.z).applyMatrix4(R.kart.matrixWorld); // sits in it, leans with it
-    driveKart(R.hero, R.kart, k.steer, G.time);
-    R.weapon.visible = false;
-    if (R.weapon2) R.weapon2.visible = false;
-    R.hero.visible = true;
-    return;
-  }
-  u.legs[0].rotation.set(-1.5, 0, 0.12);
-  u.legs[1].rotation.set(-1.5, 0, -0.12);
-  u.knees[0].rotation.x = 1.3;
-  u.knees[1].rotation.x = 1.3;
-  u.arms[0].rotation.set(-1.0, 0, 0.15);
-  u.arms[1].rotation.set(-1.0, 0, -0.15);
-  u.elbows[0].rotation.x = -0.5;
-  u.elbows[1].rotation.x = -0.5;
-  u.body.position.y = 0;
-  R.weapon.visible = false;
-  if (R.weapon2) R.weapon2.visible = false;
-  R.hero.visible = true;
+  if (G.kart.skiff) syncSkiff(u); else syncRide(u);
 }
 
 // Shield bubble, comet light, ARIA.
@@ -1371,7 +1321,7 @@ function render3d(dt) {
   updateLand();
   updateLods();
   dimWorld(dt);
-  updateEffects(dt);
+  updateEffects(dt); viewRides(R.realDt && dt ? dt : 0);
   syncTells();
   updateFeelGfx(dt);
   updateGfx(dt);

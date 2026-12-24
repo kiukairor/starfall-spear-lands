@@ -101,7 +101,7 @@ function drawCrosshair(c) {
 const aimCanvas = document.getElementById('game');
 aimCanvas.addEventListener('mousedown', e => {
   if (e.button === 0 && G.running && !G.paused) {
-    AIM.fire = true;
+    AIM.fire = true; if (G.kart && G.running && !G.flight && !G.paused && !screenOpen() && !G.cine) throwStone(); // at the wheel a click is Space
     if (G.player) G.player.bufAtk = FEEL.buffer;
     AIM.lastMove = performance.now() / 1000;
   }

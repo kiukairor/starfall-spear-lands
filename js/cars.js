@@ -7,7 +7,7 @@ const CAR_MAX = 2, HEAD_ON = Math.cos(40 * Math.PI / 180);
 const carsHere = () => { const c = G.prog.cars || (G.prog.cars = {}); return c[G.planet.id] || (c[G.planet.id] = []); };
 const bumperKart = () => (G.prog.crashes || 0) >= 5; // Tobi has had enough
 // One place for the colour of every kart: made of bumper, pond green with a water lily, the paint of the prism race, or yours.
-function carPaint(own) { return bumperKart() ? '#f07a1c' : (G.prog.found || {}).lk_lily ? '#5f8f5a' : (typeof kartPaint === 'function' && kartPaint()) || (own && G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c'); }
+function carPaint(own) { return bumperKart() ? '#f07a1c' : (G.prog.found || {}).lk_lily ? '#5f8f5a' : G.prog.road && G.prog.road.wins ? '#6fc4e8' : (own && G.prog.avatar.accent && G.prog.avatar.accent !== 'none' ? G.prog.avatar.accent : '#c8402c'); }
 function makeCar(own) {
   const g = makeKartModel(carPaint(own));
   if (bumperKart()) { const b = mat('#17181b', { rough: 0.95 }); for (const [w, h, d, x, y, z] of [[1.32, 0.17, 0.16, 0, 0.3, 1.36], [1.3, 0.17, 0.16, 0, 0.34, -1.08], [0.13, 0.15, 1.5, 0.66, 0.34, 0.1], [0.13, 0.15, 1.5, -0.66, 0.34, 0.1]]) mesh(box(w, h, d), b, x, y, z, g); }
@@ -37,7 +37,7 @@ const spareHidden = c => c.spare && G.planet.id === 'pyra' && kilnChapter(); // 
 function stepCars(dt) {
   if (CARS.world !== R.world) layCars();
   const p = G.player, k = G.kart; CARS.thupT -= dt;
-  if (k) { if (k.t === Infinity && !k.skiff) G.prog.driving = { w: G.planet.id, x: p.x, y: p.y, h: k.heading }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 24) puff(p.x + Math.cos(k.heading) * 30, p.y + Math.sin(k.heading) * 30, Math.random() < 0.6 ? '#4a4a50' : '#8a8a90', 0.6); } return; }
+  if (k) { if (k.t === Infinity && k.kind === 'kart') G.prog.driving = { w: G.planet.id, x: p.x, y: p.y, h: k.heading }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 24) puff(p.x + Math.cos(k.heading) * 30, p.y + Math.sin(k.heading) * 30, Math.random() < 0.6 ? '#4a4a50' : '#8a8a90', 0.6); } return; }
   if (G.prog.driving) delete G.prog.driving;
   if (G.cine || G.dialogue || p.depth >= SWIM_DEPTH) return;
   let near = null, nd = 104; for (const c of CARS.list) { if (spareHidden(c)) continue; const d = dist(p.x, p.y, c.x, c.y); if (d < nd) { nd = d; near = c; } }
@@ -59,15 +59,21 @@ function parkCar() { // you get out: it stays
 
 // ---------- Hitting things ----------
 
-// Called by updateKart when something was in the way. (nx, ny) points away from it.
-function carHits(k, p, nx, ny, dt) {
-  const top = k.skiff ? SKIFF.max : KART.maxSpeed, v = Math.abs(k.speed) / top, dir = Math.sign(k.speed) || 1, square = -(Math.cos(k.heading) * nx + Math.sin(k.heading) * ny) * dir, first = !(k.touchT > 0); k.touchT = 0.22;
-  if (square > HEAD_ON && v > 0.85 && first && !k.skiff && !bumperKart() && dir > 0) { crashCar(nx, ny); return; }
-  if (square > HEAD_ON && v > 0.55 && first) { // a soft low knock, half the speed, and the engine coughs: that was the warning
-    k.speed *= 0.5; k.boostT = 0; k.cough = 2; shakeCamera(5); if (CARS.thupT <= 0) { CARS.thupT = 1.5; if (AUDIO.ctx && NATURE.out) { voice('sine', 92, 46, 0.2, 0.42, 0, 0, 0.004); hiss(0.1, 0.12, 'lowpass', 420, 120, 0, 0, 0.7); } } return;
+// Called by updateKart when something was in the way. (nx, ny) points away from it. A flat touch slides along it and is silent; the
+// nose turns with the wall. Straight into it: a soft low knock below 85 % of the top speed, the end of the car above.
+const FLAT_HIT = Math.sin(35 * Math.PI / 180);
+function carHits(k, p, nx, ny, dt, inp = DRIVE_IN) {
+  const top = (VEHICLES[k.kind] || VEHICLES.kart).top * PX, v = Math.abs(k.speed) / top, dir = Math.sign(k.speed) || 1, square = -(Math.cos(k.course) * nx + Math.sin(k.course) * ny) * dir, first = !(k.touchT > 0); k.touchT = 0.22;
+  if (square > HEAD_ON && v > 0.85 && first && !k.skiff && k.kind === 'kart' && !bumperKart() && dir > 0 && !(k.air > 0.4)) { crashCar(nx, ny); return; }
+  let t = Math.atan2(nx, -ny); if (Math.abs(angleOff(k.course + (dir < 0 ? Math.PI : 0), t)) > Math.PI / 2) t += Math.PI; if (dir < 0) t += Math.PI; // along the wall, the way you were going
+  if (square > HEAD_ON && v > 0.4 && first) { k.speed *= v > 0.55 ? 0.5 : 0.6; k.boostT = 0; if (v > 0.55) { k.cough = 2; softBump(k, 0.5 + 0.5 * v); } k.slide = 0; k.drift = 0; return; } // that was the warning
+  if (square > 0) {
+    const flat = square < FLAT_HIT ? 1 : clamp((0.95 - square) / (0.95 - FLAT_HIT), 0, 1), bend = Math.min(1, dt * 16 * flat); k.course += angleOff(k.course, t) * bend; k.heading += angleOff(k.heading, t) * Math.min(1, dt * 7 * flat);
+    if (first && v > 0.2) { k.speed *= 0.85; sparks(p.x - nx * 26, p.y - ny * 26, '#ffd9a0', 2, 0.35, -ny * dir, nx * dir, 1); } if (v > 0.2) k.scrapeT = 0.12;
+    if (square > HEAD_ON) k.speed *= Math.pow(0.04, dt); // pushing against a wall leads nowhere, quietly
+    // Whoever only holds W is turned along the wall after a moment, so nobody is ever stuck.
+    k.stuck += dt; if (k.stuck > 0.3 && square > 0.45 && inp.throttle > 0) { if (!k.turnTo || k.stuck < 0.4) k.turnTo = inp.steer || Math.sign(angleOff(k.heading, t)) || 1; const d = k.turnTo * dt * 2.8; k.heading += d; k.course += d; k.speed = Math.max(k.speed, 90); }
   }
-  if (first) { k.speed *= 0.85; sparks(p.x - nx * 26, p.y - ny * 26, '#ffd9a0', 2, 0.35, -ny * dir, nx * dir, 1); }
-  if (square > HEAD_ON) k.speed *= Math.pow(0.04, dt); // pushing against a wall leads nowhere, quietly
 }
 function crashCar(nx, ny) {
   const p = G.player, k = G.kart, x = p.x, y = p.y, n = (G.prog.crashes = (G.prog.crashes || 0) + 1); G.kart = null; delete G.prog.driving; if (R.kart) R.kart.visible = false;
