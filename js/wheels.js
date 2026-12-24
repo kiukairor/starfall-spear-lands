@@ -52,7 +52,7 @@ function standingPlan() {
   if (EARTH.standing) return EARTH.standing; const L = earthLanes(), out = [], P = Object.values(earthPlaces()); let id = 0;
   const runUp = (x, z) => { const a = leafA(x, z), b = Math.abs(leafB(x, z)); return a > -135 && a < 2 && b < 5.2 || a > 27 && a < 75 && b < 6.5; }; // the way to the raised bridge and where one comes down
   const narrow = []; for (const l of L.list) if (l.one && l.w < 5.6) narrow.push([l.pts[0], l.pts[1]], [l.pts[l.pts.length - 2], l.pts[l.pts.length - 1]]); // before a bridge one car wide nobody parks
-  const free = (x, z, h, W) => { if (NO_PARKING.some(q => x > q[0] && z > q[1] && x < q[2] && z < q[3]) || ironTouch(x, z, h, W) || runUp(x, z) || W.wid > 1 && narrow.some(q => Math.hypot(q[0] - x, q[1] - z) < 34)) return false; const c = Math.cos(h), s = Math.sin(h), e = W.len / 2 - W.wid / 2; if (W.wid > 1) for (const q of out) { const w = VEHICLES[q.k].road, a = Math.abs((q.x - x) * c + (q.z - z) * s), b = Math.abs(-(q.x - x) * s + (q.z - z) * c) - (W.wid + w.wid) / 2; if (a < (W.len + w.len) / 2 + 4 && b > 0.5 && b < 5.6 && w.wid > 1) return false; } // between two that face each other a van and a clumsy driver have room
+  const free = (x, z, h, W) => { if (NO_PARKING.some(q => x > q[0] && z > q[1] && x < q[2] && z < q[3]) || ironUnder(x, z, h, W) || runUp(x, z) || W.wid > 1 && narrow.some(q => Math.hypot(q[0] - x, q[1] - z) < 34)) return false; const c = Math.cos(h), s = Math.sin(h), e = W.len / 2 - W.wid / 2; if (W.wid > 1) for (const q of out) { const w = VEHICLES[q.k].road, a = Math.abs((q.x - x) * c + (q.z - z) * s), b = Math.abs(-(q.x - x) * s + (q.z - z) * c) - (W.wid + w.wid) / 2; if (a < (W.len + w.len) / 2 + 4 && b > 0.5 && b < 5.6 && w.wid > 1) return false; } // between two that face each other a van and a clumsy driver have room
      for (const a of [-e, 0, e]) if (landD(x + c * a, z + s * a) > -W.wid / 2 - 0.04) return false; for (const q of P) if (Math.hypot(q.x - x, q.z - z) < 5.5) return false; for (const n of L.nodes) if (Math.hypot(n.x - x, n.z - z) < n.r + 3.2) return false; for (const q of out) if (Math.hypot(q.x - x, q.z - z) < (W.len + VEHICLES[q.k].road.len) / 2 + 0.6) return false; return true; };
   const onLoop = new Set(); for (const l of trolleyLoop()) { onLoop.add(l.id); if (l.twin !== undefined) onLoop.add(l.twin); } // nobody parks in a narrow street the trolleybus has to get through
   for (const l of L.list) {
@@ -103,19 +103,20 @@ function stepSleeper(k, dt) { const n = k.nap; if (!n) return; n.t -= dt; if (n.
 
 const RB = { x: 0, y: 0, r: 0 }, bodyCircles = {};
 function circlesOf(kind) { if (bodyCircles[kind]) return bodyCircles[kind]; const W = VEHICLES[kind].road, r = W.wid / 2, e = Math.max(0, W.len / 2 - r), n = e < 0.05 ? 1 : Math.ceil(2 * e / (r * 1.5)) + 1, L = []; for (let i = 0; i < n; i++) L.push(n > 1 ? -e + 2 * e * i / (n - 1) : 0); return (bodyCircles[kind] = { r, L }); }
-// The iron posts round the square before the city hall (the list is made in js/earthhotel.js). Only what has the width of a car minds them: a moped and whoever walks go between two of them.
-// A body is a box here, with flat sides: along a row of posts it scrapes past, and only a post before the bumper stops it. Answers how far out, and which way, in IRON.x and .z (metres), or 0.
-const IRON = { of: null, cells: null, r: 0.085, x: 0, z: 0, a: 0 }, NO_POSTS = [];
-function ironNear(x, z) {
-  if (typeof earthPosts !== 'function') return NO_POSTS; const L = earthPosts(); if (IRON.of !== L) { IRON.of = L; IRON.cells = new Map(); for (const q of L) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = (Math.floor(q[0] / 4) + i) * 4096 + Math.floor(q[1] / 4) + j; if (IRON.cells.has(k)) IRON.cells.get(k).push(q); else IRON.cells.set(k, [q]); } }
-  return IRON.cells.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)) || NO_POSTS; // everything within eight metres of here
+// The iron posts round the square before the city hall (the list is made in js/earthhotel.js). They stand 1.4 m apart: a moped and whoever walks go between two of them. For anything wider
+// two neighbours are one low wall, so that a car scrapes along a row and does not catch on every single post.
+const IRON = { of: null, cells: null, r: 0.085, x: 0, z: 0, gap: 1.2 }, NO_POSTS = [];
+function ironNear(x, z) { // [ax, az, bx, bz] from post to post, and every post alone, within four metres of here
+  if (typeof earthPosts !== 'function') return NO_POSTS; const L = earthPosts(); if (IRON.of !== L) { IRON.of = L; IRON.cells = new Map(); const put = q => { const i0 = Math.floor(q[0] / 4), j0 = Math.floor(q[1] / 4); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = (i0 + i) * 4096 + j0 + j; if (IRON.cells.has(k)) IRON.cells.get(k).push(q); else IRON.cells.set(k, [q]); } };
+    L.forEach((q, n) => { put([q[0], q[1], q[0], q[1]]); for (let m = n + 1; m < L.length; m++) if (Math.abs(L[m][0] - q[0]) < 1.6 && Math.hypot(L[m][0] - q[0], L[m][1] - q[1]) < 1.6) put([q[0], q[1], L[m][0], L[m][1]]); }); }
+  return IRON.cells.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)) || NO_POSTS;
 }
-function ironTouch(x, z, h, W) {
-  const L = ironNear(x, z); if (!L.length) return 0; const c = Math.cos(h), s = Math.sin(h), A = W.len / 2 + IRON.r, B = W.wid / 2 + IRON.r, soft = Math.min(0.5, W.wid * 0.3); let far = 0;
-  for (const q of L) { const X = q[0] - x, Z = q[1] - z, a = X * c + Z * s, b = Z * c - X * s, pa = A - Math.abs(a), pb = B - Math.abs(b); if (pa <= 0 || pb <= 0) continue; const side = pb < soft || pb < pa && pa > 0.7, d = Math.min(side ? pb : pa, side ? 0.1 : 0.3); if (d <= far) continue;
-    far = d; IRON.a = a; if (side) { const e = b > 0 ? -d : d; IRON.x = -s * e; IRON.z = c * e; } else { const e = a > 0 ? -d : d; IRON.x = c * e; IRON.z = s * e; } }
-  return far;
+// How far a round piece of a body (metres) has to go to be clear of the nearest of them: IRON.x and .z, or false.
+function ironTouch(x, z, r) {
+  let far = 0; for (const q of ironNear(x, z)) { const ux = q[2] - q[0], uz = q[3] - q[1], l = ux * ux + uz * uz; if (l > 0 && r * 2 < IRON.gap) continue; const t = l > 0 ? clamp(((x - q[0]) * ux + (z - q[1]) * uz) / l, 0, 1) : 0, X = x - q[0] - ux * t, Z = z - q[1] - uz * t, d = Math.hypot(X, Z), m = r + IRON.r; if (d < m && d > 0.001 && m - d > far) { far = m - d; IRON.x = X / d * far; IRON.z = Z / d * far; } }
+  return far > 0;
 }
+const ironUnder = (x, z, h, W) => { const e = Math.max(0, W.len / 2 - W.wid / 2); for (const a of [-1, -0.5, 0, 0.5, 1]) if (ironTouch(x + Math.cos(h) * a * e, z + Math.sin(h) * a * e, W.wid / 2)) return true; return false; };
 // Pushes a long body out of walls, posts, standing cars and moving ones: at every place along its side, so a bus can catch its tail. Answers { nx, ny, far, what, other } or null.
 const TOUCH = { nx: 0, ny: 0, far: 0, turn: 0, car: null, other: null, iron: false, ov: 0 };
 function touchBody(at, heading, kind, me, keep = keepOnLand) {
@@ -125,10 +126,10 @@ function touchBody(at, heading, kind, me, keep = keepOnLand) {
     for (const a of L) {
       const e = RB; e.x = at.x + c * a * PX; e.y = at.y + s * a * PX; e.r = R0; const x0 = e.x, y0 = e.y; keep(e, R0);
       const cx = Math.floor(e.x / COLLIDE_CELL), cy = Math.floor(e.y / COLLIDE_CELL); if (!high) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of colliderGrid.get(`${cx + i},${cy + j}`) || []) { if (hull) break; const X = e.x - q.x, Y = e.y - q.y, d = Math.hypot(X, Y), m = q.r + R0; if (d < m && d > 0.001) { e.x = q.x + X / d * m; e.y = q.y + Y / d * m; if (q.car) T.car = q.car; } }
+      if (!high && !hull && !(me && me.hall) && ironTouch(e.x / PX, e.y / PX, r)) { e.x += IRON.x * PX; e.y += IRON.z * PX; T.iron = true; }
       for (const o of hull ? boatsNear(at) : WHEELS.bodies) { if (high || o === me || Math.abs(o.x - at.x / PX) > 14 || Math.abs(o.z - at.y / PX) > 14) continue; const O = circlesOf(o.kind), oc = Math.cos(o.h), os = Math.sin(o.h); for (const b of O.L) { const X = e.x - (o.x + oc * b) * PX, Y = e.y - (o.z + os * b) * PX, d = Math.hypot(X, Y), m = O.r * PX + R0; if (d < m && d > 0.001) { e.x += X / d * (m - d); e.y += Y / d * (m - d); T.other = o; } } }
       const ex = e.x - x0, ey = e.y - y0; if (ex * ex + ey * ey < 1e-4) continue; any = true; at.x += ex; at.y += ey; dx += ex; dy += ey; turn += a * (c * ey - s * ex) / PX;
     }
-    if (!high && !hull && !(me && me.hall) && ironTouch(at.x / PX, at.y / PX, heading, VEHICLES[kind].road)) { const ex = IRON.x * PX, ey = IRON.z * PX; any = T.iron = true; at.x += ex; at.y += ey; dx += ex; dy += ey; turn += IRON.a * (c * ey - s * ex) / PX; }
     if (!any) break;
   }
   const far = Math.hypot(dx, dy); if (far < 0.02) return null; T.nx = dx / far; T.ny = dy / far; T.far = far; T.turn = turn; return T;
