@@ -23,3 +23,9 @@ function fingersUnder(H, k, thumb, under, gap = 0.006) {
   for (const q of 'imrq') for (let a = 34; a > -34; a -= 3) { A[q][0] = a; A[q][1] = clamp(10 + a * 0.45, 3, 24); A[q][2] = clamp(5 + a * 0.25, 2, 12); H.pose(k, A); H[k].updateWorldMatrix(false, true); if (under(H.tip(k, q, v)) > gap && under(H.bones[q + '2_' + k].getWorldPosition(v)) > gap && under(H.bones[q + '1_' + k].getWorldPosition(v)) > gap * 0.7) break; }
   return A;
 }
+// Upper and lower arm, so that the wrist arrives at p and the elbow points to where pole says (world).
+const fhS = new THREE.Vector3(), fhE = new THREE.Vector3(), fhW = new THREE.Vector3(), fhD = new THREE.Vector3(), fhK = new THREE.Vector3();
+function reachArm(fore, wrist, p, pole) {
+  fore.parent.getWorldPosition(fhS); fore.getWorldPosition(fhE); wrist.getWorldPosition(fhW); const a = fhS.distanceTo(fhE), b = fhE.distanceTo(fhW), D = clamp(fhD.copy(p).sub(fhS).length(), Math.abs(a - b) + 0.01, (a + b) * 0.995); fhD.normalize();
+  const x = (a * a - b * b + D * D) / (2 * D), h = Math.sqrt(Math.max(0, a * a - x * x)); fhK.copy(pole).addScaledVector(fhD, -pole.dot(fhD)).normalize().multiplyScalar(h).addScaledVector(fhD, x).add(fhS); swingBone(fore.parent, fore, fhK, 1); swingBone(fore, wrist, p, 1);
+}
