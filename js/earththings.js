@@ -9,12 +9,19 @@ function earthThing(name, x, y, z, a, sx = 1) { return { name, x, y, z, a, sx };
 function earthFoot(x, z, off) {
   for (let i = 0; i < 60; i++) { const d = landD(x, z), e = 0.6, gx = landD(x + e, z) - landD(x - e, z), gz = landD(x, z + e) - landD(x, z - e), l = Math.hypot(gx, gz); if (l < 0.05 || d > 0) return null; if (Math.abs(d + off) < 0.06) return [x, z, Math.atan2(-gx, -gz)]; const s = clamp(-d - off, -1, 1.5) * 0.8; x += gx / l * s; z += gz / l * s; } return null;
 }
+// The wall nearest to a spot that somebody only guessed: where a radio plays behind a window (SETS13 in js/score13.js).
+function earthAtWall(x, z) { for (let d = 0; d < 30; d += 0.5) for (let a = 0, n = Math.max(1, Math.ceil(d * 5)); a < n; a++) { const X = x + Math.cos(a / n * TAU) * d, Z = z + Math.sin(a / n * TAU) * d, l = landD(X, Z); if (l < -0.2 && l > -0.9) return [X, Z]; } return null; }
 function earthThingList() {
-  if (ETG.list) return ETG.list; const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
+  if (ETG.list) return ETG.list; if (typeof SETS13 !== 'undefined') for (const q of SETS13) { const w = earthAtWall(q[0], q[1]); if (w) { q[0] = Math.round(w[0]); q[1] = Math.round(w[1]); } }
+  const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
   const pl = earthPlaces(); for (const id of ['bench', 'leonie', 'busstop', 'stationdoor', 'sidedoor', 'cagestairs', 'root', 'landing', 'cabin']) free.push([pl[id].x, pl[id].z, 3.2]);
   for (const [id, x, z, , , t] of EARTH_SOLIDS) if (id === 'fountain') put('fountain', x, z, t, 2.5); else if (id.startsWith('column')) put('poster_column', x, z, t, 1.6);
   for (const s of EARTH_SQUARES) if (s[0] === 3 && s[3] > 10) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4, x = s[1] + Math.cos(a) * s[3] * 0.62, z = s[2] + Math.sin(a) * s[4] * 0.62; if (landD(x, z) < -2 && !busy(x, z, 1.2)) put('bench', x, z, Math.atan2(s[1] - x, s[2] - z), 1.2); }
   for (const [x, z, n, open] of EARTH_CAFES) { const f = earthFoot(x, z, 1.7); if (!f) continue; const dx = Math.cos(f[2]), dz = -Math.sin(f[2]); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 2.3, X = f[0] + dx * u, Z = f[1] + dz * u; if (landD(X, Z) > -1 || busy(X, Z, 0.8)) continue; put('cafe_table', X, Z, rnd() * 6, 1.1); if (open) for (const s of [-1, 1]) put('cafe_chair', X + dx * 0.72 * s, Z + dz * 0.72 * s, f[2] - s * Math.PI / 2 + (rnd() - 0.5) * 0.7, 0.3); else put('chairs_stacked', X + dx * 0.95, Z + dz * 0.95, f[2] + rnd(), 0.4); } }
+  // where the water goes: a grate in the kerb; and by the corners of the wide roads a few iron posts
+  for (const s of EARTH_STREETS) { if (s[1] > 1 || s[0] < 9) continue; let at = 9, side = 1; for (let i = 2; i + 3 < s.length; i += 2) { const ax = s[i], az = s[i + 1], l = Math.hypot(s[i + 2] - ax, s[i + 3] - az), dx = (s[i + 2] - ax) / l, dz = (s[i + 3] - az) / l, spot = (u, o, sd) => { const x = ax + dx * u - dz * o * sd, z = az + dz * u + dx * o * sd, k = Math.round(z) * P.N + Math.round(x); return Math.abs(P.road[k] + s[0] / 2 - Math.abs(o)) < 0.7 && P.hole[k] > 2 && !busy(x, z, 0.5) ? [x, z, Math.atan2(dz * sd, -dx * sd)] : null; };
+      for (; at < l; at += 31) { const q = spot(at, s[0] / 2 - 1.9, side); if (q) put('drain', q[0], q[1], q[2], 0.8); side = -side; }
+      if (s[0] > 18) for (const u0 of [15, l - 19]) for (const sd of [-1, 1]) if (l > 44) for (let k = 0; k < 4; k++) { const q = spot(u0 + k * 1.7, s[0] / 2 - 1.55, sd); if (q) put('bollard', q[0], q[1], 0, 0.4); } at -= l; } }
   // along the fronts of the houses
   for (const h of EC.houses) { const V = h.V, S = h.S, bays = Math.max(1, Math.round(h.w / S.bay)), per = h.w / bays, street = h.front !== 'back', open = h.shop && earthRnd(h.x, h.z) < 0.55; let s = 0;
     for (let i = 0; i + 1 < V.length; i++) { const a = V[i], b = V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.05) continue; const dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, o = a.nx * -dz + a.nz * dx > 0 ? -1 : 1, nx = -dz * o, nz = dx * o, turn = Math.atan2(nx, nz);
@@ -25,7 +32,7 @@ function earthThingList() {
   return L;
 }
 function earthThingBuild(M, q) {
-  const l = EARTH_SMALL.indexOf(q.name), T = ETG.T[l] || (ETG.T[l] = (() => { const g = earthForm('earth_things', l, EARTH_FK); if (!g) return null; R.disposables.pop(); const N = g.attributes.normal.array; return { p: g.attributes.position.array, n: N, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count }; })()); if (!T) return;
+  const l = EARTH_SMALL.indexOf(q.name), T = ETG.T[l] || (ETG.T[l] = (() => { const g = earthForm('earth_things', l, { ...EARTH_FK, plaster: [9, 1, 0, 0] }); if (!g) return null; R.disposables.pop(); const N = g.attributes.normal.array; return { p: g.attributes.position.array, n: N, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count }; })()); if (!T) return;
   const c = Math.cos(q.a), s = Math.sin(q.a), v0 = M.v; for (let i = 0; i < T.v; i++) { const x = T.p[i * 3] * q.sx, z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2]; M.p.push(q.x + c * x + s * z, q.y + T.p[i * 3 + 1], q.z - s * x + c * z); M.n.push(c * nx + s * nz, T.n[i * 3 + 1], c * nz - s * nx); M.u.push(0, 0); for (let d = 0; d < 4; d++) { M.c.push(T.c[i * 4 + d]); M.k.push(T.k[i * 4 + d]); } } for (const e of T.i) M.i.push(e + v0); M.v += T.v;
 }
 function earthThingStep(root) {

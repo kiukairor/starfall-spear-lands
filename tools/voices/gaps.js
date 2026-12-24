@@ -18,6 +18,7 @@ exports.also = root => {
   const m = /playDialogue\(\[\[storyFlag\('aria'\) \? 'aria' : 'mira', storyFlag\('aria'\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')/.exec(story); if (!m) throw new Error('lines.js: the wreck'); out.push(['aria', eval(m[1]), 'story.js: the wreck'], ['mira', eval(m[2]), 'story.js: the wreck']);
   const crack = grab(/const CRACK_LINES = (\{.*?\});/, fs.readFileSync(path.join(root, 'js/anomaly.js'), 'utf8')); for (const k in crack) out.push(['aria', crack[k], 'anomaly.js: a crack grows']);
   if (fs.existsSync(path.join(root, 'js/earthwords.js'))) out.push(...street(root, grab));
+  const call = /Voice\.tell\(npc\.id, ('(?:[^'\\]|\\.)*')\)/.exec(fs.readFileSync(path.join(root, 'js/guide.js'), 'utf8')); if (call) for (const id of 'mira tobi brann oren nalu kiri zara ves lio ilse dex ilo'.split(' ')) out.push([id, eval(call[1]), 'guide.js: whoever wants you calls once']);
   return out;
 };
 // The street of Earth. A line of the pools is said by whoever stands there: recorded by a man (street1) and by a woman (street2). A passenger is one

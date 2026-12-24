@@ -130,7 +130,7 @@ const roomDef = {
   view(F, dt) {
     childSits(F); const a = F.act, P = F.P, kid = F.kid, t = F.actT, turned = a === 'come' ? 0 : a === 'turn' ? roomAt(F, 1.2, 3.6) : a === 'on' ? 1 - roomAt(F, 4.6, 6.6) * 0.9 : a === 'spear' ? 0.1 : 1; F.chair.rotation.y = -turned * (Math.PI - 0.42);
     // the child does everything itself; the key and its light lie in the left hand
-    F.chair.updateMatrixWorld(true); if (kid) { kid.act(a, t, dt); kid.root.updateMatrixWorld(true); kid.palm('l', inV); if (kid.tap === 1) cageS(() => hiss(0.02, 0.05, 'bandpass', 2600 + Math.random() * 500, 1800, 0, 0, 3)); } else inV.set(0.05, 0.9, -0.9);
+    F.chair.updateMatrixWorld(true); if (kid) { kid.dim.value = 0.55; kid.act(a, t, dt); kid.root.updateMatrixWorld(true); kid.palm('l', inV); if (kid.tap === 1) cageS(() => hiss(0.02, 0.05, 'bandpass', 2600 + Math.random() * 500, 1800, 0, 0, 3)); } else inV.set(0.05, 0.9, -0.9);
     if (a === 'on' && t > 2.9 && !F.yawned) { F.yawned = 1; if (F.zap) buddyClip('yawn', true); cageS(() => { hiss(1.6, 0.06, 'bandpass', 700, 420, 0, 0, 1.4); }); }
     // the key: light through closed fingers, then an open hand, then yours
     const given = a === 'keep' || a === 'false' || a === 'on' || a === 'spear', reach = a === 'open' ? roomAt(F, 3.4, 4.8) : a === 'keep' ? 1 - roomAt(F, 0.2, 1.4) : 0; F.kLight.position.copy(inV); F.kLight.position.y += 0.05; F.kLight.intensity = damp(F.kLight.intensity, given ? 0 : a === 'open' ? 1.0 : 0.35, 3, dt); F.key.visible = a === 'open' && t > 1.6 || a === 'keep' && t < 2.4; if (!given) F.key.position.copy(inV);

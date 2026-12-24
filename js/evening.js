@@ -33,9 +33,9 @@ function stepEvening(dt) {
 function moonrise(a) {
   const p = G.player, S = DUSK_SPOT, c = Math.cos(S.yaw), s = Math.sin(S.yaw), x = S.x + c * 1.5, z = S.z + s * 1.5; p.x = x * PX; p.y = z * PX; p.angle = R.cam.yaw = S.yaw; p.vx = p.vy = 0;
   const y = terrainY(x, z); EVENING.film = true; EVENING.k = 0; scoreHush(13);
-  if (AUDIO.ctx && NATURE.out) { NATURE.out.gain.setValueAtTime(0.9, AUDIO.ctx.currentTime); for (const [f, v, w, q] of [[73.4, 0.14, 0, 0], [110, 0.09, 0.6, -0.4], [146.8, 0.08, 1.2, 0.4], [220, 0.05, 2.2, -0.6], [293.7, 0.04, 3.4, 0.6], [370, 0.03, 4.8, 0], [440, 0.022, 6, -0.3]]) for (const dt of [0.997, 1.003]) voice('triangle', f * dt, f * dt, 12.5 - w, v, w, q, 3.2); }
   playCine([{ dur: 11.5, fov: 40, at: (t, pos, look) => { const k = easeIO(t), b = 3.1 + k * 0.7; pos.set(x - c * b - s * 0.85, y + 1.5 + k * 0.12, z - s * b + c * 0.85); look.set(x + c * 20 - s * 2, y + 2.6 + k * 1.7, z + s * 20 + c * 2); }, tick: t => { EVENING.k = easeIO(clamp((t - 0.05) / 0.85, 0, 1)); } }],
     () => { EVENING.film = false; EVENING.k = 1; R.cam.ready = false; if (!a.said.moons) { a.said.moons = 1; G.player.hp = maxHp(); } saveGame(); }, { rare: true });
+  if (AUDIO.ctx && NATURE.out) { for (const [f, v, w, q] of [[73.4, 0.14, 0, 0], [110, 0.09, 0.6, -0.4], [146.8, 0.08, 1.2, 0.4], [220, 0.05, 2.2, -0.6], [293.7, 0.04, 3.4, 0.6], [370, 0.03, 4.8, 0], [440, 0.022, 6, -0.3]]) for (const dt of [0.997, 1.003]) voice('triangle', f * dt, f * dt, 12.5 - w, v, w, q, 3.2); } // after playCine: it belongs to the film
 }
 function viewEvening(dt) {
   const E = EVENING; if (E.g && E.g.parent !== R.world) { E.g = null; if (!E.film) E.k = 0; }

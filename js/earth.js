@@ -2,7 +2,7 @@
 // The planet is not yet in PLANETS (the star map and everything that counts six worlds stay as they are until the chapter is ready): loadPlanet('earth') and the Captain's page know the way.
 
 THEMES.earth = { ground: '#3a3d42', ground2: '#2c2f34', fog: '#2a3038', decor: {}, weather: 'rain' };
-PLANET_BY_ID.earth = { id: 'earth', name: 'Earth', desc: 'One night that never ended, in seven towns at once. It rains.', color: '#7fa0c8', cols: 1, rows: 1, outpost: 'earth_city', alwaysNight: true, noDay: 'Twelve past four, and it stays twelve past four',
+PLANET_BY_ID.earth = { id: 'earth', name: 'Earth', desc: 'One night that never ended, in seven towns at once. It rains.', color: '#7fa0c8', cols: 1, rows: 1, outpost: 'earth_city', card: 'nobody fights here', alwaysNight: true, noDay: 'Twelve past four, and it stays twelve past four',
   sky: { top: '#0a0d14', night: '#0a0d14', bodies: [] } };
 { const z = { id: 'earth_city', planet: 'earth', name: 'The Town', col: 0, row: 0, tier: 0, theme: 'earth', outpost: true, enemies: [], night: [], shop: { name: 'The Night Bakery', weapons: [], gadgets: [] } }; ZONES.push(z); ZONE_BY_ID[z.id] = z; }
 LAYOUTS.earth = { city: true, size: 960, style: {}, rooms: [], paths: [], rocks: [], q: {}, packs: [], t: {}, places: [],

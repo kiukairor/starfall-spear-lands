@@ -70,8 +70,9 @@ const AvatarCreator = {
     $('av-name').value = '';
     this.level = CHALLENGE_DEFAULT;
     challengePicker($('av-challenge'), this.level, id => { this.level = id; sfx('ui', 0.5); });
+    const list = document.querySelector('.avatar-options'); list.onscroll = () => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 8);
     this.buildOptions();
-    showScreen('avatar-screen');
+    showScreen('avatar-screen'); list.scrollTop = 0;
     this.setupPreview();
     this.rebuildModel();
     $('av-name').focus();
@@ -88,7 +89,7 @@ const AvatarCreator = {
 
   buildOptions() {
     const box = $('av-options');
-    box.innerHTML = '';
+    box.innerHTML = ''; requestAnimationFrame(() => $('av-options').parentNode.onscroll());
     for (const opt of AVATAR_OPTIONS) {
       const group = document.createElement('div');
       group.className = 'opt-group';

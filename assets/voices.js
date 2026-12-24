@@ -1072,5 +1072,17 @@ window.VOICE_INDEX = { packs: ["glacius","everywhere","haven","verdant","kesh","
 "street_184n8ll":["street_184n8ll",7,4.93],
 "street_ux7bky":["street_ux7bky",7,5.13],
 "street_jb7mv7":["street_jb7mv7",7,7.7],
-"street_m5rtax":["street_m5rtax",7,3.76]
+"street_m5rtax":["street_m5rtax",7,3.76],
+"mira_ckm3a0":["mira_ckm3a0",2,1.05],
+"tobi_ckm3a0":["tobi_ckm3a0",2,0.96],
+"brann_ckm3a0":["brann_ckm3a0",0,1],
+"oren_ckm3a0":["oren_ckm3a0",0,0.94],
+"nalu_ckm3a0":["nalu_ckm3a0",3,0.85],
+"kiri_ckm3a0":["kiri_ckm3a0",3,0.7],
+"zara_ckm3a0":["zara_ckm3a0",4,0.77],
+"ves_ckm3a0":["ves_ckm3a0",5,1.04],
+"lio_ckm3a0":["lio_ckm3a0",5,1.06],
+"ilse_ckm3a0":["ilse_ckm3a0",6,0.78],
+"dex_ckm3a0":["dex_ckm3a0",6,0.84],
+"ilo_ckm3a0":["ilo_ckm3a0",2,0.78]
 } };

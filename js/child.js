@@ -1,8 +1,8 @@
 // The child of the last room. One closed model, sitting; one clip for every act of roomDef. The origin is on the floor under the middle of the chair, it looks along +z (so rotation.y = Math.PI, position 0, 0, 0 in F.chair; the seat is at .425 m).
 //   const c = new RoomChild(gltf);  F.chair.add(c.root);         gltf: what GLTFLoader gives for child.glb. Only one is needed, so the scene itself is used, no clone
 //   c.act(F.act, F.actT);                                        every frame: puts the body where it is at that second of that act. A change of act is blended over .35 s. Nothing else moves the arms: no aimArm, no head.rotation
-//       come (4 s, round)  right hand on the keys, left fist on the chest, feet swing · turn 6.4  listens, turns the head first, looks at the floor, looks up, a breath that is half a laugh
-//       open 6.2           the fist comes out, the fingers open one by one 2.5 to 3.75 · keep 8.2  points at your shoulder 2.35 to 3.25, at the skylight 3.95 to 5.0, then closes the hand on the chest: keep them
+//       come (4 s, round)  right hand on the keys, left fist loosely closed in the lap, feet swing · turn 6.4  listens, turns the head first, looks at the floor, looks up, a breath that is half a laugh
+//       open 6.2           the fist comes out, the fingers open one by one 2.5 to 3.75 · keep 8.2  points at your shoulder 2.35 to 3.25, at the skylight 3.95 to 5.0, then closes the hand in front of the body: keep them
 //       false 5.6          looks round at the keyboard and back · on 7  thumb over the shoulder at the screen .8 to 2.4, an enormous yawn 2.8 to 4.5, rubs an eye, back to the keys · spear (4 s, round)  types with both hands
 //   c.palm('l', v)                                               world place in the hollow of a hand: the key and its light belong there
 //   c.tap                                                        1 at the moment a finger is on a key, else falls to 0 (for the sound and the light of the keys)

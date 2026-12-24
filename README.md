@@ -35,7 +35,8 @@ Each world is a different kind of game:
 2. Open `index.html` in Chrome, Edge, Firefox or Safari.
 
 That is all: no build step, no server. A computer with a mouse and a keyboard is best. The game saves by itself in your browser, and saves from older versions go on working.
-If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced* and *Fast* if you want to choose.
+If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced*, *Fast* and, for small old laptops, *Light* if you want to choose.
+Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
 ## Controls
 
