@@ -77,7 +77,7 @@ function syncRoad(u) { // where glass hides you nobody is drawn; on a moped, a t
 // The camera: low, near, quiet. It looks where the car is going, not where its nose points; it moves for a kerb, a landing and a bump, and for nothing else.
 const WC = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
 function wheelCamera(dt) {
-  const k = G.kart, p = G.player, c = R.cam, V = VEHICLES[k.kind], W = V.road, x = p.x / PX, z = p.y / PX, v = Math.abs(k.speed) / PX, u = clamp(v / V.top, 0, 1.2); let C = R.ride; const gy0 = (W.hull ? 0 : hillAt(x, z)) + (k.deck || 0);
+  const k = G.kart, p = G.player, c = R.cam, V = VEHICLES[k.kind], W = V.road, x = p.x / PX, z = p.y / PX, v = Math.abs(k.speed) / PX, u = clamp(v / V.top, 0, 1.2); let C = R.ride; const gy0 = hillAt(x, z) + (k.deck || 0);
   if (!C || C.k !== k) C = R.ride = { k, yaw: c.ready ? c.yaw : k.heading, side: 0, gy: gy0, in: c.ready ? 0 : 1, pos: c.pos.clone(), look: c.look.clone(), q: 1, up: 0, back: false, air: 0 };
   const back = held('c') || k.speed < -1.2 * PX && k.st0 === undefined && false, want = v > 1.5 ? (k.speed < 0 ? k.heading : k.course + angleOff(k.course, k.heading) * 0.35) + (k.yr || 0) * 0.16 : k.heading; C.yaw = lerpAngle(C.yaw, want, 1 - Math.exp(-dt * (W.len > 8 ? 1.6 + 1.6 * u : 2.2 + 3.2 * u))); C.gy += (gy0 - C.gy) * Math.min(1, dt * 9); C.air += ((k.air || 0) - C.air) * Math.min(1, dt * 12); C.in = Math.min(1, C.in + dt / 0.8); c.yaw = C.yaw; C.up += (clamp(k.tiltX, -0.25, 0.25) - C.up) * Math.min(1, dt * 3);
   const yaw = back ? C.yaw + Math.PI : C.yaw, fx = Math.cos(yaw), fz = Math.sin(yaw), dist0 = W.cam[0] * clamp(c.zoom, 0.8, 1.5) * (1 + 0.06 * u), high = W.cam[1], ahead = back ? 0 : 1.2 + 2.6 * u, tall = W.len > 8 ? 1.9 : W.len > 5 ? 1.35 : 1.0;
