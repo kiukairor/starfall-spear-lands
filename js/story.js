@@ -57,7 +57,7 @@ const CHAPTER_STORIES = [
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
   ['aria', 'We have four Star Keys. Admiral Voss is waiting at the Void Gate. He says he has waited eleven times.'],
-  ['aria', 'Voss is beaten. His hand was empty. We have four Star Keys, and ARIA has something to say at the pedestals.'],
+  ['aria', 'Voss is beaten. His hand was empty. We have four Star Keys, and I have something to say at the pedestals.'],
   ['aria', 'Voss is gone, and every world is safe. Now we can fly wherever you like.'],
 ];
 // The first chapter has a second half: from the moment ARIA wakes up.
