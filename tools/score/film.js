@@ -1,8 +1,7 @@
 // The music of the trailer: 107 beats at 72, written to its pictures. Not part of the game: loaded by tools/score/render.html only.
 // Beat 0 is the first picture. Everything in it comes from the game's own themes (the tune, the storm, the Blight, the ball, the moon).
-SCOREBOOK.film = [{ bpm: 72, vol: 1, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => { const S = (b, s) => (f => f(s, b));
-  return B.sec(27, 'D5 | D5 | D5 | D5 | Dm | Gm:1 A:3 | Dm | Bb | Gm:2 A:2 | Dm | Eb/D | Gm:2 A:2 | Dm | Eb/D | Bbm/Db | Dm:2 Gm:2 | A/C#:1 Bbm/Db:3 | F:2 Gm:2 | A:2 Bb:2 | Bb:1 C:1 Dm/F:1 A:1 | D5 | D5 | Dm | Dm | D | D:2 Eb/D:2 | Eb/D:3 Dm:1', s => {
-    const both = (n, d, i, a, b2, v, w) => { s.long(i, a, b2, n, v, w); };
+SCOREBOOK.film = [{ bpm: 72, vol: 0.42, /* low, so that the game's limiters leave it alone; raised again when the file is written */ loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => {
+  B.sec(27, 'D5 | D5 | D5 | D5 | Dm | Gm:1 A:3 | Dm | Bb | Gm:2 A:2 | Dm | Eb/D | Gm:2 A:2 | Dm | Eb/D | Bbm/Db | Dm:2 Gm:2 | A/C#:1 Bbm/Db:3 | F:2 Gm:2 | A:2 Bb:2 | Bb:1 C:1 Dm/F:1 A:1 | D5 | D5 | Dm | Dm | D | D:2 Eb/D:2 | Eb/D:3 Dm:1', s => {
     // I. nothing, one low note, one high string
     s.long('ground', 8, 15, 26, 0.02, 0.5).long('basses', 8, 14.5, 26, 0.02, 0.4).long('menoo', 9.5, 6.5, 38, 0.02, 0.24).long('violins', 13, 10.5, 81, 0.02, 0.3).long('silver', 13, 9, 74, 0.02, 0.24);
     // II. the tune, one voice; a giant's step; worlds grow
@@ -41,7 +40,11 @@ SCOREBOOK.film = [{ bpm: 72, vol: 1, loop: false, mix: 'one', hall: 'cathedral',
     s.arp('harp', { from: 24, to: 25, rate: 0.25, lo: 62, pat: [0, 1, 2, 3, 4, 5, 6, 7], v: [0.6, 0.1] });
     // after the title: something breathes in the dark
     s.long('basses', 101.5, 5.5, 26, 0.3, 0.9).long('celli', 101.5, 5.5, 38, 0.28, 0.8).long('celli', 103, 4, 39, 0.1, 0.8).long('ground', 101.5, 5.5, 26, 0.3, 0.6).long('tremcelli', 103.5, 3.5, 45, 0.06, 0.7).long('menoo', 104, 3, 43, 0.03, 0.4).hit('giant', 105, { v: 0.3 }).hit('giant', 105.32, { v: 0.2 });
-  }); }];
+  });
+  // the shape of the storm: in with everything, back, the small dragon's note at 70, back again, and the climb into the jump
+  const at = [[60, 1.15], [61, 0.86], [64, 0.78], [67, 0.66], [69.4, 0.6], [69.9, 0.62], [70, 1.35], [71.6, 1.05], [72, 0.8], [74, 0.72], [76, 0.95], [77.9, 1.35]], shape = b => { for (let i = 1; i < at.length; i++) if (b <= at[i][0]) { const [p, x] = at[i - 1], [q, y] = at[i]; return x + (y - x) * (b - p) / (q - p); } return 1; };
+  for (const l of B.ev) for (const e of l) if (e.b >= 60 && e.b < 78) { const k = shape(e.b); if (e.w !== undefined) e.w *= shape(Math.min(77.9, e.b + e.d)); e.v *= k; }
+  return B; }];
 const FILM_STOPS = [[31.05, 0.02], [47, 0.86], [58, 1.42], [80.32, 5.6], [107, 9]]; // dead stops: from beat, for so many beats
 const FILM_HITS = new Set(['giant', 'hide', 'thunder', 'bassdrumbig', 'bassdrum', 'timpani', 'timproll', 'crash', 'gong', 'greatgong', 'gongroll', 'abyss', 'trombonestac', 'tubastac', 'hornstac', 'tick', 'cymswell']);
 JOBS.film = (which = 'all', secs = 90) => { const P = scorePiece('film'), q = Object.assign({}, P), only = which === 'hits' ? e => FILM_HITS.has(P.parts[e.p].i) : which === 'rest' ? e => !FILM_HITS.has(P.parts[e.p].i) : null, spb = 60 / P.bpm; if (only) q.layers = P.layers.map(l => l.filter(only));

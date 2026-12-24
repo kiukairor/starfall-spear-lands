@@ -35,13 +35,14 @@ function packTown(g, keep = []) {
   let n = 0, ni = 0, sn = 0, si = 0; for (const o of found) { const a = o.geometry, k = a.index ? a.index.count : a.attributes.position.count; n += a.attributes.position.count; ni += k; if (o.castShadow) { sn += a.attributes.position.count; si += k; } }
   const P = new Float32Array(n * 3), N = new Int8Array(n * 4), T = new Uint8Array(n * 4), S = new Uint8Array(n * 4), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), SP = new Float32Array(sn * 3), SI = sn > 65535 ? new Uint32Array(si) : new Uint16Array(si);
   let p = 0, i = 0, sp = 0, sq = 0;
+  const wet = G.planet && G.planet.id === 'verdant'; // no pale stone, no new baskets in the old wet forest
   for (const o of found) {
     const a = o.geometry, at = a.attributes, m = o.material, basic = m.isMeshBasicMaterial, sc = m.userData.scan, count = at.position.count; mx.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(mx); const flip = mx.determinant() < 0;
     const kind = basic ? 3 : sc ? PACK_SCAN[sc[0]] ?? 0 : m.userData.tex ? PACK_SCAN[m.userData.tex] ?? 3 : 3, copies = sc ? 1 / sc[1] : 0.45, glow = basic ? 1 : (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) * m.emissiveIntensity > 0.05 ? 0.2 : 0);
     for (let k = 0; k < count; k++) {
       v.fromBufferAttribute(at.position, k).applyMatrix4(mx); P.set([v.x, v.y, v.z], (p + k) * 3); if (o.castShadow) SP.set([v.x, v.y, v.z], (sp + k) * 3);
       v.fromBufferAttribute(at.normal, k).applyMatrix3(nm).normalize(); N[(p + k) * 4] = v.x * 127; N[(p + k) * 4 + 1] = v.y * 127; N[(p + k) * 4 + 2] = v.z * 127;
-      c.copy(m.color); if (m.vertexColors && at.color) c.multiply(tmpColor.fromBufferAttribute(at.color, k)); const top = basic ? 2 : 1; // glowing paint may be brighter than white
+      c.copy(m.color); if (m.vertexColors && at.color) c.multiply(tmpColor.fromBufferAttribute(at.color, k)); if (wet && !basic) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; if (l > 0.10) c.multiplyScalar((0.10 + (l - 0.10) * 0.22) / l); } const top = basic ? 2 : 1; // glowing paint may be brighter than white
       T[(p + k) * 4] = Math.min(255, Math.sqrt(c.r / top) * 255); T[(p + k) * 4 + 1] = Math.min(255, Math.sqrt(c.g / top) * 255); T[(p + k) * 4 + 2] = Math.min(255, Math.sqrt(c.b / top) * 255); T[(p + k) * 4 + 3] = Math.min(255, copies / 3 * 255);
       S[(p + k) * 4] = (basic ? 0 : m.metalness) * 255; S[(p + k) * 4 + 1] = (basic ? 1 : m.roughness) * 255; S[(p + k) * 4 + 2] = glow * 255; S[(p + k) * 4 + 3] = kind * 85;
     }
