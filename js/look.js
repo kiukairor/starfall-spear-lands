@@ -56,7 +56,7 @@ const LOOKS = {
     night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
     dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0085, 0.18], fogSun: 0.75, moonlit: true,
     body: { dir: [0.36, 0.42, -0.84], size: 0.0001, a: '#fff4dc', b: '#d9d2c4' },
-    stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0,
+    stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0, sunHaze: 1,
     grade: { lift: [0.006, 0.003, 0.010], gain: [1.02, 0.99, 0.98], sat: 1.05, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
@@ -76,6 +76,12 @@ const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
 // Distance fog that thickens near the ground and glows around the sun. The shared arrays below are handed to
 // every built-in material by reference, so one write per frame reaches all of them.
 // uCloud: how far the clouds have drifted (x, z in metres), how dark their shadow is, how much light falls in flecks through leaves.
+// How much of the sun arrives at a point: shadows of clouds, bands of shade behind far trees, flecks under big ones. In the light of every surface; grass works it out at its corners (js/gfx.js).
+const CLOUD_SHADE = `float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
+      if (uBars.z > 0.0) { // mood: the low sun comes through what stands beyond the shadow map: long bands of shade across the land, upright planes, so houses and people cross them too
+        float a1 = dot(w.xz, vec2(-uBars.y, uBars.x)), t1 = dot(w.xz, uBars.xy), n1 = sin(a1 * 0.34 + 1.2 * sin(t1 * 0.023 + a1 * 0.09)) + 0.55 * sin(a1 * 0.83 + 2.1 + 0.7 * sin(t1 * 0.04)) + 0.3 * sin(a1 * 1.9 + t1 * 0.05); s *= 1.0 - uBars.z * smoothstep(0.12, 0.42 + 0.02 * abs(t1 - uBars.w), n1); }
+      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
+      return s; }`;
 const FOGU = { wash: new Float32Array([0, 0, 0, 0]), cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
 const SUN_BARS = new Float32Array(4); // towards the sun (x, z), how dark, where along it they are sharp (without bars: how much a gleam is held back)
 const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures get an edge of sky light and a little of their own colour, so that they are found at once in the dark (art bible 1.5)
@@ -99,12 +105,8 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   const sun = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
   if (!C.lights_fragment_begin.includes(sun)) throw new Error('light code of three.js has changed');
   C.lights_pars_begin = `uniform vec4 uCloud, uBars;
-    float shadeOnce = 1.0; // mood: grass needs the shade twice and works it out once (js/gfx.js)
-    float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
-      if (uBars.z > 0.0) { // mood: the low sun comes through what stands beyond the shadow map: long bands of shade across the land, upright planes, so houses and people cross them too
-        float a1 = dot(w.xz, vec2(-uBars.y, uBars.x)), t1 = dot(w.xz, uBars.xy), n1 = sin(a1 * 0.34 + 1.2 * sin(t1 * 0.023 + a1 * 0.09)) + 0.55 * sin(a1 * 0.83 + 2.1 + 0.7 * sin(t1 * 0.04)) + 0.3 * sin(a1 * 1.9 + t1 * 0.05); s *= 1.0 - uBars.z * smoothstep(0.12, 0.42 + 0.02 * abs(t1 - uBars.w), n1); }
-      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
-      return s; }\n` + C.lights_pars_begin;
+    float shadeOnce = 1.0; // mood: grass brings its shade along (js/gfx.js)
+    ${CLOUD_SHADE}\n` + C.lights_pars_begin;
   C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifdef SHADE_ONCE\n directLight.color *= shadeOnce;\n#elif !defined( NO_CLOUD )\n if (uCloud.z + uCloud.w + uBars.z > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
   C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef USE_FOG\n if ( vFig < 0.5 )';
@@ -344,7 +346,7 @@ function buildSky() {
   R.skyUniforms = {
     top: col('#4a8ad8'), horizon: col('#bfe3ff'), sunColor: col('#fff2d8'), sunDir: v3(0.6, 0.4, -0.7),
     night: num(0), time: num(0), cover: num(0.5), uMask: num(0), sunSize: num(1), starAmt: num(1), bandAmt: num(1), auroraAmt: num(0),
-    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
+    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), sunHaze: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
     bodyA1: col('#fff'), bodyA2: col('#888'), hole: { value: new THREE.Vector4(0, -1, 0, 0) }, bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
   };
   R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
@@ -369,7 +371,7 @@ function applyLook(planet) {
   u.ringAmt.value = L.body && L.body.ring ? 1 : 0;
   if (L.body && L.body.ring) u.ringCol.value.set(L.body.ring);
   u.ringN.value.set(...((L.body && L.body.tilt) || [0.2, 0.95, 0.2])).normalize();
-  u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
+  u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.sunHaze.value = L.sunHaze || 0; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
   u.auroraAmt.value = L.aurora; u.meteorAmt.value = L.meteors; u.smokeAmt.value = L.smoke || 0; u.moonlit.value = L.moonlit ? 1 : 0; u.behind.value = L.behind || 0;
   FOGU.a[1] = L.fog[1]; LEAF.uLeafTone.value.setScalar(L.leaf || 1);
   R.renderer.toneMappingExposure = L.exp || 0.92;

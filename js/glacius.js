@@ -252,8 +252,10 @@ function buildFurniture(group) {
     for (let k = 0; k < 4; k++) { const a = -(seat.rotation.y) + k / 3 * Math.PI * 1.25 + 0.1; add(cyl(0.03, 0.03, 0.42, 6), M.dark, x + Math.cos(-a) * 1.2, 0.21, z + Math.sin(-a) * -1.2); }
     trees.push([x, z, 0.62 + rnd() * 0.12, rnd() * 6]);
   }
-  for (const part of DECOR_DEFS.snowpine.parts) { // mood: small frosted pines, no orange trees
-    const im = new THREE.InstancedMesh(part.geometry, part.material, trees.length); trees.forEach(([x, z, s, r], i) => { dummy.position.set(x, 0.62, z); dummy.rotation.set(0, r, 0); dummy.scale.setScalar(s * 0.5); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); if (im.instanceColor === null) for (let i = 0; i < trees.length; i++) im.setColorAt(i, tmpColor.set('#ffffff')); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; group.add(im); }
+  { // mood: small frosted pines, no orange trees; all their pieces are one body, so they cost one call and one for the shadow
+    const body = DECOR_DEFS.snowpine.parts.map(q => { const a = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(), C = a.attributes.color, n = a.attributes.position.count, out = new Float32Array(n * 3), c = q.material.color; for (let i = 0; i < n; i++) { out[i * 3] = c.r * (C ? C.getX(i) : 1); out[i * 3 + 1] = c.g * (C ? C.getY(i) : 1); out[i * 3 + 2] = c.b * (C ? C.getZ(i) : 1); } for (const k of Object.keys(a.attributes)) if (k !== 'position' && k !== 'normal') a.deleteAttribute(k); a.setAttribute('color', new THREE.BufferAttribute(out, 3)); return a; });
+    const im = new THREE.InstancedMesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(body)), track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })), trees.length); trees.forEach(([x, z, s, r], i) => { dummy.position.set(x, 0.62, z); dummy.rotation.set(0, r, 0); dummy.scale.setScalar(s * 0.5); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; group.add(im);
+  }
   // Lamps: a slim stem with a warm glass bell.
   const bells = []; for (const [x, z] of HALL_LAMPS) { add(cyl(0.035, 0.05, 2.7, 8), M.brass, x, 1.35, z); add(cyl(0.16, 0.2, 0.08, 12), M.dark, x, 0.04, z); add(geo('bell', () => new THREE.LatheGeometry([[0.02, 0.3], [0.1, 0.28], [0.17, 0.16], [0.2, 0], [0, 0]].map(q => new THREE.Vector2(...q)), 16)), M.lamp, x, 2.56, z); bells.push([x, 2.6, z]); }
   for (const [x, y, z] of bells) group.add(glow('#ffc27a', 2.2, x, y, z, null, 0.32));

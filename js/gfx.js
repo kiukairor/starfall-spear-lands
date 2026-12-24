@@ -477,7 +477,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  moodUniforms(u); paintUniforms(u); drawPass(u.fxOn.value > 0.5 || !(G.planet && lookOf(G.planet).real) ? POST.comp : POST.plain, null); // mood: without the brush the last pass is a third as long
+  moodUniforms(u); paintUniforms(u); drawPass(u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------
@@ -581,14 +581,14 @@ function grassMaterial() {
   m.alphaToCoverage = true;
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, GRASS.uniforms, { cover: FOLK.cover });
-    shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform vec3 uLie[4]; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
+    shader.vertexShader = 'uniform vec4 uCloud, uBars; varying float vShadeG;\n' + CLOUD_SHADE + '\nattribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform vec3 uLie[4]; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT + '\n  vShadeG = cloudShade(gw); // mood: at the corners of a blade, not for every point of it').replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; shadeOnce = cloudShade(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz); totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3 * shadeOnce; }`); // mood: no light through a blade that stands in shade
+      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; shadeOnce = vShadeG; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3 * shadeOnce; }`); // mood: no light through a blade that stands in shade
     Object.assign(shader.uniforms, LEAF);
     // Blades of a picture: they keep their width far away, and their edges are smoothed by the samples of the picture where there are any.
-    shader.fragmentShader = '#define SHADE_ONCE\nuniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `
+    shader.fragmentShader = '#define SHADE_ONCE\nvarying float vShadeG; uniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `
       { vec2 tz = vUv * vec2(512.0, 256.0), du = dFdx(tz), dv = dFdy(tz); float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), a = clamp((diffuseColor.a * (1.0 + 0.30 * lod) - 0.45) / max(fwidth(diffuseColor.a), 0.03) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 && uWash.x < 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = uWash.x > 0.5 ? 0.5 : cover > 0.5 ? a : 1.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.95, 1.5, 0.5) + 0.06, uWash.x * 0.6); }`).replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
   };
   GRASS.material = m;
