@@ -40,7 +40,7 @@ class HallRules {
     if (A.hark > 0) { A.hark -= dt; A.v = 0; A.a = lerpAngle(A.a, Math.atan2(dz, dx), Math.min(1, dt * 3)); }
     else if (A.wait > 0) { A.wait -= dt; A.v = 0; if (A.shelf !== undefined) A.a = lerpAngle(A.a, A.shelf, Math.min(1, dt * 3)); }
     else { const w = ALDO_WAY[A.i], ex = w[0] - A.x, ez = w[1] - A.z, e = Math.hypot(ex, ez); A.shelf = undefined; if (e < 0.12) { if (w[2]) { A.wait = w[2]; A.shelf = -Math.PI / 2; } A.i = (A.i + 1) % ALDO_WAY.length; } else { const v = Math.min(0.82, e / dt); A.v = v; A.x += ex / e * v * dt; A.z += ez / e * v * dt; A.a = lerpAngle(A.a, Math.atan2(ez, ex), Math.min(1, dt * 5)); } }
-    const r = this.range(me), off = Math.abs(angleDiff(A.a, Math.atan2(dz, dx))), see = (d < 0.9 || d < r && off < 0.62) && customsSees(A.x, A.z, me.x, me.z); this.seen = see ? this.seen + dt * (d < 2 ? 2 : 1) : Math.max(0, this.seen - dt * 0.5); if (this.seen > 0.8 + (this.soft || 0) * 3) ev.push('seen');
+    const r = this.range(me), off = Math.abs(angleDiff(A.a, Math.atan2(dz, dx))), see = !(this.soft && me.x < 1.8 && me.z > 9.5) /* on the sill of the water gate a child may stand and look */ && (d < 0.9 || d < r && off < 0.62) && customsSees(A.x, A.z, me.x, me.z); this.seen = see ? this.seen + dt * (d < 2 ? 2 : 1) : Math.max(0, this.seen - dt * 0.5); if (this.seen > 0.8 + (this.soft || 0) * 3) ev.push('seen');
     if (this.write > 0) { this.write -= dt; if (this.write <= 0) { this.got[this.at.id] = 1; this.n++; ev.push('form'); } } return ev;
   }
   near(me) { for (const q of FORM_THINGS) if (!this.got[q.id] && Math.hypot(me.x - q.x, me.z - q.z - q.side * 0.75) < 0.95 && (me.z - q.z) * q.side > 0) return q; return null; }

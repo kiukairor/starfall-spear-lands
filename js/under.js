@@ -72,7 +72,7 @@ function underBuild(F) {
     if (UNDER_THINGS[r.kind]) UNDER_THINGS[r.kind](g, r, wood, iron); });
   // the knife over the doors of the butchers
   const cut = new THREE.MeshStandardMaterial({ color: '#1c1512', roughness: 1 }); for (const [a, b] of UNDER.knives) { const A = F.rooms[a], B = F.rooms[b], l = Math.hypot(B.x - A.x, B.z - A.z), u = (B.x - A.x) / l, v = (B.z - A.z) / l, e = Math.min(A.w / Math.max(1e-6, Math.abs(u)), A.d / Math.max(1e-6, Math.abs(v))); const k = new THREE.Group(); mesh(new THREE.BoxGeometry(0.42, 0.15, 0.03), cut, 0.12, 0, 0, k); mesh(new THREE.BoxGeometry(0.22, 0.045, 0.03), cut, -0.2, 0.03, 0, k); k.position.set(A.x + u * (e - 0.1), A.y + 2.42, A.z + v * (e - 0.1)); k.rotation.y = Math.atan2(-u, -v); F.levels[A.level].add(k); }
-  cellarWater(F); underLast(F); const a = F.rooms.a1; F.P.x = a.x - 1; F.P.z = a.z; F.P.y = 0; F.P.a = F.yaw = 0; F.level = 0; if (was) { for (const k of was.lit) if (F.rooms[k]) F.lit[k] = -9; F.count = was.lit.length; F.said.first = 1; const q = F.rooms[was.at]; if (q) { F.level = q.level; F.P.x = q.x; F.P.z = q.z; F.P.y = q.y; } } F.lights = null; F.near = [0, 1].map(i => { const p = new THREE.PointLight('#ffa050', 0, 9, 1.7); if (!i) flameShade(p); s.add(p); return p; });
+  cellarWater(F); underLast(F); const a = F.rooms.a1; F.P.x = a.x - 1; F.P.z = a.z; F.P.y = 0; F.P.a = F.yaw = 0; F.level = 0; if (was) { for (const k of was.lit) if (F.rooms[k]) F.lit[k] = -9; F.count = was.lit.length; F.said.first = 1; for (const k of was.said || []) F.said[k] = 1; const q = F.rooms[was.at]; if (q) { F.level = q.level; F.P.x = q.x; F.P.z = q.z; F.P.y = q.y; } } F.lights = null; F.near = [0, 1].map(i => { const p = new THREE.PointLight('#ffa050', 0, 9, 1.7); if (!i) flameShade(p); s.add(p); return p; });
 }
 // The old channel: a dark ribbon that shines, along the floor of four cellars; at the last one it goes up the wall and nobody is surprised but ARIA.
 function cellarWater(F) {
@@ -104,7 +104,7 @@ function heapGeometry(r, h, seed) {
 }
 const underDef = {
   leave: 'go back up to the street', mark: F => F.count || 0, markK: 0.8, still(F) { this.help(F); insideHint(F, 's' + F.markN, 'Follow the small light. It waits in the next doorway.'); },
-  keep(F) { const r = F.room; earthProg().under = { lit: Object.keys(F.lit), at: r && r.id !== 'z' && F.lit[r.id] ? r.id : (earthProg().under || {}).at }; },
+  keep(F) { const r = F.room; earthProg().under = { said: ['lean', 'knife', 'water'].filter(k => F.said[k]), lit: Object.keys(F.lit), at: r && r.id !== 'z' && F.lit[r.id] ? r.id : (earthProg().under || {}).at }; },
   fog: '#040405', near: 3.5, end: 21, amb: 0.05, hero: 0.7, back: 0.55, lamp: 1.25, lampFar: 11, lampColor: '#cfe2f2', speed: 2.9, build: underBuild, camFar: 2.5,
   floor(x, z, y, F) { const l = F.level; if (unField(l, x, z) > -0.02) { // the foot of a stair belongs to both levels, or one would get stuck between them
       for (const s of UNDER.S) if (l === s.up || l === s.lo) { const m = (x - s.x0) * s.u + (z - s.z0) * s.v, e = Math.abs((x - s.x0) * s.v - (z - s.z0) * s.u); if (Math.abs(m - s.len) < 1 && e < unWide - 0.05 && unField(l === s.up ? s.lo : s.up, x, z) < -0.02) return -s.up * UNDER.high - Math.min(1, m / s.len) * UNDER.high; } return null; } if (l === 1 && x > 55.4) return null; return unBase(l, x, z); },
