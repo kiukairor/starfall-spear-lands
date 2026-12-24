@@ -72,6 +72,11 @@ exports.SAY = {
   aria_msmub3: { say: 'He is glowing. [p=0.4] Three hundred years of current in one small animal. [p=0.4] Keep him behind you.', speed: 0.96, takes: 4 },
   docent_1m6x9to: { say: 'Exhibits remain in the Hall.', speed: 0.92, takes: 5 },
   aria_r9eq3k: { say: 'Now. [p=0.4] Run.', speed: 1.05, takes: 5 },
+  // Help for whoever is shown out often (Night, G68 to G71)
+  aria_16y2iet: { say: 'It walks slower, now. [p=0.4] I have drawn its way on the plan.', speed: 0.98, takes: 4 },
+  aria_16h7tk3: { say: 'I can count their steps by now. [p=0.45] Wait. [p=0.2] And I will say [when](/wˈɛn/).', speed: 0.97, takes: 4 },
+  aria_1t9s18b: { say: 'Now.', speed: 0.9, takes: 6 }, // close to the ear, no exclamation: af_heart*0.8+af_nicole*0.2, speed 0.9, 1.5 semitones lower; her usual voice starts high and rises on a single word
+  brann_1mitowz: { say: 'There is a [draught](/dɹˈɑːft/). [p=0.5] Somebody left the Ice Door open. [p=0.6] I shall look into it. [p=0.15] In the morning.', speed: 0.94, takes: 4 },
   aria_1czdnxk: { say: 'Turn round.', speed: 0.95, takes: 4 },
   brann_mldrt1: { say: 'I was looking at the wave. [p=0.4] It appears to have gone. [p=0.6] I shall have to file that.', speed: 0.93, takes: 4 },
   oren_ym9vue: { say: 'It moved. [p=0.4] All of it. [p=0.6] Nineteen years. [p=0.9] What have we done to my museum?', speed: 0.94, takes: 5 },
