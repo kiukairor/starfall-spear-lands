@@ -1644,6 +1644,7 @@ function updateZoneTracking() {
   }
   const ship = shipPos();
   G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < (onRoad() && !convoyStands() ? 78 : G.planet.id === 'verdant' ? 330 : 215) && !(onRoad() && (p.over || LR.come > 0));
+  if (G.nearNpc && G.nearShip) { const q = currentStep(); if (q.type === 'travel' && q.planet !== G.planet.id) G.nearNpc = null; } // the way goes on by ship: beside it E is the ship, whoever stands there too
   const gp = garagePos();
   G.nearGarage = !G.kart && !onRoad() && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();

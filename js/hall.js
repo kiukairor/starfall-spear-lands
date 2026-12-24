@@ -165,7 +165,8 @@ function payDebts(dt) {
 
 // The grown friend comes along on later visits. While you are inside he lies on the ridge of the glass roof, right over you, and when
 // you walk on he gets up and walks along. From below he is a long shadow with a fire in it.
-const roofOver = (x, z) => G.planet.id === 'glacius' && hallAfter() && !FR.fight && (G.player.under || ['porch', 'nave', 'gallery', 'lamps', 'wave'].includes(hallPart(x, z)));
+const underGlass = (x, z) => G.planet.id === 'glacius' && ['porch', 'nave', 'gallery', 'lamps', 'wave'].includes(hallPart(x, z));
+const roofOver = (x, z) => G.planet.id === 'glacius' && hallAfter() && !FR.fight && (G.player.under || underGlass(x, z));
 function onTheRoof(dt, px, pz) {
   if (roofOver(px, pz)) DG.offT = 0; else if ((DG.offT += dt) > 2.5) { dragonTo('sky', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2(DG.z - pz, DG.x - px) }); dragonClip('takeoff', true, 0.2); return; }
   const top = HALL.rise + 0.35, X = clamp(px, 74, 110), dx = X - DG.x; DG.k += (1.5 - DG.k) * Math.min(1, dt);
