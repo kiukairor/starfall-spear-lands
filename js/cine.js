@@ -304,6 +304,7 @@ function clearView(ux, uz) {
 }
 // Landing on a world: one slow look at its horizon and landmark, then down to the hero.
 function arrivalShot(onDone) {
+  if (onRoad()) { convoyArrival(onDone); return; } // the ship cannot land on a convoy that never stops
   const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
   R.cam.yaw = p.angle = a;
   const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX, { view, far } = clearView(ux, uz);

@@ -614,6 +614,7 @@ function storyNeedsEnemies(z) {
 
 function storyOnKill(e) {
   const step = currentStep();
+  if (step.type === 'own' && ownStep() && ownStep().kill) ownStep().kill(e);
   const s = G.prog.story;
   const inZone = step.zone ? e.zone === step.zone : (!step.planet || step.planet === G.planet.id);
   const typeOk = !step.types || step.types.includes(e.type.id);
@@ -700,6 +701,7 @@ function npcMarker(npcId) {
 // Returns true if the ship use was a quest step (repair); otherwise the star map opens.
 function storyOnShip() {
   const step = currentStep();
+  if (skyFrom()) return true;
   if (step.type === 'ship') { completeStep(); return true; }
   if (G.prog.story.step === STEP.circle) { travelTo('haven'); return true; }
   if (!storyFlag('ship')) {

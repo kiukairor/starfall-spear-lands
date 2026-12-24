@@ -31,7 +31,8 @@ function setDecks() { // what the shaders lift (js/world.js): a little wider tha
 function roadKeep(ent, r) {
   const q = r / PX, x0 = ent.x, y0 = ent.y; let x = ent.x / PX, z = ent.y / PX;
   if (ent.over) return false; // falling
-  const on = ent === G.player && G.kart ? 0 : ent.deck !== undefined ? ent.deck : onDeck(x, z) ? 1 : 0;
+  if (CV.still && (ent === G.player || ent.deck === 3) && !(ent === G.player && G.kart) && plankKeep(ent, q)) return false; // js/firstnight.js
+  x = ent.x / PX; z = ent.y / PX; const on = ent === G.player && G.kart ? 0 : ent.deck !== undefined ? ent.deck : onDeck(x, z) ? 1 : onSmoke(ent.x, ent.y) ? 2 : 0;
   if (on === 1) {
     const u = clamp(x, CV.x0 + q, CV.x1 - q), h = Math.max(0.3, deckHalf(u) - q), w = clamp(z, CV.mid - h, CV.mid + h); if (ent.type && !ent.dead && (w !== z && (z - w) * ent.kby > 0 && Math.abs(ent.kby) > 95 || u !== x && (x - u) * ent.kbx > 0 && Math.abs(ent.kbx) > 95) && overRail(ent, u !== x ? Math.sign(x - u) : 0, u !== x ? 0 : Math.sign(z - w))) return false; x = u; z = w;
   }
@@ -48,7 +49,7 @@ function roadKeep(ent, r) {
 }
 // The hero thrown, swung or hopping from one place to another: from and to are { x, y, h } with h in metres above the sand.
 function heroFlies(to, secs, top, done, opts = {}) {
-  const p = G.player; CV.fly = { from: { x: p.x, y: p.y, h: deckAt(p.x / PX, p.y / PX) + (p.lift || 0) }, to, t: 0, T: secs, top, done, spin: opts.spin || 0, tick: opts.tick };
+  const p = G.player; CV.fly = { h: opts.h0 !== undefined ? opts.h0 : deckAt(p.x / PX, p.y / PX) + (p.lift || 0), from: { x: p.x, y: p.y, h: opts.h0 !== undefined ? opts.h0 : deckAt(p.x / PX, p.y / PX) + (p.lift || 0) }, to, t: 0, T: secs, top, done, spin: opts.spin || 0, tick: opts.tick };
   p.over = true; p.dashT = 0; p.atkT = -1; p.kbx = p.kby = 0; p.invuln = Math.max(p.invuln, secs + 0.8);
 }
 function stepFly(dt) {
@@ -58,6 +59,11 @@ function stepFly(dt) {
   if (f.tick) f.tick(k, dt);
   if (k >= 1) { CV.fly = null; p.over = false; p.lift = 0; p.deck = onDeck(p.x / PX, p.y / PX) ? 1 : SMOKE.on && p.y / PX > CV.z1 + 2 && f.to.h > 1 ? 2 : 0; sfx('land'); shakeCamera(6); burst(p.x, p.y, '#e8c890', 14, 0.15); if (f.done) f.done(); }
   return true;
+}
+// The camera while the hero is thrown about: CV.cam(pos, look, dt) places it and returns the field of view.
+function roadCamera(dt) {
+  const cam = R.camera, fov = CV.cam(cam.position, cineLook, R.realDt || dt) || CAMERA_FOV; if (R.shake > 0) { const t = performance.now() / 1000, a = Math.min(1, R.shake / 22); cam.position.x += wobble(t, 1) * a * 0.2; cam.position.y += wobble(t, 5) * a * 0.2; R.shake = Math.max(0, R.shake - (R.realDt || dt) * 26); }
+  cam.lookAt(cineLook); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 // Where the game puts you after a fall: under Zara's awning.
 const roadWake = () => ({ x: 69.2 * PX, y: 70.9 * PX });
@@ -273,7 +279,7 @@ function roadDust(root) {
 // ---------- Building it, and every frame ----------
 
 function buildConvoy() {
-  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); buildWagons(root); layRoad(root); farSand(root); roadDust(root);
+  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layLongRoad();
 }
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {

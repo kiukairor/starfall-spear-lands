@@ -5,7 +5,7 @@
 
 const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
 const LOOK = { tilt: -0.08, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
-const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart;
+const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
 const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
 const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
 const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight;

@@ -280,6 +280,7 @@ const wobble = (t, s) => Math.sin(t * 37 + s) * 0.5 + Math.sin(t * 61 + s * 2.3)
 
 function updateCamera(dt) {
   if (G.cine) { cineCamera(dt); return; }
+  if (CV.cam && onRoad()) { roadCamera(dt); return; } // js/convoy.js
   if (lookMode() || underWater()) { lookCamera(dt); return; }
   const p = G.player, c = R.cam;
   if (G.kart && c.mode !== 'top') { kartCamera(dt); return; } // js/kart.js
@@ -1003,6 +1004,7 @@ function syncOutposts() {
   }
   R.ship.userData.ship.visible = !empty; syncYard(empty);
   if (empty) { /* nothing stands here now */ }
+  else if (repaired && !G.aboard && hoverShip(R.ship)) { /* Kesh: she keeps pace with the convoy (js/longroad.js) */ }
   else if (repaired && !G.aboard) {
     // Coming in to land: down on its engines, dust rolling away.
     if (G.landT > 0) {
