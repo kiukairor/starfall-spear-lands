@@ -46,11 +46,11 @@ function inkMaterial(material) {
 }
 
 const PAINT_UNIFORMS = () => ({ tDepth: { value: null }, fxOn: { value: 0 }, fx: { value: new THREE.Vector4() }, bare: { value: new THREE.Vector4() }, painted: { value: 0 }, paintSky: { value: new THREE.Vector4() }, paintMood: { value: new THREE.Vector4() }, sunAt: { value: new THREE.Vector3(1, 0.3, 0) }, inkTop: { value: 1e4 }, scratch: { value: 0 }, lid: { value: new THREE.Vector2(58, 132) }, dim: { value: 1 }, flame: { value: new THREE.Vector4() }, flameC: { value: new THREE.Color('#ffffff') }, lamps: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -1, 0)) }, lampC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
-  eye: { value: new THREE.Vector3() }, eyeX: { value: new THREE.Vector3() }, eyeY: { value: new THREE.Vector3() }, eyeZ: { value: new THREE.Vector3() }, nearFar: { value: new THREE.Vector2(0.1, 400) }, dot1: { value: 1 } });
+  eye: { value: new THREE.Vector3() }, eyeX: { value: new THREE.Vector3() }, eyeY: { value: new THREE.Vector3() }, eyeZ: { value: new THREE.Vector3() }, nearFar: { value: new THREE.Vector2(0.1, 400) }, dot1: { value: 1 }, lines: { value: new THREE.Vector3(2.4, 0, 0.2) } });
 
-// Functions of the final pass. fx: paper, pool, ink, wet · dot1: size of one stroke in points of this screen.
+// Functions of the final pass. fx: paper, pool, ink, wet · dot1: size of one stroke in points of this screen · lines: strokes for one degree, how many halvings, how soft an edge.
 const PAINT_HEAD = `
-  uniform sampler2D tDepth; uniform float fxOn, painted, inkTop, dot1; uniform vec4 fx, bare, paintSky, paintMood; uniform vec3 sunAt; uniform vec4 lampC[6]; uniform vec4 lamps[6], flame; uniform float scratch, dim; uniform vec2 lid; uniform vec3 flameC, eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
+  uniform sampler2D tDepth; uniform float fxOn, painted, inkTop, dot1; uniform vec3 lines; uniform vec4 fx, bare, paintSky, paintMood; uniform vec3 sunAt; uniform vec4 lampC[6]; uniform vec4 lamps[6], flame; uniform float scratch, dim; uniform vec2 lid; uniform vec3 flameC, eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
   float fxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), f.x), mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
   float fxLamp(vec4 l, vec3 at) { return length(vec3(at.x - l.x, max(0.0, abs(at.y - l.w) - 1.4), at.z - l.y)); } // a light is a ball, not a pillar
@@ -100,6 +100,9 @@ const PAINT_HEAD = `
     vec3 c = v < 0.2 ? vec3(0.45, 0.42, 0.90) : v < 0.4 ? vec3(0.36, 0.76, 0.42) : v < 0.6 ? vec3(1.0, 0.86, 0.26) : v < 0.8 ? vec3(1.0, 0.60, 0.22) : vec3(0.95, 0.30, 0.44); return vec4(c, smoothstep(-0.08, 0.06, v) * smoothstep(1.08, 0.94, v) * (0.82 + 0.18 * fxNoise(dir.xz * 40.0)));
   }
   // The outline of things, from how far away they are. One over the distance is straight across any flat ground, so only real edges bend it.
+  float fxCut(float p, float tone, float amp) { // one set of lines. Their distance is chosen on the screen (never finer than the eye and the grid can carry), it changes only by halves, and one half fades into the other
+    float i = floor(lines.y), s = exp2(-i), A = abs(fract(p * s) * 2.0 - 1.0), B = abs(fract(p * s * 0.5) * 2.0 - 1.0); return mix(smoothstep(-lines.z, lines.z, tone - A * amp), smoothstep(-lines.z, lines.z, tone - B * amp), smoothstep(0.35, 0.65, lines.y - i));
+  }
   float fxEdge(vec2 uv, float wide) {
     float c = fxFar(fxZ(uv)); vec2 o = px * wide; float i = 1.0 / c;
     float h = abs(1.0 / fxFar(fxZ(uv + vec2(o.x, 0.0))) + 1.0 / fxFar(fxZ(uv - vec2(o.x, 0.0))) - 2.0 * i), v = abs(1.0 / fxFar(fxZ(uv + vec2(0.0, o.y))) + 1.0 / fxFar(fxZ(uv - vec2(0.0, o.y))) - 2.0 * i);
@@ -181,14 +184,13 @@ const PAINT_TAIL = `
             }
             if (!sky) for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) k *= smoothstep(lamps[i].z * mix(1.0, 0.72, scratch) - 0.25, lamps[i].z * mix(1.0, 1.12, scratch) + 0.25, fxLamp(lamps[i], at) + mix((fxNoise(at.xz * 2.2) - 0.5) * 0.25, (fxNoise(at.xz * 0.85 + at.y * 0.7) - 0.5) * 2.0 + (fxNoise(at.xz * 3.3 + at.y * 2.6 + time * 1.7) - 0.5) * 0.9 + (tooth - 0.5) * 0.5, scratch));
             if (k > 0.001) {
-              float t = pow(clamp(lum * 1.75, 0.0, 1.0), 0.74), turn = atan(dir.x, dir.z) * 57.2958, tilt = asin(clamp(dir.y, -1.0, 1.0)) * 57.2958, bend = sky ? 0.0 : (fxNoise(at.xz * 0.35) - 0.5) * 1.4 + at.y * 0.25;
-              float a = abs(fract(tilt * 2.6 + bend + sin(turn * 0.16) * 0.7) * 2.0 - 1.0), b = abs(fract(tilt * 1.7 + turn * 1.7 + bend * 0.6) * 2.0 - 1.0);
-              float w1 = smoothstep(-0.16, 0.16, a - (1.0 - smoothstep(0.03, 0.80, t)) * 1.06 + 0.03), w2 = smoothstep(-0.18, 0.18, b - (1.0 - smoothstep(0.02, 0.42, t)) * 1.0 + 0.05), page = sky ? mix(smoothstep(0.30, 0.62, t), clamp(lum * 1.25 - 0.035, 0.0, 1.0), scratch) : w1 * w2; // two sets of lines: the darker, the thicker
+              float t = pow(clamp(lum * 1.75, 0.0, 1.0), 0.74), turn = atan(dir.x, dir.z) * 57.2958, tilt = asin(clamp(dir.y, -1.0, 1.0)) * 57.2958, soft = far * 0.09, bend = sky ? 0.0 : (fxNoise(at.xz * 0.35) - 0.5) * 1.4 / (1.0 + soft * soft * soft) + at.y * 0.25 / (1.0 + soft * 0.1); // the bend dies out with the distance: seen flat it would outrun the lines and make rings
+              float pa = tilt * lines.x + bend + sin(turn * 0.16) * 0.7, pb = (tilt + turn) * 0.66 * lines.x + bend * 0.6;
+              float w1 = 1.0 - fxCut(pa, (1.0 - smoothstep(0.03, 0.80, t)) * 1.06 - 0.03, 1.0), w2 = 1.0 - fxCut(pb, (1.0 - smoothstep(0.02, 0.42, t)) - 0.05, 1.0), page = sky ? mix(smoothstep(0.30, 0.62, t), clamp(lum * 1.25 - 0.035, 0.0, 1.0), scratch) : w1 * w2; // two sets of lines: the darker, the thicker
               float ed = fxEdge(uv, 1.1 * dot1);
               if (scratch > 0.0 && !sky) { // black first: a white line needs light, and far away there is hardly any left
-                float haze = smoothstep(26.0, 150.0, far), l1 = pow(clamp(lum * 1.75, 0.0, 1.2), 1.5) * mix(1.0, 0.38, haze) * (1.0 - 0.97 * smoothstep(lid.x, lid.y, at.y)) * (1.0 - 0.62 * wideFall) * mix(1.0, 0.12 + 1.15 * smoothstep(0.34, 0.66, fxNoise(at.xz * 0.043 + 2.7) * 0.7 + fxNoise(at.xz * 0.13) * 0.3), smoothstep(4.0, 16.0, far)) * dim - 0.018, l2 = (l1 < 0.24 ? l1 : 0.24 + (l1 - 0.24) * 0.26) + 0.5 * smoothstep(1.0, 1.25, lum), fine = 1.0 + 0.9 * haze;
-                float a2 = abs(fract(tilt * 2.6 * fine + bend + sin(turn * 0.16) * 0.7) * 2.0 - 1.0), b2 = abs(fract(tilt * 1.7 + turn * 1.7 + bend * 0.6) * 2.0 - 1.0);
-                float s1 = smoothstep(-0.13, 0.13, l2 * 1.35 - a2 * 0.96 - 0.05), s2 = smoothstep(0.30, 0.62, l2) * smoothstep(-0.15, 0.15, l2 * 1.2 - b2 * 0.95), cut = clamp(max(s1, s2), 0.0, 1.0) * mix(0.55, 1.0, min(1.0, dim * 1.4));
+                float haze = smoothstep(26.0, 150.0, far), l1 = pow(clamp(lum * 1.75, 0.0, 1.2), 1.5) * mix(1.0, 0.38, haze) * (1.0 - 0.97 * smoothstep(lid.x, lid.y, at.y)) * (1.0 - 0.62 * wideFall) * mix(1.0, 0.12 + 1.15 * smoothstep(0.34, 0.66, fxNoise(at.xz * 0.043 + 2.7) * 0.7 + fxNoise(at.xz * 0.13) * 0.3), smoothstep(4.0, 16.0, far)) * dim - 0.018, l2 = (l1 < 0.24 ? l1 : 0.24 + (l1 - 0.24) * 0.26) + 0.5 * smoothstep(1.0, 1.25, lum);
+                float tone = l2 * 1.35 - 0.05 + 0.6 * smoothstep(0.48, 0.64, l2), cut = clamp(fxCut(pa, tone, 0.96), 0.0, 1.0) * smoothstep(0.0, 0.22, tone) *  mix(0.55, 1.0, min(1.0, dim * 1.4));
                 float line = ed * smoothstep(110.0, 30.0, far) * mix(1.0 - smoothstep(lid.x * 0.86, lid.y * 0.86, at.y), 0.34 * (1.0 - smoothstep(lid.y, lid.y * 2.4, at.y)), step(lid.y, 40.0) * smoothstep(lid.x, lid.y, at.y)); // under a high roof only a few scratches are left of it
                 cut = mix(max(cut, line * 0.62), cut * (1.0 - 0.9 * line), smoothstep(0.26, 0.44, l2)); // in the dark an edge is a white line, in the light a black one
                 page = mix(page, cut, scratch); ed *= 1.0 - scratch;
@@ -204,7 +206,7 @@ function paintUniforms(u) { // from renderScene: hands the look to the final pas
   if (on) {
     const c = R.camera, e = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360); u.tDepth.value = POST.rt.depthTexture;
     u.fx.value.set(f.paper, f.pool, f.ink, f.wet); u.bare.value.set(f.bare.x, f.bare.z, f.bare.r, f.bare.k); u.painted.value = f.bare.painted || 0; u.paintSky.value.set(nightAmount(), f.bow.a, f.bow.k, f.rich); u.paintMood.value.set(f.day, f.bolt, f.creep, f.sheet); u.sunAt.value.copy(R.skyUniforms.sunDir.value); u.inkTop.value = f.inkTop; u.scratch.value = f.scratch; u.dim.value = f.dim; u.lid.value.set(f.lid[0], f.lid[1]); u.flame.value.set(f.flame.x, f.flame.y, f.flame.z, f.flame.r); if (f.flame.c) u.flameC.value.copy(f.flame.c);
-    u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]); u.nearFar.value.set(c.near, c.far); u.dot1.value = Math.max(1, POST.h / 900);
+    u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]); u.nearFar.value.set(c.near, c.far); u.dot1.value = Math.max(1, POST.h / 900); { const S = 6 * u.dot1.value; u.lines.value.set(POST.h / (60 * S), Math.log2(c.fov / 60) + 0.15, 0.7 * 2 / S); }
     const L = f.lights; if (L.length > 6) { const d = q => Math.hypot(q[0] - e[12], q[1] - e[14]) - q[2]; L.sort((a, b) => d(a) - d(b)); }
     for (let i = 0; i < 6; i++) { const q = L[i], C = u.lampC.value[i]; u.lamps.value[i].set(q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : -1, q ? q[4] ?? hillAt(q[0], q[1]) + 1 : 0); if (q && q[3]) { paintC.set(q[3]); paintC.multiplyScalar(q[5]); C.set(paintC.r, paintC.g, paintC.b, q[4] ?? hillAt(q[0], q[1]) + 1.2); } else C.set(0, 0, 0, 0); }
   }

@@ -48,6 +48,17 @@ function sitRig(u, k, B) {
   for (let i = 0; B['tail' + i]; i++) B['tail' + i].rotation.x = mix(B['tail' + i].rotation.x, i ? 0.5 : -0.9, s);
 }
 { const made = BODIES.shade.sculpt; BODIES.shade.sculpt = S => Object.assign(made(S), { after: sitRig }); }
+// His face: a plain mask of old lime wood under the hood, with a long nose, a mouth that gave up, and two hollows. No light in them.
+function shadeMask(head) {
+  const g = geo('shade-mask', () => {
+    const n = 56, m = 84, P = [], C = [], I = [], bump = (x, y, a, b) => Math.exp(-(x * x) / (a * a) - (y * y) / (b * b)); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+      const v = (j / m * 2 - 1) * 0.999, y = v * 0.088, w = 0.052 * Math.pow(1 - Math.pow(Math.abs(v), 2.3), 0.5) * (v < 0 ? 1 - 0.24 * v * v : 1), q = i / n * 2 - 1, x = q * w, s = Math.abs(x), ex = s - 0.0215, ey = y - 0.0175 + ex * 0.36, eye = Math.pow(ex / 0.0125, 2) + Math.pow((ey + 0.0012) / (ey > 0 ? 0.0052 : 0.0042), 2), my = y + 0.044 + s * s * 14;
+      let z = 0.05 * Math.sqrt(Math.max(0, 1 - 0.80 * q * q)) * (1 - 0.40 * v * v); z -= 0.0105 * bump(ex, ey - 0.001, 0.017, 0.0115); z += 0.0045 * bump(ex * 0.6, y - 0.034 + ex * 0.3, 0.014, 0.0075); z += 0.0055 * bump(s - 0.027, y + 0.011, 0.014, 0.016); const nk = clamp((0.03 - y) / 0.042, 0, 1), below = clamp((y + 0.0175) / 0.004, 0, 1); z += (0.0035 + 0.0125 * nk) * Math.exp(-Math.pow(x / (0.0042 + 0.0038 * nk), 2)) * below * clamp((0.05 - y) / 0.02, 0, 1); z += 0.004 * bump(x, y + 0.037, 0.016, 0.0055) + 0.0035 * bump(x, y + 0.052, 0.014, 0.005) + 0.004 * bump(x, y + 0.072, 0.014, 0.010); if (s < 0.0175) z -= 0.004 * Math.exp(-Math.pow(my / 0.0016, 2)); if (eye < 1) z -= 0.012;
+      const crack = Math.exp(-Math.pow((x - 0.030 + (y - 0.03) * 0.35 + 0.0022 * Math.sin(y * 420) + 0.0014 * Math.sin(y * 1130)) / 0.0007, 2)) * clamp((y + 0.012) / 0.01, 0, 1), wear = 0.80 + 0.12 * Math.sin(x * 190 + 3 * Math.sin(y * 70)) * Math.sin(y * 130 + 1) + 0.08 * Math.sin(x * 900 + y * 60); let k = wear * (1 - 0.62 * bump(ex, ey - 0.002, 0.019, 0.0135)) * (1 - 0.85 * crack) * (1 - 0.35 * Math.pow(Math.abs(q), 5)); if (s < 0.0175) k *= 1 - 0.86 * Math.exp(-Math.pow(my / 0.0012, 2)); if (eye < 1.25) k *= eye < 1 ? 0.004 : 0.3; const run = bump(s - 0.0195, y + 0.012, 0.0016, 0.03) * clamp(-(y - 0.012) / 0.006, 0, 1); k *= 1 - 0.42 * run; // two old stains below the eyes: rain, or something else
+      P.push(x, y, z); C.push(k, k * 0.955, k * 0.87); }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setIndex(I); o.computeVertexNormals(); return o; });
+  if (!shadeMask.m) shadeMask.m = new THREE.MeshStandardMaterial({ color: '#b3a994', vertexColors: true, roughness: 0.62 }); const q = mesh(g, shadeMask.m, 0, 0.100, 0.022, head); q.rotation.x = 0.04; return q;
+}
 const giantRoom = () => (SH.e && !SH.e.dead ? 1 : DK.e && !DK.e.dead ? 0.5 : 0); // the picture needs room for them (js/explore.js)
 const inCourt = (r = 0) => nearHero(CITADEL.court[0], CITADEL.court[1], CITADEL.court[2] + r), inRoom = (r = 0) => nearHero(CITADEL.arena[0], CITADEL.arena[1], CITADEL.arena[2] + r);
 const nightFight = () => (DK.e && !DK.e.dead ? DK.e : SH.e && !SH.e.dead ? SH.e : null);
@@ -190,9 +201,9 @@ const BODY_BALL = { ask: null, gltf: null };
 function askDancers() { if (BODY_BALL.ask || !window.SF_ASSETS || !SF_ASSETS.dancers || !window.DancerCrowd) return; BODY_BALL.ask = parseGlb('dancers').then(g => { SF_ASSETS.dancers = null; BODY_BALL.gltf = g; }).catch(e => console.warn('The dancers stay simple:', e)); }
 function crowdOfDancers(dt, on) { // true: they have taken over
   const V = BR.V; askDancers(); if (!BODY_BALL.gltf) return false; if (!V.crowd) { if (!on) return false; const c = V.crowd = new DancerCrowd(BODY_BALL.gltf, 7, 7); track({ dispose: () => c.dispose() }); R.world.add(c.root); for (const d of c.list) { d.scale = 1.06; d.speed = 0; } c.men.forEach(d => d.play('waltz_lead', 0)); c.ladies.forEach(d => d.play('waltz_follow', 0)); }
-  const C = V.crowd; C.root.visible = on; if (!on) return true; const [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', cam = R.camera.position;
+  const C = V.crowd; C.root.visible = on; if (!on) return true; const near = nightFight() || chapterNext('nocturne') === 'n_door' ? 2.2 : 1.1, [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', cam = R.camera.position;
   for (const q of BR.pairs) for (let s = 0; s < 2; s++) { // s 0: the gentleman, 1: the lady
-    const d = (s ? C.ladies : C.men)[q.i], L = BR.look[q.i * 2 + s], face = q.spin + (s ? Math.PI : 0); d.x = q.x - Math.sin(face) * 0.38; d.z = q.z - Math.cos(face) * 0.38; d.y = 0; d.turn = face; d.t = BR.run + q.i * 0.43; d.show = Math.hypot(cam.x - d.x, cam.z - d.z) > 0.8; // nobody stands inside the lens
+    const d = (s ? C.ladies : C.men)[q.i], L = BR.look[q.i * 2 + s], face = q.spin + (s ? Math.PI : 0); d.x = q.x - Math.sin(face) * 0.38; d.z = q.z - Math.cos(face) * 0.38; d.y = 0; d.turn = face; d.t = BR.run + q.i * 0.43; d.show = Math.hypot(cam.x - d.x, cam.z - d.z) > near; // nobody stands inside the lens
     const aim = clamp(d.look(hx, 1.5, hz), -2.3, 2.3); if (snap) { L.on = L.turn = 1; L.aim = aim; } else if (BR.st === 'stop') { if (!BR.film && inBall() && !onScreen(d.x, 1.95, d.z)) { L.on = L.turn = 1; L.aim = aim; } } else if (L.on) L.aim += clamp(aim - L.aim, -dt * 0.8, dt * 0.8); // nothing that can be seen ever moves; and who has turned to you once goes on looking, even while dancing
     d.head = L.on ? L.aim : 0; d.nod = L.on ? 0.12 : 0; }
   C.update(dt, cam); return true;
