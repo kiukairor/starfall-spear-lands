@@ -73,11 +73,22 @@ function seatFor(id, q) {
   g.position.set(q.x, 0, q.z); g.rotation.y = q.a; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); R.world.add(g);
 }
 function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); sitDown(m, G.time); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
-for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => sitPose(m, dt, id === 'leonie' ? 60 : 8);
+// The bodies of artist 2 (js/named.js, assets/named.js), one for each name. Fetched on the way there, kept, and until then nobody stands in for them.
+const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up' };
+function namedAsk(id) { const q = NAMED[id] || (NAMED[id] = {}), key = 'named_' + id; if (q.p || q.ask || q.bad) return q; if (!window.SF_ASSETS || !SF_ASSETS[key] || !window.EarthFolk) { q.bad = true; return q; } q.ask = true; parseGlb(key).then(g => { q.p = new EarthFolk(g, id); SF_ASSETS[key] = null; Object.assign(q.p.root.userData, { kind: 'human', scale: 1, named: id }); }).catch(e => { q.bad = true; console.warn('somebody with a name', id, e); }); return q; }
+const SAID = { who: null, till: 0 }; { const o = oddSay; oddSay = function (who, text) { SAID.who = who; SAID.till = G.time + 0.6 * Voice.slow(text); SAID.text = text; return o(who, text); }; } // who is speaking in passing
+function namedPose(m, dt) {
+  const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
+  if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
+  if (text !== p.words) { p.words = text; const k = text && Object.keys(NAMED_CLIP).find(k => EW[k][1] === text); p.play(k ? NAMED_CLIP[k] : text ? 'talk' : 'idle'); } else if (!text && p.now !== 'eat') p.play(here ? 'listen' : 'idle');
+  if (id === 'voss') { const E = earthProg(), i = here ? d.lines[0] === EW.E179 ? d.i : -1 : -1; p.prop = !!E.fin || i >= 7; if (E.fin && !here && !passing && (p.bite = (p.bite ?? 5) - dt) < 0) { p.bite = 11 + Math.random() * 9; p.play('eat'); } }
+  p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; // everybody's body is reckoned from the ground they stand on p.low(far > 8); p.update(dt); return true;
+}
+for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : sitPose(m, dt, id === 'leonie' ? 60 : 8));
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
   if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
-  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); if (i < 0 && d < 62 && npcVisible(n) && !TALE.built) { TALE.built = 1; const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
+  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); const a = n.sits && d < 170 ? namedAsk(id) : null; if (i < 0 && d < 62 && npcVisible(n) && !TALE.built && !(a && !a.p && !a.bad)) { TALE.built = 1; const m = a && a.p ? a.p.root : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
   TALE.built = 0;
 }
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });

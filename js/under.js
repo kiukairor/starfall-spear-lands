@@ -103,7 +103,7 @@ function heapGeometry(r, h, seed) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, b, a + m, b, b + m, a + m); } o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals(); return o;
 }
 const underDef = {
-  fog: '#040405', near: 3.5, end: 21, amb: 0.05, hero: 0.7, lamp: 1.25, lampFar: 11, lampColor: '#cfe2f2', speed: 2.9, build: underBuild, camFar: 2.5,
+  fog: '#040405', near: 3.5, end: 21, amb: 0.05, hero: 0.7, back: 0.55, lamp: 1.25, lampFar: 11, lampColor: '#cfe2f2', speed: 2.9, build: underBuild, camFar: 2.5,
   floor(x, z, y, F) { const l = F.level; if (unField(l, x, z) > -0.02) { // the foot of a stair belongs to both levels, or one would get stuck between them
       for (const s of UNDER.S) if (l === s.up || l === s.lo) { const m = (x - s.x0) * s.u + (z - s.z0) * s.v, e = Math.abs((x - s.x0) * s.v - (z - s.z0) * s.u); if (Math.abs(m - s.len) < 1 && e < unWide - 0.05 && unField(l === s.up ? s.lo : s.up, x, z) < -0.02) return -s.up * UNDER.high - Math.min(1, m / s.len) * UNDER.high; } return null; } if (l === 1 && x > 55.4) return null; return unBase(l, x, z); },
   roof(x, z, y, F) { return unTop(F.level, x, z, unField(F.level, x, z)) - 0.05; },
