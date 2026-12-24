@@ -292,6 +292,7 @@ function fillZone(z, rnd) {
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
   keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
+  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
   const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
@@ -347,6 +348,7 @@ function fillZone(z, rnd) {
   if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
     const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
     if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    if (z.id === 'spore_grove' && x + y > 246 && Math.abs(x - y) < 26) continue; // the open sky behind her
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
     const big = kind === 'rock' ? 1.3 + rnd() * 2 : 0.95 + rnd() * 0.7;
@@ -394,6 +396,8 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
+        if (uWash.z > 0.0 && vBlend.x > 0.02) { // a storm: the path is pale wet clay with water standing in it
+          float pu = smoothstep(0.56, 0.70, blowN(vWp.xz * 0.85) * 0.65 + blowN(vWp.xz * 2.3) * 0.35) * trail, fr = pow(1.0 - clamp(normalize(cameraPosition - vWp).y, 0.0, 1.0), 2.0); gnd = mix(gnd, vec3(0.30, 0.31, 0.275) * (0.6 + 0.8 * ga.g), trail * 0.6 * uWash.z); gnd *= 1.0 - 0.75 * pu * uWash.z; totalEmissiveRadiance += vec3(0.115, 0.145, 0.150) * (0.25 + fr) * pu * uWash.z; }
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
           vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.7, wq.y * 0.86) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
@@ -639,7 +643,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#2d2a30' };
+const CRAG_COL = { haven: '#d8c6ac', verdant: '#4a5248', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
 const ASHEN = { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4 };
 function ashen(m, kind) { const k = planetOfDecor() === 'pyra' && ASHEN[kind.split('_pyra')[0]]; if (!k || !m.color) return m; if (!m._ash) { const c = m._ash = m.clone(); c.color.multiplyScalar(k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return m._ash; }
@@ -651,12 +655,12 @@ function buildDecor() {
   DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: planetOfDecor() === 'glacius' ? new THREE.Color().setRGB(0.40, 0.64, 1.0) : new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
   if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }).clone() }] };
-  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ glacius: '#6d7d92', verdant: '#626b52', kesh: '#a5835e', nocturne: '#58566e', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
+  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ glacius: '#6d7d92', verdant: '#434a3c', kesh: '#a5835e', nocturne: '#58566e', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
   R.decorHv = SCENERY.version;
   for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
   R.decor = [];
   const by = {};
-  for (const z of G.zones) for (const d of z.decorItems) { const k = kitKind(d.kind, d.x, d.y); (by[k] = by[k] || []).push(d); }
+  for (const z of G.zones) for (const d of z.decorItems) { const k = woodKind(kitKind(d.kind, d.x, d.y)); (by[k] = by[k] || []).push(d); }
   if (by.rock && DECOR_DEFS.rock_far) by.rock_far = by.rock;
   treeKinds(by);
   for (const kind in by) {
