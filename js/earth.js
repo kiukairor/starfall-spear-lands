@@ -7,6 +7,8 @@ PLANET_BY_ID.earth = { id: 'earth', name: 'Earth', desc: 'One night that never e
 { const z = { id: 'earth_city', planet: 'earth', name: 'The Town', col: 0, row: 0, tier: 0, theme: 'earth', outpost: true, enemies: [], night: [], shop: { name: 'The Night Bakery', weapons: [], gadgets: [] } }; ZONES.push(z); ZONE_BY_ID[z.id] = z; }
 LAYOUTS.earth = { city: true, size: 960, style: {}, rooms: [], paths: [], rocks: [], q: {}, packs: [], t: {}, places: [],
   home: { t: [540, 387], ship: [18, 3], hub: [0, -900, 0], kart: [-900, 0, 0], npc: [], houses: [] } };
+// The nine jobs. Whoever builds one fills in its row while the scripts load: Object.assign(jobs.e_bus, { begin, step, drop, skip, anchor, talk, free }) (R13-INTERFACE.md).
+const jobs = { e_plates: {}, e_bus: {}, e_lines: {}, e_match: {}, e_jump: {}, e_forms: {}, e_cattle: {}, e_bell: {}, e_search: {} };
 LOOKS.earth = {
   day: { top: '#0b0f18', horizon: '#2a313d', sun: '#9fb2d0', power: 0.85, fill: 0.62 }, night: { top: '#0b0f18', horizon: '#2a313d', sun: '#9fb2d0', power: 0.85, fill: 0.62 },
   dusk: '#2a313d', sunDir: [-0.42, 0.62, 0.66], fog: [0.0052, 0.07], fogSun: 0.25, moonlit: true,
@@ -20,4 +22,4 @@ function earthPicture() {
   if (EARTH.pic) return EARTH.pic; const t = new THREE.DataTexture(earthHeights(), EARTH.HN, EARTH.HN, THREE.RedFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return (EARTH.pic = t);
 }
 // What a camera must not go into: the ground, and the houses on it.
-function earthTop(x, z) { const t = EARTH.tops, N = EARTH.S + 1; return t && x > 0 && z > 0 && x < N - 1 && z < N - 1 ? Math.max(earthY(x, z), t[Math.round(z) * N + Math.round(x)]) : earthY(x, z); }
+function earthTop(x, z) { const t = EARTH.tops, N = EARTH.S + 1; return t && x > 0 && z > 0 && x < N - 1 && z < N - 1 ? Math.max(earthHigh(x, z), t[Math.round(z) * N + Math.round(x)]) : earthY(x, z); }

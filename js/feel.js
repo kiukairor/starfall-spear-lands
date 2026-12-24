@@ -119,7 +119,6 @@ function perfectDodge() {
   G.counterT = FEEL.counter;
   p.dashCd = 0.05;
   p.invuln = Math.max(p.invuln, 0.35);
-  floater(p.x, p.y, 'PERFECT', '#9ff4ff', 2.6, 'word');
   R.rings.push({ x: p.x, y: p.y, r: 0, max: 210, life: 0.5, color: '#7fefff' });
   shockwave(p.x, p.y, 0.7);
   sfx('focus');
@@ -275,7 +274,8 @@ function impactFeedback(e, w, dirX, dirY, crit, melee, killed) {
   const x = e.x - dirX * e.r * 0.6, y = e.y - dirY * e.r * 0.6;
   sparks(x, y, s === 'metal' ? '#ffd08a' : s === 'stone' ? '#ffe9c8' : shadeHex(e.type.color, 0.45), big ? 20 : 9, h, dirX, dirY, big ? 1.7 : 1.1);
   R.flashes.push({ x, y, life: 0.07, color: w.glow || '#fff2d8', h, size: big ? 2.6 : 1.5 });
-  e.lean = Math.min(1, (e.lean || 0) + (big ? 0.9 : 0.5)); e.leanX = dirX; e.leanY = dirY;
+  if (s !== 'metal') for (let i = 0; i < (big ? 5 : 2); i++) puff(x + rand(-6, 6), y + rand(-6, 6), s === 'stone' ? '#a99f90' : '#8f8474', h + rand(-0.2, 0.2)); // dust out of the clothes
+  e.lean = Math.min(1, (e.lean || 0) + (big ? 1 : 0.68)); e.leanX = dirX; e.leanY = dirY;
   if (!melee) { sfx(crit ? 'crit' : 'hit', 0.55); return; }
   stopTime(killed ? 0.085 : w.finisher ? 0.1 : crit ? 0.075 : e.type.mass >= 2.5 ? 0.055 : 0.045);
   shakeCamera(killed || w.finisher ? 11 : crit ? 8 : 4);
@@ -452,31 +452,11 @@ function scorchTexture() {
   return (SCORCH_TEX = new THREE.CanvasTexture(cv));
 }
 
-// Ground warnings. One small shader draws them all: a bright edge and a fill that closes as the blow comes.
-const TELL_FRAG = `uniform float k, half1, kind, len; uniform vec3 color; varying vec2 vP;
-  void main() {
-    float a = 0.0;
-    if (kind < 0.5) {                                  // fan: a strike in front of the enemy
-      float r = length(vP), an = abs(atan(vP.y, vP.x));
-      if (r > 1.0 || an > half1) discard;
-      float side = smoothstep(0.05, 0.0, (half1 - an) * r) , rim = smoothstep(0.93, 0.985, r);
-      a = max(max(side, rim) * 0.85, step(r, k) * (0.22 + 0.5 * smoothstep(k - 0.25, k, r)));
-      a *= smoothstep(0.12, 0.3, r);
-    } else if (kind < 1.5) {                           // disc
-      float r = length(vP); if (r > 1.0) discard;
-      a = max(smoothstep(0.94, 0.99, r) * 0.9, step(r, k) * (0.18 + 0.45 * smoothstep(k - 0.2, k, r)));
-    } else {                                           // lane: x 0..1 along the charge
-      vec2 q = vP; if (q.x < 0.0 || abs(q.y) > 1.0) discard;
-      float chev = step(0.5, fract(q.x * len * 0.5 - abs(q.y) * 0.45 - k * 2.0));
-      a = max(smoothstep(0.86, 0.97, abs(q.y)) * 0.9, (0.14 + 0.2 * chev) * smoothstep(1.0, 0.7, q.x) + step(q.x, k) * 0.2);
-    }
-    gl_FragColor = vec4(color * (1.0 + k * k * 1.4), a * (0.55 + 0.45 * k));
-    #include <encodings_fragment>
-  }`;
+// Ground warnings: the ground cracks and burns from below where the blow will land. The shader, TELL_GROUND, stands in js/mood.js.
 function tellMesh(i) {
   if (R.tells[i]) return R.tells[i];
-  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_FRAG,
-    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, len: { value: 1 }, color: { value: new THREE.Color('#ff4a26') } },
+  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_GROUND,
+    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, size: { value: new THREE.Vector4() }, color: { value: new THREE.Color('#ff4a14') } },
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
   m.rotation.order = 'YXZ';
   m.renderOrder = 2;
@@ -491,7 +471,8 @@ function syncTells() {
     m.position.set(x / PX, 0.07, y / PX);
     m.rotation.set(-Math.PI / 2, -a, 0);
     m.scale.set(sx / PX, sy / PX, 1);
-    u.kind.value = kind; u.k.value = clamp(k, 0, 1); u.half1.value = half; u.len.value = sx / PX;
+    u.kind.value = kind; u.k.value = clamp(k, 0, 1); u.half1.value = half; u.size.value.set(sx / PX, sy / PX, x / PX, y / PX);
+    if (k > 0.35 && Math.random() < 0.12 + 0.2 * k) { const q = Math.sqrt(Math.random()) * 0.9, w = kind === 1 ? rand(0, TAU) : kind === 0 ? a + rand(-half, half) : 0, d = kind === 2 ? [Math.random() * sx, rand(-0.8, 0.8) * sy] : [q * sx, 0]; puff(x + Math.cos(kind === 2 ? a : w) * d[0] - Math.sin(a) * d[1], y + Math.sin(kind === 2 ? a : w) * d[0] + Math.cos(a) * d[1], '#8a7a6c', 0.14); } // dust shaken out of the cracks
   };
   for (const e of G.enemies) {
     if (!(e.windT > 0)) continue;
@@ -530,6 +511,7 @@ function rimLight(view, e) {
 }
 
 // Lean, recoil and wind-up of any enemy model, on top of its own animation.
+const weakK = (e, dt) => { const w = !e.dead && !e.type.boss && !e.storyBoss && !e.type.rooted && !e.cart && e.spawnT <= 0 && e.hp > 0 && e.hp < e.maxHp * 0.25 ? 1 : 0; return (e.weak = clamp((e.weak || 0) + clamp(w - (e.weak || 0), -dt * 3, dt * 3), 0, 1)); };
 function poseEnemy(e, v) {
   v.rotation.order = 'YXZ';
   const wind = e.windT > 0 ? 1 - e.windT / e.windMax : e.cast ? 1 - e.cast.t / e.cast.max : 0;
@@ -545,6 +527,13 @@ function poseEnemy(e, v) {
     const k = e.lean * e.lean * 0.5 / Math.max(1, e.type.mass * 0.7);
     rx += f * k; rz += s * k;
     e.lean = Math.max(0, e.lean - R.dt * 4.2);
+  }
+  const w = weakK(e, R.dt); if (w > 0) { // under a quarter of its life: it sways, bends and now and then nearly falls; a machine sheds sparks and smoke
+    const q = G.time * 2.1 + (e.x0 || (e.x0 = Math.random() * 9)), trip = Math.pow(Math.max(0, Math.sin(q * 0.55)), 14), side = Math.sin(q * 0.31) > 0 ? 1 : -1, big = 1 / Math.max(1, e.type.mass * 0.5);
+    rx += w * (0.13 + 0.05 * Math.sin(q * 1.7) + 0.30 * trip * big); rz += w * (0.10 * Math.sin(q) + 0.22 * side * trip * big);
+    if (R.dt > 0 && trip > 0.6 && e.tripAt !== Math.floor(q)) {
+      e.tripAt = Math.floor(q); const h = (e.type.fly || 0) + bodyHeight(e) * 0.6; if (surfaceOf(e.type) === 'metal') { sparks(e.x, e.y, '#ffc27a', 7, h, 0, 0, 0.8, 0.7); for (let i = 0; i < 3; i++) puff(e.x + rand(-8, 8), e.y + rand(-8, 8), '#3a3632', h + 0.2 * i); } else for (let i = 0; i < 4; i++) puff(e.x + rand(-14, 14), e.y + rand(-14, 14), '#8f8474', 0.1);
+    }
   }
   v.rotation.x = rx; v.rotation.z = rz;
   if (v.userData.rim) v.userData.rim.rimK.value = v.userData.kind === 'human' ? 0.55 + wind * 2.6 : v.userData.kind === 'sculpt' ? 0.14 + wind * 1.3 : 0.16 + wind * 0.9;
