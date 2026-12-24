@@ -181,7 +181,7 @@ function flightPlan(to) {
   const tier = clamp(PLANETS.indexOf(to) + 1, 1, 6), ace = log.trips % 3 === 2 ? aceWeapon(tier) : null, legs = [{ k: 'launch', radio: [chat] }];
   if (owed) legs.push({ k: 'foes', n: 2, courier: owed.reward, goal: true, text: `Stop the courier with the ${WEAPONS[owed.reward].name}`, radio: [['aria', `That gold ship is carrying the ${WEAPONS[owed.reward].name}. Finders, keepers.`]], win: [['aria', 'It is ours.']], lose: [['aria', 'The courier got away. It will fly this road again.']] });
   else legs.push({ k: 'foes', n: ace ? 2 : 3, courier: ace, short: true, text: ace ? 'An ace! Shoot it down' : 'Raiders on the road' });
-  if (stepIs('to_pyra2') && to.id === 'pyra') { legs[0] = { k: 'launch', radio: [['aria', 'He is flying beside my window. He keeps looking in. I think he is checking on you.']] }; legs.push({ k: 'approach', radio: [['ilse', 'Lumen, is that you? You look new. Voss is still at the Gate. He is waiting.']] }); }
+  if (stepIs('to_pyra2') && to.id === 'pyra') { legs[0] = { k: 'launch', radio: [...(oneDayOpen() ? [oneDaySaid(), ['-', 1.2]] : []), ['aria', 'He is flying beside my window. He keeps looking in. I think he is checking on you.']] }; legs.push({ k: 'approach', radio: [['ilse', 'Lumen, is that you? You look new. Voss is still at the Gate. He is waiting.']] }); }
   else legs.push({ k: 'approach' });
   return { ep: null, owed, title: to.name, legs, sera };
 }

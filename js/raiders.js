@@ -62,7 +62,7 @@ const KESH_SAYS = {
   M53: ['aria', 'It dived. It will come up again. It always comes up again.'],
   M54: ['aria', 'You have it! Stuck in there like a splinter, all these years.'],
   M55: ['zara', 'It is looking at us. It is not angry. I have never seen it not angry.'],
-  M56: ['aria', 'Nobody is nice with a splinter in their back. Goodbye, large one.'],
+  M56: ['aria', 'Nobody is kind with a splinter in their back. Forty years. I am sorry, large one.'],
   M57: ['zara', 'The big brake is at the front. Nobody has pulled it in forty years. You do it.'],
   M58: ['zara', 'So that is what standing still is like. I do not think I can sell it.'],
   M59: ['zara', 'The sun is going down. It has never done that. Should somebody stop it?'],

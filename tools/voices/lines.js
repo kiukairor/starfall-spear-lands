@@ -9,7 +9,7 @@ const WHO = 'aria mira tobi voss brann oren nalu kiri zara ves lio ilse dex raxa
 // Texts put together while the game runs: what can stand in the gap. [start of the text, [every value]]. A gap that is not listed here is reported.
 const GAPS = require('./gaps.js');
 const lines = new Map(), odd = [];
-const add = (who, text, place) => { if (!/[a-z]/i.test(text)) return; const id = idOf(who, text); if (!lines.has(id)) lines.set(id, { id, who, text, place }); };
+const add = (who, text, place) => { if (!/[a-z]/i.test(text) || /^[a-z]+$/.test(text)) return; /* ['dob', 'hush'] is a name beside a name, not a line */ const id = idOf(who, text); if (!lines.has(id)) lines.set(id, { id, who, text, place }); };
 const plain = q => Function('"use strict";return ' + q)(); // a quoted text, with its escapes
 const STR = String.raw`'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"`, TPL = '`(?:[^`\\\\]|\\\\.)*`';
 function take(who, raw, place) {

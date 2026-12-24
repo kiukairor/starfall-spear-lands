@@ -305,7 +305,7 @@ function wyrmLooks(done) { // one eye as large as a wheel; then a long breath, a
   const eye = () => [103.2, 5.0, 58.4];
   playCine([
     { dur: 4.6, fov: 50, start: () => filmSay(...KESH_SAYS.M55), at: (t, pos, look) => { const e = eye(), k = easeIO(t); pos.set(91.0 - k * 0.4, 5.3, 71.4 + 0.3 * k); look.set(e[0] - 3 + k, 4.6, e[2]); } },
-    { dur: 5.0, fov: 38, start: () => filmSay(...KESH_SAYS.M56), tick: t => { W.lid = t < 0.55 ? 1 : 1 - 0.5 * Math.sin((t - 0.55) / 0.45 * Math.PI); }, at: (t, pos, look) => { const e = eye(); pos.set(e[0] - 2.4 + t, 5.0, 68.6 - 0.8 * t); look.set(e[0], e[1] - 0.1, e[2]); } },
+    { dur: 7.8, fov: 38, start: () => filmSay(...KESH_SAYS.M56), tick: t => { W.lid = t < 0.55 ? 1 : 1 - 0.5 * Math.sin((t - 0.55) / 0.45 * Math.PI); }, at: (t, pos, look) => { const e = eye(); pos.set(e[0] - 2.4 + t, 5.0, 68.6 - 0.8 * t); look.set(e[0], e[1] - 0.1, e[2]); } },
     { dur: 4.4, fov: 52, tick: (t, dt) => { if (t > 0.05 && !blew) { blew = 1; kHiss(3, 0.5, 'lowpass', 900, 160, 0, 0, 0.6); } if (blew && t < 0.5 && dt) for (let i = 0; i < 4; i++) cloud(111 + rand(0, 5), 4 + rand(0, 2), 55 + rand(-2, 4), rand(2, 4), 0.95, 0.78, 0.55, 2, 2.4, 0.8); if (t > 0.35) { W.want = 0; W.dx -= dt * 14; W.v.rotation.x = -0.5 * easeIO((t - 0.35) / 0.65); } }, at: (t, pos, look) => { pos.set(104 - 3 * t, 7.2 + t, 82); look.set(92 - 26 * easeIO(t), 2, 55); } },
   ], () => { humStop('raid-wyrm'); if (LR.wyrm) { LR.wyrm.want = 0; } R.cam.ready = false; onDeckAt(96.4, 70); p.angle = R.cam.yaw = 0; done(); }, { rare: true });
 }
