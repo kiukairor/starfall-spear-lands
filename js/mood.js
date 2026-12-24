@@ -268,6 +268,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
   if (dt > 0 && MOOD.storm > 0.35 && L.bolts !== 0 && !G.title && (MOOD.nextBolt -= dt * MOOD.storm) <= 0) { MOOD.nextBolt = 7 + Math.random() * 11; moodBolt(); }
   if (MOOD.flashT > 0) { MOOD.flashT -= dt; const k = 1 - MOOD.flashT / 0.62; MOOD.flash = Math.max(0, k < 0.12 ? k / 0.12 : k < 0.3 ? 1 - (k - 0.12) * 3 : k < 0.42 ? 0.46 + (k - 0.3) * 3.2 : 0.84 * (1 - (k - 0.42) / 0.58)); } else MOOD.flash = 0;
+  if (typeof FLASHES !== 'undefined' && !FLASHES.on) MOOD.flash = 0; // pause menu, "Lightning flashes: off" (js/storm.js): the thunder stays, its light does not
   MOOD.bolt.w = MOOD.flash; if (MOOD.thunder > 0 && (MOOD.thunder -= dt) <= 0) moodThunder();
 }
 function moodBolt() { const L = lookOf(G.planet), f = L.front || [-0.6, 0, -0.8], a = Math.atan2(f[2], f[0]) + (Math.random() - 0.5) * 1.5, y = 0.10 + Math.random() * 0.06; MOOD.bolt.set(Math.cos(a), y, Math.sin(a), 0); MOOD.flashT = 0.62; MOOD.thunder = 1.6 + Math.random() * 2.6; }
@@ -342,7 +343,9 @@ function hazyStone(color, y0, y1, glowing, snow, tex = 'stone') { // snow: the c
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture(tex), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal(tex); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
   m.onBeforeCompile = s => { s.uniforms.uTop = R.skyUniforms.top; s.uniforms.uSkyT = R.skyUniforms.time; s.fragmentShader = 'uniform vec3 uTop; uniform float uSkyT;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (snow ? ` diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(snow).toArray().map(v => v.toFixed(3)).join(', ')}), smoothstep(0.35, 0.75, (vec4(normal, 0.0) * viewMatrix).y));` : '')).replace('#include <fog_fragment>', `vec3 bare = gl_FragColor.rgb;
       #include <fog_fragment>
-      { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); /* its top is lost in the real clouds behind it */ }`); };
+      #ifdef USE_FOG
+      { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); /* its top is lost in the real clouds behind it */ }
+      #endif`); }; // no haze in the last flight: then it is plain stone
   m.customProgramCacheKey = () => 'hazy3' + y0 + '|' + y1 + (snow || ''); return track(m);
 }
 
@@ -425,7 +428,7 @@ function spaceEnv() {
 // Lightning inside the cloud you fall through: k = how deep you are in it.
 function stormDeck(F, k, dt) {
   const D = F.deck || (F.deck = { t: 0.5, f: 0 }); D.t -= dt; D.f *= Math.exp(-dt * 7);
-  if (k > 0.25 && D.t < 0) { D.t = 0.35 + Math.random() * 1.1; D.f = 0.6 + Math.random() * 0.4; D.at = Math.random() * TAU; if (Math.random() < 0.5) moodThunder(); }
+  if (k > 0.25 && D.t < 0) { D.t = 0.35 + Math.random() * 1.1; D.f = typeof FLASHES !== 'undefined' && !FLASHES.on ? 0 : 0.6 + Math.random() * 0.4; D.at = Math.random() * TAU; if (Math.random() < 0.5) moodThunder(); }
   for (const c of F.clouds) { const near = Math.max(0, Math.cos(c.userData.a - (D.at || 0))); c.material.color.copy(c.userData.tint).multiplyScalar(1 + D.f * near * 5); }
 }
 

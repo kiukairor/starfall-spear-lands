@@ -17,4 +17,4 @@ function earthWaitShow(on) {
 function earthWaitText() { if (!ELD.box) return; let a = 0, b = 0; for (const [n, mb] of Object.entries(EARTH_FILES)) { b += mb; if (ELD.got[n]) a += mb; } ELD.box.textContent = `Earth is far away. ${Math.round(a / b * 100)} %`; }
 // The machine that plays the tests starts in the middle of things: it gets the files with the page, unless it asks for the real way with SF_LAZY.
 if (navigator.webdriver && !window.SF_LAZY) { ELD.state = 'here'; for (const n of Object.keys(EARTH_FILES)) document.write(`<script src="assets/${n}.js"><\/script>`); }
-else setInterval(() => { if (ELD.state === 'idle' && G.running && G.prog && !G.title && stepIs('to_earth')) earthFetch(); }, 2000);
+else setInterval(() => { if (ELD.state === 'idle' && typeof G !== 'undefined' && typeof stepIs === 'function' && G.running && G.prog && !G.title && stepIs('to_earth')) earthFetch(); }, 2000);
