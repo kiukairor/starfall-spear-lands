@@ -62,7 +62,7 @@ function captainStand(x, y, d) {
     const a = i / 32 * TAU, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (blockedAt(u, v, 24) || landD(u / PX, v / PX) > -1.2) continue;
     const s = Math.abs(r - d) + (clearLine(u, v, x + Math.cos(a) * 60, y + Math.sin(a) * 60) ? 0 : 400) + Math.abs(Math.sin(a) - 1) * 30; if (s < bs) { bs = s; best = [u, v]; }
   }
-  const p = G.player; if (best) { p.x = best[0]; p.y = best[1]; } p.angle = R.cam.yaw = Math.atan2(y - p.y, x - p.x); LOOK.tilt = -0.08; R.cam.ready = false; G.currentZone = zoneAt(p.x, p.y);
+  const p = G.player; if (best) { p.x = best[0]; p.y = best[1]; } p.angle = R.cam.yaw = Math.atan2(y - p.y, x - p.x); LOOK.tilt = -0.02; R.cam.ready = false; G.currentZone = zoneAt(p.x, p.y);
 }
 const CAPTAIN_NEAR = { talk: 210, reach: 420, boss: 640, kill: 520, collect: 520, activate: 260, ship: 240, travel: 200, own: 150 };
 function captainFace() { const t = questTarget(); if (t) captainStand(t.x, t.y, CAPTAIN_NEAR[currentStep().type] || 260); }

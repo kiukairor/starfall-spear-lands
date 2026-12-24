@@ -4,7 +4,7 @@
 // ---------- Looking around ----------
 
 const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
-const LOOK = { tilt: -0.08, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
+const LOOK = { tilt: -0.02, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
 const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
 const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
@@ -149,7 +149,8 @@ function lookCamera(dt) {
     LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
     const room = LOOK.room = (LOOK.room || 0) + (kilnRoom() - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
     const over = LOOK.aloft = (LOOK.aloft || 0) + ((p.deck === 2 && SMOKE.on ? clamp((-2.6 - x + SMOKE.x) / 2.4, 0, 1) * clamp(Math.cos(yaw) * 2, 0, 1) : 0) - (LOOK.aloft || 0)) * Math.min(1, rd * 3); // Old Smoke: with the boiler behind you the camera looks over it, between the chimneys
-    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45 + over * 1.75;
+    LOOK.calm = (LOOK.calm || 0) + ((G.combatT > 0 || c.frame.big > 0.05 || LOOK.match > 0.05 ? 0 : 1) - (LOOK.calm || 0)) * Math.min(1, rd * 1.4); // mood: nobody after you, then the hero is small and the land is large
+    const dMax = (2.75 + 0.6 * LOOK.calm) * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45 + over * 1.75;
     const probe = h => {
       let free = want;
       for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }

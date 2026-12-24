@@ -19,6 +19,7 @@ function towerMesh(list) {
     }
   }
   const g = track(new THREE.BufferGeometry()); for (const [n, a, q] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(n, new THREE.BufferAttribute(a, q)); g.setIndex(new THREE.BufferAttribute(idx, 1));
-  const m = TOWER_LIB.leaf_near.material.clone(); m.color.setScalar(1.25); m.emissiveIntensity = 1.3; m.envMapIntensity = 0.9; for (const k of ['map', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = 8;
+  const m = TOWER_LIB.leaf_near.material.clone(); m.color.set('#46566e'); m.emissiveIntensity = 2.0; m.envMapIntensity = 1.1; // art bible 2.2: dark glass and steel, the windows are the ember
+  for (const k of ['map', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = 8;
   const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; return o;
 }
