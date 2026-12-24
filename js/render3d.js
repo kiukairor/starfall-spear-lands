@@ -321,6 +321,7 @@ function updateCamera(dt) {
   if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
   let flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist;
   look.y += hillAt(p.x / PX, p.y / PX);
+  if (p.deck === 2 && SMOKE.on) { const room = look.x - (SMOKE.x - 7.9), k = clamp((flat * Math.cos(c.yaw) - room) / 1.5, 0, 1); flat = mix(flat, 2.6, k); height = mix(height, 2.7, k); } // Old Smoke: over the boiler, never into it
   if (low) {
     // Slide in front of rock and trunks instead of going through them.
     for (let s = 0.6; s <= flat; s += 0.35) {
@@ -726,7 +727,7 @@ function syncEntities() {
     let v = R.views.get(e);
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
     if (!v) {
-      v = makeEnemyModel(e.type);
+      v = makeEnemyModel(onRoad() ? roadLook(e.type, (e.look ?? (e.look = raiderN++))) : e.type);
       rimLight(v, e);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;

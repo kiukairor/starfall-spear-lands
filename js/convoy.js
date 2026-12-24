@@ -106,7 +106,12 @@ const wheelSpots = () => Object.values(WAGON).flatMap(cx => (cx === WAGON.prow ?
 function wheelShape() {
   const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.TorusGeometry(1.16, 0.12, 8, 36), M.plank); p(new THREE.CylinderGeometry(1.3, 1.3, 0.3, 36, 1, true), M.bronze, 0, 0, 0, Math.PI / 2); p(new THREE.TorusGeometry(1.24, 0.07, 6, 36), M.bronze, 0, 0, 0.14); p(new THREE.TorusGeometry(1.24, 0.07, 6, 36), M.bronze, 0, 0, -0.14);
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; p(new THREE.BoxGeometry(1.05, 0.13, 0.12), i % 5 ? M.pale : M.red, Math.cos(a) * 0.65, Math.sin(a) * 0.65, 0, 0, 0, a); } p(new THREE.CylinderGeometry(0.26, 0.3, 0.46, 14), M.bronze, 0, 0, 0, Math.PI / 2);
-  packTown(g); return g.children;
+  packTown(g); for (const o of g.children) o.userData.spoke = o.material === M.pale || o.material === M.red; const d = new THREE.Mesh(new THREE.RingGeometry(0.24, 1.12, 40, 1), spokeBlur()); d.receiveShadow = true; d.userData.blur = true; g.add(d); return g.children;
+}
+// At speed nobody can count spokes: a disc with their colours pulled round in a circle takes their place.
+function spokeBlur() {
+  const map = cityTexture('spoke-blur', 256, 256, (c, w) => { c.clearRect(0, 0, w, w); const m = w / 2; for (let k = 0; k < 10; k++) for (let j = 0; j < 26; j++) { const a = (k + j / 26 * 1.0) / 10 * TAU, q = 1 - j / 26; c.fillStyle = k % 5 ? `rgba(212,170,116,${0.5 * q * q + 0.1})` : `rgba(206,70,44,${0.62 * q * q + 0.1})`; c.beginPath(); c.moveTo(m, m); c.arc(m, m, m, a, a + TAU / 260 + 0.012); c.fill(); } });
+  return track(new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.95 }));
 }
 
 // Sails: patched canvas, lit from behind by the low sun. They fill and flutter in the vertex shader, and hang when the road ends.
@@ -200,10 +205,10 @@ function buildWagons(root) {
   F.forEach(([x, y, z], i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.13, 0, 0, 0.13, 0, 0, -0.05, -0.3, 0, 0.13, 0, 0.004, -0.13, 0, 0.004, -0.05, -0.3, 0.004], 3)); g.computeVertexNormals(); p(g, [M.red, M.ochre, M.teal, M.cream, M.blue][i % 5], x, y, z).castShadow = false; });
   packTown(f); root.add(f);
   // Wheels, all in one draw.
-  const parts = wheelShape(), W = wheelSpots(); V.wheels = parts.filter(o => o.isMesh).map(o => { const im = new THREE.InstancedMesh(o.geometry, o.material, W.length); im.frustumCulled = false; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.layers.mask = o.layers.mask; root.add(im); return im; }); V.spots = W; turnWheels(0);
+  const parts = wheelShape(), W = wheelSpots(); V.wheels = parts.filter(o => o.isMesh).map(o => { const im = new THREE.InstancedMesh(o.geometry, o.material, W.length); im.frustumCulled = false; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.layers.mask = o.layers.mask; im.userData = { spoke: o.userData.spoke, blur: o.userData.blur }; root.add(im); return im; }); V.spots = W; turnWheels(0);
 }
 const cvD = new THREE.Object3D();
-function turnWheels(a) { const V = CV.v; V.spots.forEach(([x, z], i) => { cvD.position.set(x, -1.7, z); cvD.rotation.set(0, 0, -a + i * 0.4); cvD.updateMatrix(); for (const im of V.wheels) im.setMatrixAt(i, cvD.matrix); }); for (const im of V.wheels) im.instanceMatrix.needsUpdate = true; }
+function turnWheels(a) { const V = CV.v, fast = G.roll.v > 8; for (const im of V.wheels) if (im.userData.spoke) im.visible = !fast; else if (im.userData.blur) im.visible = fast; V.spots.forEach(([x, z], i) => { cvD.position.set(x, -1.7, z); cvD.rotation.set(0, 0, -a + i * 0.4); cvD.updateMatrix(); for (const im of V.wheels) im.setMatrixAt(i, cvD.matrix); }); for (const im of V.wheels) im.instanceMatrix.needsUpdate = true; }
 // The canvas roof of the Tail sags under whoever lands on it. k: how deep, u: where along it (-1..1).
 function roofShape(k, u) { const o = CV.v.roof, P = o.geometry.attributes.position, R0 = o.userData.rest; for (let i = 0; i < P.count; i++) { const x = R0[i * 3] / 2.2, z = R0[i * 3 + 2] / 2.65, e = (1 - x * x) * (1 - z * z); P.setY(i, -0.22 * e - k * 1.5 * e * Math.exp(-Math.pow((x - u) * 1.4, 2)) + 0.03 * Math.sin(CV.t * 6 + x * 5)); } P.needsUpdate = true; if (k > 0.01 || !o.userData.n) { o.geometry.computeVertexNormals(); o.userData.n = 1; } }
 function buildBrake() { // a bronze lever taller than you, wrapped in forty years of cobweb and ribbon

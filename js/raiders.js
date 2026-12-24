@@ -101,9 +101,14 @@ const roadZone = () => ZONE_BY_ID.dune_sea;
 // ---------- Shapes ----------
 
 // The one place to swap a cart for a modelled one: a Group that looks along +z, its bed 1.05 m up at z -0.9.
+// Raxa's flag: two cross eyes and a jaw full of teeth, on plum with a torn edge. Whoever sees it knows who is coming.
+function jawFlag() {
+  return JAW.m || (JAW.m = new THREE.MeshStandardMaterial({ roughness: 0.95, map: cityTexture('jaw-flag', 192, 128, (c, w, h) => { c.fillStyle = '#63307c'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,5,30,.3)'; for (let i = 0; i < 9; i++) c.fillRect(i * 22 + 4, 0, 7, h); c.fillStyle = '#ffd23a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(w / 2 + s * 10, h / 2 - 8); c.lineTo(w / 2 + s * 58, h / 2 - 44); c.lineTo(w / 2 + s * 50, h / 2 - 4); c.fill(); } c.fillStyle = '#fff0cc'; c.beginPath(); c.moveTo(w / 2 - 68, h / 2 + 12); for (let i = 0; i <= 8; i++) c.lineTo(w / 2 - 68 + i * 17, h / 2 + (i % 2 ? 34 : 10)); for (let i = 8; i >= 0; i--) c.lineTo(w / 2 - 68 + i * 17, h / 2 + (i % 2 ? 50 : 26)); c.fill(); }) }));
+}
+const JAW = {};
 function makeCart() {
   const parts = geo('rust-cart', () => {
-    const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#7d4527', 'paint', 1.1, { metalness: 0.35, roughness: 0.75 }), rust2 = scanMaterial('#5a3322', 'paint', 1.1, { metalness: 0.35, roughness: 0.8 }), p = cvPut(g), K = M.black;
+    const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#b0562c', 'paint', 1.1, { metalness: 0.25, roughness: 0.75 }), rust2 = scanMaterial('#7a4a36', 'paint', 1.1, { metalness: 0.25, roughness: 0.8 }), p = cvPut(g), K = scanMaterial('#54463e', 'paint', 1.2, { metalness: 0.2, roughness: 0.85 });
     p(new THREE.BoxGeometry(1.5, 0.28, 3.9), K, 0, 0.72, 0); p(new THREE.BoxGeometry(1.9, 0.1, 1.9), rust2, 0, 0.98, -0.95);
     for (const s of [-1, 1]) { p(new THREE.BoxGeometry(0.08, 0.5, 1.9), rust, s * 0.95, 1.2, -0.95, 0, 0, s * -0.08); p(new THREE.BoxGeometry(0.07, 0.42, 1.0), rust2, s * 0.8, 1.15, 0.75, 0, 0, s * 0.1); p(new THREE.BoxGeometry(0.5, 0.08, 1.3), rust, s * 1.12, 1.02, 1.1, 0.12, 0, s * -0.2); }
     p(new THREE.CylinderGeometry(0.46, 0.46, 1.5, 14), rust, 0, 1.12, 1.25, Math.PI / 2); for (const z of [0.62, 1.25, 1.9]) p(new THREE.TorusGeometry(0.47, 0.045, 6, 20), K, 0, 1.12, z); p(new THREE.SphereGeometry(0.44, 14, 10), rust2, 0, 1.12, 1.98);
@@ -112,10 +117,10 @@ function makeCart() {
     for (let i = 0; i < 6; i++) { const x = -0.95 + i * 0.38; p(new THREE.ConeGeometry(0.1, 0.62, 5), i % 2 ? M.iron : rust, x, 0.62, 2.45 + 0.14 * Math.cos(x * 1.5), 1.9); } p(new THREE.BoxGeometry(2.2, 0.36, 0.12), rust2, 0, 0.72, 2.18, -0.25);
     for (const s of [-1, 1]) p(new THREE.SphereGeometry(0.13, 10, 8), M.lamp, s * 0.62, 1.12, 2.1);
     p(new THREE.BoxGeometry(0.7, 0.12, 0.5), M.dark, 0, 1.06, -0.02); p(new THREE.BoxGeometry(0.7, 0.5, 0.1), M.dark, 0, 1.32, -0.28, -0.15); p(new THREE.TorusGeometry(0.2, 0.025, 6, 18), M.iron, 0, 1.5, 0.52, -0.7);
-    p(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), M.dark, -0.9, 1.9, -1.8); p(new THREE.PlaneGeometry(0.02, 0.55), M.red, -0.9, 2.4, -2.05, 0, Math.PI / 2); p(new THREE.BoxGeometry(0.02, 0.42, 0.62), M.black, -0.9, 2.42, -2.12);
+    p(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), M.dark, -0.9, 1.9, -1.8); for (const s of [-1, 1]) p(new THREE.PlaneGeometry(1.15, 0.76).rotateY(s * Math.PI / 2).translate(-0.9 + s * 0.006, 2.34, -2.38), jawFlag());
     packTown(g); return g.children;
   });
-  const wheel = geo('rust-wheel', () => { const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 22), M.black, 0, 0, 0, 0, 0, Math.PI / 2); p(new THREE.CylinderGeometry(0.34, 0.34, 0.38, 14), M.iron, 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p(new THREE.BoxGeometry(0.36, 0.08, 0.14), M.iron, 0, Math.cos(a) * 0.63, Math.sin(a) * 0.63, a); } packTown(g); return g.children; });
+  const wheel = geo('rust-wheel', () => { const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 22), scanMaterial('#4a403c', 'stone', 1, { roughness: 1 }), 0, 0, 0, 0, 0, Math.PI / 2); p(new THREE.CylinderGeometry(0.34, 0.34, 0.38, 14), scanMaterial('#c8883c', 'paint', 1, { metalness: 0.3, roughness: 0.7 }), 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p(new THREE.BoxGeometry(0.36, 0.08, 0.14), M.iron, 0, Math.cos(a) * 0.63, Math.sin(a) * 0.63, a); } packTown(g); return g.children; });
   const v = new THREE.Group(), body = new THREE.Group(); const copy = (list, to) => { for (const o of list) { const m = new THREE.Mesh(o.geometry, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.layers.mask = o.layers.mask; to.add(m); } }; copy(parts, body); v.add(body);
   const wheels = [[-1.05, 1.3], [1.05, 1.3], [-1.1, -1.2], [1.1, -1.2]].map(([x, z]) => { const w = new THREE.Group(); copy(wheel.filter(o => o.layers.mask & 1), w); w.position.set(x, 0.6, z); v.add(w); return w; });
   const driver = cvActor('sand_raider'); driver.position.set(0, CART_SEAT, -0.05); body.add(driver); windTrail('cart', CART_TRAIL, v); Object.assign(v.userData, { kind: 'cart', height: 2.7, body, wheels, driver }); return v;

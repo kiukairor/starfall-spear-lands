@@ -387,7 +387,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
     s.vertexShader = 'attribute vec2 blend; uniform float uRoll, uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal; vWp.x += uRoll; vUv.x += uRoll / uM;');
     s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
-        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 3.4 * (1.0 - smoothstep(18.0, 60.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
+        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 7.0 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
         vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
@@ -397,6 +397,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
           vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.7, wq.y * 0.86) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
+        if (uRollV > 0.0) { float far = 1.0 - smoothstep(16.0, 48.0, length(vViewPosition)), run = min(1.0, uRollV * 4.0) * far; vec2 q = vec2((vWp.x + uRoll) * 0.16, vWp.z * 5.5); gnd *= 1.0 + 0.62 * run * (blowN(q) * 0.55 + blowN(q * vec2(1.7, 2.9)) * 0.45 - 0.5); } // long smears the way it runs
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
@@ -420,7 +421,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>
-        normal = normalize(mix(normal, flatN, gRock));
+        normal = normalize(mix(normal, flatN, max(gRock, min(0.8, gBlur * 3.0))));
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1); // real relief from the scan: steady when you move, unlike relief guessed from the colours
           vec3 grad = sign(det) * (dot(gSlope, dFdx(vWp)) * r1 + dot(gSlope, dFdy(vWp)) * r2) * gRock * 0.9;

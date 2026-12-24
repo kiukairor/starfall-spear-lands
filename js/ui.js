@@ -274,7 +274,7 @@ function renderHotbar() {
   const g = G.grabbed;
   const sig = list.join(',') + '|' + G.prog.equipped + '|' + (g ? g.w.id + Math.ceil(g.uses) : '');
   if (bar._sig === sig) return;
-  bar._sig = sig;
+  bar._sig = sig; bar.classList.add('hud-new'); setTimeout(() => bar.classList.remove('hud-new'), 80);
   bar.innerHTML = '';
   list.forEach((id, i) => {
     const w = WEAPONS[id];

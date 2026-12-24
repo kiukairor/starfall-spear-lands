@@ -36,7 +36,7 @@ function viewBuddy(dt) {
   v.visible = here && BD.mode !== 'gone'; if (!v.visible) return;
   const x = BD.x / PX, z = BD.y / PX; v.position.set(x, BD.z, z); v.rotation.y = BD.a; // the ground lifts everything that stands on it (js/world.js)
   const d = Math.hypot(R.camera.position.x - x, R.camera.position.z - z, R.camera.position.y - terrainY(x, z)); if (BD.high && BD.low) { BD.high.visible = d < 6.5; BD.low.visible = !BD.high.visible; } if (d > 45) { v.visible = false; return; }
-  if (BD.act && (BD.clip === 'walk' || BD.clip === 'run')) BD.act.timeScale = clamp(BD.speed / PX / (BD.clip === 'run' ? 1.5 : 0.5), 0.6, 2.6);
+  if (BD.act && (BD.clip === 'walk' || BD.clip === 'run')) BD.act.timeScale = clamp(BD.speed / PX / (BD.clip === 'run' ? 1.25 : 0.3), 0.6, 2.6);
   if (BD.once) { BD.once -= dt; if (BD.once <= 0) { BD.once = 0; BD.clip = ''; } }
   BD.mix.update(dt);
   const k = Math.min(1, dt * 1.5); BD.tail += ((BD.want || 1) - BD.tail) * k; BD.fluff += (1 - BD.fluff) * dt * 0.35; BD.glow += (1 - BD.glow) * Math.min(1, dt * 2.5);
@@ -194,7 +194,7 @@ function followHero(dt, p, st) {
   // It hears a heavy blow coming before you do.
   const boss = G.enemies.find(e => e.storyBoss && !e.dead); if (boss) { const n = G.telegraphs.length; if (n > (BD.tells || 0) && (BD.yelpT || 0) < G.time) { BD.yelpT = G.time + 2.2; yelp(); buddyClip('startle', true); BD.fluff = 1.25; } BD.tells = n; }
   if (BD.once) return;
-  if (ice && BD.speed > 150 && Math.abs(Math.atan2(Math.sin(Math.atan2(ux, uy) - BD.a), Math.cos(Math.atan2(ux, uy) - BD.a))) > 0.7) buddyClip('skid'); else if (BD.speed > 70) buddyClip('run'); else if (run) buddyClip('walk'); else if (BD.idle > 16) buddyClip('sleep'); else { if (BD.idle > 9 && BD.idle < 9.1) buddyClip('yawn', true); else if (BD.idle > 4.5 && BD.idle < 4.6) buddyClip('curious', true); else buddyClip('idle'); }
+  if (ice && BD.speed > 150 && Math.abs(Math.atan2(Math.sin(Math.atan2(ux, uy) - BD.a), Math.cos(Math.atan2(ux, uy) - BD.a))) > 0.7) buddyClip('skid'); else if (BD.speed > 32) buddyClip('run'); else if (run) buddyClip('walk'); else if (BD.idle > 16) buddyClip('sleep'); else { if (BD.idle > 9 && BD.idle < 9.1) buddyClip('yawn', true); else if (BD.idle > 4.5 && BD.idle < 4.6) buddyClip('curious', true); else buddyClip('idle'); }
   // Stroke it.
   BD.still = (p.moving || Math.hypot(p.vx || 0, p.vy || 0) > 4 || p.x !== BD.hx || p.y !== BD.hy) ? 0 : (BD.still || 0) + dt; BD.hx = p.x; BD.hy = p.y;
   // Offered when you stop for a moment, never in a fight and not again and again.
