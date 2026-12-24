@@ -9,7 +9,7 @@ function tut(n, why) {
 }
 function dropWardens(calm) { for (const w of WA.list) w.leave = true; WA.k = 0; WA.unseen = 0; WA.found = false; WA.writing = null; if (calm) WA.list.length = 0; }
 // whistle: far away it is thin, near it is sharp
-function whistle(d = 60, pan = 0) { if (!canPlay()) return; const g = clamp(1.1 - d / 110, 0.12, 1) * 0.05; for (const t of [0, 0.34]) { voice('sine', 2350, 2480, t ? 0.42 : 0.2, g, t, pan, 0.02); voice('triangle', 2370, 2310, t ? 0.42 : 0.2, g * 0.5, t, pan, 0.02); hiss(t ? 0.4 : 0.18, g * 0.5, 'bandpass', 2400, 2500, t, pan, 6); } }
+function wardenWhistle(d = 60, pan = 0) { if (!canPlay()) return; const g = clamp(1.1 - d / 110, 0.12, 1) * 0.05; for (const t of [0, 0.34]) { voice('sine', 2350, 2480, t ? 0.42 : 0.2, g, t, pan, 0.02); voice('triangle', 2370, 2310, t ? 0.42 : 0.2, g * 0.5, t, pan, 0.02); hiss(t ? 0.4 : 0.18, g * 0.5, 'bandpass', 2400, 2500, t, pan, 6); } }
 
 function mischief(k, dt) { // what a warden minds
   const x = G.player.x / PX, z = G.player.y / PX, v = Math.abs(k.speed) / PX; if (k.onPave && v > 2.5) { WA.pave += dt; if (WA.pave > 1.6) { WA.pave = -6; tut(1, 'pavement'); } } else WA.pave += clamp(-WA.pave, -dt * 0.7, dt);
@@ -44,11 +44,11 @@ function stepWarden(w, dt) {
 const TICKET_KINDS = { pavement: 1, horn: 1, bump: 1 };
 function stepWardens(dt) {
   const k = roadRide(), x = G.player.x / PX, z = G.player.y / PX, E = earthProg(), piece = earthPiece(x, z), n = tuts(); if (k) mischief(k, dt); void TICKET_KINDS;
-  if (WA.whistleT > 0 && (WA.whistleT -= dt) <= 0) { const w = WA.list.slice().sort((a, b) => a.d - b.d)[0]; whistle(w ? w.d : 80, w ? nearEar(w).pan : Math.random() - 0.5); }
+  if (WA.whistleT > 0 && (WA.whistleT -= dt) <= 0) { const w = WA.list.slice().sort((a, b) => a.d - b.d)[0]; wardenWhistle(w ? w.d : 80, w ? nearEar(w).pan : Math.random() - 0.5); }
   // over a seam: not her district
   if (WA.piece >= 0 && piece !== WA.piece && n > 0 && WA.list.length) { const w = WA.list.reduce((a, b) => (a.d < b.d ? a : b)); if (w.d < 60) roadLine('E083'); for (const q of WA.list) { q.leave = true; q.stay = 2.5; } WA.k = 0; WA.unseen = 0; WA.writing = null; } WA.piece = piece;
   if (n > 0 && !G.cine && !G.dialogue) { const need = n, have = WA.list.filter(w => !w.leave).length; if (have < need && (WA.sendT = (WA.sendT ?? 2.5) - dt) <= 0) { WA.sendT = 2.5; sendWarden(n === 3 && !WA.list.some(w => w.colette && !w.leave)); } }
-  let seen = false, near = null; for (let i = WA.list.length - 1; i >= 0; i--) { const w = WA.list[i]; if (!stepWarden(w, dt)) { WA.list.splice(i, 1); continue; } if (w.leave) continue; if (w.d < 95 && walkLine(w.x, w.z, x, z, 0.1)) { seen = true; if (!w.saw && w.d < 40) { w.saw = 1; whistle(w.d, nearEar(w).pan); } } if (!near || w.d < near.d) near = w; }
+  let seen = false, near = null; for (let i = WA.list.length - 1; i >= 0; i--) { const w = WA.list[i]; if (!stepWarden(w, dt)) { WA.list.splice(i, 1); continue; } if (w.leave) continue; if (w.d < 95 && walkLine(w.x, w.z, x, z, 0.1)) { seen = true; if (!w.saw && w.d < 40) { w.saw = 1; wardenWhistle(w.d, nearEar(w).pan); } } if (!near || w.d < near.d) near = w; }
   if (n > 0 && !WA.writing) { if (seen) { WA.unseen = 0; WA.found = true; } else { WA.unseen += dt; if (WA.unseen > (WA.found ? 12 : 45)) dropWardens(); } WA.calm += dt; if (WA.calm > 90) dropWardens(); }
   // caught: standing beside one for two seconds. Four seconds of writing. The ticket goes under the wiper.
   const W = WA.writing; if (!W && near && k && near.d < 3 + VEHICLES[k.kind].road.len / 2 && Math.abs(k.speed) < 0.6 * PX) { WA.beside = (WA.beside || 0) + dt; if (WA.beside > 2) { WA.writing = near; WA.writeT = 4 + (WA.longer || 0); WA.beside = 0; if (!WA.said.stay) { WA.said.stay = 1; } if (near.colette || !E.tickets) roadLine('E081'); } } else if (!W) WA.beside = 0;

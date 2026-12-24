@@ -1,6 +1,6 @@
 // What drives on Earth, seen from outside: simple shapes until the artists' models come (DESIGN-R13-EARTH.md, section 12). Forward is +z, up is y, +x is the left side, metres.
 // Every kind is one shape with one paint: the corners know what they are made of (aK: painted | 1 head lamp, 2 tail lamp, 3 lit inside | roughness), so sixty cars are one call for each kind.
-//   wheelShape(kind) = { body, wheels: [[x, z, r, wide, front]], lamps: [[x, y, z]], tails: [[x, y, z]], seat: { y, z } or null, poles }
+//   roadShape(kind) = { body, wheels: [[x, z, r, wide, front]], lamps: [[x, y, z]], tails: [[x, y, z]], seat: { y, z } or null, poles }
 
 const WS = { made: {}, u: { uLampOn: { value: 1 }, uWet: { value: 0.5 } } };
 const DARKGLASS = '#0b0e12', RUBBER = '#121315', CHROME = '#8a8d90', TIN = '#3a3d40';
@@ -85,12 +85,13 @@ const WHEEL_SHAPES = {
     return { wheels: [], lamps: [[0, 0.98, 2.5]], tails: [[0, 1.74, -2.8]], seat: { y: 0.32, z: -0.3 } };
   },
 };
-function wheelShape(kind) { if (WS.made[kind]) return WS.made[kind]; const p = shapePen(), o = WHEEL_SHAPES[kind](p); o.body = p.done(); o.kind = kind; return (WS.made[kind] = o); }
+function roadShape(kind) { if (WS.made[kind]) return WS.made[kind]; const p = shapePen(), o = WHEEL_SHAPES[kind](p); o.body = p.done(); o.kind = kind; return (WS.made[kind] = o); }
 // One wheel of 1 m radius and 1 m width: tyre, rim, five holes. It is stretched to size.
 function wheelRound() { if (WS.wheel) return WS.wheel; const p = shapePen(); p.tube(1, 1, 1, 0, 0, 0, RUBBER, { rz: Math.PI / 2, n: 16, rough: 0.85 }); p.tube(0.62, 0.62, 1.04, 0, 0, 0, '#6e7072', { rz: Math.PI / 2, n: 12, rough: 0.35, metal: 0.7 }); p.tube(0.2, 0.2, 1.1, 0, 0, 0, '#2a2c2e', { rz: Math.PI / 2, n: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.box(1.07, 0.2, 0.16, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, '#101112', { rx: a }); } return (WS.wheel = p.done()); }
 // Wet paint, dark glass, lamps. lit: the ones that drive; what stands is dark.
-function wheelPaint(lit = true) {
-  const n = lit ? 'on' : 'off'; if (WS[n]) return WS[n]; const m = WS[n] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+// tyres have a material of their own: three.js does not notice when one material is used both with and without a colour for each piece
+function wheelPaint(lit = true, tyres = false) {
+  const n = tyres ? 'tyres' : lit ? 'on' : 'off'; if (WS[n]) return WS[n]; const m = WS[n] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   m.onBeforeCompile = s => { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = lit ? WS.u.uLampOn : { value: 0 }; s.uniforms.uWet = WS.u.uWet;
     s.vertexShader = 'attribute vec4 aK; varying vec4 vKn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif');
     s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
