@@ -1697,7 +1697,7 @@ let lastFrame = 0;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
   lastFrame = ts;
-  watchSpeed(ts);
+  stepSpeedTest(ts); watchSpeed(ts);
   R.realDt = dt;
   releaseMouse();
   if (G.title || G.flight || G.cine || !G.running || G.paused) sculptNext(7); else if (BODY_QUEUE.length) sculptNext(3);
@@ -1721,6 +1721,6 @@ function frame(ts) {
     updateHud();
     updateMusic(dt); updateNature(dt);
   }
-  stepCaptain(); keysSeen();
+  stepCaptain(); keysSeen(); sptWorked();
   requestAnimationFrame(frame);
 }

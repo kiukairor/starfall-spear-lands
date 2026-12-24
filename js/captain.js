@@ -132,7 +132,7 @@ const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['
 function captainList() {
   if (CAP.tab === 'worlds') return PLANETS.map(p => [p.name, () => captainArrive(p.id), p.desc]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
-  return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go]));
+  return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
 }
 function captainDraw() {
   const known = captainKnown(), box = $('captain-list'); $('captain-code').classList.toggle('hidden', known); $('captain-all').classList.toggle('hidden', !known); if (!known) return;
@@ -178,6 +178,7 @@ function captainSkip() {
   if (step.count) st.count = step.count; completeStep();
 }
 function captainKey(k) { // true: this key was for the captain
+  if (SPT.on) { if (k === 'escape') sptStop(); return true; }
   if (CAP.open) { if (k === 'escape' || k === 'l') closeCaptain(); return true; }
   if (!captainOn()) return false; if (k === 'l') { captainPanel(); return true; } if (k === 'k') { captainSkip(); return true; } return false;
 }
