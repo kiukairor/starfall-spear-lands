@@ -398,7 +398,7 @@ function bossEntrance(e) {
   let turn = 0.55, lift = 0, best = 1e9;
   for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, 50)) n++; if (n < best) { best = n; turn = o; } }
   if (best) lift = 2.2;
-  playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: BOSS_TITLES[e.type.id] || 'Syndicate war machine',
+  playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: e.type.id in BOSS_TITLES ? BOSS_TITLES[e.type.id] : 'Syndicate war machine',
     tick: (t, dt) => {
       e.spawnT = Math.max(0, e.spawnT - dt);
       if (!e.roared && t > 0.32) { e.roared = true; shakeCamera(20); sfx('roar'); shockwave(e.x, e.y, 1); R.rings.push({ x: e.x, y: e.y, r: 0, max: 260, life: 0.6, color: e.type.color }); }
@@ -412,5 +412,5 @@ function bossEntrance(e) {
 const BOSS_TITLES = {
   scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'The forest made her. Somebody else made her angry',
   sand_wyrm: 'It has slept under the temple since the Ancients left', syndicate_captain: 'Voss\'s right hand', shade: 'You were dead when you landed',
-  admiral_voss: 'He will burn every world to hold one gate',
+  admiral_voss: '', // his name is enough: he has just walked beside you (js/walk.js)
 };

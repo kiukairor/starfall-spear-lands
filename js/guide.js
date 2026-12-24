@@ -35,7 +35,7 @@ function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; 
 function guideReset() { CALLER.said = {}; Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); clearTimeout(sayDone.t); clearTimeout(banner.t); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
   if (G.running && G.flight && !G.paused) { G.flight.helpTill = (G.flight.t || 0) + 7; return; } if (G.kart) G.kart.helpTill = G.kart.inT + 7; // the keys of the vehicle as well
-  if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
+  if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; if (WALK.on) { walkAsk(); return; } Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
   if (!G.prologue && goalStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
 // "Done", and what: never across a name card. It waits until that is gone.

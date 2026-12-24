@@ -169,7 +169,7 @@ function loadPlanet(id) {
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
   if (G.prog && G.prog.space) nameSera();
-  PED.film = PED.hold = false; GV.film = null; R.heroNod = 0; R.heroReach = null; DG.film = false; if (lumenWaits(id)) moveLumen();
+  PED.film = PED.hold = false; PED.held = null; GV.film = null; R.heroNod = 0; R.heroReach = null; DG.film = false; if (lumenWaits(id)) moveLumen();
   G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.stones = []; G.grabbed = null;

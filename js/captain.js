@@ -53,7 +53,7 @@ function captainSettle() {
     if (G.flight) { const F = G.flight; F.onArrive = () => { G.warping = false; }; if (F.road) { rattleQuit(); endPrism(true); } else { if (F.last) scoreClock(0); arriveFlight(true); } }
     else if (G.cine) endCine(); else { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); }
   }
-  walkOff(); dropPicture(); SLITRAIN.film = null; returnHands(); G.holdHero = null; CV.cam = null; R.heroPose = null; document.body.classList.remove('look-out'); showLift(false); PED.film = PED.hold = false;
+  walkOff(); dropPicture(); SLITRAIN.film = null; returnHands(); G.holdHero = null; CV.cam = null; R.heroPose = null; document.body.classList.remove('look-out'); showLift(false); PED.film = PED.hold = false; PED.held = null;
   G.warping = false; G.prologue = null; G.hush = false; G.firstMorning = false; G.clearNight = 0; G.landT = 0; G.trial = null; R.shipFall = 0; R.handsFree = false; R.ariaAt = null; R.heroNod = 0; R.heroHide = false; R.camera.up.set(0, 1, 0); R.camera.rotation.order = 'XYZ'; DG.film = false; HC.film = false; KN.say.length = 0;
   scoreRelease(); scoreClock(0); cloudWhite(0, 0.8); nightfall(0); Voice.stop(); document.body.classList.remove('on-white', 'cine', 'bigmap'); MAPV.big = false; hideScreen('modal-screen'); hideScreen('pause-screen'); hideScreen('flight-hud'); hideScreen('dialogue');
 }

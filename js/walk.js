@@ -28,7 +28,7 @@ function walkWords(who, text) {
 }
 // While you walk (and while she explains the fifth stone), the day goes out of the world. What is left is the burning rim of the disc, behind you both, and the rain.
 function walkDim(k) {
-  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 + 0.04 * q); // the film of js/mood.js deepens the shadows once more, so the day goes out less far than it would without it
+  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 + (gfxLevel().post ? -0.14 : 0.04) * q); // the film of js/mood.js deepens the shadows once more, so the day goes out less far than it would without it
   R.sun.intensity *= 1 - 0.78 * q; R.hemi.intensity *= 1 - 0.46 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.72 * q); if (R.scene.background && R.scene.background.multiplyScalar) R.scene.background.multiplyScalar(1 - 0.72 * q); if (u) { u.top.value.multiplyScalar(1 - 0.72 * q); u.horizon.value.multiplyScalar(1 - 0.66 * q); }
   if (R.rim) { const p = G.player, x = p.x / PX, z = p.y / PX; R.rim.intensity = mix(R.rim.intensity, 1.5, q); R.rim.color.lerp(wkC.set('#ff9a5c'), q); R.rim.position.lerp(wkE.set(x + 3.5, 6.5, z - 14), q); }
 }
@@ -118,7 +118,7 @@ function rainSound(dt) {
 }
 function viewWalk(dt) {
   rainSound(dt); if (WALK.on) { GUIDE.idle = 0; GUIDE.want = null; } // nobody repeats the goal while he speaks
-  const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? 0.66 : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
+  const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? (PED.film === 'still' ? 0.97 : PED.held ? 0.92 : 0.72) : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   if (WALK.glove && WALK.glove.g.visible) { handLight(); WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
   const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; } if (!FHANDS.ask) askHands();
@@ -180,7 +180,7 @@ function stepWalk(dt) {
 }
 function walkHold(dt) { // called instead of the hero's own step
   const W = WALK, p = G.player, q = W.at; if (!walkOwed() || !q) { walkOff(); return; } W.t += dt; W.camT += dt; p.invuln = Math.max(p.invuln || 0, 0.5); p.kbx = p.kby = 0; p.atkT = -1; p.recoil = 0; p.dashT = 0; G.combatT = 0;
-  const hx = p.x / PX, hz = p.y / PX, fire = held(' ') || AIM.fire, fwd = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), lat = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
+  walkAskStep(dt); const hx = p.x / PX, hz = p.y / PX, fire = held(' ') || AIM.fire, fwd = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), lat = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
   if (W.stage === 'drawn') { walkDrawn(dt, p, q, hx, hz); return; }
   // Beside him, and never far in front of him.
   W.side = clamp(W.side + lat * 0.8 * dt, -2.1, -1.2); const gap = hz - (q.z + 0.1), room = W.stage === 'walk' || W.stage === 'greet' ? 0.5 : 0.35; let v = fwd > 0 ? clamp((gap + room) * 1.7, 0, 2.0) : fwd < 0 ? -2.1 : 0; if (W.stage === 'greet' && fwd > 0) v = clamp(gap * 1.4, 0, 1.6);
@@ -209,7 +209,7 @@ function walkDrawn(dt, p, q, hx, hz) { // he turns, walks past you to the open f
   p.angle = lerpAngle(p.angle, Math.atan2(q.z - hz, q.x - hx), Math.min(1, dt * 3)); if (d < 5) W.draws += dt * 0.5;
   if (d < 0.35 && !talk || T > 16) walkEnds();
 }
-function walkEnds() { G.prog.story.flags.walked = true; const p = G.player, gun = WALK.gun; showLift(false); walkOff(); p.angle = R.cam.yaw = Math.atan2(WALK_FIELD.z * PX - p.y, WALK_FIELD.x * PX - p.x); void gun; saveGame(); setGoal(false); } // now the boss of js/story.js stands there
+function walkEnds() { G.prog.story.flags.walked = true; const p = G.player, gun = WALK.gun; showLift(false); walkOff(); p.angle = R.cam.yaw = Math.atan2(WALK_FIELD.z * PX - p.y, WALK_FIELD.x * PX - p.x); void gun; saveGame(); setGoal(true, 4); } // now the boss of js/story.js stands there
 function walkSkip() { // the Captain's K: the talk is over, and he stands on the open field
   if (!walkOwed()) return false; if (!WALK.on) { WALK.finger = WALK.finger || G.time; } walkEnds(); return true;
 }
@@ -225,9 +225,14 @@ function walkCam(pos, look, dt) {
 }
 // The one thing asked of you: a line of text, and a thin bar that fills while you hold.
 function showLift(on) {
-  let el = document.getElementById('lift-spear'); if (!el && on) { el = document.createElement('div'); el.id = 'lift-spear'; el.innerHTML = '<span></span><i></i>'; const css = document.createElement('style'); css.textContent = '#lift-spear { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); z-index: 30; padding: 8px 6px 12px; color: #e6dfd0; font-size: clamp(18px, 1.8vw, 25px); font-weight: 500; letter-spacing: 0.02em; text-shadow: 0 1px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity 0.9s; pointer-events: none; } #lift-spear.on { opacity: 1; } #lift-spear i { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 2px; background: #b08a4a; transform: scaleX(var(--h, 0)); transform-origin: 0 50%; }'; document.head.appendChild(css); document.body.appendChild(el); }
-  if (!el) return; if (on) { const s = el.querySelector('span'); if (s) s.textContent = `Lift the spear: hold ${K(' ')} or the left mouse button`; } el.classList.toggle('on', !!on); el.style.setProperty('--h', 0);
+  let el = document.getElementById('lift-spear'); if (!el && on) { el = document.createElement('div'); el.id = 'lift-spear'; el.innerHTML = '<span></span><i></i>'; const css = document.createElement('style'); css.textContent = '#lift-spear { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); z-index: 30; padding: 8px 6px 12px; color: #e6dfd0; font-size: clamp(18px, 1.8vw, 25px); font-weight: 500; letter-spacing: 0.02em; text-shadow: 0 1px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity 0.9s; pointer-events: none; } #lift-spear.on { opacity: 1; } #lift-spear.ask { bottom: 25vh; } #lift-spear.ask i { display: none; } #lift-spear i { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 2px; background: #b08a4a; transform: scaleX(var(--h, 0)); transform-origin: 0 50%; }'; document.head.appendChild(css); document.body.appendChild(el); }
+  if (!el) return; WALK.askT = 0; if (on) { el.classList.remove('ask'); const s = el.querySelector('span'); if (s) s.textContent = `Lift the spear: hold ${K(' ')} or the left mouse button`; } el.classList.toggle('on', !!on); el.style.setProperty('--h', 0);
 }
+// R beside him: his voice goes on, and one line says what to do. The same line comes by itself, once, when somebody has stood still for a long time.
+function walkAsk() {
+  const W = WALK; if (W.stage === 'lift' || W.stage === 'drawn') return; showLift(true); const el = document.getElementById('lift-spear'), s = el && el.querySelector('span'); if (s) s.textContent = W.stage === 'slit' && W.beside ? 'Stand beside him and listen.' : `Walk beside him: hold ${K('w')}. If you stop, he stops.`; if (el) el.classList.add('ask'); W.askT = 5.5;
+}
+function walkAskStep(dt) { const W = WALK; if (W.askT > 0) { if ((W.askT -= dt) <= 0) showLift(false); } W.still = W.stage === 'walk' && W.going <= 0 ? (W.still || 0) + dt : 0; if (W.still > 14 && !W.asked && !walkBusy()) { W.asked = true; walkAsk(); } }
 function liftBar(k) { const el = document.getElementById('lift-spear'); if (el) el.style.setProperty('--h', clamp(k, 0, 1)); }
 
 // ---------- After the fight ----------
@@ -301,7 +306,7 @@ function palmFloor(F, spot) { // where the drops come to rest: the skin of the o
   spot.forEach((s, j) => { if (top[j] > -0.5) s[1] = top[j] - 0.0004; });
 }
 function vossGlove() {
-  const g = new THREE.Group(), F = borrowHands(g, '', 'glove'); let u = null; if (F) { F.r.position.set(0, 0, 0); F.r.rotation.set(0, 0, Math.PI); F.root.updateMatrixWorld(true); } else try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; } g.add(vossCloth());
+  const g = new THREE.Group(), F = borrowHands(g, '', 'glove'); let u = null; if (F) { F.r.position.set(0, 0, 0); F.r.rotation.set(0, 0, Math.PI); F.mesh.glove_r.material.color.setScalar(2.8); F.root.updateMatrixWorld(true); } else try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; } g.add(vossCloth());
   // The rain that falls into it: threads, small rings where they land, and beads that stay.
   const P = [], Q = [], E = [], I = [], rnd = seededRandom(5), N = GFX.quality === 'light' ? 16 : 40; for (let i = 0; i < N; i++) for (const kind of [0, 1]) { if (kind && !(Math.abs(P[P.length - 12]) < 0.034 && P[P.length - 10] > 0.012 && P[P.length - 10] < 0.092)) continue; const b = P.length / 3, x = (rnd() - 0.5) * 0.17, z = -0.01 + rnd() * 0.19, s = rnd(); if (kind) { P.splice(b * 3); } for (const [c, d] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const px = kind ? P[(b - 4) * 3] : x, pz = kind ? P[(b - 4) * 3 + 2] : z; P.push(px, 0, pz); Q.push(c, d); E.push(kind, kind ? E[(b - 4) * 2 + 1] : s); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); q.setAttribute('e', new THREE.Float32BufferAttribute(E, 2)); q.setIndex(I);
