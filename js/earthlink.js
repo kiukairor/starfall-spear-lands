@@ -4,14 +4,14 @@
 
 // ---------- Places: the design's own spots; x, z is the nearest point where somebody can stand ----------
 const EARTH_PLACES = {
-  forecourt: [540, 387, 30], taxi: [573.5, 385, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [564, 383, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
+  forecourt: [540, 387, 30], taxi: [573.5, 385, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [538, 389, 8], cityhall: [490.4, 537.4, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
   oldbridge: [700, 640, 35], bench: [688, 628, 2], bridge2: [589, 770, 32], kiln: [735, 470, 8], garden: [300, 440, 30], busstop: [432.5, 467.5, 3], cage: [720, 250, 4], cagestairs: [717.6, 267.5, 2], laneroofs: [221.5, 509, 14], cabin: [665, 195, 4], quay: [455, 700, 5], customs: [400, 830, 12], cattle: [735, 668, 8], pagoda: [170, 498, 6], bell: [170, 505, 5], leonie: [432, 566, 2],
   leaf: [645, 221, 8], avenue: [776, 338, 40], zigzag: [726, 744, 20], arch: [344, 92, 10], seafront: [170, 206, 30], arcade: [473, 829, 20], hung: [880, 462, 38], steps: [455, 690, 6], landing: [656, 872, 5],
 };
 function earthPlaces() {
   if (EARTH.places) return EARTH.places; const P = EARTH.places = {}, L = LAND_CACHE.earth, on = (x, z) => sampleField(L.d, L.n, x, z) < -0.75, was = LAND.lo; LAND.lo = 0;
   for (const id in EARTH_PLACES) { const [x, z, r] = EARTH_PLACES[id]; let q = null; for (let d = 0; d < 60 && !q; d += 0.5) for (let a = 0, n = Math.max(1, Math.ceil(d * 6)); a < n && !q; a++) { const X = x + Math.cos(a / n * TAU) * d, Z = z + Math.sin(a / n * TAU) * d; if (on(X, Z)) q = [X, Z, d]; } P[id] = { id, x: q ? q[0] : x, z: q ? q[1] : z, r, piece: earthPiece(x, z), at: [x, z], moved: q ? q[2] : -1 }; }
-  LAND.lo = was; return P;
+  if (typeof EARTH_SEAT !== 'undefined') Object.assign(P.bench, { x: EARTH_SEAT.x, z: EARTH_SEAT.z }); LAND.lo = was; return P;
 }
 
 // ---------- The ground at a point ----------

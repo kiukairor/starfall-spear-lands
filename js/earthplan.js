@@ -37,9 +37,9 @@ const EARTH_STREETS = [
 ];
 // Squares: [ground, x, z, half width, half depth, corner, turn]
 const EARTH_SQUARES = [
-  [2, 540, 387, 36, 19, 6, 0], [2, 598, 383, 30, 13.5, 2, 0], // the station's forecourt
-  [2, 484, 499.5, 35, 28, 3, 0.19], [2, 503, 425, 11, 27, 3, 0.15], [2, 523, 455, 15, 19, 4, 0.18], [3, 516.5, 446, 19, 9.5, 5, 0.83], [2, 455, 492, 8, 22, 2, -0.25], [2, 480, 462, 22, 14, 2, -0.785], [2, 500, 465, 22, 12, 2, 0.83], [2, 487.6, 553.5, 39, 20, 1, 0.19], // the square of the city hall
-  [3, 528, 424, 20, 22, 14, -0.7], [2, 390, 430, 46, 28, 6, 0], [2, 604, 572, 56, 36, 10, 0], [3, 650, 590, 16, 24, 8, 0.2], [3, 300, 440, 33, 26, 25, 0], [2, 722, 474, 24, 16, 6, 0.3], [2, 455, 690, 12, 6, 2, 0],
+  [2, 540, 387, 36, 19, 6, 0], [2, 598, 383, 30, 13.5, 2, 0], [2, 549, 424, 15, 21, 5, -0.14], [2, 526, 413, 14, 9, 4, -0.2], // the station's forecourt, the head of the garden, and the terrace over the garden: from the city hall one sees the whole front
+  [2, 484, 499.5, 35, 28, 3, 0.19, 1], [2, 503, 425, 11, 27, 3, 0.15, 1], [2, 523, 455, 15, 19, 4, 0.18], [2, 516.5, 446, 19, 9.5, 5, 0.83], [2, 455, 492, 8, 22, 2, -0.25, 1], [2, 480, 462, 22, 14, 2, -0.785, 1], [2, 500, 465, 22, 12, 2, 0.83, 1], [2, 487.6, 553.5, 39, 20, 1, 0.19, 1], // the square of the city hall
+  [3, 529.4, 432, 16, 15.4, 6, -0.753, 2], [2, 390, 430, 46, 28, 6, 0], [2, 604, 572, 56, 36, 10, 0], [3, 650, 590, 16, 24, 8, 0.2], [3, 300, 440, 33, 26, 25, 0], [2, 722, 474, 24, 16, 6, 0.3], [2, 455, 690, 12, 6, 2, 0],
   [2, 575, 340, 36, 28, 0.5, 0], [2, 564, 369, 7, 4.5, 0.5, 0], [2, 534, 349, 7, 2.5, 0.3, 0], [2, 523, 352, 6, 19, 1, 0],
   [2, 170, 508, 22, 18, 6, 0.1], [2, 398, 828, 22, 14, 3, 0.3], [0, 624, 203, 14, 12, 5, 0], [3, 726, 744, 30, 16, 6, -0.75], [2, 344, 92, 14, 12, 4, 0.4], [3, 466, 134, 16, 12, 4, 0],
 ];
@@ -58,13 +58,14 @@ const EARTH_SEAMS = [
 // What fills with gold when a job is done: name of the crossing -> [[crack, first point, last point], ...]. Between Avenue and Hill runs the river: no crack there, its gold is drawn on the bridge.
 const EARTH_MENDS = { 'heart-avenue': [[0, 0, 5]], 'heart-fog': [[0, 5, 10]], 'heart-necklace': [[1, 0, 5]], 'heart-lantern': [[2, 0, 8]], 'heart-lagoon': [[3, 0, 2], [4, 0, 2]], 'heart-hill': [[5, 0, 6]], 'fog-avenue': [[7, 0, 3]], 'avenue-hill': [], 'hill-lagoon': [[6, 0, 2]], 'lantern-necklace': [[8, 0, 4]], 'lagoon-lantern': [[9, 0, 3]], 'necklace-fog': [[10, 0, 3]] };
 const EARTH_BRIDGES = [
+  [3, 0, 'step', 686.47, 631.77, 688.34, 632.48], // the refuge on the old bridge, with the bench (js/earthseat.js)
   [5, 0, 'stone', 667, 627, 736, 653], [5.4, 1, 'iron', 562, 738, 616, 802], [11, 1, 'hung', 878, 424, 882, 500], [9, 5, 'plates', 727, 381, 753, 365], [4.4, 5, 'truss', 498, 278, 501, 240], [4.4, 5, 'truss', 344, 318, 320, 292], [2.4, 0, 'step', 322, 594, 310, 592], [2.4, 0, 'step', 300, 480, 296, 552],
   [3.8, 0, 'gate', 224, 400, 226, 372], [11, 5, 'leaf', 616, 196, 645, 221], [7, 2, 'arcade', 446, 806, 500, 852], [2.4, 2, 'arch', 424, 740, 474, 746], [2.4, 2, 'arch', 474, 760, 548, 768], [2.4, 2, 'arch', 372, 772, 432, 778], [2.4, 2, 'arch', 326, 792, 376, 780], [2.4, 2, 'arch', 540, 876, 588, 866], [2.4, 2, 'arch', 440, 884, 492, 896], [2.4, 2, 'arch', 482, 790, 540, 776], [2.4, 2, 'arch', 396, 806, 432, 800],
 ];
 // Buildings of their own (js/earthcity.js builds them): [id, x, z, half width, half depth, turn]
 const EARTH_SOLIDS = [
-  ['station', 575, 336, 47, 35, 0], ['tower', 535, 376, 5.2, 5.2, 0], ['cityhall', 486.8, 556, 24.4, 11.2, 0.19], ['cityfountain', 487, 497, 3.5, 3.5, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 614, 574, 39, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 6, 6, 0.1], ['customs', 398, 832, 14, 7, 0.3],
-  ['fountain', 528, 424, 1.35, 1.35, 0], ['column_a', 512, 399, 0.62, 0.62, 0], ['column_b', 634, 549, 0.62, 0.62, 0], ['column_c', 420, 455, 0.62, 0.62, 0],
+  ['station', 575, 336, 47, 35, 0], ['tower', 535, 376, 5.2, 5.2, 0], ['cityhall', 486.8, 556, 24.4, 11.2, 0.19], ['cityfountain', 496.6, 504.9, 3.7, 3.7, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 614, 574, 39, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 6, 6, 0.1], ['customs', 398, 832, 14, 7, 0.3],
+  ['fountain', 528, 424, 1.35, 1.35, 0], ['rail_a', 524.4, 412.4, 2.6, 0.45, 0.06], ['rail_b', 534.9, 413, 2.6, 0.45, 0.06], ['rail_c', 521.4, 451.4, 2.4, 0.45, 0.06], ['rail_d', 531.4, 452, 2.4, 0.45, 0.06], ['column_a', 506.5, 398, 0.62, 0.62, 0], ['column_b', 634, 549, 0.62, 0.62, 0], ['column_c', 420, 455, 0.62, 0.62, 0],
   ['hung_1', 871.2, 437.4, 1.55, 1.9, -0.053], ['hung_2', 886.1, 436.6, 1.55, 1.9, -0.053], ['hung_3', 873.9, 487.3, 1.55, 1.9, -0.053], ['hung_4', 888.8, 486.5, 1.55, 1.9, -0.053], ['leaf_1', 636.7, 224.5, 2.6, 2.6, 0.71], ['leaf_2', 647.3, 212.2, 2.6, 2.6, 0.71], ['arch_1', 346.5, 99.1, 3.6, 2.9, -0.343], ['arch_2', 341.5, 84.9, 3.6, 2.9, -0.343], // small ones: js/earththings.js
 ];
 // Roofs to walk on: [id, x, z, half length, half width, turn, height]. Nobody ever stands inside the footprint of a house, so a roof is simply more land, only high up:
@@ -129,7 +130,7 @@ function earthPlan() {
   const S = EARTH.S, N = S + 1, n = S * 2 + 1, road = new Float32Array(N * N).fill(9), hole = new Float32Array(N * N).fill(24), solid = new Float32Array(N * N).fill(9), over = new Float32Array(N * N).fill(9), kind = new Uint8Array(N * N), what = new Uint8Array(N * N);
   // kind: the ground under your feet · what: what the nearest hole is (1 crack, 2 water, 3 the rim, 4 the hole of the butchers, 5 the cutting)
   for (const s of EARTH_STREETS) earthLine(road, N, 1, s[0] / 2, s, 2, 9, 0, (k, d) => { kind[k] = s[1]; });
-  for (const s of EARTH_SQUARES) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(road, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z, k) => { const d = earthBox(x, z, s[1], s[2], s[3], s[4], s[5], s[6]); if (d < road[k]) kind[k] = s[0]; return d; }); }
+  for (const s of EARTH_SQUARES) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(road, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z, k) => { const d = earthBox(x, z, s[1], s[2], s[3], s[4], s[5], s[6]); if (d < road[k] || s[7] === 2 && d < 0) kind[k] = s[0]; return d; }); } // 2: a lawn with a kerb round it, it wins inside its line
   EARTH_SEAMS.forEach((s, i) => earthLine(hole, N, 1, s[0], s, 1, 24, i + 1, k => { what[k] = 1; }));
   for (const s of EARTH_WATER) earthLine(hole, N, 1, s[0], s, 1, 24, 0, k => { what[k] = 2; });
   for (const [q, w, b, c] of [[EARTH_HOLE, 4, 26, 3], [EARTH_CUT, 5, 1, 0]]) earthStamp(hole, N, 1, q[0] - q[2] - 24, q[1] - q[3] - 24, q[0] + q[2] + 24, q[1] + q[3] + 24, (x, z, k) => { const d = earthBox(x, z, q[0], q[1], q[2], q[3], b, 0) + (c ? earthChip(Math.atan2(z - q[1], x - q[0]) * 52 + 200, 9) * c : 0); if (d < hole[k]) what[k] = w; return d; });
@@ -163,9 +164,14 @@ function earthHeights() {
 // No street leans to one side: across its width the ground may differ from the middle of the street by five in a hundred, and beside it the slope begins.
 function earthLevel(h) {
   const n = EARTH.HN, S = EARTH.HS, lo = new Float32Array(n * n).fill(-99), hi = new Float32Array(n * n).fill(99), h0 = h.slice(), at = (x, z) => { const u = clamp(x / S, 0, n - 1.001), v = clamp(z / S, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return (h0[k] * (1 - a) + h0[k + 1] * a) * (1 - b) + (h0[k + n] * (1 - a) + h0[k + n + 1] * a) * b; };
-  for (const s of EARTH_STREETS) { const w = s[0] / 2 + 3, r = w + 14, P = [], H = []; for (let i = 2; i + 3 < s.length; i += 2) { const dx = s[i + 2] - s[i], dz = s[i + 3] - s[i + 1], l = Math.hypot(dx, dz), c = Math.max(1, Math.round(l / 2)); for (let t = i > 2 ? 1 : 0; t <= c; t++) P.push([s[i] + dx * t / c, s[i + 1] + dz * t / c]); }
+  const all = EARTH_STREETS.map(s => { const w = s[0] / 2 + 4.2, P = [], H = []; for (let i = 2; i + 3 < s.length; i += 2) { const dx = s[i + 2] - s[i], dz = s[i + 3] - s[i + 1], l = Math.hypot(dx, dz), c = Math.max(1, Math.round(l / 2)); for (let t = i > 2 ? 1 : 0; t <= c; t++) P.push([s[i] + dx * t / c, s[i + 1] + dz * t / c]); }
     for (const p of P) H.push(at(p[0], p[1])); for (let e = 0; e < 6; e++) { const Q = H.slice(); for (let i = 1; i + 1 < H.length; i++) H[i] = (Q[i - 1] + Q[i] * 2 + Q[i + 1]) / 4; } // the way itself without steps
-    const near = new Map(); P.forEach(([x, z], q) => { for (let j = Math.max(0, Math.ceil((z - r) / S)); j <= Math.min(n - 1, Math.floor((z + r) / S)); j++) for (let i = Math.max(0, Math.ceil((x - r) / S)); i <= Math.min(n - 1, Math.floor((x + r) / S)); i++) { const d = Math.hypot(i * S - x, j * S - z), k = j * n + i, o = near.get(k); if (d < r && (!o || d < o[0])) near.set(k, [d, H[q]]); } });
+    return { w, P, H }; });
+  // Where a street runs into another at a sharp angle, the two lie side by side for a while: the one that ends there comes to the level of the other before they touch, or the ground between them would lean.
+  for (const a of all) for (const e of [0, a.P.length - 1]) for (const b of all) { if (a === b || a.P.length < 8) continue; const sg = e ? -1 : 1, to = (x, z) => { let m = 1e9, j = 0; b.P.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < m) { m = d; j = i; } }); return [m, j]; }, [d0, j0] = to(...a.P[e]); if (d0 > 4) continue;
+    const u = [a.P[e + 5 * sg][0] - a.P[e][0], a.P[e + 5 * sg][1] - a.P[e][1]], sharp = [-5, 5].some(k => { const q = b.P[j0 + k]; if (!q) return false; const v = [q[0] - b.P[j0][0], q[1] - b.P[j0][1]]; return (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v)) > 0.77; }); if (!sharp) continue; (EARTH.merged = EARTH.merged || []).push(a.P[e].map(Math.round));
+    for (let i = e, n2 = 0; a.P[i] && n2 < 24; i += sg, n2++) { const [d, j] = to(...a.P[i]), k = 1 - sstep(a.w + b.w - 4, a.w + b.w + 6, d); a.H[i] += (b.H[j] - a.H[i]) * k; } for (let k = 0; k < 3; k++) { const Q = a.H.slice(); for (let i = 1; i + 1 < Q.length; i++) a.H[i] = (Q[i - 1] + Q[i] * 2 + Q[i + 1]) / 4; } }
+  for (const { w, P, H } of all) { const r = w + 14, near = new Map(); P.forEach(([x, z], q) => { for (let j = Math.max(0, Math.ceil((z - r) / S)); j <= Math.min(n - 1, Math.floor((z + r) / S)); j++) for (let i = Math.max(0, Math.ceil((x - r) / S)); i <= Math.min(n - 1, Math.floor((x + r) / S)); i++) { const d = Math.hypot(i * S - x, j * S - z), k = j * n + i, o = near.get(k); if (d < r && (!o || d < o[0])) near.set(k, [d, H[q]]); } });
     for (const [k, [d, y]] of near) { const m = 0.05 * Math.min(d, w) + 1.2 * Math.max(0, d - w); lo[k] = Math.max(lo[k], y - m); hi[k] = Math.min(hi[k], y + m); } }
   for (let k = 0; k < h.length; k++) h[k] = lo[k] > hi[k] ? (lo[k] + hi[k]) / 2 : clamp(h[k], lo[k], hi[k]);
 }
@@ -178,8 +184,11 @@ function earthY(x, z) {
 const EARTH_HUMPS = [[446, 806, 500, 852, 5.4], [444, 742.4, 460, 744.3, 1.4], [509.5, 763.8, 530.2, 766.1, 1.4], [398.4, 774.6, 415.2, 776.3, 1.4], [342.5, 788, 355, 785, 1.4], [562, 871.4, 576.5, 868.4, 1.4], [458.7, 888.3, 473.3, 891.7, 1.4], [516.8, 781.6, 533, 777.7, 1.4], [407.5, 804, 420.5, 802, 1.4]];
 function earthHump(x, z) { let h = 0; for (const [ax, az, bx, bz, H] of EARTH_HUMPS) { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = ((x - ax) * dx + (z - az) * dz) / l2; if (t <= 0 || t >= 1) continue; const d = Math.abs((x - ax) * dz - (z - az) * dx) / Math.sqrt(l2); if (d < (H > 3 ? 11 : 7)) h = Math.max(h, H * Math.sin(t * Math.PI) ** (H > 3 ? 1.3 : 2)); } return h; }
 // What one stands on: a roof, or the ground.
-function earthHigh(x, z) { for (const s of EARTH_ROOFS) { const dx = x - s[1], dz = z - s[2]; if (Math.abs(dx) + Math.abs(dz) > 36) continue; const c = Math.cos(s[5]), n = Math.sin(s[5]); if (Math.abs(dx * c + dz * n) < s[3] && Math.abs(dz * c - dx * n) < s[4]) return s[6]; } return earthY(x, z); }
-function earthRoofs() { EARTH_ROOFS.forEach((s, i) => HILL.set([s[1], s[2], s[3], s[4], Math.cos(s[5]), Math.sin(s[5]), s[6], 0], i * 8)); }
+// The terrace before the city hall and its steps: like a roof, only half a metre high. [x, z, half length, half width, turn, height]
+const EARTH_TERRACE = [[489.16, 543.72, 15, 2.1, 0.19, 23.77], [489.63, 541.30, 15.4, 0.37, 0.19, 23.52]];
+function earthHigh(x, z) { if (Math.abs(x - 489) < 17 && Math.abs(z - 543) < 8) for (const s of EARTH_TERRACE) { const dx = x - s[0], dz = z - s[1], c = Math.cos(s[4]), n = Math.sin(s[4]); if (Math.abs(dx * c + dz * n) < s[2] && Math.abs(dz * c - dx * n) < s[3]) return s[5]; }
+  for (const s of EARTH_ROOFS) { const dx = x - s[1], dz = z - s[2]; if (Math.abs(dx) + Math.abs(dz) > 36) continue; const c = Math.cos(s[5]), n = Math.sin(s[5]); if (Math.abs(dx * c + dz * n) < s[3] && Math.abs(dz * c - dx * n) < s[4]) return s[6]; } return earthY(x, z); }
+function earthRoofs() { [...EARTH_ROOFS.map(s => s.slice(1)), ...EARTH_TERRACE].forEach((s, i) => HILL.set([s[0], s[1], s[2], s[3], Math.cos(s[4]), Math.sin(s[4]), s[5], 0], i * 8)); }
 const earthAt = (f, x, z) => { const N = EARTH.S + 1, u = clamp(x, 0, N - 1.001), v = clamp(z, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + N] * (1 - a) + f[k + N + 1] * a) * b; };
 // Which piece of the plate: 0 the heart, 1 the Fog, 2 the Avenue, 3 the Hill, 4 the Lagoon, 5 the Lantern Lanes, 6 the Necklace
 const EARTH_RING = [782, 440, 762, 410, 740, 372, 706, 330, 676, 296, 654, 270, 622, 256, 570, 250, 520, 256, 480, 262, 426, 270, 386, 284, 338, 304, 300, 338, 262, 372, 246, 404, 246, 450, 262, 494, 294, 514, 308, 548, 318, 592, 316, 632, 324, 668, 340, 690, 404, 698, 455, 700, 506, 716, 548, 742, 580, 772, 626, 776, 660, 744, 700, 700, 728, 650, 742, 604, 750, 556, 772, 520];
