@@ -213,7 +213,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Three people here could reach the sky. Let us show them a glove.'], win: 'Three spells!' },
   { id: 'n_trail', type: 'own', zone: 'hollow_woods', crack: ['nocturne', 1], text: 'Use Glow. Follow the silver footprints.',
     say: ['aria', 'Use Glow at the ladder. Whoever climbed it has silver on their shoes.'], win: 'A clue!' },
-  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Stand still when the music stops.',
+  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Reach the far door of the ballroom',
     say: ['aria', 'A ball, nine hundred years long. When the music stops, nobody moves. That includes you.'] },
   { id: 'n_door', type: 'own', zone: 'black_citadel', text: 'Beat the armour that guards the clock',
     say: ['aria', 'A suit of armour at the clock room door. Your hands are free. Knock first.'], win: 'A clue!' },
