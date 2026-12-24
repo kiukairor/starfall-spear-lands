@@ -38,7 +38,7 @@ const LOOKS = {
     dusk: '#ff5a2a', sunDir: [0.95, 0.165, -0.24], sink: 1.9, fog: [0.0044, 0.10], fogSun: 0.65, exp: 0.78, behind: 1,
     body: { dir: [-0.05, 0.5, -0.86], size: 0.05, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.25, 0.32, 0.9], size: 0.1, a: '#e8a06a', b: '#8a4030' },
-    stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 3.9,
+    stars: 1.7, band: 0.9, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 3.9,
     grade: { lift: [0.012, 0.002, -0.004], gain: [1.06, 0.975, 0.93], sat: 1.06, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
   },
   nocturne: {
@@ -209,7 +209,7 @@ const SKY_SHADER = {
       vec3 d = normalize(vDir);
       float h = d.y;
       float sd = max(dot(d, sunDir), 0.0);
-      float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (1.0 - night);
+      float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (behind > 0.0 ? 1.0 - smoothstep(0.55, 0.8, night) : 1.0 - night);
       vec2 cuv = d.xz / (max(h, 0.0) + 0.16) * 1.3 + vec2(time * 0.006, time * 0.0025);
       float n = h > -0.02 ? fbm(cuv + fbm(cuv * 0.7) * 0.6) : 0.0;
       float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h);
@@ -260,7 +260,7 @@ const SKY_SHADER = {
       float sink = smoothstep(-0.03, 0.12, h);
       col = mix(col, max(pb.rgb, col * 0.9), pb.a * sink);
       col = mix(col, max(pa.rgb, col * 0.62), pa.a * sink);
-      col += sunColor * disc * 9.0;
+      if (behind > 0.0) col = mix(col, mix(vec3(2.1, 1.45, 0.6), vec3(2.8, 0.8, 0.2), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
       if (meteorAmt > 0.0 && h > 0.03) {
         // Falling stars: every world of Starfall lives under them.
         for (int i = 0; i < 4; i++) {

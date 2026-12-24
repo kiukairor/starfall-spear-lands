@@ -80,7 +80,7 @@ const ARENAS = {
 function ringWall(e, from, to, look) { const q = inArena(e, (e.x + G.player.x) / 2, (e.y + G.player.y) / 2, 330); hazard({ kind: 'ring', e, x: q.x, y: q.y, r: from + 260, from, to, look, life: 1e9 }); }
 function changeArena(e) {
   const A = ARENAS[e.type.id];
-  if (!A) return;
+  if (!A || onRoad()) return; // on Old Smoke the deck itself does it: Raxa swerves (js/longroad.js)
   A.start(e);
   setTimeout(() => { if (G.running && !e.dead) toast(A.line, '#ffb08a'); }, 900);
 }

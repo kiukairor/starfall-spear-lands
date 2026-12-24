@@ -31,8 +31,8 @@ function layLongRoad() { // called at the end of buildConvoy
 // The Lumen keeps pace behind the Tail, a rope ladder hanging down to it; when the convoy stands she stands beside the well.
 function placeShip() { const o = outpostOf('kesh'), q = convoyStands() ? WELL.ship : [34.6, 70]; SHIP_OFFSET.x = q[0] * PX - o.cx; SHIP_OFFSET.y = q[1] * PX - o.cy; }
 function hoverShip(root) { // from js/render3d.js, every frame. True: she flies, and stands on no ground
-  if (!onRoad() || CV.world !== R.world) return false; const ship = root.userData.ship, s = shipPos(); LR.shipV = root;
-  if (convoyStands() && !(LR.come > 0)) { root.position.set(s.x / PX, 0, s.y / PX); return false; }
+  if (!onRoad() || CV.world !== R.world) return false; const ship = root.userData.ship, s = shipPos(); LR.shipV = root; if (LR.pad !== root) { LR.pad = root; for (const c of root.children) if (c !== ship) c.visible = false; }
+  if (convoyStands() && !(LR.come > 0)) { root.position.set(s.x / PX, -0.3, s.y / PX); return false; }
   const t = CV.t, H = LR.hatch ? 1 : 0; LR.up = LR.up === undefined ? 0 : LR.up; let x = 21.5, y = 11.6, z = 70, yaw = Math.PI / 2, pitch = 0;
   if (LR.come > 0) { const k = clamp(LR.come / 6, 0, 1), w = WELL.ship; x = w[0] - 30 * k * k; z = w[1] + 14 * k; y = 1.2 + 24 * k * k * (3 - 2 * k); yaw = Math.PI / 2 - 0.5 * k; }
   else { y += (LR.dive || 0) * 1 + 0.22 * Math.sin(t * 1.3) + 0.1 * Math.sin(t * 3.1); z += 0.3 * Math.sin(t * 0.8); pitch = 0.05; x -= (LR.dive || 0) * 0.8; void H; }
@@ -285,7 +285,7 @@ Object.assign(OWN_STEPS, {
     },
   },
   k_boss: {
-    at: () => { const e = raxaHere(); return e ? { x: e.x, y: e.y, label: 'Captain Raxa' } : deckMark(55, 72); }, hint: () => 'Go to the right rail of the buggy wagon and press E.',
+    at: () => { const e = raxaHere(); return e ? { x: e.x, y: e.y, label: 'Captain Raxa' } : deckMark(55, 72); }, hint: () => (raxaHere() ? 'When the horn blows, stay in the middle of the deck.' : 'Go to the right rail of the buggy wagon and press E.'),
     begin() { RAID.mode = 'off'; CV.want = cruise(); LR.dark = 0; smokeComes(54, 83.6); LR.fell = false; },
     step(dt) { if (!LR.truck) smokeComes(54, 83.6); if (LR.fell) LR.fell = false; stepSwerve(dt); const p = G.player, x = p.x / PX, z = p.y / PX; if (!raxaHere() && !G.bossDoneT && p.deck === 1 && !p.over && Math.abs(SMOKE.x - 54) < 5 && x > 48 && x < 62.5 && z > 70.9) G.nearPlace = { kind: 'odd', text: 'swing over', use: swingOver }; },
     kill(e) { if (e.storyBoss) { LR.raxaT = 0.5; } },

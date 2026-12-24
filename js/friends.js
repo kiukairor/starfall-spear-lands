@@ -52,6 +52,7 @@ function friendHit(e, who, share, o = {}) {
   if (!e || e.dead || e.spawnT > 0 || e.invuln || G.cine && !G.cine.title) return 0;
   const F = FRIEND[who], boss = isBoss(e), c = challenge().friends;
   let dmg = share * (e.tough || 1) * e.maxHp * (boss ? c.boss : c.pack) * rand(0.93, 1.07); if (!boss && who === 'zap' && !kilnWith()) dmg *= 1.4; // alone it gives all it has
+  if (e.hook) dmg = 40; // one blow at a hook, like everybody else (js/longroad.js)
   if (boss) { if (e.shieldUp && !o.line) dmg *= 0.3; const floor = e.maxHp * HOLD_AT; if (e.hp - dmg <= floor) { dmg = Math.max(0, e.hp - floor); holdDown(e, who); } }
   dmg = Math.min(dmg, e.hp); e.hp -= dmg; FR.by[who] += dmg; if (FR.fight) FR.fight.friends += dmg; e.hurtT = 0.07; e.friendBy = who; e.helpedBy = Object.assign(e.helpedBy || {}, { [who]: 1 }); e.struckAt = G.time;
   if (e.pack && !e.aware) alarm(e, true);
