@@ -235,7 +235,7 @@ function askSculpt(name) {
 }
 // Far away the light version is drawn. size: metres of the thing itself.
 const LODS = Object.assign([], { tick: 0 });
-function lodFor(m, name, size) { LODS.push({ m, name, at: 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; }
+function lodFor(m, name, size) { LODS.push({ m, name, at: name === 'armory' ? 24 : 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; } // LIGHT: the armoury keeps its fine body longer, its coarse one has bronze where the dark screen and shield are
 function updateLods() {
   const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
   if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
