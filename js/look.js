@@ -503,7 +503,7 @@ const LANDMARKS = {
     box(30, 34, 24, 124, 0, 0, 0, 0, -0.03); for (const [y, z] of [[12, 0], [-3, -7], [-3, 7], [-15, 0]]) cyl(5.6, 8.4, 17, 146, y, z, 0, 0, Math.PI / 2); box(26, 40, 2.4, 118, 30, 0, 0, 0, -0.42); box(20, 26, 2.2, 122, -26, 0, 0, 0, 0.4);
     // The ice that has grown round the bow, and what fell off on the way down.
     for (let i = 0; i < 16; i++) { const a = rnd() * TAU, h = 26 + rnd() * 46; G0.push(placed(new THREE.CylinderGeometry(1.2 + rnd() * 3, 9 + rnd() * 8, h, 6), -120 + Math.cos(a) * 58, -46 + h * 0.2, Math.sin(a) * 34, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.7 - 0.25)); }
-    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#27303b', 78, 150, null, '#8b9db2'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
+    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#55657a', 84, 160, null, '#a3b4c8'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
   },
   citadel(add, rnd) {
     const st = [], win = [];
