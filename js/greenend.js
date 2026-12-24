@@ -110,7 +110,7 @@ function pourShape() {
   const m = new THREE.Mesh(track(dvJoin(list)), track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, emissive: '#ffffff', emissiveIntensity: 0.05 }))); m.castShadow = true; m.frustumCulled = false; return m;
 }
 function viewPour(t, P) {
-  let m = GREEN.rope; if (t < 0.45 || t > 8.4) { if (m) m.visible = false; return; } if (!m || m.parent !== R.world) { m = GREEN.rope = pourShape(); greenProp(m, P.x, P.z); } const top = P.y + 0.35, low = 3.0, a = clamp((t - 0.45) / 0.55, 0, 1), b = clamp((t - 7.3) / 0.8, 0, 1), y1 = mix(top, low, a * a), y0 = mix(top, low, b * b);
+  let m = GREEN.rope; if (t < 0.45 || t > 8.4) { if (m) m.visible = false; return; } if (!m || !m.userData.far || m.userData.far.parent !== R.world) { m = GREEN.rope = pourShape(); greenProp(m, P.x, P.z); } const top = P.y + 0.35, low = 3.0, a = clamp((t - 0.45) / 0.55, 0, 1), b = clamp((t - 7.3) / 0.8, 0, 1), y1 = mix(top, low, a * a), y0 = mix(top, low, b * b);
   m.visible = y0 - y1 > 0.05; m.position.set(P.x + 0.62 - 0.4 * b, y0, P.z); m.scale.set(1.3 + Math.sin(t * 9) * 0.1, Math.max(0.05, y0 - y1), 1.3 + Math.cos(t * 8) * 0.1); m.rotation.y = t * 4.2;
 }
 // The Queen's own colours: five parts of her, one after the other. The modelled Queen has a dial for each; the simple one only turns from grey.
@@ -176,14 +176,14 @@ function wingsFilm() {
 function stepWave(dt, Q, q, s, h) {
   Q.p += dt; const t = Q.p; if (!Q.sung) { Q.sung = 1; if (typeof scoreStrike !== 'function') greenSwell(); const c = greenSpot('heart'), a = Math.atan2(s.z - c.z, s.x - c.x); for (const [b, z] of [[GREEN.spores[0], 1.5], [GREEN.cub, 0.55], [GREEN.lizards[0], 1], [GREEN.drones[0], 1.2], [GREEN.moss, 5]]) { Object.assign(b, { busy: false, drum: false, on: true, clip: null, sit: 0, up: b.kind === 'drone' ? 0 : b.up }); lineJoin(b, z); } linePosts(LINE.list.map(({ body: b }) => { const [o, r] = { moss: [1.75, 17], cub: [-1.15, 7.5], lizard: [1.2, 8.5], drone: [-1.6, 9], spore: [-2.0, 11] }[b.kind] || [2, 9], g = greenClear(c.x + Math.cos(a + o) * r, c.z + Math.sin(a + o) * r, 0.4); return { x: g.x, z: g.z, a: Math.atan2(c.z - g.z, c.x - g.x) }; }), 'wave'); } /* they stand aside: nobody is in front of her, or of the colour that runs out */ Q.painted = 14 * easeIO(clamp(t / 4.2, 0, 1)) + (WAVE_R - 14) * Math.pow(clamp((t - 4) / 11, 0, 1), 1.4); GREEN.rich = Math.max(GREEN.rich || 0, easeIO(clamp((t - 4) / 11, 0, 1)));  queenColour(q, 1); for (const d of GREEN.drums) d.visible = false; // slowly in the grove; on the great chord it breaks out
   if (dt > 0 && Q.painted < 90) for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, r = Q.painted, x = Q.from.x + Math.cos(a) * r, z = Q.from.z + Math.sin(a) * r; R.particles.push({ x, y: rand(0.1, 1.6), z, vx: Math.cos(a) * 3, vy: rand(1, 3), vz: Math.sin(a) * 3, life: 1.4, max: 1.4, size: rand(0.1, 0.24), color: new THREE.Color(BLOBS[Math.floor(Math.random() * 5)][1]), grav: 2 }); }
-   if (t > 2 && !Q.look) { Q.look = 1; Voice.tell(...GREEN_SAYS.V57); } if (t > 4 && !Q.up) { Q.up = 1; q.look = null; queenPlay(q, 'lift_head', 'wings_open'); } if (t > 3 && t < 14 && Q.clock) { Q.clock += dt * 1.6; G.clock = Q.clock; } if (t > 9 && !Q.stood && (greenFree() || t > 12)) { Q.stood = 1; gfVoice(q, 'glad'); shakeCamera(5); wingsFilm(); }
+   if (t > 0.3 && !Q.look) { Q.look = 1; Voice.tell(...GREEN_SAYS.V57); } if (t > 4 && !Q.up) { Q.up = 1; q.look = null; queenPlay(q, 'lift_head', 'wings_open'); } if (t > 3 && t < 14 && Q.clock) { Q.clock += dt * 1.6; G.clock = Q.clock; } if (t > 9 && !Q.stood && (greenFree() || t > 12)) { Q.stood = 1; gfVoice(q, 'glad'); shakeCamera(5); wingsFilm(); }
   if (t > 9.5 && !Q.open) { Q.open = 1; queenPlay(q, 'wings_open', 'stand'); } if (Q.stood && t > 18 && !remarksBusy() && greenFree()) { Q.part = 'bow'; Q.t = Q.b = 0; }
 }
 function greenSwell() { gfS(() => { [98, 147, 196, 247, 294, 392, 494, 587, 784].forEach((f, i) => { voice('triangle', f, f, 9 - i * 0.4, 0.07, i * 0.6, (i % 2 ? 1 : -1) * 0.3, 0.9); voice('sine', f * 2, f * 2, 6, 0.028, i * 0.6 + 0.1, 0, 0.6); }); hiss(13, 0.08, 'bandpass', 300, 2600, 0, 0, 0.5); }); }
 function stepBow(dt, Q, q, s, h) { // she lowers her head to you, and there lies what she kept from the ink
   Q.b += dt; const f = queenFace(), K2 = GREEN.key2; if (!Q.bowed) { Q.bowed = 1; q.look = h; queenPlay(q, 'bow', 'stand'); } K2.visible = Q.b > 1.4; const k = easeIO(clamp((Q.b - 1.4) / 2.4, 0, 1)), far = QUEEN.head + mix(-3, 3.4, k); K2.position.set(Math.cos(f.a) * far, 0.5 + Math.sin(k * Math.PI) * 0.6 + 0.5 * k, Math.sin(f.a) * far); K2.scale.setScalar(1.7);
   if (Q.b > 3.6 && !Q.said) { Q.said = 1; remark(GREEN_SAYS.V43, GREEN_SAYS.breathe); burst((s.x + Math.cos(f.a) * (QUEEN.head + 3.4)) * PX, (s.z + Math.sin(f.a) * (QUEEN.head + 3.4)) * PX, KEY_COLORS[1], 26, 1); }
-  if (Q.b > 6.5 && !remarksBusy() && greenFree() && G.player.depth < 0.3) { Q.part = 'still'; stayFilm(); }
+  if (Q.b > 6.5 && (scoreRested() || Q.b > 40) && !remarksBusy() && greenFree() && G.player.depth < 0.3) { Q.part = 'still'; stayFilm(); }
 }
 
 // ---------- The one who stays ----------

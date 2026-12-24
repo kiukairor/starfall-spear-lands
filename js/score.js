@@ -172,8 +172,14 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     for (let j = 0; j < i; j++) { const e = L.ev[j]; if (e.b + e.d > inside + 1 && SCORE.bank[P.piece.parts[e.p].i] && SCORE.bank[P.piece.parts[e.p].i].loop) L.held = (L.held || []).concat(e); } // chords already lying there
     if (L.held) { for (const e of L.held) play(P, e, b, e.d - (inside - e.b)); L.held = null; }
   }
-  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, e.r, P.piece.dyn); }
+  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb * (P.led ? 1.12 : 1), P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, e.r, P.piece.dyn); }
 
+  // The picture leads: right now the film is t seconds into the piece and runs at `rate` of its speed. The tempo bends from the first beat that has
+  // not been handed to the players yet, so that both meet again within two or three seconds. Returns how many seconds the film is ahead.
+  E.follow = (P, t, rate) => {
+    if (P.dead) return 0; const own = P.piece.bpm / 60, at = ctx.currentTime + 1.02, b = beatAt(P, at), off = t + 1.02 * rate - b / own, k = clamp(rate + off / 2.5, 0.3, 1.6); P.led = true;
+    if (Math.abs(k * own * P.spb - 1) > 0.004) { P.spb = 1 / (own * k); P.t0 = at - b * P.spb; } return off;
+  };
   E.nextBeat = (P, every = 1, margin = 0.07) => timeOf(P, Math.ceil(beatAt(P, ctx.currentTime + margin) / every) * every);
   E.setLevel = (P, lv, every = 1) => {
     lv = Math.min(lv, P.piece.mix.length - 1); if (P.level === lv || P.dead) return; const up = lv > P.level, at = E.nextBeat(P, every); P.level = lv;

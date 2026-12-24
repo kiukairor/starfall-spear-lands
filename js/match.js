@@ -397,7 +397,7 @@ function viewMatch(dt) {
   MT.folk.forEach((v, i) => { v.visible = vis; if (vis) { const q = MT.mode === 'fans' ? MT.fans && MT.fans[i] : M && M.imps[i]; if (q) mtPose(v, q, i, dt, t); else v.visible = false; } });
   mtReferee(dt, t, vis); if (vis || MT.shade) mtShadows(); mtHudView();
 }
-const mtQ = new THREE.Quaternion(), mtV = new THREE.Vector3(), mtDark = new THREE.Color('#241714');
+const mtQ = new THREE.Quaternion(), mtV = new THREE.Vector3(), mtDark = new THREE.Color('#3b2a27');
 function mtPose(v, q, i, dt, t) {
   const u = v.userData, x = MT.cx + q.x, z = MT.cz + q.z, over = MT.mode === 'game' && MT.M.phase === 'over' || MT.mode === 'between', down = q.fall > 0, goal = MT.mode === 'game' && MT.M.phase === 'goal'; if (dt > 0) stepPhase(v, x * PX, z * PX);
   const sad = MT.mode === 'game' && MT.M.phase === 'over' && MT.M.won || q.sorry || goal && MT.M.score && MT.show && MT.show[0], glad = q.cheer || q.dance > 0 || MT.mode === 'between' && i === 0 || over && !sad || q.scare > 0 || q.hold; u.rig.stance = sad ? 'mtSorry' : glad ? 'mtCheer' : i === 2 && MT.mode === 'game' ? 'mtKeep' : u.was; u.rig.hunch = sad ? 0.5 : u.sc.rig.hunch; u.rig.nod = sad ? 0.55 : u.sc.rig.nod;

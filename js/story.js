@@ -503,7 +503,7 @@ function completeStep() {
     }
     startStep(G.prog.story.step + 1);
   };
-  if (G.prog.story.step < STEP.circle) sfx('quest');
+  if (G.prog.story.step < STEP.circle && step.id !== 'v_queen') sfx('quest'); // no jingle over the farewell
   const said = step.boss === 'admiral_voss' ? vossDone(step.done) : G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
   if (said) playDialogue(said, finish); else finish();
 }
