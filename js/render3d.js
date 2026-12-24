@@ -763,6 +763,7 @@ function syncEntities() {
       }
     }
     if (e.alt !== undefined) v.position.y = e.alt; // on a cart, or in the air (js/raiders.js)
+    if (e.turn !== undefined && v.userData.wheel) v.userData.wheel.rotation.z = e.turn;
     if (e.cart) { viewCart(e, v); continue; }
     if (e.type.rooted) {
       // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.

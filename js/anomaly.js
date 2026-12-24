@@ -314,7 +314,7 @@ const NPC_LINES = [
   { who: 'kiri', when: () => G.prog.found.v_spear, line: [['kiri', 'Everybody tries. My father tried. It likes you. That is not fair.']] },
   { who: 'zara', when: () => MADE_IN[G.prog.equipped] === 5, line: [['zara', 'Put that away, my dear. I have not sold those here yet.']] },
   { who: 'zara', when: () => crackWidth('kesh') > 0, line: [['zara', 'Where did I get it? When, dear. The question is always when.']] },
-  { who: 'zara', when: () => stepPast('k_wyrm'), line: [['zara', 'Everybody in this sector buys from me. Nobody ever asks why my prices are the same in every century.']] },
+  { who: 'zara', when: () => stepPast('k_still'), line: [['zara', 'Everybody in this sector buys from me. Nobody ever asks why my prices are the same in every century.']] },
   { who: 'dex', when: () => storyOver(), line: [['dex', 'I heard the dragon sleeps by your ship now. Nobody will steal the ship, then. Good thinking, soldier.']] },
   { who: 'ilse', when: () => kilnAge() > 0 && stepPast('p_camp') && stepIs('p_match'), line: [['ilse', 'He ate a helmet, two spoons and a flag. The flag was the enemy\'s. Good dragon.']] },
   { who: 'dex', when: () => stepPast('p_match') && !stepPast('p_gate'), line: [['dex', 'You beat the Cinders? Nobody beats the Cinders. They are painting your face on a rock.']] },
