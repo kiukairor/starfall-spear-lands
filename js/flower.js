@@ -94,7 +94,7 @@ function vineRound(turns, r, len, w, n = 90) { const pts = []; for (let i = 0; i
 function vineShape() {
   const g = new THREE.Group(), list = [dvTint(vineRound(3.6, 0.075, 1.12, 0.014), '#1f2c16', '#46602c', 0.1), dvTint(vineRound(-2.6, 0.082, 0.98, 0.009), '#26301a', '#536a36', 0.1)]; for (let i = 0; i < 20; i++) { const k = i / 20 + 0.02, a = k * 3.6 * TAU, c = new THREE.ConeGeometry(0.008, 0.05, 5); c.translate(0, 0.025, 0); c.rotateZ(-Math.PI / 2 + 0.35); c.rotateY(-a); c.translate(Math.cos(a) * 0.086, (k - 0.5) * 1.12, Math.sin(a) * 0.086); list.push(dvTint(c, '#7a6a48')); }
   const body = new THREE.Mesh(dvJoin(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); body.castShadow = true; g.add(body); const bud = geo('vine-bud', () => { const q = new THREE.SphereGeometry(0.026, 9, 7); q.scale(1, 1.6, 1); return q; });
-  g.userData.buds = BLOBS.map(([id, c], i) => { const k = 0.14 + i * 0.18, a = k * 3.6 * TAU, m = new THREE.Mesh(bud, new THREE.MeshStandardMaterial({ color: '#2f3d20', roughness: 0.5, emissive: c, emissiveIntensity: 0 })), s = glow(c, 0.34, 0, 0, 0, null, 0); s.material = s.material.clone(); m.position.set(Math.cos(a) * 0.1, (k - 0.5) * 1.12, Math.sin(a) * 0.1); m.add(s); g.add(m); return { m, s, id, k: chapterHas(id) ? 1 : 0 }; }); return g;
+  g.userData.buds = BLOBS.map(([id, c], i) => { const k = 0.14 + i * 0.18, a = k * 3.6 * TAU, m = new THREE.Mesh(bud, new THREE.MeshStandardMaterial({ color: '#2f3d20', roughness: 0.5, emissive: c, emissiveIntensity: 0 })), s = glow(c, 0.16, 0, 0, 0, null, 0); s.material = s.material.clone(); m.position.set(Math.cos(a) * 0.1, (k - 0.5) * 1.12, Math.sin(a) * 0.1); m.add(s); g.add(m); return { m, s, id, k: chapterHas(id) ? 1 : 0 }; }); return g;
 }
 // The weapon on the hero's back while hands are tied (both worlds); on Verdant with the vine round it.
 function wornWeapon() {
@@ -104,7 +104,7 @@ function wornWeapon() {
 }
 function viewBow(dt) { // called on Verdant; the weapon itself is put there by js/render3d.js
   if (!BOW.g) return; const on = greenChapter().bow ? 1 : 0, g = BOW.g; BOW.on = damp(BOW.on ?? on, on, 2.2, dt); g.visible = BOW.on > 0.03; if (AIM.fire && (BOW.t || 0) <= 0 && greenFree()) { BOW.t = 0.9; gfS(() => { hiss(0.35, 0.12, 'bandpass', 900, 500, 0, 0, 3); }); } BOW.t = Math.max(0, BOW.t - dt); const beat = heartAt(GREEN.t * 0.8) * 0.05, tight = Math.sin(Math.min(1, BOW.t * 1.6) * Math.PI) * 0.22; g.scale.set((1 + beat - tight) * (1 + (1 - BOW.on) * 1.5), BOW.on, (1 + beat - tight) * (1 + (1 - BOW.on) * 1.5));
-  for (const b of g.userData.buds) { const was = b.k; b.k = damp(b.k, chapterHas(b.id) && !(GREEN.Q && ['tear', 'fight'].includes(GREEN.Q.part)) ? 1 : 0, 1.2, dt); if (b.k < 0.002 && was < 0.002) continue; const f = b.k * (0.8 + 0.2 * Math.sin(GREEN.t * 2.1 + b.m.position.y * 9)); b.m.material.emissiveIntensity = 2.6 * f; b.m.scale.setScalar(1 + 0.5 * b.k); b.s.material.opacity = 0.75 * f; }
+  for (const b of g.userData.buds) { const was = b.k; b.k = damp(b.k, chapterHas(b.id) && !(GREEN.Q && ['tear', 'fight'].includes(GREEN.Q.part)) ? 1 : 0, 1.2, dt); if (b.k < 0.002 && was < 0.002) continue; const f = b.k * (0.8 + 0.2 * Math.sin(GREEN.t * 2.1 + b.m.position.y * 9)); b.m.material.emissiveIntensity = 1.5 * f; b.m.scale.setScalar(1 + 0.5 * b.k); b.s.material.opacity = 0.35 * f; }
 }
 function naluTies() {
   const c = greenChapter(), later = chapterLater('verdant'), p = G.player, n = npcPos(NPC_BY_ID.nalu); if (chapterHas('v_nalu')) return false;
