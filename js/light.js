@@ -190,7 +190,7 @@ function lightPano() {
 const LIGHT_SMALL = { seen: 0.006, shadow: 0.07, deep: 0.03 };
 function lightDraw(draw) {
   if (!gfxLevel().pano || !R.sky || !R.scene.children.includes(R.sky)) { draw(); return; }
-  LIGHT.drawing = LIGHT.on; if (LIGHT.on) { LIGHT.deep = !G.cine && !G.flight && !G.title && !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'nocturne'); R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
+  LIGHT.drawing = LIGHT.on; if (LIGHT.swap) LIGHT.swap(LIGHT.on); if (LIGHT.on) { LIGHT.deep = !G.cine && !G.flight && !G.title && !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'nocturne'); R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
   LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; const tuft = LIGHT.on && GRASS.material; if (tuft) tuft.color.setScalar(1 - 0.55 * Math.min(1, LAND.dark || 0)); /* where the land is black, a lone lit tuft would lie there like a white stick */ lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; LIGHT.drawing = false; if (tuft) tuft.color.setScalar(1); }
 }
 
@@ -267,7 +267,8 @@ function lightInit() {
   { // where a hidden thing stands is not worked out while the picture is drawn: in the old wood 2,500 of 3,400 parts are hidden. Code that asks (getWorldPosition, updateMatrixWorld) gets the answer as before.
     // Bones that move a body outside their own hidden group are the exception.
     const P = THREE.Object3D.prototype, all = P.updateMatrixWorld, alone = o => { if (o.alone === undefined) { let bone = false, skin = false; o.traverse(q => { bone = bone || !!q.isBone; skin = skin || !!q.isSkinnedMesh; }); o.alone = skin || !bone; } return o.alone; };
-    P.updateMatrixWorld = function (force) {
+    LIGHT.swap = on => { const f = on ? lite : all; if (P.updateMatrixWorld !== f) P.updateMatrixWorld = f; }; // the other levels keep three.js's own, without a detour at every one of 2,500 parts
+    const lite = function (force) {
       if (!LIGHT.drawing) return all.call(this, force); if (this.matrixAutoUpdate) this.updateMatrix();
       if (this.matrixWorldNeedsUpdate || force || this.late) { if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; if (this.late) this.late = false; force = true; }
       const C = this.children; for (let i = 0, n = C.length; i < n; i++) { const c = C[i]; if (!c.visible && !c.isBone && alone(c)) { if (force && !c.late) c.late = true; } else if (c.matrixWorldAutoUpdate === true || force === true) c.updateMatrixWorld(force); }
