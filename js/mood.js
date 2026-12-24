@@ -443,3 +443,15 @@ function setSpark(im, i, pt) {
 
 let COIN_METAL = null; // one for the whole game, never given back
 function coinMetal() { return COIN_METAL || (COIN_METAL = new THREE.MeshStandardMaterial({ color: '#c69a4e', metalness: 0.85, roughness: 0.32, emissive: '#6a3c0c', emissiveIntensity: 0.7 })); }
+
+// ---------- Shots ----------
+// A shot in the air: white-hot in front, its own colour behind that, and burnt out at the end. One mesh, one material per colour, so it costs what the coloured bar cost.
+const TRACERS = {};
+function tracer(color, long) {
+  const m = TRACERS[color] || (TRACERS[color] = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, name: 'tracer' }));
+  const g = geo('tracer' + color + long, () => {
+    const rings = [[0.10, 0.004, 5], [0.05, 0.030, 4.2], [-0.06, 0.036, 2.6], [-0.30, 0.026, 1.0], [-0.62, 0.015, 0.35], [-1, 0.003, 0]], n = 7, P = [], C = [], I = [], own = new THREE.Color(color), c = new THREE.Color();
+    rings.forEach(([z, r, k], j) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; P.push(Math.cos(a) * r, Math.sin(a) * r, z * long); c.copy(own).lerp(moodC.set('#ffffff'), j < 2 ? 0.75 : j === 2 ? 0.3 : 0).multiplyScalar(k * 0.6); C.push(c.r, c.g, c.b); if (j) { const q = (j - 1) * n, u = (i + 1) % n; I.push(q + i, q + u, q + n + i, q + u, q + n + u, q + n + i); } } });
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); b.setIndex(I); return b; });
+  m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.castShadow = false; return o;
+}
