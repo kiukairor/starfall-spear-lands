@@ -88,7 +88,7 @@ function lampSet(place, on = true) { const q = earthSpot(place), S = EARTH.jobLa
 // jobs.e_bus = { place: 'busstop', begin(), step(dt), drop(), skip() } : filled by whoever builds the job. begin when you say yes, step in every picture, drop when you leave it, skip for the Captain.
 let earthJob = null, earthAway = 0; // the job that runs, and for how long you have been too far from it
 function jobStart(id) { if (earthJob) jobDrop(); earthJob = id; earthAway = 0; const j = jobs[id]; if (j && j.begin) j.begin(); }
-function jobDrop() { const j = jobs[earthJob]; earthJob = null; if (j && j.drop) j.drop(); }
+function jobDrop() { const id = earthJob, j = jobs[id]; earthJob = null; if (j && j.drop) j.drop(); if (id && typeof jobLeft === 'function') jobLeft(id); } // jobLeft (js/earthtale.js) says that it waits for you
 function jobDone(id) { const E = earthProg(); if (E.done[id]) return false; const j = jobs[id] || {}, q = j.place && earthSpot(j.place); if (earthJob === id) earthJob = null; E.done[id] = 1; if (q) { lampSet(j.place, false); streetLit(j.place); moodAdd(q.piece, 0.45); } for (let i = 0; i < 7; i++) moodAdd(i, 0.08); if (j.seam !== undefined) { E.seams[j.seam] = 1; earthMend(j.seam); } earthMoodFill(); radioSay('done_' + id); saveGame(); return true; }
 const EARTH_EXTRAS = []; // { tab: 'extras', name, go }: what the Captain can start on Earth
 

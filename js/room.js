@@ -43,12 +43,13 @@ function skyBuild(F) {
   if (zapWith() && BD.view && BD.mix) { F.zap = BD.view; s.add(BD.view); BD.view.visible = true; BD.view.scale.setScalar(1); F.zx = [skyX(1), -1]; } F.P.x = skyX(2.4); F.P.z = -2.4; F.P.a = F.yaw = -Math.PI / 2; F.sun.intensity = 0.8;
 }
 const skyDef = {
-  far: 200, fog: '#0b1018', near: 10, end: 74, amb: 0.5, up: '#8296b8', down: '#141210', lamp: 2.4, lampFar: 10, speed: 2.7, shade: false, build: skyBuild,
+  far: 200, fog: '#0b1018', near: 10, end: 74, amb: 0.5, up: '#8296b8', down: '#141210', lamp: 2.4, lampFar: 10, speed: 2.7, shade: false, build: skyBuild, mark: F => Math.floor(-F.P.z / 6), markK: 0.7,
+  still(F) { const s = Math.min(SKY.eleven, -F.P.z + 7); F.ariaTo = new THREE.Vector3(skyX(s) + (s >= SKY.eleven ? 1.2 : 0), 1.5, -s); F.ariaT = F.t + 9; delete F.said['h-in']; insideHint(F, 'in', 'One window in this street is lit.'); },
   floor(x, z, y, F) { const s = -z; if (s < 0.4 || s > SKY.len + 0.6) return null; if (Math.abs(x - skyX(s)) > SKY.half - 0.12) return null; if (Math.hypot(x - F.cross.x, z - F.cross.z) < 0.8) return null; return 0; },
   step(F, dt) {
     const P = F.P, s = -P.z; if (F.t > 1.6) insideSay(F, 'up', EW.E196); const near = (a, side) => Math.abs(s - a) < 1.5 && (P.x - skyX(a)) * side > 0.5, e = held('e') && !F.eWas; F.eWas = held('e');
     if (near(SKY.nine, -1) && !F.said.soup) { insideHint(F, 'soup', `Press ${K('e')}: the soup`); if (e) { insideSay(F, 'soup', EW.E197); earthProg().soup = 1; cageS(() => { voice('square', 240, 180, 0.05, 0.08, 0, 0, 0.001); hiss(0.9, 0.1, 'highpass', 3000, 6000, 0.05, 0, 0.7); }); } }
-    if (near(SKY.eleven, 1) && s > SKY.eleven - 1.1) { insideHint(F, 'in', `Press ${K('e')} to go up`); if (e) leaveInside(F); } if (held('r')) { delete F.said['h-in']; insideHint(F, 'in', 'One window in this street is lit.'); }
+    if (near(SKY.eleven, 1) && s > SKY.eleven - 1.1) { insideHint(F, 'in', `Press ${K('e')} to go up`); if (e) leaveInside(F); } if (held('r')) { delete F.said['h-in']; this.still(F); } if (F.ariaTo && F.t > F.ariaT) F.ariaTo = null;
   },
   view(F, dt) {
     const P = F.P;  F.rope.rotation.z = 0.22 * Math.sin(F.t * 2.1); F.rope.rotation.x = 0.06 * Math.sin(F.t * 1.7);
@@ -121,10 +122,11 @@ const roomDef = {
   far: 30, fog: '#020203', near: 8, end: 26, amb: 0.035, up: '#5a6880', down: '#201610', lamp: 0.1, lampFar: 3, speed: 1.35, slow: true, camFar: 1.55, camSide: 0.36, hush: true, shade: false, ariaSize: 0.7, build: roomBuild,
   floor(x, z) { if (Math.abs(x) > ROOM.w - 0.05 || Math.abs(z) > ROOM.d - 0.05) return null; for (const q of ROOM_SOLID) if (Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[3]) return null; return 0; },
   roof: (x) => x < -ROOM.w + 1.45 ? 1.5 + (x + ROOM.w) * 0.98 : 2.85,
-  go(F, act) { F.act = act; F.actT = 0; },
+  go(F, act) { F.act = act; F.actT = 0; }, mark: F => F.act, markK: 0.7,
+  still(F) { if (F.act !== 'come') return; F.near = 2.1; F.ariaTo = new THREE.Vector3(ROOM.chair[0] - 0.7, 1.5, ROOM.chair[1] + 0.9); insideHint(F, 'come' + F.markN, 'Somebody is sitting there. Go closer.'); }, // whoever stays at the door
   step(F, dt) {
-    F.actT += dt; const P = F.P, t = F.actT, c = ROOM.chair, d = Math.hypot(P.x - c[0], P.z - c[1]); if (F.t > 3.4) insideSay(F, 'us', EW.E198);
-    if (F.act === 'come' && d < 1.32 && insideQuiet(F)) { F.hold0 = true; F.from = [P.x, P.z]; F.ariaTo = new THREE.Vector3(-0.98, 1.16, -1.62); this.go(F, 'turn'); }
+    F.actT += dt; const P = F.P, t = F.actT, c = ROOM.chair, d = Math.hypot(P.x - c[0], P.z - c[1]); if (F.t > 3.4) insideSay(F, 'us', EW.E198); if (held('r') && !F.rWas && F.t > 5) { F.markN = (F.markN || 0) + 1; this.still(F); } F.rWas = held('r');
+    if (F.act === 'come' && d < (F.near || 1.32) && insideQuiet(F)) { F.hold0 = true; F.from = [P.x, P.z]; F.ariaTo = new THREE.Vector3(-0.98, 1.16, -1.62); this.go(F, 'turn'); }
     else if (F.act === 'turn' && t > 6.4) this.go(F, 'open'); else if (F.act === 'open' && t > 6.2) { this.go(F, 'keep'); radio(F, [EW.E199]); cageS(() => { voice('sine', 1568, 1568, 1.6, 0.1, 0, 0, 0.004); voice('sine', 2093, 2093, 1.2, 0.05, 0.02, 0, 0.004); }); } else if (F.act === 'keep' && t > 8.2) this.go(F, F.false5 ? 'false' : 'on'); else if (F.act === 'false' && t > 5.6) { cageS(() => { voice('triangle', 1800, 1500, 0.05, 0.2, 0, 0, 0.001); }); this.go(F, 'on'); } else if (F.act === 'on' && t > 7) this.go(F, 'spear'); else if (F.act === 'spear' && t > 5.4) leaveInside(F);
   },
   view(F, dt) {

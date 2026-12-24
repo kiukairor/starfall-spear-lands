@@ -45,6 +45,23 @@ const jobHelp = id => (challenge() === CHALLENGE.breaker ? 0 : Math.min(2, (eart
 function jobTried(id) { const E = earthProg(), T = E.tries || (E.tries = {}); T[id] = (T[id] || 0) + 1; return jobHelp(id); }
 function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); goalSmall(); } // a job that is not built yet is over after a breath, so that the chapter can be played
 
+// Put down: by B, by walking away, or because Aldo has found you. It is said once, and it is true: nothing is lost.
+function jobLeft(id) { const w = jobs[id] && jobs[id].left; if (!earthProg().done[id]) toast(typeof w === 'function' ? w() : w || 'It waits for you. The lamp is still lit.', '#fff', 4200, true); }
+// Whoever stands there and gets no further is told what to do, soon on the easiest level and late on the hardest, and the job gives way a little more each time.
+const STILL = { key: '', t: 0 }, STILL_AFTER = () => (challenge() === CHALLENGE.gentle ? 16 : challenge() === CHALLENGE.breaker ? 90 : 40);
+const STILL_JOBS = {
+  e_bell: [() => EJ.bell && EJ.bell.clean + ':' + EJ.bell.poor, () => (EJ.bell.near ? `Hold ${K(' ')}: the beam goes back. Let go when the bell swings towards you.` : 'Stand at the end of the beam, in front of the bell.'), () => { EJ.bell.soft = Math.min(0.8, EJ.bell.soft + 0.15); }],
+  e_match: [() => EJ.cage && EJ.cage.b.by === 'me' && EJ.cage.idle < 1 ? G.time : 0, () => 'Run into the ball, towards the goal ahead of you. Click kicks it.', () => { EJ.cage.level = Math.max(0.55, EJ.cage.level - 0.08); }],
+  e_cattle: [() => EJ.herd && Math.floor(EJ.herd.head / 5), () => (EJ.herd.fetch ? 'They stand where you left them. R shows the way.' : 'They follow your light. Walk ahead, slowly. R shows the way.').replace(/\bR\b/, K('r')), () => { const H = EJ.herd; H.soft = Math.min(0.8, H.soft + 0.15); H.gap = HERD.gap * (1 + H.soft * 2); }],
+};
+function stepStill(dt) {
+  const q = STILL_JOBS[earthJob]; if (!q) { STILL.key = ''; return; } const k = earthJob + q[0](); if (k !== STILL.key) { STILL.key = k; STILL.t = 0; return; } if (remarksBusy()) return;
+  if ((STILL.t += dt) > STILL_AFTER()) { STILL.t = -4; toast(q[1](), '#fff', 5200, true); if (challenge() !== CHALLENGE.breaker) q[2](); }
+}
+
+// The square before the city hall is whole, and it is quiet: nobody in the street grumbles there. When the plates are delivered, Basile stands before the doors and looks at the windows.
+const quietAt = (x, z) => Math.hypot(x - 487, z - 518) < 46;
+
 // ---------- The people with a name ----------
 // at: metres; a: where they look (0 = south). when(): are they there? pose(model, npc, dt): instead of standing about.
 const FOLK_AT = (id, dx, dz, a) => () => { const q = earthPlaces()[id]; return id === 'bench' ? { x: q.x + dx, z: q.z + dz, a } : openSpot(id, q.x + dx, q.z + dz, a); }; // the bench has its view by plan
@@ -60,7 +77,7 @@ const jobFree = id => () => !(jobs[id] && jobs[id].free && earthJob === id && jo
 const EARTH_FOLK = {
   colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 572.4, z: 385.2, a: 0.45 } : { x: 572.4, z: 385.2, a: 0.9 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
     model: { figure: 'woman', skin: '#d0a488', shirt: '#6a6c60', pants: '#23262c', hair: 'bun', hairColor: '#8a857c', hat: 'brim', wear: ['coat', 'long', 'belt'], over: '#2b3340', trim: '#a88a3a', old: true, build: { limbs: 0.1, nose: 0.5, cheeks: -0.4, jaw: 0.5 } } },
-  basile: { at: FOLK_AT('kiln', 1.3, 0.4, 0.4), job: 'e_plates', model: { figure: 'stout', skin: '#c08a6a', shirt: '#8a7c68', pants: '#3c342c', hair: 'bald', hairColor: '#9a948a', beard: 'long', wear: ['apron', 'vest'], over: '#5a4a3a', trim: '#7a5a3a', old: true, build: { belly: 1, nose: 0.9, brow: 0.8 } } },
+  basile: { at: () => { const E = earthProg(); return E.done.e_plates && !E.fin && dawnK() < 0.5 ? { x: 490.4, z: 537.4, a: -0.19 } : FOLK_AT('kiln', 1.3, 0.4, 0.4)(); }, job: 'e_plates', model: { figure: 'stout', skin: '#c08a6a', shirt: '#8a7c68', pants: '#3c342c', hair: 'bald', hairColor: '#9a948a', beard: 'long', wear: ['apron', 'vest'], over: '#5a4a3a', trim: '#7a5a3a', old: true, build: { belly: 1, nose: 0.9, brow: 0.8 } } },
   odile: { at: FOLK_AT('busstop', 1.2, 0.3, 0.6), job: 'e_bus', model: { figure: 'woman', skin: '#8a5a40', shirt: '#8a90a0', pants: '#22252c', hair: 'short', hairColor: '#4a4540', wear: ['jacket', 'tie', 'belt'], over: '#28364a', trim: '#8a8a90', build: { jaw: 0.6, limbs: 0.4 } } },
   marius: { at: FOLK_AT('sidedoor', -1.0, 0.8, -1.4), job: 'e_lines', model: { figure: 'man', skin: '#c89a7a', shirt: '#8c8474', pants: '#25262a', hair: 'short', hairColor: '#7a756c', beard: 'moustache', hat: 'brim', wear: ['vest', 'belt'], over: '#5a2a2a', trim: '#a08040', build: { chest: 0.8, belly: 0.5 } } },
   sana: { at: FOLK_AT('cage', 1.2, 0.8, 0.5), job: 'e_match', model: { figure: 'woman', skin: '#b07c58', shirt: '#8c3a34', pants: '#24262c', hair: 'braids', hairColor: '#17120f', wear: ['jacket'], over: '#3a3c44', trim: '#a84a3a', scale: 0.96, build: { limbs: -0.2 } } },
@@ -202,7 +219,7 @@ function stepEarthTale(dt) {
   if (TALE.mock) { if (earthJob !== TALE.mock.id) TALE.mock = null; else if ((TALE.mock.t -= dt) < 0) { const id = TALE.mock.id; TALE.mock = null; jobDone(id); } }
   if (jobsDone() !== TALE.count) { TALE.count = jobsDone(); earthLampsLit(); if (TALE.count > 0 && s === 'e_lamps') radioSay('mood'); }
   if (s === 'e_ticket') stepTicket(dt); else if (s === 'e_lamps') { if (jobsDone() >= FIVE) chapterMark('e_lamps'); } else if (s === 'e_under') { if (earthProg().done.e_search) chapterMark('e_under'); } else if (s === 'e_413') stepFinale(dt);
-  stepPassing(dt); stepTremor(dt); stepHelp(dt); askSomebody();
+  stepPassing(dt); stepTremor(dt); stepHelp(dt); stepStill(dt); herdWaits(); askSomebody();
 }
 const dawnCall = () => {};
 
@@ -220,7 +237,7 @@ function colettesTicket() { playDialogue(earthL('E005', 'E006', 'E007', 'E008', 
 // What ARIA says in passing, once each.
 const PASSING = [['E016', 'cathedral', 46], ['E017', 'oldbridge', 30], ['E018', 'market', 34], ['E019', 'tower', 24]];
 function stepPassing(dt) {
-  if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket') return; if (starsBelow(x, z)) return;
+  if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket' || earthStep() === 'e_413') return; /* nobody needs a joke about bridges on the way to Voss */ if (starsBelow(x, z)) return;
   for (const [id, at, r] of PASSING) if (Math.hypot(P[at].at[0] - x, P[at].at[1] - z) < r && earthOnce(id)) { TALE.passT = 14; return; }
   const E = earthPlan(), N = E.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); if (E.hole[k] < 8 && E.what[k] === 3 && earthOnce('E021')) { TALE.passT = 14; return; }
   if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { earthProg().tickets++; TALE.passT = 14; return; }
@@ -270,7 +287,7 @@ OWN_STEPS.e_lamps = { at: () => null, step() {}, hint: lampHint, skip() { if (ea
 OWN_STEPS.e_under = { at: () => null, step() {}, hint: lampHint, skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
 OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.'), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
 OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
-Object.assign(jobs.e_search, { begin() { startUnder(() => { if (earthJob === 'e_search') { jobDone('e_search'); remark(EW.E176); } }); }, reach: 1e9 });
+Object.assign(jobs.e_search, { left: 'The candles you lit stay lit.', begin() { startUnder(r => { if (earthJob !== 'e_search') return; if (r && r.left) { jobDrop(); return; } jobDone('e_search'); remark(EW.E176); }); }, reach: 1e9 });
 
 // After Voss: he never had the fifth key (the lines are in js/earthwords.js).
 { const v = MAIN_QUEST[STEP_AT.voss]; v.done.splice(2, 1, EW.E001, EW.E002, EW.E003, EW.E004); }
