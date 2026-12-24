@@ -11,7 +11,7 @@ const EARTH_PLACES = {
 function earthPlaces() {
   if (EARTH.places) return EARTH.places; const P = EARTH.places = {}, L = LAND_CACHE.earth, on = (x, z) => sampleField(L.d, L.n, x, z) < -0.75, was = LAND.lo; LAND.lo = 0;
   for (const id in EARTH_PLACES) { const [x, z, r] = EARTH_PLACES[id]; let q = null; for (let d = 0; d < 60 && !q; d += 0.5) for (let a = 0, n = Math.max(1, Math.ceil(d * 6)); a < n && !q; a++) { const X = x + Math.cos(a / n * TAU) * d, Z = z + Math.sin(a / n * TAU) * d; if (on(X, Z)) q = [X, Z, d]; } P[id] = { id, x: q ? q[0] : x, z: q ? q[1] : z, r, piece: earthPiece(x, z), at: [x, z], moved: q ? q[2] : -1 }; }
-  LAND.lo = was; return P;
+  if (typeof EARTH_SEAT !== 'undefined') Object.assign(P.bench, { x: EARTH_SEAT.x, z: EARTH_SEAT.z }); LAND.lo = was; return P;
 }
 
 // ---------- The ground at a point ----------

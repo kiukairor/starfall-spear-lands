@@ -58,6 +58,7 @@ const EARTH_SEAMS = [
 // What fills with gold when a job is done: name of the crossing -> [[crack, first point, last point], ...]. Between Avenue and Hill runs the river: no crack there, its gold is drawn on the bridge.
 const EARTH_MENDS = { 'heart-avenue': [[0, 0, 5]], 'heart-fog': [[0, 5, 10]], 'heart-necklace': [[1, 0, 5]], 'heart-lantern': [[2, 0, 8]], 'heart-lagoon': [[3, 0, 2], [4, 0, 2]], 'heart-hill': [[5, 0, 6]], 'fog-avenue': [[7, 0, 3]], 'avenue-hill': [], 'hill-lagoon': [[6, 0, 2]], 'lantern-necklace': [[8, 0, 4]], 'lagoon-lantern': [[9, 0, 3]], 'necklace-fog': [[10, 0, 3]] };
 const EARTH_BRIDGES = [
+  [3, 0, 'step', 686.47, 631.77, 688.34, 632.48], // the refuge on the old bridge, with the bench (js/earthseat.js)
   [5, 0, 'stone', 667, 627, 736, 653], [5.4, 1, 'iron', 562, 738, 616, 802], [11, 1, 'hung', 878, 424, 882, 500], [9, 5, 'plates', 727, 381, 753, 365], [4.4, 5, 'truss', 498, 278, 501, 240], [4.4, 5, 'truss', 344, 318, 320, 292], [2.4, 0, 'step', 322, 594, 310, 592], [2.4, 0, 'step', 300, 480, 296, 552],
   [3.8, 0, 'gate', 224, 400, 226, 372], [11, 5, 'leaf', 616, 196, 645, 221], [7, 2, 'arcade', 446, 806, 500, 852], [2.4, 2, 'arch', 424, 740, 474, 746], [2.4, 2, 'arch', 474, 760, 548, 768], [2.4, 2, 'arch', 372, 772, 432, 778], [2.4, 2, 'arch', 326, 792, 376, 780], [2.4, 2, 'arch', 540, 876, 588, 866], [2.4, 2, 'arch', 440, 884, 492, 896], [2.4, 2, 'arch', 482, 790, 540, 776], [2.4, 2, 'arch', 396, 806, 432, 800],
 ];
