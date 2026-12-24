@@ -284,7 +284,7 @@ const MAIN_QUEST = [
 
   // ----- Chapter 8: the Void Gate -----
   { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, get text() { return walkOwed() ? 'Walk up to him. He stands under the Gate.' : 'Beat Admiral Voss. Your friends fight with you!'; },
-    say: ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.'], win: 'You beat Admiral Voss!',
+    get say() { return walkOwed() ? null : ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.']; }, win: 'You beat Admiral Voss!', // she says it when the fight begins, not while he waits with empty hands
     // js/walk.js plays these beside him, by the way walked and not by the clock; the last word before the fight depends on the page (js/page.js).
     get start() { return stepPast('voss') || storyFlag('walked') ? this.walk : null; }, // the journal knows it only afterwards
     walk: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],

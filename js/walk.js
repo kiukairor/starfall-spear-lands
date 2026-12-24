@@ -209,7 +209,7 @@ function walkDrawn(dt, p, q, hx, hz) { // he turns, walks past you to the open f
   p.angle = lerpAngle(p.angle, Math.atan2(q.z - hz, q.x - hx), Math.min(1, dt * 3)); if (d < 5) W.draws += dt * 0.5;
   if (d < 0.35 && !talk || T > 16) walkEnds();
 }
-function walkEnds() { G.prog.story.flags.walked = true; const p = G.player, gun = WALK.gun; showLift(false); walkOff(); p.angle = R.cam.yaw = Math.atan2(WALK_FIELD.z * PX - p.y, WALK_FIELD.x * PX - p.x); void gun; saveGame(); setGoal(false); } // now the boss of js/story.js stands there
+function walkEnds() { G.prog.story.flags.walked = true; const p = G.player, gun = WALK.gun; showLift(false); walkOff(); p.angle = R.cam.yaw = Math.atan2(WALK_FIELD.z * PX - p.y, WALK_FIELD.x * PX - p.x); void gun; saveGame(); setGoal(true, 4); } // now the boss of js/story.js stands there
 function walkSkip() { // the Captain's K: the talk is over, and he stands on the open field
   if (!walkOwed()) return false; if (!WALK.on) { WALK.finger = WALK.finger || G.time; } walkEnds(); return true;
 }
