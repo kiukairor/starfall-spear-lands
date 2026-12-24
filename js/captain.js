@@ -17,7 +17,7 @@ const captainOn = () => !!(G.prog && G.prog.captain);
 
 // ---------- The story as if you had played it ----------
 
-const CAPTAIN_ARMS = { haven: ['scrap_spear'], glacius: ['pulse_spear', 'ion_repeater'], verdant: ['cryo_lance', 'frost_carbine'], kesh: ['plasma_katana', 'sun_bow'], nocturne: ['solar_lance', 'rail_gun'], pyra: ['shadow_edge', 'plasma_launcher'] };
+const CAPTAIN_ARMS = { haven: ['scrap_spear'], glacius: ['pulse_spear', 'ion_repeater'], verdant: ['cryo_lance', 'frost_carbine'], kesh: ['plasma_katana', 'sun_bow'], nocturne: ['solar_lance', 'rail_gun'], pyra: ['shadow_edge', 'plasma_launcher'], earth: ['shadow_edge', 'plasma_launcher'] };
 function captainPlanet(i) { // where you stand when step i begins
   const st = MAIN_QUEST[i]; if (i >= STEP.morning) return 'haven'; if (i === STEP.circle) return 'pyra';
   return st.type === 'travel' || st.type === 'own' && !stepPlanet(st) ? captainPlanet(i - 1) : stepPlanet(st) || START_PLANET;
@@ -30,14 +30,14 @@ function captainProg(step, planet) {
     if (r.key) { g.story.keys++; g.vigor += 10; } if (r.flag) g.story.flags[r.flag] = true; if (r.gadget && GADGETS[r.gadget]) { g.gadgets.push(r.gadget); g.gadget = r.gadget; }
   });
   const chapter = PLANETS.map(p => p.id).filter(id => reached.has(id));
-  g.captain = 1; g.prologue = 'done'; g.story.step = step; g.planet = planet; g.unlocked = PLANETS.map(p => p.id); g.flown = chapter; g.gold = 600 + 700 * chapter.length; g.potions = 5; g.maxHpLevel = Math.min(5, chapter.length - 1);
+  g.captain = 1; g.prologue = 'done'; g.story.step = step; g.planet = planet; g.unlocked = PLANETS.map(p => p.id).concat(step > STEP.voss ? ['earth'] : []); g.flown = chapter; g.gold = 600 + 700 * chapter.length; g.potions = 5; g.maxHpLevel = Math.min(5, chapter.length - 1);
   g.difficulty = CAP.level || CHALLENGE_DEFAULT;
   g.weapons = chapter.flatMap(id => CAPTAIN_ARMS[id]).filter(id => WEAPONS[id]); g.space = { seen: {}, won: {}, trips: chapter.length - 1, downed: 0 };
   for (const e of SPACE_STORY) if (reached.has(e.planet) && MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === e.planet) < step) { g.space.seen[e.id] = g.space.won[e.id] = true; if (WEAPONS[e.reward]) g.weapons.push(e.reward); if (e.id === 'blacksun') g.space.sera = CAP.set.sera; }
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';
   g.hotbar = [...new Set(['scrap_spear', g.equipped, ...near.filter(id => g.weapons.includes(id)), ...g.weapons])].slice(0, 9).sort((a, b) => g.weapons.indexOf(a) - g.weapons.indexOf(b));
   if (step > STEP_AT.g_lab) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_colossus ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
-  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true);
+  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true); if (step > STEP_AT.e_413) { if (step < STEP.done) g.earth.dawn = 1; g.story.keys++; g.vigor += 10; }
   if (step >= STEP.done) { g.victory = true; g.story.flags.victory = true; g.thanked = g.asked = 1; }
   return g;
 }
@@ -169,7 +169,7 @@ function captainSkip() {
   if (G.warping || G.bossDoneT > 0) { CAP.due = performance.now() + 4000; return; } // in the dark between two worlds: the press is kept, and taken as soon as there is something to skip
   if (G.prologue) { const pr = G.prologue; if (pr.state === 'hush') pr.next = 9; else { G.enemies = []; pr.wave = prologueWaves().length - 1; pr.next = 0; } return; }
   if (matchSkip()) return;
-  const step = currentStep(), st = G.prog.story, at = stepPlanet(step); if (step.type === 'done') { toast('The story is over. Press ' + K('l') + ' to go somewhere else.', '#ffd98a'); return; }
+  const step = currentStep(), st = G.prog.story, at = stepPlanet(step); if (G.planet.id === 'earth' && !EARTH_STEPS.includes(step.id) && earthStep()) { OWN_STEPS[earthStep()].skip(); return; } if (step.type === 'done') { toast('The story is over. Press ' + K('l') + ' to go somewhere else.', '#ffd98a'); return; }
   if (step.type === 'travel') { travelTo(step.planet); return; }
   if (at && at !== G.planet.id) { captainGo({ step: st.step }); return; }
   if (step.type === 'boss') { const b = G.enemies.find(e => e.storyBoss && !e.dead); if (b) killEnemy(b); else { G.bossCd = 2; completeStep(); } return; }

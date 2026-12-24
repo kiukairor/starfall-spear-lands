@@ -169,7 +169,7 @@ function buildNpcs() {
   R.npcHv = HUMANS.version;
   for (const n of NPCS) {
     const z = ZONE_BY_ID[n.zone];
-    if (z.planet !== G.planet.id) continue;
+    if (z.planet !== G.planet.id || n.lazy) continue; // lazy: js/earthtale.js builds them when you come near
     const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model));
     const p = npcPos(n);
     m.position.set(p.x / PX, 0, p.y / PX);
@@ -1013,6 +1013,7 @@ function syncOutposts() {
   for (const { npc, model } of R.npcViews) {
     model.visible = !G.prologue && !HC.film && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
     if (!model.visible) continue;
+    if (npc.pose && npc.pose(model, R.dt)) continue; // js/earthtale.js: sitting, working
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260 || d < CALLER.sees * PX && npcMarker(npc.id) === '!') model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
@@ -1185,7 +1186,7 @@ function renderOverlay() {
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
-    if (!npcVisible(npc)) continue;
+    if (!npcVisible(npc) || npc.lazy) continue; // no names over anybody on Earth
     const np = npcPos(npc);
     if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
     const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);

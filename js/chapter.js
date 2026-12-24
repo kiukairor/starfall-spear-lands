@@ -11,15 +11,16 @@
 //   handsTied(on)             no weapons here: click, Space and X all whistle (js/friends.js, unarmed())
 //   smallScreen(id)           'verdant', 'nocturne', 'fight' or nothing: which parts of the screen are gone (style.css, [data-small])
 
-const CHAPTER_KEY = { verdant: 'green', nocturne: 'night' };
+const CHAPTER_KEY = { verdant: 'green', nocturne: 'night', earth: 'earth' };
 const CHAPTER_STEPS = {
   verdant: ['v_nalu', 'v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen'],
   nocturne: ['n_ves', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon'],
+  earth: ['e_ticket', 'e_lamps', 'e_under', 'e_413', 'e_dawn'],
 };
-const chapterWorld = id => (CHAPTER_STEPS.verdant.includes(id) ? 'verdant' : CHAPTER_STEPS.nocturne.includes(id) ? 'nocturne' : null);
+const chapterWorld = id => Object.keys(CHAPTER_STEPS).find(w => CHAPTER_STEPS[w].includes(id)) || null;
 const HANDS = { tied: false, world: null }, CHAPTER_GOALS = {};
 
-function chapterOf(world = G.planet.id) { const k = CHAPTER_KEY[world]; return G.prog[k] || (G.prog[k] = { done: {} }); }
+function chapterOf(world = G.planet.id) { if (world === 'earth') return earthProg(); const k = CHAPTER_KEY[world]; return G.prog[k] || (G.prog[k] = { done: {} }); }
 const chapterHas = id => !!(G.prog && G.prog[CHAPTER_KEY[chapterWorld(id)]] || { done: {} }).done[id];
 const chapterNext = world => CHAPTER_STEPS[world].find(id => !chapterHas(id)) || null;
 // The story passes through this chapter now (not before it, not after it).
@@ -36,7 +37,7 @@ const chapterCount = id => (chapterOf(chapterWorld(id)).n || {})[id] | 0; // how
 function chapterAdd(id) { const c = chapterOf(chapterWorld(id)); c.n = c.n || {}; c.n[id] = (c.n[id] | 0) + 1; saveGame(); return c.n[id]; }
 // Every step the story has passed inside its own chapter is done (a jump of the captain, a save taken up in the middle).
 function chapterCatchUp(prog, step, all) {
-  for (const w in CHAPTER_STEPS) { const L = CHAPTER_STEPS[w], k = CHAPTER_KEY[w], last = STEP_AT[L[L.length - 1]]; if (step > last && !all) continue; const c = prog[k] || (prog[k] = { done: {} }); for (const id of L) if (STEP_AT[id] < step) c.done[id] = 1; }
+  for (const w in CHAPTER_STEPS) { const L = CHAPTER_STEPS[w], k = CHAPTER_KEY[w], last = STEP_AT[L[L.length - 1]]; if (step > last && !all) continue; const c = prog[k] || (prog[k] = w === 'earth' ? earthNew() : { done: {} }); for (const id of L) if (STEP_AT[id] < step) c.done[id] = 1; }
 }
 
 // ---------- The goal ----------

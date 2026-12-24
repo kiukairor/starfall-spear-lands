@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'starfall.save.v3';
 let SAVE_SLOT = SAVE_KEY; // Captain's mode writes somewhere else (js/captain.js)
-const SAVE_VERSION = 6; // 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne
+const SAVE_VERSION = 7; // 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne; 7: Earth
 
 function newProgress(avatar) {
   const owned = {};
@@ -32,6 +32,7 @@ function newProgress(avatar) {
     playTime: 0,
     difficulty: CHALLENGE_DEFAULT, // js/challenge.js
     falls: null,
+    earth: null, // the town at twelve past four (js/earthtale.js)
     green: null, night: null, // the chapters of Verdant and Nocturne (js/chapter.js)
     rattle: null, // the toy box: seen, cup, times... (js/rattle.js); null: never been there
     prologue: 'raid', // 'raid': the opening fight still has to be won; 'done'

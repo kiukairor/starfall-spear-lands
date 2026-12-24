@@ -57,7 +57,8 @@ const CHAPTER_STORIES = [
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
   ['aria', 'We have four Star Keys. Admiral Voss has the last one. He is waiting at the Void Gate, here on Pyra.'],
-  ['aria', 'Voss is beaten, and we have all five Star Keys. Now it is time to bring them home.'],
+  ['aria', 'Voss is beaten, and his hand was empty. The fifth key is in a town where it is always twelve minutes past four. It is raining there.'],
+  ['aria', 'We have all five Star Keys. Now it is time to bring them home.'],
   ['aria', 'Voss is gone, and every world is safe. Now we can fly wherever you like.'],
 ];
 // The first chapter has a second half: from the moment ARIA wakes up.
@@ -289,10 +290,18 @@ const MAIN_QUEST = [
     done: [['voss', 'A thief and a farmer. I never counted you.'],
       ['aria', 'Twelve, Admiral. You never could count.'],
       ['aria', 'The fifth key. All five, {name}. Bring them to the pedestals. There is something I have to tell you, and I would rather say it there.']],
-    reward: { gold: 1500, key: true } },
+    reward: { gold: 1500 } },
 
-  // ----- Chapter 9: the ending. A save remembers the id of its step (js/save.js), so steps may be added anywhere. -----
-  { id: 'keys', chapter: 'Chapter 9 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', text: 'Put the 5 Star Keys on the stone pedestals',
+  // ----- Chapter 9: Earth. What these steps do is in js/earthtale.js; the fifth key is given there, by hand, without a banner. -----
+  { id: 'to_earth', chapter: 'Chapter 9 · Twelve Past Four', type: 'own', text: 'Fly through the Gate' },
+  { id: 'e_ticket', type: 'own', zone: 'earth_city', text: 'Find something to drive' },
+  { id: 'e_lamps', type: 'own', zone: 'earth_city', text: 'Go to the lamps' },
+  { id: 'e_under', type: 'own', zone: 'earth_city', text: 'Ask the woman by the hole' },
+  { id: 'e_413', type: 'own', zone: 'earth_city', text: 'Somebody is waiting on the old bridge' },
+  { id: 'e_dawn', type: 'own', zone: 'earth_city', text: 'Go back to the Lumen' },
+
+  // ----- Chapter 10: the ending. A save remembers the id of its step (js/save.js), so steps may be added anywhere. -----
+  { id: 'keys', chapter: 'Chapter 10 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', text: 'Put the 5 Star Keys on the stone pedestals',
     say: ['aria', 'Take the five keys to the stone pedestals, {name}.'],
     done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
@@ -379,7 +388,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n) || greenPos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { if (n.at) { const q = n.at(); return { x: q.x * PX, y: q.z * PX }; } const m = morningPos(n) || greenPos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;
@@ -706,6 +715,7 @@ function storyOnShip() {
   if (skyFrom()) return true;
   if (step.type === 'ship') { completeStep(); return true; }
   if (G.prog.story.step === STEP.circle) { travelTo('haven'); return true; }
+  if (stepIs('to_earth')) { travelTo('earth'); return true; } if (G.planet.id === 'earth' && earthLeaves()) return true; if (lastThing()) { playDialogue([EW.E208], openStarMap); return true; } // js/earthtale.js
   if (!storyFlag('ship')) {
     playDialogue([[storyFlag('aria') ? 'aria' : 'mira', storyFlag('aria') ? 'The Lumen is too damaged to fly. We need power cells and a warp core first.' : 'That old wreck has been there since before the colony was founded. Nobody knows how to fly it.']]);
     return true;
