@@ -389,6 +389,7 @@ function addHeldWeapon(hand, kind, o) {
       break;
     case 'staff':
       mesh(cyl(0.035, 0.035, 1.6, 6), wood, 0, 0.6, 0.05, hand);
+      if (o.staffLamp && typeof makeLantern === 'function') { const l = makeLantern(); l.scale.setScalar(1.5); l.position.set(0.1, 1.12, 0.05); mesh(cyl(0.012, 0.012, 0.16, 6), metalMat('#2c2824'), 0.06, 1.41, 0.05, hand).rotation.z = Math.PI / 2; hand.add(l); break; } // a keeper of lanterns carries a lantern
       mesh(sphere(0.11, 10, 8), mat(o.staffGlow || '#8fe9ff', { basic: true }), 0, 1.45, 0.05, hand);
       glow(o.staffGlow || '#8fe9ff', 0.7, 0, 1.45, 0.05, hand);
       break;

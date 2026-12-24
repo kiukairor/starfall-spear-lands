@@ -32,6 +32,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Instruments of the music: thumb piano, zither, marimba, glasses, chime, hand drums, tenor drum, shaker, claves and wood click (the clock), rising cymbal, bowed cymbal, bowed vibraphone, harpsichord | Versilian Studios and contributors, Versilian Community Sample Library (github.com/sgossner/VCSL) | CC0 1.0 |
 | Voices of the choir and the lone voice (`assets/orchestra11.js`): single notes of many singers, cut, tuned and put together as a choir | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo: VocalSet, zenodo.org/records/1193957 | CC BY 4.0 (changed) |
 | Voices of the characters (`voices*.js`) | spoken by a computer with Kokoro-82M v1.0 by hexgrad (huggingface.co/hexgrad/Kokoro-82M) and the stock voices that come with it, some of them mixed or made a little larger or smaller; no voice was copied from a person for this game | model and voices: Apache 2.0 |
+| Bones of the dancers (`dancers.js`), re-shaped, reduced and dressed for this game | BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | Cinzel (Latin subset, weights 500 and 700) | The Cinzel Project Authors | SIL Open Font Licence 1.1 (`assets/OFL-Cinzel.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
