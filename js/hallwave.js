@@ -92,6 +92,8 @@ function stepEye(E, dt) {
   if (t > f.breath && !E.out) { E.out = 1; keeperBreath(); } if (t > f.breath) HS.fog = t < f.clear ? easeIO(clamp((t - f.breath) / 2.6, 0, 1)) : 1 - easeIO(clamp((t - f.clear) / 2.4, 0, 1));
   if (t > f.say && !E.said) { E.said = 1; oddSay('aria', 'Three hundred years in the middle of one breath. There. Out.'); }
 }
+// The quarter of a minute in which the green sky runs through the whole Hall (0..1).
+function hallGreen() { const g = HS.green; return g < 0 ? 0 : sstep(0, 2.5, g) * (1 - sstep(16, 22, g)); }
 function floodFalls(dt) { // while the lamps come back, the water goes down; what is left is a lake
   const F = HS.flood; if (!F) return; F.t += dt; if (!F.ebb) { if (HS.back) { F.ebb = 1; graceNow(75); HS.green = 0; } return; } F.k = (F.k || 0) + dt / 9; HALL_W.value.x = Math.max(0, 1 - easeIO(Math.min(1, F.k))) * 0.92; if (F.k >= 1) { HS.flood = null; HALL_W.value.x = 0; lakeFree(); }
 }

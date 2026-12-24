@@ -206,7 +206,7 @@ function graceOfKeys() {
 }
 function moodGrace(L, dt) {
   const held = graceOfKeys(), want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
-  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora * held, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
+  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora * held, g.aurora ?? L.aurora, k); if (G.planet.id === 'glacius') u.auroraAmt.value *= mix(1, 1 / (0.10 + 0.90 * u.night.value), k) * (1 + 0.8 * hallGreen()); /* R12: its blue hour has no real night, the earned light is as bright by day */ R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
 }
 
 // ---------- Rain ----------
