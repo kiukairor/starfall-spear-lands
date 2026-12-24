@@ -37,7 +37,7 @@
   <script>
     window.EARLY = null;
     try { if (localStorage.getItem('starfall.save.v3')) document.getElementById('btn-continue').classList.remove('hidden'); } catch (e) { /* private window */ }
-    for (const id of ['btn-continue', 'btn-new']) { const b = document.getElementById(id); b.onclick = () => { window.EARLY = id; for (const o of document.querySelectorAll('.title-btn')) o.classList.toggle('chosen', o === b); }; }
+    for (const id of ['btn-continue', 'btn-new']) { const b = document.getElementById(id); b.onclick = () => { window.EARLY = id; for (const o of document.querySelectorAll('.title-btn')) o.classList.toggle('chosen', o === b); document.querySelector('#opening span').textContent = id === 'btn-new' ? 'One moment, your hero is on the way' : 'One moment, your world is on the way'; }; }
   </script>
 
   <!-- Cinematics -->
@@ -87,7 +87,7 @@
       <h1>Who stands for Haven?</h1>
       <div class="avatar-layout">
         <div class="preview-col">
-          <canvas id="avatar-preview" width="320" height="470"></canvas>
+          <canvas id="avatar-preview" width="320" height="470"></canvas><span id="av-wait">On the way …</span>
           <div class="hint">Drag to rotate</div>
           <button id="av-start" class="btn primary">Begin the story</button>
           <button id="av-random" class="btn">Surprise me</button>

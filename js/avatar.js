@@ -146,7 +146,7 @@ const AvatarCreator = {
     scene.add(ground);
     const holder = new THREE.Group();
     scene.add(holder);
-    this.three = { renderer, scene, camera, holder, model: null }; if (!READY.off) Object.assign(canvas.style, { opacity: 0, transition: 'opacity 0.4s' });
+    this.three = { renderer, scene, camera, holder, model: null }; if (!READY.off) { Object.assign(canvas.style, { opacity: 0, transition: 'opacity 0.4s' }); canvas.parentNode.classList.add('wait'); }
 
     canvas.addEventListener('mousedown', e => { this.dragging = true; this.lastX = e.clientX; });
     window.addEventListener('mouseup', () => { this.dragging = false; });
@@ -214,6 +214,6 @@ const AvatarCreator = {
   // The first time the graphics card needs a while: the hero is shown when nothing is missing (js/ready.js).
   show() {
     const { renderer, scene, camera } = this.three, all = readyRender(renderer, scene, camera);
-    if (all && !this.whole) { this.whole = true; renderer.domElement.style.opacity = 1; }
+    if (all && !this.whole) { this.whole = true; renderer.domElement.style.opacity = 1; renderer.domElement.parentNode.classList.remove('wait'); }
   },
 };

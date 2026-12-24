@@ -6,13 +6,14 @@
 //   readyBegin(name, { cover, last, done, most })   from the next picture on; last: a list of what comes when all is made, still behind the cover, one per picture ('again': once more); done() once, when all is there or after `most` seconds
 //   READY.on, READY.share (0 to 1, for the bar)
 // The gate stays for a while after the cover has opened: a model that arrives late then comes a few pictures later instead of stopping them all.
-const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === undefined ? !!navigator.webdriver : !window.__ready }; // tests: window.__ready = 0 before the page loads is the old way (all at once), 1 the way of a player
-const READY_AROUND = 1000, READY_MODELS = 5000, READY_MS = 90, READY_KEY = 'starfall.ready'; // so many ms of new things in one picture; how many there were the last time (for the bar only)
+const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), log: [], run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === 0 }; // tests go the same way as players; who needs all at once sets window.__ready = 0 before the page loads
+const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS = window.__readyMs ?? 90, // to be tried out from outside, before the page loads
+  READY_KEY = 'starfall.ready'; // so many ms of new things in one picture; how many there were the last time (for the bar only)
 
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
   readyGate(); let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
-  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
+  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
 }
 // What asks for a program of its own: many at once, with colours, with bones, in the shadow, in which fog.
 const readyKind = (o, scene) => (o.isInstancedMesh ? o.instanceColor ? 2 : 1 : o.isSkinnedMesh ? 3 : 0) + (scene === null ? 10 : 0) + (scene && scene.fog && scene.fog.isFogExp2 ? 100 : 0) + 1000 * (typeof LIGHT === 'object' ? LIGHT.epoch : 0);
@@ -45,7 +46,7 @@ function readyGate() {
 for (const n of ['moodPano', 'updateEnvironment']) { const was = window[n]; window[n] = function () { const Y = READY, on = Y.on && !Y.open; if (on && !Y.pics && n === 'updateEnvironment') { Y.left++; return; } const t = performance.now(), v = was.apply(this, arguments); if (on) Y.spent += performance.now() - t; return v; }; }
 function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ Y.left = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (Y.quiet < 2) GFX.shadowDue = true; }
 function readyAfter() {
-  const Y = READY; if (!Y.on) return; const t = performance.now(); if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
+  const Y = READY; if (!Y.on) return; const t = performance.now(); if (!Y.open) Y.log.push([Math.round(t - Y.t), Math.round(Math.min(Y.spent, 1e5)), Y.made - Y.n, Y.stage]); /* each covered picture: ms since the last one, ms of it for new things, how many, which door */ if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
   if (Y.open) { if (G.cine) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
   Y.pics++; if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
@@ -65,7 +66,7 @@ const readyLoading = () => !!(window.SF_ASSETS && THREE.GLTFLoader && SCENERY.ve
 { const was = frame; frame = function (ts) {
   const Y = READY; if (Y.building) { lastFrame = ts; requestAnimationFrame(frame); return; } // the old world is gone, the new one is not there yet
   if (!Y.on) { was(ts); return; } const w = G.warping;
-  if (!Y.open && Y.left && Y.pics % 6) { lastFrame = ts; requestAnimationFrame(frame); readyBefore(); try { if (BLA.queue.length) blArriveStep(); renderScene(); } finally { readyAfter(); } return; } // nothing changes behind the cover: five pictures of six are only drawn, not reckoned anew
+  if (!Y.open && Y.left && Y.pics % 6 && !G.flight) { lastFrame = ts; requestAnimationFrame(frame); readyBefore(); try { if (BLA.queue.length) blArriveStep(); renderScene(); } finally { readyAfter(); } return; } // nothing changes behind the cover: five pictures of six are only drawn, not reckoned anew (a film on a stage of its own is a flight: there the world would be drawn, which nobody sees)
   if (Y.hold) G.warping = true; readyBefore(); try { was(ts); } finally { if (Y.hold) G.warping = w; readyAfter(); } // behind the cover nothing happens yet: no enemy, no film
 }; }
 
@@ -110,4 +111,4 @@ function readyTitle() {
 function readyPaint() { if (LIGHT.on || !POST.comp || !POST.w) return; drawPass(POST.comp, null); R.renderer.getContext().getError(); }
 // One face, so that the studio of the portraits has its programs (js/portraits.js); the others follow when the title is open.
 function readyFaces() { const n = HUMANS.ready && FACE.v !== HUMANS.version && NPCS.find(q => !q.sitting); if (n || FACE.trying) return faceSlowly(FACE.trying || n.id) ? undefined : 'again'; }
-function readyEarly() { if (window.EARLY === 'btn-new' && READY.on && !READY.open && READY.pics < 3) { setTimeout(readyEarly, 30); return; } /* its page is dear, too: not in the same moment as the sky */ const id = window.EARLY; window.EARLY = null; if (id && $(id) && !$(id).classList.contains('hidden')) { $(id).classList.remove('chosen'); $(id).click(); } }
+function readyEarly() { if (window.EARLY === 'btn-new' && READY.on && !READY.open && READY.pics < 3) { setTimeout(readyEarly, 30); return; } /* its page is dear, too: not in the same moment as the sky */ const id = window.EARLY; window.EARLY = null; if (id && $(id) && !$(id).classList.contains('hidden')) { $(id).click(); $(id).classList.remove('chosen'); $('opening').firstElementChild.textContent = 'Getting the world ready'; } }
