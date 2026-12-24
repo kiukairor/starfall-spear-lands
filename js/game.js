@@ -213,13 +213,14 @@ function nightAmount() {
 }
 const isNight = () => nightAmount() >= 0.5;
 
+const soon = s => s < 50 ? 'less than a minute' : Math.round(s / 60) < 2 ? 'about a minute' : `about ${Math.round(s / 60)} minutes`;
 function clockLabel() {
   if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
   if (onRoad()) return CV.night > 0.5 ? 'The first night' : 'Late afternoon, always';
   const c = G.clock % DAY_CYCLE.length;
-  if (c < DAY_CYCLE.duskStart) return `Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
+  if (c < DAY_CYCLE.duskStart) return `Day. Night falls in ${soon(DAY_CYCLE.duskStart - c)}`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
-  if (c < DAY_CYCLE.dawnStart) return `Night · dawn in ${Math.ceil(DAY_CYCLE.dawnStart - c)}s`;
+  if (c < DAY_CYCLE.dawnStart) return `Night. Dawn comes in ${soon(DAY_CYCLE.dawnStart - c)}`;
   return 'Dawn';
 }
 
@@ -307,6 +308,7 @@ function onKeyPress(k, printed = k) {
   if (G.flight) {
     if (k === 'escape' || k === 'p') togglePause();
     else if (k === 'enter' && !G.paused) skipFlight();
+    else if (k === 'r') whatNow();
     return;
   }
   if (G.dialogue) {
@@ -346,6 +348,7 @@ function onKeyPress(k, printed = k) {
     else if (k === 'x') whistle();
     else if (k === 'c') cycleCamera();
     else if (k === 'h') drinkPotion();
+    else if (k === 'r') whatNow();
     return;
   }
   if (k === 'e') interact();

@@ -285,7 +285,7 @@ body.bigmap #minimap { position: fixed; inset: 0; margin: auto; width: min(78vh,
 #hud::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(6, 10, 14, 0.62) 100%); }
 body.sneaking #hud::after { opacity: 1; }
 /* The task: large for six seconds, then one quiet line. How to do it and the key R come back when it gets long. */
-#hud-quest { margin-top: 10px; padding: 4px 0 6px 30px; }
+#hud-quest { margin-top: 10px; padding: 5px 10px 6px 44px; margin-right: -10px; background: linear-gradient(270deg, rgba(10, 11, 14, 0.46), rgba(10, 11, 14, 0.34) 60%, transparent); }
 #hud-chapter { display: none; font-size: 16px; color: var(--gold); }
 #hud-objective { font-size: 17px; font-weight: 500; line-height: 1.2; opacity: 0.72; transition: opacity 0.6s; white-space: nowrap; }
 #hud-quest:not(.hinted) :is(#hud-where, #hud-journal), #hud-quest:not(.now) #hud-side { display: none; }
@@ -322,7 +322,7 @@ kbd { display: inline-block; box-sizing: border-box; min-width: 26px; padding: 1
 #sound-line.show { animation: toast 2.4s ease-out forwards; }
 #hud-messages { position: absolute; bottom: 112px; left: 26px; }
 .toast.thought { font-style: italic; }
-.toast { font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--bone); max-width: 380px; animation: toast 4s ease-out forwards; }
+.toast { font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--bone); width: fit-content; max-width: 400px; padding: 5px 40px 6px 12px; margin-left: -12px; background: linear-gradient(90deg, rgba(10, 11, 14, 0.5), rgba(10, 11, 14, 0.38) 70%, transparent); animation: toast 4s ease-out forwards; }
 .toast b { display: block; font-weight: 500; font-size: 16px; }
 @keyframes toast {
   0% { opacity: 0; }
@@ -522,6 +522,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 .prize-card { display: flex; gap: 18px; align-items: center; padding: 16px 28px 16px 22px; background: rgba(10, 11, 14, 0.86); border-top: 1px solid var(--brass); color: var(--bone); }
 .prize-card small { display: block; font-size: 17px; color: var(--gold); } .prize-card b { font-family: var(--display); font-weight: 500; font-size: 24px; line-height: 1.15; letter-spacing: 0.06em; text-transform: uppercase; }
 #flight-prize-icon svg, .log-icon svg { width: 58px; height: 58px; fill: var(--gold); display: block; }
+.flight-help.gone { opacity: 0; }
 .flight-help.ask { color: var(--bone); font-size: 18px; font-weight: 500; }
 #flight-log { position: fixed; left: 30px; top: 50%; transform: translateY(-50%); width: min(350px, 80vw); z-index: 7; padding: 18px 22px; background: rgba(10, 11, 14, 0.86); border-left: 1px solid var(--brass); color: var(--bone); font-size: 18px; line-height: 1.4; pointer-events: none; animation: login 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 #flight-log.hidden { display: none; } #flight-log.out { opacity: 0; transition: opacity 0.5s; }
@@ -610,7 +611,7 @@ body.face-to-face #dlg-portrait { display: none; } /* the face itself is in view
 #pause-now i { display: block; font-style: normal; font-size: 16px; color: var(--quiet); }
 body.cine #did { visibility: hidden; }
 /* The goal, said aloud: the same box beside the map, large for a moment */
-#hud-quest { box-sizing: border-box; } #hud-objective { text-wrap: balance; }
+#hud-quest { box-sizing: border-box; } #hud-quest.now #hud-objective { text-wrap: balance; }
 #hud-quest.now { width: min(400px, 40vw); padding: 12px 16px 14px 60px; margin-right: -10px; background: radial-gradient(ellipse 90% 78% at 74% 50%, rgba(10, 11, 14, 0.68), rgba(10, 11, 14, 0.5) 48%, transparent); animation: goalin 0.8s ease-out both; }
 #hud-quest.now #hud-chapter { display: block; }
 #hud-quest.now #hud-objective { font-size: clamp(22px, 1.9vw, 27px); line-height: 1.14; margin: 2px 0 7px; padding-bottom: 8px; opacity: 1; white-space: normal; background: linear-gradient(90deg, transparent, var(--brass)) right bottom / 160px 1px no-repeat; } #hud-quest.now #hud-where { font-size: clamp(17px, 1.25vw, 19px); color: var(--bone); }
@@ -684,10 +685,10 @@ body.driving #hotbar, body.driving #hud-weapon, body.driving #hud-gadget { visib
 #flight-hud.road.racing #flight-radio { top: 66px; bottom: auto; left: auto; right: 26px; width: min(470px, 37vw); padding: 9px 14px; gap: 10px; }
 #flight-hud.road.racing.board #flight-radio { top: auto; bottom: 84px; right: auto; left: 26px; }
 #flight-hud.road.racing #radio-text { font-size: 17px; } #flight-hud.road.racing #radio-who { font-size: 15px; }
-#prism-hud { position: fixed; inset: 0; pointer-events: none; z-index: 7; color: #fff; text-shadow: 0 2px 8px #000a; }
+#prism-hud { position: fixed; inset: 0; pointer-events: none; z-index: 7; color: #fff; text-shadow: 0 1px 3px #000c, 0 0 12px #0008; }
 #prism-hud .pr-place { position: absolute; right: 34px; bottom: 26px; font-weight: 500; line-height: 1; color: var(--bone); }
 #prism-hud .pr-place b { font-family: var(--display); font-weight: 500; font-size: 28px; } #prism-hud .pr-place i { font-size: 16px; font-style: normal; margin-left: 2px; vertical-align: 9px; }
-#prism-hud .pr-ticks { position: absolute; left: 30px; bottom: 34px; font-size: 34px; font-weight: 800; color: #ffe2a0; } #prism-hud .pr-ticks::before { content: ''; display: inline-block; width: 15px; height: 15px; margin-right: 11px; background: currentColor; transform: rotate(45deg) scale(0.8, 0.8); vertical-align: 4px; box-shadow: 0 0 10px currentColor; } #prism-hud .pr-ticks:empty { display: none; }
+#prism-hud .pr-ticks { position: absolute; left: 30px; bottom: 30px; font-size: 20px; font-weight: 500; color: var(--bone); } #prism-hud .pr-ticks::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 11px; background: var(--brass-text); transform: rotate(45deg); vertical-align: 2px; } #prism-hud .pr-ticks:empty { display: none; }
 #prism-hud .pr-bar { position: absolute; left: 50%; top: 34px; width: min(560px, 46vw); height: 1px; transform: translateX(-50%); background: rgba(230, 223, 208, 0.65); box-shadow: 0 0 4px #000a; } #prism-hud.r-first .pr-bar { background: linear-gradient(90deg, #ff5a3a, #46d070, #ffc04a, #8a5cff, #66d4ff, #ffa6c0); }
 #prism-hud .pr-bar span { position: absolute; top: -4px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; border: 1px solid rgba(10, 11, 14, 0.8); box-sizing: border-box; box-shadow: 0 1px 4px #0008; }
 #prism-hud .pr-bar .me { top: -7px; width: 15px; height: 15px; margin-left: -7px; background: var(--bone); border: 1px solid rgba(10, 11, 14, 0.9); }

@@ -85,11 +85,11 @@ window.addEventListener('mousedown', e => { if (G.cine && !G.cine.rare && e.butt
 // windows of the colony, the only warm thing; behind, the ring, its top in the clouds. All numbers in metres and degrees.
 const TITLE = { hero: [14.6, 146], rock: 9.6, back: 21.5, side: 5.2, up: 3.7, fov: 38, look: [0.04, 0.035], sway: 4, storm: 0.8, bolt: 0, every: 25, ring: [40, 62, -165] };
 function openTitle(prog) {
-  const T = TITLE, home = ZONE_BY_ID.haven_outpost, all = titleClear(home, T);
+  const T = TITLE; titleBack(); T.kept = titleClear(T); // stays so until the title closes: the scenery is built again whenever a picture or a model has been decoded
   G.title = true;
   G.prog = Object.assign({}, prog || newProgress(Object.assign(defaultAvatar(), { name: '', cape: '#4a1c1a', outfit: '#4a4a46', pants: '#26241f' }))); // a copy: the title is always Haven, the saved game stays where it is
   if (typeof MOOD !== 'undefined') { MOOD.force = T.storm; MOOD.fresh = true; }
-  try { loadPlanet('haven'); } finally { for (const [z, list] of all) z.decorItems = list; }
+  loadPlanet('haven');
   G.clock = 40;
   G.wasNight = false;
   const p = G.player;
@@ -130,7 +130,8 @@ function titleWindows() {
   m.frustumCulled = false; m.renderOrder = 4; R.world.add(m);
 }
 // No tree may stand between the lens and the valley: the tall things inside the view are left out while the title is built.
-function titleClear(home, T) {
+function titleBack() { for (const [z, list] of TITLE.kept || []) z.decorItems = list; TITLE.kept = null; } // the woods as they were, before anybody plays in them
+function titleClear(T) {
   const cx = T.hero[0] + T.side, cz = T.hero[1] + T.back, kept = [];
   for (const z of ZONES.filter(q => q.planet === 'haven')) {
     kept.push([z, z.decorItems]);
@@ -166,7 +167,7 @@ function renderTitle(dt) {
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 }
 function closeTitle() {
-  G.title = false; if (typeof MOOD !== 'undefined') { MOOD.force = null; MOOD.fresh = true; }
+  G.title = false; titleBack(); if (typeof MOOD !== 'undefined') { MOOD.force = null; MOOD.fresh = true; }
   G.cine = null;
   document.body.classList.remove('title');
 }

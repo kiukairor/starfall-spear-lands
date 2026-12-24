@@ -34,6 +34,7 @@ const PROLOGUE_SAY = ['mira', 'Robots! Look around with the mouse, and click to 
 function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; }
 function guideReset() { CALLER.said = {}; Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
+  if (G.running && G.flight && !G.paused) { G.flight.helpTill = (G.flight.t || 0) + 7; return; } if (G.kart) G.kart.helpTill = G.kart.inT + 7; // the keys of the vehicle as well
   if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
   if (!G.prologue && goalStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
@@ -158,7 +159,7 @@ function trailMaterial() {
         else { float go = fract(t * 0.30 + s); c.xz += dir * (go - 0.4) * 1.9 + vec2(-dir.y, dir.x) * 0.16 * sin(t * 3.0 + s * 30.0); c.y += 0.08 + go * (0.25 + 0.6 * s); vK = vec4(how.z * smoothstep(0.0, 0.12, go) * (1.0 - go) * (0.55 + 0.9 * lit), go, s, 0.0); }
         if (look.x > 0.5 && look.x < 1.5) { vec2 q = position.xy * vec2(1.75, 0.82) * look.y * 2.0; o = c + vec3(dir.x * q.x - dir.y * q.y, 0.025 + lie.x * q.x + lie.y * q.y, dir.y * q.x + dir.x * q.y); }
         else if (look.x > 1.5 && look.x < 2.5) { vec3 ax = vec3(dir.x, 0.0, dir.y), si = normalize(cross(ax, normalize(cameraPosition - c))); o = c + ax * position.x * grow * 2.4 + si * position.y * grow * 0.42; }
-        else { float r = max(grow, far * 0.011) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
+        else { float r = max(grow * mix(0.42, 1.0, smoothstep(2.0, 12.0, far)), far * 0.011) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
         vK.x *= bright; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0);
       }`,
     fragmentShader: `uniform vec4 look; uniform vec3 dark; uniform float T; varying vec2 vUv; varying vec4 vK; varying vec3 vC;
@@ -195,8 +196,8 @@ function lampPicture() { const c = document.createElement('canvas'); c.width = c
 function handLamp() {
   const g = new THREE.Group(), iron = [new THREE.CylinderGeometry(0.075, 0.085, 0.03, 10).translate(0, -0.29, 0), new THREE.ConeGeometry(0.085, 0.07, 10).translate(0, -0.075, 0), new THREE.TorusGeometry(0.045, 0.008, 6, 14).translate(0, -0.02, 0)];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; iron.push(new THREE.CylinderGeometry(0.007, 0.007, 0.18, 5).translate(Math.cos(a) * 0.07, -0.19, Math.sin(a) * 0.07)); }
-  const cage = new THREE.Mesh(geo('handlamp', () => mergeAll(iron)), mat('#2c2621', { rough: 0.5, metal: 0.6 })), core = new THREE.Mesh(geo('handlamp-core', () => new THREE.CylinderGeometry(0.045, 0.05, 0.14, 8).translate(0, -0.20, 0)), mat('#ffb060', { basic: true }));
-  const halo = new THREE.Sprite(CALLER.halo || (CALLER.halo = new THREE.SpriteMaterial({ map: lampPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }))); halo.position.y = -0.2; halo.renderOrder = 5;
+  const cage = new THREE.Mesh(geo('handlamp', () => mergeAll(iron)), mat('#2c2621', { rough: 0.5, metal: 0.6 })), core = new THREE.Mesh(geo('handlamp-core', () => new THREE.CylinderGeometry(0.045, 0.05, 0.14, 8).translate(0, -0.20, 0)), CALLER.core || (CALLER.core = (() => { const m = new THREE.MeshBasicMaterial({ fog: false }); m.color.set('#ffb060').multiplyScalar(2.6); return m; })()));
+  const halo = new THREE.Sprite(CALLER.halo || (CALLER.halo = new THREE.SpriteMaterial({ map: lampPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }))); CALLER.halo.color.setRGB(2.4, 1.7, 1.05); halo.position.y = -0.2; halo.renderOrder = 5;
   cage.castShadow = false; g.add(cage, core, halo); g.userData.halo = halo; return g;
 }
 const callP = new THREE.Vector3(), callD = new THREE.Vector3(), callU = new THREE.Vector3(0, 1, 0);
@@ -207,10 +208,10 @@ function viewCaller(npc, model, np, d) { // after the pose of the picture has be
   const a = model.rotation.y, fx = Math.sin(a), fz = Math.cos(a), base = hillAt(np.x / PX, np.y / PX) + (model.position.y || 0), hands = u.kind === 'human' && u.bones && u.base && u.base.sockets, tall = u.height || 1.75;
   if (hands) {
     model.updateMatrixWorld(true); const wave = Math.sin(G.time * 4.6) * 0.15 * clamp(3.4 - c.t, 0.12, 1), k = easeIO(c.up);
-    if (k > 0.01) { callP.set(model.position.x + fx * 0.30 + fz * (0.36 + wave), model.position.y + tall * 0.90 + 0.05 * Math.abs(wave), model.position.z + fz * 0.30 - fx * (0.36 + wave)); callD.set(fz * wave * 1.2, 1, -fx * wave * 1.2); holdShaft(u, 'L', callP, callD, k); }
+    if (k > 0.01) { callP.set(model.position.x + fx * 0.30 + fz * (0.36 + wave), model.position.y + tall * 1.03 + 0.05 * Math.abs(wave), model.position.z + fz * 0.30 - fx * (0.36 + wave)); callD.set(fz * wave * 1.2, 1, -fx * wave * 1.2); holdShaft(u, 'L', callP, callD, k); }
     closeFist(u, 'L', 0.9); model.updateMatrixWorld(true); u.hands[1].getWorldPosition(callP); c.lamp.position.copy(callP); c.lamp.rotation.set(Math.sin(G.time * 2.1) * 0.06, a, wave * 0.8 * k);
   } else { c.lamp.position.set(np.x / PX + fz * 0.55, 0.33, np.y / PX - fx * 0.55); c.lamp.rotation.set(0, 0, 0); } // no hand to hold it: it stands on the ground beside them
-  const far = R.camera.position.distanceTo(callD.set(c.lamp.position.x, c.lamp.position.y + base, c.lamp.position.z)); c.lamp.userData.halo.scale.setScalar(Math.max(0.95, far * 0.05) * c.k * (0.96 + 0.05 * Math.sin(G.time * 9 + np.x)));
+  const far = R.camera.position.distanceTo(callD.set(c.lamp.position.x, c.lamp.position.y + base, c.lamp.position.z)); c.lamp.userData.halo.scale.setScalar(Math.max(1.25, far * 0.055) * c.k * (0.96 + 0.05 * Math.sin(G.time * 9 + np.x)));
   const key = npc.id + currentStep().id; if (near && c.t > 0.7 && !CALLER.said[key] && !Voice.now && !(G.combatT > 0) && !G.paused && !(G.kart) && !GUIDE.want && !hushed()) { CALLER.said[key] = 1; if (canPlay()) { voice('triangle', 1320, 1260, 0.5, 0.05, 0, 0); voice('triangle', 1980, 1890, 0.35, 0.03, 0.09, 0); } Voice.tell(npc.id, '{name}. Over here.'); }
   return wants;
 }
