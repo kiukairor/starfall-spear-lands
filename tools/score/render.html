@@ -21,8 +21,8 @@ async function bench(secs, act, { step = 0.25, rate = 44100 } = {}) {
   return { pcm: btoa(s), took, ms, worst, E: SCORE.live && { peak: SCORE.live.peak, dropped: SCORE.live.dropped, lost: SCORE.live.lost, count: SCORE.live.count } };
 }
 const JOBS = {
-  // Only some of the players of a piece: only:NAME:REGEX (a leading ! turns it round), to compare how loud the groups are.
-  only: (name, re) => { const p = scorePiece(name), no = re[0] === '!', q = new RegExp('^(' + re.slice(no ? 1 : 0) + ')$'), ok = e => e.p === undefined || q.test(p.parts[e.p].i) !== no, r = Object.assign({}, p, { layers: p.layers.map(l => l.filter(ok)) }); return bench(p.beats * 60 / p.bpm + 5, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.cap = 200; E.start(r, { at: 0.2 }); } E.tick(0.9); }); },
+  // Only some of the players of a piece: only:NAME:REGEX:LEVEL (a leading ! turns it round), to compare how loud the groups are.
+  only: (name, re, level = 0) => { const p = scorePiece(name), no = re[0] === '!', q = new RegExp('^(' + re.slice(no ? 1 : 0) + ')$'), ok = e => e.p === undefined || q.test(p.parts[e.p].i) !== no, r = Object.assign({}, p, { layers: p.layers.map(l => l.filter(ok)) }); return bench(p.beats * 60 / p.bpm + 5, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.cap = 200; E.start(r, { at: 0.2, level }); } E.tick(0.9); }); },
   piece: (name, level = 0, secs) => { const tr = name === 'night' ? 0 : undefined, p = scorePiece(name, tr), len = secs || p.beats * 60 / p.bpm + 5; return bench(len, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.cap = name in SCENES11 ? 64 : 44; E.lost = {}; E.start(p, { at: 0.2, level }); } E.tick(0.9); }); },
   // Twelve strokes of each instrument, one every half second, to compare written and heard times.
   strokes: names => { const p = new Sheet({ bpm: 120 }); names.forEach(n => p.sec(3, 'Dm', s => { for (let b = 0; b < 12; b++) s.hit(n, b, PLAYERS[n] && SCORE.bank[n].notes.length > 2 ? { n: 62, v: 0.8, d: 0.4 } : { v: 0.8, d: 0.4 }); })); const q = p.done('strokes'); return bench(names.length * 6 + 2, t => { const E = scoreEngine(); if (!t) { E.wet.gain.value = 0; E.start(q, { at: 0.2 }); } E.tick(0.9); }); },
@@ -33,7 +33,7 @@ const JOBS = {
   // The sounds of js/score11.js, eight seconds each. A name may carry its arguments: colour(3,1,true). With 'x:' in front it is one of the old effects.
   dark: names => bench(names.length * 8 + 1, t => { if (!t) { scoreEngine(); SFX.x = null; } names.forEach((n, i) => { if (Math.abs(t - (0.5 + i * 8)) < 0.01) { const m = n.match(/^(x\.)?(\w+)(?:\((.*)\))?$/), a = m[3] ? JSON.parse('[' + m[3] + ']') : [1]; (m[1] ? SFX : sfx11)[m[2]](...a); } }); }),
   // The game's own logic, driven by a script of [time, function body].
-  play: (script, secs) => { const steps = script.map(([t, f]) => [t, new Function(f)]), log = []; return bench(secs, t => { while (steps.length && steps[0][0] <= t + 1e-6) steps.shift()[1](); for (let i = 0; i < 5; i++) updateMusic(0.05); turn13(); if (SCORE.live) SCORE.live.tick(); const s = scoreInfo(), id = s.playing + s.level; if (!log.length || log[log.length - 1][1] !== id) log.push([t, id]); }).then(r => Object.assign(r, { log })); },
+  play: (script, secs) => { const steps = script.map(([t, f]) => [t, new Function(f)]), log = []; return bench(secs, t => { while (steps.length && steps[0][0] <= t + 1e-6) steps.shift()[1](); for (let i = 0; i < 5; i++) updateMusic(0.05); step13(); if (SCORE.live) SCORE.live.tick(); const s = scoreInfo(), id = s.playing + s.level; if (!log.length || log[log.length - 1][1] !== id) log.push([t, id]); }).then(r => Object.assign(r, { log })); },
 };
 </script>
 <script src="film.js"></script>
