@@ -20,7 +20,7 @@ function stageNight() {
   const cam = R.camera, C = cam.position, film = !!G.cine, zoom = Math.tan((cam.fov || 50) * Math.PI / 360) / 0.52, K = 55 * Math.min(1, gfxLevel().near ?? 1) * (film ? 1.5 : 1) / Math.max(0.3, zoom), sh = (film ? 2.4 : 1) * Math.min(1, gfxLevel().near ?? 1), v = NSTAGE.v, S = NSTAGE.s; NSTAGE.f.setFromProjectionMatrix(NSTAGE.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let n = 0;
   for (const [q, s] of NSTAGE.list) {
     let r = s.r; if (s.fixed) v.set(s.fixed[0], s.fixed[1], s.fixed[2]); else { const e = q.matrixWorld.elements; v.copy(s.c).applyMatrix4(q.matrixWorld); r *= Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])); }
-    const d = Math.hypot(v.x - C.x, v.z - C.z) - r, near = s.cast && d < (11 + 12 * r) * sh * (s.near ? 1.07 : 1); let on = d < (10 + K * r) * (s.on ? 1.06 : 1) && !(s.inside && d > s.inside) && !(q.isInstancedMesh && q.count === 0) && !(s.k && !s.k.some(k => k > 0.004)); s.on = on; s.near = near;
+    const d = Math.hypot(v.x - C.x, v.z - C.z) - r, deep = s.inside && d > s.inside, near = s.cast && !deep && d < (11 + 12 * r) * sh * (s.near ? 1.07 : 1); let on = d < (10 + K * r) * (s.on ? 1.06 : 1) && !deep && !(q.isInstancedMesh && q.count === 0) && !(s.k && !s.k.some(k => k > 0.004)); s.on = on; s.near = near;
     if (on && !near && s.mask !== 4) { S.center.copy(v); S.center.y += hillAt(v.x, v.z); S.radius = r * 1.15 + 0.6; if (d > 0 && !NSTAGE.f.intersectsSphere(S)) on = false; }
     q.layers.mask = s.mask === 4 ? (near ? 4 : 0) : on || near ? s.mask : 0; if (s.cast) q.castShadow = near; if (q.layers.mask) n++;
   } NSTAGE.on = n;
