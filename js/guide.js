@@ -28,7 +28,7 @@ function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait 
 function showGoal(speak) {
   const step = goalStep(), pro = G.prologue; if (!pro && step === currentStep() && (step.type === 'done' || G.prog.story.step > STEP.keys)) return;
   if (hushed()) { GUIDE.want = { speak }; GUIDE.wait = 1; return; } const el = $('hud-quest'); el.classList.remove('now'); void el.offsetWidth; el.classList.add('now'); questBoxAt = -9; GUIDE.shown = 6; GUIDE.flash = 8;
-  const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) Voice.aside(say[0], say[1]);
+  const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) { const v = Voice.now; Voice.aside(say[0], say[1]); GUIDE.task = !!Voice.now && Voice.now !== v; }
 }
 const PROLOGUE_SAY = ['mira', 'Robots! Look around with the mouse, and click to hit them. You can do it, {name}!'];
 function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; }
@@ -68,7 +68,9 @@ function stepGuide(dt) {
   if (g.shown > 0 && (g.shown -= dt) <= 0) { goalSmall(); if (!G.prog.toldR) g.tellR = 1; }
   if (g.tellR && !Voice.now && !NOTE.now && !NOTE.list.length && !G.modal && !hushed() && !(G.combatT > 0)) { g.tellR = 0; G.prog.toldR = 1; toast(`Press ${K('r')} whenever you do not know what to do.`, BONE, 8000); } // once in a whole game: the first time the task steps back into one line
   g.flash = Math.max(0, g.flash - dt);
-  if (g.want && (g.wait -= dt) <= 0 && (!Voice.now || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
+  if (!Voice.now) g.task = false;
+  g.rest = Voice.now ? REMARK.rest : Math.max(0, (g.rest || 0) - dt); // after a voice a breath of silence, then the goal
+  if (g.want && (g.wait -= dt) <= 0 && (!g.rest || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
   if (key !== g.key) { g.key = key; g.idle = 0; g.best = d; } else if (d < g.best - 120) { g.best = d; g.idle = 0; }
   if (!(G.combatT > 0) && !G.kart && !G.prologue && (st.step < STEP.circle || goalElsewhere())) g.idle += dt; if (g.idle > 75) { g.idle = -60; setGoal(); }
