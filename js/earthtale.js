@@ -96,7 +96,7 @@ const BENCHED = { k: 0 }; // 0 stands, 1 sits
 function heroSits(l) {
   const m = R.hero, p = G.player, on = !!(G.dialogue && NPC_BY_ID.voss.when() && G.dialogue.lines.some(q => q[0] === 'voss') && !G.kart && Math.hypot(p.x / PX - earthPlaces().bench.x, p.y / PX - earthPlaces().bench.z) < 5), was = BENCHED.k; BENCHED.k = clamp(BENCHED.k + (on ? l : -l) / 0.7, 0, 1); if (!BENCHED.k || !m || !m.visible) return;
   const q = benchSeat(-1, 0.02), f = benchSeat(-1, 0.75); if (on && !was) { BENCHED.x = p.x / PX; BENCHED.z = p.y / PX; } const e = easeIO(BENCHED.k); p.vx = p.vy = 0; if (on) { p.x = mix(BENCHED.x, f.x, e) * PX; p.y = mix(BENCHED.z, f.z, e) * PX; } p.angle = lerpAngle(p.angle, Math.PI / 2 - q.a, Math.min(1, l * 6));
-  m.position.set(mix(p.x / PX, q.x, e), SIT_UP * e, mix(p.y / PX, q.z, e)); m.rotation.y = lerpAngle(m.rotation.y, q.a, e); if (BENCHED.k > 0.45) sitDown(m, G.time + TALKCLOCK.x); if (typeof BOW !== 'undefined' && BOW.arm) BOW.arm.visible = BENCHED.k < 0.3; // nobody sits down with a sword on the back
+  m.position.set(mix(p.x / PX, q.x, e), SIT_UP * e, mix(p.y / PX, q.z, e)); m.rotation.y = lerpAngle(m.rotation.y, q.a, e); if (BENCHED.k > 0.45) { sitDown(m, G.time + TALKCLOCK.x); handsOnKnees(m); } if (typeof BOW !== 'undefined' && BOW.arm) BOW.arm.visible = BENCHED.k < 0.3; // nobody sits down with a sword on the back
 }
 // Two on a bench: the first words, and whenever somebody else than Voss speaks, one sees both of them and the rain; his face for the rest.
 { const spot = talkSpot; talkSpot = function (model) {
@@ -117,7 +117,7 @@ function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d 
 const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up', E007: 'listen', E009: 'ticket', E081: 'write', E082: 'write', E084: 'ticket', E204: 'ticket', E151: 'talk', E152: 'call', E154: 'call', E157: 'hark', E164: 'hark', E201: 'look_up', E102: 'watch', E108: 'watch', E146: 'watch', E120: 'give', E145: 'look_up', E089: 'halt', E099: 'look_up', E112: 'signal', E113: 'signal', E126: 'peer', E132: 'peer', E148: 'look_up', E133: 'point', E144: 'sign', E225: 'look_up', E224: 'look_up' };
 // Whoever speaks with you must be seen: as long as the words are open a soft warm light lies on that one face, from the side on which the nearest lamp burns. It comes and goes within half a second,
 // it falls on nobody else, and it has no source one could look at. On the lightest level it has no direction and only makes the face a little brighter.
-const TALKLIGHT = { on: true, k: 0.9 };
+const TALKLIGHT = { on: true, k: 0.9, own: { voss: 1.55 } }; // own: he sits in the dark with his back to the lamp and needs more than the others
 function talkLit(p) {
   const u = p.key = { nfKey: { value: 0 }, nfKeyDir: { value: new THREE.Vector3(0, 0.4, 1).normalize() }, nfKeyFlat: { value: 0 } }, seen = new Set(); p.keyW = new THREE.Vector3(0, 0.4, 1);
   p.root.traverse(o => { const m = o.isSkinnedMesh && o.material; if (!m || seen.has(m)) return; seen.add(m); const f = m.onBeforeCompile, c = m.customProgramCacheKey; m.onBeforeCompile = (s, R) => { f.call(m, s, R); Object.assign(s.uniforms, u);
@@ -127,7 +127,7 @@ function talkLit(p) {
     m.customProgramCacheKey = () => 'talklit' + c.call(m); m.needsUpdate = true; });
 }
 function talkLight(p, m, on, dt) {
-  const u = p.key; if (!u) return; const want = TALKLIGHT.on && on ? on * TALKLIGHT.k * (p.keyAmp || 1) : 0, k = u.nfKey.value; u.nfKey.value = k + clamp(want - k, -dt * 2 * TALKLIGHT.k, dt * 2 * TALKLIGHT.k); if (!u.nfKey.value) return; u.nfKeyFlat.value = GFX.quality === 'low' ? 1 : 0;
+  const u = p.key; if (!u) return; const want = TALKLIGHT.on && on ? on * TALKLIGHT.k * (p.keyAmp || 1) * (NAMED.voss && NAMED.voss.p === p ? TALKLIGHT.own.voss : 1) : 0, k = u.nfKey.value; u.nfKey.value = k + clamp(want - k, -dt * 2 * TALKLIGHT.k, dt * 2 * TALKLIGHT.k); if (!u.nfKey.value) return; u.nfKeyFlat.value = GFX.quality === 'low' ? 1 : 0;
   const cam = R.camera, x = m.position.x, z = m.position.z; let l = null, bd = 60; if (!k) { for (const q of EL.on || []) { const d = Math.hypot(q.x - x, q.z - z); if (d > 0.8 && d < bd) { bd = d; l = q; } } // which side: seen from where you stand, once for the whole talk
     const a = Math.atan2(cam.position.x - x, cam.position.z - z); let s = 1; if (l) s = Math.sin(Math.atan2(l.x - x, l.z - z) - a) < 0 ? -1 : 1; p.keySide = s; p.keyAmp = l ? 0.55 + 0.45 * sstep(2, 8, bd) : 1; } // under a lamp it takes little
   const a = Math.atan2(cam.position.x - x, cam.position.z - z) + (p.keySide || 1) * 0.95; u.nfKeyDir.value.set(Math.sin(a) * 0.86, 0.5, Math.cos(a) * 0.86).normalize().transformDirection(cam.matrixWorldInverse);
