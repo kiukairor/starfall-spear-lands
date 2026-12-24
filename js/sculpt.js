@@ -19,6 +19,7 @@ class Sculpt {
     return this;
   }
   at(name) { return this.bones[this.index[name]].p; }
+  get last() { return this.prims[this.prims.length - 1]; } // its .far says what the light version makes of it: 'gone' or 'dot' (a ball at least one block thick)
   // Paint used by the shapes that follow. glow: gives off light. detail: strength of the surface pattern.
   paint(color, { rough = 0.7, metal = 0, glow = 0, detail = 1 } = {}) {
     const c = new THREE.Color(color);
@@ -229,8 +230,8 @@ function askSculpt(name) {
   const { S } = planOf(base);
   SC_WORKERS.asked.add(name);
   // LIGHT: on the coarse grid a shaft thinner than a block vanishes (the crossed spears of the armoury): standing things get it just thick enough to stay.
-  const c = S.cell * (low ? SC_LOW : 1), thin = q => { const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
-  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
+  const c = S.cell * (low ? SC_LOW : 1), thin = q => { if (low && q.far === 'dot') return { a: Math.max(q.a, c * 0.95), c: Math.max(q.c, c * 0.95), d: Math.max(q.d, c * 0.95) }; const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.filter(q => !low || q.far !== 'gone').map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
   return true;
 }
 // Far away the light version is drawn. size: metres of the thing itself.
