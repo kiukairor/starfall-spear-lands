@@ -47,6 +47,25 @@ function crowdMeshes() {
   CV2.coats = A; CV2.tops = B; R.world.add(A, B);
 }
 
+// ---------- Bodies by artist 2 (js/passer.js, assets/people.js): four of them make the whole crowd ----------
+const WALKERS = { gl: null, ask: false, who: ['tall', 'woman', 'broad', 'granny'], size: { tall: [1.03, 1.08], broad: [0.98, 1.04], woman: [0.94, 1.0], granny: [0.88, 0.92] } };
+const PASS_HAIR = ['#2e2722', '#4a372a', '#8a8680', '#17120f', '#6a4a30', '#9a958c'], PASS_SCARF = ['#4d3a34', '#3a4a44', '#5a2c28', '#4a4a52', '#6a5a3a'], PASS_SKIN = ['#ffffff', '#ffffff', '#e2c8b4', '#a87c5e', '#8a6248', '#ffffff'];
+function passersLoad() { if (WALKERS.ask || !window.SF_ASSETS || !SF_ASSETS.passer_tall || !window.PasserBy) return; WALKERS.ask = true; Promise.all(WALKERS.who.map(w => parseGlb('passer_' + w))).then(L => { WALKERS.gl = {}; L.forEach((g, i) => { WALKERS.gl[WALKERS.who[i]] = g; g.used = 0; }); for (const b of CV2.bodies) { if (b.w) b.w.body = null; R.world.remove(b.model); freeMade(b.model); } CV2.bodies = []; }).catch(e => console.warn('people of the rainy town', e)); }
+function passerBody(n) {
+  const r = i => earthRnd(n * 5.3 + i, i * 2.7), who = WALKERS.who[[0, 1, 2, 1, 0, 3, 1, 2, 0, 1, 3, 2][n % 12]], p = new PasserBy(WALKERS.gl[who], { clone: THREE.SkeletonUtils.clone }), m = p.root, h = new THREE.Object3D(); m.updateMatrixWorld(true); p.bones.head.add(h); p.bones.head.getWorldQuaternion(cvQ0); h.quaternion.copy(cvQ0.invert());
+  const coat = CROWD_COATS[(n * 5 + 1) % CROWD_COATS.length], [a, b] = WALKERS.size[who]; p.set({ coat, tall: mix(a, b, r(1)), hat: r(2) < 0.3 ? 0 : 1 + Math.floor(r(3) * 2.99), bag: r(4) < 0.45, scarf: r(5) < 0.6, scarfColor: PASS_SCARF[Math.floor(r(6) * 4.99)], hatColor: CROWD_COATS[(n * 7 + 3) % CROWD_COATS.length], hair: who === 'granny' ? '#a8a49c' : PASS_HAIR[Math.floor(r(7) * 5.99)], skin: PASS_SKIN[Math.floor(r(8) * 5.99)] });
+  Object.assign(m.userData, { passer: p, elbows: p.bones.fore.map(f => ({ parent: f })), hands: p.bones.hand, head: h, tall: m.scale.x }); return { model: m, w: null, coat, woman: who === 'woman' || who === 'granny', dye: hex => p.set({ coat: hex || coat }) };
+}
+const cvQ0 = new THREE.Quaternion();
+function drawPasser(b, w, dt) {
+  const m = b.model, p = m.userData.passer, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(m.userData.tall * (w.cage ? 1 : 1)); p.far = d > 11 && GFX.quality !== 'high' || d > 17; if (d > 24 && (CROWD.tick + w.id) % 2) { b.dt = (b.dt || 0) + dt; return; } dt += b.dt || 0; b.dt = 0;
+  const band = w.band ?? 0, rain = G.rain ? G.rain.k : 0, up = w.look && w.look[2] > 20, um = w.um >= 0 && dawnK() < 0.5; p.mood(dawnK() > 0.5 ? 1 : [0, 0.5, 1][band]); p.umbrella(um);
+  let c = w.v > 0.16 ? 'walk' : 'stand'; if (c === 'stand') { if (up) c = 'look_up'; else if (w.talks > G.time) c = band === 0 && w.id % 2 && !um ? 'grumble' : um ? 'stand' : 'talk'; else if (w.mode === 'talk') c = !um && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0 ? 'talk' : 'stand'; else if (w.mode === 'shelter' && !um) c = 'shelter'; else if (w.queue !== undefined || w.mode === 'wait') c = 'wait'; } if (w.cage && w.kickT > 0) c = 'kick';
+  if (c !== p.now) p.play(c, { fade: 0.3 }); p.update(Math.min(dt, 0.1), w.v);
+  if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
+  if (d < 22 && !up) { m.updateMatrixWorld(true); const L = w.look, s = Math.sin(w.a), q = Math.cos(w.a); if (L) lookTowards(m, L[0], 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.1, w.z + q * 3, 0.7, dt); }
+}
+
 const cvM = new THREE.Matrix4(), cvQ = new THREE.Quaternion(), cvE = new THREE.Euler(0, 0, 0, 'YXZ'), cvP = new THREE.Vector3(), cvS = new THREE.Vector3(), cvC = new THREE.Color(), cvH = new THREE.Vector3();
 // Where the hand with the umbrella is, and how the umbrella leans: low and into the rain when the mood is sour, up when somebody passes or speaks.
 function umbrellaOf(w) {
@@ -55,9 +74,9 @@ function umbrellaOf(w) {
 }
 function viewCrowd(dt) {
   if (CV2.world !== R.world) { CV2.world = R.world; CV2.bodies = []; crowdMeshes(); CV2.hv = HUMANS.version; CV2.buildT = 0; }
-  if (CV2.hv !== HUMANS.version) { for (const b of CV2.bodies) { R.world.remove(b.model); freeMade(b.model); if (b.w) b.w.body = null; } CV2.bodies = []; CV2.hv = HUMANS.version; }
+  passersLoad(); if (CV2.hv !== HUMANS.version) { for (const b of CV2.bodies) { R.world.remove(b.model); freeMade(b.model); if (b.w) b.w.body = null; } CV2.bodies = []; CV2.hv = HUMANS.version; }
   const most = crowdSize()[1], L = CROWD.list, B = CV2.bodies, dawn = dawnK() > 0.5;
-  if (B.length < most && HUMANS.ready && !G.kart && (CV2.buildT -= dt) < 0) { CV2.buildT = 0.35; const i = B.length % CROWD_LOOKS.length, coat = CROWD_COATS[(B.length * 5 + 1) % CROWD_COATS.length], o = CROWD_LOOKS[i], m = makeHumanoid(Object.assign({ weapon: 'none', over: coat, seed: B.length }, o)); m.visible = false; R.world.add(m); B.push({ model: m, w: null, coat, woman: o.figure === 'woman' }); } // one at a time, on foot: nobody notices
+  if (B.length < most && HUMANS.ready && !G.kart && (CV2.buildT -= dt) < 0) { CV2.buildT = 0.35; const i = B.length % CROWD_LOOKS.length, coat = CROWD_COATS[(B.length * 5 + 1) % CROWD_COATS.length], o = CROWD_LOOKS[i], nb = WALKERS.gl ? passerBody(B.length) : { model: makeHumanoid(Object.assign({ weapon: 'none', over: coat, seed: B.length }, o)), w: null, coat, woman: o.figure === 'woman' }; nb.model.visible = false; R.world.add(nb.model); B.push(nb); } // one at a time, on foot: nobody notices
   if ((CV2.pickT -= dt) < 0) { CV2.pickT = 0.2; crowdBodies(L, B); }
   for (const b of B) { const w = b.w; if (w && (w.gone || w.off)) { b.w = null; w.body = null; } b.model.visible = !!b.w; if (b.w) drawBody(b, b.w, dt); }
   const A = CV2.coats, U = CV2.tops, act = A.userData.act; let n = 0, k = 0;
@@ -78,6 +97,7 @@ const cvT = new THREE.Vector3(), cvB = new THREE.Vector3();
 // The elbow stays low and close to the body, the forearm goes to the thing in the hand. ox, oz: away from the body.
 function bentArm(m, i, pt, ox, oz, k = 0.97) { const u = m.userData; if (!u.elbows || !u.hands) return; const fore = u.elbows[i].parent, up = fore.parent; up.getWorldPosition(cvB); cvT.copy(cvB); cvT.y -= 0.3; cvT.x += ox * 0.09 - (pt.x - cvB.x) * 0.1; cvT.z += oz * 0.09 - (pt.z - cvB.z) * 0.1; swingBone(up, fore, cvT, k); swingBone(fore, u.hands[i], pt, k); }
 function drawBody(b, w, dt) {
+  if (b.model.userData.passer) return drawPasser(b, w, dt);
   const m = b.model, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); if (d > 26 && (CROWD.tick + w.id) % 2) return;
   const talk = w.talks > G.time || w.mode === 'talk' && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0; animatePerson(m, 0, G.time + w.id, { speed: w.v, idle: w.act || (talk ? 'Idle_Talking_Loop' : 'Idle_Loop') });
   const s = Math.sin(w.a), c = Math.cos(w.a);
