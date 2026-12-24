@@ -319,7 +319,7 @@ exports.SAY = {
   mira_v29w08: { say: 'Close it, Tobi. [p=0.6] Put her light in. [p=0.4] She folded that page herself. [p=0.4] She will get to it.', speed: 0.92, takes: 5 },
   aria_9ph8le: { say: 'It is me. [p=0.4] It was always me. [p=0.4] I fell on your farm nine thousand years ago. [p=0.25] And also on the morning we met. [p=0.6] Raxa wrote it down, and I folded the page for you. [p=0.4] Eleven times I have asked for this day back. [p=0.4] I will show you why, [p=0.25] on the way down.', speed: 0.92, takes: 5 },
   aria_10ul30e: { say: 'The fourth. [p=0.25] Look down. [p=0.25] A lantern, a small hill, a stone with your name. [p=0.4] The first time, I dropped you. [p=0.4] I have not dropped you since.', speed: 0.94, takes: 5 },
-  mira_1p36j94: { say: 'She wanted one more day with you. [p=0.6] She has had twelve. [p=0.6] That is all it is.', speed: 0.9, takes: 3 },
+  mira_1p36j94: { say: 'She wanted one more day with you. [p=0.8] She has had twelve. [p=0.8] That is all it is.', speed: 0.9, takes: 4 }, // recorded in three calms; this is the middle one
   // ----- film lines that nobody had recorded before (v0.19) -----
   aria_1qm9jxk: { say: 'We were here, Captain, and never looked at the wall. [p=0.25] We come from thirty-one twenty-seven.', speed: 1, takes: 3 },
   aria_c9hekz: { say: 'We left home this morning, Captain. [p=0.4] In thirty-one twenty-seven.', speed: 1, takes: 3 },
@@ -416,7 +416,7 @@ exports.SAY = {
   aria_1rv3x6g: { say: 'Three people here could reach the sky. [p=0.4] Let us show them a glove.', speed: 0.96, takes: 3 },
   dob_1n918u3: { say: 'That is my ladder, yes. [p=0.25] Somebody borrowed it. [p=0.4] People borrow a gravedigger\'s things, [p=0.25] and never say.', speed: 1, takes: 3 },
   dob_oppy56: { say: 'Me? [p=0.4] Up there? [p=0.4] I dig down. [p=0.4] I have never once dug up.', speed: 1, takes: 3 },
-  dob_185j14o: { say: 'They are the drowned court. [p=0.4] They do not rest. [p=0.4] Watch. [p=0.25] Finger up. [p=0.6] [Shhh](/ʃːː/).', speed: 0.97, takes: 4 },
+  dob_185j14o: { say: 'They are the drowned court. [p=0.4] They do not rest. [p=0.4] Watch. [p=0.25] Finger up. [p=0.6] [Shhh](/ʃːː/).', speed: 0.97, takes: 4 }, // the hiss is lengthened by hand, the voice says "shuh"
   dob_13ecxub: { say: 'There. [p=0.4] Asleep, standing. [p=0.4] It is the only peace they get.', speed: 0.96, takes: 3 },
   dob_1t8y52r: { say: 'Evening.', speed: 0.97, takes: 3 },
   aria_1pryjkh: { say: 'He looked up that ladder, and could not. [p=0.4] It was not Dob.', speed: 0.95, takes: 3 },
@@ -449,7 +449,7 @@ exports.SAY = {
   aria_g3t9ng: { say: 'The helmet is off. [p=0.4] There is nothing under it. [p=0.6] It is still looking at you.', speed: 0.93, takes: 3 },
   aria_xa65nc: { say: 'Empty. [p=0.4] It stood guard so long that the armour learned to do it alone.', speed: 0.94, takes: 3 },
   aria_1augmff: { say: 'The other glove. [p=0.4] Jammed in the clock at five to twelve. [p=0.4] A pair, Lio.', speed: 0.94, takes: 3 },
-  lio_1z0gxkv: { say: 'Two. [p=0.4] I know two.', speed: 0.95, takes: 3 },
+  lio_1z0gxkv: { say: '[Two](/tˈuː/). [p=0.3] I know [two](/tˈuː/).', speed: 1.18, takes: 3 },
   aria_scgh1j: { say: 'He is at the top. [p=0.4] One more stair. [p=0.4] Lantern high.', speed: 0.94, takes: 3 },
   shade_1gnf7xe: { say: 'You brought a child and a lamp to the last evening there is. [p=0.4] Good. [p=0.6] Stay for it.', speed: 0.94, takes: 4 },
   shade_nwa16: { say: 'At midnight things end. [p=0.4] Dances. [p=0.25] Days. [p=0.25] People. [p=0.6] I have been to enough funerals.', speed: 0.93, takes: 4 },
@@ -474,7 +474,7 @@ exports.SAY = {
   lio_1ldlwzo: { say: 'That one has your name on it. [p=0.6] I did not like to say.', speed: 0.95, takes: 4 },
   aria_lmcyq: { say: 'The ferryman\'s coin. [p=0.25] He has been one short for nine hundred years. [p=0.4] Shall we?', speed: 0.95, takes: 3 },
   ves_1qwr5kd: { say: 'Good morning. [p=0.4] I have been practising. [p=0.4] Good morning. [p=0.25] Good morning.', speed: 0.96, takes: 3 },
-  lio_p5tl0l: { say: 'Two.', speed: 0.92, takes: 5 },
+  lio_p5tl0l: { say: 'Two,', speed: 1.24, takes: 3 }, // slowly it sounds like "a do"
   lio_9d50eg: { say: 'Three. [p=0.4] It keeps happening.', speed: 0.95, takes: 4 },
   minna_1ahju68: { say: 'I shall keep the spare. [p=0.4] In case.', speed: 0.97, takes: 3 },
   ottoline_rwo0qi: { say: 'I could go home now. [p=0.4] I find I do not want to. [p=0.4] Is that not funny.', speed: 0.95, takes: 3 },
