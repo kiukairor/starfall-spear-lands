@@ -343,7 +343,7 @@ BLFX.start = () => { blOwnEyes(); BLFX.lensK = 0;
 // The fight opens three rooms in two minutes, and what stands in a room for the first time has to be shaped and given to the graphics chip: built at the cut that was a halt of a tenth of a second and
 // more at the greatest moments. So it is done before, one thing per picture: the shapes while the friends pull and pour (js/greenend.js), then every program, without waiting for it (as lightWarm in
 // js/light.js), and every picture. Whoever comes faster than that finds the rest done during the film of the rise; only what the first picture needs is then built at once.
-const BLA = { world: null, it: null, all: false, pieces: false, due: null, begun: [], par: undefined }, BLA_WHAT = ['blade', 'bloom', 'ink', 'flowM', 'web', 'root', 'drops', 'knot'];
+const BLA = { world: null, it: null, all: false, pieces: false, due: null, begun: [], par: undefined, wait: 1000, last: 0 }, BLA_WHAT = ['blade', 'bloom', 'ink', 'flowM', 'web', 'root', 'drops', 'knot'];
 function* blAheadSteps(A) {
   blBodyBuild(); if (!BL_MAP.mask) blMapBuild(); yield; A.ink = blInkMesh(); yield; A.flowM = blFlow(); A.drops = blDrops(); [A.blade, A.bloom] = blSprouts(); yield; for (const m of blWebSteps(blFew())) if (m) A.web = m; else yield; yield; for (const m of blRootSteps()) if (m) A.root = m; else yield; A.pieces = true; yield;
   for (const g of blKnotSteps(blFew())) if (g) A.knot = g; else yield;
@@ -357,24 +357,31 @@ function blBefore() { // from viewBlight, as long as there is no fight
   const Q = typeof GREEN === 'object' && GREEN.Q; if (!Q || !/pull|pour|tear/.test(Q.part) || !(R.dt > 0) && !G.cine) return; if (!blAheadStep()) return;
   const A = BLA; if (!A.due) A.due = blDue([A.ink, A.flowM, A.web, A.root, A.drops, A.blade, A.bloom, BL_BODY.mesh]); blGive(A.due);
 }
-function blDue(own) { // whatever in the fight's own things, hidden ones too, and in all that is switched on in the world the chip has not got yet
-  const r = R.renderer, pr = r && r.properties; if (!pr || !r.initTexture || !r.compile || !POST.rt) return []; const all = new Set([...own, ...GF.list.map(q => q.body && q.body.g)]), done = new Set(), P = [], T = [];
+// What the chip has not got yet: of the fight's own things, of all that is switched on in the world, and of what is hidden near the grove, since the film and the climb look where nobody looked before.
+// One material can need several programs: three.js makes another one when the same material is on a mesh of another kind (one fern, many ferns), so the kind counts as well.
+function blDue(own) {
+  const r = R.renderer, pr = r && r.properties; if (!pr || !r.initTexture || !r.compile || !POST.rt) return []; const all = new Set([...own, ...GF.list.map(q => q.body && q.body.g)]), done = new Set(), P = [], T = [], at = BLIGHT.at || greenSpot('heart');
   const put = t => { if (t && t.isTexture && !done.has(t)) { done.add(t); if (!t.isRenderTargetTexture && t.version > 0 && t.image && t.image.complete !== false && !pr.get(t).__webglTexture) T.push(t); } };
-  const look = (o, own) => { own = own || all.has(o); if (!own && !o.visible) return; for (const m of o.material ? [].concat(o.material) : []) if (m && !done.has(m) && (own || m.visible)) { done.add(m); if (!pr.get(m).currentProgram) P.push([o, m]); for (const k in m) put(m[k]); if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k].value); } for (const c of o.children) look(c, own); };
-  for (const o of own) if (o && !o.parent) look(o, true); look(R.scene, false); return P.concat(T);
+  const kind = (o, m) => { const g = o.geometry && o.geometry.attributes || {}; return [m.uuid, !!o.isInstancedMesh, !!(o.isInstancedMesh && o.instanceColor), !!o.isSkinnedMesh, !!(m.normalMap && g.tangent)].join(); };
+  const has = (o, m) => { const q = pr.get(m); return q.currentProgram && q.__version === m.version && !!q.instancing === !!o.isInstancedMesh && !!q.skinning === !!o.isSkinnedMesh; };
+  const near = o => o.isInstancedMesh || Math.hypot(o.matrixWorld.elements[12] - at.x, o.matrixWorld.elements[14] - at.z) < 90;
+  const look = (o, own, seen) => { own = own || all.has(o); seen = seen && o.visible; if (o.material && (own || seen || near(o))) for (const m of [].concat(o.material)) if (m && (own || m.visible)) { const k = kind(o, m), due = !has(o, m); if (done.has(k)) continue; done.add(k); if (due) P.push([o, m]); if (own || seen || due) { for (const k in m) put(m[k]); if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k].value); } } for (const c of o.children) look(c, own, seen); };
+  for (const o of own) if (o && !o.parent) look(o, true, true); look(R.scene, false, true); return P.concat(T);
 }
-// A program that was begun is finished only when somebody asks for it: without this all of them were waited for in the first picture that needs them (half a second). So one question per picture,
-// which does not wait, for the one begun first; when it is through, what three.js wants to know about it is fetched as well.
+// A program that was begun is finished only when somebody asks for it: without this all of them were waited for in the first picture that needs them (half a second). So one question per picture
+// for the one begun first; when it is through, what three.js wants to know about it is fetched as well. The questions start only when nothing new was begun for a second (BLA.wait):
+// asked right after it was begun, the first program made one driver wait for a third of a second.
 function blAsk() {
-  const A = BLA, L = A.begun; while (L.length && !L[0].program) L.shift(); if (!L.length) return true; const gl = R.renderer.getContext(); if (A.par === undefined) A.par = gl.getExtension('KHR_parallel_shader_compile') || null;
+  const A = BLA, L = A.begun; while (L.length && !L[0].program) L.shift(); if (!L.length) return true; if (performance.now() < A.last + A.wait) return false; const gl = R.renderer.getContext(); if (A.par === undefined) A.par = gl.getExtension('KHR_parallel_shader_compile') || null;
   if (!A.par || gl.getProgramParameter(L[0].program, A.par.COMPLETION_STATUS_KHR)) L.shift().getUniforms(); return !L.length;
 }
-function blGive(L) { // the next one of them to the chip; false when there is none left
-  const r = R.renderer; let q; while ((q = L.shift()) && (q.isTexture ? r.properties.get(q).__webglTexture : r.properties.get(q[1]).currentProgram)); // drawn in the meantime
-  if (!q) return false; if (q.isTexture) { r.initTexture(q); return true; }
-  const was = r.getRenderTarget(), check = r.debug.checkShaderErrors, S = R.scene; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for it
-  try { r.setRenderTarget(POST.rt); S.traverse = f => f(q[0]); r.compile(S, R.camera); } catch (e) { console.warn('blight, ready', e); L.length = 0; } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
-  { const P = r.properties.get(q[1]).currentProgram; if (P && !BLA.begun.includes(P)) BLA.begun.push(P); } return true;
+function blGive(L) { // the next one of them to the chip; false when there is none left. What makes nothing new takes no time: then the one after it, up to 3 ms
+  const r = R.renderer, S = R.scene, P = r.info.programs, n = P.length, was = r.getRenderTarget(), check = r.debug.checkShaderErrors, t0 = performance.now(); let q; if (!L.length) return false;
+  if (L[0].isTexture) { while ((q = L.shift()) && r.properties.get(q).__webglTexture); if (q) r.initTexture(q); return !!q; } // the others were drawn in the meantime
+  if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for it
+  try { r.setRenderTarget(POST.rt); while (L.length && !L[0].isTexture && P.length === n && performance.now() - t0 < 3) { q = L.shift(); S.traverse = f => f(q[0]); try { r.compile(S, R.camera); } catch (e) { console.warn('blight, ready', e); } const p = r.properties.get(q[1]).currentProgram; if (P.length > n && p) { BLA.begun.push(p); BLA.last = performance.now(); } } }
+  finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  return true;
 }
 function blMakeReady() { // from viewBlight, in the film of the rise and the first act
   const F = BLFX; if (!BLH.g) { if (blAheadStep()) blHeartReady(); return; }
