@@ -209,7 +209,7 @@ const NIGHT = {
     left() {},
   },
 };
-function vaultPut() { heroPut(90.6, 34.2, Math.atan2(-2.2, -2.6), 1); G.player.lift = HALL.vault.y; }
+function vaultPut() { heroPut(89.6, 33.6, Math.atan2(-1.6, -1.6), 1); G.player.lift = HALL.vault.y; }
 // Whoever comes in the middle (an old save, the Captain) has what the steps before would have given.
 function bkNeeds(c, id) { const L = CHAPTER_STEPS.glacius, n = L.indexOf(id); if (n > 0) { c.look = { spear: 1, vault: 1, wave: 1, met: 1 }; c.glass = 1; } if (n > 1) c.plan = 1; if (n > 2) c.notes = Object.assign({ walker: 1, brann: 1, dark: 1 }, c.notes); if (n > 3) buddyState().zap = 4; }
 
@@ -277,7 +277,7 @@ function stepOut(dt, c) {
   const O = BK.out, h = hallMe(), p = G.player; if (!O) return; O.t += dt; if (!p.under && !O.up) { O.up = O.t; nOnce('G52'); }
   if (!O.blow && O.up && (h.x > 104 && h.x < 127 || O.t - O.up > 42)) { O.blow = 0.01; waveToGlass(() => 0); }
   if (O.blow) { const was = O.blow; O.blow += dt; if (was < HALL_FILM.strike && O.blow >= HALL_FILM.strike) { LW.deaf = 8; shakeCamera(9); if (h.x < 121) { KN.say.length = 0; ntell('G54'); } } }
-  if (!O.door && O.blow > HALL_FILM.struck && h.x > 120.8) { O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
+  if (!O.door && O.blow > HALL_FILM.struck && h.x > 116.6) { O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
   if (O.door && !BK.eye) { O.door += dt; const see = eyeSeen(); if (see && O.door > 0.8 || O.door > 16) startEye(); else if (O.door > 7 && !O.told) { O.told = 1; ntell('G55'); } }
   if (BK.eye) { const E = BK.eye; E.t += dt; if (E.t > 1 && E.t < 10 && eyeSeen()) E.on += dt; if (E.t > 3.5 && E.on < 0.2 && !E.told) { E.told = 1; ntell('G55'); } }
 }
