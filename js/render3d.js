@@ -27,7 +27,7 @@ const R = {
   fx: null,
   weather: null, weatherKind: null, weatherOpacity: 0,
   cam: { mode: 'shoulder', yaw: -Math.PI / 2, zoom: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false, frame: { x: 0, z: 0, big: 0 } },
-  shake: 0, kick: { x: 0, z: 0 }, zoomPunch: 0, realDt: 0.016,
+  shake: 0, kick: { x: 0, z: 0 }, zoomPunch: 0, realDt: 0.016, ldt: 0,
   skyColor: new THREE.Color('#bfe3ff'),
   skyTop: new THREE.Color('#4a8ad8'),
 };
@@ -366,7 +366,7 @@ function updateAtmosphere(dt) {
   const p = G.player;
   const px = p.x / PX, pz = p.y / PX;
   updateLook(dt, px, pz, theme);
-  updateHarrow(dt);
+  updateHarrow(LIVE.on && !(R.harrow && R.harrow.ring !== undefined) ? 0 : dt); // the titan on its round far away walks on in a talk; near you it is part of the fight
 
   // Weather follows the current sector; fade out before switching type.
   const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : G.planet.id === 'pyra' && theme.weather ? 'cinders' : theme.weather;
@@ -389,7 +389,7 @@ function updateAtmosphere(dt) {
   // How it falls: speed, sway and pace. The graphics card moves every flake (weatherMaterial below).
   const D = WEATHER_DRIFT[kind] || WEATHER_DRIFT.snow, U = WEATHER_U;
   U.uFall.value.x = (U.uFall.value.x + D[0] * dt) % 50; U.uFall.value.y = (U.uFall.value.y + D[1] * dt) % 16;
-  U.uMix.value.set(kind === 'cinders' ? 1 : 0, (U.uMix.value.y + 1.5 * dt) % 16, kind === 'snow' || kind === 'cinders' ? 1 : 0); U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
+  U.uMix.value.set(kind === 'cinders' ? 1 : 0, (U.uMix.value.y + 1.5 * dt) % 16, kind === 'snow' || kind === 'cinders' ? 1 : 0); U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (viewTime() * D[5]) % TAU;
 }
 const WEATHER_DRIFT = { // metres a second sideways and up, then how far it sways in x, y and z, and how quickly
   snow: [1.7, -2.4, 0.4, 0, 0.3, 1], cinders: [0.6, -0.65, 0.7, 0, 0.5, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
@@ -579,7 +579,7 @@ function poseHero(u, w, p, t) {
 }
 
 function syncHero() {
-  CAPE.capeTime.value = G.time;
+  CAPE.capeTime.value = viewTime();
   const p = G.player, prog = G.prog;
   const key = heroKey(prog.avatar) + HUMANS.version;
   if (R.heroKey !== key) {
@@ -596,15 +596,15 @@ function syncHero() {
     R.weaponId = w.id;
   }
   const u = stepPhase(R.hero, p.x, p.y);
-  const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.dt, 0.004) / 8, 0, 1);
-  if (R.dt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(G.time * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.dt * 5); R.capeX = p.x; R.capeY = p.y; }
+  const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.ldt, 0.004) / 8, 0, 1);
+  if (R.ldt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(viewTime() * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.ldt * 5); R.capeX = p.x; R.capeY = p.y; }
   R.hero.position.set(p.x / PX, (p.lift || 0) - swimSink(p), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
   const bare = R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater(); R.weapon.visible = !bare; // nobody plays football or dives with a spear in the hand
   if (R.weapon2) R.weapon2.visible = !bare;
   if (G.aboard || R.heroHide || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
-  R.hero.rotation.y = Math.PI / 2 - p.angle;
+  R.hero.rotation.y = Math.PI / 2 - p.angle - heroTurns(R.ldt);
   if (u.kind === 'human') { syncRealHero(u, w, p); if (R.heroNod) nodHead(R.heroNod); if (R.heroReach) reachOut(R.heroReach); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
   u.legs[1].rotation.x = -Math.sin(u.phase) * 0.7 * u.moving;
@@ -614,7 +614,7 @@ function syncHero() {
   poseHero(u, w, p, t);
   if (p.depth >= SWIM_DEPTH) {
     // Swimming strokes
-    const k = G.time * 5;
+    const k = viewTime() * 5;
     u.arms[0].rotation.set(-1.6 + Math.sin(k) * 0.6, 0, -0.5 + Math.cos(k) * 0.3);
     u.arms[1].rotation.set(-1.6 + Math.sin(k) * 0.6, 0, 0.5 - Math.cos(k) * 0.3);
     u.legs[0].rotation.x = Math.sin(k * 1.5) * 0.4;
@@ -630,11 +630,11 @@ function syncHero() {
 
 // The realistic hero: walk/run cycles from the speed, upper-body moves for aiming and attacks.
 function syncRealHero(u, w, p) {
-  const t = attackPhase(p, w);
-  const speed = modelSpeed(R.hero, G.time);
+  p = drawnHero(p, w); const t = attackPhase(p, w);
+  const speed = modelSpeed(R.hero, viewTime());
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
   const bare = (R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
-  const st = { speed, idle: eyes || bare ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
+  const st = { speed, idle: eyes || bare || LIVE.now > 0.6 && !(G.player.atkT >= 0) && !isRanged(w) ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (bare) { if (FR.waveT > 0.1 || R.heroShrug > 0) { st.upper = R.heroShrug > 0 ? 'Interact' : 'Punch_Jab'; st.upperT = R.heroShrug > 0 ? 1.1 - R.heroShrug : 0.7 - FR.waveT; } } // points at what it wants attacked, or looks at an empty hand
   else if (isRanged(w)) {
@@ -645,15 +645,15 @@ function syncRealHero(u, w, p) {
   } else if (eyes) { /* nothing to add */ } else if (melee && t >= 0) {
     st.upper = w.cls === 'daggers' ? (p.hand ? 'Punch_Cross' : 'Punch_Jab') : 'Sword_Attack';
     st.upperT = w.cls === 'daggers' ? t * 0.8 : 0.12 + t * 0.62;
-  } else if (G.time - (p.hurtAt || -9) < 0.3) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.6; }
-  const rolled = (G.time - (p.dashAt ?? -9)) / 0.42;
+  } else if (viewAge(p.hurtAt || -9) < 0.3) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.6; }
+  const rolled = viewAge(p.dashAt ?? -9) / 0.42;
   if (rolled < 1 && p.atkT < 0) {
     // A real roll, facing the way you go.
     st.clip = 'Roll'; st.clipT = 0.08 + rolled * 0.72; st.upper = null;
     R.hero.rotation.y = Math.PI / 2 - Math.atan2(p.dashY, p.dashX);
   }
   if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
-  animateHuman(R.hero, st, G.time); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0)); wornWeapon(); if (DRUM.on) drumArms(R.hero);
+  animateHuman(R.hero, st, viewTime()); heroListens(R.hero, R.ldt); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0)); wornWeapon(); if (DRUM.on) drumArms(R.hero);
   if (bare) holdLight(R.hero);
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
@@ -687,7 +687,7 @@ function syncHeroExtras(p) {
   R.shield.visible = G.shieldT > 0;
   if (R.shield.visible) {
     R.shield.position.set(p.x / PX, 1.0, p.y / PX);
-    R.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(G.time * 30) * 0.1 : 0);
+    R.shield.material.opacity = 0.18 + Math.sin(viewTime() * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(viewTime() * 30) * 0.1 : 0);
   }
   // ARIA floats beside the hero once found.
   if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere() && !LW.quiet) { // nobody takes a lamp along to a break-in: that night she is a voice in your ear
@@ -696,10 +696,10 @@ function syncHeroExtras(p) {
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
     R.aria.position.z += (tz - R.aria.position.z) * 0.08;
-    R.aria.position.y = 1.95 + Math.sin(G.time * 2) * 0.12;
+    R.aria.position.y = 1.95 + Math.sin(viewTime() * 2) * 0.12;
     if (R.ariaAt) R.aria.position.copy(R.ariaAt);
-    R.aria.userData.ring.rotation.x = G.time * 2;
-    R.aria.userData.ring.rotation.y = G.time * 1.3;
+    R.aria.userData.ring.rotation.x = viewTime() * 2;
+    R.aria.userData.ring.rotation.y = viewTime() * 1.3;
     R.aria.visible = true;
   } else if (R.aria) R.aria.visible = false;
 }
@@ -714,7 +714,7 @@ function stepSounds(u, speed, p) {
 
 function syncEntities() {
   const seen = new Set();
-  const t = G.time;
+  const t = viewTime();
   for (const e of G.enemies) {
     let v = R.views.get(e);
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
@@ -751,12 +751,12 @@ function syncEntities() {
     if (e.type.rooted) {
       // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.
       const want = e.spawnT > 0 ? Math.min(1, e.spawnT / 0.7) : e.buried > 0 ? 1 : 0;
-      e.sink = (e.sink ?? want) + (want - (e.sink ?? want)) * Math.min(1, R.dt * (want ? 7 : 13));
+      e.sink = (e.sink ?? want) + (want - (e.sink ?? want)) * Math.min(1, R.ldt * (want ? 7 : 13));
       v.scale.setScalar(1); v.position.y = -e.sink * v.userData.height * 1.25;
-      if (R.dt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
+      if (R.ldt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
     }
-    poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
-    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { rest: e.rests, hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
+    if (LIVE.on) e.atkAnim = Math.max(0, e.atkAnim - R.ldt); /* a blow comes to its end in the picture (nothing but drawing reads it) */ poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
+    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { rest: e.rests, hurt: e.hurtT > LIVE.now || e.stagT > LIVE.now, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else if (v.userData.kind === 'sculpt') {
       v.userData.aim = e.type.ranged ? clamp((0.75 - e.shootT) / 0.5, 0, 1) : 0;
       animateSculpt(v, Math.max(0, e.atkAnim / 0.25), t);
@@ -765,8 +765,8 @@ function syncEntities() {
     setFlash(v, e.hurtT > 0);
     if (e.disarmed && v.userData.weaponHand) v.userData.weaponHand.visible = false;
     else if (e.disarmed && v.userData.hands && v.userData.hands[0] && v.userData.hands[0].visible) (v.userData.hands[0].visible = false, v.userData.held && (v.userData.held.visible = false));
-    if (e.burnT > 0 && Math.random() < 0.4) puff(e.x, e.y, e.dotColor || '#ff8a2a', 0.6 + Math.random());
-    if (e.stunT > 0 && Math.random() < 0.2) puff(e.x, e.y, '#ffffa0', v.userData.height + 0.2);
+    if (e.burnT > 0 && R.ldt > 0 && Math.random() < 0.4) puff(e.x, e.y, e.dotColor || '#ff8a2a', 0.6 + Math.random());
+    if (e.stunT > 0 && R.ldt > 0 && Math.random() < 0.2) puff(e.x, e.y, '#ffffa0', v.userData.height + 0.2);
   }
   for (const pk of G.pickups) {
     let v = R.views.get(pk);
@@ -848,20 +848,20 @@ function syncEntities() {
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {
     const c = R.corpses[i];
-    c.t += R.dt;
+    c.t += R.ldt;
     c.v.rotation.x = c.v.rotation.z = 0;
-    c.v.position.x += c.vx * R.dt; c.v.position.z += c.vz * R.dt;
-    c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
+    c.v.position.x += c.vx * R.ldt; c.v.position.z += c.vz * R.ldt;
+    c.vx *= Math.pow(0.02, R.ldt); c.vz *= Math.pow(0.02, R.ldt);
     animatePerson(c.v, 0, t, { dead: true, speed: 0 });
-    if (c.t > 2.2) c.v.position.y -= R.dt * 0.5;
+    if (c.t > 2.2) c.v.position.y -= R.ldt * 0.5;
     if (c.t > 4) { R.scene.remove(c.v); freeView(c.v); R.corpses.splice(i, 1); }
   }
 
   // Living things topple, then burn away from the top down.
   for (let i = (R.fading || []).length - 1; i >= 0; i--) {
     const c = R.fading[i], v = c.v, k = clamp(c.t / (0.34 * c.big), 0, 1);
-    c.t += R.dt;
-    v.position.x += c.vx * R.dt; v.position.z += c.vz * R.dt; c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
+    c.t += R.ldt;
+    v.position.x += c.vx * R.ldt; v.position.z += c.vz * R.ldt; c.vx *= Math.pow(0.02, R.ldt); c.vz *= Math.pow(0.02, R.ldt);
     v.position.y = c.fly * (1 - k * k) + 0.12 * k; v.rotation.x = -0.35 * k; v.rotation.z = c.side * k * k * 1.35;
     let d = clamp((c.t - 0.3 * c.big) / (0.95 * c.big), 0, 1);
     if (c.big > 1.2) { // a giant coming down on the camera burns away before it fills the picture
@@ -871,7 +871,7 @@ function syncEntities() {
     }
     v.userData.rim.dis.value = d * 1.25; v.userData.rim.rimK.value = 0.3;
     if (d > 0) v.userData.skin.castShadow = d < 0.5;
-    if (d > 0 && d < 0.9 && R.dt > 0) sparks(v.position.x * PX + rand(-22, 22) * c.big, v.position.z * PX + rand(-22, 22) * c.big, '#ff8a3a', 1, 0.3, 0, 0, 0.35);
+    if (d > 0 && d < 0.9 && R.ldt > 0) sparks(v.position.x * PX + rand(-22, 22) * c.big, v.position.z * PX + rand(-22, 22) * c.big, '#ff8a3a', 1, 0.3, 0, 0, 0.35);
     if (d >= 1) { R.scene.remove(v); freeView(v); R.fading.splice(i, 1); }
   }
 
@@ -951,8 +951,8 @@ function syncOutposts() {
       if (!onRoad()) R.world.add(group); // on Kesh the shop is a wagon
       R.terminals[z.id] = { group, key };
     }
-    R.terminals[z.id].group.userData.holo.rotation.y = G.time * 1.2;
-    R.terminals[z.id].group.userData.holo.position.y = 2.9 + Math.sin(G.time * 2 + z.col) * 0.1;
+    R.terminals[z.id].group.userData.holo.rotation.y = viewTime() * 1.2;
+    R.terminals[z.id].group.userData.holo.position.y = 2.9 + Math.sin(viewTime() * 2 + z.col) * 0.1;
   }
 
   if (!R.garage) {
@@ -992,7 +992,7 @@ function syncOutposts() {
     R.ship.userData.ship.position.y = 1.2 + R.shipFall; standShip(R.ship.userData.ship);
     R.ship.userData.ship.rotation.x = -(R.shipFall || 0) * 0.008;
   }
-  else if (Math.random() < 0.15) { const sp = shipPos(); puff(sp.x + rand(-30, 30), sp.y + rand(-30, 30), '#555555', 1.5); }
+  else if (R.ldt > 0 && Math.random() < 0.15) { const sp = shipPos(); puff(sp.x + rand(-30, 30), sp.y + rand(-30, 30), '#555555', 1.5); }
 
   const pts = activationPoints();
   const pkey = pts.map(p => `${p.i}${p.done}`).join(',') + (pts[0] ? pts[0].what : '');
@@ -1007,7 +1007,7 @@ function syncOutposts() {
     R.world.add(R.pylons);
     R.pylonKey = pkey;
   }
-  if (R.pylons) for (const m of R.pylons.children) m.userData.crystal.rotation[m.userData.axis || 'y'] = G.time * (m.userData.axis ? 1.1 : 0.7);
+  if (R.pylons) for (const m of R.pylons.children) m.userData.crystal.rotation[m.userData.axis || 'y'] = viewTime() * (m.userData.axis ? 1.1 : 0.7);
 
   // NPCs idle-breathe and turn towards the hero when close; the one you talk to gestures.
   if (R.npcHv !== HUMANS.version) buildNpcs();
@@ -1020,10 +1020,10 @@ function syncOutposts() {
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260 || d < CALLER.sees * PX && npcMarker(npc.id) === '!') model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
-    if (model.userData.kind === 'human') animatePerson(model, 0, G.time, { speed: hallPace(npc.id), idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
-    else model.userData.body.position.y = Math.sin(G.time * 2 + np.x) * 0.02;
+    if (model.userData.kind === 'human') animatePerson(model, 0, viewTime(), { speed: hallPace(npc.id), idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
+    else model.userData.body.position.y = Math.sin(viewTime() * 2 + np.x) * 0.02;
     if (model.userData.kind === 'human' && model.userData.head && (d < 420 || model.userData.gaze)) { // and they look at you; in a conversation a little past you, towards the one who watches
-      const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.dt);
+      const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.ldt);
     }
     viewCaller(npc, model, np, d); // a lantern in the hand of whoever wants you: js/guide.js
   }
@@ -1277,7 +1277,7 @@ function renderOverlay() {
 // ---------- Frame ----------
 
 function render3d(dt) {
-  R.dt = dt;
+  R.dt = dt; const live = R.ldt = liveStep(dt); // js/live.js: in a talk the rules stand still (dt = 0), the picture goes on (live)
   syncHero();
   syncEntities();
   syncOutposts();
@@ -1287,14 +1287,14 @@ function render3d(dt) {
   syncPlaces();
   updateOccluder();
   updateAimPoint();
-  updateAtmosphere(dt);
+  updateAtmosphere(live);
   updateLand();
   updateLods();
-  dimWorld(dt);
-  updateEffects(dt); viewRides(R.realDt && dt ? dt : 0);
+  dimWorld(live);
+  updateEffects(live); viewRides(R.realDt && live ? live : 0);
   syncTells();
-  updateFeelGfx(dt);
-  updateGfx(dt);
+  updateFeelGfx(live);
+  updateGfx(live);
   diveLook(dt);
   if (R.picture) drawPicture(); else timeCard(renderScene); // js/hill.js
   renderOverlay();

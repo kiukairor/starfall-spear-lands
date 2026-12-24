@@ -482,7 +482,7 @@ function dvHead(p) { const k = p.dive > 0.4 ? 0.62 : 0.1; return { x: p.x / PX +
 function viewDive(dt) { // from updateLand: what is there
   const p = G.player; if (!p || G.flight || G.title) { if (DV.sub) { DV.sub = false; } return; }
   if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.soon = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
-  const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
+  const rdt = R.ldt || 0; if (!rdt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
   for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && !h.off && (h.deep ? dist(h.x, h.y, p.x, p.y) < DV_NEAR + DV_AHEAD : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) { if (!h.deep || dist(h.x, h.y, p.x, p.y) < DV_NEAR) DV.lakes.push(dvLake(h)); else if (!DV.soon.some(L => L.h === h)) DV.soon.push(dvBegin(h)); }
   { const L = DV.soon.find(L => L.parts && !L.whole); if (L) L.whole = !!L.parts.next().done; }
   if (!DV.bub) { DV.bub = dvBubbles(); DV.specks = dvSpecks(); DV.specks.visible = false; R.world.add(DV.bub, DV.specks); }

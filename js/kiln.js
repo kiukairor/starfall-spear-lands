@@ -64,9 +64,9 @@ function viewAriaLight(dt) {
   const on = ariaHeld() && !G.cine && R.hero && !G.kart && !(G.player.depth >= SWIM_DEPTH) || KN.lampFilm; if (!on) { if (KN.lamp) KN.lamp.visible = false; return; }
   if (!KN.lamp) KN.lamp = makeAriaLight(); const g = KN.lamp; if (g.parent !== R.scene) R.scene.add(g); g.visible = true; const p = G.player;
   if (KN.lampFilm) { g.position.set(KN.lampFilm.x, KN.lampFilm.y - hillAt(KN.lampFilm.x, KN.lampFilm.z), KN.lampFilm.z); g.scale.setScalar(KN.lampFilm.s || 1.3); }
-  else if (firstPerson() || !R.hero.visible) { const c = R.camera; knV.set(-0.34, -0.23, -0.62).applyQuaternion(c.quaternion).add(c.position); knV.y += Math.sin(G.time * (p.moving ? 9 : 2)) * 0.008; g.position.copy(knV); g.position.y -= hillAt(knV.x, knV.z); g.quaternion.copy(c.quaternion); g.scale.setScalar(1); }
+  else if (firstPerson() || !R.hero.visible) { const c = R.camera; knV.set(-0.34, -0.23, -0.62).applyQuaternion(c.quaternion).add(c.position); knV.y += Math.sin(viewTime() * (p.moving ? 9 : 2)) * 0.008; g.position.copy(knV); g.position.y -= hillAt(knV.x, knV.z); g.quaternion.copy(c.quaternion); g.scale.setScalar(1); }
   else { const u = R.hero.userData, h = u.hands && u.hands[1]; if (h) { R.hero.updateMatrixWorld(true); h.getWorldPosition(knV); } else knV.set(p.x / PX, 0.9, p.y / PX); g.position.copy(knV); g.position.x += Math.cos(p.angle) * 0.08; g.position.z += Math.sin(p.angle) * 0.08; g.quaternion.copy(R.camera.quaternion); g.scale.setScalar(1.35); }
-  lightAriaLight(g, KN.lampFilm && KN.lampFilm.n !== undefined ? KN.lampFilm.n : lampsLeft(), G.time);
+  lightAriaLight(g, KN.lampFilm && KN.lampFilm.n !== undefined ? KN.lampFilm.n : lampsLeft(), viewTime());
 }
 // On Pyra there is no sun: you walk in the light of what you carry and of who walks beside you. As he grows, so does the circle.
 function viewKilnLight() {
@@ -74,7 +74,7 @@ function viewKilnLight() {
   if (G.planet && G.planet.id === 'nocturne' && !G.title) { viewLanternLight(); return; }
   if (!G.planet || G.planet.id !== 'pyra' || G.title) { if (R.lantern.distance !== 18) { R.lantern.distance = 18; R.lantern.color.set('#9fe8ff'); } return; }
   const p = G.player, x = p.x / PX, z = p.y / PX, L = R.lantern, d = kilnWith() ? Math.hypot(DG.x - x, DG.z - z) : 99, small = kilnAge() === 1, warm = d < 16 ? clamp((kilnSize() - 0.05) * 1.5, small ? 0.42 : 0.4, 0.85) * (1 - d / 16 * 0.5) : 0, cool = ariaHeld() ? 0.35 + lampsLeft() * 0.13 : 0.55, k = warm / (warm + cool);
-  L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (small ? 1.0 : 1.0 + warm * 2.2) * (0.96 + 0.04 * Math.sin(G.time * 7.3)); const m = d < 16 && !small ? k * 0.35 : 0; L.position.set(mix(x, DG.x, m), (small ? 3 : 2.7 + warm * 2.4) + hillAt(x, z), mix(z, DG.z, m));
+  L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (small ? 1.0 : 1.0 + warm * 2.2) * (0.96 + 0.04 * Math.sin(viewTime() * 7.3)); const m = d < 16 && !small ? k * 0.35 : 0; L.position.set(mix(x, DG.x, m), (small ? 3 : 2.7 + warm * 2.4) + hillAt(x, z), mix(z, DG.z, m));
 }
 
 // ---------- Glowing coals ----------
@@ -101,9 +101,9 @@ function viewCoals(dt) {
   if (KN.coalWorld !== R.world) { KN.coals = []; KN.carry = null; return; }
   for (const c of KN.coals) {
     if (c.st === 'held') { // from one hand to the other: it is hot
-      const p = G.player, s = Math.sin(G.time * 9), h = Math.abs(Math.cos(G.time * 9)), f = 0.42; c.g.visible = true; c.g.position.set(p.x / PX + Math.cos(p.angle) * f - Math.sin(p.angle) * s * 0.24, 1.0 + h * 0.36, p.y / PX + Math.sin(p.angle) * f + Math.cos(p.angle) * s * 0.24); c.g.rotation.x += dt * 7; c.g.scale.setScalar(0.62); coalHeat(c.g, clamp((20 - c.t) / 8, 0.15, 1)); if (Math.random() < dt * 8) sparks(c.g.position.x * PX, c.g.position.z * PX, '#ffa04a', 1, 1.1, 0, 0, 0.3); }
+      const p = G.player, s = Math.sin(viewTime() * 9), h = Math.abs(Math.cos(viewTime() * 9)), f = 0.42; c.g.visible = true; c.g.position.set(p.x / PX + Math.cos(p.angle) * f - Math.sin(p.angle) * s * 0.24, 1.0 + h * 0.36, p.y / PX + Math.sin(p.angle) * f + Math.cos(p.angle) * s * 0.24); c.g.rotation.x += dt * 7; c.g.scale.setScalar(0.62); coalHeat(c.g, clamp((20 - c.t) / 8, 0.15, 1)); if (Math.random() < dt * 8) sparks(c.g.position.x * PX, c.g.position.z * PX, '#ffa04a', 1, 1.1, 0, 0, 0.3); }
     else if (c.st === 'cold') { c.g.visible = true; c.g.position.set(c.x, 0.16, c.z); c.g.scale.setScalar(1); coalHeat(c.g, clamp((c.t - 7) / 3, 0, 1)); }
-    else if (c.st === 'ready') { c.g.visible = true; c.g.position.set(c.x, 0.17 + Math.sin(G.time * 2 + c.x) * 0.02, c.z); c.g.scale.setScalar(1.15); coalHeat(c.g, 0.85 + 0.15 * Math.sin(G.time * 3.1 + c.z)); if (Math.random() < dt * 2) sparks(c.x * PX, c.z * PX, '#ffa04a', 1, 0.3, 0, 0, 0.5); }
+    else if (c.st === 'ready') { c.g.visible = true; c.g.position.set(c.x, 0.17 + Math.sin(viewTime() * 2 + c.x) * 0.02, c.z); c.g.scale.setScalar(1.15); coalHeat(c.g, 0.85 + 0.15 * Math.sin(viewTime() * 3.1 + c.z)); if (Math.random() < dt * 2) sparks(c.x * PX, c.z * PX, '#ffa04a', 1, 0.3, 0, 0, 0.5); }
     else c.g.visible = false;
   }
 }

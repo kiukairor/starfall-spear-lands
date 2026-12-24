@@ -33,7 +33,7 @@ function shipLegs(ship, down, now) { // the one place where legs are drawn in or
 }
 // On the pad: she stands on her feet, and lets the ladder down when you come close.
 function standShip(ship) {
-  const L = shipBody(ship); if (!L) { ship.position.y += Math.sin(G.time * 1.5) * 0.08; return; }
+  const L = shipBody(ship); if (!L) { ship.position.y += Math.sin(viewTime() * 1.5) * 0.08; return; }
   const p = G.player, s = shipPos(), near = dist(p.x, p.y, s.x, s.y) < 7.5 * PX && !(G.landT > 0) && !G.cine; if (G.landT > 0) shipLegs(ship, G.landT < 2.4, G.landT > 4.4); else if (!L.down) shipLegs(ship, true, true);
   if (near !== !!L.open) { L.open = near; L.canopy(near); }
 }

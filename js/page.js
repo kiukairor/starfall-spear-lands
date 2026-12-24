@@ -70,7 +70,7 @@ function pageLight() { // the night closes round the book; one small light from 
 // While she speaks from the ship: you from behind, your ship and her light in front of you.
 const shipSpot = () => { const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6), p = G.player; return Math.hypot(p.x / PX - s.x / PX - f * 5.4 - c * 3.4, p.y / PX - s.y / PX - c * 5.4 + f * 3.4) < 1.2; };
 function shipCam(pos, look) {
-  const p = G.player, s = shipPos(), px = p.x / PX, pz = p.y / PX, a = Math.atan2(s.y / PX - pz, s.x / PX - px), dx = Math.cos(a), dz = Math.sin(a), y = terrainY(px, pz), k = Math.sin(G.time * 0.13) * 0.05; // to the right of dx, dz lies -dz, dx
+  const p = G.player, s = shipPos(), px = p.x / PX, pz = p.y / PX, a = Math.atan2(s.y / PX - pz, s.x / PX - px), dx = Math.cos(a), dz = Math.sin(a), y = terrainY(px, pz), k = Math.sin(viewTime() * 0.13) * 0.05; // to the right of dx, dz lies -dz, dx
   pos.set(px - dx * 1.32 + dz * (0.98 + k), y + 1.86, pz - dz * 1.32 - dx * (0.98 + k)); look.set(pos.x + dx * 7.5 - dz * 2.5, y + 0.62, pos.z + dz * 7.5 + dx * 2.5); return 46; // the ship stands above the words
 }
 function viewShipCam() {
@@ -83,7 +83,7 @@ function viewPage() { // her light on its way to the ship and back, also while s
   pageLight();
   const A = PAGE.away; if (!A) return; if (A.world !== R.world || !R.aria || (A.back && A.k <= 0)) { PAGE.away = null; R.ariaAt = null; return; }
   if (!A.from) A.from = R.aria.position.clone(); A.k = clamp(A.k + (A.back ? -1 : 1) * (R.realDt || 0) / 1.7, 0, 1); const s = shipPos(), x = s.x / PX, z = s.y / PX;
-  awayTo.set(x, 2.75 + Math.sin(G.time * 1.6) * 0.03, z); R.ariaAt = awayAt.copy(A.from).lerp(awayTo, easeIO(A.k)); awayAt.y += Math.sin(A.k * Math.PI) * 0.8;
+  awayTo.set(x, 2.75 + Math.sin(viewTime() * 1.6) * 0.03, z); R.ariaAt = awayAt.copy(A.from).lerp(awayTo, easeIO(A.k)); awayAt.y += Math.sin(A.k * Math.PI) * 0.8;
 }
 function stepPage(dt) {
   if (!pageOwed() || G.cine || G.dialogue || G.flight || G.warping || G.kart || G.modal || G.combatT > 0 || goalElsewhere()) { PAGE.near = 0; return; }

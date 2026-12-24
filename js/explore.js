@@ -572,16 +572,16 @@ function buildPlaces() {
   }
 }
 function syncPlaces() {
-  const t = G.time, px = G.player.x, py = G.player.y;
+  const t = viewTime(), px = G.player.x, py = G.player.y;
   for (const { q, m } of R.placeViews || []) {
     const near = dist(q.x, q.y, px, py) < 3000 * gfxLevel().far, u = m.userData, found = G.prog.found[q.id];
     m.visible = near; if (u.flames) u.flames.visible = near;
     if (!near) continue;
     if (u.mark) u.mark.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
     if (u.light) u.light.scale.setScalar((found ? 0.55 : 1) * (q.kind === 'shrine' ? 1.9 : 0.9) * (1 + Math.sin(t * 2.1) * 0.08));
-    if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.dt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
+    if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.ldt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
     if (u.cold) u.fire.scale.setScalar(1.5 + Math.sin(t * 0.9) * 0.12);
-    else if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.dt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
+    else if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.ldt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
     if (u.flag) { const a = u.flag.geometry.attributes.position, n = u.flag.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i); const y = a.getY(i), p = x * 6 - t * 7 + y * 1.6, q = x * 11 - t * 11 - y * 2; a.setZ(i, Math.sin(p) * 0.09 * x + Math.sin(q) * 0.03 * x); const s = 0.54 * x * Math.cos(p) + 0.09 * Math.sin(p) + 0.33 * x * Math.cos(q), l = 1 / Math.hypot(s, 1); n.setXYZ(i, -s * l, 0, l); } a.needsUpdate = n.needsUpdate = true; }
   }
 }

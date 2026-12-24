@@ -966,7 +966,8 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewChapter(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewWalk(R.dt || 0); viewPage(); viewConvoy();
+  const live = R.ldt || 0; // js/live.js: the match and the games of the children count, so they get the step of the rules
+  updateCity(live); viewAnomaly(live); viewBuddy(live); viewEvening(live); viewRelics(live); viewGate(live); viewPedestals(live); viewDragon(live); viewMatch(R.dt || 0); viewDive(live); viewKiln(live); viewChapter(live); viewRider(); viewCars(live); viewChair(); viewWalk(live); viewPage(); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water
@@ -988,5 +989,5 @@ function updateLand() {
   R.hemi.intensity *= 1 - 0.62 * LAND.dark;
   if (R.rim) R.rim.intensity *= 1 - 0.75 * LAND.dark;
   R.lantern.intensity = Math.max(R.lantern.intensity, 1.3 * LAND.dark, firstPerson() ? 0.55 : 0);
-  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(R.dt || 0); viewEntryLight();
+  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(live); viewEntryLight();
 }
