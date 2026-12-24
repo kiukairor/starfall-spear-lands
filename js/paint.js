@@ -212,7 +212,7 @@ const PAINT_TAIL = `
             }
           }
           if (stain.w > 0.0 && fxLive < 0.5) { // while the giant stands: pale mist behind everything, brightest behind it, so that it is always the darkest thing in the picture
-            vec3 to_ = normalize(vec3(stain.x, stainY + 10.0, stain.y) - eye); float glow_ = pow(max(dot(dir, to_), 0.0), 3.2), nm = fxNoise(vec2(turnOf(dir) * 5.0 + time * 0.02, dir.y * 7.0 - time * 0.015)) * 0.6 + fxNoise(vec2(turnOf(dir) * 13.0 - time * 0.03, dir.y * 17.0)) * 0.4;
+            vec3 to_ = normalize(vec3(stain.x, stainY + 10.0, stain.y) - eye); float glow_ = pow(max(dot(dir, to_), 0.0), 3.2), nm = fxNoise(vec2(fxTurn(dir) * 0.0873 + time * 0.02, dir.y * 7.0 - time * 0.015)) * 0.6 + fxNoise(vec2(fxTurn(dir) * 0.227 - time * 0.03, dir.y * 17.0)) * 0.4;
             float ms = sky ? 0.92 * smoothstep(1.0, 0.10, dir.y + 0.25 * (nm - 0.5)) : (1.0 - exp(-max(far - 15.0, 0.0) * 0.060)) * (0.72 + 0.5 * nm); ms *= (1.0 - 0.9 * step(0.5, fxFig) * step(fxFig, 3.0) * (sky ? 0.0 : 1.0)) * stain.w; vec3 mist = mix(vec3(0.135, 0.158, 0.168), vec3(0.50, 0.55, 0.54), clamp(glow_ * (0.62 + 0.7 * nm), 0.0, 1.0)) * (sky ? 1.0 : mix(0.55, 1.0, smoothstep(16.0, 70.0, far))) + (tooth - 0.5) * 0.02 + vec3(0.42, 0.50, 0.58) * paintMood.y * 0.5; c = mix(c, mist, clamp(ms, 0.0, 0.94)); }
           if (painted > 0.0 && bare.w > 0.0) { float e = 1.0 - smoothstep(0.0, 2.6, abs(d - painted - 0.2)); c += (c * vec3(1.3, 1.0, 0.6) + vec3(0.13, 0.095, 0.04)) * e * (1.0 - hole) * bare.w; } // the wet edge: more colour than it will keep
           // ----- An engraving -----
