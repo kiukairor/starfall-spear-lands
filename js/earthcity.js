@@ -139,13 +139,13 @@ function earthWallMat() {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, EC.u);
     s.vertexShader = 'attribute vec4 aK; varying vec4 vK; varying vec2 vB; varying vec3 vWp;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vK = aK; vB = uv; vWp = position;');
-    s.fragmentShader = `uniform float uLit; varying vec4 vK; varying vec2 vB; varying vec3 vWp; float gGlass; vec3 gLight;
+    s.fragmentShader = `uniform highp sampler2D uMood; varying vec4 vK; varying vec2 vB; varying vec3 vWp; float gGlass; vec3 gLight;
       float eh(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         gGlass = 0.0; gLight = vec3(0.0); float kd = floor(vK.x + 0.5); vec2 c = floor(vB), f = vB - c;
         if (kd < 1.5 || kd > 3.5) { float w = kd > 0.5 && kd < 1.5 ? 0.82 : 0.44, hi = kd > 0.5 && kd < 1.5 ? 0.8 : 0.84, lo2 = kd > 0.5 && kd < 1.5 ? 0.12 : 0.26; vec2 a = fwidth(vB) + 0.004; gGlass = smoothstep(-a.x, a.x, w * 0.5 - abs(f.x - 0.5)) * smoothstep(lo2 - a.y, lo2 + a.y, f.y) * smoothstep(hi + a.y, hi - a.y, f.y) * step(0.0, vB.y);
           float far = smoothstep(0.35, 0.8, max(a.x, a.y)); gGlass = mix(gGlass, 0.24, far);
-          float r = eh(vec3(c, vK.y + vK.z * 3.0)), on = step(r, uLit); on = mix(on, uLit, far); vec3 warm = mix(vec3(1.0, 0.62, 0.28), vec3(0.95, 0.8, 0.55), fract(r * 57.0)); gLight = warm * on * gGlass * (0.25 + 0.75 * fract(r * 91.0)); }
+          vec4 kk = floor(vK + 0.5); float share = texelFetch(uMood, ivec2(int(kk.z), 0), 0).r, r = eh(vec3(c, kk.y + kk.z * 3.0)), on = step(r, share); on = mix(on, share, far); vec3 warm = mix(vec3(1.0, 0.62, 0.28), vec3(0.95, 0.8, 0.55), fract(r * 57.0)); gLight = warm * on * gGlass * (0.25 + 0.75 * fract(r * 91.0)); }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.035, 0.045), gGlass);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.12, gGlass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += gLight * 1.5;');
@@ -175,7 +175,7 @@ function earthGroundMat() {
 
 function earthChunks() { const L = []; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) L.push({ i, j, x: (i + 0.5) * EC.CH, z: (j + 0.5) * EC.CH }); return L; }
 function buildEarth(planet) {
-  const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); earthPlan(); const F = earthFieldPicture(); T.plan = now() - t0 | 0; EC.u = EC.u || { uLit: { value: 0.16 }, uFa: { value: F.a }, uFb: { value: F.b } }; const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); earthPlan(); const F = earthFieldPicture(); T.plan = now() - t0 | 0; EC.u = EC.u || { uMood: { value: null }, uFa: { value: F.a }, uFb: { value: F.b } }; const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
   const wall = earthWallMat(), ground = earthGroundMat(), pens = earthChunks().map(() => earthPen()); for (const h of EC.houses) earthHouseMesh(pens[clamp(Math.floor(h.z / EC.CH), 0, 5) * 6 + clamp(Math.floor(h.x / EC.CH), 0, 5)], h);
   earthChunks().forEach((c, k) => {
     if (pens[k].v) { const m = new THREE.Mesh(earthGeo(pens[k]), wall); m.userData.chunk = k; root.add(m); }
@@ -184,7 +184,7 @@ function buildEarth(planet) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * 4 + 2, z = z0 + j * 4 + 2; if (Math.hypot(x - 480, z - 480) > EARTH.R + 12 || earthAt(earthPlan().hole, x, z) < -4) continue; any = true; const a = j * (n + 1) + i, b = a + 1, d = a + n + 1; ix.push(a, d, b, b, d, d + 1); }
     if (any) { const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setIndex(ix); g.computeBoundingSphere(); const m = new THREE.Mesh(g, ground); m.receiveShadow = true; m.userData.terrain = true; m.renderOrder = 1; root.add(m); }
   });
-  T.meshes = now() - t0 | 0; earthEdges(root); earthWater(root); earthDecks(root); earthSolids(root); R.world.updateMatrixWorld(true); T.all = now() - t0 | 0;
+  T.meshes = now() - t0 | 0; earthEdges(root); earthWater(root); earthDecks(root); earthSolids(root); EARTH.jobLamps = {}; earthPlaces(); earthLanes(); EC.u.uMood.value = earthMoodPicture(); earthMoodFill(); R.world.updateMatrixWorld(true); T.all = now() - t0 | 0;
 }
 // The walls of everything that is a hole: broken masonry that goes down into the dark.
 function earthEdges(root) {
