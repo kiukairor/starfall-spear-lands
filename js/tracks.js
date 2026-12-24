@@ -131,9 +131,10 @@ function robotDriver(name, color, tin = metalMat) {
   for (const s of [-1, 1]) { mesh(sphere(0.055, 10, 8), neon(name === 'Gerald' ? '#ffe9b8' : '#dff6ff'), s * 0.1, 0.03, name === 'Nut' ? 0.22 : 0.19, h); const a = mesh(cyl(0.035, 0.035, 0.56, 6), dark, s * 0.24, 0.78, 0.08, g); a.rotation.x = 1.25; }
   g.userData.head = h; return g;
 }
+const oneUse = m => { m.userData.once = true; return m; }; // a picture painted for one race: endRace gives it back
 function namePlate(text, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f6efe0'; x.fillRect(0, 0, 256, 64); x.fillStyle = color; x.fillRect(0, 54, 256, 10); x.fillStyle = '#2a2622'; x.font = '700 42px sans-serif'; x.textAlign = 'center'; x.fillText(text.toUpperCase(), 128, 43);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.26), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: '#fff', emissiveMap: t, emissiveIntensity: 0.25 })); m.position.set(0, 0.72, -1.2); m.rotation.y = Math.PI; return m;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(geo('name-plate', () => new THREE.PlaneGeometry(1.05, 0.26)), oneUse(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: '#fff', emissiveMap: t, emissiveIntensity: 0.25 }))); m.position.set(0, 0.72, -1.2); m.rotation.y = Math.PI; return m;
 }
 
 
