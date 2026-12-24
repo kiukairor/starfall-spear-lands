@@ -1,7 +1,7 @@
 // EARTH, the mason's bench: what the two famous buildings of the heart are cut with (js/earthhotel.js, js/earthgare.js).
 // Everything is drawn in the frame of the building itself: x to the right along its front as one sees it from the square, y up, z out of the front towards you; metres.
 // EMS.lv says how fine: 2 near, 1 near on weak computers, 0 far away and in the puddles. A builder is one function that is called once for each.
-const EMS = { lv: 2 };
+const EMS = { lv: 2, glow: 0 }; // glow: how much light from inside lies on the sides of an opening (emBay)
 const EMK = { ash: [16, 1, 2, 0], channel: [16, 1, 3, 0], block: [3, 0, 0, 0], plain: [16, 1, 0, 0], carved: [16, 2, 0, 0], copper: [16, 3, 0, 0], zinc: [16, 4, 0, 0], gold: [16, 5, 0, 0], china: [16, 6, 0, 0], mosaic: [16, 7, 0, 0], bronze: [16, 8, 0, 0], wood: [16, 9, 0, 0], slate: [2, 0, 0, 0], iron: [9, 0, 0, 0], leaf: [16, 10, 0, 0], water: [16, 11, 0, 0] };
 
 // A box between limits; f names the sides that are drawn: f front, b back, l left, r right, t top, u underside.
@@ -25,9 +25,10 @@ function emLine(o, n = EMS.lv > 1 ? 14 : EMS.lv ? 8 : 5) { const L = [[o.x - o.a
 // A piece of wall with an opening in it, the sides of the opening d deep. in: what the sides are made of.
 function emBay(T, x0, x1, y0, y1, z, o, d, col, k, col2 = col, k2 = k) {
   const L = emLine(o), Q = (a, b, c, e, C = col, K = k) => earthQuad(T, a, b, c, e, [0.01, 0.01], [1, 0.01], [1, 1], [0.01, 1], C, K), l = o.x - o.a, r = o.x + o.a;
+  const lit = (...v) => { if (EMS.glow) v.forEach((e, i) => { T.c[T.c.length - 13 + i * 4] = 255 - Math.round(255 * EMS.glow * (e ? 1 : 0.22)); }); };
   if (l - x0 > 0.01) Q([x0, y0, z], [l, y0, z], [l, y1, z], [x0, y1, z]); if (x1 - r > 0.01) Q([r, y0, z], [x1, y0, z], [x1, y1, z], [r, y1, z]); if (o.s - y0 > 0.01) Q([l, y0, z], [r, y0, z], [r, o.s, z], [l, o.s, z]);
-  for (let i = 0; i + 1 < L.length; i++) { const p = L[i], q = L[i + 1]; if (y1 - Math.max(p[1], q[1]) > 0.005) Q([p[0], p[1], z], [q[0], q[1], z], [q[0], y1, z], [p[0], y1, z]); if (d) Q([p[0], p[1], z - d], [q[0], q[1], z - d], [q[0], q[1], z], [p[0], p[1], z], col2, k2); }
-  if (d) { Q([l, o.s, z], [l, o.s, z - d], [l, o.p, z - d], [l, o.p, z], col2, k2); Q([r, o.s, z - d], [r, o.s, z], [r, o.p, z], [r, o.p, z - d], col2, k2); Q([l, o.s, z], [r, o.s, z], [r, o.s, z - d], [l, o.s, z - d], col2, k2); }
+  for (let i = 0; i + 1 < L.length; i++) { const p = L[i], q = L[i + 1]; if (y1 - Math.max(p[1], q[1]) > 0.005) Q([p[0], p[1], z], [q[0], q[1], z], [q[0], y1, z], [p[0], y1, z]); if (d) { Q([p[0], p[1], z - d], [q[0], q[1], z - d], [q[0], q[1], z], [p[0], p[1], z], col2, k2); lit(1, 1, 0, 0); } }
+  if (d) { Q([l, o.s, z], [l, o.s, z - d], [l, o.p, z - d], [l, o.p, z], col2, k2); lit(0, 1, 1, 0); Q([r, o.s, z - d], [r, o.s, z], [r, o.p, z], [r, o.p, z - d], col2, k2); lit(1, 0, 0, 1); Q([l, o.s, z], [r, o.s, z], [r, o.s, z - d], [l, o.s, z - d], col2, k2); lit(0, 0, 1, 1); }
 }
 // What fills an opening: one pane; u, v run from 0 to 1 over the whole of it.
 function emPane(T, o, z, col, k) { const L = emLine(o), h = o.p + o.r - o.s, U = p => (p[0] - o.x + o.a) / (2 * o.a), V = y => (y - o.s) / h; for (let i = 0; i + 1 < L.length; i++) { const p = L[i], q = L[i + 1]; earthQuad(T, [p[0], o.s, z], [q[0], o.s, z], [q[0], q[1], z], [p[0], p[1], z], [U(p), 0.001], [U(q), 0.001], [U(q), V(q[1])], [U(p), V(p[1])], col, k); } }
@@ -60,6 +61,19 @@ function emRow(T, path, step, y0, y1, w, d, col, k, closed = false) { const n = 
 // Iron lace on a ridge: from a to b, with a spike at each end.
 function emCrest(T, ax, az, bx, bz, y, h, col, k) { const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, mx = (ax + bx) / 2, mz = (az + bz) / 2, n = Math.max(2, Math.round(l / (EMS.lv > 1 ? 0.42 : 1.2))); earthPost(T, mx, mz, dx, dz, l / 2, 0.03, y + 0.06, y + 0.12, col, k); if (!EMS.lv) return; earthPost(T, mx, mz, dx, dz, l / 2, 0.02, y + h * 0.55, y + h * 0.62, col, k); for (let i = 0; i <= n; i++) earthPost(T, ax + (bx - ax) * i / n, az + (bz - az) * i / n, dx, dz, i % 2 ? 0.02 : 0.03, 0.02, y, y + (i % 2 ? h * 0.8 : h), col, k); }
 const emFinial = (T, x, y, z, h, col, k) => earthLathe(T, x, z, [[0.16, y], [0.2, y + h * 0.08], [0.07, y + h * 0.16], [0.19, y + h * 0.30], [0.05, y + h * 0.42], [0.11, y + h * 0.52], [0.03, y + h * 0.60], [0.01, y + h]], EMS.lv > 1 ? 8 : 5, col, k);
+// A lamp with three globes of milk glass on an iron post; h: height of the globes.
+function emLantern(T, x, y, z, h) {
+  const I = [34, 37, 40], K = EMK.iron, W = [255, 214, 150], n = EMS.lv > 1 ? 9 : 5; if (!EMS.lv) { earthPost(T, x, z, 1, 0, 0.06, 0.06, y, y + h, I, K); earthTurned(T, x, z, [[0.05, y + h - 0.2], [0.2, y + h], [0.05, y + h + 0.3]], 4, W, EK.fire); return; }
+  earthLathe(T, x, z, [[0.26, y - 0.2], [0.26, y + 0.12], [0.17, y + 0.3], [0.13, y + 0.75], [0.17, y + 0.85], [0.075, y + 1.05], [0.055, y + h - 0.7], [0.11, y + h - 0.6], [0.05, y + h - 0.45], [0.05, y + h + 0.02]], n, I, K);
+  for (const [o, q] of [[0, 0.12], [-0.52, -0.22], [0.52, -0.22]]) { const Y = y + h + q; if (o) { emBox(T, x + Math.min(0, o), x + Math.max(0, o), Y - 0.30, Y - 0.26, z - 0.02, z + 0.02, I, K, 'fbtu'); emBox(T, x + o - 0.02, x + o + 0.02, Y - 0.28, Y - 0.12, z - 0.02, z + 0.02, I, K, 'fblr'); } earthLathe(T, x + o, z, [[0.09, Y - 0.14], [0.10, Y - 0.10]], n, I, K); earthLathe(T, x + o, z, [[0.09, Y - 0.10], [0.17, Y], [0.185, Y + 0.10], [0.14, Y + 0.23], [0.04, Y + 0.29]], n, W, [6, 5, 0, 0]); earthLathe(T, x + o, z, [[0.06, Y + 0.28], [0.03, Y + 0.38], [0.0, Y + 0.42]], n, I, K); }
+}
+// Clipped green: a laurel in a tub, a lime tree cut into a cube on a bare stem, as they stand on squares.
+function emGreen(T, x, y, z, w, h, d, r, sd) {
+  const n = EMS.lv > 1 ? 7 : EMS.lv ? 4 : 1, C = [70, 84, 52], rnd = (a, b, c) => earthRnd(a * 13.1 + sd, b * 7.7 + c * 3.3), P = (f, u, v) => { let p = f === 0 ? [u, v, 1] : f === 1 ? [1, v, -u] : f === 2 ? [-u, v, -1] : f === 3 ? [-1, v, u] : f === 4 ? [u, 1, -v] : [u, -1, v]; const l = Math.hypot(...p), k = mix(1, 1.22 / l, r), e = 1 + (n > 1 ? 0.13 * (rnd(Math.round(p[0] * 9), Math.round(p[1] * 9), Math.round(p[2] * 9)) - 0.5) : 0); return [x + p[0] * k * e * w, y + h + p[1] * k * e * h, z + p[2] * k * e * d]; };
+  for (let f = 0; f < 6; f++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const u0 = i / n * 2 - 1, u1 = (i + 1) / n * 2 - 1, v0 = j / n * 2 - 1, v1 = (j + 1) / n * 2 - 1; earthQuad(T, P(f, u0, v0), P(f, u1, v0), P(f, u1, v1), P(f, u0, v1), [0.01, 0.01], [0.3, 0.01], [0.3, 0.3], [0.01, 0.3], f === 5 ? [44, 52, 34] : C, EMK.leaf); }
+}
+function emBush(T, x, y, z, w, h) { emBox(T, x - w * 0.62, x + w * 0.62, y, y + 0.5, z - w * 0.62, z + w * 0.62, [96, 100, 92], EMK.wood, 'fblrt'); emGreen(T, x, y + 0.45, z, w, h / 2, w, 0.75, x * 3.7 + z); }
+function emLime(T, x, y, z) { const h = 2.9; earthLathe(T, x, z, [[0.24, y - 0.2], [0.17, y + 0.3], [0.13, y + 1.6], [0.12, y + h + 0.5]], EMS.lv > 1 ? 9 : 5, [92, 82, 68], EMK.wood); if (EMS.lv) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + x, c = Math.cos(a), s = Math.sin(a), P = (t, o, u) => [x + c * t * 1.1 - s * o, y + h - 0.3 + t * 0.9 + u, z + s * t * 1.1 + c * o]; earthQuad(T, P(0, 0.05, 0), P(0, -0.05, 0), P(1, -0.03, 0), P(1, 0.03, 0), [0.01, 0.01], [0.1, 0.01], [0.1, 0.5], [0.01, 0.5], [92, 82, 68], EMK.wood); earthQuad(T, P(0, -0.05, 0.1), P(0, 0.05, 0.1), P(1, 0.03, 0.06), P(1, -0.03, 0.06), [0.01, 0.01], [0.1, 0.01], [0.1, 0.5], [0.01, 0.5], [92, 82, 68], EMK.wood); } emGreen(T, x, y + h, z, 1.55, 1.25, 1.55, 0.28, x * 1.7 + z); }
 // Something round lying in a wall (medallions, bull's eyes, clocks): a plate and a ring round it, looking to the front.
 function emDisc(T, x, y, z, r, col, k, n = EMS.lv > 1 ? 28 : EMS.lv ? 16 : 8) { for (let i = 0; i < n; i += 2) { const P = q => [x + Math.cos(q / n * TAU) * r, y + Math.sin(q / n * TAU) * r, z], U = q => [0.5 + Math.cos(q / n * TAU) * 0.5, 0.5 + Math.sin(q / n * TAU) * 0.5]; earthQuad(T, [x, y, z], P(i), P(i + 1), P(i + 2), [0.5, 0.5], U(i), U(i + 1), U(i + 2), col, k); } }
 function emHoop(T, x, y, z, r, w, e, col, k, n = EMS.lv > 1 ? 28 : EMS.lv ? 14 : 8) {
@@ -71,7 +85,7 @@ function emAt(T, x, y, z, a, s, draw) { const Q = earthPen(); draw(Q); earthJoin
 
 // Lamps at the foot of a wall, worked out once, corner by corner: how much of their light arrives is kept in the fourth value of the colour (255: none). lamps [[x, y, z, strength, reach], ...]
 function emFlood(T, lamps, base = 0) {
-  for (let i = 0; i < T.v; i++) { const x = T.p[i * 3], y = T.p[i * 3 + 1], z = T.p[i * 3 + 2], nx = T.n[i * 3] / 127, ny = T.n[i * 3 + 1] / 127, nz = T.n[i * 3 + 2] / 127; let e = base; for (const [a, b, c, s, r] of lamps) { const u = a - x, v = b - y, w = c - z, d = Math.sqrt(u * u + v * v + w * w) || 0.01, g = (u * nx + v * ny + w * nz) / d; if (d < r * 3 && g > -0.12) e += s * Math.max(0, 0.12 + 0.88 * g) / (1 + (d / r) ** 2) * (1 - (d / (r * 3)) ** 2); } T.c[i * 4 + 3] = 255 - Math.round(clamp(e, 0, 1) * 255); }
+  for (let i = 0; i < T.v; i++) { const x = T.p[i * 3], y = T.p[i * 3 + 1], z = T.p[i * 3 + 2], nx = T.n[i * 3] / 127, ny = T.n[i * 3 + 1] / 127, nz = T.n[i * 3 + 2] / 127; let e = base; for (const [a, b, c, s, r] of lamps) { const u = a - x, v = b - y, w = c - z, d = Math.sqrt(u * u + v * v + w * w) || 0.01, g = (u * nx + v * ny + w * nz) / d; if (d < r * 3 && g > -0.12) e += s * Math.max(0, 0.12 + 0.88 * g) / (1 + (d / r) ** 2) * (1 - (d / (r * 3)) ** 2); } T.c[i * 4 + 3] = Math.max(0, T.c[i * 4 + 3] - Math.round(clamp(e, 0, 1) * 255)); }
 }
 // Puts a finished building into the town: three makes of one function draw(T), of which one is seen. at { x, y, z, a: turn }, d: up to how many metres the fine one is drawn, tint: its own light.
 function emBuild(root, at, d, draw, lamps, base) {
