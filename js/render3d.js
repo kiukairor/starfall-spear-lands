@@ -146,9 +146,8 @@ function buildWorld(planet) {
   buildGrass();
   buildFlock(planet);
   buildNpcs();
-  buildLandmark(planet);
-  buildHub(planet);
-  buildHouses(planet);
+  if (onRoad()) buildConvoy(); // Kesh drives: js/convoy.js
+  else { buildLandmark(planet); buildHub(planet); buildHouses(planet); }
   buildPlaces();
   buildGate(planet); buildWreck(planet); buildMorning(); buildChair();
   applyLook(planet);
@@ -1020,7 +1019,7 @@ function syncOutposts() {
       if (s) R.world.remove(s.group);
       const group = makeTerminal(owned, z.outpost ? '#5ff0ff' : '#ffd54a');
       group.position.set(z.cx / PX, 0, z.cy / PX);
-      R.world.add(group);
+      if (!onRoad()) R.world.add(group); // on Kesh the shop is a wagon
       R.terminals[z.id] = { group, key };
     }
     R.terminals[z.id].group.userData.holo.rotation.y = G.time * 1.2;
@@ -1038,7 +1037,7 @@ function syncOutposts() {
   }
   R.garageKart.visible = !(G.kart && G.kart.garage);
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
-  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5; }
+  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
   const repaired = storyFlag('ship');
   const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {

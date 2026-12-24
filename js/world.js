@@ -8,24 +8,39 @@
 
 const ZM = ZS / PX;                       // metres per sector
 const LAND = { layout: null, d: null, n: 0, lo: -26, step: 0.5, size: 0, h: null, caves: [], bumps: [] };
-const HILL_N = 20, HILL = new Float32Array(HILL_N * 4);
-
-function hillAt(x, z) {
+const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
+// After the hills come two decks that things can stand on (the convoy of Kesh and Old Smoke, js/convoy.js): [height, height 2, slope 2, 0],
+// then the rectangle of each, [x0, z0, x1, z1] in metres. A whole object is lifted, by where its origin stands, so nothing is
+// ever stretched over the edge. What is built in world coordinates (its origin at 0, 0) is lifted point by point.
+const DECK = HILL_N * 4;
+function deckAt(x, z) {
+  if (HILL[DECK + 1] && x > HILL[DECK + 8] && z > HILL[DECK + 9] && x < HILL[DECK + 10] && z < HILL[DECK + 11]) return HILL[DECK + 1] + HILL[DECK + 2] * (z - (HILL[DECK + 9] + HILL[DECK + 11]) / 2);
+  return HILL[DECK] && x > HILL[DECK + 4] && z > HILL[DECK + 5] && x < HILL[DECK + 6] && z < HILL[DECK + 7] ? HILL[DECK] : 0;
+}
+const hillAt = (x, z) => hillBase(x, z) + deckAt(x, z);
+function hillBase(x, z) {
   let y = 0;
-  for (let i = 0; i < HILL.length; i += 4) {
+  for (let i = 0; i < DECK; i += 4) {
     if (!HILL[i + 3]) break;
     const dx = x - HILL[i], dz = z - HILL[i + 1], k = 1 - (dx * dx + dz * dz) / (HILL[i + 2] * HILL[i + 2]);
     if (k > 0) y += HILL[i + 3] * k * k;
   }
   return y;
 }
-const HILL_GLSL = `uniform vec4 uHill[${HILL_N}];
-  float hillY(vec2 p) { float y = 0.0; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
+const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
+  float deckY(vec2 p) {
+    vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
+    if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
+    return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
+  }
+  float deckO(vec2 o, vec2 p) { return deckY(abs(o.x) + abs(o.y) < 0.001 ? p : o); }
+  float hillB(vec2 p) { float y = 0.0; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
+  float hillY(vec2 p) { return hillB(p) + deckY(p); }
 `;
 const HILL_UNIFORM = { value: HILL };
 // Vertex shader for flat effects lying on the ground (blade arcs, warnings, pools).
 const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
-  void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillB(w.xz) + deckO(modelMatrix[3].xz, w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 (function patchHills() {
   const C = THREE.ShaderChunk;
@@ -36,13 +51,21 @@ const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
 #endif
 mvPosition = modelMatrix * mvPosition;
 #ifndef NO_HILL
-	mvPosition.y += hillY( mvPosition.xz );
+	#ifdef USE_INSTANCING
+		mvPosition.y += hillB( mvPosition.xz ) + deckO( ( modelMatrix * instanceMatrix[ 3 ] ).xz, mvPosition.xz );
+	#else
+		mvPosition.y += hillB( mvPosition.xz ) + deckO( modelMatrix[ 3 ].xz, mvPosition.xz );
+	#endif
 #endif
 mvPosition = viewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;`;
   C.worldpos_vertex = C.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', `worldPosition = modelMatrix * worldPosition;
 	#ifndef NO_HILL
-		worldPosition.y += hillY( worldPosition.xz );
+		#ifdef USE_INSTANCING
+			worldPosition.y += hillB( worldPosition.xz ) + deckO( ( modelMatrix * instanceMatrix[ 3 ] ).xz, worldPosition.xz );
+		#else
+			worldPosition.y += hillB( worldPosition.xz ) + deckO( modelMatrix[ 3 ].xz, worldPosition.xz );
+		#endif
 	#endif`);
   for (const k in THREE.ShaderLib) {
     const s = THREE.ShaderLib[k];
@@ -60,7 +83,8 @@ gl_Position = projectionMatrix * mvPosition;`;
     const g = o.geometry;
     if (!g.boundingSphere) g.computeBoundingSphere();
     ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
-    if (HILL[3]) { ball.center.y += hillAt(ball.center.x, ball.center.z); ball.radius += 0.8; }
+    if (HILL[3]) { ball.center.y += hillBase(ball.center.x, ball.center.z); ball.radius += 0.8; }
+    if (HILL[DECK] || HILL[DECK + 1]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
     return this.intersectsSphere(ball);
   };
   const lift = new THREE.Vector3();
@@ -86,6 +110,10 @@ const LAND_CACHE = {};
 function landField(id) {
   if (LAND_CACHE[id]) return LAND_CACHE[id];
   const L = LAYOUTS[id], n = Math.round((WORLD.zoneSize * 2 / PX - LAND.lo * 2) / LAND.step) + 1, d = new Float32Array(n * n), trail = new Float32Array(n * n);
+  if (L.flat) { // one open plain with a straight border: Kesh, where the ground runs
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = LAND.lo + i * LAND.step, z = LAND.lo + j * LAND.step; d[j * n + i] = Math.max(Math.abs(x - 70), Math.abs(z - 70)) - L.flat; trail[j * n + i] = 99; }
+    return (LAND_CACHE[id] = { d, trail, n });
+  }
   const segs = [];
   for (const p of L.paths) for (let i = 1; i + 3 < p.length; i += 2) segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], p[0] / 2]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -109,6 +137,7 @@ const walkable = (x, y, r = 0) => landD(x / PX, y / PX) < -r / PX;
 
 // Keep something round of radius r on the walkable land. True if it touched the edge.
 function keepOnLand(ent, r = ent.r) {
+  if (LAND.layout && LAND.layout.flat) return roadKeep(ent, r); // js/convoy.js
   let hit = false;
   for (let k = 0; k < 4; k++) {
     const x = ent.x / PX, z = ent.y / PX, d = landD(x, z) + r / PX;
@@ -156,7 +185,7 @@ const inCave = (x, z) => LAND.caves.length > 0 && caveDist(x, z) < 0.2;
 // Height of cliffs, banks and drops at a point in metres (0 on walkable land).
 function wallAt(x, z) {
   const d = landD(x, z), W = WORLD.width / PX;
-  if (d <= 0) return 0;
+  if (d <= 0 || LAND.layout.flat) return 0;
   const S = styleAt(x, z), cave = LAND.caves.length ? 1 - sstep(1.5, 5, caveDist(x, z)) : 0;
   let h = S.h, run = S.run;
   if (cave > 0 && h > 0) { h += (Math.max(h, 7) - h) * cave; run += (1.3 - run) * cave; }
@@ -246,6 +275,7 @@ const HUB_SOLID = {
 function fillZone(z, rnd) {
   const L = LAND.layout, theme = THEMES[z.theme], M = PX;
   const solidAt = (x, y, r, tall = true) => z.colliders.push({ x, y, r, tall });
+  if (L.flat) { if (z.outpost) for (const [x, y, r, tall] of L.solid || []) solidAt(x * M, y * M, r * M, !!tall); return; } // nothing stands on moving sand
   solidAt(z.cx, z.cy - 8, 48);
   if (z.outpost) {
     const H = L.home, at = o => [z.cx + o[0] * M, z.cy + o[1] * M];
@@ -339,6 +369,8 @@ LAND.trailNear = (x, z) => sampleField(LAND.trail, LAND.n, x, z);
 // Ground photo close up, packed earth on the trails, bare rock on anything steep.
 // How much lighter (or darker) the ribbons are than the ground, per channel, and how many of them.
 const GROUND_BLOW = { kesh: [0.55, 0.52, 0.5, 1], glacius: [0.2, 0.26, 0.34, 1], pyra: [-0.5, -0.46, -0.4, 1] };
+// How far the ground has run (metres), and how far it runs in one picture: only Kesh moves (js/convoy.js).
+const ROLL_U = { at: { value: 0 }, v: { value: 0 } };
 function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   const g = groundPhoto(kind) || groundPhoto('rock'), rock = groundPhoto('rock'), mud = groundPhoto(kind === 'snow' ? 'snow' : 'mud');
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'snow' ? 0.8 : 0.96, metalness: 0, side: roof ? THREE.DoubleSide : THREE.FrontSide });
@@ -349,13 +381,13 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME };
+  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute vec2 blend; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal;');
-    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
+    s.vertexShader = 'attribute vec2 blend; uniform float uRoll, uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal; vWp.x += uRoll; vUv.x += uRoll / uM;');
+    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
-        vec3 ga = texture2D(map, vUv).rgb, gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7).rgb;
+        vec3 ga = texture2D(map, vUv).rgb; if (uRollV > 0.0) { vec2 sm = vec2(uRollV / uM * 0.36, 0.0); ga = (ga + texture2D(map, vUv + sm).rgb + texture2D(map, vUv - sm).rgb) / 3.0; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7).rgb;
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
         vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
@@ -363,7 +395,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
-          vec2 w = vec2(vWp.x * 0.93 + vWp.z * 0.37, vWp.z * 0.93 - vWp.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
+          vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.7, wq.y * 0.86) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
@@ -416,7 +448,7 @@ function buildTerrain(planet) {
   LAND.hgt = new Float32Array(V * V);
   for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
     const k = j * V + i, x = lo + i * S, z = lo + j * S, d = landD(x, z), wall = d > 0 ? wallAt(x, z) : 0;
-    let y = wall + hillAt(x, z), wet = 0;
+    let y = wall + hillBase(x, z), wet = 0;
     if (d < 1) { wet = waterDepthAt(x * PX, z * PX); if (wet > 0) y -= wet + 0.05; }
     if (d < 0) y += 0.05 * landNoise(x * 2.1, z * 2.1) * Math.min(1, -d); // the ground is never quite flat
     pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
@@ -481,10 +513,11 @@ TERRAIN_DEPTH.defines = { NO_HILL: '' };
 // Terrain height from the mesh's own grid (metres).
 function terrainY(x, z) {
   const V = LAND.V, u = clamp((x - LAND.lo) / LAND.S, 0, V - 1.001), v = clamp((z - LAND.lo) / LAND.S, 0, V - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * V + i, h = LAND.hgt;
-  return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + V] * (1 - a) + h[k + V + 1] * a) * b;
+  return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + V] * (1 - a) + h[k + V + 1] * a) * b + deckAt(x, z);
 }
 
 function buildMountains(planet, W) {
+  const wide = LAND.layout.flat ? 2.6 : 1; // on Kesh they stand far away, and still, as they do from a fast train
   const outside = THEMES[G.zones.find(z => !z.outpost).theme], rnd = seededRandom(planet.id.length * 131), white = planet.id === 'glacius';
   const mg = track(ridgedPeak(planet.id.length)), mpos = mg.attributes.position, mcol = new Float32Array(mpos.count * 3);
   const low = new THREE.Color(shadeHex(outside.ground, -0.45)).lerp(new THREE.Color('#5a544c'), 0.35), rockLow = new THREE.Color(shadeHex(outside.ground, -0.6)).lerp(new THREE.Color('#4a4038'), 0.6);
@@ -498,9 +531,9 @@ function buildMountains(planet, W) {
   const im = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 60);
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * TAU, s = 18 + rnd() * 26, north = Math.max(0, -Math.sin(a)) ** 3; // low in the north, where the landmark stands
-    const sx = s * (0.8 + rnd() * 0.6), sy = s * (0.55 + rnd() * 0.65) * (1 - 0.55 * north), r = W * 0.72 + Math.max(sx, s) + 14 + rnd() * 34;
-    dummy.position.set(W / 2 + Math.cos(a) * r, sy / 2 + 2, W / 2 + Math.sin(a) * r);
-    dummy.scale.set(sx, sy, s); dummy.rotation.set(0, rnd() * TAU, 0); dummy.updateMatrix();
+    const sx = s * (0.8 + rnd() * 0.6), sy = s * (0.55 + rnd() * 0.65) * (1 - 0.55 * north), r = (W * 0.72 + Math.max(sx, s) + 14 + rnd() * 34) * wide;
+    dummy.position.set(W / 2 + Math.cos(a) * r, wide > 1 ? sy * 0.6 : sy / 2 + 2, W / 2 + Math.sin(a) * r);
+    dummy.scale.set(sx * wide, sy * (wide > 1 ? 1.3 : 1), s * wide); dummy.rotation.set(0, rnd() * TAU, 0); dummy.updateMatrix();
     im.setMatrixAt(i, dummy.matrix);
   }
   im.frustumCulled = false; im.renderOrder = 1.5;
@@ -686,7 +719,7 @@ function filmClears(spots) {
 
 const GRASS_TILE = 40;
 function buildGrass() {
-  R.grass = null;
+  R.grass = null; if (LAND.layout.flat) return;
   if (!G.zones.some(z => GRASS_THEMES[z.theme] && !z.outpost)) return;
   const N = 384, lo = LAND.lo, S = (WORLD.width / PX - 2 * lo) / N, px = new Uint8Array(N * N * 4), hg = new Uint16Array(N * N), hy = new Float32Array(N * N), c = new THREE.Color(), t = new THREE.Color();
   const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), nb = G.zones.find(q => q.row * 2 + q.col === nextTo(i)); return GRASS_THEMES[z.outpost ? nb.theme : z.theme] || null; });
@@ -820,7 +853,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewPrismGate(); viewSkiff(R.dt || 0);
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewPrismGate(); viewSkiff(R.dt || 0); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water

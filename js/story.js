@@ -64,6 +64,7 @@ const SHIP_STORY = ['aria', 'I am ARIA, and my starship is broken. We are lookin
 // id: the name of the step. Saves and other files use it, never the number.
 // say: what to do now, in one short spoken line (js/guide.js). win: the words on the "you did it" card. Written for children of
 // seven to ten: short sentences, who and where by name, never two tasks at once. The jokes may stay, the task must be plain.
+const RATTLE = false; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
 const MAIN_QUEST = [
   // ----- Chapter 1: Haven -----
   { id: 'h_mira', chapter: 'Chapter 1 · The Fallen Star', type: 'talk', npc: 'mira', text: 'Talk to Elder Mira',
@@ -154,37 +155,47 @@ const MAIN_QUEST = [
       ['aria', 'The next key is on Kesh, the desert world.']],
     reward: { gold: 450, key: true, unlock: 'kesh' } },
   { id: 'to_kesh', type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
-    say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'],
-    done: [['aria', 'We are still in the past, {name}. They have sails and swords here, and a very big temple.']] },
+    say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'] },
 
-  // ----- Chapter 4: Kesh, the Sun Age -----
-  { id: 'k_zara', chapter: 'Chapter 4 · Temple of the Sun', type: 'talk', npc: 'zara', text: 'Talk to Zara in the bazaar',
-    say: ['aria', 'Find Zara in the bazaar, and talk to her.'],
-    start: [['aria', 'The third Star Key is inside the Sun Temple, but the door is locked. A trader called Zara knows how to open it.']],
-    done: [['zara', 'Nice ship. I would steal it, but it would bite. I am Zara, my dear. I sell things.'],
-      ['zara', 'You want to go into the Sun Temple? Three tall stones stand in the dunes. Light all three, and the door opens.'],
-      ['zara', 'Do that, and I will tell you a secret about Voss. For free. Well. Nearly free.']] },
-  { id: 'k_stones', type: 'activate', zone: 'dune_sea', what: 'sun obelisk', points: [[-270, -230], [260, -260], [240, 260]], crack: ['kesh', 1], text: 'Light the 3 tall sun stones in the dunes',
-    say: ['aria', 'Go to the Singing Dunes. Stand next to a tall stone, and press E. There are three.'], win: 'The temple door is open!',
-    done: [['aria', 'Look, the light is falling on the temple. The door is open!'],
-      ['aria', 'They built all this for a sun that crossed the sky once. At night. Going the wrong way.']] },
-  { id: 'k_temple', type: 'reach', zone: 'sun_temple', dx: -40, dy: -300, text: 'Go inside the Sun Temple',
-    say: ['aria', 'Go inside the Sun Temple. Follow the lights.'], win: 'You are inside the temple!',
-    done: [['aria', 'The sand is moving! It is a giant worm, {name}. It sleeps on the Star Key, because the key is warm.']] },
-  { id: 'k_wyrm', type: 'boss', boss: 'sand_wyrm', zone: 'sun_temple', dx: 200, dy: -260, text: 'Beat the Sand Wyrm and take the Star Key',
-    say: ['aria', 'Beat the Sand Wyrm! When it dives into the sand, keep running.'], win: 'You beat the Sand Wyrm!',
-    done: [['aria', 'The third Star Key! Only two more.'],
-      ['zara', 'Now my secret. Voss has a captain called Raxa. She hides east of here, and she knows where the fourth key is.'],
-      ['zara', 'She rents the den from me. Try not to break the furniture.']],
-    reward: { gold: 400, key: true, flag: 'zara_bounty' } },
-  { id: 'k_raxa', type: 'boss', boss: 'syndicate_captain', zone: 'syndicate_den', dx: 250, dy: -250, crack: ['kesh', 2], text: 'Beat Captain Raxa in her den',
-    say: ['aria', 'Go to the Syndicate Den, and beat Captain Raxa.'], win: 'You beat Captain Raxa!',
-    start: [['zara', 'Raxa never goes anywhere without her gunners. Good luck, hero.'],
-      ['raxa', 'I went back four thousand years to hide, and still somebody finds me!']],
-    done: [['voss', 'Raxa was useful. You are becoming... annoying.'],
-      ['voss', 'Shade is waiting for you on Nocturne. Nobody comes back from Nocturne.'],
-      ['aria', 'Raxa had a map. The fourth Star Key is on Nocturne, the dark world. Be careful, {name}.']],
-    reward: { gold: 500, unlock: 'nocturne' } },
+  // ----- Chapter 4: Kesh, the Sun Age. The road that never stops: js/convoy.js, js/raiders.js, js/longroad.js -----
+  { id: 'k_drop', chapter: 'Chapter 4 · The Long Road', type: 'own', zone: 'dune_sea', text: 'Jump onto the last wagon: press E',
+    say: ['aria', 'Wait for the green lamp, then jump. I have done the sums twice.'], win: 'You are on Kesh!' },
+  { id: 'k_run', type: 'own', zone: 'dune_sea', npc: 'zara', text: 'Run to the striped wagon. Push raiders off!',
+    say: ['zara', 'Come to the middle wagon, my dear! Striped roof. Mind the raiders.'], win: 'You met Zara!',
+    done: [['zara', 'Zara. I sell everything, and I have never once stopped to do it.'],
+      ['zara', 'We keep ahead of the night. Forty years now. There is a Wyrm in the night.'], ['zara', 'It eats anything that stands still. So nobody stands still. It is very good for business.'],
+      ['aria', 'Forty years without a night. Then nobody young here has ever seen a star.'], ['zara', 'A what, my dear?']] },
+  { id: 'k_buggy', type: 'own', zone: 'dune_sea', count: 4, text: 'Take a sail buggy. Chase off 4 rust carts.',
+    say: ['zara', 'Take a sail buggy. Push those rust carts off my road.'], win: 'You cleared the road!', reward: { gold: 250, weapon: 'shock_pistol' } },
+  { id: 'k_race', type: 'own', zone: 'dune_sea', text: 'Race Skid to the Needle',
+    say: ['zara', 'Race Skid to the Needle. Please win. It is my wagon.'], win: 'You raced Skid!' },
+  { id: 'k_chains', type: 'own', zone: 'dune_sea', count: 3, text: 'Break the 3 chains of Old Smoke',
+    say: ['zara', 'Old Smoke has hooked us! Break the three chains!'], win: 'The chains are off!' },
+  { id: 'k_boss', type: 'own', zone: 'dune_sea', crack: ['kesh', 2], text: 'Swing over. Beat Captain Raxa on her truck.',
+    say: ['aria', 'Use the hook. Swing over to Old Smoke. Captain Raxa is on the deck.'], win: 'You beat Captain Raxa!', reward: { gold: 500, unlock: 'nocturne' } },
+  { id: 'k_back', type: 'own', zone: 'dune_sea', text: 'Drive up the Wyrm\'s back. Pull out the key!',
+    say: ['aria', 'Drive up its tail and along its back. Pull the key out.'], win: 'The third Star Key!', reward: { gold: 400, key: 'kesh' } },
+  { id: 'k_still', type: 'own', zone: 'dune_sea', text: 'Go to the front wagon. Pull the big brake.',
+    say: ['zara', 'The big brake is at the front. Nobody has pulled it in forty years. You do it.'], win: 'You stopped the convoy!' },
+  { id: 'k_sky', type: 'own', text: 'Fly to Nocturne: press E at the ship',
+    say: ['aria', 'Next is Nocturne. Take us up when you are ready.'] },
+
+  // ----- Between the ages: the first time space breaks, and the toy box. Js/flat.js and js/rattle.js play these; they stand on no world. -----
+  ...(RATTLE ? [
+  { id: 'r_flat', chapter: 'Between the ages · The Toy Box', type: 'own', text: 'Run right. Jump the gaps. Find the door.',
+    say: ['aria', 'Run to the right. Jump the gaps. There is a door at the end.'] },
+  { id: 'r_wind', type: 'own', text: 'Wind up the tin knight: hold E',
+    say: ['aria', 'The tin knight has run down. Turn the key in his back.'], win: 'You wound Sir Tock!' },
+  { id: 'r_box', type: 'own', text: 'Drive into a striped tin. Then press Space.',
+    say: ['tock', 'Drive into a striped tin. Something pops out. Use it wisely.'], win: 'You opened the gate!' },
+  { id: 'r_cup1', type: 'own', text: 'Race 1: down the Shelf to the floor',
+    say: ['tock', 'Race one! Down the Shelf to the floor. Mind the edge. It is a long way down.'], win: 'You raced the Shelf!' },
+  { id: 'r_cup2', type: 'own', text: 'Race 2: across the Carpet Sea',
+    say: ['tock', 'Race two! Across the Carpet Sea. Watch for the train.'], win: 'You crossed the Carpet!' },
+  { id: 'r_cup3', type: 'own', text: 'Race 3: under the bed, before Lights Out',
+    say: ['tock', 'Last race! Under the Bed. It is dark, and it is nearly bedtime.'], win: 'The Bedtime Cup!' },
+  { id: 'r_star', type: 'own', text: 'Drive into the star that is not a sticker',
+    say: ['aria', 'Look up. One of those stars is not a sticker. Drive into it.'] }] : []),
   { id: 'to_nocturne', type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Nocturne!'],
     done: [['aria', 'My clock has stopped, {name}. Every clock here says five to midnight. The night never ends.']] },
@@ -313,7 +324,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
@@ -334,10 +345,6 @@ const SIDE_QUESTS = [
     offer: [['kiri', 'The black water drove the panthers and lizard people mad. Hunt 5 with me, cloud-walker.']],
     waiting: [['kiri', 'The hunt is not over. Panthers and lizardmen, anywhere on Verdant.']],
     finish: [['kiri', 'You hunt like one of us. Take this.'], ['kiri', 'It fell out of the sky when I was small. Good for cutting fruit.']] },
-  { id: 'zara_bounty', npc: 'zara', title: 'Bounty: Sand Raiders', types: ['sand_raider', 'syndicate_thug'], count: 4, planet: 'kesh', flag: 'zara_bounty', reward: { gold: 500, weapon: 'shock_pistol' },
-    offer: [['zara', 'Business proposal: the sand raiders keep robbing my caravans. Take down 4 raiders or thugs and I\'ll pay well.']],
-    waiting: [['zara', 'My caravans are still being robbed. Sand raiders and Syndicate thugs, please.']],
-    finish: [['zara', 'Pleasure doing business. Credits, and my favourite Shock Pistol.'], ['zara', 'Do not show it to the priests. They will start a religion.']] },
   { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 5, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
     offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
     waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],

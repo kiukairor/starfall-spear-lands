@@ -287,7 +287,7 @@ function updateSpawning(dt) {
   if (G.spawnT > 0) return;
   G.spawnT = 0.3;
   const p = G.player, here = zoneAt(p.x, p.y), boss = G.enemies.some(e => e.storyBoss);
-  if (G.prologue) return;
+  if (G.prologue || onRoad()) return; // who comes at the convoy is decided in js/raiders.js
   for (const q of G.packs) {
     const d = dist(p.x, p.y, q.x, q.y);
     if (q.members) {

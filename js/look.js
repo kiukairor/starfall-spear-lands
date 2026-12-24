@@ -35,7 +35,7 @@ const LOOKS = {
   kesh: {
     day: { top: '#1f6c9c', horizon: '#e6b48c', sun: '#ffcb92', power: 3.35, fill: 0.76 },
     night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
-    dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0064, 0.10], fogSun: 0.65, exp: 0.78,
+    dusk: '#ff5a2a', sunDir: [0.86, 0.2, -0.42], fog: [0.0044, 0.10], fogSun: 0.65, exp: 0.78, behind: 1,
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
@@ -156,7 +156,7 @@ const SKY_SHADER = {
   vertex: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragment: `
     uniform vec3 top, horizon, sunColor, sunDir;
-    uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit;
+    uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit, behind;
     uniform vec4 bodyA, bodyB;            // direction, angular radius
     uniform vec3 bodyA1, bodyA2, bodyB1, bodyB2, ringCol, ringN;
     uniform float ringAmt;
@@ -228,6 +228,10 @@ const SKY_SHADER = {
 
       float up = smoothstep(0.0, 0.16, h);
       float dark = max(night, moonlit);
+      if (behind > 0.0) { // Kesh: the convoy runs from the night, and it is always there, a blue wall behind you
+        float wall = smoothstep(0.10, 0.95, -dot(d, vec3(0.9, 0.0, -0.42)) - 0.18 + 0.10 * h) * behind * (1.0 - night);
+        col = mix(col, mix(vec3(0.085, 0.075, 0.20), vec3(0.018, 0.026, 0.085), smoothstep(0.0, 0.5, h)), wall); dark = max(dark, wall * wall * 0.9);
+      }
       if (dark > 0.02 && h > 0.0) {
         // Stars in cube cells, some of them twinkling, and a dusty band across the sky.
         vec3 sp = d * 130.0; vec3 id = floor(sp); vec3 f = fract(sp) - 0.5;
@@ -293,7 +297,7 @@ function buildSky() {
   R.skyUniforms = {
     top: col('#4a8ad8'), horizon: col('#bfe3ff'), sunColor: col('#fff2d8'), sunDir: v3(0.6, 0.4, -0.7),
     night: num(0), time: num(0), cover: num(0.5), uMask: num(0), sunSize: num(1), starAmt: num(1), bandAmt: num(1), auroraAmt: num(0),
-    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
+    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
     bodyA1: col('#fff'), bodyA2: col('#888'), bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
   };
   R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
@@ -319,7 +323,7 @@ function applyLook(planet) {
   if (L.body && L.body.ring) u.ringCol.value.set(L.body.ring);
   u.ringN.value.set(...((L.body && L.body.tilt) || [0.2, 0.95, 0.2])).normalize();
   u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
-  u.auroraAmt.value = L.aurora; u.meteorAmt.value = L.meteors; u.smokeAmt.value = L.smoke || 0; u.moonlit.value = L.moonlit ? 1 : 0;
+  u.auroraAmt.value = L.aurora; u.meteorAmt.value = L.meteors; u.smokeAmt.value = L.smoke || 0; u.moonlit.value = L.moonlit ? 1 : 0; u.behind.value = L.behind || 0;
   FOGU.a[1] = L.fog[1];
   R.renderer.toneMappingExposure = L.exp || 0.92;
   if (POST.comp) {
