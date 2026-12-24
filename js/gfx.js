@@ -332,7 +332,10 @@ function updateEnvironment(force = false) {
   ENV.t = now;
   lightSky(u); if (LIGHT.on && ENV.target) return; // LIGHT: its materials know the colours of the sky without a picture of it
   // The picture is copied into one that stays: a new one every time would make every material look up its program again.
-  const made = ENV.pmrem.fromScene(ENV.scene, 0.02), r = R.renderer;
+  // The library makes a background material for each of these pictures and throws it away, and its program with it: the first one is kept, so the program stays and nothing waits for a new one.
+  const off = THREE.Material.prototype.dispose, r = R.renderer; let made;
+  if (!ENV.back) THREE.Material.prototype.dispose = function () { if (this.name === 'PMREM.Background') ENV.back = this; else off.call(this); };
+  try { made = ENV.pmrem.fromScene(ENV.scene, 0.02); } finally { THREE.Material.prototype.dispose = off; }
   if (!ENV.target) {
     const t = made.texture;
     ENV.target = new THREE.WebGLRenderTarget(made.width, made.height, { type: t.type, format: t.format, encoding: t.encoding, minFilter: t.minFilter, magFilter: t.magFilter, generateMipmaps: false, depthBuffer: false });
