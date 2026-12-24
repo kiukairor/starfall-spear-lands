@@ -34,7 +34,7 @@ function buildMoon(g) {
   const pic = cityTexture('moon-skin', 1024, 512, (c, w, h) => { c.fillStyle = '#cfc6b2'; c.fillRect(0, 0, w, h); }); if (window.SF_ASSETS && SF_ASSETS.moon) { const im = new Image(); im.onload = () => { pic.image.getContext('2d').drawImage(im, 0, 0, 1024, 512); pic.needsUpdate = true; }; im.src = 'data:image/webp;base64,' + SF_ASSETS.moon; SF_ASSETS.moon = null; }
   const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.34, 1.22, 0.98), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
   V.cloth = clothOver(MOON_R * 1.04, '#17151d'); V.cloth.position.set(COVER.x, 0.62, COVER.z); g.add(V.cloth); V.key = makeStarKey(KEY_COLORS[3]); V.key.scale.setScalar(0.55); g.add(V.key);
-  const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), stone(), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
+  const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), blackStone('near', { color: '#e4dcc8' }), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
 }
 
 // ---------- The step ----------
@@ -167,6 +167,7 @@ function viewMoon(dt) {
   V.key.visible = !b.moonKey; if (V.key.visible) { V.key.position.set(COVER.x, c.position.y + MOON_R + 0.12, COVER.z); V.key.rotation.set(0.35, t * 0.2, 0.2); }
   // The ink: all of it, or what the film has left of it, or half of it at night afterwards.
   const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0 : 1; lookFx.scratch = F ? 1 - 0.6 * MN.day : 1; if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) inkLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); } // after the first morning the ink never comes back, not even at night
+  viewBlackStone(); // js/blackstone.js
   if (m.visible) inkLight(m.position.x, m.position.z, F ? Math.max(9 * (1 - F.up * 4), m.scale.x * MOON_R * 2.6 + 0.6) : MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z)); if (m.visible) lookFx.lights[lookFx.lights.length - 1].first = true; // the one thing in this world that shines keeps its colour all the way up
 }
 function moonHands(model, at, h, k = 1) { // both palms under it

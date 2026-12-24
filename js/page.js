@@ -107,7 +107,8 @@ function pageWords(on) { // three plain sentences under the picture
       #page-choice button { position: relative; background: none; border: 0; width: min(27vw, 380px); padding: 10px 8px 16px; color: inherit; font-family: inherit; font-weight: 500; font-size: clamp(18px, 1.95vw, 30px); line-height: 1.2; letter-spacing: 0.01em; text-shadow: 0 1px 10px #000, 0 0 3px #000; cursor: pointer; opacity: 0.86; touch-action: none; }
       #page-choice button.want { opacity: 1; color: #fff6e2; } #page-choice.has button:not(.want) { opacity: 0.4; } #page-choice button { transition: opacity 0.4s, color 0.4s; }
       #page-choice svg { display: block; width: clamp(56px, 6vw, 92px); height: clamp(51px, 5.5vw, 84px); margin: 0 auto 8px; fill: none; stroke: #e6dfd0; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 5px #000); } #page-choice .lamp { stroke: #ffc27a; }
-      #page-choice kbd { display: block; margin: 8px 0 0; font-family: inherit; font-weight: 600; font-size: clamp(14px, 1.25vw, 19px); line-height: 1; color: #c39b57; background: none; border: 0; padding: 0; }
+      #page-choice kbd { display: block; margin: 8px 0 0; font-family: inherit; font-weight: 600; font-size: clamp(16px, 1.5vw, 23px); line-height: 1; color: #d2aa66; background: none; border: 0; padding: 0; }
+      #page-choice kbd { transition: font-size 0.8s, color 0.8s; } #page-choice.slow kbd { font-size: clamp(20px, 2vw, 31px); color: #ffd592; animation: page-slow 2.6s ease-in-out infinite; } @keyframes page-slow { 50% { opacity: 0.55; } }
       #page-choice button::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; background: #b08a4a; transform: scaleX(var(--h, 0)); transform-origin: 0 50%; }`;
     document.head.appendChild(css);
     for (const [id, , , , text, art] of PAGE_PLACES) {
@@ -198,11 +199,12 @@ function pageChoice(done) {
     if (el) { el.classList.add('gone'); el.classList.remove('on'); setTimeout(() => { if (!PAGE.film) el.classList.add('hidden'); }, 800); } saveGame(); done();
   };
   C.lamp = at(0.34, 0.44, 1.46, new V3());
-  R.heroPose = pose; if (el) { el.classList.remove('hidden', 'gone', 'on', 'has'); }
+  R.heroPose = pose; if (el) { el.classList.remove('hidden', 'gone', 'on', 'has', 'slow'); }
   const shot = { dur: 1e9, fov: 45, tick: (t, dt) => {
       C.t += dt; const down = PAGE_PLACES.find(([, a, b], i) => held(a, b, String(i + 1))); if (!down) C.free = true; // whatever was down when the book came does not count
       if (C.t > 1.7 && el) el.classList.add('on');
       const want = C.pick || (C.t < 2.2 ? '' : C.press || (C.free && down ? down[0] : '')); if (!C.pick) { if (want && want === C.want) C.hold += dt; else { C.hold = 0; C.want = want; } }
+      if (C.t > 2.2 && !C.pick) { if (C.had && !want) C.slow = true; C.had = want; C.idle = want ? 0 : (C.idle || 0) + dt; if (C.idle > 20) C.slow = true; if (C.slow && el) el.classList.add('slow'); } // whoever waits long, or lets go too early, sees "hold" and the three keys large; none of the three is pushed
       const part = want ? clamp(C.hold / pageHoldFor(want), 0, 1) : 0; if (want === 'tear' && !C.pick) { const n = Math.floor(part * 11); if (n > (C.ticks || 0)) paperTick(part); C.ticks = n; } else C.ticks = 0;
       if (el) { el.classList.toggle('has', !!want); for (const b of el.children) { const on = b.dataset && b.dataset.pick === want; b.classList.toggle('want', !!on); b.style.setProperty('--h', on ? part : 0); } }
       if (!C.pick && part >= 1) { C.pick = want; if (el) { el.classList.add('gone'); } if (want === 'tear') tearSound(); }

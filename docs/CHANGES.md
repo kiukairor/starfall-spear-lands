@@ -14,6 +14,8 @@
 - **The Star Keys are cut glass** with a light caught inside; no two are the same.
 - **By the lake stands somebody who waited a very long time.** Go near, slowly.
 - All lines of Glacius and of the last hour are spoken.
+- **Hints name the keys of your own keyboard**, now in Safari and Firefox too. Where the story waits for a key to be held, the hint grows when
+  nobody presses for a while.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
   weapon, credit, key and friend.
 
