@@ -3,7 +3,7 @@
 // What is drawn for the first time has to be made by the graphics card: a program for every kind of surface, 100 to 400 ms each on some machines, dozens for a world. Drawn all at once that was a stop
 // of 6 to 14 seconds. Here the game goes on drawing behind the cover, but through one gate: in every picture only so much that is new may pass as fits into a tenth of a second, the rest waits for the
 // next one. So everything is made with the right lights, fog and shadows, by the game's own drawing, without any list of things. When a picture has nothing new left, the cover opens.
-//   readyBegin(name, { cover, done, most })   from the next picture on; done() once, when all is there or after `most` seconds
+//   readyBegin(name, { cover, last, done, most })   from the next picture on; last() when all is made, still behind the cover; done() once, when all is there or after `most` seconds
 //   READY.on, READY.share (0 to 1, for the bar)
 // The gate stays for a while after the cover has opened: a model that arrives late then comes a few pictures later instead of stopping them all.
 const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), run: 0, hold: false, building: false, arrived: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: !!navigator.webdriver && !window.__ready };
@@ -12,7 +12,7 @@ const READY_MODELS = 5000, READY_MS = 90, READY_KEY = 'starfall.ready'; // so ma
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
   readyGate(); let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
-  Object.assign(Y, { on: true, open: false, name, done: o.done || null, cover: o.cover || (() => {}), made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
+  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
 }
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
@@ -33,6 +33,7 @@ function readyAfter() {
   Y.pics++; if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
   if (Y.quiet < 3 && !late && !(Y.arrived && t - Y.arrived > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
   if (Y.hold && !Y.arrived) { Y.arrived = t; Y.quiet = 0; const L = Y.then; Y.then = []; for (const f of L) f(); return; } // the world is there: the film of the arrival sets its first picture, what belongs to it is made too, a second at most
+  if (Y.last) { const f = Y.last; Y.last = null; f(); Y.quiet = 0; return; }
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
   const f = Y.done; Y.done = null; if (f) f();
 }
@@ -72,6 +73,8 @@ function readyThen(f) { if (READY.hold && !READY.arrived) READY.then.push(f); el
 // The name and the menu stand in the page itself and can be read before the game has loaded; index.html keeps a click that comes too early (EARLY). Behind them the world is made ready.
 function readyTitle() {
   const bar = $('opening'), end = () => { document.body.classList.remove('opening'); };
-  $('landing').classList.remove('on'); document.body.classList.add('opening'); readyBegin('title', { most: 25, cover: k => { if (bar) bar.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: end });
+  $('landing').classList.remove('on'); document.body.classList.add('opening'); readyBegin('title', { most: 25, last: readyPaint, cover: k => { if (bar) bar.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: end });
 }
+// The painted last pass of Verdant, Nocturne and the films is the dearest program of all (a second and more): it is made here, behind the title, and not in the cloud of a landing. Onto the screen itself, for a picture of its own it would be another program.
+function readyPaint() { if (LIGHT.on || !POST.comp || !POST.w) return; drawPass(POST.comp, null); R.renderer.getContext().getError(); }
 function readyEarly() { const id = window.EARLY; window.EARLY = null; if (id && $(id) && !$(id).classList.contains('hidden')) { $(id).classList.remove('chosen'); $(id).click(); } }
