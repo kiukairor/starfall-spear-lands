@@ -96,8 +96,12 @@ const BENCHED = { k: 0 }; // 0 stands, 1 sits
 function heroSits(l) {
   const m = R.hero, p = G.player, on = !!(G.dialogue && NPC_BY_ID.voss.when() && G.dialogue.lines.some(q => q[0] === 'voss') && !G.kart && Math.hypot(p.x / PX - earthPlaces().bench.x, p.y / PX - earthPlaces().bench.z) < 5), was = BENCHED.k; BENCHED.k = clamp(BENCHED.k + (on ? l : -l) / 0.7, 0, 1); if (!BENCHED.k || !m || !m.visible) return;
   const q = benchSeat(-1, 0.02), f = benchSeat(-1, 0.75); if (on && !was) { BENCHED.x = p.x / PX; BENCHED.z = p.y / PX; } const e = easeIO(BENCHED.k); p.vx = p.vy = 0; if (on) { p.x = mix(BENCHED.x, f.x, e) * PX; p.y = mix(BENCHED.z, f.z, e) * PX; } p.angle = lerpAngle(p.angle, Math.PI / 2 - q.a, Math.min(1, l * 6));
-  m.position.set(mix(p.x / PX, q.x, e), SIT_UP * e, mix(p.y / PX, q.z, e)); m.rotation.y = lerpAngle(m.rotation.y, q.a, e); if (BENCHED.k > 0.45) sitDown(m, G.time + TALKCLOCK.x);
+  m.position.set(mix(p.x / PX, q.x, e), SIT_UP * e, mix(p.y / PX, q.z, e)); m.rotation.y = lerpAngle(m.rotation.y, q.a, e); if (BENCHED.k > 0.45) sitDown(m, G.time + TALKCLOCK.x); if (typeof BOW !== 'undefined' && BOW.arm) BOW.arm.visible = BENCHED.k < 0.3; // nobody sits down with a sword on the back
 }
+// Two on a bench: the first words, and whenever somebody else than Voss speaks, one sees both of them and the rain; his face for the rest.
+{ const spot = talkSpot; talkSpot = function (model) {
+  const d = G.dialogue, l = d && d.lines && d.lines[d.i]; if (!BENCHED.k || !l || model.userData.named !== 'voss' || d.i && l[0] === 'voss') return spot(model); const b = benchSeat(0), c = benchSeat(-0.9, 3.5), y = hillAt(b.x, b.z);
+  if (camRay(b.x, y + 1.2, b.z, (c.x - b.x) / 3.52, 0, (c.z - b.z) / 3.52, 3.6) < 3.4) return spot(model); return { pos: TALK.a.set(c.x, y + 1.25, c.z), look: { x: b.x, y: y + 0.72, z: b.z } }; }; }
 const SIT_UP = 0.06; // the pose is made for a lower seat
 // The two who sit: on a bench by the river, and on a kitchen chair in front of a door that is not there any more.
 function seatFor(id, q) {
