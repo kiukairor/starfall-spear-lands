@@ -292,7 +292,7 @@ function fillZone(z, rnd) {
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
   keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
-  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M]); // the grove of the Queen: nothing stands there but her
+  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M], [102 * M, 111.5 * M, 7 * M], [90.4 * M, 101.6 * M, 5 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
   const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
@@ -321,7 +321,7 @@ function fillZone(z, rnd) {
 
   const kinds = Object.keys(theme.decor).filter(k => !DECOR_DEFS[k].hazard && k !== 'grass');
   const pickKind = list => { let roll = rnd() * list.reduce((s, k) => s + theme.decor[k], 0); for (const k of list) { roll -= theme.decor[k]; if (roll <= 0) return k; } return list[0]; };
-  const put = (x, y, kind, size, h = 0) => z.decorItems.push({ x, y, kind, size, h, rot: rnd() * TAU, color: FLOWER_COLORS[Math.floor(rnd() * FLOWER_COLORS.length)] });
+  const put = (x, y, kind, size, h = 0) => z.decorItems.push({ x, y, kind, size, h, rot: rnd() * TAU, color: (z.planet === 'verdant' ? FLOWERS_WET : FLOWER_COLORS)[Math.floor(rnd() * FLOWER_COLORS.length)] });
 
   // On the walkable land: big things stand against the walls or well clear of them, so no gap ever traps you.
   if (kinds.length) for (let n = 0, made = 0; n < 1500 && made < (z.outpost ? 34 : 74); n++) {

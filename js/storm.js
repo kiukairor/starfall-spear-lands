@@ -5,13 +5,13 @@
 const STORM = { t: 0, next: 9, bolt: 0, seq: null, k: -1, giants: [], beams: null, mats: null };
 const STORM_LOOK = {
   dark: { top: '#0a1417', horizon: '#26332f', sun: '#b9cbbd', power: 1.75, fill: 0.5, ntop: '#02080a', nhor: '#101c1a', nsun: '#86aab4', npower: 1.0, nfill: 0.42, dusk: '#a89a78', sunY: 0.3, fog: [0.0150, 0.15], fogSun: 0.8, exp: 0.9, shade: [0.6, 0.62], sat: 0.86, con: 1.08 },
-  day: { top: '#1b5f7c', horizon: '#c9d4c4', sun: '#ffe6b8', power: 3.0, fill: 1.0, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#ffb04a', sunY: 0.44, fog: [0.0085, 0.18], fogSun: 0.75, exp: 0.94, shade: [0.26, 0.36], sat: 0.92, con: 1.02 },
+  day: { top: '#27485a', horizon: '#c4a877', sun: '#ffc078', power: 4.2, fill: 0.95, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#ffb04a', sunY: 0.27, fog: [0.0085, 0.18], fogSun: 0.95, exp: 1.02, shade: [0.30, 0.40], sat: 1.0, con: 1.05 },
 };
 const stormA = new THREE.Color(), stormB = new THREE.Color();
 function stormLight(k) {
   if (Math.abs(k - STORM.k) < 0.004) return; STORM.k = k; const L = LOOKS.verdant, a = STORM_LOOK.dark, b = STORM_LOOK.day, c = n => '#' + stormA.set(a[n]).lerp(stormB.set(b[n]), k).getHexString(), v = n => mix(a[n], b[n], k), w = n => a[n].map((q, i) => mix(q, b[n][i], k));
   Object.assign(L.day, { top: c('top'), horizon: c('horizon'), sun: c('sun'), power: v('power'), fill: v('fill') }); Object.assign(L.night, { top: c('ntop'), horizon: c('nhor'), sun: c('nsun'), power: v('npower'), fill: v('nfill') });
-  L.dusk = c('dusk'); L.sunDir[1] = v('sunY'); L.fog = w('fog'); L.fogSun = v('fogSun'); L.exp = v('exp'); L.shade = w('shade'); L.grade.sat = v('sat'); L.grade.con = v('con'); if (G.planet && G.planet.id === 'verdant' && POST.comp) applyLook(G.planet);
+  L.dusk = c('dusk'); L.sunDir[0] = mix(0.34, 0.60, k); L.sunDir[2] = mix(-0.8, 0.69, k); L.sunDir[1] = v('sunY'); /* the morning comes up behind the Queen */ L.fog = w('fog'); L.fogSun = v('fogSun'); L.exp = v('exp'); L.shade = w('shade'); L.grade.sat = v('sat'); L.grade.con = v('con'); if (G.planet && G.planet.id === 'verdant' && POST.comp) applyLook(G.planet);
 }
 function stormBolt(k = 1) { if (STORM.seq) return; STORM.seq = { t: 0, k }; const far = (1 - k) * 2.4 + 0.25; if (!green11('thunder', 0.35 + 0.6 * k, rand(-0.6, 0.6), far * 330)) gfS(() => { hiss(0.5 + k * 0.4, 0.34 * k, 'lowpass', 2600, 300, far, rand(-0.6, 0.6), 0.7); hiss(4.2, 0.30 + 0.2 * k, 'lowpass', 220, 48, far + 0.08, rand(-0.4, 0.4), 0.9); hiss(3.0, 0.16, 'lowpass', 120, 40, far + 1.4, rand(-0.5, 0.5), 1.1); }); }
 const FLASHES_KEY = 'starfall_flashes', FLASHES = { on: localStorage.getItem(FLASHES_KEY) !== '0' }; // pause menu: soft / off
@@ -31,6 +31,7 @@ function giantTrunk(seed) {
   for (let j = 0; j <= H; j++) { const v = j / H, y = 16 * Math.pow(v, 1.9), foot = Math.exp(-y * 1.25), up = mix(1, 0.7, smooth01(v)) + Math.max(0, v - 0.86) * 2.4;
     for (let i = 0; i <= N; i++) { const a = i / N * TAU, b = a + y * 0.05 * twist; let f = 0; for (const q of folds) { const d = angleDiff(b, q.a) / (q.w * (1 + 0.5 * v)); f = Math.max(f, Math.exp(-d * d) * q.l); } const r = up * (1 + 0.07 * Math.sin(b * 7 + seed + y * 0.6) + 0.035 * Math.sin(b * 17 + y * 1.3)) + f * (0.13 * (1 - 0.6 * v) + 1.75 * foot), s = 0.30 + 0.70 * clamp((r / up - 0.92) / 0.32, 0, 1), m = clamp((Math.cos(a - moss) * 0.6 + Math.sin(b * 5 + y * 1.9) * 0.35 + foot * 1.1 - 0.12) * 1.6, 0, 0.85); pos.push(Math.cos(a) * r, y - 0.35, Math.sin(a) * r); for (let c = 0; c < 3; c++) col.push(s * mix(wood[c], green[c], m)); uv.push(i / N * 7, y * 0.62); } }
   for (let j = 0; j < H; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  { const P = [], C = [], a0 = rnd() * TAU, base = pos.length / 3; for (let i = 0; i < 4; i++) woodShelf(P, C, 1.3 + i * 0.85 + rnd() * 0.4, a0 + i * 0.42 + rnd() * 0.3, 0.98, 0.52 - i * 0.06 + rnd() * 0.12, 0.09, seed + i * 3, [[0.72, 0.72, 0.70], [1.25, 1.28, 1.25], [1.75, 1.78, 1.70]]); for (let i = 0; i < P.length / 3; i++) { uv.push(P[i * 3] * 0.6, P[i * 3 + 2] * 0.6); idx.push(base + i); } for (const v of P) pos.push(v); for (const v of C) col.push(v); } // shelves of fungus, as wide as a table
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return track(g);
 }
 // Its crown, seen from far below: dark clouds of leaves with ragged lower edges, and a few ropes of root hanging out of them.

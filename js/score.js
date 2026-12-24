@@ -77,12 +77,15 @@ function blendLoop(d, sr, a, b, q) {
 // ---------- The hall ----------
 
 // A long, dark reverb made from noise: a short gap, a few early walls, then a tail whose treble dies first.
-const HALLS = { cathedral: [6.2, 0.95] }, SECOND = { menah2: 1, womenah2: 1, chant2: 1 };
+const HALLS = { cathedral: [6.2, 0.95] };
 const scoreSmall = () => typeof LIGHT !== 'undefined' && !!LIGHT.small || GFX.quality === 'light'; // an old laptop with two slow cores
 const scoreCap = (high, mid) => (GFX.quality === 'light' ? 18 : GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? high : mid); // how many voices at once
+// A hall costs the processor time for every second of its length, so the tail ends where it has fallen by 48 dB: a third less work, and the decay itself
+// is what it was. (Measured: feeding a hall in mono makes it dearer, not cheaper.)
+let HALL_CUT = 0.69;
 function hallImpulse(ctx, secs, dark = 1) { const w = hallWork(ctx, secs, dark); for (;;) { const s = w.next(); if (s.done) return s.value; } }
 function* hallWork(ctx, secs, dark = 1) { // in small steps, so that a large hall can be built between frames. dark: below 1 the treble dies later
-  const sr = ctx.sampleRate, n = Math.floor(sr * secs), ir = ctx.createBuffer(2, n, sr);
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs * HALL_CUT), ir = ctx.createBuffer(2, n, sr);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch), gap = Math.floor(sr * (0.021 + ch * 0.004)); let lp = 0, k = 0, env = 0;
     for (let i = gap; i < n; i++) {
@@ -123,13 +126,13 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     const twin = l[best + 1] && Math.abs(l[best + 1].root - l[best].root) < 0.45; return l[twin && turn % 2 ? best + 1 : best];
   }
   // One note. to: [dry, wet] inputs. v2: its loudness at the end, for a note that grows or fades.
-  function note(name, n, t, dur, v, v2, to, keep, fill, dyn, twin) {
+  function note(name, n, t, dur, v, v2, to, keep, room = 0, dyn = false) {
     const inst = SCORE.bank[name], I = PLAYERS[name]; if (!inst || !inst.notes.length || E.muted) return;
     const now = ctx.currentTime, unpitched = inst.notes[0].root === 60 && inst.notes.length < 3 && n === 60, s = nearest(inst, n, E.count++), rate = unpitched ? 1 : Math.pow(2, (n - s.root) / 12);
     let at = t - I[5], skip = 0, atk = I[1];
     if (at < now + 0.004) { const late = now + 0.004 - at; if (!inst.loop && late > 0.09) return; if (inst.loop && late > dur - 0.15) return; at += late; if (inst.loop) { dur -= late; atk = Math.max(atk, 0.12); } else skip = late * rate; }
     const len = inst.loop ? dur : (s.buf.duration - s.start) / rate, end = at + (inst.loop ? dur + I[2] : Math.min(len, Math.max(dur + I[2], 0.12)));
-    E.ends = E.ends.filter(x => x > at); if (E.ends.length >= E.cap - (fill ? 8 : SECOND[name] ? 6 : twin ? 3 : 0)) { E.dropped++; return; } // the runs in the background give way first, then the second choir, then who only doubles the tune
+    E.ends = E.ends.filter(x => x > at); if (E.ends.length >= E.cap - room) { E.dropped++; if (E.lost) { const k = ({ 8: 'run ', 6: 'second choir ', 3: 'doubling ', '-8': 'TUNE OR BASS ' }[room] || 'other ') + name; E.lost[k] = (E.lost[k] || 0) + 1; } return; } // room: see seatRank in js/scorebook.js
     E.ends.push(end); E.peak = Math.max(E.peak, E.ends.length);
     const src = ctx.createBufferSource(), g = ctx.createGain(), p = g.gain, k = I[0] * s.gain;
     src.buffer = s.buf; src.playbackRate.value = rate;
@@ -169,7 +172,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     for (let j = 0; j < i; j++) { const e = L.ev[j]; if (e.b + e.d > inside + 1 && SCORE.bank[P.piece.parts[e.p].i] && SCORE.bank[P.piece.parts[e.p].i].loop) L.held = (L.held || []).concat(e); } // chords already lying there
     if (L.held) { for (const e of L.held) play(P, e, b, e.d - (inside - e.b)); L.held = null; }
   }
-  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, P.piece.parts[e.p].fill, P.piece.dyn, P.piece.parts[e.p].twin); }
+  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, e.r, P.piece.dyn); }
 
   E.nextBeat = (P, every = 1, margin = 0.07) => timeOf(P, Math.ceil(beatAt(P, ctx.currentTime + margin) / every) * every);
   E.setLevel = (P, lv, every = 1) => {
@@ -182,7 +185,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
   };
   // Stop a piece: soon (cut) or gently. What has been played keeps ringing in the hall.
   E.stop = (P, dur = 1.6, at = ctx.currentTime) => {
-    if (P.dead) return; fade(P.main, 0, at, dur); P.dead = Math.max(at, ctx.currentTime) + dur + 0.05; for (const s of P.srcs) if (s.end > P.dead) try { s.src.stop(P.dead); } catch (e) { /* not started */ } P.srcs = [];
+    if (P.dead) return; fade(P.main, 0, at, dur); P.dead = Math.max(at, ctx.currentTime) + dur + 0.05; for (const s of P.srcs) if (s.end > P.dead) { try { s.src.stop(P.dead); } catch (e) { /* not started */ } const k = E.ends.indexOf(s.end); if (k >= 0) E.ends[k] = P.dead; } P.srcs = []; // the seats are free again
   };
   // Into the first beat of something new: only a cymbal and a roll, no chord, because the old piece is still speaking.
   E.lift = (at, tonic, secs) => { const cy = SCORE.bank.cymswell && SCORE.bank.cymswell.notes[0], now = ctx.currentTime + 0.03; secs = Math.min(secs, at - now); if (secs < 0.4) return; if (cy) { const p = cy.peak || 4, s = Math.min(secs, p), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = cy.buf; g.gain.setValueAtTime(0, at - s); g.gain.linearRampToValueAtTime(PLAYERS.cymswell[0] * cy.gain, at - s + Math.min(0.3, s / 2)); src.connect(g); g.connect(direct('cymswell')); src.start(at - s, cy.start + p - s); } note('timproll', 48 + (tonic - 48) % 12, at - secs, secs, 0.05, 0.7, [direct('timproll')]); };
@@ -220,7 +223,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     if (cut) for (const P of E.playing) E.stop(P, 0.12, top);
     return secs;
   };
-  E.hit = (tonic, after = 0, v = 1) => { const t = ctx.currentTime + 0.05 + after; for (const [i, n, d, k] of [['bassdrumbig', 60, 3, 1], ['gong', 60, 5, 0.5], ['timpani', 50, 2, 0.9], ['trombonestac', 50, 0.8, 0.9], ['trombonestac', 45, 0.8, 0.8], ['tubastac', 38, 0.8, 0.9], ['pedal', 38, 1.1, 0.6], ['organ', 50, 0.7, 0.4], ['bassspic', 38, 0.8, 0.9]]) note(i, n === 60 ? 60 : n + tonic - 62, t, d, k * v, k * v, [direct(i)]); };
+  E.hit = (tonic, after = 0, v = 1) => { const t = ctx.currentTime + 0.05 + after; for (const [i, n, d, k] of [['bassdrumbig', 60, 3, 1], ['gong', 60, 5, 0.5], ['timpani', 50, 2, 0.9], ['trombonestac', 50, 0.8, 0.9], ['trombonestac', 45, 0.8, 0.8], ['tubastac', 38, 0.8, 0.9], ['pedal', 38, 1.1, 0.6], ['organ', 50, 0.7, 0.4], ['bassspic', 38, 0.8, 0.9]]) note(i, n === 60 ? 60 : n + tonic - 62, t, d, k * v, k * v, [direct(i)], undefined, -16); }; // a blow always finds its place
   E.quiet = (dur = 0.35) => { for (const P of E.playing) E.stop(P, dur); if (E.clockOn) E.clock(0); };
   E.beatAt = beatAt; return E;
 }
