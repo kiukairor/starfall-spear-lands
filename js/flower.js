@@ -22,7 +22,7 @@ Object.assign(GREEN_SAYS, {
   V09: ['aria', 'Five guardians, no weapon, and a storm. I have had better briefings.'],
   V46: ['nalu', 'The vine has gone back into the ground. It thinks well of you.'],
   V47: ['aria', 'The flower is letting go. I was beginning to think it would keep me.'],
-  V49: ['aria', 'We were not kind here, last time. I would like to do it again, properly.'],
+  V49: ['aria', 'We were not kind here, last time. I would like to do it again, properly.', () => !chapterHas('v_queen')],
 });
 
 // ---------- The petals ----------
