@@ -47,12 +47,14 @@ const STORY_INTRO = [
   'Last night, his robots attacked Haven. Haven is your home.',
 ];
 
+const RATTLE = true; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
 // What each chapter is about, shown in the journal (J) once the chapter has started.
 const CHAPTER_STORIES = [
   ['mira', 'Robots attacked Haven, your home. They are digging for something in the old ruins. Find out what it is.'],
   ['aria', 'We are looking for five Star Keys, and we must find them before Admiral Voss does. The first one is here on Glacius.'],
   ['aria', 'We have one Star Key. The second one is here on Verdant. The forest is losing its colours, and something is eating them. Five guardians can bring them back.'],
   ['aria', 'We came to Kesh for the third Star Key. Here even the market has wheels, and it never stops. Raiders want it, and something very big is following us.'],
+  ...(RATTLE ? [['aria', 'Space broke for a moment, and now we are as small as toys. Win the cup of the toy box, and we can fly on.']] : []), // one line for every chapter, in the same order
   ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. Somebody has stolen the moon, and it never gets morning. We are finding out who.'],
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
@@ -68,7 +70,6 @@ const SHIP_STORY = ['aria', 'I am ARIA, and my starship is broken. We are lookin
 // id: the name of the step. Saves and other files use it, never the number.
 // say: what to do now, in one short spoken line (js/guide.js). win: the words on the "you did it" card. Written for children of
 // seven to ten: short sentences, who and where by name, never two tasks at once. The jokes may stay, the task must be plain.
-const RATTLE = true; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
 const MAIN_QUEST = [
   // ----- Chapter 1: Haven -----
   { id: 'h_mira', chapter: 'Chapter 1 · The Fallen Star', type: 'talk', npc: 'mira', text: 'Talk to Elder Mira',
