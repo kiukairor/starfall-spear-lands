@@ -45,7 +45,7 @@ const BOARD_PAGES = [
   ['PLEASE STAND CLEAR', 'OF THE PAST.', '', 'IT IS NOT', 'A TOY.'],
 ];
 function boardWrite(lines) {
-  const B = R.city.board; if (!B) return;
+  const B = R.city && R.city.board; if (!B) return; // the board may be a world behind you when it wants to turn
   const a = B.geometry.attributes.flap, t = SC_TIME.value;
   for (let r = 0; r < BOARD.rows; r++) for (let c = 0; c < BOARD.cols; c++) { const i = r * BOARD.cols + c, s = (lines[r] || '').padEnd(BOARD.cols), k = Math.max(0, FLAPS.indexOf(s[c])); a.setXYZ(i, a.getY(i), k, t + c * 0.028 + r * 0.16 + Math.random() * 0.12); }
   a.needsUpdate = true;

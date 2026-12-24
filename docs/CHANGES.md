@@ -1,0 +1,172 @@
+# What is new, version by version
+
+## New in v0.19
+
+- **Verdant is another game now, and it is dark.** The forest has not seen the sun since the pumps came. Rain, old trees as wide as houses,
+  and black ink that eats the colour out of everything it touches. You land in a flower, and Chief Nalu ties your hands: **no blade is drawn here**.
+  Five guardians decide whether they walk with you. You do not beat them: keep still until the panther has made up its mind, answer the drums,
+  stand quiet among the bees, find the ones who only seem to be mushrooms, climb the back of the oldest of all and pull the thorns out of it.
+- **They walk behind you**, and the ink draws back from them. What they bring, they bring to somebody who cannot get up any more.
+- **One real fight in the whole chapter**, against the Blight, with the ground itself at stake: every blow gives a piece of it back.
+- **Nocturne is another game now.** A castle where it has been midnight for nine hundred years. You carry a lantern, and only where its light falls
+  is there colour; everything else is scratched into black. Learn what the light can do, find out who is missing and why, and go to a ball.
+- **The first music written as one piece for one story**: an orchestra and a choir that know what happens, wait for it, and know when to be silent.
+- **All lines of both worlds are spoken**, and older worlds got lines that tie the story together from the first morning on.
+- **A quieter screen.** No comic words, no pillars of light, no numbers flying about (they can be switched on). A new title, new lettering, one thing
+  at a time. What you may do is shown by the thing itself: a glint, a lamp, footprints.
+- **"Light", a fourth level of graphics** for weak computers. The game finds the right level by itself.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old chapters on Verdant or Nocturne gets the new ones,
+  and keeps every weapon, credit, key and friend.
+
+## New in v0.18
+
+- **Kesh is another game now: the Long Road.** Everything there drives, even the market. You jump out of the ship onto the last of five
+  sail wagons, and from then on the desert runs away under you and never stops. Raiders come alongside in rust carts, climb aboard and
+  want the jars. You do not beat them down: you **throw them over the rail**. They stand up in the dust and shake a fist.
+- **The sail buggy.** Take one from its wooden arm (E), lean forward to pull ahead of the wagons and back to fall behind, and hold Shift to
+  **slide into a rust cart**. Three clay pots to throw. If it breaks, the net behind the last wagon catches you.
+- **A race with Skid, three chains, and Captain Raxa at full speed** on the deck of her truck, which swings under your feet. Losing the race
+  does not stop the story.
+- **The back of the Wyrm.** The third Star Key is stuck in the biggest animal of all, and you drive up its tail to pull it out.
+- **The big brake.** Nobody has pulled it in forty years. After that Kesh sees its first night. Later the convoy rolls again whenever you
+  like, with races, raids, and a well to dive in.
+- **Rattle, the toy box.** On the way to Nocturne space tears like paper, for a minute you are a cut-out in a paper world, and then you are
+  as big as a toy on a shelf in a child's room at bedtime. Wind up the tin knight and drive the **Bedtime Cup**: down the shelf, across the
+  carpet, under the bed. **Drive into a striped tin** and something useful pops out; **Space** uses it. Losing does not stop the story.
+  Rattle stays on the star map, with duels against single toys.
+- **Driving that feels like driving**, on every world: speed builds up, a slide really slides, engines sing with the speed, jumps land with
+  a thump, and nothing makes a hit noise any more when you touch a wall.
+- **Somebody new comes aboard**: the raiders' cook, twice as wide as the others, with a pan.
+- **Your friends keep up**: Zapachou rides in the basket of the buggy, Dracofour burns a line along the convoy.
+- **Enemies no longer circle you for ever.** If you only stand there, one of them comes in after a while: rarely on Haven, at once on Kesh,
+  and much less on Stargazer.
+- **A quick tap counts.** A key pressed and let go within one picture used to get lost when the computer was busy. Now every tap of the
+  running, steering, sliding and firing keys lasts at least one picture, on every world and in every vehicle.
+- No more ribbon crates with random bonuses on the worlds.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old Kesh chapter gets the new one from its beginning
+  and keeps every weapon, credit, key and friend.
+
+## New in v0.17
+
+- **Pyra is another game now.** The Lumen is pulled out of the sky, and you wake up with empty hands. No weapon, no list of enemies:
+  somebody very small has found you, and he is hungry. Feed him, show him what to burn, teach him to fly, and watch him grow.
+- **Friends who fight.** Dracofour and Zapachou look for enemies themselves, attack them and beat them, and they hurt bosses. Look at an
+  enemy and press **X**, and they go for that one. Their damage has its own colour. The last blow against a story boss stays yours.
+- **They come along**: Zapachou walks with you on every world, and after Pyra the dragon flies beside the ship and over the land.
+- **A football match** against the imps, for something you need. You cannot get stuck in it.
+- **Lakes with something in them.** Hold **Space** in deep water to dive. Nobody loses health under water any more: when the air is gone
+  you float up. The pond and Mirror Lake on Haven are worth a look.
+- **Karts**: no noise at every bump. A hard crash breaks the kart, not you, and there is another further on. A kart stays where you left it.
+- **The new Lumen**: a new ship, her wreck, and the night in which everybody builds her again.
+- **New bodies** for Dracofour, from an egg to twelve metres, and for Zapachou.
+- Games of older versions go on where they stopped. Nothing you own is lost: on Pyra your weapons wait for you.
+
+## New in v0.16.2
+
+- **Never slow without knowing why**: while you sneak, a clear line says so and which key stands you up again (a friend also says it aloud, once).
+  Water, ice shots and looking closer say so too.
+- **The goal in one place**: large beside the map for a moment while a friend says it, then small in the same place. Nothing covers the middle.
+- **Presents look like presents**: a wooden chest with a red ribbon and a bow, upright, with a word beside it.
+- **Fur that lies on the coat**: collars and hoods no longer sink into the shoulders.
+
+## New in v0.16.1
+
+- **Meadows, not lawns**: dense grass that bends, real flowers with petals, cattails and mushrooms. Dry tussocks in the desert.
+- **Light and shade**: a warm sun and cooler shadows, clouds that cast their shadow on the land, sand and ash that drift over the ground.
+- **Conversations like in a film**: a soft lamp on the face, and what lies behind melts away.
+- **Clothes of their own**: scarves, fur collars, hoods that hang down the back, a pack, an apron, a parka, a robe that swings, and a brimmed hat in the creator.
+- About as much work for the computer as v0.15.
+
+## New in v0.16
+
+- **You always know what to do.** Every step of the story has one short goal, on a card and spoken by a friend. Small lights on the
+  ground lead the way. **R** says it again, and so does the game itself if you are lost for a while or come back from a long pause.
+- **Shorter, plainer words** in the whole story, all spoken again, and a "You did it!" when something is done.
+- **The story so far**, in a few spoken sentences, when you continue a game, and in the pause menu.
+- **The star map starts on the next world**: one press at the ship and one on the map, and you fly.
+- **Falling down twice** in the same place offers an easier game right there.
+- **Captain's mode**, for grown-ups with a code: visit every world, step of the story, boss, film and flight, and the ending, without
+  having finished anything. It has a save of its own; the normal game stays as it is. On the title screen and in the pause menu.
+  **L** opens the list, **K** skips the film, talk, fight or puzzle of the moment.
+
+## New in v0.15
+
+- **They speak.** Every conversation, every radio call and most remarks are spoken, by computer-made voices, and the lips move with
+  them. The text stays on the screen, the next line stops the voice at once, and the pause menu has a button for how loud the voices are, or off.
+- **New people.** Real faces, natural skin, eyes that look at you and blink, hair in strands, cloth in worn, quiet colours.
+  Everybody has an own face, and the camera comes closer when you talk.
+- **New headgear and haircuts** that sit on the head: hood, headband, bandana, helmets, crown, space helmet, and sixteen haircuts
+  from cropped to braids and dreadlocks. Heroes from older saves keep their choices; loud old colours become their calm neighbours.
+- The dragon is larger in the last battle, and trees no longer jump into another shape as you walk towards them.
+
+## New in v0.14
+
+- **The story has its ending.** Chapter 7, *The First Morning*: there is one thing left to do at the Gate after the Admiral falls. Finished
+  games of older versions are taken there too: fly back to Pyra. Give it a quiet quarter of an hour, with sound.
+  Its films do not vanish at one key press: Enter asks first. Afterwards the empty pedestal at the Gate lets you fly it again.
+- **Every world in its own age**: Verdant is the Green Age, Kesh the Sun Age, Nocturne the Long Night, Pyra the First Fire, each with
+  its own shops, props, voices and jokes about what you carry. The cracks between them have their own shapes, and widen.
+- **An egg.** Look after it. Later it looks after you: a dragon flies at your side in the last battle.
+- **The Void Gate** is a place now, not a picture: stone, bronze and a very large eye.
+- **The skiff of Glacius** can be borrowed. The guards call it something else.
+- **Both hands on the wheel.** The steering wheel of the kart and the yoke of the skiff turn, and the driver's hands turn with them.
+- Spoken lines begin with one soft tap or a short radio click. The chirping under the letters is gone.
+- **The Prism Run**, a race on a road of light between Haven and Glacius, once a crack there is wide enough.
+- **Trees, towers, ice and a temple** made for their worlds; the hero's cape is cloth; the machines of the quests look like machines.
+- Fights begin when the enemies are really there: a pack sleeps until its bodies are ready.
+- The opening raid always ends: a machine that lands badly drops in again. In about one raid in a hundred the last one sat in a wall.
+- As light to draw as v0.13: about 6 % more draw calls, 8 % fewer triangles.
+
+## New in v0.13
+
+- **Lighter on your computer**: about half the drawing work of v0.12 for the same picture or a better one, a **Balanced** setting between
+  Beautiful and Fast, a quicker automatic choice, and a line in the pause menu (now on one page)
+  that shows frames per second, setting and graphics card.
+- **Glacius is somewhere else now**: a town under glass, towers, silent traffic, a moving walkway, people with opinions, and a lake that
+  you should see for yourself. Mind the calendar. It upsets people.
+- **The wrong thing in the wrong age**: people notice what you carry. So does something else.
+- **Somebody small** has been stealing the fuses of Glacius Base.
+- **An orchestra**: a written score on recorded instruments, with one tune that follows you from the first morning. It knows when to be quiet.
+- **People of their own**: haircuts, builds, coats, robes and faces instead of one body for everybody.
+- **New hands** in first person, with fingers that close, pull a trigger and hold a second grip.
+- **Better stone**: cliffs without stretched rock, and boulders in the colour of their world.
+- And a good place to sit on Haven, around dusk.
+
+## New in v0.12
+
+- **Choose your challenge**: *Stargazer* (one enemy at a time, slow clear warnings, wounds that close by themselves, good for
+  children and new players), *Explorer* (the default) or *Starbreaker*. Change it any time in the pause menu. On every setting
+  the game now starts gently and gets harder from planet to planet, and falling costs little: you get up close by.
+- **The Harrow**: something very large walks over Haven on your first morning. It does not stay standing.
+- **A chapter in space**: five flights that tell one story, about a pilot called Magpie. Each has a goal and a weapon to win, and
+  the last one ends with a decision that changes the fight against Voss. What you miss comes back on a later trip.
+- **Six small apple trees**, one hidden on every world, each with a page tied to it. Find them all, and somebody will be waiting for you.
+- **Take-off and landing without a cut**, up through the clouds with you at the controls.
+- **Hands that hold**: in first person your fingers close round every weapon, with a real sleeve behind them.
+- **For people who like to get good at it**: a riposte for each kind of weapon after a perfect dodge, bosses you can break, and
+  **Echoes**: standing stones where every beaten boss waits for a rematch at full strength.
+- **More real to look at**: photo-scanned plaster, rust, stone and planks on the buildings, new leaves, woven clothes, warmer lamps,
+  real engine fire, water that carries the sky.
+- **Faces** in the conversation window, supply cells instead of question-mark boxes, and a camera that looks around posts and corners.
+- **Every area has its own sound**: birds and doves over the ruins, singing ice, frogs, creaking scrap, crickets at night.
+
+## New in v0.11
+
+- **Mouse look that holds**: one click takes the mouse, Esc gives it back and pauses, windows and menus free it and return it.
+  Hold the **right button** to look closer and aim steadier.
+- **New light on every planet**: a long lavender dawn on Haven, deeper skies, leaves the sun shines through, flocks overhead.
+- **First person rebuilt**: whole sleeves, both twin sabers in view, and thrusts and swings that read from the eyes.
+- **Hand-placed encounters** on all six planets and 12 more places to find (58 in all).
+- **Smoother by itself**: if the game runs slowly it first draws fewer pixels, then switches to Fast. Your own choice is never overruled.
+
+## New in v0.10
+
+- **Worlds to explore**: six hand-shaped maps with winding paths, cliffs, caves, ruins, a frozen lake and lava gorges.
+  Each planet has its own settlement, and 46 small places to find: views, shrines, notes, hidden caches and resting spots.
+- **Two close views**: over the shoulder (the default) and **first person** with your own hands and weapon. C changes view;
+  the pause menu has the choice and mouse look. The older high views are still there.
+- **Fewer, more deliberate enemies**: patrols, sentries, sleepers, ambushes and lone elites. They see and hear you.
+  Sneak (V) past them, or strike first for triple damage.
+- **Find a sector's places to secure it**, instead of counting kills.
+- **New bodies** for the machines, creatures and bosses, new boss attacks, and a new flight with a space battle.
+- A round map that fills in as you explore (N opens the large one).

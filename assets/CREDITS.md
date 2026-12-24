@@ -18,6 +18,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Building surfaces: damaged_plaster, green_metal_rust, stone_wall_04, weathered_planks, bark_brown_02 | Poly Haven | CC0 |
 | Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
 | Hands and forearms in first person: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, skeleton and textures made for this game | Blender Studio | CC0 |
+| Shade (`shade.js`), the Doorkeeper (`keeper.js`) and the drowned court (`court.js`): Shade's head and hands and the Doorkeeper's gauntlets started from "Human Base Meshes" 1.4.1 (link above), reshaped; everything else, textures, skeletons and animations made for this game | Blender Studio, and the game | CC0, and same as the game |
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
 | Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
 | The Lumen and her wreck: model, paint, skeleton and animations | made for this game | same as the game |

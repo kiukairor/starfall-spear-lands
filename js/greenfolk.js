@@ -111,7 +111,7 @@ const GF_BODY = {
 function gfDrumShape(r, h, color) { // a skin over a hollow log, with cords
   const g = new THREE.Group(), wood = mat('#30241a', { rough: 0.85 }), skin = mat('#8d7f62', { rough: 0.7 }); mesh(geo('gf-drum', () => new THREE.CylinderGeometry(1, 0.8, 1, 20, 1)), wood, 0, h / 2, 0, g).scale.set(r, h, r);
   const top = mesh(geo('gf-skin', () => new THREE.CylinderGeometry(1, 1, 0.05, 20)), skin.clone(), 0, h + 0.01, 0, g); top.scale.set(r * 1.03, 1, r * 1.03); top.userData.own = 1; g.userData.skin = top; const rim = mesh(geo('gf-rim', () => new THREE.TorusGeometry(1, 0.07, 6, 22)), mat(color, { rough: 0.7 }), 0, h - 0.02, 0, g); rim.rotation.x = Math.PI / 2; rim.scale.set(r * 1.02, r * 1.02, r * 1.02); // the colour: a band of dyed hide
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
+  meltStill(g, [top]); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
 }
 
 // The moss-back. Its shape as ground: the back is a meadow, the tail a ramp that lies on the floor. Metres, z forwards.
@@ -153,11 +153,13 @@ function gfAside(q, c, dt) {
 function viewGreen(dt) {
   const t = GF.t += dt, c = R.camera.position;
   for (const q of GF.list) {
-    const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'moss' || q.kind === 'queen' ? 150 : 80);
+    const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'queen' ? 150 : q.kind === 'moss' ? (G.cine ? 150 : 78) : G.cine ? 80 : 50);
     if (!show) { if (q.body) q.body.g.visible = false; continue; }
     if (q.body && (q.body.plain && MOSSB.g || q.body.waits && q.body.waits())) { q.body.g.removeFromParent(); freeView(q.body.g); q.body = null; }
     if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow && q.kind !== 'drone'; if (q.kind === 'moss' || q.kind === 'drone') for (const m of [o.material].flat()) patchOccluder(m, true); } }); }
     const b = q.body, g = b.g; if (g.parent !== R.scene) R.scene.add(g); g.visible = true;
+    { const lim = (q.kind === 'queen' ? 70 : q.kind === 'moss' ? 42 : 20) * (G.cine ? 1 : gfxLevel().near), cast = far < lim + (b.casts ? 3 : 0); if (b.casts !== cast) { b.casts = cast; g.traverse(o => { if (!o.isMesh) return; if (o.userData.cast0 === undefined) o.userData.cast0 = o.castShadow; o.castShadow = cast && o.userData.cast0; }); } } // no shadow from far away
+    if (q.kind === 'drone' && b.u && b.u.wings) b.u.wings.forEach((w, i) => { w.visible = far < (i % 2 ? 13 : 40); });
     q.hop = Math.max(0, q.hop - dt); q.beat = Math.max(0, (q.beat || 0) - dt); q.cheer = Math.max(0, (q.cheer || 0) - dt); q.jolt = Math.max(0, q.jolt - dt * 3.4); q.nodV = q.nodTo || 0; q.nod = damp(q.nod, q.nodV, 22, dt); if (q.nodT > 0 && (q.nodT -= dt) <= 0) q.nodTo = 0; if (q.paw > 0) q.paw = Math.max(0, q.paw - dt);
     const I = GF_INFO[q.kind], fly = I.fly ? mix(I.fly, 0.32, Math.max(q.low, q.sit)) * 1 + (q.up || 0) : 0, j = Math.sin(q.jolt * Math.PI) * 0.16 * (q.kind === 'moss' ? 1.6 : 1), leap = q.hop > 0 ? Math.abs(Math.sin(q.hop / 0.34 * Math.PI)) * 0.34 : 0; if (q.kind === 'drone') g.castShadow = false;
     if (lineHas(q)) gfAside(q, c, dt); else q.px = q.pz = 0; g.position.set(q.x + Math.cos(q.a) * j + (q.px || 0), q.y + fly + leap, q.z + Math.sin(q.a) * j + (q.pz || 0)); if (q.kind === 'moss' && !G.cine) { const l = mossLocal(q, c.x, c.z); if (Math.abs(l.x) < 1.7 && l.z > -3 && l.z < 4 && c.y - hillAt(q.x, q.z) < 3.3 * q.size) g.visible = false; /* the eye is inside its coat */ } g.rotation.y = Math.PI / 2 - q.a; g.rotation.z = q.tilt || 0; const w = q.wob ? 1 + Math.sin(t * 24) * 0.06 * q.wob : 1; g.scale.set(q.size * w, q.size * (2 - w), q.size * w);

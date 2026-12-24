@@ -62,7 +62,7 @@ function makeGate(R0 = GATE.r) {
     }
     for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, da = TAU / 60; metal.push(gateWedge(R0 - 0.1, R0 + 2.1, a + 0.006, a + da - 0.006, 4.6, 0.16)); }
     for (const a of GATE_SOCKETS) { const q = new THREE.CylinderGeometry(3.2, 3.7, 1.8, 20); metal.push(placed(q, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 4.6, Math.PI / 2)); const t = new THREE.TorusGeometry(3.0, 0.42, 8, 24); metal.push(placed(t, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 5.5)); }
-    add(mergeAll(stone), scanMaterial('#6a5558', 'plaster', 9, { roughness: 0.95, fog: false }));
+    add(mergeAll(stone), scanMaterial('#2a2122', 'plaster', 9, { roughness: 0.95, fog: false }));
     add(mergeAll(metal), scanMaterial('#3d3a44', 'paint', 6, { roughness: 0.42, metalness: 0.65, fog: false }));
   }
   // The band with the signs, a hand in front of the metal.

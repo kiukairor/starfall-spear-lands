@@ -53,15 +53,16 @@ const HALL_GLSL = `
     hallWp = wp; vec3 n = inverseTransformDirection(geometry.normal, viewMatrix); hallN = n;
     float side = abs(wp.z - 32.0), inside = smoothstep(55.8, 56.8, wp.x) * smoothstep(128.4, 127.6, wp.x) * smoothstep(15.2, 14.6, side) * step(wp.y, 30.0) * step(-9.0, wp.y);
     float deep = step(wp.y, -0.35), k = mix(1.0, uHallA.x * (1.0 - 0.8 * deep), inside), aisle = inside * smoothstep(6.0, 7.5, side) * step(wp.y, 7.4) * step(64.0, wp.x);
-    k *= 1.0 - 0.55 * aisle; sky *= k; ibl *= k; mirror *= mix(1.0, uHallA.y * (1.0 - 0.6 * aisle) * (1.0 - 0.7 * deep), inside); reflectedLight.directDiffuse *= mix(1.0, uHallA.z, inside); reflectedLight.directSpecular *= mix(1.0, 0.03, inside); // the moon does not lie on the floor as a white pool
+    k *= 1.0 - 0.55 * aisle; sky *= k; ibl *= k; mirror *= mix(1.0, uHallA.y * (1.0 - 0.6 * aisle) * (1.0 - 0.7 * deep), inside); reflectedLight.directDiffuse *= mix(1.0, uHallA.z, inside); reflectedLight.directSpecular *= 1.0 - inside; // the low sun does not lie on the floor as a pool
     if (inside > 0.5 && deep < 0.5) { // the wave: a wall of cold light at the west end, weaker with every bay
       float far = (wp.x - 56.0) / 26.0, c = uHallA.w * (0.16 + 1.0 / (1.0 + far * far * 2.0)) * (1.0 - 0.55 * aisle); vec3 wd = normalize(vec3(-1.0, 0.34, (32.0 - wp.z) * 0.03));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.16, 0.42, 0.62) * c * (0.35 + 0.65 * max(dot(n, wd), 0.0)) * (0.35 + 0.65 * smoothstep(-0.9, 0.5, dot(n, wd)));
     }
-    if (inside > 0.5 && uHallR.z > 0.01) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.04, 0.40, 0.30) * uHallR.z * (0.35 + 0.65 * max(n.y, 0.0)) * (1.0 - 0.6 * aisle) * (1.0 - deep) * (0.55 + 0.45 * sin((wp.x + uHallR.w * 3.4) * 0.27 + 1.3 * sin(wp.z * 0.19 + wp.x * 0.08))); // the aurora through the roof: it runs over the floor and the faces
+    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.050, 0.082, 0.135) * (0.7 + 1.5 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)) * (0.30 + 0.70 * uHallP[0].x); // the blue hour finds its way under the balconies too
+    if (inside > 0.5 && uHallR.z > 0.01) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.03, 0.66, 0.42) * uHallR.z * (1.0 + 0.9 * min(1.0, uHallR.z)) * (0.35 + 0.65 * max(n.y, 0.0)) * (1.0 - 0.6 * aisle) * (1.0 - deep) * (0.55 + 0.45 * sin((wp.x + uHallR.w * 3.4) * 0.27 + 1.3 * sin(wp.z * 0.19 + wp.x * 0.08))); // the aurora through the roof: it runs over the floor and the faces
     if (deep > 0.5) { // two old lamps on the stair; a pale round of daylight falls through the glass in the floor above
       hallLamp(vec3(92.78, -0.9, 41.4), 26.0, 9.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -4.3, 37.6), 26.0, 9.0, geometry, material, reflectedLight);
-      float r = length(wp.xz - vec2(88.0, 32.0)); reflectedLight.directDiffuse += material.diffuseColor * vec3(0.30, 0.55, 0.78) * ((0.5 + 3.2 * smoothstep(2.7, 1.2, r)) * max(n.y, 0.0) + 0.42 + 0.7 * smoothstep(-6.5, -2.0, wp.y) * max(-n.y, 0.0)) * (0.35 + 0.65 * max(uHallP[0].x, 0.25)); }
+      float r = length(wp.xz - vec2(88.0, 32.0)); reflectedLight.directDiffuse += material.diffuseColor * vec3(0.30, 0.55, 0.78) * ((0.7 + 4.6 * smoothstep(2.9, 1.2, r)) * max(n.y, 0.0) + 0.95 + 0.7 * smoothstep(-6.5, -2.0, wp.y) * max(-n.y, 0.0)) * (0.35 + 0.65 * max(uHallP[0].x, 0.25)); }
     else if (inside > 0.5 && wp.x < 120.2) {
       for (int s = 0; s < 2; s++) { vec3 to = vec3(0.0, 4.7 - wp.y, 27.25 + 9.5 * float(s) - wp.z); float d = length(to); reflectedLight.directDiffuse += material.diffuseColor * HALL_GOLD * RECIPROCAL_PI * (3.4 / (3.5 + d)) * (0.3 + 0.7 * max(dot(n, to / d), 0.0)) * (1.0 - 0.6 * aisle) * hallLevel(vec3(clamp(wp.x, 64.5, 119.5), 4.7, 32.0)); } // all the lamps further off, as two long lines of light
       float i0 = clamp(floor((wp.x - 64.0) / 8.0 + 0.5), 0.0, 7.0);
@@ -105,7 +106,7 @@ function hallLightOff() { HALL_U.on[0] = 0; }
 // Every frame: the numbers follow the rules (js/hall.js).
 function hallLightStep(dt) {
   const U = HALL_U, L = HS.lit; U.on[0] = 1;
-  U.p.set([L.nave, L.gallery, L.lamps, L.wave, L.porch, 1, 1, 1]);
+  const dim = 1 - 0.45 * hallGreen(); U.p.set([L.nave * dim, L.gallery * dim, L.lamps * dim, L.wave * dim, L.porch, 1, 1, 1]); // for the green sky they step back
   U.r[0] = HS.dead ? 200 : HS.die ? HS.die.t / HALL_DIE * 88 : 0; U.r[1] = HS.back ? HS.back.t / HALL_BACK * 78 : 0; if (HS.back) U.r[0] = 200; U.r[3] = SC_TIME.value;
   for (let i = 0; i < 4; i++) { const q = LAMPS[i], on = q ? (q.on === undefined ? 1 : q.on) : 0, w = q && q.white || 0; if (!on) { U.c.fill(0, i * 4, i * 4 + 4); continue; } U.m.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); U.c.set([on * 1.6, on * mix(0.8, 1.35, w), on * mix(0.25, 1.05, w), q.far || 7], i * 4); }
 }
