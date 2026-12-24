@@ -220,7 +220,7 @@ function updateStones(dt) {
 
 // One place for the look of every vehicle (js/rides.js holds the models). A model gives userData: wheels [pivot], front [pivot],
 // steer (the wheel in the driver's hands), seat { y, z } (where the driver sits), and move(k, dt) for what flutters or turns.
-function rideModel(kind) { return kind === 'sail' ? makeSailBuggy() : kind === 'toy' ? makeToyKart(carPaint(true)) : makeCar(true); }
+function rideModel(kind) { return kind === 'sail' ? makeSailBuggy() : kind === 'toy' ? meltToy(makeToyKart(carPaint(true))) : makeCar(true); }
 
 // What all of them share: sound, dust, sparks and the streaks of air. k: the ride, dt: real seconds.
 function rideLook(k, dt) {

@@ -19,7 +19,7 @@ const TOCK = {
   tower: [['tock', 'Or use it like that. That also works.']], start: [['tock', 'On the third tick, go! Go on the tick and you fly. Go early and you spin.']],
   first: ['tock', 'First! A fine drive. I would clap, but my arms only go up.'], other: ['tock', 'Not first. But you finished, and finishing is in the rules.'],
   cup: ['tock', 'The Bedtime Cup is yours! Here is the golden key. Do not wind yourself with it.'], medal: ['tock', 'The cup goes to another tonight. You get the tin medal. It is real tin.'],
-  lights: ['tock', 'Lights Out! Places, everybody. Good night, little kart. Come back when it is li'], dark: ['aria', 'They have all stopped. Even the knight. It is very quiet.'],
+  lights: ['tock', 'Lights Out! Good night, everybody. Come back when it is li'], dark: ['aria', 'They have all stopped. Even the knight.'],
   back: ['tock', 'You are back! Wind me, would you? Everybody else is too short.'], duel: ['tock', 'A duel! One toy, one kart, one track. I do love a duel.'],
   arrive: [['aria', 'We are on a shelf. The ship is the size of a shoe. I am the size of a button.'], ['aria', 'This place is not on my map. It is not in any age. It smells of crayons.']],
 };
@@ -65,14 +65,14 @@ const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 
 const parkToy = (F, r) => { if (r.park) return; const k = F.foes.indexOf(r); r.park = F.K.fin + 37 + [4, 0, 8, 1, 6][k % 5] * 1.3; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; };
 // Behind the line: you roll out, the toys come and stand round you, and the points stand on dominoes.
 function finishCup(F) {
-  const i = F.opts.cup; F.stay = true; const others = F.foes.slice().sort((a, b) => (a.home || 1e9) - (b.home || 1e9) || b.s - a.s).map(r => r.id); others.splice(F.place - 1, 0, 'you'); F.order = others; if (i !== undefined) cupScore(i, others); F.board = 0.001;
+  const i = F.opts.cup; F.stay = true; F.talk.queue.length = 0; const others = F.foes.slice().sort((a, b) => (a.home || 1e9) - (b.home || 1e9) || b.s - a.s).map(r => r.id); others.splice(F.place - 1, 0, 'you'); F.order = others; if (i !== undefined) cupScore(i, others); F.board = 0.001;
   F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; for (const r of F.foes) parkToy(F, r); if (F.tock) { F.tock.s = F.K.fin + 47; F.tock.x = 0; } F.stopS = F.K.fin + 31;
 }
 function stepBoard(F, dt) {
   const i = F.opts.cup, was = F.board; F.board += dt; const left = F.stopS - F.s; F.c.speed = left < 0.4 || F.still ? 0 : Math.min(Math.max(F.c.speed, 2.5), Math.sqrt(2 * 29 * left)); F.c.boostT = 0; F.x += (0 - F.x) * Math.min(1, dt * 0.8); const at = t => was < t && F.board >= t;
-  if (at(0.7)) radio(F, [F.place === 1 ? TOCK.first : TOCK.other], true); if (at(1.3)) drawBoard(F, i); if (at(1.3) && i === 2) radio(F, [RTL.won ? TOCK.cup : TOCK.medal]);
+  if (at(0.7) && i !== 2) radio(F, [F.place === 1 ? TOCK.first : TOCK.other], true); if (at(1.3)) { drawBoard(F, i); $('flight-hud').classList.add('board'); } if (at(1.3) && i === 2) radio(F, [RTL.won ? TOCK.cup : TOCK.medal], true);
   if (F.lights) { stepLightsOut(F, dt); return; } const ready = F.board > 3.4; if (ready && !F.readyShown) { F.readyShown = 1; const b = document.querySelector('#prism-hud .pr-board'); if (b) b.classList.add('ready'); }
-  if (ready && (F.hit && !F.hitGo || held('enter') || held('e')) || F.board > 13 && !radioBusy(F)) { if (i === 2) { const b = document.querySelector('#prism-hud .pr-board'); if (b) b.remove(); F.lights = 0.001; F.lightStep = 0; } else F.next(); } F.hitGo = F.hit;
+  if (ready && (F.hit && !F.hitGo || held('enter') || held('e')) || F.board > (i === 2 ? 6 : 8.5) && !radioBusy(F) || F.board > 12) { if (i === 2) { const b = document.querySelector('#prism-hud .pr-board'); if (b) b.remove(); F.lights = 0.001; F.lightStep = 0; } else F.next(); } F.hitGo = F.hit;
 }
 function drawBoard(F, i) {
   const h = document.getElementById('prism-hud'); if (!h) return; const one = i === undefined, q = rattleProg(), T = one ? {} : cupTotals(q), r = one ? {} : q.race[i], el = document.createElement('div'); el.className = 'pr-board'; const last = i === 2, top = Math.max(...Object.values(T)), list = F.order.slice().sort((a, b) => T[b] - T[a] || (a === 'you' ? -1 : b === 'you' ? 1 : 0));
@@ -86,9 +86,9 @@ const clackSoundAt = w => { voice('triangle', 1150, 760, 0.06, 0.12, w, 0, 0.001
 const PC0 = new THREE.Color();
 function stepLightsOut(F, dt) {
   const was = F.lights; F.lights += dt; const u = F.sky.userData.u, at = t => was < t && F.lights >= t;
-  if (F.lightStep === 0) { if (at(0.3)) radio(F, [TOCK.lights]); if (F.lights > 1.2 && !radioBusy(F)) { F.lightStep = 1; F.lights = 0.001; darkNow(F, u); } return; }
-  if (F.lightStep === 1) { if (F.lights > 3.1) { F.lightStep = 2; F.lights = 0.001; radio(F, [TOCK.dark], true); } return; } // three seconds in which nothing is heard at all
-  if (F.lightStep === 2) { const k = easeIO(clamp((F.lights - 1.2) / 3, 0, 1)); glowStarMat().color.set('#a8f0a0').multiplyScalar(0.03 + 1.3 * k); F.hemi.color.set('#7f9ad8').lerp(PC0.set('#8fe8a0'), k * 0.4); F.hemi.intensity = 0.2 + 0.34 * k; if (F.night) { const o = F.night.odd, q = clamp((F.lights - 2.6) / 1.6, 0, 1); o.visible = q > 0; o.scale.setScalar(Math.max(0.001, q * (1 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(F.lights * 2.6), 3)))); } if (F.lights > 6.4 && !radioBusy(F)) { F.lightStep = 3; F.next(); } }
+  if (F.lightStep === 0) { if (at(0.05)) radio(F, [TOCK.lights], true); F.naps = F.naps || F.foes.slice().sort((a, b) => a.x - b.x); F.naps.forEach((r, i) => { if (at(0.35 + i * 0.6)) { r.nap = 1; F.napAt = r; if (canPlay()) for (let j = 0; j < 3; j++) voice('square', 760 - i * 40 - j * 90, 700 - i * 40 - j * 90, 0.02, 0.045, j * (0.09 + j * 0.05), 0, 0.001); } }); if (at(0.35 + F.naps.length * 0.6)) F.napAt = F.tock; if (F.lights > 3.5 && !radioBusy(F) || F.lights > 6) { F.lightStep = 1; F.lights = 0.001; darkNow(F, u); } return; }
+  if (F.lightStep === 1) { if (F.lights > 1.5) { F.lightStep = 2; F.lights = 0.001; radio(F, [TOCK.dark], true); } return; } // a moment in which nothing is heard at all
+  if (F.lightStep === 2) { const k = easeIO(clamp((F.lights - 0.3) / 1.8, 0, 1)); glowStarMat().color.set('#a8f0a0').multiplyScalar(0.03 + 1.3 * k); F.hemi.color.set('#7f9ad8').lerp(PC0.set('#8fe8a0'), k * 0.4); F.hemi.intensity = 0.2 + 0.34 * k; if (F.night) { const o = F.night.odd, q = clamp((F.lights - 1.5) / 1, 0, 1); o.visible = q > 0; o.scale.setScalar(Math.max(0.001, q * (1 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(F.lights * 2.6), 3)))); } if (F.lights > 3.6 && !radioBusy(F)) { F.lightStep = 3; F.next(); } }
 }
 function darkNow(F, u) {
   if (canPlay()) { voice('square', 190, 70, 0.05, 0.2, 0, 0, 0.001); hiss(0.05, 0.35, 'highpass', 1500, 3000, 0, 0, 0.8); hiss(0.3, 0.1, 'lowpass', 500, 90, 0.03, 0, 0.6); }
