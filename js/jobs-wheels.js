@@ -36,7 +36,7 @@ function driveRoute(g, k, inp, vmax = 99, lat = 3.4) {
 
 // ---------- Vehicles that belong to a job ----------
 // You may get out and walk about. It stands where you left it, and it is still the job when you get in again.
-function jobRide(id, kind, car) { const k = startRide(kind, car); k.job = id; k.loan = undefined; WHEELS.jobDrive = true; return k; }
+function jobRide(id, kind, car) { const k = startRide(kind, car); k.job = id; k.loan = undefined; WHEELS.jobDrive = true; towAway(20, true); return k; }
 const jobVehicle = id => { const k = roadRide(); if (k && k.job === id) return { x: G.player.x / PX, z: G.player.y / PX, k }; const c = WHEELS.list.find(c => c.job === id && !c.dead); return c ? { x: c.x, z: c.z, c } : null; };
 function endJobRide(id, away) { const v = jobVehicle(id); if (v && v.k) { v.k.job = null; if (away) getOut(true); } if (v && v.c) v.c.job = v.c.rec && (v.c.rec.job = undefined); if (away) { const c = WHEELS.list.find(c => Math.hypot(c.x - v?.x, c.z - v?.z) < 0.6); if (c) { earthProg().cars = earthProg().cars.filter(q => q !== c.rec); dropStanding(c); } } WHEELS.jobDrive = false; WHEELS.onE = null; JW.guide = null; }
 
