@@ -204,13 +204,13 @@ function hedgeTwig() {
 // Twigs all over a row of round shapes: [x, y, z, half width, half height, half depth]. Dark green in the depth, some dry and brown, wet enough to shine under a lamp; and what the kart tore off lies in front.
 const HEDGE_TONE = ['#50693f', '#445c36', '#5b7046', '#3b5130', '#4c5f38'], HEDGE_DRY = ['#6b5038', '#56422e', '#786242'];
 function leafCoat(g, blobs, n, r) {
-  const im = new THREE.InstancedMesh(geo('hedge-twig', hedgeTwig), track(new THREE.MeshStandardMaterial({ map: leafPhoto('leaf_bush'), vertexColors: true, roughness: 0.4, side: THREE.DoubleSide })), n), c = new THREE.Color(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), P = new THREE.Vector3(), M = new THREE.Matrix4(), rn = () => r() * 2 - 1;
+  const im = new THREE.InstancedMesh(geo('hedge-twig', hedgeTwig), track(new THREE.MeshStandardMaterial({ map: leafPhoto('leaf_bush'), vertexColors: true, roughness: 0.48, side: THREE.DoubleSide })), n), c = new THREE.Color(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), P = new THREE.Vector3(), M = new THREE.Matrix4(), rn = () => r() * 2 - 1;
   const inside = b => blobs.some(q => q !== b && ((P.x - q[0]) / q[3]) ** 2 + ((P.y - q[1]) / q[4]) ** 2 + ((P.z - q[2]) / q[5]) ** 2 < 0.72);
   for (let i = 0; i < n; i++) {
     const deep = r() < 0.34, fallen = i % 29 === 7; let j = 1; if (fallen) { P.set(rn() * 1.5, 0.012, 1.15 + r() * 1.2); N.set(rn() * 0.25, 1, rn() * 0.25).normalize(); Y.set(rn(), 0, rn()); }
     else { for (let k = 0; k < 7; k++) { const b = blobs[(i + k * 5) % blobs.length], a = r() * TAU, y = r() * 1.75 - 0.75, e = Math.sqrt(Math.max(0, 1 - y * y)); j = deep ? 0.86 + r() * 0.08 : 0.96 + r() * r() * 0.2; N.set(Math.cos(a) * e, y, Math.sin(a) * e); P.set(b[0] + N.x * b[3] * j, b[1] + N.y * b[4] * j, b[2] + N.z * b[5] * j); if (P.y > 0.05 && !inside(b)) break; } if (P.y < 0.05) P.y = 0.05 + r() * 0.2; Y.set(N.x * 0.5 + rn() * 0.75, 0.55 + rn() * 0.6, N.z * 0.5 + rn() * 0.75); N.x += rn() * 0.55; N.y += rn() * 0.45 + 0.15; N.z += rn() * 0.55; N.normalize(); }
     X.crossVectors(Y, N).normalize(); Y.crossVectors(N, X); const k = 0.8 + r() * 0.45; M.makeBasis(X.multiplyScalar(k), Y.multiplyScalar(k), N.multiplyScalar(k)).setPosition(P); im.setMatrixAt(i, M);
-    const dry = r() < (fallen ? 0.5 : 0.055); im.setColorAt(i, c.set(dry ? HEDGE_DRY[Math.floor(r() * 3)] : HEDGE_TONE[Math.floor(r() * 5)]).multiplyScalar((deep && !fallen ? 0.42 : 0.72) * (0.85 + r() * 0.3)));
+    const dry = r() < (fallen ? 0.5 : 0.055); im.setColorAt(i, c.set(dry ? HEDGE_DRY[Math.floor(r() * 3)] : HEDGE_TONE[Math.floor(r() * 5)]).multiplyScalar((deep && !fallen ? 0.36 : 0.56) * (0.85 + r() * 0.3)));
   }
   im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.userData.all = n; g.add(im); return im;
 }
