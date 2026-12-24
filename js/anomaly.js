@@ -71,7 +71,6 @@ const RIFTS = {
   ],
   verdant: [{ id: 'v_fire', x: 90.2, z: 23.2, needs: 'zap', name: 'The Firefly Tree', hint: 'The fireflies come close, look at your hands, and leave again. They want a light worth following.', verb: 'let Zapachou shine', color: '#c8ffb0', gain: 260, text: 'They take the colour of his fur and dance it once around the tree. Where they settle, there is a nest of shiny things. Fireflies collect too.' }],
   kesh: [{ id: 'k_fount', x: 65.6, z: 105, needs: 'cold', when: () => CV.still, name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
-  nocturne: [{ id: 'n_row', x: 80, z: 16, needs: 'light', name: 'The Dead Lanterns', hint: 'Nine lanterns, all dead. They would need a light that was not lit from this night.', verb: 'light the first lantern', color: '#ffd9a0', gain: 420, text: 'One after another they catch, all nine, down the road. Lio, far away: "Nine more! I have never counted past forty. I will have to learn new numbers."' }],
 };
 
 const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step > STEP_AT.g_colossus) { a.on = 1; a.late = 1; } return a; };
@@ -325,6 +324,7 @@ const NPC_LINES = [
   { who: 'tobi', when: () => stepPast('h_lumen'), line: [['tobi', 'There was a pot lid in her hull when we first found her. Who mends a starship with a pot lid? ... I just did.']] },
 ];
 function oddTalk(id) {
+  if (id === 'mira' && oneDayOpen()) { playDialogue([oneDaySaid()], saveGame); return true; }
   const a = anomState(G.prog); const i = NPC_LINES.findIndex((q, j) => q.who === id && !a.said['npc' + j] && q.when()); if (i < 0) return false;
   a.said['npc' + i] = 1; playDialogue(NPC_LINES[i].line, saveGame); return true;
 }

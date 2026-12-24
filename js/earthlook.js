@@ -7,7 +7,7 @@ const earthLite = () => GFX.quality === 'light' || GFX.quality === 'low';
 function earthLight(id, x, y, z, reach = 22, col = [9, 5.4, 2.4]) { if (x === null) delete EL.extra[id]; else EL.extra[id] = { x, y, z, r: reach, c: col, k: 1 }; }
 
 // ---------- Stone: eight photographs in one stack. Red and green: slope of the relief, blue: brightness, alpha: height ----------
-const STONE = { setts: 0, asphalt: 1, slabs: 2, planks: 3, plaster: 4, brick: 5, blocks: 6, slate: 7 };
+const EARTH_STONE = { setts: 0, asphalt: 1, slabs: 2, planks: 3, plaster: 4, brick: 5, blocks: 6, slate: 7 };
 function earthStone() {
   if (EL.stone) return EL.stone; const S = earthLite() ? 512 : 1024, d = new Uint8Array(S * S * 4 * 8); for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 128; }
   const t = EL.stone = new THREE.DataArrayTexture(d, S, S, 8); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = earthLite() ? 2 : Math.min(8, R.renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;

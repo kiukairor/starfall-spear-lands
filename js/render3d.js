@@ -171,7 +171,7 @@ function buildNpcs() {
   for (const n of NPCS) {
     const z = ZONE_BY_ID[n.zone];
     if (z.planet !== G.planet.id) continue;
-    const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model));
+    const m = n.make ? n.make() : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); // make, own: somebody who is not built or does not stand like the others
     const p = npcPos(n);
     m.position.set(p.x / PX, 0, p.y / PX);
     m.rotation.y = Math.atan2(z.cx - p.x, z.cy + 200 - p.y); m.userData.who = n.id;
@@ -413,7 +413,7 @@ function weatherMaterial(m) {
 function setFlash(model, on) {
   if (model.userData.flashing === on) return;
   model.userData.flashing = on;
-  if (model.userData.rim) { model.userData.rim.hitK.value = on ? 1 : 0; return; } // glows from its edges instead of turning into a white cut-out
+  if (model.userData.rim) { model.userData.rim.hitK.value = on ? (model.userData.scale > 1.9 ? 0.22 : 1) : 0; return; } // glows from its edges instead of turning into a white cut-out
   model.traverse(o => {
     if (!o.isMesh) return;
     if (on) { o.userData.baseMat = o.material; o.material = FLASH_MAT; }
@@ -843,7 +843,7 @@ function syncEntities() {
       setFlash(v, false);
       R.fading.push({ v, t: 0, vx: (ent.killX || 0) * 5, vz: (ent.killY || 0) * 5, fly: v.position.y, side: Math.random() < 0.5 ? -1 : 1, big: ent.type.boss ? 1.8 : 1 });
     } else {
-      if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
+      if (ent.type && ent.hp <= 0 && v.visible && !ent.quietDeath) shatter(v, ent);
       R.scene.remove(v);
       if (ent.type && ent.maxHp) freeView(v); else freeMade(v); // a present, a weapon that lay there or was thrown
     }
@@ -1014,6 +1014,7 @@ function syncOutposts() {
   for (const { npc, model } of R.npcViews) {
     model.visible = !G.prologue && !HC.film && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
     if (!model.visible) continue;
+    if (npc.own) { npc.own(model); continue; }
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260 || d < CALLER.sees * PX && npcMarker(npc.id) === '!') model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
@@ -1177,7 +1178,7 @@ function renderOverlay() {
 
   for (const z of G.zones) {
     const x = z.cx / PX, zz = z.cy / PX;
-    if (G.prologue || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
+    if (G.prologue || onNocturne() && nightOpen() || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
@@ -1189,7 +1190,7 @@ function renderOverlay() {
     if (!npcVisible(npc)) continue;
     const np = npcPos(npc);
     if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
-    const s = project(np.x / PX, model.userData.height + 0.3, np.y / PX);
+    const s = project(np.x / PX, model.position.y + model.userData.height + 0.3, np.y / PX);
     if (!s) continue;
     const ch = CHARACTERS[npc.id];
     const wants = npcMarker(npc.id) === '!'; if (ch.name !== aimed && near(np.x / PX, np.y / PX, wants ? 22 : 12)) overlayText(c, ch.name, s.x, s.y - (wants ? 8 : 0), wants ? BRASS : BONE, wants ? 16 : 14);

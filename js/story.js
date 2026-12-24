@@ -33,7 +33,7 @@ const NPCS = [
   { id: 'nalu', zone: 'verdant_camp', dx: -190, dy: 30, model: { figure: 'man', face: 'nalu', skin: '#4f3424', shirt: '#5d4a34', pants: '#4a3a2a', hair: 'dreads', hairColor: '#7d766c', hat: 'headband', hatColor: '#6f7a48', wear: ['vest', 'ruff', 'belt'], over: '#5f5038', trim: '#9b8c72', under: '#43342a', vest: '#4a3a2a', build: { chest: 0.9, belly: 0.4, jaw: 0.9, brow: 0.9, nose: 0.5 } } },
   { id: 'kiri', zone: 'verdant_camp', dx: -90, dy: 190, model: { figure: 'woman', face: 'kiri', skin: '#99694a', shirt: '#4a5839', pants: '#43392c', hair: 'braids', hairColor: '#3a281c', wear: ['vest', 'belt', 'pads'], over: '#56402b', trim: '#857350', build: { limbs: 0.5, chest: 0.2 } } },
   { id: 'zara', zone: 'kesh_bazaar', dx: -190, dy: 30, model: { figure: 'woman', face: 'zara', skin: '#b3805c', shirt: '#743536', pants: '#3a2f27', hair: 'long', hairColor: '#1c1611', wear: ['skirt', 'scarf'], over: '#743536', trim: '#94733c', build: { hips: 0.7, chest: 0.4 } } },
-  { id: 'ves', zone: 'nocturne_refuge', dx: -190, dy: 30, model: { figure: 'man', face: 'ves', skin: '#d2b19b', shirt: '#4a4252', pants: '#2c2833', beard: 'long', hairColor: '#bdb7ab', hat: 'hood', hatColor: '#3b3342', staff: true, wear: ['robe'], over: '#3b3342', trim: '#7d6d48', build: { chest: -0.6, limbs: -0.6, nose: 1.1, cheeks: -0.8 } } },
+  { id: 'ves', zone: 'nocturne_refuge', dx: -190, dy: 30, model: { figure: 'man', face: 'ves', skin: '#d2b19b', shirt: '#4a4252', pants: '#2c2833', beard: 'long', hairColor: '#bdb7ab', hat: 'hood', hatColor: '#3b3342', staff: 'lamp', wear: ['robe'], over: '#3b3342', trim: '#7d6d48', build: { chest: -0.6, limbs: -0.6, nose: 1.1, cheeks: -0.8 } } },
   { id: 'lio', zone: 'nocturne_refuge', dx: -90, dy: 190, model: { figure: 'man', face: 'lio', skin: '#e2bda2', shirt: '#33384a', pants: '#25272f', hair: 'side', hairColor: '#b3a68c', scale: 0.85, wear: ['coat', 'scarf'], trim: '#665f7c', build: { chest: -0.8, limbs: -0.8, jaw: -0.9, nose: -0.5 } } },
   { id: 'ilse', zone: 'pyra_base', dx: -190, dy: 30, model: { figure: 'woman', face: 'ilse', skin: '#5a3b28', shirt: '#544a3e', pants: '#2d2b29', hair: 'crop', hairColor: '#4a2618', wear: ['jacket', 'pads', 'belt'], over: '#5b5145', trim: '#7d6138', build: { chest: 0.6, limbs: 0.8 } } },
   { id: 'dex', zone: 'pyra_base', dx: -90, dy: 190, model: { figure: 'man', face: 'dex', skin: '#41291c', shirt: '#475139', pants: '#2c2c27', hair: 'crop', hairColor: '#15110e', wear: ['vest', 'pads', 'belt', 'pack'], over: '#4d5741', trim: '#33372d', under: '#6a6c58', build: { chest: 1.1, limbs: 1.1, jaw: 1.1, brow: 1 } } },
@@ -42,17 +42,19 @@ const NPCS = [
 const STORY_INTRO = [
   'On Haven, the year is 3127.',
   'Long ago, a people called the Ancients lived among these stars. They locked a terrible power, the Void Heart, behind a gate on the fire world Pyra.',
-  'Five Star Keys keep that gate locked. The Ancients hid them on five worlds.',
+  'Five Star Keys keep that gate shut. Somebody hid them on five worlds, and never said why.',
   'Now Admiral Voss and his soldiers, the Void Syndicate, want those keys.',
   'Last night, his robots attacked Haven. Haven is your home.',
 ];
 
+const RATTLE = true; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
 // What each chapter is about, shown in the journal (J) once the chapter has started.
 const CHAPTER_STORIES = [
   ['mira', 'Robots attacked Haven, your home. They are digging for something in the old ruins. Find out what it is.'],
   ['aria', 'We are looking for five Star Keys, and we must find them before Admiral Voss does. The first one is here on Glacius.'],
   ['aria', 'We have one Star Key. The second one is here on Verdant. The forest is losing its colours, and something is eating them. Five guardians can bring them back.'],
   ['aria', 'We came to Kesh for the third Star Key. Here even the market has wheels, and it never stops. Raiders want it, and something very big is following us.'],
+  ...(RATTLE ? [['aria', 'Space broke for a moment, and now we are as small as toys. Win the cup of the toy box, and we can fly on.']] : []), // one line for every chapter, in the same order
   ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. Somebody has stolen the moon, and it never gets morning. We are finding out who.'],
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
@@ -68,7 +70,6 @@ const SHIP_STORY = ['aria', 'I am ARIA, and my starship is broken. We are lookin
 // id: the name of the step. Saves and other files use it, never the number.
 // say: what to do now, in one short spoken line (js/guide.js). win: the words on the "you did it" card. Written for children of
 // seven to ten: short sentences, who and where by name, never two tasks at once. The jokes may stay, the task must be plain.
-const RATTLE = true; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
 const MAIN_QUEST = [
   // ----- Chapter 1: Haven -----
   { id: 'h_mira', chapter: 'Chapter 1 · The Fallen Star', type: 'talk', npc: 'mira', text: 'Talk to Elder Mira',
@@ -102,7 +103,7 @@ const MAIN_QUEST = [
       ['voss', 'So the little colonist woke up the old machine. How touching.'],
       ['voss', 'I am Admiral Voss. On the world of Pyra there is a gate, and five Star Keys keep it locked. I want them all.'],
       ['voss', 'Stay on your farm, colonist. Or don\'t. I would enjoy hunting you.'],
-      ['aria', 'If he opens that gate, every world will burn. We must find the five Star Keys before he does!'],
+      ['aria', 'If he reaches that gate first, {name}, there will be nothing to come home to. We find the keys before he does.'],
       ['aria', 'The first key is on Glacius, the ice world. Let us fly there.']],
     reward: { gold: 150, gadget: 'frag_grenade', flag: 'ship', unlock: 'glacius' } },
   { id: 'to_glacius', type: 'travel', planet: 'glacius', text: 'Fly to Glacius: press E at the ship',
@@ -199,7 +200,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Look up. One of those stars is not a sticker. Drive into it.'] }] : []),
   { id: 'to_nocturne', type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Nocturne!'],
-    done: [['aria', 'My clock has stopped, {name}. Every clock here says five to midnight. The night never ends.']] },
+    done: [['aria', 'My clock has stopped, {name}. Five to midnight, on every clock. I know this evening. Last time I did not stay for the end.']] },
 
   // ----- Chapter 5: Nocturne, the Long Night. Somebody stole the moon: js/case.js and its neighbours play it, js/chapter.js keeps it in the save -----
   { id: 'n_ves', chapter: 'Chapter 5 · The Stolen Moon', type: 'own', zone: 'nocturne_refuge', npc: 'ves', text: 'Talk to Old Ves. Take his lantern.',
@@ -212,14 +213,14 @@ const MAIN_QUEST = [
     say: ['aria', 'Three people here could reach the sky. Let us show them a glove.'], win: 'Three spells!' },
   { id: 'n_trail', type: 'own', zone: 'hollow_woods', crack: ['nocturne', 1], text: 'Use Glow. Follow the silver footprints.',
     say: ['aria', 'Use Glow at the ladder. Whoever climbed it has silver on their shoes.'], win: 'A clue!' },
-  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Freeze when the music stops.',
+  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Stand still when the music stops.',
     say: ['aria', 'A ball, nine hundred years long. When the music stops, nobody moves. That includes you.'] },
   { id: 'n_door', type: 'own', zone: 'black_citadel', text: 'Beat the armour that guards the clock',
     say: ['aria', 'A suit of armour at the clock room door. Your hands are free. Knock first.'], win: 'A clue!' },
   { id: 'n_shade', type: 'own', boss: 'shade', zone: 'black_citadel', crack: ['nocturne', 2], text: 'Climb to the top room. Face Shade.',
     say: ['aria', 'He is at the top. One more stair. Lantern high.'] },
   { id: 'n_moon', type: 'own', zone: 'black_citadel', text: 'Take the key. Carry the moon up. Let go.',
-    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], win: 'Morning!', reward: { gold: 700, key: true, unlock: 'pyra' } },
+    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], reward: { gold: 700, key: true, unlock: 'pyra' } },
   { id: 'to_pyra', type: 'travel', planet: 'pyra', text: 'Fly to Pyra: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Pyra!'] },
 
@@ -256,6 +257,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Time runs fast near the Gate. Walk towards the light, and watch him grow.'], win: 'He is huge!',
     done: [['voss', 'A farmer. No ship, no spear. And a lizard.'],
       ['voss', 'Eleven times you came to this gate in a ship, colonist. Never once on foot. Interesting.'],
+      ['voss', 'And she is in your hand. Eleven times she carried you. Ask her where she set you down, the first time.'],
       ['voss', 'Take them.']] },
   { id: 'p_ride', type: 'own', zone: 'void_gate', lamps: 1, text: 'Climb on Dracofour: press E. Fly home!',
     say: ['aria', 'One lamp. Climb on, now. Home is that way. He knows.'] },
@@ -296,7 +298,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Take the five keys to the stone pedestals, {name}.'],
     done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
-      ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. I am about to find out how.'],
+      ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. Raxa wrote it down, and I folded the page for you. Eleven times I have asked for this day back. I will show you why, on the way down.'],
       ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
   { id: 'circle', type: 'travel', planet: 'haven', text: 'Board the ship and fly through the Void Gate' },
@@ -324,7 +326,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_pond' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
@@ -341,10 +343,6 @@ const SIDE_QUESTS = [
     offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 5 cryo troopers or sentries and I can rebuild my work.']],
     waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
     finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
-  { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 5, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
-    offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
-    waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],
-    finish: [['lio', 'The lanterns are safe tonight. Take my Shadow Edge, it suits the dark.']] },
 ];
 
 const NPC_BY_ID = {};
@@ -379,7 +377,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n) || greenPos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { const m = morningPos(n) || greenPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;
@@ -507,7 +505,7 @@ function completeStep() {
     }
     startStep(G.prog.story.step + 1);
   };
-  if (G.prog.story.step < STEP.circle) sfx('quest');
+  if (G.prog.story.step < STEP.circle && step.id !== 'v_queen') sfx('quest'); // no jingle over the farewell
   const said = step.boss === 'admiral_voss' ? vossDone(step.done) : G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
   if (said) playDialogue(said, finish); else finish();
 }
@@ -688,6 +686,7 @@ function storyOnTalk(npcId) {
 
 // What a marker above an NPC should show: '!' (new or ready), '…' (in progress) or ''.
 function npcMarker(npcId) {
+  if (nightMarker(npcId)) return '!'; // js/case.js
   const step = currentStep();
   if ((step.type === 'talk' || step.type === 'own' && !chapterHas(step.id)) && step.npc === npcId || goalElsewhere() && goalStep().npc === npcId) return '!';
   if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';

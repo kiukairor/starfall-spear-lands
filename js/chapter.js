@@ -29,7 +29,7 @@ const chapterLater = world => G.prog.story.step > STEP_AT[CHAPTER_STEPS[world][C
 function chapterMark(id) {
   const w = chapterWorld(id), c = chapterOf(w); if (c.done[id]) return false; c.done[id] = 1;
   if (stepIs(id)) { completeStep(); return true; }
-  const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
+  const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); if (id !== 'v_queen') sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
   setGoal(true, 2.5); saveGame(); return true;
 }
 const chapterCount = id => (chapterOf(chapterWorld(id)).n || {})[id] | 0; // how far a step with a count is: 2 of 3
@@ -83,7 +83,7 @@ function stepChapter(dt) {
   if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt);
   stepLine(dt);
 }
-function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); viewLine(dt); }
+function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant' || w === 'nocturne') shadeStandIns(dt); if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); if (w !== 'nocturne' && (LN.hudOn || CS.hudOn)) { hudPetals(); hudClues(); } viewLine(dt); } // the lantern and the clues do not travel with you
 
 // Until a step is built it completes by itself. The real ones replace these: OWN_STEPS.v_cub = { at, hint, begin, step, skip }.
 for (const id of ['v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon']) OWN_STEPS[id] = { at: () => null, step() { chapterMark(id); }, skip() { chapterMark(id); } };

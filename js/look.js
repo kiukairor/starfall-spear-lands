@@ -51,13 +51,13 @@ const LOOKS = {
     stars: 1.7, band: 0.9, meteors: 0, clouds: 0.34, aurora: 0, sunSize: 2.3,
     grade: { lift: [0.004, -0.002, -0.004], gain: [1.02, 0.99, 0.98], sat: 0.78, con: 1.16 }, landmark: 'pyramid', shade: [0.4, 0],
   },
-  nocturne: {
-    day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
+  nocturne: { // moonlit and sunDir change with the first morning (nocturneSky, js/moonrise.js)
+    day: { top: '#3f6fae', horizon: '#f0b89c', sun: '#ffd9a0', power: 2.7, fill: 1.05 },
     night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
-    dusk: '#46337e', sunDir: [0.36, 0.42, -0.84], fog: [0.0125, 0.22], fogSun: 0.75, moonlit: true,
-    body: { dir: [0.36, 0.42, -0.84], size: 0.17, a: '#e6dcff', b: '#7a64b0', ring: '#a884ff', tilt: [0.6, 0.72, 0.1] },
-    stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
-    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
+    dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0085, 0.18], fogSun: 0.75, moonlit: true,
+    body: { dir: [0.36, 0.42, -0.84], size: 0.0001, a: '#fff4dc', b: '#d9d2c4' },
+    stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0,
+    grade: { lift: [0.006, 0.003, 0.010], gain: [1.02, 0.99, 0.98], sat: 1.05, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
@@ -180,12 +180,20 @@ function leafLight(sh) {
 
 // ---------- Sky ----------
 
+// The black sun of Nocturne: a disc that is darker than the night, a thin burning edge, and slow black rays in a pale crown of light. p: where to look, in radii.
+const BLACK_SUN = `
+    vec4 blackSun(vec2 p, float t) {
+      float r = length(p), a = atan(p.y, p.x), w = 0.5 + 0.5 * sin(a * 5.0 + 1.3 * sin(a * 3.0 - t * 0.05) + t * 0.03), f = 0.5 + 0.5 * sin(a * 23.0 + 3.0 * sin(a * 7.0 + t * 0.11) - r * 5.0 + t * 0.21), out_ = smoothstep(0.985, 1.01, r);
+      float rim = exp(-pow((r - 1.012) / 0.020, 2.0)) * (0.9 + 0.5 * w), hot = out_ * exp(-(r - 1.0) * (15.0 - 9.0 * w)) * (0.30 + 0.40 * f * w), ray = smoothstep(0.80, 0.995, 0.5 + 0.5 * sin(a * 7.0 + 0.9 * sin(a * 2.0 + t * 0.02) - t * 0.017)) * smoothstep(1.02, 1.25, r);
+      float crown = out_ * (0.20 * exp(-(r - 1.0) * 0.95) + 0.055 * exp(-(r - 1.0) * 0.22)) * (0.82 + 0.18 * f) * (1.0 - 0.93 * ray);
+      return vec4(vec3(1.0, 0.955, 0.87) * (rim * 2.6 + hot + crown), 1.0 - out_);
+    }`;
 const SKY_SHADER = {
   vertex: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragment: `
     uniform vec3 top, horizon, sunColor, sunDir;
     uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit, behind;
-    uniform vec4 bodyA, bodyB;            // direction, angular radius
+    uniform vec4 hole, bodyA, bodyB;            // direction, angular radius
     uniform vec3 bodyA1, bodyA2, bodyB1, bodyB2, ringCol, ringN;
     uniform float ringAmt;
     varying vec3 vDir;
@@ -233,6 +241,7 @@ const SKY_SHADER = {
       return res;
     }
 
+    ${BLACK_SUN}
     void main() {
       vec3 d = normalize(vDir);
       float h = d.y;
@@ -240,19 +249,20 @@ const SKY_SHADER = {
       float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (behind > 0.0 ? 1.0 - smoothstep(0.55, 0.8, night) : 1.0 - night);
       vec2 cuv = d.xz / (max(h, 0.0) + 0.16) * 1.3 + vec2(time * 0.006, time * 0.0025);
       float n = h > -0.02 ? fbm(cuv + fbm(cuv * 0.7) * 0.6) : 0.0;
-      float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h);
+      float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h) * (hole.w > 0.0 ? 0.0 : 1.0);
       vec4 pa = planet(d, bodyA, bodyA1, bodyA2, ringAmt, 0.16 + 0.34 * (1.0 - night) * (1.0 - moonlit));
       if (uMask > 0.5) {
         // Light source for the sun shafts: the disc and its halo, hidden by clouds and planets.
-        float m = (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (1.0 - c * 0.7) * smoothstep(-0.02, 0.03, h);
+        float m = (hole.w > 0.0 ? 0.0 : 1.0) * (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (1.0 - c * 0.7) * smoothstep(-0.02, 0.03, h);
         gl_FragColor = vec4(sunColor * disc * 1.6 * (1.0 - c), 1.0 + m);
         return;
       }
       vec3 col = mix(horizon, top, pow(clamp(h * 1.15, 0.0, 1.0), 0.48));
       // Glow of the sun low in the haze.
       float az = pow(max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz)), 0.0), 3.0);
-      col += sunColor * az * exp(-max(h, 0.0) * 6.0) * 0.22 * (1.0 - night * 0.7);
-      col += sunColor * (pow(sd, 9.0) * 0.22 + pow(sd, 60.0) * 0.5) * (1.0 - night * 0.6);
+      float there = 1.0 - step(0.0001, hole.w); // on the first Nocturne nothing shines up there
+      col += sunColor * az * exp(-max(h, 0.0) * 6.0) * 0.22 * (1.0 - night * 0.7) * there;
+      col += sunColor * (pow(sd, 9.0) * 0.22 + pow(sd, 60.0) * 0.5) * (1.0 - night * 0.6) * there;
 
       float up = smoothstep(0.0, 0.16, h);
       float dark = max(night, moonlit);
@@ -266,11 +276,12 @@ const SKY_SHADER = {
         float s = hash3(id);
         float tw = 0.65 + 0.35 * sin(time * (1.0 + s * 4.0) + s * 90.0);
         float st = step(0.965, s) * smoothstep(0.32, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5));
+        float hl = length(d - hole.xyz); if (hole.w > 0.0) { st *= smoothstep(hole.w * 1.0, hole.w * 3.2, hl); }
         col += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(s * 77.0)) * st * tw * (0.5 + 3.0 * fract(s * 531.0)) * starAmt * dark * up;
         float bd = dot(d, normalize(vec3(0.55, 0.5, 0.62)));
         float bn = fbm(d.xz * 5.0 + d.y * 3.0);
         float band = exp(-bd * bd * 22.0) * bn;
-        col += (mix(vec3(0.16, 0.2, 0.42), vec3(0.5, 0.28, 0.5), bn) * band * 0.75 + vec3(0.5, 0.45, 0.4) * pow(band, 3.0) * 1.2) * bandAmt * dark * up;
+        col += (mix(vec3(0.16, 0.2, 0.42), vec3(0.5, 0.28, 0.5), bn) * band * 0.75 + vec3(0.5, 0.45, 0.4) * pow(band, 3.0) * 1.2) * bandAmt * there * dark * up;
       }
       if (auroraAmt > 0.0 && h > 0.02) {
         // Curtains of light that sway slowly.
@@ -285,6 +296,7 @@ const SKY_SHADER = {
         }
       }
       vec4 pb = planet(d, bodyB, bodyB1, bodyB2, 0.0, 0.18 + 0.36 * (1.0 - dark));
+      pa.a *= there; pb.a *= there;
       float sink = smoothstep(-0.03, 0.12, h);
       col = mix(col, max(pb.rgb, col * 0.9), pb.a * sink);
       col = mix(col, max(pa.rgb, col * 0.62), pa.a * sink);
@@ -314,6 +326,7 @@ const SKY_SHADER = {
           smoke = mix(vec3(0.040, 0.026, 0.034), horizon * (0.9 + 2.3 * under), clamp(low * (0.18 + 0.95 * under) + 0.16 * under, 0.0, 1.0)); }
         col = mix(col, mix(cloud, smoke, smokeAmt), c * mix(0.82, 0.92, smokeAmt));
       } else col = mix(col, horizon * 0.72, smoothstep(0.0, -0.35, h));
+      if (hole.w > 0.0) { vec3 e1 = normalize(cross(hole.xyz, vec3(0.0, 1.0, 0.0))), e2 = cross(e1, hole.xyz); float z = dot(d, hole.xyz); vec4 b = blackSun(z > 0.05 ? vec2(dot(d, e1), dot(d, e2)) / z / hole.w : vec2(40.0), time); col = mix(col, vec3(0.0), b.a) + b.rgb * smoothstep(-0.02, 0.05, h); }
       gl_FragColor = vec4(max(col, 0.0), 1.0);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -326,7 +339,7 @@ function buildSky() {
     top: col('#4a8ad8'), horizon: col('#bfe3ff'), sunColor: col('#fff2d8'), sunDir: v3(0.6, 0.4, -0.7),
     night: num(0), time: num(0), cover: num(0.5), uMask: num(0), sunSize: num(1), starAmt: num(1), bandAmt: num(1), auroraAmt: num(0),
     meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
-    bodyA1: col('#fff'), bodyA2: col('#888'), bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
+    bodyA1: col('#fff'), bodyA2: col('#888'), hole: { value: new THREE.Vector4(0, -1, 0, 0) }, bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
   };
   R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
     fragmentShader: SKY_SHADER.fragment, side: THREE.BackSide, depthWrite: false, fog: false }));
@@ -337,7 +350,7 @@ function buildSky() {
 
 // Called when a planet is loaded: everything in the sky that does not change with the time of day.
 function applyLook(planet) {
-  const L = lookOf(planet), u = R.skyUniforms; moodSky(L); MOOD.fresh = true; // js/mood.js
+  if (planet && planet.id === 'nocturne' && typeof morningLook === 'function') morningLook(morningCame() || MN.dawn, true); const L = lookOf(planet), u = R.skyUniforms; moodSky(L); MOOD.fresh = true; // js/mood.js
   const setBody = (slot, b) => {
     const v = u[slot].value;
     if (!b) { v.set(0, -1, 0, 0.0001); return; }
@@ -401,7 +414,7 @@ function updateLook(dt, px, pz, theme) {
   if (u.storm) { u.storm.value = storm; u.glowCol.value.set(L.day.horizon).lerp(lookC.set(L.dusk), dusk * 0.6).lerp(lookC.set(L.night.horizon), night); }
   R.sun.intensity = P * 1.14 * (1 - 0.25 * dusk) * (1 - 0.55 * storm) + (R.lightning || 0); // a stronger sun and less fill than before: things get a lit side and a shaded side
   { const q = L.shade || [0, 0], k = G.flight || G.title ? 0 : 1; FOGU.cloud[0] += (dt || 0) * 1.7; FOGU.cloud[1] += (dt || 0) * 0.9; FOGU.cloud[2] = q[0] * k * (1 - 0.6 * night); FOGU.cloud[3] = q[1] * k * (1 - 0.8 * night) * (LAND.dark > 0.5 ? 0 : 1); }
-  tmpV.set(L.sunDir[0], Math.max(0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
+  tmpV.set(L.sunDir[0], Math.max(L.low || 0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
   const lift = hillAt(px, pz);
   R.sun.target.position.set(px, lift, pz);
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
@@ -508,13 +521,12 @@ const LANDMARKS = {
   citadel(add, rnd) {
     const st = [], win = [];
     for (let i = 0; i < 24; i++) {
-      const r = Math.pow(rnd(), 0.8) * 46, a = rnd() * TAU, h = 104 * Math.exp(-r / 26) + 14 + rnd() * 14, w = 3.6 + h * 0.045;
+      const r = Math.pow(rnd(), 0.8) * 46, a = rnd() * TAU, h = 176 * Math.exp(-r / 26) + 14 + rnd() * 14, w = 3.6 + h * 0.045;
       const x = Math.cos(a) * r * 1.35, z = Math.sin(a) * r * 0.4;
       st.push(placed(new THREE.CylinderGeometry(w * 0.62, w, h, 6), x, h / 2, z, 0, rnd()));
       st.push(placed(new THREE.ConeGeometry(w * 0.95, h * 0.34, 6), x, h * 1.16, z, 0, rnd()));
       for (let k = 0; k < h / 9; k++) if (rnd() < 0.62) win.push(placed(new THREE.BoxGeometry(0.75, 2.1, 0.5), x + (rnd() - 0.5) * w * 0.8, 6 + k * 8.5 + rnd() * 3, z + w * 0.86));
     }
-    for (let i = 0; i < 9; i++) st.push(placed(sculpt(new THREE.IcosahedronGeometry(3 + rnd() * 4, 1), 0.35, 2, i), (rnd() - 0.5) * 130, 58 + rnd() * 52, (rnd() - 0.5) * 30, rnd(), rnd(), rnd(), 1, 1.7, 1));
     add(mergeAll(st), mat('#1d1828', { rough: 0.7 }), -26, -4, -140, 0, 0);
     add(mergeAll(win), neon('#ff4a6a'), -26, -4, -140, 0, 0);
   },

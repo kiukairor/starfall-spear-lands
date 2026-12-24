@@ -13,7 +13,7 @@ function swingBone(bone, tip, pt, k) { // turn a bone so that its end points at 
 }
 function aimArm(model, i, pt, k = 1) { const u = model.userData; if (!u.elbows || !u.hands) return; const fore = u.elbows[i].parent; swingBone(fore.parent, fore, pt, k); swingBone(fore, u.hands[i], pt, k); }
 function holdLight(model) { // ARIA in the left hand, carried like a full cup
-  const u = model.userData; if (!ariaHeld() || !u.elbows || u.kind !== 'human') return; model.updateMatrixWorld(true); const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(model.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85);
+  const u = model.userData; if (!ariaHeld() && !lanternHeld() || !u.elbows || u.kind !== 'human') return; model.updateMatrixWorld(true); const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(model.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85);
 }
 
 // ---------- Rider and helmet ----------
@@ -51,7 +51,7 @@ function ridePose(h, reach = 1, B) {
 
 OWN_STEPS.p_ride = {
   at: () => (DG.mode ? { x: DG.x * PX, y: DG.z * PX } : null), hint: () => `Walk up to Dracofour, and press ${K('e')}.`,
-  begin() { RID.mechs = null; },
+  begin() { RID.mechs = null; remark(['aria', 'If my light goes out, {name}, do not go back for it. I know what going back costs.']); },
   step(dt) {
     if (G.planet.id === 'haven') { completeStep(); return; } // the game was closed in the middle of the ride
     const p = G.player, x = p.x / PX, z = p.y / PX;
@@ -76,7 +76,7 @@ function rimAttack() { // three walkers from the Gate; he has already decided ab
 
 function rideHome() {
   if (G.cine || G.flight || G.warping || G.dialogue) return;
-  const land = PLANET_BY_ID.haven; input.keys.clear(); Voice.stop();
+  const land = PLANET_BY_ID.haven; input.keys.clear(); Voice.stop(); KN.say.length = 0; // what she wanted to say at the rim is not said at home
   if (!DG.view) { G.warping = true; nightfall(1, 0.6); setTimeout(() => { rideLanded(); nightfall(0, 1.2); }, 700); return; } // no model, no ride: you are simply home
   rideTakeOff(() => { G.warping = true; startFlight(land, rideLanded); });
 }
