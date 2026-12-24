@@ -10,6 +10,9 @@
 // The Black Citadel of Nocturne, in metres. hall, ramp and bridge: x0, z0, x1, z1. court and clock: x, z, radius. arena: x, z, radius, height of its floor.
 // tower: x, z, radius, width of the stair, how far it climbs (three turns, starting at `turn`, towards the east); top: radius of the last stone.
 const CITADEL = { hall: [27, 17, 51, 32], court: [18.6, 24.5, 7.2], clock: [7.6, 24.5, 4.4], ramp: [5.4, 28.6, 8.6, 37.2], arena: [16, 45.5, 11.5, 5], bridge: [13, 56, 16.2, 59.4], tower: [14.5, 66, 8.2, 1.8, 13], turn: -Math.PI / 2, top: 2.35 };
+// How high the winding stair is after u turns, in turns: near the end a little steeper, so that it has reached the roof (3) where it runs into the round stone on top (STAIR_END), and nobody hops up the last metre and a half.
+const STAIR_END = 2.72, STAIR_STEEP = [2.1, (3 - STAIR_END) / (STAIR_END - 2.1)];
+const stairRise = u => clamp(u + STAIR_STEEP[1] * Math.max(0, u - STAIR_STEEP[0]), 0, 3);
 function citadelD(x, z) { // distance to its floors, negative on them
   const C = CITADEL, box = (a, b, c, d) => Math.max(a - x, x - c, b - z, z - d), disc = q => Math.hypot(x - q[0], z - q[1]) - q[2];
   return Math.min(box(...C.hall), box(50, 23, 55, 26), box(24, 23.2, 28, 25.8), disc(C.court), box(10.5, 23.2, 13.5, 25.8), disc(C.clock), box(C.ramp[0], 27, C.ramp[2], 39), disc(C.arena), box(...C.bridge), disc(C.tower));

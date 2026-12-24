@@ -28,7 +28,7 @@ function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait 
 function showGoal(speak) {
   const step = goalStep(), pro = G.prologue; if (!pro && step === currentStep() && (step.type === 'done' || G.prog.story.step > STEP.keys)) return;
   if (hushed()) { GUIDE.want = { speak }; GUIDE.wait = 1; return; } const el = $('hud-quest'); el.classList.remove('now'); void el.offsetWidth; el.classList.add('now'); questBoxAt = -9; GUIDE.shown = 6; GUIDE.flash = 8;
-  const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) Voice.aside(say[0], say[1]);
+  const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) { const v = Voice.now; Voice.aside(say[0], say[1]); GUIDE.task = !!Voice.now && Voice.now !== v; }
 }
 const PROLOGUE_SAY = ['mira', 'Robots! Look around with the mouse, and click to hit them. You can do it, {name}!'];
 function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; }
@@ -68,7 +68,9 @@ function stepGuide(dt) {
   if (g.shown > 0 && (g.shown -= dt) <= 0) { goalSmall(); if (!G.prog.toldR) g.tellR = 1; }
   if (g.tellR && !Voice.now && !NOTE.now && !NOTE.list.length && !G.modal && !hushed() && !(G.combatT > 0)) { g.tellR = 0; G.prog.toldR = 1; toast(`Press ${K('r')} whenever you do not know what to do.`, BONE, 8000); } // once in a whole game: the first time the task steps back into one line
   g.flash = Math.max(0, g.flash - dt);
-  if (g.want && (g.wait -= dt) <= 0 && (!Voice.now || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
+  if (!Voice.now) g.task = false;
+  g.rest = Voice.now ? REMARK.rest : Math.max(0, (g.rest || 0) - dt); // after a voice a breath of silence, then the goal
+  if (g.want && (g.wait -= dt) <= 0 && (!g.rest || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
   if (key !== g.key) { g.key = key; g.idle = 0; g.best = d; } else if (d < g.best - 120) { g.best = d; g.idle = 0; }
   if (!(G.combatT > 0) && !G.kart && !G.prologue && (st.step < STEP.circle || goalElsewhere())) g.idle += dt; if (g.idle > 75) { g.idle = -60; setGoal(); }
@@ -76,6 +78,13 @@ function stepGuide(dt) {
 }
 // Where to go: the quest marker, unless it is somewhere behind the prologue or the end of the story.
 function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.story.step >= STEP.done && !goalElsewhere() ? null : questTarget(); }
+
+// Twenty seconds without getting nearer: say where it is, seen from where you look, and what to press. In the words of somebody standing beside you.
+function goalWhere(hint = '') { // hint: what the task says anyway; if that is another key ("Press 2. Hush the ghost."), nobody is told to press E
+  if (GUIDE.idle < 20 || G.kart || G.combatT > 0) return ''; const t = guideTarget(); if (!t || !t.label) return ''; const p = G.player, d = dist(t.x, t.y, p.x, p.y) / PX, a = angleTo(R.cam.yaw, Math.atan2(t.y - p.y, t.x - p.x)), name = t.label.replace(/^The /, '');
+  const person = Object.values(CHARACTERS).some(c => c.name && c.name.split(' ').includes(name)) || (R.npcViews || []).some(v => v.model.visible && Math.hypot(v.model.position.x - t.x / PX, v.model.position.z - t.y / PX) < 1.5), side = Math.abs(a) < 0.7 ? 'ahead of you' : Math.abs(a) > 2.4 ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
+  if (d < 2 && !person || t.label === 'Here') return ''; return `${t.label} is ${d < 2 ? 'close,' : Math.round(d) + ' metres away,'} ${side}.` + (person && (!hint || hint.toLowerCase().includes(`press ${K('e')}`.toLowerCase())) ? ` Walk up close, then press ${K('e')}.` : '');
+}
 
 // ---------- Why am I slow? ----------
 // Nothing may slow the hero without saying so. One line in one place, the most lasting reason first. A key pressed by accident (V) is
@@ -147,7 +156,7 @@ function stepTrail(dt, t, d) {
 }
 // On the winding stair of the citadel the way is the stair itself, down to its foot, and the lights lie on its steps. (Seen from above, the straight way would lead over the parapet.)
 function stairWay(f) {
-  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * Math.min(1, u / 3), P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
+  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * stairRise(u) / 3, P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
   for (let u = Math.min(MN.u, 2.94) - 0.03; u > 0; u -= 0.03) { const [x, z] = stairAt(u); P.push([x, z, y(u)]); } const [x, z] = stairAt(0); return P.concat(trailWay(f, x, z));
 }
 function trailPlaces() { // which lights belong to the way as it is now: keep those that still lie on it, add where there is a gap, let the others go out

@@ -625,7 +625,7 @@ function updateFeelGfx(dt) {
   u.focus.value += ((G.focusT > 0 ? 1 : 0) - u.focus.value) * Math.min(1, rd * 9);
   const hp = p && G.running && !G.title ? p.hp / maxHp() : 1;
   u.danger.value = hp < 0.3 ? (0.55 + 0.35 * Math.sin(performance.now() / 260)) * (1 - hp / 0.3) + 0.2 : 0;
-  u.flash.value.w = Math.min(0.9, R.flash);
+  u.flash.value.w = typeof FLASHES !== 'undefined' && !FLASHES.on ? 0 : Math.min(0.9, R.flash); // mood: pause menu, "Lightning flashes: off" (js/storm.js): no white picture at a hard hit either; the blow, the shaking and the ring stay
   const w = R.wave;
   w.t += rd;
   if (w.t < 0.7) {

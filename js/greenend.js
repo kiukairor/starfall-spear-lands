@@ -7,17 +7,17 @@
 const QUEEN = { big: 2.5, head: 9.6 }; // how big she is, and how far in front of her place her head lies (metres)
 Object.assign(GREEN_SAYS, {
   V35: ['nalu', 'Five colours. Nobody has carried all five since my grandmother, and she had help.'],
-  V36: ['aria', 'They are going in ahead of you. Stay inside their light.'],
-  V37: ['aria', 'The colour stops here. This is what is left when it has eaten. Scratches.'],
-  V38: ['nalu', 'Whistle! The panther is fastest. Keep the dark looking at him.'],
-  V39: ['nalu', 'Now the drums. The slow one. Slow her heart.'],
+  V36: ['aria', 'They are going in ahead of you. Stay inside their light.', () => !!GREEN.Q && GREEN.Q.part === 'wait'],
+  V37: ['aria', 'The colour stops here. This is what is left when it has eaten. Scratches.', () => !chapterHas('v_queen') && nearGreen('queen', GREEN.bareR + 14)],
+  V38: ['nalu', 'Whistle! The panther is fastest. Keep the dark looking at him.', () => !!GREEN.Q && GREEN.Q.part === 'chase' && !GREEN.Q.run && !GREEN.Q.after],
+  V39: ['nalu', 'Now the drums. The slow one. Slow her heart.', () => !!GREEN.Q && GREEN.Q.part === 'drum' && !GREEN.Q.slowed],
   V40: ['nalu', 'The rope, Cloud-walker! Pull!'],
   V41: ['aria', 'It is coming out of her. Stand up. The vine has let go.'],
   V57: ['aria', 'Turn round. Look at it go.'],
   V58: ['nalu', 'She is standing. I have never seen her stand.'],
-  V43: ['aria', 'She was lying on it. All this time she kept it from the ink.'],
-  breathe: ['nalu', 'Take the stone, Cloud-walker. It fell from the sky. Nothing near it could finish. Not a storm. Not a dying.'],
-  second: ['aria', 'The second key. This is the year I fell from the sky. She has lain on it since that night. I never looked down.'],
+  V43: ['aria', 'She was lying on it. All this time she kept it from the ink.', () => !chapterHas('v_queen')],
+  breathe: ['nalu', 'Take the stone, Cloud-walker. It fell from the sky. Nothing near it could finish. Not a storm. Not a dying.', () => !chapterHas('v_queen')],
+  second: ['aria', 'The second key. This is the year I fell from the sky. She has lain on it since that night. I never looked down.', () => chapterHas('v_queen')],
   V44: ['nalu', 'It is not leaving you. It is staying with her. That is a different thing.'],
 });
 const greenPair = () => [[GREEN.cub, GUARD.cub], [GREEN.lizards[0], GUARD.lizard], [GREEN.drones[0], GUARD.drone], [GREEN.spores[0], GUARD.spore], [GREEN.moss, GUARD.moss]];
@@ -227,6 +227,7 @@ Object.assign(OWN_STEPS, {
     now: () => (GREEN.Q && GREEN.Q.part === 'fight' ? 'Drive the Blight out of the grove' : ''),
     hint: () => { const Q = GREEN.Q || {}; return Q.part === 'chase' ? `${K('x')} · whistle!` : Q.part === 'drum' ? 'Drum with them, slowly' : Q.part === 'pull' ? 'Pull the vine' : Q.part === 'fight' ? blightHint() : Q.part === 'wait' || !Q.part ? 'Go in with the guardians' : ''; },
     skip() { // the pour, the last blow and the wave are always seen
-      const Q = GREEN.Q || (GREEN.Q = { part: 'wait', t: 0, breath: 9, slow: 1 }), s = greenSpot('heart'), h = greenHero(); if (Q.part === 'tear' || Q.part === 'still') return; if (Q.part === 'fight') { if (typeof blightSkip === 'function') blightSkip(); return; } if (Q.part === 'pour') { Q.p = Math.max(Q.p, 7.4); KN.say.length = 0; return; } if (Q.part === 'wave') { Q.p = Math.max(Q.p, 12); return; } if (Q.part === 'bow') { Q.b = Math.max(Q.b, 6); KN.say.length = 0; return; }
+      if (GREEN.world !== R.world || !GREEN.drums) return; const quiet = () => { KN.say.length = 0; if (Voice.now) Voice.stop(); };
+      const Q = GREEN.Q || (GREEN.Q = { part: 'wait', t: 0, breath: 9, slow: 1 }), s = greenSpot('heart'), h = greenHero(); if (Q.part === 'tear' || Q.part === 'still') return; if (Q.part === 'fight') { if (typeof blightSkip === 'function') blightSkip(); return; } if (Q.part === 'pour') { Q.p = Math.max(Q.p, 7.4); quiet(); return; } if (Q.part === 'wave') { Q.p = Math.max(Q.p, 12); quiet(); return; } if (Q.part === 'bow') { Q.b = Q.b < 6 ? 6 : 41; quiet(); return; }
       drumStop(true); if (Math.hypot(h.x - s.x, h.z - s.z) > 12) { const c = greenClear(s.x - 3, s.z - 2, 0.5); G.player.x = c.x * PX; G.player.y = c.z * PX; G.player.angle = R.cam.yaw = Math.atan2(greenSpot('queen').z - c.z, greenSpot('queen').x - c.x); R.cam.ready = false; } if (!Q.stage) greenStage(); KN.say.length = 0; const T = queenFace(); Object.assign(Q, { lizards: 1, moss: 1, run: 0, seen: 1 }); GREEN.potRoot.visible = true; GREEN.potRoot.position.set(T.x, 0, T.z); GREEN.pot.position.y = POT_UP + 0.3; GREEN.potAt = { x: T.x, y: POT_UP + 0.3, z: T.z }; pourFilm(); } },
 });

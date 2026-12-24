@@ -76,7 +76,7 @@ function captainGo(o) {
   const planet = o.planet || captainPlanet(o.step), g = captainProg(o.step, planet); if (o.set) o.set(g); CAP.quiet = true; startGame(g); CAP.quiet = false;
   if (!G.cine && !G.prologue) captainFace(); saveGame();
   const go = f => setTimeout(() => { if (CAP.run === run && G.running && captainOn()) f(); }, 60);
-  if (o.film) go(o.film); else if (!G.cine && !G.prologue) go(() => { if (o.step < STEP.circle) startStep(o.step); });
+  if (o.film) go(o.film); else if (!G.cine && !G.prologue) go(() => { if (o.step < STEP.circle && G.prog.story.step === o.step) startStep(o.step); }); // (K may have been faster)
 }
 function captainArrive(id) { // a world the way the story reaches it: the landing, the welcome, and its first step
   if (id === START_PLANET) return captainGo({ step: 0 }); const i = MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id);

@@ -213,7 +213,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Three people here could reach the sky. Let us show them a glove.'], win: 'Three spells!' },
   { id: 'n_trail', type: 'own', zone: 'hollow_woods', crack: ['nocturne', 1], text: 'Use Glow. Follow the silver footprints.',
     say: ['aria', 'Use Glow at the ladder. Whoever climbed it has silver on their shoes.'], win: 'A clue!' },
-  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Stand still when the music stops.',
+  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Reach the far door of the ballroom',
     say: ['aria', 'A ball, nine hundred years long. When the music stops, nobody moves. That includes you.'] },
   { id: 'n_door', type: 'own', zone: 'black_citadel', text: 'Beat the armour that guards the clock',
     say: ['aria', 'A suit of armour at the clock room door. Your hands are free. Knock first.'], win: 'A clue!' },
@@ -734,6 +734,8 @@ function storyUpdate(dt) {
   const p = G.player;
   const z = stepZone(step);
   if (!z || z.planet !== G.planet.id) return;
+  // Done already, and the story still stands on it (a friend made before its step came, a save written in a bad moment): after two seconds it goes on by itself.
+  G.doneT = chapterWorld(step.id) && chapterHas(step.id) && !G.cine && !G.dialogue && !G.flight && !G.modal ? (G.doneT || 0) + dt : 0; if (G.doneT > 2) { G.doneT = 0; completeStep(); return; }
   if (step.type === 'own') { stepOwn(ownStep(), dt); return; }
   if (step.type === 'reach') {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();

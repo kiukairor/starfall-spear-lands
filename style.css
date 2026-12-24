@@ -280,6 +280,8 @@ body.giant #place-card { display: none; }
 #hud-right { position: absolute; top: 20px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; width: 270px; text-align: right; }
 #hud-right .hud-box { position: static; }
 #minimap { width: 132px; height: 132px; opacity: 0.94; }
+#map-you { position: absolute; top: 0; right: 0; width: 132px; height: 132px; opacity: 0.94; pointer-events: none; will-change: transform; } /* you in the round map: js/explore.js */
+#map-you svg { display: block; width: 100%; height: 100%; }
 body.bigmap #minimap { position: fixed; inset: 0; margin: auto; width: min(78vh, 78vw); height: min(78vh, 78vw); opacity: 1; z-index: 5; border-radius: 6px; }
 /* A place you found: its name and a few words, low on the left, like a caption in a travel book. */
 #place-card { position: absolute; left: 26px; bottom: 25vh; max-width: 400px; opacity: 0; color: var(--bone); text-shadow: 0 1px 14px rgba(6, 7, 10, 0.85), 0 1px 3px rgba(6, 7, 10, 0.8); pointer-events: none; transition: opacity 0.7s; }
@@ -746,7 +748,7 @@ body.road-busy #hud-quest { padding-top: 2px; }
 body.road-busy.driving :is(#hud-friends, #hud-status) { transform: none; }
 #ride-keys div.used { animation: keygone 0.7s 0.5s forwards; }
 @keyframes keygone { to { opacity: 0; min-width: 0; width: 0; padding-left: 0; padding-right: 0; margin-left: -14px; } }
-body.road-busy:is(.driving, .road-boss) :is(#minimap, #hud-credits) { opacity: 0 !important; }
+body.road-busy:is(.driving, .road-boss) :is(#minimap, #map-you, #hud-credits) { opacity: 0 !important; }
 /* Raxa at full speed: the row of weapons shows itself only while you change weapons */
 body.road-boss :is(#hotbar, #hud-weapon) { opacity: 0; transition: opacity 0.5s 1.6s; }
 body.road-boss :is(#hotbar, #hud-weapon).hud-new { opacity: 1; transition: none; }
