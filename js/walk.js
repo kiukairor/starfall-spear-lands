@@ -33,6 +33,9 @@ function walkDim(k) {
   if (R.rim) { const p = G.player, x = p.x / PX, z = p.y / PX; R.rim.intensity = mix(R.rim.intensity, 1.5, q); R.rim.color.lerp(wkC.set('#ff9a5c'), q); R.rim.position.lerp(wkE.set(x + 3.5, 6.5, z - 14), q); }
 }
 const wkC = new THREE.Color();
+// The same dusk for the mist of js/mood.js and the glow of js/gfx.js: without this the two better levels would be twice as bright as the plain ones, and nothing would be dark.
+const walkGlow = () => 1 - 0.62 * easeIO(clamp(WALK.dusk || 0, 0, 1));
+function walkAir(u) { const q = easeIO(clamp(WALK.dusk || 0, 0, 1)); if (q <= 0) return; u.air.value.x *= 1 - 0.78 * q; u.airCol.value.multiplyScalar(1 - 0.72 * q); u.airSun.value.multiplyScalar(1 - 0.72 * q); }
 
 // ---------- What stands there ----------
 

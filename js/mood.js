@@ -241,7 +241,7 @@ function moodUniforms(u) { // from renderScene, before the paint
   const wet = typeof underWater === 'function' && underWater() || R.sky.visible === false, clear = 1 - 0.65 * (R.clearAir || 0), roof = (1 - (LAND.dark || 0) * 0.7) * (1 - 0.8 * (LAND.still || 0)); // still: under the roof of the Hall (js/hallbuild.js)
   u.air.value.set(wet ? 0 : (gfxLevel().mist ?? 1) * L.air[0] * (1 + 0.8 * MOOD.storm + 0.35 * n) * clear * roof, L.air[1], L.air[2], 130);
   u.airCol.value.copy(R.skyColor).lerp(R.skyTop, 0.25).multiplyScalar((L.airLum ?? 0.8) * (1 - 0.25 * MOOD.storm)); if (L.airTint) u.airCol.value.multiply(moodC.set(L.airTint)); if (MOOD.flash > 0) u.airCol.value.addScalar(MOOD.flash * 0.05);
-  u.airSun.value.setRGB(FOGU.sunCol[0], FOGU.sunCol[1], FOGU.sunCol[2]).multiplyScalar(0.8 * (1 - 0.6 * MOOD.storm)); u.airDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]); u.airMove.value.set(MOOD.drift.x, MOOD.drift.y, G.player ? hillAt(G.player.x / PX, G.player.y / PX) * 0.6 : 0);
+  u.airSun.value.setRGB(FOGU.sunCol[0], FOGU.sunCol[1], FOGU.sunCol[2]).multiplyScalar(0.8 * (1 - 0.6 * MOOD.storm)); walkAir(u); /* js/walk.js */ u.airDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]); u.airMove.value.set(MOOD.drift.x, MOOD.drift.y, G.player ? hillAt(G.player.x / PX, G.player.y / PX) * 0.6 : 0);
   u.tone.value.set(L.tone[0], L.tone[1], L.tone[2], 0); u.shadeCol.value.set(L.shadeCol || '#10202c');
 }
 
