@@ -48,7 +48,7 @@ function buildMuseum(high, flat) {
   R.hall = { lamps: [], group: high };
   hallFrame(add, slab, turn, tube, M); hallWalls(add, slab, turn, tube, M); hallThings(add, slab, turn, tube, M); hallVault(add, slab, turn, tube, M, T);
   S.traverse(o => { o.castShadow = false; o.receiveShadow = true; }); T.traverse(o => { o.castShadow = false; });
-  high.add(packTown(S), packTown(T)); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high); hallTreasure(high);
+  high.add(packTown(S), packTown(T)); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high);
 }
 
 // ---------- The bones: pillars, arcades, the upper floor, the ribs ----------
@@ -191,17 +191,16 @@ function globeWave(g) {
   if (g.userData.wave || !ICE.src) return; g.userData.wave = true; const geo = ICE.src.geometry, b = new THREE.Box3().setFromBufferAttribute(geo.attributes.position), k = 0.29 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
   const w = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#4a93a6', roughness: 0.2, emissive: '#0d3b48', emissiveIntensity: 0.9, side: THREE.DoubleSide })); w.scale.set(k, k * 1.35, k); w.position.set(-(b.min.x + b.max.x) / 2 * k, 0.175 - b.min.y * k * 1.35, -(b.min.z + b.max.z) / 2 * k); g.add(w);
 }
-// What lies under the glass in the vault: the key, until it is lifted; afterwards a globe in which it still snows, with a small wave.
-function hallTreasure(high) {
-  const V = HALL.vault, H = R.hall, k = makeStarKey(KEY_COLORS[0]); k.position.set(V.x, V.y + 1.62, V.z); k.scale.setScalar(0.62); k.traverse(o => { o.castShadow = false; }); high.add(k); H.key = k;
-  const g = new THREE.Group(); g.position.set(V.x, V.y + 1.12, V.z); mesh(geo('globe-foot', () => new THREE.CylinderGeometry(0.15, 0.19, 0.12, 24)), mat('#3a2a1c', { rough: 0.5 }), 0, 0.06, 0, g); mesh(geo('globe-snow', () => new THREE.SphereGeometry(0.205, 24, 8, 0, TAU, Math.PI * 0.62, Math.PI * 0.38)), mat('#aebccb', { rough: 0.9 }), 0, 0.29, 0, g);
+// The globe that stood behind the key: it still snows in it, over a small Hall and a small wave.
+function snowGlobe() { // stands on its foot at height 0; js/lampview.js puts it into the vault
+  const g = new THREE.Group(); mesh(geo('globe-foot', () => new THREE.CylinderGeometry(0.15, 0.19, 0.12, 24)), mat('#3a2a1c', { rough: 0.5 }), 0, 0.06, 0, g); mesh(geo('globe-snow', () => new THREE.SphereGeometry(0.205, 24, 8, 0, TAU, Math.PI * 0.62, Math.PI * 0.38)), mat('#aebccb', { rough: 0.9 }), 0, 0.29, 0, g);
   const hut = mat('#c98a3c', { rough: 0.6, emissive: '#b5661c', glow: 0.9 }); mesh(geo('globe-hall', () => new THREE.CylinderGeometry(0.036, 0.036, 0.13, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2)), hut, 0.085, 0.185, 0.075, g).rotation.y = -0.5;
   const n = 70, r = seededRandom(12), A = new Float32Array(n * 3); for (let i = 0; i < A.length; i++) A[i] = r(); const sg = track(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(A, 3));
   const sn = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T: SC_TIME }, vertexShader: 'uniform float T; void main() { float y = fract(position.y - T * (0.025 + 0.03 * position.x)), a = position.x * 40.0 + 0.4 * sin(T * 0.4 + position.z * 20.0), r = 0.19 * sqrt(position.z) * sqrt(max(0.0, 1.0 - pow(abs(y * 2.0 - 1.0), 2.0))); vec4 mv = modelViewMatrix * vec4(cos(a) * r, 0.13 + y * 0.34, sin(a) * r, 1.0); gl_PointSize = clamp(5.0 / -mv.z, 1.0, 5.0); gl_Position = projectionMatrix * mv; }', fragmentShader: 'void main() { if (length(gl_PointCoord - 0.5) > 0.5) discard; gl_FragColor = vec4(0.62, 0.70, 0.80, 0.85); }' })); sn.frustumCulled = false; g.add(sn);
   const ball = new THREE.Mesh(geo('globe-glass', () => new THREE.SphereGeometry(0.225, 36, 24)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec3 vN, vV; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = mat3(modelMatrix) * normal; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 vN, vV; void main() { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float f = pow(1.0 - max(dot(n, v), 0.0), 2.6), sky = smoothstep(0.90, 0.96, r.y) + 0.45 * smoothstep(0.985, 0.995, dot(r, normalize(vec3(0.6, 0.5, 0.62)))); gl_FragColor = vec4(vec3(0.16, 0.24, 0.32) * f + vec3(0.42, 0.52, 0.62) * sky, clamp(0.05 + 0.75 * f + 0.8 * sky, 0.0, 1.0));
     #include <tonemapping_fragment>
     #include <encodings_fragment>
-    }` })); ball.position.y = 0.30; g.add(ball); ball.renderOrder = 4; g.scale.setScalar(1.5); g.traverse(o => { o.castShadow = false; }); high.add(g); H.globe = g;
+    }` })); ball.position.y = 0.30; g.add(ball); ball.renderOrder = 4; g.scale.setScalar(1.15); g.traverse(o => { o.castShadow = false; }); globeWave(g); return g;
 }
 
 // ---------- Under the floor ----------
@@ -400,5 +399,5 @@ function viewHall(dt) {
   { const f = HALL_FOG.value; f.w = SC_TIME.value; f.x = HS.fog || 0; const s = HS.flood ? HS.flood.t : 99; f.z = s < 0.6 ? Math.min(1, s / 0.07) * (1 - sstep(0.2, 0.5, s)) : 0; /* one soft white third of a second, in the glass only */ f.y = s < 40 ? Math.min(1, Math.exp(-(s - 1) * 0.30)) : 0; if (HS.struck) HALL_W.value.z = Math.min(1, HALL_W.value.z + dt * 0.45); }
   if (R.hall.air) { R.hall.air.material.uniforms.tall.value = POST.h || 540; viewBreath(dt, p); }
   // The key under its glass, while it is there: a small cold light in the vault.
-  const lit = Math.hypot(x - 88, z - 32) < 40, gone = HS.keyGone || G.prog.story.step > STEP_AT.g_vault; R.hall.key.visible = !gone && lit; R.hall.key.rotation.y += dt * 0.35; if (R.hall.globe.visible = !!HS.globe || G.prog.story.step > STEP_AT.g_out) globeWave(R.hall.globe); HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); if (HS.green >= 0) HS.green += dt; const run = hallGreen(); HALL_U.r[2] = Math.max(MOOD.grace || 0, run * 0.6) + run * 1.7; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
+  const lit = Math.hypot(x - 88, z - 32) < 40, gone = chapterHas('g_vault');  HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); if (HS.green >= 0) HS.green += dt; const run = hallGreen(); HALL_U.r[2] = Math.max(MOOD.grace || 0, run * 0.6) + run * 1.7; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
 }
