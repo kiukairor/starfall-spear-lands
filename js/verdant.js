@@ -28,7 +28,7 @@ const GREEN_SAYS = {
   V31: ['aria', 'They have lowered their heads. Not to me.'],
   V32: ['aria', 'They are waiting on the bank. None of them will drink that water.'],
   V45: ['aria', 'They have left its place free. I am not going to say anything about that.'],
-  pumps: ['aria', 'Pumps... In a time without machines. Voss was here before us.'],
+  pumps: ['aria', 'Pumps. In an age without machines. Voss was here before us. He was trying to get under her.'],
 };
 const GREEN = { world: null, t: 0, cub: null, lizards: [], drones: [], spores: [], moss: null, queen: null };
 const greenChapter = () => chapterOf('verdant');
@@ -233,9 +233,16 @@ const blackR = () => BLACK_R[chapterHas('v_pot') ? 6 : greenCount()];
 
 // ---------- Every frame and every picture ----------
 
+// The orchestra's calls (js/score11.js). green11: one of its sounds, true if it is there.
+function green11(name, v = 1, pan = 0, x) { if (typeof sfx11 === 'undefined' || !sfx11[name]) return false; sfx11[name](v, pan, x); return true; }
+const GREEN_FIVE = ['v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch'];
+function greenMusic(dt) {
+  if (typeof scoreGuardian !== 'function') return; const M = GREEN.music || (GREEN.music = { n: -1 }), now = GREEN_FIVE.reduce((m, id, i) => m | (chapterHas(id) ? 1 << i : 0), 0); if (M.n < 0) scoreGuardians(now); else if (now !== M.n) GREEN_FIVE.forEach((id, i) => { if (now & 1 << i && !(M.n & 1 << i)) scoreGuardian(i + 1); }); M.n = now;
+  if (GREEN.farewell > 0 && (GREEN.farewell -= dt) <= 0) scoreScene(null); if (sfx11.bed) { const c = greenSpot('heart'), h = greenHero(), d = Math.hypot(h.x - c.x, h.z - c.z), day = GREEN.rich || 0; sfx11.bed('storm', 1 - day); sfx11.bed('ink', day > 0.2 ? 0 : clamp((GREEN.bareR + 12 - d) / 18, 0, 1) * 0.8); }
+}
 function stepVerdant(dt) {
   if (GREEN.world !== R.world) greenBuild(); GREEN.t += dt; if (G.flight) return;
-  stepStorm(dt); stepCub(dt); stepLizards(dt); stepHive(dt); stepSpores(dt); stepMoss(dt); stepGreenEnd(dt); stepFlower(dt); stepGreenMore(dt); drumStep(dt);
+  stepStorm(dt); stepCub(dt); stepLizards(dt); stepHive(dt); stepSpores(dt); stepMoss(dt); stepGreenEnd(dt); stepFlower(dt); stepGreenMore(dt); drumStep(dt); greenMusic(dt);
   if (LINE.gap && LINE.heroV > 1 && (GREEN.gapT = (GREEN.gapT || 0) + dt) > 2.5 && !remarksBusy()) greenSay('V45');
   const h = greenHero(), t = homeOf('verdant').t; if (LINE.list.length >= 3 && Math.hypot(h.x - t[0], h.z - t[1]) < 11 && !greenPos({ id: 'nalu' })) greenSay('V30');
 }
@@ -246,8 +253,9 @@ function viewVerdant(dt) {
   if (GREEN.hiveMat) { const k = GREEN.hiveK, g = mix(0.42, 1, k); GREEN.hiveMat.color.setRGB(mix(0.4, 1.2, k), mix(0.44, 1.1, k), mix(0.6, 0.8, k)); GREEN.hiveGlow.material.opacity = 0.42 * k; GREEN.honey.forEach((m, i) => { m.visible = k > 0.5; m.scale.y = 1 + Math.sin(t * 0.9 + i) * 0.25; }); }
   for (const v of R.npcViews) if (v.npc.id === 'nalu' || v.npc.id === 'kiri') { const q = npcPos(v.npc); v.model.position.x = q.x / PX; v.model.position.z = q.y / PX; }
   // Five lights in a black forest: every guardian carries its colour, and the ink does not like it.
-  for (const q of [GREEN.cub, GREEN.lizards[0], GREEN.drones[0], GREEN.spores[0], GREEN.moss]) if (q && q.on && (lineHas(q) || q.busy || linePostOf(q)) && day < 0.9) lookLight(q.x, q.z, q.kind === 'moss' ? 8.5 : 5.4, GUARD[q.kind], hillAt(q.x, q.z) + (q.kind === 'moss' ? 4.4 : q.kind === 'cub' ? 1.0 : 1.5)); if (!chapterHas('v_cub') && GREEN.cub.on) lookLight(GREEN.cub.x, GREEN.cub.z, 2.4, GUARD.cub, hillAt(GREEN.cub.x, GREEN.cub.z) + 1, 0.5 * GREEN.cub.ember);
-  for (const q of GREEN.spores) if (q && !lineHas(q) && !linePostOf(q) && !q.busy) lookLight(q.x, q.z, q.found ? 5 : 2.2, GUARD.spore, hillAt(q.x, q.z) + 1.7, (q.glow || 0) * (0.35 + 0.65 * heartAt(GF.t + q.seed))); { const f = greenSpot('fire'), w = 0.85 + 0.15 * Math.sin(t * 11) * Math.sin(t * 7.3); if (Math.hypot(f.x - h.x, f.z - h.z) < 40) lookLight(f.x, f.z, 9, '#ff8630', hillAt(f.x, f.z) + 1.1, w * 1.3); } if (day < 0.9) lookLight(h.x, h.z, 3.6, '#1c2a1e', hillAt(h.x, h.z) + 1.7 + (G.player.lift || 0));
+  for (const q of [GREEN.cub, GREEN.lizards[0], GREEN.drones[0], GREEN.spores[0], GREEN.moss]) if (q && q.on && (lineHas(q) || q.busy || linePostOf(q)) && day < 0.9) lookLight(q.x, q.z, q.kind === 'moss' ? 8.5 : 5.4, GUARD[q.kind], hillAt(q.x, q.z) + (q.kind === 'moss' ? 4.4 : q.kind === 'cub' ? 1.0 : 1.5)); if (!chapterHas('v_cub') && GREEN.cub.on) lookLight(GREEN.cub.x, GREEN.cub.z, 3.4, GUARD.cub, hillAt(GREEN.cub.x, GREEN.cub.z) + 1.3, 1.3 * GREEN.cub.ember);
+  for (const q of GREEN.spores) if (q && !lineHas(q) && !linePostOf(q) && !q.busy) lookLight(q.x, q.z, q.found ? 5 : 2.2, GUARD.spore, hillAt(q.x, q.z) + 1.7, (q.glow || 0) * (0.35 + 0.65 * heartAt(GF.t + q.seed))); { const f = greenSpot('fire'), w = 0.85 + 0.15 * Math.sin(t * 11) * Math.sin(t * 7.3); if (Math.hypot(f.x - h.x, f.z - h.z) < 40) lookLight(f.x, f.z, 9, '#ff8630', hillAt(f.x, f.z) + 1.1, w * 1.3); } if (day < 0.9) { const s = greenSpot('queen'), f = queenFace(); if (Math.hypot(h.x - s.x, h.z - s.z) < 60) lookLight(s.x - Math.cos(f.a) * 5, s.z - Math.sin(f.a) * 5, 13, '#9db4d0', hillAt(s.x, s.z) + 13, 5 * (1 - day)); } // the storm sky behind her
+  if (day < 0.9) lookLight(h.x, h.z, 3.6, '#1c2a1e', hillAt(h.x, h.z) + 1.7 + (G.player.lift || 0));
   if (GREEN.breeze > 0) { GREEN.breeze -= dt * 0.35; const q = GREEN.moss, f = mossWorld(q, 0, 2.6); if (dt > 0) for (let i = 0; i < 3; i++) { const a = q.a + rand(-0.6, 0.6); R.particles.push({ x: f.x, y: rand(0.4, 2.4), z: f.z, vx: Math.cos(a) * rand(6, 13), vy: rand(0, 1.6), vz: Math.sin(a) * rand(6, 13), life: 1.5, max: 1.5, size: rand(0.1, 0.3), color: new THREE.Color('#8a9a86'), grav: 0.4 }); } } GRASS.uniforms.uWind.value = 1.6 - 0.7 * day + 3 * Math.max(0, GREEN.breeze || 0);
   naluHands(); viewLily(dt); viewGreenEnd(dt); viewFlower(dt); viewGreenMore(dt); viewGreen(dt); viewThorns(); viewDrum(dt);
 }
