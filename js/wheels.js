@@ -7,7 +7,7 @@
 
 const WHEELS = { world: null, moving: [], lights: [], onE: null, honkAt: null, list: [], drawn: '', dirty: true, wrecks: [], care: 0, bodies: [], bumpT: 0 };
 const RIDE_NAME = { city: 'the small car', cab: 'the cab', van: 'the van', moped: 'the moped', trike: 'the three-wheeler', bus: 'the bus', tug: 'the tug', trolley: 'the trolleybus', boat: 'the boat' };
-const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#a8842c', '#9c7a28', '#b08c34'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#625d4e'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
+const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#77602e', '#6e592c', '#7d6632'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#8c8772'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
 const onEarth = () => !!(LAND.layout && LAND.layout.city);
 const roadRide = () => (G.kart && VEHICLES[G.kart.kind] && VEHICLES[G.kart.kind].road ? G.kart : null);
 
@@ -194,9 +194,11 @@ function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'
 
 // ---------- Every step ----------
 
+// Who follows you rides with you where there is a roof: the pet gets in at the door and out again with you.
+function petRides(k, p) { if (typeof BD === 'undefined') return; const inside = !!k && !roadShape(k.kind).seat; if (inside && BD.mode === 'follow') { BD.mode = 'gone'; BD.rides = true; } else if (!inside && BD.rides) { BD.rides = false; if (BD.mode === 'gone' && BD.planet === G.planet.id) buddyTo('follow', p.x - Math.cos(p.angle) * 50, p.y - Math.sin(p.angle) * 50); } }
 function stepWheels(dt) { if (WHEELS.falling && (WHEELS.falling.t += dt) > 5) WHEELS.falling = null;
   if (WHEELS.world !== R.world) layWheels(); const p = G.player, k = roadRide(), x = p.x / PX, z = p.y / PX; CARS.thupT -= dt; WHEELS.moving.length = 0;
-  if (k) { const W = VEHICLES[k.kind].road; { const v = k.speed / PX, back = v < -0.1 || Math.abs(v) <= 0.1 && k.will < 0; WHEELS.moving.push({ x, z, h: back ? k.heading + Math.PI : k.heading, v: Math.max(Math.abs(v), Math.abs(k.will || 0) > 0.2 ? 0.9 : 0), len: W.len, wid: W.wid, own: true }); } // people read what you are about to do, also backwards
+  petRides(k, p); if (k) { const W = VEHICLES[k.kind].road; { const v = k.speed / PX, back = v < -0.1 || Math.abs(v) <= 0.1 && k.will < 0; WHEELS.moving.push({ x, z, h: back ? k.heading + Math.PI : k.heading, v: Math.max(Math.abs(v), Math.abs(k.will || 0) > 0.2 ? 0.9 : 0), len: W.len, wid: W.wid, own: true }); } // people read what you are about to do, also backwards
     if (!k.job) G.prog.driving = { w: 'earth', x: p.x, y: p.y, h: k.heading, k: k.kind, c: k.paint }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 20) puff(p.x + Math.cos(k.heading) * W.len * 0.42 * PX, p.y + Math.sin(k.heading) * W.len * 0.42 * PX, '#b8bcc0', 0.8); } }
   else { if (G.prog.driving) delete G.prog.driving; let near = null, nd = 9; if (!G.cine && !G.dialogue && !G.kart) for (const c of WHEELS.list) { if (c.dead || Math.abs(c.x - x) > 8 || Math.abs(c.z - z) > 8) continue; const W = VEHICLES[c.k].road, a = (x - c.x) * Math.cos(c.h) + (z - c.z) * Math.sin(c.h), b = -(x - c.x) * Math.sin(c.h) + (z - c.z) * Math.cos(c.h), d = Math.hypot(Math.max(0, Math.abs(a) - W.len / 2), Math.max(0, Math.abs(b) - W.wid / 2)); if (d < 1.25 && d < nd) { nd = d; near = c; } } if (near && !G.nearPlace && !G.nearNpc) G.nearPlace = { kind: 'odd', text: near.clamp ? 'look at the clamp' : 'take ' + RIDE_NAME[near.k], use: () => (near.clamp ? sfx('ui') : borrow(near)) }; }
   if (k) firmStep(k, dt); if (typeof stepPassed === 'function') stepPassed(dt); if (k && typeof stepLeaf === 'function') stepLeaf(k, dt);
