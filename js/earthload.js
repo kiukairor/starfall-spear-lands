@@ -1,6 +1,6 @@
 // EARTH comes late. Its stone, its models and its people are 29 MB: whoever never flies there need not wait for them. They are asked for when the ship is about to set course for Earth
 // (the step "to Earth" of the story), when somebody goes there otherwise, or when a saved game stands there. Like the voices they are scripts, so that it also works from a folder on a disk.
-const EARTH_FILES = { earth: 6.3, earthforms: 4.5, earthseat: 0.3, named: 11.4, people: 3.2, 'cars-earth': 2.0, child: 1.2, earthfigures: 0.2 }; // and how many MB each has, for the number that is shown
+const EARTH_FILES = { earth: 6.3, earthforms: 4.5, earthseat: 0.3, named: 11.4, people: 3.2, 'cars-earth': 2.9, child: 1.2, earthfigures: 0.2 }; // and how many MB each has, for the number that is shown
 const ELD = { state: 'idle', got: {}, bad: [], wait: [], box: null };
 const earthHere = () => ELD.state === 'here';
 function earthFetch(then) {
