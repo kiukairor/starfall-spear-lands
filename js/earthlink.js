@@ -4,7 +4,7 @@
 
 // ---------- Places: the design's own spots; x, z is the nearest point where somebody can stand ----------
 const EARTH_PLACES = {
-  forecourt: [540, 387, 30], taxi: [556, 394, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [564, 383, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
+  forecourt: [540, 387, 30], taxi: [553, 386, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [564, 383, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
   oldbridge: [700, 640, 35], bench: [688, 628, 2], bridge2: [589, 770, 32], kiln: [735, 470, 8], garden: [300, 440, 30], busstop: [432.5, 467.5, 3], cage: [720, 250, 4], cagestairs: [717.6, 267.5, 2], laneroofs: [221.5, 509, 14], cabin: [665, 195, 4], quay: [455, 700, 5], customs: [400, 830, 12], cattle: [735, 668, 8], pagoda: [170, 498, 6], bell: [170, 505, 5], leonie: [432, 566, 2],
   leaf: [645, 221, 8], avenue: [776, 338, 40], zigzag: [726, 744, 20], arch: [344, 92, 10], seafront: [170, 206, 30], arcade: [473, 829, 20], hung: [880, 462, 38], steps: [455, 690, 6], landing: [656, 872, 5],
 };

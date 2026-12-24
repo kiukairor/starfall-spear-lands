@@ -106,6 +106,15 @@ const SAID = { who: null, till: 0 }; { const o = oddSay; oddSay = function (who,
 { const V = CHARACTERS.voss, far = V.title; Object.defineProperty(V, 'title', { get: () => (G.planet && G.planet.id === 'earth' && R.npcViews.some(v => v.npc.id === 'voss' && Math.hypot(v.model.position.x - G.player.x / PX, v.model.position.z - G.player.y / PX) < 9) ? '' : far), enumerable: true, configurable: true }); } // on the bench he is no voice on the radio and leads nothing any more
 // While somebody speaks with you the rules of the game stand still, but nobody else does: mouths and hands move, the rain falls, the street goes on behind them. (Only at the end of the night does the rain hang in the air.)
 const liveDt = dt => (dt || !G.dialogue || G.paused || G.cine || G.warping ? dt : Math.min(R.realDt || 0, 0.05));
+// The bodies of the hero and of the simple figures live by G.time, which stands still in a talk. They get a clock beside it that grows only then and is never set back; so nobody jumps when the talk is over.
+const TALKCLOCK = { x: 0 }, speakerView = () => { const L = G.dialogue && G.dialogue.lines; return L && R.npcViews.find(v => v.model.visible && L.some(q => q[0] === v.npc.id) && Math.hypot(v.model.position.x - G.player.x / PX, v.model.position.z - G.player.y / PX) < 9); };
+{ const a = animateHuman, b = modelSpeed, c = viewBuddy; animateHuman = (m, st, t) => a(m, st, t + TALKCLOCK.x); modelSpeed = (m, t) => b(m, t + TALKCLOCK.x);
+  viewBuddy = dt => { const l = onEarth() ? liveDt(dt) : dt; if (l !== dt && BD.mode && !BD.once) { if (!BD.clip || BD.clip === 'walk' || BD.clip === 'run') { BD.speed = 0; buddyClip('idle'); } const v = speakerView(), dx = v ? v.model.position.x - BD.x / PX : 0, dz = v ? v.model.position.z - BD.y / PX : 0, d = Math.hypot(dx, dz); if (d > 0.4 && d < 7) BD.a = lerpAngle(BD.a, Math.atan2(dx, dz), Math.min(1, l * 2.5)); } c(l); }; }
+const heroHears = l => { // the hero turns to whoever speaks and looks them in the face; ARIA's ball goes on floating
+  const v = speakerView(), h = v && v.model.userData.head, p = G.player; if (h && R.hero.visible && !G.kart) { const x = v.model.position.x, z = v.model.position.z; p.angle = lerpAngle(p.angle, Math.atan2(z - p.y / PX, x - p.x / PX), Math.min(1, l * 4)); h.getWorldPosition(cvT); lookTowards(R.hero, cvT.x, cvT.y + hillAt(x, z) - hillAt(p.x / PX, p.y / PX), cvT.z, 0.8, l); }
+  else { const g = R.hero.userData.gaze; if (g && R.hero.visible && !G.kart && Math.abs(g.a) + Math.abs(g.b) > 0.004) lookTowards(R.hero, 0, 0, 0, 0, l); } // and looks away again without haste
+  if (R.aria && R.aria.visible && !R.ariaAt) { const t = G.time + TALKCLOCK.x; R.aria.position.y = 1.95 + Math.sin(t * 2) * 0.12; R.aria.userData.ring.rotation.set(t * 2, t * 1.3, R.aria.userData.ring.rotation.z); }
+};
 function namedPose(m, dt) {
   const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
   if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
@@ -257,7 +266,7 @@ const lampHint = () => (earthJob ? EARTH_JOBS[earthJob].card : CW.words || 'Wher
 OWN_STEPS.e_ticket = { at: () => null, step() {}, hint: () => CW.words || 'Nobody here has locked a car in a long time.', skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
 OWN_STEPS.e_lamps = { at: () => null, step() {}, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
 OWN_STEPS.e_under = { at: () => null, step() {}, hint: lampHint, skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
-OWN_STEPS.e_413 = { at: () => null, step() {}, hint: () => CW.words || 'Down by the river.', skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
+OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.'), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
 OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
 Object.assign(jobs.e_search, { begin() { startUnder(() => { if (earthJob === 'e_search') { jobDone('e_search'); remark(EW.E176); } }); }, reach: 1e9 });
 
@@ -276,7 +285,7 @@ function lastThing() { const g = G.prog; if (!storyOver() || !chapterNext('earth
 
 // ---------- Pictures ----------
 
-function viewEarthTale(dt) { viewEarthJobs(dt); const l = liveDt(dt); if (l !== dt) stepCrowd(l); viewCrowd(l); viewFolk(); viewDawn(l); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
+function viewEarthTale(dt) { viewEarthJobs(dt); const l = liveDt(dt); if (l !== dt) { TALKCLOCK.x += l; stepCrowd(l); } if (l !== dt || TALKCLOCK.x && onEarth()) heroHears(l); viewCrowd(l); viewFolk(); viewDawn(l); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
 // The morning: she tears up what she wrote, one after the other, and on the bench by the river lies an apple core, set down neatly.
 const TEAR = { w: null, k: 0, n: 0, bits: [] };
 function viewDawn(dt) {
