@@ -150,6 +150,7 @@ function captainDraw() {
   }
   box.scrollTop = 0; const here = box.querySelector('.primary'); if (here) box.scrollTop = here.offsetTop - box.offsetTop - 120;
   $('captain-safe').textContent = `Nothing can hurt you: ${CAP.set.safe ? 'on' : 'off'}`; $('captain-sera').textContent = `Sera, the other pilot: ${CAP.set.sera === 'home' ? 'came home' : 'was lost'}`; $('captain-page').textContent = `The folded page: ${{ show: 'shown to ARIA', keep: 'kept', tear: 'torn out' }[CAP.set.page]}`;
+  if (!$('captain-land')) { const el = document.createElement('p'); el.id = 'captain-land'; el.style.cssText = 'margin:6px 0 0;font-size:14px;user-select:text'; $('captain-all').appendChild(el); } setText($('captain-land'), LANDED.text);
   $('captain-mine').classList.toggle('hidden', !loadSaveFrom(SAVE_KEY)); $('captain-skip').classList.toggle('hidden', !captainOn()); $('captain-back').textContent = captainOn() ? 'Leave Captain\'s mode' : 'Close';
 }
 function captainPanel() {
@@ -163,6 +164,35 @@ function captainTry() {
   localStorage.setItem(CAPTAIN_PASS, CAPTAIN_LOCK); $('captain-word').blur(); sfx('quest'); captainDraw(); captainLabels();
 }
 function captainLabels() { $('btn-captain').firstChild.textContent = captainKnown() ? 'Captain\'s mode: go anywhere' : 'Captain\'s code'; $('pause-captain').textContent = captainKnown() ? 'Captain\'s mode: go anywhere' : 'Captain\'s code'; }
+
+// ---------- What the last landing cost ----------
+
+// One line of numbers under the list (L), only in this mode: how many programs the graphics card had to get for the last landing, how long the game waited for them, and how long the picture stood still
+// in all. And whether this machine makes programs in the background: two small ones that no store can know are drawn once, the first as soon as it is begun, the second 2.5 seconds after. If both take
+// as long, beginning early does not help here. (Drawn, not only asked for: some machines do the work only when something is drawn.)
+const LANDED = { now: null, hook: false, text: '' };
+{ const load = window.loadPlanet; window.loadPlanet = function (id) { if (captainOn() && !G.title && R.renderer && !navigator.webdriver) landCount(PLANET_BY_ID[id].name); return load.apply(this, arguments); }; }
+function landCount(name) {
+  const gl = R.renderer.getContext(), L = LANDED.now = { cost: new Map(), t: performance.now(), stop: 0, still: 0, n: 0, since: 0, pics: 0 }; LANDED.text = `${name}: still counting, look again in ten seconds.`;
+  if (!LANDED.hook) {
+    LANDED.hook = true; const ask = gl.getProgramParameter; gl.getProgramParameter = function (q, k) { const t = performance.now(), v = ask.call(gl, q, k), N = LANDED.now; if (N && q) N.cost.set(q, (N.cost.get(q) || 0) + performance.now() - t); return v; };
+    document.addEventListener('visibilitychange', () => { if (LANDED.now) LANDED.now.t = performance.now(); }); // a hidden window gets no pictures: that is no stop
+  }
+  const tick = () => {
+    if (LANDED.now !== L) return; const t = performance.now(), d = t - L.t; L.t = t; L.stop = Math.max(L.stop, d); if (d > 100) L.still += d; if (L.cost.size !== L.n || !L.pics) { L.n = L.cost.size; L.since = t; } if (++L.pics < 120 || t - L.since < 5000) { requestAnimationFrame(tick); return; }
+    LANDED.now = null; const c = [...L.cost.values()], s = ms => (ms / 1000).toFixed(2) + ' s'; LANDED.text = `${name}, ${GFX.quality}: ${c.length} programs, waited ${s(c.reduce((a, b) => a + b, 0))} (dearest ${s(Math.max(0, ...c))}), picture still ${s(L.still)}, longest ${s(L.stop)}.`; landProbe();
+  };
+  requestAnimationFrame(tick);
+}
+function landProbe() {
+  const r = R.renderer, was = LANDED.text, S = new THREE.Scene(), C = new THREE.PerspectiveCamera(50, 1, 0.1, 10), T = new THREE.WebGLRenderTarget(4, 4), px = new Uint8Array(4), box = new THREE.BoxGeometry(1, 1, 1), all = [];
+  C.position.z = 3; S.environment = R.scene.environment; S.fog = R.scene.fog; S.add(new THREE.HemisphereLight(), new THREE.DirectionalLight(), new THREE.DirectionalLight(), new THREE.PointLight(), new THREE.PointLight());
+  const fresh = () => { const z = Math.random().toFixed(8), m = new THREE.MeshStandardMaterial(), o = new THREE.Mesh(box, m); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace(/\}\s*$/, `gl_FragColor.r += gl_FragCoord.x * ${z}e-9; }`); }; m.customProgramCacheKey = () => 'land' + z; all.push(m); return o; };
+  const work = (o, f) => { const old = r.getRenderTarget(), t = performance.now(); S.add(o); r.setRenderTarget(T); try { f(); } finally { r.setRenderTarget(old); S.remove(o); } return performance.now() - t; };
+  const draw = o => { r.readRenderTargetPixels(T, 0, 0, 1, 1, px); return work(o, () => { r.render(S, C); r.readRenderTargetPixels(T, 0, 0, 1, 1, px); }).toFixed(0) + ' ms'; }; // the first look waits until the pictures before it are through
+  draw(fresh()); const at = draw(fresh()), o = fresh(); work(o, () => r.compile(S, C)); r.getContext().flush();
+  setTimeout(() => { const late = draw(o); for (const m of all) m.dispose(); box.dispose(); T.dispose(); if (LANDED.text === was) LANDED.text += ` A new one at once ${at}, begun 2.5 s before ${late}.`; }, 2500);
+}
 
 // ---------- Skipping ----------
 
