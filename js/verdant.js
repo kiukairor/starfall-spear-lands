@@ -314,7 +314,7 @@ const BLOBS = [['v_cub', GUARD.cub], ['v_drum', GUARD.lizard], ['v_lily', GUARD.
 
 const at2 = (q, label) => Object.assign({ x: q.x * PX, y: q.z * PX }, label ? { label } : null);
 Object.assign(OWN_NAMES, { v_cub: 'Eyes in the ferns', v_drum: 'Drums', v_lily: 'The hive', v_hide: 'The Quiet Ring', v_itch: 'Not a hill', v_pot: 'The pot', v_queen: 'The Queen' });
-const greenFriend = (id, f) => () => { if (chapterHas(id)) return; f(); chapterMark(id); };
+const greenFriend = (id, f) => () => { if (chapterHas(id)) return; if (GREEN.world !== R.world) greenBuild(); /* K pressed before the first step */ f(); chapterMark(id); };
 Object.assign(OWN_STEPS, {
   v_nalu: { at: () => { const q = npcPos(NPC_BY_ID.nalu); return { x: q.x, y: q.y, label: CHARACTERS.nalu.name }; }, hint: () => `Walk up to Chief Nalu, then press ${K('e')}`, talk: n => n === 'nalu' && (naluTies(), true), skip() { greenChapter().bow = 1; chapterMark('v_nalu'); } },
   v_cub: { at: () => { const q = greenSpot('cub'), h = greenHero(); return Math.hypot(q.x - h.x, q.z - h.z) < 7 ? null : at2(q, 'Eyes in the ferns'); }, hint: () => `${K('v')} · crouch down. Then do not move.`, skip: greenFriend('v_cub', () => { GREEN.cub.on = true; GREEN.cub.free = false; GREEN.cub.ember = 1; GREEN.C = null; lineJoin(GREEN.cub, 0.55); }) },
