@@ -19,8 +19,20 @@ function linePosts(spots, who) { LINE.posts = spots ? { spots, who, of: linePlac
 const linePostOf = body => (LINE.posts || LINE.bank) && (LINE.posts || LINE.bank).of.get(body);
 const linePosted = () => !LINE.posts || LINE.list.every(q => { const t = LINE.posts.of.get(q.body); return !t || Math.hypot(q.body.x - t.x, q.body.z - t.z) < 0.5; });
 
-function lineReset() { // the way starts again where the hero is; everybody walks there first
-  const p = G.player, x = p.x / PX, z = p.y / PX; LINE.trail = [{ x: x - Math.cos(p.angle) * 0.6, z: z - Math.sin(p.angle) * 0.6, s: LINE.S }, { x, z, s: LINE.S += 0.6 }]; for (const q of LINE.list) q.s = null;
+// The way starts again where the hero is. It runs back from there over free, dry ground, long enough for the whole queue: so everybody has a place from the first moment, and nobody stands inside somebody else.
+function lineReset() {
+  const p = G.player, x = p.x / PX, z = p.y / PX, step = 0.6, need = Math.min(26, LINE.list.reduce((n, q) => n + lineLen(q) + 0.6, 1)), deck = deckAt(x, z);
+  const free = (m, n) => !blockedAt(m * PX, n * PX, 14) && waterDepthAt(m * PX, n * PX) < 0.1 && Math.abs(deckAt(m, n) - deck) < 0.3;
+  const run = hand => { // straight back if it can, else round whatever is in the way, always farther from the hero
+    const way = [{ x, z }]; let u = x, w = z, a = p.angle + Math.PI;
+    while (way.length * step < need) {
+      const from = Math.hypot(u - x, w - z), t = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7, 2.1, -2.1].find(t => { const m = u + Math.cos(a + t * hand) * step, n = w + Math.sin(a + t * hand) * step; return Math.hypot(m - x, n - z) > from + 0.02 && free(m, n); });
+      if (t === undefined) break; a += t * hand; u += Math.cos(a) * step; w += Math.sin(a) * step; way.push({ x: u, z: w });
+    } return way;
+  };
+  let back = run(1); if (back.length * step < need) { const other = run(-1); if (other.length > back.length) back = other; }
+  if (back.length < 2) back.push({ x: x - Math.cos(p.angle) * step, z: z - Math.sin(p.angle) * step });
+  LINE.S += step * (back.length - 1); LINE.trail = back.map((q, i) => ({ x: q.x, z: q.z, s: LINE.S - i * step })).reverse(); for (const q of LINE.list) q.s = null;
 }
 function lineAt(s) { // a point of the way
   const T = LINE.trail; if (!T.length) return null; if (s <= T[0].s) return T[0]; let lo = 0, hi = T.length - 1; if (s >= T[hi].s) return T[hi]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m].s <= s) lo = m; else hi = m; }
@@ -52,7 +64,7 @@ function lineAhead() { // where each of them wants to be, or null
 }
 function stepLine(dt) {
   if (LINE.world !== R.world) { LINE.world = R.world; LINE.leads = false; LINE.ahead = null; LINE.list.length = 0; LINE.posts = LINE.bank = null; LINE.gap = 0; LINE.event = null; LINE.trail = []; }
-  const p = G.player, L = LINE; if (!L.list.length || !p || dt <= 0) { L.trail.length = 0; return; }
+  const p = G.player, L = LINE; if (!L.list.length || !p) { L.trail.length = 0; return; } if (dt <= 0) return; // a pause changes nothing: everybody keeps the place in the queue
   const x = p.x / PX, z = p.y / PX, moved = Math.hypot(x - L.hx, z - L.hz), ground = p.depth < 0.45 && !p.over && !(p.lift > 0.2); L.hx = x; L.hz = z; L.heroV = damp(L.heroV, moved / dt > 30 ? 0 : moved / dt, 14, dt); const walks = L.heroV > 0.5;
   if (!L.trail.length || moved > 6) lineReset();
   const say = k => { if (L.event) L.event(k); };

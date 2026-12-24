@@ -28,7 +28,7 @@ const chapterInStory = world => { const L = CHAPTER_STEPS[world], s = G.prog.sto
 const chapterLater = world => G.prog.story.step > STEP_AT[CHAPTER_STEPS[world][CHAPTER_STEPS[world].length - 1]] && !!chapterNext(world); // a game from before R11, back for the rest
 
 function chapterMark(id) {
-  const w = chapterWorld(id), c = chapterOf(w); if (c.done[id]) return false; c.done[id] = 1;
+  const w = chapterWorld(id), c = chapterOf(w); if (c.done[id]) { if (!stepIs(id) || G.dialogue || G.cine) return false; completeStep(); return true; } /* done, and the story still stands here: it goes on */ c.done[id] = 1;
   if (stepIs(id)) { completeStep(); return true; }
   const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); if (id !== 'v_queen') sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
   setGoal(true, 2.5); saveGame(); return true;

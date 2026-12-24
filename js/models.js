@@ -1329,6 +1329,21 @@ function decorPart(geometry, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 
   return { geometry: g, material, inst, shade };
 }
 
+// A tent of old canvas over a ridge pole: the cloth hangs through between the poles, one flap is thrown back, ropes, pegs, a bedroll. Opening towards +z.
+function tentParts(P) {
+  const L = 1.12, W = 1.02, H = 1.58, rnd = seededRandom(77), pos = [], uv = [], idx = [], sheet = (nu, nv, at) => { const o = pos.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { pos.push(...at(i / nu, j / nv)); uv.push(i / nu, j / nv); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = o + j * (nu + 1) + i, b = a + nu + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } };
+  for (const s of [-1, 1]) sheet(12, 8, (u, v) => { const hang = Math.sin(Math.PI * u), fold = Math.sin(u * 21 + s) * 0.022 * v + (rnd() - 0.5) * 0.016; return [s * (W * v ** 0.94 - 0.13 * hang * Math.sin(Math.PI * v) + fold), v > 0.99 ? 0.01 + 0.03 * rnd() : (H - 0.11 * hang * (1 - v)) * (1 - v) + 0.02, mix(-L, L, u)]; });
+  sheet(8, 6, (u, v) => [mix(-1, 1, u) * W * v ** 0.94, H * (1 - v) + 0.01, -L + 0.05 + 0.10 * Math.sin(Math.PI * u) * v]); // the back wall
+  sheet(5, 6, (u, v) => [mix(-0.03, -W * 0.97, u) * v ** 0.94, H * 0.985 * (1 - v) + 0.01, L - 0.02 - 0.05 * Math.sin(u * 9) * v]); // the flap that hangs down
+  sheet(3, 6, (u, v) => [mix(0.62 * W, W * 1.06, u) * v ** 0.94, H * 0.985 * (1 - v) + 0.01, L + 0.02 + (1 - u) * 0.30 * v + 0.03 * Math.sin(v * 11)]); // the one thrown back
+  const cloth = new THREE.BufferGeometry(); cloth.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cloth.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cloth.setIndex(idx); cloth.computeVertexNormals();
+  const line = (a, b, r) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), g = new THREE.CylinderGeometry(r, r, D.length(), 6); g.translate(0, D.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())); g.translate(...a); return g.toNonIndexed(); }, sticks = [];
+  for (const z of [-L, L]) { sticks.push(line([-0.04, 0, z], [0.03, H + 0.17, z], 0.032)); sticks.push(line([0, H + 0.02, z], [0, 0.02, z * 1.95], 0.009), line([0, 0, z * 1.95], [0, 0.17, z * 1.99], 0.02)); } sticks.push(line([0, H - 0.01, -L - 0.1], [0, H - 0.01, L + 0.1], 0.024));
+  for (const s of [-1, 1]) for (const z of [-0.7, 0.05, 0.75]) sticks.push(line([s * W * 0.74, H * 0.28, z], [s * (W + 0.45), 0.02, z * 1.1], 0.007), line([s * (W + 0.45), 0, z * 1.1], [s * (W + 0.49), 0.14, z * 1.1], 0.016));
+  const roll = new THREE.CylinderGeometry(0.13, 0.13, 0.78, 10); roll.rotateZ(Math.PI / 2); roll.translate(0.1, 0.15, -0.72); const mat_ = new THREE.BoxGeometry(1.3, 0.04, 1.9); mat_.translate(0, 0.03, -0.05);
+  return [P(cloth, '#75664d', { side: THREE.DoubleSide, tex: 'cloth', rough: 0.98 }), P(THREE.BufferGeometryUtils.mergeBufferGeometries(sticks), '#3b2d1f', { rough: 0.95 }), P(THREE.BufferGeometryUtils.mergeBufferGeometries([roll.toNonIndexed(), mat_.toNonIndexed()]), '#33291f', { rough: 1 })];
+}
+
 // collide / hazard radii are in px at size 1. hazard: 'lava' hurts, 'water' slows.
 // tall: blocks the behind-the-shoulder camera.
 function buildDecorDefs() {
@@ -1380,7 +1395,7 @@ function buildDecorDefs() {
   D.fern = { collide: 0, shadow: false, parts: fern };
   D.mushroom_small = { collide: 0, parts: [P(C(0.05, 0.06, 0.26, 6), '#f0e0c0', { y: 0.13 }), P(S(0.17, 8, 6), '#d8403a', { y: 0.28, sy: 0.6 })] };
   D.mushroom_giant = { tall: true, collide: 20, parts: [P(sculpt(new THREE.CylinderGeometry(0.22, 0.34, 1.9, 12, 5), 0.06, 2, 16), '#ece0cc', { y: 0.95 }), P(lumpy(1.1, 0.12, 17, 3), '#9446c8', { y: 1.95, sy: 0.42, rough: 0.6 }), P(S(0.18, 8, 6), '#f6d8ff', { x: 0.5, y: 2.3, basic: true }), P(S(0.14, 8, 6), '#f6d8ff', { x: -0.4, y: 2.3, z: 0.3, basic: true })] };
-  D.tent = { tall: true, collide: 40, parts: [P(K(1.25, 1.7, 4), '#a0643a', { y: 0.85, ry: Math.PI / 4 }), P(B(0.5, 0.8, 0.05), '#3a2410', { y: 0.4, z: 0.9 })] };
+  D.tent = { tall: true, collide: 40, parts: tentParts(P) };
   const pal = [];
   for (let i = 0; i < 5; i++) { pal.push(P(C(0.1, 0.1, 1.5, 6), '#6a4a2a', { x: -0.8 + i * 0.4, y: 0.75 })); pal.push(P(K(0.1, 0.25, 6), '#6a4a2a', { x: -0.8 + i * 0.4, y: 1.62 })); }
   D.palisade = { collide: 0, parts: pal };

@@ -79,6 +79,13 @@ function stepGuide(dt) {
 // Where to go: the quest marker, unless it is somewhere behind the prologue or the end of the story.
 function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.story.step >= STEP.done && !goalElsewhere() ? null : questTarget(); }
 
+// Twenty seconds without getting nearer: say where it is, seen from where you look, and what to press. In the words of somebody standing beside you.
+function goalWhere(hint = '') { // hint: what the task says anyway; if that is another key ("Press 2. Hush the ghost."), nobody is told to press E
+  if (GUIDE.idle < 20 || G.kart || G.combatT > 0) return ''; const t = guideTarget(); if (!t || !t.label) return ''; const p = G.player, d = dist(t.x, t.y, p.x, p.y) / PX, a = angleTo(R.cam.yaw, Math.atan2(t.y - p.y, t.x - p.x)), name = t.label.replace(/^The /, '');
+  const person = Object.values(CHARACTERS).some(c => c.name && c.name.split(' ').includes(name)) || (R.npcViews || []).some(v => v.model.visible && Math.hypot(v.model.position.x - t.x / PX, v.model.position.z - t.y / PX) < 1.5), side = Math.abs(a) < 0.7 ? 'ahead of you' : Math.abs(a) > 2.4 ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
+  if (d < 2 && !person || t.label === 'Here') return ''; return `${t.label} is ${d < 2 ? 'close,' : Math.round(d) + ' metres away,'} ${side}.` + (person && (!hint || hint.toLowerCase().includes(`press ${K('e')}`.toLowerCase())) ? ` Walk up close, then press ${K('e')}.` : '');
+}
+
 // ---------- Why am I slow? ----------
 // Nothing may slow the hero without saying so. One line in one place, the most lasting reason first. A key pressed by accident (V) is
 // also explained aloud, once in a game.
@@ -149,7 +156,7 @@ function stepTrail(dt, t, d) {
 }
 // On the winding stair of the citadel the way is the stair itself, down to its foot, and the lights lie on its steps. (Seen from above, the straight way would lead over the parapet.)
 function stairWay(f) {
-  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * Math.min(1, u / 3), P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
+  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * stairRise(u) / 3, P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
   for (let u = Math.min(MN.u, 2.94) - 0.03; u > 0; u -= 0.03) { const [x, z] = stairAt(u); P.push([x, z, y(u)]); } const [x, z] = stairAt(0); return P.concat(trailWay(f, x, z));
 }
 function trailPlaces() { // which lights belong to the way as it is now: keep those that still lie on it, add where there is a gap, let the others go out

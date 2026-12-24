@@ -8,6 +8,7 @@
 const LOOKS = {
   // real: 1 = the sky, the mist, the film and the weather of js/mood.js (docs: the art bible of the dark fairy tale, table 1.3)
   // cloud: [shaded side, lit side], gap: how open the sky is under the edge of the clouds where the sun stands, front: where the storm stands
+  // low: smoke over the ground on Fast, where the last pass has no mist
   // air: [mist, how quickly it ends with height, how torn it is], tone: [depth of the shadows, how cold they are, how quiet the colours are]
   haven: {
     real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
@@ -67,7 +68,7 @@ const LOOKS = {
     dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.26, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
-    grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', burn: [-70, -112, 0.75], shade: [0.2, 0],
+    grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', burn: [-70, -112, 0.75], shade: [0.2, 0], low: 0.045,
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
@@ -97,6 +98,7 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
     float fogD = length( vFogRay );
     float fogY = max( 0.0, cameraPosition.y + vFogRay.y );
     float fogK = uFogA.x * ( 0.55 + 0.9 * exp( - fogY * uFogA.y ) );
+    if ( uFogA.w > 0.0 ) fogK += uFogA.w * exp( - fogY * 1.5 ) * ( 0.6 + 0.4 * sin( ( cameraPosition.x + vFogRay.x ) * 0.13 + 1.9 * sin( ( cameraPosition.z + vFogRay.z ) * 0.08 ) ) ); // mood: smoke that lies on the ground, where there is no mist in the last pass (Fast)
     float fogFactor = 1.0 - exp( - pow( max( 0.0, fogD - fogNear ) * fogK, 1.25 ) );
     float fogS = pow( max( dot( vFogRay / max( fogD, 0.001 ), uFogSunDir ), 0.0 ), 7.0 );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + uFogSunCol * fogS * uFogA.z, fogFactor );
@@ -171,23 +173,29 @@ function patchOccluder(material, wide = false) { // wide: long thin things like 
 // A creature or a friend between the lens and the hero steps aside, the whole body at once: gone when it stands right before the lens, a veil of dots while it covers the hero from close by.
 // Its shadow, its ring and its warnings stay, so that you know it is there; nothing about the fight changes. Not for the great ones (whoever is a boss, or taller than a door), and never in a film, in a talk or in first person.
 const ASIDE = new Set();
-function stepAside(view, shared, tall) { // shared: other people wear the same material, so this one gets its own
-  const u = view.userData.lens = view.userData.lens || { value: 1 }, own = new Map(); if (tall) view.userData.tall = tall; ASIDE.add(view);
+function stepAside(view, shared, tall) { // shared: others may wear the same material, so this one gets its own
+  const u = view.userData.lens = view.userData.lens || { value: 1 }, own = new Map(), cached = new Set(Object.values(MAT_CACHE)); if (tall) view.userData.tall = tall; ASIDE.add(view);
   view.traverse(o => {
-    if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.transparent) return; let m = o.material;
-    if (shared) { if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; } // (rimmed: freeView gives it back)
-    if (m.userData.lens || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial) return; if (!shared && m.isMeshBasicMaterial) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key; m = o.material = c; o.userData.rimmed = true; } m.userData.lens = true;
-    const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m);
-    m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u;
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.transparent) return; let m = o.material; if (m.lensOf === u || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial) return;
+    if (cached.has(m) || m.lensOf || shared && m.isMeshStandardMaterial) { // its colours may be changed later by whoever made it: a glowing face keeps its own material, only what is truly shared is copied
+      if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; // (rimmed: freeView gives it back)
+    }
+    if (m.lensOf === u) return; m.lensOf = u; const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m), again = base.startsWith('lens');
+    m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u; if (again) return;
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLens;\nvoid main() {\n  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLens) discard;'); };
-    m.customProgramCacheKey = () => 'lens' + base; m.needsUpdate = true;
+    m.customProgramCacheKey = () => (again ? base : 'lens' + base); m.needsUpdate = true;
   });
 }
 function bodiesAside(free) { // free: nobody has to step aside now
   const c = R.camera.position, h = R.hero ? R.hero.position : c, hx = h.x - c.x, hz = h.z - c.z, far = Math.hypot(hx, hz) || 1;
+  for (const one of COMPANY.list) for (const f of one.all()) if (f.view) { if (!f.view.userData.lens) stepAside(f.view, f.shared, f.tall); f.view.userData.friend = true; } // js/company.js: everybody who goes with the hero
   for (const v of ASIDE) {
     const L = v.userData.lens; if (!v.parent && v !== BD.view && (v.userData.gone = (v.userData.gone || 0) + 1) > 600) { ASIDE.delete(v); continue; } if (free) { L.value = 1; continue; } if (!v.visible || !v.parent) continue;
     const x = v.position.x - c.x, z = v.position.z - c.z, d = Math.hypot(x, z), tall = clamp(v.userData.tall || v.userData.height || 1.8, 0.8, 2.2), more = L.value < 0.95 ? 0.25 : 0, along = (x * hx + z * hz) / far, side = Math.abs(x * hz - z * hx) / far;
+    if (v.userData.friend) { // a friend is never more important than the hero: whoever really covers the chest is seen through, however far from the lens
+      const k = along / far, line = mix(c.y - hillAt(h.x, h.z), h.y + 1.05, k), top = v.position.y + (v.userData.tall || 1.4), veil = along > 0 && along < far - 0.12 + more * 0.4 && side < 0.45 + more * 0.6 && top > line - more * 0.6;
+      const want = along < far - 0.7 && d < tall * 0.85 + more ? 0 : veil ? 0.25 : 1; L.value += clamp(want - L.value, -(R.realDt || 0.016) * 5, (R.realDt || 0.016) * 3); continue;
+    }
     const want = along < far - 0.7 && d < tall * 0.85 + more ? 0 : along > 0 && along < far - 1.1 + more && d < tall * 1.25 + more && side < 0.55 + more * 0.6 ? 0.3 : 1;
     L.value += clamp(want - L.value, -(R.realDt || 0.016) * 7, (R.realDt || 0.016) * 4);
   }
@@ -453,6 +461,7 @@ function updateLook(dt, px, pz, theme) {
   // Clear air around the hero, and much clearer while something big and important is trying to kill you.
   R.clearAir = (R.clearAir || 0) + ((G.enemies.some(e => e.storyBoss && !e.dead) ? 1 : 0) - (R.clearAir || 0)) * Math.min(1, (dt || 0.016) * 0.8);
   FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir) * (L.real && gfxLevel().mist === 0 ? 1.3 : 1); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
+  FOGU.a[3] = L.low && gfxLevel().mist === 0 ? Math.round(L.low * (1 + 0.8 * storm) * (1 - 0.65 * R.clearAir) * 2000) / 2000 : 0; // mood: it stands still, because a number that moves would go to every program in every picture
   R.scene.fog.near = 7 + 22 * R.clearAir;
   R.scene.background.copy(R.skyColor);
   if (G.clearNight) { R.scene.fog.near = 60; R.scene.fog.far = 420; }
@@ -493,19 +502,7 @@ function updateLook(dt, px, pz, theme) {
     R.rim.target.position.set(px, 1, pz);
   }
   R.lantern.intensity = 1.5 * night;
-  R.lantern.position.set(px, 2.6, pz); holdLook(fresh);
-}
-
-// The storm drifts by a hair in every picture, and with it every lamp and the fog: then every material gets all its lights again, every time (0.4 ms of the processor
-// in the colony of Haven). A change too small to be seen (less than 0.6 %) waits here until it is worth passing on. Lightning and a change of world pass at once.
-const HELD_LOOK = { sun: null, colors: [], lamps: [], nums: [], c: [], l: [], n: [] };
-function holdLook(fresh) {
-  const H = HELD_LOOK, far = (a, b) => Math.abs(a - b) > 0.006 * (Math.abs(b) + 0.004);
-  if (H.sun !== R.sun || H.fog !== R.scene.fog || H.planet !== G.planet) { H.sun = R.sun; H.fog = R.scene.fog; H.planet = G.planet; H.colors = [R.scene.fog.color, R.sun.color, R.hemi.color, R.hemi.groundColor, LEAF.uLeafSky.value, LEAF.uLeafSun.value]; H.lamps = [R.sun, R.hemi]; if (R.rim) { H.colors.push(R.rim.color); H.lamps.push(R.rim); } H.nums = [[SUN_BARS, 2], [FOGU.cloud, 2], [FOGU.cloud, 3], [FIG_EDGE, 0], [FIG_EDGE, 1], [FIG_EDGE, 2], [FIG_EDGE, 3]]; H.c = H.colors.map(q => q.clone()); fresh = true; }
-  let go = fresh; for (let i = 0; i < H.colors.length && !go; i++) { const a = H.colors[i], b = H.c[i]; go = far(a.r, b.r) || far(a.g, b.g) || far(a.b, b.b); }
-  for (let i = 0; i < H.lamps.length && !go; i++) go = far(H.lamps[i].intensity, H.l[i]); for (let i = 0; i < H.nums.length && !go; i++) go = far(H.nums[i][0][H.nums[i][1]], H.n[i]);
-  if (go) { H.colors.forEach((q, i) => H.c[i].copy(q)); H.lamps.forEach((q, i) => { H.l[i] = q.intensity; }); H.nums.forEach((q, i) => { H.n[i] = q[0][q[1]]; }); }
-  else { for (let i = 0; i < H.colors.length; i++) H.colors[i].copy(H.c[i]); for (let i = 0; i < H.lamps.length; i++) H.lamps[i].intensity = H.l[i]; for (let i = 0; i < H.nums.length; i++) H.nums[i][0][H.nums[i][1]] = H.n[i]; }
+  R.lantern.position.set(px, 2.6, pz);
 }
 
 // ---------- Landmarks ----------
