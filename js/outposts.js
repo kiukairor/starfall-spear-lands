@@ -21,7 +21,7 @@ BODIES.hub_verdant = { cell: 0.038, hide: 'wood', sculpt(S) {
   const boughs = [[-1.15, 2.15, 0.25], [1.05, 2.0, 0.3], [0.55, 2.55, -0.5], [-0.6, 2.65, -0.4]]; for (const q of boughs) S.limb('b', [-0.05, 1.7, -0.1], q, 0.2, 0.07, 0.12); R(); for (const q of boughs) S.ball('b', [q[0], q[1] + 0.05, q[2]], [0.645, 0.15, 0.585], 0.05); M(); for (const q of boughs) { S.ball('b', [q[0], q[1] + 0.16, q[2]], [0.62, 0.27, 0.56], 0.14); S.ball('b', [q[0] * 1.25, q[1] + 0.02, q[2] + 0.18], [0.34, 0.18, 0.34], 0.14); } S.ball('b', [0, 2.72, 0], [0.7, 0.32, 0.62], 0.14);
   T(); S.drum('b', [0.03, 1.02, -0.08], 0.86, 0.035, 0.015, 0.02); ring3(14, a => S.limb('b', [Math.cos(a) * 0.82, 1.03, Math.sin(a) * 0.82 - 0.08], [Math.cos(a) * 0.82, 1.25, Math.sin(a) * 0.82 - 0.08], 0.014, 0.014, 0.005)); S.hoop('b', [0.03, 1.25, -0.08], 0.82, 0.018, 0.005);
   S.cutBall('b', [0, 0.32, 0.72], [0.26, 0.42, 0.34], 0.06); T(); S.hoop('b', [0, 0.36, 0.66], 0.3, 0.05, 0.03, [Math.PI / 2 - 0.1, 0, 0]); L(); S.block('b', [0, 0.3, 0.42], [0.19, 0.3, 0.02], 0.05, 0.004); S.ball('b', [0.3, 1.4, 0.32], [0.09, 0.12, 0.06], 0.004); S.ball('b', [-0.26, 1.48, 0.33], [0.08, 0.11, 0.06], 0.004);
-  for (const [x, y, z] of [[-1.2, 1.6, 0.5], [1.1, 1.5, 0.5], [-0.72, 1.75, 0.55], [0.7, 1.72, 0.62]]) { T(); S.limb('b', [x, y, z], [x, y + 0.42, z - 0.12], 0.008, 0.008, 0.003); L(); S.ball('b', [x, y - 0.05, z], [0.065, 0.085, 0.065], 0.003); } return {};
+  for (const [x, y, z] of [[-1.2, 1.6, 0.5], [1.1, 1.5, 0.5], [-0.72, 1.75, 0.55], [0.7, 1.72, 0.62]]) { T(); S.limb('b', [x, y, z], [x, y + 0.42, z - 0.12], 0.008, 0.008, 0.003).last.far = 'gone'; L(); S.ball('b', [x, y - 0.05, z], [0.065, 0.085, 0.065], 0.003).last.far = 'dot'; } return {}; // far away: no string, one bright dot
 } };
 // Kesh: adobe domes, a wind tower and striped awnings.
 BODIES.hub_kesh = { cell: 0.036, hide: 'plaster', sculpt(S) {
@@ -193,7 +193,12 @@ function kartWheel(color) {
 // Seats a person in a kart and puts their hands on its wheel. steer: -1 left .. 1 right.
 function driveKart(model, kart, steer, time) {
   const w = kart.userData.steer; if (w) w.rotation.z = steer * KART_SEAT.turn;
-  if (model.userData.kind !== 'human') return; drivePose(model, time, steer); if (w) { const d = columnDrop(model); w.parent.position.set(0, 0.845 - d, 0.02 - d * 0.8); } holdWheel(model, w, KART_GRIPS);
+  if (model.userData.kind !== 'human') return; drivePose(model, time, steer); if (kart.userData.hull) legsAhead(model); if (w) { const d = columnDrop(model); w.parent.position.set(0, 0.845 - d, 0.02 - d * 0.8); } holdWheel(model, w, KART_GRIPS);
+}
+// In a boat-shaped hull there is no room below the seat: the legs lie stretched out in front, heels on the planks.
+function legsAhead(model) {
+  const u = model.userData; if (!u.base || !u.base.ids) return; const at = id => u.bones[u.base.ids.indexOf(id)], M = model.matrixWorld, v = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(M); model.updateWorldMatrix(true, true);
+  for (const [s, side] of [['R', -1], ['L', 1]]) { const t = at('upLeg' + s), c = at('leg' + s), f = at('foot' + s); if (!t || !c || !f) return; swingBone(t, c, t.getWorldPosition(new THREE.Vector3()).add(v(side * 0.10, 0.10, 1)), 1); swingBone(c, f, c.getWorldPosition(new THREE.Vector3()).add(v(-side * 0.08, -0.20, 1)), 1); }
 }
 // A driver with lower shoulders sets the column lower: 0 .. 5 cm, measured once per body.
 function columnDrop(model) {
