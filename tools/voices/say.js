@@ -17,7 +17,6 @@ exports.SAY = {
   aria_9ld6gt: { say: 'Now bring everything to my ship, in Haven Colony. [p=0.3] I would like to see the sky again.', takes: 2 },
   oren_1j5bp4a: { say: 'You want the Star Key? It is in the Frozen Lake. [p=0.35] A giant made of ice is holding it.', takes: 2 },
   aria_z4n4wr: { say: 'The first Star Key! [p=0.35] It is warm. [p=0.2] Can you feel it?', takes: 3 },
-  aria_173gruq: { say: 'My clock has stopped. [p=0.3] Every clock here says five to midnight. [p=0.35] The night never ends.', takes: 2 },
   aria_1ne5ihl: { say: 'The star that fell on Haven, was us. [p=0.45] We flew back to the very beginning.', takes: 4 },
   mira_zj77lf: { say: 'Robots! [p=0.15] Look around with the mouse, and click to hit them. [p=0.2] You can do it!', takes: 3 },
   mira_ulnbes: { say: 'Can you hear that humming? Follow the lights. [p=0.3] Something is down there.', takes: 2 },
