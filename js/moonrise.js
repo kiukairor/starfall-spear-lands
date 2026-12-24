@@ -133,7 +133,7 @@ function viewSky() {
 // ---------- What it looks like ----------
 
 function viewMoon(dt) {
-  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - HALL.cx) < 13 && Math.abs(R.camera.position.z - HALL.cz) < 9) { lookFx.lid[0] = 2.2; lookFx.lid[1] = 11; lookFx.dim = 0.3; }
+  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - HALL.cx) < 13 && Math.abs(R.camera.position.z - HALL.cz) < 9) { lookFx.lid[0] = 2.2; lookFx.lid[1] = 11; lookFx.dim = 0.11; }
   const shadeUp = chapterHas('n_shade') || chapterNext('nocturne') === 'n_shade' || BR.near; // seen only from the arena on
   if (MN.carry) {
     const [x, z] = moonAt(), h = hillAt(p.x / PX, p.y / PX); m.visible = true; const fp = firstPerson() || !R.hero.visible; if (fp) { const c = R.camera; csV.set(0, -0.62, -1.25).applyQuaternion(c.quaternion).add(c.position); m.position.set(csV.x, csV.y - hillAt(csV.x, csV.z), csV.z); } else m.position.set(x, 2.32 + (p.lift || 0) + 0.04 * Math.sin(t * 1.9) + h - hillAt(x, z), z);
