@@ -1040,10 +1040,10 @@ function syncOutposts() {
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
   { const c = R.camera.position, g = R.garage.position; R.garage.visible = !G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5; }
   const repaired = storyFlag('ship');
-  const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen());
-  if (R.shipKey !== shipKey) {
+  const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
+  if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
     if (R.ship) R.world.remove(R.ship);
-    R.ship = repaired ? makeLumen() : makeShipModel(false);
+    R.ship = repaired ? makeLumen() : NS.g ? makeNewShip('plain', true) : makeShipModel(false);
     const sp = shipPos();
     R.ship.position.set(sp.x / PX, 0, sp.y / PX);
     R.ship.rotation.y = -0.6;
@@ -1060,7 +1060,7 @@ function syncOutposts() {
       if (k < 0.45 && R.dt > 0) for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; puff(sp.x + Math.cos(a) * rand(60, 170), sp.y + Math.sin(a) * rand(60, 170), '#cfc4b0', 0.3); }
       if (G.landT <= 0) { sfx('thump'); shakeCamera(8); }
     } else R.shipFall = 0;
-    R.ship.userData.ship.position.y = 1.2 + R.shipFall + Math.sin(G.time * 1.5) * 0.08;
+    R.ship.userData.ship.position.y = 1.2 + R.shipFall; standShip(R.ship.userData.ship);
     R.ship.userData.ship.rotation.x = -(R.shipFall || 0) * 0.008;
   }
   else if (Math.random() < 0.15) { const sp = shipPos(); puff(sp.x + rand(-30, 30), sp.y + rand(-30, 30), '#555555', 1.5); }

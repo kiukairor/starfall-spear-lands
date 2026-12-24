@@ -258,14 +258,14 @@ function enterAge(F, id, L) {
 }
 function ageFlash(F, k = 1) { F.white = Math.max(F.white, 1.15 * k); F.shake = Math.max(F.shake, 1.1 * k); sfx('warp', 0.5 * k); sfx('boom', 0.4 * k); if (AUDIO.ctx && NATURE.out) hiss(2.6, 0.5 * k, 'bandpass', 2400, 300, 0, 0, 0.6); }
 
-const SHIP_LIGHT = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { T: SC_TIME }, vertexShader: 'varying vec3 vN, vV, vP; void main() { vP = position; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
+const SHIP_LIGHT = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { T: SC_TIME }, vertexShader: '#include <skinning_pars_vertex>\nvarying vec3 vN, vV, vP; void main() { vec3 transformed = position, objectNormal = normal;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\n vP = transformed; vN = normalMatrix * objectNormal; vec4 m = modelViewMatrix * vec4(transformed, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
   fragmentShader: 'uniform float T; varying vec3 vN, vV, vP; ' + HZ_NOISE + ' void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5), s = n2(vec2(vP.x * 4.0 + vP.y * 7.0, vP.z * 1.2 + T * 4.0)), v = smoothstep(0.62, 0.9, n2(vec2(vP.x * 9.0 + vP.y * 5.0, vP.z * 0.7 + T * 2.2))); vec3 c = mix(vec3(0.03, 0.26, 0.58), vec3(0.45, 0.88, 1.0), clamp(f * 1.25 + s * 0.25, 0.0, 1.0)) + vec3(0.7, 0.9, 1.0) * v * 0.7 + vec3(0.35) * pow(f, 3.0); gl_FragColor = vec4(c, 0.62 + 0.38 * clamp(f + v, 0.0, 1.0));\n#include <encodings_fragment>\n}' });
 // The dark half goes home the long way. What is left of the ship is light.
 function breakHull(F) {
-  const hull = F.hull = F.model.clone(true), dark = scanMaterial('#8a7a68', 'paint', 2, { roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide });
+  const hull = F.hull = shipBody(F.model) ? brokenShip() : F.model.clone(true), dark = scanMaterial('#8a7a68', 'paint', 2, { roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide });
   hull.traverse(o => { if (o.isSprite) o.visible = false; else if (o.isMesh) { if (o.material.isShaderMaterial) o.visible = false; else o.material = dark; } });
   hull.position.set(F.x, F.y, 0); hull.rotation.copy(F.ship.rotation); F.rel.add(hull); F.hullT = 0;
-  const m = F.shellMat = SHIP_LIGHT(); m.userData.glow = true; F.model.traverse(o => { if (o.isMesh && !o.material.isShaderMaterial) o.material = m; });
+  const m = F.shellMat = SHIP_LIGHT(); m.userData.glow = true; F.model.traverse(o => { if (o.isMesh && !o.material.isShaderMaterial) o.material = m; }); if (shipBody(F.model)) shipBody(F.model).look('plain');
   F.halo = [glow('#dff6ff', 9, 0, 0.1, 0.2, F.ship, 0.55), glow('#5fd8ff', 24, 0, 0, -1, F.ship, 0.4)];
   ageFlash(F, 0.9); sfx('impact', 0.9); for (let i = 0; i < 3; i++) flightBoom(F, F.x + rand(-2, 2), F.y - 0.6, rand(-3, 3), 0.8);
 }

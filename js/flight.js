@@ -147,7 +147,7 @@ function buildFlightScene(to) {
   const ship = shipRoot.userData.ship;
   shipRoot.remove(ship);
   ship.position.set(0, 0, 0);
-  ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = false; }); // legs up
+  shipLegs(ship, false, true); if (shipBody(ship)) shipBody(ship).flying(); // legs up
   const flame = [];
   for (const side of [-1, 1]) {
     const f = glow('#7ac8ff', 2.4, side * 1.12, -0.12, -3.6, ship, 0.9); f.jet = jet(ship, side * 1.12, -0.12, -3.4, 0.27, '#4aa4ff');

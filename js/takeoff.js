@@ -54,11 +54,11 @@ function takeOff(planetId, go) {
   };
   playCine([
     // On the pad, at the height of a wheel: the engines spool up, the grass lies flat.
-    { dur: D[0], fov: 40, start: () => { sfx('spool'); cloudWhite(0); },
+    { dur: D[0], fov: 40, start: () => { sfx('spool'); cloudWhite(0); const L = shipBody(ship); if (L) L.canopy(false); },
       tick: (t, dt) => { T.pos.y = base + 1.2 + bez(clamp((t - 0.55) / 0.45, 0, 1)) * 2.4 + Math.sin(G.time * 31) * 0.02 * t; T.v = t * 26; blast.material.opacity = 0.75 * t; R.shake = Math.max(R.shake, 5 * t); dust(t > 0.2 ? 3 : 0); place(); beside(0, t); },
       at: (t, pos, look) => { const a = view - t * 0.1, r = Math.min(far, 12.5) - t * 1.2; pos.set(sx + Math.cos(a) * r, base + 1.35, sz + Math.sin(a) * r); look.set(sx, base + 1.8 + t * 1.3, sz); } },
     // Up past the roofs. Everything you did down there gets small.
-    { dur: D[1], fov: 50, start: () => { sfx('lift'); shakeCamera(12); ship.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 1.1) o.visible = false; }); },
+    { dur: D[1], fov: 50, start: () => { sfx('lift'); shakeCamera(12); shipLegs(ship, false); },
       tick: (t, dt) => { const k = t * t; T.pos.y = base + 3.6 + k * 27; T.v = 26 + 40 * t; T.yaw = mix(yaw0, turn, bez(t)); T.pitch = -0.32 * bez(t); T.roll = Math.sin(t * Math.PI) * -0.16; T.pos.x = sx + fx * k * 9; T.pos.z = sz + fz * k * 9; blast.material.opacity = 0.75 * (1 - t); dust(t < 0.5 ? 3 : 0); place(); beside(1, t); },
       at: (t, pos, look) => { const v0 = Math.PI / 2 - (view - 0.1), end = v0 + Math.atan2(Math.sin(head + Math.PI - v0), Math.cos(head + Math.PI - v0)), a = mix(v0, end, bez(clamp(t * 1.3 - 0.3, 0, 1))), r = mix(Math.min(far, 12.5) - 1.2, 13, t); pos.set(T.pos.x + Math.sin(a) * r, mix(base + 1.35, T.pos.y + 3.8, bez(clamp(t * 2.2, 0, 1))), T.pos.z + Math.cos(a) * r); look.set(T.pos.x + fx * 4 * t, T.pos.y + 0.6 - t * 1.4, T.pos.z + fz * 4 * t); } },
     // Yours: bank left and right, through the towers of cloud, until there is nothing but white.

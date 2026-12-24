@@ -180,7 +180,7 @@ function viewRide(F, dt) { // his place, his wings and the two flames, every fra
   v.updateMatrixWorld(true); const on = B.fire > 0.3; for (const j of DG.jets) { j.visible = on; if (!on) continue; dragonMouth(); const k = (0.8 + Math.random() * 0.35) * B.fire; j.position.copy(dgP); j.quaternion.setFromUnitVectors(DG_Z, B.dir || dgD); j.scale.set(j.userData.r * RIDE_K * k, j.userData.r * RIDE_K * k, j.userData.l * 2.1 * k); }
   RID.hero.visible = true; seatRider();
   // A breath of nothing at all; then somebody far away remembers the tune of home.
-  if (q) { if (!B.quiet) { B.quiet = 1; stopMusic(); G.hush = true; scoreHush(12); setText($('flight-stats'), ''); } if (B.quiet === 1 && F.st > 10) { B.quiet = 2; G.hush = false; startMusic(); scoreCue('ride', { hold: true }); } if ((B.wing = (B.wing || 0) - dt) < 0 && AUDIO.ctx && NATURE.out) { B.wing = 1.7; hiss(0.9, 0.12, 'lowpass', 240, 90, 0, 0, 0.8); } }
+  if (q) { for (const e of F.foes) e.flee = true; if (!B.quiet) { B.quiet = 1; stopMusic(); G.hush = true; scoreHush(12); setText($('flight-stats'), ''); } if (B.quiet === 1 && F.st > 10) { B.quiet = 2; G.hush = false; startMusic(); scoreCue('ride', { hold: true }); } if ((B.wing = (B.wing || 0) - dt) < 0 && AUDIO.ctx && NATURE.out) { B.wing = 1.7; hiss(0.9, 0.12, 'lowpass', 240, 90, 0, 0, 0.8); } }
 }
 
 // ---------- From now on he flies beside you ----------

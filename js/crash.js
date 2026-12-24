@@ -35,7 +35,7 @@ function furrowMesh() { // a long scar: black glass in the middle, thrown-up roc
   const g = new THREE.Group(), a = new THREE.Mesh(mergeAll(list), mat('#2b2226', { rough: 0.3 })), b = new THREE.Mesh(mergeAll(edge), scanMaterial('#191519', 'stone', 2, { roughness: 1 })); a.receiveShadow = true; b.castShadow = b.receiveShadow = true; g.add(a, b); return g;
 }
 function buildWreck(planet) { // called when a world is built (js/render3d.js)
-  WK.world = null; WK.at = null; WK.g = WK.wing = WK.smoke = null; if (planet.id !== 'pyra' || !G.prog) return; WK.world = R.world;
+  WK.world = null; WK.at = null; WK.g = WK.wing = WK.smoke = WK.body = null; if (planet.id !== 'pyra' || !G.prog) return; WK.world = R.world;
   if (stepFrom('p_light') && !storyFlag('crashAgain')) { WK.furrow = furrowMesh(); R.world.add(WK.furrow); }
   if (G.title || wreckHere()) placeWreck();
   // The camp's fire is the first friendly thing you see from the Spire, and shows a child the way (js/kiln.js: "Follow the smoke").
@@ -49,10 +49,11 @@ function placeWreck() {
   WK.smoke = smokeColumn(15.7, 24.3, 2.6, 11, { color: '#2c2628', dense: 0.8, embers: 0.6, lean: 0.12 }); R.world.add(WK.smoke);
   // Its last running light, and ARIA's own light in the nose.
   WK.run = glow('#9fe8ff', 0.9, WK_C.x - 3.2, 1.25, WK_C.z - 0.6, R.world, 0.9); WK.run.material = WK.run.material.clone(); WK.lampG = makeAriaLight(); WK.lampG.position.set(WK.lamp.x, 0.75, WK.lamp.z - 0.35); WK.lampG.scale.setScalar(2.1); R.world.add(WK.lampG);
+  dressWreck();
   for (const [k, r] of [[3.6, 26], [2.4, 34], [1.1, 40], [-0.4, 44], [-1.9, 42], [-3.2, 34]]) addCollider({ x: (WK_C.x + WK_DIR.x * k) * PX, y: (WK_C.z + WK_DIR.z * k) * PX, r }); for (const k of [1.5, 2.7, 3.7]) addCollider({ x: (WK_C.x - WK_DIR.z * k + WK_DIR.x * 0.4) * PX, y: (WK_C.z + WK_DIR.x * k + WK_DIR.z * 0.4) * PX, r: 22 }); addCollider({ x: 7.3 * PX, y: 31.8 * PX, r: 40 });
 }
 function viewWreck(dt) {
-  if (WK.world !== R.world) return; const near = stepIs('p_light') && !WK.taken; if (WK.run) { const f = Math.sin(G.time * 3.1) + Math.sin(G.time * 7.7) * 0.6 + Math.sin(G.time * 23) * 0.3; WK.run.material.opacity = f > 0.2 ? 0.95 : 0.08; }
+  if (WK.world !== R.world) return; const near = stepIs('p_light') && !WK.taken; if (WK.run && WK.body) { WK.run.material.opacity = WK.body.flicker(G.time) ? 0.95 : 0.06; const c = R.camera.position, far = Math.hypot(c.x - WK_C.x, c.z - WK_C.z) > 40; if (far !== WK.wide) { WK.wide = far; WK.body.far(far); } } else if (WK.run) { const f = Math.sin(G.time * 3.1) + Math.sin(G.time * 7.7) * 0.6 + Math.sin(G.time * 23) * 0.3; WK.run.material.opacity = f > 0.2 ? 0.95 : 0.08; }
   if (WK.lampG) { WK.lampG.visible = near; if (near) { WK.lampG.quaternion.copy(R.camera.quaternion); lightAriaLight(WK.lampG, 5, G.time); WK.lampG.userData.halo.scale.setScalar(1.5 + 0.5 * Math.sin(G.time * 2.6)); } }
   // Long afterwards, at the scar: you may see it again.
   if (stepPast('h_lumen') && !G.cine && !(G.combatT > 0) && !G.nearPlace && Math.hypot(G.player.x / PX - FURROW.x, G.player.y / PX - FURROW.z) < 2.6) G.nearPlace = { kind: 'odd', text: 'remember the crash', use: () => crashFilm(() => { R.cam.ready = false; }, true) };
@@ -71,14 +72,14 @@ function gateHand(to) {
 }
 
 function crashFilm(done, again) {
-  const p = G.player, was = { x: p.x, y: p.y, angle: p.angle }, root = makeShipModel(true), ship = root.userData.ship, W = { bank: 0, spin: 0, off: 0, n: 0, ax: 0 }; root.remove(ship);
+  const p = G.player, was = { x: p.x, y: p.y, angle: p.angle }, root = makeLumen(false), ship = root.userData.ship, W = { bank: 0, spin: 0, off: 0, n: 0, ax: 0 }; root.remove(ship); shipLegs(ship, false, true); if (shipBody(ship)) shipBody(ship).flying();
   const y0 = terrainY(13, 32), fx = new THREE.Group(), trail = [], once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, V = THREE.Vector3;
   R.scene.add(fx); fx.add(ship); const flames = [-1, 1].map(s => jet(ship, s * 1.12, -0.12, -3.4, 0.27, '#4aa4ff')), fire = [0, 1, 2].map(i => glow(['#ffb46a', '#ff7a2a', '#ffd9a0'][i], [7, 12, 4][i], 0, 0, -1.5 - i, ship, 0)); fire.forEach(f => { f.material = f.material.clone(); });
   const tail = new THREE.Mesh(new THREE.ConeGeometry(1.5, 46, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#9feaff', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); tail.visible = false; fx.add(tail);
   // Ash: big dark torn sprites rushing up past the ship.
   const ash = [], rnd = seededRandom(9); for (let i = 0; i < 46; i++) { const m = new THREE.SpriteMaterial({ map: smokeTexture(), color: new THREE.Color(i % 5 === 0 ? '#6a3a2c' : '#3a3438').multiplyScalar(0.7 + rnd() * 0.6), transparent: true, opacity: 0, depthWrite: false, rotation: rnd() * TAU, fog: false }), s = new THREE.Sprite(m); s.scale.setScalar(14 + rnd() * 22); s.userData = { a: rnd() * TAU, r: 7 + rnd() * 26, z: rnd() * 90, k: 0.35 + rnd() * 0.5 }; s.visible = false; fx.add(s); ash.push(s); }
   const pal = new V(70, 66, 74), hand = gateHand(pal); fx.add(hand); if (!WK.furrow || !WK.furrow.parent) { WK.furrow = furrowMesh(); R.world.add(WK.furrow); } if (!WK.g) { WK.taken = false; placeWreck(); } const late = [WK.g, WK.wing, WK.smoke, WK.run, WK.lampG, WK.furrow]; for (const o of late) o.visible = false; WK.world = null;
-  const wing = tornWing(); wing.visible = false; fx.add(wing);
+  const wing = NS.g ? wreckPiece('wingL') : tornWing(); wing.visible = false; fx.add(wing);
   const set = (x, y, z, yaw, pitch, roll) => { ship.position.set(x, y - hillAt(x, z), z); ship.rotation.set(pitch, yaw, roll, 'YXZ'); }, fires = k => fire.forEach((f, i) => { f.material.opacity = k * [0.75, 0.45, 0.9][i] * (0.8 + Math.random() * 0.4); });
   const A = new V(23.4, 9.2 + y0 * 0, 9.8), B = new V(20.5, 1.0, 17.2), C = new V(17.8, 1.0, 22.1), E = new V(WK_C.x, 0.86, WK_C.z), sky = new V(49, 66, -56), v = new V(), once2 = () => { const ok = W.n < 1 || W.off / W.n < 0.42; return ok; };
   G.enemies = G.enemies.filter(e => Math.hypot(e.x / PX - 15, e.y / PX - 28) > 34); G.telegraphs.length = 0; input.keys.clear(); p.dashT = 0; stopMusic(); G.hush = true; scoreHush(40); DG.film = true; DG.mode = ''; BD.mode = ''; R.heroHide = true; if (R.aria) R.aria.visible = false; openEgg(0); if (DG.nest) DG.nest.userData.u.k.value = 0.3;
@@ -111,7 +112,7 @@ function crashFilm(done, again) {
         const s = t * 7.6, ya = WK_YAW, hopY = hop(); let hit = false;
         if (s < 1.75) { const k = s / 1.75; v.lerpVectors(sky, A, k * k * 0.5 + k * 0.5); set(v.x, v.y + hillAt(v.x, v.z), v.z, ya, 0.75, k * 14); fires(1); tail.position.copy(v); tail.position.y += 0; tail.quaternion.setFromUnitVectors(new V(0, 1, 0), TK.a.subVectors(sky, A).normalize()); tail.translateY(23); tail.material.opacity = 0.55; }
         else if (s < 2.05) { at('rim', () => { tail.visible = false; sfx('impact', 1); impactFlash(0.6); shakeCamera(24); burst(A.x * PX, A.z * PX, '#8a6a5a', 60, 8); sparks(A.x * PX, A.z * PX, '#ffb060', 50, 8, 0, 1, 2.6); }); const k = (s - 1.75) / 0.3; v.lerpVectors(A, B, k); set(v.x, v.y + hillAt(v.x, v.z), v.z, ya, 0.3, 14 + k * 1.6); fires(0.9); }
-        else if (s < 2.85) { at('b1', () => { hit = true; W.wing = 0; wing.visible = true; late[5].visible = true; }); const k = (s - 2.05) / 0.8; v.lerpVectors(B, C, k); v.y += Math.sin(k * Math.PI) * hopY; set(v.x, v.y + hillAt(v.x, v.z), v.z, ya + Math.sin(k * 3) * 0.1, 0.1 - k * 0.2, mix(15.6, 5 * Math.PI, k)); fires(0.8 - 0.3 * k); }
+        else if (s < 2.85) { at('b1', () => { hit = true; W.wing = 0; wing.visible = true; if (shipBody(ship)) shipBody(ship).bones.wingL.scale.setScalar(0.001); late[5].visible = true; }); const k = (s - 2.05) / 0.8; v.lerpVectors(B, C, k); v.y += Math.sin(k * Math.PI) * hopY; set(v.x, v.y + hillAt(v.x, v.z), v.z, ya + Math.sin(k * 3) * 0.1, 0.1 - k * 0.2, mix(15.6, 5 * Math.PI, k)); fires(0.8 - 0.3 * k); }
         else { at('b2', () => { hit = true; }); const k = 1 - Math.pow(1 - clamp((s - 2.85) / 1.35, 0, 1), 2.4); v.lerpVectors(C, E, k); set(v.x, v.y + hillAt(v.x, v.z), v.z, ya, mix(-0.1, 0.15, k), mix(0.1, -0.24, k)); fires(Math.max(0, 0.5 - k * 0.6)); if (k < 0.97) { for (let i = 0; i < 4; i++) sparks((v.x + WK_DIR.x * 2) * PX, (v.z + WK_DIR.z * 2) * PX, '#ffb060', 3, 0.3, WK_DIR.x + rand(-0.6, 0.6), WK_DIR.z, 1.6); R.shake = Math.max(R.shake, 12 * (1 - k)); } if (s > 4.1) at('still', () => { sfx('thump', 0.8); WK.smoke.visible = true; if (AUDIO.ctx && NATURE.out) for (let i = 0; i < 9; i++) voice('triangle', 1900 - i * 90, 1700 - i * 90, 0.05, 0.05, 0.4 + i * i * 0.045, (i % 3 - 1) * 0.3, 0.002); }); }
         if (hit) { sfx('impact', 0.9); shakeCamera(24); shockwave(v.x * PX, v.z * PX, 1.2); burst(v.x * PX, v.z * PX, '#6a5048', 60, 0.8); sparks(v.x * PX, v.z * PX, '#ffb060', 60, 0.8, WK_DIR.x, WK_DIR.z, 2.4); }
         if (W.wing !== undefined && W.wing < 1.6) { W.wing += dt; const k = Math.min(1, W.wing / 1.6), x = mix(B.x, 7.3, k), z = mix(B.z, 31.8, k); wing.position.set(x, 1.2 + Math.abs(Math.sin(k * Math.PI * 1.5)) * 3.4 * (1 - k * 0.5), z); wing.rotation.set(k * 3, k * 9, 1.05 + (1 - k) * 13); if (k >= 1) { at('wing', () => { sfx('thump', 0.7); shakeCamera(8); wing.visible = false; late[1].visible = true; }); } }

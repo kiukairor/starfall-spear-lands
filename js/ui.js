@@ -160,7 +160,7 @@ function updateHud() {
   const income = landIncome();
   setText($('hud-income'), '');
 
-  { const bare = unarmed() && !G.grabbed; $('hotbar').classList.toggle('hidden', bare); if (bare) $('hud-gadget').classList.add('hidden'); } hudFriends(); hudLamps();
+  { const bare = unarmed() && !G.grabbed; $('hotbar').classList.toggle('hidden', bare); $('hotbar').classList.toggle('borrowed', unarmed()); if (bare) $('hud-gadget').classList.add('hidden'); } hudFriends(); hudLamps();
   renderHotbar();
   renderStatus();
   renderRoulette();
