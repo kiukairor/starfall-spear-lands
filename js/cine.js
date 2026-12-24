@@ -156,7 +156,7 @@ function startPrologue() {
   ];
   playCine(shots, () => {
     if (G.prologue.wave < 0) prologueWave(0);
-    if (R.fallStar) { R.scene.remove(R.fallStar); R.fallStar = null; }
+    if (R.fallStar) { R.scene.remove(R.fallStar); freeMade(R.fallStar); R.fallStar = null; }
     G.prologue.state = 'fight';
     R.cam.ready = false;
     banner('Defend Haven', 'Chapter 1 · The Fallen Star');
@@ -183,7 +183,7 @@ function fallingStarShot(hx, hz, cx, cz) {
         sparks(fall.to.x * PX, fall.to.z * PX, '#8fe8ff', 60, 1.5, 0, 0, 3.2);
       }
     },
-    end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); R.fallStar = null; } },
+    end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); freeMade(R.fallStar); R.fallStar = null; } },
     at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 2.4, hz - 14); } };
 }
 

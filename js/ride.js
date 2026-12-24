@@ -19,7 +19,7 @@ function holdLight(model) { // ARIA in the left hand, carried like a full cup
 // ---------- Rider and helmet ----------
 
 function rideHero() {
-  const key = heroKey(G.prog.avatar) + HUMANS.version; if (RID.hero && RID.key === key) return RID.hero; if (RID.hero) RID.hero.removeFromParent();
+  const key = heroKey(G.prog.avatar) + HUMANS.version; if (RID.hero && RID.key === key) return RID.hero; if (RID.hero) { RID.hero.removeFromParent(); freeMade(RID.hero); }
   const h = RID.hero = makeHeroModel(G.prog.avatar), head = h.userData.head; RID.key = key;
   if (head) { // a bowl of glass, a steel collar, and the mark of small teeth
     const g = new THREE.Group(); mesh(new THREE.SphereGeometry(0.205, 24, 18), new THREE.MeshPhysicalMaterial({ color: '#cfe8ff', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 1.6 }), 0, 0.1, 0.01, g);

@@ -54,7 +54,7 @@ function lumenSpot() {
   return best || [PED.x + 8, PED.z + 7];
 }
 const lumenWaits = id => id === 'pyra' && G.prog && G.prog.story && G.prog.story.step === STEP.circle;
-function moveLumen() { const s = lumenSpot(), o = outpostOf('pyra'); SHIP_OFFSET.x = s[0] * PX - o.cx; SHIP_OFFSET.y = s[1] * PX - o.cy; if (R.ship) { R.world.remove(R.ship); R.ship = null; R.shipKey = ''; } }
+function moveLumen() { const s = lumenSpot(), o = outpostOf('pyra'); SHIP_OFFSET.x = s[0] * PX - o.cx; SHIP_OFFSET.y = s[1] * PX - o.cy; if (R.ship) { R.world.remove(R.ship); freeMade(R.ship); R.ship = null; R.shipKey = ''; } }
 function lumenComes() {
   PED.hold = false; GV.film = null; G.hush = false; scoreRelease(); moveLumen(); G.landT = 5.4; const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), p = G.player, px = p.x / PX, pz = p.y / PX, c = clearView(sx, sz), a = c.view, r = Math.min(c.far, 13.5);
   playCine([{ dur: 5.4, fov: 52, start: () => sfx('lift', 0.5), at: (t, pos, look) => { const k = easeIO(t); pos.set(sx + Math.cos(a + k * 0.12) * (r - k), y + 1.5, sz + Math.sin(a + k * 0.12) * (r - k)); look.set(sx, y + 2 + (R.shipFall || 0) * 0.7, sz); } }], () => {
@@ -367,7 +367,7 @@ function landingFilm(done) {
     start: () => { G.clearNight = 1;  glass = cockpitGlass(); R.scene.add(glass); if (AUDIO.ctx && NATURE.out) { hiss(8.4, 0.5, 'bandpass', 420, 1500, 0, 0, 0.7); hiss(8.4, 0.25, 'highpass', 2600, 4200, 0.4, 0.3, 0.6); } },
     tick: t => { G.clock = 224; const u = glass.material.uniforms; u.k.value = 0.35 + 0.65 * t; u.asp.value = window.innerWidth / window.innerHeight; first.fov = mix(30, 8, easeIO(clamp((t - 0.3) / 0.48, 0, 1))); R.heroNod = 0.62 * easeIO(clamp((t - 0.72) / 0.14, 0, 1)); R.shake = Math.max(R.shake, 2.2 * t); },
     at: (t, pos, look) => { pos.lerpVectors(from, to, 0.34 + 0.34 * t); const k = easeIO(clamp(t / 0.5, 0, 1)); look.set(mix(cx + 3, hx, k), mix(-2, 1.35, k), mix(cz - 8, hz, k)); },
-    end: () => { G.clearNight = 0; if (glass) { R.scene.remove(glass); glass.material.dispose(); glass = null; } R.heroNod = 0; } };
+    end: () => { G.clearNight = 0; if (glass) { R.scene.remove(glass); glass.geometry.dispose(); glass.material.dispose(); glass = null; } R.heroNod = 0; } };
   star.start = (s => () => { s(); R.heroNod = 0.5; })(star.start);
   star.tick = (t, dt) => { G.clock = 224; tick2(t, dt); if (t > 0.74) cloudWhite(easeIO(clamp((t - 0.74) / 0.16, 0, 1))); };
   star.end = (e => () => { e(); R.heroNod = 0; cloudWhite(1); })(star.end);
@@ -407,7 +407,7 @@ function circleCloses(done) {
     { dur: 15.5, fov: 50, title: 'Starfall', cap: 'For everyone who looks up', tick: (t, dt) => { G.clock = mix(c0, 196, easeIO(clamp(t * 1.5, 0, 1))); R.lookFresh = true;
         nightfall(t > 0.95 ? (t - 0.95) / 0.05 : 0);
         if (t > 0.6) { if (!R.fallStar) { R.fallStar = makeFallingStar(); R.fallStar.scale.setScalar(0.55); } const q = clamp((t - 0.6) / 0.17, 0, 1), c = Math.cos(view), s = Math.sin(view), at = (u, h, d) => TK.b.set(sx - c * d - s * u, y + h, sz - s * d + c * u); R.fallStar.position.copy(at(-70 + 95 * q, 118 - 62 * q, 150)); R.fallStar.userData.trail.lookAt(at(-70, 118, 150)); R.fallStar.visible = q < 1; } }, // somebody else's first morning
-      end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); R.fallStar = null; } }, at: (t, pos, look) => { const k = easeIO(t), a = view - 0.05; pos.set(sx + Math.cos(a) * (r0 + 5), y + 9.5 + k * 5, sz + Math.sin(a) * (r0 + 5)); look.set(sx - Math.cos(a) * 8 * k, y + 3.4 + k * 26, sz - Math.sin(a) * 8 * k - 8 * k); } },
+      end: () => { if (R.fallStar) { R.scene.remove(R.fallStar); freeMade(R.fallStar); R.fallStar = null; } }, at: (t, pos, look) => { const k = easeIO(t), a = view - 0.05; pos.set(sx + Math.cos(a) * (r0 + 5), y + 9.5 + k * 5, sz + Math.sin(a) * (r0 + 5)); look.set(sx - Math.cos(a) * 8 * k, y + 3.4 + k * 26, sz - Math.sin(a) * 8 * k - 8 * k); } },
   ], () => { G.clock = 6; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true }); // no words after the last ones: black, and then a morning like any other
 }
 

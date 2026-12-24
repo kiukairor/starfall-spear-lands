@@ -70,7 +70,7 @@ function landingAtHome(done) {
   p.x = (MEADOW.x + 7) * PX; p.y = (MEADOW.z + 5.9) * PX; p.angle = Math.atan2(105.8 - p.y / PX, 30.2 - p.x / PX); G.enemies = G.enemies.filter(e => Math.hypot(e.x / PX - MEADOW.x, e.y / PX - MEADOW.z) > 30); if (HENS.planet !== 'haven' || !HENS.list.length) setHens();
   const hens = HENS.list.filter(q => q.committee); hens.forEach((q, i) => { q.still = true; q.x = MEADOW.x + 0.5 - i * 0.75; q.z = MEADOW.z + 0.4 + (i % 2) * 0.7; q.a = i * 2; q.ph = 0; q.y = 0; });
   const tick = (f) => (t, dt) => { f(t, dt); if (tobi.visible) { const s = G.time * 1; animateHuman(tobi, { speed: 0, clip: 'Idle_Loop' }, SC_TIME.value); tobi.position.y = roof.y + Math.abs(Math.sin(SC_TIME.value * 5.2)) * 0.32; tobi.rotation.y = Math.atan2(DG.x - roof.x, DG.z - roof.z); tobi.updateMatrixWorld(true); for (const i of [0, 1]) aimArm(tobi, i, new V3((i ? 1 : -1) * (0.5 + 0.35 * Math.sin(SC_TIME.value * 10.4 + i * 1.2)), 2.7, 0.15).applyMatrix4(tobi.matrixWorld)); } };
-  const back = filmClears([[25.2, 121.8, 4.5], [25.6, 118, 3.5]]), clear = () => { back(); tobi.removeFromParent(); nightfall(0); cloudWhite(0); done(); };
+  const back = filmClears([[25.2, 121.8, 4.5], [25.6, 118, 3.5]]), clear = () => { back(); tobi.removeFromParent(); freeMade(tobi); nightfall(0); cloudWhite(0); done(); };
   playCine([
     // Down out of the evening, on wings.
     { dur: 6.2, fov: 58, title: 'Haven', cap: 'Home, at supper time', start: () => { if (AUDIO.ctx && NATURE.out) hiss(6, 0.3, 'bandpass', 260, 700, 0, 0, 0.6); }, tick: tick(t => { along(0.02 + t * 0.44, Math.sin(t * 5) * 0.12); DG.pace = 0.8; }),
@@ -135,7 +135,7 @@ function buildNight(done) {
   const lid = () => { const c = who('mira'); return c; };
   const back = filmClears([[S.x, S.z, 11], ...[[13, 9, 6], [9, 6, 5], [9, -7, 6], [12, -10, 5]].map(([a, b, r]) => [...L(a, b), r])]);
   const end = () => {
-    back(); for (const o of [yard, ship, sheet, piece, weld, ...lamps, ...crew.flatMap(c => [c.m, c.l])]) o.removeFromParent(); sheet.geometry.dispose(); HC.film = false; DG.weld = null; HC.built = G.prog; G.prog.story.flags.newShip = true; DG.film = false; BD.mode = ''; DG.world = null; KN.lampFilm = null; nightfall(0); G.clock = 4; G.wasNight = false; const [x, z] = L(5.4, 3.4); p.x = x * PX; p.y = z * PX; keepOnLand(p); p.angle = R.cam.yaw = Math.atan2(S.z - z, S.x - x); R.cam.ready = false; scoreRelease(); done();
+    back(); for (const o of [yard, ship, sheet, piece, weld, ...lamps, ...crew.flatMap(c => [c.m, c.l])]) o.removeFromParent(); sheet.geometry.dispose(); freeMade(yard, ship, ...crew.flatMap(c => [c.m, c.l])); HC.film = false; DG.weld = null; HC.built = G.prog; G.prog.story.flags.newShip = true; DG.film = false; BD.mode = ''; DG.world = null; KN.lampFilm = null; nightfall(0); G.clock = 4; G.wasNight = false; const [x, z] = L(5.4, 3.4); p.x = x * PX; p.y = z * PX; keepOnLand(p); p.angle = R.cam.yaw = Math.atan2(S.z - z, S.x - x); R.cam.ready = false; scoreRelease(); done();
   };
   playCine([
     // Dusk. He brings the first piece.
