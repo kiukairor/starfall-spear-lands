@@ -44,9 +44,7 @@ const G = {
   arsenal: false,
   waypoint: null, // { zone }: a terminal the player asked to be guided to
   grabbed: null, // { w, uses, t }: a weapon taken from an enemy
-  boxes: [], // bonus boxes on this planet (js/bonus.js)
   bonus: {}, // active bonus timers, e.g. { freeze: 4.2 }
-  roulette: null,
   kart: null, // js/kart.js
   stones: [],
   roll: { v: 0 }, // how fast the ground runs, in m/s: only Kesh, where the convoy stands still and the desert moves (js/convoy.js)
@@ -172,13 +170,12 @@ function loadPlanet(id) {
   PED.film = PED.hold = false; GV.film = null; R.heroNod = 0; R.heroReach = null; DG.film = false; if (lumenWaits(id)) moveLumen();
   G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
-  G.kart = null; G.stones = []; G.roulette = null; G.grabbed = null;
+  G.kart = null; G.stones = []; G.grabbed = null;
   G.currentZone = null;
   G.trial = null; G.flicker = null; R.sera = null; R.echo = null; R.echoKey = '';
   G.crumbs = []; G.noise = 0; G.partyT = 5; G.nearPlace = null; toggleSneak(false); MAPV.id = '';
   G.packs = planPacks(planet);
   G.player = makePlayer();
-  spawnBoxes();
   R.landN = (R.landN || 0) + 1; kilnFlags(G.prog.story, G.prog.story.step);
   buildWorld(planet);
   prepareBodies(planet);
@@ -431,7 +428,7 @@ function startGame(prog) {
   R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
   G.time = 0; G.clock = 0; G.wasNight = false;
-  G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0; G.bonus = {};
+  G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
   R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.08;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
@@ -771,7 +768,6 @@ function updatePlayer(dt) {
   }
   updateWater(p, zone, dt);
   speed *= 1 - (underWater() ? 0.42 : 0.55) * Math.min(1, p.depth / SWIM_DEPTH); if (DV.ride) speed = 0;
-  if (bonusActive('comet')) speed *= 1.35;
   if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
   if (focusing()) speed *= 0.55;
   if (p.dotT > 0) { p.dotT -= dt; p.hp -= p.dotDps * dt; if (p.hp <= 0 && !G.modal) playerDied(); }
@@ -1011,7 +1007,6 @@ function updateShots(dt) {
 function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
   if (captainSafe() || matchOn() || underWater() || p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
-  if (bonusActive('comet')) return false;
   dmg = hurtAmount(dmg); // js/challenge.js
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
   if (G.shieldT > 0) {
@@ -1357,7 +1352,7 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   const night = isNight();
   const bonus = 1 + (w.dayBonus && !night ? w.dayBonus : 0) + (w.nightBonus && night ? w.nightBonus : 0);
   const own = w.grabbedFrom && w.grabbedFrom === e.type.id ? 1.5 : 1; // their own weapon hurts them more
-  const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
+  const dmg = Math.round(w.damage * bonus * own * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
   e.hp -= dmg; heroStruck(e, dmg);
   e.hurtT = 0.07;
   const kb = (e.type.boss ? 0.25 : 1) * (onRoad() ? 1.5 : 1); // on the convoy everything flies further
@@ -1393,7 +1388,7 @@ function killEnemy(e, dirX = 0, dirY = 0) {
   prog.kills++;
   burst(e.x, e.y, e.type.color, e.type.boss ? 60 : 18, 1 + (e.type.fly || 0));
   if (e.type.robot) burst(e.x, e.y, '#ffb040', 10, 1);
-  if (e.type.boss) { dropBox(e.x, e.y, e.zone); shakeCamera(20); sfx('boom'); R.rings.push({ x: e.x, y: e.y, r: 0, max: 220, life: 0.6, color: e.type.color }); }
+  if (e.type.boss) { shakeCamera(20); sfx('boom'); R.rings.push({ x: e.x, y: e.y, r: 0, max: 220, life: 0.6, color: e.type.color }); }
   sfx('kill', 0.6);
 
   dropGold(e.x, e.y, Math.max(1, Math.round(e.gold * rand(0.8, 1.25))));
@@ -1561,7 +1556,7 @@ function updatePickups(dt) {
     }
     if (pk.t < 0.35) continue;
     const d = dist(pk.x, pk.y, p.x, p.y);
-    const pull = bonusActive('magnet') && pk.kind === 'coin' ? 650 : 120;
+    const pull = 120;
     if (d < pull && pk.kind !== 'weapon' && pk.kind !== 'grab') {
       const sp = pull > 120 ? 900 : 420;
       pk.x += ((p.x - pk.x) / d) * sp * dt;
@@ -1572,7 +1567,7 @@ function updatePickups(dt) {
       if (pk.kind === 'grab' && G.kart) continue;
       pk.taken = true;
       if (pk.kind === 'coin') {
-        const value = pk.value * (bonusActive('magnet') ? 2 : 1);
+        const value = pk.value;
         prog.gold += value;
         floater(p.x + rand(-10, 10), p.y, `+${value}`, '#ffd54a', 2.4);
         sfx('coin', 0.5);
@@ -1665,19 +1660,15 @@ function update(dt) {
   G.time += dt;
   G.dialogueGrace = (G.dialogueGrace || 0) - dt;
   G.bossCd = Math.max(0, G.bossCd - dt);
-  updateBonusTimers(dt);
-  updateRoulette(dt);
-  // Time Freeze: the world stands still (enemies, their shots, spawns, raids, the clock) but you don't.
-  const frozen = timeFrozen();
   const edt = dt * enemyTime(); // enemies and their shots crawl after a perfect dodge
-  if (!frozen) updateDayNight(dt);
+  updateDayNight(dt);
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
   stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
-  if (!frozen) {
+  {
     updateRaids(dt);
     updateSpawning(dt);
     for (const e of G.enemies) if (!e.dead) updateEnemy(e, edt);
@@ -1686,8 +1677,7 @@ function update(dt) {
   G.enemies = G.enemies.filter(e => !e.dead);
   updateShots(dt);
   updateStones(dt);
-  updateBoxes(dt);
-  if (!frozen) {
+  {
     updateTelegraphs(edt);
     updateProjectiles(edt);
     updateHazards(edt);

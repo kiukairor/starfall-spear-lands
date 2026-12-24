@@ -251,6 +251,7 @@ function wantedScore() {
     if (F.choice && F.choice.pick === 'lost' && F.choice.said) SCORE.mourn = F;
     if (SCORE.mourn === F) return ['sad', 0, true];
     if (G.hush) return null;
+    if (F.road) return F.race === 'wyrm' ? ['boss', held !== null ? held : 1, true] : ['kart', 0, true]; // at the wheel
     return ['space', held !== null ? held : F.leg === 'approach' || F.leg === 'launch' ? 0 : F.foes.length || F.frigate || F.leg === 'rival' ? 2 : 1];
   }
   if (G.hush) return null;

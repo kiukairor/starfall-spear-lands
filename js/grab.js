@@ -69,7 +69,7 @@ function grabTarget() {
 
 // Chance a grab works: certain on weak, stunned or frozen enemies, likely from behind.
 function grabChance(e) {
-  if (e.hp < e.maxHp * 0.5 || e.stunT > 0 || timeFrozen()) return 1;
+  if (e.hp < e.maxHp * 0.5 || e.stunT > 0) return 1;
   const p = G.player;
   const facingAway = angleDiff(e.face, Math.atan2(p.y - e.y, p.x - e.x)) > 2.0;
   return facingAway ? 0.8 : 0.3;

@@ -16,6 +16,7 @@ const CHARACTERS = {
   lio: { name: 'Lio', title: 'Refuge scout', color: '#c8b8ff', icon: '🌙' },
   ilse: { name: 'Commander Ilse', title: 'Free Colonies', color: '#ff9a6a', icon: '⭐' },
   dex: { name: 'Sergeant Dex', title: 'Free Colonies', color: '#ffb08a', icon: '🎖️' },
+  tock: { name: 'Sir Tock', title: 'Marshal of the Shelf', color: '#ffd06a', icon: '⚙' },
   raxa: { name: 'Captain Raxa', title: 'Syndicate', color: '#ff8a5a', icon: '⚔' },
   shade: { name: 'Shade', title: 'The Long Night', color: '#b89aff', icon: '☾' },
 };
@@ -702,6 +703,7 @@ function npcMarker(npcId) {
 // Returns true if the ship use was a quest step (repair); otherwise the star map opens.
 function storyOnShip() {
   const step = currentStep();
+  if (rattleHere()) return flyToRattle();
   if (skyFrom()) return true;
   if (step.type === 'ship') { completeStep(); return true; }
   if (G.prog.story.step === STEP.circle) { travelTo('haven'); return true; }

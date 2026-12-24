@@ -166,7 +166,6 @@ function updateHud() {
   { const bare = unarmed() && !G.grabbed; $('hotbar').classList.toggle('hidden', bare); $('hotbar').classList.toggle('borrowed', unarmed()); if (bare) $('hud-gadget').classList.add('hidden'); } hudFriends(); hudLamps();
   renderHotbar();
   renderStatus();
-  renderRoulette();
 
   const z = G.currentZone || G.player && zoneAt(G.player.x, G.player.y); // somebody may speak before the first step on a new world
   if (z) {
@@ -262,21 +261,11 @@ function refreshHelp() {
 function renderStatus() {
   const p = G.player;
   const rows = [];
-  if (typeof bonusRows === 'function') rows.push(...bonusRows());
+  rows.push(...bonusRows());
   const html = rows.map(([c, t]) => `<div class="bonus-row" style="--c:${c}">${t}</div>`).join('');
   const el = $('hud-bonus');
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
   $('water-tint').style.opacity = DV.sub ? 0.35 : 0;
-}
-
-function renderRoulette() {
-  const r = G.roulette, el = $('roulette');
-  if (!r) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
-  const id = r.t < r.length ? r.pool[Math.floor(r.t * 14) % r.pool.length] : r.result;
-  setText($('roulette-icon'), BONUSES[id].icon);
-  setText($('roulette-name'), r.t < r.length ? '' : BONUSES[id].name);
-  el.classList.toggle('landed', r.t >= r.length);
 }
 
 function renderHotbar() {
@@ -517,14 +506,20 @@ function planetMapPos(i) {
   return { x, y };
 }
 
+// The toy box is no world, but it has a place on the map once you have been there, or are long past it: a glass marble on the way to Nocturne.
+const TOY_DOT = { id: 'rattle', name: 'Rattle', color: '#6fc9a4', marble: true, desc: 'A toy box between two ages. Three races, one Cup, and a knight who runs down.' };
+const onMap = pl => pl.marble || G.prog.unlocked.includes(pl.id);
+function mapStops() { if (!RATTLE || !(rattleProg().stage >= 6 || G.prog.story.step >= stepIndex('n_ves'))) return PLANETS; const i = PLANETS.findIndex(p => p.id === 'nocturne'); return [...PLANETS.slice(0, i), TOY_DOT, ...PLANETS.slice(i)]; }
+function stopPos(pl) { if (!pl.marble) return planetMapPos(PLANETS.indexOf(pl)); const i = PLANETS.findIndex(p => p.id === 'nocturne'), a = planetMapPos(i - 1), b = planetMapPos(i); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 62 }; }
 // The world the story wants you on, if you are not there and may fly to it.
 function storyWorld() { const id = stepPlanet(currentStep()); return id && id !== G.planet.id && G.prog.unlocked.includes(id) ? id : null; }
 function openStarMap() {
   G.starMap = true;
   G.paused = true;
-  STARMAP.sel = PLANETS.findIndex(p => p.id === (storyWorld() || G.planet.id)); // where the story goes next is chosen already
+  STARMAP.sel = mapStops().findIndex(p => p.id === (storyWorld() || G.planet.id)); // where the story goes next is chosen already
   showScreen('starmap-screen');
   renderStarMap();
+  if (mapStops() !== PLANETS && !rattleProg().dot) { rattleProg().dot = 1; if (rattleProg().stage < 6) remark(['aria', 'There is a new dot on the map. It is not a star. It rattles.']); }
 }
 
 function closeStarMap() {
@@ -534,14 +529,15 @@ function closeStarMap() {
 }
 
 function starMapKey(k) {
-  if (k === 'escape' || k === 'e' && PLANETS[STARMAP.sel].id === G.planet.id) closeStarMap();
-  else if (k === 'arrowright' || k === 'd') { STARMAP.sel = Math.min(PLANETS.length - 1, STARMAP.sel + 1); renderStarMap(); sfx('ui', 0.5); }
+  if (k === 'escape' || k === 'e' && mapStops()[STARMAP.sel].id === G.planet.id) closeStarMap();
+  else if (k === 'arrowright' || k === 'd') { STARMAP.sel = Math.min(mapStops().length - 1, STARMAP.sel + 1); renderStarMap(); sfx('ui', 0.5); }
   else if (k === 'arrowleft' || k === 'a') { STARMAP.sel = Math.max(0, STARMAP.sel - 1); renderStarMap(); sfx('ui', 0.5); }
   else if (k === 'enter' || k === ' ' || k === 'e') starMapTravel();
 }
 
 function starMapTravel() {
-  const planet = PLANETS[STARMAP.sel];
+  const planet = mapStops()[STARMAP.sel];
+  if (planet.marble) { closeStarMap(); flyToRattle(); return; }
   if (!G.prog.unlocked.includes(planet.id) || planet.id === G.planet.id) return;
   closeStarMap();
   travelTo(planet.id);
@@ -581,10 +577,10 @@ function renderStarMap() {
   }
   m.setLineDash([]);
 
-  PLANETS.forEach((pl, i) => {
-    const { x, y } = planetMapPos(i);
-    const unlocked = prog.unlocked.includes(pl.id);
-    const r = 34;
+  mapStops().forEach((pl, i) => {
+    const { x, y } = stopPos(pl);
+    const unlocked = onMap(pl);
+    const r = pl.marble ? 15 : 34;
     if (i === STARMAP.sel) {
       m.strokeStyle = '#5ff0ff';
       m.lineWidth = 3;
@@ -599,6 +595,7 @@ function renderStarMap() {
     m.shadowBlur = 25;
     m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill();
     m.shadowBlur = 0;
+    if (pl.marble) { m.strokeStyle = 'rgba(255,255,255,0.85)'; m.lineWidth = 3.5; m.beginPath(); m.moveTo(x - 9, y + 7); m.bezierCurveTo(x - 1, y + 8, x + 1, y - 8, x + 9, y - 7); m.stroke(); }
     m.textAlign = 'center';
     m.font = '600 19px \'Barlow Condensed\', sans-serif';
     m.fillStyle = unlocked ? '#ffffff' : '#777';
@@ -610,11 +607,11 @@ function renderStarMap() {
     if (pl.id === G.planet.id) { m.fillStyle = '#f2c46d'; m.fillText('You are here', x, y - r - 22); }
   });
 
-  const pl = PLANETS[STARMAP.sel];
-  const unlocked = prog.unlocked.includes(pl.id);
+  const pl = mapStops()[STARMAP.sel];
+  const unlocked = onMap(pl);
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
-  $('starmap-info').innerHTML = unlocked
+  $('starmap-info').innerHTML = pl.marble ? `<b style="color:${pl.color}">${pl.name}</b><br>${pl.desc}` : unlocked
     ? `<b style="color:${pl.color}">${pl.name}</b> · ${[...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
@@ -802,9 +799,9 @@ function initUi() {
     const rect = e.target.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (e.target.width / rect.width);
     const y = (e.clientY - rect.top) * (e.target.height / rect.height);
-    PLANETS.forEach((pl, i) => {
-      const pos = planetMapPos(i);
-      if (dist(x, y, pos.x, pos.y) < 50) { STARMAP.sel = i; renderStarMap(); sfx('ui', 0.5); }
+    mapStops().forEach((pl, i) => {
+      const pos = stopPos(pl);
+      if (dist(x, y, pos.x, pos.y) < (pl.marble ? 28 : 50)) { STARMAP.sel = i; renderStarMap(); sfx('ui', 0.5); }
     });
   });
 }

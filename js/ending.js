@@ -438,7 +438,6 @@ function viewChair() { // the man himself, as soon as people can be drawn; bent 
 // The ending can be seen again: from the empty pedestal, for whoever stands there after it is all over.
 function flyAgain() { playDialogue([['aria', 'Again? Yes. I was hoping you would ask.']], () => { startStep(STEP.circle); lumenComes(); }); }
 function stepEnding() {
-  if (G.planet.id === 'pyra' && G.prog.story.step >= STEP.keys && !G.boxes.calm) { G.boxes = G.boxes.filter(b => b.zone !== 'void_gate'); G.boxes.calm = true; } // no presents in front of the open Gate
   if (G.planet.id === 'pyra' && G.prog.story.step === STEP.done && !G.nearPlace && !G.cine && !G.dialogue && !G.warping && !(G.combatT > 0) && Math.hypot(G.player.x / PX - PED.x, G.player.y / PX - PED.z) < 2.2) G.nearPlace = { kind: 'odd', text: 'fly through the Gate once more', use: flyAgain };
   if (G.planet.id !== 'pyra' || !storyOver() || G.prog.found.p_chair) return;
   if (Math.hypot(G.player.x / PX - CHAIR.x, G.player.y / PX - CHAIR.z) < 3.4 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Admiral\'s Chair', 'He sits with the fifth key in both hands and does not look up. On the ground beside him somebody has left an apple.', ''); saveGame(); }

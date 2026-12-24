@@ -48,14 +48,16 @@ function makeSailBuggy(own = true) {
   return g;
 }
 
+// Painted tin: bright, a little shiny, and not a mirror of a dark room.
+const TINS = {}, toyTin = (c, rough = 0.32) => TINS[c + rough] || (TINS[c + rough] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.12, emissive: c, emissiveIntensity: 0.07 }));
 // A butterfly key, as every toy has one in its back. Turns about z; from behind it is the largest thing on a kart.
 function toyKey(size = 1, color = '#d8b048') {
-  const p = new THREE.Group(), m = metalMat(color, 0.3); for (const s of [-1, 1]) mesh(geo('toy-key', () => new THREE.TorusGeometry(0.17, 0.05, 9, 22)), m, s * 0.2, 0, 0, p).scale.set(1.12, 0.92, 1); mesh(cyl(0.055, 0.055, 0.16, 12), m, 0, 0, 0.04, p).rotation.x = Math.PI / 2;
-  const q = new THREE.Group(), s = packParts(p); s.position.z = -0.24; q.add(s); mesh(cyl(0.038, 0.038, 0.34, 10), metalMat('#8a8478', 0.35), 0, 0, -0.08, q).rotation.x = Math.PI / 2; q.scale.setScalar(size); return q;
+  const p = new THREE.Group(), m = toyTin(color, 0.3); for (const s of [-1, 1]) mesh(geo('toy-key', () => new THREE.TorusGeometry(0.17, 0.05, 9, 22)), m, s * 0.2, 0, 0, p).scale.set(1.12, 0.92, 1); mesh(cyl(0.055, 0.055, 0.16, 12), m, 0, 0, 0.04, p).rotation.x = Math.PI / 2;
+  const q = new THREE.Group(), s = packParts(p); s.position.z = -0.24; q.add(s); mesh(cyl(0.038, 0.038, 0.34, 10), toyTin('#8a8478', 0.35), 0, 0, -0.08, q).rotation.x = Math.PI / 2; q.scale.setScalar(size); return q;
 }
 // A tin kart from a toy box: round, bright, a little scratched, wooden wheels, and a key behind the seat.
 function makeToyKart(color, opts = {}) {
-  const g = new THREE.Group(), b = new THREE.Group(), tin = metalMat(color, 0.32), cream = mat('#f4e6c8', { rough: 0.5 }), dark = metalMat('#3a332e', 0.6), wood = scanMaterial('#d8a868', 'planks', 0.5, { roughness: 0.75 }), gold = metalMat('#d8b048', 0.3);
+  const g = new THREE.Group(), b = new THREE.Group(), tin = toyTin(color, 0.32), cream = mat('#f4e6c8', { rough: 0.5 }), dark = toyTin('#3a332e', 0.6), wood = scanMaterial('#d8a868', 'planks', 0.5, { roughness: 0.75 }), gold = toyTin('#d8b048', 0.3);
   const body = geo('toy-body', () => { const q = new THREE.SphereGeometry(1, 26, 16), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const sq = v => Math.sign(v) * Math.pow(Math.abs(v), 0.72); x = sq(x) * 0.52; z = sq(z) * 1.18; y = y < 0 ? sq(y) * 0.14 : sq(y) * 0.27 * (z > 0.35 ? 1 : 0.9); if (y > 0.02 && z < 0.42 && z > -0.62 && Math.abs(x) < 0.4) y = 0.02; a.setXYZ(i, x, y, z); } q.computeVertexNormals(); return q; });
   mesh(body, tin, 0, 0.42, 0.02, b); mesh(geo('toy-band', () => new THREE.TorusGeometry(1, 0.035, 7, 40).rotateX(Math.PI / 2).scale(0.55, 1.1, 1.21)), cream, 0, 0.4, 0.02, b);
   mesh(box(0.56, 0.42, 0.1), tin, 0, 0.72, -0.46, b).rotation.x = -0.14; mesh(box(0.46, 0.08, 0.44), mat('#8a3a2c', { rough: 0.95 }), 0, 0.48, -0.16, b);

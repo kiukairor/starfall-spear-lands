@@ -342,8 +342,7 @@ function studioEnvironment(renderer) {
 
 function updateGfx(dt) {
   updateEnvironment();
-  const frozen = G.running && timeFrozen();
-  if (!G.paused && !frozen) GFX.clock += dt;
+  if (!G.paused) GFX.clock += dt;
   GRASS.uniforms.uTime.value = GFX.clock;
   if (G.player) GRASS.uniforms.uPlayer.value.set(G.player.x / PX, G.player.y / PX);
   if (WATER_NORMAL) {
