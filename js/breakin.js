@@ -255,8 +255,8 @@ function stepNightWay(dt, c) {
   if (HP.brann && nearTo(HP.brann.x, HP.brann.z, 4) && !inHallNow()) nOnce('G36');
   if (!N.coal && nearTo(118, 16.4, 1.5)) bkUse({ kind: 'odd', text: 'open the Coal Door', use: () => { N.coal = 1; hallDoor('coal', true); hallDoor('coal', true); if (bkSnd()) { hiss(0.7, 0.05, 'bandpass', 420, 300, 0, 0, 6); voice('sawtooth', 90, 74, 0.6, 0.03, 0, 0, 0.1); } saveGame(); } });
   if (h.z > 18 && h.z < 25.4 && h.x < 74 && !LW.help) nOnce('G43');
-  // The hen comes into the light at tick 47.8. The word "Now" begins 2.1 to 2.4 s into the recording; whoever only reads sees it at once.
-  const u = lwMod(LW.t, LW_ROUND); if (h.x < 80 && h.z > 22.5 && h.z < 27 && !(c.said || {}).G44 && u > (Voice.heard(...NL.G44) ? 46.1 : 47.9) && u < 49.5 && (LW.help < 2 || lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) < LW_ROUND)) { if (!LW.help) nOnce('G43'); KN.say.length = 0; (c.said = c.said || {}).G44 = 1; ntell('G44'); }
+  // The hen comes into the light at tick 47.8. The word "Now" begins 2.36 s into the recording; whoever only reads sees it at once.
+  const u = lwMod(LW.t, LW_ROUND); if (h.x < 80 && h.z > 22.5 && h.z < 27 && !(c.said || {}).G44 && u > (Voice.heard(...NL.G44) ? 45.6 : 47.9) && u < 49.5 && (LW.help < 2 || lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) < LW_ROUND)) { if (!LW.help) nOnce('G43'); KN.say.length = 0; (c.said = c.said || {}).G44 = 1; ntell('G44'); }
   if (!N.cup && nearTo(HALL.cupboard.x, HALL.cupboard.z - 0.4, 2.1)) bkUse({ kind: 'odd', text: 'let him into the fuse cupboard', use: () => { N.cup = 1; zapSit('cup'); mrrp(0.7); crunch(0.8); nOnce('G45'); saveGame(); } });
   const at = nearTo(HALL.grille.x, HALL.grille.z, 1.4); if (at && !N.grille) {
     nOnce('G46'); bkUse({ kind: 'odd', hold: true, text: 'turn the spear in the lock', use() {} });
