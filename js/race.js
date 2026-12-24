@@ -9,7 +9,7 @@ const RACE = { step: 2, g: 22, every: 40, low: 19 };
 const RACE_RIDES = { // m/s and radians, as in VEHICLES (js/drive.js)
   kart: { u: 1, top: 40, boost: 57, back: 0, brake: 30, slow: 3, turn: 1.9, turnB: 1.5, grip: 8, slip: 0.44, coast: 0.7, stones: 0 },
   sail: { u: 1, top: 40, boost: 57, back: 0, brake: 24, slow: 3, turn: 1.9, turnB: 1.5, grip: 6, slip: 0.5, coast: 0.75, stones: 0 },
-  toy: { u: 1, top: 40, boost: 57, back: 0, brake: 30, slow: 3, turn: 1.9, turnB: 1.5, grip: 9, slip: 0.46, coast: 0.7, stones: 0 },
+  toy: { u: 1, top: 40, boost: 57, back: 0, brake: 30, slow: 3, turn: 1.9, turnB: 1.5, grip: 9, slip: 0.46, coast: 0.7, stones: 0, pay: 1.35 },
 };
 
 // ---------- The road itself ----------
@@ -65,7 +65,7 @@ function startRace(id, opts = {}, onDone = () => {}) {
   const rig = (m) => { const g = new THREE.Group(); g.add(m); g.userData.k = m; s.add(g); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; };
   F.kart = rig(T.ride === 'sail' ? makeSailBuggy() : T.ride === 'toy' ? makeToyKart(carPaint(true), { gold: rattleCup(), stickers: Object.keys((G.prog.rattle || {}).duels || {}) }) : makeCar(true)); const M = F.kart.userData.k.userData, seat = M.seat || KART_SEAT;
   F.hero = makeHeroModel(G.prog.avatar); F.kart.add(F.hero); F.hero.position.set(0, seat.y, seat.z); F.jets = T.ride === 'kart' ? [-1, 1].map(e => jet(F.kart, e * 0.28, 0.5, -1.12, 0.15, '#ff9a4a')) : []; if (M.flames) for (const q of M.flames) q.visible = false;
-  F.foes = rivals.map((q, i) => { const m = rig(q.make()), d = m.userData.k.userData; if (M.flames && d.flames) for (const w of d.flames) w.visible = false; return { ...q, m, d, base: q.base * (T.duel ? 1 : [0.93, 1, 1.05][Object.values(CHALLENGE).indexOf(challenge())] || 1), s: 9 + (i >> 1) * 4.4, x: [3, -3, 0, 6, -6][i % 5], lane: [3, -3, 0, 5, -5][i % 5], v: 0, y: 0, vy: 0, spin: 0, ph: i * 2, fallT: 0, key: 0, lead: 0, down: 0, home: 0, roll: 0 }; });
+  F.foes = rivals.map((q, i) => { const m = rig(q.make()), d = m.userData.k.userData; if (M.flames && d.flames) for (const w of d.flames) w.visible = false; return { ...q, m, d, base: q.base * (T.duel ? 1 : (T.keys ? [0.99, 1.02, 1.06] : [0.93, 1, 1.05])[Object.values(CHALLENGE).indexOf(challenge())] || 1), s: 9 + (i >> 1) * 4.4, x: [3, -3, 0, 6, -6][i % 5], lane: [3, -3, 0, 5, -5][i % 5], v: 0, y: 0, vy: 0, spin: 0, ph: i * 2, fallT: 0, key: 0, lead: 0, down: 0, home: 0, roll: 0 }; });
   F.s = rivals.length ? 5 + (rivals.length >> 1) * 1.6 : 4; F.x = rivals.length === 1 ? -3 : 0; F.start = F.s; F.place = 1 + F.foes.filter(r => r.s > F.s).length;
   layTicks(F); F.crates = K.crates; if (T.items) startToys(F); rideFriends(F); if (T.free) F.free = T.free; if (T.begin) T.begin(F); if (T.tail) marshal(F);
   // Air that rushes past.

@@ -37,7 +37,7 @@ function driveStep(c, inp, dt, V, ride = {}) {
   if (c.slide) {
     if (want && Math.sign(want) !== c.slide) c.away += dt; else c.away = 0;
     const flip = c.away > 0.5 && inp.drift; if (!inp.drift || u < 0.3 || flip) {
-      const t = c.drift; if (t > DRIVE.blue && u >= 0.3) { c.boostT = Math.max(c.boostT, t > DRIVE.orange ? 1.2 : 0.7); c.boostK = 1; DID.push(t > DRIVE.orange ? 'turbo2' : 'turbo1'); }
+      const t = c.drift; if (t > DRIVE.blue && u >= 0.3) { c.boostT = Math.max(c.boostT, (t > DRIVE.orange ? 1.2 : 0.7) * (V.pay || 1)); c.boostK = 1; DID.push(t > DRIVE.orange ? 'turbo2' : 'turbo1'); }
       c.unwind = c.slide * c.slipA * 0.35; c.slide = 0; c.drift = 0; c.slipA = 0; c.away = 0;
     } else if (!flying) c.drift += dt;
   }
