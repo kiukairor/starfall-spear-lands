@@ -185,7 +185,7 @@ function followHero(dt, p, st) {
   const foe = pt || BD.call > 0 ? null : BD.big || friendFoe('zap'); FR.aim.zap = foe;
   if (foe) { BD.lead = null; const a = Math.atan2(BD.y - foe.y, BD.x - foe.x), k = 145 + foe.r; if (dist(BD.x, BD.y, foe.x, foe.y) > k + 40 || !clearLine(BD.x, BD.y, foe.x, foe.y)) { tx = foe.x + Math.cos(a) * k; ty = foe.y + Math.sin(a) * k; } else { tx = BD.x; ty = BD.y; } }
   const d = dist(BD.x, BD.y, tx, ty), dp = dist(BD.x, BD.y, p.x, p.y), ice = onIce(BD.x, BD.y);
-  if (dp > 1100 && !BD.lead && !pt) { BD.x = p.x - Math.cos(p.angle) * 70; BD.y = p.y - Math.sin(p.angle) * 70; BD.vx = BD.vy = 0; }
+  BD.held = (BD.speed || 0) < 14 && dp > 420 && !pt ? (BD.held || 0) + dt : 0; // something holds it back; js/company.js brings it after you
   // Runs, skids, cannot stop on ice, bumps into your boots.
   const near = BD.lead || pt || foe ? 14 : BD.idle > 1 ? 30 : 46, sp = d > near ? clamp((d - near) * 3.2, 40, G.kart ? 900 : foe ? 540 : 430) : 0, ux = d > 1 ? (tx - BD.x) / d : 0, uy = d > 1 ? (ty - BD.y) / d : 0, grip = Math.min(1, dt * (ice ? 1.5 : 9));
   BD.vx += (ux * sp - BD.vx) * grip; BD.vy += (uy * sp - BD.vy) * grip; const nx = BD.x + BD.vx * dt, ny = BD.y + BD.vy * dt;

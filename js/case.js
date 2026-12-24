@@ -133,7 +133,7 @@ function stepLio(dt) {
   LIO.show = Math.max(0, LIO.show - dt); if (LIO.stair) { const [x, z, a] = stairAt(LIO.u); LIO.speed = Math.hypot(x - LIO.x, z - LIO.z) / Math.max(dt, 1e-3); LIO.x = x; LIO.z = z; if (LIO.speed > 0.2) LIO.a = lerpAngle(LIO.a, a, Math.min(1, dt * 6)); LIO.act = ''; return; }
   if (LIO.spot) { const [x, z, a, act] = LIO.spot, d = Math.hypot(x - LIO.x, z - LIO.z); LIO.act = d < 0.3 ? act : ''; if (d > 14) { LIO.x = x; LIO.z = z; } lioWalk(x, z, d < 0.3 ? 0 : 3, dt); if (d < 0.3) LIO.a = lerpAngle(LIO.a, a ?? Math.atan2(hz - LIO.z, hx - LIO.x), Math.min(1, dt * 5)); return; }
   LIO.act = ''; const L = LIO.crumbs, last = L[L.length - 1], swims = p.depth > 0.5; if (!swims && (!last || Math.hypot(last[0] - hx, last[1] - hz) > 0.5)) { L.push([hx, hz]); if (L.length > 60) L.shift(); }
-  const d = Math.hypot(hx - LIO.x, hz - LIO.z); if (d > 16 && !swims && !G.cine) { const q = L[Math.max(0, L.length - 6)] || [hx - 1.5, hz]; LIO.x = q[0]; LIO.z = q[1]; } // he knows a short cut
+  const d = Math.hypot(hx - LIO.x, hz - LIO.z); // (too far behind: js/company.js)
   if (d < 1.9 || swims && d < 7) { LIO.speed *= Math.pow(0.001, dt); LIO.a = lerpAngle(LIO.a, Math.atan2(hz - LIO.z, hx - LIO.x), Math.min(1, dt * 4)); return; }
   while (L.length > 1 && Math.hypot(L[0][0] - LIO.x, L[0][1] - LIO.z) < 0.7) L.shift(); const t = L[0] || [hx, hz]; lioWalk(t[0], t[1], clamp((d - 1.2) * 2.4, 1.2, 6.6), dt);
 }
