@@ -47,9 +47,9 @@ function say(pool, at) {
   streetVoice(id, at); return id;
 }
 const shuffled = L => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// Somebody in the street: heard, not announced. Until the voices are recorded a small line shows what was said, without a name: nobody knows theirs.
+// Somebody in the street: heard, not announced. A man's voice (street1) or a woman's (street2), as the figure is. With the voices off a small line shows what was said, without a name: nobody knows theirs.
 function streetVoice(id, at) {
-  const [, text] = EW[id], who = 'street' + (1 + ((at.who ? at.who.id : id.charCodeAt(3)) & 3)), s = Voice.slow(text); if (at.who) at.who.talks = G.time + s;
+  const [, text] = EW[id], woman = at.who ? (whoOf(at.who), at.who.woman) : id.charCodeAt(3) & 1, who = woman ? 'street2' : 'street1', s = Voice.slow(text); if (at.who) at.who.talks = G.time + s;
   if (Voice.heard(who, text)) Voice.aside(who, text); else { toast(`“${text}”`, '#c9c4b8', Math.max(5000, s * 1000), true); mutter(at, 1); }
   KN.sayT = G.time + 0.6 + s;
 }

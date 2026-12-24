@@ -1,6 +1,7 @@
 // EARTH, every line that is spoken there: EW.E001 = [who, text]. Nobody on Earth is ever cheerful; the highest praise is "not bad".
 // 'street' is anybody (street1 to street4 are four voices for them); 'radio' is the one presenter who is still awake. The child has no line.
 // The lines are pairs like everywhere in the game, so each can be recorded and moved about freely (js/voice.js).
+// A third thing behind the text marks what is always said: what tells you what to do, and what a later line or the ending builds on. It answers: still to be done, still true, still about this place? (remark, js/kiln.js)
 
 Object.assign(CHARACTERS, {
   colette: { name: 'Colette', title: 'Parking warden', color: '#d9c07a', icon: '' },
@@ -34,10 +35,10 @@ const EW = {
   E009: ['aria', 'She has given us a ticket. Date: Tuesday. Time: twelve past four. Offence: "other".'], // the ticket
   E010: ['colette', 'My shift ends at five. It has been twelve past four for... bof. A long while. Do not be here at five.'],
   E011: ['aria', 'Take a car. Nobody here has locked one in a long time. We will bring it back. More or less.'], // goal of `e_ticket`
-  E012: ['aria', 'Stop. Look down. Those are stars. Under the street.'], // the first seam
-  E013: ['aria', 'This town has been dropped, like a plate. And somebody has mended it with the wrong pieces.'],
-  E014: ['aria', 'That part of the town should be on the ground. ... One window is lit. Somebody is awake up there.'], // looking up
-  E015: ['aria', 'I have drawn you a map. The dots are lamps. Where a lamp still burns, somebody is still trying. You are the smudge.'], // the first time M is pressed
+  E012: ['aria', 'Stop. Look down. Those are stars. Under the street.', () => earthStep() === 'e_ticket' && earthEdgeNear(CROWD.hx, CROWD.hz, 30)], // the first seam
+  E013: ['aria', 'This town has been dropped, like a plate. And somebody has mended it with the wrong pieces.', () => dawnK() < 0.5],
+  E014: ['aria', 'That part of the town should be on the ground. ... One window is lit. Somebody is awake up there.', () => !earthProg().fin && dawnK() < 0.5], // looking up
+  E015: ['aria', 'I have drawn you a map. The dots are lamps. Where a lamp still burns, somebody is still trying. You are the smudge.', () => !!MAPV.big], // the first time M is pressed
   // ARIA in the town (once each, in passing, with `remark`)
   E016: ['aria', 'Begun in twelve seventy-three. Finished in eighteen eighty-eight. Six hundred and fifteen years. I like these people already.'], // the cathedral
   E017: ['aria', 'Seven arches, no two the same. One half of this town built it so as not to need the other half\'s bridge. It was two towns once. It has practice at this.'], // the old bridge
@@ -45,8 +46,8 @@ const EW = {
   E019: ['aria', 'Four clocks. Four metres across. All four wrong, and all four agree. That is worse than one.'], // under the tower
   E020: ['aria', 'Slowly. They are grumpy, not skittles.'], // the first time the car slows by itself for somebody
   E021: ['aria', 'The road stops here. So does everything else. Do not lean.'], // the rim
-  E022: ['aria', 'It went up. A hand\'s width. Eleven floors, so far. One for each time I began again.'], // the first tremor
-  E023: ['aria', 'I did this. Once without knowing. Eleven times knowing.'], // a long breath later
+  E022: ['aria', 'It went up. A hand\'s width. Eleven floors, so far. One for each time I began again.', () => dawnK() < 0.5], // the first tremor
+  E023: ['aria', 'I did this. Once without knowing. Eleven times knowing.', () => dawnK() < 0.5], // a long breath later
   // The radio (speaker `radio`: one presenter, awake too long, never raising the voice)
   E024: ['radio', 'Radio Night. It is twelve minutes past four. It is still twelve minutes past four.'], // any time
   E025: ['radio', 'The weather: rain. The outlook: rain. Further outlook: I have stopped looking.'], // any time
@@ -109,7 +110,7 @@ const EW = {
   E080: ['street', 'Here. Stop here. Not bad. I shall deny I said so.'], // a smooth ride
   // Wardens and sleepers
   E081: ['colette', 'Do not move. I am writing. I write slowly when people move.'], // writing a ticket
-  E082: ['colette', 'Pavement. Horn. A chair. And the manner. There is no box for the manner. I shall use "other".'], // what for
+  E082: ['colette', 'Pavement. A horn. A chair. And the manner. There is no box for the manner. I shall use "other".'], // what for
   E083: ['street', 'Not my district! But I have seen your face! I have a very good memory for faces!'], // a warden, at a seam
   E084: ['colette', 'Eleven. That is a clamp. It is yellow. It is the only cheerful thing I own.'], // the eleventh ticket
   E085: ['colette', 'Animal. Large. Unattended. On a monument. Four boxes. I have waited years to use four boxes.'], // Dracofour on the cathedral
@@ -121,10 +122,10 @@ const EW = {
   E090: ['basile', 'Eight mouths, and I have fed them all night. A firing must cool before you open it. And nothing cools. The hour will not move.'],
   E091: ['basile', 'Fifteen thousand pieces in there. Finished. Perfect. Perhaps. I cannot know.'],
   E092: ['basile', 'These forty-one are from the small kiln. A wedding. For Wednesday. They have been ready for Wednesday for a very long time.'],
-  E093: ['basile', 'You drive. I listen. Porcelain tells you everything. Gently on the cobbles.'], // in the van
+  E093: ['basile', 'You drive. I listen. Porcelain tells you everything. Gently on the cobbles.', () => earthJob === 'e_plates'], // in the van
   E094: ['basile', 'Ah. No. Go on. Do not turn round. I heard which one it was.'], // a plate breaks
-  E095: ['basile', 'You do not fire a plate twice to make it new. You mend it, and you let the seam show.'], // the second plate that breaks
-  E096: ['aria', 'The road is at its worst. In lighter rain it holds better. We can wait. Everybody else is.'], // a downpour, at the start of job 1 or 5
+  E095: ['basile', 'You do not fire a plate twice to make it new. You mend it, and you let the seam show.', () => dawnK() < 0.5], // the second plate that breaks
+  E096: ['aria', 'The road is at its worst. In lighter rain it holds better. We can wait. Everybody else is.', () => G.rain.k > 0.6 && (earthJob === 'e_plates' || earthJob === 'e_jump')], // a downpour, at the start of job 1 or 5
   E097: ['street', 'Twenty-nine. Enough. The two cousins who are not speaking can share one.'], // the aunt, at twenty-nine or more
   E098: ['basile', 'Forty-one. On those roads. In that. Not bad. No: I will say it. Good. Tell nobody.'], // all forty-one
   E099: ['basile', 'Listen. A band. They have begun. When morning comes, come and watch me open the door.'], // done
@@ -134,9 +135,9 @@ const EW = {
   E102: ['odile', 'A pole came off the wire. I got out with the hook. Twelve past four. And it left. Without me. My own bus.'],
   E103: ['odile', 'It keeps the timetable. That is the worst of it. It is on time, and I am not on it.'],
   E104: ['odile', 'Get beside the front door and jump. There is a red handle. Pull it as if you meant it.'], // goal
-  E105: ['aria', 'Level with the door. Hold it there. Now.'], // alongside
+  E105: ['aria', 'Level with the door. Hold it there. Now.', () => !!JW.bus && JW.bus.phase === 'hunt'], // alongside
   E106: ['aria', 'Forty umbrellas. One glove. A cake. And the seat is warm. I do not like it that the seat is warm.'], // inside
-  E107: ['aria', 'The poles are off. Take the hook. This is how the whole night began, so do it nicely.'], // the poles drop
+  E107: ['aria', 'The poles are off. Take the hook. This is how the whole night began, so do it nicely.', () => !!roadRide() && roadRide().off > 0], // the poles drop
   E108: ['odile', 'She is cold. You let her get cold. Thank you. Sit anywhere. We leave in one minute. We leave on time.'], // done
   // Job 3, the station
   E109: ['marius', 'Closed. The station is closed. No trains. Read the board. It has said the same thing all night.'], // at the door
@@ -164,7 +165,7 @@ const EW = {
   E129: ['pym', 'If something were to pass. Over. At some speed. I could not approve. I could write it down as a vessel.'], // goal
   E130: ['pym', 'Ah. No. Not the bus. One sighs.'], // you try it in the bus
   E131: ['aria', 'We are a vessel. We are a vessel. We are a vessel.'], // in the air
-  E132: ['pym', 'A vessel has passed. Lowering. There. A light, over there. That is "good night". That is him.'], // done
+  E132: ['pym', 'A vessel has passed. Lowering. There. A light, over there. That is "good night". That is him.', () => dawnK() < 0.5 && earthBy('cabin', 160)], // done
   // Job 6, the forms
   E133: ['tosca', 'The far side? There is no far side. There is the Lagoon. Everything ends up in the Lagoon.'], // at the steps
   E134: ['tosca', 'What the town loses, the river brings down. Aldo fishes it out, dries it, writes a label, and gives nothing back.'],
@@ -183,10 +184,10 @@ const EW = {
   E147: ['haru', 'A hundred gloves. All right hands. Somewhere tonight a hundred people have one warm hand.'], // her thing
   E148: ['pym', 'His lamp. My colleague\'s. Then I shall signal for both of us, until he comes for it.'], // his thing
   // Job 7, the cattle
-  E149: ['emile', 'Slowly. Slowly. They are thinking. You do not hurry a cow that is thinking.'], // at the bridge
+  E149: ['emile', 'Slowly. Slowly. They are thinking. You do not hurry a cow that is thinking.', () => earthJob === 'e_cattle' || jobOpen('e_cattle') && earthBy('cattle', 40)], // at the bridge
   E150: ['emile', 'Half a meadow, I have. The grass stayed over there. The gate came here. A good gate. No use at all.'],
   E151: ['emile', 'There is grass in the old garden over the river. Twelve of them, one bridge, five metres wide. Take the lantern. They follow a light.'], // goal
-  E152: ['emile', 'Do not run. If you run they think you know something.'], // you run
+  E152: ['emile', 'Do not run. If you run they think you know something.', () => earthJob === 'e_cattle'], // you run
   E153: ['aria', 'They have stopped to look at the river. I think we are expected to look as well.'], // at a refuge
   E154: ['emile', 'Who sounded that? Now the old one is eating a window box. She will finish it. She finishes things.'], // a horn
   E155: ['street', 'Cows. On the boulevard. At this hour. No, go on, go on. It is the most that has happened all night.'], // a driver on the boulevard
@@ -195,10 +196,10 @@ const EW = {
   E157: ['haru', 'Do not touch it yet. Listen first. A bell goes on ringing long after you stop hearing it.'], // by the bell
   E158: ['haru', 'One hundred and eight, when the year turns. I had struck one hundred and seven. Then noon stopped. Look at it. This is noon.'],
   E159: ['haru', 'My arms are finished, and the year has not turned. One stroke short, for longer than I can say.'],
-  E160: ['haru', 'Draw the beam back. Let the bell come to you. Do not chase it.'], // goal
+  E160: ['haru', 'Draw the beam back. Let the bell come to you. Do not chase it.', () => earthJob === 'e_bell'], // goal
   E161: ['haru', 'We will both pretend that was a cart going by.'], // a poor stroke
-  E162: ['aria', 'That was the cathedral. And that is the clock in the fog. They are answering. Nobody has rung anything at them all night.'], // the first answers
-  E163: ['aria', 'That one came from above. From the houses in the sky. Somebody up there has a rope in their hand.'], // the chapel answers
+  E162: ['aria', 'That was the cathedral. And that is the clock in the fog. They are answering. Nobody has rung anything at them all night.', () => earthBy('bell', 90)], // the first answers
+  E163: ['aria', 'That one came from above. From the houses in the sky. Somebody up there has a rope in their hand.', () => earthBy('bell', 90)], // the chapel answers
   E164: ['haru', 'The last one I keep. When the hour turns. You will hear it. Everybody will.'], // done
   // Job 9, the search
   E165: ['leonie', 'You are looking at my house. Number nine. Up there. Green shutters, if it has not turned round again.'], // on her chair
@@ -212,7 +213,7 @@ const EW = {
   E173: ['aria', 'Boots. Large ones. Three steps up, and back. Somebody tried, and thought better of it.'], // the boot prints
   E174: ['aria', 'A box, on a string, from up there. A drawing. It is a ship. It is us.'], // the box on the string
   E175: ['aria', 'Somebody up there knows we are coming.'],
-  E176: ['leonie', 'Nine steps short? Then wait until it moves. It always moves. Here: my key. Number nine. If you pass, turn off the soup.'], // done
+  E176: ['leonie', 'Nine steps short? Then wait until it moves. It always moves. Here: my key. Number nine. If you pass, turn off the soup.', () => dawnK() < 0.5], // done
   // Voss
   E177: ['voss', 'Colonist. Sit, or do not. The bench is wet either way.'], // before job 9
   E178: ['voss', 'I have nothing to say to you yet. Come back when you have been under the ground.'], // before job 9, again
@@ -227,7 +228,7 @@ const EW = {
   E187: ['voss', 'It is raining. I had forgotten rain.'],
   E188: ['voss', 'Go. It leaves tonight, that street. The twelfth time, it leaves. Go, before I think of something clever.'],
   // The 4:13
-  E189: ['aria', 'It is not stopping. This one is not stopping. The street is leaving.'], // the tremor does not stop
+  E189: ['aria', 'It is not stopping. This one is not stopping. The street is leaving.', () => earthStep() === 'e_413'], // the tremor does not stop
   E190: ['colette', 'Go! Go! I will ticket you afterwards!'], // in the boulevard
   E191: ['marius', 'Through the hall! Mind the compass, it is original!'], // the hall
   E192: ['odile', 'Nobody passes! This bus is on time, and it is in the way!'], // the junction
@@ -238,7 +239,7 @@ const EW = {
   E197: ['aria', 'The soup. She did ask.'], // number nine
   E198: ['aria', 'That is us. On the screen. That is this room.'], // at the door of the room, very quietly
   E199: ['aria', 'So that is who has been looking after us.'], // the child has turned
-  E200: ['aria', 'Five. Hold them together. Listen.'], // the key is in your hand
+  E200: ['aria', 'Five. Hold them together. Listen.', () => true], // the key is in your hand
   E201: ['haru', 'One hundred and eight.'], // the beam
   E202: ['street', 'Bon. That is that. I am going to bed.'], // a man in the street, at first light
   // The Lumen, and afterwards
@@ -270,3 +271,4 @@ const EW = {
   // Not in the design: where to turn, for everybody who drives without a mark on the road (asked for by Wheels, used in every driving job)
   LEFT: ['aria', 'Left here.'], RIGHT: ['aria', 'Right here.'], BACK: ['aria', 'That was our street. We turn round when we can.'], NEAR: ['aria', 'There. Slowly now.'],
 };
+const earthBy = (place, d) => { const q = earthPlaces()[place]; return !!q && Math.hypot(q.x - CROWD.hx, q.z - CROWD.hz) < d; };
