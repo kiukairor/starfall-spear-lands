@@ -46,9 +46,10 @@ function crowdSpawn(first) {
 // Somebody who stands where the story needs them: crowdPut({ x, z, a, mode: 'fixed', um, act }). They are among the first to get a body.
 function crowdPut(o) { const w = newWalker(o.x, o.z, Object.assign({ mode: 'fixed', um: -1, keep: true }, o)); CROWD.list.push(w); return w; }
 // Queues: people who have been waiting since twelve minutes past four. For a taxi, for a bus. They keep their place.
-const CROWD_QUEUES = [['taxi', 8, 0.35, 2.6], ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
+const CROWD_QUEUES = [[{ x: 555.4, z: 381.8 }, 8, Math.PI, 0.6], // for a taxi: along the front of the station, clear of the crossing
+  ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
 function crowdQueues() {
-  const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;
+  const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = q[0].x ? q[0] : P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;
     q.on = []; let a = q[2], best = -1; for (let i = 0; i < 12; i++) { const b = q[2] + i * TAU / 12; let n = 0; while (n < q[1] && landD(c.x + Math.cos(b) * (q[3] + n * 0.92), c.z + Math.sin(b) * (q[3] + n * 0.92)) < -0.7) n++; if (n > best) { best = n; a = b; } if (n === q[1]) break; }
     for (let n = 0; n < Math.min(best, Math.ceil(q[1] * (crowdSize()[0] > 100 ? 1 : 0.7))); n++) { const w = crowdPut({ x: c.x + Math.cos(a) * (q[3] + n * 0.92) + (n % 3 - 1) * 0.09, z: c.z + Math.sin(a) * (q[3] + n * 0.92) + (n % 2 - 0.5) * 0.12, keep: false, a: Math.atan2(-Math.cos(a), -Math.sin(a)) + (n % 3 - 1) * 0.12, L: -1 }); w.um = n % 4 === 3 ? -1 : n * 3 % 7; w.age = -1e9; w.queue = n; w.act2 = queueAct; q.on.push(w); } }
 }
