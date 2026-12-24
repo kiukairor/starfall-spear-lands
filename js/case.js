@@ -48,7 +48,7 @@ const atMetres = (n, get) => { for (const [k, i, c] of [['dx', 0, 'cx'], ['dy', 
 {
   const add = [
     atMetres({ id: 'dob', zone: 'grave_fields', model: { figure: 'stout', skin: '#c79f86', shirt: '#4d5a44', pants: '#3a3630', hair: 'ring', hairColor: '#5b4a38', beard: 'short', scale: 1.3, wear: ['coat', 'scarf', 'belt'], over: '#57624a', trim: '#7a5a3a', under: '#8f8468', build: { belly: 0.9, chest: 0.9, jaw: 1, nose: 1.1, cheeks: 0.8, limbs: 0.8 } }, own: (m, q) => viewDob(m, q) }, () => [DOB.x, DOB.z]),
-    atMetres({ id: 'ottoline', zone: 'hollow_woods', make: () => makeCountess(), sitting: { ready: () => !!OTTO5.gltf, make: countessSits, up: 0.17, far: 2.5 }, model: { scale: 0.8 }, own: (m, q) => viewCountess(m, q) }, () => [COACH.x + 1.1, COACH.z + 1.3]),
+    atMetres({ id: 'ottoline', zone: 'hollow_woods', make: () => makeCountess(), sitting: { ready: () => !!OTTO5.gltf, make: () => countessSits(), up: 0.17, far: 2.5 }, model: { scale: 0.8 }, own: (m, q) => viewCountess(m, q) }, () => [COACH.x + 1.1, COACH.z + 1.3]),
     atMetres({ id: 'minna', zone: 'nocturne_refuge', model: { figure: 'woman', skin: '#8d5f43', shirt: '#7a4a34', pants: '#3a3a44', hair: 'curly', hairColor: '#a4502c', hat: 'headband', hatColor: '#c09a4a', scale: 0.88, wear: ['shirt', 'apron', 'belt'], over: '#5d6f78', trim: '#8a5a34', build: { limbs: -0.4, chest: -0.2, nose: 0.4, cheeks: 0.5 } } }, () => [SHOP.x - 1.9, SHOP.z + 1.3]),
   ];
   for (const n of add) { n.when = () => true; NPCS.push(n); NPC_BY_ID[n.id] = n; }
