@@ -112,7 +112,7 @@ function earthGoal() { const g = goalPlace(), f = g && wayFoot(g.x, g.z); return
 function goalPlace() {
   const s = earthStep(), hx = G.player.x / PX, hz = G.player.y / PX, P = earthPlaces(), ship = shipPos(), at = (id, line) => ({ x: P[id].x, z: P[id].z, id, line }), J = earthJob && jobs[earthJob];
   if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way }; }
-  if (s === 'e_ticket') { const c = !G.kart && !(earthProg().taken || []).length && typeof nearestCar === 'function' && nearestCar(hx, hz); return c ? { x: c.x, z: c.z, id: 'car', line: 'E061' } : at('hanging', 'E060'); }
+  if (s === 'e_ticket') return at('hanging', 'E060');
   if (s === 'e_lamps' || s === 'e_under') { let b = null; for (const id of JOB_IDS) if (jobOpen(id)) { const q = P[EARTH_JOBS[id].place], d = Math.hypot(q.x - hx, q.z - hz) - (s === 'e_under' && id === 'e_search' ? 9999 : 0); if (!b || d < b.d) b = { d, x: q.x, z: q.z, id, line: EARTH_JOBS[id].way }; } return b; }
   if (s === 'e_413') return (earthProg().fin | 0) > 0 ? at('root', 'E060') : at('bench', 'E058');
   return { x: ship.x / PX, z: ship.y / PX, id: 'ship', line: 'E059' };
@@ -239,6 +239,7 @@ function viewDawn(dt) {
   const L = TEAR.bits; if (!L.length && !TEAR.m.count) return; L.forEach(b => { if (b.y > 0.02) { b.t += dt; b.y -= dt * (0.55 + 0.25 * Math.sin(b.t * 5 + b.s)); b.x += dt * 0.35 * Math.sin(b.t * 3.1 + b.s); b.z += dt * 0.35 * Math.cos(b.t * 2.6 + b.s); } else { b.y = 0.02; b.flat = 1; } }); L.forEach((b, i) => { cvQ.setFromEuler(cvE.set(b.flat ? -Math.PI / 2 : b.t * 4 + b.s, b.s * 3, b.flat ? 0 : b.t * 3)); TEAR.m.setMatrixAt(i, cvM.compose(cvP.set(b.x, b.y, b.z), cvQ, cvS.setScalar(1))); }); TEAR.m.count = L.length; TEAR.m.instanceMatrix.needsUpdate = true;
 }
 EARTH_FOLK.colette.npc.pose = (m, dt) => { // while she speaks of them, her hands do it
+  if (m.userData.named) return namedPose(m, dt);
   const d = G.dialogue, l = d && d.lines && d.lines[d.i]; if (dawnK() < 0.5 || !l || ![EW.E203, EW.E204, EW.E205].some(q => q[1] === l[1]) || !m.userData.elbows || !TEAR.pack) { if (TEAR.pack) TEAR.pack.visible = false; return false; }
   animatePerson(m, 0, G.time, { speed: 0, idle: 'Idle_Loop' }); const n = Math.max(1, Math.min(14, earthProg().tickets || 1)), was = TEAR.k; TEAR.k = (TEAR.k + dt / 1.15) % 1; const open = TEAR.n < n ? clamp((TEAR.k - 0.35) * 3.2, 0, 1) : 0; m.updateMatrixWorld(true); for (const i of [0, 1]) { const s = i ? 1 : -1; cvT.set(s * (0.045 + open * 0.13), 1.16 + open * 0.05 * s, 0.34).applyMatrix4(m.matrixWorld); aimArm(m, i, cvT, 1); }
   if (was < 0.5 && TEAR.k >= 0.5 && TEAR.n < n) { TEAR.n++; cvT.set(0, 1.16, 0.36).applyMatrix4(m.matrixWorld); for (let i = 0; i < 5; i++) { if (TEAR.bits.length >= 70) TEAR.bits.shift(); TEAR.bits.push({ x: cvT.x + (Math.random() - 0.5) * 0.2, y: cvT.y, z: cvT.z + (Math.random() - 0.5) * 0.2, t: 0, s: Math.random() * 6 }); } if (AUDIO.ctx) hiss(0.22, 0.16, 'highpass', 2600, 4200, 0, 0, 1); }
