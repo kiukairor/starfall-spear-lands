@@ -316,7 +316,7 @@ function stepLastFlight(F, dt) {
 function lastFlightHud(F, L) {
   const hud = $('flight-hud'); hud.classList.toggle('scene', L.k === 'break' || L.k === 'home' || L.k === 'hill'); hud.classList.toggle('quiet', L.k === 'launch' && F.st < 3.2);
   setText($('flight-to'), L.k === 'launch' ? 'The Void Gate' : L.k === 'age' ? AGE_NAME[L.age].replace(/^the /, 'The ') : ''); setText($('flight-stats'), ''); setText($('flight-count'), ''); $('flight-clock').classList.remove('on'); $('flight-foe').classList.remove('on'); $('flight-teach').classList.remove('on');
-  setText($('flight-help'), F.skipT > 0 ? 'Press Enter again to skip this flight' : 'Mouse or WASD: steer · Enter: skip'); $('flight-help').classList.toggle('ask', F.skipT > 0);
+  setText($('flight-help'), F.skipT > 0 ? 'Press Enter again to skip this flight' : `Mouse or ${['w', 'a', 's', 'd'].map(K).join('')}: steer · Enter: skip`); $('flight-help').classList.toggle('ask', F.skipT > 0);
 }
 function lastSpeed(F) { const L = F.plan[F.stage]; return L.k === 'launch' ? (F.goT ? 190 : 74) : L.k === 'break' ? 60 : L.k === 'home' ? clamp((F.markZ - 128) * 0.17, 5, 120) : L.k === 'hill' ? 88 - 80 * easeIO(clamp((F.st - 3.6) / 2.6, 0, 1)) : 88; }
 function lastCamera(F, dt, pos, look) {

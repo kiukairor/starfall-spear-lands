@@ -15,7 +15,8 @@ function audioCtx() {
   // A compressor glues layered hits together and keeps the peaks safe.
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
-  AUDIO.master.connect(comp).connect(ctx.destination);
+  AUDIO.veil = ctx.createBiquadFilter(); AUDIO.veil.type = 'lowpass'; AUDIO.veil.Q.value = 0.4; AUDIO.veil.frequency.value = Math.min(20000, ctx.sampleRate / 2 - 100); // closes where the ink is (js/score11.js)
+  AUDIO.master.connect(AUDIO.veil).connect(comp).connect(ctx.destination);
   AUDIO.sfxGain = ctx.createGain();
   AUDIO.sfxGain.gain.value = 0.5;
   AUDIO.sfxGain.connect(AUDIO.master);
@@ -26,8 +27,8 @@ function audioCtx() {
   AUDIO.duck.type = 'lowpass'; AUDIO.duck.frequency.value = 18000;
   AUDIO.musicGain.connect(AUDIO.duck).connect(AUDIO.master);
   // A short outdoor echo: decaying noise as the impulse.
-  const ir = ctx.createBuffer(2, ctx.sampleRate * 1.8, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  const full = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, Math.floor(full * 0.82), ctx.sampleRate); // the last part, 48 dB down, costs time and is not heard
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / full, 3.2); }
   const rev = ctx.createConvolver(), wet = ctx.createGain(), tone1 = ctx.createBiquadFilter();
   rev.buffer = ir; wet.gain.value = 0.16; tone1.type = 'lowpass'; tone1.frequency.value = 3800;
   AUDIO.rev = rev; AUDIO.sfxGain.connect(rev); AUDIO.musicGain.connect(rev);
@@ -348,6 +349,7 @@ function wantedTrack() {
 let musicWant = null, musicWantT = 0;
 function updateMusic(dt) {
   Voice.step(); stepHum(); // js/drive.js
+  if (typeof leave11 === 'function') leave11(); // js/score11.js: also with the music off
   if (AUDIO.ctx) AUDIO.duck.frequency.setTargetAtTime(G.focusT > 0 || G.slowT > 0.1 || G.musicBox ? 420 : 18000, AUDIO.ctx.currentTime, 0.06);
   if (!AUDIO.ctx || !AUDIO.musicOn) return;
   if (SCORE.state === 'ready') { if (AUDIO.track) fadeTrack(); updateScore(dt); return; }

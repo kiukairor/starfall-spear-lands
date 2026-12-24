@@ -3,7 +3,7 @@
 //   He speaks by the way you have walked beside him, never by the clock. Stop, and he stops. Walk away, and he says no more.
 //   The attack keys only move your hand to the spear and away again, until he has said it all. Then: hold attack for one second.
 //   flags.walked      it has happened; whoever falls in the fight comes back to the fight, not to the walk
-//   emptyHand(...)    after the fight (js/story.js): what he has in his fist. Afterwards he sits on the last stone of the row.
+//   vossHand(...)    after the fight (js/story.js): what he has in his fist. Afterwards he sits on the last stone of the row.
 //   vossSits()        whether he is there at all (js/story.js flags.vossGone takes him away again)
 
 const WALK = { on: false, stage: '', s: 0, i: 0, v: 0, t: 0, sayT: 0, dark: 0, touch: 0, hold: 0, view: null, man: null, world: null, film: null };
@@ -211,12 +211,12 @@ function liftBar(k) { const el = document.getElementById('lift-spear'); if (el) 
 
 // ---------- After the fight ----------
 
-function emptyHand(extra, lines, done) {
+function vossHand(extra, lines, done) {
   const W = WALK, p = G.player, S = WALK_SEAT, after = () => { done(); };
   if (!W.view || W.world !== R.world) { playDialogue([...extra, ...lines], after); return; }
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.projectiles.length = 0; G.combatT = 0; G.hush = true; scoreHush(1e4); stopMusic(); W.film = 'gone';
   const film = () => {
-    const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; const H = makeGlove(), hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
+    const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; const H = vossGlove(), hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
     playCine([
       { dur: 8.6, fov: 36, start: () => filmSay(...lines[0]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 5.6 + k * 0.3, y + 0.95, S.z + 4.4 - k * 0.5); look.set(S.x - 1.2, y + 1.2, S.z - 0.6); } },
       { dur: 4.8, fov: 30, start: () => filmSay(...lines[1]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 2.9 + k * 0.12, y + 1.32, S.z - 1.3); look.set(S.x - 0.25, y + 1.02, S.z + 0.05); } },
@@ -241,7 +241,7 @@ BODIES.voss_glove = { cell: 0.0031, soft: 0.009, hide: 'hide', sculpt(S) {
   S.paint('#8f8b82', { rough: 0.95, detail: 0.7 }); S.limb('w', [0.002, -0.008, -0.062], [0.012, -0.004, -0.30], 0.036, 0.052, 0.006); S.paint('#6f2c2e', { rough: 0.8, detail: 0.4 }); S.hoop('w', [0.002, -0.008, -0.064], 0.0345, 0.0052, 0.003, [Math.PI / 2, 0, 0]);
   S.paint('#7d7a74', { rough: 0.96, detail: 0.8 }); S.limb('w', [0.03, -0.088, 0.075], [0.075, -0.082, -0.36], 0.072, 0.088, 0.02); S.limb('w', [0.03, -0.088, 0.075], [0.018, -0.40, 0.05], 0.069, 0.058, 0.03); return {};
 } };
-function makeGlove() {
+function vossGlove() {
   const g = new THREE.Group(); let u = null; try { const m = makeSculpted('voss_glove'); u = m.userData; if (u.skin) u.skin.frustumCulled = false; g.add(m); } catch (e) { u = null; }
   // The rain that falls into it: threads, small rings where they land, and beads that stay.
   const P = [], Q = [], E = [], I = [], rnd = seededRandom(5), N = GFX.quality === 'light' ? 16 : 40; for (let i = 0; i < N; i++) for (const kind of [0, 1]) { const b = P.length / 3, x = (rnd() - 0.5) * 0.17, z = -0.01 + rnd() * 0.19, s = rnd(); if (kind) { P.splice(b * 3); } for (const [c, d] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const px = kind ? P[(b - 4) * 3] : x, pz = kind ? P[(b - 4) * 3 + 2] : z; P.push(px, 0, pz); Q.push(c, d); E.push(kind, kind ? E[(b - 4) * 2 + 1] : s); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }

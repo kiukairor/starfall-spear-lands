@@ -389,6 +389,7 @@ function addHeldWeapon(hand, kind, o) {
       break;
     case 'staff':
       mesh(cyl(0.035, 0.035, 1.6, 6), wood, 0, 0.6, 0.05, hand);
+      if (o.staffLamp && typeof makeLantern === 'function') { const l = makeLantern(); l.scale.setScalar(1.5); l.position.set(0.1, 1.12, 0.05); mesh(cyl(0.012, 0.012, 0.16, 6), metalMat('#2c2824'), 0.06, 1.41, 0.05, hand).rotation.z = Math.PI / 2; hand.add(l); break; } // a keeper of lanterns carries a lantern
       mesh(sphere(0.11, 10, 8), mat(o.staffGlow || '#8fe9ff', { basic: true }), 0, 1.45, 0.05, hand);
       glow(o.staffGlow || '#8fe9ff', 0.7, 0, 1.45, 0.05, hand);
       break;
@@ -1350,12 +1351,12 @@ function buildDecorDefs() {
     const out = [P(sculpt(new THREE.CylinderGeometry(0.08, 0.15, 1.2, 7, 4), 0.08, 2, 6), '#4e3523', { y: 0.6, rough: 0.95 })];
     [[1.0, 1.25, 1.05], [0.82, 1.1, 1.65], [0.62, 0.95, 2.25], [0.4, 0.8, 2.8]].forEach(([r, h, y], i) => {
       out.push(P(raggedCone(r, h, 0.16, i + 1), col, { y, ry: i * 0.7, shade: 'foliage' }));
-      if (snow) out.push(P(raggedCone(r * 0.72, h * 0.42, 0.2, i + 7), '#eef3f8', { y: y + h * 0.3, ry: i * 0.7 + 0.3, shade: 'foliage', rough: 0.7 }));
+      if (snow) out.push(P(raggedCone(r * 0.72, h * 0.42, 0.2, i + 7), '#a3b2c4', { y: y + h * 0.3, ry: i * 0.7 + 0.3, shade: 'foliage', rough: 0.7 }));
     });
     return out;
   };
   D.pine = { tall: true, collide: 16, parts: pineTiers('#2b4e33') };
-  D.snowpine = { tall: true, collide: 16, parts: [...pineTiers('#2a463a', true), P(lumpy(0.9, 0.15, 9, 1), '#eef3f8', { y: 0.02, sy: 0.12, rough: 0.7 })] };
+  D.snowpine = { tall: true, collide: 16, parts: [...pineTiers('#2a463a', true), P(lumpy(0.9, 0.15, 9, 1), '#8fa0b4', { y: 0.02, sy: 0.12, rough: 0.7 })] };
   // Palm: a curved trunk made of segments, and drooping, double-sided fronds.
   const palm = [];
   for (let i = 0; i < 5; i++) palm.push(P(C(0.1 - i * 0.008, 0.13 - i * 0.008, 0.6, 7), '#8a6e52', { x: i * i * 0.012, y: 0.3 + i * 0.56, rz: -i * 0.035, rough: 0.95 }));
@@ -1395,7 +1396,7 @@ function buildDecorDefs() {
   D.lake = { collide: 0, shadow: false, hazard: 'water', hazardRadius: 168, depth: 1.8, parts: [P(C(4.2, 4.2, 0.02, 40), '#2f6aa0', { y: -0.07, opacity: 0.65 }), foam(4.2),
     P(C(0.28, 0.28, 0.01, 8), '#4a8a3a', { x: 2.7, y: -0.05, z: 1.2 }), P(C(0.22, 0.22, 0.01, 8), '#5a9a44', { x: -1.8, y: -0.05, z: 2.8 }), P(C(0.25, 0.25, 0.01, 8), '#4a8a3a', { x: 0.6, y: -0.05, z: -3.2 })] };
   D.snowman = { collide: 16, parts: [P(S(0.5), '#ffffff', { y: 0.45 }), P(S(0.35), '#ffffff', { y: 1.1 }), P(S(0.25), '#ffffff', { y: 1.58 }), P(K(0.05, 0.25, 5), '#ff8a2a', { y: 1.58, z: 0.3, rx: Math.PI / 2 })] };
-  D.ice_crystal = { tall: true, collide: 20, parts: [P(new THREE.OctahedronGeometry(0.5), '#bff3ff', { y: 1.0, sy: 2.2, opacity: 0.8, rough: 0.08 }), P(new THREE.OctahedronGeometry(0.3), '#d8f8ff', { x: 0.5, y: 0.6, sy: 2, rz: -0.4, opacity: 0.8, rough: 0.08 })] };
+  D.ice_crystal = { tall: true, collide: 20, parts: [P(new THREE.OctahedronGeometry(0.5), '#1d3350', { y: 1.0, sy: 2.2, rough: 0.08 }), P(new THREE.OctahedronGeometry(0.3), '#24405f', { x: 0.5, y: 0.6, sy: 2, rz: -0.4, rough: 0.08 })] };
   const reeds = [];
   for (let i = 0; i < 5; i++) { const a = i * 1.3; reeds.push(P(C(0.02, 0.02, 1.1, 4), '#6a7a3a', { x: Math.cos(a) * 0.2, y: 0.55, z: Math.sin(a) * 0.2 })); reeds.push(P(C(0.05, 0.05, 0.2, 5), '#6a4a2a', { x: Math.cos(a) * 0.2, y: 1.05, z: Math.sin(a) * 0.2 })); }
   D.reeds = { collide: 0, shadow: false, parts: reeds };
@@ -1438,8 +1439,8 @@ function buildDecorDefs() {
   D.obelisk = { tall: true, collide: 22, parts: [P(B(1.2, 0.3, 1.2), '#a89878', { y: 0.15 }), P(stoneCyl(0.3, 0.5, 4.2, 4, 0.02, 28), '#c2b28a', { y: 2.4, ry: Math.PI / 4, rough: 0.9 }), P(K(0.32, 0.6, 4), '#ffd23a', { y: 4.8, ry: Math.PI / 4, basic: true })] };
   // Black claws of rock that lean together over a glowing heart.
   const claw = (r, h, bend, seed) => { const g = sculpt(new THREE.ConeGeometry(r, h, 9, 9), 0.13, 3.1, seed), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const k = (q.getY(i) + h / 2) / h; q.setX(i, q.getX(i) + bend * k * k); } g.computeVertexNormals(); return g; };
-  D.void_spire = { tall: true, collide: 16, parts: [P(claw(0.42, 3.5, 0.75, 31), '#4a3f5c', { x: -0.3, y: 1.7, rough: 0.6 }), P(claw(0.32, 2.3, 0.6, 32), '#443a56', { x: 0.42, y: 1.1, z: 0.12, ry: 2.6, rough: 0.6 }), P(claw(0.24, 1.4, 0.45, 33), '#3d3450', { x: 0.05, y: 0.65, z: -0.42, ry: 4.5, rough: 0.6 }),
-    P(new THREE.OctahedronGeometry(0.13).scale(0.8, 2.2, 0.8), '#c04aff', { x: 0.1, y: 1.15, z: 0.05, basic: true }), P(claw(0.07, 0.7, 0.12, 34), '#8a3ad0', { x: 0.2, y: 0.3, z: -0.2, rz: -0.3, basic: true })] };
+  D.void_spire = { tall: true, collide: 16, parts: [P(claw(0.42, 3.5, 0.75, 31), '#1a161c', { x: -0.3, y: 1.7, rough: 0.6 }), P(claw(0.32, 2.3, 0.6, 32), '#1c181e', { x: 0.42, y: 1.1, z: 0.12, ry: 2.6, rough: 0.6 }), P(claw(0.24, 1.4, 0.45, 33), '#18141a', { x: 0.05, y: 0.65, z: -0.42, ry: 4.5, rough: 0.6 }),
+    P(new THREE.OctahedronGeometry(0.13).scale(0.8, 2.2, 0.8), '#5a2a9a', { x: 0.1, y: 1.15, z: 0.05, basic: true }), P(claw(0.07, 0.7, 0.12, 34), '#2a1a3a', { x: 0.2, y: 0.3, z: -0.2, rz: -0.3, basic: true })] };
   // --- Tech and scrap ---
   const scrap = [P(B(1.2, 0.5, 0.9), '#6a5a4a', { y: 0.25, ry: 0.4 }), P(B(0.6, 0.4, 0.6), '#8a8070', { x: 0.5, y: 0.6, ry: 1.1, rz: 0.3 }), P(C(0.15, 0.15, 1.4, 6), '#5a5a60', { x: -0.4, y: 0.5, rz: 1.1 }), P(new THREE.TorusGeometry(0.3, 0.07, 5, 10), '#3a3a3a', { x: 0.2, y: 0.25, z: 0.6, rx: 1.2 })];
   D.scrap_pile = { collide: 26, parts: scrap };

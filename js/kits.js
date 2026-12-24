@@ -14,14 +14,14 @@ function kitDef(kind, w) {
   const name = `${kind}_${w}`, base = DECOR_DEFS[kind];
   if (DECOR_DEFS[name]) return name;
   const draw = KITS[w][kind] || (kind === 'crate' && KITS[w].hex_crate); if (!draw) return kind;
-  const parts = []; draw(kitPen(parts), kind === 'crate');
+  const parts = []; draw(kitPen(parts, w), kind === 'crate');
   DECOR_DEFS[name] = { collide: base.collide, tall: !!base.tall && kind !== 'neon_lamp', parts: fewerParts(parts) };
   return name;
 }
 // p(scan, colour, geometry, place): a part with a photographed surface; p.lit: one that shines.
-function kitPen(parts) {
+function kitPen(parts, w = G.planet && G.planet.id) {
   const M = { wood: ['bark', 0.7, 0.9, 0], stone: ['stone', 1.4, 0.92, 0], clay: ['plaster', 0.9, 0.85, 0], brass: ['paint', 1.2, 0.36, 0.85], iron: ['paint', 0.9, 0.6, 0.6], enamel: ['paint', 1.4, 0.4, 0.05], cloth: ['weave', 1, 0.95, 0] };
-  const p = (s, c, g, o = {}) => { const [k, size, roughness, metalness] = M[s], q = decorPart(g, c, o); q.material = scanMaterial(c, k, size, { vertexColors: true, roughness, metalness, side: o.side || THREE.FrontSide }); if (!q.geometry.attributes.color) q.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.geometry.attributes.position.count * 3).fill(1), 3)); parts.push(q); };
+  const p = (s, c, g, o = {}) => { c = kitWorn(w, c); /* js/mood.js */ const [k, size, roughness, metalness] = M[s], q = decorPart(g, c, o); q.material = scanMaterial(c, k, size, { vertexColors: true, roughness, metalness, side: o.side || THREE.FrontSide }); if (!q.geometry.attributes.color) q.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.geometry.attributes.position.count * 3).fill(1), 3)); parts.push(q); };
   p.push = q => parts.push(q); p.lit = (c, g, o = {}) => parts.push(decorPart(g, c, { ...o, basic: true }));
   return p;
 }
@@ -91,8 +91,8 @@ const KITS = {
     },
     ice_crystal(p) { // six-sided ice, dark at the root and white at the tip, with a flaw or two inside
       const rnd = seededRandom(12), all = []; for (let i = 0; i < 8; i++) { const a = i * 2.4 + rnd(), d = i ? 0.24 + rnd() * 0.3 : 0, h = i ? 0.9 + rnd() * 1.5 : 3.0, r = (i ? 0.13 : 0.3) + rnd() * 0.09, g = new THREE.CylinderGeometry(r * 0.72, r, h, 6, 5), q = g.attributes.position; for (let k = 0; k < q.count; k++) if (q.getY(k) > h * 0.49) { const c = Math.hypot(q.getX(k), q.getZ(k)) < 0.01; q.setY(k, h * 0.5 + (c ? r * 1.6 : q.getX(k) * 0.6)); if (!c) { q.setX(k, q.getX(k) * 0.98); } } all.push(placed(g, Math.cos(a) * d, h * 0.45, Math.sin(a) * d, Math.sin(a) * 0.42 * (i ? 1 : 0.1), 0, -Math.cos(a) * 0.42 * (i ? 1 : 0.1))); }
-      const g = mergeAll(all.map(q => q.index ? q.toNonIndexed() : q)), q = g.attributes.position, col = new Float32Array(q.count * 3), c = new THREE.Color(), lo = new THREE.Color('#2f7fa8'), hi = new THREE.Color('#f2fbff'); g.computeVertexNormals(); for (let k = 0; k < q.count; k++) { const t = clamp(q.getY(k) / 2.6, 0, 1), f = 0.5 + 0.5 * Math.sin(q.getY(k) * 7 + Math.floor(k / 6) * 1.7); c.copy(lo).lerp(hi, clamp(t * 1.05 + f * 0.22, 0, 1)); col.set([c.r, c.g, c.b], k * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = decorPart(g, '#ffffff', { opacity: 0.93, rough: 0.12 }); m.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.14, metalness: 0, envMapIntensity: 1.5, emissive: '#1c5a80', emissiveIntensity: 0.22 }); p.push(m);
+      const g = mergeAll(all.map(q => q.index ? q.toNonIndexed() : q)), q = g.attributes.position, col = new Float32Array(q.count * 3), c = new THREE.Color(), lo = new THREE.Color('#0f2236'), hi = new THREE.Color('#5f83a6'); g.computeVertexNormals(); for (let k = 0; k < q.count; k++) { const t = clamp(q.getY(k) / 2.6, 0, 1), f = 0.5 + 0.5 * Math.sin(q.getY(k) * 7 + Math.floor(k / 6) * 1.7); c.copy(lo).lerp(hi, clamp(t * 1.05 + f * 0.22, 0, 1)); col.set([c.r, c.g, c.b], k * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = decorPart(g, '#ffffff', { opacity: 0.93, rough: 0.12 }); m.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.93, roughness: 0.14, metalness: 0, envMapIntensity: 1.5, emissive: '#16405e', emissiveIntensity: 0.16 }); p.push(m);
     },
     barrier(p) {
       p('enamel', '#e9ecec', kBox(1.86, 0.16, 0.36), { y: 0.08 }); for (const x of [-0.88, 0.88]) { p('brass', '#c99a52', kCyl(0.055, 0.065, 1.0, 12), { x, y: 0.55 }); p('brass', '#d8aa60', new THREE.SphereGeometry(0.085, 12, 9), { x, y: 1.08 }); } p('brass', '#c99a52', kCyl(0.028, 0.028, 1.72, 8), { y: 0.95, rz: Math.PI / 2 });

@@ -12,7 +12,7 @@ const FLIGHT = {
   ringPay: 10,      // credits per ring
 };
 
-function planetTexture(planet) {
+function planetTexture(planet) { // mood: the worlds of space wear worldSkin() of js/mood.js; this one stays for pictures without a sun
   // A planet surface from the colours of its own sectors, in soft bands and blotches, plus polar caps.
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 256;
@@ -62,12 +62,12 @@ function jet(parent, x, y, z, r, color) {
 function limb(r, color, out) {
   return new THREE.Mesh(new THREE.SphereGeometry(r, 64, 40), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: out ? THREE.BackSide : THREE.FrontSide, uniforms: { c: { value: new THREE.Color(color).lerp(new THREE.Color('#dfe8ff'), 0.25) } },
     vertexShader: 'varying vec3 vN, vV, vW; void main() { vN = normalize(normalMatrix * normal); vec4 m = modelViewMatrix * vec4(position, 1.0); vV = normalize(-m.xyz); vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * m; }',
-    fragmentShader: `uniform vec3 c; varying vec3 vN, vV, vW; void main() { float d = abs(dot(normalize(vN), normalize(vV))), s = clamp(dot(normalize(vW), normalize(vec3(-420.0, 260.0, 90.0))) * 0.75 + 0.45, 0.05, 1.0); gl_FragColor = vec4(c * s * ${out ? 'pow(clamp(d / 0.42, 0.0, 1.0), 2.4) * 0.8' : 'pow(1.0 - d, 2.6) * 0.75'}, 1.0); }` }));
+    fragmentShader: `uniform vec3 c; varying vec3 vN, vV, vW; void main() { float d = abs(dot(normalize(vN), normalize(vV))), s = smoothstep(-0.25, 0.55, dot(normalize(vW), ${SPACE_SUN_GLSL})); gl_FragColor = vec4(c * s * ${out ? 'pow(clamp(d / 0.42, 0.0, 1.0), 2.4) * 0.8' : 'pow(1.0 - d, 2.6) * 0.75'}, 1.0); }` }));
 }
 function ringMaterial(color) {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color).lerp(new THREE.Color('#d9cbb8'), 0.6) } },
-    vertexShader: 'varying float vR; void main() { vR = (length(position.xy) - 318.0) / 152.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 c; varying float vR; ' + HZ_NOISE + ' void main() { float b = n2(vec2(vR * 26.0, 1.0)) * 0.6 + n2(vec2(vR * 70.0, 7.0)) * 0.4; float a = smoothstep(0.0, 0.08, vR) * smoothstep(1.0, 0.72, vR) * (0.25 + b) * (1.0 - 0.9 * smoothstep(0.03, 0.0, abs(vR - 0.62))); gl_FragColor = vec4(c * (0.55 + 0.5 * b), a * 0.5); }' });
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color).lerp(new THREE.Color('#8d8880'), 0.75) } },
+    vertexShader: 'varying float vR; varying vec3 vP; varying vec2 vQ; void main() { vR = (length(position.xy) - 318.0) / 152.0; vQ = position.xy; vP = mat3(modelMatrix) * position / length(modelMatrix[0].xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 c; varying float vR; varying vec3 vP; varying vec2 vQ; ${HZ_NOISE} void main() { vec3 S = ${SPACE_SUN_GLSL}; float sd = dot(vP, S), sh = 1.0 - smoothstep(0.0, 30.0, -sd) * (1.0 - smoothstep(246.0, 264.0, length(vP - S * sd))), gone = smoothstep(0.16, 0.36, n2(vec2(atan(vQ.y, vQ.x) * 2.2 + 9.0, vR * 1.6))) * (0.55 + 0.45 * n2(vQ * 0.16)); float b = n2(vec2(vR * 26.0, 1.0)) * 0.6 + n2(vec2(vR * 70.0, 7.0)) * 0.4; float a = smoothstep(0.0, 0.08, vR) * smoothstep(1.0, 0.72, vR) * (0.25 + b) * (1.0 - 0.9 * smoothstep(0.03, 0.0, abs(vR - 0.62))); gl_FragColor = vec4(c * (0.55 + 0.5 * b) * (0.03 + 0.97 * sh), a * gone * 0.62); }` });
 }
 
 // The sky of space, in the colours of the world ahead.
@@ -85,12 +85,14 @@ function flightSky(L) {
         vec3 d = normalize(vD);
         float w = fbm(d * 2.2 + 3.0), g = smoothstep(0.42, 0.8, fbm(d * 2.6 + w * 1.6)), g2 = smoothstep(0.45, 0.85, fbm(d * 3.4 - w * 1.3 + 9.0));
         float dust = smoothstep(0.35, 0.7, fbm(d * 6.0 + w * 2.0 + 20.0));
-        vec3 c = vec3(0.010, 0.014, 0.030) + (a * g * 1.25 + b * g2 * g * 1.9 + b * g2 * 0.42) * mix(0.3, 1.0, dust);
+        vec3 c = vec3(0.0016, 0.0021, 0.0034) + b * (g2 * g * 0.62 + g2 * 0.12) * mix(0.15, 1.0, dust) + a * g * 0.05; // mood: space is black; one ember of gas in the colour of the world ahead
         // A bright river of far-off stars across the sky, and the glow around the sun of these worlds.
-        float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.86, -0.25))) * 3.6, 2.0)); c += mix(b, vec3(1.0, 0.92, 0.82), 0.55) * band * (0.05 + 0.34 * smoothstep(0.3, 0.75, fbm(d * 7.0 + 5.0))) * mix(0.25, 1.0, dust);
-        float su = max(0.0, dot(d, normalize(vec3(-420.0, 260.0, 90.0)))); c += vec3(1.0, 0.86, 0.66) * (pow(su, 900.0) * 14.0 + pow(su, 24.0) * 0.32 + pow(su, 5.0) * 0.07);
-        vec3 q = d * 170.0, id = floor(q); float r = h(id), s = step(0.985 - band * 0.03, r) * smoothstep(0.42, 0.0, length(fract(q) - 0.5));
-        c += vec3(0.9, 0.95, 1.0) * s * (0.4 + 1.6 * fract(r * 991.0));
+        float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.86, -0.25))) * 3.6, 2.0)); c += mix(b, vec3(0.86, 0.88, 0.92), 0.8) * band * (0.008 + 0.10 * smoothstep(0.3, 0.75, fbm(d * 7.0 + 5.0))) * mix(0.25, 1.0, dust);
+        float su = max(0.0, dot(d, ${SPACE_SUN_GLSL})); c += vec3(1.0, 0.94, 0.86) * (pow(su, 2600.0) * 40.0 + pow(su, 60.0) * 0.16);
+        for (int k = 0; k < 2; k++) { // stars in two sizes: a fine dust, and a few that shine
+          vec3 q = d * (k == 0 ? 260.0 : 120.0), id = floor(q); float r = h(id), s = step((k == 0 ? 0.988 : 0.9972) - band * 0.02, r) * smoothstep(k == 0 ? 0.34 : 0.24, 0.0, length(fract(q) - 0.5));
+          c += mix(vec3(1.0, 0.86, 0.72), vec3(0.84, 0.92, 1.0), fract(r * 733.0)) * s * (k == 0 ? 0.25 + 0.5 * fract(r * 991.0) : 1.6);
+        }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
@@ -99,12 +101,12 @@ function flightSky(L) {
 function buildFlightScene(to) {
   const s = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4000);
-  s.add(new THREE.HemisphereLight(new THREE.Color('#a8c8ff').lerp(new THREE.Color(lookOf(to).day.top), 0.4), new THREE.Color('#4a3a60').lerp(new THREE.Color(lookOf(to).dusk), 0.4), 1.5));
-  s.environment = R.scene.environment;
-  const sun = new THREE.DirectionalLight('#fff0dc', 3.1);
-  sun.position.set(-420, 260, 90);
+  s.add(new THREE.HemisphereLight(new THREE.Color('#a8c8ff').lerp(new THREE.Color(lookOf(to).day.top), 0.4), new THREE.Color('#4a3a60').lerp(new THREE.Color(lookOf(to).dusk), 0.4), 0.16)); // mood: one sun; what it does not reach is almost black
+  s.environment = spaceEnv();
+  const sun = new THREE.DirectionalLight('#fff0dc', 3.5);
+  sun.position.copy(SPACE_SUN).multiplyScalar(500);
   s.add(sun);
-  const fill = new THREE.DirectionalLight('#8fa4d8', 0.7); fill.position.set(120, 60, -300); s.add(fill); // no rock is ever a hole in the picture
+  const fill = new THREE.DirectionalLight('#8fa4d8', 0.15); fill.position.set(120, 60, -300); s.add(fill); // no rock is ever a hole in the picture
   const blaze = new THREE.DirectionalLight('#ffc98a', 0); blaze.position.set(0, 60, 300); s.add(blaze); // whatever burns ahead
   const L = lookOf(to);
   const sky = flightSky(L);
@@ -114,14 +116,14 @@ function buildFlightScene(to) {
   const n = 420, pos = new Float32Array(n * 6), sg = new THREE.BufferGeometry();
   for (let i = 0; i < n; i++) newStreak(pos, i, Math.random() * 320 - 30);
   sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const streaks = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: '#a8c8e8', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const streaks = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: '#6f7f90', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
   streaks.frustumCulled = false;
 
   // The destination, with a glowing atmosphere, slightly off the flight line.
   const planet = new THREE.Group();
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(260, 48, 32), new THREE.MeshStandardMaterial({ map: planetTexture(to), roughness: 0.9 }));
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(260, 48, 32), worldGlobe(to));
   planet.add(globe);
-  planet.add(limb(286, to.sky.top, true), limb(261.5, to.sky.top, false));
+  planet.add(limb(272, L.haze || to.sky.top, true), limb(261.5, L.haze || to.sky.top, false));
   for (const b of to.sky.bodies || []) if (b.ring) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(318, 470, 96, 1), ringMaterial(b.ring));
     ring.rotation.x = Math.PI / 2.3;
@@ -132,15 +134,15 @@ function buildFlightScene(to) {
   s.add(rel);
   rel.add(streaks, planet);
   // The world you leave falls away behind and below.
-  const home = new THREE.Mesh(globe.geometry, new THREE.MeshStandardMaterial({ map: planetTexture(G.planet), roughness: 0.9 }));
+  const home = new THREE.Mesh(globe.geometry, worldGlobe(G.planet));
   rel.add(home);
   const air = airDome(lookOf(G.planet), rel), air2 = airDome(L, rel);
   const cloudTex = smokeTexture(), clouds = [], ash = G.planet && G.planet.id === 'pyra'; // over Pyra there are no white clouds
-  for (let i = 0; i < 26; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(ash ? '#4a2c26' : L.day.horizon), ash ? 0.85 : 0.25), transparent: true, opacity: 0, depthWrite: false })); c.userData = { a: Math.random() * TAU, r: 5 + Math.random() * 40, z: Math.random() * 260 }; c.scale.setScalar(26 + Math.random() * 34); rel.add(c); clouds.push(c); }
+  for (let i = 0; i < 26; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#39414b').lerp(new THREE.Color(L.haze || L.day.horizon), 0.3), transparent: true, opacity: 0, depthWrite: false })); c.userData = { tint: c.material.color.clone(), a: Math.random() * TAU, r: 5 + Math.random() * 40, z: Math.random() * 260 }; c.scale.setScalar(26 + Math.random() * 34); rel.add(c); clouds.push(c); }
 
   // The top of the clouds you have just come through: a white floor that falls away behind you.
   const floor = [];
-  for (let i = 0; i < 44; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(ash ? '#4a2c26' : lookOf(G.planet).day.horizon), (ash ? 0.65 : 0.15) + Math.random() * 0.3).multiplyScalar(1.15), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU })); c.userData = { x: (Math.random() - 0.5) * 420, y: -26 - Math.random() * 16, z: -60 + Math.random() * 520, k: 0.55 + Math.random() * 0.4 }; c.scale.set(110 + Math.random() * 90, 60 + Math.random() * 40, 1); rel.add(c); floor.push(c); }
+  for (let i = 0; i < 44; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color(ash ? '#3a2c28' : '#8b95a1').lerp(new THREE.Color(ash ? '#1c1614' : '#4a535f'), Math.random() * 0.8), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU })); c.userData = { x: (Math.random() - 0.5) * 420, y: -26 - Math.random() * 16, z: -60 + Math.random() * 520, k: 0.55 + Math.random() * 0.4 }; c.scale.set(110 + Math.random() * 90, 60 + Math.random() * 40, 1); rel.add(c); floor.push(c); }
 
   // The Lumen, without its landing pad.
   const shipRoot = makeLumen();
@@ -161,14 +163,14 @@ function buildFlightScene(to) {
   const rockParts = SCENERY.ready && SCENERY.parts.rock ? SCENERY.parts.rock.parts : null;
   const rockGeo = rockParts ? rockParts[0].geometry : lumpy(0.6, 0.35, 21);
   const rockMat = rockParts ? rockParts[0].material.clone() : mat('#6a645a', { tex: 'stone' }).clone();
-  rockMat.color = new THREE.Color('#d6c4ae').multiplyScalar(1.5); rockMat.roughness = 0.95; rockMat.envMapIntensity = 1.4;
+  rockMat.color = new THREE.Color('#5c554d'); rockMat.roughness = 0.95; rockMat.envMapIntensity = 0.5;
   const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, FLIGHT.asteroids + 40);
   rockMesh.frustumCulled = false;
   rel.add(rockMesh);
   const rocks = [];
   for (let i = 0; i < FLIGHT.asteroids + 40; i++) {
-    const far = i >= FLIGHT.asteroids, a = Math.random() * TAU, d = 34 + Math.random() * 90, r = far ? 3 + Math.random() * 9 : 1.3 + Math.random() * 2.6;
-    rocks.push({ far, x: far ? Math.cos(a) * d : (Math.random() - 0.5) * FLIGHT.tube * 2.4, y: far ? Math.sin(a) * d : (Math.random() - 0.5) * FLIGHT.tube * 1.7, z: 420 + Math.random() * 1500, r, hp: r * 9, q: new THREE.Quaternion().random(), ax: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), w: Math.random() * 0.8 });
+    const far = i >= FLIGHT.asteroids, giant = i >= FLIGHT.asteroids + 36, a = giant ? [2.7, 0.5, 4.0, 5.6][i - FLIGHT.asteroids - 36] : Math.random() * TAU, d = giant ? 150 + Math.random() * 70 : 34 + Math.random() * 90, r = giant ? 46 + Math.random() * 26 : far ? 3 + Math.random() * 9 : 1.3 + Math.random() * 2.6; // mood: four mountains beside the way
+    rocks.push({ far, x: far ? Math.cos(a) * d : (Math.random() - 0.5) * FLIGHT.tube * 2.4, y: far ? Math.sin(a) * d : (Math.random() - 0.5) * FLIGHT.tube * 1.7, giant, z: 420 + Math.random() * 1500, r, hp: r * 9, q: new THREE.Quaternion().random(), ax: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), w: giant ? 0.02 : Math.random() * 0.8 });
   }
   // Stardust rings to fly through.
   const rings = [];
@@ -304,7 +306,7 @@ function arriveFlight(skipped = false) {
     if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.geometry && !o.isSprite && !keep.has(o.geometry)) o.geometry.dispose();
   });
-  for (const g of [F.globe, F.home]) { g.material.map.dispose(); g.material.dispose(); }
+  for (const g of [F.globe, F.home]) { const map = g.material.map || g.material.uniforms.map.value; if (map) map.dispose(); g.material.dispose(); }
   F.scene.clear();
   if (!G.prog.flown.includes(F.to.id)) G.prog.flown.push(F.to.id);
   AIM.fire = false;
@@ -401,6 +403,7 @@ function updateFlight(dt) {
   F.blaze.intensity += ((F.heart ? 7 * Math.exp(-F.heart.t * 0.8) : 0) - F.blaze.intensity) * Math.min(1, dt * 14);
   const ck = launch ? Math.sin(clamp(lk * 1.25, 0, 1) * Math.PI) : clamp((ek - 0.6) / 0.25, 0, 1);
   for (const c of F.clouds) { const u = c.userData; u.z -= mv * 1.5; if (u.z < -18) { u.z += 280; u.a = Math.random() * TAU; } c.visible = ck > 0.01; c.material.opacity = ck * 0.5 * clamp((280 - u.z) / 90, 0, 1); c.position.set(Math.cos(u.a) * u.r, Math.sin(u.a) * u.r * 0.7, u.z); }
+  if (entry && ck > 0) stormDeck(F, ck, dt);
   const pk = ek > 0 ? Math.sin(clamp(ek * 1.15, 0, 1) * Math.PI) : 0; F.plasma.visible = pk > 0.01 && !F.beast; F.plasma.material.uniforms.k.value = pk * (0.85 + Math.random() * 0.3);
   if (pk > 0.2) { F.shake = Math.max(F.shake, pk * 0.55); if (Math.random() < pk) flightFx(F, F.x + rand(-3, 3), F.y + rand(-1, 1), 3, '#ff9a4a', 2, 5, 0.9, 0.4); }
 
@@ -411,8 +414,8 @@ function updateFlight(dt) {
 
   // Asteroids drift past; bumping one shakes the ship and slows it down.
   if (!F.last) F.rocks.forEach((r, i) => {
-    r.z -= mv;
-    if (r.z < -40) { const on = leg === 'foes' || (leg === 'rival' && i % 3 === 0) || (r.far && !entry); r.z = on ? 500 + Math.random() * 260 : 5000; r.hp = r.r * 9; if (!r.far) { r.x = (Math.random() - 0.5) * FLIGHT.tube * 2.4; r.y = (Math.random() - 0.5) * FLIGHT.tube * 1.7; } }
+    r.z -= r.giant ? mv * 0.55 : mv;
+    if (r.z < (r.giant ? -160 : -40)) { const on = leg === 'foes' || (leg === 'rival' && i % 3 === 0) || (r.far && !entry); r.z = on ? (r.giant ? 1150 : 500) + Math.random() * 260 : 5000; r.hp = r.r * 9; if (!r.far) { r.x = (Math.random() - 0.5) * FLIGHT.tube * 2.4; r.y = (Math.random() - 0.5) * FLIGHT.tube * 1.7; } }
     if (!r.far && r.z < 3 && r.z > -3 && Math.hypot(r.x - F.x, r.y - F.y) < r.r * 1.25 + 1.5) { r.z = -60; F.bumpT = 0.9; flightFx(F, F.x, F.y, 4, '#b0a090', 30, 16, 1.6, 0.8); hitShip(F, 14, r.x, r.y); sfx('hitStone', 0.9); }
     r.q.multiply(FQ.setFromAxisAngle(r.ax, r.w * dt));
     sm1.compose(fv[0].set(r.x, r.y, r.z), r.q, fv[1].setScalar(r.z > 1200 ? 0 : r.r * 1.6));
@@ -583,7 +586,7 @@ function updateFlightHud() {
   const f = F.frigate, b = F.leg === 'escort' && F.ward ? [F.ward.name, F.ward.hp / 100, '#8af0b4'] : F.rival && !F.rival.beaten ? ['Magpie', F.rival.hp / F.rival.maxHp, '#ff6f8f'] : f && !f.dead ? [f.locked ? `${f.name} · shielded` : f.name, f.cores.reduce((a, c) => a + Math.max(0, c.hp), 0) / (f.full = f.full || f.cores.reduce((a, c) => a + c.hp, 0)), f.locked ? '#6ab8ff' : '#ffb35c'] : null;
   $('flight-foe').classList.toggle('on', !!b);
   if (b) { setText($('flight-foe-name'), b[0]); const i = $('flight-foe-fill'); i.style.width = `${clamp(b[1], 0, 1) * 100}%`; i.style.background = b[2]; }
-  setText($('flight-help'), F.skipT > 0 ? 'Press Enter again to skip this flight' : F.beast ? 'Mouse or WASD: steer · Click or Space: breathe fire · Shift: faster · Enter: skip' : 'Mouse or WASD: steer · Click or Space: fire · E: missiles · Shift: boost · Enter: skip'); $('flight-help').classList.toggle('ask', F.skipT > 0);
+  setText($('flight-help'), F.skipT > 0 ? 'Press Enter again to skip this flight' : $('flight-teach').classList.contains('on') ? 'Shift: faster · Enter: skip' : F.beast ? `Mouse or ${['w', 'a', 's', 'd'].map(K).join('')}: steer · Click or Space: breathe fire · Shift: faster · Enter: skip` : `Mouse or ${['w', 'a', 's', 'd'].map(K).join('')}: steer · Click or Space: fire · ${K('e')}: missiles · Shift: boost · Enter: skip`); $('flight-help').classList.toggle('ask', F.skipT > 0); $('flight-help').classList.toggle('gone', !(F.skipT > 0 || F.t < 25 || F.helpTill > F.t || F.down > 0));
 }
 
 // Brackets on the target, the gun sight, and arrows for raiders outside the picture.

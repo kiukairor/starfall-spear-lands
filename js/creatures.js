@@ -57,7 +57,7 @@ function scrapBody(S, o) {
   P(second); S.block('head', [0, 1.43, 0.12], [0.1, 0.018, 0.07], 0.012, 0.008, [0.35, 0, 0]);
   P(dark, 0.5, 0.6); S.drum('head', [0.012, 1.36, 0.165], 0.074, 0.03, 0.01, 0.008, [Math.PI / 2, 0, 0]);
   S.cutBall('head', [0.012, 1.36, 0.215], [0.055, 0.055, 0.03], 0.004);
-  S.paint(o.eye, { glow: 3.2, rough: 0.2 }); S.ball('head', [0.012, 1.36, 0.183], [0.045, 0.045, 0.02], 0.002);
+  S.paint(o.eye, { glow: 3.0, rough: 0.2 }); S.block('head', [0.012, 1.352, 0.19], [0.052, 0.009, 0.012], 0.004, 0.002); // one dim slit
   P(st, 0.4, 0.8); S.limb('head', [-0.1, 1.42, 0], [-0.13, 1.6, -0.05], 0.011, 0.006, 0.006); S.drum('head', [0.125, 1.35, 0.04], 0.04, 0.018, 0.008, 0.004, [0, 0, Math.PI / 2]);
   sides((i, g) => {
     const b = 'armU' + i, f = 'armF' + i;
@@ -79,7 +79,7 @@ function scrapBody(S, o) {
   });
   return leg;
 }
-BODIES.scrap_bot = { cell: 0.0135, soft: 0.022, hide: 'metal', sculpt: S => ({ type: 'biped', stance: 'one', leg: scrapBody(S, { main: '#c08a2c', second: '#8a4128', eye: '#ff5a26' }), height: 1.62, hunch: 0.2, crouch: 0.12, stride: 0.6, gait: 1.25 }) };
+BODIES.scrap_bot = { cell: 0.0135, soft: 0.022, hide: 'metal', sculpt: S => ({ type: 'biped', stance: 'one', leg: scrapBody(S, { main: '#6b3f26', second: '#3f2c24', eye: '#ff2f14' }), height: 1.62, hunch: 0.36, crouch: 0.17, stride: 0.6, gait: 1.25 }) };
 
 // A sentry: narrow, upright, visored; built in a factory, not in a scrapyard.
 BODIES.sentry_bot = { cell: 0.015, soft: 0.022, hide: 'metal', sculpt(S) {
@@ -110,13 +110,13 @@ BODIES.sentry_bot = { cell: 0.015, soft: 0.022, hide: 'metal', sculpt(S) {
 BODIES.drone = { cell: 0.0115, soft: 0.02, hide: 'metal', sculpt(S) {
   S.bone('body', 0, 0.25, 0).bone('gun', 0, 0.1, 0.02, 'body');
   const P = (c, r = 0.5, m = 0.2) => S.paint(c, { rough: r, metal: m }), D = '#26282c';
-  P('#8f9aa0'); S.ball('body', [0, 0.27, -0.02], [0.21, 0.15, 0.24], 0.02); S.cutBlock('body', [0, 0.27, 0.27], [0.3, 0.3, 0.07], 0.01);
-  P('#b4532a'); S.block('body', [0, 0.4, -0.05], [0.09, 0.025, 0.17], 0.015, 0.012, [0.08, 0, 0]); S.block('body', [0, 0.34, -0.25], [0.012, 0.1, 0.09], 0.008, 0.01, [0.5, 0, 0]);
+  P('#4e5254'); S.ball('body', [0, 0.27, -0.02], [0.21, 0.15, 0.24], 0.02); S.cutBlock('body', [0, 0.27, 0.27], [0.3, 0.3, 0.07], 0.01);
+  P('#5a3424'); S.block('body', [0, 0.4, -0.05], [0.09, 0.025, 0.17], 0.015, 0.012, [0.08, 0, 0]); S.block('body', [0, 0.34, -0.25], [0.012, 0.1, 0.09], 0.008, 0.01, [0.5, 0, 0]);
   P(D, 0.45, 0.6); S.drum('body', [0, 0.26, 0.2], 0.128, 0.045, 0.02, 0.008, [Math.PI / 2, 0, 0]); S.cutBall('body', [0, 0.26, 0.28], [0.098, 0.098, 0.05], 0.006);
   S.paint('#ff4a2a', { glow: 3 }); S.ball('body', [0, 0.26, 0.225], [0.066, 0.066, 0.03], 0.002);
   sides((i, g) => {
     P(D, 0.5, 0.5); S.limb('body', [g * 0.16, 0.3, -0.02], [g * 0.36, 0.33, -0.02], 0.032, 0.026, 0.012);
-    P('#8f9aa0'); S.hoop('body', [g * 0.47, 0.34, -0.02], 0.145, 0.028, 0.012); P(D, 0.5, 0.5); S.drum('body', [g * 0.47, 0.34, -0.02], 0.03, 0.03, 0.01); S.limb('body', [g * 0.33, 0.33, -0.02], [g * 0.61, 0.33, -0.02], 0.009, 0.009, 0.006);
+    P('#4e5254'); S.hoop('body', [g * 0.47, 0.34, -0.02], 0.145, 0.028, 0.012); P(D, 0.5, 0.5); S.drum('body', [g * 0.47, 0.34, -0.02], 0.03, 0.03, 0.01); S.limb('body', [g * 0.33, 0.33, -0.02], [g * 0.61, 0.33, -0.02], 0.009, 0.009, 0.006);
   });
   P(D, 0.45, 0.6); S.block('gun', [0, 0.1, 0.06], [0.045, 0.04, 0.1], 0.018); S.limb('gun', [0, 0.1, 0.12], [0, 0.1, 0.33], 0.019, 0.016, 0.006); S.limb('gun', [0, 0.13, 0.0], [0, 0.2, -0.02], 0.022, 0.03, 0.01);
   S.paint('#ff6a3a', { glow: 1.6 }); S.ball('gun', [0, 0.1, 0.335], 0.012, 0.002);
@@ -167,9 +167,9 @@ function mechBody(S, o) {
   P(T, 0.4, 0.8); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; S.limb('spin', [1.0 + Math.cos(a) * 0.115, 0.98, Math.sin(a) * 0.115], [1.0 + Math.cos(a) * 0.115, 0.42, Math.sin(a) * 0.115], 0.038, 0.038, 0.006); } P(D, 0.6, 0.6); S.drum('spin', [1.0, 0.56, 0], 0.17, 0.035, 0.012, 0.006); S.drum('spin', [1.0, 0.8, 0], 0.17, 0.03, 0.012, 0.006);
   return { type: 'mech', height: 2.75, gait: 0.75, extra(u) { for (let j = 0; j < 3; j++) u.bones['fin0' + j].userData.ax = new THREE.Vector3(-Math.cos(j * TAU3), 0, Math.sin(j * TAU3)); glow(o.hot, 1.5, 0, 0.36, 0.62, u.bones.torso, 0.5); } };
 }
-BODIES.breaker = { cell: 0.026, soft: 0.05, hide: 'metal', sculpt: S => mechBody(S, { main: '#b0682e', second: '#5c3a30', hot: '#ff6a22' }) };
-BODIES.mech_walker = { cell: 0.026, soft: 0.05, hide: 'metal', sculpt: S => mechBody(S, { main: '#4c5560', second: '#8c2a22', hot: '#ff5a1a' }) };
-BODIES.scrap_titan = { cell: 0.02, soft: 0.045, hide: 'metal', sculpt: S => mechBody(S, { main: '#b8923c', second: '#7e3420', hot: '#ff7a22' }) };
+BODIES.breaker = { cell: 0.026, soft: 0.05, hide: 'metal', sculpt: S => mechBody(S, { main: '#6a4228', second: '#382622', hot: '#ff6a22' }) };
+BODIES.mech_walker = { cell: 0.026, soft: 0.05, hide: 'metal', sculpt: S => mechBody(S, { main: '#343a42', second: '#4a2220', hot: '#ff5a1a' }) };
+BODIES.scrap_titan = { cell: 0.02, soft: 0.045, hide: 'metal', sculpt: S => mechBody(S, { main: '#6a4a30', second: '#4a261a', hot: '#ff7a22' }) };
 
 // ---------- Beasts ----------
 
@@ -335,14 +335,14 @@ BODIES.sporeling = { cell: 0.0145, soft: 0.07, hide: 'hide', sculpt(S) {
   return { type: 'biped', stance: 'claws', leg, height: 1.45, stride: 0.42, gait: 1.7, crouch: 0.05 };
 } };
 
-BODIES.imp = { cell: 0.0145, soft: 0.06, hide: 'hide', veins: '#ff5a1a', sculpt(S) {
-  const R0 = () => S.paint('#8c2618', { rough: 0.5 }), D = () => S.paint('#2a1310', { rough: 0.6 }), H = () => S.paint('#ff7a2a', { glow: 1.7 });
+BODIES.imp = { cell: 0.0145, soft: 0.06, hide: 'hide', veins: '#ff6a1c', sculpt(S) {
+  const R0 = () => S.paint('#3a2f30', { rough: 0.75 }), D = () => S.paint('#221b1c', { rough: 0.7 }), H = () => S.paint('#ff6a1c', { glow: 2.4 });
   const leg = bipedBones(S, { hip: 0.72, chest: 0.92, head: [1.28, 0.1], sh: [0.2, 1.2, 0.02], el: [0.38, 0.95, -0.02], ha: [0.47, 0.68, 0.05], lg: [0.1, 0.69, 0], kn: [0.15, 0.4, 0.15], an: [0.15, 0.18, -0.1] });
   S.bone('jaw', 0, 1.33, 0.16, 'head'); [[0.72, -0.1], [0.55, -0.32], [0.55, -0.58]].forEach((t, i) => S.bone('tail' + i, 0, t[0], t[1], i ? 'tail' + (i - 1) : 'hips'));
   R0(); S.ball('hips', [0, 0.73, 0], [0.12, 0.09, 0.1], 0.06); S.ball('chest', [0, 1.1, 0.0], [0.19, 0.16, 0.13], 0.08); S.limb('chest', [0, 0.8, 0], [0, 0.98, 0], 0.075, 0.1, 0.06); H(); S.ball('chest', [0, 1.06, 0.115], [0.022, 0.07, 0.02], 0.006); S.limb('chest', [0, 1.09, 0.12], [0.09, 1.16, 0.1], 0.009, 0.004, 0.004); S.limb('chest', [0, 1.05, 0.12], [-0.09, 1.12, 0.1], 0.009, 0.004, 0.004);
-  R0(); S.limb('head', [0, 1.2, 0.03], [0, 1.34, 0.1], 0.07, 0.07, 0.04); S.ball('head', [0, 1.43, 0.12], [0.13, 0.12, 0.13], 0.04); S.ball('head', [0, 1.375, 0.21], [0.075, 0.05, 0.06], 0.03); D(); S.limb('jaw', [0, 1.325, 0.15], [0, 1.31, 0.235], 0.05, 0.036, 0.012); S.paint('#f2dfb8', { rough: 0.4, detail: 0 }); for (let j = -2; j <= 2; j++) S.limb('head', [j * 0.026, 1.35, 0.252 - Math.abs(j) * 0.012], [j * 0.027, 1.315, 0.258 - Math.abs(j) * 0.012], 0.01, 0.002, 0.003);
+  R0(); S.limb('head', [0, 1.2, 0.03], [0, 1.34, 0.1], 0.07, 0.07, 0.04); S.ball('head', [0, 1.43, 0.12], [0.13, 0.12, 0.13], 0.04); S.ball('head', [0, 1.375, 0.21], [0.075, 0.05, 0.06], 0.03); D(); S.limb('jaw', [0, 1.325, 0.15], [0, 1.31, 0.235], 0.05, 0.036, 0.012); S.paint('#8d8070', { rough: 0.4, detail: 0 }); for (let j = -2; j <= 2; j++) S.limb('head', [j * 0.026, 1.35, 0.252 - Math.abs(j) * 0.012], [j * 0.027, 1.315, 0.258 - Math.abs(j) * 0.012], 0.01, 0.002, 0.003);
   sides((i, g) => {
-    S.paint('#ffe04a', { glow: 3 }); S.ball('head', [g * 0.056, 1.455, 0.225], [0.025, 0.014, 0.016], 0.003, [0, 0, g * 0.45]); D(); S.limb('head', [g * 0.08, 1.52, 0.1], [g * 0.17, 1.63, 0.05], 0.036, 0.024, 0.02); S.limb('head', [g * 0.17, 1.63, 0.05], [g * 0.15, 1.77, 0.12], 0.024, 0.004, 0.02); R0(); S.limb('head', [g * 0.12, 1.42, 0.09], [g * 0.27, 1.47, 0.02], 0.032, 0.005, 0.02);
+    S.paint('#fff0cc', { glow: 4.5 }); S.ball('head', [g * 0.056, 1.455, 0.228], [0.017, 0.012, 0.012], 0.003, [0, 0, g * 0.45]); D(); S.limb('head', [g * 0.08, 1.52, 0.1], [g * 0.17, 1.63, 0.05], 0.036, 0.024, 0.02); S.limb('head', [g * 0.17, 1.63, 0.05], [g * 0.15, 1.77, 0.12], 0.024, 0.004, 0.02); R0(); S.limb('head', [g * 0.12, 1.42, 0.09], [g * 0.27, 1.47, 0.02], 0.032, 0.005, 0.02);
     S.limb('armU' + i, [g * 0.19, 1.2, 0.02], [g * 0.38, 0.95, -0.02], 0.06, 0.036, 0.04); D(); S.limb('armF' + i, [g * 0.38, 0.95, -0.02], [g * 0.46, 0.72, 0.04], 0.044, 0.05, 0.03); claw(S, i, g, 1.35, D, H, 3);
     R0(); S.limb('legU' + i, [g * 0.1, 0.69, 0], [g * 0.15, 0.4, 0.15], 0.082, 0.048, 0.05); D(); S.limb('legL' + i, [g * 0.15, 0.4, 0.15], [g * 0.15, 0.18, -0.1], 0.05, 0.034, 0.03); S.limb('foot' + i, [g * 0.15, 0.18, -0.1], [g * 0.15, 0.05, 0.02], 0.036, 0.055, 0.02);
   });
@@ -485,7 +485,7 @@ const BODY_OF = {
   husk: 'husk', night_bat: 'night_bat', wraith: 'wraith', bone_sentinel: 'bone_sentinel', werewolf: 'werewolf', imp: 'imp', magma_brute: 'magma_brute', dragonling: 'dragonling', mech_walker: 'mech_walker',
   scrap_titan: 'scrap_titan', frost_colossus: 'frost_colossus', hive_queen: 'hive_queen', sand_wyrm: 'sand_wyrm',
 };
-const BODY_SCALE = { scrap_bot: 1.08, breaker: 0.95, cyber_wolf: 1.12, frost_wolf: 1.1, panther: 1.12, yeti: 1.4, werewolf: 1.18, sentry_bot: 1.08, lizardman: 1.05, hive_drone: 1.25, sporeling: 0.95, sand_scorpion: 1.05, ruin_guardian: 1.32, magma_brute: 1.25, imp: 0.8,
+const BODY_SCALE = { scrap_bot: 1.32, breaker: 0.95, cyber_wolf: 1.12, frost_wolf: 1.1, panther: 1.12, yeti: 1.4, werewolf: 1.18, sentry_bot: 1.08, lizardman: 1.05, hive_drone: 1.25, sporeling: 0.95, sand_scorpion: 1.05, ruin_guardian: 1.32, magma_brute: 1.25, imp: 0.8,
   scrap_drone: 0.95, night_bat: 1.15, dragonling: 1.15, mech_walker: 1.0, scrap_titan: 1.95, frost_colossus: 2.5, hive_queen: 2.7, sand_wyrm: 2.1 };
 function sculptedEnemy(type) {
   const b = BODY_OF[type.id];
@@ -520,18 +520,21 @@ function sculptNext(ms = 5) {
   if (sculptSlice(BODY_QUEUE[0], ms)) BODY_QUEUE.shift();
 }
 
-// Shade: what the Void left of a knight. Hood, ribbed plate, a coat torn into streamers.
-BODIES.shade = { cell: 0.0145, soft: 0.07, hide: 'chitin', veins: '#8a3aff', sculpt(S) {
-  const K = () => S.paint('#1a1226', { rough: 0.45 }), C = () => S.paint('#2c1c44', { rough: 0.9 }), M = () => S.paint('#5a4a78', { rough: 0.3, metal: 0.7 }), E = g => S.paint('#c86aff', { glow: g || 3 });
-  const leg = bipedBones(S, { hip: 1.0, chest: 1.22, head: [1.62, 0.05], sh: [0.23, 1.54, 0], el: [0.38, 1.24, -0.02], ha: [0.47, 0.93, 0.04], lg: [0.11, 0.96, 0], kn: [0.13, 0.52, 0.05], an: [0.13, 0.1, -0.03] });
-  K(); S.ball('hips', [0, 0.99, 0], [0.13, 0.1, 0.1], 0.05); S.limb('chest', [0, 1.06, 0], [0, 1.26, 0], 0.09, 0.11, 0.05); S.ball('chest', [0, 1.42, 0.0], [0.185, 0.17, 0.12], 0.06); M(); for (let j = 0; j < 4; j++) sides((i, g) => S.limb('chest', [g * 0.012, 1.5 - j * 0.058, 0.115 - j * 0.004], [g * (0.14 - j * 0.016), 1.52 - j * 0.066, 0.06], 0.019, 0.011, 0.008)); E(2.4); S.ball('chest', [0, 1.36, 0.108], [0.016, 0.07, 0.012], 0.003);
-  C(); S.ball('head', [0, 1.76, 0.02], [0.128, 0.165, 0.155], 0.03); S.carve(q => q.cutBall('head', [0, 1.73, 0.16], [0.082, 0.118, 0.13])); S.limb('head', [0, 1.86, -0.03], [0, 1.93, -0.2], 0.075, 0.012, 0.05); S.ball('chest', [0, 1.58, -0.01], [0.19, 0.055, 0.13], 0.03); K(); S.ball('head', [0, 1.72, 0.045], [0.07, 0.095, 0.07], 0.004); E(4); sides((i, g) => S.ball('head', [g * 0.032, 1.745, 0.112], [0.02, 0.0075, 0.01], 0.002, [0, 0, g * 0.4]));
-  [[0.98, -0.06], [0.7, -0.16], [0.42, -0.26]].forEach((t, i) => S.bone('tail' + i, 0, t[0], t[1], i ? 'tail' + (i - 1) : 'hips')); C(); for (let j = 0; j < 7; j++) { const a = Math.PI + (j / 6 - 0.5) * 3.5; let p = [Math.sin(a) * 0.14, 1.04, Math.cos(a) * 0.11]; for (let k = 0; k < 3; k++) { const e = (j * 5 % 3) * 0.05, q = [Math.sin(a) * (0.19 + k * 0.05), 0.74 - k * 0.29 + (k === 2 ? e : 0), Math.cos(a) * (0.17 + k * 0.06)]; S.limb('tail' + k, p, q, 0.062 - k * 0.014, 0.05 - k * 0.019, 0.05); p = q; } }
+// Shade: a dancer who stopped an evening. Very thin, a black coat with long tails, a hood, and under it a plain pale mask with two hollows.
+BODIES.shade = { cell: 0.0145, soft: 0.06, hide: 'hide', sculpt(S) {
+  const K = () => S.paint('#0d0c11', { rough: 0.85, detail: 0.6 }), C = () => S.paint('#15131a', { rough: 0.95, detail: 0.8 }), M = () => S.paint('#2a2730', { rough: 0.6, detail: 0.4 }), W = () => S.paint('#c9c0b0', { rough: 0.8, detail: 0.5 });
+  const leg = bipedBones(S, { hip: 1.0, chest: 1.22, head: [1.62, 0.05], sh: [0.205, 1.53, 0], el: [0.33, 1.22, -0.02], ha: [0.41, 0.9, 0.04], lg: [0.095, 0.96, 0], kn: [0.115, 0.52, 0.05], an: [0.12, 0.1, -0.03] });
+  // the coat: narrow shoulders, a waist, lapels, a bent back; a neckcloth that was white
+  C(); S.ball('hips', [0, 0.99, 0], [0.12, 0.1, 0.095], 0.05); S.limb('chest', [0, 1.04, 0], [0, 1.26, 0], 0.092, 0.108, 0.05); S.ball('chest', [0, 1.4, -0.004], [0.165, 0.175, 0.112], 0.06); S.ball('chest', [0, 1.5, -0.045], [0.15, 0.1, 0.08], 0.06); M(); sides((i, g) => { S.limb('chest', [g * 0.075, 1.55, 0.07], [g * 0.018, 1.24, 0.115], 0.024, 0.01, 0.01); S.limb('chest', [g * 0.1, 1.5, 0.075], [g * 0.075, 1.42, 0.102], 0.012, 0.018, 0.012); }); S.paint('#6f685c', { rough: 0.95, detail: 0.7 }); S.ball('chest', [0, 1.525, 0.083], [0.030, 0.036, 0.022], 0.012); S.limb('chest', [0.004, 1.50, 0.1], [0.014, 1.41, 0.114], 0.018, 0.009, 0.010); K(); for (let j = 0; j < 4; j++) S.ball('chest', [0.028, 1.33 - j * 0.055, 0.112 - j * 0.004], 0.0085, 0.002);
+  // hood, deep, with folds down to the shoulders; the mask far inside
+  C(); S.ball('head', [0, 1.755, 0.012], [0.115, 0.155, 0.148], 0.03); S.carve(q => q.cutBall('head', [0, 1.725, 0.165], [0.074, 0.112, 0.13])); S.limb('head', [0, 1.85, -0.03], [0, 1.83, -0.17], 0.075, 0.02, 0.05); S.limb('head', [0, 1.875, 0.07], [0, 1.895, -0.02], 0.02, 0.04, 0.03); S.ball('chest', [0, 1.575, -0.015], [0.165, 0.055, 0.115], 0.035); S.ball('chest', [0, 1.6, -0.06], [0.1, 0.06, 0.075], 0.04); K(); S.ball('head', [0, 1.72, 0.03], [0.07, 0.1, 0.06], 0.004);
+  // the tails of the coat, down to the ankles, in rags
+  [[0.98, -0.06], [0.7, -0.14], [0.42, -0.22]].forEach((t, i) => S.bone('tail' + i, 0, t[0], t[1], i ? 'tail' + (i - 1) : 'hips')); C(); for (let j = 0; j < 8; j++) { const a = Math.PI + (j / 7 - 0.5) * 3.9; let p = [Math.sin(a) * 0.125, 1.04, Math.cos(a) * 0.1]; for (let k = 0; k < 3; k++) { const e = (j * 5 % 3) * 0.05, q = [Math.sin(a) * (0.165 + k * 0.04), 0.74 - k * 0.29 + (k === 2 ? e : 0), Math.cos(a) * (0.15 + k * 0.05)]; S.limb('tail' + k, p, q, 0.058 - k * 0.012, 0.05 - k * 0.019, 0.05); p = q; } }
   sides((i, g) => {
-    M(); S.ball('armU' + i, [g * 0.25, 1.57, 0], [0.095, 0.075, 0.1], 0.01, [0, 0, g * -0.45]); S.limb('armU' + i, [g * 0.27, 1.6, -0.02], [g * 0.42, 1.76, -0.09], 0.04, 0.004, 0.02); S.limb('armU' + i, [g * 0.31, 1.56, -0.02], [g * 0.47, 1.62, -0.1], 0.034, 0.004, 0.02); K(); S.limb('armU' + i, [g * 0.24, 1.52, 0], [g * 0.38, 1.24, -0.02], 0.05, 0.036, 0.03); M(); S.limb('armF' + i, [g * 0.385, 1.21, -0.01], [g * 0.455, 0.98, 0.03], 0.048, 0.038, 0.01); S.limb('armF' + i, [g * 0.4, 1.2, -0.04], [g * 0.45, 1.27, -0.16], 0.03, 0.003, 0.012); K(); fist(S, i, g, 1.05, 0.008);
-    S.limb('legU' + i, [g * 0.11, 0.96, 0], [g * 0.13, 0.52, 0.05], 0.078, 0.05, 0.04); M(); S.ball('legL' + i, [g * 0.13, 0.52, 0.07], [0.045, 0.065, 0.04], 0.01); S.limb('legL' + i, [g * 0.13, 0.46, 0.05], [g * 0.13, 0.14, -0.015], 0.052, 0.036, 0.015); K(); S.limb('foot' + i, [g * 0.13, 0.05, -0.03], [g * 0.13, 0.035, 0.15], 0.044, 0.02, 0.02);
+    C(); S.ball('armU' + i, [g * 0.2, 1.525, 0], [0.066, 0.062, 0.07], 0.03); S.limb('armU' + i, [g * 0.205, 1.52, 0], [g * 0.33, 1.22, -0.02], 0.052, 0.036, 0.03); S.limb('armF' + i, [g * 0.33, 1.22, -0.02], [g * 0.4, 0.97, 0.03], 0.036, 0.034, 0.02); M(); S.hoop('armF' + i, [g * 0.398, 0.975, 0.029], 0.037, 0.011, 0.004); W(); S.hoop('armF' + i, [g * 0.405, 0.95, 0.033], 0.03, 0.009, 0.004); S.paint('#b9b0a2', { rough: 0.8, detail: 0.3 }); fist(S, i, g, 0.95, 0.008);
+    K(); S.limb('legU' + i, [g * 0.095, 0.96, 0], [g * 0.115, 0.52, 0.05], 0.068, 0.044, 0.04); S.limb('legL' + i, [g * 0.115, 0.52, 0.05], [g * 0.12, 0.13, -0.015], 0.044, 0.032, 0.02); S.limb('foot' + i, [g * 0.12, 0.05, -0.03], [g * 0.122, 0.032, 0.16], 0.04, 0.018, 0.02);
   });
-  return { type: 'biped', stance: 'one', leg, height: 1.98, hunch: 0.12, crouch: 0.07, stride: 0.5, extra(u) { glow('#a04aff', 0.7, 0, 0.14, 0.2, u.bones.chest, 0.35); } };
+  return { type: 'biped', stance: 'one', leg, height: 1.98, hunch: 0.14, crouch: 0.05, stride: 0.5, extra(u) { if (typeof shadeMask === 'function') shadeMask(u.bones.head); } };
 } };
 BODY_OF.shade = 'shade'; BODY_SCALE.shade = 1.4;
 BODIES.egg = { cell: 0.015, soft: 0.2, hide: 'gel', sculpt(S) {
@@ -543,17 +546,17 @@ BODY_OF.hive_egg = 'egg'; BODY_SCALE.hive_egg = 1.1;
 // Pieces of armour that make the two human bosses more than tall people. Origin: between the shoulders.
 BODIES.kit_raxa = { cell: 0.013, hide: 'metal', sculpt(S) {
   S.bone('b', 0, 0, 0); const P = (c, r = 0.45, m = 0.3) => S.paint(c, { rough: r, metal: m }), D = '#24242a';
-  P('#8c1f30'); sides((i, g) => { S.ball('b', [g * 0.24, 0.0, 0], [0.13, 0.1, 0.13], 0.01, [0, 0, g * -0.4]); S.carve(q => q.cutBlock('b', [g * 0.2, -0.12, 0], [0.2, 0.08, 0.3], 0.01)); S.block('b', [g * 0.3, 0.07, 0], [0.07, 0.02, 0.1], 0.012, 0.01, [0, 0, g * -0.5]); });
-  P(D, 0.5, 0.6); S.block('b', [0, -0.12, -0.19], [0.17, 0.18, 0.07], 0.04, 0.02); P('#8c1f30'); S.block('b', [0, -0.05, -0.26], [0.1, 0.12, 0.03], 0.02, 0.01); sides((i, g) => { P(D, 0.5, 0.6); S.limb('b', [g * 0.13, -0.05, -0.24], [g * 0.2, -0.38, -0.3], 0.062, 0.045, 0.015); S.paint('#ff5a7a', { glow: 2.6 }); S.ball('b', [g * 0.203, -0.4, -0.303], [0.034, 0.02, 0.034], 0.003); });
+  P('#2a282c', 0.7, 0.55); sides((i, g) => { S.ball('b', [g * 0.24, 0.0, 0], [0.13, 0.1, 0.13], 0.01, [0, 0, g * -0.4]); S.carve(q => q.cutBlock('b', [g * 0.2, -0.12, 0], [0.2, 0.08, 0.3], 0.01)); S.block('b', [g * 0.3, 0.07, 0], [0.07, 0.02, 0.1], 0.012, 0.01, [0, 0, g * -0.5]); });
+  P(D, 0.5, 0.6); S.block('b', [0, -0.12, -0.19], [0.17, 0.18, 0.07], 0.04, 0.02); P('#5a1d1c', 0.9, 0); S.block('b', [0, -0.05, -0.26], [0.1, 0.12, 0.03], 0.02, 0.01); sides((i, g) => { P(D, 0.5, 0.6); S.limb('b', [g * 0.13, -0.05, -0.24], [g * 0.2, -0.38, -0.3], 0.062, 0.045, 0.015); S.paint('#ff8a3c', { glow: 2.6 }); S.ball('b', [g * 0.203, -0.4, -0.303], [0.034, 0.02, 0.034], 0.003); });
   // The shoulder cannon.
-  P(D, 0.45, 0.6); S.limb('b', [-0.22, 0.02, -0.16], [-0.27, 0.24, -0.1], 0.045, 0.04, 0.02); S.block('b', [-0.27, 0.27, -0.06], [0.07, 0.065, 0.17], 0.025, 0.012); P('#8c1f30'); S.block('b', [-0.27, 0.335, -0.06], [0.05, 0.018, 0.13], 0.01, 0.006); P('#8f9298', 0.35, 0.8); S.limb('b', [-0.27, 0.27, 0.08], [-0.27, 0.27, 0.42], 0.038, 0.034, 0.008); P(D, 0.4, 0.6); S.limb('b', [-0.27, 0.27, 0.38], [-0.27, 0.27, 0.45], 0.05, 0.05, 0.006); S.paint('#ff4a6a', { glow: 3 }); S.ball('b', [-0.27, 0.27, 0.49], [0.026, 0.026, 0.02], 0.003); return {};
+  P(D, 0.45, 0.6); S.limb('b', [-0.22, 0.02, -0.16], [-0.27, 0.24, -0.1], 0.045, 0.04, 0.02); S.block('b', [-0.27, 0.27, -0.06], [0.07, 0.065, 0.17], 0.025, 0.012); P('#5a1d1c', 0.9, 0); S.block('b', [-0.27, 0.335, -0.06], [0.05, 0.018, 0.13], 0.01, 0.006); P('#8f9298', 0.35, 0.8); S.limb('b', [-0.27, 0.27, 0.08], [-0.27, 0.27, 0.42], 0.038, 0.034, 0.008); P(D, 0.4, 0.6); S.limb('b', [-0.27, 0.27, 0.38], [-0.27, 0.27, 0.45], 0.05, 0.05, 0.006); S.paint('#ff7a2c', { glow: 3 }); S.ball('b', [-0.27, 0.27, 0.49], [0.026, 0.026, 0.02], 0.003); return {};
 } };
 BODIES.kit_voss = { cell: 0.013, hide: 'metal', sculpt(S) {
-  S.bone('b', 0, 0, 0); const P = (c, r = 0.4, m = 0.3) => S.paint(c, { rough: r, metal: m }), I = '#d8d4cc', A = '#b8862e', R0 = '#7a1420';
-  sides((i, g) => { P(I); S.ball('b', [g * 0.25, 0.01, 0], [0.15, 0.1, 0.15], 0.01, [0, 0, g * -0.35]); S.carve(q => q.cutBlock('b', [g * 0.2, -0.12, 0], [0.22, 0.08, 0.3], 0.01)); P(A, 0.3, 0.8); S.hoop('b', [g * 0.255, -0.035, 0], 0.135, 0.016, 0.006, [0, 0, g * -0.12]); for (let j = 0; j < 3; j++) S.limb('b', [g * (0.25 + j * 0.045), 0.08 - j * 0.03, 0], [g * (0.33 + j * 0.07), 0.24 - j * 0.07, -0.05], 0.026, 0.004, 0.01); P(R0, 0.9, 0); S.limb('b', [g * 0.1, 0.02, -0.12], [g * 0.17, 0.2, -0.13], 0.03, 0.03, 0.03); S.limb('b', [g * 0.1, 0.02, -0.1], [g * 0.12, 0.13, 0.02], 0.025, 0.02, 0.03); });
-  P(A, 0.3, 0.8); S.block('b', [0, -0.13, 0.135], [0.05, 0.06, 0.018], 0.012, 0.008, [-0.1, 0, 0.78]); S.paint('#ff4a3a', { glow: 3 }); S.ball('b', [0, -0.13, 0.158], 0.024, 0.003);
+  S.bone('b', 0, 0, 0); const P = (c, r = 0.4, m = 0.3) => S.paint(c, { rough: r, metal: m }), I = '#5c6068', A = '#5e4a2c', R0 = '#121015';
+  sides((i, g) => { P(I, 0.55, 0.65); S.ball('b', [g * 0.25, 0.01, 0], [0.15, 0.1, 0.15], 0.01, [0, 0, g * -0.35]); S.carve(q => q.cutBlock('b', [g * 0.2, -0.12, 0], [0.22, 0.08, 0.3], 0.01)); P(A, 0.3, 0.8); S.hoop('b', [g * 0.255, -0.035, 0], 0.135, 0.016, 0.006, [0, 0, g * -0.12]); for (let j = 0; j < 3; j++) S.limb('b', [g * (0.25 + j * 0.045), 0.08 - j * 0.03, 0], [g * (0.33 + j * 0.07), 0.24 - j * 0.07, -0.05], 0.026, 0.004, 0.01); P(R0, 0.9, 0); S.limb('b', [g * 0.1, 0.02, -0.12], [g * 0.17, 0.2, -0.13], 0.03, 0.03, 0.03); S.limb('b', [g * 0.1, 0.02, -0.1], [g * 0.12, 0.13, 0.02], 0.025, 0.02, 0.03); });
+  P(A, 0.3, 0.8); S.block('b', [0, -0.13, 0.135], [0.05, 0.06, 0.018], 0.012, 0.008, [-0.1, 0, 0.78]); S.paint('#ff6a2c', { glow: 3 }); S.ball('b', [0, -0.13, 0.158], 0.024, 0.003);
   // A broken ring of the Gate, carried like a halo.
-  for (let j = 0; j < 26; j++) { const a = j / 26 * TAU + 0.2; if (j % 9 === 4) continue; const q = r => [Math.cos(a) * r, 0.34 + Math.sin(a) * r, -0.2]; P(j % 3 ? '#4a4038' : A, 0.4, 0.7); S.block('b', q(0.4), [0.026, 0.045, 0.02], 0.01, 0.004, [0, 0, a]); if (j % 3 === 0) { S.limb('b', q(0.43), q(0.55), 0.02, 0.003, 0.006); S.paint('#ff4a3a', { glow: 2.6 }); S.ball('b', q(0.365), 0.012, 0.002); } } P(A, 0.4, 0.7); S.limb('b', [0, -0.08, -0.16], [0, -0.05, -0.2], 0.03, 0.02, 0.01); return {};
+  for (let j = 0; j < 26; j++) { const a = j / 26 * TAU + 0.2; if (j % 9 === 4) continue; const q = r => [Math.cos(a) * r, 0.34 + Math.sin(a) * r, -0.2]; P(j % 3 ? '#4a4038' : A, 0.4, 0.7); S.block('b', q(0.4), [0.026, 0.045, 0.02], 0.01, 0.004, [0, 0, a]); if (j % 3 === 0) { S.limb('b', q(0.43), q(0.55), 0.02, 0.003, 0.006); S.paint('#ff6a2c', { glow: 2.6 }); S.ball('b', q(0.365), 0.012, 0.002); } } P(A, 0.4, 0.7); S.limb('b', [0, -0.08, -0.16], [0, -0.05, -0.2], 0.03, 0.02, 0.01); return {};
 } };
 const BOSS_KITS = { syndicate_captain: 'kit_raxa', admiral_voss: 'kit_voss' };
 function wearKit(v, name) {

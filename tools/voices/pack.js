@@ -6,7 +6,7 @@ const HOME = { mira: 'haven', tobi: 'haven', ilo: 'haven', brann: 'glacius', ore
 const story = fs.readFileSync(path.join(ROOT, 'js/story.js'), 'utf8').split('\n'), WORLDS = ['haven', 'glacius', 'verdant', 'kesh', 'nocturne', 'pyra'];
 const chapter = n => { for (let i = n - 1; i >= 0; i--) { const m = /\/\/ -+ Chapter (\d)/.exec(story[i]); if (m) return WORLDS[Math.min(+m[1], 6) - 1]; } return null; };
 function placeOf(l) {
-  const [f, n] = l.place.split(':'); if (/^(space|ending|prism)\.js$/.test(f)) return 'space'; if (f === 'letters.js') return 'haven'; if (/^(flat|rattle|toys|tracks-rattle)\.js$/.test(f)) return 'rattle'; if (/^(raiders|oldsmoke|longroad|convoy|tracks-kesh)\.js$/.test(f)) return 'kesh'; if (f === 'buddy.js') return 'glacius'; if (/^(verdant|green\w*|flower|storm|blight\w*)\.js$/.test(f)) return 'verdant'; if (/^(case|ballroom|castle|ghosts|glass|lantern|moonrise)\.js$/.test(f)) return 'nocturne';
+  const [f, n] = l.place.split(':'); if (/^(space|ending|prism)\.js$/.test(f)) return 'space'; if (f === 'letters.js') return 'haven'; if (/^(flat|rattle|toys|tracks-rattle)\.js$/.test(f)) return 'rattle'; if (/^(raiders|oldsmoke|longroad|convoy|tracks-kesh)\.js$/.test(f)) return 'kesh'; if (f === 'buddy.js') return 'glacius'; if (/^(verdant|green\w*|flower|storm|blight\w*)\.js$/.test(f)) return 'verdant'; if (/^(case|ballroom|castle|ghosts|glass|lantern|moonrise|smallcases)\.js$/.test(f)) return 'nocturne';
   if (f === 'story.js' && +n && +n < story.findIndex(q => q.startsWith('// The steps other files'))) return chapter(+n) || 'everywhere'; if (HOME[l.who]) return HOME[l.who]; if (f === 'story.js' && +n) return 'pyra'; return 'everywhere';
 }
 const packs = [], data = {}, index = {}, same = new Map(); let skipped = [];
