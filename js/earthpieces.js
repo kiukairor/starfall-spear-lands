@@ -1,6 +1,6 @@
 // EARTH, the bridges and the landmarks of the six other pieces of the plate: a hanging bridge with two stone gates, a bridge with half its leaf, a wooden tower of five roofs, a high bridge with arcades, an arch at
 // the end of a quay, water tanks and iron stairs over an avenue, a street that folds eight times. All our own forms: types, not likenesses. Each piece is one mesh and vanishes when one looks elsewhere.
-const EPC = { leaf: null, k: -1, wires: [], piece: [] };
+const EPC = { wires: [], piece: [] };
 const EPK = { paint: [12, 0, 0, 0], wood: [13, 0, 0, 0], cloth: [14, 0, 0, 0], rust: [15, 0, 0, 0], ash: [3, 2, 0, 0], roof: [2, 0, 0, 0], brick: [3, 1, 0, 16], sett: [11, 1, 0, 0] };
 // A frame of its own: u along (dx, dz), w to its right; heights are those of the world.
 const earthFrame = (x, z, dx, dz) => (u, y, w) => [x + dx * u - dz * w, y, z + dz * u + dx * w];
@@ -60,26 +60,15 @@ function earthArcade(M, F, Y, x0, z0, dx, dz, l, q) { // one great bow over the 
 }
 // ---------- One mesh for each piece ----------
 function earthPieces(root) {
-  EPC.piece = [earthBascule, earthRoofTanks, earthFold, null, earthPagoda, earthSeaArch].map(f => { if (!f) return null; const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; root.add(o); return o; }); EPC.leaf = null; EPC.k = -1; EPC.root = root;
+  EPC.piece = [earthBascule, earthRoofTanks, earthFold, null, earthPagoda, earthSeaArch].map(f => { if (!f) return null; const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; root.add(o); return o; }); 
 }
-// The Fog: half a bridge that opens. Two towers with a walk between them; the leaf hangs in its chains.
-const EARTH_LEAF = { x: 645, z: 221, a: Math.atan2(7.4, 8.6), len: 13.05, up: 0.522 };
+// The Fog: half a bridge that opens. Two towers with a walk between them.
+const EARTH_LEAF = { x: 645, z: 221, a: Math.atan2(7.4, 8.6), far: 29.4 }; // the leaf itself and what it hangs from: js/jumpbridge.js
 function earthBascule(M) {
   const L = EARTH_LEAF, c = Math.cos(L.a), s = Math.sin(L.a), x = L.x - c * 4, z = L.z - s * 4, y = earthY(L.x, L.z), F = earthFrame(x, z, -s, c), C = [92, 84, 76], S = [58, 62, 68]; for (const e of [-1, 1]) { const p = F(e * 8.1, 0, 0), X = p[0], Z = p[2], box = (h, a, b, col = C, k = EPK.ash) => earthPost(M, X, Z, -s, c, h, h + 0.2, y + a, y + b, col, k); box(2.5, -26, 0.6); box(2.25, 0.6, 21); box(2.6, 9.4, 10); box(2.6, 20.6, 21.6);
     for (const h of [2.4, 11.5, 15.8]) for (const w of [-1, 1]) for (const v of [-0.9, 0.9]) { const g = F(e * 8.1 + v, 0, w * 2.47); earthPost(M, g[0], g[2], -s, c, 0.28, 0.03, y + h, y + h + 2.6, [30, 32, 36], [9, 0, 0, 0]); }
-    for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = F(e * 8.1 + i * 2.1, 0, j * 2.3); earthTurned(M, g[0], g[2], [[0.75, y - 26], [0.75, y + 22.4], [0.95, y + 22.6], [0.95, y + 23.4], [0.03, y + 27.6]], 8, C, EPK.ash); } earthTurned(M, X, Z, [[2.9, y + 21.6], [1.0, y + 26.4], [0.9, y + 26.6], [0.04, y + 32]], 4, S, EPK.roof, Math.PI / 4 + L.a);
-    const top = F(e * 5.6, y + 13.5, 1.6), k = [L.x + c * L.len * Math.cos(L.up), y + L.len * Math.sin(L.up), L.z + s * L.len * Math.cos(L.up)], tip = [k[0] + s * -e * 5.0, k[1] + 0.3, k[2] + c * e * 5.0]; EPC.wires.push([top, tip], [[top[0], top[1] + 0.2, top[2]], [tip[0], tip[1] + 0.2, tip[2]]]); }
+    for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = F(e * 8.1 + i * 2.1, 0, j * 2.3); earthTurned(M, g[0], g[2], [[0.75, y - 26], [0.75, y + 22.4], [0.95, y + 22.6], [0.95, y + 23.4], [0.03, y + 27.6]], 8, C, EPK.ash); } earthTurned(M, X, Z, [[2.9, y + 21.6], [1.0, y + 26.4], [0.9, y + 26.6], [0.04, y + 32]], 4, S, EPK.roof, Math.PI / 4 + L.a); }
   for (const h of [15.6, 19.2]) for (const w of [-1.2, 1.2]) { earthBeam(M, F(-6, y + h, w), F(6, y + h, w), 0.16, [58, 74, 68], EPK.paint, 0.28); } for (let i = -5; i < 5; i++) for (const w of [-1.2, 1.2]) earthBeam(M, F(i * 1.15, y + (i & 1 ? 15.7 : 19.1), w), F((i + 1) * 1.15, y + (i & 1 ? 19.1 : 15.7), w), 0.08, [58, 74, 68], EPK.paint); const lid = (h, k) => earthQuad(M, F(-6, y + h, 1.25), F(6, y + h, 1.25), F(6, y + h, -1.25), F(-6, y + h, -1.25), ...EPU, [70, 60, 50], k); lid(15.7, EPK.wood); lid(19.4, EPK.roof);
-}
-function earthLeafGeo(k) { // k 1 raised, 0 lying in the road
-  const L = EARTH_LEAF, M = earthPen(), c = Math.cos(L.a), s = Math.sin(L.a), a = L.up * k, y = earthY(L.x, L.z), ca = Math.cos(a), sa = Math.sin(a), P = (u, h, w) => { const f = u * ca - h * sa; return [L.x + c * f - s * w, y + u * sa + h * ca, L.z + s * f + c * w]; }, G = [58, 74, 68], n = 9;
-  for (let i = 0; i < n; i++) { const A = i / n * L.len, B = (i + 1) / n * L.len - 0.04, o = i % 3 === 1 ? 14 : 0; earthQuad(M, P(A, 0.06, 5.4), P(B, 0.06, 5.4), P(B, 0.06, -5.4), P(A, 0.06, -5.4), ...EPU, [92 - o, 78 - o, 62 - o], EPK.wood); earthBeam(M, P(A + 0.7, -0.55, -5.3), P(A + 0.7, -0.55, 5.3), 0.12, G, EPK.paint, 0.4); }
-  earthQuad(M, P(L.len, -0.2, 5.4), P(0, -0.2, 5.4), P(0, -0.2, -5.4), P(L.len, -0.2, -5.4), ...EPU, [60, 46, 36], EPK.rust); for (const w of [-5.4, -1.9, 1.9, 5.4]) for (let i = 0; i < 4; i++) earthBeam(M, P(i / 4 * L.len, -0.2 - 0.9 * (1 - i / 4), w), P((i + 1) / 4 * L.len, -0.2 - 0.9 * (1 - (i + 1) / 4), w), 0.16, G, EPK.paint, 0.5);
-  for (const w of [-5.45, 5.45]) { for (let i = 0; i <= 6; i++) earthBeam(M, P(i / 6 * L.len, 0, w), P(i / 6 * L.len, 1.15, w), 0.05, G, EPK.paint); for (const h of [0.6, 1.15]) earthBeam(M, P(0, h, w), P(L.len, h, w), 0.05, G, EPK.paint); } for (let i = 0; i < 6; i++) earthBeam(M, P(L.len + 0.06, -0.25, -5.4 + i * 1.8), P(L.len + 0.06, -0.25, -3.6 + i * 1.8), 0.08, i & 1 ? [170, 160, 140] : [140, 44, 32], EPK.paint, 0.32);
-  return earthGeo(M);
-}
-function earthLeafStep(dt) { // it comes down when a vessel has passed: slowly, in its chains
-  if (!EPC.root) return; const to = typeof BLADE === 'object' && BLADE.open ? 0 : 1; if (EPC.k < 0) EPC.k = to; else if (EPC.k === to && EPC.leaf) return; EPC.k = clamp(EPC.k + Math.sign(to - EPC.k) * dt / 5, 0, 1); const g = earthLeafGeo(EPC.k); R.disposables.pop(); if (EPC.leaf) { EPC.leaf.geometry.dispose(); EPC.leaf.geometry = g; } else { EPC.leaf = new THREE.Mesh(g, earthWallMat()); EPC.leaf.frustumCulled = true; EPC.root.add(EPC.leaf); }
 }
 // The Avenue: tanks of wood on iron legs, and stairs of iron down the fronts.
 function earthRoofTanks(M) {

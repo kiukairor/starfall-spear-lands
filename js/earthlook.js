@@ -283,7 +283,7 @@ function earthLookInit() { // before the first material of the town is made
 function earthLookBuild(root) { earthSkyMat(); earthGoldBuild(); earthStreetBuild(root); earthBoard(root); earthShaft(root); earthSmoke(root, 735, earthY(735, 470) + 21, 470); earthLampBuild(root); earthRainBuild(root); earthMirrorBuild(root); earthLampState(); EL.litSeen = -1; if (dawnK() > 0.5) earthSettle(true); }
 function viewEarth(dt) { // from updateLand (js/world.js), once a picture
   if (!EC.root || !EL.u) return; if (R.sky.material !== EL.sky) R.sky.material = EL.sky; R.sun.castShadow = false; R.sun.shadow.map && GFX.shadowDue && (GFX.shadowDue = false);
-  const k = G.rain ? G.rain.k : 0.5; EL.u.uWet.value = mix(0.74 + 0.26 * k, 0.62, earthNow()); earthMorningStep(dt); earthQuarterStep(dt); earthLampStep(dt); earthGoldStep(dt); earthNearStep(EC.root); earthThingStep(EC.root); earthLeafStep(dt); R.lantern.intensity *= 0.16;
+  const k = G.rain ? G.rain.k : 0.5; EL.u.uWet.value = mix(0.74 + 0.26 * k, 0.62, earthNow()); earthMorningStep(dt); earthQuarterStep(dt); earthLampStep(dt); earthGoldStep(dt); earthNearStep(EC.root); earthThingStep(EC.root); R.lantern.intensity *= 0.16;
   const U = EL.rainM.uniforms, v = U.uRun.value; v.x -= 2.2 * dt; v.y -= 11.5 * dt; v.z -= 1.3 * dt; if (v.y < -9e3) v.set(0, 0, 0); U.uAt.value.copy(R.camera.position); U.uCol.value.copy(R.scene.fog.color).multiplyScalar(1.15); EL.rain.geometry.setDrawRange(0, Math.floor(EL.rainN * (gfxLevel().rain ?? 1) * (0.35 + 0.65 * k) * clamp(1 - earthNow() * 1.6, 0, 1)) * 2); earthMirrorDraw();
 }
 function freeEarth() { // the pictures of the town go back when one leaves
