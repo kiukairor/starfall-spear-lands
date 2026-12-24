@@ -34,6 +34,8 @@ function windTrail(name, streams, parent) { const o = new THREE.Points(trailShap
 const CART_TRAIL = [{ at: [0.55, 2.7, 1.24], n: 50, long: 17, small: 0.55, big: 3.4, rise: 2.6, wide: 0.9, sand: 0, thick: 0.9 }, ...[-1, 1].map(s => ({ at: [s * 1.1, 0.35, -1.5], n: 16, long: 19, small: 0.9, big: 4.2, rise: 1.5, wide: 1.4, sand: 1, thick: 0.62 }))];
 const SMOKE_TRAIL = [{ at: [0, 4.9, 0], n: 64, long: 44, small: 1.5, big: 9.5, rise: 6.5, wide: 2.6, sand: 0, thick: 1 }];
 const TRUCK_TRAIL = [-1, 1].flatMap(s => [-5.5, 0, 5].map(x => ({ at: [x, -3.1, s * 3.7], n: 14, long: 26, small: 1.4, big: 6.5, rise: 2.2, wide: 2.4, sand: 1, thick: 0.6 })));
+// Two pipes at the bow of Old Smoke: their smoke runs back along both sides of the deck.
+const BOW_TRAIL = [-1, 1].map(s => ({ at: [7.9, 2.9, s * 3.1], n: 40, long: 19, small: 0.3, big: 1.7, rise: 1.3, wide: 0.5, sand: 0, thick: 0.8 }));
 const BUGGY_TRAIL = [-1, 1].map(s => ({ at: [s * 0.95, 0.2, -0.7], n: 20, long: 15, small: 0.5, big: 3.0, rise: 1.1, wide: 1.1, sand: 1, thick: 0.6 }));
 
 // ---------- Streaks of sand over the ground ----------
