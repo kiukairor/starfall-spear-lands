@@ -2,8 +2,12 @@
 // Rules of light and noise: js/lamplighters.js. The spyglass, the plan, the snowflakes: js/watch.js. The building: js/hall.js.
 // Everything that lasts lives in the save, in chapterOf('glacius'):
 //   look { spear, vault, wave } · glass (the spyglass) · plan · notes { walker, brann, dark, hen } · flakes (what Brann has not heard)
-//   ends (nights that ended early) · night { on, coal, cup, grille } · said { line: 1 }
-// Nobody is ever hurt here, nothing is ever lost, and being seen costs the walk back from the nearest door.
+//   ends (nights that ended early) · night { on, coal, cup, grille, part } · said { line: 1 } · caught, by { walker, winder, sentry }
+// Nobody is ever hurt here, nothing is ever lost, and being seen costs the walk back to the beginning of the part one had reached (partOf):
+//   0 the Coal Door · 1 the far end of the Long Gallery · 2 the west end, near the cupboard · 3 the Ice Door, with the thief at the fuses
+// HELP for whoever is shown out often (not on Starbreaker), every part of it told in one sentence: after 2 times by the same lamplighter
+// that one walks slower and its way is on the plan (the one of the gallery calls in sick); after 4 ARIA says "Now" for every crossing
+// (bkCrossing); after 6 the Ice Door stands open, and Captain Brann feels a draught.
 
 const NL = { // the lines of DESIGN-R12, section 9.1, that belong to a moment and not to a step
   G09: ['aria', 'That is one of Mira\'s hens. She was in your yard this morning. Two hundred and sixty-four years ago.'],
@@ -61,6 +65,10 @@ const NL = { // the lines of DESIGN-R12, section 9.1, that belong to a moment an
   G65: ['aria', 'He is lying on the roof, and the snow is melting round him. Nobody tell the Captain.'],
   G66: ['docent', 'Please do not breathe on the exhibits. They have managed without.'],
   G67: ['brann', 'The lamplighter of the Long Gallery has called in sick. The first in three hundred years. I have filed it.'],
+  G68: ['aria', 'It walks slower now. I have drawn its way on the plan.'],
+  G69: ['aria', 'I can count their steps by now. Wait, and I will say when.'],
+  G70: ['aria', 'Now.'],
+  G71: ['brann', 'There is a draught. Somebody left the Ice Door open. I shall look into it in the morning.'],
   B10: ['brann', 'The loaf in Case 3 went stale this morning. Three hundred years it was fresh. The Hall is filing a complaint. I am the one who files it.'],
 };
 
@@ -111,7 +119,7 @@ function nightWhistle(click) {
   if (hallState() === 'out') { whistleTune(false); lwNoise(...Object.values(hallMe()), 1); return true; }
   if (BK.zap !== 'cup' || G.player.under) { whistleTune(false); mrrp(0.6); return true; }
   whistleTune(true); if (BK.chew > 0) { crunch(0.7); toast('He is still chewing.', '#c8ffe8', 2200, true); return true; }
-  BK.chew = lwLevel().dark + lwLevel().chew; hallDark('lamps', lwLevel().dark); BD.fluff = 1.5; sparkAt(BD.x, BD.y, 1.0, 1.2); darkSound(); return true;
+  { const dark = lwLevel().dark + (LW.slow.sentry ? 4 : 0); BK.chew = dark + lwLevel().chew * (LW.slow.sentry ? 0.5 : 1); hallDark('lamps', dark); } BD.fluff = 1.5; sparkAt(BD.x, BD.y, 1.0, 1.2); darkSound(); return true;
 }
 const crunch = k => { if (bkSnd()) for (let i = 0; i < 3; i++) hiss(0.04, 0.09 * k, 'bandpass', 1900 + i * 300, 1100, i * 0.13, -0.3, 2); };
 const darkSound = () => { if (bkSnd()) { voice('sine', 122, 38, 0.8, 0.2, 0, 0, 0.02); voice('sawtooth', 100, 30, 0.35, 0.05, 0, 0, 0.004); } };
@@ -119,7 +127,7 @@ const darkSound = () => { if (bkSnd()) { voice('sine', 122, 38, 0.8, 0.2, 0, 0, 
 // ---------- Seen ----------
 
 function bkSeen(L) {
-  if (BK.guest || BK.cut || BK.step !== 'g_night') return; BK.why = G.time - (BK.ran ?? -99) < 7 ? 'ran' : 'lit'; /* what R says next time */ LW.guest = { L }; BK.guest = { L, t: 0, there: 0 }; G.holdHero = bkHold; toggleSneak(false); L.white = 1; L.hear = null; KN.say.length = 0; ntell('G39');
+  if (BK.guest || BK.cut || BK.step !== 'g_night') return; BK.why = G.time - (BK.ran ?? -99) < 7 ? 'ran' : 'lit'; BK.whyT = 40; /* what R says next time */ LW.guest = { L }; BK.guest = { L, t: 0, there: 0 }; G.holdHero = bkHold; toggleSneak(false); L.white = 1; L.hear = null; KN.say.length = 0; ntell('G39');
   if (bkSnd()) { voice('triangle', 392, 392, 1.4, 0.14, 0, 0, 0.01); voice('triangle', 294, 294, 1.8, 0.14, 0.32, 0, 0.01); }
 }
 function stepGuest(dt) { // it walks up, bows, and offers its arm
@@ -127,26 +135,43 @@ function stepGuest(dt) { // it walks up, bows, and offers its arm
   if (d > 1.35 && q.t < 3.6 && !q.there) { const e = { x: (L.x + dx / d * 3.4 * dt) * PX, y: (L.z + dz / d * 3.4 * dt) * PX, r: 14 }; resolveCollision(e); L.x = e.x / PX; L.z = e.y / PX; L.walk = 2; L.step += dt * 2; return; }
   L.walk = 0; q.there += dt; L.bow = Math.sin(clamp(q.there / 1.6, 0, 1) * Math.PI); L.arm += ((q.there > 1.2 ? 0.8 : 0) - L.arm) * Math.min(1, dt * 5); L.white += (0.2 - L.white) * Math.min(1, dt * 3); if (q.there > 2.3) cutTo(shownOut, 0.5, afterShown);
 }
-function shownOut() { // by the nearest door, and one more snowflake on a sleeve
-  const c = bkC(), N = c.night; c.flakes = (c.flakes | 0) + 1; c.caught = (c.caught | 0) + 1; LW.help = lwHelp(c.caught); BK.guest = null; BK.lock = 0; BK.chew = 0; LW.t = Math.floor(LW.t / LW_ROUND) * LW_ROUND + LW_ROUND + (N.cup ? 78 : 62); lwSet('night'); clunk(0.7); if (c.said) delete c.said.G44; // whoever has to cross again hears again when
+function shownOut() { // to the beginning of its part of the Hall, and one more snowflake on a sleeve
+  const c = bkC(), N = c.night, by = c.by || (c.by = {}), L = BK.guest && BK.guest.L; c.flakes = (c.flakes | 0) + 1; c.caught = (c.caught | 0) + 1; if (L) by[L.id] = (by[L.id] | 0) + 1; BK.guest = null; BK.lock = 0; BK.chew = 0; bkHelp(c); lwSet('night'); clunk(0.7); if (c.said) delete c.said.G44; // whoever has to cross again hears again when
   bkDoorstep(N); saveGame();
 }
-// In front of the door one goes in by next: the Coal Door is round the corner from the terrace; with the thief in his cupboard it is the Ice Door.
-function bkDoorstep(N) { if (N.cup) { hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 54.4, 52.6, Math.PI); } else { heroPut(131.6, 33.6, -Math.PI / 2); hpPut('brann', 133.4, 36.4, Math.PI); } }
+// How far one has come. The dark cannot take that away again.
+const partOf = N => (N.cup ? 3 : Math.max(N.part | 0, N.draught ? 2 : 0));
+function bkReached() { const c = bkC(), N = c.night, h = hallMe(), n = h.z < 27 && h.x < 73.6 ? 1 : h.z > 39.5 && h.x < 76 || h.x < 63.6 && h.z > 27 ? 2 : 0; if (inHallNow() && n > (N.part | 0)) { N.part = n; saveGame(); } }
+function bkHelp(c) { lwHelp(c.caught | 0, c.by); if (lwLevel() !== LW_LEVEL.breaker && c.caught >= 6 && c.night && !c.night.cup) { c.night.draught = 1; } }
+// Where one stands then, and at which tick: soon after comes the moment in which one can go on.
+function bkDoorstep(N) {
+  const n = partOf(N), at = t => { const all = LW_ROUND * 2; LW.t = (Math.floor(LW.t / all) + 1) * all + t; lwSet('night'); }; if (N.draught) hallDoor('ice', true);
+  if (n === 3 || n === 2 && N.draught) { at(78); hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 54.4, 52.6, Math.PI); } // outside the Ice Door
+  else if (n === 2) { at(60); heroPut(61.6, 43.4, 0.45); }
+  else if (n === 1) { at(40.6); heroPut(70.7, 25.2, Math.PI / 2); } // it faces the wall, and the hen is on her way
+  else { at(76); if (N.coal) { heroPut(118, 14.6, Math.PI / 2); hpPut('brann', 121.6, 12.8, Math.PI); } else { heroPut(131.6, 33.6, -Math.PI / 2); hpPut('brann', 133.4, 36.4, Math.PI); } }
+}
+// One sentence for one kind of help, and only one at a time: the next is said the next time.
+function helpSays(c) {
+  const s = c.said || (c.said = {}), N = c.night, b = c.by || {}; if (lwLevel() === LW_LEVEL.breaker) return false;
+  return N.draught && !N.cup && nOnce('G71') || c.caught >= 4 && nOnce('G69') || (LW.slow.winder && b.winder >= 2 || LW.slow.sentry && b.sentry >= 2) && !s['slow' + (LW.slow.winder ? 'w' : '') + (LW.slow.sentry ? 's' : '')] && (s['slow' + (LW.slow.winder ? 'w' : '') + (LW.slow.sentry ? 's' : '')] = 1, WT.big = 6, nsay('G68'), true) || LW.help > 0 && !inHallNow() && nOnce('G67');
+}
 function afterShown() {
-  const c = bkC(), V = lwLevel(), n = c.flakes | 0, tired = V === LW_LEVEL.breaker && c.caught % 5 === 0; if (n < V.flakes) { if (LW.help && !(c.said || {}).G67) nOnce('G67'); else if (n < 3) nsay(n === 1 ? 'G40' : 'G41'); if (tired) bkEasier(c); else setGoal(false, 1); return; }
-  playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; c.night = { on: 1, cup: V === LW_LEVEL.gentle && c.night.cup ? 1 : 0 }; nightFalls(c); bells(2); bkDoorstep(c.night); saveGame(); }, 1.6, () => { if (LW.help) nOnce('G67'); if (tired) bkEasier(c); else setGoal(true, 1.5); }));
+  const c = bkC(), V = lwLevel(), n = c.flakes | 0, tired = V === LW_LEVEL.breaker && c.caught % 5 === 0; if (n < V.flakes) { if (!helpSays(c) && n < 3 && !inHallNow()) nsay(n === 1 ? 'G40' : 'G41'); if (tired) bkEasier(c); else setGoal(false, 1); return; }
+  playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; nightFalls(c); bells(2); bkDoorstep(c.night); saveGame(); }, 1.6, () => { helpSays(c); if (tired) bkEasier(c); else setGoal(true, 1.5); }));
 }
 // Starbreaker gives nothing away: after every fifth time one is told what gave one away, and offered an easier level.
 function bkEasier(c) {
   if (typeof showModal !== 'function') return; const why = BK.why === 'ran' ? 'They heard you run. Whoever walks is never heard.' : 'You stood in the light. Watch where each lamp looks, and count: every round lasts as long as the last.';
-  showModal('Shown out again', why + ' This is a hard one. You can make it easier.', 'Try again', () => { const h = lwHelp(c.caught | 0); if (h !== LW.help) { LW.help = h; lwSet('night'); } setGoal(false, 0.5); });
+  showModal('Shown out again', why + ' This is a hard one. You can make it easier.', 'Try again', () => { bkHelp(c); lwSet('night'); bkDoorstep(c.night); setGoal(false, 0.5); });
   const was = G.prog.falls; G.prog.falls = { step: G.prog.story.step, n: 9 }; offerEasier(); G.prog.falls = was; const b = $('modal-easier'); if (!b.classList.contains('hidden')) b.textContent = 'Make it easier';
 }
 function nightFalls(c) { // the doors, the lamps, and who stands where
   hallHours(true); hallDoor('coal', !!c.night.coal); hallDoor('ice', !!c.night.cup); hallDoor('grille', !!c.night.grille); LW.mercy = Math.min(lwLevel() === LW_LEVEL.breaker ? 0.3 : 1, (c.ends | 0) * 0.25);
-  LW.help = lwHelp(c.caught | 0); LW.t = Math.floor(LW.t / LW_ROUND) * LW_ROUND + LW_ROUND + 62; LW.quiet = true; LW.on = { seen: bkSeen, near: () => nOnce('G38'), heard: L => bkHeard(L), hand: bkHand }; lwSet('night'); BK.guest = null; BK.lock = 0; BK.chew = 0; BK.ran = -99; if (c.night.cup) zapSit('cup'); else if (zapHas()) zapSit('shoulder'); hpPut('oren', 88, 35.2, -Math.PI / 2); hpPut('brann', 129.8, 28.6, 0); hpGo('brann', [[132.4, 31.6], [134, 38.4]], 1.5, q => { q.a = Math.PI; });
+  bkHelp(c); LW.t = (Math.floor(LW.t / LW_ROUND / 2) + 1) * LW_ROUND * 2 + 62; LW.quiet = true; LW.on = { echo: bkEcho, seen: bkSeen, near: () => nOnce('G38'), heard: L => bkHeard(L), hand: bkHand }; lwSet('night'); BK.guest = null; BK.lock = 0; BK.chew = 0; BK.ran = -99; if (c.night.cup) zapSit('cup'); else if (zapHas()) zapSit('shoulder'); hpPut('oren', 88, 35.2, -Math.PI / 2); hpPut('brann', 129.8, 28.6, 0); hpGo('brann', [[132.4, 31.6], [134, 38.4]], 1.5, q => { q.a = Math.PI; });
 }
+// The first steps of a run: how loud they are in here. After that they are heard.
+function bkEcho() { const n = Math.floor(BK.t * 5); if (BK.echo !== n && bkSnd()) { BK.echo = n; voice('triangle', 210, 96, 0.16, 0.16, 0, 0, 0.003); hiss(0.3, 0.06, 'bandpass', 700, 420, 0.09, 0, 1.2); hiss(0.4, 0.03, 'bandpass', 600, 380, 0.26, 0, 1.2); } if (BK.echoT > BK.t || BK.step !== 'g_night') return; BK.echoT = BK.t + 45; toast('My steps echo through the whole Hall. Slower.', '#fff', 3200, true); }
 const bkHeard = L => { BK.ran = G.time; const h = hallMe(), d = Math.hypot(L.x - h.x, L.z - h.z), k = clamp(1.3 - d / 14, 0.2, 1); if (bkSnd()) { voice('sawtooth', 330, 190, 0.22, 0.05 * k, 0, bkPan(L), 0.02); voice('triangle', 880, 860, 0.3, 0.05 * k, 0.1, bkPan(L), 0.01); } };
 function bkPan(L) { const h = hallMe(), a = Math.atan2(L.z - h.z, L.x - h.x) - R.cam.yaw; return clamp(Math.sin(a) * 0.8, -0.8, 0.8); }
 
@@ -210,10 +235,11 @@ const NIGHT = {
     begin(c) { c.night = c.night || {}; if (!zapHas()) buddyState().zap = 4; BK.lock = 0; GUIDE.want = { speak: false }; if (c.night.on) { nightFalls(c); bkDoorstep(c.night); GUIDE.want = { speak: true }; return; } zapSit('shoulder'); const o = HP.oren; if (!o || Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 3) hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); },
     step: stepNightWay,
     at(c) {
-      if (bkDim()) return null; const N = c.night || {}, h = hallMe(); if (!N.on) return at2(HP.oren || HALL.orenPlan, 'Dr. Oren'); if (G.player.under) return null; if (!N.cup && !inHallNow()) return h.x > 126 && h.z > 17.5 ? { x: 132.6 * PX, y: 14.6 * PX, label: 'Round the corner' } : { x: 118 * PX, y: 15.4 * PX, label: 'The Coal Door' }; /* seen from the terrace that name stood on another, black door */ if (lwLevel() === LW_LEVEL.breaker) return null; // on the hardest level the plan is all there is
-      if (N.grille && inHallNow()) return { x: HALL.stair.x * PX, y: 43 * PX, label: 'The stair' }; if (N.cup) return !inHallNow() ? { x: 58 * PX, y: 48.4 * PX, label: 'The Ice Door' } : at2(HALL.grille, 'The grille'); if (h.z < 25 && h.x > 74) return { x: 71 * PX, y: 23.2 * PX, label: 'The far end' }; return at2({ x: 66.6, z: 45.1 }, 'The fuse cupboard');
+      if (bkDim()) return null; const N = c.night || {}, h = hallMe(); if (!N.on) return at2(HP.oren || HALL.orenPlan, 'Dr. Oren'); if (G.player.under) return null; if (!N.cup && !N.draught && !inHallNow()) return h.x > 126 && h.z > 17.5 ? { x: 132.6 * PX, y: 14.6 * PX, label: 'Round the corner' } : { x: 118 * PX, y: 15.4 * PX, label: 'The Coal Door' }; /* seen from the terrace that name stood on another, black door */ if (lwLevel() === LW_LEVEL.breaker) return null; // on the hardest level the plan is all there is
+      if (N.grille && inHallNow()) return { x: HALL.stair.x * PX, y: 43 * PX, label: 'The stair' }; if (N.cup || N.draught && !inHallNow()) return !inHallNow() ? { x: 58 * PX, y: 48.4 * PX, label: 'The Ice Door' } : at2(HALL.grille, 'The grille'); if (h.z < 25 && h.x > 74) return { x: 71 * PX, y: 23.2 * PX, label: 'The far end' }; return at2({ x: 66.6, z: 45.1 }, 'The fuse cupboard');
     },
-    hint(c) { const N = c.night || {}, h = hallMe(), ran = N.on && BK.why === 'ran' && !G.player.under && !N.grille; if (N.on && BK.why === 'lit' && !inHallNow() && !G.player.under && !N.grille) return `You stood in the light. Stay behind the lamps, or behind something. ${N.cup ? 'In by the Ice Door' : 'In by the Coal Door, round the corner'}`; if (ran) return `It heard you run. Walk, and they hear nothing. ${!inHallNow() ? (N.cup ? 'In by the Ice Door' : 'In by the Coal Door, round the corner') : N.cup ? 'From shelf to shelf to the grille' : h.z < 25.4 && h.x > 74 ? (LW.help ? 'On to the far end of the gallery' : 'Stay behind the lamplighter') : 'To the fuse cupboard'}`; return !N.on ? 'First to Dr. Oren, at the model of the Hall' : G.player.under ? 'Down the stair' : !inHallNow() && !N.cup ? 'Round the corner of the Hall, through the snow, to the Coal Door' : N.grille ? (inHallNow() ? 'Down the stair, behind the open grille' : 'In by the Ice Door. The grille is open: down the stair') : N.cup ? (nearTo(92, 45.6, 5) ? `${K('x')} makes it dark. Then hold ${K('e')} at the grille` : `From shelf to shelf to the grille, when the lamp looks away. ${K('x')} makes it dark`) : h.z < 25.4 ? (h.x > 74 ? (LW.help ? 'Nobody walks the Long Gallery tonight. On to the far end' : 'Walk behind the lamplighter, never in front. Stay out of the light') : LW.help > 1 && lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) > LW_WIND.ticks + 1 ? 'Look for the lamp in the nave. When it is far away, cross' : 'Wait until the hen walks through the light. Then cross') : nearTo(66.4, 45, 4) ? `Press ${K('e')} at the fuse cupboard` : 'To the fuse cupboard, at the end of the Lamp Room'; },
+    hint(c) { const N = c.night || {}, h = hallMe(), n = N.on ? partOf(N) : 0, told = N.on && BK.why && BK.whyT > 0 && !G.player.under, ran = told && BK.why === 'ran' && !N.grille, door = N.draught || n === 3 ? 'In by the Ice Door, it is open' : N.coal ? 'In by the Coal Door again' : 'In by the Coal Door, round the corner';
+      if (told && BK.why === 'lit') return `You stood in the light. Stay behind the lamps, or behind something. ${!inHallNow() ? door : n === 1 ? 'You are back at the far end: wait, then cross' : n === 2 && !N.cup ? 'You are back at the west end: the fuse cupboard is near' : 'From shelf to shelf to the grille'}`; if (ran) return `It heard you run. Walk, and they hear nothing. ${!inHallNow() ? door : N.cup ? 'From shelf to shelf to the grille' : h.z < 25.4 && h.x > 74 ? (LW.help ? 'On to the far end of the gallery' : 'Stay behind the lamplighter') : 'To the fuse cupboard'}`; return !N.on ? 'First to Dr. Oren, at the model of the Hall' : G.player.under ? 'Down the stair' : !inHallNow() && !N.cup ? (N.draught ? 'The Ice Door is open: in by the Ice Door' : N.coal ? 'In by the Coal Door' : 'Round the corner of the Hall, through the snow, to the Coal Door') : N.grille ? (inHallNow() ? 'Down the stair, behind the open grille' : 'In by the Ice Door. The grille is open: down the stair') : N.cup ? (nearTo(92, 45.6, 5) ? `${K('x')} makes it dark. Then hold ${K('e')} at the grille` : `From shelf to shelf to the grille, when the lamp looks away. ${K('x')} makes it dark`) : h.z < 25.4 ? (h.x > 74 ? (LW.help ? 'Nobody walks the Long Gallery tonight. On to the far end' : 'Walk behind the lamplighter, never in front. Stay out of the light') : c.caught >= 4 && lwLevel() !== LW_LEVEL.breaker ? 'Wait at the edge of the nave. When ARIA says "Now", cross' : LW.slow.winder && lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) > LW_WIND.ticks + 1 ? 'Look for the lamp in the nave. When it is far away, cross' : 'Wait until the hen walks through the light. Then cross') : nearTo(66.4, 45, 4) ? `Press ${K('e')} at the fuse cupboard` : 'To the fuse cupboard, at the end of the Lamp Room'; },
     left(c) { c.night = { on: 1, coal: 1, cup: 1, grille: 1 }; buddyState().zap = 4; nightFalls(c); vaultPut(); },
   },
   g_vault: {
@@ -223,7 +249,7 @@ const NIGHT = {
   },
   g_out: {
     now: () => (BK.out && BK.out.door ? 'Turn round' : LW.deaf > 0 && !G.player.under ? 'Run to the great door' : ''), // her word and the written task say the same
-    begin(c) { c.flakes = 0; LW.help = lwHelp(c.caught | 0); BK.out = { t: 0, up: 0, blow: 0, door: 0, turn: 0 }; BK.eye = null; BK.guest = null; hallHours(true); hallDoor('great', true); hallDoor('inner', true); hallDoor('ice', false); hallDoor('grille', true); LW.quiet = true; LW.deaf = 0; LW.on = { hand: bkHand, heard: bkHeard }; zapSit('shoulder'); GUIDE.want = { speak: false }; hpPut('oren', 116.4, 41.5, 0); hpPut('brann', 131, 35.4, Math.PI); if (!G.player.under && !BK.eyeNow) heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); if (!HS.dead && !HS.die) lampsDie(() => 0); nsay('G50', 'G51'); scoreHush(); },
+    begin(c) { c.flakes = 0; bkHelp(c); BK.out = { t: 0, up: 0, blow: 0, door: 0, turn: 0 }; BK.eye = null; BK.guest = null; hallHours(true); hallDoor('great', true); hallDoor('inner', true); hallDoor('ice', false); hallDoor('grille', true); LW.quiet = true; LW.deaf = 0; LW.on = { hand: bkHand, heard: bkHeard }; zapSit('shoulder'); GUIDE.want = { speak: false }; hpPut('oren', 116.4, 41.5, 0); hpPut('brann', 131, 35.4, Math.PI); if (!G.player.under && !BK.eyeNow) heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); if (!HS.dead && !HS.die) lampsDie(() => 0); nsay('G50', 'G51'); scoreHush(); },
     step: stepOut, at: () => (bkDim() || G.player.under || BK.out && BK.out.door ? null : { x: 124 * PX, y: 32 * PX, label: 'The great door' }), hint: () => (G.player.under ? 'Up the stair' : BK.out && BK.out.door ? 'Turn round' : LW.deaf > 0 ? 'Run to the great door' : 'Walk to the great door. Do not run: they can hear'),
     left() {},
   },
@@ -267,16 +293,31 @@ function stepNightWay(dt, c) {
   if (!N.on) { const o = HP.oren; if (o && !o.path.length && nearTo(o.x, o.z, 3) && !G.dialogue && !remarksBusy()) goSecondBell(c); return; }
   if (BK.guest) return;
   if (p.under) { if (h.z < HALL.stair.z1 + 1.6) { hallDoor('grille', true); chapterMark('g_night'); } return; }
-  if (HP.brann && nearTo(HP.brann.x, HP.brann.z, 4) && !inHallNow()) nOnce('G36');
+  bkReached(); if (BK.whyT > 0) BK.whyT -= dt; bkCrossing(dt, c); if (HP.brann && nearTo(HP.brann.x, HP.brann.z, 4) && !inHallNow()) nOnce('G36');
   if (!N.coal && nearTo(118, 16.4, 1.5)) bkUse({ kind: 'odd', text: 'open the Coal Door', use: () => { N.coal = 1; hallDoor('coal', true); hallDoor('coal', true); if (bkSnd()) { hiss(0.7, 0.05, 'bandpass', 420, 300, 0, 0, 6); voice('sawtooth', 90, 74, 0.6, 0.03, 0, 0, 0.1); } saveGame(); } });
   if (h.z > 18 && h.z < 25.4 && h.x < 74 && !LW.help) nOnce('G43');
   // The hen comes into the light at tick 47.8. The word "Now" begins 2.36 s into the recording; whoever only reads sees it at once.
-  const u = lwMod(LW.t, LW_ROUND); if (h.x < 80 && h.z > 22.5 && h.z < 27 && !(c.said || {}).G44 && u > (Voice.heard(...NL.G44) ? 45.6 : 47.9) && u < 49.5 && (LW.help < 2 || lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) < LW_ROUND)) { if (!LW.help) nOnce('G43'); KN.say.length = 0; (c.said = c.said || {}).G44 = 1; sayHen(); }
+  const u = lwMod(LW.t, LW_ROUND); if (h.x < 80 && h.z > 22.5 && h.z < 27 && !(c.said || {}).G44 && u > (Voice.heard(...NL.G44) ? 45.6 : 47.9) && u < 49.5 && (!LW.slow.winder || lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) < LW_ROUND)) { if (!LW.help) nOnce('G43'); KN.say.length = 0; (c.said = c.said || {}).G44 = 1; sayHen(); }
   if (!N.cup && nearTo(HALL.cupboard.x, HALL.cupboard.z - 0.4, 2.1)) bkUse({ kind: 'odd', text: 'let him into the fuse cupboard', use: () => { N.cup = 1; zapSit('cup'); mrrp(0.7); crunch(0.8); nOnce('G45'); setGoal(false, 5.5); /* which key is the whistle */ saveGame(); } });
   const at = nearTo(HALL.grille.x, HALL.grille.z, 1.4); if (at && !N.grille) {
     nOnce('G46'); bkUse({ kind: 'odd', hold: true, text: 'turn the spear in the lock', use() {} });
-    if (held('e')) { BK.lock += dt / 3; if (!(HS.dark.lamps > 0)) lwNoise(HALL.grille.x, HALL.stair.z0); if ((BK.lockT = (BK.lockT || 0) - dt) <= 0) { BK.lockT = 0.42; if (bkSnd()) { voice('sawtooth', 150, 96, 0.2, 0.05, 0, 0, 0.02); hiss(0.08, 0.1, 'bandpass', 900, 500, 0.1, 0, 5); } } if (BK.lock >= 1) { N.grille = 1; hallDoor('grille', true); clunk(1.1); GUIDE.want = null; setGoal(false, 0.2); /* it is open: down */ saveGame(); } }
+    if (held('e')) { BK.lock += dt / 3; if (!(HS.dark.lamps > 0)) lwNoise(HALL.grille.x, HALL.stair.z0); if ((BK.lockT = (BK.lockT || 0) - dt) <= 0) { BK.lockT = 0.42; if (bkSnd()) { voice('sawtooth', 150, 96, 0.2, 0.05, 0, 0, 0.02); hiss(0.08, 0.1, 'bandpass', 900, 500, 0.1, 0, 5); } } if (BK.lock >= 1) { N.grille = 1; hallDoor('grille', true); clunk(1.1); if (lwLevel() !== LW_LEVEL.breaker) hallDark('lamps', Math.max(HS.dark.lamps || 0, 9)); /* he has seen it, too, and bites once more: time for the stair */ GUIDE.want = null; setGoal(false, 0.2); /* it is open: down */ saveGame(); } }
   }
+}
+// From the fourth time on ARIA counts for the hero: "Now", whenever somebody waits at a crossing and the way over it will stay dark. What the
+// lamplighters will do is known (lwPlan), so she looks ahead: at the pace of a quiet walk, and for somebody who starts late, too.
+const CROSSING = [
+  { at: h => h.x < 74 && h.x > 66 && h.z > 21.5 && h.z < 28, way: [[70.7, 27], [70.7, 38.9], [66.6, 44.6]], who: ['winder', 'walker'] }, // the nave
+  { at: h => h.x > 66 && h.x < 88 && h.z > 40, way: [[88, 45.5], [91.9, 45.6]], who: ['sentry'], dark: true }, // the Lamp Room: now the whistle, then go
+];
+const lwSoon = {};
+function bkSafe(X, h, late, v = 2.15) {
+  const P = [[h.x, h.z], ...X.way]; let t = late; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.7)); for (let j = 0; j < n; j++) { const x = mix(ax, bx, j / n), z = mix(az, bz, j / n); t += d / n / v; for (const L of LW.list) { if (L.off || !X.who.includes(L.id)) continue; const q = lwPlan(L.id, LW.t + t, lwSoon); q.id = L.id; q.on = 1; q.off = q.blind = false; q.far = lwReach(q, q.a, q.far); if (lwLit(q, x, z, false) || Math.hypot(q.x - x, q.z - z) < 1.6) return false; } } } return true;
+}
+function bkCrossing(dt, c) {
+  const h = hallMe(), N = c.night, X = c.caught >= 4 && lwLevel() !== LW_LEVEL.breaker && inHallNow() && !N.grille ? CROSSING.find(q => q.at(h) && !!q.dark === !!N.cup) : null; if (X !== BK.word) { BK.word = X; BK.wordT = 1; } if (!X || (BK.wordT -= dt) > 0 || HS.dark.lamps > 0) return; BK.wordT = 0.25;
+  const busy = LW.list.some(L => X.who.includes(L.id) && !L.off && (L.sus > 0 || L.hear || L.late && !(L.hen > 0) || L.hen > 0 && L.hen < 6)), hen = LW.list.some(L => X.who.includes(L.id) && L.hen >= 6.5); if (busy || (X.dark ? BK.chew > 0 : !hen && !(bkSafe(X, h, 0.5) && bkSafe(X, h, 1.8)))) return;
+  BK.wordT = 9; KN.say.length = 0; ntell('G70');
 }
 // Whoever reads is faster than the voice: "Now" is written when it is said, not two seconds before, or the obedient walk into the light.
 function sayHen() {
@@ -284,7 +325,7 @@ function sayHen() {
   hallLater(2.36, () => { if (R.world === w && BK.step === 'g_night' && !BK.guest && !BK.cut) toast(`${a.name}: ${now}`, a.color, 3500); });
 }
 function goSecondBell(c) {
-  G.holdHero = bkHold; playDialogue([NL.G35], () => cutTo(() => { c.night = { on: 1 }; c.flakes = c.caught = 0; nightFalls(c); heroPut(131.6, 31, -Math.PI / 2); bells(2); saveGame(); }, 1.8, () => { nOnce('G36'); setGoal(true, 3.5); }));
+  G.holdHero = bkHold; playDialogue([NL.G35], () => cutTo(() => { c.night = { on: 1 }; c.flakes = c.caught = 0; c.by = {}; nightFalls(c); heroPut(131.6, 31, -Math.PI / 2); bells(2); saveGame(); }, 1.8, () => { nOnce('G36'); setGoal(true, 3.5); }));
 }
 
 // The vault: nothing in this room finishes, and nothing hurries.
@@ -342,7 +383,7 @@ function bkCount(c) { c.n = c.n || {}; c.n.g_watch = ['walker', 'brann', 'dark']
 
 function bkStart() { // a world has been loaded
   bkBare(false);
-  Object.assign(BK, { world: R.world, why: '', hushed: 0, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {} }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
+  Object.assign(BK, { world: R.world, why: '', hushed: 0, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {}, echoT: 0, word: 0, wordT: 0, whyT: 0, still: 0 }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
 }
 // Whoever waits in the dark, or holds the glass still, or keeps still for the thief is not lost: the guide does not talk into it. Only after
 // three minutes the goal shows itself once more, without a word. R answers at any time.
