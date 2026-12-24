@@ -78,6 +78,9 @@ const SKY_REAL = `
     vec3 d = normalize(vDir); float h = d.y, up = max(h, 0.0), sd = max(dot(d, sunDir), 0.0); vec2 flatD = normalize(d.xz + 1e-4), flatS = normalize(sunDir.xz + 1e-4);
     float az = max(dot(flatD, flatS), 0.0), fr = dot(flatD, front.xz) * 0.5 + 0.5, open_ = gap * exp(-up * 7.0) * pow(az, 1.5); // open_: under the edge of the clouds, where the sun is, the sky is clear
     float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (behind > 0.0 ? 1.0 - smoothstep(0.55, 0.8, night) : 1.0 - night);
+    #ifdef PANO // painted into the panorama: what is sharp or quick (disc, stars, meteors, lightning) is left to PANO_SHOW
+    disc = 0.0; vec4 flash = vec4(0.0);
+    #endif
     // ----- Clouds: one torn deck. First where it is, then how thick, then how much sun reaches this side of it.
     vec2 cuv = d.xz / (up + 0.13) * 0.95 + vec2(time * 0.0075, time * 0.003), q = cuv; float n = 0.0, c = 0.0, thick = 0.0;
     if (h > -0.02) { q = cuv + 1.15 * (vec2(puff(cuv * 0.55 + 3.0), puff(cuv * 0.55 + 17.0)) - 0.5); n = fbm(q);
@@ -95,6 +98,9 @@ const SKY_REAL = `
     float upK = smoothstep(0.0, 0.16, h), hid = 1.0 - max(pa.a, 0.0);
     if (dark > 0.02 && h > 0.0) {
       vec3 sp = d * 150.0, id = floor(sp), f = fract(sp) - 0.5; float s = hash3(id), tw = 0.75 + 0.25 * sin(time * (1.0 + s * 4.0) + s * 90.0), mag = fract(s * 531.0); mag *= mag;
+      #ifdef PANO
+      tw = 0.0;
+      #endif
       float st = step(0.955, s) * smoothstep(0.30, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5)); col += mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.88, 0.74), fract(s * 77.0)) * st * tw * (0.25 + 3.4 * mag) * starAmt * dark * upK * hid;
       float bd = dot(d, normalize(vec3(0.55, 0.5, 0.62))), bn = fbm(d.xz * 5.0 + d.y * 3.0), lane = smoothstep(0.42, 0.62, puff(d.xz * 8.0 + 3.0 + d.y * 5.0)), band = exp(-bd * bd * 20.0) * bn; col += (vec3(0.20, 0.22, 0.30) * band * 0.7 + vec3(0.60, 0.52, 0.44) * pow(band, 2.6) * 1.4) * (1.0 - 0.75 * lane) * bandAmt * dark * upK * hid;
     }
@@ -107,10 +113,13 @@ const SKY_REAL = `
     vec4 pb = broken > 0.5 ? shattered(d, bodyB, bodyB1, bodyB2) : planet(d, bodyB, bodyB1, bodyB2, 0.0);
     col = col * (1.0 - pb.a * (0.10 + 0.45 * dark)) + pb.rgb * thin * (0.55 + 0.45 * dark); col = col * (1.0 - pa.a * (0.10 + 0.55 * dark)) + pa.rgb * thin * (0.62 + 0.30 * dark);
     if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
+    #ifndef PANO
     if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
       float fi = float(i), T = time * 0.09 + fi * 0.47, id2 = floor(T) + fi * 17.0, go = fract(T) * 7.0; if (go > 1.0) continue; vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0)), dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
       vec3 hd = normalize(a0 + dv * go * 0.5), tl = normalize(a0 + dv * max(0.0, go - 0.25) * 0.5), seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0); col += vec3(0.85, 0.92, 1.0) * smoothstep(0.0022, 0.0, length(d - tl - seg * u)) * u * u * 3.5 * sin(go * 3.14159) * meteorAmt * dark; }
+    #endif
     // ----- The deck, lit
+    float open1 = (1.0 - solid) * hid;
     if (h > -0.02) {
       float light = clamp(0.5 + (puff(q * 1.15) - puff(q * 1.15 + flatS * mix(0.30, 0.12, up))) * 2.6, 0.0, 1.0), curl = puff(q * 3.7 + 5.0); light = clamp(light * (0.78 + 0.44 * curl), 0.0, 1.0);
       float lum = 1.0 - dark * 0.90, deep = thick * (0.45 + 0.55 * storm);
@@ -123,14 +132,67 @@ const SKY_REAL = `
       col = mix(col, cloud, solid);
       if (burn.w > 0.0) { float b = pow(max(dot(flatD, burn.xy), 0.0), burn.z) * burn.w; col += mix(vec3(1.0, 0.36, 0.09), vec3(0.62, 0.12, 0.035), smoothstep(0.0, 0.42, up)) * b * exp(-up * 2.4) * (0.45 + 0.9 * puff(q * 1.35 + 3.0)) * (1.0 - 0.45 * solid); }
       // Rain hangs from the front like smoke from a comb.
-      float shaft = storm * smoothstep(0.62, 0.98, fr) * smoothstep(0.24, 0.02, h) * smoothstep(0.42, 0.62, puff(vec2(atan(flatD.x * front.z - flatD.y * front.x, dot(flatD, front.xz)) * 5.0 + h * 1.6, 2.0 + time * 0.004))); col = mix(col, mix(cloudA, horizon, 0.30) * lum, shaft * 0.72);
+      float shaft = storm * smoothstep(0.62, 0.98, fr) * smoothstep(0.24, 0.02, h) * smoothstep(0.42, 0.62, puff(vec2(atan(flatD.x * front.z - flatD.y * front.x, dot(flatD, front.xz)) * 5.0 + h * 1.6, 2.0 + time * 0.004))); col = mix(col, mix(cloudA, horizon, 0.30) * lum, shaft * 0.72); open1 *= 1.0 - shaft * 0.72;
       if (flash.w > 0.25) { vec2 F = normalize(flash.xz); float side = atan(d.x * F.y - d.z * F.x, dot(d.xz, F)), s = floor(flash.y * 977.0), zig = (noise(vec2(h * 26.0, s)) - 0.5) * 0.10 + (noise(vec2(h * 95.0, s + 4.0)) - 0.5) * 0.028, w = 0.0011 + 0.0022 * smoothstep(0.0, 0.3, h); float line = smoothstep(w, 0.0, abs(side - zig)) * smoothstep(-0.01, 0.01, h) * smoothstep(0.30, 0.20, h), glowB = exp(-abs(side - zig) * 46.0) * smoothstep(0.34, 0.1, h) * step(0.0, h); col += vec3(0.80, 0.86, 1.0) * (line * 5.0 + glowB * 0.28) * smoothstep(0.25, 0.7, flash.w); }
     }
     if (h < 0.0) col = mix(col, hor * 0.62, smoothstep(0.0, -0.30, h));
+    #ifdef PANO
+    gl_FragColor = vec4(max(col, 0.0), open1); return; // alpha: how much of what is behind the clouds shines through
+    #endif
     gl_FragColor = vec4(max(col, 0.0), 1.0);
     #include <tonemapping_fragment>
     #include <encodings_fragment>
   }`;
+// The same sky, looked up in its panorama; here only what must be sharp or quick: the disc of the sun, stars, meteors, lightning, and the light the sun shafts are made of.
+const SKY_PANO = { w: 0, parts: 32, low: -0.16, sig: null, age: [] };
+const PANO_SHOW = `
+  uniform sampler2D tSky; uniform vec3 sunColor, sunDir; uniform float night, time, uMask, sunSize, starAmt, meteorAmt, moonlit, behind; uniform vec4 flash; varying vec3 vDir;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+  void main() {
+    vec3 d = normalize(vDir); float h = d.y, sd = max(dot(d, sunDir), 0.0), e = asin(clamp(h, -1.0, 1.0));
+    vec4 T = textureLod(tSky, vec2(atan(d.z, d.x) * 0.15915494, sqrt(clamp((e - LOW) / (1.5707963 - LOW), 0.0, 1.0))), 0.0);
+    float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (behind > 0.0 ? 1.0 - smoothstep(0.55, 0.8, night) : 1.0 - night);
+    if (uMask > 0.5) { float m = (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (0.2 + 0.8 * T.a) * smoothstep(-0.02, 0.03, h); gl_FragColor = vec4(sunColor * disc * 1.6 * T.a, 1.0 + m); return; }
+    vec3 col = T.rgb; float dark = max(night, moonlit);
+    if (behind > 0.0) { float wall = smoothstep(0.10, 0.95, -dot(d, vec3(0.96, 0.0, -0.24)) - 0.18 + 0.10 * h) * behind * (1.0 - night); dark = max(dark, wall * wall * 0.9); }
+    if (dark > 0.02 && h > 0.0 && T.a > 0.01) {
+      vec3 sp = d * 150.0, id = floor(sp), f = fract(sp) - 0.5; float s = hash3(id);
+      if (s > 0.955) { float tw = 0.75 + 0.25 * sin(time * (1.0 + s * 4.0) + s * 90.0), mag = fract(s * 531.0); mag *= mag; float st = smoothstep(0.30, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5)); col += mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.88, 0.74), fract(s * 77.0)) * st * tw * (0.25 + 3.4 * mag) * starAmt * dark * smoothstep(0.0, 0.16, h) * T.a; }
+    }
+    if (disc > 0.0) { if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h) * T.a); else col += sunColor * disc * 9.0 * T.a; }
+    if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
+      float fi = float(i), T1 = time * 0.09 + fi * 0.47, id2 = floor(T1) + fi * 17.0, go = fract(T1) * 7.0; if (go > 1.0) continue; vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0)), dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
+      vec3 hd = normalize(a0 + dv * go * 0.5), tl = normalize(a0 + dv * max(0.0, go - 0.25) * 0.5), seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0); col += vec3(0.85, 0.92, 1.0) * smoothstep(0.0022, 0.0, length(d - tl - seg * u)) * u * u * 3.5 * sin(go * 3.14159) * meteorAmt * dark * T.a; }
+    if (flash.w > 0.001) {
+      float a = max(dot(d, flash.xyz), 0.0); col += vec3(0.62, 0.72, 1.0) * flash.w * (pow(a, 26.0) * 0.9 + pow(a, 5.0) * 0.16) * (0.30 + min(1.0, 2.2 * dot(T.rgb, vec3(0.4)))) * (1.0 - T.a);
+      if (flash.w > 0.25 && h > -0.02) { vec2 F = normalize(flash.xz); float side = atan(d.x * F.y - d.z * F.x, dot(d.xz, F)), s = floor(flash.y * 977.0), zig = (noise(vec2(h * 26.0, s)) - 0.5) * 0.10 + (noise(vec2(h * 95.0, s + 4.0)) - 0.5) * 0.028, w = 0.0011 + 0.0022 * smoothstep(0.0, 0.3, h); float line = smoothstep(w, 0.0, abs(side - zig)) * smoothstep(-0.01, 0.01, h) * smoothstep(0.30, 0.20, h), glowB = exp(-abs(side - zig) * 46.0) * smoothstep(0.34, 0.1, h) * step(0.0, h); col += vec3(0.80, 0.86, 1.0) * (line * 5.0 + glowB * 0.28) * smoothstep(0.25, 0.7, flash.w); }
+    }
+    gl_FragColor = vec4(max(col, 0.0), 1.0);
+    #include <tonemapping_fragment>
+    #include <encodings_fragment>
+  }`;
+// From renderScene, before the world is drawn: one narrow strip of the panorama is painted afresh, the oldest of those in sight first. The way of doing it is Light's (js/light.js).
+function moodPano() {
+  if (!R.skyReal || !R.sky || G.flight || R.sky.material !== R.skyReal && R.sky.material !== SKY_PANO.show) return;
+  if (typeof LIGHT !== 'undefined' && LIGHT.on) { R.sky.material = R.skyReal; return; } // that level paints a panorama of its own
+  if (window.__skip) return; const P = SKY_PANO, r = R.renderer, U = R.skyUniforms, wide = GFX.quality === 'high' ? 4096 : 3072;
+  if (!P.rt) {
+    P.rt = new THREE.WebGLRenderTarget(wide, wide / 4, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    // A fine net whose corners carry their direction: across = all round, up = from a little below the horizon to straight up, with more room near the horizon.
+    const nx = 128, ny = 64, pos = [], dir = [], idx = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const a = i / nx * TAU, v = j / ny, e = P.low + (Math.PI / 2 - P.low) * v * v; pos.push(i / nx * 2 - 1, v * 2 - 1, 0); dir.push(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); if (i < nx && j < ny) { const k = j * (nx + 1) + i; idx.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('lookAt', new THREE.Float32BufferAttribute(dir, 3)); g.setIndex(idx);
+    P.net = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, defines: { PANO: '' }, vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: SKY_REAL, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); P.net.frustumCulled = false; P.scene = new THREE.Scene(); P.scene.add(P.net);
+    P.show = new THREE.ShaderMaterial({ uniforms: Object.assign({ tSky: { value: P.rt.texture } }, U), defines: { LOW: P.low.toFixed(3) }, vertexShader: SKY_SHADER.vertex, fragmentShader: PANO_SHOW, side: THREE.BackSide, depthWrite: false, fog: false });
+  }
+  if (P.w !== wide) { P.w = wide; P.h = wide / 4; P.rt.setSize(P.w, P.h); P.sig = null; }
+  const c = v => (v.r + v.g + v.b) / 3, now = [c(U.top.value) * 3, c(U.horizon.value), c(U.glowCol.value), c(U.cloudB.value), U.sunDir.value.x, U.sunDir.value.y, U.night.value, U.cover.value, U.storm.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value, U.burn.value.w, U.auroraAmt.value, U.gap.value, U.broken.value], all = !P.sig || P.world !== G.planet || now.some((v, i) => Math.abs(v - P.sig[i]) > 0.08);
+  let at = 0, n = P.parts; P.count = (P.count || 0) + 1;
+  if (all) { P.sig = now; P.world = G.planet; P.age.length = 0; for (let i = 0; i < n; i++) P.age.push(P.count); }
+  else { R.camera.getWorldDirection(tmpV); const steep = Math.abs(tmpV.y) > 0.75, l = Math.hypot(tmpV.x, tmpV.z) || 1; let best = -1; for (let i = 0; i < P.parts; i++) { const a = (i + 0.5) / P.parts * TAU, seen = steep || (Math.cos(a) * tmpV.x + Math.sin(a) * tmpV.z) / l > 0.45, w = (P.count - P.age[i]) * (seen ? 5 : 1); if (w > best) { best = w; at = i; } } n = 1; P.age[at] = P.count; if (P.count % P.parts === 0) P.sig = now; }
+  const auto = r.autoClear, sw = P.w / P.parts; r.autoClear = false; P.rt.scissorTest = true; P.rt.scissor.set(at * sw, 0, n * sw, P.h); r.setRenderTarget(P.rt); r.render(P.scene, POST.cam); r.autoClear = auto; R.sky.material = P.show;
+}
 function moodSky(L) { // which of the two skies hangs over this world
   if (!R.sky) return; const u = R.skyUniforms, v3 = c => ({ value: new THREE.Color(c) });
   if (!u.storm) Object.assign(u, { storm: { value: 0 }, broken: { value: 0 }, gap: { value: 0 }, flash: { value: MOOD.bolt }, burn: { value: new THREE.Vector4() }, glowCol: v3('#875'), cloudA: v3('#333'), cloudB: v3('#aaa'), front: { value: new THREE.Vector3(-0.6, 0, -0.8) } });
@@ -144,10 +206,11 @@ const MOOD_UNIFORMS = () => ({ air: { value: new THREE.Vector4() }, airCol: { va
 const MOOD_HEAD = `uniform vec4 air, tone; uniform vec3 airCol, airSun, airDir, airMove, shadeCol; uniform vec3 bright;`;
 // Mist. air: how thick, how quickly it ends with height, how torn it is, how far it is looked for. airMove: the wind, and the height of the ground.
 const MOOD_AIR = `
-        if (air.x > 0.0) {
-          float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0); float len = length(ray), L = min(z > 0.99995 ? 1e4 : far * len, air.w), sum = 0.0, j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); vec3 dir = ray / len;
-          for (int i = 0; i < 6; i++) { float k = (float(i) + j) / 6.0, t = L * k * k; vec3 p = eye + dir * t; vec2 w = p.xz + airMove.xy; float n = fxNoise(w * 0.055 + p.y * 0.07) * 0.62 + fxNoise(w * 0.17 - p.y * 0.12 + 5.0) * 0.38; sum += exp(-max(p.y - airMove.z, 0.0) * air.y) * mix(1.0, smoothstep(0.30, 0.72, n) * 2.1, air.z) * k * L * 0.3333; }
-          float a = 1.0 - exp(-sum * air.x), ph = pow(max(dot(dir, airDir), 0.0), 5.0); c = mix(c, airCol + airSun * ph, a);
+        if (air.x > 0.0) { // how much air lies on the way is worked out in one step; two looks into the noise, near and far, tear it into banks
+          float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0); float len = length(ray), L = min(z > 0.99995 ? 1e4 : far * len, air.w), H = max(eye.y - airMove.z, 0.0); vec3 dir = ray / len;
+          float down = dir.y < -1e-4 ? min(L, H / -dir.y) : L, k = dir.y * air.y, way = abs(k * down) < 1e-3 ? down : (1.0 - exp(-k * down)) / k, sum = exp(-H * air.y) * way + L - down;
+          vec2 w1 = (eye + dir * L * 0.24).xz + airMove.xy, w2 = (eye + dir * L * 0.66).xz + airMove.xy; sum *= mix(1.0, smoothstep(0.28, 0.74, fxNoise(w1 * 0.10 + 5.0)) * 0.85 + smoothstep(0.28, 0.74, fxNoise(w2 * 0.055)) * 1.2, air.z);
+          float a = 1.0 - exp(-sum * air.x), ph = max(dot(dir, airDir), 0.0); ph *= ph * ph * ph * ph; c = mix(c, airCol + airSun * ph, a);
         }`;
 // Film. tone: how deep the shadows go, how cold they are, how quiet the colours in the middle are.
 const MOOD_FILM = `
