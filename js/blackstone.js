@@ -45,7 +45,7 @@ function blackStone(kind = 'near', extra = {}) {
   const id = kind + JSON.stringify(extra); if (BLACK_MATS[id]) return BLACK_MATS[id]; const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.9 }, extra)), s = scan('plaster'), far = kind === 'far';
   m.onBeforeCompile = (sh, r) => { const lite = !!(r && r.shadowMap.type === THREE.BasicShadowMap);
     Object.assign(sh.uniforms, { scA: s.d, scAn: s.n, bsInk: BLACK_INK, bsLamp: BLACK_LAMP, bsMid: { value: new THREE.Vector2(CITADEL.tower[0] - CIT[0], CITADEL.tower[1] - CIT[2]) } });
-    sh.vertexShader = `varying vec3 vRest, vRestN; varying vec3 vBsAt; ${far ? 'attribute vec4 wall; varying vec4 vWall;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vRest = position; vRestN = normal; vBsAt = (modelMatrix * vec4(position, 1.0)).xyz; ${far ? 'vWall = wall;' : ''}`);
+    sh.vertexShader = `varying vec3 vRest, vRestN; varying vec3 vBsAt; ${far ? 'attribute vec4 wall; varying vec4 vWall;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vRest = position; vRestN = normal; ${far ? 'vWall = wall;' : ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n vec3 bsE = mvPosition.xyz - viewMatrix[3].xyz; vBsAt = bsE * mat3(viewMatrix); /* the place in the world, after js/world.js has lifted it onto its hill or tower */`);
     sh.fragmentShader = `${far ? 'varying vec4 vWall;' : ''} uniform vec2 bsMid;\n` + BLACK_GLSL + '\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', blackPaint(kind, lite)); };
   m.customProgramCacheKey = () => 'black-' + kind; return (BLACK_MATS[id] = m);
 }
