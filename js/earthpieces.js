@@ -60,7 +60,7 @@ function earthArcade(M, F, Y, x0, z0, dx, dz, l, q) { // one great bow over the 
 }
 // ---------- One mesh for each piece ----------
 function earthPieces(root) {
-  EPC.piece = [earthBascule, earthRoofTanks, earthFold, null, earthPagoda, earthSeaArch].map(f => { if (!f) return null; const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; root.add(o); return o; }); 
+  EPC.piece = [[earthBascule, 900, 60], [earthRoofTanks, 420, 0], [earthFireStairs, 70, 0], [earthFold, 120, 0], [earthPagoda, 900, 60], [earthSeaArch, 900, 60]].map(([f, far, mir]) => { const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; o.userData.reach = [far, mir]; root.add(o); return o; }); 
 }
 // The Fog: half a bridge that opens. Two towers with a walk between them.
 const EARTH_LEAF = { x: 645, z: 221, a: Math.atan2(7.4, 8.6), far: 29.4 }; // the leaf itself and what it hangs from: js/jumpbridge.js
@@ -74,6 +74,10 @@ function earthBascule(M) {
 function earthRoofTanks(M) {
   for (const h of EC.houses) { if (h.B.piece !== 2 || h.fl < 5) continue; const r = earthRnd(h.x, h.z), i = h.V.length >> 1, v = h.V[i], y = h.eave; if (r < 0.42) { const x = v.x + v.nx * 5.2, z = v.z + v.nz * 5.2, R0 = 1.7 + r, H = 3.4 + r * 2; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { earthBeam(M, [x + a * R0 * 0.75, y - 0.3, z + b * R0 * 0.75], [x + a * R0 * 0.62, y + 3.2, z + b * R0 * 0.62], 0.10, [54, 52, 50], EPK.rust); earthBeam(M, [x + a * R0 * 0.75, y + 0.1, z + b * R0 * 0.75], [x - b * R0 * 0.62, y + 3.1, z + a * R0 * 0.62], 0.05, [54, 52, 50], EPK.rust); }
       earthTurned(M, x, z, [[0.02, y + 3.18], [R0, y + 3.2], [R0 * 0.95, y + 3.2 + H]], 12, [104, 84, 62], EPK.wood); for (const f of [0.1, 0.36, 0.62, 0.9]) earthTurned(M, x, z, [[R0 * 1.03, y + 3.2 + H * f], [R0 * 1.03, y + 3.3 + H * f]], 12, [60, 56, 52], EPK.rust); earthTurned(M, x, z, [[R0 * 1.12, y + 3.15 + H], [0.03, y + 4.7 + H]], 12, [64, 60, 58], EPK.paint); }
+  }
+}
+function earthFireStairs(M) {
+  for (const h of EC.houses) { if (h.B.piece !== 2 || h.fl < 5) continue; const r = earthRnd(h.x, h.z);
     if (r > 0.45 && r < 0.82 && h.front === 'street') { let k = -1, L = 0; for (let j = 0; j + 1 < h.V.length; j++) { const l = Math.hypot(h.V[j + 1].x - h.V[j].x, h.V[j + 1].z - h.V[j].z); if (l > L) { L = l; k = j; } } if (L < 7) continue; const a = h.V[k], b = h.V[k + 1], dx = (b.x - a.x) / L, dz = (b.z - a.z) / L, o = a.nx * -dz + a.nz * dx > 0 ? -1 : 1, P = (u, yy, w) => [a.x + dx * (L / 2 + u) - dz * o * w, yy, a.z + dz * (L / 2 + u) + dx * o * w], G = [44, 46, 46], y1 = h.y0 + h.g0, n = Math.min(h.fl - 1, 9);
       for (let f = 0; f < n; f++) { const yy = y1 + f * h.fh + 0.5, s = f & 1 ? 1 : -1; earthBeam(M, P(-2.9, yy, 0.62), P(2.9, yy, 0.62), 0.03, G, EPK.rust, 0.58); for (const e of [0.55, 1.0]) earthBeam(M, P(-2.9, yy + e, 1.18), P(2.9, yy + e, 1.18), 0.025, G, EPK.paint); for (const u of [-2.9, -1.45, 0, 1.45, 2.9]) earthBeam(M, P(u, yy, 1.18), P(u, yy + 1, 1.18), 0.022, G, EPK.paint); for (const u of [-2.4, 2.4]) earthBeam(M, P(u, yy - 0.75, 0.03), P(u, yy, 1.1), 0.03, G, EPK.paint); if (f + 1 < n) for (const w of [0.42, 0.98]) earthBeam(M, P(-2.0 * s, yy, w), P(2.0 * s, yy + h.fh, w), 0.03, G, EPK.paint, 0.09); if (f + 1 < n) for (let i = 1; i < 11; i++) { const t = i / 11; earthBeam(M, P(mix(-2 * s, 2 * s, t), yy + h.fh * t, 0.42), P(mix(-2 * s, 2 * s, t), yy + h.fh * t, 0.98), 0.09, G, EPK.rust, 0.012); } }
       earthBeam(M, P(-2.3, y1 - 2.6, 1.0), P(-2.3, y1 + 0.5, 1.0), 0.03, G, EPK.paint); earthBeam(M, P(-1.9, y1 - 2.6, 1.0), P(-1.9, y1 + 0.5, 1.0), 0.03, G, EPK.paint); } }

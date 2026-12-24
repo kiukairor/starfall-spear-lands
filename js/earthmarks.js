@@ -71,4 +71,4 @@ function earthMarket(M) { // iron and glass over a low wall of brick, with a ban
   const roof = (hx, hz, y0, y1, in1) => { for (const s of [-1, 1]) { earthQuad(M, [x - s * hx, y0, z + s * hz], [x + s * hx, y0, z + s * hz], [x + s * (hx - in1), y1, z + s * (hz - in1)], [x - s * (hx - in1), y1, z + s * (hz - in1)], [0, 0], [20, 0], [20, 3], [0, 3], EM.slate, EK.roof); earthQuad(M, [x + s * hx, y0, z + s * hz], [x + s * hx, y0, z - s * hz], [x + s * (hx - in1), y1, z - s * (hz - in1)], [x + s * (hx - in1), y1, z + s * (hz - in1)], [0, 0], [10, 0], [10, 3], [0, 3], EM.slate, EK.roof); } };
   roof(hx + 1.2, hz + 1.2, y + 8, y + 12, 8.2); earthStage(M, x, z, 23, 9, y + 12, y + 15.4, 16, 6, D, [7, 2, 254, 0]); roof(24, 10, y + 15.4, y + 19, 9.6);
 }
-function earthMarks(M) { earthClockTower(M); earthHallOutside(M); earthCathedral(M); earthOldBridge(M); earthKiln(M); earthBarge(M, 694, 656, 1.93); earthMarket(M); }
+function earthMarks(M) { earthCathedral(M); earthOldBridge(M); earthKiln(M); earthBarge(M, 694, 656, 1.93); } // station and market: js/earthcity.js, earthSolids

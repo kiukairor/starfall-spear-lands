@@ -25,7 +25,7 @@ function earthThingList() {
   return L;
 }
 function earthThingBuild(M, q) {
-  const l = EARTH_SMALL.indexOf(q.name), T = ETG.T[l] || (ETG.T[l] = (() => { const g = earthForm('earth_things', l, EARTH_FK); if (!g) return null; R.disposables.pop(); const N = g.attributes.normal.array; return { p: g.attributes.position.array, n: N, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count }; })()); if (!T) return;
+  const l = EARTH_SMALL.indexOf(q.name), T = ETG.T[l] || (ETG.T[l] = (() => { const g = earthForm('earth_things', l, { ...EARTH_FK, plaster: [9, 1, 0, 0] }); if (!g) return null; R.disposables.pop(); const N = g.attributes.normal.array; return { p: g.attributes.position.array, n: N, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count }; })()); if (!T) return;
   const c = Math.cos(q.a), s = Math.sin(q.a), v0 = M.v; for (let i = 0; i < T.v; i++) { const x = T.p[i * 3] * q.sx, z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2]; M.p.push(q.x + c * x + s * z, q.y + T.p[i * 3 + 1], q.z - s * x + c * z); M.n.push(c * nx + s * nz, T.n[i * 3 + 1], c * nz - s * nx); M.u.push(0, 0); for (let d = 0; d < 4; d++) { M.c.push(T.c[i * 4 + d]); M.k.push(T.k[i * 4 + d]); } } for (const e of T.i) M.i.push(e + v0); M.v += T.v;
 }
 function earthThingStep(root) {
