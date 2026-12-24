@@ -69,7 +69,7 @@ function captainFace() { const t = questTarget(); if (t) captainStand(t.x, t.y, 
 
 // place: { step, planet?, set?(prog), film?() }. Without a film the step begins the way it does in the game.
 function captainGo(o) {
-  if (!captainKnown()) return; const run = ++CAP.run, normal = loadSaveFrom(SAVE_KEY); if (normal) { CAP.hero = normal.avatar; CAP.level = CAP.level || normal.difficulty; }
+  if (!captainKnown() || earthWaits(o.planet || captainPlanet(o.step), () => captainGo(o))) return; const run = ++CAP.run, normal = loadSaveFrom(SAVE_KEY); if (normal) { CAP.hero = normal.avatar; CAP.level = CAP.level || normal.difficulty; }
   if (captainOn()) CAP.level = G.prog.difficulty; closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen');
   const planet = o.planet || captainPlanet(o.step), g = captainProg(o.step, planet); if (o.set) o.set(g); CAP.quiet = true; startGame(g); CAP.quiet = false;
   if (!G.cine && !G.prologue) captainFace(); saveGame();
@@ -197,7 +197,7 @@ function initCaptain() {
   $('captain-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { CAP.tab = b.dataset.tab; captainDraw(); sfx('ui', 0.5); } };
   $('captain-safe').onclick = () => { CAP.set.safe = !CAP.set.safe; keep(); }; $('captain-sera').onclick = () => { CAP.set.sera = CAP.set.sera === 'home' ? 'lost' : 'home'; keep(); };
   $('captain-skip').onclick = () => { closeCaptain(); captainSkip(); };
-  $('captain-mine').onclick = () => { const s = loadSaveFrom(SAVE_KEY); if (!s) return; CAP.run++; closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen'); s.captain = 1; startGame(s); saveGame(); };
+  $('captain-mine').onclick = () => { const s = loadSaveFrom(SAVE_KEY); if (!s || earthWaits(s.planet, () => $('captain-mine').onclick())) return; CAP.run++; closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen'); s.captain = 1; startGame(s); saveGame(); };
   $('captain-back').onclick = () => { const leave = captainOn(); closeCaptain(); if (leave) { captainSettle(); quitToMenu(); } };
   $('captain-lock').onclick = () => { const leave = captainOn(); closeCaptain(); if (leave) { captainSettle(); quitToMenu(); } localStorage.removeItem(CAPTAIN_PASS); localStorage.removeItem(CAPTAIN_KEY); captainLabels(); };
   captainLabels();

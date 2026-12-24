@@ -137,7 +137,9 @@ function earthGeo(M, keep) {
 
 function earthFieldPicture() { // street edge, hole, water, and what the ground is made of
   if (EC.field) return EC.field; const P = earthPlan(), N = P.N, a = new Uint8Array(N * N * 4), b = new Uint8Array(N * N * 4);
-  for (let k = 0; k < N * N; k++) { const r = P.road[k], h = P.hole[k], q = P.kind[k], w = P.what[k]; a[k * 4] = clamp(r * 16 + 128, 0, 255); a[k * 4 + 1] = clamp(h * 16 + 64, 0, 255); a[k * 4 + 2] = w === 2 ? clamp(h * 16 + 64, 0, 255) : 255; a[k * 4 + 3] = P.over[k] < 0.2 ? 0 : 255; b[k * 4] = q === 1 ? 255 : 0; b[k * 4 + 1] = q === 2 ? 255 : 0; b[k * 4 + 2] = q === 3 ? 255 : 0; b[k * 4 + 3] = q > 3 ? 255 : 0; }
+  const ring = new Uint8Array(N * N); // an alley a little wider than two pavements would get a string of small closed kerbs: there the whole alley is paved
+  for (let k = 0; k < N * N; k++) if (!ring[k] && P.road[k] < -1.8) { const m = [k]; ring[k] = 1; for (let i = 0; i < m.length; i++) for (const d of [1, -1, N, -N]) { const r = m[i] + d; if (r >= 0 && r < N * N && !ring[r] && P.road[r] < -1.8) { ring[r] = 1; m.push(r); } } if (m.length < 170) for (const q of m) ring[q] = 2; }
+  for (let k = 0; k < N * N; k++) { const r = ring[k] === 2 ? -1.7 : P.road[k], h = P.hole[k], q = P.kind[k], w = P.what[k]; a[k * 4] = clamp(r * 16 + 128, 0, 255); a[k * 4 + 1] = clamp(h * 16 + 64, 0, 255); a[k * 4 + 2] = w === 2 ? clamp(h * 16 + 64, 0, 255) : 255; a[k * 4 + 3] = P.over[k] < 0.2 ? 0 : 255; b[k * 4] = q === 1 ? 255 : 0; b[k * 4 + 1] = q === 2 ? 255 : 0; b[k * 4 + 2] = q === 3 ? 255 : 0; b[k * 4 + 3] = q > 3 ? 255 : 0; }
   const T = d => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
   return (EC.field = { a: T(a), b: T(b) });
 }
