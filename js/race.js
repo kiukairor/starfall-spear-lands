@@ -25,7 +25,7 @@ function raceTrack(T, back) { // back: the same pieces the other way round
       k += (want * 1.12 - k) * 0.07; climb += (up * Math.PI / 180 - climb) * 0.05; yaw -= k * D; pitch = climb; w += ((o.w || T.half) - w) * 0.12; bk += ((o.bank ?? bank) - bk) * 0.08;
       const t = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), R0 = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)), b = clamp(k * 21, -1, 1) * bk;
       const U0 = v.crossVectors(R0, t).normalize().clone(); if (U0.y < 0) U0.negate();
-      P.push({ s, p: p.clone(), t, r: R0.clone().multiplyScalar(Math.cos(b)).addScaledVector(U0, -Math.sin(b)), u: U0.clone().multiplyScalar(Math.cos(b)).addScaledVector(R0, Math.sin(b)), k, w, gap: has('g'), rail: has('r'), dark: has('d'), z: o.z || 0, gl: has('g') ? s + (n - i) * D : 0 });
+      P.push({ s, p: p.clone(), t, r: R0.clone().multiplyScalar(Math.cos(b)).addScaledVector(U0, -Math.sin(b)), u: U0.clone().multiplyScalar(Math.cos(b)).addScaledVector(R0, Math.sin(b)), k, w, gap: has('g'), rail: has('r'), hold: has('e'), dark: has('d'), z: o.z || 0, gl: has('g') ? s + (n - i) * D : 0 });
       p.addScaledVector(t, D); s += D;
     }
   }
@@ -35,7 +35,7 @@ const newFrame = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), r: new
 function roadAt(K, s, out = PF) { // the frame at a distance s along the road
   const P = K.P, q = clamp(s / RACE.step, 0, P.length - 1.001), i = Math.floor(q), f = q - i, a = P[i], b = P[i + 1];
   for (const c of ['p', 't', 'r', 'u']) out[c].lerpVectors(a[c], b[c], f); if (s < 0) out.p.addScaledVector(a.t, s); if (s > K.len) out.p.addScaledVector(b.t, s - K.len); if (K.heave) out.p.y += K.heave(out.p.z);
-  out.k = a.k; out.w = a.w + (b.w - a.w) * f; out.gap = a.gap; out.rail = a.rail; out.dark = a.dark; out.gl = a.gl; return out;
+  out.k = a.k; out.w = a.w + (b.w - a.w) * f; out.gap = a.gap; out.rail = a.rail; out.hold = a.hold; out.dark = a.dark; out.gl = a.gl; return out;
 }
 const PM = new THREE.Matrix4(), PB = new THREE.Matrix4(), PV = new THREE.Vector3(), PC = new THREE.Vector3(), PLK = new THREE.Vector3();
 // How high a wedge has carried you: it is eleven metres long, and the road throws you from its top.
@@ -49,8 +49,9 @@ function thinLater(F, im) {
 }
 function thinOut(F) {
   if (!F.thin) return; const cam = F.camera.position, d = F.camera.getWorldDirection(PLK), jump = !F.thinAt || F.thinAt.distanceToSquared(cam) > 900 || F.thinTo.dot(d) < 0.86; F.thinN = ((F.thinN || 0) + 1) % 12; if (!F.thinAt) { F.thinAt = new THREE.Vector3(); F.thinTo = new THREE.Vector3(); } F.thinAt.copy(cam); if (jump || F.thinN === 0) F.thinTo.copy(d);
-  F.thin.forEach((T, k) => { if (!jump && k % 12 !== F.thinN || T.im.userData.own && !T.im.visible) return; const { im, n, all, P } = T, to = im.instanceMatrix.array; if (im.instanceColor && !T.col) T.col = im.instanceColor.array.slice(); let m = 0;
-    for (let i = 0; i < n; i++) { const x = P[i * 4] - cam.x, y = P[i * 4 + 1] - cam.y, z = P[i * 4 + 2] - cam.z, r = P[i * 4 + 3], q = Math.sqrt(x * x + y * y + z * z) - r; if (q > 170 + 150 * r || q > 45 && x * d.x + y * d.y + z * d.z < q * 0.25 - r) continue; if (m !== i || T.moved) { for (let a = i * 16, b = m * 16, e = b + 16; b < e; a++, b++) to[b] = all[a]; if (T.col) for (let c = im.instanceColor.array, j = 0; j < 3; j++) c[m * 3 + j] = T.col[i * 3 + j]; } m++; }
+  const L = F.hold <= 0 && F.kart ? PV.copy(F.kart.position).sub(cam) : null, LL = L ? L.lengthSq() : 1; // kinds marked edge are looked through in every picture: none may stand between the camera and you
+  F.thin.forEach((T, k) => { const edge = L && T.im.userData.edge; if (!jump && !edge && k % 12 !== F.thinN || T.im.userData.own && !T.im.visible) return; const { im, n, all, P } = T, to = im.instanceMatrix.array; if (im.instanceColor && !T.col) T.col = im.instanceColor.array.slice(); let m = 0;
+    for (let i = 0; i < n; i++) { const x = P[i * 4] - cam.x, y = P[i * 4 + 1] - cam.y, z = P[i * 4 + 2] - cam.z, r = P[i * 4 + 3], q = Math.sqrt(x * x + y * y + z * z) - r; if (q > 170 + 150 * r || q > 45 && x * d.x + y * d.y + z * d.z < q * 0.25 - r) continue; if (edge && q < 12) { const t = clamp((x * L.x + y * L.y + z * L.z) / LL, 0, 0.92), a = x - L.x * t, b = z - L.z * t; if (a * a + b * b < (r + 0.5) * (r + 0.5)) continue; } if (m !== i || T.moved) { for (let a = i * 16, b = m * 16, e = b + 16; b < e; a++, b++) to[b] = all[a]; if (T.col) for (let c = im.instanceColor.array, j = 0; j < 3; j++) c[m * 3 + j] = T.col[i * 3 + j]; } m++; }
     T.moved = true; im.count = m; if (!im.userData.own) im.visible = m > 0; if (m) { im.instanceMatrix.updateRange.count = m * 16; im.instanceMatrix.needsUpdate = true; if (T.col) im.instanceColor.needsUpdate = true; } });
 }
 // Things that stand along the road, one draw call for each kind. list: [sample, side -1|1, metres from the middle, turn, size, up]
@@ -141,10 +142,11 @@ function stepRace(F, dt) {
   if (c.air <= 0) { for (const q of K.ramps) if (!(q.done > F.t) && F.s > q.s - 1.2 && F.s < q.s + 2.2 && Math.abs(F.x - q.x) < q.w && F.fallT <= 0) { q.done = F.t + 1; c.vy = q.vy * clamp(v / 40, 0.6, 1.15); c.air = 1.5; F.up = 0; } if (f.gap && F.fallT <= 0) { if (v < RACE.low && !gentle && !F.shine) raceFall(F); else { c.vy = RACE.g / 2 * Math.max(0.3, (f.gl - F.s + 5) / Math.max(v, 14)); c.air = 0.001; F.gapped = 1; } } }
 
   // Edges: a rail holds you, no rail does not. Somebody else does.
-  const edge = f.w - 0.75, ax = Math.abs(F.x); F.scrape = Math.max(0, (F.scrape || 0) - dt);
+  // 'e' in the plan: a narrow piece whose edge holds you all the same, and the leap before it steers you onto it (not on the hardest level).
+  const edge = f.w - 0.75, hold = f.hold && challenge() !== CHALLENGE.breaker; if (hold && f.gap && F.fallT <= 0) { F.x += (clamp(F.x, -4.5, 4.5) - F.x) * Math.min(1, dt * 6); c.course *= Math.pow(0.25, dt); } const ax = Math.abs(F.x); F.scrape = Math.max(0, (F.scrape || 0) - dt);
   if (F.fallT <= 0) {
     if (T.soft && !f.rail) { if (ax > f.w + T.verge) { F.x = Math.sign(F.x) * (f.w + T.verge); if (Math.sin(c.course) * F.x > 0) c.course *= 0.2; } }
-    else if (f.rail || F.over || T.rails || gentle && !f.gap && ax > edge && ax < edge + 0.4 && !held('shift')) { if (ax > edge) { const side = Math.sign(F.x); if (!(F.touch > F.t) && v > 12) { c.speed *= 0.9; railSparks(F, f, side); } F.touch = F.t + 0.25; F.x = side * edge; if (c.course * side > 0) c.course = 0; if (c.heading * side > 0 && !c.slide) c.heading *= Math.pow(0.001, dt); if (F.pushX * side > 0) F.pushX = 0; F.scrape = 0.12; } }
+    else if (f.rail || hold && !f.gap || F.over || T.rails || gentle && !f.gap && ax > edge && ax < edge + 0.4 && !held('shift')) { if (ax > edge) { const side = Math.sign(F.x); if (!(F.touch > F.t) && v > 12) { c.speed *= 0.9; railSparks(F, f, side); } F.touch = F.t + 0.25; F.x = side * edge; if (c.course * side > 0) c.course = 0; if (c.heading * side > 0 && !c.slide) c.heading *= Math.pow(0.001, dt); if (F.pushX * side > 0) F.pushX = 0; F.scrape = 0.12; } }
     else if (c.air <= 0 && ax > f.w + 0.7) raceFall(F);
   } else {
     const q = F.fallT; F.fallT -= dt; if (F.fallT > 1.05) F.fy -= (2 - F.fallT) * 26 * dt;
@@ -160,7 +162,7 @@ function stepRace(F, dt) {
 
   // The others. They never get too far away: on Rattle their keys show why.
   if (T.keys && F.foes.length > 2 && run && !F.over) stepPack(F, dt, gentle); for (const r of F.foes) stepRival(F, r, dt, run, gentle);
-  const front = F.foes.filter(r => r.home || r.s > F.s).length; if (!F.over) F.place = 1 + front;
+  const front = F.foes.filter(r => r.home || r.s > F.s).length; if (!F.over) F.place = 1 + front; if (T.keys && F.foes.length > 2 && run && !F.over) stepLast(F, dt);
   if (!F.over && F.s >= K.fin) { F.over = F.run; F.overAt = F.t; F.ahead = front; scoreRace(F); if (T.finish) T.finish(F); } if (F.board) { stepBoard(F, dt); if (G.flight !== F) return; }
   if (F.over && !F.stay) { const q = clamp((F.s - K.fin - 6) / (T.out || 30), 0, 1); if (q > 0.55) cloudWhite(clamp((q - 0.55) / 0.35, 0, 1)); if (q > 0.92) { endRace(false); return; } }
   viewRace(F, dt, inp, f, was);
@@ -171,16 +173,27 @@ function scoreRace(F) { sfx(F.place === 1 ? 'quest' : 'ui'); if (F.place === 1 &
 const TOYPACK = { turn: 6.5, ahead: [20, 38, 54, 68, 80], behind: [-13, -27, -40, -52, -64], end: 330 };
 function stepPack(F, dt, gentle) {
   const P = F.pack || (F.pack = { q: F.foes.slice().sort((a, b) => b.base - a.base), t: 4, pace: 41, n: 0 }), K = F.K, last = F.s > K.fin - TOYPACK.end; P.pace += (clamp(F.spin > 0 ? P.pace : F.v, 24, 54) - P.pace) * Math.min(1, dt / 6);
-  if (last) { if (!P.last) { P.last = 1; for (const r of F.foes) r.pace = r.base * (gentle ? 0.96 : 0.985); } return; }
+  if (last) { if (!P.last) { P.last = 1; const weak = challenge() === CHALLENGE.breaker ? 0 : clamp((40 - P.pace) / 3, 0, 1); for (const r of F.foes) r.pace = r.base * ((gentle ? 0.96 : 0.985) - 0.075 * weak); } return; }
   P.t -= dt; if (P.t <= 0) { P.t = TOYPACK.turn * rand(0.85, 1.2); P.n++; const k = P.pace, most = k > 45 ? [2, 2] : k > 39.5 ? [1, 2] : [2, 3]; P.front = most[P.n % 2]; // the leader's key runs down, the next one is wound
     P.q.push(P.q.shift()); }
   const n = P.front ?? Math.min(2, F.foes.length); P.q.forEach((r, i) => { r.aim = i < n ? TOYPACK.ahead[n - 1 - i] : TOYPACK.behind[i - n]; const d = r.aim - (r.s - F.s); r.pace = clamp(P.pace * (1 + clamp(d / (d > 0 ? 70 : 95), -0.17, i < n ? 0.27 : 0.12)), 26, i < n ? 56 : 49); });
+}
+// One against one: with a slow driver the rival shows off instead of driving away. He lets you come, drops behind, and passes you again. On the last stretch he only drives.
+function duelPace(F, r, dt, gap) {
+  r.avg = (r.avg ?? 41) + (clamp(F.v, 22, 54) - (r.avg ?? 41)) * Math.min(1, dt / 6); const weak = challenge() === CHALLENGE.breaker ? 0 : clamp((40.5 - r.avg) / 2.5, 0, 1); if (weak <= 0) { r.pace = 0; return; }
+  if (F.s > F.K.fin - 260) { r.pace = r.base * (1 - 0.06 * weak); return; }
+  const aim = 7 + 13 * Math.sin(F.t * 0.42 + 1), d = aim + gap, free = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, 0.21); r.pace = mix(r.base * free, clamp(r.avg * (1 + clamp(d / 42, -0.58, 0.22)), 14, 50), weak);
+}
+// Last for eight seconds: the key of the toy in front of you runs down. It stands for a moment, then it is wound again.
+function stepLast(F, dt) {
+  const n = F.foes.length; F.lastT = F.place > n && F.fallT <= 0 ? (F.lastT || 0) + dt : 0; F.lastWait = Math.max(0, (F.lastWait || 0) - dt); if (F.lastT < 8 || F.lastWait > 0 || F.s > F.K.fin - 80 || challenge() === CHALLENGE.breaker) return;
+  let q = null; for (const r of F.foes) if (r.s > F.s + 4 && !(r.down > 0) && !r.home && !r.off && (!q || r.s < q.s)) q = r; if (q) { q.down = 1.5; F.lastWait = 12; F.lastN = (F.lastN || 0) + 1; }
 }
 function stepRival(F, r, dt, run, gentle) {
   const K = F.K, T = F.T, g = roadAt(K, r.s, PQ), gap = F.s - r.s; if (r.think) r.think(F, r, dt, gap, run);
   // How well its spring is wound follows from where you are. Nothing is hidden: the key in its back shows it (js/toys.js).
   let k = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, gentle ? 0.10 : 0.21); if (T.keys && run && !F.over) { r.lead = gap < -150 ? r.lead + dt : 0; if (r.lead > 10) { r.lead = 0; r.down = 2; F.rundown = (F.rundown || 0) + 1; if (T.down) T.down(F, r); } } r.down = Math.max(0, r.down - dt); r.spin = Math.max(0, r.spin - dt); r.wet = Math.max(0, (r.wet || 0) - dt);
-  if (r.pace && !F.over) k = r.pace / r.base; if (F.easy >= 2 && T.keys) k *= 0.96; if (r.wet > 0) k *= 0.6; if (r.stall > 0) { r.stall -= dt; k *= 0.35; } const w = !run || r.down > 0 || F.still ? 0 : r.park ? clamp((r.park - r.s) * 1.3, 0, r.base) : r.spin > 0 ? 9 : r.base * k * (1 + 0.04 * Math.sin(F.t * 0.7 + r.ph)) * (r.wide && Math.abs(g.k) > 0.004 ? 0.94 : 1); r.wind = r.down > 0 ? 0 : k;
+  if (!T.keys && !T.items && F.foes.length === 1 && run && !F.over) duelPace(F, r, dt, gap); if (r.pace && !F.over) k = r.pace / r.base; if (F.easy >= 2 && T.keys) k *= 0.96; if (r.wet > 0) k *= 0.6; if (r.stall > 0) { r.stall -= dt; k *= 0.35; } const w = !run || r.down > 0 || F.still ? 0 : r.park ? clamp((r.park - r.s) * 1.3, 0, r.base) : r.spin > 0 ? 9 : r.base * k * (1 + 0.04 * Math.sin(F.t * 0.7 + r.ph)) * (r.wide && Math.abs(g.k) > 0.004 ? 0.94 : 1); r.wind = r.down > 0 ? 0 : k;
   if (r.park) { const left = r.park - r.s; r.v = left < 0.3 || F.still ? 0 : Math.min(Math.max(r.v, 2.5), Math.sqrt(2 * 30 * left)); } // rolls to its place and stands
   else if (!r.fly) r.v += (w - r.v) * Math.min(1, dt * (r.spin > 0 || r.down > 0 ? 4 : r.pull || 1.1)); if (!r.off) r.s += r.v * dt; r.roll += r.v * dt;
   const best = clamp(g.k * 700, -1, 1) * g.w * (r.wide ? -0.5 : 0.4); r.lane = clamp(r.lane + Math.sin(F.t * (r.weave ? 1.3 : 0.5) + r.ph) * dt * (r.weave ? 5 : 1.6) + (best - r.lane) * Math.min(1, dt * Math.abs(g.k) * 60), -g.w * 0.74, g.w * 0.74); if (T.keys && !r.parkX) { const near = r.s - F.s, side = Math.sign(r.x - F.x) || 1; if (Math.abs(near) < 17 && Math.abs(r.lane - F.x) < 2.9) r.lane = clamp(F.x + side * 3.2, -g.w * 0.8, g.w * 0.8); } if (r.parkX !== undefined) r.lane = r.parkX; if (r.dodge) r.lane = clamp(r.dodge, -g.w * 0.8, g.w * 0.8); if (!r.off) r.x += (r.lane - r.x) * Math.min(1, dt * 1.4); hop(r, g, dt);
@@ -217,6 +230,7 @@ function viewRace(F, dt, inp, f0, was) {
   PC.copy(b.p).addScaledVector(b.r, cx + intro * 9).addScaledVector(F.cu, up + F.cy * 0.75 + dip + Math.min(0, F.fy) * 0.12); PLK.copy(g.p).addScaledVector(g.r, F.cx * 0.62 + F.cs * 2 + c.st * 0.8).addScaledVector(F.cu, 1.1 + F.cy * 0.8 + dip * 0.6);
   F.shake = Math.max(0, F.shake - dt * 1.1); if (F.shake > 0) { const q = F.shake * F.shake * 2.4; PC.x += wobble(F.t, 1) * q; PC.y += wobble(F.t, 5) * q; }
   if (T.look) T.look(F, dt, PC, PLK); cam.position.copy(PC); cam.up.copy(F.cu).lerp(PV.set(0, 1, 0), 0.35).normalize(); cam.lookAt(PLK); const roll = -(F.cs * 0.03 + c.st * 0.012) * Math.min(1, u); F.cr = (F.cr || 0) + (roll - (F.cr || 0)) * Math.min(1, dt * 5); cam.rotateZ(F.cr); const fov = 62 + F.v * 0.18 + F.zoom * 12 + (C.fov || 0); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
+  if (F.hold <= 0 && !F.over) { const near = cam.position.distanceTo(F.kart.position); for (const r of F.foes) if (r.m.visible) { r.lens = cam.position.distanceTo(r.m.position) < near * (r.lens ? 0.78 : 0.7); if (r.lens) r.m.visible = false; } } // whoever comes up from behind does not cover you
   thinOut(F); if (F.sky) F.sky.position.copy(cam.position); if (T.view) T.view(F, dt, f);
   if (F.sun.castShadow) { F.sun.target.position.copy(f.p).addScaledVector(f.t, 9); F.sun.position.copy(F.sun.target.position).addScaledVector(F.sunAt, 80); F.sun.target.updateMatrixWorld(); GFX.shadowDue = true; }
   raceDust(F, dt, f, u); raceAir(F, dt, f); viewFriends(F, dt);
