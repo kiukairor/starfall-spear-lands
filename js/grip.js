@@ -162,13 +162,14 @@ function spearMix(p, speed, dt) {
 
 // A gun: barrel level and straight ahead, right hand on the handle, left hand under the barrel or round the right one.
 const gFwd = new THREE.Vector3(), gUp = new THREE.Vector3();
-function holdGun(model, long, fore, recoil) {
+function holdGun(model, long, fore, recoil, low) { // low: held across the body, muzzle down
   const u = model.userData, sc = u.scale || 1;
   model.updateMatrixWorld(true);
   const sy = model.worldToLocal(gripBones(u, 'R').arm.getWorldPosition(gA)).y;
   gFwd.set(0, recoil * 0.12, 1).transformDirection(model.matrixWorld);
   gUp.set(0, 1, -recoil * 0.12).transformDirection(model.matrixWorld);
   gP.set((long ? -0.13 : -0.06) * sc, sy - 0.1 * sc, ((long ? 0.27 : 0.46) - recoil * 0.07) * sc);
+  if (low) { gFwd.set(0.5, -0.5, 0.7).normalize(); gUp.set(0, 1, 0).addScaledVector(gFwd, -gFwd.y).normalize(); gFwd.transformDirection(model.matrixWorld); gUp.transformDirection(model.matrixWorld); gP.set(-0.2 * sc, sy - 0.46 * sc, 0.22 * sc); }
   model.localToWorld(gP);
   gTip.copy(gP);
   holdShaft(u, 'R', gP, gUp, 1, gFwd);
@@ -213,7 +214,7 @@ function holdEnemyWeapon(model, busy) {
   const u = model.userData;
   if (!u.held || !u.held.visible) return;
   closeFist(u, 'R');
-  if (u.gunHeld) { holdGun(model, true, 0.28, busy ? 0.6 : 0); return; }
+  if (u.gunHeld) { holdGun(model, true, 0.28, busy ? 0.6 : 0, u.low && !busy); return; }
   if (!u.longHeld || busy) return;
   model.updateMatrixWorld(true);
   const h = model.worldToLocal(u.hands[0].getWorldPosition(gB)), sc = u.scale || 1;

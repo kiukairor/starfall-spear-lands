@@ -753,7 +753,7 @@ function syncEntities() {
       if (R.dt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
     }
     poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
-    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
+    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { rest: e.rests, hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else if (v.userData.kind === 'sculpt') {
       v.userData.aim = e.type.ranged ? clamp((0.75 - e.shootT) / 0.5, 0, 1) : 0;
       animateSculpt(v, Math.max(0, e.atkAnim / 0.25), t);
