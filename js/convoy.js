@@ -239,7 +239,7 @@ function layRoad(root) {
     const [n0, s0, s1, z0, z1, solid] = ROAD_THINGS[kind], def = DECOR_DEFS[kind]; if (!def) continue; const all = def.slim || def.parts;
     for (const parts of kind === 'rock' ? all.map(q => [q]) : [all]) { const list = [], n = Math.round(n0 / (kind === 'rock' ? all.length : 1)); // a boulder is one scan, not all of them inside each other
     for (let i = 0; i < n; i++) list.push({ kind, x: mix(ROAD.from, ROAD.to, (i + rnd()) / n), z: 0, s: 1, a: 0, solid, fresh: true });
-    const ims = parts.map(q => { const M = kind === 'rock' && q.material.color ? Object.assign(q.material.clone(), { color: new THREE.Color('#d99a6a') }) : q.material, im = new THREE.InstancedMesh(q.geometry, M, n); if (q.inst) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); } im.frustumCulled = false; im.castShadow = kind !== 'pebbles' && kind !== 'tuft' && !q.material.isMeshBasicMaterial; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; });
+    const ims = parts.map(q => { const M = kind === 'rock' && q.material.color ? Object.assign(q.material.clone(), { color: new THREE.Color('#d99a6a') }) : q.material, im = new THREE.InstancedMesh(q.geometry, M, n); if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); if (q.inst) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); } im.frustumCulled = false; im.castShadow = q.geometry.boundingSphere.radius > 0.32 && kind !== 'pebbles' && kind !== 'tuft' && !q.material.isMeshBasicMaterial; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; });
     D.kinds.push({ kind, list, ims, z0, z1, s0, s1 }); if (solid) D.rocks = D.rocks.concat(list); }
   }
   const dunes = Array.from({ length: 7 }, (_, i) => ({ kind: 'dune', x: ROAD.from + (i + 0.5) * 40, z: 0, s: 1, a: 0, solid: 0, fresh: true })), dm = new THREE.InstancedMesh(track(duneShape()), scanMaterial('#dcb06c', 'stone', 5, { roughness: 1 }), 7); dm.frustumCulled = false; dm.receiveShadow = true; dm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(dm); D.kinds.push({ kind: 'dune', list: dunes, ims: [dm], z0: 24, z1: 46, s0: 0.9, s1: 1.15 }); D.dunes = dunes;
@@ -288,7 +288,7 @@ function roadDust(root) {
 // ---------- Building it, and every frame ----------
 
 function buildConvoy() {
-  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); loadKeshModels(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad(); thinShadows(root);
+  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); loadKeshModels(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad(); thinShadows(root, 0.5);
 }
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {

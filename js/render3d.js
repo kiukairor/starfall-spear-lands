@@ -698,7 +698,7 @@ function syncHeroExtras(p) {
   }
   // ARIA floats beside the hero once found.
   if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
-    if (!R.aria) { R.aria = makeAria(); R.scene.add(R.aria); }
+    if (!R.aria) { R.aria = thinShadows(makeAria()); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
