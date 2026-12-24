@@ -32,7 +32,8 @@ function makeRoadTent(g) {
 function layLongRoad() { // called at the end of buildConvoy
   const k = keshLog(), stand = !!k.stop || stepIs('k_sky'); Object.assign(LR, { world: R.world, t: 0, hatch: null, stage: '', drop: null, wasKart: false, pots: [], wreck: null, skid: null, chains: [], hooks: [], truck: null, bossT: 0, swerve: null, wyrm: null, temple: null, wave: 0, fell: false, less: 0, bow: 0, visit: 60, cam: null, sky: 0, dark: 0, lost: 0, waveOn: false });
   k.stop = stand; CV.want = stand ? 0 : cruise(); G.roll.v = CV.want; CV.sails = stand ? 0 : 1; CV.night = stand ? 1 : 0; CV.cam = null; CV.hold = false; SMOKE.on = false; SMOKE.tip = 0; RAID.mode = 'off'; RAID.plan = null;
-  LR.arms = ARMS.map(([x, s]) => { const v = roadBuggy(false); CV.root.add(v); return { x, s, v, back: 0 }; }); buildHatch(); layNight();
+  { const o = roadBuggy(false); o.userData = {}; LR.still = packTown(o); } LR.arms = ARMS.map(([x, s]) => { const v = LR.still.clone(); CV.root.add(v); // the four on their arms are one shape each; the one you drive has moving parts
+    return { x, s, v, back: 0 }; }); buildHatch(); layNight();
   const p = G.player; placeShip(); if (stand) standHero(); else { const w = roadWake(); onDeckAt(w.x / PX, w.y / PX); p.angle = Math.PI; }
   if (!stand && stepIs('k_drop')) enterHatch(); LR.fresh = true;
 }
