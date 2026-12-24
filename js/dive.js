@@ -151,13 +151,33 @@ function stepDive(dt) {
   const p = G.player; if (!p || !G.planet) return; DV.t += dt; if (DV.ride && (G.kart || p.hp <= 0)) letGoFish();
   if (DV.later && (DV.later.t -= dt) <= 0) { const q = DV.later; DV.later = null; q.run(); }
   if (DV.wrench > 0 && (DV.wrench -= dt) <= 0 && typeof stepIs === 'function' && stepIs('h_wrench')) completeStep();
-  if (G.kart) { p.dive = 0; return; } const h = p.depth > 0.4 ? lakeHere() : null; if (!h || !h.deep) return;
+  stepShore(dt); if (G.kart) { p.dive = 0; return; } const h = p.depth > 0.4 ? lakeHere() : null; if (!h || !h.deep) return;
   if (h.name === 'mirror' && !G.prog.found.lk_seen && p.depth > 1) { G.prog.found.lk_seen = 1; banner('Mirror Lake', 'Seven metres deep. Something is glinting down there.'); }
   const free = !G.nearPlace && !DV.ride && !G.dialogue, b = swimSink(p) - 1; // how deep the hero hangs
   let best = null, bd = 1.9; for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.6)); if (d < bd) { bd = d; best = f; } }
   if (best && free) G.nearPlace = { kind: 'odd', text: best.pearl ? 'take the glowing pearl' : best.say, use: () => takeFind(best, h) };
   const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 2.5) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
 }
+// The friends stay dry. The small one runs along the bank beside you, and when you are gone for long it climbs on the first
+// thing that floats and drifts about on it. The dragon sits down by the water and blows on it until it steams.
+function stepShore(dt) {
+  const p = G.player, h = p.depth >= SWIM_DEPTH && !G.kart ? lakeHere() : null, on = h && h.deep; if (!on) { if (BD.mode === 'lake') { BD.mode = 'follow'; BD.z = 0; } if (DG.mode === 'lake') { DG.y = 0; dragonTo('follow'); } DV.shoreT = 0; DV.pad = null; return; }
+  const pa = Math.atan2(p.y - h.y, p.x - h.x), edge = a => { const r = h.r * (h.wob ? lakeEdge(h, a) : 1); return [h.x + Math.cos(a) * (r + 26), h.y + Math.sin(a) * (r + 26)]; }; DV.shoreT = (DV.shoreT || 0) + dt;
+  if (BD.mode === 'follow' && buddyHere()) { BD.mode = 'lake'; DV.ba = Math.atan2(BD.y - h.y, BD.x - h.x); DV.pad = null; }
+  if (BD.mode === 'lake') {
+    if (!DV.pad && p.dive > 0.35 && DV.shoreT > 9 && h.size > 1.6) { const a = DV.ba, q = lakeAt(h, a, 0.7); DV.pad = { x: q.x, y: q.y, a, t: 0 }; } // enough waiting: aboard
+    let x, y; if (DV.pad) { const q = DV.pad; q.t += dt; const k = clamp(q.t / 0.5, 0, 1), dr = Math.min(1, q.t / 14); x = q.x + (h.x + Math.cos(q.a + q.t * 0.12) * h.r * 0.5 - q.x) * dr; y = q.y + (h.y + Math.sin(q.a + q.t * 0.12) * h.r * 0.5 - q.y) * dr; if (q.t < 0.5) { x = BD.x + (x - BD.x) * k; y = BD.y + (y - BD.y) * k; } BD.z = Math.sin(k * Math.PI) * 0.5 + 0.03 + 0.03 * Math.sin(DV.t * 2.1); if (k >= 1 && !q.in) { q.in = true; sfx('splash', 0.4); R.rings.push({ x, y, r: 6, max: 60, life: 0.9, color: '#dff4ff' }); } BD.speed = 0; BD.a = lerpAngle(BD.a, Math.atan2(p.x - x, p.y - y), Math.min(1, dt * 2)); if (BD.clip !== 'idle') buddyClip('idle'); }
+    else { const d = Math.atan2(Math.sin(pa - DV.ba), Math.cos(pa - DV.ba)), v = clamp(d * 3, -1, 1) * Math.min(1, 210 / h.r) * dt * 1.0; DV.ba += v; [x, y] = edge(DV.ba); const go = Math.abs(v) > 0.0025; BD.speed = go ? 170 : 0; BD.a = lerpAngle(BD.a, go ? Math.atan2(-Math.sin(DV.ba) * Math.sign(v), Math.cos(DV.ba) * Math.sign(v)) : Math.atan2(p.x - x, p.y - y), Math.min(1, dt * 8)); buddyClip(go ? 'run' : 'idle'); BD.z = 0; if (Math.random() < dt * 0.12) mrrp(0.6, 1.2); const k = Math.min(1, dt * 6); x = BD.x + (x - BD.x) * k; y = BD.y + (y - BD.y) * k; }
+    BD.x = x; BD.y = y;
+  }
+  if (DG.mode === 'follow' && dragonHere()) { DG.mode = 'lake'; DV.da = Math.atan2(DG.z * PX - h.y, DG.x * PX - h.x); DV.puffT = 4; }
+  if (DG.mode === 'lake') {
+    const [x, y] = edge(DV.da), tx = x / PX + Math.cos(DV.da) * DG.k * 0.5, tz = y / PX + Math.sin(DV.da) * DG.k * 0.5, d = Math.hypot(tx - DG.x, tz - DG.z), k = Math.min(1, dt * 2.5); DG.x += (tx - DG.x) * k; DG.z += (tz - DG.z) * k; DG.y = d > 0.6 ? Math.abs(Math.sin(DV.t * 6)) * 0.3 : DG.y * (1 - k); DG.pitch = DG.roll = 0; DG.a = lerpAngle(DG.a, Math.atan2(h.x / PX - DG.x, h.y / PX - DG.z), Math.min(1, dt * 4));
+    if ((DV.puffT -= dt) < 0) { DV.puffT = rand(6, 10); DV.steam = 2.4; dragonClip('act', true); if (dvSound()) hiss(1.6, 0.14, 'highpass', 2600, 5200, 0.7, 0, 0.6); } else if (DG.clip !== 'act' || DG.clipT > 2.4) dragonClip('sit');
+    if (DV.steam > 0) { DV.steam -= dt; if (Math.random() < dt * 24) puff(DG.x * PX - Math.cos(DV.da) * rand(40, 110) + rand(-26, 26), DG.z * PX - Math.sin(DV.da) * rand(40, 110) + rand(-26, 26), '#f4fbff', rand(0.1, 0.7)); }
+  }
+}
+
 if (typeof OWN_STEPS === 'object') OWN_STEPS.h_wrench = {
   at() { const z = ZONE_BY_ID.overgrown_ruins, h = G.zones.find(q => q.id === z.id).hazards.find(q => q.name === 'pond'); return h ? { x: h.x, y: h.y, label: 'The old pond' } : null; },
   hint() { const p = G.player; return p.depth >= SWIM_DEPTH ? 'Hold Space to dive. Look for something shiny.' : 'Swim to the middle of the pond.'; },
