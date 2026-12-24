@@ -51,7 +51,7 @@ function insideRain(F, o) {
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `uniform float T; uniform vec3 at, box; uniform vec4 v; uniform vec4 L[4]; uniform vec3 K[4]; attribute vec2 corner; varying vec4 vC; varying vec2 vQ;
     void main() { vec3 s = position; float sp = v.x * (0.8 + 0.4 * fract(s.x * 91.7)); vec3 p = s * box; p.y -= sp * T; p = mod(p - at + box * 0.5, box) - box * 0.5 + at; vec3 e = p - cameraPosition; float d = length(e); vec3 side = normalize(vec3(-e.z, 0.0001, e.x)); p += side * (corner.x - 0.5) * v.z * (1.0 + d * 0.12) + vec3(0.03, 1.0, 0.02) * (corner.y - 0.5) * v.y;
       vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec3 q = L[i].xyz - p; float r = max(L[i].w, 0.001); float f = clamp(1.0 - dot(q, q) / (r * r), 0.0, 1.0); c += K[i] * f * f / (1.0 + dot(q, q) * 0.35); }
-      vC = vec4(c, smoothstep(0.35, 1.2, d) * smoothstep(box.x * 0.55, box.x * 0.3, d)); vQ = corner; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+      vC = vec4(c, smoothstep(0.9, 2.6, d) * smoothstep(box.x * 0.55, box.x * 0.3, d)); vQ = corner; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform vec3 col; uniform vec4 v; varying vec4 vC; varying vec2 vQ; void main() { float a = (1.0 - abs(vQ.x * 2.0 - 1.0)) * sin(vQ.y * 3.1416) * vC.a; gl_FragColor = vec4((col * v.w + vC.rgb * 0.55) * a, 1.0); }` });
   m.userData.once = true; const r = new THREE.Mesh(g, m); r.frustumCulled = false; r.renderOrder = 9; F.rains = F.rains || []; F.rains.push({ r, U, L, K, o, lamps: null }); (o.into || F.scene).add(r); return r;
 }
