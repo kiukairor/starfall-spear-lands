@@ -66,9 +66,9 @@ const HALL_GLSL = `
     if (inside > 0.5 && deep < 0.5 && wp.x < 120.0 && side < 8.0) { // the moon through the roof: two pale carpets along the nave, cut by the iron ribs
       vec2 q = wp.xz + wp.y * vec2(0.30, 0.42); float bay = abs(fract(q.x / 8.0) - 0.5), strip = abs(abs(q.y - 32.0) - 2.7); float m = smoothstep(0.47, 0.44, bay) * smoothstep(1.75, 1.35, strip) * (1.0 - 0.35 * smoothstep(0.44, 0.48, abs(fract(q.x) - 0.5))) * (1.0 - 0.45 * smoothstep(0.42, 0.47, abs(fract(q.y / 1.35) - 0.5))) * (0.62 + 0.38 * sin(q.x * 0.21 + uHallR.w * 0.05 + 1.3 * sin(q.y * 0.6)));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.24, 0.39, 0.66) * 5.0 * m * (0.12 + 0.88 * (1.0 - uHallP[0].x)) * (0.25 + 0.75 * max(n.y, 0.0)) * (1.0 - aisle); }
-    if (inside > 0.5 && uHallR.z > 0.01) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.03, 0.66, 0.42) * uHallR.z * (1.0 + 0.9 * min(1.0, uHallR.z)) * (0.35 + 0.65 * max(n.y, 0.0)) * (1.0 - 0.6 * aisle) * (1.0 - deep) * (0.55 + 0.45 * sin((wp.x + uHallR.w * 3.4) * 0.27 + 1.3 * sin(wp.z * 0.19 + wp.x * 0.08))); // the aurora through the roof: it runs over the floor and the faces
+    if (inside > 0.5 && uHallR.z > 0.01) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.03, 0.66, 0.42) * uHallR.z * (1.0 - 0.9 * smoothstep(118.5, 121.0, wp.x)) * /* the porch has a roof of stone */ (1.0 + 0.9 * min(1.0, uHallR.z)) * (0.35 + 0.65 * max(n.y, 0.0)) * (1.0 - 0.6 * aisle) * (1.0 - deep) * (0.55 + 0.45 * sin((wp.x + uHallR.w * 3.4) * 0.27 + 1.3 * sin(wp.z * 0.19 + wp.x * 0.08))); // the aurora through the roof: it runs over the floor and the faces
     if (deep > 0.5) { // two old lamps on the stair; a pale round of daylight falls through the glass in the floor above
-      hallLamp(vec3(92.78, -0.9, 41.4), 26.0, 9.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -4.3, 37.6), 26.0, 9.0, geometry, material, reflectedLight);
+      hallLamp(vec3(92.78, -0.9, 41.4), 26.0, 9.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -3.25, 38.5), 26.0, 9.0, geometry, material, reflectedLight);
       float r = length(wp.xz - vec2(88.0, 32.0)); reflectedLight.directDiffuse += material.diffuseColor * vec3(0.30, 0.55, 0.78) * ((0.7 + 4.6 * smoothstep(2.9, 1.2, r)) * max(n.y, 0.0) + 0.95 + 0.7 * smoothstep(-6.5, -2.0, wp.y) * max(-n.y, 0.0)) * (0.35 + 0.65 * max(uHallP[0].x, 0.25)); }
     else if (inside > 0.5 && wp.x < 120.2) {
       for (int s = 0; s < 2; s++) { vec3 to = vec3(0.0, 4.7 - wp.y, 27.25 + 9.5 * float(s) - wp.z); float d = length(to); reflectedLight.directDiffuse += material.diffuseColor * HALL_GOLD * RECIPROCAL_PI * (3.4 / (3.5 + d)) * (0.3 + 0.7 * max(dot(n, to / d), 0.0)) * (1.0 - 0.6 * aisle) * hallLevel(vec3(clamp(wp.x, 64.5, 119.5), 4.7, 32.0)); } // all the lamps further off, as two long lines of light
@@ -90,7 +90,11 @@ const HALL_GLSL = `
       for (int k = 0; k < 2; k++) { float row = 26.0 + 12.0 * float(k), t = (row - l.z) / (abs(b.y) < 0.01 ? 0.01 : b.y); if (t > 0.02 && t < 0.98) { float x = l.x + b.x * t, px = clamp(floor((x - 64.0) / 8.0 + 0.5), 0.0, 7.0) * 8.0 + 64.0; dark = max(dark, smoothstep(0.74, 0.56, abs(x - px) * abs(b.y) / length(b))); } } 
       #endif
       pool *= 1.0 - dark; way *= 1.0 - dark; // a pillar throws its shadow, and one can stand in it
-      float p = pool * 3.4 + way * 3.0 + near; if (p > 0.003) hallShine(normalize(to) + vec3(0.0, 0.55, 0.0), c * p, geometry, material, reflectedLight);
+      float p = pool * 3.4 + way * 3.0 + near;
+      #ifdef LITE
+      p = pool * 16.0 + way * 5.0 + near; // LIGHT has no bloom: the edge one must not step over has to be seen there too
+      #endif
+      if (p > 0.003) hallShine(normalize(to) + vec3(0.0, 0.55, 0.0), c * p, geometry, material, reflectedLight);
     }
     for (int i = 0; i < 2; i++) { vec3 to = uHallG[i].xyz - wp; float d2 = dot(to, to); if (uHallG[i].w > 0.0 && d2 < 144.0) { float w = 1.0 - d2 / 144.0; hallShine(to, uHallH[i].rgb * uHallG[i].w * w * w / (0.25 + d2), geometry, material, reflectedLight); } }
   }
