@@ -820,13 +820,16 @@ function streamGrass(bx, bz) {
 const GRASS_VERT = `
   vec2 wr = tuft.xy; float cs = cos(tuft.z), sn = sin(tuft.z), wide = 1.2 + tuft.w * 0.8;
   #ifdef LITE
-    wide *= 0.6; // LIGHT: a third of the tufts, so each is narrower, or it lies there like a broken branch; the ground between them has their colour (js/light.js)
+    wide *= 0.45; // LIGHT: a third of the tufts, so each is narrower and stands up, or it lies there like a broken branch; the ground between them has their colour (js/light.js)
   #endif
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
   float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
   if (uBare.w > 0.0) { float bd = distance(wr, uBare.xy), bk = uBare.w * (1.0 - smoothstep(uBare.z * 0.55, uBare.z * 1.0, bd)) * (uPainted > 0.0 ? smoothstep(uPainted - 1.6, uPainted + 0.2, bd) : 1.0); grow *= 1.0 - bk * step(0.16, fract(tuft.w * 53.7)) * 0.97; } // the bare grove: one tuft in six is left
   if (uFew > 0.0) grow *= (1.0 - uFew * smoothstep(3.0, 9.0, distance(wr, uPlayer))) * step(uFew * 0.62, fract(tuft.w * 91.3)); // painted: a few strokes round your feet, the rest of the meadow is one wash
+  #ifdef LITE
+    grow *= 1.3;
+  #endif
   vec3 gw = vec3(wr.x + (transformed.x * cs + transformed.z * sn) * wide, transformed.y * (0.13 + tuft.w * 0.3) * grow, wr.y + (transformed.z * cs - transformed.x * sn) * wide);
   gw.xz = mix(wr, gw.xz, step(0.01, grow));
   float hh = position.y * position.y * grow;
@@ -839,6 +842,9 @@ const GRASS_VERT = `
   gw.y -= push * 0.45 * grow;
   gw.y += texture2D(uHt, guv).r + hillY(gw.xz);
   vColor *= mk.rgb * (0.82 + 0.36 * fract(tuft.z * 7.13));
+  #ifdef LITE
+    vColor *= 0.8; // LIGHT: quieter, since fewer
+  #endif
   vec4 mvPosition = viewMatrix * vec4(gw, 1.0);
   gl_Position = projectionMatrix * mvPosition;`;
 
