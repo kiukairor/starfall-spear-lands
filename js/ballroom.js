@@ -81,7 +81,7 @@ Object.assign(OWN_STEPS, {
 function stepDoor(dt) {
   const b = nightBook(), p = G.player, next = chapterNext('nocturne'), free = !G.cine && !G.dialogue && !G.modal; if (DK.down > 0) DK.down += dt; if (DK.e && !G.enemies.includes(DK.e) && !DK.e.dead) DK.e = null; if (next !== 'n_door') return;
   if (!b.keeper) {
-    if (!DK.e && free && nearHero(CITADEL.court[0], CITADEL.court[1], 5.7)) { hands(); const e = DK.e = foe('doorkeeper', 14.0, 24.5); e.yields = () => keeperFalls(e); if (e.again) startMusic(); else bossEntrance(e); }
+    if (!DK.e && free && nearHero(CITADEL.court[0], CITADEL.court[1], 5.7)) { hands(); const e = DK.e = foe('doorkeeper', 14.0, 24.5); e.yields = () => keeperFalls(e); if (e.again) startMusic(); else keeperEntrance(e); }
     const e = DK.e; if (!e || e.dead) return; const [cx, cz, r] = CITADEL.court, d = Math.hypot(e.x / PX - cx, e.y / PX - cz); if (d > r - 0.7) { e.x = (cx + (e.x / PX - cx) / d * (r - 0.7)) * PX; e.y = (cz + (e.y / PX - cz) / d * (r - 0.7)) * PX; }
     if (G.cine && !(CS.filmLamp && !CS.filmLamp.door)) { CS.filmLamp = [e.x / PX + 1.9, e.y / PX + 1.1, 5.4, hillAt(e.x / PX, e.y / PX) + 1.0]; CS.filmLamp.door = true; } else if (!G.cine && CS.filmLamp && CS.filmLamp.door) CS.filmLamp = null; // the lantern from below, so that you see what gets up
     if (DK.helmet > 0) { DK.helmet = Math.max(0, DK.helmet - dt); e.stunT = Math.max(e.stunT, DK.helmet > 0.3 ? 0.2 : 0); e.windT = e.strikeT = 0; if (DK.helmet <= 0) sfx('hit', 0.5); }
@@ -201,7 +201,8 @@ const DANCER_TALL = 1.12, scrV = new THREE.Vector3();
 function onScreen(x, y, z, m = 1.1) { const c = R.camera; scrV.set(x, y + hillAt(x, z), z).applyMatrix4(c.matrixWorldInverse); if (scrV.z > -0.05) return false; scrV.applyMatrix4(c.projectionMatrix); return Math.abs(scrV.x) < m && Math.abs(scrV.y) < m + 0.15; }
 // The real dancers (assets/dancers.js, js/dancerbody.js): the whole ball in four draw calls. Until they are unpacked, and if they ever fail, the simple ones dance.
 const BODY_BALL = { ask: null, gltf: null };
-function askDancers() { if (BODY_BALL.ask || !window.SF_ASSETS || !SF_ASSETS.dancers || !window.DancerCrowd) return; BODY_BALL.ask = parseGlb('dancers').then(g => { SF_ASSETS.dancers = null; BODY_BALL.gltf = g; }).catch(e => console.warn('The dancers stay simple:', e)); }
+function askDancers() { if (BODY_BALL.ask || !window.SF_ASSETS || !SF_ASSETS.dancers || !window.DancerCrowd) return; BODY_BALL.ask = parseGlb('dancers').then(g => { SF_ASSETS.dancers = null; BODY_BALL.gltf = g; }).catch(e => { BODY_BALL.failed = true; console.warn('The dancers stay simple:', e); }); }
+const bodySoon = (key, B) => !B.gltf && !B.failed && !!(window.SF_ASSETS && SF_ASSETS[key]); // still being unpacked: better nobody for a moment than somebody else
 function crowdOfDancers(dt, on) { // true: they have taken over
   const V = BR.V; askDancers(); if (!BODY_BALL.gltf) return false; if (!V.crowd) { if (!on) return false; const c = V.crowd = new DancerCrowd(BODY_BALL.gltf, 7, 7); track({ dispose: () => c.dispose() }); R.world.add(c.root); for (const d of c.list) { d.scale = 1.06; d.speed = 0; } c.men.forEach(d => d.play('waltz_lead', 0)); c.ladies.forEach(d => d.play('waltz_follow', 0)); }
   const C = V.crowd; C.root.visible = on; if (!on) return true; const near = nightFight() || chapterNext('nocturne') === 'n_door' ? 2.2 : 1.1, [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', cam = R.camera.position;
@@ -212,7 +213,7 @@ function crowdOfDancers(dt, on) { // true: they have taken over
   C.update(dt, cam); return true;
 }
 function viewDancers(dt) {
-  const V = BR.V; if (!V || !V.bones) return; { const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film); if (crowdOfDancers(dt, on)) { if (V.bones.visible) for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = false; return; } } const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film); for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = on; if (!on) return;
+  const V = BR.V; if (!V || !V.bones) return; { const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film); if (crowdOfDancers(dt, on)) { if (V.bones.visible) for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = false; return; } } const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film) && !bodySoon('dancers', BODY_BALL); for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = on; if (!on) return;
   const [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', stop = BR.st === 'stop' || snap;
   for (const q of BR.pairs) for (let s = 0; s < 2; s++) { // s 0: the coat, 1: the gown
     const i = q.i * 2 + s, L = BR.look[i], face = q.spin + (s ? Math.PI : 0); const x = q.x - Math.sin(face) * 0.40, z = q.z - Math.cos(face) * 0.40, turn = face, tilt = 0, sway = 0.03 * Math.sin(BR.run * 4.2 + i), y = 0.015 * Math.abs(Math.sin(BR.run * 4.2 + q.i));
@@ -238,7 +239,7 @@ function buildCitadel(g) {
   for (let k = 0; k < 11; k++) { const a = (k + 0.5) / 11 * Math.PI; walls.push(placed(new THREE.BoxGeometry(1.2, 0.72, 0.95), BALLROOM.x1 + 0.75 - CIT[0], 3.2 + Math.sin(a) * 2.3, 24.5 - CIT[2] + Math.cos(a) * 2.6, Math.PI / 2 - a, 0, 0)); }
   // The floor: black and white, polished by nine hundred years of the same dance.
   const tiles = cityTexture('ball-floor', 512, 320, (c, w, h) => { const n = w / 16; for (let i = 0; i < 16; i++) for (let j = 0; j < 10; j++) { const d = (i + j) % 2, v = Math.sin(i * 12.9 + j * 78.2) * 6; c.fillStyle = d ? `rgb(${40 + v},${38 + v},${48 + v})` : `rgb(${206 + v},${200 + v},${190 + v})`; c.fillRect(i * n, j * n, n, n); } c.strokeStyle = 'rgba(20,18,24,.5)'; c.lineWidth = 1.2; for (let i = 0; i <= 16; i++) { c.beginPath(); c.moveTo(i * n, 0); c.lineTo(i * n, h); c.stroke(); if (i <= 10) { c.beginPath(); c.moveTo(0, i * n); c.lineTo(w, i * n); c.stroke(); } } c.strokeStyle = 'rgba(12,10,14,.75)'; for (const y of [0.485, 0.505, 0.56, 0.58]) { c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * y); c.bezierCurveTo(w * 0.2, h * (y + 0.02), w * 0.3, h * (y - 0.05), w * 0.46, h * (y + 0.05)); c.stroke(); } }); // and the tracks of a kart
-  const floor = mesh(geo('ball-plane', () => new THREE.PlaneGeometry(24, 15).rotateX(-Math.PI / 2)), new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.28, metalness: 0.05, envMapIntensity: 1.2 }), 0, 0.035, 0, q); floor.receiveShadow = true; floor.castShadow = false;
+  const floor = mesh(geo('ball-plane', () => new THREE.PlaneGeometry(24, 15).rotateX(-Math.PI / 2)), new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.28, metalness: 0.05, envMapIntensity: 1.2 }), 0, 0.035, 0, q); floor.receiveShadow = true; floor.castShadow = false; floor.userData.inside = 45;
   buildWindow(q); buildMusicBox(q); raiseHall(q);
   // --- the court, the door and the clock room
   for (let i = 0; i < 26; i++) { const [cx, cz, R1] = CITADEL.court, a = i / 26 * TAU, x = cx + Math.cos(a) * (R1 + 0.7), z = cz + Math.sin(a) * (R1 + 0.7); if (Math.abs(z - 24.5) < 2.1) continue; const h = 1.6 + 1.5 * Math.abs(Math.sin(i * 1.7)); walls.push(placed(new THREE.BoxGeometry(1.0, h, 1.9), x - CIT[0], h / 2, z - CIT[2], 0, -a, (r() - 0.5) * 0.05)); if (i % 2) addCollider({ x: x * PX, y: z * PX, r: 0.8 * PX, tall: true }); }
@@ -326,13 +327,20 @@ function viewShadeSits(dt) {
 }
 // The real Doorkeeper (assets/keeper.js, js/keeperbody.js), 4 m of old iron with nobody in it. The simple body above keeps the books: where it is, when it strikes, who is in its way.
 const KEEP5 = { gltf: null, ask: null }, KEEP_FEEL = 3.4; // seconds in which its hand looks for the face that is no longer there
+const onStage = steps => steps.includes(chapterNext('nocturne')); // a game that goes on in the middle: whoever comes next is asked for at once
+// He is four metres tall and very slow to get up: seen from low down, from the side where the hero does not stand in the way. No wave and no ring; armour makes noise enough.
+function keeperEntrance(e) {
+  const p = G.player, ex = e.x / PX, ez = e.y / PX, a = Math.atan2(e.y - p.y, e.x - p.x), y = hillAt(ex, ez), at = (o, r) => [ex + Math.cos(a + Math.PI + o) * r, ez + Math.sin(a + Math.PI + o) * r], free = o => [7.8, 7.0, 6.2, 5.0].filter(r => !blockedAt(...at(o, r).map(v => v * PX), 40)).length; e.spawnT = Math.max(e.spawnT, 0.9); e.face = a + Math.PI; let turn = 0.7; for (const o of [0.7, -0.7, 0.95, -0.95]) if (free(o) > free(turn)) turn = o;
+  playCine([{ dur: 4.4, fov: 50, title: e.type.name, cap: BOSS_TITLES[e.type.id], tick: (t, dt) => { e.spawnT = Math.max(0, e.spawnT - dt); if (!e.roared && t > 0.3) { e.roared = true; shakeCamera(6); sfx('hit', 0.5); } },
+    at: (t, pos, look) => { const k = easeIO(t), [x, z] = at(turn * (1 - 0.12 * k), 7.9 - 1.1 * k); pos.set(x, y + 0.75 + 0.25 * k, z); look.set(ex, y + 1.55 + 0.75 * k, ez); } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
+}
 function askKeeper() { if (KEEP5.ask || !window.SF_ASSETS || !SF_ASSETS.keeper || !window.KeeperActor) return; KEEP5.ask = parseGlb('keeper').then(g => { SF_ASSETS.keeper = null; KEEP5.gltf = g; }).catch(e => console.warn('The Doorkeeper stays simple:', e)); }
 function keeperActor() {
   const A = new KeeperActor(KEEP5.gltf, { clone: THREE.SkeletonUtils.clone }), m = A.material.clone(); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); totalEmissiveRadiance += (vec3(0.16, 0.19, 0.25) + emissive * 3.0) * pow(edge, 3.0); }'); }; m.customProgramCacheKey = () => 'keeper5';
   A.root.traverse(o => { if (o.isSkinnedMesh) o.material = m; }); A.material = m; R.world.add(A.root); A.root.updateMatrixWorld(true); const h = A.loose = A.takeHelmet(); A.helmet(true); h.visible = false; R.world.add(h); track({ dispose: () => { m.dispose(); h.geometry.dispose(); A.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); } }); return A;
 }
 function viewKeeperBody(dt) {
-  if (!nightOpen() && !morningCame()) return; if (BR.near) askKeeper(); if (!KEEP5.gltf || !BR.V) return; const e = DK.e && !DK.e.dead ? DK.e : null, v = e && R.views.get(e), b = nightBook(), sits = !e && DK.S && DK.S.visible; if (!DK.A) { if (!sits && !v) return; DK.A = keeperActor(); }
+  if (!nightOpen() && !morningCame()) return; if (BR.near || onStage(['n_ball', 'n_door'])) askKeeper(); if (!KEEP5.gltf || !BR.V) return; const e = DK.e && !DK.e.dead ? DK.e : null, v = e && R.views.get(e), b = nightBook(), sits = !e && DK.S && DK.S.visible; if (!DK.A) { if (!sits && !v) return; DK.A = keeperActor(); }
   const A = DK.A, r = A.root, H = A.loose, [hx, hz] = heroAt(), t = G.time; r.visible = !!(sits || v); if (DK.S) for (const c of DK.S.children) c.visible = false; if (DK.V) for (const c of DK.V.helm.children) c.visible = false; if (v) bare(v); if (!r.visible) { H.visible = false; return; }
   let step, bareHead = false;
   if (v) {
@@ -371,7 +379,7 @@ function shadeActs(A, e, dt, v) { // a fighter: what the enemy does decides what
   const [hx, hz] = heroAt(); A.look(SHADE5.eye.set(hx, 1.5, hz), hit ? 0 : 0.85); A.hit = Math.max(0, (e.hurtT > 0 ? 1 : A.hit || 0) - dt * 5); A.material.emissive.setRGB(0.05 * A.hit, 0.025 * A.hit, 0.012 * A.hit); A.update(dt, step);
 }
 function viewShadeBody(dt) {
-  if (!nightOpen() && !morningCame()) return; if (BR.near || inRoom(34)) askShade(); if (!SHADE5.gltf || !BR.V) return; const lod = q => { const c = R.camera.position; q.far = Math.hypot(c.x - q.root.position.x, c.z - q.root.position.z) > 26; };
+  if (!nightOpen() && !morningCame()) return; if (BR.near || inRoom(34) || onStage(['n_door', 'n_shade'])) askShade(); if (!SHADE5.gltf || !BR.V) return; const lod = q => { const c = R.camera.position; q.far = Math.hypot(c.x - q.root.position.x, c.z - q.root.position.z) > 26; };
   const e = SH.e && !SH.e.dead && !SH.wait ? SH.e : null, v = e && R.views.get(e), sits = !e && !!SH.V && SH.V.visible, film = SH.act && G.cine; if (SH.act && !G.cine) SH.act = '';
   if (!SH.A && (sits || v || film)) SH.A = shadeActor(false); const A = SH.A; if (SH.V) SH.V.children.forEach(c => { c.visible = false; }); if (A) {
     A.root.visible = !!(sits || v || film); if (v) bare(v);
