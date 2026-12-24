@@ -140,7 +140,7 @@ const BL_MOVES = {
     return dt => { M.t += dt; if (!B.cry) return true; B.cry.t = M.t; if (M.t > M.tell * 0.62 && !B.zapped && typeof zapWith === 'function' && zapWith()) { B.zapped = 1; B.cry = null; B.face = 3; B.faceHits = 0; B.lean = { a: 0, k: 1, soft: 1 }; blFx('zap'); return true; }
       if (M.t < M.tell) return false; const g = greenHero(), safe = blOnColour(g.x, g.z); blFx('cryOut', safe); if (!safe) blHurt(36, B.B.x, B.B.z); B.cry = null; return true; }; },
 };
-const blFaceAt = () => { const N = BLIGHT.lean || { a: 0 }; return blAt(Math.cos(N.a) * 9.6, Math.sin(N.a) * 9.6); };
+const blFaceAt = () => { const N = BLIGHT.lean || { a: 0 }; return blAt(Math.cos(N.a) * 10.1, Math.sin(N.a) * 10.1); };
 function blMoves(dt) {
   const B = BLIGHT; if (B.face > 0 && B.lean && B.lean.k >= 1 && !B.lean.soft) { const c = blFaceAt(), p = G.player, x = p.x / PX - c.x, z = p.y / PX - c.z, d = Math.hypot(x, z); if (d < 2.3) { const e = d < 0.3 ? [B.f.x, B.f.z] : [x / d, z / d], k = Math.min(1, dt * 12), q = blInside({ x: c.x + e[0] * 2.3, z: c.z + e[1] * 2.3 }, 16.4); p.x += (q.x - p.x / PX) * PX * k; p.y += (q.z - p.y / PX) * PX * k; } } // nobody stands inside its face
   if (B.face > 0) { B.face -= dt; if (B.face <= 0) { B.lean = null; blFx('faceUp'); B.wait = Math.max(B.wait, 1.4); } }
