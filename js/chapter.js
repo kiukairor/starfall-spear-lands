@@ -56,8 +56,24 @@ const chapterTalk = npcId => !!(CHAPTER_TALK[npcId] && CHAPTER_TALK[npcId]());
 // ---------- Hands and screen ----------
 
 function handsTied(on) { HANDS.tied = !!on; }
+const peacefulWorld = () => !!G.planet && G.planet.id === 'verdant'; // nobody attacks here, by day or by night; no raids
 const tiedHands = () => !!G.planet && HANDS.world === R.world && HANDS.tied;
 function smallScreen(id) { const v = id || ''; if (document.body.dataset.small !== v) document.body.dataset.small = v; }
+
+// ---------- The hero crouches ----------
+// There is no clip for it: after the body has taken its pose the hips go down, the feet stay where they are and the knees bend.
+const HC_A = new THREE.Vector3(), HC_B = new THREE.Vector3(), HC_F = new THREE.Vector3(), HC_X = new THREE.Vector3(), HC_Q = new THREE.Quaternion(), HC_P = new THREE.Quaternion();
+function turnBone(b, axis, angle) { b.parent.getWorldQuaternion(HC_P); HC_Q.setFromAxisAngle(axis, angle); b.quaternion.premultiply(HC_P.clone().invert().multiply(HC_Q).multiply(HC_P)); }
+function heroCrouch(m, k) {
+  const u = m.userData; if (k < 0.02 || !u.bones || !u.base || !u.base.ids) return; const at = id => u.bones[u.base.ids.indexOf(id)], hips = at('hips'); if (!hips || !at('upLegR')) return; k = Math.min(1, k); m.updateMatrixWorld(true);
+  const legs = ['R', 'L'].map(s => { const t = at('upLeg' + s), c = at('leg' + s), f = at('foot' + s); return { t, c, f, p: f.getWorldPosition(new THREE.Vector3()), q: f.getWorldQuaternion(new THREE.Quaternion()) }; }); HC_F.set(0, 0, 1).transformDirection(m.matrixWorld); HC_X.set(1, 0, 0).transformDirection(m.matrixWorld);
+  hips.getWorldPosition(HC_A); HC_A.y -= 0.44 * k * m.scale.y; HC_A.addScaledVector(HC_F, -0.1 * k); hips.parent.worldToLocal(HC_A); hips.position.copy(HC_A); m.updateMatrixWorld(true);
+  for (const [i, l] of legs.entries()) { // two bones, the knee forwards and a little out
+    const T = l.t.getWorldPosition(new THREE.Vector3()), C = l.c.getWorldPosition(new THREE.Vector3()), F0 = l.f.getWorldPosition(new THREE.Vector3()), a = T.distanceTo(C), b = C.distanceTo(F0), to = l.p.clone().sub(T), d = clamp(to.length(), 0.05, (a + b) * 0.995); to.normalize(); const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x)), out = HC_B.copy(HC_F).addScaledVector(HC_X, (i ? 1 : -1) * 0.35); out.addScaledVector(to, -out.dot(to)).normalize();
+    swingBone(l.t, l.c, T.clone().addScaledVector(to, x).addScaledVector(out, h), 1); swingBone(l.c, l.f, l.p, 1); l.f.parent.getWorldQuaternion(HC_P); l.f.quaternion.copy(HC_P.invert().multiply(l.q)); l.f.updateMatrixWorld(true);
+  }
+  for (const [id, v] of [['spine', 0.26], ['spine1', 0.2], ['neck', -0.2], ['head', -0.16]]) { const b = at(id); if (b) { turnBone(b, HC_X, v * k); b.updateMatrixWorld(true); } }
+}
 
 // ---------- Every frame, before the friends move ----------
 

@@ -16,6 +16,7 @@ const RIFT_NEEDS = {
   cold: id => id === 'cryo_lance' || id === 'frost_carbine', fire: id => id === 'magma_cleaver' || id === 'inferno_shotgun',
   light: id => ['energy_blade', 'plasma_katana', 'twin_sabers', 'solar_lance', 'sun_bow', 'dawnbreaker', 'first_light', 'shadow_edge'].includes(id),
   spark: id => ['shock_pistol', 'arc_trident', 'ion_pike', 'ion_repeater'].includes(id) || typeof buddyHere === 'function' && buddyHere(),
+  zap: () => !!zapWith(), // only a friend will do
   newer: id => (MADE_IN[id] ?? -1) > ERA[G.planet.id], older: id => MADE_IN[id] !== undefined && MADE_IN[id] < ERA[G.planet.id],
 };
 CHARACTERS.docent = { name: 'Docent', title: 'Hall of Old Things', color: '#e8d8a8', icon: '🏛' };
@@ -68,7 +69,7 @@ const RIFTS = {
     { id: 'h_pond', x: 27.2, z: 47.4, needs: 'cold', name: 'The Dry Shelf', hint: 'There is something on the bottom of this pond. If only it would hold still.', verb: 'freeze the pond', color: '#bfeaff', gain: 120, text: 'The whole pond stops with a crack. Under it, on a shelf of clay: a purse, and a wrench with a T scratched on it.', flag: 'wrench' },
     { id: 'h_stone', x: 34.6, z: 55.4, needs: 'newer', name: 'The Stone Hums Back', hint: 'The stone is humming four notes, over and over, as if it waits for something to hum with it.', verb: 'hold it to the stone', color: '#ffe0b0', gain: 80, text: 'It answers the hum in your hand. You have heard those four notes before, on your first morning.', tune: true },
   ],
-  verdant: [{ id: 'v_fire', x: 90.2, z: 23.2, needs: 'light', name: 'The Firefly Tree', hint: 'The fireflies come close, look at your hands, and leave again. They want a light worth following.', verb: 'hold up your light', color: '#c8ffb0', gain: 260, text: 'They take the colour of your blade and dance it once around the tree. Where they settle, there is a nest of shiny things. Fireflies collect too.' }],
+  verdant: [{ id: 'v_fire', x: 90.2, z: 23.2, needs: 'zap', name: 'The Firefly Tree', hint: 'The fireflies come close, look at your hands, and leave again. They want a light worth following.', verb: 'let Zapachou shine', color: '#c8ffb0', gain: 260, text: 'They take the colour of his fur and dance it once around the tree. Where they settle, there is a nest of shiny things. Fireflies collect too.' }],
   kesh: [{ id: 'k_fount', x: 65.6, z: 105, needs: 'cold', when: () => CV.still, name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
   nocturne: [{ id: 'n_row', x: 80, z: 16, needs: 'light', name: 'The Dead Lanterns', hint: 'Nine lanterns, all dead. They would need a light that was not lit from this night.', verb: 'light the first lantern', color: '#ffd9a0', gain: 420, text: 'One after another they catch, all nine, down the road. Lio, far away: "Nine more! I have never counted past forty. I will have to learn new numbers."' }],
 };

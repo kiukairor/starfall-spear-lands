@@ -118,6 +118,7 @@ function whistle(click) { // X. click: the left button or Space of a hero withou
   if (typeof matchAsk === 'function' && matchAsk()) return; if (typeof matchOn === 'function' && matchOn()) { matchWhistle(); return; }
   if (!G.player || G.cine || G.dialogue || G.kart && G.kart.skiff || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
   whistleAt = performance.now() / 1000; const Z = zapWith(), D = kilnWith(), p = G.player;
+  if (G.planet.id === 'verdant') { if (Z && (nosePounce() || usePaw())) { whistleTune(true); return; } if (greenWhistle()) return; } // the queue answers: js/greenend.js
   if (!Z && !D) { if (unarmed()) emptyHand(); else toast('Nobody hears you. Not yet.', '#fff', 3000, true); return; }
   if (usePaw()) { whistleTune(true); return; }
   const e = whistleTarget(); if (!click || e) whistleTune(!!e); FR.waveT = 0.7;
@@ -133,7 +134,7 @@ function whistle(click) { // X. click: the left button or Space of a hero withou
 }
 function emptyHand() { // no weapon, nobody to send: the hero looks at a hand with nothing in it
   if (G.time - (FR.handT ?? -9) < 1.6) return; FR.handT = G.time; R.heroShrug = 1.1;
-  if (!FR.said && !stepPast('p_point')) { FR.said = 1; toast('Your weapons are locked in the ship.', '#fff', 5000, true); }
+  if (!FR.said && !stepPast('p_point') && !tiedHands()) { FR.said = 1; toast('Your weapons are locked in the ship.', '#fff', 5000, true); }
 }
 // Places with a paw print of light: there the friends do what the place needs. { x, y, r, who, use() } while they are of use.
 const PAWS = [];

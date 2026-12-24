@@ -229,7 +229,8 @@ function updateDayNight(dt) {
   const night = isNight();
   if (night !== G.wasNight) {
     G.wasNight = night;
-    if (night && !G.prologue) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
+    if (G.planet.id === 'verdant') banner(night ? 'Dusk' : 'Morning', night ? 'The fireflies are waking up' : 'The forest stretches');
+    else if (night && !G.prologue) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
     else banner('Dawn breaks', 'The night creatures burn away in the sunlight');
   }
   if (nightAmount() < 0.3) {
@@ -476,7 +477,7 @@ function travelTo(planetId) {
   if (G.warping || G.cine) return;
   $('lesson').classList.add('hidden'); guideReset();
   saveGame();
-  takeOff(planetId, () => leaveFor(planetId));
+  flowerOpens(() => takeOff(planetId, () => leaveFor(planetId))); // js/flower.js: on Verdant something has to let go of her first
 }
 function leaveFor(planetId) {
   G.warping = true;
@@ -490,6 +491,7 @@ function leaveFor(planetId) {
     const landed = () => { storyOnArrive(planetId); showFlightLog(); saveGame(); };
     if (crashDue(planetId)) { G.flightLog = null; const again = storyFlag('crashAgain'); crashFilm(() => { if (again) startStep(G.prog.story.step); else storyOnArrive(planetId); saveGame(); }); return; } // the Gate has pulled her out of the sky
     if (planetId === 'nocturne' && stepIs('to_nocturne')) { nocturneArrive(landed); return; } // js/glass.js
+    if (planetId === 'verdant') { flowerArrive(landed); return; } // js/flower.js
     arrivalShot(landed);
   });
 }
@@ -728,7 +730,7 @@ function toggleSteering() {
 
 function updatePlayer(dt) {
   const p = G.player;
-  if (CV.fly) { stepFly(dt); return; } if (CV.hold && onRoad()) return; // thrown, swung or hopping; or in the hatch of the Lumen: js/convoy.js
+  if (CV.fly) { stepFly(dt); return; } if (G.holdHero) { G.holdHero(dt); return; } if (CV.hold && onRoad()) return; // thrown, swung or hopping; or in the hatch of the Lumen: js/convoy.js
   if (G.kart) {
     updateKart(dt);
     const zone = zoneAt(p.x, p.y);
@@ -1467,7 +1469,7 @@ function updateRaids(dt) {
   G.raidT -= dt;
   if (G.raidT > 0) return;
   G.raidT = rand(RAIDS.minInterval, RAIDS.maxInterval);
-  const lands = G.zones.filter(z => G.prog.owned[z.id] && !z.outpost);
+  const lands = peacefulWorld() ? [] : G.zones.filter(z => G.prog.owned[z.id] && !z.outpost);
   if (!lands.length) return;
   const z = pick(lands);
   G.raid = { zone: z, timeLeft: RAIDS.defendTime, name: pick(WARLORD_NAMES), warlord: null, warlordHp: null };
@@ -1635,7 +1637,7 @@ function updateZoneTracking() {
     if (dist(p.x, p.y, np.x, np.y) < 85) G.nearNpc = n;
   }
   const ship = shipPos();
-  G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < (onRoad() && !convoyStands() ? 78 : 215) && !(onRoad() && (p.over || LR.come > 0));
+  G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < (onRoad() && !convoyStands() ? 78 : G.planet.id === 'verdant' ? 330 : 215) && !(onRoad() && (p.over || LR.come > 0));
   const gp = garagePos();
   G.nearGarage = !G.kart && !onRoad() && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();

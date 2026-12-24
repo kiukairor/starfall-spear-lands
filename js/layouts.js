@@ -71,14 +71,14 @@ const LAYOUTS = {
   },
   verdant: {
     style: { verdant_camp: ['bank', 2.4], deep_jungle: ['bank', 3], murky_swamp: ['bank', 1.6], spore_grove: ['cliff', 5] },
-    rooms: [[28, 30, 14.5, 0], [44, 16, 7.5, 1.4], [88, 24, 8, 0], [112, 16, 7.5, 2.2], [120, 44, 9, 0], [96, 52, 7, 1.4], [26, 92, 10, 0], [52, 104, 9, 0], [20, 124, 8, 0], [48, 84, 6.5, 0.8], [47, 129, 5.5, 1.6], [92, 104, 8.5, 0], [116, 117, 15.5, 0], [124, 86, 5.5, 2.4]],
+    rooms: [[28, 30, 14.5, 0], [44, 16, 7.5, 1.4], [88, 24, 8, 0], [112, 16, 7.5, 2.2], [121, 47, 15, 0], [96, 52, 7, 1.4], [26, 92, 10, 0], [52, 104, 9, 0], [20, 124, 8, 0], [48, 84, 6.5, 0.8], [47, 129, 5.5, 1.6], [92, 104, 8.5, 0], [116, 117, 15.5, 0], [124, 86, 5.5, 2.4]],
     paths: [[4.6, 42, 30, 54, 22, 66, 31, 78, 22, 88, 24], [4.6, 88, 24, 100, 25, 112, 16], [4.6, 112, 16, 125, 26, 120, 44], [4.4, 120, 44, 108, 45, 96, 52], [4.4, 96, 52, 84, 42, 88, 24], [4.8, 24, 44, 35, 56, 22, 67, 28, 80, 26, 92],
-      [4.8, 26, 92, 38, 101, 52, 104], [4.6, 26, 92, 12, 106, 20, 124], [4.4, 26, 92, 37, 82, 48, 84], [4.2, 52, 104, 57, 118, 47, 129], [4.2, 20, 124, 34, 131, 47, 129], [4.8, 52, 104, 65, 111, 75, 99, 84, 106, 92, 104], [5, 92, 104, 101, 111, 108, 114], [4.4, 120, 44, 127, 58, 113, 68, 119, 78, 124, 86, 117, 96, 116, 106], [4.2, 48, 84, 62, 74, 58, 60, 70, 50, 84, 42]],
-    rocks: [[90, 28, 1.4], [121, 40, 1.6], [28, 96, 1.4], [94, 100, 1.5]],
-    lakes: { murky_swamp: [[54, 107, 1.1], [22, 88, 0.8], [18, 127, 0.8]], deep_jungle: [[123, 47, 0.9]] },
+      [4.8, 26, 92, 38, 101, 52, 104], [4.6, 26, 92, 12, 106, 20, 124], [4.4, 26, 92, 37, 82, 48, 84], [4.2, 52, 104, 57, 118, 47, 129], [4.2, 20, 124, 34, 131, 47, 129], [4.8, 52, 104, 65, 111, 75, 99, 84, 106, 92, 104], [5, 92, 104, 101, 111, 108, 114], [4.4, 118, 56, 124, 64, 113, 68, 119, 78, 124, 86, 117, 96, 116, 106], [4.2, 48, 84, 62, 74, 58, 60, 70, 50, 84, 42]],
+    rocks: [[90, 28, 1.4], [28, 96, 1.4], [94, 100, 1.5]],
+    lakes: { murky_swamp: [[54, 107, 1.1], [22, 88, 0.8], [18, 127, 0.8]], deep_jungle: [[125, 52, 1.75, 4.3, 'lily']] },
     home: { t: [28, 30], ship: [16, -14], hub: [-6, -9, 0.4], kart: [9.6, 5, -1.1], npc: [[-5, 3], [4.5, 7.4]], houses: [[-11.5, 0.5, 0.62, 1.5], [-6, 10.4, 0.58, 2.6], [7, -9.8, 0.55, -0.5]] },
     t: { deep_jungle: [96, 53], murky_swamp: [30, 90], spore_grove: [92, 106] },
-    q: { murky_swamp: [[[20, 122], [50, 101], [49, 83]]], spore_grove: [[117, 119]] },
+    q: { murky_swamp: [[[20, 122], [50, 101], [49, 83]]], spore_grove: [] },
     places: [
       ['v_spear', 'deep_jungle', 'shrine', 66, 29.4, 'The Spear in the Stump', 'Grown into the wood for longer than the tribe has had a name. No hunter can pull it. It is a pipe with a sharpened blade. It fits your hand.'],
       ['v_tree', 'deep_jungle', 'vista', 113, 14, 'The Hunter\'s Perch', 'The canopy moves like a sea. Something large swims under it.'],
@@ -92,14 +92,7 @@ const LAYOUTS = {
       ['v_raft', 'murky_swamp', 'cache', 34, 130, 'The Sunken Raft', 'Tied to nothing, going nowhere, and still locked.', { gold: 240, potion: 1 }],
       ['v_moth', 'spore_grove', 'log', 76, 100, 'A Child\'s Drawing', 'Six people under a big yellow flower. Somebody has carefully crossed out the flower.'],
     ],
-    packs: [
-      // The hunters' trail: something stalks it, something else has made a nest across it.
-      ['deep_jungle', 'patrol', 78, 24, ['panther'], 88, 27], ['deep_jungle', 'sleep', 91, 21, ['hive_drone', 'hive_drone']], ['deep_jungle', 'sentry', 107, 19, ['lizardman']], ['deep_jungle', 'ambush', 124, 28, ['panther', 'panther']], ['deep_jungle', 'elite', 118, 47, ['lizardman']], ['deep_jungle', 'patrol', 98, 50, ['hive_drone', 'hive_drone'], 108, 45],
-      // The swamp road: watchers at each pump, slimes asleep in the reeds.
-      ['murky_swamp', 'sentry', 25, 80, ['lizardman']], ['murky_swamp', 'sleep', 31, 96, ['bio_slime', 'bio_slime']], ['murky_swamp', 'patrol', 42, 102, ['lizardman', 'hive_drone'], 54, 105], ['murky_swamp', 'ambush', 14, 108, ['bio_slime', 'lizardman']], ['murky_swamp', 'elite', 21, 126, ['lizardman']], ['murky_swamp', 'sentry', 50, 86, ['hive_drone', 'hive_drone']],
-      // The grove: sporelings pretend to be mushrooms until you are among them.
-      ['spore_grove', 'ambush', 76, 104, ['sporeling', 'sporeling']], ['spore_grove', 'patrol', 90, 108, ['hive_drone', 'hive_drone'], 97, 101], ['spore_grove', 'elite', 123, 88, ['sporeling']], ['spore_grove', 'sleep', 118, 76, ['panther', 'panther']],
-    ],
+    packs: [], // nobody is beaten here (R11): who lives on Verdant stands in js/verdant.js
   },
   // Kesh has no hills, roads or walls: one flat desert that runs, and five wagons in the middle of it (js/convoy.js).
   // flat: half the size of the open square, in metres. road: the zone everything belongs to. solid: what stands on the deck.

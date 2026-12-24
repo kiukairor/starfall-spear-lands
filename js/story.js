@@ -142,19 +142,19 @@ const MAIN_QUEST = [
   { id: 'v_nalu', chapter: 'Chapter 3 · Five Friends', type: 'own', zone: 'verdant_camp', npc: 'nalu', text: 'Climb down the vine. Talk to Chief Nalu.',
     say: ['aria', 'Go and talk to Chief Nalu.'], win: 'You have a bow!' },
   { id: 'v_cub', type: 'own', zone: 'deep_jungle', text: 'Crouch and keep still. Let the cub come.',
-    say: ['aria', 'A tail in the ferns. Crouch down and keep still. Stiller than that.'], win: 'A friend!', reward: { gold: 90 } },
+    say: ['aria', 'A tail in the ferns. Crouch down and keep still. Stiller than that.'], win: 'A friend!', reward: { gold: 240 } },
   { id: 'v_drum', type: 'own', zone: 'deep_jungle', crack: ['verdant', 1], text: 'Drum back what the lizard people drum',
-    say: ['aria', 'Drums, up at the Perch. I think that is an invitation.'], win: 'A friend!', reward: { gold: 90 } },
+    say: ['aria', 'Drums, up at the Perch. I think that is an invitation.'], win: 'A friend!', reward: { gold: 240 } },
   { id: 'v_lily', type: 'own', zone: 'deep_jungle', text: 'Dive for the blue lily. Bring it to the hive.',
-    say: ['aria', 'The hive is grey and half asleep. But one drone keeps flying to the lake.'], win: 'A friend!', reward: { gold: 90 } },
+    say: ['aria', 'The hive is grey and half asleep. But one drone keeps flying to the lake.'], win: 'A friend!', reward: { gold: 240 } },
   { id: 'v_hide', type: 'own', zone: 'spore_grove', count: 3, text: 'Find the 3 mushrooms that giggle',
-    say: ['aria', 'Small mushrooms with feet. They saw you. Three of them are pretending very hard.'], win: 'A friend!', reward: { gold: 90 } },
+    say: ['aria', 'Small mushrooms with feet. They saw you. Three of them are pretending very hard.'], win: 'A friend!', reward: { gold: 240 } },
   { id: 'v_itch', type: 'own', zone: 'spore_grove', text: 'Climb the moss-back. Scratch where it itches.',
-    say: ['aria', 'That is not a hill. It is in the way, and it is itchy.'], win: 'A friend!', reward: { gold: 90 } },
+    say: ['aria', 'That is not a hill. It is in the way, and it is itchy.'], win: 'A friend!', reward: { gold: 240 } },
   { id: 'v_pot', type: 'own', zone: 'spore_grove', text: 'Lead your friends to Nalu\'s pot',
     say: ['aria', 'Nalu has his pot at the grove gate. Bring everybody.'], win: 'Five colours!' },
   { id: 'v_queen', type: 'own', zone: 'spore_grove', crack: ['verdant', 2], text: 'Follow your friends to the Queen. Help them.',
-    say: ['aria', 'They are going in ahead of you. Stay close. They know what to do, mostly.'], win: 'The second Star Key!', reward: { gold: 450, key: true, unlock: 'kesh' } },
+    say: ['aria', 'They are going in ahead of you. Stay close. They know what to do, mostly.'], win: 'The second Star Key!', reward: { gold: 900, key: true, unlock: 'kesh' } },
   { id: 'to_kesh', type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'] },
 
@@ -341,10 +341,6 @@ const SIDE_QUESTS = [
     offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 5 cryo troopers or sentries and I can rebuild my work.']],
     waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
     finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
-  { id: 'kiri_hunt', npc: 'kiri', title: 'The Great Hunt', types: ['panther', 'lizardman'], count: 5, planet: 'verdant', reward: { gold: 350, weapon: 'plasma_katana' },
-    offer: [['kiri', 'The black water drove the panthers and lizard people mad. Hunt 5 with me, cloud-walker.']],
-    waiting: [['kiri', 'The hunt is not over. Panthers and lizardmen, anywhere on Verdant.']],
-    finish: [['kiri', 'You hunt like one of us. Take this.'], ['kiri', 'It fell out of the sky when I was small. Good for cutting fruit.']] },
   { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 5, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
     offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
     waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],
@@ -383,7 +379,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { const m = morningPos(n) || greenPos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;
