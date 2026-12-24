@@ -165,7 +165,7 @@ function updateHud() {
   renderStatus();
   renderRoulette();
 
-  const z = G.currentZone;
+  const z = G.currentZone || G.player && zoneAt(G.player.x, G.player.y); // somebody may speak before the first step on a new world
   if (z) {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
