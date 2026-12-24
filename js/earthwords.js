@@ -255,4 +255,6 @@ const EW = {
   E213: ['street', 'Have you seen the gold in the road? They will want to charge us for that.'], // morning
   E214: ['basile', 'That is our white. Who fired you?'], // at the Lumen, first light
   E215: ['aria', 'You did. Not yet.'], // same
+  // Not in the design: where to turn, for everybody who drives without a mark on the road (asked for by Wheels, used in every driving job)
+  LEFT: ['aria', 'Left here.'], RIGHT: ['aria', 'Right here.'], BACK: ['aria', 'That was our street. We turn round when we can.'], NEAR: ['aria', 'There. Slowly now.'],
 };
