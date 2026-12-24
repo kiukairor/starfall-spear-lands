@@ -64,7 +64,7 @@ const NL = { // the lines of DESIGN-R12, section 9.1, that belong to a moment an
 
 const BK = { world: null, step: '', t: 0, black: 0, cut: null, guest: null, bell: 0, stand: false, lock: 0, hold: 0, chew: 0, zap: '', thief: null, out: null, eye: null, str: 0, tick: 0, foot: {} };
 const bkOn = () => !!G.prog && !!G.planet && G.planet.id === 'glacius';
-const bkC = () => chapterOf('glacius');
+const bkC = () => { const c = chapterOf('glacius'); c.look = c.look || {}; return c; }; // asked for before the first step has begun, too
 const hallMe = () => ({ x: G.player.x / PX, z: G.player.y / PX });
 const nearTo = (x, z, r) => Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < r;
 const nsay = (...ids) => remark(...ids.map(i => NL[i]));
