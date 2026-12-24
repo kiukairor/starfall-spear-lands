@@ -120,6 +120,7 @@ function freeWorld(world) {
 function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
 
 function buildWorld(planet) {
+  if (EC.root) freeEarth(); // js/earthlook.js
   GRASS.uniforms.uBare.value.w = 0; R.camBack = 0;
   if (planet.id !== 'kesh') keshRests();
   if (R.world) {
