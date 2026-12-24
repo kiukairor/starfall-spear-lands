@@ -48,7 +48,16 @@ function buildMuseum(high, flat) {
   R.hall = { lamps: [], group: high };
   hallFrame(add, slab, turn, tube, M); hallWalls(add, slab, turn, tube, M); hallThings(add, slab, turn, tube, M); hallVault(add, slab, turn, tube, M, T);
   S.traverse(o => { o.castShadow = false; o.receiveShadow = true; }); T.traverse(o => { o.castShadow = false; });
-  high.add(packTown(S), packTown(T)); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high); hallTreasure(high);
+  high.add(hallJoin(packTown(S)), hallJoin(packTown(T))); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high);
+}
+
+// What packTown leaves over (cut stone, velvet) becomes one mesh per paint: two hundred and fifty draws less, and as many again in the floor's mirror.
+function hallJoin(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), done = []; g.traverse(o => { const m = o.material; if (o === g || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !o.visible || !m || Array.isArray(m) || m.transparent || !o.layers.test(g.layers) || o.geometry.attributes.tone || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return; const k = by.get(m); if (k) k.push(o); else by.set(m, [o]); });
+  for (const [m, list] of by) { if (list.length < 2) continue;
+    const uv = !!m.map && list.every(o => o.geometry.attributes.uv), parts = list.map(o => { const a = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(a.attributes)) if (k !== 'position' && k !== 'normal' && !(uv && k === 'uv')) a.deleteAttribute(k); const mx = inv.clone().multiply(o.matrixWorld); a.applyMatrix4(mx); if (mx.determinant() < 0) { const ps = a.attributes; for (const k in ps) { const q = ps[k], n = q.itemSize; for (let i = 0; i < q.count; i += 3) for (let j = 0; j < n; j++) { const t = q.array[(i + 1) * n + j]; q.array[(i + 1) * n + j] = q.array[(i + 2) * n + j]; q.array[(i + 2) * n + j] = t; } } } return a; });
+    const o = new THREE.Mesh(track(THREE.BufferGeometryUtils.mergeVertices(THREE.BufferGeometryUtils.mergeBufferGeometries(parts), 1e-4)), m); o.receiveShadow = list[0].receiveShadow; o.castShadow = false; g.add(o); done.push(...list); }
+  for (const o of done) o.parent.remove(o); return g;
 }
 
 // ---------- The bones: pillars, arcades, the upper floor, the ribs ----------
@@ -143,7 +152,7 @@ function hallThings(add, slab, turn, tube, M) {
     for (let i = 0; i < 7; i++) { const z = 0.35 - i * 0.44, l = 0.35 + rn() * 0.5, by = (rn() - 0.5) * 0.7, bz = (rn() - 0.5) * 0.6; line([[2.7, -0.17, z * 0.72 + 0.12], [1.9, -0.10, z * 0.86 + 0.06], [1.35, -0.06, z], [1.05, -0.05 + by * 0.35, z + bz * 0.3], [1.05 - l * 0.55, -0.05 + by, z + bz]], 0.022 + 0.012 * (i % 2), M.iron); } // ribs
     for (const x of [1.5, 2.15]) line([[x, -0.08, 0.35], [x + 0.03, -0.11, -0.8], [x - 0.05, -0.08, -1.9]], 0.02, M.iron);
     for (let i = 0; i < 9; i++) { const z = 0.2 - i * 0.29, d = 0.5 + rn() * 1.3, s = (rn() - 0.5) * 0.35; line([[1.9, -0.07, z], [1.25, -0.09, z + s * 0.2], [0.80 - rn() * 0.12, -0.22, z + s * 0.6], [0.95, -0.36 - rn() * 0.1, z + s], [1.0 + d * 0.6, -0.36, z + s * 1.25], [1.0 + d, -0.33, z + s * 1.1]], 0.008 + rn() * 0.007, i % 3 ? M.dark : M.cloth, 26); } // cables
-    g.traverse(o => { o.castShadow = false; }); R.hall.group.add(g); add(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8), M.iron, q.x + 0.15, 1.15, q.z + 0.16); add(new THREE.CylinderGeometry(0.42, 0.5, 0.06, 20), M.iron, q.x + 0.1, 0.84, q.z); for (const dx of [-0.75, 0.95]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), M.iron, q.x + dx, 3.75, q.z); }
+    g.traverse(o => { o.castShadow = false; }); hallJoin(g); R.hall.group.add(g); add(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8), M.iron, q.x + 0.15, 1.15, q.z + 0.16); add(new THREE.CylinderGeometry(0.42, 0.5, 0.06, 20), M.iron, q.x + 0.1, 0.84, q.z); for (const dx of [-0.75, 0.95]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), M.iron, q.x + dx, 3.75, q.z); }
   { const q = SHOWN.flag, F = new THREE.PlaneGeometry(2.7, 1.8, 40, 24), a = F.attributes.position; for (let i = 0; i < a.count; i++) { const u = a.getX(i) / 1.35, v = 0.5 - a.getY(i) / 1.8, sag = 0.16 * (1 - Math.pow(Math.abs(Math.sin(u * 4.1 + 0.6)), 0.8)); a.setXYZ(i, u * (1.3 - 0.10 * v), 0.9 - v * 1.75 - sag * (0.4 + 0.6 * v) - 0.05 * Math.sin(u * 11) * v, 0.09 * Math.sin(u * 12 + v * 2.2) * (0.25 + v) + 0.05 * Math.sin(u * 27 + v * 5)); } F.computeVertexNormals(); track(F);
     const m = jawFlag().clone(); m.onBeforeCompile = s => { s.fragmentShader = `${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { vec2 u = vUv; float n = n2(u * vec2(9.0, 7.0)) * 0.6 + n2(u * vec2(31.0, 23.0)) * 0.4, rag = min(min(u.x, 1.0 - u.x) * 1.5, u.y * 1.2); if (rag < 0.10 * n || length((u - vec2(0.77, 0.36)) * vec2(1.5, 1.0)) < 0.035 + 0.05 * n || length((u - vec2(0.22, 0.17)) * vec2(1.5, 1.0)) < 0.09 * n) discard; float weave = 0.85 + 0.15 * sin(u.x * 900.0) * sin(u.y * 620.0); diffuseColor.rgb *= (0.65 + 0.7 * n) * weave; float burnt = smoothstep(0.09, 0.0, rag - 0.10 * n); diffuseColor.rgb *= 1.0 - 0.75 * burnt; }`); }; m.customProgramCacheKey = () => 'oldflag'; m.defines = Object.assign({}, m.defines, { USE_UV: '' });
     const f = new THREE.Mesh(F, m); f.position.set(q.x, 1.98, q.z - 0.02); f.rotation.y = Math.PI; f.userData.bare = true; R.hall.group.add(f); add(new THREE.CylinderGeometry(0.028, 0.028, 3.0, 8), M.wood, q.x, 2.9, q.z - 0.02, 0, 0, Math.PI / 2); }
@@ -151,7 +160,7 @@ function hallThings(add, slab, turn, tube, M) {
     // Beside it a wooden kart as long as a hand, one wheel gone, and a mitten.
     slab(M.cloth, q.x + 1.02, 0.86, q.z - 0.26, q.x + 1.36, 0.94, q.z - 0.10); for (const [dx, dz] of [[0.08, -0.28], [0.3, -0.28], [0.08, -0.08]]) add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12).rotateX(Math.PI / 2), M.iron, q.x + 1.0 + dx, 0.855, q.z + dz); add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12), M.iron, q.x + 0.86, 0.84, q.z - 0.22); }
   // Inside them, small old things: a pot, a globe, a bell, books, a boot, a clock. Nothing twice in a row.
-  const things = [turn([[0, 0], [0.16, 0], [0.24, 0.16], [0.2, 0.36], [0.1, 0.44], [0.14, 0.5], [0, 0.5]], 16), new THREE.SphereGeometry(0.2, 16, 12).translate(0, 0.32, 0), turn([[0, 0.42], [0.06, 0.4], [0.12, 0.28], [0.16, 0.1], [0.24, 0], [0, 0.02]], 16), new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, 0.05, 0), turn([[0, 0], [0.12, 0], [0.03, 0.06], [0.03, 0.3], [0.13, 0.36], [0.14, 0.54], [0, 0.44]], 14), new THREE.CylinderGeometry(0.19, 0.19, 0.08, 20).rotateX(Math.PI / 2).translate(0, 0.24, 0)], ink = [M.paper, M.bronze, M.pale, M.cloth, M.bronze, M.iron], rnd = seededRandom(11);
+  const things = [turn([[0, 0], [0.16, 0], [0.24, 0.16], [0.2, 0.36], [0.1, 0.44], [0.14, 0.5], [0, 0.5]], 16), new THREE.SphereGeometry(0.2, 16, 12).translate(0, 0.32, 0), turn([[0, 0.42], [0.06, 0.4], [0.12, 0.28], [0.16, 0.1], [0.24, 0], [0, 0.02]], 16), new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, 0.05, 0), turn([[0, 0], [0.12, 0], [0.03, 0.06], [0.03, 0.3], [0.13, 0.36], [0.14, 0.54], [0, 0.44]], 14), new THREE.CylinderGeometry(0.19, 0.19, 0.08, 20).rotateX(Math.PI / 2).translate(0, 0.24, 0)], clay = mat('#5c4030', { rough: 0.62 }), green = mat('#3d5a50', { rough: 0.55, metal: 0.3 }), bone = mat('#71654e', { rough: 0.5 }), ink = [clay, M.bronze, green, bone, M.bronze, M.iron], rnd = seededRandom(11); // fired clay, verdigris, yellowed bone
   for (const c of H.cases) { if (c.n === 3 || c.n === 11 || c.n === 1 || c.shown) continue; const n = c.low ? 5 : 3, y = c.low ? 0.77 : 0.83; for (let i = 0; i < n; i++) { const k = Math.floor(rnd() * 6), o = add(things[k], ink[(k + Math.floor(rnd() * 3)) % 6], c.x + (i + 0.5 - n / 2) * c.w / n * 0.86, y, c.z + (rnd() - 0.5) * 0.2, 0, rnd() * 6); o.scale.setScalar(c.low ? 0.5 : 1.0 + rnd() * 0.7); } }
   // Case 3, the loaf. Case 11, the spear with the notch, and beside it a painting by a child.
   { const x = caseX(3); slab(M.wood, x - 0.4, 0.83, 17.9, x + 0.4, 0.88, 18.35); const l = add(new THREE.SphereGeometry(0.26, 18, 12), mat(hallAfter() ? '#6d6c62' : '#8a5a2e', { rough: 0.85 }), x, 1.0, 18.12); l.scale.set(1.25, 0.62, 0.8); }
@@ -191,17 +200,17 @@ function globeWave(g) {
   if (g.userData.wave || !ICE.src) return; g.userData.wave = true; const geo = ICE.src.geometry, b = new THREE.Box3().setFromBufferAttribute(geo.attributes.position), k = 0.29 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
   const w = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#4a93a6', roughness: 0.2, emissive: '#0d3b48', emissiveIntensity: 0.9, side: THREE.DoubleSide })); w.scale.set(k, k * 1.35, k); w.position.set(-(b.min.x + b.max.x) / 2 * k, 0.175 - b.min.y * k * 1.35, -(b.min.z + b.max.z) / 2 * k); g.add(w);
 }
-// What lies under the glass in the vault: the key, until it is lifted; afterwards a globe in which it still snows, with a small wave.
-function hallTreasure(high) {
-  const V = HALL.vault, H = R.hall, k = makeStarKey(KEY_COLORS[0]); k.position.set(V.x, V.y + 1.62, V.z); k.scale.setScalar(0.62); k.traverse(o => { o.castShadow = false; }); high.add(k); H.key = k;
-  const g = new THREE.Group(); g.position.set(V.x, V.y + 1.12, V.z); mesh(geo('globe-foot', () => new THREE.CylinderGeometry(0.15, 0.19, 0.12, 24)), mat('#3a2a1c', { rough: 0.5 }), 0, 0.06, 0, g); mesh(geo('globe-snow', () => new THREE.SphereGeometry(0.205, 24, 8, 0, TAU, Math.PI * 0.62, Math.PI * 0.38)), mat('#aebccb', { rough: 0.9 }), 0, 0.29, 0, g);
+// The globe that stood behind the key: it still snows in it, over a small Hall and a small wave.
+const thinGlass = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec3 vN, vV; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = mat3(modelMatrix) * normal; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 vN, vV; void main() { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float f = pow(1.0 - max(dot(n, v), 0.0), 2.6), sky = smoothstep(0.90, 0.96, r.y) + 0.45 * smoothstep(0.985, 0.995, dot(r, normalize(vec3(0.6, 0.5, 0.62)))); gl_FragColor = vec4(vec3(0.16, 0.24, 0.32) * f + vec3(0.42, 0.52, 0.62) * sky, clamp(0.05 + 0.75 * f + 0.8 * sky, 0.0, 1.0));
+    #include <tonemapping_fragment>
+    #include <encodings_fragment>
+    }` }); // old thin glass: nothing in the middle, a cold rim, one window in it
+function snowGlobe() { // stands on its foot at height 0; js/lampview.js puts it into the vault
+  const g = new THREE.Group(); mesh(geo('globe-foot', () => new THREE.CylinderGeometry(0.15, 0.19, 0.12, 24)), mat('#3a2a1c', { rough: 0.5 }), 0, 0.06, 0, g); mesh(geo('globe-snow', () => new THREE.SphereGeometry(0.205, 24, 8, 0, TAU, Math.PI * 0.62, Math.PI * 0.38)), mat('#aebccb', { rough: 0.9 }), 0, 0.29, 0, g);
   const hut = mat('#c98a3c', { rough: 0.6, emissive: '#b5661c', glow: 0.9 }); mesh(geo('globe-hall', () => new THREE.CylinderGeometry(0.036, 0.036, 0.13, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2)), hut, 0.085, 0.185, 0.075, g).rotation.y = -0.5;
   const n = 70, r = seededRandom(12), A = new Float32Array(n * 3); for (let i = 0; i < A.length; i++) A[i] = r(); const sg = track(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(A, 3));
   const sn = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T: SC_TIME }, vertexShader: 'uniform float T; void main() { float y = fract(position.y - T * (0.025 + 0.03 * position.x)), a = position.x * 40.0 + 0.4 * sin(T * 0.4 + position.z * 20.0), r = 0.19 * sqrt(position.z) * sqrt(max(0.0, 1.0 - pow(abs(y * 2.0 - 1.0), 2.0))); vec4 mv = modelViewMatrix * vec4(cos(a) * r, 0.13 + y * 0.34, sin(a) * r, 1.0); gl_PointSize = clamp(5.0 / -mv.z, 1.0, 5.0); gl_Position = projectionMatrix * mv; }', fragmentShader: 'void main() { if (length(gl_PointCoord - 0.5) > 0.5) discard; gl_FragColor = vec4(0.62, 0.70, 0.80, 0.85); }' })); sn.frustumCulled = false; g.add(sn);
-  const ball = new THREE.Mesh(geo('globe-glass', () => new THREE.SphereGeometry(0.225, 36, 24)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec3 vN, vV; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = mat3(modelMatrix) * normal; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 vN, vV; void main() { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float f = pow(1.0 - max(dot(n, v), 0.0), 2.6), sky = smoothstep(0.90, 0.96, r.y) + 0.45 * smoothstep(0.985, 0.995, dot(r, normalize(vec3(0.6, 0.5, 0.62)))); gl_FragColor = vec4(vec3(0.16, 0.24, 0.32) * f + vec3(0.42, 0.52, 0.62) * sky, clamp(0.05 + 0.75 * f + 0.8 * sky, 0.0, 1.0));
-    #include <tonemapping_fragment>
-    #include <encodings_fragment>
-    }` })); ball.position.y = 0.30; g.add(ball); ball.renderOrder = 4; g.scale.setScalar(1.5); g.traverse(o => { o.castShadow = false; }); high.add(g); H.globe = g;
+  const ball = new THREE.Mesh(geo('globe-glass', () => new THREE.SphereGeometry(0.225, 36, 24)), thinGlass()); ball.position.y = 0.30; g.add(ball); ball.renderOrder = 4; g.scale.setScalar(1.15); g.traverse(o => { o.castShadow = false; }); globeWave(g); return g;
 }
 
 // ---------- Under the floor ----------
@@ -219,7 +228,7 @@ function hallVault(add, slab, turn, tube, M, T) {
   add(tube([[S.x + 0.98, 0.95, S.z0], [S.x + 0.98, V.y + 0.95, S.z1]], 0.035, 1, 6), M.bronze, 0, 0, 0, 0, 0, 0, T); slab(M.dark, 90.4, V.y - 0.2, 30.9, 93.2, V.y - 0.005, 36.4, T); slab(M.stone, 91.6, V.y - 0.3, 30.9, 93.3, V.y + 3.4, 31.2, T); slab(M.stone, 90.9, V.y + 2.85, 31.0, 93.2, V.y + 3.4, 36.0, T); slab(M.stone, 90.8, -0.9, 44.55, 93.2, -0.02, 44.8, T);
   for (const [x, y, z, s] of [[92.78, -0.9, 41.4, 1], [91.22, -4.3, 37.6, -1]]) { R.hall.lamps.push([x, y, z, 0.11, 1]); add(turn([[0, 0.3], [0.2, 0.18], [0.21, 0.14], [0, 0.16]], 8), M.bronze, x, y, z, 0, 0, 0, T); add(turn([[0, -0.3], [0.1, -0.2], [0.18, -0.16], [0, -0.14]], 8), M.bronze, x, y, z, 0, 0, 0, T); add(tube([[x + s * 0.24, y + 0.1, z], [x + s * 0.12, y + 0.42, z], [x, y + 0.28, z]], 0.025, 8, 5), M.bronze, 0, 0, 0, 0, 0, 0, T); }
   // One case on a low round step.
-  add(turn([[0, 0], [1.0, 0], [1.0, 0.12], [0.62, 0.14], [0.56, 0.9], [0.7, 1.0], [0.7, 1.06], [0, 1.06]], 28), M.dark, V.x, V.y, V.z, 0, 0, 0, T); add(turn([[0.62, 0], [0.66, 0.02], [0.66, 0.06], [0.6, 0.07]], 28), M.bronze, V.x, V.y + 1.05, V.z, 0, 0, 0, T); slab(M.paper, V.x - 0.16, V.y + 0.7, V.z + 0.56, V.x + 0.16, V.y + 0.9, V.z + 0.64, T);
+  add(turn([[0, 0], [1.0, 0], [1.0, 0.12], [0.62, 0.14], [0.56, 0.9], [0.7, 1.0], [0.7, 1.06], [0, 1.06]], 28), M.dark, V.x, V.y, V.z, 0, 0, 0, T); add(turn([[0.62, 0], [0.66, 0.02], [0.66, 0.06], [0.6, 0.07]], 28), M.bronze, V.x, V.y + 1.05, V.z, 0, 0, 0, T); slab(M.bronze, V.x - 0.15, V.y + 0.72, V.z + 0.56, V.x + 0.15, V.y + 0.88, V.z + 0.60, T);
 }
 
 // ---------- Glass ----------
@@ -347,7 +356,7 @@ function hallMirror(r, scene, camera) {
 }
 function hallMirrorSees() { // who stands in the floor: the building, the lamps, the wave, the sky, the people near by
   const on = o => o && o.traverse(q => { if (q.layers.mask & 1) q.layers.enable(MIRROR.layer); }); for (const l of [R.hemi, R.sun, R.lantern, R.rim]) if (l) l.layers.enable(MIRROR.layer); R.scene.traverseVisible(o => { if (o.isLight) o.layers.enable(MIRROR.layer); });
-  on(R.sky); on(R.city.high); on(R.lakeWave); on(R.hero); for (const v of R.npcViews) on(v.model);
+  on(R.sky); on(R.city.high); on(R.lakeWave); on(R.hero); R.hall.spear.traverse(q => q.layers.disable(MIRROR.layer)); for (const v of R.npcViews) on(v.model);
 }
 
 // ---------- Lamps ----------
@@ -400,5 +409,5 @@ function viewHall(dt) {
   { const f = HALL_FOG.value; f.w = SC_TIME.value; f.x = HS.fog || 0; const s = HS.flood ? HS.flood.t : 99; f.z = s < 0.6 ? Math.min(1, s / 0.07) * (1 - sstep(0.2, 0.5, s)) : 0; /* one soft white third of a second, in the glass only */ f.y = s < 40 ? Math.min(1, Math.exp(-(s - 1) * 0.30)) : 0; if (HS.struck) HALL_W.value.z = Math.min(1, HALL_W.value.z + dt * 0.45); }
   if (R.hall.air) { R.hall.air.material.uniforms.tall.value = POST.h || 540; viewBreath(dt, p); }
   // The key under its glass, while it is there: a small cold light in the vault.
-  const lit = Math.hypot(x - 88, z - 32) < 40, gone = HS.keyGone || G.prog.story.step > STEP_AT.g_vault; R.hall.key.visible = !gone && lit; R.hall.key.rotation.y += dt * 0.35; if (R.hall.globe.visible = !!HS.globe || G.prog.story.step > STEP_AT.g_out) globeWave(R.hall.globe); HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); if (HS.green >= 0) HS.green += dt; const run = hallGreen(); HALL_U.r[2] = Math.max(MOOD.grace || 0, run * 0.6) + run * 1.7; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
+  const lit = Math.hypot(x - 88, z - 32) < 40, gone = chapterHas('g_vault');  HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); if (HS.green >= 0) HS.green += dt; const run = hallGreen(); HALL_U.r[2] = Math.max(MOOD.grace || 0, run * 0.6) + run * 1.7; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
 }

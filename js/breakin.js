@@ -98,6 +98,7 @@ const zapHas = () => buddyState().zap === 4;
 function zapSit(where) { BK.zap = where; if (!where) { if (BD.mode === 'hall') { BD.mode = 'follow'; BD.z = 0; BD.vx = BD.vy = 0; } return; } const p = G.player; if (BD.mode !== 'hall') buddyTo('hall', p.x, p.y); BD.planet = G.planet.id; BD.world = R.world; if (where === 'cup') { BD.x = HALL.cupboard.x * PX; BD.y = (HALL.cupboard.z - 0.35) * PX; BD.z = 1.0; BD.a = Math.PI; } }
 function stepZap(dt) {
   if (BD.mode !== 'hall' || !BK.zap) return; const p = G.player; BD.speed = 0; BD.want = 1;
+  if (LW.quiet && BK.step !== 'g_out') { BD.soot = Math.min(0.72, (BD.soot || 0) + dt * 0.5); BD.sootT = 9; } else if (BD.soot > 0 && (BK.zap === 'shoulder' || BK.zap === 'cup')) BD.soot = Math.max(0, BD.soot - dt * 0.8); // out of the cupboard, and into the ashes: a white ball is no burglar
   if (BK.zap === 'shoulder') { const r = firstPerson() ? 0.62 : 0.21, side = firstPerson() ? -0.9 : -1.75; /* the left one: the camera looks over the right */ BD.x = p.x + Math.cos(p.angle + side) * r * PX; BD.y = p.y + Math.sin(p.angle + side) * r * PX; BD.z = (firstPerson() ? 0.95 : G.sneak ? 1.0 : 1.43) + (p.lift || 0); BD.a = Math.PI / 2 - p.angle; buddyClip('idle'); if (BK.step === 'g_out') BD.glow = Math.max(BD.glow, 3.4 + Math.sin(BK.t * 5) * 0.5); }
   else if (BK.zap === 'gone') { BD.x = HALL.cupboard.x * PX; BD.y = (HALL.cupboard.z - 0.35) * PX; BD.z = -9; }
   else if (BK.zap === 'cup') { buddyClip('idle'); BD.glow = HS.dark.lamps > 0 ? 3.6 : 1; }
