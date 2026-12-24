@@ -12,7 +12,7 @@ function fareStand(x, z, k) { // a place at the edge of the pavement ahead, wher
 function stepFares(dt) {
   if (typeof crowdPut !== 'function') return; const k = roadRide(), x = G.player.x / PX, z = G.player.y / PX, F = FARE.who; if (F) return stepFare(F, k, x, z, dt); if (!fareTaxi(k)) { if (FARE.wait) fareDrop(); return; }
   const W = FARE.wait; if (!W) { if ((FARE.t -= dt) > 0) return; FARE.t = 2; const q = fareStand(x, z, k); if (!q) return; const w = crowdPut({ x: q.x, z: q.z, a: Math.atan2(q.rx - q.x, q.rz - q.z), keep: true }); FARE.wait = { w, x: q.x, z: q.z, t: 0, by: 0 }; return; }
-  const d = Math.hypot(W.x - x, W.z - z), v = Math.abs(k.speed) / PX; W.t += dt; W.w.mode = 'ask'; W.w.point = { x, z }; W.w.t = 2; if (d < 9) W.by = 1; if (W.by && d > 28 || d > 135 || W.w.gone) { fareDrop(); FARE.t = 14; return; }
+  const d = Math.hypot(W.x - x, W.z - z), v = Math.abs(k.speed) / PX; W.t += dt; W.w.mode = 'ask'; W.w.point = [x, z]; W.w.t = 2; if (d < 9) W.by = 1; if (W.by && d > 28 || d > 135 || W.w.gone) { fareDrop(); FARE.t = 14; return; }
   if (d < 5.2 && v < 0.6) { W.in = (W.in || 0) + dt; k.pull = true; if (W.in > 0.9) { fareDrop(); fareIn(k, x, z); } } else W.in = 0;
 }
 function fareIn(k, x, z) {
