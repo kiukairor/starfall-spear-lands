@@ -27,12 +27,16 @@ function placeOrchard() {
 
 function appleTree(page) {
   const g = new THREE.Group(), def = DECOR_DEFS.tree, T = new THREE.Group();
-  const crown = new THREE.Box3(), size = 0.56; // the crown is the part that reaches highest: that is where the apples hang
-  for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); p.geometry.computeBoundingBox(); if (crown.isEmpty() || p.geometry.boundingBox.max.y > crown.max.y) crown.copy(p.geometry.boundingBox); }
+  let leaves = null; const crown = new THREE.Box3(), size = 0.56; // the crown is the part that reaches highest: that is where the apples hang
+  for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); p.geometry.computeBoundingBox(); if (crown.isEmpty() || p.geometry.boundingBox.max.y > crown.max.y) { crown.copy(p.geometry.boundingBox); leaves = p.geometry.attributes.position; } }
   T.scale.setScalar(size); g.add(T);
   const cc = crown.getCenter(new THREE.Vector3()).multiplyScalar(size), ch = crown.getSize(new THREE.Vector3()).multiplyScalar(size * 0.5);
   const red = mat('#ffffff', { rough: 0.38, vc: true }), wood = mat('#6b4a2e', { rough: 0.9, tex: 'bark' }), apples = new THREE.Group();
-  for (let i = 0; i < 13; i++) { const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e) * 0.84; mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, cc.x + Math.cos(a) * ch.x * r, cc.y + ch.y * e * 0.84, cc.z + Math.sin(a) * ch.z * r, apples); }
+  for (let i = 0; i < 13; i++) { // each hangs under the leaf that is nearest to its place on the round of the crown: the crown itself is not round
+    const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e) * 0.84, x = cc.x + Math.cos(a) * ch.x * r, y = cc.y + ch.y * e * 0.84, z = cc.z + Math.sin(a) * ch.z * r; let best = 1e9, at = [x, y, z];
+    for (let k = 0; k < leaves.count; k++) { const X = leaves.getX(k) * size, Y = leaves.getY(k) * size, Z = leaves.getZ(k) * size, d = (X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2; if (d < best) { best = d; at = [X, Y, Z]; } }
+    mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, at[0] + (cc.x - at[0]) * 0.10, at[1] - 0.05, at[2] + (cc.z - at[2]) * 0.10, apples);
+  }
   for (const [x, z] of [[0.55, 0.35], [-0.3, 0.6]]) mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, x, 0.06, z, apples);
   // A low fence of sticks, so that nobody steps on it.
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; const m = mesh(geo('stick', () => new THREE.CylinderGeometry(0.018, 0.024, 0.42, 5)), wood, Math.cos(a) * 0.95, 0.2, Math.sin(a) * 0.95, apples); m.rotation.set(Math.sin(i * 3) * 0.16, 0, Math.cos(i * 5) * 0.16); }
