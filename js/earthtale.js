@@ -23,7 +23,7 @@ const EARTH_JOBS = {
   e_lines: { place: 'sidedoor', seam: 'heart-fog', who: 'marius', near: ['E109'], ask: ['E110', 'E111', 'E112'], again: ['E114'], after: ['E116'], way: 'E059', card: 'Three times round the station. Keep up.' },
   e_match: { place: 'cage', seam: 'avenue-hill', who: 'sana', near: ['E117'], ask: ['E118', 'E119', 'E120'], again: ['E120'], after: ['E124'], way: 'E060', card: 'Play the last minute.' },
   e_jump: { place: 'cabin', seam: 'fog-avenue', who: 'pym', near: ['E125'], ask: ['E126', 'E127', 'E128', 'E129'], again: ['E129'], after: ['E132'], way: 'E060', card: 'Something has to pass over the raised bridge. Something fast.' },
-  e_forms: { place: 'quay', seam: 'heart-lagoon', who: 'tosca', near: [], ask: ['E133', 'E134', 'E135'], again: ['E135'], after: ['E136'], way: 'E058', card: 'In by boat, past the lamps, quietly.' },
+  e_forms: { place: 'quay', seam: 'heart-lagoon', who: 'tosca', near: [], ask: ['E133', 'E134', 'E135'], again: ['E135'], after: ['E226'], way: 'E058', card: 'In by boat, past the lamps, quietly.' },
   e_cattle: { place: 'cattle', seam: 'heart-hill', who: 'emile', near: ['E149'], ask: ['E150', 'E151'], again: ['E151'], after: ['E156'], way: 'E058', card: 'Walk ahead with the lantern, slowly, to the garden over the river.' },
   e_bell: { place: 'bell', seam: 'heart-lantern', who: 'haru', near: ['E157'], ask: ['E158', 'E159', 'E160'], again: ['E160'], after: ['E164'], way: 'E060', card: 'Draw the beam back. Let go when the bell comes.' },
   e_search: { place: 'leonie', seam: undefined, who: 'leonie', near: ['E165'], ask: ['E166', 'E167', 'E168'], again: ['E168'], after: ['E176'], way: 'E060', card: 'Look for the way up, under the street.' },
@@ -33,8 +33,9 @@ function fillJobs() { for (const id of JOB_IDS) { const q = EARTH_JOBS[id], j = 
 // Is this one offered now? The search only after any five of the others.
 function jobOpen(id) { const s = earthStep(), E = earthProg(); if (E.done[id] || dawnK() > 0.5 || !s || s === 'e_ticket') return false; return id !== 'e_search' || jobsDone() >= FIVE; }
 function earthLampsLit() { for (const id of JOB_IDS) lampSet(EARTH_JOBS[id].place, jobOpen(id)); }
+const MORNING_WORDS = { basile: 'E216', odile: 'E217', marius: 'E218', sana: 'E219', pym: 'E220', tosca: 'E221', emile: 'E222', haru: 'E223', leonie: 'E224', aldo: 'E225' };
 function jobTalk(id) {
-  const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id]) { remark(...j.after.slice(-1)); return true; }
+  const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id] || dawnK() > 0.5) { const m = MORNING_WORDS[q.who]; if (dawnK() < 0.5) remark(...j.after.slice(-1)); else if (!earthSaid(m)) remark(EW[m]); else say('morning', NPC_BY_ID[q.who].at()) || remark(EW[m]); return true; }
   if (!jobOpen(id)) { if (id === 'e_search') { playDialogue(earthL('E165', 'E166', 'E167')); return true; } remark(...j.ask.slice(0, 1)); return true; }
   if (earthJob === id) { if (j.talk) j.talk(); else remark(...j.again); return true; }
   const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
@@ -57,7 +58,7 @@ const EARTH_FOLK = {
   sana: { at: FOLK_AT('cage', 1.2, 0.8, 0.5), job: 'e_match', model: { figure: 'woman', skin: '#b07c58', shirt: '#8c3a34', pants: '#24262c', hair: 'braids', hairColor: '#17120f', wear: ['jacket'], over: '#3a3c44', trim: '#a84a3a', scale: 0.96, build: { limbs: -0.2 } } },
   pym: { at: FOLK_AT('cabin', 0.9, 0.9, 0.9), job: 'e_jump', model: { figure: 'man', skin: '#d4ae94', shirt: '#7a808a', pants: '#23252b', hair: 'side', hairColor: '#b0aca4', wear: ['coat', 'scarf', 'tie'], over: '#3a4048', trim: '#5a6470', old: true, build: { limbs: -0.6, nose: 0.6, belly: -0.2 } } },
   tosca: { at: FOLK_AT('quay', 0.9, 0.6, 0.2), job: 'e_forms', model: { figure: 'woman', skin: '#b98a64', shirt: '#4c5a54', pants: '#2c3230', hair: 'side', hairColor: '#2a211b', wear: ['parka', 'scarf'], over: '#4a5a4a', trim: '#7a4a34', build: { limbs: 0.5, jaw: 0.4 } } },
-  aldo: { at: FOLK_AT('customs', 1.0, -0.8, 2.8), when: () => !!earthProg().done.e_forms, talk: () => { remark(EW.E144); return true; }, model: { figure: 'man', skin: '#ccA288', shirt: '#9a9484', pants: '#2c2824', hair: 'bald', hairColor: '#a8a49a', wear: ['vest', 'glasses', 'tie'], over: '#4a4236', trim: '#6a5a40', old: true, build: { limbs: -0.7, belly: 0.1 } } },
+  aldo: { at: FOLK_AT('customs', 1.0, -0.8, 2.8), when: () => !!earthProg().done.e_forms, talk: () => { remark(dawnK() > 0.5 ? EW.E225 : EW.E144); return true; }, model: { figure: 'man', skin: '#ccA288', shirt: '#9a9484', pants: '#2c2824', hair: 'bald', hairColor: '#a8a49a', wear: ['vest', 'glasses', 'tie'], over: '#4a4236', trim: '#6a5a40', old: true, build: { limbs: -0.7, belly: 0.1 } } },
   emile: { at: FOLK_AT('cattle', -1.1, 0.4, -0.8), job: 'e_cattle', model: { figure: 'man', skin: '#b87f5c', shirt: '#7a6a50', pants: '#3a342a', hair: 'tousled', hairColor: '#8c7a60', beard: 'short', hat: 'brim', wear: ['coat', 'scarf'], over: '#5a4630', trim: '#8a3a2a', build: { chest: 0.6, limbs: 0.5 } } },
   haru: { at: FOLK_AT('bell', 1.5, 1.2, 0.3), job: 'e_bell', model: { figure: 'woman', skin: '#caa080', shirt: '#5a4a5a', pants: '#2c2a34', hair: 'bun', hairColor: '#b8b4ac', wear: ['robe'], over: '#4a4458', trim: '#7a5a4a', old: true, scale: 0.94, build: { limbs: 0.2 } } },
   leonie: { at: FOLK_AT('leonie', 0, 0, -2.2), job: 'e_search', sits: 1, model: { figure: 'woman', skin: '#d2aa90', shirt: '#7c6a5c', pants: '#3a3638', hair: 'bun', hairColor: '#c4beb4', wear: ['jacket', 'scarf', 'skirt', 'glasses'], over: '#5a4a50', trim: '#7a6a58', old: true, build: { belly: 0.4 } } },
@@ -72,11 +73,22 @@ function seatFor(id, q) {
   g.position.set(q.x, 0, q.z); g.rotation.y = q.a; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); R.world.add(g);
 }
 function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); sitDown(m, G.time); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
-for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => sitPose(m, dt, id === 'leonie' ? 60 : 8);
+// The bodies of artist 2 (js/named.js, assets/named.js), one for each name. Fetched on the way there, kept, and until then nobody stands in for them.
+const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up' };
+function namedAsk(id) { const q = NAMED[id] || (NAMED[id] = {}), key = 'named_' + id; if (q.p || q.ask || q.bad) return q; if (!window.SF_ASSETS || !SF_ASSETS[key] || !window.EarthFolk) { q.bad = true; return q; } q.ask = true; parseGlb(key).then(g => { q.p = new EarthFolk(g, id); SF_ASSETS[key] = null; Object.assign(q.p.root.userData, { kind: 'human', scale: 1, named: id }); }).catch(e => { q.bad = true; console.warn('somebody with a name', id, e); }); return q; }
+const SAID = { who: null, till: 0 }; { const o = oddSay; oddSay = function (who, text) { SAID.who = who; SAID.till = G.time + 0.6 * Voice.slow(text); SAID.text = text; return o(who, text); }; } // who is speaking in passing
+function namedPose(m, dt) {
+  const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
+  if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
+  if (text !== p.words) { p.words = text; const k = text && Object.keys(NAMED_CLIP).find(k => EW[k][1] === text); p.play(k ? NAMED_CLIP[k] : text ? 'talk' : 'idle'); } else if (!text && p.now !== 'eat') p.play(here ? 'listen' : 'idle');
+  if (id === 'voss') { const E = earthProg(), i = here ? d.lines[0] === EW.E179 ? d.i : -1 : -1; p.prop = !!E.fin || i >= 7; if (E.fin && !here && !passing && (p.bite = (p.bite ?? 5) - dt) < 0) { p.bite = 11 + Math.random() * 9; p.play('eat'); } }
+  p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; // everybody's body is reckoned from the ground they stand on p.low(far > 8); p.update(dt); return true;
+}
+for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : sitPose(m, dt, id === 'leonie' ? 60 : 8));
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
   if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
-  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); if (i < 0 && d < 62 && npcVisible(n) && !TALE.built) { TALE.built = 1; const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
+  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); const a = n.sits && d < 170 ? namedAsk(id) : null; if (i < 0 && d < 62 && npcVisible(n) && !TALE.built && !(a && !a.p && !a.bad)) { TALE.built = 1; const m = a && a.p ? a.p.root : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
   TALE.built = 0;
 }
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });
@@ -120,9 +132,10 @@ function stepHelp(dt) {
   if (BD.mode === 'follow' && !G.kart) { let len = 0, i = b; while (i + 1 < H.P.length && len < 13) { len += Math.hypot(H.P[i + 1][0] - H.P[i][0], H.P[i + 1][1] - H.P[i][1]); i++; } BD.lead = { x: H.P[i][0] * PX, y: H.P[i][1] * PX, t: 3, z: 'earth' }; }
 }
 { const w = whatNow; whatNow = function () { if (G.running && G.planet && G.planet.id === 'earth' && !G.flight && !G.paused) earthHelp(); w(); }; } // R: the card as everywhere, and the town itself answers
+const carAtHand = (x, z) => typeof WHEELS !== 'undefined' && WHEELS.list.some(c => { if (c.dead || Math.abs(c.x - x) > 8 || Math.abs(c.z - z) > 8) return false; const W = VEHICLES[c.k].road, a = (x - c.x) * Math.cos(c.h) + (z - c.z) * Math.sin(c.h), b = -(x - c.x) * Math.sin(c.h) + (z - c.z) * Math.cos(c.h); return Math.hypot(Math.max(0, Math.abs(a) - W.len / 2), Math.max(0, Math.abs(b) - W.wid / 2)) < 1.25; });
 // E on anybody: they point with the whole arm and grumble a direction made of things one can see.
 function askSomebody() {
-  if (G.nearNpc || G.nearPlace || G.nearShip || G.kart || G.cine || G.dialogue) return; const x = CROWD.hx, z = CROWD.hz, w = nearestWalker(x, z, 1.9, q => q.mode !== 'fixed' && q.mode !== 'ask' && q.mode !== 'with'); if (!w) return;
+  if (G.nearNpc || G.nearPlace || G.nearShip || G.kart || G.cine || G.dialogue) return; const x = CROWD.hx, z = CROWD.hz, w = nearestWalker(x, z, 1.9, q => q.mode !== 'fixed' && q.mode !== 'ask' && q.mode !== 'with'); if (!w || carAtHand(x, z)) return; // a door handle comes first: people are everywhere, a car is not
   G.nearPlace = { kind: 'odd', text: 'ask the way', use() { const g = earthGoal(); if (!g || dawnK() > 0.5) { say('street', { x: w.x, z: w.z, who: w }) || mutter({ x: w.x, z: w.z, who: w }, 1); return; } const W = cityWay(x, z, g.x, g.z); if (!W) return; if (remarksBusy()) { KN.say.length = 0; Voice.stop(); } crowdAsk(w, waySight(W), g.line); } };
 }
 
@@ -173,8 +186,10 @@ function vossOnBench() {
 }
 // fin: 1 the street is leaving (the drive), 2 the climb, 3 the room, 4 the hand of the clock, 5 morning. Taken up again from a save where it stood.
 function stepFinale() {
+  if (typeof EJ !== 'undefined' && (EJ.bell || EJ.cage || EJ.herd)) GUIDE.idle = 0; // whoever listens for a bell is not reminded of a goal
   const E = earthProg(); if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
   if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) startClimb(next(3)); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) E.trueFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } remark(EW.E200); next(4)(); }, old); }
+  else if (E.fin === 4 && remarksBusy() && (TALE.hush = (TALE.hush || 0) + 1) < 600) TALE.running = false; // "Listen." is heard to its end before the hand moves
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
 function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }

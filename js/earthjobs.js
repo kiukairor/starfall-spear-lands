@@ -30,14 +30,16 @@ const BELL_AT = () => { const q = earthPlaces().bell; return EARTH.bellAt || { x
 // A great bell: few partials that are not in tune with each other, the lowest beats slowly and lasts longest.
 function greatBell(f, k = 1, pan = 0, when = 0, long = 11) { if (!AUDIO.ctx || !NATURE.out) return; for (const [r, v, d] of [[1, 0.5, 1], [1.006, 0.4, 0.95], [2.02, 0.34, 0.6], [2.76, 0.2, 0.42], [3.98, 0.12, 0.25], [5.4, 0.08, 0.14]]) voice('sine', f * r, f * r * 0.997, long * d, v * k, when, pan, 0.006); hiss(0.12, 0.14 * k, 'bandpass', 420, 200, when, pan, 1); }
 function bellClank() { if (!AUDIO.ctx || !NATURE.out) return; voice('triangle', 310, 296, 0.5, 0.24, 0, 0, 0.002); voice('square', 947, 930, 0.16, 0.05, 0, 0, 0.002); hiss(0.1, 0.25, 'bandpass', 1500, 700, 0, 0, 1.4); }
-const BELL_ANSWERS = [[98, 0.16, 0.7, 'cathedral'], [392, 0.09, -0.2, 'fog'], [784, 0.07, -0.8, 'necklace'], [1175, 0.08, 0, 'sky']];
+const BELL_ANSWERS = [[98, 0.16, 0.7, 'cathedral', 'cathedral'], [392, 0.09, -0.2, 'fog', 'fog'], [784, 0.07, -0.8, 'necklace', 'ship'], [1175, 0.08, 0, 'sky', 'chapel']];
+const bellOf = (who, k, pan) => typeof earthBell === 'function' && !!AUDIO.ctx && earthBell(who, k, pan); // the bells of js/score13.js, as soon as they are loaded
 Object.assign(jobs.e_bell, {
   begin() { EJ.bell = new BellRules(); EJ.bell.near = false; EJ.bell.say = 0; }, reach: 45,
   step(dt) {
     const B = EJ.bell; if (!B) return; const q = BELL_AT(), p = G.player, d = Math.hypot(p.x / PX - q.x, p.y / PX - q.z); B.near = d < 5.2 && !G.kart; const ev = B.step(dt, B.near && ejHold()); if (B.near && B.back === 0 && !G.nearPlace) G.nearPlace = { kind: 'odd', hold: true, text: 'draw the beam back, and let go', use() { } };
     if (B.back > 0) { G.nearPlace = null; p.vx = p.vy = 0; const c = Math.cos(q.a || 0), s = Math.sin(q.a || 0), o = 2.62 + B.back * 0.95; p.x += ((q.x + c * o) * PX - p.x) * Math.min(1, dt * 9); p.y += ((q.z + s * o) * PX - p.y) * Math.min(1, dt * 9); p.angle = Math.atan2(-s, -c); if (B.fly < 0 && Math.random() < dt * 5) cageS(() => hiss(0.08, 0.05, 'bandpass', 260, 200, 0, 0, 6)); }
     for (const e of ev) { if (e === 'clank') { bellClank(); shakeCamera(1); if (!B.told) { B.told = 1; remark(EW.E161); } else if (B.row === 3 || B.row === 9) remark(EW.E160); }
-      if (e === 'sing') { const n = B.clean; greatBell(65.4, 0.5 + n * 0.05); shakeCamera(3); CROWD.up = 2.5; if (n > 3) { const a = BELL_ANSWERS[n - 4]; greatBell(a[0], a[1], a[2], 2.1, a[3] === 'sky' ? 8 : 7); } if (n === 5) remark(EW.E162); if (n === 7) { remark(EW.E163); B.end = 6.5; } } }
+      if (e === 'sing') { const n = B.clean; bellOf('haru', 0.6 + n * 0.05) || greatBell(65.4, 0.5 + n * 0.05); shakeCamera(3); CROWD.up = 2.5; if (n > 3) { const a = BELL_ANSWERS[n - 4]; B.answer = { a, t: 2.1 }; } if (n === 5) remark(EW.E162); if (n === 7) { remark(EW.E163); B.end = 6.5; } } }
+    if (B.answer && (B.answer.t -= dt) < 0) { const a = B.answer.a; B.answer = null; bellOf(a[4], a[1] * 3.4, a[2]) || greatBell(a[0], a[1], a[2], 0, a[3] === 'sky' ? 8 : 7); }
     if (B.over && (B.end -= dt) < 0 && !remarksBusy()) { EJ.bell = null; earthProg().bells = 1; playDialogue([EW.E164], () => jobDone('e_bell')); }
   },
   drop() { EJ.bell = null; }, skip() { EJ.bell = null; earthProg().bells = 1; jobDone('e_bell'); },

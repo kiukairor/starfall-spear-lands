@@ -15,7 +15,7 @@ function goInside(id, def, done = () => {}) {
   const F = { road: true, inside: true, race: 'earth-' + id, caught: true, def, T: { quiet: false, shade: !!def.shade, half: 8 }, opts: {}, K: null, onDone: r => { G.earthIn = null; for (const [m, k] of F.own || []) { m.envMap = null; m.envMapIntensity = k; m.needsUpdate = true; } done({ skipped: !!r.skipped }); }, hills: HILL.slice(), scene: s, camera: cam, t: 0, run: 0, s: 0, foes: [], place: 1, ticks: 0, talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, P: { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: 0 }, yaw: 0, said: {}, tasks: [], zoom: 1 };
   G.flight = F; HILL.fill(0); hideScreen('hud'); F.sun = new THREE.DirectionalLight(def.sky || '#8fa4c0', def.sunK ?? 0); F.sun.position.set(-20, 60, 30); F.sunAt = F.sun.position.clone().normalize(); s.add(F.sun, F.sun.target); s.add(F.amb = new THREE.HemisphereLight(def.up || '#5a6a80', def.down || '#1a1512', def.amb ?? 0.35)); s.fog = new THREE.Fog(def.fog || '#05070a', def.near ?? 6, def.end ?? 40); s.background = new THREE.Color(def.fog || '#05070a');
   F.hero = makeHeroModel(G.prog.avatar); F.hero.traverse(o => { if (o.isMesh) o.castShadow = true; }); s.add(F.hero);
-  F.aria = makeAriaLight(); F.aria.scale.setScalar(def.ariaSize || 0.8); s.add(F.aria); F.lamp = new THREE.PointLight(def.lampColor || '#a8dcff', def.lamp ?? 2.2, def.lampFar || 13, 1.6); s.add(F.lamp);
+  F.aria = makeAriaLight(); F.aria.scale.setScalar(def.ariaSize || 0.8); s.add(F.aria); F.lamp = new THREE.PointLight(def.lampColor || '#a8dcff', def.lamp ?? 2.2, def.lampFar || 13, 1.6); s.add(F.lamp); if (def.back) { F.backL = new THREE.PointLight(def.lampColor || '#a8dcff', def.back, 1.9, 1); s.add(F.backL); } // where the lamp floats ahead of you, your own back would be a black shape
   // what stands around the hero is dark; the hero is not: the light of the town outside, on this body only, and given back at the end
   F.own = []; F.hero.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.isMeshStandardMaterial && !m.envMap && !F.own.some(q => q[0] === m)) { F.own.push([m, m.envMapIntensity]); m.envMap = R.scene.environment; m.envMapIntensity = def.hero ?? 0.6; m.needsUpdate = true; } });
   def.build(F); F.cy = F.P.y; F.cp = null; R.cam.yaw = F.yaw; LOOK.tilt = 0; G.earthIn = id;
@@ -77,7 +77,7 @@ function viewInside(F, dt) {
   if (h.userData.anim) animateHuman(h, F.pose || { speed: P.v, clip: P.air ? 'Jump_Loop' : undefined }, F.t); h.updateMatrixWorld(true);
   // ARIA: in the hand, like a full cup, unless she has gone ahead to show you something
   const u = h.userData, A = F.aria; if (F.ariaTo) { inA.copy(F.ariaTo); A.position.lerp(inA, Math.min(1, dt * 2.6)); A.position.y += Math.sin(F.t * 2.3) * 0.002; } else if (u.elbows && u.hands && !F.pose) { const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(h.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85); u.hands[1].getWorldPosition(inA); inA.y += 0.12; A.position.lerp(inA, Math.min(1, dt * 18)); } else { inA.set(P.x + Math.cos(F.yaw + 1) * 0.5, P.y + 1.45, P.z + Math.sin(F.yaw + 1) * 0.5); A.position.lerp(inA, Math.min(1, dt * 5)); }
-  F.lamp.position.copy(A.position); F.lamp.position.y += 0.1;
+  F.lamp.position.copy(A.position); F.lamp.position.y += 0.1; if (F.backL) F.backL.position.set(F.P.x - Math.cos(F.P.a) * 0.75 + Math.sin(F.P.a) * 0.45, (F.P.y || 0) + 1.95, F.P.z - Math.sin(F.P.a) * 0.75 - Math.cos(F.P.a) * 0.45);
   if (D.view) D.view(F, dt); if (F.shot) { F.shot(F, dt, cam); rainStep(F); return; }
   // over the shoulder; where a wall is in the way the camera comes in close
   const yaw = F.yaw, tilt = LOOK.tilt, c = Math.cos(yaw), s = Math.sin(yaw); F.cy = damp(F.cy, P.y, 9, dt); const far = D.camFar || 2.9, side = D.camSide ?? 0.42; let ok = far; inL.set(P.x - s * side, F.cy + 1.5, P.z + c * side);
@@ -90,7 +90,7 @@ function viewInside(F, dt) {
 function flameShade(l, far = 9) { if (GFX.quality !== 'high') return l; l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.12; l.shadow.camera.far = far; l.shadow.bias = -0.006; l.shadow.normalBias = 0.03; l.shadow.radius = 3; return l; }
 // Rock, plaster, old wood: one material with a grain that needs no picture, wet where it is told to be. With lay it also wears one of the
 // town's own surfaces (js/earthlook.js: 0 cobbles, 1 asphalt, 2 paving, 3 planks, 4 plaster, 5 brick, 6 dressed stone, 7 slates), m metres wide;
-// tri: from three sides, for round things; turn: boards the other way; tone 0..1 how much the grain changes the colour.
+// tri: from three sides, for round things; facet 0..1: broken faces instead of round ones; turn: boards the other way; tone 0..1 how much the grain changes the colour.
 function stoneMat(o = {}) {
   const lay = o.lay !== undefined && typeof EL !== 'undefined' && EL.u ? o.lay : -1, m = new THREE.MeshStandardMaterial({ vertexColors: !!o.vc, color: o.color || '#8a7f70', roughness: o.rough ?? 0.9, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.12 }), F2 = v => (+v).toFixed(2), fine = F2(o.fine || 1), deep = F2(o.deep ?? 0.5), wet = F2(o.wet || 0), tone = F2(o.tone ?? 1), lite = GFX.quality === 'low'; m.userData.once = true;
   const M = F2(o.m || 2.2), L = F2(lay), pick = `vec4 sT; vec3 sG = vec3(0.0), sNw = normalize(vStN), sA = abs(sNw), sX = dFdx(vStone) / ${M}, sY = dFdy(vStone) / ${M}, sQ = vStone / ${M};\n` + (o.tri && !lite ? `{ vec3 b = pow(sA, vec3(5.0)); b /= b.x + b.y + b.z; vec4 a1 = textureGrad(uSt, vec3(sQ.zy, ${L}), sX.zy, sY.zy), a2 = textureGrad(uSt, vec3(sQ.xz, ${L}), sX.xz, sY.xz), a3 = textureGrad(uSt, vec3(sQ.xy, ${L}), sX.xy, sY.xy); sT = a1 * b.x + a2 * b.y + a3 * b.z; sG = vec3(0.0, a1.y * 2.0 - 1.0, a1.x * 2.0 - 1.0) * b.x + vec3(a2.x * 2.0 - 1.0, 0.0, a2.y * 2.0 - 1.0) * b.y + vec3(a3.xy * 2.0 - 1.0, 0.0) * b.z; }`
@@ -105,13 +105,25 @@ function stoneMat(o = {}) {
  float sW = ${wet} * smoothstep(0.42, 0.7, s3(vStone * 0.6));
 #endif
  diffuseColor.rgb *= 1.0 - 0.45 * sW;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.16, sW * 0.85);')
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${o.facet ? `normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), ${F2(o.facet)}));` : ''} { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
 #ifdef LAY
  normal = normalize(normal + (viewMatrix * vec4(sG, 0.0)).xyz * ${F2(o.relief ?? 1)} * (1.0 - 0.7 * sW));
 #endif
  }`);
-  }; m.customProgramCacheKey = () => 'stone' + [fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
+  }; m.customProgramCacheKey = () => 'stone' + [o.facet || 0, fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
 }
+// Broken rock out of a round shape: every place belongs to the nearest of many crooked blocks, each with a face of its own, set in or out; out(p): which way
+// is outwards. size: metres between blocks (flat ones, like beds of stone), amp: how far they stand out.
+function breakRock(g, amp, size, out, loose = 0.1) { // loose: metres every point is shifted sideways first, or one sees the net it is made of
+  const p = g.attributes.position, h = (a, b, c) => { const q = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return q - Math.floor(q); }, v = new THREE.Vector3(), o = new THREE.Vector3(), sy = size * 1.35;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); out(o.copy(v)); { const a = Math.round(v.x * 99), b = Math.round(v.y * 99), c = Math.round(v.z * 99), q = loose * 2 * Math.max(1, Math.hypot(v.x, v.z) / 3), u = (h(a, b, c) - 0.5) * q; v.x -= o.z * u; v.z += o.x * u; v.y += (h(c, a, b) - 0.5) * loose * 2; } const X = v.x / size, Y = v.y / sy, Z = v.z / size, I = Math.floor(X), J = Math.floor(Y), K = Math.floor(Z); let d1 = 9, d2 = 9, f1 = 0, f2 = 0;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const x = I + a, y = J + b, z = K + c, u = X - x - h(x, y, z), w = Y - y - h(y + 31, z, x), t = Z - z - h(z, x + 17, y), d = u * u + w * w * 1.3 + t * t; if (d >= d2) continue; const f = h(x + 5, y + 9, z + 2) - 0.5 + (u * (h(x, z, y + 3) - 0.5) + t * (h(z + 8, x, y) - 0.5)) * 1.1 + w * 0.75; if (d < d1) { d2 = d1; f2 = f1; d1 = d; f1 = f; } else { d2 = d; f2 = f; } }
+    const e = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 9), k = f1 * (0.5 + 0.5 * e) + f2 * (0.5 - 0.5 * e) - 0.22 * (1 - e); p.setXYZ(i, v.x + o.x * k * amp, v.y + o.y * k * amp, v.z + o.z * k * amp);
+  }
+  g.computeVertexNormals(); const N = g.attributes.normal, seam = new Map(); for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 200) + '|' + Math.round(p.getY(i) * 200) + '|' + Math.round(p.getZ(i) * 200), j = seam.get(k); if (j === undefined) { seam.set(k, i); continue; } v.fromBufferAttribute(N, i).add(o.fromBufferAttribute(N, j)).normalize(); N.setXYZ(i, v.x, v.y, v.z); N.setXYZ(j, v.x, v.y, v.z); } return g; // the seam of the round shape is closed
+}
+const fromAxis = q => { const l = Math.hypot(q.x, q.z) || 1; q.set(q.x / l, 0, q.z / l); };
 // The same cracked sky as over the town, and the town itself a long way off: roofs in three rows, windows, the glow of its lamps in the wet air.
 function insideSky(F, k = 1) {
   if (typeof EARTH_SKY === 'undefined') return null; const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uFlash: { value: k - 1 }, uFog: { value: F.scene.fog.color } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: EARTH_SKY.replace('c = mix(stars(d, uT * 0.004), uFog, smoothstep(-0.16, 0.0, d.y));', 'c = uFog;') }); // here the town goes on to the edge of what one sees
@@ -120,7 +132,7 @@ function insideSky(F, k = 1) {
 // The town itself, hung under a place of its own: the same houses, ground and water that one walked between, moved so that (cx, cz) lies under 0, 0 and its
 // ground there at height y. The quarter comes along, its street at height up. Nothing is copied but the places of the meshes.
 function townReal(F, y, cx, cz, up) {
-  if (GFX.quality === 'low' || !EC.root || !EL.u || !EL.u.uLp) return null; const g = F.realTown = new THREE.Group(), dy = y - earthY(cx, cz), s = F.scene, put = (o, h) => { const m = new THREE.Mesh(o.geometry, o.material); m.position.set(-cx, h, -cz); m.frustumCulled = o.frustumCulled; m.renderOrder = o.renderOrder; m.receiveShadow = m.castShadow = false; g.add(m); };
+  if (GFX.quality === 'low' || !EC.root || !EL.u || !EL.u.uLp) return null; /* borrowed from the town outside: taken out before the scene gives its shapes back */ const old = F.end; F.end = () => { if (F.realTown) F.realTown.removeFromParent(); if (old) old(); }; const g = F.realTown = new THREE.Group(), dy = y - earthY(cx, cz), s = F.scene, put = (o, h) => { const m = new THREE.Mesh(o.geometry, o.material); m.position.set(-cx, h, -cz); m.frustumCulled = o.frustumCulled; m.renderOrder = o.renderOrder; m.receiveShadow = m.castShadow = false; g.add(m); };
   const mine = o => o.isMesh && !o.isInstancedMesh && o.material && (o.userData.town || o.userData.terrain || /^earth-(wall|ground|water)/.test(o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : ''));
   for (const o of EC.root.children) if (o !== EQ.group && o.visible && mine(o)) put(o, dy); if (up !== undefined && EQ.group && !EQ.down) for (const o of EQ.group.children) if (o.isMesh && o.userData.quarter !== 'far') put(o, up - EARTH_SKYQ.y);
   s.add(g); g.updateMatrixWorld(true); const pit = mesh(new THREE.CircleGeometry(70, 40), new THREE.MeshBasicMaterial({ color: '#030406', fog: false }), 0, y - 13.5, 0, s); pit.rotation.x = -Math.PI / 2; pit.castShadow = false; pit.material.userData.once = true;
