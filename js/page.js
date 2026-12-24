@@ -43,7 +43,13 @@ const pageSays = moment => PAGE_SAYS[moment][pageFlag()];
 // ---------- When ----------
 
 // The end of the night on Haven: she wakes, asks, and before she can go on the book is in your hands.
-function wakesAndAsks(lines, done) { playDialogue(lines.slice(0, 1), () => pageChoice(() => playDialogue([...PAGE_NOW[pageFlag()], ...lines.slice(1)], done))); }
+// Tobi and Mira are still beside the new ship, where they stood all night; Mira stays there until you leave (js/homecoming.js, goodbyePos).
+function pagePos(n) {
+  const at = { mira: [3.45, 5.62], tobi: [6.9, 4.9] }[n.id]; if (!at || !PAGE.here || PAGE.here !== R.world || !(stepIs('h_lumen') || stepIs('to_pyra2'))) return null;
+  const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6); return { x: s.x + (f * at[0] + c * at[1]) * PX, y: s.y + (c * at[0] - f * at[1]) * PX };
+}
+const pageShip = who => who === 'aria' && PAGE.here && PAGE.here === R.world && stepIs('h_lumen'); // while she speaks that morning one looks at the ship, not at somebody who listens (js/talkcam.js)
+function wakesAndAsks(lines, done) { PAGE.here = R.world; for (const v of R.npcViews) if (pagePos(v.npc)) { const q = pagePos(v.npc), m = v.model; m.position.set(q.x / PX, 0, q.y / PX); m.rotation.y = Math.atan2(G.player.x - q.x, G.player.y - q.y); } playDialogue(lines.slice(0, 1), () => pageChoice(() => playDialogue([...PAGE_NOW[pageFlag()], ...lines.slice(1)], done))); }
 // A ship built before Tobi found the logbook: he reads it when you come home, as long as you have not stood in front of Voss.
 // She is awake by then, so it happens where she cannot hear it: her light stays back at the ship until you have decided.
 const PAGE_LATE = [['tobi', 'I found a logbook in the old hold. One page folded down. Come away from the ship. You should hear it.'],
