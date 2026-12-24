@@ -166,7 +166,32 @@ function patchOccluder(material, wide = false) { // wide: long thin things like 
   material.customProgramCacheKey = () => (wide ? 'occw' : 'occ') + baseKey;
   material.needsUpdate = true;
 }
+// A creature or a friend between the lens and the hero steps aside, the whole body at once: gone when it stands right before the lens, a veil of dots while it covers the hero from close by.
+// Its shadow, its ring and its warnings stay, so that you know it is there; nothing about the fight changes. Not for the great ones (whoever is a boss, or taller than a door), and never in a film, in a talk or in first person.
+const ASIDE = new Set();
+function stepAside(view, shared, tall) { // shared: other people wear the same material, so this one gets its own
+  const u = view.userData.lens = view.userData.lens || { value: 1 }, own = new Map(); if (tall) view.userData.tall = tall; ASIDE.add(view);
+  view.traverse(o => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.transparent) return; let m = o.material;
+    if (shared) { if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; } // (rimmed: freeView gives it back)
+    if (m.userData.lens || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial) return; if (!shared && m.isMeshBasicMaterial) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key; m = o.material = c; o.userData.rimmed = true; } m.userData.lens = true;
+    const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m);
+    m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLens;\nvoid main() {\n  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLens) discard;'); };
+    m.customProgramCacheKey = () => 'lens' + base; m.needsUpdate = true;
+  });
+}
+function bodiesAside(free) { // free: nobody has to step aside now
+  const c = R.camera.position, h = R.hero ? R.hero.position : c, hx = h.x - c.x, hz = h.z - c.z, far = Math.hypot(hx, hz) || 1;
+  for (const v of ASIDE) {
+    const L = v.userData.lens; if (!v.parent && v !== BD.view && (v.userData.gone = (v.userData.gone || 0) + 1) > 600) { ASIDE.delete(v); continue; } if (free) { L.value = 1; continue; } if (!v.visible || !v.parent) continue;
+    const x = v.position.x - c.x, z = v.position.z - c.z, d = Math.hypot(x, z), tall = clamp(v.userData.tall || v.userData.height || 1.8, 0.8, 2.2), more = L.value < 0.95 ? 0.25 : 0, along = (x * hx + z * hz) / far, side = Math.abs(x * hz - z * hx) / far;
+    const want = along < far - 0.7 && d < tall * 0.85 + more ? 0 : along > 0 && along < far - 1.1 + more && d < tall * 1.25 + more && side < 0.55 + more * 0.6 ? 0.3 : 1;
+    L.value += clamp(want - L.value, -(R.realDt || 0.016) * 7, (R.realDt || 0.016) * 4);
+  }
+}
 function updateOccluder() {
+  bodiesAside(!!(G.cine || G.title || G.dialogue || TALK.k > 0 || !R.hero || !R.hero.visible || firstPerson()));
   LEAF.uLeafNear.value = G.cine || G.title ? 6 : 1.9; // no tree may stand in front of a scene
   LEAF.uTrunkNear.value = 0; const p = R.hero ? R.hero.position : null;
   const size = R.renderer.getDrawingBufferSize(tmpSize);
