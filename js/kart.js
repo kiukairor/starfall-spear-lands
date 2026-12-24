@@ -140,11 +140,16 @@ function updateSail(dt, inp) {
   // The nose: into the bend, further than the way it goes, and never backwards.
   const nose = k.slide ? k.slide * 0.8 : k.st * 0.5 + k.across / SAIL.across * 0.12; k.heading += (nose - k.heading) * Math.min(1, dt * (k.slide ? 9 : 7)); k.course = Math.atan2(k.across, Math.max(4, R0 + k.along)); p.angle = k.heading;
   p.x += (k.speed + p.kbx) * dt; p.y += (k.side + p.kby) * dt; p.kbx *= Math.pow(0.004, dt); p.kby *= Math.pow(0.004, dt);
-  const tx = p.x, ty = p.y; resolveCollision(p); k.scrapeT -= dt; k.touchT = (k.touchT || 0) - dt; const push = dist(tx, ty, p.x, p.y);
+  const tx = p.x, ty = p.y; resolveCollision(p); besideDecks(p); k.scrapeT -= dt; k.touchT = (k.touchT || 0) - dt; const push = dist(tx, ty, p.x, p.y);
   if (push > 0.5) { const ny = (p.y - ty) / push; if (Math.abs(ny) > 0.5 && k.across * ny < 0) k.across *= Math.pow(0.02, dt); if (!(k.touchT > 0) && Math.abs(k.across) > 4) { k.across *= -0.3; softBump(k); } k.touchT = 0.22; k.scrapeT = 0.12; }
   if (k.air > 0 || k.vy > 0) { k.airT += dt; k.vy -= DRIVE.g * dt; k.air += k.vy * dt; if (k.air <= 0 && k.vy <= 0) { k.landK = clamp(-k.vy / 7, 0.2, 1.3); k.air = 0; k.vy = 0; k.landT = 0.25; if (k.airT > 0.12) rideNews(k, ['land'], 'sail'); k.airT = 0; } else k.air = Math.max(0.001, k.air); }
   k.wheel += (R0 + k.along) * dt / 0.42; if (did) rideNews(k, [did], 'sail'); if (k.stones.length < VEHICLES.sail.stones && (k.stoneT += dt) > SAIL.potBack) { if (typeof potsNear !== 'function' || potsNear(p)) { k.stoneT = 0; k.stones.push('pot'); sfx('tick', 0.5); } }
   p.hazardT -= dt; p.invuln -= dt; p.depth = 0; p.breath = BREATH;
+}
+// A wagon's deck is lifted by the shaders, a little wider than it is: wheels stay outside that, or they climb it.
+function besideDecks(p, m = 1.15) {
+  if (typeof CV === 'undefined' || !onRoad()) return; const rect = [[CV.x0 - 1.4, CV.z0 - 1.7, CV.x1 + 2.6, CV.z1 + 1.7]]; if (SMOKE.on) { const q = smokeRect(); rect.push([q[0] - 0.8, q[1] - 0.9, q[2] + 0.8, q[3] + 0.9]); }
+  const x = p.x / PX, z = p.y / PX; for (const [a, b, c, d] of rect) { if (x < a - m || x > c + m || z < b - m || z > d + m) continue; const s = [x - (a - m), c + m - x, z - (b - m), d + m - z], i = s.indexOf(Math.min(...s)); if (i === 0) p.x = (a - m) * PX; else if (i === 1) p.x = (c + m) * PX; else if (i === 2) p.y = (b - m) * PX; else p.y = (d + m) * PX; }
 }
 // One soft low knock, at most every two seconds. Nothing else ever makes a noise when two things touch.
 function softBump(k, f = 1) { shakeCamera(4 * f); if (CARS.thupT > 0) return; CARS.thupT = 2.2; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.42 * f, 0, 0, 0.004); hiss(0.1, 0.12 * f, 'lowpass', 420, 120, 0, 0, 0.7); } }
@@ -272,6 +277,7 @@ function kartCamera(dt) {
   const flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist; let q = 1; for (let s = 0.6; s <= flat; s += 0.35) { const X = look.x - fx * s, Z = look.z - fz * s, y = look.y + height * s / flat; if (terrainY(X, Z) + 0.5 > y || (R.roof && caveDist(X, Z) < 1.4 && y > hillAt(X, Z) + 2.6)) { q = Math.max(1.6, s - 0.7) / flat; break; } }
   C.q += (q - C.q) * Math.min(1, dt * (q < C.q ? 16 : 2.4));
   const pos = KV.set(look.x - fx * flat * C.q - rx * C.side * 1.2, look.y + height * C.q - air * 0.3 + dip, look.z - fz * flat * C.q - rz * C.side * 1.2); pos.y = Math.max(pos.y, terrainY(pos.x, pos.z) + 0.6);
+  if (sail && typeof CV !== 'undefined' && onRoad() && pos.x > CV.x0 - 3 && pos.x < CV.x1 + 4 && Math.abs(pos.z - CV.mid) < 5.6) pos.z = CV.mid + (Math.sign(z - CV.mid) || 1) * 5.6; // the camera does not climb aboard either
   if (C.in < 1) { const e = easeIO(C.in); pos.lerpVectors(C.pos, pos, e); look.lerpVectors(C.look, look, e); }
   c.pos.copy(pos); c.look.copy(look); c.ready = true; const u = sail ? v * 0.9 : Math.abs(k.speed) / (V.top * PX);
   aimCamera(c, dt, CAMERA_FOV + 16 * Math.min(1, u) + (k.boostT > 0 ? 9 : 0) - (G.focusT > 0 ? 5 : 0), k.boostT > 0 ? 9 : 5, C.roll);
