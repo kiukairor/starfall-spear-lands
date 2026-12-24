@@ -5,7 +5,7 @@
 const STORM = { t: 0, next: 9, bolt: 0, seq: null, k: -1, giants: [], beams: null, mats: null };
 const STORM_LOOK = {
   dark: { top: '#0a1417', horizon: '#26332f', sun: '#b9cbbd', power: 1.75, fill: 0.5, ntop: '#02080a', nhor: '#101c1a', nsun: '#86aab4', npower: 1.0, nfill: 0.42, dusk: '#a89a78', sunY: 0.3, fog: [0.0150, 0.15], fogSun: 0.8, exp: 0.9, shade: [0.6, 0.62], sat: 0.86, con: 1.08 },
-  day: { top: '#27485a', horizon: '#c4a877', sun: '#ffc078', power: 4.2, fill: 0.95, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#ffb04a', sunY: 0.27, fog: [0.0085, 0.18], fogSun: 0.95, exp: 1.02, shade: [0.30, 0.40], sat: 1.0, con: 1.05 },
+  day: { top: '#27485a', horizon: '#8c9aa2', sun: '#ffbe72', power: 3.0, fill: 0.80, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#ffb04a', sunY: 0.27, fog: [0.0085, 0.18], fogSun: 0.95, exp: 1.02, shade: [0.30, 0.40], sat: 1.0, con: 1.05 },
 };
 const stormA = new THREE.Color(), stormB = new THREE.Color();
 function stormLight(k) {
@@ -21,7 +21,7 @@ function stepStorm(dt) {
   if (STORM.seq) { const q = STORM.seq; q.t += dt; let v = 0; for (let i = 1; i < STORM_FLASH.length; i++) if (q.t < STORM_FLASH[i][0]) { const [a, b] = [STORM_FLASH[i - 1], STORM_FLASH[i]]; v = mix(a[1], b[1], (q.t - a[0]) / (b[0] - a[0])); break; } STORM.bolt = FLASHES.on ? v * (0.3 + 0.55 * q.k) : 0; if (q.t > 1.1) { STORM.seq = null; STORM.bolt = 0; } }
 }
 function viewStorm(dt) {
-  lookFx.bolt = STORM.bolt; R.lightning = STORM.bolt * 2.6; const B = STORM.beams, day = GREEN.rich || 0; if (B) { const u = B.material.uniforms; u.time.value = STORM.t; u.k.value = (0.30 - 0.14 * day) * (1 - 0.85 * nightAmount()); u.col.value.set(LOOKS.verdant.day.sun); u.k.value *= 1 + 2 * STORM.bolt; }
+  lookFx.bolt = STORM.bolt; R.lightning = STORM.bolt * 2.6; const B = STORM.beams, day = GREEN.rich || 0; if (B) { B.visible = !GREEN.wings; const u = B.material.uniforms; u.time.value = STORM.t; u.k.value = (0.30 - 0.14 * day) * (1 - 0.85 * nightAmount()); u.col.value.set(LOOKS.verdant.day.sun); u.k.value *= 1 + 2 * STORM.bolt; }
 }
 
 // ---------- The giants ----------

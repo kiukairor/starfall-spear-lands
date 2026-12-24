@@ -122,7 +122,7 @@ Object.assign(SCOREBOOK, {
       .sec(8, up, s => top(mid(low(s))).blow(0, 0.8).hit('crash', 0, { v: 0.6 }).sing('womenah', tuneA, { v: [0.8, 1] }).line('horn', tuneA, { v: [0.8, 1], lead: false }).line('trumpet', tuneA, { v: 0.72, lead: false }).line('violins', tuneA, { oct: 1, v: 0.7, lead: false }).choir('menah', { lo: 45, hi: 60, n: 2, v: 0.72 }).pad('trombone', { lo: 45, hi: 58, n: 2, v: [0.4, 0.7] }).build(32, 5, 0.7));
   }],
   // The return of colour. One glass note; five drops, one from each friend; and then the largest sound of the whole story.
-  colour: [{ bpm: 72, vol: 1, tr: 2, loop: false, mix: 'one', hall: 'cathedral', dyn: true, phrase: 8 }, B => B
+  colour: [{ bpm: 72, vol: 1.2, tr: 2, loop: false, mix: 'one', hall: 'cathedral', dyn: true, phrase: 8 }, B => B
     .sec(1, 'D5:2 A7:2', s => s.long('silver', 0, 4, 74, 0.1, 0.29)
       // the five notes of the tune, one for each guardian, and every one of them stays: D A G E F sharp
       .long('celli', 0, 3.88, 50, 0.2, 0.49).hit('chime', 0, { n: 74, v: 0.6, d: 3 }).long('horn', 0.75, 3.13, 57, 0.14, 0.49).hit('chime', 0.75, { n: 81, v: 0.55, d: 3 }).long('violins', 1.5, 2.38, 79, 0.08, 0.44).hit('chime', 1.5, { n: 79, v: 0.55, d: 3 }).long('womenah', 2.25, 1.63, 76, 0.12, 0.49).long('womenah2', 2.25, 1.63, 76, 0.12, 0.49).hit('chime', 2.25, { n: 88, v: 0.5, d: 3 })
@@ -136,9 +136,9 @@ Object.assign(SCOREBOOK, {
     .sec(8, 'D | D | G/D | D | D | D | G/D | D', s => s.blow(0, 0.6).pad('organq', { lo: 50, hi: 69, v: [0.5, 0.06], to: 5 }).pad('womenoo', { lo: 69, hi: 81, n: 2, v: [0.6, 0.12], to: 5 }).pad('menoo', { lo: 45, hi: 57, n: 2, v: [0.6, 0.16], to: 6 }).bass('basses', { lo: 26, v: [0.5, 0.1], to: 6 }).line('horn', 'D4:3 A4:1 G4:4 E4:1 F#4:7', { at: 4, v: [0.6, 0.4] }).arp('harp', { rate: 0.5, to: 4, lo: 62, pat: [0, 1, 2, 3, 4, 3, 2, 1], v: [0.4, 0.12] }).line('chime', 'D5:3 A5:1 G5:4 E5:1 F#5:4', { at: 20, v: 0.34, lead: false }))],
 
   // One stays behind. Four friends begin the tune; the last note comes late, from far away among the trees.
-  farewell: [{ bpm: 60, vol: 1, tr: 2, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => { const far = { v: 0.95, send: 1, lp: 1500, lead: false };
+  farewell: [{ bpm: 60, vol: 1.22, tr: 2, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => { const far = { v: 0.95, send: 1, lp: 1500, lead: false };
     return B
-      .sec(8, 'Dm | Gm/D | C/E | Bbmaj7 | F/A | Gm | A7sus4 | A', s => s.line('piano', 'D4:3 A4:1 G4:4 E4:4 -:4 F4:3 C5:1 Bb4:4 G4:4', { v: 0.5 }).line('horn', '-:12 F4:4 -:12 A4:4', far).line('menoo', '-:12 F3:4 -:12 A3:4', Object.assign({}, far, { v: 0.7 })).pad('violas', { from: 1, lo: 53, hi: 67, n: 2, v: [0.12, 0.3] }).pad('celli', { from: 4, lo: 43, hi: 57, n: 2, v: [0.14, 0.32] }).bass('basses', { from: 4, lo: 26, v: 0.24 }))
+      .sec(8, 'Dm | Gm/D | C/E | Bbmaj7 | F/A | Gm | A7sus4 | A', s => s.line('piano', 'D4:3 A4:1 G4:4 E4:4 -:4 F4:3 C5:1 Bb4:4 G4:4', { v: [0.86, 0.6] }).pad('menoo', { to: 4, lo: 45, hi: 57, n: 2, v: [0.2, 0.3], send: 1 }).bass('basses', { to: 4, lo: 26, v: [0.16, 0.26] }).line('horn', '-:12 F4:4 -:12 A4:4', far).line('menoo', '-:12 F3:4 -:12 A3:4', Object.assign({}, far, { v: 0.7 })).pad('violas', { from: 1, lo: 53, hi: 67, n: 2, v: [0.12, 0.3] }).pad('celli', { from: 4, lo: 43, hi: 57, n: 2, v: [0.14, 0.32] }).bass('basses', { from: 4, lo: 26, v: 0.24 }))
       .sec(6, 'Dm/F | Bb | Gm:1 C:3 | C/E | Dm | Eb', s => s.line('violins', 'A4:3 E5:1 D5:4 Bb4:1 C5:7 D5:3 A5:1 G5:4', { v: [0.44, 0.7] }).line('celli', 'F3:4 D3:4 G3:4 E3:4 F3:4 Eb3:4', { v: 0.4, lead: false }).pad('violas', { lo: 55, hi: 69, n: 2, v: [0.26, 0.46] }).pad('womenoo', { lo: 65, hi: 77, n: 2, v: [0.12, 0.44] }).bass('basses', { lo: 26, v: 0.4 }).arp('harp', { rate: 1, lo: 57, pat: [0, 1, 2, 3], v: 0.3 }))
       .sec(5, 'A7sus4 | D | D | D | D', s => s.line('violins', 'E5:4', { v: 0.4, fall: true }).line('horn', '-:5 F#4:7', far).line('menah', '-:5 F#3:7', Object.assign({}, far, { v: 0.7 })).pad('womenoo', { from: 1, to: 4, lo: 62, hi: 74, n: 2, v: [0.3, 0.06] }).pad('organq', { from: 1, to: 4, lo: 50, hi: 62, n: 2, v: [0.24, 0.05] }).hit('giant', 5, { v: 0.24 }).line('piano', 'D4:4', { at: 14, v: 0.3, lead: false })); }],
 
@@ -233,14 +233,14 @@ const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a c
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
   if (name === S11.scene && !o.again) { S11.opt = o; return true; }
-  S11.scene = name || null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
+  S11.scene = name || null; S11.land = R.landN; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony
 const STRIKE11 = 5; // seconds from the blow to the great chord: the picture is built on it
 // The last blow. Returns the seconds until the full orchestra breaks out, so that the picture can be ready for it.
 function scoreStrike() {
-  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
+  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.land = R.landN; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
   if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return STRIKE11;
   // The blow is something one sees, so it sounds at once. It rings for half a second, then one second of nothing at all, and the great chord comes
   // STRIKE seconds after the blow.
@@ -248,12 +248,19 @@ function scoreStrike() {
   for (const q of E.playing) E.stop(q, 0.1, hit); E.clock(0); SCORE.clockSet = 0; E.hit(62 + (P ? P.piece.tr : 0), 0, 1); E.gate(start - 1.12, 1);
   const Q = E.start(C, { at: start, level: 0 }); Q.key = Q.id = 'colour'; S11.level = 0; S11.calmT = 0; S11.bloom = hit + STRIKE11; return S11.bloom - now;
 }
-// The window breaks and the candles of the hall go out one after another: secs = from now to the last of them (8 to 20). Afterwards: silence, until
+// The window breaks and the candles of the hall go out one after another: secs = from now to the last of them (6 to 20). Afterwards: silence, until
 // scoreScene(null).
-function scoreCandles(secs = 12) { S11.secs = clamp(secs, 8, 20); return scoreScene('candles', { now: true, then: 'silence', again: true, bpm: 12 * 60 / S11.secs }); }
+function scoreCandles(secs = 12) { S11.secs = clamp(secs, 6, 20); return scoreScene('candles', { now: true, then: 'silence', again: true, bpm: 12 * 60 / S11.secs }); }
 const scoreBloom = () => (S11.bloom && AUDIO.ctx ? S11.bloom - AUDIO.ctx.currentTime : 0); // seconds until the great chord, below zero after it
+// Has the return of colour sung its whole tune and closed? Then a silence may follow without cutting it. Also true when nothing of it sounds.
+const scoreRested = () => { const P = scoreCurrent(); return !P || P.key !== 'colour' || !AUDIO.musicOn || SCORE.live.beatAt(P, AUDIO.ctx.currentTime) >= 70; };
 function scoreLook(v, secs = 0.8) { if (v === 'sag') { S11.look = 'sag'; S11.sag = secs; } else S11.look = v ? 'stop' : ''; }
 
+// A scene, a bed and the black glass belong to the world they were called in: whoever leaves it, or loads another game, takes nothing of them along.
+function leave11() {
+  if (S11.scene && S11.land !== R.landN) { S11.scene = null; S11.opt = {}; S11.done = S11.look = ''; S11.bloom = S11.at = 0; }
+  if (S11.bedLand !== undefined && S11.bedLand !== R.landN || !G.running && !G.title) { S11.bedLand = undefined; for (const n in S11BUS.beds) sfx11.bed(n, 0); sfx11.dull(0); }
+}
 // What should sound now, or null if the rest of the game may choose.
 function wanted11() {
   if (S11.scene) return S11.scene;
@@ -377,7 +384,7 @@ function loop11(secs, write) { const c = AUDIO.ctx, sr = c.sampleRate, n = Math.
 sfx11.bed = (name, level) => {
   if (!BEDS11[name]) return; if (!S11BUS.beds[name] && !(level > 0.01)) return; const B = bus11(); if (!B) return; let b = B.beds[name];
   if (!b) { const [src, end, k] = BEDS11[name](B), g = AUDIO.ctx.createGain(); g.gain.value = 0; end.connect(g).connect(B.out); b = B.beds[name] = { src, g, k, v: 0 }; }
-  level = clamp(level, 0, 1); if (Math.abs(level - b.v) < 0.01 && !(level === 0 && b.v)) return; b.v = level; b.g.gain.setTargetAtTime(level * b.k, AUDIO.ctx.currentTime, 0.35);
+  level = clamp(level, 0, 1); if (Math.abs(level - b.v) < 0.01 && !(level === 0 && b.v)) return; b.v = level; if (level) S11.bedLand = R.landN; b.g.gain.setTargetAtTime(level * b.k, AUDIO.ctx.currentTime, 0.35);
 };
 // Inside the Blight the world is under black glass: 0 outside, 1 in the middle of it. Every sound of the game goes through this.
-sfx11.dull = k => { if (AUDIO.veil) { k = clamp(k, 0, 1); if (Math.abs(k - (S11.dull || 0)) > 0.01 || !k !== !S11.dull) { S11.dull = k; AUDIO.veil.frequency.setTargetAtTime(20000 * Math.pow(0.032, k), AUDIO.ctx.currentTime, 0.25); } } };
+sfx11.dull = k => { if (AUDIO.veil) { k = clamp(k, 0, 1); if (Math.abs(k - (S11.dull || 0)) > 0.01 || !k !== !S11.dull) { S11.dull = k; if (k) S11.bedLand = R.landN; AUDIO.veil.frequency.setTargetAtTime(20000 * Math.pow(0.032, k), AUDIO.ctx.currentTime, 0.25); } } };
