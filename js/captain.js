@@ -20,7 +20,7 @@ const captainOn = () => !!(G.prog && G.prog.captain);
 const CAPTAIN_ARMS = { haven: ['scrap_spear'], glacius: ['pulse_spear', 'ion_repeater'], verdant: ['cryo_lance', 'frost_carbine'], kesh: ['plasma_katana', 'sun_bow'], nocturne: ['solar_lance', 'rail_gun'], pyra: ['shadow_edge', 'plasma_launcher'] };
 function captainPlanet(i) { // where you stand when step i begins
   const st = MAIN_QUEST[i]; if (i >= STEP.morning) return 'haven'; if (i === STEP.circle) return 'pyra';
-  return st.type === 'travel' ? captainPlanet(i - 1) : stepPlanet(st) || START_PLANET;
+  return st.type === 'travel' || st.type === 'own' && !stepPlanet(st) ? captainPlanet(i - 1) : stepPlanet(st) || START_PLANET;
 }
 function captainProg(step, planet) {
   const mine = CAP.hero || defaultAvatar(), g = newProgress(Object.assign(defaultAvatar(), mine)), reached = new Set(['haven', planet]);
@@ -117,7 +117,7 @@ const CAPTAIN_EXTRAS = [
   ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
   ['Football against the fire imps', () => captainGo({ step: STEP_AT.p_match, film: () => captainAt(MATCH.x, MATCH.z, 8.5) })],
   ['Dive in Mirror Lake: eight things to find', () => captainGo({ step: STEP.done, film: () => captainAt(105, 14, 12.8) })],
-  ['Kesh: a raid on the convoy, on foot', () => captainGo({ step: STEP_AT.k_race, film: () => { startStep(STEP_AT.k_race); RAID.quiet = 1; } })],
+  ['Kesh: a raid on the convoy, on foot', () => captainGo({ step: STEP_AT.k_race, film: () => { startStep(STEP_AT.k_race); setTimeout(() => { if (onRoad()) raidWave(); }, 900); } })],
   ['Kesh: a raid on the convoy, in a sail buggy', () => captainGo({ step: STEP_AT.k_buggy, film: () => { startStep(STEP_AT.k_buggy); takeBuggy(LR.arms[0]); } })],
   ['Kesh: race Skid to the Needle', () => captainGo({ step: STEP_AT.k_race, film: () => raceSkid() })],
   ['Kesh: the same race, the other way round', () => captainGo({ step: STEP_AT.k_race, film: () => startRace('needle', { back: true }) })],

@@ -87,7 +87,7 @@ function stepAfterwards(dt) {
 }
 Object.assign(OWN_STEPS, {
   k_still: { at: () => deckMark(LEVER.x - 1.4, LEVER.z), hint: () => 'Hold E at the big lever on the front wagon.', begin() { RAID.mode = 'off'; clearRaid(); if (LR.wyrm) LR.wyrm.want = 0; LR.stillT = 3; }, step(dt) { if ((LR.stillT -= dt) < 0 && !LR.called2) { LR.called2 = 1; } } },
-  k_sky: { at: () => { const s = shipPos(); return onRoad() || G.planet.id !== 'nocturne' ? { x: s.x, y: s.y } : null; }, hint: () => 'Walk to the Lumen and press E.', begin() { } },
+  k_sky: { at: () => { const s = shipPos(); return onRoad() || G.planet.id !== 'nocturne' ? { x: s.x, y: s.y } : null; }, hint: () => 'Walk to the Lumen and press E.', begin() { if (onRoad() && !convoyStands()) { CV.night = 1; G.roll.v = 0; setStand(true); standHero(); } } },
 });
 // E at the Lumen in step k_sky, on whatever world: the first flight towards Nocturne. If nobody has been to the toy box yet, it tears (js/flat.js).
 function skyFrom() {
