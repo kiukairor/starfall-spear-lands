@@ -68,16 +68,16 @@ function pageWords(on) { // three plain sentences under the picture
   let el = document.getElementById('page-choice');
   if (!el && on) {
     el = document.createElement('div'); el.id = 'page-choice'; el.className = 'hidden';
-    const css = document.createElement('style'); css.textContent = `#page-choice { position: fixed; left: 0; right: 0; bottom: 7.5vh; z-index: 30; display: flex; justify-content: center; gap: min(6vw, 90px); opacity: 0; transition: opacity 1.4s; color: #e6dfd0; }
+    const css = document.createElement('style'); css.textContent = `#page-choice { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 11vh 0 3.2vh; display: flex; justify-content: center; align-items: flex-end; gap: min(3.4vw, 60px); opacity: 0; transition: opacity 1.4s; color: #e6dfd0; background: linear-gradient(rgba(5, 5, 8, 0), rgba(5, 5, 8, 0.9) 46%); }
       #page-choice.on { opacity: 1; } #page-choice.gone { opacity: 0; transition: opacity 0.7s; } #page-choice.hidden { display: none; }
-      #page-choice button { position: relative; background: none; border: 0; padding: 14px 10px 16px; color: inherit; font: 500 clamp(17px, 1.75vw, 24px)/1.25 inherit; font-family: inherit; letter-spacing: 0.02em; text-shadow: 0 1px 10px #000, 0 0 3px #000; cursor: pointer; opacity: 0.86; touch-action: none; }
+      #page-choice button { position: relative; background: none; border: 0; width: min(27vw, 380px); padding: 10px 8px 16px; color: inherit; font-family: inherit; font-weight: 500; font-size: clamp(18px, 1.95vw, 30px); line-height: 1.2; letter-spacing: 0.01em; text-shadow: 0 1px 10px #000, 0 0 3px #000; cursor: pointer; opacity: 0.86; touch-action: none; }
       #page-choice button.want { opacity: 1; color: #fff6e2; } #page-choice.has button:not(.want) { opacity: 0.4; } #page-choice button { transition: opacity 0.4s, color 0.4s; }
-      #page-choice svg { display: block; width: 62px; height: 54px; margin: 0 auto 10px; fill: none; stroke: #e6dfd0; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 5px #000); } #page-choice .lamp { stroke: #ffc27a; }
-      #page-choice kbd { display: block; font: 600 14px/1 inherit; font-family: inherit; color: #b08a4a; margin-bottom: 9px; background: none; border: 0; padding: 0; }
+      #page-choice svg { display: block; width: clamp(56px, 6vw, 92px); height: clamp(51px, 5.5vw, 84px); margin: 0 auto 8px; fill: none; stroke: #e6dfd0; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 1px 5px #000); } #page-choice .lamp { stroke: #ffc27a; }
+      #page-choice kbd { display: block; margin: 8px 0 0; font-family: inherit; font-weight: 600; font-size: clamp(14px, 1.25vw, 19px); line-height: 1; color: #c39b57; background: none; border: 0; padding: 0; }
       #page-choice button::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; background: #b08a4a; transform: scaleX(var(--h, 0)); transform-origin: 0 50%; }`;
     document.head.appendChild(css);
     for (const [id, , , , text, art] of PAGE_PLACES) {
-      const b = document.createElement('button'); b.dataset.pick = id; b.innerHTML = `<svg viewBox="0 0 48 44" aria-hidden="true">${art}</svg><kbd></kbd><span>${text}</span>`; el.appendChild(b);
+      const b = document.createElement('button'); b.dataset.pick = id; b.innerHTML = `<svg viewBox="0 0 48 44" aria-hidden="true">${art}</svg><span>${text}</span><kbd></kbd>`; el.appendChild(b);
       b.onpointerdown = () => { if (PAGE.film) PAGE.film.press = id; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (PAGE.film) PAGE.film.press = ''; }; b.tabIndex = -1;
     }
     document.body.appendChild(el);
@@ -104,16 +104,18 @@ function pageChoice(done) {
   const book = logbook(), leaf = loosePage(), lid = book.userData.lid, block = book.children.find(o => Array.isArray(o.material)); block.material = block.material.map((m, i) => i === 2 ? m.clone() : m); block.material[2].map = null; block.material[2].color.set('#cdbb92'); leaf.position.y = 0.0148; book.add(leaf); R.scene.add(book);
   const lampWas = R.lantern.color.clone(), hands = [new V3(), new V3()], q = new V3(), nose = new V3(s.x / PX, y0 + 1.5, s.y / PX); input.keys.clear(); AIM.fire = false; R.handsFree = true; if (R.aria) R.aria.visible = false; G.hush = true; scoreHush(1e4);
   if (LOOK.locked) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
+  // Everything behind the book steps back into the shade.
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(0.004, 0.005, 0.009, k * mix(0.62, 0.93, smoothstep(0.1, 0.9, length(q * vec2(1.5, 1.5))))); }' })); shade.frustumCulled = false; shade.renderOrder = 6; R.scene.add(shade); const eyeF = new V3();
   const pose = () => { // both forearms carry the book; called after the body has taken its pose
     const u = R.hero.userData; if (!u.elbows || !u.hands) return; R.hero.updateMatrixWorld(true); const T = C.k.tear, open = 1 - C.k.keep;
     for (const i of [0, 1]) { const r = i ? -1 : 1, far = r > 0 ? 0.2 : -0.2 * (0.35 + 0.65 * open); hands[i].set(far * 0.96, -0.02, 0.05); if (r > 0 && T > 0) hands[i].lerp(q.set(0.13 - 0.06 * T, 0.02 + 0.17 * T, -0.02), Math.min(1, T * 2)); book.localToWorld(hands[i]); swingBone(u.elbows[i].parent, u.hands[i], hands[i], 1); aimArm(R.hero, i, hands[i], 0.55); }
   };
   const finish = () => { // also when somebody skips it
-    if (!C.pick) C.pick = 'keep'; G.prog.story.flags.page = C.pick; PAGE.film = null; R.heroPose = null; R.handsFree = false; book.removeFromParent(); block.material[2].dispose(); leaf.geometry.dispose(); leaf.material.dispose(); freeMade(book); R.lantern.color.copy(lampWas); p.angle = R.cam.yaw = was; R.cam.ready = false; G.hush = false; scoreRelease(); input.keys.clear();
+    if (!C.pick) C.pick = 'keep'; G.prog.story.flags.page = C.pick; PAGE.film = null; R.heroPose = null; R.handsFree = false; book.removeFromParent(); block.material[2].dispose(); leaf.geometry.dispose(); leaf.material.dispose(); freeMade(book); shade.removeFromParent(); shade.geometry.dispose(); shade.material.dispose(); R.lantern.color.copy(lampWas); p.angle = R.cam.yaw = was; R.cam.ready = false; G.hush = false; scoreRelease(); input.keys.clear();
     if (el) { el.classList.add('gone'); el.classList.remove('on'); setTimeout(() => { if (!PAGE.film) el.classList.add('hidden'); }, 800); } saveGame(); done();
   };
   R.heroPose = pose; if (el) { el.classList.remove('hidden', 'gone', 'on', 'has'); }
-  const shot = { dur: 1e9, fov: 38, tick: (t, dt) => {
+  const shot = { dur: 1e9, fov: 45, tick: (t, dt) => {
       C.t += dt; const down = PAGE_PLACES.find(([, a, b], i) => held(a, b, String(i + 1))); if (!down) C.free = true; // whatever was down when the book came does not count
       if (C.t > 1.7 && el) el.classList.add('on');
       const want = C.pick || (C.t < 2.2 ? '' : C.press || (C.free && down ? down[0] : '')); if (!C.pick) { if (want && want === C.want) C.hold += dt; else { C.hold = 0; C.want = want; } }
@@ -123,10 +125,10 @@ function pageChoice(done) {
       if (C.pick) C.after += dt; const goes = clamp(C.after / 1.1, 0, 1);
       for (const id in C.k) { const to = C.pick === id ? 1 : id === want ? 0.42 * easeIO(part) : 0; C.k[id] += (to - C.k[id]) * Math.min(1, dt * (C.pick ? 3.4 : 5)); }
       // The book: turned to the ship, closed on the fold, or one page poorer.
-      const q3 = C.k, br = 0.006 * Math.sin(C.t * 1.3), coat = C.pick === 'keep' ? easeIO(clamp((C.after - 0.55) / 1.2, 0, 1)) : 0; at(0.43 + 0.10 * q3.show - 0.27 * coat, 0.05 * coat, 1.17 + br + 0.10 * q3.show + 0.06 * coat, book.position); book.rotation.set(0.52 + 1.55 * q3.show + 0.9 * coat, Math.PI / 2 - p.angle + Math.PI, 0, 'YXZ'); lid.rotation.z = Math.PI * 0.96 * (1 - q3.keep); bendPage(leaf, 1.25 * q3.tear); leaf.visible = q3.keep < 0.97;
+      const q3 = C.k, br = 0.006 * Math.sin(C.t * 1.3), coat = C.pick === 'keep' ? easeIO(clamp((C.after - 0.55) / 1.2, 0, 1)) : 0; at(0.43 + 0.17 * q3.show - 0.27 * coat, 0.05 * coat, 1.17 + br + 0.29 * q3.show + 0.06 * coat, book.position); book.rotation.set(0.52 - 1.60 * q3.show + 0.9 * coat, Math.PI / 2 - p.angle + Math.PI, 0, 'YXZ'); lid.rotation.z = Math.PI * 0.96 * (1 - q3.keep); bendPage(leaf, 1.25 * q3.tear); leaf.visible = q3.keep < 0.97;
       if (C.pick === 'tear') { leaf.position.set(0.10 * goes, 0.0148 + 0.16 * easeIO(goes), 0.05 * goes); leaf.rotation.set(0.5 * goes, 0.35 * goes, -0.25 * goes); }
       R.lantern.color.set('#ffb067').lerp(SHOWN, q3.show); if (C.after > (C.pick === 'show' ? 2.3 : 1.9)) endCine();
-    }, at: (t, pos, look) => { const k = easeIO(clamp(C.t / 2.6, 0, 1)), S = C.k.show, sway = 0.004 * Math.sin(C.t * 0.7); at(0.17 + sway, 0.01, 1.60 - 0.02 * k, pos); at(0.47, 0, 1.16, look); look.lerp(nose, (1 - k) * 0.10 + 0.085 * S); } };
+    }, at: (t, pos, look) => { const k = easeIO(clamp(C.t / 2.6, 0, 1)), S = C.k.show, sway = 0.004 * Math.sin(C.t * 0.7); at(0.17 + sway, 0.01 + 0.02 * S, 1.60 - 0.02 * k + 0.03 * S, pos); at(0.47 + 0.50 * S, 0.01 * S, mix(1.095, 1.66, S), look); look.lerp(nose, (1 - k) * 0.10); shade.material.uniforms.k.value = easeIO(clamp(C.t / 1.8, 0, 1)) * (1 - 0.60 * S); eyeF.copy(look).sub(pos).normalize(); shade.position.copy(pos).addScaledVector(eyeF, 0.98); shade.up.set(0, 1, 0); shade.lookAt(pos); } };
   playCine([shot], finish, { skip: false, rare: true });
 }
 const SHOWN = new THREE.Color('#9fe8ff');
