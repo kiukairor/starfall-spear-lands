@@ -7,7 +7,7 @@
 
 const WHEELS = { world: null, moving: [], lights: [], onE: null, honkAt: null, list: [], drawn: '', dirty: true, wrecks: [], care: 0, bodies: [], bumpT: 0 };
 const RIDE_NAME = { city: 'the small car', cab: 'the cab', van: 'the van', moped: 'the moped', trike: 'the three-wheeler', bus: 'the bus', tug: 'the tug', trolley: 'the trolleybus', boat: 'the boat' };
-const PAINTS = { city: ['#5d6b74', '#a89f88', '#3f4f44', '#5a2f30', '#6f7170', '#5b4c40'], cab: ['#77602e', '#6e592c', '#7d6632'], van: ['#6f7170', '#a89f88', '#3f4f44', '#5b4c40'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#ffffff'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
+const PAINTS = { city: ['#5d6b74', '#a89f88', '#3f4f44', '#5a2f30', '#6f7170', '#5b4c40'], cab: ['#77602e', '#6e592c', '#7d6632'], van: ['#6f7170', '#a89f88', '#3f4f44', '#5b4c40'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#5f7f68', '#8a6a3c', '#77705f'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#ffffff'], boat: ['#8a5c3a', '#7d5a40', '#8c6a48'] };
 const onEarth = () => !!(LAND.layout && LAND.layout.city);
 const roadRide = () => (G.kart && VEHICLES[G.kart.kind] && VEHICLES[G.kart.kind].road ? G.kart : null);
 
@@ -52,7 +52,7 @@ function standingPlan() {
   if (EARTH.standing) return EARTH.standing; const L = earthLanes(), out = [], P = Object.values(earthPlaces()); let id = 0;
   const runUp = (x, z) => { const a = leafA(x, z), b = Math.abs(leafB(x, z)); return a > -135 && a < 2 && b < 5.2 || a > 27 && a < 75 && b < 6.5; }; // the way to the raised bridge and where one comes down
   const narrow = []; for (const l of L.list) if (l.one && l.w < 5.6) narrow.push([l.pts[0], l.pts[1]], [l.pts[l.pts.length - 2], l.pts[l.pts.length - 1]]); // before a bridge one car wide nobody parks
-  const free = (x, z, h, W) => { if (NO_PARKING.some(q => x > q[0] && z > q[1] && x < q[2] && z < q[3]) || runUp(x, z) || W.wid > 1 && narrow.some(q => Math.hypot(q[0] - x, q[1] - z) < 34)) return false; const c = Math.cos(h), s = Math.sin(h), e = W.len / 2 - W.wid / 2; if (W.wid > 1) for (const q of out) { const w = VEHICLES[q.k].road, a = Math.abs((q.x - x) * c + (q.z - z) * s), b = Math.abs(-(q.x - x) * s + (q.z - z) * c) - (W.wid + w.wid) / 2; if (a < (W.len + w.len) / 2 + 4 && b > 0.5 && b < 5.6 && w.wid > 1) return false; } // between two that face each other a van and a clumsy driver have room
+  const free = (x, z, h, W) => { if (NO_PARKING.some(q => x > q[0] && z > q[1] && x < q[2] && z < q[3]) || ironUnder(x, z, h, W) || runUp(x, z) || W.wid > 1 && narrow.some(q => Math.hypot(q[0] - x, q[1] - z) < 34)) return false; const c = Math.cos(h), s = Math.sin(h), e = W.len / 2 - W.wid / 2; if (W.wid > 1) for (const q of out) { const w = VEHICLES[q.k].road, a = Math.abs((q.x - x) * c + (q.z - z) * s), b = Math.abs(-(q.x - x) * s + (q.z - z) * c) - (W.wid + w.wid) / 2; if (a < (W.len + w.len) / 2 + 4 && b > 0.5 && b < 5.6 && w.wid > 1) return false; } // between two that face each other a van and a clumsy driver have room
      for (const a of [-e, 0, e]) if (landD(x + c * a, z + s * a) > -W.wid / 2 - 0.04) return false; for (const q of P) if (Math.hypot(q.x - x, q.z - z) < 5.5) return false; for (const n of L.nodes) if (Math.hypot(n.x - x, n.z - z) < n.r + 3.2) return false; for (const q of out) if (Math.hypot(q.x - x, q.z - z) < (W.len + VEHICLES[q.k].road.len) / 2 + 0.6) return false; return true; };
   const onLoop = new Set(); for (const l of trolleyLoop()) { onLoop.add(l.id); if (l.twin !== undefined) onLoop.add(l.twin); } // nobody parks in a narrow street the trolleybus has to get through
   for (const l of L.list) {
@@ -103,15 +103,30 @@ function stepSleeper(k, dt) { const n = k.nap; if (!n) return; n.t -= dt; if (n.
 
 const RB = { x: 0, y: 0, r: 0 }, bodyCircles = {};
 function circlesOf(kind) { if (bodyCircles[kind]) return bodyCircles[kind]; const W = VEHICLES[kind].road, r = W.wid / 2, e = Math.max(0, W.len / 2 - r), n = e < 0.05 ? 1 : Math.ceil(2 * e / (r * 1.5)) + 1, L = []; for (let i = 0; i < n; i++) L.push(n > 1 ? -e + 2 * e * i / (n - 1) : 0); return (bodyCircles[kind] = { r, L }); }
+// The iron posts round the square before the city hall (the list is made in js/earthhotel.js). They stand 1.4 m apart: a moped and whoever walks go between two of them. For anything wider
+// two neighbours are one low wall, so that a car scrapes along a row and does not catch on every single post.
+const IRON = { of: null, cells: null, r: 0.085, x: 0, z: 0, gap: 1.2 }, NO_POSTS = [];
+function ironNear(x, z) { // [ax, az, bx, bz] from post to post, and every post alone, within four metres of here
+  if (typeof earthPosts !== 'function') return NO_POSTS; const L = earthPosts(); if (IRON.of !== L) { IRON.of = L; IRON.cells = new Map(); const put = q => { const i0 = Math.floor(q[0] / 4), j0 = Math.floor(q[1] / 4); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = (i0 + i) * 4096 + j0 + j; if (IRON.cells.has(k)) IRON.cells.get(k).push(q); else IRON.cells.set(k, [q]); } };
+    L.forEach((q, n) => { put([q[0], q[1], q[0], q[1]]); for (let m = n + 1; m < L.length; m++) if (Math.abs(L[m][0] - q[0]) < 1.6 && Math.hypot(L[m][0] - q[0], L[m][1] - q[1]) < 1.6) put([q[0], q[1], L[m][0], L[m][1]]); }); }
+  return IRON.cells.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)) || NO_POSTS;
+}
+// How far a round piece of a body (metres) has to go to be clear of the nearest of them: IRON.x and .z, or false.
+function ironTouch(x, z, r) {
+  let far = 0; for (const q of ironNear(x, z)) { const ux = q[2] - q[0], uz = q[3] - q[1], l = ux * ux + uz * uz; if (l > 0 && r * 2 < IRON.gap) continue; const t = l > 0 ? clamp(((x - q[0]) * ux + (z - q[1]) * uz) / l, 0, 1) : 0, X = x - q[0] - ux * t, Z = z - q[1] - uz * t, d = Math.hypot(X, Z), m = r + IRON.r; if (d < m && d > 0.001 && m - d > far) { far = m - d; IRON.x = X / d * far; IRON.z = Z / d * far; } }
+  return far > 0;
+}
+const ironUnder = (x, z, h, W) => { const e = Math.max(0, W.len / 2 - W.wid / 2); for (const a of [-1, -0.5, 0, 0.5, 1]) if (ironTouch(x + Math.cos(h) * a * e, z + Math.sin(h) * a * e, W.wid / 2)) return true; return false; };
 // Pushes a long body out of walls, posts, standing cars and moving ones: at every place along its side, so a bus can catch its tail. Answers { nx, ny, far, what, other } or null.
-const TOUCH = { nx: 0, ny: 0, far: 0, turn: 0, car: null, other: null, ov: 0 };
+const TOUCH = { nx: 0, ny: 0, far: 0, turn: 0, car: null, other: null, iron: false, ov: 0 };
 function touchBody(at, heading, kind, me, keep = keepOnLand) {
-  const { r, L } = circlesOf(kind), R0 = r * PX, T = TOUCH, hull = kind === 'boat'; const high = !!me && me.air > 1.15; let dx = 0, dy = 0, turn = 0; T.car = T.other = null; // high: over fences, bollards and parked cars
+  const { r, L } = circlesOf(kind), R0 = r * PX, T = TOUCH, hull = kind === 'boat'; const high = !!me && me.air > 1.15; let dx = 0, dy = 0, turn = 0; T.car = T.other = null; T.iron = false; // high: over fences, bollards and parked cars
   T.ov = 0;
   for (let pass = 0; pass < 2; pass++) { const c = Math.cos(heading), s = Math.sin(heading); let any = false;
     for (const a of L) {
       const e = RB; e.x = at.x + c * a * PX; e.y = at.y + s * a * PX; e.r = R0; const x0 = e.x, y0 = e.y; keep(e, R0);
       const cx = Math.floor(e.x / COLLIDE_CELL), cy = Math.floor(e.y / COLLIDE_CELL); if (!high) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of colliderGrid.get(`${cx + i},${cy + j}`) || []) { if (hull) break; const X = e.x - q.x, Y = e.y - q.y, d = Math.hypot(X, Y), m = q.r + R0; if (d < m && d > 0.001) { e.x = q.x + X / d * m; e.y = q.y + Y / d * m; if (q.car) T.car = q.car; } }
+      if (!high && !hull && !(me && me.hall) && ironTouch(e.x / PX, e.y / PX, r)) { e.x += IRON.x * PX; e.y += IRON.z * PX; T.iron = true; }
       for (const o of hull ? boatsNear(at) : WHEELS.bodies) { if (high || o === me || Math.abs(o.x - at.x / PX) > 14 || Math.abs(o.z - at.y / PX) > 14) continue; const O = circlesOf(o.kind), oc = Math.cos(o.h), os = Math.sin(o.h); for (const b of O.L) { const X = e.x - (o.x + oc * b) * PX, Y = e.y - (o.z + os * b) * PX, d = Math.hypot(X, Y), m = O.r * PX + R0; if (d < m && d > 0.001) { e.x += X / d * (m - d); e.y += Y / d * (m - d); T.other = o; } } }
       const ex = e.x - x0, ey = e.y - y0; if (ex * ex + ey * ey < 1e-4) continue; any = true; at.x += ex; at.y += ey; dx += ex; dy += ey; turn += a * (c * ey - s * ex) / PX;
     }
@@ -203,7 +218,7 @@ function roadHit(k, p, T, dt, inp) {
   if (first && into > CAR_ENDS && into > 0.72 * v && !W.hull && !k.tough && !(k.air > 0.5)) { breakRide(T.nx, T.ny); return; }
   const back = first ? Math.min(1.1, 0.1 * into) : 0, slow = clamp(1 - 0.35 * into / Math.max(v, 0.1), 0.2, 1), tx = vx + T.nx * (into + back), ty = vy + T.ny * (into + back), nv = Math.hypot(tx, ty) * (first ? slow : Math.pow(0.55, dt));
   if (nv > 0.15) { const a = Math.atan2(ty, tx), c = dir > 0 ? a : a + Math.PI; if (Math.abs(angleOff(k.heading, c)) < 1.7) { k.course = c; k.speed = dir * nv * PX; k.heading += angleOff(k.heading, c) * Math.min(1, dt * 5); } else k.speed = -dir * Math.min(nv, 0.6) * PX; } else k.speed = 0;
-  if (first && into > 0.8) { k.dents += into > 3 ? into / 9 : 0; if (into > 4.5) { k.cough = 2.5; k.dead = 0.5; } roadKnock(into); k.pitchV -= dir * into * 0.09; k.rollV += (Math.random() - 0.5) * into * 0.12; shakeCamera(Math.min(9, 1 + into * 1.1)); if (into > 2.5) { sparks(p.x - T.nx * 30, p.y - T.ny * 30, '#ffc890', 3, 0.35, -T.ny * dir, T.nx * dir, 1); } } if (v > 1.5) k.scrapeT = 0.12;
+  if (first && into > 0.8) { k.dents += into > 3 ? into / 9 : 0; if (into > 4.5) { k.cough = 2.5; k.dead = 0.5; } roadKnock(into); k.pitchV -= dir * into * 0.09; k.rollV += (Math.random() - 0.5) * into * 0.12; if (T.iron && into > 1.5 && canPlay()) voice('triangle', 610, 480, 0.35, Math.min(0.2, into * 0.03), 0.01, 0, 0.001); shakeCamera(Math.min(9, 1 + into * 1.1)); if (into > 2.5) { sparks(p.x - T.nx * 30, p.y - T.ny * 30, '#ffc890', 3, 0.35, -T.ny * dir, T.nx * dir, 1); } } if (v > 1.5) k.scrapeT = 0.12;
   // Whoever only holds W is turned along the wall after a moment, so nobody is ever stuck.
   if (inp.throttle > 0 && into > 0.05) { k.stuck += dt; if (k.stuck > 0.7) { let t = Math.atan2(T.nx, -T.ny); if (Math.abs(angleOff(k.heading, t)) > Math.PI / 2) t += Math.PI; if (!k.turnTo || k.stuck < 0.75) k.turnTo = inp.steer ? Math.sign(inp.steer) : Math.sign(angleOff(k.heading, t)) || 1; k.heading += k.turnTo * dt * 1.1; k.course = k.heading; k.speed = Math.max(k.speed, 0.9 * PX); } }
 }

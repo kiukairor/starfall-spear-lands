@@ -39,7 +39,9 @@ function leafWay(dt) {
 Object.assign(jobs.e_jump, {
   reach: 230, anchor: () => ({ x: BLADE.x - BLADE.c * 60, z: BLADE.z - BLADE.s * 60 }), free: () => true,
   begin() { if (BLADE.open) leafOpen(false); leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) wheelOnce('E096'); }, // in lighter rain it holds better
-  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafWay(dt); if (!roadRide()) { const f = WHEELS.falling; if (!f && (this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); } } },
+  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafWay(dt); if (roadRide() || WHEELS.falling || JW.cut) { this.foot = this.told = 0; this.car = null; return; } if ((this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); }
+    if ((this.foot = (this.foot || 0) + dt) > 2.5 && !this.told) { this.told = 1; const x = G.player.x / PX, z = G.player.y / PX, c = WHEELS.list.find(c => c.leaf && !c.dead), W = c && cityWay(x, z, c.x, c.z, 170); this.car = W && W.len < 150 ? c : carOnFoot(x, z) || (carForYou(0, 12) ? carOnFoot(x, z) : null); if (this.car) earthHelp(); } }, // the cab is broken, or left: the way to the next one is shown, once. On the far side of the water any car will do
+  way() { const c = this.car; return roadRide() || !c || c.dead ? null : { x: c.x, z: c.z }; },
   drop() { WHEELS.jobDrive = false; }, skip() { WHEELS.jobDrive = false; leafOpen(true); jobDone('e_jump'); },
 });
 

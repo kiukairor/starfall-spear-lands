@@ -50,16 +50,17 @@ const WHEEL_SHAPES = {
     p.hull([[-0.72, 0.1, 0.12, 0.42, 0.66, 0.6], [-0.4, 0.17, 0.17, 0.36, 0.74, 0.6], [-0.02, 0.14, 0.12, 0.34, 0.68, 0.6], [0.12, 0.13, 0.12, 0.3, 0.4, 0.5], [0.42, 0.13, 0.12, 0.3, 0.38, 0.5]], '#ffffff', PAINTED); p.box(0.28, 0.09, 0.66, 0, 0.78, -0.36, '#1c1816', { rough: 0.7 });
     p.box(0.36, 0.52, 0.05, 0, 0.66, 0.44, '#ffffff', { ...PAINTED, rx: -0.3 }); p.rod([1.13, 0.11], [0.34, 0.6], 0.026, 0.032, CHROME, { rough: 0.3 }); p.box(0.2, 0.06, 0.36, 0, 0.64, 0.68, '#ffffff', PAINTED);
     p.tube(0.08, 0.08, 0.05, 0, 0.9, 0.555, '#fff0c8', { ...HEAD, rx: Math.PI / 2, n: 14 }); p.ball(0.088, 0, 0.9, 0.46, '#ffffff', { ...PAINTED, sz: 1.3 }); p.box(0.1, 0.06, 0.03, 0, 0.64, -0.74, '#5a1410', TAIL); p.tube(0.03, 0.03, 0.5, -0.16, 0.26, -0.5, CHROME, { rx: Math.PI / 2, rough: 0.3 });
-    return { wheels: [[0, 0.68, 0.24, 0.09, 1], [0, -0.56, 0.24, 0.1, 0]], lamps: [[0, 0.9, 0.6]], tails: [[0, 0.64, -0.77]], seat: { y: 0.33, z: 0 }, hold: { p: [0, 1.14, 0.1], tilt: 0.5, half: 0.29, draw: steerBar(0.29) }, spear: [0.21, 0.6, -0.2, 0.03, 0.12] };
+    return { wheels: [[0, 0.68, 0.24, 0.09, 1], [0, -0.56, 0.24, 0.1, 0]], lamps: [[0, 0.9, 0.6]], tails: [[0, 0.64, -0.77]], seat: { y: 0.33, z: 0 }, hold: { p: [0, 1.14, 0.1], tilt: 0.5, half: 0.29, draw: steerBar(0.29) }, spear: [0.345, 0.56, -0.25, 0.02, 0.12] };
   },
-  warden(p) {
-    const o = WHEEL_SHAPES.moped(p), COAT = '#1f2c3a', C = { rough: 0.3 }, SKIN = '#9a7660', TROUSER = '#14181e'; // a broad person in a wet coat, a cap with a badge, both hands on the bar
+  warden(p) { const o = WHEEL_SHAPES.moped(p); WHEEL_SHAPES.rider(p); return o; },
+  rider(p) {
+    const COAT = '#1f2c3a', C = { rough: 0.3 }, SKIN = '#9a7660', TROUSER = '#14181e'; // a broad person in a wet coat, a cap with a badge, both hands on the bar
     p.tube(0.15, 0.2, 0.3, 0, 0.95, -0.3, COAT, { ...C, rx: 0.06, n: 14 }); p.tube(0.17, 0.155, 0.27, 0, 1.2, -0.27, COAT, { ...C, rx: 0.1, n: 14 }); p.ball(0.17, 0, 1.31, -0.26, COAT, { ...C, sx: 1.18, sy: 0.55, sz: 0.85 }); p.tube(0.205, 0.205, 0.045, 0, 0.99, -0.3, '#0c0e12', { rough: 0.4, rx: 0.06, n: 14 }); p.box(0.05, 0.035, 0.02, 0, 0.995, -0.09, '#a89868', { rough: 0.3, metal: 1 });
     p.limb([0.185, 1.32, -0.26], [0.29, 1.08, -0.16], 0.075, 0.056, COAT, C); p.limb([0.29, 1.08, -0.16], [0.272, 1.155, 0.05], 0.056, 0.044, COAT, C); p.both(0.07, 0.07, 0.09, 0.27, 1.165, 0.095, '#2a1d16', { rough: 0.6 }); // gloves
-    p.limb([0.1, 0.87, -0.26], [0.16, 0.84, 0.1], 0.095, 0.075, COAT, C); p.limb([0.16, 0.82, 0.1], [0.135, 0.46, 0.1], 0.066, 0.05, TROUSER, { rough: 0.7 }); p.both(0.09, 0.09, 0.25, 0.135, 0.42, 0.15, '#0a0b0d', { rough: 0.3 });
+    p.limb([0.1, 0.87, -0.26], [0.16, 0.84, 0.1], 0.095, 0.075, COAT, C); p.limb([0.16, 0.82, 0.1], [0.135, 0.38, 0.13], 0.066, 0.05, TROUSER, { rough: 0.7 }); p.both(0.09, 0.09, 0.25, 0.135, 0.33, 0.19, '#0a0b0d', { rough: 0.3 }); /* boots on the board */
     p.tube(0.055, 0.075, 0.11, 0, 1.42, -0.25, SKIN, { rough: 0.7, rx: 0.12 }); p.tube(0.085, 0.105, 0.06, 0, 1.39, -0.255, COAT, { ...C, rx: 0.12 }); p.ball(0.1, 0, 1.545, -0.22, SKIN, { rough: 0.7, sx: 0.84, sy: 1.12, sz: 0.98 }); p.ball(0.02, 0, 1.53, -0.12, SKIN, { rough: 0.7, sy: 1.3 }); p.ball(0.098, 0, 1.56, -0.25, '#3a3230', { rough: 0.9, sx: 0.9, sy: 1.02 }); p.ball(0.05, 0, 1.52, -0.36, '#3a3230', { rough: 0.9 });
     p.tube(0.098, 0.098, 0.06, 0, 1.63, -0.225, '#0f141b', { rough: 0.5, n: 14 }); p.tube(0.135, 0.105, 0.045, 0, 1.675, -0.225, COAT, { rough: 0.4, n: 14, rx: 0.08 }); p.box(0.17, 0.014, 0.09, 0, 1.605, -0.11, '#0c0f14', { rough: 0.2, rx: 0.3 }); p.box(0.03, 0.035, 0.012, 0, 1.635, -0.124, '#c8b070', { rough: 0.3, metal: 1 });
-    p.box(0.17, 0.26, 0.09, -0.2, 0.86, -0.42, '#33241a', { rough: 0.7 }); p.tube(0.012, 0.012, 0.62, 0, 1.02, -0.62, TIN); p.ball(0.06, 0, 1.36, -0.62, '#ffb040', { glow: 3 }); return o;
+    p.box(0.17, 0.26, 0.09, -0.2, 0.86, -0.42, '#33241a', { rough: 0.7 }); p.tube(0.012, 0.012, 0.62, 0, 1.02, -0.62, TIN); p.ball(0.06, 0, 1.36, -0.62, '#ffb040', { glow: 3 });
   },
   trike(p) {
     p.hull([[-1.38, 0.6, 0.6, 0.3, 0.78, 0.3], [-1.2, 0.66, 0.64, 0.26, 0.86, 0.25], [-0.48, 0.66, 0.63, 0.26, 0.84, 0.25], [-0.42, 0.65, 0.62, 0.26, 0.82, 0.25]], '#ffffff', PAINTED); p.hull([[-0.5, 0.66, 0.63, 0.24, 0.46, 0.2], [0.3, 0.6, 0.57, 0.24, 0.45, 0.2], [0.72, 0.5, 0.48, 0.26, 0.45, 0.2]], '#ffffff', PAINTED); p.hull([[0.62, 0.5, 0.46, 0.28, 0.92, 0.3], [0.78, 0.46, 0.42, 0.28, 0.93, 0.35], [1.06, 0.34, 0.32, 0.32, 0.84, 0.5], [1.26, 0.2, 0.2, 0.44, 0.72, 0.6]], '#ffffff', PAINTED); p.box(0.5, 0.1, 0.4, 0, 0.9, -0.2, '#2a1c18', { rough: 0.8 }); p.box(0.44, 0.42, 0.3, 0, 0.65, -0.24, '#17181a', { rough: 0.9 }); p.box(0.46, 0.34, 0.06, 0, 1.16, -0.42, '#2a1c18', { rough: 0.8, rx: -0.1 }); p.rod([1.21, 0.22], [0.6, 0.78], 0.026, 0.03, TIN); p.box(1.0, 0.1, 0.5, 0, 0.92, -0.92, '#2a1c18', { rough: 0.8 }); p.box(1.0, 0.44, 0.08, 0, 1.12, -1.18, '#2a1c18', { rough: 0.8 });
@@ -83,7 +84,7 @@ const WHEEL_SHAPES = {
   tug(p) {
     p.hull([[-1.24, 0.5, 0.5, 0.2, 0.72, 0.2], [-1.1, 0.6, 0.58, 0.18, 0.78, 0.18], [0.2, 0.6, 0.58, 0.18, 0.74, 0.18], [0.9, 0.58, 0.54, 0.18, 0.86, 0.2], [1.2, 0.5, 0.46, 0.22, 0.78, 0.3]], '#ffffff', { paint: true, rough: 0.5 }); p.box(1.22, 0.1, 0.12, 0, 0.32, 1.2, '#1a1a18', { rough: 0.9 }); p.box(0.62, 0.1, 0.46, 0, 0.82, -0.36, '#241a16', { rough: 0.8 }); p.box(0.62, 0.44, 0.08, 0, 1.0, -0.62, '#241a16', { rough: 0.8 }); TUG_COLUMN(p); p.box(0.1, 0.1, 0.24, 0, 0.36, -1.3, TIN);
     for (const s of [1, -1]) { p.tube(0.09, 0.09, 0.05, s * 0.36, 0.66, 1.2, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.08, 0.08, 0.03, s * 0.42, 0.62, -1.24, '#5a1410', TAIL); }
-    return { wheels: wheelsAt(0.52, 0.78, -0.72, 0.21, 0.13), lamps: [[0.36, 0.66, 1.24], [-0.36, 0.66, 1.24]], tails: [[0.42, 0.62, -1.27], [-0.42, 0.62, -1.27]], seat: { y: 0.3, z: -0.12 }, hold: { p: [0, 1.1, -0.005], tilt: 0.7, r: 0.165, draw: steerWheel(0.165) }, spear: [-0.5, 0.82, -0.25, 0, 0.04] };
+    return { wheels: wheelsAt(0.52, 0.78, -0.72, 0.21, 0.13), lamps: [[0.36, 0.66, 1.24], [-0.36, 0.66, 1.24]], tails: [[0.42, 0.62, -1.27], [-0.42, 0.62, -1.27]], seat: { y: 0.3, z: -0.12 }, hold: { p: [0, 1.1, -0.005], tilt: 0.7, r: 0.165, draw: steerWheel(0.165) }, spear: [-0.5, 0.808, 0.09, 0, 0.1622] };
   },
   trailer(p) { // a baggage wagon with other people's cases
     p.box(1.2, 0.09, 1.9, 0, 0.42, 0, '#5a4a34', { rough: 0.9 }); p.both(0.04, 0.5, 0.04, 0.56, 0.7, 0.9, TIN); p.both(0.04, 0.5, 0.04, 0.56, 0.7, -0.9, TIN); p.box(0.06, 0.06, 0.6, 0, 0.36, 1.2, TIN);
@@ -98,7 +99,7 @@ const WHEEL_SHAPES = {
 // Both hands on it, the right one first: where, and which way the thumb points, in the space of the wheel or the bar.
 const holdGrips = H => H.grips || (H.grips = [-1, 1].map(s => (H.half ? [new THREE.Vector3(s * (H.half - 0.03), 0, 0), new THREE.Vector3(-s, 0, 0)] : [new THREE.Vector3(s * H.r * 0.87, H.r * 0.5, 0), new THREE.Vector3(-s * 0.5, 0.87, 0)])));
 // The turn of it: a wheel in the hands never goes so far round that the arms cross.
-const holdTurn = (H, st, m) => { if (H.half) return m.makeRotationY(-st * 0.34); return m.makeRotationZ(st * 0.72); };
+const wsAxis = new THREE.Vector3(), holdTurn = (H, st, m) => { if (H.axis) return m.makeRotationAxis(wsAxis.set(...H.axis), -st * 0.34); if (H.half) return m.makeRotationY(-st * 0.34); return m.makeRotationZ(st * 0.72); };
 // What turns with the steering is drawn by itself on your own vehicle (own + steer), and is part of the body on everybody else's. hold: { p: the middle of it, tilt: how far it leans towards you, r: a wheel's radius } or { p, tilt, half: a bar's }
 function roadShape(kind) {
   if (WS.made[kind]) return WS.made[kind]; const p = shapePen(), o = WHEEL_SHAPES[kind](p), H = o.hold; o.kind = kind; if (!H || !H.draw) { o.body = p.done(); return (WS.made[kind] = o); }
@@ -106,25 +107,27 @@ function roadShape(kind) {
 }
 const holdMatrix = (H, m) => m.makeRotationX(H.tilt).setPosition(H.p[0], H.p[1], H.p[2]); // its own space: x to the left, y up along the wheel, z away from the driver, along the column
 const TUG_COLUMN = p => p.rod([1.09, 0.02], [0.72, 0.5], 0.02, 0.028, TIN, { rough: 0.5 });
+// Two iron eyes on the tug, one on the deck behind, one on the edge of the bonnet: the spear goes through both.
+const TUG_EYES = p => { for (const [y, z] of [[0.695, -0.6], [0.875, 0.5]]) { p.add(placed(new THREE.TorusGeometry(0.0255, 0.0055, 5, 12), -0.5, y, z, -0.1622, 0, 0), TIN, { rough: 0.5 }); p.box(0.05, 0.026, 0.03, -0.5, y - 0.036, z, TIN, { rough: 0.6 }); } };
 const steerWheel = r => q => { q.add(new THREE.TorusGeometry(r, 0.014, 6, 26), RUBBER, { rough: 0.5 }); for (const a of [0, 2.2, -2.2]) q.box(0.02, r, 0.008, Math.sin(a) * r / 2, -Math.cos(a) * r / 2, 0.008, TIN, { rz: a, rough: 0.4 }); q.tube(0.035, 0.03, 0.04, 0, 0, 0.015, TIN, { rx: Math.PI / 2 }); };
 const steerBar = half => q => { q.box(half * 2 - 0.1, 0.026, 0.026, 0, 0, 0, CHROME, { rough: 0.3 }); for (const s of [1, -1]) { q.tube(0.019, 0.019, 0.15, s * (half - 0.03), 0, 0, RUBBER, { rz: Math.PI / 2, rough: 0.8 }); q.box(0.1, 0.008, 0.014, s * (half - 0.06), -0.012, 0.055, CHROME, { rough: 0.3, ry: s * 0.12 }); q.tube(0.008, 0.008, 0.17, s * (half - 0.13), 0.09, 0.03, TIN, { rz: -s * 0.35 }); q.box(0.09, 0.07, 0.016, s * (half - 0.1), 0.19, 0.03, TIN); } };
 // One wheel of 1 m radius and 1 m width: tyre, rim, five holes. It is stretched to size.
 function wheelRound() { if (WS.wheel) return WS.wheel; const p = shapePen(); p.tube(1, 1, 1, 0, 0, 0, RUBBER, { rz: Math.PI / 2, n: 16, rough: 0.85 }); p.tube(0.62, 0.62, 1.04, 0, 0, 0, '#6e7072', { rz: Math.PI / 2, n: 12, rough: 0.35, metal: 0.7 }); p.tube(0.2, 0.2, 1.1, 0, 0, 0, '#2a2c2e', { rz: Math.PI / 2, n: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.box(1.07, 0.2, 0.16, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, '#101112', { rx: a }); } return (WS.wheel = p.done()); }
 // Mud, rust, streaks of rain and seats behind the glass (js/carlook.js), in this town: the shader adds the hill, so the eye must be brought down by it; and what only shows from close by is
 // a switch, not another program: changing the level never makes a new one.
-function carSkin(s, who) {
-  carLook(s, { near: true, who }); s.uniforms.uCarNear = WS.u.uCarNear; if (s.uniforms.uHill) s.vertexShader = s.vertexShader.replace('vec3 ce = cameraPosition - cw[3].xyz;', 'vec3 ce = cameraPosition - cw[3].xyz; ce.y -= hillY(cw[3].xz);');
+function carSkin(s) {
+  carLook(s, { near: true }); s.uniforms.uCarNear = WS.u.uCarNear; if (s.uniforms.uHill) s.vertexShader = s.vertexShader.replace('vec3 ce = cameraPosition - cw[3].xyz;', 'vec3 ce = cameraPosition - cw[3].xyz; ce.y -= hillY(cw[3].xz);');
   s.fragmentShader = 'uniform float uCarNear;\n' + s.fragmentShader.replace('#define CAR_NEAR\n', '').replace(/#ifdef CAR_NEAR([\s\S]*?)#endif/g, 'if (uCarNear > 0.5) {$1}');
 }
-// Wet paint, dark glass, lamps. lit: the ones that drive; what stands is dark.
-// tyres have a material of their own: three.js does not notice when one material is used both with and without a colour for each piece
-// who: 'you' at the wheel, 'none' although it drives (the empty bus); everything else that is lit has somebody in a dark coat in it
-function wheelPaint(lit = true, tyres = false, who = '') {
-  const n = tyres ? 'tyres' : (lit ? 'on' : 'off') + who; if (WS[n]) return WS[n]; const m = WS[n] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  m.onBeforeCompile = s => { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = lit ? WS.u.uLampOn : { value: 0 }; s.uniforms.uWet = WS.u.uWet;
-    s.vertexShader = 'attribute vec4 aK; varying vec4 vKn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif');
-    s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));');
-    if (!tyres && typeof carLook === 'function') carSkin(s, who === 'you' ? (WS.you = WS.you || carDriver(2, '#2b4a78', '#c58c6c', '#2a1c14')) : lit && who !== 'none' ? (WS.they = WS.they || carDriver(1, '#23262b', '#a87a5e', '#17130f')) : undefined); };
-  m.customProgramCacheKey = () => 'wheels-' + (tyres ? 'tyres' : 'skin'); return m;
+// Wet paint, dark glass, lamps. Everything that rolls has one paint of its own kind (js/wheelbatch.js); this one is for the few things that are a mesh by themselves (the leaf of the bridge, cases, poles):
+// nobody sits in them and their lamps are out. lamp: what the lamps are multiplied by, in the words of the shader.
+const WHEEL_VARY = 'attribute vec4 aK; varying vec4 vKn;\n', WHEEL_CORNER = 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif';
+function wheelCoat(s, lamp) {
+  if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = WS.u.uLampOn; s.uniforms.uWet = WS.u.uWet; s.vertexShader = WHEEL_VARY + s.vertexShader.replace('#include <color_vertex>', WHEEL_CORNER);
+  s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += (${lamp}) * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));`);
+  if (typeof carLook === 'function') carSkin(s);
+}
+function wheelPaint() {
+  if (WS.off) return WS.off; const m = WS.off = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); m.onBeforeCompile = s => wheelCoat(s, '0.0 * uLampOn'); m.customProgramCacheKey = () => 'wheels-skin'; return m;
 }
