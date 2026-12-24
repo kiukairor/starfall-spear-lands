@@ -20,7 +20,7 @@ function citadelDeck(x, z) {
   if ((x - ax) * (x - ax) + (z - az) * (z - az) < (ar + 0.6) * (ar + 0.6)) return ah;
   if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return ah;
   const r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.3) return 0; if (r < C.top) return ah + H;
-  const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * clamp(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f, 0, 3) / 3;
+  const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * stairRise(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f) / 3;
 }
 function deckAt(x, z) {
   if (HILL[DECK + 3]) return citadelDeck(x, z);
@@ -43,7 +43,7 @@ const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
     vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
     if (p.x > ${f(b[0])} && p.x < ${f(b[2])} && p.y > ${f(b[1])} && p.y < ${f(b[3])}) return ${f(ah)};
     vec2 t = p - vec2(${f(tx)}, ${f(tz)}); float r = length(t); if (r > ${f(R0 + 0.3)}) return 0.0; if (r < ${f(C.top)}) return ${f(ah + H)};
-    float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
+    float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); k += floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5); return ${f(ah)} + ${f(H / 3)} * clamp(k + ${f(STAIR_STEEP[1])} * max(0.0, k - ${f(STAIR_STEEP[0])}), 0.0, 3.0);`; })(v => v.toFixed(5))}
   }
   float deckY(vec2 p) {
 #if defined( FOG_EXP2 ) || !defined( USE_FOG ) // mood: only where the Citadel is (fogKind, js/look.js)
@@ -718,7 +718,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 
 const CRAG_COL = { haven: '#77705f', verdant: '#4a5248', kesh: '#8a5a3a', nocturne: '#6e6a64', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
-const ASHEN = { pyra: { tent: 0.42, rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
+const ASHEN = { pyra: { tent: 0.24, rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
 function ashen(m, kind) { const p = planetOfDecor(), k = ASHEN[p] && ASHEN[p][p === 'pyra' ? kind.replace(/_(haven|glacius|verdant|kesh|nocturne|pyra)$/, '') : kind.split('_' + p)[0]]; if (!k || k === 1 || !m.color) return m; const made = m._ash || (m._ash = {}); if (!made[k]) { const c = made[k] = m.clone(); c.color.multiplyScalar(m.isMeshBasicMaterial && p !== 'pyra' ? k * 0.22 : k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (p === 'haven' && m.isMeshBasicMaterial && /pillar|arch|rune/.test(kind)) sleepingLight(c); } return made[k]; }
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
