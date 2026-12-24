@@ -152,7 +152,7 @@ function buildWorld(planet) {
   buildFlock(planet);
   buildNpcs();
   if (onRoad()) buildConvoy(); // Kesh drives: js/convoy.js
-  else { buildLandmark(planet); buildHub(planet); buildHouses(planet); }
+  else { buildLandmark(planet); if (planet.id !== 'glacius') { buildHub(planet); buildHouses(planet); } } // R12: Glacius is one house (js/hallbuild.js)
   buildPlaces();
   buildGate(planet); buildWreck(planet); buildMorning(); buildChair();
   applyLook(planet);
@@ -676,7 +676,7 @@ function syncKart(u) {
     return;
   }
   R.heroLeans = true;
-  if (G.kart.skiff) syncSkiff(u); else syncRide(u);
+  syncRide(u);
 }
 
 // Shield bubble, comet light, ARIA.
@@ -940,7 +940,7 @@ function makeProjectileModel(kind, color) {
 // Terminals, the ship and quest pylons; rebuilt only when their state changes.
 function syncOutposts() {
   const prog = G.prog;
-  for (const z of G.zones) {
+  for (const z of G.zones) { if (z.closed) continue; // R12: snow nobody walks in
     const owned = !!prog.owned[z.id];
     const key = String(owned);
     const s = R.terminals[z.id];
@@ -966,7 +966,7 @@ function syncOutposts() {
   }
   R.garageKart.visible = !(G.kart && G.kart.garage);
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
-  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
+  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && G.planet.id !== 'glacius' && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
   const repaired = storyFlag('ship');
   const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
@@ -1175,7 +1175,7 @@ function renderOverlay() {
   const near = (x, z, d) => Math.hypot(x - camPos.x, z - camPos.z) < d;
   const p = G.player;
 
-  for (const z of G.zones) {
+  for (const z of G.zones) { if (z.closed) continue;
     const x = z.cx / PX, zz = z.cy / PX;
     if (G.prologue || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);

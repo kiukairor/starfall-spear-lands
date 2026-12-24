@@ -67,7 +67,7 @@ function placeOn(F, m, s, x, y, turn = 0, lean = 0, squat = 0) { const f = roadA
 const raceBests = () => G.prog.best || (G.prog.best = {}); // the shortest time on every track
 const raceEase = F => challenge() === CHALLENGE.gentle || F.easy >= 2;
 function startRace(id, opts = {}, onDone = () => {}) {
-  if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(), rivals = opts.only ? T.foes.filter(q => opts.only.includes(q.id)) : T.foes; SK.told = 1; if (G.kart) exitKart('time');
+  if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(), rivals = opts.only ? T.foes.filter(q => opts.only.includes(q.id)) : T.foes; if (G.kart) exitKart('time');
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.25, 4200), K = raceTrack(T, opts.back), V = RACE_RIDES[T.ride];
   s.environment = R.scene.environment;
   const F = { road: true, race: id, T, K, V, opts, onDone, hills, scene: s, camera: cam, sun: null, s: 4, x: rivals.length ? -3 : 0, c: newRide(0), fy: 0, ticks: 0, t: 0, run: 0, fallT: 0, shake: 0, place: 1, done: false, spin: 0, shots: [], things: [], live: [], talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, over: 0, easy: opts.easy || 0, hits: 0, stuck: 0, wAt: -9 };

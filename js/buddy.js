@@ -4,7 +4,6 @@
 // On other worlds it climbs out of the crack by your ship, or out of the ship itself. In a fight: js/friends.js.
 //   prog.buddy = { zap: 0 unknown, 1 heard, 2 seen once, 3 seen twice, 4 with you, met: { planet: 1 }, nose: { sector: 1 } }
 
-const BUDDY_AT = [null, [110, 87], [110, 68], [126.6, 70.6]]; // where it sits: the junction box, the dead lamp, the ice pipes
 const BD = { mode: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, a: 0, charge: 0, clip: '', tail: 1, fluff: 1, glow: 1, rest: 0, idle: 0 };
 const buddyState = () => G.prog.buddy || (G.prog.buddy = { zap: 0 });
 const buddyHere = () => !!G.prog && buddyState().zap === 4 && !!G.planet && !G.prologue && (!stepFrom('p_light') || stepFrom('p_point') && storyFlag('zapOut') || stepFrom('h_lumen')); // it goes where you go; in the crash it was asleep in the hold
@@ -69,7 +68,6 @@ function stepBuddy(dt) {
   const st = buddyState(), id = G.planet.id, p = G.player, px = p.x / PX, pz = p.y / PX;
   if (BD.planet !== id || BD.world !== R.world) { BD.world = R.world; BD.mode = ''; BD.planet = id; BD.arrive = 0; BD.hint = 0; BD.dip = 0; }
   if (G.cine || G.dialogue || G.prologue || friendsBusy(BD.mode)) return;
-  if (id === 'glacius' && st.zap < 4) meetBuddy(st, dt, px, pz);
   if (st.zap === 4 && buddyHere() && !BD.mode) {
     if (id === 'glacius') buddyTo('follow', p.x - 60, p.y + 40);
     else if (onRoad()) { if ((BD.arrive += dt) > 1.5 && !CV.fly && !CV.hold && !p.over) buddyTo('follow', p.x - 60, p.y + 10); } // it was asleep in the cart shed of the convoy
@@ -91,35 +89,6 @@ function napOnDragon(dt, p, st) {
   if (k < 1) { buddyClip('run'); BD.a = Math.atan2(napP.x * PX - BD.nx, napP.z * PX - BD.ny); } else { buddyClip('sleep'); if (!st.nap && BD.nap > 3) { st.nap = 1; remark(['aria', 'Look. The small one has found the warmest bed on Haven.']); saveGame(); } }
 }
 // Three meetings, and then a friend.
-function meetBuddy(st, dt, px, pz) {
-  const danger = G.combatT > 0;
-  if (!st.zap && stepFrom('g_lab') && !danger && G.prog.anom.date && Math.hypot(px - CITY.x, pz - CITY.z) < 22) { // the lights go down, twice, and something hums
-    if ((BD.dip += dt) > 6) { st.zap = 1; blackout(); setTimeout(() => { if (G.running) toast('Something is eating the lights of Glacius Base.', '#c8ffe8', 6000); }, 1900); saveGame(); }
-    return;
-  }
-  if (!st.zap && stepFrom('g_free')) st.zap = 1;
-  if (st.zap < 1) return;
-  let spot = BUDDY_AT[st.zap]; if (st.zap === 3 && stepIs('g_pylons')) { const q = activationPoints().find(o => !o.done); if (q && Math.hypot(px - spot[0], pz - spot[1]) > 30) spot = [q.x / PX + 1.6, q.y / PX + 1.6]; }
-  if (st.zap < 3 && stepIs('g_pylons') && Math.hypot(px - LAKE.x, pz - LAKE.z) < 40) { st.zap = 3; return; }
-  const d = Math.hypot(px - spot[0], pz - spot[1]);
-  if (BD.mode === 'perch' && (BD.px !== spot[0] || BD.pz !== spot[1])) BD.mode = '';
-  if (!BD.mode && d < 60 && (st.zap === 3 || d > 16)) { buddyTo('perch', spot[0] * PX, spot[1] * PX); BD.px = spot[0]; BD.pz = spot[1]; BD.z = st.zap === 1 ? 0.62 : 0; BD.a = Math.random() * TAU; perchProp(st.zap, spot); }
-  if (BD.mode !== 'perch') return;
-  if (st.zap < 3) {
-    buddyClip(st.zap === 1 ? 'act' : 'sleep'); if (st.zap === 1 && Math.random() < dt * 1.5) { BD.glow = 2.5; burst(BD.x, BD.y, '#c8ffe8', 4, 1); }
-    const bright = MADE_IN[G.prog.equipped] === 5, see = bright ? 19 : 13;
-    if (d < see && clearLine(G.player.x, G.player.y, BD.x, BD.y)) { // seen
-      const a = Math.atan2(BD.y - G.player.y, BD.x - G.player.x); BD.a = Math.atan2(G.player.x - BD.x, G.player.y - BD.y); BD.fluff = 1.35; buddyClip('startle', true); yelp(); BD.mode = 'look'; const n = st.zap;
-      if (n === 1) toast('Small. Guilty. Very fluffy.', '#fff', 5500, true); else if (bright) toast('It ran. Something about the hum of this thing.', '#fff', 5500, true); else toast('ARIA: It is not afraid of you. It is afraid of what troopers carry.', CHARACTERS.aria.color, 6000);
-      setTimeout(() => { if (BD.mode === 'look') { let b = a; for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) if (walkLine(BD.x, BD.y, BD.x + Math.cos(a + o) * 420, BD.y + Math.sin(a + o) * 420)) { b = a + o; break; } BD.mode = 'flee'; BD.t = 0; BD.z = 0; BD.vx = Math.cos(b) * 290; BD.vy = Math.sin(b) * 290; BD.a = Math.atan2(BD.vx, BD.vy); st.zap = n + 1; saveGame(); } }, 900);
-    }
-    return;
-  }
-  // The third time it does not run. It wants to know what you are holding.
-  buddyClip('idle'); const w = WEAPONS[G.prog.equipped], old = RIFT_NEEDS.older(G.prog.equipped) && !isRanged(w) || G.prog.equipped === 'scrap_spear'; BD.a = lerpAngle(BD.a, Math.atan2(G.player.x - BD.x, G.player.y - BD.y), Math.min(1, dt * 4));
-  if (d < 12 && Math.random() < dt * 0.35) mrrp(0.6);
-  if (d < 4.6 && !danger) { if (old) { if (!G.nearPlace) G.nearPlace = { kind: 'odd', text: `hold out your ${w.name}`, use: () => befriend(st) }; } else if (!BD.hint) { BD.hint = 1; toast('It keeps looking at my hand. Something older, maybe. Something of iron.', '#fff', 6000, true); } }
-}
 function perchProp(n, spot) {
   if (BD.prop && BD.prop.parent) BD.prop.parent.remove(BD.prop); if (n > 2) return; const g = BD.prop = new THREE.Group(), M = hallMats(); g.position.set(spot[0], 0, spot[1]);
   if (n === 1) { mesh(box(0.7, 0.6, 0.45), M.white, 0, 0.3, 0, g); mesh(box(0.74, 0.05, 0.49), M.brass, 0, 0.62, 0, g); mesh(box(0.5, 0.42, 0.03), M.dark, 0, 0.32, 0.24, g); for (const x of [-0.2, 0, 0.2]) { const c = mesh(cyl(0.02, 0.02, 0.5, 6), M.dark, x, 0.75, 0.15, g); c.rotation.set(0.6 + x, 0, x * 2); } }

@@ -116,7 +116,7 @@ function whistleTune(e) { if (!AUDIO.ctx || !NATURE.out) return; const f = e ? [
 let whistleAt = -9;
 function whistle(click) { // X. click: the left button or Space of a hero without weapons
   if (typeof matchAsk === 'function' && matchAsk()) return; if (typeof matchOn === 'function' && matchOn()) { matchWhistle(); return; }
-  if (!G.player || G.cine || G.dialogue || G.kart && G.kart.skiff || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
+  if (!G.player || G.cine || G.dialogue || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
   whistleAt = performance.now() / 1000; const Z = zapWith(), D = kilnWith(), p = G.player;
   if (G.planet.id === 'verdant') { if (Z && (nosePounce() || usePaw())) { whistleTune(true); return; } if (greenWhistle()) return; } // the queue answers: js/greenend.js
   if (!Z && !D) { if (unarmed()) emptyHand(); else toast('Nobody hears you. Not yet.', '#fff', 3000, true); return; }

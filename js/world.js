@@ -114,6 +114,7 @@ function landField(id) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = LAND.lo + i * LAND.step, z = LAND.lo + j * LAND.step; d[j * n + i] = Math.max(Math.abs(x - 70), Math.abs(z - 70)) - L.flat; trail[j * n + i] = 99; }
     return (LAND_CACHE[id] = { d, trail, n });
   }
+  if (L.field) { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { d[j * n + i] = L.field(LAND.lo + i * LAND.step, LAND.lo + j * LAND.step); trail[j * n + i] = 99; } return (LAND_CACHE[id] = { d, trail, n }); } // R12 hall: a building has straight walls
   const segs = [];
   for (const p of L.paths) for (let i = 1; i + 3 < p.length; i += 2) segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], p[0] / 2]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -138,6 +139,7 @@ const walkable = (x, y, r = 0) => landD(x / PX, y / PX) < -r / PX;
 // Keep something round of radius r on the walkable land. True if it touched the edge.
 function keepOnLand(ent, r = ent.r) {
   if (LAND.layout && LAND.layout.flat) return roadKeep(ent, r); // js/convoy.js
+  if (LAND.layout && LAND.layout.keep) { const h = LAND.layout.keep(ent, r); if (h !== undefined) return h; } // R12 hall: closed doors, and the stair under the floor
   let hit = false;
   for (let k = 0; k < 4; k++) {
     const x = ent.x / PX, z = ent.y / PX, d = landD(x, z) + r / PX;
@@ -185,6 +187,7 @@ const inCave = (x, z) => LAND.caves.length > 0 && caveDist(x, z) < 0.2;
 // Height of cliffs, banks and drops at a point in metres (0 on walkable land).
 function wallAt(x, z) {
   const d = landD(x, z), W = WORLD.width / PX;
+  if (LAND.layout.under && LAND.layout.under(x, z)) return -0.07; // R12 hall: the snow lies lower than a floor
   if (d <= 0 || LAND.layout.flat) return 0;
   const S = styleAt(x, z), cave = LAND.caves.length ? 1 - sstep(1.5, 5, caveDist(x, z)) : 0;
   let h = S.h, run = S.run;
@@ -291,11 +294,12 @@ function fillZone(z, rnd) {
   }
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
-  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
+  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]);
   if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
-  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
-  const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
+  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista' && !L.solids) solidAt(p.x, p.y, 20, false); }
+  if (L.solids) L.solids(z, solidAt); // R12 hall
+  const kept = (x, y, r) => (L.swept && L.swept(x / M, y / M)) || keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
   const crowded = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
   const water = (x, y, r) => z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + r);
   const spot = () => [z.x0 + rnd() * ZS, z.y0 + rnd() * ZS];
@@ -347,7 +351,7 @@ function fillZone(z, rnd) {
   const out = kinds.filter(k => DECOR_OUTSIDE.has(k)), S = LAND.styles[z.row * 2 + z.col];
   if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
     const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
-    if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    if (d < 0.5 || d > 15 || rnd() < d / 17 || L.swept && L.swept(x, y)) continue;
     if (z.id === 'spore_grove' && x + y > 246 && Math.abs(x - y) < 26) continue; // the open sky behind her
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
@@ -465,6 +469,7 @@ function buildTerrain(planet) {
     let y = wall + hillBase(x, z), wet = 0;
     if (d < 1) { wet = waterDepthAt(x * PX, z * PX); if (wet > 0) y -= wet + 0.05; }
     if (d < 0) y += 0.05 * landNoise(x * 2.1, z * 2.1) * Math.min(1, -d); // the ground is never quite flat
+    if (LAND.layout.under && LAND.layout.under(x, z)) y = -0.07; // R12 hall
     pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
     LAND.hgt[k] = y; if (lava) lava[k] = d > 0 ? (wall > 0.4 ? Math.exp(-wall / 2.2) : 1) : Math.exp(d / 2.4);
     const wx = sstep(ZM - 7, ZM + 7, x + landNoise(x * 0.5, z * 0.5) * 6), wz = sstep(ZM - 7, ZM + 7, z + landNoise(z * 0.5, x * 0.5) * 6), n = clamp(0.5 + 0.5 * landNoise(x * 0.8, z * 0.8), 0, 1);
@@ -484,6 +489,7 @@ function buildTerrain(planet) {
   const lists = [[], [], [], []];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = lo + (i + 0.5) * S, z = lo + (j + 0.5) * S, q = (x + landNoise(x * 0.5, z * 0.5) * 5 > ZM ? 1 : 0) + (z + landNoise(z * 0.5, x * 0.5) * 5 > ZM ? 2 : 0), a = j * V + i;
+    if (LAND.layout.hole && LAND.layout.hole(x, z)) continue; // R12 hall: the vault is under here
     lists[q].push(a, a + V, a + 1, a + 1, a + V, a + V + 1);
   }
   const base = new THREE.BufferGeometry();
@@ -870,7 +876,7 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewChapter(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewSkiff(R.dt || 0); viewConvoy();
+  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewChapter(R.dt || 0); viewRider(); viewCars(R.dt || 0); viewChair(); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water

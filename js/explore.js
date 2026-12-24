@@ -109,6 +109,7 @@ function lookMove(p, busy, dt) {
 // The camera sits behind a shoulder, or in the hero's eyes. It never enters rock or walls: it slides in, changes shoulder, or
 // looks over the head. Posts and trunks are too thin to matter: it only avoids stopping inside one.
 function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
+  if (LAND.layout.cam) { const h = LAND.layout.cam(x, y, z); if (h !== undefined) return h; } // R12 hall: walls, floors and vaults
   if (terrainY(x, z) + 0.22 >= y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75)) return 2;
   if (G.player.deck === 2 && SMOKE.on && x < SMOKE.x - 8.1 && x > SMOKE.x - 10.9) { const dz = Math.abs(z - SMOKE.z), up = y - hillAt(G.player.x / PX, G.player.y / PX); if (dz < 3.1 && up < 2.1 || Math.abs(dz - 2.1) < 0.62 && up < 6) return 2; } // the boiler and the chimneys of Old Smoke
   const px = x * PX, py = z * PX, cx = Math.floor(px / COLLIDE_CELL), cy = Math.floor(py / COLLIDE_CELL);
@@ -484,6 +485,7 @@ function makePlaceModel(q) {
   const g = new THREE.Group(), planet = G.planet.id, D = DECOR_DEFS;
   const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
   const stone = scanMaterial(shadeHex(ROCK_COL[planet], 0.05), 'stone', 2.2, { roughness: 0.95 }), dark = scanMaterial(shadeHex(ROCK_COL[planet], -0.28), 'stone', 1.6, { roughness: 0.9 });
+  if (planet === 'glacius') return g; // R12: the Hall has built them all (js/hallbuild.js)
   if (q.id === 'g_ledge') { // ice, grown into pipes by the wind, tall in the middle
     const ice = new THREE.MeshStandardMaterial({ color: '#9fd4ea', roughness: 0.12, metalness: 0, emissive: '#1c5a80', emissiveIntensity: 0.35, flatShading: true }), pipes = new THREE.Group(), rnd = seededRandom(11);
     for (let i = 0; i < 26; i++) { const a = -1.45 + i / 25 * 2.9, ring = i % 3, k = Math.cos(a), h = 0.8 + 2.9 * Math.pow(Math.max(0, k), 1.3) * (0.75 + rnd() * 0.4) - ring * 0.35, r = 0.12 + rnd() * 0.11; const m = mesh(track(new THREE.CylinderGeometry(r * (0.75 + rnd() * 0.2), r * 1.25, h, 6)), ice, Math.sin(a) * (2.1 + ring * 0.3), h / 2 - 0.05, 1.3 - k * (2.1 + ring * 0.3), pipes); m.rotation.set((rnd() - 0.5) * 0.1, rnd() * 3, (rnd() - 0.5) * 0.1 - Math.sin(a) * 0.08); m.castShadow = m.receiveShadow = true; }

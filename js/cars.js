@@ -1,5 +1,5 @@
 // Cars that behave like cars: a car stands where you left it, a hard crash breaks it, and another one stands a sector further on
-// under a dusty sheet. The driving itself is in js/kart.js, the Captain's skiff in js/skiff.js.
+// under a dusty sheet. The driving itself is in js/kart.js.
 //   prog.cars = { planet: [{ x, y, h }] } parked cars, two on each world · prog.crashes · prog.driving = the one you sit in
 
 const CARS = { world: null, list: [], broken: null, thupT: 0 };
@@ -64,7 +64,7 @@ function parkCar() { // you get out: it stays
 const FLAT_HIT = Math.sin(35 * Math.PI / 180);
 function carHits(k, p, nx, ny, dt, inp = DRIVE_IN) {
   const top = (VEHICLES[k.kind] || VEHICLES.kart).top * PX, v = Math.abs(k.speed) / top, dir = Math.sign(k.speed) || 1, square = -(Math.cos(k.course) * nx + Math.sin(k.course) * ny) * dir, first = !(k.touchT > 0); k.touchT = 0.22;
-  if (square > HEAD_ON && v > 0.85 && first && !k.skiff && k.kind === 'kart' && !bumperKart() && dir > 0 && !(k.air > 0.4)) { crashCar(nx, ny); return; }
+  if (square > HEAD_ON && v > 0.85 && first && k.kind === 'kart' && !bumperKart() && dir > 0 && !(k.air > 0.4)) { crashCar(nx, ny); return; }
   let t = Math.atan2(nx, -ny); if (Math.abs(angleOff(k.course + (dir < 0 ? Math.PI : 0), t)) > Math.PI / 2) t += Math.PI; if (dir < 0) t += Math.PI; // along the wall, the way you were going
   if (square > HEAD_ON && v > 0.4 && first) { k.speed *= v > 0.55 ? 0.5 : 0.6; k.boostT = 0; if (v > 0.55) { k.cough = 2; softBump(k, 0.5 + 0.5 * v); } k.slide = 0; k.drift = 0; return; } // that was the warning
   if (square > 0) {

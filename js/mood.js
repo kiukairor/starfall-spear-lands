@@ -160,7 +160,7 @@ function moodUniforms(u) { // from renderScene, before the paint
   const L = G.planet && lookOf(G.planet), on = L && L.real && !G.flight, B = BRIGHT[BRIGHT_AT]; u.bright.value.set(B.exp, B.pow, on ? B.edge : Math.min(0.42, B.edge)); if (!on) { u.air.value.x = 0; u.tone.value.set(0, 0, 1, 0); return; }
   const c = R.camera, e = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360), n = nightAmount(); u.tDepth.value = POST.rt.depthTexture; u.nearFar.value.set(c.near, c.far);
   u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]);
-  const wet = typeof underWater === 'function' && underWater() || R.sky.visible === false, clear = 1 - 0.65 * (R.clearAir || 0), roof = 1 - (LAND.dark || 0) * 0.7;
+  const wet = typeof underWater === 'function' && underWater() || R.sky.visible === false, clear = 1 - 0.65 * (R.clearAir || 0), roof = (1 - (LAND.dark || 0) * 0.7) * (1 - 0.8 * (LAND.still || 0)); // still: under the roof of the Hall (js/hallbuild.js)
   u.air.value.set(wet ? 0 : (gfxLevel().mist ?? 1) * L.air[0] * (1 + 0.8 * MOOD.storm + 0.35 * n) * clear * roof, L.air[1], L.air[2], 130);
   u.airCol.value.copy(R.skyColor).lerp(R.skyTop, 0.25).multiplyScalar((L.airLum ?? 0.8) * (1 - 0.25 * MOOD.storm)); if (L.airTint) u.airCol.value.multiply(moodC.set(L.airTint)); if (MOOD.flash > 0) u.airCol.value.addScalar(MOOD.flash * 0.05);
   u.airSun.value.setRGB(FOGU.sunCol[0], FOGU.sunCol[1], FOGU.sunCol[2]).multiplyScalar(0.8 * (1 - 0.6 * MOOD.storm)); u.airDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]); u.airMove.value.set(MOOD.drift.x, MOOD.drift.y, G.player ? hillAt(G.player.x / PX, G.player.y / PX) * 0.6 : 0);
@@ -171,7 +171,7 @@ function moodUniforms(u) { // from renderScene, before the paint
 // From this step on: how much storm there is at the least and at the most. Between the two it comes and goes in long breaths.
 const MOOD_STORY = {
   haven: [['h_mira', 0.15, 0.55], ['h_hum', 0.35, 0.75], ['h_titan', 0.85, 1], ['h_ship', 0.0, 0.25], ['h_home', 0.1, 0.5], ['voss', 0.0, 0.35]],
-  glacius: [['g_brann', 0.1, 0.5], ['g_pylons', 0.3, 0.8], ['g_colossus', 0.8, 1], ['to_verdant', 0.0, 0.3]],
+  glacius: [['g_brann', 0.1, 0.4], ['g_night', 0.4, 0.8], ['g_out', 0.8, 1], ['to_verdant', 0.0, 0.3]],
   kesh: [['k_drop', 0.0, 0.35], ['k_boss', 0.5, 0.9], ['k_back', 0.6, 1], ['k_still', 0.0, 0.1]],
   pyra: [['p_light', 0.2, 0.6], ['p_gate', 0.6, 1], ['voss', 0.8, 1]],
 };

@@ -102,6 +102,7 @@ function blockedAt(x, y, r, tallOnly = false) {
 }
 
 function resolveCollision(ent) {
+  if (ent.under && LAND.layout.keep) { LAND.layout.keep(ent, ent.r); return; } // R12 hall: below the floor nothing above it is in the way
   const cx = Math.floor(ent.x / COLLIDE_CELL), cy = Math.floor(ent.y / COLLIDE_CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
@@ -1450,7 +1451,7 @@ function conquerZone(z) {
   shakeCamera(12);
   sfx('quest');
   saveGame();
-  if (ZONES.every(zz => prog.owned[zz.id]) && !prog.allSectors) {
+  if (ZONES.every(zz => zz.closed || prog.owned[zz.id]) && !prog.allSectors) {
     prog.allSectors = true;
     saveGame();
     setTimeout(() => banner('Every sector is yours!', `${prog.kills} kills across six worlds`), 1500);
@@ -1671,7 +1672,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   {
