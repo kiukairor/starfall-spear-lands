@@ -16,6 +16,7 @@ const CHARACTERS = {
   lio: { name: 'Lio', title: 'Refuge scout', color: '#c8b8ff', icon: '🌙' },
   ilse: { name: 'Commander Ilse', title: 'Free Colonies', color: '#ff9a6a', icon: '⭐' },
   dex: { name: 'Sergeant Dex', title: 'Free Colonies', color: '#ffb08a', icon: '🎖️' },
+  tock: { name: 'Sir Tock', title: 'Marshal of the Shelf', color: '#ffd06a', icon: '⚙' },
   raxa: { name: 'Captain Raxa', title: 'Syndicate', color: '#ff8a5a', icon: '⚔' },
   shade: { name: 'Shade', title: 'The Long Night', color: '#b89aff', icon: '☾' },
 };

@@ -49,7 +49,7 @@ function captainProg(step, planet) {
 function captainSettle() {
   if (!G.running) return; saveGame(); SAVE_SLOT = CAPTAIN_KEY; G.prog = JSON.parse(JSON.stringify(G.prog)); G.prog.captain = 1; G.paused = false; G.kart = null;
   for (let n = 0; n < 60 && (G.cine || G.dialogue || G.flight); n++) {
-    if (G.flight) { const F = G.flight; F.onArrive = () => { G.warping = false; }; if (F.road) endPrism(true); else { if (F.last) scoreClock(0); arriveFlight(true); } }
+    if (G.flight) { const F = G.flight; F.onArrive = () => { G.warping = false; }; if (F.road) { rattleQuit(); endPrism(true); } else { if (F.last) scoreClock(0); arriveFlight(true); } }
     else if (G.cine) endCine(); else { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); }
   }
   G.warping = false; G.prologue = null; G.hush = false; G.firstMorning = false; G.clearNight = 0; G.landT = 0; G.trial = null; R.shipFall = 0; R.handsFree = false; R.ariaAt = null; R.heroNod = 0; R.heroHide = false; R.camera.up.set(0, 1, 0); R.camera.rotation.order = 'XYZ'; DG.film = false; HC.film = false; KN.say.length = 0;
@@ -154,7 +154,7 @@ function captainSkip() {
   if (!captainOn() || CAP.open || G.paused && !G.modal) return; sfx('ui', 0.6);
   if (G.modal) { $('modal-btn').click(); return; }
   if (G.cine) { endCine(); return; }
-  if (G.flight) { const F = G.flight; if (F.road) endPrism(true); else { if (F.last) scoreClock(0); arriveFlight(true); } return; }
+  if (G.flight) { const F = G.flight; if (F.road) { if (F.free || F.board || F.opts.cup !== undefined || F.race === 'star') rattleSkip(F); else endPrism(true); } else { if (F.last) scoreClock(0); arriveFlight(true); } return; }
   if (G.dialogue) { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); return; }
   if (G.warping || G.bossDoneT > 0) { CAP.due = performance.now() + 4000; return; } // in the dark between two worlds: the press is kept, and taken as soon as there is something to skip
   if (G.prologue) { const pr = G.prologue; if (pr.state === 'hush') pr.next = 9; else { G.enemies = []; pr.wave = prologueWaves().length - 1; pr.next = 0; } return; }
