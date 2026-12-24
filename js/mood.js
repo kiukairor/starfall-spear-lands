@@ -6,17 +6,21 @@
 //   MOOD_AIR        in the last pass (js/gfx.js): mist that lies low, drifts, and hides and reveals with distance
 //   MOOD_FILM       in the last pass: a film with deep, readable shadows; quiet colours in the middle; fire keeps its colour
 //   MOOD.storm      0..1, how much storm there is now; it comes and goes, and the story decides how far (MOOD_STORY)
-//   brightness      a setting with three steps, in the pause menu, for a dim screen
+//   setBrightness   one number for the player's screen: 1 = as designed, 0.8 darker, 1.5 for a dim laptop in a bright room (pause menu)
 
 const MOOD_WET = { value: 0 }; // how wet the ground is (terrainMaterial, js/world.js)
 const MOOD = { grace: 0, graceT: 0, force: null, storm: 0, want: 0, rain: 0, wet: 0, flash: 0, bolt: new THREE.Vector4(0, 0.1, -1, 0), nextBolt: 9, thunder: 0, t: 0, drift: new THREE.Vector2(), fresh: true };
 const lookReal = () => !!(G.planet && lookOf(G.planet).real);
 
 // ---------- Brightness ----------
-const BRIGHT_KEY = 'starfall.bright', BRIGHT = [{ name: 'dark', exp: 0.92, pow: 1, edge: 0.55, fill: 1 }, { name: 'normal', exp: 1, pow: 1, edge: 0.55, fill: 1 }, { name: 'bright', exp: 1.22, pow: 0.86, edge: 0.35, fill: 1.25 }];
-let BRIGHT_AT = clamp(Number(localStorage.getItem(BRIGHT_KEY) ?? 1), 0, 2) || 0;
-const brightLabel = () => `Brightness: ${BRIGHT[BRIGHT_AT].name}`; // the button stands in js/ui.js
-function toggleBright() { BRIGHT_AT = (BRIGHT_AT + 1) % BRIGHT.length; localStorage.setItem(BRIGHT_KEY, BRIGHT_AT); return brightLabel(); }
+// 1 = as designed. More lifts the dark parts and leaves the bright ones; colours keep their hue. It works at the very end of the last pass (MOOD_BRIGHT), so it is the same on every world, in flight and on every graphics level.
+const BRIGHT_KEY = 'starfall.brightness', BRIGHT_STEPS = [[0.8, 'darker'], [1, 'as designed'], [1.25, 'brighter'], [1.5, 'dim screen']];
+let BRIGHTNESS = 1; try { BRIGHTNESS = clamp(Number(localStorage.getItem(BRIGHT_KEY)) || [0.9, 1, 1.35][localStorage.getItem('starfall.bright') ?? 1] || 1, 0.8, 1.5); } catch (e) { /* no store */ } // the second key: three steps in a version before
+const getBrightness = () => BRIGHTNESS;
+function setBrightness(x) { BRIGHTNESS = clamp(Number(x) || 1, 0.8, 1.5); try { localStorage.setItem(BRIGHT_KEY, String(BRIGHTNESS)); } catch (e) { /* no store */ } return BRIGHTNESS; }
+const brightStep = () => { let k = 0; BRIGHT_STEPS.forEach((q, i) => { if (Math.abs(q[0] - BRIGHTNESS) < Math.abs(BRIGHT_STEPS[k][0] - BRIGHTNESS)) k = i; }); return k; };
+const brightLabel = () => `Brightness: ${BRIGHT_STEPS[brightStep()][1]}`; // the old button in js/ui.js, until its line in the menu uses setBrightness itself
+function toggleBright() { setBrightness(BRIGHT_STEPS[(brightStep() + 1) % BRIGHT_STEPS.length][0]); return brightLabel(); }
 
 // ---------- The sky ----------
 const SKY_REAL = `
@@ -217,11 +221,12 @@ const MOOD_FILM = `
         if (tone.x > 0.0) {
           c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), tone.x); float l2 = dot(c, vec3(0.299, 0.587, 0.114)), hot = smoothstep(0.10, 0.42, c.r - c.b) * smoothstep(0.30, 0.75, c.r);
           c = mix(vec3(l2), c, mix(tone.z, 1.05, hot)); c += shadeCol * tone.y * (1.0 - smoothstep(0.0, 0.40, l2)) * smoothstep(0.0, 0.05, l2 + 0.03);
-        }
-        if (bright.y < 1.0) c = pow(clamp(c, 0.0, 1.0), vec3(bright.y));`;
+        }`;
+// The player's brightness, after everything that belongs to the picture and before the signs (danger, flash). The gain hangs on the strongest channel, so nothing burns out and no colour turns.
+const MOOD_BRIGHT = `if (bright.y != 0.0) { c = clamp(c, 0.0, 1.0); float hb = 1.0 - max(c.r, max(c.g, c.b)); c *= 1.0 + bright.y * hb * hb; }`;
 const moodC = new THREE.Color(), moodC2 = new THREE.Color();
 function moodUniforms(u) { // from renderScene, before the paint
-  const L = G.planet && lookOf(G.planet), on = L && L.real && !G.flight, B = BRIGHT[BRIGHT_AT]; u.bright.value.set(B.exp, B.pow, on ? B.edge : Math.min(0.42, B.edge)); if (!on) { u.air.value.x = 0; u.tone.value.set(0, 0, 1, 0); return; }
+  const L = G.planet && lookOf(G.planet), on = L && L.real && !G.flight; u.bright.value.set(1, BRIGHTNESS === 1 ? 0 : BRIGHTNESS * BRIGHTNESS - 1, on ? 0.55 : 0.42); if (!on) { u.air.value.x = 0; u.tone.value.set(0, 0, 1, 0); return; }
   const c = R.camera, e = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360), n = nightAmount(); u.tDepth.value = POST.rt.depthTexture; u.nearFar.value.set(c.near, c.far);
   u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]);
   const wet = typeof underWater === 'function' && underWater() || R.sky.visible === false, clear = 1 - 0.65 * (R.clearAir || 0), roof = 1 - (LAND.dark || 0) * 0.7;
