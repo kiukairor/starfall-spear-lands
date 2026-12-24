@@ -1,5 +1,25 @@
 # What is new, version by version
 
+## New in v0.19.1
+
+- **Verdant after the storm is an early morning**: a low sun, long shadows, mist between the trunks, bark that stays bark. The village has wet moss
+  and old planks in place of bright caps, and the drummers sit round a real fire.
+- **Faces.** Zapachou is a small animal with hair, lids, ears and a brush. The young Dracofour has a new head. The oldest of the guardians has a face
+  under all that moss, and it is worth looking for.
+- **Nocturne's kart is an old soapbox** with one amber lamp, the hedge it goes through has real leaves, and time holds its breath on the great arc.
+- **Your friends find the way**: in the forest they walk one behind the other on a real path from the first moment, whoever would hide you is seen
+  through, and whoever is left behind comes round the last corner after you.
+- **When you are lost**, twenty seconds are enough: the task then says where to go and which key to press.
+- **Breath between two remarks.** What would come much too late is not said any more, unless you need it to go on.
+- **Easier on the computer**: fewer things to draw, lamps that are out cost nothing, and old worlds are really let go when you leave them.
+- **The great fight on Verdant runs through**: when the ground opened, the picture could stand still for half a second and more. Its ink looks like ink.
+- **Camp fires burn, and the tents beside them are old canvas** over a ridge pole, on every world.
+- "Lightning flashes" switched off now also means: no white picture in the flights and at hard hits.
+- Repaired: animals of Verdant could stand frozen in the worlds after it; a step of a chapter could wait for ever if it was done too early; weapons
+  hung in the air beside whoever stood at the edge of a deck; raiders who went over the rail came along to the next world; boots stuck out of the
+  bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still; when headphones were pulled out in the middle of a
+  sentence, the story could wait for ever for its end; a corner of the citadel's ramp had no floor.
+
 ## New in v0.19
 
 - **Verdant is another game now, and it is dark.** The forest has not seen the sun since the pumps came. Rain, old trees as wide as houses,

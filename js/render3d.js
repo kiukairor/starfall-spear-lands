@@ -785,7 +785,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(pr);
-    v.position.set(pr.x / PX, pr.h || 1.2, pr.y / PX);
+    v.position.set(pr.x / PX, (pr.h || 1.2) + overEdge(pr), pr.y / PX);
     v.rotation.y = Math.atan2(pr.vx, pr.vy);
   }
   for (const s of G.shots) {
@@ -804,7 +804,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(s);
-    v.position.set(s.x / PX, 1.3, s.y / PX);
+    v.position.set(s.x / PX, 1.3 + overEdge(s), s.y / PX);
     v.rotation.y = Math.atan2(s.vx, s.vy);
     if (v.userData.spin) v.userData.spin.rotation.z = G.time * 25;
   }

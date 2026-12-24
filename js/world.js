@@ -16,8 +16,8 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 const DECK = HILL_N * 4;
 function citadelDeck(x, z) {
   const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r1 = C.ramp, b = C.bridge;
+  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1.8) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1); // (first, and as far as its landing is built: beside the round rock there was a corner without a floor)
   if ((x - ax) * (x - ax) + (z - az) * (z - az) < (ar + 0.6) * (ar + 0.6)) return ah;
-  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1);
   if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return ah;
   const r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.3) return 0; if (r < C.top) return ah + H;
   const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * clamp(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f, 0, 3) / 3;
@@ -39,8 +39,8 @@ function hillBase(x, z) {
 }
 const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
   float citadelDeck(vec2 p) {
-    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
-    if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1.8)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
     if (p.x > ${f(b[0])} && p.x < ${f(b[2])} && p.y > ${f(b[1])} && p.y < ${f(b[3])}) return ${f(ah)};
     vec2 t = p - vec2(${f(tx)}, ${f(tz)}); float r = length(t); if (r > ${f(R0 + 0.3)}) return 0.0; if (r < ${f(C.top)}) return ${f(ah + H)};
     float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
@@ -67,11 +67,19 @@ const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
 // Called with the matrices of this picture ready and before culling, shadows and drawing; only for figures with an edge or a ramp within reach.
 function handsOnDeck(scene) {
   if (!HILL[DECK] && !HILL[DECK + 1] && !HILL[DECK + 3]) return;
-  for (const v of scene.children) {
-    if (!v.visible || v.userData.kind !== 'human') continue; const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = false;
-    for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) continue;
-    v.traverseVisible(o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; e[13] += feet - deckAt(e[12], e[14]); }); // (every drawing of the scene has worked out these matrices anew just before)
-  }
+  for (const v of scene.children) if (v.visible && v.userData.kind === 'human') handsWithFeet(v);
+  if (HILL[DECK + 3] && LIO.V && LIO.V.visible) handsWithFeet(LIO.V); // (he hangs on the world, not on the scene)
+}
+function handsWithFeet(v) {
+  const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = v === R.hero; // (a spear in full stretch reaches four metres)
+  for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) return;
+  const one = o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; e[13] += feet - deckAt(e[12], e[14]); }; // (every drawing of the scene has worked out these matrices anew just before)
+  v.traverseVisible(one); const c = v.userData.carries; if (c && c.visible) c.traverseVisible(one); // carries: a thing in the hand that is no part of the figure (the lantern of Nocturne)
+}
+// An arrow that flies out over the edge of a deck glides down to the next floor (22 metres a second) instead of falling there from one picture to the next.
+function overEdge(q) {
+  const d = deckAt(q.x / PX, q.y / PX); if (q.floorY === undefined) { const p = G.player; q.floorY = !q.damage && Math.hypot(q.x - p.x, q.y - p.y) < 3 * PX ? deckAt(p.x / PX, p.y / PX) : d; } // (it starts at the height of the hand, wherever the tip is)
+  const s = 22 * R.dt; q.floorY += clamp(d - q.floorY, -s, s); return q.floorY - d;
 }
 const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * 1.8, Math.sin(i * Math.PI / 4) * 1.8]);
 
@@ -710,7 +718,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 
 const CRAG_COL = { haven: '#77705f', verdant: '#4a5248', kesh: '#8a5a3a', nocturne: '#6e6a64', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
-const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
+const ASHEN = { pyra: { tent: 0.42, rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
 function ashen(m, kind) { const p = planetOfDecor(), k = ASHEN[p] && ASHEN[p][p === 'pyra' ? kind.replace(/_(haven|glacius|verdant|kesh|nocturne|pyra)$/, '') : kind.split('_' + p)[0]]; if (!k || k === 1 || !m.color) return m; const made = m._ash || (m._ash = {}); if (!made[k]) { const c = made[k] = m.clone(); c.color.multiplyScalar(m.isMeshBasicMaterial && p !== 'pyra' ? k * 0.22 : k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (p === 'haven' && m.isMeshBasicMaterial && /pillar|arch|rune/.test(kind)) sleepingLight(c); } return made[k]; }
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };

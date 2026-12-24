@@ -443,15 +443,18 @@ function dvStar() {
 }
 
 // Everything that belongs to one lake. "inside" is only drawn when there is somebody to see it.
-function dvLake(h) {
-  const g = new THREE.Group(), inside = new THREE.Group(), L = { h, g, inside, things: [], on: false }, big = h.size > 1.6; R.world.add(g); g.add(inside); inside.visible = false; if (h.deep) { g.add(dvTop(h), dvPads(h)); } g.add(L.bed = dvBed(h));
-  L.under = dvUnderside(h); L.under.visible = false; g.add(L.under); L.bars = dvBars(h, big ? 20 : 7); inside.add(L.bars);
-  if (!h.deep) { inside.add(dvPlants(h, false, Math.round(10 * h.size), 23)); return L; }
-  inside.add(dvPlants(h, true, big ? 84 : 9, 11), dvPlants(h, false, big ? 90 : 14, 12)); if (big) { inside.add(L.shoal = dvShoal(h)); L.fish = dvOldFish(h); inside.add(L.fish.g); }
-  for (const f of lakeFinds(h)) { f.h = h; const m = dvThing(f), t = { f, m, spark: glow('#fff6d0', 0.01, f.x / PX, -f.depth + 0.35, f.y / PX, null, 1) }; t.spark.material = t.spark.material.clone(); t.spark.material.map = dvStar(); t.spark.renderOrder = 9; inside.add(m, t.spark); if (f.id === 'lk_box') inside.add(t.ledge = dvLedge(f));
+// A large lake takes a tenth of a second to build: it is begun DV_AHEAD before it is needed, one part per picture; whoever is faster than that gets the rest at once.
+const DV_NEAR = 2600, DV_AHEAD = 1000;
+function dvBegin(h) { const L = { h, g: new THREE.Group(), inside: new THREE.Group(), things: [], on: false }; L.g.visible = false; R.world.add(L.g); L.parts = dvParts(L); return L; }
+function dvLake(h) { const k = DV.soon.findIndex(L => L.h === h), L = k < 0 ? dvBegin(h) : DV.soon.splice(k, 1)[0]; while (!L.parts.next().done); L.parts = null; return L; }
+function* dvParts(L) {
+  const { h, g, inside } = L, big = h.size > 1.6; g.add(inside); inside.visible = false; if (h.deep) { g.add(dvTop(h), dvPads(h)); yield; } g.add(L.bed = dvBed(h)); yield;
+  L.under = dvUnderside(h); L.under.visible = false; g.add(L.under); L.bars = dvBars(h, big ? 20 : 7); inside.add(L.bars); yield;
+  if (!h.deep) { inside.add(dvPlants(h, false, Math.round(10 * h.size), 23)); return; }
+  inside.add(dvPlants(h, true, big ? 84 : 9, 11)); yield; inside.add(dvPlants(h, false, big ? 90 : 14, 12)); yield; if (big) { inside.add(L.shoal = dvShoal(h)); yield; L.fish = dvOldFish(h); inside.add(L.fish.g); }
+  for (const f of lakeFinds(h)) { yield; f.h = h; const m = dvThing(f), t = { f, m, spark: glow('#fff6d0', 0.01, f.x / PX, -f.depth + 0.35, f.y / PX, null, 1) }; t.spark.material = t.spark.material.clone(); t.spark.material.map = dvStar(); t.spark.renderOrder = 9; inside.add(m, t.spark); if (f.id === 'lk_box') inside.add(t.ledge = dvLedge(f));
     if (f.pearl) { t.pearl = new THREE.Mesh(sphere(0.085, 20, 14), new THREE.MeshStandardMaterial({ color: '#fff2d8', emissive: '#ffcf8a', emissiveIntensity: 0.9, roughness: 0.15 })); t.pearl.position.set(f.x / PX, -f.depth + 0.22, f.y / PX); t.pearl.scale.setScalar(1.3); t.lamp = glow('#ffe2a0', 1.0, f.x / PX, -f.depth + 0.25, f.y / PX, null, 0.5); t.lamp.material = t.lamp.material.clone(); t.lamp.renderOrder = 5; t.pool = new THREE.Mesh(geo('dv-pool', () => new THREE.CircleGeometry(1, 32)), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); t.pool.rotation.x = -Math.PI / 2; t.pool.renderOrder = 4; t.pool.position.set(f.x / PX, -f.depth + 0.12, f.y / PX); inside.add(t.pearl, t.lamp, t.pool); }
     L.things.push(t); }
-  return L;
 }
 function dvStepLake(L, dt) {
   const h = L.h, c = R.camera.position, p = G.player, see = DIVE.see * (G.prog.found.lk_lamp ? 2 : 1);
@@ -473,9 +476,10 @@ function dvHead(p) { const k = p.dive > 0.4 ? 0.62 : 0.1; return { x: p.x / PX +
 
 function viewDive(dt) { // from updateLand: what is there
   const p = G.player; if (!p || G.flight || G.title) { if (DV.sub) { DV.sub = false; } return; }
-  if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
+  if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.soon = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
   const rdt = R.ldt || 0; if (!rdt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
-  for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && !h.off && (h.deep ? dist(h.x, h.y, p.x, p.y) < 2600 : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) DV.lakes.push(dvLake(h));
+  for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && !h.off && (h.deep ? dist(h.x, h.y, p.x, p.y) < DV_NEAR + DV_AHEAD : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) { if (!h.deep || dist(h.x, h.y, p.x, p.y) < DV_NEAR) DV.lakes.push(dvLake(h)); else if (!DV.soon.some(L => L.h === h)) DV.soon.push(dvBegin(h)); }
+  { const L = DV.soon.find(L => L.parts && !L.whole); if (L) L.whole = !!L.parts.next().done; }
   if (!DV.bub) { DV.bub = dvBubbles(); DV.specks = dvSpecks(); DV.specks.visible = false; R.world.add(DV.bub, DV.specks); }
   DV.sub = p.dive > 0.35 && R.camera.position.y < -0.05; DV.specks.visible = DV.sub;
   for (const L of DV.lakes) { const d = Math.hypot(L.h.x / PX - R.camera.position.x, L.h.y / PX - R.camera.position.z); L.g.visible = d < 95 && !L.h.off; L.on = d < L.h.r / PX + 5 && (DV.sub || p.depth > 0.3 || d < L.h.r / PX + 1.5); L.inside.visible = L.on; L.under.visible = DV.sub && d < L.h.r / PX + 2; L.bars.visible = DV.sub; if (L.on) dvStepLake(L, rdt); }
