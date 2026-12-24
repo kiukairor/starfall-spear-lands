@@ -158,10 +158,11 @@ function caughtMoving() { // every head at once, one dry click, and the light is
   BR.caught++; ballTo('caught'); const p = G.player, [x, z] = heroAt(), far = BR.half && nightLevel() < 2, over = BR.caught % 6 === 0 && nightLevel() < 2; BR.from = [x, z]; BR.to = over ? [BALLROOM.x0 + 1.6, BALLROOM.cz] : far ? [BALLROOM.cx + 0.5, BALLROOM.cz] : [BALLROOM.x1 - 1.2, BALLROOM.cz]; BR.over = over; LN.self = 0; p.lift = 0; p.vx = p.vy = 0;
   if (AUDIO.ctx && NATURE.out) { if (!eerie('heads')) hiss(0.035, 0.5, 'bandpass', 2700, 1300, 0, 0, 4); voice('triangle', 180, 90, 0.06, 0.3, 0, 0, 0.001); voice('sine', 41, 38, 3.4, 0.24, 0.3, 0, 0.5); }
 }
+function lightAgain() { BR.dark = false; nightfall(0, 0.9); } // whatever ended the dark: the picture comes back
 function stepDark() { // three seconds in which nobody can say what happened
   const p = G.player, t = BR.t; p.vx = p.vy = 0; p.dashT = 0; BR.v = 0; if (t > 0.55 && !BR.dark) { BR.dark = true; nightfall(1); blowOut('heads', true); } if (!BR.dark) { p.x = BR.from[0] * PX; p.y = BR.from[1] * PX; return; }
   if (t > 1.4 && !BR.moved) { BR.moved = true; p.x = BR.to[0] * PX; p.y = BR.to[1] * PX; p.wx = p.x; p.wy = p.y; p.angle = R.cam.yaw = LOOK.yaw = Math.PI; R.cam.ready = false; BR.half = BR.to[0] < BALLROOM.cx + 2; BR.look.forEach(q => { q.turn = q.on = 0; }); }
-  if (t > 0.55 + DARK_T) { BR.dark = false; nightfall(0, 0.9); ballTo('play'); BR.len += 1; relight('learn'); LN.forced = false; nightOnce('N49', N.N49); }
+  if (t > 0.55 + DARK_T) { lightAgain(); ballTo('play'); BR.len += 1; relight('learn'); LN.forced = false; nightOnce('N49', N.N49); }
 }
 HUSHES.push((x, z) => hushBox(x, z));
 function hushBox(x, z) { if (!onNocturne() || Math.hypot(x - BOX.x, z - BOX.z) > 8 || BR.st === 'hush' || BR.st === 'caught') return false; ballTo('hush'); return true; }
@@ -232,7 +233,7 @@ const angleNear = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ?
 
 const CIT = [BALLROOM.cx, 0, BALLROOM.cz]; // the middle of the hall: the ground there is flat, so nothing built from here is moved by the shader
 function buildCitadel(g) {
-  const V = BR.V = {}; BR.scene = null; DK.e = SH.e = null; DK.helmet = DK.down = 0; DK.V = DK.S = DK.at = DK.A = null; SH.eye = SH.up = 0; SH.wait = false; SH.blows = SH.blowT = 0; SH.V = SH.A = null; SH.E = []; SH.act = ''; SH.sit = chapterHas('n_shade') ? 9 : 0; Object.assign(BR, { st: 'play', t: 0, run: rand(0, 20), caught: 0, half: false, near: false, hold: 0, taker: 0, film: false, eye: null }); const q = V.g = new THREE.Group(); q.position.set(...CIT); g.add(q); const put = (list, m, sh = true) => { if (!list.length) return null; const o = new THREE.Mesh(mergeAll(list), m); o.castShadow = sh; o.receiveShadow = true; q.add(o); return o; }, box_ = (w, h, d, x, y, z, ry = 0, rz = 0) => placed(new THREE.BoxGeometry(w, h, d), x - CIT[0], y, z - CIT[2], 0, ry, rz), r = seededRandom(19);
+  BR.dark = false; const V = BR.V = {}; BR.scene = null; DK.e = SH.e = null; DK.helmet = DK.down = 0; DK.V = DK.S = DK.at = DK.A = null; SH.eye = SH.up = 0; SH.wait = false; SH.blows = SH.blowT = 0; SH.V = SH.A = null; SH.E = []; SH.act = ''; SH.sit = chapterHas('n_shade') ? 9 : 0; Object.assign(BR, { st: 'play', t: 0, run: rand(0, 20), caught: 0, half: false, near: false, hold: 0, taker: 0, film: false, eye: null }); const q = V.g = new THREE.Group(); q.position.set(...CIT); g.add(q); const put = (list, m, sh = true) => { if (!list.length) return null; const o = new THREE.Mesh(mergeAll(list), m); o.castShadow = sh; o.receiveShadow = true; q.add(o); return o; }, box_ = (w, h, d, x, y, z, ry = 0, rz = 0) => placed(new THREE.BoxGeometry(w, h, d), x - CIT[0], y, z - CIT[2], 0, ry, rz), r = seededRandom(19);
   const walls = [], dark = [], brass = []; // --- the hall
   const pier = (x, z, h, w = 1.1) => { walls.push(box_(w, h, w, x, h / 2, z), box_(w + 0.3, 0.35, w + 0.3, x, 0.17, z)); for (let k = 0; k < 2; k++) if (r() < 0.8) walls.push(box_(0.55 + r() * 0.4, 0.4 + r() * 0.5, 0.6, x + (r() - 0.5) * 0.4, h + 0.2, z + (r() - 0.5) * 0.4, r())); };
   for (const [z, s] of [[BALLROOM.z0 - 0.75, -1], [BALLROOM.z1 + 0.75, 1]]) for (let i = 0; i <= 6; i++) { const x = BALLROOM.x0 + i * 4, h = 5.2 + 1.6 * Math.sin(i * 2.3 + s); pier(x, z, h); addCollider({ x: x * PX, y: z * PX, r: 0.7 * PX, tall: true }); if (i < 6) { walls.push(box_(3.2, 1.1, 0.7, x + 2, 0.55, z)); if (r() < 0.66) { const n = 7, R1 = 1.55, top = 3.5; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI; walls.push(placed(new THREE.BoxGeometry(0.72, 0.42, 0.6), x + 2 - CIT[0] + Math.cos(a) * R1, top + Math.sin(a) * R1, z - CIT[2], 0, 0, a + Math.PI / 2)); } walls.push(box_(0.13, 2.7, 0.16, x + 2, 2.3, z), box_(3.1, 0.12, 0.16, x + 2, 2.9, z)); } } }
@@ -287,7 +288,7 @@ function buildNightClock(q) { // five to twelve, for nine hundred years, because
 
 // ---------- Every frame ----------
 
-function stepCitadel(dt) { hands(); stepBall(dt); stepPairs(dt); stepDoor(dt); stepShade(dt); if (BR.st === 'caught' && BR.t < dt * 2) { let b = 0, bd = 1e9; const [x, z] = heroAt(); for (const q of BR.pairs) { const d = Math.hypot(q.x - x, q.z - z); if (!q.out && q.i !== 1 && d < bd) { bd = d; b = q.i; } } BR.taker = b; }
+function stepCitadel(dt) { hands(); if (BR.dark && BR.st !== 'caught') lightAgain(); stepBall(dt); stepPairs(dt); stepDoor(dt); stepShade(dt); if (BR.st === 'caught' && BR.t < dt * 2) { let b = 0, bd = 1e9; const [x, z] = heroAt(); for (const q of BR.pairs) { const d = Math.hypot(q.x - x, q.z - z); if (!q.out && q.i !== 1 && d < bd) { bd = d; b = q.i; } } BR.taker = b; }
   // Lio waits outside the two fights, hands over his eyes, fingers open; and in the ballroom he stands as still as you do.
   const f = nightFight(); LIO.spot = f && f === DK.e ? [25.9, 24.5, undefined, 'hide'] : f || SH.sit > 0 && SH.sit < 9 && G.cine ? [7.6, 38.2, undefined, 'hide'] : inBall(-0.3) && BR.st === 'stop' && !morningCame() ? [LIO.x, LIO.z, LIO.a, ''] : null;
   if (LN.up && DK.e && LN.up.keeper && !(DK.helmet > 0)) { DK.helmet = 4.3; nightOnce('N55', N.N55); }
