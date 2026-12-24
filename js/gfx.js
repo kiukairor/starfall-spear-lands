@@ -8,6 +8,8 @@ const GFX_LEVELS = {
   high: { name: 'Beautiful', px: 2.5e6, most: 2, samples: 4, shadow: 2048, every: 2, grass: 1, far: 1, near: 1, ao: 1, post: 1, sharp: 1 },
   mid: { name: 'Balanced', px: 1.5e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.6, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
   low: { name: 'Fast', px: 0.95e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
+  // LIGHT (js/light.js): for a small old laptop; also cheaper materials, a painted sky, half-size pictures and an even 30 pictures a second.
+  light: { name: 'Light', px: 0.52e6, most: 1, samples: 0, shadow: 1024, every: 2, grass: 0.36, far: 0.58, near: 0.45, ao: 0, post: 0, sharp: 0, mist: 1, rain: 0.33, pano: 2048 },
 };
 const GFX_KEY = 'starfall.gfx';
 const GFX = {
@@ -22,7 +24,7 @@ const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: 
 const GROUND_TEX = {};
 let WATER_NORMAL = null;
 
-const isHighGfx = () => GFX.quality !== 'low';
+const isHighGfx = () => GFX.quality !== 'low' && GFX.quality !== 'light'; // LIGHT
 
 // Which detail texture each theme's ground uses, and whether grass grows there (colour, density 0..1).
 const GROUND_KIND = {
@@ -261,7 +263,7 @@ function resizeGfx(w, h) {
 }
 
 function applyQuality() {
-  const r = R.renderer, L = gfxLevel(), w = window.innerWidth, h = window.innerHeight;
+  const r = R.renderer, L = gfxLevel(), w = window.innerWidth, h = window.innerHeight; lightApply(); // LIGHT
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.most, Math.sqrt(L.px / (w * h))) * GFX.scale);
   if (R.sun.shadow.mapSize.x !== L.shadow) {
     R.sun.shadow.mapSize.set(L.shadow, L.shadow);
@@ -317,6 +319,7 @@ function updateEnvironment(force = false) {
   if (!force && (sig === ENV.sig || now - ENV.t < 2.5)) return;
   ENV.sig = sig;
   ENV.t = now;
+  lightSky(u); if (LIGHT.on && ENV.target) return; // LIGHT: its materials know the colours of the sky without a picture of it
   // The picture is copied into one that stays: a new one every time would make every material look up its program again.
   const made = ENV.pmrem.fromScene(ENV.scene, 0.02), r = R.renderer;
   if (!ENV.target) {
@@ -415,7 +418,7 @@ function renderScene() {
   GFX.shadowDue = false;
   paintMix(r, lookFx.paper > 0);
   r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0;
-  r.render(R.scene, R.camera);
+  lightDraw(() => r.render(R.scene, R.camera)); // LIGHT: with a painted sky
   r.shadowMap.needsUpdate = false;
   u.tScene.value = POST.rt.texture;
   u.sharp.value = r.getPixelRatio() < (window.devicePixelRatio || 1) - 0.05 ? L.sharp : 0;
@@ -467,7 +470,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  moodUniforms(u); paintUniforms(u); drawPass(POST.comp, null);
+  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : POST.comp, null); // LIGHT
 }
 
 // ---------- Ground textures ----------

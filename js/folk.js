@@ -78,7 +78,7 @@ function foldFolk(base) {
 async function loadFolkPics() {
   const load = (key, srgb) => new Promise(ok => {
     if (!SF_ASSETS['folk_' + key]) { ok(); return; }
-    const im = new Image(); im.onerror = () => ok(); im.onload = () => { const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (/^roots/.test(key)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; FOLK.pics[key] = t; ok(); };
+    const im = new Image(); im.onerror = () => ok(); im.onload = () => { const t = new THREE.Texture(lightImage(im)); t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (/^roots/.test(key)) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; FOLK.pics[key] = t; ok(); };
     im.src = 'data:image/webp;base64,' + SF_ASSETS['folk_' + key];
   });
   for (const k in SF_ASSETS.folk_pieces || {}) FOLK.hides[k] = SF_ASSETS.folk_pieces[k]; Object.assign(FOLK.hides, WEAR_HIDES);
