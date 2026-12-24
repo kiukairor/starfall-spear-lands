@@ -325,7 +325,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_pond' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);

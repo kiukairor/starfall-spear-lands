@@ -117,6 +117,7 @@ function filmOfMorning(F, dt) {
   for (const v of R.npcViews) { const a = { ves: 1.25, minna: 0.9 }[v.npc.id]; if (a !== undefined) v.model.rotation.y = a; } // they all look the same way
   // Twelve strokes, from the Refuge, across the whole world.
   const first = S[2] + 1.6, gap = 2.35; if (F.strokes < 12 && t > first + F.strokes * gap) { F.strokes++; F.ring = 1; if (F.strokes === 1) nightScene('morning'); if (AUDIO.ctx && NATURE.out && typeof scoreScene !== 'function') { const f = F.strokes === 12 ? 82.4 : 110; for (const [m, v, d] of [[1, 0.26, 4.2], [2.0, 0.16, 3], [2.4, 0.11, 2.2], [3.0, 0.08, 1.7], [4.5, 0.045, 1.1], [5.3, 0.03, 0.8]]) voice('sine', f * m, f * m * 0.998, d, v, 0, 0, 0.006); hiss(0.08, 0.12, 'bandpass', 900, 500, 0, 0, 1.4); } }
+  if (F.strokes && typeof scoreFollow === 'function') scoreFollow(t - first); // the orchestra follows the film
   // First a blue hour with a seam of light in the east, while they speak; with the great chord the sun itself, and the light runs over the land.
   MN.night = alongKeys(t, [[S[3], 1], [S[4], 0.68], [S[7], 0.50], [S[8] - 0.5, 0.40], [S[8] + 3, 0.10], [S[10], 0.03], [S[11] + 5, 0]]); MN.day = 1 - MN.night; MN.sunUp = alongKeys(t, [[S[3], -0.16], [S[4], -0.075], [S[8] - 1.5, 0.004], [S[8] + 0.6, 0.027], [S[8] + 6, 0.044], [S[11] + 6, 0.066]]); nocturneSky(); if (t > S[4] && !F.bow) { F.bow = true; GH.seat = null; GH.list.forEach(q => { q.st = 'drift'; q.doff = 0; }); }
 }
@@ -148,7 +149,7 @@ function viewSky() {
 // ---------- What it looks like ----------
 
 function viewMoon(dt) {
-  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - HALL.cx) < 13 && Math.abs(R.camera.position.z - HALL.cz) < 9) { lookFx.lid[0] = 2.2; lookFx.lid[1] = 11; lookFx.dim = 0.11; }
+  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - BALLROOM.cx) < 13 && Math.abs(R.camera.position.z - BALLROOM.cz) < 9) { lookFx.lid[0] = 2.2; lookFx.lid[1] = 11; lookFx.dim = 0.11; }
   const shadeUp = chapterHas('n_shade') || chapterNext('nocturne') === 'n_shade' || BR.near; // seen only from the arena on
   if (MN.carry) {
     const [x, z] = moonAt(), h = hillAt(p.x / PX, p.y / PX); m.visible = true; const fp = firstPerson() || !R.hero.visible; if (fp) { const c = R.camera; csV.set(0, -0.62, -1.25).applyQuaternion(c.quaternion).add(c.position); m.position.set(csV.x, csV.y - hillAt(csV.x, csV.z), csV.z); } else m.position.set(x, 2.32 + (p.lift || 0) + 0.04 * Math.sin(t * 1.9) + h - hillAt(x, z), z);
