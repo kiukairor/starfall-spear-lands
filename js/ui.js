@@ -259,16 +259,11 @@ function refreshHelp() {
 function renderStatus() {
   const p = G.player;
   const rows = [];
-  if (p.breath < BREATH) {
-    const n = Math.ceil((p.breath / BREATH) * 6);
-    rows.push(['#8fd8ff', `🫧 Air ${'●'.repeat(n)}${'○'.repeat(6 - n)}${p.breath <= 0 ? ' · drowning!' : ''}`]);
-  }
-  if (p.depth >= SWIM_DEPTH) rows.push(['#8fd8ff', 'Swimming: you can\'t attack in deep water']);
   if (typeof bonusRows === 'function') rows.push(...bonusRows());
   const html = rows.map(([c, t]) => `<div class="bonus-row" style="--c:${c}">${t}</div>`).join('');
   const el = $('hud-bonus');
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
-  $('water-tint').style.opacity = p.depth > DROWN_DEPTH ? 0.55 : p.depth >= SWIM_DEPTH ? 0.2 : 0;
+  $('water-tint').style.opacity = DV.sub ? 0.35 : 0;
 }
 
 function renderRoulette() {

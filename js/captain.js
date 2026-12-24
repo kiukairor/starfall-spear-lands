@@ -112,6 +112,7 @@ const CAPTAIN_EXTRAS = [
   ['Drive a kart on Haven', () => captainGo({ step: STEP.done, film: () => { const q = garagePos(); captainStand(q.x, q.y, 220); startKart(Infinity, true); } })],
   ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
   ['Football against the fire imps', () => captainGo({ step: STEP.voss - 2, planet: 'pyra', set: g => { g.buddy.kiln = 2; }, film: () => { captainAt(MATCH.x - 3, MATCH.z, 0.5); G.player.angle = R.cam.yaw = 0; startMatch({}); } })],
+  ['Dive in Mirror Lake: eight things to find', () => captainGo({ step: STEP.done, film: () => { captainAt(105, 25.6, -Math.PI / 2); } })],
   ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP_AT.n_shade, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: takePrism })],
 ];
 const captainBosses = () => MAIN_QUEST.map((s, i) => [s, i]).filter(([s]) => s.boss).map(([s, i]) => [`${ENEMY_TYPES[s.boss].name}`, () => captainGo({ step: i }), PLANET_BY_ID[captainPlanet(i)].name]);

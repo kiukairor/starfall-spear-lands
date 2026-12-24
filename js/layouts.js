@@ -11,13 +11,13 @@ const LAYOUTS = {
   haven: {
     style: { haven_outpost: ['bank', 3.2], overgrown_ruins: ['cliff', 5.5], scrap_fields: ['cliff', 6], whisper_woods: ['bank', 2.2] },
     rooms: [[30, 108, 15.5, 0], [47, 114, 7.5, 0], [30, 60, 7.5, 1.6], [22, 42, 11, 0], [44, 38, 8, 2.4], [15, 15, 9, 0], [40, 14, 5.5, 3.2], [56, 88, 5, 2.6],
-      [88, 104, 11, 0], [110, 94, 7.5, 1.4], [116, 121, 15.5, 0], [84, 129, 5.5, 0], [90, 28, 9.5, 0], [114, 20, 10, 1.8], [121, 47, 9, 0], [94, 57, 6, 2.2], [66, 12, 5, 2.8]],
+      [88, 104, 11, 0], [110, 94, 7.5, 1.4], [116, 121, 15.5, 0], [84, 129, 5.5, 0], [90, 28, 9.5, 0], [116, 22, 9, 0], [105, 14, 13.6, 0], [121, 47, 9, 0], [94, 57, 6, 2.2], [66, 12, 5, 2.8]],
     paths: [[5.5, 30, 96, 23, 88, 33, 78, 27, 69, 30, 60], [5, 30, 60, 21, 53, 22, 42], [5, 30, 60, 40, 52, 44, 38], [5, 22, 42, 9, 34, 12, 24, 15, 15], [4.6, 44, 38, 48, 26, 40, 14], [4.4, 40, 14, 28, 9, 15, 15],
       [5.5, 40, 110, 47, 114, 58, 107, 66, 114, 76, 103, 88, 104], [4.4, 47, 107, 49, 97, 56, 88, 44, 80, 33, 78], [5.5, 88, 104, 99, 104, 110, 94], [5.5, 110, 94, 122, 102, 116, 112], [4, 88, 113, 80, 121, 84, 129],
-      [5.2, 44, 38, 56, 33, 64, 40, 75, 31, 90, 28], [5, 90, 28, 101, 17, 114, 20], [5, 114, 20, 126, 32, 121, 47], [5.2, 121, 47, 113, 61, 119, 74, 109, 84, 110, 94], [4, 90, 36, 86, 48, 94, 57], [4, 94, 57, 107, 58, 113, 61], [3.8, 82, 25, 74, 15, 66, 12]],
+      [5.2, 44, 38, 56, 33, 64, 40, 75, 31, 90, 28], [5, 90, 28, 99, 27, 109, 28, 116, 24], [5, 116, 22, 126, 32, 121, 47], [5.2, 121, 47, 113, 61, 119, 74, 109, 84, 110, 94], [4, 90, 36, 86, 48, 94, 57], [4, 94, 57, 107, 58, 113, 61], [3.8, 82, 25, 74, 15, 66, 12]],
     rocks: [[21, 46, 1.7], [27, 39, 1.3], [91, 99, 2.1], [84, 107, 1.6], [111, 91.5, 1.5], [116, 24, 1.7], [93, 24, 1.4], [119, 50, 1.5]],
     caves: [[2.6, 9.5, 35, 9.3, 32, 10.5, 28, 11.5, 25.5]],
-    lakes: { overgrown_ruins: [[30, 45, 0.8]], whisper_woods: [[111, 16, 1.0], [96, 32, 0.7]] },
+    lakes: { overgrown_ruins: [[30, 45, 0.8, 2.6, 'pond']], whisper_woods: [[105, 14, 2.5, 7, 'mirror'], [96, 32, 0.7]] },
     home: { t: [30, 106], ship: [17, 8.4], hub: [-7.5, -8, 0.5], kart: [-9.5, 6.2, 1.2], npc: [[-4.6, -3.4], [8.2, 6.4]], houses: [[6.5, -9.6, 0.72, -0.5], [-13, -1.2, 0.62, 1.4]] },
     t: { overgrown_ruins: [44, 40], scrap_fields: [88, 106], whisper_woods: [121, 48] },
     q: { overgrown_ruins: [[14, 14]], scrap_fields: [[117, 123]] },
@@ -35,7 +35,7 @@ const LAYOUTS = {
     packs: [
       ['overgrown_ruins', 'sentry', 31, 62, ['scrap_drone']], ['overgrown_ruins', 'patrol', 18, 40, ['scrap_bot', 'scrap_bot'], 27, 45], ['overgrown_ruins', 'ambush', 44, 33, ['scrap_drone', 'bio_slime']], ['overgrown_ruins', 'elite', 16, 20, ['scrap_bot']], ['overgrown_ruins', 'sleep', 47, 27, ['bio_slime', 'bio_slime']],
       ['scrap_fields', 'patrol', 76, 104, ['scrap_bot', 'scrap_drone'], 86, 100], ['scrap_fields', 'sleep', 93, 108, ['scrap_bot', 'scrap_bot']], ['scrap_fields', 'elite', 110, 97, ['syndicate_thug']], ['scrap_fields', 'sentry', 84, 126, ['scrap_drone', 'scrap_drone']],
-      ['whisper_woods', 'patrol', 88, 32, ['cyber_wolf', 'cyber_wolf'], 74, 32], ['whisper_woods', 'sentry', 110, 23, ['syndicate_gunner']], ['whisper_woods', 'ambush', 124, 34, ['syndicate_thug', 'syndicate_gunner']], ['whisper_woods', 'elite', 118, 60, ['cyber_wolf']], ['whisper_woods', 'sleep', 71, 14, ['syndicate_thug']],
+      ['whisper_woods', 'patrol', 88, 32, ['cyber_wolf', 'cyber_wolf'], 74, 32], ['whisper_woods', 'sentry', 112, 28, ['syndicate_gunner']], ['whisper_woods', 'ambush', 124, 34, ['syndicate_thug', 'syndicate_gunner']], ['whisper_woods', 'elite', 118, 60, ['cyber_wolf']], ['whisper_woods', 'sleep', 71, 14, ['syndicate_thug']],
     ],
   },
   glacius: {

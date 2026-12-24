@@ -131,7 +131,7 @@ function lookCamera(dt) {
   const yaw = c.yaw, tilt = LOOK.tilt + LOOK.kickUp, fx = Math.cos(yaw), fz = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt);
   LOOK.kickUp *= Math.pow(0.0005, rd);
   LOOK.crouch += ((G.sneak ? 1 : 0) - LOOK.crouch) * Math.min(1, rd * 9);
-  const x = p.x / PX, z = p.y / PX, base = hillAt(x, z) + (p.lift || 0) - Math.min(p.depth * 0.95, 1.35), rolled = clamp(1 - (G.time - (p.dashAt ?? -9)) / 0.42, 0, 1), dip = Math.sin(rolled * Math.PI);
+  const x = p.x / PX, z = p.y / PX, base = hillAt(x, z) + (p.lift || 0) - swimSink(p) * (p.dive > 0 ? 1 : 0.92), rolled = clamp(1 - (G.time - (p.dashAt ?? -9)) / 0.42, 0, 1), dip = Math.sin(rolled * Math.PI);
   const sc = (R.hero && R.hero.userData.scale) || 1, eye = (1.62 - 0.42 * LOOK.crouch) * (0.6 + 0.4 * sc);
   let px, py, pz;
   if (first) {
@@ -168,6 +168,7 @@ function lookCamera(dt) {
     LOOK.rise += (Math.max(0, up) - LOOK.rise) * Math.min(1, rd * 9);
     px = ax - fx * cp * LOOK.len; py = ay - sp * LOOK.len + LOOK.rise; pz = az - fz * cp * LOOK.len;
   }
+  if (p.depth > SWIM_DEPTH) { cam.position.set(px, py, pz); dvCamera(cam); py = cam.position.y; }
   if (!c.ready) { c.pos.set(px, py, pz); c.ready = true; LOOK.sy = py; }
   LOOK.sy += (py - LOOK.sy) * Math.min(1, rd * 22);
   cam.position.set(px, first || Math.abs(py - LOOK.sy) > 0.5 ? (LOOK.sy = py) : LOOK.sy, pz);

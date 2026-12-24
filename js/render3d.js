@@ -283,7 +283,7 @@ const wobble = (t, s) => Math.sin(t * 37 + s) * 0.5 + Math.sin(t * 61 + s * 2.3)
 
 function updateCamera(dt) {
   if (G.cine) { cineCamera(dt); return; }
-  if (lookMode()) { lookCamera(dt); return; }
+  if (lookMode() || underWater()) { lookCamera(dt); return; }
   const p = G.player, c = R.cam;
   const m = G.kart && c.mode !== 'top' ? KART_CAMERA : CAMERA_MODES[c.mode];
   const low = c.mode === 'action' || !!G.kart;
@@ -610,7 +610,7 @@ function syncHero() {
   const u = stepPhase(R.hero, p.x, p.y);
   const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.dt, 0.004) / 8, 0, 1);
   if (R.dt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(G.time * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.dt * 5); R.capeX = p.x; R.capeY = p.y; }
-  R.hero.position.set(p.x / PX, (p.lift || 0) - Math.min(p.depth * 1.05, 1.75), p.y / PX);
+  R.hero.position.set(p.x / PX, (p.lift || 0) - swimSink(p), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
   const bare = R.handsFree || unarmed() && !G.grabbed; R.weapon.visible = !bare;
@@ -1372,6 +1372,7 @@ function render3d(dt) {
   syncTells();
   updateFeelGfx(dt);
   updateGfx(dt);
+  diveLook(dt);
   timeCard(renderScene);
   renderOverlay();
 }
