@@ -262,7 +262,7 @@ function goSecondBell(c) {
 // The vault: nothing in this room finishes, and nothing hurries.
 function stepVault(dt, c) {
   const p = G.player, V = HALL.vault; if (!p.under) { BK.still = 0; return; } if (nearTo(V.x, V.z, 2.6)) nOnce('B8');
-  if (BK.key) { if ((BK.key += dt) > 6.2 && (!Voice.now || BK.key > 14)) { /* the drop falls when she has said it */ BK.key = 0; if (goalElsewhere()) toast('The Hall\'s copy, in plaster. Still warm.', '#ffd98a', 5000); chapterMark('g_vault'); } return; }
+  if (BK.key) { if ((BK.key += dt) > 6.2 && (!Voice.now || BK.key > 14)) { /* the drop falls when she has said it */ BK.key = 0; if (goalElsewhere()) toast('The Hall\'s copy, in plaster. Still warm.', '#ffd98a', 5000); chapterMark('g_vault'); $('did').classList.add('hidden'); /* the key says it itself, in larger letters */ } return; }
   if (!nearTo(V.x, V.z, 2.5)) return; const n = Math.floor(BK.hold); bkUse({ kind: 'odd', hold: true, text: ['lift the glass', 'set the globe down', 'lift the key'][Math.min(2, n)], use() {} });
   if (!held('e')) { BK.held = false; return; } if (BK.hold === 0) nOnce('G48'); if (BK.held === n) return; // one breath between two parts: let go and hold again
   BK.hold += dt / 1.7; if (Math.floor(BK.hold) > n) { BK.hold = n + 1; BK.held = n + 1; if (bkSnd()) voice('sine', [740, 520, 988][n], [735, 515, 984][n], 1.2, 0.08, 0, 0, 0.004); }
