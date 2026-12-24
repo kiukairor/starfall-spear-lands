@@ -1052,11 +1052,11 @@ function panelled(m, k = 1) {
 
 // The Lumen: a long Ancient courier, white hull and gold leading edges, wings swept forward like a diving bird.
 // repaired: it flies · torn: the side (-1, 1) of a wing that came off (js/crash.js)
-function makeShipModel(repaired, torn = 0) {
+function makeShipModel(repaired, torn = 0, mended = false) {
   const g = new THREE.Group();
   const D = THREE.DoubleSide;
   // Nine thousand years old: scratched paint over metal, not plastic.
-  const old = (c, size, o) => scanMaterial(c, 'paint', size, Object.assign({ side: D }, o)), hull = panelled(old(repaired ? '#c2baa8' : '#7d7568', 2.4, { roughness: repaired ? 0.55 : 0.9, metalness: 0.15 }));
+  const old = (c, size, o) => scanMaterial(c, 'paint', size, Object.assign({ side: D }, o)), hull = panelled(old(mended ? '#ece5d6' : repaired ? '#c2baa8' : '#7d7568', 2.4, { roughness: repaired ? 0.55 : 0.9, metalness: 0.15 }));
   const dark = panelled(old('#565b64', 1.6, { roughness: 0.55, metalness: 0.3 }), 2.2), deep = mat('#1b1e24', { rough: 0.8 }), gold = old(repaired ? '#b57e34' : '#6d5a3c', 1.2, { roughness: 0.5, metalness: 0.35 });
   const light = repaired ? neon('#8fd0ff') : mat('#23262c', { rough: 0.6 });
   mesh(cyl(4.6, 4.9, 0.16, 40), mat('#5c5f62', { rough: 0.9, tex: 'stone' }), 0, 0.08, 0, g).receiveShadow = true;
@@ -1094,6 +1094,7 @@ function makeShipModel(repaired, torn = 0) {
     mesh(box(0.1, 1.1, 0.16), dark, side * 0.75, -0.85, -1.7, ship);
     if (!repaired) mesh(geo('ship-scar', () => new THREE.CircleGeometry(0.34, 9)), mat('#17140f', { rough: 1, side: D }), side * 0.5, 0.52, -0.6 - side * 0.7, ship).rotation.x = -Math.PI / 2 + 0.1;
   }
+  if (mended) mendShip(ship);
   packParts(ship); oneShadow(ship, 'lumen' + !!repaired + torn);
   g.userData.ship = ship;
   return g;

@@ -120,6 +120,11 @@ const SCOREBOOK = {
     .sec(16, HOME, s => s.line('violins', TUNE, { oct: 1, v: 0.55 }).line('clarinet', TUNE, { v: 0.45, lead: false }).pad('horn', { lo: 53, hi: 65, n: 2, v: 0.32 }).pad('violas', { lo: 57, hi: 72, v: 0.36 }).ost('cellispic', { rate: 0.5, lo: 41, v: 0.32 }).bass('basses', { lo: 29, v: 0.42 }).battle())
     .sec(8, 'F | F | Bb/F | F | F | F | C/F | F', s => s.arp('harp', { rate: 1, to: 3, lo: 65, v: 0.3, pat: [2, 1, 0, -1] }).pad('organq', { lo: 53, hi: 65, n: 2, v: [0.2, 0.08] }).battle(), { mark: true })],
 
+  // The ride home from Pyra: the tune of home on one flute, far away; then the rest of the colony joins in.
+  ride: [{ bpm: 69, vol: 0.85 }, B => B
+    .sec(16, HOME, s => s.line('flute', TUNE, { v: [0.4, 0.72] }).pad('violas', { from: 8, lo: 53, hi: 69, v: [0.1, 0.34] }).arp('harp', { from: 8, lo: 53, v: 0.34, pat: [0, 1, 2, 3, 4, 3, 2, 1] }).bass('basses', { from: 8, lo: 29, v: 0.3 }))
+    .sec(8, half(HOME, 0), s => s.line('horn', tuneA, { oct: -1, v: [0.5, 0.7] }).pad('violins', { lo: 69, hi: 84, n: 2, v: [0.18, 0.4] }).pad('violas', { lo: 53, hi: 69, v: 0.36 }).arp('harp', { lo: 53, v: 0.34, pat: [0, 1, 2, 3, 4, 3, 2, 1] }).bass('basses', { lo: 29, v: 0.36 }), { mark: true })],
+
   // Glacius, the world of the future: the motif turns into a machine, sixteen pulses to the bar, under glass.
   glacius: [{ bpm: 80, vol: 0.8, tr: 4 }, B => {
     const COLD = 'Dm9 | G/D | C/E:1 F:3 | Fmaj7 | Fmaj7 | G | Em:1 Am:3 | Am7 | Am | G/B | G:1 C:3 | C | Dm9 | Bb6 | C:1 Dm:3 | Dm9', bright = [2, 4, 5, 7, 9, 11, 0];

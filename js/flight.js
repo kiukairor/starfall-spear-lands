@@ -229,9 +229,10 @@ function startFlight(to, onArrive) {
     plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 3.4, line: null, age: 0, n: 0, text: '' } });
   G.flight = F; HILL.fill(0); // no hills up here; landing on a world brings its own
   $('flight-log').classList.add('hidden'); $('flight-radio').classList.remove('on'); $('flight-prize').classList.add('hidden');
+  if (plan.ride) rideBegins(F);
   if (plan.sera) spawnAllies(F, 1, true); // she keeps her word
   AIM.fire = false;
-  $('flight-hud').classList.remove('last'); if (plan.last) openLastFlight(F);
+  $('flight-hud').classList.remove('last'); $('flight-hud').classList.toggle('ride', !!plan.ride); if (plan.last) openLastFlight(F);
   hideScreen('hud'); G.hush = true; stopMusic(); // above the clouds: a breath of silence first
   setText($('flight-to'), plan.ep ? `Space chapter ${SPACE_STORY.indexOf(plan.ep) + 1} · ${plan.title}` : to.name);
   showScreen('flight-hud');
@@ -287,7 +288,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true; if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
+  F.done = true; if (F.beast) rideEnds(F); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -307,12 +308,12 @@ function arriveFlight(skipped = false) {
   if (!G.prog.flown.includes(F.to.id)) G.prog.flown.push(F.to.id);
   AIM.fire = false;
   showScreen('hud');
-  G.landT = F.last ? 0 : 5.2;
+  G.landT = F.last || F.beast ? 0 : 5.2;
   F.onArrive();
 }
 
 function hitShip(F, n, x, y) {
-  if (F.down > 0 || F.leg === 'approach' || F.verdict) return;
+  if (F.down > 0 || F.leg === 'approach' || F.verdict) return; if (F.beast) { rideHit(F, x, y); return; }
   F.shield -= n * (0.35 + dial('damage') * 0.85) * (F.falls > 1 ? 0.7 : 1); F.hitT = 0.25; F.calm = 3; F.shake = Math.max(F.shake, 0.7); sfx('hurt', 0.6);
   flightFx(F, F.x + (x - F.x) * 0.3, F.y + (y - F.y) * 0.3, 2, '#7ad0ff', 14, 12, 1.4, 0.4);
   $('flight-hud').classList.remove('bump'); void $('flight-hud').offsetWidth; $('flight-hud').classList.add('bump');
@@ -351,7 +352,7 @@ function updateFlight(dt) {
   if (!F || F.done) return;
   SC_TIME.value += dt; GFX.clock += dt;
   F.t += dt; F.st += dt;
-  if (!F.last && G.hush && F.leg === 'launch' && F.st > 4 || !F.last && G.hush && F.leg !== 'launch' && !F.choice) { G.hush = false; startMusic(); }
+  if (!F.last && G.hush && F.leg === 'launch' && F.st > 4 || !F.last && G.hush && F.leg !== 'launch' && F.leg !== 'quiet' && !F.choice) { G.hush = false; startMusic(); }
   const leg = F.leg, cam = F.camera, launch = leg === 'launch', entry = leg === 'approach', ek = entry ? clamp(F.st / LEG_SECS.approach, 0, 1) : 0;
 
   // Steering: keys, or the mouse when it moved recently.
@@ -424,7 +425,7 @@ function updateFlight(dt) {
   }
 
   if (!F.last) updateDogfight(F, dt, leg);
-  updateSpace(F, dt);
+  updateSpace(F, dt); if (F.beast) viewRide(F, dt);
   if (F.last) stepLastFlight(F, dt);
 
   // Fire and debris.
@@ -438,6 +439,7 @@ function updateFlight(dt) {
   const ca = mix(0.7, Math.PI, ck2), cr = mix(12.5, 11.5 + (F.speed - FLIGHT.cruise) * 0.014, ck2); // it swings round the ship
   fv[0].set(Math.sin(ca) * cr + F.x * 0.82 * ck2, mix(-1.6, F.y * 0.8 + 2.9, ck2) + Math.sin(ck2 * Math.PI) * 2.4, Math.cos(ca) * cr);
   fv[1].set(F.x * mix(1, 0.62, ck2), F.y * mix(1, 0.62, ck2) + mix(0.5, 1.2, ck2), mix(0, 26, ck2));
+  if (F.beast) { const q = F.leg === 'quiet' ? easeIO(clamp(F.st / 5, 0, 1)) * (1 - easeIO(clamp((F.st - 21) / 4, 0, 1))) : 0; fv[0].y += 2.6 * ck2 + q * 1.5; fv[0].z -= 4.5 * ck2; fv[0].x += q * 9; fv[0].z += q * 6; fv[1].z -= q * 18; } // he is longer than a ship, and in the quiet you see him from the side
   if (F.sceneK > 0) sceneCamera(F, dt, fv[0], fv[1], bez(F.sceneK));
   if (F.last) lastCamera(F, dt, fv[0], fv[1]);
   cam.position.copy(fv[0]).add(fv[2].set(rand(-sh, sh), rand(-sh, sh), 0));
@@ -457,8 +459,8 @@ function updateDogfight(F, dt, leg) {
   F.calm = (F.calm || 0) - dt; if (F.calm <= 0 && F.down <= 0) F.shield = Math.min(100, F.shield + 9 * dt);
   F.lock = guns ? flightTarget(F) : null;
   // Guns.
-  F.fireT -= dt; F.mslT -= dt;
-  if (guns && (held(' ') || AIM.fire) && F.fireT <= 0) {
+  F.fireT -= dt; F.mslT -= dt; if (F.beast) rideGuns(F, guns, dt);
+  if (guns && !F.beast && (held(' ') || AIM.fire) && F.fireT <= 0) {
     F.fireT = 0.085; F.side = -F.side;
     const o = fv[0].set(F.x + F.side * 2.6, F.y - 0.3, 3), d = fv[1];
     if (F.lock) { posOf(F.lock, d); const T = d.distanceTo(o) / 330; d.x += (F.lock.vx || 0) * T; d.y += (F.lock.vy || 0) * T; } else d.set(F.x + F.vx * 0.5, F.y + F.vy * 0.5, 130);
@@ -467,7 +469,7 @@ function updateDogfight(F, dt, leg) {
     flightFx(F, o.x, o.y, o.z, '#8ad8ff', 1, 1, 2, 0.08); sfx('laser', 0.3);
   }
   // Missiles: up to four, one for each target.
-  if (guns && F.mslT <= 0 && (held('e', 'q', 'f'))) {
+  if (guns && !F.beast && F.mslT <= 0 && (held('e', 'q', 'f'))) {
     const ts = [...F.foes.filter(e => !e.flee && e.z > 0), ...(F.frigate && !F.frigate.dead && F.frigate.t > 2.5 ? F.frigate.cores.filter(c => c.hp > 0) : [])];
     if (ts.length) { F.mslT = 7; for (let i = 0; i < 4; i++) F.missiles.push({ to: ts[i % ts.length], x: F.x, y: F.y - 0.6, z: 0, vx: (i % 2 ? 1 : -1) * (16 + i * 7), vy: -10 + (i > 1 ? 26 : 0), vz: 18, t: 0 }); sfx('dash'); F.shake = Math.max(F.shake, 0.5); }
   }
@@ -579,7 +581,7 @@ function updateFlightHud() {
   const f = F.frigate, b = F.leg === 'escort' && F.ward ? [F.ward.name, F.ward.hp / 100, '#8af0b4'] : F.rival && !F.rival.beaten ? ['Magpie', F.rival.hp / F.rival.maxHp, '#ff6f8f'] : f && !f.dead ? [f.locked ? `${f.name} · shielded` : f.name, f.cores.reduce((a, c) => a + Math.max(0, c.hp), 0) / (f.full = f.full || f.cores.reduce((a, c) => a + c.hp, 0)), f.locked ? '#6ab8ff' : '#ffb35c'] : null;
   $('flight-foe').classList.toggle('on', !!b);
   if (b) { setText($('flight-foe-name'), b[0]); const i = $('flight-foe-fill'); i.style.width = `${clamp(b[1], 0, 1) * 100}%`; i.style.background = b[2]; }
-  setText($('flight-help'), F.skipT > 0 ? 'Press Enter again to skip this flight' : 'Mouse or WASD: steer · Click or Space: fire · E: missiles · Shift: boost · Enter: skip'); $('flight-help').classList.toggle('ask', F.skipT > 0);
+  setText($('flight-help'), F.skipT > 0 ? 'Press Enter again to skip this flight' : F.beast ? 'Mouse or WASD: steer · Click or Space: breathe fire · Shift: faster · Enter: skip' : 'Mouse or WASD: steer · Click or Space: fire · E: missiles · Shift: boost · Enter: skip'); $('flight-help').classList.toggle('ask', F.skipT > 0);
 }
 
 // Brackets on the target, the gun sight, and arrows for raiders outside the picture.

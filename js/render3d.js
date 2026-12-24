@@ -1085,7 +1085,7 @@ function syncOutposts() {
   if (R.decorHv !== SCENERY.version) buildDecor();
   const talking = G.dialogue && G.dialogue.lines ? (G.dialogue.lines[G.dialogue.i] || [])[0] : null;
   for (const { npc, model } of R.npcViews) {
-    model.visible = !G.prologue && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
+    model.visible = !G.prologue && !HC.film && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
     if (!model.visible) continue;
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);

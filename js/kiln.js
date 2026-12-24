@@ -50,7 +50,7 @@ function viewAriaLight(dt) {
   if (!KN.lamp) KN.lamp = makeAriaLight(); const g = KN.lamp; if (g.parent !== R.scene) R.scene.add(g); g.visible = true; const p = G.player;
   if (KN.lampFilm) { g.position.set(KN.lampFilm.x, KN.lampFilm.y - hillAt(KN.lampFilm.x, KN.lampFilm.z), KN.lampFilm.z); g.scale.setScalar(KN.lampFilm.s || 1.3); }
   else if (firstPerson() || !R.hero.visible) { const c = R.camera; knV.set(-0.34, -0.23, -0.62).applyQuaternion(c.quaternion).add(c.position); knV.y += Math.sin(G.time * (p.moving ? 9 : 2)) * 0.008; g.position.copy(knV); g.position.y -= hillAt(knV.x, knV.z); g.quaternion.copy(c.quaternion); g.scale.setScalar(1); }
-  else { const u = R.hero.userData, h = u.hands && u.hands[0]; if (h) { R.hero.updateMatrixWorld(true); h.getWorldPosition(knV); } else knV.set(p.x / PX, 0.9, p.y / PX); g.position.copy(knV); g.position.x += Math.cos(p.angle) * 0.08; g.position.z += Math.sin(p.angle) * 0.08; g.quaternion.copy(R.camera.quaternion); g.scale.setScalar(1.35); }
+  else { const u = R.hero.userData, h = u.hands && u.hands[1]; if (h) { R.hero.updateMatrixWorld(true); h.getWorldPosition(knV); } else knV.set(p.x / PX, 0.9, p.y / PX); g.position.copy(knV); g.position.x += Math.cos(p.angle) * 0.08; g.position.z += Math.sin(p.angle) * 0.08; g.quaternion.copy(R.camera.quaternion); g.scale.setScalar(1.35); }
   lightAriaLight(g, KN.lampFilm && KN.lampFilm.n !== undefined ? KN.lampFilm.n : lampsLeft(), G.time);
 }
 // On Pyra there is no sun: you walk in the light of what you carry and of who walks beside you. As he grows, so does the circle.

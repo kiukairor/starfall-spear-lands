@@ -166,6 +166,7 @@ const spaceLog = () => (G.prog.space = Object.assign({ seen: {}, won: {}, trips:
 // Which flight is this? The next part of the story, when you head for its world (or have been there before);
 // otherwise a short trip, with a reward you missed carried by a courier.
 function planFlight(to) {
+  if (stepIs('p_ride')) return ridePlan();
   if (lastFlightNow(to)) return { ep: null, title: LAST_FLIGHT.title, legs: lastLegs(), last: true };
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
   if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || stepFrom('p_light'))) return { ep: next, title: next.title, legs: next.legs };
@@ -320,7 +321,7 @@ function startLeg(F, L) {
   if (F.last) { startLastLeg(F, L); return; }
   F.goalText = L.text || '';
   F.half = false;
-  if (L.k === 'foes') { spawnFoes(F, L.n); if (L.ace) spawnAce(F, aceWeapon(clamp(PLANETS.indexOf(F.to) + 1, 1, 6))); if (L.courier) spawnAce(F, L.courier); F.need = F.foes.length; if (L.allies) F.alliesAt = 5; }
+  if (L.k === 'foes') { spawnFoes(F, L.n); if (F.beast) for (const e of F.foes) e.slot = rand(34, 58); if (L.ace) spawnAce(F, aceWeapon(clamp(PLANETS.indexOf(F.to) + 1, 1, 6))); if (L.courier) spawnAce(F, L.courier); F.need = F.foes.length; if (L.allies) F.alliesAt = 5; }
   if (L.k === 'rival') { spawnRival(F, L); F.need = 0; }
   if (L.k === 'escort') { spawnEscort(F); F.wave = 0; F.need = 0; }
   if (L.k === 'jammers') { spawnJammers(F, L.n); spawnFoes(F, L.foes); F.need = L.n; }
@@ -336,15 +337,15 @@ function goalCount(F, L) {
   if (L.k === 'escort') return `Wave ${Math.max(1, F.wave)} / ${L.waves}`;
   return '';
 }
-const LEG_SECS = { launch: 6.4, foes: 60, rival: 75, escort: 90, jammers: 80, frigate: 95, approach: 6.4 };
-const legSecs = L => (L.secs || LEG_SECS[L.k]) * (challenge() === CHALLENGE.gentle && L.k !== 'launch' && L.k !== 'approach' ? 1.6 : 1);
+const LEG_SECS = { launch: 6.4, foes: 60, rival: 75, escort: 90, jammers: 80, frigate: 95, quiet: 25, approach: 6.4 };
+const legSecs = L => (L.secs || LEG_SECS[L.k]) * (challenge() === CHALLENGE.gentle && L.k !== 'launch' && L.k !== 'approach' && L.k !== 'quiet' ? 1.6 : 1);
 
 // Runs every frame: true when the leg is over.
 function updateLeg(F, L, dt) {
   if (F.last) return lastLegOver(F, L, dt);
   const late = F.st > legSecs(L);
   if (L.k === 'launch') return F.st > LEG_SECS.launch && (!radioBusy(F) || F.st > 13);
-  if (L.k === 'approach') return late;
+  if (L.k === 'approach' || L.k === 'quiet') return late;
   if (F.verdict === 'win' && L.choice && !(F.choice && F.choice.over)) {
     if (!F.choice) { F.askT = !radioBusy(F) && !F.loot.length ? (F.askT || 0) + dt : 0; if (F.askT > 2.4) openChoice(F); return false; }
     if (updateChoice(F, dt)) { F.choice.over = true; givePromised(F); }
