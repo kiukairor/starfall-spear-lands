@@ -4,7 +4,7 @@
 const EC = { CH: 160, blocks: null, houses: null, root: null, u: null };
 // How the seven pieces build: floor height, floors, front width, bay width, depth, roof [kind, slope, overhang], colours of plaster and of roofs
 const EARTH_STYLE = [
-  { fh: 3.15, fl: [3, 5], w: [7, 13], bay: 2.5, dep: 11, roof: ['gable', 0.62, 0.45], tint: ['#8d857a', '#7c7a78', '#96897a', '#6f7072', '#857668', '#9a9184'], tile: ['#3d4046', '#5a4038', '#474a50'] },
+  { fh: 3.15, fl: [3, 5], w: [7, 13], bay: 2.5, dep: 11, roof: ['gable', 0.62, 0.45], tint: ['#8d857a', '#7c7a78', '#96897a', '#6f7072', '#857668', '#9a9184'], tile: ['#3d4046', '#6b4032', '#474a50', '#74463a'] },
   { fh: 2.9, fl: [2, 3], w: [5, 6.4], bay: 2.4, dep: 9, roof: ['gable', 0.7, 0.2], tint: ['#6e4a3c', '#7a5342', '#5f4237', '#74503f'], tile: ['#34363b', '#3c3e44'] },
   { fh: 3.6, fl: [5, 11], w: [12, 22], bay: 3.0, dep: 16, roof: ['flat', 0, 0.3], tint: ['#6c5448', '#7b6f62', '#8a7f70', '#5d4a42', '#776a5c'], tile: ['#33363a'] },
   { fh: 3.2, fl: [2, 3], w: [7, 9], bay: 2.8, dep: 11, roof: ['gable', 0.55, 0.5], tint: ['#8b8e92', '#7d8a94', '#96897c', '#8a949a', '#a09a8c', '#7a8078'], tile: ['#3c3f45', '#4b4440'] },
@@ -96,7 +96,7 @@ function earthQuad(M, a, b, c, d, ua, ub, uc, ud, col, k) { // seen from outside
 const earthRGB = {}; const earthCol = h => earthRGB[h] || (earthRGB[h] = (c => [c >> 16, c >> 8 & 255, c & 255])(parseInt(h.slice(1), 16)));
 // kinds of surface: 0 wall with windows, 1 ground floor, 2 roof, 3 bare wall, 4 back wall, 5 cut open (towards a crack)
 function earthHouseMesh(M, h) {
-  const V = h.V, S = h.S, [kind, slope, over] = S.roof, wall = earthCol(h.tint), tile = earthCol(h.tile), R = [h.seed, h.B.id & 255, h.B.id >> 8 | h.B.piece << 4], y1 = h.y0 + h.g0, e = h.eave, rid = h.rid, flat = kind === 'flat', bays = Math.max(1, Math.round(h.w / S.bay)), per = bays / h.w; let s = 0;
+  const V = h.V, S = h.S, [kind, slope, over] = S.roof, old = h.B.piece === 0 && h.seed * 0.618 % 1 < (Math.hypot(h.x - 385, h.z - 520) < 135 ? 0.62 : Math.hypot(h.x - 600, h.z - 575) < 80 ? 0.4 : 0.05), wall = old ? [[122, 110, 92], [136, 126, 110], [112, 96, 82], [104, 92, 80]][h.seed & 3] : earthCol(h.tint), tile = old && h.seed & 4 ? [104, 58, 42] : earthCol(h.tile), R = [h.seed, h.B.id & 255, h.B.id >> 8 | h.B.piece << 4 | (old ? 4 : 0)], y1 = h.y0 + h.g0, e = h.eave, rid = h.rid, flat = kind === 'flat', bays = Math.max(1, Math.round(h.w / S.bay)), per = bays / h.w; let s = 0;
   const cut = h.front === 'cut' && h.B.piece !== 4;
   for (let i = 0; i + 1 < V.length; i++) {
     const a = V[i], b = V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), u0 = s * per, u1 = (s + l) * per; s += l; const lowv = (h.lo - h.y0) / h.g0;
@@ -132,64 +132,34 @@ function earthGeo(M, keep) {
   const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(M.n), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(M.u), 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(M.c), 4, true)); g.setAttribute('aK', new THREE.BufferAttribute(new Uint8Array(M.k), 4)); g.setIndex(M.v > 65535 ? new THREE.BufferAttribute(new Uint32Array(M.i), 1) : new THREE.BufferAttribute(new Uint16Array(M.i), 1)); g.computeBoundingSphere(); return g;
 }
 
-// ---------- Materials (grey city: shapes and lit windows; the picture comes in js/earthlook.js) ----------
+// ---------- What the shaders read (the materials are in js/earthlook.js) ----------
 
-function earthWallMat() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }); m.defines.NO_HILL = '';
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, EC.u);
-    s.vertexShader = 'attribute vec4 aK; varying vec4 vK; varying vec2 vB; varying vec3 vWp;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vK = aK; vB = uv; vWp = position;');
-    s.fragmentShader = `uniform highp sampler2D uMood; varying vec4 vK; varying vec2 vB; varying vec3 vWp; float gGlass; vec3 gLight;
-      float eh(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }\n` + s.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        gGlass = 0.0; gLight = vec3(0.0); float kd = floor(vK.x + 0.5); vec2 c = floor(vB), f = vB - c;
-        if (kd < 1.5 || kd > 3.5) { float w = kd > 0.5 && kd < 1.5 ? 0.82 : 0.44, hi = kd > 0.5 && kd < 1.5 ? 0.8 : 0.84, lo2 = kd > 0.5 && kd < 1.5 ? 0.12 : 0.26; vec2 a = fwidth(vB) + 0.004; gGlass = smoothstep(-a.x, a.x, w * 0.5 - abs(f.x - 0.5)) * smoothstep(lo2 - a.y, lo2 + a.y, f.y) * smoothstep(hi + a.y, hi - a.y, f.y) * step(0.0, vB.y);
-          float far = smoothstep(0.35, 0.8, max(a.x, a.y)); gGlass = mix(gGlass, 0.24, far);
-          vec4 kk = floor(vK + 0.5); float share = texelFetch(uMood, ivec2(int(kk.z), 0), 0).r, r = eh(vec3(c, kk.y + kk.z * 3.0)), on = step(r, share); on = mix(on, share, far); vec3 warm = mix(vec3(1.0, 0.62, 0.28), vec3(0.95, 0.8, 0.55), fract(r * 57.0)); gLight = warm * on * gGlass * (0.25 + 0.75 * fract(r * 91.0)); }
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.035, 0.045), gGlass);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.12, gGlass);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += gLight * 1.5;');
-  };
-  return m;
-}
 function earthFieldPicture() { // street edge, hole, water, and what the ground is made of
   if (EC.field) return EC.field; const P = earthPlan(), N = P.N, a = new Uint8Array(N * N * 4), b = new Uint8Array(N * N * 4);
   for (let k = 0; k < N * N; k++) { const r = P.road[k], h = P.hole[k], q = P.kind[k], w = P.what[k]; a[k * 4] = clamp(r * 16 + 128, 0, 255); a[k * 4 + 1] = clamp(h * 16 + 64, 0, 255); a[k * 4 + 2] = w === 2 ? clamp(h * 16 + 64, 0, 255) : 255; a[k * 4 + 3] = P.over[k] < 0.2 ? 0 : 255; b[k * 4] = q === 1 ? 255 : 0; b[k * 4 + 1] = q === 2 ? 255 : 0; b[k * 4 + 2] = q === 3 ? 255 : 0; b[k * 4 + 3] = q > 3 ? 255 : 0; }
   const T = d => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
   return (EC.field = { a: T(a), b: T(b) });
 }
-function earthGroundMat() {
-  const m = new THREE.MeshStandardMaterial({ color: '#55585c', roughness: 0.55, metalness: 0 }); m.defines.NO_HILL = '';
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, EC.u); s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position;');
-    s.fragmentShader = 'uniform sampler2D uFa, uFb; varying vec3 vWp;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 fu = (vWp.xz + 0.5) / 961.0; vec4 fa = texture2D(uFa, fu), fb = texture2D(uFb, fu); float dR = (fa.r * 255.0 - 128.0) / 16.0, dH = (fa.g * 255.0 - 64.0) / 16.0; if (dH < 0.0) discard;
-      vec3 g = vec3(0.30, 0.30, 0.31); g = mix(g, vec3(0.13, 0.14, 0.15), fb.r); g = mix(g, vec3(0.42, 0.41, 0.4), fb.g); g = mix(g, vec3(0.10, 0.16, 0.07), fb.b); g = mix(g, vec3(0.3, 0.2, 0.12), fb.a);
-      float pave = smoothstep(-1.75, -1.65, dR) * (1.0 - fb.g) * (1.0 - fb.b), kerb = smoothstep(0.16, 0.08, abs(dR + 1.75)) * (1.0 - fb.g) * (1.0 - fb.b); g = mix(g, vec3(0.38, 0.37, 0.36), pave); g = mix(g, vec3(0.55), kerb); if (dR > 0.02) g = vec3(0.09, 0.09, 0.085);
-      diffuseColor.rgb = g;`);
-  };
-  return m;
-}
 
 // ---------- Building it ----------
 
 function earthChunks() { const L = []; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) L.push({ i, j, x: (i + 0.5) * EC.CH, z: (j + 0.5) * EC.CH }); return L; }
 function buildEarth(planet) {
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); earthPlan(); const F = earthFieldPicture(); T.plan = now() - t0 | 0; EC.u = EC.u || { uMood: { value: null }, uFa: { value: F.a }, uFb: { value: F.b } }; const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); earthPlan(); const F = earthFieldPicture(); T.plan = now() - t0 | 0; EC.u = { uMood: { value: null }, uFa: { value: F.a }, uFb: { value: F.b } }; earthLookInit(); const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
   const wall = earthWallMat(), ground = earthGroundMat(), pens = earthChunks().map(() => earthPen()); for (const h of EC.houses) earthHouseMesh(pens[clamp(Math.floor(h.z / EC.CH), 0, 5) * 6 + clamp(Math.floor(h.x / EC.CH), 0, 5)], h);
   earthChunks().forEach((c, k) => {
-    if (pens[k].v) { const m = new THREE.Mesh(earthGeo(pens[k]), wall); m.userData.chunk = k; root.add(m); }
+    if (pens[k].v) { const m = new THREE.Mesh(earthGeo(pens[k]), wall); m.userData.chunk = k; m.userData.town = 1; root.add(m); }
     const n = EC.CH / EARTH.HS, ps = [], nr = [], ix = [], x0 = c.i * EC.CH, z0 = c.j * EC.CH; let any = false;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 + i * 4, z = z0 + j * 4; ps.push(x, earthY(x, z), z); const gx = (earthY(x + 4, z) - earthY(x - 4, z)) / 8, gz = (earthY(x, z + 4) - earthY(x, z - 4)) / 8, l = Math.hypot(gx, 1, gz); nr.push(-gx / l, 1 / l, -gz / l); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * 4 + 2, z = z0 + j * 4 + 2; if (Math.hypot(x - 480, z - 480) > EARTH.R + 12 || earthAt(earthPlan().hole, x, z) < -4) continue; any = true; const a = j * (n + 1) + i, b = a + 1, d = a + n + 1; ix.push(a, d, b, b, d, d + 1); }
     if (any) { const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setIndex(ix); g.computeBoundingSphere(); const m = new THREE.Mesh(g, ground); m.receiveShadow = true; m.userData.terrain = true; m.renderOrder = 1; root.add(m); }
   });
-  T.meshes = now() - t0 | 0; earthEdges(root); earthWater(root); earthDecks(root); earthSolids(root); EARTH.jobLamps = {}; earthPlaces(); earthLanes(); EC.u.uMood.value = earthMoodPicture(); earthMoodFill(); if (typeof leafOpen === 'function') leafOpen(!!earthProg().done.e_jump); R.world.updateMatrixWorld(true); T.all = now() - t0 | 0;
+  T.meshes = now() - t0 | 0; earthEdges(root); earthWater(root); earthDecks(root); earthSolids(root); EARTH.jobLamps = {}; earthPlaces(); earthLanes(); EC.u.uMood.value = earthMoodPicture(); earthMoodFill(); if (typeof leafOpen === 'function') leafOpen(!!earthProg().done.e_jump); earthLookBuild(root); R.world.updateMatrixWorld(true); T.all = now() - t0 | 0;
 }
 // The walls of everything that is a hole: broken masonry that goes down into the dark.
 function earthEdges(root) {
   const P = earthPlan(), M = earthPen(), wet = earthPen(), col = [92, 88, 84];
-  for (const L of earthLoops(P.hole, P.N)) { const Q = earthSimple(L, 0.1, 0); let s = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / 4)); for (let k = 0; k < n; k++) { const x0 = mix(a[0], b[0], k / n), z0 = mix(a[1], b[1], k / n), x1 = mix(a[0], b[0], (k + 1) / n), z1 = mix(a[1], b[1], (k + 1) / n), w = P.what[Math.round((z0 + z1) / 2) * P.N + Math.round((x0 + x1) / 2)], y0 = earthY(x0, z0), y1 = earthY(x1, z1), dn = w === 2 ? -2 : w === 4 ? 14 : w === 5 ? 8 : 26, A = w === 2 ? -2 : y0 - dn, B = w === 2 ? -2 : y1 - dn, u = s / 3, v = (s + l / n) / 3; earthQuad(w === 2 ? wet : M, [x0, A, z0], [x1, B, z1], [x1, y1, z1], [x0, y0, z0], [u, 0], [v, 0], [v, (y1 - B) / 3], [u, (y0 - A) / 3], col, [3, 0, 0, 0]); s += l / n; } } }
+  for (const L of earthLoops(P.hole, P.N)) { const Q = earthSimple(L, 0.1, 0); let s = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / 4)); for (let k = 0; k < n; k++) { const x0 = mix(a[0], b[0], k / n), z0 = mix(a[1], b[1], k / n), x1 = mix(a[0], b[0], (k + 1) / n), z1 = mix(a[1], b[1], (k + 1) / n), w = P.what[Math.round((z0 + z1) / 2) * P.N + Math.round((x0 + x1) / 2)], y0 = earthY(x0, z0), y1 = earthY(x1, z1), dn = w === 2 ? -2 : w === 4 ? 14 : w === 5 ? 8 : 26, A = w === 2 ? -2 : y0 - dn, B = w === 2 ? -2 : y1 - dn, u = s / 3, v = (s + l / n) / 3; earthQuad(w === 2 ? wet : M, [x0, A, z0], [x1, B, z1], [x1, y1, z1], [x0, y0, z0], [u, w === 2 ? 0 : (A - y0) / 3], [v, w === 2 ? 0 : (B - y1) / 3], [v, w === 2 ? (y1 - B) / 3 : 0], [u, w === 2 ? (y0 - A) / 3 : 0], col, w === 2 ? [3, 0, 0, 0] : [10, 0, 0, 0]); s += l / n; } } }
   for (const m of [M, wet]) if (m.v) { const o = new THREE.Mesh(earthGeo(m), earthWallMat()); o.frustumCulled = false; root.add(o); }
 }
 function earthWater(root) {
@@ -220,7 +190,7 @@ function earthHall(M) {
   A.forEach((a, i) => { const b = i + 1 < A.length ? A[i + 1] : A[0] + TAU; if (b - a < 1e-4) return; const p = [cx + Math.cos(a) * r, cz + Math.sin(a) * r], q = [cx + Math.cos(b) * r, cz + Math.sin(b) * r], e = edge(a + 1e-5, H.x0, H.z0, H.x1, H.z1), f = edge(b - 1e-5, H.x0, H.z0, H.x1, H.z1), g = edge(a + 1e-5, X0, Z0, X1, Z1), h = edge(b - 1e-5, X0, Z0, X1, Z1), U = [[0, 0], [1, 0], [1, 1], [0, 1]], V = (v, h) => [v[0], h, v[1]];
     earthQuad(M, V(p, t), V(q, t), V(f, t), V(e, t), ...U, inn, B); earthQuad(M, V(q, t + 0.8), V(p, t + 0.8), V(g, t + 0.8), V(h, t + 0.8), ...U, [72, 74, 78], [2, 0, 0, 0]); earthQuad(M, V(h, t), V(g, t), V(g, t + 0.8), V(h, t + 0.8), ...U, out, B);
     const u = a * r / 3, w = b * r / 3; earthQuad(M, V(p, t), V(q, t), V(q, t + 4), V(p, t + 4), [u, 0.02], [w, 0.02], [w, 1], [u, 1], inn, W); earthQuad(M, V(q, t), V(p, t), V(p, t + 4), V(q, t + 4), [w, 0.02], [u, 0.02], [u, 1], [w, 1], out, W);
-    for (let k = 0; k < 8; k++) { const v0 = k / 8 * Math.PI / 2, v1 = (k + 1) / 8 * Math.PI / 2, D = (a, v, o) => [cx + Math.cos(a) * Math.cos(v) * (r + o), t + 4 + Math.sin(v) * (r + o), cz + Math.sin(a) * Math.cos(v) * (r + o)]; earthQuad(M, D(b, v0, 0.5), D(a, v0, 0.5), D(a, v1, 0.5), D(b, v1, 0.5), ...U, cop, B); earthQuad(M, D(a, v0, 0), D(b, v0, 0), D(b, v1, 0), D(a, v1, 0), ...U, inn, B); } });
+    for (let k = 0; k < 8; k++) { const v0 = k / 8 * Math.PI / 2, v1 = (k + 1) / 8 * Math.PI / 2, D = (a, v, o) => [cx + Math.cos(a) * Math.cos(v) * (r + o), t + 4 + Math.sin(v) * (r + o), cz + Math.sin(a) * Math.cos(v) * (r + o)]; earthQuad(M, D(b, v0, 0.5), D(a, v0, 0.5), D(a, v1, 0.5), D(b, v1, 0.5), ...U, cop, [9, 0, 0, 0]); earthQuad(M, D(a, v0, 0), D(b, v0, 0), D(b, v1, 0), D(a, v1, 0), ...U, inn, B); } });
 }
 // Houses whose roofs one can walk on: a plain body, a parapet, planks from one to the next.
 function earthRoofHouses(M) {
@@ -231,12 +201,37 @@ function earthRoofHouses(M) {
     for (const u of [-1, 1]) { const gap = open.find(q => Math.sign(q[0]) === u), parts = gap ? [[-hz, gap[1] - 1.1], [gap[1] + 1.1, hz]] : [[-hz, hz]]; for (const [v0, v1] of parts) { const p = at(u * (hx - 0.15), (v0 + v1) / 2); earthPost(M, p[0], p[1], c, s, 0.15, (v1 - v0) / 2, h, h + 0.85, col, [3, 0, 0, 0]); } }
     for (let j = -hz; j <= hz; j += 0.6) for (let i = -hx; i <= hx; i += 0.6) { const p = at(i, j); EARTH.tops[Math.round(p[1]) * N + Math.round(p[0])] = h; } }
 }
+// A house with a gable to the street: middle, direction of its front, half width, half depth, foot, eave, ridge.
+function earthGable(M, x, z, dx, dz, hw, hd, y0, y1, y2, wall, tile, k, over = 0.4) {
+  const P = (u, w, y) => [x + dx * u - dz * w, y, z + dz * u + dx * w], W = Math.round(hw * 2 / 1.9) || 1, D = Math.round(hd * 2 / 1.9) || 1, F = (y1 - y0) / 2.7, U = (n, f) => [[0, 0], [n, 0], [n, f], [0, f]], Q = (a, b, n) => earthQuad(M, P(a[0], a[1], y0), P(b[0], b[1], y0), P(b[0], b[1], y1), P(a[0], a[1], y1), ...U(n, F), wall, k);
+  Q([-hw, hd], [hw, hd], W); Q([hw, hd], [hw, -hd], D); Q([hw, -hd], [-hw, -hd], W); Q([-hw, -hd], [-hw, hd], D); const dy = (y2 - y1) / hw * over, b3 = [3, k[1], k[2], k[3]], b2 = [2, k[1], k[2], k[3]];
+  earthQuad(M, P(-hw, hd, y1), P(hw, hd, y1), P(0, hd, y2), P(0, hd, y2), [0, 0], [1, 0], [0.5, 1], [0.5, 1], wall, b3); earthQuad(M, P(hw, -hd, y1), P(-hw, -hd, y1), P(0, -hd, y2), P(0, -hd, y2), [0, 0], [1, 0], [0.5, 1], [0.5, 1], wall, b3);
+  earthQuad(M, P(hw + over, hd + over, y1 - dy), P(hw + over, -hd - over, y1 - dy), P(0, -hd - over, y2), P(0, hd + over, y2), ...U(3, 2), tile, b2); earthQuad(M, P(-hw - over, -hd - over, y1 - dy), P(-hw - over, hd + over, y1 - dy), P(0, hd + over, y2), P(0, -hd - over, y2), ...U(3, 2), tile, b2);
+}
+// The butchers' quarter, torn out of the ground and hanging over its own hole: broken rock below, leaning houses above, one window lit.
+const EARTH_SKYQ = { y: 78, deep: 38 };
+function earthQuarter(M) {
+  const rnd = seededRandom(5), [cx, cz, hx, hz] = EARTH_HOLE, Y = EARTH_SKYQ.y, D = EARTH_SKYQ.deep, n = 64, rows = 12, wob = Array.from({ length: n }, () => 0.86 + rnd() * 0.2), R1 = [], stone = [74, 68, 62], dirt = [58, 47, 38];
+  for (let j = 0; j <= rows; j++) { const t = j / rows, k = j === rows ? 0.03 : (1 - Math.pow(t, 1.7)) * (1 - 0.10 * t) + 0.05; R1.push(Array.from({ length: n }, (_, i) => { const a = i / n * TAU, w = wob[i] * (j ? 0.90 + rnd() * 0.17 : 1); return [cx + Math.cos(a) * hx * k * w, Y - D * t + (j && j < rows ? (rnd() - 0.5) * 2.2 : 0) - (j === rows ? rnd() * 7 : 0), cz + Math.sin(a) * hz * k * w]; })); }
+  const nrm = (j, i) => { const p = R1[Math.max(0, j - 1)][i], q = R1[Math.min(rows, j + 1)][i], l = R1[j][(i + n - 1) % n], r = R1[j][(i + 1) % n], u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - l[0], r[1] - l[1], r[2] - l[2]], c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = (Math.hypot(...c) || 1) * (c[0] * (R1[j][i][0] - cx) + c[2] * (R1[j][i][2] - cz) < 0 ? -1 : 1); return [c[0] / m, c[1] / m, c[2] / m]; };
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const b = (i + 1) % n, v = M.v, c = j < 2 ? stone : j < 5 ? [70, 54, 42] : dirt, e = 0.8 + rnd() * 0.4; earthQuad(M, R1[j + 1][b], R1[j + 1][i], R1[j][i], R1[j][b], [0, 0], [1, 0], [1, 1], [0, 1], c.map(q => Math.min(255, q * e)), [11, 0, 0, 0]); [[j + 1, b], [j + 1, i], [j, i], [j, b]].forEach(([jj, ii], k) => { const w = nrm(jj, ii); for (let d = 0; d < 3; d++) M.n[(v + k) * 3 + d] = w[d] * 127; }); }
+  for (let i = 0; i < 22; i++) { // cellars torn open: a floor, two walls, a vault above, sticking out of the rock
+    const a = rnd() * TAU, d = 2.5 + rnd() * 8, k = (1 - Math.pow(d / D, 1.7)) * 0.93, x = cx + Math.cos(a) * hx * k, z = cz + Math.sin(a) * hz * k, y = Y - d - 2.4, c = Math.cos(a), s = Math.sin(a), br = rnd() < 0.5 ? [104, 62, 48] : [112, 102, 88], w = 1.5 + rnd(), l = 1.2 + rnd() * 1.6, Q = (u, v) => [x + c * u - s * v, z + s * u + c * v]; earthPost(M, x, z, c, s, l, w + 0.3, y - 0.3, y, br, [3, 1, 0, 16]); for (const v of [-w, w]) { const p = Q(-0.3 - rnd() * 0.6, v); earthPost(M, p[0], p[1], c, s, l * (0.6 + rnd() * 0.5), 0.2, y, y + 2.1, br, [3, 1, 0, 16]); } const t = Q(-0.6, 0); earthPost(M, t[0], t[1], c, s, l * 0.7, w + 0.3, y + 2.1, y + 2.5, br, [3, 1, 0, 16]); const m = Q(-l * 0.75, 0); earthPost(M, m[0], m[1], c, s, 0.1, w, y, y + 2.1, [14, 12, 11], [9, 0, 0, 0]); }
+  for (let i = 0; i < 16; i++) { const a = rnd() * TAU, d = 1.2 + rnd() * 9, k = (1 - Math.pow(d / D, 1.7)) * 0.95, l = 1.5 + rnd() * 3.5, r = 0.10 + rnd() * 0.22, x = cx + Math.cos(a) * (hx * k + l * 0.4), z = cz + Math.sin(a) * (hz * k + l * 0.4); earthPost(M, x, z, Math.cos(a), Math.sin(a), l, r, Y - d - r * 2, Y - d, [52, 50, 48], [9, 0, 0, 0]); } // pipes
+  for (const v of [-0.72, 0.72]) for (let t = 0; t < 7; t++) { const a = -0.62, c = Math.cos(a), s = Math.sin(a), u = hx * 0.86 + t * 1.5; earthPost(M, cx + c * u - s * v, cz + s * u * 0.9 + c * v, c, s, 0.8, 0.05, Y - 0.25 - t * t * 0.13, Y - 0.08 - t * t * 0.13, [120, 122, 126], [9, 0, 0, 0]); } // a tram rail that bends down into nothing
+  for (let i = 0; i < n; i++) { const b = (i + 1) % n; earthQuad(M, [cx, Y, cz], [cx, Y, cz], R1[0][b], R1[0][i], [0, 0], [0, 0], [1, 1], [0, 1], [86, 84, 82], [3, 0, 0, 0]); }
+  for (let i = 0; i < 26; i++) { const a = rnd() * TAU, r = 0.15 + rnd() * 0.7, x = cx + Math.cos(a) * hx * r, z = cz + Math.sin(a) * hz * r, l = 5 + rnd() * 13, y = Y - D * Math.pow(1 - r, 0.62) * 0.92 + 3; earthPost(M, x, z, 1, 0, 0.12 + rnd() * 0.2, 0.12 + rnd() * 0.2, y - l, y, [40, 32, 26], [3, 0, 0, 0]); } // roots and pipes
+  const lean = [[96, 82, 66], [112, 100, 84], [84, 66, 52], [104, 92, 80], [90, 58, 46]], roof = [[74, 70, 68], [92, 60, 48], [66, 66, 70]];
+  for (let j = -2; j <= 2; j++) for (let i = -8; i <= 8; i++) { const u = i * 6.1 + (j & 1) * 2 + rnd() * 1.2, v = j * 15 + (rnd() - 0.5) * 2; if ((u / (hx * 0.86)) ** 2 + ((v + Math.sign(v) * 5) / (hz * 0.9)) ** 2 > 1) continue; const h = 7.5 + rnd() * 5.5, hw = 2.7 + rnd() * 0.5, t = (rnd() - 0.5) * 0.12; earthGable(M, cx + u, cz + v, Math.cos(t), Math.sin(t) , hw, 4.4 + rnd(), Y - 0.5, Y + h, Y + h + 3.4 + rnd() * 1.6, lean[Math.floor(rnd() * 5)], roof[Math.floor(rnd() * 3)], [0, Math.floor(rnd() * 250), 255, 5]); if (rnd() < 0.4) earthPost(M, cx + u + 1.4, cz + v - 2, 1, 0, 0.4, 0.5, Y + h, Y + h + 4.6 + rnd(), [70, 52, 44], [3, 0, 0, 0]); }
+  // the house at the edge, and its window: seen from the square before the station
+  const a = Math.atan2(387 - cz, 540 - cx), ex = cx + Math.cos(a) * hx * 0.80, ez = cz + Math.sin(a) * hz * 0.80, dx = -Math.sin(a), dz = Math.cos(a); earthGable(M, ex, ez, -dx, -dz, 3.4, 4.6, Y - 1, Y + 11.5, Y + 16.5, [104, 90, 72], [80, 56, 46], [0, 77, 255, 5]); const s = [Math.cos(a), Math.sin(a)], W = (u, y, o) => [ex + s[0] * (4.6 + o) + dx * u, y, ez + s[1] * (4.6 + o) + dz * u];
+  earthQuad(M, W(0.95, Y + 8.1, 0.12), W(-0.95, Y + 8.1, 0.12), W(-0.95, Y + 10.4, 0.12), W(0.95, Y + 10.4, 0.12), [0, 0], [1, 0], [1, 1], [0, 1], [255, 255, 255], [6, 0, 0, 0]); EARTH.window = { x: ex + s[0] * 5.4, y: Y + 9.2, z: ez + s[1] * 5.4 };
+}
 // Simple bodies of the great buildings, until their own models stand (js/earthmarks.js).
 function earthSolids(root) {
   const H = { station: 9, tower: 67, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9 }, M = earthPen(), N = EARTH.S + 1;
-  earthHall(M); earthRoofHouses(M);
-  for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id !== 'station') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
-  // the quarter in the sky, as a stone with roofs
-  const rnd = seededRandom(5), q = EARTH_HOLE; earthPost(M, q[0], q[1], 1, 0, 50, 40, 74, 78, [70, 62, 56], [3, 0, 0, 0]); for (let i = 0; i < 34; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()); earthPost(M, q[0] + Math.cos(a) * r * 44, q[1] + Math.sin(a) * r * 34, Math.cos(a), Math.sin(a), 3 + rnd() * 2, 4 + rnd() * 2, 78, 86 + rnd() * 7, [86, 66, 52], [4, i, 0, 0]); }
-  const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.frustumCulled = false; root.add(o);
+  earthHall(M); earthRoofHouses(M); earthMarks(M);
+  for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'pagoda' || id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
+  earthQuarter(M);
+  const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.frustumCulled = false; o.userData.town = 1; root.add(o);
 }

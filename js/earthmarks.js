@@ -1,0 +1,56 @@
+// EARTH, the great buildings, in code until the artist's models stand: our own station with its tower, the cathedral, the old bridge, the round kiln, the market hall.
+// Kinds of surface (js/earthlook.js): 7 = tall windows with an arch, 8 = the face of a clock, 9 = something smooth (copper, porcelain, iron, glass).
+const EM = { granite: [96, 92, 90], pale: [150, 142, 128], copper: [74, 116, 102], iron: [30, 34, 36], china: [214, 214, 206], brick: [120, 72, 54], slate: [66, 68, 74] };
+const EK = { stone: [3, 0, 0, 0], roof: [2, 0, 0, 0], arch: [7, 0, 255, 0], clock: [8, 0, 0, 0], smooth: [9, 0, 0, 0], fire: [6, 0, 0, 0], brick: [3, 1, 0, 16] };
+// Fixed lights of the town: [x, height over the ground, z, reach, strength]. They burn from the first minute.
+const EARTH_FIXED = [[564, 5.2, 372.5, 24, 1.0], [575, 9, 340, 46, 0.55], [735, 2.2, 463.5, 34, 1.5], [735, 2.2, 476.5, 30, 1.2]];
+// A body turned round an upright axis: profile [[radius, height], ...] from below.
+function earthTurned(M, x, z, prof, n, col, k, a0 = 0, squash = 1) {
+  for (let j = 0; j + 1 < prof.length; j++) for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, b = a0 + (i + 1) / n * TAU, [r0, y0] = prof[j], [r1, y1] = prof[j + 1], P = (q, r, y) => [x + Math.cos(q) * r, y, z + Math.sin(q) * r * squash], u = i / n * Math.max(1, Math.round(TAU * Math.max(r0, r1) / 3)), w = (i + 1) / n * Math.max(1, Math.round(TAU * Math.max(r0, r1) / 3)); earthQuad(M, P(b, r0, y0), P(a, r0, y0), P(a, r1, y1), P(b, r1, y1), [w, y0 / 3], [u, y0 / 3], [u, y1 / 3], [w, y1 / 3], col, k); }
+}
+// Four walls with tall windows: nu, nv windows across the long and the short side; a cornice on top.
+function earthStage(M, x, z, hx, hz, y0, y1, nu, nv, col, k) {
+  const c = [[-hx, hz], [hx, hz], [hx, -hz], [-hx, -hz]]; for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4], n = i & 1 ? nv : nu; earthQuad(M, [x + a[0], y0, z + a[1]], [x + b[0], y0, z + b[1]], [x + b[0], y1, z + b[1]], [x + a[0], y1, z + a[1]], [0, 0], [n, 0], [n, 1], [0, 1], col, k); }
+  earthPost(M, x, z, 1, 0, hx + 0.35, hz + 0.35, y1 - 0.5, y1, col, EK.stone);
+}
+function earthClockTower(M) {
+  const x = 532, z = 368, y = earthY(x, z), G = EM.pale, h = 5.0; earthPost(M, x, z, 1, 0, h + 0.4, h + 0.4, y - 4, y + 5, EM.granite, EK.stone);
+  earthStage(M, x, z, h, h, y + 5, y + 21, 2, 2, G, EK.arch); earthStage(M, x, z, h - 0.25, h - 0.25, y + 21, y + 36, 2, 2, G, EK.arch); for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) earthPost(M, x + u * h, z + w * h, 1, 0, 0.7, 0.7, y + 5, y + 46, G, EK.stone);
+  earthPost(M, x, z, 1, 0, h - 0.35, h - 0.35, y + 36, y + 47, G, EK.stone); earthPost(M, x, z, 1, 0, h + 0.9, h + 0.9, y + 36, y + 36.7, EM.china, EK.smooth); // a band of porcelain under the clock
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, s = [Math.cos(a), Math.sin(a)], t = [-s[1], s[0]], d = h - 0.12, r = 2.6, c = y + 41.6, P = (u, v) => [x + s[0] * d - t[0] * u, c + v, z + s[1] * d - t[1] * u]; earthQuad(M, P(-r, -r), P(r, -r), P(r, r), P(-r, r), [0, 0], [1, 0], [1, 1], [0, 1], EM.china, EK.clock); }
+  earthPost(M, x, z, 1, 0, h + 0.7, h + 0.7, y + 47, y + 48, G, EK.stone); const q = Math.PI / 8; earthTurned(M, x, z, [[5.6, y + 48], [5.2, y + 50.5], [3.6, y + 53.6], [3.2, y + 54]], 8, EM.copper, EK.smooth, q); earthTurned(M, x, z, [[2.5, y + 54], [2.5, y + 58.5]], 8, G, [7, 0, 254, 0], q); earthTurned(M, x, z, [[3.0, y + 58.5], [2.7, y + 60], [1.1, y + 62.6], [0.35, y + 64], [0.12, y + 67]], 8, EM.copper, EK.smooth, q);
+}
+// What stands round the hall: tall windows, a long iron roof before the doors, a dome in copper with ribs.
+function earthHallOutside(M) {
+  const y = EARTH_HALL.y, G = EM.pale; for (const [x0, x1] of [[538.5, 555.5], [572.5, 619.5]]) { const n = Math.round((x1 - x0) / 5.6); earthQuad(M, [x0, y + 0.8, 370.12], [x1, y + 0.8, 370.12], [x1, y + 10.8, 370.12], [x0, y + 10.8, 370.12], [0, 0], [n, 0], [n, 1], [0, 1], G, EK.arch); for (let i = 0; i <= n; i++) earthPost(M, mix(x0, x1, i / n), 370.3, 1, 0, 0.45, 0.45, y, y + 12, G, EK.stone); }
+  earthPost(M, 575, 370.2, 1, 0, 46.6, 0.7, y + 11.6, y + 12.6, G, EK.stone); earthPost(M, 575, 370.1, 1, 0, 46, 0.35, y + 10.9, y + 11.6, EM.china, EK.smooth);
+  earthPost(M, 564, 373.6, 1, 0, 11, 3.6, y + 6.2, y + 6.4, EM.iron, EK.smooth); for (const x of [553.6, 574.4]) earthPost(M, x, 376.8, 1, 0, 0.11, 0.11, y, y + 6.2, EM.iron, EK.smooth); for (let i = 0; i < 9; i++) earthPost(M, 554 + i * 2.5, 377.1, 1, 0, 0.16, 0.16, y + 5.75, y + 6.15, [255, 220, 160], EK.fire);
+  const cx = 575, cz = 340, t = y + 16; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), s = Math.sin(a), P = (v, o, w) => { const r = Math.cos(v) * (15.5 + o); return [cx + c * r - s * w, t + Math.sin(v) * (15.5 + o), cz + s * r + c * w]; }; for (let k = 0; k < 7; k++) { const v0 = k / 7 * 1.45, v1 = (k + 1) / 7 * 1.45; earthQuad(M, P(v0, 0.28, 0.24), P(v0, 0.28, -0.24), P(v1, 0.28, -0.24), P(v1, 0.28, 0.24), [0, 0], [1, 0], [1, 1], [0, 1], [96, 140, 124], EK.smooth); } }
+  earthTurned(M, cx, cz, [[2.6, t + 15], [2.6, t + 18.4]], 12, G, [7, 0, 254, 0]); earthTurned(M, cx, cz, [[3.1, t + 18.4], [2.2, t + 20], [0.5, t + 21.4], [0.1, t + 24]], 12, EM.copper, EK.smooth);
+}
+function earthCathedral(M) {
+  const x = 612, z = 574, y = earthY(x, z) - 1, G = EM.granite, hx = 33, hz = 10.4, e = y + 20, r = y + 32; earthStage(M, x, z, hx, hz, y - 3, e, 9, 3, G, EK.arch);
+  for (const s of [-1, 1]) earthQuad(M, [x - s * hx, e, z + s * (hz + 0.7)], [x + s * hx, e, z + s * (hz + 0.7)], [x + s * hx, r, z], [x - s * hx, r, z], [0, 0], [20, 0], [20, 6], [0, 6], EM.slate, EK.roof);
+  earthQuad(M, [x - hx, e, z - hz], [x - hx, e, z + hz], [x - hx, r, z], [x - hx, r, z], [0, 0], [6, 0], [3, 4], [3, 4], G, EK.stone); earthQuad(M, [x + hx, e, z + hz], [x + hx, e, z - hz], [x + hx, r, z], [x + hx, r, z], [0, 0], [6, 0], [3, 4], [3, 4], G, EK.stone);
+  for (let i = 0; i <= 9; i++) for (const s of [-1, 1]) { const px = x - hx + i / 9 * 2 * hx; earthPost(M, px, z + s * (hz + 0.9), 1, 0, 0.55, 1.1, y - 3, y + 15, G, EK.stone); earthPost(M, px, z + s * (hz + 0.5), 1, 0, 0.4, 0.6, y + 15, y + 22, G, EK.stone); earthTurned(M, px, z + s * (hz + 0.5), [[0.62, y + 22], [0.05, y + 25.4]], 4, G, EK.stone, Math.PI / 4); }
+  earthTurned(M, x + hx - 1, z, [[7.6, y - 3], [7.6, y + 17]], 10, G, EK.arch); earthTurned(M, x + hx - 1, z, [[8.2, y + 17], [0.2, y + 26]], 10, EM.slate, EK.roof); earthTurned(M, x + 4, z, [[0.7, r - 1], [0.5, r + 3], [0.05, r + 12]], 8, EM.slate, EK.roof);
+  const bx = 577, bz = 556, b = earthY(bx, bz) - 2, q = Math.PI / 8; earthStage(M, bx, bz, 5.6, 5.6, b, b + 16, 1, 1, G, EK.arch); earthStage(M, bx, bz, 5.2, 5.2, b + 16, b + 29, 2, 2, G, EK.arch); for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { earthPost(M, bx + u * 5.5, bz + w * 5.5, 0.7071, 0.7071, 1.0, 1.0, b, b + 26, G, EK.stone); earthTurned(M, bx + u * 4.6, bz + w * 4.6, [[1.15, b + 28], [1.15, b + 50], [1.3, b + 50.4], [0.06, b + 58]], 8, G, EK.stone, q); }
+  earthTurned(M, bx, bz, [[5.3, b + 29], [5.3, b + 41]], 8, G, EK.arch, q); earthTurned(M, bx, bz, [[5.7, b + 41], [5.7, b + 41.8], [5.0, b + 41.9], [5.0, b + 53]], 8, G, EK.arch, q); earthTurned(M, bx, bz, [[5.5, b + 53], [5.5, b + 54.4], [4.9, b + 54.4], [0.1, b + 62]], 8, EM.slate, EK.roof, q);
+}
+function earthOldBridge(M) { // seven pointed arches, thick piers with a sharp nose against the stream, and on each a small place to stand aside
+  const b = EARTH_BRIDGES.find(q => q[2] === 'stone'), [w, , , x0, z0, x1, z1] = b, l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, S = l / 7, G = [104, 96, 88], n = 8, q = w / 2 + 0.31, top = t => earthY(x0 + dx * t, z0 + dz * t) - 0.1, P = (t, s, y) => [x0 + dx * t - dz * s, y, z0 + dz * t + dx * s];
+  for (let i = 0; i < 7; i++) for (let j = 0; j < n; j++) { const a = (i + j / n) * S, c = (i + (j + 1) / n) * S, H = t => { const u = Math.abs((t / S - i) * 2 - 1), m = top((i + 0.5) * S) - 1.1; return u > 0.8 ? -1.5 : Math.max(-1.5, m * Math.pow(1 - Math.pow(u / 0.8, 1.75), 0.62)); }, ya = H(a + 0.001), yc = H(c - 0.001);
+    earthQuad(M, P(a, q, ya), P(c, q, yc), P(c, q, top(c)), P(a, q, top(a)), [a / 3, 0], [c / 3, 0], [c / 3, 1], [a / 3, 1], G, EK.stone); earthQuad(M, P(c, -q, yc), P(a, -q, ya), P(a, -q, top(a)), P(c, -q, top(c)), [c / 3, 0], [a / 3, 0], [a / 3, 1], [c / 3, 1], G, EK.stone); earthQuad(M, P(a, -q, ya), P(c, -q, yc), P(c, q, yc), P(a, q, ya), [0, 0], [1, 0], [1, 2], [0, 2], [60, 56, 52], EK.stone); }
+  for (let i = 1; i < 7; i++) for (const s of [-1, 1]) { const t = i * S, y = top(t) + 0.9, e = s * (q + 2.1), f = s * q, A = P(t - 1.2 * s, f, 0), B = P(t + 1.2 * s, f, 0), C = P(t, e, 0), up = (p, y) => [p[0], y, p[2]]; for (const [u, v] of [[A, C], [C, B]]) earthQuad(M, up(u, -2), up(v, -2), up(v, y), up(u, y), [0, 0], [1, 0], [1, 4], [0, 4], G, EK.stone); earthQuad(M, up(A, y), up(C, y), up(B, y), up(B, y), [0, 0], [1, 0], [1, 1], [0, 1], G, EK.stone); }
+}
+function earthKiln(M) { // the only fire that never went out: eight mouths, a neck like a bottle, iron bands
+  const x = 735, z = 470, y = earthY(x, z), B = EM.brick; earthTurned(M, x, z, [[4.3, y - 2], [4.3, y + 5.6], [4.05, y + 7.6], [3.3, y + 10], [2.3, y + 12.6], [1.65, y + 15.4], [1.35, y + 20.4], [1.6, y + 20.6], [1.6, y + 21.2], [1.1, y + 21.2], [1.1, y + 19]], 24, B, EK.brick); for (const [r, h] of [[4.36, 1.0], [4.36, 4.6], [3.95, 8.2], [1.72, 15.6]]) earthTurned(M, x, z, [[r, y + h], [r, y + h + 0.16]], 24, EM.iron, EK.smooth);
+  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU, c = Math.cos(a), s = Math.sin(a), P = (u, v, o) => [x + c * (4.32 + o) + s * u, y + v, z + s * (4.32 + o) - c * u]; earthPost(M, x + c * 4.4, z + s * 4.4, -s, c, 0.75, 0.3, y - 1, y + 1.75, [84, 56, 44], EK.brick); earthQuad(M, P(-0.38, 0.45, 0.42), P(0.38, 0.45, 0.42), P(0.38, 1.2, 0.42), P(-0.38, 1.2, 0.42), [0.12, 0.7], [0.42, 0.7], [0.42, 0.9], [0.12, 0.9], [255, 255, 255], EK.fire); }
+  earthTurned(M, x, z, [[1.05, y + 20.9], [0.02, y + 20.95]], 12, [255, 200, 120], EK.fire);
+}
+function earthMarket(M) { // iron and glass over a low wall of brick, with a band of painted porcelain round it
+  const x = 390, z = 430, y = earthY(x, z) - 1, hx = 30, hz = 16, D = [110, 118, 122]; earthStage(M, x, z, hx, hz, y - 2, y + 7, 14, 8, [116, 84, 66], [7, 1, 254, 16]); earthPost(M, x, z, 1, 0, hx + 0.12, hz + 0.12, y + 7, y + 8, EM.china, EK.smooth, EK.smooth);
+  const roof = (hx, hz, y0, y1, in1) => { for (const s of [-1, 1]) { earthQuad(M, [x - s * hx, y0, z + s * hz], [x + s * hx, y0, z + s * hz], [x + s * (hx - in1), y1, z + s * (hz - in1)], [x - s * (hx - in1), y1, z + s * (hz - in1)], [0, 0], [20, 0], [20, 3], [0, 3], EM.slate, EK.roof); earthQuad(M, [x + s * hx, y0, z + s * hz], [x + s * hx, y0, z - s * hz], [x + s * (hx - in1), y1, z - s * (hz - in1)], [x + s * (hx - in1), y1, z + s * (hz - in1)], [0, 0], [10, 0], [10, 3], [0, 3], EM.slate, EK.roof); } };
+  roof(hx + 1.2, hz + 1.2, y + 8, y + 12, 8.2); earthStage(M, x, z, 23, 9, y + 12, y + 15.4, 16, 6, D, [7, 2, 254, 0]); roof(24, 10, y + 15.4, y + 19, 9.6);
+}
+function earthMarks(M) { earthClockTower(M); earthHallOutside(M); earthCathedral(M); earthOldBridge(M); earthKiln(M); earthMarket(M); }

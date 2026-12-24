@@ -120,6 +120,7 @@ function freeWorld(world) {
 function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
 
 function buildWorld(planet) {
+  if (EC.root) freeEarth(); // js/earthlook.js
   GRASS.uniforms.uBare.value.w = 0; R.camBack = 0;
   if (planet.id !== 'kesh') keshRests();
   if (R.world) {
@@ -945,7 +946,7 @@ function syncOutposts() {
       if (s) { R.world.remove(s.group); freeMade(s.group); }
       const group = makeTerminal(owned, z.outpost ? '#5ff0ff' : '#ffd54a');
       group.position.set(z.cx / PX, 0, z.cy / PX);
-      if (!onRoad()) R.world.add(group); // on Kesh the shop is a wagon
+      if (!onRoad() && !LAND.layout.city) R.world.add(group); // on Kesh the shop is a wagon, on Earth nothing stands there yet
       R.terminals[z.id] = { group, key };
     }
     R.terminals[z.id].group.userData.holo.rotation.y = G.time * 1.2;
@@ -1181,7 +1182,7 @@ function renderOverlay() {
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
-    if (owned || G.planet.id !== 'verdant' || chapterHas('v_queen')) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
+    if (!LAND.layout.city && (owned || G.planet.id !== 'verdant' || chapterHas('v_queen'))) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
   }
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
