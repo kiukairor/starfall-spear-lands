@@ -23,7 +23,7 @@ const EARTH_JOBS = {
   e_lines: { place: 'sidedoor', seam: 'heart-fog', who: 'marius', near: ['E109'], ask: ['E110', 'E111', 'E112'], again: ['E114'], after: ['E116'], way: 'E059', card: 'Three times round the station. Keep up.' },
   e_match: { place: 'cage', seam: 'avenue-hill', who: 'sana', near: ['E117'], ask: ['E118', 'E119', 'E120'], again: ['E120'], after: ['E124'], way: 'E060', card: 'Play the last minute.' },
   e_jump: { place: 'cabin', seam: 'fog-avenue', who: 'pym', near: ['E125'], ask: ['E126', 'E127', 'E128', 'E129'], again: ['E129'], after: ['E132'], way: 'E060', card: 'Something has to pass over the raised bridge. Something fast.' },
-  e_forms: { place: 'quay', seam: 'heart-lagoon', who: 'tosca', near: [], ask: ['E133', 'E134', 'E135'], again: ['E135'], after: ['E136'], way: 'E058', card: 'In by boat, past the lamps, quietly.' },
+  e_forms: { place: 'quay', seam: 'heart-lagoon', who: 'tosca', near: [], ask: ['E133', 'E134', 'E135'], again: ['E135'], after: ['E226'], way: 'E058', card: 'In by boat, past the lamps, quietly.' },
   e_cattle: { place: 'cattle', seam: 'heart-hill', who: 'emile', near: ['E149'], ask: ['E150', 'E151'], again: ['E151'], after: ['E156'], way: 'E058', card: 'Walk ahead with the lantern, slowly, to the garden over the river.' },
   e_bell: { place: 'bell', seam: 'heart-lantern', who: 'haru', near: ['E157'], ask: ['E158', 'E159', 'E160'], again: ['E160'], after: ['E164'], way: 'E060', card: 'Draw the beam back. Let go when the bell comes.' },
   e_search: { place: 'leonie', seam: undefined, who: 'leonie', near: ['E165'], ask: ['E166', 'E167', 'E168'], again: ['E168'], after: ['E176'], way: 'E060', card: 'Look for the way up, under the street.' },
@@ -33,8 +33,9 @@ function fillJobs() { for (const id of JOB_IDS) { const q = EARTH_JOBS[id], j = 
 // Is this one offered now? The search only after any five of the others.
 function jobOpen(id) { const s = earthStep(), E = earthProg(); if (E.done[id] || dawnK() > 0.5 || !s || s === 'e_ticket') return false; return id !== 'e_search' || jobsDone() >= FIVE; }
 function earthLampsLit() { for (const id of JOB_IDS) lampSet(EARTH_JOBS[id].place, jobOpen(id)); }
+const MORNING_WORDS = { basile: 'E216', odile: 'E217', marius: 'E218', sana: 'E219', pym: 'E220', tosca: 'E221', emile: 'E222', haru: 'E223', leonie: 'E224', aldo: 'E225' };
 function jobTalk(id) {
-  const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id]) { remark(...j.after.slice(-1)); return true; }
+  const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id] || dawnK() > 0.5) { const m = MORNING_WORDS[q.who]; if (dawnK() < 0.5) remark(...j.after.slice(-1)); else if (!earthSaid(m)) remark(EW[m]); else say('morning', NPC_BY_ID[q.who].at()) || remark(EW[m]); return true; }
   if (!jobOpen(id)) { if (id === 'e_search') { playDialogue(earthL('E165', 'E166', 'E167')); return true; } remark(...j.ask.slice(0, 1)); return true; }
   if (earthJob === id) { if (j.talk) j.talk(); else remark(...j.again); return true; }
   const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
@@ -57,7 +58,7 @@ const EARTH_FOLK = {
   sana: { at: FOLK_AT('cage', 1.2, 0.8, 0.5), job: 'e_match', model: { figure: 'woman', skin: '#b07c58', shirt: '#8c3a34', pants: '#24262c', hair: 'braids', hairColor: '#17120f', wear: ['jacket'], over: '#3a3c44', trim: '#a84a3a', scale: 0.96, build: { limbs: -0.2 } } },
   pym: { at: FOLK_AT('cabin', 0.9, 0.9, 0.9), job: 'e_jump', model: { figure: 'man', skin: '#d4ae94', shirt: '#7a808a', pants: '#23252b', hair: 'side', hairColor: '#b0aca4', wear: ['coat', 'scarf', 'tie'], over: '#3a4048', trim: '#5a6470', old: true, build: { limbs: -0.6, nose: 0.6, belly: -0.2 } } },
   tosca: { at: FOLK_AT('quay', 0.9, 0.6, 0.2), job: 'e_forms', model: { figure: 'woman', skin: '#b98a64', shirt: '#4c5a54', pants: '#2c3230', hair: 'side', hairColor: '#2a211b', wear: ['parka', 'scarf'], over: '#4a5a4a', trim: '#7a4a34', build: { limbs: 0.5, jaw: 0.4 } } },
-  aldo: { at: FOLK_AT('customs', 1.0, -0.8, 2.8), when: () => !!earthProg().done.e_forms, talk: () => { remark(EW.E144); return true; }, model: { figure: 'man', skin: '#ccA288', shirt: '#9a9484', pants: '#2c2824', hair: 'bald', hairColor: '#a8a49a', wear: ['vest', 'glasses', 'tie'], over: '#4a4236', trim: '#6a5a40', old: true, build: { limbs: -0.7, belly: 0.1 } } },
+  aldo: { at: FOLK_AT('customs', 1.0, -0.8, 2.8), when: () => !!earthProg().done.e_forms, talk: () => { remark(dawnK() > 0.5 ? EW.E225 : EW.E144); return true; }, model: { figure: 'man', skin: '#ccA288', shirt: '#9a9484', pants: '#2c2824', hair: 'bald', hairColor: '#a8a49a', wear: ['vest', 'glasses', 'tie'], over: '#4a4236', trim: '#6a5a40', old: true, build: { limbs: -0.7, belly: 0.1 } } },
   emile: { at: FOLK_AT('cattle', -1.1, 0.4, -0.8), job: 'e_cattle', model: { figure: 'man', skin: '#b87f5c', shirt: '#7a6a50', pants: '#3a342a', hair: 'tousled', hairColor: '#8c7a60', beard: 'short', hat: 'brim', wear: ['coat', 'scarf'], over: '#5a4630', trim: '#8a3a2a', build: { chest: 0.6, limbs: 0.5 } } },
   haru: { at: FOLK_AT('bell', 1.5, 1.2, 0.3), job: 'e_bell', model: { figure: 'woman', skin: '#caa080', shirt: '#5a4a5a', pants: '#2c2a34', hair: 'bun', hairColor: '#b8b4ac', wear: ['robe'], over: '#4a4458', trim: '#7a5a4a', old: true, scale: 0.94, build: { limbs: 0.2 } } },
   leonie: { at: FOLK_AT('leonie', 0, 0, -2.2), job: 'e_search', sits: 1, model: { figure: 'woman', skin: '#d2aa90', shirt: '#7c6a5c', pants: '#3a3638', hair: 'bun', hairColor: '#c4beb4', wear: ['jacket', 'scarf', 'skirt', 'glasses'], over: '#5a4a50', trim: '#7a6a58', old: true, build: { belly: 0.4 } } },
@@ -174,8 +175,10 @@ function vossOnBench() {
 }
 // fin: 1 the street is leaving (the drive), 2 the climb, 3 the room, 4 the hand of the clock, 5 morning. Taken up again from a save where it stood.
 function stepFinale() {
+  if (typeof EJ !== 'undefined' && (EJ.bell || EJ.cage || EJ.herd)) GUIDE.idle = 0; // whoever listens for a bell is not reminded of a goal
   const E = earthProg(); if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
   if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) startClimb(next(3)); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) E.trueFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } remark(EW.E200); next(4)(); }, old); }
+  else if (E.fin === 4 && remarksBusy() && (TALE.hush = (TALE.hush || 0) + 1) < 600) TALE.running = false; // "Listen." is heard to its end before the hand moves
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
 function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }

@@ -90,7 +90,7 @@ function viewInside(F, dt) {
 function flameShade(l, far = 9) { if (GFX.quality !== 'high') return l; l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.12; l.shadow.camera.far = far; l.shadow.bias = -0.006; l.shadow.normalBias = 0.03; l.shadow.radius = 3; return l; }
 // Rock, plaster, old wood: one material with a grain that needs no picture, wet where it is told to be. With lay it also wears one of the
 // town's own surfaces (js/earthlook.js: 0 cobbles, 1 asphalt, 2 paving, 3 planks, 4 plaster, 5 brick, 6 dressed stone, 7 slates), m metres wide;
-// tri: from three sides, for round things; turn: boards the other way; tone 0..1 how much the grain changes the colour.
+// tri: from three sides, for round things; facet 0..1: broken faces instead of round ones; turn: boards the other way; tone 0..1 how much the grain changes the colour.
 function stoneMat(o = {}) {
   const lay = o.lay !== undefined && typeof EL !== 'undefined' && EL.u ? o.lay : -1, m = new THREE.MeshStandardMaterial({ vertexColors: !!o.vc, color: o.color || '#8a7f70', roughness: o.rough ?? 0.9, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.12 }), F2 = v => (+v).toFixed(2), fine = F2(o.fine || 1), deep = F2(o.deep ?? 0.5), wet = F2(o.wet || 0), tone = F2(o.tone ?? 1), lite = GFX.quality === 'low'; m.userData.once = true;
   const M = F2(o.m || 2.2), L = F2(lay), pick = `vec4 sT; vec3 sG = vec3(0.0), sNw = normalize(vStN), sA = abs(sNw), sX = dFdx(vStone) / ${M}, sY = dFdy(vStone) / ${M}, sQ = vStone / ${M};\n` + (o.tri && !lite ? `{ vec3 b = pow(sA, vec3(5.0)); b /= b.x + b.y + b.z; vec4 a1 = textureGrad(uSt, vec3(sQ.zy, ${L}), sX.zy, sY.zy), a2 = textureGrad(uSt, vec3(sQ.xz, ${L}), sX.xz, sY.xz), a3 = textureGrad(uSt, vec3(sQ.xy, ${L}), sX.xy, sY.xy); sT = a1 * b.x + a2 * b.y + a3 * b.z; sG = vec3(0.0, a1.y * 2.0 - 1.0, a1.x * 2.0 - 1.0) * b.x + vec3(a2.x * 2.0 - 1.0, 0.0, a2.y * 2.0 - 1.0) * b.y + vec3(a3.xy * 2.0 - 1.0, 0.0) * b.z; }`
@@ -105,13 +105,25 @@ function stoneMat(o = {}) {
  float sW = ${wet} * smoothstep(0.42, 0.7, s3(vStone * 0.6));
 #endif
  diffuseColor.rgb *= 1.0 - 0.45 * sW;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.16, sW * 0.85);')
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${o.facet ? `normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), ${F2(o.facet)}));` : ''} { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
 #ifdef LAY
  normal = normalize(normal + (viewMatrix * vec4(sG, 0.0)).xyz * ${F2(o.relief ?? 1)} * (1.0 - 0.7 * sW));
 #endif
  }`);
-  }; m.customProgramCacheKey = () => 'stone' + [fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
+  }; m.customProgramCacheKey = () => 'stone' + [o.facet || 0, fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
 }
+// Broken rock out of a round shape: every place belongs to the nearest of many crooked blocks, each with a face of its own, set in or out; out(p): which way
+// is outwards. size: metres between blocks (flat ones, like beds of stone), amp: how far they stand out.
+function breakRock(g, amp, size, out) {
+  const p = g.attributes.position, h = (a, b, c) => { const q = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return q - Math.floor(q); }, v = new THREE.Vector3(), o = new THREE.Vector3(), sy = size * 1.35;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); out(o.copy(v)); const X = v.x / size, Y = v.y / sy, Z = v.z / size, I = Math.floor(X), J = Math.floor(Y), K = Math.floor(Z); let d1 = 9, d2 = 9, f1 = 0, f2 = 0;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const x = I + a, y = J + b, z = K + c, u = X - x - h(x, y, z), w = Y - y - h(y + 31, z, x), t = Z - z - h(z, x + 17, y), d = u * u + w * w * 1.3 + t * t; if (d >= d2) continue; const f = h(x + 5, y + 9, z + 2) - 0.5 + (u * (h(x, z, y + 3) - 0.5) + t * (h(z + 8, x, y) - 0.5)) * 1.1 + w * 0.75; if (d < d1) { d2 = d1; f2 = f1; d1 = d; f1 = f; } else { d2 = d; f2 = f; } }
+    const e = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 9), k = f1 * (0.5 + 0.5 * e) + f2 * (0.5 - 0.5 * e) - 0.22 * (1 - e); p.setXYZ(i, v.x + o.x * k * amp, v.y + o.y * k * amp, v.z + o.z * k * amp);
+  }
+  g.computeVertexNormals(); const N = g.attributes.normal, seam = new Map(); for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 200) + '|' + Math.round(p.getY(i) * 200) + '|' + Math.round(p.getZ(i) * 200), j = seam.get(k); if (j === undefined) { seam.set(k, i); continue; } v.fromBufferAttribute(N, i).add(o.fromBufferAttribute(N, j)).normalize(); N.setXYZ(i, v.x, v.y, v.z); N.setXYZ(j, v.x, v.y, v.z); } return g; // the seam of the round shape is closed
+}
+const fromAxis = q => { const l = Math.hypot(q.x, q.z) || 1; q.set(q.x / l, 0, q.z / l); };
 // The same cracked sky as over the town, and the town itself a long way off: roofs in three rows, windows, the glow of its lamps in the wet air.
 function insideSky(F, k = 1) {
   if (typeof EARTH_SKY === 'undefined') return null; const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uFlash: { value: k - 1 }, uFog: { value: F.scene.fog.color } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: EARTH_SKY.replace('c = mix(stars(d, uT * 0.004), uFog, smoothstep(-0.16, 0.0, d.y));', 'c = uFog;') }); // here the town goes on to the edge of what one sees
