@@ -4,8 +4,8 @@
 
 // ---------- Places: the design's own spots; x, z is the nearest point where somebody can stand ----------
 const EARTH_PLACES = {
-  forecourt: [540, 387, 30], taxi: [556, 394, 8], station: [575, 369, 6], sidedoor: [545, 350, 3], tower: [532, 368, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
-  oldbridge: [700, 640, 35], bench: [688, 628, 2], bridge2: [589, 770, 32], kiln: [735, 470, 8], garden: [300, 440, 30], busstop: [400, 445, 3], cage: [720, 250, 4], cabin: [665, 195, 4], quay: [455, 700, 5], customs: [400, 830, 12], cattle: [735, 668, 8], pagoda: [170, 498, 6], bell: [170, 505, 5], leonie: [432, 566, 2],
+  forecourt: [540, 387, 30], taxi: [556, 394, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [532, 368, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
+  oldbridge: [700, 640, 35], bench: [688, 628, 2], bridge2: [589, 770, 32], kiln: [735, 470, 8], garden: [300, 440, 30], busstop: [400, 445, 3], cage: [720, 250, 4], cagestairs: [717.6, 267.5, 2], laneroofs: [221.5, 509, 14], cabin: [665, 195, 4], quay: [455, 700, 5], customs: [400, 830, 12], cattle: [735, 668, 8], pagoda: [170, 498, 6], bell: [170, 505, 5], leonie: [432, 566, 2],
   leaf: [645, 221, 8], avenue: [776, 338, 40], zigzag: [726, 744, 20], arch: [344, 92, 10], seafront: [170, 206, 30], arcade: [473, 829, 20], hung: [880, 462, 38], steps: [455, 690, 6], landing: [656, 872, 5],
 };
 function earthPlaces() {
@@ -20,7 +20,7 @@ const EARTH_GROUND = ['cobble', 'asphalt', 'granite', 'grass', 'plank', 'plate']
 const CITY_AT = { piece: 0, ground: 'cobble', lane: false, inside: true };
 function cityAt(x, z) {
   const P = earthPlan(), N = P.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1), o = CITY_AT, d = landD(x, z); o.piece = earthPiece(x, z); o.inside = d < 0;
-  if (P.over[k] < 0) { const b = earthBridgeAt(x, z); o.ground = b ? EARTH_GROUND[b[1]] : 'plate'; o.lane = !!b && b[0] < 4; return o; }
+  if (P.over[k] < 0) { const b = earthBridgeAt(x, z); if (!b) { o.ground = 'roof'; o.lane = true; return o; } o.ground = b ? EARTH_GROUND[b[1]] : 'plate'; o.lane = !!b && b[0] < 4; return o; }
   o.ground = P.hole[k] < 0 ? (P.what[k] === 2 ? 'water' : P.what[k] === 5 ? 'rail' : 'void') : EARTH_GROUND[P.kind[k]]; o.lane = d < 0 && earthNarrow(x, z); return o;
 }
 function earthBridgeAt(x, z) { let b = null, m = 1; for (const q of EARTH_BRIDGES) { const d = segDist(x, z, q[3], q[4], q[5], q[6]) - q[0] / 2; if (d < m) { m = d; b = q; } } return b; }
@@ -66,9 +66,14 @@ function earthOffset(P, off, cut0, cut1) {
 function earthProg() { const g = G.prog; return g.earth || (g.earth = { done: {}, mood: {}, seams: {}, tickets: 0, fares: 0, turns: {}, taken: [], cars: [], lit: {}, dawn: 0 }); }
 // Rain comes in waves of about six minutes: drizzle, rain, now and then a downpour. Read only: k 0..1 how hard, grip the factor for wheels.
 function stepEarth(dt) {
+  if (earthJob && !G.dialogue && !G.cine) { // the job you said yes to: this is the ONLY place that calls step, in every step of the rules, never during a talk or a film
+    const j = jobs[earthJob]; if (j && j.step) j.step(dt); const a = j && earthJob && (j.anchor ? j.anchor() : j.place && earthSpot(j.place)); // 60 m away from what it is about, for three seconds: put down
+    if (a) { earthAway = Math.hypot(G.player.x / PX - a.x, G.player.y / PX - a.z) > (j.reach || 60) ? earthAway + dt : 0; if (earthAway > 3) jobDrop(); } }
+  if (!G.kart && !G.cine && !G.dialogue && !G.nearPlace) for (const w of EARTH_WAYS) for (const up of [0, 1]) { const x = w[1 + up * 2], z = w[2 + up * 2]; if (Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 1.7) G.nearPlace = { kind: 'odd', text: w[5 + up], use: () => earthClimb(w, up) }; }
   const r = G.rain || (G.rain = { k: 0.5, grip: 0.9 }), t = G.time, want = dawnK() > 0.5 ? 0 : EARTH.rainFix !== undefined ? EARTH.rainFix : clamp(0.5 + 0.3 * Math.sin(t / 57) + 0.28 * Math.sin(t / 23 + 1.3) * Math.sin(t / 91), 0.12, 1);
   r.k += (want - r.k) * Math.min(1, dt * 0.35); r.grip = 1 - 0.2 * sstep(0.05, 1, r.k);
 }
+function earthClimb(w, down) { const p = G.player, x = down ? w[1] : w[3], z = down ? w[2] : w[4]; p.x = x * PX; p.y = z * PX; p.kbx = p.kby = 0; R.cam.ready = false; sfx('tick', 0.5); G.nearPlace = null; } // simple for now: you are there. A short climb comes with the stairs themselves
 const dawnK = () => (G.planet && G.planet.id === 'earth' && G.prog.earth ? G.prog.earth.dawn || 0 : 0); // 0 night, 1 the morning afterwards
 
 // ---------- Light in the streets ----------
@@ -81,8 +86,8 @@ function lampSet(place, on = true) { const q = earthSpot(place), S = EARTH.jobLa
 
 // ---------- Jobs ----------
 // jobs.e_bus = { place: 'busstop', begin(), step(dt), drop(), skip() } : filled by whoever builds the job. begin when you say yes, step in every picture, drop when you leave it, skip for the Captain.
-const jobs = {}; let earthJob = null;
-function jobStart(id) { if (earthJob) jobDrop(); earthJob = id; const j = jobs[id]; if (j && j.begin) j.begin(); }
+let earthJob = null, earthAway = 0; // the job that runs, and for how long you have been too far from it
+function jobStart(id) { if (earthJob) jobDrop(); earthJob = id; earthAway = 0; const j = jobs[id]; if (j && j.begin) j.begin(); }
 function jobDrop() { const j = jobs[earthJob]; earthJob = null; if (j && j.drop) j.drop(); }
 function jobDone(id) { const E = earthProg(); if (E.done[id]) return false; const j = jobs[id] || {}, q = j.place && earthSpot(j.place); if (earthJob === id) earthJob = null; E.done[id] = 1; if (q) { lampSet(j.place, false); streetLit(j.place); moodAdd(q.piece, 0.45); } for (let i = 0; i < 7; i++) moodAdd(i, 0.08); if (j.seam !== undefined) E.seams[j.seam] = 1; earthMoodFill(); radioSay('done_' + id); saveGame(); return true; }
 const EARTH_EXTRAS = []; // { tab: 'extras', name, go }: what the Captain can start on Earth

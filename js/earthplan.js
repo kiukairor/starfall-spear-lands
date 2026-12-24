@@ -38,6 +38,7 @@ const EARTH_STREETS = [
 // Squares: [ground, x, z, half width, half depth, corner, turn]
 const EARTH_SQUARES = [
   [2, 540, 387, 36, 19, 6, 0], [3, 528, 424, 20, 22, 14, -0.7], [2, 390, 430, 46, 28, 6, 0], [2, 604, 572, 56, 36, 10, 0], [3, 650, 590, 16, 24, 8, 0.2], [3, 300, 440, 33, 26, 25, 0], [2, 722, 474, 24, 16, 6, 0.3], [2, 455, 690, 12, 6, 2, 0],
+  [2, 575, 340, 36, 28, 0.5, 0], [2, 564, 369, 7, 4.5, 0.5, 0], [2, 534, 349, 7, 2.5, 0.3, 0], [2, 523, 352, 6, 19, 1, 0],
   [2, 170, 508, 22, 18, 6, 0.1], [2, 398, 828, 22, 14, 3, 0.3], [0, 624, 203, 14, 12, 5, 0], [3, 726, 744, 30, 16, 6, -0.75], [2, 344, 92, 14, 12, 4, 0.4], [3, 466, 134, 16, 12, 4, 0],
 ];
 // Water: [half width, x, z, x, z ...]
@@ -60,6 +61,17 @@ const EARTH_BRIDGES = [
 const EARTH_SOLIDS = [
   ['station', 575, 336, 46, 34, 0], ['tower', 532, 368, 5.4, 5.4, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 612, 574, 37, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 5, 5, 0], ['customs', 398, 832, 14, 7, 0.3],
 ];
+// Roofs to walk on: [id, x, z, half length, half width, turn, height]. Nobody ever stands inside the footprint of a house, so a roof is simply more land, only high up:
+// walking, cameras, people and saves need nothing else. At most ten (js/world.js hands them to every shader in the place of its round hills).
+const EARTH_ROOFS = [
+  ['cage_a', 707.9, 240.8, 10, 11, 0.727, 47.5], ['cage_b', 726.6, 257.4, 12, 11, 0.727, 47.5], ['cage_plank', 714.5, 250.7, 3.4, 1.1, 0.727, 47.5],
+  ['lane_a', 209, 504, 5.5, 5, 0.38, 21.6], ['lane_b', 221.5, 509, 5.5, 5, 0.38, 21.6], ['lane_c', 234, 514, 5.5, 5, 0.38, 21.6], ['lane_p', 215.2, 506.5, 3, 1.1, 0.38, 21.6], ['lane_q', 227.8, 511.5, 3, 1.1, 0.38, 21.6],
+];
+// Ways up and down: [id, from x, z, to x, z, what the hint says, what it says up there]
+const EARTH_WAYS = [['cage', 717.6, 267.5, 720.6, 264, 'climb the iron stairs', 'climb down to the avenue'], ['lanes', 198, 504, 206, 503, 'climb onto the roofs', 'climb down into the lane']];
+// The hall of the station: thick walls round an open floor, a wide door to the square and a small one on the west side.
+const EARTH_HALL = { x0: 539, x1: 611, z0: 312, z1: 368, door: [557, 571], side: [346.5, 351.5], y: 24, h: 12 };
+const earthHallD = (x, z) => Math.max(earthBox(x, z, 575, 336, 46, 34, 0, 0), -Math.min(earthBox(x, z, 575, 340, 36, 28, 0, 0), earthBox(x, z, 564, 369, 7, 5, 0, 0), earthBox(x, z, 534, 349, 7, 2.5, 0, 0)));
 const EARTH_CUT = [575, 268, 30, 40]; // the railway cutting north of the station: x, z, half width, half depth
 const EARTH_HOLE = [385, 520, 55, 45, 26]; // where the butchers' quarter was
 // How high the ground lies: [x, z, height]. A smooth sheet goes through all of them.
@@ -114,7 +126,8 @@ function earthPlan() {
   for (const s of EARTH_WATER) earthLine(hole, N, 1, s[0], s, 1, 24, 0, k => { what[k] = 2; });
   for (const [q, w, b, c] of [[EARTH_HOLE, 4, 26, 3], [EARTH_CUT, 5, 1, 0]]) earthStamp(hole, N, 1, q[0] - q[2] - 24, q[1] - q[3] - 24, q[0] + q[2] + 24, q[1] + q[3] + 24, (x, z, k) => { const d = earthBox(x, z, q[0], q[1], q[2], q[3], b, 0) + (c ? earthChip(Math.atan2(z - q[1], x - q[0]) * 52 + 200, 9) * c : 0); if (d < hole[k]) what[k] = w; return d; });
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const e = -earthRim(i, j), k = j * N + i; if (e < hole[k]) { hole[k] = e; what[k] = 3; } }
-  for (const s of EARTH_SOLIDS) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(solid, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z) => earthBox(x, z, s[1], s[2], s[3], s[4], 0, s[5])); }
+  for (const s of EARTH_SOLIDS) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(solid, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z) => (s[0] === 'station' ? earthHallD(x, z) : earthBox(x, z, s[1], s[2], s[3], s[4], 0, s[5]))); }
+  for (const s of EARTH_ROOFS) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(over, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z) => earthBox(x, z, s[1], s[2], s[3] - 0.5, s[4] - (s[4] < 2 ? 0 : 0.5), 0, s[5])); }
   for (const b of EARTH_BRIDGES) earthLine(over, N, 1, b[0] / 2, b, 3, 8);
   // Where one walks: on a street or a square, not in a hole, not in a house; and on every bridge.
   const at = (f, i, j) => { const u = i >> 1, v = j >> 1, k = v * N + u; if (!(i & 1)) return j & 1 ? (f[k] + f[k + N]) / 2 : f[k]; return j & 1 ? (f[k] + f[k + 1] + f[k + N] + f[k + N + 1]) / 4 : (f[k] + f[k + 1]) / 2; };
@@ -143,6 +156,9 @@ function earthY(x, z) {
   const n = EARTH.HN, u = clamp(x / EARTH.HS, 0, n - 1.001), v = clamp(z / EARTH.HS, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i, h = EARTH.hgt;
   return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + n] - h[k]) * b : h[k + n + 1] + (h[k + n] - h[k + n + 1]) * (1 - a) + (h[k + 1] - h[k + n + 1]) * (1 - b);
 }
+// What one stands on: a roof, or the ground.
+function earthHigh(x, z) { for (const s of EARTH_ROOFS) { const dx = x - s[1], dz = z - s[2]; if (Math.abs(dx) + Math.abs(dz) > 36) continue; const c = Math.cos(s[5]), n = Math.sin(s[5]); if (Math.abs(dx * c + dz * n) < s[3] && Math.abs(dz * c - dx * n) < s[4]) return s[6]; } return earthY(x, z); }
+function earthRoofs() { EARTH_ROOFS.forEach((s, i) => HILL.set([s[1], s[2], s[3], s[4], Math.cos(s[5]), Math.sin(s[5]), s[6], 0], i * 8)); }
 const earthAt = (f, x, z) => { const N = EARTH.S + 1, u = clamp(x, 0, N - 1.001), v = clamp(z, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + N] * (1 - a) + f[k + N + 1] * a) * b; };
 // Which piece of the plate: 0 the heart, 1 the Fog, 2 the Avenue, 3 the Hill, 4 the Lagoon, 5 the Lantern Lanes, 6 the Necklace
 const EARTH_RING = [782, 440, 762, 410, 740, 372, 706, 330, 676, 296, 654, 270, 622, 256, 570, 250, 520, 256, 480, 262, 426, 270, 386, 284, 338, 304, 300, 338, 262, 372, 246, 404, 246, 450, 262, 494, 294, 514, 308, 548, 318, 592, 316, 632, 324, 668, 340, 690, 404, 698, 455, 700, 506, 716, 548, 742, 580, 772, 626, 776, 660, 744, 700, 700, 728, 650, 742, 604, 750, 556, 772, 520];
