@@ -191,7 +191,7 @@ const LIGHT_SMALL = { seen: 0.006, shadow: 0.07, deep: 0.03 };
 function lightDraw(draw) {
   if (!gfxLevel().pano || !R.sky || !R.scene.children.includes(R.sky)) { draw(); return; }
   LIGHT.drawing = LIGHT.on; if (LIGHT.on) { LIGHT.deep = !G.cine && !G.flight && !G.title && !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'nocturne'); R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
-  LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; LIGHT.drawing = false; }
+  LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; const tuft = LIGHT.on && GRASS.material; if (tuft) tuft.color.setScalar(1 - 0.55 * Math.min(1, LAND.dark || 0)); /* where the land is black, a lone lit tuft would lie there like a white stick */ lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; LIGHT.drawing = false; if (tuft) tuft.color.setScalar(1); }
 }
 
 // ---------- The last pass ----------
