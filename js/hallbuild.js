@@ -48,7 +48,16 @@ function buildMuseum(high, flat) {
   R.hall = { lamps: [], group: high };
   hallFrame(add, slab, turn, tube, M); hallWalls(add, slab, turn, tube, M); hallThings(add, slab, turn, tube, M); hallVault(add, slab, turn, tube, M, T);
   S.traverse(o => { o.castShadow = false; o.receiveShadow = true; }); T.traverse(o => { o.castShadow = false; });
-  high.add(packTown(S), packTown(T)); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high);
+  high.add(hallJoin(packTown(S)), hallJoin(packTown(T))); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high);
+}
+
+// What packTown leaves over (cut stone, velvet) becomes one mesh per paint: two hundred and fifty draws less, and as many again in the floor's mirror.
+function hallJoin(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), done = []; g.traverse(o => { const m = o.material; if (o === g || !o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || !o.visible || !m || Array.isArray(m) || m.transparent || !o.layers.test(g.layers) || o.geometry.attributes.tone || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return; const k = by.get(m); if (k) k.push(o); else by.set(m, [o]); });
+  for (const [m, list] of by) { if (list.length < 2) continue;
+    const uv = !!m.map && list.every(o => o.geometry.attributes.uv), parts = list.map(o => { const a = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(a.attributes)) if (k !== 'position' && k !== 'normal' && !(uv && k === 'uv')) a.deleteAttribute(k); const mx = inv.clone().multiply(o.matrixWorld); a.applyMatrix4(mx); if (mx.determinant() < 0) { const ps = a.attributes; for (const k in ps) { const q = ps[k], n = q.itemSize; for (let i = 0; i < q.count; i += 3) for (let j = 0; j < n; j++) { const t = q.array[(i + 1) * n + j]; q.array[(i + 1) * n + j] = q.array[(i + 2) * n + j]; q.array[(i + 2) * n + j] = t; } } } return a; });
+    const o = new THREE.Mesh(track(THREE.BufferGeometryUtils.mergeVertices(THREE.BufferGeometryUtils.mergeBufferGeometries(parts), 1e-4)), m); o.receiveShadow = list[0].receiveShadow; o.castShadow = false; g.add(o); done.push(...list); }
+  for (const o of done) o.parent.remove(o); return g;
 }
 
 // ---------- The bones: pillars, arcades, the upper floor, the ribs ----------
@@ -143,7 +152,7 @@ function hallThings(add, slab, turn, tube, M) {
     for (let i = 0; i < 7; i++) { const z = 0.35 - i * 0.44, l = 0.35 + rn() * 0.5, by = (rn() - 0.5) * 0.7, bz = (rn() - 0.5) * 0.6; line([[2.7, -0.17, z * 0.72 + 0.12], [1.9, -0.10, z * 0.86 + 0.06], [1.35, -0.06, z], [1.05, -0.05 + by * 0.35, z + bz * 0.3], [1.05 - l * 0.55, -0.05 + by, z + bz]], 0.022 + 0.012 * (i % 2), M.iron); } // ribs
     for (const x of [1.5, 2.15]) line([[x, -0.08, 0.35], [x + 0.03, -0.11, -0.8], [x - 0.05, -0.08, -1.9]], 0.02, M.iron);
     for (let i = 0; i < 9; i++) { const z = 0.2 - i * 0.29, d = 0.5 + rn() * 1.3, s = (rn() - 0.5) * 0.35; line([[1.9, -0.07, z], [1.25, -0.09, z + s * 0.2], [0.80 - rn() * 0.12, -0.22, z + s * 0.6], [0.95, -0.36 - rn() * 0.1, z + s], [1.0 + d * 0.6, -0.36, z + s * 1.25], [1.0 + d, -0.33, z + s * 1.1]], 0.008 + rn() * 0.007, i % 3 ? M.dark : M.cloth, 26); } // cables
-    g.traverse(o => { o.castShadow = false; }); R.hall.group.add(g); add(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8), M.iron, q.x + 0.15, 1.15, q.z + 0.16); add(new THREE.CylinderGeometry(0.42, 0.5, 0.06, 20), M.iron, q.x + 0.1, 0.84, q.z); for (const dx of [-0.75, 0.95]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), M.iron, q.x + dx, 3.75, q.z); }
+    g.traverse(o => { o.castShadow = false; }); hallJoin(g); R.hall.group.add(g); add(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8), M.iron, q.x + 0.15, 1.15, q.z + 0.16); add(new THREE.CylinderGeometry(0.42, 0.5, 0.06, 20), M.iron, q.x + 0.1, 0.84, q.z); for (const dx of [-0.75, 0.95]) add(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), M.iron, q.x + dx, 3.75, q.z); }
   { const q = SHOWN.flag, F = new THREE.PlaneGeometry(2.7, 1.8, 40, 24), a = F.attributes.position; for (let i = 0; i < a.count; i++) { const u = a.getX(i) / 1.35, v = 0.5 - a.getY(i) / 1.8, sag = 0.16 * (1 - Math.pow(Math.abs(Math.sin(u * 4.1 + 0.6)), 0.8)); a.setXYZ(i, u * (1.3 - 0.10 * v), 0.9 - v * 1.75 - sag * (0.4 + 0.6 * v) - 0.05 * Math.sin(u * 11) * v, 0.09 * Math.sin(u * 12 + v * 2.2) * (0.25 + v) + 0.05 * Math.sin(u * 27 + v * 5)); } F.computeVertexNormals(); track(F);
     const m = jawFlag().clone(); m.onBeforeCompile = s => { s.fragmentShader = `${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { vec2 u = vUv; float n = n2(u * vec2(9.0, 7.0)) * 0.6 + n2(u * vec2(31.0, 23.0)) * 0.4, rag = min(min(u.x, 1.0 - u.x) * 1.5, u.y * 1.2); if (rag < 0.10 * n || length((u - vec2(0.77, 0.36)) * vec2(1.5, 1.0)) < 0.035 + 0.05 * n || length((u - vec2(0.22, 0.17)) * vec2(1.5, 1.0)) < 0.09 * n) discard; float weave = 0.85 + 0.15 * sin(u.x * 900.0) * sin(u.y * 620.0); diffuseColor.rgb *= (0.65 + 0.7 * n) * weave; float burnt = smoothstep(0.09, 0.0, rag - 0.10 * n); diffuseColor.rgb *= 1.0 - 0.75 * burnt; }`); }; m.customProgramCacheKey = () => 'oldflag'; m.defines = Object.assign({}, m.defines, { USE_UV: '' });
     const f = new THREE.Mesh(F, m); f.position.set(q.x, 1.98, q.z - 0.02); f.rotation.y = Math.PI; f.userData.bare = true; R.hall.group.add(f); add(new THREE.CylinderGeometry(0.028, 0.028, 3.0, 8), M.wood, q.x, 2.9, q.z - 0.02, 0, 0, Math.PI / 2); }
@@ -347,7 +356,7 @@ function hallMirror(r, scene, camera) {
 }
 function hallMirrorSees() { // who stands in the floor: the building, the lamps, the wave, the sky, the people near by
   const on = o => o && o.traverse(q => { if (q.layers.mask & 1) q.layers.enable(MIRROR.layer); }); for (const l of [R.hemi, R.sun, R.lantern, R.rim]) if (l) l.layers.enable(MIRROR.layer); R.scene.traverseVisible(o => { if (o.isLight) o.layers.enable(MIRROR.layer); });
-  on(R.sky); on(R.city.high); on(R.lakeWave); on(R.hero); for (const v of R.npcViews) on(v.model);
+  on(R.sky); on(R.city.high); on(R.lakeWave); on(R.hero); R.hall.spear.traverse(q => q.layers.disable(MIRROR.layer)); for (const v of R.npcViews) on(v.model);
 }
 
 // ---------- Lamps ----------

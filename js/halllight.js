@@ -11,7 +11,7 @@ const HALL_U = { on: new Float32Array(1), p: new Float32Array(8), r: new Float32
 // On "Light" (LIGHT-MODE.md) every cloud of noise in the Hall's shaders is two sines; nothing else about them has to change.
 const HALL_NOISE = HZ_NOISE + `
 #ifdef LITE
-  float n2lite(vec2 p) { return 0.5 + 0.5 * sin(p.x * 2.3 + 1.6 * sin(p.y * 1.9 + 0.7)); }
+  float n2lite(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); vec4 a = fract((i.xxxx + vec4(0.0, 1.0, 0.0, 1.0)) * 0.1031), b = fract((i.yyyy + vec4(0.0, 0.0, 1.0, 1.0)) * 0.1031), d = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33), h = fract((a + b + 2.0 * d) * (a + d)); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); } // four corners in one step, without a sine
   #define n2 n2lite
 #endif
 `;
@@ -58,10 +58,10 @@ const HALL_GLSL = `
       float far = (wp.x - 56.0) / 26.0, c = uHallA.w * (0.16 + 1.0 / (1.0 + far * far * 2.0)) * (1.0 - 0.55 * aisle); vec3 wd = normalize(vec3(-1.0, 0.34, (32.0 - wp.z) * 0.03));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.16, 0.42, 0.62) * c * (0.35 + 0.65 * max(dot(n, wd), 0.0)) * (0.35 + 0.65 * smoothstep(-0.9, 0.5, dot(n, wd)));
     }
-    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += material.diffuseColor * mix(vec3(0.115, 0.190, 0.310), vec3(0.050, 0.082, 0.135), uHallP[0].x) * (0.8 + 1.4 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)); // the blue hour finds its way under the balconies too; with the lamps out it is all there is
+    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += material.diffuseColor * mix(vec3(0.210, 0.330, 0.510), vec3(0.050, 0.082, 0.135), uHallP[0].x) * (0.8 + 1.4 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)); // the blue hour finds its way under the balconies too; with the lamps out it is all there is
     if (inside > 0.5 && deep < 0.5 && wp.x < 120.0 && side < 8.0) { // the moon through the roof: two pale carpets along the nave, cut by the iron ribs
       vec2 q = wp.xz + wp.y * vec2(0.30, 0.42); float bay = abs(fract(q.x / 8.0) - 0.5), strip = abs(abs(q.y - 32.0) - 2.7); float m = smoothstep(0.47, 0.44, bay) * smoothstep(1.75, 1.35, strip) * (1.0 - 0.35 * smoothstep(0.44, 0.48, abs(fract(q.x) - 0.5))) * (1.0 - 0.45 * smoothstep(0.42, 0.47, abs(fract(q.y / 1.35) - 0.5))) * (0.62 + 0.38 * sin(q.x * 0.21 + uHallR.w * 0.05 + 1.3 * sin(q.y * 0.6)));
-      reflectedLight.directDiffuse += material.diffuseColor * vec3(0.22, 0.38, 0.68) * 2.3 * m * (0.12 + 0.88 * (1.0 - uHallP[0].x)) * (0.25 + 0.75 * max(n.y, 0.0)) * (1.0 - aisle); }
+      reflectedLight.directDiffuse += material.diffuseColor * vec3(0.24, 0.39, 0.66) * 5.0 * m * (0.12 + 0.88 * (1.0 - uHallP[0].x)) * (0.25 + 0.75 * max(n.y, 0.0)) * (1.0 - aisle); }
     if (inside > 0.5 && uHallR.z > 0.01) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.03, 0.66, 0.42) * uHallR.z * (1.0 + 0.9 * min(1.0, uHallR.z)) * (0.35 + 0.65 * max(n.y, 0.0)) * (1.0 - 0.6 * aisle) * (1.0 - deep) * (0.55 + 0.45 * sin((wp.x + uHallR.w * 3.4) * 0.27 + 1.3 * sin(wp.z * 0.19 + wp.x * 0.08))); // the aurora through the roof: it runs over the floor and the faces
     if (deep > 0.5) { // two old lamps on the stair; a pale round of daylight falls through the glass in the floor above
       hallLamp(vec3(92.78, -0.9, 41.4), 26.0, 9.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -4.3, 37.6), 26.0, 9.0, geometry, material, reflectedLight);
