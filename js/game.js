@@ -421,10 +421,10 @@ function maxHp() {
 }
 
 function makePlayer() {
-  const home = outpostOf(G.planet.id), at = kilnSpot() || restSpot() || { x: home.cx + 60, y: home.cy + 190 };
+  const home = outpostOf(G.planet.id), S = homeOf(G.planet.id).start, at = kilnSpot() || restSpot() || (S ? { x: home.cx + S[0] * PX, y: home.cy + S[1] * PX, a: S[2] } : { x: home.cx + 60, y: home.cy + 190 });
   return {
     x: at.x, y: at.y, r: PLAYER.radius,
-    angle: -Math.PI / 2, hp: maxHp(),
+    angle: at.a === undefined ? -Math.PI / 2 : at.a, hp: maxHp(),
     atkT: -1, atkCd: 0, hitSet: new Set(), hand: 0, smashed: false, recoil: 0,
     dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
     kbx: 0, kby: 0, invuln: 0, hazardT: 0, slowT: 0, dotT: 0, dotDps: 0,
@@ -440,7 +440,7 @@ function startGame(prog) {
   G.breathT = G.grabCd = 0; G.honk = -9; KN.sayT = KN.say.length = 0; KB.said = BD.yelpT = DG.peekT = MT.touchT = 0; FR.foeT = -9; // the clock starts again: whatever waits for a moment on the old clock would wait for minutes (enemies kept their peace after every jump of the captain)
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
-  R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.02;
+  R.cam.yaw = G.player.angle; LOOK.tilt = -0.02;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;

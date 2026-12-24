@@ -358,17 +358,17 @@ function clearView(ux, uz) {
 // Landing on a world: one slow look at its horizon and landmark, then down to the hero.
 function arrivalShot(onDone) {
   if (onRoad()) { convoyArrival(onDone); return; } // the ship cannot land on a convoy that never stops
-  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
+  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = onGlacius() ? Math.PI : -Math.PI / 2;
   R.cam.yaw = p.angle = a;
   const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX, { view, far } = clearView(ux, uz);
-  const city = onGlacius(); // the Bright Age shows its hall, its towers and the city behind them
+  const city = onGlacius(); // one house of light in the snow, and what stands behind it
   playCine([
-    city ? { dur: 4.6, fov: 50, title: G.planet.name, cap: G.planet.desc,
-      at: (t, pos, look) => { const k = easeIO(t); pos.set(135 - k * 14, 30 - k * 12, 142 - k * 15.5); look.set(99 - k * 3, 10 - k * 0.5, 101 - k * 3); } } :
+    city ? { dur: 6.4, fov: 50, title: G.planet.name, cap: G.planet.desc,
+      at: (t, pos, look) => { const k = easeIO(t); pos.set(176 - k * 27, 47 - k * 25, 98 - k * 34); look.set(72 + k * 20, 17 - k * 4, 32); } } :
     { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
     { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = far - t * 1.2; pos.set(ux + Math.cos(b) * r, 1.9, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
-    { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
+    { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); if (city) { pos.set(x + 4 + k * 3.2, 2.2 + k * 1.3, z - 2.4 * (1 - k)); look.set(x - 2 * k, 1.6 + k * 0.6, z); return; } pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
   ], () => { R.cam.ready = false; onDone(); });
 }
 
