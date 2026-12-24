@@ -56,7 +56,7 @@ const WEAR = {
   wear_scarf_over(base) { return WEAR.wear_scarf(base, 0.036); },
   // A collar of long fur over the shoulders, open at the throat.
   wear_ruff(base) {
-    const T = wearBody(base), pen = new WearPen(base), L = wearRing(T, a => 1.496 - 0.026 * Math.cos(a), a => 0.020 + 0.010 * (1 - Math.cos(a)) * 0.5, 22, 0.42, TAU - 0.42, 0.135), k = WEAR_STUFF('trim', 'fur');
+    const T = wearBody(base), pen = new WearPen(base), L = wearRing(T, a => 1.496 - 0.026 * Math.cos(a), a => 0.020 + 0.010 * (1 - Math.cos(a)) * 0.5, 22, 0.95, TAU - 0.95, 0.135), k = WEAR_STUFF('trim', 'fur');
     pen.tube(k, 'cloth', L, (s, a) => 0.038 * Math.sin(Math.PI * clamp(s * 0.92 + 0.04, 0, 1)) ** 0.35 * (1 + 0.14 * wearWave(s * 9, a / 9)), false, 34, 9, [10, 2]); wearFur(pen, k, L, 0.052, 620, 5); return pen.done();
   },
   // The hood when it is not up: a heavy fold round the neck that hangs as a bag between the shoulders.

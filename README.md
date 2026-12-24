@@ -8,7 +8,15 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.15. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.16.1. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.16.1
+
+- **Meadows, not lawns**: dense grass that bends, real flowers with petals, cattails and mushrooms. Dry tussocks in the desert.
+- **Light and shade**: a warm sun and cooler shadows, clouds that cast their shadow on the land, sand and ash that drift over the ground.
+- **Conversations like in a film**: a soft lamp on the face, and what lies behind melts away.
+- **Clothes of their own**: scarves, fur collars, hoods that hang down the back, a pack, an apron, a parka, a robe that swings, and a brimmed hat in the creator.
+- About as much work for the computer as v0.15.
 
 ## New in v0.16
 

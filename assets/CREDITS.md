@@ -33,6 +33,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 
 Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets except the letters on the skiff.
 Version 0.15 replaced the bodies of the man, the woman and the stout man (before: Ready Player Me, Mixamo and Blender Studio) with the MakeHuman people above.
+Version 0.16.1 added no third-party assets: the clothes, flowers and grass are made in code. Its film curve in `js/gfx.js` uses the published AgX numbers (Troy Sobotka; short form by Benjamin Wrensch, MIT).
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.
