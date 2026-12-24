@@ -90,7 +90,7 @@ const Voice = {
     this.meter.getFloatTimeDomainData(this.wave); let s = 0; for (const v of this.wave) s += v * v; return Math.min(1, Math.sqrt(s / this.wave.length) * 4.5 / Math.max(0.25, this.volume));
   },
   step() {
-    const N = this.now; if (N && (!G.running || G.paused || !N.holds())) this.stop();
+    const N = this.now; if (N && (!G.running || G.paused || !N.holds() || performance.now() - N.t0 > (N.src && N.src.buffer ? N.src.buffer.duration * 1000 + 6000 : 15000))) this.stop(); // the last: a browser that stops the sound in the middle of a sentence never says that it ended, and nobody may wait for that
     if (AUDIO.sfxGain) { const v = this.who && G.flight ? 0.32 : 0.5; if (v !== this.sfx) { this.sfx = v; AUDIO.sfxGain.gain.setTargetAtTime(v, AUDIO.ctx.currentTime, 0.12); } } // guns and engines step back a little while the radio speaks; the music does it in js/score.js
     if (!G.running || !AUDIO.ctx || !window.VOICE_INDEX || G.warping && !G.flight) return;
     // Packs, one after the other and never while something is being built: the world you are on, then the road out.
