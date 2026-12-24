@@ -109,7 +109,7 @@ const herdOnRoad = H => [0, 5, 11].some(i => cityAt(H.cows[i].x, H.cows[i].z).gr
 // A herd that was left alone. It does not stand in the traffic: once nobody looks, it is back where the road begins. Whoever comes near with the light can lead it on.
 function herdWaits() {
   const E = earthProg(); if (!E.herdAt || E.herd || E.done.e_cattle || earthJob || dawnK() > 0.5) return; const H = herdHere(); const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z);
-  if (H.back && d > 45) { EJ.still = null; return; } if (d < 6 && !G.kart && !G.nearPlace) G.nearPlace = { kind: 'odd', text: 'take the lantern, and lead them on', use: () => { G.nearPlace = null; jobGo('e_cattle'); } };
+  if (H.back && d > 45) { EJ.still = null; return; } if (d < 7.5 && !G.kart && !G.nearPlace) G.nearPlace = { kind: 'odd', text: 'take the lantern, and lead them on', use: () => { G.nearPlace = null; jobGo('e_cattle'); } };
 }
 // The herd that stands about: in its steep street before the job, in the garden after it. Slow, warm, and in nobody's way.
 function herdHere() {
