@@ -198,14 +198,17 @@ function circleSky(dt, px, pz) {
 const BALLS = [];
 function skyFire(dt) {
   DG.spitT = Math.max(0, (DG.spitT || 0) - dt); DG.puffT = Math.max(0, (DG.puffT ?? 1) - dt); if (G.cine || !DG.view) return; const e = friendFoe('kiln'); FR.aim.kiln = e; if (!e || DG.puffT > 0) return;
-  DG.puffT = FRIEND.kiln.every * friendPace(); DG.spitT = 0.7; dragonClip('flyact', false, 0.1); if (AUDIO.ctx && NATURE.out) hiss(0.5, 0.3, 'bandpass', 420, 1100, 0, 0, 0.6);
-  DG.view.updateMatrixWorld(true); dragonMouth(); const m = glow('#ff8a2a', 3.4, dgP.x, dgP.y, dgP.z, R.scene, 0.95), c = glow('#fff0c0', 1.5, 0, 0, 0, R.scene, 0.95), d = Math.hypot(dgP.x - e.x / PX, dgP.y, dgP.z - e.y / PX); BALLS.push({ m, c, e, t: 0, secs: clamp(d / 30, 0.35, 0.8), x: dgP.x, y: dgP.y, z: dgP.z, ex: e.x, ey: e.y });
+  DG.puffT = FRIEND.kiln.every * friendPace(); DG.spitT = 0.7; dragonClip('flyact', false, 0.1); spitAt(e);
+}
+function spitAt(e, then) { // a ball of fire for an enemy, or for anything with x and y
+  if (AUDIO.ctx && NATURE.out) hiss(0.5, 0.3, 'bandpass', 420, 1100, 0, 0, 0.6);
+  DG.view.updateMatrixWorld(true); dragonMouth(); const m = glow('#ff8a2a', 3.4, dgP.x, dgP.y, dgP.z, R.scene, 0.95), c = glow('#fff0c0', 1.5, 0, 0, 0, R.scene, 0.95), d = Math.hypot(dgP.x - e.x / PX, dgP.y, dgP.z - e.y / PX); BALLS.push({ m, c, e, then, t: 0, secs: clamp(d / 30, 0.35, 0.8), x: dgP.x, y: dgP.y, z: dgP.z, ex: e.x, ey: e.y });
 }
 function flyBalls(dt) {
   for (let i = BALLS.length; i--;) {
     const b = BALLS[i], e = b.e; b.t += dt; if (!e.dead) { b.ex = e.x; b.ey = e.y; } const k = Math.min(1, b.t / b.secs), x = mix(b.x, b.ex / PX, k), z = mix(b.z, b.ey / PX, k), y = mix(b.y, 0.9 + (e.type.fly || 0), k * k * 0.4 + k * 0.6); b.m.position.set(x, y, z); b.c.position.set(x, y, z); b.m.scale.setScalar(3 + Math.random() * 0.8);
     if (R.particles.length < 900) for (let n = 0; n < 2; n++) R.particles.push({ x, y, z, vx: rand(-1, 1), vy: rand(-0.5, 1.5), vz: rand(-1, 1), life: 0.45, max: 0.45, size: rand(0.1, 0.24), color: new THREE.Color(Math.random() < 0.5 ? '#ffb050' : '#ff6a20'), grav: 0 });
-    if (k < 1 && G.planet && b.m.parent) continue; b.m.removeFromParent(); b.c.removeFromParent(); BALLS.splice(i, 1); if (e.dead && !(k >= 1)) continue;
+    if (k < 1 && G.planet && b.m.parent) continue; b.m.removeFromParent(); b.c.removeFromParent(); BALLS.splice(i, 1); if (k < 1) continue; if (b.then) b.then();
     burst(b.ex, b.ey, '#ff9a3a', 26, 0.8); sparks(b.ex, b.ey, '#ffd08a', 16, 0.7, 0, 0, 1.5); flashLight(b.ex, b.ey, '#ff9a3a', 9); scorch(b.ex, b.ey, 52); shakeCamera(3); if (FR.fight) FR.fight.kiln = true;
     if (!e.dead) friendHit(e, 'kiln', isBoss(e) ? FRIEND.kiln.boss : FRIEND.kiln.share[2] * (e.elite ? 0.5 : 1), { burn: 0.12, dx: b.ex / PX - b.x, dy: b.ey / PX - b.z, push: 190 });
   }

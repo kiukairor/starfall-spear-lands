@@ -14,7 +14,7 @@ const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order
 // They keep up with you: when you do nearly everything yourself they strike more often, when they do too much they take their time.
 function friendPace() {
   const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack; if (all <= 0) return 0.7;
-  const s = f.friends / all / want; return s < 0.5 ? 0.4 : s < 0.9 ? 0.6 : s > 1.4 ? 1.35 : 1;
+  const s = f.friends / all / want, one = zapWith() && kilnWith() ? 1 : 0.7; return s < 0.5 ? 0.4 * one : s < 0.9 ? 0.6 * one : s > 1.4 ? 1.35 : 1;
 }
 const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves
 const unarmed = () => !!G.prog && !!G.prog.story.flags.unarmed;

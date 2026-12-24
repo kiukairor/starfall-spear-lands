@@ -58,7 +58,7 @@ function viewAriaLight(dt) {
 function viewKilnLight() {
   if (!G.planet || G.planet.id !== 'pyra' || G.title) { if (R.lantern.distance !== 18) { R.lantern.distance = 18; R.lantern.color.set('#9fe8ff'); } return; }
   const p = G.player, x = p.x / PX, z = p.y / PX, L = R.lantern, d = kilnWith() ? Math.hypot(DG.x - x, DG.z - z) : 99, warm = d < 16 ? clamp((kilnSize() - 0.05) * 1.5, 0.12, 0.85) * (1 - d / 16 * 0.5) : 0, cool = ariaHeld() ? 0.35 + lampsLeft() * 0.13 : 0.55, k = warm / (warm + cool);
-  L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (1.3 + warm * 2.6) * (0.96 + 0.04 * Math.sin(G.time * 7.3)); const m = k * 0.6; L.position.set(mix(x, DG.x, d < 16 ? m : 0), 2.1 + warm * 2.4 + hillAt(x, z), mix(z, DG.z, d < 16 ? m : 0));
+  L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (1.0 + warm * 2.2) * (0.96 + 0.04 * Math.sin(G.time * 7.3)); const m = k * 0.35; L.position.set(mix(x, DG.x, d < 16 ? m : 0), 2.7 + warm * 2.4 + hillAt(x, z), mix(z, DG.z, d < 16 ? m : 0));
 }
 
 // ---------- Glowing coals ----------
@@ -224,13 +224,13 @@ OWN_STEPS.p_gate = {
 
 function stepKiln(dt) { // before the friends move
   if (KN.world !== R.world) { KN.world = R.world; KN.say.length = 0; KN.carry = null; KN.zapT = 0; KN.told = 0; KN.match = false; }
-  DG.lure = null; stepRemarks(); if (G.planet.id !== 'pyra' || G.cine || G.dialogue || !kilnChapter()) return;
+  DG.lure = null; stepRemarks(); stepForge(); if (G.planet.id !== 'pyra' || G.cine || G.dialogue || !kilnChapter()) return;
   // The way down to the camp: his small cousins lower their heads, and then one who does not.
   const h = G.prog.kiln || (G.prog.kiln = {}); if (h.bow && h.brute && !stepIs('p_camp')) return; const p = G.player;
   for (const e of G.enemies) { if (e.dead) continue; const d = dist(e.x, e.y, p.x, p.y); if (e.type.id === 'syndicate_brute' && stepIs('p_camp')) e.tough = 0.4; // the first real fight without a weapon should be one
     if (!h.bow && e.bow > 0.8 && d < 560) { h.bow = 1; remark(['aria', 'They are bowing. Not to you. To him.']); } if (!h.brute && stepIs('p_camp') && e.type.id === 'syndicate_brute' && d < 620) { h.brute = 1; remark(['aria', 'A big one. Keep moving, and let him do the biting.']); } }
 }
 function viewKiln(dt) {
-  viewCoals(dt); viewWreck(dt); if (KN.ledge && KN.ledgeWorld === R.world && !stepIs('p_leap')) KN.ledge.visible = false;
+  viewCoals(dt); viewWreck(dt); viewForge(dt); if (KN.ledge && KN.ledgeWorld === R.world && !stepIs('p_leap')) KN.ledge.visible = false;
 }
 function hudLamps() { const el = $('hud-lamps'); if (!el) return; const on = ariaHeld(), n = on ? lampsLeft() : -1; if (el._n === n) return; el._n = n; el.classList.toggle('hidden', !on); if (on) el.innerHTML = '<b>ARIA</b>' + Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }

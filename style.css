@@ -198,6 +198,7 @@ h3 { font-size: 20px; text-align: left; margin-top: 8px; color: var(--gold); }
 #hud-left { left: 26px; bottom: 24px; width: 300px; }
 #hud-name { display: none; }
 #hud-lamps { position: absolute; left: 0; bottom: 100%; margin-bottom: 42px; display: flex; align-items: center; gap: 7px; }
+body:has(#hud-boss:not(.hidden)) #captain-chip { top: 78px; }
 body:has(#hud-lamps:not(.hidden)) #hud-messages { bottom: 206px; }
 body:has(#hud-lamps:not(.hidden)) #place-card { bottom: 36vh; }
 #hud-lamps b { font-size: 16px; font-weight: 600; color: #bfeeff; margin-right: 3px; }
