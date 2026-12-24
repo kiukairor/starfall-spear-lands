@@ -186,10 +186,11 @@ function lightPano() {
 }
 // Round the drawing of the world: the panorama takes the place of the sky for this one picture.
 // Half the size of a thing divided by its distance: 0.006 is about seven of the 540 lines, a grown-up at 14 m has 0.07.
-const LIGHT_SMALL = { seen: 0.006, shadow: 0.07 };
+// In the old wood and in the lantern town, where trunks, houses and the dark stand in between, things beyond 60 m have to be larger: 0.03 is a hut, not its bench. Never in a film.
+const LIGHT_SMALL = { seen: 0.006, shadow: 0.07, deep: 0.03 };
 function lightDraw(draw) {
   if (!gfxLevel().pano || !R.sky || !R.scene.children.includes(R.sky)) { draw(); return; }
-  LIGHT.drawing = LIGHT.on; if (LIGHT.on) { R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
+  LIGHT.drawing = LIGHT.on; if (LIGHT.on) { LIGHT.deep = !G.cine && !G.flight && !G.title && !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'nocturne'); R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
   LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; LIGHT.drawing = false; }
 }
 
@@ -269,7 +270,7 @@ function lightInit() {
   LIGHT.ready = true; LIGHT.eye = new THREE.Vector3(); clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
   { const F = THREE.Frustum.prototype, all = F.intersectsObject, s = new THREE.Sphere(); F.intersectsObject = function (o) { // small things far away are not drawn, and only what is large in the picture throws a shadow
       if (!LIGHT.drawing) return all.call(this, o); const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!this.intersectsSphere(s)) return false;
-      const k = (LIGHT.casting ? LIGHT_SMALL.shadow : LIGHT_SMALL.seen) * LIGHT.lens; return s.radius * s.radius > k * k * s.center.distanceToSquared(LIGHT.eye); };
+      const d2 = s.center.distanceToSquared(LIGHT.eye), k = (LIGHT.casting ? LIGHT_SMALL.shadow : LIGHT.deep && d2 > 3600 && !o.isSkinnedMesh ? LIGHT_SMALL.deep : LIGHT_SMALL.seen) * LIGHT.lens; return s.radius * s.radius > k * k * d2; };
     const S = R.renderer.shadowMap, cast = S.render; S.render = function () { LIGHT.casting = true; try { return cast.apply(this, arguments); } finally { LIGHT.casting = false; } }; }
   if (typeof drawMinimap === 'function') { const map = window.drawMinimap; let n = 0; window.drawMinimap = function () { if (LIGHT.on && n++ % 5) return; map.apply(this, arguments); }; } // the small map, six times a second
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
