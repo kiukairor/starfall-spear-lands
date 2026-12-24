@@ -79,6 +79,22 @@ function openHand(m, side, k) {
   const u = m.userData; if (!u.bones || !u.base || k <= 0) return; if (!u.straight) { let sk = null; m.traverse(o => { if (o.isSkinnedMesh && (!sk || o.skeleton.bones.length > sk.bones.length)) sk = o.skeleton; }); u.straight = []; if (sk) u.base.ids.forEach((id, i) => { if (!/^(index|middle|ring|pinky|thumb)[RL]\d/.test(id)) return; const b = u.bones[i], n = sk.bones.indexOf(b), q = sk.bones.indexOf(b.parent); if (n < 0 || q < 0) return; opnA.copy(sk.boneInverses[n]).invert().premultiply(sk.boneInverses[q]); opnA.decompose(opnP, opnQ, opnS); u.straight.push([b, opnQ.clone(), id]); }); }
   for (const [b, q, id] of u.straight) if (id.replace(/\d/g, '').endsWith(side)) b.quaternion.slerp(q, k * (/^thumb/.test(id) ? 0.6 : 0.85));
 }
+// Hands that rest on the knees, palms down and the fingers loose: for whoever sits and listens. After sitDown.
+const hokH = new THREE.Vector3(), hokK = new THREE.Vector3(), hokP = new THREE.Vector3(), hokF = new THREE.Vector3(), hokA = new THREE.Vector3(), hokN = new THREE.Vector3(), hokT = new THREE.Vector3(), hokM = new THREE.Matrix4(), hokQ = new THREE.Quaternion(), hokW = new THREE.Quaternion(), hokR = new THREE.Quaternion();
+function handsOnKnees(m) {
+  const u = m.userData, B = u.byName || (u.base && u.bones && (u.byName = Object.fromEntries(u.base.ids.map((id, i) => [id, u.bones[i]])))); if (!B || !u.elbows || !u.hands) return;
+  const basis = (q, f, a) => { a.addScaledVector(f, -a.dot(f)).normalize(); hokN.crossVectors(f, a); return q.setFromRotationMatrix(hokM.makeBasis(f, a, hokN)); };
+  for (const i of [0, 1]) {
+    const s = i ? 'L' : 'R', h = B['hand' + s], mid = B['middle' + s + '1'], ix = B['index' + s + '1'], pk = B['pinky' + s + '1'], hip = B['upLeg' + s], knee = B['leg' + s]; if (!h || !mid || !ix || !pk || !hip || !knee) return;
+    for (let n = 0; n < 2; n++) {
+      hip.getWorldPosition(hokH); knee.getWorldPosition(hokK); hokH.sub(hokK).normalize(); hokP.copy(hokK).addScaledVector(hokH, 0.09); hokP.y += 0.095; aimArm(m, i, hokP, 1); // the hollow of the hand lies a hand's breadth behind the knee
+      h.getWorldPosition(hokP); mid.getWorldPosition(hokF).sub(hokP).normalize(); ix.getWorldPosition(hokA).sub(pk.getWorldPosition(hokT)); basis(hokQ, hokF, hokA); // how the hand lies now: along the fingers, towards the thumb
+      hokF.copy(hokH).negate(); hokF.y -= 0.22; hokF.normalize(); hokA.set(i ? -1 : 1, 0, 0).transformDirection(m.matrixWorld); basis(hokW, hokF, hokA); hokW.multiply(hokQ.invert());
+      h.parent.getWorldQuaternion(hokR); h.quaternion.premultiply(hokQ.copy(hokR).invert().multiply(hokW).multiply(hokR)); h.updateMatrixWorld(true);
+    }
+    openHand(m, s, 0.75);
+  }
+}
 const insideHuman = (m, o, t) => { if (m.userData.anim) animateHuman(m, o, t); };
 const insideLater = (F, t, f) => F.tasks.push({ t, f });
 const inV = new THREE.Vector3(), inL = new THREE.Vector3(), inA = new THREE.Vector3();
