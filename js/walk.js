@@ -180,7 +180,7 @@ function stepWalk(dt) {
 }
 function walkHold(dt) { // called instead of the hero's own step
   const W = WALK, p = G.player, q = W.at; if (!walkOwed() || !q) { walkOff(); return; } W.t += dt; W.camT += dt; p.invuln = Math.max(p.invuln || 0, 0.5); p.kbx = p.kby = 0; p.atkT = -1; p.recoil = 0; p.dashT = 0; G.combatT = 0;
-  const hx = p.x / PX, hz = p.y / PX, fire = held(' ') || AIM.fire, fwd = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), lat = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
+  walkAskStep(dt); const hx = p.x / PX, hz = p.y / PX, fire = held(' ') || AIM.fire, fwd = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), lat = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0);
   if (W.stage === 'drawn') { walkDrawn(dt, p, q, hx, hz); return; }
   // Beside him, and never far in front of him.
   W.side = clamp(W.side + lat * 0.8 * dt, -2.1, -1.2); const gap = hz - (q.z + 0.1), room = W.stage === 'walk' || W.stage === 'greet' ? 0.5 : 0.35; let v = fwd > 0 ? clamp((gap + room) * 1.7, 0, 2.0) : fwd < 0 ? -2.1 : 0; if (W.stage === 'greet' && fwd > 0) v = clamp(gap * 1.4, 0, 1.6);
@@ -225,9 +225,14 @@ function walkCam(pos, look, dt) {
 }
 // The one thing asked of you: a line of text, and a thin bar that fills while you hold.
 function showLift(on) {
-  let el = document.getElementById('lift-spear'); if (!el && on) { el = document.createElement('div'); el.id = 'lift-spear'; el.innerHTML = '<span></span><i></i>'; const css = document.createElement('style'); css.textContent = '#lift-spear { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); z-index: 30; padding: 8px 6px 12px; color: #e6dfd0; font-size: clamp(18px, 1.8vw, 25px); font-weight: 500; letter-spacing: 0.02em; text-shadow: 0 1px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity 0.9s; pointer-events: none; } #lift-spear.on { opacity: 1; } #lift-spear i { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 2px; background: #b08a4a; transform: scaleX(var(--h, 0)); transform-origin: 0 50%; }'; document.head.appendChild(css); document.body.appendChild(el); }
-  if (!el) return; if (on) { const s = el.querySelector('span'); if (s) s.textContent = `Lift the spear: hold ${K(' ')} or the left mouse button`; } el.classList.toggle('on', !!on); el.style.setProperty('--h', 0);
+  let el = document.getElementById('lift-spear'); if (!el && on) { el = document.createElement('div'); el.id = 'lift-spear'; el.innerHTML = '<span></span><i></i>'; const css = document.createElement('style'); css.textContent = '#lift-spear { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); z-index: 30; padding: 8px 6px 12px; color: #e6dfd0; font-size: clamp(18px, 1.8vw, 25px); font-weight: 500; letter-spacing: 0.02em; text-shadow: 0 1px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity 0.9s; pointer-events: none; } #lift-spear.on { opacity: 1; } #lift-spear.ask { bottom: 25vh; } #lift-spear.ask i { display: none; } #lift-spear i { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 2px; background: #b08a4a; transform: scaleX(var(--h, 0)); transform-origin: 0 50%; }'; document.head.appendChild(css); document.body.appendChild(el); }
+  if (!el) return; WALK.askT = 0; if (on) { el.classList.remove('ask'); const s = el.querySelector('span'); if (s) s.textContent = `Lift the spear: hold ${K(' ')} or the left mouse button`; } el.classList.toggle('on', !!on); el.style.setProperty('--h', 0);
 }
+// R beside him: his voice goes on, and one line says what to do. The same line comes by itself, once, when somebody has stood still for a long time.
+function walkAsk() {
+  const W = WALK; if (W.stage === 'lift' || W.stage === 'drawn') return; showLift(true); const el = document.getElementById('lift-spear'), s = el && el.querySelector('span'); if (s) s.textContent = W.stage === 'slit' && W.beside ? 'Stand beside him and listen.' : `Walk beside him: hold ${K('w')}. If you stop, he stops.`; if (el) el.classList.add('ask'); W.askT = 5.5;
+}
+function walkAskStep(dt) { const W = WALK; if (W.askT > 0) { if ((W.askT -= dt) <= 0) showLift(false); } W.still = W.stage === 'walk' && W.going <= 0 ? (W.still || 0) + dt : 0; if (W.still > 14 && !W.asked && !walkBusy()) { W.asked = true; walkAsk(); } }
 function liftBar(k) { const el = document.getElementById('lift-spear'); if (el) el.style.setProperty('--h', clamp(k, 0, 1)); }
 
 // ---------- After the fight ----------
