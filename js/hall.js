@@ -22,7 +22,7 @@ const HALL = {
   pillars: [64, 72, 80, 88, 96, 104, 112, 120].flatMap(x => [{ x, z: 26, r: 0.62 }, { x, z: 38, r: 0.62 }]),
   cases: [], shelves: [],
   cupboard: { x: 66, z: 46.2 }, grille: { x: 92, z: 45.6 }, keeper: { x: 102, z: 42.4 }, table: { x: 112, z: 32, r: 1.7 }, orrery: { x: 100, z: 32, y: 15 }, clock: { x: 56.25, y: 21.4, z: 32 },
-  desk: { x: 124.6, z: 28.2 }, drawer: { x: 124.6, z: 28.9 }, brann: { x: 125.2, z: 29.6 }, oren: { x: 62.6, z: 34.6 }, orenPlan: { x: 112, z: 34.4 }, arch: { x: 123, z: 32 }, crack: { x: 133.4, z: 30.4 },
+  desk: { x: 124.6, z: 28.2 }, drawer: { x: 124.6, z: 28.9 }, brann: { x: 124.8, z: 29.6 }, oren: { x: 62.6, z: 34.6 }, orenPlan: { x: 112, z: 34.4 }, arch: { x: 123, z: 32 }, crack: { x: 133.4, z: 30.4 },
   look: { spear: { x: 90, z: 20.2 }, vault: { x: 88, z: 34.8 }, wave: { x: 59, z: 32 }, loaf: { x: 113, z: 20.2 }, plan: { x: 112, z: 34.6 } },
   grooves: { // where they have walked for three hundred years: lists of [x, z]; the last point joins the first where `loop` is set
     walker: { pts: [[118, 22], [66, 22]], loop: false }, // Long Gallery
