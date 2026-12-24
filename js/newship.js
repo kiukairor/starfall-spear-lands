@@ -19,7 +19,7 @@ function newBody(look) {
 // In the side of the old hull, rusted: the lid of a pot. Who mends a starship with a pot lid? The new one of js/lumen.js sits at the same place.
 function potLid() {
   const g = geo('pot-lid', () => mergeAll([placed(new THREE.CylinderGeometry(0.27, 0.285, 0.03, 26), 0, 0.03, 0), placed(new THREE.SphereGeometry(0.255, 22, 7, 0, TAU, 0, 1.0), 0, 0.005, 0, 0, 0, 0, 1, 0.36, 1), placed(new THREE.TorusGeometry(0.275, 0.014, 6, 28), 0, 0.028, 0, Math.PI / 2), placed(new THREE.SphereGeometry(0.05, 12, 9), 0, 0.135, 0), ...[0.4, 2.5, 4.6].map(a => placed(new THREE.SphereGeometry(0.02, 7, 5), Math.cos(a) * 0.235, 0.05, Math.sin(a) * 0.235))]));
-  const m = new THREE.Mesh(g, scanMaterial('#7d4a30', 'paint', 0.5, { roughness: 0.92, metalness: 0.25 })); m.position.set(0.685, 0.285, -0.36); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.63, 0.77, 0.04).normalize()); m.castShadow = m.receiveShadow = true; return m;
+  const m = new THREE.Mesh(g, scanMaterial('#4d3528', 'stone', 0.45, { roughness: 0.95, metalness: 0.1 })); m.position.set(0.685, 0.285, -0.36); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.63, 0.77, 0.04).normalize()); m.castShadow = m.receiveShadow = true; return m;
 }
 function makeNewShip(look, broken) { // the same shape as makeShipModel gives: a pad, and the ship on it as userData.ship
   const g = new THREE.Group(), ship = new THREE.Group(), L = newBody(look); mesh(cyl(4.6, 4.9, 0.16, 40), mat('#5c5f62', { rough: 0.9, tex: 'stone' }), 0, 0.08, 0, g).receiveShadow = true;
