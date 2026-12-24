@@ -26,7 +26,7 @@ const LOOKS = {
     haze: '#4d6b96', fillSky: '#7f9fd0', fillLand: '#5a7096', nightSky: '#5f86c8', lit: 4.4, skySun: '#5e443e', grace: { aurora: 1, fill: 0.6, exp: 0.86 },
     day: { top: '#060b1c', horizon: '#33507f', sun: '#ffab78', power: 1.7, fill: 0.36 },
     night: { top: '#030717', horizon: '#27406e', sun: '#a8c8ff', power: 1.5, fill: 0.42 },
-    dusk: '#3d5480', sunDir: [-0.66, 0.10, -0.7], fog: [0.0085, 0.14], fogSun: 0.5, exp: 0.86,
+    dusk: '#3d5480', sunDir: [-0.95, 0.10, -0.3], fog: [0.0085, 0.14], fogSun: 0.5, exp: 0.86,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#3f5c94', b: '#0e1c40', ring: '#7f93b4', tilt: [-0.45, 0.86, 0.22] },
     stars: 1.6, band: 0.5, meteors: 0, clouds: 0.46, aurora: 0.8,
     grade: { lift: [-0.006, 0.0, 0.012], gain: [1.0, 1.0, 1.0], sat: 0.76, con: 1.14 }, landmark: 'wreck', shade: [0.55, 0],
@@ -61,10 +61,10 @@ const LOOKS = {
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    real: 1, cloud: ['#141014', '#5c443c'], gap: 0, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 2.4, haze: '#3e2a26',
-    day: { top: '#17131a', horizon: '#4a1c10', sun: '#e2d6ff', power: 1.8, fill: 1.5 },
-    night: { top: '#17131a', horizon: '#4a1c10', sun: '#e2d6ff', power: 1.8, fill: 1.5 }, skySun: '#2a0f08', ambient: '#6e6b7a', below: '#8e5a40',
-    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 0.96, moonlit: true,
+    real: 1, cloud: ['#17131a', '#5e4a44'], gap: 0.35, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 1.7, haze: '#54433d', smog: '#33292a',
+    day: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 },
+    night: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 }, skySun: '#2a0f08', ambient: '#767270', below: '#8e5a40',
+    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.06, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
     grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', shade: [0.2, 0],
@@ -120,7 +120,7 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   put('output_fragment', 'diffuseColor.a = 1.0;', `diffuseColor.a = 1.0;\n ${flat} diffuseColor.a = 1.0 - uWash.w;\n#endif`);
   C.fog_pars_fragment += '\n#if defined( STANDARD ) && defined( USE_FOG )\nuniform vec4 uFigEdge;\n#endif';
   C.lights_physical_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 && vFig > 0.5 ) { vec3 dc = diffuseColor.rgb; float hi = max( dc.r, max( dc.g, dc.b ) ), ch = ( hi - min( dc.r, min( dc.g, dc.b ) ) ) / max( hi, 0.001 ), l = dot( dc, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( dc, vec3( l ) * vec3( 0.94, 0.98, 1.06 ), 0.62 * smoothstep( 0.0, 0.35, ( dc.b - dc.r ) / max( hi, 0.001 ) ) * smoothstep( 0.1, 0.6, ch ) ); } // blue cloth is worn grey-blue cloth here\n#endif\n` + C.lights_physical_fragment;
-  C.lights_fragment_end += '\n#if defined( STANDARD )\n if ( uBars.z <= 0.0 && uBars.w > 0.0 ) { reflectedLight.directSpecular /= 1.0 + uBars.w * max( reflectedLight.directSpecular.r, reflectedLight.directSpecular.b ); reflectedLight.indirectSpecular /= 1.0 + uBars.w * max( reflectedLight.indirectSpecular.r, reflectedLight.indirectSpecular.b ); }\n#endif'; // mood: on Pyra nothing gleams white: soot lies on every metal
+  C.lights_fragment_end += '\n#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 ) { float gk = uBars.z > 0.0 ? 1.5 : max( 1.5, uBars.w ); reflectedLight.directSpecular /= 1.0 + gk * max( reflectedLight.directSpecular.r, reflectedLight.directSpecular.b ); reflectedLight.indirectSpecular /= 1.0 + gk * max( reflectedLight.indirectSpecular.r, reflectedLight.indirectSpecular.b ); }\n#endif'; // mood: against a low sun every metal went white with black specks: a gleam has an end now, on Pyra (soot on everything) sooner
   C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.10 + 0.8 * diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
@@ -395,7 +395,7 @@ function updateLook(dt, px, pz, theme) {
   R.scene.fog.near = 7 + 22 * R.clearAir;
   R.scene.background.copy(R.skyColor);
   if (G.clearNight) { R.scene.fog.near = 60; R.scene.fog.far = 420; }
-  R.scene.fog.color.copy(R.skyColor);
+  R.scene.fog.color.copy(R.skyColor); if (L.smog) R.scene.fog.color.lerp(lookC.set(L.smog), 0.7); // ash in the air is grey, only the horizon burns
   R.sky.position.copy(R.camera.position);
 
   // Key light. After sunset it becomes moonlight from the same side, higher up.
