@@ -45,7 +45,7 @@ const pageSays = moment => PAGE_SAYS[moment][pageFlag()];
 // The end of the night on Haven: she wakes, asks, and before she can go on the book is in your hands.
 // Tobi and Mira are still beside the new ship, where they stood all night; Mira stays there until you leave (js/homecoming.js, goodbyePos).
 function pagePos(n) {
-  const at = { mira: [3.45, 5.62], tobi: [6.9, 4.9] }[n.id]; if (!at || !PAGE.here || PAGE.here !== R.world || !(stepIs('h_lumen') || stepIs('to_pyra2'))) return null;
+  const at = { mira: [3.2, 5.5], tobi: [6.0, 0.9] }[n.id]; if (!at || !PAGE.here || PAGE.here !== R.world || !(stepIs('h_lumen') || stepIs('to_pyra2'))) return null;
   const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6); return { x: s.x + (f * at[0] + c * at[1]) * PX, y: s.y + (c * at[0] - f * at[1]) * PX };
 }
 const pageShip = who => who === 'aria' && PAGE.here && PAGE.here === R.world && stepIs('h_lumen'); // while she speaks that morning one looks at the ship, not at somebody who listens (js/talkcam.js)
@@ -67,7 +67,18 @@ function pageLight() { // the night closes round the book; one small light from 
   R.sun.intensity *= 1 - 0.95 * q; R.hemi.intensity *= 1 - 0.72 * q; if (R.rim) R.rim.intensity *= 1 - 0.9 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.6 * q); if (u) { u.top.value.multiplyScalar(1 - 0.5 * q); u.horizon.value.multiplyScalar(1 - 0.5 * q); }
   R.lantern.position.lerp(C.lamp, q); R.lantern.position.y -= hillAt(p.x / PX, p.y / PX) * q; R.lantern.intensity = mix(R.lantern.intensity, 1.9 + 0.06 * Math.sin(C.t * 7.3) + 0.05 * Math.sin(C.t * 11.9), q);
 }
+// While she speaks from the ship: you from behind, your ship and her light in front of you.
+const shipSpot = () => { const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6), p = G.player; return Math.hypot(p.x / PX - s.x / PX - f * 5.4 - c * 3.4, p.y / PX - s.y / PX - c * 5.4 + f * 3.4) < 1.2; };
+function shipCam(pos, look) {
+  const p = G.player, s = shipPos(), px = p.x / PX, pz = p.y / PX, a = Math.atan2(s.y / PX - pz, s.x / PX - px), dx = Math.cos(a), dz = Math.sin(a), y = terrainY(px, pz), k = Math.sin(G.time * 0.13) * 0.05; // to the right of dx, dz lies -dz, dx
+  pos.set(px - dx * 1.32 + dz * (0.98 + k), y + 1.72, pz - dz * 1.32 - dx * (0.98 + k)); look.set(pos.x + dx * 7.5 - dz * 2.5, y + 1.55, pos.z + dz * 7.5 + dx * 2.5); return 44;
+}
+function viewShipCam() {
+  const d = G.dialogue, l = d && !G.cine && d.lines[d.i], on = l && l[0] === 'aria' && pageShip('aria') && shipSpot();
+  if (on && !CV.cam) { CV.cam = shipCam; document.body.classList.add('look-out'); } else if (!on && CV.cam === shipCam) { CV.cam = null; R.cam.ready = false; document.body.classList.remove('look-out'); }
+}
 function viewPage() { // her light on its way to the ship and back, also while somebody speaks
+  viewShipCam();
   if (!FHANDS.ask && (stepIs('h_lumen') || pageOwed())) askHands();
   pageLight();
   const A = PAGE.away; if (!A) return; if (A.world !== R.world || !R.aria || (A.back && A.k <= 0)) { PAGE.away = null; R.ariaAt = null; return; }

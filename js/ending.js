@@ -371,6 +371,10 @@ function nodHead(k) { // the hero looks up; called after the body has taken its 
   const left = TK.a.set(1, 0, 0).applyQuaternion(R.hero.quaternion), pq = b.parent.getWorldQuaternion(new THREE.Quaternion()), d = new THREE.Quaternion().setFromAxisAngle(left, -k); b.quaternion.premultiply(pq.clone().invert().multiply(d).multiply(pq));
 }
 function firstMorningSpot() { const o = outpostOf('haven'); return { x: o.cx + 40, y: o.cy + 190, cx: o.cx / PX, cz: o.cy / PX }; }
+// Every other time the cloud in front of the glass is a storm; this once it is white (js/takeoff.js).
+function dayWhite(k, secs) { cloudWhite(k, secs); $('cloud').style.background = 'radial-gradient(ellipse 95% 80% at 50% 45%, #ffffff 0%, #fbfaf7 55%, #f0eee9 100%)'; }
+// The dragon's bed lies just where these cameras stand: that morning it is up in the air behind them, and comes down when the film is over.
+function kilnUp(sx, sz, view) { if (dragonHere() && kilnAge() === 3) dragonRests({ x: sx + Math.cos(view) * 45, z: sz + Math.sin(view) * 45, y: 26 }); }
 function landingFilm(done) {
   const p = G.player, prog = G.prog, H = firstMorningSpot(), { cx, cz } = H, hx = H.x / PX, hz = H.y / PX, hold = prog.equipped, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }; let glass = null;
   const from = new THREE.Vector3(cx - 26, 95, cz - 128), to = new THREE.Vector3(cx + 3, 0, cz - 34);
@@ -383,18 +387,18 @@ function landingFilm(done) {
     at: (t, pos, look) => { pos.lerpVectors(from, to, 0.34 + 0.34 * t); const k = easeIO(clamp(t / 0.5, 0, 1)); look.set(mix(cx + 3, hx, k), mix(-2, 1.35, k), mix(cz - 8, hz, k)); },
     end: () => { G.clearNight = 0; if (glass) { R.scene.remove(glass); glass.geometry.dispose(); glass.material.dispose(); glass = null; } R.heroNod = 0; } };
   star.start = (s => () => { s(); R.heroNod = 0.5; })(star.start);
-  star.tick = (t, dt) => { G.clock = 224; tick2(t, dt); if (t > 0.74) cloudWhite(easeIO(clamp((t - 0.74) / 0.16, 0, 1))); };
-  star.end = (e => () => { e(); R.heroNod = 0; cloudWhite(1); })(star.end);
-  const morning = () => at('day', () => { G.clock = 3; G.wasNight = false; G.firstMorning = false; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; });
+  star.tick = (t, dt) => { G.clock = 224; tick2(t, dt); if (t > 0.74) dayWhite(easeIO(clamp((t - 0.74) / 0.16, 0, 1))); };
+  star.end = (e => () => { e(); R.heroNod = 0; dayWhite(1); })(star.end);
+  const morning = () => at('day', () => { G.clock = 3; G.wasNight = false; G.firstMorning = false; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; R.mornView = clearView(s.x / PX, s.y / PX); kilnUp(s.x / PX, s.y / PX, R.mornView.view); });
   const S = () => { const s = shipPos(); return [s.x / PX, s.y / PX]; };
   playCine([
     first, star,
     // White. Then five words, and the note that was missing for the whole game is still missing.
-    { dur: 2.4, fov: 40, start: () => { morning(); cloudWhite(1); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); } },
-    { dur: 7.4, fov: 40, cap: 'It was coming home.', start: () => { document.body.classList.add('on-white'); scoreAt('finale', FINALE.last); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { document.body.classList.remove('on-white'); cloudWhite(0, 3.4); } },
+    { dur: 2.4, fov: 40, start: () => { morning(); dayWhite(1); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); } },
+    { dur: 7.4, fov: 40, cap: 'It was coming home.', start: () => { document.body.classList.add('on-white'); scoreAt('finale', FINALE.last); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { document.body.classList.remove('on-white'); dayWhite(0, 3.4); } },
     // Day. She stands where she has always stood.
     { dur: 9.5, fov: 46, start: () => { morning(); scoreAt('finale', FINALE.all); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.35 + k * 0.5, r = Math.min(far, 13) - 1 + k * 3.5, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * k * 6.5, sz + Math.sin(a) * r); look.set(sx, y + 1.9 + k * 1.2, sz); } },
-  ], () => { morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; document.body.classList.remove('on-white'); cloudWhite(0, 0.6); R.cam.ready = false; R.cam.yaw = p.angle; prog.flown = [...new Set([...(prog.flown || []), 'haven'])]; G.currentZone = zoneAt(p.x, p.y); banner('The morning after', 'Haven, 3127'); scoreCue('finale', { soft: true }); done(); }, { rare: true });
+  ], () => { morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; document.body.classList.remove('on-white'); dayWhite(0, 0.6); R.cam.ready = false; R.cam.yaw = p.angle; prog.flown = [...new Set([...(prog.flown || []), 'haven'])]; G.currentZone = zoneAt(p.x, p.y); banner('The morning after', 'Haven, 3127'); scoreCue('finale', { soft: true }); done(); }, { rare: true });
 }
 // That morning they stand beside the ship, and there is soup.
 const morningNow = () => G.prog && G.prog.story && G.planet && G.planet.id === 'haven' && !G.title && (G.prog.story.step === STEP.morning || G.prog.story.step === STEP.circle || R.mornWorld && R.mornWorld === R.world);
@@ -418,7 +422,7 @@ function pictureBack() { nightfall(0); cloudWhite(0); document.body.classList.re
 function circleCloses(done) { // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let gone = false;
   const rain = k => { SLITRAIN.film = k; }, seen = t => { if (R.picture) R.picture.at(t); };
-  scoreAt('open', 0); G.hush = true;
+  scoreAt('open', 0); G.hush = true; kilnUp(sx, sz, view);
   playCine([
     { dur: 8.5, fov: 44, tick: t => { if (t > 0.9 && !gone) { gone = true; nightfall(1, 0.75); } }, at: (t, pos, look) => { const k = easeIO(t), a = view + 0.3 - k * 0.35; pos.set(sx + Math.cos(a) * (r0 + k * 5), y + 1.5 + k * k * 8, sz + Math.sin(a) * (r0 + k * 5)); look.set(sx, y + 1.9 + k * 1.5, sz); } },
     { dur: 5.2, fov: 30, start: () => { rainPicture(); nightfall(1); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => { rain(Math.min(1, t * 2.5) * 0.7); seen(t * 5.2 / long); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
