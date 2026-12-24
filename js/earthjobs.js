@@ -26,7 +26,7 @@ class BellRules {
   }
   strike() { const o = Math.abs(this.off()); this.rest = 1.6; this.sway = Math.min(1, this.sway + 0.2); if (o <= this.window() && this.power > 0.55) { this.clean++; this.row = 0; this.ev.push('sing'); if (this.clean >= BELL_ALL) this.over = true; } else { this.poor++; this.row++; this.ev.push('clank'); } }
 }
-const BELL_AT = () => { const q = earthPlaces().bell; return EARTH.bellAt || { x: q.x - 2.6, z: q.z + 2.2, a: 0 }; }; // Streets may move it: EARTH.bellAt = { x, z, a }; the beam hangs on the side of a
+const BELL_AT = () => { const q = earthPlaces().bell; return EARTH.bellAt || { x: q.x - 2.6, z: q.z + 2.2, a: 0 }; }; // Streets may move it with EARTH.bellAt (x, z, a). The beam hangs on the side of a
 // A great bell: few partials that are not in tune with each other, the lowest beats slowly and lasts longest.
 function greatBell(f, k = 1, pan = 0, when = 0, long = 11) { if (!AUDIO.ctx || !NATURE.out) return; for (const [r, v, d] of [[1, 0.5, 1], [1.006, 0.4, 0.95], [2.02, 0.34, 0.6], [2.76, 0.2, 0.42], [3.98, 0.12, 0.25], [5.4, 0.08, 0.14]]) voice('sine', f * r, f * r * 0.997, long * d, v * k, when, pan, 0.006); hiss(0.12, 0.14 * k, 'bandpass', 420, 200, when, pan, 1); }
 function bellClank() { if (!AUDIO.ctx || !NATURE.out) return; voice('triangle', 310, 296, 0.5, 0.24, 0, 0, 0.002); voice('square', 947, 930, 0.16, 0.05, 0, 0, 0.002); hiss(0.1, 0.25, 'bandpass', 1500, 700, 0, 0, 1.4); }
