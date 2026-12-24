@@ -47,7 +47,15 @@ function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mo
 
 // ---------- The people with a name ----------
 // at: metres; a: where they look (0 = south). when(): are they there? pose(model, npc, dt): instead of standing about.
-const FOLK_AT = (id, dx, dz, a) => () => { const q = earthPlaces()[id]; return { x: q.x + dx, z: q.z + dz, a }; };
+const FOLK_AT = (id, dx, dz, a) => () => { const q = earthPlaces()[id]; return id === 'bench' ? { x: q.x + dx, z: q.z + dz, a } : openSpot(id, q.x + dx, q.z + dz, a); }; // the bench has its view by plan
+// Nobody waits with their face to a wall: the nearest place within five metres with ground under the feet and open air in front, turned as little as possible.
+const SPOT = {};
+function openSpot(id, x, z, a) {
+  if (!G.running || !G.planet || G.planet.id !== 'earth') return SPOT[id] || { x, z, a }; const c = SPOT[id], w = R.world ? R.world.uuid : 1; if (c && c.w === w) return c;
+  const free = (u, v, d) => landD(u, v) < d && camHit(u, hillAt(u, v) + 1.5, v) !== 2, clear = (u, v, t) => { let n = 0; for (const s of [-0.6, 0, 0.6]) for (let d = 0.7; d < 2.8; d += 0.5) n += free(u + Math.sin(t + s) * d, v + Math.cos(t + s) * d, -0.45) ? 0 : 1; return n; };
+  let best = null; for (let r = 0; r <= 5; r += 0.5) for (let i = 0, n = Math.max(1, Math.round(r * 8)); i < n; i++) { const u = x + Math.cos(i / n * TAU) * r, v = z + Math.sin(i / n * TAU) * r; if (!free(u, v, -0.6)) continue; for (let k = -9; k <= 9; k++) { const cost = r + Math.abs(k) * 0.12 + clear(u, v, a + k * 0.35) * 1.5; if (!best || cost < best.cost) best = { x: u, z: v, a: a + k * 0.35, cost, w }; } }
+  return SPOT[id] = best || { x, z, a, w };
+}
 const jobFree = id => () => !(jobs[id] && jobs[id].free && earthJob === id && jobs[id].free());
 const EARTH_FOLK = {
   colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 558.2, z: 382.6, a: 0.25 } : { x: 558.2, z: 382.6, a: 0.7 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
