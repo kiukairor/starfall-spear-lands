@@ -2,6 +2,7 @@
 // can you see it from there? What is too small for its distance or behind the lens is not drawn, and only what stands near throws a shadow.
 // It uses the layers of a mesh and its castShadow, never .visible: that word belongs to the story.
 //   stageNight()     from viewNocturne (js/case.js)      mesh.userData.where = [x, y, z, r]   a place for something that moves by itself (many at once)
+//   mesh.userData.shaded             a rough copy throws its shadow for it (shadeStandIns): its castShadow is left alone
 //   mesh.userData.inside = metres   behind walls: from further away it is not drawn, however large it is
 const NSTAGE = { world: null, list: [], due: 0, on: 0, f: new THREE.Frustum(), m: new THREE.Matrix4(), v: new THREE.Vector3(), s: new THREE.Sphere(), b: new THREE.Box3() }, STAGE_OF = new WeakMap();
 function stageMeasure(q) {
@@ -22,6 +23,6 @@ function stageNight() {
     let r = s.r; if (s.fixed) v.set(s.fixed[0], s.fixed[1], s.fixed[2]); else { const e = q.matrixWorld.elements; v.copy(s.c).applyMatrix4(q.matrixWorld); r *= Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])); }
     const d = Math.hypot(v.x - C.x, v.z - C.z) - r, deep = s.inside && d > s.inside, near = s.cast && !deep && d < (11 + 12 * r) * sh * (s.near ? 1.07 : 1); let on = d < (10 + K * r) * (s.on ? 1.06 : 1) && !deep && !(q.isInstancedMesh && q.count === 0) && !(s.k && !s.k.some(k => k > 0.004)); s.on = on; s.near = near;
     if (on && !near && s.mask !== 4) { S.center.copy(v); S.center.y += hillAt(v.x, v.z); S.radius = r * 1.15 + 0.6; if (d > 0 && !NSTAGE.f.intersectsSphere(S)) on = false; }
-    q.layers.mask = s.mask === 4 ? (near ? 4 : 0) : on || near ? s.mask : 0; if (s.cast) q.castShadow = near; if (q.layers.mask) n++;
+    q.layers.mask = s.mask === 4 ? (near ? 4 : 0) : on || near ? s.mask : 0; if (s.cast) { if (q.userData.shaded) s.cast = s.near = false; else q.castShadow = near; } if (q.layers.mask) n++;
   } NSTAGE.on = n;
 }
