@@ -270,7 +270,7 @@ function kartCamera(dt) {
   const v = sail ? 0.45 + 0.4 * clamp((k.along + 9) / 18, 0, 1) : clamp(Math.abs(k.speed) / (V.top * PX), 0, 1), ask = sail && G.kartView, want = sail ? k.course * 0.4 : k.speed > 60 ? k.course + angleOff(k.course, k.heading) * 0.2 : k.heading, st = k.st * v;
   C.yaw = lerpAngle(C.yaw, want, 1 - Math.exp(-dt * (sail ? 4 : 3.4 + 5.4 * v))); C.side += (st - C.side) * Math.min(1, dt * 4); C.zoom += (k.boostK - C.zoom) * Math.min(1, dt * (k.boostK > C.zoom ? 14 : 4)); C.roll += (-(st * 0.02 + k.slide * 0.022) - C.roll) * Math.min(1, dt * 5); C.back += ((ask && ask.back ? ask.back / KART_CAMERA.dist - 1 : 0) - C.back) * Math.min(1, dt * 1.6);
   C.gy += (hillAt(x, z) - C.gy) * Math.min(1, dt * 11); C.in = Math.min(1, C.in + dt / 0.7); c.yaw = C.yaw;
-  const dist = KART_CAMERA.dist * c.zoom * (1 + 0.1 * v + 0.12 * C.zoom + C.back), pitch = KART_CAMERA.pitch - 0.13 * v + C.back * 0.22, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), rx = -fz, rz = fx, air = k.air || 0, dip = k.landT > 0 ? -0.15 * Math.min(1, k.landK) * Math.sin((1 - k.landT / 0.25) * Math.PI) : 0;
+  const dist = KART_CAMERA.dist * c.zoom * (1 + 0.1 * v + 0.12 * C.zoom + C.back), pitch = KART_CAMERA.pitch - 0.13 * v - (sail ? 0.055 : 0) + C.back * 0.22, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), rx = -fz, rz = fx, air = k.air || 0, dip = k.landT > 0 ? -0.15 * Math.min(1, k.landK) * Math.sin((1 - k.landT / 0.25) * Math.PI) : 0;
   const look = KL.set(x + fx * 2.6 * v + rx * C.side * 1.5, 1.15 + C.gy + air * 0.75 + dip * 0.6, z + fz * 2.6 * v + rz * C.side * 1.5);
   C.lean.x += ((ask && ask.towards ? clamp((ask.towards.x / PX - x) / 3, -4, 4) : 0) - C.lean.x) * Math.min(1, dt * 2); C.lean.z += ((ask && ask.towards ? clamp((ask.towards.y / PX - z) / 3, -4, 4) : 0) - C.lean.z) * Math.min(1, dt * 2); look.x += C.lean.x; look.z += C.lean.z;
   // Not through rock or a roof: slide closer, quickly in and slowly out.
@@ -279,7 +279,7 @@ function kartCamera(dt) {
   const pos = KV.set(look.x - fx * flat * C.q - rx * C.side * 1.2, look.y + height * C.q - air * 0.3 + dip, look.z - fz * flat * C.q - rz * C.side * 1.2); pos.y = Math.max(pos.y, terrainY(pos.x, pos.z) + 0.6);
   if (sail && typeof CV !== 'undefined' && onRoad() && pos.x > CV.x0 - 3 && pos.x < CV.x1 + 4 && Math.abs(pos.z - CV.mid) < 5.6) pos.z = CV.mid + (Math.sign(z - CV.mid) || 1) * 5.6; // the camera does not climb aboard either
   if (C.in < 1) { const e = easeIO(C.in); pos.lerpVectors(C.pos, pos, e); look.lerpVectors(C.look, look, e); }
-  c.pos.copy(pos); c.look.copy(look); c.ready = true; const u = sail ? v * 0.9 : Math.abs(k.speed) / (V.top * PX);
+  c.pos.copy(pos); c.look.copy(look); c.ready = true; const u = sail ? 0.55 + v * 0.6 : Math.abs(k.speed) / (V.top * PX);
   aimCamera(c, dt, CAMERA_FOV + 16 * Math.min(1, u) + (k.boostT > 0 ? 9 : 0) - (G.focusT > 0 ? 5 : 0), k.boostT > 0 ? 9 : 5, C.roll);
 }
 
@@ -295,12 +295,13 @@ const RIDE_KEYS = [
   ['slide', () => K('shift'), RIDE_ICONS.slide, () => !!G.kart.slide],
   ['throw', () => K(' '), RIDE_ICONS.throw, () => held(' ')],
 ];
+const RIDE_GONE = {}; // until when a key that was used is still shown on its way out
 function rideKeys() {
-  document.body.classList.toggle('driving', !!G.kart);
-  let el = document.getElementById('ride-keys'); const k = G.kart, done = G.prog && (G.prog.rideKeys || (G.prog.rideKeys = {})), list = k && !G.cine && !G.dialogue && !G.flight ? RIDE_KEYS.filter(q => q[0] !== 'throw' || VEHICLES[k.kind].stones) : [], on = list.some(q => !done[q[0]]) && k.inT < 40;
+  document.body.classList.toggle('driving', !!G.kart); document.body.classList.toggle('road-busy', !!G.kart && G.kart.kind === 'sail' || typeof roadBusy === 'function' && roadBusy());
+  let el = document.getElementById('ride-keys'); const k = G.kart, done = G.prog && (G.prog.rideKeys || (G.prog.rideKeys = {})); let list = k && !G.cine && !G.dialogue && !G.flight ? RIDE_KEYS.filter(q => q[0] !== 'throw' || VEHICLES[k.kind].stones) : []; const on = list.some(q => !done[q[0]]) && k.inT < 40;
   if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'ride-keys'; $('hud').appendChild(el); }
   if (!on) { if (el.dataset.k !== '') { el.dataset.k = ''; el.classList.remove('on'); } return; }
-  for (const q of list) if (!done[q[0]] && q[3]()) { done[q[0]] = 1; sfx('tick', 0.6); }
-  const key = list.map(q => q[0] + (done[q[0]] || 0)).join(); if (el.dataset.k === key) return; el.dataset.k = key; el.classList.add('on');
+  for (const q of list) if (!done[q[0]] && q[3]()) { done[q[0]] = 1; RIDE_GONE[q[0]] = performance.now() + 1300; sfx('tick', 0.6); }
+  list = list.filter(q => !done[q[0]] || RIDE_GONE[q[0]] > performance.now()); const key = list.map(q => q[0] + (done[q[0]] || 0)).join(); if (el.dataset.k === key) return; el.dataset.k = key; el.classList.add('on');
   el.innerHTML = list.map(q => `<div class="${done[q[0]] ? 'used' : ''}"><svg viewBox="0 0 24 24">${q[2]}</svg><b>${q[1]()}</b></div>`).join('');
 }

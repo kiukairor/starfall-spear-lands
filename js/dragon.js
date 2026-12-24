@@ -116,7 +116,7 @@ function viewFireLine(dt) { const L = DG.line; if (!L) return; const u = L.m.mat
 // ---------- What it does ----------
 
 const DG_ARENA = { x: 108, z: 27 };
-function dragonTo(mode, o) { Object.assign(DG, { mode, t: 0, pace: 1, look: undefined, k: kilnSize(), pitch: 0, roll: 0 }, o); }
+function dragonTo(mode, o) { Object.assign(DG, { mode, t: 0, pace: 1, look: undefined, road: 0, k: kilnSize(), pitch: 0, roll: 0 }, o); }
 // Where the grown one is when nothing else is asked of it: around the Gate while Voss is there, asleep in your outpost, else over your head.
 const nearArena = () => G.planet.id === 'pyra' && Math.hypot(G.player.x / PX - DG_ARENA.x, G.player.y / PX - DG_ARENA.z) < 46;
 const kilnSleeps = () => (G.planet.id === 'pyra' || G.planet.id === 'haven') && !!zoneAt(G.player.x, G.player.y).outpost && !(G.combatT > 0);
@@ -263,6 +263,7 @@ function helpWithVoss(dt) { // three lines come by themselves: at three quarters
 }
 // It comes down for one line of fire. e: on whom (the middle of a crowd, if there is one). asked: you whistled.
 function startPass(e, asked) {
+  if (onRoad() && !isBoss(e)) { roadFire(e); return; } // js/roadpals.js
   if (stepIs('p_ride')) { standFire(e); return; } // he waits to be climbed on: he stays on the ground
   const p = G.player, near = G.enemies.filter(q => !q.dead && q.spawnT <= 0 && !friendlyBeast(q) && dist(q.x, q.y, e.x, e.y) < 7 * PX), boss = isBoss(e), n = DG.said = DG.said || 0, look = Math.atan2(e.y - p.y, e.x - p.x);
   let M = { x: e.x / PX, z: e.y / PX }, a = look + (n % 2 ? 1 : -1) * 1.35; // across the field, never along the line to you
@@ -278,8 +279,8 @@ function flyPass(dt) {
   DG.k += (KILN_PASS - DG.k) * Math.min(1, dt * 2); DG.x = x; DG.z = z; DG.y = h; DG.a = Math.atan2(DG.dx, DG.dz); DG.pitch = clamp((y0 - h) / Math.max(dt, 0.004) * 0.018, -0.5, 0.5); DG.roll = Math.sin(u * 7) * 0.12;
   if (!DG.lit && DG.e && !DG.e.dead) { const q = Math.min(1, dt * 3); DG.M.x += (DG.e.x / PX - DG.M.x) * q; DG.M.z += (DG.e.y / PX - DG.M.z) * q; } const breath = s > -24 && s < 12; dragonClip(breath ? 'flyact' : 'fly', false, 0.2); DG.pace = 1.1;
   if (breath) { shakeCamera(5); if (!DG.lit) { DG.lit = true; const e = DG.boss || DG.e; if (e && isBoss(e) && !e.dead && !e.cast && !(e.chargeT > 0)) { e.windT = 0; e.recT = Math.max(e.recT || 0, challenge() === CHALLENGE.breaker ? 0.9 : 2.2); G.telegraphs = G.telegraphs.filter(t => t.owner !== e); } // he looks up as well
-    fireLine(DG.M.x, DG.M.z, DG.dx, DG.dz, PASS_LEN); G.kilnT = 8.5; dragonRoar(0.7); sfx('boom', 0.5); lesson('kiln', 'Your weapon burns for a while: hit something', 5); } }
-  if (DG.line && DG.line.t < 3) { const f = clamp((s + 24 - 4) / 27, 0, 1); if (f > DG.line.front) { DG.line.front = f; const X = DG.M.x + DG.dx * (f - 0.5) * PASS_LEN, Z = DG.M.z + DG.dz * (f - 0.5) * PASS_LEN; if (Math.random() < 0.6) scorch(X * PX, Z * PX, 46); flashLight(X * PX, Z * PX, '#ff8a2a', 6); } }
+    const long = DG.road ? DG.len : PASS_LEN; fireLine(DG.M.x, DG.M.z, DG.dx, DG.dz, long); if (DG.road) { DG.line.road = 1; roadScare(DG.road); } G.kilnT = 8.5; dragonRoar(0.7); sfx('boom', 0.5); lesson('kiln', 'Your weapon burns for a while: hit something', 5); } }
+  if (DG.line && DG.line.t < 3) { const f = clamp((s + 24 - 4) / 27, 0, 1); if (f > DG.line.front) { DG.line.front = f; const X = DG.line.x + DG.dx * (f - 0.5) * DG.line.len, Z = DG.line.z + DG.dz * (f - 0.5) * DG.line.len; if (Math.random() < 0.6) scorch(X * PX, Z * PX, 46); flashLight(X * PX, Z * PX, '#ff8a2a', 6); } }
   if (u >= 1) dragonUp();
 }
 function lineBurns(L) { // everybody in it but you

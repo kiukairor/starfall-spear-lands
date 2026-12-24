@@ -34,7 +34,7 @@ function raceTrack(T, back) { // back: the same pieces the other way round
 const newFrame = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), k: 0, w: 8 }), PF = newFrame(), PQ = newFrame(), PG = newFrame();
 function roadAt(K, s, out = PF) { // the frame at a distance s along the road
   const P = K.P, q = clamp(s / RACE.step, 0, P.length - 1.001), i = Math.floor(q), f = q - i, a = P[i], b = P[i + 1];
-  for (const c of ['p', 't', 'r', 'u']) out[c].lerpVectors(a[c], b[c], f); if (s < 0) out.p.addScaledVector(a.t, s); if (s > K.len) out.p.addScaledVector(b.t, s - K.len);
+  for (const c of ['p', 't', 'r', 'u']) out[c].lerpVectors(a[c], b[c], f); if (s < 0) out.p.addScaledVector(a.t, s); if (s > K.len) out.p.addScaledVector(b.t, s - K.len); if (K.heave) out.p.y += K.heave(out.p.z);
   out.k = a.k; out.w = a.w + (b.w - a.w) * f; out.gap = a.gap; out.rail = a.rail; out.dark = a.dark; out.gl = a.gl; return out;
 }
 const PM = new THREE.Matrix4(), PB = new THREE.Matrix4(), PV = new THREE.Vector3(), PC = new THREE.Vector3(), PLK = new THREE.Vector3();

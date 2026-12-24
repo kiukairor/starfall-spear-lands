@@ -674,3 +674,10 @@ body.driving #hotbar, body.driving #hud-weapon, body.driving #hud-gadget { visib
 #fold { position: fixed; inset: 0; z-index: 40; pointer-events: none; perspective: 1400px; } #fold i { position: absolute; top: -2%; height: 104%; width: 10.2%; background: linear-gradient(90deg, #14224a, #2f4c8e 60%, #1d3164); transform: rotateY(90deg); transform-origin: 0 50%; animation: fold 2.4s cubic-bezier(0.5, 0, 0.3, 1) calc(var(--i) * 0.05s) both; } #fold i:nth-child(odd) { background: linear-gradient(90deg, #38589e, #1a2c5c 70%, #101c40); transform-origin: 100% 50%; }
 @keyframes fold { 0% { transform: rotateY(90deg); } 34%, 50% { transform: rotateY(0deg); } 88%, 100% { transform: rotateY(-90deg); } }
 #prism-hud.r-flat .pr-place, #prism-hud.r-flat .pr-bar, #prism-hud.r-flat .pr-item { display: none; } #prism-hud .pr-hearts { position: absolute; left: 74px; top: 22px; display: flex; gap: 9px; } #prism-hud .pr-hearts span { width: 44px; height: 42px; opacity: 0.35; filter: drop-shadow(0 4px 3px #0007); transition: opacity 0.3s, transform 0.3s; transform: scale(0.8) rotate(-8deg); } #prism-hud .pr-hearts .on { opacity: 1; transform: rotate(-4deg); } #prism-hud .pr-hearts svg { width: 100%; height: 100%; fill: #d8402c; stroke: #f6f0e0; stroke-width: 3; }
+
+/* On wheels, in a raid and against Raxa: health, one short line, the keys. Everything else waits. */
+body.road-busy :is(#hud-zone, #hud-clock, #hud-camera, .hud-stats, #hud-where, #hud-journal, #hud-side, #hud-chapter, #hud-income, #hud-gadget, #hud-thieves) { opacity: 0; transition: opacity 0.4s; }
+body.road-busy #hud-quest { background: none; padding-top: 2px; } body.road-busy #hud-objective { font-size: 19px; text-shadow: 0 1px 5px #000c; }
+body.road-busy.driving :is(#hud-friends, #hud-status) { transform: none; }
+#ride-keys div.used { animation: keygone 0.7s 0.5s forwards; }
+@keyframes keygone { to { opacity: 0; min-width: 0; width: 0; padding-left: 0; padding-right: 0; margin-left: -14px; } }

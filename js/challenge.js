@@ -153,7 +153,7 @@ function getUp(fell) {
     // Groups go back to what they were doing, still hurt; anyone who followed you home gives up.
     G.enemies = G.enemies.filter(e => !e.dead && e.pack && e.pack.id !== 'party' && e.hx !== undefined);
     for (const e of G.enemies) Object.assign(e, { x: e.hx, y: e.hy, aware: false, alert: 0, called: false, crumb: null, windT: 0, strikeT: 0, recT: 0, aimed: false, stunT: 0 });
-    G.player = makePlayer();
+    G.player = makePlayer(); if (onRoad()) { G.kart = null; CV.fly = null; LR.drop = 0; if (typeof humStopAll === 'function') humStopAll('drive-'); if (!convoyStands()) G.player.deck = 1; }
     if (spot) { G.player.x = spot.x; G.player.y = spot.y; }
     R.eclipse = null; R.storm = 0; R.renderer.toneMappingExposure = lookOf(G.planet).exp || 0.92;
   }

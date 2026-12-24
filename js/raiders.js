@@ -101,7 +101,7 @@ const roadZone = () => ZONE_BY_ID.dune_sea;
 // ---------- Shapes ----------
 
 // The one place to swap a cart for a modelled one: a Group that looks along +z, its bed 1.05 m up at z -0.9.
-function makeCart(rider = true) {
+function makeCart() {
   const parts = geo('rust-cart', () => {
     const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#7d4527', 'paint', 1.1, { metalness: 0.35, roughness: 0.75 }), rust2 = scanMaterial('#5a3322', 'paint', 1.1, { metalness: 0.35, roughness: 0.8 }), p = cvPut(g), K = M.black;
     p(new THREE.BoxGeometry(1.5, 0.28, 3.9), K, 0, 0.72, 0); p(new THREE.BoxGeometry(1.9, 0.1, 1.9), rust2, 0, 0.98, -0.95);
@@ -111,23 +111,26 @@ function makeCart(rider = true) {
     // A jaw of scrap in front.
     for (let i = 0; i < 6; i++) { const x = -0.95 + i * 0.38; p(new THREE.ConeGeometry(0.1, 0.62, 5), i % 2 ? M.iron : rust, x, 0.62, 2.45 + 0.14 * Math.cos(x * 1.5), 1.9); } p(new THREE.BoxGeometry(2.2, 0.36, 0.12), rust2, 0, 0.72, 2.18, -0.25);
     for (const s of [-1, 1]) p(new THREE.SphereGeometry(0.13, 10, 8), M.lamp, s * 0.62, 1.12, 2.1);
-    if (rider) { // the driver: hood, goggles, elbows out
-      p(new THREE.CylinderGeometry(0.2, 0.3, 0.62, 10), M.ochre, 0, 1.45, 0.1, 0.18); p(new THREE.SphereGeometry(0.2, 12, 10), M.dark, 0, 1.93, 0.16); p(new THREE.SphereGeometry(0.225, 12, 10, 0, TAU, 0, 1.9), M.ochre, 0, 1.96, 0.13, -0.35); p(new THREE.BoxGeometry(0.3, 0.09, 0.08), M.black, 0, 1.94, 0.34); for (const s of [-1, 1]) { p(new THREE.SphereGeometry(0.055, 8, 6), M.lamp, s * 0.08, 1.94, 0.38); p(cvLine([s * 0.24, 1.66, 0.12], [s * 0.42, 1.42, 0.42], 0.06, 6), M.ochre); p(cvLine([s * 0.42, 1.42, 0.42], [s * 0.16, 1.4, 0.7], 0.05, 6), M.dark); }
-      p(new THREE.TorusGeometry(0.2, 0.025, 6, 18), M.iron, 0, 1.38, 0.74, -0.7);
-    }
+    p(new THREE.BoxGeometry(0.7, 0.12, 0.5), M.dark, 0, 1.06, -0.02); p(new THREE.BoxGeometry(0.7, 0.5, 0.1), M.dark, 0, 1.32, -0.28, -0.15); p(new THREE.TorusGeometry(0.2, 0.025, 6, 18), M.iron, 0, 1.5, 0.52, -0.7);
     p(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), M.dark, -0.9, 1.9, -1.8); p(new THREE.PlaneGeometry(0.02, 0.55), M.red, -0.9, 2.4, -2.05, 0, Math.PI / 2); p(new THREE.BoxGeometry(0.02, 0.42, 0.62), M.black, -0.9, 2.42, -2.12);
     packTown(g); return g.children;
   });
   const wheel = geo('rust-wheel', () => { const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 22), M.black, 0, 0, 0, 0, 0, Math.PI / 2); p(new THREE.CylinderGeometry(0.34, 0.34, 0.38, 14), M.iron, 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p(new THREE.BoxGeometry(0.36, 0.08, 0.14), M.iron, 0, Math.cos(a) * 0.63, Math.sin(a) * 0.63, a); } packTown(g); return g.children; });
   const v = new THREE.Group(), body = new THREE.Group(); const copy = (list, to) => { for (const o of list) { const m = new THREE.Mesh(o.geometry, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.layers.mask = o.layers.mask; to.add(m); } }; copy(parts, body); v.add(body);
   const wheels = [[-1.05, 1.3], [1.05, 1.3], [-1.1, -1.2], [1.1, -1.2]].map(([x, z]) => { const w = new THREE.Group(); copy(wheel.filter(o => o.layers.mask & 1), w); w.position.set(x, 0.6, z); v.add(w); return w; });
-  Object.assign(v.userData, { kind: 'cart', height: 2.7, body, wheels }); return v;
+  const driver = cvActor('sand_raider'); driver.position.set(0, CART_SEAT, -0.05); body.add(driver); windTrail('cart', CART_TRAIL, v); Object.assign(v.userData, { kind: 'cart', height: 2.7, body, wheels, driver }); return v;
 }
 { const f = makeEnemyModel; makeEnemyModel = function (type) { return type.model.kind === 'cart' ? makeCart() : f(type); }; }
+const CART_SEAT = 0.62;
+// At the wheel, and never quiet about it: a fist for you, a wave for his friends, both arms when he is hit.
+function cartDriver(d, e) {
+  const t = G.time + e.seed * 7, c = e.cart, near = Math.hypot(e.x - G.player.x, e.y - G.player.y) < 26 * PX, w = t % 3.4, wave = c.reel > 0 || e.hurtT > 0 || near && w < 1.5; animateHuman(d, { speed: 0, clip: 'Driving_Loop', upper: wave ? (Math.floor(t / 3.4) % 2 && !(c.reel > 0) ? 'Spell_Simple_Shoot' : 'Sword_Attack') : undefined, upperT: wave ? 0.12 + 0.34 * Math.abs(Math.sin(w * 6.5)) : -1 }, G.time);
+  d.rotation.y = wave ? clamp(Math.sign(G.player.y - e.y) * -0.7, -0.7, 0.7) : 0; d.rotation.z = c.reel > 0 ? 0.3 * Math.sin(G.time * 22) : 0;
+}
 function viewCart(e, v) {
   const c = e.cart, u = v.userData, t = G.time, shake = 0.03 + (c.state === 'reel' ? 0.05 : 0); v.rotation.y = Math.PI / 2 - clamp(Math.atan2(c.vz, 13), -0.6, 0.6); v.scale.setScalar(1);
-  u.body.position.y = shake * Math.sin(t * 31 + e.seed) + 0.03 * Math.sin(t * 13); u.body.rotation.z = -c.vz * 0.02 + 0.02 * Math.sin(t * 17 + e.seed); for (const w of u.wheels) w.rotation.x = CV.at / 0.62;
-  setFlash(v, e.hurtT > 0); if (R.dt > 0) { const x = e.x + 45, y = e.y + 20; if (Math.random() < 0.55) soot(x / PX - 0.3, 2.8, y / PX - 0.5); if (Math.random() < 0.5) roadPuff(e.x / PX - 1.6, e.y / PX + rand(-1, 1), 1); }
+  if (u.driver && v.visible) cartDriver(u.driver, e); u.body.position.y = shake * Math.sin(t * 31 + e.seed) + 0.03 * Math.sin(t * 13); u.body.rotation.z = -c.vz * 0.02 + 0.02 * Math.sin(t * 17 + e.seed); for (const w of u.wheels) w.rotation.x = CV.at / 0.62;
+  setFlash(v, e.hurtT > 0); if (R.dt > 0 && c.reel > 0 && Math.random() < R.dt * 24) roadPuff(e.x / PX - 1, e.y / PX + rand(-1, 1), 1.6);
 }
 const soot = (x, y, z, s = 1) => cloud(x, y, z, rand(0.9, 1.5) * s, 0.055, 0.045, 0.045, rand(1.4, 2.1), 1.6);
 const roadPuff = (x, z, k = 1) => cloud(x, 0.3, z, rand(0.7, 1.3) * k, 0.92, 0.70, 0.45, rand(0.8, 1.4), 0.8);
@@ -181,8 +184,8 @@ function newCart(side, x, crew, extra = {}) { // crew: types of the raiders on i
 // Where they board: on the hero's wagon, or by the jars if the hero sits under the awning.
 function boardAt(n) { const p = G.player, x = p.x / PX; if (n % 2 === 0 || underAwning(p) || G.kart) return rand(80, 90); return clamp(x + rand(-3, 6), 36, 102); }
 function raidWave(o = {}) {
-  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0;
-  for (let i = 0; i < carts; i++) { const s = carts > 1 && i % 2 ? -side : side, k = Math.ceil(crew.length / (carts - i)), c = newCart(s, Math.max(-34, G.player.x / PX - 58) - i * 9, crew.splice(0, k), { bx: o.x !== undefined ? o.x + i * 4 : boardAt(RAID.n + i), only: o.only }); if (o.set) Object.assign(c.cart, o.set); }
+  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0; if (canPlay()) { const low = G.prog.found.lk_rung ? 0.62 : 1; for (let i = 0; i < 4; i++) { bell(880 * low, 0.34, i * 0.17); if (low < 1) bell(660 * low, 0.2, i * 0.17); } }
+  for (let i = 0; i < carts; i++) { const s = carts > 1 && i % 2 ? -side : side, k = Math.ceil(crew.length / (carts - i)), c = (() => { const bx = o.x !== undefined ? o.x + i * 4 : boardAt(RAID.n + i); return newCart(s, Math.max(-34, Math.min(bx - 30, G.player.x / PX - 15)) - i * 7, crew.splice(0, k), { bx, only: o.only }); })(); if (o.set) Object.assign(c.cart, o.set); }
   if (!keshOnce('M06') && !o.quiet) keshSay('M66'); return true;
 }
 // How a quiet moment is counted: never less than eight seconds, never more than twenty-five.
@@ -200,7 +203,8 @@ function roadMind(e, dt) {
 }
 function cartMind(e, dt) {
   const c = e.cart, k = G.kart, p = G.player, side = c.side, edge = side > 0 ? CV.z1 + 0.8 : CV.z0 - 0.8; let X = e.x / PX, Z = e.y / PX, tx = c.bx, tz = edge + side * 9, vmax = 7, lat = 6; c.t -= dt; c.reel -= dt; const near = c.crew.some(r => !r.dead && r.road === 'ride');
-  if (c.state === 'come') { tz = edge + side * (9 + Math.sin(G.time * 0.7 + e.seed) * 2); vmax = 13; if (Math.abs(X - tx) < 3) { c.state = 'stalk'; c.t = rand(3, 5) * (c.only === 'road' ? 0.6 : 1); } }
+  if (c.scare > 0) { c.scare -= dt; tz = edge + side * 17; lat = 11; }
+  else if (c.state === 'come') { tz = edge + side * (9 + Math.sin(G.time * 0.7 + e.seed) * 2); vmax = tx - X > 16 ? 21 : 14; if (Math.abs(X - tx) < 4) { c.state = 'stalk'; c.t = c.only === 'road' ? rand(2, 3) : rand(0.5, 1.3); } }
   else if (c.state === 'stalk') { tx += Math.sin(G.time * 0.9 + e.seed) * 2.5; tz = edge + side * (7.5 + Math.sin(G.time * 1.3 + e.seed) * 1.8); if (c.t <= 0) { c.state = near && c.only !== 'road' ? 'board' : 'round'; c.t = rand(9, 13); if (c.state === 'board') callBoard(side); } }
   else if (c.state === 'board') { tz = edge + side * 3.1; lat = 5; if (Math.abs(Z - tz) < 1) { c.jump -= dt; if (c.jump <= 0) { const r = c.crew.find(q => !q.dead && q.road === 'ride'); if (r) { hopAboard(r, X + rand(-1, 1.6), side); c.jump = 0.5; } else { c.state = 'round'; c.t = rand(7, 11); } } } }
   else if (c.state === 'round') { // the driver stays about: beside the convoy, or beside your buggy
@@ -209,7 +213,7 @@ function cartMind(e, dt) {
   else if (c.state === 'leave') { tx = -60; tz = CV.mid + side * 20; vmax = 9; c.gone = (c.gone || 0) + dt; if (k && !c.fled && Math.hypot(p.x / PX - X, p.y / PX - Z) < 16) { c.state = 'round'; c.t = 6; c.gone = 0; } if (X < 71 - LAND.layout.flat || c.gone > 12) { e.dead = true; e.gone = true; for (const r of c.crew) if (r.road === 'ride') r.dead = r.gone = true; return; } }
   for (const r of CV.props.rocks) if (!r.gone && r.x > X + 1 && r.x < X + 18 && Math.abs(r.z - Z) < 3.4) tz = Z + (Math.sign(Z - r.z) || 1) * 5; // round the rocks, if it can still steer
   for (const o of G.enemies) if (o !== e && o.cart && !o.dead && Math.abs(o.x / PX - X) < 4.6 && Math.abs(o.y / PX - Z) < 2.8) { tx += (X - o.x / PX > 0 ? 1 : -1) * 6; }
-  const free = c.reel > 0 ? 0 : 1; c.vx += (clamp((tx - X) * 1.1, -vmax, vmax) - c.vx) * Math.min(1, dt * 2.4) * free; c.vz += (clamp((tz - Z) * 1.4, -lat, lat) - c.vz) * Math.min(1, dt * 3) * free; if (!free) c.vz *= Math.pow(0.35, dt);
+  if (c.stall > 0) { c.stall -= dt; tx = X - 14; tz = Z; vmax = 9; } const free = c.reel > 0 ? 0 : 1; c.vx += (clamp((tx - X) * 1.1, -vmax, vmax) - c.vx) * Math.min(1, dt * 2.4) * free; c.vz += (clamp((tz - Z) * 1.4, -lat, lat) - c.vz) * Math.min(1, dt * 3) * free; if (!free) c.vz *= Math.pow(0.35, dt);
   X += (c.vx + e.kbx / PX) * dt; Z += (c.vz + e.kby / PX) * dt; e.kbx *= Math.pow(0.01, dt); e.kby *= Math.pow(0.01, dt); e.x = X * PX; e.y = Z * PX; e.face = 0; roadKeep(e, 60); if (Math.abs(e.y / PX - Z) > 0.05 && c.reel > 0 && Math.abs(c.vz) > 4) { damageEnemy(e, { id: 'wagon', damage: 12, knockback: 0 }, 0, side); c.vz *= -0.5; sfx('thump'); }
   if (e.dead) return; for (const r of CV.props.rocks) if (!r.gone && r.solid && Math.hypot(r.x - X, r.z - Z) < r.s * r.solid + 1.5) { cartHitsRock(e, r); return; }
   if (k) cartMeets(e, dt); if (R.dt > 0) cartHum(e);
@@ -257,7 +261,7 @@ function overRail(e, ox, oz) { if (e.dead || e.type.boss || !e.raider && !e.type
 // The body of somebody who leaves the game on Kesh (js/render3d.js asks before it lets it fall down). True: taken.
 function takeView(e, v) {
   if (!onRoad() || !e.type || e.type.boss || G.cine && !v.visible) return false; if (!(e.hp <= 0) && !e.gone) return false; const y = e.y / PX, x = e.x / PX, base = e.alt !== undefined ? e.alt + deckAt(x, y) : deckAt(x, y); setFlash(v, false);
-  if (e.cart) { if (e.gone) return false; RAID.fly.push({ v, cart: 1, x, y: 0, z: y, vx: e.cart.vx - 3, vz: e.cart.vz * 0.6, t: 0 }); return true; } if (v.userData.kind !== 'human') return false;
+  if (e.cart) { if (e.gone) return false; const d = v.userData.driver; if (d) { v.userData.driver = null; const s = Math.sign(y - CV.mid) || 1; v.updateMatrixWorld(true); R.scene.attach(d); d.scale.setScalar(d.scale.x); RAID.fly.push({ v: d, x: d.position.x, y: 1.5, z: d.position.z, vx: 2.5, vz: (G.kart ? Math.sign(y - G.player.y / PX || 1) : s) * rand(2.5, 4), vy: 8.5, t: 0, spin: rand(6, 9) * (Math.random() < 0.5 ? 1 : -1), r: 0, seed: Math.random() * 9 }); yell(); } RAID.fly.push({ v, cart: 1, x, y: 0, z: y, vx: e.cart.vx - 3, vz: e.cart.vz * 0.6, t: 0 }); return true; } if (v.userData.kind !== 'human') return false;
   const on2 = e.deck === 2, mid = on2 ? SMOKE.z : CV.mid; let oz = e.sideZ || e.out2 || Math.sign((e.killY || 0) * 2 + (y - mid) / 3) || 1, ox = e.sideX || 0; const edge = ox ? 1.4 : base > 1 ? (on2 ? SMOKE.half[1] : 3) - (y - mid) * oz + 0.9 : 0.6, T = 0.55 + edge * 0.05;
   RAID.fly.push({ v, x, y: base, z: y, vx: ox ? ox * 5 : rand(-1, 1), vz: ox ? 0 : oz * Math.max(3.4, edge / T), vy: 4.4 + edge * 0.35, t: 0, spin: rand(5, 8) * (Math.random() < 0.5 ? 1 : -1), jar: e.gone && e.jar, r: 0, seed: Math.random() * 9 }); yell(); return true;
 }
@@ -267,8 +271,9 @@ function viewRaid(dt) {
   for (let i = RAID.fly.length - 1; i >= 0; i--) { const f = RAID.fly[i]; f.t += dt; let gone = f.x < -45 || f.t > 14;
     if (f.cart) { f.vx += (-9 - f.vx) * dt * 0.9; f.x += f.vx * dt; f.z += f.vz * dt; f.vz *= Math.pow(0.4, dt); f.v.position.set(f.x, 0.05 * Math.abs(Math.sin(f.t * 21)), f.z); f.v.rotation.z = 0.12 * Math.sin(f.t * 9) + Math.min(0.2, f.t * 0.1); f.v.userData.wheels.forEach((w, k) => { w.rotation.x = CV.at / 0.62; if (k === 1) { w.position.x = 1.05 + f.t * 1.5; w.position.y = Math.max(0.6, 0.6 + 2.6 * f.t - 4 * f.t * f.t); w.rotation.z = f.t * 2; } }); if (dt && Math.random() < 0.9) soot(f.x + rand(-1, 1.5), 1.6, f.z + rand(-0.6, 0.6), 1.5); }
     else { const land = f.y <= 0.02 && f.vy < 0; if (!land) { f.vy -= 14 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.r += f.spin * dt; if (f.y <= 0) { f.y = 0; f.vy = -1; f.hit = f.t; sandPuffs(f.x, f.z, 7); } }
-      else { const s = f.t - f.hit; f.x -= v * dt * Math.min(1, 0.35 + s); f.z += f.vz * dt * Math.max(0, 1 - s * 2); f.roll = s < 0.8 ? f.spin * s * 1.2 : 0; if (dt && s < 0.9 && Math.random() < 0.8) roadPuff(f.x, f.z, 1); if (v < 1 && s > 5) gone = true; }
-      const s = f.hit !== undefined ? f.t - f.hit : -1, up = s > 1.1; f.v.position.set(f.x, f.y - deckAt(f.x, f.z) + (up ? 0 : 0.5), f.z); f.v.rotation.set(up ? 0 : (s < 0 ? f.r : f.r + (f.roll || 0)), up ? 0 : f.v.rotation.y, 0, 'YXZ'); if (up) f.v.rotation.y = Math.PI / 2; const q = (f.t * 1.6 + f.seed) % 1; animatePerson(f.v, up ? 1 - q : 0, G.time, up ? { speed: 0 } : { swim: true, speed: 1 }); f.v.visible = true; }
+      else { const s = f.t - f.hit; f.x -= v * dt * (s < 2.2 ? 0.26 + 0.12 * s : Math.min(1, 0.52 + (s - 2.2) * 0.5)); // he rolls along for a while, so that everybody sees the fist
+        f.z += f.vz * dt * Math.max(0, 1 - s * 2); f.roll = s < 0.8 ? f.spin * s * 1.2 : 0; if (dt && s < 0.9 && Math.random() < 0.8) roadPuff(f.x, f.z, 1); if (v < 1 && s > 5) gone = true; }
+      const s = f.hit !== undefined ? f.t - f.hit : -1, up = s > 0.75; f.v.position.set(f.x, f.y - deckAt(f.x, f.z) + (up ? 0 : 0.5), f.z); f.v.rotation.set(up ? 0 : (s < 0 ? f.r : f.r + (f.roll || 0)), up ? 0 : f.v.rotation.y, 0, 'YXZ'); if (up) f.v.rotation.y = Math.PI / 2; const q = (f.t * 1.6 + f.seed) % 1; animatePerson(f.v, up ? 1 - q : 0, G.time, up ? { speed: 0 } : { swim: true, speed: 1 }); f.v.visible = true; }
     if (gone) { R.scene.remove(f.v); freeView(f.v); RAID.fly.splice(i, 1); } }
   // The jars: in the rack, on a shoulder, on their way back, or gone.
   RAID.jars.forEach((j, i) => { let x = j.x, y = 0.17, z = j.z, r = 0, s = 1; if (j.at === 'carry') { const e = j.by; if (e.dead) { if (j.at === 'carry') { j.at = 'back'; j.t = 0; j.from = [e.x / PX, 1.2, e.y / PX]; RAID.saved++; G.prog.gold += 20; } } else { x = e.x / PX + Math.cos(e.face) * 0.1; z = e.y / PX + Math.sin(e.face) * 0.1; y = 1.62 + 0.03 * Math.sin(CV.t * 9); r = 0.2; } }

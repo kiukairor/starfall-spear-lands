@@ -214,7 +214,7 @@ function buildBrake() { // a bronze lever taller than you, wrapped in forty year
 
 const ROAD = { from: -75, to: 205 }; // where things come in and where they are gone, in metres
 // kind: [how many, smallest, largest, nearest to the middle of the road, furthest, how solid]
-const ROAD_THINGS = { rock: [46, 0.9, 2.5, 19, 112, 0.62], pebbles: [130, 0.7, 1.8, 4.6, 70, 0], cactus: [20, 0.9, 1.5, 24, 90, 0], skull: [10, 1.0, 1.9, 9, 60, 0], tuft: [150, 0.6, 1.5, 5, 85, 0] };
+const ROAD_THINGS = { rock: [46, 0.9, 2.5, 19, 112, 0.62], pebbles: [130, 0.7, 1.8, 4.6, 70, 0], cactus: [30, 0.9, 1.7, 21, 90, 0], skull: [10, 1.0, 1.9, 9, 60, 0], tuft: [150, 0.6, 1.5, 5, 85, 0] };
 function tuftShape() { // dry grass: a handful of bent blades
   const list = [], r = seededRandom(8); for (let i = 0; i < 26; i++) { const a = r() * TAU, l = 0.35 + r() * 0.5, g = new THREE.ConeGeometry(0.022, l, 3, 3), P = g.attributes.position, b = 0.25 + r() * 0.35; for (let k = 0; k < P.count; k++) { const y = P.getY(k) + l / 2; P.setY(k, y); P.setX(k, P.getX(k) + y * y * b * 1.6); } g.rotateY(a); g.translate(Math.cos(a) * 0.12 * r(), 0, Math.sin(a) * 0.12 * r()); list.push(g.toNonIndexed()); }
   const g = mergeAll(list); g.computeVertexNormals(); return g;
@@ -244,7 +244,7 @@ function moveRoad(d, all) {
   for (const K of D.kinds) {
     K.list.forEach((o, i) => {
       o.x -= d; if (o.x < ROAD.from) { o.x += ROAD.to - ROAD.from; o.fresh = true; o.gone = false; }
-      if (o.fresh) { o.fresh = false; const r = Math.random(), side = Math.random() < 0.5 ? -1 : 1; o.z = CV.mid + side * mix(K.z0, K.z1, Math.pow(r, K.kind === 'rock' ? 1 : 1.35)); o.s = mix(K.s0, K.s1, Math.random()); o.a = K.kind === 'dune' ? 0 : Math.random() * TAU; o.dirty = true; }
+      if (o.fresh) { o.fresh = false; const r = Math.random(), side = Math.random() < 0.5 ? -1 : 1; o.z = CV.mid + side * mix(K.z0, K.z1, Math.pow(r, K.kind === 'rock' ? 1 : K.kind === 'cactus' ? 1.6 : 2.1)); o.s = mix(K.s0, K.s1, Math.random()); o.a = K.kind === 'dune' ? 0 : Math.random() * TAU; o.dirty = true; }
       if (o.dirty || all) { o.dirty = false; q.position.set(o.x, o.gone ? -9 : 0, o.z); q.rotation.set(0, o.a, 0); q.scale.setScalar(o.s); q.updateMatrix(); for (const im of K.ims) im.setMatrixAt(i, q.matrix); }
       else for (const im of K.ims) im.instanceMatrix.array[i * 16 + 12] = o.x;
     });
@@ -263,13 +263,13 @@ function farSand(root) {
 // Dust: every wheel throws a plume that stays on the sand and is left behind. Moved by the graphics card, one draw.
 const DUST_U = { uRun: { value: 0 }, uV: { value: 1 }, uT: { value: 0 }, uSunC: { value: new THREE.Color('#ffcf96') }, uLow: { value: new THREE.Color('#c98f58') }, uPx: { value: 600 }, uK: { value: 1 }, map: { value: null } };
 function roadDust(root) {
-  const W = [...wheelSpots(), ...wheelSpots()], n = W.length * 9, A = new Float32Array(n * 3), S = new Float32Array(n * 4), r = seededRandom(19);
+  const W = [...wheelSpots(), ...wheelSpots()], n = W.length * 13, A = new Float32Array(n * 3), S = new Float32Array(n * 4), r = seededRandom(19);
   for (let i = 0; i < n; i++) { const [x, z] = W[i % W.length]; A.set([x, 0, z], i * 3); S.set([r(), r(), r(), z > CV.mid ? 1 : -1], i * 4); }
   const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('seed', new THREE.BufferAttribute(S, 4)); DUST_U.map.value = smokeTexture();
   const m = new THREE.ShaderMaterial({ uniforms: DUST_U, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed; uniform float uRun, uV, uT, uPx; varying float vA, vS; varying vec2 vR;
     void main() { float L = 20.0 + 16.0 * seed.x, k = fract(seed.y + uRun / L); vec3 p = position; p.x -= k * L; p.z += seed.w * (0.3 + k * (1.5 + 4.0 * seed.z)) + sin(uT + seed.x * 9.0) * 0.3 * k; p.y = 0.15 + pow(k, 0.7) * (0.9 + 2.2 * seed.x);
       vA = smoothstep(0.0, 0.05, k) * pow(1.0 - k, 1.6) * uV; vS = seed.x; float a = seed.z * 6.28 + k * 1.4; vR = vec2(cos(a), sin(a)); vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(420.0, uPx * (0.7 + 3.6 * k) / max(0.5, -mv.z)); vA *= smoothstep(1.2, 5.0, -mv.z); }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uSunC, uLow; uniform float uK; varying float vA, vS; varying vec2 vR; void main() { vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vR.x - q.y * vR.y, q.x * vR.y + q.y * vR.x) + 0.5; float a = texture2D(map, clamp(q, 0.0, 1.0)).a * vA * 0.34 * uK; if (a < 0.004) discard; gl_FragColor = vec4(mix(uLow, uSunC, 0.35 + 0.65 * (1.0 - gl_PointCoord.y) * (0.6 + 0.4 * vS)), a);
+    fragmentShader: `uniform sampler2D map; uniform vec3 uSunC, uLow; uniform float uK; varying float vA, vS; varying vec2 vR; void main() { vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vR.x - q.y * vR.y, q.x * vR.y + q.y * vR.x) + 0.5; float a = texture2D(map, clamp(q, 0.0, 1.0)).a * vA * 0.56 * uK; if (a < 0.004) discard; gl_FragColor = vec4(mix(uLow, uSunC, 0.35 + 0.65 * (1.0 - gl_PointCoord.y) * (0.6 + 0.4 * vS)), a);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
     }` });
@@ -279,7 +279,7 @@ function roadDust(root) {
 // ---------- Building it, and every frame ----------
 
 function buildConvoy() {
-  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layLongRoad();
+  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad();
 }
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {
@@ -292,7 +292,7 @@ function viewConvoy() {
   if (V.roof.userData.k > 0.004) { V.roof.userData.k *= Math.pow(0.02, dt); V.roof.userData.w = (V.roof.userData.w || 0) + dt * 17; roofShape(V.roof.userData.k * Math.cos(V.roof.userData.w), V.roof.userData.u || 0); }
   V.awning.position.y = 3.4 + 0.03 * k * Math.sin(CV.t * 9); for (const l of V.lamps) l.material.opacity = 0.25 + 0.65 * CV.night;
   DUST_U.uRun.value = CV.at; DUST_U.uV.value = clamp((v - 1) / 9, 0, 1); DUST_U.uT.value = CV.t; const H = R.renderer.getDrawingBufferSize(tmpSize).y; DUST_U.uPx.value = H * 0.5 / Math.tan(R.camera.fov * Math.PI / 360); DUST_U.uSunC.value.copy(R.sun.color).multiplyScalar(0.55 + 0.25 * R.sun.intensity * 0.4); DUST_U.uLow.value.copy(R.skyColor).multiplyScalar(0.7);
-  if (typeof viewRaid === 'function') viewRaid(dt); if (typeof viewLongRoad === 'function') viewLongRoad(dt);
+  viewWind(dt); if (typeof viewRaid === 'function') viewRaid(dt); if (typeof viewLongRoad === 'function') viewLongRoad(dt);
 }
 // The rules: called with the simulation.
 function stepConvoy(dt) {
