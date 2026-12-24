@@ -253,7 +253,7 @@ const PLANETS = [
     sky: { top: '#4a8ad8', night: '#050a1c', bodies: [{ color: '#d8c8ff', size: 9, dir: [0.5, 0.35, -0.8], ring: '#b0a0e0' }, { color: '#ffe0b0', size: 4, dir: [-0.7, 0.5, -0.5] }] } },
   { id: 'glacius', name: 'Glacius', desc: 'Warm lights under the ice. The calendar on the wall is wrong.', color: '#a8e0ff', cols: 2, rows: 2, outpost: 'glacius_base',
     sky: { top: '#7ab0e0', night: '#060c20', bodies: [{ color: '#6a8ad8', size: 18, dir: [-0.4, 0.3, -0.85], ring: '#d0e0ff' }] } },
-  { id: 'verdant', name: 'Verdant', desc: 'A jungle with no roads and no metal. Something is making it sick.', color: '#4ac85a', cols: 2, rows: 2, outpost: 'verdant_camp',
+  { id: 'verdant', name: 'Verdant', desc: 'A jungle with no roads and no metal. Something is making it sick.', card: 'a forest that does not wake', color: '#4ac85a', cols: 2, rows: 2, outpost: 'verdant_camp',
     sky: { top: '#4a9a8a', night: '#041410', bodies: [{ color: '#f0d890', size: 6, dir: [0.6, 0.45, -0.6] }, { color: '#c0f0d0', size: 3, dir: [-0.5, 0.6, -0.6] }] } },
   { id: 'kesh', name: 'Kesh', desc: 'Five sail wagons that never stop, on a desert where the night eats whatever does.', color: '#e8c070', cols: 2, rows: 2, outpost: 'kesh_bazaar',
     sky: { top: '#d89a5a', night: '#140a10', bodies: [{ color: '#fff0b0', size: 10, dir: [0.3, 0.5, -0.8] }, { color: '#ff9a6a', size: 5, dir: [-0.6, 0.35, -0.7] }] } },

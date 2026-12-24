@@ -643,7 +643,7 @@ function renderStarMap() {
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
   $('starmap-info').innerHTML = pl.marble ? `<b>${pl.name}</b><br>${pl.desc}` : unlocked
-    ? `<b>${pl.name}</b> · ${pl.id === 'verdant' ? 'nobody fights here' : [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
+    ? `<b>${pl.name}</b> · ${pl.card || [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;
