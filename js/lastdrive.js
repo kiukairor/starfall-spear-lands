@@ -2,16 +2,17 @@
 // it never tears through before you arrive. Everybody you have helped is there, each at their own place; where a job was left undone nobody is.
 //   finaleDrive(done)
 
-const LD = { on: false, done: null, said: {}, t: 0, tear: 3 };
+const LD = { on: false, d: 999, /* metres to the root, for the music (js/score13.js) */ done: null, said: {}, t: 0, tear: 3 };
 const LD_WAY = [[688, 628], [610, 590], [520, 545], [437, 473], [430, 560]]; // the bench, below the cathedral, the river road, the market's corner, the root
 const LD_MEN = [ // whose job, line, where they stand, how near one has to come
   ['e_plates', 'E193', 'kiln', 0], ['e_bus', 'E192', [532, 552], 60], ['e_lines', 'E191', 'stationdoor', 45], ['e_jump', null, 'cabin', 0]];
 function finaleDrive(done) {
-  LD.on = true; LD.done = done; LD.t = 0; LD.said = {}; LD.tear = 3; WHEELS.jobDrive = true; dropWardens(); LD.max = TR.max; TR.max = 4; const p = G.player, x = p.x / PX, z = p.y / PX; if (!roadRide() && !WHEELS.list.some(c => !c.dead && Math.hypot(c.x - x, c.z - z) < 30)) { const q = lanePoint(x, z), a = alongLane(q.l, q.s); addStanding({ x: a.x, z: a.z, h: a.h, k: 'city', c: PAINTS.city[2] }, false); }
+  LD.on = true; LD.done = done; LD.t = 0; LD.said = {}; LD.tear = 3; WHEELS.jobDrive = true; dropWardens(); LD.max = TR.max; TR.max = 4; const p = G.player, x = p.x / PX, z = p.y / PX; if (!roadRide() && !WHEELS.list.some(c => !c.dead && Math.hypot(c.x - x, c.z - z) < 30)) { const q = lanePoint(x, z, 6), a = alongLane(q.l, q.s), R0 = earthPlaces().root, w = streetWay(a.x, a.z, R0.x, R0.z), n = w[Math.min(3, w.length - 1)]; addStanding({ x: a.x, z: a.z, h: Math.cos(Math.atan2(n[1] - a.z, n[0] - a.x) - a.h) < 0 ? a.h + Math.PI : a.h, /* it faces the way you have to go */ k: 'city', c: PAINTS.city[2] }, false); }
 }
+const lastOff = () => { if (!LD.on) return; LD.on = false; LD.done = null; WHEELS.jobDrive = false; TR.max = LD.max || 12; }; // left in the middle: another game, another world. Nobody is told
 function lastEnd() { if (!LD.on) return; LD.on = false; WHEELS.jobDrive = false; TR.max = LD.max || 12; JW.guide = null; const d = LD.done; LD.done = null; if (d) d(); }
 function stepLastDrive(dt) {
-  if (!LD.on) return; LD.t += dt; const k = roadRide(), P = earthPlaces(), x = G.player.x / PX, z = G.player.y / PX, R0 = P.root, d = Math.hypot(R0.x - x, R0.z - z), E = earthProg();
+  if (!LD.on) return; LD.t += dt; const k = roadRide(), P = earthPlaces(), x = G.player.x / PX, z = G.player.y / PX, R0 = P.root, d = LD.d = Math.hypot(R0.x - x, R0.z - z), E = earthProg();
   if (k) { if (!JW.guide) JW.guide = routeOf(streetWay(x, z, R0.x, R0.z)); JW.guide = stepCoDriver(JW.guide, k, dt, () => routeOf(streetWay(x, z, R0.x, R0.z))); }
   if ((LD.tear -= dt) < 0) { const near = clamp(1 - d / 600, 0.2, 1); LD.tear = 3.2 + Math.random() * 4 - 2 * near; if (canPlay()) { voice('sine', 40, 25, 2.6, 0.4 * near, 0, 0, 0.4); hiss(1.2, 0.3 * near, 'lowpass', 300, 70, 0.1, 0, 0.9); hiss(0.3, 0.2 * near, 'bandpass', 900, 300, 0.2, 0, 1.2); } shakeCamera(1 + 3 * near); if (k) { k.heaveV += rand(-0.5, 0.5) * near; k.rollV += rand(-0.4, 0.4) * near; } }
   if (!LD.said.E190 && LD.t > 9 && Math.hypot(610 - x, 590 - z) < 60 && (E.tickets || 0) >= 0) { LD.said.E190 = 1; roadLine('E190'); TR.off = 30; }
