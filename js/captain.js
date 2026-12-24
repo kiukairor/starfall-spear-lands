@@ -113,7 +113,7 @@ const CAPTAIN_EXTRAS = [
   ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
   ['Football against the fire imps', () => captainGo({ step: STEP_AT.p_match, film: () => captainAt(MATCH.x, MATCH.z, 8.5) })],
   ['Dive in Mirror Lake: eight things to find', () => captainGo({ step: STEP.done, film: () => captainAt(105, 14, 12.8) })],
-  ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP_AT.n_shade, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: takePrism })],
+  ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP_AT.n_shade, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: () => startRace('first', {}, () => 0) })],
 ];
 const captainBosses = () => MAIN_QUEST.map((s, i) => [s, i]).filter(([s]) => s.boss).map(([s, i]) => [`${ENEMY_TYPES[s.boss].name}`, () => captainGo({ step: i }), PLANET_BY_ID[captainPlanet(i)].name]);
 const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(e.planet), `the flight to ${PLANET_BY_ID[e.planet].name}`]);

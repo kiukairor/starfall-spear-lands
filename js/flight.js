@@ -347,7 +347,7 @@ function flightHit(F, o, n) {
 }
 
 function updateFlight(dt) {
-  if (G.flight && G.flight.road) { stepPrism(G.flight, dt); return; }
+  if (G.flight && G.flight.road) { stepRace(G.flight, dt); return; }
   const F = G.flight;
   if (!F || F.done) return;
   SC_TIME.value += dt; GFX.clock += dt;

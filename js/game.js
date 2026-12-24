@@ -339,7 +339,8 @@ function onKeyPress(k, printed = k) {
   if (G.kart) {
     if (k === 'e') exitKart();
     else if (k === ' ') throwStone();
-    else if (k === 'f') useGadget();
+    else if (k === 'f') honk();
+    else if (k === 'x') whistle();
     else if (k === 'c') cycleCamera();
     else if (k === 'h') drinkPotion();
     return;
@@ -1668,7 +1669,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

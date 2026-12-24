@@ -416,7 +416,7 @@ function renderScene() {
   u.night.value = G.planet ? nightAmount() : 0;
   u.time.value = GFX.clock;
   u.aspect.value = POST.w / POST.h;
-  const shade = L.ao && !G.flight ? 1 : 0; // nothing touches anything in space
+  const land = !G.flight || G.flight.road && G.flight.T.shade !== false, shade = L.ao && land ? 1 : 0; // nothing touches anything in space
   u.ao.value = shade;
   let ray = 0;
   if (L.post) {
@@ -435,7 +435,7 @@ function renderScene() {
     const ahead = tmpV.z < 0;
     tmpV.applyMatrix4(R.camera.projectionMatrix);
     const off = Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y));
-    ray = ahead && !G.flight ? clamp((2.4 - off) / 1.2, 0, 1) : 0;
+    ray = ahead && land ? clamp((2.4 - off) / 1.2, 0, 1) : 0;
     if (ray > 0) {
       POST.rays.uniforms.tDiffuse.value = POST.a.texture;
       POST.rays.uniforms.sun.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5);

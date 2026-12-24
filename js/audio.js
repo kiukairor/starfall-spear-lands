@@ -160,7 +160,6 @@ const SFX = {
   bonus: v => [659, 784, 988, 1319].forEach((f, i) => tone('triangle', f, f, 0.18, 0.15 * v, i * 0.06)),
   freeze: v => { tone('sine', 1800, 200, 0.8, 0.2 * v); noise(0.8, 0.2 * v, 'highpass', 6000, 1500); },
   unfreeze: v => tone('sine', 200, 1800, 0.5, 0.15 * v),
-  engine: v => { tone('sawtooth', 60, 180, 0.5, 0.15 * v); noise(0.4, 0.2 * v, 'lowpass', 400, 900); },
   grab: v => { noise(0.12, 0.5 * v, 'bandpass', 1500, 3000); tone('square', 300, 600, 0.1, 0.12 * v); },
   // One quiet sound as a line begins: a soft tap for somebody who stands there, a short click for a voice on the radio.
   radio: v => { noise(0.022, 0.1 * v, 'bandpass', 1700, 1300); noise(0.05, 0.035 * v, 'bandpass', 1300, 900, 0.03); },
@@ -351,7 +350,7 @@ function wantedTrack() {
 
 let musicWant = null, musicWantT = 0;
 function updateMusic(dt) {
-  Voice.step();
+  Voice.step(); stepHum(); // js/drive.js
   if (AUDIO.ctx) AUDIO.duck.frequency.setTargetAtTime(G.focusT > 0 || G.slowT > 0.1 ? 420 : 18000, AUDIO.ctx.currentTime, 0.06);
   if (!AUDIO.ctx || !AUDIO.musicOn) return;
   if (SCORE.state === 'ready') { if (AUDIO.track) fadeTrack(); updateScore(dt); return; }
