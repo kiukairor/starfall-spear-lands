@@ -90,6 +90,7 @@ function endRace(skipped, why) {
   F.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) return; if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } if (o.geometry && !o.isSprite && !keep.has(o.geometry) && !o.geometry.userData.keep && !o.geometry.userData.shared) { let p = o, hero = false; while (p) { if (p === F.hero || p.userData.folk) hero = true; p = p.parent; } if (!hero) o.geometry.dispose(); } });
   if (F.end) F.end(); if (F.endLight) F.endLight(); F.scene.clear(); showScreen('hud'); G.landT = 0; R.cam.ready = false; input.keys.clear(); AIM.fire = false; GFX.shadowDue = true;
   const place = skipped ? Math.max(2, F.foes.length ? F.place : 2) : F.place, won = !skipped && place === 1 && !F.caught, time = F.over || F.run; if (!skipped && !F.caught) { const b = raceBests(); if (!b[F.race] || time < b[F.race]) { F.record = !!b[F.race]; b[F.race] = +time.toFixed(1); } }
+  if (!skipped && F.foes.length) { const b = buddyState(); if (F.zap) b.wins = (b.wins || 0) + 1; if (F.draco) b.helps = (b.helps || 0) + 1; } // a race ridden together counts like a fight won together
   if (!T.quiet) startMusic(); F.onDone({ place, won, time, ticks: F.ticks, skipped: !!skipped, caught: !!F.caught, record: !!F.record, why, foes: F.foes });
 }
 const endPrism = skipped => endRace(skipped); // what js/captain.js and js/flight.js call
