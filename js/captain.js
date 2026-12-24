@@ -175,7 +175,7 @@ function stepCaptain() { // every frame
   const on = captainOn() && G.running; if (CAP.chip !== on) { CAP.chip = on; $('captain-chip').classList.toggle('hidden', !on); }
   if (!on) { CAP.due = 0; return; } if (CAP.due && !G.warping && !(G.bossDoneT > 0)) { const late = performance.now() > CAP.due; CAP.due = 0; if (!late) captainSkip(); }
   setText($('captain-chip'), `Captain's mode   ${K('l')} go anywhere   ${K('k')} skip`);
-  if (CAP.set.safe && G.player && !G.modal) { G.player.hp = maxHp(); G.player.breath = BREATH; }
+  if (CAP.set.safe && G.player && !G.modal) G.player.hp = maxHp();
 }
 const captainSafe = () => captainOn() && CAP.set.safe;
 

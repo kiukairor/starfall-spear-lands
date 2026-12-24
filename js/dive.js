@@ -143,7 +143,7 @@ function cameUp(p) {
 // The old fish. Take hold of a fin: once round the lake, past a well of air, and then straight down to what it wants to show you.
 function rideFish(p, dt) {
   const F = DV.ride, L = F.lake, f = L.fish; F.t += dt; p.dive = Math.max(0.36, p.dive); p.breath = Math.min(airMax(), p.breath + dt * 0.5);
-  if (F.t > 0.8 && held(' ') || F.t > F.end || !L.on) { letGoFish(); return; }
+  if (!held(' ')) F.free = true; if (F.free && F.t > 0.8 && held(' ') || F.t > F.end || !L.on) { letGoFish(); return; }
   const back = 0.35, x = f.x - Math.cos(f.a) * back - Math.sin(f.a) * 0.62, z = f.z - Math.sin(f.a) * back + Math.cos(f.a) * 0.62, k = Math.min(1, F.t * 1.6);
   p.x += (x * PX - p.x) * Math.min(1, dt * 14 * k + 0.02); p.y += (z * PX - p.y) * Math.min(1, dt * 14 * k + 0.02); p.angle = lerpAngle(p.angle, f.a, Math.min(1, dt * 8)); p.kbx = p.kby = 0;
   p.depth = Math.max(SWIM_DEPTH, waterDepthAt(p.x, p.y)); p.dive += (-f.y - 0.42 - p.dive) * Math.min(1, dt * 8 * k + 0.02); if (performance.now() / 1000 - AIM.lastMove > 1.2) R.cam.yaw = lerpAngle(R.cam.yaw, f.a, 1 - Math.pow(0.3, dt));
@@ -160,7 +160,7 @@ function stepDive(dt) {
   stepShore(dt); if (G.kart) { p.dive = 0; return; } const h = p.depth > 0.4 ? lakeHere() : null; if (!h || !h.deep) return;
   if (h.name === 'mirror' && !G.prog.found.lk_seen && p.depth > 1) { G.prog.found.lk_seen = 1; banner('Mirror Lake', 'Seven metres deep. Something is glinting down there.'); }
   const free = !G.nearPlace && !DV.ride && !G.dialogue, b = swimSink(p) - 1; // how deep the hero hangs
-  let best = null, bd = 1.9; for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.6)); if (d < bd) { bd = d; best = f; } }
+  let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < bd) { bd = d; best = f; } }
   if (best && free) G.nearPlace = { kind: 'odd', text: best.pearl ? 'take the glowing pearl' : best.say, use: () => takeFind(best, h) };
   const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 2.5) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
 }
