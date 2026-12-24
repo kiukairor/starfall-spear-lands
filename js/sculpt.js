@@ -290,13 +290,13 @@ function sculptMaterial(hide, veins = '#000000') {
   const key = hide + veins;
   if (SC_MATS[key]) return SC_MATS[key];
   const H = SC_HIDES[hide], m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1 });
-  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, sc = scanCode(H);
+  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, glowK = m.userData.glowK = { value: 1 }, sc = scanCode(H); // glowK: how brightly its lamps burn (mood: half by day)
   const A = H.scan && scan(H.scan.use[0]), B = H.scan && scan(H.scan.metal[0]);
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { veins: v, dis, scT: SC_TIME });
+    Object.assign(sh.uniforms, { veins: v, dis, glowK, scT: SC_TIME });
     if (A) Object.assign(sh.uniforms, { scA: A.d, scAn: A.n, scB: B.d, scBn: B.n });
     sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = vec4(surf.xy, surf.z * 8.0, (surf.w * 1.00394 - 0.5) * 4.0); vRest = position; vRestN = normal;');
-    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
+    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT, glowK; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 q = vRest; float h = 0.0; roughnessFactor = vSurf.x; metalnessFactor = vSurf.y;
         ${sc.read}
@@ -307,7 +307,7 @@ function sculptMaterial(hide, veins = '#000000') {
           normal = normalize(abs(det) * normal - gr); }
         ${H.paint}
         ${sc.lay}
-        totalEmissiveRadiance += vColor * vSurf.z;
+        totalEmissiveRadiance += vColor * vSurf.z * glowK; diffuseColor.rgb *= mix(1.0, glowK, step(0.05, vSurf.z));
         if (dis > 0.0) { float dn = scN(q * 11.0) * 0.7 + scN(q * 29.0) * 0.3 + (q.y - 0.8) * 0.18; if (dn < dis) discard; totalEmissiveRadiance += vec3(1.0, 0.42, 0.12) * 5.0 * smoothstep(0.09, 0.0, dn - dis); }`);
   };
   m.customProgramCacheKey = () => 'sculpt-' + hide;
