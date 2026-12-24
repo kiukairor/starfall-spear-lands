@@ -157,6 +157,15 @@ Object.assign(SCOREBOOK, {
       .sec(8, K2, s => near(steps(s)).line('womenoo', 'A4:3 E5:1 D5:4 Bb4:1 C5:7 D5:3 A5:1 G5:4 E5:1 F5:7', { v: [0.6, 0.86] }).line('celli', 'A3:3 E4:1 D4:4 Bb3:1 C4:7 D4:3 A4:1 G4:4 E4:1 F4:7', { v: [0.36, 0.6], lead: false }).pad('menoo', { lo: 40, hi: 56, n: 2, v: 0.5 }).choir('menah', { from: 4, lo: 41, hi: 56, n: 2, v: [0.1, 0.5] }).bass('basses', { lo: 25, v: 0.46 }).bass('pedal', { from: 4, lo: 34, v: [0.1, 0.4] }).arp('harpsi', { rate: 0.5, lo: 57, pat: [0, 2, 1, 3, 2, 1, 2, 1], v: 0.24, lp: 1600, send: 0.9 }).pad('silver', { lo: 76, hi: 88, n: 1, v: 0.26 }).build(32, 5, 0.4))
       .sec(8, K, s => near(steps(s)).blow(0, 0.6).sing('menah', tuneA, { oct: -1, v: [0.6, 0.8] }).line('trombone', tuneA, { oct: -1, v: 0.44, lead: false }).line('womenah', tuneA, { oct: 0, v: [0.4, 0.66], lead: false }).pad('organ', { lo: 50, hi: 65, v: [0.16, 0.4] }).bass('pedal', { lo: 34, v: 0.5 }).bass('basses', { lo: 25, v: 0.5 }).arp('harpsi', { rate: 0.5, lo: 57, pat: [0, 2, 1, 3, 2, 1, 2, 1], v: 0.3, lp: 1600, send: 0.9 }).tide('tremviolins', { lo: 74, hi: 86, n: 2, v: [0.04, 0.3] }))
       .sec(4, 'Dm | Dm | Dm | Dm', s => near(steps(s)).hit('toll', 0, { n: 50, v: 0.4, d: 12, send: 1 }).pad('menoo', { lo: 38, hi: 53, n: 2, v: [0.4, 0.2] }).line('womenoo', 'A4:6 -:10', { v: 0.36 }).hit('bowed', 8, { n: 60, v: 0.34, d: 7 }), { mark: true }); }],
+  // The only time the court is heard in the land of silence: a window breaks, the whole orchestra stands there, and with every few candles some of the
+  // players go out. One voice has the last note, and it dies with the last candle. Twelve beats; scoreCandles(seconds) sets the speed.
+  candles: [{ bpm: 60, vol: 1.12, tr: -2, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => B
+    .sec(3, 'Dm | Eb/D | A/C#:1 Bbm/Db:3', s => s.blow(0, 1).hit('toll', 0, { n: 50, v: 0.6, d: 8, send: 1 }).hit('gong', 0, { v: 0.5 })
+      .line('trumpet', 'D4:3', { v: 0.7, lead: false }).line('trombone', 'D3:3 A3:1', { v: [0.95, 0.7], lead: false }).line('violins', 'D5:3 A5:1', { v: [0.9, 0.7], lead: false }).pad('organ', { to: 1, lo: 50, hi: 69, n: 4, v: [0.7, 0.4] }).bass('tuba', { to: 1, lo: 33, v: [0.8, 0.5] }).bass('pedal', { to: 1, lo: 34, v: [0.8, 0.5] })
+      .line('menah', 'D3:3 A3:1 G3:4', { v: [1, 0.5], lead: false }).line('menah2', 'D3:3 A3:1', { v: [1, 0.7], lead: false }).line('womenah2', 'D5:3 A5:1', { v: [0.9, 0.7], lead: false }).line('womenah', 'D5:3 A5:1 G5:3', { v: [0.95, 0.42], lead: false }).line('horn', 'D4:3 A4:1 G4:2', { v: [0.95, 0.5], lead: false }).pad('celli', { to: 2, lo: 45, hi: 58, n: 2, v: [0.7, 0.24] }).bass('basses', { to: 2, lo: 25, v: [0.7, 0.26] }).pad('menoo', { to: 2, lo: 41, hi: 55, n: 2, v: [0.6, 0.26] }).long('tremviolins', 0, 5, 81, 0.6, 0.12).long('tremviolas', 0, 6.5, 69, 0.6, 0.12)
+      .arp('harpsi', { rate: 0.5, lo: 57, pat: [0, 2, 1, 3, 2, 1, 2, 1], v: [0.56, 0.1], send: 0.9 }).hit('giant', 3, { v: 0.7 }).hit('giant', 4, { v: 0.8 }).hit('giant', 7, { v: 0.44 }).hit('giant', 8, { v: 0.36 })
+      .line('womenoo', 'D4:3 A4:1 G4:4 E4:1', { v: [0.7, 0.44] }).long('womenoo', 9, 3, 65, 0.42, 0.015).long('silver', 0, 12, 77, 0.24, 0.01))
+    .sec(1, 'Bbm/Db', s => s)],
   // The ball: a music box as large as a wardrobe, then an orchestra that is not there. Three beats to the bar.
   waltz: [{ bpm: 144, vol: 0.95, tr: -2, mix: 'dark', hall: 'cathedral', meter: 3, phrase: 12 }, B => {
     const A1 = 'Dm | Gm/D | A/C#:1 Dm:2 | Dm | F/A | Gm | Gm/Bb:1 A:2 | A | A/E | Bb/D | Gm:1 A:2 | A7 | Dm | Gm/Bb | A/C#:1 Dm:2 | Dm', B1 = 'Bb | F/A | Gm | Dm/F | Eb | Bb/D | A/C# | A7 | Bb | F/A | Gm | Dm/F | Eb | A7 | Dm | Dm';
@@ -219,19 +228,19 @@ function loadChoir(src = 'assets/orchestra11.js') {
 function scoreWarmHall() { const E = AUDIO.ctx && scoreEngine(); if (scoreSmall()) return; if (!E) { setTimeout(scoreWarmHall, 700); return; } const r = E.warm('cathedral').next(); if (r.done) E.hallOf('cathedral'); else setTimeout(scoreWarmHall, G.running && !G.paused ? 25 : 4); }
 const waitForSeats = setInterval(() => { if (SCORE.state === 'loading' || SCORE.state === 'idle') return; clearInterval(waitForSeats); if (SCORE.state === 'ready') setTimeout(loadChoir, 1200); }, 400);
 
-const SCENES11 = { storm: 1, five: 1, blight1: 1, blight2: 1, blight3: 1, colour: 1, farewell: 1, hours: 1, court: 1, waltz: 1, case: 1, shade: 1, moon: 1, morning: 1, silence: 1 };
+const SCENES11 = { storm: 1, five: 1, blight1: 1, blight2: 1, blight3: 1, colour: 1, farewell: 1, hours: 1, court: 1, candles: 1, waltz: 1, case: 1, shade: 1, moon: 1, morning: 1, silence: 1 };
 const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a change comes on the next bar, not at the end of the phrase
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
   if (name === S11.scene && !o.again) { S11.opt = o; return true; }
-  S11.scene = name || null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
+  S11.scene = name || null; S11.land = R.landN; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony
 const STRIKE11 = 5; // seconds from the blow to the great chord: the picture is built on it
 // The last blow. Returns the seconds until the full orchestra breaks out, so that the picture can be ready for it.
 function scoreStrike() {
-  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
+  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.land = R.landN; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
   if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return STRIKE11;
   // The blow is something one sees, so it sounds at once. It rings for half a second, then one second of nothing at all, and the great chord comes
   // STRIKE seconds after the blow.
@@ -239,9 +248,17 @@ function scoreStrike() {
   for (const q of E.playing) E.stop(q, 0.1, hit); E.clock(0); SCORE.clockSet = 0; E.hit(62 + (P ? P.piece.tr : 0), 0, 1); E.gate(start - 1.12, 1);
   const Q = E.start(C, { at: start, level: 0 }); Q.key = Q.id = 'colour'; S11.level = 0; S11.calmT = 0; S11.bloom = hit + STRIKE11; return S11.bloom - now;
 }
+// The window breaks and the candles of the hall go out one after another: secs = from now to the last of them (8 to 20). Afterwards: silence, until
+// scoreScene(null).
+function scoreCandles(secs = 12) { S11.secs = clamp(secs, 8, 20); return scoreScene('candles', { now: true, then: 'silence', again: true, bpm: 12 * 60 / S11.secs }); }
 const scoreBloom = () => (S11.bloom && AUDIO.ctx ? S11.bloom - AUDIO.ctx.currentTime : 0); // seconds until the great chord, below zero after it
 function scoreLook(v, secs = 0.8) { if (v === 'sag') { S11.look = 'sag'; S11.sag = secs; } else S11.look = v ? 'stop' : ''; }
 
+// A scene, a bed and the black glass belong to the world they were called in: whoever leaves it, or loads another game, takes nothing of them along.
+function leave11() {
+  if (S11.scene && S11.land !== R.landN) { S11.scene = null; S11.opt = {}; S11.done = S11.look = ''; S11.bloom = S11.at = 0; }
+  if (S11.bedLand !== undefined && S11.bedLand !== R.landN || !G.running && !G.title) { S11.bedLand = undefined; for (const n in S11BUS.beds) sfx11.bed(n, 0); sfx11.dull(0); }
+}
 // What should sound now, or null if the rest of the game may choose.
 function wanted11() {
   if (S11.scene) return S11.scene;
@@ -267,10 +284,10 @@ function score11(dt, E, P) {
   const mask = key === 'five' ? S11.five : null, held = SCORE.held;
   if (!mine) {
     E.cap = Math.max(E.cap, scoreCap(64, 48));
-    const piece = scorePiece(key), o = S11.opt, sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : held === null ? 0 : Math.min(held, piece.mix.length - 1);
-    let at = now + 0.15, from = 0;
+    const o = S11.opt, piece = o.bpm ? Object.assign({}, scorePiece(key), { bpm: o.bpm }) : scorePiece(key), sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : held === null ? 0 : Math.min(held, piece.mix.length - 1);
+    let at = now + (o.now ? 0.05 : 0.15), from = 0;
     if (P) {
-      const bar = P.piece.meter || 4, phrase = P.piece.phrase || 16, end = E.nextBeat(P, phrase); at = o.now ? E.nextBeat(P) : sharp || !SCENES11[P.key] ? E.nextBeat(P, bar) : end - now < 9 ? end : E.nextBeat(P, bar * 2);
+      const bar = P.piece.meter || 4, phrase = P.piece.phrase || 16, end = E.nextBeat(P, phrase); at = o.now ? now + 0.05 : sharp || !SCENES11[P.key] ? E.nextBeat(P, bar) : end - now < 9 ? end : E.nextBeat(P, bar * 2);
       const wait = at - now; if (sharp && wait > 1) E.lift(at, 62 + piece.tr, wait); E.stop(P, o.now || sharp ? 0.3 : 3, at);
     }
     if (key === 'waltz' && S11.at) { from = Math.floor(S11.at / 3) * 3 % piece.beats; S11.at = 0; } else if (piece.loop && piece.marks.length > 1 && (SCORE.first[key] || 0) > 0 && !sharp) from = piece.marks[SCORE.first[key] % piece.marks.length];
@@ -311,6 +328,8 @@ function air11(kind, f0, f1, dur, vol, { at = 0, pan = 0, q = 0.7, peak = 0.3, w
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * peak); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.setValueAtTime(clamp(pan, -1, 1), t); if (pan2 !== undefined) p.pan.linearRampToValueAtTime(clamp(pan2, -1, 1), t + dur);
   s.connect(f).connect(g).connect(p); p.connect(B.out); if (wet) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w).connect(B.wet); } s.start(t, Math.random()); s.stop(t + dur + 0.05);
 }
+// A very low tone with its overtones: a large loudspeaker plays the ground, a small one plays the ladder above it, and the ear adds the ground itself.
+function low11(f0, f1, dur, vol, o = {}) { [[1, 0.62], [2, 0.5], [3, 0.4], [4, 0.28], [5, 0.17], [6, 0.1]].forEach(([k, v]) => tone11('sine', f0 * k, f1 * k, dur * (k > 1 ? 0.85 : 1), vol * v, o)); }
 const KEY11 = () => { const P = scoreCurrent(); return P && !P.piece.name.startsWith('night') ? P.piece.tr : 0; }; // colours ring in the key of what is playing
 const FIVE11 = [[50, 'deep'], [57, 'skin'], [67, 'wings'], [76, 'glass'], [54, 'horn']]; // D A G E F sharp: the tune, one note for each guardian
 
@@ -320,21 +339,21 @@ const sfx11 = {
   ink(v = 1, pan = 0) { for (let i = 0, t = 0; i < 16; i++) { t += Math.random() * 0.13; const f = 150 + Math.random() * 420; tone11('sine', f, f * (1.5 + Math.random()), 0.05 + Math.random() * 0.06, 0.1 * v * (0.4 + Math.random()), { at: t, pan: near11(pan, 0.35), attack: 0.008, wet: 0.1 }); } air11('lowpass', 420, 190, 1.7, 0.26 * v, { pan: pan - 0.2, pan2: pan + 0.2, q: 3, peak: 0.5 }); rec11('bowed', 2, { vol: 0.1 * v, n: -17, pan, lp: 700, dur: 1.9, attack: 0.5, fade: 0.8, wet: 0.5 }); },
   // The edge has moved for good (a guardian has left its home): the ground is swallowed, far and wide.
   inkRises(v = 1) { rec11('abyss', 0, { vol: 0.42 * v, n: -4, lp: 900, attack: 0.9, wet: 0.7 }); rec11('gongroll', 0, { vol: 0.2 * v, n: -12, lp: 1400, wet: 0.7 }); for (let k = 0; k < 4; k++) setTimeout(() => sfx11.ink(0.8 * v, near11(0, 0.8)), 350 + k * 520); },
-  giantStep(v = 1, pan = 0) { rec11('giant', 0, { vol: 0.62 * v, n: near11(-4, 0.7), pan, wet: 0.5 }) || SFX.impact(0.6 * v); tone11('sine', 52, 27, 1.1, 0.5 * v, { pan: pan * 0.3 }); tone11('triangle', 104, 54, 0.5, 0.16 * v, { pan: pan * 0.3 }); air11('lowpass', 900, 160, 1.3, 0.3 * v, { at: 0.04, pan, peak: 0.06 }); air11('bandpass', 2400, 900, 0.8, 0.035 * v, { at: 0.18, pan: near11(pan, 0.3), peak: 0.2 }); },
+  giantStep(v = 1, pan = 0) { rec11('giant', 0, { vol: 0.62 * v, n: near11(-4, 0.7), pan, wet: 0.5 }) || SFX.impact(0.6 * v); low11(52, 27, 1.1, 0.5 * v, { pan: pan * 0.3 }); air11('bandpass', 320, 150, 0.7, 0.3 * v, { pan, q: 0.8, peak: 0.05 }); air11('lowpass', 900, 160, 1.3, 0.3 * v, { at: 0.04, pan, peak: 0.06 }); air11('bandpass', 2400, 900, 0.8, 0.035 * v, { at: 0.18, pan: near11(pan, 0.3), peak: 0.2 }); },
   // Thunder: far = metres. Near: the crack first. Far: only the ground, later.
-  thunder(v = 1, pan = 0, far = 600) { const at = Math.min(6, far / 343), k = clamp(1 - far / 2600, 0.15, 1); if (far < 500) { air11('highpass', 1800, 500, 0.35, 0.34 * v, { at, pan, peak: 0.02, wet: 0.5 }); rec11('hide', 1, { vol: 0.5 * v, n: -9, at, pan }); } rec11('thunder', 0, { vol: 0.8 * v * k, n: -5, at, pan: pan * 0.6, lp: 200 + 1500 * k * k, dur: 5.5, attack: 0.08 + far / 2500, fade: 4.2, wet: 0.5 }); rec11('giant', 1, { vol: 0.6 * v * k, n: -8, at: at + 0.03, pan: pan * 0.6, lp: 160 + 1200 * k, attack: 0.03, wet: 0.5 }); air11('lowpass', 260 + 700 * k, 60, 4.6, 0.62 * v * k, { at, pan, pan2: -pan * 0.6, peak: 0.12, wet: 0.4 }); },
+  thunder(v = 1, pan = 0, far = 600) { const at = Math.min(6, far / 343), k = clamp(1 - far / 2600, 0.15, 1); if (far < 500) { air11('highpass', 1800, 500, 0.35, 0.34 * v, { at, pan, peak: 0.02, wet: 0.5 }); rec11('hide', 1, { vol: 0.5 * v, n: -9, at, pan }); } rec11('thunder', 0, { vol: 0.8 * v * k, n: -5, at, pan: pan * 0.6, lp: 200 + 1500 * k * k, dur: 5.5, attack: 0.08 + far / 2500, fade: 4.2, wet: 0.5 }); rec11('giant', 1, { vol: 0.6 * v * k, n: -8, at: at + 0.03, pan: pan * 0.6, lp: 160 + 1200 * k, attack: 0.03, wet: 0.5 }); air11('lowpass', 260 + 700 * k, 60, 4.6, 0.62 * v * k, { at, pan, pan2: -pan * 0.6, peak: 0.12, wet: 0.4 }); air11('bandpass', 170 + 160 * k, 120, 3.8, 0.5 * v * k, { at: at + 0.05, pan, q: 0.6, peak: 0.1, wet: 0.4 }); },
   // Wood as old as the world, under a load.
   creak(v = 1, pan = 0) { let t = 0; const n = 12 + Math.floor(Math.random() * 10); for (let i = 0; i < n; i++) { const k = Math.sin(Math.PI * i / n), f = 132 + 60 * k + Math.random() * 12; t += 0.028 + 0.075 * (1 - k) + Math.random() * 0.014; tone11('triangle', f, f * 0.92, 0.07, 0.17 * v * (0.3 + k), { at: t, pan, attack: 0.002, wet: 0.5 }); tone11('sine', f * 3.7, f * 3.5, 0.03, 0.05 * v * (0.3 + k), { at: t, pan, attack: 0.001, wet: 0.5 }); } air11('bandpass', 380, 300, t + 0.2, 0.05 * v, { pan, q: 4, peak: 0.5 }); },
-  heart(v = 1, pan = 0) { for (const [at, k] of [[0, 1], [0.27, 0.66]]) { rec11('giant', 1, { vol: 0.4 * v * k, n: -2, at, pan, lp: 190, wet: 0.15, dur: 0.8 }); tone11('sine', 64, 40, 0.2, 0.4 * v * k, { at, pan, wet: 0.05 }); tone11('triangle', 128, 82, 0.1, 0.09 * v * k, { at, pan, wet: 0 }); } },
+  heart(v = 1, pan = 0) { for (const [at, k] of [[0, 1], [0.27, 0.66]]) { rec11('giant', 1, { vol: 0.4 * v * k, n: -2, at, pan, lp: 190, wet: 0.15, dur: 0.8 }); low11(64, 40, 0.2, 0.42 * v * k, { at, pan, wet: 0.05 }); rec11('hide', 0, { vol: 0.34 * v * k, n: -10, at, pan, lp: 520, wet: 0.1 }); } },
   // The Queen breathes, once in ten seconds: in, a stop, and out.
-  queenBreath(v = 1, pan = 0) { air11('bandpass', 210, 420, 2.3, 0.24 * v, { pan, q: 1.4, peak: 0.8, wet: 0.5 }); air11('lowpass', 520, 110, 4.2, 0.62 * v, { at: 2.6, pan, q: 1, peak: 0.14, wet: 0.6 }); rec11('menoo', 0, { vol: 0.3 * v, n: -12, at: 2.6, pan, lp: 500, dur: 3.8, attack: 0.5, fade: 2.6, wet: 0.7 }); tone11('sine', 46, 32, 3.6, 0.32 * v, { at: 2.6, attack: 0.5 }); },
+  queenBreath(v = 1, pan = 0) { air11('bandpass', 210, 420, 2.3, 0.24 * v, { pan, q: 1.4, peak: 0.8, wet: 0.5 }); air11('lowpass', 520, 110, 4.2, 0.62 * v, { at: 2.6, pan, q: 1, peak: 0.14, wet: 0.6 }); rec11('menoo', 0, { vol: 0.3 * v, n: -12, at: 2.6, pan, lp: 500, dur: 3.8, attack: 0.5, fade: 2.6, wet: 0.7 }); low11(46, 32, 3.6, 0.24 * v, { at: 2.6, attack: 0.5 }); air11('bandpass', 420, 230, 3.4, 0.2 * v, { at: 2.6, pan, q: 0.9, peak: 0.16, wet: 0.6 }); },
   hive(v = 1, pan = 0, lit = 0) { for (const [i, n] of [[0, 0], [1, -5], [2, -8]].slice(0, 1 + Math.round(lit * 2))) rec11('menoo', i, { vol: 0.17 * v, n: near11(n, 0.06), pan: near11(pan, 0.3), dur: 4.5, attack: 1.2, fade: 2, wet: 0.7, lp: 900 }); air11('bandpass', 146, 150, 4.2, 0.12 * v, { pan, q: 22, peak: 0.5 }); air11('bandpass', 220, 226, 4.2, 0.07 * v * (0.3 + lit), { pan, q: 26, peak: 0.5 }); },
   thorn(v = 1) { sfx11.creak(1.1 * v); rec11('bowed', 0, { vol: 0.2 * v, n: -9, dur: 1.6, attack: 0.3, fade: 0.5, wet: 0.6 }); air11('lowpass', 1400, 200, 0.7, 0.5 * v, { at: 1.15, peak: 0.05 }); rec11('hide', 2, { vol: 0.5 * v, n: -5, at: 1.15 }); sfx11.ink(0.5 * v); },
-  hillBreath(v = 1, pan = 0) { air11('lowpass', 260, 900, 2.4, 0.4 * v, { pan, peak: 0.7, wet: 0.5 }); air11('bandpass', 1500, 500, 4.2, 0.16 * v, { at: 1.6, pan: -0.8, pan2: 0.8, q: 0.4, peak: 0.25, wet: 0.5 }); tone11('sine', 58, 36, 4, 0.36 * v, { at: 0.6, pan, attack: 1 }); rec11('menoo', 0, { vol: 0.24 * v, n: -7, at: 0.8, dur: 3.6, attack: 0.8, fade: 2.2, lp: 600, wet: 0.7 }); },
+  hillBreath(v = 1, pan = 0) { air11('lowpass', 260, 900, 2.4, 0.4 * v, { pan, peak: 0.7, wet: 0.5 }); air11('bandpass', 1500, 500, 4.2, 0.16 * v, { at: 1.6, pan: -0.8, pan2: 0.8, q: 0.4, peak: 0.25, wet: 0.5 }); low11(58, 36, 4, 0.22 * v, { at: 0.6, pan, attack: 1 }); rec11('menoo', 0, { vol: 0.24 * v, n: -7, at: 0.8, dur: 3.6, attack: 0.8, fade: 2.2, lp: 600, wet: 0.7 }); },
   vine(v = 1, opens = false) { sfx11.creak(0.6 * v, 0.1); air11('bandpass', opens ? 700 : 2200, opens ? 2600 : 800, 1.0, 0.09 * v, { q: 1.2, peak: 0.6 }); if (opens) rec11('chime', 2, { vol: 0.2 * v, n: 2 + KEY11(), at: 0.7, wet: 0.7 }); },
   // The five colours: k = 1 to 5. big: a blow of colour in the fight.
   colour(k = 1, v = 1, big = false) {
-    const [m, kind] = FIVE11[(k - 1) % 5], n = m + KEY11(), hz = midiHz(n), up = n < 60 ? 24 : n < 70 ? 12 : 0;
+    const [m, kind] = FIVE11[clamp(Math.round(k), 1, 5) - 1], n = m + KEY11(), hz = midiHz(n), up = n < 60 ? 24 : n < 70 ? 12 : 0;
     if (big) { rec11('giant', 0, { vol: 0.7 * v, wet: 0.5 }); rec11('abyss', 1, { vol: 0.3 * v, n: (n - 38) % 12 - 12 * (((n - 38) % 12) > 6 ? 1 : 0), wet: 0.5 }); air11('bandpass', 500, 5200, 0.7, 0.34 * v, { q: 0.6, peak: 0.12, wet: 0.5 }); air11('lowpass', 2600, 260, 1.6, 0.4 * v, { at: 0.1, peak: 0.05 }); }
     rec11('womenah', 2, { vol: 0.3 * v, n: n + up - 67 - (n + up > 78 ? 12 : 0), dur: big ? 2.8 : 3.6, attack: big ? 0.05 : 0.5, fade: 2, wet: 0.8, pan: 0.25 }); rec11('menah', 3, { vol: 0.26 * v, n: (n % 12) + 48 - 53, dur: big ? 2.8 : 3.6, attack: big ? 0.05 : 0.5, fade: 2, wet: 0.8, pan: -0.25 });
     rec11('chime', 2, { vol: 0.42 * v, n: (n % 12) + (n % 12 < 6 ? 72 : 60) - 72, wet: 0.7 }); [1, 2, 3, 4].forEach((h, i) => tone11('sine', hz * h * (up === 24 ? 2 : 1), hz * h * (up === 24 ? 2 : 1), 2.6 - i * 0.4, 0.07 * v / h, { at: i * 0.05, pan: (i % 2 ? 0.4 : -0.4), attack: 0.02, wet: 0.6 })); if (kind === 'skin') rec11('hide', 0, { vol: 0.5 * v }); if (kind === 'wings') air11('bandpass', 3200, 5200, 1.4, 0.05 * v, { q: 2, peak: 0.4 });
@@ -345,7 +364,7 @@ const sfx11 = {
   courtBreath(v = 1, pan = 0) { air11('bandpass', 760, 300, 2.7, 0.3 * v, { pan, pan2: pan * 0.2, q: 1.1, peak: 0.55, wet: 0.7 }); rec11('womenoo', 0, { vol: 0.15 * v, n: near11(-3, 0.3), pan, dur: 3, attack: 1.4, fade: 1.2, wet: 0.9 }); air11('lowpass', 1300, 170, 0.5, 0.42 * v, { at: 2.2, pan: pan * 0.2, peak: 0.1 }); },
   ghost(v = 1, pan = 0) { rec11('womenoo', Math.floor(Math.random() * 3), { vol: 0.13 * v, n: near11(-2, 0.4), pan, dur: 4.2, attack: 1.8, fade: 2, wet: 1, lp: 1400 }); air11('bandpass', 420, 300, 3.8, 0.06 * v, { pan, pan2: -pan * 0.6, q: 5, peak: 0.5, wet: 0.8 }); },
   // The castle breathes: stone, cellars, nine hundred years of air.
-  castle(v = 1) { air11('lowpass', 90, 190, 4.4, 0.62 * v, { q: 2.2, peak: 0.75, wet: 0.4, pan: -0.3, pan2: 0.3 }); air11('lowpass', 210, 75, 5.6, 0.6 * v, { at: 4.4, q: 2, peak: 0.12, wet: 0.5, pan: 0.3, pan2: -0.3 }); rec11('menoo', 0, { vol: 0.16 * v, n: -14, at: 4.3, dur: 5, attack: 0.9, fade: 3.4, lp: 420, wet: 0.7 }); if (Math.random() < 0.4) rec11('bowed', 2, { vol: 0.08 * v, n: -19, at: 5.6, lp: 500, wet: 0.9 }); },
+  castle(v = 1) { air11('lowpass', 90, 190, 4.4, 0.62 * v, { q: 2.2, peak: 0.75, wet: 0.4, pan: -0.3, pan2: 0.3 }); air11('lowpass', 210, 75, 5.6, 0.6 * v, { at: 4.4, q: 2, peak: 0.12, wet: 0.5, pan: 0.3, pan2: -0.3 }); air11('bandpass', 300, 170, 5.2, 0.2 * v, { at: 4.4, q: 1.2, peak: 0.14, wet: 0.6 }); rec11('menoo', 0, { vol: 0.16 * v, n: -14, at: 4.3, dur: 5, attack: 0.9, fade: 3.4, lp: 420, wet: 0.7 }); if (Math.random() < 0.4) rec11('bowed', 2, { vol: 0.08 * v, n: -19, at: 5.6, lp: 500, wet: 0.9 }); },
   farBell(v = 1, pan = 0.3) { rec11('toll', 0, { vol: 0.2 * v, n: near11(-20, 0.05), pan, lp: 1500, wet: 1 }) || SFX.tellHeavy(0.2 * v); },
   strike(v = 1, i = 0) { rec11('toll', 0, { vol: 0.42 * v, n: -10 + KEY11(), pan: -0.1, wet: 0.8 }); rec11('giant', 0, { vol: 0.16 * v, lp: 300 }); }, // one of the twelve
   heads(v = 1) { for (let i = 0; i < 14; i++) { const at = Math.random() * 0.028, pan = near11(0, 0.9); tone11('square', 2300 + Math.random() * 900, 900, 0.016, 0.07 * v, { at, pan, attack: 0.001, wet: 0.7 }); air11('bandpass', 3600, 1700, 0.03, 0.2 * v, { at, pan, q: 2, peak: 0.05, wet: 0.7 }); } rec11('hide', 1, { vol: 0.12 * v, n: 9, hp: 500, wet: 0.7 }); }, // every head, one dry click
@@ -363,7 +382,7 @@ function loop11(secs, write) { const c = AUDIO.ctx, sr = c.sampleRate, n = Math.
 sfx11.bed = (name, level) => {
   if (!BEDS11[name]) return; if (!S11BUS.beds[name] && !(level > 0.01)) return; const B = bus11(); if (!B) return; let b = B.beds[name];
   if (!b) { const [src, end, k] = BEDS11[name](B), g = AUDIO.ctx.createGain(); g.gain.value = 0; end.connect(g).connect(B.out); b = B.beds[name] = { src, g, k, v: 0 }; }
-  level = clamp(level, 0, 1); if (Math.abs(level - b.v) < 0.01 && !(level === 0 && b.v)) return; b.v = level; b.g.gain.setTargetAtTime(level * b.k, AUDIO.ctx.currentTime, 0.35);
+  level = clamp(level, 0, 1); if (Math.abs(level - b.v) < 0.01 && !(level === 0 && b.v)) return; b.v = level; if (level) S11.bedLand = R.landN; b.g.gain.setTargetAtTime(level * b.k, AUDIO.ctx.currentTime, 0.35);
 };
 // Inside the Blight the world is under black glass: 0 outside, 1 in the middle of it. Every sound of the game goes through this.
-sfx11.dull = k => { if (AUDIO.veil) { k = clamp(k, 0, 1); if (Math.abs(k - (S11.dull || 0)) > 0.01 || !k !== !S11.dull) { S11.dull = k; AUDIO.veil.frequency.setTargetAtTime(20000 * Math.pow(0.032, k), AUDIO.ctx.currentTime, 0.25); } } };
+sfx11.dull = k => { if (AUDIO.veil) { k = clamp(k, 0, 1); if (Math.abs(k - (S11.dull || 0)) > 0.01 || !k !== !S11.dull) { S11.dull = k; if (k) S11.bedLand = R.landN; AUDIO.veil.frequency.setTargetAtTime(20000 * Math.pow(0.032, k), AUDIO.ctx.currentTime, 0.25); } } };

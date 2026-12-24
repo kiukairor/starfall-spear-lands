@@ -151,7 +151,7 @@ const MAIN_QUEST = [
     say: ['aria', 'They call it the Quiet Ring. Listen. Something in there still has a heart.'], win: 'A guardian walks with you', reward: { gold: 240 } },
   { id: 'v_itch', type: 'own', zone: 'spore_grove', text: 'Climb the moss-back. Pull the thorns of ink.',
     say: ['aria', 'There is a hill in our way. It was not there this morning.'], win: 'A guardian walks with you', reward: { gold: 240 } },
-  { id: 'v_pot', type: 'own', zone: 'spore_grove', text: 'Lead the guardians to Nalu\'s pot',
+  { id: 'v_pot', type: 'own', zone: 'spore_grove', text: 'Go with the guardians to Nalu\'s pot',
     say: ['aria', 'Nalu waits with his pot at the gate of the grove. They will follow you.'], win: 'Five colours!' },
   { id: 'v_queen', type: 'own', zone: 'spore_grove', text: 'Follow the guardians into the Blight',
     say: ['aria', 'The guardians know the way. Go where they go.'], win: 'The second Star Key!', reward: { gold: 900, key: true, unlock: 'kesh' } },
