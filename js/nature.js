@@ -62,7 +62,7 @@ const CALLS = {
 };
 // Who lives where: [by day, by night, seconds between voices].
 const VOICES = {
-  haven_outpost: [['bird', 'bird', 'dove', 'chime'], ['cricket', 'cricket', 'owl'], 3.4], glacius_base: [['gong', 'shuttle', 'cups', 'lift', 'shuttle', 'organ', 'cups'], ['shuttle', 'lift', 'organ', 'gust', 'gong'], 3.6], verdant_camp: [['bird', 'cicada', 'leaves'], ['frog', 'cricket', 'cicada'], 2.6], kesh_bazaar: [['chime', 'hawk', 'sand'], ['cricket', 'chime'], 5], nocturne_refuge: [['owl', 'chime', 'creak'], ['owl', 'chime', 'creak'], 5.5], pyra_base: [['rumble', 'clank', 'ember'], ['rumble', 'ember'], 5],
+  haven_outpost: [['bird', 'bird', 'dove', 'chime'], ['cricket', 'cricket', 'owl'], 3.4], glacius_base: [['organ', 'gust', 'gong', 'organ', 'gust'], ['gust', 'organ', 'gust', 'gong'], 7], verdant_camp: [['bird', 'cicada', 'leaves'], ['frog', 'cricket', 'cicada'], 2.6], kesh_bazaar: [['chime', 'hawk', 'sand'], ['cricket', 'chime'], 5], nocturne_refuge: [['owl', 'chime', 'creak'], ['owl', 'chime', 'creak'], 5.5], pyra_base: [['rumble', 'clank', 'ember'], ['rumble', 'ember'], 5],
   ruins: [['bird', 'dove', 'bird', 'leaves'], ['cricket', 'owl'], 3], scrap: [['creak', 'clank', 'hawk'], ['creak', 'clank', 'cricket'], 4.6], forest: [['bird', 'leaves', 'dove', 'bird'], ['owl', 'cricket', 'leaves'], 2.6],
   snow: [['gust', 'hawk', 'gust'], ['gust', 'howl'], 6], lab: [['beep', 'drip', 'clank'], ['beep', 'drip', 'creak'], 3.8], ice: [['ice', 'gust', 'ice'], ['ice', 'ice', 'howl'], 4.6],
   jungle: [['cicada', 'bird', 'bird', 'frog'], ['cicada', 'frog', 'frog', 'cricket'], 1.9], swamp: [['frog', 'bubble', 'cicada'], ['frog', 'frog', 'bubble'], 2.4], mushroom: [['drip', 'chime', 'bubble'], ['chime', 'drip', 'chime'], 3],

@@ -89,6 +89,7 @@ for (const id in WEAPONS) WEAPONS[id].id = id;
 const embers = () => ((G.prog && G.prog.embers) || []).length;
 function echoHere() { // the arena on this world, once its boss is beaten
   if (onRoad()) return chapterOver() && !SMOKE.on ? { id: 'syndicate_captain', zone: roadZone(), x: 48.6 * PX, y: 68.1 * PX } : null; // js/firstnight.js
+  if (G.planet.id === 'glacius') return G.prog.story.step > STEP_AT.g_out || (G.prog.story.flags || {}).colossusAwake ? { id: 'frost_colossus', zone: ZONE_BY_ID.frozen_lake, x: 41 * PX, y: 15.2 * PX } : null; // R12: out of work, on the north shore of the lake
   const i = MAIN_QUEST.findIndex(s => s.type === 'boss' && ZONE_BY_ID[s.zone].planet === G.planet.id), s = MAIN_QUEST[i];
   if (i < 0 || G.prog.story.step <= i) return null;
   const z = ZONE_BY_ID[s.zone];

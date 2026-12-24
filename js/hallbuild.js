@@ -8,7 +8,7 @@ function hallPaints() {
   if (hallStuff.iron) return hallStuff;
   return Object.assign(hallStuff, {
     stone: hallStone('#48505d', 1.7, 0.72), dark: hallStone('#2a313c', 1.2, 0.0, 0.42), pale: hallStone('#5d6672', 1.0, 0.62),
-    iron: scanMaterial('#222a35', 'paint', 1.4, { roughness: 0.46, metalness: 0.7 }), bronze: scanMaterial('#7a6238', 'paint', 1.1, { roughness: 0.5, metalness: 0.85 }), wood: scanMaterial('#5c4230', 'planks', 1.8, { roughness: 0.5 }),
+    old: scanMaterial('#393026', 'paint', 0.8, { roughness: 0.58, metalness: 0.7 }), iron: scanMaterial('#222a35', 'paint', 1.4, { roughness: 0.46, metalness: 0.7 }), bronze: scanMaterial('#7a6238', 'paint', 1.1, { roughness: 0.5, metalness: 0.85 }), wood: scanMaterial('#5c4230', 'planks', 1.8, { roughness: 0.5 }),
     cloth: scanMaterial('#8a3a30', 'plaster', 1, { roughness: 0.95 }), paper: mat('#a89878', { rough: 0.9 }),
   });
 }
@@ -36,7 +36,7 @@ function buildMuseum(high, flat) {
   R.hall = { lamps: [], group: high };
   hallFrame(add, slab, turn, tube, M); hallWalls(add, slab, turn, tube, M); hallThings(add, slab, turn, tube, M); hallVault(add, slab, turn, tube, M, T);
   S.traverse(o => { o.castShadow = false; o.receiveShadow = true; }); T.traverse(o => { o.castShadow = false; });
-  high.add(packTown(S), packTown(T)); hallGlass(high); hallFloor(flat); hallLamps(high);
+  high.add(packTown(S), packTown(T)); hallGlass(high); hallFloor(flat); hallLamps(high); hallAir(high); hallIcicles(high); hallTreasure(high);
 }
 
 // ---------- The bones: pillars, arcades, the upper floor, the ribs ----------
@@ -110,7 +110,7 @@ function hallThings(add, slab, turn, tube, M) {
   const H = HALL, lamp = (x, y, z, r, kind = 1) => R.hall.lamps.push([x, y, z, r, kind]);
   // Lanterns on the pillars: one to the nave on a bronze arm, a smaller one to the aisle.
   const cage = turn([[0.02, 0.62], [0.1, 0.56], [0.3, 0.4], [0.34, 0.34], [0.3, 0.32]], 8), base = turn([[0.3, -0.34], [0.33, -0.4], [0.16, -0.52], [0.05, -0.62], [0, -0.7]], 8), bar = new THREE.BoxGeometry(0.03, 0.72, 0.03);
-  const lantern = (x, y, z, s, bx, bz) => { for (const g of [cage, base]) add(g, M.bronze, x, y, z).scale.setScalar(s); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; add(bar, M.iron, x + Math.cos(a) * 0.29 * s, y, z + Math.sin(a) * 0.29 * s).scale.setScalar(s); } add(tube([[bx, y + 0.35, bz], [mix(bx, x, 0.5), y + 1.05 * s + 0.1, mix(bz, z, 0.5)], [x, y + 0.95 * s, z], [x, y + 0.55 * s, z]], 0.035, 12, 6), M.bronze); lamp(x, y, z, 0.17 * s); };
+  const lantern = (x, y, z, s, bx, bz) => { for (const g of [cage, base]) add(g, M.old, x, y, z).scale.setScalar(s); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; add(bar, M.iron, x + Math.cos(a) * 0.29 * s, y, z + Math.sin(a) * 0.29 * s).scale.setScalar(s); } add(tube([[bx, y + 0.35, bz], [mix(bx, x, 0.5), y + 1.05 * s + 0.1, mix(bz, z, 0.5)], [x, y + 0.95 * s, z], [x, y + 0.55 * s, z]], 0.035, 12, 6), M.old); lamp(x, y, z, 0.17 * s); };
   for (const p of H.pillars) { const s = p.z < 32 ? 1 : -1; if (p.x > 64) lantern(p.x, 4.7, p.z + s * 1.25, 1.15, p.x, p.z + s * 0.4); else lantern(p.x - 0.9, 4.7, p.z + s * 1.25, 1.15, p.x - 0.3, p.z + s * 0.3); lantern(p.x, 4.1, p.z - s * 1.2, 0.8, p.x, p.z - s * 0.4); }
   for (const z of [24.4, 39.6]) lantern(124, 4.6, z, 1.1, 124, z < 32 ? 22.4 : 41.6); for (const z of [27.4, 36.6]) lantern(129.3, 4.9, z, 1.35, 128.4, z);
   // Tall cases along the north wall, desk cases between the pillars.
@@ -120,12 +120,20 @@ function hallThings(add, slab, turn, tube, M) {
     for (const x of c.low ? [x0, (x0 + x1) / 2, x1] : [x0, x1]) for (const z of [z0, z1]) slab(M.bronze, x - 0.022, lo, z - 0.022, x + 0.022, c.h, z + 0.022);
     if (!c.low) { slab(M.wood, x0, c.h, z0, x1, c.h + 0.22, z1); if (c.n > 1) slab(M.cloth, x0 + 0.03, lo, z0 - 0.02, x1 - 0.03, c.h, z0 + 0.03); lamp(c.x - 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); lamp(c.x + 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); if (c.n) slab(M.paper, c.x - 0.22, 0.52, z1 + 0.005, c.x + 0.22, 0.66, z1 + 0.02); }
   }
+  // The three that one stops for.
+  { const q = SHOWN.wing, w = tornWing(), g = new THREE.Group(); w.rotation.set(0, 0, Math.PI / 2); g.add(w); g.rotation.set(0.10, Math.PI / 2 + 0.12, 0); g.position.set(q.x - 0.75, 2.52, q.z - 0.02); g.traverse(o => { o.castShadow = false; if (!o.isMesh) return; const m = o.material, c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiplyScalar(0.42); c.roughness = 0.78; o.material = c; }); R.hall.group.add(g); for (const [dx, h] of [[-0.95, 1.5], [0.7, 1.15]]) { add(new THREE.CylinderGeometry(0.03, 0.03, h, 8), M.iron, q.x + dx, 0.8 + h / 2, q.z - 0.16); add(new THREE.CylinderGeometry(0.2, 0.24, 0.05, 16), M.iron, q.x + dx, 0.84, q.z - 0.16); } }
+  { const q = SHOWN.flag, F = new THREE.PlaneGeometry(2.7, 1.8, 40, 24), a = F.attributes.position; for (let i = 0; i < a.count; i++) { const u = a.getX(i) / 1.35, v = 0.5 - a.getY(i) / 1.8, sag = 0.16 * (1 - Math.pow(Math.abs(Math.sin(u * 4.1 + 0.6)), 0.8)); a.setXYZ(i, u * (1.3 - 0.10 * v), 0.9 - v * 1.75 - sag * (0.4 + 0.6 * v) - 0.05 * Math.sin(u * 11) * v, 0.09 * Math.sin(u * 12 + v * 2.2) * (0.25 + v) + 0.05 * Math.sin(u * 27 + v * 5)); } F.computeVertexNormals(); track(F);
+    const m = jawFlag().clone(); m.onBeforeCompile = s => { s.fragmentShader = `${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { vec2 u = vUv; float n = n2(u * vec2(9.0, 7.0)) * 0.6 + n2(u * vec2(31.0, 23.0)) * 0.4, rag = min(min(u.x, 1.0 - u.x) * 1.5, u.y * 1.2); if (rag < 0.10 * n || length((u - vec2(0.77, 0.36)) * vec2(1.5, 1.0)) < 0.035 + 0.05 * n || length((u - vec2(0.22, 0.17)) * vec2(1.5, 1.0)) < 0.09 * n) discard; float weave = 0.85 + 0.15 * sin(u.x * 900.0) * sin(u.y * 620.0); diffuseColor.rgb *= (0.65 + 0.7 * n) * weave; float burnt = smoothstep(0.09, 0.0, rag - 0.10 * n); diffuseColor.rgb *= 1.0 - 0.75 * burnt; }`); }; m.customProgramCacheKey = () => 'oldflag'; m.defines = Object.assign({}, m.defines, { USE_UV: '' });
+    const f = new THREE.Mesh(F, m); f.position.set(q.x, 1.98, q.z - 0.02); f.rotation.y = Math.PI; f.userData.bare = true; R.hall.group.add(f); add(new THREE.CylinderGeometry(0.028, 0.028, 3.0, 8), M.wood, q.x, 2.9, q.z - 0.02, 0, 0, Math.PI / 2); }
+  { const q = SHOWN.drawing, w = 1.32, h = 0.98, y = 1.62, f = new THREE.Group(); f.position.set(q.x, y, q.z - 0.05); f.rotation.set(0.12, Math.PI, 0); const pic = new THREE.Mesh(track(new THREE.PlaneGeometry(w, h)), new THREE.MeshStandardMaterial({ map: kartPicture(), roughness: 0.92 })); f.add(pic); R.hall.group.add(f); const F = new THREE.Group(); F.position.copy(f.position); F.rotation.copy(f.rotation); for (const s of [-1, 1]) { const b = (a, c, x, yy) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, c, 0.07), M.wood); o.position.set(x, yy, -0.01); F.add(o); }; b(w + 0.2, 0.1, 0, s * (h / 2 + 0.05)); b(0.1, h, s * (w / 2 + 0.05), 0); } add(new THREE.BoxGeometry(w, h, 0.03), M.wood, 0, -9, 0).parent.add(F); for (const s of [-1, 1]) add(tube([[q.x + s * 0.5, 0.8, q.z + 0.12], [q.x + s * 0.12, 2.25, q.z + 0.16]], 0.025, 1, 6), M.wood);
+    // Beside it a wooden kart as long as a hand, one wheel gone, and a mitten.
+    slab(M.cloth, q.x + 1.02, 0.86, q.z - 0.26, q.x + 1.36, 0.94, q.z - 0.10); for (const [dx, dz] of [[0.08, -0.28], [0.3, -0.28], [0.08, -0.08]]) add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12).rotateX(Math.PI / 2), M.iron, q.x + 1.0 + dx, 0.855, q.z + dz); add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 12), M.iron, q.x + 0.86, 0.84, q.z - 0.22); }
   // Inside them, small old things: a pot, a globe, a bell, books, a boot, a clock. Nothing twice in a row.
   const things = [turn([[0, 0], [0.16, 0], [0.24, 0.16], [0.2, 0.36], [0.1, 0.44], [0.14, 0.5], [0, 0.5]], 16), new THREE.SphereGeometry(0.2, 16, 12).translate(0, 0.32, 0), turn([[0, 0.42], [0.06, 0.4], [0.12, 0.28], [0.16, 0.1], [0.24, 0], [0, 0.02]], 16), new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, 0.05, 0), turn([[0, 0], [0.12, 0], [0.03, 0.06], [0.03, 0.3], [0.13, 0.36], [0.14, 0.54], [0, 0.44]], 14), new THREE.CylinderGeometry(0.19, 0.19, 0.08, 20).rotateX(Math.PI / 2).translate(0, 0.24, 0)], ink = [M.paper, M.bronze, M.pale, M.cloth, M.bronze, M.iron], rnd = seededRandom(11);
-  for (const c of H.cases) { if (c.n === 3 || c.n === 11 || c.n === 1) continue; const n = c.low ? 5 : 3, y = c.low ? 0.77 : 0.83; for (let i = 0; i < n; i++) { const k = Math.floor(rnd() * 6), o = add(things[k], ink[(k + Math.floor(rnd() * 3)) % 6], c.x + (i + 0.5 - n / 2) * c.w / n * 0.86, y, c.z + (rnd() - 0.5) * 0.2, 0, rnd() * 6); o.scale.setScalar(c.low ? 0.5 : 1.0 + rnd() * 0.7); } }
+  for (const c of H.cases) { if (c.n === 3 || c.n === 11 || c.n === 1 || c.shown) continue; const n = c.low ? 5 : 3, y = c.low ? 0.77 : 0.83; for (let i = 0; i < n; i++) { const k = Math.floor(rnd() * 6), o = add(things[k], ink[(k + Math.floor(rnd() * 3)) % 6], c.x + (i + 0.5 - n / 2) * c.w / n * 0.86, y, c.z + (rnd() - 0.5) * 0.2, 0, rnd() * 6); o.scale.setScalar(c.low ? 0.5 : 1.0 + rnd() * 0.7); } }
   // Case 3, the loaf. Case 11, the spear with the notch, and beside it a painting by a child.
-  { const x = caseX(3); slab(M.wood, x - 0.4, 0.83, 17.9, x + 0.4, 0.88, 18.35); const l = add(new THREE.SphereGeometry(0.26, 18, 12), mat('#8a5a2e', { rough: 0.85 }), x, 1.0, 18.12); l.scale.set(1.25, 0.62, 0.8); }
-  { const x = caseX(11), s = makeWeaponModel(WEAPONS.scrap_spear); s.scale.setScalar(0.86); s.rotation.set(0, 0, 1.42); s.position.set(x - 0.05, 1.62, 18.15); s.traverse(o => { o.castShadow = false; }); R.hall.spear = s; R.hall.group.add(s);
+  { const x = caseX(3); slab(M.wood, x - 0.4, 0.83, 17.9, x + 0.4, 0.88, 18.35); const l = add(new THREE.SphereGeometry(0.26, 18, 12), mat(hallAfter() ? '#6d6c62' : '#8a5a2e', { rough: 0.85 }), x, 1.0, 18.12); l.scale.set(1.25, 0.62, 0.8); }
+  { const x = caseX(11), s = makeWeaponModel(WEAPONS.scrap_spear); s.scale.setScalar(0.86); s.rotation.set(0, 0, 1.42); s.position.set(x - 0.05, 1.62, 18.15); s.traverse(o => { o.castShadow = false; }); R.hall.spear = s; R.hall.group.add(s); if (hallAfter()) firstRust(s, slab, M);
     const pic = new THREE.Mesh(track(new THREE.PlaneGeometry(0.62, 0.46)), new THREE.MeshStandardMaterial({ map: childPicture(), roughness: 0.9 })); pic.position.set(x + 1.44, 1.7, 17.66); R.hall.group.add(pic); slab(M.wood, x + 1.09, 1.43, 17.58, x + 1.79, 1.97, 17.65); }
   // The Lamp Room: racks with four shelves of lamps, and more of them on chains under the ceiling.
   const lr = seededRandom(300), bulb = turn([[0, 0], [0.075, 0], [0.085, 0.03], [0.05, 0.06], [0.05, 0.09], [0, 0.09]], 8), hood = turn([[0.055, 0], [0.03, 0.05], [0, 0.06]], 8);
@@ -141,11 +149,28 @@ function hallThings(add, slab, turn, tube, M) {
   // Brann's desk with its drawer; the lockers of Lost Property behind it.
   { const d = H.desk; slab(M.wood, d.x - 1.2, 0, d.z - 0.4, d.x + 1.2, 0.98, d.z + 0.4); slab(M.bronze, d.x - 1.28, 0.98, d.z - 0.48, d.x + 1.28, 1.04, d.z + 0.48); slab(M.wood, d.x - 0.3, 0.62, d.z + 0.4, d.x + 0.3, 0.84, d.z + 0.44); add(new THREE.SphereGeometry(0.035, 8, 6), M.bronze, d.x, 0.73, d.z + 0.47); slab(M.paper, d.x + 0.4, 1.04, d.z - 0.15, d.x + 0.75, 1.07, d.z + 0.2); }
   for (let i = 0; i < 4; i++) { const x = 122.2 + i * 1.4; slab(M.iron, x - 0.62, 0.05, 22.5, x + 0.62, 2.35, 23.05); slab(M.bronze, x - 0.52, 0.2, 23.05, x + 0.52, 2.2, 23.09); slab(M.paper, x - 0.14, 1.75, 23.09, x + 0.14, 1.88, 23.1); }
+  lamp(H.orrery.x, H.orrery.y, H.orrery.z, 0.3);
   // The model of the Hall on its table, with the roof off.
   { const t = H.table; add(turn([[0, 0], [0.7, 0], [0.72, 0.1], [0.34, 0.24], [0.26, 0.6], [0.5, 0.84], [1.68, 0.88], [1.7, 0.96], [0, 0.96]], 28), M.wood, t.x, 0, t.z); const k = 1 / 26, q = (a, b, c, d2, h) => slab(M.pale, t.x + (a - 92) * k, 0.96, t.z + (b - 32) * k, t.x + (c - 92) * k, 0.96 + h, t.z + (d2 - 32) * k); q(56, 16.6, 128, 17.4, 0.07); q(56, 46.6, 128, 47.4, 0.07); q(119.6, 17, 120.4, 30, 0.07); q(119.6, 34, 120.4, 47, 0.07); q(127.6, 17, 128.4, 29.7, 0.07); q(127.6, 34.3, 128.4, 47, 0.07); for (const p of H.pillars) add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), M.bronze, t.x + (p.x - 92) * k, 1.04, t.z + (p.z - 32) * k); }
   // The Wave Room: instruments, a desk, the Ice Boat on its cradle, and the first case of all with a candle in it.
   { slab(M.wood, 58.6, 0.86, 37.0, 60.8, 0.94, 38.0); for (const x of [58.75, 60.65]) for (const z of [37.1, 37.9]) slab(M.wood, x - 0.04, 0, z - 0.04, x + 0.04, 0.86, z + 0.04); for (let i = 0; i < 3; i++) { const z = 24 + i * 1.6; add(tube([[58.4, 0, z - 0.4], [58.6, 1.4, z]], 0.03, 1, 5), M.bronze); add(tube([[58.4, 0, z + 0.4], [58.6, 1.4, z]], 0.03, 1, 5), M.bronze); add(tube([[59.1, 0, z], [58.6, 1.4, z]], 0.03, 1, 5), M.bronze); add(new THREE.CylinderGeometry(0.07, 0.1, 1.0, 12), M.bronze, 58.45, 1.55, z, 0, 0, 1.25); }
     const hull = new THREE.SphereGeometry(1, 20, 12, 0, TAU, Math.PI / 2, Math.PI / 2); const b = add(hull, M.wood, 60.6, 1.25, 41.6, 0, -0.16); b.scale.set(0.8, 0.75, 2.5); add(new THREE.TorusGeometry(1, 0.05, 6, 32).rotateX(Math.PI / 2), M.bronze, 60.6, 1.25, 41.6, 0, -0.16).scale.set(0.8, 1, 2.5); add(new THREE.CylinderGeometry(0.05, 0.07, 3.8, 8), M.wood, 60.6, 2.6, 41.4); for (const z of [-1.2, 1.2]) slab(M.iron, 59.9, 0, 41.6 + z - 0.08, 61.3, 0.6, 41.6 + z + 0.08); }
+}
+
+const hallAfter = () => G.prog.story.step > STEP_AT.g_out;
+function firstRust(s, slab, M) { // one spot on the blade, and a card with a date beside it
+  s.updateMatrixWorld(true); const v = new THREE.Vector3(), P = []; s.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 2) P.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); }); if (!P.length) return;
+  const cx = P.reduce((t, q) => t + q.x, 0) / P.length, far = P.reduce((b, q) => Math.abs(q.x - cx) > Math.abs(b.x - cx) ? q : b), near = P.filter(q => q.distanceTo(far) < 0.3 && q.distanceTo(far) > 0.12), at = (near.length ? near : [far]).reduce((b, q) => q.z > b.z ? q : b), o = new THREE.Mesh(track(new THREE.SphereGeometry(0.017, 10, 6)), mat('#6b3216', { rough: 1 })); o.scale.set(1.3, 1, 0.35); o.position.copy(at); R.hall.group.add(o);
+  slab(M.paper, at.x - 0.09, 0.84, 18.3, at.x + 0.09, 0.846, 18.42);
+}
+// What lies under the glass in the vault: the key, until it is lifted; afterwards a globe in which it still snows, with a small wave.
+function hallTreasure(high) {
+  const V = HALL.vault, H = R.hall, k = makeStarKey(KEY_COLORS[0]); k.position.set(V.x, V.y + 1.62, V.z); k.scale.setScalar(0.62); k.traverse(o => { o.castShadow = false; }); high.add(k); H.key = k;
+  const g = new THREE.Group(); g.position.set(V.x, V.y + 1.12, V.z); mesh(geo('globe-foot', () => new THREE.CylinderGeometry(0.15, 0.19, 0.12, 24)), mat('#3a2a1c', { rough: 0.5 }), 0, 0.06, 0, g); mesh(geo('globe-snow', () => new THREE.SphereGeometry(0.205, 24, 8, 0, TAU, Math.PI * 0.62, Math.PI * 0.38)), mat('#aebccb', { rough: 0.9 }), 0, 0.29, 0, g);
+  const crest = new THREE.Shape([[-0.13, 0], [-0.10, 0.10], [-0.05, 0.17], [0.03, 0.20], [0.09, 0.17], [0.11, 0.115], [0.07, 0.14], [0.02, 0.13], [-0.01, 0.08], [0.0, 0]].map(q => new THREE.Vector2(...q))); mesh(geo('globe-wave', () => new THREE.ExtrudeGeometry(crest, { depth: 0.16, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -0.08)), new THREE.MeshStandardMaterial({ color: '#2f7f92', roughness: 0.1, emissive: '#0f4a58', emissiveIntensity: 0.8 }), 0, 0.19, 0, g);
+  const n = 70, r = seededRandom(12), A = new Float32Array(n * 3); for (let i = 0; i < A.length; i++) A[i] = r(); const sg = track(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(A, 3));
+  const sn = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T: SC_TIME }, vertexShader: 'uniform float T; void main() { float y = fract(position.y - T * (0.025 + 0.03 * position.x)), a = position.x * 40.0 + 0.4 * sin(T * 0.4 + position.z * 20.0), r = 0.19 * sqrt(position.z) * sqrt(max(0.0, 1.0 - pow(abs(y * 2.0 - 1.0), 2.0))); vec4 mv = modelViewMatrix * vec4(cos(a) * r, 0.13 + y * 0.34, sin(a) * r, 1.0); gl_PointSize = clamp(5.0 / -mv.z, 1.0, 5.0); gl_Position = projectionMatrix * mv; }', fragmentShader: 'void main() { if (length(gl_PointCoord - 0.5) > 0.5) discard; gl_FragColor = vec4(0.62, 0.70, 0.80, 0.85); }' })); sn.frustumCulled = false; g.add(sn);
+  const ball = mesh(geo('globe-glass', () => new THREE.SphereGeometry(0.21, 28, 18)), new THREE.MeshStandardMaterial({ color: '#0e1a22', roughness: 0.03, transparent: true, opacity: 0.18, envMapIntensity: 1.6, depthWrite: false }), 0, 0.29, 0, g); ball.renderOrder = 4; g.traverse(o => { o.castShadow = false; }); high.add(g); H.globe = g;
 }
 
 // ---------- Under the floor ----------
@@ -176,24 +201,29 @@ function hallGlass(high) {
   const end = (x, y0) => shell(20, 40, (u, t) => { const y = y0 + (H.rise - y0) * u, h = H.half * Math.pow(Math.max(0, 1 - Math.pow(y / H.rise, 2.4)), 1 / 2.4); return [x, y, H.z + h * (t * 2 - 1), h * (t * 2 - 1), y]; });
   const make = list => { const g = track(new THREE.BufferGeometry()), P = [], U = [], I = []; for (const q of list) { const n = P.length / 3; P.push(...q.P); U.push(...q.U); I.push(...q.I.map(i => i + n)); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
   const vert = 'varying vec2 vU; varying vec3 vN, vW; void main() { vU = uv; vN = normal; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', line = 'float hgLine(float v, float w) { float f = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return smoothstep(w + f, w, d) * min(1.0, w * 2.0 / max(f, 0.0001) + 0.25); }';
-  const U = Object.assign({ low: { value: R.skyColor }, top: { value: R.skyTop }, fog: HALL_FOG }, hallUniforms());
-  const roof = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true }, uniforms: U, vertexShader: vert, fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 low, top; ${HZ_NOISE} ${HALL_ALIVE} ${line}
+  const U = Object.assign({ low: { value: R.skyColor }, top: { value: R.skyTop }, fog: HALL_FOG, wave: HALL_W, eye: HALL_E }, hallUniforms());
+  const roof = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true }, uniforms: U, vertexShader: vert, fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 low, top; uniform vec4 wave; ${HZ_NOISE} ${HALL_ALIVE} ${line}
     void main() {
       vec3 V = cameraPosition - vW; float far = length(V); V /= far; vec3 N = normalize(vN); vec2 m = vec2(56.0, 32.0); bool gable = vW.x > 127.9 && vW.y > 9.9;
       bool out_ = abs(cameraPosition.z - 32.0) > 15.0 || cameraPosition.x > 128.0 || cameraPosition.x < 56.0; float f = pow(1.0 - abs(dot(V, N)), 3.0);
       // Thin iron bars: panes one metre wide, one and a half high.
       float bars = gable ? max(hgLine(vU.x / 1.5, 0.025), hgLine(vU.y / 1.5, 0.025)) : max(hgLine(vU.x, 0.028), hgLine(vU.y / 1.48, 0.024));
       // Snow lies on the crown and has slid away over some of the bays.
-      float bay = floor((vW.x - 56.0) / 8.0), flat_ = gable ? 0.0 : smoothstep(16.0, 27.5, vW.y + 3.0 * h1(vec2(bay, step(32.0, vW.z)))), drift = n2(vW.xz * vec2(0.35, 0.5)) * 0.6 + n2(vW.xz * 1.7) * 0.4, snow = smoothstep(0.30, 0.44, flat_ * 0.8 + drift * 0.45 - 0.28);
+      float bay = floor((vW.x - 56.0) / 8.0), flat_ = gable ? 0.0 : smoothstep(15.0, 28.5, vW.y + 3.0 * h1(vec2(bay, step(32.0, vW.z)))), up = vU.y < 37.0 ? vU.y : 74.0 - vU.y; vec2 wind = vec2(vW.x + up * 0.55, up - vW.x * 0.12);
+      float drift = n2(wind * vec2(0.22, 0.42)) * 0.5 + n2(wind * vec2(0.9, 0.30) + 4.0) * 0.28 + n2(vec2(vW.x * 2.6, up * 0.55)) * 0.14 + n2(wind * 3.7) * 0.08; // blown one way, combed downwards
+      float sill = fract(up / 3.7), bank = gable ? 0.0 : smoothstep(0.10 + 0.34 * n2(vec2(vW.x * 0.45, floor(up / 3.7) * 7.0)), 0.0, sill) * smoothstep(9.0, 15.0, vW.y); // it stays lying above every iron rail
+      float lay = max(flat_ * 1.02 + (drift - 0.5) * 1.15 - 0.30, bank * (0.35 + 0.9 * drift) - 0.12) * smoothstep(65.0, 71.0, vW.x + 3.0 * drift), snow = smoothstep(0.0, 0.30, lay) * (0.72 + 0.28 * smoothstep(0.2, 0.55, lay)), crust = smoothstep(0.0, 0.10, lay) * smoothstep(0.34, 0.10, lay); // none has fallen under the wave
+      if (wave.z > 0.0) { float go = wave.z * 1.5 - 0.5 * h1(vec2(floor(vW.x * 0.6), step(32.0, vW.z))); snow *= 1.0 - smoothstep(0.0, 0.25, go * 30.0 - (vW.y - 9.0)) * step(0.0, go); } // struck: it slides off in sheets, from the eaves up
       // Frost grows from the ground up, in ferns.
       float fern = n2(vec2(vW.x + vW.z, vW.y) * 2.3) * 0.5 + n2(vec2(vW.x - vW.z, vW.y * 1.3) * 7.0) * 0.32 + n2(vec2(vW.x + vW.z, vW.y) * 23.0) * 0.18, frost = smoothstep(0.42, 0.75, fern + 0.55 * smoothstep(6.5, 0.8, vW.y) - 0.18);
       vec3 l = vec3(clamp(vW.x, 65.0, 119.0), 3.0, vW.z < 32.0 ? 22.0 : 42.0); float warm = mix(hallLevel(l), hallLevel(vec3(l.x, 6.0, 32.0)), smoothstep(7.0, 9.0, vW.y));
       vec3 col; float a;
       if (out_) { // from the snow: gold behind frosted glass, brightest low down
         vec3 gold = vec3(1.0, 0.45, 0.12) * warm * (0.34 + 1.5 * exp(-max(vW.y - 1.0, 0.0) / 6.5) + 0.22 * smoothstep(7.5, 10.0, vW.y)) * (0.72 + 0.5 * n2(vW.xy * 0.5 + vW.z * 0.3));
-        col = gold * (0.8 + 0.5 * frost) + low * (0.05 + 0.5 * f); a = 0.30 + 0.35 * frost + 0.25 * f; vec3 white = mix(top * 2.0, low, 0.55) * 0.62; white += vec3(1.0, 0.47, 0.13) * warm * 0.02; col = mix(col, white, snow); a = mix(a, 0.97, snow);
+        col = gold * (0.8 + 0.5 * frost) + low * (0.05 + 0.5 * f); a = 0.30 + 0.35 * frost + 0.25 * f; vec3 white = mix(top * 2.0, low, 0.62) * 0.98; white *= 0.70 + 0.62 * drift - 0.22 * crust; white += vec3(1.0, 0.47, 0.13) * warm * (0.012 + 0.10 * (1.0 - smoothstep(0.0, 0.4, lay))); col = mix(col, white, snow); a = mix(a, 0.97, snow);
       } else { // from the hall: night above, and snow with a little blue in it
-        float rime = n2(vec2(vW.x, vU.y) * 0.9) * 0.6 + n2(vec2(vW.x, vU.y) * 4.1) * 0.4, pane = h1(floor(vec2(vU.x, vU.y / 1.48))); col = mix(top * 1.6, low, 0.45 + 0.3 * rime) * (0.42 + 0.5 * rime + 0.22 * pane); col += vec3(1.0, 0.47, 0.13) * warm * (0.030 * exp(-max(vW.y - 6.0, 0.0) / 6.0) + 0.006) * (0.5 + rime); a = mix(0.10 + 0.5 * frost, 0.30 + 0.34 * rime + 0.10 * pane, smoothstep(7.0, 11.0, vW.y)) + 0.15 * f; vec3 under = mix(top * 1.4, low, 0.30) * 0.42; col = mix(col, under, snow); a = mix(a, 0.93, snow);
+        float rime = n2(vec2(vW.x, vU.y) * 0.9) * 0.6 + n2(vec2(vW.x, vU.y) * 4.1) * 0.4, pane = h1(floor(vec2(vU.x, vU.y / 1.48))); col = mix(top * 1.6, low, 0.45 + 0.3 * rime) * (0.42 + 0.5 * rime + 0.22 * pane); col += vec3(1.0, 0.47, 0.13) * warm * (0.030 * exp(-max(vW.y - 6.0, 0.0) / 6.0) + 0.006) * (0.5 + rime); a = mix(0.34 + 0.4 * frost, 0.30 + 0.34 * rime + 0.10 * pane, smoothstep(7.0, 11.0, vW.y)) + 0.15 * f; vec3 under = mix(top * 1.4, low, 0.30) * 0.42; col = mix(col, under, snow); a = mix(a, 0.93, snow);
+        if (uHallR.z > 0.01) { float fold = n2(vec2(vW.x * 0.10 + uHallR.w * 0.05, vW.z * 0.22 + n2(vec2(vW.x * 0.06 - uHallR.w * 0.03, 3.0)) * 4.0)); col += vec3(0.05, 0.42, 0.33) * uHallR.z * smoothstep(0.35, 0.80, fold) * smoothstep(9.0, 20.0, vW.y) * (0.5 + 0.5 * rime); a = mix(a, a * 0.75, uHallR.z); } // the green sky, caught in every pane
       }
       col = mix(col, out_ ? vec3(0.010, 0.013, 0.020) + vec3(0.05, 0.024, 0.007) * warm : vec3(0.006, 0.008, 0.013), bars * (1.0 - 0.7 * snow)); a = max(a, bars * 0.95);
       gl_FragColor = vec4(mix(col, low, out_ ? 1.0 - exp(-far * 0.0055) : 0.0), a);
@@ -202,14 +232,15 @@ function hallGlass(high) {
     }` });
   const g1 = new THREE.Mesh(make([vault, end(H.x1 + 0.02, 9.9)]), roof); g1.renderOrder = 6; g1.frustumCulled = false; high.add(g1); R.hall.roof = g1;
   // The west wall: clear, so that the wave stands behind it; frost only along the iron. The breath of the keeper is painted here.
-  const clear = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true }, uniforms: U, vertexShader: vert, fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 low, top; uniform vec4 fog; ${HZ_NOISE} ${HALL_ALIVE}
+  const clear = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true }, uniforms: U, vertexShader: vert, fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 low, top; uniform vec4 fog, wave, eye; ${HZ_NOISE} ${HALL_ALIVE} ${KEEPER_GLSL}
     void main() {
       vec2 p = vec2(vW.z - 32.0, vW.y); vec3 V = normalize(cameraPosition - vW); float f = pow(1.0 - abs(V.x), 3.0);
       float fern = n2(p * 2.1) * 0.5 + n2(p * 6.3 + 3.0) * 0.32 + n2(p * 21.0) * 0.18, e = min(min(abs(abs(p.x) - 6.0), abs(p.y - 0.4)), 15.0 * pow(max(0.0, 1.0 - pow(p.y / 30.0, 2.4)), 0.4167) - abs(p.x)), frost = smoothstep(0.50, 0.95, fern + 0.62 * exp(-max(e, 0.0) * 1.1) - 0.05);
       float edge = fog.x * 34.0 + 3.0 * (n2(p * 0.35 + fog.w * 0.05) - 0.5) + 1.2 * (n2(p * 1.3) - 0.5), mist = smoothstep(edge, edge - 5.0, p.y) * step(0.001, fog.x);
       float run = n2(vec2(p.x * 5.0 + n2(p * 0.7) * 1.5, p.y * 0.5 + fog.w * 1.7)), sheet = fog.y * smoothstep(0.45, 0.8, run + 0.25 * n2(vec2(p.x * 17.0, p.y * 1.5 + fog.w * 3.0)));
       vec3 col = low * (0.35 + 0.5 * frost) + vec3(1.0, 0.47, 0.13) * uHallP[0].w * 0.03 * frost; float a = 0.02 + 0.42 * frost + 0.22 * f;
-      col = mix(col, low * 1.15 + vec3(0.03, 0.05, 0.06), sheet); a = mix(a, 0.55, sheet); col = mix(col, vec3(0.30, 0.38, 0.45) * (0.75 + 0.25 * fern), mist); a = mix(a, 0.96 - 0.10 * fern, mist);
+      col = mix(col, low * 1.15 + vec3(0.03, 0.05, 0.06), sheet); a = mix(a, 0.55, sheet); ${LAKE_AT_GLASS}
+      col = mix(col, vec3(0.30, 0.38, 0.45) * (0.75 + 0.25 * fern), mist); a = mix(a, 0.96 - 0.10 * fern, mist);
       col += vec3(0.55, 0.70, 0.80) * fog.z; a = max(a, clamp(fog.z, 0.0, 1.0));
       gl_FragColor = vec4(col, a);
       #include <tonemapping_fragment>
@@ -244,7 +275,7 @@ function hallFloor(flat) {
       vec3 stone = vec3(0.025, 0.031, 0.042) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
       float brass = (1.0 - smoothstep(0.03, 0.03 + fw, abs(side - 5.3))) * step(64.0, p.x) * step(p.x, 120.0); brass = max(brass, 1.0 - smoothstep(0.05, 0.05 + fw, abs(length(p - vec2(88.0, 32.0)) - 2.22)));
       float gd = 99.0; for (int i = 0; i < ${seg.length}; i++) gd = min(gd, segD(p, GRV[i])); gd = min(gd, abs(length(p - vec2(94.6, 42.6)) - 0.8)); gd += (n2(p * 3.1) - 0.5) * 0.05;
-      worn = smoothstep(0.24, 0.14, gd); wornEdge = smoothstep(0.05, 0.0, abs(gd - 0.2)) * (1.0 - smoothstep(0.02, 0.09, fw)); stone = mix(stone, vec3(0.098, 0.102, 0.108) * (0.85 + 0.3 * cloud), worn) * (1.0 - 0.45 * wornEdge);
+      worn = smoothstep(0.24, 0.14, gd); wornEdge = smoothstep(0.05, 0.0, abs(gd - 0.2)) * (1.0 - smoothstep(0.02, 0.09, fw)); stone = mix(stone, vec3(0.052, 0.056, 0.062) * (0.75 + 0.5 * cloud), worn) * (1.0 - 0.45 * wornEdge);
       stone = mix(stone, vec3(0.22, 0.145, 0.06), brass);
       // Where things stand on it, it is darker.
       vec2 q = vec2(abs(mod(p.x - 60.0, 8.0) - 4.0), min(abs(p.y - 26.0), abs(p.y - 38.0))); float ao = 1.0; if (p.x > 60.0 && p.x < 124.0) { ao *= smoothstep(0.55, 1.7, length(q)) * 0.7 + 0.3; ao *= mix(1.0, smoothstep(0.0, 0.8, boxD(vec2(mod(p.x - 64.0, 8.0), q.y), vec2(4.0, 0.0), vec2(1.8, 0.45))) * 0.6 + 0.4, step(p.x, 120.0)); }
@@ -254,7 +285,7 @@ function hallFloor(flat) {
       .replace('#include <emissivemap_fragment>', `if (uMirK[0] > 0.0) { // what stands on the stone stands in it too, softly
         vec2 u = vMir.xy / vMir.w; u += (vec2(h1(id + 1.0), h1(id + 2.0)) - 0.5) * 0.0045 + (vec2(n2(p * 5.0), n2(p * 5.0 + 9.0)) - 0.5) * 0.003; float gl = 1.0 - clamp(normalize(cameraPosition - vFl).y, 0.0, 1.0), fres = 0.05 + 0.62 * pow(gl, 5.0);
         vec3 r = texture2D(tMir, u, 0.6).rgb * 0.34 + texture2D(tMir, u - vec2(0.0, 0.007), 1.6).rgb * 0.26 + texture2D(tMir, u - vec2(0.0, 0.019), 2.4).rgb * 0.22 + texture2D(tMir, u - vec2(0.0, 0.042), 3.2).rgb * 0.18;
-        totalEmissiveRadiance += min(r, vec3(6.0)) * fres * uMirK[0] * (1.0 - 0.72 * worn) * (1.0 - 0.6 * joint) * (0.86 + 0.28 * stoneTone); }`);
+        totalEmissiveRadiance += min(r, vec3(2.4)) * fres * uMirK[0] * (1.0 - 0.72 * worn) * (1.0 - 0.6 * joint) * (0.86 + 0.28 * stoneTone); }`);
   };
   m.customProgramCacheKey = () => 'hallfloor'; const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0.9; o.onBeforeRender = hallMirror; flat.add(o); R.hall.floor = o;
   // The Oculus: thick old glass with a bronze star in it, cold light from below.
@@ -277,7 +308,7 @@ function hallMirror(r, scene, camera) {
   M.m.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
   // Nothing from below the floor: the near plane is laid into it.
   mirPlane.set(mirU.set(0, 1, 0), 0.0).applyMatrix4(c.matrixWorldInverse); mirC.set(mirPlane.normal.x, mirPlane.normal.y, mirPlane.normal.z, mirPlane.constant); const e = c.projectionMatrix.elements; mirQ.set((Math.sign(mirC.x) + e[8]) / e[0], (Math.sign(mirC.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); mirC.multiplyScalar(2 / mirC.dot(mirQ)); e[2] = mirC.x; e[6] = mirC.y; e[10] = mirC.z + 1; e[14] = mirC.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-  const was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(M.rt); r.clear(); r.render(scene, c); r.setRenderTarget(was); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; M.k[0] = 1;
+  const was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; const halo = R.hall.halo && R.hall.halo.material.uniforms.tall, air = R.hall.air, tall = halo && halo.value; if (halo) halo.value = tall * 0.32; if (air) air.visible = false; r.setRenderTarget(M.rt); r.clear(); r.render(scene, c); r.setRenderTarget(was); if (halo) halo.value = tall; if (air) air.visible = true; r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; M.k[0] = 1;
 }
 function hallMirrorSees() { // who stands in the floor: the building, the lamps, the wave, the sky, the people near by
   const on = o => o && o.traverse(q => { if (q.layers.mask & 1) q.layers.enable(MIRROR.layer); }); for (const l of [R.hemi, R.sun, R.lantern, R.rim]) if (l) l.layers.enable(MIRROR.layer); R.scene.traverseVisible(o => { if (o.isLight) o.layers.enable(MIRROR.layer); });
@@ -287,7 +318,7 @@ function hallMirrorSees() { // who stands in the floor: the building, the lamps,
 // ---------- Lamps ----------
 
 function hallLamps(high) {
-  const L = R.hall.lamps, vert = `attribute vec4 lp; attribute float kind; varying vec3 vN, vV; varying float vK, vL; ${HALL_ALIVE} void main() { vec3 p = lp.xyz + position * lp.w * vec3(1.0, kind > 0.5 ? 1.35 : 1.0, 1.0); vN = position; vV = cameraPosition - p; vK = kind; vL = kind > 2.5 && uHallR.x < 199.0 ? 1.0 : hallLevel(lp.xyz); if (kind < 0.5) vL *= 0.6; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
+  const L = R.hall.lamps, vert = `attribute vec4 lp; attribute float kind; varying vec3 vN, vV; varying float vK, vL; ${HALL_ALIVE} void main() { bool big = kind > 0.5 && kind < 1.5; float up = max(position.y, 0.0), beat = 1.0 + 0.05 * sin(uHallR.w * 9.0 + lp.x * 3.1 + lp.z) + 0.04 * sin(uHallR.w * 23.0 + lp.x); vec3 p = lp.xyz + position * lp.w * (big ? vec3(0.40 * (1.0 - 0.72 * up), 0.95 * beat, 0.40 * (1.0 - 0.72 * up)) : vec3(1.0, kind > 0.5 ? 1.35 : 1.0, 1.0)); vN = position; vV = cameraPosition - p; vK = kind; vL = kind > 2.5 && uHallR.x < 199.0 ? 1.0 : hallLevel(lp.xyz); if (kind < 0.5) vL *= 0.6; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
   const mt = new THREE.ShaderMaterial({ uniforms: hallUniforms(), vertexShader: vert, fragmentShader: `varying vec3 vN, vV; varying float vK, vL; void main() { float f = max(dot(normalize(vN), normalize(vV)), 0.0); vec3 hot = mix(vec3(1.0, 0.33, 0.05) * 0.9, vec3(1.0, 0.60, 0.22) * 2.0, pow(f, 1.6)); if (vK > 2.5) hot = mix(vec3(1.0, 0.44, 0.10), vec3(1.0, 0.86, 0.62) * 3.2, f * f);
     gl_FragColor = vec4(hot * vL + vec3(0.012, 0.016, 0.022) * (1.4 - f), 1.0);
     #include <tonemapping_fragment>
@@ -301,12 +332,38 @@ function hallLamps(high) {
     fragmentShader: 'varying float vL; void main() { float r = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - r); a = a * a * (0.25 + 0.75 * a); gl_FragColor = vec4(vec3(1.0, 0.45, 0.12) * a * 0.42 * vL, 1.0); }' })); halo.frustumCulled = false; halo.renderOrder = 8; high.add(halo); R.hall.halo = halo;
 }
 
+// Dust that hangs in the light of the lamps, and the hero's breath in the cold (the last thirty points): one draw.
+const COLDAIR = { at: { value: new THREE.Vector4(0, 0, 0, 9) }, to: { value: new THREE.Vector2(1, 0) }, t: 0 };
+function hallAir(high) {
+  const n = 620, k = 30, r = seededRandom(909), S = new Float32Array((n + k) * 4), g = track(new THREE.BufferGeometry()); for (let i = 0; i < S.length; i++) S[i] = r(); for (let i = n; i < n + k; i++) S[i * 4 + 3] = 2 + r();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + k) * 3), 3)); g.setAttribute('seed', new THREE.BufferAttribute(S, 4));
+  const o = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: Object.assign({ tall: { value: 540 }, mouth: COLDAIR.at, away: COLDAIR.to }, hallUniforms()), vertexShader: `attribute vec4 seed; uniform float tall; uniform vec4 mouth; uniform vec2 away; varying vec4 vC; ${HALL_ALIVE}
+    void main() { float t = uHallR.w, s; vec3 p; bool air = seed.w > 1.5;
+      if (air) { float a = clamp(mouth.w * 0.62 - seed.x * 0.22, 0.0, 1.0), go = 0.06 + 0.62 * sqrt(a); p = mouth.xyz + vec3(away.x * go, 0.10 * a + 0.05 * a * a, away.y * go) + (seed.xyz - 0.5) * (0.03 + 0.34 * a); s = 0.05 + 0.30 * a; vC = vec4(0.46, 0.56, 0.68, 0.085 * smoothstep(0.0, 0.10, a) * pow(1.0 - a, 1.5)); }
+      else { p = vec3(63.0 + 58.0 * seed.x, 0.3 + 8.5 * fract(seed.y - t * 0.004 * (0.4 + seed.w)), 25.5 + 13.0 * seed.z) + 0.5 * vec3(sin(t * 0.13 + seed.w * 40.0), sin(t * 0.21 + seed.x * 40.0), cos(t * 0.11 + seed.y * 40.0)); s = 0.012 + 0.016 * seed.w * seed.w; vC = vec4(0.0); }
+      vec3 l = vec3(64.0 + 8.0 * floor((p.x - 64.0) / 8.0 + 0.5), 4.7, p.z < 32.0 ? 27.25 : 36.75), to = l - p; float glow = hallLevel(l) * smoothstep(7.0, 0.0, length(to)) / (0.5 + dot(to, to)); if (air) vC.rgb += vec3(1.0, 0.5, 0.17) * glow * 1.6; else vC = vec4(vec3(1.0, 0.56, 0.24) * glow * 2.0 + vec3(0.03, 0.045, 0.06) * smoothstep(80.0, 58.0, p.x), 1.0);
+      vec4 mv = viewMatrix * vec4(p, 1.0); float px = s * projectionMatrix[1][1] * tall / max(-mv.z, 0.4); vC.a *= air ? 1.0 : min(1.0, px / 1.4) * smoothstep(0.5, 1.6, -mv.z); gl_PointSize = max(px, air ? 1.0 : 1.4); gl_Position = projectionMatrix * mv; if (vC.a < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+    fragmentShader: 'varying vec4 vC; void main() { float a = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0); gl_FragColor = vec4(vC.rgb * vC.a * a * a, 1.0); }' })); o.frustumCulled = false; o.renderOrder = 9; high.add(o); R.hall.air = o;
+}
+function viewBreath(dt, p) { // one breath every three seconds and a half, faster when running
+  COLDAIR.t += dt * (Math.hypot(p.vx || 0, p.vy || 0) > 180 ? 1.7 : 1); COLDAIR.at.value.w += dt; if (COLDAIR.t < 3.5) return; COLDAIR.t = 0; const f = p.facing === undefined ? p.angle || 0 : p.facing, c = Math.cos(f), s = Math.sin(f); COLDAIR.at.value.set(p.x / PX + c * 0.15, (R.heroY || 0) + (p.lift || 0) / PX + 1.6, p.y / PX + s * 0.15, 0); COLDAIR.to.value.set(c, s);
+}
+// Icicles under every ledge of the front and along the lowest rail of the glass; long ones under the wave, where it has dripped once.
+function hallIcicles(high) {
+  const L = [], r = seededRandom(515), H = HALL, one = (x, y, z, l) => L.push(placed(new THREE.ConeGeometry(0.028 + l * 0.045, l, 6, 3, true).rotateX(Math.PI).translate(0, -l / 2, 0), x, y, z, (r() - 0.5) * 0.05, r() * 6, (r() - 0.5) * 0.05));
+  for (let z = 17.2; z < 46.8; z += 0.16 + r() * 0.34) if (n2js(z * 0.7) > 0.32) one(H.x1 + 0.84, 9.42, z, 0.12 + Math.pow(r(), 2.4) * 1.25); for (const s of [-1, 1]) for (let x = 56.4; x < 127.6; x += 0.22 + r() * 0.5) if (n2js(x * 0.5 + s * 9) > 0.40) one(x, 8.72, H.z + s * 15.0, 0.12 + Math.pow(r(), 2.2) * (x < 72 ? 1.9 : 1.1));
+  const m = new THREE.MeshStandardMaterial({ color: '#6f95a8', roughness: 0.08, metalness: 0, envMapIntensity: 1.5, transparent: true, opacity: 0.72, emissive: '#16303c', emissiveIntensity: 0.5 }), o = new THREE.Mesh(mergeAll(L), m); o.renderOrder = 6.5; high.add(o);
+}
+const n2js = v => { const h = q => { const s = Math.sin(q * 127.1) * 43758.5; return s - Math.floor(s); }, i = Math.floor(v), f = v - i; return mix(h(i), h(i + 1), f * f * (3 - 2 * f)); };
+
 // ---------- Every frame ----------
 
 function viewHall(dt) {
   if (!R.hall) return; const p = G.player, c = R.camera.position, x = p.x / PX, z = p.y / PX, near = hBox(c.x, c.z, 56, 17, 128, 47); hallLightStep(dt);
   LAND.still = (LAND.still || 0) + ((near < 0 ? 1 : 0) - (LAND.still || 0)) * Math.min(1, (R.realDt || 0.016) * 3); FOGU.a[0] *= 1 - 0.62 * LAND.still; if (R.hall.halo) R.hall.halo.material.uniforms.tall.value = POST.h || 540;
   if ((R.hall.seeT = (R.hall.seeT || 0) - 1) <= 0) { R.hall.seeT = 40; hallMirrorSees(); }
+  { const f = HALL_FOG.value; f.w = SC_TIME.value; f.x = HS.fog || 0; const s = HS.flood ? HS.flood.t : 99; f.z = s < 2.4 ? Math.max(0, 1.25 * Math.exp(-s * 2.6) - 0.02) : 0; f.y = s < 40 ? Math.min(1, Math.exp(-(s - 1) * 0.30)) : 0; if (HS.struck) HALL_W.value.z = Math.min(1, HALL_W.value.z + dt * 0.45); }
+  if (R.hall.air) { R.hall.air.material.uniforms.tall.value = POST.h || 540; viewBreath(dt, p); }
   // The key under its glass, while it is there: a small cold light in the vault.
-  const lit = Math.hypot(x - 88, z - 32) < 40; HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? 5 : 0], 0); HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
+  const lit = Math.hypot(x - 88, z - 32) < 40, gone = HS.keyGone || G.prog.story.step > STEP_AT.g_vault; R.hall.key.visible = !gone && lit; R.hall.key.rotation.y += dt * 0.35; R.hall.globe.visible = !!HS.globe || G.prog.story.step > STEP_AT.g_out; HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); HALL_U.r[2] = MOOD.grace || 0; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
 }
