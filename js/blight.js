@@ -30,7 +30,8 @@ const BL_LEVEL = { //      gentle, explorer, breaker
 const blv = k => BL_LEVEL[k][clamp(greenLevel(), 0, 2)];
 const BL_KINDS = ['cub', 'lizard', 'drone', 'spore', 'moss'], BL_HUES = ['#2f6cff', '#ff8426', '#ffc93c', '#f0334a', '#4fb84a'];
 const BL_SHARE = { friend: 0.08, tear: 0.0475, face: 0.01, light: 0.24, climb: 0.9 }; // guardians 5 x 8 % · the hero's part of act 1 at most 24 % · 90 % at the top of the climb · the last tenth is the hero's
-const BL_SAYS = { V41: ['aria', 'It is coming out of her. Stand up. The vine has let go.'], V42: ['aria', 'Whistle. Each of them has one blow of colour in it.'], V56: ['aria', 'They have done what they can. The rest is yours.'] };
+const BL_SAYS = { V42: ['aria', 'Whistle. Each of them has one blow of colour in it.'], V56: ['aria', 'They have done what they can. The rest is yours.'] };
+const BL_S = 2.4; // it has the Queen's shape, so many times her size
 const BL_ROOM = 16.4, BL_SITES = 44, BL_GROUND = 20.5; // metres: how far you can go from the middle · how many patches the ground has · how far they reach
 const BL_SCRIPT = [['stab', 'stab', 'rain'], ['sweep', 'stab', 'stab'], ['rain', 'stab', 'sweep'], ['lean', 'stab', 'rain'], ['cry', 'stab', 'lean', 'sweep', 'rain']];
 
@@ -150,7 +151,7 @@ function blMoves(dt) {
 function blightWhistle(auto) {
   const B = BLIGHT; if (!B.on || B.act !== 1 || B.down || B.green || G.cine) return false; if (B.callT > 0 || blHeld() || B.face > 0) return false;
   const all = B.calls >= 4, ready = all && B.paint >= blv('need') - Math.max(0, B.calls - 6) * 0.03; const kind = ready ? 4 : B.calls % 4, gift = all ? 0.0125 : BL_SHARE.friend; B.ready = 0; B.idle = 0; B.auto = !!auto; blFx('call', kind, auto); if (kind === 4) { blGreen(); return true; }
-  B.calls++; B.callT = 1.5; blCancel(false); B.cry = null; B.lean = null; const h = greenHero(), l = blLocal(h.x, h.z), near = B.legs.find(q => q.side === (l.lat >= 0 ? 1 : -1)), other = B.legs.find(q => q !== near), wait = secs => { B.wait = secs; };
+  B.calls++; B.callT = blv('rest'); blCancel(false); B.cry = null; B.lean = null; const h = greenHero(), l = blLocal(h.x, h.z), near = B.legs.find(q => q.side === (l.lat >= 0 ? 1 : -1)), other = B.legs.find(q => q !== near), wait = secs => { B.wait = secs; };
   if (kind === 0) { blStab(near, { follow: 0.75, tell: Math.max(1.0, blTell()), pin: 0, gift }); wait(3); } // the panther: one leg, pinned where it falls
   if (kind === 1) { B.slow = [9, 7.5, 6.5][greenLevel()]; blPaint(gift, 'friend', h.x, h.z, 1); blPool(h.x, h.z, 1, 14, 2.1); wait(0.2); B.scriptOf = -1; blStab(near, { follow: 0.6 }); } // the drums: half its pace, and colour under your feet
   if (kind === 2) { const c = blReach(blInside({ x: h.x - B.f.x * 4.2, z: h.z - B.f.z * 4.2 })); B.blind = 6; B.lure = blPool(c.x, c.z, 2, 9, 2.2); blStab(near, { follow: 0.7, dx: B.f.z * near.side * 1.1, dz: -B.f.x * near.side * 1.1, gift, worth: 0.5 }); blStab(other, { follow: 1.15, dx: B.f.z * other.side * 1.1, dz: -B.f.x * other.side * 1.1, worth: 0.5 }); wait(3); } // the hive: it strikes at the light, not at you
@@ -188,20 +189,22 @@ function blStepLight(dt) {
 function blReachHero(h) { const B = BLIGHT, d = Math.hypot(h.x - B.at.x, h.z - B.at.z), l = blLocal(h.x, h.z), r = Math.hypot(l.fwd, l.lat); let q = null; if (d > BL_ROOM) q = blInside({ x: h.x, z: h.z }); if (r < 3.4) q = blAt(l.fwd / (r || 1) * 3.4, l.lat / (r || 1) * 3.4); return q; } // the black round the grove does not let you out, and nobody walks into it
 
 // ---------- Act 2: climb ----------
-// Its left leg, stretched under the moss-back like a bridge: foot, ankle, knee, shoulder, back, neck, crown. fwd, height, lat, thickness (metres)
-const BL_WAY = [[16.6, 0.0, 4.2, 0.5], [14.6, 1.7, 4.7, 0.8], [11.4, 5.2, 5.4, 1.0], [7.8, 8.8, 5.2, 1.15], [3.6, 11.4, 3.4, 1.35], [0.3, 13.2, 1.2, 1.9], [-0.4, 15.0, 0.1, 1.6], [1.0, 17.0, -0.1, 1.1], [3.4, 18.4, 0, 1.0], [5.6, 18.9, 0, 0.9]];
-const blSway = h => { const t = BLIGHT.t, k = h / 18; return { fwd: Math.sin(t * 0.55) * 0.55 * k, lat: Math.sin(t * 0.41 + 1) * 0.8 * k, y: Math.sin(t * 0.73) * 0.25 * k }; };
+// Its left leg, stretched under the moss-back like a bridge: foot, ankle, knee, shoulder, back, neck, crown. In front of it, height, to its left, thickness (metres), and where "up" is on its skin.
+const BL_WAY = [[16.6, 0.0, 4.2, 0.45, 0.2, 1, 0], [14.4, 1.9, 4.7, 0.75, 0.55, 0.85, 0], [11.0, 4.9, 5.2, 0.95, 0.6, 0.8, 0], [7.2, 8.2, 4.8, 1.05, 0.5, 0.85, 0.05], [3.2, 10.5, 2.9, 1.25, 0.25, 0.95, 0.15], [0.2, 11.6, 1.2, 2.1, -0.1, 0.9, 0.45], [0.7, 13.1, 0.2, 1.45, -0.75, 0.6, 0.2], [1.9, 14.6, 0, 0.95, -0.85, 0.5, 0], [2.7, 15.8, 0, 0.82, -0.6, 0.8, 0], [4.2, 16.1, 0, 0.75, 0, 1, 0], [5.5, 16.05, 0, 0.62, 0.1, 1, 0]];
+const blSway = h => { const t = BLIGHT.t, k = h / 16; return { fwd: Math.sin(t * 0.55) * 0.5 * k, lat: Math.sin(t * 0.41 + 1) * 0.75 * k, y: Math.sin(t * 0.73) * 0.2 * k }; };
 const blCR = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 let BL_LEN = null; // how long the way is at every sixteenth of a piece
-function blWayRaw(u, out) { const n = BL_WAY.length - 1, i = clamp(Math.floor(u), 0, n - 1), t = clamp(u - i, 0, 1), P = j => BL_WAY[clamp(j, 0, n)]; for (let k = 0; k < 4; k++) out[k] = blCR(P(i - 1)[k], P(i)[k], P(i + 1)[k], P(i + 2)[k], t); return out; }
-const blA = [0, 0, 0, 0], blB = [0, 0, 0, 0];
-function blWayLen() { if (BL_LEN) return BL_LEN; const n = (BL_WAY.length - 1) * 16; BL_LEN = [0]; let a = blWayRaw(0, [0, 0, 0, 0]).slice(); for (let i = 1; i <= n; i++) { const b = blWayRaw(i / 16, [0, 0, 0, 0]); BL_LEN.push(BL_LEN[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); a = b; } return BL_LEN; }
+function blWayRaw(u, out) { // out: fwd, height, lat of the skin under your feet, thickness
+  const n = BL_WAY.length - 1, i = clamp(Math.floor(u), 0, n - 1), t = clamp(u - i, 0, 1), P = j => BL_WAY[clamp(j, 0, n)], q = blQ; for (let k = 0; k < 7; k++) q[k] = blCR(P(i - 1)[k], P(i)[k], P(i + 1)[k], P(i + 2)[k], t); const l = Math.hypot(q[4], q[5], q[6]) || 1; out[0] = q[0] + q[4] / l * q[3]; out[1] = q[1] + q[5] / l * q[3]; out[2] = q[2] + q[6] / l * q[3]; out[3] = q[3]; out[4] = q[5] / l; return out;
+}
+const blQ = [0, 0, 0, 0, 0, 0, 0], blA = [0, 0, 0, 0, 0], blB = [0, 0, 0, 0, 0];
+function blWayLen() { if (BL_LEN) return BL_LEN; const n = (BL_WAY.length - 1) * 16; BL_LEN = [0]; let a = blWayRaw(0, [0, 0, 0, 0, 0]); for (let i = 1; i <= n; i++) { const b = blWayRaw(i / 16, [0, 0, 0, 0, 0]); BL_LEN.push(BL_LEN[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); a = b; } return BL_LEN; }
 const blTop = () => blWayLen()[BL_LEN.length - 1];
 function blU(s) { const T = blWayLen(); let i = 0; while (i < T.length - 2 && T[i + 1] < s) i++; return (i + clamp((s - T[i]) / Math.max(1e-4, T[i + 1] - T[i]), 0, 1)) / 16; }
-// The point under your feet s metres up the way, w to the side: { x, y, z, a: where the way goes, r }
+// The point under your feet s metres up the way, w to the side: { x, y (over the ground of the grove), z, a: where the way goes, r }
 function blWay(s, w = 0) {
-  const q = blWayRaw(blU(s), blA), n = blWayRaw(blU(Math.min(s + 0.6, blTop())), blB), m = blSway(q[1]), g = blAt(q[0] + m.fwd, q[2] + m.lat), df = n[0] - q[0] || -0.001, dl = n[2] - q[2], a = Math.atan2(BLIGHT.f.z * df - BLIGHT.f.x * dl, BLIGHT.f.x * df + BLIGHT.f.z * dl), t = clamp(w / q[3], -0.95, 0.95), up = Math.sqrt(1 - t * t);
-  return { x: g.x - Math.sin(a) * w, z: g.z + Math.cos(a) * w, y: hillAt(BLIGHT.B.x, BLIGHT.B.z) * 0 + q[1] + m.y + q[3] * up, a, r: q[3] };
+  const q = blWayRaw(blU(s), blA), n = blWayRaw(blU(Math.min(s + 0.6, blTop())), blB), m = blSway(q[1]), g = blAt(q[0] + m.fwd, q[2] + m.lat), far = blAt(n[0] + m.fwd, n[2] + m.lat), a = Math.atan2(far.z - g.z, far.x - g.x), t = clamp(w / q[3], -0.95, 0.95), drop = q[3] * (1 - Math.sqrt(1 - t * t)) * Math.max(0.3, q[4]);
+  return { x: g.x - Math.sin(a) * w, z: g.z + Math.cos(a) * w, y: q[1] + m.y - drop, a, r: q[3] };
 }
 function blClimbStart() {
   const B = BLIGHT, p = G.player, T = blTop(); B.green = null; B.lean = null; B.face = 0; B.move = null; B.drops.length = 0; blAct(2);
@@ -246,7 +249,7 @@ function blHeartHold(dt) {
   else { H.pull = damp(H.pull || 0, 0, 2, dt); H.still += dt; if (H.d < 4.4) { H.near += dt; const s = p.atkT >= 0 && p.swingId !== B.swing; if (s || H.near > (calm ? 5 : 14) || unarmed() && H.near > 1.5) { B.swing = p.swingId; blTheBlow(); } } }
   if (H.got < 5) B.swing = p.swingId || B.swing; H.dim = Math.max(0, (H.dim || 0) - dt * 0.6); blHeartPut(H);
 }
-function blHeartPut(H) { const B = BLIGHT, p = G.player, c = Math.cos(B.side), s = Math.sin(B.side); p.lift = BL_DEEP; p.depth = 0; p.x = (B.at.x + c * H.d * 0.5 + s * H.x * 0.5) * PX; p.y = (B.at.z + s * H.d * 0.5 - c * H.x * 0.5) * PX; } // in the world the hero stays inside the grove; the picture is js/blightfx.js
+function blHeartPut(H) { const B = BLIGHT, p = G.player, c = Math.cos(B.side), s = Math.sin(B.side); p.lift = BL_DEEP; p.depth = 0; p.x = (B.at.x + c * H.d + s * H.x) * PX; p.y = (B.at.z + s * H.d - c * H.x) * PX; } // high over the grove, in a place that is only drawn while you are in it: js/blightfx.js
 const BL_DEEP = 70;
 
 // ---------- The blow, one second of nothing, and the grove belongs to colour again ----------
