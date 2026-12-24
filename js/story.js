@@ -440,7 +440,7 @@ function stepHowTo(step) {
 
 function startStep(index) {
   const s = G.prog.story;
-  s.step = index; s.at = MAIN_QUEST[index].id;
+  s.step = index; s.at = MAIN_QUEST[index].id; kilnFlags(s, index); if (G.planet) dragonCatchUp(); // js/kiln.js
   if (index >= STEP.done) storyCracks(); // the circle is closed, and so are the cracks
   s.count = 0;
   s.points = [];
