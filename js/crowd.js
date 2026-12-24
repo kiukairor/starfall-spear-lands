@@ -25,8 +25,8 @@ function crowdHidden(x, z, far = 95) {
 
 // ---------- Who they are ----------
 
-const CROWD_COATS = ['#23262b', '#2c2a28', '#31353c', '#3a332b', '#262c30', '#40372e', '#2a3038', '#4a4238', '#352a2a', '#2e3a36', '#474a4e', '#5a4632'];
-const CROWD_UMBRELLAS = ['#101114', '#14161a', '#0f1218', '#17181a', '#1a1c22', '#121315', '#2a1416', '#142420', '#182234', '#33291c'];
+const CROWD_COATS = ['#3f444c', '#4b4640', '#555c66', '#6a5c4a', '#3f4a52', '#74624c', '#46535f', '#7d705c', '#5e4444', '#46584f', '#73777c', '#8a6a48']; // wet wool: grey of every kind, and now and then somebody who once liked a colour
+const CROWD_UMBRELLAS = ['#101114', '#14161a', '#0f1218', '#17181a', '#1a1c22', '#121315', '#4a1c20', '#1e3a32', '#22304c', '#574326'];
 function newWalker(x, z, more) {
   const id = CROWD.id++, r = i => earthRnd(id * 3.7 + i, i * 1.9);
   return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.82 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, woman: r(11) < 0.5, thing: null }, more);
@@ -56,11 +56,12 @@ function stepCrowd(dt) {
   if (CROWD.world !== R.world) { CROWD.world = R.world; CROWD.list = L = []; CROWD.hx = hx; CROWD.hz = hz; CROWD.first = 900; }
   const jump = Math.hypot(hx - CROWD.hx, hz - CROWD.hz) > 12; if (jump) CROWD.first = 500; if (dt > 0) { const k = Math.min(1, dt * 8); CROWD.hvx += ((jump ? 0 : (hx - CROWD.hx) / dt) - CROWD.hvx) * k; CROWD.hvz += ((jump ? 0 : (hz - CROWD.hz) / dt) - CROWD.hvz) * k; } CROWD.hx = hx; CROWD.hz = hz;
   if (CROWD.off || G.cine && CROWD.first <= 0 && !G.cine.crowd) return;
+  const roof = earthHigh(hx, hz) - earthY(hx, hz) > 6; // up here the street is far below
   // as many as belong here: fewer when the morning is still far and the rain is hard
   const want = S[0] * (dawnK() > 0.5 ? 0.9 : 0.72) * (1 - 0.18 * (G.rain ? G.rain.k : 0)); let n = CROWD.first > 0 ? 90 : 5; while (n-- > 0 && L.length < want) { crowdSpawn(CROWD.first > 0); if (CROWD.first > 0) CROWD.first--; } if (L.length >= want) CROWD.first = 0;
   CROWD.cars = crowdCars(); CROWD.tick++; const rain = G.rain ? G.rain.k : 0; let gone = false;
   for (const w of L) {
-    const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
+    const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz) + (roof ? w.cage ? 0 : 60 : 0); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
     if (!w.keep && (d > CROWD_OUT || w.age > 90 && d > 62 && (CROWD.tick + w.id) % 60 === 0 && crowdHidden(w.x, w.z, 125))) { w.off = true; gone = true; continue; }
     stepWalker(w, h, d, rain);
   }

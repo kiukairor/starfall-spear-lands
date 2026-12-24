@@ -164,7 +164,7 @@ function captainSkip() {
   if (!captainOn() || CAP.open || G.paused && !G.modal) return; sfx('ui', 0.6);
   if (G.modal) { $('modal-btn').click(); return; }
   if (G.cine) { endCine(); return; }
-  if (G.flight) { const F = G.flight; if (F.road) { if (F.race !== 'flat' && (F.free || F.board || F.opts.cup !== undefined || F.race === 'star')) rattleSkip(F); else endPrism(true); } else { if (F.last) scoreClock(0); arriveFlight(true); } return; }
+  if (G.flight) { const F = G.flight; if (F.inside) insideSkip(F); else if (F.road) { if (F.race !== 'flat' && (F.free || F.board || F.opts.cup !== undefined || F.race === 'star')) rattleSkip(F); else endPrism(true); } else { if (F.last) scoreClock(0); arriveFlight(true); } return; }
   if (G.dialogue) { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); return; }
   if (G.warping || G.bossDoneT > 0) { CAP.due = performance.now() + 4000; return; } // in the dark between two worlds: the press is kept, and taken as soon as there is something to skip
   if (G.prologue) { const pr = G.prologue; if (pr.state === 'hush') pr.next = 9; else { G.enemies = []; pr.wave = prologueWaves().length - 1; pr.next = 0; } return; }

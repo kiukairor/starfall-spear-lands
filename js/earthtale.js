@@ -70,19 +70,22 @@ function viewFolk() {
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });
 
 // ---------- The way on foot, without a mark ----------
-// A breadth-first walk over the ground in squares of two metres, from the goal; done once per question, a few milliseconds.
-const CW = { n: 480, from: null, q: null };
+// A breadth-first walk over the ground in squares of a metre and a half (the lanes of the Lanterns are no wider than two), from the goal.
+const CW = { n: 640, m: 1.5, from: null, q: null };
 function cityWay(x, z, X, Z, reach = 1e9) {
-  const n = CW.n, D = CW.from || (CW.from = new Int32Array(n * n)), Q = CW.q || (CW.q = new Int32Array(n * n)), at = (u, v) => clamp(Math.round(v / 2), 1, n - 2) * n + clamp(Math.round(u / 2), 1, n - 2), ok = k => landD((k % n) * 2, Math.floor(k / n) * 2) < -0.42;
-  const land = (u, v) => { let k = at(u, v); if (ok(k)) return k; for (let r = 1; r < 14; r++) for (let a = 0; a < r * 8; a++) { const q = at(u + Math.cos(a / r / 8 * TAU) * r * 2, v + Math.sin(a / r / 8 * TAU) * r * 2); if (ok(q)) return q; } return k; };
-  const s = land(X, Z), g = land(x, z); D.fill(-1); let h = 0, t = 0; Q[t++] = s; D[s] = s; const N8 = [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1];
-  while (h < t && D[g] < 0) { const k = Q[h++], u = k % n, v = Math.floor(k / n); if (u < 1 || v < 1 || u > n - 2 || v > n - 2) continue; for (let i = 0; i < 8; i++) { const q = k + N8[i]; if (D[q] >= 0 || !ok(q) || i > 3 && (!ok(k + (N8[i] > 0 ? n : -n)) || !ok(q - (N8[i] > 0 ? n : -n)))) continue; D[q] = k; Q[t++] = q; } }
-  if (D[g] < 0) return null; const P = [[x, z]]; let k = g, len = 0; while (k !== s && len < reach) { k = D[k]; const a = P[P.length - 1], b = [(k % n) * 2, Math.floor(k / n) * 2]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); P.push(b); } P.len = len; return P;
+  const n = CW.n, M = CW.m, D = CW.from || (CW.from = new Int32Array(n * n)), Q = CW.q || (CW.q = new Int32Array(n * n)), at = (u, v) => clamp(Math.round(v / M), 1, n - 2) * n + clamp(Math.round(u / M), 1, n - 2), ok = k => landD((k % n) * M, Math.floor(k / n) * M) < -0.4;
+  const land = (u, v) => { let k = at(u, v); if (ok(k)) return k; for (let r = 1; r < 18; r++) for (let a = 0; a < r * 8; a++) { const q = at(u + Math.cos(a / r / 8 * TAU) * r * M, v + Math.sin(a / r / 8 * TAU) * r * M); if (ok(q)) return q; } return k; };
+  const s = land(X, Z), g = land(x, z), N8 = [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1]; D.fill(-1); let h = 0, t = 0; Q[t++] = s; D[s] = s;
+  while (h < t && D[g] < 0) { const k = Q[h++], u = k % n, v = Math.floor(k / n); if (u < 1 || v < 1 || u > n - 2 || v > n - 2) continue; for (let i = 0; i < 8; i++) { const q = k + N8[i]; if (D[q] >= 0 || !ok(q)) continue; if (i > 3 && landD((u + q % n) / 2 * M, (v + Math.floor(q / n)) / 2 * M) > -0.4) continue; D[q] = k; Q[t++] = q; } }
+  if (D[g] < 0) return null; const P = [[x, z]]; let k = g, len = 0; while (k !== s && len < reach) { k = D[k]; const a = P[P.length - 1], b = [(k % n) * M, Math.floor(k / n) * M]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); P.push(b); } P.len = len; return P;
 }
+// A roof is reached by its stairs: as long as you are below, they are where you want to go (and the other way round).
+function wayFoot(X, Z) { const p = G.player, up = earthHigh(p.x / PX, p.y / PX) - earthY(p.x / PX, p.y / PX) > 6, high = earthHigh(X, Z) - earthY(X, Z) > 6; if (up === high) return null; const [hx, hz] = high ? [X, Z] : [p.x / PX, p.y / PX]; let b = null, d = 1e9; for (const w of EARTH_WAYS) { const e = Math.hypot(w[3] - hx, w[4] - hz); if (e < d) { d = e; b = w; } } return b && d < 60 ? high ? { x: b[1], z: b[2] } : { x: b[3], z: b[4] } : null; }
 // The point one can see along a way: the farthest one within reach that nothing stands before.
 function waySight(P, most = 60) { let len = 0, best = P[Math.min(2, P.length - 1)]; for (let i = 1; i < P.length; i++) { len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (len > most) break; if (walkLine(P[0][0] * PX, P[0][1] * PX, P[i][0] * PX, P[i][1] * PX)) best = P[i]; else if (len > 24) break; } return best; }
 // Where you want to go now, though nobody writes it on the screen: { x, z, line }
-function earthGoal() {
+function earthGoal() { const g = goalPlace(), f = g && wayFoot(g.x, g.z); return f ? Object.assign(g, f) : g; }
+function goalPlace() {
   const s = earthStep(), hx = G.player.x / PX, hz = G.player.y / PX, P = earthPlaces(), ship = shipPos(), at = (id, line) => ({ x: P[id].x, z: P[id].z, id, line }), J = earthJob && jobs[earthJob];
   if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way }; }
   if (s === 'e_ticket') { const c = !G.kart && !(earthProg().taken || []).length && typeof nearestCar === 'function' && nearestCar(hx, hz); return c ? { x: c.x, z: c.z, id: 'car', line: 'E061' } : at('hanging', 'E060'); }
@@ -192,7 +195,7 @@ function lastThing() { const g = G.prog; if (!storyOver() || !chapterNext('earth
 
 // ---------- Pictures ----------
 
-function viewEarthTale(dt) { viewCrowd(dt); viewFolk(); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
+function viewEarthTale(dt) { viewEarthJobs(dt); viewCrowd(dt); viewFolk(); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
 // A lamp over whoever needs you, until Streets has the real ones: a post, a warm pool, light in the rain.
 function plainLamps() {
   if (TALE.lampW !== R.world) { TALE.lampW = R.world; TALE.lamps = new Map(); } const S = EARTH.jobLamps || {}, M = TALE.lamps;

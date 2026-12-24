@@ -42,7 +42,7 @@ function crowdMeshes() {
     s.fragmentShader = 'varying float vGone;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vGone > 0.001 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < vGone) discard;');
   }; m.customProgramCacheKey = () => 'crowd-coat';
   const coat = geo('crowd-coat', coatGeometry).clone(); coat.setAttribute('act', act); const A = new THREE.InstancedMesh(coat, m, max); A.userData.act = act;
-  const B = new THREE.InstancedMesh(geo('crowd-umbrella', umbrellaGeometry), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05, side: THREE.DoubleSide, envMapIntensity: 1.1 }), max);
+  const B = new THREE.InstancedMesh(geo('crowd-umbrella', umbrellaGeometry), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.8 }), max);
   for (const q of [A, B]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.setColorAt(0, tmpColor.set('#fff')); q.instanceColor.setUsage(THREE.DynamicDrawUsage); } A.castShadow = false; B.castShadow = GFX.quality !== 'low';
   CV2.coats = A; CV2.tops = B; R.world.add(A, B);
 }
@@ -51,7 +51,7 @@ const cvM = new THREE.Matrix4(), cvQ = new THREE.Quaternion(), cvE = new THREE.E
 // Where the hand with the umbrella is, and how the umbrella leans: low and into the rain when the mood is sour, up when somebody passes or speaks.
 function umbrellaOf(w) {
   const s = Math.sin(w.a), c = Math.cos(w.a), up = Math.max(w.lift, 1 - w.down), pair = w.mate && w.mode !== 'with' ? 0.2 : 0, sh = w.shake > 0 ? Math.sin(G.time * 42) * 0.09 * w.shake : 0, bob = w.v > 0.2 ? Math.sin(w.step * 4.4) * 0.012 : 0;
-  cvH.set(w.x - c * (0.17 + pair) + s * 0.2, (1.02 + up * 0.17 + bob) * w.tall, w.z + s * (0.17 + pair) + c * 0.2); cvE.set(0.32 - up * 0.27 + sh, w.a, (pair ? 0 : 0.1 - up * 0.04) + sh * 0.7); return cvH;
+  cvH.set(w.x - c * (0.19 + pair) + s * 0.24, (1.15 + up * 0.1 + bob) * w.tall, w.z + s * (0.19 + pair) + c * 0.24); cvE.set(0.27 - up * 0.23 + sh, w.a, (pair ? 0 : 0.1 - up * 0.04) + sh * 0.7); return cvH;
 }
 function viewCrowd(dt) {
   if (CV2.world !== R.world) { CV2.world = R.world; CV2.bodies = []; crowdMeshes(); CV2.hv = HUMANS.version; CV2.buildT = 0; }
@@ -74,12 +74,14 @@ function crowdBodies(L, B) {
   for (const b of B) if (b.w && !keep.has(b.w) && (b.w.hd > 33 || crowdHidden(b.w.x, b.w.z, 32) || C.some(w => !w.body && w.hd < 10))) { b.w.body = null; b.w = null; }
   for (const w of C) if (!w.body) { const f = B.filter(b => !b.w), b = f.find(q => q.woman === w.woman) || f[0]; if (!b) break; b.w = w; w.body = b; if (w.over) continue; w.coatHex = b.coat; w.fade = w.fade || 0; }
 }
-const cvT = new THREE.Vector3();
+const cvT = new THREE.Vector3(), cvB = new THREE.Vector3();
+// The elbow stays low and close to the body, the forearm goes to the thing in the hand. ox, oz: away from the body.
+function bentArm(m, i, pt, ox, oz, k = 0.97) { const u = m.userData; if (!u.elbows || !u.hands) return; const fore = u.elbows[i].parent, up = fore.parent; up.getWorldPosition(cvB); cvT.copy(cvB); cvT.y -= 0.3; cvT.x += ox * 0.09 - (pt.x - cvB.x) * 0.1; cvT.z += oz * 0.09 - (pt.z - cvB.z) * 0.1; swingBone(up, fore, cvT, k); swingBone(fore, u.hands[i], pt, k); }
 function drawBody(b, w, dt) {
   const m = b.model, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); if (d > 26 && (CROWD.tick + w.id) % 2) return;
   const talk = w.talks > G.time || w.mode === 'talk' && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0; animatePerson(m, 0, G.time + w.id, { speed: w.v, idle: w.act || (talk ? 'Idle_Talking_Loop' : 'Idle_Loop') });
   const s = Math.sin(w.a), c = Math.cos(w.a);
-  if (w.um >= 0 && dawnK() < 0.5) { m.updateMatrixWorld(true); aimArm(m, 0, umbrellaOf(w), 0.97); }
+  if (w.um >= 0 && dawnK() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); }
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
   if (d < 22) { const L = w.look; if (L) lookTowards(m, L[0], 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.5, w.z + c * 3, 0.9, dt); } // eyes on the wet stones
 }
