@@ -267,7 +267,7 @@ body.giant #place-card { display: none; }
 #hud-boss { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(460px, 46vw); text-align: center; }
 #hud-boss-name { font-family: var(--display); font-weight: 500; font-size: 20px; line-height: 1.1; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; }
 .boss-bar { height: 3px; margin-top: 8px; background: var(--smoke); }
-#hud-boss-fill { height: 100%; background: #a8341f; transition: width 0.15s; }
+#hud-boss-fill { height: 100%; background: #c4472c; transition: width 0.15s; }
 #hud-boss.named .boss-bar { display: none; }
 
 #hud-right { position: absolute; top: 20px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; width: 270px; text-align: right; }
@@ -730,6 +730,8 @@ body.driving #hotbar, body.driving #hud-weapon, body.driving #hud-gadget { visib
 
 /* On wheels, in a raid and against Raxa: health, one short line, the keys. Everything else waits. */
 body.road-busy :is(#hud-zone, #hud-camera, .hud-stats, #hud-where, #hud-journal, #hud-side, #hud-chapter, #hud-income, #hud-gadget, #hud-thieves) { opacity: 0; transition: opacity 0.4s; }
+body.road-busy :is(#hud-where, #hud-journal, #hud-side, #hud-chapter), body.driving #hud-keyring { display: none; }
+#pause-now p, #pause-story { text-wrap: balance; }
 body.road-busy #hud-quest { padding-top: 2px; }
 body.road-busy.driving :is(#hud-friends, #hud-status) { transform: none; }
 #ride-keys div.used { animation: keygone 0.7s 0.5s forwards; }

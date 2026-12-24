@@ -305,6 +305,7 @@ const CLASS_COLORS = { spear: '#5ff0ff', blade: '#9fe0ff', daggers: '#ff8ad8', a
 function refreshHelp() {
   if ($('dlg-hint')) $('dlg-hint').innerHTML = `<kbd>Space</kbd> or <kbd>${K('e')}</kbd>`;
   const wheel = document.querySelector('#flight-teach kbd'); if (wheel) wheel.textContent = ['w', 'a', 's', 'd'].map(K).join(' '); // the keys as they are printed on this keyboard
+  if ($('pause-steer')) $('pause-steer').textContent = `Steering: ${K('a')}/${K('d')} ${STEER === 'turn' ? 'turn' : 'sidestep'}`;
   const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');
@@ -783,7 +784,7 @@ function initUi() {
   };
   $('pause-quit').onclick = quitToMenu;
   $('pause-gfx').onclick = toggleGraphics;
-  const steerLabel = () => { $('pause-steer').textContent = STEER === 'turn' ? `Steering: ${K('a')}/${K('d')} turn` : `Steering: ${K('a')}/${K('d')} sidestep`; };
+  const steerLabel = refreshHelp;
   steerLabel();
   const followLabel = () => { $('pause-follow').textContent = `Camera follows you: ${CAMERA_FOLLOW ? 'on' : 'off'}`; };
   followLabel();
