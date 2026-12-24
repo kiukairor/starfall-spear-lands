@@ -394,9 +394,9 @@ function bossEntrance(e) {
   const base = deckAt(ex, ez), v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
   if (!e.landed) e.spawnT = Math.max(e.spawnT, 0.9);
   e.face = a + Math.PI;
-  // Take the side with a clear view, also of a pillar right in front of him; if there is none, film from above the rocks.
+  // Take the side with a clear view, also of a pillar right in front of him (it can hide a man, not a giant); if there is none, film from above the rocks.
   let turn = 0.55, lift = 0, best = 1e9;
-  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6, 1.25, 0.95]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, f > 1.5 ? 50 : 30)) n++; if (n < best) { best = n; turn = o; } }
+  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of size < 3.8 ? [2.75, 2.4, 2.05, 1.6, 1.25, 0.95] : [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, f > 1.5 ? 50 : 30)) n++; if (n < best) { best = n; turn = o; } }
   if (best) lift = 2.2;
   const px = p.x / PX, pz = p.y / PX; if (R.aria) R.ariaAt = new THREE.Vector3(px - Math.cos(a) * 3.5, terrainY(px, pz) + 2, pz - Math.sin(a) * 3.5); // her light waits behind you, not in front of his face
   playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: e.type.id in BOSS_TITLES ? BOSS_TITLES[e.type.id] : 'Syndicate war machine',
