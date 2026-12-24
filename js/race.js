@@ -182,7 +182,7 @@ function stepPack(F, dt, gentle) {
 function duelPace(F, r, dt, gap) {
   r.avg = (r.avg ?? 41) + (clamp(F.v, 22, 54) - (r.avg ?? 41)) * Math.min(1, dt / 6); const weak = challenge() === CHALLENGE.breaker ? 0 : clamp((40.5 - r.avg) / 2.5, 0, 1); if (weak <= 0) { r.pace = 0; return; }
   if (F.s > F.K.fin - 260) { r.pace = r.base * (1 - 0.06 * weak); return; }
-  const aim = 7 + 13 * Math.sin(F.t * 0.42 + 1), d = aim + gap, free = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, 0.21); r.pace = mix(r.base * free, clamp(r.avg * (1 + clamp(d / 60, -0.42, 0.22)), 15, 50), weak);
+  const aim = 7 + 13 * Math.sin(F.t * 0.42 + 1), d = aim + gap, free = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, 0.21); r.pace = mix(r.base * free, clamp(r.avg * (1 + clamp(d / 42, -0.58, 0.22)), 14, 50), weak);
 }
 // Last for eight seconds: the key of the toy in front of you runs down. It stands for a moment, then it is wound again.
 function stepLast(F, dt) {
