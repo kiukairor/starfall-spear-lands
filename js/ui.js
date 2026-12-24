@@ -63,6 +63,7 @@ function cardInto(el, title, subtitle) {
 }
 function banner(title, subtitle = '') {
   if (hushed()) { CARD.next = [title, subtitle]; return; }
+  clearTimeout(banner.t); if (!$('did').classList.contains('hidden')) { banner.t = setTimeout(() => { if (G.running) banner(title, subtitle); }, 250); return; } // one large word at a time: "Done" first
   const el = $('hud-banner'); cardInto(el, title, subtitle); CARD.until = performance.now() + 3500; $('hud-zone').classList.remove('on');
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); el.onanimationend = e => { if (e.target === el) el.classList.remove('show'); }; // restart the CSS animation
 }

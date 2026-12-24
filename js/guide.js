@@ -32,14 +32,19 @@ function showGoal(speak) {
 }
 const PROLOGUE_SAY = ['mira', 'Robots! Look around with the mouse, and click to hit them. You can do it, {name}!'];
 function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; }
-function guideReset() { CALLER.said = {}; Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
+function guideReset() { CALLER.said = {}; Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); clearTimeout(sayDone.t); clearTimeout(banner.t); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
   if (G.running && G.flight && !G.paused) { G.flight.helpTill = (G.flight.t || 0) + 7; return; } if (G.kart) G.kart.helpTill = G.kart.inT + 7; // the keys of the vehicle as well
   if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
   if (!G.prologue && goalStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
+// "Done", and what: never across a name card. It waits until that is gone.
+function sayDone(text) {
+  clearTimeout(sayDone.t); const rest = CARD.until - performance.now(); if (rest > 0) { sayDone.t = setTimeout(() => { if (G.running) sayDone(text); }, rest + 80); return; }
+  $('did-text').textContent = titleText(text); const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
+}
 function cheer(step) {
-  if (!step.win) return; $('did-text').textContent = titleText(step.win); const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
+  if (!step.win) return; const card = performance.now() < CARD.until; if (!(card && step.reward && step.reward.key)) sayDone(step.win); // a Star Key has its own card, and that says it
   goalSmall(); GUIDE.shown = 0; if (AUDIO.ctx && NATURE.out) [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.13, i * 0.1, 0, 0.01));
 }
 
