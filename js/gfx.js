@@ -285,7 +285,7 @@ function applyQuality() {
   if (POST.rt.samples !== samples) { POST.rt.samples = samples; POST.rt.dispose(); }
   POST.ao.uniforms.taps.value = GFX.quality === 'high' ? 12 : 8;
   if (typeof resizeRenderer === 'function' && R.overlay) resizeRenderer();
-  LAND.seenFrom = null; GRASS.key = '';
+  LAND.seenFrom = null; GRASS.key = ''; earthLevelStep(); // EARTH: the town follows, js/earthlook.js
   if (typeof showQuality === 'function') showQuality();
 }
 

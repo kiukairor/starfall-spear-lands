@@ -14,7 +14,11 @@ function earthSeatMat() {
     // drops that stand on a smooth thing: how far one looks into a drop, and which way it bends
     vec3 beads(vec2 q, float k) { vec2 i = floor(q), f = fract(q) - 0.5; float a = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453), b = fract(a * 57.31), r = 0.10 + 0.30 * b * b; vec2 o = (vec2(b, fract(a * 91.7)) - 0.5) * 0.5, d = f - o; float e = length(d) / r; return a < k && e < 1.0 ? vec3(d / r, 1.0 - e * e) : vec3(0.0); }
     `, `
-      vec3 N0 = normalize(vNw), p = vWp - SO, lp = vec3(dot(p, SX), p.y, dot(p, SZ)), c = vColor.rgb * vColor.rgb; float kd = floor(vKd + 0.5), up = max(N0.y, 0.0), side = 1.0 - abs(N0.y), hh = 0.0, dc = distance(vWp, cameraPosition), nr = ${earthLite() ? '0.0' : 'smoothstep(9.0, 3.0, dc)'}; gN = N0; gRough = 0.8; gFlood = 0.0; gFilm = 0.0; gLight = vec3(0.0);
+      vec3 N0 = normalize(vNw), p = vWp - SO, lp = vec3(dot(p, SX), p.y, dot(p, SZ)), c = vColor.rgb * vColor.rgb; float kd = floor(vKd + 0.5), up = max(N0.y, 0.0), side = 1.0 - abs(N0.y), hh = 0.0, dc = distance(vWp, cameraPosition), nr = 0.0; gN = N0;
+      #ifndef LITE
+        nr = smoothstep(9.0, 3.0, dc);
+      #endif
+      gRough = 0.8; gFlood = 0.0; gFilm = 0.0; gLight = vec3(0.0);
       if (kd > 19.5 && kd < 22.5) { /* granite of the old bridge */
         vec3 an = abs(N0); vec2 tq = an.y > 0.6 ? vWp.xz : an.x > an.z ? vWp.zy : vWp.xy; vec4 st = texture(uSt, vec3(tq / 1.15, 4.0)); float g1 = otn(vWp * 61.0), g2 = otn(vWp * 173.0), t1 = otn(vWp * 1.9 + 3.0), t2 = otn(vWp * 6.7), run = smoothstep(0.42, 0.80, otn(vec3(vWp.x * 9.0, vWp.y * 0.55, vWp.z * 9.0)) * 0.65 + otn(vec3(vWp.x * 31.0, vWp.y * 1.3, vWp.z * 31.0)) * 0.35) * side;
         c *= mix(1.02, 0.74, up) * (0.62 + 0.62 * t1) * (0.72 + 0.50 * t2) * (0.45 + 1.10 * st.z); c = mix(c, vec3(0.19, 0.185, 0.175), 0.30 * nr * smoothstep(0.60, 0.76, g1)); c = mix(c, vec3(0.014), 0.45 * nr * smoothstep(0.68, 0.80, g2) * step(g1, 0.6)); hh = 0.0018 * st.w + 0.0009 * g1 * nr + 0.0040 * t2;
@@ -50,6 +54,6 @@ function earthSeatMat() {
       totalEmissiveRadiance += sky * F * (0.4 + 0.6 * smoothstep(0.0, 0.03, dot(vColor.rgb, vec3(0.333)))); } }`));
 }
 function earthSeatBuild(root) {
-  const S = EARTH_SEAT, y = earthY(S.x, S.z), q = earthModel(root, 'earth_seat', S.x, y, S.z, earthLite() ? 16 : 45, null, -S.a, 1), m = earthFormMarks('earth_seat').lamp_1; for (const o of [q.near, q.far]) if (o) { o.material = earthSeatMat(); o.receiveShadow = true; }
-  if (m) { const p = S.world(m[0], m[2]); EFM.lamps.push({ x: p[0], y: y + m[1], z: p[1], up: m[1], k: 0.36, r: 15, col: null }); } return q;
+  const S = EARTH_SEAT, y = earthY(S.x, S.z), q = earthModel(root, 'earth_seat', S.x, y, S.z, 45, null, -S.a, 1), m = earthFormMarks('earth_seat').lamp_1; for (const o of [q.near, q.far]) if (o) { o.material = earthSeatMat(); o.receiveShadow = true; }
+  q.k = 16 / 45; if (earthLite()) q.d = 16; if (m) { const p = S.world(m[0], m[2]); EFM.lamps.push({ x: p[0], y: y + m[1], z: p[1], up: m[1], k: 0.36, r: 15, col: null }); } return q;
 }
