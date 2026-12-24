@@ -44,7 +44,7 @@ function crowdMeshes() {
   const own = !!window.passerFar, A = (own ? WALKERS.who : ['coat']).map(who => { const act = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3), g = geo('crowd-coat-' + who, own ? () => passerFar(who) : coatGeometry).clone(); act.setUsage(THREE.DynamicDrawUsage); g.setAttribute('act', act); const q = new THREE.InstancedMesh(g, m, max); q.userData.act = act; return q; });
   const B = new THREE.InstancedMesh(geo('crowd-umbrella', umbrellaGeometry), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.1 }), max);
   { const u = B.material; u.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('void main() {', 'void main() {\n if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.8, 1.5, vViewPosition.z)) discard;'); }; u.customProgramCacheKey = () => 'crowd-top'; patchOccluder(u); } // nobody's umbrella hangs before the lens, or between it and you
-  for (const q of [...A, B]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.setColorAt(0, tmpColor.set('#fff')); q.instanceColor.setUsage(THREE.DynamicDrawUsage); } B.castShadow = GFX.quality !== 'low';
+  for (const q of [...A, B]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.setColorAt(0, tmpColor.set('#fff')); q.instanceColor.setUsage(THREE.DynamicDrawUsage); } B.castShadow = !earthLite();
   CV2.coats = A; CV2.tops = B; R.world.add(...A, B);
 }
 
