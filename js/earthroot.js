@@ -7,7 +7,7 @@
 const ROOT_K = { rock: 20, clay: 21, rubble: 22, ashlar: 23, brick: 24, tile: 25, woodv: 26, woodh: 27, iron: 28, glow: 29, void: 30, fibre: 31, wax: 32, glass: 33, water: 34 };
 const ROOT_MATS = Object.fromEntries(Object.entries(ROOT_K).map(([k, v]) => ['root_' + k, [v, 0, 0, 0]]));
 function rootMat(F, town) {
-  const lite = GFX.quality === 'low', M = earthFormMarks('earth_root'), L = ['lamp_candles', 'lamp_door', 'lamp_window'].map(k => M[k] || [0, -99, 0]), lay = typeof EL !== 'undefined' && EL.u;
+  const lite = F.rootLite = earthLite(), M = earthFormMarks('earth_root'), L = ['lamp_candles', 'lamp_door', 'lamp_window'].map(k => M[k] || [0, -99, 0]), lay = typeof EL !== 'undefined' && EL.u;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.12 }), U = F.rootU = { uRT: { value: 0 } }; m.userData.once = true; if (town) m.defines.NO_HILL = ''; /* its heights are the true ones */
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); if (lay) s.uniforms.uSt = EL.u.uSt;
@@ -62,21 +62,23 @@ function rootTurns(F) {
   if (!earthFormRead('earth_root')) return false; const m = rootMat(F), T = F.turns = []; for (let i = 0; i < 13; i++) { const q = { u: i - 0.5, near: null, far: null }; for (const l of [0, 1]) { const g = earthForm('earth_root', i + l * 13, ROOT_MATS); if (!g) continue; const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = GFX.quality === 'high' && !l && i > 0 && i < 12; o.visible = l > 0; F.scene.add(o); q[l ? 'far' : 'near'] = o; } T.push(q); }
   rootTurnsStep(F, 0); return true;
 }
+// The level of the graphics can change while one stands there: all its pieces get a new material.
+function rootRelook(F, L, town) { if (F.rootLite === earthLite()) return; const old = L[0].material, m = rootMat(F, town); for (const o of L) o.material = m; old.dispose(); }
 function rootTurnsStep(F, dt) {
-  const u = F.C ? F.C.u : 0, w = GFX.quality === 'low' ? 1.3 : 2.6; F.rootU.uRT.value = (F.rootU.uRT.value + dt) % 600; for (const q of F.turns) { const n = Math.abs(q.u - u) < w; q.near.visible = n; q.far.visible = !n; }
+  rootRelook(F, F.turns.flatMap(q => [q.near, q.far])); const u = F.C ? F.C.u : 0, w = F.rootLite ? 1.3 : 2.6; F.rootU.uRT.value = (F.rootU.uRT.value + dt) % 600; for (const q of F.turns) { const n = Math.abs(q.u - u) < w; q.near.visible = n; q.far.visible = !n; }
   const B = F.rootBits; if (!B || !B.live) return; B.live = 0; for (let i = 0; i < B.n; i++) { const b = B.list[i]; if (!b || b.y < b.end) { ejM.makeTranslation(0, -300, 0); B.o.setMatrixAt(i, ejM); continue; } B.live++; b.t += dt; if (b.t > 0) { b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } ejM.compose(inA.set(b.x, b.y, b.z), ejQ.setFromEuler(ejE.set(b.t * b.w, b.t * b.w * 0.7, b.s * 9)), ejS.set(b.s, b.s * 0.7, b.s * 0.85)); B.o.setMatrixAt(i, ejM); } B.o.instanceMatrix.needsUpdate = true;
 }
 function rootDrop(F, i) {
-  if (!F.turns || i < 0) return; let B = F.rootBits; if (!B) { const n = GFX.quality === 'low' ? 16 : 48; B = F.rootBits = { n, at: 0, list: [], live: 0, o: new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), stoneMat({ color: '#6a6258', deep: 0.5, fine: 2.2, wet: 0.4 }), n) }; B.o.frustumCulled = false; for (let k = 0; k < n; k++) { ejM.makeTranslation(0, -300, 0); B.o.setMatrixAt(k, ejM); } F.scene.add(B.o); }
+  if (!F.turns || i < 0) return; let B = F.rootBits; if (!B) { const n = earthLite() ? 16 : 48; B = F.rootBits = { n, at: 0, list: [], live: 0, o: new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), stoneMat({ color: '#6a6258', deep: 0.5, fine: 2.2, wet: 0.4 }), n) }; B.o.frustumCulled = false; for (let k = 0; k < n; k++) { ejM.makeTranslation(0, -300, 0); B.o.setMatrixAt(k, ejM); } F.scene.add(B.o); }
   for (let k = 0; k < B.n / 3; k++) { const a = Math.random() * TAU, r = 2.7 + Math.random() * 0.7, v = 0.4 + Math.random() * 1.4, y = (i + a / TAU) * ROOT.rise + 2.4 + Math.random() * 1.2; B.list[B.at++ % B.n] = { x: Math.cos(a) * r, y, z: Math.sin(a) * r, vx: Math.cos(a) * v, vy: 0, vz: Math.sin(a) * v, t: -Math.random() * 1.2, w: 2 + Math.random() * 5, s: 0.05 + 0.22 * Math.random() ** 3, end: y - 42 }; } B.live = 1;
 }
 const ROOT_TOWN = { x: 416.5, z: 548, o: null, of: null, t: 0 };
 function rootTownStep(dt) {
-  const T = ROOT_TOWN; if (!EC.root || !EQ.group) return; if (T.of !== EC.root) { if (!earthFormRead('earth_root')) return; T.of = EC.root; T.F = {}; const g = earthForm('earth_root', 26, ROOT_MATS); T.o = g && new THREE.Mesh(g, rootMat(T.F, true)); if (T.o) { T.o.position.set(T.x, earthY(430, 556), T.z); T.o.name = 'root'; T.o.receiveShadow = false; EC.root.add(T.o); } }
-  const o = T.o; if (!o) return; const on = !EQ.down && EQ.sink < 0.001 && (earthProg().fin | 0) < 3 && dawnK() < 0.5; o.visible = on; if (!on) return; T.t = (T.t + dt) % 600; T.F.rootU.uRT.value = T.t;
+  const T = ROOT_TOWN; if (!EC.root || !EQ.group) return; if (T.of !== EC.root) { if (!earthFormRead('earth_root')) return; T.of = EC.root; T.F = {}; const g = earthForm('earth_root', 26, ROOT_MATS); T.o = g && new THREE.Mesh(g, rootMat(T.F, true)); if (T.o) { T.o.position.set(T.x, earthY(430, 556), T.z); T.o.name = 'root'; T.o.receiveShadow = false; EC.root.add(T.o); const b = g.boundingSphere.center; b.y -= earthHigh(T.x + b.x, T.z + b.z); /* the test whether something is in the picture adds the height of the ground (js/world.js) */ } }
+  const o = T.o; if (!o) return; const on = !EQ.down && EQ.sink < 0.001 && (earthProg().fin | 0) < 3 && dawnK() < 0.5; o.visible = on; if (!on) return; T.t = (T.t + dt) % 600; rootRelook(T.F, [o], true); T.F.rootU.uRT.value = T.t;
   const k = EQ.trem ? 1 + 2.2 * smoothK(EQ.trem.t, 0.6, 2) * (1 - smoothK(EQ.trem.t, EQ.trem.long - 2.4, EQ.trem.long)) : 1; o.rotation.set(0.0045 * k * Math.sin(T.t * 0.31), 0, 0.006 * k * Math.sin(T.t * 0.23 + 1)); // half a metre at the top
 }
 function rootStand(F) {
-  if (!earthFormRead('earth_root')) return null; const m = rootMat(F), g = new THREE.Group(); for (let i = 0; i < 7; i++) { const q = earthForm('earth_root', i + (i > 4 || GFX.quality === 'low' && i > 2 ? 13 : 0), ROOT_MATS); if (q) { const o = new THREE.Mesh(q, m); o.receiveShadow = true; o.onBeforeRender = () => { F.rootU.uRT.value = G.time % 600; }; g.add(o); } }
+  if (!earthFormRead('earth_root')) return null; const m = rootMat(F), g = new THREE.Group(), all = []; for (let i = 0; i < 7; i++) { const q = earthForm('earth_root', i + (i > 4 || earthLite() && i > 2 ? 13 : 0), ROOT_MATS); if (q) { const o = new THREE.Mesh(q, m); o.receiveShadow = true; all.push(o); o.onBeforeRender = () => { F.rootU.uRT.value = G.time % 600; if (F.rootLite !== earthLite()) queueMicrotask(() => rootRelook(F, all)); /* not in the middle of a picture */ }; g.add(o); } }
   const n = 6 * ROOT.per, st = new THREE.InstancedMesh(stairStone(), stoneMat({ color: '#5f5a54', deep: 0.6, fine: 0.9, wet: 1, lay: 6, m: 1.9, tone: 0.9, relief: 1.3 }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3(); for (let i = 0; i < n; i++) { const u = (i + 0.5) / ROOT.per, a = u * TAU, gone = ROOT.gaps.some(q => u > q[0] && u < q[1]); Q.setFromAxisAngle(U, -a); st.setMatrixAt(i, M.compose(V.set(Math.cos(a) * ROOT.r, gone ? -300 : u * ROOT.rise - 0.17, Math.sin(a) * ROOT.r), Q, S)); } st.frustumCulled = false; g.add(st); return g;
 }
