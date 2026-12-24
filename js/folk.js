@@ -223,7 +223,7 @@ function folkMaterial(base, o, tints, extra) {
         if (fill > 0.001) { // the lamp of a conversation: a big soft one from the sunny side, an edge of light from behind on the other, a spark in the eye
           float sd = directionalLights[0].direction.x < 0.0 ? -1.0 : 1.0; vec3 kd = normalize(vec3(sd * 0.62, 0.42, 0.66)), vd = normalize(vViewPosition), sn = folkKind == 1.0 ? folkSoft : normal;
           float ky = saturate((dot(sn, kd) + 0.22) / 1.22), ed = pow(1.0 - saturate(dot(sn, vd)), 3.0) * smoothstep(-0.15, 0.6, -sd * sn.x + 0.5 * sn.y);
-          reflectedLight.indirectDiffuse += material.diffuseColor * fill * 2.1 * ky * ky * ky * vec3(1.0, 0.93, 0.84);
+          reflectedLight.indirectDiffuse += material.diffuseColor * fill * 2.6 * ky * ky * ky * vec3(1.0, 0.93, 0.84);
           reflectedLight.indirectSpecular += fill * ed * (folkKind == 3.0 ? 0.55 : folkKind == 1.0 ? 0.42 : 0.16) * vec3(0.86, 0.94, 1.0) * (0.25 + material.diffuseColor * 2.4);
           if (folkKind == 2.0) reflectedLight.indirectSpecular += fill * 9.0 * pow(saturate(dot(reflect(-vd, normal), normalize(kd + vec3(0.0, 0.18, 0.0)))), 260.0);
         }
@@ -264,7 +264,7 @@ function folkOutfit(base, o, figure) {
   }
   if (L.includes('top_robe') || L.includes('top_parka')) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'scarf']) if (k !== 'scarf' || L.includes('top_parka')) w.delete(k); // these bring their own collar
   if (L.includes('top_coat')) w.delete('apron'); // under a coat it would only show as a rag
-  for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + k);
+  for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + (k === 'scarf' && base.kind === 'man' && L.some(q => /^top_(coat|jacket|vest|tails)/.test(q)) && typeof WEAR !== 'undefined' ? 'scarf_over' : k));
   if (w.has('glasses')) add('face_goggles', 'face_glasses'); if (o.mask) add('face_mask');
   const beard = ['short', 'long', 'moustache'].includes(o.beard) ? add('beard_' + o.beard, 'beard_short') : null;
   let hat = o.hat && o.hat !== 'none' ? FOLK_HATS[o.hat] || o.hat : w.has('hood') ? 'hood' : null; if (hat === 'visor' && figure === 'trooper' && !o.plain) hat = 'trooper';

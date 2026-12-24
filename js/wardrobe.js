@@ -47,15 +47,16 @@ function wearFur(pen, kind, pts, len, n, seed, weight) { // tufts: little locks 
 }
 const WEAR = {
   // Two loose turns round the neck and one end down the chest.
-  wear_scarf(base) {
-    const T = wearBody(base), pen = new WearPen(base), k = WEAR_STUFF('trim', 'knit'), turn = (y, off, fat, ph, lean) => { const L = wearRing(T, a => y + lean * Math.cos(a) + 0.006 * Math.sin(a * 2 + ph), a => off + 0.006 * Math.sin(a * 3 + ph), 28, 0, TAU, 0.086); pen.tube(k, 'cloth', L, (s, a) => fat * (1 + 0.16 * wearWave(s * TAU, a / 40, ph)), true, 40, 10, [9, 1.4], null, 1.7); };
+  wear_scarf(base, far = 0) { // far: over the lapels of a long coat
+    const T = wearBody(base), pen = new WearPen(base), k = WEAR_STUFF('trim', 'knit'), turn = (y, off, fat, ph, lean) => { const L = wearRing(T, a => y + far * 0.6 + lean * Math.cos(a) + 0.006 * Math.sin(a * 2 + ph), a => off + far * 0.7 + 0.006 * Math.sin(a * 3 + ph), 28, 0, TAU, 0.086 + far * 0.5); pen.tube(k, 'cloth', L, (s, a) => fat * (1 + 0.16 * wearWave(s * TAU, a / 40, ph)), true, 40, 10, [9, 1.4], null, 1.7); };
     turn(1.492, 0.016, 0.022, 0, -0.030); turn(1.522, 0.004, 0.019, 2, -0.022);
-    const end = (x0, y0, y1, wide, ph, out) => pen.net(k, 'cloth', 8, 18, (s, t) => { const y = mix(y0, y1, t), x = x0 + (s - 0.5) * wide * (1 - 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5 + 0.5))) + 0.012 * Math.sin(t * 5 + ph); return [x, y + (t > 0.97 ? 0.010 * Math.sin(s * 40) : 0), T.zc + wearFront(T.over, x, y) + out + 0.006 * Math.sin(s * 11 + t * 3 + ph) * (1 - 0.3 * t)]; }, false, [1.6, 4]);
+    const end = (x0, y0, y1, wide, ph, out) => pen.net(k, 'cloth', 8, 18, (s, t) => { const y = mix(y0, y1, t), x = x0 + (s - 0.5) * wide * (1 - 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5 + 0.5))) + 0.012 * Math.sin(t * 5 + ph); return [x, y + (t > 0.97 ? 0.010 * Math.sin(s * 40) : 0), T.zc + wearFront(T.over, x, y) + out + far + 0.006 * Math.sin(s * 11 + t * 3 + ph) * (1 - 0.3 * t)]; }, false, [1.6, 4]);
     end(0.055, 1.475, 1.10, 0.095, 0, 0.020); end(0.02, 1.47, 1.22, 0.085, 2, 0.011); return pen.done();
   },
+  wear_scarf_over(base) { return WEAR.wear_scarf(base, 0.036); },
   // A collar of long fur over the shoulders, open at the throat.
   wear_ruff(base) {
-    const T = wearBody(base), pen = new WearPen(base), L = wearRing(T, a => 1.482 - 0.022 * Math.cos(a), a => 0.004 + 0.012 * (1 - Math.cos(a)) * 0.5, 22, 0.42, TAU - 0.42, 0.135), k = WEAR_STUFF('trim', 'fur');
+    const T = wearBody(base), pen = new WearPen(base), L = wearRing(T, a => 1.496 - 0.026 * Math.cos(a), a => 0.020 + 0.010 * (1 - Math.cos(a)) * 0.5, 22, 0.42, TAU - 0.42, 0.135), k = WEAR_STUFF('trim', 'fur');
     pen.tube(k, 'cloth', L, (s, a) => 0.038 * Math.sin(Math.PI * clamp(s * 0.92 + 0.04, 0, 1)) ** 0.35 * (1 + 0.14 * wearWave(s * 9, a / 9)), false, 34, 9, [10, 2]); wearFur(pen, k, L, 0.052, 620, 5); return pen.done();
   },
   // The hood when it is not up: a heavy fold round the neck that hangs as a bag between the shoulders.
@@ -103,7 +104,7 @@ const WEAR = {
       // shoulder: over the upper arm
       let armY = 0, armZ = 0; { let sy = 0, sz = 0, m = 0; const q = base.pieces.top_jacket; for (let i = 0; i < q.pos.length; i += 3) if (g * q.pos[i] * up > 0.25 && g * q.pos[i] * up < 0.33) { sy += q.pos[i + 1] * up; sz += q.pos[i + 2] * up; m++; } armY = sy / (m || 1); armZ = sz / (m || 1); }
       const R2 = probe('top_jacket', (x, y) => g * x > 0.17 && g * x < 0.36 && y > 1.25, () => [0, armY, armZ], 'x');
-      for (const [x0, x1, off] of [[0.200, 0.262, 0.018], [0.246, 0.300, 0.013]]) pen.net(k, 'plain', 14, 6, (s, tt) => { const x = mix(x0, x1, tt), a = Math.PI / 2 + (s - 0.5) * 2.3 * (1 - 0.18 * tt), e = Math.abs(s - 0.5) * 2, r = clamp(R2(g * x, a), 0.062, 0.088) + 0.009 + off * Math.sqrt(Math.max(0, 1 - e * e)) + 0.005 * Math.sin(Math.PI * Math.min(1, tt * 1.2)); return [g * x, armY + Math.sin(a) * r, armZ + Math.cos(a) * r]; }, false, [3, 1], null, g < 0);
+      for (const [x0, x1, off] of [[0.200, 0.262, 0.018], [0.246, 0.300, 0.013]]) pen.net(k, 'plain', 14, 6, (s, tt) => { const x = mix(x0, x1, tt), a = Math.PI / 2 + (s - 0.5) * 2.3 * (1 - 0.18 * tt), e = Math.abs(s - 0.5) * 2, r = clamp(R2(g * x, a), 0.060, 0.080) + 0.006 + off * Math.sqrt(Math.max(0, 1 - e * e)) + 0.005 * Math.sin(Math.PI * Math.min(1, tt * 1.2)); return [g * x, armY + Math.sin(a) * r, armZ + Math.cos(a) * r]; }, false, [3, 1], null, g < 0);
     }
     return pen.done(['top_jacket'], 0.4);
   },
@@ -122,6 +123,6 @@ const WEAR = {
   },
 };
 function folkMorphed(j, parts) { const n = j.pos.length / 3, q = parts[0]; if (q.morph) { j.morph = {}; for (const k in q.morph) { const d = new Float32Array(n * 3); d.set(q.morph[k]); j.morph[k] = d; } } return j; } // the body's own changes of shape stay with the piece they came with
-const WEAR_HIDES = { top_robe: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, top_parka: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] } };
+const WEAR_HIDES = { top_robe: { hides: ['torso', 'arms', 'forearms', 'top_shirt', 'legs', 'bottom_trousers'] }, top_parka: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] } };
 Object.assign(FOLK.hides, WEAR_HIDES);
 function makeWear(base, name) { if (!base.folk || !WEAR[name] || !base.pieces.top_jacket || !base.pieces.top_shirt) return null; try { return base.pieces['made_' + name] || (base.pieces['made_' + name] = WEAR[name](base)); } catch (e) { console.warn('Not made:', name, e.message); return null; } }

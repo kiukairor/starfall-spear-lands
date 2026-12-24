@@ -20,7 +20,7 @@ function kitDef(kind, w) {
 }
 // p(scan, colour, geometry, place): a part with a photographed surface; p.lit: one that shines.
 function kitPen(parts) {
-  const M = { wood: ['bark', 0.7, 0.9, 0], stone: ['stone', 1.4, 0.92, 0], clay: ['plaster', 0.9, 0.85, 0], brass: ['paint', 1.2, 0.36, 0.85], iron: ['paint', 0.9, 0.6, 0.6], enamel: ['paint', 1.4, 0.4, 0.05], cloth: ['plaster', 0.5, 0.95, 0] };
+  const M = { wood: ['bark', 0.7, 0.9, 0], stone: ['stone', 1.4, 0.92, 0], clay: ['plaster', 0.9, 0.85, 0], brass: ['paint', 1.2, 0.36, 0.85], iron: ['paint', 0.9, 0.6, 0.6], enamel: ['paint', 1.4, 0.4, 0.05], cloth: ['weave', 1, 0.95, 0] };
   const p = (s, c, g, o = {}) => { const [k, size, roughness, metalness] = M[s], q = decorPart(g, c, o); q.material = scanMaterial(c, k, size, { vertexColors: true, roughness, metalness, side: o.side || THREE.FrontSide }); if (!q.geometry.attributes.color) q.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.geometry.attributes.position.count * 3).fill(1), 3)); parts.push(q); };
   p.push = q => parts.push(q); p.lit = (c, g, o = {}) => parts.push(decorPart(g, c, { ...o, basic: true }));
   return p;

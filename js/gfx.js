@@ -143,7 +143,7 @@ function initGfx() {
     uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, tAO: { value: null }, ao: { value: 0 }, strength: { value: 0.6 },
       saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
       rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-      film: { value: 0.62 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
+      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
     vertexShader: vert,
     fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO, tLens; uniform float film, lens, ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
@@ -196,7 +196,7 @@ function initGfx() {
         #include <encodings_fragment>
         c = mix(gl_FragColor.rgb, agx(raw * 1.24), film);
         float l = dot(c, vec3(0.299, 0.587, 0.114));
-        { float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), ch = (hi - lo) / max(hi, 0.001); c = mix(c, vec3(l), 0.26 * smoothstep(0.45, 0.95, ch) * smoothstep(0.02, 0.25, hi)); } // what is already loud is turned down a little
+        { float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), ch = (hi - lo) / max(hi, 0.001); c = mix(c, vec3(l), 0.18 * smoothstep(0.45, 0.95, ch) * smoothstep(0.02, 0.25, hi)); } // what is already loud is turned down a little
         c = mix(vec3(l), c, saturation * (1.0 - 0.7 * focus));
         c = (c - 0.5) * contrast + 0.5;
         c = c * gain + lift * (1.0 - l);

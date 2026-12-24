@@ -339,6 +339,8 @@ LAND.trailNear = (x, z) => sampleField(LAND.trail, LAND.n, x, z);
 // ---------- Terrain ----------
 
 // Ground photo close up, packed earth on the trails, bare rock on anything steep.
+// How much lighter (or darker) the ribbons are than the ground, per channel, and how many of them.
+const GROUND_BLOW = { kesh: [0.55, 0.52, 0.5, 1], glacius: [0.2, 0.26, 0.34, 1], pyra: [-0.5, -0.46, -0.4, 1] };
 function terrainMaterial(kind, rockCol, roof = false) {
   const g = groundPhoto(kind) || groundPhoto('rock'), rock = groundPhoto('rock'), mud = groundPhoto(kind === 'snow' ? 'snow' : 'mud');
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'snow' ? 0.8 : 0.96, metalness: 0, side: roof ? THREE.DoubleSide : THREE.FrontSide });
@@ -349,11 +351,11 @@ function terrainMaterial(kind, rockCol, roof = false) {
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 } };
+  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'attribute vec2 blend; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal;');
-    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 ga = texture2D(map, vUv).rgb, gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7).rgb;
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
@@ -362,6 +364,9 @@ function terrainMaterial(kind, rockCol, roof = false) {
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
+        if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
+          vec2 w = vec2(vWp.x * 0.93 + vWp.z * 0.37, vWp.z * 0.93 - vWp.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
+          gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
@@ -381,7 +386,7 @@ function terrainMaterial(kind, rockCol, roof = false) {
           gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
         }`)
       .replace('void main() {', 'vec3 gRockCol, gSlope;\nvoid main() {')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.42 * gn) * mix(1.0, 0.82, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>

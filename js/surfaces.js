@@ -30,7 +30,12 @@ const SCAN_PARS = `uniform sampler2D scA, scAn, scB, scBn; varying vec3 vRestN; 
     if (w.y > 0.02) { c += textureGrad(dm, p.xz, dx.xz, dy.xz).rgb * w.y; vec3 n = textureGrad(nm, p.xz, dx.xz, dy.xz).xyz; g.xz -= (n.xy * 2.0 - 1.0) * w.y; r += n.z * w.y; }
     if (w.z > 0.02) { c += textureGrad(dm, p.xy, dx.xy, dy.xy).rgb * w.z; vec3 n = textureGrad(nm, p.xy, dx.xy, dy.xy).xyz; g.xy -= (n.xy * 2.0 - 1.0) * w.z; r += n.z * w.z; }
     scSurf = vec4(c * 2.0, r); scSlope = g;
-  }\n`;
+  }
+  float scWeave(vec3 p, vec3 n) { // canvas and linen: threads from close by, slubs and soft folds from further away, a seam every arm's length
+    vec3 a = abs(n); vec2 u = a.y > max(a.x, a.z) ? p.xz : a.x > a.z ? p.zy : p.xy; float f = fwidth(u.x) + fwidth(u.y), t = sin(u.x * 690.0) * sin(u.y * 690.0) * (1.0 - smoothstep(0.0012, 0.0036, f));
+    float s = sin(u.x * 83.0 + 2.0 * sin(u.y * 5.0)) * sin(u.y * 61.0 + 2.0 * sin(u.x * 7.0)) * (1.0 - smoothstep(0.02, 0.06, f)), d = sin(u.x * 8.0 + 1.3 * sin(u.y * 2.3)) * 0.6 + sin(u.y * 5.0 + 1.7 * sin(u.x * 3.1)) * 0.4, m = abs(fract(u.x / 0.74 + 0.31) - 0.5) * 0.74;
+    return 0.86 + 0.20 * t + 0.05 * s + 0.09 * d - 0.22 * (1.0 - smoothstep(0.004, 0.004 + max(0.006, f), m)); }
+`;
 // Read the scan (before the relief is worked out) and lay it on the colour (after the sculpt's own paint).
 function scanCode(H) {
   if (!H.scan) return { pars: '', read: 'const float scPic = 0.0; vec3 scSlope = vec3(0.0); const float scUnit = 1.0, scRel = 0.0;', lay: '' };
@@ -47,17 +52,17 @@ function scanCode(H) {
 const SCAN_MATS = {};
 function scanMaterial(color, key, size, extra = {}) {
   const id = [color, key, size, JSON.stringify(extra)].join('|');
-  if (SCAN_MATS[id]) return SCAN_MATS[id];
+  if (SCAN_MATS[id]) return SCAN_MATS[id]; const weave = key === 'weave'; if (weave) key = 'plaster';
   const m = new THREE.MeshStandardMaterial(Object.assign({ color }, extra)), s = scan(key), k = (1 / size).toFixed(3);
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { scA: s.d, scAn: s.n });
     sh.vertexShader = 'varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position; vRestN = normal;');
-    sh.fragmentShader = 'varying vec3 vRest;\n' + SCAN_PARS.replace(', scB, scBn', '') + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    sh.fragmentShader = 'varying vec3 vRest;\n' + SCAN_PARS.replace(', scB, scBn', '') + sh.fragmentShader.replace('#include <normal_fragment_maps>', weave ? '#include <normal_fragment_maps>\n diffuseColor.rgb *= scWeave(vRest, vRestN);' : `#include <normal_fragment_maps>
       { vec3 q = vRest * ${k}, w = pow(abs(normalize(vRestN)), vec3(6.0)), dx = dFdx(q), dy = dFdy(q); w /= w.x + w.y + w.z; scRead(scA, scAn, q, dx, dy, w);
         diffuseColor.rgb *= pow(max(scSurf.rgb, 0.0), vec3(1.5)); roughnessFactor = clamp(roughnessFactor * 0.6 + scSurf.a * 0.45, 0.14, 1.0);
         vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
         normal = normalize(abs(det) * normal - sign(det) * (dot(scSlope, dFdx(vRest)) * r1 + dot(scSlope, dFdy(vRest)) * r2)); }`);
   };
-  m.customProgramCacheKey = () => 'scan' + k; m.userData.scan = [key, size];
+  m.customProgramCacheKey = () => (weave ? 'weave' : 'scan' + k); m.userData.scan = [weave ? 'weave' : key, size];
   return (SCAN_MATS[id] = m);
 }

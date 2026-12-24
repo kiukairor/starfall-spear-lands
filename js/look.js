@@ -13,7 +13,7 @@ const LOOKS = {
     body: { dir: [-0.42, 0.24, -0.88], size: 0.215, a: '#f0b48e', b: '#7a62a4', ring: '#f2d2e8', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.24, 0.34, -0.9], size: 0.03, a: '#ffe9cf', b: '#b8937a' },
     stars: 1, band: 0.7, meteors: 1, clouds: 0.42, aurora: 0,
-    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 0.94, con: 1.03 }, landmark: 'ring', shade: [0.5, 0],
+    grade: { lift: [0.0, 0.004, 0.016], gain: [1.04, 1.0, 0.95], sat: 1.04, con: 1.06 }, landmark: 'ring', shade: [0.5, 0],
   },
   glacius: {
     day: { top: '#122a6c', horizon: '#7f9ed0', sun: '#ffae78', power: 2.2, fill: 0.62 },
@@ -33,13 +33,13 @@ const LOOKS = {
     grade: { lift: [0.0, 0.004, 0.006], gain: [1.03, 0.99, 0.95], sat: 0.88, con: 1.03 }, landmark: 'worldtree', shade: [0.32, 0.36],
   },
   kesh: {
-    day: { top: '#1f6c9c', horizon: '#e6b48c', sun: '#ffcb92', power: 3.0, fill: 0.95 },
+    day: { top: '#1f6c9c', horizon: '#e6b48c', sun: '#ffcb92', power: 3.35, fill: 0.76 },
     night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
     dusk: '#ff5a2a', sunDir: [-0.4, 0.2, -0.9], fog: [0.0064, 0.10], fogSun: 0.65, exp: 0.78,
     body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
     body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
     stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
-    grade: { lift: [0.012, 0.002, -0.004], gain: [1.03, 0.99, 0.95], sat: 0.95, con: 1.03 }, landmark: 'pyramid', shade: [0.24, 0],
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.03, 0.99, 0.95], sat: 0.98, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
   },
   nocturne: {
     day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
@@ -50,12 +50,12 @@ const LOOKS = {
     grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
   pyra: {
-    day: { top: '#1c2130', horizon: '#a8684e', sun: '#ffc8a0', power: 2.6, fill: 1.0 },
+    day: { top: '#1c2130', horizon: '#a8684e', sun: '#ffc8a0', power: 3.1, fill: 0.84 },
     night: { top: '#0a070c', horizon: '#5e2c28', sun: '#ff9a74', power: 1.4, fill: 0.75 },
     dusk: '#f0683a', sunDir: [-0.55, 0.3, -0.78], fog: [0.0115, 0.15], fogSun: 1.2,
     body: { dir: [0.62, 0.5, -0.6], size: 0.1, a: '#5a2a6a', b: '#1a0a2a', ring: '#c04aff', tilt: [0.5, 0.7, 0.5] },
     stars: 0.5, band: 0.2, meteors: 0.7, clouds: 0.85, aurora: 0, sunSize: 3.2, smoke: 1,
-    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.95], sat: 0.9, con: 1.03 }, landmark: 'volcano', shade: [0.45, 0],
+    grade: { lift: [0.018, 0.002, 0.004], gain: [1.04, 0.99, 0.96], sat: 0.94, con: 1.07 }, landmark: 'volcano', shade: [0.45, 0],
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;

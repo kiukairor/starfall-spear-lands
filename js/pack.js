@@ -2,7 +2,7 @@
 // mesh. Every point carries its own colour and its own kind of surface (paint, planks, stone or plain; how metallic, how rough,
 // how much it glows), and one material reads them. Its shadow is a second, bare mesh that only the shadow pass draws.
 
-const PACK_SCAN = { paint: 0, metal: 0, plate: 0, planks: 1, wood: 1, bark: 1, stone: 2, masonry: 2, plaster: 2 };
+const PACK_SCAN = { paint: 0, metal: 0, plate: 0, planks: 1, wood: 1, bark: 1, stone: 2, masonry: 2, plaster: 2, weave: 2.5 };
 let TOWN_MAT = null;
 function townMaterial() {
   if (TOWN_MAT) return TOWN_MAT;
@@ -18,7 +18,7 @@ function townMaterial() {
         if (vSort.w < 0.17) scRead(scA, scAn, q, dx, dy, w); else if (vSort.w < 0.5) scRead(scB, scBn, q, dx, dy, w); else scRead(scC, scCn, q, dx, dy, w);
         diffuseColor.rgb *= pow(max(scSurf.rgb, 0.0), vec3(1.5)); roughnessFactor = clamp(roughnessFactor * 0.6 + scSurf.a * 0.45, 0.14, 1.0);
         vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
-        normal = normalize(abs(det) * normal - sign(det) * (dot(scSlope, dFdx(vRest)) * r1 + dot(scSlope, dFdy(vRest)) * r2)); }`)
+        normal = normalize(abs(det) * normal - sign(det) * (dot(scSlope, dFdx(vRest)) * r1 + dot(scSlope, dFdy(vRest)) * r2)); } else if (vSort.w < 0.92) diffuseColor.rgb *= scWeave(vRest, vRestN);`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += paint * vSort.z * 2.0; diffuseColor.rgb *= 1.0 - step(0.45, vSort.z);');
   };
   m.customProgramCacheKey = () => 'town';
