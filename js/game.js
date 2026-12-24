@@ -220,6 +220,7 @@ const soon = s => s < 50 ? 'less than a minute' : Math.round(s / 60) < 2 ? 'abou
 function clockLabel() {
   if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
   if (onRoad()) return CV.night > 0.5 ? 'The first night' : 'Late afternoon, always';
+  if (G.planet.id === 'glacius') return 'The blue hour';
   const c = G.clock % DAY_CYCLE.length;
   if (c < DAY_CYCLE.duskStart) return `Day. Night falls in ${soon(DAY_CYCLE.duskStart - c)}`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
@@ -234,6 +235,7 @@ function updateDayNight(dt) {
   if (night !== G.wasNight) {
     G.wasNight = night;
     if (G.planet.id === 'verdant') banner(night ? 'Dusk' : 'Morning', night ? 'The fireflies are waking up' : 'The forest stretches');
+    else if (G.planet.id === 'glacius') { /* the blue hour has no end there: nobody announces a night */ }
     else if (night && !G.prologue) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
     else banner('Dawn breaks', 'The night creatures burn away in the sunlight');
   }
