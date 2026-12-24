@@ -45,6 +45,7 @@ function initRenderer() {
   R.renderer.debug.checkShaderErrors = !!window.SF_DEBUG; // asking after every program would make the card finish them one by one
   R.renderer.shadowMap.enabled = true;
   R.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  { const S = R.renderer.shadowMap, cast = S.render; S.render = (...a) => shadowBodies(() => cast.apply(S, a)); } // js/sculpt.js
   // Film-like tone mapping and correct colour output: natural colours instead of flat, clipped ones.
   R.renderer.outputEncoding = THREE.sRGBEncoding;
   R.renderer.toneMapping = THREE.ACESFilmicToneMapping;

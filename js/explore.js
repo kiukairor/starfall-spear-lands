@@ -605,10 +605,19 @@ function paintLand() {
 }
 // Points of the map canvas for each unit it is drawn in, so that lines and names are as fine as the screen can show (a small map for the round one).
 const mapFine = size => Math.min(3, Math.max(1, (size > 300 ? Math.min(window.innerWidth, window.innerHeight) * 0.78 : 132 * UIK) * (window.devicePixelRatio || 1) / size));
+// The round map is painted ten times a second. What must follow every picture is you and the way you look, always in its middle: an arrow of its own that the browser only turns.
 function drawMinimap() {
-  if (onRoad() && rolling() && !MAPV.big) { roadMap(); return; } // js/roadpals.js
+  const road = !MAPV.big && onRoad() && rolling(), kind = MAPV.big ? 'big' : road ? 'road' : 'round', now = performance.now(); if (!road) { seenGrid(); revealMap(G.player.x / PX, G.player.y / PX, 13); }
+  mapArrow(kind === 'round'); const look = kind + MAPV.id, gap = LIGHT.on ? 160 : kind === 'round' ? 98 : 0; if (look === MAPV.look && now - MAPV.at < gap) return; MAPV.look = look; MAPV.at = now;
+  if (road) roadMap(); else paintMinimap(); // roadMap: js/roadpals.js
+}
+function mapArrow(on) {
+  let a = MAPV.arrow; if (!a) { a = MAPV.arrow = document.createElement('div'); a.id = 'map-you'; a.innerHTML = '<svg viewBox="-87 -87 174 174" aria-hidden="true"><path d="M0 0 25.58 -15.68A30 30 0 0 1 25.58 15.68Z" fill="#fff" fill-opacity=".16"/><path d="M7 0-4.5 -4.5-2.4 0-4.5 4.5Z" fill="#fff"/></svg>'; $('minimap').after(a); a.on = true; }
+  if (a.on !== on) { a.on = on; a.style.display = on ? '' : 'none'; } if (!on) return;
+  const w = lookMode() ? R.cam.yaw : G.player.angle; if (Math.abs(w - (a.w ?? 99)) > 0.004) { a.w = w; a.style.transform = `rotate(${w.toFixed(3)}rad)`; }
+}
+function paintMinimap() {
   const g = seenGrid(), S = 420, W = WORLD.width / PX;
-  revealMap(G.player.x / PX, G.player.y / PX, 13);
   if (MAPV.dirty) {
     MAPV.dirty = false;
     const m = MAPV.maskC || (MAPV.maskC = document.createElement('canvas')); m.width = m.height = MAPV.n;
@@ -645,10 +654,12 @@ function drawMinimap() {
     if (!MAPV.big && d > mx) { x = size / 2 + dx / d * mx; y = size / 2 + dy / d * mx; }
     m.strokeStyle = col; m.lineWidth = 2.5 * k; m.beginPath(); m.arc(x, y, (5 + Math.sin(G.time * 5)) * k, 0, TAU); m.stroke();
   }
-  // You, and the way you are looking.
-  const px = X(p.x), py = Y(p.y), a = lookMode() ? R.cam.yaw : p.angle;
-  m.fillStyle = 'rgba(255,255,255,0.16)'; m.beginPath(); m.moveTo(px, py); m.arc(px, py, 30 * k, a - 0.55, a + 0.55); m.fill();
-  m.save(); m.translate(px, py); m.rotate(a); m.fillStyle = '#fff'; m.beginPath(); m.moveTo(7 * k, 0); m.lineTo(-4.5 * k, -4.5 * k); m.lineTo(-2.4 * k, 0); m.lineTo(-4.5 * k, 4.5 * k); m.fill(); m.restore();
+  // You, and the way you are looking (in the round map: mapArrow).
+  if (MAPV.big) {
+    const px = X(p.x), py = Y(p.y), a = lookMode() ? R.cam.yaw : p.angle;
+    m.fillStyle = 'rgba(255,255,255,0.16)'; m.beginPath(); m.moveTo(px, py); m.arc(px, py, 30 * k, a - 0.55, a + 0.55); m.fill();
+    m.save(); m.translate(px, py); m.rotate(a); m.fillStyle = '#fff'; m.beginPath(); m.moveTo(7 * k, 0); m.lineTo(-4.5 * k, -4.5 * k); m.lineTo(-2.4 * k, 0); m.lineTo(-4.5 * k, 4.5 * k); m.fill(); m.restore();
+  }
   m.restore();
   if (!MAPV.big) { m.strokeStyle = 'rgba(255,255,255,0.4)'; m.lineWidth = 1.5; m.beginPath(); m.arc(size / 2, size / 2, size / 2 - 2, 0, TAU); m.stroke(); m.fillStyle = 'rgba(255,255,255,0.85)'; m.font = "600 13px 'Barlow Condensed', sans-serif"; m.fillText('N', size / 2, 14); }
 }

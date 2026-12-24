@@ -241,9 +241,14 @@ function updateLods() {
   if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
   for (const l of LODS) {
     const e = l.m.matrixWorld.elements, far = Math.hypot(e[12] - c.x, e[14] - c.z) > l.at * k, lo = l.lo || SC_LIGHT[l.name];
-    if (far && !lo) { askSculpt(l.name + '~'); continue; }
+    if (!lo) { if (far) askSculpt(l.name + '~'); else if (l.name && l.m.castShadow && !SC_WORKERS.asked.size) askSculpt(l.name + '~'); continue; } // close by it is only wanted for the shadow: after everything else
     l.m.geometry = far ? lo : l.hi;
   }
+}
+// Nobody sees in a shadow how fine a body is: while the shadows are drawn, everybody wears the light version, if it is there. The picture itself keeps the fine one, and there is no further call.
+function shadowBodies(draw) {
+  const worn = []; for (const l of LODS) { const lo = l.lo || SC_LIGHT[l.name]; if (lo && l.m.castShadow && l.m.geometry !== lo) { worn.push(l.m, l.m.geometry); l.m.geometry = lo; } }
+  try { draw(); } finally { for (let i = 0; i < worn.length; i += 2) worn[i].geometry = worn[i + 1]; }
 }
 
 // ---------- Surfaces ----------
