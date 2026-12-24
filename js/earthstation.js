@@ -54,8 +54,8 @@ function earthBoard(root) {
 // Rain through the hole, and the grey light that comes with it. One call, only near the station.
 function earthShaft(root) {
   const g = track(new THREE.CylinderGeometry(4.6, 5.4, 26, 28, 1, true)); g.translate(0, 13, 0); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + 574.2 + p.getY(i) * 0.19, p.getY(i) + EARTH_HALL.y + 0.05, p.getZ(i) + 348 + p.getY(i) * 0.113); } g.computeVertexNormals();
-  const m = new THREE.ShaderMaterial({ defines: Object.assign({ NO_HILL: '' }, earthLite() ? { LITE: '' } : {}), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: EL.u.uT, uWet: EL.u.uWet },
+  const m = new THREE.ShaderMaterial({ defines: { NO_HILL: '' }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: EL.u.uT, uWet: EL.u.uWet },
     vertexShader: 'varying vec3 vN, vV; varying vec2 vU; void main() { vU = uv; vN = normal; vV = cameraPosition - position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform float uT, uWet; varying vec3 vN, vV; varying vec2 vU; float h(float x) { return fract(sin(x * 91.7) * 4373.1); } void main() { float e = abs(dot(normalize(vN.xz), normalize(vV.xz))), k = smoothstep(0.0, 0.9, e), a = 0.030 * k * mix(0.35, 1.0, vU.y); for (int i = 0; i < 2; i++) { float n = 90.0 + 70.0 * float(i), c = floor(vU.x * n), s = h(c + float(i) * 31.0), f = fract(vU.y * (1.3 + s) + uT * (1.0 + 0.5 * s) + s * 9.0), w = abs(fract(vU.x * n) - 0.5); a += uWet * k * 0.16 * smoothstep(0.93, 1.0, f) * smoothstep(0.22, 0.05, w) * step(s, 0.6); } gl_FragColor = vec4(vec3(0.62, 0.74, 1.0) * a, 1.0); }' });
-  const o = EL.shaft = new THREE.Mesh(earthBall(g), m); o.renderOrder = 8; root.add(o);
+  earthLevelled(m, true); const o = EL.shaft = new THREE.Mesh(earthBall(g), m); o.renderOrder = 8; root.add(o);
 }

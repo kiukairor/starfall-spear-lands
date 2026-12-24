@@ -49,4 +49,12 @@ function earthArrive(done) {
   if (day) { land.dur = 3.6; land.tick = () => {}; land.end = () => { R.heroHide = false; }; if (typeof EARTH_SAYS !== 'undefined') { fall.title = G.planet.name; fall.cap = EARTH_SAYS.morning[0]; } }
   playCine(day ? [fall, land] : [fall, pass, land, door], () => { clean(); G.landT = 0; R.cam.yaw = p.angle = ha; R.cam.ready = false; done(); }, { rare: true });
 }
+// Arrived at the end of the last drive. The street ends behind houses, so that one has driven to something one has not seen: before the first step the root itself, from the square, from its foot up to the quarter it still holds.
+function rootSeen(then) {
+  const o = typeof ROOT_TOWN !== 'undefined' && ROOT_TOWN.o; if (!o || !o.visible || G.cine || G.flight) { then(); return; }
+  const x0 = ROOT_TOWN.x, z0 = ROOT_TOWN.z, y0 = o.position.y, on = AUDIO.ctx && NATURE.out, up = { dur: 5.6, fov: 56,
+    start: () => { if (on) { voice('sine', 40, 25, 3.0, 0.11, 0, 0, 0.5); hiss(1.6, 0.26, 'lowpass', 300, 70, 0.2, 0, 1.0); hiss(0.4, 0.14, 'bandpass', 900, 300, 1.3, 0, 1.2); } },
+    at: (t, pos, look) => { const k = easeIO(clamp((t - 0.10) / 0.78, 0, 1)), x = mix(466, 460, t), z = mix(511, 517, t); up.fov = mix(52, 62, k); pos.set(x, hillAt(x, z) + mix(1.5, 1.9, k), z); look.set(x0, y0 + mix(3, 43, k), mix(z0, z0 - 2, k)); R.shake = Math.max(R.shake, 0.5 * (1 - t)); } };
+  up.tick = t => { if (t > 0.18 && G.cine && !G.cine.skip) { G.cine.skip = true; skipHint(); } }; playCine([up], then, { skip: false }); // after the first second one press or click leaves it, for whoever has been here before; the key or the button with which one came to a stop does not
+}
 function smoothK(x, a, b) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
