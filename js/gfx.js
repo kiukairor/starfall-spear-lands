@@ -146,10 +146,11 @@ function initGfx() {
     uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, tAO: { value: null }, ao: { value: 0 }, strength: { value: 0.6 },
       saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
       rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) } },
+      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, ...PAINT_UNIFORMS() }, // js/paint.js
     vertexShader: vert,
     fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO, tLens; uniform float film, lens, ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
+      ${PAINT_HEAD}
       // A softer film: strong light loses its colour before it burns out, and no single channel shouts (the AgX curve of Troy Sobotka, in the short form by Benjamin Wrensch).
       vec3 agx(vec3 v) {
         v = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * v;
@@ -167,9 +168,11 @@ function initGfx() {
           uv -= (q / max(r, 0.001)) * vec2(1.0 / aspect, 1.0) * k * 0.035;
         }
         float r2 = dot(c0, c0);
+        ${PAINT_PICK}
         vec3 c;
         float ca = punch * 0.012 * r2 * 4.0;
-        if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
+        if (fxOn > 0.5 && fx.x > 0.0) c = mix(texture2D(tScene, fxUv).rgb, fxPaint(fxUv, dot1 * 3.4), fx.x * 0.85);
+        else if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
         else {
           c = texture2D(tScene, uv).rgb;
           if (sharp > 0.0) { // drawn a little coarser than the screen: bring fine detail back, without halos round bright edges
@@ -204,7 +207,8 @@ function initGfx() {
         c = (c - 0.5) * contrast + 0.5;
         c = c * gain + lift * (1.0 - l);
         c = mix(c, c * vec3(0.78, 0.98, 1.2) + vec3(0.0, 0.015, 0.05), focus);
-        c *= 1.0 - smoothstep(0.18, 0.7, r2) * (0.42 + 0.35 * focus);
+        c *= 1.0 - smoothstep(0.18, 0.7, r2) * (0.42 + 0.35 * focus) * (1.0 - fxOn * fx.x * 0.85);
+        ${PAINT_TAIL}
         c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
         c = mix(c, flash.rgb, flash.a);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
@@ -459,7 +463,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  drawPass(POST.comp, null);
+  paintUniforms(u); drawPass(POST.comp, null);
 }
 
 // ---------- Ground textures ----------
