@@ -109,7 +109,7 @@ const PAINT_TAIL = `
           float guard = 0.0; if (fx.x > 0.0 && !sky) { // whoever carries a light throws it on what is near, and holds the black back
             vec3 dx_ = dFdx(at), dy_ = dFdy(at), n_ = cross(dx_, dy_); n_ /= max(length(n_), 1e-9); if (dot(n_, dir) > 0.0) n_ = -n_; vec3 add = vec3(0.0), shine = vec3(0.0);
             for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { vec3 q = vec3(lamps[i].x, lampC[i].w, lamps[i].y) - at; float q2 = dot(q, q), far2 = lamps[i].z * lamps[i].z * 4.0; if (q2 < far2) { add += lampC[i].rgb * (0.30 + 0.70 * max(dot(n_, q * inversesqrt(q2 + 1e-4)), 0.0)) / (1.5 + q2 * 0.20) * (1.0 - q2 / far2); { vec3 rr = reflect(dir, normalize(vec3((fxNoise(at.xz * 3.1 + time * 0.6) - 0.5) * 0.10, 1.0, (fxNoise(at.xz * 3.1 + 40.0 - time * 0.5) - 0.5) * 0.10))); shine += lampC[i].rgb * pow(max(dot(rr, q * inversesqrt(q2 + 1e-4)), 0.0), 70.0) * smoothstep(0.86, 0.97, n_.y) / (1.0 + q2 * 0.012); } guard = max(guard, 1.0 - smoothstep(lamps[i].z * 0.72, lamps[i].z, length(q.xz) + (fxNoise(at.xz * 1.1 + time * 0.12) - 0.5) * 1.8)); } }
-            c += (c * 4.0 + 0.035) * add * (1.0 - 0.7 * day) * mix(1.25, 0.2, smoothstep(0.55, 0.85, fxFig)); c += shine * 0.55 * (1.0 - day); // and it stands in the wet ground upside down
+            add /= 1.0 + 0.8 * max(add.r, max(add.g, add.b)); c += (c * 3.4 + 0.035) * add * (1.0 - 0.7 * day) * mix(1.25, 0.2, smoothstep(0.55, 0.85, fxFig)); c += shine * 0.55 * (1.0 - day); // and it stands in the wet ground upside down
           }
           if (bare.w > 0.0) { // how far into the black place this point is; its edge never keeps still
             if (sky) out_ = 0.0;
