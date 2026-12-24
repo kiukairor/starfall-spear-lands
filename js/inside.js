@@ -1,0 +1,111 @@
+// Places of their own on Earth: the cellars, the root, the room (js/under.js, js/root.js, js/room.js). Each has a scene, a floor one
+// walks on and a camera over the shoulder; the town outside is not drawn meanwhile. It runs in the slot of a flight (G.flight), so
+// pause, captions, sound and the Captain's K know it already.
+//
+//   goInside(id, def, done) -> F     done({ skipped }) once, back in the town
+//     def.build(F)                   put things into F.scene; set F.P.x, y, z, F.yaw
+//     def.floor(x, z, y, F)          height of the ground there, or null for a wall
+//     def.step(F, dt)  def.view(F, dt)   def.help(F) for R   def.speed, def.jump, def.fog, def.light
+//   leaveInside(F)                   fades out and ends it
+
+const INSIDE = { r: 0.3 };
+const insideOn = () => !!(G.flight && G.flight.inside);
+function goInside(id, def, done = () => {}) {
+  if (G.flight) return null; if (G.kart) exitKart('time'); const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.06, def.far || 160);
+  const F = { road: true, inside: true, race: 'earth-' + id, caught: true, def, T: { quiet: false, shade: !!def.shade, half: 8 }, opts: {}, K: null, onDone: r => { G.earthIn = null; for (const [m, k] of F.own || []) { m.envMap = null; m.envMapIntensity = k; m.needsUpdate = true; } done({ skipped: !!r.skipped }); }, hills: HILL.slice(), scene: s, camera: cam, t: 0, run: 0, s: 0, foes: [], place: 1, ticks: 0, talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, P: { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: 0 }, yaw: 0, said: {}, tasks: [], zoom: 1 };
+  G.flight = F; HILL.fill(0); hideScreen('hud'); F.sun = new THREE.DirectionalLight(def.sky || '#8fa4c0', def.sunK ?? 0); F.sun.position.set(-20, 60, 30); F.sunAt = F.sun.position.clone().normalize(); s.add(F.sun, F.sun.target); s.add(F.amb = new THREE.HemisphereLight(def.up || '#5a6a80', def.down || '#1a1512', def.amb ?? 0.35)); s.fog = new THREE.Fog(def.fog || '#05070a', def.near ?? 6, def.end ?? 40); s.background = new THREE.Color(def.fog || '#05070a');
+  F.hero = makeHeroModel(G.prog.avatar); F.hero.traverse(o => { if (o.isMesh) o.castShadow = true; }); s.add(F.hero);
+  F.aria = makeAriaLight(); F.aria.scale.setScalar(def.ariaSize || 0.8); s.add(F.aria); F.lamp = new THREE.PointLight(def.lampColor || '#a8dcff', def.lamp ?? 2.2, def.lampFar || 13, 1.6); s.add(F.lamp);
+  // what stands around the hero is dark; the hero is not: the light of the town outside, on this body only, and given back at the end
+  F.own = []; F.hero.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.isMeshStandardMaterial && !m.envMap && !F.own.some(q => q[0] === m)) { F.own.push([m, m.envMapIntensity]); m.envMap = R.scene.environment; m.envMapIntensity = def.hero ?? 0.6; m.needsUpdate = true; } });
+  def.build(F); F.cy = F.P.y; F.cp = null; R.cam.yaw = F.yaw; LOOK.tilt = 0; G.earthIn = id;
+  $('flight-hud').classList.remove('last', 'scene', 'quiet', 'racing'); $('flight-hud').classList.add('road'); $('flight-choice').classList.add('hidden'); $('flight-radio').classList.remove('on'); showScreen('flight-hud'); F.free = stepInside; cloudWhite(1); requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.4))); input.keys.clear(); AIM.fire = false; G.hush = !!def.hush; return F;
+}
+function leaveInside(F, skipped) { if (F.leaving || F.done) return; F.leaving = 0.001; F.skipped = skipped; cloudWhite(1); }
+const insideSay = (F, k, ...L) => { if (F.said[k]) return false; F.said[k] = 1; radio(F, L); return true; };
+const insideQuiet = F => !F.talk.line && !F.talk.queue.length;
+function insideHint(F, k, text) { if (F.said['h-' + k]) return; F.said['h-' + k] = 1; toast(text, '#fff', 4200, true); }
+// One step of a body with a radius: straight on, or along the wall.
+function insideWalk(F, dx, dz) {
+  const P = F.P, f = F.def.floor, r = INSIDE.r, free = (x, z) => { const y = f(x, z, P.y, F); if (y === null || y - P.y > 0.55 && !P.air) return null; for (let i = 0; i < 6; i++) { const a = i * TAU / 6, q = f(x + Math.cos(a) * r, z + Math.sin(a) * r, P.y, F); if (q === null) return null; } return y; };
+  for (const [a, b] of [[dx, dz], [dx, 0], [0, dz]]) { if (!a && !b) continue; const y = free(P.x + a, P.z + b); if (y === null) continue; P.x += a; P.z += b; return y; } return null;
+}
+function stepInside(F, dt) {
+  F.t += dt; F.run += dt; updateRadio(F, dt); if (F.skipT > 0) F.skipT -= dt; const D = F.def, P = F.P;
+  if (F.leaving) { F.leaving += dt; if (F.leaving > 0.5) { endRace(!!F.skipped, 'inside'); } return; }
+  if (!F.hold0) { // walking: W goes where the picture looks
+    if (R.cam.mode === 'shoulder' || R.cam.mode === 'first') F.yaw = R.cam.yaw; let u = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), v = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0); if (F.auto) [u, v] = F.auto(F, dt) || [0, 0]; const l = Math.hypot(u, v) || 1, sp = (D.speed || 3) * (held('shift') && !D.slow ? 1.5 : 1) * (F.slow || 1), c = Math.cos(F.yaw), s = Math.sin(F.yaw), tx = u || v ? (c * u - s * v) / l * sp : 0, tz = u || v ? (s * u + c * v) / l * sp : 0; P.vx = damp(P.vx || 0, tx, 9, dt); P.vz = damp(P.vz || 0, tz, 9, dt);
+    if (D.move) D.move(F, dt, u, v, sp); else { const y = insideWalk(F, P.vx * dt, P.vz * dt), g = y ?? D.floor(P.x, P.z, P.y, F) ?? P.y; P.y = damp(P.y, g, 14, dt); }
+    P.v = Math.hypot(P.vx, P.vz); if (P.v > 0.3) P.a = lerpAngle(P.a, Math.atan2(P.vz, P.vx), Math.min(1, dt * 10));
+  } else { P.vx = P.vz = P.v = 0; }
+  if (F.tasks.length) for (const q of F.tasks.slice()) { q.t -= dt; if (q.t <= 0) { F.tasks.splice(F.tasks.indexOf(q), 1); q.f(); } }
+  D.step(F, dt); viewInside(F, dt);
+}
+const insideMove = (m, attack, t, o) => { if (m.userData.anim) animatePerson(m, attack, t, o); }; // as long as bodies are not loaded there is nothing to move
+const insideHuman = (m, o, t) => { if (m.userData.anim) animateHuman(m, o, t); };
+const insideLater = (F, t, f) => F.tasks.push({ t, f });
+const inV = new THREE.Vector3(), inL = new THREE.Vector3(), inA = new THREE.Vector3();
+function viewInside(F, dt) {
+  const P = F.P, D = F.def, h = F.hero, cam = F.camera; h.position.set(P.x, P.y, P.z); h.rotation.y = Math.PI / 2 - P.a; const step = Math.floor((P.walked = (P.walked || 0) + P.v * dt) / 0.75); if (step !== F.stepN) { F.stepN = step; if (P.v > 0.4 && !P.air) sfx('step', Math.min(0.7, P.v / 6)); }
+  if (h.userData.anim) animateHuman(h, F.pose || { speed: P.v, clip: P.air ? 'Jump_Loop' : undefined }, F.t); h.updateMatrixWorld(true);
+  // ARIA: in the hand, like a full cup, unless she has gone ahead to show you something
+  const u = h.userData, A = F.aria; if (F.ariaTo) { inA.copy(F.ariaTo); A.position.lerp(inA, Math.min(1, dt * 2.6)); A.position.y += Math.sin(F.t * 2.3) * 0.002; } else if (u.elbows && u.hands && !F.pose) { const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(h.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85); u.hands[1].getWorldPosition(inA); inA.y += 0.12; A.position.lerp(inA, Math.min(1, dt * 18)); } else { inA.set(P.x + Math.cos(F.yaw + 1) * 0.5, P.y + 1.45, P.z + Math.sin(F.yaw + 1) * 0.5); A.position.lerp(inA, Math.min(1, dt * 5)); }
+  F.lamp.position.copy(A.position); F.lamp.position.y += 0.1;
+  if (D.view) D.view(F, dt); if (F.shot) { F.shot(F, dt, cam); return; }
+  // over the shoulder; where a wall is in the way the camera comes in close
+  const yaw = F.yaw, tilt = LOOK.tilt, c = Math.cos(yaw), s = Math.sin(yaw); F.cy = damp(F.cy, P.y, 9, dt); const far = D.camFar || 2.9, side = D.camSide ?? 0.42; let ok = far; inL.set(P.x - s * side, F.cy + 1.5, P.z + c * side);
+  if (!D.camOpen) for (let q = 0.3; q <= far; q += 0.15) { const x = inL.x - c * q, z = inL.z - s * q, g = D.floor(x, z, P.y, F); if (g === null || D.roof && D.roof(x, z, P.y, F) < F.cy + 1.55 - Math.sin(tilt) * q) { ok = Math.max(0.35, q - 0.3); break; } }
+  F.zoom = damp(F.zoom, ok, ok < F.zoom ? 14 : 3, dt); const k = F.zoom * Math.cos(tilt); cam.position.set(inL.x - c * k, inL.y - Math.sin(tilt) * F.zoom + 0.12, inL.z - s * k); if (F.shake > 0) { F.shake = Math.max(0, F.shake - dt); cam.position.x += wobble(F.t, 1) * F.shake * 0.1; cam.position.y += wobble(F.t, 5) * F.shake * 0.1; }
+  inV.set(inL.x + c * 4, inL.y + Math.sin(tilt) * 4, inL.z + s * 4); cam.up.set(0, 1, 0); cam.lookAt(inV); h.visible = F.zoom > 0.7;
+}
+// A flame that throws shadows: on High only, six small pictures for one candle.
+function flameShade(l, far = 9) { if (GFX.quality !== 'high') return l; l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.12; l.shadow.camera.far = far; l.shadow.bias = -0.006; l.shadow.normalBias = 0.03; l.shadow.radius = 3; return l; }
+// Rock, plaster, old wood: one material with a grain that needs no picture, wet where it is told to be. With lay it also wears one of the
+// town's own surfaces (js/earthlook.js: 0 cobbles, 1 asphalt, 2 paving, 3 planks, 4 plaster, 5 brick, 6 dressed stone, 7 slates), m metres wide;
+// tri: from three sides, for round things; turn: boards the other way; tone 0..1 how much the grain changes the colour.
+function stoneMat(o = {}) {
+  const lay = o.lay !== undefined && typeof EL !== 'undefined' && EL.u ? o.lay : -1, m = new THREE.MeshStandardMaterial({ vertexColors: !!o.vc, color: o.color || '#8a7f70', roughness: o.rough ?? 0.9, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.12 }), F2 = v => (+v).toFixed(2), fine = F2(o.fine || 1), deep = F2(o.deep ?? 0.5), wet = F2(o.wet || 0), tone = F2(o.tone ?? 1), lite = GFX.quality === 'low'; m.userData.once = true;
+  const M = F2(o.m || 2.2), L = F2(lay), pick = `vec4 sT; vec3 sG = vec3(0.0), sNw = normalize(vStN), sA = abs(sNw), sX = dFdx(vStone) / ${M}, sY = dFdy(vStone) / ${M}, sQ = vStone / ${M};\n` + (o.tri && !lite ? `{ vec3 b = pow(sA, vec3(5.0)); b /= b.x + b.y + b.z; vec4 a1 = textureGrad(uSt, vec3(sQ.zy, ${L}), sX.zy, sY.zy), a2 = textureGrad(uSt, vec3(sQ.xz, ${L}), sX.xz, sY.xz), a3 = textureGrad(uSt, vec3(sQ.xy, ${L}), sX.xy, sY.xy); sT = a1 * b.x + a2 * b.y + a3 * b.z; sG = vec3(0.0, a1.y * 2.0 - 1.0, a1.x * 2.0 - 1.0) * b.x + vec3(a2.x * 2.0 - 1.0, 0.0, a2.y * 2.0 - 1.0) * b.y + vec3(a3.xy * 2.0 - 1.0, 0.0) * b.z; }`
+    : `if (sA.y > sA.x && sA.y > sA.z) { sT = textureGrad(uSt, vec3(sQ.${o.turn ? 'zx' : 'xz'}, ${L}), sX.${o.turn ? 'zx' : 'xz'}, sY.${o.turn ? 'zx' : 'xz'}); sG = ${o.turn ? 'vec3(sT.y * 2.0 - 1.0, 0.0, sT.x * 2.0 - 1.0)' : 'vec3(sT.x * 2.0 - 1.0, 0.0, sT.y * 2.0 - 1.0)'}; } else if (sA.x > sA.z) { sT = textureGrad(uSt, vec3(sQ.${o.up ? 'yz' : 'zy'}, ${L}), sX.${o.up ? 'yz' : 'zy'}, sY.${o.up ? 'yz' : 'zy'}); sG = ${o.up ? 'vec3(0.0, sT.x * 2.0 - 1.0, sT.y * 2.0 - 1.0)' : 'vec3(0.0, sT.y * 2.0 - 1.0, sT.x * 2.0 - 1.0)'}; } else { sT = textureGrad(uSt, vec3(sQ.${o.up ? 'yx' : 'xy'}, ${L}), sX.${o.up ? 'yx' : 'xy'}, sY.${o.up ? 'yx' : 'xy'}); sG = ${o.up ? 'vec3(sT.y * 2.0 - 1.0, sT.x * 2.0 - 1.0, 0.0)' : 'vec3(sT.xy * 2.0 - 1.0, 0.0)'}; }`);
+  m.onBeforeCompile = s => { if (lay >= 0) s.uniforms.uSt = EL.u.uSt;
+    s.vertexShader = 'varying vec3 vStone, vStN;\n' + s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vec4 stP = vec4(transformed, 1.0); vStN = objectNormal;\n#ifdef USE_INSTANCING\n stP = instanceMatrix * stP; vStN = mat3(instanceMatrix) * vStN;\n#endif\n vStone = (modelMatrix * stP).xyz; vStN = mat3(modelMatrix) * vStN;');
+    s.fragmentShader = (lite ? '#define LITE\n' : '') + (lay >= 0 ? '#define LAY\nuniform highp sampler2DArray uSt;\n' : '') + 'varying vec3 vStone, vStN;\nfloat s1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5); }\nfloat s3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(s1(i), s1(i + vec3(1,0,0)), f.x), mix(s1(i + vec3(0,1,0)), s1(i + vec3(1,1,0)), f.x), f.y), mix(mix(s1(i + vec3(0,0,1)), s1(i + vec3(1,0,1)), f.x), mix(s1(i + vec3(0,1,1)), s1(i + vec3(1,1,1)), f.x), f.y), f.z); }\nmat3 sR = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64); float stoneH(vec3 p) { float h = s3(p * 1.3) * 0.55; p = sR * p; h += s3(p * 3.7) * 0.28;\n#ifndef LITE\n p = sR * p; h += s3(p * 9.1) * 0.1; h += s3(sR * p * 21.0) * 0.05; h -= smoothstep(0.7, 0.95, s3(vec3(p.x * 2.1, p.y * 7.0, p.z * 2.1))) * 0.12;\n#endif\n return h; }\n'
+      + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 sP = vStone * ${fine}; float sH = stoneH(sP); diffuseColor.rgb *= mix(0.95, 0.5 + 0.8 * sH, ${tone});
+#ifdef LAY
+ ${pick} diffuseColor.rgb *= 0.28 + 1.45 * sT.z; float sW = ${wet} * smoothstep(0.62, 0.3, sT.w * 0.7 + 0.3 * s3(vStone * 0.8));
+#else
+ float sW = ${wet} * smoothstep(0.42, 0.7, s3(vStone * 0.6));
+#endif
+ diffuseColor.rgb *= 1.0 - 0.45 * sW;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.16, sW * 0.85);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
+#ifdef LAY
+ normal = normalize(normal + (viewMatrix * vec4(sG, 0.0)).xyz * ${F2(o.relief ?? 1)} * (1.0 - 0.7 * sW));
+#endif
+ }`);
+  }; m.customProgramCacheKey = () => 'stone' + [fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
+}
+// The same cracked sky as over the town, and the town itself a long way off: roofs in three rows, windows, the glow of its lamps in the wet air.
+function insideSky(F, k = 1) {
+  if (typeof EARTH_SKY === 'undefined') return null; const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uFlash: { value: k - 1 }, uFog: { value: F.scene.fog.color } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: EARTH_SKY });
+  m.userData.once = true; const q = F.skyDome = new THREE.Mesh(new THREE.SphereGeometry((F.def.far || 160) * 0.93, 24, 16), m); q.frustumCulled = false; q.renderOrder = -5; q.onBeforeRender = (r, s, c) => { m.uniforms.uT.value = F.t; q.position.copy(c.position); q.updateMatrixWorld(); q.modelViewMatrix.multiplyMatrices(c.matrixWorldInverse, q.matrixWorld); }; F.scene.add(q); return q;
+}
+function townRing(F, y, r, h, seed = 3, x0 = 0, z0 = 0) {
+  const W = GFX.quality === 'low' ? 1024 : 4096, H = W / 8, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), rnd = seededRandom(seed), u = H / 512; if (!x) return null;
+  const glowAt = (X, Y, R, col, a) => { for (const d of [0, W, -W]) { const g = x.createRadialGradient(X + d, Y, 0, X + d, Y, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.35, `rgba(${col},${a * 0.32})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(X + d - R, Y - R, 2 * R, 2 * R); } };
+  const rows = [['#1d2430', 0.36, 0.2, 18, 0.2], ['#141a24', 0.5, 0.22, 26, 0.26], ['#0c1018', 0.68, 0.24, 40, 0.2]]; rows.forEach(([col, base, tall, w0, lit], k) => {
+    for (let X = -20; X < W;) { const w = (w0 + rnd() * w0 * 1.6) * u, t = H * (base - tall * (0.25 + rnd() * 0.55)), kind = rnd(); x.fillStyle = col; x.fillRect(X, t, w + 1, H - t); x.beginPath(); if (kind < 0.62) { x.moveTo(X - 2 * u, t); x.lineTo(X + w * 0.5, t - w * (0.3 + rnd() * 0.25)); x.lineTo(X + w + 2 * u, t); } else if (kind < 0.8) { x.moveTo(X, t); x.lineTo(X + w * 0.16, t - w * 0.3); x.lineTo(X + w * 0.84, t - w * 0.3); x.lineTo(X + w, t); } x.fill(); if (rnd() < 0.6) x.fillRect(X + w * (0.2 + rnd() * 0.5), t - w * 0.42, 4 * u, w * 0.4);
+      if (rnd() < 0.035) { const q = X + w / 2, T = t - H * 0.13; x.fillRect(q - 9 * u, T, 18 * u, t - T); x.beginPath(); x.moveTo(q - 10 * u, T); x.lineTo(q, T - H * 0.1); x.lineTo(q + 10 * u, T); x.fill(); }
+      for (let Y = t + 7 * u; Y < H * (base + 0.1); Y += 11 * u) for (let q = X + 5 * u; q < X + w - 5 * u; q += 8 * u) if (rnd() < lit * 0.5) { x.fillStyle = `rgba(${rnd() < 0.8 ? '255,188,104' : '190,214,255'},${0.35 + rnd() * 0.6})`; x.fillRect(q, Y, 2.6 * u, 4.2 * u); } X += w; }
+    for (let i = 0; i < 26; i++) glowAt(rnd() * W, H * (base + 0.06 + rnd() * 0.12), (34 + rnd() * 60) * u, '255,168,86', 0.2 + rnd() * 0.18); const g = x.createLinearGradient(0, H * (base - 0.05), 0, H * (base + 0.3)); g.addColorStop(0, 'rgba(40,48,62,0)'); g.addColorStop(1, `rgba(46,52,64,${0.5 - k * 0.1})`); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; });
+  for (let i = 0; i < 420; i++) { const Y = H * (0.72 + 0.26 * rnd() ** 1.4), X = rnd() * W; x.fillStyle = '#0a0d13'; x.fillRect(X, Y - 9 * u, (20 + rnd() * 50) * u, 9 * u); x.fillStyle = `rgba(255,190,110,${0.3 + rnd() * 0.6})`; for (let q = 0; q < 4; q++) x.fillRect(X + rnd() * 40 * u, Y - 6 * u, 2.6 * u, 3.4 * u); } for (let i = 0; i < 60; i++) glowAt(rnd() * W, H * (0.74 + 0.24 * rnd()), (20 + rnd() * 46) * u, '255,160,80', 0.32);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false }); m.userData.once = true; const q = F.town = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64, 1, true), m); q.position.set(x0, y + h / 2, z0); q.renderOrder = -4; q.frustumCulled = false; F.scene.add(q);
+  const d = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ color: '#0b0e14', fog: false, depthWrite: false })); d.material.userData.once = true; d.rotation.x = -Math.PI / 2; d.position.set(x0, y + 0.1, z0); d.renderOrder = -4; F.scene.add(d); return q;
+}
+// A flame: two crossed blades of light that lean where the air goes.
+function flameMat() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, lean: { value: new THREE.Vector2(0, 0) } }, vertexShader: 'attribute vec4 at; uniform float t; uniform vec2 lean; varying vec2 vF; varying float vK; void main() { vF = uv; vK = at.w; float k = uv.y * uv.y, w = sin(t * 9.0 + at.x * 7.0) * 0.3 + sin(t * 23.0 + at.z * 5.0) * 0.18; vec4 q = viewMatrix * vec4(at.xyz + vec3(lean.x * k, uv.y * 0.15 * at.w, lean.y * k) * (1.0 + w * 0.35), 1.0); q.x += position.x * 0.05 * (1.0 + 0.2 * w) * step(0.001, at.w); gl_Position = projectionMatrix * q; }',
+    fragmentShader: 'varying vec2 vF; varying float vK; void main() { if (vK < 0.01) discard; float x = (vF.x - 0.5) * 2.0, w = sqrt(max(0.0, sin(3.1416 * pow(vF.y, 0.62)))) * (1.0 - vF.y * 0.35), a = smoothstep(1.0, 0.25, abs(x) / max(w, 0.02)); vec3 c = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.86, 0.55), a * (1.0 - vF.y * 0.6)); c = mix(vec3(0.15, 0.3, 1.0), c, smoothstep(0.0, 0.16, vF.y)); gl_FragColor = vec4(c * a * 2.6, a); }' });
+}
+function flamesMesh(n) { const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1); g.index = b.index; g.attributes.position = b.attributes.position; g.attributes.uv = b.attributes.uv; const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', at); g.instanceCount = n; const m = new THREE.Mesh(g, flameMat()); m.material.userData.once = true; m.frustumCulled = false; m.userData.at = at; return m; }
+// Captain's K inside: the scene is over as if you had done it.
+const insideSkip = F => { if (F.def.skip) F.def.skip(F); else leaveInside(F, true); };

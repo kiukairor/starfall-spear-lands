@@ -485,6 +485,7 @@ function travelTo(planetId) {
   flowerOpens(() => takeOff(planetId, () => leaveFor(planetId))); // js/flower.js: on Verdant something has to let go of her first
 }
 function leaveFor(planetId) {
+  if (planetId === 'earth' || G.planet.id === 'earth') { earthPassage(planetId); return; } // js/earthtale.js: through the Gate, not across space
   G.warping = true;
   startFlight(PLANET_BY_ID[planetId], () => {
     loadPlanet(planetId);

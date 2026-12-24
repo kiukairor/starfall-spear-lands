@@ -8,7 +8,7 @@ const LOOK = { tilt: -0.02, len: 2.6, bob: 0, crouch: 0, locked: false, skipPaus
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
 const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
 const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
-const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight;
+const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight && !G.flight.inside;
 
 function setView(mode, say = true) {
   R.cam.mode = CAMERA_MODES[mode] ? mode : 'shoulder';
