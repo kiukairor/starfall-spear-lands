@@ -234,7 +234,7 @@ const THEMES = {
   ice: { ground: '#a2bfcf', ground2: '#94b4ce', fog: '#9fb8e0', decor: { ice_crystal: 6, snowpine: 2, rock: 2, lake: 4, pillar: 1 }, weather: 'snow' },
   jungle: { ground: '#48603a', ground2: '#5a6c3e', fog: '#a0d0a0', decor: { palm: 3, tree: 2, fern: 7, bush: 4, flower: 3, pillar: 1, lake: 2, pond: 1 }, weather: 'rain' },
   swamp: { ground: '#4a5a3a', ground2: '#3e4e32', fog: '#8a9a7a', decor: { deadtree: 4, reeds: 5, lake: 3, pond: 4, mushroom_small: 2, wreck: 1 }, weather: 'rain' },
-  mushroom: { ground: '#5a4a6a', ground2: '#6a5a7a', fog: '#c0a8d8', decor: { mushroom_giant: 5, mushroom_small: 5, crystal: 2, fern: 2, pond: 2 }, weather: 'spores' },
+  mushroom: { ground: '#3d4232', ground2: '#30382a', fog: '#a4b4a4', decor: { mushroom_giant: 5, mushroom_small: 5, crystal: 2, fern: 2, pond: 2 }, weather: 'spores' },
   desert: { ground: '#d8c07a', ground2: '#e4cc88', fog: '#f0e0b0', decor: { cactus: 4, rock: 3, skull: 2, obelisk: 1, wreck: 1 }, weather: 'sand' },
   temple: { ground: '#c8b080', ground2: '#d8c090', fog: '#f0dca8', decor: { pillar: 5, obelisk: 2, arch: 2, rune_stone: 3, rock: 2 }, weather: 'sand' },
   den: { ground: '#6a5a4a', ground2: '#5a4a3e', fog: '#c0a890', decor: { hex_crate: 4, barrel: 4, neon_lamp: 3, barrier: 3, tent: 2, antenna: 1 }, weather: null },
