@@ -294,11 +294,11 @@ const ZONES = [
   // Verdant
   { id: 'verdant_camp', planet: 'verdant', name: 'Verdant Camp', col: 0, row: 0, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
     shop: { name: 'The Trading Mat', weapons: ['venom_needler', 'frost_carbine'], gadgets: ['combat_drone'], upgrades: true } },
-  { id: 'deep_jungle', planet: 'verdant', name: 'Deep Jungle', col: 1, row: 0, tier: 3, theme: 'jungle', enemies: ['panther', 'lizardman', 'hive_drone'], night: ['night_bat', 'shadow', 'werewolf'],
+  { id: 'deep_jungle', planet: 'verdant', name: 'Deep Jungle', col: 1, row: 0, tier: 3, theme: 'jungle', enemies: [], night: [],
     shop: { name: "Hunter's Hut", weapons: ['plasma_katana'] } },
-  { id: 'murky_swamp', planet: 'verdant', name: 'Murky Swamp', col: 0, row: 1, tier: 3, theme: 'swamp', enemies: ['lizardman', 'bio_slime', 'hive_drone'], night: ['husk', 'wraith'],
+  { id: 'murky_swamp', planet: 'verdant', name: 'Murky Swamp', col: 0, row: 1, tier: 3, theme: 'swamp', enemies: [], night: [],
     shop: { name: 'The Reed Trader', weapons: ['sun_bow'] } },
-  { id: 'spore_grove', planet: 'verdant', name: 'Spore Grove', col: 1, row: 1, tier: 4, theme: 'mushroom', enemies: ['sporeling', 'hive_drone', 'panther'], night: ['night_bat', 'wraith'],
+  { id: 'spore_grove', planet: 'verdant', name: 'Spore Grove', col: 1, row: 1, tier: 4, theme: 'mushroom', enemies: [], night: [],
     shop: { name: 'The Mushroom Stall', weapons: ['gravity_hammer'] } },
   // Kesh
   { id: 'kesh_bazaar', planet: 'kesh', name: 'The Long Sail', col: 0, row: 1, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],

@@ -281,6 +281,7 @@ function prepareZones() {
   placeOrchard();
   placeStory();
   ZONES.forEach((z, i) => { useLand(z.planet); fillZone(z, seededRandom(1234 + i * 97)); });
+  greenScenery(); // js/verdant.js
 }
 
 // Which scenery hugs the walls, and which grows out on the slopes beyond them.

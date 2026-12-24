@@ -284,7 +284,7 @@ const wobble = (t, s) => Math.sin(t * 37 + s) * 0.5 + Math.sin(t * 61 + s * 2.3)
 
 function updateCamera(dt) {
   if (G.cine) { cineCamera(dt); return; }
-  if (CV.cam && onRoad()) { roadCamera(dt); return; } // js/convoy.js
+  if (CV.cam) { roadCamera(dt); return; } // js/convoy.js
   if (lookMode() || underWater()) { lookCamera(dt); return; }
   const p = G.player, c = R.cam;
   if (G.kart && c.mode !== 'top') { kartCamera(dt); return; } // js/kart.js
@@ -375,7 +375,7 @@ function updateAtmosphere(dt) {
   updateHarrow(dt);
 
   // Weather follows the current sector; fade out before switching type.
-  const want = theme.weather;
+  const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : theme.weather;
   if (want !== R.weatherKind) {
     R.weatherOpacity = Math.max(0, R.weatherOpacity - dt * 1.5);
     if (R.weatherOpacity === 0) R.weatherKind = want;
@@ -662,7 +662,7 @@ function syncRealHero(u, w, p) {
     R.hero.rotation.y = Math.PI / 2 - Math.atan2(p.dashY, p.dashX);
   }
   if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
-  animateHuman(R.hero, st, G.time);
+  animateHuman(R.hero, st, G.time); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0)); wornWeapon(); if (DRUM.on) drumArms(R.hero);
   if (bare) holdLight(R.hero);
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);

@@ -61,10 +61,11 @@ function lakeFinds(h) { return h.finds || (h.finds = FINDS.filter(f => f.lake ==
 const lakeWells = h => h.wells || (h.wells = (WELLS[h.name] || []).map(([a, d]) => lakeAt(h, a, d)));
 
 function takeFind(f, h) {
-  const prog = G.prog, p = G.player; if (prog.found[f.id]) return; prog.found[f.id] = 1; DV.took = { id: f.id, t: 0 };
+  const prog = G.prog, p = G.player; if (prog.found[f.id]) return; prog.found[f.id] = 1; if (!f.stay) DV.took = { id: f.id, t: 0 };
   for (let i = 0; i < 16; i++) dvBubble(f.x / PX + rand(-0.3, 0.3), -f.depth + rand(0.1, 0.5), f.y / PX + rand(-0.3, 0.3), rand(0.03, 0.09)); dvChime(f.pearl ? pearlsFound() : 3);
   const card = (kind = 'From the bottom of the lake') => placeCard(kind, f.name, f.text, f.gain);
   if (f.pearl) { const n = pearlsFound(); placeCard('From the bottom of the lake', `Glow pearl ${n} of 5`, n < 5 ? ['It is warm. It lights up the water all around you.', 'Another one. The lake is getting brighter.', 'The fish seem to like the light.', 'One more.'][n - 1] : 'All five. The whole lake glows. Tobi will know what to do with them.', n < 5 ? '' : 'Take them to Tobi'); }
+  else if (f.take) f.take(f); // the lakes of Verdant: js/verdant.js
   else if (f.id === 'lk_wrench') {
     if (typeof stepIs === 'function' && stepIs('h_wrench')) { DV.wrench = 1.1; toast('Got it. And a boot.', '#fff', 4000, true); }
     else { prog.gold += 60; placeCard('From the bottom of the pond', 'A Boot', 'The left one. It has been down there for a long time, and it has a snail in it now. The snail stays.', '+60 credits'); }
@@ -396,7 +397,8 @@ function dvStepFish(L, dt) {
 // The things themselves.
 function dvThing(f) {
   const list = [], add = (g, a, b, spots) => { const q = dvTint(g, a, b, spots); list.push(q); return q; }, tube = (pts, r, n = 14, m = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), n, r, m), rnd = seededRandom(f.id.length * 5 + f.id.charCodeAt(5)); let metal = false;
-  if (f.id === 'lk_wrench') {
+  if (f.shape) f.shape(add, tube, f);
+  else if (f.id === 'lk_wrench') {
     metal = true; const s = new THREE.Shape(); s.moveTo(-0.028, -0.2); s.lineTo(-0.034, 0.13); s.lineTo(-0.085, 0.18); s.lineTo(-0.085, 0.27); s.lineTo(-0.038, 0.3); s.lineTo(-0.036, 0.215); s.lineTo(0.036, 0.215); s.lineTo(0.038, 0.3); s.lineTo(0.085, 0.27); s.lineTo(0.085, 0.18); s.lineTo(0.034, 0.13); s.lineTo(0.028, -0.2); s.absarc(0, -0.235, 0.055, 0.7, Math.PI - 0.7, true); const g = new THREE.ExtrudeGeometry(s, { depth: 0.032, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }); g.rotateX(-1.15); g.rotateY(0.6); g.translate(0.05, 0.13, 0); add(g, '#8d959c', '#dfe6ea', 0.15); const band = new THREE.CylinderGeometry(0.041, 0.043, 0.09, 10); band.rotateX(Math.PI / 2 - 1.15 + Math.PI / 2); band.rotateY(0.6); band.translate(0.07, 0.115, 0.035); add(band, '#c8402c', '#e4583c');
     const boot = [[0, 0.005, 0.02, 0.06, 0.04, 0.11], [0, 0.02, -0.05, 0.055, 0.045, 0.07]].map(([x, y, z, sx, sy, sz]) => { const q = new THREE.SphereGeometry(1, 12, 8); q.scale(sx, sy, sz); q.translate(x, y + 0.03, z); return q; }), leg = new THREE.CylinderGeometry(0.06, 0.052, 0.2, 12, 1, true); leg.translate(0, 0.15, -0.055); for (const q of [...boot, leg]) { q.rotateZ(1.2); q.rotateY(-0.9); q.translate(-0.42, 0.07, 0.24); add(q, '#4a3524', '#7a5a3c', 0.3); }
   } else if (f.id === 'lk_ladle') {
@@ -424,7 +426,7 @@ function dvThing(f) {
       const at = t => [x + lx * t, y0 - 0.25 + t * H, z + lz * t]; add(tube([at(0), at(0.5), at(1)], 0.02, 6, 8), '#57584a', '#9aa294', 0.3); const s = new THREE.Shape(); s.moveTo(-0.026, 0); s.lineTo(-0.06, 0.1); s.lineTo(-0.035, 0.13); s.lineTo(-0.05, 0.17); s.lineTo(0, 0.46); s.lineTo(0.05, 0.17); s.lineTo(0.06, 0.1); s.lineTo(0.026, 0); const b = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }); b.rotateY((rnd() - 0.5) * 0.5); b.translate(...at(0.97)); add(b, '#6f7a74', '#c4d0cc', 0.25);
       const w = new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8); w.translate(...at(0.92)); add(w, '#7a5a3c', '#8f6c48'); for (let k = 0; k < 7; k++) { const t = 0.12 + rnd() * 0.75, p = at(t), q = new THREE.SphereGeometry(0.018 + rnd() * 0.022, 7, 5); q.scale(1, 0.75, 1); const a = rnd() * TAU; q.translate(p[0] + Math.cos(a) * 0.026, p[1], p[2] + Math.sin(a) * 0.026); add(q, k % 3 ? '#b8b49c' : '#5c8a4a', k % 3 ? '#ece6d2' : '#8fb65a'); } }
   }
-  const m = new THREE.Mesh(dvJoin(list), dvMat(metal ? 'metal' : 'find')); m.position.set(f.x / PX, -f.depth, f.y / PX); f.big = { lk_wrench: 1.75, lk_ladle: 1.5, lk_bottle: 1.7, lk_bell: 1.5 }[f.id] || (f.pearl ? 1.35 : 1); m.scale.setScalar(f.big); m.rotation.y = f.id === 'lk_spears' ? 0 : f.id === 'lk_box' ? -f.a - Math.PI / 2 + Math.PI : Math.PI / 2 - f.a + Math.PI; m.castShadow = ['lk_spears', 'lk_box', 'lk_gerald'].includes(f.id); return m;
+  const m = new THREE.Mesh(dvJoin(list), dvMat(metal ? 'metal' : 'find')); m.position.set(f.x / PX, -f.depth, f.y / PX); f.big = { lk_wrench: 1.75, lk_ladle: 1.5, lk_bottle: 1.7, lk_bell: 1.5, vl_lily: 1.9, vl_lily2: 1.5, vl_lily3: 1.5, vl_nose: 1.5 }[f.id] || (f.pearl ? 1.35 : 1); m.scale.setScalar(f.big); m.rotation.y = f.id === 'lk_spears' ? 0 : f.id === 'lk_box' ? -f.a - Math.PI / 2 + Math.PI : Math.PI / 2 - f.a + Math.PI; m.castShadow = ['lk_spears', 'lk_box', 'lk_gerald'].includes(f.id); return m;
 }
 function dvLedge(f) { // the rock the strongbox lies under: a slab on standing stones, of the same stone as the boulders
   const g = new THREE.Group(), at = [[0, 1.02, -0.3, 2.35, 0.62, 1.9, 0.3], [-1.12, 0.1, -0.35, 0.95, 1.75, 1.15, 1.4], [1.14, 0.08, -0.45, 1.0, 1.7, 1.2, 2.6], [0.1, 0.1, -1.15, 1.7, 1.5, 0.9, 4.1], [0.8, -0.05, 0.72, 0.55, 0.5, 0.5, 5.2]];
@@ -455,7 +457,7 @@ function dvStepLake(L, dt) {
   const h = L.h, c = R.camera.position, p = G.player, see = DIVE.see * (G.prog.found.lk_lamp ? 2 : 1);
   if (h.deep) { if (L.shoal) dvStepShoal(L, dt); if (L.fish) dvStepFish(L, dt); for (const [i, w] of lakeWells(h).entries()) if (dt && Math.random() < dt * 7 && Math.hypot(w.x / PX - c.x, w.y / PX - c.z) < 13) { const s = DV.t * 2 + i; dvBubble(w.x / PX + Math.sin(s) * 0.16, -w.depth + 0.1, w.y / PX + Math.cos(s * 1.3) * 0.16, rand(0.07, 0.17)); } }
   for (const t of L.things) {
-    const f = t.f, got = !!G.prog.found[f.id], d = Math.hypot(f.x / PX - c.x, -f.depth - c.y, f.y / PX - c.z), near = d < (DV.sub ? 17 : 11), /* beyond that only its glint shows */ took = DV.took && DV.took.id === f.id ? DV.took : null, stays = f.pearl || f.id === 'lk_spears' || f.id === 'lk_gerald' || f.id === 'lk_box'; if (took) took.t += dt;
+    const f = t.f, got = !!G.prog.found[f.id], d = Math.hypot(f.x / PX - c.x, -f.depth - c.y, f.y / PX - c.z), near = d < (DV.sub ? 17 : 11), /* beyond that only its glint shows */ took = DV.took && DV.took.id === f.id ? DV.took : null, stays = f.pearl || f.stay || f.id === 'lk_spears' || f.id === 'lk_gerald' || f.id === 'lk_box'; if (took) took.t += dt;
     if (!stays) { const k = got ? took ? clamp(1 - took.t * 2.2, 0, 1) : 0 : 1; t.m.visible = k > 0 && (near || !!took); t.m.scale.setScalar((k || 0.001) * f.big); if (took && k > 0) { t.m.position.x += (p.x / PX - t.m.position.x) * Math.min(1, dt * 7); t.m.position.z += (p.y / PX - t.m.position.z) * Math.min(1, dt * 7); t.m.position.y += (1 - swimSink(p) - t.m.position.y) * Math.min(1, dt * 7); } }
     else t.m.visible = near || f.id === 'lk_box' && d < 24 && DV.sub || f.id !== 'lk_gerald' && f.id !== 'lk_box' && !f.pearl && DV.sub; if (t.ledge) t.ledge.visible = t.m.visible;
     // A glint every three seconds, seen from far enough to swim towards it.
