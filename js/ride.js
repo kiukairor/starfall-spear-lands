@@ -31,8 +31,9 @@ function rideHero() {
 // Puts the rider where the neck begins, whatever the neck is doing.
 function seatRider() {
   const h = RID.hero, v = DG.view; if (!h || !v || !h.parent) return;
+  const big = G.flight ? 1.22 : 1; // out there he is far from the camera: a little larger, so that you see yourself
   v.updateMatrixWorld(true); if (DG.bones.saddle) { // the new body brings its own seat, two horns to hold on to, and two rings for the feet
-    const s = DG.bones.saddle; s.getWorldQuaternion(rdQ); s.getWorldPosition(rdP).add(rdV.set(0, 0.12 * DG.k - 0.9, 0).applyQuaternion(rdQ)); h.position.copy(h.parent.worldToLocal(rdP)); h.quaternion.copy(rdQ); h.scale.setScalar(1); ridePose(h, 1, DG.bones); return;
+    const s = DG.bones.saddle; s.getWorldQuaternion(rdQ); s.getWorldPosition(rdP).add(rdV.set(0, 0.12 * DG.k - 0.9 * big, 0).applyQuaternion(rdQ)); h.position.copy(h.parent.worldToLocal(rdP)); h.quaternion.copy(rdQ); h.scale.setScalar(big); ridePose(h, 1, DG.bones); return;
   }
   const b = DG.bones.neck1 || DG.bones.chest; b.getWorldPosition(rdP); v.getWorldQuaternion(rdQ);
   rdP.add(rdV.set(0, RIDE_SEAT[0] * DG.k, RIDE_SEAT[1] * DG.k).applyQuaternion(rdQ)).add(rdV.set(0, -0.86, 0).applyQuaternion(rdQ));
@@ -148,7 +149,7 @@ function ridePlan() {
 function rideBegins(F) { // called by startFlight: he takes the place of the ship
   const h = rideHero(), v = DG.view; F.beast = { fire: 0, heat: 1, roll: 0, side: 1, puff: 0, t: 0 };
   F.model.visible = false; F.rel.add(v, h, DG.breath.m); DG.breath.hide(); h.visible = true; if (h.userData.bowl) h.userData.bowl.visible = true;
-  v.visible = true; v.scale.setScalar(RIDE_K); DG.k = RIDE_K; DG.act = null; DG.clip = ''; dragonClip('fly', false, 0); DG.fire.age(2); F.plasma.scale.set(4.6, 3.4, 9.5); F.plasma.position.z = -1.5; F.plasma.material.uniforms.bow.value = 1;
+  v.visible = true; v.scale.setScalar(RIDE_K); DG.k = RIDE_K; DG.act = null; DG.clip = ''; dragonClip('fly', false, 0); DG.fire.age(2); 
   $('flight-hud').classList.add('ride'); nightfall(1); requestAnimationFrame(() => requestAnimationFrame(() => nightfall(0, 1.6)));
 }
 function rideEnds(F) { // before the flight throws its things away

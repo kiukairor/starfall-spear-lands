@@ -135,12 +135,12 @@ function buildFlightScene(to) {
   const home = new THREE.Mesh(globe.geometry, new THREE.MeshStandardMaterial({ map: planetTexture(G.planet), roughness: 0.9 }));
   rel.add(home);
   const air = airDome(lookOf(G.planet), rel), air2 = airDome(L, rel);
-  const cloudTex = smokeTexture(), clouds = [];
-  for (let i = 0; i < 26; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(L.day.horizon), 0.25), transparent: true, opacity: 0, depthWrite: false })); c.userData = { a: Math.random() * TAU, r: 5 + Math.random() * 40, z: Math.random() * 260 }; c.scale.setScalar(26 + Math.random() * 34); rel.add(c); clouds.push(c); }
+  const cloudTex = smokeTexture(), clouds = [], ash = G.planet && G.planet.id === 'pyra'; // over Pyra there are no white clouds
+  for (let i = 0; i < 26; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(ash ? '#4a2c26' : L.day.horizon), ash ? 0.85 : 0.25), transparent: true, opacity: 0, depthWrite: false })); c.userData = { a: Math.random() * TAU, r: 5 + Math.random() * 40, z: Math.random() * 260 }; c.scale.setScalar(26 + Math.random() * 34); rel.add(c); clouds.push(c); }
 
   // The top of the clouds you have just come through: a white floor that falls away behind you.
   const floor = [];
-  for (let i = 0; i < 44; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(lookOf(G.planet).day.horizon), 0.15 + Math.random() * 0.3).multiplyScalar(1.15), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU })); c.userData = { x: (Math.random() - 0.5) * 420, y: -26 - Math.random() * 16, z: -60 + Math.random() * 520, k: 0.55 + Math.random() * 0.4 }; c.scale.set(110 + Math.random() * 90, 60 + Math.random() * 40, 1); rel.add(c); floor.push(c); }
+  for (let i = 0; i < 44; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: new THREE.Color('#ffffff').lerp(new THREE.Color(ash ? '#4a2c26' : lookOf(G.planet).day.horizon), (ash ? 0.65 : 0.15) + Math.random() * 0.3).multiplyScalar(1.15), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * TAU })); c.userData = { x: (Math.random() - 0.5) * 420, y: -26 - Math.random() * 16, z: -60 + Math.random() * 520, k: 0.55 + Math.random() * 0.4 }; c.scale.set(110 + Math.random() * 90, 60 + Math.random() * 40, 1); rel.add(c); floor.push(c); }
 
   // The Lumen, without its landing pad.
   const shipRoot = makeLumen();
@@ -194,9 +194,9 @@ function buildFlightScene(to) {
   fx.points.frustumCulled = false; rel.add(fx.points);
   // The heat of entry: a shell of glowing air around the bow.
   const pg = new THREE.SphereGeometry(1, 40, 24, 0, TAU, 0, Math.PI * 0.62).rotateX(Math.PI / 2);
-  const plasma = new THREE.Mesh(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME, k: { value: 0 }, bow: { value: 0 } },
+  const plasma = new THREE.Mesh(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME, k: { value: 0 } },
     vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main() { vP = position; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
-    fragmentShader: 'uniform float T, k, bow; varying vec3 vP; varying vec3 vN; varying vec3 vV; ' + HZ_NOISE + ' void main() { float an = atan(vP.y, vP.x), s = n2(vec2(an * 5.0, vP.z * 3.0 + T * 9.0)) * 0.6 + n2(vec2(an * 13.0, vP.z * 7.0 + T * 17.0)) * 0.4; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6); float a = (0.12 + f) * smoothstep(0.25, 0.8, s + vP.z * 0.25) * smoothstep(-0.4, 0.5, vP.z); a *= mix(1.0, f * f * 1.6, bow); vec3 c = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.82, 0.5), a); gl_FragColor = vec4(c * a * 1.9 * k, 1.0); }' }));
+    fragmentShader: 'uniform float T, k; varying vec3 vP; varying vec3 vN; varying vec3 vV; ' + HZ_NOISE + ' void main() { float an = atan(vP.y, vP.x), s = n2(vec2(an * 5.0, vP.z * 3.0 + T * 9.0)) * 0.6 + n2(vec2(an * 13.0, vP.z * 7.0 + T * 17.0)) * 0.4; float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6); float a = (0.12 + f) * smoothstep(0.25, 0.8, s + vP.z * 0.25) * smoothstep(-0.4, 0.5, vP.z); vec3 c = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.82, 0.5), a); gl_FragColor = vec4(c * a * 1.9 * k, 1.0); }' }));
   plasma.scale.set(6.2, 2.9, 7.2); plasma.position.z = 0.6; plasma.visible = false; holder.add(plasma);
   return { scene: s, camera: cam, ship: holder, model: ship, flame, streaks, planet, globe, home, rocks, rockMesh, rings, rel, air, air2, clouds, floor, bolts, fx, plasma, sun, blaze, foes: [], shots: [], missiles: [] };
 }
@@ -400,7 +400,7 @@ function updateFlight(dt) {
   F.blaze.intensity += ((F.heart ? 7 * Math.exp(-F.heart.t * 0.8) : 0) - F.blaze.intensity) * Math.min(1, dt * 14);
   const ck = launch ? Math.sin(clamp(lk * 1.25, 0, 1) * Math.PI) : clamp((ek - 0.6) / 0.25, 0, 1);
   for (const c of F.clouds) { const u = c.userData; u.z -= mv * 1.5; if (u.z < -18) { u.z += 280; u.a = Math.random() * TAU; } c.visible = ck > 0.01; c.material.opacity = ck * 0.5 * clamp((280 - u.z) / 90, 0, 1); c.position.set(Math.cos(u.a) * u.r, Math.sin(u.a) * u.r * 0.7, u.z); }
-  const pk = ek > 0 ? Math.sin(clamp(ek * 1.15, 0, 1) * Math.PI) : 0; F.plasma.visible = pk > 0.01; F.plasma.material.uniforms.k.value = pk * (0.85 + Math.random() * 0.3);
+  const pk = ek > 0 ? Math.sin(clamp(ek * 1.15, 0, 1) * Math.PI) : 0; F.plasma.visible = pk > 0.01 && !F.beast; F.plasma.material.uniforms.k.value = pk * (0.85 + Math.random() * 0.3);
   if (pk > 0.2) { F.shake = Math.max(F.shake, pk * 0.55); if (Math.random() < pk) flightFx(F, F.x + rand(-3, 3), F.y + rand(-1, 1), 3, '#ff9a4a', 2, 5, 0.9, 0.4); }
 
   // Dust.
@@ -439,7 +439,7 @@ function updateFlight(dt) {
   const ca = mix(0.7, Math.PI, ck2), cr = mix(12.5, 11.5 + (F.speed - FLIGHT.cruise) * 0.014, ck2); // it swings round the ship
   fv[0].set(Math.sin(ca) * cr + F.x * 0.82 * ck2, mix(-1.6, F.y * 0.8 + 2.9, ck2) + Math.sin(ck2 * Math.PI) * 2.4, Math.cos(ca) * cr);
   fv[1].set(F.x * mix(1, 0.62, ck2), F.y * mix(1, 0.62, ck2) + mix(0.5, 1.2, ck2), mix(0, 26, ck2));
-  if (F.beast) { const q = F.leg === 'quiet' ? easeIO(clamp(F.st / 5, 0, 1)) * (1 - easeIO(clamp((F.st - 21) / 4, 0, 1))) : 0; fv[0].y += 1.7 * ck2 + q * 0.4; fv[0].z += (0.6 - Math.max(0, F.speed - FLIGHT.cruise) * 0.004) * ck2; fv[0].x += q * 7.5; fv[0].z += q * 6.4; fv[1].z -= q * 19; } // he is longer than a ship, and in the quiet you see him from the side
+  if (F.beast) { const q = F.leg === 'quiet' ? easeIO(clamp(F.st / 5, 0, 1)) * (1 - easeIO(clamp((F.st - 21) / 4, 0, 1))) : 0; fv[0].y += 1.9 * ck2; fv[0].z += (2.4 - Math.max(0, F.speed - FLIGHT.cruise) * 0.01) * ck2; fv[0].lerp(fv[2].set(F.x + 2.5, F.y + 3.3, -4.4), q); fv[1].lerp(fv[2].set(F.x - 2.2, F.y + 1.3, 9), q); } // near enough to see who sits on him, and in the quiet right behind your own shoulder
   if (F.sceneK > 0) sceneCamera(F, dt, fv[0], fv[1], bez(F.sceneK));
   if (F.last) lastCamera(F, dt, fv[0], fv[1]);
   cam.position.copy(fv[0]).add(fv[2].set(rand(-sh, sh), rand(-sh, sh), 0));
