@@ -152,19 +152,23 @@ function shipPos() {
 }
 
 // Switch the simulation to another planet. The renderer rebuilds its scene in buildWorld().
+function setZones(planet) { // after useLand(); also for the numbers reckoned ahead (js/ready.js)
+  WORLD.cols = planet.cols;
+  WORLD.rows = planet.rows;
+  WORLD.width = planet.cols * ZS;
+  WORLD.height = planet.rows * ZS;
+  G.zones = ZONES.filter(z => z.planet === planet.id);
+  ZONE_GRID = [];
+  for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
+  if (LAND.layout.flat) for (const r of ZONE_GRID) r.fill(ZONE_BY_ID[LAND.layout.road]); // Kesh is one long road
+}
+
 function loadPlanet(id) {
   const planet = PLANET_BY_ID[id];
   useLand(id); setHome(id);
   G.planet = planet;
   G.prog.planet = id;
-  WORLD.cols = planet.cols;
-  WORLD.rows = planet.rows;
-  WORLD.width = planet.cols * ZS;
-  WORLD.height = planet.rows * ZS;
-  G.zones = ZONES.filter(z => z.planet === id);
-  ZONE_GRID = [];
-  for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
-  if (LAND.layout.flat) for (const r of ZONE_GRID) r.fill(ZONE_BY_ID[LAND.layout.road]); // Kesh is one long road
+  setZones(planet);
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
   if (G.prog && G.prog.space) nameSera();
@@ -487,9 +491,10 @@ function travelTo(planetId) {
 }
 function leaveFor(planetId) {
   G.warping = true;
-  startFlight(PLANET_BY_ID[planetId], () => {
+  startFlight(PLANET_BY_ID[planetId], () => readyLand(planetId, () => { // js/ready.js: behind the cloud
     loadPlanet(planetId);
     R.cam.ready = false;
+    readyThen(() => {
     G.warping = false;
     startMusic();
     saveGame();
@@ -499,7 +504,8 @@ function leaveFor(planetId) {
     if (planetId === 'nocturne' && stepIs('to_nocturne')) { nocturneArrive(landed); return; } // js/glass.js
     if (planetId === 'verdant') { flowerArrive(landed); return; } // js/flower.js
     arrivalShot(landed);
-  });
+    });
+  }));
 }
 
 // ---------- Weapons, gadgets and items ----------
