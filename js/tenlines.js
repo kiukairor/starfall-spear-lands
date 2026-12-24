@@ -32,7 +32,24 @@ function linesLand(on) {
 // ---------- What it looks like ----------
 
 const TL_LAMPS = []; { const add = (x, y, z, k, c) => TL_LAMPS.push([x, y, z, k, c]), W = [1, 0.66, 0.32], C = [0.42, 0.56, 0.72]; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(56 + Math.cos(a) * 25, 4.2, 24 + Math.sin(a) * 13.4, 17, W); } add(56, 12, 24, 60, C); for (let i = 0; i < 3; i++) add(16 + i * 15, 4.6, 52, 20, W); for (let i = 0; i < 6; i++) add(20 + i * 14, 2.6, 110.5, 20, i % 2 ? W : [0.7, 0.8, 0.85]); for (let i = 0; i < 4; i++) add(100, 0.4, 60 + i * 14, 9, W); add(100, 3, 46, 9, W); add(12, 1.6, 98, 9, W); add(12, 3.2, 80, 9, W); add(12, 4, 66, 9, W); add(92, 4, 30, 9, W); add(41, 3.6, 42, 8, W); }
-function linesLit(x, y, z, nx, ny, nz) { const o = [0.022, 0.026, 0.034]; for (const [a, b, c, k, col] of TL_LAMPS) { const dx = a - x, dy = b - y, dz = c - z, d2 = dx * dx + dy * dy + dz * dz + 0.6; if (d2 > 900) continue; const f = Math.max(0.06, (dx * nx + dy * ny + dz * nz) / Math.sqrt(d2)) * k / (d2 + 3); o[0] += f * col[0]; o[1] += f * col[1]; o[2] += f * col[2]; } return o; }
+function linesLit(x, y, z, nx, ny, nz) { const o = [0.05, 0.052, 0.058]; for (const [a, b, c, k, col] of TL_LAMPS) { const dx = a - x, dy = b - y, dz = c - z, d2 = dx * dx + dy * dy + dz * dz + 0.6; if (d2 > 900) continue; const f = Math.max(0.13, (dx * nx + dy * ny + dz * nz) / Math.sqrt(d2)) * k / (d2 + 3); o[0] += f * col[0]; o[1] += f * col[1]; o[2] += f * col[2]; } return o; }
+// The light is in the corners already; this gives the surfaces their stuff: slabs with joints, worn tracks and a wet shine on the floor, courses of stone on the walls, soot from below.
+function linesStone(m) {
+  m.extensions = { derivatives: true }; m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vHall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHall = position;');
+    s.fragmentShader = `varying vec3 vHall;
+float hh(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
+` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ vec3 hq = vHall, hN = normalize(cross(dFdx(hq), dFdy(hq))), hV = cameraPosition - hq; float hd = length(hV); hV /= hd; float fade = 1.0 / (1.0 + hd * hd * 0.0016), own = step(1.15, max(diffuseColor.r, diffuseColor.g));
+ if (abs(hN.y) > 0.75) { vec2 q = hq.xz / vec2(1.2, 0.9); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 c = floor(q), f = abs(fract(q) - 0.5); float w = 0.012 + hd * 0.0011, j = smoothstep(0.5 - w, 0.5, max(f.x, f.y)), t = hh(c), n = hn(hq.xz * 1.7) * 0.6 + hn(hq.xz * 7.0) * 0.4;
+  diffuseColor.rgb *= (0.8 + 0.34 * t * fade + 0.24 * (n - 0.5)) * (1.0 - 0.62 * j * fade) * (0.72 + 0.4 * smoothstep(0.25, 0.6, hn(hq.xz * 0.42)));
+  float g = pow(1.0 - clamp(abs(dot(hV, hN)), 0.0, 1.0), 3.0) * step(0.0, hV.y) * (0.45 + 0.55 * smoothstep(0.35, 0.65, hn(hq.xz * 0.8 + 7.0))) * (1.0 - 0.7 * j); diffuseColor.rgb += diffuseColor.rgb * g * 1.9; }
+ else if (own < 0.5) { float u = abs(hN.x) > abs(hN.z) ? hq.z : hq.x; vec2 q = vec2(u / 1.05, hq.y / 0.46); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = abs(fract(q) - 0.5) * vec2(1.05, 0.46); float w = 0.008 + hd * 0.0012, j = max(smoothstep(0.525 - w * 1.5, 0.525, f.x), smoothstep(0.23 - w, 0.23, f.y)), n = hn(vec2(u, hq.y) * 2.3);
+  diffuseColor.rgb *= (0.84 + 0.22 * hh(floor(q)) * fade + 0.2 * (n - 0.5)) * (1.0 - 0.45 * j * fade) * (0.7 + 0.3 * smoothstep(0.0, 0.5, n)); }
+`);
+  }; return m;
+}
 function linesBuild() {
   const g = new THREE.Group(); g.position.set(0, 0, 0); const pos = [], col = [], C = new THREE.Color(), ox = TL.ox, oz = TL.oz; const v3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
   const face = (a, b, c, d, color, size = 1.6, own = 0, paint) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = d[0] - a[0], wy = d[1] - a[1], wz = d[2] - a[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const m = clamp(Math.round(Math.hypot(ux, uy, uz) / size), 1, 120), n = clamp(Math.round(Math.hypot(wx, wy, wz) / size), 1, 120), V = []; C.set(color); const base = [C.r, C.g, C.b];
@@ -61,7 +78,7 @@ function linesBuild() {
   // heaps of other people's cases, and the lamps themselves
   let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, K = ['#4a3324', '#5c4630', '#2c3a40', '#6a5236', '#3a2a22', '#50483c', '#5a2c24']; for (let i = 0; i < 120; i++) { const t = i % 3, x = t === 0 ? 12.5 + rnd() * 39 : t === 1 ? 27.4 + rnd() * 2.4 : 84.5 - rnd() * 2, z = t === 0 ? (rnd() < 0.5 ? 45 : 59) + (rnd() - 0.5) * 1.2 : 11 + rnd() * 26, w = 0.5 + rnd() * 0.6, h = 0.3 + rnd() * 0.3; if (linesTrack().some(p => Math.hypot(p.x - x, p.z - z) < p.hw + 0.8 && p.hw < 4)) continue; box(x, h / 2 + (rnd() < 0.4 ? 0.5 : 0), z, w, h, 0.4 + rnd() * 0.3, K[i % 7], 0, 3); }
   for (const [x, y, z, k, c] of TL_LAMPS) if (k < 50) box(x, y + 0.25, z, 0.34, 0.16, 0.34, new THREE.Color(c[0], c[1] * 0.9, c[2] * 0.8), 2.6, 3);
-  const G0 = track(new THREE.BufferGeometry()); G0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G0.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(G0, track(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }))); m.frustumCulled = false; g.add(m); TL.tris = pos.length / 9;
+  const G0 = track(new THREE.BufferGeometry()); G0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G0.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(G0, track(linesStone(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })))); m.frustumCulled = false; g.add(m); TL.tris = pos.length / 9;
   // ten thousand labels, all for the same train (nine hundred of them)
   const lab = track(new THREE.PlaneGeometry(0.1, 0.17)), LM = new THREE.InstancedMesh(lab, track(new THREE.MeshBasicMaterial({ color: '#8a7650', side: THREE.DoubleSide, fog: false })), 900); for (let i = 0; i < 900; i++) { wvE.set(0, rnd() * 6, (rnd() - 0.5) * 0.3); wvM.compose(wvV.set(ox + 12 + rnd() * 40, 3.1 + rnd() * 2.8, oz + 45 + rnd() * 14), wvQ.setFromEuler(wvE), wvS.set(1, 1, 1)); LM.setMatrixAt(i, wvM); const q = linesLit(wvV.x - ox, wvV.y, wvV.z - oz, 0, -1, 0); LM.setColorAt(i, C.setRGB(q[0] * 1.4 + 0.1, q[1] * 1.4 + 0.1, q[2] * 1.4 + 0.1)); } LM.frustumCulled = false; g.add(LM);
   // the board. One train, on time
