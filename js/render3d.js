@@ -1296,6 +1296,6 @@ function render3d(dt) {
   updateFeelGfx(live);
   updateGfx(live);
   diveLook(dt);
-  if (R.picture) drawPicture(); else timeCard(renderScene); // js/hill.js
+  if (R.picture) drawPicture(); /* js/hill.js */ else { timeCard(renderScene); meterFace(); } // js/talkcam.js
   renderOverlay();
 }

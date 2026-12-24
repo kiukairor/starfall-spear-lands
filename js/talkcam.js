@@ -50,3 +50,34 @@ function talkCamera() {
 }
 // The usual cameras ease the lens from where it was: give them their own value back before they run.
 const freeLens = () => { if (TALK.shown !== undefined && R.camera.fov === TALK.shown) R.camera.fov = TALK.base; TALK.shown = undefined; };
+
+// ---------- No face drowns in the dark ----------
+// Whoever speaks with you must be seen, also with dark skin before a dark tent. As the lens arrives, the finished picture is measured where the face is, and a soft warm lamp that falls on this one person is turned
+// up just as far as it takes: never on a face that is bright enough, and once found it stays as it is until the talk is over. The picture is read without waiting for the graphics card (it hands the points over when it has them).
+// A wrong measurement can do no harm: the first step is small, more is given only when the lamp has shown that it lights this face, and at its most (1.5) the palest face of the game stays far from white.
+// Films and pictures with a light of their own put it out. Nocturne is left alone: there the dark is the story, and faces come out of it as lines.
+const FACE_LIGHT = { want: 0.20, first: 0.8, most: 1.5, on: null, old: null, k: 0, to: 0, n: 0, wait: 0, was: null, last: 0, lit: 0, lost: 0, pic: 0, sync: null, buf: null, n4: 0, p: new THREE.Vector3(), f: new THREE.Vector3() }; // want: how bright the lit side of a face is at least (two thirds of it are darker), as the root of the linear brightness, because that grows evenly with the lamp: 0.08 to 0.15 for each 1.0, measured on five people
+function faceBox() { // where the face is on the canvas, in points from below left; null: outside
+  const F = FACE_LIGHT, h = F.on.head, c = R.camera, p = F.p, s = F.on.scale || 1, gl = R.renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+  const f = F.f.set(0, 0, 1).transformDirection(h.matrixWorld); h.getWorldPosition(p); p.y += hillAt(p.x, p.z) - 0.09 * s; p.addScaledVector(f, 0.09 * s); /* from the middle of the skull to nose and cheeks */ const d = p.distanceTo(c.position); p.project(c); const m = H / (2 * Math.tan(c.fov * Math.PI / 360) * d) * s, w = Math.round(0.10 * m), t = Math.round(0.11 * m), x = Math.round((p.x * 0.5 + 0.5) * W - w / 2), y = Math.round((p.y * 0.5 + 0.5) * H - t / 2);
+  return w > 3 && t > 3 && x >= 0 && y >= 0 && x + w <= W && y + t <= H ? [x, y, Math.min(w, 160), Math.min(t, 176)] : null;
+}
+function faceAsk() { // hand the order over; the answer comes a few pictures later
+  const F = FACE_LIGHT, gl = R.renderer.getContext(), q = faceBox(); if (!q || !gl.fenceSync) return; const n = q[2] * q[3] * 4;
+  R.renderer.setRenderTarget(null); F.buf = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, F.buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ); // three or four times in a talk: a new one each time
+  gl.readPixels(q[0], q[1], q[2], q[3], gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); F.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); F.n4 = n; F.lit = F.k; F.asked = F.on;
+}
+function faceAnswer() { // how bright the face is, as a root; -1: not there yet
+  const F = FACE_LIGHT, gl = R.renderer.getContext(), st = gl.clientWaitSync(F.sync, 0, 0); if (st === gl.TIMEOUT_EXPIRED) return -1; gl.deleteSync(F.sync); F.sync = null; if (st === gl.WAIT_FAILED) return -1;
+  const a = new Uint8Array(F.n4), l = []; let some = 0; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, F.buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(F.buf); F.buf = null;
+  const lin = v => Math.pow(v / 255, 2.2); for (let i = 0; i < a.length; i += 28) { some |= a[i] | a[i + 1] | a[i + 2]; l.push(0.21 * lin(a[i]) + 0.72 * lin(a[i + 1]) + 0.07 * lin(a[i + 2])); } l.sort((x, y) => x - y); if (!some) return -1; /* an empty canvas, not a dark face */ return Math.sqrt(l[Math.floor(l.length * 0.65)]);
+}
+function meterFace() {
+  const F = FACE_LIGHT, dt = R.realDt || 0, off = !G.dialogue || !!G.cine || !!R.picture || typeof PAGE === 'object' && !!PAGE.film, v = TALK.k > 0.35 && !off && G.planet && G.planet.id !== 'nocturne' && !G.paused ? talkPartner() : null, u = v && v.model.userData;
+  if (F.old && !(F.old.lamp.value = Math.max(0, F.old.lamp.value - dt * 3))) F.old = null;
+  if (u && u.lamp && u !== F.on) { if (F.old) F.old.lamp.value = 0; F.old = F.on; const again = u.lampTalk === G.dialogue; Object.assign(F, { on: u, k: u.lamp.value, to: again ? u.lampTo : 0, n: again ? 9 : 0, wait: 0.15, was: null, lost: 0 }); if (F.old === u) F.old = null; } // two who speak in turn are measured once each
+  if (!F.on) return; const to = off ? 0 : F.to; F.k = damp(F.k, to, 6, dt); if (Math.abs(F.k - to) < 0.004) F.k = to; F.on.lamp.value = F.k; if (off) { if (!F.k && !G.dialogue) F.on = null; return; } // half a second to come, half a second to go
+  if (F.sync) { const l = faceAnswer(); if (l < 0 || F.asked !== F.on) { if (!F.sync && ++F.lost > 5) F.n = 9; return; } F.last = l; // the first answer sets a lamp by the colour of the skin, the next ones by what that lamp has done
+    const more = F.want - l, slope = F.was && F.lit - F.was[0] > 0.1 ? clamp((l - F.was[1]) / (F.lit - F.was[0]), 0.05, 0.22) : 0.125; F.n++; if (F.was && F.lit - F.was[0] > 0.3 && l - F.was[1] < 0.02 * (F.lit - F.was[0])) { F.to = Math.min(F.to, 0.5); F.n = 9; } /* the lamp changes nothing there: something else stands before the face */ else if (more > 0.012 || more < -0.02 && F.lit > 0) F.to = clamp(F.lit + more / slope, 0, F.was ? F.most : F.first); else F.n = 9; F.was = [F.lit, l]; F.wait = 0.05; if (u) { u.lampTalk = G.dialogue; u.lampTo = F.to; } return; }
+  const pic = R.renderer.info.render.frame; if (F.n >= 3 || !u || pic === F.pic) return; F.pic = pic; F.wait -= dt; if (F.wait <= 0 && Math.abs(F.k - F.to) < 0.02 * Math.max(0.2, F.to) && (TALK.k > 0.97 || F.n === 0 && TALK.k > 0.6)) faceAsk();
+}
