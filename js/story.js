@@ -657,7 +657,7 @@ function storyOnTalk(npcId) {
   if (letterTalk(npcId)) return true;
   if (step.type === 'talk' && step.npc === npcId) { completeStep(); return true; }
   if (step.type === 'own' && ownStep().talk && ownStep().talk(npcId)) return true;
-  if (oddTalk(npcId)) return true;
+  if (lakeTalk(npcId) || oddTalk(npcId)) return true;
   const q = SIDE_BY_NPC[npcId];
   const s = G.prog.story;
   if (q && (!q.flag || storyFlag(q.flag))) {

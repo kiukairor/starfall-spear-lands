@@ -52,7 +52,7 @@ function stepCloth(model, c, dt) {
   const vx = (ox - c.at.x) / dt, vy = (oy - c.at.y) / dt, vz = (oz - c.at.z) / dt, sp = Math.hypot(vx, vy, vz), k0 = sp > 40 ? 0 : Math.min(1, 8.5 / Math.max(sp, 0.01)); c.at.copy(CL.o);
   if (c.fresh || !(P[N * 3 - 1] < 9)) { for (let k = 0; k < N; k++) put(k); Q.set(P); c.fresh = false; c.wind.set(0, 0, 0); }
   c.wind.lerp(CL.v.set(-vx * k0, -vy * k0 * 0.6, -vz * k0), Math.min(1, dt * 9)); c.t += dt;
-  const s = u.scale || 1, steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, W = c.wind, wsp = Math.hypot(W.x, W.z), air = 0.45, gx = Math.sin(c.t * 0.7) * air, gz = Math.cos(c.t * 0.53 + 1) * air;
+  const s = u.scale || 1, steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, W = c.wind, wsp = Math.hypot(W.x, W.z), air = 0.45, fall = u.afloat ? -9 : 0, gx = Math.sin(c.t * 0.7) * air, gz = Math.cos(c.t * 0.53 + 1) * air;
   // The body: an oval from the hips to the shoulders, and round knees and heels.
   CL.f.set(M[8], 0, M[10]).normalize(); CL.r.set(CL.f.z, 0, -CL.f.x); CL.c.setFromMatrixPosition(c.parent.matrixWorld).sub(CL.o); const sy = CL.c.y, H = u.hipsBone; H.updateWorldMatrix(true, false); const hp = CL.v.setFromMatrixPosition(H.matrixWorld).sub(CL.o), hx = hp.x, hy = hp.y, hz = hp.z;
   if (!c.legs) c.legs = ['legL', 'footL', 'legR', 'footR'].map(n => u.bones[u.base.ids.indexOf(n)]).filter(Boolean); c.legs.forEach((b, i) => { b.updateWorldMatrix(true, false); CL.legs[i].setFromMatrixPosition(b.matrixWorld).sub(CL.o); }); const nl = c.legs.length;
@@ -61,7 +61,7 @@ function stepCloth(model, c, dt) {
     for (let k = nx; k < N; k++) {
       const i = k * 3, j = (k / nx) | 0, col = k - j * nx, x = P[i], y = P[i + 1], z = P[i + 2], dx = (x - Q[i]) * kk, dy = (y - Q[i + 1]) * kk, dz = (z - Q[i + 2]) * kk, gust = Math.sin(c.t * 11 - j * 0.85 + col * 0.45) * wsp * 0.9 + Math.sin(c.t * 1.9 - j * 0.5 + col * 0.3) * 0.5, drag = 3.1;
       Q[i] = x; Q[i + 1] = y; Q[i + 2] = z;
-      P[i] = x + dx + ((W.x + gx - dx / h) * drag + CL.r.x * gust) * a2; P[i + 1] = y + dy + (-9.8 + (W.y - dy / h) * drag * 0.5 + wsp * 0.5) * a2; P[i + 2] = z + dz + ((W.z + gz - dz / h) * drag + CL.r.z * gust) * a2;
+      P[i] = x + dx + (fall * M[4] + (W.x + gx - dx / h) * drag + CL.r.x * gust) * a2; P[i + 1] = y + dy + (fall * M[5] + (W.y - dy / h) * drag * 0.5 + (u.afloat ? 0 : wsp * 0.5 - 9.8)) * a2; P[i + 2] = z + dz + (fall * M[6] + (W.z + gz - dz / h) * drag + CL.r.z * gust) * a2;
     }
     for (let k = 0; k < nx; k++) put(k);
     const L = R0.L;
@@ -73,7 +73,7 @@ function stepCloth(model, c, dt) {
       const i = k * 3; let x = P[i], y = P[i + 1], z = P[i + 2]; const t = clamp((y - hy) / Math.max(0.1, sy - hy), 0, 1), cx = mix(hx, CL.c.x, t), cz = mix(hz, CL.c.z, t);
       if (y > hy - 0.5 * s) { const lx = (x - cx) * CL.r.x + (z - cz) * CL.r.z, lz = (x - cx) * CL.f.x + (z - cz) * CL.f.z, A = (y > hy ? mix(0.235, 0.21, t) : 0.215) * s, B = (y > hy ? mix(0.205, 0.16, t) : 0.185) * s, d = Math.sqrt(lx * lx / (A * A) + lz * lz / (B * B)); if (d < 1) { const back = lz > 0 && Math.abs(lx) < A * 0.8 ? -1 : 1, g = 1 / Math.max(d, 0.08), nx2 = lx * g, nz2 = lz * g * back; x = cx + CL.r.x * nx2 + CL.f.x * nz2; z = cz + CL.r.z * nx2 + CL.f.z * nz2; } }
       else for (let l = 0; l < nl; l++) { const q2 = CL.legs[l], X = x - q2.x, Y = (y - q2.y) * 0.6, Z = z - q2.z, d = Math.sqrt(X * X + Y * Y + Z * Z), r = 0.12 * s; if (d < r) { const g = r / Math.max(d, 0.01); x = q2.x + X * g; z = q2.z + Z * g; } }
-      if (y < 0.03) y = 0.03;
+      if (y < 0.03 && !u.afloat) y = 0.03;
       const p = (k % nx) * 3, X = x - P[p], Y = y - P[p + 1], Z = z - P[p + 2], d = Math.sqrt(X * X + Y * Y + Z * Z), far = R0.down[k] * s * 1.03; if (d > far) { const g = far / d; x = P[p] + X * g; y = P[p + 1] + Y * g; z = P[p + 2] + Z * g; } // it never stretches
       P[i] = x; P[i + 1] = y; P[i + 2] = z;
     }

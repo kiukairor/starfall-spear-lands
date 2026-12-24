@@ -135,15 +135,13 @@ function waterDepthAt(x, y, z = zoneAt(x, y)) {
     if (h.kind !== 'water') continue;
     const r = dist(x, y, h.x, h.y);
     if (r >= h.r) continue;
-    const k = Math.min(1, (1 - r / h.r) / 0.65);
-    depth = Math.max(depth, h.depth * k * k * (3 - 2 * k));
+    depth = Math.max(depth, lakeDepth(h, x, y));
   }
   return depth;
 }
 
 const SWIM_DEPTH = 0.9; // deeper than this you swim: slow, and no attacks
-const DROWN_DEPTH = 1.35; // deeper than this your head is under water
-const BREATH = 6; // seconds you can stay under water
+const BREATH = 10; // bubbles of air, see js/dive.js
 
 function outpostOf(planetId) { return ZONE_BY_ID[PLANET_BY_ID[planetId].outpost]; }
 
@@ -418,7 +416,7 @@ function makePlayer() {
     atkT: -1, atkCd: 0, hitSet: new Set(), hand: 0, smashed: false, recoil: 0,
     dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
     kbx: 0, kby: 0, invuln: 0, hazardT: 0, slowT: 0, dotT: 0, dotDps: 0,
-    depth: 0, breath: BREATH, drownT: 0, splashT: 0,
+    depth: 0, breath: BREATH, dive: 0, splashT: 0,
   };
 }
 
@@ -621,7 +619,8 @@ function drinkPotion() {
 
 function dash() {
   const p = G.player;
-  if (p.dashCd > 0 || p.depth >= SWIM_DEPTH) return;
+  if (p.depth >= SWIM_DEPTH) { swimStroke(); return; }
+  if (p.dashCd > 0) return;
   // Roll where you are moving; standing still, roll forward.
   const m = moveIntent(p);
   const len = Math.hypot(m.x, m.y);
@@ -764,7 +763,7 @@ function updatePlayer(dt) {
     if (h.kind === 'lava' && p.hazardT <= 0 && dist(p.x, p.y, h.x, h.y) < h.r) { p.hazardT = 0.5; hurtPlayer(8, h.x, h.y); }
   }
   updateWater(p, zone, dt);
-  speed *= 1 - 0.55 * Math.min(1, p.depth / SWIM_DEPTH);
+  speed *= 1 - (underWater() ? 0.42 : 0.55) * Math.min(1, p.depth / SWIM_DEPTH); if (DV.ride) speed = 0;
   if (bonusActive('comet')) speed *= 1.35;
   if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
   if (focusing()) speed *= 0.55;
@@ -788,8 +787,8 @@ function updatePlayer(dt) {
   p.atkCd -= dt;
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
-  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
-  else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
+  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!matchOn() && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
+  else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
     if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; }
@@ -806,40 +805,6 @@ function updatePlayer(dt) {
   for (const id in G.gadgetCd) G.gadgetCd[id] -= dt;
   const raided = G.raid && G.raid.zone === zone;
   if (G.prog.owned[zone.id] && !raided) p.hp = Math.min(maxHp(), p.hp + PLAYER.regenInOwnedLand * dt);
-}
-
-// Wading, swimming and drowning.
-function updateWater(p, zone, dt) {
-  const was = p.depth;
-  p.depth = waterDepthAt(p.x, p.y, zone);
-  if (was < 0.15 && p.depth >= 0.15) { burst(p.x, p.y, '#bfe8ff', 14, 0.1); sfx('splash'); }
-  if (p.depth > 0.1) {
-    p.splashT -= dt;
-    const moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright');
-    if (moving && p.splashT <= 0) {
-      p.splashT = 0.22;
-      puff(p.x, p.y, '#dff4ff', 0.02);
-      R.rings.push({ x: p.x, y: p.y, r: 4, max: 34, life: 0.5, color: '#bfe8ff' });
-    }
-  }
-  if (p.depth > DROWN_DEPTH) {
-    if (p.breath === BREATH) toast('You are under water! Swim back to the shore before you run out of air.', '#8fd8ff');
-    p.breath = Math.max(0, p.breath - dt);
-    if (Math.random() < 0.2) puff(p.x + rand(-8, 8), p.y + rand(-8, 8), '#ffffff', 0.05);
-    if (p.breath <= 0) {
-      p.drownT -= dt;
-      if (p.drownT <= 0) {
-        p.drownT = 0.6;
-        p.hp -= 7;
-        floater(p.x, p.y, '-7 🫧', '#8fd8ff');
-        hurtFlash();
-        sfx('hurt', 0.5);
-        if (p.hp <= 0) playerDied();
-      }
-    }
-  } else {
-    p.breath = Math.min(BREATH, p.breath + dt * 2.5);
-  }
 }
 
 function startAttack(p, w) {
@@ -1038,7 +1003,7 @@ function updateShots(dt) {
 
 function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
-  if (captainSafe() || p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
+  if (captainSafe() || matchOn() || underWater() || p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
   if (bonusActive('comet')) return false;
   dmg = hurtAmount(dmg); // js/challenge.js
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
@@ -1210,6 +1175,7 @@ function updateEnemy(e, dt) {
   e.wanderT -= dt;
   if (e.spawnT > 0) { e.spawnT -= dt; return; }
   e.bow = Math.max(0, (e.bow || 0) - dt * 1.5);
+  if (mtNaps(e) || underWater()) { e.aware = false; e.windT = 0; return; } // everybody watches the football, and nobody follows you under water
   if (t.id === 'dragonling' && dragonCalms(e)) { e.aware = false; e.windT = 0; e.bow = Math.min(1, e.bow + dt * 3.2); e.angle = Math.atan2(DG.z * PX - e.y, DG.x * PX - e.x); return; } // family
 
   if (e.burnT > 0) {
@@ -1700,7 +1666,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

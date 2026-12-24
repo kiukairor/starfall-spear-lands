@@ -283,7 +283,7 @@ const wobble = (t, s) => Math.sin(t * 37 + s) * 0.5 + Math.sin(t * 61 + s * 2.3)
 
 function updateCamera(dt) {
   if (G.cine) { cineCamera(dt); return; }
-  if (lookMode()) { lookCamera(dt); return; }
+  if (lookMode() || underWater()) { lookCamera(dt); return; }
   const p = G.player, c = R.cam;
   const m = G.kart && c.mode !== 'top' ? KART_CAMERA : CAMERA_MODES[c.mode];
   const low = c.mode === 'action' || !!G.kart;
@@ -610,10 +610,10 @@ function syncHero() {
   const u = stepPhase(R.hero, p.x, p.y);
   const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.dt, 0.004) / 8, 0, 1);
   if (R.dt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(G.time * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.dt * 5); R.capeX = p.x; R.capeY = p.y; }
-  R.hero.position.set(p.x / PX, (p.lift || 0) - Math.min(p.depth * 1.05, 1.75), p.y / PX);
+  R.hero.position.set(p.x / PX, (p.lift || 0) - swimSink(p), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
-  const bare = R.handsFree || unarmed() && !G.grabbed; R.weapon.visible = !bare;
+  const bare = R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater(); R.weapon.visible = !bare; // nobody plays football or dives with a spear in the hand
   if (R.weapon2) R.weapon2.visible = !bare;
   if (G.aboard || R.heroHide || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
   R.hero.rotation.y = Math.PI / 2 - p.angle;
@@ -645,7 +645,7 @@ function syncRealHero(u, w, p) {
   const t = attackPhase(p, w);
   const speed = modelSpeed(R.hero, G.time);
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const bare = unarmed() && !G.grabbed && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
+  const bare = (unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
   const st = { speed, idle: eyes || bare ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (bare) { if (FR.waveT > 0.1 || R.heroShrug > 0) { st.upper = R.heroShrug > 0 ? 'Interact' : 'Punch_Jab'; st.upperT = R.heroShrug > 0 ? 1.1 - R.heroShrug : 0.7 - FR.waveT; } } // points at what it wants attacked, or looks at an empty hand
@@ -1271,7 +1271,7 @@ function renderOverlay() {
     if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
   }
 
-  if (!G.prologue) for (const b of G.boxes || []) if (b.active && Math.hypot(b.x - p.x, b.y - p.y) < 13 * PX) { const s = project(b.x / PX, 1.75, b.y / PX); if (s) overlayText(c, 'A present: touch it', s.x, s.y, '#ffe2a6', 15); }
+  if (!G.prologue && !DV.sub) for (const b of G.boxes || []) if (b.active && Math.hypot(b.x - p.x, b.y - p.y) < 13 * PX) { const s = project(b.x / PX, 1.75, b.y / PX); if (s) overlayText(c, 'A present: touch it', s.x, s.y, '#ffe2a6', 15); }
 
   for (const e of G.enemies) {
     const v = R.views.get(e);
@@ -1372,6 +1372,7 @@ function render3d(dt) {
   syncTells();
   updateFeelGfx(dt);
   updateGfx(dt);
+  diveLook(dt);
   timeCard(renderScene);
   renderOverlay();
 }

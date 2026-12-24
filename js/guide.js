@@ -78,7 +78,7 @@ function slowReason() {
   const p = G.player; if (G.kart || G.flight || G.cine || p.dashT > 0) return null;
   if (G.sneak) return ['sneak', `Sneaking: <kbd>${K('v')}</kbd> to stand up`];
   if (p.slowT > 0) return ['ice', 'Frozen legs: slow for a moment'];
-  if (p.depth >= SWIM_DEPTH) return ['swim', 'Swimming: slower than on land'];
+  if (p.depth >= SWIM_DEPTH) { const t = diveHint(); return t && ['swim', t]; } // js/dive.js
   if (p.depth > 0.25) return ['wade', 'Water slows you down'];
   if (focusing()) return ['look', 'Looking closer: let go of the right button to run'];
   return null;

@@ -35,6 +35,7 @@ function spawnBoxes() {
       const x = rand(z.x0 + 90, z.x0 + ZS - 90), y = rand(z.y0 + 90, z.y0 + ZS - 90);
       if (!walkable(x, y, 60) || blockedAt(x, y, 40) || waterDepthAt(x, y, z) > 0 || dist(x, y, z.cx, z.cy) < 150) continue;
       if (z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + 30)) continue;
+      if (G.planet.id === 'pyra' && Math.abs(x / PX - MATCH.x) < MATCH.L + 1.5 && Math.abs(y / PX - MATCH.z) < MATCH.W + 1.5) continue; // not in the middle of the football pitch
       G.boxes.push({ x, y, zone: z.id, active: true, respawnT: 0, seed: Math.random() * 10 });
       made++;
     }

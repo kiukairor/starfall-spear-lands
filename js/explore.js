@@ -131,7 +131,7 @@ function lookCamera(dt) {
   const yaw = c.yaw, tilt = LOOK.tilt + LOOK.kickUp, fx = Math.cos(yaw), fz = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt);
   LOOK.kickUp *= Math.pow(0.0005, rd);
   LOOK.crouch += ((G.sneak ? 1 : 0) - LOOK.crouch) * Math.min(1, rd * 9);
-  const x = p.x / PX, z = p.y / PX, base = hillAt(x, z) + (p.lift || 0) - Math.min(p.depth * 0.95, 1.35), rolled = clamp(1 - (G.time - (p.dashAt ?? -9)) / 0.42, 0, 1), dip = Math.sin(rolled * Math.PI);
+  const x = p.x / PX, z = p.y / PX, base = hillAt(x, z) + (p.lift || 0) - swimSink(p) * (p.dive > 0 ? 1 : 0.92), rolled = clamp(1 - (G.time - (p.dashAt ?? -9)) / 0.42, 0, 1), dip = Math.sin(rolled * Math.PI);
   const sc = (R.hero && R.hero.userData.scale) || 1, eye = (1.62 - 0.42 * LOOK.crouch) * (0.6 + 0.4 * sc);
   let px, py, pz;
   if (first) {
@@ -145,7 +145,8 @@ function lookCamera(dt) {
     for (const e of G.enemies) if (!e.dead && (e.type.boss || e.warlord)) big = Math.max(big, 1 - dist(e.x, e.y, p.x, p.y) / 900);
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
     const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
-    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0), ay = base + eye + 0.16 - dip * 0.35;
+    LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
+    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75;
     const probe = h => {
       let free = want;
       for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }
@@ -168,6 +169,7 @@ function lookCamera(dt) {
     LOOK.rise += (Math.max(0, up) - LOOK.rise) * Math.min(1, rd * 9);
     px = ax - fx * cp * LOOK.len; py = ay - sp * LOOK.len + LOOK.rise; pz = az - fz * cp * LOOK.len;
   }
+  if (p.depth > SWIM_DEPTH) { cam.position.set(px, py, pz); dvCamera(cam); py = cam.position.y; }
   if (!c.ready) { c.pos.set(px, py, pz); c.ready = true; LOOK.sy = py; }
   LOOK.sy += (py - LOOK.sy) * Math.min(1, rd * 22);
   cam.position.set(px, first || Math.abs(py - LOOK.sy) > 0.5 ? (LOOK.sy = py) : LOOK.sy, pz);
@@ -197,7 +199,7 @@ function dressFirstPerson() {
   if (!first || !R.hero) { hideViewModel(); return; }
   if (R.aria) R.aria.visible = false;
   R.hero.visible = false;
-  updateViewModel(G.player, currentWeapon());
+  if (underWater() || matchOn()) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming and for football
 }
 
 // ---------- Quiet and noise ----------
@@ -499,7 +501,7 @@ function makePlaceModel(q) {
     const lid = pivot(0, 0.44, -0.27, g); const l = mesh(geo('chest-lid', () => { const c = new THREE.CylinderGeometry(0.28, 0.28, 0.95, 12, 1, false, 0, Math.PI); c.rotateZ(Math.PI / 2); return c; }), wood, 0, 0, 0.27, lid); l.rotation.x = -Math.PI / 2 * 0; l.scale.y = 1;
     for (const x of [-0.38, 0.38]) { mesh(box(0.07, 0.44, 0.58), iron, x, 0.23, 0, g); const b = mesh(geo('chest-band', () => { const c = new THREE.CylinderGeometry(0.295, 0.295, 0.07, 12, 1, false, 0, Math.PI); c.rotateZ(Math.PI / 2); return c; }), iron, x, 0, 0.27, lid); void b; }
     mesh(box(0.13, 0.16, 0.05), metalMat('#d8a850', 0.3), 0, 0.42, 0.29, g);
-    g.userData.lid = lid; g.userData.gold = glow('#ffcf7a', 1.3, 0, 0.55, 0, g, 0.7);
+    packTown(lid); g.userData.lid = lid; g.userData.gold = glow('#ffcf7a', 1.3, 0, 0.55, 0, g, 0.7);
     g.rotation.y = q.x * 0.013 % TAU;
     decor('barrel', -1.15, 0.2, 0.9, 1); decor('crate', 1.15, -0.35, 0.95, 0.5);
   } else if (q.kind === 'log') {
@@ -610,6 +612,7 @@ function drawMinimap() {
     for (const q of z.places) if (G.prog.found[q.id]) { m.save(); m.translate(X(q.x), Y(q.y)); m.rotate(Math.PI / 4); m.fillStyle = q.kind === 'cache' && !G.prog.opened[q.id] ? '#ffd98a' : '#fff3dc'; m.fillRect(-2.6 * k, -2.6 * k, 5.2 * k, 5.2 * k); m.restore(); if (MAPV.big) { m.font = "500 14px 'Barlow Condensed', sans-serif"; m.fillText(q.name, X(q.x), Y(q.y) - 9); } }
     if (MAPV.big) { m.font = "600 19px 'Barlow Condensed', sans-serif"; m.fillStyle = 'rgba(255,255,255,0.9)'; const n = zoneFound(z); if (z.outpost || seenAt(z.cx, z.cy) || n) m.fillText(z.outpost ? z.name : `${z.name} · ${n}/${z.places.length}`, X((z.col + 0.5) * ZS), Y((z.row + (z.row ? 0.97 : 0.05)) * ZS)); }
   }
+  lakeMark(m, X, Y, k);
   const sp = shipPos(); m.fillStyle = '#fff'; { const x = X(sp.x), y = Y(sp.y); m.beginPath(); m.moveTo(x, y - 6 * k); m.lineTo(x + 4.5 * k, y + 5 * k); m.lineTo(x, y + 2.5 * k); m.lineTo(x - 4.5 * k, y + 5 * k); m.fill(); }
   for (const n of npcsHere()) { const q = npcPos(n); dot(q.x, q.y, 2.4 * k, npcMarker(n.id) === '!' ? '#ffd54a' : '#ffffff'); }
   for (const e of G.enemies) if (e.storyBoss || e.warlord || e.carryWeapon || (e.pack && e.aware && !e.dead)) dot(e.x, e.y, (e.storyBoss ? 4.5 : 2.8) * k, e.carryWeapon ? '#c08aff' : '#ff5a42');
