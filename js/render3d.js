@@ -946,7 +946,7 @@ function syncOutposts() {
       if (s) { R.world.remove(s.group); freeMade(s.group); }
       const group = makeTerminal(owned, z.outpost ? '#5ff0ff' : '#ffd54a');
       group.position.set(z.cx / PX, 0, z.cy / PX);
-      if (!onRoad()) R.world.add(group); // on Kesh the shop is a wagon
+      if (!onRoad() && !LAND.layout.city) R.world.add(group); // on Kesh the shop is a wagon, on Earth nothing stands there yet
       R.terminals[z.id] = { group, key };
     }
     R.terminals[z.id].group.userData.holo.rotation.y = G.time * 1.2;
