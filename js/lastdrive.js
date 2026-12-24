@@ -8,7 +8,7 @@ const ldWay = (x, z) => { const R0 = earthPlaces().root, W = [[x, z], ...LD_WAY.
 const LD_MEN = [ // whose job, line, where they stand, how near one has to come
   ['e_plates', 'E193', 'kiln', 95], ['e_bus', 'E192', 'busstop', 52], ['e_lines', 'E191', 'stationdoor', 48], ['e_jump', null, 'cabin', 0]];
 function finaleDrive(done) {
-  BW.key = ''; LD.on = true; LD.rest = false; LD.done = done; LD.t = 0; LD.i = 0; LD.said = {}; LD.best = 1e9; LD.idle = LD.late = 0; LD.P = null; LD.helped = 0; if (Voice.who === 'radio') Voice.stop(); LD.tear = 3; WHEELS.jobDrive = true; dropWardens(); LD.max = TR.max; TR.max = 4; if (!roadRide()) carForYou(30, 0);
+  BW.key = ''; LD.on = true; LD.rest = false; LD.done = done; LD.t = 0; LD.i = 0; LD.said = {}; LD.best = 1e9; LD.idle = LD.late = 0; LD.P = null; LD.helped = LD.put = 0; if (Voice.who === 'radio') Voice.stop(); LD.tear = 3; WHEELS.jobDrive = true; dropWardens(); LD.max = TR.max; TR.max = 4; if (!roadRide()) carForYou(30, 0);
 }
 // There is always something to drive on: if nothing whole stands near you, a car stands in the road, facing the way you have to go. `away` metres off and never where you are looking.
 // The nearest whole car one can really WALK to: as the crow flies the next one is often behind a house or beyond a crack.
@@ -46,7 +46,7 @@ function lateHelp(k, dt, d, x, z) {
   const g = k && k.kind !== 'boat' ? JW.guide : null, q = g && g.P[Math.min(g.i, g.P.length - 1)], left = g ? (g.P.length - 1 - g.i) * 2 + Math.hypot(q[0] - x, q[1] - z) : 1e9;
   if (left < LD.best - 10) { LD.best = left; LD.idle = 0; if (Math.hypot(q[0] - x, q[1] - z) < 9) { LD.P = g.P; LD.at = g.i; } } else LD.idle += dt;
   if (LD.t < LATE[0] || (LD.late -= dt) > 0 || JW.cut || G.cine || G.dialogue || WHEELS.falling || d < 24) return; LD.late = LATE[1]; LD.helped++; if (LD.idle < 20) { earthHelp(); return; }
-  cutBlack(() => { if (!LD.on || LD.rest) return; const P = LD.P || ldWay(G.player.x / PX, G.player.y / PX).P, i = LD.P ? LD.at : 0, now = roadRide(); if (now) setBack(now, P, i); else { const a = P[Math.min(i, P.length - 2)], b = P[Math.min(i + 3, P.length - 1)]; startRide('city', { x: a[0], z: a[1], h: Math.atan2(b[1] - a[1], b[0] - a[0]) }); if (roadRide()) setBack(roadRide(), P, i); } BW.key = ''; JW.guide = null; LD.best = 1e9; LD.idle = 0; earthHelp(); }, 0.5);
+  cutBlack(() => { if (!LD.on || LD.rest) return; LD.put++; const P = LD.P || ldWay(G.player.x / PX, G.player.y / PX).P, i = LD.P ? LD.at : 0, now = roadRide(); if (now) setBack(now, P, i); else { const a = P[Math.min(i, P.length - 2)], b = P[Math.min(i + 3, P.length - 1)]; startRide('city', { x: a[0], z: a[1], h: Math.atan2(b[1] - a[1], b[0] - a[0]) }); if (roadRide()) setBack(roadRide(), P, i); } BW.key = ''; JW.guide = null; LD.best = 1e9; LD.idle = 0; earthHelp(); }, 0.5);
 }
 // The lights they hold up: the kiln's eight mouths, Pym's two red lamps, the boats of the Lagoon. (Pictures: small glows, far away.)
 function viewLastDrive() {
