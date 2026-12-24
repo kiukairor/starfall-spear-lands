@@ -443,7 +443,7 @@ const KB = { x: 27.5, z: 101.5, r: 0.24, b: null, world: null, swing: false, far
 const kickAbout = () => G.planet.id === 'haven' && !G.prologue && storyOver();
 function stepKickAbout(dt) {
   if (!kickAbout() || !R.world) return; const p = G.player, px = p.x / PX, pz = p.y / PX; if (KB.world !== R.world) { KB.world = R.world; KB.b = { x: KB.x, z: KB.z, y: KB.r, vx: 0, vy: 0, vz: 0 }; KB.far = 0; KB.mesh = null; }
-  const b = KB.b, dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz) || 0.01; if (d > 60) { KB.far += dt; if (KB.far > 4) KB.world = null; return; } // somebody tidies up when you are gone
+  const b = KB.b, dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz) || 0.01; if (d > 60 || d > 22 && Math.hypot(b.x - KB.x, b.z - KB.z) > 14) { KB.far += dt; if (KB.far > 4) KB.world = null; return; } // somebody tidies up when you are gone
   KB.far = 0; const hit = (a, v, up) => { b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = up; b.y = Math.max(b.y, KB.r + 0.02); mtBonk(Math.min(1, v * 0.07), clamp(dx * 0.1, -0.7, 0.7)); };
   if (p.atkT >= 0 && !KB.swing) { KB.swing = true; if (d < 2.1 && b.y < 2 && Math.abs(angleDiff(p.angle, Math.atan2(dz, dx))) < 1.2) { hit(p.angle, 8.5, 4.2); burst(b.x * PX, b.z * PX, '#e8dcc0', 8, 0.3); } } else if (p.atkT < 0) KB.swing = false;
   const wide = G.kart ? 1.15 : 0.55, sp = Math.hypot(p.vx || 0, p.vy || 0) / PX; if (d < wide && b.y < 1.4) { const v = G.kart ? Math.max(9, sp) : 5.6; hit(Math.atan2(dz, dx), v, G.kart ? 5 : 1.4); b.x = px + dx / d * wide; b.z = pz + dz / d * wide; }
