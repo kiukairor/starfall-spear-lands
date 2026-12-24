@@ -110,6 +110,7 @@ function lookMove(p, busy, dt) {
 // looks over the head. Posts and trunks are too thin to matter: it only avoids stopping inside one.
 function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
   if (terrainY(x, z) + 0.22 >= y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75)) return 2;
+  if (G.player.deck === 2 && SMOKE.on && x < SMOKE.x - 8.1 && x > SMOKE.x - 10.9) { const dz = Math.abs(z - SMOKE.z), up = y - hillAt(G.player.x / PX, G.player.y / PX); if (dz < 3.1 && up < 2.1 || Math.abs(dz - 2.1) < 0.62 && up < 6) return 2; } // the boiler and the chimneys of Old Smoke
   const px = x * PX, py = z * PX, cx = Math.floor(px / COLLIDE_CELL), cy = Math.floor(py / COLLIDE_CELL);
   let hit = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {

@@ -321,7 +321,6 @@ function updateCamera(dt) {
   if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
   let flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist;
   look.y += hillAt(p.x / PX, p.y / PX);
-  if (p.deck === 2 && SMOKE.on) { const room = look.x - (SMOKE.x - 7.9), k = clamp((flat * Math.cos(c.yaw) - room) / 1.5, 0, 1); flat = mix(flat, 2.6, k); height = mix(height, 2.7, k); } // Old Smoke: over the boiler, never into it
   if (low) {
     // Slide in front of rock and trunks instead of going through them.
     for (let s = 0.6; s <= flat; s += 0.35) {
