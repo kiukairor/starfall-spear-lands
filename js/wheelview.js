@@ -7,7 +7,16 @@ const wvM = new THREE.Matrix4(), wvR = new THREE.Matrix4(), wvE = new THREE.Eule
 function poseOf(m, x, y, z, h, slope = 0, bank = 0, pitch = 0, roll = 0) { wvE.set(-Math.atan(slope) - pitch, Math.PI / 2 - h, roll - Math.atan(bank)); return m.compose(wvV.set(x, y, z), wvQ.setFromEuler(wvE), wvS.set(1, 1, 1)); }
 function many(g, mat0, n, parent) { const m = new THREE.InstancedMesh(g, mat0, n); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, wvC.set('#ffffff')); parent.add(m); return m; }
 
+// A kind of which nothing stands in the picture costs nothing. Asked by the scene itself just before it is drawn, when the camera is where it will be.
+const wvF = new THREE.Frustum(), wvB = new THREE.Sphere(new THREE.Vector3(), 5);
+function wheelsInPicture(cam) {
+  wvF.setFromProjectionMatrix(wvM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = m => { const a = m.instanceMatrix.array; for (let i = 0; i < m.count; i++) { const x = a[i * 16 + 12], z = a[i * 16 + 14]; wvB.center.set(x, a[i * 16 + 13] + hillAt(x, z) + 1, z); if (wvF.intersectsSphere(wvB)) return true; } return false; };
+  for (const n in WV.kinds) { const m = WV.kinds[n]; wvB.radius = n.startsWith('trolley') ? 9 : 5; m.visible = m.count > 0 && seen(m); } wvB.radius = 2; WV.wheels.visible = WV.wheels.count > 0 && seen(WV.wheels);
+}
+function askPicture() { const S = R.scene; if (S.userData.wheels) return; S.userData.wheels = true; const was = S.onBeforeRender; S.onBeforeRender = function (r, s, cam, t) { was.call(this, r, s, cam, t); if (cam === R.camera && WV.scene === R.world && WV.kinds) wheelsInPicture(cam); }; }
+
 function buildWheelView() {
+  askPicture();
   WV.scene = R.world; WV.kinds = {}; WV.at = [1e9, 0]; WHEELS.dirty = true; const g = (WV.root = new THREE.Group()); R.world.add(g);
   WV.wheels = many(wheelRound(), wheelPaint(true, true), 200, g); WV.wheels.instanceColor = null; if (typeof askCars === 'function') askCars();
   // light on wet stone in front of the lamps, and the dark under a car

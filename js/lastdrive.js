@@ -14,7 +14,7 @@ const lastOff = () => { if (!LD.on) return; LD.on = false; LD.done = null; WHEEL
 function lastEnd() { if (!LD.on) return; LD.on = false; WHEELS.jobDrive = false; TR.max = LD.max || 12; JW.guide = null; const d = LD.done; LD.done = null; if (d) d(); }
 function stepLastDrive(dt) {
   if (!LD.on) return; LD.t += dt; const k = roadRide(), P = earthPlaces(), x = G.player.x / PX, z = G.player.y / PX, R0 = P.root, d = Math.hypot(R0.x - x, R0.z - z), E = earthProg(); while (LD.i < LD_WAY.length && (Math.hypot(LD_WAY[LD.i][0] - x, LD_WAY[LD.i][1] - z) < 34 || d < 120)) LD.i++; LD.d = JW.guide ? (JW.guide.P.length - JW.guide.i) * 2 : LD.i ? d : 560;
-  if (k) { if (!JW.guide) JW.guide = ldWay(x, z); JW.guide = stepCoDriver(JW.guide, k, dt, () => ldWay(x, z)); }
+  if (k && k.kind !== 'boat') { if (!JW.guide) JW.guide = ldWay(x, z); JW.guide = stepCoDriver(JW.guide, k, dt, () => ldWay(x, z)); }
   if ((LD.tear -= dt) < 0) { const near = clamp(1 - d / 600, 0.2, 1); LD.tear = 3.2 + Math.random() * 4 - 2 * near; if (canPlay()) { voice('sine', 40, 25, 2.6, 0.4 * near, 0, 0, 0.4); hiss(1.2, 0.3 * near, 'lowpass', 300, 70, 0.1, 0, 0.9); hiss(0.3, 0.2 * near, 'bandpass', 900, 300, 0.2, 0, 1.2); } shakeCamera(1 + 3 * near); if (k) { k.heaveV += rand(-0.5, 0.5) * near; k.rollV += rand(-0.4, 0.4) * near; } }
   if (!LD.said.E190 && Math.hypot(LD_WAY[1][0] - x, LD_WAY[1][1] - z) < 46) { TR.off = Math.max(TR.off, 30); if (!remarksBusy()) { LD.said.E190 = 1; roadLine('E190'); } }
   for (const [id, line, at, r] of LD_MEN) { if (!line || !r || LD.said[line] || !E.done[id]) continue; const q = typeof at === 'string' ? [P[at].x, P[at].z] : at; if (Math.hypot(q[0] - x, q[1] - z) < r && !remarksBusy()) { LD.said[line] = 1; roadLine(line); } }
