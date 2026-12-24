@@ -50,12 +50,35 @@ function makeSailBuggy(own = true) {
 
 // Painted tin: bright, a little shiny, and not a mirror of a dark room.
 const TINS = {}, toyTin = (c, rough = 0.32) => TINS[c + rough] || (TINS[c + rough] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.12, emissive: c, emissiveIntensity: 0.07 }));
+// Many small plain pieces become one: everything that never moves against its neighbours is merged into a single mesh with its colours
+// painted on the corners. What moves by itself (whatever the model names in userData) stays a thing of its own. A toy of forty pieces
+// is then drawn in about ten, and so is its shadow. Call it before anything else hangs on the model.
+const MELT = {}, meltMat = r => MELT[r] || (MELT[r] = (() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: 0.1 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor * 0.06;'); }; m.customProgramCacheKey = () => 'melt'; return m; })());
+const tiny = q => { const g = q.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * q.matrixWorld.getMaxScaleOnAxis() < 0.36; }; // nobody sees the grain of a wheel this small
+function meltToy(g) {
+  const own = new Set([g]), find = (v, d) => { if (!v || d > 2) return; if (v.isObject3D) own.add(v); else if (Array.isArray(v)) v.forEach(q => find(q, d + 1)); }; g.traverse(o => { for (const k in o.userData) find(o.userData[k], 0); }); g.updateMatrixWorld(true);
+  for (const n of own) {
+    if (n.isMesh) continue; const by = new Map(), inv = n.matrixWorld.clone().invert(), gone = [], walk = o => { for (const q of o.children) { if (own.has(q)) continue; if (q.isMesh && q.visible && !q.isSkinnedMesh && !q.isInstancedMesh) {
+      const m = q.material; if (!Array.isArray(m) && !q.children.length) { const plain = m.isMeshStandardMaterial && !m.map && !m.emissiveMap && !m.normalMap && !m.transparent && !m.vertexColors && m.side === THREE.FrontSide && (!Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || tiny(q)) && (m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) < 0.1), k = plain ? meltMat(m.roughness < 0.62 ? 0.38 : 0.86) : m; if (!by.has(k)) by.set(k, []); by.get(k).push([q, plain]); } } walk(q); } }; walk(n);
+    for (const [m, list] of by) {
+      if (list.length < 2 && !list[0][1]) continue; const G = list.map(([q, plain]) => { const e = (q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, q.matrixWorld)), c = e.attributes.position.count; for (const k of Object.keys(e.attributes)) if (!['position', 'normal'].includes(k) && !(k === 'uv' && !plain) && !(k === 'color' && m.vertexColors && !plain)) e.deleteAttribute(k); e.userData = {}; e.clearGroups(); if (plain) { const a = new Float32Array(c * 3), f = q.material.color; for (let i = 0; i < c; i++) { a[i * 3] = f.r; a[i * 3 + 1] = f.g; a[i * 3 + 2] = f.b; } e.setAttribute('color', new THREE.BufferAttribute(a, 3)); } else if (!e.attributes.uv) e.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c * 2), 2)); return e; });
+      const one = THREE.BufferGeometryUtils.mergeBufferGeometries(G); if (!one) continue; const o = new THREE.Mesh(one, m); o.castShadow = o.receiveShadow = true; for (const [q] of list) gone.push(q); n.add(o);
+    }
+    for (const q of gone) { let p = q.parent; p.remove(q); while (p && p !== n && !own.has(p) && !p.children.length) { const u = p.parent; u.remove(p); p = u; } }
+  }
+  return g;
+}
 // A butterfly key, as every toy has one in its back. Turns about z; from behind it is the largest thing on a kart.
 function toyKey(size = 1, color = '#d8b048') {
   const p = new THREE.Group(), m = toyTin(color, 0.3); for (const s of [-1, 1]) mesh(geo('toy-key', () => new THREE.TorusGeometry(0.17, 0.05, 9, 22)), m, s * 0.2, 0, 0, p).scale.set(1.12, 0.92, 1); mesh(cyl(0.055, 0.055, 0.16, 12), m, 0, 0, 0.04, p).rotation.x = Math.PI / 2;
   const q = new THREE.Group(), s = packParts(p); s.position.z = -0.24; q.add(s); mesh(cyl(0.038, 0.038, 0.34, 10), toyTin('#8a8478', 0.35), 0, 0, -0.08, q).rotation.x = Math.PI / 2; q.scale.setScalar(size); return q;
 }
 // A tin kart from a toy box: round, bright, a little scratched, wooden wheels, and a key behind the seat.
+const STICKERS = {};
+function faceSticker(id) {
+  if (STICKERS[id]) return STICKERS[id]; const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c), im = new Image(); c.width = c.height = 128; t.encoding = THREE.sRGBEncoding; const p = c.getContext('2d'); p.fillStyle = '#fdf6e4'; p.fillRect(0, 0, 128, 128); im.onload = () => { p.drawImage(im, 14, 14, 100, 100); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 48 48">${TOY_FACES[id]}</svg>`);
+  return STICKERS[id] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 });
+}
 function makeToyKart(color, opts = {}) {
   const g = new THREE.Group(), b = new THREE.Group(), tin = toyTin(color, 0.32), cream = mat('#f4e6c8', { rough: 0.5 }), dark = toyTin('#3a332e', 0.6), wood = scanMaterial('#d8a868', 'planks', 0.5, { roughness: 0.75 }), gold = toyTin('#d8b048', 0.3);
   const body = geo('toy-body', () => { const q = new THREE.SphereGeometry(1, 26, 16), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const sq = v => Math.sign(v) * Math.pow(Math.abs(v), 0.72); x = sq(x) * 0.52; z = sq(z) * 1.18; y = y < 0 ? sq(y) * 0.14 : sq(y) * 0.27 * (z > 0.35 ? 1 : 0.9); if (y > 0.02 && z < 0.42 && z > -0.62 && Math.abs(x) < 0.4) y = 0.02; a.setXYZ(i, x, y, z); } q.computeVertexNormals(); return q; });
@@ -65,6 +88,8 @@ function makeToyKart(color, opts = {}) {
   mesh(cyl(0.028, 0.028, 1.25, 8), dark, 0, 0.27, 0.72, b).rotation.z = Math.PI / 2; mesh(cyl(0.028, 0.028, 1.3, 8), dark, 0, 0.29, -0.68, b).rotation.z = Math.PI / 2; g.add(packParts(b));
   const wheels = []; for (const [x, z, r] of [[-0.62, 0.72, 0.25], [0.62, 0.72, 0.25], [-0.65, -0.68, 0.29], [0.65, -0.68, 0.29]]) { const w = pivot(x, r, z, g), q = new THREE.Group(); mesh(cyl(r, r, 0.19, 22), wood, 0, 0, 0, q).rotation.z = Math.PI / 2; mesh(cyl(r * 0.62, r * 0.62, 0.21, 18), tin, 0, 0, 0, q).rotation.z = Math.PI / 2; mesh(cyl(r * 0.2, r * 0.2, 0.25, 10), gold, 0, 0, 0, q).rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; for (const s of [-1, 1]) mesh(sphere(r * 0.13, 8, 6), cream, s * 0.1, Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42, q); } w.add(packParts(q)); wheels.push(w); }
   const col = kartWheel('#d8b048'); g.add(col); const key = toyKey(opts.key || 1, opts.gold ? '#ffcf4a' : '#d8b048'); key.position.set(0, 0.82, -0.66); g.add(key);
+  // A sticker for every toy you have beaten in a duel, on the tail, where the camera sees them.
+  if (opts.stickers && opts.stickers.length) { const hull = new THREE.Mesh(body, tin), ray = new THREE.Raycaster(), Z = new THREE.Vector3(0, 0, 1); hull.position.set(0, 0.42, 0.02); hull.updateMatrixWorld(); opts.stickers.slice(0, 5).forEach((id, i) => { const [x, z] = [[-0.3, -0.76], [0.3, -0.76], [0, -0.98], [-0.27, -1.0], [0.27, -1.0]][i]; ray.set(new THREE.Vector3(x, 3, z), new THREE.Vector3(0, -1, 0)); const h = ray.intersectObject(hull)[0]; if (!h) return; const m = new THREE.Mesh(geo('toy-sticker', () => new THREE.CircleGeometry(0.125, 22)), faceSticker(id)); m.position.copy(h.point).addScaledVector(h.face.normal, 0.012); m.quaternion.setFromUnitVectors(Z, h.face.normal); g.add(m); }); }
   g.userData = { wheels, front: wheels.slice(0, 2), steer: col.userData.turn, seat: { y: 0.04, z: -0.05 }, key, move(k, dt) { key.rotation.z -= dt * (1.5 + Math.abs(k.speed || 0) / 60); } };
   return g;
 }

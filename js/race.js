@@ -9,7 +9,7 @@ const RACE = { step: 2, g: 22, every: 40, low: 19 };
 const RACE_RIDES = { // m/s and radians, as in VEHICLES (js/drive.js)
   kart: { u: 1, top: 40, boost: 57, back: 0, brake: 30, slow: 3, turn: 1.9, turnB: 1.5, grip: 8, slip: 0.44, coast: 0.7, stones: 0 },
   sail: { u: 1, top: 40, boost: 57, back: 0, brake: 24, slow: 3, turn: 1.9, turnB: 1.5, grip: 6, slip: 0.5, coast: 0.75, stones: 0 },
-  toy: { u: 1, top: 40, boost: 57, back: 0, brake: 30, slow: 3, turn: 1.9, turnB: 1.5, grip: 9, slip: 0.46, coast: 0.7, stones: 0 },
+  toy: { u: 1, top: 40, boost: 57, back: 0, brake: 30, slow: 3, turn: 1.9, turnB: 1.5, grip: 9, slip: 0.46, coast: 0.7, stones: 0, pay: 1.35 },
 };
 
 // ---------- The road itself ----------
@@ -62,16 +62,17 @@ function startRace(id, opts = {}, onDone = () => {}) {
   if (T.shade !== false) { const S = F.sun.shadow, c = S.camera; F.sun.castShadow = true; S.mapSize.set(1024, 1024); c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 160; S.bias = -0.0006; S.normalBias = 0.05; }
   F.sunAt = new THREE.Vector3(-420, 260, 90).normalize(); T.dress(F, K);
   // You. The model hangs in a group that is put on the road; what the vehicle does by itself stays inside it.
-  const rig = (m) => { const g = new THREE.Group(); g.add(m); g.userData.k = m; s.add(g); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; };
-  F.kart = rig(T.ride === 'sail' ? makeSailBuggy() : T.ride === 'toy' ? makeToyKart(carPaint(true), { gold: rattleCup() }) : makeCar(true)); const M = F.kart.userData.k.userData, seat = M.seat || KART_SEAT;
+  const rig = (m) => { const g = new THREE.Group(); g.add(m); g.userData.k = m; s.add(g); m.traverse(o => { if (o.isMesh) o.castShadow = !o.material.isMeshBasicMaterial; }); return g; };
+  F.kart = rig(T.ride === 'sail' ? makeSailBuggy() : T.ride === 'toy' ? meltToy(makeToyKart(carPaint(true), { gold: rattleCup(), stickers: Object.keys((G.prog.rattle || {}).duels || {}) })) : makeCar(true)); const M = F.kart.userData.k.userData, seat = M.seat || KART_SEAT;
   F.hero = makeHeroModel(G.prog.avatar); F.kart.add(F.hero); F.hero.position.set(0, seat.y, seat.z); F.jets = T.ride === 'kart' ? [-1, 1].map(e => jet(F.kart, e * 0.28, 0.5, -1.12, 0.15, '#ff9a4a')) : []; if (M.flames) for (const q of M.flames) q.visible = false;
-  F.foes = rivals.map((q, i) => { const m = rig(q.make()), d = m.userData.k.userData; if (M.flames && d.flames) for (const w of d.flames) w.visible = false; return { ...q, m, d, base: q.base * (T.duel ? 1 : [0.93, 1, 1.05][Object.values(CHALLENGE).indexOf(challenge())] || 1), s: 9 + (i >> 1) * 4.4, x: [3, -3, 0, 6, -6][i % 5], lane: [3, -3, 0, 5, -5][i % 5], v: 0, y: 0, vy: 0, spin: 0, ph: i * 2, fallT: 0, key: 0, lead: 0, down: 0, home: 0, roll: 0 }; });
+  F.foes = rivals.map((q, i) => { const m = rig(q.make()), d = m.userData.k.userData; if (M.flames && d.flames) for (const w of d.flames) w.visible = false; return { ...q, m, d, base: q.base * (T.duel ? 1 : (T.keys ? [0.99, 1.02, 1.06] : [0.93, 1, 1.05])[Object.values(CHALLENGE).indexOf(challenge())] || 1), s: 9 + (i >> 1) * 4.4, x: [3, -3, 0, 6, -6][i % 5], lane: [3, -3, 0, 5, -5][i % 5], v: 0, y: 0, vy: 0, spin: 0, ph: i * 2, fallT: 0, key: 0, lead: 0, down: 0, home: 0, roll: 0 }; });
   F.s = rivals.length ? 5 + (rivals.length >> 1) * 1.6 : 4; F.x = rivals.length === 1 ? -3 : 0; F.start = F.s; F.place = 1 + F.foes.filter(r => r.s > F.s).length;
   layTicks(F); F.crates = K.crates; if (T.items) startToys(F); rideFriends(F); if (T.free) F.free = T.free; if (T.begin) T.begin(F); if (T.tail) marshal(F);
   // Air that rushes past.
   const A = Object.assign({ n: 260, near: 9, far: 50, color: '#ffe6d8', op: 0.35, up: 3 }, T.air), sp = new Float32Array(A.n * 6), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); F.air = A; F.specks = Array.from({ length: A.n }, () => [Math.random() * TAU, A.near + Math.random() * (A.far - A.near), Math.random() * 180]); F.lines = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: A.color, transparent: true, opacity: A.op, blending: THREE.AdditiveBlending, depthWrite: false })); F.lines.frustumCulled = false; s.add(F.lines); F.dust = makeDust(s, 220, false);
   F.ring = new THREE.Mesh(geo('prism-ring', () => new THREE.TorusGeometry(2.2, 0.07, 8, 48)), neon('#7fe8ff')); F.ring.visible = false; s.add(F.ring); F.ringGlow = glow('#7fe8ff', 7, 0, 0, 0, F.ring, 0.5);
   $('flight-hud').classList.remove('last', 'scene', 'quiet'); $('flight-hud').classList.add('road'); $('flight-choice').classList.add('hidden'); $('flight-radio').classList.remove('on'); showScreen('flight-hud'); raceHud(true);
+  if (window.VOICE_INDEX) { const p = T.ride === 'toy' ? 'rattle' : 'kesh'; if (VOICE_INDEX.packs.includes(p)) Voice.pack(p); }
   G.hush = true; stopMusic(); const L = opts.lines || (T.lines && T.lines(F)) || []; if (L.length) radio(F, L);
   F.hold = opts.hold || (T.hold ? T.hold(L) : 4.4); F.hold0 = F.hold; stepRace(F, 0.001); requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.2))); return F;
 }
@@ -85,10 +86,12 @@ function layTicks(F) {
 }
 function endRace(skipped, why) {
   const F = G.flight, T = F && F.T; if (!F || F.done) return; F.done = true; G.hush = false; humStopAll('drive-'); humStopAll('race-'); $('flight-hud').classList.remove('road'); hideScreen('flight-hud'); raceHud(false); cloudWhite(1); setTimeout(() => cloudWhite(0, 1.4), 120); G.flight = null; HILL.set(F.hills); G.musicBox = false; for (const q of [F.zap, F.draco]) if (q) q.removeFromParent(); // back to the world with them
-  const keep = new Set([...Object.values(GEO_CACHE), ...Object.values(SCULPTS).map(q => q.geometry)]); for (const d of Object.values(DECOR_DEFS)) for (const q of d.parts) keep.add(q.geometry); for (const l of Object.values(TREE_LIB)) for (const q of Object.values(l)) keep.add(q);
-  F.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) return; if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } if (o.geometry && !o.isSprite && !keep.has(o.geometry) && !o.geometry.userData.keep && !o.geometry.userData.shared) { let p = o, hero = false; while (p) { if (p === F.hero || p.userData.folk) hero = true; p = p.parent; } if (!hero) o.geometry.dispose(); } });
-  if (F.maps) for (const q of F.maps) q.dispose(); if (F.end) F.end(); if (F.endLight) F.endLight(); F.scene.clear(); showScreen('hud'); G.landT = 0; R.cam.ready = false; input.keys.clear(); AIM.fire = false; GFX.shadowDue = true;
+  const keep = new Set([...Object.values(GEO_CACHE).flatMap(q => (Array.isArray(q) ? q.map(o => o.geometry) : [q])), ...Object.values(SCULPTS).map(q => q.geometry)]); for (const d of Object.values(DECOR_DEFS)) for (const q of d.parts) keep.add(q.geometry); for (const l of Object.values(TREE_LIB)) for (const q of Object.values(l)) keep.add(q); for (const g of Object.values(SC_LIGHT)) keep.add(g); for (const s of Object.values(SCENERY.parts || {})) for (const p of s.parts) keep.add(p.geometry);
+  const own = o => { if (o.isSkinnedMesh) { if (o.skeleton) o.skeleton.dispose(); } else if (o.geometry && !o.isSprite && !keep.has(o.geometry) && !o.geometry.userData.keep && !o.geometry.userData.shared) o.geometry.dispose(); }; if (F.end) F.end(); F.hero.removeFromParent(); F.hero.traverse(own); // you were built for this one race
+  F.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } const m = o.material; if (m && m.userData && m.userData.once) { if (m.map) m.map.dispose(); m.dispose(); } let p = o; while (p && !p.userData.folk) p = p.parent; if (!p) own(o); });
+  if (F.maps) for (const q of F.maps) q.dispose(); if (F.endLight) F.endLight(); F.scene.clear(); showScreen('hud'); G.landT = 0; R.cam.ready = false; input.keys.clear(); AIM.fire = false; GFX.shadowDue = true;
   const place = skipped ? Math.max(2, F.foes.length ? F.place : 2) : F.place, won = !skipped && place === 1 && !F.caught, time = F.over || F.run; if (!skipped && !F.caught) { const b = raceBests(); if (!b[F.race] || time < b[F.race]) { F.record = !!b[F.race]; b[F.race] = +time.toFixed(1); } }
+  if (!skipped && F.foes.length) { const b = buddyState(); if (F.zap) b.wins = (b.wins || 0) + 1; if (F.draco) b.helps = (b.helps || 0) + 1; } // a race ridden together counts like a fight won together
   if (!T.quiet) startMusic(); F.onDone({ place, won, time, ticks: F.ticks, skipped: !!skipped, caught: !!F.caught, record: !!F.record, why, foes: F.foes });
 }
 const endPrism = skipped => endRace(skipped); // what js/captain.js and js/flight.js call
@@ -155,11 +158,12 @@ function stepRival(F, r, dt, run, gentle) {
   // How well its spring is wound follows from where you are. Nothing is hidden: the key in its back shows it (js/toys.js).
   let k = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, gentle ? 0.10 : 0.21); if (T.keys && run && !F.over) { r.lead = gap < -150 ? r.lead + dt : 0; if (r.lead > 10) { r.lead = 0; r.down = 2; F.rundown = (F.rundown || 0) + 1; if (T.down) T.down(F, r); } } r.down = Math.max(0, r.down - dt); r.spin = Math.max(0, r.spin - dt); r.wet = Math.max(0, (r.wet || 0) - dt);
   if (F.easy >= 2 && T.keys) k *= 0.96; if (r.wet > 0) k *= 0.6; if (r.stall > 0) { r.stall -= dt; k *= 0.35; } const w = !run || r.down > 0 || F.still ? 0 : r.park ? clamp((r.park - r.s) * 1.3, 0, r.base) : r.spin > 0 ? 9 : r.base * k * (1 + 0.04 * Math.sin(F.t * 0.7 + r.ph)) * (r.wide && Math.abs(g.k) > 0.004 ? 0.94 : 1); r.wind = r.down > 0 ? 0 : k;
-  if (!r.fly) r.v += (w - r.v) * Math.min(1, dt * (r.spin > 0 || r.down > 0 ? 4 : r.pull || 1.1)); if (!r.off) r.s += r.v * dt; r.roll += r.v * dt;
+  if (r.park) { const left = r.park - r.s; r.v = left < 0.3 || F.still ? 0 : Math.min(Math.max(r.v, 2.5), Math.sqrt(2 * 30 * left)); } // rolls to its place and stands
+  else if (!r.fly) r.v += (w - r.v) * Math.min(1, dt * (r.spin > 0 || r.down > 0 ? 4 : r.pull || 1.1)); if (!r.off) r.s += r.v * dt; r.roll += r.v * dt;
   const best = clamp(g.k * 700, -1, 1) * g.w * (r.wide ? -0.5 : 0.4); r.lane = clamp(r.lane + Math.sin(F.t * (r.weave ? 1.3 : 0.5) + r.ph) * dt * (r.weave ? 5 : 1.6) + (best - r.lane) * Math.min(1, dt * Math.abs(g.k) * 60), -g.w * 0.74, g.w * 0.74); if (r.parkX !== undefined) r.lane = r.parkX; if (r.dodge) r.lane = clamp(r.dodge, -g.w * 0.8, g.w * 0.8); if (!r.off) r.x += (r.lane - r.x) * Math.min(1, dt * 1.4); hop(r, g, dt);
   for (const q of K.ramps) if (!r.fly && r.y <= 0 && r.s > q.s - 1 && r.s < q.s + 1.5 && Math.abs(r.x - q.x) < q.w && r.v > 12) { r.vy = q.vy; r.y = 1.5; }
   if (Math.abs(r.s - F.s) < 2.3 && Math.abs(r.x - F.x) < 1.6 && Math.abs(r.y - F.c.air) < 1 && F.fallT <= 0 && run && !r.off) { const d = Math.sign(F.x - r.x) || 1; F.pushX = clamp((F.pushX || 0) + d * dt * 40, -7, 7); r.lane -= d * dt * 12; r.x -= d * dt * 7; if (F.shine && r.spin <= 0) hitRival(F, r); else raceBump(F, 0.8); }
-  if (!F.over && r.s >= K.fin && !r.home) r.home = F.t; if (r.passed === undefined && run && F.t > (F.goAt || 0) + 4) r.passed = gap > 0; const now = gap > 4 ? true : gap < -4 ? false : r.passed; if (now !== r.passed) { r.passed = now; if (now && r.onPass && !F.over) r.onPass(F, r); if (now) r.look = 1.6; } r.look = Math.max(0, (r.look || 0) - dt);
+  if (!F.over && r.s >= K.fin && !r.home) { r.home = F.t; if (T.park) T.park(F, r); } if (r.passed === undefined && run && F.t > (F.goAt || 0) + 4) r.passed = gap > 0; const now = gap > 4 ? true : gap < -4 ? false : r.passed; if (now !== r.passed) { r.passed = now; if (now && r.onPass && !F.over) r.onPass(F, r); if (now) r.look = 1.6; } r.look = Math.max(0, (r.look || 0) - dt);
 }
 function hitRival(F, r, why) { if (r.felt && why === 'marble') { r.lookBack = 1; return false; } r.spin = 1.3; F.hits++; if (canPlay()) { hiss(0.35, 0.2, 'bandpass', 1500, 500, 0, 0, 1.6); voice('triangle', 620, 180, 0.4, 0.16, 0, 0, 0.004); } if (r.onHit) r.onHit(F, r, why); return true; }
 // Something on the road or crossing it. q: { s, x, r, vs, vx, y, m, step(F, q, dt), touch(F, q), once, bump: 0..1 }

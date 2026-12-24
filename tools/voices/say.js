@@ -173,6 +173,26 @@ exports.SAY = {
   aria_15ijvbd: { say: 'Back to Pyra. [p=0.4] And this time, we bring a dragon.', takes: 5 },
   aria_19k7h7a: { say: 'Look. [p=0.35] The small one has found the warmest bed on Haven.', takes: 3 },
   aria_1u35l1w: { say: 'He is flying beside my window. He keeps looking in. [p=0.4] I think he is checking on you.', takes: 3 },
+  // ----- the paper world and the toy box (v0.18) -----
+  aria_t76pxp: { say: 'That is odd. [p=0.3] The stars ahead are flat. [p=0.35] I do not mean dull. I mean, flat.', takes: 3 },
+  aria_1dadjhf: { say: 'Space has torn. Hold on! [p=0.3] I have never been a drawing before.', takes: 3 },
+  aria_1tt0wdm: { say: 'I appear to have only one side. [p=0.35] Please do not look behind me.', takes: 3 },
+  aria_1hjgk31: { say: 'A door, in the middle of nothing. [p=0.4] Well. [p=0.25] It is the only one.', takes: 3 },
+  aria_1cg119c: { say: 'We are getting thicker again. [p=0.2] And smaller. [p=0.25] Much smaller. [p=0.35] Oh dear.', takes: 4 },
+  aria_1mdoc9y: { say: 'We are on a shelf. [p=0.35] The ship is the size of a shoe. [p=0.25] I am the size of a button.', takes: 3 },
+  aria_lm4trr: { say: 'This place is not on my map. It is not in any age. [p=0.4] It smells of crayons.', takes: 3 },
+  aria_1w46j5c: { say: 'Gerald is waving. [p=0.3] He has made friends with a bear.', takes: 2 },
+  aria_1nc5hez: { say: 'Everybody is wet except Gerald. [p=0.35] Gerald brought an umbrella. [p=0.4] Of course he did.', takes: 4 },
+  aria_1r3ja04: { say: 'A wooden train. It does not stop for anybody. [p=0.35] I respect that.', takes: 3 },
+  aria_w2iphv: { say: 'Stars, stuck under the bed. [p=0.35] Somebody put them there to be less afraid.', speed: 0.94, takes: 4 },
+  aria_cerw60: { say: 'They have all stopped. [p=0.35] Even the knight. [p=0.45] It is very quiet.', speed: 0.9, takes: 5 },
+  aria_1ex2n6o: { say: 'Good night, Sir Tock. [p=0.45] Somebody will wind you in the morning. [p=0.4] I am almost sure.', speed: 0.92, takes: 5 },
+  tobi_7874qt: { say: 'Hello? [p=0.35] Hello! Is that Bolt? And Nut? [p=0.2] So that is where my karts went!', takes: 4 },
+  tock_uqe47u: { say: 'Halt! [p=0.3] Who drives upon the Shelf? State your name and your wheels!', cut: ['wheels', 0.13], takes: 4 },
+  tock_aslt3g: { say: 'Wheels! [p=0.35] Thank you. Sir Tock, Marshal of the Shelf. [p=0.25] I run down. [p=0.2] It is not a weakness.', takes: 4 },
+  tock_12ctvhy: { say: 'The Hand. [p=0.3] It winds us in the morning. [p=0.2] Do keep up.', takes: 3 },
+  tock_1kd2syw: { say: 'Lights Out! Places, everybody. [p=0.3] Good night, little kart. Come back when it is light again.', cut: ['light', 0.14], takes: 4 },
+  tock_trx76h: { say: 'The cup goes to another tonight. You get the tin medal. [p=0.35] It is real tin.', takes: 3 },
   // ----- small ones that need an ear -----
   docent_1lb8yu0: 'A loan fee, then. A hundred and fifty. Do sign for it. [p=0.7] You sign exactly like them.',
   aria_1p549xx: { say: 'She is fine, Elder Mira. She is. [p=0.3] Abroad.', takes: 4 },
@@ -195,4 +215,4 @@ exports.spoken = text => {
   if (/^It likes your .*Real iron/.test(text)) return 'It likes that. Real iron. Nobody here has made real iron in two hundred years.';
   return text.replace(/^["“]|["”]$/g, '').replace(/^\{name\}[.?!]\s*/, '').replace(/,? \{name\}(?=[.,?!:])/g, '').replace(/^\.\.\.\s*/, '').replace(/\s*\.\.\.\s+(?=[A-Z])/g, ' [p=0.5] ').replace(/\s*\.\.\.\s*/g, ', [p=0.35] ').replace(/,\s*(\[p=[\d.]+\])?\s*$/, '.').trim(); // a word in capitals stays: the model stresses it
 };
-exports.wording = l => { const s = exports.SAY[l.id], d = typeof s === 'string' ? { say: s } : s || {}; return { say: d.say || exports.spoken(l.text), speed: d.speed || 1, pitch: d.pitch || 0, takes: d.takes || 1 }; };
+exports.wording = l => { const s = exports.SAY[l.id], d = typeof s === 'string' ? { say: s } : s || {}; return { say: d.say || exports.spoken(l.text), speed: d.speed || 1, pitch: d.pitch || 0, takes: d.takes || 1, ...(d.cut ? { cut: d.cut } : {}) }; }; // cut: [word, seconds]: the sound breaks off so long after that word begins
