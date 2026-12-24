@@ -68,9 +68,16 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/verdant.js`, `js/greenmore.js`, `js/greenend.js`, `js/flower.js` | Verdant: the five guardians, what else there is to find, the pot and the Queen, the landing |
 | `js/greenfolk.js`, `js/line.js`, `js/greenmoss.js`, `js/greencub.js`, `js/greenqueen.js` and the `*body.js` files | The guardians and the Queen: how they move, how they follow you, their modelled bodies (`assets/green.js`, `assets/queen.js`) |
 | `js/storm.js` | The storm over Verdant, its giant trees, its shafts of light, the lightning, and the morning after |
-| `js/blight.js` | The one fight of Verdant |
+| `js/blight.js`, `js/blightfx.js` | The one fight of Verdant: its rules, and how it looks and sounds |
 | `js/lantern.js`, `js/ghosts.js`, `js/case.js`, `js/ballroom.js`, `js/castle.js`, `js/moonrise.js`, `js/glass.js` | Nocturne: the lantern, those who are left, the case, the ball, the citadel, the first morning, the way there |
 | `js/score11.js` | The music of Verdant and Nocturne, tied to what happens |
+| `js/mood.js` | The light, sky, storm and mist of Haven, Glacius, Kesh and Pyra; the player's brightness |
+| `js/light.js` | "Light", the fourth level of graphics, for small old laptops |
+| `js/giveback.js`, `js/nightstage.js` | Pictures of worlds you left go back to the graphics card; what need not be drawn on Nocturne |
+| `js/guide.js` | What do I do now: the short line for every step, the lights on the ground, whoever waves to you |
+| `js/captain.js`, `js/speedtest.js` | Captain's mode, and its speed test |
+| `js/ending.js`, `js/gate.js` | The end of the story; the Void Gate |
+| `js/wardrobe.js`, `js/cloth.js`, `js/kits.js`, `js/flora.js`, `js/greenwood.js`, `js/worldtrees.js` | Clothes, the cape, what people use, small plants, the trees |
 
 ## Features
 
@@ -102,7 +109,7 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
   and ferns, and trees and bushes made of leaf cards.
 - **Graphics**: realistic lighting (sky reflections, film tone mapping, long sun shadows), a sky with clouds,
   sculpted rocks, trees and stone with surface detail, detailed characters, glowing neon (bloom),
-  the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Balanced" and "Fast" in the pause menu draw less; the game chooses by itself if it runs slowly, and never overrules your own choice.
+  the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Balanced", "Fast" and "Light" in the pause menu draw less; the game chooses by itself if it runs slowly, and never overrules your own choice.
 - **Avatar**: man or woman, 12 skin tones from very light to very dark, hair, beards, headgear, suits
   (the armoured suit is the trooper body) and neon trims.
 - **Day and night**, weather per sector, recorded and synthesised sounds, and an orchestral score on recorded instruments that follows the action,
