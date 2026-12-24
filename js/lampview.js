@@ -1,5 +1,6 @@
 // What one sees of the night in the Hall (R12): the three lamplighters, two eyes in the dark, the spear on the floor, the case in the vault,
-// and the Captain and Dr. Oren on their way. The lamplighters are simple shapes until the artist's figure comes: five draws for all three.
+// and the Captain and Dr. Oren on their way. The lamplighters are the artist's figure (js/lampbody.js, assets/lamp.js); until it is read, and
+// if it cannot be read, simple shapes stand there, five draws for all three.
 // The light they throw on the floor is made by js/halllight.js from LAMPS; nothing here is a lamp.
 
 const LWV = { world: null, parts: null };
@@ -20,7 +21,22 @@ function lwBuild() {
   const pv = (x, y, z, p) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; }, root = new THREE.Object3D(), trunk = pv(0, 1.02, 0, root), b = pv(0, -1.02, 0, trunk); LWV.rig = { root, trunk, body: b, legs: [pv(-0.1, 1.02, 0, root), pv(0.1, 1.02, 0, root)], arms: [pv(-0.25, 2.02, 0, b), pv(0.25, 2.02, 0, b)], head: pv(0, 2.4, 0, b) }; R.world.add(g); LWV.world = R.world;
 }
 const LW_GOLD = new THREE.Color('#ffb45a').multiplyScalar(1.7), LW_WHITE = new THREE.Color('#f4f8ff').multiplyScalar(2.6), LW_OUT = new THREE.Color('#15120e'), LW_COLD = new THREE.Color('#e8f0ff');
+// Which clip belongs to what a lamplighter is doing.
+function lwClip(L) {
+  if (LW.mode === 'rest') return 'window'; if (BK.guest && BK.guest.L === L && BK.guest.there) return 'bow'; if (L.blind) return L.walk ? 'feel' : LW.deaf > 0 ? 'stand' : 'listen'; if (L.dark) return 'dark'; if (L.wasDark > 0) return 'wake';
+  if (L.walk) return 'walk'; if (L.id === 'winder' && L.stand && !L.late && !(L.sus > 0.05) && !L.hear) return 'wind'; return Math.abs(L.turnV || 0) > 0.5 ? 'turn' : 'stand';
+}
+function askLamps() { if (LWV.ask || !window.SF_ASSETS || !SF_ASSETS.lamplighter || !window.LamplighterActor || !THREE.GLTFLoader) return; LWV.ask = parseGlb('lamplighter').then(g => { SF_ASSETS.lamplighter = null; LWV.gltf = g; }).catch(e => console.warn('The lamplighters could not be read.', e)); }
+function viewFigures(dt) {
+  if (LWV.bodyWorld !== R.world) { LWV.bodyWorld = R.world; LWV.actors = LWV.actors || LW.list.map(() => new LamplighterActor(LWV.gltf, { clone: THREE.SkeletonUtils.clone })); for (const a of LWV.actors) { R.world.add(a.root); a.root.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR.layer); }); } }
+  LW.list.forEach((L, i) => {
+    const a = LWV.actors[i], c = R.camera.position, d = Math.hypot(c.x - L.x, c.z - L.z); a.root.visible = d < 80; const gone = Math.hypot(L.x - (L.ox ?? L.x), L.z - (L.oz ?? L.z)), was = L.oBody ?? L.body, turn = Math.atan2(Math.sin(L.body - was), Math.cos(L.body - was)); L.ox = L.x; L.oz = L.z; L.oBody = L.body; L.turnV = dt > 0 ? mix(L.turnV || 0, turn / dt, Math.min(1, dt * 12)) : 0;
+    L.wasDark = L.dark ? 1.2 : Math.max(0, (L.wasDark || 0) - dt); if (!a.root.visible) return; a.root.position.set(L.x, 0, L.z); a.root.rotation.y = Math.PI / 2 - L.body; const yaw = Math.atan2(Math.sin(L.body - L.a), Math.cos(L.body - L.a)); L.neck = mix(L.neck ?? yaw, Math.abs(yaw) > 3 && (L.neck || 0) * yaw < 0 ? yaw + TAU * Math.sign(L.neck) : yaw, Math.min(1, dt * 10)); a.head(L.neck);
+    const clip = lwClip(L), own = clip === 'feel' || clip === 'listen' || clip === 'bow'; a.play(clip, clip === 'bow' ? { then: 'offer' } : {}); a.arm(own ? 0 : L.arm || 0); a.tilt(own ? 0 : L.tilt || 0); a.nod(LW.mode !== 'blind' ? L.nod = mix(L.nod || 0, L.hen > 0 ? 0.4 : 0.32 * clamp(1 - (L.far - 2) / 5, 0, 1), Math.min(1, dt * 4)) : 0); a.lamp(L.on, L.white || 0); a.far = d > 18; a.update(dt, gone > 1 ? 0 : gone, LW.t);
+  });
+}
 function viewLamplighters(dt) {
+  askLamps(); if (LWV.gltf) { if (LWV.group) { LWV.group.removeFromParent(); LWV.group = null; LWV.world = null; } if (LW.mode === 'off' || !LW.list.length) { if (LWV.actors) for (const a of LWV.actors) a.root.visible = false; return; } viewFigures(dt); return; }
   const on = LW.mode !== 'off' && LW.list.length > 0; if (!on) { if (LWV.group && LWV.world === R.world) LWV.group.visible = false; return; } if (LWV.world !== R.world) lwBuild(); LWV.group.visible = true; const P = LWV.parts, Q = LWV.rig;
   LW.list.forEach((L, i) => {
     const gait = L.walk ? 1 : 0, w = L.vw = (L.vw || 0) + (gait - (L.vw || 0)) * Math.min(1, dt * 6), ph = L.step * Math.PI, s = Math.sin(ph), dark = L.dark || L.blind && L.on < 0.4, sag = L.vs = (L.vs || 0) + ((L.dark ? 1 : 0) - (L.vs || 0)) * Math.min(1, dt * 3), slow = L.walk === 2 ? 0.5 : 0.36;

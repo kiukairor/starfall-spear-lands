@@ -121,7 +121,7 @@ function bkSeen(L) {
 function stepGuest(dt) { // it walks up, bows, and offers its arm
   const q = BK.guest; if (!q || BK.cut) return; const L = q.L, h = hallMe(), dx = h.x - L.x, dz = h.z - L.z, d = Math.hypot(dx, dz) || 1; q.t += dt; L.body = lwTurnTo(L.body, Math.atan2(dz, dx), dt * 5); L.a = L.body; L.on = Math.min(1, L.on + dt * 3); L.far += (Math.max(1.4, d) - L.far) * Math.min(1, dt * 5); L.tilt += (0 - L.tilt) * Math.min(1, dt * 4);
   if (d > 1.35 && q.t < 3.6 && !q.there) { const e = { x: (L.x + dx / d * 3.4 * dt) * PX, y: (L.z + dz / d * 3.4 * dt) * PX, r: 14 }; resolveCollision(e); L.x = e.x / PX; L.z = e.y / PX; L.walk = 2; L.step += dt * 2; return; }
-  L.walk = 0; q.there += dt; L.bow = Math.sin(clamp(q.there / 1.1, 0, 1) * Math.PI); L.arm += ((q.there > 0.9 ? 0.8 : 0) - L.arm) * Math.min(1, dt * 5); L.white += (0.2 - L.white) * Math.min(1, dt * 3); if (q.there > 1.9) cutTo(shownOut, 0.5, afterShown);
+  L.walk = 0; q.there += dt; L.bow = Math.sin(clamp(q.there / 1.6, 0, 1) * Math.PI); L.arm += ((q.there > 1.2 ? 0.8 : 0) - L.arm) * Math.min(1, dt * 5); L.white += (0.2 - L.white) * Math.min(1, dt * 3); if (q.there > 2.3) cutTo(shownOut, 0.5, afterShown);
 }
 function shownOut() { // by the nearest door, and one more snowflake on a sleeve
   const c = bkC(), N = c.night; c.flakes = (c.flakes | 0) + 1; BK.guest = null; BK.lock = 0; BK.chew = 0; LW.t = Math.floor(LW.t / LW_ROUND) * LW_ROUND + LW_ROUND + (N.cup ? 78 : 62); lwSet('night'); clunk(0.7);
@@ -192,7 +192,7 @@ const NIGHT = {
     left(c) { c.night = { on: 1, coal: 1, cup: 1, grille: 1 }; buddyState().zap = 4; nightFalls(c); vaultPut(); },
   },
   g_vault: {
-    begin(c) { c.night = Object.assign(c.night || {}, { on: 1, coal: 1, cup: 1, grille: 1 }); if (!LW.quiet || LW.mode !== 'night') nightFalls(c); if (!G.player.under) vaultPut(); BK.hold = 0; BK.key = 0; hpPut('oren', 89.2, 33.4, Math.atan2(-1.4, -1.2)); },
+    begin(c) { c.night = Object.assign(c.night || {}, { on: 1, coal: 1, cup: 1, grille: 1 }); if (!LW.quiet || LW.mode !== 'night') nightFalls(c); if (!G.player.under) vaultPut(); BK.hold = 0; BK.key = 0; hpPut('oren', 85.8, 33.5, Math.atan2(-1.5, 2.2)); }, // Dr. Oren on the far side: beside the case E would only talk
     step: stepVault, at: () => null, hint: () => (nearTo(HALL.vault.x, HALL.vault.z, 2) ? `Hold ${K('e')}. Nothing hurries` : 'Go to the case in the middle of the vault'),
     left() { BK.hold = 3; },
   },
@@ -215,10 +215,13 @@ function brannRound() {
   rest(3.4, () => (BK.rounds++ ? hpGo('brann', [[122, 32], [116, 29], [116, 24], [118, 19.1]], 2, stand) : hpGo('brann', WAY_TO_ICE, 2.3, () => { HP.brann.a = Math.PI / 2; rest(2, () => { if (inHallNow()) hallDoor('ice', false); clunk(far(58, 46)); }); rest(3.2, () => hpGo('brann', WAY_TO_COAL, 2.3, stand)); }))); });
 }
 
+// A thing to use: it comes before a person who stands near it (E would talk to Dr. Oren beside the case for ever).
+const bkUse = o => { G.nearNpc = null; G.nearPlace = o; };
+
 // Lay it down, step back, keep still. Eyes first, then all of him.
 function stepThief(dt, c) {
   const p = G.player, h = hallMe(), st = buddyState(); let T = BK.thief;
-  if (!T) { if (Math.hypot(h.x - 101, h.z - 45) < 3 && h.z > 43.6 && !G.nearNpc) G.nearPlace = { kind: 'odd', text: 'lay the spear down', use: () => { const x = clamp(h.x + Math.cos(p.angle) * 0.7, 98.6, 104.4), z = clamp(h.z + Math.sin(p.angle) * 0.7, 44.5, 45.6); BK.thief = { x, z, p: 0, lx: p.x, ly: p.y, seen: 0 }; clunk(0.5); if (bkSnd()) voice('triangle', 1240, 1180, 0.9, 0.06, 0.05, 0, 0.003); setGoal(false, 0.2); } }; return; }
+  if (!T) { if (Math.hypot(h.x - 101, h.z - 45) < 3 && h.z > 43.6 && !G.nearNpc) bkUse({ kind: 'odd', text: 'lay the spear down', use: () => { const x = clamp(h.x + Math.cos(p.angle) * 0.7, 98.6, 104.4), z = clamp(h.z + Math.sin(p.angle) * 0.7, 44.5, 45.6); BK.thief = { x, z, p: 0, lx: p.x, ly: p.y, seen: 0 }; clunk(0.5); if (bkSnd()) voice('triangle', 1240, 1180, 0.9, 0.06, 0.05, 0, 0.003); setGoal(false, 0.2); } }); return; }
   const back = Math.hypot(h.x - T.x, h.z - T.z) > 2.4, moved = Math.hypot(p.x - T.lx, p.y - T.ly) > 0.5; T.lx = p.x; T.ly = p.y; const still = back && G.sneak && !moved, need = st.zap === 4 ? 2.5 : lwLevel().still;
   if (st.zap === 4) { zapSit(''); BD.mode = 'hall'; }
   if (still) T.p = Math.min(1, T.p + dt / need); else if (T.p > 0) { if (T.p > 0.3 && !T.fled) { T.fled = 1; yelp(); } T.p = Math.max(0, T.p - dt * 1.3); } if (T.p <= 0) T.fled = 0;
@@ -237,12 +240,12 @@ function stepNightWay(dt, c) {
   if (BK.guest) return;
   if (p.under) { if (h.z < HALL.stair.z1 + 1.6) { hallDoor('grille', true); chapterMark('g_night'); } return; }
   if (HP.brann && nearTo(HP.brann.x, HP.brann.z, 4) && !inHallNow()) nOnce('G36');
-  if (!N.coal && nearTo(118, 16.4, 1.5)) G.nearPlace = { kind: 'odd', text: 'open the Coal Door', use: () => { N.coal = 1; hallDoor('coal', true); hallDoor('coal', true); if (bkSnd()) { hiss(0.7, 0.05, 'bandpass', 420, 300, 0, 0, 6); voice('sawtooth', 90, 74, 0.6, 0.03, 0, 0, 0.1); } saveGame(); } };
+  if (!N.coal && nearTo(118, 16.4, 1.5)) bkUse({ kind: 'odd', text: 'open the Coal Door', use: () => { N.coal = 1; hallDoor('coal', true); hallDoor('coal', true); if (bkSnd()) { hiss(0.7, 0.05, 'bandpass', 420, 300, 0, 0, 6); voice('sawtooth', 90, 74, 0.6, 0.03, 0, 0, 0.1); } saveGame(); } });
   if (h.z > 18 && h.z < 25.4 && h.x < 74) nOnce('G43');
   const u = lwMod(LW.t, LW_ROUND); if (h.x < 80 && h.z > 22.5 && h.z < 27 && !(c.said || {}).G44 && u > 44.2 && u < 46) { nOnce('G43'); KN.say.length = 0; (c.said = c.said || {}).G44 = 1; ntell('G44'); }
-  if (!N.cup && nearTo(HALL.cupboard.x, HALL.cupboard.z, 1.7)) G.nearPlace = { kind: 'odd', text: 'let him into the fuse cupboard', use: () => { N.cup = 1; zapSit('cup'); mrrp(0.7); crunch(0.8); nOnce('G45'); saveGame(); } };
+  if (!N.cup && nearTo(HALL.cupboard.x, HALL.cupboard.z - 0.4, 2.1)) bkUse({ kind: 'odd', text: 'let him into the fuse cupboard', use: () => { N.cup = 1; zapSit('cup'); mrrp(0.7); crunch(0.8); nOnce('G45'); saveGame(); } });
   const at = nearTo(HALL.grille.x, HALL.grille.z, 1.4); if (at && !N.grille) {
-    nOnce('G46'); G.nearPlace = { kind: 'odd', hold: true, text: 'turn the spear in the lock', use() {} };
+    nOnce('G46'); bkUse({ kind: 'odd', hold: true, text: 'turn the spear in the lock', use() {} });
     if (held('e')) { BK.lock += dt / 3; if (!(HS.dark.lamps > 0)) lwNoise(HALL.grille.x, HALL.stair.z0); if ((BK.lockT = (BK.lockT || 0) - dt) <= 0) { BK.lockT = 0.42; if (bkSnd()) { voice('sawtooth', 150, 96, 0.2, 0.05, 0, 0, 0.02); hiss(0.08, 0.1, 'bandpass', 900, 500, 0.1, 0, 5); } } if (BK.lock >= 1) { N.grille = 1; hallDoor('grille', true); clunk(1.1); saveGame(); } }
   }
 }
@@ -254,7 +257,7 @@ function goSecondBell(c) {
 function stepVault(dt, c) {
   const p = G.player, V = HALL.vault; if (!p.under) { BK.still = 0; return; } if (nearTo(V.x, V.z, 2.6)) nOnce('B8');
   if (BK.key) { if ((BK.key += dt) > 6.2) { BK.key = 0; if (goalElsewhere()) toast('The Hall\'s copy, in plaster. Still warm.', '#ffd98a', 5000); chapterMark('g_vault'); } return; }
-  if (!nearTo(V.x, V.z, 1.75)) return; const n = Math.floor(BK.hold); G.nearPlace = { kind: 'odd', hold: true, text: ['lift the glass', 'set the globe down', 'lift the key'][Math.min(2, n)], use() {} };
+  if (!nearTo(V.x, V.z, 2.5)) return; const n = Math.floor(BK.hold); bkUse({ kind: 'odd', hold: true, text: ['lift the glass', 'set the globe down', 'lift the key'][Math.min(2, n)], use() {} });
   if (!held('e')) { BK.held = false; return; } if (BK.hold === 0) nOnce('G48'); if (BK.held === n) return; // one breath between two parts: let go and hold again
   BK.hold += dt / 1.7; if (Math.floor(BK.hold) > n) { BK.hold = n + 1; BK.held = n + 1; if (bkSnd()) voice('sine', [740, 520, 988][n], [735, 515, 984][n], 1.2, 0.08, 0, 0, 0.004); }
   if (BK.hold >= 3) { BK.key = 0.01; KN.say.length = 0; scoreHush(); drip(1); hallLater(1.1, () => { drip(1.2); if (bkSnd()) { voice('sine', 58, 41, 3.2, 0.2, 0, 0, 0.4); hiss(2.4, 0.05, 'lowpass', 300, 90, 0.1, 0, 1); } ntell('G49'); }); sfx('chest', 0.7); saveGame(); }
@@ -265,8 +268,8 @@ function bkHand(L) { if (BK.cut || BK.step !== 'g_out' || BK.out.door) return; K
 function stepOut(dt, c) {
   const O = BK.out, h = hallMe(), p = G.player; if (!O) return; O.t += dt; if (!p.under && !O.up) { O.up = O.t; nOnce('G52'); }
   if (!O.blow && O.up && (h.x > 104 && h.x < 127 || O.t - O.up > 42)) { O.blow = 0.01; waveToGlass(() => 0); }
-  if (O.blow) { const was = O.blow; O.blow += dt; if (was < 4.7 && O.blow >= 4.7) { LW.deaf = 8; shakeCamera(9); if (h.x < 121) { KN.say.length = 0; ntell('G54'); } } }
-  if (!O.door && O.blow > 5 && h.x > 120.8) { O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
+  if (O.blow) { const was = O.blow; O.blow += dt; if (was < HALL_FILM.strike && O.blow >= HALL_FILM.strike) { LW.deaf = 8; shakeCamera(9); if (h.x < 121) { KN.say.length = 0; ntell('G54'); } } }
+  if (!O.door && O.blow > HALL_FILM.struck && h.x > 120.8) { O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
   if (O.door && !BK.eye) { O.door += dt; const see = eyeSeen(); if (see && O.door > 0.8 || O.door > 16) startEye(); else if (O.door > 7 && !O.told) { O.told = 1; ntell('G55'); } }
   if (BK.eye) { const E = BK.eye; E.t += dt; if (E.t > 1 && E.t < 10 && eyeSeen()) E.on += dt; if (E.t > 3.5 && E.on < 0.2 && !E.told) { E.told = 1; ntell('G55'); } }
 }

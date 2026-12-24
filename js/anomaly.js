@@ -164,7 +164,7 @@ function viewAnomaly(dt) {
 function stepAnomaly(dt) {
   const a = anomState(G.prog), id = G.planet.id, p = G.player, w = crackWidth(id), m = ODD.crack; if (!m || ODD.planet !== id) return;
   if (G.cine || G.dialogue || G.prologue || G.flight || G.kart) { ODD.holdT = 0; return; }
-  const px = p.x / PX, pz = p.y / PX, danger = G.combatT > 0 || G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700);
+  const px = p.x / PX, pz = p.y / PX, danger = LW.quiet || G.combatT > 0 || G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700);
   ODD.land += dt; if (ODD.busy > 0) ODD.busy -= dt;
   if (id === 'glacius') glaciusOdd(a, px, pz, danger, dt);
   // The hum of the crack.
