@@ -56,7 +56,13 @@ function pageLate() {
   playDialogue(PAGE_LATE, () => pageChoice(() => { const now = PAGE_NOW[pageFlag()]; if (pageFlag() === 'show') home(); if (now.length) playDialogue(now, home); else home(); }));
 }
 const awayAt = new THREE.Vector3(), awayTo = new THREE.Vector3();
+function pageLight() { // the night closes round the book; one small light from the right, low enough that the paper has a grain and the fold a shadow
+  const C = PAGE.film; if (!C || !C.lamp) return; const q = easeIO(clamp(C.t / 1.6, 0, 1)) * (1 - 0.75 * C.k.show), u = R.skyUniforms, p = G.player;
+  R.sun.intensity *= 1 - 0.95 * q; R.hemi.intensity *= 1 - 0.72 * q; if (R.rim) R.rim.intensity *= 1 - 0.9 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.6 * q); if (u) { u.top.value.multiplyScalar(1 - 0.5 * q); u.horizon.value.multiplyScalar(1 - 0.5 * q); }
+  R.lantern.position.lerp(C.lamp, q); R.lantern.position.y -= hillAt(p.x / PX, p.y / PX) * q; R.lantern.intensity = mix(R.lantern.intensity, 1.9 + 0.06 * Math.sin(C.t * 7.3) + 0.05 * Math.sin(C.t * 11.9), q);
+}
 function viewPage() { // her light on its way to the ship and back, also while somebody speaks
+  pageLight();
   const A = PAGE.away; if (!A) return; if (A.world !== R.world || !R.aria || (A.back && A.k <= 0)) { PAGE.away = null; R.ariaAt = null; return; }
   if (!A.from) A.from = R.aria.position.clone(); A.k = clamp(A.k + (A.back ? -1 : 1) * (R.realDt || 0) / 1.7, 0, 1); const s = shipPos(), x = s.x / PX, z = s.y / PX;
   awayTo.set(x, 2.75 + Math.sin(G.time * 1.6) * 0.03, z); R.ariaAt = awayAt.copy(A.from).lerp(awayTo, easeIO(A.k)); awayAt.y += Math.sin(A.k * Math.PI) * 0.8;
@@ -95,9 +101,28 @@ function pageWords(on) { // three plain sentences under the picture
   if (el && on && el.children) for (const b of el.children) { const q = PAGE_PLACES.find(o => b.dataset && o[0] === b.dataset.pick), k = q && b.querySelector('kbd'); if (k) k.textContent = `hold ${K(q[1])}`; }
   return el;
 }
+// The page itself, drawn for a very close look: Raxa's hand, eleven strokes, and the corner that somebody folded down. The corner is cut out; what lies under it is the next page.
+function drawPaper(c, w, h, seed, gutter) { // old paper: warm, uneven, darker towards the spine and at the rims
+  c.fillStyle = '#d3bf92'; c.fillRect(0, 0, w, h); const r = seededRandom(seed);
+  for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, q = (0.05 + r() * 0.22) * w, g = c.createRadialGradient(x, y, 0, x, y, q), k = r() < 0.55; g.addColorStop(0, k ? 'rgba(120,82,34,.055)' : 'rgba(255,240,200,.06)'); g.addColorStop(1, 'rgba(120,82,34,0)'); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); }
+  c.lineWidth = 0.7; for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h, a = r() * TAU, l = 3 + r() * 9; c.strokeStyle = r() < 0.5 ? 'rgba(90,60,24,.10)' : 'rgba(255,246,220,.12)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+  const rim = (x0, y0, x1, y1, a) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(70,40,14,${a})`); g.addColorStop(1, 'rgba(70,40,14,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); };
+  rim(gutter ? w : 0, 0, gutter ? w * 0.74 : w * 0.26, 0, 0.62); rim(gutter ? 0 : w, 0, gutter ? w * 0.06 : w * 0.94, 0, 0.26); rim(0, 0, 0, h * 0.05, 0.24); rim(0, h, 0, h * 0.94, 0.28); return r;
+}
+function foldedPage() {
+  return cityTexture('folded-page', 512, 688, (c, w, h) => {
+    const r = drawPaper(c, w, h, 11, false), q = 2, F = 142; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let i = 0; i < 9; i++) { let x = 30, y = 40 + i * 17; const end = i === 8 ? 120 : 206 + r() * 22; while (x < end) { const word = 12 + r() * 26; c.strokeStyle = `rgba(38,22,14,${0.72 + r() * 0.24})`; c.lineWidth = 2.6 + r() * 1.1; c.beginPath(); c.moveTo(x * q, y * q); for (let e = x; e < Math.min(x + word, end); e += 3.4) c.lineTo(e * q, (y + (r() - 0.5) * 7) * q); c.stroke(); x += word + 7; } }
+    c.strokeStyle = '#23140d'; for (let i = 0; i < 11; i++) { const g5 = Math.floor(i / 5), k = i % 5, x = 42 + g5 * 62; c.lineWidth = 6.4 + r() * 2.4; c.beginPath(); if (k < 4) { c.moveTo((x + k * 11) * q, (222 + r() * 5) * q); c.lineTo((x + k * 11 + 2) * q, (264 + r() * 5) * q); } else { c.moveTo((x - 8) * q, 256 * q); c.lineTo((x + 42) * q, 228 * q); } c.stroke(); }
+    // The corner: cut away, laid over, and a soft shadow under the part that lies on top.
+    c.save(); c.beginPath(); c.moveTo(w - F, h); c.lineTo(w, h - F); c.lineTo(w - F * 1.7, h - F * 1.7); c.closePath(); c.clip(); c.shadowColor = 'rgba(30,14,4,.85)'; c.shadowBlur = 22; c.shadowOffsetX = -7; c.shadowOffsetY = -4; c.fillStyle = '#c3ad7c'; const flap = () => { c.beginPath(); c.moveTo(w - F, h); c.lineTo(w, h - F); c.lineTo(w - F + 5, h - F + 3); c.closePath(); c.fill(); }; flap(); c.shadowColor = 'transparent';
+    const g = c.createLinearGradient(w - F / 2, h - F / 2, w - F, h - F); g.addColorStop(0, '#8f764a'); g.addColorStop(0.10, '#e6d6ab'); g.addColorStop(0.5, '#cdb786'); g.addColorStop(1, '#b7a070'); c.fillStyle = g; flap(); c.restore();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(w + 2, h - F); c.lineTo(w + 2, h + 2); c.lineTo(w - F, h + 2); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over';
+  });
+}
 // One sheet of that book, hinged at the spine: lift 0 lies flat, 1 stands up and comes away.
 function loosePage() {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.27, 10, 1).rotateX(-Math.PI / 2).translate(0.1, 0, 0), new THREE.MeshStandardMaterial({ map: cityTexture('logbook', 256, 344, () => {}), roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = true; m.userData.flat = m.geometry.attributes.position.array.slice(); return m;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.27, 10, 1).rotateX(-Math.PI / 2).translate(0.1, 0, 0), new THREE.MeshStandardMaterial({ map: foldedPage(), alphaTest: 0.5, roughness: 0.95, side: THREE.DoubleSide, emissive: '#8a5a2a', emissiveMap: foldedPage(), emissiveIntensity: 0 })); m.castShadow = true; m.userData.flat = m.geometry.attributes.position.array.slice(); return m;
 }
 function bendPage(m, lift) {
   const P = m.geometry.attributes.position, F = m.userData.flat, S = 10, dx = 0.2 / S, X = [0], Y = [0]; for (let i = 0; i < S; i++) { const a = lift * (0.25 + 1.15 * Math.pow((i + 1) / S, 0.8)); X.push(X[i] + Math.cos(a) * dx); Y.push(Y[i] + Math.sin(a) * dx); }
@@ -111,11 +136,11 @@ function pageChoice(done) {
   if (!R.hero || !R.scene || PAGE.film) { G.prog.story.flags.page = G.prog.story.flags.page || 'keep'; done(); return; }
   const p = G.player, x = p.x / PX, z = p.y / PX, s = shipPos(), V3 = THREE.Vector3, C = PAGE.film = { t: 0, hold: 0, want: '', press: '', pick: '', free: false, after: 0, k: { show: 0, keep: 0, tear: 0 } }, el = pageWords(true), was = p.angle;
   p.angle = Math.atan2(s.y - p.y, s.x - p.x); const fx = Math.cos(p.angle), fz = Math.sin(p.angle), y0 = terrainY(x, z), at = (f, r, h, o) => o.set(x + fx * f - fz * r, y0 + h, z + fz * f + fx * r); // f: in front of you, r: to your right
-  const book = logbook(), leaf = loosePage(), lid = book.userData.lid, block = book.children.find(o => Array.isArray(o.material)); block.material = block.material.map((m, i) => i === 2 ? m.clone() : m); block.material[2].map = null; block.material[2].color.set('#cdbb92'); leaf.position.y = 0.0148; book.add(leaf); R.scene.add(book);
+  const book = logbook(), leaf = loosePage(), lid = book.userData.lid, block = book.children.find(o => Array.isArray(o.material)); block.material = block.material.map((m, i) => i === 2 ? m.clone() : m); block.material[2].map = cityTexture('next-page', 256, 344, (c, w, h) => { drawPaper(c, w, h, 5, false); }); block.material[2].color.set('#ffffff'); const inner = lid.children[1]; inner.material = new THREE.MeshStandardMaterial({ map: cityTexture('inner-cover', 256, 344, (c, w, h) => { drawPaper(c, w, h, 23, false); }), color: '#c9b998', roughness: 1 }); leaf.position.y = 0.0148; book.add(leaf); R.scene.add(book);
   const lampWas = R.lantern.color.clone(), hands = [new V3(), new V3()], q = new V3(), nose = new V3(s.x / PX, y0 + 1.5, s.y / PX); input.keys.clear(); AIM.fire = false; R.handsFree = true; if (R.aria && !PAGE.away) R.aria.visible = false; G.hush = true; G.ear = 0.8; scoreHush(1e4);
   if (LOOK.locked) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
   // Everything behind the book steps back into the shade.
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(0.004, 0.005, 0.009, k * mix(0.62, 0.93, smoothstep(0.1, 0.9, length(q * vec2(1.5, 1.5))))); }' })); shade.frustumCulled = false; shade.renderOrder = 6; R.scene.add(shade); const eyeF = new V3();
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(0.004, 0.005, 0.009, k * mix(0.70, 0.96, smoothstep(0.1, 0.9, length(q * vec2(1.5, 1.5))))); }' })); shade.frustumCulled = false; shade.renderOrder = 6; R.scene.add(shade); const eyeF = new V3();
   const pose = () => { // both forearms carry the book; called after the body has taken its pose
     const u = R.hero.userData; if (!u.elbows || !u.hands) return; R.hero.updateMatrixWorld(true); const T = C.k.tear, open = 1 - C.k.keep;
     for (const i of [0, 1]) { const r = i ? -1 : 1, far = r > 0 ? 0.2 : -0.2 * (0.35 + 0.65 * open); hands[i].set(far * 0.96, -0.02, 0.05); if (r > 0 && T > 0) hands[i].lerp(q.set(0.13 - 0.06 * T, 0.02 + 0.17 * T, -0.02), Math.min(1, T * 2)); book.localToWorld(hands[i]); swingBone(u.elbows[i].parent, u.hands[i], hands[i], 1); aimArm(R.hero, i, hands[i], 0.55); }
@@ -124,6 +149,7 @@ function pageChoice(done) {
     if (!C.pick) C.pick = 'keep'; G.prog.story.flags.page = C.pick; PAGE.film = null; R.heroPose = null; R.handsFree = false; G.ear = 0; book.removeFromParent(); block.material[2].dispose(); leaf.geometry.dispose(); leaf.material.dispose(); freeMade(book); shade.removeFromParent(); shade.geometry.dispose(); shade.material.dispose(); R.lantern.color.copy(lampWas); p.angle = R.cam.yaw = was; R.cam.ready = false; G.hush = false; scoreRelease(); input.keys.clear();
     if (el) { el.classList.add('gone'); el.classList.remove('on'); setTimeout(() => { if (!PAGE.film) el.classList.add('hidden'); }, 800); } saveGame(); done();
   };
+  C.lamp = at(0.34, 0.44, 1.46, new V3());
   R.heroPose = pose; if (el) { el.classList.remove('hidden', 'gone', 'on', 'has'); }
   const shot = { dur: 1e9, fov: 45, tick: (t, dt) => {
       C.t += dt; const down = PAGE_PLACES.find(([, a, b], i) => held(a, b, String(i + 1))); if (!down) C.free = true; // whatever was down when the book came does not count
@@ -137,8 +163,8 @@ function pageChoice(done) {
       // The book: turned to the ship, closed on the fold, or one page poorer.
       const q3 = C.k, br = 0.006 * Math.sin(C.t * 1.3), coat = C.pick === 'keep' ? easeIO(clamp((C.after - 0.55) / 1.2, 0, 1)) : 0; at(0.43 + 0.17 * q3.show - 0.27 * coat, 0.05 * coat, 1.17 + br + 0.29 * q3.show + 0.06 * coat, book.position); book.rotation.set(0.52 - 1.60 * q3.show + 0.9 * coat, Math.PI / 2 - p.angle + Math.PI, 0, 'YXZ'); lid.rotation.z = Math.PI * 0.96 * (1 - q3.keep); bendPage(leaf, 1.25 * q3.tear); leaf.visible = q3.keep < 0.97;
       if (C.pick === 'tear') { leaf.position.set(0.10 * goes, 0.0148 + 0.16 * easeIO(goes), 0.05 * goes); leaf.rotation.set(0.5 * goes, 0.35 * goes, -0.25 * goes); }
-      R.lantern.color.set('#ffb067').lerp(SHOWN, q3.show); if (C.after > (C.pick === 'show' ? 2.3 : 1.9)) endCine();
-    }, at: (t, pos, look) => { const k = easeIO(clamp(C.t / 2.6, 0, 1)), S = C.k.show, sway = 0.004 * Math.sin(C.t * 0.7); at(0.17 + sway, 0.01 + 0.02 * S, 1.60 - 0.02 * k + 0.03 * S, pos); at(0.47 + 0.50 * S, 0.01 * S, mix(1.095, 1.66, S), look); look.lerp(nose, (1 - k) * 0.10); shade.material.uniforms.k.value = easeIO(clamp(C.t / 1.8, 0, 1)) * (1 - 0.60 * S); eyeF.copy(look).sub(pos).normalize(); shade.position.copy(pos).addScaledVector(eyeF, 0.98); shade.up.set(0, 1, 0); shade.lookAt(pos); } };
+      leaf.material.emissiveIntensity = 0.85 * Math.min(1, q3.tear * 1.8); R.lantern.color.set('#ffc894').lerp(SHOWN, q3.show); if (C.after > (C.pick === 'show' ? 2.3 : 1.9)) endCine();
+    }, at: (t, pos, look) => { const k = easeIO(clamp(C.t / 2.6, 0, 1)), S = C.k.show, sway = 0.004 * Math.sin(C.t * 0.7); at(0.17 + sway, 0.01 + 0.02 * S, 1.64 - 0.02 * k - 0.01 * S, pos); at(0.415 + 0.555 * S, 0.01 * S, mix(1.095, 1.66, S), look); look.lerp(nose, (1 - k) * 0.10); shade.material.uniforms.k.value = easeIO(clamp(C.t / 1.8, 0, 1)) * (1 - 0.60 * S); eyeF.copy(look).sub(pos).normalize(); shade.position.copy(pos).addScaledVector(eyeF, 0.98); shade.up.set(0, 1, 0); shade.lookAt(pos); } };
   playCine([shot], finish, { skip: false, rare: true });
 }
 const SHOWN = new THREE.Color('#9fe8ff');
