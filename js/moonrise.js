@@ -34,7 +34,7 @@ function buildMoon(g) {
     c.fillStyle = '#f3ead2'; c.fillRect(0, 0, w, h); const r = seededRandom(77); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.15 + r() * 0.7), R1 = 30 + r() * 80, q = c.createRadialGradient(x, y, 0, x, y, R1); q.addColorStop(0, `rgba(150,152,168,${0.16 + r() * 0.2})`); q.addColorStop(1, 'rgba(150,152,168,0)'); c.fillStyle = q; for (const o of [-w, 0, w]) { c.setTransform(1, 0, 0, 1, o, 0); c.fillRect(x - R1, y - R1, R1 * 2, R1 * 2); } c.setTransform(1, 0, 0, 1, 0, 0); }
     for (let i = 0; i < 90; i++) { const x = r() * w, y = h * (0.1 + r() * 0.8), R1 = 3 + Math.pow(r(), 3) * 26; c.strokeStyle = 'rgba(255,255,248,.75)'; c.lineWidth = 1 + R1 * 0.1; c.beginPath(); c.arc(x, y, R1, 2.4, 5.6); c.stroke(); c.strokeStyle = 'rgba(120,118,140,.5)'; c.beginPath(); c.arc(x, y, R1, -0.7, 2.3); c.stroke(); c.fillStyle = 'rgba(176,172,176,.24)'; c.beginPath(); c.arc(x, y, R1 * 0.92, 0, TAU); c.fill(); }
   });
-  const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: '#ffffff', fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#fff2d0', 3.4, 0, 0, 0, moon, 0.55); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
+  const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.9, 1.72, 1.36), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
   V.cloth = clothOver(MOON_R * 1.04, '#17151d'); V.cloth.position.set(COVER.x, 0.62, COVER.z); g.add(V.cloth); V.key = makeStarKey(KEY_COLORS[3]); V.key.scale.setScalar(0.55); g.add(V.key);
   const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), stone(), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
 }
@@ -90,7 +90,7 @@ function letGo() {
     { dur: 6.5, fov: 50, at: cam(V3(O, 5.6, 1.2, H + 1.1), V3(O, 7.6, 1.6, H + 0.6), [tx + D.x * 6, H + 4.5, tz + D.z * 6], far) },
     { dur: 5.5, fov: 58, at: cam(V3(O, 12, 6, H + 9), V3(O, 15, 9, H + 7), [tx + D.x * 20, H + 12, tz + D.z * 20], [tx + 6, H - 6, tz - 8]) },
     { dur: 8.5, fov: 55, at: cam([6, 30, 82], [52, 21, 78], [30, 4, 40], [84, 0, 74]) },
-    { dur: 5.2, fov: 40, start: say(N.N66), at: cam([vx - 3.4, 1.5 + hillAt(vx, vz), vz + 3.0], [vx - 2.8, 1.6 + hillAt(vx, vz), vz + 2.4], [vx, 1.75 + hillAt(vx, vz), vz]) },
+    { dur: 5.2, fov: 40, start: say(N.N66), at: cam([vx - 2.9, 1.6 + hillAt(vx, vz), vz + 2.5], [vx - 2.4, 1.65 + hillAt(vx, vz), vz + 2.0], [vx, 1.75 + hillAt(vx, vz), vz]) },
     { dur: 5.2, fov: 44, start: say(N.N67), at: cam([COACH.x + 3.6, 2.2, COACH.z + 4.6], [COACH.x + 2.6, 2.6, COACH.z + 3.6], [COACH.x, 3.2, COACH.z]) },
     { dur: 5.4, fov: 44, start: say(N.N68), at: cam([DOB.x + 4.4, 1.5, DOB.z + 1.6], [DOB.x + 3.6, 1.7, DOB.z + 2.6], [DOB.x, 1.7, DOB.z]) },
     { dur: 5.0, fov: 42, start: say(N.N69), at: cam([SHOP.x - 0.4, 1.7, SHOP.z + 5.4], [SHOP.x - 0.8, 1.7, SHOP.z + 4.4], [SHOP.x - 0.8, 1.6, SHOP.z]) },
@@ -118,6 +118,7 @@ function filmOfMorning(F, dt) {
 // The sky over Nocturne: black with a round place without stars; then a moon in it; then days like anywhere else.
 const SKY_NIGHT = [0.36, 0.42, -0.84], SKY_DAY = [0.93, 0.2, 0.12];
 function nocturneSky() {
+  { const L = LOOKS.nocturne, w = !morningCame() && !MN.dawn; L.ambient = w ? '#ffdcae' : undefined; L.below = w ? '#a0835a' : undefined; L.night.sun = w ? '#ffe4bc' : '#c2ceff'; L.night.power = w ? 1.35 : 1.5; } // as long as the only light is a lantern, everything a light falls on is warm
   const L = LOOKS.nocturne, came = morningCame(), day = MN.dawn ? MN.day : came ? 1 - nightAmount() : 0; L.moonlit = !came && !MN.dawn || (MN.dawn ? MN.day < 0.02 : nightAmount() > 0.98); for (let i = 0; i < 3; i++) L.sunDir[i] = mix(SKY_NIGHT[i], SKY_DAY[i], day > 0.02 ? 1 : 0);
 }
 function viewSky() {

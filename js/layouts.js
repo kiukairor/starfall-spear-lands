@@ -146,7 +146,7 @@ const LAYOUTS = {
       ['n_gate', 'black_citadel', 'log', 60, 20, 'The Doorkeeper\'s Book', '"Visitors tonight: none. Visitors who left: none. Visitors still inside: do not ask me."'],
       ['n_view', 'black_citadel', 'vista', 37, 57, 'The Kneeling Place', 'The Citadel fills the sky. Somebody wore two hollows in this stone.'],
       ['n_coin', 'grave_fields', 'log', 36, 113, 'The Ferryman\'s Tin', 'Two coins for each eye, as is proper. The tin holds eleven hundred.'],
-      ['n_sled', 'hollow_woods', 'cache', 92.5, 38.6, 'The Runaway Hearse', 'The horses are gone. The box in the back is full of something other than its owner.', { gold: 460, potion: 2 }],
+      ['n_sled', 'hollow_woods', 'cache', 93.6, 35.2, 'The Runaway Hearse', 'The horses are gone. The box in the back is full of something other than its owner.', { gold: 460, potion: 2 }],
       ['n_ink', 'black_citadel', 'cache', 39, 49, 'The Assassin\'s First Knife', 'A child\'s knife, a purse, a list of one name. The name is Shade.', { gold: 480, potion: 1 }],
     ],
     packs: [], // nobody lies in wait here any more: somebody has stolen the moon, and that is worse

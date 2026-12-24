@@ -70,7 +70,7 @@ function lightPoints(list, color, colors) {
 
 // ---------- The forty of the Refuge ----------
 
-const REFUGE = { x: 106, z: 106 }, STRINGS = [[-11.2, -2.4, -1.6, -5.2], [-1.6, -5.2, 6.6, -5.6], [6.6, -5.6, 11.6, 1.8], [11.6, 1.8, 6.2, 9.4], [6.2, 9.4, -3.4, 7.8], [-3.4, 7.8, -12.0, 8.6], [-1.6, -5.2, 0.6, 2.2], [0.6, 2.2, 6.2, 9.4]]; // from pole to pole, metres from the middle
+const REFUGE = { x: 106, z: 106 }, STRINGS = [[-11.2, -2.4, -1.6, -5.2], [-1.6, -5.2, 6.6, -5.6], [6.6, -5.6, 11.6, 1.8], [11.6, 1.8, 1.4, 10.2], [1.4, 10.2, -3.4, 7.8], [-3.4, 7.8, -12.0, 8.6], [-1.6, -5.2, 0.6, 2.2], [0.6, 2.2, 1.4, 10.2]]; // from pole to pole, metres from the middle
 function buildForty(g) {
   const tones = ['#ffb45e', '#ff6a4a', '#ffd97a', '#6fd0a8', '#7fb8ff', '#ff9ac0'], line = [], at = [], col = [], poles = new Map(); LN.pools = [];
   STRINGS.forEach((s, j) => { const A = [REFUGE.x + s[0], REFUGE.z + s[1]], B = [REFUGE.x + s[2], REFUGE.z + s[3]]; for (const q of [A, B]) poles.set(q.join(), q); let last = null;
@@ -87,22 +87,22 @@ function buildForty(g) {
 
 const SILVER_U = { L: { value: new THREE.Vector4(0, 0, 5, 0) }, M: { value: new THREE.Vector3(0, 0, 0) }, T: SC_TIME };
 const PRINT_ART = {
-  shoe(c, w) { c.beginPath(); c.moveTo(w * 0.5, w * 0.04); c.bezierCurveTo(w * 0.72, w * 0.2, w * 0.74, w * 0.46, w * 0.6, w * 0.6); c.bezierCurveTo(w * 0.56, w * 0.66, w * 0.44, w * 0.66, w * 0.4, w * 0.6); c.bezierCurveTo(w * 0.26, w * 0.46, w * 0.28, w * 0.2, w * 0.5, w * 0.04); c.fill(); c.globalAlpha = 0.35; c.beginPath(); c.ellipse(w * 0.5, w * 0.86, w * 0.1, w * 0.08, 0, 0, TAU); c.fill(); }, // on tiptoe: hardly any heel
+  shoe(c, w) { c.beginPath(); c.moveTo(w * 0.5, w * 0.05); c.bezierCurveTo(w * 0.7, w * 0.18, w * 0.7, w * 0.4, w * 0.6, w * 0.56); c.bezierCurveTo(w * 0.57, w * 0.62, w * 0.43, w * 0.62, w * 0.4, w * 0.56); c.bezierCurveTo(w * 0.3, w * 0.4, w * 0.3, w * 0.18, w * 0.5, w * 0.05); c.fill(); c.beginPath(); c.moveTo(w * 0.4, w * 0.71); c.lineTo(w * 0.6, w * 0.71); c.quadraticCurveTo(w * 0.62, w * 0.93, w * 0.5, w * 0.94); c.quadraticCurveTo(w * 0.38, w * 0.93, w * 0.4, w * 0.71); c.fill(); }, // on tiptoe: hardly any heel
   step(c, w) { c.beginPath(); c.ellipse(w * 0.5, w * 0.34, w * 0.13, w * 0.27, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(w * 0.5, w * 0.84, w * 0.055, w * 0.055, 0, 0, TAU); c.fill(); }, // a dancing shoe with a thin heel
   paw(c, w) { c.beginPath(); c.ellipse(w * 0.5, w * 0.64, w * 0.2, w * 0.17, 0, 0, TAU); c.fill(); for (const [x, y] of [[0.24, 0.42], [0.41, 0.26], [0.6, 0.26], [0.77, 0.42]]) { c.beginPath(); c.ellipse(w * x, w * y, w * 0.08, w * 0.11, 0, 0, TAU); c.fill(); } },
   hand(c, w) { c.beginPath(); c.ellipse(w * 0.5, w * 0.68, w * 0.17, w * 0.2, 0, 0, TAU); c.fill(); for (const [x, y, a] of [[0.22, 0.52, -0.9], [0.36, 0.28, -0.2], [0.5, 0.2, 0], [0.63, 0.27, 0.2], [0.75, 0.42, 0.45]]) { c.beginPath(); c.ellipse(w * x, w * y, w * 0.05, w * 0.16, a, 0, TAU); c.fill(); } },
 };
 // list: [x, z, turn, size, y above the ground?, on a wall?]
 function silverPrints(list, kind, g) {
-  const n = list.length, P = new Float32Array(n * 12), U = new Float32Array(n * 8), I = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const n = list.length, P = new Float32Array(n * 12), U = new Float32Array(n * 8), N = new Float32Array(n * 4).map((_, i) => i >> 2), I = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
   list.forEach(([x, z, a, s = 0.34, y, wall], i) => { const Y = (y === undefined ? terrainY(x, z) + 0.045 : y); e.set(wall ? 0 : -Math.PI / 2, wall ? wall[0] : 0, wall ? a : -a - Math.PI / 2, 'YXZ'); q.setFromEuler(e); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([u, w], k) => { v.set(u * s / 2, w * s / 2, 0).applyQuaternion(q); P.set([x + v.x, Y + v.y, z + v.z], (i * 4 + k) * 3); U.set([(u + 1) / 2, (w + 1) / 2], (i * 4 + k) * 2); }); const b = i * 4; I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); });
-  const ge = track(new THREE.BufferGeometry()); ge.setAttribute('position', new THREE.BufferAttribute(P, 3)); ge.setAttribute('uv', new THREE.BufferAttribute(U, 2)); ge.setIndex(I);
-  const tex = cityTexture('print-' + kind, 128, 128, (c, w) => { c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 5; PRINT_ART[kind](c, w); });
+  const ge = track(new THREE.BufferGeometry()); ge.setAttribute('position', new THREE.BufferAttribute(P, 3)); ge.setAttribute('uv', new THREE.BufferAttribute(U, 2)); ge.setAttribute('nr', new THREE.BufferAttribute(N, 1)); ge.setIndex(I);
+  const tex = cityTexture('print-' + kind, 128, 128, (c, w) => { c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 16; PRINT_ART[kind](c, w); c.shadowBlur = 0; PRINT_ART[kind](c, w); });
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: Object.assign({ pic: { value: tex }, all: { value: 0 } }, SILVER_U),
-    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D pic; uniform vec4 L; uniform vec3 M; uniform float T, all; varying vec2 vUv; varying vec3 vW;
+    vertexShader: 'attribute float nr; varying float vN; varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vW = position; vN = nr; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D pic; uniform vec4 L; uniform vec3 M; uniform float T, all; varying float vN; varying vec2 vUv; varying vec3 vW;
       void main() { float a = texture2D(pic, vUv).a, d = length(vW.xz - L.xy), k = (1.0 - smoothstep(L.z - 1.4, L.z, d)) * mix(0.13, 1.0, L.w); k = max(k, M.z > 0.0 ? 0.4 * (1.0 - smoothstep(M.z - 0.8, M.z, length(vW.xz - M.xy))) : 0.0); k = max(k, all);
-        float tw = 0.75 + 0.25 * sin(T * 2.6 + vW.x * 5.0 + vW.z * 7.0), sp = step(0.985, fract(sin(dot(floor(vW.xz * 34.0), vec2(12.99, 78.23))) * 43758.5 + T * 0.12)); gl_FragColor = vec4((vec3(0.66, 0.78, 1.0) * tw * 1.15 + vec3(1.6) * sp) * a * k, 1.0); }` });
+        float tw = 0.75 + 0.25 * sin(T * 2.6 + vW.x * 5.0 + vW.z * 7.0), sp = step(0.985, fract(sin(dot(floor(vW.xz * 34.0), vec2(12.99, 78.23))) * 43758.5 + T * 0.12)); float run = pow(max(0.0, sin(T * 3.2 - vN * 0.62)), 6.0); vec3 c = mix(vec3(0.10, 0.34, 1.25), vec3(1.15, 1.45, 1.9), smoothstep(0.45, 1.0, a)); gl_FragColor = vec4((c * (tw + 1.1 * run) + vec3(1.6) * sp * a) * a * k, 1.0); }` }); // a light runs along them, the way the thief went
   const o = new THREE.Mesh(ge, m); o.frustumCulled = false; if (g) g.add(o); return o;
 }
 
@@ -206,7 +206,7 @@ function viewLanternLight() {
 // ---------- The petals on the screen ----------
 
 function hudPetals() {
-  let el = document.getElementById('petals'); const on = hasLantern() && !G.cine; if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'petals'; el.innerHTML = '<svg viewBox="0 0 60 80"><path d="M30 2v10M18 20l12-9 12 9zM18 24h24l-3 38H21zM16 66h28" /><ellipse id="petal-flame" cx="30" cy="46" rx="6" ry="11"/></svg>' + Object.entries(SPELLS).map(([id, s]) => `<i id="petal-${id}" style="--c:${s.tint}"><svg viewBox="0 0 40 40"><path d="${SPELL_ICON[id]}"/></svg><b>${s.key}</b></i>`).join(''); $('hud').appendChild(el); }
+  let el = document.getElementById('petals'); const on = hasLantern() && nightOpen() && !G.cine && !MN.carry; if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'petals'; el.innerHTML = '<svg viewBox="0 0 60 80"><path d="M30 2v10M18 20l12-9 12 9zM18 24h24l-3 38H21zM16 66h28" /><ellipse id="petal-flame" cx="30" cy="46" rx="6" ry="11"/></svg>' + Object.entries(SPELLS).map(([id, s]) => `<i id="petal-${id}" style="--c:${s.tint}"><svg viewBox="0 0 40 40"><path d="${SPELL_ICON[id]}"/></svg><b>${s.key}</b></i>`).join(''); $('hud').appendChild(el); }
   if (LN.hudOn !== on) { LN.hudOn = on; el.classList.toggle('hidden', !on); } if (!on) return; el.classList.toggle('out', !LN.lit);
   for (const id in SPELLS) { const q = $('petal-' + id), s = SPELLS[id], full = s.rest + (id === 'glow' ? s.last : 0), key = `${knowsSpell(id) ? 1 : 0}${LN.rest[id] > 0 ? Math.ceil(LN.rest[id] / full * 24) : 0}${LN.shake[id] > 0 ? 's' : ''}${LN.fresh && LN.fresh.id === id ? 'n' : ''}`; if (q._k === key) continue; q._k = key; q.className = (knowsSpell(id) ? 'on' : '') + (LN.rest[id] > 0 ? ' rest' : '') + (LN.shake[id] > 0 ? ' no' : '') + (LN.fresh && LN.fresh.id === id ? ' new' : ''); q.style.setProperty('--k', LN.rest[id] > 0 ? 1 - LN.rest[id] / full : 1); }
 }

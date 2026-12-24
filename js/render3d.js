@@ -1188,7 +1188,7 @@ function renderOverlay() {
 
   for (const z of G.zones) {
     const x = z.cx / PX, zz = z.cy / PX;
-    if (G.prologue || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
+    if (G.prologue || onNocturne() && nightOpen() || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];

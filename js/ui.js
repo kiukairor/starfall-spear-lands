@@ -171,7 +171,7 @@ function updateHud() {
   if (z) {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
-    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); setText($('hud-zone-name'), `${z.name}${z.tier ? ` · ${WILD[z.tier]}` : ''}`);
+    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); setText($('hud-zone-name'), `${z.name}${z.tier && z.planet !== 'nocturne' ? ` · ${WILD[z.tier]}` : ''}`);
     const n = zoneFound(z), all = z.places.length;
     setText($('hud-zone-status'), z.outpost || n >= all ? '' : `${n} of ${all} places found`);
     $('hud-zone-fill').style.width = owned || !all ? '100%' : `${(n / all) * 100}%`;
@@ -223,7 +223,7 @@ function updateHud() {
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
-    else if (G.nearLockedShop) {
+    else if (G.nearLockedShop && !(onNocturne() && nightOpen())) {
       const lz = G.nearLockedShop;
       const sells = lz.shop.weapons.map(id => WEAPONS[id].name).join(', ');
       text = `${lz.shop.name}: locked until you find ${placesLeft(lz)} more place${placesLeft(lz) === 1 ? '' : 's'} in ${lz.name} · sells ${sells}`;

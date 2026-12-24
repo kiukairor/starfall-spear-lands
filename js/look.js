@@ -46,8 +46,8 @@ const LOOKS = {
     night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
     dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0085, 0.18], fogSun: 0.75, moonlit: true,
     body: { dir: [0.36, 0.42, -0.84], size: 0.0001, a: '#fff4dc', b: '#d9d2c4' },
-    stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
-    grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
+    stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0,
+    grade: { lift: [0.006, 0.003, 0.010], gain: [1.02, 0.99, 0.98], sat: 1.05, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
@@ -212,19 +212,20 @@ const SKY_SHADER = {
       float disc = smoothstep(1.0 - 0.00035 * sunSize * sunSize, 1.0 - 0.00018 * sunSize * sunSize, sd) * (1.0 - moonlit) * (behind > 0.0 ? 1.0 - smoothstep(0.55, 0.8, night) : 1.0 - night);
       vec2 cuv = d.xz / (max(h, 0.0) + 0.16) * 1.3 + vec2(time * 0.006, time * 0.0025);
       float n = h > -0.02 ? fbm(cuv + fbm(cuv * 0.7) * 0.6) : 0.0;
-      float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h);
+      float c = smoothstep(0.66 - cover * 0.34, 0.95 - cover * 0.2, n) * smoothstep(0.0, 0.14, h) * (hole.w > 0.0 ? 0.0 : 1.0);
       vec4 pa = planet(d, bodyA, bodyA1, bodyA2, ringAmt, 0.16 + 0.34 * (1.0 - night) * (1.0 - moonlit));
       if (uMask > 0.5) {
         // Light source for the sun shafts: the disc and its halo, hidden by clouds and planets.
-        float m = (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (1.0 - c * 0.7) * smoothstep(-0.02, 0.03, h);
+        float m = (hole.w > 0.0 ? 0.0 : 1.0) * (disc * 5.0 + pow(sd, 90.0 / sunSize) * 0.9 * (1.0 - night * 0.6)) * (1.0 - c * 0.7) * smoothstep(-0.02, 0.03, h);
         gl_FragColor = vec4(sunColor * disc * 1.6 * (1.0 - c), 1.0 + m);
         return;
       }
       vec3 col = mix(horizon, top, pow(clamp(h * 1.15, 0.0, 1.0), 0.48));
       // Glow of the sun low in the haze.
       float az = pow(max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz)), 0.0), 3.0);
-      col += sunColor * az * exp(-max(h, 0.0) * 6.0) * 0.22 * (1.0 - night * 0.7);
-      col += sunColor * (pow(sd, 9.0) * 0.22 + pow(sd, 60.0) * 0.5) * (1.0 - night * 0.6);
+      float there = 1.0 - step(0.0001, hole.w); // on the first Nocturne nothing shines up there
+      col += sunColor * az * exp(-max(h, 0.0) * 6.0) * 0.22 * (1.0 - night * 0.7) * there;
+      col += sunColor * (pow(sd, 9.0) * 0.22 + pow(sd, 60.0) * 0.5) * (1.0 - night * 0.6) * there;
 
       float up = smoothstep(0.0, 0.16, h);
       float dark = max(night, moonlit);
@@ -238,12 +239,12 @@ const SKY_SHADER = {
         float s = hash3(id);
         float tw = 0.65 + 0.35 * sin(time * (1.0 + s * 4.0) + s * 90.0);
         float st = step(0.965, s) * smoothstep(0.32, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5));
+        float hl = length(d - hole.xyz); if (hole.w > 0.0) { st *= smoothstep(hole.w * 1.0, hole.w * 1.05, hl); st += smoothstep(0.55, 0.95, fract(s * 213.0)) * smoothstep(0.24, 0.0, length(f)) * exp(-pow((hl - hole.w * 1.16) / (hole.w * 0.10), 2.0)); } // Nocturne: a round place without stars, exactly as large as something that is missing, and the stars stand around it as people stand around a hole
         col += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(s * 77.0)) * st * tw * (0.5 + 3.0 * fract(s * 531.0)) * starAmt * dark * up;
-        if (hole.w > 0.0) { float hl = length(d - hole.xyz); st *= smoothstep(hole.w * 0.96, hole.w * 1.08, hl); col += vec3(0.30, 0.32, 0.42) * exp(-abs(hl - hole.w) * 260.0) * dark * (0.75 + 0.25 * sin(time * 0.8)); } // Nocturne: a round place without stars, exactly as large as something that is missing
         float bd = dot(d, normalize(vec3(0.55, 0.5, 0.62)));
         float bn = fbm(d.xz * 5.0 + d.y * 3.0);
         float band = exp(-bd * bd * 22.0) * bn;
-        col += (mix(vec3(0.16, 0.2, 0.42), vec3(0.5, 0.28, 0.5), bn) * band * 0.75 + vec3(0.5, 0.45, 0.4) * pow(band, 3.0) * 1.2) * bandAmt * dark * up;
+        col += (mix(vec3(0.16, 0.2, 0.42), vec3(0.5, 0.28, 0.5), bn) * band * 0.75 + vec3(0.5, 0.45, 0.4) * pow(band, 3.0) * 1.2) * bandAmt * there * dark * up;
       }
       if (auroraAmt > 0.0 && h > 0.02) {
         // Curtains of light that sway slowly.
@@ -258,6 +259,7 @@ const SKY_SHADER = {
         }
       }
       vec4 pb = planet(d, bodyB, bodyB1, bodyB2, 0.0, 0.18 + 0.36 * (1.0 - dark));
+      pa.a *= there; pb.a *= there;
       float sink = smoothstep(-0.03, 0.12, h);
       col = mix(col, max(pb.rgb, col * 0.9), pb.a * sink);
       col = mix(col, max(pa.rgb, col * 0.62), pa.a * sink);
