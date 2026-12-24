@@ -146,7 +146,7 @@ function bkHelp(c) { lwHelp(c.caught | 0, c.by); if (lwLevel() !== LW_LEVEL.brea
 // Where one stands then, and at which tick: soon after comes the moment in which one can go on.
 function bkDoorstep(N) {
   const n = partOf(N), at = t => { const all = LW_ROUND * 2; LW.t = (Math.floor(LW.t / all) + 1) * all + t; lwSet('night'); }; if (N.draught) hallDoor('ice', true);
-  if (n === 3 || n === 2 && N.draught) { at(78); hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 54.4, 52.6, Math.PI); } // outside the Ice Door
+  if (n === 3 || n === 2 && N.draught) { at(78); hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 56.4, 48.7, -0.5); } // outside the Ice Door; he looks past it
   else if (n === 2) { at(60); heroPut(61.6, 43.4, 0.45); }
   else if (n === 1) { at(40.6); heroPut(70.7, 25.2, Math.PI / 2); } // it faces the wall, and the hen is on her way
   else { at(76); if (N.coal) { heroPut(118, 14.6, Math.PI / 2); hpPut('brann', 121.6, 12.8, Math.PI); } else { heroPut(131.6, 33.6, -Math.PI / 2); hpPut('brann', 133.4, 36.4, Math.PI); } }
