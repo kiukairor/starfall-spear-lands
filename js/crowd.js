@@ -25,8 +25,8 @@ function crowdHidden(x, z, far = 95) {
 
 // ---------- Who they are ----------
 
-const CROWD_COATS = ['#3f444c', '#4b4640', '#555c66', '#6a5c4a', '#3f4a52', '#74624c', '#46535f', '#7d705c', '#5e4444', '#46584f', '#73777c', '#8a6a48']; // wet wool: grey of every kind, and now and then somebody who once liked a colour
-const CROWD_UMBRELLAS = ['#101114', '#14161a', '#0f1218', '#17181a', '#1a1c22', '#121315', '#4a1c20', '#1e3a32', '#22304c', '#574326'];
+const CROWD_COATS = ['#46484b', '#4b4640', '#5a5d61', '#665a4b', '#464a4c', '#6e604f', '#4c5156', '#746a5a', '#574543', '#4a514a', '#6c6f72', '#7a6248']; // wet wool: grey of every kind, and now and then somebody who once liked a colour
+const CROWD_UMBRELLAS = ['#1e2024', '#22252a', '#1c2026', '#26272a', '#2a2c32', '#202124', '#4a1c20', '#1e3a32', '#232c40', '#574326'];
 function newWalker(x, z, more) {
   const id = CROWD.id++, r = i => earthRnd(id * 3.7 + i, i * 1.9);
   return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.82 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, woman: r(11) < 0.5, thing: null }, more);

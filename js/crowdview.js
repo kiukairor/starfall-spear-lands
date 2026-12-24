@@ -4,14 +4,14 @@
 
 const CV2 = { bodies: [], coats: null, tops: null, world: null, hv: -1, buildT: 0, pickT: 0 };
 const CROWD_LOOKS = [
-  { figure: 'man', skin: '#c69a7a', shirt: '#6a665c', pants: '#22242a', hair: 'short', hairColor: '#2e2722', beard: 'stubble', wear: ['coat', 'scarf'], trim: '#4d3a34' },
-  { figure: 'woman', skin: '#d4a88a', shirt: '#7a7468', pants: '#26242a', hair: 'bun', hairColor: '#4a372a', wear: ['coat', 'long'], trim: '#5a4a3a' },
-  { figure: 'stout', skin: '#b88a6a', shirt: '#5a5a58', pants: '#2c2a28', hair: 'bald', hairColor: '#8a8680', beard: 'moustache', hat: 'brim', wear: ['coat', 'scarf'], trim: '#3a4a44', old: true },
+  { figure: 'man', skin: '#c69a7a', shirt: '#6a665c', pants: '#36383e', hair: 'short', hairColor: '#2e2722', beard: 'stubble', wear: ['coat', 'scarf'], trim: '#4d3a34' },
+  { figure: 'woman', skin: '#d4a88a', shirt: '#7a7468', pants: '#3a383e', hair: 'bun', hairColor: '#4a372a', wear: ['coat', 'long'], trim: '#5a4a3a' },
+  { figure: 'stout', skin: '#b88a6a', shirt: '#5a5a58', pants: '#403e3c', hair: 'bald', hairColor: '#8a8680', beard: 'moustache', hat: 'brim', wear: ['coat', 'scarf'], trim: '#3a4a44', old: true },
   { figure: 'woman', skin: '#8a5c42', shirt: '#8a8070', pants: '#2a2c32', hair: 'bob', hairColor: '#17130f', wear: ['parka'], trim: '#3a3f44' },
   { figure: 'man', skin: '#7a4e38', shirt: '#74706a', pants: '#282a30', hair: 'short', hairColor: '#14110f', wear: ['jacket', 'scarf'], trim: '#5a5040' },
-  { figure: 'woman', skin: '#caa088', shirt: '#6c6a70', pants: '#302c2c', hair: 'side', hairColor: '#9a958c', wear: ['coat', 'long', 'glasses'], trim: '#4a4448', old: true },
+  { figure: 'woman', skin: '#caa088', shirt: '#6c6a70', pants: '#3e3a3a', hair: 'side', hairColor: '#9a958c', wear: ['coat', 'long', 'glasses'], trim: '#4a4448', old: true },
   { figure: 'man', skin: '#cfa284', shirt: '#7c7668', pants: '#1f2126', hair: 'tousled', hairColor: '#6a4a30', beard: 'short', wear: ['parka'], trim: '#4a4438' },
-  { figure: 'woman', skin: '#b98262', shirt: '#6a6458', pants: '#25272c', hair: 'braids', hairColor: '#2a1c14', wear: ['jacket', 'scarf'], trim: '#6a4a3c' },
+  { figure: 'woman', skin: '#b98262', shirt: '#6a6458', pants: '#393b40', hair: 'braids', hairColor: '#2a1c14', wear: ['jacket', 'scarf'], trim: '#6a4a3c' },
 ];
 
 function umbrellaGeometry() { // eight ribs, cloth stretched between them, and the crook in the hand at 0, 0, 0
@@ -42,7 +42,7 @@ function crowdMeshes() {
     s.fragmentShader = 'varying float vGone;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vGone > 0.001 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < vGone) discard;');
   }; m.customProgramCacheKey = () => 'crowd-coat';
   const coat = geo('crowd-coat', coatGeometry).clone(); coat.setAttribute('act', act); const A = new THREE.InstancedMesh(coat, m, max); A.userData.act = act;
-  const B = new THREE.InstancedMesh(geo('crowd-umbrella', umbrellaGeometry), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.8 }), max);
+  const B = new THREE.InstancedMesh(geo('crowd-umbrella', umbrellaGeometry), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.1 }), max);
   for (const q of [A, B]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.setColorAt(0, tmpColor.set('#fff')); q.instanceColor.setUsage(THREE.DynamicDrawUsage); } A.castShadow = false; B.castShadow = GFX.quality !== 'low';
   CV2.coats = A; CV2.tops = B; R.world.add(A, B);
 }
