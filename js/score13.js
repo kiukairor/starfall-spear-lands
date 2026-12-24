@@ -205,11 +205,14 @@ function tone13(P, n, t, d, v) {
 // The bells for the job of the hundred and eight, the same five as in 4:13; far: how much more the small ones need to come through the rain. true if it could be played.
 function earthBell(who, vol = 0.8, pan) {
   const B = bus11(), [i, n, far] = { haru: ['bharu', 36, 1], cathedral: ['bcath', 48, 1.1], fog: ['bfog', 62, 1.9], ship: ['bship', 81, 2.2], chapel: ['bchapel', 77, 2.1] }[who] || [], k = B && SCORE.bank[i]; if (!k || !k.notes.length) return false;
-  const c = AUDIO.ctx, s = k.notes[0], strike = (at, v) => { const src = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = s.buf; g.gain.value = PLAYERS[i][0] * s.gain * v * far; p.pan.value = pan === undefined ? PLAYERS[i][3] : pan; src.connect(g).connect(p).connect(B.out); p.connect(B.wet); src.start(c.currentTime + 0.01 + at, s.start); };
+  const c = AUDIO.ctx, s = k.notes[0], strike = (at, v) => { const src = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = s.buf; g.gain.value = PLAYERS[i][0] * s.gain * v * far; p.pan.value = pan === undefined ? PLAYERS[i][3] : pan; src.connect(g).connect(p).connect(S13.bell); src.start(c.currentTime + 0.01 + at, s.start); };
+  if (S13.bellOf !== c) { S13.bellOf = c; S13.bell = c.createGain(); S13.bell.gain.value = 1; S13.bell.connect(B.out); S13.bell.connect(B.wet); }
   strike(0, vol); if (who === 'ship') strike(0.37, vol * 0.8); return true;
 }
+// The bells step back while somebody speaks: in the job of the hundred and eight the words come with the stroke.
+function bell13() { if (S13.bell && S13.bellOf === AUDIO.ctx) S13.bell.gain.setTargetAtTime(Voice.who || G.dialogue ? 0.42 : 1, AUDIO.ctx.currentTime, Voice.who || G.dialogue ? 0.05 : 0.5); }
 // The car radio keeps the orchestra silent for some seconds more; when the last drive begins, that silence ends at once.
 function step13() {
-  if (!AUDIO.ctx) return; const go = typeof LD !== 'undefined' && !!LD.on; if (go && !S13.go) SCORE.hushTill = 0; S13.go = go; if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13();
+  if (!AUDIO.ctx) return; const go = typeof LD !== 'undefined' && !!LD.on; if (go && !S13.go) SCORE.hushTill = 0; S13.go = go; if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13(); bell13();
 }
 setInterval(step13, 120);
