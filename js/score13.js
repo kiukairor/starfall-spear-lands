@@ -120,7 +120,7 @@ async function loadEarthBox(src = 'assets/orchestra13.js') {
 // beat before the last note: the needle jumps back to the beginning, in time. Every third time it sticks there for six turns, until somebody lifts it; if
 // anybody speaks just then, it only jumps. In the morning the record runs through to its end.
 const EAR13 = { // a small loudspeaker in a dashboard; a set in a room, heard through wall and glass from the street
-  car: { hp: 270, lp: 3300, top: [1350, 4.5], wet: 0.02, vol: 0.085 }, window: { hp: 85, lp: 560, top: [240, 4], wet: 0.4, vol: 0.17 },
+  car: { hp: 270, lp: 3300, top: [1350, 4.5], wet: 0.02, vol: 0.13 }, window: { hp: 85, lp: 560, top: [240, 4], wet: 0.4, vol: 0.27 },
 };
 function tap13(where) {
   const B = bus11(); if (!B || !S13.rec) return null; if (S13.ctx !== AUDIO.ctx) { S13.ctx = AUDIO.ctx; S13.taps = {}; S13.plan = []; S13.next = 0; S13.needle = AUDIO.ctx.createGain(); }
@@ -189,7 +189,7 @@ const key13 = s => { const m = /^([A-G])([#b]?)(\d)$/.exec(s); return NOTE_PC[m[
 function pupil13() {
   const here = typeof PIANO !== 'undefined' && calm13() && SCORE.state === 'ready' ? near13(PIANO.x, PIANO.z, PIANO.far || 45) : null, B = here && here.k > 0 ? bus11() : null, P = S13.pupil || (S13.pupil = { at: 0, n: 0, last: -1 }); if (!B || !SCORE.bank.piano) { if (P.g && AUDIO.ctx) P.g.gain.setTargetAtTime(0, AUDIO.ctx.currentTime, 0.4); P.at = 0; return; }
   const c = AUDIO.ctx, now = c.currentTime; if (P.ctx !== c) { P.ctx = c; P.g = c.createGain(); P.g.gain.value = 0; P.lp = c.createBiquadFilter(); P.lp.type = 'lowpass'; P.lp.Q.value = 0.4; P.hp = c.createBiquadFilter(); P.hp.type = 'highpass'; P.hp.frequency.value = 140; P.p = c.createStereoPanner(); P.w = c.createGain(); P.w.gain.value = 0.5; P.lp.connect(P.hp).connect(P.g).connect(P.p).connect(B.out); P.p.connect(P.w).connect(AUDIO.rev); P.lp.frequency.value = 900; }
-  P.g.gain.setTargetAtTime(AUDIO.musicOn ? here.k * (talk13() ? 0.4 : 1) * (G.kart ? 0.5 : 1) * 0.4 : 0, now, 0.25); P.lp.frequency.setTargetAtTime(700 + 1500 * here.k, now, 0.3); P.p.pan.setTargetAtTime(here.pan, now, 0.15);
+  P.g.gain.setTargetAtTime(AUDIO.musicOn ? here.k * (talk13() ? 0.4 : 1) * (G.kart ? 0.5 : 1) * 0.85 : 0, now, 0.25); P.lp.frequency.setTargetAtTime(700 + 1500 * here.k, now, 0.3); P.p.pan.setTargetAtTime(here.pan, now, 0.15);
   if (!P.at) { P.at = now + 0.4 + Math.random() * 1.5; P.todo = null; } const day = dawnK() > 0.5;
   while (P.at < now + 1.2) {
     if (!P.todo || !P.todo.length || P.day !== day) { if (P.todo && P.day === day) { P.n++; P.at += P.n % 6 === 0 ? 24 + Math.random() * 22 : day ? 4 + Math.random() * 5 : 2.2 + Math.random() * 5; } const L = day ? PUPIL.day : PUPIL.night; let i = P.day !== day ? 0 : Math.floor(Math.random() * L.length); if (i === P.last && L.length > 1) i = (i + 1) % L.length; P.last = i; P.day = day; P.todo = L[i].split(' '); P.unit = (day ? 0.42 : 0.5) + Math.random() * 0.12; continue; }
