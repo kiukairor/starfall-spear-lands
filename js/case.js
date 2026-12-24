@@ -56,7 +56,7 @@ const atMetres = (n, get) => { for (const [k, i, c] of [['dx', 0, 'cx'], ['dy', 
 }
 // '!' over whoever has something to say in this chapter.
 function nightMarker(id) {
-  if (!onNocturne() || !nightOpen()) return ''; if (id === 'ves') return caseIs('n_ves') ? '!' : ''; const b = nightBook(); return caseIs('n_three') && ['dob', 'ottoline', 'minna'].includes(id) && !(b.met || {})[id] ? '!' : '';
+  if (!onNocturne() || !nightOpen()) return ''; if (id === 'ves') return caseIs('n_ves') ? '!' : ''; const b = nightBook(); return caseIs('n_three') && ['dob', 'ottoline', 'minna'].includes(id) && !(b.met || {})[id] && !(id === 'minna' && CS.minnaSaid) ? '!' : '';
 }
 const met = id => { const b = nightBook(); b.met = b.met || {}; return b.met[id] | 0; }, meet = (id, v) => { nightBook().met = Object.assign(nightBook().met || {}, { [id]: v }); saveGame(); };
 function solved(id) { // one of the three is out of it
@@ -78,8 +78,9 @@ CHAPTER_TALK.dob = () => {
   const b = nightBook(), m = met('dob'); if (!nightOpen()) { playDialogue([CASE_LATER.dob]); return true; } if (!b.clues.glove) { playDialogue([['dob', 'Evening.']]); return true; }
   if (m === 0) { playDialogue([N.N24], () => { meet('dob', 1); DOB.go = [LADDER.x - 1.5, LADDER.z - 0.2]; }); return true; }
   if (m === 1) { if (!DOB.go && !(DOB.climb > 0)) dobClimbs(); return true; }
-  playDialogue([N.N26]); return true;
+  if (!knowsSpell('hush')) dobTeaches(); else playDialogue([N.N26]); return true; // whoever asks does not have to wait until he has his breath back
 };
+function dobTeaches() { const q = GH.list[0], D = DOB; CS.hushT = 0; if (q) { q.x = D.x - 2.2; q.z = D.z + 2.6; q.st = 'drift'; q.cd = 20; q.sleep = 0; } playDialogue([N.N26], () => learnSpell('hush')); }
 function dobClimbs() { playDialogue([N.N25], () => { DOB.climb = 0.01; }); }
 CHAPTER_TALK.ottoline = () => {
   const b = nightBook(), m = met('ottoline'); if (!nightOpen()) { playDialogue([CASE_LATER.ottoline]); return true; } if (!b.clues.glove) { playDialogue([N.N31]); return true; }
@@ -88,6 +89,7 @@ CHAPTER_TALK.ottoline = () => {
 };
 CHAPTER_TALK.minna = () => {
   const b = nightBook(), m = met('minna'); if (!nightOpen()) { playDialogue([CASE_LATER.minna]); return true; }
+  if (m < 1 && caseIs('n_three')) { if (CS.unveil > 0) return true; CS.minnaSaid = (CS.minnaSaid || 0) + 1; if (CS.minnaSaid > 1) { CS.unveil = 0.01; sfx('swing', 0.5); return true; } } // who asks her twice has the cloth in the hand already: nobody gets stuck beside her
   playDialogue([m >= 1 ? N.N37 : N.N38]); return true;
 };
 const CASE_LATER = { dob: ['dob', 'They are going to bed. All of them. I shall have nobody to hush. I shall miss it.'], ottoline: ['ottoline', 'I could go home now. I find I do not want to. Is that not funny.'], minna: ['minna', 'I shall keep the spare. In case.'] };
@@ -308,7 +310,7 @@ function buildShop(g, y) { // Minna's: a roof, a bench, eleven clocks that agree
 function stepDob(dt) {
   const D = DOB; if (D.go) { const dx = D.go[0] - D.x, dz = D.go[1] - D.z, d = Math.hypot(dx, dz); D.v = 1.5; if (d < 0.08) { D.go = null; D.v = 0; if (D.back) D.back = false; } else { D.x += dx / d * Math.min(d, 1.5 * dt); D.z += dz / d * Math.min(d, 1.5 * dt); D.a = lerpAngle(D.a, Math.atan2(dz, dx), Math.min(1, dt * 5)); } } else D.v = 0;
   if (D.climb > 0) { D.climb += dt; if (D.climb > 7.4) { D.climb = 0; meet('dob', 2); remark(N.N28); CS.hushT = 3.4; } }
-  if (CS.hushT > 0 && quietNow('dob', dt) && (CS.hushT -= dt) <= 0) { const q = GH.list[0]; if (q) { q.x = D.x - 2.2; q.z = D.z + 2.6; q.st = 'drift'; q.cd = 20; q.sleep = 0; } playDialogue([N.N26], () => learnSpell('hush')); }
+  if (CS.hushT > 0 && quietNow('dob', dt) && (CS.hushT -= dt) <= 0) dobTeaches();
   if (met('dob') === 2 && knowsSpell('hush') && caseIs('n_three')) { const q = GH.list[0]; if (q && q.sleep <= 0) { q.x += (D.x - 2.2 - q.x) * Math.min(1, dt * 2); q.z += (D.z + 2.4 - q.z) * Math.min(1, dt * 2); q.cd = Math.max(q.cd, 3); q.st = 'drift'; } } // it is telling its long story, and stays for it
 }
 function viewDob(m) {
@@ -322,13 +324,13 @@ function viewDob(m) {
 // Nobody talks at this moment, or somebody has been talking for so long that the story does not wait any more.
 const quietNow = (k, dt, max = 7) => { const w = CS.wait = CS.wait || {}; if (!remarksBusy()) { w[k] = 0; return true; } return (w[k] = (w[k] || 0) + dt) > max; };
 const placeOf = (x, z, label) => ({ x: x * PX, y: z * PX, label });
-const nearestPerson = () => { const L = [['dob', DOB.x, DOB.z, 'Dob'], ['ottoline', COACH.x + 1.6, COACH.z + 1.6, 'The Countess'], ['minna', SHOP.x - 1.6, SHOP.z + 1.8, 'Minna']].filter(q => met(q[0]) < 9).sort((a, b) => Math.hypot(a[1] - G.player.x / PX, a[2] - G.player.y / PX) - Math.hypot(b[1] - G.player.x / PX, b[2] - G.player.y / PX)); if (L[0] && Math.hypot(L[0][1] - G.player.x / PX, L[0][2] - G.player.y / PX) < 9) CS.person = L[0][0]; if (CS.person && L.some(q => q[0] === CS.person)) return L.find(q => q[0] === CS.person); CS.person = L[0] && L[0][0]; return L[0]; };
+const nearestPerson = () => { const L = [['dob', DOB.x, DOB.z, 'Dob'], ['ottoline', COACH.x + 1.6, COACH.z + 1.6, 'The Countess'], ['minna', SHOP.x + 0.9, SHOP.z + 1.4, met('minna') < 1 ? 'The cloth' : 'The spare moon']].filter(q => met(q[0]) < 9).sort((a, b) => Math.hypot(a[1] - G.player.x / PX, a[2] - G.player.y / PX) - Math.hypot(b[1] - G.player.x / PX, b[2] - G.player.y / PX)); if (L[0] && Math.hypot(L[0][1] - G.player.x / PX, L[0][2] - G.player.y / PX) < 9) CS.person = L[0][0]; if (CS.person && L.some(q => q[0] === CS.person)) return L.find(q => q[0] === CS.person); CS.person = L[0] && L[0][0]; return L[0]; };
 const wayAhead = () => { const W = CS.way || [], [x, z] = heroAt(); let b = 0, bd = 1e9; W.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; b = i; } }); return { i: b, d: bd, next: W[Math.min(W.length - 1, b + 11)] }; };
 Object.assign(OWN_STEPS, {
   n_ves: { at: () => { const q = npcPos(NPC_BY_ID.ves); return { x: q.x, y: q.y, label: 'Old Ves' }; }, hint: () => (nightBook().lantern ? 'Wait for Lio.' : `Walk up to Ves, and press ${K('e')}.`), skip() { const b = nightBook(); b.lantern = b.lio = 1; LIO.mode = 'home'; chapterMark('n_ves'); } },
   n_pond: { at: () => placeOf(72.6, 110.4, 'The pond'), hint: () => 'Follow the lights on the ground. Dead lanterns can be lit.', skip() { clue('moon'); clue('ladder'); chapterMark('n_pond'); } },
   n_glove: { at: () => placeOf(POND.x, POND.z, 'The moon in the water'), hint: () => `Swim to the moon. Hold ${K('space')} to dive, and press ${K('e')} at the glove.`, skip() { G.prog.found.n_glove = 1; clue('glove'); chapterMark('n_glove'); } },
-  n_three: { at: () => { const q = nearestPerson(); return q ? placeOf(q[1], q[2], q[3]) : null; }, now: () => { const q = nearestPerson(), m = q && met(q[0]); if (!q) return ''; if (q[0] === 'dob' && m === 1) return DOB.go ? 'Go with Dob to his ladder' : 'Ask Dob to climb his ladder'; if (q[0] === 'dob' && m === 2) return knowsSpell('hush') ? 'Press 2. Hush the ghost.' : 'Listen to Dob'; if (q[0] === 'ottoline' && m === 1) return 'Press 1. Let it glow.'; if (q[0] === 'minna' && m === 1) return 'Press 3. Lift the spare moon.'; return ''; }, hint: () => { const q = nearestPerson(); return q && q[0] === 'minna' && met('minna') < 1 ? `Something lies under a cloth. Press ${K('e')}.` : `Walk up to them, and press ${K('e')}.`; }, skip() { for (const [id, s] of [['dob', 'hush'], ['ottoline', 'glow'], ['minna', 'lift']]) { nightBook().spells[s] = 1; if (met(id) < 9) { meet(id, 9); chapterAdd('n_three'); } } chapterMark('n_three'); } },
+  n_three: { at: () => { const q = nearestPerson(); return q ? placeOf(q[1], q[2], q[3]) : null; }, now: () => { const q = nearestPerson(), m = q && met(q[0]); if (!q) return ''; if (q[0] === 'dob' && m === 1) return DOB.go ? 'Go with Dob to his ladder' : 'Ask Dob to climb his ladder'; if (q[0] === 'dob' && m === 2) return knowsSpell('hush') ? 'Press 2. Hush the ghost.' : 'Listen to Dob'; if (q[0] === 'ottoline' && m === 1) return 'Press 1. Let it glow.'; if (q[0] === 'minna' && m === 1) return 'Press 3. Lift the spare moon.'; return ''; }, hint: () => { const q = nearestPerson(); const m = q && met(q[0]); if (q && q[0] === 'minna') return m < 1 ? `Something lies under a cloth. Press ${K('e')}.` : 'Look at it, and lift it.'; if (q && q[0] === 'dob' && m === 2 && knowsSpell('hush')) return 'Hush puts ghosts to sleep.'; if (q && q[0] === 'ottoline' && m === 1) return 'Glow shows what is hidden.'; return `Walk up to them, and press ${K('e')}.`; }, skip() { for (const [id, s] of [['dob', 'hush'], ['ottoline', 'glow'], ['minna', 'lift']]) { nightBook().spells[s] = 1; if (met(id) < 9) { meet(id, 9); chapterAdd('n_three'); } } chapterMark('n_three'); } },
   n_trail: { at: () => { const [x, z] = heroAt(), b = nightBook(); if (x < 69 && z < 34) return placeOf(NGATE.x - 5, NGATE.z - 2, 'The gate'); if (!b.trail) return placeOf(LADDER.x + 1, LADDER.z - 1.5, 'The ladder'); const w = wayAhead(); return CS.lost > 20 ? placeOf(w.next[0], w.next[1], 'Footprints') : null; }, now: () => (nightBook().trail ? (nearHero(NGATE.x, NGATE.z, 14) && !nightBook().gate ? 'Press 3. Lift the gate.' : 'Follow the silver footprints') : ''), hint: () => 'Press 1 for Glow: the footprints shine. Ghosts sleep when you press 2.', skip() { const b = nightBook(); b.trail = b.gate = 1; NGATE.h = 3.4; clue('shoes'); chapterMark('n_trail'); } },
 });
 Object.assign(OWN_NAMES, { n_ves: 'Old Ves', n_pond: 'The pond', n_glove: 'The moon in the water', n_three: 'Somebody who knows', n_trail: 'Footprints', n_ball: 'The music box', n_door: 'The clock room', n_shade: 'Shade', n_moon: 'The moon' });
