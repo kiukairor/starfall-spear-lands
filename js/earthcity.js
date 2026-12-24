@@ -192,7 +192,8 @@ function earthHall(M) {
   A.forEach((a, i) => { const b = i + 1 < A.length ? A[i + 1] : A[0] + TAU; if (b - a < 1e-4) return; const p = [cx + Math.cos(a) * r, cz + Math.sin(a) * r], q = [cx + Math.cos(b) * r, cz + Math.sin(b) * r], e = edge(a + 1e-5, H.x0, H.z0, H.x1, H.z1), f = edge(b - 1e-5, H.x0, H.z0, H.x1, H.z1), g = edge(a + 1e-5, X0, Z0, X1, Z1), h = edge(b - 1e-5, X0, Z0, X1, Z1), U = [[0, 0], [1, 0], [1, 1], [0, 1]], V = (v, h) => [v[0], h, v[1]];
     earthQuad(M, V(q, t), V(p, t), V(e, t), V(f, t), ...U, [120, 112, 98], [3, 0, 0, 80]); earthQuad(M, V(p, t + 0.8), V(q, t + 0.8), V(h, t + 0.8), V(g, t + 0.8), ...U, [70, 74, 80], EK.smooth); earthQuad(M, V(h, t), V(g, t), V(g, t + 0.8), V(h, t + 0.8), ...U, out, B);
     const u = a / TAU * 24, w = b / TAU * 24; earthQuad(M, V(p, t), V(q, t), V(q, t + 4), V(p, t + 4), [u, 0], [w, 0], [w, 1], [u, 1], inn, EK.pane); earthQuad(M, V(q, t), V(p, t), V(p, t + 4), V(q, t + 4), [w, 0], [u, 0], [u, 1], [w, 1], out, EK.archA);
-    for (let k = 0; k < 8; k++) { const v0 = k / 8 * Math.PI / 2, v1 = (k + 1) / 8 * Math.PI / 2, D = (a, v, o) => [cx + Math.cos(a) * Math.cos(v) * (r + o), t + 4 + Math.sin(v) * (r + o), cz + Math.sin(a) * Math.cos(v) * (r + o)], gap = earthDomeGap((a + b) / 2, k); if (gap === 1) continue; if (gap) { const f = earthRnd(k, Math.round(a * 50)) < 0.5; earthQuad(M, D(b, v0, 0.5), D(a, v0, 0.5), f ? D(a, v1, 0.5) : D(b, v1, 0.5), f ? D(a, v1, 0.5) : D(b, v1, 0.5), ...U, cop, [9, 0, 0, 0]); earthQuad(M, D(a, v0, 0), D(b, v0, 0), f ? D(a, v1, 0) : D(b, v1, 0), f ? D(a, v1, 0) : D(b, v1, 0), ...U, [74, 82, 108], [9, 0, 0, 0]); continue; } earthQuad(M, D(b, v0, 0.5), D(a, v0, 0.5), D(a, v1, 0.5), D(b, v1, 0.5), ...U, cop, [9, 0, 0, 0]); earthQuad(M, D(a, v0, 0), D(b, v0, 0), D(b, v1, 0), D(a, v1, 0), ...U, [74, 82, 108], [9, 0, 0, 0]); } });
+});
+  earthLidInside(M);
 }
 // Houses whose roofs one can walk on: a plain body, a parapet, planks from one to the next.
 function earthRoofHouses(M) {
@@ -231,7 +232,7 @@ function earthQuarter(M) {
 }
 // Simple bodies of the great buildings, until their own models stand (js/earthmarks.js).
 function earthSolids(root) {
-  const H = { station: 9, tower: 67, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9 }, M = earthPen(), N = EARTH.S + 1;
+  const H = { station: 9, tower: 66, tower2: 66, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9 }, M = earthPen(), N = EARTH.S + 1;
   earthHall(M); earthRoofHouses(M); earthMarks(M);
   for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'pagoda' || id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
   earthQuarter(M);
