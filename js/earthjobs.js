@@ -7,24 +7,27 @@ const EJ = { bell: null, herd: null, cage: null, press: false, was: false, world
 const ejHold = () => !!(held(' ') || held('e') || AIM.fire) && !(G.dialogueGrace > 0) && !G.dialogue && !G.cine;
 function earthHands(click) { if (EJ.cage) { if (!click) EJ.cage.whistle = true; return true; } if (EJ.bell && EJ.bell.near) return true; if (EJ.herd && !click) { EJ.herd.call = true; return true; } return false; }
 
+// How much a job gives way by itself: nothing on the hardest level, a good deal on the easiest, and more for whoever comes back to it.
+const softOf = id => (challenge() === CHALLENGE.breaker ? 0 : (challenge() === CHALLENGE.gentle ? 0.2 : 0) + 0.12 * jobHelp(id));
+
 // ---------- The bell: one hundred and eight ----------
 // The bell sways a little. Hold: the beam goes back. Let go: it swings, and meets the bell. Within a quarter of a second of the
 // moment the bell comes towards it, it sings; outside of that it clanks. Three clean strokes wake it, the next four are answered.
 
 const BELL_T = 4.4, BELL_FLY = 0.55, BELL_ALL = 7;
 class BellRules {
-  constructor() { this.t = 0; this.back = 0; this.fly = -1; this.clean = 0; this.poor = 0; this.row = 0; this.sway = 0.35; this.rest = 0; this.ev = []; this.pull = 0; this.over = false; }
+  constructor(clean = 0, soft = 0) { this.soft = soft; this.t = 0; this.back = 0; this.fly = -1; this.clean = clean; this.poor = 0; this.row = 0; this.sway = 0.35; this.rest = 0; this.ev = []; this.pull = 0; this.over = false; }
   // how far the bell is from its nearest moment towards the beam, in seconds
   off(t = this.t) { const p = ((t / BELL_T) % 1 + 1) % 1; return (p < 0.5 ? p : p - 1) * BELL_T; }
-  window() { return 0.25 + Math.min(0.35, this.row * 0.07); } // it forgives more, the oftener it went wrong
+  window() { return 0.25 + this.soft + Math.min(this.soft ? 1.8 : 0.35, this.row * (0.07 + this.soft * 0.4)); } // it forgives more, the oftener it went wrong; soft: on the easiest level, and for whoever comes back to it
   step(dt, hold) {
     const ev = this.ev; ev.length = 0; if (this.over) return ev; this.t += dt; this.rest = Math.max(0, this.rest - dt);
     if (this.fly >= 0) { this.fly += dt; this.back = Math.max(0, this.power * (1 - (this.fly / BELL_FLY) ** 2)); if (this.fly >= BELL_FLY) { this.fly = -1; this.back = 0; this.strike(); } return ev; }
     if (hold && this.rest <= 0) { if (this.back === 0) ev.push('draw'); this.back = Math.min(1, this.back + dt / 1.1); this.pull += dt; }
-    else if (this.back > 0) { if (this.back < 0.45) { this.back = Math.max(0, this.back - dt * 1.4); this.pull = 0; } else { this.power = this.back; this.fly = 0; this.pull = 0; ev.push('go'); } }
+    else if (this.back > 0) { if (this.back < (this.soft ? 0.3 : 0.45)) { this.back = Math.max(0, this.back - dt * 1.4); this.pull = 0; } else { this.power = this.back; this.fly = 0; this.pull = 0; ev.push('go'); } }
     return ev;
   }
-  strike() { const o = Math.abs(this.off()); this.rest = 1.6; this.sway = Math.min(1, this.sway + 0.2); if (o <= this.window() && this.power > 0.55) { this.clean++; this.row = 0; this.ev.push('sing'); if (this.clean >= BELL_ALL) this.over = true; } else { this.poor++; this.row++; this.ev.push('clank'); } }
+  strike() { const o = Math.abs(this.off()); this.rest = 1.6; this.sway = Math.min(1, this.sway + 0.2); if (o <= this.window() && this.power > (this.soft ? 0.3 : 0.55)) { this.clean++; this.row = 0; this.ev.push('sing'); if (this.clean >= BELL_ALL) this.over = true; } else { this.poor++; this.row++; this.ev.push('clank'); } }
 }
 const BELL_AT = () => { const q = earthPlaces().bell; return EARTH.bellAt || { x: q.x - 2.6, z: q.z + 2.2, a: 0 }; }; // Streets may move it through EARTH.bellAt (x, z, a), the beam hangs on the side of a
 // A great bell: few partials that are not in tune with each other, the lowest beats slowly and lasts longest.
@@ -33,16 +36,17 @@ function bellClank() { if (!AUDIO.ctx || !NATURE.out) return; voice('triangle', 
 const BELL_ANSWERS = [[98, 0.16, 0.7, 'cathedral', 'cathedral'], [392, 0.09, -0.2, 'fog', 'fog'], [784, 0.07, -0.8, 'necklace', 'ship'], [1175, 0.08, 0, 'sky', 'chapel']];
 const bellOf = (who, k, pan) => typeof earthBell === 'function' && !!AUDIO.ctx && earthBell(who, k, pan); // the bells of js/score13.js, as soon as they are loaded
 Object.assign(jobs.e_bell, {
-  begin() { EJ.bell = new BellRules(); EJ.bell.near = false; EJ.bell.say = 0; }, reach: 45,
+  begin() { EJ.bell = new BellRules(Math.min(BELL_ALL - 1, earthProg().strokes || 0), softOf('e_bell')); EJ.bell.near = false; EJ.bell.say = 0; }, reach: 45,
+  left: () => (earthProg().strokes ? 'The bell is awake now. It waits for you.' : 'The bell waits for you.'),
   step(dt) {
     const B = EJ.bell; if (!B) return; const q = BELL_AT(), p = G.player, d = Math.hypot(p.x / PX - q.x, p.y / PX - q.z); B.near = d < 5.2 && !G.kart; const ev = B.step(dt, B.near && ejHold()); if (B.near && B.back === 0 && !G.nearPlace) G.nearPlace = { kind: 'odd', hold: true, text: 'draw the beam back, and let go', use() { } };
     if (B.back > 0) { G.nearPlace = null; p.vx = p.vy = 0; const c = Math.cos(q.a || 0), s = Math.sin(q.a || 0), o = 2.62 + B.back * 0.95; p.x += ((q.x + c * o) * PX - p.x) * Math.min(1, dt * 9); p.y += ((q.z + s * o) * PX - p.y) * Math.min(1, dt * 9); p.angle = Math.atan2(-s, -c); if (B.fly < 0 && Math.random() < dt * 5) cageS(() => hiss(0.08, 0.05, 'bandpass', 260, 200, 0, 0, 6)); }
     for (const e of ev) { if (e === 'clank') { bellClank(); shakeCamera(1); if (!B.told) { B.told = 1; remark(EW.E161); } else if (B.row === 3 || B.row === 9) remark(EW.E160); }
-      if (e === 'sing') { const n = B.clean; bellOf('haru', 0.6 + n * 0.05) || greatBell(65.4, 0.5 + n * 0.05); shakeCamera(3); CROWD.up = 2.5; if (n > 3) { const a = BELL_ANSWERS[n - 4]; B.answer = { a, t: 2.1 }; } if (n === 5) remark(EW.E162); if (n === 7) { remark(EW.E163); B.end = 6.5; } } }
+      if (e === 'sing') { const n = B.clean; earthProg().strokes = n; bellOf('haru', 0.6 + n * 0.05) || greatBell(65.4, 0.5 + n * 0.05); shakeCamera(3); CROWD.up = 2.5; if (n > 3) { const a = BELL_ANSWERS[n - 4]; B.answer = { a, t: 2.1 }; } if (n === 5) remark(EW.E162); if (n === 7) { remark(EW.E163); B.end = 6.5; } } }
     if (B.answer && (B.answer.t -= dt) < 0) { const a = B.answer.a; B.answer = null; bellOf(a[4], a[1] * 3.4, a[2]) || greatBell(a[0], a[1], a[2], 0, a[3] === 'sky' ? 8 : 7); }
     if (B.over && (B.end -= dt) < 0 && !remarksBusy()) { EJ.bell = null; earthProg().bells = 1; playDialogue([EW.E164], () => jobDone('e_bell')); }
   },
-  drop() { EJ.bell = null; }, skip() { EJ.bell = null; earthProg().bells = 1; jobDone('e_bell'); },
+  drop() { if (EJ.bell && EJ.bell.t > 30) jobTried('e_bell'); EJ.bell = null; }, skip() { EJ.bell = null; earthProg().bells = 1; jobDone('e_bell'); },
 });
 
 // ---------- The cattle: they follow a light ----------
@@ -50,17 +54,22 @@ Object.assign(jobs.e_bell, {
 
 const HERD = { n: 12, gap: 8, close: 3.2, pace: 2.3, row: 2.5, home: 11 };
 class HerdRules {
-  constructor(x, z, a, land = () => -9) { this.land = land; this.t = 0; this.head = 0; this.trail = [[x, z, 0]]; this.len = 0; this.stop = 0; this.run = 0; this.ev = []; this.cows = []; this.v = 0; this.hid = false;
+  constructor(x, z, a, land = () => -9, soft = 0) { this.soft = soft; this.gap = HERD.gap * (1 + soft * 2); this.land = land; this.t = 0; this.head = 0; this.trail = [[x, z, 0]]; this.len = 0; this.stop = 0; this.run = 0; this.ev = []; this.cows = []; this.v = 0; this.hid = false;
     for (let i = 0; i < HERD.n; i++) { const r = Math.floor(i / 2) * HERD.row + 1.5, s = i % 2 ? 0.95 : -0.95; this.cows.push({ i, x: x - Math.cos(a) * r - Math.sin(a) * s, z: z - Math.sin(a) * r + Math.cos(a) * s, a, v: 0, stray: 0, eat: 0, step: i * 1.7, side: s, look: 0 }); } this.a0 = a; }
   at(s) { const T = this.trail; if (s <= 0) return [T[0][0] + Math.cos(this.a0) * s, T[0][1] + Math.sin(this.a0) * s, this.a0]; let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m][2] < s) lo = m; else hi = m; } const p = T[lo], q = T[hi], k = q[2] > p[2] ? clamp((s - p[2]) / (q[2] - p[2]), 0, 1) : 0; return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, Math.atan2(q[1] - p[1], q[0] - p[0])]; }
   scatter(n, green) { let k = 0; for (const c of this.cows) if (k < n && !c.stray && c.i > 0) { if ((c.i + (this.t | 0)) % 3) continue; c.stray = 1; c.eat = 9 + c.i % 4 * 2; const g = green ? green(c) : [c.x + 4, c.z]; c.gx = g[0]; c.gz = g[1]; k++; } if (k) this.ev.push('stray'); return k; }
+  // the last sixteen metres of the way, for the save; and the herd laid out along them again
+  tail() { return [16, 12, 8, 4, 0].map(d => this.at(this.head - d).slice(0, 2).map(v => Math.round(v * 100) / 100)); }
+  lay(P) { let l = 0; this.trail = P.map((q, i) => { if (i) l += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]); return [q[0], q[1], l]; }); this.a0 = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) || 0; this.head = this.len = l; for (const c of this.cows) { const q = this.at(l - Math.floor(c.i / 2) * HERD.row); c.x = q[0] - Math.sin(q[2]) * c.side; c.z = q[1] + Math.cos(q[2]) * c.side; if (this.land(c.x, c.z) > -0.5) { c.x = q[0]; c.z = q[1]; } c.a = q[2]; } return this; }
+  // you put the lantern away, and came back: they stand where they stood, and the way begins there
+  again(lx, lz) { const T = this.trail, q = this.at(this.head), e = Math.hypot(lx - q[0], lz - q[1]); while (T.length > 1 && T[T.length - 1][2] > this.head) T.pop(); T.push([q[0], q[1], this.head], [lx, lz, this.head + e]); this.len = this.head + e; this.wait = this.come = false; this.run = this.stop = this.v = 0; }
   // the light: where it is, how fast it goes
   step(dt, lx, lz, o = {}) {
     const ev = this.ev; ev.length = 0; this.t += dt; const T = this.trail, L = T[T.length - 1], d = Math.hypot(lx - L[0], lz - L[1]); if (d > 0.35) { this.len += d; T.push([lx, lz, this.len]); if (T.length > 900) T.splice(1, 200); }
-    const v = o.v ?? 0; this.run = this.run < 0 ? this.run + dt : o.dash ? 9 : v > 4.9 ? this.run + dt : Math.max(0, this.run - dt); const lead = this.cows[0], near = Math.hypot(lx - lead.x, lz - lead.z); if (this.run > 1.1 && near < 12) { this.run = -6; ev.push('run'); this.scatter(3, o.green); }
-    if (o.horn && this.t > (this.hornT || 0)) { this.hornT = this.t + 9; ev.push('horn'); this.scatter(3, o.green); }
-    { const q = this.at(this.head), e = Math.hypot(lx - q[0], lz - q[1]); if (this.len - this.head > HERD.close + 1 && e < (this.wait ? HERD.gap * 0.72 : (this.len - this.head) * 0.55)) { while (T.length > 1 && T[T.length - 1][2] > this.head) T.pop(); T.push([q[0], q[1], this.head], [lx, lz, this.head + e]); this.len = this.head + e; } } // you came back to fetch them: from here on it is the short way
-    const gap = this.len - this.head; let go = 0; this.stop = Math.max(0, this.stop - dt); if (this.stop <= 0) { this.calm = v < 0.6 && near < 30 ? (this.calm || 0) + dt : 0; if (this.calm > 2.5 && gap > HERD.gap * 0.7) this.come = true; if (gap < HERD.gap * 0.7) this.come = false; if (this.come || (this.wait ? gap < HERD.gap * 0.75 : gap < HERD.gap)) { // stand still with the light and they come, however far you went ahead
+    const v = o.v ?? 0; this.run = this.run < 0 ? this.run + dt : o.dash ? 9 : v > 4.9 ? this.run + dt : Math.max(0, this.run - dt); const lead = this.cows[0], near = Math.hypot(lx - lead.x, lz - lead.z); if (this.run > 1.1 && near < 12) { this.run = -6; ev.push('run'); this.scatter(this.soft ? 1 : 3, o.green); }
+    if (o.horn && this.t > (this.hornT || 0)) { this.hornT = this.t + 9; ev.push('horn'); this.scatter(this.soft ? 1 : 3, o.green); }
+    { const q = this.at(this.head), e = Math.hypot(lx - q[0], lz - q[1]); if (this.len - this.head > HERD.close + 1 && e < (this.wait ? this.gap * 0.72 : (this.len - this.head) * 0.55)) { while (T.length > 1 && T[T.length - 1][2] > this.head) T.pop(); T.push([q[0], q[1], this.head], [lx, lz, this.head + e]); this.len = this.head + e; } } // you came back to fetch them: from here on it is the short way
+    const gap = this.len - this.head; let go = 0; this.stop = Math.max(0, this.stop - dt); if (this.stop <= 0) { this.calm = v < 0.6 && near < 30 ? (this.calm || 0) + dt : 0; if (this.calm > 2.5 && gap > this.gap * 0.7) this.come = true; if (gap < this.gap * 0.7) this.come = false; if (this.come || (this.wait ? gap < this.gap * 0.75 : gap < this.gap)) { // stand still with the light and they come, however far you went ahead
       this.wait = false; go = clamp((gap - HERD.close) * 0.9, 0, 1) * HERD.pace; } else if (!this.wait) { this.wait = true; ev.push('wait'); } }
     this.v += (go - this.v) * Math.min(1, dt * 1.6); this.head = Math.min(this.head + this.v * dt, this.len);
     for (const c of this.cows) {
@@ -78,11 +87,15 @@ const cowGreen = c => { let x = c.x, z = c.z; for (let i = 0; i < 8; i++) { cons
 const moo = (k, x, z) => { if (!AUDIO.ctx || !NATURE.out) return; const p = G.player, d = Math.hypot(x - p.x / PX, z - p.y / PX), v = 0.16 * k / (1 + d * 0.08), f = 92 + Math.random() * 26; voice('sawtooth', f, f * 0.82, 1.5 + Math.random() * 0.8, v * 0.6, 0, 0, 0.25); voice('triangle', f * 2, f * 1.6, 1.3, v * 0.5, 0.05, 0, 0.3); };
 const REFUGES = [[682, 632.6], [701.5, 640], [721, 647.4]];
 Object.assign(jobs.e_cattle, {
-  begin() { const q = earthPlaces().cattle, g = earthPlaces().oldbridge, a = Math.atan2(g.z - q.z, g.x - q.x); EJ.herd = new HerdRules(q.x, q.z, a, landD); EJ.herd.seen = {}; EJ.herd.garden = earthPlaces().garden; }, reach: 46,
-  anchor() { const H = EJ.herd; return H ? H.cows[0] : earthSpot('cattle'); }, way() { return earthPlaces().garden; }, free: () => true,
+  begin() { // from the start, or from where you left them
+    const q = earthPlaces().cattle, g = earthPlaces().oldbridge, a = Math.atan2(g.z - q.z, g.x - q.x), S = earthProg().herdAt, H = EJ.herd = S ? herdHere() : new HerdRules(q.x, q.z, a, landD); H.soft = softOf('e_cattle'); H.gap = HERD.gap * (1 + H.soft * 2); H.back = false; H.seen = H.seen || {}; H.garden = earthPlaces().garden; EJ.still = null; if (S) { H.said = 1; H.fetch = true; } }, reach: 46,
+  anchor() { const H = EJ.herd; return H ? H.fetch ? null : H.cows[0] : earthSpot('cattle'); }, way() { const H = EJ.herd; return H && H.fetch ? { x: H.cows[0].x, z: H.cows[0].z } : earthPlaces().garden; }, free: () => true,
+  left: 'They stay where they are and graze. Come back with the light.',
   step(dt) {
-    const H = EJ.herd; if (!H) return; const p = G.player, x = p.x / PX, z = p.y / PX, c = H.cows[0], honk = typeof WHEELS !== 'undefined' && WHEELS.honkAt ? G.time - WHEELS.honkAt.t < 0.4 && Math.hypot(WHEELS.honkAt.x - c.x, WHEELS.honkAt.z - c.z) < 22 : G.kart && G.honk && G.time - G.honk < 0.4;
-    if (H.call) { H.call = false; if (!H.wait) moo(1, c.x, c.z); H.stop = 0; H.head = Math.max(H.head, H.len - HERD.gap * 0.7); } // X: she comes when you whistle
+    const H = EJ.herd; if (!H) return; const p = G.player, x = p.x / PX, z = p.y / PX, c = H.cows[0]; if (H.fetch) { if (Math.hypot(c.x - x, c.z - z) > 9) return; H.fetch = false; H.again(x, z); remark(EW.E151); }
+    if ((H.safeT = (H.safeT || 0) - dt) < 0) { H.safeT = 1; if (!H.home && !herdOnRoad(H)) { H.safe = H.head; earthProg().herdAt = H.tail(); } }
+    const honk = typeof WHEELS !== 'undefined' && WHEELS.honkAt ? G.time - WHEELS.honkAt.t < 0.4 && Math.hypot(WHEELS.honkAt.x - c.x, WHEELS.honkAt.z - c.z) < 22 : G.kart && G.honk && G.time - G.honk < 0.4;
+    if (H.call) { H.call = false; if (!H.wait) moo(1, c.x, c.z); H.stop = 0; H.head = Math.max(H.head, H.len - H.gap * 0.7); } // X: she comes when you whistle
     if (H.t < 0.1 && !H.said) { H.said = 1; remark(EW.E149); } const ev = H.step(dt, x, z, { v: Math.hypot(CROWD.hvx, CROWD.hvz), horn: honk, dash: p.dashT > 0 && Math.hypot(c.x - x, c.z - z) < 7, green: cowGreen });
     for (const e of ev) { if (e === 'run' && G.time > (H.ranT || 0)) { H.ranT = G.time + 45; remark(EW.E152); } if (e === 'horn') remark(EW.E154); if (e === 'stray' || e === 'wait' && Math.random() < 0.7) moo(1, c.x, c.z); }
     if (Math.random() < dt / 11) { const q = pick(H.cows); moo(0.7, q.x, q.z); }
@@ -90,12 +103,18 @@ Object.assign(jobs.e_cattle, {
     if (!H.seen.road && cityAt(x, z).ground === 'asphalt' && H.len > 160) { H.seen.road = 1; remark(EW.E155); }
     if (Math.hypot(H.garden.x - c.x, H.garden.z - c.z) < HERD.home) { H.home = [H.garden.x, H.garden.z]; H.end = (H.end || 0) + dt; if (H.end > 3.5) { earthProg().herd = 1; EJ.grazing = H; EJ.herd = null; playDialogue([EW.E156], () => jobDone('e_cattle')); } }
   },
-  drop() { EJ.herd = null; }, skip() { EJ.herd = null; earthProg().herd = 1; jobDone('e_cattle'); },
+  drop() { const H = EJ.herd; EJ.herd = null; if (!H) return; if (H.t > 30) jobTried('e_cattle'); H.home0 = false; EJ.still = H; for (const c of H.cows) c.v = 0; H.back = herdOnRoad(H); }, skip() { EJ.herd = null; earthProg().herd = 1; jobDone('e_cattle'); },
 });
+const herdOnRoad = H => [0, 5, 11].some(i => cityAt(H.cows[i].x, H.cows[i].z).ground === 'asphalt');
+// A herd that was left alone. It does not stand in the traffic: once nobody looks, it is back where the road begins. Whoever comes near with the light can lead it on.
+function herdWaits() {
+  const E = earthProg(); if (!E.herdAt || E.herd || E.done.e_cattle || earthJob || dawnK() > 0.5) return; const H = herdHere(); const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z);
+  if (H.back && d > 45) { EJ.still = null; return; } if (d < 7.5 && !G.kart && !G.nearPlace) G.nearPlace = { kind: 'odd', text: 'take the lantern, and lead them on', use: () => { G.nearPlace = null; jobGo('e_cattle'); } };
+}
 // The herd that stands about: in its steep street before the job, in the garden after it. Slow, warm, and in nobody's way.
 function herdHere() {
-  if (EJ.herd) return EJ.herd; const E = earthProg(), home = E.done.e_cattle || E.herd, q = earthPlaces()[home ? 'garden' : 'cattle'], g = earthPlaces().oldbridge; if (EJ.still && EJ.still.home0 === !!home) return EJ.still;
-  const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 2.5 + (c.i % 5) * 2.1; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; H.home0 = !!home; EJ.still = H; return H;
+  if (EJ.herd) return EJ.herd; const E = earthProg(), home = E.done.e_cattle || E.herd, S = !home && E.herdAt, q = earthPlaces()[home ? 'garden' : 'cattle'], g = earthPlaces().oldbridge; if (EJ.still && EJ.still.home0 === !!home) return EJ.still;
+  const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 2.5 + (c.i % 5) * 2.1; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; else if (S) H.lay(S); H.home0 = !!home; EJ.still = H; return H;
 }
 CROWD.fixed.push(() => { const H = herdHere(), L = []; for (const c of H.cows) L.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v, id: 'cow' + c.i }); return L; });
 
@@ -156,14 +175,14 @@ class CageRules {
 const cageTo = (x, z) => { const dx = x - CAGE.x, dz = z - CAGE.z, c = Math.cos(CAGE.a), s = Math.sin(CAGE.a); return [dx * c + dz * s, dz * c - dx * s]; }, cageFrom = (x, z) => { const c = Math.cos(CAGE.a), s = Math.sin(CAGE.a); return [CAGE.x + x * c - z * s, CAGE.z + x * s + z * c]; };
 const cageS = f => { if (AUDIO.ctx && NATURE.out) f(); }, wireRing = k => cageS(() => { for (let i = 0; i < 5; i++) voice('triangle', 620 + i * 210 + Math.random() * 60, 600 + i * 200, 0.5, 0.05 * k, i * 0.012, 0, 0.002); hiss(0.22, 0.12 * k, 'bandpass', 2400, 1400, 0, 0, 2); }), ballThud = k => cageS(() => { voice('sine', 170, 70, 0.12, 0.4 * k, 0, 0, 0.002); hiss(0.05, 0.14 * k, 'bandpass', 900, 500, 0, 0, 1); });
 Object.assign(jobs.e_match, {
-  begin() { const st = challenge(); EJ.cage = new CageRules({ level: 0.92, zap: zapWith() }); const [x, z] = cageFrom(-4, 0), p = G.player; p.x = x * PX; p.y = z * PX; p.vx = p.vy = p.kbx = p.kby = 0; p.angle = R.cam.yaw = CAGE.a; R.cam.ready = false; remark(EW.E121); if (!G.prog.cageTold) { G.prog.cageTold = 1; lesson('cage', 'Run into the ball to push it. Click to kick, hold to kick harder. SHIFT bumps.', 9); } },
-  anchor: () => CAGE, reach: 40, free: () => true,
+  begin() { const st = challenge(); EJ.cage = new CageRules({ level: st === CHALLENGE.breaker ? 1 : 0.92 - softOf('e_match') * 0.8, zap: zapWith() }); EJ.cage.t = earthProg().cageT || 0; const [x, z] = cageFrom(-4, 0), p = G.player; p.x = x * PX; p.y = z * PX; p.vx = p.vy = p.kbx = p.kby = 0; p.angle = R.cam.yaw = CAGE.a; R.cam.ready = false; remark(EW.E121); },
+  anchor: () => CAGE, reach: 40, free: () => true, left: 'Two all. They will wait for you.',
   step(dt) {
-    const M = EJ.cage; if (!M) return; const p = G.player; let [x, z] = cageTo(p.x / PX, p.y / PX); const [X, Z] = M.out(x, z); if (X !== x || Z !== z) { const [u, v] = cageFrom(X, Z); p.x = u * PX; p.y = v * PX; x = X; z = Z; } // the wire holds you as it holds the ball
+    const M = EJ.cage; if (!M) return; if (M.phase === 'play') earthProg().cageT = Math.round(M.t); if (!G.prog.cageTold && !remarksBusy()) { G.prog.cageTold = 1; lesson('cage', 'Run into the ball to push it. Click to kick, hold to kick harder. SHIFT bumps.', 9); } /* after ARIA, not over her */ const p = G.player; let [x, z] = cageTo(p.x / PX, p.y / PX); const [X, Z] = M.out(x, z); if (X !== x || Z !== z) { const [u, v] = cageFrom(X, Z); p.x = u * PX; p.y = v * PX; x = X; z = Z; } // the wire holds you as it holds the ball
     p.bufAtk = 0; const look = (lookMode() ? R.cam.yaw : p.angle) - CAGE.a, ev = M.step(dt, { x, z, a: look, hold: !!(AIM.fire || held(' ')) && !(G.dialogueGrace > 0), dash: p.dashT > 0 });
     if (M.whistle) { M.whistle = false; if (!M.dry && dragonHere() && kilnAge() > 0) { M.dry = 1; const [u, v] = cageFrom(0, 0); for (let i = 0; i < 18; i++) puff(u * PX, v * PX, '#c8ccd0', 0.4); flashLight(u * PX, v * PX, '#ff9a3a', 5); cageS(() => hiss(1.6, 0.13, 'highpass', 2500, 5200, 0, 0, 0.7)); } }
     for (const e of ev) { if (e === 'kick' || e === 'shot') ballThud(1); else if (e === 'pass' || e === 'tap') ballThud(0.4); else if (e === 'wire') wireRing(1); else if (e === 'save') { ballThud(0.8); wireRing(0.3); } else if (e === 'splash') { cageS(() => hiss(0.35, 0.16, 'bandpass', 1200, 500, 0, 0, 0.8)); } else if (e === 'bump') shakeCamera(2); else if (e === 'goal') { wireRing(2); ballThud(1); shakeCamera(4); } }
     if (M.phase === 'over' && M.phT > 2.8) { const won = M.won; EJ.cage = null; earthProg().cage = won ? 1 : 2; playDialogue(earthL(won ? 'E122' : 'E123', 'E124'), () => jobDone('e_match')); }
   },
-  drop() { EJ.cage = null; }, skip() { EJ.cage = null; jobDone('e_match'); },
+  drop() { if (EJ.cage && EJ.cage.t > 30) jobTried('e_match'); EJ.cage = null; }, skip() { EJ.cage = null; jobDone('e_match'); },
 });

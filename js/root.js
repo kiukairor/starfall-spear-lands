@@ -51,6 +51,7 @@ function climbBuild(F) {
 function rootStep(F, i, y, t = 0) { const u = i / ROOT.per, a = u * TAU, hole = rootHole(u); inA.set(Math.cos(a) * (ROOT.r + 0.1), hole ? -90 : u * ROOT.rise - 0.17 + y, Math.sin(a) * (ROOT.r + 0.1)); ejE.set(t * 1.1 * (i % 2 ? 1 : -1), -a, t * 0.8); ejM.compose(inA, ejQ.setFromEuler(ejE), ejS.setScalar(1)); F.steps.setMatrixAt(i, ejM); }
 const climbS = (F, k) => cageS(() => { hiss(1.3 * k, 0.4 * k, 'lowpass', 260, 60, 0, 0, 0.9); voice('sine', 52, 30, 1.1 * k, 0.42 * k, 0, 0, 0.02); for (let i = 0; i < 5; i++) hiss(0.06, 0.1 * k, 'bandpass', 700 + Math.random() * 900, 400, 0.3 + Math.random() * 1.6, 0, 2); });
 const climbDef = {
+  mark: F => Math.floor(F.C.u * 3), markK: 0.6, still(F) { this.help(F); },
   far: 460, fog: '#171d29', near: 16, end: 190, amb: 0.95, up: '#8298bd', down: '#4a3524', lamp: 2.6, lampFar: 9, lampColor: '#bfe2ff', camOpen: true, build: climbBuild, floor: () => 0, shade: true,
   move(F, dt, u, v) {
     const C = F.C, P = F.P, jump = held(' ') && !F.jWas; F.jWas = held(' '); for (const e of C.step(dt, { go: u, run: held('shift'), jump: jump || F.press, side: v })) this.on(F, e); F.press = false;

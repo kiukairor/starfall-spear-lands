@@ -69,7 +69,7 @@ function stepEarth(dt) {
   if (earthJob && !G.dialogue && !G.cine) { // the job you said yes to: this is the ONLY place that calls step, in every step of the rules, never during a talk or a film
     const j = jobs[earthJob]; if (j && j.step) j.step(dt); const a = j && earthJob && (j.anchor ? j.anchor() : j.place && earthSpot(j.place)); // 60 m away from what it is about, for three seconds: put down
     if (a) { earthAway = Math.hypot(G.player.x / PX - a.x, G.player.y / PX - a.z) > (j.reach || 60) ? earthAway + dt : 0; if (earthAway > 3) jobDrop(); } }
-  if (!G.kart && !G.cine && !G.dialogue && !G.nearPlace) for (const w of EARTH_WAYS) for (const up of [0, 1]) { const x = w[1 + up * 2], z = w[2 + up * 2]; if (Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 1.7) G.nearPlace = { kind: 'odd', text: w[5 + up], use: () => earthClimb(w, up) }; }
+  if (!G.kart && !G.cine && !G.dialogue && !G.nearNpc && (!G.nearPlace || G.nearPlace.text === 'ask the way')) for (const w of EARTH_WAYS) for (const up of [0, 1]) { const x = w[1 + up * 2], z = w[2 + up * 2]; if (Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 2.8) G.nearPlace = { kind: 'odd', text: w[5 + up], use: () => earthClimb(w, up) }; }
   const r = G.rain || (G.rain = { k: 0.5, grip: 0.9 }), t = G.time, want = dawnK() > 0.5 ? 0 : EARTH.rainFix !== undefined ? EARTH.rainFix : clamp(0.5 + 0.3 * Math.sin(t / 57) + 0.28 * Math.sin(t / 23 + 1.3) * Math.sin(t / 91), 0.12, 1);
   r.k += (want - r.k) * Math.min(1, dt * 0.35); r.grip = 1 - 0.2 * sstep(0.05, 1, r.k);
 }
@@ -88,7 +88,7 @@ function lampSet(place, on = true) { const q = earthSpot(place), S = EARTH.jobLa
 // jobs.e_bus = { place: 'busstop', begin(), step(dt), drop(), skip() } : filled by whoever builds the job. begin when you say yes, step in every picture, drop when you leave it, skip for the Captain.
 let earthJob = null, earthAway = 0; // the job that runs, and for how long you have been too far from it
 function jobStart(id) { if (earthJob) jobDrop(); earthJob = id; earthAway = 0; const j = jobs[id]; if (j && j.begin) j.begin(); }
-function jobDrop() { const j = jobs[earthJob]; earthJob = null; if (j && j.drop) j.drop(); }
+function jobDrop() { const id = earthJob, j = jobs[id]; earthJob = null; if (j && j.drop) j.drop(); if (id && typeof jobLeft === 'function') jobLeft(id); } // jobLeft (js/earthtale.js) says that it waits for you
 function jobDone(id) { const E = earthProg(); if (E.done[id]) return false; const j = jobs[id] || {}, q = j.place && earthSpot(j.place); if (earthJob === id) earthJob = null; E.done[id] = 1; if (q) { lampSet(j.place, false); streetLit(j.place); moodAdd(q.piece, 0.45); } for (let i = 0; i < 7; i++) moodAdd(i, 0.08); if (j.seam !== undefined) { E.seams[j.seam] = 1; earthMend(j.seam); } earthMoodFill(); radioSay('done_' + id); saveGame(); return true; }
 const EARTH_EXTRAS = []; // { tab: 'extras', name, go }: what the Captain can start on Earth
 

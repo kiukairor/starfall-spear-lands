@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'starfall.save.v3';
 let SAVE_SLOT = SAVE_KEY; // Captain's mode writes somewhere else (js/captain.js)
-const SAVE_VERSION = 7; // 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne; 7: Earth
+const SAVE_VERSION = 8; // 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne; 7: the new Glacius (R12); 8: Earth
 
 function newProgress(avatar) {
   const owned = {};

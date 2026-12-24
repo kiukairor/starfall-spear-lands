@@ -13,7 +13,7 @@ class CanalRules {
     const ev = []; this.t += dt; this.v = damp(this.v, 2.3 + (go > 0 ? 0.9 : go < 0 ? -1.75 : 0), 0.9, dt); this.w = damp(this.w, side * 1.7, 1.5, dt); this.s += this.v * dt; this.q += (this.w - (canalA(this.s + 2) - canalA(this.s)) * 0.8 * this.v) * dt;
     let lo = -CANAL.half + 0.85, hi = CANAL.half - 0.85; for (const b of CANAL.boats) if (Math.abs(this.s - b.s) < 4.2) { const k = clamp((4.2 - Math.abs(this.s - b.s)) / 1.4, 0, 1) * 1.5; if (b.side > 0) hi -= k; else lo += k; } if (this.q < lo || this.q > hi) { this.q = clamp(this.q, lo, hi); if (Math.abs(this.w) > 0.7) ev.push('bump'); this.w = 0; this.v *= 0.97; }
     this.a = canalA(this.s) + Math.atan2(this.w, Math.max(1.2, this.v)) * 0.6; this.lit = -1; for (let i = 0; i < 2; i++) { const q = this.at[i], own = q.has > 0, g = own ? [this.s, this.q] : this.sweep(i), m = Math.hypot(g[0] - q[0], g[1] - q[1]), k = Math.min(1, (own ? this.v > 2.6 ? 3.6 : 1.35 : 5) * dt / (m || 1)); q[0] += (g[0] - q[0]) * k; q[1] += (g[1] - q[1]) * k; q.has = (q.has || 0) - dt; const [a, b] = q; if (Math.hypot(this.s - a, this.q - b) < CANAL.spot + 0.35 && Math.abs(this.s - CANAL.boats[i].s) < 13) { this.lit = i; q.has = 0.25; } } // a lamp that has found something stays with it, slowly; a pole that splashes is easier to follow
-    if (this.lit >= 0) { this.seen += dt; if (this.seen > 2 + this.back * 0.8) { ev.push('seen'); this.s = this.lit ? 60 : 4; this.q = 0; this.seen = 0; this.v = 0; this.back++; } } else this.seen = Math.max(0, this.seen - dt * 0.6);
+    if (this.lit >= 0) { this.seen += dt; if (this.seen > 2 + (this.soft || 0) * 6 + this.back * (0.8 + (this.soft || 0) * 4)) { ev.push('seen'); this.s = this.lit ? 60 : 4; this.q = 0; this.seen = 0; this.v = 0; this.back++; } } else this.seen = Math.max(0, this.seen - dt * 0.6);
     if (this.s > CANAL.len) ev.push('there'); return ev;
   }
 }
@@ -32,7 +32,7 @@ function customsFree(x, z, r = 0) {
 function customsSees(x, z, X, Z) { const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.22); for (let i = 1; i < n; i++) if (!customsFree(x + (X - x) * i / n, z + (Z - z) * i / n)) return false; return true; }
 class HallRules {
   constructor(got = {}) { this.t = 0; this.got = Object.assign({}, got); this.dark = -1.6; this.on = true; this.seen = 0; this.write = 0; this.A = { x: 40.6, z: 6, a: -Math.PI / 2, i: 1, wait: 1, v: 0, hark: 0 }; this.n = Object.keys(this.got).length; }
-  range(me) { return this.on ? 8.5 : me.v < 0.3 ? 2.3 : 3.4; } // by the lamp of the house, by his candle, by his candle when you keep still
+  range(me) { return (this.on ? 8.5 : me.v < 0.3 ? 2.3 : 3.4) * (1 - 0.7 * Math.min(0.5, this.soft || 0)); } // by the lamp of the house, by his candle, by his candle when you keep still
   step(dt, me) { // me: x, z, v
     const ev = [], A = this.A; this.t += dt; this.dark += dt; if (this.on && this.dark > 0 && this.dark < CUSTOMS.dark) { this.on = false; ev.push('dark'); } if (!this.on && this.dark > CUSTOMS.dark) { this.on = true; ev.push('light'); } if (this.dark > CUSTOMS.dark + CUSTOMS.lamp) { this.dark = 0; }
     const dx = me.x - A.x, dz = me.z - A.z, d = Math.hypot(dx, dz);
@@ -40,7 +40,7 @@ class HallRules {
     if (A.hark > 0) { A.hark -= dt; A.v = 0; A.a = lerpAngle(A.a, Math.atan2(dz, dx), Math.min(1, dt * 3)); }
     else if (A.wait > 0) { A.wait -= dt; A.v = 0; if (A.shelf !== undefined) A.a = lerpAngle(A.a, A.shelf, Math.min(1, dt * 3)); }
     else { const w = ALDO_WAY[A.i], ex = w[0] - A.x, ez = w[1] - A.z, e = Math.hypot(ex, ez); A.shelf = undefined; if (e < 0.12) { if (w[2]) { A.wait = w[2]; A.shelf = -Math.PI / 2; } A.i = (A.i + 1) % ALDO_WAY.length; } else { const v = Math.min(0.82, e / dt); A.v = v; A.x += ex / e * v * dt; A.z += ez / e * v * dt; A.a = lerpAngle(A.a, Math.atan2(ez, ex), Math.min(1, dt * 5)); } }
-    const r = this.range(me), off = Math.abs(angleDiff(A.a, Math.atan2(dz, dx))), see = (d < 0.9 || d < r && off < 0.62) && customsSees(A.x, A.z, me.x, me.z); this.seen = see ? this.seen + dt * (d < 2 ? 2 : 1) : Math.max(0, this.seen - dt * 0.5); if (this.seen > 0.8) ev.push('seen');
+    const r = this.range(me), off = Math.abs(angleDiff(A.a, Math.atan2(dz, dx))), see = !(this.soft && me.x < 1.8 && me.z > 9.5) /* on the sill of the water gate a child may stand and look */ && (d < 0.9 || d < r && off < 0.62) && customsSees(A.x, A.z, me.x, me.z); this.seen = see ? this.seen + dt * (d < 2 ? 2 : 1) : Math.max(0, this.seen - dt * 0.5); if (this.seen > 0.8 + (this.soft || 0) * 3) ev.push('seen');
     if (this.write > 0) { this.write -= dt; if (this.write <= 0) { this.got[this.at.id] = 1; this.n++; ev.push('form'); } } return ev;
   }
   near(me) { for (const q of FORM_THINGS) if (!this.got[q.id] && Math.hypot(me.x - q.x, me.z - q.z - q.side * 0.75) < 0.95 && (me.z - q.z) * q.side > 0) return q; return null; }
@@ -68,7 +68,7 @@ const nightWater = (F, X = 0, Z = 0) => { const m = new THREE.MeshStandardMateri
    for (int i = 0; i < MIRL; i++) { vec3 q = uMirL[i].xyz - vW; float t = max(0.0, dot(q, r)), d2 = dot(q - r * t, q - r * t), w = 0.10 + t * t * 0.0006; o += (uMirL[i].w > 0.0 ? vec3(1.0, 0.62, 0.30) : vec3(1.0, 0.86, 0.60)) * abs(uMirL[i].w) * (exp(-d2 / w) + 0.10 * exp(-d2 / (w * 14.0))); } totalEmissiveRadiance += o * f * 1.5; }
 #endif`); }; return m; };
 function canalBuild(F) {
-  const s = F.scene, stone = stoneMat({ color: '#8d857a', deep: 0.4, wet: 0.9, lay: 6, m: 2.6 }), plaster = stoneMat({ color: '#9a8876', deep: 0.2, wet: 0.5, fine: 1.2, lay: 4, m: 3.4, tone: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: '#080b10', roughness: 0.15 }), lit = new THREE.MeshBasicMaterial({ map: paneTexture() }), one = new THREE.BoxGeometry(1, 1, 1), rnd = seededRandom(12); dark.userData.once = lit.userData.once = true; const J = F.J = new CanalRules();
+  const s = F.scene, stone = stoneMat({ color: '#8d857a', deep: 0.4, wet: 0.9, lay: 6, m: 2.6 }), plaster = stoneMat({ color: '#9a8876', deep: 0.2, wet: 0.5, fine: 1.2, lay: 4, m: 3.4, tone: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: '#080b10', roughness: 0.15 }), lit = new THREE.MeshBasicMaterial({ map: paneTexture() }), one = new THREE.BoxGeometry(1, 1, 1), rnd = seededRandom(12); dark.userData.once = lit.userData.once = true; const J = F.J = new CanalRules(earthProg().canal || 3); F.J.soft = softOf('e_forms');
   const wg = new THREE.PlaneGeometry(CANAL.len + 60, 46, 1, 1); wg.rotateX(-Math.PI / 2); insideSky(F, 1.7); townRing(F, -3, 118, 30, 9, CANAL.len / 2, 0); F.town.material.color.set('#c8ccd8'); F.mirL = Array.from({ length: GFX.quality === 'low' ? 4 : 10 }, () => new THREE.Vector4(0, -99, 0, 0)); F.mirA = []; const w = new THREE.Mesh(wg, nightWater(F, CANAL.len / 2, 0)); w.position.set(CANAL.len / 2, 0, 0); s.add(w); F.water = w;
   const quay = [], house = [], pane = [], glows = []; for (let i = -4; i < 46; i++) for (const d of [-1, 1]) { const S = i * 3, a = canalA(S), c = Math.cos(a), n = Math.sin(a), off = CANAL.half + 0.5, X = S - n * d * off, Z = canalZ(S) + c * d * off; quay.push([X, 0.45, Z, 3.3, 1.5, 1.1, a]); if (i % 2 === 0) { const h = 7 + rnd() * 6, o = CANAL.half + 4.6 + rnd() * 0.7, x = S - n * d * o, z = canalZ(S) + c * d * o; house.push([x, h / 2, z, 5.9, h, 7, a]); for (let y = 2.6; y < h - 1; y += 2.7) for (const e of [-1.5, 1.5]) { const on = rnd() < (y < 4 ? 0.10 : 0.17), f = o - 3.53, q = [S + e * c - n * d * f, y, canalZ(S) + e * n + c * d * f, -a + (d > 0 ? Math.PI : 0), on]; pane.push(q); if (on) glows.push(q); } } }
   const put = (o, P, E, S) => { P.set(o[0], o[1], o[2]); E.y = -o[6]; S.set(o[3], o[4], o[5]); }; instOf(s, one, stone, quay, put); instOf(s, one, plaster, house, put); const pg = new THREE.PlaneGeometry(0.85, 1.4), pf = (o, P, E) => { P.set(o[0], o[1], o[2]); E.y = o[3]; }; instOf(s, pg, dark, pane.filter(q => !q[4]), pf, false); { const q = instOf(s, pg, lit, glows, pf, false); glows.forEach((o, i) => q.setColorAt(i, cvC.setScalar(o[5] = 0.35 + 0.75 * rnd()))); } glows.forEach((q, i) => { F.mirA.push([q[0], q[1], q[2], q[5]]); if (i % 2 === 0) glow('#ff9a48', 3.0, q[0], q[1], q[2], s, 0.24 * q[5]); }); // dim, most of them: somebody is up at this hour, somebody always is
@@ -86,6 +86,7 @@ function canalBuild(F) {
   insideRain(F, { n: 2600, box: [30, 16], speed: 11, len: 0.5, k: 0.2 }); F.P.y = 0; F.yaw = canalA(3); this.move(F, 0.001, 0, 0);
 }
 const canalDef = {
+  leave: 'turn back', keep(F) { let s = F.J.s; for (const b of CANAL.boats) if (Math.abs(s - b.s) < 15) s = Math.max(3, b.s - 15); earthProg().canal = Math.round(s); }, mark: F => Math.floor(F.J.s / 6), still(F) { delete F.said['h-steer']; insideHint(F, 'steer', `${K('w')} pushes on. ${K('s')} holds the boat back: let the light go by.`); F.J.soft = Math.min(0.8, (F.J.soft || 0) + 0.15); },
   far: 260, fog: '#161d29', near: 10, end: 120, amb: 0.95, up: '#7f94b8', down: '#2a2420', hero: 0.9, lamp: 0.9, lampFar: 7, sunK: 0.85, sky: '#9fb4d6', camOpen: true, camFar: 5.2, camSide: 0, build: canalBuild, floor: () => 0,
   move(F, dt, u, v) {
     const J = F.J, P = F.P; for (const e of F.t < 2.2 ? [] : J.step(dt, u, v)) { if (e === 'bump') cageS(() => { hiss(0.12, 0.25, 'lowpass', 300, 120, 0, 0, 1); voice('sine', 90, 55, 0.2, 0.2, 0, 0, 0.01); }); else if (e === 'there') { leaveInside(F); } else if (e === 'seen') { F.said.seen = 0; insideSay(F, 'seen', EW.E138); cloudWhite(1); insideLater(F, 0.5, () => { cloudWhite(0, 1.2); F.cy = 0; }); } }
@@ -122,7 +123,7 @@ function lostShape(kind) {
   add(1, 1, 1, 0, 0, 0, '#ffffff', 4); if (kind) { for (const x of [-0.29, 0.29]) { add(0.075, 1.02, 1.03, x, 0, 0, '#5a4a3c'); add(0.1, 0.1, 0.03, x, 0.2, 0.52, '#d8b878'); add(0.1, 0.1, 0.03, x, 0.2, -0.52, '#d8b878'); } add(1.015, 0.025, 1.015, 0, 0.12, 0, '#4a4038'); for (const z of [-0.55, 0.55]) { add(0.26, 0.05, 0.05, 0, 0.3, z, '#3a2e26'); for (const x of [-0.12, 0.12]) add(0.035, 0.09, 0.08, x, 0.27, z * 0.96, '#3a2e26'); } } else { add(0.035, 1.02, 1.02, 0.04, 0, 0, '#c8b890'); add(1.02, 1.02, 0.035, 0, 0, -0.06, '#c8b890'); add(0.16, 0.03, 0.06, 0.04, 0.52, -0.06, '#c8b890'); } return THREE.BufferGeometryUtils.mergeBufferGeometries(L);
 }
 function hallBuild(F) {
-  const s = F.scene, W = 42, wall = stoneMat({ color: '#a89a86', deep: 0.2, wet: 0.2, lay: 4, m: 2.8, tone: 0.8 }), fl = stoneMat({ color: '#8a837a', deep: 0.2, wet: 0.4, lay: 2, m: 2.6, tone: 0.7 }), wood = mat('#3a2a1e', { rough: 0.8 }), one = new THREE.BoxGeometry(1, 1, 1), rnd = seededRandom(41), B = (x, y, z, w, h, d, m = wall) => { const q = mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z, s); q.receiveShadow = true; return q; }; F.H = new HallRules(earthProg().forms || {});
+  const s = F.scene, W = 42, wall = stoneMat({ color: '#a89a86', deep: 0.2, wet: 0.2, lay: 4, m: 2.8, tone: 0.8 }), fl = stoneMat({ color: '#8a837a', deep: 0.2, wet: 0.4, lay: 2, m: 2.6, tone: 0.7 }), wood = mat('#3a2a1e', { rough: 0.8 }), one = new THREE.BoxGeometry(1, 1, 1), rnd = seededRandom(41), B = (x, y, z, w, h, d, m = wall) => { const q = mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z, s); q.receiveShadow = true; return q; }; F.H = new HallRules(earthProg().forms || {}); F.H.soft = softOf('e_forms');
   const f = new THREE.Mesh(new THREE.PlaneGeometry(W, 12).rotateX(-Math.PI / 2), fl); f.position.set(21, 0, 6); f.receiveShadow = true; s.add(f); const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, 12).rotateX(Math.PI / 2), mat('#1c1713', { rough: 0.95 })); ce.position.set(21, 4.4, 6); s.add(ce); B(21, 2.2, -0.1, W, 4.4, 0.3); B(21, 2.2, 12.1, W, 4.4, 0.3); B(42.1, 2.2, 6, 0.3, 4.4, 12);
   B(-0.1, 2.2, 4.7, 0.3, 4.4, 9.4); B(-0.1, 2.2, 11.9, 0.3, 4.4, 0.4); B(-0.1, 3.5, 10.6, 0.3, 1.9, 2.4); for (const [x, z] of CUSTOMS.arch) { const a = z - 1, b = 12 - z - 1; if (a > 0) B(x, 2.2, a / 2, 0.5, 4.4, a); if (b > 0) B(x, 2.2, 12 - b / 2, 0.5, 4.4, b); B(x, 3.5, z, 0.5, 1.9, 2.05); } for (let i = 0; i < 15; i++) B(1.4 + i * 2.8, 4.24, 6, 0.24, 0.32, 12, wood).receiveShadow = false;
   // moonlight in six small windows, high up
@@ -141,6 +142,7 @@ function hallBuild(F) {
   F.P.x = CUSTOMS.gate[0]; F.P.z = CUSTOMS.gate[1]; F.P.a = F.yaw = 0;
 }
 const hallDef = {
+  leave: 'back to the boat', leaveT: 20, mark: F => F.H.n, still(F) { F.H.soft = Math.min(0.8, (F.H.soft || 0) + 0.1); this.help(F); delete F.said['h-low']; if (F.H.n < 4) insideHint(F, 'low', 'Follow the small light. Read the signs over the shelves.'); else insideHint(F, 'low', 'The water gate is where you came in. Follow the small light.'); },
   far: 60, fog: '#040507', near: 6, end: 34, amb: 0.1, up: '#6a80a8', down: '#141210', hero: 0.4, back: 0.3, lamp: 1.7, lampFar: 6.5, lampColor: '#a8d4f0', speed: 1.75, camFar: 2.3, build: hallBuild,
   floor(x, z) { return customsFree(x, z) ? 0 : null; },
   step(F, dt) {
@@ -156,7 +158,7 @@ const hallDef = {
     if (F.ariaTo && (F.t > F.ariaT || Math.hypot(P.x - F.ariaTo.x, P.z - F.ariaTo.z) < 1)) F.ariaTo = null; if (held('r') && !F.rWas) this.help(F); F.rWas = held('r');
   },
   // R: ARIA goes ahead to the next thing, one turn of the way at a time
-  help(F) { const H = F.H, P = F.P, q = H.n < 4 ? FORM_THINGS.filter(t => !H.got[t.id]).map(t => ({ x: t.x, z: t.z + t.side * 0.8 })).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0] : { x: CUSTOMS.gate[0], z: CUSTOMS.gate[1] }, w = customsWay(P.x, P.z, q.x, q.z); if (!w) return; let t = w[0]; for (const c of w) if (Math.hypot(c[0] - P.x, c[1] - P.z) < 5.5 && customsSees(P.x, P.z, c[0], c[1])) t = c; F.ariaTo = new THREE.Vector3(t[0], 1.5, t[1]); F.ariaT = F.t + 7; delete F.said['h-e']; },
+  help(F) { const H = F.H, P = F.P, q = H.n < 4 ? FORM_THINGS.filter(t => !H.got[t.id]).map(t => ({ x: t.x, z: t.z + t.side * 0.8 })).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0] : { x: CUSTOMS.gate[0], z: CUSTOMS.gate[1] }, w = customsWay(P.x, P.z, q.x, q.z); if (!w) return; let t = w[0] || [q.x, q.z]; for (const c of w) if (Math.hypot(c[0] - P.x, c[1] - P.z) < 5.5 && customsSees(P.x, P.z, c[0], c[1])) t = c; F.ariaTo = new THREE.Vector3(t[0], 1.5, t[1]); F.ariaT = F.t + 7; delete F.said['h-e']; },
   view(F, dt) {
     if (!F.aldoN && (F.aldoN = namedLent(F, 'aldo', F.aldo))) F.aldo = F.aldoN.root;
     const H = F.H, A = H.A, a = F.aldo, k = F.lampK = damp(F.lampK ?? 1, H.on ? 1 : 0, H.on ? 5 : 16, dt); F.house.forEach(l => { l.intensity = l.userData.k * k; }); F.amb.intensity = 0.1 + 0.2 * k; F.bulb.material.color.setRGB(0.12 + 0.88 * k, 0.1 + 0.78 * k, 0.08 + 0.56 * k); F.bulbG.material.opacity = 0.7 * k; F.lamp.intensity = 0.8 * (H.seen > 0.1 ? 0.35 : 1);
@@ -172,12 +174,13 @@ function customsWay(x, z, X, Z) {
   if (D[g] < 0) return null; const L = []; let k = g; while (k !== s) { k = D[k]; L.push([(k % (nx + 1)) * m, Math.floor(k / (nx + 1)) * m]); } return L;
 }
 function startForms(done) {
-  const hall = () => { let F = null; F = goInside('customs', hallDef, r => done({ skipped: r.skipped, thrown: !!(F && F.thrown), got: F ? F.H.n : 4 })); return F; }; if (earthProg().rowed) return hall();
-  return goInside('canal', canalDef, () => { earthProg().rowed = 1; setTimeout(hall, 60); });
+  const hall = () => { let F = null; F = goInside('customs', hallDef, r => done({ skipped: r.skipped, left: r.left, thrown: !!(F && F.thrown), got: F ? F.H.n : 4 })); return F; }; if (earthProg().rowed) return hall();
+  return goInside('canal', canalDef, r => { if (r.left) { done(r); return; } earthProg().rowed = 1; setTimeout(hall, 60); });
 }
 Object.assign(jobs.e_forms, {
+  left: () => (Object.keys(earthProg().forms || {}).length ? 'The forms you left there stay there. Tosca waits with the boat.' : 'Tosca waits with the boat.'),
   reach: 1e9, drop() {}, skip() { const F = G.flight; if (F && F.inside) insideSkip(F); earthProg().rowed = 1; earthProg().forms = { whistle: 1, watch: 1, gloves: 1, lamp: 1 }; },
-  begin() { startForms(r => { if (earthJob !== 'e_forms') return; if (r.thrown) { jobDrop(); return; } playDialogue([EW.E143], () => { if (earthJob === 'e_forms') jobDone('e_forms'); }); }); },
+  begin() { startForms(r => { if (earthJob !== 'e_forms') return; if (r.thrown || r.left && r.got !== 4) { if (r.thrown) jobTried('e_forms'); jobDrop(); return; } playDialogue([EW.E143], () => { if (earthJob === 'e_forms') jobDone('e_forms'); }); }); },
 });
 // What came home, said once by whoever had lost it.
 const THING_LINES = { sana: 'E145', odile: 'E146', haru: 'E147', pym: 'E148' };

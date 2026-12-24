@@ -8,7 +8,7 @@ const easyWay = () => { const c = challenge(); return c === CHALLENGE.gentle ? 0
 
 // ---------- A cut to black and back, inside the picture ----------
 function cutBlack(mid, wait = 0.5) { const c = JW.cut; if (c && c.mid) { const f = c.mid; c.mid = () => { f(); mid(); }; c.wait = Math.max(c.wait, wait); return; } JW.cut = { t: c && c.t > 0.6 ? 0.45 : 0, mid, wait }; } // asked for twice: both things happen in the same dark
-function stepCut(dt) { const c = JW.cut; if (!c) return; c.t += dt; if (c.mid && c.t > 0.6) { const f = c.mid; c.mid = null; f(); R.cam.ready = false; } if (c.t > 1.2 + c.wait + 0.7) JW.cut = null; }
+function stepJobCut(dt) { const c = JW.cut; if (!c) return; c.t += dt; if (c.mid && c.t > 0.6) { const f = c.mid; c.mid = null; f(); R.cam.ready = false; } if (c.t > 1.2 + c.wait + 0.7) JW.cut = null; }
 function viewCut() {
   const c = JW.cut, a = !c ? 0 : c.t < 0.6 ? c.t / 0.6 : c.t < 0.6 + c.wait ? 1 : clamp(1 - (c.t - 0.6 - c.wait) / 0.9, 0, 1); if (!JW.black || JW.black.parent !== R.world) { if (!a) return; JW.black = new THREE.Mesh(track(new THREE.PlaneGeometry(6, 4)), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, depthTest: false, depthWrite: false, fog: false })); JW.black.renderOrder = 9999; JW.black.frustumCulled = false; R.world.add(JW.black); }
   JW.black.visible = a > 0.001; if (!JW.black.visible) return; JW.black.material.opacity = a; const e = R.camera; JW.black.quaternion.copy(e.quaternion); JW.black.position.set(0, 0, -(e.near * 1.5 + 0.2)).applyQuaternion(e.quaternion).add(e.position);
@@ -40,9 +40,42 @@ function driveRoute(g, k, inp, vmax = 99, lat = 3.4) {
   const left = (n - 1 - g.f) * 2; if (left < 30) want = Math.min(want, Math.sqrt(2 * 2 * Math.max(0, left - 1.5))); want = Math.max(want, left > 4 ? 1.8 : 0); inp.steer = clamp(e * 2.5, -1, 1); inp.want = e; inp.throttle = v > want + 0.5 ? -clamp((v - want) / 2, 0.2, 1) : v < want ? 1 : 0; return { left, off: bd };
 }
 
+// ---------- Off the way for fifteen seconds ----------
+// Whoever is off the way that long and does not come nearer to it, or stands wedged with the foot down, is set back in the dark at the last point of it they had reached: standing, facing along it, the engine on.
+// It costs nothing but the time. On the easiest level it comes sooner, and she says so before.
+const BW = { key: '', best: 0, t: 0, push: 0, P: null, i: 0, was: 0, tick: 0, x: 0, z: 0, n: 0 };
+const backAfter = () => [9, 15, 15][easyWay()];
+function keepWay(key, k, dt, then, g = JW.guide) { // in every step while you drive along a way (JW.guide). then(): the job lays its way anew
+  if (!g || !k || JW.cut) return; stillHelp(k, dt, g); const x = G.player.x / PX, z = G.player.y / PX, n = g.P.length, q = g.P[Math.min(g.i, n - 1)], off = Math.hypot(q[0] - x, q[1] - z), rem = (n - 1 - g.i) * 2 + off, id = key + Math.round(g.at[0]) + ',' + Math.round(g.at[1]);
+  if (BW.key !== id) { Object.assign(BW, { key: id, best: rem, t: 0, push: 0, P: g.P, i: g.i, was: rem, tick: 0, x, z }); return; }
+  if (Math.hypot(x - BW.x, z - BW.z) > 2.5 || Math.abs(DRIVE_IN.throttle) < 0.2 || k.limit === 0) { BW.x = x; BW.z = z; BW.push = 0; } else BW.push += dt;
+  if (rem < BW.best + 6) { BW.best = Math.min(BW.best, rem); BW.t = 0; if (off < 9) { BW.P = g.P; BW.i = g.i; } } else if ((BW.tick += dt) > 0.5) { if (rem > BW.best + 8) BW.t += BW.tick * (rem < BW.was - 1 ? 0.5 : 1); BW.tick = 0; BW.was = rem; }
+  if (BW.t > backAfter() && rem > BW.best + 20 || BW.push > backAfter() + 3) { const P = BW.P, i = BW.i, wedged = BW.push > BW.t; BW.t = BW.push = 0; if (easyWay() < 2 && !wedged && G.time - (JW.backs ? JW.backs.at : -99) > 14) { if (easyWay() === 0) JW.backs = null; turnSay('back'); } cutBlack(() => { if (roadRide() !== k) return; setBack(k, P, i); BW.key = ''; if (then) then(); }, 0.5); }
+}
+// Whoever stands for half a minute without touching anything is told what there is to do, like with the key R: the keys of the vehicle, the goal, the next corner. Whoever stands in the way backs off a little.
+const STOOD = { t: 0, x: 0, z: 0, n: 0 };
+function stillHelp(k, dt, g) {
+  const x = G.player.x / PX, z = G.player.y / PX; if (Math.hypot(x - STOOD.x, z - STOOD.z) > 1.5 || k.limit === 0 || JW.cut) { STOOD.x = x; STOOD.z = z; STOOD.t = STOOD.n = 0; return; } if ((STOOD.t += dt) < 30 || remarksBusy()) return; STOOD.t = 0; if (STOOD.n++ > 2) return;
+  if (typeof whatNow === 'function') whatNow(); for (const c of TR.cars) if (c.v < 0.1 && c.wait > 4 && !(c.back > 0) && Math.hypot(c.x - x, c.z - z) < 16) { c.back = 14; c.rest = 12; } const t = g && g.turns.find(t => t.i > g.i + 2); if (t && (t.i - g.i) * 2 < 70) turnSay(t.a < 0 ? 'left' : 'right');
+}
+// The place itself: a car's length free of walls and of what stands there; whoever drives there makes room while it is dark.
+function setBack(k, P, i) {
+  const W = VEHICLES[k.kind].road, e = W.len / 2, n = P.length; let to = null; for (let j = 0; j < 46 && !to; j++) for (const m of [i - j, i + j]) { if (m < 0 || m > n - 2) continue; const a = P[m], b = P[Math.min(n - 1, m + 3)], h = Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(h), s = Math.sin(h); if ([-e, 0, e].every(o => landD(a[0] + c * o, a[1] + s * o) < -W.wid / 2 - 0.15 && !blockedAt((a[0] + c * o) * PX, (a[1] + s * o) * PX, W.wid / 2 * PX))) { to = { x: a[0], z: a[1], h }; break; } }
+  if (!to) return false; standAt(k, to.x, to.z, to.h); return true;
+}
+function standAt(k, x, z, h) {
+  const p = G.player; p.x = x * PX; p.y = z * PX; p.kbx = p.kby = 0; p.angle = k.heading = k.course = h; k.speed = 0; k.outing = k.wedge = null; k.stuck = 0; k.leave = k.pull = false; if (k.trail) k.trail = newTrail(x, z, h); for (let i = TR.cars.length - 1; i >= 0; i--) { const c = TR.cars[i]; if (!c.keep && Math.hypot(c.x - x, c.z - z) < VEHICLES[k.kind].road.len / 2 + c.W.len / 2 + 7) TR.cars.splice(i, 1); } R.cam.ready = false; BW.n++; if (JW.plates) { JW.plates.rest = Math.max(JW.plates.rest, 2.5); JW.plates.ax = JW.plates.ay = 0; } if (easyWay() === 0) JW.backs = null; // the next time she says it again
+}
+// One key puts down what you have taken on, whenever you like. Nothing is lost: the lamp burns again, and what helped you is kept. js/game.js asks here, js/bonus.js shows the line.
+function leaveJob() {
+  if (JW.cut || G.cine || G.dialogue || WHEELS.falling) return false; if (earthJob) { const id = earthJob, go = () => { if (earthJob === id) jobDrop(); }; sfx('tick', 0.5); if (id === 'e_lines' && TL.on) linesLeave(go); else if (roadRide() && roadRide().job === id) cutBlack(() => { const k = roadRide(); if (k) k.speed = 0; go(); }, 0.3); else go(); return true; }
+  if (typeof LD !== 'undefined' && LD.on) { sfx('tick', 0.5); lastRest(!LD.rest); return true; } return typeof FARE !== 'undefined' && !!FARE.who && Math.abs(G.kart ? G.kart.speed : 0) < 3 * PX && fareLeave();
+}
+const leaveLine = () => (earthJob ? `${K('b')} to put the job down` : typeof LD !== 'undefined' && LD.on ? (LD.rest ? `${K('b')} to go on to the station` : `${K('b')} to leave it for now`) : typeof FARE !== 'undefined' && FARE.who ? `stop and ${K('b')} to let them out` : '');
+
 // ---------- Vehicles that belong to a job ----------
 // You may get out and walk about. It stands where you left it, and it is still the job when you get in again.
-function jobRide(id, kind, car) { const k = startRide(kind, car); k.job = id; k.loan = undefined; WHEELS.jobDrive = true; towAway(20, true); return k; }
+function jobRide(id, kind, car) { BW.key = ''; const k = startRide(kind, car); k.job = id; k.loan = undefined; WHEELS.jobDrive = true; towAway(20, true); return k; }
 const jobVehicle = id => { const k = roadRide(); if (k && k.job === id) return { x: G.player.x / PX, z: G.player.y / PX, k }; const c = WHEELS.list.find(c => c.job === id && !c.dead); return c ? { x: c.x, z: c.z, c } : null; };
 function endJobRide(id, away) { const v = jobVehicle(id); if (v && v.k) { v.k.job = null; if (away) getOut(true); } if (v && v.c) v.c.job = v.c.rec && (v.c.rec.job = undefined); if (away) { const c = WHEELS.list.find(c => Math.hypot(c.x - v?.x, c.z - v?.z) < 0.6); if (c) { earthProg().cars = earthProg().cars.filter(q => q !== c.rec); dropStanding(c); } } WHEELS.jobDrive = false; WHEELS.onE = null; JW.guide = null; }
 
@@ -69,9 +102,9 @@ Object.assign(jobs.e_plates, {
     if (!k) return; P.lost = 0; if (P.end) { P.end += dt; k.limit = 0; k.stay = true; const n = Math.floor((P.end - 1) * 11), was = P.told || 0; if (n > was && n <= P.whole) { P.told = n; if (canPlay()) { const f = 1500 + (n % 7) * 40; voice('sine', f, f, 0.05, 0.05, 0, 0.2, 0.001); hiss(0.02, 0.07, 'bandpass', 2600, 2200, 0, 0.2, 2); } } if ((P.end - 1) * 11 > P.whole + 7 && !remarksBusy()) endPlates(k); return; }
     const f = Math.min(1, dt * 11); P.ax += (clamp(k.rideAx || 0, -30, 30) - P.ax) * f; P.ay += (clamp(k.rideAy || 0, -30, 30) - P.ay) * f; const a = Math.hypot(P.ax, P.ay), ease = [1, 1.45, 2.1][helpOf('e_plates')], sev = Math.max(a / PLATES.shake[L], (k.jolt || 0) / PLATES.kerb[L]) / ease; if (sev > 1 && P.rest <= 0) hurtPlates(sev); else if (sev > 0.62 && P.rest < 0.5) { P.rest = Math.max(P.rest, 0.28); platesRing(sev); }
     const sp = Math.abs(k.speed) / PX; P.chat -= dt * sp * (0.12 + (k.on ? k.on.drum : 0)) * 0.55; if (P.chat < 0) { P.chat = 0.6 + Math.random(); platesRing(0.06 + 0.02 * sp * (k.on ? k.on.drum : 0)); }
-    JW.guide = stepCoDriver(JW.guide, k, dt, () => { const e = earthPlaces().arch; return routeOf(streetWay(v.x, v.z, e.x, e.z)); }); const e = earthPlaces().arch, d = Math.hypot(e.x - v.x, e.z - v.z); if (d < 34 && !P.near) { P.near = turnSay('near'); } if (d < 17 && sp < 1.2 || d < 7 && sp < 3) P.end = 0.01;
+    JW.guide = stepCoDriver(JW.guide, k, dt, () => { const e = earthPlaces().arch; return routeOf(streetWay(v.x, v.z, e.x, e.z)); }); keepWay('plates' + P.from, k, dt, () => { const e = earthPlaces().arch; JW.guide = routeOf(streetWay(G.player.x / PX, G.player.y / PX, e.x, e.z)); }); const e = earthPlaces().arch, d = Math.hypot(e.x - v.x, e.z - v.z); if (d < 34 && !P.near) { P.near = turnSay('near'); } if (d < 17 && sp < 1.2 || d < 7 && sp < 3) P.end = 0.01;
   },
-  drop() { if (JW.plates && G.time - (JW.plates.from || G.time) > 30) missed('e_plates'); endJobRide('e_plates'); JW.plates = null; },
+  drop() { if (JW.plates && G.time - (JW.plates.from || G.time) > 30) missed('e_plates'); const v = jobVehicle('e_plates'); if (v && v.k) { v.k.stay = v.k.tough = false; v.k.limit = 1; v.k.lead = 0; } endJobRide('e_plates'); JW.plates = null; },
   skip() { endJobRide('e_plates'); JW.plates = null; jobDone('e_plates'); },
 });
 function endPlates(k) {
@@ -108,7 +141,7 @@ const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z,
 const theBus = () => TR.cars.find(c => c.keep && c.kind === 'trolley');
 function stepBus(dt) { // always, job or not
   const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus ? (JW.bus.t > 240 ? 0.8 : 1) * busDawdle(c) * [1, 0.88, 0.75][busHelp()] : 1) : 0.8; }
-  stepCut(dt); const k = roadRide(); if (k && k.kind === 'trolley') stepPoles(k, dt); if (JW.spark > 0) JW.spark -= dt;
+  stepJobCut(dt); const k = roadRide(); if (k && k.kind === 'trolley') stepPoles(k, dt); if (JW.spark > 0) JW.spark -= dt;
 }
 const JW_POLE = 5.5; // where a pole touches the wire, metres behind the middle
 function busSpark(x, z, k = 1) { JW.spark = 0.09; JW.sparkAt = [x, z, k]; if (canPlay()) { const q = nearEar({ x, z }); if (q.k > 0.03) { hiss(0.09, 0.22 * q.k * k, 'highpass', 3600, 2400, 0, q.pan, 0.9); voice('square', 118, 96, 0.08, 0.05 * q.k * k, 0, q.pan, 0.002); } } }
@@ -127,7 +160,7 @@ function boardBus(c) {
 }
 function busGuide() { const W = wirePath(), h = busHome(), i = wireNear(G.player.x / PX, G.player.y / PX).i, way = []; for (let j = i, n = 0; n <= W.length + BUSJ.least; j = (j + 1) % W.length, n++) { way.push(W[j]); if (j === h.i && n > (JW.bus && JW.bus.phase === 'home' && !JW.bus.long ? BUSJ.least : 1)) break; } JW.guide = routeOf(way); return JW.guide; }
 function wireGuide() { const x = G.player.x / PX, z = G.player.y / PX, W = wirePath(), n = wireNear(x, z), q = W[(n.i + 4) % W.length], w = streetWay(x, z, q[0], q[1]); for (let i = 4; i < 14; i++) { const e = W[(n.i + i) % W.length]; w.push([e[0], e[1]]); } return (JW.guide = routeOf(w)); } // and some way along under them
-// Lost for half a minute among one-way lanes: black, and it stands under the wires again with its poles on. Nobody says a word about it.
+// Lost for fifteen seconds among one-way lanes: black, and it stands under the wires again with its poles on. Nobody says a word about it.
 function wiresFound(k) {
   const W = wirePath(), n = wireNear(G.player.x / PX, G.player.y / PX).i, free = (x, z, r) => !WHEELS.list.some(c => !c.dead && Math.hypot(c.x - x, c.z - z) < r) && !TR.cars.some(c => Math.hypot(c.x - x, c.z - z) < r + 3);
   for (let j = 2; j < 60; j++) { const i = (n + j) % W.length, a = W[i], b = W[(i + 2) % W.length], h = Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(h), s = Math.sin(h); if (![-5, 0, 5].every(o => landD(a[0] + c * o, a[1] + s * o) < -1.4 && free(a[0] + c * o, a[1] + s * o, 3.6))) continue; G.player.x = a[0] * PX; G.player.y = a[1] * PX; k.heading = k.course = h; k.speed = 0; k.off = 0; k.limit = 1; k.hook = 0; k.held = false; k.outing = k.wedge = null; k.wireT = 0; k.wireD = 0; R.cam.ready = false; busGuide(); return; }
@@ -139,16 +172,18 @@ Object.assign(jobs.e_bus, {
   step(dt) {
     const B = JW.bus; if (!B) return; B.t += dt; const k = roadRide(), c = theBus();
     if (B.phase === 'hunt') {
+      if (k && !B.stand) stillHelp(k, dt);
       const s = earthPlaces().busstop, d = c ? Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX) : 999; B.away = d > 230 && Math.hypot(s.x - G.player.x / PX, s.z - G.player.y / PX) > 230 ? B.away + dt : 0; if (B.away > 240) { jobDrop(); return; } if (!c) return;
       c.door = damp(c.door || 0, B.stand && c.v < 0.6 || k && besideBus(c, k) ? 1 : 0.12 + 0.1 * Math.sin(G.time * 2.3), 5, dt); // nobody has shut it
       if (k && besideBus(c, k)) { B.beside += dt; if (B.beside > holdOf() * 0.4 && !B.told) { B.told = 1; roadNow('E105'); } if (B.beside > holdOf()) B.ready = 1.4; } else { B.beside = Math.max(0, B.beside - dt * 0.7); if (B.beside === 0 && B.ready <= 0) B.told = 0; } B.ready -= dt; WHEELS.onE = q => { if (B.ready > 0 && B.phase === 'hunt') { boardBus(c); return true; } return false; };
       if (B.ready > 0) G.nearPlace = { kind: 'odd', text: 'jump across to its step', use: () => boardBus(c) }; else if (!k && c.v < 1.5 && atBus(c)) G.nearPlace = { kind: 'odd', text: 'get on', use: () => boardBus(c) }; return; }
     const v = jobVehicle('e_bus'); if (!v) { B.phase = 'hunt'; WHEELS.onE = null; return; } if (!v.k) return; if (typeof busRide === 'function') busRide(v, dt); /* js/earthtale.js: who wakes up, who waits at the kerb */ WHEELS.onE = busKey; if (!B.inside && !v.k.pull) { B.inside = 1; roadLine('E106'); }
-    v.k.door = damp(v.k.door || 0, 0, 3, dt); if (v.k.off) { if (!(v.k.hook > 0) && v.k.wireD < strayOf() + 1.6) G.nearPlace = { kind: 'odd', text: 'hook the poles back on the wires', use: () => busKey(v.k) }; else if (!(v.k.hook > 0) && (B.far = (B.far || 0) + dt) > 6) { B.far = -14; turnSay('back'); } const lost = v.k.wireD > strayOf() + 1.6; if (!(v.k.hook > 0)) B.lostT = (B.lostT || 0) + dt; if (B.lostT > [28, 40, 100][easyWay()] && !JW.cut) { B.lostT = 0; cutBlack(() => { const q = jobVehicle('e_bus'); if (earthJob === 'e_bus' && q && q.k && q.k.off && !(q.k.hook > 0)) wiresFound(q.k); }, 0.8); } v.k.limit = v.k.hook > 0 ? 0.17 : lost ? [0.42, 0.34, 0.17][easyWay()] : 0.17; if (lost && easyWay() < 2) { v.k.lead = [0.6, 0.5][easyWay()]; if (!B.astray) { B.astray = 1; wireGuide(); } if (!(v.k.hook > 0) && JW.guide && JW.guide.i > JW.guide.P.length - 5) wireGuide(); JW.guide = stepCoDriver(JW.guide, v.k, dt, wireGuide); } return; } // too far for the hook: the way back to the wires, told like any other way
-    B.lostT = 0; if (B.astray) { B.astray = 0; busGuide(); } { const L = easyWay(), a = L === 2 ? 0 : [[0.35, 0.5, 0.65], [0.15, 0.4, 0.6]][L][busHelp()]; v.k.lead = L === 2 ? 0 : a + (0.96 - a) * sstep(strayOf() * 0.3, strayOf() * 0.85, v.k.wireD || 0); } /* the wires hold it: the further it strays, the more it wants back under them */ if (JW.guide) JW.guide = stepCoDriver(JW.guide, v.k, dt, busGuide); const h = busHome(), d = Math.hypot(h.x - v.x, h.z - v.z), sp = Math.abs(v.k.speed) / PX; if (d < 45 && !B.near && B.long) B.near = turnSay('near'); if (JW.guide && (JW.guide.P.length - JW.guide.i) * 2 < 200) B.long = true; if (d < 14 && sp < 1 && !v.k.pull && B.long) homeBus(v.k);
+    v.k.door = damp(v.k.door || 0, 0, 3, dt); if (v.k.off) { if (!(v.k.hook > 0) && v.k.wireD < strayOf() + 1.6) G.nearPlace = { kind: 'odd', text: 'hook the poles back on the wires', use: () => busKey(v.k) }; else if (!(v.k.hook > 0) && (B.far = (B.far || 0) + dt) > 6) { B.far = -14; turnSay('back'); } const lost = v.k.wireD > strayOf() + 1.6; if (!(v.k.hook > 0)) B.lostT = (B.lostT || 0) + dt; if (B.lostT > (lost ? [10, 15, 15] : [14, 28, 40])[easyWay()] && !JW.cut) { B.lostT = 0; cutBlack(() => { const q = jobVehicle('e_bus'); if (earthJob === 'e_bus' && q && q.k && q.k.off && !(q.k.hook > 0)) wiresFound(q.k); }, 0.8); } v.k.limit = v.k.hook > 0 ? 0.17 : lost ? [0.42, 0.34, 0.17][easyWay()] : 0.17; if (lost && easyWay() < 2) { v.k.lead = [0.6, 0.5][easyWay()]; if (!B.astray) { B.astray = 1; wireGuide(); } if (!(v.k.hook > 0) && JW.guide && JW.guide.i > JW.guide.P.length - 5) wireGuide(); JW.guide = stepCoDriver(JW.guide, v.k, dt, wireGuide); } return; } // too far for the hook: the way back to the wires, told like any other way
+    B.lostT = 0; if (B.astray) { B.astray = 0; busGuide(); } { const L = easyWay(), a = L === 2 ? 0 : [[0.35, 0.5, 0.65], [0.15, 0.4, 0.6]][L][busHelp()]; v.k.lead = L === 2 ? 0 : a + (0.96 - a) * sstep(strayOf() * 0.3, strayOf() * 0.85, v.k.wireD || 0); } /* the wires hold it: the further it strays, the more it wants back under them */ if (JW.guide) { JW.guide = stepCoDriver(JW.guide, v.k, dt, busGuide); keepWay('bus', v.k, dt, () => { v.k.off = v.k.hook = 0; v.k.held = false; v.k.limit = 1; v.k.wireT = 0; busGuide(); }); } const h = busHome(), d = Math.hypot(h.x - v.x, h.z - v.z), sp = Math.abs(v.k.speed) / PX; if (d < 45 && !B.near && B.long) B.near = turnSay('near'); if (JW.guide && (JW.guide.P.length - JW.guide.i) * 2 < 200) B.long = true; if (d < 14 && sp < 1 && !v.k.pull && B.long) homeBus(v.k);
   },
   drop() { if (JW.bus && JW.bus.t > 30) missed('e_bus'); giveBus(); JW.bus = null; }, skip() { giveBus(); JW.bus = null; jobDone('e_bus'); },
 });
+Object.defineProperty(jobs.e_bus, 'reach', { get: () => (JW.bus && JW.bus.phase === 'home' ? 60 : 1e9) }); // who walks away from it has put it down
 function giveBus() { const v = jobVehicle('e_bus'); if (!v) { WHEELS.jobDrive = false; WHEELS.onE = null; return; } const at = { x: v.x, z: v.z }; if (v.k) { getOut(); if (G.kart) { G.kart.speed = 0; getOut(true); } } const c = WHEELS.list.find(c => c.k === 'trolley' && Math.hypot(c.x - at.x, c.z - at.z) < 1.5); if (c) { earthProg().cars = earthProg().cars.filter(q => q !== c.rec); dropStanding(c); } WHEELS.jobDrive = false; WHEELS.onE = null; JW.guide = null; loopBus(at); const b = theBus(); if (b) b.v = 0; }
 function homeBus(k) { if (JW.bus.done) return; JW.bus.done = true; k.limit = 0; const end = () => { giveBus(); JW.bus = null; jobDone('e_bus'); }; if (typeof EW !== 'undefined') playDialogue([EW.E108], end); else end(); }
 

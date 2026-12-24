@@ -139,7 +139,7 @@ const nearestWalker = (x, z, r, f) => { let b = null, m = r; for (const w of CRO
 function stepStreetTalk(dt) {
   if (G.dialogue) { CROWD.splash = null; return; } // whoever passes keeps quiet while somebody speaks with you
   const x = CROWD.hx, z = CROWD.hz; if (CROWD.splash) { const w = CROWD.splash; CROWD.splash = null; say('splashed', { x: w.x, z: w.z, who: w }); }
-  if ((CROWD.talkT = (CROWD.talkT || 0) - dt) > 0) return; CROWD.talkT = 0.25; const w = nearestWalker(x, z, G.kart ? 4.5 : 3.4, q => q.mode !== 'fixed' && q.mode !== 'ask' && !(q.heard > G.time - 40)); if (!w) return; const at = { x: w.x, z: w.z, who: w };
+  if ((CROWD.talkT = (CROWD.talkT || 0) - dt) > 0) return; CROWD.talkT = 0.25; if (quietAt(x, z)) return; const w = nearestWalker(x, z, G.kart ? 4.5 : 3.4, q => q.mode !== 'fixed' && q.mode !== 'ask' && !(q.heard > G.time - 40)); if (!w) return; const at = { x: w.x, z: w.z, who: w };
   if (w.still > 0.7 && moodBand(earthPiece(x, z)) === 0 && !(G.time - (MOODS.line.E042 ?? -1e9) < SAY_LINE) && !remarksBusy() && G.time > MOODS.next) { w.heard = G.time; MOODS.last.sour = MOODS.line.E042 = G.time; MOODS.next = G.time + SAY_GAP; const B = MOODS.bag.sour; if (B && B.includes('E042')) B.splice(B.indexOf('E042'), 1); MOODS.said.push([Math.round(G.time), 'E042']); streetVoice('E042', at); return; } // you stand in the way
   if (dragonOut() && Math.hypot(DG.x - w.x, DG.z - w.z) < 12 && say('dragon', at)) { w.heard = G.time; return; }
   if (buddyOut() && Math.hypot(BD.x / PX - w.x, BD.y / PX - w.z) < 3 && Math.random() < 0.2 && say('zap', at)) { w.heard = G.time; return; }

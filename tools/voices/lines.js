@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..'), OUT = path.join(__dirname, 'lines.json');
 const sum = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36); };
 const idOf = (who, text) => who + '_' + sum(text);
-const WHO = 'aria mira tobi voss brann oren nalu kiri zara ves lio ilse dex raxa shade magpie ilo docent tock dob ottoline minna'.split(' ');
+const WHO = 'aria mira tobi voss brann oren nalu kiri zara ves lio ilse dex raxa shade magpie ilo docent tock dob ottoline minna'.split(' ').concat('colette basile odile marius sana pym tosca aldo emile haru leonie radio sleeper'.split(' ')); // the second half: Earth (js/earthwords.js); its street is in gaps.js
 // Texts put together while the game runs: what can stand in the gap. [start of the text, [every value]]. A gap that is not listed here is reported.
 const GAPS = require('./gaps.js');
 const lines = new Map(), odd = [];

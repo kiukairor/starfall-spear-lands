@@ -7,28 +7,28 @@
 // All of it lives in the save (chapterOf('verdant')): any order works, and a game that is long past this world still gets everything.
 
 const GREEN_SAYS = {
-  V10: ['aria', 'Eyes, in the ferns. Get down and keep still. It is deciding.'],
-  V11: ['aria', 'Too fast. It was closer than you think. Wait.'],
-  V12: ['aria', 'Do not move. I am not even breathing, and I do not breathe.'],
+  V10: ['aria', 'Eyes, in the ferns. Get down and keep still. It is deciding.', () => !chapterHas('v_cub')],
+  V11: ['aria', 'Too fast. It was closer than you think. Wait.', () => !chapterHas('v_cub')],
+  V12: ['aria', 'Do not move. I am not even breathing, and I do not breathe.', () => !chapterHas('v_cub')],
   V13: ['aria', 'It walked past you and did not strike. That is a yes.'],
-  V15: ['kiri', 'They do not talk to people who cannot keep time. Listen first. Then answer.'],
-  V16: ['kiri', 'Slower. Watch their heads. The head goes down on the low drum.'],
+  V15: ['kiri', 'They do not talk to people who cannot keep time. Listen first. Then answer.', () => !chapterHas('v_drum')],
+  V16: ['kiri', 'Slower. Watch their heads. The head goes down on the low drum.', () => DRUM.on],
   V17: ['kiri', 'Huh. They never let me have a drum.'],
-  V19: ['aria', 'It is showing you where the food is. It has been showing somebody for days.'],
-  V20: ['aria', 'There. The blue one. Flowers that grow at the bottom of lakes. This world.'],
+  V19: ['aria', 'It is showing you where the food is. It has been showing somebody for days.', () => !chapterHas('v_lily')],
+  V20: ['aria', 'There. The blue one. Flowers that grow at the bottom of lakes. This world.', () => !greenChapter().lily],
   V21: ['aria', 'Gold, all of them. That hum is the nicest thing I have heard in any age.'],
-  V22: ['aria', 'The Quiet Ring. Three of the Silent Ones still live. Find the ones that breathe.'],
-  V23: ['aria', 'Zapachou has stopped. He will not go nearer. That one.'],
+  V22: ['aria', 'The Quiet Ring. Three of the Silent Ones still live. Find the ones that breathe.', () => !chapterHas('v_hide')],
+  V23: ['aria', 'Zapachou has stopped. He will not go nearer. That one.', () => !!BD.lead && BD.lead.z === 'green'],
   V24: ['aria', 'It has lifted its hood. Red. I would kneel.'],
   V25: ['aria', 'All three. Nobody has been shown that light in my lifetime.'],
-  V26: ['aria', 'That is not a hill. And something is in its back that should not be.'],
-  V27: ['aria', 'Its ear is turning. There. A thorn of ink, as long as you are.'],
+  V26: ['aria', 'That is not a hill. And something is in its back that should not be.', () => !chapterHas('v_itch') && nearGreen('moss', 40)],
+  V27: ['aria', 'Its ear is turning. There. A thorn of ink, as long as you are.', () => !chapterHas('v_itch')],
   V29: ['aria', 'It is kneeling. Hold on to something.'],
   V30: ['nalu', 'You went out alone. You have come back with the forest behind you.'],
   V31: ['aria', 'They have lowered their heads. Not to me.'],
   V32: ['aria', 'They are waiting on the bank. None of them will drink that water.'],
   V45: ['aria', 'They have left its place free. I am not going to say anything about that.'],
-  pumps: ['aria', 'Pumps. In an age without machines. Voss was here before us. He was trying to get under her.'],
+  pumps: ['aria', 'Pumps. In an age without machines. Voss was here before us. He was trying to get under her.', () => !chapterHas('v_lily')],
 };
 const GREEN = { world: null, t: 0, cub: null, lizards: [], drones: [], spores: [], moss: null, queen: null, props: [], walls: [] };
 const greenChapter = () => chapterOf('verdant');
@@ -43,6 +43,7 @@ const greenCount = () => greenPals.filter(chapterHas).length;
 const GREEN_AT = { cub: [73.4, 23.2], fire: [113, 16.4], hive: [120.6, 37.6], ring: [124, 86], moss: [104, 113.4], pot: [90.4, 101.6], queen: [129, 130.2], heart: [115.5, 116] };
 const GREEN_SPOT = {};
 function greenSpot(key) { return GREEN_SPOT[key] || (GREEN_SPOT[key] = greenClear(...GREEN_AT[key], key === 'moss' || key === 'fire' ? 0.4 : 0.7)); }
+const nearGreen = (key, d) => { const h = greenHero(), q = greenSpot(key); return Math.hypot(h.x - q.x, h.z - q.z) < d; };
 function greenClear(x, z, r = 0.5) { for (let i = 0; i < 60; i++) { const a = i * 2.4, d = 0.16 * Math.sqrt(i) * (i ? 1.6 : 0), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!blockedAt(X * PX, Z * PX, r * PX) && waterDepthAt(X * PX, Z * PX) < 0.05) return { x: X, z: Z }; } return { x, z }; }
 // Ferns where the cub hides, put there with the rest of the scenery (js/world.js, prepareZones).
 // Great ferns stand where the way crosses the black for two, three and four guardians: half of each is still alive.

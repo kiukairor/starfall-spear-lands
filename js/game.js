@@ -343,6 +343,7 @@ function onKeyPress(k, printed = k) {
   if (k === 'escape' || k === 'p') { togglePause(); return; }
   if (k === 'tab' && !G.paused && !G.warping) { if (unarmed()) emptyHand(); else openArsenal(); return; }
   if (G.paused || G.warping) return;
+  if (k === 'b' && typeof leaveJob === 'function' && leaveJob()) return; // Earth: puts down the job you have taken on
   if (G.kart) {
     if (k === 'e') exitKart();
     else if (k === ' ') throwStone();

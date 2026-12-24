@@ -12,7 +12,7 @@ const INSIDE = { r: 0.3 };
 const insideOn = () => !!(G.flight && G.flight.inside);
 function goInside(id, def, done = () => {}) {
   if (G.flight) return null; if (G.kart) exitKart('time'); const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.06, def.far || 160);
-  const F = { road: true, inside: true, race: 'earth-' + id, caught: true, def, T: { quiet: false, shade: !!def.shade, half: 8 }, opts: {}, K: null, onDone: r => { G.earthIn = null; for (const [m, k] of F.own || []) { m.envMap = null; m.envMapIntensity = k; m.needsUpdate = true; } done({ skipped: !!r.skipped }); }, hills: HILL.slice(), scene: s, camera: cam, t: 0, run: 0, s: 0, foes: [], place: 1, ticks: 0, talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, P: { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: 0 }, yaw: 0, said: {}, tasks: [], zoom: 1 };
+  const F = { road: true, inside: true, race: 'earth-' + id, caught: true, def, T: { quiet: false, shade: !!def.shade, half: 8 }, opts: {}, K: null, onDone: r => { G.earthIn = null; for (const [m, k] of F.own || []) { m.envMap = null; m.envMapIntensity = k; m.needsUpdate = true; } done({ skipped: !!r.skipped, left: !!F.left }); }, hills: HILL.slice(), scene: s, camera: cam, t: 0, run: 0, s: 0, foes: [], place: 1, ticks: 0, talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, P: { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: 0 }, yaw: 0, said: {}, tasks: [], zoom: 1 };
   G.flight = F; HILL.fill(0); hideScreen('hud'); F.sun = new THREE.DirectionalLight(def.sky || '#8fa4c0', def.sunK ?? 0); F.sun.position.set(-20, 60, 30); F.sunAt = F.sun.position.clone().normalize(); s.add(F.sun, F.sun.target); s.add(F.amb = new THREE.HemisphereLight(def.up || '#5a6a80', def.down || '#1a1512', def.amb ?? 0.35)); s.fog = new THREE.Fog(def.fog || '#05070a', def.near ?? 6, def.end ?? 40); s.background = new THREE.Color(def.fog || '#05070a');
   F.hero = makeHeroModel(G.prog.avatar); F.hero.traverse(o => { if (o.isMesh) o.castShadow = true; }); s.add(F.hero);
   F.aria = makeAriaLight(); F.aria.scale.setScalar(def.ariaSize || 0.8); s.add(F.aria); F.lamp = new THREE.PointLight(def.lampColor || '#a8dcff', def.lamp ?? 2.2, def.lampFar || 13, 1.6); s.add(F.lamp); if (def.back) { F.backL = new THREE.PointLight(def.lampColor || '#a8dcff', def.back, 1.9, 1); s.add(F.backL); } // where the lamp floats ahead of you, your own back would be a black shape
@@ -23,6 +23,13 @@ function goInside(id, def, done = () => {}) {
 }
 function leaveInside(F, skipped) { if (F.leaving || F.done) return; F.leaving = 0.001; F.skipped = skipped; cloudWhite(1); }
 const insideSay = (F, k, ...L) => { if (F.said[k]) return false; F.said[k] = 1; radio(F, L); return true; };
+// B: out again, whenever you like, and what you have reached is kept (def.keep). The line for it comes once at the beginning, and again with R.
+//   def.leave: what it is called, 'go back up'; def.mark(F): changes when somebody gets further; whoever does not is helped as with R
+function insideWays(F, dt) {
+  const D = F.def, b = held('b') && !F.bWas; F.bWas = held('b'); if (D.keep && (F.keepT = (F.keepT || 0) - dt) < 0) { F.keepT = 1; D.keep(F); }
+  if (D.leave) { if (b && F.t > 1 && !F.out && !F.hold0) { if (D.keep) D.keep(F); F.left = true; leaveInside(F); return; } if (F.t > (D.leaveT || 14) && insideQuiet(F)) insideHint(F, 'b', `${K('b')}: ${D.leave}. Nothing is lost.`); if (held('r')) F.said['h-b'] = 0; }
+  if (D.mark && !F.hold0) { const m = D.mark(F), c = challenge(); if (m !== F.markWas) { F.markWas = m; F.markT = 0; } else if (insideQuiet(F) && (F.markT = (F.markT || 0) + dt) > (c === CHALLENGE.gentle ? 22 : c === CHALLENGE.breaker ? 120 : 55) * (D.markK || 1)) { F.markT = 0; F.markN = (F.markN || 0) + 1; if (D.still) D.still(F); else if (D.help) D.help(F); } }
+}
 const insideQuiet = F => !F.talk.line && !F.talk.queue.length;
 function insideHint(F, k, text) { if (F.said['h-' + k]) return; F.said['h-' + k] = 1; toast(text, '#fff', 4200, true); }
 // One step of a body with a radius: straight on, or along the wall.
@@ -42,7 +49,7 @@ function stepInside(F, dt) {
     P.v = Math.hypot(P.vx, P.vz); if (P.v > 0.3) P.a = lerpAngle(P.a, Math.atan2(P.vz, P.vx), Math.min(1, dt * 10));
   } else { P.vx = P.vz = P.v = 0; }
   if (F.tasks.length) for (const q of F.tasks.slice()) { q.t -= dt; if (q.t <= 0) { F.tasks.splice(F.tasks.indexOf(q), 1); q.f(); } }
-  D.step(F, dt); viewInside(F, dt);
+  D.step(F, dt); insideWays(F, dt); viewInside(F, dt);
 }
 const insideMove = (m, attack, t, o) => { if (m.userData.anim) animatePerson(m, attack, t, o); }; // as long as bodies are not loaded there is nothing to move
 // Rain as thin panes of light, moved and lit on the graphics card: faint where it is dark, bright where a lamp stands.
