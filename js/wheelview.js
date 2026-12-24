@@ -91,7 +91,7 @@ function armBeside(q) { // q: metres in the vehicle, turned a little (left), nos
 }
 function syncRoad(u) { // where glass hides you nobody is drawn; on a moped, a tug, a boat you sit in the open
   const k = G.kart, s = roadShape(k.kind).seat; R.weapon.visible = false; if (R.weapon2) R.weapon2.visible = false; if (R.kart) R.kart.visible = false; if (R.dt > 0) roadSound(k, R.dt); if (R.aria) R.aria.visible = !!s; if (!s) { R.hero.visible = false; if (WV.armOut) armIn(); return; } // in a closed car ARIA sits inside
-  const m = WV.mine; if (!m) return; poseOf(wvR, m.x, m.y, m.z, m.h, m.slope, m.bank, m.pitch, m.roll); R.hero.rotation.order = 'YXZ'; R.hero.rotation.setFromRotationMatrix(wvR, 'YXZ'); R.hero.position.set(0, s.y, s.z).applyMatrix4(wvR); R.hero.visible = true; armBeside(roadShape(k.kind).spear);
+  const m = WV.mine; if (!m) return; poseOf(wvR, m.x, m.y, m.z, m.h, m.slope, m.bank, m.pitch, m.roll); R.hero.rotation.order = 'YXZ'; R.hero.rotation.setFromRotationMatrix(wvR, 'YXZ'); R.hero.position.set(0, s.y, s.z).applyMatrix4(wvR); R.hero.visible = true; armBeside(WV.hold && WV.hold.spear || roadShape(k.kind).spear);
   if (u.kind === 'human') { drivePose(R.hero, G.time, k.st); if (WV.hold && WV.holdAt) { if (!WV.rim) { WV.rim = new THREE.Group(); WV.rim.matrixAutoUpdate = false; } WV.rim.matrix.copy(WV.holdAt); if (k.kind !== 'boat') { const h = hillAt(m.x, m.z); void h; } WV.rim.matrixWorldNeedsUpdate = true; holdWheel(R.hero, WV.rim, holdGrips(WV.hold), WV.hold.thick || (WV.hold.half ? 0.0185 : 0.0135)); } }
   else { u.legs[0].rotation.set(-1.5, 0, 0.12); u.legs[1].rotation.set(-1.5, 0, -0.12); u.knees[0].rotation.x = u.knees[1].rotation.x = 1.3; u.arms[0].rotation.set(-1.0, 0, 0.15); u.arms[1].rotation.set(-1.0, 0, -0.15); }
 }
