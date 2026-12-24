@@ -41,6 +41,7 @@ function appleTree(page) {
   return g;
 }
 function updateLetters() {
+  if (!PAGES[G.planet.id]) return; // Earth has no page of the book
   const q = PAGES[G.planet.id], p = G.player, key = G.planet.id + pagesFound().length + (iloHere() ? '!' : '');
   if (R.lettersKey !== key || (R.letters && !R.letters.parent)) {
     if (R.letters) R.world.remove(R.letters);

@@ -12,8 +12,10 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 // After the hills come two decks that things can stand on (the convoy of Kesh and Old Smoke, js/convoy.js): [height, height 2, slope 2, 0],
 // then the rectangle of each, [x0, z0, x1, z1] in metres. A whole object is lifted, by where its origin stands, so nothing is
 // ever stretched over the edge. What is built in world coordinates (its origin at 0, 0) is lifted point by point.
+// The fourth number switches on the ground of Earth: a whole city on hills, heights in a small picture (js/earthplan.js), added the same way.
 const DECK = HILL_N * 4;
 function deckAt(x, z) {
+  if (HILL[DECK + 3]) return earthY(x, z);
   if (HILL[DECK + 1] && x > HILL[DECK + 8] && z > HILL[DECK + 9] && x < HILL[DECK + 10] && z < HILL[DECK + 11]) return HILL[DECK + 1] + HILL[DECK + 2] * (z - (HILL[DECK + 9] + HILL[DECK + 11]) / 2);
   return HILL[DECK] && x > HILL[DECK + 4] && z > HILL[DECK + 5] && x < HILL[DECK + 6] && z < HILL[DECK + 7] ? HILL[DECK] : 0;
 }
@@ -27,20 +29,24 @@ function hillBase(x, z) {
   }
   return y;
 }
-const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
+const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}]; uniform highp sampler2D uEarthH;
+  float earthY(vec2 p) { vec2 q = clamp(p * 0.25, vec2(0.0), vec2(239.99)), f = fract(q); ivec2 i = ivec2(q); float b = texelFetch(uEarthH, i + ivec2(1, 0), 0).r, c = texelFetch(uEarthH, i + ivec2(0, 1), 0).r;
+    if (f.x + f.y < 1.0) { float a = texelFetch(uEarthH, i, 0).r; return a + (b - a) * f.x + (c - a) * f.y; } float d = texelFetch(uEarthH, i + ivec2(1, 1), 0).r; return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y); }
   float deckY(vec2 p) {
+    if (uHill[${HILL_N}].w != 0.0) return earthY(p);
     vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
     if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
     return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
   }
   float deckO(vec2 o, vec2 p) { return deckY(abs(o.x) + abs(o.y) < 0.001 ? p : o); }
+  float deckF(vec2 o, vec2 p) { return uHill[${HILL_N}].w != 0.0 ? earthY(p) : deckO(o, p); } // flat things on the ground follow the slope of a street
   float hillB(vec2 p) { float y = 0.0; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
   float hillY(vec2 p) { return hillB(p) + deckY(p); }
 `;
-const HILL_UNIFORM = { value: HILL };
+const HILL_UNIFORM = { value: HILL }, EARTH_H = { value: null }; // the heights of Earth as a picture, null everywhere else
 // Vertex shader for flat effects lying on the ground (blade arcs, warnings, pools).
 const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
-  void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillB(w.xz) + deckO(modelMatrix[3].xz, w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillB(w.xz) + deckF(modelMatrix[3].xz, w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 (function patchHills() {
   const C = THREE.ShaderChunk;
@@ -70,8 +76,11 @@ gl_Position = projectionMatrix * mvPosition;`;
   for (const k in THREE.ShaderLib) {
     const s = THREE.ShaderLib[k];
     if (!s.uniforms || !/clipping_planes_pars_vertex/.test(s.vertexShader)) continue;
-    s.uniforms.uHill = HILL_UNIFORM;
+    s.uniforms.uHill = HILL_UNIFORM; s.uniforms.uEarthH = EARTH_H;
   }
+  // The picture of heights must be one and the same object in every material: three.js copies the list of uniforms, so it is put back after every copy.
+  const copy = THREE.UniformsUtils.clone; THREE.UniformsUtils.clone = function (u) { const c = copy(u); if (u.uEarthH) c.uEarthH = EARTH_H; return c; };
+  THREE.Material.prototype.onBeforeCompile = function (s) { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; }; // shaders of our own
   // Sprites: three.js does not hand them the view matrix, so the way "up" as seen by the camera is passed along by hand.
   const S = THREE.ShaderLib.sprite, UP = new Float32Array([0, 1, 0]);
   S.uniforms.uUpV = { value: UP };
@@ -84,7 +93,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     if (!g.boundingSphere) g.computeBoundingSphere();
     ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     if (HILL[3]) { ball.center.y += hillBase(ball.center.x, ball.center.z); ball.radius += 0.8; }
-    if (HILL[DECK] || HILL[DECK + 1]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
+    if (HILL[DECK] || HILL[DECK + 1] || HILL[DECK + 3]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
     return this.intersectsSphere(ball);
   };
   const lift = new THREE.Vector3();
@@ -109,6 +118,7 @@ const landNoise = (x, z) => Math.sin(x * 0.43 + 1.7 * Math.sin(z * 0.21)) * Math
 const LAND_CACHE = {};
 function landField(id) {
   if (LAND_CACHE[id]) return LAND_CACHE[id];
+  if (LAYOUTS[id].city) return (LAND_CACHE[id] = earthLand()); // js/earthplan.js
   const L = LAYOUTS[id], n = Math.round((WORLD.zoneSize * 2 / PX - LAND.lo * 2) / LAND.step) + 1, d = new Float32Array(n * n), trail = new Float32Array(n * n);
   if (L.flat) { // one open plain with a straight border: Kesh, where the ground runs
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = LAND.lo + i * LAND.step, z = LAND.lo + j * LAND.step; d[j * n + i] = Math.max(Math.abs(x - 70), Math.abs(z - 70)) - L.flat; trail[j * n + i] = 99; }
@@ -185,7 +195,7 @@ const inCave = (x, z) => LAND.caves.length > 0 && caveDist(x, z) < 0.2;
 // Height of cliffs, banks and drops at a point in metres (0 on walkable land).
 function wallAt(x, z) {
   const d = landD(x, z), W = WORLD.width / PX;
-  if (d <= 0 || LAND.layout.flat) return 0;
+  if (d <= 0 || LAND.layout.flat || LAND.layout.city) return 0;
   const S = styleAt(x, z), cave = LAND.caves.length ? 1 - sstep(1.5, 5, caveDist(x, z)) : 0;
   let h = S.h, run = S.run;
   if (cave > 0 && h > 0) { h += (Math.max(h, 7) - h) * cave; run += (1.3 - run) * cave; }
@@ -233,13 +243,13 @@ function setHome(id) {
 }
 
 function useLand(id) {
-  const L = LAYOUTS[id], f = landField(id), ids = [];
+  const L = LAYOUTS[id], f = landField(id), ids = []; LAND.lo = L.city ? 0 : -26;
   for (const z of ZONES) if (z.planet === id) ids[z.row * 2 + z.col] = z;
   Object.assign(LAND, { id, layout: L, d: f.d, trail: f.trail, n: f.n, caves: L.caves || [] });
-  LAND.styles = ids.map(z => STYLE[L.style[z.id][0]](L.style[z.id][1]));
+  LAND.styles = L.city ? [] : ids.map(z => STYLE[L.style[z.id][0]](L.style[z.id][1]));
   LAND.drop = LAND.styles.some(s => s.h < 0);
   LAND.safe = { x: L.home.t[0] * PX, y: (L.home.t[1] + 3) * PX };
-  HILL.fill(0);
+  HILL.fill(0); if (L.city) HILL[DECK + 3] = 1; EARTH_H.value = L.city ? earthPicture() : null;
   L.rooms.filter(r => r[3]).slice(0, HILL_N).forEach((r, i) => HILL.set([r[0], r[1], Math.max(r[2] * 2.2, r[3] * 5.2), r[3]], i * 4));
 }
 
@@ -259,7 +269,7 @@ function prepareZones() {
   for (const n of NPCS) { const h = homeOf(ZONE_BY_ID[n.zone].planet).npc, i = ni[n.zone] = (ni[n.zone] ?? -1) + 1; if (!h[i]) continue; n.dx = h[i][0] * PX; n.dy = h[i][1] * PX; }
   placeOrchard();
   placeStory();
-  ZONES.forEach((z, i) => { useLand(z.planet); fillZone(z, seededRandom(1234 + i * 97)); });
+  ZONES.forEach((z, i) => { if (LAYOUTS[z.planet].city) return; useLand(z.planet); fillZone(z, seededRandom(1234 + i * 97)); });
   greenScenery(); // js/verdant.js
 }
 
@@ -514,6 +524,7 @@ TERRAIN_DEPTH.defines = { NO_HILL: '' };
 
 // Terrain height from the mesh's own grid (metres).
 function terrainY(x, z) {
+  if (LAND.layout.city) return earthTop(x, z);
   const V = LAND.V, u = clamp((x - LAND.lo) / LAND.S, 0, V - 1.001), v = clamp((z - LAND.lo) / LAND.S, 0, V - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * V + i, h = LAND.hgt;
   return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + V] * (1 - a) + h[k + V + 1] * a) * b + deckAt(x, z);
 }

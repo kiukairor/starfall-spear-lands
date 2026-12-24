@@ -146,6 +146,7 @@ function buildWorld(planet) {
   R.pylons = null; R.pylonKey = '';
   R.npcViews = [];
   if (R.droneView) { R.scene.remove(R.droneView); R.droneView = null; }
+  if (LAND.layout.city) { buildEarth(planet); buildNpcs(); buildPlaces(); applyLook(planet); R.lookFresh = true; R.weatherKind = null; R.weatherOpacity = 0; return; } // js/earthcity.js
   buildTerrain(planet);
   buildDecor();
   buildGrass();

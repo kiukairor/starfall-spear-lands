@@ -560,7 +560,7 @@ const MAPV = { cell: 2.5, n: 56, land: null, mask: null, id: '', big: false };
 function seenGrid() {
   const P = G.prog.seen, id = G.planet.id, n = MAPV.n * MAPV.n;
   if (MAPV.id !== id) {
-    MAPV.id = id; MAPV.grid = new Uint8Array(n); MAPV.dirty = true;
+    MAPV.id = id; MAPV.grid = new Uint8Array(n); MAPV.dirty = true; MAPV.cell = WORLD.width / PX / MAPV.n; // 2.5 m, on Earth 17 m
     const s = P[id] || ''; for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 16) || 0; for (let b = 0; b < 4; b++) if (v & (1 << b)) MAPV.grid[i * 4 + b] = 1; }
     paintLand();
   }
@@ -582,8 +582,8 @@ function paintLand() {
   const S = 420, W = WORLD.width / PX, c = MAPV.land = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d'), im = x.createImageData(S, S), d = im.data, col = G.zones.reduce((o, z) => { o[z.row * 2 + z.col] = new THREE.Color(THEMES[z.outpost ? 'outpost' : z.theme].ground); return o; }, []);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const wx = i / S * W, wz = j / S * W, v = landD(wx, wz), k = (j * S + i) * 4, q = (wx > ZM ? 1 : 0) + (wz > ZM ? 2 : 0), h = hillAt(wx, wz);
-    if (v < 0) { const s = 1.5 + h * 0.06 + (waterDepthAt(wx * PX, wz * PX) > 0.1 ? -0.5 : 0), t = col[q]; d[k] = Math.min(255, (t.r * 0.6 + 0.24) * 170 * s); d[k + 1] = Math.min(255, (t.g * 0.6 + 0.24) * 170 * s); d[k + 2] = Math.min(255, (t.b * 0.6 + 0.24 + (waterDepthAt(wx * PX, wz * PX) > 0.1 ? 0.3 : 0)) * 165 * s); d[k + 3] = 235; }
+    const wx = i / S * W, wz = j / S * W, v = landD(wx, wz), k = (j * S + i) * 4, q = (wx > ZM ? 1 : 0) + (wz > ZM ? 2 : 0), h = LAND.layout.city ? 0 : hillAt(wx, wz);
+    if (v < 0) { const s = 1.5 + h * 0.06 + (waterDepthAt(wx * PX, wz * PX) > 0.1 ? -0.5 : 0), t = col[q] || col[0]; d[k] = Math.min(255, (t.r * 0.6 + 0.24) * 170 * s); d[k + 1] = Math.min(255, (t.g * 0.6 + 0.24) * 170 * s); d[k + 2] = Math.min(255, (t.b * 0.6 + 0.24 + (waterDepthAt(wx * PX, wz * PX) > 0.1 ? 0.3 : 0)) * 165 * s); d[k + 3] = 235; }
     else if (v < 0.9) { d[k] = 246; d[k + 1] = 236; d[k + 2] = 214; d[k + 3] = 235 * (1 - v / 0.9); }
   }
   x.putImageData(im, 0, 0);
@@ -591,7 +591,7 @@ function paintLand() {
 function drawMinimap() {
   if (onRoad() && rolling() && !MAPV.big) { roadMap(); return; } // js/roadpals.js
   const g = seenGrid(), S = 420, W = WORLD.width / PX;
-  revealMap(G.player.x / PX, G.player.y / PX, 13);
+  revealMap(G.player.x / PX, G.player.y / PX, LAND.layout.city ? 42 : 13);
   if (MAPV.dirty) {
     MAPV.dirty = false;
     const m = MAPV.maskC || (MAPV.maskC = document.createElement('canvas')); m.width = m.height = MAPV.n;

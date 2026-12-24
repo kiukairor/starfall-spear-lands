@@ -1,0 +1,155 @@
+// EARTH, the plan: an open city on a broken plate, 900 m across, in a world of 960 x 960 m. Everything about its shape comes from the short sheet below:
+// streets, squares, water, cracks, heights. From it this file makes, once, when you travel there: where you can walk and drive (LAND.d, as in
+// every world), how high the ground lies (EARTH.hgt, a point every 4 m, read by every shader, js/world.js), what is a hole, and the outlines of the blocks.
+// Metres everywhere: x to the east, z to the south, the middle at 480, 480. The drawing is in js/earthcity.js.
+
+const EARTH = { S: 960, C: 480, R: 448, HS: 4, HN: 241, on: false, hgt: null, plan: null };
+
+// [width, ground, x, z, x, z ...]  ground: 0 setts, 1 asphalt, 2 granite slabs, 3 lawn, 4 planks, 5 steel
+const EARTH_STREETS = [
+  // the heart: two boulevards on the line of the old walls
+  [24, 1, 516, 402, 484, 432, 446, 470], [24, 1, 505, 388, 468, 382, 430, 388, 396, 399, 348, 402, 326, 408], [22, 1, 566, 396, 604, 410, 640, 436, 664, 478, 676, 512],
+  // round the hole, over its fence of café tables
+  [10, 2, 338, 468, 400, 465, 436, 470, 448, 500, 446, 548, 434, 574, 392, 578, 344, 574, 326, 560], [7, 2, 338, 468, 325, 484],
+  [10, 0, 448, 522, 500, 532, 536, 548, 560, 560], [9, 0, 484, 432, 526, 478, 562, 520, 578, 540], [9, 0, 566, 402, 582, 456, 598, 508, 604, 540],
+  [9, 1, 676, 512, 688, 556, 672, 606, 648, 654, 612, 694, 580, 728, 566, 742], [11, 1, 664, 478, 692, 474, 722, 482], [8, 0, 722, 482, 700, 520, 688, 556],
+  [10, 1, 446, 556, 474, 612, 518, 668, 552, 716, 566, 742], [8, 0, 474, 612, 458, 660, 455, 696], [8, 0, 518, 534, 530, 600, 518, 668], [6, 0, 530, 600, 590, 624, 648, 654], [3.4, 0, 640, 606, 664, 622],
+  [9, 0, 388, 410, 385, 350, 352, 326, 338, 310], [9, 0, 470, 382, 478, 322, 496, 274], [8, 0, 385, 350, 436, 334, 478, 322], [4, 0, 436, 334, 430, 386], [3.2, 0, 410, 342, 412, 392],
+  [9, 0, 612, 414, 652, 398, 690, 398, 738, 376], [8, 0, 624, 402, 640, 350, 652, 300], [8, 0, 640, 344, 690, 346, 692, 398],
+  [7, 0, 326, 408, 296, 402, 262, 420, 256, 446, 272, 472, 304, 480, 332, 470, 342, 440, 326, 408], [5, 0, 304, 480, 312, 520, 318, 560, 326, 560],
+  [9, 0, 392, 578, 376, 622, 384, 664, 420, 682, 455, 690], [5, 0, 344, 574, 332, 612, 338, 642, 384, 664], [4, 0, 376, 622, 428, 628, 474, 612], [3, 0, 428, 628, 424, 682], [3.2, 0, 418, 578, 428, 628],
+  [3, 0, 500, 532, 498, 478, 526, 478], [3.4, 0, 466, 414, 500, 448], [4, 0, 526, 478, 582, 456], [3.4, 0, 604, 410, 598, 466, 640, 500, 672, 500], [3, 0, 640, 500, 636, 548], [4, 0, 518, 668, 560, 640, 590, 624], [3, 0, 560, 640, 566, 700],
+  // the Fog: brick terraces
+  [9, 0, 500, 252, 506, 206, 524, 162, 548, 128], [11, 1, 540, 130, 586, 170, 624, 203], [8, 0, 400, 214, 450, 206, 506, 206, 560, 214, 624, 214], [8, 0, 398, 160, 452, 156, 524, 162], [8, 0, 400, 110, 460, 102, 548, 128], [8, 0, 440, 70, 500, 60, 560, 74, 616, 100, 664, 146, 650, 184, 624, 203],
+  [6, 0, 400, 214, 398, 160, 400, 110, 440, 70], [6, 0, 548, 128, 560, 74], [6, 0, 452, 206, 452, 156, 460, 102, 470, 66], [6, 0, 586, 170, 622, 140, 616, 100],
+  // the Avenue: 294 m straight, 30 m wide
+  [30, 1, 672, 245, 880, 430], [14, 1, 701, 317, 724, 291, 764, 246], [14, 1, 738, 376, 777, 338, 817, 293], [14, 1, 806, 414, 829, 384, 868, 340], [11, 1, 700, 188, 730, 214, 764, 246, 817, 293, 868, 340, 902, 384], [9, 1, 806, 414, 880, 430], [9, 1, 701, 317, 738, 376],
+  // the Hill, over the river: streets that climb straight at 18 %
+  [10, 1, 880, 494, 836, 512, 802, 546, 788, 600, 776, 660, 742, 716, 696, 772, 646, 806, 614, 800], [10, 1, 908, 548, 890, 622, 858, 692, 812, 762, 752, 822, 690, 858], [8, 1, 880, 494, 908, 548],
+  [10, 1, 802, 546, 896, 586], [10, 1, 788, 600, 886, 634], [10, 1, 776, 660, 858, 692], [10, 1, 742, 716, 812, 762], [10, 1, 696, 772, 752, 822], [7, 1, 733, 652, 776, 660], [6, 0, 646, 806, 690, 858], [7, 4, 652, 874, 690, 858],
+  // the Lagoon: quays and lanes, no road
+  [4, 2, 424, 722, 432, 778, 446, 812], [4, 2, 474, 742, 482, 796], [3, 2, 540, 760, 560, 778], [4, 2, 350, 716, 372, 772, 396, 812], [3, 2, 372, 772, 432, 778], [4, 2, 300, 744, 326, 792, 344, 842], [3, 2, 326, 792, 372, 772], [4, 2, 500, 850, 540, 876, 588, 866], [3, 2, 540, 876, 534, 908], [3, 2, 440, 884, 492, 896, 500, 850], [4, 2, 440, 884, 452, 858], [3, 2, 344, 842, 330, 870],
+  // the Lantern Lanes
+  [4.6, 0, 316, 592, 270, 588, 210, 572, 150, 566, 92, 548], [3.6, 0, 306, 632, 250, 622, 196, 628, 130, 622], [3.4, 0, 294, 548, 250, 540, 200, 526, 140, 520, 74, 508], [3.4, 0, 250, 500, 196, 486, 140, 470, 72, 462], [3, 0, 238, 452, 186, 440, 130, 424, 76, 410], [3, 0, 224, 404, 176, 392, 120, 374],
+  [3.2, 0, 238, 452, 250, 500, 250, 540, 270, 588, 250, 622, 236, 668], [3.2, 0, 186, 440, 196, 486, 200, 526, 210, 572, 196, 628, 186, 680], [3.2, 0, 130, 424, 140, 470, 140, 520, 150, 566, 130, 622], [3, 0, 76, 410, 72, 462, 74, 508, 92, 548, 130, 622, 186, 680, 236, 668], [3.4, 0, 224, 404, 238, 452], [3, 0, 176, 392, 186, 440], [3, 0, 120, 374, 130, 424],
+  // the Necklace: one long curve by the sea that is gone
+  [16, 1, 108, 330, 116, 292, 138, 250, 170, 206, 206, 168, 248, 136, 296, 108, 352, 88], [8, 1, 328, 300, 292, 268, 252, 228, 206, 168], [8, 1, 224, 404, 226, 340, 236, 290, 262, 238, 300, 200, 350, 178], [6, 1, 226, 340, 176, 326, 116, 292], [6, 1, 236, 290, 190, 262, 138, 250], [6, 1, 300, 200, 270, 166, 248, 136], [6, 1, 350, 178, 340, 130, 352, 88], [6, 1, 292, 268, 330, 236, 350, 178], [5, 1, 176, 392, 176, 326], [5, 1, 120, 374, 108, 330],
+];
+// Squares: [ground, x, z, half width, half depth, corner, turn]
+const EARTH_SQUARES = [
+  [2, 540, 387, 36, 19, 6, 0], [3, 528, 424, 20, 22, 14, -0.7], [2, 390, 430, 46, 28, 6, 0], [2, 604, 572, 56, 36, 10, 0], [3, 650, 590, 16, 24, 8, 0.2], [3, 300, 440, 33, 26, 25, 0], [2, 722, 474, 24, 16, 6, 0.3], [2, 455, 690, 12, 6, 2, 0],
+  [2, 170, 508, 22, 18, 6, 0.1], [2, 398, 828, 22, 14, 3, 0.3], [0, 624, 203, 14, 12, 5, 0], [3, 726, 744, 30, 16, 6, -0.75], [2, 344, 92, 14, 12, 4, 0.4], [3, 466, 134, 16, 12, 4, 0],
+];
+// Water: [half width, x, z, x, z ...]
+const EARTH_WATER = [
+  [20, 1010, 456, 940, 455, 880, 462, 826, 470, 776, 492, 742, 526, 724, 566, 714, 612, 694, 660, 656, 710, 610, 760, 556, 802, 492, 828, 428, 860, 386, 910, 350, 980],
+  [7, 455, 700, 452, 740, 458, 790, 470, 832], [6, 516, 730, 520, 772, 540, 806], [6, 300, 706, 350, 704, 400, 712, 455, 720, 516, 730, 566, 762], [6, 396, 716, 402, 760, 414, 800, 440, 850], [5, 326, 706, 344, 748, 350, 800, 372, 850, 400, 890], [4.5, 470, 850, 466, 890, 470, 940], [5, 300, 800, 350, 800], [5, 560, 806, 570, 850, 566, 920],
+];
+// Cracks: [half width, x, z ...]. They hold stars.
+const EARTH_SEAMS = [
+  [4, 782, 440, 762, 410, 740, 372, 706, 330, 676, 296, 654, 270, 622, 256, 570, 250, 520, 256, 480, 262, 426, 270], [6.5, 426, 270, 386, 284, 338, 304, 300, 338, 262, 372, 246, 404], [1.4, 246, 404, 246, 450, 262, 494, 294, 514, 308, 548, 318, 592, 316, 632, 324, 668, 340, 690],
+  [6, 340, 690, 372, 688, 404, 698], [5, 506, 716, 548, 742, 580, 772], [4, 772, 520, 750, 556, 742, 604, 728, 650, 700, 700, 660, 744, 626, 776], [5, 620, 826, 612, 870, 604, 960],
+  [9, 654, 270, 662, 214, 690, 150, 740, 80], [2.4, 246, 404, 206, 372, 150, 352, 90, 344, 0, 330], [6, 340, 690, 276, 714, 210, 760, 130, 830], [9, 426, 270, 384, 214, 372, 140, 362, 40],
+];
+// What carries you over them: [width, ground, kind, x, z, x, z]
+const EARTH_BRIDGES = [
+  [5, 0, 'stone', 667, 627, 736, 653], [5.4, 1, 'iron', 562, 738, 616, 802], [11, 1, 'hung', 878, 424, 882, 500], [9, 5, 'plates', 728, 381, 752, 366], [4.4, 5, 'truss', 498, 278, 501, 240], [4.4, 5, 'truss', 344, 318, 320, 292], [2.4, 0, 'step', 322, 594, 310, 592], [2.4, 0, 'step', 300, 480, 296, 552],
+  [3.4, 0, 'gate', 224, 404, 238, 452], [11, 5, 'leaf', 616, 196, 645, 221], [7, 2, 'arcade', 446, 806, 500, 852], [2.4, 2, 'arch', 424, 740, 474, 746], [2.4, 2, 'arch', 474, 760, 548, 768], [2.4, 2, 'arch', 372, 772, 432, 778], [2.4, 2, 'arch', 326, 792, 376, 780], [2.4, 2, 'arch', 540, 876, 588, 866], [2.4, 2, 'arch', 440, 884, 492, 896], [2.4, 2, 'arch', 482, 790, 540, 776], [2.4, 2, 'arch', 396, 806, 432, 800],
+];
+// Buildings of their own (js/earthcity.js builds them): [id, x, z, half width, half depth, turn]
+const EARTH_SOLIDS = [
+  ['station', 575, 336, 46, 34, 0], ['tower', 532, 368, 5.4, 5.4, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 612, 574, 37, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 5, 5, 0], ['customs', 398, 832, 14, 7, 0.3],
+];
+const EARTH_CUT = [575, 268, 30, 40]; // the railway cutting north of the station: x, z, half width, half depth
+const EARTH_HOLE = [385, 520, 55, 45, 26]; // where the butchers' quarter was
+// How high the ground lies: [x, z, height]. A smooth sheet goes through all of them.
+const EARTH_HEIGHTS = [
+  [540, 387, 24], [505, 390, 24], [575, 380, 24], [516, 420, 21.5], [484, 432, 20], [446, 470, 25], [390, 430, 29], [360, 430, 29], [420, 430, 28.6], [385, 520, 26], [440, 520, 25], [330, 520, 24], [385, 578, 23.5], [300, 440, 24.4], [262, 440, 22], [318, 592, 17],
+  [604, 572, 22], [575, 552, 22.5], [640, 572, 20.5], [660, 600, 11], [686, 590, 5.2], [672, 612, 5.2], [688, 556, 6.4], [676, 512, 12], [664, 478, 16], [640, 436, 20], [604, 410, 23], [722, 480, 4.6], [648, 654, 5], [612, 694, 5], [566, 742, 5.6], [518, 668, 11], [530, 600, 18.5], [474, 612, 17.5], [458, 660, 6], [455, 696, 1.1], [384, 664, 9], [338, 642, 11], [420, 682, 4.5],
+  [385, 350, 28.5], [436, 334, 27], [338, 310, 26], [478, 322, 25.5], [496, 274, 24], [640, 350, 23], [690, 398, 20.5], [738, 376, 19.5], [652, 300, 23.5],
+  [506, 206, 19], [452, 156, 16], [400, 110, 14], [548, 128, 18], [624, 203, 21], [500, 60, 13], [620, 100, 15], [400, 214, 19],
+  [672, 245, 22], [724, 291, 21], [777, 338, 19], [829, 384, 17], [880, 430, 14.5], [764, 246, 21], [868, 340, 17], [740, 170, 20], [882, 500, 9],
+  [802, 546, 5.6], [788, 600, 5.2], [776, 660, 5], [742, 716, 5], [696, 772, 5], [646, 806, 5.4], [614, 800, 5.6], [736, 653, 5.6], [896, 586, 24], [886, 634, 23.5], [858, 692, 21.5], [812, 762, 20.5], [752, 822, 20], [690, 858, 17], [652, 874, 6], [908, 548, 21],
+  [424, 722, 1.2], [474, 742, 1.2], [540, 760, 1.4], [372, 772, 1.2], [446, 812, 1.2], [500, 850, 1.2], [300, 744, 1.6], [344, 842, 1.2], [540, 876, 1.2], [452, 900, 1.2], [400, 830, 1.4], [390, 706, 1.8], [330, 706, 2.2], [588, 866, 1.4],
+  [270, 588, 15], [210, 572, 12.5], [150, 566, 10], [92, 548, 8], [250, 622, 11], [186, 680, 5], [130, 622, 6.5], [250, 500, 18], [196, 486, 16], [140, 470, 14], [72, 462, 11], [238, 452, 20], [176, 392, 17], [120, 374, 13.5], [224, 404, 20.5],
+  [108, 330, 10.5], [138, 250, 10], [206, 168, 10], [296, 108, 10], [352, 88, 10.4], [226, 340, 18.5], [262, 238, 18], [292, 268, 22], [350, 178, 17], [328, 300, 25],
+  [480, 0, 12], [0, 480, 9], [960, 480, 12], [480, 960, 0], [80, 80, 9], [880, 80, 18], [880, 880, 22], [80, 880, 1],
+];
+// Flat floors: [x, z, half width, half depth, height, soft edge]
+const EARTH_FLATS = [[540, 387, 38, 17, 24, 12], [390, 430, 44, 26, 29, 12], [612, 572, 52, 30, 22, 12], [575, 336, 48, 36, 24, 10], [724, 474, 20, 12, 4.8, 8], [170, 508, 20, 16, 14.4, 8], [398, 830, 22, 14, 1.3, 6], [300, 440, 18, 12, 20.4, 16]];
+
+const earthRnd = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const earthBox = (x, z, cx, cz, hx, hz, c, t) => { const s = Math.sin(t), k = Math.cos(t), dx = x - cx, dz = z - cz, u = Math.abs(dx * k + dz * s) - hx + c, v = Math.abs(dz * k - dx * s) - hz + c; return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - c; };
+// The rim and the cracks are broken, not cut: long shallow chips with sharp points between them.
+const earthChip = (s, seed) => { let y = 0; for (const [l, a] of [[23, 1], [9, 0.45], [3.7, 0.2]]) { const t = s / l + seed * 7.3, i = Math.floor(t), f = t - i; y += a * ((earthRnd(i, seed) * (1 - f) + earthRnd(i + 1, seed) * f) - 0.5 - 0.7 * f * (1 - f)); } return y; };
+const earthRim = (x, z) => { const dx = x - 480, dz = z - 480, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) - EARTH.R - earthChip((a + 4) * EARTH.R, 5) * 9; };
+
+// Writes the smallest distance to a line (or box) into a grid, only near it.
+function earthStamp(f, n, step, x0, z0, x1, z1, fn) {
+  const i0 = Math.max(0, Math.floor(x0 / step)), i1 = Math.min(n - 1, Math.ceil(x1 / step)), j0 = Math.max(0, Math.floor(z0 / step)), j1 = Math.min(n - 1, Math.ceil(z1 / step));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * n + i, d = fn(i * step, j * step, k); if (d < f[k]) f[k] = d; }
+}
+function earthLine(f, n, step, half, pts, from, pad, chip, tell) {
+  let run = 0;
+  for (let i = from; i + 3 < pts.length; i += 2) {
+    const ax = pts[i], az = pts[i + 1], bx = pts[i + 2], bz = pts[i + 3], l = Math.hypot(bx - ax, bz - az) || 1, r = half + pad, s0 = run;
+    earthStamp(f, n, step, Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r, (x, z, k) => {
+      let d = segDist(x, z, ax, az, bx, bz) - half; if (d > pad) return 1e9;
+      if (chip) { const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (l * l), 0, 1), side = (x - ax) * (bz - az) - (z - az) * (bx - ax) > 0 ? 1 : 2; d += earthChip(s0 + t * l, chip * 3 + side) * Math.min(4, 0.6 + half * 0.55); }
+      if (tell && d < f[k]) tell(k, d); return d;
+    });
+    run += l;
+  }
+}
+
+// ---------- The fields ----------
+
+function earthPlan() {
+  if (EARTH.plan) return EARTH.plan;
+  const S = EARTH.S, N = S + 1, n = S * 2 + 1, road = new Float32Array(N * N).fill(9), hole = new Float32Array(N * N).fill(24), solid = new Float32Array(N * N).fill(9), over = new Float32Array(N * N).fill(9), kind = new Uint8Array(N * N), what = new Uint8Array(N * N);
+  // kind: the ground under your feet · what: what the nearest hole is (1 crack, 2 water, 3 the rim, 4 the hole of the butchers, 5 the cutting)
+  for (const s of EARTH_STREETS) earthLine(road, N, 1, s[0] / 2, s, 2, 9, 0, (k, d) => { kind[k] = s[1]; });
+  for (const s of EARTH_SQUARES) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(road, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z, k) => { const d = earthBox(x, z, s[1], s[2], s[3], s[4], s[5], s[6]); if (d < road[k]) kind[k] = s[0]; return d; }); }
+  EARTH_SEAMS.forEach((s, i) => earthLine(hole, N, 1, s[0], s, 1, 24, i + 1, k => { what[k] = 1; }));
+  for (const s of EARTH_WATER) earthLine(hole, N, 1, s[0], s, 1, 24, 0, k => { what[k] = 2; });
+  for (const [q, w, b, c] of [[EARTH_HOLE, 4, 26, 3], [EARTH_CUT, 5, 1, 0]]) earthStamp(hole, N, 1, q[0] - q[2] - 24, q[1] - q[3] - 24, q[0] + q[2] + 24, q[1] + q[3] + 24, (x, z, k) => { const d = earthBox(x, z, q[0], q[1], q[2], q[3], b, 0) + (c ? earthChip(Math.atan2(z - q[1], x - q[0]) * 52 + 200, 9) * c : 0); if (d < hole[k]) what[k] = w; return d; });
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const e = -earthRim(i, j), k = j * N + i; if (e < hole[k]) { hole[k] = e; what[k] = 3; } }
+  for (const s of EARTH_SOLIDS) { const r = Math.hypot(s[3], s[4]) + 9; earthStamp(solid, N, 1, s[1] - r, s[2] - r, s[1] + r, s[2] + r, (x, z) => earthBox(x, z, s[1], s[2], s[3], s[4], 0, s[5])); }
+  for (const b of EARTH_BRIDGES) earthLine(over, N, 1, b[0] / 2, b, 3, 8);
+  // Where one walks: on a street or a square, not in a hole, not in a house; and on every bridge.
+  const at = (f, i, j) => { const u = i >> 1, v = j >> 1, k = v * N + u; if (!(i & 1)) return j & 1 ? (f[k] + f[k + N]) / 2 : f[k]; return j & 1 ? (f[k] + f[k + 1] + f[k + N] + f[k + N + 1]) / 4 : (f[k] + f[k + 1]) / 2; };
+  const d = new Float32Array(n * n); // half metres: a lane of 2.5 m needs them
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = Math.min(Math.max(at(road, i, j), 0.35 - at(hole, i, j), 0.3 - at(solid, i, j)), at(over, i, j));
+  return (EARTH.plan = { N, n, d, road, hole, solid, over, kind, what });
+}
+
+// Thin sheet through the heights (it bends as little as it can), then the flat floors.
+function earthHeights() {
+  if (EARTH.hgt) return EARTH.hgt;
+  const P = EARTH_HEIGHTS, m = P.length, M = m + 3, A = Array.from({ length: M }, () => new Float64Array(M + 1)), U = (x, z) => { const r = (x * x + z * z) / 1e4; return r > 0 ? r * Math.log(r) : 0; };
+  for (let i = 0; i < m; i++) { for (let j = 0; j < m; j++) A[i][j] = U(P[i][0] - P[j][0], P[i][1] - P[j][1]); A[i][i] += 0.004; A[i][m] = A[m][i] = 1; A[i][m + 1] = A[m + 1][i] = P[i][0] / 100; A[i][m + 2] = A[m + 2][i] = P[i][1] / 100; A[i][M] = P[i][2]; }
+  for (let c = 0; c < M; c++) { let p = c; for (let r = c + 1; r < M; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; for (let r = c + 1; r < M; r++) { const f = A[r][c] / A[c][c]; if (f) for (let k = c; k <= M; k++) A[r][k] -= f * A[c][k]; } }
+  const w = new Float64Array(M); for (let r = M - 1; r >= 0; r--) { let s = A[r][M]; for (let k = r + 1; k < M; k++) s -= A[r][k] * w[k]; w[r] = s / A[r][r]; }
+  const n = EARTH.HN, h = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i * EARTH.HS, z = j * EARTH.HS; let y = w[m] + w[m + 1] * x / 100 + w[m + 2] * z / 100; for (let k = 0; k < m; k++) y += w[k] * U(x - P[k][0], z - P[k][1]);
+    for (const f of EARTH_FLATS) { const q = earthBox(x, z, f[0], f[1], f[2], f[3], 2, 0); y += (f[4] - y) * (1 - sstep(0, f[5], q)); }
+    h[j * n + i] = clamp(y, 0.9, 40);
+  }
+  return (EARTH.hgt = h);
+}
+// The ground is made of triangles, a point every 4 m; feet, wheels and shaders all use the same two triangles, so nothing floats or sinks.
+function earthY(x, z) {
+  const n = EARTH.HN, u = clamp(x / EARTH.HS, 0, n - 1.001), v = clamp(z / EARTH.HS, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i, h = EARTH.hgt;
+  return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + n] - h[k]) * b : h[k + n + 1] + (h[k + n] - h[k + n + 1]) * (1 - a) + (h[k + 1] - h[k + n + 1]) * (1 - b);
+}
+const earthAt = (f, x, z) => { const N = EARTH.S + 1, u = clamp(x, 0, N - 1.001), v = clamp(z, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + N] * (1 - a) + f[k + N + 1] * a) * b; };
+// Which piece of the plate: 0 the heart, 1 the Fog, 2 the Avenue, 3 the Hill, 4 the Lagoon, 5 the Lantern Lanes, 6 the Necklace
+const EARTH_RING = [782, 440, 762, 410, 740, 372, 706, 330, 676, 296, 654, 270, 622, 256, 570, 250, 520, 256, 480, 262, 426, 270, 386, 284, 338, 304, 300, 338, 262, 372, 246, 404, 246, 450, 262, 494, 294, 514, 308, 548, 318, 592, 316, 632, 324, 668, 340, 690, 404, 698, 455, 700, 506, 716, 548, 742, 580, 772, 626, 776, 660, 744, 700, 700, 728, 650, 742, 604, 750, 556, 772, 520];
+const EARTH_SPLITS = [[654, 270, 740, 80], [782, 440, 960, 455], [626, 776, 604, 960], [340, 690, 130, 830], [246, 404, 0, 330], [426, 270, 362, 40]];
+function earthPiece(x, z) {
+  let inside = false; const P = EARTH_RING; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) if (P[i + 1] > z !== P[j + 1] > z && x < (P[j] - P[i]) * (z - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) inside = !inside;
+  if (inside) return 0;
+  const b = (Math.atan2(x - 480, 480 - z) * 180 / Math.PI + 360) % 360, r = Math.hypot(x - 480, z - 480), lim = EARTH_SPLITS.map(s => { const r0 = Math.hypot(s[0] - 480, s[1] - 480), r1 = Math.hypot(s[2] - 480, s[3] - 480), t = clamp((r - r0) / (r1 - r0), 0, 1), px = s[0] + (s[2] - s[0]) * t, pz = s[1] + (s[3] - s[1]) * t; return (Math.atan2(px - 480, 480 - pz) * 180 / Math.PI + 360) % 360; });
+  return b < lim[0] || b >= lim[5] ? 1 : b < lim[1] ? 2 : b < lim[2] ? 3 : b < lim[3] ? 4 : b < lim[4] ? 5 : 6;
+}

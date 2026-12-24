@@ -159,7 +159,7 @@ function loadPlanet(id) {
   WORLD.cols = planet.cols;
   WORLD.rows = planet.rows;
   WORLD.width = planet.cols * ZS;
-  WORLD.height = planet.rows * ZS;
+  WORLD.height = planet.rows * ZS; if (LAND.layout.size) WORLD.width = WORLD.height = LAND.layout.size * PX; // Earth is 960 m wide
   G.zones = ZONES.filter(z => z.planet === id);
   ZONE_GRID = [];
   for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;

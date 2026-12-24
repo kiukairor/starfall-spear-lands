@@ -1,0 +1,23 @@
+// EARTH, the world: its entry in the lists of the game, and the places in it. Loaded after js/world.js. The plan is in js/earthplan.js, the drawing in js/earthcity.js.
+// The planet is not yet in PLANETS (the star map and everything that counts six worlds stay as they are until the chapter is ready): loadPlanet('earth') and the Captain's page know the way.
+
+THEMES.earth = { ground: '#3a3d42', ground2: '#2c2f34', fog: '#2a3038', decor: {}, weather: 'rain' };
+PLANET_BY_ID.earth = { id: 'earth', name: 'Earth', desc: 'One night that never ended, in seven towns at once. It rains.', color: '#7fa0c8', cols: 1, rows: 1, outpost: 'earth_city', alwaysNight: true, noDay: 'Twelve past four, and it stays twelve past four',
+  sky: { top: '#0a0d14', night: '#0a0d14', bodies: [] } };
+{ const z = { id: 'earth_city', planet: 'earth', name: 'The Town', col: 0, row: 0, tier: 0, theme: 'earth', outpost: true, enemies: [], night: [], shop: { name: 'The Night Bakery', weapons: [], gadgets: [] } }; ZONES.push(z); ZONE_BY_ID[z.id] = z; }
+LAYOUTS.earth = { city: true, size: 960, style: {}, rooms: [], paths: [], rocks: [], q: {}, packs: [], t: {}, places: [],
+  home: { t: [540, 387], ship: [18, 3], hub: [0, -900, 0], kart: [-900, 0, 0], npc: [], houses: [] } };
+LOOKS.earth = {
+  day: { top: '#0b0f18', horizon: '#2a313d', sun: '#9fb2d0', power: 0.85, fill: 0.62 }, night: { top: '#0b0f18', horizon: '#2a313d', sun: '#9fb2d0', power: 0.85, fill: 0.62 },
+  dusk: '#2a313d', sunDir: [-0.42, 0.62, 0.66], fog: [0.0052, 0.07], fogSun: 0.25, moonlit: true,
+  body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' }, stars: 0, band: 0, meteors: 0, clouds: 1, aurora: 0,
+  grade: { lift: [0.0, 0.002, 0.006], gain: [1.0, 1.0, 1.03], sat: 0.9, con: 1.05 }, shade: [0.4, 0],
+};
+
+// The land of Earth in the form every world uses (js/world.js).
+function earthLand() { const P = earthPlan(); earthHeights(); return { d: P.d, trail: P.d, n: P.n }; }
+function earthPicture() {
+  if (EARTH.pic) return EARTH.pic; const t = new THREE.DataTexture(earthHeights(), EARTH.HN, EARTH.HN, THREE.RedFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return (EARTH.pic = t);
+}
+// What a camera must not go into: the ground, and the houses on it.
+function earthTop(x, z) { const t = EARTH.tops, N = EARTH.S + 1; return t && x > 0 && z > 0 && x < N - 1 && z < N - 1 ? Math.max(earthY(x, z), t[Math.round(z) * N + Math.round(x)]) : earthY(x, z); }
