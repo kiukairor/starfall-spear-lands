@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="assets/font.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="opening">
   <canvas id="game"></canvas>
   <canvas id="overlay"></canvas>
   <div id="vignette"></div>
@@ -16,7 +16,7 @@
   <div id="water-tint"></div>
 
   <!-- Main menu -->
-  <div id="menu-screen" class="screen hidden">
+  <div id="menu-screen" class="screen">
     <div class="title-block">
       <div class="title-head"><h1 class="logo">Starfall</h1><div class="logo-sub">Spear Lands</div></div>
       <nav class="title-menu">
@@ -30,8 +30,15 @@
         <p id="too-dark" class="hidden">Too dark? Menu, Brightness.</p>
       </nav>
     </div>
+    <div id="opening"><span>Getting the world ready</span><i><b></b></i></div>
     <div id="title-place"></div>
   </div>
+  <!-- The menu can be read and clicked before the game has loaded: a click that comes too early is kept (js/ready.js) -->
+  <script>
+    window.EARLY = null;
+    try { if (localStorage.getItem('starfall.save.v3')) document.getElementById('btn-continue').classList.remove('hidden'); } catch (e) { /* private window */ }
+    for (const id of ['btn-continue', 'btn-new']) { const b = document.getElementById(id); b.onclick = () => { window.EARLY = id; for (const o of document.querySelectorAll('.title-btn')) o.classList.toggle('chosen', o === b); }; }
+  </script>
 
   <!-- Cinematics -->
   <div id="cine-bars"></div>
@@ -447,6 +454,7 @@
   <script src="js/captain.js"></script>
   <script src="js/speedtest.js"></script>
   <script src="js/giveback.js"></script>
+  <script src="js/ready.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

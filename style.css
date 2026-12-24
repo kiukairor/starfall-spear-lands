@@ -96,6 +96,16 @@ body.cine #hurt-flash { display: none; }
 /* The picture comes out of the dark first, then the name, then what you can do */
 #menu-screen::before { content: ''; position: fixed; inset: 0; background: var(--ink); pointer-events: none; animation: nightout 3s 0.2s ease-out forwards; }
 @keyframes nightout { to { opacity: 0; } }
+/* While the world is made ready (js/ready.js) the name and the menu stand on a dark page at once; the picture comes when it is there. The bar shows how far it is, the gloss on it moves by itself. */
+body.opening #menu-screen::before { animation: none; opacity: 1; background: radial-gradient(ellipse 80% 60% at 50% 38%, #1a2129 0%, #0d1116 55%, #06070a 100%); }
+body.opening .title-head, body.opening .title-menu { animation: none; }
+#opening { position: absolute; left: 0; right: 0; top: 56%; text-align: center; font-size: 17px; letter-spacing: 0.04em; color: rgba(230, 223, 208, 0.72); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+body.opening #opening { opacity: 1; }
+#opening i, #landing i { display: block; position: relative; width: min(300px, 60vw); height: 2px; margin: 14px auto 0; background: rgba(230, 223, 208, 0.16); overflow: hidden; }
+#opening b, #landing b { display: block; height: 100%; background: var(--brass); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.4s ease-out; }
+body.opening #opening i::after, #landing.on i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 244, 220, 0.75), transparent); animation: gloss 1.8s linear infinite; }
+@keyframes gloss { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.title-btn.chosen::after { width: 72%; left: 14%; }
 
 /* ---------- Cinematics ---------- */
 

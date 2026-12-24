@@ -10,7 +10,7 @@ function showMenu() {
   $('title-place').textContent = 'v0.19.1';
   hideScreen('hud');
   hideScreen('pause-btn');
-  showScreen('menu-screen');
+  showScreen('menu-screen'); readyTitle();
 }
 
 function boot() {
@@ -48,7 +48,7 @@ function boot() {
 
   showMenu();
   requestAnimationFrame(frame);
-  setTimeout(photographPeople, 900);
+  setTimeout(photographPeople, 900); readyEarly();
 }
 
 boot();
