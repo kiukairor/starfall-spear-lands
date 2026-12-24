@@ -33,7 +33,7 @@
         float nfN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(nfH(i), nfH(i + vec3(1,0,0)), f.x), mix(nfH(i + vec3(0,1,0)), nfH(i + vec3(1,1,0)), f.x), f.y), mix(mix(nfH(i + vec3(0,0,1)), nfH(i + vec3(1,0,1)), f.x), mix(nfH(i + vec3(0,1,1)), nfH(i + vec3(1,1,1)), f.x), f.y), f.z); }\n` + s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         { float w = nfRain * nfWet; if (w > .001) { vec3 q = vNf.xyz; float n = nfN(q * vec3(16., 13., 16.)), t = nfN(q * vec3(70., 5., 70.)), face = smoothstep(.150, .105, distance(q, vec3(0., 1.585, .05)));
           float k = .20 + 1.05 * smoothstep(-.12, .72, vNf.w + .55 * (n - .5) + .22 * (t - .5)) + .55 * smoothstep(.46, .12, q.y + .16 * (n - .5)) + .30 * smoothstep(.60, .85, t) * step(-.5, vNf.w); k = clamp(k, 0., 1.) * w;
-          diffuseColor.rgb *= mix(1., .46, k * (1. - .72 * face)); roughnessFactor = mix(roughnessFactor, mix(.16, .46, smoothstep(.45, .80, roughnessFactor)) + .12 * n, k * mix(.90, .28, face));      // wet wool is dark but dull, wet leather shines
+          diffuseColor.rgb *= mix(1., .46, k * (1. - .72 * face)); roughnessFactor = mix(roughnessFactor, mix(.16, .46, smoothstep(.45, .80, roughnessFactor)) + .12 * n, k * mix(.90, .45 * smoothstep(.52, .78, t), face));      // wet wool is dark but dull, wet leather shines
  } }`); }; m.customProgramCacheKey = () => 'nfwet' + (f ? f.toString().length : 0); m.needsUpdate = true; };
   class EarthFolk {
     constructor(gltf, who) {
