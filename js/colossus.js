@@ -76,6 +76,8 @@ function makeColossus() {
       #include <tonemapping_fragment>
       #include <encodings_fragment>
     }` })); const lump = P.lump = new THREE.Mesh(track(new THREE.IcosahedronGeometry(0.20, 2)), em); lump.scale.set(1.0, 1.35, 0.8); g.add(lump); lump.position.set(E.x, E.y, E.z); P.halo = glow('#7a1c06', 1.5, E.x, E.y, E.z + 0.22, g, 0.3); P.halo.material = P.halo.material.clone();
+  // In the two hollows of the face lies a faint reflection of it: enough to feel looked at, never two lamps.
+  P.eyes = [-1, 1].map(q => glow('#ff6a2a', 0.17, q * 0.165, -0.01, 0.30, neck, 0.2)); P.eyes[0].material = P.eyes[1].material = P.eyes[0].material.clone();
   g.userData = P; g.traverse(o => { if (o.isMesh) { o.castShadow = o !== lump; o.receiveShadow = true; } }); return g;
 }
 function viewColossus(px, pz, dt = 0.016) {
@@ -83,5 +85,5 @@ function viewColossus(px, pz, dt = 0.016) {
   const v = C.colossus; if (!(v.visible = near && !G.enemies.some(e => e.type.id === 'frost_colossus'))) return;
   const t = SC_TIME.value, see = d < 11 && G.running, h = v.userData.head, lake = -0.62, you = clamp(Math.atan2(Math.sin(Math.atan2(px - COLOSSUS.x, pz - COLOSSUS.z) - v.rotation.y), Math.cos(Math.atan2(px - COLOSSUS.x, pz - COLOSSUS.z) - v.rotation.y)), -1.1, 1.1), f = Math.min(1, dt * 0.55);
   C.look = (C.look || 0) + ((see ? 1 : 0) - (C.look || 0)) * f; C.turn = (C.turn === undefined ? lake : C.turn) + ((see ? you : lake) - (C.turn === undefined ? lake : C.turn)) * f; h.rotation.set(0.56 - 0.40 * C.look, C.turn, 0.10 * (1 - C.look));
-  COLOSSUS.ember.w = 0.26 + 0.10 * Math.sin(t * 0.7) + 0.26 * C.look; v.userData.halo.material.opacity = 0.34 * COLOSSUS.ember.w;
+  COLOSSUS.ember.w = 0.26 + 0.10 * Math.sin(t * 0.7) + 0.26 * C.look; v.userData.halo.material.opacity = 0.34 * COLOSSUS.ember.w; const eye = v.userData.eyes; eye[0].visible = eye[1].visible = d < 45; eye[0].material.opacity = 0.05 + 0.50 * C.look * (0.7 + COLOSSUS.ember.w * 0.6);
 }
