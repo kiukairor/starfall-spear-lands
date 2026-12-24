@@ -50,7 +50,7 @@ function keepWay(key, k, dt, then) { // in every step while you drive along JW.g
   if (BW.key !== id) { Object.assign(BW, { key: id, best: rem, t: 0, push: 0, P: g.P, i: g.i, was: rem, tick: 0, x, z }); return; }
   if (Math.hypot(x - BW.x, z - BW.z) > 2.5 || Math.abs(DRIVE_IN.throttle) < 0.2 || k.limit === 0) { BW.x = x; BW.z = z; BW.push = 0; } else BW.push += dt;
   if (rem < BW.best + 6) { BW.best = Math.min(BW.best, rem); BW.t = 0; if (off < 9) { BW.P = g.P; BW.i = g.i; } } else if ((BW.tick += dt) > 0.5) { if (rem > BW.best + 8) BW.t += BW.tick * (rem < BW.was - 1 ? 0.5 : 1); BW.tick = 0; BW.was = rem; }
-  if (BW.t > backAfter() && rem > BW.best + 20 || BW.push > backAfter() + 3) { const P = BW.P, i = BW.i; BW.t = BW.push = 0; cutBlack(() => { if (roadRide() !== k) return; setBack(k, P, i); BW.key = ''; if (then) then(); }, 0.5); }
+  if (BW.t > backAfter() && rem > BW.best + 20 || BW.push > backAfter() + 3) { const P = BW.P, i = BW.i, wedged = BW.push > BW.t; BW.t = BW.push = 0; if (easyWay() < 2 && !wedged && G.time - (JW.backs ? JW.backs.at : -99) > 14) { if (easyWay() === 0) JW.backs = null; turnSay('back'); } cutBlack(() => { if (roadRide() !== k) return; setBack(k, P, i); BW.key = ''; if (then) then(); }, 0.5); }
 }
 // The place itself: a car's length free of walls and of what stands there; whoever drives there makes room while it is dark.
 function setBack(k, P, i) {
