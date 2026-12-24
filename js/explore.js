@@ -442,7 +442,7 @@ function findPlace(z, q) {
   placeCard(PLACE_ICON[q.kind], q.name, q.text, gain);
   sfx('quest');
   const left = placesLeft(z);
-  if (!left && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
+  if (!left && !z.closed && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
   else saveGame();
 }
 function placeCard(kind, name, text, gain) {

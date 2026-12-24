@@ -133,5 +133,25 @@ function stepHall(dt) { // the simulation's part: called from stepCity
   if (p.under) p.lift = stairY(p.y / PX); else if (p.lift < 0) p.lift = 0;
 }
 
+// ---------- Saves from before the Hall ----------
+// The town, its soldiers and three of its shops are gone. Nobody loses anything by it: weapons that were bought stay, sectors that were
+// won keep paying, and what can no longer be earned or fetched is handed over, with a word about it, at the first quiet moment.
+function oldGlacius(prog, was, i) { // from readStory (js/save.js), once for each old save
+  chapterCatchUp(prog, i); const s = prog.story, o = {}; if (prog.seen) delete prog.seen.glacius; // that map shows another land
+  if (was === 'g_colossus') s.flags.colossusAwake = true; // it keeps its fight: the Colossus stands on the north shore at once
+  if (s.side && s.side.oren_data) { if (s.side.oren_data.state === 'active') o.oren = 1; delete s.side.oren_data; }
+  // A thief who hides where nobody fights any more can never be caught: the weapon has been handed in.
+  const lost = prog.thieves.filter(t => { const z = ZONE_BY_ID[t.zone]; return z.closed || z.planet === 'glacius' || z.planet === 'verdant'; }); if (lost.length) { prog.thieves = prog.thieves.filter(t => !lost.includes(t)); o.found = [...new Set(lost.map(t => t.weapon))]; }
+  if (o.oren || o.found) prog.owe = o;
+}
+function payDebts(dt) {
+  if (G.cine || G.dialogue || G.prologue || G.flight || G.title || G.combatT > 0 || G.kart || screenOpen()) { HS.payT = 0; return; } if ((HS.payT = (HS.payT || 0) + dt) < 5) return; HS.payT = 0;
+  const o = G.prog.owe; delete G.prog.owe;
+  const back = () => { if (!o.found) return; for (const id of o.found) if (!grantWeapon(id)) G.prog.gold += WEAPONS[id].tier * 60; saveGame(); };
+  const hand = [['brann', `Captain Brann here. Somebody handed in ${o.found && o.found.length > 1 ? 'some weapons' : o.found ? (/^[AEIOU]/.test(WEAPONS[o.found[0]].name) ? 'an ' : 'a ') + WEAPONS[o.found[0]].name : ''} at Lost Property. Your name was on the label. I have sent it over.`]];
+  if (o.oren) playDialogue([['oren', '{name}? Doctor Oren. You can stop looking for my data cores. All five were in Lost Property.'], ['oren', 'Since Tuesday. I never asked. A deal is a deal: the Frost Carbine is yours. Careful, it is cold.'], ...o.found ? hand : []], () => { giveReward({ gold: 250, weapon: 'frost_carbine' }); sfx('quest'); back(); saveGame(); });
+  else playDialogue(hand, () => { sfx('quest'); back(); });
+}
+
 // The seven steps, until the night builds them (js/breakin.js): each is done at once.
 for (const id of ['g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault', 'g_out']) OWN_STEPS[id] = { at: () => null, step() { chapterMark(id); }, skip() { chapterMark(id); } };

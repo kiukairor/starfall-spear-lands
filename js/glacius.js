@@ -3,7 +3,7 @@
 // moves on the graphics card. The hall, the towers and the sky are left out in the views from above.
 
 const CITY = { x: 92, z: 32, half: 15, rise: 30, x0: 56, x1: 128 }; // the hall, in metres; its plan is HALL in js/hall.js
-const LAKE = { x: 34, z: 32, r: 17, foot: 22.6, mid: -Math.PI, span: 1.34, high: 40 }; // the wave stands on the far shore, across the axis of the nave
+const LAKE = { x: 34, z: 32, r: 17, foot: 25, mid: -Math.PI, span: 1.34, high: 43 }; // the wave stands on the far shore, across the axis of the nave
 const LAKE_TIME = { value: new THREE.Vector4(0, 0, 0, 0) }; // x: how far the wave has fallen (0 stopped, 1 lying), y: seconds since time came back, z: time inside the lake, w: how open the eye is
 const LAKE_EYE = { value: new THREE.Vector3(0, 0, 0) }; // where the eye looks, and how much it follows
 const inHall = (x, z, pad = 0) => x > CITY.x0 - pad && x < CITY.x1 + pad && Math.abs(z - CITY.z) < CITY.half + pad;
@@ -239,7 +239,7 @@ function buildWave() {
   const fallVert = spin => `#include <begin_vertex>\n float seed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.2))) * 43758.5), tt = max(0.0, uLake.y - seed * 1.6); ${spin ? 'float drop = min(tt * (0.5 + seed * 0.6), instanceMatrix[3].y - 0.08); float an = tt * (0.6 + seed) * step(0.001, instanceMatrix[3].y - 0.08 - drop); transformed.xz = mat2(cos(an), -sin(an), sin(an), cos(an)) * transformed.xz;' : 'float drop = 4.9 * tt * tt; transformed *= step(drop, instanceMatrix[3].y);'}`;
   const falling = (mt, spin) => { mt.onBeforeCompile = s => { s.uniforms.uLake = LAKE_TIME; s.vertexShader = 'uniform vec4 uLake;\n' + s.vertexShader.replace('#include <begin_vertex>', fallVert(spin)).replace('#include <project_vertex>', 'vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0); mvPosition.y -= drop; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;'); }; mt.customProgramCacheKey = () => 'lakefall' + spin; return mt; };
   const beads = new THREE.InstancedMesh(bead, falling(new THREE.MeshStandardMaterial({ color: '#bfeaf2', roughness: 0.08, metalness: 0.1, envMapIntensity: 2, emissive: '#2a7f8a', emissiveIntensity: 0.5 }), 0), nb);
-  for (let i = 0; i < nb; i++) { const u = (rx() * 2 - 1) * 0.9, a = L.mid + u * L.span, near = i < nb * 0.6, r = near ? L.foot - 7.5 - rx() * 4.5 : rx() * 17, y = near ? 5.5 + rx() * 11 * (1 - Math.pow(Math.abs(u), 2.6)) : 1.4 + Math.pow(rx(), 1.6) * 9; put(beads, i, L.x + Math.cos(near ? a : rx() * TAU) * r, y, L.z + Math.sin(near ? a : rx() * TAU) * r, 0.022 + Math.pow(rx(), 5) * 0.09, rx()); }
+  for (let i = 0; i < nb; i++) { const u = (rx() * 2 - 1) * 0.9, a = L.mid + u * L.span, near = i < nb * 0.6, r = near ? L.foot - 7.5 - rx() * 5.5 : rx() * 17, y = near ? 6 + rx() * 24 * (1 - Math.pow(Math.abs(u), 2.6)) : 1.4 + Math.pow(rx(), 1.6) * 9; put(beads, i, L.x + Math.cos(near ? a : rx() * TAU) * r, y, L.z + Math.sin(near ? a : rx() * TAU) * r, 0.022 + Math.pow(rx(), 5) * 0.09, rx()); }
   const flakeT = cityTexture('flake', 128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.translate(w / 2, w / 2); c.strokeStyle = '#ffffff'; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -56); c.stroke(); for (const [y, l] of [[-18, 13], [-32, 18], [-45, 10]]) for (const s of [-1, 1]) { c.lineWidth = 4; c.beginPath(); c.moveTo(0, y); c.lineTo(s * l, y - l * 0.62); c.stroke(); } } c.lineWidth = 5; c.beginPath(); for (let i = 0; i < 7; i++) c[i ? 'lineTo' : 'moveTo'](Math.cos(i / 6 * TAU) * 13, Math.sin(i / 6 * TAU) * 13); c.stroke(); }); flakeT.generateMipmaps = false; flakeT.minFilter = THREE.LinearFilter;
   const flakes = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), falling(new THREE.MeshStandardMaterial({ map: flakeT, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.2, envMapIntensity: 2.4, emissive: '#9fd8e8', emissiveIntensity: 0.28 }), 1), nf);
   for (let i = 0; i < nf; i++) { const a = rx() * TAU, r = 3 + Math.sqrt(rx()) * 16; dummy.position.set(L.x + Math.cos(a) * r, 0.7 + Math.pow(rx(), 1.3) * 4.6, L.z + Math.sin(a) * r); dummy.rotation.set(rx() * 6, rx() * 6, rx() * 6); dummy.scale.setScalar(0.24 + rx() * 0.3); dummy.updateMatrix(); flakes.setMatrixAt(i, dummy.matrix); }
@@ -302,7 +302,7 @@ function flapClick(when) { if (AUDIO.ctx && NATURE.out) hiss(0.022, 0.05, 'bandp
 function boardPage(i) { const P = BOARD_PAGES[i].slice(); if (i === 2 && (G.prog.buddy || {}).zap === 4) P[2] = 'FUSES EATEN: 0'; if (i === 1 && G.prog.story.step > STEP_AT.g_out) P[2] = 'THE WAVE      DEPARTED'; return P; }
 
 // What the place does to you: called with the simulation, not with the picture.
-function stepCity(dt) { if (R.city) stepHall(dt); }
+function stepCity(dt) { if (G.prog.owe) payDebts(dt); if (R.city) stepHall(dt); }
 
 // ---------- The moment the lake remembers how to move ----------
 function lakeWakes(done) {

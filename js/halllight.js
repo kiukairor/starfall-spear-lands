@@ -7,7 +7,7 @@
 //   HALL_U.g   two small lights of any colour: x, y, z, strength | their colours in HALL_U.h (the fuse thief, the key)
 //   HALL_U.a   under the roof: share of the sky's light, share of its reflections, share of the sun; how cold the wave shines in
 
-const HALL_U = { on: new Float32Array(1), p: new Float32Array(8), r: new Float32Array(4), m: new Float32Array(16), c: new Float32Array(16), g: new Float32Array(8), h: new Float32Array(8), a: new Float32Array([0.32, 0.5, 0.35, 1]) };
+const HALL_U = { on: new Float32Array(1), p: new Float32Array(8), r: new Float32Array(4), m: new Float32Array(16), c: new Float32Array(16), g: new Float32Array(8), h: new Float32Array(8), a: new Float32Array([0.45, 0.5, 0.35, 1]) };
 const HALL_ALIVE = `
   uniform vec4 uHallP[2]; uniform vec4 uHallR;
   float hallH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -16,7 +16,8 @@ const HALL_ALIVE = `
     float d = abs(l.x - 92.0) + 1.25 * abs(l.z - 44.6) + 2.4 * hallH(floor(l.xz * 7.0)) + 0.25 * l.y;
     return max(1.0 - smoothstep(-0.5, 0.0, uHallR.x - d), smoothstep(0.0, 1.6, uHallR.y - (128.0 - l.x) - 1.5 * hallH(floor(l.xz * 5.0))));
   }
-  float hallLevel(vec3 l) { return (l.y < -0.5 ? uHallP[1].y : l.x > 127.9 ? uHallP[1].z : l.x > 120.4 ? uHallP[1].x : l.x < 63.6 ? uHallP[0].w : l.z < 26.0 ? uHallP[0].y : l.z > 38.0 ? uHallP[0].z : uHallP[0].x) * hallAlive(l); }
+  float hallLevel(vec3 l) { // how bright the lamps of a place are
+    return (l.y < -0.5 ? uHallP[1].y : l.x > 127.9 ? uHallP[1].z : l.x > 120.4 ? uHallP[1].x : l.x < 63.6 ? uHallP[0].w : l.z < 26.0 ? uHallP[0].y : l.z > 38.0 ? uHallP[0].z : uHallP[0].x) * hallAlive(l); }
 `;
 const HALL_GLSL = `
 #if defined( STANDARD ) && ! defined( NO_HALL )
@@ -40,14 +41,18 @@ const HALL_GLSL = `
     float deep = step(wp.y, -0.35), k = mix(1.0, uHallA.x * (1.0 - 0.8 * deep), inside), aisle = inside * smoothstep(6.0, 7.5, side) * step(wp.y, 7.4) * step(64.0, wp.x);
     k *= 1.0 - 0.55 * aisle; sky *= k; ibl *= k; mirror *= mix(1.0, uHallA.y * (1.0 - 0.6 * aisle) * (1.0 - 0.7 * deep), inside); reflectedLight.directDiffuse *= mix(1.0, uHallA.z, inside); reflectedLight.directSpecular *= mix(1.0, uHallA.z, inside);
     if (inside > 0.5 && deep < 0.5) { // the wave: a wall of cold light at the west end, weaker with every bay
-      float far = (wp.x - 56.0) / 26.0, c = uHallA.w * (0.10 + 0.9 / (1.0 + far * far * 2.6)) * (1.0 - 0.75 * aisle); vec3 wd = normalize(vec3(-1.0, 0.34, (32.0 - wp.z) * 0.03));
+      float far = (wp.x - 56.0) / 26.0, c = uHallA.w * (0.16 + 1.0 / (1.0 + far * far * 2.0)) * (1.0 - 0.55 * aisle); vec3 wd = normalize(vec3(-1.0, 0.34, (32.0 - wp.z) * 0.03));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.16, 0.42, 0.62) * c * (0.35 + 0.65 * max(dot(n, wd), 0.0)) * (0.35 + 0.65 * smoothstep(-0.9, 0.5, dot(n, wd)));
     }
-    if (deep > 0.5) { /* the vault has its own two small lights */ }
+    if (deep > 0.5) { // two old lamps on the stair; a pale round of daylight falls through the glass in the floor above
+      hallLamp(vec3(92.78, -0.9, 41.4), 7.0, 7.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -4.3, 37.6), 7.0, 7.0, geometry, material, reflectedLight);
+      float r = length(wp.xz - vec2(88.0, 32.0)); reflectedLight.directDiffuse += material.diffuseColor * vec3(0.20, 0.36, 0.50) * ((0.25 + 0.75 * smoothstep(2.7, 1.3, r)) * max(n.y, 0.0) + 0.10) * (0.35 + 0.65 * max(uHallP[0].x, 0.25)); }
     else if (inside > 0.5 && wp.x < 120.2) {
+      for (int s = 0; s < 2; s++) { vec3 to = vec3(0.0, 4.7 - wp.y, 27.25 + 9.5 * float(s) - wp.z); float d = length(to); reflectedLight.directDiffuse += material.diffuseColor * HALL_GOLD * RECIPROCAL_PI * (3.4 / (3.5 + d)) * (0.3 + 0.7 * max(dot(n, to / d), 0.0)) * (1.0 - 0.6 * aisle) * hallLevel(vec3(clamp(wp.x, 64.5, 119.5), 4.7, 32.0)); } // all the lamps further off, as two long lines of light
       float i0 = clamp(floor((wp.x - 64.0) / 8.0 + 0.5), 0.0, 7.0);
       if (side < 6.6 || wp.y > 7.5 || wp.x < 64.0) { for (int i = -1; i <= 1; i++) { float x = 64.0 + 8.0 * (i0 + float(i)); if (x < 63.0 || x > 121.0) continue; x += x < 64.5 ? -0.9 : 0.0; hallLamp(vec3(x, 4.7, 27.25), 26.0, 17.0, geometry, material, reflectedLight); hallLamp(vec3(x, 4.7, 36.75), 26.0, 17.0, geometry, material, reflectedLight); } }
-      else { float z = wp.z < 32.0 ? 24.8 : 39.2; for (int i = -1; i <= 1; i++) { float x = 64.0 + 8.0 * (i0 + float(i)); if (x < 63.0 || x > 121.0) continue; hallLamp(vec3(x + 0.01, 4.1, z), wp.z < 32.0 ? 9.0 : 6.0, 12.0, geometry, material, reflectedLight); }
+      else { float z = wp.z < 32.0 ? 24.8 : 39.2; for (int i = -1; i <= 1; i++) { float x = 64.0 + 8.0 * (i0 + float(i)); if (x < 63.0 || x > 121.0) continue; hallLamp(vec3(x + 0.01, 4.1, z), wp.z < 32.0 ? 15.0 : 9.0, 13.0, geometry, material, reflectedLight); }
+        if (wp.z < 22.0) hallLamp(vec3(115.875 - 2.875 * clamp(floor((115.875 - wp.x) / 2.875 + 0.5), 0.0, 18.0) + 0.02, 2.55, 18.35), 1.5, 3.4, geometry, material, reflectedLight); // in every case, two small lamps
         if (wp.z > 38.0) { float r0 = wp.x < 96.0 ? clamp(floor((wp.x - 70.0) / 5.2 + 0.5), 0.0, 3.0) * 5.2 + 70.0 : wp.x < 104.8 ? 102.0 : clamp(floor((wp.x - 107.4) / 5.2 + 0.5), 0.0, 1.0) * 5.2 + 107.4; float s = wp.x < r0 ? -0.55 : 0.55; hallLamp(vec3(r0 + s, 1.7, 41.6), 3.2, 6.0, geometry, material, reflectedLight); hallLamp(vec3(r0 + s, 1.7, 43.8), 3.2, 6.0, geometry, material, reflectedLight); } }
     } else if (wp.x > 119.8) {
       if (inside > 0.5) { hallLamp(vec3(124.0, 4.6, 24.4), 17.0, 13.0, geometry, material, reflectedLight); hallLamp(vec3(124.0, 4.6, 39.6), 17.0, 13.0, geometry, material, reflectedLight); }
