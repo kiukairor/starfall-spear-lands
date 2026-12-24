@@ -341,6 +341,7 @@ BLFX.zap = () => { stormBolt(1); const B = BLIGHT, H = BLFX.head; BLFX.bolt = { 
 BLFX.zapKnot = o => { const q = blWay(o.s, 0); BLFX.bolt = { t: 0, x: q.x, z: q.z, y: blGroundY() + q.y }; stormBolt(0.9); };
 BLFX.dragon = (act, o) => { if (typeof dragonRoar === 'function') dragonRoar(1); BLFX.fire = { t: 0, act, o }; };
 BLFX.call = (kind, auto) => { const F = BLFX; F.called = { kind, t: 0 }; blSnd('colour', kind + 1, 1, true); const fr = blFriendsOf(kind); if (fr[0]) gfVoice(fr[0], 'glad'); };
+BLFX.remind = kind => { const b = blFriendsOf(kind)[0]; if (!b) return; gfVoice(b); if (typeof cueNow === 'function') cueNow({ x: b.x * PX, y: b.z * PX, h: 2.4 }, 'x'); }; // still waiting for your call: it says so again
 BLFX.ready = kind => { BLFX.readyKind = kind; BLFX.readyT = 0; if (!BLIGHT.said.V42) { BLIGHT.said.V42 = 1; Voice.tell(...BL_SAYS.V42); lesson('blight_x', `${K('x')} calls the next guardian`, 7); } const b = blFriendsOf(kind)[0]; if (b) { gfVoice(b); if (typeof cueNow === 'function' && BLIGHT.calls < 5) cueNow({ x: b.x * PX, y: b.z * PX, h: 2.4 }, 'x'); } };
 BLFX.notYet = () => { blS(() => voice('sine', 880, 700, 0.1, 0.05)); };
 BLFX.pool = o => { blSplash(o.x, o.z, 16, 5, o.hue, 0.05, 0.16); };
