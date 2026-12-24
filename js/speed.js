@@ -97,8 +97,8 @@ function watchSpeed(now) {
   // Slower after a step down? Then the picture is not the reason (a 30 Hz screen, a saving battery): go back and leave it.
   if (S.before) { const b = S.before; S.before = null; if (fps < b.fps * 1.07 && b.n >= 2) { S.capped = true; useStep(b.from); return; } S.chain = fps < b.fps * 1.07 ? b : null; }
   if (fps < 50) { S.slow += fps < 32 ? 2 : 1; S.good = 0; } else { S.slow = Math.max(0, S.slow - 1); S.good = fps > 56 ? S.good + 1 : 0; }
-  // The end of the ladder, or fewer pixels do not help because the processor is what is slow: fewer than 27 for four seconds (a screen of 30 shows 30) means Light.
-  if (S.step === SPEED_LIGHT - 1 || S.capped) { S.deep = fps < 27 ? (S.deep || 0) + 1 : 0; if (S.deep >= 4) { S.deep = 0; useStep(SPEED_LIGHT); return; } }
+  // The end of the ladder, or fewer pixels do not help because the processor is what is slow: fewer than 27 for eight seconds (a screen of 30 shows 30) means Light, for a chip known to be weak four.
+  if (S.step === SPEED_LIGHT - 1 || S.capped) { S.deep = fps < 27 ? (S.deep || 0) + 1 : 0; if (S.deep >= (LIGHT.weak ? 4 : 8) && !LIGHT.strong) { S.deep = 0; useStep(SPEED_LIGHT); return; } } // a strong computer never: js/light.js
   if (S.slow >= 2 && !S.capped && S.step < SPEED_LIGHT - 1) {
     const cost = SPEED_STEPS[S.step][2] * Math.max(0.3, fps / 57), i = SPEED_STEPS.findIndex((q, k) => k > S.step && q[2] <= cost * 1.1), from = S.step;
     if (S.upAt && now - S.upAt < 30000) S.top = S.step + 1; // it was fine before the last step up
@@ -116,7 +116,7 @@ function watchSpeed(now) {
 
 // The title screen of a first visit: whoever sees fewer than 14 pictures a second there would see a slide show later.
 function watchTitle(gap) {
-  const S = SPEED; if (S.titleDone || document.hidden || gap > 1500) return; const t = performance.now(); S.titleAt = S.titleAt || t; if (t - S.titleAt < 5000) return; // everything is still being unpacked
+  const S = SPEED; if (S.titleDone || LIGHT.strong || document.hidden || gap > 1500) return; const t = performance.now(); S.titleAt = S.titleAt || t; if (t - S.titleAt < 5000) return; // everything is still being unpacked
   (S.title = S.title || []).push(gap); if (S.title.length < 24) return; S.titleDone = true; const m = S.title.sort((a, b) => a - b)[12]; if (m > 71) useStep(SPEED_LIGHT);
 }
 
@@ -126,5 +126,5 @@ function showQuality() {
   const l = SPEED.secs, el = document.getElementById('speed-line'); if (!el) return;
   const avg = l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0;
   el.textContent = [l.length ? `${avg} frames a second in the last ${l.length} s of play (slowest ${Math.round(Math.min(...l))})` : 'Frames a second: play for a few seconds first',
-    `${name}${GFX.auto ? ' (automatic)' : ''}, ${POST.w} × ${POST.h}`, SPEED.name + (SPEED.gpu ? `, ${SPEED.gpu.toFixed(1)} ms a frame` : ''), ...(LIGHT.keep === 256 && !LIGHT.on || LIGHT.keep === 1024 && isHighGfx() ? ['load the page again for the full pictures'] : [])].join('  ·  ');
+    `${name}${GFX.auto ? ' (automatic)' : ''}, ${POST.w} × ${POST.h}`, ...(LIGHT.on && GFX.auto ? ['chosen for this computer: press Graphics to change it'] : []), SPEED.name + (SPEED.gpu ? `, ${SPEED.gpu.toFixed(1)} ms a frame` : ''), ...(LIGHT.keep === 256 && !LIGHT.on || LIGHT.keep === 1024 && isHighGfx() ? ['load the page again for the full pictures'] : [])].join('  ·  ');
 }

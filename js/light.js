@@ -9,7 +9,10 @@
 // How it is chosen: the name of the graphics chip on the first visit, the ladder in js/speed.js later, ?light in the address, or the menu.
 
 const LIGHT = { small: false, on: false, asked: /[?&]light\b/i.test(location.search + location.hash), chip: '', weak: false, last: 0, epoch: 0, world: 0 };
-const LIGHT_CHIP = /intel.*\b(hd|uhd)\b(?!.*\b7[3-7]0\b)|\bgma\b|mali|adreno(?!.*(x[12]|[78]\d\d))|powervr|radeon.*\br[2-5]\b|swiftshader|llvmpipe|softpipe|basic render|software/i;
+// Only names that are surely weak begin on Light. In doubt (no number, "or similar" as one browser writes, a new name): Fast or above, and the ladder decides.
+const LIGHT_CHIP = /\bhd graphics\b(?!.*or similar)|\buhd graphics 6\d\d\b|\bgma\b|mali-[t4]|mali-g[35]\d\b|adreno.*\b[3-6]\d\d\b|powervr|radeon.*\br[2-5]\b|swiftshader|llvmpipe|softpipe|basic render|software/i;
+// And these never go there by themselves, however slow a moment is (another program at work, a saving battery): only the menu or ?light puts them on Light.
+const LIGHT_NEVER = /\bapple\b|\brtx\b|\bgtx\b|radeon(\(tm\))? (rx|pro)\b|\barc\b/i;
 
 // ---------- Before anything is loaded: which computer is this? ----------
 
@@ -20,10 +23,11 @@ const LIGHT_CHIP = /intel.*\b(hd|uhd)\b(?!.*\b7[3-7]0\b)|\bgma\b|mali|adreno(?!.
   try { const d = gl.getExtension('WEBGL_debug_renderer_info'); LIGHT.chip = String(gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (e) { /* unknown */ }
   LIGHT.soft = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(LIGHT.chip);
   LIGHT.weak = LIGHT_CHIP.test(LIGHT.chip) && !(LIGHT.soft && navigator.webdriver); // a test machine without a graphics chip shall show the level it was asked for
+  LIGHT.strong = LIGHT_NEVER.test(LIGHT.chip) && !LIGHT.weak;
   const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
   let was = null, own = null; try { own = localStorage.getItem('starfall.gfx'); was = JSON.parse(localStorage.getItem('starfall.speed')); } catch (e) { /* private window */ }
   if (LIGHT.asked) { try { localStorage.setItem('starfall.gfx', 'light'); } catch (e) { /* only for this visit */ } own = 'light'; }
-  LIGHT.small = own ? own === 'light' : was && was.level ? was.level === 'light' && (LIGHT.weak || was.fell > 1) : LIGHT.weak; // a strong computer that fell down here once gets another chance
+  LIGHT.small = own ? own === 'light' : was && was.level ? was.level === 'light' && !LIGHT.strong && (LIGHT.weak || was.fell > 1) : LIGHT.weak; // a strong computer that fell down here once gets another chance
   LIGHT.keep = LIGHT.small ? 256 : (own ? own === 'low' : was && was.level ? was.level === 'low' : /intel.*\b(hd|uhd)\b/i.test(LIGHT.chip) && !LIGHT.soft) ? 1024 : 0; // pictures up to this size stay whole
 })();
 
