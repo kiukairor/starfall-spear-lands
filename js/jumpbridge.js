@@ -29,12 +29,12 @@ function leafCar() { // it stands in the line itself, nose to the bridge: one on
   const c = addStanding({ x, z, h: BLADE.a, k: 'cab', c: PAINTS.cab[1] }, false); if (c) c.leaf = true;
 }
 // Who drives about somewhere else for fifteen seconds and comes no nearer stands at the beginning of the run-up again, nose to the bridge.
-const LW = { k: null, best: 0, t: 0, push: 0, x: 0, z: 0 };
+const LEAFW = { k: null, best: 0, t: 0, push: 0, x: 0, z: 0 };
 function leafWay(dt) {
-  const k = roadRide(); if (!k || k.kind === 'boat' || JW.cut || BLADE.done > 0) { LW.k = null; return; } const x = G.player.x / PX, z = G.player.y / PX, a = leafA(x, z), b = Math.abs(leafB(x, z)), sx = BLADE.x - BLADE.c * 112, sz = BLADE.z - BLADE.s * 112, d = Math.hypot(sx - x, sz - z); stillHelp(k, dt); if (LW.k !== k) Object.assign(LW, { k, best: d, t: 0, push: 0, x, z });
-  if (Math.hypot(x - LW.x, z - LW.z) > 2.5 || Math.abs(DRIVE_IN.throttle) < 0.2) { LW.x = x; LW.z = z; LW.push = 0; } else LW.push += dt;
-  if (a > -135 && a < 60 && b < 9 || k.air > 0.1) { LW.t = 0; LW.best = d; } else if (d < LW.best - 3) { LW.best = d; LW.t = 0; } else if (Math.abs(k.speed) > 0.5 * PX) LW.t += dt; /* who only sits there is told what to do, not moved */
-  if (LW.t > backAfter() || LW.push > backAfter() + 3) { LW.t = LW.push = 0; if (easyWay() < 2) turnSay('back'); cutBlack(() => { if (roadRide() !== k || earthJob !== 'e_jump') return; const o = WHEELS.list.some(c => c.leaf && !c.dead) ? -100 : -112, h = o - VEHICLES[k.kind].road.len / 2; void h; standAt(k, BLADE.x + BLADE.c * o, BLADE.z + BLADE.s * o, BLADE.a); LW.k = null; }, 0.5); }
+  const k = roadRide(); if (!k || k.kind === 'boat' || JW.cut || BLADE.done > 0) { LEAFW.k = null; return; } const x = G.player.x / PX, z = G.player.y / PX, a = leafA(x, z), b = Math.abs(leafB(x, z)), sx = BLADE.x - BLADE.c * 112, sz = BLADE.z - BLADE.s * 112, d = Math.hypot(sx - x, sz - z); stillHelp(k, dt); if (LEAFW.k !== k) Object.assign(LEAFW, { k, best: d, t: 0, push: 0, x, z });
+  if (Math.hypot(x - LEAFW.x, z - LEAFW.z) > 2.5 || Math.abs(DRIVE_IN.throttle) < 0.2) { LEAFW.x = x; LEAFW.z = z; LEAFW.push = 0; } else LEAFW.push += dt;
+  if (a > -135 && a < 60 && b < 9 || k.air > 0.1) { LEAFW.t = 0; LEAFW.best = d; } else if (d < LEAFW.best - 3) { LEAFW.best = d; LEAFW.t = 0; } else if (Math.abs(k.speed) > 0.5 * PX) LEAFW.t += dt; /* who only sits there is told what to do, not moved */
+  if (LEAFW.t > backAfter() || LEAFW.push > backAfter() + 3) { LEAFW.t = LEAFW.push = 0; if (easyWay() < 2) turnSay('back'); cutBlack(() => { if (roadRide() !== k || earthJob !== 'e_jump') return; const o = WHEELS.list.some(c => c.leaf && !c.dead) ? -100 : -112, h = o - VEHICLES[k.kind].road.len / 2; void h; standAt(k, BLADE.x + BLADE.c * o, BLADE.z + BLADE.s * o, BLADE.a); LEAFW.k = null; }, 0.5); }
 }
 Object.assign(jobs.e_jump, {
   reach: 230, anchor: () => ({ x: BLADE.x - BLADE.c * 60, z: BLADE.z - BLADE.s * 60 }), free: () => true,
