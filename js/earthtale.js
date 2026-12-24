@@ -120,9 +120,10 @@ function stepHelp(dt) {
   if (BD.mode === 'follow' && !G.kart) { let len = 0, i = b; while (i + 1 < H.P.length && len < 13) { len += Math.hypot(H.P[i + 1][0] - H.P[i][0], H.P[i + 1][1] - H.P[i][1]); i++; } BD.lead = { x: H.P[i][0] * PX, y: H.P[i][1] * PX, t: 3, z: 'earth' }; }
 }
 { const w = whatNow; whatNow = function () { if (G.running && G.planet && G.planet.id === 'earth' && !G.flight && !G.paused) earthHelp(); w(); }; } // R: the card as everywhere, and the town itself answers
+const carAtHand = (x, z) => typeof WHEELS !== 'undefined' && WHEELS.list.some(c => { if (c.dead || Math.abs(c.x - x) > 8 || Math.abs(c.z - z) > 8) return false; const W = VEHICLES[c.k].road, a = (x - c.x) * Math.cos(c.h) + (z - c.z) * Math.sin(c.h), b = -(x - c.x) * Math.sin(c.h) + (z - c.z) * Math.cos(c.h); return Math.hypot(Math.max(0, Math.abs(a) - W.len / 2), Math.max(0, Math.abs(b) - W.wid / 2)) < 1.25; });
 // E on anybody: they point with the whole arm and grumble a direction made of things one can see.
 function askSomebody() {
-  if (G.nearNpc || G.nearPlace || G.nearShip || G.kart || G.cine || G.dialogue) return; const x = CROWD.hx, z = CROWD.hz, w = nearestWalker(x, z, 1.9, q => q.mode !== 'fixed' && q.mode !== 'ask' && q.mode !== 'with'); if (!w) return;
+  if (G.nearNpc || G.nearPlace || G.nearShip || G.kart || G.cine || G.dialogue) return; const x = CROWD.hx, z = CROWD.hz, w = nearestWalker(x, z, 1.9, q => q.mode !== 'fixed' && q.mode !== 'ask' && q.mode !== 'with'); if (!w || carAtHand(x, z)) return; // a door handle comes first: people are everywhere, a car is not
   G.nearPlace = { kind: 'odd', text: 'ask the way', use() { const g = earthGoal(); if (!g || dawnK() > 0.5) { say('street', { x: w.x, z: w.z, who: w }) || mutter({ x: w.x, z: w.z, who: w }, 1); return; } const W = cityWay(x, z, g.x, g.z); if (!W) return; if (remarksBusy()) { KN.say.length = 0; Voice.stop(); } crowdAsk(w, waySight(W), g.line); } };
 }
 
