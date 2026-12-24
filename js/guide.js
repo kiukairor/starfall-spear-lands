@@ -68,7 +68,7 @@ function stepGuide(dt) {
   stepTrail(dt, t, d); stepSlow(dt);
 }
 // Where to go: the quest marker, unless it is somewhere behind the prologue or the end of the story.
-function guideTarget() { return G.prologue || G.trial || G.prog.story.step >= STEP.done ? null : questTarget(); }
+function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.story.step >= STEP.done ? null : questTarget(); }
 
 // ---------- Why am I slow? ----------
 // Nothing may slow the hero without saying so. One line in one place, the most lasting reason first. A key pressed by accident (V) is

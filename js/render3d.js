@@ -1098,7 +1098,7 @@ function syncOutposts() {
   }
 
   // Quest beacon
-  const target = questTarget();
+  const target = matchOn() ? null : questTarget(); // while you play, the ball is the goal
   R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead);
   if (target) {
     R.beacon.userData.beam.visible = dist(target.x, target.y, G.player.x, G.player.y) > 220; // no pillar in your face
@@ -1258,7 +1258,7 @@ function renderOverlay() {
     overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? '#ffffff' : '#ffb0a8', 16);
   }
 
-  const target = G.prologue ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
+  const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
     if (!npcVisible(npc)) continue;
     const np = npcPos(npc);

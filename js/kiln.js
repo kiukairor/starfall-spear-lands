@@ -135,7 +135,7 @@ OWN_STEPS.p_point = {
     if (!KN.free) { KN.quietT += dt; if (FR.order || KN.quietT > 6) { if (!FR.order) remark(currentStep().say); KN.free = true; } } // until then he waits for your word
     if (down > st.count) { st.count = down; if (down === 1) { remark(['aria', 'Small, hungry, on fire, and on our side.']); KN.zapT = 2.6; } }
     if (KN.zapT > 0 && (KN.zapT -= dt) <= 0) sootyFriend();
-    if (!live.length) { KN.after += dt; if (KN.after > 2.2 && !(KN.zapT > 0) && (!remarksBusy() || KN.after > 14)) { KN.zapT = 0; completeStep(); } }
+    if (!live.length) { KN.after += dt; if (KN.after > 2.2 && !(KN.zapT > 0) && (!remarksBusy() || KN.after > 8)) { KN.zapT = 0; completeStep(); } }
   },
 };
 const kilnWaits = () => stepIs('p_point') && !KN.free; // he does not attack before you have told him to (js/dragon.js)

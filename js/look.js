@@ -51,8 +51,8 @@ const LOOKS = {
   },
   // Black rock and fire. The sky is ash with one dull red band low down; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    day: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.7, fill: 1.9 },
-    night: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.7, fill: 1.9 }, skySun: '#1c0a07', ambient: '#8d8794',
+    day: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.8, fill: 2.35 },
+    night: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.8, fill: 2.35 }, skySun: '#1c0a07', ambient: '#8d8794',
     dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0105, 0.12], fogSun: 0.5, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1,
