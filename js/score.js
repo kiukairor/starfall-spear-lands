@@ -41,8 +41,8 @@ function loadOrchestra(src = 'assets/orchestra.js') {
 }
 // Works the pieces out one at a time between frames, so that starting one later costs nothing.
 function writeOut(names) { const n = names.shift(); if (!n) return; if (n !== 'night') scorePiece(n); else for (const w in SCORE_ROOT) scorePiece(n, SCORE_ROOT[w]); setTimeout(writeOut, 60, names); }
-async function decodeOrchestra() {
-  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, all = window.ORCHESTRA;
+async function decodeOrchestra(all = window.ORCHESTRA) {
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   let dec; try { dec = new Off(1, 1, 32000); } catch (e) { dec = new Off(1, 1, 44100); } // the rate of the recordings: a third less memory than 48 kHz
   const decode = b64 => new Promise((ok, no) => {
     const raw = atob(b64), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -64,7 +64,7 @@ async function decodeOrchestra() {
   };
   await Promise.all([work(), work()]);
   for (const name in SCORE.bank) SCORE.bank[name].notes.sort((x, y) => x.root - y.root);
-  window.ORCHESTRA = null;
+  if (all === window.ORCHESTRA) window.ORCHESTRA = null;
 }
 // The end of a loop melts into what comes before its beginning, so the jump cannot be heard. q: how alike both places are.
 function blendLoop(d, sr, a, b, q) {
@@ -75,12 +75,13 @@ function blendLoop(d, sr, a, b, q) {
 // ---------- The hall ----------
 
 // A long, dark reverb made from noise: a short gap, a few early walls, then a tail whose treble dies first.
-function hallImpulse(ctx, secs) {
+const HALLS = { cathedral: [6.2, 0.95] };
+function hallImpulse(ctx, secs, dark = 1) { // dark: below 1 the treble dies later
   const sr = ctx.sampleRate, n = Math.floor(sr * secs), ir = ctx.createBuffer(2, n, sr);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch), gap = Math.floor(sr * (0.021 + ch * 0.004)); let lp = 0, k = 0, env = 0;
     for (let i = gap; i < n; i++) {
-      if ((i - gap) % 64 === 0) { const t = (i - gap) / sr; k = 0.16 + 0.5 * Math.exp(-t * 2.6); env = Math.min(1, t / 0.05) * Math.exp(-t * 6.9 / (secs * 0.86)) * Math.min(1, (n - i) / (sr * 0.2)); }
+      if ((i - gap) % 64 === 0) { const t = (i - gap) / sr; k = 0.16 + 0.5 * Math.exp(-t * 2.6 * dark); env = Math.min(1, t / 0.05) * Math.exp(-t * 6.9 / (secs * 0.86)) * Math.min(1, (n - i) / (sr * 0.2)); }
       lp += k * (Math.random() * 2 - 1 - lp); d[i] = lp * env;
     }
     for (let e = 0; e < 7; e++) { const at = gap + Math.floor(sr * (0.004 + 0.011 * e + 0.006 * Math.random())); d[at] += (e % 2 ? -1 : 1) * 0.5 / (1 + e * 0.5); }
@@ -91,10 +92,13 @@ function hallImpulse(ctx, secs) {
 // ---------- The engine: one for the game, and one per test render ----------
 
 function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
-  const E = { ctx, playing: [], ends: [], cap: voices, peak: 0, dropped: 0, count: 0, muted: false };
+  const E = { ctx, playing: [], ends: [], halls: {}, cap: voices, peak: 0, dropped: 0, count: 0, muted: false };
   // dry and wet meet in E.out; the hall keeps ringing when a piece is stopped.
   E.out = ctx.createGain(); E.dry = ctx.createGain(); E.send = ctx.createGain(); E.wet = ctx.createGain(); E.wet.gain.value = 0.9;
   E.hall = ctx.createConvolver(); E.hall.buffer = hallImpulse(ctx, hall);
+  E.halls.stage = E.send;
+  // A second, larger hall for the pieces that ask for it. It is built when the first of them starts and costs nothing while it is silent.
+  E.hallOf = name => { if (!name || !HALLS[name]) return E.send; if (!E.halls[name]) { const [secs, wet] = HALLS[name], s = ctx.createGain(), c = ctx.createConvolver(), w = ctx.createGain(); c.buffer = hallImpulse(ctx, hall < 3 ? secs * 0.6 : secs, 0.9); w.gain.value = wet; s.connect(c).connect(w).connect(E.out); E.halls[name] = s; } return E.halls[name]; };
   E.dry.connect(E.out); E.send.connect(E.hall).connect(E.wet).connect(E.out); E.out.connect(out);
 
   // Faders that know their own value at any time (browsers disagree about reading a running ramp).
@@ -112,13 +116,13 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     const twin = l[best + 1] && Math.abs(l[best + 1].root - l[best].root) < 0.45; return l[twin && turn % 2 ? best + 1 : best];
   }
   // One note. to: [dry, wet] inputs. v2: its loudness at the end, for a note that grows or fades.
-  function note(name, n, t, dur, v, v2, to, keep) {
+  function note(name, n, t, dur, v, v2, to, keep, fill, dyn) {
     const inst = SCORE.bank[name], I = PLAYERS[name]; if (!inst || !inst.notes.length || E.muted) return;
     const now = ctx.currentTime, unpitched = inst.notes[0].root === 60 && inst.notes.length < 3 && n === 60, s = nearest(inst, n, E.count++), rate = unpitched ? 1 : Math.pow(2, (n - s.root) / 12);
     let at = t - I[5], skip = 0, atk = I[1];
     if (at < now + 0.004) { const late = now + 0.004 - at; if (!inst.loop && late > 0.09) return; if (inst.loop && late > dur - 0.15) return; at += late; if (inst.loop) { dur -= late; atk = Math.max(atk, 0.12); } else skip = late * rate; }
     const len = inst.loop ? dur : (s.buf.duration - s.start) / rate, end = at + (inst.loop ? dur + I[2] : Math.min(len, Math.max(dur + I[2], 0.12)));
-    E.ends = E.ends.filter(x => x > at); if (E.ends.length >= E.cap) { E.dropped++; return; }
+    E.ends = E.ends.filter(x => x > at); if (E.ends.length >= E.cap - (fill ? 8 : 0)) { E.dropped++; return; } // the runs in the background give way first, never the tune
     E.ends.push(end); E.peak = Math.max(E.peak, E.ends.length);
     const src = ctx.createBufferSource(), g = ctx.createGain(), p = g.gain, k = I[0] * s.gain;
     src.buffer = s.buf; src.playbackRate.value = rate;
@@ -127,7 +131,9 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
       p.setValueAtTime(0, at); p.linearRampToValueAtTime(v * k, at + atk); if (v2 !== v) p.linearRampToValueAtTime(v2 * k, at + dur); else p.setValueAtTime(v * k, at + dur);
       p.linearRampToValueAtTime(0, at + dur + I[2]);
     } else { p.setValueAtTime(v * k, at); if (end < at + len - 0.02) { p.setValueAtTime(v * k, Math.max(at, end - I[2])); p.linearRampToValueAtTime(0, end); } }
-    src.connect(g); g.connect(to[0]); if (to[1]) g.connect(to[1]);
+    let last = g; // a real section gets brighter as it gets louder, not only louder
+    if (dyn && inst.loop && dur > 1.2) { const f = ctx.createBiquadFilter(), hz = x => 500 * Math.pow(2, Math.min(5, 1.1 + x * 5.2)); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.setValueAtTime(hz(v), at); if (v2 !== v) f.frequency.exponentialRampToValueAtTime(hz(v2), at + dur); g.connect(f); last = f; }
+    src.connect(g); last.connect(to[0]); if (to[1]) last.connect(to[1]);
     src.start(at, s.start + skip); src.stop(end + 0.03); if (keep) keep.push({ src, end });
     return src;
   }
@@ -143,7 +149,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
   // Start a piece so that its first beat (or beat `from`) falls at time `at`.
   E.start = (piece, { at = ctx.currentTime + 0.12, level: lv = 0, fadeIn = 0.02, from = 0 } = {}) => {
     const P = { piece, name: piece.name, spb: 60 / piece.bpm, t0: at - from * 60 / piece.bpm, level: lv, srcs: [], layers: [], dead: 0 };
-    P.dry = ctx.createGain(); P.wetIn = ctx.createGain(); P.dry.connect(E.dry); P.wetIn.connect(E.send); P.main = fader([P.dry, P.wetIn], fadeIn > 0.05 ? 0 : piece.vol); if (fadeIn > 0.05) fade(P.main, piece.vol, at, fadeIn);
+    P.dry = ctx.createGain(); P.wetIn = ctx.createGain(); P.dry.connect(E.dry); P.wetIn.connect(E.hallOf(piece.hall)); P.main = fader([P.dry, P.wetIn], fadeIn > 0.05 ? 0 : piece.vol); if (fadeIn > 0.05) fade(P.main, piece.vol, at, fadeIn);
     piece.layers.forEach((ev, i) => { const d = ctx.createGain(), w = ctx.createGain(), g = piece.mix[lv][i]; d.connect(P.dry); w.connect(P.wetIn); P.layers.push({ ev, dry: d, wet: w, f: fader([d, w], g), on: g > 0, off: 0, i: 0, turn: 0 }); });
     P.seats = piece.parts.map(q => seat(PLAYERS[q.i], P.layers[q.lay].dry, P.layers[q.lay].wet, q));
     for (const L of P.layers) if (L.on) seek(P, L, from);
@@ -156,11 +162,11 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     for (let j = 0; j < i; j++) { const e = L.ev[j]; if (e.b + e.d > inside + 1 && SCORE.bank[P.piece.parts[e.p].i] && SCORE.bank[P.piece.parts[e.p].i].loop) L.held = (L.held || []).concat(e); } // chords already lying there
     if (L.held) { for (const e of L.held) play(P, e, b, e.d - (inside - e.b)); L.held = null; }
   }
-  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs); }
+  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, P.piece.parts[e.p].fill, P.piece.dyn); }
 
   E.nextBeat = (P, every = 1, margin = 0.07) => timeOf(P, Math.ceil(beatAt(P, ctx.currentTime + margin) / every) * every);
-  E.setLevel = (P, lv) => {
-    if (P.level === lv || P.dead) return; const up = lv > P.level, at = E.nextBeat(P); P.level = lv;
+  E.setLevel = (P, lv, every = 1) => {
+    if (P.level === lv || P.dead) return; const up = lv > P.level, at = E.nextBeat(P, every); P.level = lv;
     P.layers.forEach((L, i) => {
       const g = P.piece.mix[lv][i]; if (g === L.f.b) return;
       if (g > 0 && !L.on) { L.on = true; L.off = 0; seek(P, L, Math.round(beatAt(P, at))); } else if (g > 0) L.off = 0;
@@ -171,6 +177,12 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
   E.stop = (P, dur = 1.6, at = ctx.currentTime) => {
     if (P.dead) return; fade(P.main, 0, at, dur); P.dead = Math.max(at, ctx.currentTime) + dur + 0.05; for (const s of P.srcs) if (s.end > P.dead) try { s.src.stop(P.dead); } catch (e) { /* not started */ } P.srcs = [];
   };
+  // Into the first beat of something new: only a cymbal and a roll, no chord, because the old piece is still speaking.
+  E.lift = (at, tonic, secs) => { const cy = SCORE.bank.cymswell && SCORE.bank.cymswell.notes[0], now = ctx.currentTime + 0.03; secs = Math.min(secs, at - now); if (secs < 0.4) return; if (cy) { const p = cy.peak || 4, s = Math.min(secs, p), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = cy.buf; g.gain.setValueAtTime(0, at - s); g.gain.linearRampToValueAtTime(PLAYERS.cymswell[0] * cy.gain, at - s + Math.min(0.3, s / 2)); src.connect(g); g.connect(direct('cymswell')); src.start(at - s, cy.start + p - s); } note('timproll', 48 + (tonic - 48) % 12, at - secs, secs, 0.05, 0.7, [direct('timproll')]); };
+  // The spring of the music box runs down: everything that sounds sinks in pitch and dies.
+  E.droop = (P, secs = 1) => { const now = ctx.currentTime; for (const s of P.srcs) if (s.end > now) { const r = s.src.playbackRate, v = r.value; r.cancelScheduledValues(now); r.setValueAtTime(v, now); r.linearRampToValueAtTime(v * 0.72, now + secs); } E.stop(P, secs, now); };
+  // Nothing at all, not even the hall, from `at` for `secs` seconds.
+  E.gate = (at, secs) => { const g = E.out.gain; at = Math.max(at, ctx.currentTime + 0.01); g.cancelScheduledValues(ctx.currentTime); g.setValueAtTime(1, at); g.linearRampToValueAtTime(0, at + 0.12); g.setValueAtTime(0, at + 0.12 + secs); g.linearRampToValueAtTime(1, at + 0.15 + secs); };
   E.over = P => !P.piece.loop && ctx.currentTime > timeOf(P, P.piece.beats);
   E.tick = (ahead = 0.9) => {
     const now = ctx.currentTime, till = now + ahead;
@@ -221,7 +233,8 @@ setInterval(() => { const E = SCORE.live; if (E && AUDIO.ctx.state === 'running'
 const scoreCurrent = () => (SCORE.live ? SCORE.live.playing.filter(P => !P.dead).pop() : null);
 function scoreCue(name, { hold = false, soft = false } = {}) { if (!SCOREBOOK[name]) { console.warn('No such music:', name); return false; } SCORE.cue = { name, hold, soft }; SCORE.hushTill = 0; return true; }
 function scoreRelease() { SCORE.cue = null; SCORE.hushTill = 0; }
-function scoreHush(seconds = 1e9) { SCORE.hushTill = SCORE.time + seconds; SCORE.cue = null; if (SCORE.live) SCORE.live.quiet(0.3); }
+function scoreHush(seconds = 1e9) { SCORE.hushTill = SCORE.time + seconds; SCORE.cue = null; if (SCORE.live) SCORE.live.quiet(scoreSlow() ? 2.6 : 0.3); }
+const scoreSlow = () => { const P = scoreCurrent(); return !!(P && P.piece.hall); }; // the long pieces of the dark worlds are led out, not cut
 function scoreSwell(seconds = 4, { cut = false, hush = 2 } = {}) {
   const E = SCORE.live; if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return seconds;
   const P = scoreCurrent(); E.swell(seconds, 62 + (P ? P.piece.tr : 0), { cut }); if (cut) SCORE.cutAt = { at: SCORE.time + seconds + 0.05, hush }; return seconds;
@@ -273,11 +286,12 @@ function updateScore(dt) {
   const E = scoreEngine(); if (!E) return;
   E.cap = GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? 44 : 36; // fewer instruments on a computer that is having a hard time
   SCORE.time += dt; const now = AUDIO.ctx.currentTime;
-  const duck = SCORE.volume * (G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? (Voice.who ? 0.55 : 0.75) : Voice.who ? 0.55 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
+  const duck = SCORE.volume * (scoreSlow() && scoreCurrent().key === 'colour' && !G.paused ? (Voice.who || G.dialogue ? 0.66 : 1) : G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? (Voice.who ? 0.55 : 0.75) : Voice.who ? 0.55 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
   if (SCORE.clock !== SCORE.clockSet) { SCORE.clockSet = SCORE.clock; E.clock(SCORE.clock); }
   if (SCORE.cutAt) { if (SCORE.time < SCORE.cutAt.at) return; SCORE.hushTill = SCORE.time + SCORE.cutAt.hush; SCORE.cue = null; SCORE.cutAt = null; }
   if (SCORE.time < SCORE.hushTill) return;
   let P = scoreCurrent();
+  if (typeof score11 === 'function' && score11(dt, E, P)) return; // js/score11.js: the scenes of Verdant and Nocturne
   if (P && P.key === 'opening' && G.cine && P.shot !== G.cine.i) { // on a slow computer the film falls behind: catch it again at every cut
     const s = [0, 5.2, 10.4, 15][P.shot = G.cine.i]; if (s && Math.abs(E.beatAt(P, now) - s) > 0.2) { E.stop(P, 0.15); const Q = E.start(P.piece, { at: now + 0.05, from: s + 0.05, fadeIn: 0.15 }); Q.key = P.key; Q.id = P.id; Q.shot = P.shot; P = Q; }
   }
