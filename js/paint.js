@@ -100,22 +100,22 @@ const PAINT_TAIL = `
             float up = sky ? mix(160.0, 420.0, clamp(dir.y * 1.2, 0.0, 1.0)) : at.y, k = fx.z * (1.0 - smoothstep(inkTop - 1.5, inkTop + 1.5, up + (fxNoise(vec2(dir.x, dir.z) * 9.0) - 0.5) * (sky ? 30.0 : 2.0)));
             float fall = 0.0, wideFall = 0.0, shadeF = 0.0; // how much of a flame still arrives here; what stands in its way
             if (!sky && scratch > 0.0) {
-              for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { float q = fxLamp(lamps[i], at) / lamps[i].z; fall = max(fall, 1.0 - smoothstep(0.0, 1.12, q)); wideFall = max(wideFall, 1.0 - smoothstep(0.5, 2.1, q)); }
-              vec3 tint = vec3(1.28, 0.80, 0.42);
+              for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { float q = fxLamp(lamps[i], at) / lamps[i].z; fall = max(fall, (1.0 - smoothstep(0.62, 1.15, q)) / (1.0 + 6.0 * q * q)); wideFall = max(wideFall, 1.0 - smoothstep(0.5, 2.1, q)); }
+              vec3 tint = vec3(1.16, 0.96, 0.74);
               if (flame.w > 0.0) { float q = length(at - flame.xyz) / flame.w; if (q < 2.3) { shadeF = fxShade(at, flame.xyz) * smoothstep(0.04, 0.12, q) * (1.0 - smoothstep(1.7, 2.3, q)); if (q < 1.15) tint = flameC; } }
-              float lit = 0.14 + 0.24 * fall + 1.75 * pow(fall, 1.5) * (1.0 - 0.9 * shadeF); vec3 w = c * mix(vec3(1.0), tint, 0.72); c = mix(c, w * lit, fx.z * scratch);
+              float lit = 0.10 + 0.30 * fall + 2.7 * fall * (1.0 - 0.9 * shadeF); vec3 w = c * tint * lit; w = mix(w, 1.0 - exp(-1.5 * w), 0.7); c = mix(c, w, fx.z * scratch); // a candle shows the true colours of things
             }
-            if (!sky) for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) k *= smoothstep(lamps[i].z * mix(1.0, 0.72, scratch) - 0.25, lamps[i].z * mix(1.0, 1.12, scratch) + 0.25, fxLamp(lamps[i], at) + (fxNoise(at.xz * 2.2) - 0.5) * mix(0.25, 0.9, scratch));
+            if (!sky) for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) k *= smoothstep(lamps[i].z * mix(1.0, 0.72, scratch) - 0.25, lamps[i].z * mix(1.0, 1.12, scratch) + 0.25, fxLamp(lamps[i], at) + mix((fxNoise(at.xz * 2.2) - 0.5) * 0.25, (fxNoise(at.xz * 0.85 + at.y * 0.7) - 0.5) * 2.0 + (fxNoise(at.xz * 3.3 + at.y * 2.6 + time * 1.7) - 0.5) * 0.9 + (tooth - 0.5) * 0.5, scratch));
             if (k > 0.001) {
               float t = pow(clamp(lum * 1.75, 0.0, 1.0), 0.74), turn = atan(dir.x, dir.z) * 57.2958, tilt = asin(clamp(dir.y, -1.0, 1.0)) * 57.2958, bend = sky ? 0.0 : (fxNoise(at.xz * 0.35) - 0.5) * 1.4 + at.y * 0.25;
               float a = abs(fract(tilt * 2.6 + bend + sin(turn * 0.16) * 0.7) * 2.0 - 1.0), b = abs(fract(tilt * 1.7 + turn * 1.7 + bend * 0.6) * 2.0 - 1.0);
               float w1 = smoothstep(-0.16, 0.16, a - (1.0 - smoothstep(0.03, 0.80, t)) * 1.06 + 0.03), w2 = smoothstep(-0.18, 0.18, b - (1.0 - smoothstep(0.02, 0.42, t)) * 1.0 + 0.05), page = sky ? mix(smoothstep(0.30, 0.62, t), clamp(lum * 1.25 - 0.035, 0.0, 1.0), scratch) : w1 * w2; // two sets of lines: the darker, the thicker
               float ed = fxEdge(uv, 1.1 * dot1);
               if (scratch > 0.0 && !sky) { // black first: a white line needs light, and far away there is hardly any left
-                float haze = smoothstep(26.0, 150.0, far), l1 = pow(clamp(lum * 1.75, 0.0, 1.2), 1.5) * mix(1.0, 0.38, haze) * (1.0 - 0.97 * smoothstep(lid.x, lid.y, at.y)) * (1.0 + 0.5 * wideFall) * (1.0 - 0.8 * shadeF * wideFall) * mix(1.0, 0.12 + 1.15 * smoothstep(0.34, 0.66, fxNoise(at.xz * 0.043 + 2.7) * 0.7 + fxNoise(at.xz * 0.13) * 0.3), smoothstep(4.0, 16.0, far)) * dim - 0.018, l2 = (l1 < 0.24 ? l1 : 0.24 + (l1 - 0.24) * 0.26) + 0.5 * smoothstep(1.0, 1.25, lum), fine = 1.0 + 0.9 * haze;
+                float haze = smoothstep(26.0, 150.0, far), l1 = pow(clamp(lum * 1.75, 0.0, 1.2), 1.5) * mix(1.0, 0.38, haze) * (1.0 - 0.97 * smoothstep(lid.x, lid.y, at.y)) * (1.0 - 0.62 * wideFall) * mix(1.0, 0.12 + 1.15 * smoothstep(0.34, 0.66, fxNoise(at.xz * 0.043 + 2.7) * 0.7 + fxNoise(at.xz * 0.13) * 0.3), smoothstep(4.0, 16.0, far)) * dim - 0.018, l2 = (l1 < 0.24 ? l1 : 0.24 + (l1 - 0.24) * 0.26) + 0.5 * smoothstep(1.0, 1.25, lum), fine = 1.0 + 0.9 * haze;
                 float a2 = abs(fract(tilt * 2.6 * fine + bend + sin(turn * 0.16) * 0.7) * 2.0 - 1.0), b2 = abs(fract(tilt * 1.7 + turn * 1.7 + bend * 0.6) * 2.0 - 1.0);
                 float s1 = smoothstep(-0.13, 0.13, l2 * 1.35 - a2 * 0.96 - 0.05), s2 = smoothstep(0.30, 0.62, l2) * smoothstep(-0.15, 0.15, l2 * 1.2 - b2 * 0.95), cut = clamp(max(s1, s2), 0.0, 1.0) * mix(0.55, 1.0, min(1.0, dim * 1.4));
-                float line = ed * smoothstep(110.0, 30.0, far) * (1.0 - smoothstep(lid.x * 0.86, lid.y * 0.86, at.y)); cut = mix(max(cut, line * 0.62), cut * (1.0 - 0.9 * line), smoothstep(0.26, 0.44, l2)); // in the dark an edge is a white line, in the light a black one
+                float line = ed * smoothstep(110.0, 30.0, far) * mix(1.0 - smoothstep(lid.x * 0.86, lid.y * 0.86, at.y), 0.34 * (1.0 - smoothstep(lid.y, lid.y * 2.4, at.y)), step(lid.y, 40.0) * smoothstep(lid.x, lid.y, at.y)); // under a high roof only a few scratches are left of it cut = mix(max(cut, line * 0.62), cut * (1.0 - 0.9 * line), smoothstep(0.26, 0.44, l2)); // in the dark an edge is a white line, in the light a black one
                 page = mix(page, cut, scratch); ed *= 1.0 - scratch;
               }
               page *= 1.0 - 0.9 * ed; vec3 ink = mix(vec3(0.045, 0.043, 0.06), vec3(0.86, 0.845, 0.80) * (0.62 + 0.38 * t), page) + (tooth - 0.5) * 0.035; c = mix(c, ink, k);

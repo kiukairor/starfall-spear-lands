@@ -40,7 +40,7 @@ function courtCloth(o, stone_) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.82, side: THREE.DoubleSide, vertexColors: true }, o)); m.userData.T = SC_TIME;
   m.onBeforeCompile = s => {
     s.uniforms.T_ = SC_TIME; s.vertexShader = 'attribute vec4 pose; attribute float part; uniform float T_; varying float vThin;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vThin = color.g; vColor.rgb = vec3(color.r);').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { float kind = floor(pose.w + 0.5); if (part > 0.5 && abs(part - 1.0 - kind) > 0.5) transformed *= 0.0; else {
+      { float kind = floor(pose.w + 0.5); if (part > 0.5 && (kind > 4.5 ? abs(part - 3.0) < 0.5 : abs(part - 1.0 - kind) > 0.5)) transformed *= 0.0; else {
         float y = transformed.y, sway = ${stone_ ? '0.0' : '1.0'}, seed = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.4;
         transformed.x += sway * 0.035 * sin(T_ * 1.1 + y * 2.6 + seed) * (1.0 - smoothstep(0.2, 1.5, y)); transformed.z += sway * 0.05 * sin(T_ * 0.8 + y * 2.0 + seed * 1.7) * (1.0 - smoothstep(0.2, 1.5, y));
         float bend = pose.x * 0.95 + pose.z * 0.55 + pose.y * 0.35, k = smoothstep(1.25, 2.1, y) * bend; float dy = y - 1.25, cs = cos(k), sn = sin(k); if (dy > 0.0) { float z0 = transformed.z; transformed.y = 1.25 + dy * cs - z0 * sn; transformed.z = z0 * cs + dy * sn; }
@@ -55,8 +55,9 @@ function buildGhosts(g) {
 }
 
 // One long breath, out of a very cold place.
-const longBreath = (pan = 0, k = 1) => { if (!AUDIO.ctx || !NATURE.out) return; hiss(1.6, 0.16 * k, 'bandpass', 900, 260, 0, pan, 0.9); hiss(1.9, 0.07 * k, 'lowpass', 500, 160, 0.1, pan, 0.8); voice('sine', 92, 74, 1.8, 0.07 * k, 0.05, pan, 0.4); };
+const longBreath = (pan = 0, k = 1) => { if (!AUDIO.ctx || !NATURE.out) return; if (eerie('courtBreath', k, pan)) return; hiss(1.6, 0.16 * k, 'bandpass', 900, 260, 0, pan, 0.9); hiss(1.9, 0.07 * k, 'lowpass', 500, 160, 0.1, pan, 0.8); voice('sine', 92, 74, 1.8, 0.07 * k, 0.05, pan, 0.4); };
 function hushGhosts(x, z, r) { let n = 0; GH.list.slice(0, ghostCount()).forEach(q => { if (Math.hypot(q.x - x, q.z - z) < r && q.sleep <= 0 && q.st !== 'seat') { q.sleep = 12 + n * 0.3; q.st = 'sleep'; q.t = 0; n++; } }); if (n) { GH.slept = (GH.slept || 0) + n; if (typeof caseHush === 'function') caseHush(n); } return n > 0; }
+const GH_BREATH = [2.2, 1.8, 1.4]; // seconds it takes them to draw it: long enough to step back
 const GH_LURE = { x: 0, z: 0, on: false }; // Zapachou: they are fonder of him than of any lantern
 function stepGhosts(dt) {
   if (GH.world !== R.world) { GH.world = R.world; makeGhosts(); } GH.t += dt; const p = G.player, hx = p.x / PX, hz = p.y / PX, peace = morningCame(), day = peace && nightAmount() < 0.5, lvl = nightLevel(), N = ghostCount();
@@ -72,7 +73,7 @@ function stepGhosts(dt) {
     if (q.sleep > 0 || day) { if (!day) { q.sleep -= dt; if (q.sleep <= 0) { q.st = 'drift'; q.t = 0; q.cd = 4; } } q.y += ((day ? 1.25 : 1.35) + ground + 0.06 * Math.sin(GH.t * 1.5 + q.seed) - q.y) * Math.min(1, dt * 2); continue; }
     const T = lure && Math.hypot(lure[0] - q.x, lure[1] - q.z) < 7 ? { x: lure[0], z: lure[1], zap: true } : !peace && !quiet && hasLantern() && LN.lit && d < 9 + lvl ? { x: hx, z: hz } : null, off = Math.hypot(q.x - mid[0], q.z - mid[1]), reach = 8 + Math.hypot(q.a[0] - q.b[0], q.a[1] - q.b[1]) / 2;
     if (q.st === 'blow') { // cheeks full: now is the moment to be somewhere else
-      q.puff += dt * 2.2 + dt / Math.max(0.3, [1.25, 0.95, 0.7][lvl]); q.puff = Math.min(1, q.puff); q.face = lerpAngle(q.face, Math.atan2(hz - q.z, hx - q.x), Math.min(1, dt * 9)); if (q.t > [1.25, 0.95, 0.7][lvl]) { q.st = 'away'; q.t = 0; q.cd = [16, 11, 7][lvl]; q.puff = 0; if (d < 2.9 && !quiet && blowOut('ghost')) { if (typeof caseBlown === 'function') caseBlown(); } }
+      q.puff += dt * 2.2 + dt / GH_BREATH[lvl]; q.puff = Math.min(1, q.puff); q.face = lerpAngle(q.face, Math.atan2(hz - q.z, hx - q.x), Math.min(1, dt * 9)); if (q.t > GH_BREATH[lvl]) { q.st = 'away'; q.t = 0; q.cd = [16, 11, 7][lvl]; q.puff = 0; if (d < 2.9 && !quiet && blowOut('ghost')) { if (typeof caseBlown === 'function') caseBlown(); } }
     } else if (q.st === 'away') { const a = Math.atan2(q.z - hz, q.x - hx); q.x += Math.cos(a) * 1.5 * dt; q.z += Math.sin(a) * 1.5 * dt; q.face = lerpAngle(q.face, a, Math.min(1, dt * 4)); if (q.t > 3.4) { q.st = 'drift'; q.t = 0; } }
     else if (T && q.cd < 0 && off < reach) {
       const dx = T.x - q.x, dz = T.z - q.z, l = Math.hypot(dx, dz) || 1, v = T.zap ? 1.3 : [1.35, 2.0, 2.7][lvl]; if (q.st !== 'come') { q.st = 'come'; q.t = 0; if (AUDIO.ctx && NATURE.out && d < 14) voice('sine', 146, 139, 2.6, 0.05, 0, clamp((q.x - hx) / 10, -0.8, 0.8), 0.8); }

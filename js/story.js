@@ -199,7 +199,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Look up. One of those stars is not a sticker. Drive into it.'] }] : []),
   { id: 'to_nocturne', type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Nocturne!'],
-    done: [['aria', 'My clock has stopped, {name}. Every clock here says five to midnight. The night never ends.']] },
+    done: [['aria', 'My clock has stopped, {name}. Five to midnight, on every clock. I know this evening. Last time I did not stay for the end.']] },
 
   // ----- Chapter 5: Nocturne, the Long Night. Somebody stole the moon: js/case.js and its neighbours play it, js/chapter.js keeps it in the save -----
   { id: 'n_ves', chapter: 'Chapter 5 · The Stolen Moon', type: 'own', zone: 'nocturne_refuge', npc: 'ves', text: 'Talk to Old Ves. Take his lantern.',
@@ -219,7 +219,7 @@ const MAIN_QUEST = [
   { id: 'n_shade', type: 'own', boss: 'shade', zone: 'black_citadel', crack: ['nocturne', 2], text: 'Climb to the top room. Face Shade.',
     say: ['aria', 'He is at the top. One more stair. Lantern high.'] },
   { id: 'n_moon', type: 'own', zone: 'black_citadel', text: 'Take the key. Carry the moon up. Let go.',
-    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], win: 'Morning!', reward: { gold: 700, key: true, unlock: 'pyra' } },
+    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], reward: { gold: 700, key: true, unlock: 'pyra' } },
   { id: 'to_pyra', type: 'travel', planet: 'pyra', text: 'Fly to Pyra: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Pyra!'] },
 

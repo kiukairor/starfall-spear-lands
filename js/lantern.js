@@ -72,15 +72,16 @@ function lightPoints(list, color, colors) {
 
 const REFUGE = { x: 106, z: 106 }, STRINGS = [[-11.2, -2.4, -1.6, -5.2], [-1.6, -5.2, 6.6, -5.6], [6.6, -5.6, 11.6, 1.8], [11.6, 1.8, 1.4, 10.2], [1.4, 10.2, -3.4, 7.8], [-3.4, 7.8, -12.0, 8.6], [-1.6, -5.2, 0.6, 2.2], [0.6, 2.2, 1.4, 10.2]]; // from pole to pole, metres from the middle
 function buildForty(g) {
-  const tones = ['#ffb45e', '#ff6a4a', '#ffd97a', '#6fd0a8', '#7fb8ff', '#ff9ac0'], line = [], at = [], col = [], poles = new Map(); LN.pools = [];
+  const tones = ['#e07a2a', '#d8691f', '#e88a34', '#cf5f1c', '#e07a2a', '#d97026'], line = [], at = [], col = [], poles = new Map(); LN.pools = [];
   STRINGS.forEach((s, j) => { const A = [REFUGE.x + s[0], REFUGE.z + s[1]], B = [REFUGE.x + s[2], REFUGE.z + s[3]]; for (const q of [A, B]) poles.set(q.join(), q); let last = null;
     for (let i = 0; i <= 10; i++) { const k = i / 10, x = mix(A[0], B[0], k), z = mix(A[1], B[1], k), y = 3.7 - 4 * k * (1 - k) * 0.75; if (last) { const dx = x - last[0], dy = y - last[1], dz = z - last[2], l = Math.hypot(dx, dy, dz); line.push(placed(new THREE.CylinderGeometry(0.012, 0.012, l, 4).rotateX(Math.PI / 2).lookAt(new THREE.Vector3(dx, dy, dz)), x - dx / 2, y - dy / 2, z - dz / 2)); } last = [x, y, z]; if (i % 2) { at.push([x, y - 0.3, z]); col.push(tones[(j * 5 + i) % 6]); } }
     LN.pools.push([mix(A[0], B[0], 0.28), mix(A[1], B[1], 0.28), 4.6], [mix(A[0], B[0], 0.76), mix(A[1], B[1], 0.76), 4.6]); });
   for (const q of poles.values()) { line.push(placed(new THREE.CylinderGeometry(0.05, 0.08, 3.9, 7), q[0], 1.95, q[1])); addCollider({ x: q[0] * PX, y: q[1] * PX, r: 0.16 * PX }); }
   const m = new THREE.Mesh(mergeAll(line), mat('#3a3028', { rough: 0.8 })); m.castShadow = true; g.add(m);
-  const ball = geo('paper-ball', () => { const q = new THREE.SphereGeometry(0.2, 12, 10); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + 0.05 * Math.cos(y * 75); p.setXYZ(i, p.getX(i) * k, y * 1.15, p.getZ(i) * k); } return q; });
-  const im = new THREE.InstancedMesh(ball, track(new THREE.MeshBasicMaterial()), at.length), c = new THREE.Color(); at.forEach((p, i) => { im.setMatrixAt(i, new THREE.Matrix4().makeTranslation(...p)); im.setColorAt(i, c.set(col[i]).multiplyScalar(1.25)); }); im.frustumCulled = false; g.add(im);
-  const h = lightPoints(at.map(p => [...p, 2.2]), '', col); at.forEach((_, i) => h.userData.set(i, 0.34)); g.add(h); LN.forty = { im, h };
+  // Storm lanterns of black iron, every one with the same small flame.
+  const pane = geo('storm-pane', () => { const q = new THREE.CylinderGeometry(0.105, 0.085, 0.27, 6, 5).toNonIndexed(), p = q.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const k = 0.35 + 1.0 * Math.exp(-Math.pow((p.getY(i) + 0.035) / 0.075, 2)); C.push(k, k * k * 0.9, k * k * k * 0.8); } q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return q; }), cage = geo('storm-cage', () => mergeOwn([placed(new THREE.CylinderGeometry(0.03, 0.15, 0.11, 6), 0, 0.19, 0), placed(new THREE.CylinderGeometry(0.115, 0.125, 0.045, 6), 0, -0.155, 0), placed(new THREE.TorusGeometry(0.05, 0.009, 5, 12), 0, 0.285, 0), ...[0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * TAU; return placed(new THREE.CylinderGeometry(0.007, 0.007, 0.3, 4), Math.sin(a) * 0.105, 0, Math.cos(a) * 0.105); })]));
+  const im = new THREE.InstancedMesh(pane, track(new THREE.MeshBasicMaterial({ vertexColors: true })), at.length), fr = new THREE.InstancedMesh(cage, mat('#17151a', { metal: true, rough: 0.6 }), at.length), c = new THREE.Color(); at.forEach((p, i) => { const M = new THREE.Matrix4().makeRotationY(i * 1.3).setPosition(...p); im.setMatrixAt(i, M); fr.setMatrixAt(i, M); im.setColorAt(i, c.set(col[i]).multiplyScalar(1.3)); }); im.frustumCulled = fr.frustumCulled = false; fr.castShadow = true; g.add(im, fr);
+  const h = lightPoints(at.map(p => [...p, 1.3]), '', col); at.forEach((_, i) => h.userData.set(i, 0.2)); h.visible = morningCame(); g.add(h); LN.forty = { im, h };
 }
 
 // ---------- What only the lantern shows ----------
@@ -178,7 +179,7 @@ function makeLantern() { // six panes in an iron cage, a ring to hold it by, and
   const flame = mesh(geo('ln-flame', () => { const q = new THREE.SphereGeometry(0.03, 10, 10), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) p.setXYZ(i, p.getX(i) * (1 - y / 0.045), y * 2.6, p.getZ(i) * (1 - y / 0.045)); } return q; }), new THREE.MeshBasicMaterial({ color: '#fff0c8' }), 0, -0.05, 0, g); flame.castShadow = false;
   const halo = glow('#ffb45e', 0.9, 0, 0, 0, g, 0.6); halo.material = halo.material.clone(); g.userData = { glass, flame, halo }; return g;
 }
-const lnV = new THREE.Vector3(), lnC = new THREE.Color(), LN_WARM = new THREE.Color('#ff9a48'), LN_TINT = new THREE.Color(), LN_SILVER = new THREE.Color('#dfe8ff'), LN_BLUE = new THREE.Color('#5f9cff'), LN_PINK = new THREE.Color('#ffb0e8');
+const lnV = new THREE.Vector3(), lnC = new THREE.Color(), LN_WARM = new THREE.Color('#ffc791'), LN_TINT = new THREE.Color(), LN_SILVER = new THREE.Color('#dfe8ff'), LN_BLUE = new THREE.Color('#5f9cff'), LN_PINK = new THREE.Color('#ffb0e8');
 function viewLantern(dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, on = lanternHeld() && !G.cine && R.hero && G.running || LN.film, carry = typeof MN !== 'undefined' && MN.carry;
   const want = !hasLantern() ? 0 : carry ? 9 : !LN.lit ? 0 : LN.blue > 0 ? 2.6 : LN.glow > 0 ? 12 : 5; LN.r += (want - LN.r) * Math.min(1, dt * (want > LN.r ? 4.5 : 9)); LN.k += ((LN.lit ? 1 : 0) - LN.k) * Math.min(1, dt * 9);
@@ -200,13 +201,17 @@ function viewLamps(dt) {
 // The one lamp of the scene that really lights things stands in your lantern (called by viewKilnLight, after everything else has set it).
 function viewLanternLight() {
   const L = R.lantern, carry = typeof MN !== 'undefined' && MN.carry; if (!hasLantern()) { L.color.set('#ffcf9a'); L.distance = 18; return; }
-  L.color.copy(carry ? LN_SILVER : LN.blue > 0 ? LN_BLUE : LN.glow > 0 ? LN_SILVER : LN_WARM); const y = hillAt(LN.at.x, LN.at.z); L.position.set(LN.at.x, LN.at.y + y + (carry ? 0.6 : 0.5), LN.at.z); L.distance = Math.max(4, LN.r * 2.4); L.intensity = (carry ? 2.6 : LN.glow > 0 ? 4 : 3.6) * Math.max(LN.k, carry ? 1 : 0) * (0.95 + 0.05 * Math.sin(G.time * 9.1)) + 0.05; if (typeof morningCame === 'function' && morningCame()) L.intensity *= nightAmount();
+  L.color.copy(carry ? LN_SILVER : LN.blue > 0 ? LN_BLUE : LN.glow > 0 ? LN_SILVER : LN_WARM); const y = hillAt(LN.at.x, LN.at.z); L.position.set(LN.at.x, LN.at.y + y + (carry ? 0.6 : 0.5), LN.at.z); L.distance = Math.max(4, LN.r * 2.4); L.intensity = (carry ? 1.1 : LN.glow > 0 ? 4 : 3.6) * Math.max(LN.k, carry ? 1 : 0) * (0.95 + 0.05 * Math.sin(G.time * 9.1)) + 0.05; if (typeof morningCame === 'function' && morningCame()) L.intensity *= nightAmount();
 }
 
 // ---------- The petals on the screen ----------
 
+function spellUseful(id) { // would it do something, here and now?
+  if (!knowsSpell(id) || !LN.lit || LN.rest[id] > 0) return false; const [x, z] = heroAt(); if (id === 'glow') return LN.glow <= 0 && (caseIs('n_trail') || !!(SH.e && !SH.e.dead)); if (id === 'hush') return GH.list.some(q => q.st !== 'none' && q.st !== 'seat' && !(q.sleep > 0) && Math.hypot(q.x - x, q.z - z) < 9);
+  return LIFTS.some(l => { const q = l.at && l.at(); return q && Math.hypot(q.x - x, q.z - z) < Math.min(7, l.far || 7); });
+}
 function hudPetals() {
   let el = document.getElementById('petals'); const on = hasLantern() && nightOpen() && !G.cine && !MN.carry; if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'petals'; el.innerHTML = '<svg viewBox="0 0 60 80"><path d="M30 2v10M18 20l12-9 12 9zM18 24h24l-3 38H21zM16 66h28" /><ellipse id="petal-flame" cx="30" cy="46" rx="6" ry="11"/></svg>' + Object.entries(SPELLS).map(([id, s]) => `<i id="petal-${id}" style="--c:${s.tint}"><svg viewBox="0 0 40 40"><path d="${SPELL_ICON[id]}"/></svg><b>${s.key}</b></i>`).join(''); $('hud').appendChild(el); }
   if (LN.hudOn !== on) { LN.hudOn = on; el.classList.toggle('hidden', !on); } if (!on) return; el.classList.toggle('out', !LN.lit);
-  for (const id in SPELLS) { const q = $('petal-' + id), s = SPELLS[id], full = s.rest + (id === 'glow' ? s.last : 0), key = `${knowsSpell(id) ? 1 : 0}${LN.rest[id] > 0 ? Math.ceil(LN.rest[id] / full * 24) : 0}${LN.shake[id] > 0 ? 's' : ''}${LN.fresh && LN.fresh.id === id ? 'n' : ''}`; if (q._k === key) continue; q._k = key; q.className = (knowsSpell(id) ? 'on' : '') + (LN.rest[id] > 0 ? ' rest' : '') + (LN.shake[id] > 0 ? ' no' : '') + (LN.fresh && LN.fresh.id === id ? ' new' : ''); q.style.setProperty('--k', LN.rest[id] > 0 ? 1 - LN.rest[id] / full : 1); }
+  for (const id in SPELLS) { const q = $('petal-' + id), s = SPELLS[id], use = spellUseful(id), full = s.rest + (id === 'glow' ? s.last : 0), key = `${knowsSpell(id) ? 1 : 0}${LN.rest[id] > 0 ? Math.ceil(LN.rest[id] / full * 24) : 0}${LN.shake[id] > 0 ? 's' : ''}${LN.fresh && LN.fresh.id === id ? 'n' : ''}${use ? 'u' : ''}`; if (q._k === key) continue; q._k = key; q.className = (knowsSpell(id) ? 'on' : '') + (LN.rest[id] > 0 ? ' rest' : '') + (LN.shake[id] > 0 ? ' no' : '') + (LN.fresh && LN.fresh.id === id ? ' new' : '') + (use ? ' use' : ''); q.style.setProperty('--k', LN.rest[id] > 0 ? 1 - LN.rest[id] / full : 1); }
 }

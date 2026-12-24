@@ -51,8 +51,12 @@ const moonAt = () => { const [x, z] = heroAt(), a = G.player.angle; return [x + 
 function stepMoon(dt) {
   const p = G.player, b = nightBook(), next = chapterNext('nocturne'), V = MN.V; if (!V || G.kart) return; MN.u = keepOnStair(p); if (LIO.mode === 'follow') stepLioStair(dt);
   if (b.moonKey) MN.slide += dt; nocturneSky(); if (MN.film) return;
-  if (morningCame()) { if (b.told && !b.told.N71 && MN.u >= 0 && MN.u < 1.7) nightOnce('N71', N.N71); return; }
-  if (next !== 'n_moon') return; const free = !G.cine && !G.dialogue && !G.modal; quietNight();
+  if (morningCame()) {
+    if (MN.still > 0) { MN.still -= dt; if (MN.still > 0) return; MN.still = 0; } // ten seconds of the first morning in which nobody says anything, and the screen neither
+    if (document.body.classList.contains('still')) { document.body.classList.remove('still'); nightScene(null); startMusic(); } if (stepIs('n_moon')) { completeStep(); return; }
+    if (b.told && !b.told.N71 && MN.u >= 0 && MN.u < 1.7) nightOnce('N71', N.N71); return;
+  }
+  if (next !== 'n_moon') return; const free = !G.cine && !G.dialogue && !G.modal; if (!(BR.scene === 'moon')) quietNight(); if (MN.carry && MN.u > 1.95 && BR.scene !== 'moon') nightScene('moon');
   if (MN.carry) {
     // It pulls upwards: no running, and every jump is slow and high.
     MN.hop = Math.max(0, MN.hop - dt / 2.6); p.lift = 1.5 * Math.sin(Math.PI * MN.hop) + 0.05 + 0.03 * Math.sin(G.time * 1.7); p.dashCd = Math.max(p.dashCd || 0, 0.5); walkOnly(MN.u >= 0 ? 0.52 : 0.62, dt);
@@ -90,10 +94,10 @@ function letGo() {
     { dur: 6.5, fov: 50, at: cam(V3(O, 5.6, 1.2, H + 1.1), V3(O, 7.6, 1.6, H + 0.6), [tx + D.x * 6, H + 4.5, tz + D.z * 6], far) },
     { dur: 5.5, fov: 58, at: cam(V3(O, 12, 6, H + 9), V3(O, 15, 9, H + 7), [tx + D.x * 20, H + 12, tz + D.z * 20], [tx + 6, H - 6, tz - 8]) },
     { dur: 8.5, fov: 55, at: cam([6, 30, 82], [52, 21, 78], [30, 4, 40], [84, 0, 74]) },
-    { dur: 5.2, fov: 40, start: say(N.N66), at: cam([vx - 2.9, 1.6 + hillAt(vx, vz), vz + 2.5], [vx - 2.4, 1.65 + hillAt(vx, vz), vz + 2.0], [vx, 1.75 + hillAt(vx, vz), vz]) },
-    { dur: 5.2, fov: 44, start: say(N.N67), at: cam([COACH.x + 3.6, 2.2, COACH.z + 4.6], [COACH.x + 2.6, 2.6, COACH.z + 3.6], [COACH.x, 3.2, COACH.z]) },
-    { dur: 5.4, fov: 44, start: say(N.N68), at: cam([DOB.x + 4.4, 1.5, DOB.z + 1.6], [DOB.x + 3.6, 1.7, DOB.z + 2.6], [DOB.x, 1.7, DOB.z]) },
-    { dur: 5.0, fov: 42, start: say(N.N69), at: cam([SHOP.x - 0.4, 1.7, SHOP.z + 5.4], [SHOP.x - 0.8, 1.7, SHOP.z + 4.4], [SHOP.x - 0.8, 1.6, SHOP.z]) },
+    { dur: 6.8, fov: 40, start: say(N.N66), at: cam([vx - 2.9, 1.6 + hillAt(vx, vz), vz + 2.5], [vx - 2.4, 1.65 + hillAt(vx, vz), vz + 2.0], [vx, 1.75 + hillAt(vx, vz), vz]) },
+    { dur: 8.0, fov: 44, start: say(N.N67), at: cam([COACH.x + 3.6, 2.2, COACH.z + 4.6], [COACH.x + 2.6, 2.6, COACH.z + 3.6], [COACH.x, 3.2, COACH.z]) },
+    { dur: 8.0, fov: 44, start: say(N.N68), at: cam([DOB.x + 4.4, 1.5, DOB.z + 1.6], [DOB.x + 3.6, 1.7, DOB.z + 2.6], [DOB.x, 1.7, DOB.z]) },
+    { dur: 6.6, fov: 42, start: say(N.N69), at: cam([SHOP.x - 0.4, 1.7, SHOP.z + 5.4], [SHOP.x - 0.8, 1.7, SHOP.z + 4.4], [SHOP.x - 0.8, 1.6, SHOP.z]) },
     { dur: 6.5, fov: 46, start() { F.sun = 0; G.player.angle = 0.05; LIO.a = 0.05; }, at: cam([tx - 5.6, H + 1.3, tz + 1.6], [tx - 4.6, H + 1.5, tz + 1.1], [tx + 20, H + 1.2, tz], [tx + 20, H + 2.4, tz]) },
     { dur: 4.4, fov: 34, start() { LIO.word = ' '; for (let k = 0; k < 4; k++) if (AUDIO.ctx && NATURE.out) hiss(0.16, 0.06, 'bandpass', 900, 700, 0.5 + k * 0.3, 0, 1.2); }, at: (t, pos, look) => { const L = LIO, h = hillAt(L.x, L.z); pos.set(L.x + 1.9, 1.15 + h, L.z - 1.0); look.set(L.x, 1.0 + h, L.z); } },
     { dur: 3.0, fov: 34, start() { LIO.word = '1'; LIO.show = 99; filmSay(...N.N70); }, at: (t, pos, look) => { const L = LIO, h = hillAt(L.x, L.z); pos.set(L.x + 1.9 - t * 0.1, 1.15 + h, L.z - 1.0); look.set(L.x, 1.02 + h, L.z); } },
@@ -102,7 +106,7 @@ function letGo() {
   F.starts = []; let s = 0; for (const q of shots) { F.starts.push(s); s += q.dur; const st = q.start; q.start = () => { F.shot = shots.indexOf(q); if (st) st(); }; q.tick = (t, dt) => { F.t = F.starts[F.shot] + t * q.dur; filmOfMorning(F, dt); }; }
   playCine(shots, () => {
     MN.film = null; MN.dawn = false; MN.night = null; GH.seat = null; LIO.word = ''; LIO.show = 0; LIO.mode = 'follow'; MN.carry = false; R.handsFree = false; G.clock = Math.ceil(G.clock / DAY_CYCLE.length) * DAY_CYCLE.length + 2; G.wasNight = false; scoreRelease(); handsTied(false); smallScreen('');
-    nightBook().days = 1; R.cam.ready = false; R.cam.yaw = p.angle; chapterMark('n_moon'); R.lookFresh = true; startMusic();
+    nightBook().days = 1; R.cam.ready = false; R.cam.yaw = p.angle; chapterOf('nocturne').done.n_moon = 1; MN.still = 10; document.body.classList.add('still'); setTimeout(() => document.body.classList.remove('still'), 14000); saveGame(); R.lookFresh = true;
   }, { hold: true, skip: true, rare: true });
 }
 const ramp = (t, a, b) => easeIO(clamp((t - a) / (b - a), 0, 1));
@@ -112,13 +116,13 @@ function filmOfMorning(F, dt) {
   // The sky, then the tower, then outwards over the land.
   F.ink = t < S[2] ? 430 : mix(430, 14, Math.pow(clamp((t - S[2]) / (S[3] - S[2] + 1.2), 0, 1), 0.55)); F.wide = Math.pow(clamp((t - S[3] + 0.6) / (S[4] - S[3]), 0, 1), 1.25) * 150; F.done = t > S[4];
   // Twelve strokes, from the Refuge, across the whole world.
-  const first = S[2] + 1.6, gap = 2.35; if (F.strokes < 12 && t > first + F.strokes * gap) { F.strokes++; F.ring = 1; if (AUDIO.ctx && NATURE.out) { const f = F.strokes === 12 ? 82.4 : 110; for (const [m, v, d] of [[1, 0.26, 4.2], [2.0, 0.16, 3], [2.4, 0.11, 2.2], [3.0, 0.08, 1.7], [4.5, 0.045, 1.1], [5.3, 0.03, 0.8]]) voice('sine', f * m, f * m * 0.998, d, v, 0, 0, 0.006); hiss(0.08, 0.12, 'bandpass', 900, 500, 0, 0, 1.4); } }
+  const first = S[2] + 1.6, gap = 2.35; if (F.strokes < 12 && t > first + F.strokes * gap) { F.strokes++; F.ring = 1; if (F.strokes === 1) nightScene('morning'); if (AUDIO.ctx && NATURE.out && typeof scoreScene !== 'function') { const f = F.strokes === 12 ? 82.4 : 110; for (const [m, v, d] of [[1, 0.26, 4.2], [2.0, 0.16, 3], [2.4, 0.11, 2.2], [3.0, 0.08, 1.7], [4.5, 0.045, 1.1], [5.3, 0.03, 0.8]]) voice('sine', f * m, f * m * 0.998, d, v, 0, 0, 0.006); hiss(0.08, 0.12, 'bandpass', 900, 500, 0, 0, 1.4); } }
   const dawn = S[8] - 6; MN.day = ramp(t, dawn, S[11]); MN.night = 1 - 0.92 * MN.day; if (t > S[4] && !F.bow) { F.bow = true; GH.seat = null; GH.list.forEach(q => { q.st = 'drift'; q.doff = 0; }); }
 }
 // The sky over Nocturne: black with a round place without stars; then a moon in it; then days like anywhere else.
 const SKY_NIGHT = [0.36, 0.42, -0.84], SKY_DAY = [0.93, 0.2, 0.12];
 function nocturneSky() {
-  { const L = LOOKS.nocturne, w = !morningCame() && !MN.dawn; L.ambient = w ? '#ffdcae' : undefined; L.below = w ? '#a0835a' : undefined; L.night.sun = w ? '#ffe4bc' : '#c2ceff'; L.night.power = w ? 1.7 : 1.5; L.night.fill = w ? 0.2 : 0.7; } // as long as the only light is a lantern, everything a light falls on is warm
+  { const L = LOOKS.nocturne, w = !morningCame() && !MN.dawn; L.ambient = w ? '#f2e9da' : undefined; L.below = w ? '#8d8474' : undefined; L.night.sun = w ? '#fff3e0' : '#c2ceff'; L.night.power = w ? 1.7 : 1.5; L.night.fill = w ? 0.2 : 0.7; } // as long as the only light is a lantern, everything a light falls on is warm
   const L = LOOKS.nocturne, came = morningCame(), day = MN.dawn ? MN.day : came ? 1 - nightAmount() : 0; L.moonlit = !came && !MN.dawn || (MN.dawn ? MN.day < 0.02 : nightAmount() > 0.98); for (let i = 0; i < 3; i++) L.sunDir[i] = mix(SKY_NIGHT[i], SKY_DAY[i], day > 0.02 ? 1 : 0);
 }
 function viewSky() {
@@ -129,7 +133,7 @@ function viewSky() {
 // ---------- What it looks like ----------
 
 function viewMoon(dt) {
-  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - HALL.cx) < 13 && Math.abs(R.camera.position.z - HALL.cz) < 9) { lookFx.lid[0] = 6; lookFx.lid[1] = 31; lookFx.dim = 0.3; }
+  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - HALL.cx) < 13 && Math.abs(R.camera.position.z - HALL.cz) < 9) { lookFx.lid[0] = 2.2; lookFx.lid[1] = 11; lookFx.dim = 0.3; }
   const shadeUp = chapterHas('n_shade') || chapterNext('nocturne') === 'n_shade' || BR.near; // seen only from the arena on
   if (MN.carry) {
     const [x, z] = moonAt(), h = hillAt(p.x / PX, p.y / PX); m.visible = true; const fp = firstPerson() || !R.hero.visible; if (fp) { const c = R.camera; csV.set(0, -0.62, -1.25).applyQuaternion(c.quaternion).add(c.position); m.position.set(csV.x, csV.y - hillAt(csV.x, csV.z), csV.z); } else m.position.set(x, 2.32 + (p.lift || 0) + 0.04 * Math.sin(t * 1.9) + h - hillAt(x, z), z);
