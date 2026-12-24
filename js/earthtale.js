@@ -143,6 +143,7 @@ function stepPassing(dt) {
   if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket') return;
   for (const [id, at, r] of PASSING) if (Math.hypot(P[at].at[0] - x, P[at].at[1] - z) < r && earthOnce(id)) { TALE.passT = 14; return; }
   const E = earthPlan(), N = E.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); if (E.hole[k] < 8 && E.what[k] === 3 && earthOnce('E021')) { TALE.passT = 14; return; }
+  if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { TALE.passT = 14; return; }
   if (MAPV.big && earthOnce('E015')) return; for (const id of JOB_IDS) if (jobOpen(id) && EARTH_JOBS[id].near.length) { const q = P[EARTH_JOBS[id].place]; if (Math.hypot(q.x - x, q.z - z) < 9 && !(earthProg().asked || {})[id] && earthOnce(...EARTH_JOBS[id].near)) { TALE.passT = 5; return; } }
 }
 // Every seven to nine minutes the quarter goes up another hand's width. Everybody stops and looks up. Nothing can be lost by waiting.

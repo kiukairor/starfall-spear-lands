@@ -1,0 +1,100 @@
+// What drives on Earth, seen from outside: simple shapes until the artists' models come (DESIGN-R13-EARTH.md, section 12). Forward is +z, up is y, +x is the left side, metres.
+// Every kind is one shape with one paint: the corners know what they are made of (aK: painted | 1 head lamp, 2 tail lamp, 3 lit inside | roughness), so sixty cars are one call for each kind.
+//   roadShape(kind) = { body, wheels: [[x, z, r, wide, front]], lamps: [[x, y, z]], tails: [[x, y, z]], seat: { y, z } or null, poles }
+
+const WS = { made: {}, u: { uLampOn: { value: 1 }, uWet: { value: 0.5 } } };
+const DARKGLASS = '#0b0e12', RUBBER = '#121315', CHROME = '#8a8d90', TIN = '#3a3d40';
+function shapePen() {
+  const L = []; const add = (g, color, o = {}) => { const e = g.index ? g.toNonIndexed() : g.clone(), n = e.attributes.position.count, c = new THREE.Color(color), C = new Float32Array(n * 3), K = new Float32Array(n * 4); for (let i = 0; i < n; i++) { C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; K[i * 4] = o.paint ? 1 : 0; K[i * 4 + 1] = o.glow || 0; K[i * 4 + 2] = o.rough ?? 0.5; K[i * 4 + 3] = o.metal || 0; }
+    for (const k of Object.keys(e.attributes)) if (k !== 'position' && k !== 'normal') e.deleteAttribute(k); e.setAttribute('color', new THREE.BufferAttribute(C, 3)); e.setAttribute('aK', new THREE.BufferAttribute(K, 4)); L.push(e); return e; };
+  const pen = { box: (w, h, d, x, y, z, color, o = {}) => add(placed(new THREE.BoxGeometry(w, h, d), x, y, z, o.rx || 0, o.ry || 0, o.rz || 0), color, o), both: (w, h, d, x, y, z, color, o = {}) => { for (const s of [1, -1]) pen.box(w, h, d, x * s, y, z, color, { ...o, rz: (o.rz || 0) * s, ry: (o.ry || 0) * s }); },
+    tube: (r0, r1, l, x, y, z, color, o = {}) => add(placed(new THREE.CylinderGeometry(r0, r1, l, o.n || 10), x, y, z, o.rx || 0, o.ry || 0, o.rz || 0), color, o), ball: (r, x, y, z, color, o = {}) => add(placed(new THREE.SphereGeometry(r, 10, 7), x, y, z, 0, 0, 0, o.sx || 1, o.sy || 1, o.sz || 1), color, o),
+    // A skin over ribs: [z, half width at the bottom, half width at the top, bottom, top, how round]. Smooth along the length.
+    hull: (R, color, o = {}) => { const N = 14, P = [], I = []; for (const [z, wb, wt, y0, y1, q = 0.35] of R) for (let i = 0; i < N; i++) { const a = i / N * TAU + TAU / N / 2, c = Math.cos(a), s = Math.sin(a), e = 2 / (2 + (1 - q) * 6), X = Math.sign(c) * Math.pow(Math.abs(c), e), Y = Math.sign(s) * Math.pow(Math.abs(s), e), t = (Y + 1) / 2; P.push(X * (wb + (wt - wb) * t), y0 + (y1 - y0) * t, z); }
+      for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N, c = a + N, d = b + N; I.push(a, b, c, b, d, c); } for (const [j, f] of [[0, 1], [R.length - 1, 0]]) { const m = P.length / 3, [z, , , y0, y1] = R[j]; P.push(0, (y0 + y1) / 2, z); for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; f ? I.push(m, b, a) : I.push(m, a, b); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return add(g, color, o); },
+    // The house of glass on top of a car: glass all round, a painted roof, thin posts. base and roof: [z back, z front, half width, y]
+    cabin: (b, r, posts = [0, 1]) => { const [b0, b1, bw, by] = b, [r0, r1, rw, ry] = r, q = (a, b2, c, d, col, o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b2, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); add(g, col, o); }, G0 = { rough: 0.08 }, P0 = { paint: true, rough: 0.3 };
+      for (const s of [1, -1]) { const A = [bw * s, by, b0], B = [bw * s, by, b1], C = [rw * s, ry, r1], D = [rw * s, ry, r0]; s > 0 ? q(B, A, D, C, DARKGLASS, G0) : q(A, B, C, D, DARKGLASS, G0); } q([-bw, by, b1], [bw, by, b1], [rw, ry, r1], [-rw, ry, r1], DARKGLASS, G0); q([bw, by, b0], [-bw, by, b0], [-rw, ry, r0], [rw, ry, r0], DARKGLASS, G0);
+      pen.hull([[r0 - 0.04, rw * 0.9, rw * 0.8, ry - 0.03, ry + 0.03], [r0 + 0.1, rw + 0.03, rw * 0.9, ry - 0.04, ry + 0.075], [r1 - 0.12, rw + 0.03, rw * 0.9, ry - 0.04, ry + 0.07], [r1 + 0.05, rw * 0.92, rw * 0.8, ry - 0.03, ry + 0.02]], '#ffffff', P0);
+      for (const t of posts) { const inn = t === 0 ? 0.075 : t === 1 ? -0.03 : 0, zb = b0 + (b1 - b0) * t + inn, zr = r0 + (r1 - r0) * t + inn, l = Math.hypot(ry - by, zr - zb, bw - rw) * 0.97; for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.05, l, t === 0 ? 0.16 : t === 1 ? 0.07 : 0.09), m = new THREE.Mesh(g); m.position.set(((bw + rw) / 2 - 0.018) * s, (by + ry) / 2, (zb + zr) / 2); m.up.set(0, 0, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3((rw - bw) * s, ry - by, zr - zb).normalize()); m.updateMatrix(); add(g.applyMatrix4(m.matrix), '#ffffff', P0); } } },
+    done: () => { const g = THREE.BufferGeometryUtils.mergeBufferGeometries(L); g.computeBoundingSphere(); g.userData.shared = true; return g; } };
+  return pen;
+}
+const wheelsAt = (x, f, b, r, w = 0.17) => [[x, f, r, w, 1], [-x, f, r, w, 1], [x, b, r, w, 0], [-x, b, r, w, 0]];
+const HEAD = { glow: 1, rough: 0.2 }, TAIL = { glow: 2, rough: 0.3 }, PAINTED = { paint: true, rough: 0.28 };
+const WHEEL_SHAPES = {
+  city(p) {
+    p.hull([[-1.85, 0.6, 0.62, 0.34, 0.74, 0.4], [-1.74, 0.72, 0.72, 0.24, 0.84, 0.3], [-1.1, 0.8, 0.75, 0.2, 0.88, 0.25], [0.4, 0.8, 0.75, 0.2, 0.88, 0.25], [1.05, 0.79, 0.7, 0.2, 0.84, 0.3], [1.6, 0.74, 0.6, 0.24, 0.72, 0.4], [1.84, 0.62, 0.5, 0.32, 0.58, 0.5]], '#ffffff', PAINTED);
+    p.cabin([-1.66, 0.92, 0.72, 0.85], [-1.34, 0.22, 0.56, 1.37], [0, 0.47, 1]); p.box(1.46, 0.1, 0.1, 0, 0.37, 1.83, TIN); p.box(1.46, 0.1, 0.1, 0, 0.4, -1.86, TIN); p.box(0.5, 0.1, 0.02, 0, 0.5, 1.86, '#1a1c1e');
+    for (const s of [1, -1]) { p.tube(0.09, 0.09, 0.04, s * 0.54, 0.58, 1.79, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.12, 0.2, 0.1, s * 0.6, 0.66, -1.85, '#5a1410', TAIL); p.box(0.05, 0.1, 0.13, s * 0.8, 0.94, 0.62, TIN); } p.both(0.02, 0.04, 2.5, 0.8, 0.5, -0.2, TIN, { rough: 0.6 });
+    return { wheels: wheelsAt(0.69, 1.18, -1.22, 0.29), lamps: [[0.54, 0.58, 1.84], [-0.54, 0.58, 1.84]], tails: [[0.6, 0.66, -1.92], [-0.6, 0.66, -1.92]] };
+  },
+  cab(p) {
+    p.hull([[-2.45, 0.76, 0.72, 0.38, 0.8, 0.4], [-2.3, 0.88, 0.82, 0.28, 0.9, 0.3], [-1.3, 0.94, 0.88, 0.24, 0.96, 0.25], [0.6, 0.94, 0.88, 0.24, 0.95, 0.25], [1.2, 0.93, 0.86, 0.24, 0.93, 0.25], [2.2, 0.9, 0.8, 0.28, 0.85, 0.3], [2.44, 0.8, 0.72, 0.36, 0.74, 0.4]], '#ffffff', PAINTED);
+    p.cabin([-1.75, 0.95, 0.83, 0.93], [-1.2, 0.2, 0.66, 1.42], [0, 0.5, 1]); p.box(1.8, 0.12, 0.12, 0, 0.42, 2.46, CHROME, { rough: 0.25, metal: 1 }); p.box(1.8, 0.12, 0.12, 0, 0.44, -2.47, CHROME, { rough: 0.25, metal: 1 }); p.box(1.0, 0.2, 0.03, 0, 0.66, 2.46, '#1a1c1e');
+    p.box(0.42, 0.14, 0.16, 0, 1.56, -0.45, '#ffe2a0', { glow: 3 }); for (const s of [1, -1]) { p.box(0.26, 0.15, 0.04, s * 0.68, 0.68, 2.44, '#fff0c8', HEAD); p.box(0.3, 0.14, 0.03, s * 0.62, 0.7, -2.45, '#5a1410', TAIL); p.box(0.05, 0.12, 0.16, s * 0.96, 1.02, 0.7, TIN); }
+    return { wheels: wheelsAt(0.8, 1.5, -1.45, 0.34, 0.2), lamps: [[0.68, 0.68, 2.48], [-0.68, 0.68, 2.48]], tails: [[0.62, 0.7, -2.48], [-0.62, 0.7, -2.48]] };
+  },
+  van(p) {
+    p.hull([[-2.6, 0.94, 0.88, 0.34, 2.1, 0.12], [-2.52, 0.99, 0.93, 0.28, 2.22, 0.12], [0.9, 0.99, 0.93, 0.28, 2.24, 0.12], [1.35, 0.99, 0.88, 0.28, 2.14, 0.15]], '#ffffff', { paint: true, rough: 0.34 }); p.hull([[1.2, 0.99, 0.93, 0.28, 1.14, 0.2], [2.1, 0.96, 0.86, 0.28, 1.06, 0.25], [2.56, 0.86, 0.76, 0.34, 0.9, 0.35]], '#ffffff', PAINTED);
+    { const g = new THREE.BoxGeometry(1.62, 0.95, 0.05); p.box(1.62, 1.0, 0.06, 0, 1.58, 1.68, DARKGLASS, { rough: 0.08, rx: -0.62 }); void g; } p.both(0.03, 0.52, 0.8, 0.965, 1.56, 0.86, DARKGLASS, { rough: 0.08 }); for (const s of [1, -1]) p.box(0.72, 0.6, 0.03, s * 0.42, 1.55, -2.6, DARKGLASS, { rough: 0.1 }); p.box(0.03, 1.7, 0.02, 0, 1.2, -2.62, TIN); p.both(0.02, 0.03, 3.4, 0.99, 1.02, -0.7, TIN, { rough: 0.6 });
+    p.box(1.86, 0.14, 0.12, 0, 0.42, 2.56, TIN); p.box(1.86, 0.14, 0.12, 0, 0.42, -2.62, TIN); for (const s of [1, -1]) { p.tube(0.12, 0.12, 0.05, s * 0.66, 0.76, 2.5, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.12, 0.3, 0.04, s * 0.86, 0.86, -2.62, '#5a1410', TAIL); p.box(0.06, 0.26, 0.16, s * 1.1, 1.42, 1.5, TIN); }
+    return { wheels: wheelsAt(0.85, 1.7, -1.5, 0.34, 0.2), lamps: [[0.66, 0.76, 2.56], [-0.66, 0.76, 2.56]], tails: [[0.86, 0.86, -2.66], [-0.86, 0.86, -2.66]] };
+  },
+  moped(p) {
+    p.hull([[-0.72, 0.1, 0.12, 0.42, 0.66, 0.6], [-0.4, 0.17, 0.17, 0.36, 0.74, 0.6], [-0.02, 0.14, 0.12, 0.34, 0.68, 0.6], [0.12, 0.13, 0.12, 0.3, 0.4, 0.5], [0.42, 0.13, 0.12, 0.3, 0.38, 0.5]], '#ffffff', PAINTED); p.box(0.28, 0.09, 0.66, 0, 0.78, -0.36, '#1c1816', { rough: 0.7 });
+    p.box(0.36, 0.52, 0.05, 0, 0.66, 0.44, '#ffffff', { ...PAINTED, rx: -0.3 }); p.tube(0.03, 0.03, 0.8, 0, 0.72, 0.52, CHROME, { rx: -0.32, rough: 0.3 }); p.box(0.62, 0.03, 0.03, 0, 1.02, 0.4, CHROME, { rough: 0.3 }); p.both(0.1, 0.035, 0.035, 0.28, 1.02, 0.4, RUBBER); p.box(0.2, 0.06, 0.36, 0, 0.64, 0.68, '#ffffff', PAINTED);
+    p.tube(0.08, 0.06, 0.09, 0, 0.88, 0.54, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.1, 0.06, 0.03, 0, 0.64, -0.74, '#5a1410', TAIL); p.tube(0.03, 0.03, 0.5, -0.16, 0.26, -0.5, CHROME, { rx: Math.PI / 2, rough: 0.3 }); p.both(0.02, 0.2, 0.02, 0.28, 1.12, 0.38, TIN);
+    return { wheels: [[0, 0.68, 0.24, 0.09, 1], [0, -0.56, 0.24, 0.1, 0]], lamps: [[0, 0.88, 0.6]], tails: [[0, 0.64, -0.77]], seat: { y: 0.36, z: -0.28 } };
+  },
+  warden(p) {
+    const o = WHEEL_SHAPES.moped(p); p.hull([[-0.5, 0.2, 0.17, 0.8, 1.24, 0.7], [-0.3, 0.26, 0.21, 0.76, 1.42, 0.7], [-0.1, 0.24, 0.19, 0.8, 1.4, 0.7], [0.02, 0.16, 0.14, 0.86, 1.22, 0.7]], '#1c2630', { rough: 0.35 }); p.ball(0.115, 0, 1.55, -0.22, '#9a7660', { rough: 0.7 }); p.tube(0.13, 0.12, 0.1, 0, 1.65, -0.22, '#161c24', { rough: 0.5 }); p.box(0.2, 0.02, 0.1, 0, 1.61, -0.09, '#0c0f14', { rough: 0.25 });
+    p.both(0.09, 0.09, 0.46, 0.23, 1.14, 0.12, '#1c2630', { rough: 0.4, rx: 0.35 }); p.both(0.12, 0.42, 0.14, 0.13, 0.58, 0.02, '#14181e', { rough: 0.6, rx: -0.25 }); p.tube(0.012, 0.012, 0.62, 0, 1.02, -0.62, TIN); p.ball(0.06, 0, 1.36, -0.62, '#ffb040', { glow: 3 }); return o;
+  },
+  trike(p) {
+    p.hull([[-1.38, 0.6, 0.6, 0.3, 0.78, 0.3], [-1.2, 0.66, 0.64, 0.26, 0.86, 0.25], [-0.1, 0.66, 0.62, 0.26, 0.82, 0.25], [0.5, 0.56, 0.5, 0.26, 0.8, 0.3], [1.0, 0.36, 0.34, 0.3, 0.84, 0.45], [1.24, 0.2, 0.24, 0.42, 0.74, 0.55]], '#ffffff', PAINTED); p.box(1.0, 0.1, 0.5, 0, 0.92, -0.92, '#2a1c18', { rough: 0.8 }); p.box(1.0, 0.44, 0.08, 0, 1.12, -1.18, '#2a1c18', { rough: 0.8 });
+    p.hull([[-1.42, 0.6, 0.5, 1.66, 1.78, 0.5], [-0.9, 0.69, 0.56, 1.7, 1.92, 0.5], [0.3, 0.66, 0.52, 1.68, 1.88, 0.5], [0.78, 0.5, 0.42, 1.62, 1.74, 0.5]], '#3a3a34', { rough: 0.95 }); p.both(0.035, 0.95, 0.035, 0.6, 1.26, -1.3, TIN); p.both(0.035, 0.95, 0.035, 0.52, 1.26, 0.62, TIN, { rx: 0 }); p.box(0.92, 0.62, 0.03, 0, 1.3, 0.72, DARKGLASS, { rough: 0.1, rx: -0.18 });
+    p.tube(0.1, 0.08, 0.08, 0, 0.72, 1.24, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); for (const s of [1, -1]) p.box(0.1, 0.1, 0.03, s * 0.5, 0.62, -1.38, '#5a1410', TAIL);
+    return { wheels: [[0, 1.0, 0.22, 0.1, 1], [0.58, -0.85, 0.24, 0.12, 0], [-0.58, -0.85, 0.24, 0.12, 0]], lamps: [[0, 0.72, 1.3]], tails: [[0.5, 0.62, -1.4], [-0.5, 0.62, -1.4]], seat: { y: 0.42, z: 0.05 } };
+  },
+  bus(p) {
+    p.hull([[-5, 1.2, 1.16, 0.34, 4.2, 0.1], [-4.9, 1.25, 1.2, 0.3, 4.34, 0.08], [4.7, 1.25, 1.2, 0.3, 4.34, 0.08], [4.95, 1.2, 1.12, 0.34, 4.2, 0.12]], '#ffffff', { paint: true, rough: 0.3 });
+    for (let i = 0; i < 7; i++) for (const y of [1.6, 3.3]) p.both(0.02, 0.72, 1.06, 1.245 - (y > 2 ? 0.02 : 0), y, -3.9 + i * 1.28, '#c89850', { glow: 3, rough: 0.15 }); p.box(2.1, 0.95, 0.03, 0, 1.75, 4.96, DARKGLASS, { rough: 0.08 }); p.box(2.1, 0.75, 0.03, 0, 3.35, 4.94, '#c89850', { glow: 3, rough: 0.1 }); p.box(1.2, 0.7, 0.03, 0, 3.3, -5.0, '#c89850', { glow: 3, rough: 0.1 }); p.both(0.03, 0.05, 9.7, 1.25, 2.42, 0, '#d8c8a8', { rough: 0.5 });
+    for (const s of [1, -1]) { p.tube(0.13, 0.13, 0.05, s * 0.9, 0.8, 4.96, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.14, 0.26, 0.04, s * 1.05, 0.9, -5.0, '#5a1410', TAIL); }
+    return { wheels: wheelsAt(1.08, 3.1, -2.4, 0.48, 0.26), lamps: [[0.9, 0.8, 5.02], [-0.9, 0.8, 5.02]], tails: [[1.05, 0.9, -5.04], [-1.05, 0.9, -5.04]] };
+  },
+  trolley(p) {
+    p.hull([[-5.5, 1.16, 1.06, 0.36, 2.86, 0.16], [-5.3, 1.25, 1.16, 0.3, 3.02, 0.12], [5.1, 1.25, 1.16, 0.3, 3.02, 0.12], [5.46, 1.16, 1.02, 0.36, 2.84, 0.18]], '#ffffff', { paint: true, rough: 0.32 }); p.both(0.025, 0.4, 10.4, 1.25, 0.86, 0, '#7a2c22', { rough: 0.35 });
+    for (let i = 0; i < 7; i++) p.both(0.03, 0.92, 1.16, 1.235, 1.92, -4.3 + i * 1.42 - (i === 6 ? 0.1 : 0), '#d0a058', { glow: 3, rough: 0.12 }); p.box(2.12, 1.1, 0.03, 0, 1.9, 5.45, DARKGLASS, { rough: 0.08 }); p.box(1.9, 0.9, 0.03, 0, 1.95, -5.5, '#d0a058', { glow: 3, rough: 0.12 }); p.box(1.3, 0.24, 0.05, 0, 2.66, 5.42, '#ffd890', { glow: 3 }); p.box(0.02, 1.95, 0.95, -1.27, 1.42, 4.3, '#15181b', { rough: 0.15 });
+    p.box(1.0, 0.18, 1.7, 0, 3.12, -1.8, TIN); for (const s of [1, -1]) { p.tube(0.14, 0.14, 0.05, s * 0.86, 0.8, 5.46, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.14, 0.26, 0.04, s * 1.0, 0.92, -5.5, '#5a1410', TAIL); }
+    return { wheels: wheelsAt(1.08, 3.1, -2.5, 0.48, 0.26), lamps: [[0.86, 0.8, 5.5], [-0.86, 0.8, 5.5]], tails: [[1.0, 0.92, -5.54], [-1.0, 0.92, -5.54]], poles: { x: 0.35, y: 3.2, z: -1.3, len: 5.6 } };
+  },
+  tug(p) {
+    p.hull([[-1.24, 0.5, 0.5, 0.2, 0.72, 0.2], [-1.1, 0.6, 0.58, 0.18, 0.78, 0.18], [0.2, 0.6, 0.58, 0.18, 0.74, 0.18], [0.9, 0.58, 0.54, 0.18, 0.86, 0.2], [1.2, 0.5, 0.46, 0.22, 0.78, 0.3]], '#ffffff', { paint: true, rough: 0.5 }); p.box(1.22, 0.1, 0.12, 0, 0.32, 1.2, '#1a1a18', { rough: 0.9 }); p.box(0.62, 0.1, 0.46, 0, 0.82, -0.36, '#241a16', { rough: 0.8 }); p.box(0.62, 0.44, 0.08, 0, 1.0, -0.62, '#241a16', { rough: 0.8 }); p.tube(0.02, 0.02, 0.5, 0, 0.98, 0.36, TIN, { rx: -0.5 }); p.box(0.1, 0.1, 0.24, 0, 0.36, -1.3, TIN);
+    for (const s of [1, -1]) { p.tube(0.09, 0.09, 0.05, s * 0.36, 0.66, 1.2, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.08, 0.08, 0.03, s * 0.42, 0.62, -1.24, '#5a1410', TAIL); }
+    return { wheels: wheelsAt(0.52, 0.78, -0.72, 0.21, 0.13), lamps: [[0.36, 0.66, 1.24], [-0.36, 0.66, 1.24]], tails: [[0.42, 0.62, -1.27], [-0.42, 0.62, -1.27]], seat: { y: 0.3, z: -0.28 } };
+  },
+  trailer(p) { // a baggage wagon with other people's cases
+    p.box(1.2, 0.09, 1.9, 0, 0.42, 0, '#5a4a34', { rough: 0.9 }); p.both(0.04, 0.5, 0.04, 0.56, 0.7, 0.9, TIN); p.both(0.04, 0.5, 0.04, 0.56, 0.7, -0.9, TIN); p.box(0.06, 0.06, 0.6, 0, 0.36, 1.2, TIN);
+    const C = ['#4a3324', '#5c4630', '#2c3a40', '#6a5236', '#3a2a22', '#50483c', '#5a2c24']; let n = 0; for (const [w, h, d, x, y, z, r] of [[0.7, 0.24, 0.48, 0.18, 0.6, 0.55, 0.1], [0.44, 0.5, 0.18, -0.36, 0.72, 0.6, -0.05], [0.8, 0.26, 0.5, -0.1, 0.6, -0.05, -0.12], [0.6, 0.2, 0.42, 0.1, 0.83, 0.1, 0.3], [0.7, 0.3, 0.46, 0.2, 0.62, -0.62, 0.08], [0.5, 0.22, 0.4, -0.3, 0.58, -0.66, -0.2], [0.46, 0.18, 0.34, 0.12, 0.86, -0.6, -0.3]]) p.box(w, h, d, x, y, z, C[n++ % 7], { rough: 0.75, ry: r }); return { wheels: wheelsAt(0.5, 0.62, -0.62, 0.17, 0.1), lamps: [], tails: [] };
+  },
+  boat(p) {
+    p.hull([[-3, 0.78, 0.86, 0.02, 0.62, 0.3], [-2.6, 0.72, 0.92, -0.24, 0.6, 0.35], [0, 0.66, 0.95, -0.3, 0.6, 0.35], [1.6, 0.42, 0.78, -0.24, 0.68, 0.4], [2.6, 0.12, 0.4, -0.02, 0.8, 0.5], [3.02, 0.03, 0.08, 0.3, 0.92, 0.6]], '#ffffff', { paint: true, rough: 0.35 }); p.box(1.5, 0.05, 3.4, 0, 0.6, -0.9, '#2a1c14', { rough: 0.6 }); p.hull([[0.9, 0.86, 0.8, 0.6, 0.7, 0.3], [1.8, 0.66, 0.6, 0.64, 0.76, 0.3], [2.7, 0.24, 0.2, 0.74, 0.86, 0.4]], '#6a452a', { rough: 0.28 }); p.box(1.3, 0.34, 0.04, 0, 0.86, 0.86, DARKGLASS, { rough: 0.08, rx: -0.5 });
+    p.both(0.08, 0.07, 3.8, 0.92, 0.66, -1.0, '#8a6a44', { rough: 0.3 }); p.box(1.2, 0.12, 0.4, 0, 0.78, -2.1, '#4a1c18', { rough: 0.7 }); p.box(1.1, 0.12, 0.4, 0, 0.78, -0.4, '#4a1c18', { rough: 0.7 }); p.tube(0.02, 0.02, 1.0, 0, 1.2, -2.8, TIN); p.box(0.14, 0.2, 0.14, 0, 1.74, -2.8, '#ffd890', { glow: 3 }); p.ball(0.07, 0, 0.98, 2.4, '#fff0c8', HEAD);
+    return { wheels: [], lamps: [[0, 0.98, 2.5]], tails: [[0, 1.74, -2.8]], seat: { y: 0.32, z: -0.3 } };
+  },
+};
+function roadShape(kind) { if (WS.made[kind]) return WS.made[kind]; const p = shapePen(), o = WHEEL_SHAPES[kind](p); o.body = p.done(); o.kind = kind; return (WS.made[kind] = o); }
+// One wheel of 1 m radius and 1 m width: tyre, rim, five holes. It is stretched to size.
+function wheelRound() { if (WS.wheel) return WS.wheel; const p = shapePen(); p.tube(1, 1, 1, 0, 0, 0, RUBBER, { rz: Math.PI / 2, n: 16, rough: 0.85 }); p.tube(0.62, 0.62, 1.04, 0, 0, 0, '#6e7072', { rz: Math.PI / 2, n: 12, rough: 0.35, metal: 0.7 }); p.tube(0.2, 0.2, 1.1, 0, 0, 0, '#2a2c2e', { rz: Math.PI / 2, n: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.box(1.07, 0.2, 0.16, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, '#101112', { rx: a }); } return (WS.wheel = p.done()); }
+// Wet paint, dark glass, lamps. lit: the ones that drive; what stands is dark.
+// tyres have a material of their own: three.js does not notice when one material is used both with and without a colour for each piece
+function wheelPaint(lit = true, tyres = false) {
+  const n = tyres ? 'tyres' : lit ? 'on' : 'off'; if (WS[n]) return WS[n]; const m = WS[n] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  m.onBeforeCompile = s => { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = lit ? WS.u.uLampOn : { value: 0 }; s.uniforms.uWet = WS.u.uWet;
+    s.vertexShader = 'attribute vec4 aK; varying vec4 vKn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif');
+    s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vec3(1.0, 0.6, 0.25) * 0.75 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));'); };
+  m.customProgramCacheKey = () => 'wheels-' + n; return m;
+}
