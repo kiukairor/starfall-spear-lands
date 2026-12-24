@@ -12,7 +12,7 @@ const READY_MODELS = 5000, READY_MS = 90, READY_KEY = 'starfall.ready'; // so ma
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
   readyGate(); let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
-  Object.assign(Y, { on: true, open: false, name, done: o.done || null, cover: o.cover || (() => {}), made: 0, left: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
+  Object.assign(Y, { on: true, open: false, name, done: o.done || null, cover: o.cover || (() => {}), made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
 }
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
@@ -21,7 +21,7 @@ function readyGate() {
     const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera)) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass
     const k = (o.isInstancedMesh ? o.instanceColor ? 2 : 1 : o.isSkinnedMesh ? 3 : 0) + (scene === null ? 10 : 0) + (scene && scene.fog && scene.fog.isFogExp2 ? 100 : 0) + 1000 * (typeof LIGHT === 'object' ? LIGHT.epoch : 0);
     let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
-    if (Y.spent > READY_MS) { Y.left++; return; }
+    if (Y.spent > READY_MS || scene === null && !Y.pics) { Y.left++; return; } // shadows from the second picture on: in the first one the number of lamps is not known yet, all their programs were made twice
     const t = performance.now(); try { real.call(r, cam, scene, geo, m, o, group); gl.getError(); /* waits until the card is through */ } finally { S.add(k); Y.made++; Y.spent += performance.now() - t; }
   };
 }
@@ -30,7 +30,7 @@ function readyAfter() {
   const Y = READY; if (!Y.on) return; const t = performance.now(); if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
   if (Y.open) { if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
-  if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
+  Y.pics++; if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
   if (Y.quiet < 3 && !late && !(Y.arrived && t - Y.arrived > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
   if (Y.hold && !Y.arrived) { Y.arrived = t; Y.quiet = 0; const L = Y.then; Y.then = []; for (const f of L) f(); return; } // the world is there: the film of the arrival sets its first picture, what belongs to it is made too, a second at most
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
