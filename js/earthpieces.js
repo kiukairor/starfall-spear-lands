@@ -29,7 +29,7 @@ function earthDecks(root) {
   EPC.wires = []; const M = earthPen(), stone = [86, 84, 80], iron = [52, 58, 60];
   for (const b of EARTH_BRIDGES) { const [w, , kind, x0, z0, x1, z1] = b; if (kind === 'step' || kind === 'gate') continue; const l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, n = Math.ceil(l / 2), q = w / 2, metal = ['iron', 'hung', 'plates', 'truss', 'leaf'].includes(kind), col = metal ? iron : stone, K = metal ? EPK.paint : EPK.ash, F = earthFrame(x0, z0, dx, dz), Y = u => earthY(x0 + dx * u, z0 + dz * u), P = (u, w, y) => F(u, Y(u) + y, w);
     for (let i = 0; i < n; i++) { const a = i / n * l, c = (i + 1) / n * l, hi = metal ? 0.14 : 0.9, lo = metal ? -0.95 : -0.7; earthQuad(M, P(a, q, 0.02), P(c, q, 0.02), P(c, -q, 0.02), P(a, -q, 0.02), ...EPU, metal ? [54, 54, 54] : [66, 64, 60], [11, 1, 1, 0]); // the third number: a road, it shines no more than the street before it
-      for (const s of [1, -1]) { const e = q * s, f = (q + 0.3) * s, A = s > 0 ? a : c, B = s > 0 ? c : a; earthQuad(M, P(A, f, lo), P(B, f, lo), P(B, f, hi), P(A, f, hi), ...EPU, col, K); earthQuad(M, P(B, e, 0), P(A, e, 0), P(A, e, hi), P(B, e, hi), ...EPU, col, K); earthQuad(M, P(A, f, hi), P(B, f, hi), P(B, e, hi), P(A, e, hi), ...EPU, col, K);
+      for (const s of [1, -1]) { if (kind === 'stone' && s < 0 && a > EARTH_SEAT.t[0] - 0.1 && c < EARTH_SEAT.t[1] + 0.1) continue; const e = q * s, f = (q + 0.3) * s, A = s > 0 ? a : c, B = s > 0 ? c : a; earthQuad(M, P(A, f, lo), P(B, f, lo), P(B, f, hi), P(A, f, hi), ...EPU, col, K); earthQuad(M, P(B, e, 0), P(A, e, 0), P(A, e, hi), P(B, e, hi), ...EPU, col, K); earthQuad(M, P(A, f, hi), P(B, f, hi), P(B, e, hi), P(A, e, hi), ...EPU, col, K);
         if (metal && kind !== 'truss') { earthBeam(M, P(a, f * 0.985, 0.1), P(a, f * 0.985, 1.12), 0.045, col, K); earthBeam(M, P(a, f * 0.985, 1.12), P(c, f * 0.985, 1.12), 0.05, col, K); earthBeam(M, P(a, f * 0.985, 0.62), P(c, f * 0.985, 0.62), 0.028, col, K); } }
       earthQuad(M, P(a, -q - 0.3, lo), P(c, -q - 0.3, lo), P(c, q + 0.3, lo), P(a, q + 0.3, lo), ...EPU, col, K); }
     if (kind === 'truss') earthTruss(M, P, l, q, 4.4); if (kind === 'iron') earthIronBridge(M, P, Y, l, q); if (kind === 'hung') earthHung(M, P, Y, x0, z0, dx, dz, l, q); if (kind === 'arcade') earthArcade(M, F, Y, x0, z0, dx, dz, l, q);
@@ -58,7 +58,7 @@ function earthArcade(M, F, Y, x0, z0, dx, dz, l, q) { // one great bow over the 
 }
 // ---------- One mesh for each piece ----------
 function earthPieces(root) {
-  earthLandmarks(root);
+  earthLandmarks(root); earthSeatBuild(root);
   EPC.piece = [[earthBascule, 900, 60], [earthViaduct, 900, 60], [earthRoofTanks, 420, 0], [earthFireStairs, 70, 0], [earthFold, 120, 0], [earthSeaArch, 900, 60]].map(([f, far, mir]) => { const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; o.userData.reach = [far, mir]; root.add(o); return o; }); 
 }
 // The Fog: half a bridge that opens. Two towers with a walk between them.
