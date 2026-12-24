@@ -10,7 +10,7 @@ function pawTexture() {
   FORGE.tex = new THREE.CanvasTexture(c); return FORGE.tex;
 }
 function layForge() {
-  FORGE.world = R.world; FORGE.g = null; if (G.planet.id !== 'pyra') return; const q = G.zones.flatMap(z => z.places).find(o => o.id === 'p_song'), s = q && freeSpot(q.x + 40, q.y + 130, 60, 14); if (!s) return;
+  FORGE.world = R.world; FORGE.g = null; if (G.planet.id !== 'pyra') return; const q = G.zones.flatMap(z => z.places).find(o => o.id === 'p_song'), s = q && (freeSpot(q.x + 40, q.y + 150, 50, 74) || freeSpot(q.x, q.y, 200, 60)); if (!s) return;
   const g = FORGE.g = new THREE.Group(), stone = scanMaterial('#2b2428', 'stone', 1.4, { roughness: 0.95 }), ash = mat('#4a4244', { rough: 1 }), list = [], r = seededRandom(5); FORGE.x = s.x; FORGE.y = s.y; g.position.set(s.x / PX, 0, s.y / PX);
   for (let row = 0; row < 3; row++) for (let i = 0; i < 12; i++) { const a = (i + row * 0.5) / 12 * TAU; if (a > 1.0 && a < 2.1 && row) continue; list.push(placed(new THREE.BoxGeometry(0.42 + r() * 0.08, 0.27, 0.3), Math.cos(a) * 0.92, 0.12 + row * 0.26, Math.sin(a) * 0.92, 0, Math.PI / 2 - a, (r() - 0.5) * 0.08)); }
   const m = mesh(mergeAll(list), stone, 0, 0, 0, g); m.castShadow = m.receiveShadow = true; mesh(new THREE.SphereGeometry(0.84, 18, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.42, 1), ash, 0, 0.16, 0, g).receiveShadow = true;
