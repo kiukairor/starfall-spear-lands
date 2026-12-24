@@ -47,9 +47,9 @@ function greenScenery() { const z = ZONE_BY_ID.deep_jungle, rnd = seededRandom(7
 
 // Where Nalu and Kiri are, and when. Everybody else asks js/story.js.
 function greenPos(n) {
-  if (n.id !== 'nalu' && n.id !== 'kiri' || !G.prog || !G.planet || G.planet.id !== 'verdant') return null; const at = (x, z) => ({ x: x * PX, y: z * PX }), v = chapterHas; if (n.id === 'nalu' && GREEN.naluAt) return at(GREEN.naluAt.x, GREEN.naluAt.z); if (n.id === 'nalu' && !v('v_nalu')) { const f = flowerFoot(10.2); return at(f.x, f.z); }
+  if (n.id !== 'nalu' && n.id !== 'kiri' || !G.prog || !G.planet || G.planet.id !== 'verdant') return null; const at = (x, z) => ({ x: x * PX, y: z * PX }), v = chapterHas; if (n.id === 'nalu' && GREEN.naluAt) return at(GREEN.naluAt.x, GREEN.naluAt.z); if (n.id === 'nalu' && !v('v_nalu')) { const f = naluFoot(); return at(f.x, f.z); }
   if (n.id === 'nalu') { if (v('v_itch') && !v('v_queen') && greenCount() === 5) { if (v('v_pot')) { const q = greenSpot('queen'); return at(q.x - 9.5, q.z - 3.5); } const p = greenSpot('pot'); return at(p.x - 1.1, p.z - 1.2); } return null; }
-  if (!v('v_nalu')) return null; if (!v('v_drum')) { const f = greenSpot('fire'); return at(f.x - 3.5, f.z + 2.6); } return at(67.9, 31.6); // later she sits by the Spear in the Stump and reads the ground
+  if (!v('v_nalu')) return null; if (!v('v_drum')) { const f = greenSpot('fire'); const q = greenClear(f.x - 0.6, f.z + 4.9, 0.4); return at(q.x, q.z); } return at(67.9, 31.6); // later she sits by the Spear in the Stump and reads the ground
 }
 
 // ---------- Everybody comes to life when the world is loaded ----------
@@ -158,7 +158,7 @@ function stepHive(dt) {
   GREEN.hiveK = damp(GREEN.hiveK, done || H.wake > 0.6 ? 1 : 0, 1.6, dt); if (done && d < 16 && (H.hum -= dt) < 0) { H.hum = 2.6; const k = clamp(1.1 - d / 16, 0, 1); gfS(() => { for (const f of [98, 147, 196]) voice('triangle', f, f * 1.01, 2.8, 0.05 * k, 0, gfPan({ x: q0.x, z: q0.z }), 0.8); }); }
   if (done || H.wake) return; if (d < 9) { H.saw = 1; greenSay('V19'); }
   if (!c.lily) { if (underWater() && lily && dist(G.player.x, G.player.y, lily.x, lily.y) < 6 * PX) { greenSay('V20'); } return; }
-  if (d < 4.4 && greenFree()) { // the flower is given: one after another they turn to gold
+  if (d < 5.6 && greenFree()) { // the flower is given: one after another they turn to gold
     c.lily = 2; H.wake = 0.01; for (const q of GREEN.drones) { q.busy = false; } for (let i = 0; i < 6; i++) setTimeout(() => { if (GREEN.world === R.world) { const q = GREEN.drones[i]; gfVoice(q, 'glad'); burst(q.x * PX, q.z * PX, '#ffd25a', 12, 1.4); bell(392 * [1, 1.125, 1.25, 1.5, 1.667, 2][i], 0.35); } }, 300 + i * 350); saveGame(); }
 }
 
@@ -266,14 +266,14 @@ function viewBlobs() {
 
 // ---------- The steps of the story ----------
 
-const at2 = (q, label) => ({ x: q.x * PX, y: q.z * PX, label });
+const at2 = (q, label) => Object.assign({ x: q.x * PX, y: q.z * PX }, label ? { label } : null);
 Object.assign(OWN_NAMES, { v_cub: 'A tail in the ferns', v_drum: 'Drums', v_lily: 'The hive', v_hide: 'Giggling', v_itch: 'Not a hill', v_pot: 'The pot', v_queen: 'The Queen' });
 const greenFriend = (id, f) => () => { if (chapterHas(id)) return; f(); chapterMark(id); };
 Object.assign(OWN_STEPS, {
   v_nalu: { at: () => { const q = npcPos(NPC_BY_ID.nalu); return { x: q.x, y: q.y, label: CHARACTERS.nalu.name }; }, hint: () => `Walk up to Chief Nalu, then press ${K('e')}`, talk: n => n === 'nalu' && (naluTies(), true), skip() { greenChapter().bow = 1; chapterMark('v_nalu'); } },
-  v_cub: { at: () => { const q = greenSpot('cub'), h = greenHero(); return Math.hypot(q.x - h.x, q.z - h.z) < 7 ? null : at2(q); }, hint: () => `${K('v')} · crouch down. Then do not move.`, skip: greenFriend('v_cub', () => { GREEN.cub.on = true; GREEN.C = null; lineJoin(GREEN.cub, 0.55); }) },
-  v_drum: { at: () => at2(greenDrumAt()), hint: () => (DRUM.on ? `${K('a')} for the low drum, ${K('d')} for the high drum` : `Press ${K('e')} at the free drum`), skip: greenFriend('v_drum', () => { drumStop(true); lineJoin(GREEN.lizards[0], 1); }) },
-  v_lily: { at: () => { const c = greenChapter(), q = greenSpot('hive'), l = greenLake(), f = l && lakeFinds(l).find(o => o.id === 'vl_lily'); return !c.lily && f && (GREEN.H && GREEN.H.saw || underWater()) ? { x: f.x, y: f.y, label: 'The blue lily' } : at2({ x: q.x + 1.2, z: q.z + 3 }); }, hint: () => (greenChapter().lily ? 'Carry the lily to the hive' : GREEN.H && GREEN.H.saw ? 'Swim to where the drone hovers. Hold SPACE and dive!' : 'Look at the hive'), skip: greenFriend('v_lily', () => { greenChapter().lily = 2; G.prog.found.vl_lily = 1; for (const q of GREEN.drones) { q.grey = 0; q.busy = false; } GREEN.hiveK = 1; lineJoin(GREEN.drones[0], 1.2); }) },
-  v_hide: { at: () => { const g = greenSpot('ring'), h = greenHero(); return Math.hypot(g.x - h.x, g.z - h.z) < 6 ? null : at2(g); }, hint: () => `Listen, and look for the ones that wobble. Then press ${K('e')}`, skip: greenFriend('v_hide', () => { const c = greenChapter(); (c.n = c.n || {}).v_hide = 3; for (const q of GREEN.spores) { q.found = true; q.y = 0; q.shy = false; } GREEN.S.phase = 'over'; lineJoin(GREEN.spores[0], 0.4); }) },
-  v_itch: { at: () => { const s = mossSpotNow(); if (s) return at2(s, 'It itches here'); return at2(mossWorld(GREEN.moss, 0, MOSS.tail - 0.6)); }, hint: () => (GREEN.M && GREEN.M.on ? `Go where the ear points, and hold ${K('e')}` : 'Walk up its tail'), skip: greenFriend('v_itch', () => { const p = G.player; if (GREEN.M && GREEN.M.on) { p.lift = 0; p.over = false; const s = greenClear(...Object.values(mossWorld(GREEN.moss, 0, MOSS.tail - 1.2)), 0.5); p.x = s.x * PX; p.y = s.z * PX; } CV.fly = null; GREEN.M = null; Object.assign(GREEN.moss, { fall: 0, lean: 0, thump: 0, ear: null, clip: null }); greenWalls(false); lineJoin(GREEN.moss, 5); }) },
+  v_cub: { at: () => { const q = greenSpot('cub'), h = greenHero(); return Math.hypot(q.x - h.x, q.z - h.z) < 7 ? null : at2(q, 'Something in the ferns'); }, hint: () => `${K('v')} · crouch down. Then do not move.`, skip: greenFriend('v_cub', () => { GREEN.cub.on = true; GREEN.C = null; lineJoin(GREEN.cub, 0.55); }) },
+  v_drum: { at: () => at2(greenDrumAt(), 'The free drum'), hint: () => (DRUM.on ? `${K('a')} for the low drum, ${K('d')} for the high drum` : `Press ${K('e')} at the free drum`), skip: greenFriend('v_drum', () => { drumStop(true); lineJoin(GREEN.lizards[0], 1); }) },
+  v_lily: { at: () => { const c = greenChapter(), q = greenSpot('hive'), l = greenLake(), f = l && lakeFinds(l).find(o => o.id === 'vl_lily'); return !c.lily && f && (GREEN.H && GREEN.H.saw || underWater()) ? { x: f.x, y: f.y, label: 'The blue lily' } : at2({ x: q.x + 1.2, z: q.z + 3 }, 'The hive'); }, hint: () => (greenChapter().lily ? 'Carry the lily to the hive' : GREEN.H && GREEN.H.saw ? 'Swim to where the drone hovers. Hold SPACE and dive!' : 'Look at the hive'), skip: greenFriend('v_lily', () => { greenChapter().lily = 2; G.prog.found.vl_lily = 1; for (const q of GREEN.drones) { q.grey = 0; q.busy = false; } GREEN.hiveK = 1; lineJoin(GREEN.drones[0], 1.2); }) },
+  v_hide: { at: () => { const g = greenSpot('ring'), h = greenHero(); return Math.hypot(g.x - h.x, g.z - h.z) < 6 ? null : at2(g, 'Giggling'); }, hint: () => `Listen, and look for the ones that wobble. Then press ${K('e')}`, skip: greenFriend('v_hide', () => { const c = greenChapter(); (c.n = c.n || {}).v_hide = 3; for (const q of GREEN.spores) { q.found = true; q.y = 0; q.shy = false; } GREEN.S.phase = 'over'; lineJoin(GREEN.spores[0], 0.4); }) },
+  v_itch: { at: () => { const s = mossSpotNow(); if (s) return at2(s, 'It itches here'); return at2(mossWorld(GREEN.moss, 0, MOSS.tail - 0.6), 'Its tail'); }, hint: () => (GREEN.M && GREEN.M.on ? `Go where the ear points, and hold ${K('e')}` : 'Walk up its tail'), skip: greenFriend('v_itch', () => { const p = G.player; if (GREEN.M && GREEN.M.on) { p.lift = 0; p.over = false; const s = greenClear(...Object.values(mossWorld(GREEN.moss, 0, MOSS.tail - 1.2)), 0.5); p.x = s.x * PX; p.y = s.z * PX; } CV.fly = null; GREEN.M = null; Object.assign(GREEN.moss, { fall: 0, lean: 0, thump: 0, ear: null, clip: null }); greenWalls(false); lineJoin(GREEN.moss, 5); }) },
 });

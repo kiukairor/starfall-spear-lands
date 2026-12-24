@@ -171,7 +171,7 @@ function updateHud() {
   if (z) {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
-    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); setText($('hud-zone-name'), `${z.name}${z.tier ? ` · ${WILD[z.tier]}` : ''}`);
+    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); setText($('hud-zone-name'), `${z.name}${z.tier && !peacefulWorld() ? ` · ${WILD[z.tier]}` : ''}`);
     const n = zoneFound(z), all = z.places.length;
     setText($('hud-zone-status'), z.outpost || n >= all ? '' : `${n} of ${all} places found`);
     $('hud-zone-fill').style.width = owned || !all ? '100%' : `${(n / all) * 100}%`;
@@ -612,7 +612,7 @@ function renderStarMap() {
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
   $('starmap-info').innerHTML = pl.marble ? `<b style="color:${pl.color}">${pl.name}</b><br>${pl.desc}` : unlocked
-    ? `<b style="color:${pl.color}">${pl.name}</b> · ${[...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
+    ? `<b style="color:${pl.color}">${pl.name}</b> · ${pl.id === 'verdant' ? 'nobody fights here' : [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;
