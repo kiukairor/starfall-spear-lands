@@ -14,7 +14,7 @@ const HILL_SAYS = {
 };
 const hillLeg = () => ({ k: 'hill', age: 'nocturne', key: 3, beat: FINALE.home + 32, radio: [['aria', 'The fourth. Look down.']] });
 // Beats of the picture, in seconds of its own clock.
-const HT = { dark: 6.2, look: 7.2, stone: 12.2, down: 20.5, held: 26.4, cross: 27.2, left: 34.4, empty: 45.5, page: 46.4, ves: 52.0, over: 56.4 };
+const HT = { dark: 6.2, look: 7.2, stone: 12.2, down: 20.5, held: 26.4, cross: 27.2, left: 34.6, empty: 45.5, page: 46.4, ves: 52.0, over: 56.4 };
 
 const HILL_LIT = `
   uniform float T, fade, setT, night; uniform vec3 ship; uniform vec4 beam;
