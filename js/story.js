@@ -49,7 +49,7 @@ const CHAPTER_STORIES = [
   ['mira', 'Robots attacked Haven, your home. They are digging for something in the old ruins. Find out what it is.'],
   ['aria', 'We are looking for five Star Keys, and we must find them before Admiral Voss does. The first one is here on Glacius.'],
   ['aria', 'We have one Star Key. The second one is here on Verdant. The forest is sick, and we are helping Chief Nalu.'],
-  ['aria', 'We came to Kesh for the third Star Key. It is hidden in the Sun Temple.'],
+  ['aria', 'We came to Kesh for the third Star Key. Here even the market has wheels, and it never stops. Raiders want it, and something very big is following us.'],
   ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. A fighter called Shade has it, in the Black Citadel.'],
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],

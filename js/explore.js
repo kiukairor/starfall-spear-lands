@@ -587,6 +587,7 @@ function paintLand() {
   x.putImageData(im, 0, 0);
 }
 function drawMinimap() {
+  if (onRoad() && rolling() && !MAPV.big) { roadMap(); return; } // js/roadpals.js
   const g = seenGrid(), S = 420, W = WORLD.width / PX;
   revealMap(G.player.x / PX, G.player.y / PX, 13);
   if (MAPV.dirty) {
