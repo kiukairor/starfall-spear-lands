@@ -113,7 +113,7 @@ function updateRoad(dt, k, raw) {
   const p = G.player, V = VEHICLES[k.kind], W = V.road, inp = DRIVE_IN; inp.throttle = raw.throttle; inp.steer = raw.steer; inp.drift = raw.drift || held(' '); k.scrapeT -= dt; k.touchT = (k.touchT || 0) - dt; WHEELS.bumpT -= dt;
   if (k.leave) { inp.throttle = k.speed > 0 ? -1 : 0; inp.steer *= 0.5; if (Math.abs(k.speed) < 1.2 * PX && !(k.air > 0)) { k.speed = 0; getOut(); return; } }
   if (k.pull) { inp.throttle = k.speed > 0 ? -1 : 0; if (Math.abs(k.speed) < 0.6 * PX) { k.speed = 0; k.pull = false; } } // somebody has their hand on the red handle
-  if (WHEELS.bot) WHEELS.bot(k, inp, dt); if (k.limit === 0) { inp.throttle = k.speed > 6 ? -1 : 0; inp.drift = false; if (Math.abs(k.speed) < 0.3 * PX) k.speed = 0; } // it is to stand still if (k.dead > 0) { k.dead -= dt; inp.throttle = 0; }
+  if (WHEELS.bot) WHEELS.bot(k, inp, dt); if (k.limit === 0) { inp.throttle = k.speed > 6 ? -1 : 0; inp.drift = false; if (Math.abs(k.speed) < 0.3 * PX) k.speed = 0; } if (k.dead > 0) { k.dead -= dt; inp.throttle = 0; } if (k.stick && inp.throttle > -0.5) inp.throttle = 1; // limit 0: it is to stand still; stick: the pedal of an old cab
   let x = p.x / PX, z = p.y / PX; const ch = Math.cos(k.heading), sh = Math.sin(k.heading);
   if ((k.sense -= dt) <= 0) { k.sense = 0.05; const g = k.on = k.hall ? WHEEL_GROUND.hall : wheelGround(x, z); k.grip = W.hull ? 1 : k.hall ? g.dry : tyreGrip(g); const e = Math.max(1.2, W.L / 2); k.slope = W.hull ? 0 : (hillAt(x + ch * e, z + sh * e) - hillAt(x - ch * e, z - sh * e) + (k.lift ? k.lift(x + ch * 0.5, z + sh * 0.5) - k.lift(x - ch * 0.5, z - sh * 0.5) : 0) * 2 * e) / (2 * e); k.bank = W.hull ? 0 : (hillAt(x - sh, z + ch) - hillAt(x + sh, z - ch)) / 2; k.crowd = crowdNear(x, z, 9 + Math.abs(k.speed) / PX * 1.9); }
   careFor(k, x, z, ch, sh, W, dt);
@@ -171,6 +171,14 @@ function breakRide(nx, ny) { // steam, the horn stuck for two seconds, then sile
   if (canPlay()) { hiss(0.4, 0.7, 'bandpass', 760, 220, 0, 0, 0.6); voice('square', 74, 30, 0.32, 0.26, 0, 0, 0.002); hiss(0.9, 0.2, 'highpass', 3400, 1500, 0.06, 0, 0.8); stuckHorn(k.kind); } shakeCamera(14); sparks(p.x + Math.cos(k.heading) * 60, p.y + Math.sin(k.heading) * 60, '#ffc06a', 22, 0.6, nx, ny, 2);
   const s = [[nx, ny], [-ny, nx], [ny, -nx]].map(([a, b]) => freeSpot(p.x + a * PX * 2.4, p.y + b * PX * 2.4, 12)).find(Boolean); if (s) { p.x = s.x; p.y = s.y; } p.kbx = p.kby = 0; p.atkT = -1; p.invuln = Math.max(p.invuln, 1.2); R.cam.ready = true; if (k.onBreak) k.onBreak(); saveGame();
 }
+// Into a seam. The dragon is always below: black, wings, and you stand where the road was still whole. In a job you stay near it, so nothing is lost but the car.
+const FIRM = []; // the last whole places under your wheels, one each half second
+function firmStep(k, dt) { if ((FIRM.t = (FIRM.t || 0) - dt) > 0 || k.air > 0 || k.hall) return; FIRM.t = 0.5; const x = G.player.x / PX, z = G.player.y / PX; if (landD(x, z) < -2.2 && !(k.deck > 0.3) && !(k.lift && k.lift(x, z) > 0)) { FIRM.push({ x, z }); if (FIRM.length > 14) FIRM.shift(); } }
+function seamFall(who) {
+  const p = who || G.player, x = p.x / PX, z = p.y / PX; let to = null; if (p === G.player) for (let i = FIRM.length - 1; i >= 0; i--) { const q = FIRM[i], d = Math.hypot(q.x - x, q.z - z); if (d > 9 && d < 90) { to = q; break; } } FIRM.length = 0;
+  const s = to || (LAND.safe ? { x: LAND.safe.x / PX, z: LAND.safe.y / PX } : { x, z }), put = () => { p.x = s.x * PX; p.y = s.z * PX; }; if (p !== G.player || typeof cutBlack !== 'function') { put(); return; }
+  if (canPlay()) for (let i = 0; i < 5; i++) hiss(0.42, 0.2 - i * 0.03, 'lowpass', 210 - i * 14, 90, 0.35 + i * 0.46, 0); cutBlack(put, 1.5);
+}
 function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'); if (R.kart) R.kart.visible = false; if (R.aria) R.aria.visible = true; WHEELS.falling = { t: 0, x: G.player.x / PX, z: G.player.y / PX, h: k.heading, k: k.kind, c: k.paint, v: k.speed / PX }; if (k.onBreak) k.onBreak('seam'); seamFall(G.player); }
 
 // ---------- Every step ----------
@@ -179,6 +187,6 @@ function stepWheels(dt) { if (WHEELS.falling && (WHEELS.falling.t += dt) > 5) WH
   if (WHEELS.world !== R.world) layWheels(); const p = G.player, k = roadRide(), x = p.x / PX, z = p.y / PX; CARS.thupT -= dt; WHEELS.moving.length = 0;
   if (k) { const W = VEHICLES[k.kind].road; WHEELS.moving.push({ x, z, h: k.heading, v: k.speed / PX, len: W.len, wid: W.wid, own: true }); if (!k.job) G.prog.driving = { w: 'earth', x: p.x, y: p.y, h: k.heading, k: k.kind, c: k.paint }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 20) puff(p.x + Math.cos(k.heading) * W.len * 0.42 * PX, p.y + Math.sin(k.heading) * W.len * 0.42 * PX, '#b8bcc0', 0.8); } }
   else { if (G.prog.driving) delete G.prog.driving; let near = null, nd = 9; if (!G.cine && !G.dialogue && !G.kart) for (const c of WHEELS.list) { if (c.dead || Math.abs(c.x - x) > 8 || Math.abs(c.z - z) > 8) continue; const W = VEHICLES[c.k].road, a = (x - c.x) * Math.cos(c.h) + (z - c.z) * Math.sin(c.h), b = -(x - c.x) * Math.sin(c.h) + (z - c.z) * Math.cos(c.h), d = Math.hypot(Math.max(0, Math.abs(a) - W.len / 2), Math.max(0, Math.abs(b) - W.wid / 2)); if (d < 1.25 && d < nd) { nd = d; near = c; } } if (near && !G.nearPlace && !G.nearNpc) G.nearPlace = { kind: 'odd', text: near.clamp ? 'look at the clamp' : 'take ' + RIDE_NAME[near.k], use: () => (near.clamp ? sfx('ui') : borrow(near)) }; }
-  if (typeof stepPassed === 'function') stepPassed(dt); if (k && typeof stepLeaf === 'function') stepLeaf(k, dt);
+  if (k) firmStep(k, dt); if (typeof stepPassed === 'function') stepPassed(dt); if (k && typeof stepLeaf === 'function') stepLeaf(k, dt);
   if (typeof stepTraffic === 'function') stepTraffic(dt); if (typeof stepWardens === 'function') stepWardens(dt); if (typeof stepBus === 'function') stepBus(dt); if (typeof stepRadio === 'function') stepRadio(dt); returnBorrowed(dt); if (typeof stepFares === 'function') stepFares(dt); if (typeof stepLastDrive === 'function') stepLastDrive(dt);
 }
