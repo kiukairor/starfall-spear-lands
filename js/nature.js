@@ -17,13 +17,13 @@ const NATURE = { t: 1, bed: null, id: '' };
 function voice(type, f0, f1, dur, vol, when, pan, attack = 0.012) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
   o.connect(g).connect(p).connect(NATURE.out); o.start(t); o.stop(t + dur + 0.03); return o;
 }
 function hiss(dur, vol, kind, f0, f1, when, pan, q = 1) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + when, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
   s.buffer = AUDIO.noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
   s.connect(f).connect(g).connect(p).connect(NATURE.out); s.start(t, Math.random()); s.stop(t + dur + 0.03);
 }
 const rnd2 = (a, b) => a + Math.random() * (b - a);

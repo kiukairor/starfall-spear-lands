@@ -83,7 +83,7 @@ function stepChapter(dt) {
   if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt);
   stepLine(dt);
 }
-function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); viewLine(dt); }
+function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant' || w === 'nocturne') shadeStandIns(dt); if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); if (w !== 'nocturne' && (LN.hudOn || CS.hudOn)) { hudPetals(); hudClues(); } viewLine(dt); } // the lantern and the clues do not travel with you
 
 // Until a step is built it completes by itself. The real ones replace these: OWN_STEPS.v_cub = { at, hint, begin, step, skip }.
 for (const id of ['v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon']) OWN_STEPS[id] = { at: () => null, step() { chapterMark(id); }, skip() { chapterMark(id); } };

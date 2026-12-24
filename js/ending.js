@@ -407,7 +407,7 @@ function nightfall(k, secs = 0) { const el = $('nightfall'); el.style.transition
 function circleCloses(done) { // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let rainT = 0;
   const rain = dt => { if ((rainT -= dt) > 0 || !AUDIO.ctx || !NATURE.out) return; rainT = 1.1; hiss(2.3, 0.075, 'bandpass', 2300, 2600, 0, 0.05, 0.5); hiss(2.3, 0.03, 'highpass', 5200, 5600, 0.1, -0.1, 0.6); }, seen = t => { if (R.picture) R.picture.at(t); };
-  scoreAt('finale', FINALE.quiet); G.hush = true;
+  scoreAt('open', 0); G.hush = true;
   playCine([
     { dur: 8.5, fov: 44, tick: t => { if (t > 0.9 && !rainT) { rainT = 0.001; nightfall(1, 0.75); } }, at: (t, pos, look) => { const k = easeIO(t), a = view + 0.3 - k * 0.35; pos.set(sx + Math.cos(a) * (r0 + k * 5), y + 1.5 + k * k * 8, sz + Math.sin(a) * (r0 + k * 5)); look.set(sx, y + 1.9 + k * 1.5, sz); } },
     { dur: 5.2, fov: 30, start: () => { rainPicture(); nightfall(1); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: (t, dt) => { rain(dt); seen(t * 5.2 / long); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
