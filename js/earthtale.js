@@ -109,7 +109,7 @@ function talkLit(p) {
   p.root.traverse(o => { const m = o.isSkinnedMesh && o.material; if (!m || seen.has(m)) return; seen.add(m); const f = m.onBeforeCompile, c = m.customProgramCacheKey; m.onBeforeCompile = (s, R) => { f.call(m, s, R); Object.assign(s.uniforms, u);
     s.vertexShader = 'varying float vNfY;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vNfY = position.y;');
     s.fragmentShader = 'uniform float nfKey, nfKeyFlat; uniform vec3 nfKeyDir; varying float vNfY;\n' + s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      if (nfKey > 0.002) { float d = dot(normal, nfKeyDir), w = mix(smoothstep(-0.05, 1.0, d) * 1.4 + 0.03, 0.62, nfKeyFlat); reflectedLight.indirectDiffuse += material.diffuseColor * nfKey * w * mix(0.22, 1.0, smoothstep(1.22, 1.50, vNfY)) * vec3(1.0, 0.80, 0.58); }`); };
+      if (nfKey > 0.002) { float d = dot(normal, nfKeyDir), w = mix(smoothstep(-0.05, 1.0, d) * 1.4 + 0.03, 0.48, nfKeyFlat); reflectedLight.indirectDiffuse += material.diffuseColor * nfKey * w * mix(0.22, 1.0, smoothstep(1.22, 1.50, vNfY)) * vec3(1.0, 0.80, 0.58); }`); };
     m.customProgramCacheKey = () => 'talklit' + c.call(m); m.needsUpdate = true; });
 }
 function talkLight(p, m, on, dt) {
