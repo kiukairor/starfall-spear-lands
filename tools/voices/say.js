@@ -488,6 +488,19 @@ exports.SAY = {
   aria_gl0815: { say: 'It rings. [p=0.4] They all ring. [p=0.6] It is a tune, [p=0.25] and the ghosts know the words.', speed: 0.94, takes: 4 },
   aria_lrnrya: { say: 'Paw prints, [p=0.25] coming out. [p=0.4] The crypt was opened from the inside, [p=0.25] by a cat. [p=0.6] Of course it was.', speed: 0.95, takes: 4 },
   dob_1fpc3rk: { say: 'Biscuit! [p=0.6] Three hundred years [p=0.25] I have been putting milk out.', speed: 0.96, takes: 5 },
+  aria_1tdlb5e: { say: 'Space broke for a moment, [p=0.2] and now we are as small as toys. [p=0.45] Win the cup of the toy box, [p=0.2] and we can fly on.', speed: 0.95, takes: 8 },
+  mira_ckm3a0: { say: 'Over here.', speed: 0.98, takes: 6 },
+  tobi_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
+  brann_ckm3a0: { say: 'Over here.', speed: 0.98, takes: 6 },
+  oren_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
+  nalu_ckm3a0: { say: 'Over here.', speed: 0.95, takes: 6 },
+  kiri_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
+  zara_ckm3a0: { say: 'Over here.', speed: 0.98, takes: 6 },
+  ves_ckm3a0: { say: 'Over here.', speed: 0.95, takes: 6 },
+  lio_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
+  ilse_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
+  dex_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
+  ilo_ckm3a0: { say: 'Over here.', speed: 1, takes: 6 },
 };
 // The rules for everything that is not listed.
 exports.spoken = text => {

@@ -10,11 +10,11 @@ const LOOKS = {
   // cloud: [shaded side, lit side], gap: how open the sky is under the edge of the clouds where the sun stands, front: where the storm stands
   // air: [mist, how quickly it ends with height, how torn it is], tone: [depth of the shadows, how cold they are, how quiet the colours are]
   haven: {
-    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6,
+    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
     haze: '#6f8196', fillSky: '#8ea6bf', fillLand: '#4a4a3c', nightSky: '#5f7fb8', lit: 4,
     grace: { clouds: 0.36, exp: 1.04, fill: 0.75, sat: 0.95 },
-    day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.42 },
-    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.30 },
+    day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.55 },
+    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.38 },
     dusk: '#8f4a28', sunDir: [0.66, 0.16, -0.7], fog: [0.0090, 0.16], fogSun: 0.8, exp: 0.88,
     body: { dir: [-0.42, 0.12, -0.88], size: 0.30, a: '#6a5a66', b: '#1c1a2e', ring: '#8a7f8f', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.16, 0.40, -0.9], size: 0.055, a: '#b9b2a4', b: '#5c5750' },
@@ -26,7 +26,7 @@ const LOOKS = {
     haze: '#4d6b96', fillSky: '#7f9fd0', fillLand: '#5a7096', nightSky: '#5f86c8', lit: 4.4, skySun: '#5e443e', grace: { aurora: 1, fill: 0.6, exp: 0.86 },
     day: { top: '#060b1c', horizon: '#33507f', sun: '#ffab78', power: 1.7, fill: 0.36 },
     night: { top: '#030717', horizon: '#27406e', sun: '#a8c8ff', power: 1.5, fill: 0.42 },
-    dusk: '#3d5480', sunDir: [-0.66, 0.10, -0.7], fog: [0.0085, 0.14], fogSun: 0.5, exp: 0.86,
+    dusk: '#3d5480', sunDir: [-0.95, 0.10, -0.3], fog: [0.0085, 0.14], fogSun: 0.5, exp: 0.86,
     body: { dir: [0.5, 0.06, -0.86], size: 0.36, a: '#3f5c94', b: '#0e1c40', ring: '#7f93b4', tilt: [-0.45, 0.86, 0.22] },
     stars: 1.6, band: 0.5, meteors: 0, clouds: 0.46, aurora: 0.8,
     grade: { lift: [-0.006, 0.0, 0.012], gain: [1.0, 1.0, 1.0], sat: 0.76, con: 1.14 }, landmark: 'wreck', shade: [0.55, 0],
@@ -61,13 +61,13 @@ const LOOKS = {
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    real: 1, cloud: ['#141014', '#5c443c'], gap: 0, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 2.4, haze: '#3e2a26',
-    day: { top: '#17131a', horizon: '#4a1c10', sun: '#e2d6ff', power: 1.8, fill: 1.5 },
-    night: { top: '#17131a', horizon: '#4a1c10', sun: '#e2d6ff', power: 1.8, fill: 1.5 }, skySun: '#2a0f08', ambient: '#6e6b7a', below: '#8e5a40',
-    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 0.96, moonlit: true,
+    real: 1, cloud: ['#17131a', '#5e4a44'], gap: 0.35, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 1.9, haze: '#54433d', smog: '#33292a',
+    day: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 },
+    night: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 }, skySun: '#2a0f08', ambient: '#767270', below: '#8e5a40',
+    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.26, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
-    stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1,
-    grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', shade: [0.2, 0],
+    stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
+    grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', burn: [-70, -112, 0.75], shade: [0.2, 0],
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
@@ -76,7 +76,14 @@ const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
 // Distance fog that thickens near the ground and glows around the sun. The shared arrays below are handed to
 // every built-in material by reference, so one write per frame reaches all of them.
 // uCloud: how far the clouds have drifted (x, z in metres), how dark their shadow is, how much light falls in flecks through leaves.
+// How much of the sun arrives at a point: shadows of clouds, bands of shade behind far trees, flecks under big ones. In the light of every surface; grass works it out at its corners (js/gfx.js).
+const CLOUD_SHADE = `float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
+      if (uBars.z > 0.0) { // mood: the low sun comes through what stands beyond the shadow map: long bands of shade across the land, upright planes, so houses and people cross them too
+        float a1 = dot(w.xz, vec2(-uBars.y, uBars.x)), t1 = dot(w.xz, uBars.xy), n1 = sin(a1 * 0.34 + 1.2 * sin(t1 * 0.023 + a1 * 0.09)) + 0.55 * sin(a1 * 0.83 + 2.1 + 0.7 * sin(t1 * 0.04)) + 0.3 * sin(a1 * 1.9 + t1 * 0.05); s *= 1.0 - uBars.z * smoothstep(0.12, 0.42 + 0.02 * abs(t1 - uBars.w), n1); }
+      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
+      return s; }`;
 const FOGU = { wash: new Float32Array([0, 0, 0, 0]), cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
+const SUN_BARS = new Float32Array(4); // towards the sun (x, z), how dark, where along it they are sharp (without bars: how much a gleam is held back)
 const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures get an edge of sky light and a little of their own colour, so that they are found at once in the dark (art bible 1.5)
 (function patchFog() {
   const C = THREE.ShaderChunk;
@@ -97,19 +104,18 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   // Shadows of clouds wander over the land, and under big trees the sun arrives in flecks: only the sun itself, never the light of the sky.
   const sun = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
   if (!C.lights_fragment_begin.includes(sun)) throw new Error('light code of three.js has changed');
-  C.lights_pars_begin = `uniform vec4 uCloud;
-    float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
-      if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
-      return s; }\n` + C.lights_pars_begin;
-  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifndef NO_CLOUD\n if (uCloud.z + uCloud.w > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
+  C.lights_pars_begin = `uniform vec4 uCloud, uBars;
+    float shadeOnce = 1.0; // mood: grass brings its shade along (js/gfx.js)
+    ${CLOUD_SHADE}\n` + C.lights_pars_begin;
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifdef SHADE_ONCE\n directLight.color *= shadeOnce;\n#elif !defined( NO_CLOUD )\n if (uCloud.z + uCloud.w + uBars.z > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
-  C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef USE_FOG\n if ( vFig < 0.5 )';
+  C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef FOG_EXP2\n if ( vFig < 0.5 )'; // mood: FOG_EXP2 is only there in a painted world (fogKind below): everywhere else these lines are not in the program at all
   const put = (chunk, a, b) => { if (!C[chunk].includes(a)) throw new Error('shader code of three.js has changed: ' + chunk); C[chunk] = C[chunk].replace(a, b); };
   C.map_pars_fragment += '\nuniform vec4 uWash;'; // x: how flat, y: how much coarser the pictures are, z: how wet, w: 1 while the last pass wants to know what is a figure
   put('map_fragment', 'vec4 sampledDiffuseColor = texture2D( map, vUv );', `vec4 sampledDiffuseColor = texture2D( map, vUv );\n ${flat} if ( uWash.x > 0.0 ) sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, texture2D( map, vUv, uWash.y ).rgb, uWash.x );\n#endif`);
   put('normal_fragment_maps', 'mapN.xy *= normalScale;', `mapN.xy *= normalScale;\n ${flat} mapN.xy *= 1.0 - uWash.x;\n#endif`);
   put('roughnessmap_fragment', 'float roughnessFactor = roughness;', 'float roughnessFactor = roughness;'); C.roughnessmap_fragment += `\n ${flat} roughnessFactor = mix( roughnessFactor, 1.0, uWash.x );\n#endif`;
-  C.normal_fragment_maps += `\n#if defined( STANDARD ) && defined( USE_FOG )\n if ( uWash.z > 0.0 ) { // rain: what looks up is dark and shines, what hangs over stays dry
+  C.normal_fragment_maps += `\n#if defined( STANDARD ) && defined( FOG_EXP2 )\n if ( uWash.z > 0.0 ) { // rain: what looks up is dark and shines, what hangs over stays dry
     vec3 wp = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz; float wu = inverseTransformDirection( normal, viewMatrix ).y, wn = 0.5 + 0.5 * sin( wp.x * 0.9 + 1.7 * sin( wp.z * 0.7 ) ) * cos( wp.z * 1.1 + 1.3 * sin( wp.x * 0.6 ) ), ww = uWash.z * smoothstep( -0.35, 0.75, wu ) * ( 0.55 + 0.45 * wn );
     roughnessFactor = mix( roughnessFactor, 0.24, 0.8 * ww ); diffuseColor.rgb *= 1.0 - 0.42 * ww;
    if ( vFig > 0.5 ) { float fr = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uWash.z * vec3( 0.23, 0.29, 0.33 ) * fr * fr * fr * ( 0.45 + 0.55 * clamp( wu, -0.6, 1.0 ) ); } // the grey light of the sky along every edge of whoever lives
@@ -117,10 +123,11 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   put('output_fragment', 'diffuseColor.a = 1.0;', `diffuseColor.a = 1.0;\n ${flat} diffuseColor.a = 1.0 - uWash.w;\n#endif`);
   C.fog_pars_fragment += '\n#if defined( STANDARD ) && defined( USE_FOG )\nuniform vec4 uFigEdge;\n#endif';
   C.lights_physical_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 && vFig > 0.5 ) { vec3 dc = diffuseColor.rgb; float hi = max( dc.r, max( dc.g, dc.b ) ), ch = ( hi - min( dc.r, min( dc.g, dc.b ) ) ) / max( hi, 0.001 ), l = dot( dc, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( dc, vec3( l ) * vec3( 0.94, 0.98, 1.06 ), 0.62 * smoothstep( 0.0, 0.35, ( dc.b - dc.r ) / max( hi, 0.001 ) ) * smoothstep( 0.1, 0.6, ch ) ); } // blue cloth is worn grey-blue cloth here\n#endif\n` + C.lights_physical_fragment;
-  C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.10 + 0.8 * diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
+  C.lights_fragment_end += '\n#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 ) { float gk = uBars.z > 0.0 ? 1.5 : max( 1.5, uBars.w ); reflectedLight.directSpecular /= 1.0 + gk * max( reflectedLight.directSpecular.r, reflectedLight.directSpecular.b ); reflectedLight.indirectSpecular /= 1.0 + gk * max( reflectedLight.indirectSpecular.r, reflectedLight.indirectSpecular.b ); }\n#endif'; // mood: against a low sun every metal went white with black specks: a gleam has an end now, on Pyra (soot on everything) sooner
+  C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.16 + 0.9 * diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
-    if (u) { u.uFigEdge = { value: FIG_EDGE }; u.uCloud = { value: FOGU.cloud }; u.uWash = { value: FOGU.wash }; }
+    if (u) { u.uFigEdge = { value: FIG_EDGE }; u.uBars = { value: SUN_BARS }; u.uCloud = { value: FOGU.cloud }; u.uWash = { value: FOGU.wash }; }
     if (!u || !u.fogColor) continue;
     u.uFogA = { value: FOGU.a };
     u.uFogSunDir = { value: FOGU.sunDir };
@@ -128,11 +135,20 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   }
 })();
 
+// mood: two kinds of the same fog. three.js builds a program of its own for the second kind (it says FOG_EXP2 there) and looks again as soon as the fog of a scene is another one.
+// The fog itself is ours in both. So washes, rain on everything, the bare grove and the Citadel under the feet are only in the programs of Verdant and Nocturne,
+// and wherever else one of them is switched on; a question about a number would be asked for every point of every picture.
+function fogKind() {
+  const S = R.scene; if (!R.fogs) { if (G.flight || !S.fog) return; R.fogs = [S.fog, null]; } const F = R.fogs; if (S.fog !== F[0] && S.fog !== F[1]) return; // a scene with a fog of its own, or none
+  if (!F[1]) { const f = F[1] = new THREE.Fog(0, 1, 2), one = F[0]; f.isFogExp2 = true; for (const k of ['color', 'near', 'far']) Object.defineProperty(f, k, { get: () => one[k], set: v => { one[k] = v; } }); }
+  const id = G.planet && G.planet.id, w = FOGU.wash, u = GRASS.uniforms; S.fog = F[id === 'verdant' || id === 'nocturne' || id && lookOf(G.planet).rain > 0 /* where it can rain, from the start: no new programs when the first drop falls */ || w[0] > 0 || w[2] > 0 || w[3] > 0 || HILL[DECK + 3] > 0 || u.uBare.value.w > 0 || u.uFew.value > 0 ? 1 : 0];
+}
+
 // ---------- See-through scenery ----------
 // Trees and walls between the camera and the hero dissolve in a soft circle, so the low camera never loses you.
 const OCCLUDE = { uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uHoleRes: { value: new THREE.Vector2(1, 1) } };
 function patchOccluder(material, wide = false) { // wide: long thin things like the wing of a wreck; they leave the whole middle of the picture free, but never in a film
-  if (material.userData.occluder || !material.isMeshStandardMaterial) return;
+  if (material.userData.occluder || !material.isMeshStandardMaterial && !(material.isMeshBasicMaterial && !material.transparent)) return; const Z = material.isMeshBasicMaterial ? '(1.0 / gl_FragCoord.w)' : 'vViewPosition.z'; // a glowing strip on a pillar goes with its pillar
   material.userData.occluder = true;
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
   const baseKey = key.call(material);
@@ -141,18 +157,43 @@ function patchOccluder(material, wide = false) { // wide: long thin things like 
     Object.assign(shader.uniforms, OCCLUDE);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform vec4 uHole; uniform vec2 uHoleRes;
       void main() {
-        if (vViewPosition.z < uHole.z${wide ? ' * uHole.w' : ''}) {
-          vec2 hq = gl_FragCoord.xy / uHoleRes - uHole.xy; hq.x *= uHoleRes.x / uHoleRes.y; hq.y *= 0.8;
+        if (${Z} < uHole.z${wide ? ' * uHole.w' : ''}) {
+          vec2 hq = gl_FragCoord.xy / uHoleRes - uHole.xy; hq.x *= uHoleRes.x / uHoleRes.y; hq.y *= 0.8; float nk = uHole.w * (1.0 - smoothstep(0.34, 0.66, ${Z} / (uHole.z + 1.1))); hq /= 1.0 + 3.6 * nk; // the closer to the lens, the wider it steps aside: a leaning trunk may not cross half the picture
           float hn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          if (hn > ${wide ? 'smoothstep(0.2, 0.55, length(hq)) * 0.9 + 0.03' : 'smoothstep(0.06, 0.2, length(hq)) + 0.06'}) discard;
+          if (hn > ${wide ? 'smoothstep(0.2, 0.55, length(hq)) * 0.9 + 0.03' : 'smoothstep(0.06 + 0.115 * nk, 0.2, length(hq)) + 0.06 * (1.0 - nk)'}) discard;
         }`);
   };
   material.customProgramCacheKey = () => (wide ? 'occw' : 'occ') + baseKey;
   material.needsUpdate = true;
 }
+// A creature or a friend between the lens and the hero steps aside, the whole body at once: gone when it stands right before the lens, a veil of dots while it covers the hero from close by.
+// Its shadow, its ring and its warnings stay, so that you know it is there; nothing about the fight changes. Not for the great ones (whoever is a boss, or taller than a door), and never in a film, in a talk or in first person.
+const ASIDE = new Set();
+function stepAside(view, shared, tall) { // shared: other people wear the same material, so this one gets its own
+  const u = view.userData.lens = view.userData.lens || { value: 1 }, own = new Map(); if (tall) view.userData.tall = tall; ASIDE.add(view);
+  view.traverse(o => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.transparent) return; let m = o.material;
+    if (shared) { if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; } // (rimmed: freeView gives it back)
+    if (m.userData.lens || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial) return; if (!shared && m.isMeshBasicMaterial) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key; m = o.material = c; o.userData.rimmed = true; } m.userData.lens = true;
+    const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m);
+    m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLens;\nvoid main() {\n  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLens) discard;'); };
+    m.customProgramCacheKey = () => 'lens' + base; m.needsUpdate = true;
+  });
+}
+function bodiesAside(free) { // free: nobody has to step aside now
+  const c = R.camera.position, h = R.hero ? R.hero.position : c, hx = h.x - c.x, hz = h.z - c.z, far = Math.hypot(hx, hz) || 1;
+  for (const v of ASIDE) {
+    const L = v.userData.lens; if (!v.parent && v !== BD.view && (v.userData.gone = (v.userData.gone || 0) + 1) > 600) { ASIDE.delete(v); continue; } if (free) { L.value = 1; continue; } if (!v.visible || !v.parent) continue;
+    const x = v.position.x - c.x, z = v.position.z - c.z, d = Math.hypot(x, z), tall = clamp(v.userData.tall || v.userData.height || 1.8, 0.8, 2.2), more = L.value < 0.95 ? 0.25 : 0, along = (x * hx + z * hz) / far, side = Math.abs(x * hz - z * hx) / far;
+    const want = along < far - 0.7 && d < tall * 0.85 + more ? 0 : along > 0 && along < far - 1.1 + more && d < tall * 1.25 + more && side < 0.55 + more * 0.6 ? 0.3 : 1;
+    L.value += clamp(want - L.value, -(R.realDt || 0.016) * 7, (R.realDt || 0.016) * 4);
+  }
+}
 function updateOccluder() {
+  bodiesAside(!!(G.cine || G.title || G.dialogue || TALK.k > 0 || !R.hero || !R.hero.visible || firstPerson()));
   LEAF.uLeafNear.value = G.cine || G.title ? 6 : 1.9; // no tree may stand in front of a scene
-  const p = R.hero ? R.hero.position : null;
+  LEAF.uTrunkNear.value = 0; const p = R.hero ? R.hero.position : null;
   const size = R.renderer.getDrawingBufferSize(tmpSize);
   OCCLUDE.uHoleRes.value.copy(size);
   if (!p || G.title || firstPerson() || !R.hero.visible || G.planet && G.planet.id === 'verdant' && G.player.lift > 1.5) { OCCLUDE.uHole.value.z = 0; return; }
@@ -160,10 +201,11 @@ function updateOccluder() {
   const depth = -tmpV.z;
   tmpV.applyMatrix4(R.camera.projectionMatrix);
   OCCLUDE.uHole.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5, Math.max(0, depth - 1.1), G.cine ? 0 : 1);
+  if (!G.cine) LEAF.uTrunkNear.value = Math.max(0, depth); // a trunk nearer to the lens than the hero is not there: js/worldtrees.js
 }
 const tmpSize = new THREE.Vector2();
 
-const LEAF = { uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+const LEAF = { uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uTrunkNear: { value: 0 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
 function leafLight(sh) {
   Object.assign(sh.uniforms, LEAF);
   // No two plants are the same green: some older and yellower, some darker, and the crown is lighter on its sunny side.
@@ -350,6 +392,7 @@ function buildSky() {
 
 // Called when a planet is loaded: everything in the sky that does not change with the time of day.
 function applyLook(planet) {
+  fogKind(); // mood
   if (planet && planet.id === 'nocturne' && typeof morningLook === 'function') morningLook(morningCame() || MN.dawn, true); const L = lookOf(planet), u = R.skyUniforms; moodSky(L); MOOD.fresh = true; // js/mood.js
   const setBody = (slot, b) => {
     const v = u[slot].value;
@@ -376,6 +419,13 @@ function applyLook(planet) {
 const lookA = new THREE.Color(), lookB = new THREE.Color(), lookC = new THREE.Color();
 
 // Sky, fog and light for this moment. px, pz: where the hero stands (metres).
+// mood: the weather breathes, so sun, sky light and haze moved by a millionth in every picture, and three.js told each of thirty programs about it, three hundred numbers a picture.
+// They go in steps that nobody can see; in between nothing is sent.
+const oneStep = v => { const q = Math.round(Math.sqrt(Math.max(0, v)) * 2048) / 2048; return q * q; }, inSteps = c => { c.r = oneStep(c.r); c.g = oneStep(c.g); c.b = oneStep(c.b); return c; }; // finer in the dark: the eye is, too
+function lightSteps() {
+  const S = R.sun, H = R.hemi, f = R.scene.fog; inSteps(S.color); inSteps(H.color); inSteps(H.groundColor); if (f) inSteps(f.color); inSteps(LEAF.uLeafSky.value); inSteps(LEAF.uLeafSun.value);
+  S.intensity = oneStep(S.intensity / 4) * 4; H.intensity = oneStep(H.intensity / 4) * 4; for (let i = 0; i < 4; i++) FIG_EDGE[i] = oneStep(FIG_EDGE[i]); SUN_BARS[2] = Math.round(SUN_BARS[2] * 256) / 256; if (SUN_BARS[2] > 0) SUN_BARS[3] = Math.round(SUN_BARS[3] * 8) / 8;
+}
 function updateLook(dt, px, pz, theme) {
   LAVA_TIME.value += dt || 0; moodStep(dt || 0); const storm = MOOD.storm; // js/mood.js
   const L = lookOf(G.planet), night = nightAmount(), k = 1 - Math.pow(0.2, dt || 0.016);
@@ -386,7 +436,7 @@ function updateLook(dt, px, pz, theme) {
   if (L.real) lookA.lerp(lookC.set(L.cloud[1]).multiplyScalar(0.42), 0.55 * storm);
   if (L.real) R.skyColor.lerp(lookA, R.lookFresh ? 1 : k); lookA.set(L.day.top).lerp(lookC.set(L.night.top), night); if (L.real) lookA.lerp(lookC.set(L.cloud[0]), 0.5 * storm);
   R.skyTop.lerp(lookA, R.lookFresh ? 1 : k);
-  R.lookFresh = false;
+  const fresh = !!R.lookFresh; R.lookFresh = false;
 
   const u = R.skyUniforms;
   u.top.value.copy(R.skyTop); u.horizon.value.copy(R.skyColor); u.night.value = L.moonlit ? 0 : night; u.time.value = GFX.clock;
@@ -400,12 +450,12 @@ function updateLook(dt, px, pz, theme) {
   { const c = L.skySun ? u.sunColor.value : lookB; FOGU.sunCol.set([c.r * 0.55, c.g * 0.55, c.b * 0.55]); }
   // Clear air around the hero, and much clearer while something big and important is trying to kill you.
   R.clearAir = (R.clearAir || 0) + ((G.enemies.some(e => e.storyBoss && !e.dead) ? 1 : 0) - (R.clearAir || 0)) * Math.min(1, (dt || 0.016) * 0.8);
-  FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
+  FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir) * (L.real && gfxLevel().mist === 0 ? 1.3 : 1); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
   R.scene.fog.near = 7 + 22 * R.clearAir;
   R.scene.background.copy(R.skyColor);
   if (G.clearNight) { R.scene.fog.near = 60; R.scene.fog.far = 420; }
-  R.scene.fog.color.copy(R.skyColor);
-  R.sky.position.copy(R.camera.position);
+  R.scene.fog.color.copy(R.skyColor); if (L.smog) R.scene.fog.color.lerp(lookC.set(L.smog), 0.7); // ash in the air is grey, only the horizon burns
+  R.sky.position.copy(R.camera.position); if (L.burn && u.burn) { const x = L.burn[0] - R.camera.position.x, z = L.burn[1] - R.camera.position.z, l = Math.hypot(x, z) || 1; u.burn.value.x = x / l; u.burn.value.y = z / l; } // the burning land lies behind the titan from everywhere
 
   // Key light. After sunset it becomes moonlight from the same side, higher up.
   const P = L.day.power * (1 - night) + L.night.power * night;
@@ -414,13 +464,15 @@ function updateLook(dt, px, pz, theme) {
   if (u.storm) { u.storm.value = storm; u.glowCol.value.set(L.day.horizon).lerp(lookC.set(L.dusk), dusk * 0.6).lerp(lookC.set(L.night.horizon), night); }
   R.sun.intensity = P * 1.14 * (1 - 0.25 * dusk) * (1 - 0.55 * storm) + (R.lightning || 0); // a stronger sun and less fill than before: things get a lit side and a shaded side
   { const q = L.shade || [0, 0], k = G.flight || G.title ? 0 : 1; FOGU.cloud[0] += (dt || 0) * 1.7; FOGU.cloud[1] += (dt || 0) * 0.9; FOGU.cloud[2] = q[0] * k * (1 - 0.6 * night); FOGU.cloud[3] = q[1] * k * (1 - 0.8 * night) * (LAND.dark > 0.5 ? 0 : 1); }
+  { const x = FOGU.sunDir[0], z = FOGU.sunDir[2], l = Math.hypot(x, z) || 1; SUN_BARS[0] = x / l; SUN_BARS[1] = z / l; SUN_BARS[2] = L.bars && !G.flight && LAND.dark < 0.5 ? L.bars * (1 - night) * (1 - 0.4 * storm) : 0; SUN_BARS[3] = SUN_BARS[2] > 0 ? (x * px + z * pz) / l + 34 : G.flight ? 0 : L.glare || 0; }
   tmpV.set(L.sunDir[0], Math.max(L.low || 0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
   const lift = hillAt(px, pz);
   R.sun.target.position.set(px, lift, pz);
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
+  { const c = R.sun.shadow.camera, n = L.real && L.sunDir[1] < 0.35 ? 16 : 1; if (c.near !== n) { c.near = n; c.far = n > 1 ? 96 : 120; R.sun.shadow.bias = n > 1 ? -0.0007 : -0.0005; c.updateProjectionMatrix(); GFX.shadowDue = true; } } // under a low sun the box of the shadows lies flat and swallowed half a town
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) * (L.real ? MOOD.fill || 1 : 1) + L.night.fill * night;
-  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) * BRIGHT[BRIGHT_AT].fill + 0.7 * MOOD.flash;
+  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) + 0.7 * MOOD.flash;
   // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
   LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), L.real ? 0.12 : 0.4).multiplyScalar((L.real ? 0.55 : 0.85) * F); // bible 1.3: leaves are not lamps
   LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar((L.real ? 0.22 : 0.34) * P * (1 - 0.5 * storm));
@@ -428,17 +480,30 @@ function updateLook(dt, px, pz, theme) {
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
   { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, L.real ? 0.6 : 0.38).lerp(lookC.set('#ffffff'), L.real ? 0.22 : 0.35); if (L.ambient) R.hemi.color.set(L.ambient); if (L.fillSky) R.hemi.color.set(L.fillSky).lerp(lookC.set(L.nightSky), night); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(L.real ? 1.0 : 1.5); if (L.below) R.hemi.groundColor.set(L.below).multiplyScalar(1.35); if (L.fillLand) R.hemi.groundColor.set(L.fillLand).multiplyScalar(1 - 0.4 * night); // the shade is cold: only the sun and the fires are warm
-  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.5, mix(c.g, l, 0.5) * 0.5, mix(c.b, l, 0.5) * 0.5, 0.05]); } else FIG_EDGE.fill(0);
+  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.72, mix(c.g, l, 0.5) * 0.72, mix(c.b, l, 0.5) * 0.72, 0.06]); } else FIG_EDGE.fill(0);
   // light thrown back by the ground: no black undersides
+  lightSteps();
   if (R.rim) {
     const y = R.cam.yaw;
     R.rim.intensity = L.real ? 0.42 : 0.78 * F; // faces stay readable in the dark, the land does not get flat
-    R.rim.color.copy(R.skyTop).lerp(lookC.set('#ffffff'), 0.6);
+    inSteps(R.rim.color.copy(R.skyTop).lerp(lookC.set('#ffffff'), 0.6)); R.rim.intensity = oneStep(R.rim.intensity);
     R.rim.position.set(px - Math.cos(y) * 12 + 6, 9, pz - Math.sin(y) * 12);
     R.rim.target.position.set(px, 1, pz);
   }
   R.lantern.intensity = 1.5 * night;
-  R.lantern.position.set(px, 2.6, pz);
+  R.lantern.position.set(px, 2.6, pz); holdLook(fresh);
+}
+
+// The storm drifts by a hair in every picture, and with it every lamp and the fog: then every material gets all its lights again, every time (0.4 ms of the processor
+// in the colony of Haven). A change too small to be seen (less than 0.6 %) waits here until it is worth passing on. Lightning and a change of world pass at once.
+const HELD_LOOK = { sun: null, colors: [], lamps: [], nums: [], c: [], l: [], n: [] };
+function holdLook(fresh) {
+  const H = HELD_LOOK, far = (a, b) => Math.abs(a - b) > 0.006 * (Math.abs(b) + 0.004);
+  if (H.sun !== R.sun || H.fog !== R.scene.fog || H.planet !== G.planet) { H.sun = R.sun; H.fog = R.scene.fog; H.planet = G.planet; H.colors = [R.scene.fog.color, R.sun.color, R.hemi.color, R.hemi.groundColor, LEAF.uLeafSky.value, LEAF.uLeafSun.value]; H.lamps = [R.sun, R.hemi]; if (R.rim) { H.colors.push(R.rim.color); H.lamps.push(R.rim); } H.nums = [[SUN_BARS, 2], [FOGU.cloud, 2], [FOGU.cloud, 3], [FIG_EDGE, 0], [FIG_EDGE, 1], [FIG_EDGE, 2], [FIG_EDGE, 3]]; H.c = H.colors.map(q => q.clone()); fresh = true; }
+  let go = fresh; for (let i = 0; i < H.colors.length && !go; i++) { const a = H.colors[i], b = H.c[i]; go = far(a.r, b.r) || far(a.g, b.g) || far(a.b, b.b); }
+  for (let i = 0; i < H.lamps.length && !go; i++) go = far(H.lamps[i].intensity, H.l[i]); for (let i = 0; i < H.nums.length && !go; i++) go = far(H.nums[i][0][H.nums[i][1]], H.n[i]);
+  if (go) { H.colors.forEach((q, i) => H.c[i].copy(q)); H.lamps.forEach((q, i) => { H.l[i] = q.intensity; }); H.nums.forEach((q, i) => { H.n[i] = q[0][q[1]]; }); }
+  else { for (let i = 0; i < H.colors.length; i++) H.colors[i].copy(H.c[i]); for (let i = 0; i < H.lamps.length; i++) H.lamps[i].intensity = H.l[i]; for (let i = 0; i < H.nums.length; i++) H.nums[i][0][H.nums[i][1]] = H.n[i]; }
 }
 
 // ---------- Landmarks ----------
@@ -516,7 +581,7 @@ const LANDMARKS = {
     box(30, 34, 24, 124, 0, 0, 0, 0, -0.03); for (const [y, z] of [[12, 0], [-3, -7], [-3, 7], [-15, 0]]) cyl(5.6, 8.4, 17, 146, y, z, 0, 0, Math.PI / 2); box(26, 40, 2.4, 118, 30, 0, 0, 0, -0.42); box(20, 26, 2.2, 122, -26, 0, 0, 0, 0.4);
     // The ice that has grown round the bow, and what fell off on the way down.
     for (let i = 0; i < 16; i++) { const a = rnd() * TAU, h = 26 + rnd() * 46; G0.push(placed(new THREE.CylinderGeometry(1.2 + rnd() * 3, 9 + rnd() * 8, h, 6), -120 + Math.cos(a) * 58, -46 + h * 0.2, Math.sin(a) * 34, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.7 - 0.25)); }
-    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#27303b', 78, 150, null, '#8b9db2'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
+    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#5b6672', 84, 160, null, '#a3b4c8', 'metal'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
   },
   citadel(add, rnd) {
     const st = [], win = [];
@@ -549,8 +614,8 @@ const LANDMARKS = {
     lava.push(placed(new THREE.CylinderGeometry(15, 15, 1, 24), 0, 29.5, 0));
     add(mergeAll([g]), mat('#2c1d1a', { tex: 'stone', rough: 1 }), -34, 33, -160, 0, 0);
     add(mergeAll(lava), neon('#ff5a1a'), -34, 33, -160, 0, 0);
-    const s = glow('#ff5a1a', 110, -34, 74, -158, null, 0.55); s.material.fog = false;
-    R.world.add(s);
+    for (const g of [glow('#ff5a1a', 110, 36, 74, -158, null, 0.55)]) { g.material.fog = false; R.world.add(g); } // over the crater (it hung seventy metres beside it)
+    fallenTitan(add, rnd);
   },
 };
 

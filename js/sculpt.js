@@ -99,7 +99,7 @@ function fieldAt(list, x, y, z) {
 
 // Turn the shapes into a mesh (naive surface nets on a sparse grid). It pauses regularly (yield), so the work can be spread
 // over many frames. It only uses the functions above and plain numbers: the same code runs in a worker, beside the game.
-function* sculptArrays(P, nb, c, soft, reach) {
+function* sculptArrays(P, nb, c, soft, reach, fine = c) { // fine: the cell of the full version; the light version must look for worn edges just as deep, or every thin plate counts as one edge and turns white (mood)
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const q of P) {
     if (q.cut) continue;
@@ -162,7 +162,7 @@ function* sculptArrays(P, nb, c, soft, reach) {
     // Baked shading in the folds, and worn edges where the surface bends sharply outwards.
     let occ = 0;
     for (const [s0, w] of [[0.03, 1.1], [0.07, 0.75], [0.14, 0.5]]) { const s = s0 * reach; occ += Math.max(0, s - fieldAt(L, x + gx * s, y + gy * s, z + gz * s)) / s * w; }
-    const ao = clamp(1 - occ * 0.42, 0.22, 1), e0 = c * 1.6, edge = clamp((fieldAt(L, x - gx * e0, y - gy * e0, z - gz * e0) + e0) / e0 * 1.5 - 0.08, 0, 1);
+    const ao = clamp(1 - occ * 0.42, 0.22, 1), e0 = fine * 1.6, edge = clamp((fieldAt(L, x - gx * e0, y - gy * e0, z - gz * e0) + e0) / e0 * 1.5 - 0.08, 0, 1);
     // Paint: the nearest shape, with a narrow blend; bones: every near joint, with a wide one.
     let best = 1e9; db.fill(1e9);
     const look = [0, 0, 0, 0, 0, 0, 0]; let wsum = 0;
@@ -198,7 +198,7 @@ function sculptWorkers() {
   SC_WORKERS.list = [];
   try {
     const code = `const clamp = ${clamp}; const SC_STEP = ${SC_STEP}; ${primDist} ${primRaw} ${fieldAt} ${sculptArrays}
-      onmessage = e => { const q = e.data, w = sculptArrays(q.P, q.nb, q.c, q.soft, q.reach); let r; do r = w.next(); while (!r.done); const A = r.value; postMessage({ name: q.name, A }, Object.values(A).map(a => a.buffer)); };`;
+      onmessage = e => { const q = e.data, w = sculptArrays(q.P, q.nb, q.c, q.soft, q.reach, q.fine); let r; do r = w.next(); while (!r.done); const A = r.value; postMessage({ name: q.name, A }, Object.values(A).map(a => a.buffer)); };`;
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     for (let i = 0; i < ((navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1); i++) {
       const w = new Worker(url);
@@ -228,12 +228,14 @@ function askSculpt(name) {
   if ((low ? SC_LIGHT[base] : SCULPTS[base]) || SC_WORKERS.asked.has(name)) return true;
   const { S } = planOf(base);
   SC_WORKERS.asked.add(name);
-  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0 })), nb: S.bones.length, c: S.cell * (low ? SC_LOW : 1), soft: S.soft, reach: S.reach });
+  // LIGHT: on the coarse grid a shaft thinner than a block vanishes (the crossed spears of the armoury): standing things get it just thick enough to stay.
+  const c = S.cell * (low ? SC_LOW : 1), thin = q => { const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
   return true;
 }
 // Far away the light version is drawn. size: metres of the thing itself.
 const LODS = Object.assign([], { tick: 0 });
-function lodFor(m, name, size) { LODS.push({ m, name, at: 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; }
+function lodFor(m, name, size) { LODS.push({ m, name, at: name === 'armory' ? 24 : 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; } // LIGHT: the armoury keeps its fine body longer, its coarse one has bronze where the dark screen and shield are
 function updateLods() {
   const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
   if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
