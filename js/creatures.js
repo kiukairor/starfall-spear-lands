@@ -200,7 +200,7 @@ function beast(S, o) {
   return { type: 'quad', height: 1.1, droop: o.round ? 0.62 : 0.5 };
 }
 BODIES.frost_wolf = { cell: 0.0135, soft: 0.07, hide: 'fur', sculpt: S => beast(S, { coat: '#c3d0dc', back: '#7d8fa3', belly: '#eef3f7', eye: '#5fd8ff', mane: true, bushy: true }) };
-BODIES.panther = { cell: 0.0135, soft: 0.07, hide: 'hide', sculpt: S => beast(S, { coat: '#1d1e25', back: '#121218', belly: '#2b2c36', eye: '#9dff4a', round: true, lean: 0.92, h: 0.6 }) };
+BODIES.panther = { cell: 0.0135, soft: 0.07, hide: 'hide', sculpt: S => beast(S, { coat: '#1d1e25', back: '#121218', belly: '#2b2c36', eye: '#e8c46a', round: true, lean: 0.92, h: 0.6 }) };
 // The cyber wolf keeps its bones and lost half its skin: plates over a dark frame, light in the joints.
 BODIES.cyber_wolf = { cell: 0.0135, soft: 0.05, hide: 'metal', sculpt(S) {
   const r = beast(S, { coat: '#454b55', back: '#23262c', belly: '#2b2f36', eye: '#48c0ff', lean: 1.02 }), h = 0.62, P = (c, q = 0.35, m = 0.3) => S.paint(c, { rough: q, metal: m });

@@ -5,7 +5,7 @@ const MOSSB = { ask: null, g: null };
 function loadMoss() {
   if (MOSSB.ask || !window.SF_ASSETS || !SF_ASSETS.mossback || !THREE.GLTFLoader) return; MOSSB.ask = parseGlb('mossback').then(g => {
     SF_ASSETS.mossback = null; const root = new THREE.Group(), s = g.scene, M = Object.assign(MOSSB, { g: root, mix: new THREE.AnimationMixer(s), clips: g.animations, bones: {}, act: null, clip: '' }); root.add(s);
-    s.traverse(o => { if (o.isBone) M.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; M[/low/.test(o.name) ? 'low' : 'high'] = o; } }); if (M.low && M.high) M.low.material = M.high.material;
+    s.traverse(o => { if (o.isBone) M.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; M[/low/.test(o.name) ? 'low' : 'high'] = o; } }); if (M.low && M.high) M.low.material = M.high.material; if (M.high) { M.high.material.color.set('#6f7566'); M.high.material.roughness = 0.95; }
   }).catch(e => console.warn('The moss-back keeps its simple shape', e));
 }
 function mossPlay(name, once, speed = 1, fade = 0.3) {
