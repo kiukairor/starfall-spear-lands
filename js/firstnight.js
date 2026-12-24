@@ -38,7 +38,7 @@ function stepNight(dt) {
   const p = G.player, near = brakeFree() && p.deck === 1 && !p.over && !G.kart && Math.hypot(p.x / PX - LEVER.x, p.y / PX - LEVER.z) < 3.4;
   if (near && !G.nearPlace) G.nearPlace = { kind: 'odd', hold: true, text: convoyStands() ? 'let the brake go' : 'pull the big brake', use() { } };
   const on = near && held('e') && !G.dialogue; if (on) { if (!LR.pull) { sfx('grab'); LR.groan = 0; } LR.pull += dt / 2; p.angle = lerpAngle(p.angle, Math.atan2(LEVER.z - p.y / PX, LEVER.x - p.x / PX), Math.min(1, dt * 8)); shakeCamera(1.5 + 3 * LR.pull); if ((LR.groan -= dt) < 0) { LR.groan = 0.42; kVoice('sawtooth', 70 + 50 * LR.pull, 60 + 60 * LR.pull, 0.4, 0.08, 0, 0.2, 0.05); } if (LR.pull >= 1) { LR.pull = 0; LR.thrown = 1; brakePulled(); } }
-  else if (LR.pull > 0) { LR.pull = 0; sfx('parry', 0.8); word3('CLANG!', LEVER.x * PX, LEVER.z * PX); }
+  else if (LR.pull > 0) { LR.pull = 0; sfx('parry', 0.8); hardKnock(LEVER.x * PX, LEVER.z * PX, 0.6, true); }
 }
 function brakePulled() { if (stepIs('k_still')) { nightFilm(() => completeStep()); return; } if (convoyStands()) sailsUp(); else sailsDown(); }
 function scream(secs, k = 1) { if (!AUDIO.ctx || AUDIO.muted) return; kHiss(secs, 0.5 * k, 'bandpass', 2300, 420, 0, 0, 5); kHiss(secs, 0.4 * k, 'bandpass', 1300, 240, 0.05, 0.3, 6); kHiss(secs * 1.1, 0.5 * k, 'lowpass', 700, 90, 0, 0, 0.8); kVoice('sawtooth', 310, 74, secs, 0.05 * k, 0, -0.3, 0.1); }

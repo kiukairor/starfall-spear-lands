@@ -9,7 +9,7 @@
 const GF = { list: [], world: null, t: 0 };
 const GF_INFO = { // len: how long it is in the queue; r: how wide; pitch: of its voice
   spore: { len: 1.0, r: 0.35, size: 1.0, pitch: 0.5 }, cub: { len: 1.7, r: 0.35, size: 1.05, pitch: 0.6 }, lizard: { len: 1.2, r: 0.4, size: 1.15, pitch: 0.6 },
-  drone: { len: 1.4, r: 0.4, size: 1.25, pitch: 0.7, fly: 1.35 }, moss: { len: 9.4, r: 1.6, size: 1.55, pitch: 0.2 }, queen: { len: 8, r: 2, size: 2.0, pitch: 0.16 },
+  drone: { len: 1.4, r: 0.4, size: 1.25, pitch: 0.7, fly: 1.35 }, moss: { len: 11, r: 1.9, size: 1.95, pitch: 0.2 }, queen: { len: 8, r: 2, size: 2.0, pitch: 0.16 },
 };
 function gfAdd(kind, x, z, o) { const I = GF_INFO[kind], q = Object.assign({ kind, x, z, y: 0, a: 0, act: 'stand', v: 0, low: 0, sit: 0, hop: 0, nod: 0, jolt: 0, grey: 0, size: I.size, len: I.len, seed: Math.random() * 10, on: true, look: null }, o); GF.list.push(q); return q; }
 function gfDrop(q) { if (!q) return; if (q.body) { q.body.g.removeFromParent(); freeView(q.body.g); if (q.body.free) q.body.free(); q.body = null; } GF.list = GF.list.filter(o => o !== q); }
@@ -114,7 +114,7 @@ function gfDrumShape(r, h, color) { // a skin over a hollow log, with cords
 }
 
 // The moss-back. Its shape as ground: the back is a meadow, the tail a ramp that lies on the floor. Metres, z forwards.
-const MOSS = { wide: 0.8, front: 0.9, back: -2.05, tail: -5.1, tailWide: 0.42 };
+const MOSS = { wide: 0.6, front: 0.62, back: -2.05, tail: -5.1, tailWide: 0.42 };
 const MOSS_PATH = [[-5.1, 0], [-4.91, 0.16], [-4.52, 0.42], [-4.13, 0.68], [-3.76, 0.97], [-3.39, 1.26], [-3.02, 1.57], [-2.67, 1.89], [-2.32, 2.22], [-1.99, 2.59], [-1.69, 2.62], [-1.2, 2.74], [-0.71, 2.81], [-0.2, 2.88], [0.32, 2.94], [0.83, 2.93], [0.9, 2.93]];
 function mossGround(lx, lz) { // how high it is there with the tail down (the measured model), or -1 beside it
   if (lz < MOSS.tail || lz > MOSS.front || Math.abs(lx) > (lz >= MOSS.back ? MOSS.wide : MOSS.tailWide) + 0.05) return -1; const P = MOSS_PATH; for (let i = 1; i < P.length; i++) if (lz <= P[i][0]) return mix(P[i - 1][1], P[i][1], (lz - P[i - 1][0]) / (P[i][0] - P[i - 1][0])) - (lz >= MOSS.back ? 0.1 * (lx / MOSS.wide) ** 2 : 0); return P[P.length - 1][1];
