@@ -81,7 +81,7 @@ Object.assign(OWN_STEPS, {
 function stepDoor(dt) {
   const b = nightBook(), p = G.player, next = chapterNext('nocturne'), free = !G.cine && !G.dialogue && !G.modal; if (DK.down > 0) DK.down += dt; if (DK.e && !G.enemies.includes(DK.e) && !DK.e.dead) DK.e = null; if (next !== 'n_door') return;
   if (!b.keeper) {
-    if (!DK.e && free && nearHero(CITADEL.court[0], CITADEL.court[1], 5.7)) { hands(); const e = DK.e = foe('doorkeeper', 14.0, 24.5); e.yields = () => keeperFalls(e); if (e.again) startMusic(); else keeperEntrance(e); }
+    if (!DK.e && free && nearHero(CITADEL.court[0], CITADEL.court[1], 5.7) && !bodyWait('keeper', KEEP5, dt)) { hands(); const e = DK.e = foe('doorkeeper', 14.0, 24.5); e.yields = () => keeperFalls(e); if (e.again) startMusic(); else keeperEntrance(e); }
     const e = DK.e; if (!e || e.dead) return; const [cx, cz, r] = CITADEL.court, d = Math.hypot(e.x / PX - cx, e.y / PX - cz); if (d > r - 0.7) { e.x = (cx + (e.x / PX - cx) / d * (r - 0.7)) * PX; e.y = (cz + (e.y / PX - cz) / d * (r - 0.7)) * PX; }
     if (G.cine && !(CS.filmLamp && !CS.filmLamp.door)) { CS.filmLamp = [e.x / PX + 1.9, e.y / PX + 1.1, 5.4, hillAt(e.x / PX, e.y / PX) + 1.0]; CS.filmLamp.door = true; } else if (!G.cine && CS.filmLamp && CS.filmLamp.door) CS.filmLamp = null; // the lantern from below, so that you see what gets up
     if (DK.helmet > 0) { DK.helmet = Math.max(0, DK.helmet - dt); e.stunT = Math.max(e.stunT, DK.helmet > 0.3 ? 0.2 : 0); e.windT = e.strikeT = 0; if (DK.helmet <= 0) sfx('hit', 0.5); }
@@ -96,7 +96,7 @@ function keeperFalls(e) { // it goes down on its knee again, and is only armour
 function stepShade(dt) {
   const b = nightBook(), next = chapterNext('nocturne'), free = !G.cine && !G.dialogue && !G.modal; if (SH.e && !G.enemies.includes(SH.e) && !SH.e.dead) SH.e = null; if (SH.sit > 0) SH.sit += dt;
   if (next !== 'n_shade') return; const [ax, az, ar] = CITADEL.arena;
-  if (!SH.e && free && inRoom(-3.4)) {
+  if (!SH.e && free && inRoom(-3.4) && !bodyWait('shade', SHADE5, dt)) {
     hands(); const e = SH.e = foe('shade', SITS.x + 0.8 * Math.cos(SITS.a), SITS.z + 0.8 * Math.sin(SITS.a), { lamp: true }); e.yields = () => shadeKneels(e); e.maxHp = Math.round(e.maxHp * 1.4); e.hp = Math.min(e.maxHp, Math.round(e.hp * 1.4)); e.face = Math.atan2(G.player.y - e.y, G.player.x - e.x); for (const l of SH.lamps) l.on = 0;
     const go = () => { SH.wait = false; nightScene('shade'); if (e.again) { e.spawnT = 0.9; e.bossT = 2.2; startMusic(); setTimeout(() => SH.e === e && !e.dead && shadeBlows(e), 1600); } else bossEntrance(e); }; if (nightTold('shade')) shadeSpeaks(go); else go();
   }
@@ -158,10 +158,11 @@ function caughtMoving() { // every head at once, one dry click, and the light is
   BR.caught++; ballTo('caught'); const p = G.player, [x, z] = heroAt(), far = BR.half && nightLevel() < 2, over = BR.caught % 6 === 0 && nightLevel() < 2; BR.from = [x, z]; BR.to = over ? [BALLROOM.x0 + 1.6, BALLROOM.cz] : far ? [BALLROOM.cx + 0.5, BALLROOM.cz] : [BALLROOM.x1 - 1.2, BALLROOM.cz]; BR.over = over; LN.self = 0; p.lift = 0; p.vx = p.vy = 0;
   if (AUDIO.ctx && NATURE.out) { if (!eerie('heads')) hiss(0.035, 0.5, 'bandpass', 2700, 1300, 0, 0, 4); voice('triangle', 180, 90, 0.06, 0.3, 0, 0, 0.001); voice('sine', 41, 38, 3.4, 0.24, 0.3, 0, 0.5); }
 }
+function lightAgain() { BR.dark = false; nightfall(0, 0.9); } // whatever ended the dark: the picture comes back
 function stepDark() { // three seconds in which nobody can say what happened
   const p = G.player, t = BR.t; p.vx = p.vy = 0; p.dashT = 0; BR.v = 0; if (t > 0.55 && !BR.dark) { BR.dark = true; nightfall(1); blowOut('heads', true); } if (!BR.dark) { p.x = BR.from[0] * PX; p.y = BR.from[1] * PX; return; }
   if (t > 1.4 && !BR.moved) { BR.moved = true; p.x = BR.to[0] * PX; p.y = BR.to[1] * PX; p.wx = p.x; p.wy = p.y; p.angle = R.cam.yaw = LOOK.yaw = Math.PI; R.cam.ready = false; BR.half = BR.to[0] < BALLROOM.cx + 2; BR.look.forEach(q => { q.turn = q.on = 0; }); }
-  if (t > 0.55 + DARK_T) { BR.dark = false; nightfall(0, 0.9); ballTo('play'); BR.len += 1; relight('learn'); LN.forced = false; nightOnce('N49', N.N49); }
+  if (t > 0.55 + DARK_T) { lightAgain(); ballTo('play'); BR.len += 1; relight('learn'); LN.forced = false; nightOnce('N49', N.N49); }
 }
 HUSHES.push((x, z) => hushBox(x, z));
 function hushBox(x, z) { if (!onNocturne() || Math.hypot(x - BOX.x, z - BOX.z) > 8 || BR.st === 'hush' || BR.st === 'caught') return false; ballTo('hush'); return true; }
@@ -203,6 +204,7 @@ function onScreen(x, y, z, m = 1.1) { const c = R.camera; scrV.set(x, y + hillAt
 const BODY_BALL = { ask: null, gltf: null };
 function askDancers() { if (BODY_BALL.ask || !window.SF_ASSETS || !SF_ASSETS.dancers || !window.DancerCrowd) return; BODY_BALL.ask = parseGlb('dancers').then(g => { SF_ASSETS.dancers = null; BODY_BALL.gltf = g; }).catch(e => { BODY_BALL.failed = true; console.warn('The dancers stay simple:', e); }); }
 const bodySoon = (key, B) => !B.gltf && !B.failed && !!(window.SF_ASSETS && SF_ASSETS[key]); // still being unpacked: better nobody for a moment than somebody else
+const bodyWait = (key, B, dt) => bodySoon(key, B) && (B.held = (B.held || 0) + dt) < 12; // a saved game that opens in front of him: he gets up when he is all there, and after twelve seconds in any case
 function crowdOfDancers(dt, on) { // true: they have taken over
   const V = BR.V; askDancers(); if (!BODY_BALL.gltf) return false; if (!V.crowd) { if (!on) return false; const c = V.crowd = new DancerCrowd(BODY_BALL.gltf, 7, 7); track({ dispose: () => c.dispose() }); R.world.add(c.root); for (const d of c.list) { d.scale = 1.06; d.speed = 0; } c.men.forEach(d => d.play('waltz_lead', 0)); c.ladies.forEach(d => d.play('waltz_follow', 0)); }
   const C = V.crowd; C.root.visible = on; if (!on) return true; const near = nightFight() || chapterNext('nocturne') === 'n_door' ? 2.2 : 1.1, [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', cam = R.camera.position;
@@ -231,7 +233,7 @@ const angleNear = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ?
 
 const CIT = [BALLROOM.cx, 0, BALLROOM.cz]; // the middle of the hall: the ground there is flat, so nothing built from here is moved by the shader
 function buildCitadel(g) {
-  const V = BR.V = {}; BR.scene = null; DK.e = SH.e = null; DK.helmet = DK.down = 0; DK.V = DK.S = DK.at = DK.A = null; SH.eye = SH.up = 0; SH.wait = false; SH.blows = SH.blowT = 0; SH.V = SH.A = null; SH.E = []; SH.act = ''; SH.sit = chapterHas('n_shade') ? 9 : 0; Object.assign(BR, { st: 'play', t: 0, run: rand(0, 20), caught: 0, half: false, near: false, hold: 0, taker: 0, film: false, eye: null }); const q = V.g = new THREE.Group(); q.position.set(...CIT); g.add(q); const put = (list, m, sh = true) => { if (!list.length) return null; const o = new THREE.Mesh(mergeAll(list), m); o.castShadow = sh; o.receiveShadow = true; q.add(o); return o; }, box_ = (w, h, d, x, y, z, ry = 0, rz = 0) => placed(new THREE.BoxGeometry(w, h, d), x - CIT[0], y, z - CIT[2], 0, ry, rz), r = seededRandom(19);
+  BR.dark = false; const V = BR.V = {}; BR.scene = null; DK.e = SH.e = null; DK.helmet = DK.down = 0; DK.V = DK.S = DK.at = DK.A = null; SH.eye = SH.up = 0; SH.wait = false; SH.blows = SH.blowT = 0; SH.V = SH.A = null; SH.E = []; SH.act = ''; SH.sit = chapterHas('n_shade') ? 9 : 0; Object.assign(BR, { st: 'play', t: 0, run: rand(0, 20), caught: 0, half: false, near: false, hold: 0, taker: 0, film: false, eye: null }); const q = V.g = new THREE.Group(); q.position.set(...CIT); g.add(q); const put = (list, m, sh = true) => { if (!list.length) return null; const o = new THREE.Mesh(mergeAll(list), m); o.castShadow = sh; o.receiveShadow = true; q.add(o); return o; }, box_ = (w, h, d, x, y, z, ry = 0, rz = 0) => placed(new THREE.BoxGeometry(w, h, d), x - CIT[0], y, z - CIT[2], 0, ry, rz), r = seededRandom(19);
   const walls = [], dark = [], brass = []; // --- the hall
   const pier = (x, z, h, w = 1.1) => { walls.push(box_(w, h, w, x, h / 2, z), box_(w + 0.3, 0.35, w + 0.3, x, 0.17, z)); for (let k = 0; k < 2; k++) if (r() < 0.8) walls.push(box_(0.55 + r() * 0.4, 0.4 + r() * 0.5, 0.6, x + (r() - 0.5) * 0.4, h + 0.2, z + (r() - 0.5) * 0.4, r())); };
   for (const [z, s] of [[BALLROOM.z0 - 0.75, -1], [BALLROOM.z1 + 0.75, 1]]) for (let i = 0; i <= 6; i++) { const x = BALLROOM.x0 + i * 4, h = 5.2 + 1.6 * Math.sin(i * 2.3 + s); pier(x, z, h); addCollider({ x: x * PX, y: z * PX, r: 0.7 * PX, tall: true }); if (i < 6) { walls.push(box_(3.2, 1.1, 0.7, x + 2, 0.55, z)); if (r() < 0.66) { const n = 7, R1 = 1.55, top = 3.5; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI; walls.push(placed(new THREE.BoxGeometry(0.72, 0.42, 0.6), x + 2 - CIT[0] + Math.cos(a) * R1, top + Math.sin(a) * R1, z - CIT[2], 0, 0, a + Math.PI / 2)); } walls.push(box_(0.13, 2.7, 0.16, x + 2, 2.3, z), box_(3.1, 0.12, 0.16, x + 2, 2.9, z)); } } }
@@ -286,7 +288,7 @@ function buildNightClock(q) { // five to twelve, for nine hundred years, because
 
 // ---------- Every frame ----------
 
-function stepCitadel(dt) { hands(); stepBall(dt); stepPairs(dt); stepDoor(dt); stepShade(dt); if (BR.st === 'caught' && BR.t < dt * 2) { let b = 0, bd = 1e9; const [x, z] = heroAt(); for (const q of BR.pairs) { const d = Math.hypot(q.x - x, q.z - z); if (!q.out && q.i !== 1 && d < bd) { bd = d; b = q.i; } } BR.taker = b; }
+function stepCitadel(dt) { hands(); if (BR.dark && BR.st !== 'caught') lightAgain(); stepBall(dt); stepPairs(dt); stepDoor(dt); stepShade(dt); if (BR.st === 'caught' && BR.t < dt * 2) { let b = 0, bd = 1e9; const [x, z] = heroAt(); for (const q of BR.pairs) { const d = Math.hypot(q.x - x, q.z - z); if (!q.out && q.i !== 1 && d < bd) { bd = d; b = q.i; } } BR.taker = b; }
   // Lio waits outside the two fights, hands over his eyes, fingers open; and in the ballroom he stands as still as you do.
   const f = nightFight(); LIO.spot = f && f === DK.e ? [25.9, 24.5, undefined, 'hide'] : f || SH.sit > 0 && SH.sit < 9 && G.cine ? [7.6, 38.2, undefined, 'hide'] : inBall(-0.3) && BR.st === 'stop' && !morningCame() ? [LIO.x, LIO.z, LIO.a, ''] : null;
   if (LN.up && DK.e && LN.up.keeper && !(DK.helmet > 0)) { DK.helmet = 4.3; nightOnce('N55', N.N55); }
@@ -334,13 +336,13 @@ function keeperEntrance(e) {
   playCine([{ dur: 4.4, fov: 50, title: e.type.name, cap: BOSS_TITLES[e.type.id], tick: (t, dt) => { e.spawnT = Math.max(0, e.spawnT - dt); if (!e.roared && t > 0.3) { e.roared = true; shakeCamera(6); sfx('hit', 0.5); } },
     at: (t, pos, look) => { const k = easeIO(t), [x, z] = at(turn * (1 - 0.12 * k), 7.9 - 1.1 * k); pos.set(x, y + 0.75 + 0.25 * k, z); look.set(ex, y + 1.55 + 0.75 * k, ez); } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
-function askKeeper() { if (KEEP5.ask || !window.SF_ASSETS || !SF_ASSETS.keeper || !window.KeeperActor) return; KEEP5.ask = parseGlb('keeper').then(g => { SF_ASSETS.keeper = null; KEEP5.gltf = g; }).catch(e => console.warn('The Doorkeeper stays simple:', e)); }
+function askKeeper() { if (KEEP5.ask || !window.SF_ASSETS || !SF_ASSETS.keeper || !window.KeeperActor) return; KEEP5.ask = parseGlb('keeper').then(g => { SF_ASSETS.keeper = null; KEEP5.gltf = g; }).catch(e => { KEEP5.failed = true; console.warn('The Doorkeeper stays simple:', e); }); }
 function keeperActor() {
   const A = new KeeperActor(KEEP5.gltf, { clone: THREE.SkeletonUtils.clone }), m = A.material.clone(); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); totalEmissiveRadiance += (vec3(0.16, 0.19, 0.25) + emissive * 3.0) * pow(edge, 3.0); }'); }; m.customProgramCacheKey = () => 'keeper5';
   A.root.traverse(o => { if (o.isSkinnedMesh) o.material = m; }); A.material = m; R.world.add(A.root); A.root.updateMatrixWorld(true); const h = A.loose = A.takeHelmet(); A.helmet(true); h.visible = false; R.world.add(h); track({ dispose: () => { m.dispose(); h.geometry.dispose(); A.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); } }); return A;
 }
 function viewKeeperBody(dt) {
-  if (!nightOpen() && !morningCame()) return; if (BR.near || onStage(['n_ball', 'n_door'])) askKeeper(); if (!KEEP5.gltf || !BR.V) return; const e = DK.e && !DK.e.dead ? DK.e : null, v = e && R.views.get(e), b = nightBook(), sits = !e && DK.S && DK.S.visible; if (!DK.A) { if (!sits && !v) return; DK.A = keeperActor(); }
+  if (!nightOpen() && !morningCame()) return; if (BR.near || onStage(['n_ball', 'n_door'])) askKeeper(); if (!KEEP5.gltf || !BR.V) { if (DK.S) for (const c of DK.S.children) c.visible = !bodySoon('keeper', KEEP5); return; } const e = DK.e && !DK.e.dead ? DK.e : null, v = e && R.views.get(e), b = nightBook(), sits = !e && DK.S && DK.S.visible; if (!DK.A) { if (!sits && !v) return; DK.A = keeperActor(); }
   const A = DK.A, r = A.root, H = A.loose, [hx, hz] = heroAt(), t = G.time; r.visible = !!(sits || v); if (DK.S) for (const c of DK.S.children) c.visible = false; if (DK.V) for (const c of DK.V.helm.children) c.visible = false; if (v) bare(v); if (!r.visible) { H.visible = false; return; }
   let step, bareHead = false;
   if (v) {
@@ -365,7 +367,7 @@ function viewKeeperBody(dt) {
 }
 // The real Shade (assets/shade.js, js/shadebody.js): one body for the whole evening, sitting, fighting, kneeling and sitting again; his echoes are the same man without a colour.
 const SHADE5 = { gltf: null, ask: null, eye: new THREE.Vector3() };
-function askShade() { if (SHADE5.ask || !window.SF_ASSETS || !SF_ASSETS.shade || !window.ShadeActor) return; SHADE5.ask = parseGlb('shade').then(g => { SF_ASSETS.shade = null; SHADE5.gltf = g; }).catch(e => console.warn('Shade stays simple:', e)); }
+function askShade() { if (SHADE5.ask || !window.SF_ASSETS || !SF_ASSETS.shade || !window.ShadeActor) return; SHADE5.ask = parseGlb('shade').then(g => { SF_ASSETS.shade = null; SHADE5.gltf = g; }).catch(e => { SHADE5.failed = true; console.warn('Shade stays simple:', e); }); }
 function shadeActor(grey) {
   const A = new ShadeActor(SHADE5.gltf, { clone: THREE.SkeletonUtils.clone }), old = A.material, m = A.material = old.clone(); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); totalEmissiveRadiance += (vec3(0.20, 0.23, 0.30) + emissive * 3.0) * pow(edge, 3.0); }'); if (grey) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = vec3(0.16 + 0.75 * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));'); }; m.customProgramCacheKey = () => 'shade5' + (grey ? 'g' : ''); if (grey) m.metalness = 0;
   A.root.traverse(o => { if (o.isSkinnedMesh) o.material = m; }); A.base = m.color.clone(); track({ dispose: () => { m.dispose(); A.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); } }); R.world.add(A.root); return A;
@@ -379,7 +381,7 @@ function shadeActs(A, e, dt, v) { // a fighter: what the enemy does decides what
   const [hx, hz] = heroAt(); A.look(SHADE5.eye.set(hx, 1.5, hz), hit ? 0 : 0.85); A.hit = Math.max(0, (e.hurtT > 0 ? 1 : A.hit || 0) - dt * 5); A.material.emissive.setRGB(0.05 * A.hit, 0.025 * A.hit, 0.012 * A.hit); A.update(dt, step);
 }
 function viewShadeBody(dt) {
-  if (!nightOpen() && !morningCame()) return; if (BR.near || inRoom(34) || onStage(['n_door', 'n_shade'])) askShade(); if (!SHADE5.gltf || !BR.V) return; const lod = q => { const c = R.camera.position; q.far = Math.hypot(c.x - q.root.position.x, c.z - q.root.position.z) > 26; };
+  if (!nightOpen() && !morningCame()) return; if (BR.near || inRoom(34) || onStage(['n_door', 'n_shade'])) askShade(); if (!SHADE5.gltf || !BR.V) { if (SH.V) for (const c of SH.V.children) c.visible = !bodySoon('shade', SHADE5); return; } const lod = q => { const c = R.camera.position; q.far = Math.hypot(c.x - q.root.position.x, c.z - q.root.position.z) > 26; };
   const e = SH.e && !SH.e.dead && !SH.wait ? SH.e : null, v = e && R.views.get(e), sits = !e && !!SH.V && SH.V.visible, film = SH.act && G.cine; if (SH.act && !G.cine) SH.act = '';
   if (!SH.A && (sits || v || film)) SH.A = shadeActor(false); const A = SH.A; if (SH.V) SH.V.children.forEach(c => { c.visible = false; }); if (A) {
     A.root.visible = !!(sits || v || film); if (v) bare(v);

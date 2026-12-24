@@ -149,7 +149,7 @@ function buildEarth(planet) {
   if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); earthPlan(); const F = earthFieldPicture(); T.plan = now() - t0 | 0; EC.u = { uMood: { value: null }, uFa: { value: F.a }, uFb: { value: F.b } }; earthLookInit(); const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
   const wall = earthWallMat(), ground = EC.ground = earthGroundMat(), pens = earthChunks().map(() => earthPen()); for (const h of EC.houses) earthHouseMesh(pens[clamp(Math.floor(h.z / EC.CH), 0, 5) * 6 + clamp(Math.floor(h.x / EC.CH), 0, 5)], h);
   earthChunks().forEach((c, k) => {
-    if (pens[k].v) { const m = new THREE.Mesh(earthGeo(pens[k]), wall); m.userData.chunk = k; m.userData.town = 1; root.add(m); }
+    if (pens[k].v) { const m = new THREE.Mesh(earthGeo(pens[k]), wall); m.userData.chunk = k; m.userData.town = 1; m.userData.reach = [900, 130]; root.add(m); }
     const n = EC.CH / EARTH.HS, ps = [], nr = [], ix = [], x0 = c.i * EC.CH, z0 = c.j * EC.CH; let any = false;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 + i * 4, z = z0 + j * 4; ps.push(x, earthY(x, z), z); const gx = (earthY(x + 4, z) - earthY(x - 4, z)) / 8, gz = (earthY(x, z + 4) - earthY(x, z - 4)) / 8, l = Math.hypot(gx, 1, gz); nr.push(-gx / l, 1 / l, -gz / l); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * 4 + 2, z = z0 + j * 4 + 2; if (Math.hypot(x - 480, z - 480) > EARTH.R + 12 || earthAt(earthPlan().hole, x, z) < -4) continue; any = true; const a = j * (n + 1) + i, b = a + 1, d = a + n + 1; ix.push(a, d, b, b, d, d + 1); }
@@ -206,7 +206,7 @@ function earthGable(M, x, z, dx, dz, hw, hd, y0, y1, y2, wall, tile, k, over = 0
 // Simple bodies of the great buildings, until their own models stand (js/earthmarks.js).
 function earthSolids(root) {
   const H = { station: 9, tower: 66, tower2: 66, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9, fountain: 1, column_a: 3.5, column_b: 3.5, column_c: 3.5, hung_1: 26, hung_2: 26, hung_3: 26, hung_4: 26, leaf_1: 24, leaf_2: 24, arch_1: 18, arch_2: 18 }, M = earthPen(), N = EARTH.S + 1;
-  earthHall(M); earthRoofHouses(M); earthMarks(M);
+  const own = (far, mir, ...F) => { const Q = earthPen(); for (const f of F) f(Q); const o = new THREE.Mesh(earthGeo(Q), earthWallMat()); o.userData.town = 1; o.userData.reach = [far, mir]; root.add(o); }; own(900, 90, earthHall, earthHallOutside, earthClockTower); own(900, 40, earthMarket); own(900, 40, earthRoofHouses); own(900, 60, earthMarks);
   for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
-  const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.frustumCulled = false; o.userData.town = 1; root.add(o); earthQuarterBuild(root); EFM.list = []; earthModel(root, 'earth_cathedral', 612, earthY(612, 574) - 1, 574, 170); // js/earthquarter.js: it moves; js/earthform.js
+  if (M.v) { const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; root.add(o); } earthQuarterBuild(root); earthModel(root, 'earth_cathedral', 612, earthY(612, 574) - 1, 574, 170); // js/earthquarter.js: it moves; js/earthform.js
 }

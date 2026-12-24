@@ -775,5 +775,17 @@
 {"id":"mira_glc1ev","who":"mira","text":"That old wreck has been there since before the colony was founded. Nobody knows how to fly it.","place":"story.js: the wreck"},
 {"id":"aria_s4vxsh","who":"aria","text":"Something has opened by the ship, {name}. Thin, and very bright. Go and look at it.","place":"anomaly.js: a crack grows"},
 {"id":"aria_1lzcxe1","who":"aria","text":"The crack by the ship is a hand wide now. I can see weather in it. Not ours.","place":"anomaly.js: a crack grows"},
-{"id":"aria_1lvp3se","who":"aria","text":"It is as wide as a door, {name}. I will stop pointing at it. You know.","place":"anomaly.js: a crack grows"}
+{"id":"aria_1lvp3se","who":"aria","text":"It is as wide as a door, {name}. I will stop pointing at it. You know.","place":"anomaly.js: a crack grows"},
+{"id":"mira_ckm3a0","who":"mira","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"tobi_ckm3a0","who":"tobi","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"brann_ckm3a0","who":"brann","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"oren_ckm3a0","who":"oren","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"nalu_ckm3a0","who":"nalu","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"kiri_ckm3a0","who":"kiri","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"zara_ckm3a0","who":"zara","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"ves_ckm3a0","who":"ves","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"lio_ckm3a0","who":"lio","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"ilse_ckm3a0","who":"ilse","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"dex_ckm3a0","who":"dex","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"},
+{"id":"ilo_ckm3a0","who":"ilo","text":"{name}. Over here.","place":"guide.js: whoever wants you calls once"}
 ]
