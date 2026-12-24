@@ -4,7 +4,7 @@
 // Nothing lowers it. Nobody ever cheers: the top of the scale is "not bad".
 //   mood(piece), moodAdd(piece, n), moodBand(piece) 0 sour, 1 thawing, 2 almost civil · moodFare(piece) · moodTurn(piece)
 //   say(pool, at)   one line from a pool of the street, heard at a place; false when it is not the moment (then nobody says anything)
-//   pools: street (chooses sour, thawing, civil, or the piece's own line), splash, horn, blocked, dragon, zap, thanks, morning
+//   pools: street (chooses sour, thawing, civil, or the piece's own line), splashed, horn, driver, dragon, zap, thanks, morning
 //   and for one line by number: say(['E058'], at)
 
 const MOOD0 = 0.12, moodOwn = () => (G.prog ? earthProg().mood : {});
@@ -22,10 +22,11 @@ function moodTurn(p) { const T = earthProg().turns, n = Math.min(0.01, 0.1 - (T[
 const MOODS = { rose: null, last: {}, line: {}, bag: {}, next: 0, said: [], own: {} };
 const EARTH_POOLS = {
   sour: ['E037', 'E038', 'E039', 'E040', 'E041', 'E042'], thawing: ['E043', 'E044', 'E045', 'E046', 'E047'], civil: ['E048', 'E049', 'E050', 'E051'],
-  splash: ['E052', 'E053'], horn: ['E054', 'E055'], blocked: ['E056', 'E057'], dragon: ['E062'], zap: ['E063'], thanks: ['E064', 'E065', 'E066'], morning: ['E209', 'E210', 'E211', 'E212', 'E213'],
+  splashed: ['E052', 'E053'], horn: ['E054', 'E055'], driver: ['E056', 'E057'], dragon: ['E062'], zap: ['E063'], thanks: ['E064', 'E065', 'E066'], morning: ['E209', 'E210', 'E211', 'E212', 'E213'],
 };
 const PIECE_LINE = [null, 'E067', 'E068', 'E069', 'E070', 'E071', 'E072'];
 // A pool is silent for a minute after it has spoken, and no line comes back within twelve minutes. Lines that are only true for a moment wait for it.
+const POOL_ALSO = { splash: 'splashed', blocked: 'driver' };
 const SAY_POOL = 60, SAY_LINE = 720, SAY_GAP = 9;
 const LINE_FITS = { E043: () => G.rain && G.rain.k > 0.45, E044: at => earthLitAt(at.x, at.z), E045: () => (earthProg().taken || []).length > 1, E046: () => !!earthProg().done.e_bell, E047: () => Object.keys(earthProg().done).length > 0, E042: at => !at.who || at.who.still > 0 || Math.random() < 0.3 };
 const earthLitAt = (x, z) => { const L = earthProg().lit; for (const b of EC.blocks || []) if (L[b.id] && b.pts.some(q => Math.abs(q[0] - x) < 34 && Math.abs(q[1] - z) < 34)) return true; return false; };
@@ -35,7 +36,7 @@ function say(pool, at) {
   const p = G.player; at = at || { x: p.x / PX, z: p.y / PX }; if (typeof at === 'string') at = earthPlaces()[at];
   if (G.cine || G.dialogue || G.flight || G.paused || !G.planet || G.planet.id !== 'earth') return false; const asked = Array.isArray(pool);
   if (remarksBusy() || !asked && G.time < MOODS.next) return false;
-  const piece = earthPiece(at.x, at.z), key = asked ? pool.join() : pool === 'street' ? poolHere(piece) : pool; let L = asked ? pool : EARTH_POOLS[key]; if (!L) return false;
+  if (!asked && POOL_ALSO[pool]) pool = POOL_ALSO[pool]; const piece = earthPiece(at.x, at.z), key = asked ? pool.join() : pool === 'street' ? poolHere(piece) : pool; let L = asked ? pool : EARTH_POOLS[key]; if (!L) return false;
   if (!asked && G.time - (MOODS.last[key] ?? -1e9) < SAY_POOL) return false;
   const free = id => (asked || G.time - (MOODS.line[id] ?? -1e9) > SAY_LINE) && (!LINE_FITS[id] || LINE_FITS[id](at)); let id = null;
   if (pool === 'street' && piece && PIECE_LINE[piece] && free(PIECE_LINE[piece]) && dawnK() < 0.5) id = PIECE_LINE[piece]; // a piece begins with its own hour
