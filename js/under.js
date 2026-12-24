@@ -98,7 +98,8 @@ function underLast(F) {
 }
 const underDef = {
   fog: '#040405', near: 3.5, end: 21, amb: 0.05, hero: 0.7, lamp: 1.25, lampFar: 11, lampColor: '#cfe2f2', speed: 2.9, build: underBuild, camFar: 2.5,
-  floor(x, z, y, F) { const l = F.level; if (unField(l, x, z) > -0.02) return null; if (l === 1 && x > 55.4) return null; return unBase(l, x, z); },
+  floor(x, z, y, F) { const l = F.level; if (unField(l, x, z) > -0.02) { // the foot of a stair belongs to both levels, or one would get stuck between them
+      for (const s of UNDER.S) if (l === s.up || l === s.lo) { const m = (x - s.x0) * s.u + (z - s.z0) * s.v, e = Math.abs((x - s.x0) * s.v - (z - s.z0) * s.u); if (Math.abs(m - s.len) < 1 && e < unWide - 0.05 && unField(l === s.up ? s.lo : s.up, x, z) < -0.02) return -s.up * UNDER.high - Math.min(1, m / s.len) * UNDER.high; } return null; } if (l === 1 && x > 55.4) return null; return unBase(l, x, z); },
   roof(x, z, y, F) { return unTop(F.level, x, z, unField(F.level, x, z)) - 0.05; },
   room(F) { const P = F.P; let b = null, d = 1e9; for (const k in F.rooms) { const r = F.rooms[k]; if (r.level !== F.level) continue; const e = Math.max(Math.abs(P.x - r.x) - r.w, Math.abs(P.z - r.z) - r.d); if (e < d) { d = e; b = r; } } return b; },
   step(F, dt) {

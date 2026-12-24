@@ -41,6 +41,7 @@ function stepInside(F, dt) {
   if (F.tasks.length) for (const q of F.tasks.slice()) { q.t -= dt; if (q.t <= 0) { F.tasks.splice(F.tasks.indexOf(q), 1); q.f(); } }
   D.step(F, dt); viewInside(F, dt);
 }
+const insideMove = (m, attack, t, o) => { if (m.userData.anim) animatePerson(m, attack, t, o); }; // as long as bodies are not loaded there is nothing to move
 const insideLater = (F, t, f) => F.tasks.push({ t, f });
 const inV = new THREE.Vector3(), inL = new THREE.Vector3(), inA = new THREE.Vector3();
 function viewInside(F, dt) {
