@@ -56,14 +56,14 @@ function passersLoad() { if (WALKERS.ask || !window.SF_ASSETS || !SF_ASSETS.pass
 function passerWear(p, who, n, coat) { const r = i => earthRnd(n * 5.3 + i, i * 2.7); p.set({ coat: cvC.set(coat).multiplyScalar(1.45), hat: r(2) < 0.3 ? 0 : 1 + Math.floor(r(3) * 2.99), carry: r(4) < 0.28 ? 1 : r(4) < 0.44 ? 2 : r(4) < 0.54 ? 3 : r(4) < 0.62 ? 4 : 0, scarf: r(5) < 0.6, scarfColor: PASS_SCARF[Math.floor(r(6) * 4.99)], hatColor: PASS_HATS[n % 4], hair: who === 'granny' ? '#a8a49c' : PASS_HAIR[Math.floor(r(7) * 5.99)], skin: PASS_SKIN[Math.floor(r(8) * 5.99)] }); }
 function passerBody(n) {
   const kind = [0, 1, 2, 1, 0, 3, 1, 2, 0, 1, 3, 2][n % 12], who = WALKERS.who[kind], p = new PasserBy(WALKERS.gl[who], { clone: THREE.SkeletonUtils.clone }), m = p.root, h = new THREE.Object3D(), b = { model: m, w: null, who: kind, woman: kind === 1 || kind === 3, coat: '#fff' }; m.updateMatrixWorld(true); p.bones.head.add(h); p.bones.head.getWorldQuaternion(cvQ0); h.quaternion.copy(cvQ0.invert());
-  Object.assign(m.userData, { passer: p, elbows: p.bones.fore.map(f => ({ parent: f })), hands: p.bones.hand, head: h }); b.dye = hex => p.set({ coat: cvC.set(hex || b.coat).multiplyScalar(1.45) }); b.wear = w => { b.coat = w.coatHex || CROWD_COATS[w.coat]; passerWear(p, who, w.id, b.coat); p.umbrella(w.um >= 0 && dawnK() < 0.5); p.pockets(earthRnd(w.id, 8.1) < 0.55); p.snap(); }; return b; // the body dresses as whoever it becomes
+  Object.assign(m.userData, { passer: p, elbows: p.bones.fore.map(f => ({ parent: f })), hands: p.bones.hand, head: h }); b.dye = hex => p.set({ coat: cvC.set(hex || b.coat).multiplyScalar(1.45) }); b.wear = w => { b.coat = w.coatHex || CROWD_COATS[w.coat]; passerWear(p, who, w.id, b.coat); p.umbrella(w.um >= 0 && earthNow() < 0.5); p.pockets(earthRnd(w.id, 8.1) < 0.55); p.snap(); }; return b; // the body dresses as whoever it becomes
 }
 const cvQ0 = new THREE.Quaternion();
 // What somebody does who only stands: shifts the weight and looks at the watch, crosses the arms, or nothing. Each for a while, nobody in step with the next.
 function manner(w, um) { const r = earthRnd(Math.floor(G.time / (8 + w.id % 5) + w.id * 0.37) * 1.7 + w.id, w.id * 0.9); return r < 0.4 ? 'wait' : r < 0.6 && !um ? 'shelter' : 'stand'; }
 function drawPasser(b, w, dt) {
   const m = b.model, p = m.userData.passer, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); p.far = d > 11 && GFX.quality !== 'high' || d > 17; if (d > 24 && (CROWD.tick + w.id) % 2) { b.dt = (b.dt || 0) + dt; return; } dt += b.dt || 0; b.dt = 0;
-  const band = w.band ?? 0, rain = G.rain ? G.rain.k : 0, up = w.look && w.look[2] > 20, um = w.um >= 0 && dawnK() < 0.5; p.mood(dawnK() > 0.5 ? 1 : [0, 0.5, 1][band]); p.umbrella(um);
+  const band = w.band ?? 0, rain = G.rain ? G.rain.k : 0, up = w.look && w.look[2] > 20, um = w.um >= 0 && earthNow() < 0.5; p.mood(dawnK() > 0.5 ? 1 : [0, 0.5, 1][band]); p.umbrella(um);
   let c = w.v > 0.16 ? 'walk' : 'stand'; if (c === 'stand') { if (up) c = 'look_up'; else if (w.talks > G.time) c = band === 0 && w.id % 2 && !um ? 'grumble' : um ? 'stand' : 'talk'; else if (w.mode === 'talk') c = !um && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0 ? 'talk' : 'stand'; else if (w.mode === 'shelter' && !um) c = 'shelter'; else if (w.queue !== undefined || w.mode === 'wait') c = manner(w, um); } if (w.cage && w.kickT > 0) c = 'kick';
   if (c !== p.now) { p.play(c, { fade: 0.45 }); if (c !== 'walk') for (const n of p.fam) { const k = p.clips[n]; if (k.loop !== THREE.LoopOnce) k.time = w.id * 2.39 % k.getClip().duration; } } p.update(Math.min(dt, 0.1), w.v);
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
@@ -79,7 +79,7 @@ function umbrellaOf(w) {
 function viewCrowd(dt) {
   if (CV2.world !== R.world) { CV2.world = R.world; CV2.bodies = []; crowdMeshes(); CV2.hv = HUMANS.version; CV2.buildT = 0; }
   passersLoad(); if (CV2.hv !== HUMANS.version) { for (const b of CV2.bodies) { R.world.remove(b.model); freeMade(b.model); if (b.w) b.w.body = null; } CV2.bodies = []; CV2.hv = HUMANS.version; }
-  const most = crowdSize()[1], L = CROWD.list, B = CV2.bodies, dawn = dawnK() > 0.5;
+  const most = crowdSize()[1], L = CROWD.list, B = CV2.bodies, dawn = earthNow() > 0.5;
   if (B.length < most && HUMANS.ready && !G.kart && (CV2.buildT -= dt) < 0) { CV2.buildT = WALKERS.gl ? 0.12 : 0.35; const i = B.length % CROWD_LOOKS.length, coat = CROWD_COATS[(B.length * 5 + 1) % CROWD_COATS.length], o = CROWD_LOOKS[i], nb = WALKERS.gl ? passerBody(B.length) : { model: makeHumanoid(Object.assign({ weapon: 'none', over: coat, seed: B.length }, o)), w: null, coat, woman: o.figure === 'woman' }; nb.model.visible = false; R.world.add(nb.model); B.push(nb); } // one at a time, on foot: nobody notices
   if ((CV2.pickT -= dt) < 0) { CV2.pickT = 0.2; crowdBodies(L, B); }
   for (const b of B) { const w = b.w; if (w && (w.gone || w.off)) { b.w = null; w.body = null; } b.model.visible = !!b.w; if (b.w) drawBody(b, b.w, dt); }
@@ -105,7 +105,7 @@ function drawBody(b, w, dt) {
   const m = b.model, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); if (d > 26 && (CROWD.tick + w.id) % 2) return;
   const talk = w.talks > G.time || w.mode === 'talk' && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0; animatePerson(m, 0, G.time + w.id, { speed: w.v, idle: w.act || (talk ? 'Idle_Talking_Loop' : 'Idle_Loop') });
   const s = Math.sin(w.a), c = Math.cos(w.a);
-  if (w.um >= 0 && dawnK() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); }
+  if (w.um >= 0 && earthNow() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); }
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
   if (d < 22) { const L = w.look; if (L) lookTowards(m, L[0], L[2] || 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.5, w.z + c * 3, 0.9, dt); } // eyes on the wet stones
 }
