@@ -159,7 +159,7 @@ function modelCart() {
   const wheels = ['F', 'B'].map(a => { const q = KESH.n['RustCart_wheel' + a + 'L'], w = new THREE.Group(), m = new THREE.Mesh(keshAxle(a), KESH.mat); m.receiveShadow = true; keshLod(m, keshAxle(a, true), 16); w.add(m); w.position.set(0, q.position.y, q.position.z); v.add(w); return w; });
   v.userData = { kind: 'cart', height: 2.7, body, wheels }; return v;
 }
-const cartDriverSits = v => { const d = cvActor('sand_raider'); d.position.set(0, CART_SEAT, -0.05); const own = d.getObjectByName('scrap'); if (own) own.removeFromParent(); /* both hands for the wheel, or for a fist */ v.userData.body.add(d); v.userData.driver = d; thinShadows(v); windTrail('cart', CART_TRAIL, v); return v; };
+const cartDriverSits = v => { const d = cvActor('sand_raider', m => { const own = m.getObjectByName('scrap'); if (own) own.removeFromParent(); /* both hands for the wheel, or for a fist */ }); d.position.set(0, CART_SEAT, -0.05); v.userData.body.add(d); v.userData.driver = d; thinShadows(v); windTrail('cart', CART_TRAIL, v); return v; };
 function makeCart() {
   if (KESH.ready) return cartDriverSits(modelCart());
   const parts = geo('rust-cart', () => {
