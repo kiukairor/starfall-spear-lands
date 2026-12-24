@@ -80,9 +80,12 @@ function blendLoop(d, sr, a, b, q) {
 const HALLS = { cathedral: [6.2, 0.95] }, SECOND = { menah2: 1, womenah2: 1, chant2: 1 };
 const scoreSmall = () => typeof LIGHT !== 'undefined' && !!LIGHT.small || GFX.quality === 'light'; // an old laptop with two slow cores
 const scoreCap = (high, mid) => (GFX.quality === 'light' ? 18 : GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? high : mid); // how many voices at once
+// A hall costs the processor time for every second of its length, so the tail ends where it has fallen by 48 dB: a third less work, and the decay itself
+// is what it was. (Measured: feeding a hall in mono makes it dearer, not cheaper.)
+let HALL_CUT = 0.69;
 function hallImpulse(ctx, secs, dark = 1) { const w = hallWork(ctx, secs, dark); for (;;) { const s = w.next(); if (s.done) return s.value; } }
 function* hallWork(ctx, secs, dark = 1) { // in small steps, so that a large hall can be built between frames. dark: below 1 the treble dies later
-  const sr = ctx.sampleRate, n = Math.floor(sr * secs), ir = ctx.createBuffer(2, n, sr);
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs * HALL_CUT), ir = ctx.createBuffer(2, n, sr);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch), gap = Math.floor(sr * (0.021 + ch * 0.004)); let lp = 0, k = 0, env = 0;
     for (let i = gap; i < n; i++) {
