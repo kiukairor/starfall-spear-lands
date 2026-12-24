@@ -27,8 +27,8 @@ function audioCtx() {
   AUDIO.duck.type = 'lowpass'; AUDIO.duck.frequency.value = 18000;
   AUDIO.musicGain.connect(AUDIO.duck).connect(AUDIO.master);
   // A short outdoor echo: decaying noise as the impulse.
-  const ir = ctx.createBuffer(2, ctx.sampleRate * 1.8, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  const full = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, Math.floor(full * 0.82), ctx.sampleRate); // the last part, 48 dB down, costs time and is not heard
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / full, 3.2); }
   const rev = ctx.createConvolver(), wet = ctx.createGain(), tone1 = ctx.createBiquadFilter();
   rev.buffer = ir; wet.gain.value = 0.16; tone1.type = 'lowpass'; tone1.frequency.value = 3800;
   AUDIO.rev = rev; AUDIO.sfxGain.connect(rev); AUDIO.musicGain.connect(rev);

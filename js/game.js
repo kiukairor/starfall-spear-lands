@@ -82,6 +82,7 @@ function seededRandom(seed) {
 
 let DECOR_DEFS = null;
 const FLOWER_COLORS = ['#ff6b8a', '#ffffff', '#ffd23f', '#b98cff', '#ff8a3a'];
+const FLOWERS_WET = ['#5a2c3c', '#4c5666', '#5e4a24', '#3a3466', '#5a3420']; // on Verdant: closed for the night, dark with rain
 const SHIP_OFFSET = { x: 280, y: 40 };
 
 function addCollider(c) {
