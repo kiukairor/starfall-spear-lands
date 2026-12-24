@@ -55,6 +55,6 @@ function rootSeen(then) {
   const [qx, qz] = EARTH_HOLE, x0 = ROOT_TOWN.x, z0 = ROOT_TOWN.z, y0 = o.position.y, on = AUDIO.ctx && NATURE.out, up = { dur: 5.6, fov: 56,
     start: () => { if (on) { voice('sine', 40, 25, 3.0, 0.11, 0, 0, 0.5); hiss(1.6, 0.26, 'lowpass', 300, 70, 0.2, 0, 1.0); hiss(0.4, 0.14, 'bandpass', 900, 300, 1.3, 0, 1.2); } },
     at: (t, pos, look) => { const k = easeIO(clamp((t - 0.10) / 0.78, 0, 1)), x = mix(466, 460, t), z = mix(511, 517, t); up.fov = mix(52, 62, k); pos.set(x, hillAt(x, z) + mix(1.5, 1.9, k), z); look.set(mix(x0, mix(x0, qx, 0.35), k), y0 + mix(3, 45, k), mix(z0, mix(z0, qz, 0.35), k)); R.shake = Math.max(R.shake, 0.5 * (1 - t)); } };
-  playCine([up], then, { rare: true });
+  playCine([up], then); G.cine.born += 900; // one press or click leaves it, for whoever has been here before; but not the key or the button with which one came to a stop
 }
 function smoothK(x, a, b) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
