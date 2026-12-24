@@ -501,7 +501,7 @@ function makePlaceModel(q) {
     const lid = pivot(0, 0.44, -0.27, g); const l = mesh(geo('chest-lid', () => { const c = new THREE.CylinderGeometry(0.28, 0.28, 0.95, 12, 1, false, 0, Math.PI); c.rotateZ(Math.PI / 2); return c; }), wood, 0, 0, 0.27, lid); l.rotation.x = -Math.PI / 2 * 0; l.scale.y = 1;
     for (const x of [-0.38, 0.38]) { mesh(box(0.07, 0.44, 0.58), iron, x, 0.23, 0, g); const b = mesh(geo('chest-band', () => { const c = new THREE.CylinderGeometry(0.295, 0.295, 0.07, 12, 1, false, 0, Math.PI); c.rotateZ(Math.PI / 2); return c; }), iron, x, 0, 0.27, lid); void b; }
     mesh(box(0.13, 0.16, 0.05), metalMat('#d8a850', 0.3), 0, 0.42, 0.29, g);
-    g.userData.lid = lid; g.userData.gold = glow('#ffcf7a', 1.3, 0, 0.55, 0, g, 0.7);
+    packTown(lid); g.userData.lid = lid; g.userData.gold = glow('#ffcf7a', 1.3, 0, 0.55, 0, g, 0.7);
     g.rotation.y = q.x * 0.013 % TAU;
     decor('barrel', -1.15, 0.2, 0.9, 1); decor('crate', 1.15, -0.35, 0.95, 0.5);
   } else if (q.kind === 'log') {

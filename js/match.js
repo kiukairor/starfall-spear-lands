@@ -207,13 +207,13 @@ function buildPitch() {
   const field = mesh(track(new THREE.PlaneGeometry(22, 15)), new THREE.MeshStandardMaterial({ map: mtLines(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 0, 0.055, 0, g); field.rotation.x = -Math.PI / 2; field.castShadow = false; field.receiveShadow = true; field.renderOrder = 2;
   const spots = []; const row = (x0, z0, x1, z1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.72); for (let i = 0; i < n; i++) spots.push([mix(x0, x1, (i + 0.5) / n) + (rnd() - 0.5) * 0.12, mix(z0, z1, (i + 0.5) / n) + (rnd() - 0.5) * 0.12]); };
   for (const s of [-1, 1]) { row(-L, s * (W + 0.22), L, s * (W + 0.22)); row(s * (L + 0.2), -W, s * (L + 0.2), -MATCH.half - 0.7); row(s * (L + 0.2), MATCH.half + 0.7, s * (L + 0.2), W); }
-  const rock = new THREE.InstancedMesh(track(lumpy(0.24, 0.3, 5, 1)), mat('#54433e', { rough: 0.95, tex: 'stone' }), spots.length), hot = new THREE.InstancedMesh(track(lumpy(0.17, 0.34, 9, 1)), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a26').multiplyScalar(1.5) }), spots.length); // the stones have been in a volcano
-  spots.forEach(([x, z], i) => { const s = 0.75 + rnd() * 0.6; dummy.position.set(x, 0.08 * s, z); dummy.rotation.set(rnd() * 3, rnd() * 6, rnd() * 3); dummy.scale.set(s * 1.15, s * 0.85, s); dummy.updateMatrix(); rock.setMatrixAt(i, dummy.matrix); dummy.position.y = 0.17 * s; dummy.position.x += (rnd() - 0.5) * 0.08; dummy.scale.setScalar(s * 0.78); dummy.updateMatrix(); hot.setMatrixAt(i, dummy.matrix); }); dummy.scale.setScalar(1); dummy.rotation.set(0, 0, 0);
-  rock.castShadow = rock.receiveShadow = true; rock.frustumCulled = hot.frustumCulled = false; g.add(rock, hot); P.hot = hot;
+  const rockG = lumpy(0.24, 0.3, 5, 1), hotG = lumpy(0.17, 0.34, 9, 1), rocks = [], hots = [], still = new THREE.Group(); g.add(still); // the stones have been in a volcano
+  spots.forEach(([x, z], i) => { const s = 0.75 + rnd() * 0.6; dummy.position.set(x, 0.08 * s, z); dummy.rotation.set(rnd() * 3, rnd() * 6, rnd() * 3); dummy.scale.set(s * 1.15, s * 0.85, s); dummy.updateMatrix(); rocks.push(rockG.clone().applyMatrix4(dummy.matrix)); dummy.position.y = 0.17 * s; dummy.position.x += (rnd() - 0.5) * 0.08; dummy.scale.setScalar(s * 0.78); dummy.updateMatrix(); hots.push(hotG.clone().applyMatrix4(dummy.matrix)); }); dummy.scale.setScalar(1); dummy.rotation.set(0, 0, 0);
+  mesh(mergeAll(rocks), mat('#54433e', { rough: 0.95, tex: 'stone' }), 0, 0, 0, still); mesh(mergeAll(hots), neon('#ff7a26'), 0, 0, 0, still).castShadow = false;
   for (const s of [-1, 1]) { const q = mtGoal(s < 0); q.position.x = s * L; q.rotation.y = s < 0 ? Math.PI : 0; g.add(q); P.goals.push(q); }
   // Three stones for you and three for them. One lights up for every goal.
   P.marks = new THREE.InstancedMesh(geo('mt-gem', () => new THREE.OctahedronGeometry(0.15)), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 6); P.marks.frustumCulled = false; g.add(P.marks); const pillar = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (5.4 - i * 0.95), h = 0.95 + i * 0.16; pillar.push(placed(stoneBox(0.44, h, 0.36, 0.09, 40 + i + s), x, h / 2, -W - 1.0, 0.04, s * 0.2 + i * 0.3, 0.05 * (i - 1))); const at = (s > 0 ? 3 : 0) + i; dummy.position.set(x, h + 0.16, -W - 1.0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1.5, 1); dummy.updateMatrix(); P.marks.setMatrixAt(at, dummy.matrix); P.marks.setColorAt(at, mtDark); dummy.scale.setScalar(1); }
-  const pl = mesh(mergeAll(pillar), mat('#4c403d', { rough: 0.95, tex: 'stone' }), 0, 0, 0, g); pl.receiveShadow = true;
+  mesh(mergeAll(pillar), mat('#4c403d', { rough: 0.95, tex: 'stone' }), 0, 0, 0, still); packTown(still);
   P.ball = mtBallMesh(); P.ball.position.set(0, MATCH.r, 0); g.add(P.ball); P.ring = mesh(geo('mt-ring', () => new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, fog: false }), 0, 0.09, 0, g); P.ring.castShadow = false; P.ring.renderOrder = 4;
   P.arrow = mesh(geo('mt-arrow', () => new THREE.PlaneGeometry(0.8, 1).translate(0, 0.5, 0).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: mtArrow(), color: MT_BLUE, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 0, 0.1, 0, g); P.arrow.castShadow = false; P.arrow.renderOrder = 4; P.arrow.visible = false;
   return (MT.pitch = P);
@@ -376,7 +376,7 @@ function viewMatch(dt) {
   viewKickAbout(dt);
   if (G.planet.id !== 'pyra') { if (MT.folk) for (const v of [...MT.folk, MT.ref]) v.visible = false; return; }
   if (!MT.pitch || MT.pitch.world !== R.world) buildPitch(); const P = MT.pitch, c = R.camera.position, near = Math.hypot(c.x - MATCH.x, c.z - MATCH.z), here = matchHere() && !!MT.M && MT.mode !== 'fans', M = MT.M; P.g.visible = near < 75; const t = G.time;
-  if (here) P.g.position.set(MT.cx, 0, MT.cz); if (P.g.visible) { const k = 0.82 + 0.18 * Math.sin(t * 2.1); P.hot.material.color.set('#ff7a26').multiplyScalar(1.5 * k); }
+  if (here) P.g.position.set(MT.cx, 0, MT.cz); 
   // The ball rolls the way it goes.
   P.ball.visible = here && !MT.gone; P.ring.visible = here && MT.mode === 'game' && M.phase !== 'over'; P.arrow.visible = false;
   if (here) {
