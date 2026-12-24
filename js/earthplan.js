@@ -61,7 +61,7 @@ const EARTH_BRIDGES = [
 ];
 // Buildings of their own (js/earthcity.js builds them): [id, x, z, half width, half depth, turn]
 const EARTH_SOLIDS = [
-  ['station', 575, 336, 46, 34, 0], ['tower', 556.4, 374.6, 3.1, 4.8, 0], ['tower2', 571.6, 374.6, 3.1, 4.8, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 612, 574, 37, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 5, 5, 0], ['customs', 398, 832, 14, 7, 0.3],
+  ['station', 575, 336, 46, 34, 0], ['tower', 556.4, 374.6, 3.1, 4.8, 0], ['tower2', 571.6, 374.6, 3.1, 4.8, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 614, 574, 39, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 5, 5, 0], ['customs', 398, 832, 14, 7, 0.3],
 ];
 // Roofs to walk on: [id, x, z, half length, half width, turn, height]. Nobody ever stands inside the footprint of a house, so a roof is simply more land, only high up:
 // walking, cameras, people and saves need nothing else. At most ten (js/world.js hands them to every shader in the place of its round hills).
