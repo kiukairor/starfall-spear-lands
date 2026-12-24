@@ -18,7 +18,7 @@ SCOREBOOK.film = [{ bpm: 72, vol: 1, loop: false, mix: 'one', hall: 'cathedral',
     // III. the box runs down, and dies at 47
     for (const [b, n, d, v] of [[44, 74, 1, 0.7], [45, 81, 0.5, 0.66], [45.5, 78.7, 0.8, 0.6], [46.3, 75.2, 0.6, 0.5]]) s.hit('glock', b, { n: n + 12, v: v * 0.7, d }).hit('harpsi', b, { n, v, d });
     for (const [b, n, d] of [[44, 50, 0], [44.5, 57, 1], [45, 57, 1], [45.5, 49.8, 0], [46.05, 56.5, 1], [46.7, 55.6, 1]]) { s.hit('pizz', b, { n: d ? n : n - 0, v: 0.5, d: 0.5 }); if (d) s.hit('harpsi', b, { n: n + 5, v: 0.34, d: 0.4 }); }
-    s.hit('tick', 48, { v: 1 }).hit('hide', 48, { n: 65, v: 0.24 });
+    // 48: a dry click, which the film has as a sound effect
     [[49, 50], [50.2, 49], [51.4, 48], [52.6, 46.5]].forEach(([b, n], i) => s.long('celli', b, 1.5, n, 0.3 + 0.06 * i, 0.5).long('tremcelli', b, 1.5, n + 7, 0.14 + 0.05 * i, 0.4).long('basses', b, 1.5, n - 12, 0.4, 0.5)); s.long('ground', 49, 9, 25, 0.1, 0.6);
     s.long('menoo', 52, 2.6, 46, 0.1, 0.6).hit('greatgong', 52, { v: 0.24, d: 6 }).hit('bowed', 53, { n: 48, v: 0.7, d: 5 }).hit('bowed', 54.2, { n: 60, v: 0.7, d: 3.8 }).hit('bowed', 55.4, { n: 67, v: 0.8, d: 2.6 }).long('tremviolins', 54, 2, 76, 0.03, 0.3).long('tremviolins', 55, 3, 77, 0.03, 0.6).long('tremviolins', 56, 2, 82, 0.05, 0.7).long('tremviolas', 54, 4, 65, 0.03, 0.66).long('trombone', 55.5, 2.5, 44, 0.03, 0.7).long('menah', 55, 3, 53, 0.02, 0.7).long('womenah', 56, 2, 77, 0.02, 0.6).build(58, 4, 0.9);
     s.hit('giant', 59.5, { v: 0.85 }).hit('timpani', 59.5, { n: 50, v: 0.7 });
