@@ -80,6 +80,7 @@ const KESH_SAYS = {
   M71: ['zara', 'The one with the orange flag wants a race. They do that now. You started it.'],
   M72: ['aria', 'Kesh has changed while we were away. The bazaar has grown wheels.'],
   M73: ['aria', 'Dracofour has you. He thinks this is a game. Do not tell him otherwise.'],
+  M74: ['zara', 'They have sent their cook! Mind the pan. And never try his soup.'],
 };
 
 const RAID = { world: null, mode: 'off', quiet: 5, n: 0, saved: 0, lost: 0, jars: [], fly: [], broom: 0, slate: '', calls: 0, first: null, dry: 0 };
@@ -349,7 +350,7 @@ function cartHum(e) { const d = dist(e.x, e.y, G.player.x, G.player.y) / PX; if 
 
 function stepRaid(dt) {
   if (RAID.world !== R.world) { if (CV.world !== R.world) return; RAID.world = R.world; RAID.fly = []; RAID.live = false; RAID.quiet = 7; RAID.n = 0; RAID.saved = 0; RAID.lost = 0; RAID.done = null; RAID.knocks = []; buildJars(); buildClouds(); }
-  const p = G.player; RAID.broom -= dt; stepDirector(dt); if (RAID.humT !== undefined && G.time - cartHumAt > 0.3) { humStop('raid-cart'); RAID.humT = undefined; }
+  const p = G.player; RAID.broom -= dt; stepDirector(dt); if (!keshLog().said.M74 && !remarksBusy() && boarders().some(e => e.type.id === 'raider_cook')) keshOnce('M74'); if (RAID.humT !== undefined && G.time - cartHumAt > 0.3) { humStop('raid-cart'); RAID.humT = undefined; }
   if (underAwning(p) && p.hp > 0 && p.hp < maxHp()) p.hp = Math.min(maxHp(), p.hp + maxHp() * 0.08 * dt);
   for (const e of boarders()) if (!e.over && !e.type.boss) awningRule(e, dt);
   for (const j of RAID.jars) if (j.at === 'gone' && (j.backT = (j.backT || 0) - dt) < 0) { j.at = 'rack'; j.want = null; } // Zara has more of them than she says
