@@ -143,7 +143,7 @@ function befriend(st) {
 const onIce = (x, y) => G.planet.id === 'glacius' && Math.hypot(x / PX - LAKE.x, y / PX - LAKE.z) < LAKE.r + 1;
 // One bolt: on e, and from there to whoever stands near it.
 function zapStrike(e, big, st) {
-  const n = zapLevel(), hit = new Set(), far = big ? 7 * PX : 5.5 * PX; let from = BD, left = 1 + (big ? 2 : 0) + n - 1, q = e, k = 1;
+  const n = zapLevel(), hit = new Set(), far = big ? 7 * PX : 5.5 * PX; let from = BD, left = 1 + (big ? 2 : 0) + n - 1 + (kilnWith() ? 0 : 1), q = e, k = 1; // alone, its lightning jumps once more
   while (q && left-- > 0) {
     hit.add(q); for (let i = 0; i < (big ? 4 : 2); i++) arc(from.x, from.y, q.x, q.y); sparkAt(q.x, q.y, 1, big ? 1.5 : 1);
     if (!isBoss(q)) q.stunBy = 'zap'; friendHit(q, 'zap', isBoss(q) ? (big ? FRIEND.zap.bigBoss : FRIEND.zap.boss) * k : FRIEND.zap.share[n - 1] * (big ? 2 : 1) * (q.elite ? 0.5 : 1) * k, { stun: big ? 2 : isBoss(q) ? 0 : 1.2, dx: q.x - from.x, dy: q.y - from.y, push: 90, big });

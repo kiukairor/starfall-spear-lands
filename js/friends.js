@@ -14,7 +14,7 @@ const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order
 // They keep up with you: when you do nearly everything yourself they strike more often, when they do too much they take their time.
 function friendPace() {
   const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack; one = zapWith() && kilnWith() ? 1 : 0.6; if (all <= 0) return one;
-  const s = f.friends / all / want; return s < 0.5 ? 0.45 * one : s < 0.85 ? 0.65 * one : s > 1.4 ? 2 : s > 1.1 ? 1.4 : one;
+  const s = f.friends / all / want; if (one < 1) return s < 0.85 ? 0.35 : 0.5; return s < 0.5 ? 0.45 : s < 0.85 ? 0.65 : s > 1.4 ? 2 : s > 1.1 ? 1.4 : 1;
 }
 const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves
 const unarmed = () => !!G.prog && !!G.prog.story.flags.unarmed;
@@ -51,7 +51,7 @@ function friendFoe(who) {
 function friendHit(e, who, share, o = {}) {
   if (!e || e.dead || e.spawnT > 0 || e.invuln || G.cine && !G.cine.title) return 0;
   const F = FRIEND[who], boss = isBoss(e), c = challenge().friends;
-  let dmg = share * (e.tough || 1) * e.maxHp * (boss ? c.boss : c.pack) * rand(0.93, 1.07); if (!boss && who === 'zap' && !kilnWith()) dmg *= 1.3; // alone it gives all it has
+  let dmg = share * (e.tough || 1) * e.maxHp * (boss ? c.boss : c.pack) * rand(0.93, 1.07); if (!boss && who === 'zap' && !kilnWith()) dmg *= 1.4; // alone it gives all it has
   if (boss) { if (e.shieldUp && !o.line) dmg *= 0.3; const floor = e.maxHp * HOLD_AT; if (e.hp - dmg <= floor) { dmg = Math.max(0, e.hp - floor); holdDown(e, who); } }
   dmg = Math.min(dmg, e.hp); e.hp -= dmg; FR.by[who] += dmg; if (FR.fight) FR.fight.friends += dmg; e.hurtT = 0.07; e.friendBy = who; e.helpedBy = Object.assign(e.helpedBy || {}, { [who]: 1 }); e.struckAt = G.time;
   if (e.pack && !e.aware) alarm(e, true);

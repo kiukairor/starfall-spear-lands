@@ -554,7 +554,7 @@ function updateDogfight(F, dt, leg) {
     } else if (s.ward) { const w = s.ward; if (Math.abs(s.x - w.x) < 5.5 && Math.abs(s.y - w.y) < 4 && Math.abs(s.z - w.z) < 13) { s.t = 0; w.hp -= 1.6 * (0.4 + dial('damage')); w.hit = 0.2; flightFx(F, s.x, s.y, s.z, '#ffb070', 8, 14, 1.2, 0.4); } }
     else if (s.z < 2 && oz > -2 && Math.hypot(s.x - F.x, s.y - F.y) < 2.1) { s.t = 0; hitShip(F, s.n, s.x, s.y); }
     if (s.t <= 0 || s.z < -30 || n >= 160) continue;
-    FQ.setFromUnitVectors(FZ, fv[0].set(s.vx, s.vy, s.vz).normalize()); const g = s.big || 1;
+    FQ.setFromUnitVectors(FZ, fv[0].set(s.vx, s.vy, s.vz).normalize()); const g = (s.big || 1) * (s.mine ? 1 : clamp((s.z + 8) / 9, 0.02, 1)); // one that has passed you is not a red wall in front of the camera
     sm1.compose(fv[1].set(s.x, s.y, s.z), FQ, fv[2].set(g * (s.mine ? 1 : 1.7), g * (s.mine ? 1 : 1.7), s.mine ? 9 : 5)); F.bolts.setMatrixAt(n, sm1); F.bolts.setColorAt(n++, FC.set(s.ally ? '#9af0b0' : s.mine ? '#5ac8ff' : '#ff4a3a'));
   }
   F.shots = F.shots.filter(s => s.t > 0 && s.z > -30);

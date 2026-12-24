@@ -306,7 +306,7 @@ function matchAsk() { if (matchHere() && MT.mode === 'between' && MT.lost >= 2) 
 const mtOnce = (k, f) => { MT.did = MT.did || {}; if (!MT.did[k]) { MT.did[k] = 1; f(); } };
 function mtHand(x, z, dt, text) { // the helmet comes to you
   const b = MT.M.b, dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 0.01, v = Math.min(9, d * 5 + 2) * dt; b.x += dx / d * Math.min(d, v); b.z += dz / d * Math.min(d, v); b.y += (1.75 - b.y) * Math.min(1, dt * 6);
-  if (d < 0.35) { const [X, Y] = mtAt(b.x, b.z); burst(X, Y, '#bfe4ff', 26, 1.7); sfx('quest'); MT.gone = true; if (text) banner('Your helmet is back', text); return true; } return false;
+  if (d < 0.35) { const [X, Y] = mtAt(b.x, b.z); burst(X, Y, '#bfe4ff', 26, 1.7); sfx('quest'); MT.gone = true; if (text) toast(text, '#ffe2a0', 6000, true); return true; } return false;
 }
 function mtGift(dt, x, z) {
   const M = MT.M, C = M.imps[0], b = M.b; for (const q of M.imps.slice(1)) mtRun(q, q.x > 0 ? 5 : 3, q.z, 1.5, dt);
