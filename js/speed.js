@@ -46,16 +46,21 @@ function useStep(i) {
 }
 // Over to "Light": a word on the screen first, then the change, then away with it. It counts how often a computer ended here.
 function goLight(i) {
-  SPEED.rest = 5; SPEED.fell = Math.min(9, (SPEED.fell || 0) + 1); const d = document.createElement('div'); d.id = 'light-veil'; d.innerHTML = '<b>One moment</b><span>A lighter picture for this computer, so that everything runs smoothly.<br>The pause menu can change it back.</span>'; document.body.appendChild(d);
-  setTimeout(() => { SPEED.step = i; GFX.quality = 'light'; GFX.scale = SPEED_STEPS[i][1]; applyQuality(); try { localStorage.setItem(SPEED_KEY, JSON.stringify({ step: i, card: SPEED.name, level: 'light', fell: SPEED.fell })); } catch (e) { /* private window */ }
-    let n = 0; const off = () => { if (++n < 4) requestAnimationFrame(off); else { d.classList.add('go'); setTimeout(() => d.remove(), 700); } }; requestAnimationFrame(off); }, 120);
+  SPEED.told = true; SPEED.rest = 5; SPEED.fell = Math.min(9, (SPEED.fell || 0) + 1); const d = document.createElement('div'); d.id = 'light-veil'; d.innerHTML = '<b>One moment</b><span>A lighter picture for this computer, so that everything runs smoothly.<br>The pause menu can change it back.</span>'; document.body.appendChild(d);
+  setTimeout(() => { SPEED.step = i; GFX.quality = 'light'; GFX.scale = SPEED_STEPS[i][1]; applyQuality(); lightWarm(); try { localStorage.setItem(SPEED_KEY, JSON.stringify({ step: i, card: SPEED.name, level: 'light', fell: SPEED.fell })); } catch (e) { /* private window */ }
+    let n = 0; const off = () => { if (LIGHT.until || ++n < 4) requestAnimationFrame(off); else { d.classList.add('go'); setTimeout(() => d.remove(), 700); } }; requestAnimationFrame(off); }, 120);
+}
+// Said once, ever, and only when the computer was put here without a word on the screen.
+function lightTell() {
+  if (SPEED.told) return; SPEED.told = true; try { if (localStorage.getItem('starfall.light-told')) return; localStorage.setItem('starfall.light-told', '1'); } catch (e) { /* private window: once per visit */ }
+  toast('Graphics: Light, for smooth play on this computer (pause menu to change it)', '#8fb0c8');
 }
 // quality: 'auto', 'high', 'mid', 'low' or 'light'.
 function setQuality(q, quiet) {
   GFX.auto = q === 'auto';
   if (GFX.auto) { localStorage.removeItem(GFX_KEY); GFX.quality = SPEED_STEPS[SPEED.step][0]; GFX.scale = SPEED_STEPS[SPEED.step][1]; SPEED.slow = SPEED.good = 0; SPEED.capped = false; }
   else { GFX.quality = q; GFX.scale = 1; if (!quiet) localStorage.setItem(GFX_KEY, q); }
-  applyQuality();
+  applyQuality(); if (LIGHT.on) lightWarm();
 }
 function toggleGraphics() { const l = ['auto', 'high', 'mid', 'low', 'light']; setQuality(l[(l.indexOf(GFX.auto ? 'auto' : GFX.quality) + 1) % 5]); }
 
@@ -84,7 +89,7 @@ function watchSpeed(now) {
   const fps = S.n * 1000 / S.t; S.t = S.n = 0;
   S.secs.push(fps); if (S.secs.length > 20) S.secs.shift();
   if (!GFX.auto) return;
-  if (LIGHT.on) { // 30 is all there is here: fewer pixels when it does not get there, and a try one step higher next time when there is much room
+  if (LIGHT.on) { lightTell(); // 30 is all there is here: fewer pixels when it does not get there, and a try one step higher next time when there is much room
     if (fps < 26.5) { if (++S.slow >= 3 && S.step === SPEED_LIGHT) { S.slow = 0; S.rest = 1; useStep(SPEED_LIGHT + 1); } } else S.slow = Math.max(0, S.slow - 1);
     if (fps > 29 && S.gpu && S.gpu < 6 && S.busy < 9 && (S.fell || 0) < 2) { if (++S.good === 40) try { localStorage.setItem(SPEED_KEY, JSON.stringify({ step: SPEED_LIGHT - 1, card: SPEED.name, level: 'low', fell: S.fell })); } catch (e) { /* private window */ } } else S.good = Math.min(S.good, 39);
     return;
@@ -92,7 +97,8 @@ function watchSpeed(now) {
   // Slower after a step down? Then the picture is not the reason (a 30 Hz screen, a saving battery): go back and leave it.
   if (S.before) { const b = S.before; S.before = null; if (fps < b.fps * 1.07 && b.n >= 2) { S.capped = true; useStep(b.from); return; } S.chain = fps < b.fps * 1.07 ? b : null; }
   if (fps < 50) { S.slow += fps < 32 ? 2 : 1; S.good = 0; } else { S.slow = Math.max(0, S.slow - 1); S.good = fps > 56 ? S.good + 1 : 0; }
-  if (S.step === SPEED_LIGHT - 1) { S.deep = fps < 27 ? (S.deep || 0) + 1 : 0; if (S.deep >= 4 && !S.capped) { S.deep = 0; useStep(SPEED_LIGHT); return; } }
+  // The end of the ladder, or fewer pixels do not help because the processor is what is slow: fewer than 27 for four seconds (a screen of 30 shows 30) means Light.
+  if (S.step === SPEED_LIGHT - 1 || S.capped) { S.deep = fps < 27 ? (S.deep || 0) + 1 : 0; if (S.deep >= 4) { S.deep = 0; useStep(SPEED_LIGHT); return; } }
   if (S.slow >= 2 && !S.capped && S.step < SPEED_LIGHT - 1) {
     const cost = SPEED_STEPS[S.step][2] * Math.max(0.3, fps / 57), i = SPEED_STEPS.findIndex((q, k) => k > S.step && q[2] <= cost * 1.1), from = S.step;
     if (S.upAt && now - S.upAt < 30000) S.top = S.step + 1; // it was fine before the last step up
@@ -120,5 +126,5 @@ function showQuality() {
   const l = SPEED.secs, el = document.getElementById('speed-line'); if (!el) return;
   const avg = l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0;
   el.textContent = [l.length ? `${avg} frames a second in the last ${l.length} s of play (slowest ${Math.round(Math.min(...l))})` : 'Frames a second: play for a few seconds first',
-    `${name}${GFX.auto ? ' (automatic)' : ''}, ${POST.w} × ${POST.h}`, SPEED.name + (SPEED.gpu ? `, ${SPEED.gpu.toFixed(1)} ms a frame` : '')].join('  ·  ');
+    `${name}${GFX.auto ? ' (automatic)' : ''}, ${POST.w} × ${POST.h}`, SPEED.name + (SPEED.gpu ? `, ${SPEED.gpu.toFixed(1)} ms a frame` : ''), ...(LIGHT.small && !LIGHT.on ? ['load the page again for the full pictures'] : [])].join('  ·  ');
 }

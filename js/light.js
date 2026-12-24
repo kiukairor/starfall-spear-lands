@@ -1,8 +1,8 @@
 // "Light": the fourth level, for a small old laptop (built-in graphics of 2015 to 2018, two slow cores, 8 GB).
 // The rules of the game never ask for it: only the picture, the sound and the memory change.
 //   - Every material built on MeshStandardMaterial gets a cheap version by itself: lightShaders() below puts a second branch into the
-//     shared shader pieces of three.js. It is chosen by SHADOWMAP_TYPE_BASIC, which is true on this level and nowhere else, so any
-//     shader of the game can ask for it too: #ifdef SHADOWMAP_TYPE_BASIC ... #else ... #endif
+//     shared shader pieces of three.js. It is chosen by LITE, which is true on this level and nowhere else, so any
+//     shader of the game can ask for it too: #ifdef LITE ... #else ... #endif
 //   - The sky is painted into a panorama, a small piece in every picture, instead of being worked out for every point again.
 //   - Pictures arrive at half size (LIGHT.small), so that memory falls and not only time.
 //   - 30 pictures a second, evenly, instead of 38 unevenly.
@@ -18,7 +18,8 @@ const LIGHT_CHIP = /intel.*\b(hd|uhd)\b(?!.*\b7[3-7]0\b)|\bgma\b|mali|adreno(?!.
   try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) { /* no 3D */ }
   if (!gl) { LIGHT.no3d = true; lightNo3d(); return; }
   try { const d = gl.getExtension('WEBGL_debug_renderer_info'); LIGHT.chip = String(gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (e) { /* unknown */ }
-  LIGHT.weak = LIGHT_CHIP.test(LIGHT.chip); LIGHT.soft = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(LIGHT.chip);
+  LIGHT.soft = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(LIGHT.chip);
+  LIGHT.weak = LIGHT_CHIP.test(LIGHT.chip) && !(LIGHT.soft && navigator.webdriver); // a test machine without a graphics chip shall show the level it was asked for
   const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
   let was = null, own = null; try { own = localStorage.getItem('starfall.gfx'); was = JSON.parse(localStorage.getItem('starfall.speed')); } catch (e) { /* private window */ }
   if (LIGHT.asked) { try { localStorage.setItem('starfall.gfx', 'light'); } catch (e) { /* only for this visit */ } own = 'light'; }
@@ -62,7 +63,7 @@ function lightImage(img) {
 const LIGHT_SKY = new Float32Array(24); // top, horizon, ground; light from above, from the side, from below; colour and direction of the sun's own part
 function lightShaders() {
   const C = THREE.ShaderChunk, put = (chunk, a, b) => { if (!C[chunk].includes(a)) { console.warn('Light: this piece of three.js has changed:', chunk); return; } C[chunk] = C[chunk].replace(a, b); };
-  const either = (chunk, a, cheap) => put(chunk, a, `#ifdef SHADOWMAP_TYPE_BASIC\n${cheap}\n#else\n${a}\n#endif`);
+  const either = (chunk, a, cheap) => put(chunk, a, `#ifdef LITE\n${cheap}\n#else\n${a}\n#endif`);
   // One soft step between four points of the shadow picture instead of sixteen looks.
   put('shadowmap_pars_fragment', 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', `vec2 lp = shadowCoord.xy * shadowMapSize - 0.5, lf = fract( lp ), lt = 1.0 / shadowMapSize, lu = ( floor( lp ) + 0.5 ) * lt;
     lf = smoothstep( 0.0, 1.0, lf );
@@ -74,7 +75,7 @@ function lightShaders() {
 	float alpha = 0.0, dotNL = 0.0; vec3 halfDir = normal;`);
   // The light of the sky: the same colours from which js/gfx.js makes its environment picture, worked out instead of looked up in a blurred cube.
   put('envmap_physical_pars_fragment', '#if defined( USE_ENVMAP )', `#if defined( USE_ENVMAP )
-  #ifdef SHADOWMAP_TYPE_BASIC
+  #ifdef LITE
   uniform vec3 uLite[ 8 ];
   vec3 liteAll( vec3 n ) { return mix( uLite[ 4 ], n.y > 0.0 ? uLite[ 3 ] : uLite[ 5 ], abs( n.y ) ) + uLite[ 6 ] * max( dot( n, uLite[ 7 ] ), 0.0 ); }
   vec3 liteSky( vec3 d, float rough ) { float k = sqrt( abs( d.y ) ); return mix( d.y > 0.0 ? mix( uLite[ 1 ], uLite[ 0 ], k ) : mix( uLite[ 1 ], uLite[ 2 ], k ), liteAll( d ), rough ); }
@@ -83,7 +84,7 @@ function lightShaders() {
   either('envmap_physical_pars_fragment', 'vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );', 'vec4 envMapColor = vec4( liteSky( reflectVec, roughness ), 1.0 );');
   // Clouds passing over the land: two waves instead of seven.
   const cloud = /float cloudShade\(vec3 w\) \{/; if (cloud.test(C.lights_pars_begin)) C.lights_pars_begin = C.lights_pars_begin.replace(cloud, `$&
-    #ifdef SHADOWMAP_TYPE_BASIC
+    #ifdef LITE
       { vec2 lp = (w.xz + uCloud.xy) * 0.062; float l1 = sin(lp.x + 0.8 * lp.y) * cos(lp.y * 0.93 - 0.4 * lp.x), ls = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, l1); if (uCloud.w > 0.0) { vec2 lq = w.xz * 1.15; ls *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, sin(lq.x + 0.7 * lq.y) * cos(lq.y * 1.07 - 0.9 * lq.x) * 1.3)); } return ls; }
     #endif
 `);
@@ -173,7 +174,7 @@ function lightComp() {
       return min((texture2D(tScene, uv + dir * 0.17).rgb + texture2D(tScene, uv - dir * 0.17).rgb + texture2D(tScene, uv + dir * 0.45).rgb + texture2D(tScene, uv - dir * 0.45).rgb) * 0.25, max(c * 4.0, vec3(4.0))); }
     void main() {`).replace('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);');
   for (const [a, b] of [[/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, ''], [/c \+= b \* strength \* [^;]*;/, ''], [/vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, ''], [/if \(lens > 0\.0\) \{[^}]*\}/, '']]) f = f.replace(a, b);
-  return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: Object.assign({ LITE: 1 }, m.defines), depthTest: false, depthWrite: false }));
+  return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: m.defines, depthTest: false, depthWrite: false }));
 }
 
 // ---------- On and off ----------
@@ -185,10 +186,28 @@ function lightApply() {
   if (!r.info.programs || !r.info.programs.length) return; // nothing drawn yet: everything is made for this level from the start
   LIGHT.epoch++; if (!LIGHT.real) { const real = LIGHT.real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m) { if ((m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } return real.apply(this, arguments); }; }
 }
+// A new world needs 60 to 80 new programs, and a small computer needs a tenth of a second and more for each. Made one by one at the first sight of
+// a thing they turn the first minute into a slide show; here all that is in the world is given to the graphics chip at once, right after building,
+// and the next picture waits until it is through (8 seconds at most; the last picture stays on the screen meanwhile).
+function lightWarm() {
+  if (!LIGHT.on || !R.renderer || !R.scene || !R.camera || !POST.rt) return; const r = R.renderer, gl = r.getContext(), was = r.getRenderTarget(); if (LIGHT.par === undefined) LIGHT.par = gl.getExtension('KHR_parallel_shader_compile') || null;
+  const check = r.debug.checkShaderErrors; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for each one
+  try { r.setRenderTarget(POST.rt); R.scene.traverse = R.scene.traverseVisible; r.compile(R.scene, R.camera); } catch (e) { console.warn('warm', e); } finally { delete R.scene.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  if (LIGHT.par) LIGHT.until = performance.now() + 8000;
+}
+function lightWaits() {
+  if (!LIGHT.until) return false; const gl = R.renderer.getContext(), left = performance.now() < LIGHT.until && R.renderer.info.programs.some(p => p.program && !p.through && !(p.through = gl.getProgramParameter(p.program, LIGHT.par.COMPLETION_STATUS_KHR)));
+  if (!left) LIGHT.until = 0; return left;
+}
 // From initSpeed (js/speed.js), before the first program is made.
 function lightInit() {
+  // Every program made on this level begins with "#define LITE": that is how any shader of the game says what it does without (see LIGHT-MODE.md). The type of the
+  // shadows is part of the name three.js files a program under, so the programs of the other levels stay their own.
+  { const gl = R.renderer.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(gl, s, LIGHT.on ? t.replace(/^(#version 300 es\s*\n)?/, '$1#define LITE\n') : t); }; }
+  { const load = window.loadPlanet; window.loadPlanet = function () { const v = load.apply(this, arguments); lightWarm(); return v; }; }
   LIGHT.ready = true; clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
+  if (typeof drawMinimap === 'function') { const map = window.drawMinimap; let n = 0; window.drawMinimap = function () { if (LIGHT.on && n++ % 3) return; map.apply(this, arguments); }; } // the small map, ten times a second: a tenth of the processor's work
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then
-    if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 30) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
+    if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 30 || LIGHT.until && lightWaits()) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
   };
 }
