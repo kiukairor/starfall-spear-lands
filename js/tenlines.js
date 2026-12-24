@@ -36,16 +36,16 @@ function linesLit(x, y, z, nx, ny, nz) { const o = [0.05, 0.052, 0.058]; for (co
 // The light is in the corners already; this gives the surfaces their stuff: slabs with joints, worn tracks and a wet shine on the floor, courses of stone on the walls, soot from below.
 function linesStone(m) {
   m.extensions = { derivatives: true }; m.onBeforeCompile = s => {
-    s.vertexShader = 'varying vec3 vHall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHall = position;');
-    s.fragmentShader = `varying vec3 vHall;
+    s.vertexShader = 'varying vec3 vHall, vHallW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHall = position;').replace('#include <project_vertex>', '#include <project_vertex>\n vHallW = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;'); // from the eye to here: the town's shader lifts the hall onto its hill, so the drawn place is asked, not the stored one
+    s.fragmentShader = `varying vec3 vHall, vHallW;
 float hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
 ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
- vec3 hq = vHall, hN = normalize(cross(dFdx(hq), dFdy(hq))), hV = cameraPosition - hq; float hd = length(hV); hV /= hd; float fade = 1.0 / (1.0 + hd * hd * 0.0016), own = step(1.15, max(diffuseColor.r, diffuseColor.g));
- if (abs(hN.y) > 0.75) { vec2 q = hq.xz / vec2(1.2, 0.9); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 c = floor(q), f = abs(fract(q) - 0.5); float w = 0.012 + hd * 0.0011, j = smoothstep(0.5 - w, 0.5, max(f.x, f.y)), t = hh(c), n = hn(hq.xz * 1.7) * 0.6 + hn(hq.xz * 7.0) * 0.4;
-  diffuseColor.rgb *= (0.8 + 0.34 * t * fade + 0.24 * (n - 0.5)) * (1.0 - 0.62 * j * fade) * (0.72 + 0.4 * smoothstep(0.25, 0.6, hn(hq.xz * 0.42)));
+ vec3 hq = vHall, hN = normalize(cross(dFdx(hq), dFdy(hq))), hV = -vHallW; float hd = length(hV); hV /= hd; float fade = 1.0 / (1.0 + hd * hd * 0.0016), own = step(1.15, max(diffuseColor.r, diffuseColor.g));
+ if (abs(hN.y) > 0.75) { vec2 q = hq.xz / vec2(1.2, 0.9); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 c = floor(q), f = abs(fract(q) - 0.5); vec2 fw = min(fwidth(hq.xz / vec2(1.2, 0.9)) * 1.5 + 0.012, 0.3), jj = smoothstep(vec2(0.5) - fw, vec2(0.5), f) * clamp(0.07 / fw, 0.0, 1.0); float j = max(jj.x, jj.y), t = hh(c), n = hn(hq.xz * 1.7) * 0.6 + hn(hq.xz * 7.0) * 0.4;
+  diffuseColor.rgb *= 0.6 * (0.8 + 0.34 * t * fade + 0.24 * (n - 0.5)) * (1.0 - 0.62 * j * fade) * (0.72 + 0.4 * smoothstep(0.25, 0.6, hn(hq.xz * 0.42)));
   float g = pow(1.0 - clamp(abs(dot(hV, hN)), 0.0, 1.0), 3.0) * step(0.0, hV.y) * (0.45 + 0.55 * smoothstep(0.35, 0.65, hn(hq.xz * 0.8 + 7.0))) * (1.0 - 0.7 * j); diffuseColor.rgb += diffuseColor.rgb * g * 1.9; }
- else if (own < 0.5) { float u = abs(hN.x) > abs(hN.z) ? hq.z : hq.x; vec2 q = vec2(u / 1.05, hq.y / 0.46); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = abs(fract(q) - 0.5) * vec2(1.05, 0.46); float w = 0.014 + hd * 0.0016, j = max(smoothstep(0.525 - w * 1.5, 0.525, f.x), smoothstep(0.23 - w, 0.23, f.y)), n = hn(vec2(u, hq.y) * 2.3);
+ else if (own < 0.5 && diffuseColor.r > diffuseColor.g) { float u = abs(hN.x) > abs(hN.z) ? hq.z : hq.x; vec2 q = vec2(u / 1.05, hq.y / 0.46); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = abs(fract(q) - 0.5) * vec2(1.05, 0.46); float w = 0.014 + hd * 0.0016, j = max(smoothstep(0.525 - w * 1.5, 0.525, f.x), smoothstep(0.23 - w, 0.23, f.y)), n = hn(vec2(u, hq.y) * 2.3);
   float low = smoothstep(1.5, 0.0, mod(hq.y - 7.0, 10.0) - 3.0) * 0.35; diffuseColor.rgb *= (0.78 + 0.46 * hh(floor(q)) * fade + 0.22 * (n - 0.5)) * (1.0 - 0.78 * j * fade) * (1.0 - low * (0.5 + n)) * (0.86 + 0.14 * hn(vec2(u * 3.0, hq.y * 0.35))); }
 `);
   }; return m;
