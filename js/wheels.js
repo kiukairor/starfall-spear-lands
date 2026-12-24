@@ -46,8 +46,8 @@ function getOut(quiet) {
 
 // Once per town: a car every so often along every street, half on the pavement, always the same ones. What you took is somewhere else now.
 const PIECE_KINDS = [['city', 'city', 'city', 'van', 'city', 'moped'], ['city', 'van', 'city', 'moped'], ['cab', 'cab', 'city', 'van'], ['city', 'city', 'van', 'cab'], ['moped'], ['moped'], ['trike', 'city', 'trike', 'moped']];
-// Where nobody parks: [x from, z from, x to, z to] in metres. The square and the street before the city hall, the station's forecourt.
-const NO_PARKING = [[455, 440, 520, 527], [452, 518, 526, 545], [574, 370, 624, 394]];
+// Where nobody parks: [x from, z from, x to, z to] in metres. The square and the street before the city hall, the station's forecourt, its garden.
+const NO_PARKING = [[455, 440, 520, 527], [452, 518, 526, 545], [574, 370, 624, 394], [508, 400, 566, 456]];
 function standingPlan() {
   if (EARTH.standing) return EARTH.standing; const L = earthLanes(), out = [], P = Object.values(earthPlaces()); let id = 0;
   const runUp = (x, z) => { const a = leafA(x, z), b = Math.abs(leafB(x, z)); return a > -135 && a < 2 && b < 5.2 || a > 27 && a < 75 && b < 6.5; }; // the way to the raised bridge and where one comes down
