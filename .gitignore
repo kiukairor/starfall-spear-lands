@@ -7,3 +7,7 @@
 # Generated test pages and logs (contain absolute local paths)
 versions/*/tests/*.html
 versions/*/tests/*.out
+
+# Tools that lie here by mistake
+node_modules/
+*@*
