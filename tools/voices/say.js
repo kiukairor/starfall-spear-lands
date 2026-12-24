@@ -485,6 +485,9 @@ exports.SAY = {
   aria_1ol27k7: { say: 'Nalu says a panther lives in the deep ferns. [p=0.4] Crouch, [p=0.25] and let it look at you.', speed: 0.96, takes: 3 },
   aria_13s9els: { say: 'There is a hill in our way. [p=0.4] It was not there this morning.', speed: 0.95, takes: 3 },
   aria_1iznwom: { say: 'The guardians know the way. [p=0.4] Go where they go.', speed: 0.95, takes: 3 },
+  aria_gl0815: { say: 'It rings. [p=0.4] They all ring. [p=0.6] It is a tune, [p=0.25] and the ghosts know the words.', speed: 0.94, takes: 4 },
+  aria_lrnrya: { say: 'Paw prints, [p=0.25] coming out. [p=0.4] The crypt was opened from the inside, [p=0.25] by a cat. [p=0.6] Of course it was.', speed: 0.95, takes: 4 },
+  dob_1fpc3rk: { say: 'Biscuit! [p=0.6] Three hundred years [p=0.25] I have been putting milk out.', speed: 0.96, takes: 5 },
 };
 // The rules for everything that is not listed.
 exports.spoken = text => {
