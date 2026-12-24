@@ -46,8 +46,13 @@ function porterMade(root) {
 }
 // The three that are open: moped, three-wheeler, boat. You sit in the rain, so the bar or the wheel (steer) is a piece by itself, with everything that turns with it: lamp, fork, mudguard.
 //   hold.axis   the steering column, a unit vector in the space of holdMatrix, through the middle of the bar.  hold.fork: the front wheel turns with the bar (moped, three-wheeler)
+//   hold.spear  its middle, turned to the left, nose up: goes through the two loops of each vehicle. In the boat the head looks to the stern, away from who steers
 //   wheelR      the radius ownWheel and wheel were made with: a wheel of another radius r is stretched by r / wheelR
-const OPEN_HOLD = { moped: { axis: [0, 0.5203, -0.854], fork: true }, trike: { axis: [0, 0.4738, -0.8806], fork: true }, boat: {} };
+const OPEN_HOLD = {
+  moped: { axis: [0, 0.5203, -0.854], fork: true, spear: [0.295, 0.538, 0, 0.0755, 0.0566] },
+  trike: { axis: [0, 0.4728, -0.8812], fork: true, spear: [-0.43, 0.9585, -0.385, 0, 0.018] },
+  boat: { spear: [-0.298, 0.709, -1.09, 2.983, -0.029] }
+};
 function openMade(kind, root) {
   const S = roadShape(kind), at = n => root.getObjectByName(kind + '_' + n), near = at('near'), m4 = new THREE.Matrix4(), keep = g => { g.userData.keep = true; g.computeBoundingSphere(); return g; }, one = n => { const o = at(n); return o ? keep(o.geometry) : null; };
   const K = { run: one('run'), far: one('far'), wheel: one('wheel'), wheelR: S.wheels.length ? S.wheels[0][2] : 1 }, parts = [];
