@@ -108,7 +108,8 @@ function updateWater(p, zone, dt) {
   let vy = p.dive > 0 ? (DV.out ? -DIVE.up : -DIVE.rise) : 0;
   if (want) {
     vy = clamp(1.35 - 3.6 * tilt, -1.4, 2.3); if (p.dive < 0.5) vy = Math.max(vy, 1.8); // the first metre always goes down
-    if (!moving) { p.x += Math.cos(yaw) * 1.7 * PX * dt; p.y += Math.sin(yaw) * 1.7 * PX * dt; p.angle = lerpAngle(p.angle, yaw, 1 - Math.pow(0.01, dt)); }
+    // Without a direction key you glide the way you look, but never out of the deep part: in a small pond Space alone has to be enough.
+    if (!moving && waterDepthAt(p.x + Math.cos(yaw) * 1.2 * PX, p.y + Math.sin(yaw) * 1.2 * PX, zone) > Math.max(1.9, p.dive + DIVE.room + 0.3)) { p.x += Math.cos(yaw) * 1.7 * PX * dt; p.y += Math.sin(yaw) * 1.7 * PX * dt; p.angle = lerpAngle(p.angle, yaw, 1 - Math.pow(0.01, dt)); }
   }
   if (DV.strokeT > 0) { const k = DV.strokeT / 0.45, s = 7 * k * k; DV.strokeT -= dt; p.x += DV.sx * s * PX * dt; p.y += DV.sy * s * PX * dt; if (p.dive > 0.1) vy += DV.sz * s; }
   DV.v += (vy - DV.v) * Math.min(1, dt * (DV.out ? 7 : 4.5));
@@ -474,14 +475,17 @@ function diveLook(dt) {
 function popBubble(i) { DV.pop.push(i); dvPlip(i < 3); }
 function airView(p) {
   let el = $('air'); const max = airMax(), show = !G.kart && !G.cine && !G.dialogue && p.depth >= SWIM_DEPTH && (p.dive > 0.35 || p.breath < max - 0.05); if (!el) { if (!show) return; el = document.createElement('div'); el.id = 'air'; $('hud').appendChild(el); }
-  if (el.childElementCount !== max) { el.innerHTML = '<i></i>'.repeat(max); DV.airKey = ''; } el.style.display = show ? '' : 'none'; dvHint(p, show); if (!show) return;
+  if (el.childElementCount !== max) { el.innerHTML = '<i></i>'.repeat(max); DV.airKey = ''; } el.style.display = show ? '' : 'none';  if (p.depth > 1.35 && !underWater() && !G.dialogue && !G.cine) DV.idle += R.dt || 0; else DV.idle = 0; if (!show) return;
   const n = Math.ceil(p.breath - 0.001), low = n <= 3 && p.dive > 0.35, first = firstPerson(), W = window.innerWidth, H = window.innerHeight, h = R.hero.position, s = first ? null : project(h.x, h.y + 1.55, h.z), x = s ? clamp(s.x, 170, W - 170) : W / 2, y = s ? clamp(s.y - 26, 96, H - 190) : 104;
   el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; const key = n + '|' + low + '|' + max + '|' + DV.pop.length; if (key === DV.airKey) return; DV.airKey = key;
   [...el.children].forEach((e, i) => { const a = ((i + 0.5) / max - 0.5) * 1.75, r = 128; e.style.left = (Math.sin(a) * r * (max > 10 ? 1.25 : 1)).toFixed(1) + 'px'; e.style.top = ((1 - Math.cos(a)) * r).toFixed(1) + 'px'; e.className = i < n ? (low ? 'low' : 'on') : DV.pop.includes(i) ? 'pop' : ''; }); DV.pop.length = 0;
 }
-// One line of help, big and plain, until diving has been learnt; later only for somebody who is stuck.
-function dvHint(p, air) {
-  let el = $('dive-hint'), text = ''; const deep = p.depth > 1.35 && !G.dialogue && !G.cine && !G.kart && !G.paused; if (deep && p.dive < 0.35) DV.idle += R.dt || 0; else DV.idle = 0;
-  if (DV.ride) text = ''; else if (deep && DV.rest > 0) text = 'Catching your breath ...'; else if (deep && p.dive < 0.35 && (DV.dives < 3 || DV.idle > 5)) text = `Hold ${K(' ')} to dive`; else if (p.dive > 0.35 && DV.dives < 3) text = p.breath <= 3 && !DV.out ? `Let go of ${K(' ')} to float up` : DV.out ? '' : 'Look where you want to swim';
-  if (!el) { if (!text) return; el = document.createElement('div'); el.id = 'dive-hint'; $('hud').appendChild(el); } if (el.textContent !== text) { el.textContent = text; el.style.display = text ? '' : 'none'; }
+// One line of help, until diving has been learnt; later only for somebody who is stuck. It is shown in the yellow line that says why you are slow (js/guide.js).
+function diveHint() {
+  const p = G.player, deep = p.depth > 1.35, sub = p.dive > 0.35;
+  if (DV.ride) return `<kbd>${K(" ")}</kbd>: let go of the fish`; if (DV.out) return null;
+  if (deep && !sub && DV.rest > 0) return 'Catching your breath ...';
+  if (sub) return DV.dives > 3 ? null : p.breath <= 3 ? `Let go of <kbd>${K(' ')}</kbd> to float up` : 'Look where you want to swim';
+  if (!deep && held(' ')) return 'Too shallow to dive here: swim to the middle';
+  return deep && (DV.dives < 3 || DV.idle > 5) ? `Hold <kbd>${K(' ')}</kbd> to dive` : 'Swimming: slower than on land';
 }
