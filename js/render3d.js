@@ -116,19 +116,22 @@ function freeWorld(world) {
   });
 }
 
+// Things made for one moment (the weapon you put away, a present you took, the ship of a film): what nobody else uses goes back too.
+function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
+
 function buildWorld(planet) {
   if (R.world) {
     R.scene.remove(R.world);
     for (const g of R.disposables) g.dispose();
     freeWorld(R.world);
   }
-  for (const v of R.views.values()) { R.scene.remove(v); freeView(v); }
+  for (const v of R.views.values()) { R.scene.remove(v); freeView(v); if (v.userData.cube || v.userData.spin) freeMade(v); }
   for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
   R.fading = [];
   for (const g of [...(R.props || []), ...R.debris || []]) R.scene.remove(g);
   R.props = []; R.debris = [];
   R.views.clear();
-  for (const c of R.corpses) R.scene.remove(c.v);
+  for (const c of R.corpses) { R.scene.remove(c.v); freeView(c.v); }
   R.corpses = [];
   R.disposables = [];
   LODS.length = 0;
@@ -158,7 +161,7 @@ function buildWorld(planet) {
 }
 
 function buildNpcs() {
-  for (const v of R.npcViews) R.world.remove(v.model);
+  for (const v of R.npcViews) { R.world.remove(v.model); freeMade(v.model); }
   R.npcViews = [];
   R.npcHv = HUMANS.version;
   for (const n of NPCS) {
@@ -529,8 +532,7 @@ function heroKey(av) { return JSON.stringify(av); }
 
 function attachWeapon(w) {
   const u = R.hero.userData;
-  if (R.weapon) R.weapon.parent.remove(R.weapon);
-  if (R.weapon2) R.weapon2.parent.remove(R.weapon2);
+  for (const o of [R.weapon, R.weapon2]) if (o) { o.removeFromParent(); freeMade(o); }
   R.weapon = oneShadow(makeWeaponModel(w), 'arm-' + w.id);
   R.weapon2 = null;
   if (w.cls === 'spear') R.hero.add(R.weapon);
@@ -589,7 +591,7 @@ function syncHero() {
   const p = G.player, prog = G.prog;
   const key = heroKey(prog.avatar) + HUMANS.version;
   if (R.heroKey !== key) {
-    if (R.hero) R.scene.remove(R.hero);
+    if (R.hero) { R.scene.remove(R.hero); freeMade(R.hero); }
     R.hero = makeHeroModel(prog.avatar);
     R.heroKey = key;
     R.weaponId = '';
@@ -847,7 +849,7 @@ function syncEntities() {
     } else {
       if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
       R.scene.remove(v);
-      if (ent.type) freeView(v);
+      if (ent.type) freeView(v); else if (v.userData.cube || v.userData.spin) freeMade(v); // a present, a weapon that was thrown
     }
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {
@@ -948,7 +950,7 @@ function syncOutposts() {
     const key = String(owned);
     const s = R.terminals[z.id];
     if (!s || s.key !== key) {
-      if (s) R.world.remove(s.group);
+      if (s) { R.world.remove(s.group); freeMade(s.group); }
       const group = makeTerminal(owned, z.outpost ? '#5ff0ff' : '#ffd54a');
       group.position.set(z.cx / PX, 0, z.cy / PX);
       if (!onRoad()) R.world.add(group); // on Kesh the shop is a wagon
@@ -973,7 +975,7 @@ function syncOutposts() {
   const repaired = storyFlag('ship');
   const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
-    if (R.ship) R.world.remove(R.ship);
+    if (R.ship) { R.world.remove(R.ship); freeMade(R.ship); }
     R.ship = repaired ? makeLumen() : NS.g ? makeNewShip('plain', true) : makeShipModel(false);
     const sp = shipPos();
     R.ship.position.set(sp.x / PX, 0, sp.y / PX);
@@ -1000,7 +1002,7 @@ function syncOutposts() {
   const pts = activationPoints();
   const pkey = pts.map(p => `${p.i}${p.done}`).join(',') + (pts[0] ? pts[0].what : '');
   if (R.pylonKey !== pkey) {
-    if (R.pylons) R.world.remove(R.pylons);
+    if (R.pylons) { R.world.remove(R.pylons); freeMade(R.pylons); }
     R.pylons = new THREE.Group();
     for (const pt of pts) {
       const m = makePylon(pt.what, pt.done);

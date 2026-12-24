@@ -439,7 +439,7 @@ function buildCitizens() {
 }
 function updateCitizens(dt) {
   const C = R.city, px = G.player.x / PX, pz = G.player.y / PX, near = Math.hypot(px - CITY.x, pz - CITY.z) < 52;
-  if (C.hv !== HUMANS.version) { for (const q of C.people) R.world.remove(q.m); buildCitizens(); }
+  if (C.hv !== HUMANS.version) { for (const q of C.people) { R.world.remove(q.m); freeMade(q.m); } buildCitizens(); }
   for (const q of R.city.people) {
     if (C.empty) { q.m.visible = false; continue; } // a film wants the street for itself
     const { c, m } = q; const eye = Math.hypot(R.camera.position.x - m.position.x, R.camera.position.z - m.position.z); // nobody walks into the lens

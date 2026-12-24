@@ -23,7 +23,7 @@ function carSheet() { // a dusty sheet over something with four wheels
   return geo('car-sheet', () => { const g = new THREE.BoxGeometry(1.5, 1.0, 2.5, 14, 8, 22), P = g.attributes.position; for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i) + 0.5, z = P.getZ(i); const top = Math.max(0.55, 1.02 - Math.abs(z + 0.35) * 0.42), k = 1 - y; x *= 0.78 + k * 0.32; z *= 0.88 + k * 0.16; y = y * top; const f = Math.sin(x * 9 + z * 7.5) * 0.035 * k + Math.sin(z * 13) * 0.02; P.setXYZ(i, x + f, Math.max(0.02, y + f * 0.6), z + f); } g.computeVertexNormals(); return g; });
 }
 function addCar(c) { c.wall = wallOf(c.x, c.y); CARS.list.push(c); return c; }
-function dropCar(c) { openWall(c.wall); if (c.v) c.v.removeFromParent(); CARS.list = CARS.list.filter(q => q !== c); }
+function dropCar(c) { openWall(c.wall); if (c.v) { c.v.removeFromParent(); freeMade(c.v); } CARS.list = CARS.list.filter(q => q !== c); }
 function layCars() { // when you arrive on a world
   CARS.world = R.world; CARS.list = []; CARS.broken = null; const b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === G.planet.id && !onRoad()) { carsHere().push({ x: b.x, y: b.y, h: b.h }); while (carsHere().length > CAR_MAX) carsHere().shift(); } } // the game was closed at the wheel
   if (!onRoad()) for (const c of carsHere()) { const o = { x: c.x, y: c.y, r: 30 }; keepOnLand(o, 30); addCar({ x: o.x, y: o.y, h: c.h, rec: c, since: G.time - 100 }); }
@@ -86,8 +86,8 @@ function crashCar(nx, ny) {
   if (n === 1) remark(['tobi', 'I heard that from here. Leave it. There is another one further on.']); else if (n === 5) { remark(['tobi', 'Five karts. FIVE. I have built you one made of bumper.']); R.kart && R.kart.removeFromParent(); R.kart = null; repaintGarage(); }
   saveGame();
 }
-function repaintGarage() { if (!R.garage || !R.garageKart) return; R.garage.remove(R.garageKart); R.garageKart = makeCar(); R.garageKart.traverse(o => { o.castShadow = o.isMesh; }); packTown(R.garageKart); R.garage.add(R.garageKart); }
-function dropWreck() { const b = CARS.broken; if (!b) return; openWall(b.wall); for (const o of [b.v, b.smoke, b.wheel]) if (o) o.removeFromParent(); CARS.broken = null; }
+function repaintGarage() { if (!R.garage || !R.garageKart) return; R.garage.remove(R.garageKart); freeMade(R.garageKart); R.garageKart = makeCar(); R.garageKart.traverse(o => { o.castShadow = o.isMesh; }); packTown(R.garageKart); R.garage.add(R.garageKart); }
+function dropWreck() { const b = CARS.broken; if (!b) return; openWall(b.wall); for (const o of [b.v, b.smoke, b.wheel]) if (o) { o.removeFromParent(); freeMade(o); } CARS.broken = null; }
 
 // ---------- Drawn every frame ----------
 

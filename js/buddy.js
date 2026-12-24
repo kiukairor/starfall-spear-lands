@@ -157,7 +157,7 @@ function zapStrike(e, big, st) {
     if (!isBoss(q)) q.stunBy = 'zap'; friendHit(q, 'zap', isBoss(q) ? (big ? FRIEND.zap.bigBoss : FRIEND.zap.boss) * k : FRIEND.zap.share[n - 1] * (big ? 2 : 1) * (q.elite ? 0.5 : 1) * k, { stun: big ? 2 : isBoss(q) ? 0 : 1.2, dx: q.x - from.x, dy: q.y - from.y, push: 90, big });
     from = q; k *= 0.8; q = G.enemies.filter(o => !o.dead && !hit.has(o) && !(o.spawnT > 0) && !friendlyBeast(o) && (o.aware !== false || big) && dist(o.x, o.y, from.x, from.y) < far).sort((a, b) => dist(a.x, a.y, from.x, from.y) - dist(b.x, b.y, from.x, from.y))[0];
   }
-  flashLight(e.x, e.y, '#a8ffe0', big ? 12 : 7); BD.fluff = 1.25; strikeFlash(e, isBoss(e) ? big ? 1.7 : 1.15 : big ? 1.2 : 0.75); if (big) { shakeCamera(9); shockwave(e.x, e.y, 0.7); lesson('stunned', 'It cannot move: now your blows do three times as much', 5); }
+  flashLight(e.x, e.y, '#a8ffe0', big ? 12 : 7); BD.fluff = 1.25; strikeFlash(e, isBoss(e) ? big ? 1.7 : 1.15 : big ? 1.2 : 0.75); if (big) { shakeCamera(9); shockwave(e.x, e.y, 0.7); if (!unarmed()) lesson('stunned', 'It cannot move: now your blows do three times as much', 5); }
   if (!st.zapped) { st.zapped = 1; setTimeout(() => G.running && toast('ARIA: Small, loud and on our side. I approve.', CHARACTERS.aria.color, 5500), 1400); }
 }
 function followHero(dt, p, st) {
