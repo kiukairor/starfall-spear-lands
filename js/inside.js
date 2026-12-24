@@ -114,10 +114,10 @@ function stoneMat(o = {}) {
 }
 // Broken rock out of a round shape: every place belongs to the nearest of many crooked blocks, each with a face of its own, set in or out; out(p): which way
 // is outwards. size: metres between blocks (flat ones, like beds of stone), amp: how far they stand out.
-function breakRock(g, amp, size, out) {
+function breakRock(g, amp, size, out, loose = 0.1) { // loose: metres every point is shifted sideways first, or one sees the net it is made of
   const p = g.attributes.position, h = (a, b, c) => { const q = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return q - Math.floor(q); }, v = new THREE.Vector3(), o = new THREE.Vector3(), sy = size * 1.35;
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i); out(o.copy(v)); const X = v.x / size, Y = v.y / sy, Z = v.z / size, I = Math.floor(X), J = Math.floor(Y), K = Math.floor(Z); let d1 = 9, d2 = 9, f1 = 0, f2 = 0;
+    v.fromBufferAttribute(p, i); out(o.copy(v)); { const a = Math.round(v.x * 99), b = Math.round(v.y * 99), c = Math.round(v.z * 99), q = loose * 2 * Math.max(1, Math.hypot(v.x, v.z) / 3), u = (h(a, b, c) - 0.5) * q; v.x -= o.z * u; v.z += o.x * u; v.y += (h(c, a, b) - 0.5) * loose * 2; } const X = v.x / size, Y = v.y / sy, Z = v.z / size, I = Math.floor(X), J = Math.floor(Y), K = Math.floor(Z); let d1 = 9, d2 = 9, f1 = 0, f2 = 0;
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const x = I + a, y = J + b, z = K + c, u = X - x - h(x, y, z), w = Y - y - h(y + 31, z, x), t = Z - z - h(z, x + 17, y), d = u * u + w * w * 1.3 + t * t; if (d >= d2) continue; const f = h(x + 5, y + 9, z + 2) - 0.5 + (u * (h(x, z, y + 3) - 0.5) + t * (h(z + 8, x, y) - 0.5)) * 1.1 + w * 0.75; if (d < d1) { d2 = d1; f2 = f1; d1 = d; f1 = f; } else { d2 = d; f2 = f; } }
     const e = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 9), k = f1 * (0.5 + 0.5 * e) + f2 * (0.5 - 0.5 * e) - 0.22 * (1 - e); p.setXYZ(i, v.x + o.x * k * amp, v.y + o.y * k * amp, v.z + o.z * k * amp);
   }
