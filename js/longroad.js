@@ -299,7 +299,7 @@ Object.assign(OWN_STEPS, {
   },
   k_race: {
     at: () => (LR.skid && LR.skid.k ? { x: LR.skid.x * PX, y: LR.skid.z * PX } : deckMark(62.5, 72)), hint: () => 'Skid drives beside the convoy, with an orange flag. Press E beside him.',
-    begin() { RAID.mode = 'waves'; RAID.plan = null; RAID.quiet = 22; LR.raceT = 3.2; LR.called = 0; }, step(dt) { LR.raceT -= dt; if (!LR.called && LR.raceT < 0 && !remarksBusy()) { LR.called = 1; keshSay('M27', 'M28', 'M29'); skidComes(); } if (LR.skid && skidNear(4.5) && !G.nearPlace && !G.kart && G.player.deck === 1) G.nearPlace = { kind: 'odd', text: 'race Skid to the Needle', use: () => raceSkid() }; },
+    begin() { RAID.mode = 'waves'; RAID.plan = null; RAID.quiet = 13; LR.raceT = 3.2; LR.called = 0; }, step(dt) { LR.raceT -= dt; if (!LR.called && LR.raceT < 0 && !remarksBusy()) { LR.called = 1; keshSay('M27', 'M28', 'M29'); skidComes(); } if (LR.skid && skidNear(4.5) && !G.nearPlace && !G.kart && G.player.deck === 1) G.nearPlace = { kind: 'odd', text: 'race Skid to the Needle', use: () => raceSkid() }; },
   },
   k_chains: {
     at: () => { const p = G.player; let b = null; for (const e of LR.hooks) { const d = dist(e.x, e.y, p.x, p.y); if (!b || d < b.d) b = { d, e }; } return b ? { x: b.e.x, y: b.e.y - 60 } : LR.wants ? deckMark(HOOKS[0][0], 71.5) : null; }, hint: () => 'Hit the hooks on the right side of the convoy until they let go.',
