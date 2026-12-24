@@ -273,12 +273,12 @@ function farSand(root) {
 // Dust: every wheel throws a plume that stays on the sand and is left behind. Moved by the graphics card, one draw.
 const DUST_U = { uRun: { value: 0 }, uV: { value: 1 }, uT: { value: 0 }, uSunC: { value: new THREE.Color('#ffb070') }, uLow: { value: new THREE.Color('#8a5a38') }, uPx: { value: 600 }, uK: { value: 1 }, map: { value: null } };
 function roadDust(root) {
-  const W = [...wheelSpots(), ...wheelSpots()], n = W.length * 13, A = new Float32Array(n * 3), S = new Float32Array(n * 4), r = seededRandom(19);
-  for (let i = 0; i < n; i++) { const [x, z] = W[i % W.length]; A.set([x, 0, z], i * 3); S.set([r(), r(), r(), z > CV.mid ? 1 : -1], i * 4); }
+  const W = [...wheelSpots(), ...wheelSpots()], n0 = W.length * 13, n = n0 + 30, A = new Float32Array(n * 3), S = new Float32Array(n * 4), r = seededRandom(19);
+  for (let i = 0; i < n; i++) { const [x, z] = i < n0 ? W[i % W.length] : [CV.x0 - 1, CV.mid + (r() - 0.5) * 9]; A.set([x, 0, z], i * 3); S.set([r(), i < n0 ? r() : (i - n0 + r() * 0.8) / 30, r(), (z > CV.mid ? 1 : -1) * (i < n0 ? 1 : 3)], i * 4); } // mood: the last thirty are the long plume the convoy pulls behind it
   const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('seed', new THREE.BufferAttribute(S, 4)); DUST_U.map.value = smokeTexture();
   const m = new THREE.ShaderMaterial({ uniforms: DUST_U, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed; uniform float uRun, uV, uT, uPx; varying float vA, vS; varying vec2 vR;
-    void main() { float L = 20.0 + 16.0 * seed.x, k = fract(seed.y + uRun / L); vec3 p = position; p.x -= k * L; p.z += seed.w * (0.3 + k * (1.5 + 4.0 * seed.z)) + sin(uT + seed.x * 9.0) * 0.3 * k; p.y = 0.15 + pow(k, 0.7) * (0.9 + 2.2 * seed.x);
-      vA = smoothstep(0.0, 0.05, k) * pow(1.0 - k, 1.6) * uV; vS = seed.x; float a = seed.z * 6.28 + k * 1.4; vR = vec2(cos(a), sin(a)); vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(420.0, uPx * (0.7 + 3.6 * k) / max(0.5, -mv.z)); vA *= smoothstep(1.2, 5.0, -mv.z); }`,
+    void main() { float P = step(1.5, abs(seed.w)), L = mix(20.0 + 16.0 * seed.x, 118.0, P), k = fract(seed.y + uRun / L); vec3 p = position; p.x -= k * L; p.z += sign(seed.w) * (0.3 + k * mix(1.5 + 4.0 * seed.z, 2.0 + 11.0 * seed.z, P)) + sin(uT + seed.x * 9.0) * 0.3 * k; p.y = 0.15 + pow(k, 0.7) * mix(1.1 + 3.0 * seed.x, 3.0 + 7.0 * seed.x, P);
+      vA = smoothstep(0.0, 0.05, k) * pow(1.0 - k, 1.6) * uV; vS = seed.x; float a = seed.z * 6.28 + k * 1.4; vR = vec2(cos(a), sin(a)); vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(420.0, uPx * mix(0.7 + 4.6 * k, 3.0 + 13.0 * k, P) / max(0.5, -mv.z)); vA *= smoothstep(1.2, mix(5.0, 14.0, P), -mv.z) * mix(1.0, 0.72, P); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 uSunC, uLow; uniform float uK; varying float vA, vS; varying vec2 vR; void main() { vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vR.x - q.y * vR.y, q.x * vR.y + q.y * vR.x) + 0.5; float a = texture2D(map, clamp(q, 0.0, 1.0)).a * vA * 0.56 * uK; if (a < 0.004) discard; gl_FragColor = vec4(mix(uLow, uSunC, 0.35 + 0.65 * (1.0 - gl_PointCoord.y) * (0.6 + 0.4 * vS)), a);
       #include <tonemapping_fragment>
       #include <encodings_fragment>

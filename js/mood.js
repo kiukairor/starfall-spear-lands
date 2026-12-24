@@ -427,9 +427,9 @@ function viewGiants() {
 // The matrix of an instance carries the place, the way it flies (second column, times its length) and its size (first column).
 function sparkMesh(n) {
   const g = new THREE.PlaneGeometry(1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...NO_ALPHA,
-    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
-      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
-    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.62 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); if (a < 0.01) discard;
+    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK, vN; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
+      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; vN = smoothstep(0.8, 3.0, distance(cameraPosition, o)); gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK, vN; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.42 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); a *= vN; if (a < 0.01) discard;
       gl_FragColor = vec4(vC * (vK > 0.5 ? 0.45 + 1.7 * hot * hot : 0.75) + vec3(0.5) * hot * hot * hot * max(vC.r, max(vC.g, vC.b)), a);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -437,7 +437,7 @@ function sparkMesh(n) {
   const im = new THREE.InstancedMesh(g, m, n); im.renderOrder = 6; return im;
 }
 function setSpark(im, i, pt) {
-  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 3.4 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
+  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 2.1 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
   A[o] = w; A[o + 1] = A[o + 2] = A[o + 3] = 0; A[o + 4] = pt.vx * l; A[o + 5] = pt.vy * l + (fly ? 0.0001 : 0); A[o + 6] = pt.vz * l; A[o + 7] = 0; A[o + 8] = A[o + 9] = 0; A[o + 10] = fly ? 1 : 0; A[o + 11] = 0; A[o + 12] = pt.x; A[o + 13] = pt.y; A[o + 14] = pt.z; A[o + 15] = 1;
 }
 
