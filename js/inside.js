@@ -45,7 +45,7 @@ const insideLater = (F, t, f) => F.tasks.push({ t, f });
 const inV = new THREE.Vector3(), inL = new THREE.Vector3(), inA = new THREE.Vector3();
 function viewInside(F, dt) {
   const P = F.P, D = F.def, h = F.hero, cam = F.camera; h.position.set(P.x, P.y, P.z); h.rotation.y = Math.PI / 2 - P.a; const step = Math.floor((P.walked = (P.walked || 0) + P.v * dt) / 0.75); if (step !== F.stepN) { F.stepN = step; if (P.v > 0.4 && !P.air) sfx('step', Math.min(0.7, P.v / 6)); }
-  animateHuman(h, F.pose || { speed: P.v, clip: P.air ? 'Jump_Loop' : undefined }, F.t); h.updateMatrixWorld(true);
+  if (h.userData.anim) animateHuman(h, F.pose || { speed: P.v, clip: P.air ? 'Jump_Loop' : undefined }, F.t); h.updateMatrixWorld(true);
   // ARIA: in the hand, like a full cup, unless she has gone ahead to show you something
   const u = h.userData, A = F.aria; if (F.ariaTo) { inA.copy(F.ariaTo); A.position.lerp(inA, Math.min(1, dt * 2.6)); A.position.y += Math.sin(F.t * 2.3) * 0.002; } else if (u.elbows && u.hands && !F.pose) { const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(h.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85); u.hands[1].getWorldPosition(inA); inA.y += 0.12; A.position.lerp(inA, Math.min(1, dt * 18)); } else { inA.set(P.x + Math.cos(F.yaw + 1) * 0.5, P.y + 1.45, P.z + Math.sin(F.yaw + 1) * 0.5); A.position.lerp(inA, Math.min(1, dt * 5)); }
   F.lamp.position.copy(A.position); F.lamp.position.y += 0.1;

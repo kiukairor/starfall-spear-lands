@@ -31,8 +31,12 @@ function newWalker(x, z, more) {
   const id = CROWD.id++, r = i => earthRnd(id * 3.7 + i, i * 1.9);
   return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.82 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, woman: r(11) < 0.5, thing: null }, more);
 }
+// Over the open ground of a square somebody is always going somewhere, not along the wall but straight through the rain.
+function squareSpot() { const hx = CROWD.hx, hz = CROWD.hz, Q = EARTH_SQUARES.filter(s => Math.hypot(s[1] - hx, s[2] - hz) < 70 + Math.max(s[3], s[4])); if (!Q.length) return null; const s = Q[Math.floor(Math.random() * Q.length)], x = s[1] + (Math.random() * 2 - 1) * s[3], z = s[2] + (Math.random() * 2 - 1) * s[4], d = landD(x, z); return d < -5 && !crowdEdge(x, z) && Math.hypot(x - hx, z - hz) > 7 && earthY(x, z) < 36 ? [x, z] : null; }
 function crowdSpawn(first) {
-  const L = CROWD.list, a = Math.random() * TAU, r = first ? 9 + Math.sqrt(Math.random()) * (CROWD_R - 9) : 32 + Math.sqrt(Math.random()) * (CROWD_R - 32); let x = CROWD.hx + Math.cos(a) * r, z = CROWD.hz + Math.sin(a) * r;
+  if (Math.random() < 0.3 && CROWD.list.filter(w => w.sq && w.mode === 'cross').length < crowdSize()[0] * 0.14) { const q = squareSpot(); if (q && (first || crowdHidden(q[0], q[1])) && !CROWD.list.some(w => Math.abs(w.x - q[0]) + Math.abs(w.z - q[1]) < 3)) { const a = Math.random() * TAU, w = newWalker(q[0], q[1], { mode: 'cross', sq: true, to: a, a, over: -3, t: 70 }); CROWD.list.push(w); return w; } }
+  const L = CROWD.list, a = Math.random() * TAU, r = first ? 9 + Math.random() ** 1.15 * (CROWD_R - 9) : 26 + Math.random() ** 1.3 * (CROWD_R - 26); // most of them where one can see them
+  let x = CROWD.hx + Math.cos(a) * r, z = CROWD.hz + Math.sin(a) * r;
   if (x < 8 || z < 8 || x > 952 || z > 952) return null; const w = newWalker(x, z); let d = 9; for (let i = 0; i < 6; i++) { d = crowdField(x, z); const m = w.L - d; if (Math.abs(m) < 0.12) break; if (d > 6) return null; x += cwG[0] * m; z += cwG[1] * m; }
   if (Math.abs(d - w.L) > 0.3 || crowdEdge(x, z) || Math.random() > CROWD_PIECE[earthPiece(x, z)]) return null; if (!first && !crowdHidden(x, z)) return null; if (earthY(x, z) > 36) return null; // not on roofs
   for (const q of L) if (Math.abs(q.x - x) + Math.abs(q.z - z) < 2.4) return null; w.x = w.px = x; w.z = w.pz = z; crowdField(x, z); w.a = Math.atan2(cwG[0] * w.side, -cwG[1] * w.side); L.push(w);
@@ -41,6 +45,14 @@ function crowdSpawn(first) {
 }
 // Somebody who stands where the story needs them: crowdPut({ x, z, a, mode: 'fixed', um, act }). They are among the first to get a body.
 function crowdPut(o) { const w = newWalker(o.x, o.z, Object.assign({ mode: 'fixed', um: -1, keep: true }, o)); CROWD.list.push(w); return w; }
+// Queues: people who have been waiting since twelve minutes past four. For a taxi, for a bus. They keep their place.
+const CROWD_QUEUES = [['taxi', 8, 0.35, 2.6], ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
+function crowdQueues() {
+  const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;
+    q.on = []; let a = q[2], best = -1; for (let i = 0; i < 12; i++) { const b = q[2] + i * TAU / 12; let n = 0; while (n < q[1] && landD(c.x + Math.cos(b) * (q[3] + n * 0.92), c.z + Math.sin(b) * (q[3] + n * 0.92)) < -0.7) n++; if (n > best) { best = n; a = b; } if (n === q[1]) break; }
+    for (let n = 0; n < Math.min(best, Math.ceil(q[1] * (crowdSize()[0] > 100 ? 1 : 0.7))); n++) { const w = crowdPut({ x: c.x + Math.cos(a) * (q[3] + n * 0.92) + (n % 3 - 1) * 0.09, z: c.z + Math.sin(a) * (q[3] + n * 0.92) + (n % 2 - 0.5) * 0.12, keep: false, a: Math.atan2(-Math.cos(a), -Math.sin(a)) + (n % 3 - 1) * 0.12, L: -1 }); w.um = n % 4 === 3 ? -1 : n * 3 % 7; w.age = -1e9; w.queue = n; w.act2 = queueAct; q.on.push(w); } }
+}
+function queueAct(w, dt) { w.t -= dt; if (w.t > 0) return; w.t = 6 + (w.id * 7 % 11); w.up = !w.up; w.turn = w.up && !w.look ? (w.id % 2 ? 0.5 : -0.4) : 0; w.a0 = w.a0 ?? w.a; w.a = w.a0 + w.turn; }
 function crowdDrop(f) { CROWD.list = CROWD.list.filter(w => { if (!f(w)) return true; w.gone = true; if (w.mate) { if (w.mate.mode === 'with') { w.mate.mode = 'walk'; w.mate.um = w.um; } w.mate.mate = null; } return false; }); }
 function crowdNear(x, z, r) { const L = []; for (const w of CROWD.list) { const dx = w.x - x, dz = w.z - z; if (dx * dx + dz * dz < r * r) L.push({ x: w.x, z: w.z, vx: Math.sin(w.a) * w.v, vz: Math.cos(w.a) * w.v, id: w.id, w }); } for (const q of CROWD.fixed) for (const c of q()) if (Math.hypot(c.x - x, c.z - z) < r) L.push(c); return L; }
 
@@ -59,7 +71,7 @@ function stepCrowd(dt) {
   const roof = earthHigh(hx, hz) - earthY(hx, hz) > 6; // up here the street is far below
   // as many as belong here: fewer when the morning is still far and the rain is hard
   const want = S[0] * (dawnK() > 0.5 ? 0.9 : 0.72) * (1 - 0.18 * (G.rain ? G.rain.k : 0)); let n = CROWD.first > 0 ? 90 : 5; while (n-- > 0 && L.length < want) { crowdSpawn(CROWD.first > 0); if (CROWD.first > 0) CROWD.first--; } if (L.length >= want) CROWD.first = 0;
-  CROWD.cars = crowdCars(); CROWD.tick++; const rain = G.rain ? G.rain.k : 0; let gone = false;
+  CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; const rain = G.rain ? G.rain.k : 0; let gone = false;
   for (const w of L) {
     const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz) + (roof ? w.cage ? 0 : 60 : 0); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
     if (!w.keep && (d > CROWD_OUT || w.age > 90 && d > 62 && (CROWD.tick + w.id) % 60 === 0 && crowdHidden(w.x, w.z, 125))) { w.off = true; gone = true; continue; }
@@ -93,7 +105,7 @@ function stepWalker(w, dt, d, rain) {
     // rain that falls harder: whoever has no umbrella stands under a doorway
     if (rain > 0.76 && w.um < 0 && !w.mate && w.dodge < 0 && Math.random() < dt * 0.6) { w.mode = 'shelter'; w.t = 8 + Math.random() * 10; }
     // over the street, now and then, where nothing comes
-    if (w.dodge < 0 && Math.random() < dt / 34 && gk > 0.6) { let D = 9; for (let s = 2; s < 34; s += 1) { const q = landD(w.x - gx * s, w.z - gz * s); if (q > w.L && s > 3.4) { D = s; break; } if (s === 33) D = 99; } if (D < 34 && crowdClear(w.x - gx * D / 2, w.z - gz * D / 2, D) && !crowdEdge(w.x - gx * D * 0.8, w.z - gz * D * 0.8)) { w.mode = 'cross'; w.to = Math.atan2(-gx, -gz) + (Math.random() - 0.5) * 0.5; w.over = 0; w.t = D / 0.8 + 3; } }
+    if (w.dodge < 0 && Math.random() < dt / 24 && gk > 0.6) { let D = 9; for (let s = 2; s < 64; s += 1) { const q = landD(w.x - gx * s, w.z - gz * s); if (q > w.L && s > 3.4) { D = s; break; } if (s === 63) D = 99; } if (D < 64 && crowdClear(w.x - gx * D / 2, w.z - gz * D / 2, D) && !crowdEdge(w.x - gx * D * 0.8, w.z - gz * D * 0.8)) { w.mode = 'cross'; w.to = Math.atan2(-gx, -gz) + (Math.random() - 0.5) * 0.5; w.over = 0; w.t = D / 0.8 + 3; } }
     // each other
     if ((CROWD.tick + w.id) % 5 === 0 && d < 60) for (const q of CROWD.list) { if (q === w || q === w.mate || q.mode === 'with') continue; const ex = q.x - w.x, ez = q.z - w.z, e = Math.hypot(ex, ez); if (e > 2.6 || e < 0.01) continue; const fx = Math.sin(w.a), fz = Math.cos(w.a); if (ex * fx + ez * fz < 0) continue;
       const meet = q.mode === 'walk' && Math.cos(q.a - w.a) < -0.4;
