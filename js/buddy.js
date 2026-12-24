@@ -95,7 +95,7 @@ function befriend(st, o) {
   playCine([
     { dur: 4.6, fov: 34, at: (t, pos, look) => { const k = easeIO(t); pos.set(o.x + sx * (2.5 - k * 0.7) - ux * 0.5, y + 0.62, o.z + sz * (2.5 - k * 0.7) - uz * 0.5); look.set(mix(x, to[0], 0.4 + k * 0.5), y + 0.3, mix(z, to[1], 0.4 + k * 0.5)); },
       tick: (t, dt) => { const k = easeIO(clamp((t - 0.18) / 0.6, 0, 1)); BD.x = mix(from[0], to[0], k) * PX; BD.y = mix(from[1], to[1], k) * PX; BD.speed = 26; buddyClip(k > 0 && k < 1 ? 'walk' : 'idle'); if (t > 0.1) at('m', () => mrrp(0.6)); if (t > 0.8) at('m2', () => mrrp(0.5, 1.2)); viewBuddy(dt); } },
-    { dur: 4.4, fov: 26, start: () => { if (o.line) filmSay(...o.line); }, at: (t, pos, look) => { pos.set(to[0] + sx * 1.25 - ux * 1.05, y + 0.42, to[1] + sz * 1.25 - uz * 1.05); look.set(to[0], y + 0.22 + easeIO(clamp(t * 2 - 0.9, 0, 1)) * 0.05, to[1]); },
+    { dur: 4.4, fov: 30, start: () => { if (o.line) filmSay(...o.line); }, at: (t, pos, look) => { pos.set(to[0] + sx * 1.75 - ux * 0.9, y + 0.5, to[1] + sz * 1.75 - uz * 0.9); look.set(to[0] - ux * 0.28, y + 0.2 + easeIO(clamp(t * 2 - 0.9, 0, 1)) * 0.05, to[1]); },
       tick: (t, dt) => { if (t > 0.12) at('act', () => buddyClip('act', true)); if (t > 0.27) at('spark', () => { sparkAt(BD.x, BD.y, 0.3, 1.6); BD.tail = 2.3; BD.fluff = 1.35; impactFlash(0.35); }); if (t > 0.62) at('happy', () => { buddyClip('happy', true); mrrp(1.3, 1.1); scoreCue('victory', { soft: true }); }); viewBuddy(dt); } },
   ], () => { R.cam.ready = false; st.zap = 4; BD.charge = 1; BD.fluff = 1.35; BD.tail = 1.8; saveGame(); playDialogue(o.lines, () => { o.done(); saveGame(); }); }, { rare: true });
 }

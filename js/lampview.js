@@ -56,14 +56,26 @@ function bkBuild() {
   V.eyes = [-1, 1].map(s => { const e = glow('#b8ff9a', 0.16, 0, 0, 0, g, 1); e.material = e.material.clone(); return e; });
   const spear = V.spear = makeWeaponModel(WEAPONS.scrap_spear); spear.visible = false; g.add(spear); BK.spear = spear;
   // The case in the vault: a glass bell, a key that floats under it, a snow globe that waits, a drop that has not fallen.
-  const v = V.vault = new THREE.Group(); v.position.set(HALL.vault.x, HALL.vault.y + 1.06, HALL.vault.z); g.add(v); const glass = new THREE.MeshPhysicalMaterial({ color: '#dff0ff', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
+  const v = V.vault = new THREE.Group(); v.position.set(HALL.vault.x, HALL.vault.y + 1.06, HALL.vault.z); g.add(v); const glass = bkGlass(0.5);
   V.lid = mesh(geo('bk-bell', () => new THREE.LatheGeometry([[0.5, 0], [0.5, 0.62], [0.42, 0.84], [0.2, 0.98], [0.04, 1.0], [0.05, 1.06], [0, 1.1]].map(p => new THREE.Vector2(...p)), 28)), glass, 0, 0, 0, v); V.lid.castShadow = false;
-  V.key = makeStarKey('#bfe4ff'); V.key.scale.setScalar(0.62); v.add(V.key); const globe = V.globe = new THREE.Group(); v.add(globe); mesh(geo('bk-foot', () => new THREE.CylinderGeometry(0.13, 0.16, 0.08, 20)), hallMats().dark, 0, 0.04, 0, globe); const ball = mesh(geo('bk-ball', () => new THREE.SphereGeometry(0.15, 22, 16)), new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', transparent: true, opacity: 0.28, roughness: 0.04, depthWrite: false }), 0, 0.2, 0, globe); ball.castShadow = false; mesh(geo('bk-wave', () => new THREE.TorusGeometry(0.07, 0.022, 8, 16, 2.3)), new THREE.MeshStandardMaterial({ color: '#cfe8ff', roughness: 0.3, emissive: '#24445a' }), 0, 0.15, 0, globe); glow('#cfe6ff', 0.5, 0, 0.2, 0, globe, 0.25);
+  V.key = makeStarKey('#bfe4ff'); V.key.scale.setScalar(0.62); v.add(V.key); const globe = V.globe = new THREE.Group(); v.add(globe); mesh(geo('bk-foot', () => new THREE.CylinderGeometry(0.13, 0.16, 0.08, 20)), hallMats().dark, 0, 0.04, 0, globe); const ball = mesh(geo('bk-ball', () => new THREE.SphereGeometry(0.15, 22, 16)), bkGlass(0.7), 0, 0.2, 0, globe); ball.castShadow = false; mesh(geo('bk-wave', () => new THREE.TorusGeometry(0.07, 0.022, 8, 16, 2.3)), new THREE.MeshStandardMaterial({ color: '#cfe8ff', roughness: 0.3, emissive: '#24445a' }), 0, 0.15, 0, globe); glow('#cfe6ff', 0.5, 0, 0.2, 0, globe, 0.25);
   V.drop = mesh(geo('bk-drop', () => new THREE.LatheGeometry([[0, 0], [0.016, 0.006], [0.02, 0.02], [0.012, 0.045], [0, 0.075]].map(p => new THREE.Vector2(...p)), 10)), new THREE.MeshStandardMaterial({ color: '#d8f0ff', roughness: 0.05, emissive: '#7aa8c8', emissiveIntensity: 0.6 }), 1.25, 0.55, 0.35, v);
   // Your breath, which stays where you leave it.
-  const n = V.n = 36, im = V.breath = new THREE.InstancedMesh(geo('bk-breath', () => new THREE.IcosahedronGeometry(1, 2)), new THREE.MeshBasicMaterial({ color: '#c8dcec', transparent: true, opacity: 0.045, depthWrite: false }), n); im.frustumCulled = false; im.count = 0; g.add(im); V.puffs = []; V.next = 0;
+  const n = V.n = 36, im = V.breath = new THREE.InstancedMesh(geo('bk-breath', () => new THREE.PlaneGeometry(2, 2)), bkBreath(), n); im.frustumCulled = false; im.count = 0; g.add(im); V.puffs = []; V.next = 0;
 }
 const bkM = new THREE.Object3D();
+// Old glass: almost nothing where you look straight through, a thin cold line where it turns away. No lamp makes it milky.
+function bkGlass(k) {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: k } },
+    vertexShader: 'varying vec3 n, v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform float k; varying vec3 n, v; void main() { float f = 1.0 - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(0.42, 0.56, 0.66) * k * (0.035 + 0.9 * f * f * f * f), 1.0); }' });
+}
+// Breath that has stopped: soft, torn at the edge, each cloud a little different.
+function bkBreath() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 u; varying float s; void main() { u = position.xy; vec4 c = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0); s = fract(instanceMatrix[3].x * 7.3 + instanceMatrix[3].z * 3.1); float r = length(instanceMatrix[0].xyz) * 1.5; c.xy += position.xy * r; gl_Position = projectionMatrix * c; }',
+    fragmentShader: 'varying vec2 u; varying float s; void main() { float q = length(u), w = 0.5 + 0.25 * sin(u.x * 5.0 + s * 40.0) + 0.25 * sin(u.y * 6.0 - u.x * 3.0 + s * 23.0), a = smoothstep(1.0, 0.15, q + 0.35 * w - 0.12); gl_FragColor = vec4(0.40, 0.50, 0.58, a * a * 0.16); }' });
+}
 function viewVaultCase(dt) {
   const V = BK.view, c = bkC(), near = G.player.under || BK.step === 'after' && Math.hypot(hallMe().x - 88, hallMe().z - 32) < 14 || BK.step !== 'g_out' && Math.hypot(hallMe().x - 88, hallMe().z - 32) < 14; V.vault.visible = near; if (!near) { V.breath.count = 0; V.puffs.length = 0; return; }
   const gone = BK.step === 'g_out' || BK.step === 'after', h = gone ? 3 : clamp(BK.hold, 0, 3), a = easeIO(clamp(h, 0, 1)), b = easeIO(clamp(h - 1, 0, 1)), k = easeIO(clamp(h - 2, 0, 1)), p = G.player, px = p.x / PX - 88, pz = p.y / PX - 32, l = Math.hypot(px, pz) || 1;
@@ -77,7 +89,7 @@ function viewVaultCase(dt) {
 function viewBreakin(dt) {
   if (!bkOn() || BK.world !== R.world) return; if (!BK.view || BK.view.world !== R.world) bkBuild(); const V = BK.view, T = BK.thief; viewLamplighters(dt);
   for (const v of R.npcViews) { const q = HP[v.npc.id]; if (!q || HP.world !== R.world) continue; v.model.position.x = q.x; v.model.position.z = q.z; const far = q.v > 0 || !nearTo(q.x, q.z, 6.5) || BK.guest || BK.step === 'g_night' && v.npc.id === 'brann'; if (far) v.model.rotation.y = lerpAngle(v.model.rotation.y, Math.PI / 2 - q.a, Math.min(1, dt * 6)); }
-  const e = BK.eyes, c = R.camera.position; for (let i = 0; i < 2; i++) { const s = V.eyes[i]; s.visible = !!e; if (!e) continue; const l = Math.hypot(c.x - e.x, c.z - e.z) || 1, k = (i ? 1 : -1) * 0.085; s.position.set(e.x - (c.z - e.z) / l * k, e.y, e.z + (c.x - e.x) / l * k); const blink = (G.time % 3.1) < 0.14 ? 0.05 : 1; s.scale.set(0.17, 0.17 * blink, 1); s.material.opacity = 0.95; }
+  const e = BK.eyes, c = R.camera.position; for (let i = 0; i < 2; i++) { const s = V.eyes[i]; s.visible = !!e; if (!e) continue; const l = Math.hypot(c.x - e.x, c.z - e.z) || 1, k = (i ? 1 : -1) * 0.1; s.position.set(e.x - (c.z - e.z) / l * k, e.y, e.z + (c.x - e.x) / l * k); const blink = (G.time % 3.1) < 0.14 ? 0.05 : 1; s.scale.set(0.24, 0.24 * blink, 1); s.material.opacity = 0.95; }
   if (T) { V.spear.visible = true; V.spear.position.set(T.x + 0.1, 0.05, T.z); V.spear.rotation.set(0, 0, Math.PI / 2 - 0.02); } else if (!G.cine) V.spear.visible = false;
   const up = WT.k > 0.5; if (up !== !!BK.hid) { BK.hid = up; R.heroHide = up; } if (BD.view && BD.mode === 'hall') { BD.view.scale.setScalar(BK.zap === 'shoulder' ? 0.6 : 1); if (up && BK.zap === 'shoulder') BD.view.visible = false; } else if (BD.view && BD.view.scale.x !== 1) BD.view.scale.setScalar(1);
   viewVaultCase(dt); if (BK.step === 'g_out' && BK.zap === 'shoulder') { let q = LAMPS.find(o => o.thief); if (!q) { q = { thief: 1, a: 0, far: 0 }; LAMPS.push(q); } q.x = G.player.x / PX; q.z = G.player.y / PX; q.on = G.player.under ? 0 : 0.42 + 0.05 * Math.sin(G.time * 5); q.white = 1; }

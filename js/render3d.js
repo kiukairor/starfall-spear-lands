@@ -691,7 +691,7 @@ function syncHeroExtras(p) {
     R.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(G.time * 30) * 0.1 : 0);
   }
   // ARIA floats beside the hero once found.
-  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
+  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere() && !LW.quiet) { // nobody takes a lamp along to a break-in: that night she is a voice in your ear
     if (!R.aria) { R.aria = thinShadows(makeAria()); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;

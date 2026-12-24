@@ -75,9 +75,9 @@ function planPage(night) {
 }
 function drawPlan(c, dt) {
   const s = G.prog && chapterOf('glacius'), show = s && s.plan && !chapterHas('g_night') && stepFrom('g_watch') && !G.cine && !G.dialogue && WT.k < 0.3; if (!show) { WT.slide = 0; return; }
-  if ((WT.boxT -= dt) <= 0) { WT.boxT = 1; const q = $('hud-left').getBoundingClientRect(); WT.left = q.height > 4 && q.top > window.innerHeight * 0.5 ? window.innerHeight - q.top : 0; const r = $('hud-right').getBoundingClientRect(); WT.top = r.height > 4 && r.bottom < window.innerHeight * 0.7 ? r.bottom : 120; }
+  if ((WT.boxT -= dt) <= 0) { WT.boxT = 1; const r = $('hud-right').getBoundingClientRect(); WT.top = r.height > 4 && r.bottom < window.innerHeight * 0.7 ? r.bottom : 120; }
   WT.slide = Math.min(1, (WT.slide || 0) + dt * 1.5); const big = WT.big > 0 || GUIDE.flash > 0 && GUIDE.shown > 0 ? 1 : 0; WT.bigK = (WT.bigK || 0) + (big - (WT.bigK || 0)) * Math.min(1, dt * 4);
-  const w = mix(150, Math.min(PLAN_W * 1.15, window.innerWidth * 0.3), WT.bigK), h = w * PLAN_H / PLAN_W, x = 16 - (1 - easeIO(WT.slide)) * (w + 30), y = window.innerHeight - h - 16 - WT.left; c.save(); c.globalAlpha = 0.93; c.translate(x + w / 2, y + h / 2); c.rotate(-0.025); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 14; c.drawImage(planPage(!!(s.night && s.night.on)), -w / 2, -h / 2, w, h); c.restore();
+  const w = mix(150, Math.min(PLAN_W * 1.15, window.innerWidth * 0.3), WT.bigK), h = w * PLAN_H / PLAN_W, x = window.innerWidth - w - 18 + (1 - easeIO(WT.slide)) * (w + 34), y = window.innerHeight - h - 18; /* the right corner: on the left stands what is said */ c.save(); c.globalAlpha = 0.93; c.translate(x + w / 2, y + h / 2); c.rotate(0.02); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 14; c.drawImage(planPage(!!(s.night && s.night.on)), -w / 2, -h / 2, w, h); c.restore();
 }
 // What Captain Brann has not heard: snowflakes on a dark sleeve.
 function flakeShape(c, x, y, r, a) { c.beginPath(); for (let i = 0; i < 6; i++) { const b = a + i / 6 * TAU, u = Math.cos(b), v = Math.sin(b); c.moveTo(x, y); c.lineTo(x + u * r, y + v * r); for (const s of [-0.5, 0.5]) { c.moveTo(x + u * r * 0.55, y + v * r * 0.55); c.lineTo(x + u * r * 0.55 + Math.cos(b + s * 1.6) * r * 0.34, y + v * r * 0.55 + Math.sin(b + s * 1.6) * r * 0.34); } } c.stroke(); }
