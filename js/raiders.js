@@ -80,10 +80,14 @@ const KESH_SAYS = {
   M71: ['zara', 'The one with the orange flag wants a race. They do that now. You started it.'],
   M72: ['aria', 'Kesh has changed while we were away. The bazaar has grown wheels.'],
   M73: ['aria', 'Dracofour has you. He thinks this is a game. Do not tell him otherwise.'],
+  M74: ['zara', 'They have sent their cook! Mind the pan. And never try his soup.'],
 };
 
 const RAID = { world: null, mode: 'off', quiet: 5, n: 0, saved: 0, lost: 0, jars: [], fly: [], broom: 0, slate: '', calls: 0, first: null, dry: 0 };
 ENEMY_TYPES.rust_cart = { id: 'rust_cart', name: 'Rust Cart', hp: 60, speed: 0, damage: 0, radius: 54, gold: 40, mass: 9, aggro: 0, color: '#4a3026', robot: true, cart: true, model: { kind: 'cart' } };
+// The cook of the raiders: a head taller, hits hard with his pan, and does not fall over the rail for the first shove.
+ENEMY_TYPES.raider_cook = Object.assign({}, ENEMY_TYPES.sand_raider, { id: 'raider_cook', name: 'Raider Cook', hp: 150, speed: 118, damage: 19, radius: 19, gold: 30, mass: 2.4, steals: undefined, model: Object.assign({}, ENEMY_TYPES.sand_raider.model, { scale: 1.24 }) });
+const cookComes = () => (stepPast('k_buggy') && !(fallsHere() > 1) ? { gentle: 0, explorer: RAID.n % 2 === 0, breaker: 1 }[G.prog.difficulty] : 0);
 const RAID_SIZE = { gentle: { carts: 1, crew: 2 }, explorer: { carts: 2, crew: 3 }, breaker: { carts: 3, crew: 5 } };
 const raidSize = () => RAID_SIZE[G.prog.difficulty] || RAID_SIZE.explorer;
 // Small sounds of the road, silent as long as there is no sound at all.
@@ -100,10 +104,65 @@ const roadZone = () => ZONE_BY_ID.dune_sea;
 
 // ---------- Shapes ----------
 
+// What raiders fight with: whatever lay about in the kitchen and in the engine room. One mesh each, along +z.
+function scrapShape(kind) {
+  return geo('scrap-' + kind, () => { const L = [], c = new THREE.Color(), add = (g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const q = placed(g.index ? g.toNonIndexed() : g, x, y, z, rx, ry, rz), k = q.attributes.position.count, C = new Float32Array(k * 3); c.set(col); for (let i = 0; i < k; i++) C.set([c.r, c.g, c.b], i * 3); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); L.push(q); }, H = Math.PI / 2;
+    if (kind === 'pan') { add(new THREE.CylinderGeometry(0.022, 0.028, 0.46, 8), '#8a4426', 0, 0, 0.16, H); add(new THREE.CylinderGeometry(0.2, 0.17, 0.07, 20), '#46464e', 0, 0, 0.56, 0, 0, H); add(new THREE.TorusGeometry(0.2, 0.016, 6, 22), '#8c8c96', 0.036, 0, 0.56, 0, H); }
+    else if (kind === 'wrench') { add(new THREE.BoxGeometry(0.035, 0.08, 0.62), '#c4c8d0', 0, 0, 0.28); add(new THREE.TorusGeometry(0.1, 0.036, 6, 16, 4.7), '#c4c8d0', 0, 0, 0.69, 0, H, 0.8); add(new THREE.BoxGeometry(0.04, 0.1, 0.2), '#d8481e', 0, 0, 0.02); }
+    else if (kind === 'pipe') { add(new THREE.CylinderGeometry(0.036, 0.036, 0.8, 10), '#b06a34', 0, 0, 0.34, H); add(new THREE.CylinderGeometry(0.052, 0.052, 0.1, 10), '#7a4426', 0, 0, 0.7, H); add(new THREE.CylinderGeometry(0.036, 0.036, 0.2, 10), '#b06a34', 0, 0.09, 0.72); add(new THREE.TorusGeometry(0.075, 0.014, 6, 14), '#e0342a', 0, 0.2, 0.72, H); }
+    else { add(new THREE.CylinderGeometry(0.02, 0.026, 0.62, 8), '#6b4a2a', 0, 0, 0.24, H); add(new THREE.BoxGeometry(0.03, 0.26, 0.035), '#d8b050', 0, 0, 0.56); for (const y of [-0.11, 0, 0.11]) add(new THREE.CylinderGeometry(0.004, 0.016, 0.28, 6), '#d8b050', 0, y, 0.71, H); }
+    return mergeAll(L); });
+}
+const scrapMetal = () => JAW.scrap || (JAW.scrap = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.5 }));
+// A shadow smaller than a hat costs a draw and nobody sees it from a moving wagon.
+function thinShadows(v, r = 0.7) { v.traverse(o => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < r) o.castShadow = false; }); return v; }
+
 // The one place to swap a cart for a modelled one: a Group that looks along +z, its bed 1.05 m up at z -0.9.
+// Raxa's flag: two cross eyes and a jaw full of teeth, on plum with a torn edge. Whoever sees it knows who is coming.
+function jawFlag() {
+  return JAW.m || (JAW.m = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide, map: cityTexture('jaw-flag', 192, 128, (c, w, h) => { c.fillStyle = '#63307c'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,5,30,.3)'; for (let i = 0; i < 9; i++) c.fillRect(i * 22 + 4, 0, 7, h); c.fillStyle = '#ffd23a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(w / 2 + s * 10, h / 2 - 8); c.lineTo(w / 2 + s * 58, h / 2 - 44); c.lineTo(w / 2 + s * 50, h / 2 - 4); c.fill(); } c.fillStyle = '#fff0cc'; c.beginPath(); c.moveTo(w / 2 - 68, h / 2 + 12); for (let i = 0; i <= 8; i++) c.lineTo(w / 2 - 68 + i * 17, h / 2 + (i % 2 ? 34 : 10)); for (let i = 8; i >= 0; i--) c.lineTo(w / 2 - 68 + i * 17, h / 2 + (i % 2 ? 50 : 26)); c.fill(); }) }));
+}
+const JAW = {};
+// The modelled things of Kesh (assets/kesh.js, js/kesh.js) are unpacked when you get there; until then, and if it ever fails, the shapes below do.
+KESH.far = new WeakMap();
+// The big one (js/wyrm.js) and the three pictures of its back for the race.
+const WYRM_MODEL = { glb: null, road: null };
+function loadWyrm() {
+  if (!SF_ASSETS.wyrm) return; return parseGlb('wyrm').then(g => { SF_ASSETS.wyrm = null; const road = {}, wait = [];
+    for (const k of ['color', 'normal', 'rough']) wait.push(new Promise((ok, no) => { road[k] = new THREE.TextureLoader().load('data:image/webp;base64,' + SF_ASSETS['wyrm_road_' + k], ok, undefined, no); SF_ASSETS['wyrm_road_' + k] = null; })); return Promise.all(wait).then(() => { WYRM_MODEL.road = road; WYRM_MODEL.glb = g; }); });
+}
+// Their pictures are large: when you leave Kesh the graphics card gets the room back.
+function keshRests() { const done = new Set(), free = m => { for (const q of Array.isArray(m) ? m : [m]) if (q && !done.has(q)) { done.add(q); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (q[k]) q[k].dispose(); } }; for (const o of Object.values(KESH.n)) if (o.isMesh) free(o.material); if (WYRM_MODEL.glb) WYRM_MODEL.glb.scene.traverse(o => { if (o.isMesh) free(o.material); }); }
+function loadKeshModels() {
+  if (KESH.asked || !window.SF_ASSETS || !SF_ASSETS.kesh) return KESH.asked; const take = name => parseGlb(name).then(g => { keshLoad(g); g.scene.traverse(o => { if (o.isMesh) o.geometry.userData.shared = true; if (o.isMesh && o.material.name === 'Kesh_flag') { const m = o.material = jawFlag().clone(); m.map = m.map.clone(); m.map.flipY = false; m.map.needsUpdate = true; } }); SF_ASSETS[name] = null; });
+  return KESH.asked = take('kesh').then(() => take('buggy')).then(loadWyrm).then(() => { if (onRoad() && CV.root && LR.arms) hangBuggies(); }).catch(e => console.warn('Kesh keeps its simple shapes', e));
+}
+function joinPlain(L) { const all = k => L.every(g => g.attributes[k]); for (const g of L) { for (const k of ['uv', 'color']) if (!all(k)) g.deleteAttribute(k); if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); } return track(THREE.BufferGeometryUtils.mergeBufferGeometries(L)); }
+// Things that stand still are one draw for each material, near and far.
+function joinShapes(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group(); g.traverse(o => { if (o.isMesh && o.geometry !== EMPTY_SHAPE) { const k = o.material.uuid + !!o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); } });
+  for (const L of by.values()) { const same = L.length > 1 && L.every(o => o.geometry.attributes.uv && !o.geometry.attributes.surf && !!o.geometry.attributes.color === !!L[0].geometry.attributes.color), at = (o, q) => plainShape(q).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); if (!same) { for (const o of L) { const m = new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); m.matrix.decompose(m.position, m.quaternion, m.scale); m.matrixAutoUpdate = true; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.customDepthMaterial = o.customDepthMaterial; out.add(m); } continue; }
+    const m = new THREE.Mesh(joinPlain(L.map(o => at(o, o.geometry))), L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = true; KESH.far.set(m.geometry, joinPlain(L.map(o => { const q = LODS.find(l => l.m === o); return at(o, q ? q.lo : o.geometry); }))); out.add(m); }
+  return out;
+}
+const farShapes = (v, at) => { v.traverse(o => { if (o.isMesh && KESH.far.has(o.geometry)) keshLod(o, KESH.far.get(o.geometry), at); }); return v; };
+// A shape from the file with every number in plain floats, so that shapes can be joined (getX and its friends already undo the packing).
+function plainShape(g) { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) { if (!['position', 'normal', 'uv', 'color'].includes(k)) continue; const n = a.itemSize, A = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) A[i * n + j] = (j === 0 ? a.getX(i) : j === 1 ? a.getY(i) : j === 2 ? a.getZ(i) : a.getW(i)); q.setAttribute(k, new THREE.BufferAttribute(A, n)); } if (g.index) q.setIndex(Array.from(g.index.array)); return q; }
+// Both wheels of an axle turn together: one draw. The far version comes along.
+function keshAxle(a, low) {
+  const key = 'axle' + a + (low ? 'low' : ''); if (KESH[key]) return KESH[key]; const L = []; for (const s of ['L', 'R']) { const q = KESH.n['RustCart_' + (low ? 'low_' : '') + 'wheel' + a + s]; if (!q) return null; for (const o of q.isMesh ? [q] : q.children) if (o.isMesh) { const g = plainShape(o.geometry); if (s === 'R') g.rotateY(Math.PI); L.push(g.translate(q.position.x, 0, 0)); } }
+  const g = KESH[key] = THREE.BufferGeometryUtils.mergeBufferGeometries(L); g.userData.shared = true; return g;
+}
+function modelCart() {
+  const v = new THREE.Group(), body = new THREE.Group(); body.add(...keshPart('RustCart_body', 'RustCart_low_body').children, keshPart('RustCart_flag', 'RustCart_low_flag')); v.add(body);
+  const wheels = ['F', 'B'].map(a => { const q = KESH.n['RustCart_wheel' + a + 'L'], w = new THREE.Group(), m = new THREE.Mesh(keshAxle(a), KESH.mat); m.receiveShadow = true; keshLod(m, keshAxle(a, true), 16); w.add(m); w.position.set(0, q.position.y, q.position.z); v.add(w); return w; });
+  v.userData = { kind: 'cart', height: 2.7, body, wheels }; return v;
+}
+const cartDriverSits = v => { const d = cvActor('sand_raider'); d.position.set(0, CART_SEAT, -0.05); const own = d.getObjectByName('scrap'); if (own) own.removeFromParent(); /* both hands for the wheel, or for a fist */ v.userData.body.add(d); v.userData.driver = d; thinShadows(v); windTrail('cart', CART_TRAIL, v); return v; };
 function makeCart() {
+  if (KESH.ready) return cartDriverSits(modelCart());
   const parts = geo('rust-cart', () => {
-    const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#7d4527', 'paint', 1.1, { metalness: 0.35, roughness: 0.75 }), rust2 = scanMaterial('#5a3322', 'paint', 1.1, { metalness: 0.35, roughness: 0.8 }), p = cvPut(g), K = M.black;
+    const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#b0562c', 'paint', 1.1, { metalness: 0.25, roughness: 0.75 }), rust2 = scanMaterial('#7a4a36', 'paint', 1.1, { metalness: 0.25, roughness: 0.8 }), p = cvPut(g), K = scanMaterial('#54463e', 'paint', 1.2, { metalness: 0.2, roughness: 0.85 });
     p(new THREE.BoxGeometry(1.5, 0.28, 3.9), K, 0, 0.72, 0); p(new THREE.BoxGeometry(1.9, 0.1, 1.9), rust2, 0, 0.98, -0.95);
     for (const s of [-1, 1]) { p(new THREE.BoxGeometry(0.08, 0.5, 1.9), rust, s * 0.95, 1.2, -0.95, 0, 0, s * -0.08); p(new THREE.BoxGeometry(0.07, 0.42, 1.0), rust2, s * 0.8, 1.15, 0.75, 0, 0, s * 0.1); p(new THREE.BoxGeometry(0.5, 0.08, 1.3), rust, s * 1.12, 1.02, 1.1, 0.12, 0, s * -0.2); }
     p(new THREE.CylinderGeometry(0.46, 0.46, 1.5, 14), rust, 0, 1.12, 1.25, Math.PI / 2); for (const z of [0.62, 1.25, 1.9]) p(new THREE.TorusGeometry(0.47, 0.045, 6, 20), K, 0, 1.12, z); p(new THREE.SphereGeometry(0.44, 14, 10), rust2, 0, 1.12, 1.98);
@@ -112,13 +171,13 @@ function makeCart() {
     for (let i = 0; i < 6; i++) { const x = -0.95 + i * 0.38; p(new THREE.ConeGeometry(0.1, 0.62, 5), i % 2 ? M.iron : rust, x, 0.62, 2.45 + 0.14 * Math.cos(x * 1.5), 1.9); } p(new THREE.BoxGeometry(2.2, 0.36, 0.12), rust2, 0, 0.72, 2.18, -0.25);
     for (const s of [-1, 1]) p(new THREE.SphereGeometry(0.13, 10, 8), M.lamp, s * 0.62, 1.12, 2.1);
     p(new THREE.BoxGeometry(0.7, 0.12, 0.5), M.dark, 0, 1.06, -0.02); p(new THREE.BoxGeometry(0.7, 0.5, 0.1), M.dark, 0, 1.32, -0.28, -0.15); p(new THREE.TorusGeometry(0.2, 0.025, 6, 18), M.iron, 0, 1.5, 0.52, -0.7);
-    p(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), M.dark, -0.9, 1.9, -1.8); p(new THREE.PlaneGeometry(0.02, 0.55), M.red, -0.9, 2.4, -2.05, 0, Math.PI / 2); p(new THREE.BoxGeometry(0.02, 0.42, 0.62), M.black, -0.9, 2.42, -2.12);
+    p(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), M.dark, -0.9, 1.9, -1.8); p(new THREE.PlaneGeometry(1.15, 0.76).rotateY(Math.PI / 2).translate(-0.9, 2.34, -2.38), jawFlag());
     packTown(g); return g.children;
   });
-  const wheel = geo('rust-wheel', () => { const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 22), M.black, 0, 0, 0, 0, 0, Math.PI / 2); p(new THREE.CylinderGeometry(0.34, 0.34, 0.38, 14), M.iron, 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p(new THREE.BoxGeometry(0.36, 0.08, 0.14), M.iron, 0, Math.cos(a) * 0.63, Math.sin(a) * 0.63, a); } packTown(g); return g.children; });
+  const wheel = geo('rust-axle', () => { const g = new THREE.Group(), M = cvMats(), p0 = cvPut(g); for (const s of [-1, 1]) { const p = (q, m, x = 0, ...a) => p0(q, m, x + s * 1.08, ...a); p(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 22), scanMaterial('#4a403c', 'stone', 1, { roughness: 1 }), 0, 0, 0, 0, 0, Math.PI / 2); p(new THREE.CylinderGeometry(0.34, 0.34, 0.38, 14), scanMaterial('#c8883c', 'paint', 1, { metalness: 0.3, roughness: 0.7 }), 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p(new THREE.BoxGeometry(0.36, 0.08, 0.14), M.iron, 0, Math.cos(a) * 0.63, Math.sin(a) * 0.63, a); } } packTown(g); return g.children; });
   const v = new THREE.Group(), body = new THREE.Group(); const copy = (list, to) => { for (const o of list) { const m = new THREE.Mesh(o.geometry, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.layers.mask = o.layers.mask; to.add(m); } }; copy(parts, body); v.add(body);
-  const wheels = [[-1.05, 1.3], [1.05, 1.3], [-1.1, -1.2], [1.1, -1.2]].map(([x, z]) => { const w = new THREE.Group(); copy(wheel.filter(o => o.layers.mask & 1), w); w.position.set(x, 0.6, z); v.add(w); return w; });
-  const driver = cvActor('sand_raider'); driver.position.set(0, CART_SEAT, -0.05); body.add(driver); windTrail('cart', CART_TRAIL, v); Object.assign(v.userData, { kind: 'cart', height: 2.7, body, wheels, driver }); return v;
+  const wheels = [1.3, -1.2].map(z => { const w = new THREE.Group(); copy(wheel.filter(o => o.layers.mask & 1), w); w.position.set(0, 0.6, z); v.add(w); return w; });
+  const driver = cvActor('sand_raider'); driver.position.set(0, CART_SEAT, -0.05); body.add(driver); thinShadows(v); windTrail('cart', CART_TRAIL, v); Object.assign(v.userData, { kind: 'cart', height: 2.7, body, wheels, driver }); return v;
 }
 { const f = makeEnemyModel; makeEnemyModel = function (type) { return type.model.kind === 'cart' ? makeCart() : f(type); }; }
 const CART_SEAT = 0.62;
@@ -184,7 +243,7 @@ function newCart(side, x, crew, extra = {}) { // crew: types of the raiders on i
 // Where they board: on the hero's wagon, or by the jars if the hero sits under the awning.
 function boardAt(n) { const p = G.player, x = p.x / PX; if (n % 2 === 0 || underAwning(p) || G.kart) return rand(80, 90); return clamp(x + rand(-3, 6), 36, 102); }
 function raidWave(o = {}) {
-  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0; if (canPlay()) { const low = G.prog.found.lk_rung ? 0.62 : 1; for (let i = 0; i < 4; i++) { bell(880 * low, 0.34, i * 0.17); if (low < 1) bell(660 * low, 0.2, i * 0.17); } }
+  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0; if (!o.crew && crew.length && cookComes()) crew[crew.length - 1] = 'raider_cook'; if (canPlay()) { const low = G.prog.found.lk_rung ? 0.62 : 1; for (let i = 0; i < 4; i++) { bell(880 * low, 0.34, i * 0.17); if (low < 1) bell(660 * low, 0.2, i * 0.17); } }
   for (let i = 0; i < carts; i++) { const s = carts > 1 && i % 2 ? -side : side, k = Math.ceil(crew.length / (carts - i)), c = (() => { const bx = o.x !== undefined ? o.x + i * 4 : boardAt(RAID.n + i); return newCart(s, Math.max(-34, Math.min(bx - 30, G.player.x / PX - 15)) - i * 7, crew.splice(0, k), { bx, only: o.only }); })(); if (o.set) Object.assign(c.cart, o.set); }
   if (!keshOnce('M06') && !o.quiet) keshSay('M66'); return true;
 }
@@ -210,9 +269,10 @@ function cartMind(e, dt) {
   else if (c.state === 'stalk') { tx += Math.sin(G.time * 0.9 + e.seed) * 2.5; tz = edge + side * (7.5 + Math.sin(G.time * 1.3 + e.seed) * 1.8); if (c.t <= 0) { c.state = near && c.only !== 'road' ? 'board' : 'round'; c.t = rand(9, 13); if (c.state === 'board') callBoard(side); } }
   else if (c.state === 'board') { tz = edge + side * 3.1; lat = 5; if (Math.abs(Z - tz) < 1) { c.jump -= dt; if (c.jump <= 0) { const r = c.crew.find(q => !q.dead && q.road === 'ride'); if (r) { hopAboard(r, X + rand(-1, 1.6), side); c.jump = 0.5; } else { c.state = 'round'; c.t = rand(7, 11); } } } }
   else if (c.state === 'round') { // the driver stays about: beside the convoy, or beside your buggy
-    if (k) { const hx = p.x / PX, hz = p.y / PX; tx = hx + 0.8; const s = Math.sign(Z - hz) || side; tz = hz + s * 4.6; vmax = 9; c.bull -= dt; if (c.bull < 0) { tz = hz; lat = 8; if (c.bull < -1.3) c.bull = rand(4, 6.5) * (challenge() === CHALLENGE.gentle ? 1.6 : 1); } if (c.only !== 'road' && c.t < -14) c.state = 'leave'; if (Math.abs(tz - CV.mid) < 7) tz = CV.mid + (Math.sign(hz - CV.mid) || side) * 7.4; if ((Z - CV.mid) * (hz - CV.mid) < 0 && X > CV.x0 - 5) { tx = CV.x0 - 11; tz = CV.mid + (Math.sign(Z - CV.mid) || 1) * 8.6; vmax = 12; } else if (X < CV.x0 - 2 && (Z - CV.mid) * (hz - CV.mid) < 0) tx = X; }
+    if (k) { const hx = p.x / PX, hz = p.y / PX; tx = hx + 3.4; const s = Math.sign(Z - hz) || side; tz = hz + s * (X < hx + 1 ? 7.4 : 4.8); vmax = 9; c.bull -= dt; if (c.bull < 0) { tz = hz; lat = 8; if (c.bull < -1.3) c.bull = rand(4, 6.5) * (challenge() === CHALLENGE.gentle ? 1.6 : 1); } if (c.only !== 'road' && c.t < -14) c.state = 'leave'; if (Math.abs(tz - CV.mid) < 7) tz = CV.mid + (Math.sign(hz - CV.mid) || side) * 7.4; if ((Z - CV.mid) * (hz - CV.mid) < 0 && X > CV.x0 - 5) { tx = CV.x0 - 11; tz = CV.mid + (Math.sign(Z - CV.mid) || 1) * 8.6; vmax = 12; } else if (X < CV.x0 - 2 && (Z - CV.mid) * (hz - CV.mid) < 0) tx = X; }
     else { tx += Math.sin(G.time * 0.5 + e.seed) * 8; tz = edge + side * (8 + 3 * Math.sin(G.time * 0.8 + e.seed)); if (c.t <= 0) { if (near) { c.state = 'board'; callBoard(side); } else if (c.only === 'road') { c.state = 'stalk'; c.t = 3; } else c.state = 'leave'; } } }
   else if (c.state === 'leave') { tx = -60; tz = CV.mid + side * 20; vmax = 9; c.gone = (c.gone || 0) + dt; if (k && !c.fled && Math.hypot(p.x / PX - X, p.y / PX - Z) < 16) { c.state = 'round'; c.t = 6; c.gone = 0; } if (X < 71 - LAND.layout.flat || c.gone > 12) { e.dead = true; e.gone = true; for (const r of c.crew) if (r.road === 'ride') r.dead = r.gone = true; return; } }
+  if (k && !(c.bull < 0) && !(c.scare > 0)) { const hx = p.x / PX, hz = p.y / PX, d = Z - hz, s = Math.sign(d) || side; if (X < hx - 0.4 && X > hx - 13 && Math.abs(d) < 7.6) { tz = hz + s * 8.2; lat = Math.max(lat, 9); if (Math.abs(tz - CV.mid) < 6.4) { tz = Z; tx = X - 9; } } } // never between the lens and your buggy
   for (const r of CV.props.rocks) if (!r.gone && r.x > X + 1 && r.x < X + 18 && Math.abs(r.z - Z) < 3.4) tz = Z + (Math.sign(Z - r.z) || 1) * 5; // round the rocks, if it can still steer
   for (const o of G.enemies) if (o !== e && o.cart && !o.dead && Math.abs(o.x / PX - X) < 4.6 && Math.abs(o.y / PX - Z) < 2.8) { tx += (X - o.x / PX > 0 ? 1 : -1) * 6; }
   if (c.stall > 0) { c.stall -= dt; tx = X - 14; tz = Z; vmax = 9; } const free = c.reel > 0 ? 0 : 1; c.vx += (clamp((tx - X) * 1.1, -vmax, vmax) - c.vx) * Math.min(1, dt * 2.4) * free; c.vz += (clamp((tz - Z) * 1.4, -lat, lat) - c.vz) * Math.min(1, dt * 3) * free; if (!free) c.vz *= Math.pow(0.35, dt);
@@ -290,7 +350,7 @@ function cartHum(e) { const d = dist(e.x, e.y, G.player.x, G.player.y) / PX; if 
 
 function stepRaid(dt) {
   if (RAID.world !== R.world) { if (CV.world !== R.world) return; RAID.world = R.world; RAID.fly = []; RAID.live = false; RAID.quiet = 7; RAID.n = 0; RAID.saved = 0; RAID.lost = 0; RAID.done = null; RAID.knocks = []; buildJars(); buildClouds(); }
-  const p = G.player; RAID.broom -= dt; stepDirector(dt); if (RAID.humT !== undefined && G.time - cartHumAt > 0.3) { humStop('raid-cart'); RAID.humT = undefined; }
+  const p = G.player; RAID.broom -= dt; stepDirector(dt); if (!keshLog().said.M74 && !remarksBusy() && boarders().some(e => e.type.id === 'raider_cook')) keshOnce('M74'); if (RAID.humT !== undefined && G.time - cartHumAt > 0.3) { humStop('raid-cart'); RAID.humT = undefined; }
   if (underAwning(p) && p.hp > 0 && p.hp < maxHp()) p.hp = Math.min(maxHp(), p.hp + maxHp() * 0.08 * dt);
   for (const e of boarders()) if (!e.over && !e.type.boss) awningRule(e, dt);
   for (const j of RAID.jars) if (j.at === 'gone' && (j.backT = (j.backT || 0) - dt) < 0) { j.at = 'rack'; j.want = null; } // Zara has more of them than she says

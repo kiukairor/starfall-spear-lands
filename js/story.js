@@ -65,7 +65,7 @@ const SHIP_STORY = ['aria', 'I am ARIA, and my starship is broken. We are lookin
 // id: the name of the step. Saves and other files use it, never the number.
 // say: what to do now, in one short spoken line (js/guide.js). win: the words on the "you did it" card. Written for children of
 // seven to ten: short sentences, who and where by name, never two tasks at once. The jokes may stay, the task must be plain.
-const RATTLE = false; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
+const RATTLE = true; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
 const MAIN_QUEST = [
   // ----- Chapter 1: Haven -----
   { id: 'h_mira', chapter: 'Chapter 1 · The Fallen Star', type: 'talk', npc: 'mira', text: 'Talk to Elder Mira',

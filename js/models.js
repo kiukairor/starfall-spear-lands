@@ -353,6 +353,7 @@ function addHeldWeapon(hand, kind, o) {
   switch (kind) {
     case 'dagger': mesh(box(0.04, 0.04, 0.32), metal, 0, 0, 0.16, hand); break;
     case 'sword':
+      if (o.scrap) { mesh(scrapShape(o.scrap), scrapMetal(), 0, 0, 0, hand).name = 'scrap'; break; } // raiders: js/raiders.js
       if (o.great) { // Voss's greatsword
         mesh(geo('greatsword', () => bladeBar([[0, 0.05], [0.25, 0.042], [0.95, 0.05], [1.2, 0.002]], 0.012)), metalMat('#d8dce4', 0.2), 0, 0, 0.1, hand); mesh(box(0.012, 0.016, 0.9), neon('#ff4a3a'), 0.008, 0, 0.6, hand); mesh(box(0.05, 0.34, 0.05), metalMat('#b8862e', 0.3), 0, 0, 0.09, hand);
         const gr = mesh(cyl(0.018, 0.018, 0.3, 8), mat('#3a1a1a'), 0, 0, -0.05, hand); gr.rotation.x = Math.PI / 2; mesh(sphere(0.035, 10, 8), metalMat('#b8862e', 0.3), 0, 0, -0.21, hand);

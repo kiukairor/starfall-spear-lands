@@ -22,11 +22,18 @@ This is v0.18. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 - **The back of the Wyrm.** The third Star Key is stuck in the biggest animal of all, and you drive up its tail to pull it out.
 - **The big brake.** Nobody has pulled it in forty years. After that Kesh sees its first night. Later the convoy rolls again whenever you
   like, with races, raids, and a well to dive in.
+- **Rattle, the toy box.** On the way to Nocturne space tears like paper, for a minute you are a cut-out in a paper world, and then you are
+  as big as a toy on a shelf in a child's room at bedtime. Wind up the tin knight and drive the **Bedtime Cup**: down the shelf, across the
+  carpet, under the bed. **Drive into a striped tin** and something useful pops out; **Space** uses it. Losing does not stop the story.
+  Rattle stays on the star map, with duels against single toys.
 - **Driving that feels like driving**, on every world: speed builds up, a slide really slides, engines sing with the speed, jumps land with
   a thump, and nothing makes a hit noise any more when you touch a wall.
+- **Somebody new comes aboard**: the raiders' cook, twice as wide as the others, with a pan.
 - **Your friends keep up**: Zapachou rides in the basket of the buggy, Dracofour burns a line along the convoy.
 - **Enemies no longer circle you for ever.** If you only stand there, one of them comes in after a while: rarely on Haven, at once on Kesh,
   and much less on Stargazer.
+- **A quick tap counts.** A key pressed and let go within one picture used to get lost when the computer was busy. Now every tap of the
+  running, steering, sliding and firing keys lasts at least one picture, on every world and in every vehicle.
 - No more ribbon crates with random bonuses on the worlds.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old Kesh chapter gets the new one from its beginning
   and keeps every weapon, credit, key and friend.
@@ -274,7 +281,15 @@ Space throws skip-stones, E gets out. It stays where you leave it. Flat out agai
 | `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
 | `js/letters.js` | The six apple trees, their pages and the meeting on Haven |
 | `js/portraits.js` | Photographs of the characters for the conversation window |
-| `js/bonus.js` | Supply cells, roulette and timed bonuses |
+| `js/bonus.js` | What the box at the top says while you sit in something |
+| `js/convoy.js`, `js/longroad.js`, `js/raiders.js`, `js/oldsmoke.js` | Kesh: the moving ground and the wagons; the steps of the story; carts, raiders and jars; Captain Raxa's truck |
+| `js/roadpals.js`, `js/roadwind.js` | Kesh: the friends at road speed and the little map; smoke, dust and wind |
+| `js/kesh.js`, `js/buggy.js`, `js/wyrm.js` | The modelled cart, raiders, sail buggy and Sand Wyrm (`assets/kesh.js`, `assets/buggy.js`, `assets/wyrm.js`) |
+| `js/firstnight.js` | Kesh: the big brake, the first night, the well, and the convoy as it is afterwards |
+| `js/drive.js`, `js/rides.js` | One handling core for everything you drive; the sail buggy and the wind-up kart |
+| `js/race.js`, `js/tracks.js`, `js/tracks-kesh.js`, `js/tracks-rattle.js` | The race engine, its tracks as rows of data, and the skins that dress them |
+| `js/rattle.js`, `js/toys.js`, `js/flat.js` | Rattle, the toy box: the room, the cup, the toys that race; the minute in which everything is flat |
+| `js/speed.js` | Keeps the game smooth: watches the pictures per second and takes small steps up or down |
 | `js/kart.js` | Kart driving, drifting and skip-stones |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
 | `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the synth music that stands in if the score cannot play |

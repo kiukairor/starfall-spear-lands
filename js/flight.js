@@ -280,7 +280,8 @@ function spawnFrigate(F, L) {
 function skipFlight() {
   const F = G.flight;
   if (!F) return;
-  if (F.road) { if (F.skipT > 0) endPrism(true); else { F.skipT = 3; sfx('ui'); } return; }
+  if (F.board && !F.lights) return; // the board of a race takes Enter itself (js/rattle.js stepBoard): two quick presses must not cost you the race
+  if (F.road) { if (F.skipT > 0 && F.lights) rattleSkip(F); else if (F.skipT > 0) endPrism(true); else { F.skipT = 3; sfx('ui'); } return; }
   if (F.skipT > 0 || F.leg === 'approach') { if (F.last) scoreClock(0); arriveFlight(true); return; }
   F.skipT = 3; sfx('ui');
 }

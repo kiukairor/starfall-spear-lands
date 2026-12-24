@@ -110,6 +110,7 @@ function lookMove(p, busy, dt) {
 // looks over the head. Posts and trunks are too thin to matter: it only avoids stopping inside one.
 function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
   if (terrainY(x, z) + 0.22 >= y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75)) return 2;
+  if (G.player.deck === 2 && SMOKE.on && x < SMOKE.x - 8.1 && x > SMOKE.x - 10.9) { const dz = Math.abs(z - SMOKE.z), up = y - hillAt(G.player.x / PX, G.player.y / PX); if (dz < 3.1 && up < 2.1 || Math.abs(dz - 2.1) < 0.62 && up < 6) return 2; } // the boiler and the chimneys of Old Smoke
   const px = x * PX, py = z * PX, cx = Math.floor(px / COLLIDE_CELL), cy = Math.floor(py / COLLIDE_CELL);
   let hit = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
@@ -147,7 +148,8 @@ function lookCamera(dt) {
     const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
     LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
     const room = LOOK.room = (LOOK.room || 0) + (kilnRoom() - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
-    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45;
+    const over = LOOK.aloft = (LOOK.aloft || 0) + ((p.deck === 2 && SMOKE.on ? clamp((-2.6 - x + SMOKE.x) / 2.4, 0, 1) * clamp(Math.cos(yaw) * 2, 0, 1) : 0) - (LOOK.aloft || 0)) * Math.min(1, rd * 3); // Old Smoke: with the boiler behind you the camera looks over it, between the chimneys
+    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45 + over * 1.75;
     const probe = h => {
       let free = want;
       for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }
@@ -185,7 +187,7 @@ function lookCamera(dt) {
     R.shake = Math.max(0, R.shake - rd * 26);
   }
   if (R.zoomPunch > 0) R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2);
-  const a = yaw + jx, b = tilt + jy + (first ? 0 : (LOOK.room || 0) * 0.085);
+  const a = yaw + jx, b = tilt + jy + (first ? 0 : (LOOK.room || 0) * 0.085 - (LOOK.aloft || 0) * 0.27);
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);

@@ -120,12 +120,13 @@ function freeWorld(world) {
 function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
 
 function buildWorld(planet) {
+  if (planet.id !== 'kesh') keshRests();
   if (R.world) {
     R.scene.remove(R.world);
     for (const g of R.disposables) g.dispose();
     freeWorld(R.world);
   }
-  for (const v of R.views.values()) { R.scene.remove(v); freeView(v); if (v.userData.cube || v.userData.spin) freeMade(v); }
+  for (const [ent, v] of R.views) { R.scene.remove(v); if (ent.type && ent.maxHp) freeView(v); else freeMade(v); }
   for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
   R.fading = [];
   for (const g of [...(R.props || []), ...R.debris || []]) R.scene.remove(g);
@@ -698,7 +699,7 @@ function syncHeroExtras(p) {
   }
   // ARIA floats beside the hero once found.
   if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
-    if (!R.aria) { R.aria = makeAria(); R.scene.add(R.aria); }
+    if (!R.aria) { R.aria = thinShadows(makeAria()); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
@@ -726,8 +727,9 @@ function syncEntities() {
     let v = R.views.get(e);
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
     if (!v) {
-      v = makeEnemyModel(e.type);
-      rimLight(v, e);
+      v = makeEnemyModel(onRoad() ? roadLook(e.type, (e.look ?? (e.look = raiderN++))) : e.type);
+      if ((e.type.id === 'sand_raider' || e.type.id === 'raider_cook') && onRoad() && KESH.ready) keshRaider(v, e.type.id === 'raider_cook' ? 3 : e.look);
+      rimLight(v, e); if (onRoad()) thinShadows(v);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;
       v.userData.baseScale = e.type.model.size || 1;
@@ -753,7 +755,7 @@ function syncEntities() {
     if (e.alt !== undefined) v.position.y = e.alt; // on a cart, or in the air (js/raiders.js)
     if (onRoad() && !e.type.boss && !e.cart && !G.cine && Math.hypot(v.position.x - R.camera.position.x, v.position.z - R.camera.position.z) < 1.5) { v.visible = false; continue; } // nobody's back in front of the lens
     if (e.turn !== undefined && v.userData.wheel) v.userData.wheel.rotation.z = e.turn;
-    if (e.cart) { viewCart(e, v); continue; }
+    if (e.cart) { if (G.kart && !G.cine && Math.hypot(v.position.x - R.camera.position.x, v.position.z - R.camera.position.z) < 2.9) { v.visible = false; continue; } viewCart(e, v); continue; }
     if (e.type.rooted) {
       // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.
       const want = e.spawnT > 0 ? Math.min(1, e.spawnT / 0.7) : e.buried > 0 ? 1 : 0;
@@ -849,7 +851,7 @@ function syncEntities() {
     } else {
       if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
       R.scene.remove(v);
-      if (ent.type) freeView(v); else if (v.userData.cube || v.userData.spin) freeMade(v); // a present, a weapon that was thrown
+      if (ent.type && ent.maxHp) freeView(v); else freeMade(v); // a present, a weapon that lay there or was thrown
     }
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {

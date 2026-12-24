@@ -106,7 +106,12 @@ const wheelSpots = () => Object.values(WAGON).flatMap(cx => (cx === WAGON.prow ?
 function wheelShape() {
   const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.TorusGeometry(1.16, 0.12, 8, 36), M.plank); p(new THREE.CylinderGeometry(1.3, 1.3, 0.3, 36, 1, true), M.bronze, 0, 0, 0, Math.PI / 2); p(new THREE.TorusGeometry(1.24, 0.07, 6, 36), M.bronze, 0, 0, 0.14); p(new THREE.TorusGeometry(1.24, 0.07, 6, 36), M.bronze, 0, 0, -0.14);
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; p(new THREE.BoxGeometry(1.05, 0.13, 0.12), i % 5 ? M.pale : M.red, Math.cos(a) * 0.65, Math.sin(a) * 0.65, 0, 0, 0, a); } p(new THREE.CylinderGeometry(0.26, 0.3, 0.46, 14), M.bronze, 0, 0, 0, Math.PI / 2);
-  packTown(g); return g.children;
+  packTown(g); for (const o of g.children) o.userData.spoke = o.material === M.pale || o.material === M.red; const d = new THREE.Mesh(new THREE.RingGeometry(0.24, 1.12, 40, 1), spokeBlur()); d.receiveShadow = true; d.userData.blur = true; g.add(d); return g.children;
+}
+// At speed nobody can count spokes: a disc with their colours pulled round in a circle takes their place.
+function spokeBlur() {
+  const map = cityTexture('spoke-blur', 256, 256, (c, w) => { c.clearRect(0, 0, w, w); const m = w / 2; for (let k = 0; k < 10; k++) for (let j = 0; j < 26; j++) { const a = (k + j / 26 * 1.0) / 10 * TAU, q = 1 - j / 26; c.fillStyle = k % 5 ? `rgba(212,170,116,${0.5 * q * q + 0.1})` : `rgba(206,70,44,${0.62 * q * q + 0.1})`; c.beginPath(); c.moveTo(m, m); c.arc(m, m, m, a, a + TAU / 260 + 0.012); c.fill(); } });
+  return track(new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.95 }));
 }
 
 // Sails: patched canvas, lit from behind by the low sun. They fill and flutter in the vertex shader, and hang when the road ends.
@@ -200,10 +205,10 @@ function buildWagons(root) {
   F.forEach(([x, y, z], i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.13, 0, 0, 0.13, 0, 0, -0.05, -0.3, 0, 0.13, 0, 0.004, -0.13, 0, 0.004, -0.05, -0.3, 0.004], 3)); g.computeVertexNormals(); p(g, [M.red, M.ochre, M.teal, M.cream, M.blue][i % 5], x, y, z).castShadow = false; });
   packTown(f); root.add(f);
   // Wheels, all in one draw.
-  const parts = wheelShape(), W = wheelSpots(); V.wheels = parts.filter(o => o.isMesh).map(o => { const im = new THREE.InstancedMesh(o.geometry, o.material, W.length); im.frustumCulled = false; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.layers.mask = o.layers.mask; root.add(im); return im; }); V.spots = W; turnWheels(0);
+  const parts = wheelShape(), W = wheelSpots(); V.wheels = parts.filter(o => o.isMesh).map(o => { const im = new THREE.InstancedMesh(o.geometry, o.material, W.length); im.frustumCulled = false; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.layers.mask = o.layers.mask; im.userData = { spoke: o.userData.spoke, blur: o.userData.blur }; root.add(im); return im; }); V.spots = W; turnWheels(0);
 }
 const cvD = new THREE.Object3D();
-function turnWheels(a) { const V = CV.v; V.spots.forEach(([x, z], i) => { cvD.position.set(x, -1.7, z); cvD.rotation.set(0, 0, -a + i * 0.4); cvD.updateMatrix(); for (const im of V.wheels) im.setMatrixAt(i, cvD.matrix); }); for (const im of V.wheels) im.instanceMatrix.needsUpdate = true; }
+function turnWheels(a) { const V = CV.v, fast = G.roll.v > 8; for (const im of V.wheels) if (im.userData.spoke) im.visible = !fast; else if (im.userData.blur) im.visible = fast; V.spots.forEach(([x, z], i) => { cvD.position.set(x, -1.7, z); cvD.rotation.set(0, 0, -a + i * 0.4); cvD.updateMatrix(); for (const im of V.wheels) im.setMatrixAt(i, cvD.matrix); }); for (const im of V.wheels) im.instanceMatrix.needsUpdate = true; }
 // The canvas roof of the Tail sags under whoever lands on it. k: how deep, u: where along it (-1..1).
 function roofShape(k, u) { const o = CV.v.roof, P = o.geometry.attributes.position, R0 = o.userData.rest; for (let i = 0; i < P.count; i++) { const x = R0[i * 3] / 2.2, z = R0[i * 3 + 2] / 2.65, e = (1 - x * x) * (1 - z * z); P.setY(i, -0.22 * e - k * 1.5 * e * Math.exp(-Math.pow((x - u) * 1.4, 2)) + 0.03 * Math.sin(CV.t * 6 + x * 5)); } P.needsUpdate = true; if (k > 0.01 || !o.userData.n) { o.geometry.computeVertexNormals(); o.userData.n = 1; } }
 function buildBrake() { // a bronze lever taller than you, wrapped in forty years of cobweb and ribbon
@@ -216,7 +221,7 @@ function buildBrake() { // a bronze lever taller than you, wrapped in forty year
 
 const ROAD = { from: -75, to: 205 }; // where things come in and where they are gone, in metres
 // kind: [how many, smallest, largest, nearest to the middle of the road, furthest, how solid]
-const ROAD_THINGS = { rock: [46, 0.9, 2.5, 19, 112, 0.62], pebbles: [130, 0.7, 1.8, 4.6, 70, 0], cactus: [30, 0.9, 1.7, 21, 90, 0], skull: [10, 1.0, 1.9, 9, 60, 0], tuft: [150, 0.6, 1.5, 5, 85, 0] };
+const ROAD_THINGS = { rock: [40, 0.9, 2.5, 19, 112, 0.62], pebbles: [130, 0.7, 1.8, 4.6, 70, 0], cactus: [30, 0.9, 1.7, 21, 90, 0], skull: [10, 1.0, 1.9, 9, 60, 0], tuft: [110, 0.6, 1.5, 5, 85, 0] };
 function tuftShape() { // dry grass: a handful of bent blades
   const list = [], r = seededRandom(8); for (let i = 0; i < 26; i++) { const a = r() * TAU, l = 0.35 + r() * 0.5, g = new THREE.ConeGeometry(0.022, l, 3, 3), P = g.attributes.position, b = 0.25 + r() * 0.35; for (let k = 0; k < P.count; k++) { const y = P.getY(k) + l / 2; P.setY(k, y); P.setX(k, P.getX(k) + y * y * b * 1.6); } g.rotateY(a); g.translate(Math.cos(a) * 0.12 * r(), 0, Math.sin(a) * 0.12 * r()); list.push(g.toNonIndexed()); }
   const g = mergeAll(list); g.computeVertexNormals(); return g;
@@ -229,12 +234,13 @@ function mesaShape(seed) {
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
 }
 function layRoad(root) {
-  const D = CV.props = { kinds: [], hv: SCENERY.version, rocks: [] }, rnd = seededRandom(77), m4 = new THREE.Object3D(); if (!DECOR_DEFS.tuft) DECOR_DEFS.tuft = { collide: 0, parts: [{ geometry: tuftShape(), material: mat('#b08a44', { rough: 1, side: THREE.DoubleSide }) }] };
+  const D = CV.props = { kinds: [], hv: SCENERY.version, rocks: [] }, rnd = seededRandom(77), m4 = new THREE.Object3D(); if (!DECOR_DEFS.tuft) DECOR_DEFS.tuft = { collide: 0, parts: [{ geometry: geo('road-tuft', tuftShape), material: mat('#b08a44', { rough: 1, side: THREE.DoubleSide }) }] };
   for (const kind in ROAD_THINGS) {
-    const [n, s0, s1, z0, z1, solid] = ROAD_THINGS[kind], def = DECOR_DEFS[kind]; if (!def) continue; const parts = def.slim || def.parts, list = [];
+    const [n0, s0, s1, z0, z1, solid] = ROAD_THINGS[kind], def = DECOR_DEFS[kind]; if (!def) continue; const all = def.slim || def.parts;
+    for (const parts of kind === 'rock' ? all.map(q => [q]) : [all]) { const list = [], n = Math.round(n0 / (kind === 'rock' ? all.length : 1)); // a boulder is one scan, not all of them inside each other
     for (let i = 0; i < n; i++) list.push({ kind, x: mix(ROAD.from, ROAD.to, (i + rnd()) / n), z: 0, s: 1, a: 0, solid, fresh: true });
-    const ims = parts.map(q => { const M = kind === 'rock' && q.material.color ? Object.assign(q.material.clone(), { color: new THREE.Color('#d99a6a') }) : q.material, im = new THREE.InstancedMesh(q.geometry, M, n); if (q.inst) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); } im.frustumCulled = false; im.castShadow = kind !== 'pebbles' && kind !== 'tuft' && !q.material.isMeshBasicMaterial; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; });
-    D.kinds.push({ kind, list, ims, z0, z1, s0, s1 }); if (solid) D.rocks = list;
+    const ims = parts.map(q => { const M = kind === 'rock' && q.material.color ? Object.assign(q.material.clone(), { color: new THREE.Color('#d99a6a') }) : q.material, im = new THREE.InstancedMesh(q.geometry, M, n); if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); if (q.inst) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); } im.frustumCulled = false; im.castShadow = q.geometry.boundingSphere.radius > 0.32 && kind !== 'pebbles' && kind !== 'tuft' && !q.material.isMeshBasicMaterial; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; });
+    D.kinds.push({ kind, list, ims, z0, z1, s0, s1 }); if (solid) D.rocks = D.rocks.concat(list); }
   }
   const dunes = Array.from({ length: 7 }, (_, i) => ({ kind: 'dune', x: ROAD.from + (i + 0.5) * 40, z: 0, s: 1, a: 0, solid: 0, fresh: true })), dm = new THREE.InstancedMesh(track(duneShape()), scanMaterial('#dcb06c', 'stone', 5, { roughness: 1 }), 7); dm.frustumCulled = false; dm.receiveShadow = true; dm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(dm); D.kinds.push({ kind: 'dune', list: dunes, ims: [dm], z0: 24, z1: 46, s0: 0.9, s1: 1.15 }); D.dunes = dunes;
   D.mesas = Array.from({ length: 7 }, (_, i) => { const o = new THREE.Mesh(track(mesaShape(i * 2.3)), scanMaterial('#ffffff', 'stone', 9, { roughness: 1, vertexColors: true })), h = 15 + (i * 7.7) % 16; o.scale.set(h * (0.7 + (i % 3) * 0.4), h, h * (0.6 + (i % 2) * 0.5)); o.userData.x = -190 + i * 95; o.position.set(o.userData.x, -0.5, CV.mid + (i % 2 ? 1 : -1) * (88 + (i * 23) % 55)); o.castShadow = false; root.add(o); return o; });
@@ -242,13 +248,14 @@ function layRoad(root) {
 }
 // Everything on the sand moves back by d metres; what falls off the end comes in again at the front with a new place across.
 function moveRoad(d, all) {
-  const D = CV.props; if (!D) return; const q = D.m4;
+  const D = CV.props; if (!D) return; const q = D.m4, T = SMOKE.on ? smokeRect() : null; // what passes under Old Smoke does not grow through its planks
   for (const K of D.kinds) {
     K.list.forEach((o, i) => {
       o.x -= d; if (o.x < ROAD.from) { o.x += ROAD.to - ROAD.from; o.fresh = true; o.gone = false; }
       if (o.fresh) { o.fresh = false; const r = Math.random(), side = Math.random() < 0.5 ? -1 : 1; o.z = CV.mid + side * mix(K.z0, K.z1, Math.pow(r, K.kind === 'rock' ? 1 : K.kind === 'cactus' ? 1.6 : 2.1)); o.s = mix(K.s0, K.s1, Math.random()); o.a = K.kind === 'dune' ? 0 : Math.random() * TAU; o.dirty = true; }
       if (o.dirty || all) { o.dirty = false; q.position.set(o.x, o.gone ? -9 : 0, o.z); q.rotation.set(0, o.a, 0); q.scale.setScalar(o.s); q.updateMatrix(); for (const im of K.ims) im.setMatrixAt(i, q.matrix); }
       else for (const im of K.ims) im.instanceMatrix.array[i * 16 + 12] = o.x;
+      const under = T && o.x > T[0] - 2.5 && o.x < T[2] + 2.5 && o.z > T[1] - 2.5 && o.z < T[3] + 2.5; if (under || o.under) { o.under = under; for (const im of K.ims) im.instanceMatrix.array[i * 16 + 13] = under ? -30 : o.gone ? -9 : 0; }
     });
     for (const im of K.ims) im.instanceMatrix.needsUpdate = true;
   }
@@ -281,7 +288,7 @@ function roadDust(root) {
 // ---------- Building it, and every frame ----------
 
 function buildConvoy() {
-  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad();
+  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); loadKeshModels(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad(); thinShadows(root, 0.5);
 }
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {
