@@ -24,8 +24,10 @@
         <button id="btn-new" class="title-btn"><b>New game</b></button>
         <div class="title-small">
         <button id="btn-gfx" class="title-btn minor"><span id="gfx-info"></span></button>
+        <label class="bright-line hidden"><span>Brightness</span><input type="range" min="0.8" max="1.5" step="0.05" aria-label="Brightness"></label>
         <button id="btn-captain" class="title-btn minor low"><span></span></button>
         </div>
+        <p id="too-dark" class="hidden">Too dark? Menu, Brightness.</p>
       </nav>
     </div>
     <div id="title-place"></div>
@@ -80,6 +82,8 @@
         <div class="preview-col">
           <canvas id="avatar-preview" width="320" height="470"></canvas>
           <div class="hint">Drag to rotate</div>
+          <button id="av-start" class="btn primary">Begin the story</button>
+          <button id="av-random" class="btn">Surprise me</button>
         </div>
         <div class="avatar-options">
           <label class="opt-group">
@@ -89,10 +93,6 @@
           <div class="opt-group"><span>Difficulty</span><div id="av-challenge"></div></div>
           <div id="av-options"></div>
         </div>
-      </div>
-      <div class="row">
-        <button id="av-random" class="btn">Surprise me</button>
-        <button id="av-start" class="btn primary">Begin the story</button>
       </div>
     </div>
   </div>
@@ -247,7 +247,7 @@
         <button id="pause-music" class="btn">Music: on</button>
         <button id="pause-voices" class="btn"></button>
         <button id="pause-gfx" class="btn"></button>
-        <button id="pause-bright" class="btn"></button>
+        <label class="bright-line hidden"><span>Brightness</span><input type="range" min="0.8" max="1.5" step="0.05" aria-label="Brightness"></label>
         <button id="pause-flash" class="btn"></button>
         <button id="pause-view" class="btn"></button>
         <button id="pause-look" class="btn"></button>

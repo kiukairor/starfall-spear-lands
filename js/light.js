@@ -212,19 +212,11 @@ const LITE_HEAD = `
     if (hi - lo < max(0.045, hi * 0.11)) return c; vec2 dir = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); float s = 1.0 / (min(abs(dir.x), abs(dir.y)) + 0.03); dir = clamp(dir * s, -6.0, 6.0) * px;
     return min((texture2D(tScene, uv + dir * 0.17).rgb + texture2D(tScene, uv - dir * 0.17).rgb + texture2D(tScene, uv + dir * 0.45).rgb + texture2D(tScene, uv - dir * 0.45).rgb) * 0.25, max(c * 4.0, vec3(4.0))); }
 `;
-// Mist that thins with height, worked out in one step instead of six along the way; one look into the noise tears it.
-const LITE_AIR = `
-        if (air.x > 0.0) {
-          float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0); float len = length(ray), L = min(z > 0.99995 ? 1e4 : far * len, air.w), top_ = max(eye.y - airMove.z, 0.0); vec3 dir = ray / len;
-          float down = dir.y < -1e-4 ? min(L, top_ / -dir.y) : L, k = dir.y * air.y, s_ = abs(k * down) < 1e-3 ? down : (1.0 - exp(-k * down)) / k, sum = exp(-top_ * air.y) * s_ + (L - down); vec2 w = (eye + dir * L * 0.35).xz + airMove.xy;
-          sum *= mix(1.0, smoothstep(0.30, 0.72, fxNoise(w * 0.06)) * 2.0, air.z * 0.6); float a = 1.0 - exp(-sum * air.x), ph = max(dot(dir, airDir), 0.0); ph *= ph * ph * ph * ph; c = mix(c, airCol + airSun * ph, a);
-        }`;
-
 // The last pass on "Light": colours, film and danger as always; no bloom, rays, lens and shade pictures (nobody drew them), and the cheap pieces from above.
 function lightComp() {
   if (LIGHT.comp) return LIGHT.comp; const m = POST.comp; let f = m.fragmentShader;
   const put = (a, b, name) => { const g = typeof a === 'string' ? f.includes(a) : a.test(f); if (!g) console.warn('Light: this piece of the last pass has changed:', name); f = f.replace(a, () => b); };
-  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put(MOOD_AIR, LITE_AIR, 'air'); put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
+  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
   for (const a of [/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, /c \+= b \* strength \* [^;]*;/, /vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, /if \(lens > 0\.0\) \{[^}]*\}/]) put(a, '', String(a));
   return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: m.defines, depthTest: false, depthWrite: false }));
 }

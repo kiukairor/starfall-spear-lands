@@ -45,7 +45,7 @@ function cheer(step) {
 
 // ---------- The story so far ----------
 
-function storySoFar() { const s = G.prog.story.step, c = storyChapters().findIndex(q => s >= q.first && s <= q.last); return c === 0 && s > STEP_AT.h_hum ? SHIP_STORY : CHAPTER_STORIES[Math.max(0, c)]; }
+function storySoFar() { const s = G.prog.story.step, c = storyChapters().findIndex(q => s >= q.first && s <= q.last); return c === 0 && s > STEP_AT.h_hum ? SHIP_STORY : CHAPTER_STORIES[clamp(c, 0, CHAPTER_STORIES.length - 1)]; }
 // Three short sentences and the goal, spoken, when a game is taken up again.
 function recapStory() {
   const s = G.prog.story.step; if (G.cine || G.prologue || G.dialogue) return; if (!s || s >= STEP.circle) { if (!s) setGoal(); return; }
@@ -60,7 +60,8 @@ function guidePause(on) {
 
 function stepGuide(dt) {
   const g = GUIDE, st = G.prog.story, p = G.player;
-  if (g.shown > 0 && (g.shown -= dt) <= 0) goalSmall();
+  if (g.shown > 0 && (g.shown -= dt) <= 0) { goalSmall(); if (!G.prog.toldR) g.tellR = 1; }
+  if (g.tellR && !Voice.now && !NOTE.now && !NOTE.list.length && !G.modal && !hushed() && !(G.combatT > 0)) { g.tellR = 0; G.prog.toldR = 1; toast(`Press ${K('r')} whenever you do not know what to do.`, BONE, 8000); } // once in a whole game: the first time the task steps back into one line
   g.flash = Math.max(0, g.flash - dt);
   if (g.want && (g.wait -= dt) <= 0 && (!Voice.now || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
@@ -84,9 +85,14 @@ function slowReason() {
   if (focusing()) return ['look', 'Looking closer: let go of the right button to run'];
   return null;
 }
+// Where crouching is the task itself (the panther of Verdant) nothing may stand before it.
+const stillScene = () => !!G.running && G.planet && G.planet.id === 'verdant' && currentStep().id === 'v_cub';
 function stepSlow(dt) {
-  const g = GUIDE, p = G.player, moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown'), r = slowReason(), key = r ? r[0] : ''; if (key !== g.slowKey) { g.slowKey = key; g.slowT = 0; }
-  const el = $('slow-chip'), show = r && (key === 'sneak' || moving && (g.slowT += dt) > (key === 'look' ? 0.8 : 0.15) || g.slowT > 0.8); el.classList.toggle('hidden', !show); if (show && el._html !== r[1]) el.innerHTML = el._html = r[1];
+  const g = GUIDE, p = G.player, moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown'), r = slowReason(), key = r ? r[0] : ''; if (key !== g.slowKey) { g.slowKey = key; g.slowT = 0; g.slowSeen = 0; }
+  // How to stand up: four seconds after crouching, again whenever somebody has crept twenty seconds with nobody near to creep up on, and on R.
+  if (key === 'sneak') { g.slowSeen += dt; if (hudAwake() || g.slowSeen > 24 && moving && !(G.combatT > 0) && !stillScene()) g.slowSeen = Math.min(g.slowSeen, hudAwake() ? 3 : 0); }
+  document.body.classList.toggle('creeping', key === 'sneak' && stillScene());
+  const el = $('slow-chip'), show = r && (key === 'sneak' ? g.slowSeen < 4 : moving && (g.slowT += dt) > (key === 'look' ? 0.8 : 0.15) || g.slowT > 0.8); el.classList.toggle('hidden', !show); if (show && el._html !== r[1]) el.innerHTML = el._html = r[1];
   if (key !== 'sneak' || G.prog.sneakTold || G.dialogue || G.modal) return; if (moving) g.slowT += dt;
   if (g.slowT > 0.7 && !Voice.now) { G.prog.sneakTold = 1; Voice.aside(...SNEAK_SAY[storyFlag('aria') ? 1 : 0]); }
 }
@@ -174,8 +180,10 @@ function trailMaterial() {
         gl_FragColor = vec4(c, a);
       }` });
 }
+// Where the guardians of Verdant walk ahead, they are the way: no lights, no arrow. R brings both back, and so does standing about for long.
+const walkedAhead = () => G.planet && G.planet.id === 'verdant' && LINE.leads && LINE.list.length > 0 && !hudAwake() && GUIDE.idle < 25;
 function viewTrail() { // called while a picture of the world is drawn
-  const g = GUIDE, show = G.running && !G.title && !G.cine && !G.dialogue && !G.warping && g.k > 0.02 && !!g.lights && g.lightsOf === R.world && g.lights.length > 0;
+  const g = GUIDE; g.own = clamp((g.own ?? 1) + (walkedAhead() ? -1 : 1) * (R.dt || 0) * 0.8, 0, 1); const show = G.running && !G.title && !G.cine && !G.dialogue && !G.warping && g.k * g.own > 0.02 && !!g.lights && g.lightsOf === R.world && g.lights.length > 0;
   if (!g.view) {
     if (!show) return; const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); geo.index = q.index; geo.attributes.position = q.attributes.position;
     for (const [k, w] of [['at', 4], ['how', 4], ['lie', 2]]) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(TRAIL.max * w), w));
@@ -185,7 +193,7 @@ function viewTrail() { // called while a picture of the world is drawn
   const L = trailLook(), U = TRAIL_U, A = g.view.geometry.attributes, dt = R.dt || 0, b = typeof lookFx !== 'undefined' && L.cold ? lookFx.bare : null, shine = Math.min(1, g.flash); let n = 0;
   U.T.value = G.time; U.bright.value = 1 + shine * 1.6; U.wave.value = (G.time * (4.2 + 2 * shine)) % ((g.reach || 40) + 10) - 4; U.look.value.set(L.kind, L.size, L.slow || 1, 0); U.color.value.set(L.color); U.cold.value.set(L.cold || L.color); U.dark.value.set(L.dark || '#000000'); U.bare.value.set(b ? b.x : 0, b ? b.z : 0, b ? b.r : 0);
   for (let i = g.lights.length - 1; i >= 0; i--) { const q = g.lights[i]; q.k += clamp((q.on ? 1 : 0) - q.k, -dt * 0.9, dt * 1.4); if (!q.on && q.k <= 0) g.lights.splice(i, 1); }
-  for (const q of g.lights) { if (n >= TRAIL.max) break; const e = Math.max(0, Math.min(1, ((g.reach || 40) + TRAIL.from - q.left) / 8)); A.at.setXYZW(n, q.x, q.y, q.z, q.left); A.how.setXYZW(n, q.a, q.seed, q.k * g.k * e, q.side); A.lie.setXY(n, q.tilt, q.lean); n++; }
+  for (const q of g.lights) { if (n >= TRAIL.max) break; const e = Math.max(0, Math.min(1, ((g.reach || 40) + TRAIL.from - q.left) / 8)); A.at.setXYZW(n, q.x, q.y, q.z, q.left); A.how.setXYZW(n, q.a, q.seed, q.k * g.k * g.own * e, q.side); A.lie.setXY(n, q.tilt, q.lean); n++; }
   g.view.geometry.instanceCount = n; A.at.needsUpdate = A.how.needsUpdate = A.lie.needsUpdate = true;
 }
 
@@ -196,11 +204,11 @@ function lampPicture() { const c = document.createElement('canvas'); c.width = c
 function handLamp() {
   const g = new THREE.Group(), iron = [new THREE.CylinderGeometry(0.075, 0.085, 0.03, 10).translate(0, -0.29, 0), new THREE.ConeGeometry(0.085, 0.07, 10).translate(0, -0.075, 0), new THREE.TorusGeometry(0.045, 0.008, 6, 14).translate(0, -0.02, 0)];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; iron.push(new THREE.CylinderGeometry(0.007, 0.007, 0.18, 5).translate(Math.cos(a) * 0.07, -0.19, Math.sin(a) * 0.07)); }
-  const cage = new THREE.Mesh(geo('handlamp', () => mergeAll(iron)), mat('#2c2621', { rough: 0.5, metal: 0.6 })), core = new THREE.Mesh(geo('handlamp-core', () => new THREE.CylinderGeometry(0.045, 0.05, 0.14, 8).translate(0, -0.20, 0)), CALLER.core || (CALLER.core = (() => { const m = new THREE.MeshBasicMaterial({ fog: false }); m.color.set('#ffb060').multiplyScalar(2.6); return m; })()));
-  const halo = new THREE.Sprite(CALLER.halo || (CALLER.halo = new THREE.SpriteMaterial({ map: lampPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }))); CALLER.halo.color.setRGB(2.4, 1.7, 1.05); halo.position.y = -0.2; halo.renderOrder = 5;
+  const cage = new THREE.Mesh(geo('handlamp', () => mergeAll(iron)), mat('#2c2621', { rough: 0.5, metal: 0.6 })), core = new THREE.Mesh(geo('handlamp-core', () => new THREE.CylinderGeometry(0.045, 0.05, 0.14, 8).translate(0, -0.20, 0)), CALLER.core || (CALLER.core = (() => { const m = new THREE.MeshBasicMaterial({ fog: false }); m.color.set('#ff8e34').multiplyScalar(1.9); return m; })()));
+  const halo = new THREE.Sprite(CALLER.halo || (CALLER.halo = new THREE.SpriteMaterial({ map: lampPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }))); CALLER.halo.color.setRGB(2.8, 1.45, 0.6); halo.position.y = -0.2; halo.renderOrder = 5;
   cage.castShadow = false; g.add(cage, core, halo); g.userData.halo = halo; return g;
 }
-const callP = new THREE.Vector3(), callD = new THREE.Vector3(), callU = new THREE.Vector3(0, 1, 0);
+const callP = new THREE.Vector3(), callD = new THREE.Vector3(), callS = new THREE.Vector3(), callE = new THREE.Vector3(), callH = new THREE.Vector3();
 function viewCaller(npc, model, np, d) { // after the pose of the picture has been set
   const u = model.userData, dt = R.dt || 0, m = d / PX, wants = m < CALLER.far && !G.prologue && npcMarker(npc.id) === '!', c = u.call || (wants ? (u.call = { k: 0, up: 0, t: 0, lamp: handLamp() }) : null); if (!c) return wants;
   c.k += clamp((wants ? 1 : 0) - c.k, -dt * 1.5, dt * 2); c.lamp.visible = c.k > 0.01; if (c.lamp.parent !== R.world) R.world.add(c.lamp); if (!c.lamp.visible) return wants;
@@ -208,7 +216,10 @@ function viewCaller(npc, model, np, d) { // after the pose of the picture has be
   const a = model.rotation.y, fx = Math.sin(a), fz = Math.cos(a), base = hillAt(np.x / PX, np.y / PX) + (model.position.y || 0), hands = u.kind === 'human' && u.bones && u.base && u.base.sockets, tall = u.height || 1.75;
   if (hands) {
     model.updateMatrixWorld(true); const wave = Math.sin(G.time * 4.6) * 0.15 * clamp(3.4 - c.t, 0.12, 1), k = easeIO(c.up);
-    if (k > 0.01) { callP.set(model.position.x + fx * 0.30 + fz * (0.36 + wave), model.position.y + tall * 1.03 + 0.05 * Math.abs(wave), model.position.z + fz * 0.30 - fx * (0.36 + wave)); callD.set(fz * wave * 1.2, 1, -fx * wave * 1.2); holdShaft(u, 'L', callP, callD, k); }
+    if (k > 0.01) { // measured from this person's own shoulder and arm: out to the side, a little forward, above the head at the top of the wave
+      const q = gripBones(u, 'L'), S = q.arm.getWorldPosition(callS), L = S.distanceTo(q.fore.getWorldPosition(callE)) + callE.distanceTo(q.hand.getWorldPosition(callH)), o = 0.62 + wave * 1.6, y = Math.sqrt(Math.max(0.1, 0.92 - o * o - 0.09));
+      callP.set(S.x + (fz * o + fx * 0.3) * L, S.y + y * L, S.z + (fz * 0.3 - fx * o) * L); callD.set(fz * wave * 1.2, 1, -fx * wave * 1.2); holdShaft(u, 'L', callP, callD, k);
+    }
     closeFist(u, 'L', 0.9); model.updateMatrixWorld(true); u.hands[1].getWorldPosition(callP); c.lamp.position.copy(callP); c.lamp.rotation.set(Math.sin(G.time * 2.1) * 0.06, a, wave * 0.8 * k);
   } else { c.lamp.position.set(np.x / PX + fz * 0.55, 0.33, np.y / PX - fx * 0.55); c.lamp.rotation.set(0, 0, 0); } // no hand to hold it: it stands on the ground beside them
   const far = R.camera.position.distanceTo(callD.set(c.lamp.position.x, c.lamp.position.y + base, c.lamp.position.z)); c.lamp.userData.halo.scale.setScalar(Math.max(1.25, far * 0.055) * c.k * (0.96 + 0.05 * Math.sin(G.time * 9 + np.x)));
