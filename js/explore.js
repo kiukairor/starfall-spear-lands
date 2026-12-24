@@ -495,7 +495,7 @@ function restSpot() {
 
 function makePlaceModel(q) {
   const g = new THREE.Group(), planet = G.planet.id, D = DECOR_DEFS;
-  const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
+  const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, kind === 'tent' ? ashen(p.material, kind) : p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
   const stone = scanMaterial(shadeHex(ROCK_COL[planet], 0.05), 'stone', 2.2, { roughness: 0.95 }), dark = scanMaterial(shadeHex(ROCK_COL[planet], -0.28), 'stone', 1.6, { roughness: 0.9 });
   if (q.id === 'g_ledge') { // ice, grown into pipes by the wind, tall in the middle
     const ice = new THREE.MeshStandardMaterial({ color: '#9fd4ea', roughness: 0.12, metalness: 0, emissive: '#1c5a80', emissiveIntensity: 0.35, flatShading: true }), pipes = new THREE.Group(), rnd = seededRandom(11);
@@ -547,13 +547,25 @@ function makePlaceModel(q) {
   }
   return g;
 }
+// The Cold Hearth on Pyra: nothing burns there any more. A heap of coals that breathe a dark red, and a thread of smoke.
+function coldHearth(x, z) {
+  const g = new THREE.Group(), y = hillAt(x, z), heap = track(new THREE.IcosahedronGeometry(0.42, 4)), a = heap.attributes.position, rnd = seededRandom(31), bump = []; for (let i = 0; i < 26; i++) { const t = rnd() * TAU, r = Math.sqrt(rnd()) * 0.36; bump.push([Math.cos(t) * r, Math.sin(t) * r, 0.05 + rnd() * 0.05]); }
+  for (let i = 0; i < a.count; i++) { const px = a.getX(i), pz = a.getZ(i); let h = Math.max(-0.2, a.getY(i)) * 0.22; for (const [bx, bz, s] of bump) { const d = Math.hypot(px - bx, pz - bz) / (s * 1.3); if (d < 1) h = Math.max(h, 0.05 + s * Math.sqrt(1 - d * d) + 0.09 * (1 - Math.hypot(bx, bz) / 0.42)); } a.setY(i, h); }
+  const coals = new THREE.Mesh(heap, new THREE.ShaderMaterial({ uniforms: { time: SC_TIME }, vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vP; uniform float time; ${BL_NOISE} void main() { float n = bn(vP * vec3(17.0, 26.0, 17.0)), m = bn(vP * vec3(46.0, 40.0, 46.0)), air = bn(vec3(vP.xz * 3.6, time * 0.35)), low = 1.0 - smoothstep(0.05, 0.17, vP.y), r = 1.0 - smoothstep(0.16, 0.38, length(vP.xz)), hot = smoothstep(0.42, 0.78, low * 0.62 + n * 0.28 + air * 0.30) * r; vec3 c = mix(vec3(0.030, 0.024, 0.026), vec3(0.115, 0.098, 0.100), smoothstep(0.35, 0.85, m) * smoothstep(0.05, 0.16, vP.y)); c += vec3(0.62, 0.050, 0.006) * hot * (0.45 + 0.75 * air) + vec3(0.55, 0.16, 0.02) * pow(hot, 4.0) * m; gl_FragColor = vec4(c, 1.0); }` }));
+  coals.position.set(x, y + 0.03, z); g.add(coals);
+  const s = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1, 1, 1, 10)).translate(0, 0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { time: SC_TIME }, vertexShader: BL_SHEET,
+    fragmentShader: `varying vec2 vU; varying float vS; uniform float time; ${BL_NOISE} void main() { float y = vU.y, way = (bn(vec3(vS, y * 2.6 - time * 0.42, 1.0)) - 0.5) * 0.8 * y + (bn(vec3(vS + 5.0, y * 6.5 - time * 0.75, 3.0)) - 0.5) * 0.25 * y, w = mix(0.05, 0.24, y), x = abs(vU.x - 0.5 + way) / w, a = (1.0 - smoothstep(0.1, 1.0, x)) * smoothstep(0.0, 0.08, y) * pow(1.0 - y, 1.3) * (0.35 + 0.9 * bn(vec3(vU.x * 9.0, y * 7.0 - time * 1.1, vS))); gl_FragColor = vec4(mix(vec3(0.34, 0.15, 0.11), vec3(0.36, 0.29, 0.29), smoothstep(0.0, 0.3, y)), a * 0.75); }` }), 1);
+  s.setMatrixAt(0, new THREE.Matrix4().makeScale(0.9, 2.6, 2.2).setPosition(x, y + 0.12, z)); s.frustumCulled = false; g.add(s); return g;
+}
 function buildPlaces() {
   R.placeViews = [];
   for (const z of G.zones) for (const q of z.places) {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]); m.traverse(o => { if (o.isMesh && o.material && !o.material.length) patchOccluder(o.material); });
-    if (u.fire) { const f = u.flames = blFlames(4, true), M = new THREE.Matrix4(), x = q.x / PX, z = q.y / PX, y = hillAt(x, z) + 0.1; f.material.uniforms.time = SC_TIME; [[0, 0, 0.9, 1.25], [0.16, 0.1, 0.6, 0.8], [-0.17, 0.05, 0.62, 0.9], [0.03, -0.17, 0.62, 0.7]].forEach(([a, b, w, h], i) => f.setMatrixAt(i, M.makeScale(w, h, 1 + i * 1.7 + x % 5).setPosition(x + a, y, z + b))); R.world.add(f); }
+    if (u.fire && q.id === 'p_fire') { u.flames = coldHearth(q.x / PX, q.y / PX); u.fire.material = glowMat('#8a1c08', 0.3); u.cold = 1; R.world.add(u.flames); }
+    else if (u.fire) { const f = u.flames = blFlames(4, true), M = new THREE.Matrix4(), x = q.x / PX, z = q.y / PX, y = hillAt(x, z) + 0.1; f.material.uniforms.time = SC_TIME; f.material.uniforms.body.value = G.planet.id === 'verdant' ? 1 : 0; [[0, 0, 0.9, 1.25], [0.16, 0.1, 0.6, 0.8], [-0.17, 0.05, 0.62, 0.9], [0.03, -0.17, 0.62, 0.7]].forEach(([a, b, w, h], i) => f.setMatrixAt(i, M.makeScale(w, h, 1 + i * 1.7 + x % 5).setPosition(x + a, y, z + b))); R.world.add(f); }
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }
@@ -566,7 +578,8 @@ function syncPlaces() {
     if (u.mark) u.mark.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
     if (u.light) u.light.scale.setScalar((found ? 0.55 : 1) * (q.kind === 'shrine' ? 1.9 : 0.9) * (1 + Math.sin(t * 2.1) * 0.08));
     if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.dt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
-    if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.dt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
+    if (u.cold) u.fire.scale.setScalar(1.5 + Math.sin(t * 0.9) * 0.12);
+    else if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.dt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
     if (u.flag) { const a = u.flag.geometry.attributes.position, n = u.flag.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i); const y = a.getY(i), p = x * 6 - t * 7 + y * 1.6, q = x * 11 - t * 11 - y * 2; a.setZ(i, Math.sin(p) * 0.09 * x + Math.sin(q) * 0.03 * x); const s = 0.54 * x * Math.cos(p) + 0.09 * Math.sin(p) + 0.33 * x * Math.cos(q), l = 1 / Math.hypot(s, 1); n.setXYZ(i, -s * l, 0, l); } a.needsUpdate = n.needsUpdate = true; }
   }
 }
