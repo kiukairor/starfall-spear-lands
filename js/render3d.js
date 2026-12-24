@@ -694,20 +694,6 @@ function syncHeroExtras(p) {
     R.shield.position.set(p.x / PX, 1.0, p.y / PX);
     R.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(G.time * 30) * 0.1 : 0);
   }
-  // Comet: the hero burns blue and white.
-  if (!R.cometMat) R.cometMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const comet = bonusActive('comet');
-  if (comet) R.cometMat.color.setHSL(0.55, 1, 0.72 + 0.2 * Math.sin(G.time * 9));
-  const cometOn = comet && Math.floor(G.time * 12) % 2 === 0;
-  if (!!R.hero.userData.cometOn !== cometOn) {
-    R.hero.userData.cometOn = cometOn;
-    R.hero.traverse(o => {
-      if (!o.isMesh) return;
-      if (cometOn) { o.userData.baseMat = o.userData.baseMat || o.material; o.material = R.cometMat; }
-      else if (o.userData.baseMat) o.material = o.userData.baseMat;
-    });
-  }
-
   // ARIA floats beside the hero once found.
   if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
     if (!R.aria) { R.aria = makeAria(); R.scene.add(R.aria); }
@@ -772,8 +758,7 @@ function syncEntities() {
       if (R.dt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
     }
     poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
-    if (timeFrozen()) { /* everything stands still */ }
-    else if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
+    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else if (v.userData.kind === 'sculpt') {
       v.userData.aim = e.type.ranged ? clamp((0.75 - e.shootT) / 0.5, 0, 1) : 0;
       animateSculpt(v, Math.max(0, e.atkAnim / 0.25), t);
@@ -839,14 +824,6 @@ function syncEntities() {
     seen.add(g);
     v.position.set(g.x / PX, g.h, g.y / PX);
     v.userData.light.visible = Math.floor(g.t * 12) % 2 === 0;
-  }
-  for (const b of G.boxes) {
-    let v = R.views.get(b);
-    if (!v) { v = makeItemBox(); R.views.set(b, v); R.scene.add(v); }
-    seen.add(b);
-    v.visible = b.active && !G.cine && dist(b.x, b.y, G.player.x, G.player.y) < 60 * PX;
-    v.position.set(b.x / PX, 1.0 + Math.sin(t * 2.5 + b.seed) * 0.15, b.y / PX);
-    v.userData.cube.rotation.set(0, t * 0.8 + b.seed, Math.sin(t * 2.2 + b.seed) * 0.07); // upright, so that one sees a present and not a tumbling box
   }
   for (const sh of G.stones) {
     let v = R.views.get(sh);
@@ -1224,8 +1201,6 @@ function renderOverlay() {
     if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
   }
 
-  if (!G.prologue && !DV.sub) for (const b of G.boxes || []) if (b.active && Math.hypot(b.x - p.x, b.y - p.y) < 13 * PX) { const s = project(b.x / PX, 1.75, b.y / PX); if (s) overlayText(c, 'A present: touch it', s.x, s.y, '#ffe2a6', 15); }
-
   for (const e of G.enemies) {
     const v = R.views.get(e);
     if (!v || !near(e.x / PX, e.y / PX, 40)) continue;
@@ -1307,7 +1282,6 @@ function renderOverlay() {
 
 function render3d(dt) {
   R.dt = dt;
-  document.body.classList.toggle('time-frozen', G.running && timeFrozen());
   syncHero();
   syncEntities();
   syncOutposts();

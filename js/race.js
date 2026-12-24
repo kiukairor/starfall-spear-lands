@@ -114,7 +114,7 @@ function stepRace(F, dt) {
 
   // You: the same hands as on a world. After GO it drives by itself; S brakes.
   const f = roadAt(K, F.s), inp = driveInput(), was = c.speed; F.spinT = (F.spinT || 0) - dt; F.bot && F.bot(F, inp, f);
-  const slow = inp.throttle < 0 && c.speed < 13; inp.throttle = !run || F.spinT > 0 || F.fallT > 0 ? 0 : slow ? 0 : inp.throttle < 0 ? -1 : 1; if (!go) { inp.steer = F.over ? clamp(-F.x * 0.12, -1, 1) : 0; inp.drift = false; if (!run) c.speed = 0; }
+  const slow = inp.throttle < 0 && c.speed < 13; inp.throttle = !run || F.stay || F.spinT > 0 || F.fallT > 0 ? 0 : slow ? 0 : inp.throttle < 0 ? -1 : 1; if (!go) { inp.steer = F.over ? clamp(-F.x * 0.12, -1, 1) : 0; inp.drift = false; if (!run) c.speed = 0; }
   F.spin = Math.max(0, F.spin - dt); if (F.spin > 0) { inp.steer *= 0.2; inp.drift = false; }
   const soft = T.soft && !f.rail && c.air <= 0 && Math.abs(F.x) > f.w ? 1 : 0; F.soft = soft; const top = (F.over ? 0.95 : 1) * (F.topK || 1) * (soft && !F.shine ? T.soft : 1) * (F.spin > 0 ? 0.3 : 1);
   const did = driveStep(c, inp, dt, F.V, { top, grip: F.slip ? 0.3 : 1, g: RACE.g, lane: { max: T.steer || 0.32, drift: 0.52 } }); if (soft && c.speed > 28 && !F.shine) c.speed -= c.speed * dt * 0.7; if (F.over && !F.stay && c.speed < 30) c.speed = 30;

@@ -32,6 +32,7 @@ const rattleQuit = () => { RTL.quit = true; RTL.onLeave = null; }; // the captai
 
 // ---------- The Cup ----------
 
+const duckDown = (F, r) => { if (r.id === 'dabble' && !RTL.duck) { RTL.duck = 1; radio(F, [['aria', 'The duck is far ahead. Look at the key in its back. It is slowing down.']]); } };
 const cupLost = q => (q.lost || 0) >= 2 ? 2 : 0;
 function cupGo(i) {
   const q = rattleProg(); if (i === 0 || !q.race) q.race = []; if (RTL.quit) return;
@@ -64,14 +65,14 @@ function finishCup(F) {
   F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; F.foes.forEach((r, k) => { r.park = F.K.fin + 13 + [4, 0, 8, 1, 6][k % 5] * 1.5; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; }); if (F.tock) { F.tock.s = F.K.fin + 33; F.tock.x = 0; }
 }
 function stepBoard(F, dt) {
-  const i = F.opts.cup, was = F.board; F.board += dt; F.c.speed = F.c.speed < 1 ? 0 : F.c.speed * Math.pow(0.28, dt); F.x += (0 - F.x) * Math.min(1, dt * 0.8); const at = t => was < t && F.board >= t;
+  const i = F.opts.cup, was = F.board; F.board += dt; F.c.speed = F.c.speed < 0.6 ? 0 : F.c.speed * Math.pow(0.36, dt); F.c.boostT = 0; F.x += (0 - F.x) * Math.min(1, dt * 0.8); const at = t => was < t && F.board >= t;
   if (at(0.7)) radio(F, [F.place === 1 ? TOCK.first : TOCK.other], true); if (at(1.3)) drawBoard(F, i); if (at(1.3) && i === 2) radio(F, [RTL.won ? TOCK.cup : TOCK.medal]);
   if (F.lights) { stepLightsOut(F, dt); return; } const ready = F.board > 3.4; if (ready && !F.readyShown) { F.readyShown = 1; const b = document.querySelector('#prism-hud .pr-board'); if (b) b.classList.add('ready'); }
   if (ready && (F.hit && !F.hitGo || held('enter') || held('e')) || F.board > 13 && !radioBusy(F)) { if (i === 2) { const b = document.querySelector('#prism-hud .pr-board'); if (b) b.remove(); F.lights = 0.001; F.lightStep = 0; } else F.next(); } F.hitGo = F.hit;
 }
 function drawBoard(F, i) {
   const h = document.getElementById('prism-hud'); if (!h) return; const q = rattleProg(), T = cupTotals(q), r = q.race[i], el = document.createElement('div'); el.className = 'pr-board'; const last = i === 2, top = Math.max(...Object.values(T)), list = F.order.slice().sort((a, b) => T[b] - T[a] || (a === 'you' ? -1 : b === 'you' ? 1 : 0));
-  el.innerHTML = (last ? list : F.order).map((id, k) => `<div class="tile${id === 'you' ? ' me' : ''}${last && T[id] === top ? ' top' : ''}" style="animation-delay:${k * 0.13}s"><i>${k + 1}</i><svg viewBox="0 0 48 48">${TOY_FACES[id]}</svg><hr>${pipSvg(r[id])}<b>${T[id]}</b></div>`).join('') + `<p>${K(' ')}</p>`; h.appendChild(el); sfx('ui'); if (canPlay()) F.order.forEach((id, k) => clackSoundAt(k * 0.13 + 0.05));
+  el.innerHTML = (last ? list : F.order).map((id, k) => `<div class="tile${id === 'you' ? ' me' : ''}${last && T[id] === top ? ' top' : ''}" style="animation-delay:${k * 0.13}s"><i>${k + 1}</i><svg viewBox="0 0 48 48">${TOY_FACES[id]}</svg><hr>${pipSvg(r[id])}<b>${T[id]}</b></div>`).join('') + `<p><span>${K(' ')}</span></p>`; h.classList.add('board'); h.appendChild(el); sfx('ui'); if (canPlay()) F.order.forEach((id, k) => clackSoundAt(k * 0.13 + 0.05));
 }
 const clackSoundAt = w => { voice('triangle', 1150, 760, 0.06, 0.12, w, 0, 0.001); hiss(0.04, 0.08, 'bandpass', 2400, 1700, w, 0, 2); };
 
@@ -140,15 +141,16 @@ function beginHome(F) {
   HOME_FOLK.forEach(([id, s, x, R0], i) => { const m = TOY_MAKE[id](), g = new THREE.Group(); g.add(m); S.add(g); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); F.folk.push({ ...toyFoe(id), id, m: g, d: m.userData, hs: s, hx: x, s, x, R0, r: 1.3, w: n === 0 ? 70 + i * 24 : [4, 60, 88, 0, 40][i], ph: i * 2, v: 0, wind: 0.8, lead: 0, down: 0, spin: 0, y: 0, look: 0, turn: x > 0 ? 2.4 : -2.4, a: i }); });
   if (free) { const id = pick(HOME_FOLK.map(q => q[0]).filter(k => !(rattleProg().duels || {})[k])) || 'bolt', r = F.folk.find(q => q.id === id), fl = new THREE.Group(); mesh(cyl(0.035, 0.035, 2.6, 7), mat('#8a5a34', { rough: 0.8 }), 0, 1.3, 0, fl); const cl = mesh(toyShape('pennant', () => new THREE.PlaneGeometry(1.3, 0.62, 8, 3).translate(0.66, 0, 0)), flutter(new THREE.MeshStandardMaterial({ color: '#ff8a1a', side: THREE.DoubleSide, roughness: 0.9 }), 0.14), 0, 2.3, 0, fl); void cl; fl.position.set(-0.42, 0.5, -0.9); r.m.add(fl); r.duel = true; r.w = 1e9; }
   F.guide = new THREE.InstancedMesh(starShape('glow'), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd23a').multiplyScalar(1.15) }), 9); F.guide.frustumCulled = false; S.add(F.guide);
-  F.solid.push(...F.folk.map(q => ({ of: q, r: q.r }))); if (free) radio(F, [['-', 0.8], TOCK.back]); else if (n === 0) radio(F, [['-', 0.8], ...TOCK.arrive]); else radio(F, [['-', 0.6], TOCK.goal[n]]); F.said30 = 0;
+  F.solid.push(...F.folk.map(q => ({ of: q, r: q.r }))); if (RTL.first && n === 0 && !RTL.fell) { RTL.fell = 1; F.c.air = 9; F.c.vy = 0; F.c.airT = 0.2; } // out of the door, and down
+  if (free) radio(F, [['-', 0.8], TOCK.back]); else if (n === 0) radio(F, [['-', 0.8], ...TOCK.arrive]); else radio(F, [['-', 0.6], TOCK.goal[n]]); F.said30 = 0;
 }
 const homeGoal = F => { const n = F.stage; if (n >= 6) return null; if (n === 0) return F.knight.w <= 0 && F.knight.halt >= 2 ? F.knight : F.knight.halt ? null : F.knight; if (n === 1) return F.item || F.rolls.length ? { s: SHELF.tower, x: 0 } : F.tins.slice().sort((a, b) => Math.hypot(a.s - F.s, a.x - F.x) - Math.hypot(b.s - F.s, b.x - F.x))[0]; return F.gates[0]; };
 function homeWound(F) {
-  const q = F.knight; q.w = 1e9; q.halt = 2; q.up = 1; if (F.stage !== 0) return; F.stage = 1; rattleDone(0); F.cheer = 3.4; F.cheerText = 'You wound Sir Tock!'; chime(); radio(F, TOCK.wound, true); F.ringAt = 0.5;
+  const q = F.knight; q.w = 1e9; q.halt = 2; q.up = 1; if (F.stage !== 0) return; F.stage = 1; if (inRattleStep() < 0) { F.cheer = 3.4; F.cheerText = 'You wound Sir Tock!'; } rattleDone(0); chime(); radio(F, TOCK.wound, true); F.ringAt = 0.5;
 }
 function homeTower(F, from) { // down it comes
   if (!F.tower || F.fell) return; F.fell = 0.001; const x0 = from ? from.x : 0; for (const q of F.tower) { q.vs = rand(5, 13); q.vx = Math.sign(q.x - x0 * 0.3 || Math.random() - 0.5) * rand(5, 12); q.vy = rand(2, 8); q.w = rand(-4, 4); } toyPop(F, F.tower[0].m.position, '#ffe0a0', 20); F.shake = 0.5; if (canPlay()) for (let i = 0; i < 9; i++) { voice('triangle', rand(200, 330), 150, 0.11, 0.2, i * 0.07 + rand(0, 0.05), rand(-0.5, 0.5), 0.002); hiss(0.05, 0.1, 'bandpass', 1300, 700, i * 0.08, 0, 1.4); }
-  if (F.stage === 1) { F.stage = 2; rattleDone(1); F.cheer = 3.4; F.cheerText = 'You opened the gate!'; F.ringAt = 0; radio(F, [...TOCK.tower, TOCK.goal[2]], true); }
+  if (F.stage === 1) { F.stage = 2; if (inRattleStep() < 0) { F.cheer = 3.4; F.cheerText = 'You opened the gate!'; } rattleDone(1); F.ringAt = 0; radio(F, [...TOCK.tower, TOCK.goal[2]], true); }
 }
 function homeStart(F, i) { if (F.go) return; F.go = i; F.goT = 0.45; cloudWhite(1); }
 const homePlace = (q, F) => placeOn(F, q.m, q.s, q.x, 0, q.turn);
@@ -179,17 +181,17 @@ function stepFolk(F, dt) {
   if (me.halt === 1) { me.haltT = (me.haltT || 0) + dt; if (me.haltT > 1 && !radioBusy(F)) { me.halt = 2; me.w = 0; if (canPlay()) for (let i = 0; i < 5; i++) voice('square', 700 - i * 60, 640 - i * 60, 0.02, 0.05, i * (0.09 + i * 0.03), 0, 0.001); if (F.stage === 0) radio(F, [['-', 1], TOCK.goal[0]]); } }
   for (const q of F.folk) {
     q.look = Math.max(0, (q.look || 0) - dt); if (q.w > 0 && q.w < 1e8 && q !== me) q.w -= dt; const alive = q.w > 0; q.trick = Math.max(0, (q.trick || 0) - dt); if (q.hop > 0) q.hop -= dt * 2; const up = q.hop > 0 ? Math.sin(q.hop * Math.PI) * 0.5 : 0;
-    if (q === me) { q.up += ((alive && (q.trick > 0 || q.halt === 1 || F.talk.line && F.talk.line[0] === 'tock' && F.talk.age < 1.6) ? 1 : 0) - q.up) * Math.min(1, dt * 9); const face = Math.atan2(F.x - q.x, F.s - q.s); if (alive) q.turn += angleOff(q.turn, face) * Math.min(1, dt * 3); tockMoves(F, q.d, dt, q.up, !alive); if (q.trick > 0) q.d.plume.rotation.x = Math.sin(F.t * 20) * 0.4; }
+    if (q === me) { q.up += ((alive && (q.trick > 0 || q.halt === 1 || F.talk.line && F.talk.line[0] === 'tock' && F.talk.age < 1.6) ? 1 : 0) - q.up) * Math.min(1, dt * 9); const face = Math.atan2(F.x - q.x, F.s - q.s); if (alive) { q.turn += angleOff(q.turn, face) * Math.min(1, dt * 3); q.away = face + 2.5; } else if (q.away !== undefined) q.turn += angleOff(q.turn, q.away) * Math.min(1, dt * 1.1); tockMoves(F, q.d, dt, q.up, !alive); if (q.trick > 0) q.d.plume.rotation.x = Math.sin(F.t * 20) * 0.4; }
     else { if (alive && q.R0) { q.a += dt * 0.62; const s = q.hs + Math.cos(q.a) * q.R0, x = q.hx + Math.sin(q.a) * q.R0 * 0.8; q.turn += angleOff(q.turn, Math.atan2(x - q.x, s - q.s)) * Math.min(1, dt * 6); q.v = 2; q.s = s; q.x = x; for (const w of q.d.wheels) { w.rotation.order = 'YXZ'; w.rotation.x += dt * 7; } } if (alive) toyAct(F, q, dt); else if (q.d.head) q.d.head.rotation.x += (0.42 - q.d.head.rotation.x) * Math.min(1, dt * 3);
       if (q.trick > 0) { const k = q.trick; if (q.id === 'dabble') q.look = 2; if (q.id === 'nut') q.turn += dt * 9; if (q.id === 'bolt') { for (const w of q.d.wheels) { w.rotation.order = 'YXZ'; w.rotation.x += dt * 50; } if (Math.random() < dt * 40) F.dust.put(q.m.position.x, q.m.position.y + 0.2, q.m.position.z, rand(-3, 3), 1, rand(-3, 3), 0.4, 0.5, '#d8c8a8', 0.5, 2); } if (q.id === 'button') { q.hop = q.hop > 0 ? q.hop : 1; } if (q.id === 'gerald' && q.d.wave) q.d.wave.rotation.z = 0.7 + 0.6 * Math.sin(F.t * 18); void k; } }
     placeOn(F, q.m, q.s, q.x, up, q.turn);
   }
 }
-const DO_ICONS = { wind: '<circle cx="9" cy="12" r="4.2"/><circle cx="15.5" cy="12" r="0"/><path d="M13 12h8M18 12v4M21 12v3"/>', cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>', ship: '<path d="M12 3c4 4 4 9 3 13H9C8 12 8 7 12 3zM9 13l-4 4 4 0M15 13l4 4-4 0M12 19v2"/>', duel: '<path d="M6 21V3M6 4l12 3-12 4"/>' };
+const DO_ICONS = { wind: '<circle cx="9" cy="12" r="4.2"/><circle cx="15.5" cy="12" r="0"/><path d="M13 12h8M18 12v4M21 12v3"/>', cup: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>', ship: '<path d="M12 3c4 4 4 9 3 13H9C8 12 8 7 12 3zM9 13l-4 4 4 0M15 13l4 4-4 0M12 19v2"/>', duel: '<path d="M6 21V3M6 4l12 3-12 4"/>', paper: '<path d="M3 5l6 2 6-2 6 2v13l-6-2-6 2-6-2zM9 7v13M15 5v13"/>' };
 function stepNear(F, dt) { // what E does here: turn a key, start the Cup, take a duel, go home
-  let best = null, bd = 4.3; for (const q of F.folk) { const d = Math.hypot(q.s - F.s, q.x - F.x); if (d < bd && (q.w <= 0 && (q !== F.knight || q.halt >= 2) || q.duel || q === F.knight && F.stage >= 6 && q.w > 1e8 && !radioBusy(F))) { bd = d; best = { q, k: q.w <= 0 ? 'wind' : q.duel ? 'duel' : 'cup' }; } } if (!best && F.stage >= 6 && Math.hypot(14 - F.s, 7.8 - F.x) < 6) best = { q: F.lumen, k: 'ship' }; if (F.go !== undefined) best = null;
+  let best = null, bd = 4.3; for (const q of F.folk) { const d = Math.hypot(q.s - F.s, q.x - F.x); if (d < bd && (q.w <= 0 && (q !== F.knight || q.halt >= 2) || q.duel || q === F.knight && F.stage >= 6 && q.w > 1e8 && !radioBusy(F))) { bd = d; best = { q, k: q.w <= 0 ? 'wind' : q.duel ? 'duel' : 'cup' }; } } if (!best && F.stage >= 6 && Math.hypot(14 - F.s, 7.8 - F.x) < 6) best = { q: F.lumen, k: 'ship' }; if (!best && F.stage >= 6 && Math.hypot(34 - F.s, SHELF.half + F.x) < 5) best = { q: F.paper, k: 'paper' }; if (F.go !== undefined) best = null;
   const e = best && (held('e') || F.botE); if (!best || F.near && F.near.q !== best.q) F.windT = 0; F.near = best; if (e) { const was = F.windT; F.windT += dt / 1.5; if (best.k === 'wind') { best.q.d.key.rotation.z += dt * 7; if (Math.floor(was * 15) !== Math.floor(F.windT * 15) && canPlay()) { const f = 900 + F.windT * 1500; voice('square', f, f * 0.8, 0.025, 0.09, 0, 0, 0.001); hiss(0.02, 0.1, 'bandpass', f * 1.6, f, 0, 0, 3); } } } else F.windT = Math.max(0, F.windT - dt * 1.6);
-  if (F.windT >= 1) { F.windT = 0; const q = best.q; if (best.k === 'wind') { if (q === F.knight) { homeWound(F); if (F.stage >= 6) { q.trick = 1.5; radio(F, [TOCK.wound[1]], true); } } else { q.w = 90; q.trick = 2.4; if (q.id === 'dabble') quack(1.2); else if (q.id === 'bolt') boostSound('toy', false); else if (q.id === 'gerald') chime(); else hornSound('toy'); } } else if (best.k === 'duel') { F.go = 'duel-' + q.id; F.goT = 0.45; cloudWhite(1); } else if (best.k === 'cup') { F.go = 'cup'; F.goT = 0.45; cloudWhite(1); } else { F.go = 'leave'; F.goT = 0.45; cloudWhite(1); } }
+  if (F.windT >= 1) { F.windT = 0; const q = best.q; if (best.k === 'wind') { if (q === F.knight) { homeWound(F); if (F.stage >= 6) { q.trick = 1.5; radio(F, [TOCK.wound[1]], true); } } else { q.w = 90; q.trick = 2.4; if (q.id === 'dabble') quack(1.2); else if (q.id === 'bolt') boostSound('toy', false); else if (q.id === 'gerald') chime(); else hornSound('toy'); } } else if (best.k === 'duel') { F.go = 'duel-' + q.id; F.goT = 0.45; cloudWhite(1); } else if (best.k === 'cup') { F.go = 'cup'; F.goT = 0.45; cloudWhite(1); } else { F.go = best.k === 'paper' ? 'paper' : 'leave'; F.goT = 0.45; cloudWhite(1); } }
 }
 function viewHome(F, dt, inp, was) {
   F.lines.visible = false;
@@ -227,7 +229,7 @@ function startHome() { if (RTL.quit) return null; return startRace('home', {}, r
 
 // A save that stands in the middle of the toy box opens there. Whoever left it by hand finds the way at the ship.
 function rattleHere() { return RATTLE && (inRattleStep() >= 0 || stepIs('r_flat')); }
-function flyToRattle() { if (G.flight || G.warping || G.cine) return false; const next = inRattleStep() >= 0 || stepIs('r_flat'); $('lesson').classList.add('hidden'); guideReset(); saveGame(); G.warping = true; stopMusic(); startRattle(() => { G.warping = false; if (stepIs('to_nocturne') && next) leaveFor('nocturne'); else { startMusic(); R.cam.ready = false; } }); return true; }
+function flyToRattle() { if (G.flight || G.warping || G.cine) return false; const next = inRattleStep() >= 0 || stepIs('r_flat'); $('lesson').classList.add('hidden'); guideReset(); saveGame(); G.warping = true; stopMusic(); foldPicture(); setTimeout(() => startRattle(() => { G.warping = false; if (stepIs('to_nocturne') && next) leaveFor('nocturne'); else { startMusic(); R.cam.ready = false; } }), 950); return true; } // the picture folds, three seconds, no Flat Minute
 for (const id of ['r_flat', ...RATTLE_STEPS]) OWN_STEPS[id] = { at: () => { const s = shipPos(); return { x: s.x, y: s.y }; }, hint: () => 'The toy box is still there. Press E at the ship.', begin() { RTL.wait = 1.2; }, step(dt) { if (G.flight || G.warping || G.cine || G.dialogue || RTL.away || G.paused) return; RTL.wait = (RTL.wait ?? 1.2) - dt; if (RTL.wait < 0) { RTL.wait = 1.2; flyToRattle(); } } };
 const captainRattle = (n, go) => () => captainGo({ step: STEP.done, set: g => { g.rattle = { seen: 1, stage: 6, cup: 0 }; void n; }, film: () => { RTL.quit = false; RTL.onLeave = () => { G.warping = false; startMusic(); }; go(); } });
 const R10_EXTRAS = [ // { tab, name, go }: what Captain's mode offers of the races and the toy box (js/captain.js)

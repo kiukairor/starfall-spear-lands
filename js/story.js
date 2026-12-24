@@ -703,6 +703,7 @@ function npcMarker(npcId) {
 // Returns true if the ship use was a quest step (repair); otherwise the star map opens.
 function storyOnShip() {
   const step = currentStep();
+  if (rattleHere()) return flyToRattle();
   if (skyFrom()) return true;
   if (step.type === 'ship') { completeStep(); return true; }
   if (G.prog.story.step === STEP.circle) { travelTo('haven'); return true; }
