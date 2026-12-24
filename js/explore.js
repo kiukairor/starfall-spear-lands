@@ -593,6 +593,8 @@ function paintLand() {
   }
   x.putImageData(im, 0, 0);
 }
+// Points of the map canvas for each unit it is drawn in, so that lines and names are as fine as the screen can show (a small map for the round one).
+const mapFine = size => Math.min(3, Math.max(1, (size > 300 ? Math.min(window.innerWidth, window.innerHeight) * 0.78 : 132 * UIK) * (window.devicePixelRatio || 1) / size));
 function drawMinimap() {
   if (onRoad() && rolling() && !MAPV.big) { roadMap(); return; } // js/roadpals.js
   const g = seenGrid(), S = 420, W = WORLD.width / PX;
@@ -605,8 +607,8 @@ function drawMinimap() {
     const y = v.getContext('2d'); y.drawImage(MAPV.land, 0, 0); y.globalCompositeOperation = 'destination-in'; y.imageSmoothingEnabled = true; y.drawImage(m, 0, 0, S, S);
   }
   const c = $('minimap'), m = c.getContext('2d'), size = MAPV.big ? 640 : 174;
-  if (c.width !== size) c.width = c.height = size;
-  m.setTransform(1, 0, 0, 1, 0, 0);
+  const fine = mapFine(size), wide = Math.round(size * fine); if (c.width !== wide) c.width = c.height = wide;
+  m.setTransform(fine, 0, 0, fine, 0, 0);
   m.clearRect(0, 0, size, size);
   const p = G.player, span = MAPV.big ? W + 8 : 62, sc = size / span, ox = MAPV.big ? W / 2 : p.x / PX, oy = MAPV.big ? W / 2 : p.y / PX;
   m.save();
