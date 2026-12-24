@@ -8,7 +8,7 @@ const ldWay = (x, z) => { const R0 = earthPlaces().root, W = [[x, z], ...LD_WAY.
 const LD_MEN = [ // whose job, line, where they stand, how near one has to come
   ['e_plates', 'E193', 'kiln', 95], ['e_bus', 'E192', 'busstop', 52], ['e_lines', 'E191', 'stationdoor', 48], ['e_jump', null, 'cabin', 0]];
 function finaleDrive(done) {
-  LD.on = true; LD.done = done; LD.t = 0; LD.i = 0; LD.said = {}; if (Voice.who === 'radio') Voice.stop(); LD.tear = 3; WHEELS.jobDrive = true; dropWardens(); LD.max = TR.max; TR.max = 4; if (!roadRide()) carForYou(30, 0);
+  BW.key = ''; LD.on = true; LD.rest = false; LD.done = done; LD.t = 0; LD.i = 0; LD.said = {}; if (Voice.who === 'radio') Voice.stop(); LD.tear = 3; WHEELS.jobDrive = true; dropWardens(); LD.max = TR.max; TR.max = 4; if (!roadRide()) carForYou(30, 0);
 }
 // There is always something to drive on: if nothing whole stands near you, a car stands in the road, facing the way you have to go. `away` metres off and never where you are looking.
 function carForYou(near, away) {
@@ -19,9 +19,11 @@ function carForYou(near, away) {
 }
 const lastOff = () => { if (!LD.on) return; LD.on = false; LD.done = null; WHEELS.jobDrive = false; TR.max = LD.max || 12; }; // left in the middle: another game, another world. Nobody is told
 function lastEnd() { if (!LD.on) return; LD.on = false; WHEELS.jobDrive = false; TR.max = LD.max || 12; JW.guide = null; const d = LD.done; LD.done = null; if (d) d(); }
+// Put down for now with the key every job has: the street stays quiet, the town is yours, and the same key takes it up again. Who finds the way without it has found it.
+function lastRest(on) { LD.rest = on; WHEELS.jobDrive = !on; TR.max = on ? LD.max || 12 : 4; JW.guide = null; BW.key = ''; }
 function stepLastDrive(dt) {
-  if (!LD.on) return; LD.t += dt; const k = roadRide(), P = earthPlaces(), x = G.player.x / PX, z = G.player.y / PX, R0 = P.root, d = Math.hypot(R0.x - x, R0.z - z), E = earthProg(); while (LD.i < LD_WAY.length && (Math.hypot(LD_WAY[LD.i][0] - x, LD_WAY[LD.i][1] - z) < 34 || d < 120)) LD.i++; LD.d = JW.guide ? (JW.guide.P.length - JW.guide.i) * 2 : LD.i ? d : 560;
-  if (k && k.kind !== 'boat') { if (!JW.guide) JW.guide = ldWay(x, z); JW.guide = stepCoDriver(JW.guide, k, dt, () => ldWay(x, z)); }
+  if (!LD.on) return; if (LD.rest) { const R1 = earthPlaces().root; if (earthJob || Math.hypot(R1.x - G.player.x / PX, R1.z - G.player.y / PX) > 26) return; lastRest(false); } LD.t += dt; const k = roadRide(), P = earthPlaces(), x = G.player.x / PX, z = G.player.y / PX, R0 = P.root, d = Math.hypot(R0.x - x, R0.z - z), E = earthProg(); while (LD.i < LD_WAY.length && (Math.hypot(LD_WAY[LD.i][0] - x, LD_WAY[LD.i][1] - z) < 34 || d < 120)) LD.i++; LD.d = JW.guide ? (JW.guide.P.length - JW.guide.i) * 2 : LD.i ? d : 560;
+  if (k && k.kind !== 'boat') { if (!JW.guide) JW.guide = ldWay(x, z); JW.guide = stepCoDriver(JW.guide, k, dt, () => ldWay(x, z)); keepWay('last', k, dt, () => { JW.guide = ldWay(G.player.x / PX, G.player.y / PX); }); }
   if (k || WHEELS.falling) LD.foot = 0; else if ((LD.foot = (LD.foot || 0) + dt) > 5) { LD.foot = 1; carForYou(58, 14); }
   if ((LD.tear -= dt) < 0) { const near = clamp(1 - d / 600, 0.2, 1); LD.tear = 3.2 + Math.random() * 4 - 2 * near; if (canPlay()) { voice('sine', 40, 25, 2.6, 0.1 * near, 0, 0, 0.4); hiss(1.2, 0.3 * near, 'lowpass', 300, 70, 0.1, 0, 0.9); hiss(0.3, 0.2 * near, 'bandpass', 900, 300, 0.2, 0, 1.2); } shakeCamera(1 + 3 * near); if (k) { k.heaveV += rand(-0.5, 0.5) * near; k.rollV += rand(-0.4, 0.4) * near; } }
   if (!LD.said.E190 && Math.hypot(LD_WAY[1][0] - x, LD_WAY[1][1] - z) < 46) { TR.off = Math.max(TR.off, 30); if (!remarksBusy()) { LD.said.E190 = 1; roadLine('E190'); } }
@@ -30,7 +32,7 @@ function stepLastDrive(dt) {
 }
 // The lights they hold up: the kiln's eight mouths, Pym's two red lamps, the boats of the Lagoon. (Pictures: small glows, far away.)
 function viewLastDrive() {
-  if (!LD.on || typeof putGlow !== 'function') return; const E = earthProg(), P = earthPlaces(), t = G.time; if (E.done.e_plates) { const q = P.kiln, f = 0.8 + 0.2 * Math.sin(t * 9) * Math.sin(t * 5.3); for (let i = 0; i < 8; i++) putGlow(q.x + (i - 3.5) * 2.2, hillAt(q.x, q.z) + 1.4, q.z + 3, 1, 0.42, 0.12, 3.2 * f); earthLight('ld-kiln', q.x, hillAt(q.x, q.z) + 3, q.z + 6, 60, [26 * f, 11 * f, 3 * f]); }
+  if (!LD.on || LD.rest || typeof putGlow !== 'function') return; const E = earthProg(), P = earthPlaces(), t = G.time; if (E.done.e_plates) { const q = P.kiln, f = 0.8 + 0.2 * Math.sin(t * 9) * Math.sin(t * 5.3); for (let i = 0; i < 8; i++) putGlow(q.x + (i - 3.5) * 2.2, hillAt(q.x, q.z) + 1.4, q.z + 3, 1, 0.42, 0.12, 3.2 * f); earthLight('ld-kiln', q.x, hillAt(q.x, q.z) + 3, q.z + 6, 60, [26 * f, 11 * f, 3 * f]); }
   if (E.done.e_jump && Math.sin(t * 5) > 0) { const q = P.cabin; for (const o of [-1.4, 1.4]) putGlow(q.x + o, hillAt(q.x, q.z) + 7, q.z, 1, 0.1, 0.06, 2.4); } if (E.done.e_forms) for (let i = 0; i < 24; i++) putGlow(420 + (i * 37) % 190, 3 + Math.sin(t * 0.8 + i), 815 + (i * 23) % 60, 1, 0.7, 0.3, 1.3);
 }
 

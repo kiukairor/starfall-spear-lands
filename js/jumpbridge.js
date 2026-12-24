@@ -16,8 +16,8 @@ function stepLeaf(k, dt) {
   const x = G.player.x / PX, z = G.player.y / PX, a = leafA(x, z), b = leafB(x, z), near = a > -14 && a < 60 && Math.abs(b) < 14; if (BLADE.open || k.hall) { if (k.lift === leafLift) k.lift = k.keep = null; return; } if (!near) { k.stick = false; if (k.fly === 1 && a > BLADE.far) { k.fly = 2; BLADE.done = 1.3; if (k.job !== 'e_bus') k.tough = false; } if (k.lift === leafLift) { k.lift = k.keep = null; k.airG = undefined; k.overGap = false; } return; }
   if (!k.lift) { k.lift = leafLift; k.keep = leafKeep; k.fly = 0; } const v = k.speed / PX, along = Math.cos(k.course - BLADE.a) * v, heavy = VEHICLES[k.kind].road.len > 6 || k.kind === 'tug';
   if (heavy && a > -7 && a < 2 && along > 0) { k.pull = true; if (G.time - BLADE.sigh > 40) { BLADE.sigh = G.time; roadLine('E130'); } } // not the bus
-  k.stick = easyWay() === 0 && !heavy && earthJob === 'e_jump' && a > -14 && a < BLADE.far && along > 3; // on the easiest level the old cab's pedal sticks: whoever has started gets over
-  k.overGap = a > BLADE.tip && a < BLADE.far - 0.6; if (k.air > 0.4 && a > BLADE.tip - 1.5) { k.airG = BLADE.g[easyWay()]; if (!k.fly) { k.fly = 1; k.v0 = v; k.tough = true; roadNow('E131'); if (typeof scoreHush === 'function') scoreHush(2.4); } } else if (k.fly === 1 && !(k.air > 0)) { if (a > BLADE.far - 0.6) { k.fly = 2; BLADE.done = 1.3; } k.airG = undefined; if (k.job !== 'e_bus') k.tough = false; }
+  k.stick = (easyWay() === 0 || helpOf('e_jump') > 0) && !heavy && earthJob === 'e_jump' && a > -14 && a < BLADE.far && along > 3; // on the easiest level, and for whoever has fallen once, the old cab's pedal sticks: whoever has started gets over
+  k.overGap = a > BLADE.tip && a < BLADE.far - 0.6; if (k.air > 0.4 && a > BLADE.tip - 1.5) { k.airG = BLADE.g[helpOf('e_jump') > 1 ? 0 : easyWay()]; if (!k.fly) { k.fly = 1; k.v0 = v; k.tough = true; roadNow('E131'); if (typeof scoreHush === 'function') scoreHush(2.4); } } else if (k.fly === 1 && !(k.air > 0)) { if (a > BLADE.far - 0.6) { k.fly = 2; BLADE.done = 1.3; } k.airG = undefined; if (k.job !== 'e_bus') k.tough = false; }
 }
 const stepPassed = dt => { if (BLADE.done > 0 && (BLADE.done -= dt) <= 0) leafPassed(); }; // also when the car did not survive its landing: a vessel has passed
 function leafPassed() { if (earthProg().done.e_jump) return; leafOpen(true); if (canPlay()) for (let i = 0; i < 4; i++) { voice('sine', 880, 874, 1.5, 0.07, i * 0.55, 0.3, 0.003); voice('sine', 2210, 2190, 0.7, 0.025, i * 0.55, 0.3, 0.002); } if (typeof EW !== 'undefined') remark(EW.E132); if (earthJob && earthJob !== 'e_jump') { const was = earthJob; void was; } jobDone('e_jump'); }
@@ -28,10 +28,18 @@ function leafCar() { // it stands in the line itself, nose to the bridge: one on
   if (WHEELS.list.some(c => Math.hypot(c.x - x, c.z - z) < 6) || roadRide() && Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 9) return; // the place is taken: later
   const c = addStanding({ x, z, h: BLADE.a, k: 'cab', c: PAINTS.cab[1] }, false); if (c) c.leaf = true;
 }
+// Who drives about somewhere else for fifteen seconds and comes no nearer stands at the beginning of the run-up again, nose to the bridge.
+const LW = { k: null, best: 0, t: 0, push: 0, x: 0, z: 0 };
+function leafWay(dt) {
+  const k = roadRide(); if (!k || k.kind === 'boat' || JW.cut || BLADE.done > 0) { LW.k = null; return; } const x = G.player.x / PX, z = G.player.y / PX, a = leafA(x, z), b = Math.abs(leafB(x, z)), sx = BLADE.x - BLADE.c * 112, sz = BLADE.z - BLADE.s * 112, d = Math.hypot(sx - x, sz - z); if (LW.k !== k) Object.assign(LW, { k, best: d, t: 0, push: 0, x, z });
+  if (Math.hypot(x - LW.x, z - LW.z) > 2.5 || Math.abs(DRIVE_IN.throttle) < 0.2) { LW.x = x; LW.z = z; LW.push = 0; } else LW.push += dt;
+  if (a > -135 && a < 60 && b < 9 || k.air > 0.1) { LW.t = 0; LW.best = d; } else if (d < LW.best - 3) { LW.best = d; LW.t = 0; } else LW.t += dt;
+  if (LW.t > backAfter() || LW.push > backAfter() + 3) { LW.t = LW.push = 0; if (easyWay() < 2) turnSay('back'); cutBlack(() => { if (roadRide() !== k || earthJob !== 'e_jump') return; const o = WHEELS.list.some(c => c.leaf && !c.dead) ? -100 : -112, h = o - VEHICLES[k.kind].road.len / 2; void h; standAt(k, BLADE.x + BLADE.c * o, BLADE.z + BLADE.s * o, BLADE.a); LW.k = null; }, 0.5); }
+}
 Object.assign(jobs.e_jump, {
   reach: 230, anchor: () => ({ x: BLADE.x - BLADE.c * 60, z: BLADE.z - BLADE.s * 60 }), free: () => true,
   begin() { if (BLADE.open) leafOpen(false); leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) wheelOnce('E096'); }, // in lighter rain it holds better
-  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } if (!roadRide()) { const f = WHEELS.falling; if (!f && (this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); } } },
+  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafWay(dt); if (!roadRide()) { const f = WHEELS.falling; if (!f && (this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); } } },
   drop() { WHEELS.jobDrive = false; }, skip() { WHEELS.jobDrive = false; leafOpen(true); jobDone('e_jump'); },
 });
 

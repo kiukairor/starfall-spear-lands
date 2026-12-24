@@ -220,7 +220,7 @@ function seamFall(who) {
   const s = to || (LAND.safe ? { x: LAND.safe.x / PX, z: LAND.safe.y / PX } : { x, z }), put = () => { p.x = s.x * PX; p.y = s.z * PX; }; if (p !== G.player || typeof cutBlack !== 'function') { put(); return; }
   if (canPlay()) for (let i = 0; i < 5; i++) hiss(0.42, 0.2 - i * 0.03, 'lowpass', 210 - i * 14, 90, 0.35 + i * 0.46, 0); cutBlack(put, 1.5);
 }
-function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'); if (R.kart) R.kart.visible = false; if (R.aria) R.aria.visible = true; WHEELS.falling = { t: 0, x: G.player.x / PX, z: G.player.y / PX, h: k.heading, k: k.kind, c: k.paint, v: k.speed / PX }; if (k.onBreak) k.onBreak('seam'); seamFall(G.player); }
+function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'); if (R.kart) R.kart.visible = false; if (R.aria) R.aria.visible = true; WHEELS.falling = { t: 0, x: G.player.x / PX, z: G.player.y / PX, h: k.heading, k: k.kind, c: k.paint, v: k.speed / PX }; if (k.onBreak) k.onBreak('seam'); if (earthJob === 'e_jump' && leafA(G.player.x / PX, G.player.y / PX) > 1) missed('e_jump'); seamFall(G.player); }
 
 // ---------- Every step ----------
 
