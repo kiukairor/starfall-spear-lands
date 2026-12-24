@@ -1041,15 +1041,10 @@ function bladeGeometry(root, tip) {
   return g;
 }
 
-// Hull plates: thin dark joints with every plate a shade of its own, soot dragged back from the joints by nine thousand years of air.
+// Hull plates on a scanned surface (PANEL_CODE in js/surfaces.js); k: how small they are.
 function panelled(m, k = 1) {
-  const n = m.clone();
-  n.onBeforeCompile = sh => {
-    m.onBeforeCompile(sh);
-    sh.uniforms.scPan = { value: +k.toFixed(2) }; // the plates themselves are in scanMaterial (js/surfaces.js)
-  };
-  n.customProgramCacheKey = () => m.customProgramCacheKey();
-  return n;
+  const n = m.clone(); n.pan = k; n.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.uniforms.scPan = { value: k }; };
+  n.customProgramCacheKey = () => m.customProgramCacheKey(); return n;
 }
 
 // The Lumen: a long Ancient courier, white hull and gold leading edges, wings swept forward like a diving bird.
