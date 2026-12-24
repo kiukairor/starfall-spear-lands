@@ -497,7 +497,7 @@ const RIGS = {
     B.head.rotation.set(-0.1 - mv * 0.2 + Math.sin(time * 1.3 + k.seed) * 0.08, Math.sin(time * 0.9 + k.seed) * 0.2, 0);
     for (let i = 0; i < 3; i++) B['abd' + i].rotation.x = -0.12 - u.dive * 0.52 + Math.sin(time * 2.2 - i * 0.6) * 0.06;
     for (const i of [0, 1]) for (let j = 0; j < 3; j++) B[`leg${i}${j}`].rotation.set(0.5 * mv + Math.sin(time * 2.6 + j) * 0.1 - u.dive * 0.7, 0, (i ? 1 : -1) * 0.12);
-    for (const w of u.wings) w.rotation.z = w.userData.g * (0.25 + Math.sin(time * 70 + w.userData.o) * 0.75);
+    WING_BEAT.value = time * 70 % TAU; // (js/creatures.js)
   },
 
   wyrm(u, k, B, r) {
