@@ -308,15 +308,20 @@ function mtHand(x, z, dt, text) { // the helmet comes to you
   const b = MT.M.b, dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 0.01, v = Math.min(9, d * 5 + 2) * dt; b.x += dx / d * Math.min(d, v); b.z += dz / d * Math.min(d, v); b.y += (1.75 - b.y) * Math.min(1, dt * 6);
   if (d < 0.35) { const [X, Y] = mtAt(b.x, b.z); burst(X, Y, '#bfe4ff', 26, 1.7); sfx('quest'); MT.gone = true; if (text) toast(text, '#ffe2a0', 6000, true); return true; } return false;
 }
+// The eyes of the player follow the joke, unless he turns away himself.
+function mtLook(x, z, dt) { // x, z: on the pitch
+  if (!lookMode() || !dt) return; const p = G.player, y = R.cam.yaw; if (MT.yaw !== undefined && Math.abs(Math.atan2(Math.sin(y - MT.yaw), Math.cos(y - MT.yaw))) > 0.004) MT.lookFree = 1.6; MT.lookFree = Math.max(0, (MT.lookFree || 0) - dt);
+  if (!MT.lookFree) { const a = Math.atan2(MT.cz + z - p.y / PX, MT.cx + x - p.x / PX); R.cam.yaw = lerpAngle(y, a - 0.32, Math.min(1, dt * 2.6)); if (MT.px === p.x && MT.pz === p.y) p.angle = lerpAngle(p.angle, a, Math.min(1, dt * 5)); } MT.px = p.x; MT.pz = p.y; MT.yaw = R.cam.yaw;
+}
 function mtGift(dt, x, z) {
-  const M = MT.M, C = M.imps[0], b = M.b; for (const q of M.imps.slice(1)) mtRun(q, q.x > 0 ? 5 : 3, q.z, 1.5, dt);
+  const M = MT.M, C = M.imps[0], b = M.b; if (!MT.gone) mtLook(C.x, C.z, dt); for (const q of M.imps.slice(1)) mtRun(q, q.x > 0 ? 5 : 3, q.z, 1.5, dt);
   if (MT.t < 1.1) { mtRun(C, b.x, b.z, 4, dt); if (Math.hypot(C.x - b.x, C.z - b.z) < 0.7) MT.t = Math.max(MT.t, 1.1); return; }
   mtOnce('say', () => mtSays('won')); const d = Math.hypot(x - C.x, z - C.z);
   if (!MT.given) { if (d > 1.5) mtRun(C, x, z, 3.6, dt); else C.vx = C.vz = 0; C.a = Math.atan2(z - C.z, x - C.x); C.hold = 1; b.x = C.x + Math.cos(C.a) * 0.42; b.z = C.z + Math.sin(C.a) * 0.42; b.y = 1.05 + Math.sin(MT.t * 5) * 0.03; b.vx = b.vz = 0; if (d < 1.9 && MT.t > 2.4 || MT.t > 9) { MT.given = MT.t; mtSquawk(0.5, 0.8); } return; }
   C.hold = 0; if (!MT.gone) { if (mtHand(x, z, dt, '+200 credits, from a very small purse')) G.prog.gold += 200; } else if (MT.t - MT.given > 2.6) { MT.given = 0; MT.gone = false; MT.did = null; mtFinish('won'); }
 }
 function mtAsk(dt, x, z) { // he does not have to say much
-  const M = MT.M, D = M.dog || (M.dog = { x: -4, z: 0, y: 0, a: 0, mode: 'keep', v: 0 }), b = M.b, t = MT.t;
+  const M = MT.M, D = M.dog || (M.dog = { x: -4, z: 0, y: 0, a: 0, mode: 'keep', v: 0 }), b = M.b, t = MT.t; if (t < 7.2) mtLook(t < 3 ? D.x : 2.5, t < 3 ? D.z : 0, dt);
   if (t < 1.8) { const dx = -3.4 - D.x, dz = -D.z, d = Math.hypot(dx, dz) || 0.01, s = Math.min(d, 5 * dt); D.x += dx / d * s; D.z += dz / d * s; D.v = d > 0.2 ? 5 : 0; D.a = d > 0.2 ? Math.atan2(dz, dx) : 0; M.imps.forEach(q => { q.a = Math.atan2(D.z - q.z, D.x - q.x); q.vx = q.vz = q.dance = 0; }); b.x = 0; b.z = 0; b.y = Math.max(MATCH.r, b.y - dt * 4); b.vx = b.vz = 0; return; }
   D.v = 0; D.a = 0; mtOnce('roar', () => { dragonDo('roar', 'act', true, 0.1); dragonRoar(1.1); shakeCamera(9); const [X, Y] = mtAt(D.x + 1.6, D.z); sparks(X, Y, '#ffb04a', 26, 1, 1, 0, 1.6); flashLight(X, Y, '#ff9a3a', 5); });
   if (t < 4.6) { if (t > 2.4) M.imps.forEach((q, i) => { mtOnce('jump' + i, () => { q.y = 0.01; q.vy = 3.8; mtSquawk(0.8, 0.9 + i * 0.15); }); if (q.y > 0) { q.y += q.vy * dt; q.vy -= 12 * dt; } else { q.y = 0; mtRun(q, 13, (i - 1) * 3.4, 7, dt); } }); return; }

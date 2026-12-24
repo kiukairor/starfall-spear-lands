@@ -163,7 +163,7 @@ function stepDive(dt) {
   const free = !G.nearPlace && !DV.ride && !G.dialogue, b = swimSink(p) - 1; // how deep the hero hangs
   let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < bd) { bd = d; best = f; } }
   if (best && free) G.nearPlace = { kind: 'odd', text: best.pearl ? 'take the glowing pearl' : best.say, use: () => takeFind(best, h) };
-  const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 3.2) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
+  const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 3.2 && (Math.cos(R.cam.yaw) * (f.x - p.x / PX) + Math.sin(R.cam.yaw) * (f.z - p.y / PX) > -0.6 || !lookMode())) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
 }
 // The friends stay dry. The small one runs along the bank beside you, and when you are gone for long it climbs on the first
 // thing that floats and drifts about on it. The dragon sits down by the water and blows on it until it steams.
@@ -211,7 +211,7 @@ function dvEars(dt) {
 
 // ---------- What it looks like down there ----------
 
-const WET = { t: { value: 0 }, lit: { value: 1 }, haze: { value: new THREE.Color('#2f9c9c') }, thick: { value: 0.06 }, high: { value: 720 } };
+const WET = { t: { value: 0 }, lit: { value: 1 }, haze: { value: new THREE.Color('#2f9c9c') }, thick: { value: 0.06 }, high: { value: 720 }, lamp: { value: new THREE.Vector4(0, 0, 0, 0) } }; // lamp: where Tobi's diving lamp is, and how bright
 const WET_WEB = `uniform float wT, wL; float wetWeb(vec2 p, float t) { float s = 0.0;
   for (int i = 0; i < 2; i++) { p = mat2(0.82, 0.57, -0.57, 0.82) * p * 1.31 + 2.7; vec2 q = p + 0.62 * vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0.83)); q += 0.31 * vec2(sin(q.y * 2.6 - t * 1.27), cos(q.x * 2.3 + t * 1.1)); float l = abs(sin(q.x * 1.6) + sin(q.y * 1.6)) * 0.62; s += pow(clamp(1.0 - l, 0.0, 1.0), 4.0); }
   return s; }\n`;
@@ -219,13 +219,13 @@ const WET_WEB = `uniform float wT, wL; float wetWeb(vec2 p, float t) { float s =
 // sway: a line of shader code that moves "transformed" (wP: where the thing stands, wT: time).
 function wetPaint(m, sway = '', through = 0, near = 0) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.wT = WET.t; sh.uniforms.wL = WET.lit;
+    sh.uniforms.wT = WET.t; sh.uniforms.wL = WET.lit; sh.uniforms.wLamp = WET.lamp;
     sh.vertexShader = 'varying vec3 vWet; uniform float wT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 wP = modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\n wP = (modelMatrix * instanceMatrix[3]).xyz;\n#endif\n ${sway}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wq = instanceMatrix * wq;\n#endif\n vWet = (modelMatrix * wq).xyz; }');
-    sh.fragmentShader = 'varying vec3 vWet;\n' + WET_WEB + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { float wd = max(0.0, -vWet.y);${near ? ` float vd = distance(vWet, cameraPosition); if (vd < ${near.toFixed(2)} && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) > smoothstep(${(near * 0.4).toFixed(2)}, ${near.toFixed(2)}, vd)) discard;` : ''} diffuseColor.rgb *= exp(-wd * vec3(0.21, 0.045, 0.055)); }`)
+    sh.fragmentShader = 'varying vec3 vWet; uniform vec4 wLamp; float wetLamp() { return wLamp.w * exp(-distance(vWet, wLamp.xyz) * 0.3); }\n' + WET_WEB + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float wd = max(0.0, -vWet.y);${near ? ` float vd = distance(vWet, cameraPosition); if (vd < ${near.toFixed(2)} && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) > smoothstep(${(near * 0.4).toFixed(2)}, ${near.toFixed(2)}, vd)) discard;` : ''} diffuseColor.rgb *= exp(-wd * vec3(0.21, 0.045, 0.055) * (1.0 - 0.85 * min(1.0, wetLamp()))); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float wd = -vWet.y, ww = wetWeb(vWet.xz * 0.95 + vWet.y * 0.3, wT * 0.9); if (wd > 0.02) totalEmissiveRadiance += diffuseColor.rgb * wL * exp(-wd * 0.12) * smoothstep(0.02, 0.5, wd) * (vec3(0.72, 1.0, 0.86) * ww * (0.45 + 0.75 * ww) + ${through.toFixed(2)}); }`);
+      { float wd = -vWet.y, ww = wetWeb(vWet.xz * 0.95 + vWet.y * 0.3, wT * 0.9); if (wd > 0.02) totalEmissiveRadiance += diffuseColor.rgb * wL * exp(-wd * 0.12) * smoothstep(0.02, 0.5, wd) * (vec3(0.72, 1.0, 0.86) * ww * (0.45 + 0.75 * ww) + ${through.toFixed(2)}); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.84, 0.58) * wetLamp() * 0.95; }`);
   };
   m.customProgramCacheKey = () => 'wet' + sway.length + sway.slice(0, 90) + through + '|' + near; return m;
 }
@@ -459,12 +459,17 @@ function dvHead(p) { const k = p.dive > 0.4 ? 0.62 : 0.1; return { x: p.x / PX +
 function viewDive(dt) { // from updateLand: what is there
   const p = G.player; if (!p || G.flight || G.title) { if (DV.sub) { DV.sub = false; } return; }
   if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
-  const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.72 * nightAmount(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
+  const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
   for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && (h.deep ? dist(h.x, h.y, p.x, p.y) < 2600 : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) DV.lakes.push(dvLake(h));
   if (!DV.bub) { DV.bub = dvBubbles(); DV.specks = dvSpecks(); DV.specks.visible = false; R.world.add(DV.bub, DV.specks); }
   DV.sub = p.dive > 0.35 && R.camera.position.y < -0.05; DV.specks.visible = DV.sub;
   for (const L of DV.lakes) { const d = Math.hypot(L.h.x / PX - R.camera.position.x, L.h.y / PX - R.camera.position.z); L.g.visible = d < 95; L.on = d < L.h.r / PX + 5 && (DV.sub || p.depth > 0.3 || d < L.h.r / PX + 1.5); L.inside.visible = L.on; L.under.visible = DV.sub && d < L.h.r / PX + 2; L.bars.visible = DV.sub; if (L.on) dvStepLake(L, rdt); }
   dvStepBubbles(rdt); poseDiver(p, rdt); airView(p); dvEars(rdt); if (R.weather && DV.sub) R.weather.visible = false; else if (R.weather && DV.k > 0) R.weather.visible = true;
+}
+// The diving lamp on his chest: warm, and it gives the things near it their colours back.
+function viewLamp(p) {
+  const on = !!G.prog.found.lk_lamp && underWater() && !G.kart, L = WET.lamp.value, h = on ? dvHead(p) : null; L.w = on ? 0.4 + 0.85 * nightAmount() : 0; if (on) L.set(h.x + Math.cos(p.angle) * 0.35, h.y - 0.25, h.z + Math.sin(p.angle) * 0.35, L.w);
+  if (on && (!DV.lampS || DV.lampS.parent !== R.world)) { DV.lampS = glow('#ffd890', 1.0, 0, 0, 0, R.world, 1); DV.lampS.material = DV.lampS.material.clone(); DV.lampS.renderOrder = 9; } if (!DV.lampS) return; DV.lampS.visible = on && !firstPerson(); if (on) { DV.lampS.position.set(L.x, L.y, L.z); DV.lampS.material.opacity = 0.35 + 0.45 * nightAmount(); }
 }
 // The body leans into the dive, from its middle, not from its feet.
 function poseDiver(p, dt) {
