@@ -20,9 +20,20 @@ function startShot() {
   cap.innerHTML = '';
   if (s.title) { const h = document.createElement('b'); h.textContent = titleText(s.title); cap.appendChild(h); }
   if (s.cap) { const e = document.createElement('span'); e.textContent = calmText(s.cap); cap.appendChild(e); }
-  cap.classList.toggle('big', !!s.title);
+  cap.classList.remove('aside', 'aside-r'); cap.classList.toggle('big', !!s.title); c.place = s.title ? 0.65 : 0;
   if (s.cap || s.title) cap.classList.add('show');
   if (s.start) s.start(); // last, so that a line spoken here is not wiped away (filmSay)
+}
+// A name never lies over a body: while it is still dark, look who stands where it would come, and step into the left third (or the right one).
+const cardV = new THREE.Vector3();
+function cardPlace() {
+  const cam = R.camera, W = window.innerWidth, H = window.innerHeight, busy = [0, 0, 0], who = [R.hero, ...(R.npcViews || []).map(v => v.model), ...(R.views ? R.views.values() : []), DG.view].filter(m => m && m.visible && m.userData && (m.userData.height || m.userData.kind || m === DG.view));
+  for (const m of who) {
+    m.getWorldPosition(cardV); const far = cardV.distanceTo(cam.position), tall = m === DG.view ? 2.4 * (DG.k || 1) : m.userData.height || 1.8; if (far > 30 + tall * 4) continue; const x0 = cardV.x, z0 = cardV.z, y0 = cardV.y += hillAt(x0, z0); cardV.project(cam); if (cardV.z > 1) continue;
+    const x = cardV.x, low = cardV.y; cardV.set(x0, y0 + tall, z0).project(cam); const top = cardV.y, w = Math.max(0.02, Math.abs(top - low) * 0.24 * H / W); if (top < -0.75 || low > -0.2 || top - low < 0.16) continue; // not at the height of the words, or too small to matter
+    [[-0.94, -0.24], [-0.36, 0.36], [0.24, 0.94]].forEach(([a, b], i) => { if (x + w > a && x - w < b) busy[i]++; });
+  }
+  const side = !busy[1] ? '' : !busy[0] || busy[2] ? 'aside' : 'aside-r', el = $('cine-cap'); el.classList.toggle('aside', side === 'aside'); el.classList.toggle('aside-r', side === 'aside-r');
 }
 function endCine() {
   const c = G.cine;
@@ -70,6 +81,7 @@ function updateCine(dt) {
   c.t += dt * (c.pace || 1); c.seen = (c.seen || 0) + Math.min(dt, 0.1); skipHint();
   const s = c.shots[c.i];
   if (s.tick) s.tick(Math.min(1, c.t / s.dur), dt);
+  if (c.place > 0) { c.place -= dt; cardPlace(); }
   if (c.t < s.dur) return;
   if (s.end) s.end();
   if (++c.i >= c.shots.length) { c.i = c.shots.length; endCine(); return; }
@@ -138,6 +150,7 @@ function titleClear(T) {
     z.decorItems = z.decorItems.filter(d => {
       if (!/tree|pine|crag|pillar|arch/.test(d.kind)) return true; const x = d.x / PX - cx, y = cz - d.y / PX, a = Math.atan2(x, y), home = Math.hypot(d.x / PX - 30, d.y / PX - 107);
       if (y < -6) return true; if (y < 60) return a > 0.62 && y > 34; // the ridge itself is bare, only the right edge has a frame of trees
+      if (/arch|pillar/.test(d.kind) && a > 0.34 && a < 0.66) return false; // a pale block there caught the eye
       if (y < 78 && home < 17) return false; return y > 150 || a < -0.62 || a > -0.02 && (home > 17 || y > 78); // behind the hero nothing but hills, mist and sky
     });
   }

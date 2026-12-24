@@ -27,7 +27,7 @@ function roadScare(side) { // the fire is lit: whoever drives there gets out of 
 
 // The little map of a world that drives: the wagons from above, the front at the top, and whoever comes at them.
 function roadMap() {
-  const c = $('minimap'), m = c.getContext('2d'), S = 174, k = 3.3, p = G.player, X = p.x / PX, at = (x, z) => [S / 2 + (z - CV.mid) * k, S / 2 - (x - clamp(X, 52, 88)) * k]; if (c.width !== S) c.width = c.height = S; m.clearRect(0, 0, S, S);
+  const c = $('minimap'), m = c.getContext('2d'), S = 174, k = 3.3, p = G.player, X = p.x / PX, at = (x, z) => [S / 2 + (z - CV.mid) * k, S / 2 - (x - clamp(X, 52, 88)) * k]; const fine = mapFine(S), wide = Math.round(S * fine); if (c.width !== wide) c.width = c.height = wide; m.setTransform(fine, 0, 0, fine, 0, 0); m.clearRect(0, 0, S, S);
   m.save(); m.beginPath(); m.arc(S / 2, S / 2, S / 2 - 2, 0, TAU); m.clip(); m.fillStyle = '#b8783f'; m.fillRect(0, 0, S, S); m.strokeStyle = '#d29a5c'; m.lineWidth = 2; const off = (CV.dist || G.time * 16) * k % 22; for (let y = -22; y < S + 22; y += 22) for (const x of [26, 52, 122, 148]) { m.beginPath(); m.moveTo(x, y + off); m.lineTo(x, y + off + 9); m.stroke(); }
   const wag = [['#8a5a34', 35, 46], ['#6a4a34', 48, 61], ['#d8a040', 63, 76], ['#a8432c', 78, 91], ['#3f7a80', 93, 104]]; for (const [col, a, b] of wag) { const [x, y] = at(b, CV.mid - 3); m.fillStyle = '#4a2c1a'; m.fillRect(x - 1, y - 1, 6 * k + 2, (b - a) * k + 2); m.fillStyle = col; m.fillRect(x, y, 6 * k, (b - a) * k); }
   if (SMOKE.on) { const [x, y] = at(SMOKE.x + SMOKE.half[0], SMOKE.z - SMOKE.half[1]); m.fillStyle = '#2c2a30'; m.fillRect(x, y, SMOKE.half[1] * 2 * k, SMOKE.half[0] * 2 * k); }

@@ -190,7 +190,7 @@ function lightPano() {
 const LIGHT_SMALL = { seen: 0.006, shadow: 0.07, deep: 0.03 };
 function lightDraw(draw) {
   if (!gfxLevel().pano || !R.sky || !R.scene.children.includes(R.sky)) { draw(); return; }
-  LIGHT.drawing = LIGHT.on; if (LIGHT.on) { LIGHT.deep = !G.cine && !G.flight && !G.title && !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'nocturne'); R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
+  LIGHT.drawing = LIGHT.on; if (LIGHT.swap) LIGHT.swap(LIGHT.on); if (LIGHT.on) { LIGHT.deep = !G.cine && !G.flight && !G.title && !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'nocturne'); R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
   LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; const tuft = LIGHT.on && GRASS.material; if (tuft) tuft.color.setScalar(1 - 0.55 * Math.min(1, LAND.dark || 0)); /* where the land is black, a lone lit tuft would lie there like a white stick */ lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; LIGHT.drawing = false; if (tuft) tuft.color.setScalar(1); }
 }
 
@@ -212,19 +212,11 @@ const LITE_HEAD = `
     if (hi - lo < max(0.045, hi * 0.11)) return c; vec2 dir = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); float s = 1.0 / (min(abs(dir.x), abs(dir.y)) + 0.03); dir = clamp(dir * s, -6.0, 6.0) * px;
     return min((texture2D(tScene, uv + dir * 0.17).rgb + texture2D(tScene, uv - dir * 0.17).rgb + texture2D(tScene, uv + dir * 0.45).rgb + texture2D(tScene, uv - dir * 0.45).rgb) * 0.25, max(c * 4.0, vec3(4.0))); }
 `;
-// Mist that thins with height, worked out in one step instead of six along the way; one look into the noise tears it.
-const LITE_AIR = `
-        if (air.x > 0.0) {
-          float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0); float len = length(ray), L = min(z > 0.99995 ? 1e4 : far * len, air.w), top_ = max(eye.y - airMove.z, 0.0); vec3 dir = ray / len;
-          float down = dir.y < -1e-4 ? min(L, top_ / -dir.y) : L, k = dir.y * air.y, s_ = abs(k * down) < 1e-3 ? down : (1.0 - exp(-k * down)) / k, sum = exp(-top_ * air.y) * s_ + (L - down); vec2 w = (eye + dir * L * 0.35).xz + airMove.xy;
-          sum *= mix(1.0, smoothstep(0.30, 0.72, fxNoise(w * 0.06)) * 2.0, air.z * 0.6); float a = 1.0 - exp(-sum * air.x), ph = max(dot(dir, airDir), 0.0); ph *= ph * ph * ph * ph; c = mix(c, airCol + airSun * ph, a);
-        }`;
-
 // The last pass on "Light": colours, film and danger as always; no bloom, rays, lens and shade pictures (nobody drew them), and the cheap pieces from above.
 function lightComp() {
   if (LIGHT.comp) return LIGHT.comp; const m = POST.comp; let f = m.fragmentShader;
   const put = (a, b, name) => { const g = typeof a === 'string' ? f.includes(a) : a.test(f); if (!g) console.warn('Light: this piece of the last pass has changed:', name); f = f.replace(a, () => b); };
-  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put(MOOD_AIR, LITE_AIR, 'air'); put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
+  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
   for (const a of [/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, /c \+= b \* strength \* [^;]*;/, /vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, /if \(lens > 0\.0\) \{[^}]*\}/]) put(a, '', String(a));
   return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: m.defines, depthTest: false, depthWrite: false }));
 }
@@ -266,7 +258,7 @@ function lightInit() {
   // shadows is part of the name three.js files a program under, so the programs of the other levels stay their own.
   { const gl = R.renderer.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(gl, s, LIGHT.on ? t.replace(/^(#version 300 es\s*\n)?/, '$1#define LITE\n') : t); }; }
   { const load = window.loadPlanet; window.loadPlanet = function () { LIGHT.world++; const v = load.apply(this, arguments); lightWarm(); return v; }; }
-  { const r = R.renderer, real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m) { if (LIGHT.epoch && (m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } m.seen = LIGHT.world; return real.apply(this, arguments); }; } // changing over: every material looks up its program again · seen: the last world it was drawn in
+  { const r = R.renderer, real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m, o, group) { if (LIGHT.epoch && (m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } if (m.seen !== LIGHT.world) m.seen = LIGHT.world; real.call(r, cam, scene, geo, m, o, group); }; } // changing over: every material looks up its program again · seen: the last world it was drawn in
   LIGHT.ready = true; LIGHT.eye = new THREE.Vector3(); clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
   { const F = THREE.Frustum.prototype, all = F.intersectsObject, s = new THREE.Sphere(); F.intersectsObject = function (o) { // small things far away are not drawn, and only what is large in the picture throws a shadow
       if (!all.call(this, o)) return false; if (!LIGHT.drawing || o.isInstancedMesh) return true; s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); // the question itself is js/world.js's: it knows hills and decks
@@ -275,7 +267,8 @@ function lightInit() {
   { // where a hidden thing stands is not worked out while the picture is drawn: in the old wood 2,500 of 3,400 parts are hidden. Code that asks (getWorldPosition, updateMatrixWorld) gets the answer as before.
     // Bones that move a body outside their own hidden group are the exception.
     const P = THREE.Object3D.prototype, all = P.updateMatrixWorld, alone = o => { if (o.alone === undefined) { let bone = false, skin = false; o.traverse(q => { bone = bone || !!q.isBone; skin = skin || !!q.isSkinnedMesh; }); o.alone = skin || !bone; } return o.alone; };
-    P.updateMatrixWorld = function (force) {
+    LIGHT.swap = on => { const f = on ? lite : all; if (P.updateMatrixWorld !== f) P.updateMatrixWorld = f; }; // the other levels keep three.js's own, without a detour at every one of 2,500 parts
+    const lite = function (force) {
       if (!LIGHT.drawing) return all.call(this, force); if (this.matrixAutoUpdate) this.updateMatrix();
       if (this.matrixWorldNeedsUpdate || force || this.late) { if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; if (this.late) this.late = false; force = true; }
       const C = this.children; for (let i = 0, n = C.length; i < n; i++) { const c = C[i]; if (!c.visible && !c.isBone && alone(c)) { if (force && !c.late) c.late = true; } else if (c.matrixWorldAutoUpdate === true || force === true) c.updateMatrixWorld(force); }

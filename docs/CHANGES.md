@@ -29,7 +29,12 @@
 - **All lines of both worlds are spoken**, and older worlds got lines that tie the story together from the first morning on.
 - **A quieter screen.** No comic words, no pillars of light, no numbers flying about (they can be switched on). A new title, new lettering, one thing
   at a time. What you may do is shown by the thing itself: a glint, a lamp, footprints.
+- **Haven, Glacius, Kesh and Pyra in a new light.** Real clouds with a storm front that comes and goes, a low sun, mist that lies on the ground,
+  lightning far away, a moon that was broken long ago. The flights between the worlds are darker too. **Brightness** is on the title page
+  and in the pause menu, for screens on which that is too dark.
 - **"Light", a fourth level of graphics** for weak computers. The game finds the right level by itself.
+- Repaired: the pause menu did not open any more after the end of the story; pictures of worlds you had left stayed in the graphics card;
+  noises in films that could not be heard; very loud moments go no higher than they should.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old chapters on Verdant or Nocturne gets the new ones,
   and keeps every weapon, credit, key and friend.
 

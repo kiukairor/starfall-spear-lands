@@ -254,7 +254,7 @@ function startMatch(o = {}) {
   const M = MT.M = newMatch({ lost, dog, cat, level, wait: lost ? 2.6 : 4.2 }); M.me.x = p.x / PX - MT.cx; M.me.z = p.y / PX - MT.cz; if (MT.pos) M.imps.forEach((q, i) => Object.assign(q, { x: MT.pos[i][0], z: MT.pos[i][1] })); else M.imps.forEach((q, i) => { q.x += 1.5; q.z += (i - 1) * 0.8; });
   if (dog) { dragonTo('match', { x: DG.x, z: DG.z, y: DG.y }); Object.assign(M.dog, { x: mtLim(DG.x - MT.cx, -14, 14), z: mtLim(DG.z - MT.cz, -10, 10), y: DG.y, mode: 'back', t: 1 }); } if (cat) { buddyTo('match', p.x - 60, p.y + 30); M.cat.x = p.x / PX - MT.cx - 1.5; M.cat.z = p.y / PX - MT.cz + 1; }
   mtClear(); p.bufAtk = 0; G.combatT = 0; AIM.fire = false; MT.press = false; mtStamp(); mtHud(true);
-  if (!lost) { banner('Three goals win', 'You and Dracofour against the Cinders'); setTimeout(() => { if (matchOn()) lesson('match', `Run into the ball to push it. Click to kick, hold to kick harder. SHIFT bumps them. ${K('x')} calls Dracofour.`, 11); }, 1200); if (!MT.said.start) { MT.said.start = 1; mtSays('start'); } }
+  if (!lost) { banner('Three goals win', 'You and Dracofour against the Cinders'); setTimeout(() => { if (matchOn()) lesson('match', 'Click to kick, hold to kick harder. SHIFT bumps them.', 11); }, 1200); if (!MT.said.start) { MT.said.start = 1; mtSays('start'); } }
   else banner(M.need === 1 ? 'The next goal wins' : 'Once more', `${K('x')} calls Dracofour`);
 }
 const MATCH_LINES = { start: ['aria', 'They want to play for it. Three goals win. Kick it through the ring of bones.'], first: ['aria', 'Goal! I have waited nine thousand years to say that.'], won: ['aria', 'You won! They are giving it back. It smells of imp.'], lost: ['aria', 'They won, and they are being very loud about it. Again?'] };

@@ -14,13 +14,10 @@ const lookReal = () => !!(G.planet && lookOf(G.planet).real);
 
 // ---------- Brightness ----------
 // 1 = as designed. More lifts the dark parts and leaves the bright ones; colours keep their hue. It works at the very end of the last pass (MOOD_BRIGHT), so it is the same on every world, in flight and on every graphics level.
-const BRIGHT_KEY = 'starfall.brightness', BRIGHT_STEPS = [[0.8, 'darker'], [1, 'as designed'], [1.25, 'brighter'], [1.5, 'dim screen']];
+const BRIGHT_KEY = 'starfall.brightness';
 let BRIGHTNESS = 1; try { BRIGHTNESS = clamp(Number(localStorage.getItem(BRIGHT_KEY)) || [0.9, 1, 1.35][localStorage.getItem('starfall.bright') ?? 1] || 1, 0.8, 1.5); } catch (e) { /* no store */ } // the second key: three steps in a version before
 const getBrightness = () => BRIGHTNESS;
 function setBrightness(x) { BRIGHTNESS = clamp(Number(x) || 1, 0.8, 1.5); try { localStorage.setItem(BRIGHT_KEY, String(BRIGHTNESS)); } catch (e) { /* no store */ } return BRIGHTNESS; }
-const brightStep = () => { let k = 0; BRIGHT_STEPS.forEach((q, i) => { if (Math.abs(q[0] - BRIGHTNESS) < Math.abs(BRIGHT_STEPS[k][0] - BRIGHTNESS)) k = i; }); return k; };
-const brightLabel = () => `Brightness: ${BRIGHT_STEPS[brightStep()][1]}`; // the old button in js/ui.js, until its line in the menu uses setBrightness itself
-function toggleBright() { setBrightness(BRIGHT_STEPS[(brightStep() + 1) % BRIGHT_STEPS.length][0]); return brightLabel(); }
 
 // ---------- The sky ----------
 const SKY_REAL = `
@@ -265,7 +262,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   MOOD.t += dt; const L = lookOf(G.planet); const first = MOOD.fresh; if (!L.real) { MOOD.storm = MOOD.rain = MOOD.wet = MOOD_WET.value = MOOD.flash = MOOD.grace = 0; MOOD.bolt.w = 0; moodRain(0); return; }
   MOOD.want = MOOD.force ?? moodStormNow(); if (MOOD.fresh) { MOOD.storm = MOOD.want; MOOD.fresh = false; } else MOOD.storm += (MOOD.want - MOOD.storm) * Math.min(1, dt * 0.06);
   moodGrace(L, dt);
-  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = 0.45 * clamp((MOOD.wet - (L.wet || 0)) / (1.001 - (L.wet || 0)), 0, 1); // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
+  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first || !L.rain && !L.wet ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = 0.45 * clamp((MOOD.wet - (L.wet || 0)) / (1.001 - (L.wet || 0)), 0, 1); // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
   moodRain(dt);
   const w = 1 + 1.5 * MOOD.storm; MOOD.drift.x -= dt * 0.9 * w; MOOD.drift.y -= dt * 0.35 * w; GRASS.uniforms.uWind.value = 1 + 1.1 * MOOD.storm;
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
