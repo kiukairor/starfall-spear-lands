@@ -43,6 +43,7 @@ Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the build
 Version 0.15 replaced the bodies of the man, the woman and the stout man (before: Ready Player Me, Mixamo and Blender Studio) with the MakeHuman people above.
 Version 0.16.1 added no third-party assets: the clothes, flowers and grass are made in code. Its film curve in `js/gfx.js` uses the published AgX numbers (Troy Sobotka; short form by Benjamin Wrensch, MIT).
 Version 0.19 added the recorded singers of the choir (VocalSet), more notes from the two libraries of instruments, the bones of the dancers (BodyParts3D) and the lettering Cinzel, all named above.
+Version 0.19.1 added no third-party assets: the new Zapachou, Dracofour's new head, the face of the moss-back and the soapbox kart of Nocturne were made for this game.
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.
