@@ -165,7 +165,7 @@ const EW = {
   E129: ['pym', 'If something were to pass. Over. At some speed. I could not approve. I could write it down as a vessel.'], // goal
   E130: ['pym', 'Ah. No. Not the bus. One sighs.'], // you try it in the bus
   E131: ['aria', 'We are a vessel. We are a vessel. We are a vessel.'], // in the air
-  E132: ['pym', 'A vessel has passed. Lowering. There. A light, over there. That is "good night". That is him.', () => dawnK() < 0.5 && earthHere('cabin', 160)], // done
+  E132: ['pym', 'A vessel has passed. Lowering. There. A light, over there. That is "good night". That is him.', () => dawnK() < 0.5 && earthBy('cabin', 160)], // done
   // Job 6, the forms
   E133: ['tosca', 'The far side? There is no far side. There is the Lagoon. Everything ends up in the Lagoon.'], // at the steps
   E134: ['tosca', 'What the town loses, the river brings down. Aldo fishes it out, dries it, writes a label, and gives nothing back.'],
@@ -184,7 +184,7 @@ const EW = {
   E147: ['haru', 'A hundred gloves. All right hands. Somewhere tonight a hundred people have one warm hand.'], // her thing
   E148: ['pym', 'His lamp. My colleague\'s. Then I shall signal for both of us, until he comes for it.'], // his thing
   // Job 7, the cattle
-  E149: ['emile', 'Slowly. Slowly. They are thinking. You do not hurry a cow that is thinking.', () => earthJob === 'e_cattle' || jobOpen('e_cattle') && earthHere('cattle', 40)], // at the bridge
+  E149: ['emile', 'Slowly. Slowly. They are thinking. You do not hurry a cow that is thinking.', () => earthJob === 'e_cattle' || jobOpen('e_cattle') && earthBy('cattle', 40)], // at the bridge
   E150: ['emile', 'Half a meadow, I have. The grass stayed over there. The gate came here. A good gate. No use at all.'],
   E151: ['emile', 'There is grass in the old garden over the river. Twelve of them, one bridge, five metres wide. Take the lantern. They follow a light.'], // goal
   E152: ['emile', 'Do not run. If you run they think you know something.', () => earthJob === 'e_cattle'], // you run
@@ -198,8 +198,8 @@ const EW = {
   E159: ['haru', 'My arms are finished, and the year has not turned. One stroke short, for longer than I can say.'],
   E160: ['haru', 'Draw the beam back. Let the bell come to you. Do not chase it.', () => earthJob === 'e_bell'], // goal
   E161: ['haru', 'We will both pretend that was a cart going by.'], // a poor stroke
-  E162: ['aria', 'That was the cathedral. And that is the clock in the fog. They are answering. Nobody has rung anything at them all night.', () => earthHere('bell', 90)], // the first answers
-  E163: ['aria', 'That one came from above. From the houses in the sky. Somebody up there has a rope in their hand.', () => earthHere('bell', 90)], // the chapel answers
+  E162: ['aria', 'That was the cathedral. And that is the clock in the fog. They are answering. Nobody has rung anything at them all night.', () => earthBy('bell', 90)], // the first answers
+  E163: ['aria', 'That one came from above. From the houses in the sky. Somebody up there has a rope in their hand.', () => earthBy('bell', 90)], // the chapel answers
   E164: ['haru', 'The last one I keep. When the hour turns. You will hear it. Everybody will.'], // done
   // Job 9, the search
   E165: ['leonie', 'You are looking at my house. Number nine. Up there. Green shutters, if it has not turned round again.'], // on her chair
@@ -271,4 +271,4 @@ const EW = {
   // Not in the design: where to turn, for everybody who drives without a mark on the road (asked for by Wheels, used in every driving job)
   LEFT: ['aria', 'Left here.'], RIGHT: ['aria', 'Right here.'], BACK: ['aria', 'That was our street. We turn round when we can.'], NEAR: ['aria', 'There. Slowly now.'],
 };
-const earthHere = (place, d) => { const q = earthPlaces()[place]; return !!q && Math.hypot(q.x - CROWD.hx, q.z - CROWD.hz) < d; };
+const earthBy = (place, d) => { const q = earthPlaces()[place]; return !!q && Math.hypot(q.x - CROWD.hx, q.z - CROWD.hz) < d; };
