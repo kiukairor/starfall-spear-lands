@@ -75,6 +75,9 @@ const SKY_REAL = `
     return vec4(col, cover_);
   }
 
+  #ifdef PANO
+  uniform vec4 strip; uniform sampler2D tOld; // strip: where the painted piece begins, how wide it is (0: all of it at once), and the size of the panorama
+  #endif
   void main() {
     vec3 d = normalize(vDir); float h = d.y, up = max(h, 0.0), sd = max(dot(d, sunDir), 0.0); vec2 flatD = normalize(d.xz + 1e-4), flatS = normalize(sunDir.xz + 1e-4);
     float az = max(dot(flatD, flatS), 0.0), fr = dot(flatD, front.xz) * 0.5 + 0.5, open_ = gap * exp(-up * 7.0) * pow(az, 1.5); // open_: under the edge of the clouds, where the sun is, the sky is clear
@@ -144,7 +147,9 @@ const SKY_REAL = `
     }
     if (h < 0.0) col = mix(col, hor * 0.62, smoothstep(0.0, -0.30, h));
     #ifdef PANO
-    gl_FragColor = vec4(max(col, 0.0), open1); return; // alpha: how much of what is behind the clouds shines through
+    gl_FragColor = vec4(max(col, 0.0), open1); // alpha: how much of what is behind the clouds shines through
+    if (strip.y > 0.0) { float x = gl_FragCoord.x, r = strip.y * 0.375; gl_FragColor = mix(texture2D(tOld, vec2((x + strip.x) / strip.z, gl_FragCoord.y / strip.w)), gl_FragColor, smoothstep(0.0, r, x) * smoothstep(0.0, r, strip.y - x)); }
+    return;
     #endif
     gl_FragColor = vec4(max(col, 0.0), 1.0);
     #include <tonemapping_fragment>
@@ -193,18 +198,26 @@ function moodPano() {
     // A fine net whose corners carry their direction: across = all round, up = from a little below the horizon to straight up, with more room near the horizon.
     const nx = 128, ny = 64, pos = [], dir = [], idx = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const a = i / nx * TAU, v = j / ny, e = P.low + (Math.PI / 2 - P.low) * v * v; pos.push(i / nx * 2 - 1, v * 2 - 1, 0); dir.push(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); if (i < nx && j < ny) { const k = j * (nx + 1) + i; idx.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('lookAt', new THREE.Float32BufferAttribute(dir, 3)); g.setIndex(idx);
-    P.net = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, defines: { PANO: '' }, vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: SKY_REAL, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); P.net.frustumCulled = false; P.scene = new THREE.Scene(); P.scene.add(P.net);
+    P.net = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: Object.assign({ strip: { value: P.strip = new THREE.Vector4() }, tOld: P.old = { value: null } }, U), defines: { PANO: '' }, vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: SKY_REAL, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); P.net.frustumCulled = false; P.scene = new THREE.Scene(); P.scene.add(P.net);
     P.show = new THREE.ShaderMaterial({ uniforms: Object.assign({ tSky: { value: P.rt.texture } }, U), defines: { LOW: P.low.toFixed(3) }, vertexShader: SKY_SHADER.vertex, fragmentShader: PANO_SHOW, side: THREE.BackSide, depthWrite: false, fog: false });
   }
-  if (P.w !== wide) { P.w = wide; P.h = wide / 4; P.rt.setSize(P.w, P.h); P.sig = null; }
+  if (!P.part) { // one strip with its two soft sides is painted apart and then laid into the panorama
+    P.part = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tNew: { value: P.part.texture } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tNew; varying vec2 vUv; void main() { gl_FragColor = texture2D(tNew, vUv); }', depthTest: false, depthWrite: false })); q.frustumCulled = false; P.lay = new THREE.Scene(); P.lay.add(q);
+  }
+  if (P.w !== wide) { P.w = wide; P.h = wide / 4; P.rt.setSize(P.w, P.h); P.side = Math.round(0.3 * wide / P.parts); P.part.setSize(wide / P.parts + 2 * P.side, P.h); P.sig = null; }
   const c = v => (v.r + v.g + v.b) / 3, now = [c(U.top.value) * 3, c(U.horizon.value), c(U.glowCol.value), c(U.cloudB.value), U.sunDir.value.x, U.sunDir.value.y, U.night.value, U.cover.value, U.storm.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value, U.burn.value.w, U.auroraAmt.value, U.gap.value, U.broken.value, U.moonlit.value, U.sunHaze.value], all = !P.sig || P.world !== G.planet || Math.abs(U.time.value - (P.time || 0)) > 1.5 || now.some((v, i) => Math.abs(v - P.sig[i]) > 0.08);
   // While the light changes quickly (sunrise, nightfall, the green sky) strips of different age would show their seams: then the sky is computed for every point as long as it lasts, and painted anew at once afterwards.
   const gone = U.time.value - (P.time || 0); if (P.was && P.world === G.planet && gone > 0 && gone < 1.5 && now.some((v, i) => Math.abs(v - P.was[i]) > 0.02 * gone)) P.busy = 0.6; else P.busy = Math.max(0, (P.busy || 0) - Math.max(0, gone)); P.was = now;
   if (P.busy > 0) { P.time = U.time.value; P.sig = null; R.sky.material = R.skyReal; return; }
-  let at = 0, n = P.parts; P.count = (P.count || 0) + 1; P.time = U.time.value; if (all) P.alls = (P.alls || 0) + 1;
-  if (all) { P.sig = now; P.world = G.planet; P.age.length = 0; for (let i = 0; i < n; i++) P.age.push(P.count); }
-  else { R.camera.getWorldDirection(tmpV); const steep = Math.abs(tmpV.y) > 0.75, l = Math.hypot(tmpV.x, tmpV.z) || 1; let best = -1; for (let i = 0; i < P.parts; i++) { const a = (i + 0.5) / P.parts * TAU, seen = steep || (Math.cos(a) * tmpV.x + Math.sin(a) * tmpV.z) / l > 0.45, w = (P.count - P.age[i]) * (seen ? 5 : 1); if (w > best) { best = w; at = i; } } if (P.count % (GFX.quality === 'high' ? 3 : 6)) { R.sky.material = P.show; return; } n = 1; P.age[at] = P.count; if (P.count % 192 === 0) P.sig = now; }
-  const auto = r.autoClear, sw = P.w / P.parts; r.autoClear = false; P.rt.scissorTest = true; P.rt.scissor.set(at * sw, 0, n * sw, P.h); r.setRenderTarget(P.rt); r.render(P.scene, POST.cam); r.autoClear = auto; R.sky.material = P.show;
+  let at = 0; P.count = (P.count || 0) + 1; P.time = U.time.value; if (all) P.alls = (P.alls || 0) + 1;
+  if (all) { P.sig = now; P.world = G.planet; P.age.length = 0; for (let i = 0; i < P.parts; i++) P.age.push(P.count); }
+  else { R.camera.getWorldDirection(tmpV); const steep = Math.abs(tmpV.y) > 0.75, l = Math.hypot(tmpV.x, tmpV.z) || 1; let best = -1; for (let i = 0; i < P.parts; i++) { const a = (i + 0.5) / P.parts * TAU, seen = steep || (Math.cos(a) * tmpV.x + Math.sin(a) * tmpV.z) / l > 0.45, w = (P.count - P.age[i]) * (seen ? 5 : 1); if (w > best) { best = w; at = i; } } if (P.count % (GFX.quality === 'high' ? 3 : 6)) { R.sky.material = P.show; return; } P.age[at] = P.count; if (P.count % 192 === 0) P.sig = now; }
+  // Two strips are never of the same age, and a straight edge between them shows in the clouds: so each one fades into what is there already.
+  const auto = r.autoClear, W = P.w, wd = P.part.width, x0 = at * W / P.parts - P.side, over = x0 < 0 ? W : x0 + wd > W ? -W : 0, draw = (target, scene, x, w) => { target.viewport.set(x, 0, w, P.h); r.setRenderTarget(target); r.render(scene, POST.cam); }; r.autoClear = false;
+  P.strip.set(x0, all ? 0 : wd, W, P.h); P.old.value = all ? P.part.texture : P.rt.texture;
+  if (all) draw(P.rt, P.scene, 0, W); else { draw(P.part, P.scene, -x0, W); if (over) draw(P.part, P.scene, -x0 - over, W); draw(P.rt, P.lay, x0, wd); if (over) draw(P.rt, P.lay, x0 + over, wd); }
+  r.autoClear = auto; R.sky.material = P.show;
 }
 function moodSky(L) { // which of the two skies hangs over this world
   if (!R.sky) return; const u = R.skyUniforms, v3 = c => ({ value: new THREE.Color(c) });
