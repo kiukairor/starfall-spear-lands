@@ -631,8 +631,8 @@ function buildIce([x, z, r]) {
       // Its shore is no circle: tongues of blown snow lie over it, and between them it runs out under the bank.
       float bank = mid + (n2(q * 0.21 + 7.0) - 0.5) * 7.5 + (n2(q * 0.85) - 0.5) * 2.4 + (n2(vec2(q.x * 0.9 + q.y * 0.35, q.y * 3.1 - q.x * 1.2)) - 0.5) * 1.3; diffuseColor.a = 1.0 - smoothstep(${(r - 2.6).toFixed(1)}, ${(r - 1.5).toFixed(1)}, bank);
       diffuseColor.rgb = mix(deep, eyeC, seen * dim); diffuseColor.rgb += vec3(0.32, 0.5, 0.55) * wall * 0.5 + vec3(0.4, 0.55, 0.6) * disc * 0.35;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.215, 0.255, 0.335) * (0.72 + 0.56 * n2(q * 1.3 + 4.0)) * (0.8 + 0.4 * n2(q * 6.0)), snow);
-      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow);
+      float late = step(0.9, uLake.x), drift = late * smoothstep(0.47, 0.62, n2(q * 0.31 + 9.0) * 0.62 + n2(vec2(q.x * 1.9 + q.y * 0.6, q.y * 0.7)) * 0.38); snow = max(snow, drift); diffuseColor.rgb *= 1.0 - 0.62 * late; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * (0.30 - 0.18 * late)); // afterwards it is old ice: dull, half under snow diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.215, 0.255, 0.335) * (0.72 + 0.56 * n2(q * 1.3 + 4.0)) * (0.8 + 0.4 * n2(q * 6.0)), snow);
+      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow) * (1.0 - 0.8 * late);
       float iceK = 1.0 - snow; lakeN = vec3(0.0); float wet = 0.0;
       if (uLake.x > 0.9) { // R12: it moves again. Dark water in the middle, slow floes that turn in it, a shelf of old ice round the shore; the keeper pushes a wake before it.
         float t = uLake.z * 0.9, heave = sin(t * 0.52 + 2.6 * n2(q * 0.05)), shore = smoothstep(11.6, 11.0, mid + (n2(q * 0.16 + 3.0) - 0.5) * 5.0 + (n2(q * 0.9) - 0.5) * 1.8 - 0.24 * heave); vec2 fq = q * 0.24 + vec2(t * 0.006, -t * 0.004), fi = floor(fq), ff = fract(fq); float e1 = 9.0, e2 = 9.0, id = 0.0;
