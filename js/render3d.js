@@ -408,15 +408,9 @@ function weatherMaterial(m) {
 
 // ---------- Entities ----------
 
-function setFlash(model, on) {
-  if (model.userData.flashing === on) return;
-  model.userData.flashing = on;
-  if (model.userData.rim) { model.userData.rim.hitK.value = on ? 1 : 0; return; } // glows from its edges instead of turning into a white cut-out
-  model.traverse(o => {
-    if (!o.isMesh) return;
-    if (on) { o.userData.baseMat = o.material; o.material = FLASH_MAT; }
-    else if (o.userData.baseMat) o.material = o.userData.baseMat;
-  });
+function setFlash(model, on) { // a short glimmer along the edges; the blow itself is told by dust, sparks and the body (no white cut-outs)
+  if (model.userData.flashing === on) return; model.userData.flashing = on;
+  if (model.userData.rim) model.userData.rim.hitK.value = on ? 0.32 : 0;
 }
 
 // Walk phase advances with distance travelled so feet match speed.
