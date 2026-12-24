@@ -196,10 +196,16 @@ function moodBolt() { const L = lookOf(G.planet), f = L.front || [-0.6, 0, -0.8]
 function moodThunder() { if (!AUDIO.ctx || AUDIO.ctx.state !== 'running' || !NATURE.out || G.dialogue) return; const p = Math.random() - 0.5; hiss(3.4, 0.10, 'lowpass', 210, 55, 0, p, 0.7); hiss(2.2, 0.06, 'lowpass', 320, 90, 0.5, -p, 0.8); voice('sine', 52, 31, 2.8, 0.10, 0.1, p, 0.5); }
 
 // One earned light per world (art bible 1.6): for a minute or two the sky tears open, then it sinks back. Story code calls graceNow(seconds); R.grace, 0 to 1, holds it by hand.
-function graceNow(seconds = 80) { MOOD.graceT = seconds; }
+function graceNow(seconds = 80, from = 0) { MOOD.graceT = seconds; MOOD.grace = Math.max(MOOD.grace, from); }
+// A Star Key brings it by itself: on Glacius when it is won, on Haven at the first landing with a new one. Until then the sky of Glacius holds back its northern lights.
+function graceOfKeys() {
+  const s = G.prog && G.prog.story, id = G.planet.id; if (!s) return 1; if (MOOD.prog !== G.prog) { MOOD.prog = G.prog; MOOD.keys = MOOD.home = s.keys; }
+  if (s.keys > MOOD.keys) { MOOD.keys = s.keys; if (id === 'glacius') graceNow(110); } if (id === 'haven' && s.keys > MOOD.home && !G.title && !G.flight) { MOOD.home = s.keys; graceNow(80, 0.5); }
+  return id === 'glacius' && s.keys < 1 ? 0.28 : 1;
+}
 function moodGrace(L, dt) {
-  const want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
-  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
+  const held = graceOfKeys(), want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
+  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora * held, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
 }
 
 // ---------- Rain ----------
