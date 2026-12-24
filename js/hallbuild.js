@@ -236,6 +236,7 @@ function hallVault(add, slab, turn, tube, M, T) {
 // ---------- Glass ----------
 
 const HALL_FOG = { value: new THREE.Vector4(0, 0, 0, 0) }; // the west wall: how high the breath stands (0..1), how much water runs down, how hard it was struck, seconds
+const HALL_BEAST = { value: new THREE.Vector4(88, 32, 0, 0) }; // where the grown friend lies on the glass: x, z, how far the snow has melted round him (0..1)
 function hallGlass(high) {
   const H = HALL, shell = (nx, nt, at) => { const P = [], U = [], I = []; for (let j = 0; j <= nx; j++) for (let i = 0; i <= nt; i++) { const q = at(j / nx, i / nt); P.push(q[0], q[1], q[2]); U.push(q[3], q[4]); } for (let j = 0; j < nx; j++) for (let i = 0; i < nt; i++) { const a = j * (nt + 1) + i, b = a + nt + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } return { P, U, I }; };
   // The vault, from the ground on one side to the ground on the other, and the glass over the great door.
@@ -243,8 +244,8 @@ function hallGlass(high) {
   const end = (x, y0) => shell(20, 40, (u, t) => { const y = y0 + (H.rise - y0) * u, h = H.half * Math.pow(Math.max(0, 1 - Math.pow(y / H.rise, 2.4)), 1 / 2.4); return [x, y, H.z + h * (t * 2 - 1), h * (t * 2 - 1), y]; });
   const make = list => { const g = track(new THREE.BufferGeometry()), P = [], U = [], I = []; for (const q of list) { const n = P.length / 3; P.push(...q.P); U.push(...q.U); I.push(...q.I.map(i => i + n)); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
   const vert = 'varying vec2 vU; varying vec3 vN, vW; void main() { vU = uv; vN = normal; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', line = 'float hgLine(float v, float w) { float f = fwidth(v), d = abs(fract(v - 0.5) - 0.5); return smoothstep(w + f, w, d) * min(1.0, w * 2.0 / max(f, 0.0001) + 0.25); }';
-  const U = Object.assign({ low: { value: R.skyColor }, top: { value: R.skyTop }, fog: HALL_FOG, wave: HALL_W, eye: HALL_E, skin: HALL_S }, hallUniforms());
-  const roof = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true }, uniforms: U, vertexShader: vert, fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 low, top; uniform vec4 wave; ${HALL_NOISE} ${HALL_ALIVE} ${line}
+  const U = Object.assign({ low: { value: R.skyColor }, top: { value: R.skyTop }, fog: HALL_FOG, wave: HALL_W, eye: HALL_E, skin: HALL_S, beast: HALL_BEAST }, hallUniforms());
+  const roof = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true }, uniforms: U, vertexShader: vert, fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 low, top; uniform vec4 wave, beast; ${HALL_NOISE} ${HALL_ALIVE} ${line}
     void main() {
       vec3 V = cameraPosition - vW; float far = length(V); V /= far; vec3 N = normalize(vN); vec2 m = vec2(56.0, 32.0); bool gable = vW.x > 127.9 && vW.y > 9.9;
       bool out_ = abs(cameraPosition.z - 32.0) > 15.0 || cameraPosition.x > 128.0 || cameraPosition.x < 56.0; float f = pow(1.0 - abs(dot(V, N)), 3.0);
@@ -256,6 +257,8 @@ function hallGlass(high) {
       float sill = fract(up / 3.7), bank = gable ? 0.0 : smoothstep(0.10 + 0.34 * n2(vec2(vW.x * 0.45, floor(up / 3.7) * 7.0)), 0.0, sill) * smoothstep(9.0, 15.0, vW.y); // it stays lying above every iron rail
       float lay = max(flat_ * 1.02 + (drift - 0.5) * 1.15 - 0.30, bank * (0.35 + 0.9 * drift) - 0.12) * smoothstep(65.0, 71.0, vW.x + 3.0 * drift), snow = smoothstep(0.0, 0.30, lay) * (0.72 + 0.28 * smoothstep(0.2, 0.55, lay)), crust = smoothstep(0.0, 0.10, lay) * smoothstep(0.34, 0.10, lay); // none has fallen under the wave
       if (wave.z > 0.0) { float go = wave.z * 1.5 - 0.5 * h1(vec2(floor(vW.x * 0.6), step(32.0, vW.z))); snow *= 1.0 - smoothstep(0.0, 0.25, go * 30.0 - (vW.y - 9.0)) * step(0.0, go); } // struck: it slides off in sheets, from the eaves up
+      // Somebody warm lies on the ridge (js/hall.js, onTheRoof): the snow melts round him, and the pane is clear.
+      float lies = 0.0; if (beast.z > 0.0 && vW.y > 20.0) { lies = beast.z * smoothstep(7.4, 4.6, length((vW.xz - beast.xy) * vec2(0.72, 1.0)) + 3.4 * (drift - 0.5)); snow *= 1.0 - lies; }
       // Frost grows from the ground up, in ferns.
       float fern = n2(vec2(vW.x + vW.z, vW.y) * 2.3) * 0.5 + n2(vec2(vW.x - vW.z, vW.y * 1.3) * 7.0) * 0.32 + n2(vec2(vW.x + vW.z, vW.y) * 23.0) * 0.18, frost = smoothstep(0.42, 0.75, fern + 0.55 * smoothstep(6.5, 0.8, vW.y) - 0.18);
       vec3 l = vec3(clamp(vW.x, 65.0, 119.0), 3.0, vW.z < 32.0 ? 22.0 : 42.0); float warm = mix(hallLevel(l), hallLevel(vec3(l.x, 6.0, 32.0)), smoothstep(7.0, 9.0, vW.y));
@@ -268,6 +271,7 @@ function hallGlass(high) {
         if (uHallR.z > 0.01) { // the green sky, caught in every pane: curtains that run from the door to the lake
           float w = vW.x + uHallR.w * 3.4, hang = n2(vec2(w * 0.085 + n2(vec2(w * 0.05, vW.z * 0.10)) * 2.2, 3.0)), ray = n2(vec2(w * 0.9 + n2(vec2(w * 0.3, 1.0)) * 2.0, vW.y * 0.05)), glow = smoothstep(0.34, 0.80, hang) * (0.35 + 1.15 * ray) * smoothstep(5.0, 13.0, vW.y);
           col += (vec3(0.020, 0.62, 0.37) + vec3(0.16, 0.02, 0.26) * smoothstep(0.55, 0.95, vW.y / 30.0) * ray) * uHallR.z * (glow * 1.15 + 0.05) * (0.50 + 0.55 * rime + 0.35 * pane); a = mix(a, max(a, 0.72), min(1.0, glow * uHallR.z * 0.6)); }
+        a *= 1.0 - 0.80 * lies; col *= 1.0 - 0.88 * lies; col += vec3(1.5, 0.30, 0.04) * lies * exp(-0.045 * dot(vW.xz - beast.xy, vW.xz - beast.xy)) * (0.75 + 0.25 * sin(uHallR.w * 0.9)); // his fire, breathing
       }
       col = mix(col, out_ ? vec3(0.010, 0.013, 0.020) + vec3(0.05, 0.024, 0.007) * warm : vec3(0.006, 0.008, 0.013), bars * (1.0 - 0.7 * snow)); a = max(a, bars * 0.95);
       gl_FragColor = vec4(mix(col, low, out_ ? 1.0 - exp(-far * 0.0055) : 0.0), a);
@@ -317,7 +321,7 @@ function hallFloor(flat) {
       vec2 p = vFl.xz; float side = abs(p.y - 32.0); bool nave = side < 5.2 && p.x > 64.0 && p.x < 120.0;
       vec2 cell = nave ? vec2(2.0) : vec2(1.5), c = p / cell, id = floor(c), fr = abs(fract(c) - 0.5) * cell; float fw = max(fwidth(p.x), fwidth(p.y)), joint = 1.0 - smoothstep(0.006, 0.006 + fw * 1.2, min(cell.x * 0.5 - fr.x, cell.y * 0.5 - fr.y)); joint *= min(1.0, 0.02 / max(fw, 0.001));
       stoneTone = h1(id); float cloud = n2(p * 0.7 + stoneTone * 9.0) * 0.6 + n2(p * 2.9) * 0.4, vein = pow(1.0 - abs(n2(p * 1.1 + vec2(n2(p * 2.3) * 1.6, stoneTone * 7.0)) * 2.0 - 1.0), 14.0) * step(0.35, h1(id + 3.0));
-      vec3 stone = vec3(0.025, 0.031, 0.042) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
+      vec3 stone = vec3(0.040, 0.050, 0.068) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
       float brass = (1.0 - smoothstep(0.03, 0.03 + fw, abs(side - 5.3))) * step(64.0, p.x) * step(p.x, 120.0); brass = max(brass, 1.0 - smoothstep(0.05, 0.05 + fw, abs(length(p - vec2(88.0, 32.0)) - 2.22)));
       float gd = 99.0; for (int i = 0; i < ${seg.length}; i++) gd = min(gd, segD(p, GRV[i])); gd = min(gd, abs(length(p - vec2(94.6, 42.6)) - 0.8)); gd += (n2(p * 3.1) - 0.5) * 0.05;
       worn = smoothstep(0.24, 0.14, gd); wornEdge = smoothstep(0.05, 0.0, abs(gd - 0.2)) * (1.0 - smoothstep(0.02, 0.09, fw)); stone = mix(stone, vec3(0.052, 0.056, 0.062) * (0.75 + 0.5 * cloud), worn) * (1.0 - 0.45 * wornEdge);
@@ -405,7 +409,7 @@ const n2js = v => { const h = q => { const s = Math.sin(q * 127.1) * 43758.5; re
 // ---------- Every frame ----------
 
 function viewHall(dt) {
-  if (!R.hall) return; const p = G.player, c = R.camera.position, x = p.x / PX, z = p.y / PX, near = hBox(c.x, c.z, 56, 17, 128, 47); hallLightStep(dt);
+  if (!R.hall) return; { const B = HALL_BEAST.value, on = DG.mode === 'roof' && DG.seat; if (on && B.z < 0.01) { B.x = DG.x; B.y = DG.z; } if (on) B.x += (DG.x - B.x) * Math.min(1, dt * 0.9); B.z = clamp(B.z + dt * (on ? 0.22 : -0.10), 0, 1); } const p = G.player, c = R.camera.position, x = p.x / PX, z = p.y / PX, near = hBox(c.x, c.z, 56, 17, 128, 47); hallLightStep(dt);
   LAND.still = (LAND.still || 0) + ((near < 0 ? 1 : 0) - (LAND.still || 0)) * Math.min(1, (R.realDt || 0.016) * 3); FOGU.a[0] *= 1 - 0.62 * LAND.still; if (R.hall.halo) R.hall.halo.material.uniforms.tall.value = POST.h || 540;
   if ((R.hall.seeT = (R.hall.seeT || 0) - 1) <= 0) { R.hall.seeT = 40; hallMirrorSees(); }
   { const f = HALL_FOG.value; f.w = SC_TIME.value; f.x = HS.fog || 0; const s = HS.flood ? HS.flood.t : 99; f.z = s < 0.6 ? Math.min(1, s / 0.07) * (1 - sstep(0.2, 0.5, s)) : 0; /* one soft white third of a second, in the glass only */ f.y = s < 40 ? Math.min(1, Math.exp(-(s - 1) * 0.30)) : 0; if (HS.struck) HALL_W.value.z = Math.min(1, HALL_W.value.z + dt * 0.45); }

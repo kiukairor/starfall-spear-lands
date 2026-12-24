@@ -20,6 +20,7 @@ const HALL_ALIVE = `
   float hallH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
   // Is this lamp still burning? The ripple runs from the head of the stair along the shelves and round the hall, each lamp a little early or late.
   float hallAlive(vec3 l) {
+    if (uHallR.x <= 0.0) return 1.0; /* no ripple: no sines */
     float d = abs(l.x - 92.0) + 1.25 * abs(l.z - 44.6) + 2.4 * hallH(floor(l.xz * 7.0)) + 0.25 * l.y;
     return max(1.0 - smoothstep(-0.5, 0.0, uHallR.x - d), smoothstep(0.0, 1.6, uHallR.y - (128.0 - l.x) - 1.5 * hallH(floor(l.xz * 5.0))));
   }
@@ -29,7 +30,7 @@ const HALL_ALIVE = `
     return hallOut(l) * (l.y < -0.5 ? uHallP[1].y : l.x > 127.9 ? uHallP[1].z : l.x > 120.4 ? uHallP[1].x : l.x < 63.6 ? uHallP[0].w : l.z < 26.0 ? uHallP[0].y : l.z > 38.0 ? uHallP[0].z : uHallP[0].x) * hallAlive(l); }
 `;
 const HALL_GLSL = `
-#if defined( STANDARD ) && ! defined( NO_HALL )
+#if defined( STANDARD ) && ! defined( NO_HALL ) && NUM_HEMI_LIGHTS > 1
   uniform float uHallOn[1]; uniform vec4 uHallM[4], uHallC[4], uHallG[2], uHallH[2], uHallA; ${HALL_ALIVE}
   #ifdef LITE
     #define HALL_NEAR 0
@@ -47,7 +48,11 @@ const HALL_GLSL = `
     #endif
   }
   void hallLamp(vec3 l, float power, float reach, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-    vec3 to = l - hallWp; float d2 = dot(to, to), w = d2 / (reach * reach); if (w >= 1.0) return; w = 1.0 - w * w; float k = power * w * w / (1.9 + d2) * hallLevel(l); if (k > 0.0004) hallShine(to, HALL_GOLD * k, geometry, material, reflectedLight);
+    vec3 to = l - hallWp; float d2 = dot(to, to), w = d2 / (reach * reach); if (w >= 1.0) return; w = 1.0 - w * w; float k = power * w * w / (1.9 + d2) * hallLevel(l); if (k <= 0.0004) return;
+    #ifndef LITE
+      if (d2 > 49.0 && hallN.y < 0.9) { reflectedLight.directDiffuse += max(dot(hallN, to), 0.0) / sqrt(d2) * k * RECIPROCAL_PI * HALL_GOLD * material.diffuseColor; return; } // a lamp far off warms a wall, but nobody sees its highlight there; on the floor it is the streak
+    #endif
+    hallShine(to, HALL_GOLD * k, geometry, material, reflectedLight);
   }
   void hallLights(vec3 wp, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight, inout vec3 sky, inout vec3 ibl, inout vec3 mirror) {
     hallWp = wp; vec3 n = inverseTransformDirection(geometry.normal, viewMatrix); hallN = n;
@@ -60,9 +65,9 @@ const HALL_GLSL = `
     }
     float figK = 1.0;
     #ifdef USE_FOG
-      if (vFig > 0.5) figK = 0.45; // a face stays a face
+      if (vFig > 0.5) figK = 1.15; // whoever lives is seen
     #endif
-    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += figK * material.diffuseColor * mix(vec3(0.210, 0.330, 0.510), vec3(0.050, 0.082, 0.135), uHallP[0].x) * (0.8 + 1.4 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)); // the blue hour finds its way under the balconies too; with the lamps out it is all there is
+    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += figK * material.diffuseColor * mix(vec3(0.210, 0.330, 0.510), vec3(0.115, 0.175, 0.270), uHallP[0].x) * (0.8 + 1.4 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)); // the blue hour finds its way under the balconies too; with the lamps out it is all there is
     if (inside > 0.5 && deep < 0.5 && wp.x < 120.0 && side < 8.0) { // the moon through the roof: two pale carpets along the nave, cut by the iron ribs
       vec2 q = wp.xz + wp.y * vec2(0.30, 0.42); float bay = abs(fract(q.x / 8.0) - 0.5), strip = abs(abs(q.y - 32.0) - 2.7); float m = smoothstep(0.47, 0.44, bay) * smoothstep(1.75, 1.35, strip) * (1.0 - 0.35 * smoothstep(0.44, 0.48, abs(fract(q.x) - 0.5))) * (1.0 - 0.45 * smoothstep(0.42, 0.47, abs(fract(q.y / 1.35) - 0.5))) * (0.62 + 0.38 * sin(q.x * 0.21 + uHallR.w * 0.05 + 1.3 * sin(q.y * 0.6)));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.24, 0.39, 0.66) * 5.0 * m * (0.12 + 0.88 * (1.0 - uHallP[0].x)) * (0.25 + 0.75 * max(n.y, 0.0)) * (1.0 - aisle); }
@@ -82,7 +87,7 @@ const HALL_GLSL = `
       if (inside > 0.5) { hallLamp(vec3(124.0, 4.6, 24.4), 17.0, 13.0, geometry, material, reflectedLight); hallLamp(vec3(124.0, 4.6, 39.6), 17.0, 13.0, geometry, material, reflectedLight); }
       if (wp.x > 127.5) { hallLamp(vec3(129.6, 4.9, 27.4), 60.0, 19.0, geometry, material, reflectedLight); hallLamp(vec3(129.6, 4.9, 36.6), 60.0, 19.0, geometry, material, reflectedLight); }
     }
-    for (int i = 0; i < 4; i++) { // the lamplighters: a pool of light five metres across, seven metres ahead, and a little round the lamp itself
+    if (uHallOn[0] > 1.5) for (int i = 0; i < 4; i++) { // the lamplighters, when one of them carries a light: a pool of light five metres across, seven metres ahead, and a little round the lamp itself
       vec3 c = uHallC[i].rgb; if (c.r + c.g + c.b < 0.001 || abs(wp.y - 1.8) > 3.4) continue; float away = uHallC[i].w; vec3 l = vec3(uHallM[i].x, 2.75, uHallM[i].y), to = l - wp; vec2 b = wp.xz - uHallM[i].xy; if (dot(b, b) > (away + 6.0) * (away + 6.0)) continue; float r = length(b - uHallM[i].zw * away), pool = smoothstep(2.5, 2.1, r) * (0.72 + 0.28 * smoothstep(2.3, 0.0, r));
       float along = dot(b, uHallM[i].zw), off = abs(b.x * uHallM[i].w - b.y * uHallM[i].z), wide = min(1.7, 0.15 + 0.3 * along), way = smoothstep(wide + 0.15, wide - 0.25, off) * step(0.2, along) * smoothstep(away + 0.4, away - 1.6, along) * 0.16, near = 0.30 / (1.0 + dot(b, b) * 0.55);
       float dark = 0.0;
@@ -103,7 +108,7 @@ const HALL_GLSL = `
 (function patchHall() {
   const C = THREE.ShaderChunk;
   C.lights_physical_pars_fragment += HALL_GLSL;
-  C.lights_fragment_end = `#if defined( STANDARD ) && ! defined( NO_HALL ) && defined( RE_IndirectSpecular )
+  C.lights_fragment_end = `#if defined( STANDARD ) && ! defined( NO_HALL ) && NUM_HEMI_LIGHTS > 1 && defined( RE_IndirectSpecular )
     if ( uHallOn[0] > 0.0 ) hallLights( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, geometry, material, reflectedLight, irradiance, iblIrradiance, radiance );
     #ifdef USE_FOG
       if ( hallIn > 0.5 && vFig > 0.5 ) reflectedLight.directSpecular += vec3( 0.085, 0.135, 0.215 ) * pow( 1.0 - saturate( dot( geometry.normal, geometry.viewDir ) ), 2.2 ) * ( 0.55 + 0.45 * hallN.y ); // whoever lives keeps a cold edge in the dark
@@ -117,11 +122,16 @@ const HALL_GLSL = `
 const hallUniforms = () => ({ uHallP: { value: HALL_U.p }, uHallR: { value: HALL_U.r } });
 // In the closed Hall ARIA draws her light in to a slit, so that it is not the brightest thing in the dark.
 function ariaSlit(k) { const A = R.aria; if (!A || A.children.length < 5) return; A.children[2].scale.set(1, k, 1); A.children[4].scale.setScalar(0.5 * k); }
+// The Hall's code is only in the programs of Glacius (found by Mood: every world paid for it). three.js writes the number of its lights into
+// a program before it is made, and keeps one program for each number: a second sky light without any light is the switch.
+function hallSwitch(on) { const l = R.hallKey || (R.hallKey = new THREE.HemisphereLight('#000000', '#000000', 0)); if (on && l.parent !== R.scene) R.scene.add(l); if (!on && l.parent) l.removeFromParent(); }
+// Under the roof the picture is developed more softly: the contrast of the open snow (1.14) turned everything darker than 0.06 into pure black, and that was half the Hall. Nothing in it is darker than the art bible's shadow (#070c18).
+function hallGrade(u, L) { const k = LAND.still || 0, g = L.grade, l = u.lift.value; u.contrast.value = mix(g.con, 1.0, k); l.set(mix(g.lift[0], 0.010, k), mix(g.lift[1], 0.020, k), mix(g.lift[2], 0.044, k)); u.tone.value.x = mix(L.tone[0], 0.08, k); }
 function hallLightOff() { HALL_U.on[0] = 0; ariaSlit(1); }
 
 // Every frame: the numbers follow the rules (js/hall.js).
 function hallLightStep(dt) {
-  const U = HALL_U, L = HS.lit; U.on[0] = 1; ariaSlit(0.16 + 0.84 * L.nave);
+  const U = HALL_U, L = HS.lit; U.on[0] = LAMPS.some(q => q && q.on !== 0) ? 2 : 1; ariaSlit(0.16 + 0.84 * L.nave);
   const dim = 1 - 0.45 * hallGreen(); U.p.set([L.nave * dim, L.gallery * dim, L.lamps * dim, L.wave * dim, L.porch, 1, 1, 1]); // for the green sky they step back
   U.r[0] = HS.dead ? 200 : HS.die ? HS.die.t / HALL_DIE * 88 : 0; U.r[1] = HS.back ? HS.back.t / HALL_BACK * 78 : 0; if (HS.back) U.r[0] = 200; U.r[3] = SC_TIME.value;
   for (let i = 0; i < 4; i++) { const q = LAMPS[i], on = q ? (q.on === undefined ? 1 : q.on) : 0, w = q && q.white || 0; if (!on) { U.c.fill(0, i * 4, i * 4 + 4); continue; } U.m.set([q.x, q.z, Math.cos(q.a), Math.sin(q.a)], i * 4); U.c.set([on * 1.6, on * mix(0.8, 1.35, w), on * mix(0.25, 1.05, w), q.far || 7], i * 4); }

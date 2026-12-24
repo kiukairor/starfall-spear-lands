@@ -210,7 +210,7 @@ function dressFirstPerson() {
   if (!first || !R.hero) { hideViewModel(); return; }
   if (R.aria) R.aria.visible = false;
   R.hero.visible = false;
-  if (underWater() || matchOn()) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming and for football
+  if (underWater() || matchOn() || R.handsFree) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming, for football and for the moon
 }
 
 // ---------- Quiet and noise ----------

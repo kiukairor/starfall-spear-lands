@@ -58,6 +58,7 @@ const NL = { // the lines of DESIGN-R12, section 9.1, that belong to a moment an
   G62: ['aria', 'It is going round the lake. Slowly. It has three hundred years of swimming to catch up on.'],
   G63: ['aria', 'We took this key by force, last time. This time I would like nobody to be touched.'],
   G64: ['aria', 'A snow globe, in a case marked Reserved. It is still snowing in there. Leave it.'],
+  G65: ['aria', 'He is lying on the roof, and the snow is melting round him. Nobody tell the Captain.'],
   G66: ['docent', 'Please do not breathe on the exhibits. They have managed without.'],
   G67: ['brann', 'The lamplighter of the Long Gallery has called in sick. The first in three hundred years. I have filed it.'],
   B10: ['brann', 'The loaf in Case 3 went stale this morning. Three hundred years it was fresh. The Hall is filing a complaint. I am the one who files it.'],
@@ -300,7 +301,7 @@ function outOver() { // the porch: a captain with his back to the Hall, a doctor
 // ---------- Afterwards: only a room of old things ----------
 
 function stepAfter(dt, c) {
-  const h = hallMe(); if (!remarksBusy()) { if (nearTo(HALL.look.spear.x, HALL.look.spear.z, 3)) nOnce('G60'); if (G.player.under && nearTo(88, 32, 3)) nOnce('G64'); if (underWater()) nOnce('G62'); if (nearTo(COLOSSUS.x, COLOSSUS.z, 12)) nOnce('G61'); }
+  const h = hallMe(); if (!remarksBusy()) { if (nearTo(HALL.look.spear.x, HALL.look.spear.z, 3)) nOnce('G60'); if (G.player.under && nearTo(88, 32, 3)) nOnce('G64'); if (underWater()) nOnce('G62'); if (nearTo(COLOSSUS.x, COLOSSUS.z, 12)) nOnce('G61'); if (DG.mode === 'roof' && DG.seat && DG.t > 7) nOnce('G65'); }
   for (const L of LW.list) if (LW.mode === 'rest' && Math.hypot(L.x - h.x, L.z - h.z) < 2.1 && !G.nearNpc) { G.nearPlace = { kind: 'odd', text: 'speak to the lamplighter', use: () => { L.tilt = 0.3; Voice.stop(); Voice.tell(...NL.G59); } }; break; }
 }
 CHAPTER_TALK.brann = () => { if (!bkOn()) return false; if (BK.step === 'after') { const s = bkC().said || (bkC().said = {}); if (s.B10) return false; s.B10 = 1; playDialogue([NL.B10]); saveGame(); return true; } if (hallNote('brann')) { playDialogue([NL.G27]); return true; } return false; };

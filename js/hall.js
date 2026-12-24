@@ -160,3 +160,23 @@ function payDebts(dt) {
   if (o.oren) playDialogue([['oren', '{name}? Doctor Oren. You can stop looking for my data cores. All five were in Lost Property.'], ['oren', 'Since Tuesday. I never asked. A deal is a deal: the Frost Carbine is yours. Careful, it is cold.'], ...o.found ? hand : []], () => { giveReward({ gold: 250, weapon: 'frost_carbine' }); sfx('quest'); back(); saveGame(); });
   else playDialogue(hand, () => { sfx('quest'); back(); });
 }
+
+// ---------- Too large for the door ----------
+
+// The grown friend comes along on later visits. While you are inside he lies on the ridge of the glass roof, right over you, and when
+// you walk on he gets up and walks along. From below he is a long shadow with a fire in it.
+const roofOver = (x, z) => G.planet.id === 'glacius' && hallAfter() && !FR.fight && (G.player.under || ['porch', 'nave', 'gallery', 'lamps', 'wave'].includes(hallPart(x, z)));
+function onTheRoof(dt, px, pz) {
+  if (roofOver(px, pz)) DG.offT = 0; else if ((DG.offT += dt) > 2.5) { dragonTo('sky', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2(DG.z - pz, DG.x - px) }); dragonClip('takeoff', true, 0.2); return; }
+  const top = HALL.rise + 0.35, X = clamp(px, 74, 110), dx = X - DG.x; DG.k += (1.5 - DG.k) * Math.min(1, dt);
+  if (!DG.seat) {
+    const d = flyTowards(X, HALL.z, top + clamp(Math.hypot(dx, HALL.z - DG.z) * 0.6 - 1, 0, 9), 12, dt, 2.6); dragonClip('fly', false, 0.3);
+    if (d < 1.6 && DG.y < top + 1.5 || DG.t > 14) { DG.seat = true; DG.t = 0; DG.x = X; DG.go = 0; DG.stillT = 0; DG.way = Math.sin(DG.a) < 0 ? -1 : 1; dragonClip(hasClip('land') ? 'land' : 'idle', hasClip('land'), 0.3); sfx('thump', 0.6); } return;
+  }
+  DG.y += (top - DG.y) * Math.min(1, dt * 5); DG.z += (HALL.z - DG.z) * Math.min(1, dt * 2); DG.pitch *= Math.pow(0.05, dt); DG.roll *= Math.pow(0.05, dt);
+  if (Math.abs(dx) > 9) DG.go = Math.sign(dx); else if (Math.abs(dx) < 2) DG.go = 0;
+  if (DG.go) DG.way = DG.go; DG.a = lerpAngle(DG.a, DG.way * Math.PI / 2, Math.min(1, dt * 1.8));
+  if (DG.go) { DG.stillT = 0; DG.x += DG.go * 3.4 * dt; DG.pace = 0.7; dragonClip(hasClip('run') ? 'run' : 'idle', false, 0.4); return; }
+  DG.pace = 1; DG.stillT += dt; const q = DG.stillT % 17; if (DG.clip === 'land' && DG.clipT < 1.4) return;
+  if (DG.stillT < 3.5) dragonClip('idle', false, 0.5); else if (q > 13.5 && hasClip('peek')) { if (DG.clip !== 'peek') dragonClip('peek', true, 0.5); } else dragonClip('sleep', false, 0.7); // now and then he lifts his head and looks down through the glass
+}

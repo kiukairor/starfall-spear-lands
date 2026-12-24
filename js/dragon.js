@@ -141,6 +141,7 @@ function stepDragon(dt) {
   else if (DG.mode === 'circle') { circleGate(dt); skyFire(dt); }
   else if (DG.mode === 'sky') { circleSky(dt, px, pz); skyFire(dt); }
   else if (DG.mode === 'home') flyHome(dt);
+  else if (DG.mode === 'roof') onTheRoof(dt, px, pz); // js/hall.js
   else if (DG.mode === 'pass') flyPass(dt);
   else if (DG.mode === 'drop') heavyLanding(dt);
   else if (DG.mode === 'sleep') sleepBeside(dt, px, pz);
@@ -200,6 +201,7 @@ function circleGate(dt) { DG.pace = 0.85; dragonClip('fly'); const w = 0.26, a =
 function circleSky(dt, px, pz) {
   if (kilnSleeps() && DG.t > 2 && !FR.fight) { DG.bed = DG.bed || sleepSpot(); if (Math.hypot(px - DG.bed[0], pz - DG.bed[1]) < 55) { dragonTo('home', { k: DG.k, x: DG.x, z: DG.z, y: DG.y }); return; } }
   if (nearArena() && !storyOver()) { dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) }); return; }
+  if (DG.t > 1.2 && roofOver(px, pz)) { dragonTo('roof', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, seat: false, offT: 0 }); return; } // Glacius: he does not fit through the door, so he lies down on the glass (js/hall.js)
   DG.pace = 0.9; if (!(DG.spitT > 0)) dragonClip('fly'); const w = 0.34, a = DG.phase = (DG.phase === undefined ? 1 : DG.phase) + w * dt, low = FR.fight ? 1 : 0, r = low ? 15 : 25, X = px + Math.cos(a) * r, Z = pz + Math.sin(a) * r, Y = (low ? 12.5 : 23) + Math.sin(a * 1.7) * (low ? 1.5 : 3), k = Math.min(1, dt * (0.5 + DG.t * 0.5)); if (Math.hypot(X - DG.x, Z - DG.z) > 120) { DG.x = X; DG.z = Z; }
   DG.k += (KILN_SCALE[3] * 1.15 - DG.k) * Math.min(1, dt); DG.x += (X - DG.x) * k; DG.z += (Z - DG.z) * k; DG.y += (Y - DG.y) * Math.min(1, dt * (low ? 2 : 1.1)); DG.a = lerpAngle(DG.a, Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(1, dt * 2)); DG.roll += (-0.42 - DG.roll) * Math.min(1, dt); DG.pitch *= Math.pow(0.1, dt);
 }
