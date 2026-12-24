@@ -117,7 +117,9 @@ const trailLook = () => TRAIL.looks[G.planet && G.planet.id] || TRAIL.looks.have
 function trailGrid() {
   const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;
   if (!q || q.world !== R.world || q.key !== key) q = g.grid = { world: R.world, key, n, free: new Uint8Array(n * n), at: 0, done: false };
-  for (let k = 0; k < 1600 && q.at < n * n; k++, q.at++) q.free[q.at] = blockedAt((q.at % n + 0.5) * PX, (Math.floor(q.at / n) + 0.5) * PX, 20) ? 0 : 1;
+  // Where two pieces of ground meet there is a seam without any width: you step over it, but a point exactly on it counts as blocked. So a blocked square is asked again six centimetres to either side.
+  const shut = (x, y) => blockedAt(x, y, 20) && blockedAt(x + 2.4, y + 2.4, 20) && blockedAt(x - 2.4, y - 2.4, 20);
+  for (let k = 0; k < 1200 && q.at < n * n; k++, q.at++) q.free[q.at] = shut((q.at % n + 0.5) * PX, (Math.floor(q.at / n) + 0.5) * PX) ? 0 : 1;
   if (!q.done && q.at >= n * n) { q.done = true; g.field = null; } return q.done ? q : null;
 }
 function trailField(q, tx, tz) {
