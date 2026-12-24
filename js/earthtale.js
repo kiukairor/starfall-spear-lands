@@ -237,7 +237,7 @@ function colettesTicket() { playDialogue(earthL('E005', 'E006', 'E007', 'E008', 
 // What ARIA says in passing, once each.
 const PASSING = [['E016', 'cathedral', 46], ['E017', 'oldbridge', 30], ['E018', 'market', 34], ['E019', 'tower', 24]];
 function stepPassing(dt) {
-  if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket') return; if (starsBelow(x, z)) return;
+  if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket' || earthStep() === 'e_413') return; /* nobody needs a joke about bridges on the way to Voss */ if (starsBelow(x, z)) return;
   for (const [id, at, r] of PASSING) if (Math.hypot(P[at].at[0] - x, P[at].at[1] - z) < r && earthOnce(id)) { TALE.passT = 14; return; }
   const E = earthPlan(), N = E.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); if (E.hole[k] < 8 && E.what[k] === 3 && earthOnce('E021')) { TALE.passT = 14; return; }
   if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { earthProg().tickets++; TALE.passT = 14; return; }
