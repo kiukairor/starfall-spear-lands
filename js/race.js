@@ -40,10 +40,23 @@ function roadAt(K, s, out = PF) { // the frame at a distance s along the road
 const PM = new THREE.Matrix4(), PB = new THREE.Matrix4(), PV = new THREE.Vector3(), PC = new THREE.Vector3(), PLK = new THREE.Vector3();
 // How high a wedge has carried you: it is eleven metres long, and the road throws you from its top.
 const rampUp = (K, s, x) => { for (const q of K.ramps) if (s > q.s - 11 && s < q.s + 0.4 && Math.abs(x - q.x) < q.w) return Math.pow(clamp((s - q.s + 11) / 11, 0, 1), 1.6) * 1.5; return 0; };
+// Scenery stands along the whole track, but only what can be seen is drawn: near enough for its size, and not behind the camera (what is
+// close stays, for its shadow). A twelfth of the kinds is looked through in every picture, so each is fresh five times a second.
+function thinLater(F, im) {
+  const g = im.geometry, n = im.count, all = im.instanceMatrix.array.slice(), P = new Float32Array(n * 4); if (n < 6) return im; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius + g.boundingSphere.center.length() * 0.5;
+  for (let i = 0; i < n; i++) { const q = i * 16; P[i * 4] = all[q + 12]; P[i * 4 + 1] = all[q + 13]; P[i * 4 + 2] = all[q + 14]; P[i * 4 + 3] = r * Math.sqrt(Math.max(all[q] ** 2 + all[q + 1] ** 2 + all[q + 2] ** 2, all[q + 4] ** 2 + all[q + 5] ** 2 + all[q + 6] ** 2, all[q + 8] ** 2 + all[q + 9] ** 2 + all[q + 10] ** 2)); }
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); (F.thin || (F.thin = [])).push({ im, n, all, P, col: null }); return im;
+}
+function thinOut(F) {
+  if (!F.thin) return; const cam = F.camera.position, d = F.camera.getWorldDirection(PLK), jump = !F.thinAt || F.thinAt.distanceToSquared(cam) > 900 || F.thinTo.dot(d) < 0.86; F.thinN = ((F.thinN || 0) + 1) % 12; if (!F.thinAt) { F.thinAt = new THREE.Vector3(); F.thinTo = new THREE.Vector3(); } F.thinAt.copy(cam); if (jump || F.thinN === 0) F.thinTo.copy(d);
+  F.thin.forEach((T, k) => { if (!jump && k % 12 !== F.thinN || T.im.userData.own && !T.im.visible) return; const { im, n, all, P } = T, to = im.instanceMatrix.array; if (im.instanceColor && !T.col) T.col = im.instanceColor.array.slice(); let m = 0;
+    for (let i = 0; i < n; i++) { const x = P[i * 4] - cam.x, y = P[i * 4 + 1] - cam.y, z = P[i * 4 + 2] - cam.z, r = P[i * 4 + 3], q = Math.sqrt(x * x + y * y + z * z) - r; if (q > 170 + 150 * r || q > 45 && x * d.x + y * d.y + z * d.z < q * 0.25 - r) continue; if (m !== i || T.moved) { for (let a = i * 16, b = m * 16, e = b + 16; b < e; a++, b++) to[b] = all[a]; if (T.col) for (let c = im.instanceColor.array, j = 0; j < 3; j++) c[m * 3 + j] = T.col[i * 3 + j]; } m++; }
+    T.moved = true; im.count = m; if (!im.userData.own) im.visible = m > 0; if (m) { im.instanceMatrix.updateRange.count = m * 16; im.instanceMatrix.needsUpdate = true; if (T.col) im.instanceColor.needsUpdate = true; } });
+}
 // Things that stand along the road, one draw call for each kind. list: [sample, side -1|1, metres from the middle, turn, size, up]
 function putAlong(F, g, m, list, y = 0, size = 1) {
   if (!list.length) return null; const im = new THREE.InstancedMesh(g, m, list.length); im.frustumCulled = false;
-  list.forEach(([o, e, w, turn, sz, up], i) => { PB.makeBasis(PV.copy(o.r).negate().clone(), o.u, o.t); const h = y + (up || 0); PB.setPosition(o.p.x + o.r.x * e * w + o.u.x * h, o.p.y + o.r.y * e * w + o.u.y * h, o.p.z + o.r.z * e * w + o.u.z * h); if (turn) PB.multiply(sm1.makeRotationY(turn)); const z = size * (sz || 1); if (z !== 1) PB.scale(PV.setScalar(z)); im.setMatrixAt(i, PB); }); F.scene.add(im); return im;
+  list.forEach(([o, e, w, turn, sz, up], i) => { PB.makeBasis(PV.copy(o.r).negate().clone(), o.u, o.t); const h = y + (up || 0); PB.setPosition(o.p.x + o.r.x * e * w + o.u.x * h, o.p.y + o.r.y * e * w + o.u.y * h, o.p.z + o.r.z * e * w + o.u.z * h); if (turn) PB.multiply(sm1.makeRotationY(turn)); const z = size * (sz || 1); if (z !== 1) PB.scale(PV.setScalar(z)); im.setMatrixAt(i, PB); }); F.scene.add(im); return thinLater(F, im);
 }
 // Puts something on the road: s along it, x to the right, y up.
 function placeOn(F, m, s, x, y, turn = 0, lean = 0, squat = 0) { const f = roadAt(F.K, s, PQ); PM.makeBasis(PV.copy(f.r).negate().clone(), f.u, f.t); m.quaternion.setFromRotationMatrix(PM); m.position.copy(f.p).addScaledVector(f.r, x).addScaledVector(f.u, y); if (turn) m.rotateY(-turn); if (lean) m.rotateZ(lean); if (squat) m.rotateX(squat); }
@@ -194,7 +207,7 @@ function viewRace(F, dt, inp, f0, was) {
   PC.copy(b.p).addScaledVector(b.r, cx + intro * 9).addScaledVector(F.cu, up + F.cy * 0.75 + dip + Math.min(0, F.fy) * 0.12); PLK.copy(g.p).addScaledVector(g.r, F.cx * 0.62 + F.cs * 2 + c.st * 0.8).addScaledVector(F.cu, 1.1 + F.cy * 0.8 + dip * 0.6);
   F.shake = Math.max(0, F.shake - dt * 1.1); if (F.shake > 0) { const q = F.shake * F.shake * 2.4; PC.x += wobble(F.t, 1) * q; PC.y += wobble(F.t, 5) * q; }
   if (T.look) T.look(F, dt, PC, PLK); cam.position.copy(PC); cam.up.copy(F.cu).lerp(PV.set(0, 1, 0), 0.35).normalize(); cam.lookAt(PLK); const roll = -(F.cs * 0.03 + c.st * 0.012) * Math.min(1, u); F.cr = (F.cr || 0) + (roll - (F.cr || 0)) * Math.min(1, dt * 5); cam.rotateZ(F.cr); const fov = 62 + F.v * 0.16 + F.zoom * 10 + (C.fov || 0); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
-  if (F.sky) F.sky.position.copy(cam.position); if (T.view) T.view(F, dt, f);
+  thinOut(F); if (F.sky) F.sky.position.copy(cam.position); if (T.view) T.view(F, dt, f);
   if (F.sun.castShadow) { F.sun.target.position.copy(f.p).addScaledVector(f.t, 9); F.sun.position.copy(F.sun.target.position).addScaledVector(F.sunAt, 80); F.sun.target.updateMatrixWorld(); GFX.shadowDue = true; }
   raceDust(F, dt, f, u); raceAir(F, dt, f); viewFriends(F, dt);
   if (F.tock) viewMarshal(F, dt); if (!F.mute) driveSound({ kind: T.ride, u: F.fallT > 0 ? 0 : u * 0.95, throttle: inp.throttle, slide: side ? c.drift : 0, boost: B, air: c.air > 0, scrape: F.scrape > 0, ground: F.soft ? T.softGround || T.ground : T.ground || 'stone', bend: Math.abs(c.st) * Math.min(1, u), extra: 0.02 + 0.03 * u }, dt); raceHud(true);

@@ -33,7 +33,7 @@ function raceLand(F, K, { cell = 7, pad = 260, sink = 0.5, blend = 34, shape, ti
 // The height of the land beside the road, for things that stand on it: read from the net of points.
 const landUp = (F, x, z) => { const G2 = F.landNet, a = clamp((x - G2.x0) / G2.cell, 0, G2.nx - 0.001), b = clamp((z - G2.z0) / G2.cell, 0, G2.nz - 0.001), i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, y = (p, q) => G2.pos[(q * (G2.nx + 1) + p) * 3 + 1]; return mix(mix(y(i, j), y(i + 1, j), f), mix(y(i, j + 1), y(i + 1, j + 1), f), g); };
 function scatter(F, g, m, list, shadow = true) { // list: [x, y, z, size, turn, lean, tall]
-  const im = new THREE.InstancedMesh(g, m, Math.max(1, list.length)); im.count = list.length; im.frustumCulled = false; im.castShadow = shadow; list.forEach(([x, y, z, k, r = 0, l = 0, t = 1], i) => { dummy.position.set(x, y, z); dummy.rotation.set(l, r, l * 0.6); dummy.scale.set(k, k * t, k); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); F.scene.add(im); return im;
+  const im = new THREE.InstancedMesh(g, m, Math.max(1, list.length)); im.count = list.length; im.frustumCulled = false; im.castShadow = shadow; list.forEach(([x, y, z, k, r = 0, l = 0, t = 1], i) => { dummy.position.set(x, y, z); dummy.rotation.set(l, r, l * 0.6); dummy.scale.set(k, k * t, k); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); F.scene.add(im); return thinLater(F, im);
 }
 // Beside the road, side e, d metres beyond the edge, on the land.
 const beside = (F, s, e, d) => { const o = F.K.P[clamp(Math.floor(s / RACE.step), 0, F.K.P.length - 1)], x = o.p.x + o.r.x * e * (o.w + d), z = o.p.z + o.r.z * e * (o.w + d); return [x, landUp(F, x, z), z]; };
