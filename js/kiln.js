@@ -192,7 +192,7 @@ function leapFilm(n, done) {
       if (t > 0.985) coal.visible = false; coal.position.y -= 0; sparks(coal.position.x * PX, coal.position.z * PX, '#ffa04a', 1, Math.max(0.1, coal.position.y), 0, 0, 0.3);
     }, end: () => { },
     at: (t, pos, look) => { // from beside the ledge, a little over the abyss, so that both of you are in the picture
-      const k = easeIO(t), s = big ? 1.25 : 1; pos.set(x0 - 5.6 * s - k * 0.6, y0 + 1.5 + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (DG.y > 0 ? DG.y : DG.y * 0.7); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.75), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.75), f)); } }],
+      const k = easeIO(t), s = big ? 0.94 : 1; pos.set(x0 - 5.5 * s + k * 0.5, y0 + (big ? 2.3 : 1.5) + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (DG.y > 0 ? DG.y : DG.y * 0.7); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.75), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.75), f)); } }],
   () => { R.scene.remove(coal); DG.film = false; DG.x = x0 + (big ? 3.1 : 1.6); DG.z = z0 + (big ? 1.4 : 0.6); DG.y = 0; DG.pitch = DG.roll = 0; DG.k = big ? KILN_SCALE[2] : small; DG.look = undefined; p.angle = Math.atan2(dz, dx); R.cam.ready = false; if (!big) kilnChew(); done(); }, { rare: true });
 }
 
@@ -225,8 +225,9 @@ function stepKiln(dt) { // before the friends move
   if (KN.world !== R.world) { KN.world = R.world; KN.say.length = 0; KN.carry = null; KN.zapT = 0; KN.told = 0; KN.match = false; }
   DG.lure = null; stepRemarks(); if (G.planet.id !== 'pyra' || G.cine || G.dialogue || !kilnChapter()) return;
   // The way down to the camp: his small cousins lower their heads, and then one who does not.
-  const h = G.prog.kiln || (G.prog.kiln = {}); if (h.bow && h.brute) return; const p = G.player;
-  for (const e of G.enemies) { if (e.dead) continue; const d = dist(e.x, e.y, p.x, p.y); if (!h.bow && e.bow > 0.8 && d < 560) { h.bow = 1; remark(['aria', 'They are bowing. Not to you. To him.']); } if (!h.brute && stepIs('p_camp') && e.type.id === 'syndicate_brute' && d < 620) { h.brute = 1; remark(['aria', 'A big one. Keep moving, and let him do the biting.']); } }
+  const h = G.prog.kiln || (G.prog.kiln = {}); if (h.bow && h.brute && !stepIs('p_camp')) return; const p = G.player;
+  for (const e of G.enemies) { if (e.dead) continue; const d = dist(e.x, e.y, p.x, p.y); if (e.type.id === 'syndicate_brute' && stepIs('p_camp')) e.tough = 0.4; // the first real fight without a weapon should be one
+    if (!h.bow && e.bow > 0.8 && d < 560) { h.bow = 1; remark(['aria', 'They are bowing. Not to you. To him.']); } if (!h.brute && stepIs('p_camp') && e.type.id === 'syndicate_brute' && d < 620) { h.brute = 1; remark(['aria', 'A big one. Keep moving, and let him do the biting.']); } }
 }
 function viewKiln(dt) {
   viewCoals(dt); viewWreck(dt); if (KN.ledge && KN.ledgeWorld === R.world && !stepIs('p_leap')) KN.ledge.visible = false;

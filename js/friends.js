@@ -46,13 +46,13 @@ function friendFoe(who) {
 function friendHit(e, who, share, o = {}) {
   if (!e || e.dead || e.spawnT > 0 || e.invuln || G.cine && !G.cine.title) return 0;
   const F = FRIEND[who], boss = isBoss(e), c = challenge().friends;
-  let dmg = share * e.maxHp * (boss ? c.boss : c.pack) * rand(0.93, 1.07);
+  let dmg = share * (e.tough || 1) * e.maxHp * (boss ? c.boss : c.pack) * rand(0.93, 1.07);
   if (boss) { if (e.shieldUp && !o.line) dmg *= 0.3; const floor = e.maxHp * HOLD_AT; if (e.hp - dmg <= floor) { dmg = Math.max(0, e.hp - floor); holdDown(e, who); } }
   dmg = Math.min(dmg, e.hp); e.hp -= dmg; FR.by[who] += dmg; e.hurtT = 0.07; e.friendBy = who; e.helpedBy = Object.assign(e.helpedBy || {}, { [who]: 1 }); e.struckAt = G.time;
   if (e.pack && !e.aware) alarm(e, true);
   const l = Math.hypot(o.dx || 0, o.dy || 0) || 1, kb = (o.push || 120) * (boss ? 0.1 : 1) / e.type.mass; e.kbx += (o.dx || 0) / l * kb; e.kby += (o.dy || 0) / l * kb;
   if (o.stun) { if (boss) stopBoss(e, o.stun); else { e.stunT = Math.max(e.stunT || 0, o.stun * (e.type.robot ? 1.6 : 1)); e.windT = 0; e.aimed = false; } }
-  if (o.burn && !boss) { e.burnT = 3; e.dotDps = e.maxHp * o.burn / 3 * c.pack; e.dotColor = '#ff8a2a'; e.dotBy = who; }
+  if (o.burn && !boss) { e.burnT = 3; e.dotDps = e.maxHp * (e.tough || 1) * o.burn / 3 * c.pack; e.dotColor = '#ff8a2a'; e.dotBy = who; }
   if (dmg >= 1) floater(e.x, e.y, `${Math.round(dmg)}`, F.color, 1.9 + (e.type.fly || 0), o.big || o.line ? 'big' : 'hit');
   if (AUDIO.ctx && who === 'kiln') sfx('boom', o.big ? 0.4 : 0.22); sparks(e.x, e.y, F.color, o.big || o.line ? 30 : 14, 1.1, o.dx || 0, o.dy || 0, 1.2);
   if (e.hp <= 0) { floater(e.x, e.y, F.name + '!', F.color, 2.9, 'word'); killEnemy(e, o.dx || 0, o.dy || 0); }

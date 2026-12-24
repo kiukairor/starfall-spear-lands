@@ -528,6 +528,7 @@ function giveReward(r) {
 }
 
 // The place the quest arrow points to, on the current planet.
+const OWN_NAMES = { p_light: 'ARIA', p_feed: 'A coal', p_point: 'An imp', p_leap: 'The Dragon\'s Chair', p_match: 'The Cinders', p_gate: 'The Void Gate', p_ride: 'Dracofour', h_wrench: 'The old pond', h_lumen: 'Tobi' };
 function questTarget() {
   const step = currentStep();
   const s = G.prog.story;
@@ -539,7 +540,7 @@ function questTarget() {
   if (planet && planet !== here) return { x: ship.x, y: ship.y, label: `Fly to ${PLANET_BY_ID[planet].name}` };
   const z = stepZone(step);
   switch (step.type) {
-    case 'own': return ownStep().at ? ownStep().at() : null;
+    case 'own': { const t = ownStep().at ? ownStep().at() : null; return t && Object.assign({ label: OWN_NAMES[step.id] || 'Here' }, t); }
     case 'talk': { const p = npcPos(NPC_BY_ID[step.npc]); return { x: p.x, y: p.y, label: CHARACTERS[step.npc].name }; }
     case 'ship': return { x: ship.x, y: ship.y, label: 'The Lumen' };
     case 'reach': return { x: z.cx + step.dx, y: z.cy + step.dy, label: step.scene ? 'The pedestals' : 'Here' };

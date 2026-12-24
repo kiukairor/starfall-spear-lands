@@ -9,7 +9,7 @@ const kilnAt = step => step < STEP_AT.p_light ? 0 : step <= STEP_AT.p_leap ? 1 :
 const dragonHere = () => !!G.planet && kilnAge() > 0 && (G.planet.id === 'pyra' || kilnAge() === 3) && !G.prologue && !storyFlag('crashAgain');
 const kilnSize = () => { const b = buddyState(), a = kilnAge(); return a === 1 ? KILN_SCALE[1] * (1 + 0.12 * (b.fed || 0)) : a === 2 ? mix(KILN_SCALE[2], 0.74, b.big || 0) : KILN_SCALE[a]; };
 const kilnAge = () => (G.prog && G.prog.buddy && G.prog.buddy.kiln) || 0;
-const KILN_SCALE = [0.075, 0.075, 0.3, 1.0], KILN_WAR = 1.75, KILN_PASS = 2.1; // in the last fight it is as large as it seems: seen from below, over a field without anything to compare it with
+const KILN_SCALE = [0.1, 0.1, 0.3, 1.0], KILN_WAR = 1.75, KILN_PASS = 2.1; // in the last fight it is as large as it seems: seen from below, over a field without anything to compare it with
 
 // Its three fires: the cracks in the scales, the oven door with the throat, and the tail stone.
 const KILN_CURVES = { // [seconds, oven]; 'stone' is the moment the stone catches
@@ -76,11 +76,13 @@ function dragonMouth() { const b = DG.bones.fire; b.getWorldPosition(dgP); dgD.s
 const dragonBreathes = () => DG.clip === 'flyact' || DG.clip === 'act' && DG.clipT > 0.8 && DG.clipT < 1.7;
 
 function viewDragon(dt) {
+  if (G.flight) return; // up there js/ride.js moves it
   const want = dragonHere() || DG.film || G.planet.id === 'pyra' && stepFrom('to_pyra'); if (want && !DG.load) loadDragon();
   const v = DG.view; if (!v) return; if (v.parent !== R.scene) { R.scene.add(v); for (const j of DG.jets) R.scene.add(j); }
   if (DG.warm > 0) { DG.warm--; v.visible = true; v.position.set(R.camera.position.x, -400, R.camera.position.z); DG.high.visible = DG.low.visible = true; return; } // drawn once out of sight, so that its first entrance does not stutter
   const on = want && !!DG.mode && !G.title; v.visible = on; for (const j of DG.jets) j.visible = false; viewFireLine(dt); if (!on) return;
   v.position.set(DG.x, DG.y, DG.z); v.rotation.set(DG.pitch, DG.a, DG.roll); v.scale.setScalar(DG.k);
+  if (!DG.film && !G.cine && DG.y < 3 && Math.hypot(R.camera.position.x - DG.x, R.camera.position.z - DG.z) < 0.5 + 2.7 * DG.k) v.visible = false; // never look at the world from inside a dragon
   const c = R.camera.position, d = Math.hypot(c.x - DG.x, c.z - DG.z, c.y - DG.y - terrainY(DG.x, DG.z)) / Math.max(0.3, DG.k); DG.high.visible = d < 46; DG.low.visible = !DG.high.visible;
   DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt);
   if (dragonBreathes()) {
@@ -162,7 +164,7 @@ function followOnFoot(dt, px, pz, age) {
     return;
   }
   DG.puffing = null; const spark = zapWith() && !stepPast('h_wrench') ? 1 : 0; // for the first day the two friends keep their distance
-  const back = 1.7 + k * 5.4, a = p.angle + (age === 1 ? 0.8 + spark * 0.5 : 1.05 + spark * 0.3 + (stepIs('p_gate') ? 0.9 : 0)), tx = px + Math.cos(a) * back, tz = pz + Math.sin(a) * back, d = Math.hypot(tx - DG.x, tz - DG.z), up = 0.75 + k * 2.4;
+  const back = 1.7 + k * 6.6, a = R.cam.yaw + (age === 1 ? 0.7 + spark * 0.4 : 0.95 - k * 0.3 + spark * 0.2), tx = px + Math.cos(a) * back, tz = pz + Math.sin(a) * back, d = Math.hypot(tx - DG.x, tz - DG.z), up = 0.75 + k * 2.4;
   if (d > 34) { DG.x = tx; DG.z = tz; }
   if (d > (DG.moving ? 0.5 : 2.2 + k)) { DG.moving = true; DG.idleT = 0; if (flies) { dragonClip('fly'); DG.pace = 1.6 - k * 0.7; flyTowards(tx, tz, up + Math.sin(G.time * 5) * 0.08, 9.5, dt, 6); } else { dragonClip('idle'); DG.pace = 2; hopTowards(tx, tz, 8.6, dt); } return; }
   DG.moving = false; DG.idleT = (DG.idleT || 0) + dt; if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.roll *= Math.pow(0.02, dt); DG.pitch *= Math.pow(0.02, dt); DG.pace = 1;

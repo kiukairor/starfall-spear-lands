@@ -242,7 +242,7 @@ const THEMES = {
   hollow: { ground: '#3a3444', ground2: '#2e2a38', fog: '#3a3058', decor: { deadtree: 6, void_spire: 2, rock: 2, mushroom_small: 3, crystal: 2 }, weather: 'void' },
   citadel: { ground: '#4a4a52', ground2: '#3e3e46', fog: '#3a3a5a', decor: { tower: 2, banner: 3, pillar: 3, void_spire: 2, rock: 2 }, weather: 'void' },
   volcano: { ground: '#201d20', ground2: '#2b2628', fog: '#4a2018', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
-  dragon: { ground: '#2a2527', ground2: '#1f1c1f', fog: '#4c2219', decor: { lava: 3, rock: 4, skull: 3, crystal: 1, pillar: 1 }, weather: 'embers' },
+  dragon: { ground: '#2a2527', ground2: '#1f1c1f', fog: '#4c2219', decor: { lava: 4, rock: 5, skull: 0.5, pillar: 1 }, weather: 'embers' },
   voidgate: { ground: '#1d1a22', ground2: '#26212c', fog: '#36204a', decor: { void_spire: 5, pillar: 3, lava: 2, rune_stone: 2 }, weather: 'ash' },
 };
 

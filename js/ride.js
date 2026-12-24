@@ -75,9 +75,9 @@ function rimAttack() { // three walkers from the Gate; he has already decided ab
 
 function rideHome() {
   if (G.cine || G.flight || G.warping || G.dialogue) return;
-  const land = PLANET_BY_ID.haven; G.warping = true; input.keys.clear(); Voice.stop();
-  if (!DG.view) { nightfall(1, 0.6); setTimeout(() => { rideLanded(); nightfall(0, 1.2); }, 700); return; } // no model, no ride: you are simply home
-  rideTakeOff(() => startFlight(land, rideLanded));
+  const land = PLANET_BY_ID.haven; input.keys.clear(); Voice.stop();
+  if (!DG.view) { G.warping = true; nightfall(1, 0.6); setTimeout(() => { rideLanded(); nightfall(0, 1.2); }, 700); return; } // no model, no ride: you are simply home
+  rideTakeOff(() => { G.warping = true; startFlight(land, rideLanded); });
 }
 function ashClouds(path, n) { // towers of ash around the way up: [x, y, z] points
   const g = new THREE.Group(), rnd = seededRandom(11), list = [];

@@ -51,12 +51,12 @@ const LOOKS = {
   },
   // Black rock and fire. The sky is ash with one dull red band low down; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    day: { top: '#060507', horizon: '#4a1a12', sun: '#c9b6ff', power: 1.35, fill: 0.72 },
-    night: { top: '#060507', horizon: '#4a1a12', sun: '#c9b6ff', power: 1.35, fill: 0.72 },
+    day: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.7, fill: 1.9 },
+    night: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.7, fill: 1.9 }, skySun: '#1c0a07', ambient: '#8d8794',
     dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0105, 0.12], fogSun: 0.5, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1,
-    grade: { lift: [0.007, 0.002, 0.006], gain: [1.05, 0.98, 0.98], sat: 1.02, con: 1.1 }, landmark: 'volcano', shade: [0.2, 0],
+    grade: { lift: [0.010, 0.007, 0.008], gain: [1.05, 0.99, 0.97], sat: 1.0, con: 1.05 }, landmark: 'volcano', shade: [0.2, 0],
   },
 };
 const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
@@ -343,13 +343,13 @@ function updateLook(dt, px, pz, theme) {
   const u = R.skyUniforms;
   u.top.value.copy(R.skyTop); u.horizon.value.copy(R.skyColor); u.night.value = L.moonlit ? 0 : night; u.time.value = GFX.clock;
   lookB.set(L.day.sun).lerp(lookC.set(L.dusk), dusk * 0.7);
-  u.sunColor.value.copy(lookB);
+  u.sunColor.value.copy(lookB); if (L.skySun) u.sunColor.value.set(L.skySun);
   // The sun sinks at dusk; at night the light comes from the big moon side instead.
   tmpV.set(L.sunDir[0], L.sunDir[1] * (1 - 0.72 * dusk) - (night > 0.5 && !L.moonlit ? 0.25 : 0) * night, L.sunDir[2]).normalize();
   u.sunDir.value.copy(tmpV);
   FOGU.sunDir.set([tmpV.x, tmpV.y, tmpV.z]);
   const fs = L.fogSun * (1 - night * 0.75);
-  FOGU.sunCol.set([lookB.r * 0.55, lookB.g * 0.55, lookB.b * 0.55]);
+  { const c = L.skySun ? u.sunColor.value : lookB; FOGU.sunCol.set([c.r * 0.55, c.g * 0.55, c.b * 0.55]); }
   // Clear air around the hero, and much clearer while something big and important is trying to kill you.
   R.clearAir = (R.clearAir || 0) + ((G.enemies.some(e => e.storyBoss && !e.dead) ? 1 : 0) - (R.clearAir || 0)) * Math.min(1, (dt || 0.016) * 0.8);
   FOGU.a[0] = L.fog[0] * (1 + 0.25 * night) * (1 - 0.6 * R.clearAir); FOGU.a[2] = fs * (1 - 0.4 * R.clearAir);
@@ -377,7 +377,7 @@ function updateLook(dt, px, pz, theme) {
   LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar(0.34 * P);
   LEAF.uLeafDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]);
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
-  { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, 0.38).lerp(lookC.set('#ffffff'), 0.35); }
+  { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, 0.38).lerp(lookC.set('#ffffff'), 0.35); if (L.ambient) R.hemi.color.set(L.ambient); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(1.5); // light thrown back by the ground: no black undersides
   if (R.rim) {
     const y = R.cam.yaw;
