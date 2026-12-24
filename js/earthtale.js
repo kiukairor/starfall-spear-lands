@@ -86,7 +86,7 @@ function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d 
 const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up', E007: 'listen', E009: 'ticket', E081: 'write', E082: 'write', E084: 'ticket', E204: 'ticket', E151: 'talk', E152: 'call', E154: 'call', E157: 'hark', E164: 'hark', E201: 'look_up', E102: 'watch', E108: 'watch', E146: 'watch', E120: 'give', E145: 'look_up', E089: 'halt', E099: 'look_up', E112: 'signal', E113: 'signal', E126: 'peer', E132: 'peer', E148: 'look_up', E133: 'point', E144: 'sign', E225: 'look_up', E224: 'look_up' };
 // Whoever speaks with you must be seen: as long as the words are open a soft warm light lies on that one face, from the side on which the nearest lamp burns. It comes and goes within half a second,
 // it falls on nobody else, and it has no source one could look at. On the lightest level it has no direction and only makes the face a little brighter.
-const TALKLIGHT = { on: true, k: 0.62 };
+const TALKLIGHT = { on: true, k: 0.9 };
 function talkLit(p) {
   const u = p.key = { nfKey: { value: 0 }, nfKeyDir: { value: new THREE.Vector3(0, 0.4, 1).normalize() }, nfKeyFlat: { value: 0 } }, seen = new Set(); p.keyW = new THREE.Vector3(0, 0.4, 1);
   p.root.traverse(o => { const m = o.isSkinnedMesh && o.material; if (!m || seen.has(m)) return; seen.add(m); const f = m.onBeforeCompile, c = m.customProgramCacheKey; m.onBeforeCompile = (s, R) => { f.call(m, s, R); Object.assign(s.uniforms, u);
@@ -104,6 +104,8 @@ function talkLight(p, m, on, dt) {
 function namedAsk(id) { const q = NAMED[id] || (NAMED[id] = {}), key = 'named_' + id; if (q.p || q.ask || q.bad) return q; if (!window.SF_ASSETS || !SF_ASSETS[key] || !window.EarthFolk) { q.bad = true; return q; } q.ask = true; parseGlb(key).then(g => { q.p = new EarthFolk(g, id); SF_ASSETS[key] = null; Object.assign(q.p.root.userData, { kind: 'human', scale: 1, named: id }); talkLit(q.p); const b = q.p.bones.head, h = new THREE.Object3D(); q.p.root.updateMatrixWorld(true); b.add(h); h.position.copy(b.worldToLocal(b.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.085, 0.02)))); q.p.root.userData.head = h; /* the middle of the face, for the talking camera */ }).catch(e => { q.bad = true; console.warn('somebody with a name', id, e); }); return q; }
 const SAID = { who: null, till: 0 }; { const o = oddSay; oddSay = function (who, text) { SAID.who = who; SAID.till = G.time + 0.6 * Voice.slow(text); SAID.text = text; return o(who, text); }; } // who is speaking in passing
 { const V = CHARACTERS.voss, far = V.title; Object.defineProperty(V, 'title', { get: () => (G.planet && G.planet.id === 'earth' && R.npcViews.some(v => v.npc.id === 'voss' && Math.hypot(v.model.position.x - G.player.x / PX, v.model.position.z - G.player.y / PX) < 9) ? '' : far), enumerable: true, configurable: true }); } // on the bench he is no voice on the radio and leads nothing any more
+// While somebody speaks with you the rules of the game stand still, but nobody else does: mouths and hands move, the rain falls, the street goes on behind them. (Only at the end of the night does the rain hang in the air.)
+const liveDt = dt => (dt || !G.dialogue || G.paused || G.cine || G.warping ? dt : Math.min(R.realDt || 0, 0.05));
 function namedPose(m, dt) {
   const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
   if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
@@ -119,7 +121,7 @@ function namedLent(F, id, old) {
   const p = namedAsk(id).p; if (!p || !old || old === p.root) return null; const V = R.npcViews, i = V.findIndex(v => v.npc.id === id); if (i >= 0) V.splice(i, 1);
   const r = p.root; r.position.copy(old.position); r.rotation.copy(old.rotation); old.parent.add(r); old.removeFromParent(); r.visible = true; r.userData.who = id; p.low(false); p.isFar = false; p.words = null; p.look = null; p.talk = 0; p.prop = false; p.play('idle'); (F.lent = F.lent || []).push(p); return p;
 }
-for (const id in EARTH_FOLK) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : EARTH_FOLK[id].sits ? sitPose(m, dt, id === 'leonie' ? 60 : 8) : false);
+for (const id in EARTH_FOLK) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, liveDt(dt)) : EARTH_FOLK[id].sits ? sitPose(m, liveDt(dt), id === 'leonie' ? 60 : 8) : false);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
   if (RIDE.v && !(earthJob === 'e_bus' && jobVehicle('e_bus'))) busRideEnd();
@@ -273,7 +275,7 @@ function lastThing() { const g = G.prog; if (!storyOver() || !chapterNext('earth
 
 // ---------- Pictures ----------
 
-function viewEarthTale(dt) { viewEarthJobs(dt); viewCrowd(dt); viewFolk(); viewDawn(dt); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
+function viewEarthTale(dt) { viewEarthJobs(dt); const l = liveDt(dt); if (l !== dt) stepCrowd(l); viewCrowd(l); viewFolk(); viewDawn(l); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
 // The morning: she tears up what she wrote, one after the other, and on the bench by the river lies an apple core, set down neatly.
 const TEAR = { w: null, k: 0, n: 0, bits: [] };
 function viewDawn(dt) {
@@ -281,7 +283,7 @@ function viewDawn(dt) {
     TEAR.m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.036), new THREE.MeshStandardMaterial({ color: '#efe8d6', roughness: 0.9, side: THREE.DoubleSide }), 70); TEAR.m.frustumCulled = false; TEAR.m.count = 0; R.world.add(TEAR.m); TEAR.pack = mesh(box(0.11, 0.16, 0.012), mat('#efe8d6', { rough: 0.9 }), 0, 0, 0, R.world); TEAR.pack.visible = false; }
   const L = TEAR.bits; if (!L.length && !TEAR.m.count) return; L.forEach(b => { if (b.y > 0.02) { b.t += dt; b.y -= dt * (0.55 + 0.25 * Math.sin(b.t * 5 + b.s)); b.x += dt * 0.35 * Math.sin(b.t * 3.1 + b.s); b.z += dt * 0.35 * Math.cos(b.t * 2.6 + b.s); } else { b.y = 0.02; b.flat = 1; } }); L.forEach((b, i) => { cvQ.setFromEuler(cvE.set(b.flat ? -Math.PI / 2 : b.t * 4 + b.s, b.s * 3, b.flat ? 0 : b.t * 3)); TEAR.m.setMatrixAt(i, cvM.compose(cvP.set(b.x, b.y, b.z), cvQ, cvS.setScalar(1))); }); TEAR.m.count = L.length; TEAR.m.instanceMatrix.needsUpdate = true;
 }
-EARTH_FOLK.colette.npc.pose = (m, dt) => { // while she speaks of them, her hands do it
+EARTH_FOLK.colette.npc.pose = (m, dt) => { dt = liveDt(dt); // while she speaks of them, her hands do it
   if (m.userData.named) { // her pad: one after the other torn off, and let go
     namedPose(m, dt); const p = NAMED.colette.p, l = G.dialogue && G.dialogue.lines && G.dialogue.lines[G.dialogue.i]; if (TEAR.pack) TEAR.pack.visible = false; if (dawnK() < 0.5 || !l || l[1] !== EW.E204[1] || TEAR.w !== R.world) return true;
     const was = TEAR.k; TEAR.k += dt; if (was < 1.7 && TEAR.k >= 1.7) { p.root.updateMatrixWorld(true); p.bones.hand_r.getWorldPosition(cvT); for (let i = 0; i < 5; i++) { if (TEAR.bits.length >= 70) TEAR.bits.shift(); TEAR.bits.push({ x: cvT.x + (Math.random() - 0.5) * 0.12, y: cvT.y, z: cvT.z + (Math.random() - 0.5) * 0.12, t: 0, s: Math.random() * 6 }); } if (AUDIO.ctx) hiss(0.22, 0.16, 'highpass', 2600, 4200, 0, 0, 1); } if (TEAR.k > 2.3) { TEAR.k = 0; p.now = ''; p.play('ticket', 0.3); } return true;
