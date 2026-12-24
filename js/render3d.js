@@ -236,7 +236,10 @@ function puff(x, y, color, h = 0.3) {
 }
 
 // kind: 'hit', 'big' and 'crit' are damage numbers that pop and arc; 'word' is a large call-out.
+// Off unless the player asks for them (pause menu): hits are felt by weight, sound and light. Without them only what the hero gets or loses is said, small and calm.
+const NUMBERS_KEY = 'starfall_numbers', NUMBERS = { on: localStorage.getItem(NUMBERS_KEY) === '1' };
 function floater(x, y, text, color, h = 2.2, kind = '') {
+  if (!NUMBERS.on && (kind || text[0] === '-' || !/^[+]/.test(text) && text !== 'Too strong!')) return;
   const drift = kind && kind !== 'word' ? rand(-1.1, 1.1) : 0;
   R.floaters.push({ x: x / PX, y: h, z: y / PX, vx: drift, text, color, kind, life: 0.9, age: 0 });
 }

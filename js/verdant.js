@@ -55,7 +55,7 @@ function greenPos(n) {
 // ---------- Everybody comes to life when the world is loaded ----------
 
 function greenBuild() {
-  GREEN.naluQ = null; loadMoss(); loadCub();
+  GREEN.naluQ = null; loadMoss(); loadCub(); GREEN.rich = chapterHas('v_queen') ? 1 : 0; stormBuild();
   gfClear(); GREEN.world = R.world; GREEN.t = 0; for (const k in GREEN_SPOT) delete GREEN_SPOT[k]; Object.assign(GREEN, { C: null, L: null, H: null, M: null, P: null, Q: null, hold: null, props: [], walls: [], hat: null }); G.holdHero = null; drumStop(true);
   LINE.world = R.world; LINE.list.length = 0; LINE.posts = LINE.bank = null; LINE.trail = []; LINE.gap = 0; LINE.event = greenTogether; const p = G.player, v = chapterHas, h = greenHero(), near = i => ({ x: h.x - 2 - i * 1.3, z: h.z + 1.5 + (i % 2) }), over = v('v_queen');
   { const q = greenSpot('cub'); GREEN.cub = gfAdd('cub', q.x, q.z, { hx: q.x, hz: q.z, a: 2.4 }); }
@@ -236,12 +236,12 @@ function greenTogether(kind) {
 
 function stepVerdant(dt) {
   if (GREEN.world !== R.world) greenBuild(); GREEN.t += dt; if (G.flight) return;
-  stepCub(dt); stepLizards(dt); stepHive(dt); stepSpores(dt); stepMoss(dt); stepGreenEnd(dt); stepFlower(dt); stepGreenMore(dt); drumStep(dt);
+  stepStorm(dt); stepCub(dt); stepLizards(dt); stepHive(dt); stepSpores(dt); stepMoss(dt); stepGreenEnd(dt); stepFlower(dt); stepGreenMore(dt); drumStep(dt);
   if (LINE.gap && LINE.heroV > 1 && (GREEN.gapT = (GREEN.gapT || 0) + dt) > 2.5 && !remarksBusy()) greenSay('V45');
   const h = greenHero(), t = homeOf('verdant').t; if (LINE.list.length >= 3 && Math.hypot(h.x - t[0], h.z - t[1]) < 11 && !greenPos({ id: 'nalu' })) greenSay('V30');
 }
 function viewVerdant(dt) {
-  lookFx.paper = 1; lookFx.pool = 1; GREEN.rich = damp(GREEN.rich || 0, chapterHas('v_queen') || GREEN.Q && GREEN.Q.painted > 2 ? 1 : 0, 0.5, dt); lookFx.rich = GREEN.rich; if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t;
+  lookFx.paper = 1; lookFx.pool = 1; GREEN.rich = damp(GREEN.rich || 0, chapterHas('v_queen') || GREEN.Q && GREEN.Q.painted > 2 ? 1 : 0, 0.5, dt); lookFx.rich = lookFx.day = GREEN.rich; viewStorm(dt); if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t;
   if (P.flames) { P.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 9 + i * 2) * 0.18 - i * 0.18, 0.8 + Math.sin(t * 11 + i * 3) * 0.25 + (i === 1 ? 0.25 : 0), 1 + Math.cos(t * 8 + i) * 0.18 - i * 0.18); m.rotation.y = t * 2 + i; }); P.fire.material.opacity = 0.5 + Math.sin(t * 13) * 0.08; }
   for (const d of GREEN.drums) { const s = d.userData.skin, k = s.userData.lit = Math.max(0, (s.userData.lit || 0) - dt * 3.4); s.material.emissive.set('#ffb040').multiplyScalar(k * 1.6); s.position.y = s.userData.y0 ?? (s.userData.y0 = s.position.y); s.position.y -= k * 0.02; }
   if (GREEN.hiveMat) { const k = GREEN.hiveK, g = mix(0.42, 1, k); GREEN.hiveMat.color.setRGB(mix(0.5, 1, k), mix(0.66, 1, k), mix(1.5, 1, k)); GREEN.hiveGlow.material.opacity = 0.3 * k; GREEN.honey.forEach((m, i) => { m.visible = k > 0.5; m.scale.y = 1 + Math.sin(t * 0.9 + i) * 0.25; }); }
