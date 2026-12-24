@@ -67,7 +67,16 @@ function meltToy(g) {
     }
     for (const q of gone) { let p = q.parent; p.remove(q); while (p && p !== n && !own.has(p) && !p.children.length) { const u = p.parent; u.remove(p); p = u; } }
   }
-  return g;
+  return fuseToy(g);
+}
+// And then all of it in one: every corner remembers which moving part it belongs to and follows that part, the way skin follows a bone.
+// Wheels, key, head and arms still turn by themselves, but the graphics card is asked once per toy instead of fifteen times.
+const fuseMat = () => MELT.one || (MELT.one = (() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0.1 }); m.onBeforeCompile = s => { s.vertexShader = 'attribute vec4 fuse; varying vec4 vFuse;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFuse = fuse;'); s.fragmentShader = 'varying vec4 vFuse;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(l), diffuseColor.rgb, 1.22)) * 0.9; }').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFuse.w;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor * 0.06 + vFuse.rgb;'); }; m.customProgramCacheKey = () => 'fuse'; return m; })());
+function fuseToy(g) {
+  g.updateMatrixWorld(true); const melted = new Set([MELT[0.38], MELT[0.5], MELT[0.86]]), parts = []; g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material)) return; const m = o.material, lamp = m.isMeshBasicMaterial && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.vertexColors; if (melted.has(m) || lamp) parts.push([o, lamp]); }); if (parts.length < 3) return g;
+  const bones = [], G = parts.map(([o, lamp]) => { const n = o.parent; let b = bones.indexOf(n); if (b < 0) b = bones.push(n) - 1; const e = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld), c = e.attributes.position.count, m = o.material, f = m.color, col = new Float32Array(c * 3), fu = new Float32Array(c * 4), si = new Uint16Array(c * 4), sw = new Float32Array(c * 4); for (let i = 0; i < c; i++) { si[i * 4] = b; sw[i * 4] = 1; if (lamp) { fu[i * 4] = f.r; fu[i * 4 + 1] = f.g; fu[i * 4 + 2] = f.b; } fu[i * 4 + 3] = lamp ? 1 : m.roughness; }
+    if (!lamp) col.set(e.attributes.color.array); for (const k of Object.keys(e.attributes)) if (!['position', 'normal'].includes(k)) e.deleteAttribute(k); e.setAttribute('color', new THREE.BufferAttribute(col, 3)); e.setAttribute('fuse', new THREE.BufferAttribute(fu, 4)); e.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); e.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); e.userData = {}; e.clearGroups(); return e; });
+  const one = THREE.BufferGeometryUtils.mergeBufferGeometries(G); if (!one) return g; one.computeBoundingSphere(); one.boundingSphere.radius *= 1.2; const o = new THREE.SkinnedMesh(one, fuseMat()); o.castShadow = o.receiveShadow = true; g.add(o); const sk = new THREE.Skeleton(bones), end = sk.dispose; sk.dispose = function () { end.call(this); one.dispose(); }; o.bind(sk); for (const [q] of parts) q.removeFromParent(); return g;
 }
 // A butterfly key, as every toy has one in its back. Turns about z; from behind it is the largest thing on a kart.
 function toyKey(size = 1, color = '#d8b048') {
