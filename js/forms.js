@@ -140,7 +140,7 @@ function hallBuild(F) {
   F.P.x = CUSTOMS.gate[0]; F.P.z = CUSTOMS.gate[1]; F.P.a = F.yaw = 0;
 }
 const hallDef = {
-  far: 60, fog: '#040507', near: 6, end: 34, amb: 0.1, up: '#6a80a8', down: '#141210', hero: 0.4, lamp: 0.8, lampFar: 5.5, lampColor: '#a8d4f0', speed: 1.75, camFar: 2.3, build: hallBuild,
+  far: 60, fog: '#040507', near: 6, end: 34, amb: 0.1, up: '#6a80a8', down: '#141210', hero: 0.4, back: 0.3, lamp: 1.7, lampFar: 6.5, lampColor: '#a8d4f0', speed: 1.75, camFar: 2.3, build: hallBuild,
   floor(x, z) { return customsFree(x, z) ? 0 : null; },
   step(F, dt) {
     const H = F.H, P = F.P, near = H.near(P), e = held('e') && !F.eWas; F.eWas = held('e'); if (F.out) return;
