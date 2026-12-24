@@ -1,0 +1,36 @@
+// EARTH, the small things of the street (an artist's models, 'earth_things' in assets/earthforms.js): fountain, poster columns, benches, café tables under the rain, crates of plates, bicycles, awnings.
+// A list made once from the walls of the houses, the same every time; what lies within a few metres of you is put together into ONE mesh and made again as you walk. Those that stand free are solid (EARTH_SOLIDS).
+const ETG = { list: null, T: {}, at: [-999, -999], mesh: null };
+const EARTH_SMALL = ['bench', 'cafe_table', 'cafe_chair', 'chairs_stacked', 'bin', 'bollard', 'letter_box', 'drain', 'crate', 'plates', 'bicycle', 'awning', 'poster_column', 'fountain'];
+// Terraces before a shop: [x, z, how many tables, 1 = still open]. The nearest wall counts.
+const EARTH_CAFES = [[505, 384, 3, 1], [424, 455, 3, 0], [560, 548, 2, 0], [394, 818, 3, 1], [628, 212, 2, 0], [300, 470, 2, 0]];
+function earthThing(name, x, y, z, a, sx = 1) { return { name, x, y, z, a, sx }; }
+// The foot of the nearest wall: walk down the field of open ground until `off` metres are left; the angle looks away from the wall.
+function earthFoot(x, z, off) {
+  for (let i = 0; i < 60; i++) { const d = landD(x, z), e = 0.6, gx = landD(x + e, z) - landD(x - e, z), gz = landD(x, z + e) - landD(x, z - e), l = Math.hypot(gx, gz); if (l < 0.05 || d > 0) return null; if (Math.abs(d + off) < 0.06) return [x, z, Math.atan2(-gx, -gz)]; const s = clamp(-d - off, -1, 1.5) * 0.8; x += gx / l * s; z += gz / l * s; } return null;
+}
+function earthThingList() {
+  if (ETG.list) return ETG.list; const L = ETG.list = [], rnd = seededRandom(77), P = earthPlan(), free = [], busy = (x, z, r) => free.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r), put = (n, x, z, a, r = 0.5, dy = 0, sx = 1) => { L.push(earthThing(n, x, earthY(x, z) + dy, z, a, sx)); free.push([x, z, r]); };
+  const pl = earthPlaces(); for (const id of ['bench', 'leonie', 'busstop', 'stationdoor', 'sidedoor', 'cagestairs', 'root', 'landing', 'cabin']) free.push([pl[id].x, pl[id].z, 3.2]);
+  for (const [id, x, z, , , t] of EARTH_SOLIDS) if (id === 'fountain') put('fountain', x, z, t, 2.5); else if (id.startsWith('column')) put('poster_column', x, z, t, 1.6);
+  for (const s of EARTH_SQUARES) if (s[0] === 3 && s[3] > 10) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4, x = s[1] + Math.cos(a) * s[3] * 0.62, z = s[2] + Math.sin(a) * s[4] * 0.62; if (landD(x, z) < -2 && !busy(x, z, 1.2)) put('bench', x, z, Math.atan2(s[1] - x, s[2] - z), 1.2); }
+  for (const [x, z, n, open] of EARTH_CAFES) { const f = earthFoot(x, z, 1.7); if (!f) continue; const dx = Math.cos(f[2]), dz = -Math.sin(f[2]); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 2.3, X = f[0] + dx * u, Z = f[1] + dz * u; if (landD(X, Z) > -1 || busy(X, Z, 0.8)) continue; put('cafe_table', X, Z, rnd() * 6, 1.1); if (open) for (const s of [-1, 1]) put('cafe_chair', X + dx * 0.72 * s, Z + dz * 0.72 * s, f[2] - s * Math.PI / 2 + (rnd() - 0.5) * 0.7, 0.3); else put('chairs_stacked', X + dx * 0.95, Z + dz * 0.95, f[2] + rnd(), 0.4); } }
+  // along the fronts of the houses
+  for (const h of EC.houses) { const V = h.V, S = h.S, bays = Math.max(1, Math.round(h.w / S.bay)), per = h.w / bays, street = h.front !== 'back', open = h.shop && earthRnd(h.x, h.z) < 0.55; let s = 0;
+    for (let i = 0; i + 1 < V.length; i++) { const a = V[i], b = V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.05) continue; const dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, o = a.nx * -dz + a.nz * dx > 0 ? -1 : 1, nx = -dz * o, nz = dx * o, turn = Math.atan2(nx, nz);
+      for (let c = Math.ceil(s / per - 0.5); (c + 0.5) * per < s + l; c++) { const t = (c + 0.5) * per - s; if (t < 0) continue; const x = a.x + dx * t, z = a.z + dz * t, q = earthRnd(x * 3.1, z * 1.7); if (!street || landD(x + nx * 1.6, z + nz * 1.6) > -1.2) continue;
+        if (open && P.over[Math.round(z) * P.N + Math.round(x)] > 0.5) L.push(earthThing('awning', x + nx * 0.06, h.y0 + h.g0 * 0.90, z + nz * 0.06, turn, per / 3 * 0.96));
+        const e = t + per * 0.5; if (q > 0.24 || e > l - 0.4) continue; const X = a.x + dx * e, Z = a.z + dz * e, w = (n, off, r, tw = 0) => { const px = X + nx * off, pz = Z + nz * off; if (!busy(px, pz, r) && landD(px, pz) < -0.15) put(n, px, pz, turn + tw, r); }, k = q / 0.24, j = (earthRnd(x, z) - 0.5);
+        if (k < 0.24) w('bin', 0.42, 0.5, j); else if (k < 0.40) w('bicycle', 0.34, 1.2, Math.PI / 2 + j * 0.06); else if (k < 0.50) w('letter_box', 0.34, 0.6); else if (h.shop && k < 0.66) { w('chairs_stacked', 0.5, 0.6, j); } else if (k < 0.82) { w('crate', 0.5, 0.8, j * 0.5); if (j > 0) L.push(earthThing('plates', X + nx * 0.5, earthY(X, Z) + 0.52, Z + nz * 0.5, turn + j)); } else if (k < 0.92) w('plates', 0.5, 0.7, j); else w('bench', 0.45, 1.3); } s += l; } }
+  return L;
+}
+function earthThingBuild(M, q) {
+  const l = EARTH_SMALL.indexOf(q.name), T = ETG.T[l] || (ETG.T[l] = (() => { const g = earthForm('earth_things', l, EARTH_FK, null, (m, x, y, z, up, C) => { const a = (C[0] + C[1] + C[2]) / 3, s = m === 'plaster' ? 0.55 : 0.8, k = m === 'plaster' ? 0.62 : 0.85; return [[0, 1, 2].map(d => (a + (C[d] - a) * s) * k), m === 'plaster' ? [9, 0, 0, 0] : null]; }); // cloth and paper: smooth, faded by weather
+     if (!g) return null; R.disposables.pop(); const N = g.attributes.normal.array; return { p: g.attributes.position.array, n: N, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count }; })()); if (!T) return;
+  const c = Math.cos(q.a), s = Math.sin(q.a), v0 = M.v; for (let i = 0; i < T.v; i++) { const x = T.p[i * 3] * q.sx, z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2]; M.p.push(q.x + c * x + s * z, q.y + T.p[i * 3 + 1], q.z - s * x + c * z); M.n.push(c * nx + s * nz, T.n[i * 3 + 1], c * nz - s * nx); M.u.push(0, 0); for (let d = 0; d < 4; d++) { M.c.push(T.c[i * 4 + d]); M.k.push(T.k[i * 4 + d]); } } for (const e of T.i) M.i.push(e + v0); M.v += T.v;
+}
+function earthThingStep(root) {
+  const c = R.camera.position, lite = earthLite(), far = lite ? 24 : 58; if (Math.hypot(c.x - ETG.at[0], c.z - ETG.at[1]) < (lite ? 6 : 9)) return; ETG.at = [c.x, c.z];
+  if (ETG.mesh) { root.remove(ETG.mesh); ETG.mesh.geometry.dispose(); ETG.mesh = null; } const M = earthPen(); for (const q of earthThingList()) { const d = Math.max(Math.abs(q.x - c.x), Math.abs(q.z - c.z)); if (d < (q.name === 'fountain' || q.name === 'poster_column' ? far * 1.8 : far)) earthThingBuild(M, q); }
+  if (!M.v) return; const g = earthGeo(M); R.disposables.pop(); ETG.mesh = new THREE.Mesh(g, earthWallMat()); root.add(ETG.mesh);
+}

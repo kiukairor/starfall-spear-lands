@@ -50,4 +50,4 @@ function earthFall(root) {
       void main() { float v = sqrt(vU.y), a = n(vec2(vU.x * 9.0, v * 26.0 - uT * 5.2)) * 0.6 + n(vec2(vU.x * 23.0, v * 60.0 - uT * 9.0)) * 0.4; float e = smoothstep(0.0, 0.3, vU.x) * smoothstep(1.0, 0.7, vU.x); gl_FragColor = vec4(uFog * 3.0 + vec3(0.10, 0.11, 0.13), e * smoothstep(0.30, 0.78, a) * mix(0.75, 0.26, vU.y) * smoothstep(260.0, 60.0, vD)); }` });
   const o = new THREE.Mesh(g, m); o.renderOrder = 5; ES.fall = o; o.visible = dawnK() < 0.5; root.add(o);
 }
-function earthStreetBuild(root) { ES.near = ES.fence = null; ES.at = [-999, -999]; earthWires(root); earthSigns(root); earthFences(root); earthFall(root); }
+function earthStreetBuild(root) { ES.near = ES.fence = null; ES.at = [-999, -999]; ETG.mesh = null; ETG.at = [-999, -999]; earthWires(root); earthSigns(root); earthFences(root); earthFall(root); }

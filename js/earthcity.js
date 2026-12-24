@@ -211,7 +211,7 @@ function earthGable(M, x, z, dx, dz, hw, hd, y0, y1, y2, wall, tile, k, over = 0
 }
 // Simple bodies of the great buildings, until their own models stand (js/earthmarks.js).
 function earthSolids(root) {
-  const H = { station: 9, tower: 66, tower2: 66, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9 }, M = earthPen(), N = EARTH.S + 1;
+  const H = { station: 9, tower: 66, tower2: 66, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9, fountain: 1, column_a: 3.5, column_b: 3.5, column_c: 3.5 }, M = earthPen(), N = EARTH.S + 1;
   earthHall(M); earthRoofHouses(M); earthMarks(M);
   for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'pagoda' || id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
   const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.frustumCulled = false; o.userData.town = 1; root.add(o); earthQuarterBuild(root); EFM.list = []; earthModel(root, 'earth_cathedral', 612, earthY(612, 574) - 1, 574, 170); // js/earthquarter.js: it moves; js/earthform.js
