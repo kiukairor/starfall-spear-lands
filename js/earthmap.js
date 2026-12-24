@@ -26,7 +26,9 @@ function earthPlate() { // painted once, about 1.5 points for a metre
   g.putImageData(im, 0, 0); return c;
 }
 function earthMapGold(m, X, Y, sc) { // what is mended
-  const E = earthProg(), all = dawnK() > 0.5; m.lineCap = m.lineJoin = 'round'; for (const id in EARTH_MENDS) if (all || E.seams && E.seams[id]) for (const [i, a, b] of EARTH_MENDS[id]) { const s = EARTH_SEAMS[i]; for (const [w, col] of [[s[0] * 2 + 3, '#6d4a12'], [s[0] * 2 + 0.5, '#e9b44c']]) { m.strokeStyle = col; m.lineWidth = Math.max(col === '#e9b44c' ? 1.6 : 2.6, w * sc); m.beginPath(); for (let n = a; n <= b; n++) m[n === a ? 'moveTo' : 'lineTo'](X(s[1 + n * 2]), Y(s[2 + n * 2])); m.stroke(); } }
+  const E = earthProg(), all = dawnK() > 0.5; m.save(); m.beginPath(); m.arc(X(480), Y(480), 446 * sc, 0, TAU); m.clip(); m.lineCap = m.lineJoin = 'round';
+  if (all) { const [x, z, w, d, r] = EARTH_HOLE, a = X(x - w), b = Y(z - d), W = w * 2 * sc, D = d * 2 * sc, q = r * sc; m.beginPath(); m.moveTo(a + q, b); m.arcTo(a + W, b, a + W, b + D, q); m.arcTo(a + W, b + D, a, b + D, q); m.arcTo(a, b + D, a, b, q); m.arcTo(a, b, a + W, b, q); m.closePath(); m.fillStyle = '#8c9dbd'; m.fill(); m.strokeStyle = '#e9b44c'; m.lineWidth = Math.max(1.6, 4 * sc); m.stroke(); m.strokeStyle = '#e2dccb'; m.lineWidth = Math.max(1.4, 6 * sc); m.beginPath(); m.moveTo(X(x - w), Y(z)); m.lineTo(X(x + w), Y(z - 6)); m.moveTo(X(x), Y(z - d)); m.lineTo(X(x + 8), Y(z + d)); m.stroke(); } // the quarter that came home
+  for (const id in EARTH_MENDS) if (all || E.seams && E.seams[id]) for (const [i, a, b] of EARTH_MENDS[id]) { const s = EARTH_SEAMS[i]; for (const [w, col] of [[s[0] * 2 + 3, '#6d4a12'], [s[0] * 2 + 0.5, '#e9b44c']]) { m.strokeStyle = col; m.lineWidth = Math.max(col === '#e9b44c' ? 1.6 : 2.6, w * sc); m.beginPath(); for (let n = a; n <= b; n++) m[n === a ? 'moveTo' : 'lineTo'](X(s[1 + n * 2]), Y(s[2 + n * 2])); m.stroke(); } }  m.restore();
 }
 const earthMapLamps = () => { const P = earthPlaces(), L = []; for (const id of JOB_IDS) if (jobOpen(id)) L.push(P[EARTH_JOBS[id].place]); return L; };
 function earthMap() {

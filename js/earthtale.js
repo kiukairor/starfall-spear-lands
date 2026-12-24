@@ -237,10 +237,11 @@ function vossOnBench() {
   const E = earthProg(), s = earthStep(); if (s !== 'e_413') { playDialogue(earthL(earthSaid('E177') ? 'E177' : 'E178')); return true; } if (E.fin) { remark(EW.E188); return true; }
   playDialogue(earthL('E179', 'E180', 'E181', 'E182', 'E183', 'E184', 'E185', 'E186', 'E187', 'E188'), () => { E.fin = 1; saveGame(); }); return true;
 }
+// A game saved in the middle of the drive: laying the traffic of a new world ends the old drive (lastOff), so it begins only after that, and again if it was ended.
 // fin: 1 the street is leaving (the drive), 2 the climb, 3 the room, 4 the hand of the clock, 5 morning. Taken up again from a save where it stood.
 function stepFinale() {
   if (typeof EJ !== 'undefined' && (EJ.bell || EJ.cage || EJ.herd)) GUIDE.idle = 0; // whoever listens for a bell is not reminded of a goal
-  const E = earthProg(); if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
+  const E = earthProg(); if (E.fin === 1 && typeof LD !== 'undefined') { if (WHEELS.world !== R.world) return; if (TALE.running && !LD.on) TALE.running = false; } if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
   if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) startClimb(next(3)); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) E.trueFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } remark(EW.E200); next(4)(); }, old); }
   else if (E.fin === 4 && remarksBusy() && (TALE.hush = (TALE.hush || 0) + 1) < 600) TALE.running = false; // "Listen." is heard to its end before the hand moves
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
