@@ -117,7 +117,7 @@ const darkSound = () => { if (bkSnd()) { voice('sine', 122, 38, 0.8, 0.2, 0, 0, 
 // ---------- Seen ----------
 
 function bkSeen(L) {
-  if (BK.guest || BK.cut || BK.step !== 'g_night') return; BK.why = G.time - (BK.ran ?? -99) < 7 ? 'ran' : 'lit'; // what R says next time LW.guest = { L }; BK.guest = { L, t: 0, there: 0 }; G.holdHero = bkHold; toggleSneak(false); L.white = 1; L.hear = null; KN.say.length = 0; ntell('G39');
+  if (BK.guest || BK.cut || BK.step !== 'g_night') return; BK.why = G.time - (BK.ran ?? -99) < 7 ? 'ran' : 'lit'; /* what R says next time */ LW.guest = { L }; BK.guest = { L, t: 0, there: 0 }; G.holdHero = bkHold; toggleSneak(false); L.white = 1; L.hear = null; KN.say.length = 0; ntell('G39');
   if (bkSnd()) { voice('triangle', 392, 392, 1.4, 0.14, 0, 0, 0.01); voice('triangle', 294, 294, 1.8, 0.14, 0.32, 0, 0.01); }
 }
 function stepGuest(dt) { // it walks up, bows, and offers its arm
