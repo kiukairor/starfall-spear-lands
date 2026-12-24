@@ -62,6 +62,7 @@ function timeCard(draw) {
 
 function watchSpeed(now) {
   const S = SPEED, gap = now - (S.last || now); S.last = now;
+  if (SPT.on) { S.t = S.n = 0; S.rest = 2; return; } // js/speedtest.js counts by itself, on one level
   const playing = G.running && !G.paused && !G.dialogue && !document.hidden && !G.warping;
   if (!playing || gap > 1000) { S.t = S.n = 0; S.rest = Math.max(S.rest, 0.4); return; }
   if (S.world !== R.world) { S.world = R.world; S.rest = 2.5; } // the first seconds on a world are uneven

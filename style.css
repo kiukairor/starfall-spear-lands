@@ -583,6 +583,12 @@ body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #pause-now { padding: 4px 0 2px; } #pause-now b { display: block; font-size: 30px; line-height: 1.1; } #pause-now span { font-size: 19px; } #pause-now p { margin: 8px 0 0; font-size: 18px; color: var(--muted); }
 #hud-journal { color: rgba(255, 255, 255, 0.8); }
 
+/* ---------- The speed test (js/speedtest.js) ---------- */
+#speed-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; pointer-events: none; white-space: pre; font-size: 19px; font-weight: 600; color: #ffe2a6; background: rgba(20, 12, 2, 0.86); padding: 8px 20px; border-radius: 4px; }
+#speed-bar.hidden { display: none; }
+#speed-page { z-index: 41; } #speed-page.hidden { display: none; } #speed-page .panel { max-width: 96vw; }
+#speed-text { text-align: left; font: 17px/1.55 ui-monospace, Menlo, Consolas, monospace; color: #fff; margin: 0; white-space: pre; overflow-x: auto; }
+
 /* ---------- Captain's mode (js/captain.js) ---------- */
 #captain-screen { z-index: 36; }
 #captain-screen .panel { width: 860px; }
