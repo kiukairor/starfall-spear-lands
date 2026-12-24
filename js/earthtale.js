@@ -193,6 +193,13 @@ Object.assign(jobs.e_search, { begin() { startUnder(() => { if (earthJob === 'e_
 function lastThing() { const g = G.prog; if (!storyOver() || !chapterNext('earth') || g.earth && g.earth.said && g.earth.said.E208) return false; if (!g.unlocked.includes('earth')) g.unlocked.push('earth'); earthSaid('E208'); saveGame(); return true; }
 { const m = mapStops, p = stopPos; mapStops = () => { const L = m(); return G.prog && G.prog.unlocked.includes('earth') ? [...L, PLANET_BY_ID.earth] : L; }; stopPos = pl => (pl.id === 'earth' ? { x: 836, y: 108 } : p(pl)); } // outside the circle
 
+// ---------- The Captain's list ----------
+{ const go = (step, set, film) => captainGo({ step: STEP_AT[step], planet: 'earth', set, film }), E = (tab, name, f) => R10_EXTRAS.push({ tab, name, go: f }), at = id => () => { const q = earthPlaces()[EARTH_JOBS[id].place]; captainAt(q.x, q.z, 4); }, five = g => { g.earth = g.earth || {}; g.earth.done = Object.assign(g.earth.done || {}, { e_plates: 1, e_bus: 1, e_match: 1, e_cattle: 1, e_bell: 1 }); };
+  for (const [id, name] of [['e_plates', 'forty-one plates'], ['e_bus', 'the last bus'], ['e_lines', 'the race of the luggage'], ['e_match', 'one minute left to play'], ['e_jump', 'over the crack'], ['e_forms', 'form 4-12'], ['e_cattle', 'the cattle go home'], ['e_bell', 'the hundred and eighth stroke']]) E('extras', 'Earth: ' + name, () => go('e_lamps', null, at(id)));
+  E('extras', 'Earth: under the street', () => go('e_under', five, at('e_search'))); E('extras', 'Earth: in the Customs House, by night', () => go('e_lamps', g => { g.earth = g.earth || {}; g.earth.rowed = 1; }, () => { at('e_forms')(); jobStart('e_forms'); }));
+  E('films', 'Earth: the quarter goes up another hand', () => go('e_lamps', null, () => { const q = earthPlaces().market; captainAt(q.x, q.z, 4); TALE.tremT = 4; }));
+  E('films', 'Earth: the last climb', () => go('e_413', g => { five(g); g.earth.fin = 2; })); E('films', 'Earth: the room', () => go('e_413', g => { five(g); g.earth.fin = 3; })); E('films', 'Earth: thirteen minutes past four', () => go('e_413', g => { five(g); g.earth.fin = 4; })); E('extras', 'Earth: the morning after', () => go('e_dawn')); }
+
 // ---------- Pictures ----------
 
 function viewEarthTale(dt) { viewEarthJobs(dt); viewCrowd(dt); viewFolk(); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
