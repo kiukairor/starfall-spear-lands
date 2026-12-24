@@ -964,7 +964,7 @@ function syncOutposts() {
   }
   R.garageKart.visible = !(G.kart && G.kart.garage);
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
-  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
+  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && !LAND.layout.city && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
   const repaired = storyFlag('ship');
   const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
