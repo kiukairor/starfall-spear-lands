@@ -12,8 +12,18 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 // After the hills come two decks that things can stand on (the convoy of Kesh and Old Smoke, js/convoy.js): [height, height 2, slope 2, 0],
 // then the rectangle of each, [x0, z0, x1, z1] in metres. A whole object is lifted, by where its origin stands, so nothing is
 // ever stretched over the edge. What is built in world coordinates (its origin at 0, 0) is lifted point by point.
+// On Nocturne the fourth number of the first row is 1, and the decks are the Citadel instead: a rock with a floor on it, and a tower with a stair wound round it (CITADEL in js/layouts.js).
 const DECK = HILL_N * 4;
+function citadelDeck(x, z) {
+  const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r1 = C.ramp, b = C.bridge;
+  if ((x - ax) * (x - ax) + (z - az) * (z - az) < (ar + 0.6) * (ar + 0.6)) return ah;
+  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1);
+  if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return ah;
+  const r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.3) return 0; if (r < C.top) return ah + H;
+  const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * clamp(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f, 0, 3) / 3;
+}
 function deckAt(x, z) {
+  if (HILL[DECK + 3]) return citadelDeck(x, z);
   if (HILL[DECK + 1] && x > HILL[DECK + 8] && z > HILL[DECK + 9] && x < HILL[DECK + 10] && z < HILL[DECK + 11]) return HILL[DECK + 1] + HILL[DECK + 2] * (z - (HILL[DECK + 9] + HILL[DECK + 11]) / 2);
   return HILL[DECK] && x > HILL[DECK + 4] && z > HILL[DECK + 5] && x < HILL[DECK + 6] && z < HILL[DECK + 7] ? HILL[DECK] : 0;
 }
@@ -28,7 +38,15 @@ function hillBase(x, z) {
   return y;
 }
 const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
+  float citadelDeck(vec2 p) {
+    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
+    if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    if (p.x > ${f(b[0])} && p.x < ${f(b[2])} && p.y > ${f(b[1])} && p.y < ${f(b[3])}) return ${f(ah)};
+    vec2 t = p - vec2(${f(tx)}, ${f(tz)}); float r = length(t); if (r > ${f(R0 + 0.3)}) return 0.0; if (r < ${f(C.top)}) return ${f(ah + H)};
+    float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
+  }
   float deckY(vec2 p) {
+    if (uHill[${HILL_N}].w > 0.5) return citadelDeck(p);
     vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
     if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
     return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
@@ -84,7 +102,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     if (!g.boundingSphere) g.computeBoundingSphere();
     ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     if (HILL[3]) { ball.center.y += hillBase(ball.center.x, ball.center.z); ball.radius += 0.8; }
-    if (HILL[DECK] || HILL[DECK + 1]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
+    if (HILL[DECK] || HILL[DECK + 1] || HILL[DECK + 3]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
     return this.intersectsSphere(ball);
   };
   const lift = new THREE.Vector3();
@@ -122,6 +140,7 @@ function landField(id) {
     for (const s of segs) { if (Math.abs(x - (s[0] + s[2]) / 2) + Math.abs(z - (s[1] + s[3]) / 2) > 60) continue; const q = segDist(x, z, s[0], s[1], s[2], s[3]); v = smin(v, q - s[4], 2.5); tr = Math.min(tr, q); }
     for (const r of L.rooms) v = smin(v, Math.hypot(x - r[0], z - r[1]) - r[2], 3);
     v += landNoise(x, z) * 0.75;
+    if (L.land) v = L.land(x, z, v); // straight walls: the Citadel of Nocturne
     for (const r of L.rocks || []) v = Math.max(v, r[2] - Math.hypot(x - r[0], z - r[1]) + landNoise(x * 1.7, z * 1.7) * 0.4);
     d[j * n + i] = v; trail[j * n + i] = tr;
   }
@@ -198,6 +217,7 @@ function wallAt(x, z) {
     const q = Math.hypot(x - r[0], z - r[1]);
     if (q < r[2] + 1.6) return Math.min(0.5, r[2] * 0.2) * sstep(r[2] + 0.6, r[2] * 0.3, q);
   }
+  if (LAND.layout.wall) y = LAND.layout.wall(x, z, y);
   const out = Math.max(0, -x, x - W, -z, z - W);
   if (LAND.layout === LAYOUTS.pyra && z < 9) y = mix(y, -17 + 5 * n, sstep(27, 31, x) * sstep(70, 52, x) * sstep(8.4, 3.2, z)); // under the Dragon's Chair the rock falls away
   if (LAND.layout === LAYOUTS.pyra && z < 4) y = mix(y, Math.min(y, -5), sstep(46, 30, Math.abs(x - GATE.x)) * sstep(4, -4, z)); // the drop in front of the Gate
@@ -240,6 +260,7 @@ function useLand(id) {
   LAND.drop = LAND.styles.some(s => s.h < 0);
   LAND.safe = { x: L.home.t[0] * PX, y: (L.home.t[1] + 3) * PX };
   HILL.fill(0);
+  if (L.deck) HILL[DECK + 3] = 1;
   L.rooms.filter(r => r[3]).slice(0, HILL_N).forEach((r, i) => HILL.set([r[0], r[1], Math.max(r[2] * 2.2, r[3] * 5.2), r[3]], i * 4));
 }
 
@@ -292,6 +313,7 @@ function fillZone(z, rnd) {
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
   keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
+  for (const c of L.clear || []) keep.push([c[0] * M, c[1] * M, c[2] * M]);
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
   const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
   const crowded = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);

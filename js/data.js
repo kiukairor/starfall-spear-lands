@@ -309,14 +309,14 @@ const ZONES = [
     shop: { name: 'The Offering Table', weapons: ['solar_lance'] } },
   { id: 'syndicate_den', planet: 'kesh', name: 'The Long Road', col: 1, row: 0, tier: 4, theme: 'desert', enemies: ['sand_raider'], night: ['sand_raider'],
     shop: { name: 'Black Market', weapons: ['inferno_shotgun', 'rail_gun'], purse: true } },
-  // Nocturne (always night: only the night lists are used)
+  // Nocturne: nobody lies in wait here since R11, somebody has stolen the moon (js/case.js)
   { id: 'nocturne_refuge', planet: 'nocturne', name: 'Lantern Refuge', col: 1, row: 1, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
     shop: { name: 'The Lamplighter\'s Cupboard', weapons: ['plasma_launcher', 'rail_gun'], upgrades: true } },
-  { id: 'grave_fields', planet: 'nocturne', name: 'Grave Fields', col: 0, row: 1, tier: 5, theme: 'graveyard', enemies: [], night: ['skeleton_archer', 'bone_sentinel', 'husk', 'wraith'],
+  { id: 'grave_fields', planet: 'nocturne', name: 'Grave Fields', col: 0, row: 1, tier: 5, theme: 'graveyard', enemies: [], night: [],
     shop: { name: 'Gravekeeper', weapons: ['shadow_edge'] } },
-  { id: 'hollow_woods', planet: 'nocturne', name: 'Hollow Woods', col: 1, row: 0, tier: 5, theme: 'hollow', enemies: [], night: ['werewolf', 'night_bat', 'void_cultist', 'shadow'],
+  { id: 'hollow_woods', planet: 'nocturne', name: 'Hollow Woods', col: 1, row: 0, tier: 5, theme: 'hollow', enemies: [], night: [],
     shop: { name: 'Hollow Shrine', weapons: ['titan_maul'] } },
-  { id: 'black_citadel', planet: 'nocturne', name: 'Black Citadel', col: 0, row: 0, tier: 5, theme: 'citadel', enemies: [], night: ['vampire', 'bone_sentinel', 'void_cultist'],
+  { id: 'black_citadel', planet: 'nocturne', name: 'Black Citadel', col: 0, row: 0, tier: 5, theme: 'citadel', enemies: [], night: [],
     shop: { name: 'Citadel Vault', weapons: ['shadow_edge', 'titan_maul'] } },
   // Pyra
   { id: 'pyra_base', planet: 'pyra', name: 'Forward Base', col: 0, row: 1, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
