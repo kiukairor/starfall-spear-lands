@@ -85,6 +85,22 @@ function propsFar() {
   const c = R.camera.position; for (const g of GREEN.props) { const w = g.userData.far; if (!w || !w.parent) continue; let q = w.userData.cull; if (!q || q.n !== g.children.length) { g.updateMatrixWorld(true); const b = PROP_BOX.setFromObject(g); q = w.userData.cull = { n: g.children.length, r: b.isEmpty() ? 1 : b.getSize(PROP_V).length() / 2, near: null, cast: [] }; g.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); }
     const d = Math.hypot(c.x - g.position.x, c.z - g.position.z) - q.r, near = d < (q.near ? 27 : 24); w.visible = d < 34 + q.r * 5; if (near !== q.near) { q.near = near; for (const o of q.cast) o.castShadow = near; } }
 }
+// A hut of fifty thousand triangles needs only two thousand to throw its shadow: a rough copy of it (corners gathered in a grid) does that, all huts in one.
+const SHADE_IN = { world: null, t: 0, seen: null, mat: null };
+function roughCopy(geo, cells = 30) {
+  if (!geo.boundingSphere) geo.computeBoundingSphere(); const p = geo.attributes.position, ix = geo.index, k = cells / (2 * geo.boundingSphere.radius), n = ix ? ix.count : p.count, at = new Map(), of = new Int32Array(p.count), sum = [], idx = [], had = new Set();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), key = (Math.round(x * k) + 512) * 1048576 + (Math.round(y * k) + 512) * 1024 + Math.round(z * k) + 512; let c = at.get(key); if (c === undefined) { at.set(key, c = at.size); sum.push(0, 0, 0, 0); } of[i] = c; sum[c * 4] += x; sum[c * 4 + 1] += y; sum[c * 4 + 2] += z; sum[c * 4 + 3]++; }
+  for (let i = 0; i < n; i += 3) { const a = of[ix ? ix.getX(i) : i], b = of[ix ? ix.getX(i + 1) : i + 1], c = of[ix ? ix.getX(i + 2) : i + 2]; if (a === b || b === c || a === c) continue; const s = Math.min(a, b, c), l = Math.max(a, b, c), key = (s * 32768 + (a + b + c - s - l)) * 32768 + l; if (!had.has(key)) { had.add(key); idx.push(a, b, c); } }
+  const pos = new Float32Array(at.size * 3); for (let c = 0; c < at.size; c++) for (let j = 0; j < 3; j++) pos[c * 3 + j] = sum[c * 4 + j] / sum[c * 4 + 3];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); return track(g);
+}
+function shadeStandIns(dt) { // one kind of thing every second and a half, so that nothing stutters
+  const S = SHADE_IN; if (S.world !== R.world) { S.world = R.world; S.t = 1; } if ((S.t -= dt) > 0 || G.cine) return; S.t = 1.5; const by = new Map(), see = (o, top) => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material)) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (n < 30000) return; const L = by.get(g) || []; L.push([o, top]); by.set(g, L); };
+  for (const o of R.world.children) { if (!o.visible) continue; see(o, o); for (const q of o.children) see(q, o); }
+  for (const [g, L] of by) { const still = L.filter(([, top]) => !top.userData.wheels), geo = roughCopy(g), m = S.mat || (S.mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); R.world.updateMatrixWorld(true);
+    if (still.length) { const q = new THREE.InstancedMesh(geo, m, still.length); still.forEach(([o], i) => q.setMatrixAt(i, o.matrixWorld)); q.frustumCulled = false; q.castShadow = true; R.world.add(q); }
+    for (const [o, top] of L) { o.castShadow = false; if (top.userData.wheels) { const q = new THREE.Mesh(geo, m); q.castShadow = true; o.add(q); } } break; }
+}
 // What never moves against its neighbours becomes one thing: plain pieces share a mesh with their colours on the corners, the others one mesh for each material.
 const STILL_MAT = {}, stillMat = r => STILL_MAT[r] || (STILL_MAT[r] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r }));
 function meltStill(g, own = []) {
@@ -272,7 +288,7 @@ function viewAuras() {
   const c = R.camera.position, day = GREEN.rich || 0; for (const q of [GREEN.cub, GREEN.lizards[0], GREEN.drones[0], GREEN.spores[0], GREEN.moss]) { const b = q && q.body; if (!b) continue; if (!b.aura || b.aura.parent !== b.g) { const [s, y] = AURA[q.kind]; b.aura = glow(GUARD[q.kind], s, 0, y, 0, b.g, 0); b.aura.material = b.aura.material.clone(); } const on = lineHas(q) || q.busy || linePostOf(q) ? 1 : 0, d = Math.hypot(q.x - c.x, q.z - c.z); q.auraK = damp(q.auraK || 0, on, 1.4, R.dt || 0.016); b.aura.material.opacity = q.auraK * (1 - 0.8 * day) * (0.10 + 0.55 * clamp((d - 6) / 30, 0, 1)); b.aura.visible = b.aura.material.opacity > 0.01; }
 }
 function viewVerdant(dt) {
-  propsFar();
+  propsFar(); shadeStandIns(dt);
   const day = GREEN.rich || 0, film = !!G.cine; GREEN.sheet = damp(GREEN.sheet || 0, film ? 1 : 0, 3, dt); lookFx.paper = 0.5; lookFx.flat = 0.12 + 0.4 * day; lookFx.sheet = GREEN.sheet; lookFx.damp = 1 - 0.85 * day; lookFx.pool = 1; lookFx.rich = lookFx.day = day; viewStorm(dt); if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t, h = greenHero();
   if (P.flames) { P.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 9 + i * 2) * 0.18 - i * 0.18, 0.8 + Math.sin(t * 11 + i * 3) * 0.25 + (i === 1 ? 0.25 : 0), 1 + Math.cos(t * 8 + i) * 0.18 - i * 0.18); m.rotation.y = t * 2 + i; }); P.fire.material.opacity = 0.42 + Math.sin(t * 13) * 0.06; }
   for (const d of GREEN.drums) { const s = d.userData.skin, k = s.userData.lit = Math.max(0, (s.userData.lit || 0) - dt * 3.4); s.material.emissive.set('#ff9030').multiplyScalar(k * 1.8); s.position.y = s.userData.y0 ?? (s.userData.y0 = s.position.y); s.position.y -= k * 0.02; }
