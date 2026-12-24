@@ -6,8 +6,8 @@
 // Changing level never needs new shader programs, so it does not make the game stop.
 const GFX_LEVELS = {
   high: { name: 'Beautiful', px: 2.5e6, most: 2, samples: 4, shadow: 2048, every: 2, grass: 1, far: 1, near: 1, ao: 1, post: 1, sharp: 1 },
-  mid: { name: 'Balanced', px: 1.5e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.6, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
-  low: { name: 'Fast', px: 0.95e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
+  mid: { name: 'Balanced', px: 1.42e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.53, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
+  low: { name: 'Fast', px: 0.89e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
   // LIGHT (js/light.js): for a small old laptop; also cheaper materials, a painted sky, half-size pictures and an even 30 pictures a second.
   light: { name: 'Light', px: 0.52e6, most: 1, samples: 0, shadow: 1024, every: 2, grass: 0.36, far: 0.58, near: 0.45, ao: 0, post: 0, sharp: 0, mist: 1, rain: 0.33, pano: 2048 },
 };
