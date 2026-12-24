@@ -7,28 +7,28 @@
 // All of it lives in the save (chapterOf('verdant')): any order works, and a game that is long past this world still gets everything.
 
 const GREEN_SAYS = {
-  V10: ['aria', 'Eyes, in the ferns. Get down and keep still. It is deciding.'],
-  V11: ['aria', 'Too fast. It was closer than you think. Wait.'],
-  V12: ['aria', 'Do not move. I am not even breathing, and I do not breathe.'],
+  V10: ['aria', 'Eyes, in the ferns. Get down and keep still. It is deciding.', () => !chapterHas('v_cub')],
+  V11: ['aria', 'Too fast. It was closer than you think. Wait.', () => !chapterHas('v_cub')],
+  V12: ['aria', 'Do not move. I am not even breathing, and I do not breathe.', () => !chapterHas('v_cub')],
   V13: ['aria', 'It walked past you and did not strike. That is a yes.'],
-  V15: ['kiri', 'They do not talk to people who cannot keep time. Listen first. Then answer.'],
-  V16: ['kiri', 'Slower. Watch their heads. The head goes down on the low drum.'],
+  V15: ['kiri', 'They do not talk to people who cannot keep time. Listen first. Then answer.', () => !chapterHas('v_drum')],
+  V16: ['kiri', 'Slower. Watch their heads. The head goes down on the low drum.', () => DRUM.on],
   V17: ['kiri', 'Huh. They never let me have a drum.'],
-  V19: ['aria', 'It is showing you where the food is. It has been showing somebody for days.'],
-  V20: ['aria', 'There. The blue one. Flowers that grow at the bottom of lakes. This world.'],
+  V19: ['aria', 'It is showing you where the food is. It has been showing somebody for days.', () => !chapterHas('v_lily')],
+  V20: ['aria', 'There. The blue one. Flowers that grow at the bottom of lakes. This world.', () => !greenChapter().lily],
   V21: ['aria', 'Gold, all of them. That hum is the nicest thing I have heard in any age.'],
-  V22: ['aria', 'The Quiet Ring. Three of the Silent Ones still live. Find the ones that breathe.'],
-  V23: ['aria', 'Zapachou has stopped. He will not go nearer. That one.'],
+  V22: ['aria', 'The Quiet Ring. Three of the Silent Ones still live. Find the ones that breathe.', () => !chapterHas('v_hide')],
+  V23: ['aria', 'Zapachou has stopped. He will not go nearer. That one.', () => !!BD.lead && BD.lead.z === 'green'],
   V24: ['aria', 'It has lifted its hood. Red. I would kneel.'],
   V25: ['aria', 'All three. Nobody has been shown that light in my lifetime.'],
-  V26: ['aria', 'That is not a hill. And something is in its back that should not be.'],
-  V27: ['aria', 'Its ear is turning. There. A thorn of ink, as long as you are.'],
+  V26: ['aria', 'That is not a hill. And something is in its back that should not be.', () => !chapterHas('v_itch') && nearGreen('moss', 40)],
+  V27: ['aria', 'Its ear is turning. There. A thorn of ink, as long as you are.', () => !chapterHas('v_itch')],
   V29: ['aria', 'It is kneeling. Hold on to something.'],
   V30: ['nalu', 'You went out alone. You have come back with the forest behind you.'],
   V31: ['aria', 'They have lowered their heads. Not to me.'],
   V32: ['aria', 'They are waiting on the bank. None of them will drink that water.'],
   V45: ['aria', 'They have left its place free. I am not going to say anything about that.'],
-  pumps: ['aria', 'Pumps. In an age without machines. Voss was here before us. He was trying to get under her.'],
+  pumps: ['aria', 'Pumps. In an age without machines. Voss was here before us. He was trying to get under her.', () => !chapterHas('v_lily')],
 };
 const GREEN = { world: null, t: 0, cub: null, lizards: [], drones: [], spores: [], moss: null, queen: null, props: [], walls: [] };
 const greenChapter = () => chapterOf('verdant');
@@ -43,6 +43,7 @@ const greenCount = () => greenPals.filter(chapterHas).length;
 const GREEN_AT = { cub: [73.4, 23.2], fire: [113, 16.4], hive: [120.6, 37.6], ring: [124, 86], moss: [104, 113.4], pot: [90.4, 101.6], queen: [129, 130.2], heart: [115.5, 116] };
 const GREEN_SPOT = {};
 function greenSpot(key) { return GREEN_SPOT[key] || (GREEN_SPOT[key] = greenClear(...GREEN_AT[key], key === 'moss' || key === 'fire' ? 0.4 : 0.7)); }
+const nearGreen = (key, d) => { const h = greenHero(), q = greenSpot(key); return Math.hypot(h.x - q.x, h.z - q.z) < d; };
 function greenClear(x, z, r = 0.5) { for (let i = 0; i < 60; i++) { const a = i * 2.4, d = 0.16 * Math.sqrt(i) * (i ? 1.6 : 0), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!blockedAt(X * PX, Z * PX, r * PX) && waterDepthAt(X * PX, Z * PX) < 0.05) return { x: X, z: Z }; } return { x, z }; }
 // Ferns where the cub hides, put there with the rest of the scenery (js/world.js, prepareZones).
 // Great ferns stand where the way crosses the black for two, three and four guardians: half of each is still alive.
@@ -109,8 +110,8 @@ function meltStill(g, own = []) {
   return g;
 }
 function greenProps() {
-  const f = greenSpot('fire'), P = GREEN.P = {}; { const g = new THREE.Group(), stone = mat('#8a8578', { rough: 0.95 }), log = mat('#4a2f1c', { rough: 1 }); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, s = mesh(geo('gf-stone', () => lumpy(0.16, 0.18, 5, 1)), stone, Math.cos(a) * 0.62, 0.05, Math.sin(a) * 0.62, g); s.rotation.y = a * 3; } for (let i = 0; i < 4; i++) { const l = mesh(geo('gf-log', () => new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7)), log, 0, 0.14, 0, g); l.rotation.set(1.35, i * 0.8, 0, 'YXZ'); }
-    P.flames = [0, 1, 2].map(i => { const m = mesh(geo('gf-flame', () => { const q = new THREE.ConeGeometry(0.16, 0.7, 7, 3, true); q.translate(0, 0.35, 0); return q; }), mat(['#ffb040', '#ff7a2a', '#ffe08a'][i], { basic: true }), 0, 0.1, 0, g); m.userData.bare = 1; return m; }); P.fire = glow('#ff8a30', 5.5, 0, 0.8, 0, g, 0.5); greenProp(meltStill(g, [P.fire, ...P.flames]), f.x, f.z); g.scale.setScalar(1.35); }
+  const f = greenSpot('fire'), P = GREEN.P = {}; { const g = new THREE.Group(), stone = mat('#4a473f', { tex: 'stone', rough: 0.95 }), log = mat('#2a1c12', { tex: 'bark', rough: 1 }); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, s = mesh(geo('gf-stone', () => lumpy(0.16, 0.18, 5, 1)), stone, Math.cos(a) * 0.62, 0.05, Math.sin(a) * 0.62, g); s.rotation.y = a * 3; } for (let i = 0; i < 4; i++) { const l = mesh(geo('gf-log', () => new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7)), log, 0, 0.14, 0, g); l.rotation.set(1.35, i * 0.8, 0, 'YXZ'); }
+    { const m = blFlames(5, true), M = new THREE.Matrix4(), y = hillAt(f.x, f.z) + 0.16; [[0, 0, 0.95, 1.5], [0.2, 0.1, 0.62, 0.95], [-0.2, 0.06, 0.66, 1.05], [0.04, -0.2, 0.7, 0.85], [-0.03, 0.22, 0.55, 0.7]].forEach(([x, z, w, h], i) => m.setMatrixAt(i, M.makeScale(w, h, 1 + i * 1.7).setPosition(f.x + x, y, f.z + z))); P.flames = m; g.add(m); } P.fire = glow('#ff8a30', 5.5, 0, 0.8, 0, g, 0.5); greenProp(meltStill(g, [P.fire, P.flames]), f.x, f.z); g.scale.setScalar(1.35); }
   GREEN.drums = [0, 1, 2].map(i => { const a = [Math.PI * 0.72, Math.PI * 1.02, Math.PI * 0.86][i], r = 1.55, d = gfDrumShape(i === 2 ? 0.34 : 0.3, i === 2 ? 0.42 : 0.5 - i * 0.12, ['#4a3524', '#5a3a22', '#38281c'][i]); return greenProp(d, f.x + Math.cos(a) * r, f.z + Math.sin(a) * r); }); GREEN.lizards.forEach((q, i) => { if (i < 3) return; });
   greenHiveBuild();
   { const m = greenSpot('moss'), at = mossWorld({ x: m.x, z: m.z, a: 0.72 }, 1.95, 0), g = new THREE.Group(), bark = mat('#6a5138', { rough: 1 }), t = mesh(geo('gf-rubbed', () => new THREE.CylinderGeometry(0.2, 0.34, 5.6, 10, 4)), bark, 0, 2.2, 0, g); t.position.set(0, 0, 0); t.geometry.boundingBox || t.geometry.computeBoundingBox(); const piv = pivot(0, 0, 0, g); g.remove(t); t.position.y = 2.5; piv.add(t); for (let i = 0; i < 7; i++) { const l = mesh(geo('gf-leafy', () => lumpy(0.7, 0.2, 9, 2)), mat('#5f8a3a', { rough: 1 }), Math.cos(i * 2.4) * 0.7, 5 + (i % 3) * 0.35, Math.sin(i * 2.4) * 0.7, piv); l.scale.y = 0.55; } P.rubbed = piv; piv.rotation.order = 'YXZ'; piv.rotation.y = Math.PI / 2 - 0.72; greenProp(g, at.x, at.z); g.visible = false; }
@@ -203,7 +204,7 @@ function stepHive(dt) {
 // Three have a slow red light under the hood, and a heart that can be heard from near.
 
 function greenRingBuild() {
-  const g = greenSpot('ring'), rnd = seededRandom(41), n = [6, 9, 12][greenLevel()], S = GREEN.S = { slots: [], t: 0, beat: 0 }, done = chapterHas('v_hide'), L = silentShapes(), M = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, color: '#8f9296' }));
+  const g = greenSpot('ring'), rnd = seededRandom(41), n = [6, 9, 12][greenLevel()], S = GREEN.S = { slots: [], t: 0, beat: 0 }, done = chapterHas('v_hide'), L = silentShapes(), M = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, color: '#8f9296' })); patchOccluder(M); // a stone figure right before the lens may not hide the hero
   for (let i = 0; S.slots.length < n && i < 400; i++) { const a = rnd() * TAU, r = 2.6 + rnd() * 5.2, x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r; if (blockedAt(x * PX, z * PX, 18) || S.slots.some(s => Math.hypot(s.x - x, s.z - z) < 1.75)) continue; S.slots.push({ x, z, a: a + Math.PI + (rnd() - 0.5) * 0.9, size: 0.9 + rnd() * 0.32 }); }
   const N = S.slots.length, live = [...new Set([Math.floor(N * 0.12), Math.floor(N * 0.48), Math.floor(N * 0.83)])]; S.slots.forEach((s, i) => { s.who = live.indexOf(i); if (s.who >= 0) { GREEN.spores[s.who] = gfAdd('spore', s.x, s.z, { a: s.a, size: s.size, home: s, glow: done ? 0.6 : 0.4, shown: done ? 1 : 0, found: done }); return; }
     const w = s.m = new THREE.Group(), robe = new THREE.Mesh(L.robe, M), hood = new THREE.Mesh(L.hood, M); hood.position.y = 1.72; hood.rotation.x = 0.16; w.add(robe, hood); w.rotation.set(0, Math.PI / 2 - s.a, 0); w.scale.setScalar(s.size); s.hood = hood; greenProp(w, s.x, s.z); w.position.y = 0; addCollider(s.c = { x: s.x * PX, y: s.z * PX, r: 0.34 * PX }); });
@@ -289,8 +290,8 @@ function viewAuras() {
 }
 function viewVerdant(dt) {
   propsFar();
-  const day = GREEN.rich || 0, film = !!G.cine; GREEN.sheet = damp(GREEN.sheet || 0, film ? 1 : 0, 3, dt); lookFx.paper = 0.5; lookFx.flat = 0.12 + 0.4 * day; lookFx.sheet = GREEN.sheet; lookFx.damp = 1 - 0.85 * day; lookFx.pool = 1; lookFx.rich = lookFx.day = day; viewStorm(dt); if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t, h = greenHero();
-  if (P.flames) { P.flames.forEach((m, i) => { m.scale.set(1 + Math.sin(t * 9 + i * 2) * 0.18 - i * 0.18, 0.8 + Math.sin(t * 11 + i * 3) * 0.25 + (i === 1 ? 0.25 : 0), 1 + Math.cos(t * 8 + i) * 0.18 - i * 0.18); m.rotation.y = t * 2 + i; }); P.fire.material.opacity = 0.42 + Math.sin(t * 13) * 0.06; }
+  const day = GREEN.rich || 0, film = !!G.cine; GREEN.sheet = damp(GREEN.sheet || 0, film ? 1 : 0, 3, dt); lookFx.paper = 0.5; lookFx.flat = 0.12 + 0.05 * day; /* mood: bark stays bark in the morning, too */ lookFx.few = 0.12 + (gfxLevel().near < 1 ? 0.4 : 0.05) * day; /* a full meadow costs a millisecond: only on Beautiful */ lookFx.sheet = GREEN.sheet; lookFx.damp = 1 - 0.85 * day; lookFx.pool = 1; lookFx.rich = lookFx.day = day; sculptMaterial('wood').userData.glowK.value = 1 - 0.82 * day; /* lanterns by day */ viewStorm(dt); if (GREEN.world !== R.world) return; const P = GREEN.P, t = GREEN.t, h = greenHero();
+  if (P.flames) { P.flames.material.uniforms.time.value = t; P.fire.material.opacity = 0.42 + Math.sin(t * 13) * 0.06; }
   for (const d of GREEN.drums) { const s = d.userData.skin, k = s.userData.lit = Math.max(0, (s.userData.lit || 0) - dt * 3.4); s.material.emissive.set('#ff9030').multiplyScalar(k * 1.8); s.position.y = s.userData.y0 ?? (s.userData.y0 = s.position.y); s.position.y -= k * 0.02; }
   if (GREEN.hiveMat) { const k = GREEN.hiveK, g = mix(0.42, 1, k); GREEN.hiveMat.color.setRGB(mix(0.4, 1.2, k), mix(0.44, 1.1, k), mix(0.6, 0.8, k)); GREEN.hiveGlow.material.opacity = 0.42 * k; GREEN.honey.forEach((m, i) => { m.visible = k > 0.5; }); }
   for (const v of R.npcViews) if (v.npc.id === 'nalu' || v.npc.id === 'kiri') { const q = npcPos(v.npc); v.model.position.x = q.x / PX; v.model.position.z = q.y / PX; }

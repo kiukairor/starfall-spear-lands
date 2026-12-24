@@ -17,7 +17,7 @@ function floraTurn(points, col, seg, warp) { // turned on a lathe; col(t, a) and
   const g = new THREE.LatheGeometry(points.map(p => new THREE.Vector2(p[0], p[1])), seg), p = g.attributes.position, c = new Float32Array(p.count * 3), n = points.length; for (let i = 0; i < p.count; i++) { const t = (i % n) / (n - 1), a = Math.floor(i / n) / seg * TAU; if (warp) p.setXYZ(i, ...warp(p.getX(i), p.getY(i), p.getZ(i), t, a)); c.set(col(t, a), i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
   const N = g.attributes.normal; for (let j = 0; j < n; j++) { const a = j, b = seg * n + j, v = new THREE.Vector3(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); } return g.toNonIndexed();
 }
-const floraPart = (geometry, o = {}) => ({ geometry, material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.75, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.6 }), inst: !!o.inst, shade: 'ground' });
+const floraPart = (geometry, o = {}) => ({ geometry, material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.75, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: o.env ?? 0.6 }), inst: !!o.inst, shade: 'ground' });
 const floraMove = (g, x, y, z, s, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s)));
 const floraJoin = L => THREE.BufferGeometryUtils.mergeBufferGeometries(L);
 
@@ -33,10 +33,10 @@ function floraFlower() {
   return [floraPart(floraLight(floraMesh(P, C)), { side: THREE.DoubleSide }), floraPart(floraLight(floraMesh(Q, D), 0.9), { side: THREE.DoubleSide, inst: true, rough: 0.6 })];
 }
 // One mushroom, foot at 0, about one unit high: a swollen foot, a ring of skin, a cap with a thin edge, gills below it.
-function floraShroom(cap, foot, seed, seg = 14, flat = 0.5, warts = 0) {
+function floraShroom(cap, foot, seed, seg = 14, flat = 0.5, warts = 0, bite = 0) { // bite: how much of the rim something has eaten
   const R = seededRandom(seed), c = floraCol(cap), f = floraCol(foot), d = c.map(e => e * 0.55), gill = floraCol('#cdbb9c'), dark = floraCol('#6d5c46'), lean = (x, y, z, t, a) => [x + 0.10 * y * y, y, z];
   const L = [floraTurn([[0.001, 0], [0.13, 0.0], [0.115, 0.12], [0.075, 0.32], [0.068, 0.60], [0.13, 0.57], [0.072, 0.66], [0.085, 0.80]], (t, a) => f.map(e => e * (t < 0.2 ? 0.55 + t * 2 : 0.92 + 0.1 * Math.sin(a * 5))), seg > 13 ? 11 : 5, lean)];
-  const h = 0.40 * (1 - flat * 0.4), edge = a => 1 + 0.05 * Math.sin(a * 3 + seed) + 0.03 * Math.sin(a * 7 + seed * 2), hat = (x, y, z, t, a) => { const e = 1 + (edge(a) - 1) * hyp(x, z) / 0.5, q = lean(x * e, y - 0.05 * hyp(x, z) * Math.sin(a * 3 + seed), z * e, t, a); return q; };
+  const h = 0.40 * (1 - flat * 0.4), edge = a => 1 + 0.05 * Math.sin(a * 3 + seed) + 0.03 * Math.sin(a * 7 + seed * 2) - bite * Math.exp(-Math.pow((((a - seed) % TAU + TAU * 1.5) % TAU - Math.PI) / 0.45, 2)), hat = (x, y, z, t, a) => { const e = 1 + (edge(a) - 1) * hyp(x, z) / 0.5, q = lean(x * e, y - 0.05 * hyp(x, z) * Math.sin(a * 3 + seed), z * e, t, a); return q; };
   L.push(floraTurn([[0.44, 0.735], [0.495, 0.75], [0.50, 0.775], [0.455, 0.78 + h * 0.36], [0.35, 0.78 + h * 0.66], [0.2, 0.78 + h * 0.90], [0.001, 0.78 + h]], (t, a) => c.map((e, i) => mix(mix(f[i] * 0.9, e, clamp(t * 5, 0, 1)), d[i], 0.75 * Math.pow(t, 2.2)) * (0.9 + 0.12 * Math.sin(a * 11 + t * 9))), seg, hat));
   L.push(floraTurn([[0.07, 0.80], [0.26, 0.755], [0.44, 0.735]], (t, a) => gill.map((e, i) => mix(dark[i], e, 0.35 + 0.5 * t) * (Math.round(a / TAU * seg * (seg > 13 ? 2 : 1)) % 2 ? 0.8 : 1)), seg * (seg > 13 ? 2 : 1), hat).applyMatrix4(new THREE.Matrix4()));
   for (let i = 0; i < warts; i++) { const a = i * 2.4 + R(), r = 0.42 * Math.sqrt((i + 0.4) / warts), y = 0.78 + h * Math.sqrt(1 - Math.pow(r / 0.5, 2)) * 0.97, s = 0.03 + R() * 0.022, w = floraTurn([[0.001, 0.4], [0.7, 0.2], [1, -0.2]], () => floraCol('#d9cfb8'), 5); L.push(floraMove(w, Math.cos(a) * r + 0.10 * y * y, y, Math.sin(a) * r, s, Math.sin(a) * r * 1.6, 0, -Math.cos(a) * r * 1.6)); }
@@ -58,7 +58,7 @@ function plantFlora() {
   if (FLORA.v === DECOR_DEFS || !DECOR_DEFS) return; FLORA.v = DECOR_DEFS; const D = DECOR_DEFS;
   D.flower.parts = floraFlower();
   D.reeds.parts = floraCattails();
-  D.mushroom_small.parts = [floraPart(floraJoin([floraMove(floraShroom('#a2382a', '#d8cbb0', 3, 10, 0.4, 5), 0, -0.02, 0, 0.36), floraMove(floraShroom('#ab4a30', '#d8cbb0', 5, 8, 0.1, 0), 0.17, -0.02, 0.07, 0.24, 0, 2, 0.12), floraMove(floraShroom('#8d3426', '#cfc1a4', 9, 7, 0, 0), -0.09, -0.02, 0.15, 0.17, 0.15, 4, 0)]), { rough: 0.55 })];
+  D.mushroom_small.parts = [floraPart(floraJoin([floraMove(floraShroom('#5e2a20', '#a3967c', 3, 12, 0.4, 4, 0.5), 0, -0.02, 0, 0.36), floraMove(floraShroom('#6b3a28', '#a3967c', 5, 10, 0.1, 0, 0.35), 0.17, -0.02, 0.07, 0.24, 0, 2, 0.12), floraMove(floraShroom('#54291f', '#968a70', 9, 7, 0, 0), -0.09, -0.02, 0.15, 0.17, 0.15, 4, 0)]), { rough: 1, env: 0.2 })];
   // The giants of Verdant: brown-violet caps on pale trunks, moist, with gills one can stand under. Their few points of light stay.
   const lit = D.mushroom_giant.parts.filter(p => p.material.isMeshBasicMaterial); D.mushroom_giant.parts = [floraPart(floraJoin([floraMove(floraShroom('#6d4a72', '#c9bda6', 21, 30, 0.55, 16), 0, -0.06, 0, 2.55), floraMove(floraShroom('#74506f', '#c2b59d', 23, 14, 0.2, 6), 0.52, -0.05, 0.34, 0.8, 0, 1, 0.1)]), { rough: 0.5 }), ...lit];
 }

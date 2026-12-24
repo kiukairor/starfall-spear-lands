@@ -91,7 +91,7 @@ function openChoice(F) {
   F.sinceHush = true; stopMusic(); G.hush = true; AIM.fire = false; input.keys.clear();
   const el = $('flight-choice'); el.classList.remove('hidden', 'picked');
   for (const b of el.querySelectorAll('button')) {
-    b.classList.remove('on'); b.style.setProperty('--h', 0);
+    b.classList.remove('on'); b.style.setProperty('--h', 0); const k = b.querySelector('kbd'); if (k) k.textContent = K(b.dataset.pick === 'lost' ? 'a' : 'd'); // the letter as it is printed on this keyboard
     b.onpointerdown = () => { if (F.choice) F.choice.press = b.dataset.pick; };
     b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (F.choice) F.choice.press = ''; };
   }

@@ -406,12 +406,21 @@ function waspBody(S, o) {
   sides((i, g) => { for (let j = 0; j < 3; j++) { const n = `leg${i}${j}`, z = 0.14 - j * 0.09; S.bone(n, g * 0.08, 0.24, z, 'body'); D(); S.limb(n, [g * 0.07, 0.24, z], [g * 0.22, 0.2, z + 0.06 - j * 0.03], 0.024, 0.018, 0.01); Y(); S.limb(n, [g * 0.22, 0.2, z + 0.06 - j * 0.03], [g * 0.25, 0.0, z - 0.02 - j * 0.05], 0.019, 0.012, 0.008); D(); S.limb(n, [g * 0.25, 0.0, z - 0.02 - j * 0.05], [g * 0.21, -0.12, z + 0.04 - j * 0.05], 0.012, 0.004, 0.006); } });
   if (q) { S.paint('#f0c048', { rough: 0.3, metal: 0.5 }); for (let j = 0; j < 7; j++) { const a = (j - 3) * 0.36; S.limb('head', [Math.sin(a) * 0.07, 0.43, 0.29], [Math.sin(a) * 0.17, 0.6 + (j === 3 ? 0.08 : (j % 2) * 0.03), 0.21], 0.02, 0.004, 0.01); } sides((i, g) => S.limb('body', [g * 0.1, 0.42, 0.02], [g * 0.28, 0.56, -0.12], 0.04, 0.005, 0.02)); }
   return { type: 'wasp', height: 0.75, extra(u) {
-    u.wings = [];
-    for (const g of [-1, 1]) for (const [k, len, a] of [[0, q ? 1.05 : 0.72, 0.35], [1, q ? 0.75 : 0.5, 0.85]]) { const w = pivot(g * 0.07, 0.12, 0.05 - k * 0.09, u.bones.body); w.rotation.order = 'YZX'; w.rotation.y = g * a; w.userData = { g, o: k * 0.7 }; const m = new THREE.Mesh(wingGeometry(len, g), wingMaterial(o.wing)); m.castShadow = false; w.add(m); u.wings.push(w); }
+    const m = new THREE.Mesh(wingsShape(!!q), wingMaterial(o.wing)); m.castShadow = false; u.bones.body.add(m); u.wings = m;
   } };
 }
 const wingGeometry = (len, g) => geo(`wing${len}${g}`, () => { const s = new THREE.Shape(); s.moveTo(0, 0.02); s.bezierCurveTo(len * 0.3, 0.12, len * 0.8, 0.16, len, 0.03); s.bezierCurveTo(len * 1.02, -0.12, len * 0.6, -0.2, 0, -0.03); const q = new THREE.ShapeGeometry(s, 14); q.rotateX(-Math.PI / 2); if (g < 0) q.scale(-1, 1, 1); q.computeVertexNormals(); return q; });
-const wingMaterial = col => MAT_CACHE['scwing' + col] || (MAT_CACHE['scwing' + col] = new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.15, metalness: 0.2, depthWrite: false, emissive: col, emissiveIntensity: 0.22 }));
+// All four wings are one shape: every corner knows its hinge, how far the wing is swept back, its side and its place in the beat; the card does the beating.
+const WING_BEAT = { value: 0 };
+const wingsShape = q => geo('wings' + q, () => { const L = []; for (const g of [-1, 1]) for (const [k, len, a] of [[0, q ? 1.05 : 0.72, 0.35], [1, q ? 0.75 : 0.5, 0.85]]) { const w = wingGeometry(len, g).clone(), n = w.attributes.position.count, H = [], B = []; for (let i = 0; i < n; i++) { H.push(g * 0.07, 0.12, 0.05 - k * 0.09); B.push(g * a, g, k * 0.7); } w.setAttribute('hinge', new THREE.Float32BufferAttribute(H, 3)); w.setAttribute('beat', new THREE.Float32BufferAttribute(B, 3)); L.push(w); } const all = THREE.BufferGeometryUtils.mergeBufferGeometries(L); all.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.12, 0), q ? 1.2 : 0.85); for (const w of L) w.dispose(); return all; });
+function wingMaterial(col) {
+  const key = 'scwing' + col; if (MAT_CACHE[key]) return MAT_CACHE[key];
+  const m = MAT_CACHE[key] = new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.15, metalness: 0.2, depthWrite: false, emissive: col, emissiveIntensity: 0.22 });
+  m.onBeforeCompile = sh => { sh.uniforms.wingBeat = WING_BEAT;
+    sh.vertexShader = 'attribute vec3 hinge, beat; uniform float wingBeat;\nvec3 onWing(vec3 v) { float f = beat.y * (0.25 + sin(wingBeat + beat.z) * 0.75), c = cos(f), s = sin(f), d = cos(beat.x), e = sin(beat.x); v = vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z); return vec3(d * v.x + e * v.z, v.y, d * v.z - e * v.x); }\n'
+      + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = onWing(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = onWing(transformed) + hinge;'); };
+  m.customProgramCacheKey = () => 'wings'; return m;
+}
 BODIES.hive_drone = { cell: 0.0125, soft: 0.035, hide: 'chitin', veins: '#7a5a10', sculpt: S => waspBody(S, { main: '#d89a1e', dark: '#241a12', eye: '#c02a1a', wing: '#f6ecc0' }) };
 BODIES.hive_queen = { cell: 0.0115, soft: 0.04, hide: 'chitin', veins: '#8aa020', sculpt: S => waspBody(S, { main: '#c4861a', dark: '#2a1626', eye: '#d02a4a', wing: '#ffe6a0', queen: true }) };
 

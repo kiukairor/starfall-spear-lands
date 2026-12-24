@@ -7,7 +7,7 @@ const CHARACTERS = {
   mira: { name: 'Elder Mira', title: 'Leader of Haven Colony', color: '#ffd27a', icon: '👵' },
   tobi: { name: 'Tobi', title: 'Young mechanic', color: '#ffb060', icon: '🔧' },
   voss: { name: 'Admiral Kael Voss', title: 'Leader of the Void Syndicate · transmission', color: '#ff4a4a', icon: '☠' },
-  brann: { name: 'Captain Brann', title: 'Glacius Base security', color: '#a8e0ff', icon: '🪖' },
+  brann: { name: 'Captain Brann', title: 'Keeper of the Hall', color: '#a8e0ff', icon: '🪖' },
   oren: { name: 'Dr. Oren', title: 'Cryo scientist', color: '#d8f0ff', icon: '🔬' },
   nalu: { name: 'Chief Nalu', title: 'Verdant tribe', color: '#7dff8a', icon: '🌿' },
   kiri: { name: 'Kiri', title: 'Jungle hunter', color: '#c8ff6a', icon: '🏹' },
@@ -122,7 +122,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Walk the Hall. Look at everything twice. Visitors do.'], reward: { gold: 60 } },
   { id: 'g_plan', type: 'own', planet: 'glacius', npc: 'oren', text: 'Meet Dr. Oren at the model of the Hall',
     say: ['oren', 'The key is holding the second still. I am sure of it. I have asked to test that for nineteen years. Form refused.'] },
-  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamp, the Captain, and the dark', win: 'The plan!',
+  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamplighter, the Captain, and the dark', win: 'The plan!',
     say: ['aria', 'Use the glass. Watch the lamp, watch the Captain, and wait for the lights to go.'], reward: { gold: 150 } },
   { id: 'g_thief', type: 'own', planet: 'glacius', text: 'Lay the spear down. Step back. Keep still.', win: 'A friend!',
     say: ['aria', 'It likes old iron, and it likes warmth. Your spear is an iron pipe with a blade on it. Put it down and step back.'] },
@@ -213,7 +213,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Three people here could reach the sky. Let us show them a glove.'], win: 'Three spells!' },
   { id: 'n_trail', type: 'own', zone: 'hollow_woods', crack: ['nocturne', 1], text: 'Use Glow. Follow the silver footprints.',
     say: ['aria', 'Use Glow at the ladder. Whoever climbed it has silver on their shoes.'], win: 'A clue!' },
-  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Stand still when the music stops.',
+  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Reach the far door of the ballroom',
     say: ['aria', 'A ball, nine hundred years long. When the music stops, nobody moves. That includes you.'] },
   { id: 'n_door', type: 'own', zone: 'black_citadel', text: 'Beat the armour that guards the clock',
     say: ['aria', 'A suit of armour at the clock room door. Your hands are free. Knock first.'], win: 'A clue!' },
@@ -734,6 +734,8 @@ function storyUpdate(dt) {
   const p = G.player;
   const z = stepZone(step);
   if (!z || z.planet !== G.planet.id) return;
+  // Done already, and the story still stands on it (a friend made before its step came, a save written in a bad moment): after two seconds it goes on by itself.
+  G.doneT = chapterWorld(step.id) && chapterHas(step.id) && !G.cine && !G.dialogue && !G.flight && !G.modal ? (G.doneT || 0) + dt : 0; if (G.doneT > 2) { G.doneT = 0; completeStep(); return; }
   if (step.type === 'own') { stepOwn(ownStep(), dt); return; }
   if (step.type === 'reach') {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();

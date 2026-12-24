@@ -42,9 +42,11 @@ const dummy = new THREE.Object3D();
 
 function initRenderer() {
   R.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: false, powerPreference: 'high-performance' });
+  sendOnce(R.renderer.getContext()); // mood: js/mood.js
   R.renderer.debug.checkShaderErrors = !!window.SF_DEBUG; // asking after every program would make the card finish them one by one
   R.renderer.shadowMap.enabled = true;
   R.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  { const S = R.renderer.shadowMap, cast = S.render; S.render = (...a) => shadowBodies(() => cast.apply(S, a)); } // js/sculpt.js
   // Film-like tone mapping and correct colour output: natural colours instead of flat, clipped ones.
   R.renderer.outputEncoding = THREE.sRGBEncoding;
   R.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -125,8 +127,9 @@ function buildWorld(planet) {
   if (R.world) {
     R.scene.remove(R.world);
     for (const g of R.disposables) g.dispose();
-    freeWorld(R.world);
+    freeWorld(R.world); R.world.clear(); // whoever remembers the old world by its root (to notice that there is a new one) no longer keeps all of it
   }
+  raidersGone(); gfClear(); // js/raiders.js, js/greenfolk.js: whoever stands in the scene and in no list of this file stays behind with the old world
   for (const [ent, v] of R.views) { R.scene.remove(v); if (ent.type && ent.maxHp) freeView(v); else freeMade(v); }
   for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
   R.fading = [];
@@ -784,7 +787,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(pr);
-    v.position.set(pr.x / PX, pr.h || 1.2, pr.y / PX);
+    v.position.set(pr.x / PX, (pr.h || 1.2) + overEdge(pr), pr.y / PX);
     v.rotation.y = Math.atan2(pr.vx, pr.vy);
   }
   for (const s of G.shots) {
@@ -803,7 +806,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(s);
-    v.position.set(s.x / PX, 1.3, s.y / PX);
+    v.position.set(s.x / PX, 1.3 + overEdge(s), s.y / PX);
     v.rotation.y = Math.atan2(s.vx, s.vy);
     if (v.userData.spin) v.userData.spin.rotation.z = G.time * 25;
   }

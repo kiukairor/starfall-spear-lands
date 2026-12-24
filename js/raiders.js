@@ -6,6 +6,7 @@
 // without it a boarder fights as raiders do everywhere.
 
 // Every line spoken on the Long Road (design M01 to M73).
+const sailing = () => !!(G.kart || LR.drop) || stepIs('k_buggy'); // in a buggy, on the way into one, or looking for the next
 const KESH_SAYS = {
   M01: ['aria', 'Nothing down there stands still. So I cannot land. You will have to jump.'],
   M02: ['aria', 'Wait for the green lamp, then jump. I have done the sums twice.'],
@@ -13,18 +14,18 @@ const KESH_SAYS = {
   M04: ['zara', 'Something fell on my roof! If it is a customer, be gentle with it!'],
   M05: ['zara', 'Come to the middle wagon, my dear! Striped roof. Mind the raiders.'],
   M06: ['aria', 'Those carts have engines. This is the Sun Age. Nobody builds an engine for four thousand years.'],
-  M07: ['aria', 'Do not fight them all. Push them over the side. The sand is soft.'],
-  M08: ['zara', 'They want my jars! A raider with a jar cannot fight. Bump him!'],
+  M07: ['aria', 'Do not fight them all. Push them over the side. The sand is soft.', () => boarders().length > 0],
+  M08: ['zara', 'They want my jars! A raider with a jar cannot fight. Bump him!', () => RAID.jars.some(j => j.at === 'carry')],
   M09: ['zara', 'Zara. I sell everything, and I have never once stopped to do it.'],
   M10: ['zara', 'We keep ahead of the night. Forty years now. There is a Wyrm in the night.'],
   M11: ['zara', 'It eats anything that stands still. So nobody stands still. It is very good for business.'],
   M12: ['aria', 'Forty years without a night. Then nobody young here has ever seen a star.'],
   M13: ['zara', 'A what, my dear?'],
-  M14: ['zara', 'Take a sail buggy. Push those rust carts off my road.'],
+  M14: ['zara', 'Take a sail buggy. Push those rust carts off my road.', () => !G.kart && stepIs('k_buggy')],
   M15: ['zara', 'No engine. Engines are loud, and loud things get eaten. The wind is free. I checked.'],
-  M16: ['zara', 'Three pots. My very worst. Throw them at somebody.'],
-  M17: ['aria', 'Lean forward to pull ahead. Ease back to fall behind. The wind does the rest.'],
-  M18: ['aria', 'Slide into them sideways. It is rude, and it works.'],
+  M16: ['zara', 'Three pots. My very worst. Throw them at somebody.', () => sailing()],
+  M17: ['aria', 'Lean forward to pull ahead. Ease back to fall behind. The wind does the rest.', () => sailing()],
+  M18: ['aria', 'Slide into them sideways. It is rude, and it works.', () => sailing()],
   M19: ['aria', 'The rock was not moving. We were.'],
   M20: ['zara', 'That was my nephew\'s buggy. He has another.'],
   M21: ['zara', 'That is three buggies. I am counting. I always count.'],
@@ -44,13 +45,13 @@ const KESH_SAYS = {
   M35: ['raxa', 'Fine. Then I will come and take it myself.'],
   M36: ['zara', 'Old Smoke has hooked us! Break the three chains!'],
   M37: ['aria', 'We are slowing down. Look behind us. The night is catching up.'],
-  M38: ['zara', 'One! Hit the next hook!'],
-  M39: ['zara', 'Two! We are picking up speed!'],
+  M38: ['zara', 'One! Hit the next hook!', () => stepIs('k_chains') && LR.off === 1],
+  M39: ['zara', 'Two! We are picking up speed!', () => stepIs('k_chains') && LR.off === 2],
   M40: ['aria', 'The sand behind us is moving. Something very large is under it.'],
   M41: ['zara', 'All three! Now she is angry. Good.'],
   M42: ['aria', 'Use the hook. Swing over to Old Smoke. Captain Raxa is on the deck.'],
   M43: ['raxa', 'Hold on to something! Not that. That is mine.'],
-  M44: ['aria', 'When her horn sounds, the deck tips. Her crew forgets to hold on.'],
+  M44: ['aria', 'When her horn sounds, the deck tips. Her crew forgets to hold on.', () => !!raxaHere()],
   M45: ['raxa', 'Skid! The buggy! I am not losing. I am leaving.'],
   M46: ['raxa', 'I will be back four thousand years ago!'],
   M47: ['aria', 'She left her logbook. I will read it tonight. All of it. Twice.'],
@@ -75,7 +76,7 @@ const KESH_SAYS = {
   M66: ['zara', 'Smoke behind us! Rust carts!'],
   M67: ['zara', 'Raiders on the left!'],
   M68: ['zara', 'Raiders on the right!'],
-  M69: ['zara', 'They are on the roof! Push them off!'],
+  M69: ['zara', 'They are on the roof! Push them off!', () => boarders().length > 0],
   M70: ['zara', 'My mother\'s bell. She threw it in so that we would have a reason to come back.'],
   M71: ['zara', 'The one with the orange flag wants a race. They do that now. You started it.'],
   M72: ['aria', 'Kesh has changed while we were away. The bazaar has grown wheels.'],
@@ -132,7 +133,7 @@ function loadWyrm() {
     for (const k of ['color', 'normal', 'rough']) wait.push(new Promise((ok, no) => { road[k] = new THREE.TextureLoader().load('data:image/webp;base64,' + SF_ASSETS['wyrm_road_' + k], ok, undefined, no); SF_ASSETS['wyrm_road_' + k] = null; })); return Promise.all(wait).then(() => { WYRM_MODEL.road = road; WYRM_MODEL.glb = g; }); });
 }
 // Their pictures are large: when you leave Kesh the graphics card gets the room back.
-function keshRests() { document.body.classList.remove('look-out'); const done = new Set(), free = m => { for (const q of Array.isArray(m) ? m : [m]) if (q && !done.has(q)) { done.add(q); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (q[k]) q[k].dispose(); } }; for (const o of Object.values(KESH.n)) if (o.isMesh) free(o.material); if (WYRM_MODEL.glb) WYRM_MODEL.glb.scene.traverse(o => { if (o.isMesh) free(o.material); }); }
+function keshRests() { document.body.classList.remove('look-out'); CV.cam = null; CV.hold = false; CV.fly = null; LR.hatch = null; /* mood: whoever leaves above the hatch or in the jump takes neither the camera nor the hold along */ const done = new Set(), free = m => { for (const q of Array.isArray(m) ? m : [m]) if (q && !done.has(q)) { done.add(q); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (q[k]) q[k].dispose(); } }; for (const o of Object.values(KESH.n)) if (o.isMesh) free(o.material); if (WYRM_MODEL.glb) WYRM_MODEL.glb.scene.traverse(o => { if (o.isMesh) free(o.material); }); }
 function loadKeshModels() {
   if (KESH.asked || !window.SF_ASSETS || !SF_ASSETS.kesh) return KESH.asked; const take = name => parseGlb(name).then(g => { keshLoad(g); g.scene.traverse(o => { if (o.isMesh) o.geometry.userData.shared = true; if (o.isMesh && o.material.name === 'Kesh_flag') { const m = o.material = jawFlag().clone(); m.map = m.map.clone(); m.map.flipY = false; m.map.needsUpdate = true; } }); SF_ASSETS[name] = null; });
   return KESH.asked = take('kesh').then(() => take('buggy')).then(loadWyrm).then(() => { if (onRoad() && CV.root && LR.arms) hangBuggies(); }).catch(e => console.warn('Kesh keeps its simple shapes', e));
@@ -333,6 +334,8 @@ function takeView(e, v) {
   RAID.fly.push({ v, x, y: base, z: y, vx: ox ? ox * 5 : rand(-1, 1), vz: ox ? 0 : oz * Math.max(3.4, edge / T), vy: 4.4 + edge * 0.35, t: 0, spin: rand(5, 8) * (Math.random() < 0.5 ? 1 : -1), jar: e.gone && e.jar, r: 0, seed: Math.random() * 9 }); yell(); return true;
 }
 function jarFlies(J, e) { J.fly = { x: e.x / PX, y: CV.h + 1.4, z: e.y / PX, vx: 0, vy: 3, vz: e.out * 4.5 }; J.backT = 22; }
+// Whoever is on the way over the rail when the world is left goes with it.
+function raidersGone() { for (const f of RAID.fly) { R.scene.remove(f.v); freeView(f.v); } RAID.fly = []; }
 function viewRaid(dt) {
   if (!RAID.jarView || RAID.world !== R.world) return; const v = G.roll.v, m = cvD, V = RAID.jarView; viewClouds(dt);
   for (let i = RAID.fly.length - 1; i >= 0; i--) { const f = RAID.fly[i]; f.t += dt; let gone = f.x < -45 || f.t > 14;

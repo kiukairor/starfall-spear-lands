@@ -265,9 +265,17 @@ function physicalKey(e) {
 }
 
 // The letter printed on the user's keyboard for a physical key (e.g. Q is "A" on AZERTY).
-let KEY_LAYOUT = null;
+let KEY_LAYOUT = null, KEY_KNOWN = false;
 if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
-  navigator.keyboard.getLayoutMap().then(m => { KEY_LAYOUT = m; if (typeof refreshHelp === 'function') refreshHelp(); }).catch(() => {});
+  navigator.keyboard.getLayoutMap().then(m => { KEY_LAYOUT = m; KEY_KNOWN = true; if (typeof refreshHelp === 'function') refreshHelp(); }).catch(() => {});
+}
+// R12: Safari and Firefox do not tell. There the first keys somebody presses do: a Z where W is means a French keyboard, and then its other letters are known too.
+function learnKey(e) {
+  if (KEY_KNOWN || !/^Key[A-Z]$/.test(e.code || '') || (e.key || '').length !== 1 || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const c = e.key.toLowerCase(), was = keyLabel(e.code.slice(3).toLowerCase()); if (was === c.toUpperCase()) return; const m = KEY_LAYOUT || (KEY_LAYOUT = new Map()), pair = e.code.slice(3).toLowerCase() + c;
+  if (['aq', 'qa', 'wz', 'zw'].includes(pair)) for (const [a, b] of [['A', 'q'], ['Q', 'a'], ['W', 'z'], ['Z', 'w'], ['M', ',']]) m.set('Key' + a, b);
+  if (['yz', 'zy'].includes(pair)) { m.set('KeyY', 'z'); m.set('KeyZ', 'y'); }
+  m.set(e.code, c); if (typeof refreshHelp === 'function') refreshHelp();
 }
 function keyLabel(k) {
   if (k.length === 1 && k >= 'a' && k <= 'z') return ((KEY_LAYOUT && KEY_LAYOUT.get('Key' + k.toUpperCase())) || k).toUpperCase();
@@ -276,7 +284,7 @@ function keyLabel(k) {
 const K = keyLabel;
 
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  learnKey(e); if (e.target.tagName === 'INPUT') return; // a name typed on the title page tells it too
   const k = physicalKey(e);
   if (!e.repeat) onKeyPress(k, (e.key || '').toLowerCase());
   input.keys.add(k); if (!e.repeat) { input.fresh.add(k); input.late.delete(k); }
@@ -1678,7 +1686,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepWalk(dt); stepPage(dt); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepWalk(dt); stepPage(dt); stepFriends(dt); stepDragon(dt); stepCompany(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   {
