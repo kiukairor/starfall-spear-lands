@@ -815,7 +815,7 @@ body[data-small="verdant"] #hud-quest { background: linear-gradient(270deg, rgba
 @media (min-width: 1880px) and (min-height: 960px) { :root { --ui: 1.14; } }
 @media (min-width: 2300px) and (min-height: 1200px) { :root { --ui: 1.34; } }
 @media (min-width: 1880px) and (min-height: 960px) {
-  :is(#hud-left, #hud-right, #hud-messages, #hotbar, #hud-prompt, #hud-zone, #hud-boss, #hud-banner, #place-card, #lesson, #did, #ride-keys, #slow-chip, #sound-line, #match-hud, #dialogue, #mouse-hint),
+  :is(#hud-left, #hud-right, #hud-messages, #hotbar, #hud-prompt, #hud-zone, #hud-boss, #hud-banner, #place-card, #lesson, #did, #ride-keys, #slow-chip, #sound-line, #match-hud, #dialogue, #mouse-hint, #petals, #clues),
   :is(.title-menu, .logo-sub, #title-place), .screen > .panel, #prism-hud > *,
   :is(#flight-hud .flight-top, #flight-hud .flight-low, #flight-purse, #flight-radio, #flight-help, #flight-teach) { zoom: var(--ui); }
   .screen > .panel { max-width: calc(92vw / var(--ui)); max-height: calc(92vh / var(--ui)); }
