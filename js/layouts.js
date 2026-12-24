@@ -161,11 +161,11 @@ const LAYOUTS = {
   },
   pyra: {
     style: { pyra_base: ['cliff', 5], ember_wastes: ['drop', 7], dragon_spire: ['cliff', 9], void_gate: ['drop', 9] },
-    rooms: [[28, 110, 14.5, 0], [46, 122, 7.5, 0], [88, 104, 11, 0], [116, 118, 9.5, 1.4], [119, 90, 8.5, 0], [96, 80, 5.5, 1.6], [28, 52, 10, 0], [14, 30, 8, 1.6], [36, 15, 8, 2.8], [52, 37, 7.5, 0], [108, 27, 17.5, 0], [79, 41, 7, 0], [112, 62, 7, 0]],
+    rooms: [[28, 110, 14.5, 0], [46, 122, 7.5, 0], [88, 104.5, 14, 0], [116, 118, 9.5, 1.4], [119, 90, 8.5, 0], [96, 80, 5.5, 1.6], [28, 52, 10, 0], [14, 30, 8, 1.6], [36, 15, 8, 2.8], [52, 37, 7.5, 0], [108, 27, 17.5, 0], [79, 41, 7, 0], [112, 62, 7, 0]],
     paths: [[5.4, 41, 110, 54, 104, 66, 111, 77, 104], [5, 88, 104, 102, 112, 116, 118], [5, 116, 118, 126, 104, 119, 90], [4.8, 119, 90, 107, 87, 96, 80], [4.6, 96, 80, 86, 90, 88, 104], [5, 28, 96, 37, 84, 25, 73, 28, 60], [4.8, 28, 52, 14, 42, 14, 30], [4.6, 14, 30, 22, 17, 36, 15], [4.6, 36, 15, 48, 22, 52, 37], [4.8, 28, 52, 42, 48, 52, 37], [5, 52, 37, 66, 45, 79, 41, 92, 33], [5, 119, 90, 112, 76, 112, 62, 109, 44]],
-    rocks: [[90, 100, 1.7], [30, 56, 1.5], [118, 121, 1.4]],
+    rocks: [[30, 56, 1.5], [118, 121, 1.4]],
     home: { t: [28, 110], ship: [18.4, 12], hub: [-7, -8.5, 0.5], kart: [9.6, -5, -1], npc: [[-5, 2.4], [3.6, 7]], houses: [[-12, 1.4, 0.6, 1.5], [4.4, -11, 0.55, -0.3]] },
-    t: { ember_wastes: [88, 106], dragon_spire: [29, 50], void_gate: [79, 42] },
+    t: { ember_wastes: [88, 115.5], dragon_spire: [29, 50], void_gate: [79, 42] },
     q: { void_gate: [[108, 24], [92, 32]] },
     places: [
       ['p_line', 'ember_wastes', 'log', 118, 116, 'The Forgotten Trench', '"Tell Ilse we held. Tell her it was hot. Tell her the coffee was terrible to the end."'],
@@ -181,7 +181,7 @@ const LAYOUTS = {
     ],
     packs: [
       // The front line: machines on the causeways, imps in the cracks.
-      ['ember_wastes', 'patrol', 74, 105, ['imp', 'imp'], 66, 109], ['ember_wastes', 'sentry', 91, 107, ['mech_walker']], ['ember_wastes', 'ambush', 103, 111, ['imp', 'imp']], ['ember_wastes', 'elite', 117, 120, ['magma_brute']], ['ember_wastes', 'sleep', 119, 92, ['magma_brute']], ['ember_wastes', 'patrol', 87, 92, ['imp', 'imp'], 92, 84],
+      ['ember_wastes', 'patrol', 74, 105, ['imp', 'imp'], 66, 109], ['ember_wastes', 'sentry', 84, 89, ['mech_walker']], ['ember_wastes', 'ambush', 103, 111, ['imp', 'imp']], ['ember_wastes', 'elite', 117, 120, ['magma_brute']], ['ember_wastes', 'sleep', 119, 92, ['magma_brute']], ['ember_wastes', 'patrol', 87, 92, ['imp', 'imp'], 92, 84],
       // The spire: dragonlings asleep on warm stone. Let them sleep.
       ['dragon_spire', 'elite', 32, 79, ['syndicate_brute']], ['dragon_spire', 'sleep', 26, 56, ['dragonling']], ['dragon_spire', 'patrol', 24, 49, ['imp', 'imp'], 34, 51], ['dragon_spire', 'elite', 39, 18, ['dragonling']], ['dragon_spire', 'sleep', 50, 33, ['dragonling']],
       // The last road to the Gate.

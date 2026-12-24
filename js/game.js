@@ -788,8 +788,8 @@ function updatePlayer(dt) {
   p.atkCd -= dt;
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
-  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
-  else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH) startAttack(p, w);
+  if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!matchOn() && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
+  else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
     if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; }
@@ -1038,7 +1038,7 @@ function updateShots(dt) {
 
 function hurtPlayer(dmg, fromX, fromY) {
   const p = G.player;
-  if (captainSafe() || p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
+  if (captainSafe() || matchOn() || p.invuln > 0 || p.dashT > 0 || G.modal || G.dialogue || G.warping || G.cine) return false;
   if (bonusActive('comet')) return false;
   dmg = hurtAmount(dmg); // js/challenge.js
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
@@ -1210,6 +1210,7 @@ function updateEnemy(e, dt) {
   e.wanderT -= dt;
   if (e.spawnT > 0) { e.spawnT -= dt; return; }
   e.bow = Math.max(0, (e.bow || 0) - dt * 1.5);
+  if (mtNaps(e)) { e.aware = false; e.windT = 0; return; } // everybody watches the football
   if (t.id === 'dragonling' && dragonCalms(e)) { e.aware = false; e.windT = 0; e.bow = Math.min(1, e.bow + dt * 3.2); e.angle = Math.atan2(DG.z * PX - e.y, DG.x * PX - e.x); return; } // family
 
   if (e.burnT > 0) {
@@ -1700,7 +1701,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepMatch(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

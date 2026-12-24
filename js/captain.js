@@ -111,6 +111,7 @@ const CAPTAIN_EXTRAS = [
   ['The apple orchard and its letter', () => captainGo({ step: STEP.done, set: g => { g.pages = Object.keys(PAGES).filter(id => id !== 'haven'); }, film: () => captainAt(ORCHARD.x, ORCHARD.y, 6) })],
   ['Drive a kart on Haven', () => captainGo({ step: STEP.done, film: () => { const q = garagePos(); captainStand(q.x, q.y, 220); startKart(Infinity, true); } })],
   ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
+  ['Football against the fire imps', () => captainGo({ step: STEP.voss - 2, planet: 'pyra', set: g => { g.buddy.kiln = 2; }, film: () => { captainAt(MATCH.x - 3, MATCH.z, 0.5); G.player.angle = R.cam.yaw = 0; startMatch({}); } })],
   ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP_AT.n_shade, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: takePrism })],
 ];
 const captainBosses = () => MAIN_QUEST.map((s, i) => [s, i]).filter(([s]) => s.boss).map(([s, i]) => [`${ENEMY_TYPES[s.boss].name}`, () => captainGo({ step: i }), PLANET_BY_ID[captainPlanet(i)].name]);
@@ -156,6 +157,7 @@ function captainSkip() {
   if (G.dialogue) { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); return; }
   if (G.warping || G.bossDoneT > 0) { CAP.due = performance.now() + 4000; return; } // in the dark between two worlds: the press is kept, and taken as soon as there is something to skip
   if (G.prologue) { const pr = G.prologue; if (pr.state === 'hush') pr.next = 9; else { G.enemies = []; pr.wave = prologueWaves().length - 1; pr.next = 0; } return; }
+  if (matchSkip()) return;
   const step = currentStep(), st = G.prog.story, at = stepPlanet(step); if (step.type === 'done') { toast('The story is over. Press ' + K('l') + ' to go somewhere else.', '#ffd98a'); return; }
   if (step.type === 'travel') { travelTo(step.planet); return; }
   if (at && at !== G.planet.id) { captainGo({ step: st.step }); return; }
