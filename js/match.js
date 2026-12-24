@@ -159,7 +159,7 @@ function mtCat(M, C, dt) { // runs after the ball because it moves, and now and 
 STANCES.mtCheer = { idle: [[0.3, 0.86, 0.1], [0, 0.4, 0.9]], run: [[0.34, 0.84, 0.1], [0, 0.4, 0.9]], wind: [[0.3, 0.86, 0.1], [0, 0.4, 0.9]], hit: [[0.3, 0.86, 0.1], [0, 0.4, 0.9]], both: true };
 STANCES.mtKeep = { idle: [[0.85, -0.05, 0.4], [0, 0.5, 0.86]], run: [[0.8, -0.2, 0.4], [0, 0.5, 0.86]], wind: [[0.3, 0.9, 0.1], [0, 0.4, 0.9]], hit: [[0.3, 0.9, 0.1], [0, 0.4, 0.9]], both: true };
 STANCES.mtSorry = { idle: [[-0.28, -0.72, 0.3], [0, 0, 1]], run: [[-0.2, -0.7, 0.3], [0, 0, 1]], wind: [[-0.28, -0.72, 0.3], [0, 0, 1]], hit: [[-0.28, -0.72, 0.3], [0, 0, 1]], both: true };
-const MT_BLUE = '#4ab8ff', MT_RED = '#ff7a2a';
+const MT_BLUE = '#4ab8ff', MT_RED = '#ff7a2a', MT_ON = [MT_BLUE, MT_RED].map(c => new THREE.Color(c).multiplyScalar(1.7));
 
 // A bone or a rope: a tube along points that gets thinner from r0 to r1.
 function mtTube(pts, r0, r1, n = 18, m = 7) {
@@ -176,9 +176,9 @@ function mtGoal(ours) {
   for (const s of [-1, 1]) for (const x of [0.2, 0.62, 1.0]) rope.push(mtTube([at(s, x, 1 - x * 0.32, 0.02), at(s, x, 1 - x * 0.32, 0.8), at(s, x, 1 - x * 0.32, 1.35)], 0.011, 0.011, 8, 4));
   // Somebody's head keeps watch on top, and rags in the colour of the team hang from the ribs.
   if (!ours) { bone.push(placed(new THREE.SphereGeometry(0.24, 14, 10), -0.02, 2.62, 0, 0, 0, 0.1, 1.1, 0.92, 0.95), placed(new THREE.BoxGeometry(0.2, 0.16, 0.24), -0.24, 2.5, 0, 0, 0, 0.2)); for (const s of [-1, 1]) bone.push(mtTube([[0, 2.72, s * 0.18], [0.02, 2.86, s * 0.42], [-0.1, 3.08, s * 0.5]], 0.07, 0.008, 9, 7)); }
-  for (const [s, y] of [[-1, 0.95], [1, 1.15], [1, 1.7], [-1, 1.75]]) { const p = at(s, 0, 1, y); for (let i = 0; i < 2; i++) cloth.push(placed(new THREE.PlaneGeometry(0.13, 0.5 + i * 0.14, 2, 5), p[0] - 0.12 - i * 0.03, p[1] - 0.2, p[2], 0.1 * s, Math.PI / 2 + 0.3 * i, 0.12 * (i ? -1 : 1))); cloth.push(placed(new THREE.TorusGeometry(0.13, 0.03, 5, 12), p[0], p[1] + 0.05, p[2], Math.PI / 2, 0, 0)); }
-  const B = mesh(mergeAll(bone), mat('#cdbfa2', { rough: 0.8, tex: 'stone' }), 0, 0, 0, g), N = mesh(mergeAll(rope), mat('#8a745a', { rough: 1 }), 0, 0, 0, g); N.castShadow = false; B.receiveShadow = true; mesh(mergeAll(cloth), mat(ours ? '#2f7fc4' : '#c8481c', { rough: 0.95, side: THREE.DoubleSide }), 0, 0, 0, g);
-  if (!ours) for (const s of [-1, 1]) mesh(sphere(0.05, 8, 6), neon('#ff8a2a'), -0.22, 2.66, s * 0.1, g).castShadow = false; return g;
+  for (const [s, y] of [[-1, 0.95], [1, 1.15], [1, 1.7], [-1, 1.75]]) { const p = at(s, 0, 1, y); for (let i = 0; i < 2; i++) for (const back of [0, Math.PI]) cloth.push(placed(new THREE.PlaneGeometry(0.13, 0.5 + i * 0.14, 2, 5).rotateY(back), p[0] - 0.12 - i * 0.03, p[1] - 0.2, p[2], 0.1 * s, Math.PI / 2 + 0.3 * i, 0.12 * (i ? -1 : 1))); cloth.push(placed(new THREE.TorusGeometry(0.13, 0.03, 5, 12), p[0], p[1] + 0.05, p[2], Math.PI / 2, 0, 0)); }
+  const B = mesh(mergeAll(bone), mat('#cdbfa2', { rough: 0.8, tex: 'stone' }), 0, 0, 0, g), N = mesh(mergeAll(rope), mat('#8a745a', { rough: 1 }), 0, 0, 0, g); N.castShadow = false; B.receiveShadow = true; mesh(mergeAll(cloth), mat(ours ? '#2f7fc4' : '#c8481c', { rough: 0.95 }), 0, 0, 0, g);
+  if (!ours) for (const s of [-1, 1]) mesh(sphere(0.05, 8, 6), neon('#ff8a2a'), -0.22, 2.66, s * 0.1, g).castShadow = false; return packTown(g);
 }
 // Your space helmet. They have drawn a face on it.
 function mtBallMesh() {
@@ -212,7 +212,7 @@ function buildPitch() {
   rock.castShadow = rock.receiveShadow = true; rock.frustumCulled = hot.frustumCulled = false; g.add(rock, hot); P.hot = hot;
   for (const s of [-1, 1]) { const q = mtGoal(s < 0); q.position.x = s * L; q.rotation.y = s < 0 ? Math.PI : 0; g.add(q); P.goals.push(q); }
   // Three stones for you and three for them. One lights up for every goal.
-  P.marks = []; const pillar = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (5.4 - i * 0.95), h = 0.95 + i * 0.16; pillar.push(placed(stoneBox(0.44, h, 0.36, 0.09, 40 + i + s), x, h / 2, -W - 1.0, 0.04, s * 0.2 + i * 0.3, 0.05 * (i - 1))); const c = mesh(geo('mt-gem', () => new THREE.OctahedronGeometry(0.15)), new THREE.MeshBasicMaterial({ color: '#2a2422' }), x, h + 0.16, -W - 1.0, g); c.scale.y = 1.5; c.castShadow = false; c.userData.on = new THREE.Color(s < 0 ? MT_BLUE : MT_RED).multiplyScalar(1.7); P.marks.push(c); }
+  P.marks = new THREE.InstancedMesh(geo('mt-gem', () => new THREE.OctahedronGeometry(0.15)), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 6); P.marks.frustumCulled = false; g.add(P.marks); const pillar = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (5.4 - i * 0.95), h = 0.95 + i * 0.16; pillar.push(placed(stoneBox(0.44, h, 0.36, 0.09, 40 + i + s), x, h / 2, -W - 1.0, 0.04, s * 0.2 + i * 0.3, 0.05 * (i - 1))); const at = (s > 0 ? 3 : 0) + i; dummy.position.set(x, h + 0.16, -W - 1.0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1.5, 1); dummy.updateMatrix(); P.marks.setMatrixAt(at, dummy.matrix); P.marks.setColorAt(at, mtDark); dummy.scale.setScalar(1); }
   const pl = mesh(mergeAll(pillar), mat('#4c403d', { rough: 0.95, tex: 'stone' }), 0, 0, 0, g); pl.receiveShadow = true;
   P.ball = mtBallMesh(); P.ball.position.set(0, MATCH.r, 0); g.add(P.ball); P.ring = mesh(geo('mt-ring', () => new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false, fog: false }), 0, 0.09, 0, g); P.ring.castShadow = false; P.ring.renderOrder = 4;
   P.arrow = mesh(geo('mt-arrow', () => new THREE.PlaneGeometry(0.8, 1).translate(0, 0.5, 0).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: mtArrow(), color: MT_BLUE, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 0, 0.1, 0, g); P.arrow.castShadow = false; P.arrow.renderOrder = 4; P.arrow.visible = false;
@@ -224,9 +224,9 @@ function mtFolk() {
   if (MT.folk) { for (const v of [...MT.folk, MT.ref]) if (v.parent !== R.scene) R.scene.add(v); return; }
   const make = type => { const v = makeEnemyModel(ENEMY_TYPES[type]); rimLight(v, { type: ENEMY_TYPES[type] }); v.rotation.order = 'YXZ'; v.userData.rig = Object.assign({}, v.userData.rig); v.userData.was = v.userData.rig.stance; R.scene.add(v); return v; };
   MT.folk = ['chief', 'wing', 'keeper'].map(() => make('imp')); MT.ref = make('magma_brute'); MT.folk.forEach((v, i) => { v.userData.rig.gait = 1.5; const B = v.userData.bones; if (!B) return;
-    if (i === 0) { const c = new THREE.Group(); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU, t = mesh(geo('mt-tooth', () => new THREE.ConeGeometry(0.035, 0.17, 5)), mat('#e8dcc0', { rough: 0.7 }), Math.sin(a) * 0.13, 0.05, Math.cos(a) * 0.13, c); t.rotation.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25); } const r = mesh(geo('mt-crown', () => new THREE.TorusGeometry(0.135, 0.024, 6, 18)), mat('#b8862e', { rough: 0.4, metal: true }), 0, -0.02, 0, c); r.rotation.x = Math.PI / 2; c.position.set(0, mtTop(v), 0); c.rotation.z = 0.12; B.head.add(packTown(c)); }
-    if (i === 1) { const s = mesh(geo('mt-scarf', () => new THREE.TorusGeometry(0.13, 0.05, 7, 18)), mat('#c8481c', { rough: 0.95 }), 0, -0.03, 0.01, B.head); s.rotation.x = Math.PI / 2; }
-    if (i === 2) for (const h of [0, 1]) if (B['hand' + h]) mesh(geo('mt-mitt', () => lumpy(0.16, 0.12, 4, 2)), mat('#f0c040', { rough: 0.9 }), 0, -0.05, 0.02, B['hand' + h]).scale.set(1, 1.15, 0.7);
+    if (i === 0) { const c = new THREE.Group(); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU, t = mesh(geo('mt-tooth', () => new THREE.ConeGeometry(0.035, 0.17, 5)), mat('#e8dcc0', { rough: 0.7 }), Math.sin(a) * 0.13, 0.05, Math.cos(a) * 0.13, c); t.rotation.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25); } const r = mesh(geo('mt-crown', () => new THREE.TorusGeometry(0.135, 0.024, 6, 18)), mat('#b8862e', { rough: 0.4, metal: true }), 0, -0.02, 0, c); r.rotation.x = Math.PI / 2; c.position.set(0, mtTop(v), 0); c.rotation.z = 0.12; c.traverse(o => { o.castShadow = false; }); B.head.add(packTown(c)); }
+    if (i === 1) { const s = mesh(geo('mt-scarf', () => new THREE.TorusGeometry(0.13, 0.05, 7, 18)), mat('#c8481c', { rough: 0.95 }), 0, -0.03, 0.01, B.head); s.rotation.x = Math.PI / 2; s.castShadow = false; }
+    if (i === 2) for (const h of [0, 1]) if (B['hand' + h]) { const m = mesh(geo('mt-mitt', () => lumpy(0.16, 0.12, 4, 2)), mat('#f0c040', { rough: 0.9 }), 0, -0.05, 0.02, B['hand' + h]); m.scale.set(1, 1.15, 0.7); m.castShadow = false; }
   });
   MT.fingers = [-0.16, 0, 0.16].map(x => { const f = mesh(geo('mt-finger', () => new THREE.CapsuleGeometry(0.06, 0.26, 4, 8)), new THREE.MeshBasicMaterial({ color: MT_RED }), x, 0, 0, MT.ref); f.visible = false; f.castShadow = false; return f; });
 }
@@ -317,7 +317,7 @@ function mtGift(dt, x, z) {
 function mtAsk(dt, x, z) { // he does not have to say much
   const M = MT.M, D = M.dog || (M.dog = { x: -4, z: 0, y: 0, a: 0, mode: 'keep', v: 0 }), b = M.b, t = MT.t;
   if (t < 1.8) { const dx = -3.4 - D.x, dz = -D.z, d = Math.hypot(dx, dz) || 0.01, s = Math.min(d, 5 * dt); D.x += dx / d * s; D.z += dz / d * s; D.v = d > 0.2 ? 5 : 0; D.a = d > 0.2 ? Math.atan2(dz, dx) : 0; M.imps.forEach(q => { q.a = Math.atan2(D.z - q.z, D.x - q.x); q.vx = q.vz = q.dance = 0; }); b.x = 0; b.z = 0; b.y = Math.max(MATCH.r, b.y - dt * 4); b.vx = b.vz = 0; return; }
-  D.v = 0; D.a = 0; mtOnce('roar', () => { dragonClip('act', true, 0.1); dragonRoar(1.1); shakeCamera(9); const [X, Y] = mtAt(D.x + 1.6, D.z); sparks(X, Y, '#ffb04a', 26, 1, 1, 0, 1.6); flashLight(X, Y, '#ff9a3a', 5); });
+  D.v = 0; D.a = 0; mtOnce('roar', () => { dragonDo('roar', 'act', true, 0.1); dragonRoar(1.1); shakeCamera(9); const [X, Y] = mtAt(D.x + 1.6, D.z); sparks(X, Y, '#ffb04a', 26, 1, 1, 0, 1.6); flashLight(X, Y, '#ff9a3a', 5); });
   if (t < 4.6) { if (t > 2.4) M.imps.forEach((q, i) => { mtOnce('jump' + i, () => { q.y = 0.01; q.vy = 3.8; mtSquawk(0.8, 0.9 + i * 0.15); }); if (q.y > 0) { q.y += q.vy * dt; q.vy -= 12 * dt; } else { q.y = 0; mtRun(q, 13, (i - 1) * 3.4, 7, dt); } }); return; }
   M.imps.forEach((q, i) => { q.y = 0; q.sorry = 1; if (mtRun(q, 3.1 + i * 0.2, (i - 1) * 1.1, 2.0, dt) < 0.3) q.a = Math.PI; }); mtOnce('sorry', () => setTimeout(() => mtSorry(), 1500));
   if (t > 7.2 && !MT.gone) mtHand(x, z, dt, 'Dracofour only asked'); if (MT.gone && t > 10 || t > 16) { MT.gone = false; MT.did = null; M.imps.forEach(q => { q.sorry = 0; }); mtFinish('asked'); }
@@ -328,8 +328,9 @@ function mtFans(dt) {
   if (!MT.fans) MT.fans = MT_SEATS.map(([x, z]) => ({ x, z, a: -Math.PI / 2, vx: 0, vz: 0 })); const x = G.player.x / PX - MT.cx, z = G.player.y / PX - MT.cz, d = Math.hypot(x, z - 7); if (d > 46) return; if (G.running && d < 16 && (MT.cheerT = (MT.cheerT || 2) - dt) <= 0) { MT.cheerT = 7 + Math.random() * 8; mtCackle(0.45, 1.1, 5); }
   MT.fans.forEach((q, i) => { q.y = 0; if (mtRun(q, MT_SEATS[i][0], MT_SEATS[i][1], 3.4, dt) < 0.25) q.a = Math.atan2(z - q.z, x - q.x); q.cheer = d < 16; if (q.cheer) q.y = Math.max(0, Math.sin(G.time * 7 + i * 1.9)) * 0.22; });
 }
+const MT_MOVES = { act: 1.6, happy: 2.4, sneeze: 1.5, roar: 1.8, bite: 0.7, tail_sweep: 1.0, scared: 2.2 }; // seconds a move is left alone
 function mtFriends(dt) { // the simulation moves them; here they get their bodies and their clips
-  const M = MT.M, D = M.dog, C = M.cat; if (D && DG.mode === 'match') { DG.x = MT.cx + D.x; DG.z = MT.cz + D.z; DG.y = Math.max(0, D.y); DG.a = lerpAngle(DG.a, Math.PI / 2 - D.a, Math.min(1, dt * 10)); if (!(DG.clip === 'act' && DG.clipT < 1.6 || DG.clip === 'happy' && DG.clipT < 2.4 || DG.clip === 'sneeze' && DG.clipT < 1.5)) { const run = D.v > 0.5 || D.y > 0.15; DG.pace = run ? 1.9 : 1; dragonClip(run ? 'fly' : 'sit'); if (run && D.y < 0.2) DG.y = 0.3; } }
+  const M = MT.M, D = M.dog, C = M.cat; if (D && DG.mode === 'match') { DG.x = MT.cx + D.x; DG.z = MT.cz + D.z; DG.y = Math.max(0, D.y); DG.a = lerpAngle(DG.a, Math.PI / 2 - D.a, Math.min(1, dt * 10)); if (!(DG.clipT < (MT_MOVES[DG.clip] || 0))) { const up = D.y > 0.25, legs = hasClip('run'); DG.pace = up ? 1.9 : D.v > 3 ? 1.4 : 1; if (up || D.v > 0.5 && !legs) { dragonClip('fly'); if (!up) DG.y = 0.3; } else dragonClip(D.v > 3 ? 'run' : D.v > 0.5 ? 'walk' : 'sit'); } }
   if (C && BD.mode === 'match') { BD.x = (MT.cx + C.x) * PX; BD.y = (MT.cz + C.z) * PX; BD.speed = (C.v || 0) * PX; BD.a = lerpAngle(BD.a, Math.PI / 2 - C.a, Math.min(1, dt * 10)); if (!BD.once) buddyClip(C.v > 1.6 ? 'run' : C.v > 0.1 ? 'walk' : 'idle'); }
 }
 function mtEvent(M, [name, a, by]) {
@@ -351,10 +352,10 @@ function mtEvent(M, [name, a, by]) {
     case 'scared': mtSquawk(0.9, 1.25); break;
     case 'dive': mtS(() => voice('sawtooth', 500, 1300, 0.22, 0.04, 0, P, 0.02)); break;
     case 'save': mtBonk(0.7, P); mtCackle(0.6, 0.9, 4); burst(X, Y, '#ffd27a', 9, 0.8); break;
-    case 'nose': mtBonk(0.5, P); dragonClip('happy', true, 0.1); if (DG.act) { DG.act.time = 0.5; DG.clipT = 0.5; } break;
+    case 'nose': mtBonk(0.5, P); dragonDo('tail_sweep', 'happy', true, 0.1); if (DG.act && DG.clip === 'happy') { DG.act.time = 0.5; DG.clipT = 0.5; } break;
     case 'whistle': if (typeof whistleTone === 'function') whistleTone(); else mtS(() => { voice('sine', 1500, 2300, 0.16, 0.12, 0, 0, 0.01); voice('sine', 2300, 1700, 0.26, 0.12, 0.17, 0, 0.01); }); break;
     case 'notyet': toast(a > 0.5 ? `Dracofour is getting his breath back (${Math.ceil(a)} s).` : 'Dracofour is on his way.', '#ffb08a', 1600); break;
-    case 'header': dragonClip('act', true, 0.08); if (DG.act) { DG.act.time = 0.7; DG.clipT = 0.7; } dragonRoar(0.35); mtBonk(1.1, P); sparks(X, Y, '#ffb04a', 24, 0.7, 1, 0, 1.4); flashLight(X, Y, '#ff9a3a', 5); shakeCamera(6); break;
+    case 'header': dragonDo('bite', 'act', true, 0.08); if (DG.act && DG.clip === 'act') { DG.act.time = 0.7; DG.clipT = 0.7; } dragonRoar(0.35); mtBonk(1.1, P); sparks(X, Y, '#ffb04a', 24, 0.7, 1, 0, 1.4); flashLight(X, Y, '#ff9a3a', 5); shakeCamera(6); break;
     case 'zap': sparkAt(...Q, 0.9, 0.9); arc(BD.x, BD.y, ...Q); mtSquawk(0.7, 1.5); buddyClip('act', true); BD.fluff = 1.2; break;
     case 'posts': setTimeout(() => mtS(() => { for (let i = 0; i < 9; i++) hiss(0.1, 0.12, 'bandpass', 500 + i * 30, 380, i * 0.13, 0.6, 3); }), 700); setTimeout(() => { if (matchOn()) toast('The keeper is making his goal smaller. He thinks nobody is looking.', '#ffb08a', 4500); }, 1100); break;
     case 'throwin': mtStamp(); toast('The referee throws it back in.', '#c8b0a0', 1800); mtBonk(0.5, P); break;
@@ -366,7 +367,7 @@ function mtEvent(M, [name, a, by]) {
 function mtScored(M, us, by) {
   const b = M.b, [X, Y] = mtAt(b.x, b.z); MT.net = [us ? 1 : 0, 1]; MT.show = [us, M.score[us ? 0 : 1], 2.6]; shakeCamera(8); mtHorn(); flashLight(X, Y, us ? MT_BLUE : MT_RED, 7); sparks(X, Y, us ? '#8fd4ff' : '#ff9a4a', 36, 1.2, us ? -1 : 1, 0, 1.6); shockwave(X, Y, 0.5);
   if (us) { banner('Goal!', by === 'dog' ? 'Dracofour, with his head' : /chief|wing|keeper/.test(by) ? 'They did that themselves' : `${M.score[0]} : ${M.score[1]}`); mtS(() => [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.12, i * 0.08, 0, 0.01))); mtSorry(0.5); if (!MT.said.goal) { MT.said.goal = 1; setTimeout(() => { if (matchHere()) mtSays('first'); }, 700); } if (M.dog && by !== 'dog') dragonClip('happy', true); }
-  else { banner('Goal for the Cinders', by === 'me' ? 'That was the wrong goal' : `${M.score[0]} : ${M.score[1]}`); mtCrowd(1); }
+  else { banner('Goal for the Cinders', by === 'me' ? 'That was the wrong goal' : `${M.score[0]} : ${M.score[1]}`); mtCrowd(1); if (M.dog && hasClip('scared')) dragonClip('scared', true); } // he cannot look
 }
 
 // ---------- Every picture ----------
@@ -384,11 +385,11 @@ function viewMatch(dt) {
     const me = M.me, d = Math.hypot(b.x - me.x, b.z - me.z), can = d < MATCH.reach && b.y < 2.4; P.ring.position.set(b.x, 0.09, b.z); P.ring.material.color.set(can ? '#8fe0ff' : '#ffffff'); P.ring.material.opacity = can ? 0.95 : 0.4; P.ring.scale.setScalar(1 + (can ? 0.12 * Math.sin(t * 12) : 0) + (b.y - 0.3) * 0.25);
     if (MT.mode === 'game' && (can || me.hold >= 0) && M.phase === 'play') { P.arrow.visible = true; const k = Math.max(0, me.hold) / 0.6; P.arrow.position.set(b.x, 0.1, b.z); P.arrow.rotation.y = -me.a - Math.PI / 2; P.arrow.scale.set(0.8 + k * 0.5, 1, 1.4 + k * 3.2); P.arrow.material.color.set(k > 0.95 ? '#ffe08a' : MT_BLUE); P.arrow.material.opacity = me.hold >= 0 ? 0.95 : 0.4; }
     P.goals.forEach((g, i) => { g.scale.z = M.gw[i] / MATCH.half; const n = MT.net && MT.net[0] === i ? MT.net[1] : 0; g.scale.x = 1 + Math.sin(n * 14) * n * 0.22; }); if (MT.net && (MT.net[1] -= dt * 0.8) <= 0) MT.net = null;
-    P.marks.forEach((m, i) => { const s = i < 3 ? 0 : 1, n = s ? 5 - i : 2 - i, on = M.score[s] > n; m.material.color.copy(on ? m.userData.on : mtDark); m.rotation.y = on ? t * 2 : 0; m.scale.setScalar(on ? 1.25 + 0.15 * Math.sin(t * 5) : 1); m.scale.y *= 1.5; });
+    for (let i = 0; i < 6; i++) { const s = i < 3 ? 0 : 1, n = s ? 5 - i : 2 - i, on = M.score[s] > n, big = on ? 1.25 + 0.15 * Math.sin(t * 5) : 1; dummy.position.set((s ? 1 : -1) * (5.4 - (i % 3) * 0.95), 1.11 + (i % 3) * 0.16, -MATCH.W - 1.0); dummy.rotation.set(0, on ? t * 2 : 0, 0); dummy.scale.set(big, big * 1.5, big); dummy.updateMatrix(); P.marks.setMatrixAt(i, dummy.matrix); P.marks.setColorAt(i, on ? MT_ON[s] : mtDark); } dummy.scale.setScalar(1); dummy.rotation.set(0, 0, 0); P.marks.instanceMatrix.needsUpdate = P.marks.instanceColor.needsUpdate = true;
   }
   if (!MT.folk) { mtHudView(); return; } const vis = matchHere() && near < 60;
   MT.folk.forEach((v, i) => { v.visible = vis; if (vis) { const q = MT.mode === 'fans' ? MT.fans && MT.fans[i] : M && M.imps[i]; if (q) mtPose(v, q, i, dt, t); else v.visible = false; } });
-  mtReferee(dt, t, vis); mtHudView();
+  mtReferee(dt, t, vis); if (vis || MT.shade) mtShadows(); mtHudView();
 }
 const mtQ = new THREE.Quaternion(), mtV = new THREE.Vector3(), mtDark = new THREE.Color('#2a2422');
 function mtPose(v, q, i, dt, t) {
@@ -404,6 +405,17 @@ function mtReferee(dt, t, vis) {
   const v = MT.ref, u = v.userData; v.visible = vis && MT.mode !== 'fans'; for (const f of MT.fingers) f.visible = false; if (!v.visible) { MT.refIn = 0; return; } const M = MT.M, want = MT.mode === 'game' && M.phase === 'play' ? mtLim(M.b.x * 0.35, -2.2, 2.2) : 0; MT.rx = (MT.rx || 0) + (want - (MT.rx || 0)) * Math.min(1, dt * 0.9); const x = MT.cx + MT.rx, z = MT.cz - MATCH.W - 1.7; if (dt > 0) stepPhase(v, x * PX, z * PX);
   const S = MT.show, up = S && S[2] > 0; if (up) S[2] -= dt; u.rig.stance = up ? 'mtCheer' : u.was; u.wind = MT.stamp > 0 ? 0.6 : 0; const j = MT.stamp > 0 ? Math.sin((1 - MT.stamp / 0.6) * Math.PI) * 0.45 : 0; if (MT.lift > 0.02 && j <= 0.02) { shakeCamera(7); sfx('land', 0.7); burst(x * PX, z * PX, '#a89080', 18, 0.15); shockwave(x * PX, z * PX, 0.4); } MT.lift = j; v.position.set(x, j, z); v.rotation.y = Math.atan2(M.b.x - MT.rx, M.b.z + MATCH.W + 1.7); animateSculpt(v, 0, t);
   if (up) MT.fingers.forEach((f, i) => { f.visible = i < S[1]; f.material.color.set(S[0] ? MT_BLUE : MT_RED).multiplyScalar(1.5); f.position.set((i - (S[1] - 1) / 2) * 0.24, u.height + 0.62 + Math.sin(t * 6 + i) * 0.04, 0); });
+}
+
+// The shadows of the four players: simple limbs along their bones, all in one mesh. A shadow does not show the difference, and the match needs the time.
+const MT_LIMBS = [['hips', 'chest', 0.13], ['chest', 'head', 0.12], ['head', 'head', 0.15], ['armU0', 'armF0', 0.05], ['armF0', 'hand0', 0.045], ['armU1', 'armF1', 0.05], ['armF1', 'hand1', 0.045], ['legU0', 'legL0', 0.07], ['legL0', 'foot0', 0.055], ['legU1', 'legL1', 0.07], ['legL1', 'foot1', 0.055], ['tail0', 'tail1', 0.04], ['tail1', 'tail2', 0.03]];
+const mtUp = new THREE.Vector3(0, 1, 0), mtV1 = new THREE.Vector3(), mtV2 = new THREE.Vector3(), mtV3 = new THREE.Vector3();
+function mtShadows() {
+  const all = [...MT.folk, MT.ref]; let S = MT.shade; if (!S) { S = MT.shade = new THREE.InstancedMesh(geo('mt-limb', () => new THREE.SphereGeometry(1, 9, 7)), SHADE_BARE, all.length * MT_LIMBS.length); S.castShadow = true; S.frustumCulled = false; S.layers.set(2); S.userData.shade = true; for (const v of all) v.traverse(o => { if (o.isSkinnedMesh) o.castShadow = false; }); }
+  if (S.parent !== R.scene) R.scene.add(S); let n = 0;
+  for (const v of all) { const B = v.userData.bones; if (!v.visible || !B) continue; v.updateMatrixWorld(true); const fat = v === MT.ref ? 3.1 : 1.05;
+    for (const [a, b, r] of MT_LIMBS) { if (!B[a] || !B[b]) continue; mtV1.setFromMatrixPosition(B[a].matrixWorld); mtV2.setFromMatrixPosition(B[b].matrixWorld); if (a === b) mtV2.y += 0.1 * fat; const d = mtV3.subVectors(mtV2, mtV1).length() || 0.01, R0 = r * fat; dummy.position.addVectors(mtV1, mtV2).multiplyScalar(0.5); dummy.quaternion.setFromUnitVectors(mtUp, mtV3.divideScalar(d)); dummy.scale.set(R0, d * 0.5 + R0 * 0.75, R0); dummy.updateMatrix(); S.setMatrixAt(n++, dummy.matrix); } }
+  S.count = n; S.visible = n > 0; S.instanceMatrix.needsUpdate = true; dummy.quaternion.identity(); dummy.scale.setScalar(1);
 }
 
 // ---------- The score, the clock, and where the ball is ----------
