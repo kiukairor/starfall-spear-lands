@@ -60,7 +60,7 @@ const EARTH_FOLK = {
   leonie: { at: FOLK_AT('leonie', 0, 0, -2.2), job: 'e_search', sits: 1, model: { figure: 'woman', skin: '#d2aa90', shirt: '#7c6a5c', pants: '#3a3638', hair: 'bun', hairColor: '#c4beb4', wear: ['jacket', 'scarf', 'skirt', 'glasses'], over: '#5a4a50', trim: '#7a6a58', old: true, build: { belly: 0.4 } } },
   voss: { at: FOLK_AT('bench', 0, 0, 1.6), when: () => dawnK() < 0.5, sits: 1, talk: () => vossOnBench(), model: { figure: 'man', skin: '#cfa98f', shirt: '#2c2c32', pants: '#16161a', hair: 'short', hairColor: '#8a8780', beard: 'short', wear: ['coat', 'long', 'belt'], over: '#24262c', trim: '#4a4238', scale: 1.1, old: true, face: 'voss', build: { chest: 1, limbs: 0.6 } } },
 };
-for (const id in EARTH_FOLK) { const f = EARTH_FOLK[id]; NPCS.push(f.npc = { id, zone: 'earth_city', dx: 0, dy: 0, lazy: true, at: f.at, sits: f.sits, when: () => G.planet.id === 'earth' && (!f.when || f.when()) && (!f.job || jobFree(f.job)()), model: f.model }); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (G.planet.id !== 'earth' ? false : f.talk ? f.talk() : jobTalk(f.job)); }
+for (const id in EARTH_FOLK) { const f = EARTH_FOLK[id]; NPCS.push(f.npc = { id, zone: 'earth_city', dx: 0, dy: 0, lazy: true, at: f.at, sits: f.sits, when: () => G.planet.id === 'earth' && (!f.when || f.when()) && (!f.job || jobFree(f.job)()), model: f.model }); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (G.planet.id !== 'earth' ? false : thingHome(id) ? true : f.talk ? f.talk() : jobTalk(f.job)); }
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
   if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
