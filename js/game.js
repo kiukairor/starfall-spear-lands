@@ -1331,7 +1331,7 @@ function stealWeapon(e) {
 }
 
 function separateEnemies() {
-  const list = G.enemies;
+  const list = G.enemies.filter(e => !e.cart && !e.on && !e.hook && !e.over); // riders sit where their cart is
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
       const a = list[i], b = list[j];
