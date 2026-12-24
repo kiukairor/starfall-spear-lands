@@ -17,7 +17,7 @@ LOOKS.earth = {
 };
 
 // The land of Earth in the form every world uses (js/world.js).
-function earthLand() { const P = earthPlan(); earthHeights(); return { d: P.d, trail: P.d, n: P.n }; }
+function earthLand() { const P = earthPlan(); earthHeights(); return { d: P.d.slice(), trail: P.d, n: P.n }; } // a copy: gold in the cracks and the leaf change it, the plan stays as it was
 function earthPicture() {
   if (EARTH.pic) return EARTH.pic; const t = new THREE.DataTexture(earthHeights(), EARTH.HN, EARTH.HN, THREE.RedFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return (EARTH.pic = t);
 }

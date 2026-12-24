@@ -33,10 +33,11 @@ function earthNearStep(root) {
 }
 // ---------- Before every crack: what people set up so that nobody walks in: posts with a rope, trestles, a red lantern ----------
 function earthFences(root) {
+  if (ES.fence) { root.remove(ES.fence); ES.fence.geometry.dispose(); }
   const M = earthPen(), P = earthPlan(), rnd = seededRandom(33), wood = [104, 84, 62], red = [150, 44, 30], K = [3, 0, 0, 80]; ES.warn = [];
-  for (const L of earthLoops(P.hole, P.N)) { const Q = earthSimple(L, 0.35, 0); for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.3) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (let t = 1.2; t < l; t += 2.6) { let x = a[0] + dx * t, z = a[1] + dz * t; const s = earthAt(P.hole, x - dz, z + dx) > earthAt(P.hole, x + dz, z - dx) ? 1 : -1; x -= dz * 0.75 * s; z += dx * 0.75 * s; const w = P.what[Math.round(z) * P.N + Math.round(x)]; if (w === 2 || w === 5 || landD(x, z) > -0.25 || P.over[Math.round(z) * P.N + Math.round(x)] < 1.2) continue; const y = earthY(x, z), q = rnd(), c = Math.cos((q - 0.5) * 0.7), n = Math.sin((q - 0.5) * 0.7), ex = dx * c - dz * n, ez = dz * c + dx * n; if (q < 0.10) continue;
+  for (const L of earthLoops(P.hole, P.N)) { const Q = earthSimple(L, 0.35, 0); for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.3) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (let t = 1.2; t < l; t += 2.6) { let x = a[0] + dx * t, z = a[1] + dz * t; const s = earthAt(P.hole, x - dz, z + dx) > earthAt(P.hole, x + dz, z - dx) ? 1 : -1; x -= dz * 0.75 * s; z += dx * 0.75 * s; const w = P.what[Math.round(z) * P.N + Math.round(x)]; if (w === 2 || w === 5 || landD(x, z) > -0.25 || P.over[Math.round(z) * P.N + Math.round(x)] < 1.2 || landD(x + dz * 2.4 * s, z - dx * 2.4 * s) < 0) continue; const y = earthY(x, z), q = rnd(), c = Math.cos((q - 0.5) * 0.7), n = Math.sin((q - 0.5) * 0.7), ex = dx * c - dz * n, ez = dz * c + dx * n; if (q < 0.10) continue;
       for (const u of [-1.05, 1.05]) earthPost(M, x + ex * u, z + ez * u, ex, ez, 0.05, 0.05, y, y + 1.02, wood, K); earthPost(M, x, z, ex, ez, 1.2, 0.025, y + 0.76, y + 0.94, q < 0.5 ? [170, 166, 156] : red, K); earthPost(M, x, z, ex, ez, 1.2, 0.02, y + 0.36, y + 0.48, wood, K); if (q > 0.86) { earthPost(M, x + ex, z + ez, ex, ez, 0.08, 0.08, y + 1.02, y + 1.24, [255, 70, 30], [6, 0, 0, 0]); ES.warn.push([x + ex, y + 1.15, z + ez]); } } } }
-  const m = new THREE.Mesh(earthGeo(M), earthWallMat()); m.frustumCulled = false; root.add(m);
+  const m = ES.fence = new THREE.Mesh(earthGeo(M), earthWallMat()); m.frustumCulled = false; root.add(m);
 }
 // ---------- Water that runs out of the quarter's broken drains, down into the hole ----------
 function earthFall(root) {
@@ -47,4 +48,4 @@ function earthFall(root) {
       void main() { float v = sqrt(vU.y), a = n(vec2(vU.x * 9.0, v * 26.0 - uT * 5.2)) * 0.6 + n(vec2(vU.x * 23.0, v * 60.0 - uT * 9.0)) * 0.4; float e = smoothstep(0.0, 0.3, vU.x) * smoothstep(1.0, 0.7, vU.x); gl_FragColor = vec4(uFog * 3.0 + vec3(0.10, 0.11, 0.13), e * smoothstep(0.30, 0.78, a) * mix(0.75, 0.26, vU.y) * smoothstep(260.0, 60.0, vD)); }` });
   const o = new THREE.Mesh(g, m); o.renderOrder = 5; root.add(o);
 }
-function earthStreetBuild(root) { ES.near = null; ES.at = [-999, -999]; earthWires(root); earthSigns(root); earthFences(root); earthFall(root); }
+function earthStreetBuild(root) { ES.near = ES.fence = null; ES.at = [-999, -999]; earthWires(root); earthSigns(root); earthFences(root); earthFall(root); }
