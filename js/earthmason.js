@@ -129,8 +129,13 @@ const MASON_THINGS = `
     else { vec2 q = p.xz * 3.0; n = normalize(vec3((en2(q + uTm * 1.3) - 0.5) * 0.35, 1.0, (en2(q.yx - uTm * 1.1 + 7.0) - 0.5) * 0.35)); if (abs(N.y) < 0.6) { float f = en2(vec2(al * 14.0, p.y * 2.0 + uTm * 5.0)); c = vec3(0.30, 0.34, 0.38) * (0.25 + 1.3 * f); n = normalize(N + T * (f - 0.5) * 0.8); } else c = vec3(0.012, 0.018, 0.020); ro = 0.07; }
   }
   // A tall arch of iron and glass before a great hall, or (hd 0) a roof of glass seen from above. uv, hd, wd as below.
-  vec3 masonGlass(vec2 uv, float hd, float wd, vec3 col, vec3 p, vec3 N, vec3 T) {
-    if (hd < 0.5) { vec2 g = vec2(dot(p, T) / 0.9, p.y / 0.62), i = floor(g), f = abs(fract(g) - 0.5), fa = fwidth(g) + 0.01; float e = eh2(i + 3.0), bar = max(smoothstep(0.46 - fa.x, 0.47 + fa.x * 0.2, f.x), 0.7 * smoothstep(0.46 - fa.y, 0.47 + fa.y * 0.2, f.y)) * smoothstep(0.7, 0.2, max(fa.x, fa.y)); return col * (0.022 + 0.085 * en2(p.xz * 0.16)) * (0.55 + 0.6 * e) * step(0.09, e) * (1.0 - 0.9 * bar); }
+  // The morning in a pane: pale sky above the dark line of the roofs opposite, every pane set a little crooked in its lead.
+  vec3 masonSky(vec3 p, vec3 N, vec3 T, float e, vec3 fog) {
+    vec3 vd = normalize(p - cameraPosition), n = normalize(N + T * (e - 0.5) * 0.050 + vec3(0.0, (fract(e * 7.3) - 0.5) * 0.045, 0.0)), r = reflect(vd, n); float f = 1.0 - max(-dot(vd, n), 0.0), h = 0.06 + 0.07 * eh2(floor(vec2(atan(r.z, r.x) * 9.0, 3.0))), up = smoothstep(h - 0.012, h + 0.012, r.y), cl = en2(r.xz / (max(r.y, 0.0) + 0.35) * 2.2);
+    return mix(fog * 0.16, mix(fog * 1.10, vec3(0.34, 0.39, 0.50), clamp(r.y * 1.3, 0.0, 0.8)) * (0.72 + 0.5 * cl), up) * (0.34 + 0.60 * f * f * f) * (0.80 + 0.35 * e);
+  }
+  vec3 masonGlass(vec2 uv, float hd, float wd, vec3 col, vec3 p, vec3 N, vec3 T, vec4 day) {
+    if (hd < 0.5) { vec2 g = vec2(dot(p, T) / 0.9, p.y / 0.62), i = floor(g), f = abs(fract(g) - 0.5), fa = fwidth(g) + 0.01; float e = eh2(i + 3.0), bar = max(smoothstep(0.46 - fa.x, 0.47 + fa.x * 0.2, f.x), 0.7 * smoothstep(0.46 - fa.y, 0.47 + fa.y * 0.2, f.y)) * smoothstep(0.7, 0.2, max(fa.x, fa.y)); return col * (0.022 + 0.085 * en2(p.xz * 0.16)) * (0.55 + 0.6 * e) * step(0.09, e) * (1.0 - 0.9 * bar) * (1.0 - 0.85 * day.w) + day.w * masonSky(p, N, T, e, day.rgb) * 0.5 * step(0.09, e) * (1.0 - 0.9 * bar); }
     float H = hd * 0.1, W = H * wd / 32.0, a = W * 0.5, yS = H - a; vec2 q = vec2((uv.x - 0.5) * W, uv.y * H), fr = q - vec2(0.0, yS); float aw = fwidth(q.x) + fwidth(q.y) + 0.004, vis = smoothstep(0.55, 0.12, aw); bool big = W > 2.4, fan = big && fr.y > 0.0; float r = length(fr), an = atan(fr.x, max(fr.y, 0.001)), nb = max(2.0, floor(W / 0.95 + 0.5)), bar, ed; vec2 cell;
     if (fan) { float k = an / 3.14159 * 9.0 + 0.5, ar = abs(fract(k) - 0.5) / 9.0 * 3.14159; ar = (0.5 - abs(fract(k + 0.5) - 0.5)) / 9.0 * 3.14159 * r; float rr = min(min(abs(r - a * 0.36), abs(r - a * 0.74)), abs(r - a * 0.98)); bar = max(smoothstep(0.035 + aw, 0.035 - aw, ar) * step(a * 0.36, r), smoothstep(0.05 + aw, 0.05 - aw, rr)); cell = vec2(floor(k), r < a * 0.36 ? 30.0 : r < a * 0.74 ? 31.0 : 32.0); }
     else { float bx = (0.5 - abs(fract(uv.x * nb) - 0.5)) / nb * W, by = (0.5 - abs(fract(q.y / 1.15) - 0.5)) * 1.15, mu = big ? abs(abs(q.x) - W * floor(nb * 0.33 + 0.5) / nb + W * 0.5 - W * 0.5) : 9.0; bar = max(smoothstep(0.022 + aw, 0.022 - aw, bx), smoothstep(0.018 + aw, 0.018 - aw, by)); if (big) bar = max(bar, smoothstep(0.10 + aw, 0.10 - aw, abs(fr.y))); cell = floor(vec2(uv.x * nb, q.y / 1.15)); }
@@ -140,7 +145,7 @@ const MASON_THINGS = `
     #else
       vec2 at = q + pr * 9.0 * (big ? 1.0 : 0.3), l = vec2((fract(at.x / 5.4) - 0.5) * 5.4, at.y - 5.2); float pil = smoothstep(0.62, 0.50, abs((fract(at.x / 5.4 + 0.5) - 0.5) * 5.4)), arc = smoothstep(0.1, -0.1, length(vec2(l.x, max(0.0, at.y - 6.8))) - 2.05), lamp = exp(-dot(l, l) * 0.42); o = col * (0.13 + 0.16 * smoothstep(12.0, 0.0, at.y) + 0.34 * lamp) * mix(1.0, 0.45, arc) * mix(1.0, 1.35, pil); o += col * 1.5 * exp(-dot(l, l) * 9.0); if (!big) o = col * (0.30 + 0.25 * (1.0 - uv.y));
     #endif
-    o *= 0.72 + 0.45 * e; if (fan && cell.y > 31.5) o *= mod(cell.x, 2.0) < 0.5 ? vec3(0.42, 0.62, 1.15) : vec3(1.1, 1.0, 0.8); o *= mix(1.0, 0.10, step(0.955, eh2(cell + 51.0 + floor(p.x * 0.09)))); o *= 0.65 + 0.35 * smoothstep(0.0, 1.0, en2(q * 1.7 + p.xz)); return o * (1.0 - 0.96 * bar * mix(0.35, 1.0, vis));
+    o *= 0.72 + 0.45 * e; if (fan && cell.y > 31.5) o *= mod(cell.x, 2.0) < 0.5 ? vec3(0.42, 0.62, 1.15) : vec3(1.1, 1.0, 0.8); o *= mix(1.0, 0.10, step(0.955, eh2(cell + 51.0 + floor(p.x * 0.09)))); o *= 0.65 + 0.35 * smoothstep(0.0, 1.0, en2(q * 1.7 + p.xz)); if (day.w > 0.0) o = o * (1.0 - 0.85 * day.w) + day.w * masonSky(p, N, T, e, day.rgb); return o * (1.0 - 0.96 * bar * mix(0.35, 1.0, vis));
   }
   // Through an open arch along a platform: two lines of lamps, wet flags with a pale edge, the pit of the track, side walls with piers, and at the far end the night.
   vec3 masonQuay(vec2 uv, float hd, float wd, vec3 p, vec3 N, vec3 T) {
@@ -150,7 +155,7 @@ const MASON_THINGS = `
     vec3 o = c * vec3(1.0, 0.64, 0.33) * (0.10 + 1.5 * l) * exp(-tt / 34.0) * step(0.0, tt); for (int i = 0; i < 5; i++) { float z = 5.0 + 8.0 * float(i); if (z > tt + 0.2) break; vec2 s = q + pr * z; s.x = abs(s.x) - 3.4; s.y -= 5.1; float r2 = dot(s, s); o += vec3(1.0, 0.68, 0.36) * (1.9 * exp(-r2 * 22.0) + 0.10 * exp(-r2 * 1.3)) * exp(-z / 40.0); } return o;
   }
   // Through a tall window into a hall: ceiling, walls, a chandelier, curtains. uv over the window, hd its height in tenths of a metre, wd 32 times width by height.
-  vec3 masonHall(vec2 uv, float hd, float wd, vec3 col, vec3 p, vec3 N, vec3 T, float t) {
+  vec3 masonHall(vec2 uv, float hd, float wd, vec3 col, vec3 p, vec3 N, vec3 T, float t, vec4 day) {
     float H = hd * 0.1, W = H * wd / 32.0, dist = distance(p, cameraPosition); vec3 vd = normalize(p - cameraPosition); float dz = max(-dot(vd, N), 0.14); vec2 q = vec2((uv.x - 0.5) * W, uv.y * H), pr = vec2(dot(vd, T), vd.y) / dz; float s1 = eh2(floor(vec2(dot(p, T), p.y) / vec2(max(W, 1.0) * 1.7, max(H, 1.0))) + 3.0); vec3 o;
     #ifdef LITE
       o = col * vec3(0.78, 0.62, 0.42) * mix(0.30, 0.85, smoothstep(0.0, 1.0, uv.y)) * (0.75 + 0.35 * s1);
@@ -160,5 +165,5 @@ const MASON_THINGS = `
       o = wall * lamp * 2.1; vec2 c1 = q + pr * ch.z - ch.xy; float cr = length(c1 * vec2(1.0, 1.15)); o += col * 2.6 * exp(-cr * cr * 9.0) + col * 1.2 * smoothstep(0.10, 0.02, abs(cr - 0.42)) * step(0.5, fract(atan(c1.y, c1.x) * 2.55)) * smoothstep(60.0, 25.0, dist);
       float cu = smoothstep(W * (0.27 + 0.12 * pow(abs(uv.y - 0.42), 1.2) * 2.0), W * 0.5, abs(q.x)), top = smoothstep(0.80 + 0.06 * cos(q.x / W * 6.28318), 0.86, uv.y), fold = 0.55 + 0.45 * sin(q.x * 34.0 + sin(uv.y * 5.0) * 2.0); vec3 cloth = mix(vec3(0.27, 0.050, 0.034), vec3(0.46, 0.27, 0.10), step(0.45, s1)) * col * (0.35 + 0.55 * fold) * (0.45 + 0.6 * uv.y); o = mix(o, cloth, max(step(0.02, cu) * 0.94, top * 0.9));
     #endif
-    float ax = fwidth(q.x) + 0.004, ay = fwidth(q.y) + 0.004, nb = max(1.0, floor(W / 0.62 + 0.5)), bx = abs(fract(uv.x * nb + 0.5) - 0.5) / nb * W, by = abs(fract(q.y / 0.78) - 0.5) * 0.78, vis = smoothstep(0.30, 0.10, max(ax, ay)), bar = max(smoothstep(0.022 + ax, 0.022 - ax, bx), smoothstep(0.020 + ay, 0.020 - ay, by)); return o * (1.0 - 0.92 * bar * vis) * (1.0 - 0.10 * (1.0 - vis));
+    float ax = fwidth(q.x) + 0.004, ay = fwidth(q.y) + 0.004, nb = max(1.0, floor(W / 0.62 + 0.5)), bx = abs(fract(uv.x * nb + 0.5) - 0.5) / nb * W, by = abs(fract(q.y / 0.78) - 0.5) * 0.78, vis = smoothstep(0.30, 0.10, max(ax, ay)), bar = max(smoothstep(0.022 + ax, 0.022 - ax, bx), smoothstep(0.020 + ay, 0.020 - ay, by)); if (day.w > 0.0) o = o * (1.0 - 0.85 * day.w) + day.w * masonSky(p, N, T, eh2(floor(vec2(uv.x * nb + 0.5, q.y / 0.78)) + s1 * 40.0), day.rgb); return o * (1.0 - 0.92 * bar * vis) * (1.0 - 0.10 * (1.0 - vis));
   }`;
