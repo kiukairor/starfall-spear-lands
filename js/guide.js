@@ -13,7 +13,7 @@ function stepHint(step) {
     case 'collect': return `Beat them, then walk over the ${step.item.toLowerCase()} to take it`;
     case 'reach': return trailSay();
     case 'activate': return `Stand next to it, press ${e}, and stay close`;
-    case 'boss': return 'Red ground is danger: roll away with SHIFT';
+    case 'boss': return walkOwed() ? '' : 'Red ground is danger: roll away with SHIFT'; // Voss walks beside you first (js/walk.js)
     case 'ship': return `Walk up to the ship, then press ${e}`;
     case 'travel': return `Walk up to the ship, then press ${e}`;
     case 'own': { if (step.hint) return step.hint(); const o = OWN_STEPS[step.id] || {}; return o.hint ? o.hint() : ''; }

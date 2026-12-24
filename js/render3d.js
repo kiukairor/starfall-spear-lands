@@ -154,7 +154,7 @@ function buildWorld(planet) {
   if (onRoad()) buildConvoy(); // Kesh drives: js/convoy.js
   else { buildLandmark(planet); if (planet.id !== 'glacius') { buildHub(planet); buildHouses(planet); } } // R12: Glacius is one house (js/hallbuild.js)
   buildPlaces();
-  buildGate(planet); buildWreck(planet); buildMorning(); buildChair();
+  buildGate(planet); buildWreck(planet); buildMorning(); buildChair(); buildWalk(planet);
   applyLook(planet);
   buildGlacius();
   R.lookFresh = true;
@@ -635,7 +635,7 @@ function syncRealHero(u, w, p) {
   const t = attackPhase(p, w);
   const speed = modelSpeed(R.hero, G.time);
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const bare = (unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
+  const bare = (R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
   const st = { speed, idle: eyes || bare ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (bare) { if (FR.waveT > 0.1 || R.heroShrug > 0) { st.upper = R.heroShrug > 0 ? 'Interact' : 'Punch_Jab'; st.upperT = R.heroShrug > 0 ? 1.1 - R.heroShrug : 0.7 - FR.waveT; } } // points at what it wants attacked, or looks at an empty hand
@@ -659,6 +659,7 @@ function syncRealHero(u, w, p) {
   if (bare) holdLight(R.hero);
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
+  if (R.heroPose) R.heroPose(); // js/page.js
   if (!bare && !isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
     addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
@@ -1290,6 +1291,6 @@ function render3d(dt) {
   updateFeelGfx(dt);
   updateGfx(dt);
   diveLook(dt);
-  timeCard(renderScene);
+  if (R.picture) drawPicture(); else timeCard(renderScene); // js/hill.js
   renderOverlay();
 }

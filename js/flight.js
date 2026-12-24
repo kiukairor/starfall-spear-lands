@@ -291,7 +291,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true; if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
+  F.done = true; closeHill(F); if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -368,7 +368,7 @@ function updateFlight(dt) {
     const tx = -((AIM.sx / window.innerWidth) * 2 - 1) * FLIGHT.tube * 1.15, ty = -((AIM.sy / window.innerHeight) * 2 - 1) * FLIGHT.tube * 0.85;
     ax = clamp((tx - F.x) / 4, -1, 1); ay = clamp((ty - F.y) / 4, -1, 1);
   }
-  if (F.last && (leg === 'break' || leg === 'home' || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
+  if (F.last && (leg === 'break' || leg === 'home' || leg === 'hill' && F.st > 4 || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   if (launch && !F.last || ek > 0.3) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   F.vx += (ax * 42 - F.vx) * Math.min(1, dt * 4);
   F.vy += (ay * 32 - F.vy) * Math.min(1, dt * 4);
@@ -450,6 +450,7 @@ function updateFlight(dt) {
   cam.up.set(0, 1, 0); cam.lookAt(fv[1]); cam.rotation.z += -F.vx * 0.0045 * ck2;
   const fov = launch ? mix(44, 62, ck2) : 62 + clamp((F.speed - FLIGHT.cruise) / 110, 0, 1) * 17 + ek * 4;
   F.fov = (F.fov || fov) + (fov - (F.fov || fov)) * Math.min(1, dt * 5);
+  if (F.hill && F.hill.on) F.fov = F.hillFov;
   if (Math.abs(cam.fov - F.fov) > 0.05) { cam.fov = F.fov; cam.updateProjectionMatrix(); }
 
   if (updateLeg(F, F.plan[F.stage], dt)) nextLeg(F);
