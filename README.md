@@ -2,13 +2,34 @@
 
 A 3D sci-fi action game in the browser. Wake an Ancient starship AI, fly between six planets, find the
 five Star Keys and stop Admiral Kael Voss and the Void Syndicate. Fight with spears, blades, hammers and
-guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and win bonuses from supply cells.
+guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and fight a road war on a convoy that never stops.
 
 ## Play
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.17. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.18. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.18
+
+- **Kesh is another game now: the Long Road.** Everything there drives, even the market. You jump out of the ship onto the last of five
+  sail wagons, and from then on the desert runs away under you and never stops. Raiders come alongside in rust carts, climb aboard and
+  want the jars. You do not beat them down: you **throw them over the rail**. They stand up in the dust and shake a fist.
+- **The sail buggy.** Take one from its wooden arm (E), lean forward to pull ahead of the wagons and back to fall behind, and hold Shift to
+  **slide into a rust cart**. Three clay pots to throw. If it breaks, the net behind the last wagon catches you.
+- **A race with Skid, three chains, and Captain Raxa at full speed** on the deck of her truck, which swings under your feet. Losing the race
+  does not stop the story.
+- **The back of the Wyrm.** The third Star Key is stuck in the biggest animal of all, and you drive up its tail to pull it out.
+- **The big brake.** Nobody has pulled it in forty years. After that Kesh sees its first night. Later the convoy rolls again whenever you
+  like, with races, raids, and a well to dive in.
+- **Driving that feels like driving**, on every world: speed builds up, a slide really slides, engines sing with the speed, jumps land with
+  a thump, and nothing makes a hit noise any more when you touch a wall.
+- **Your friends keep up**: Zapachou rides in the basket of the buggy, Dracofour burns a line along the convoy.
+- **Enemies no longer circle you for ever.** If you only stand there, one of them comes in after a while: rarely on Haven, at once on Kesh,
+  and much less on Stargazer.
+- No more ribbon crates with random bonuses on the worlds.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old Kesh chapter gets the new one from its beginning
+  and keeps every weapon, credit, key and friend.
 
 ## New in v0.17
 
@@ -184,10 +205,8 @@ Space throws skip-stones, E gets out. It stays where you leave it. Flat out agai
 - **Grab weapons**: press G next to an armed enemy to disarm them. It always works on enemies below half
   health, stunned, frozen in time or facing away. Their weapon hits their own kind 50% harder, wears out
   after a number of hits, and G throws it for a big final hit. Armed enemies sometimes drop their weapon.
-- **Ribbon crates** in every sector hold a surprise: Time Freeze (everything stops but you), Overdrive
-  (double damage), Comet (invincible, touching enemies hurts them), Credit Magnet, Full Repair, or a kart.
-- **Kart mode**: drive a hover-kart from any outpost garage (or win one), ram enemies, drift for turbos and
-  throw skip-stones: grey ones bounce, warm ones find their target. Ribbon crates give more while you drive.
+- **Driving**: take a hover-kart wherever one is parked, or a sail buggy on Kesh. Ram enemies, hold Shift in a bend to slide
+  and leave it with a push, throw skip-stones: grey ones bounce, warm ones find their target. F is the horn.
 - **Friends**: Zapachou and Dracofour fight beside you by themselves; X sends them at what you look at.
 - **Lakes**: wade in at the shore, swim in deep water (no attacks), hold Space to dive. Out of air you float up, unhurt.
 - **Sectors**: find every place in a sector to secure it, unlock its terminal and earn credits over time.

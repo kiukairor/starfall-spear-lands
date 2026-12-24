@@ -513,7 +513,7 @@ function rimLight(view, e) {
   const u = { dis: { value: 0 }, rimCol: { value: new THREE.Color(e.night ? '#b46aff' : e.type.boss ? '#ff6a3a' : '#ff8a5a') }, rimK: { value: 0.5 }, hitK: { value: 0 } };
   view.userData.rim = u;
   view.traverse(o => {
-    if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.rimmed) return; // (a driver came with his own)
     const src = o.material, m = src.clone();
     m.onBeforeCompile = (sh, r) => {
       if (src.onBeforeCompile) src.onBeforeCompile(sh, r);
