@@ -81,7 +81,7 @@ function roomDome(under = 0) {
 }
 // The lamp's light and what the walls throw back. dark: under the bed, or after Lights Out.
 function roomLight(F, dark = 0) {
-  const dir = [-0.34, 0.86, 0.38]; F.sunAt.set(...dir).normalize(); F.sun.color.set(dark ? '#8fa8e8' : '#ffd29a'); F.sun.intensity = dark ? 0.75 : 2.7; const h = F.hemi = new THREE.HemisphereLight(dark ? '#5a6ea8' : '#a8c4c4', dark ? '#3a2c34' : '#a8744a', dark ? 0.8 : 0.72); F.scene.add(h);
+  const dir = [-0.34, 0.86, 0.38]; F.sunAt.set(...dir).normalize(); F.sun.color.set(dark ? '#8fa8e8' : '#ffd29a'); F.sun.intensity = dark ? 0.75 : 2.7; const h = F.hemi = new THREE.HemisphereLight(dark ? '#5a6ea8' : '#a8c4c4', dark ? '#3a2c34' : '#a8744a', dark ? 1.0 : 0.72); F.scene.add(h);
   if (!dark) { const f = new THREE.DirectionalLight('#ffb27a', 0.7); f.position.set(60, 30, -90); F.scene.add(f); } F.scene.fog = new THREE.Fog(dark ? '#14131f' : '#5f6a60', dark ? 70 : 240, dark ? 420 : 1700); F.dustL = dark ? 0.5 : 1.25; F.scene.environmentIntensity = 1;
 }
 
@@ -252,7 +252,7 @@ function layTrains(F, K) {
     const lamp = glow('#ff5a3a', 4, f.w + 1.6, 6.4, -5, g, 0); const cars = [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(toyWagon(i), toyMat()); m.rotation.y = Math.PI / 2; m.castShadow = true; g.add(m); const q = { s, x: -999, r: 2.7, rs: 1.5, h: 3.2, bump: 1, train: true, m: null, touch: train }; F.things.push(q); return { m, q }; });
     return { s, g, rails, cars, lamp, t: 5 + n * 4, bell: 0 }; });
 }
-function train(F, q) { if (F.shine) return; F.spin = 0.9; F.pushX = (F.pushX || 0) + 9; sayOnce(F, 'train2', ['aria', 'A wooden train. It does not stop for anybody. I respect that.']); }
+function train(F, q) { if (F.shine) return; F.spin = 0.9; F.pushX = (F.pushX || 0) + 9; sayOnce(F, 'train', ['aria', 'A wooden train. It does not stop for anybody. I respect that.']); }
 function stepTrains(F, dt) {
   for (const T of F.trains || []) { T.t += dt; const L = TRAIN.wag * 4, cyc = T.t % TRAIN.every, x0 = -TRAIN.from + cyc * TRAIN.v, near = Math.abs(T.s - F.s) < 300; T.g.visible = Math.abs(T.s - F.s) < 460; const at = x0 > TRAIN.from + L ? -999 : x0; // the engine leads, to the right
     T.cars.forEach((c, i) => { const x = at - i * TRAIN.wag; c.q.x = at === -999 ? -999 : x; c.m.visible = at !== -999 && x > -118 && x < 118; c.m.position.set(-x, 0.05 + Math.abs(Math.sin(F.t * 11 + i)) * 0.05, 0); c.m.rotation.y = -Math.PI / 2; }); // the group's x runs to the left
