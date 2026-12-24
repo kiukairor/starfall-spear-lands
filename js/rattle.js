@@ -62,10 +62,11 @@ const TOY_FACES = {
   button: '<circle cx="11" cy="12" r="7" fill="#b07848"/><circle cx="37" cy="12" r="7" fill="#b07848"/><circle cx="24" cy="26" r="17" fill="#b07848"/><circle cx="17" cy="22" r="3" fill="#2c2824"/><circle cx="31" cy="22" r="3" fill="#2c2824"/><ellipse cx="24" cy="31" rx="7" ry="5" fill="#e0b98a"/><circle cx="24" cy="29" r="2.4" fill="#2c2824"/>',
 };
 const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], pipSvg = n => `<svg viewBox="0 0 48 48">${(PIPS[n] || []).map(i => `<circle cx="${10 + (i % 3) * 14}" cy="${10 + Math.floor(i / 3) * 14}" r="4.6"/>`).join('')}</svg>`;
+const parkToy = (F, r) => { if (F.opts.cup === undefined || r.park) return; const k = F.foes.indexOf(r); r.park = F.K.fin + 37 + [4, 0, 8, 1, 6][k % 5] * 1.3; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; };
 // Behind the line: you roll out, the toys come and stand round you, and the points stand on dominoes.
 function finishCup(F) {
   const i = F.opts.cup; if (i === undefined) return; F.stay = true; const others = F.foes.slice().sort((a, b) => (a.home || 1e9) - (b.home || 1e9) || b.s - a.s).map(r => r.id); others.splice(F.place - 1, 0, 'you'); F.order = others; cupScore(i, others); F.board = 0.001;
-  F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; F.foes.forEach((r, k) => { r.park = F.K.fin + 37 + [4, 0, 8, 1, 6][k % 5] * 1.3; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; }); if (F.tock) { F.tock.s = F.K.fin + 47; F.tock.x = 0; } F.stopS = F.K.fin + 31;
+  F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; for (const r of F.foes) parkToy(F, r); if (F.tock) { F.tock.s = F.K.fin + 47; F.tock.x = 0; } F.stopS = F.K.fin + 31;
 }
 function stepBoard(F, dt) {
   const i = F.opts.cup, was = F.board; F.board += dt; const left = F.stopS - F.s; F.c.speed = left < 0.4 || F.still ? 0 : Math.min(Math.max(F.c.speed, 2.5), Math.sqrt(2 * 29 * left)); F.c.boostT = 0; F.x += (0 - F.x) * Math.min(1, dt * 0.8); const at = t => was < t && F.board >= t;
