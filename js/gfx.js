@@ -7,7 +7,7 @@
 const GFX_LEVELS = {
   high: { name: 'Beautiful', px: 2.5e6, most: 2, samples: 4, shadow: 2048, every: 2, grass: 1, far: 1, near: 1, ao: 1, post: 1, sharp: 1 },
   mid: { name: 'Balanced', px: 1.42e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.53, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
-  low: { name: 'Fast', px: 0.89e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
+  low: { name: 'Fast', px: 0.89e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7, mist: 0 },
   // LIGHT (js/light.js): for a small old laptop; also cheaper materials, a painted sky, half-size pictures and an even 30 pictures a second.
   light: { name: 'Light', px: 0.52e6, most: 1, samples: 0, shadow: 1024, every: 2, grass: 0.36, far: 0.58, near: 0.45, ao: 0, post: 0, sharp: 0, mist: 1, rain: 0.33, pano: 2048 },
 };
@@ -201,7 +201,9 @@ function initGfx() {
           o = mix(o, 1.0, smoothstep(0.7, 2.2, lm) * 0.75);
           c *= pow(vec3(o), vec3(0.94, 1.0, 1.05));
         }
+#ifndef NO_MIST
         ${MOOD_AIR} // mood:
+#endif
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
@@ -229,7 +231,7 @@ function initGfx() {
       }`,
     defines: { BRUSH: '' }, depthTest: false, depthWrite: false,
   });
-  POST.plain = new THREE.ShaderMaterial({ uniforms: POST.comp.uniforms, vertexShader: vert, fragmentShader: POST.comp.fragmentShader, depthTest: false, depthWrite: false }); // mood: the same pass for worlds that are not painted
+  POST.plain = new THREE.ShaderMaterial({ uniforms: POST.comp.uniforms, vertexShader: vert, fragmentShader: POST.comp.fragmentShader, defines: {}, depthTest: false, depthWrite: false }); // mood: the same pass for worlds that are not painted
 
   // A soft light from the camera side keeps faces and trunks readable (placed in updateLook).
   R.rim = new THREE.DirectionalLight(0x9fd8ff, 0.28);
@@ -480,6 +482,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
+  { const none = L.mist === 0, D = POST.plain.defines; if (none !== (D.NO_MIST !== undefined)) { if (none) D.NO_MIST = ''; else delete D.NO_MIST; POST.plain.needsUpdate = true; } } // mood: without mist the last pass does not read the depth at all, which costs a card more than the mist itself
   moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
 }
 
