@@ -682,3 +682,4 @@ body.road-busy #hud-quest { background: none; padding-top: 2px; } body.road-busy
 body.road-busy.driving :is(#hud-friends, #hud-status) { transform: none; }
 #ride-keys div.used { animation: keygone 0.7s 0.5s forwards; }
 @keyframes keygone { to { opacity: 0; min-width: 0; width: 0; padding-left: 0; padding-right: 0; margin-left: -14px; } }
+body.road-busy:is(.driving, .road-boss) :is(#minimap, #hud-credits) { opacity: 0 !important; }

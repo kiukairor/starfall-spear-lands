@@ -297,7 +297,7 @@ const RIDE_KEYS = [
 ];
 const RIDE_GONE = {}; // until when a key that was used is still shown on its way out
 function rideKeys() {
-  document.body.classList.toggle('driving', !!G.kart); document.body.classList.toggle('road-busy', !!G.kart && G.kart.kind === 'sail' || typeof roadBusy === 'function' && roadBusy());
+  document.body.classList.toggle('driving', !!G.kart); document.body.classList.toggle('road-busy', !!G.kart && G.kart.kind === 'sail' || typeof roadBusy === 'function' && roadBusy()); document.body.classList.toggle('road-boss', SMOKE.on);
   let el = document.getElementById('ride-keys'); const k = G.kart, done = G.prog && (G.prog.rideKeys || (G.prog.rideKeys = {})); let list = k && !G.cine && !G.dialogue && !G.flight ? RIDE_KEYS.filter(q => q[0] !== 'throw' || VEHICLES[k.kind].stones) : []; const on = list.some(q => !done[q[0]]) && k.inT < 40;
   if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'ride-keys'; $('hud').appendChild(el); }
   if (!on) { if (el.dataset.k !== '') { el.dataset.k = ''; el.classList.remove('on'); } return; }

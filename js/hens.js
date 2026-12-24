@@ -93,7 +93,7 @@ function updateHens(dt) {
       else h.peck = d < 3.2 && h.rude ? 0 : Math.max(0, Math.sin(t * 5 + i * 2)) * (Math.sin(t * 0.9 + i) > -0.2 ? 1 : 0);
       if (!h.walk && d < 3.2) h.a = lerpAngle(h.a, Math.atan2(dx, dz), Math.min(1, dt * 3));
     }
-    h.ph = sp ? h.ph + dt * (5 + sp * 4.2) : h.vy === undefined ? 0 : h.ph;
+    h.ph = sp ? h.ph + dt * (5 + sp * 4.2) : h.vy === undefined ? 0 : h.ph; if (onRoad() && !convoyStands()) { h.x = clamp(h.x, CV.x0 + 0.5, CV.x1 - 1); h.z = clamp(h.z, CV.mid - deckHalf(h.x) + 0.35, CV.mid + deckHalf(h.x) - 0.35); } // a hen does not walk off a moving wagon
   }
   drawHens();
 }
