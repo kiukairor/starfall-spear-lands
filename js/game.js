@@ -241,7 +241,7 @@ function updateDayNight(dt) {
 
 // ---------- Input ----------
 
-const input = { keys: new Set(), dragging: false, lastX: 0 };
+const input = { keys: new Set(), fresh: new Set(), late: new Set(), dragging: false, lastX: 0 };
 
 // Keys are read by physical position (e.code), named after the QWERTY layout, so WASD,
 // Q and 1-9 work the same on AZERTY, QWERTZ and other keyboards.
@@ -272,10 +272,12 @@ window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   const k = physicalKey(e);
   if (!e.repeat) onKeyPress(k, (e.key || '').toLowerCase());
-  input.keys.add(k);
+  input.keys.add(k); if (!e.repeat) { input.fresh.add(k); input.late.delete(k); }
   if (G.running && [' ', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
 });
-window.addEventListener('keyup', e => input.keys.delete(physicalKey(e)));
+window.addEventListener('keyup', e => { const k = physicalKey(e); if (input.fresh.has(k)) input.late.add(k); else input.keys.delete(k); });
+// A quick tap on a slow machine can begin and end between two pictures: every key counts for at least one of them.
+function keysSeen() { if (G.hitStop > 0) return; input.fresh.clear(); for (const k of input.late) input.keys.delete(k); input.late.clear(); }
 window.addEventListener('blur', () => { input.keys.clear(); input.dragging = false; });
 
 const gameCanvas = document.getElementById('game');
@@ -1718,6 +1720,6 @@ function frame(ts) {
     updateHud();
     updateMusic(dt); updateNature(dt);
   }
-  stepCaptain();
+  stepCaptain(); keysSeen();
   requestAnimationFrame(frame);
 }
