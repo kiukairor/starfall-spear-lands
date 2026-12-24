@@ -16,7 +16,10 @@ function audioCtx() {
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
   AUDIO.veil = ctx.createBiquadFilter(); AUDIO.veil.type = 'lowpass'; AUDIO.veil.Q.value = 0.4; AUDIO.veil.frequency.value = Math.min(20000, ctx.sampleRate / 2 - 100); // closes where the ink is (js/score11.js)
-  AUDIO.master.connect(AUDIO.veil).connect(comp).connect(ctx.destination);
+  // The compressor lifts short peaks past the very top. Above -3 dB they are bent softly, and nothing leaves above -1 dB. Below that not a sample is changed.
+  const half = ctx.createGain(), lid = ctx.createWaveShaper(), bend = new Float32Array(4097); half.gain.value = 0.5;
+  for (let i = 0; i < 4097; i++) { const x = i / 1024 - 2, a = Math.abs(x); bend[i] = a < 0.7 ? x : Math.sign(x) * (0.7 + 0.185 * Math.tanh((a - 0.7) / 0.185)); }
+  lid.curve = bend; AUDIO.master.connect(AUDIO.veil).connect(comp).connect(half).connect(lid).connect(ctx.destination);
   AUDIO.sfxGain = ctx.createGain();
   AUDIO.sfxGain.gain.value = 0.5;
   AUDIO.sfxGain.connect(AUDIO.master);
