@@ -211,7 +211,7 @@ function earthHelp() {
   TALE.help = { P: W, i: 0, t: 24, see, turn: G.kart ? 0 : 1.1, g }; CW.words = wayWords(); questBoxAt = -9; const w = nearestWalker(x, z, 9, q => q.mode !== 'fixed' && q.mode !== 'with'); if (w && !G.kart) { crowdAsk(w, see, !remarksBusy() && !(G.time - (MOODS.line[g.line] ?? -1e9) < 40) ? g.line : null); }
 }
 function stepHelp(dt) {
-  const H = TALE.help; if (!H) return; H.t -= dt; const p = G.player, x = p.x / PX, z = p.y / PX; if (H.t < 0 || Math.hypot(x - H.g.x, z - H.g.z) < 7) { TALE.help = null; if (BD.lead && BD.lead.z === 'earth') BD.lead = null; return; }
+  const H = TALE.help; if (!H) { if (CW.words && (CW.left = (CW.left || 0) - dt) < 0) CW.words = ''; return; } CW.left = 1.5; /* a direction is true only for as long as the help lasts */ H.t -= dt; const p = G.player, x = p.x / PX, z = p.y / PX; if (H.t < 0 || Math.hypot(x - H.g.x, z - H.g.z) < 7) { TALE.help = null; if (BD.lead && BD.lead.z === 'earth') BD.lead = null; return; }
   let b = H.i, m = 1e9; for (let i = Math.max(0, H.i - 3); i < Math.min(H.P.length, H.i + 30); i++) { const d = Math.hypot(H.P[i][0] - x, H.P[i][1] - z); if (d < m) { m = d; b = i; } } H.i = b; if (m > 26) { TALE.help = null; return; }
   if (H.turn > 0 && !G.kart) { H.turn -= dt; const a = Math.atan2(H.see[1] - z, H.see[0] - x); R.cam.yaw += Math.atan2(Math.sin(a - R.cam.yaw), Math.cos(a - R.cam.yaw)) * Math.min(1, dt * 3.2); }
   if (BD.mode === 'follow' && !G.kart) { let len = 0, i = b; while (i + 1 < H.P.length && len < 13) { len += Math.hypot(H.P[i + 1][0] - H.P[i][0], H.P[i + 1][1] - H.P[i][1]); i++; } BD.lead = { x: H.P[i][0] * PX, y: H.P[i][1] * PX, t: 3, z: 'earth' }; }
