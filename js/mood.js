@@ -114,9 +114,11 @@ const SKY_REAL = `
     vec4 pb = broken > 0.5 ? shattered(d, bodyB, bodyB1, bodyB2) : planet(d, bodyB, bodyB1, bodyB2, 0.0);
     col = col * (1.0 - pb.a * (0.10 + 0.45 * dark)) + pb.rgb * thin * (0.55 + 0.45 * dark); col = col * (1.0 - pa.a * (0.10 + 0.55 * dark)) + pa.rgb * thin * (0.62 + 0.30 * dark);
     if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h));
+    #ifndef PANO
     else if (sunHaze > 0.5) { // the sun of the first morning, through all the air there is: hot in the middle, copper at the rim, a wide halo, and dimmer where it still stands in the haze
       float q = sqrt(max(0.0, 1.0 - sd) / (0.00035 * sunSize * sunSize)), limb = sqrt(max(0.0, 1.0 - q * q * 0.94)), there = (1.0 - moonlit) * (1.0 - night), low = mix(0.42, 1.0, smoothstep(0.02, 0.17, h));
       col = mix(col, mix(vec3(1.75, 0.62, 0.17), vec3(4.2, 2.75, 1.25), pow(limb, 0.8)) * low, (1.0 - smoothstep(0.90, 1.06, q)) * there * mix(0.72, 1.0, low)); col += vec3(1.0, 0.52, 0.20) * (0.55 * exp(-max(0.0, q - 0.9) * 1.1) + 0.24 * exp(-q * 0.24)) * there * low; }
+    #endif
     else col += sunColor * disc * 9.0;
     #ifndef PANO
     if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
@@ -151,7 +153,7 @@ const SKY_REAL = `
 // The same sky, looked up in its panorama; here only what must be sharp or quick: the disc of the sun, stars, meteors, lightning, and the light the sun shafts are made of.
 const SKY_PANO = { w: 0, parts: 32, low: -0.16, sig: null, age: [] };
 const PANO_SHOW = `
-  uniform sampler2D tSky; uniform vec3 sunColor, sunDir; uniform float night, time, uMask, sunSize, starAmt, meteorAmt, moonlit, behind; uniform vec4 flash; varying vec3 vDir;
+  uniform sampler2D tSky; uniform vec3 sunColor, sunDir; uniform float night, time, uMask, sunSize, starAmt, meteorAmt, moonlit, behind, sunHaze; uniform vec4 flash; varying vec3 vDir;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -166,7 +168,10 @@ const PANO_SHOW = `
       vec3 sp = d * 150.0, id = floor(sp), f = fract(sp) - 0.5; float s = hash3(id);
       if (s > 0.955) { float tw = 0.75 + 0.25 * sin(time * (1.0 + s * 4.0) + s * 90.0), mag = fract(s * 531.0); mag *= mag; float st = smoothstep(0.30, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5)); col += mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.88, 0.74), fract(s * 77.0)) * st * tw * (0.25 + 3.4 * mag) * starAmt * dark * smoothstep(0.0, 0.16, h) * T.a; }
     }
-    if (disc > 0.0) { if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h) * T.a); else col += sunColor * disc * 9.0 * T.a; }
+    if (sunHaze > 0.5 && behind <= 0.0) { // the sun of the first morning, through all the air there is: hot in the middle, copper at the rim, a wide halo, and dimmer where it still stands in the haze
+      float q = sqrt(max(0.0, 1.0 - sd) / (0.00035 * sunSize * sunSize)), limb = sqrt(max(0.0, 1.0 - q * q * 0.94)), there = (1.0 - moonlit) * (1.0 - night), low = mix(0.42, 1.0, smoothstep(0.02, 0.17, h)); there *= T.a;
+      col = mix(col, mix(vec3(1.75, 0.62, 0.17), vec3(4.2, 2.75, 1.25), pow(limb, 0.8)) * low, (1.0 - smoothstep(0.90, 1.06, q)) * there * mix(0.72, 1.0, low)); col += vec3(1.0, 0.52, 0.20) * (0.55 * exp(-max(0.0, q - 0.9) * 1.1) + 0.24 * exp(-q * 0.24)) * there * low; }
+    else if (disc > 0.0) { if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h) * T.a); else col += sunColor * disc * 9.0 * T.a; }
     if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
       float fi = float(i), T1 = time * 0.09 + fi * 0.47, id2 = floor(T1) + fi * 17.0, go = fract(T1) * 7.0; if (go > 1.0) continue; vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0)), dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
       vec3 hd = normalize(a0 + dv * go * 0.5), tl = normalize(a0 + dv * max(0.0, go - 0.25) * 0.5), seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0); col += vec3(0.85, 0.92, 1.0) * smoothstep(0.0022, 0.0, length(d - tl - seg * u)) * u * u * 3.5 * sin(go * 3.14159) * meteorAmt * dark * T.a; }
@@ -192,7 +197,10 @@ function moodPano() {
     P.show = new THREE.ShaderMaterial({ uniforms: Object.assign({ tSky: { value: P.rt.texture } }, U), defines: { LOW: P.low.toFixed(3) }, vertexShader: SKY_SHADER.vertex, fragmentShader: PANO_SHOW, side: THREE.BackSide, depthWrite: false, fog: false });
   }
   if (P.w !== wide) { P.w = wide; P.h = wide / 4; P.rt.setSize(P.w, P.h); P.sig = null; }
-  const c = v => (v.r + v.g + v.b) / 3, now = [c(U.top.value) * 3, c(U.horizon.value), c(U.glowCol.value), c(U.cloudB.value), U.sunDir.value.x, U.sunDir.value.y, U.night.value, U.cover.value, U.storm.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value, U.burn.value.w, U.auroraAmt.value, U.gap.value, U.broken.value], all = !P.sig || P.world !== G.planet || Math.abs(U.time.value - (P.time || 0)) > 1.5 || now.some((v, i) => Math.abs(v - P.sig[i]) > 0.08);
+  const c = v => (v.r + v.g + v.b) / 3, now = [c(U.top.value) * 3, c(U.horizon.value), c(U.glowCol.value), c(U.cloudB.value), U.sunDir.value.x, U.sunDir.value.y, U.night.value, U.cover.value, U.storm.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value, U.burn.value.w, U.auroraAmt.value, U.gap.value, U.broken.value, U.moonlit.value, U.sunHaze.value], all = !P.sig || P.world !== G.planet || Math.abs(U.time.value - (P.time || 0)) > 1.5 || now.some((v, i) => Math.abs(v - P.sig[i]) > 0.08);
+  // While the light changes quickly (sunrise, nightfall, the green sky) strips of different age would show their seams: then the sky is computed for every point as long as it lasts, and painted anew at once afterwards.
+  const gone = U.time.value - (P.time || 0); if (P.was && P.world === G.planet && gone > 0 && gone < 1.5 && now.some((v, i) => Math.abs(v - P.was[i]) > 0.02 * gone)) P.busy = 0.6; else P.busy = Math.max(0, (P.busy || 0) - Math.max(0, gone)); P.was = now;
+  if (P.busy > 0) { P.time = U.time.value; P.sig = null; R.sky.material = R.skyReal; return; }
   let at = 0, n = P.parts; P.count = (P.count || 0) + 1; P.time = U.time.value; if (all) P.alls = (P.alls || 0) + 1;
   if (all) { P.sig = now; P.world = G.planet; P.age.length = 0; for (let i = 0; i < n; i++) P.age.push(P.count); }
   else { R.camera.getWorldDirection(tmpV); const steep = Math.abs(tmpV.y) > 0.75, l = Math.hypot(tmpV.x, tmpV.z) || 1; let best = -1; for (let i = 0; i < P.parts; i++) { const a = (i + 0.5) / P.parts * TAU, seen = steep || (Math.cos(a) * tmpV.x + Math.sin(a) * tmpV.z) / l > 0.45, w = (P.count - P.age[i]) * (seen ? 5 : 1); if (w > best) { best = w; at = i; } } if (P.count % (GFX.quality === 'high' ? 3 : 6)) { R.sky.material = P.show; return; } n = 1; P.age[at] = P.count; if (P.count % 192 === 0) P.sig = now; }

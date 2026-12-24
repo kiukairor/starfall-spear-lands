@@ -127,6 +127,8 @@ body.cine #pause-btn, body.title #pause-btn, body.cine #dialogue { display: none
   padding: 8px 40px; background: linear-gradient(90deg, transparent, rgba(10, 11, 14, 0.62) 14%, rgba(10, 11, 14, 0.62) 86%, transparent);
 }
 #lesson.show { animation: capin 0.3s ease-out both; }
+#lesson { box-sizing: border-box; max-width: 460px; }
+@media (max-width: 1420px) { body:has(#hud-messages > *) #lesson { margin-left: 130px; } } /* beside what somebody says at the left, not across it */
 
 .panel {
   position: relative;
@@ -187,7 +189,7 @@ h3 { font-size: 18px; letter-spacing: 0.03em; text-align: left; margin-top: 8px;
   background: radial-gradient(circle at 50% 38%, #2b2f38 0%, #0a0b0e 100%);
 }
 .avatar-options { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow-y: auto; padding: 2px 14px 2px 2px; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
-.avatar-options.more { -webkit-mask: linear-gradient(#000 calc(100% - 54px), rgba(0, 0, 0, 0.12)); mask: linear-gradient(#000 calc(100% - 54px), rgba(0, 0, 0, 0.12)); } /* it goes on below */
+.avatar-options.more, .panel.more { -webkit-mask: linear-gradient(#000 calc(100% - 54px), rgba(0, 0, 0, 0.12)); mask: linear-gradient(#000 calc(100% - 54px), rgba(0, 0, 0, 0.12)); } /* it goes on below */
 #av-options { columns: 3; column-gap: 18px; } #av-options .opt-group { break-inside: avoid; margin-bottom: 13px; }
 .opt-group { display: flex; flex-direction: column; gap: 6px; }
 .opt-group > span { font-size: 16px; color: var(--brass-text); font-weight: 500; }

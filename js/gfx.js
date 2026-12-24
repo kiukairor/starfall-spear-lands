@@ -480,7 +480,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !(G.planet && lookOf(G.planet).real) ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
+  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------
