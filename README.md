@@ -100,11 +100,10 @@ This is v0.18. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
   its own shops, props, voices and jokes about what you carry. The cracks between them have their own shapes, and widen.
 - **An egg.** Look after it. Later it looks after you: a dragon flies at your side in the last battle.
 - **The Void Gate** is a place now, not a picture: stone, bronze and a very large eye.
-- **The skiff of Glacius** can be borrowed. The guards call it something else.
-- **Both hands on the wheel.** The steering wheel of the kart and the yoke of the skiff turn, and the driver's hands turn with them.
+- **Both hands on the wheel.** The steering wheel of the kart turns, and the driver's hands turn with it.
 - Spoken lines begin with one soft tap or a short radio click. The chirping under the letters is gone.
 - **The Prism Run**, a race on a road of light between Haven and Glacius, once a crack there is wide enough.
-- **Trees, towers, ice and a temple** made for their worlds; the hero's cape is cloth; the machines of the quests look like machines.
+- **Trees, ice and a temple** made for their worlds; the hero's cape is cloth; the machines of the quests look like machines.
 - Fights begin when the enemies are really there: a pack sleeps until its bodies are ready.
 - The opening raid always ends: a machine that lands badly drops in again. In about one raid in a hundred the last one sat in a wall.
 - As light to draw as v0.13: about 6 % more draw calls, 8 % fewer triangles.
@@ -262,7 +261,8 @@ Space throws skip-stones, E gets out. It stays where you leave it. Flat out agai
 | `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
 | `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
-| `js/glacius.js` | The town, the towers, the traffic and the lake of Glacius |
+| `js/hall.js`, `js/hallbuild.js`, `js/halllight.js`, `js/hallwave.js` | Glacius: the Hall of Old Things: its plan and rules; the building; the light of three hundred lamps; the wave at the glass and what looks in |
+| `js/glacius.js`, `js/icewave.js` | The lake that stands still, the great model of the worlds, the wave of ice |
 | `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
 | `js/folk.js` | The people: puts head, face, hair, beard, headgear and clothes of `assets/folk.js` together into one mesh with one material; skin, hair and cloth shading; moving mouths and eyelids; eyes that follow you |
 | `js/headgear.js` | Helmets, crown, space helmet and mask, and eight haircuts made from the modelled ones |

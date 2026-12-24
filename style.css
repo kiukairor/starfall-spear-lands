@@ -762,6 +762,8 @@ body[data-blight="3"] #hud { opacity: 0; }
 body.hushed :is(#hud-banner, #hud-zone, #hud-messages, #hud-prompt, #lesson, #did, #place-card, #hud-quest, #sound-line) { opacity: 0 !important; animation: none !important; }
 /* Nocturne: the lantern with its three spells, the string of clues (js/lantern.js, js/case.js) */
 body[data-small="nocturne"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
+/* Glacius: empty hands in the Hall; Oren's plan and the snowflakes are drawn on the overlay (js/watch.js) */
+body[data-small="glacius"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] :is(.hud-stats, #hud-gadget, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] #hotbar .slot:not(.active) { display: none; }
 #hud, #toasts, #story { transition: opacity 1.6s; } body.still :is(#hud, #toasts, #story, #lesson, #banner) { opacity: 0 !important; } /* the first morning */
