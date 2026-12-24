@@ -157,8 +157,8 @@ function helpSays(c) {
   return N.draught && !N.cup && nOnce('G71') || c.caught >= 4 && nOnce('G69') || (LW.slow.winder && b.winder >= 2 || LW.slow.sentry && b.sentry >= 2) && !s['slow' + (LW.slow.winder ? 'w' : '') + (LW.slow.sentry ? 's' : '')] && (s['slow' + (LW.slow.winder ? 'w' : '') + (LW.slow.sentry ? 's' : '')] = 1, WT.big = 6, nsay('G68'), true) || LW.help > 0 && !inHallNow() && nOnce('G67');
 }
 function afterShown() {
-  const c = bkC(), V = lwLevel(), n = c.flakes | 0, tired = V === LW_LEVEL.breaker && c.caught % 5 === 0; if (n < V.flakes) { if (!helpSays(c) && n < 3 && !inHallNow()) nsay(n === 1 ? 'G40' : 'G41'); if (tired) bkEasier(c); else setGoal(false, 1); return; }
-  playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; nightFalls(c); bells(2); bkDoorstep(c.night); saveGame(); }, 1.6, () => { helpSays(c); if (tired) bkEasier(c); else setGoal(true, 1.5); }));
+  BK.mute = G.time + 5.5; /* what is told now is told to its end, before any "Now" */ const c = bkC(), V = lwLevel(), n = c.flakes | 0, tired = V === LW_LEVEL.breaker && c.caught % 5 === 0; if (n < V.flakes) { if (!helpSays(c) && n < 3 && !inHallNow()) nsay(n === 1 ? 'G40' : 'G41'); if (tired) bkEasier(c); else setGoal(false, 1); return; }
+  playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; nightFalls(c); bells(2); bkDoorstep(c.night); saveGame(); }, 1.6, () => { BK.mute = G.time + 5.5; helpSays(c); if (tired) bkEasier(c); else setGoal(true, 1.5); }));
 }
 // Starbreaker gives nothing away: after every fifth time one is told what gave one away, and offered an easier level.
 function bkEasier(c) {
@@ -315,7 +315,7 @@ function bkSafe(X, h, late, v = 2.15) {
   const P = [[h.x, h.z], ...X.way]; let t = late; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.7)); for (let j = 0; j < n; j++) { const x = mix(ax, bx, j / n), z = mix(az, bz, j / n); t += d / n / v; for (const L of LW.list) { if (L.off || !X.who.includes(L.id)) continue; const q = lwPlan(L.id, LW.t + t, lwSoon); q.id = L.id; q.on = 1; q.off = q.blind = false; q.far = lwReach(q, q.a, q.far); if (lwLit(q, x, z, false) || Math.hypot(q.x - x, q.z - z) < 1.6) return false; } } } return true;
 }
 function bkCrossing(dt, c) {
-  const h = hallMe(), N = c.night, X = c.caught >= 4 && lwLevel() !== LW_LEVEL.breaker && inHallNow() && !N.grille ? CROSSING.find(q => q.at(h) && !!q.dark === !!N.cup) : null; if (X !== BK.word) { BK.word = X; BK.wordT = 1; } if (!X || (BK.wordT -= dt) > 0 || HS.dark.lamps > 0) return; BK.wordT = 0.25;
+  const h = hallMe(), N = c.night, X = c.caught >= 4 && lwLevel() !== LW_LEVEL.breaker && inHallNow() && !N.grille ? CROSSING.find(q => q.at(h) && !!q.dark === !!N.cup) : null; if (X !== BK.word) { BK.word = X; BK.wordT = 1; } if (!X || (BK.wordT -= dt) > 0 || HS.dark.lamps > 0 || G.time < (BK.mute || 0) || Voice.now) return; BK.wordT = 0.25;
   const busy = LW.list.some(L => X.who.includes(L.id) && !L.off && (L.sus > 0 || L.hear || L.late && !(L.hen > 0) || L.hen > 0 && L.hen < 6)), hen = LW.list.some(L => X.who.includes(L.id) && L.hen >= 6.5); if (busy || (X.dark ? BK.chew > 0 : !hen && !(bkSafe(X, h, 0.5) && bkSafe(X, h, 1.8)))) return;
   BK.wordT = 9; KN.say.length = 0; ntell('G70');
 }
@@ -383,7 +383,7 @@ function bkCount(c) { c.n = c.n || {}; c.n.g_watch = ['walker', 'brann', 'dark']
 
 function bkStart() { // a world has been loaded
   bkBare(false);
-  Object.assign(BK, { world: R.world, why: '', hushed: 0, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {}, echoT: 0, word: 0, wordT: 0, whyT: 0, still: 0 }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
+  Object.assign(BK, { world: R.world, why: '', hushed: 0, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {}, echoT: 0, word: 0, wordT: 0, whyT: 0, mute: 0 }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
 }
 // Whoever waits in the dark, or holds the glass still, or keeps still for the thief is not lost: the guide does not talk into it. Only after
 // three minutes the goal shows itself once more, without a word. R answers at any time.
