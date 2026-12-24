@@ -468,7 +468,7 @@ function dvHead(p) { const k = p.dive > 0.4 ? 0.62 : 0.1; return { x: p.x / PX +
 function viewDive(dt) { // from updateLand: what is there
   const p = G.player; if (!p || G.flight || G.title) { if (DV.sub) { DV.sub = false; } return; }
   if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
-  const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
+  const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
   for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && (h.deep ? dist(h.x, h.y, p.x, p.y) < 2600 : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) DV.lakes.push(dvLake(h));
   if (!DV.bub) { DV.bub = dvBubbles(); DV.specks = dvSpecks(); DV.specks.visible = false; R.world.add(DV.bub, DV.specks); }
   DV.sub = p.dive > 0.35 && R.camera.position.y < -0.05; DV.specks.visible = DV.sub;
@@ -476,6 +476,17 @@ function viewDive(dt) { // from updateLand: what is there
   dvStepBubbles(rdt); poseDiver(p, rdt); airView(p); dvEars(rdt); if (R.weather && DV.sub) R.weather.visible = false; else if (R.weather && DV.k > 0) R.weather.visible = true;
 }
 // The diving lamp on his chest: warm, and it gives the things near it their colours back.
+// The leaf Zapachou sails on: as large as a tea table, with a rim all round and a flower for the captain.
+function viewRaft() {
+  const q = BD.mode === 'lake' ? DV.pad : null; if (!q) { if (DV.raft) DV.raft.visible = false; return; }
+  if (!DV.raft) {
+    const r = 0.62, g = new THREE.RingGeometry(0.001, r, 30, 5, 0.2, TAU - 0.36), m = g.attributes.position, list = [];
+    for (let k = 0; k < m.count; k++) { const u = Math.hypot(m.getX(k), m.getY(k)) / r, a = Math.atan2(m.getY(k), m.getX(k)); m.setZ(k, 0.1 * Math.pow(u, 7) + 0.006 * Math.cos(a * 11) * u); } g.computeVertexNormals(); const leaf = dvTint(g, '#3f7a34', '#86b04c', 0.3); leaf.rotateX(-Math.PI / 2); list.push(leaf);
+    for (let k = 0; k < 15; k++) { const o = k < 9, f = new THREE.SphereGeometry(0.07, 5, 4); f.scale(0.5, 0.16, 1.35); f.translate(0, 0, 0.092); f.rotateX(o ? -0.45 : -1.0); f.rotateY(k * (o ? TAU / 9 : TAU / 6)); f.translate(-0.44, 0.05, 0.12); list.push(dvTint(f, o ? '#f0a8c4' : '#fbd9e4', '#fff4f6')); }
+    DV.raft = new THREE.Mesh(dvJoin(list), dvMat('pad')); DV.raft.receiveShadow = true; DV.raft.renderOrder = 4;
+  }
+  const v = DV.raft, on = q.t >= 0.5; if (v.parent !== R.scene) R.scene.add(v); v.visible = true; v.position.set((on ? BD.x : q.x) / PX, on ? BD.z - 0.03 : 0, (on ? BD.y : q.y) / PX); v.rotation.set(0.03 * Math.sin(DV.t * 1.7), -q.t * 0.12, 0.03 * Math.cos(DV.t * 1.3));
+}
 function viewLamp(p) {
   const on = !!G.prog.found.lk_lamp && underWater() && !G.kart, L = WET.lamp.value, h = on ? dvHead(p) : null; L.w = on ? 0.4 + 0.85 * nightAmount() : 0; if (on) L.set(h.x + Math.cos(p.angle) * 0.35, h.y - 0.25, h.z + Math.sin(p.angle) * 0.35, L.w);
   if (on && (!DV.lampS || DV.lampS.parent !== R.world)) { DV.lampS = glow('#ffd890', 1.0, 0, 0, 0, R.world, 1); DV.lampS.material = DV.lampS.material.clone(); DV.lampS.renderOrder = 9; } if (!DV.lampS) return; DV.lampS.visible = on && !firstPerson(); if (on) { DV.lampS.position.set(L.x, L.y, L.z); DV.lampS.material.opacity = 0.35 + 0.45 * nightAmount(); }
