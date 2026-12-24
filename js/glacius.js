@@ -3,7 +3,7 @@
 // moves on the graphics card. The hall, the towers and the sky are left out in the views from above.
 
 const CITY = { x: 92, z: 32, half: 15, rise: 30, x0: 56, x1: 128 }; // the hall, in metres; its plan is HALL in js/hall.js
-const LAKE = { x: 34, z: 32, r: 17, foot: 25, mid: -Math.PI, span: 1.34, high: 43 }; // the wave stands on the far shore, across the axis of the nave
+const LAKE = { x: 34, z: 32, r: 17, foot: 25, mid: -Math.PI, span: 1.34, high: 50 }; // the wave stands on the far shore, across the axis of the nave
 const LAKE_TIME = { value: new THREE.Vector4(0, 0, 0, 0) }; // x: how far the wave has fallen (0 stopped, 1 lying), y: seconds since time came back, z: time inside the lake, w: how open the eye is
 const LAKE_EYE = { value: new THREE.Vector3(0, 0, 0) }; // where the eye looks, and how much it follows
 const inHall = (x, z, pad = 0) => x > CITY.x0 - pad && x < CITY.x1 + pad && Math.abs(z - CITY.z) < CITY.half + pad;
@@ -68,6 +68,7 @@ function buildTowers(group) {
   const near = [];
   const far = []; for (let i = 0; i < 22; i++) { const a = -0.35 - i / 21 * 2.5 + (rnd() - 0.5) * 0.05, d = 150 + rnd() * 90; far.push([78 + Math.cos(a) * d, 74 + Math.sin(a) * d, 46 + Math.pow(rnd(), 1.6) * 92, 6 + rnd() * 6, ['leaf', 'twins', 'stack', 'leaf'][Math.floor(rnd() * 4)]]); }
   for (const [x, z, h, r, kind] of [...near, ...far]) {
+    if (x < 119 && Math.abs(z - LAKE.z) < (119 - x) * 0.5) continue; // nothing stands behind the wave
     const g0 = hillAt(x, z), base = x > 0 && x < 140 && z > 0 && z < 140 ? g0 - 1.5 : -8;
     const turn = rnd() * TAU; if (TOWER_LIB.leaf_near) walls.push({ kind, far: !(x > 0 && x < 140 && z > 0 && z < 140), x, y: base, z, turn, h, r }); else for (const g of TOWER_KINDS[kind](h, r, rnd)) walls.push(placed(g, x, base, z, 0, turn));
     if (h > 34) { gold.push(placed(new THREE.CylinderGeometry(0.03, 0.12, h * 0.22, 6), x, base + h * 1.1, z)); gold.push(placed(new THREE.SphereGeometry(0.3, 8, 6), x, base + h * 1.21, z)); }
@@ -89,18 +90,9 @@ function hallMats() {
   });
   return HALL_MAT;
 }
-// A station clock with eleven hours on its face.
+// The clock with eleven hours is the wheel in the head of the west window (js/hallbuild.js): one reads it against the wave. It ticks.
 function buildClock(group) {
-  const M = hallMats(), face = cityTexture('clock', 512, 512, (c, w) => {
-    const r = w / 2; c.translate(r, r); c.fillStyle = '#f6f0e2'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.strokeStyle = '#8a6a38'; c.lineWidth = 16; c.beginPath(); c.arc(0, 0, r - 10, 0, TAU); c.stroke();
-    c.fillStyle = '#2a2e36'; c.font = '700 58px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = 1; i <= 11; i++) { const a = i / 11 * TAU - Math.PI / 2; c.fillText(String(i), Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); } for (let i = 0; i < 55; i++) { const a = i / 55 * TAU; c.save(); c.rotate(a); c.fillRect(-2, -r * 0.93, 4, i % 5 ? 8 : 18); c.restore(); }
-  });
-  const g = new THREE.Group(); g.position.set(HALL.clock.x, HALL.clock.y, HALL.clock.z); group.add(g);
-  const f = new THREE.MeshBasicMaterial({ map: face, color: '#ffe9c8' });
-  for (const s of [-1, 1]) { const o = new THREE.Mesh(geo('clock-face', () => new THREE.CircleGeometry(1.72, 40)), f); o.position.x = s * 0.22; o.rotation.y = s * Math.PI / 2; g.add(o); }
-  const rim = mesh(geo('clock-rim', () => new THREE.TorusGeometry(1.76, 0.16, 8, 40)), M.brass, 0, 0, 0, g); rim.rotation.y = Math.PI / 2; mesh(geo('clock-body', () => { const q = new THREE.CylinderGeometry(1.72, 1.72, 0.4, 32, 1, true); q.rotateZ(Math.PI / 2); return q; }), M.brass, 0, 0, 0, g);
-  const dark = mat('#20242c', { basic: true }), hands = []; for (const s of [-1, 1]) for (const [l, w, v] of [[0.86, 0.1, TAU / 660], [1.3, 0.06, TAU / 60]]) { const h = pivot(s * 0.27, 0, 0, g), b = mesh(box(0.02, l, w), dark, 0, l / 2 - 0.12, 0, h); b.castShadow = false; hands.push([h, v]); }
+  const C = HALL.clock, dark = hallPaints().iron, hands = []; for (const [l, w, v] of [[2.7, 0.26, TAU / 660], [4.0, 0.15, TAU / 60]]) { const h = pivot(C.x, C.y, C.z, group), b = mesh(new THREE.BoxGeometry(0.06, l, w), dark, 0, l / 2 - 0.5, 0, h); track(b.geometry); b.castShadow = false; hands.push([h, v]); }
   R.city.hands = hands;
 }
 

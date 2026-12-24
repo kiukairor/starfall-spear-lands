@@ -21,7 +21,7 @@ const HALL = {
   doors: { great: { x: 128, z: 32, w: 4.6, h: 6.4, along: 'z' }, inner: { x: 120, z: 32, w: 4, h: 5.4, along: 'z' }, coal: { x: 118, z: 17, w: 1.8, h: 2.6, along: 'x' }, ice: { x: 58, z: 47, w: 1.8, h: 2.8, along: 'x' }, grille: { x: 92, z: 44.6, w: 1.8, h: 2.4, along: 'x' } },
   pillars: [64, 72, 80, 88, 96, 104, 112, 120].flatMap(x => [{ x, z: 26, r: 0.62 }, { x, z: 38, r: 0.62 }]),
   cases: [], shelves: [],
-  cupboard: { x: 66, z: 46.2 }, grille: { x: 92, z: 45.6 }, keeper: { x: 102, z: 42.4 }, table: { x: 112, z: 32, r: 1.7 }, orrery: { x: 100, z: 32, y: 15 }, clock: { x: 64, y: 12.4, z: 32 },
+  cupboard: { x: 66, z: 46.2 }, grille: { x: 92, z: 45.6 }, keeper: { x: 102, z: 42.4 }, table: { x: 112, z: 32, r: 1.7 }, orrery: { x: 100, z: 32, y: 15 }, clock: { x: 56.25, y: 21.4, z: 32 },
   desk: { x: 124.6, z: 28.2 }, drawer: { x: 124.6, z: 28.9 }, brann: { x: 125.2, z: 29.6 }, oren: { x: 62.6, z: 34.6 }, orenPlan: { x: 112, z: 34.4 }, arch: { x: 123, z: 32 }, crack: { x: 133.4, z: 30.4 },
   look: { spear: { x: 90, z: 20.2 }, vault: { x: 88, z: 34.8 }, wave: { x: 59, z: 32 }, loaf: { x: 113, z: 20.2 }, plan: { x: 112, z: 34.6 } },
   grooves: { // where they have walked for three hundred years: lists of [x, z]; the last point joins the first where `loop` is set

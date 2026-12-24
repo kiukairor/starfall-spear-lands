@@ -46,17 +46,17 @@ const HALL_GLSL = `
     }
     if (deep > 0.5) { // two old lamps on the stair; a pale round of daylight falls through the glass in the floor above
       hallLamp(vec3(92.78, -0.9, 41.4), 7.0, 7.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -4.3, 37.6), 7.0, 7.0, geometry, material, reflectedLight);
-      float r = length(wp.xz - vec2(88.0, 32.0)); reflectedLight.directDiffuse += material.diffuseColor * vec3(0.20, 0.36, 0.50) * ((0.25 + 0.75 * smoothstep(2.7, 1.3, r)) * max(n.y, 0.0) + 0.10) * (0.35 + 0.65 * max(uHallP[0].x, 0.25)); }
+      float r = length(wp.xz - vec2(88.0, 32.0)); reflectedLight.directDiffuse += material.diffuseColor * vec3(0.30, 0.55, 0.78) * ((0.35 + 1.9 * smoothstep(2.7, 1.3, r)) * max(n.y, 0.0) + 0.16 + 0.3 * smoothstep(-6.5, -2.0, wp.y) * max(-n.y, 0.0)) * (0.35 + 0.65 * max(uHallP[0].x, 0.25)); }
     else if (inside > 0.5 && wp.x < 120.2) {
       for (int s = 0; s < 2; s++) { vec3 to = vec3(0.0, 4.7 - wp.y, 27.25 + 9.5 * float(s) - wp.z); float d = length(to); reflectedLight.directDiffuse += material.diffuseColor * HALL_GOLD * RECIPROCAL_PI * (3.4 / (3.5 + d)) * (0.3 + 0.7 * max(dot(n, to / d), 0.0)) * (1.0 - 0.6 * aisle) * hallLevel(vec3(clamp(wp.x, 64.5, 119.5), 4.7, 32.0)); } // all the lamps further off, as two long lines of light
       float i0 = clamp(floor((wp.x - 64.0) / 8.0 + 0.5), 0.0, 7.0);
       if (side < 6.6 || wp.y > 7.5 || wp.x < 64.0) { for (int i = -1; i <= 1; i++) { float x = 64.0 + 8.0 * (i0 + float(i)); if (x < 63.0 || x > 121.0) continue; x += x < 64.5 ? -0.9 : 0.0; hallLamp(vec3(x, 4.7, 27.25), 26.0, 17.0, geometry, material, reflectedLight); hallLamp(vec3(x, 4.7, 36.75), 26.0, 17.0, geometry, material, reflectedLight); } }
-      else { float z = wp.z < 32.0 ? 24.8 : 39.2; for (int i = -1; i <= 1; i++) { float x = 64.0 + 8.0 * (i0 + float(i)); if (x < 63.0 || x > 121.0) continue; hallLamp(vec3(x + 0.01, 4.1, z), wp.z < 32.0 ? 15.0 : 9.0, 13.0, geometry, material, reflectedLight); }
-        if (wp.z < 22.0) hallLamp(vec3(115.875 - 2.875 * clamp(floor((115.875 - wp.x) / 2.875 + 0.5), 0.0, 18.0) + 0.02, 2.55, 18.35), 1.5, 3.4, geometry, material, reflectedLight); // in every case, two small lamps
+      else { float z = wp.z < 32.0 ? 24.8 : 39.2; for (int i = -1; i <= 1; i++) { float x = 64.0 + 8.0 * (i0 + float(i)); if (x < 63.0 || x > 121.0) continue; hallLamp(vec3(x + 0.01, 4.1, z), wp.z < 32.0 ? 22.0 : 12.0, 13.0, geometry, material, reflectedLight); }
+        if (wp.z < 22.0) hallLamp(vec3(115.875 - 2.875 * clamp(floor((115.875 - wp.x) / 2.875 + 0.5), 0.0, 18.0) + 0.02, 2.55, 18.45), 6.0, 3.8, geometry, material, reflectedLight); // in every case, two small lamps
         if (wp.z > 38.0) { float r0 = wp.x < 96.0 ? clamp(floor((wp.x - 70.0) / 5.2 + 0.5), 0.0, 3.0) * 5.2 + 70.0 : wp.x < 104.8 ? 102.0 : clamp(floor((wp.x - 107.4) / 5.2 + 0.5), 0.0, 1.0) * 5.2 + 107.4; float s = wp.x < r0 ? -0.55 : 0.55; hallLamp(vec3(r0 + s, 1.7, 41.6), 3.2, 6.0, geometry, material, reflectedLight); hallLamp(vec3(r0 + s, 1.7, 43.8), 3.2, 6.0, geometry, material, reflectedLight); } }
     } else if (wp.x > 119.8) {
       if (inside > 0.5) { hallLamp(vec3(124.0, 4.6, 24.4), 17.0, 13.0, geometry, material, reflectedLight); hallLamp(vec3(124.0, 4.6, 39.6), 17.0, 13.0, geometry, material, reflectedLight); }
-      hallLamp(vec3(129.3, 4.9, 27.4), 26.0, 16.0, geometry, material, reflectedLight); hallLamp(vec3(129.3, 4.9, 36.6), 26.0, 16.0, geometry, material, reflectedLight);
+      hallLamp(vec3(129.6, 4.9, 27.4), 60.0, 19.0, geometry, material, reflectedLight); hallLamp(vec3(129.6, 4.9, 36.6), 60.0, 19.0, geometry, material, reflectedLight);
     }
     for (int i = 0; i < 4; i++) { // the lamplighters: a pool of light five metres across, seven metres ahead, and a little round the lamp itself
       vec3 c = uHallC[i].rgb; if (c.r + c.g + c.b < 0.001 || abs(wp.y - 1.8) > 3.4) continue; vec3 l = vec3(uHallM[i].x, 2.75, uHallM[i].y), to = l - wp; vec2 q = wp.xz - uHallM[i].xy - uHallM[i].zw * 7.0; float r = length(q), pool = smoothstep(2.6, 2.0, r) * (0.72 + 0.28 * smoothstep(2.3, 0.0, r));
