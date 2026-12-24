@@ -14,7 +14,7 @@ const BL_LEVEL = { //      gentle, explorer, breaker
   stick:  [9, 6.2, 4.6],     // how long colour holds a leg (seconds)
   hits:   [2, 4, 5],         // blows until it tears
   gap:    [3.4, 2.2, 1.3],   // rest between two attacks
-  self:   [3.5, 10, 26],     // a guardian does not wait longer than this for your whistle
+  self:   [3.5, 10, 1e9],    // a guardian does not wait longer than this for your whistle; on the hardest level it waits for ever: there you win with light, with your feet and with your friends, or not at all
   rest:   [6, 7.5, 8],       // between two guardians
   need:   [0.36, 0.42, 0.47],// so much of the grove must be back before the moss-back can bring it down
   tell:   [1.05, 1, 1],      // times tellTime()
@@ -28,8 +28,8 @@ const BL_LEVEL = { //      gentle, explorer, breaker
   shelter:[1.5, 1.15, 0.95], // how far a colour on the black water reaches
 };
 const blv = k => BL_LEVEL[k][clamp(greenLevel(), 0, 2)];
-// Nobody stays stuck: from the third fall on nothing that was won is lost again, every warning is longer, every blow is lighter, and the guardians come sooner; a little more with each fall.
-const blMercy = () => clamp(BLIGHT.falls - 2, 0, 4), blKeep = () => (blMercy() ? 1 : blv('keep'));
+// Stargazer and Explorer: nobody stays stuck. From the third fall on nothing that was won is lost again, every warning is longer, every blow lighter, and the guardians come sooner; a little more with each fall. Starbreaker gives nothing away: there you are told what you are missing, and offered an easier level.
+const blMercy = () => (greenLevel() === 2 ? 0 : clamp(BLIGHT.falls - 2, 0, 4)), blKeep = () => (blMercy() ? 1 : blv('keep'));
 const BL_KINDS = ['cub', 'lizard', 'drone', 'spore', 'moss'], BL_HUES = ['#2f6cff', '#ff8426', '#ffc93c', '#d77fe0', '#4fb84a']; // the Silent Ones' red is the rose of a flower here: a red pool would look like blood
 const BL_SHARE = { friend: 0.08, tear: 0.0475, face: 0.01, light: 0.24, climb: 0.9 }; // guardians 5 x 8 % · the hero's part of act 1 at most 24 % · 90 % at the top of the climb · the last tenth is the hero's
 const BL_SAYS = { V42: ['aria', 'Whistle. Each of them has one blow of colour in it.'], V56: ['aria', 'They have done what they can. The rest is yours.'] };
@@ -85,10 +85,18 @@ function blStepDown(dt) {
   const B = BLIGHT, D = B.down, p = G.player; D.t += dt; p.kbx = p.kby = 0; p.atkT = -1; AIM.fire = false; p.bufAtk = 0;
   if (!D.moved && D.t > 1.0) { D.moved = true; p.hp = maxHp(); blCancel(true); B.drops.length = 0;
     if (B.act === 1) { const keep = blKeep(); if (keep < 1 && B.won > 0) { const lose = B.won * (1 - keep); B.won -= lose; blUnpaint(B.paint - lose); } const q = blInside(blAt(19, 0), BL_ROOM - 1.2), c = greenClear(q.x, q.z, 0.5); p.x = c.x * PX; p.y = c.z * PX; p.angle = Math.atan2(B.B.z - c.z, B.B.x - c.x); B.wait = 3; B.callT = Math.min(B.callT, 3); if (R.cam) { R.cam.yaw = p.angle; R.cam.ready = false; } }
-    else if (B.act === 2) { const C = B.C; C.s = C.from; C.w = 0; C.back = 0; for (const o of C.list) if (o.s > C.from) o.hits = o.kind === 'knot' ? 0 : o.hits; if (blKeep() < 1) { const lose = Math.max(0, B.paint - C.paint0) * 0.5; C.lost = (C.lost || 0) + lose; blUnpaint(B.paint - lose); } }
+    else if (B.act === 2) { const C = B.C; C.s = C.from; C.w = 0; C.back = 0; for (const o of C.list) { if (o.s > C.from) o.hits = o.kind === 'knot' ? 0 : o.hits; if (o.kind === 'swing') o.t = Math.random() * blv('swing'); } if (blKeep() < 1) { const lose = Math.max(0, B.paint - C.paint0) * 0.5; C.lost = (C.lost || 0) + lose; blUnpaint(B.paint - lose); } }
     else if (B.act === 3) { const H = B.H; blHeartTo(H, H.got ? H.lights[H.got - 1] : null); } }
-  if (D.t > 2.1) { B.down = null; p.invuln = 1.6; }
+  if (D.moved && !D.seen && D.t > 1.25) { D.seen = true; blFx('getUp'); }
+  if (D.t > 2.1) { B.down = null; p.invuln = 1.6; const n = B.falls, tried = B.tried; B.tried = null; if (n >= 3 && greenLevel() > 0 && n % 3 === 0 && typeof showModal === 'function') { showModal('You are down', 'Your friends pull you out of the ink. This is a hard one. You can make it easier.', 'Get up', () => { if (blightRunning()) blHint(tried); }); if (typeof offerEasier === 'function') offerEasier(); } else if (n >= 3) blHint(tried); }
 }
+// After the third fall: one line about what was used least in the last try.
+function blHint(tried) {
+  const B = BLIGHT, T = tried || { light: 0, dodge: 0, friend: 0 }, id = `blight_h${B.falls}`; if (typeof lesson !== 'function') return; if (B.act === 2) return lesson(id, `Wait until its leg has swung past, then ${K('w')}`, 6); if (B.act === 3) return lesson(id, 'Stand in the light while the heart beats', 6);
+  const least = [['friend', T.friend * 1.4], ['light', T.light], ['dodge', T.dodge * 0.5]].sort((a, b) => a[1] - b[1])[0][0];
+  lesson(id, least === 'friend' ? `${K('x')} calls the next guardian` : least === 'light' ? 'Lead its feet into the colour, then strike' : `Out of the shadow before it falls: ${K('shift')}`, 6);
+}
+const blTry = k => { const T = BLIGHT.tried || (BLIGHT.tried = { light: 0, dodge: 0, friend: 0 }); T[k]++; };
 
 // ---------- Act 1: light ----------
 const blHeld = () => BLIGHT.legs.some(L => L.mode === 'caught'); // some leg is stuck in colour
@@ -119,7 +127,7 @@ function blLand(L) {
   if (Math.hypot(h.x - L.x, h.z - L.z) < 1.9) blHurt(34, L.x, L.z);
   if (hue >= 0) { if (w) w.left = Math.min(w.left, 0.6); blCatch(L, hue); } else { blLeg(L, 'down', { hold: 1.15 }); blFx('land', L); }
 }
-function blCatch(L, hue) { blLeg(L, 'caught', { hue, hits: 0, left: blv('stick'), of: Math.max(1, Math.round(blv('hits') * (L.worth < 1 ? 0.75 : 1))), shake: 1 }); L.y = 0; BLIGHT.move = null; blFx('caught', L); if (L.gift) { blPaint(L.gift, 'friend', L.x, L.z, hue); L.gift = 0; } }
+function blCatch(L, hue) { if (!(L.pin >= 0)) blTry('light'); blLeg(L, 'caught', { hue, hits: 0, left: blv('stick'), of: Math.max(1, Math.round(blv('hits') * (L.worth < 1 ? 0.75 : 1))), shake: 1 }); L.y = 0; BLIGHT.move = null; blFx('caught', L); if (L.gift) { blPaint(L.gift, 'friend', L.x, L.z, hue); L.gift = 0; } }
 // The colour lets go: with a piece of it, as big as your blows made it.
 function blTear(L) {
   const B = BLIGHT, k = clamp(L.hits / L.of, 0, 1), room = Math.max(0, BL_SHARE.light - B.light); let v = Math.min(room, BL_SHARE.tear * L.worth * k); if (B.calls > 4) v = Math.min(room, v * 0.75); if (v > 0) { B.light += blPaint(v, 'hero', L.x, L.z, L.hue); B.wounds.push({ leg: L.side, u: rand(0.35, 0.8), hue: L.hue, k: 0, size: k }); }
@@ -153,7 +161,7 @@ function blMoves(dt) {
 const blNeed = () => blv('need') - Math.max(0, BLIGHT.calls - 6) * 0.03 - blMercy() * 0.02;
 // The guardians. X: the next one comes, each with another blow.
 function blightWhistle(auto) {
-  const B = BLIGHT; if (!B.on || B.act !== 1 || B.down || B.green || G.cine) return false; if (B.callT > 0 || blHeld() || B.face > 0) return false;
+  const B = BLIGHT; if (!B.on || B.act !== 1 || B.down || B.green || G.cine) return false; if (B.callT > 0 || blHeld() || B.face > 0) return false; if (!auto) blTry('friend');
   const all = B.calls >= 4, ready = all && B.paint >= blNeed(); const kind = ready ? 4 : B.calls % 4, gift = all ? 0.0125 : BL_SHARE.friend; B.ready = 0; B.idle = 0; B.auto = !!auto; blFx('call', kind, auto); if (kind === 4) { blGreen(); return true; }
   B.calls++; B.callT = blv('rest'); blCancel(false); B.cry = null; B.lean = null; const h = greenHero(), l = blLocal(h.x, h.z), near = B.legs.find(q => q.side === (l.lat >= 0 ? 1 : -1)), other = B.legs.find(q => q !== near), wait = secs => { B.wait = secs; };
   if (kind === 0) { blStab(near, { follow: 0.75, tell: Math.max(1.0, blTell()), pin: 0, gift }); wait(3); } // the panther: one leg, pinned where it falls
@@ -181,6 +189,7 @@ function blStrike(targets) { // the target this swing meets, or null
 function blStepLight(dt) {
   const B = BLIGHT, p = G.player, h = greenHero(), k = 1 - Math.exp(-dt * 5); if (B.px !== undefined && dt > 0) { B.vx = mix(B.vx || 0, clamp((h.x - B.px) / dt, -7, 7), k); B.vz = mix(B.vz || 0, clamp((h.z - B.pz) / dt, -7, 7), k); } B.px = h.x; B.pz = h.z;
   { const q = blReachHero(h); if (q) { p.x = q.x * PX; p.y = q.z * PX; } } B.slow = Math.max(0, B.slow - dt); B.blind = Math.max(0, B.blind - dt); if (!B.blind) B.lure = null;
+  if (p.dashT > 0 && !B.dashed) blTry('dodge'); B.dashed = p.dashT > 0;
   for (const L of B.legs) blStepLeg(L, dt); blMoves(dt); if (B.green) blStepGreen(dt);
   if (B.act !== 1) return;
   for (let i = B.drops.length - 1; i >= 0; i--) { const o = B.drops[i]; o.t += dt * blPace(); if (o.t >= o.tell) { B.drops.splice(i, 1); blFx('splash', o); if (Math.hypot(h.x - o.x, h.z - o.z) < o.r + 0.15) blHurt(20, o.x, o.z); } }
@@ -247,7 +256,7 @@ function blHeartHold(dt) {
   const B = BLIGHT, H = B.H, p = G.player; if (!H || B.act !== 3) return; blHands(dt); H.t += dt; p.over = true; if (B.down) return blHeartPut(H); if (B.blow) { p.atkT = Math.min(p.atkT, 0.1); return blHeartPut(H); }
   const K = blKeys(), calm = greenLevel() === 0, next = H.lights[H.got], R0 = blv('shelter'), len = Math.hypot(K.fwd, K.side) || 1; let v = (p.dashT > 0 ? 8 : 3.3) * (p.atkT >= 0 ? 0.4 : 1), mx = K.side / len, md = K.fwd / len;
   const goal = next || { x: 0, d: 1.9 }; if (K.fwd > 0 && !K.side) { const gx = goal.x - H.x, gd = H.d - goal.d, g = Math.hypot(gx, gd); if (g > 0.15 && (calm || gd > 0)) { mx = gx / g; md = Math.max(calm ? -1 : 0, gd / g); } else if (g <= 0.15) { mx = 0; md = next ? 0 : 0; } } // forwards is always towards the light
-  H.push = Math.max(0, (H.push || 0) - dt * 2); if (H.push > 0) { mx = 0; md = -1; v = H.push * 7 * (calm ? 0.4 : 1); } H.x = clamp(H.x + mx * v * dt, -7, 7); H.d = clamp(H.d - md * v * dt, 1.8, 40); H.v = Math.hypot(mx, md) * v; if (H.v > 0.2) p.angle = lerpAngle(p.angle, B.side + Math.PI + Math.atan2(mx, md) * 1, 0.2);
+  H.push = Math.max(0, (H.push || 0) - dt * 2); if (H.push > 0) { mx = 0; md = -1; v = H.push * 7 * (calm ? 0.4 : 1); } H.x = clamp(H.x + mx * v * dt, -7, 7); H.d = clamp(H.d - md * v * dt, 1.8, 40); H.v = Math.hypot(mx, md) * v; if (H.v > 0.2 && !(H.push > 0)) p.angle = lerpAngle(p.angle, B.side + Math.PI + Math.atan2(mx, md) * 1, 0.2);
   const safe = H.lights.some((l, i) => i <= H.got && Math.hypot(l.x - H.x, l.d - H.d) < R0 + 0.1); H.safe = safe; if (next && Math.hypot(next.x - H.x, next.d - H.d) < R0 * 0.8) { H.got++; next.k = 1; p.hp = Math.min(maxHp(), p.hp + maxHp() * 0.2); blFx('colour', next, H.got); if (H.got === 5) { H.wave = null; blFx('stopped'); } }
   if (H.got < 5) { H.beat += dt; const P = blv('beat'); H.pull = clamp((H.beat - P + 0.9) / 0.9, 0, 1); if (H.beat > P) { H.beat = 0; H.wave = { r: 0 }; blFx('beat'); } if (H.wave) { const w = H.wave, was = w.r; w.r += dt * 15; const me = Math.hypot(H.x, H.d); if (was < me && w.r >= me && !safe && p.dashT <= 0) { H.push = 1; H.dim = 1; if (!calm) blHurt(24, p.x / PX - B.f.x, p.y / PX - B.f.z); p.kbx = p.kby = 0; blFx('washed'); } if (w.r > 46) H.wave = null; } }
   else { H.pull = damp(H.pull || 0, 0, 2, dt); H.still += dt; if (H.d < 4.4) { H.near += dt; const s = p.atkT >= 0 && p.swingId !== B.swing; if (s || H.near > (calm ? 5 : 14) || unarmed() && H.near > 1.5) { B.swing = p.swingId; blTheBlow(); } } }

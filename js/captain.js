@@ -37,7 +37,7 @@ function captainProg(step, planet) {
   for (const e of SPACE_STORY) if (reached.has(e.planet) && MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === e.planet) < step) { g.space.seen[e.id] = g.space.won[e.id] = true; if (WEAPONS[e.reward]) g.weapons.push(e.reward); if (e.id === 'blacksun') g.space.sera = CAP.set.sera; }
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';
   g.hotbar = [...new Set(['scrap_spear', g.equipped, ...near.filter(id => g.weapons.includes(id)), ...g.weapons])].slice(0, 9).sort((a, b) => g.weapons.indexOf(a) - g.weapons.indexOf(b));
-  if (step > STEP_AT.g_lab) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_colossus ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
+  if (step >= STEP_AT.g_look) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_thief ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
   g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true);
   if (step >= STEP.done) { g.victory = true; g.story.flags.victory = true; g.thanked = g.asked = 1; }
   return g;
@@ -91,9 +91,10 @@ const CAPTAIN_FILMS = [
   ['The first night: robots attack Haven', () => captainGo({ step: 0, set: g => { g.prologue = 'raid'; } })],
   ['The giant walker steps over the village', () => captainGo({ step: 0, film: () => { G.prologue = { state: 'cine', wave: 9, taught: {} }; harrowMorning(prologueWon); } })],
   ['The walker falls', () => captainGo({ step: STEP_AT.h_titan, film: () => { const s = MAIN_QUEST[STEP_AT.h_titan], z = ZONE_BY_ID[s.zone]; captainStand(z.cx + s.dx, z.cy + s.dy, 260); summonHarrow(); harrowFalls(completeStep); } })],
-  ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_lab, film: () => { captainAt(CITY.x, CITY.z, 6); calendarScene(anomState(G.prog)); } })],
-  ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_pylons, set: g => { g.buddy.zap = 3; g.equipped = 'scrap_spear'; }, film: () => { startStep(STEP_AT.g_pylons); captainAt(BUDDY_AT[3][0], BUDDY_AT[3][1], 9); } })],
-  ['Glacius: the lake wakes up', () => captainGo({ step: STEP_AT.g_pylons, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
+  ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_brann, film: () => { captainAt(HALL.arch.x, HALL.arch.z, 3); calendarScene(anomState(G.prog)); } })],
+  ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_thief })],
+  ['Glacius: the way out, and the eye', () => captainGo({ step: STEP_AT.g_out })],
+  ['Glacius: only the wave and the eye', () => captainGo({ step: STEP_AT.g_look, film: () => { captainAt(108, 32.6, 1); hallFilm(); } })],
   ['Kesh: the jump from the Lumen', () => captainArrive('kesh')],
   ['Kesh: the Wyrm looks at you', () => captainGo({ step: STEP_AT.k_back, film: () => wyrmLooks(completeStep) })],
   ['Kesh: the big brake, and the first night ever', () => captainGo({ step: STEP_AT.k_still, film: () => nightFilm(completeStep) })],
@@ -120,7 +121,6 @@ const CAPTAIN_EXTRAS = [
   ['After the story: Haven, free to go anywhere', () => captainGo({ step: STEP.done })],
   ['The apple orchard and its letter', () => captainGo({ step: STEP.done, set: g => { g.pages = Object.keys(PAGES).filter(id => id !== 'haven'); }, film: () => captainAt(ORCHARD.x, ORCHARD.y, 6) })],
   ['Drive a kart on Haven', () => captainGo({ step: STEP.done, film: () => { const q = garagePos(); captainStand(q.x, q.y, 220); startKart(Infinity, true); } })],
-  ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
   ['Football against the fire imps', () => captainGo({ step: STEP_AT.p_match, film: () => captainAt(MATCH.x, MATCH.z, 8.5) })],
   ['Dive in Mirror Lake: eight things to find', () => captainGo({ step: STEP.done, film: () => captainAt(105, 14, 12.8) })],
   ['Kesh: a raid on the convoy, on foot', () => captainGo({ step: STEP_AT.k_race, film: () => { startStep(STEP_AT.k_race); setTimeout(() => { if (onRoad()) raidWave(); }, 900); } })],
@@ -180,7 +180,7 @@ function captainSkip() {
   if (at && at !== G.planet.id) { captainGo({ step: st.step }); return; }
   if (step.id === 'voss' && walkSkip()) return; if (step.type === 'boss') { const b = G.enemies.find(e => e.storyBoss && !e.dead); if (b) killEnemy(b); else { G.bossCd = 2; completeStep(); } return; }
   if (step.type === 'own') { const o = ownStep(); if (o && o.skip) o.skip(); else completeStep(); return; }
-  if (step.type === 'activate') { G.charge = null; st.points = step.points.map((_, i) => i); if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); return; }
+  if (step.type === 'activate') { G.charge = null; st.points = step.points.map((_, i) => i); completeStep(); return; }
   if (step.count) st.count = step.count; completeStep();
 }
 function captainKey(k) { // true: this key was for the captain

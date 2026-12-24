@@ -6,7 +6,7 @@ async function loadVoidGate() {
 }
 // u: the uniforms makeGate() already has (T, open, heat, lit, glow). The carved lines glow with them, and the void lights the inside of the ring.
 function gateMaterial(u, ring) {
-  const m = GATE_LIB.near.material.clone(); m.color.set('#a3928e'); // mood: black basalt with ember seams
+  const m = GATE_LIB.near.material.clone(); m.color.set('#8a7c74'); m.roughness = 1; m.metalness = 0; // mood: basalt with ember seams
   m.emissive.set('#000000'); m.envMapIntensity = 0.8; m.fog = !ring; if (ring) m.defines.NO_HILL = '';
   for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = 8;
   m.onBeforeCompile = s => {

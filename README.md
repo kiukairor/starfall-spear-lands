@@ -21,11 +21,11 @@ Each world is a different kind of game:
 | --- | --- |
 | ![Haven](docs/pictures/haven.jpg) **Haven.** Your farm, the ruins under the ring, and something very large that walks over the houses on the first morning. | ![Kesh](docs/pictures/kesh.jpg) **Kesh.** Five sail wagons that never stop, raiders in rust carts, and what lives under the sand. |
 | ![Verdant](docs/pictures/verdant.jpg) **Verdant.** A forest in a storm. Black ink eats its colours. You do not beat its guardians: you win them. | ![Nocturne](docs/pictures/nocturne.jpg) **Nocturne.** A castle under a black sun. You have a lantern, and only where its light falls is there colour. |
-| ![Pyra](docs/pictures/pyra.jpg) **Pyra.** No ship, no weapon. Somebody very small has found you, and he is hungry. He will not stay small. | **Glacius, and what lies between.** A town under glass with a lake that you should see for yourself, flights through space, and a shelf in a child's room. |
+| ![Pyra](docs/pictures/pyra.jpg) **Pyra.** No ship, no weapon. Somebody very small has found you, and he is hungry. He will not stay small. | **Glacius, and what lies between.** A museum of glass and iron, three hundred lamps, and a lake that has been in the same second for three hundred years. |
 
 - **Spears, blades, hammers and guns**: 27 weapons, and you can take the ones your enemies hold.
 - **Friends who fight beside you**, and one you raise from an egg.
-- **Karts, a sail buggy, a skiff, a dragon**, and your own ship.
+- **Karts, a sail buggy, a dragon**, and your own ship.
 - **Everybody speaks**, and an orchestra and a choir play a score written for this game. It knows when to be quiet.
 - **Three challenges**: *Stargazer* for children and new players, *Explorer*, and *Starbreaker*. Change it at any time.
 

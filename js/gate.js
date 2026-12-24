@@ -65,7 +65,7 @@ function makeGate(R0 = GATE.r) {
     }
     for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, da = TAU / 60; metal.push(gateWedge(R0 - 0.1, R0 + 2.1, a + 0.006, a + da - 0.006, 4.6, 0.16)); }
     for (const a of GATE_SOCKETS) { const q = new THREE.CylinderGeometry(3.2, 3.7, 1.8, 20); metal.push(placed(q, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 4.6, Math.PI / 2)); const t = new THREE.TorusGeometry(3.0, 0.42, 8, 24); metal.push(placed(t, Math.cos(a) * (R0 + 4.8), Math.sin(a) * (R0 + 4.8), 5.5)); }
-    add(mergeAll(stone), scanMaterial('#6a5558', 'plaster', 9, { roughness: 0.95, fog: false }));
+    add(mergeAll(stone), scanMaterial('#2a2122', 'plaster', 9, { roughness: 0.95, fog: false }));
     add(mergeAll(metal), scanMaterial('#3d3a44', 'paint', 6, { roughness: 0.42, metalness: 0.65, fog: false }));
   }
   // The band with the signs, a hand in front of the metal.
@@ -178,12 +178,6 @@ const KEY_SIZE = 0.62;
 
 const PED = { x: 92, z: 32, yaw: Math.atan2(92 - GATE.x, 32 - GATE.z), spots: [-62, -31, 0, 31, 62].map(a => [Math.sin(a * Math.PI / 180) * 3.9, -Math.cos(a * Math.PI / 180) * 3.9]) };
 const pedAt = (lx, lz) => [PED.x + lx * Math.cos(PED.yaw) + lz * Math.sin(PED.yaw), PED.z - lx * Math.sin(PED.yaw) + lz * Math.cos(PED.yaw)];
-function makeStarKey(color) {
-  const g = new THREE.Group(), pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? 0.1 : i === 0 ? 0.42 : 0.27; pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)); }
-  const body = mesh(geo('star-key', () => new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 1 }).translate(0, 0, -0.025)), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.2, flatShading: true }), 0, 0, 0, g); body.castShadow = false;
-  const ring = mesh(geo('star-key-ring', () => new THREE.TorusGeometry(0.44, 0.018, 8, 40)), metalMat('#e8c27a', 0.25), 0, 0, 0, g); ring.rotation.x = 0.25;
-  const h = glow(color, 1.5, 0, 0, 0, g, 0.4); h.material = h.material.clone(); g.userData = { body, ring, h }; return g;
-}
 function keyBeam(c) { // a soft shaft of light, strongest where it leaves the stone
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c) }, k: { value: 0 }, T: SC_TIME, uHill: HILL_UNIFORM },
     vertexShader: HILL_GLSL + 'varying vec3 vN, vV; varying float vH; void main() { vH = position.y / 26.0; vN = normalMatrix * normal; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); vec4 m = viewMatrix * w; vV = -m.xyz; gl_Position = projectionMatrix * m; }',
@@ -205,7 +199,7 @@ function makePedestals(g) {
   g.userData = { keys, beams, keep: [...keys, ...beams], light: glow('#ffd9a0', 1.2, 0, 1.45, 0, g, 0.28) }; g.rotation.y = PED.yaw; PED.view = g;
   return g;
 }
-function falseKey(k, dead) { const b = k.userData.body.material, on = dead ? 0 : 1; if (k.userData.on === on) return; k.userData.on = on; b.emissiveIntensity = 0.42 * on; b.color.set(on ? KEY_COLORS[4] : '#5a4a44'); k.userData.h.visible = !!on; }
+function falseKey(k, dead) { if (k.userData.isDead !== !!dead) { k.userData.isDead = !!dead; k.userData.dead(!!dead); } } // the fifth, on Page's stones: Voss cut it himself (js/starkey.js)
 // Home on their pedestals between the two scenes; gone before and after.
 function viewPedestals(dt) {
   const v = PED.view; if (!v || !v.parent || v.parent !== R.world || G.planet.id !== 'pyra') return;

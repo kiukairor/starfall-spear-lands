@@ -581,14 +581,6 @@ body.on-white #cine-cap { color: #1b2330; text-shadow: none; }
 body.on-white #cine-bars { border-color: #fff; transition: border-color 0.8s; }
 body.on-white #cine-skip { opacity: 0; }
 
-/* The borrowed skiff: the Captain's patience, in snowflakes */
-#skiff-hud { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); text-align: center; color: var(--bone); background: rgba(10, 11, 14, 0.55); padding: 5px 18px 7px; white-space: nowrap; pointer-events: none; }
-#skiff-hud .sk-name { font-size: 15px; font-weight: 600; }
-#skiff-hud .sk-row { display: flex; gap: 6px; justify-content: center; margin: 3px 0; }
-#skiff-hud svg { width: 20px; height: 20px; color: var(--bone); transition: transform .3s, opacity .3s; }
-#skiff-hud svg.gone { opacity: .22; transform: scale(.8); filter: none; }
-#skiff-hud .sk-sub { font-size: 15px; }
-#skiff-hud.hot .sk-sub { color: var(--brass-text); opacity: 1; }
 
 /* A conversation takes the lower half of the screen: what lies there steps aside. */
 #hud-left, #hotbar, #hud-messages, #hud-prompt, #lesson { transition: opacity 0.25s; }
@@ -771,6 +763,8 @@ body[data-blight="3"] #hud { opacity: 0; }
 body.hushed :is(#hud-banner, #hud-zone, #hud-messages, #hud-prompt, #lesson, #did, #place-card, #hud-quest, #sound-line) { opacity: 0 !important; animation: none !important; }
 /* Nocturne: the lantern with its three spells, the string of clues (js/lantern.js, js/case.js) */
 body[data-small="nocturne"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
+/* Glacius: empty hands in the Hall; Oren's plan and the snowflakes are drawn on the overlay (js/watch.js) */
+body[data-small="glacius"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] :is(.hud-stats, #hud-gadget, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] #hotbar .slot:not(.active) { display: none; }
 #hud, #toasts, #story { transition: opacity 1.6s; } body.still :is(#hud, #toasts, #story, #lesson, #banner) { opacity: 0 !important; } /* the first morning */

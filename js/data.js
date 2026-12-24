@@ -220,7 +220,7 @@ const ENEMY_TYPES = {
   admiral_voss: { name: 'Admiral Kael Voss', hp: 3200, speed: 125, damage: 40, radius: 30, gold: 1000, mass: 8, aggro: 900, color: '#ff3a3a', human: true, special: true,
     boss: { every: 2.2, moves: ['volley', 'nova', 'charge', 'slam', 'summon', 'blink'], minion: 'syndicate_elite' },
     ranged: { range: 460, cooldown: 99, speed: 420, damage: 22, color: '#ff4a4a', kind: 'void' },
-    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#cfa98f', face: 'voss', shirt: '#2c2c32', pants: '#16161a', hat: 'crownhelm', hatColor: '#565a62', accent: '#c8602c', armor: '#5c6068', cape: '#121015', beard: 'short', hairColor: '#8c8c92', great: true, weapon: 'sword', shield: '#4a4c52' } },
+    model: { kind: 'humanoid', scale: 1.7, bulk: 1.35, skin: '#cfa98f', face: 'voss', shirt: '#2c2c32', pants: '#16161a', hat: 'crownhelm', hatColor: '#3c3f45', accent: '#c8602c', armor: '#3f4248', cape: '#121015', beard: 'short', hairColor: '#8c8c92', great: true, weapon: 'sword', shield: '#4a4c52' } },
 };
 
 // Visual themes. decor weights pick scenery; weather: snow | embers | spores | leaves | sand | rain | ash | void | null.
@@ -241,8 +241,8 @@ const THEMES = {
   graveyard: { ground: '#46502f', ground2: '#3c4429', fog: '#4a4a6a', decor: { tombstone: 7, deadtree: 4, skull: 2, fence: 2 }, weather: 'void' },
   hollow: { ground: '#3a4a2a', ground2: '#313d26', fog: '#3a3058', decor: { deadtree: 6, void_spire: 2, rock: 2, mushroom_small: 3, crystal: 2 }, weather: 'void' },
   citadel: { ground: '#56684a', ground2: '#64705a', fog: '#3a3a5a', decor: { tower: 2, banner: 3, pillar: 3, void_spire: 2, rock: 2 }, weather: 'void' },
-  volcano: { ground: '#201d20', ground2: '#2b2628', fog: '#4a2018', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
-  dragon: { ground: '#2a2527', ground2: '#1f1c1f', fog: '#4c2219', decor: { lava: 4, rock: 5, skull: 0.5, pillar: 1 }, weather: 'embers' },
+  volcano: { ground: '#272525', ground2: '#343031', fog: '#3a2a26', decor: { lava: 4, rock: 5, deadtree: 1, wreck: 1 }, weather: 'embers' },
+  dragon: { ground: '#322e2e', ground2: '#262324', fog: '#3a2a26', decor: { lava: 4, rock: 5, skull: 0.5, pillar: 1 }, weather: 'embers' },
   voidgate: { ground: '#1d1a22', ground2: '#26212c', fog: '#36204a', decor: { void_spire: 5, pillar: 3, lava: 2, rune_stone: 2 }, weather: 'ash' },
 };
 
@@ -283,14 +283,14 @@ const ZONES = [
   { id: 'whisper_woods', planet: 'haven', name: 'Whisper Woods', col: 1, row: 0, tier: 2, theme: 'forest', enemies: ['cyber_wolf', 'syndicate_gunner', 'syndicate_thug'], night: ['husk', 'night_bat', 'wraith'],
     shop: { name: 'Ranger Station', weapons: ['long_rifle', 'ion_pike'] } },
   // Glacius
-  { id: 'glacius_base', planet: 'glacius', name: 'Glacius Base', col: 1, row: 1, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
-    shop: { name: 'Cryo Supply', weapons: ['ion_repeater', 'twin_sabers'], gadgets: ['gravity_pulse'], upgrades: true } },
-  { id: 'snow_peaks', planet: 'glacius', name: 'Snow Peaks', col: 0, row: 1, tier: 2, theme: 'snow', enemies: ['yeti', 'frost_wolf'], night: ['wraith', 'werewolf'],
-    shop: { name: 'Peak Hermit', weapons: ['frost_carbine'] } },
-  { id: 'cryo_lab', planet: 'glacius', name: 'Cryo Lab', col: 1, row: 0, tier: 3, theme: 'lab', enemies: ['cryo_trooper', 'sentry_bot', 'syndicate_gunner'], night: ['wraith', 'bone_sentinel'],
-    shop: { name: 'Lab Vault', weapons: ['cryo_lance'] } },
-  { id: 'frozen_lake', planet: 'glacius', name: 'Frozen Lake', col: 0, row: 0, tier: 3, theme: 'ice', enemies: ['cryo_trooper', 'yeti', 'frost_wolf'], night: ['wraith', 'werewolf'],
-    shop: { name: 'Ice Forge', weapons: ['arc_trident'] } },
+  { id: 'glacius_base', planet: 'glacius', name: 'The Hall of Old Things', col: 1, row: 0, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
+    shop: { name: 'The Museum Shop', weapons: ['ion_repeater', 'twin_sabers', 'frost_carbine', 'cryo_lance', 'arc_trident'], gadgets: ['gravity_pulse'], upgrades: true } },
+  { id: 'snow_peaks', planet: 'glacius', name: 'Snow Peaks', closed: true, col: 0, row: 1, tier: 2, theme: 'snow', enemies: ['yeti', 'frost_wolf'], night: ['wraith', 'werewolf'],
+    shop: { name: 'Peak Hermit', weapons: [] } },
+  { id: 'cryo_lab', planet: 'glacius', name: 'The Deep Snow', closed: true, col: 1, row: 1, tier: 3, theme: 'lab', enemies: ['cryo_trooper', 'sentry_bot', 'syndicate_gunner'], night: ['wraith', 'bone_sentinel'],
+    shop: { name: 'Lab Vault', weapons: [] } },
+  { id: 'frozen_lake', planet: 'glacius', name: 'Frozen Lake', closed: true, col: 0, row: 0, tier: 3, theme: 'ice', enemies: ['cryo_trooper', 'yeti', 'frost_wolf'], night: ['wraith', 'werewolf'],
+    shop: { name: 'Ice Forge', weapons: [] } },
   // Verdant
   { id: 'verdant_camp', planet: 'verdant', name: 'Verdant Camp', col: 0, row: 0, tier: 0, theme: 'outpost', outpost: true, enemies: [], night: [],
     shop: { name: 'The Trading Mat', weapons: ['venom_needler', 'frost_carbine'], gadgets: ['combat_drone'], upgrades: true } },

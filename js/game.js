@@ -103,6 +103,7 @@ function blockedAt(x, y, r, tallOnly = false) {
 }
 
 function resolveCollision(ent) {
+  if (ent.under && LAND.layout.keep) { LAND.layout.keep(ent, ent.r); return; } // R12 hall: below the floor nothing above it is in the way
   const cx = Math.floor(ent.x / COLLIDE_CELL), cy = Math.floor(ent.y / COLLIDE_CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
@@ -355,12 +356,12 @@ function onKeyPress(k, printed = k) {
   }
   if (k === 'e') interact();
   else if (k === 'g') grabAction();
-  else if (k === 'q') cycleWeapon();
+  else if (k === 'q') { if (!glassOwned()) cycleWeapon(); } // the spyglass: js/watch.js
   else if (k >= '1' && k <= '9') { if (!castKey(Number(k))) equipIndex(Number(k) - 1); } // on Nocturne the lantern takes 1, 2 and 3
   else if (k === 'h') drinkPotion();
   else if (k === 'f') useGadget();
   else if (k === 't') cycleGadget();
-  else if (k === 'shift') { if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
+  else if (k === 'shift') { if (lwQuiet()) return; if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
   else if (k === ' ') { if (!moonHop()) G.player.bufAtk = FEEL.buffer; }
   else if (k === 'c') cycleCamera();
   else if (k === 'v') toggleSneak();
@@ -420,10 +421,10 @@ function maxHp() {
 }
 
 function makePlayer() {
-  const home = outpostOf(G.planet.id), at = kilnSpot() || restSpot() || { x: home.cx + 60, y: home.cy + 190 };
+  const home = outpostOf(G.planet.id), S = homeOf(G.planet.id).start, at = kilnSpot() || restSpot() || (S ? { x: home.cx + S[0] * PX, y: home.cy + S[1] * PX, a: S[2] } : { x: home.cx + 60, y: home.cy + 190 });
   return {
     x: at.x, y: at.y, r: PLAYER.radius,
-    angle: -Math.PI / 2, hp: maxHp(),
+    angle: at.a === undefined ? -Math.PI / 2 : at.a, hp: maxHp(),
     atkT: -1, atkCd: 0, hitSet: new Set(), hand: 0, smashed: false, recoil: 0,
     dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
     kbx: 0, kby: 0, invuln: 0, hazardT: 0, slowT: 0, dotT: 0, dotDps: 0,
@@ -439,7 +440,7 @@ function startGame(prog) {
   G.breathT = G.grabCd = 0; G.honk = -9; KN.sayT = KN.say.length = 0; KB.said = BD.yelpT = DG.peekT = MT.touchT = 0; FR.foeT = -9; // the clock starts again: whatever waits for a moment on the old clock would wait for minutes (enemies kept their peace after every jump of the captain)
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
-  R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.02;
+  R.cam.yaw = G.player.angle; LOOK.tilt = -0.02;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
@@ -767,7 +768,7 @@ function updatePlayer(dt) {
     }
   }
   if (!lookMode()) applyMouseAim(p, busy);
-  if (G.sneak) { mx *= 0.48; my *= 0.48; }
+  { const q = lwGait(!!(mx || my)), k = q ?? (G.sneak ? 0.48 : 1); mx *= k; my *= k; } // js/lamplighters.js: at night in the Hall one walks
   updateNoise(dt, !!(mx || my));
 
   const zone = zoneAt(p.x, p.y);
@@ -1455,7 +1456,7 @@ function conquerZone(z) {
   shakeCamera(12);
   sfx('quest');
   saveGame();
-  if (ZONES.every(zz => prog.owned[zz.id]) && !prog.allSectors) {
+  if (ZONES.every(zz => zz.closed || prog.owned[zz.id]) && !prog.allSectors) {
     prog.allSectors = true;
     saveGame();
     setTimeout(() => banner('Every sector is yours!', `${prog.kills} kills across six worlds`), 1500);
@@ -1673,7 +1674,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepWalk(dt); stepPage(dt); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepWalk(dt); stepPage(dt); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   {

@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'starfall.save.v3';
 let SAVE_SLOT = SAVE_KEY; // Captain's mode writes somewhere else (js/captain.js)
-const SAVE_VERSION = 6; // 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne
+const SAVE_VERSION = 7; // 7: the new Glacius (oldGlacius in js/hall.js); 4: story.at, the name of the step; 5: the new Kesh; 6: the new Verdant and Nocturne
 
 function newProgress(avatar) {
   const owned = {};
@@ -85,6 +85,7 @@ function readStory(prog, version) {
     if (to) { id = to; i = STEP_AT[to]; }
     chapterCatchUp(prog, i);
   }
+  if (version < 7) oldGlacius(prog, was, i);
   if (id !== was || !s.at && i === STEP_AT.p_light) { s.count = 0; s.points = []; if (prog.buddy) prog.buddy.kiln = Math.min(prog.buddy.kiln || 0, i > STEP_AT.p_light ? 3 : 0); }
   if (!s.at && i === STEP_AT.p_light) s.flags.crashAgain = true; // the old chapter of Pyra is gone: they land in the new one (js/crash.js)
   if (!s.at && i >= STEP.voss) (prog.buddy = prog.buddy || { zap: 0 }).kiln = 3;

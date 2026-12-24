@@ -152,7 +152,7 @@ function buildWorld(planet) {
   buildFlock(planet);
   buildNpcs();
   if (onRoad()) buildConvoy(); // Kesh drives: js/convoy.js
-  else { buildLandmark(planet); buildHub(planet); buildHouses(planet); }
+  else { buildLandmark(planet); if (planet.id !== 'glacius') { buildHub(planet); buildHouses(planet); } } // R12: Glacius is one house (js/hallbuild.js)
   buildPlaces();
   buildGate(planet); buildWreck(planet); buildMorning(); buildChair(); buildWalk(planet);
   applyLook(planet);
@@ -677,7 +677,7 @@ function syncKart(u) {
     return;
   }
   R.heroLeans = true;
-  if (G.kart.skiff) syncSkiff(u); else syncRide(u);
+  syncRide(u);
 }
 
 // Shield bubble, comet light, ARIA.
@@ -692,7 +692,7 @@ function syncHeroExtras(p) {
     R.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(G.time * 30) * 0.1 : 0);
   }
   // ARIA floats beside the hero once found.
-  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
+  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere() && !LW.quiet) { // nobody takes a lamp along to a break-in: that night she is a voice in your ear
     if (!R.aria) { R.aria = thinShadows(makeAria()); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
@@ -925,8 +925,7 @@ function makeProjectileModel(kind, color) {
     const tip = mesh(cone(0.05, 0.12, 4), mat('#dddddd'), 0, 0, 0.34, g);
     tip.rotation.x = Math.PI / 2;
   } else if (kind === 'laser' || kind === 'bolt' || kind === 'lightarrow') {
-    mesh(box(0.06, 0.06, kind === 'lightarrow' ? 0.9 : 0.55), neon(kind === 'bolt' || kind === 'lightarrow' ? '#ffffff' : color), 0, 0, 0, g).castShadow = false;
-    glow(color, 0.7, 0, 0, 0, g, 0.9);
+    g.add(tracer(color, kind === 'lightarrow' ? 1.7 : kind === 'laser' ? 1.35 : 1.1)); glow(color, 0.5, 0, 0, 0, g, 0.8); // mood: a white-hot head and a tail that burns out, no coloured bar
   } else {
     mesh(sphere(0.18, 10, 8), neon(color), 0, 0, 0, g).castShadow = false;
     glow(color, 1.1, 0, 0, 0, g, 0.85);
@@ -937,7 +936,7 @@ function makeProjectileModel(kind, color) {
 // Terminals, the ship and quest pylons; rebuilt only when their state changes.
 function syncOutposts() {
   const prog = G.prog;
-  for (const z of G.zones) {
+  for (const z of G.zones) { if (z.closed) continue; // R12: snow nobody walks in
     const owned = !!prog.owned[z.id];
     const key = String(owned);
     const s = R.terminals[z.id];
@@ -963,7 +962,7 @@ function syncOutposts() {
   }
   R.garageKart.visible = !(G.kart && G.kart.garage);
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
-  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
+  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && G.planet.id !== 'glacius' && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
   const repaired = storyFlag('ship');
   const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
@@ -1017,7 +1016,7 @@ function syncOutposts() {
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260 || d < CALLER.sees * PX && npcMarker(npc.id) === '!') model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
-    if (model.userData.kind === 'human') animatePerson(model, 0, G.time, { speed: 0, idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
+    if (model.userData.kind === 'human') animatePerson(model, 0, G.time, { speed: hallPace(npc.id), idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
     else model.userData.body.position.y = Math.sin(G.time * 2 + np.x) * 0.02;
     if (model.userData.kind === 'human' && model.userData.head && (d < 420 || model.userData.gaze)) { // and they look at you; in a conversation a little past you, towards the one who watches
       const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.dt);
@@ -1175,7 +1174,7 @@ function renderOverlay() {
   const near = (x, z, d) => Math.hypot(x - camPos.x, z - camPos.z) < d;
   const p = G.player;
 
-  for (const z of G.zones) {
+  for (const z of G.zones) { if (z.closed) continue;
     const x = z.cx / PX, zz = z.cy / PX;
     if (G.prologue || onNocturne() && nightOpen() || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);
@@ -1267,7 +1266,7 @@ function renderOverlay() {
     overlayText(c, f.text, fs.x, fs.y, f.color, Math.round(size * pop), !!f.kind);
   }
   c.globalAlpha = 1;
-  drawCrosshair(c);
+  drawCrosshair(c); drawWatch(c);
 }
 
 // ---------- Frame ----------

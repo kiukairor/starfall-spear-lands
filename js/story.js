@@ -29,7 +29,7 @@ const NPCS = [
   { id: 'mira', zone: 'haven_outpost', dx: -190, dy: 30, model: { figure: 'woman', face: 'mira', skin: '#cfa384', shirt: '#b3a78f', pants: '#4a3d30', hair: 'bun', hairColor: '#b9b3a8', wear: ['shirt', 'skirt', 'scarf'], over: '#596049', trim: '#7f4f3b', build: { belly: 0.5, hips: 0.7, chest: 0.2, limbs: 0.4 } } },
   { id: 'tobi', zone: 'haven_outpost', dx: -90, dy: 190, model: { figure: 'man', face: 'tobi', skin: '#5f3f2b', shirt: '#8c6a3f', pants: '#3b3d42', hair: 'curly', hairColor: '#17130f', hat: 'headband', hatColor: '#4a6476', scale: 0.8, wear: ['apron', 'belt'], trim: '#4e3c2b', under: '#7f8a80', build: { belly: -0.2, chest: -0.7, limbs: -0.6, jaw: -0.9, nose: -0.7, cheeks: 0.8 } } },
   { id: 'brann', zone: 'glacius_base', dx: -190, dy: 30, model: { figure: 'stout', face: 'brann', skin: '#d3a488', shirt: '#3d4c57', pants: '#30373d', hair: 'ring', hairColor: '#75634f', beard: 'short', wear: ['coat', 'scarf', 'belt'], over: '#3d4c57', trim: '#80613a', under: '#b5ab98', build: { belly: 0.95, chest: 0.6, jaw: 0.8, nose: 0.9, cheeks: 0.6, brow: 0.6 } } },
-  { id: 'oren', zone: 'glacius_base', dx: -90, dy: 190, flag: 'oren_saved', model: { figure: 'woman', face: 'oren', skin: '#e0b99f', shirt: '#6d5a48', pants: '#474d55', hair: 'bob', hairColor: '#6a4230', wear: ['coat', 'long', 'glasses'], over: '#b9b6ad', trim: '#6f7a80', build: { chest: -0.3, limbs: -0.5 } } },
+  { id: 'oren', zone: 'glacius_base', dx: -90, dy: 190, model: { figure: 'woman', face: 'oren', skin: '#e0b99f', shirt: '#6d5a48', pants: '#474d55', hair: 'bob', hairColor: '#6a4230', wear: ['coat', 'long', 'glasses'], over: '#b9b6ad', trim: '#6f7a80', build: { chest: -0.3, limbs: -0.5 } } },
   { id: 'nalu', zone: 'verdant_camp', dx: -190, dy: 30, model: { figure: 'man', face: 'nalu', skin: '#4f3424', shirt: '#5d4a34', pants: '#4a3a2a', hair: 'dreads', hairColor: '#7d766c', hat: 'headband', hatColor: '#6f7a48', wear: ['vest', 'ruff', 'belt'], over: '#5f5038', trim: '#9b8c72', under: '#43342a', vest: '#4a3a2a', build: { chest: 0.9, belly: 0.4, jaw: 0.9, brow: 0.9, nose: 0.5 } } },
   { id: 'kiri', zone: 'verdant_camp', dx: -90, dy: 190, model: { figure: 'woman', face: 'kiri', skin: '#99694a', shirt: '#4a5839', pants: '#43392c', hair: 'braids', hairColor: '#3a281c', wear: ['vest', 'belt', 'pads'], over: '#56402b', trim: '#857350', build: { limbs: 0.5, chest: 0.2 } } },
   { id: 'zara', zone: 'kesh_bazaar', dx: -190, dy: 30, model: { figure: 'woman', face: 'zara', skin: '#b3805c', shirt: '#743536', pants: '#3a2f27', hair: 'long', hairColor: '#1c1611', wear: ['skirt', 'scarf'], over: '#743536', trim: '#94733c', build: { hips: 0.7, chest: 0.4 } } },
@@ -110,31 +110,31 @@ const MAIN_QUEST = [
     say: ['aria', 'Press E at the ship, and choose Glacius on the star map.'] },
 
   // ----- Chapter 2: Glacius -----
-  { id: 'g_brann', chapter: 'Chapter 2 · Frozen Signal', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann',
-    say: ['aria', 'Go and talk to Captain Brann. Follow the lights.'],
-    start: [['aria', 'This is Glacius, the ice world. The first Star Key is here somewhere. Captain Brann guards this place, and can help us.']],
-    done: [['brann', 'A visitor! In a very old ship. You come at a bad time, friend.'],
-      ['brann', 'Voss sent soldiers to our Cryo Lab, north of here. Dr. Oren is still inside. Please get the doctor out.'],
-      ['brann', 'You can buy a better weapon here first. And have a look at our calendar. Visitors say it is wrong.']] },
-  { id: 'g_lab', type: 'reach', zone: 'cryo_lab', dx: 240, dy: -230, text: 'Find Dr. Oren in the Cryo Lab',
-    say: ['aria', 'Go north to the Cryo Lab, and look for Dr. Oren.'], win: 'You found the doctor!',
-    done: [['aria', 'Dr. Oren is behind that door. Careful, {name}! Soldiers are coming. It is a trap!']] },
-  { id: 'g_free', type: 'kill', count: 5, zone: 'cryo_lab', text: 'Beat 5 soldiers and free Dr. Oren',
-    say: ['aria', 'Beat five of them, and Dr. Oren is free!'], win: 'Dr. Oren is free!',
-    done: [['oren', 'You are not a soldier. You are not even from this century! Is that a spear? A real one?'],
-      ['oren', 'You want the Star Key? It is in the Frozen Lake. A giant made of ice is holding it.'],
-      ['oren', 'Time has stopped in that lake. Switch on the three ice pylons, and time moves again. So does the giant!'],
-      ['oren', 'I will be at the Base. Come by. I have so many questions about soup.']],
-    reward: { flag: 'oren_saved' } },
-  { id: 'g_pylons', type: 'activate', zone: 'frozen_lake', what: 'ice pylon', points: [[-280, -250], [270, -220], [0, 300]], text: 'Switch on the 3 ice pylons at the Frozen Lake',
-    say: ['aria', 'Go to the Frozen Lake. Stand next to an ice pylon, and press E. There are three.'], win: 'Time is moving again!',
-    done: [['aria', 'The lake is moving again. So is the thing under it.']] },
-  { id: 'g_colossus', type: 'boss', boss: 'frost_colossus', zone: 'frozen_lake', dx: 0, dy: -300, crack: ['glacius', 2], text: 'Beat the Frost Colossus and take the Star Key',
-    say: ['aria', 'Beat the Frost Colossus, and the first Star Key is ours!'], win: 'You beat the Frost Colossus!',
+  { id: 'g_brann', chapter: 'Chapter 2 · The Hall of Old Things', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann at the door',
+    say: ['aria', 'One building with its lamps lit, beside a lake that has stopped. The first key is in there.'],
+    done: [['brann', 'A visitor, in a very old ship. Welcome to the Hall of Old Things. Weapons stay in their coats. The arch will tell you which.'],
+      ['brann', 'The Star Key? Downstairs. The case marked Reserved. It has been reserved for three hundred years. Nobody knows for whom.'],
+      ['brann', 'I cannot hand it over. There is a form. The form is itself an exhibit, and may not be filled in.'],
+      ['brann', 'A man in a black coat asked, this week. Very civil. I refused. He left no form, this time. There are eleven of his in my drawer already. I have only met him once.'],
+      ['aria', 'Eleven. ... Let us look round. As visitors.']] },
+  // R12: the break-in, played by js/breakin.js. The other lines of the night stand there.
+  { id: 'g_look', type: 'own', planet: 'glacius', text: 'Walk the Hall. See the spear, the vault, the wave.', win: 'A spyglass!',
+    say: ['aria', 'Walk the Hall. Look at everything twice. Visitors do.'], reward: { gold: 60 } },
+  { id: 'g_plan', type: 'own', planet: 'glacius', npc: 'oren', text: 'Meet Dr. Oren at the model of the Hall',
+    say: ['oren', 'The key is holding the second still. I am sure of it. I have asked to test that for nineteen years. Form refused.'] },
+  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamp, the Captain, and the dark', win: 'The plan!',
+    say: ['aria', 'Use the glass. Watch the lamp, watch the Captain, and wait for the lights to go.'], reward: { gold: 150 } },
+  { id: 'g_thief', type: 'own', planet: 'glacius', text: 'Lay the spear down. Step back. Keep still.', win: 'A friend!',
+    say: ['aria', 'It likes old iron, and it likes warmth. Your spear is an iron pipe with a blade on it. Put it down and step back.'] },
+  { id: 'g_night', type: 'own', planet: 'glacius', text: 'Second bell. In by the Coal Door. Reach the vault.',
+    say: ['aria', 'The Coal Door, on the north side. Walk. Running is loud.'], reward: { gold: 200 } },
+  { id: 'g_vault', type: 'own', planet: 'glacius', text: 'Set the globe down. Lift the key.', win: 'The first Star Key!',
+    say: ['aria', 'Your breath is staying where you leave it. Nothing in this room finishes.'], reward: { gold: 300, key: true, unlock: 'verdant' } },
+  { id: 'g_out', type: 'own', planet: 'glacius', crack: ['glacius', 2], text: 'Get out by the great door. Walk.', win: 'The lake moves',
+    say: ['aria', 'They cannot see now. They can hear. Walk. Do not run until I say.'], reward: { gold: 150 },
     done: [['aria', 'The first Star Key! It is warm. Can you feel it?'],
       ['aria', 'Strange. I have held this before. That cannot be right. I was asleep.'],
-      ['aria', 'It is showing me where the next key is. We must go to Verdant, the jungle world.']],
-    reward: { gold: 300, key: true, unlock: 'verdant' } },
+      ['aria', 'It is showing me where the next key is...']] },
   { id: 'to_verdant', type: 'travel', planet: 'verdant', text: 'Fly to Verdant: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Verdant!'],
     done: [['aria', 'No radio. No machines. No metal anywhere. I think we have flown back in time, {name}. A very long way!']] },
@@ -337,7 +337,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { g_lab: 'g_look', g_free: 'g_look', g_pylons: 'g_look', g_colossus: 'g_look', p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
@@ -350,10 +350,6 @@ const SIDE_QUESTS = [
     offer: [['tobi', 'That old ship hummed at me once. I only held a spanner near it.'], ['tobi', 'Can you get me robot parts? Six robots, anywhere on Haven. Then my blaster is yours. It is the only one. I made it.']],
     waiting: [['tobi', 'Still need more robot parts! Scrap bots and drones, anywhere on Haven.']],
     finish: [['tobi', 'Six! Here, my Ion Repeater. Careful, it gets hot. If it whistles, throw it.']] },
-  { id: 'oren_data', npc: 'oren', title: 'Cold Data', types: ['cryo_trooper', 'sentry_bot'], count: 5, planet: 'glacius', reward: { gold: 250, weapon: 'frost_carbine' },
-    offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 5 cryo troopers or sentries and I can rebuild my work.']],
-    waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
-    finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
 ];
 
 const NPC_BY_ID = {};
@@ -388,7 +384,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n) || greenPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { const m = morningPos(n) || greenPos(n) || hallPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;
@@ -779,7 +775,7 @@ function storyUpdate(dt) {
       sfx('quest');
       toast(`${step.what[0].toUpperCase() + step.what.slice(1)} activated (${G.prog.story.points.length}/${step.points.length})`, '#5ff0ff');
       const all = G.prog.story.points.length >= step.points.length;
-      if (all) { if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); }
+      if (all) { completeStep(); }
       saveGame();
     }
   }

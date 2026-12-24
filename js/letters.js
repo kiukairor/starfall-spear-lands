@@ -5,7 +5,7 @@
 CHARACTERS.ilo = { name: 'Ilo', title: 'Gardener of Calder\'s Rest', color: '#b8e08a', icon: '❦' };
 const PAGES = {
   haven: { x: 21, y: 87, hint: 'north-west of the colony, where the wall bends', text: '"They say everybody on Calder\'s Rest burned. I was in the cellar with the seed jars. When I came out there was nobody left to be angry with, so I took the apples and started walking. Ilo"' },
-  glacius: { x: 25, y: 72, hint: 'behind the Snow Peaks, out of the wind', text: '"Nothing grows on Glacius, they said. I told the tree about my sister. She always stole the best apple and left me the core. It has two leaves now. Ilo"' },
+  glacius: { x: 27, y: 48.6, hint: 'on the far shore of the lake, out of the wind', text: '"Nothing grows on Glacius, they said. I told the tree about my sister. She always stole the best apple and left me the core. It has two leaves now. Ilo"' },
   verdant: { x: 58, y: 58, hint: 'on a rise between the camp and the jungle', text: '"A trader sold me her new name for a loaf of bread. She flies for the people who did it, and she does not know. I have written to her eleven times. I think they read her letters first. Ilo"' },
   kesh: { x: 51.4, y: 104, when: () => CV.still, hint: 'by the Last Well, where the convoy stops', text: '"I saw her ship today. Black wings, white belly, terrible landing. I waved like a fool until the sand got into my mouth. Sis, if you find one of these: I am not angry. I never was. Ilo"' },
   nocturne: { x: 38, y: 36, hint: 'close to the Black Citadel, where nobody would garden', text: '"It is always night here, so I read to this one instead. If they catch me, somebody else will have to water it. Whoever you are, thank you for stopping. Ilo"' },

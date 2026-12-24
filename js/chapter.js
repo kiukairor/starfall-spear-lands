@@ -11,12 +11,13 @@
 //   handsTied(on)             no weapons here: click, Space and X all whistle (js/friends.js, unarmed())
 //   smallScreen(id)           'verdant', 'nocturne', 'fight' or nothing: which parts of the screen are gone (style.css, [data-small])
 
-const CHAPTER_KEY = { verdant: 'green', nocturne: 'night' };
+const CHAPTER_KEY = { glacius: 'hall', verdant: 'green', nocturne: 'night' };
 const CHAPTER_STEPS = {
+  glacius: ['g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault', 'g_out'],
   verdant: ['v_nalu', 'v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen'],
   nocturne: ['n_ves', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon'],
 };
-const chapterWorld = id => (CHAPTER_STEPS.verdant.includes(id) ? 'verdant' : CHAPTER_STEPS.nocturne.includes(id) ? 'nocturne' : null);
+const chapterWorld = id => Object.keys(CHAPTER_STEPS).find(w => CHAPTER_STEPS[w].includes(id)) || null;
 const HANDS = { tied: false, world: null }, CHAPTER_GOALS = {};
 
 function chapterOf(world = G.planet.id) { const k = CHAPTER_KEY[world]; return G.prog[k] || (G.prog[k] = { done: {} }); }
@@ -56,7 +57,7 @@ const chapterTalk = npcId => !!(CHAPTER_TALK[npcId] && CHAPTER_TALK[npcId]());
 // ---------- Hands and screen ----------
 
 function handsTied(on) { HANDS.tied = !!on; }
-const peacefulWorld = () => !!G.planet && G.planet.id === 'verdant'; // nobody attacks here, by day or by night; no raids
+const peacefulWorld = () => !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'glacius'); // nobody attacks here, by day or by night; no raids
 const tiedHands = () => !!G.planet && HANDS.world === R.world && HANDS.tied;
 function smallScreen(id) { const v = id || ''; if (document.body.dataset.small !== v) document.body.dataset.small = v; }
 
@@ -79,11 +80,11 @@ function heroCrouch(m, k) {
 
 function stepChapter(dt) {
   const w = G.planet.id;
-  if (HANDS.world !== R.world) { HANDS.world = R.world; HANDS.tied = w === 'verdant' || w === 'nocturne' && !!chapterNext('nocturne'); smallScreen(w === 'verdant' ? 'verdant' : HANDS.tied ? 'nocturne' : ''); }
-  if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt);
+  if (HANDS.world !== R.world) { HANDS.world = R.world; HANDS.tied = w === 'verdant' || (w === 'nocturne' || w === 'glacius') && !!chapterNext(w); smallScreen(w === 'verdant' ? 'verdant' : HANDS.tied ? w : ''); }
+  if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt); stepBreakin(dt);
   stepLine(dt);
 }
-function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant' || w === 'nocturne') shadeStandIns(dt); if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); if (w !== 'nocturne' && (LN.hudOn || CS.hudOn)) { hudPetals(); hudClues(); } viewLine(dt); } // the lantern and the clues do not travel with you
+function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant' || w === 'nocturne') shadeStandIns(dt); if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); if (w !== 'nocturne' && (LN.hudOn || CS.hudOn)) { hudPetals(); hudClues(); } viewBreakin(dt); viewLine(dt); } // the lantern and the clues do not travel with you
 
 // Until a step is built it completes by itself. The real ones replace these: OWN_STEPS.v_cub = { at, hint, begin, step, skip }.
 for (const id of ['v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon']) OWN_STEPS[id] = { at: () => null, step() { chapterMark(id); }, skip() { chapterMark(id); } };

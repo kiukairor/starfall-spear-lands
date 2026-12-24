@@ -1,4 +1,4 @@
-// Driving on the worlds: the kart from the shed, the toy kart, the Captain's skiff, and on Kesh the sail buggy beside the convoy.
+// Driving on the worlds: the kart from the shed, the toy kart, and on Kesh the sail buggy beside the convoy.
 // The handling itself is one core for all of them (js/drive.js). W and S drive, A and D steer, Shift slides, Space (or a click)
 // throws, F is the horn, E gets you out.
 
@@ -11,7 +11,7 @@ function garagePos() {
   return { x: o.cx + GARAGE_OFFSET.x, y: o.cy + GARAGE_OFFSET.y };
 }
 
-// duration: seconds (Infinity for a kart that is yours). kind: kart, skiff, sail, toy (the table VEHICLES in js/drive.js).
+// duration: seconds (Infinity for a kart that is yours). kind: kart, sail, toy (the table VEHICLES in js/drive.js).
 function startKart(duration = Infinity, fromGarage = false, quiet = false, kind = 'kart') {
   const p = G.player, V = VEHICLES[kind] || VEHICLES.kart;
   if (G.grabbed) dropGrabbed();
@@ -25,7 +25,6 @@ function startSound(kind) { // turning the key, once
 }
 
 function exitKart(reason) {
-  if (G.kart && G.kart.skiff) { humStopAll('drive-'); leaveSkiff(); return; }
   if (G.kart && G.kart.kind === 'sail' && reason === undefined && typeof sailExitOk === 'function' && !sailExitOk()) return; // only at the ramp and under a wooden arm
   const p = G.player, sail = G.kart && G.kart.kind === 'sail'; humStopAll('drive-');
   if (sail) burst(p.x, p.y, '#e8c890', 10, 0.5); else if (reason === 'time') { burst(p.x, p.y, '#ff4adf', 16, 0.5); toast('🏎️ The kart ran out of power', '#ff8ae8'); } else if (G.kart && G.kart.t === Infinity) parkCar(); else burst(p.x, p.y, '#ff4adf', 16, 0.5);
@@ -73,8 +72,8 @@ const groundKind = p => (waterDepthAt(p.x, p.y) > 0 ? 'water' : onIce(p.x, p.y) 
 function updateKart(dt) {
   const k = G.kart, p = G.player, V = VEHICLES[k.kind] || VEHICLES.kart, inp = driveInput(); k.inT += dt;
   if (k.kind === 'sail') { updateSail(dt, inp); return; }
-  const zone = zoneAt(p.x, p.y), wet = !k.skiff && waterDepthAt(p.x, p.y, zone) > 0; // it hovers over water, but drags a little
-  const did = driveStep(k, inp, dt, V, { top: (wet ? 0.85 : 1) * (1 - 0.65 * clamp(k.hold || 0, 0, 1)), grip: !k.skiff && onIce(p.x, p.y) ? 0.4 : 1 });
+  const zone = zoneAt(p.x, p.y), wet = waterDepthAt(p.x, p.y, zone) > 0;
+  const did = driveStep(k, inp, dt, V, { top: (wet ? 0.85 : 1) * (1 - 0.65 * clamp(k.hold || 0, 0, 1)), grip: onIce(p.x, p.y) ? 0.4 : 1 });
   p.angle = k.heading;
 
   const ox = p.x, oy = p.y;
@@ -156,7 +155,6 @@ function softBump(k, f = 1) { shakeCamera(4 * f); if (CARS.thupT > 0) return; CA
 
 function throwStone() {
   const k = G.kart, p = G.player;
-  if (k.skiff) { chime(); return; } // it has a horn, and the horn is polite
   if (k.kind === 'sail') { if (typeof throwPot === 'function') throwPot(); return; } // js/convoy.js knows whom to throw at
   if (!k.stones.length) { sfx('ui'); return; } // one comes back every few seconds
   const color = k.stones.shift();
@@ -228,7 +226,7 @@ function rideLook(k, dt) {
   if (!(dt > 0)) return; const ground = sail ? 'sand' : groundKind(p), flying = k.air > 0, thin = ground === 'water' || ground === 'ice' ? 0.62 : 1, tint = ground === 'water' ? '#e8f4fa' : ground === 'ice' ? '#f4faff' : sail ? '#d9a566' : groundTint();
   driveSound({ kind: k.kind, u: sail ? 0.25 + road / 30 : u, throttle: DRIVE_IN.throttle, slide: k.slide ? k.drift : 0, boost: k.boostT > 0 ? 1 : 0, air: flying, scrape: k.scrapeT > 0, ground, bend: Math.abs(k.st) * Math.min(1, u) }, dt);
   // Dust behind the wheels, longer with speed, and a wall of it in a slide.
-  const back = sail ? -G.roll.v : 0, hover = k.kind === 'skiff'; k.dustT = (k.dustT || 0) + (flying ? 0 : dt * (k.slide ? 46 : hover ? 10 * u : 26 * clamp(u - 0.18, 0, 1.2)));
+  const back = sail ? -G.roll.v : 0; k.dustT = (k.dustT || 0) + (flying ? 0 : dt * (k.slide ? 46 : 26 * clamp(u - 0.18, 0, 1.2)));
   while (k.dustT > 1) {
     k.dustT--; const e = Math.random() < 0.5 ? -1 : 1, bx = x - c * 0.75 - s * 0.55 * e, bz = z - s * 0.75 + c * 0.55 * e, out = k.slide ? -k.slide : 0, v = Math.min(9, road) * 0.16;
     if (k.slide) rideDust(bx, 0.16, bz, -c * v - s * out * rand(2, 5) + back, rand(0.5, 1.5), -s * v + c * out * rand(2, 5), rand(0.45, 0.75) * thin, rand(0.6, 1.15) * thin, tint, 0.5 * thin, 2.4);
