@@ -175,8 +175,8 @@ function rideGuns(F, guns, dt) { // fire instead of shots: near, wide, and it do
   B.tick = (B.tick || 0) - dt; if (B.tick > 0) return; B.tick = 0.1; for (const e of [...F.foes]) if (!e.flee && e.t > 0) burn(e, 11); for (const r of F.rocks) if (!r.far && r.z < 80) burn(r, 14);
 }
 function viewRide(F, dt) { // his place, his wings and the two flames, every frame
-  const B = F.beast, v = DG.view, launch = F.leg === 'launch', q = F.leg === 'quiet', lift = Math.sin(F.t * 1.9) * 0.22;
-  v.position.set(F.x, F.y - 0.6 + lift, 0); v.rotation.set(-F.vy * 0.014 + (launch ? -0.5 * (1 - easeIO(clamp(F.st / 5, 0, 1))) : 0), F.vx * 0.007, -F.vx * 0.024 + B.side * easeIO(B.roll) * TAU + Math.sin(F.t * 0.7) * (q ? 0.1 : 0.03)); v.scale.setScalar(RIDE_K);
+  const B = F.beast, v = DG.view, launch = F.leg === 'launch', q = F.leg === 'quiet', lift = Math.sin(F.t * 1.9) * 0.22, turn = B.side * easeIO(B.roll) * TAU, mid = 2.1 * RIDE_K; // he rolls around his belly, not around his feet
+  v.position.set(F.x + Math.sin(turn) * mid, F.y - 0.6 + lift + (1 - Math.cos(turn)) * mid, 0); v.rotation.set(-F.vy * 0.014 + (launch ? -0.5 * (1 - easeIO(clamp(F.st / 5, 0, 1))) : 0), F.vx * 0.007, -F.vx * 0.024 + turn + Math.sin(F.t * 0.7) * (q ? 0.1 : 0.03)); v.scale.setScalar(RIDE_K);
   DG.pace = q ? 0.62 : launch ? 1.3 : 0.95 + clamp((F.speed - FLIGHT.cruise) / 160, 0, 0.6); DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace; DG.mix.update(dt); DG.fire.update(dt); DG.high.visible = true; DG.low.visible = false; for (const f of F.flame) f.visible = false;
   v.updateMatrixWorld(true); dragonMouth(); DG.breath.burn(B.fire > 0.3, dt, dgP, B.dir || dgD, 30 * B.fire, 1.5);
   RID.hero.visible = true; seatRider();
