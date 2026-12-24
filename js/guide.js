@@ -85,9 +85,14 @@ function slowReason() {
   if (focusing()) return ['look', 'Looking closer: let go of the right button to run'];
   return null;
 }
+// Where crouching is the task itself (the panther of Verdant) nothing may stand before it.
+const stillScene = () => !!G.running && G.planet && G.planet.id === 'verdant' && currentStep().id === 'v_cub';
 function stepSlow(dt) {
-  const g = GUIDE, p = G.player, moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown'), r = slowReason(), key = r ? r[0] : ''; if (key !== g.slowKey) { g.slowKey = key; g.slowT = 0; }
-  const el = $('slow-chip'), show = r && (key === 'sneak' || moving && (g.slowT += dt) > (key === 'look' ? 0.8 : 0.15) || g.slowT > 0.8); el.classList.toggle('hidden', !show); if (show && el._html !== r[1]) el.innerHTML = el._html = r[1];
+  const g = GUIDE, p = G.player, moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown'), r = slowReason(), key = r ? r[0] : ''; if (key !== g.slowKey) { g.slowKey = key; g.slowT = 0; g.slowSeen = 0; }
+  // How to stand up: four seconds after crouching, again whenever somebody has crept twenty seconds with nobody near to creep up on, and on R.
+  if (key === 'sneak') { g.slowSeen += dt; if (hudAwake() || g.slowSeen > 24 && moving && !(G.combatT > 0) && !stillScene()) g.slowSeen = Math.min(g.slowSeen, hudAwake() ? 3 : 0); }
+  document.body.classList.toggle('still', key === 'sneak' && stillScene());
+  const el = $('slow-chip'), show = r && (key === 'sneak' ? g.slowSeen < 4 : moving && (g.slowT += dt) > (key === 'look' ? 0.8 : 0.15) || g.slowT > 0.8); el.classList.toggle('hidden', !show); if (show && el._html !== r[1]) el.innerHTML = el._html = r[1];
   if (key !== 'sneak' || G.prog.sneakTold || G.dialogue || G.modal) return; if (moving) g.slowT += dt;
   if (g.slowT > 0.7 && !Voice.now) { G.prog.sneakTold = 1; Voice.aside(...SNEAK_SAY[storyFlag('aria') ? 1 : 0]); }
 }

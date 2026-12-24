@@ -146,9 +146,9 @@ function patchOccluder(material, wide = false) { // wide: long thin things like 
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform vec4 uHole; uniform vec2 uHoleRes;
       void main() {
         if (vViewPosition.z < uHole.z${wide ? ' * uHole.w' : ''}) {
-          vec2 hq = gl_FragCoord.xy / uHoleRes - uHole.xy; hq.x *= uHoleRes.x / uHoleRes.y; hq.y *= 0.8; hq /= 1.0 + 3.2 * uHole.w * (1.0 - smoothstep(0.34, 0.66, vViewPosition.z / (uHole.z + 1.1))); // the closer to the lens, the wider it steps aside: a leaning trunk may not cross half the picture
+          vec2 hq = gl_FragCoord.xy / uHoleRes - uHole.xy; hq.x *= uHoleRes.x / uHoleRes.y; hq.y *= 0.8; float nk = uHole.w * (1.0 - smoothstep(0.34, 0.66, vViewPosition.z / (uHole.z + 1.1))); hq /= 1.0 + 3.6 * nk; // the closer to the lens, the wider it steps aside: a leaning trunk may not cross half the picture
           float hn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          if (hn > ${wide ? 'smoothstep(0.2, 0.55, length(hq)) * 0.9 + 0.03' : 'smoothstep(0.06, 0.2, length(hq)) + 0.06'}) discard;
+          if (hn > ${wide ? 'smoothstep(0.2, 0.55, length(hq)) * 0.9 + 0.03' : 'smoothstep(0.06 + 0.115 * nk, 0.2, length(hq)) + 0.06 * (1.0 - nk)'}) discard;
         }`);
   };
   material.customProgramCacheKey = () => (wide ? 'occw' : 'occ') + baseKey;

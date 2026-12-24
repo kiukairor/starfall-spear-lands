@@ -622,6 +622,8 @@ body.cine #did { visibility: hidden; }
 /* Why the hero is slow */
 #slow-chip { position: absolute; left: 50%; bottom: 174px; transform: translateX(-50%); white-space: nowrap; padding: 6px 18px 7px; font-size: 18px; font-weight: 500; color: var(--bone); background: rgba(10, 11, 14, 0.55); transition: opacity 0.25s; }
 #slow-chip kbd { margin: 0 3px; }
+body.still #slow-chip { bottom: 22px; background: none; text-shadow: 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, 0.9); }
+body.still :is(#hotbar, #place-card, #sound-line) { opacity: 0; }
 body:has(#slow-chip:not(.hidden)) #lesson { bottom: max(27vh, 222px); }
 body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #pause-now { padding: 4px 0 2px; } #pause-now b { display: block; font-size: 25px; font-weight: 500; line-height: 1.15; margin: 2px 0; } #pause-now span { font-size: 18px; } #pause-now p { margin: 8px 0 0; font-size: 18px; color: var(--muted); }
