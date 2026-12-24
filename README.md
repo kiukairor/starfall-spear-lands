@@ -8,7 +8,22 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.16.2. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.17. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.17
+
+- **Pyra is another game now.** The Lumen is pulled out of the sky, and you wake up with empty hands. No weapon, no list of enemies:
+  somebody very small has found you, and he is hungry. Feed him, show him what to burn, teach him to fly, and watch him grow.
+- **Friends who fight.** Dracofour and Zapachou look for enemies themselves, attack them and beat them, and they hurt bosses. Look at an
+  enemy and press **X**, and they go for that one. Their damage has its own colour. The last blow against a story boss stays yours.
+- **They come along**: Zapachou walks with you on every world, and after Pyra the dragon flies beside the ship and over the land.
+- **A football match** against the imps, for something you need. You cannot get stuck in it.
+- **Lakes with something in them.** Hold **Space** in deep water to dive. Nobody loses health under water any more: when the air is gone
+  you float up. The pond and Mirror Lake on Haven are worth a look.
+- **Karts**: no noise at every bump. A hard crash breaks the kart, not you, and there is another further on. A kart stays where you left it.
+- **The new Lumen**: a new ship, her wreck, and the night in which everybody builds her again.
+- **New bodies** for Dracofour, from an egg to twelve metres, and for Zapachou.
+- Games of older versions go on where they stopped. Nothing you own is lost: on Pyra your weapons wait for you.
 
 ## New in v0.16.2
 
@@ -142,17 +157,23 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Grab an enemy's weapon / throw it | G |
 | Medkit | H |
 | What do I do now? (says the goal again) | R |
-| View: shoulder, first person, high / rotate / zoom | C / Z, X (or right-drag in the high views) / mouse wheel |
+| Whistle: your friends attack what you look at, or come to you | X |
+| Dive / come up | Hold Space in deep water / let go |
+| View: shoulder, first person, high / rotate / zoom | C / right-drag in the high views / mouse wheel |
 | Mute | M (music, voices, camera follow on/off and graphics Beautiful/Balanced/Fast in the pause menu) |
 | Pause / play | Esc, P, or the **⏸ Pause / ▶ Play** button at the bottom left |
 
 **In the kart:** W/S drive, A/D steer, hold Shift while turning to drift (release for a turbo),
-Space throws skip-stones, E gets out.
+Space throws skip-stones, E gets out. It stays where you leave it. Flat out against a wall breaks it.
+
+**In the match:** run into the ball to push it, click to kick (hold to kick harder), Shift bumps, X calls Dracofour.
+
+**On the dragon:** mouse or WASD steer, click or Space breathes fire, Shift is faster.
 
 ## Features
 
 - **Story**: six chapters on six planets (Haven, Glacius, Verdant, Kesh, Nocturne, Pyra), with characters,
-  dialogue, objectives (talk, explore, collect, activate pylons, bosses), seven boss fights and side quests.
+  dialogue, objectives (talk, explore, collect, activate pylons, bosses, and on Pyra a dragon to bring up), boss fights and side quests.
   A cyan beacon and arrow always point to your next objective, and the **Journal** (J) tells the story so far,
   where to go and how to do the current objective, and lets you replay conversations.
 - **Travel**: repair the starship Lumen, then use its star map to fly between planets, at the controls of the ship: steer with
@@ -167,7 +188,8 @@ Space throws skip-stones, E gets out.
   (double damage), Comet (invincible, touching enemies hurts them), Credit Magnet, Full Repair, or a kart.
 - **Kart mode**: drive a hover-kart from any outpost garage (or win one), ram enemies, drift for turbos and
   throw skip-stones: grey ones bounce, warm ones find their target. Ribbon crates give more while you drive.
-- **Lakes**: wade in at the shore, swim in deep water (no attacks), and watch your air under water.
+- **Friends**: Zapachou and Dracofour fight beside you by themselves; X sends them at what you look at.
+- **Lakes**: wade in at the shore, swim in deep water (no attacks), hold Space to dive. Out of air you float up, unhurt.
 - **Sectors**: find every place in a sector to secure it, unlock its terminal and earn credits over time.
   Thieves steal credits and weapons; Syndicate warlords raid your sectors.
 - **Aiming**: guns only help a tiny bit with aiming. Shots spread when you move or hold the trigger, and enemies
@@ -221,6 +243,13 @@ Space throws skip-stones, E gets out.
 | `js/people.js` | One-piece people: builds, shared tools, and the armoured trooper |
 | `js/talkcam.js` | The camera in conversations |
 | `js/voice.js` | The voices: the spoken lines (`assets/voices*.js`): finds the recording of a line, plays it in the world, in the ship or over the radio, stops it with its scene, and tells the mouths how loud it is |
+| `js/friends.js`, `js/dragon.js` | How the friends find, attack and beat enemies, the whistle, the net on a boss; Dracofour |
+| `js/dracobody.js`, `js/zapbody.js` | Their bodies: fires, eyes, fur, age, soot |
+| `js/crash.js`, `js/kiln.js`, `js/forge.js`, `js/ride.js` | The Pyra chapter: the fall and the wreck, the small dragon, the smith's forge, the ride home |
+| `js/homecoming.js` | Haven after Pyra: the landing, the building night |
+| `js/newship.js`, `js/lumen.js` | The Lumen and her wreck: loading, legs, canopy, breaking |
+| `js/match.js`, `js/dive.js` | Football against the imps; the lakes, diving and what lies in them |
+| `js/cars.js` | Where karts stand, what breaks them, and where the next one is |
 | `js/buddy.js`, `js/evening.js`, `js/relics.js` | The fuse thief; dusk at Halfway Rock; what stands where the wrong tool is the right one |
 | `js/hands.js` | The modelled first-person hands |
 | `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
