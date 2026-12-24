@@ -118,13 +118,13 @@ function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
   return hit;
 }
 function camRay(x, y, z, dx, dy, dz, max) {
-  let thin = 0;
+  let thin = 0, last = 0, out = -9;
   for (let s = 0.2; s <= max; s += 0.12) {
     const h = camHit(x + dx * s, y + dy * s, z + dz * s);
     if (h === 2) return Math.max(0.15, (thin || s) - 0.28);
-    thin = h ? thin || s : 0;
+    if (h) last = thin = thin || s; else { if (thin) out = s; thin = 0; }
   }
-  return thin ? Math.max(0.15, thin - 0.28) : max;
+  return thin || max - out < 0.9 ? Math.max(0.15, last - 0.28) : max; // never right behind a pillar either: it would fill the picture
 }
 function lookCamera(dt) {
   const p = G.player, c = R.cam, rd = R.realDt || dt, first = R.cam.mode === 'first', cam = R.camera;
