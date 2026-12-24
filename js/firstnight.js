@@ -73,7 +73,7 @@ function viewNight(dt) {
   passBy(G.paused ? 0 : R.dt || 0);
   const cam = R.camera.position, p = G.player; for (const f of LR.folk) {
     const far = Math.hypot(cam.x - f.x, cam.z - f.z) > 46; f.m.visible = !far; if (far) continue; let sp = f.walk && f.scripted ? f.walk : 0; if (!f.scripted) f.y = 0; const y = f.scripted ? (f.y || 0) - deckAt(f.x, f.z) : 0; f.m.position.set(f.x, y, f.z); if (f.home[0] === f.x && f.i === 3 && !convoyStands()) { f.a = Math.atan2(p.x / PX - f.x, p.y / PX - f.z); }
-    f.m.rotation.y = lerpAngle(f.m.rotation.y, f.go === 2 || convoyStands() && !f.scripted ? 1.1 - 0.3 * f.i : f.a, 0.12); animatePerson(f.m, 0, G.time + f.i * 1.7, { speed: sp }); }
+    f.m.rotation.y = lerpAngle(f.m.rotation.y, f.go === 2 || convoyStands() && !f.scripted ? 1.1 - 0.3 * f.i : f.a, 0.12); if (f.m.userData.kind === 'human') animatePerson(f.m, 0, G.time + f.i * 1.7, { speed: sp }); }
 }
 
 // ---------- Kesh after its chapter ----------
