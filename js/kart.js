@@ -146,8 +146,8 @@ function updateSail(dt, inp) {
   k.wheel += (R0 + k.along) * dt / 0.42; if (did) rideNews(k, [did], 'sail'); if (k.stones.length < VEHICLES.sail.stones && (k.stoneT += dt) > SAIL.potBack) { if (typeof potsNear !== 'function' || potsNear(p)) { k.stoneT = 0; k.stones.push('pot'); sfx('tick', 0.5); } }
   p.hazardT -= dt; p.invuln -= dt; p.depth = 0; p.breath = BREATH;
 }
-// One soft low knock, at most every second and a half. Nothing else ever makes a noise when two things touch.
-function softBump(k, f = 1) { shakeCamera(4 * f); if (CARS.thupT > 0) return; CARS.thupT = 1.5; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.42 * f, 0, 0, 0.004); hiss(0.1, 0.12 * f, 'lowpass', 420, 120, 0, 0, 0.7); } }
+// One soft low knock, at most every two seconds. Nothing else ever makes a noise when two things touch.
+function softBump(k, f = 1) { shakeCamera(4 * f); if (CARS.thupT > 0) return; CARS.thupT = 2.2; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.42 * f, 0, 0, 0.004); hiss(0.1, 0.12 * f, 'lowpass', 420, 120, 0, 0, 0.7); } }
 
 function throwStone() {
   const k = G.kart, p = G.player;

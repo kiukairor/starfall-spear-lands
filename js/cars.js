@@ -66,7 +66,7 @@ function carHits(k, p, nx, ny, dt, inp = DRIVE_IN) {
   const top = (VEHICLES[k.kind] || VEHICLES.kart).top * PX, v = Math.abs(k.speed) / top, dir = Math.sign(k.speed) || 1, square = -(Math.cos(k.course) * nx + Math.sin(k.course) * ny) * dir, first = !(k.touchT > 0); k.touchT = 0.22;
   if (square > HEAD_ON && v > 0.85 && first && !k.skiff && k.kind === 'kart' && !bumperKart() && dir > 0 && !(k.air > 0.4)) { crashCar(nx, ny); return; }
   let t = Math.atan2(nx, -ny); if (Math.abs(angleOff(k.course + (dir < 0 ? Math.PI : 0), t)) > Math.PI / 2) t += Math.PI; if (dir < 0) t += Math.PI; // along the wall, the way you were going
-  if (square > HEAD_ON && v > 0.4 && first) { k.speed *= v > 0.55 ? 0.5 : 0.6; k.boostT = 0; if (v > 0.55) k.cough = 2; softBump(k); k.slide = 0; k.drift = 0; return; } // that was the warning
+  if (square > HEAD_ON && v > 0.4 && first) { k.speed *= v > 0.55 ? 0.5 : 0.6; k.boostT = 0; if (v > 0.55) { k.cough = 2; softBump(k, 0.5 + 0.5 * v); } k.slide = 0; k.drift = 0; return; } // that was the warning
   if (square > 0) {
     const flat = square < FLAT_HIT ? 1 : clamp((0.95 - square) / (0.95 - FLAT_HIT), 0, 1), bend = Math.min(1, dt * 16 * flat); k.course += angleOff(k.course, t) * bend; k.heading += angleOff(k.heading, t) * Math.min(1, dt * 7 * flat);
     if (first && v > 0.2) { k.speed *= 0.85; sparks(p.x - nx * 26, p.y - ny * 26, '#ffd9a0', 2, 0.35, -ny * dir, nx * dir, 1); } if (v > 0.2) k.scrapeT = 0.12;
