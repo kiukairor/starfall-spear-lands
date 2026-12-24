@@ -54,7 +54,7 @@ function makeColossus() {
       const f = s < 0 ? 0.42 : -0.30; basaltSheaf(o, r, [s * 0.88, -0.35, f], [s * 0.88, 1.36, f * 0.5 + 0.44], 0.50, 0.42, 4, { rag: 0.16 }); basaltSheaf(o, r, [s * 0.92, 1.16, f * 0.5 + 0.42], [s * 0.42, 2.55, -0.12], 0.44, 0.50, 3, { rag: 0.2 }); basaltSheaf(o, r, [s * 0.88, 0.04, f - 0.20], [s * 0.94, 0.10, f + 0.80], 0.34, 0.27, 2, { rag: 0.2, crack: 0 });
     }
     basaltSheaf(o, r, [0, 2.0, -0.20], [0, 3.15, 0.08], 0.60, 0.72, 4, { rag: 0.2 }); // the belly
-    basaltSheaf(o, r, [0, 2.86, 0.0], [0, 4.34, 0.54], 0.88, 1.06, 7, { rag: 0.30, side: 0.02, rot: Math.PI / 6, crack: 0.15, hole: [COLOSSUS.front, 0.02, 0.66] }); // the chest, bowed forward; one column is gone, and there the ember lies
+    basaltSheaf(o, r, [0, 2.86, 0.0], [0, 4.34, 0.54], 0.88, 1.06, 7, { rag: 0.30, side: 0.02, rot: Math.PI / 6, crack: 0.15, hole: [COLOSSUS.front, -0.4, 0.66] }); // the chest, bowed forward; one column is gone, and there the ember lies
     for (const s of [-1, 1]) { // the shoulders have come down; the arms hang to the snow, and end in blunt stones instead of hands
       basaltSheaf(o, r, [s * 0.48, 4.34, 0.34], [s * 1.60, 3.62, 0.34], 0.50, 0.46, 2, { rag: 0.22, crack: 0 }); basaltSheaf(o, r, [s * 1.42, 3.86, 0.34], [s * 1.64, 2.30, 0.46], 0.42, 0.36, 3, { rag: 0.18, crack: 0.12 }); basaltSheaf(o, r, [s * 1.64, 2.52, 0.42], [s * 1.34, 0.30, 1.14], 0.38, 0.48, 4, { rag: 0.42, crack: 0.2 });
     }

@@ -205,7 +205,7 @@ function viewPedestals(dt) {
   const v = PED.view; if (!v || !v.parent || v.parent !== R.world || G.planet.id !== 'pyra') return;
   const { keys, beams } = v.userData, s = G.prog.story.step, on = s === STEP.circle || PED.hold && s === STEP.keys, five = fiveKeys(); // the fifth stone stays dark: there are four keys, or the fifth is a false one
   keys.forEach((k, i) => {
-    if (!PED.film) { k.visible = on && (i < 4 || five); if (i === 4) falseKey(k, on); k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = on && i < 4 ? 0.4 : 0; }
+    if (!PED.film) { k.visible = on && (i < 4 || five); if (i === 4) falseKey(k, on); k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = on && i < 4 ? 0.14 : 0; }
     if (k.visible) { k.rotation.y += dt * 0.9; k.userData.ring.rotation.z += dt * 0.6; if (!PED.film) k.position.y += Math.sin(G.time * 1.4 + i) * 0.05; k.userData.h.scale.setScalar(1.5 + Math.sin(G.time * 2.2 + i * 1.3) * 0.12); }
     beams[i].visible = beams[i].material.opacity > 0.01;
   });
