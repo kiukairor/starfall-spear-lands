@@ -8,7 +8,7 @@
 //   matchSkip()                   the Captain's key
 //   prog.match = { won, lost }
 
-const MATCH = { x: 88, z: 103.5, L: 10, W: 6.5, half: 1.6, high: 2.05, r: 0.3, secs: 120, wide: 160, last: 176, goals: 3, reach: 1.8 };
+const MATCH = { x: 88, z: 104, L: 10, W: 6.5, half: 1.6, high: 2.05, r: 0.3, secs: 120, wide: 160, last: 176, goals: 3, reach: 1.8 };
 const MT = { mode: '' }; // '' · 'game' · 'between' (they won) · 'gift' (you won, here it comes) · 'ask' (he asks)
 const matchOn = () => MT.mode === 'game' && MT.world === R.world;
 const matchHere = () => !!MT.mode && MT.world === R.world;
