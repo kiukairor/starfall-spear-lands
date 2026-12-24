@@ -72,16 +72,18 @@ function endPlates(k) {
 
 // ---------- The empty bus ----------
 
-const BUSJ = { speed: [0.62, 0.86, 1], hold: [0.7, 1.2, 1.5], match: [4.5, 3, 2.3], stray: [6, 4.4, 4], reach: [3.4, 2.7, 2.5] };
+const BUSJ = { least: 90, speed: [0.62, 0.86, 1], hold: [0.7, 1.2, 1.5], match: [4.5, 3, 2.3], stray: [6, 4.4, 4], reach: [3.4, 2.7, 2.5] };
 // The wires: the whole round as points three metres apart. w.i: the point nearest to (x, z); w.d: how far away it is
-function wirePath() { if (TR.wire) return TR.wire; const c = { path: [], sum: [], lanes: [], seg: 0 }, L = trolleyLoop(); for (const l of L) pushLane(c, l); pushLane(c, L[0]); const W = [], end = c.lanes[c.lanes.length - 1].start; for (let s = 0; s < end; s += 3) { const q = pathAt(c, s, {}); W.push([q.x, q.z]); } return (TR.wire = W); }
+function wirePath() { if (TR.wire) return TR.wire; const c = { path: [], sum: [], lanes: [], seg: 0 }, L = trolleyLoop(); for (const l of L) pushLane(c, l); pushLane(c, L[0]); const W = [], end = c.lanes[c.lanes.length - 1].start; for (let s = 0; s < end; s += 3) { const q = pathAt(c, s, {}); W.push([q.x, q.z]); } const F = clearOfWalls(W.flat(), 0, 2.4); return (TR.wire = W.map((q, i) => [F[i * 2], F[i * 2 + 1]])); }
 const WN = { i: 0, d: 0, x: 0, z: 0 };
 function wireNear(x, z) { const W = wirePath(); let b = 1e9; for (let i = 0; i < W.length; i++) { const d = (W[i][0] - x) ** 2 + (W[i][1] - z) ** 2; if (d < b) { b = d; WN.i = i; } } WN.x = W[WN.i][0]; WN.z = W[WN.i][1]; WN.d = Math.sqrt(b); return WN; }
 const busHome = () => { if (!JW.home) { const q = earthPlaces().busstop, w = wireNear(q.x, q.z); JW.home = { x: w.x, z: w.z, i: w.i }; } return JW.home; };
 function loopBus(from) { // there is always one trolleybus on its round; until she has it back it is the empty one
-  if (JW.world !== R.world) { JW.world = R.world; JW.home = null; TR.wire = null; TR.loop = null; } const L = trolleyLoop(); if (!L.length) return null; let i = 0, s = 3; if (from) { let b = 1e9; L.forEach((l, j) => { for (let t = 0; t < l.len; t += 4) { const q = alongLane(l, t), d = Math.hypot(q.x - from.x, q.z - from.z); if (d < b) { b = d; i = j; s = t; } } }); } else { const x = G.player.x / PX, z = G.player.y / PX; let b = 0; L.forEach((l, j) => { const q = alongLane(l, 3), d = Math.hypot(q.x - x, q.z - z); if (d > b && d < 260) { b = d; i = j; } }); }
+  if (JW.world !== R.world) { JW.world = R.world; JW.home = null; TR.wire = null; TR.loop = null; TR.narrow = null; } const L = trolleyLoop(); if (!L.length) return null; let i = 0, s = 3; if (from) { let b = 1e9; L.forEach((l, j) => { for (let t = 0; t < l.len; t += 4) { const q = alongLane(l, t), d = Math.hypot(q.x - from.x, q.z - from.z); if (d < b) { b = d; i = j; s = t; } } }); } else { const x = G.player.x / PX, z = G.player.y / PX; let b = 0; L.forEach((l, j) => { const q = alongLane(l, 3), d = Math.hypot(q.x - x, q.z - z); if (d > b && d < 260) { b = d; i = j; } }); }
   const c = addTraffic('trolley', L[i], Math.min(s, L[i].len - 1), L, i); if (c) { c.keep = true; c.pace = 1; c.paint = PAINTS.trolley[0]; } return c;
 }
+// It has just gone round the corner when she tells you, and comes past the stop, lit and empty, about eight seconds later.
+function busComes() { const c = theBus(), W = wirePath(), i = busHome().i, n = W.length; if (c && inSight(c.x, c.z)) return; for (const back of [24, 30, 38, 48]) { const q = W[(i - back + n) % n]; if (inSight(q[0], q[1])) continue; if (c) TR.cars.splice(TR.cars.indexOf(c), 1); loopBus({ x: q[0], z: q[1] }); return; } if (!c) loopBus(); }
 const theBus = () => TR.cars.find(c => c.keep && c.kind === 'trolley');
 function stepBus(dt) { // always, job or not
   const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus && JW.bus.t > 240 ? 0.8 : 1) : 0.8; }
@@ -98,13 +100,14 @@ function stepPoles(k, dt) { // off the wires by more than four metres, and both 
 // Beside its front door, at its speed. Either side will do.
 function besideBus(c, k) { const W = VEHICLES[k.kind].road, x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, a = x * Math.cos(c.h) + z * Math.sin(c.h), b = Math.abs(-x * Math.sin(c.h) + z * Math.cos(c.h)) - (c.W.wid + W.wid) / 2, L = easyWay(); return a > 0.2 && a < c.W.len / 2 + W.len / 2 + 0.6 && b < BUSJ.reach[L] && Math.abs(k.speed / PX * Math.cos(k.heading - c.h) - c.v) < BUSJ.match[L]; }
 function boardBus(c) {
-  const old = roadRide(); if (old) getOut(true); TR.cars.splice(TR.cars.indexOf(c), 1); const k = jobRide('e_bus', 'trolley', { x: c.x, z: c.z, h: c.h, c: c.paint }); k.speed = c.v * PX; k.st = c.st; k.tough = true; k.pull = true; if (canPlay()) { voice('sine', 100, 55, 0.12, 0.3, 0, 0, 0.003); hiss(0.7, 0.14, 'bandpass', 1300, 500, 0.35, 0, 1.2); } JW.bus.phase = 'home'; R.cam.ready = true; WHEELS.onE = busKey; busGuide();
+  const old = roadRide(); if (old) { if (narrowWire(lanePoint(c.x, c.z).l)) old.gone = true; getOut(true); } // on the narrow bridge it would only stand in the way of the bus: somebody has rolled it off by the time you look back
+  TR.cars.splice(TR.cars.indexOf(c), 1); const k = jobRide('e_bus', 'trolley', { x: c.x, z: c.z, h: c.h, c: c.paint }); k.speed = c.v * PX; k.st = c.st; k.tough = true; k.pull = true; if (canPlay()) { voice('sine', 100, 55, 0.12, 0.3, 0, 0, 0.003); hiss(0.7, 0.14, 'bandpass', 1300, 500, 0.35, 0, 1.2); } JW.bus.phase = 'home'; R.cam.ready = true; WHEELS.onE = busKey; busGuide();
 }
-function busGuide() { const W = wirePath(), h = busHome(), i = wireNear(G.player.x / PX, G.player.y / PX).i, way = []; for (let j = i, n = 0; n <= W.length; j = (j + 1) % W.length, n++) { way.push(W[j]); if (j === h.i && n > 1) break; } JW.guide = routeOf(way); return JW.guide; }
-function busKey(k) { if (k.kind !== 'trolley') return false; if (k.off) { if (!(k.hook > 0) && Math.abs(k.speed) < 1.5 * PX) k.hook = 3; else if (!(k.hook > 0)) k.pull = true; return true; } return false; }
+function busGuide() { const W = wirePath(), h = busHome(), i = wireNear(G.player.x / PX, G.player.y / PX).i, way = []; for (let j = i, n = 0; n <= W.length; j = (j + 1) % W.length, n++) { way.push(W[j]); if (j === h.i && n > (JW.bus && JW.bus.phase === 'home' && !JW.bus.long ? BUSJ.least : 1)) break; } JW.guide = routeOf(way); return JW.guide; }
+function busKey(k) { if (k.kind !== 'trolley') return false; if (k.off) { if (!(k.hook > 0) && Math.abs(k.speed) < 1.5 * PX && k.wireD < BUSJ.stray[easyWay()] + 1.6) k.hook = 3; else if (!(k.hook > 0)) k.pull = true; return true; } return false; }
 Object.assign(jobs.e_bus, {
   reach: 1e9, anchor: () => jobVehicle('e_bus') || (theBus() || earthPlaces().busstop), free: () => true, // she lets you go: it comes round again
-  begin() { JW.bus = { phase: 'hunt', beside: 0, t: 0, ready: 0, away: 0 }; if (!theBus()) loopBus(); WHEELS.jobDrive = true; },
+  begin() { JW.bus = { phase: 'hunt', beside: 0, t: 0, ready: 0, away: 0 }; busComes(); WHEELS.jobDrive = true; },
   step(dt) {
     const B = JW.bus; if (!B) return; B.t += dt; const k = roadRide(), c = theBus();
     if (B.phase === 'hunt') {
@@ -112,8 +115,8 @@ Object.assign(jobs.e_bus, {
       if (k && besideBus(c, k)) { B.beside += dt; if (B.beside > BUSJ.hold[easyWay()] * 0.4 && !B.told) { B.told = 1; roadLine('E105'); } if (B.beside > BUSJ.hold[easyWay()]) B.ready = 1.4; } else { B.beside = Math.max(0, B.beside - dt * 0.7); if (B.beside === 0 && B.ready <= 0) B.told = 0; } B.ready -= dt; WHEELS.onE = q => { if (B.ready > 0 && B.phase === 'hunt') { boardBus(c); return true; } return false; };
       if (B.ready > 0) G.nearPlace = { kind: 'odd', text: 'jump across to its step', use: () => boardBus(c) }; else if (!k && d < 4 && c.v < 1.5) G.nearPlace = { kind: 'odd', text: 'get on', use: () => boardBus(c) }; return; }
     const v = jobVehicle('e_bus'); if (!v) { B.phase = 'hunt'; WHEELS.onE = null; return; } if (!v.k) return; WHEELS.onE = busKey; if (!B.inside && !v.k.pull) { B.inside = 1; roadLine('E106'); }
-    if (v.k.off) { if (!(v.k.hook > 0)) G.nearPlace = { kind: 'odd', text: 'hook the poles back on the wires', use: () => busKey(v.k) }; return; }
-    if (JW.guide) JW.guide = stepCoDriver(JW.guide, v.k, dt, busGuide); const h = busHome(), d = Math.hypot(h.x - v.x, h.z - v.z), sp = Math.abs(v.k.speed) / PX; if (d < 45 && !B.near) B.near = turnSay('near'); if (d < 14 && sp < 1 && !v.k.pull) homeBus(v.k);
+    if (v.k.off) { if (!(v.k.hook > 0) && v.k.wireD < BUSJ.stray[easyWay()] + 1.6) G.nearPlace = { kind: 'odd', text: 'hook the poles back on the wires', use: () => busKey(v.k) }; else if (!(v.k.hook > 0) && (B.far = (B.far || 0) + dt) > 6) { B.far = -14; turnSay('back'); } return; }
+    if (JW.guide) JW.guide = stepCoDriver(JW.guide, v.k, dt, busGuide); const h = busHome(), d = Math.hypot(h.x - v.x, h.z - v.z), sp = Math.abs(v.k.speed) / PX; if (d < 45 && !B.near && B.long) B.near = turnSay('near'); if (JW.guide && (JW.guide.P.length - JW.guide.i) * 2 < 200) B.long = true; if (d < 14 && sp < 1 && !v.k.pull && B.long) homeBus(v.k);
   },
   drop() { giveBus(); JW.bus = null; }, skip() { giveBus(); JW.bus = null; jobDone('e_bus'); },
 });

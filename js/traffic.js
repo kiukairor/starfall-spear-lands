@@ -16,15 +16,23 @@ function layTraffic() { TR.cars = []; TR.busy.clear(); TR.clear = []; TR.off = 0
 function crossingCurve(a, b) {
   const P = a.pts, Q = b.pts, n = P.length, x0 = P[n - 2], z0 = P[n - 1], h0 = Math.atan2(z0 - P[n - 3], x0 - P[n - 4]), x1 = Q[0], z1 = Q[1], h1 = Math.atan2(Q[3] - z1, Q[2] - x1), d = Math.hypot(x1 - x0, z1 - z0), k = d * 0.42, out = [], m = Math.max(2, Math.ceil(d));
   for (let i = 1; i < m; i++) { const t = i / m, s = 1 - t, a3 = s * s * s, b3 = 3 * s * s * t, c3 = 3 * s * t * t, d3 = t * t * t; out.push(a3 * x0 + b3 * (x0 + Math.cos(h0) * k) + c3 * (x1 - Math.cos(h1) * k) + d3 * x1, a3 * z0 + b3 * (z0 + Math.sin(h0) * k) + c3 * (z1 - Math.sin(h1) * k) + d3 * z1); }
-  return out;
+  clearOfWalls(out, 1); return out;
+}
+// Points that run too close to the corner of a house move out into the street, and their neighbours with them, so the line stays a line.
+function clearOfWalls(P, ends = 0, need = 2.5) {
+  const n = P.length / 2, mx = new Float32Array(n), mz = new Float32Array(n); for (let i = 0; i < n; i++) { let x = P[i * 2], z = P[i * 2 + 1]; for (let k = 0; k < 6; k++) { const d = landD(x, z); if (d < -need) break; const e = 0.7, gx = landD(x + e, z) - landD(x - e, z), gz = landD(x, z + e) - landD(x, z - e), l = Math.hypot(gx, gz); if (l < 0.5) break; const t = Math.min(0.7, d + need) / l; x -= gx * t; z -= gz * t; } mx[i] = x - P[i * 2]; mz[i] = z - P[i * 2 + 1]; }
+  for (let k = 0; k < 3; k++) for (const M of [mx, mz]) { const o = M.slice(); for (let i = 0; i < n; i++) { const s = (o[Math.max(0, i - 1)] + o[i] + o[Math.min(n - 1, i + 1)]) / 3; M[i] = Math.abs(o[i]) > Math.abs(s) ? o[i] : s; } }
+  for (let i = 0; i < n; i++) { const f = ends ? Math.min(1, (i + 1) / 3, (n - i) / 3) : 1; P[i * 2] += mx[i] * f; P[i * 2 + 1] += mz[i] * f; } return P;
 }
 const laneEnd = l => { const P = l.pts, n = P.length; return Math.atan2(P[n - 1] - P[n - 3], P[n - 2] - P[n - 4]); }, laneStart = l => Math.atan2(l.pts[3] - l.pts[1], l.pts[2] - l.pts[0]);
 const laneOf = q => (typeof q === 'number' ? earthLanes().list[q] : q), deadEnd = l => !earthLanes().nodes[l.to].out.some(q => { const o = laneOf(q); return o.to !== l.from && Math.abs(angleOff(laneEnd(l), laneStart(o))) < 1.9; });
 // Where somebody goes next: rather straight on, never straight back if there is any other way, a long bus never round a hairpin.
 function nextLane(c, l) {
   if (c.loop) { const i = (c.at + 1) % c.loop.length; c.at = i; return c.loop[i]; }
-  const N = earthLanes().nodes[l.to].out.map(q => (typeof q === 'number' ? earthLanes().list[q] : q)), long = VEHICLES[c.kind].road.len > 6; let best = null, bw = -1; for (const o of N) { if (o === l) continue; const back = o.id === l.twin || o.to === l.from, t = Math.abs(angleOff(laneEnd(l), laneStart(o))), bad = long && (t > 1.9 || o.w < 7.5 || deadEnd(o)); const w = (bad ? 0.0001 : back ? 0.001 : t < 0.5 ? 1.3 : t < 2 ? 0.8 : 0.08) * (0.3 + Math.random()) * (o.piece === l.piece ? 1 : 0.5); if (w > bw) { bw = w; best = o; } } return best;
+  const N = earthLanes().nodes[l.to].out.map(q => (typeof q === 'number' ? earthLanes().list[q] : q)), long = VEHICLES[c.kind].road.len > 6; let best = null, bw = -1; for (const o of N) { if (o === l) continue; const back = o.id === l.twin || o.to === l.from, t = Math.abs(angleOff(laneEnd(l), laneStart(o))), bad = long && (t > 1.9 || o.w < 7.5 || deadEnd(o)); const w = (bad ? 0.0001 : back ? 0.001 : t < 0.5 ? 1.3 : t < 2 ? 0.8 : 0.08) * (0.3 + Math.random()) * (o.piece === l.piece ? 1 : 0.5) * (narrowWire(o) ? 0.0005 : 1); if (w > bw) { bw = w; best = o; } } return best;
 }
+// A lane too narrow for the trolleybus and anybody else (the second bridge): the others leave it to the bus.
+const narrowWire = l => { if (!TR.narrow) { TR.narrow = new Set(); for (const o of trolleyLoop()) if (o.w < 7) { TR.narrow.add(o.id); if (o.twin !== undefined) TR.narrow.add(o.twin); } } return TR.narrow.has(l.id); };
 // path: points a car follows, [x, z, ...] with p.s: metres driven on it. It always reaches at least one crossing ahead.
 function pushLane(c, l) { const a = c.lanes[c.lanes.length - 1], P = c.path, add = Q => { for (let i = 0; i < Q.length; i += 2) { const n = P.length; if (n && Math.hypot(Q[i] - P[n - 2], Q[i + 1] - P[n - 1]) < 0.05) continue; c.sum.push(n ? c.sum[c.sum.length - 1] + Math.hypot(Q[i] - P[n - 2], Q[i + 1] - P[n - 1]) : 0); P.push(Q[i], Q[i + 1]); } }; if (a) { const from = c.sum[c.sum.length - 1]; add(crossingCurve(a.l, l)); a.end = from; add(l.pts.slice(0, 2)); c.lanes.push({ l, start: c.sum[c.sum.length - 1], end: Infinity }); } else c.lanes.push({ l, start: 0, end: Infinity }); add(l.pts); c.lanes[c.lanes.length - 1].end = c.sum[c.sum.length - 1]; }
 function pathAt(c, s, o) { const S = c.sum, P = c.path, n = S.length; let i = c.seg; while (i > 0 && S[i] > s) i--; while (i < n - 2 && S[i + 1] < s) i++; o.i = i; const t = (s - S[i]) / (S[i + 1] - S[i] || 1), x0 = P[i * 2], z0 = P[i * 2 + 1], dx = P[i * 2 + 2] - x0, dz = P[i * 2 + 3] - z0; o.x = x0 + dx * t; o.z = z0 + dz * t; o.h = Math.atan2(dz, dx); return o; }
@@ -94,7 +102,7 @@ function trafficHit(c, into, nx, ny) { if (into < 0.7) return; c.hurt = Math.max
 const inSight = (x, z) => { const p = R.camera.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), y = R.cam.yaw; return d < 28 || d < 118 && (dx * Math.cos(y) + dz * Math.sin(y)) / d > 0.35; };
 function spawnTraffic(px, pz) {
   const { list } = earthLanes(), first = TR.first; for (let t = 0; t < 14; t++) {
-    const l = list[Math.floor(Math.random() * list.length)], s = 3 + Math.random() * Math.max(1, l.len - 6), q = alongLane(l, s, TWA), d = Math.hypot(q.x - px, q.z - pz); if (d < (first ? 26 : 45) || d > 150 || !first && inSight(q.x, q.z)) continue; if (TR.cars.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 20) || TR.clear.some(c => Math.hypot(c.x - q.x, c.z - q.z) < c.r + 10) || TR.still.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 8)) continue; if (l.one && TR.cars.some(c => c.lanes[0].l.id === l.twin)) continue;
+    const l = list[Math.floor(Math.random() * list.length)], s = 3 + Math.random() * Math.max(1, l.len - 6), q = alongLane(l, s, TWA), d = Math.hypot(q.x - px, q.z - pz); if (d < (first ? 26 : 45) || d > 150 || !first && inSight(q.x, q.z)) continue; if (TR.cars.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 20) || TR.clear.some(c => Math.hypot(c.x - q.x, c.z - q.z) < c.r + 10) || TR.still.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 8)) continue; if (narrowWire(l) || l.one && TR.cars.some(c => c.lanes[0].l.id === l.twin)) continue;
     let kind = pick(PIECE_CARS[l.piece]); if (kind === 'bus' && (l.w < 8 || TR.cars.some(c => c.kind === 'bus'))) kind = 'city'; return addTraffic(kind, l, s);
   }
 }
