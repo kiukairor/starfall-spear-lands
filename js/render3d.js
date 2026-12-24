@@ -1103,6 +1103,7 @@ function project(x, y, z) {
 
 const BONE = '#e6dfd0', BRASS = '#cda767';
 function overlayText(c, text, x, y, color, size = 13, display = false) {
+  size *= UIK;
   c.font = display ? `600 ${size}px 'Barlow Condensed', sans-serif` : `500 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
   if (!display) { if (G.dialogue && !G.cine) return; const q = labelPlace(x, y, c.measureText(text).width / 2, size); if (!q) return; ({ x, y } = q); }
   c.lineWidth = 3;
@@ -1119,9 +1120,9 @@ let questBox = null, questBoxAt = -9, mapBox = null, topBox = null;
 function hudQuestBox() {
   const now = performance.now() / 1000;
   if (!questBox || now - questBoxAt > 1) {
-    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
+    questBoxAt = now; const side = $('hud-right'), place = el => { if (UIK !== 1) { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; } const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
     questBox = q; mapBox = MAPV.big ? null : place($('minimap'));
-    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
+    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight }; if (topBox && UIK !== 1) { const r = top.getBoundingClientRect(); topBox = { left: r.left, right: r.right, bottom: r.bottom }; }
   }
   return questBox;
 }
@@ -1158,7 +1159,7 @@ function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
   for (const w of [6, 2.6]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.65)' : BONE; c.beginPath(); c.moveTo(0, -9); c.lineTo(10, 0); c.lineTo(0, 9); c.stroke(); }
   c.restore(); c.globalAlpha = alpha;
-  c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 7; c.font = "500 19px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
+  c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 7; c.font = `500 ${19 * UIK}px 'Barlow Condensed', system-ui, sans-serif`; const lw = c.measureText(label).width / 2 + 14;
   overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 32), 20, H - 10), BONE, 17); c.restore();
   return true;
 }

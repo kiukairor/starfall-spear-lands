@@ -12,6 +12,11 @@ function setText(el, text) {
   if (el._text !== text) { el.textContent = text; el._text = text; }
 }
 
+// How much larger the words stand in a large window (--k in style.css).
+let UIK = 1;
+function measureWindow() { try { UIK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1; } catch (e) { UIK = 1; } }
+measureWindow(); window.addEventListener('resize', measureWindow);
+
 // ---------- Words on the screen: one at a time, quiet ----------
 // The rule of the whole screen (art bible, chapters 3 and 5): light, smoke, tracks and sounds lead; words are few, small and bone white. R brings everything back at once.
 
@@ -44,7 +49,7 @@ function nextNote() {
 const SOFT = {};
 function speakerColor(c) { if (!SOFT[c]) { if (c === '#5ff0ff') SOFT[c] = '#9fc4c8'; else { const q = new THREE.Color(c), h = q.getHSL({}); SOFT[c] = '#' + q.setHSL(h.h, Math.min(h.s, 0.42), clamp(h.l, 0.68, 0.8)).getHexString(); } } return SOFT[c]; }
 function placeToasts() { // also while they are up: the bar moves when a friend or a lamp joins it
-  const box = $('hud-messages'), left = $('hud-left').getBoundingClientRect(), lamps = $('hud-lamps'), top = lamps && !lamps.classList.contains('hidden') ? lamps.getBoundingClientRect().top - 8 : left.top - 20; if (left.height) box.style.bottom = Math.max(112, window.innerHeight - top) + 'px'; // always above the health bar, however many lines stand there
+  const box = $('hud-messages'), left = $('hud-left').getBoundingClientRect(), lamps = $('hud-lamps'), top = lamps && !lamps.classList.contains('hidden') ? lamps.getBoundingClientRect().top - 8 : left.top - 20; if (left.height) box.style.bottom = Math.max(112, (window.innerHeight - top) / UIK) + 'px'; // always above the health bar, however many lines stand there
 }
 // Silence: for so many seconds nothing new appears, no note, no card, no task. What waits comes afterwards, in order.
 function hushScreen(seconds) { NOTE.hush = performance.now() + seconds * 1000; document.body.classList.add('hushed'); clearTimeout(hushScreen.t); hushScreen.t = setTimeout(() => { document.body.classList.remove('hushed'); nextNote(); if (CARD.next) { const c = CARD.next; CARD.next = null; banner(...c); } }, seconds * 1000); }
@@ -611,7 +616,7 @@ function mapWorld(m, x, y, r, color, known) {
   m.lineWidth = 1; m.strokeStyle = known ? 'rgba(230,223,208,0.5)' : 'rgba(230,223,208,0.16)'; m.beginPath(); m.arc(x, y, r - 0.5, Math.PI * 0.86, Math.PI * 1.6); m.stroke();
 }
 function renderStarMap() {
-  const c = $('starmap'), m = c.getContext('2d'), prog = G.prog, W = MAPS.w, H = MAPS.h, k = Math.min(3, Math.max(1, (c.clientWidth || W) / W * (window.devicePixelRatio || 1))); // drawn as fine as the screen can show it
+  const c = $('starmap'), m = c.getContext('2d'), prog = G.prog, W = MAPS.w, H = MAPS.h, k = Math.min(3, Math.max(1, (c.clientWidth || W) / W * UIK * (window.devicePixelRatio || 1))); // drawn as fine as the screen can show it
   const pw = Math.round(W * k); if (c.width !== pw) { c.width = pw; c.height = Math.round(H * k); } m.setTransform(pw / W, 0, 0, pw / W, 0, 0);
   if (!STARMAP.stars) { const rnd = seededRandom(42); STARMAP.stars = Array.from({ length: 260 }, () => [rnd() * W, rnd() * H, rnd() ** 3 * 1.1 + 0.25, rnd()]); }
   m.fillStyle = '#05060a'; m.fillRect(0, 0, W, H);
