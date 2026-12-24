@@ -156,7 +156,7 @@ function stepTrail(dt, t, d) {
 }
 // On the winding stair of the citadel the way is the stair itself, down to its foot, and the lights lie on its steps. (Seen from above, the straight way would lead over the parapet.)
 function stairWay(f) {
-  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * Math.min(1, u / 3), P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
+  if (!(G.planet && G.planet.id === 'nocturne') || typeof MN === 'undefined' || !(MN.u > 0.1)) return null; const y = u => CITADEL.arena[3] + CITADEL.tower[4] * stairRise(u) / 3, P = [[G.player.x / PX, G.player.y / PX, y(MN.u)]];
   for (let u = Math.min(MN.u, 2.94) - 0.03; u > 0; u -= 0.03) { const [x, z] = stairAt(u); P.push([x, z, y(u)]); } const [x, z] = stairAt(0); return P.concat(trailWay(f, x, z));
 }
 function trailPlaces() { // which lights belong to the way as it is now: keep those that still lie on it, add where there is a gap, let the others go out
