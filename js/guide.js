@@ -175,8 +175,10 @@ function trailMaterial() {
         gl_FragColor = vec4(c, a);
       }` });
 }
+// Where the guardians of Verdant walk ahead, they are the way: no lights, no arrow. R brings both back, and so does standing about for long.
+const walkedAhead = () => G.planet && G.planet.id === 'verdant' && LINE.leads && LINE.list.length > 0 && !hudAwake() && GUIDE.idle < 25;
 function viewTrail() { // called while a picture of the world is drawn
-  const g = GUIDE, show = G.running && !G.title && !G.cine && !G.dialogue && !G.warping && g.k > 0.02 && !!g.lights && g.lightsOf === R.world && g.lights.length > 0;
+  const g = GUIDE; g.own = clamp((g.own ?? 1) + (walkedAhead() ? -1 : 1) * (R.dt || 0) * 0.8, 0, 1); const show = G.running && !G.title && !G.cine && !G.dialogue && !G.warping && g.k * g.own > 0.02 && !!g.lights && g.lightsOf === R.world && g.lights.length > 0;
   if (!g.view) {
     if (!show) return; const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); geo.index = q.index; geo.attributes.position = q.attributes.position;
     for (const [k, w] of [['at', 4], ['how', 4], ['lie', 2]]) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(TRAIL.max * w), w));
@@ -186,7 +188,7 @@ function viewTrail() { // called while a picture of the world is drawn
   const L = trailLook(), U = TRAIL_U, A = g.view.geometry.attributes, dt = R.dt || 0, b = typeof lookFx !== 'undefined' && L.cold ? lookFx.bare : null, shine = Math.min(1, g.flash); let n = 0;
   U.T.value = G.time; U.bright.value = 1 + shine * 1.6; U.wave.value = (G.time * (4.2 + 2 * shine)) % ((g.reach || 40) + 10) - 4; U.look.value.set(L.kind, L.size, L.slow || 1, 0); U.color.value.set(L.color); U.cold.value.set(L.cold || L.color); U.dark.value.set(L.dark || '#000000'); U.bare.value.set(b ? b.x : 0, b ? b.z : 0, b ? b.r : 0);
   for (let i = g.lights.length - 1; i >= 0; i--) { const q = g.lights[i]; q.k += clamp((q.on ? 1 : 0) - q.k, -dt * 0.9, dt * 1.4); if (!q.on && q.k <= 0) g.lights.splice(i, 1); }
-  for (const q of g.lights) { if (n >= TRAIL.max) break; const e = Math.max(0, Math.min(1, ((g.reach || 40) + TRAIL.from - q.left) / 8)); A.at.setXYZW(n, q.x, q.y, q.z, q.left); A.how.setXYZW(n, q.a, q.seed, q.k * g.k * e, q.side); A.lie.setXY(n, q.tilt, q.lean); n++; }
+  for (const q of g.lights) { if (n >= TRAIL.max) break; const e = Math.max(0, Math.min(1, ((g.reach || 40) + TRAIL.from - q.left) / 8)); A.at.setXYZW(n, q.x, q.y, q.z, q.left); A.how.setXYZW(n, q.a, q.seed, q.k * g.k * g.own * e, q.side); A.lie.setXY(n, q.tilt, q.lean); n++; }
   g.view.geometry.instanceCount = n; A.at.needsUpdate = A.how.needsUpdate = A.lie.needsUpdate = true;
 }
 
