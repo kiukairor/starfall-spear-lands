@@ -115,10 +115,10 @@ const LAYOUTS = {
       ['k_side', 'dune_sea', 'cache', 51, 72, 'The Priest\'s Way Out', 'He left the temple with one chest and a very good reason.', { gold: 300, potion: 2 }],
       ['k_dial', 'dune_sea', 'shrine', -400, 100, 'The Broken Sundial', 'It still tells the time, for a different sun.'],
       ['k_roof', 'dune_sea', 'vista', 96.6, 71.6, 'The Lookout\'s Mast', 'Forty years of looking backwards. Nobody has ever asked what is in front.'],
-      ['k_note', 'dune_sea', 'log', 74.8, 72, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
+      ['k_note', 'dune_sea', 'log', 91.6, 72.0, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
       ['k_glass', 'dune_sea', 'shrine', -400, 40, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
-      ['k_step', 'dune_sea', 'log', 97.4, 68.0, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
-      ['k_tent', 'dune_sea', 'rest', 89.6, 71.8, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
+      ['k_step', 'dune_sea', 'log', 34.2, 67.8, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
+      ['k_tent', 'dune_sea', 'rest', 46.6, 72.3, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
     ],
   },
   nocturne: {

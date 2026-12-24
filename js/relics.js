@@ -42,15 +42,15 @@ void main() { // each on its own small round; when they dance, all on one large 
         pane.instanceColor.needsUpdate = true; this.last = this.on ? 1 : 0; } };
   },
   kesh(g) {
-    const x = 23.6, z = 101, stone = scanMaterial('#d8b483', 'stone', 1.6, { roughness: 0.9 }), T = (pts, s = 28) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), s), f = new THREE.Group(); f.position.set(x, 0, z);
+    const x = 65.6, z = 105, stone = scanMaterial('#d8b483', 'stone', 1.6, { roughness: 0.9 }), T = (pts, s = 28) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), s), f = new THREE.Group(); f.position.set(x, 0, z);
     mesh(T([[0, 0], [1.75, 0], [1.75, 0.16], [1.5, 0.18], [1.5, 0.62], [1.62, 0.68], [1.62, 0.78], [1.34, 0.78], [1.3, 0.3], [0.3, 0.26], [0, 0.26]], 8), stone, 0, 0, 0, f); mesh(T([[0.3, 0.2], [0.2, 0.4], [0.16, 1.2], [0.26, 1.32], [0.78, 1.56], [0.84, 1.62], [0.72, 1.62], [0.2, 1.42], [0.12, 1.9], [0.2, 2.0], [0.42, 2.16], [0.36, 2.18], [0, 2.08]]), stone, 0, 0, 0, f);
-    packTown(f); g.add(f); addCollider({ x: x * PX, y: z * PX, r: 1.72 * PX });
+    packTown(f); g.add(f); addCollider({ x: x * PX, y: z * PX, get r() { return CV.still ? 1.72 * PX : -9999; } }); // it stands by the well, and is only there when the convoy stands
     const ice = new THREE.Group(), clear = new THREE.MeshStandardMaterial({ color: '#cdeefa', roughness: 0.08, metalness: 0, emissive: '#2c6f94', emissiveIntensity: 0.25, transparent: true, opacity: 0.9, flatShading: true, envMapIntensity: 1.6 }), list = [], r = seededRandom(3); ice.position.set(x, 0, z);
     for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, l = 0.25 + r() * 0.5; list.push(placed(new THREE.ConeGeometry(0.05, l, 5), Math.cos(a) * 0.8, 1.58 - l / 2, Math.sin(a) * 0.8, Math.PI)); if (i % 2) { const q = 0.14 + r() * 0.2; list.push(placed(new THREE.ConeGeometry(0.035, q, 5), Math.cos(a) * 0.4, 2.16 - q / 2, Math.sin(a) * 0.4, Math.PI)); } }
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; for (let k = 0; k < 7; k++) { const t = k / 6, R0 = 0.42 + t * 0.55; list.push(placed(new THREE.IcosahedronGeometry(0.055 + t * 0.03, 0), Math.cos(a) * R0, 2.16 + 0.35 * Math.sin(t * 2.2) - t * 0.9, Math.sin(a) * R0)); } } // the water stopped in the air
     list.push(placed(new THREE.ConeGeometry(0.16, 0.7, 6), 0, 2.45, 0)); ice.add(new THREE.Mesh(track(mergeAll(list.map(q => q.index ? q.toNonIndexed() : q))), clear));
     const top = new THREE.Mesh(geo('fount-ice', () => new THREE.CircleGeometry(1.33, 32)), new THREE.MeshStandardMaterial({ map: frostPicture(), roughness: 0.15, metalness: 0, envMapIntensity: 1.4 })); top.rotation.x = -Math.PI / 2; top.position.y = 0.66; ice.add(top); const mist = ownGlow('#dff4ff', 3.2, 0, 0.9, 0, ice, 0.18); ice.visible = false; g.add(ice);
-    return { set(on, first) { this.on = on; this.t = first ? 0 : 9; ice.visible = on; }, tick(dt) { if (!this.on || this.t > 3) return; this.t += dt; const k = easeIO(clamp(this.t / 1.2, 0.01, 1)); ice.scale.set(k, 0.3 + 0.7 * k, k); mist.material.opacity = 0.5 - 0.32 * clamp(this.t / 3, 0, 1); } };
+    return { set(on, first) { this.on = on; this.t = first ? 0 : 9; ice.visible = on; }, tick(dt) { g.visible = CV.still; if (!this.on || this.t > 3) return; this.t += dt; const k = easeIO(clamp(this.t / 1.2, 0.01, 1)); ice.scale.set(k, 0.3 + 0.7 * k, k); mist.material.opacity = 0.5 - 0.32 * clamp(this.t / 3, 0, 1); } };
   },
   glacius(g) { // the window: a hole of clear, dark water with somebody in it, seen from above and behind
     const pic = cityTexture('under', 512, 512, (c, w) => {

@@ -523,7 +523,8 @@ function giveReward(r) {
   if (r.weapon && !grantWeapon(r.weapon)) prog.gold += WEAPONS[r.weapon].tier * 60;
   if (r.gadget) grantGadget(r.gadget);
   if (r.flag) prog.story.flags[r.flag] = true;
-  if (r.key) {
+  if (r.key === 'kesh' && prog.story.flags.keshKey) { prog.gold += 400; toast('+400 credits', '#ffd54a'); } // this save already had the key of the old Kesh
+  else if (r.key) {
     prog.story.keys++;
     prog.vigor = (prog.vigor || 0) + 10; // each key makes its bearer a little stronger
     banner(`Star Key ${prog.story.keys} of 5`, 'An Ancient Star Key is yours · +10 health, for good');

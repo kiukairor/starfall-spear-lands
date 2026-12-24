@@ -88,6 +88,7 @@ Object.assign(WEAPONS, { first_light: { cls: 'spear', name: 'First Light', tier:
 for (const id in WEAPONS) WEAPONS[id].id = id;
 const embers = () => ((G.prog && G.prog.embers) || []).length;
 function echoHere() { // the arena on this world, once its boss is beaten
+  if (onRoad()) return chapterOver() && !SMOKE.on ? { id: 'syndicate_captain', zone: roadZone(), x: 48.6 * PX, y: 68.1 * PX } : null; // js/firstnight.js
   const i = MAIN_QUEST.findIndex(s => s.type === 'boss' && ZONE_BY_ID[s.zone].planet === G.planet.id), s = MAIN_QUEST[i];
   if (i < 0 || G.prog.story.step <= i) return null;
   const z = ZONE_BY_ID[s.zone];
@@ -118,6 +119,7 @@ function nearEcho() {
   if (q && G.prog.story.step > MAIN_QUEST.findIndex(s => s.boss === q.id) + 2 && dist(p.x, p.y, q.x, q.y) < 95 && !G.enemies.some(e => e.storyBoss && !e.dead)) G.nearPlace = { kind: 'echo', echo: q, name: ENEMY_TYPES[q.id].name };
 }
 function startEcho(q) {
+  if (onRoad()) { roadEcho(); return; }
   const p = G.player, a = Math.atan2(q.y - p.y, q.x - p.x), type = ENEMY_TYPES[q.id];
   const e = spawnEnemy(q.id, q.zone, { storyBoss: true, echo: true, landed: true, label: `Echo of ${type.name}`, labelColor: '#ffb08a', spawnT: 1.4 }, { x: q.x + Math.cos(a) * 200, y: q.y + Math.sin(a) * 200 });
   if (!e) return;
@@ -127,7 +129,7 @@ function startEcho(q) {
   toast('As strong as it ever was. Falling costs nothing here', '#ffb08a');
 }
 function echoBeaten(e) {
-  const list = (G.prog.embers = G.prog.embers || []); G.trial = null;
+  const list = (G.prog.embers = G.prog.embers || []); G.trial = null; if (onRoad() && e.type.id === 'syndicate_captain') LR.raxaT = 0.8;
   if (list.includes(e.type.id)) { dropGold(e.x, e.y, 200); return; }
   list.push(e.type.id); dropGold(e.x, e.y, 600); saveGame();
   setTimeout(() => { if (!G.running) return; banner(`Ember ${list.length} of 7`, list.length < 7 ? 'All your blows do 3% more, for good' : 'They burn as one'); if (list.length >= 7) grantWeapon('first_light'); }, 1800);

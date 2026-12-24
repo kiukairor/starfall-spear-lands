@@ -275,7 +275,7 @@ const HUB_SOLID = {
 function fillZone(z, rnd) {
   const L = LAND.layout, theme = THEMES[z.theme], M = PX;
   const solidAt = (x, y, r, tall = true) => z.colliders.push({ x, y, r, tall });
-  if (L.flat) { if (z.outpost) for (const [x, y, r, tall] of L.solid || []) solidAt(x * M, y * M, r * M, !!tall); return; } // nothing stands on moving sand
+  if (L.flat) { if (z.outpost) for (const [x, y, r, tall] of L.solid || []) solidAt(x * M, y * M, r * M, !!tall); for (const l of (L.lakes || {})[z.id] || []) { addLake(z, l); z.decorItems = []; } return; } // nothing stands on moving sand; the well is covered while it moves
   solidAt(z.cx, z.cy - 8, 48);
   if (z.outpost) {
     const H = L.home, at = o => [z.cx + o[0] * M, z.cy + o[1] * M];

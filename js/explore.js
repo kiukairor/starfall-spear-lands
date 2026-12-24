@@ -487,6 +487,7 @@ function makePlaceModel(q) {
     g.add(packParts(pipes)); g.userData.light = glow('#9fe0ff', 2.6, 0, 1.2, -0.6, g, 0.4); g.rotation.y = -0.9;
     return g;
   }
+  if (q.id === 'k_tent') return makeRoadTent(g); // js/longroad.js
   if (q.id === 'p_star') return makePedestals(g);
   if (q.id === 'p_egg') return makeEgg(g);
   if (q.kind === 'shrine') {
