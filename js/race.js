@@ -16,16 +16,16 @@ const RACE_RIDES = { // m/s and radians, as in VEHICLES (js/drive.js)
 
 // plan: [length in metres, turn to the right in degrees, climb in degrees, letters, more]. Letters: r rails on both sides, g no road at
 // all, b a row of striped tins, c a crate, j a ramp at the end, s soft edges, t something crosses here, d dark.
-// more: { w: half width, mark: name of the place, x: where the ramp stands, vy: how hard it throws }
+// more: { w: half width, z: what this piece is made of, bank: how far it leans, mark: name of the place, x: where the ramp stands, vy: how hard it throws }
 function raceTrack(T, back) { // back: the same pieces the other way round
-  const D = RACE.step, P = [], p = new THREE.Vector3(0, T.high || 0, 0), v = new THREE.Vector3(), K = { P, crates: [], tins: [], ramps: [], cross: [], marks: {} }, bank = T.bank ?? 0.34; let yaw = 0, pitch = 0, k = 0, climb = 0, s = 0, w = T.half;
+  const D = RACE.step, P = [], p = new THREE.Vector3(0, T.high || 0, 0), v = new THREE.Vector3(), K = { P, crates: [], tins: [], ramps: [], cross: [], marks: {} }, bank = T.bank ?? 0.34; let yaw = 0, pitch = 0, k = 0, climb = 0, s = 0, w = T.half, bk = bank;
   for (const [len, turn, up, f = '', o = {}] of back ? T.plan.slice().reverse().map(([l, a, b, ...q]) => [l, -a, -b, ...q]) : T.plan) {
     const want = turn * Math.PI / 180 / len, n = Math.round(len / D), has = q => f.includes(q); if (has('c')) K.crates.push(s + len * 0.6); if (has('b')) K.tins.push(s + len * 0.55); if (has('j')) K.ramps.push({ s: s + len - 3, x: o.x || 0, w: o.rw || T.half, vy: o.vy || 8 }); if (has('t')) K.cross.push(s + len * 0.5); if (o.mark) K.marks[o.mark] = { s, e: s + len };
     for (let i = 0; i < n; i++) {
-      k += (want * 1.12 - k) * 0.07; climb += (up * Math.PI / 180 - climb) * 0.05; yaw -= k * D; pitch = climb; w += ((o.w || T.half) - w) * 0.12;
-      const t = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), R0 = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)), b = clamp(k * 21, -1, 1) * bank;
+      k += (want * 1.12 - k) * 0.07; climb += (up * Math.PI / 180 - climb) * 0.05; yaw -= k * D; pitch = climb; w += ((o.w || T.half) - w) * 0.12; bk += ((o.bank ?? bank) - bk) * 0.08;
+      const t = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), R0 = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)), b = clamp(k * 21, -1, 1) * bk;
       const U0 = v.crossVectors(R0, t).normalize().clone(); if (U0.y < 0) U0.negate();
-      P.push({ s, p: p.clone(), t, r: R0.clone().multiplyScalar(Math.cos(b)).addScaledVector(U0, -Math.sin(b)), u: U0.clone().multiplyScalar(Math.cos(b)).addScaledVector(R0, Math.sin(b)), k, w, gap: has('g'), rail: has('r'), dark: has('d'), gl: has('g') ? s + (n - i) * D : 0 });
+      P.push({ s, p: p.clone(), t, r: R0.clone().multiplyScalar(Math.cos(b)).addScaledVector(U0, -Math.sin(b)), u: U0.clone().multiplyScalar(Math.cos(b)).addScaledVector(R0, Math.sin(b)), k, w, gap: has('g'), rail: has('r'), dark: has('d'), z: o.z || 0, gl: has('g') ? s + (n - i) * D : 0 });
       p.addScaledVector(t, D); s += D;
     }
   }
@@ -67,7 +67,7 @@ function startRace(id, opts = {}, onDone = () => {}) {
   F.hero = makeHeroModel(G.prog.avatar); F.kart.add(F.hero); F.hero.position.set(0, seat.y, seat.z); F.jets = T.ride === 'kart' ? [-1, 1].map(e => jet(F.kart, e * 0.28, 0.5, -1.12, 0.15, '#ff9a4a')) : []; if (M.flames) for (const q of M.flames) q.visible = false;
   F.foes = T.foes.map((q, i) => { const m = rig(q.make()), d = m.userData.k.userData; if (M.flames && d.flames) for (const w of d.flames) w.visible = false; return { ...q, m, d, base: q.base * (T.duel ? 1 : [0.93, 1, 1.05][Object.values(CHALLENGE).indexOf(challenge())] || 1), s: 9 + (i >> 1) * 4.4, x: [3, -3, 0, 6, -6][i % 5], lane: [3, -3, 0, 5, -5][i % 5], v: 0, y: 0, vy: 0, spin: 0, ph: i * 2, fallT: 0, key: 0, lead: 0, down: 0, home: 0, roll: 0 }; });
   F.s = T.foes.length ? 5 + (T.foes.length >> 1) * 1.6 : 4; F.x = T.foes.length === 1 ? -3 : 0; F.start = F.s; F.place = 1 + F.foes.filter(r => r.s > F.s).length;
-  layTicks(F); F.crates = K.crates; if (T.items) startToys(F); if (T.begin) T.begin(F);
+  layTicks(F); F.crates = K.crates; if (T.items) startToys(F); rideFriends(F); if (T.begin) T.begin(F);
   // Air that rushes past.
   const A = Object.assign({ n: 260, near: 9, far: 50, color: '#ffe6d8', op: 0.35, up: 3 }, T.air), sp = new Float32Array(A.n * 6), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); F.air = A; F.specks = Array.from({ length: A.n }, () => [Math.random() * TAU, A.near + Math.random() * (A.far - A.near), Math.random() * 180]); F.lines = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: A.color, transparent: true, opacity: A.op, blending: THREE.AdditiveBlending, depthWrite: false })); F.lines.frustumCulled = false; s.add(F.lines); F.dust = makeDust(s, 220, false);
   F.ring = new THREE.Mesh(geo('prism-ring', () => new THREE.TorusGeometry(2.2, 0.07, 8, 48)), neon('#7fe8ff')); F.ring.visible = false; s.add(F.ring); F.ringGlow = glow('#7fe8ff', 7, 0, 0, 0, F.ring, 0.5);
@@ -84,12 +84,12 @@ function layTicks(F) {
   F.tickMesh = new THREE.InstancedMesh(g, neon(T.tickColor || '#ffd888'), Math.max(1, tk.length)); F.tickMesh.frustumCulled = false; F.scene.add(F.tickMesh);
 }
 function endRace(skipped, why) {
-  const F = G.flight; if (!F || F.done) return; F.done = true; G.hush = false; humStopAll('drive-'); humStopAll('race-'); $('flight-hud').classList.remove('road'); hideScreen('flight-hud'); raceHud(false); cloudWhite(1); setTimeout(() => cloudWhite(0, 1.4), 120); G.flight = null; HILL.set(F.hills);
+  const F = G.flight, T = F && F.T; if (!F || F.done) return; F.done = true; G.hush = false; humStopAll('drive-'); humStopAll('race-'); $('flight-hud').classList.remove('road'); hideScreen('flight-hud'); raceHud(false); cloudWhite(1); setTimeout(() => cloudWhite(0, 1.4), 120); G.flight = null; HILL.set(F.hills); G.musicBox = false; for (const q of [F.zap, F.draco]) if (q) q.removeFromParent(); // back to the world with them
   const keep = new Set([...Object.values(GEO_CACHE), ...Object.values(SCULPTS).map(q => q.geometry)]); for (const d of Object.values(DECOR_DEFS)) for (const q of d.parts) keep.add(q.geometry); for (const l of Object.values(TREE_LIB)) for (const q of Object.values(l)) keep.add(q);
   F.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) return; if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } if (o.geometry && !o.isSprite && !keep.has(o.geometry) && !o.geometry.userData.keep && !o.geometry.userData.shared) { let p = o, hero = false; while (p) { if (p === F.hero || p.userData.folk) hero = true; p = p.parent; } if (!hero) o.geometry.dispose(); } });
   if (F.end) F.end(); F.scene.clear(); showScreen('hud'); G.landT = 0; R.cam.ready = false; input.keys.clear(); AIM.fire = false; GFX.shadowDue = true;
   const place = skipped ? Math.max(2, F.foes.length ? F.place : 2) : F.place, won = !skipped && place === 1 && !F.caught, time = F.over || F.run; if (!skipped && !F.caught) { const b = raceBests(); if (!b[F.race] || time < b[F.race]) { F.record = !!b[F.race]; b[F.race] = +time.toFixed(1); } }
-  startMusic(); F.onDone({ place, won, time, ticks: F.ticks, skipped: !!skipped, caught: !!F.caught, record: !!F.record, why, foes: F.foes });
+  if (!T.quiet) startMusic(); F.onDone({ place, won, time, ticks: F.ticks, skipped: !!skipped, caught: !!F.caught, record: !!F.record, why, foes: F.foes });
 }
 const endPrism = skipped => endRace(skipped); // what js/captain.js and js/flight.js call
 
@@ -108,7 +108,7 @@ function stepRace(F, dt) {
   // Three strokes of a clock, and go. Whoever steps on it exactly then flies off the line; too early, and the wheels spin.
   const w = held('w', 'arrowup'); if (w && !F.wWas) F.wAt = F.t; F.wWas = w;
   if (F.hold > 0 && !F.wait) { const was = Math.ceil(F.hold); F.hold -= dt; const now = Math.ceil(F.hold); if (now < was && now >= 1 && now <= 3) { if (T.stroke) T.stroke(now); else bell(392, 0.6); F.count = now; F.countT = 1; }
-    if (F.hold <= 0) { if (T.stroke) T.stroke(0); else bell(784, 0.9); F.count = 0; F.countT = 1.2; G.hush = false; startMusic(); F.goAt = F.t; if (w && F.t - F.wAt <= 0.32) { raceBoost(F, 1, true); F.flying = true; } else if (w && !gentle) F.spinT = 0.5; } }
+    if (F.hold <= 0) { if (T.stroke) T.stroke(0); else bell(784, 0.9); F.count = 0; F.countT = 1.2; if (!T.quiet) { G.hush = false; startMusic(); } F.goAt = F.t; if (w && F.t - F.wAt <= 0.32) { raceBoost(F, 1, true); F.flying = true; } else if (w && !gentle) F.spinT = 0.5; } }
   const run = F.hold <= 0, go = run && !F.over && F.fallT <= 0; if (go) F.run += dt; F.countT = Math.max(0, (F.countT || 0) - dt); if (run && !F.flying && w && F.wAt >= F.goAt && F.wAt - F.goAt < 0.3 && F.t - F.goAt < 0.35) { F.flying = true; raceBoost(F, 1, true); }
 
   // You: the same hands as on a world. After GO it drives by itself; S brakes.
@@ -137,7 +137,7 @@ function stepRace(F, dt) {
   // Ticks, and whatever this track has on its road.
   for (const q of F.tick) if (!q.got && Math.abs(q.s - F.s) < 1.8 && Math.abs(q.x - F.x) < 1.6 && c.air < 1.6 && F.fallT <= 0) { q.got = true; F.ticks++; sfx('coin', 0.4); if (F.ticks % RACE.every === 0) raceBoost(F, 1.8, true); }
   F.hit = held(' ') || AIM.fire; F.use = F.hit && !F.hitWas && go; F.hitWas = F.hit; if (held('f') && !F.fWas) { honk(); F.honk = F.t; } F.fWas = held('f'); const x = held('x'); F.call = x && !F.xWas && go; F.xWas = x;
-  if (T.items) stepToys(F, dt); if (T.step) T.step(F, dt, go);
+  if (T.items) stepToys(F, dt); if (T.keys) callFriends(F, dt); if (T.step) T.step(F, dt, go);
   for (const q of F.things) stepThing(F, q, dt, go); if (F.things.some(q => q.gone)) F.things = F.things.filter(q => !q.gone);
   if (G.flight !== F) return;
 
@@ -191,7 +191,7 @@ function viewRace(F, dt, inp, f0, was) {
   if (T.look) T.look(F, dt, PC, PLK); cam.position.copy(PC); cam.up.copy(F.cu).lerp(PV.set(0, 1, 0), 0.35).normalize(); cam.lookAt(PLK); const roll = -(F.cs * 0.03 + c.st * 0.012) * Math.min(1, u); F.cr = (F.cr || 0) + (roll - (F.cr || 0)) * Math.min(1, dt * 5); cam.rotateZ(F.cr); const fov = 62 + F.v * 0.16 + F.zoom * 10 + (C.fov || 0); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
   if (F.sky) F.sky.position.copy(cam.position); if (T.view) T.view(F, dt, f);
   if (F.sun.castShadow) { F.sun.target.position.copy(f.p).addScaledVector(f.t, 9); F.sun.position.copy(F.sun.target.position).addScaledVector(F.sunAt, 80); F.sun.target.updateMatrixWorld(); GFX.shadowDue = true; }
-  raceDust(F, dt, f, u); raceAir(F, dt, f);
+  raceDust(F, dt, f, u); raceAir(F, dt, f); viewFriends(F, dt);
   driveSound({ kind: T.ride, u: F.fallT > 0 ? 0 : u * 0.95, throttle: inp.throttle, slide: side ? c.drift : 0, boost: B, air: c.air > 0, scrape: F.scrape > 0, ground: F.soft ? T.softGround || T.ground : T.ground || 'stone', bend: Math.abs(c.st) * Math.min(1, u), extra: 0.02 + 0.03 * u }, dt); raceHud(true);
 }
 function raceAir(F, dt, f) {

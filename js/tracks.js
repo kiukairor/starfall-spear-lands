@@ -124,8 +124,8 @@ function dressPrism(F, K) {
 
 // ---------- Tobi's three robots ----------
 
-function robotDriver(name, color) {
-  const g = new THREE.Group(), body = metalMat(color, 0.45), dark = metalMat('#33363f', 0.5);
+function robotDriver(name, color, tin = metalMat) {
+  const g = new THREE.Group(), body = tin(color, 0.45), dark = tin('#33363f', 0.5);
   mesh(cyl(0.23, 0.27, 0.5, 14), body, 0, 0.72, -0.2, g); mesh(cyl(0.05, 0.05, 0.16, 8), dark, 0, 1.03, -0.2, g);
   const h = pivot(0, 1.24, -0.18, g); if (name === 'Bolt') { mesh(box(0.42, 0.32, 0.34), body, 0, 0, 0, h); mesh(cyl(0.012, 0.012, 0.26, 5), dark, 0.12, 0.28, 0, h); mesh(sphere(0.045, 8, 6), neon('#ffcf5a'), 0.12, 0.42, 0, h); } else if (name === 'Nut') { mesh(cyl(0.25, 0.25, 0.3, 6), body, 0, 0, 0, h); } else { mesh(sphere(0.24, 16, 12), body, 0, 0, 0, h); const cap = mesh(cyl(0.2, 0.25, 0.1, 14), mat('#7a5a3c', { rough: 0.95 }), 0, 0.17, 0, h); cap.rotation.x = 0.12; mesh(box(0.3, 0.025, 0.16), mat('#7a5a3c', { rough: 0.95 }), 0, 0.14, 0.24, h); }
   for (const s of [-1, 1]) { mesh(sphere(0.055, 10, 8), neon(name === 'Gerald' ? '#ffe9b8' : '#dff6ff'), s * 0.1, 0.03, name === 'Nut' ? 0.22 : 0.19, h); const a = mesh(cyl(0.035, 0.035, 0.56, 6), dark, s * 0.24, 0.78, 0.08, g); a.rotation.x = 1.25; }
