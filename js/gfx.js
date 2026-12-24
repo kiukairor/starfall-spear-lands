@@ -18,7 +18,7 @@ const GFX = {
 };
 const gfxLevel = () => GFX_LEVELS[GFX.quality];
 const POST = {};
-const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
+const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 }, uLie: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
 const GROUND_TEX = {};
 let WATER_NORMAL = null;
 
@@ -571,7 +571,7 @@ function grassMaterial() {
   m.alphaToCoverage = true;
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, GRASS.uniforms, { cover: FOLK.cover });
-    shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
+    shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform vec3 uLie[4]; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

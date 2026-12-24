@@ -486,7 +486,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 .j-talk summary { cursor: pointer; color: var(--muted); font-size: 16px; }
 .j-line { margin: 4px 0 4px 6px; line-height: 1.45; color: var(--bone); }
 .j-who { font-weight: 500; margin-right: 4px; }
-#hud-where { color: var(--bone); margin-top: 3px; }
+#hud-where { color: var(--bone); margin-top: 3px; text-wrap: balance; }
 #hud-journal { color: var(--muted); margin-top: 3px; font-size: 16px; }
 
 /* ---------- Difficulty ---------- */

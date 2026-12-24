@@ -779,6 +779,7 @@ function syncEntities() {
     seen.add(pk);
     layPickup(pk, v);
   }
+  pressGrass();
   for (const pr of G.projectiles) {
     let v = R.views.get(pr);
     if (!v) {
@@ -890,6 +891,11 @@ function syncEntities() {
   }
 }
 
+// The four things nearest to the hero press the grass flat around them, so that nothing small is lost in it.
+function pressGrass() {
+  const L = GRASS.uniforms.uLie.value, p = G.player, dt = R.dt || 0, near = G.pickups.filter(q => !q.taken && q.t > 0.3).map(q => [Math.hypot(q.x - p.x, q.y - p.y), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]);
+  L.forEach((v, i) => { const q = near[i], x = q ? q.x / PX : 0, z = q ? q.y / PX : 0; if (!q || G.planet.id === 'glacius') { v.z = 0; return; } if (Math.hypot(v.x - x, v.y - z) > 0.3) v.z = q.pressed || 0; v.x = x; v.y = z; v.z = q.pressed = Math.min(1, v.z + dt * 2.5); });
+}
 // Things on the ground lie still, as things do. Every three seconds something on them catches the light; close by it can be heard.
 function layPickup(pk, v) {
   if (pk.turn === undefined) { pk.turn = (pk.x * 0.7 + pk.y * 0.3) % TAU; pk.glint = 0.6 + (pk.turn % 1) * 1.5; }
