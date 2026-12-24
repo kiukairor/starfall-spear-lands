@@ -12,8 +12,9 @@ const vnH = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; 
 function vnoise(x, z) { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return mix(mix(vnH(i, j), vnH(i + 1, j), u), mix(vnH(i, j + 1), vnH(i + 1, j + 1), u), v); }
 // The road as a real surface that takes light: cols points across, over metres beyond each edge, sinking by drop there.
 // uv is in metres (across, along); rq is (-1..1 between the edges, metres along).
-function raceRoad(F, K, mt, { over = 0, drop = 0, cols = 2, lift = 0, tile = 1 } = {}) {
-  const P = K.P, X = [], pos = [], nor = [], uv = [], rq = [], idx = []; for (let i = 0; i <= cols; i++) X.push(i / cols * 2 - 1); if (over) { X.unshift(-2); X.push(2); } const n = X.length;
+// tail: that many metres before the start, going down into the land, so that the first picture shows no cut edge.
+function raceRoad(F, K, mt, { over = 0, drop = 0, cols = 2, lift = 0, tile = 1, tail = 0 } = {}) {
+  const A = K.P[0], P = (tail ? [6, 5, 4, 3, 2, 1].map(i => { const d = i / 6 * tail, p = A.p.clone().addScaledVector(A.t, -d); p.y -= i * i * 0.05; return Object.assign({}, A, { p, s: A.s - d }); }) : []).concat(K.P), X = [], pos = [], nor = [], uv = [], rq = [], idx = []; for (let i = 0; i <= cols; i++) X.push(i / cols * 2 - 1); if (over) { X.unshift(-2); X.push(2); } const n = X.length;
   P.forEach((o, i) => { for (const q of X) { const out = Math.abs(q) > 1, x = out ? Math.sign(q) * (o.w + over) : q * o.w, y = out ? -drop : lift; pos.push(o.p.x + o.r.x * x + o.u.x * y, o.p.y + o.r.y * x + o.u.y * y, o.p.z + o.r.z * x + o.u.z * y); nor.push(o.u.x, o.u.y, o.u.z); uv.push(x / tile, o.s / tile); rq.push(x / o.w, o.s); } if (i && !o.gap && !P[i - 1].gap) for (let j = 1; j < n; j++) { const a = i * n + j; idx.push(a - n - 1, a - n, a - 1, a - n, a, a - 1); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('rq', new THREE.Float32BufferAttribute(rq, 2)); g.setIndex(idx);
   const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.receiveShadow = true; F.scene.add(o); return o;
