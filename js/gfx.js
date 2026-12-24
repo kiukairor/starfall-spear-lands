@@ -203,7 +203,7 @@ function initGfx() {
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
-        c *= bright.x; vec3 raw = c * toneMappingExposure; // mood: the setting Brightness
+        c *= bright.x; vec3 raw = c * toneMappingExposure;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
@@ -219,6 +219,7 @@ function initGfx() {
 #ifdef BRUSH
         ${PAINT_TAIL}
 #endif
+        ${MOOD_BRIGHT} // mood:
         c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
         c = mix(c, flash.rgb, flash.a);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * mix(0.018, 0.026, step(0.001, tone.x));
