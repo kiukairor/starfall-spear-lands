@@ -72,7 +72,7 @@ function openSpot(id, x, z, a) {
 }
 const jobFree = id => () => !(jobs[id] && jobs[id].free && earthJob === id && jobs[id].free());
 const EARTH_FOLK = {
-  colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 558.2, z: 382.6, a: 0.25 } : { x: 558.2, z: 382.6, a: 0.7 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
+  colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 572.4, z: 385.2, a: 0.45 } : { x: 572.4, z: 385.2, a: 0.9 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
     model: { figure: 'woman', skin: '#d0a488', shirt: '#6a6c60', pants: '#23262c', hair: 'bun', hairColor: '#8a857c', hat: 'brim', wear: ['coat', 'long', 'belt'], over: '#2b3340', trim: '#a88a3a', old: true, build: { limbs: 0.1, nose: 0.5, cheeks: -0.4, jaw: 0.5 } } },
   basile: { at: FOLK_AT('kiln', 1.3, 0.4, 0.4), job: 'e_plates', model: { figure: 'stout', skin: '#c08a6a', shirt: '#8a7c68', pants: '#3c342c', hair: 'bald', hairColor: '#9a948a', beard: 'long', wear: ['apron', 'vest'], over: '#5a4a3a', trim: '#7a5a3a', old: true, build: { belly: 1, nose: 0.9, brow: 0.8 } } },
   odile: { at: FOLK_AT('busstop', 1.2, 0.3, 0.6), job: 'e_bus', model: { figure: 'woman', skin: '#8a5a40', shirt: '#8a90a0', pants: '#22252c', hair: 'short', hairColor: '#4a4540', wear: ['jacket', 'tie', 'belt'], over: '#28364a', trim: '#8a8a90', build: { jaw: 0.6, limbs: 0.4 } } },
@@ -221,19 +221,20 @@ function stepEarthTale(dt) {
 const dawnCall = () => {};
 
 // The first quarter of an hour: a ticket, a car, a crack with stars in it, a quarter in the sky.
-function stepTicket(dt) {
+function stepTicket(dt) { // nothing here waits for one place only: whoever has taken a car goes on, and whoever finds none goes on too, after a minute and a half
   const E = earthProg(), x = CROWD.hx, z = CROWD.hz; if (!E.tickets) { E.tickets = 1; colettesTicket(); return; } if (remarksBusy()) return;
-  if (!E.said || !E.said.E012) { if (earthEdgeNear(x, z, 9)) earthOnce('E012', 'E013'); return; }
-  if (!E.said.E014) { const q = earthPlaces().hanging, d = Math.hypot(q.at[0] - x, q.at[1] - z); TALE.upT += dt; if (TALE.upT > 5 && (d < 300 || TALE.upT > 40)) earthOnce('E014'); return; }
-  if (TALE.upT < 1e3) { TALE.upT = 2e3; return; } TALE.seamT += dt; if ((E.taken || []).length || G.kart || TALE.seamT > 45) chapterMark('e_ticket');
+  const car = !!G.kart || (E.taken || []).length > 0; TALE.upT += dt; if (car) TALE.seamT += dt; if (starsBelow(x, z)) { TALE.upT = Math.min(TALE.upT, 40); return; }
+  if (!E.said || !E.said.E014) { const q = earthPlaces().hanging, d = Math.hypot(q.at[0] - x, q.at[1] - z); if (TALE.upT > 45 || TALE.upT > 8 && d < 300 && (E.said || {}).E012 || TALE.seamT > 12) earthOnce('E014'); return; }
+  if (car && TALE.seamT > 20 || TALE.upT > 95) chapterMark('e_ticket');
 }
+const starsBelow = (x, z) => { const E = earthProg(); if (E.said && E.said.E012 || !earthEdgeNear(x, z, 9)) return false; earthOnce('E012', 'E013'); return true; }; // the first crack with stars in it: in the first quarter of an hour, or whenever one comes to it
 const earthEdgeNear = (x, z, r) => { const P = earthPlan(), N = P.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); return P.hole[k] < r && (P.what[k] === 1 || P.what[k] === 4 || P.what[k] === 3); };
 function colettesTicket() { playDialogue(earthL('E005', 'E006', 'E007', 'E008', 'E009', 'E010', 'E011'), () => { setGoal(false); saveGame(); }); }
 
 // What ARIA says in passing, once each.
 const PASSING = [['E016', 'cathedral', 46], ['E017', 'oldbridge', 30], ['E018', 'market', 34], ['E019', 'tower', 24]];
 function stepPassing(dt) {
-  if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket') return;
+  if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket') return; if (starsBelow(x, z)) return;
   for (const [id, at, r] of PASSING) if (Math.hypot(P[at].at[0] - x, P[at].at[1] - z) < r && earthOnce(id)) { TALE.passT = 14; return; }
   const E = earthPlan(), N = E.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); if (E.hole[k] < 8 && E.what[k] === 3 && earthOnce('E021')) { TALE.passT = 14; return; }
   if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { earthProg().tickets++; TALE.passT = 14; return; }
@@ -277,10 +278,11 @@ function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 
 OWN_STEPS.to_earth = { at: () => { const s = shipPos(); return { x: s.x, y: s.y, label: 'The Lumen' }; }, hint: () => `Walk to the Lumen and press ${K('e')}`, skip() { travelTo('earth'); } };
 const lampHint = () => (earthJob ? EARTH_JOBS[earthJob].card : CW.words || 'Where a lamp still burns, somebody is still trying.');
-OWN_STEPS.e_ticket = { at: () => null, step() {}, hint: () => CW.words || 'Nobody here has locked a car in a long time.', skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
+const drove = () => !!G.kart || (earthProg().taken || []).length > 0;
+OWN_STEPS.e_ticket = { at: () => null, step() {}, now: () => (drove() ? 'See what is left of the town' : ''), hint: () => CW.words || (drove() ? 'Drive, or walk. The lamps will find you.' : `Stand beside a car and press ${K('e')}. Nobody here has locked one in a long time.`), skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
 OWN_STEPS.e_lamps = { at: () => null, step() {}, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
 OWN_STEPS.e_under = { at: () => null, step() {}, hint: lampHint, skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
-OWN_STEPS.e_413 = { at: () => null, step() {}, hint: () => CW.words || 'Down by the river.', skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
+OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.'), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
 OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
 Object.assign(jobs.e_search, { left: 'The candles you lit stay lit.', begin() { startUnder(r => { if (earthJob !== 'e_search') return; if (r && r.left) { jobDrop(); return; } jobDone('e_search'); remark(EW.E176); }); }, reach: 1e9 });
 

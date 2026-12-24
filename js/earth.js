@@ -6,7 +6,7 @@ PLANET_BY_ID.earth = { id: 'earth', name: 'Earth', desc: 'One night that never e
   sky: { top: '#0a0d14', night: '#0a0d14', bodies: [] } };
 { const z = { id: 'earth_city', planet: 'earth', name: 'The Town', col: 0, row: 0, tier: 0, theme: 'earth', outpost: true, enemies: [], night: [], shop: { name: 'The Night Bakery', weapons: [], gadgets: [] } }; ZONES.push(z); ZONE_BY_ID[z.id] = z; }
 LAYOUTS.earth = { city: true, size: 960, style: {}, rooms: [], paths: [], rocks: [], q: {}, packs: [], t: {}, places: [],
-  home: { t: [540, 387], ship: [18, 3], hub: [0, -900, 0], kart: [-900, 0, 0], npc: [], houses: [] } };
+  home: { t: [540, 387], ship: [42, -6], hub: [0, -900, 0], kart: [-900, 0, 0], npc: [], houses: [] } };
 // The nine jobs. Whoever builds one fills in its row while the scripts load: Object.assign(jobs.e_bus, { begin, step, drop, skip, anchor, talk, free }) (R13-INTERFACE.md).
 const jobs = { e_plates: {}, e_bus: {}, e_lines: {}, e_match: {}, e_jump: {}, e_forms: {}, e_cattle: {}, e_bell: {}, e_search: {} };
 LOOKS.earth = {
