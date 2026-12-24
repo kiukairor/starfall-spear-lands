@@ -76,6 +76,11 @@ function handsWithFeet(v) {
   const one = o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements, d = feet - deckAt(e[12], e[14]); if (d && e[13] !== o.userData.deckY) o.userData.deckY = e[13] += d; }; // (once a picture, also when the scene is drawn twice)
   v.traverseVisible(one); const c = v.userData.carries; if (c && c.visible) c.traverseVisible(one); // carries: a thing in the hand that is no part of the figure (the lantern of Nocturne)
 }
+// An arrow that flies out over the edge of a deck glides down to the next floor (22 metres a second) instead of falling there from one picture to the next.
+function overEdge(q) {
+  const d = deckAt(q.x / PX, q.y / PX); if (q.floorY === undefined) { const p = G.player; q.floorY = !q.damage && Math.hypot(q.x - p.x, q.y - p.y) < 3 * PX ? deckAt(p.x / PX, p.y / PX) : d; } // (it starts at the height of the hand, wherever the tip is)
+  const s = 22 * R.dt; q.floorY += clamp(d - q.floorY, -s, s); return q.floorY - d;
+}
 const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * 1.8, Math.sin(i * Math.PI / 4) * 1.8]);
 
 (function patchHills() {
