@@ -68,7 +68,7 @@ const PAINT_HEAD = `
     float h = max(dir.y, 0.0), night = paintSky.x; vec2 p = dir.xz / (h + 0.22) * 1.25 + vec2(time * 0.0035, 3.0); vec3 lightC = vec3(0.0), darkC = vec3(0.0);
     if (day > 0.0) {
       float sun = max(dot(normalize(dir.xz + 1e-4), normalize(sunAt.xz)), 0.0), warm = pow(sun, 3.0) * exp(-h * 2.6); vec2 q = dir.xz / (h + 0.18) * 0.8 + vec2(time * 0.006, 4.0); float n = fxCloud(q + fxNoise(q * 0.6) * 0.7), up = fxCloud(q + vec2(0.10) + normalize(sunAt.xz + 1e-4) * 0.14);
-      vec3 c = mix(vec3(0.50, 0.52, 0.46), vec3(0.17, 0.30, 0.42), smoothstep(0.0, 0.5, h)); c += vec3(0.62, 0.40, 0.16) * warm; vec3 cloud = mix(vec3(0.105, 0.125, 0.145), vec3(0.34, 0.36, 0.36), smoothstep(0.02, 0.35, up - n + 0.16)); cloud += vec3(1.0, 0.66, 0.30) * smoothstep(0.62, 0.44, n) * (0.16 + 0.75 * warm); // the storm breaks up: its clouds are still black, and on the side of the sun they burn
+      vec3 c = mix(vec3(0.50, 0.52, 0.46), vec3(0.17, 0.30, 0.42), smoothstep(0.0, 0.5, h)); c += vec3(0.78, 0.50, 0.20) * warm + vec3(0.24, 0.15, 0.05) * exp(-h * 3.0) * (0.4 + 0.6 * sun); vec3 cloud = mix(vec3(0.105, 0.125, 0.145), vec3(0.34, 0.36, 0.36), smoothstep(0.02, 0.35, up - n + 0.16)); cloud += vec3(1.0, 0.66, 0.30) * smoothstep(0.62, 0.44, n) * (0.16 + 0.75 * warm); // the storm breaks up: its clouds are still black, and on the side of the sun they burn
       c = mix(c, cloud, smoothstep(0.40, 0.60, n) * 0.94); lightC = mix(c, c * vec3(0.16, 0.20, 0.32), night);
     }
     if (day < 1.0) {
@@ -128,9 +128,9 @@ const PAINT_TAIL = `
             else {
               float v = max(max(c.r, max(c.g, c.b)), 0.004), big = fxNoise(at.xz * 0.11) * 0.6 + fxNoise(at.xz * 0.31 + 4.0) * 0.4, blade = 1.0 - smoothstep(0.1, 0.2, abs(fxFig - 0.5)), gather = smoothstep(0.03, 0.22, (fxRound - fxHere) / (fxRound + fxHere + 0.02)), rim = fxEdge(uv, mix(1.3, 1.7, fig) * dot1); vec3 hue = c / v, wd = vec3(0.0), wl = vec3(0.0);
               if (day > 0.0) { // The morning after. The same old forest, wet through, and a low sun in it: gold where it falls, deep cold green where it does not.
-                float t = clamp(v * 1.16, 0.0, 1.0); if (fig < 0.5) t *= 0.88 + 0.22 * big + 0.14 * (wide - 0.5); vec3 h2 = pow(hue, vec3(mix(0.95, 1.05, fig) + 0.22 * rich)); wl = h2 * t; float g2 = dot(wl, vec3(0.3, 0.59, 0.11)); wl = mix(vec3(g2), wl, 1.0 + 0.10 * rich);
-                wl *= mix(vec3(0.72, 0.92, 1.06), vec3(1.16, 1.02, 0.80), smoothstep(0.06, 0.55, t)); wl += vec3(0.020, 0.034, 0.038) * (1.0 - t); wl *= 1.0 - 0.30 * gather; vec2 sd = normalize(sunAt.xz + 1e-4); float warm = pow(max(dot(normalize(dir.xz + 1e-4), sd), 0.0), 3.0);
-                wl = mix(wl, mix(vec3(0.30, 0.37, 0.36), vec3(0.88, 0.66, 0.36), warm), smoothstep(14.0, 120.0, far) * mix(0.42, 0.66, warm)); wl = mix(wl, wl * 0.30, 0.45 * rim * mix(0.45, 0.8, fig) * (1.0 - 0.9 * blade) * smoothstep(70.0, 30.0, far)); wl *= mix(1.0, 0.42, nz);
+                float t = clamp(v * mix(1.75, 1.22, rich), 0.0, 1.0); if (fig < 0.5) t *= 0.88 + 0.22 * big + 0.14 * (wide - 0.5); vec3 h2 = pow(hue, vec3(mix(0.95, 1.05, fig) + 0.22 * rich)); wl = h2 * t; float g2 = dot(wl, vec3(0.3, 0.59, 0.11)); wl = mix(vec3(g2), wl, 1.0 + 0.10 * rich);
+                wl *= mix(vec3(0.70, 0.90, 1.02), vec3(1.26, 1.03, 0.72), smoothstep(0.05, 0.50, t)); wl += vec3(0.020, 0.034, 0.038) * (1.0 - t); wl *= 1.0 - 0.30 * gather; vec2 sd = normalize(sunAt.xz + 1e-4); float warm = pow(max(dot(normalize(dir.xz + 1e-4), sd), 0.0), 3.0);
+                wl = mix(wl, mix(vec3(0.34, 0.37, 0.31), vec3(0.98, 0.72, 0.38), warm), smoothstep(12.0, 110.0, far) * mix(0.42, 0.72, warm)); wl = mix(wl, wl * 0.30, 0.45 * rim * mix(0.45, 0.8, fig) * (1.0 - 0.9 * blade) * smoothstep(70.0, 30.0, far)); wl *= mix(1.0, 0.42, nz);
               }
               if (day < 1.0) { // Storm. The paper is black, and light is what lies on top: deep green and blue in the shade, a dull gold where the sun still gets through, ink along every edge.
                 float t = clamp(v * 1.18, 0.0, 1.0); if (fig < 0.5) t *= 0.80 + 0.30 * big + 0.24 * (wide - 0.5); t = mix(t, t * t * (3.0 - 2.0 * t), 0.55); vec3 h2 = pow(hue, vec3(mix(0.85, 1.0, fig)));
@@ -159,13 +159,13 @@ const PAINT_TAIL = `
             c = mix(c, air, clamp(m, 0.0, 0.66) * mix(1.0, 0.45, day));
           }
           if (paleK > 0.0) { // light and mist behind something tall
-            float s_ = dot(pale.xz - eye.xz, dir.xz) / max(dot(dir.xz, dir.xz), 1e-4), beyond = sky ? 1.0 : smoothstep(s_ + 5.0, s_ + 13.0, far); if (s_ > 0.0 && beyond > 0.0) {
+            float s_ = dot(pale.xz - eye.xz, dir.xz) / max(dot(dir.xz, dir.xz), 1e-4), beyond = sky ? 1.0 : smoothstep(s_ + 8.0, s_ + 19.0, far); if (s_ > 0.0 && beyond > 0.0) {
               vec3 near_ = eye + dir * s_; float side = length(near_.xz - pale.xz) / pale.w, high = (near_.y - pale.y) / (pale.w * 1.25), turn = atan((near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x, near_.y - pale.y - pale.w * 1.5), ray_ = 0.62 + 0.75 * fxNoise(vec2(turn * 13.0, time * 0.06)) * fxNoise(vec2(turn * 5.0 + 7.0, -time * 0.04));
-              float roll = fxCloud(vec2((near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x + time * 0.5, near_.y * 1.5 - time * 0.2) * 0.085), body = smoothstep(1.35, 0.05, length(vec2(side, max(high, 0.0)))); float a = body * smoothstep(0.12, 0.62, roll + body * 0.55); vec3 light_ = mix(vec3(0.13, 0.17, 0.18), vec3(0.66, 0.73, 0.70), body * body) * ray_ * (1.0 + 1.6 * paintMood.y);
+              float roll = fxCloud(vec2((near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x + time * 0.5, near_.y * 1.5 - time * 0.2) * 0.085), body = smoothstep(1.35, 0.05, length(vec2(side, max(high, 0.0)))); float a = body * smoothstep(0.12, 0.62, roll + body * 0.55); vec3 light_ = mix(mix(vec3(0.13, 0.17, 0.18), vec3(0.66, 0.73, 0.70), body * body), mix(vec3(0.42, 0.30, 0.16), vec3(1.0, 0.80, 0.48), body * body) * mix(1.0, 0.3, nz), paintMood.x) * ray_ * (1.0 + 1.6 * paintMood.y);
               c = mix(c, light_, clamp(a, 0.0, 0.96) * beyond * paleK * (1.0 - 0.6 * guard * (1.0 - step(0.5, float(sky)))));
             }
           }
-          if (painted > 0.0 && bare.w > 0.0) { float e = 1.0 - smoothstep(0.0, 2.6, abs(d - painted - 0.2)); c += c * vec3(0.55, 0.46, 0.30) * e * (1.0 - hole) * bare.w; } // the wet edge: more colour than it will keep
+          if (painted > 0.0 && bare.w > 0.0) { float e = 1.0 - smoothstep(0.0, 2.6, abs(d - painted - 0.2)); c += (c * vec3(1.3, 1.0, 0.6) + vec3(0.13, 0.095, 0.04)) * e * (1.0 - hole) * bare.w; } // the wet edge: more colour than it will keep
           // ----- An engraving -----
           if (fx.z > 0.0) {
             float up = sky ? mix(160.0, 420.0, clamp(dir.y * 1.2, 0.0, 1.0)) : at.y, k = fx.z * (1.0 - smoothstep(inkTop - 1.5, inkTop + 1.5, up + (fxNoise(vec2(dir.x, dir.z) * 9.0) - 0.5) * (sky ? 30.0 : 2.0)));

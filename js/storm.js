@@ -5,13 +5,13 @@
 const STORM = { t: 0, next: 9, bolt: 0, seq: null, k: -1, giants: [], beams: null, mats: null };
 const STORM_LOOK = {
   dark: { top: '#0a1417', horizon: '#26332f', sun: '#b9cbbd', power: 1.75, fill: 0.5, ntop: '#02080a', nhor: '#101c1a', nsun: '#86aab4', npower: 1.0, nfill: 0.42, dusk: '#a89a78', sunY: 0.3, fog: [0.0150, 0.15], fogSun: 0.8, exp: 0.9, shade: [0.6, 0.62], sat: 0.86, con: 1.08 },
-  day: { top: '#1b5f7c', horizon: '#c9d4c4', sun: '#ffe6b8', power: 3.0, fill: 1.0, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#ffb04a', sunY: 0.44, fog: [0.0085, 0.18], fogSun: 0.75, exp: 0.94, shade: [0.26, 0.36], sat: 0.92, con: 1.02 },
+  day: { top: '#27485a', horizon: '#c4a877', sun: '#ffc078', power: 4.2, fill: 0.95, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#ffb04a', sunY: 0.27, fog: [0.0085, 0.18], fogSun: 0.95, exp: 1.02, shade: [0.30, 0.40], sat: 1.0, con: 1.05 },
 };
 const stormA = new THREE.Color(), stormB = new THREE.Color();
 function stormLight(k) {
   if (Math.abs(k - STORM.k) < 0.004) return; STORM.k = k; const L = LOOKS.verdant, a = STORM_LOOK.dark, b = STORM_LOOK.day, c = n => '#' + stormA.set(a[n]).lerp(stormB.set(b[n]), k).getHexString(), v = n => mix(a[n], b[n], k), w = n => a[n].map((q, i) => mix(q, b[n][i], k));
   Object.assign(L.day, { top: c('top'), horizon: c('horizon'), sun: c('sun'), power: v('power'), fill: v('fill') }); Object.assign(L.night, { top: c('ntop'), horizon: c('nhor'), sun: c('nsun'), power: v('npower'), fill: v('nfill') });
-  L.dusk = c('dusk'); L.sunDir[1] = v('sunY'); L.fog = w('fog'); L.fogSun = v('fogSun'); L.exp = v('exp'); L.shade = w('shade'); L.grade.sat = v('sat'); L.grade.con = v('con'); if (G.planet && G.planet.id === 'verdant' && POST.comp) applyLook(G.planet);
+  L.dusk = c('dusk'); L.sunDir[0] = mix(0.34, 0.60, k); L.sunDir[2] = mix(-0.8, 0.69, k); L.sunDir[1] = v('sunY'); /* the morning comes up behind the Queen */ L.fog = w('fog'); L.fogSun = v('fogSun'); L.exp = v('exp'); L.shade = w('shade'); L.grade.sat = v('sat'); L.grade.con = v('con'); if (G.planet && G.planet.id === 'verdant' && POST.comp) applyLook(G.planet);
 }
 function stormBolt(k = 1) { if (STORM.seq) return; STORM.seq = { t: 0, k }; const far = (1 - k) * 2.4 + 0.25; if (!green11('thunder', 0.35 + 0.6 * k, rand(-0.6, 0.6), far * 330)) gfS(() => { hiss(0.5 + k * 0.4, 0.34 * k, 'lowpass', 2600, 300, far, rand(-0.6, 0.6), 0.7); hiss(4.2, 0.30 + 0.2 * k, 'lowpass', 220, 48, far + 0.08, rand(-0.4, 0.4), 0.9); hiss(3.0, 0.16, 'lowpass', 120, 40, far + 1.4, rand(-0.5, 0.5), 1.1); }); }
 const FLASHES_KEY = 'starfall_flashes', FLASHES = { on: localStorage.getItem(FLASHES_KEY) !== '0' }; // pause menu: soft / off
