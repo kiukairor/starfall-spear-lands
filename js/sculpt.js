@@ -228,7 +228,9 @@ function askSculpt(name) {
   if ((low ? SC_LIGHT[base] : SCULPTS[base]) || SC_WORKERS.asked.has(name)) return true;
   const { S } = planOf(base);
   SC_WORKERS.asked.add(name);
-  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0 })), nb: S.bones.length, c: S.cell * (low ? SC_LOW : 1), soft: S.soft, reach: S.reach });
+  // LIGHT: on the coarse grid a shaft thinner than a block vanishes (the crossed spears of the armoury): standing things get it just thick enough to stay.
+  const c = S.cell * (low ? SC_LOW : 1), thin = q => { const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach });
   return true;
 }
 // Far away the light version is drawn. size: metres of the thing itself.

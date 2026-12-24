@@ -46,16 +46,19 @@ const LIGHT_WAIT = setTimeout(() => { if (LIGHT.no3d || LIGHT.small || LIGHT.rea
 // Everything packed in a model arrives through createImageBitmap, the photographs through imageFromAsset (js/scenery.js) and folk.js, which ask lightImage().
 
 // "Light" halves everything above 256. "Fast" halves only what is larger than 1024: at its 0.95 million points a head or a dragon never shows more. The other two: nothing.
+// Leaves, hair, ferns stay whole: shrinking loses the colour under the transparent points, and every leaf gets a black rim. The first bytes of the file tell.
+const lightClear = b => (b[0] === 0x52 ? b[15] === 0x4c || b[15] === 0x58 && (b[20] & 16) > 0 : b[0] === 0x89 ? b[25] === 4 || b[25] === 6 : false); // webp (lossless, or extended with alpha), png
 if (typeof createImageBitmap === 'function') {
   const make = window.createImageBitmap.bind(window);
   window.createImageBitmap = function (src, ...a) {
-    const r = make(src, ...a); if (!LIGHT.keep) return r;
-    return r.then(b => (Math.max(b.width, b.height) <= LIGHT.keep || a.length > 1 ? b : make(b, { resizeWidth: Math.max(1, b.width >> 1), resizeHeight: Math.max(1, b.height >> 1), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(q => { b.close(); return q; }, () => b)));
+    const r = make(src, ...a); if (!LIGHT.keep || !(src instanceof Blob)) return r; const clear = src.slice(0, 32).arrayBuffer().then(q => lightClear(new Uint8Array(q)));
+    return Promise.all([r, clear]).then(([b, whole]) => (whole || Math.max(b.width, b.height) <= LIGHT.keep || a.length > 1 ? b : make(b, { resizeWidth: Math.max(1, b.width >> 1), resizeHeight: Math.max(1, b.height >> 1), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(q => { b.close(); return q; }, () => b)));
   };
 }
 // An image or a canvas at half size (a canvas), or the same thing if the level is another one.
 function lightImage(img) {
   if (!LIGHT.keep || !img || Math.max(img.width, img.height) <= LIGHT.keep) return img;
+  const at = img.src ? img.src.indexOf(';base64,') : -1; if (at > 0) { const t = atob(img.src.slice(at + 8, at + 8 + 44)); if (lightClear(Uint8Array.from(t, c => c.charCodeAt(0)))) return img; }
   const c = document.createElement('canvas'); c.width = Math.max(1, img.width >> 1); c.height = Math.max(1, img.height >> 1); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c;
 }
 
@@ -83,10 +86,10 @@ function lightShaders() {
   #endif`);
   either('envmap_physical_pars_fragment', 'vec4 envMapColor = textureCubeUV( envMap, worldNormal, 1.0 );', 'vec4 envMapColor = vec4( liteAll( worldNormal ), 1.0 );');
   either('envmap_physical_pars_fragment', 'vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );', 'vec4 envMapColor = vec4( liteSky( reflectVec, roughness ), 1.0 );');
-  // Clouds passing over the land: two waves instead of seven.
+  // Clouds passing over the land: only the large waves of the full ones, so that their shadows lie at the same places.
   const cloud = /float cloudShade\(vec3 w\) \{/; if (cloud.test(C.lights_pars_begin)) C.lights_pars_begin = C.lights_pars_begin.replace(cloud, `$&
     #ifdef LITE
-      { vec2 lp = (w.xz + uCloud.xy) * 0.062; float l1 = sin(lp.x + 0.8 * lp.y) * cos(lp.y * 0.93 - 0.4 * lp.x), ls = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, l1); if (uCloud.w > 0.0) { vec2 lq = w.xz * 1.15; ls *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, sin(lq.x + 0.7 * lq.y) * cos(lq.y * 1.07 - 0.9 * lq.x) * 1.3)); } return ls; }
+      { vec2 lp = (w.xz + uCloud.xy) * 0.062; float l1 = sin(lp.x + 1.7 * sin(lp.y * 0.71)) * cos(lp.y * 0.93 + 1.3 * sin(lp.x * 0.57)), ls = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, l1); if (uCloud.w > 0.0) { vec2 lq = w.xz * 1.15 + 0.05 * uCloud.xy; ls *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, sin(lq.x + 1.9 * sin(lq.y * 0.83)) * cos(lq.y * 1.07 + 1.6 * sin(lq.x * 0.69)) * 1.3)); } return ls; }
     #endif
 `);
   for (const k of ['standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.uLite = { value: LIGHT_SKY };
@@ -139,8 +142,8 @@ function lightLand() {
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd; float gRock = 0.0; vec3 gRockCol = vec3(0.0);
         if (vBlend.y > 0.03) {
-          vec3 rp = vWp * 0.21, an = abs(vWn); vec2 ru = an.x > an.y && an.x > an.z ? rp.zy : an.y > an.z ? rp.xz : rp.xy;
-          vec3 rk = texture2D(uRock, ru).rgb, rk2 = texture2D(uRock, ru * 0.23 + 0.3).rgb; rk = mix(rk, vec3(dot(rk, vec3(0.36))), uGrey); rk2 = mix(rk2, vec3(dot(rk2, vec3(0.36))), uGrey);
+          vec3 rp = vWp * 0.21, an = abs(vWn); vec3 ru = an.x > an.y && an.x > an.z ? vec3(rp.zy, 0.4) : an.y > an.z ? vec3(rp.xz, 0.0) : vec3(rp.xy, 0.2); // the same places in the photograph as the full one: light and dark lie where they always lie
+          vec3 rk = texture2D(uRock, ru.xy).rgb, rk2 = texture2D(uRock, ru.xy * 0.23 + ru.z).rgb; rk = mix(rk, vec3(dot(rk, vec3(0.36))), uGrey); rk2 = mix(rk2, vec3(dot(rk2, vec3(0.36))), uGrey);
           float strata = 0.8 + 0.2 * sin(vWp.y * 3.1 + rk2.g * 7.0); gRock = smoothstep(0.3, 0.6, vBlend.y + (rk2.g - 0.6) * 0.9); gRockCol = uRockCol * rk * (0.35 + 1.0 * rk2) * strata;
         }`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
