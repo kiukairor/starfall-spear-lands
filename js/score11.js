@@ -17,9 +17,9 @@
 Object.assign(PLAYERS, {
   menah: [0.5, 0.24, 0.9, -0.3, 0.7, 0.1], menah2: [0.5, 0.28, 0.9, 0.3, 0.7, 0.1], womenah: [0.42, 0.22, 1, 0.36, 0.8, 0.1], womenah2: [0.42, 0.26, 1, -0.36, 0.8, 0.1],
   menoo: [0.56, 0.5, 1.4, -0.08, 0.7, 0.15], womenoo: [0.44, 0.5, 1.4, 0.1, 0.9, 0.15], chant: [0.56, 0.045, 0.16, -0.26, 0.6, 0.04], chant2: [0.56, 0.055, 0.16, 0.26, 0.6, 0.04], solo: [0.5, 0.16, 0.7, 0, 0.85, 0.06],
-  giant: [0.95, 0, 0.6, -0.04, 0.5, 0], hide: [0.62, 0, 0.25, 0.2, 0.4, 0], thunder: [0.6, 0.9, 1.8, 0, 0.35, 0.1], gongroll: [0.42, 0, 1.6, 0.25, 0.5, 0], greatgong: [0.6, 0, 2, -0.2, 0.6, 0], toll: [0.46, 0, 2.5, -0.12, 0.9, 0],
+  giant: [0.8, 0, 0.6, -0.04, 0.5, 0], hide: [0.62, 0, 0.25, 0.2, 0.4, 0], thunder: [0.6, 0.9, 1.8, 0, 0.35, 0.1], gongroll: [0.42, 0, 1.6, 0.25, 0.5, 0], greatgong: [0.6, 0, 2, -0.2, 0.6, 0], toll: [0.46, 0, 2.5, -0.12, 0.9, 0],
   bowed: [0.34, 0, 1.4, 0.36, 0.8, 0], silver: [0.24, 0.9, 1.8, -0.25, 0.8, 0.1], harpsi: [0.46, 0, 0.3, 0.16, 0.5, 0], chime: [0.4, 0, 0.9, -0.3, 0.75, 0],
-  tremcelli: [0.42, 0.3, 0.7, 0.36, 0.5, 0.05], tremviolas: [0.38, 0.3, 0.7, 0.14, 0.5, 0.05], tremviolins: [0.34, 0.3, 0.8, -0.4, 0.55, 0.05], abyss: [0.62, 0, 0.7, 0.08, 0.5, 0.02], ground: [0.5, 0.35, 0.9, 0, 0, 0],
+  tremcelli: [0.42, 0.3, 0.7, 0.36, 0.5, 0.05], tremviolas: [0.38, 0.3, 0.7, 0.14, 0.5, 0.05], tremviolins: [0.34, 0.3, 0.8, -0.4, 0.55, 0.05], abyss: [0.62, 0, 0.7, 0.08, 0.5, 0.02], ground: [0.34, 0.35, 0.9, 0, 0, 0],
 });
 const ALIAS11 = { chant: 'menah', chant2: 'menah2' }; // the same singers, with short breath
 
@@ -58,7 +58,7 @@ const oneOfFive = (tune, k) => parts20(tune).map((w, i) => (i % 5 === k ? w : '-
 
 // ---------- Verdant ----------
 // The tune over a bass that sinks step by step, and climbs back only in its last third.
-const STORM = 'Dm | Eb/D | A/C#:1 Bbm/Db:3 | Bbm/Db | Fm/C | Eb/Bb | Gm/Bb:1 A:3 | A | Dm/F | Bb | Gm:1 Ab:3 | Ab | Dm/A | Eb/Bb | A/C#:1 Dm:3 | Dm';
+const STORM11 = 'Dm | Eb/D | A/C#:1 Bbm/Db:3 | Bbm/Db | Fm/C | Eb/Bb | Gm/Bb:1 A:3 | A | Dm/F | Bb | Gm:1 Ab:3 | Ab | Dm/A | Eb/Bb | A/C#:1 Dm:3 | Dm';
 const TUNE_D = 'D4:3 A4:1 G4:4 E4:1 F#4:7 F#4:3 C#5:1 B4:4 G4:1 A4:7 A4:3 E5:1 D5:4 B4:1 C#5:7 D5:3 A5:1 G5:4 E5:1 F#5:7'; // the tune when it is well again
 const CREEP = [0, 0, 1, 0, 0, -1, 0, 0]; // ink: it leans on every side of the note and never leaves it
 
@@ -66,8 +66,8 @@ Object.assign(SCOREBOOK, {
   // The dying forest. It begins with almost nothing, a horn that knows only the first three notes, and grows for two minutes.
   storm: [{ bpm: 60, vol: 1, mix: 'dark', hall: 'cathedral', dyn: true }, B => B
     .sec(8, 'Dm | Dm | Eb/D | Dm | Dm | Bbm/Db | Bbm/Db | A/C#', s => s.bass('ground', { lo: 24, v: [0.3, 0.5] }).pad('menoo', { lo: 38, hi: 55, n: 2, v: [0.2, 0.5] }).tide('tremcelli', { lo: 43, hi: 58, n: 2, v: [0.03, 0.34] }).line('horn', '-:4 D4:3 A4:1 G4:6 -:2 D4:3 A4:1 F4:7 -:1 E4:4', { v: 0.5, send: 1 }).hit('toll', 0, { n: 50, v: 0.4, d: 10 }).long('thunder', 6, 8, 60, 0.03, 0.4).long('thunder', 14, 6, 60, 0.4, 0.04).hit('bowed', 17, { n: 60, v: 0.4, d: 6 }).hit('giant', 0, { v: 0.4 }).hit('giant', 16, { v: 0.34 }).gale({ v: 0.9 }), { mark: true })
-    .sec(16, STORM, s => s.bass('ground', { lo: 24, v: 0.46 }).bass('basses', { lo: 25, v: [0.34, 0.56] }).sing('menah', TUNE, { oct: -1, v: [0.34, 0.6] }).line('celli', TUNE, { oct: -1, v: [0.46, 0.66], lead: false }).pad('violas', { lo: 53, hi: 67, n: 2, v: [0.18, 0.44] }).pad('womenoo', { from: 8, lo: 65, hi: 79, n: 2, v: [0, 0.5] }).tide('tremviolins', { from: 4, lo: 69, hi: 82, n: 1, v: [0.03, 0.3], every: 4 }).drum('giant', 'X...............................', { v: [0.44, 0.7] }).hit('bowed', 27, { n: 67, v: 0.34, d: 6 }).build(64, 8, 0.5).gale())
-    .sec(12, STORM.split('|').slice(0, 12).join('|'), s => s.bass('ground', { lo: 24, v: 0.5 }).bass('basses', { lo: 25, v: [0.5, 0.7] }).bass('pedal', { lo: 36, v: [0.24, 0.6] }).sing('womenah', TUNE, { v: [0.46, 0.86] }).line('horn', TUNE, { v: [0.5, 0.86], lead: false }).line('violins', TUNE, { from: 4, oct: 1, v: [0.3, 0.7], lead: false }).choir('menah', { lo: 43, hi: 58, n: 2, v: [0.3, 0.7] }).pad('organ', { from: 4, lo: 50, hi: 67, v: [0.1, 0.44] }).tide('trombone', { lo: 45, hi: 58, n: 2, v: [0.08, 0.64] }).pulse('cellispic', 'X.x.x.X.x.x.X.x.', { lo: 38, v: [0.3, 0.6] }).tide('tremviolas', { lo: 57, hi: 70, n: 2, v: [0.08, 0.44] })
+    .sec(16, STORM11, s => s.bass('ground', { lo: 24, v: 0.46 }).bass('basses', { lo: 25, v: [0.34, 0.56] }).sing('menah', TUNE, { oct: -1, v: [0.34, 0.6] }).line('celli', TUNE, { oct: -1, v: [0.46, 0.66], lead: false }).pad('violas', { lo: 53, hi: 67, n: 2, v: [0.18, 0.44] }).pad('womenoo', { from: 8, lo: 65, hi: 79, n: 2, v: [0, 0.5] }).tide('tremviolins', { from: 4, lo: 69, hi: 82, n: 1, v: [0.03, 0.3], every: 4 }).drum('giant', 'X...............................', { v: [0.44, 0.7] }).hit('bowed', 27, { n: 67, v: 0.34, d: 6 }).build(64, 8, 0.5).gale())
+    .sec(12, STORM11.split('|').slice(0, 12).join('|'), s => s.bass('ground', { lo: 24, v: 0.5 }).bass('basses', { lo: 25, v: [0.5, 0.7] }).bass('pedal', { lo: 36, v: [0.24, 0.6] }).sing('womenah', TUNE, { v: [0.46, 0.86] }).line('horn', TUNE, { v: [0.5, 0.86], lead: false }).line('violins', TUNE, { from: 4, oct: 1, v: [0.3, 0.7], lead: false }).choir('menah', { lo: 43, hi: 58, n: 2, v: [0.3, 0.7] }).pad('organ', { from: 4, lo: 50, hi: 67, v: [0.1, 0.44] }).tide('trombone', { lo: 45, hi: 58, n: 2, v: [0.08, 0.64] }).pulse('cellispic', 'X.x.x.X.x.x.X.x.', { lo: 38, v: [0.3, 0.6] }).tide('tremviolas', { lo: 57, hi: 70, n: 2, v: [0.08, 0.44] })
       .drum('giant', 'X.......x...x...', { v: [0.46, 0.86] }).drum('hide', '......x.......xx', { from: 4, v: [0.3, 0.6] }).blow(0, 0.7).build(48, 8, 0.8).gale())
     .sec(4, 'Dm/A | Eb/Bb | A/C#:1 Dm:3 | Dm', s => s.blow(0, 0.95).bass('ground', { lo: 24, v: [0.6, 0.4] }).bass('basses', { lo: 25, v: [0.7, 0.36] }).bass('pedal', { lo: 36, v: [0.66, 0.2] }).sing('womenah', 'D5:3 A5:1 G5:4 E5:1 F5:7', { v: [0.9, 0.34] }).line('horn', 'D5:3 A5:1 G5:4 E5:1 F5:7', { v: [0.86, 0.3], oct: -1, lead: false }).line('violins', 'D5:3 A5:1 G5:4 E5:1 F5:7', { v: [0.7, 0.26], oct: 1, lead: false }).choir('menah', { lo: 43, hi: 58, n: 2, v: [0.8, 0.26] }).pad('organ', { lo: 50, hi: 69, v: [0.5, 0.08] }).pad('trombone', { lo: 43, hi: 57, n: 2, v: [0.7, 0.12] }).drum('giant', 'X.......x.......', { to: 3, v: [0.8, 0.3] }).hit('crash', 0, { v: 0.5 }).gale())
     .sec(8, 'Dm | Dm | Eb/D | Eb/D | Bbm/Db | Bbm/Db | A/C# | A/C#', s => s.bass('ground', { lo: 24, v: [0.44, 0.3] }).pad('menoo', { lo: 38, hi: 55, n: 2, v: [0.4, 0.2] }).line('womenoo', 'A4:7 -:1 Bb4:7 -:1 F4:7 -:1 E4:6 -:2', { v: 0.44 }).pad('silver', { lo: 74, hi: 86, n: 1, v: 0.3 }).hit('moan', 8, { v: 0.4 }).hit('bowed', 14, { n: 48, v: 0.4, d: 7 }).hit('toll', 16, { n: 53, v: 0.26, d: 10 }).gale({ v: 0.9 }), { mark: true })],
@@ -122,17 +122,17 @@ Object.assign(SCOREBOOK, {
       .sec(8, up, s => top(mid(low(s))).blow(0, 0.8).hit('crash', 0, { v: 0.6 }).sing('womenah', tuneA, { v: [0.8, 1] }).line('horn', tuneA, { v: [0.8, 1], lead: false }).line('trumpet', tuneA, { v: 0.72, lead: false }).line('violins', tuneA, { oct: 1, v: 0.7, lead: false }).choir('menah', { lo: 45, hi: 60, n: 2, v: 0.72 }).pad('trombone', { lo: 45, hi: 58, n: 2, v: [0.4, 0.7] }).build(32, 5, 0.7));
   }],
   // The return of colour. One glass note; five drops, one from each friend; and then the largest sound of the whole story.
-  colour: [{ bpm: 72, vol: 1.08, tr: 2, loop: false, mix: 'one', hall: 'cathedral', dyn: true, phrase: 8 }, B => B
-    .sec(2, 'D5 | A7sus4:2 A7:2', s => s.pad('silver', { to: 1, lo: 74, hi: 86, n: 1, v: 0.44 }).long('womenoo', 0, 8, 69, 0.14, 0.6)
+  colour: [{ bpm: 72, vol: 1, tr: 2, loop: false, mix: 'one', hall: 'cathedral', dyn: true, phrase: 8 }, B => B
+    .sec(1, 'D5:2 A7:2', s => s.long('silver', 0, 4, 74, 0.1, 0.29)
       // the five notes of the tune, one for each guardian, and every one of them stays: D A G E F sharp
-      .long('celli', 0, 8, 50, 0.2, 0.8).hit('chime', 0, { n: 74, v: 0.6, d: 3 }).long('horn', 1.5, 6.5, 57, 0.14, 0.8).hit('chime', 1.5, { n: 81, v: 0.55, d: 3 }).long('violins', 3, 5, 79, 0.08, 0.7).hit('chime', 3, { n: 79, v: 0.55, d: 3 }).long('womenah', 4.5, 3.5, 76, 0.12, 0.8).long('womenah2', 4.5, 3.5, 76, 0.12, 0.8).hit('chime', 4.5, { n: 88, v: 0.5, d: 3 })
-      .long('menah', 5.5, 2.5, 54, 0.12, 0.9).long('menah2', 5.5, 2.5, 57, 0.12, 0.9).long('trombone', 4, 4, 50, 0.04, 0.85).long('trombone', 4, 4, 45, 0.04, 0.85).long('organ', 4, 4, 57, 0.03, 0.6).long('pedal', 2, 6, 45, 0.04, 0.75).arp('harp', { rate: 0.25, from: 1, lo: 62, pat: [0, 1, 2, 3, 4, 5, 6, 7], v: [0.2, 0.7] }).long('tremviolins', 2, 6, 81, 0.03, 0.66).long('tremviolas', 2, 6, 69, 0.03, 0.66).long('thunder', 1, 7, 60, 0.03, 0.8).long('timproll', 2, 6, 45, 0.03, 0.9).hit('gongroll', 0.6, { v: 0.7, d: 12 }))
+      .long('celli', 0, 3.88, 50, 0.2, 0.49).hit('chime', 0, { n: 74, v: 0.6, d: 3 }).long('horn', 0.75, 3.13, 57, 0.14, 0.49).hit('chime', 0.75, { n: 81, v: 0.55, d: 3 }).long('violins', 1.5, 2.38, 79, 0.08, 0.44).hit('chime', 1.5, { n: 79, v: 0.55, d: 3 }).long('womenah', 2.25, 1.63, 76, 0.12, 0.49).long('womenah2', 2.25, 1.63, 76, 0.12, 0.49).hit('chime', 2.25, { n: 88, v: 0.5, d: 3 })
+      .long('menah', 2.75, 1.13, 57, 0.12, 0.52).long('menah2', 2.75, 1.13, 57, 0.12, 0.52).long('trombone', 2, 1.88, 57, 0.05, 0.51).long('trombone', 2, 1.88, 45, 0.05, 0.51).long('organ', 2, 1.88, 57, 0.03, 0.36).long('pedal', 2, 1.88, 45, 0.05, 0.45).arp('harp', { rate: 0.25, lo: 62, pat: [0, 1, 2, 3, 4, 5, 6, 7], v: [0.14, 0.46] }).long('tremviolins', 1, 2.88, 81, 0.03, 0.39).long('tremviolas', 1, 2.88, 69, 0.03, 0.39).long('thunder', 0.5, 3.38, 60, 0.03, 0.48).long('timproll', 0.5, 3.38, 45, 0.03, 0.52).hit('chime', 3, { n: 90, v: 0.5, d: 3 }))
     .sec(8, 'D | G/B | A/C#:1 D:3 | Bm7 | D/F# | G | Em7:1 A:3 | A', s => { const t = parts20(TUNE_D).slice(0, 10).join(' ');
       s.blow(0, 1).hit('crash', 0, { v: 0.8 }).hit('toll', 0, { n: 62, v: 0.6, d: 8 }).sing('womenah', t, { oct: 1, v: [0.8, 0.86] }).line('horn', t, { v: 0.95, lead: false }).line('violins', t, { oct: 1, v: 0.8, lead: false }).line('trumpet', t, { v: 0.74, lead: false }).choir('menah', { lo: 45, hi: 62, n: 2, v: 0.8 }).pad('trombone', { lo: 45, hi: 62, n: 3, v: 0.66 }).pad('organ', { lo: 50, hi: 74, n: 4, v: 0.56 }).bass('pedal', { lo: 36, v: 0.72 }).bass('basses', { lo: 26, v: 0.7 }).bass('tuba', { lo: 33, v: 0.56 }).bass('ground', { lo: 24, v: 0.4 })
         .ost('violaspic', { lo: 62, v: 0.4, scale: [2, 4, 6, 7, 9, 11, 1], fill: 1 }).arp('harp', { rate: 0.5, lo: 62, pat: [0, 1, 2, 3, 4, 3, 2, 1], v: 0.4 }).drum('giant', 'X.......x.....x.', { v: 0.86 }).timp('x...x.oo', { v: 0.56 }).build(32, 6, 0.6); })
     .sec(8, 'D/A | G/B | Em:1 F#m:3 | F#m | Bb | C | A/C#:1 D:3 | D', s => { const t = 'A4:3 E5:1 D5:4 B4:1 C#5:7 D5:3 A5:1 G5:4 E5:1 F#5:7';
-      s.blow(0, 0.9).hit('crash', 0, { v: 0.7 }).sing('womenah', t, { v: [0.9, 1] }).line('horn', t, { v: 1, lead: false }).line('violins', t, { oct: 1, v: [0.8, 0.9], lead: false }).line('trumpet', t, { v: 0.8, lead: false }).choir('menah', { lo: 45, hi: 64, n: 3, v: [0.7, 0.95] }).pad('trombone', { lo: 45, hi: 62, n: 3, v: [0.6, 0.85] }).pad('organ', { lo: 50, hi: 76, n: 4, v: [0.5, 0.72] }).bass('pedal', { lo: 36, v: [0.66, 0.85] }).bass('basses', { lo: 26, v: 0.74 }).bass('tuba', { lo: 33, v: 0.6 }).bass('ground', { lo: 24, v: 0.44 })
-        .ost('violaspic', { lo: 62, v: 0.44, scale: [2, 4, 6, 7, 9, 11, 1], to: 6, fill: 1 }).drum('giant', 'X.......X..x..x.', { v: [0.8, 1] }).drum('hide', '..x...x...x.x.xx', { from: 4, v: 0.5 }).timp('x...x.oo', { v: [0.5, 0.7] }).hit('crash', 16, { v: 0.7 }).build(24.9, 6, 0.8).blow(25, 1).hit('crash', 25, { v: 0.8 }).hit('toll', 25, { n: 62, v: 0.6, d: 8 }); })
+      s.hit('giant', 0, { v: 0.4 }).sing('womenah', t, { v: [0.42, 1] }).line('horn', t, { v: [0.5, 1], lead: false }).line('violins', t, { oct: 1, v: [0.4, 0.95], lead: false }).line('trumpet', t, { from: 4, v: [0.5, 0.86], lead: false }).choir('menah', { lo: 45, hi: 64, n: 3, v: [0.26, 0.95] }).pad('trombone', { from: 3, lo: 45, hi: 62, n: 3, v: [0.24, 0.85] }).pad('organ', { from: 2, lo: 50, hi: 76, n: 4, v: [0.14, 0.72] }).bass('pedal', { lo: 36, v: [0.3, 0.85] }).bass('basses', { lo: 26, v: [0.36, 0.78] }).bass('tuba', { from: 4, lo: 33, v: [0.4, 0.62] }).bass('ground', { lo: 24, v: [0.2, 0.46] })
+        .ost('violaspic', { lo: 62, v: [0.2, 0.5], scale: [2, 4, 6, 7, 9, 11, 1], to: 6, fill: 1 }).drum('giant', 'X.......X..x..x.', { v: [0.34, 1] }).drum('hide', '..x...x...x.x.xx', { from: 4, v: 0.5 }).timp('x...x.oo', { from: 3, v: [0.3, 0.7] }).hit('crash', 16, { v: 0.7 }).build(24.9, 6, 0.8).blow(25, 1).hit('crash', 25, { v: 0.8 }).hit('toll', 25, { n: 62, v: 0.6, d: 8 }); })
     .sec(8, 'D | D | G/D | D | D | D | G/D | D', s => s.blow(0, 0.6).pad('organq', { lo: 50, hi: 69, v: [0.5, 0.06], to: 5 }).pad('womenoo', { lo: 69, hi: 81, n: 2, v: [0.6, 0.12], to: 5 }).pad('menoo', { lo: 45, hi: 57, n: 2, v: [0.6, 0.16], to: 6 }).bass('basses', { lo: 26, v: [0.5, 0.1], to: 6 }).line('horn', 'D4:3 A4:1 G4:4 E4:1 F#4:7', { at: 4, v: [0.6, 0.4] }).arp('harp', { rate: 0.5, to: 4, lo: 62, pat: [0, 1, 2, 3, 4, 3, 2, 1], v: [0.4, 0.12] }).line('chime', 'D5:3 A5:1 G5:4 E5:1 F#5:4', { at: 20, v: 0.34, lead: false }))],
 
   // One stays behind. Four friends begin the tune; the last note comes late, from far away among the trees.
@@ -189,15 +189,18 @@ Object.assign(SCOREBOOK, {
       .sec(8, S1, s => top(mid(low(s))).blow(0, 0.8).line('trombone', turn, { v: 0.84 }).both('chant', 'line', turn, { v: 0.9, lead: false }).line('horn', turn, { oct: 1, v: 0.6, lead: false }).build(24, 9, 0.6)); }],
   // The moon in both hands. One voice. Nothing else but the hall, and at the very end the ground under it.
   moon: [{ bpm: 46, vol: 1.1, tr: -2, mix: 'one', hall: 'cathedral' }, B => B
-    .sec(9, 'Dm', s => s.line('solo', '-:2 D4:3 A4:1.5 G4:5 -:1.5 E4:1 F4:5.5 -:2.5 F4:3 C5:1.5 Bb4:4.5 -:1', { v: 0.62, lead: false }), { mark: true })
+    .sec(8, 'Dm', s => s.line('solo', '-:0.5 D4:3 A4:1.5 G4:5 -:1.5 E4:1 F4:5.5 -:2.5 F4:3 C5:1.5 Bb4:4.5 -:2.5', { v: 0.62, lead: false }), { mark: true })
     .sec(9, 'Dm', s => s.line('solo', 'G4:1 A4:6 -:3 A4:3 E5:1.5 D5:5 -:1.5 Bb4:1 C5:5 -:3 G4:1 A4:4 -:1', { v: 0.7, lead: false }).long('silver', 6, 24, 74, 0.02, 0.1))
     .sec(8, 'Dm', s => s.line('solo', 'D5:3 A5:2 G5:6 -:2 E5:1.5 F5:7.5 -:3 E5:1 D5:6', { v: [0.78, 0.5], lead: false }).long('silver', 6, 24, 74, 0.1, 0.02).long('ground', 12, 18, 26, 0.02, 0.16), {})],
   // Morning. Low strings under the bells; then the sun comes over the edge, and the tune is at home for the first time in nine hundred years.
-  morning: [{ bpm: 60, vol: 1.05, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => B
-    .sec(6, 'Bb/D | Bb/D | C/E | C/E | F:2 G:2 | A7sus4:2 A7:2', s => s.hit('toll', 0, { n: 57, v: 0.5, d: 6 }).hit('toll', 4, { n: 57, v: 0.42, d: 6 }).hit('toll', 8, { n: 57, v: 0.42, d: 6 }).hit('toll', 12, { n: 57, v: 0.42, d: 6 }).hit('toll', 16, { n: 57, v: 0.44, d: 6 }).hit('toll', 20, { n: 57, v: 0.46, d: 6 }).bass('ground', { lo: 24, v: [0.1, 0.4] }).bass('basses', { lo: 26, v: [0.16, 0.5] }).pad('celli', { lo: 45, hi: 60, n: 2, v: [0.12, 0.56] }).pad('violas', { from: 2, lo: 55, hi: 69, n: 2, v: [0.08, 0.6] }).pad('violins', { from: 3, lo: 69, hi: 83, n: 2, v: [0.05, 0.64] }).pad('womenoo', { from: 2, lo: 62, hi: 77, n: 2, v: [0.05, 0.6] }).pad('menoo', { lo: 43, hi: 57, n: 2, v: [0.1, 0.6] }).arp('harp', { from: 4, rate: 0.25, lo: 60, pat: [0, 1, 2, 3, 4, 5, 6, 7], v: [0.1, 0.6] }).build(24, 6, 0.6))
-    .sec(8, 'D | G/D | A/C#:1 D:3 | Bm7 | D/F# | G | Em:1 A:3 | A7', s => { const t = parts20(TUNE_D).slice(0, 10).join(' '); s.hit('toll', 0, { n: 62, v: 0.5, d: 8 }).hit('crash', 0, { v: 0.4 }).hit('giant', 0, { v: 0.6 }).line('horn', t, { v: [0.7, 0.84] }).line('violins', t, { oct: 1, v: [0.56, 0.74], lead: false }).sing('womenah', t, { v: [0.5, 0.7], lead: false }).pad('menah', { lo: 45, hi: 60, n: 2, v: [0.4, 0.6] }).pad('violas', { lo: 57, hi: 71, n: 3, v: 0.5 }).pad('celli', { lo: 45, hi: 58, n: 2, v: 0.5 }).bass('basses', { lo: 26, v: 0.55 }).bass('pedal', { lo: 36, v: [0.3, 0.5] }).pad('organq', { lo: 53, hi: 72, v: 0.36 }).arp('harp', { rate: 0.5, lo: 62, pat: [0, 1, 2, 3, 4, 3, 2, 1], v: 0.44 }).drum('giant', 'x...............', { v: 0.44 }); })
-    .sec(4, 'Bb | C | A/C#:1 D:3 | D', s => s.line('horn', 'D4:3 A4:1 G4:4 E4:1 F#4:7', { v: 0.8 }).line('violins', 'D5:3 A5:1 G5:4 E5:1 F#5:7', { oct: 0, v: [0.74, 0.4], lead: false }).sing('womenah', 'D5:3 A5:1 G5:4 E5:1 F#5:7', { v: [0.7, 0.4], lead: false }).pad('menah', { lo: 45, hi: 60, n: 2, v: [0.6, 0.34] }).pad('violas', { lo: 57, hi: 71, n: 3, v: [0.5, 0.3] }).bass('basses', { lo: 26, v: [0.55, 0.3] }).bass('pedal', { lo: 36, v: [0.5, 0.2] }).pad('trombone', { lo: 45, hi: 60, n: 2, v: [0.5, 0.2] }).arp('harp', { rate: 0.5, lo: 62, pat: [0, 1, 2, 3, 4, 3, 2, 1], v: [0.44, 0.24] }).hit('giant', 0, { v: 0.6 }).hit('giant', 9, { v: 0.5 }))
-    .sec(4, 'D | D | D | D', s => s.pad('organq', { to: 2, lo: 50, hi: 66, n: 2, v: [0.26, 0.05] }).pad('womenoo', { to: 2, lo: 62, hi: 74, n: 2, v: [0.34, 0.06] }).line('piano', 'D4:2 A4:2', { at: 1, v: 0.36 }))],
+  // Morning, written to the picture (seconds): twelve strokes 2.35 apart from 0 to 25.85, four people speak at 12.4, 19.2, 27.2 and
+  // 35.2, the sun at 41.8, one note alone from 51.5 to 55 (a child counts into it), gone at 62, then an echo. Eleven bars before the sun give the speed.
+  morning: [{ bpm: 44 * 60 / 41.8, vol: 1.05, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => { const at = t => t * 44 / 41.8; return B
+    .sec(11, 'Bb/D | Bb/D | Gm/D | Gm/D | Bb/D | Bb/D | Gm/D | C/E | F | G | A7sus4:2 A7:2', s => { for (let i = 0; i < 12; i++) s.hit('toll', at(i * 2.35), { n: 50, v: i === 11 ? 0.6 : 0.42 + 0.01 * i, d: 6, send: 1 }); s.bass('ground', { lo: 24, v: [0.06, 0.4] }).bass('basses', { lo: 26, v: [0.1, 0.5] }).pad('celli', { lo: 45, hi: 60, n: 2, v: [0.08, 0.6] }).pad('menoo', { from: 3, lo: 43, hi: 57, n: 2, v: [0.05, 0.6] }).pad('violas', { from: 5, lo: 55, hi: 69, n: 2, v: [0.05, 0.62] }).pad('womenoo', { from: 7, lo: 62, hi: 77, n: 2, v: [0.05, 0.62] }).pad('violins', { from: 8, lo: 69, hi: 83, n: 2, v: [0.05, 0.68] }).pad('horn', { from: 9, lo: 53, hi: 69, n: 2, v: [0.1, 0.66] }).arp('harp', { from: 9, rate: 0.25, lo: 60, pat: [0, 1, 2, 3, 4, 5, 6, 7], v: [0.1, 0.62] }).long('tremviolins', 37, 7, 81, 0.02, 0.5).build(44, 6, 0.7); })
+    // the sun: the tune twice as fast as it ever was, in major, and its last note is the one that stays
+    .sec(4, 'D:2 G/D:2 | D | D | D', s => { const t = 'D4:1.5 A4:0.5 G4:2 E4:0.5 F#4:3.5'; s.hit('crash', 0, { v: 0.5 }).hit('giant', 0, { v: 0.8 }).hit('gong', 0, { v: 0.4 }).line('horn', t, { v: [0.86, 0.6] }).line('trumpet', t, { oct: 1, v: [0.6, 0.4], lead: false }).line('violins', t, { oct: 1, v: [0.8, 0.5], lead: false }).sing('womenah', t, { oct: 1, v: [0.8, 0.5], lead: false }).pad('menah', { to: 2, lo: 45, hi: 60, n: 2, v: [0.74, 0.14] }).pad('organ', { to: 2, lo: 50, hi: 66, n: 3, v: [0.5, 0.05] }).pad('trombone', { to: 1, lo: 45, hi: 60, n: 2, v: [0.7, 0.3] }).pad('violas', { to: 2, lo: 57, hi: 71, n: 3, v: [0.62, 0.06] }).pad('celli', { to: 2, lo: 45, hi: 58, n: 2, v: [0.62, 0.05] }).bass('basses', { to: 2, lo: 26, v: [0.62, 0.05] }).bass('pedal', { to: 1, lo: 36, v: [0.6, 0.3] }).bass('ground', { to: 2, lo: 24, v: [0.5, 0.04] }).arp('harp', { to: 2, rate: 0.5, lo: 62, pat: [0, 1, 2, 3, 4, 3, 2, 1], v: [0.5, 0.08] })
+      .long('womenoo', 6, at(62) - 50, 78, 0.34, 0.02).long('violins', 6, at(62) - 50, 78, 0.2, 0.01); })
+    .sec(5, 'D | D | D | D | D', s => s.line('piano', 'D4:1.5 A4:0.5 G4:2 E4:0.5 F#4:4', { at: at(64) - 60, v: 0.3 })); }],
 });
 
 // ---------- What the game asks for ----------
@@ -208,9 +211,12 @@ const S11 = { state: 'idle', scene: null, opt: {}, five: 0, showFive: 0, look: '
 function loadChoir(src = 'assets/orchestra11.js') {
   if (S11.state !== 'idle') return; S11.state = 'loading';
   const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => { S11.state = 'failed'; };
-  s.onload = () => decodeOrchestra(window.ORCHESTRA11).then(() => { for (const a in ALIAS11) SCORE.bank[a] = SCORE.bank[ALIAS11[a]]; window.ORCHESTRA11 = null; S11.state = 'ready'; }, err => { S11.state = 'failed'; window.ORCHESTRA11 = null; console.warn('The choir could not come', err); });
+  s.onload = () => { const all = window.ORCHESTRA11, small = scoreSmall(); if (small) for (const k of ['menah2', 'womenah2', 'tremviolas', 'tremviolins', 'greatgong', 'gongroll', 'silver']) delete all[k]; // Light: one choir, at two thirds of the rate
+    decodeOrchestra(all, small ? 22050 : 32000).then(() => { for (const a in ALIAS11) if (SCORE.bank[ALIAS11[a]]) SCORE.bank[a] = SCORE.bank[ALIAS11[a]]; window.ORCHESTRA11 = null; S11.state = 'ready'; buildHall(); }, err => { S11.state = 'failed'; window.ORCHESTRA11 = null; console.warn('The choir could not come', err); }); };
   document.head.appendChild(s);
 }
+// The cathedral is built in small steps between frames, as soon as there is sound at all.
+function buildHall() { const E = AUDIO.ctx && scoreEngine(); if (scoreSmall()) return; if (!E) { setTimeout(buildHall, 700); return; } const r = E.warm('cathedral').next(); if (r.done) E.hallOf('cathedral'); else setTimeout(buildHall, G.running && !G.paused ? 25 : 4); }
 const waitForSeats = setInterval(() => { if (SCORE.state === 'loading' || SCORE.state === 'idle') return; clearInterval(waitForSeats); if (SCORE.state === 'ready') setTimeout(loadChoir, 1200); }, 400);
 
 const SCENES11 = { storm: 1, five: 1, blight1: 1, blight2: 1, blight3: 1, colour: 1, farewell: 1, hours: 1, court: 1, waltz: 1, case: 1, shade: 1, moon: 1, morning: 1, silence: 1 };
@@ -222,13 +228,16 @@ function scoreScene(name, o = {}) {
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony
+const STRIKE11 = 5; // seconds from the blow to the great chord: the picture is built on it
 // The last blow. Returns the seconds until the full orchestra breaks out, so that the picture can be ready for it.
 function scoreStrike() {
   const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
-  if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return 9;
-  const hit = P ? Math.min(E.nextBeat(P), now + 0.7) : now + 0.1, start = hit + 0.75 + 0.12 + 1.03, C = scorePiece('colour');
-  for (const q of E.playing) E.stop(q, 0.1, hit); E.clock(0); SCORE.clockSet = 0; E.hit(62 + (P ? P.piece.tr : 0), Math.max(0, hit - now - 0.05), 1); E.gate(hit + 0.75, 1);
-  const Q = E.start(C, { at: start, level: 0 }); Q.key = Q.id = 'colour'; S11.bloom = start + 8 * Q.spb; return S11.bloom - now;
+  if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return STRIKE11;
+  // The blow is something one sees, so it sounds at once. It rings for half a second, then one second of nothing at all, and the great chord comes
+  // STRIKE seconds after the blow.
+  const C = scorePiece('colour'), hit = now + 0.03, start = hit + STRIKE11 - 4 * 60 / C.bpm;
+  for (const q of E.playing) E.stop(q, 0.1, hit); E.clock(0); SCORE.clockSet = 0; E.hit(62 + (P ? P.piece.tr : 0), 0, 1); E.gate(start - 1.12, 1);
+  const Q = E.start(C, { at: start, level: 0 }); Q.key = Q.id = 'colour'; S11.level = 0; S11.calmT = 0; S11.bloom = hit + STRIKE11; return S11.bloom - now;
 }
 const scoreBloom = () => (S11.bloom && AUDIO.ctx ? S11.bloom - AUDIO.ctx.currentTime : 0); // seconds until the great chord, below zero after it
 function scoreLook(v, secs = 0.8) { if (v === 'sag') { S11.look = 'sag'; S11.sag = secs; } else S11.look = v ? 'stop' : ''; }
@@ -257,7 +266,7 @@ function score11(dt, E, P) {
   }
   const mask = key === 'five' ? S11.five : null, held = SCORE.held;
   if (!mine) {
-    E.cap = Math.max(E.cap, GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? 64 : 48);
+    E.cap = Math.max(E.cap, scoreCap(64, 48));
     const piece = scorePiece(key), o = S11.opt, sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : held === null ? 0 : Math.min(held, piece.mix.length - 1);
     let at = now + 0.15, from = 0;
     if (P) {
@@ -267,9 +276,9 @@ function score11(dt, E, P) {
     if (key === 'waltz' && S11.at) { from = Math.floor(S11.at / 3) * 3 % piece.beats; S11.at = 0; } else if (piece.loop && piece.marks.length > 1 && (SCORE.first[key] || 0) > 0 && !sharp) from = piece.marks[SCORE.first[key] % piece.marks.length];
     SCORE.first[key] = (SCORE.first[key] || 0) + 1; const Q = E.start(piece, { at, from, level: lv, fadeIn: from && key !== 'waltz' ? 1.2 : 0.02 }); Q.key = Q.id = key; S11.level = lv; S11.calmT = 0; SCORE.want = key; SCORE.done = null; return true;
   }
-  E.cap = Math.max(E.cap, GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? 64 : 48);
+  E.cap = Math.max(E.cap, scoreCap(64, 48));
   if (mask !== null) { if (mask !== P.level) E.setLevel(P, mask, P.piece.meter); return true; }
-  const top = P.piece.mix.length - 1, lv = Math.min(top, held !== null ? held : G.combatT > 0 ? 2 : 0);
+  const top = P.piece.mix.length - 1; S11.level = Math.min(S11.level, top); const lv = Math.min(top, held !== null ? held : G.combatT > 0 ? 2 : 0);
   if (lv > S11.level) { S11.level = lv; S11.calmT = 0; E.setLevel(P, lv); } else if (lv < S11.level) { if ((S11.calmT += dt) > (SHARP11.has(key) ? 0.1 : 4)) { S11.calmT = 0; S11.level--; E.setLevel(P, S11.level, P.piece.meter); } } else S11.calmT = 0;
   return true;
 }

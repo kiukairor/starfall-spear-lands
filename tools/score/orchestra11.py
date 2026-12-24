@@ -83,6 +83,7 @@ def choir(name, sex, vowels, targets, n=18, secs=4.6, far=2.6, kb=64, dark=None,
     for t in targets:
         by = pick_voices(sex, vowels, t, far); f2 = far
         while len(by) < 4 and f2 < 7: f2 += 0.8; by = pick_voices(sex, vowels, t, f2)
+        if not by: print(f'  {name} {t}: nobody reaches it'); continue
         r = np.random.default_rng(1000 * seed + t); singers = sorted(by); x = np.zeros(int((secs + 1.2) * SR))
         for i in range(n):
             c = by[singers[(i + seed) % len(singers)]]; v = one_voice(c, t, secs + 0.9, r); d = int(r.uniform(0, 0.09) * SR); g = r.uniform(0.7, 1.1); x[d:d + len(v)] += g * v[:len(x) - d]
@@ -91,15 +92,16 @@ def choir(name, sex, vowels, targets, n=18, secs=4.6, far=2.6, kb=64, dark=None,
         up = int(0.09 * SR); x[:up] *= np.linspace(0, 1, up) ** 0.7
         print(f'  {name} {t}: {len(singers)} singers, moved up to {f2:.1f}', end=' '); emit(name, 'loop', x, t, kb, secs=secs)
 
-SOLO_NOTES = [] # (file, from, to, measured note, name): filled in after listing the candidates
+F8 = 'female8/long_tones/pp/f8_long_pp_o.wav'
+SOLO_NOTES = [(F8, 0.74, 4.89, 60.14, 0.9, 1.2), ('female8/scales/slow_piano/f8_scales_f_slow_piano_u.wav', 11.35, 13.23, 65.02, 0.45, 0.75), (F8, 6.26, 9.96, 72.15, 0.9, 1.2), (F8, 10.94, 14.82, 77.07, 0.9, 1.2)] # one singer: file, from, to, measured note, how early a loop may begin, how long it is at least
 if not os.environ.get('NOCHOIR'):
-    A, O, U = ('a',), ('o', 'a'), ('u', 'o')
-    choir('menah', 'm', A, [38, 43, 48, 53, 58, 63], body=0.5, seed=1); choir('menah2', 'm', A, [38, 43, 48, 53, 58, 63], body=0.5, seed=2)
+    A, O, U = ('a',), ('o', 'a'), ('u', 'o') # the men of this collection sing down to 47: 43 is theirs a third lower, and there is nothing below
+    choir('menah', 'm', A, [43, 48, 53, 58, 63], body=0.5, seed=1); choir('menah2', 'm', A, [43, 48, 53, 58, 63], body=0.5, seed=2)
     choir('womenah', 'f', A, [57, 62, 67, 72, 76, 81], seed=3); choir('womenah2', 'f', A, [57, 62, 67, 72, 76, 81], seed=4)
-    choir('menoo', 'm', U, [40, 46, 52, 58], n=16, dark=700, body=0.7, seed=5); choir('womenoo', 'f', U, [58, 64, 70, 76], n=14, dark=1200, seed=6)
+    choir('menoo', 'm', U, [43, 48, 53, 58], n=16, dark=700, body=0.7, seed=5); choir('womenoo', 'f', U, [58, 64, 70, 76], n=14, dark=1200, seed=6)
     # one voice: a single singer's long notes, untouched except for the tuning. SOLO=1 lists what there is.
-    for f, a, b, p, m in SOLO_NOTES:
-        x = load_voice(f'{VOC}/{f}')[int(a * SR):int(b * SR)]; up = int(0.05 * SR); x[:up] *= np.linspace(0, 1, up) ** 0.6; emit('solo', 'loop', x, p, 72, secs=b - a - 0.05, lp={'lo': 0.9, 'least': 1.2})
+    for f, a, b, p, lo, least in SOLO_NOTES:
+        x = load_voice(f'{VOC}/{f}')[int(a * SR):int(b * SR)]; up = int(0.05 * SR); x[:up] *= np.linspace(0, 1, up) ** 0.6; emit('solo', 'loop', x, p, 72, secs=b - a - 0.05, lp={'lo': lo, 'least': least})
     solo = {}
     for q in db:
         if not male(q) and vowel(q) in ('a', 'o', 'u') and q['b'] - q['a'] > 2.6 and 'long' in q['f']: solo.setdefault(who(q), []).append(q)

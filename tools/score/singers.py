@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Finds usable single notes in a set of recordings of singers (VocalSet, CC BY 4.0, see assets/CREDITS.md).
-   singers.py FOLDER OUT.json        Needs ffmpeg, numpy and scipy.
+   singers.py FOLDER OUT.json [I N]        Needs ffmpeg, numpy and scipy.
 For each file: the pitch every 10 ms, then every stretch of at least 0.9 s that stays on one note."""
 import sys, os, json, glob, re, subprocess, time
 import numpy as np
@@ -40,6 +40,7 @@ def notes(f):
     return found
 if __name__ == '__main__':
     files = [f for f in sorted(glob.glob(sys.argv[1] + '/**/*.wav', recursive=True)) if not re.search(r'spoken|lip_trill|trill|trillo|vocal_fry|inhaled|excerpts|fast_|/\._|messa|belt|__MACOSX', f) and re.search(r'_[aou]\.wav$', f)] # only the vowels the choir sings
+    if len(sys.argv) > 4: files = files[int(sys.argv[3])::int(sys.argv[4])] # part I of N, for several processes; put the lists together afterwards
     res = []; t0 = time.time()
     for i, f in enumerate(files): # one process: the machine is shared
         res += notes(f)

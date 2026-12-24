@@ -3,7 +3,7 @@
 // Stand-ins for the game, just enough for js/audio.js, js/scorebook.js and js/score.js.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b, c, d) => Math.hypot(a - c, b - d), pick = a => a[0], toast = () => {}, isNight = () => G.night;
 function seededRandom(s) { let a = s >>> 0 || 1; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
-const G = { running: true, title: false, planet: { id: 'haven' }, player: { x: 0, y: 0 }, enemies: [], zones: [{ theme: 'forest' }], currentZone: null, combatT: 0, bossDoneT: 0, slowT: 0, focusT: 0 }, R = {}, GFX = { quality: 'high' }, isHighGfx = () => true;
+const G = { running: true, title: false, planet: { id: 'haven' }, player: { x: 0, y: 0 }, enemies: [], zones: [{ theme: 'forest' }], currentZone: null, combatT: 0, bossDoneT: 0, slowT: 0, focusT: 0 }, R = {}, GFX = { quality: 'high' }, isHighGfx = () => true, Voice = { who: '', tell() {}, step() {} }, stepHum = () => {};
 const currentStep = () => ({ boss: G.stepBoss || 'frost_colossus' });
 </script>
 <script src="../../assets/sounds.js"></script><script src="../../js/audio.js"></script><script src="../../js/scorebook.js"></script><script src="../../js/score.js"></script><script src="../../js/score11.js"></script>
@@ -12,7 +12,7 @@ const ready = async () => { SCORE.state === 'idle' && loadOrchestra('../../asset
 // Renders `secs` seconds through the game's own output chain. act(t, E) runs every `step` seconds.
 async function bench(secs, act, { step = 0.25, rate = 44100 } = {}) {
   const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate); Object.defineProperty(off, 'state', { value: 'running' });
-  AUDIO.ctx = null; SCORE.live = null; SCORE.time = 0; SCORE.want = ''; SCORE.done = null; SCORE.cue = null; SCORE.first = {}; SCORE.ducked = undefined; SCORE.clockSet = undefined; AUDIO.track = null; window.AudioContext = function () { return off; }; audioCtx();
+  Object.assign(S11, { scene: null, opt: {}, five: 0, showFive: 0, look: '', at: 0, done: '', bloom: 0, level: 0, calmT: 0, dull: 0 }); S11BUS.ctx = null; SCORE.held = null; G.combatT = 0; AUDIO.ctx = null; SCORE.live = null; SCORE.time = 0; SCORE.want = ''; SCORE.done = null; SCORE.cue = null; SCORE.first = {}; SCORE.ducked = undefined; SCORE.clockSet = undefined; AUDIO.track = null; window.AudioContext = function () { return off; }; audioCtx();
   let ms = 0, worst = 0, failed = null; const go = t => { const a = performance.now(); try { act(t); } catch (e) { failed = failed || e; } const d = performance.now() - a; ms += d; worst = Math.max(worst, d); };
   go(0); if (!off.suspend) { SCORE.live.cap = 1e9; SCORE.live.tick(secs); } else for (let t = step; t < secs; t += step) off.suspend(t).then(() => { go(t); off.resume(); });
   const a = performance.now(), buf = await off.startRendering().then(b => { if (failed) throw failed; return b; }), took = performance.now() - a, L = buf.getChannelData(0), Rr = buf.getChannelData(1), out = new Float32Array(L.length * 2);

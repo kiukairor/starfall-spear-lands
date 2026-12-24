@@ -41,16 +41,18 @@ function loadOrchestra(src = 'assets/orchestra.js') {
 }
 // Works the pieces out one at a time between frames, so that starting one later costs nothing.
 function writeOut(names) { const n = names.shift(); if (!n) return; if (n !== 'night') scorePiece(n); else for (const w in SCORE_ROOT) scorePiece(n, SCORE_ROOT[w]); setTimeout(writeOut, 60, names); }
-async function decodeOrchestra(all = window.ORCHESTRA) {
+async function decodeOrchestra(all = window.ORCHESTRA, rate = 32000) {
   const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  let dec; try { dec = new Off(1, 1, 32000); } catch (e) { dec = new Off(1, 1, 44100); } // the rate of the recordings: a third less memory than 48 kHz
+  let dec; try { dec = new Off(1, 1, rate); } catch (e) { dec = new Off(1, 1, 44100); } // the rate of the recordings: a third less memory than 48 kHz
   const decode = b64 => new Promise((ok, no) => {
     const raw = atob(b64), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     const p = dec.decodeAudioData(bytes.buffer, ok, no); if (p && p.catch) p.catch(no);
   });
   // Each browser pads MP3 differently. A click with a known place tells how much this one adds.
-  const cal = await decode(all._cal.n[0].d), c = cal.getChannelData(0); let top = 0; for (let i = 1; i < c.length; i++) if (Math.abs(c[i]) > Math.abs(c[top])) top = i;
-  SCORE.pad = clamp(top / cal.sampleRate - 0.1, 0, 0.12);
+  if (all._cal) { // the choir's box has none: it was packed the same way and uses what was measured here
+    const cal = await decode(all._cal.n[0].d), c = cal.getChannelData(0); let top = 0; for (let i = 1; i < c.length; i++) if (Math.abs(c[i]) > Math.abs(c[top])) top = i;
+    SCORE.pad = clamp(top / cal.sampleRate - 0.1, 0, 0.12);
+  }
   const jobs = []; for (const name in all) if (name !== '_cal') for (const n of all[name].n) jobs.push([name, all[name].k, n]);
   for (const name in all) if (name !== '_cal') SCORE.bank[name] = { loop: all[name].k === 'loop', notes: [] };
   const work = async () => {
@@ -75,14 +77,17 @@ function blendLoop(d, sr, a, b, q) {
 // ---------- The hall ----------
 
 // A long, dark reverb made from noise: a short gap, a few early walls, then a tail whose treble dies first.
-const HALLS = { cathedral: [6.2, 0.95] };
-function hallImpulse(ctx, secs, dark = 1) { // dark: below 1 the treble dies later
+const HALLS = { cathedral: [6.2, 0.95] }, SECOND = { menah2: 1, womenah2: 1, chant2: 1 };
+const scoreSmall = () => typeof LIGHT !== 'undefined' && !!LIGHT.small || GFX.quality === 'light'; // an old laptop with two slow cores
+const scoreCap = (high, mid) => (GFX.quality === 'light' ? 18 : GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? high : mid); // how many voices at once
+function hallImpulse(ctx, secs, dark = 1) { const w = hallWork(ctx, secs, dark); for (;;) { const s = w.next(); if (s.done) return s.value; } }
+function* hallWork(ctx, secs, dark = 1) { // in small steps, so that a large hall can be built between frames. dark: below 1 the treble dies later
   const sr = ctx.sampleRate, n = Math.floor(sr * secs), ir = ctx.createBuffer(2, n, sr);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch), gap = Math.floor(sr * (0.021 + ch * 0.004)); let lp = 0, k = 0, env = 0;
     for (let i = gap; i < n; i++) {
       if ((i - gap) % 64 === 0) { const t = (i - gap) / sr; k = 0.16 + 0.5 * Math.exp(-t * 2.6 * dark); env = Math.min(1, t / 0.05) * Math.exp(-t * 6.9 / (secs * 0.86)) * Math.min(1, (n - i) / (sr * 0.2)); }
-      lp += k * (Math.random() * 2 - 1 - lp); d[i] = lp * env;
+      lp += k * (Math.random() * 2 - 1 - lp); d[i] = lp * env; if (i % 24000 === 0) yield;
     }
     for (let e = 0; e < 7; e++) { const at = gap + Math.floor(sr * (0.004 + 0.011 * e + 0.006 * Math.random())); d[at] += (e % 2 ? -1 : 1) * 0.5 / (1 + e * 0.5); }
   }
@@ -98,7 +103,9 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
   E.hall = ctx.createConvolver(); E.hall.buffer = hallImpulse(ctx, hall);
   E.halls.stage = E.send;
   // A second, larger hall for the pieces that ask for it. It is built when the first of them starts and costs nothing while it is silent.
-  E.hallOf = name => { if (!name || !HALLS[name]) return E.send; if (!E.halls[name]) { const [secs, wet] = HALLS[name], s = ctx.createGain(), c = ctx.createConvolver(), w = ctx.createGain(); c.buffer = hallImpulse(ctx, hall < 3 ? secs * 0.6 : secs, 0.9); w.gain.value = wet; s.connect(c).connect(w).connect(E.out); E.halls[name] = s; } return E.halls[name]; };
+  E.hallOf = name => { if (!name || !HALLS[name] || scoreSmall()) return E.send; if (!E.halls[name]) { const [, wet] = HALLS[name], s = ctx.createGain(), c = ctx.createConvolver(), w = ctx.createGain(), job = E.warm(name); let r; do r = job.next(); while (!r.done); c.buffer = r.value; job.ir = r.value; w.gain.value = wet; s.connect(c).connect(w).connect(E.out); E.halls[name] = s; } return E.halls[name]; };
+  // Building it ahead: E.warm(name).next() until it is done, then hallOf(name) has it at once.
+  E.warm = name => E.warming || (E.warming = (w => { const j = { ir: null, next() { if (j.ir) return { done: true, value: j.ir }; const r = w.next(); if (r.done) j.ir = r.value; return r; } }; return j; })(hallWork(ctx, hall < 3 ? HALLS[name][0] * 0.6 : HALLS[name][0], 0.9)));
   E.dry.connect(E.out); E.send.connect(E.hall).connect(E.wet).connect(E.out); E.out.connect(out);
 
   // Faders that know their own value at any time (browsers disagree about reading a running ramp).
@@ -116,13 +123,13 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     const twin = l[best + 1] && Math.abs(l[best + 1].root - l[best].root) < 0.45; return l[twin && turn % 2 ? best + 1 : best];
   }
   // One note. to: [dry, wet] inputs. v2: its loudness at the end, for a note that grows or fades.
-  function note(name, n, t, dur, v, v2, to, keep, fill, dyn) {
+  function note(name, n, t, dur, v, v2, to, keep, fill, dyn, twin) {
     const inst = SCORE.bank[name], I = PLAYERS[name]; if (!inst || !inst.notes.length || E.muted) return;
     const now = ctx.currentTime, unpitched = inst.notes[0].root === 60 && inst.notes.length < 3 && n === 60, s = nearest(inst, n, E.count++), rate = unpitched ? 1 : Math.pow(2, (n - s.root) / 12);
     let at = t - I[5], skip = 0, atk = I[1];
     if (at < now + 0.004) { const late = now + 0.004 - at; if (!inst.loop && late > 0.09) return; if (inst.loop && late > dur - 0.15) return; at += late; if (inst.loop) { dur -= late; atk = Math.max(atk, 0.12); } else skip = late * rate; }
     const len = inst.loop ? dur : (s.buf.duration - s.start) / rate, end = at + (inst.loop ? dur + I[2] : Math.min(len, Math.max(dur + I[2], 0.12)));
-    E.ends = E.ends.filter(x => x > at); if (E.ends.length >= E.cap - (fill ? 8 : 0)) { E.dropped++; return; } // the runs in the background give way first, never the tune
+    E.ends = E.ends.filter(x => x > at); if (E.ends.length >= E.cap - (fill ? 8 : SECOND[name] ? 6 : twin ? 3 : 0)) { E.dropped++; return; } // the runs in the background give way first, then the second choir, then who only doubles the tune
     E.ends.push(end); E.peak = Math.max(E.peak, E.ends.length);
     const src = ctx.createBufferSource(), g = ctx.createGain(), p = g.gain, k = I[0] * s.gain;
     src.buffer = s.buf; src.playbackRate.value = rate;
@@ -162,11 +169,11 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
     for (let j = 0; j < i; j++) { const e = L.ev[j]; if (e.b + e.d > inside + 1 && SCORE.bank[P.piece.parts[e.p].i] && SCORE.bank[P.piece.parts[e.p].i].loop) L.held = (L.held || []).concat(e); } // chords already lying there
     if (L.held) { for (const e of L.held) play(P, e, b, e.d - (inside - e.b)); L.held = null; }
   }
-  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, P.piece.parts[e.p].fill, P.piece.dyn); }
+  function play(P, e, b, d = e.d) { note(P.piece.parts[e.p].i, e.n, timeOf(P, b) + (e.b % 1 ? (Math.random() - 0.5) * 0.008 : 0), Math.min(d * P.spb, P.dead ? Math.max(0.05, P.dead - timeOf(P, b)) : 1e9), e.v * (0.96 + Math.random() * 0.08), (e.w === undefined ? e.v : e.w), [P.seats[e.p]], P.srcs, P.piece.parts[e.p].fill, P.piece.dyn, P.piece.parts[e.p].twin); }
 
   E.nextBeat = (P, every = 1, margin = 0.07) => timeOf(P, Math.ceil(beatAt(P, ctx.currentTime + margin) / every) * every);
   E.setLevel = (P, lv, every = 1) => {
-    if (P.level === lv || P.dead) return; const up = lv > P.level, at = E.nextBeat(P, every); P.level = lv;
+    lv = Math.min(lv, P.piece.mix.length - 1); if (P.level === lv || P.dead) return; const up = lv > P.level, at = E.nextBeat(P, every); P.level = lv;
     P.layers.forEach((L, i) => {
       const g = P.piece.mix[lv][i]; if (g === L.f.b) return;
       if (g > 0 && !L.on) { L.on = true; L.off = 0; seek(P, L, Math.round(beatAt(P, at))); } else if (g > 0) L.off = 0;
@@ -222,7 +229,7 @@ function makeScoreEngine(ctx, out, { hall = 3.4, voices = 44 } = {}) {
 
 function scoreEngine() {
   if (SCORE.live || !AUDIO.ctx) return SCORE.live;
-  const fast = GFX.quality === 'low'; // the computer is having a hard time already
+  const fast = GFX.quality === 'low' || GFX.quality === 'light'; // the computer is having a hard time already
   const ctx = AUDIO.ctx, safe = ctx.createDynamicsCompressor(); safe.threshold.value = -9; safe.ratio.value = 8; safe.attack.value = 0.006; safe.release.value = 0.25;
   SCORE.live = makeScoreEngine(ctx, safe, fast ? { hall: 2, voices: 26 } : {});
   SCORE.gain = ctx.createGain(); SCORE.gain.gain.value = SCORE.volume; SCORE.side = ctx.createGain(); safe.connect(SCORE.gain).connect(SCORE.side).connect(AUDIO.duck);
@@ -284,7 +291,7 @@ function wantedScore() {
 // Called every frame by updateMusic. Cheap: it only compares, the notes are written by the timer above.
 function updateScore(dt) {
   const E = scoreEngine(); if (!E) return;
-  E.cap = GFX.quality === 'low' ? 30 : GFX.quality === 'high' ? 44 : 36; // fewer instruments on a computer that is having a hard time
+  E.cap = scoreCap(44, 36); // fewer instruments on a computer that is having a hard time
   SCORE.time += dt; const now = AUDIO.ctx.currentTime;
   const duck = SCORE.volume * (scoreSlow() && scoreCurrent().key === 'colour' && !G.paused ? (Voice.who || G.dialogue ? 0.66 : 1) : G.paused ? 0.45 : G.dialogue ? 0.3 : G.flight && G.flight.talk && G.flight.talk.line ? (Voice.who ? 0.55 : 0.75) : Voice.who ? 0.55 : 1); if (duck !== SCORE.ducked) { SCORE.ducked = duck; SCORE.gain.gain.setTargetAtTime(duck, now, 0.25); }
   if (SCORE.clock !== SCORE.clockSet) { SCORE.clockSet = SCORE.clock; E.clock(SCORE.clock); }

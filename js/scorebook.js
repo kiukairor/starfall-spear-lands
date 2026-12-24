@@ -21,7 +21,7 @@ const MIXES = { land: [[1, 0, 0], [0.9, 1, 0], [0.62, 0.78, 0.92]], phases: [[1,
 
 class Sheet {
   constructor({ bpm, tr = 0, loop = true, mix = 'land', vol = 1, meter = 4, hall, dyn, phrase }) { Object.assign(this, { bpm, tr, loop, vol, m: meter, hall, dyn, phrase, mix: MIXES[mix], parts: [], ev: MIXES[mix][0].map(() => []), at: 0, marks: [], bars: [], lines: [] }); }
-  part(i, o) { const lay = o.lay || 0; let k = this.parts.findIndex(p => p.i === i && p.lay === lay && p.pan === o.pan && p.lp === o.lp); if (k < 0) k = this.parts.push({ i, lay, pan: o.pan, lp: o.lp, send: o.send, fill: o.fill }) - 1; return k; }
+  part(i, o) { const lay = o.lay || 0; let k = this.parts.findIndex(p => p.i === i && p.lay === lay && p.pan === o.pan && p.lp === o.lp); if (k < 0) k = this.parts.push({ i, lay, pan: o.pan, lp: o.lp, send: o.send, fill: o.fill, twin: o.lead === false && !o.lay ? 1 : 0 }) - 1; return k; }
   put(i, o, b, d, n, v, w) { this.ev[o.lay || 0].push({ p: this.part(i, o), b, d, n: n + (o.fixed ? 0 : this.tr), v, w }); }
   // A passage: how many bars, its chords (repeated if it is longer), and what is played.
   sec(bars, chords, write, { mark = false } = {}) {
