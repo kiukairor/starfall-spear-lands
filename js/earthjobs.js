@@ -161,7 +161,7 @@ Object.assign(jobs.e_match, {
   step(dt) {
     const M = EJ.cage; if (!M) return; const p = G.player; let [x, z] = cageTo(p.x / PX, p.y / PX); const [X, Z] = M.out(x, z); if (X !== x || Z !== z) { const [u, v] = cageFrom(X, Z); p.x = u * PX; p.y = v * PX; x = X; z = Z; } // the wire holds you as it holds the ball
     p.bufAtk = 0; const look = (lookMode() ? R.cam.yaw : p.angle) - CAGE.a, ev = M.step(dt, { x, z, a: look, hold: !!(AIM.fire || held(' ')) && !(G.dialogueGrace > 0), dash: p.dashT > 0 });
-    if (M.whistle) { M.whistle = false; if (!M.dry && dragonHere() && kilnAge() > 0) { M.dry = 1; const [u, v] = cageFrom(0, 0); for (let i = 0; i < 18; i++) puff(u * PX, v * PX, '#c8ccd0', 0.4); flashLight(u * PX, v * PX, '#ff9a3a', 5); cageS(() => hiss(1.6, 0.3, 'highpass', 2500, 5200, 0, 0, 0.7)); } }
+    if (M.whistle) { M.whistle = false; if (!M.dry && dragonHere() && kilnAge() > 0) { M.dry = 1; const [u, v] = cageFrom(0, 0); for (let i = 0; i < 18; i++) puff(u * PX, v * PX, '#c8ccd0', 0.4); flashLight(u * PX, v * PX, '#ff9a3a', 5); cageS(() => hiss(1.6, 0.13, 'highpass', 2500, 5200, 0, 0, 0.7)); } }
     for (const e of ev) { if (e === 'kick' || e === 'shot') ballThud(1); else if (e === 'pass' || e === 'tap') ballThud(0.4); else if (e === 'wire') wireRing(1); else if (e === 'save') { ballThud(0.8); wireRing(0.3); } else if (e === 'splash') { cageS(() => hiss(0.35, 0.16, 'bandpass', 1200, 500, 0, 0, 0.8)); } else if (e === 'bump') shakeCamera(2); else if (e === 'goal') { wireRing(2); ballThud(1); shakeCamera(4); } }
     if (M.phase === 'over' && M.phT > 2.8) { const won = M.won; EJ.cage = null; earthProg().cage = won ? 1 : 2; playDialogue(earthL(won ? 'E122' : 'E123', 'E124'), () => jobDone('e_match')); }
   },
