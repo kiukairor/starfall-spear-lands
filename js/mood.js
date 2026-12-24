@@ -479,5 +479,7 @@ function fallenTitan(add, rnd) {
   limb([58, 118, -8], [-46, 1, 8], 1.5, 1.5, 7, 0.01); L.push(placed(new THREE.ConeGeometry(4.4, 24, 4), 0, 0, 0)); L[L.length - 1].applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.set(-104, -117, 16).normalize())); L[L.length - 1].translate(-40, 8, 7); plate(9, 3.4, 9, 40, 98, -5, 0, 0, 0.72);
   // The ground that has closed round it.
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = 9 + rnd() * 13; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 22), -6 + rnd() * 4, Math.sin(a) * (26 + rnd() * 16), rnd(), rnd() * 6, rnd(), r * 1.5, r, r)); }
-  add(mergeAll(L.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#2a2224', 150, 260, null, '#4c4346', 'metal'), 62, -2, -128, -0.35);
+  const at = [-140, 4, -112, 0.42 + Math.PI], g = mergeAll(L.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; }));
+  g.scale(1.25, 1.25, 1.25); add(g, hazyStone('#383032', 170, 300, null, '#75696a', 'metal'), ...at); // left of the volcano from the camp and from the pitch, bent towards the Gate it never reached
+  const eye = placed(new THREE.BoxGeometry(6, 1.7, 15), -39.4, 64.4, 3, 0, 0.1, 0.62); eye.scale(1.25, 1.25, 1.25); add(eye, neon('#e2491a'), ...at); // it is not quite out
 }
