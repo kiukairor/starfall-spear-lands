@@ -543,6 +543,7 @@ window.VOICE_INDEX = { packs: ["glacius","everywhere","haven","verdant","kesh","
 "aria_68l0h":["aria_68l0h",1,7.08],
 "aria_o3fg9n":["aria_o3fg9n",1,10.18],
 "aria_j7sgw2":["aria_j7sgw2",1,8.57],
+"aria_1tdlb5e":["aria_1tdlb5e",1,7.67],
 "aria_vmud5s":["aria_vmud5s",1,8.95],
 "aria_1pnhxyv":["aria_1pnhxyv",1,5.71],
 "tobi_fqx7wv":["tobi_fqx7wv",1,5.33],
