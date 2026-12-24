@@ -24,7 +24,7 @@ function faceOf(id) {
   const sky = FOGU.cloud.slice(); FOGU.cloud.fill(0); // and under no cloud
   const hills = HILL.slice(); // the body shaders stand on the hills of the world you are on
   try {
-    const { renderer, scene, cam, key } = faceStudio(), m = onGlass(makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
+    const { renderer, scene, cam, key } = faceStudio(), m = onGlass(n.make ? n.make() : makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
     HILL.fill(0); scene.add(m);
     if (m.userData.kind === 'human') animateHuman(m, { speed: 0 }, 1.3); if (m.userData.act) m.userData.act.set(0, 0); // nobody blinks in a portrait
     m.rotation.y = -0.42; m.updateMatrixWorld(true); const folk = m.userData.base && m.userData.base.folk;

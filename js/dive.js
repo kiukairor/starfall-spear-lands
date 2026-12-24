@@ -164,7 +164,7 @@ function stepDive(dt) {
   stepShore(dt); if (G.kart) { p.dive = 0; return; } const h = p.depth > 0.4 ? lakeHere() : null; if (!h || !h.deep) return;
   if (h.name === 'mirror' && !G.prog.found.lk_seen && p.depth > 1) { G.prog.found.lk_seen = 1; banner('Mirror Lake', 'Seven metres deep. Something is glinting down there.'); }
   const free = !G.nearPlace && !DV.ride && !G.dialogue, b = swimSink(p) - 1; // how deep the hero hangs
-  let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < bd) { bd = d; best = f; } }
+  let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < Math.max(bd, best ? 0 : f.near || 0)) { bd = d; best = f; } }
   if (best && free) G.nearPlace = { kind: 'odd', text: best.pearl ? 'take the glowing pearl' : best.say, use: () => takeFind(best, h) };
   const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 3.2 && (Math.cos(R.cam.yaw) * (f.x - p.x / PX) + Math.sin(R.cam.yaw) * (f.z - p.y / PX) > -0.6 || !lookMode())) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
 }
