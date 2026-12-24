@@ -19,6 +19,7 @@ class Sculpt {
     return this;
   }
   at(name) { return this.bones[this.index[name]].p; }
+  get last() { return this.prims[this.prims.length - 1]; } // its .far says what the light version makes of it: 'gone' or 'dot' (a ball at least one block thick)
   // Paint used by the shapes that follow. glow: gives off light. detail: strength of the surface pattern.
   paint(color, { rough = 0.7, metal = 0, glow = 0, detail = 1 } = {}) {
     const c = new THREE.Color(color);
@@ -229,8 +230,8 @@ function askSculpt(name) {
   const { S } = planOf(base);
   SC_WORKERS.asked.add(name);
   // LIGHT: on the coarse grid a shaft thinner than a block vanishes (the crossed spears of the armoury): standing things get it just thick enough to stay.
-  const c = S.cell * (low ? SC_LOW : 1), thin = q => { const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
-  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
+  const c = S.cell * (low ? SC_LOW : 1), thin = q => { if (low && q.far === 'dot') return { a: Math.max(q.a, c * 0.95), c: Math.max(q.c, c * 0.95), d: Math.max(q.d, c * 0.95) }; const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.filter(q => !low || q.far !== 'gone').map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
   return true;
 }
 // Far away the light version is drawn. size: metres of the thing itself.
@@ -257,8 +258,8 @@ const SC_NOISE = `
   float scH(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float scN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(scH(i), scH(i + vec3(1, 0, 0)), f.x), mix(scH(i + vec3(0, 1, 0)), scH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(scH(i + vec3(0, 0, 1)), scH(i + vec3(1, 0, 1)), f.x), mix(scH(i + vec3(0, 1, 1)), scH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-  vec2 scCell(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9.0, b = 9.0;
-    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(x, y, z); vec3 r = g + 0.5 + 0.38 * (vec3(scH(i + g), scH(i + g + 7.0), scH(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  vec2 scCell(vec3 p) { vec3 i = floor(p), f = fract(p), s = floor(f - 0.5); float a = 9.0, b = 9.0; // the eight cells round the point: the other nineteen are too far away to matter
+    for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) { vec3 g = vec3(x, y, z) + s; vec3 r = g + 0.5 + 0.38 * (vec3(scH(i + g), scH(i + g + 7.0), scH(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
     return sqrt(vec2(a, b)); }
 `;
 const SC_HIDES = {
@@ -290,13 +291,13 @@ function sculptMaterial(hide, veins = '#000000') {
   const key = hide + veins;
   if (SC_MATS[key]) return SC_MATS[key];
   const H = SC_HIDES[hide], m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1 });
-  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, sc = scanCode(H);
+  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, glowK = m.userData.glowK = { value: 1 }, sc = scanCode(H); // glowK: how brightly its lamps burn (mood: half by day)
   const A = H.scan && scan(H.scan.use[0]), B = H.scan && scan(H.scan.metal[0]);
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { veins: v, dis, scT: SC_TIME });
+    Object.assign(sh.uniforms, { veins: v, dis, glowK, scT: SC_TIME });
     if (A) Object.assign(sh.uniforms, { scA: A.d, scAn: A.n, scB: B.d, scBn: B.n });
     sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = vec4(surf.xy, surf.z * 8.0, (surf.w * 1.00394 - 0.5) * 4.0); vRest = position; vRestN = normal;');
-    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
+    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT, glowK; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 q = vRest; float h = 0.0; roughnessFactor = vSurf.x; metalnessFactor = vSurf.y;
         ${sc.read}
@@ -307,7 +308,7 @@ function sculptMaterial(hide, veins = '#000000') {
           normal = normalize(abs(det) * normal - gr); }
         ${H.paint}
         ${sc.lay}
-        totalEmissiveRadiance += vColor * vSurf.z;
+        totalEmissiveRadiance += vColor * vSurf.z * glowK; diffuseColor.rgb *= mix(1.0, glowK, step(0.05, vSurf.z));
         if (dis > 0.0) { float dn = scN(q * 11.0) * 0.7 + scN(q * 29.0) * 0.3 + (q.y - 0.8) * 0.18; if (dn < dis) discard; totalEmissiveRadiance += vec3(1.0, 0.42, 0.12) * 5.0 * smoothstep(0.09, 0.0, dn - dis); }`);
   };
   m.customProgramCacheKey = () => 'sculpt-' + hide;

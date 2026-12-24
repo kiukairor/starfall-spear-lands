@@ -110,6 +110,8 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
     float shadeOnce = 1.0; // mood: grass brings its shade along (js/gfx.js)
     ${CLOUD_SHADE}\n` + C.lights_pars_begin;
   C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifdef SHADE_ONCE\n directLight.color *= shadeOnce;\n#elif !defined( NO_CLOUD )\n if (uCloud.z + uCloud.w + uBars.z > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
+  // A lamp that is out, or too far away to reach this point, is not computed: it would add nothing. The lamp of the hero (by day) and the flash of a fight are out most of the time.
+  { const add = 'RE_Direct( directLight, geometry, material, reflectedLight );', at = C.lights_fragment_begin.indexOf(add); if (at < 0 || at > C.lights_fragment_begin.indexOf('NUM_SPOT_LIGHTS')) throw new Error('light code of three.js has changed'); C.lights_fragment_begin = C.lights_fragment_begin.slice(0, at) + 'if ( directLight.visible ) ' + C.lights_fragment_begin.slice(at); }
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
   C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef FOG_EXP2\n if ( vFig < 0.5 )'; // mood: FOG_EXP2 is only there in a painted world (fogKind below): everywhere else these lines are not in the program at all
   const put = (chunk, a, b) => { if (!C[chunk].includes(a)) throw new Error('shader code of three.js has changed: ' + chunk); C[chunk] = C[chunk].replace(a, b); };

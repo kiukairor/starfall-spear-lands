@@ -334,6 +334,8 @@ function takeView(e, v) {
   RAID.fly.push({ v, x, y: base, z: y, vx: ox ? ox * 5 : rand(-1, 1), vz: ox ? 0 : oz * Math.max(3.4, edge / T), vy: 4.4 + edge * 0.35, t: 0, spin: rand(5, 8) * (Math.random() < 0.5 ? 1 : -1), jar: e.gone && e.jar, r: 0, seed: Math.random() * 9 }); yell(); return true;
 }
 function jarFlies(J, e) { J.fly = { x: e.x / PX, y: CV.h + 1.4, z: e.y / PX, vx: 0, vy: 3, vz: e.out * 4.5 }; J.backT = 22; }
+// Whoever is on the way over the rail when the world is left goes with it.
+function raidersGone() { for (const f of RAID.fly) { R.scene.remove(f.v); freeView(f.v); } RAID.fly = []; }
 function viewRaid(dt) {
   if (!RAID.jarView || RAID.world !== R.world) return; const v = G.roll.v, m = cvD, V = RAID.jarView; viewClouds(dt);
   for (let i = RAID.fly.length - 1; i >= 0; i--) { const f = RAID.fly[i]; f.t += dt; let gone = f.x < -45 || f.t > 14;

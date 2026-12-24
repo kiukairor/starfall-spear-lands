@@ -724,6 +724,8 @@ function storyUpdate(dt) {
   const p = G.player;
   const z = stepZone(step);
   if (!z || z.planet !== G.planet.id) return;
+  // Done already, and the story still stands on it (a friend made before its step came, a save written in a bad moment): after two seconds it goes on by itself.
+  G.doneT = chapterWorld(step.id) && chapterHas(step.id) && !G.cine && !G.dialogue && !G.flight && !G.modal ? (G.doneT || 0) + dt : 0; if (G.doneT > 2) { G.doneT = 0; completeStep(); return; }
   if (step.type === 'own') { stepOwn(ownStep(), dt); return; }
   if (step.type === 'reach') {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();

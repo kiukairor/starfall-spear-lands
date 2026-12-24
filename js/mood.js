@@ -454,7 +454,7 @@ const TELL_GROUND = `uniform float k, half1, kind; uniform vec4 size; uniform ve
   }`;
 
 // Everything a world is built of has seen weather: what the kits paint loses its shop colours here. [how light, how much colour, what fresh snow becomes]
-const WORN = { kesh: [0.68, 0.62], glacius: [0.44, 0.7, '#9dabbb'], pyra: [0.72, 0.8] };
+const WORN = { kesh: [0.68, 0.62], glacius: [0.44, 0.7, '#9dabbb'], pyra: [0.72, 0.8], verdant: [0.64, 0.42] };
 function kitWorn(world, color) {
   const K = WORN[world]; if (!K || typeof color !== 'string') return color; const c = tmpColor.set(color), l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1;
   if (K[2] && l > 0.86) return K[2];

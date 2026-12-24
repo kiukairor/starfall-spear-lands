@@ -62,6 +62,19 @@ const HILL_UNIFORM = { value: HILL };
 const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
   void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillB(w.xz) + deckO(modelMatrix[3].xz, w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 
+// The card lifts every thing by the deck under its own middle: a body by the deck under its feet, the weapon by the deck under the hand. At the edge of a deck (Kesh, the Citadel)
+// that are two heights, and the club hung three metres beside its bearer. So whatever a figure holds or wears is moved by the difference: it goes with the feet.
+// Called with the matrices of this picture ready and before culling, shadows and drawing; only for figures with an edge or a ramp within reach.
+function handsOnDeck(scene) {
+  if (!HILL[DECK] && !HILL[DECK + 1] && !HILL[DECK + 3]) return;
+  for (const v of scene.children) {
+    if (!v.visible || v.userData.kind !== 'human') continue; const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = false;
+    for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) continue;
+    v.traverseVisible(o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; e[13] += feet - deckAt(e[12], e[14]); }); // (every drawing of the scene has worked out these matrices anew just before)
+  }
+}
+const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * 1.8, Math.sin(i * Math.PI / 4) * 1.8]);
+
 (function patchHills() {
   const C = THREE.ShaderChunk;
   C.clipping_planes_pars_vertex += '\n' + HILL_GLSL;
@@ -96,7 +109,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   const S = THREE.ShaderLib.sprite, UP = new Float32Array([0, 1, 0]);
   S.uniforms.uUpV = { value: UP };
   S.vertexShader = 'uniform vec3 uUpV;\n' + S.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); \n#ifndef NO_HILL\n mvPosition.xyz += uUpV * hillY( modelMatrix[ 3 ].xz );\n#endif\n');
-  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; };
+  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; if (scene === R.scene) handsOnDeck(scene); };
   // Culling works on the unlifted position: lift its sphere too.
   const F = THREE.Frustum.prototype, ball = new THREE.Sphere();
   F.intersectsObject = function (o) {
