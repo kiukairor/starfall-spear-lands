@@ -1,5 +1,20 @@
 # What is new, version by version
 
+## New in v0.20
+
+- **Glacius is another game now.** One museum under one glass roof, 72 metres long and 30 high, beside a lake that has been in the same second
+  for three hundred years. Behind the end wall stands a wave that never fell. By day you may look at everything: an old wing, a flag, a child's
+  drawing, a spear with your own notch in it.
+- **Then you break in.** Nobody fights here. After the second bell the lamplighters walk, each with a lamp for a head; stay out of the light, wait
+  behind a pillar, walk and do not run. A map, a hen and a small friend who eats fuses help. Whoever is caught is shown to the door, politely, and may try again.
+- **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
+- **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
+- **The Star Keys are cut glass** with a light caught inside; no two are the same.
+- **By the lake stands somebody who waited a very long time.** Go near, slowly.
+- All lines of Glacius and of the last hour are spoken.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
+  weapon, credit, key and friend.
+
 ## New in v0.19
 
 - **Verdant is another game now, and it is dark.** The forest has not seen the sun since the pumps came. Rain, old trees as wide as houses,
@@ -14,7 +29,12 @@
 - **All lines of both worlds are spoken**, and older worlds got lines that tie the story together from the first morning on.
 - **A quieter screen.** No comic words, no pillars of light, no numbers flying about (they can be switched on). A new title, new lettering, one thing
   at a time. What you may do is shown by the thing itself: a glint, a lamp, footprints.
+- **Haven, Glacius, Kesh and Pyra in a new light.** Real clouds with a storm front that comes and goes, a low sun, mist that lies on the ground,
+  lightning far away, a moon that was broken long ago. The flights between the worlds are darker too. **Brightness** is on the title page
+  and in the pause menu, for screens on which that is too dark.
 - **"Light", a fourth level of graphics** for weak computers. The game finds the right level by itself.
+- Repaired: the pause menu did not open any more after the end of the story; pictures of worlds you had left stayed in the graphics card;
+  noises in films that could not be heard; very loud moments go no higher than they should.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old chapters on Verdant or Nocturne gets the new ones,
   and keeps every weapon, credit, key and friend.
 

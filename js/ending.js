@@ -35,16 +35,16 @@ function keysScene(done) {
         if (q < 1) { const e = easeIO(clamp(q, 0, 1)); if (!k.userData.go) k.userData.go = k.position.clone(); k.position.set(mix(k.userData.go.x, s[0], e), mix(k.userData.go.y, 1.62, e) + Math.sin(e * Math.PI) * 1.5, mix(k.userData.go.z, s[1], e)); const w = v.localToWorld(TK.a.copy(k.position)); sparks(w.x * PX, w.z * PX, KEY_COLORS[i], 2, w.y - y0, 0, 0, 0.3); continue; }
         k.position.set(s[0], 1.62, s[1]); if (i === 4) { at('false', () => { sfx('impact', 0.16); falseKey(k, true); }); continue; } home++; // it lies there, and nothing rings
         at('home' + i, () => { bell(MOTIF_NOTES[i], 1); sfx('impact', 0.35); GV.shine = 1.4; shakeCamera(7); const w = v.localToWorld(TK.a.set(s[0], 0, s[1])); R.rings.push({ x: w.x * PX, y: w.z * PX, r: 0, max: 120, life: 0.8, color: KEY_COLORS[i] }); flashLight(w.x * PX, w.z * PX, KEY_COLORS[i], 6); if (AUDIO.ctx && NATURE.out) voice('sine', 46, 40, 2.6, 0.3, 0.55, 0, 0.1); });
-        beams[i].material.opacity = Math.max(0.4, 1.4 - (q - 1) * 0.9);
+        beams[i].material.opacity = Math.max(0.14, 1.4 - (q - 1) * 0.9);
       }
       GV.film = [0.05 + home * 0.06, 0, home, 0];
     }, at: (t, pos, look) => { const k = easeIO(t); W(1.9 - k * 0.4, 1.75 + k * 0.7, 6.3 + k * 2.6, pos); W(0.5 - k * 0.3, 1.9 + k * 2.1, -4 - k * 8, look); } },
     // The last one. Nothing falls on it, nothing sounds.
-    { dur: 9.2, fov: 30, start: () => { scoreHush(120); }, tick: t => { const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); for (let i = 0; i < N; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); beams[i].material.opacity = i < 4 ? 0.4 : 0; } GV.film = [0.35, 0, 4, 0]; },
+    { dur: 9.2, fov: 30, start: () => { scoreHush(120); }, tick: t => { const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); for (let i = 0; i < N; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); beams[i].material.opacity = i < 4 ? 0.14 : 0; } GV.film = [0.35, 0, 4, 0]; },
       at: (t, pos, look) => { const k = easeIO(t); W(1.0 - k * 0.45, 2.0 - k * 0.2, 2.9 - k * 0.5, pos); W(0, 1.45 + k * 0.08, 0, look); } },
     { dur: 1.2, fov: 34, at: (t, pos, look) => { const k = easeIO(t); W(-0.62 + k * 0.2, 1.72, 0.35 + k * 0.12, pos); W(0, 1.62, 3.1, look); } },
   ], () => {
-    G.ear = 0; R.handsFree = false; R.ariaAt = null; PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < 4 ? 0.4 : 0; }); if (five) falseKey(keys[4], true);
+    G.ear = 0; R.handsFree = false; R.ariaAt = null; PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < 4 ? 0.14 : 0; }); if (five) falseKey(keys[4], true);
     GV.film = [0.35, 0, 4, 0]; PED.hold = true; R.cam.ready = false; done();
   }, { rare: true });
 }
@@ -403,7 +403,9 @@ function buildMorning() { // a table, a pot, five bowls
 // ---------- The circle closes ----------
 
 // The picture goes to black (k = 1) and comes back.
-function nightfall(k, secs = 0) { const el = $('nightfall'); el.style.transition = secs ? `opacity ${secs}s ease-in` : 'none'; el.style.opacity = k; }
+function nightfall(k, secs = 0) { if (k > 0 && !G.running) return; /* a timer that is late: the title page is never black */ const el = $('nightfall'); el.style.transition = secs ? `opacity ${secs}s ease-in` : 'none'; el.style.opacity = k; }
+// Whoever made the picture black or white (a fall, a flight, the dancers, a morning): with a new game and on the title page it is there again.
+function pictureBack() { nightfall(0); cloudWhite(0); document.body.classList.remove('on-white'); }
 function circleCloses(done) { // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let gone = false; G.ear = 0.8;
   const rain = k => { SLITRAIN.film = k; }, seen = t => { if (R.picture) R.picture.at(t); };

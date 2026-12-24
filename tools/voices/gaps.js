@@ -17,5 +17,6 @@ exports.also = root => {
   const greet = grab(/playDialogue\(\[\[npcId, pick\((\[.*?\])\)\]\]\)/); for (const id of 'mira tobi brann oren nalu kiri zara ves lio ilse dex'.split(' ')) for (const t of greet) out.push([id, t, 'story.js: greeting']);
   const m = /playDialogue\(\[\[storyFlag\('aria'\) \? 'aria' : 'mira', storyFlag\('aria'\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')/.exec(story); if (!m) throw new Error('lines.js: the wreck'); out.push(['aria', eval(m[1]), 'story.js: the wreck'], ['mira', eval(m[2]), 'story.js: the wreck']);
   const crack = grab(/const CRACK_LINES = (\{.*?\});/, fs.readFileSync(path.join(root, 'js/anomaly.js'), 'utf8')); for (const k in crack) out.push(['aria', crack[k], 'anomaly.js: a crack grows']);
+  const call = /Voice\.tell\(npc\.id, ('(?:[^'\\]|\\.)*')\)/.exec(fs.readFileSync(path.join(root, 'js/guide.js'), 'utf8')); if (call) for (const id of 'mira tobi brann oren nalu kiri zara ves lio ilse dex ilo'.split(' ')) out.push([id, eval(call[1]), 'guide.js: whoever wants you calls once']);
   return out;
 };

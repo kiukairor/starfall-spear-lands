@@ -435,6 +435,7 @@ function makePlayer() {
 }
 
 function startGame(prog) {
+  pictureBack();
   G.prog = upgradeSave(prog); guideReset();
   R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
@@ -471,7 +472,7 @@ function quitToMenu() {
   G.running = false;
   G.paused = false;
   G.cine = null; G.prologue = null;
-  document.body.classList.remove('cine');
+  document.body.classList.remove('cine'); pictureBack();
   hideScreen('pause-screen');
   hideScreen('hud');
   hideScreen('pause-btn');

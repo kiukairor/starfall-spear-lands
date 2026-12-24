@@ -6,8 +6,8 @@
 // Changing level never needs new shader programs, so it does not make the game stop.
 const GFX_LEVELS = {
   high: { name: 'Beautiful', px: 2.5e6, most: 2, samples: 4, shadow: 2048, every: 2, grass: 1, far: 1, near: 1, ao: 1, post: 1, sharp: 1 },
-  mid: { name: 'Balanced', px: 1.5e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.6, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
-  low: { name: 'Fast', px: 0.95e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7 },
+  mid: { name: 'Balanced', px: 1.42e6, most: 1.5, samples: 2, shadow: 1536, every: 2, grass: 0.53, far: 0.8, near: 0.75, ao: 1, post: 1, sharp: 1 },
+  low: { name: 'Fast', px: 0.89e6, most: 1, samples: 0, shadow: 1024, every: 3, grass: 0.35, far: 0.6, near: 0.55, ao: 0, post: 0, sharp: 0.7, mist: 0 },
   // LIGHT (js/light.js): for a small old laptop; also cheaper materials, a painted sky, half-size pictures and an even 30 pictures a second.
   light: { name: 'Light', px: 0.52e6, most: 1, samples: 0, shadow: 1024, every: 2, grass: 0.36, far: 0.58, near: 0.45, ao: 0, post: 0, sharp: 0, mist: 1, rain: 0.33, pano: 2048 },
 };
@@ -20,7 +20,7 @@ const GFX = {
 };
 const gfxLevel = () => GFX_LEVELS[GFX.quality];
 const POST = {};
-const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
+const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 }, uLie: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
 const GROUND_TEX = {};
 let WATER_NORMAL = null;
 
@@ -201,7 +201,9 @@ function initGfx() {
           o = mix(o, 1.0, smoothstep(0.7, 2.2, lm) * 0.75);
           c *= pow(vec3(o), vec3(0.94, 1.0, 1.05));
         }
+#ifndef NO_MIST
         ${MOOD_AIR} // mood:
+#endif
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
@@ -229,7 +231,7 @@ function initGfx() {
       }`,
     defines: { BRUSH: '' }, depthTest: false, depthWrite: false,
   });
-  POST.plain = new THREE.ShaderMaterial({ uniforms: POST.comp.uniforms, vertexShader: vert, fragmentShader: POST.comp.fragmentShader, depthTest: false, depthWrite: false }); // mood: the same pass for worlds that are not painted
+  POST.plain = new THREE.ShaderMaterial({ uniforms: POST.comp.uniforms, vertexShader: vert, fragmentShader: POST.comp.fragmentShader, defines: {}, depthTest: false, depthWrite: false }); // mood: the same pass for worlds that are not painted
 
   // A soft light from the camera side keeps faces and trunks readable (placed in updateLook).
   R.rim = new THREE.DirectionalLight(0x9fd8ff, 0.28);
@@ -417,7 +419,16 @@ function blurPass(src, dst, x, y, w, h) {
   drawPass(POST.blur, dst);
 }
 
+// mood: whoever stands still still has a camera that creeps towards its place, by a tenth of a millimetre a picture, and every program was told. Drawn is the last place until it is a third of a millimetre away
+// (less than a fifth of a point); the camera itself moves on. Not in films, not in flight.
+const CAM_REST = { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion() };
 function renderScene() {
+  const c = R.camera, K = CAM_REST, hold = c && !G.cine && !G.flight && !G.title && K.p.distanceToSquared(c.position) < 1e-7 && 1 - Math.abs(K.q.dot(c.quaternion)) < 1.5e-9;
+  if (hold) { K.p1.copy(c.position); K.q1.copy(c.quaternion); c.position.copy(K.p); c.quaternion.copy(K.q); c.updateMatrixWorld(); } else if (c) { K.p.copy(c.position); K.q.copy(c.quaternion); }
+  drawAll();
+  if (hold) { c.position.copy(K.p1); c.quaternion.copy(K.q1); }
+}
+function drawAll() {
   const r = R.renderer, L = gfxLevel(), u = POST.comp.uniforms;
   if (!POST.w) return;
   // The picture of the shadows is renewed every second or third frame: nobody sees it, and it is a third of the work.
@@ -427,6 +438,7 @@ function renderScene() {
   GFX.shadowDue = false;
   paintMix(r, lookFx.paper > 0);
   moodPano(); // mood: the sky is painted once, not for every point
+  fogKind(); // mood: which of the two programs of every material (js/look.js)
   r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0;
   lightDraw(() => r.render(R.scene, R.camera)); // LIGHT: with a painted sky
   r.shadowMap.needsUpdate = false;
@@ -480,7 +492,8 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT · mood: without the brush the last pass is a third as long
+  { const none = L.mist === 0, D = POST.plain.defines; if (none !== (D.NO_MIST !== undefined)) { if (none) D.NO_MIST = ''; else delete D.NO_MIST; POST.plain.needsUpdate = true; } } // mood: without mist the last pass does not read the depth at all, which costs a card more than the mist itself
+  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------
@@ -584,7 +597,7 @@ function grassMaterial() {
   m.alphaToCoverage = true;
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, GRASS.uniforms, { cover: FOLK.cover });
-    shader.vertexShader = 'uniform vec4 uCloud, uBars; varying float vShadeG;\n' + CLOUD_SHADE + '\nattribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT + '\n  vShadeG = cloudShade(gw); // mood: at the corners of a blade, not for every point of it').replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
+    shader.vertexShader = 'uniform vec4 uCloud, uBars; varying float vShadeG;\n' + CLOUD_SHADE + '\nattribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform vec3 uLie[4]; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT + '\n  vShadeG = cloudShade(gw); // mood: at the corners of a blade, not for every point of it').replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

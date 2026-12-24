@@ -159,11 +159,11 @@ function gateReveal() {
   const p = G.player, x = p.x / PX, z = p.y / PX, y0 = terrainY(x, z), a = Math.atan2(GATE.z - z, GATE.x - x), fx = Math.cos(a), fz = Math.sin(a);
   const free = s => { let n = 0; for (let r = 1; r < 12; r += 0.7) { const b = s * (1.5 - (r - 3) * 0.24), u = x - fx * r - fz * b, v = z - fz * r + fx * b; if (blockedAt(u * PX, v * PX, 26) || landD(u, v) > -0.5) n++; } return n; }, sg = free(1) <= free(-1) ? 1 : -1, sx = -fz * sg, sz = fx * sg;
   p.angle = R.cam.yaw = a; G.prog.gateSeen = 1; scoreHush(7);
-  if (AUDIO.ctx && NATURE.out) { voice('sine', 36, 41, 7, 0.55, 0, 0, 2.2); voice('sine', 55, 54, 6, 0.22, 1.2, 0, 1.5); }
   playCine([
     { dur: 3.4, fov: 34, tick: t => { if (t > 0.5) R.shake = Math.max(R.shake, 3); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(x - fx * 3.4 + sx * 1.5, y0 + 0.55 + k * 0.4, z - fz * 3.4 + sz * 1.5); look.set(x + fx * 4, y0 + 1.7 + k * 1.5, z + fz * 4); } },
     { dur: 5.2, fov: 62, title: 'The Void Gate', cap: 'Older than every calendar', start: () => { GV.shine = 1.5; sfx('colossus', 0.7); shakeCamera(14); }, at: (t, pos, look) => { const k = easeIO(t), r = 5 + k * 6; pos.set(x - fx * r + sx * (1.5 - k * 2.4), y0 + 1.2 + k * 2.2, z - fz * r + sz * (1.5 - k * 2.4)); look.set(x + fx * 40, y0 + 12 + k * 4, z + fz * 40); } },
   ], () => { R.cam.ready = false; saveGame(); }, { rare: true });
+  if (AUDIO.ctx && NATURE.out) { voice('sine', 36, 41, 7, 0.55, 0, 0, 2.2); voice('sine', 55, 54, 6, 0.22, 1.2, 0, 1.5); } // after playCine: it belongs to the film
 }
 function stepGate() {
   if (G.planet.id !== 'pyra' || G.cine || G.dialogue || G.prog.gateSeen || !stepPast('p_ride') || G.combatT > 0) return;
@@ -205,7 +205,7 @@ function viewPedestals(dt) {
   const v = PED.view; if (!v || !v.parent || v.parent !== R.world || G.planet.id !== 'pyra') return;
   const { keys, beams } = v.userData, s = G.prog.story.step, on = s === STEP.circle || PED.hold && s === STEP.keys, five = fiveKeys(); // the fifth stone stays dark: there are four keys, or the fifth is a false one
   keys.forEach((k, i) => {
-    if (!PED.film) { k.visible = on && (i < 4 || five); if (i === 4) falseKey(k, on); k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = on && i < 4 ? 0.4 : 0; }
+    if (!PED.film) { k.visible = on && (i < 4 || five); if (i === 4) falseKey(k, on); k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = on && i < 4 ? 0.14 : 0; }
     if (k.visible) { k.rotation.y += dt * 0.9; k.userData.ring.rotation.z += dt * 0.6; if (!PED.film) k.position.y += Math.sin(G.time * 1.4 + i) * 0.05; k.userData.h.scale.setScalar(1.5 + Math.sin(G.time * 2.2 + i * 1.3) * 0.12); }
     beams[i].visible = beams[i].material.opacity > 0.01;
   });
