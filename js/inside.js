@@ -56,6 +56,8 @@ function viewInside(F, dt) {
   F.zoom = damp(F.zoom, ok, ok < F.zoom ? 14 : 3, dt); const k = F.zoom * Math.cos(tilt); cam.position.set(inL.x - c * k, inL.y - Math.sin(tilt) * F.zoom + 0.12, inL.z - s * k); if (F.shake > 0) { F.shake = Math.max(0, F.shake - dt); cam.position.x += wobble(F.t, 1) * F.shake * 0.1; cam.position.y += wobble(F.t, 5) * F.shake * 0.1; }
   inV.set(inL.x + c * 4, inL.y + Math.sin(tilt) * 4, inL.z + s * 4); cam.up.set(0, 1, 0); cam.lookAt(inV); h.visible = F.zoom > 0.7;
 }
+// A flame that throws shadows: on High only, six small pictures for one candle.
+function flameShade(l, far = 9) { if (GFX.quality !== 'high') return l; l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.12; l.shadow.camera.far = far; l.shadow.bias = -0.006; l.shadow.normalBias = 0.03; l.shadow.radius = 3; return l; }
 // Rock, plaster, old wood: one material with a grain that needs no picture, wet where it is told to be.
 function stoneMat(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: !!o.vc, color: o.color || '#8a7f70', roughness: o.rough ?? 0.9, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.12 }), fine = (o.fine || 1).toFixed(2), deep = (o.deep ?? 0.5).toFixed(2), wet = (o.wet || 0).toFixed(2), lite = GFX.quality === 'low'; m.userData.once = true;

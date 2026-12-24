@@ -65,14 +65,14 @@ const UNDER_THINGS = { // what stands in a room: a few plain things along the wa
 };
 function underBuild(F) {
   unSetup(); const s = F.scene, rock = stoneMat({ vc: true, color: '#9a836a', wet: 0.7, deep: 0.5, fine: 1.2 }), wood = mat('#3e2c20', { rough: 0.85 }), iron = mat('#2a2a2c', { metal: 0.7, rough: 0.5 }); F.levels = []; const N = UNDER.rooms.length; F.lit = {}; F.rooms = {};
-  for (const l of [0, 1, 2]) { const g = new THREE.Group(), m = new THREE.Mesh(unMesh(l), rock); g.add(m); s.add(g); F.levels.push(g); }
+  for (const l of [0, 1, 2]) { const g = new THREE.Group(), m = new THREE.Mesh(unMesh(l), rock); m.receiveShadow = true; g.add(m); s.add(g); F.levels.push(g); }
   F.flames = flamesMesh(N); F.flames.material.uniforms.lean.value.set(0, 0); s.add(F.flames); F.glows = [];
   UNDER.rooms.forEach((q, i) => { const r = F.rooms[q[0]] = { id: q[0], i, level: q[1], x: q[2], z: q[3], w: q[4], d: q[5], y: -q[1] * UNDER.high, kind: q[6] }, g = F.levels[q[1]]; r.cx = r.x + (r.w - 0.55) * (i % 2 ? 1 : -1); r.cz = r.z + r.d - 0.55; if (q[0] === 'z') { r.cx = r.x - r.w + 0.7; r.cz = r.z - r.d + 0.8; }
     while (unField(q[1], r.cx, r.cz) > -0.3) { r.cx += (r.x - r.cx) * 0.1; r.cz += (r.z - r.cz) * 0.1; } mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.62, 9), rock.clone(), r.cx, r.y + 0.31, r.cz, g).material = mat('#7a6c5c', { rough: 0.95 }); mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.16, 8), mat('#e8dcc0', { rough: 0.6 }), r.cx, r.y + 0.7, r.cz, g); const h = glow('#ff9a40', 2.6, r.cx, r.y + 0.86, r.cz, g, 0); F.glows.push(h);
     if (UNDER_THINGS[r.kind]) UNDER_THINGS[r.kind](g, r, wood, iron); });
   // the knife over the doors of the butchers
   const cut = new THREE.MeshStandardMaterial({ color: '#1c1512', roughness: 1 }); for (const [a, b] of UNDER.knives) { const A = F.rooms[a], B = F.rooms[b], l = Math.hypot(B.x - A.x, B.z - A.z), u = (B.x - A.x) / l, v = (B.z - A.z) / l, e = Math.min(A.w / Math.max(1e-6, Math.abs(u)), A.d / Math.max(1e-6, Math.abs(v))); const k = new THREE.Group(); mesh(new THREE.BoxGeometry(0.42, 0.15, 0.03), cut, 0.12, 0, 0, k); mesh(new THREE.BoxGeometry(0.22, 0.045, 0.03), cut, -0.2, 0.03, 0, k); k.position.set(A.x + u * (e - 0.1), A.y + 2.42, A.z + v * (e - 0.1)); k.rotation.y = Math.atan2(-u, -v); F.levels[A.level].add(k); }
-  cellarWater(F); underLast(F); const a = F.rooms.a1; F.P.x = a.x - 1; F.P.z = a.z; F.P.y = 0; F.P.a = F.yaw = 0; F.level = 0; F.lights = null; F.near = [0, 1].map(() => { const p = new THREE.PointLight('#ffa050', 0, 9, 1.7); s.add(p); return p; });
+  cellarWater(F); underLast(F); const a = F.rooms.a1; F.P.x = a.x - 1; F.P.z = a.z; F.P.y = 0; F.P.a = F.yaw = 0; F.level = 0; F.lights = null; F.near = [0, 1].map(i => { const p = new THREE.PointLight('#ffa050', 0, 9, 1.7); if (!i) flameShade(p); s.add(p); return p; });
 }
 // The old channel: a dark ribbon that shines, along the floor of four cellars; at the last one it goes up the wall and nobody is surprised but ARIA.
 function cellarWater(F) {
