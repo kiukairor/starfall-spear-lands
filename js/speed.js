@@ -25,7 +25,7 @@ function initSpeed() {
   else {
     // First visit: a careful guess from the name of the graphics card.
     const n = SPEED.name.toLowerCase();
-    SPEED.step = LIGHT.weak ? SPEED_LIGHT : /intel.*(hd|uhd)|gma|mali|adreno|powervr/.test(n) ? 5 : /intel|iris|radeon pro 4|radeon pro 5[0-9]{2}\b|geforce (6|7|8|9)[0-9]{2}m?\b/.test(n) ? 4 : 2;
+    SPEED.step = LIGHT.weak ? SPEED_LIGHT : LIGHT.soft ? 7 : /intel.*(hd|uhd)|gma|mali|adreno|powervr/.test(n) ? 5 : /intel|iris|radeon pro 4|radeon pro 5[0-9]{2}\b|geforce (6|7|8|9)[0-9]{2}m?\b/.test(n) ? 4 : 2;
   }
   if (GFX.auto) { GFX.quality = SPEED_STEPS[SPEED.step][0]; GFX.scale = SPEED_STEPS[SPEED.step][1]; }
 }
