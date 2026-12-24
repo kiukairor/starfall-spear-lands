@@ -101,4 +101,3 @@ const EARTH_LATER = {
   startRide: kind => { startKart(Infinity, false, true); return G.kart; }, tut: () => {}, tuts: () => 0, radioSay: () => {}, finaleDrive: done => setTimeout(done, 1000),
 };
 for (const k in EARTH_LATER) if (new Function(`return typeof ${k}`)() === 'undefined') globalThis[k] = EARTH_LATER[k];
-if (typeof R10_EXTRAS !== 'undefined') R10_EXTRAS.push({ tab: 'extras', name: 'Earth: the town at twelve past four (being built)', go: () => captainGo({ step: STEP.done, planet: 'earth' }) });

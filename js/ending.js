@@ -218,11 +218,11 @@ function lastLegs() {
   const home = seraHome(), lost = seraLost();
   return [
     { k: 'launch', age: 'pyra', radio: [['aria', 'Hold on, {name}. Nine thousand years, the other way.'], ['ilse', 'All colonies: stop what you are doing and look up. You will want to tell your children.'], home ? ['magpie', 'This is as far as wings go, wingmate. Bring soup.'] : lost ? ['aria', 'I am leaving her channel open. Just in case.'] : null].filter(Boolean) },
-    { k: 'age', age: 'pyra', key: 4, radio: [['aria', 'The fifth I leave here. He will find it. He always does. He needs something to hold.']] },
+    { k: 'age', age: 'pyra', key: 4, get radio() { return [['aria', chapterInStory('earth') ? 'The fifth I throw furthest of all. Out of the circle. To somebody who looks after things.' : 'The fifth I leave here. He will find it. He always does. He needs something to hold.']]; } },
     { k: 'break', age: 'pyra', radio: [['', 1.9], ['aria', 'That was my hull. It has a long way to fall. Do not worry. It lands on a nice hill and waits for a colony.']] },
     { k: 'age', age: 'verdant', key: 1, beat: FINALE.home, radio: [['aria', `The second. And there: that is your face they are carving.${lost ? '' : ' They have made your nose too big.'}`], ...(lost ? [['', 1.2], ['magpie', '...{name}? Is that you up there? Look how many there are now.'], ['aria', '... Whole hills of them.']] : [])] },
     { k: 'age', age: 'kesh', key: 2, beat: FINALE.home + 16, radio: [['aria', 'The third. They will build nine hundred steps for this. Wave at the masons.'], ['zara', 'I saw that, my dear. I will be selling pictures of it for four thousand years.']] },
-    { k: 'age', age: 'nocturne', key: 3, beat: FINALE.home + 32, radio: [['aria', 'The fourth. Look down. They are lighting a lantern from us.'], ['ves', 'Oh. A light. Somebody write down the time.']] },
+    { k: 'age', age: 'nocturne', key: 3, beat: FINALE.home + 32, radio: [['aria', 'The fourth. Look down. A lantern, a small hill, a stone with your name. The first time, I dropped you. I have not dropped you since.'], ['ves', 'Oh. A light. Somebody write down the time.']] },
     { k: 'age', age: 'glacius', key: 0, beat: FINALE.home + 48, radio: [['aria', 'Too far. I always overshoot. The first key, into the lake. Be nice to the Colossus. It gets lonely.'], ['brann', 'Unidentified light, this is Glacius Sec... no. Never mind. Hello, friend.']] },
     { k: 'home', age: 'haven', radio: [['', 5.5], ['aria', 'There is the farm. There is the path. And there, with the spear. Do you see?'], ['', 2.6], ['aria', 'You looked up. I always wondered if you looked up.'], ['', 1.8], ['aria', 'This is your stop, {name}. Yours is the morning after. Mine is this one.']] },
   ];
@@ -440,5 +440,5 @@ function flyAgain() { playDialogue([['aria', 'Again? Yes. I was hoping you would
 function stepEnding() {
   if (G.planet.id === 'pyra' && G.prog.story.step === STEP.done && !G.nearPlace && !G.cine && !G.dialogue && !G.warping && !(G.combatT > 0) && Math.hypot(G.player.x / PX - PED.x, G.player.y / PX - PED.z) < 2.2) G.nearPlace = { kind: 'odd', text: 'fly through the Gate once more', use: flyAgain };
   if (G.planet.id !== 'pyra' || !storyOver() || G.prog.found.p_chair) return;
-  if (Math.hypot(G.player.x / PX - CHAIR.x, G.player.y / PX - CHAIR.z) < 3.4 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Admiral\'s Chair', 'He sits with the fifth key in both hands and does not look up. On the ground beside him somebody has left an apple.', ''); saveGame(); }
+  if (Math.hypot(G.player.x / PX - CHAIR.x, G.player.y / PX - CHAIR.z) < 3.4 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Admiral\'s Chair', 'He sits with both hands open on his knees, and there is nothing in them. He does not look up. On the ground beside him somebody has left an apple.', ''); saveGame(); }
 }

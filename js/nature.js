@@ -17,13 +17,13 @@ const NATURE = { t: 1, bed: null, id: '' };
 function voice(type, f0, f1, dur, vol, when, pan, attack = 0.012) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
   o.connect(g).connect(p).connect(NATURE.out); o.start(t); o.stop(t + dur + 0.03); return o;
 }
 function hiss(dur, vol, kind, f0, f1, when, pan, q = 1) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + when, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
   s.buffer = AUDIO.noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
   s.connect(f).connect(g).connect(p).connect(NATURE.out); s.start(t, Math.random()); s.stop(t + dur + 0.03);
 }
 const rnd2 = (a, b) => a + Math.random() * (b - a);
@@ -75,10 +75,10 @@ const airKey = z => (AIR[z.id] ? z.id : AIR[z.theme] ? z.theme : 'haven_outpost'
 
 function startNature(ctx) {
   const N = NATURE, src = ctx.createBufferSource(), lfo = ctx.createOscillator();
-  N.out = ctx.createGain(); N.out.gain.value = 1; N.out.connect(AUDIO.master); N.out.connect(AUDIO.rev);
+  N.out = ctx.createGain(); N.out.gain.value = 1; N.out.connect(AUDIO.master); N.out.connect(AUDIO.rev); N.air = ctx.createGain(); N.air.connect(AUDIO.master); // the even wind goes past the echo: it sounds the same, and the echo can rest
   N.f = ctx.createBiquadFilter(); N.g = ctx.createGain(); N.g.gain.value = 0; N.depth = ctx.createGain(); N.depth.gain.value = 0; N.lfo = lfo;
   src.buffer = AUDIO.noise; src.loop = true; lfo.frequency.value = 0.09;
-  lfo.connect(N.depth).connect(N.g.gain); src.connect(N.f).connect(N.g).connect(N.out); src.start(); lfo.start();
+  lfo.connect(N.depth).connect(N.g.gain); src.connect(N.f).connect(N.g).connect(N.air); src.start(); lfo.start();
   N.bed = src;
 }
 function updateNature(dt) {
@@ -87,7 +87,7 @@ function updateNature(dt) {
   if (!N.bed) startNature(ctx);
   const t = ctx.currentTime, p = G.player, here = G.running && G.planet && p && !G.flight && !G.title && !G.cine, z = here && (G.currentZone || G.zones[0]);
   const fight = here && G.enemies.some(e => !e.dead && e.aware && dist(e.x, e.y, p.x, p.y) < 460), loud = here ? (fight ? 0.25 : 0.8) * (G.paused ? 0.4 : 1) : 0;
-  N.out.gain.setTargetAtTime(loud, t, 0.8);
+  N.out.gain.setTargetAtTime(loud, t, 0.8); N.air.gain.setTargetAtTime(loud * 1.12, t, 0.8);
   if (!here) return;
   const key = airKey(z), A = AIR[key];
   if (N.id !== key) {

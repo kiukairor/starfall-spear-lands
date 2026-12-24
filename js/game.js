@@ -82,6 +82,7 @@ function seededRandom(seed) {
 
 let DECOR_DEFS = null;
 const FLOWER_COLORS = ['#ff6b8a', '#ffffff', '#ffd23f', '#b98cff', '#ff8a3a'];
+const FLOWERS_WET = ['#5a2c3c', '#4c5666', '#5e4a24', '#3a3466', '#5a3420']; // on Verdant: closed for the night, dark with rain
 const SHIP_OFFSET = { x: 280, y: 40 };
 
 function addCollider(c) {
@@ -203,6 +204,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 // ---------- Day / night ----------
 
 function nightAmount() {
+  if (G.planet && G.planet.id === 'nocturne' && MN.night !== null) return MN.night; // the first morning, in its own time
   if (G.planet && G.planet.alwaysNight) return 1;
   if (G.planet && G.planet.id === 'kesh') return CV.night; // the convoy keeps ahead of the night
   const c = G.clock % DAY_CYCLE.length;
@@ -354,12 +356,12 @@ function onKeyPress(k, printed = k) {
   if (k === 'e') interact();
   else if (k === 'g') grabAction();
   else if (k === 'q') cycleWeapon();
-  else if (k >= '1' && k <= '9') equipIndex(Number(k) - 1);
+  else if (k >= '1' && k <= '9') { if (!castKey(Number(k))) equipIndex(Number(k) - 1); } // on Nocturne the lantern takes 1, 2 and 3
   else if (k === 'h') drinkPotion();
   else if (k === 'f') useGadget();
   else if (k === 't') cycleGadget();
   else if (k === 'shift') { if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
-  else if (k === ' ') G.player.bufAtk = FEEL.buffer;
+  else if (k === ' ') { if (!moonHop()) G.player.bufAtk = FEEL.buffer; }
   else if (k === 'c') cycleCamera();
   else if (k === 'v') toggleSneak();
   else if (k === 'n') toggleMap();
@@ -483,6 +485,7 @@ function travelTo(planetId) {
   flowerOpens(() => takeOff(planetId, () => leaveFor(planetId))); // js/flower.js: on Verdant something has to let go of her first
 }
 function leaveFor(planetId) {
+  if (planetId === 'earth' || G.planet.id === 'earth') { earthPassage(planetId); return; } // js/earthtale.js: through the Gate, not across space
   G.warping = true;
   startFlight(PLANET_BY_ID[planetId], () => {
     loadPlanet(planetId);
@@ -799,7 +802,7 @@ function updatePlayer(dt) {
   p.recoil = Math.max(0, p.recoil - dt * 6);
   updateAimHeat(dt);
   if (unarmed() && !G.grabbed) { if (p.bufAtk > 0) { p.bufAtk = 0; if (!matchOn() && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) whistle(true); } } // no weapon: a click sends your friends (js/friends.js)
-  else if ((held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) startAttack(p, w);
+  else if (!MN.carry && (held(' ') || AIM.fire || p.bufAtk > 0) && p.dashT <= 0 && p.atkCd <= 0 && p.atkT < 0 && !(G.dialogueGrace > 0) && p.depth < SWIM_DEPTH && !matchOn()) startAttack(p, w);
   if (p.atkT >= 0) {
     p.atkT += dt;
     if (p.atkT > attackDuration(w)) { p.atkT = -1; p.comboAt = G.time; p.fin = false; }
@@ -1389,6 +1392,7 @@ function dropGold(x, y, gold) {
 
 function killEnemy(e, dirX = 0, dirY = 0) {
   if (e.dead) return;
+  if (e.yields) { e.yields(e); return; } // beaten, not destroyed (js/ballroom.js)
   killFeedback(e, dirX, dirY);
   e.dead = true;
   const prog = G.prog;
@@ -1670,7 +1674,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
   if (LAND.layout.city) stepEarth(dt); // js/earthlink.js
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);

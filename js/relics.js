@@ -1,8 +1,7 @@
-// What stands at the places where the wrong tool is the right one (js/anomaly.js): a tree full of fireflies, nine dead lanterns,
-// a dry fountain, and somebody under the ice. Each has a before and an after, and the after stays.
+// What stands at the places where the wrong tool is the right one (js/anomaly.js): a tree full of fireflies, a dry
+// fountain, and somebody under the ice. Each has a before and an after, and the after stays.
 
 const RELIC = { of: null, t: 0, build: null };
-const ROW = [[80.6, 14.7], [83.2, 19.0], [85.8, 16.9], [88.2, 20.5], [90.8, 18.0], [78.6, 19.7], [75.2, 20.2], [75.6, 24.6], [71.8, 25.9]]; // the first one, then down the road both ways
 
 // A halo that is dimmed on its own (js/models.js shares the material of equal halos).
 const ownGlow = (...a) => { const s = glow(...a); s.material = s.material.clone(); return s; };
@@ -24,22 +23,6 @@ void main() { // each on its own small round; when they dance, all on one large 
     const pts = new THREE.Points(ge, m); pts.frustumCulled = false; g.add(pts);
     return { set(on, first) { this.on = on; if (on) { m.uniforms.tone.value.set(first && ((WEAPONS[G.prog.equipped] || {}).glow || '#7fdcff')).lerp(new THREE.Color('#ffffff'), 0.15); this.t = first ? 0 : 99; } },
       tick(dt) { m.uniforms.px.value = R.renderer.domElement.height / (2 * Math.tan(R.camera.fov * Math.PI / 360)); if (this.on) { this.t += dt; m.uniforms.A.value += dt * 1.6; } m.uniforms.K.value += ((this.on && this.t < 9 ? 1 : 0) - m.uniforms.K.value) * Math.min(1, dt * 1.4); } };
-  },
-  nocturne(g) {
-    const iron = mat('#2c2a34', { rough: 0.55 }), posts = [], glass = [], r = seededRandom(8);
-    ROW.forEach(([x, z], i) => { const lean = (r() - 0.5) * 0.12, y = terrainY(x, z) - hillAt(x, z) - 0.05, turn = r() * TAU; const put = (ge, X, Y, Z, rz = 0) => { ge.rotateZ(rz); ge.translate(X, Y, Z); ge.rotateY(turn); ge.rotateZ(lean); ge.translate(x, y, z); posts.push(ge.index ? ge.toNonIndexed() : ge); };
-      put(new THREE.CylinderGeometry(0.035, 0.05, 2.1, 7), 0, 1.05, 0); put(new THREE.CylinderGeometry(0.16, 0.2, 0.1, 8), 0, 0.05, 0); put(new THREE.CylinderGeometry(0.022, 0.022, 0.52, 6), 0.22, 2.05, 0, Math.PI / 2); put(new THREE.TorusGeometry(0.14, 0.018, 5, 10, Math.PI / 2), 0.12, 1.94, 0, Math.PI / 2);
-      put(new THREE.ConeGeometry(0.17, 0.13, 6), 0.44, 1.94, 0); put(new THREE.CylinderGeometry(0.11, 0.09, 0.03, 6), 0.44, 1.56, 0); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; put(new THREE.CylinderGeometry(0.009, 0.009, 0.32, 4), 0.44 + Math.cos(a) * 0.115, 1.72, Math.sin(a) * 0.115); }
-      const at = new THREE.Vector3(0.44, 1.72, 0).applyAxisAngle(AXIS_Y, turn).applyAxisAngle(AXIS_Z, lean).add(new THREE.Vector3(x, y, z)); glass.push(at); });
-    const m = new THREE.Mesh(track(mergeAll(posts)), iron); m.castShadow = m.receiveShadow = true; g.add(m);
-    const pane = new THREE.InstancedMesh(geo('row-pane', () => new THREE.CylinderGeometry(0.1, 0.085, 0.28, 6)), track(new THREE.MeshBasicMaterial()), ROW.length), glows = []; pane.frustumCulled = false; g.add(pane);
-    glass.forEach((p, i) => { pane.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); pane.setColorAt(i, new THREE.Color('#1a1820')); const h = ownGlow('#ffb45e', 2.6, p.x, p.y, p.z, g, 0); const f = ownGlow('#ff9a4a', 4.4, p.x, 0.12, p.z, g, 0); glows.push([h, f]); });
-    const c = new THREE.Color(), dead = new THREE.Color('#1a1820'), lit = new THREE.Color('#ffcf8a');
-    return { t: 0, set(on, first) { this.on = on; this.t = first ? 0 : 99; this.n = first ? 0 : 9; this.last = -1; },
-      tick(dt) { if (!this.on && this.last === 0) return; if (this.on) this.t += dt; let all = 1; const flick = Math.floor(SC_TIME.value * 9); if (this.on && this.t > 9 && flick === this.flick) return; this.flick = flick;
-        ROW.forEach((_, i) => { const k = this.on ? clamp((this.t - 0.5 - i * 0.55) / 0.5, 0, 1) : 0, f = k * (0.88 + 0.12 * Math.sin(SC_TIME.value * 7 + i * 2.3)); if (k > 0 && this.n <= i) { this.n = i + 1; if (AUDIO.ctx && NATURE.out) { const s = [262, 294, 330, 392, 440, 523, 587, 659, 784][i]; voice('sine', s, s, 1.6, 0.09, 0, 0, 0.01); voice('triangle', s * 2, s * 2, 0.7, 0.02, 0, 0, 0.01); } }
-          pane.setColorAt(i, c.copy(dead).lerp(lit, f)); for (const [q, o] of [[glows[i][0], 0.42], [glows[i][1], 0.2]]) { q.material.opacity = o * f; q.visible = f > 0.01; } });
-        pane.instanceColor.needsUpdate = true; this.last = this.on ? 1 : 0; } };
   },
   kesh(g) {
     const x = 65.6, z = 105, stone = scanMaterial('#d8b483', 'stone', 1.6, { roughness: 0.9 }), T = (pts, s = 28) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), s), f = new THREE.Group(); f.position.set(x, 0, z);
@@ -67,7 +50,7 @@ void main() { // each on its own small round; when they dance, all on one large 
     return { set(on, first) { this.on = on; this.t = first ? 0 : 9; m.visible = on; }, tick(dt) { if (!this.on || this.t > 4) { warm.visible = false; return; } this.t += dt; m.scale.setScalar(Math.max(0.01, easeIO(clamp(this.t / 1.6, 0, 1)))); warm.visible = true; warm.material.opacity = 0.7 * clamp(1 - this.t / 3, 0, 1); } };
   },
 };
-const RELIC_USE = { verdant: 'v_fire', nocturne: 'n_row', kesh: 'k_fount', glacius: 'g_stop' };
+const RELIC_USE = { verdant: 'v_fire', kesh: 'k_fount', glacius: 'g_stop' };
 function setRelics() {
   const id = G.planet.id; RELIC.of = R.world; RELIC.it = null; if (!RELICS[id]) return;
   const g = new THREE.Group(); R.world.add(g); RELIC.it = RELICS[id](g); const on = !!anomState(G.prog).uses[RELIC_USE[id]]; RELIC.was = on; RELIC.it.set(on, false); RELIC.it.tick(0.001);

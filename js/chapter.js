@@ -11,15 +11,16 @@
 //   handsTied(on)             no weapons here: click, Space and X all whistle (js/friends.js, unarmed())
 //   smallScreen(id)           'verdant', 'nocturne', 'fight' or nothing: which parts of the screen are gone (style.css, [data-small])
 
-const CHAPTER_KEY = { verdant: 'green', nocturne: 'night' };
+const CHAPTER_KEY = { verdant: 'green', nocturne: 'night', earth: 'earth' };
 const CHAPTER_STEPS = {
   verdant: ['v_nalu', 'v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen'],
   nocturne: ['n_ves', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon'],
+  earth: ['e_ticket', 'e_lamps', 'e_under', 'e_413', 'e_dawn'],
 };
-const chapterWorld = id => (CHAPTER_STEPS.verdant.includes(id) ? 'verdant' : CHAPTER_STEPS.nocturne.includes(id) ? 'nocturne' : null);
+const chapterWorld = id => Object.keys(CHAPTER_STEPS).find(w => CHAPTER_STEPS[w].includes(id)) || null;
 const HANDS = { tied: false, world: null }, CHAPTER_GOALS = {};
 
-function chapterOf(world = G.planet.id) { const k = CHAPTER_KEY[world]; return G.prog[k] || (G.prog[k] = { done: {} }); }
+function chapterOf(world = G.planet.id) { if (world === 'earth') return earthProg(); const k = CHAPTER_KEY[world]; return G.prog[k] || (G.prog[k] = { done: {} }); }
 const chapterHas = id => !!(G.prog && G.prog[CHAPTER_KEY[chapterWorld(id)]] || { done: {} }).done[id];
 const chapterNext = world => CHAPTER_STEPS[world].find(id => !chapterHas(id)) || null;
 // The story passes through this chapter now (not before it, not after it).
@@ -29,14 +30,14 @@ const chapterLater = world => G.prog.story.step > STEP_AT[CHAPTER_STEPS[world][C
 function chapterMark(id) {
   const w = chapterWorld(id), c = chapterOf(w); if (c.done[id]) return false; c.done[id] = 1;
   if (stepIs(id)) { completeStep(); return true; }
-  const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
+  const st = MAIN_QUEST[STEP_AT[id]]; cheer(st); if (id !== 'v_queen') sfx('quest'); if (st.reward && st.reward.gold) { G.prog.gold += st.reward.gold; toast(`+${st.reward.gold} credits`, '#ffd54a'); }
   setGoal(true, 2.5); saveGame(); return true;
 }
 const chapterCount = id => (chapterOf(chapterWorld(id)).n || {})[id] | 0; // how far a step with a count is: 2 of 3
 function chapterAdd(id) { const c = chapterOf(chapterWorld(id)); c.n = c.n || {}; c.n[id] = (c.n[id] | 0) + 1; saveGame(); return c.n[id]; }
 // Every step the story has passed inside its own chapter is done (a jump of the captain, a save taken up in the middle).
 function chapterCatchUp(prog, step, all) {
-  for (const w in CHAPTER_STEPS) { const L = CHAPTER_STEPS[w], k = CHAPTER_KEY[w], last = STEP_AT[L[L.length - 1]]; if (step > last && !all) continue; const c = prog[k] || (prog[k] = { done: {} }); for (const id of L) if (STEP_AT[id] < step) c.done[id] = 1; }
+  for (const w in CHAPTER_STEPS) { const L = CHAPTER_STEPS[w], k = CHAPTER_KEY[w], last = STEP_AT[L[L.length - 1]]; if (step > last && !all) continue; const c = prog[k] || (prog[k] = w === 'earth' ? earthNew() : { done: {} }); for (const id of L) if (STEP_AT[id] < step) c.done[id] = 1; }
 }
 
 // ---------- The goal ----------
@@ -56,7 +57,7 @@ const chapterTalk = npcId => !!(CHAPTER_TALK[npcId] && CHAPTER_TALK[npcId]());
 // ---------- Hands and screen ----------
 
 function handsTied(on) { HANDS.tied = !!on; }
-const peacefulWorld = () => !!G.planet && G.planet.id === 'verdant'; // nobody attacks here, by day or by night; no raids
+const peacefulWorld = () => !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'earth'); // nobody attacks here, by day or by night; no raids
 const tiedHands = () => !!G.planet && HANDS.world === R.world && HANDS.tied;
 function smallScreen(id) { const v = id || ''; if (document.body.dataset.small !== v) document.body.dataset.small = v; }
 
@@ -79,11 +80,11 @@ function heroCrouch(m, k) {
 
 function stepChapter(dt) {
   const w = G.planet.id;
-  if (HANDS.world !== R.world) { HANDS.world = R.world; HANDS.tied = w === 'verdant' || w === 'nocturne' && !!chapterNext('nocturne'); smallScreen(w === 'verdant' ? 'verdant' : HANDS.tied ? 'nocturne' : ''); }
-  if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt);
+  if (HANDS.world !== R.world) { HANDS.world = R.world; HANDS.tied = w === 'verdant' || w === 'earth' || w === 'nocturne' && !!chapterNext('nocturne'); smallScreen(w === 'verdant' ? 'verdant' : HANDS.tied ? 'nocturne' : ''); }
+  if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt); else if (w === 'earth') stepEarthTale(dt);
   stepLine(dt);
 }
-function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); viewLine(dt); }
+function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant' || w === 'nocturne') shadeStandIns(dt); if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); else if (w === 'earth') viewEarthTale(dt); if (w !== 'nocturne' && (LN.hudOn || CS.hudOn)) { hudPetals(); hudClues(); } viewLine(dt); } // the lantern and the clues do not travel with you
 
 // Until a step is built it completes by itself. The real ones replace these: OWN_STEPS.v_cub = { at, hint, begin, step, skip }.
 for (const id of ['v_cub', 'v_drum', 'v_lily', 'v_hide', 'v_itch', 'v_pot', 'v_queen', 'n_pond', 'n_glove', 'n_three', 'n_trail', 'n_ball', 'n_door', 'n_shade', 'n_moon']) OWN_STEPS[id] = { at: () => null, step() { chapterMark(id); }, skip() { chapterMark(id); } };
