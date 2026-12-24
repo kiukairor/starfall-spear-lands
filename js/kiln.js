@@ -57,6 +57,7 @@ function viewAriaLight(dt) {
 }
 // On Pyra there is no sun: you walk in the light of what you carry and of who walks beside you. As he grows, so does the circle.
 function viewKilnLight() {
+  if (G.planet && G.planet.id === 'nocturne' && !G.title) { viewLanternLight(); return; }
   if (!G.planet || G.planet.id !== 'pyra' || G.title) { if (R.lantern.distance !== 18) { R.lantern.distance = 18; R.lantern.color.set('#9fe8ff'); } return; }
   const p = G.player, x = p.x / PX, z = p.y / PX, L = R.lantern, d = kilnWith() ? Math.hypot(DG.x - x, DG.z - z) : 99, small = kilnAge() === 1, warm = d < 16 ? clamp((kilnSize() - 0.05) * 1.5, small ? 0.42 : 0.4, 0.85) * (1 - d / 16 * 0.5) : 0, cool = ariaHeld() ? 0.35 + lampsLeft() * 0.13 : 0.55, k = warm / (warm + cool);
   L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (small ? 1.0 : 1.0 + warm * 2.2) * (0.96 + 0.04 * Math.sin(G.time * 7.3)); const m = d < 16 && !small ? k * 0.35 : 0; L.position.set(mix(x, DG.x, m), (small ? 3 : 2.7 + warm * 2.4) + hillAt(x, z), mix(z, DG.z, m));

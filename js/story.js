@@ -345,10 +345,6 @@ const SIDE_QUESTS = [
     offer: [['kiri', 'The black water drove the panthers and lizard people mad. Hunt 5 with me, cloud-walker.']],
     waiting: [['kiri', 'The hunt is not over. Panthers and lizardmen, anywhere on Verdant.']],
     finish: [['kiri', 'You hunt like one of us. Take this.'], ['kiri', 'It fell out of the sky when I was small. Good for cutting fruit.']] },
-  { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 5, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
-    offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
-    waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],
-    finish: [['lio', 'The lanterns are safe tonight. Take my Shadow Edge, it suits the dark.']] },
 ];
 
 const NPC_BY_ID = {};
@@ -692,6 +688,7 @@ function storyOnTalk(npcId) {
 
 // What a marker above an NPC should show: '!' (new or ready), '…' (in progress) or ''.
 function npcMarker(npcId) {
+  if (nightMarker(npcId)) return '!'; // js/case.js
   const step = currentStep();
   if ((step.type === 'talk' || step.type === 'own' && !chapterHas(step.id)) && step.npc === npcId || goalElsewhere() && goalStep().npc === npcId) return '!';
   if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';

@@ -257,7 +257,7 @@ const PLANETS = [
     sky: { top: '#4a9a8a', night: '#041410', bodies: [{ color: '#f0d890', size: 6, dir: [0.6, 0.45, -0.6] }, { color: '#c0f0d0', size: 3, dir: [-0.5, 0.6, -0.6] }] } },
   { id: 'kesh', name: 'Kesh', desc: 'Five sail wagons that never stop, on a desert where the night eats whatever does.', color: '#e8c070', cols: 2, rows: 2, outpost: 'kesh_bazaar',
     sky: { top: '#d89a5a', night: '#140a10', bodies: [{ color: '#fff0b0', size: 10, dir: [0.3, 0.5, -0.8] }, { color: '#ff9a6a', size: 5, dir: [-0.6, 0.35, -0.7] }] } },
-  { id: 'nocturne', name: 'Nocturne', desc: 'One evening that never ended. Everybody is still waiting for midnight.', color: '#8a6ad8', cols: 2, rows: 2, outpost: 'nocturne_refuge', alwaysNight: true,
+  { id: 'nocturne', name: 'Nocturne', desc: 'One evening that never ended. Everybody is still waiting for midnight.', color: '#8a6ad8', cols: 2, rows: 2, outpost: 'nocturne_refuge', get alwaysNight() { return !morningCame(); }, // until the moon is back (js/moonrise.js)
     sky: { top: '#0a0618', night: '#0a0618', bodies: [{ color: '#c0b0ff', size: 14, dir: [0.4, 0.45, -0.8], ring: '#8a6ad8' }, { color: '#ff8aa8', size: 4, dir: [-0.6, 0.5, -0.6] }] } },
   { id: 'pyra', name: 'Pyra', desc: 'The world as it was on the day it was made. Every age has sent somebody to fight here.', color: '#ff6a3a', cols: 2, rows: 2, outpost: 'pyra_base', alwaysNight: true, noDay: 'No day, no night',
     sky: { top: '#5a1a1a', night: '#100406', bodies: [{ color: '#ff4a2a', size: 22, dir: [-0.3, 0.25, -0.9] }, { color: '#2a0a3a', size: 8, dir: [0.6, 0.6, -0.5], ring: '#c04aff' }] } },

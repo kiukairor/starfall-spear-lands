@@ -89,6 +89,7 @@ for (const id in WEAPONS) WEAPONS[id].id = id;
 const embers = () => ((G.prog && G.prog.embers) || []).length;
 function echoHere() { // the arena on this world, once its boss is beaten
   if (onRoad()) return chapterOver() && !SMOKE.on ? { id: 'syndicate_captain', zone: roadZone(), x: 48.6 * PX, y: 68.1 * PX } : null; // js/firstnight.js
+  if (onNocturne()) return morningCame() ? { id: 'shade', zone: ZONE_BY_ID.black_citadel, x: 9.4 * PX, y: 45.5 * PX } : null; // the rock without a roof (js/ballroom.js)
   const i = MAIN_QUEST.findIndex(s => s.type === 'boss' && ZONE_BY_ID[s.zone].planet === G.planet.id), s = MAIN_QUEST[i];
   if (i < 0 || G.prog.story.step <= i) return null;
   const z = ZONE_BY_ID[s.zone];

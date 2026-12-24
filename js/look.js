@@ -41,11 +41,11 @@ const LOOKS = {
     stars: 1.7, band: 0.9, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 3.9,
     grade: { lift: [0.012, 0.002, -0.004], gain: [1.06, 0.975, 0.93], sat: 1.06, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
   },
-  nocturne: {
-    day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
+  nocturne: { // moonlit and sunDir change with the first morning (nocturneSky, js/moonrise.js)
+    day: { top: '#3f6fae', horizon: '#f0b89c', sun: '#ffd9a0', power: 2.7, fill: 1.05 },
     night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
-    dusk: '#46337e', sunDir: [0.36, 0.42, -0.84], fog: [0.0125, 0.22], fogSun: 0.75, moonlit: true,
-    body: { dir: [0.36, 0.42, -0.84], size: 0.17, a: '#e6dcff', b: '#7a64b0', ring: '#a884ff', tilt: [0.6, 0.72, 0.1] },
+    dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0085, 0.18], fogSun: 0.75, moonlit: true,
+    body: { dir: [0.36, 0.42, -0.84], size: 0.0001, a: '#fff4dc', b: '#d9d2c4' },
     stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
     grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
@@ -157,7 +157,7 @@ const SKY_SHADER = {
   fragment: `
     uniform vec3 top, horizon, sunColor, sunDir;
     uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit, behind;
-    uniform vec4 bodyA, bodyB;            // direction, angular radius
+    uniform vec4 hole, bodyA, bodyB;            // direction, angular radius
     uniform vec3 bodyA1, bodyA2, bodyB1, bodyB2, ringCol, ringN;
     uniform float ringAmt;
     varying vec3 vDir;
@@ -239,6 +239,7 @@ const SKY_SHADER = {
         float tw = 0.65 + 0.35 * sin(time * (1.0 + s * 4.0) + s * 90.0);
         float st = step(0.965, s) * smoothstep(0.32, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5));
         col += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(s * 77.0)) * st * tw * (0.5 + 3.0 * fract(s * 531.0)) * starAmt * dark * up;
+        if (hole.w > 0.0) { float hl = length(d - hole.xyz); st *= smoothstep(hole.w * 0.96, hole.w * 1.08, hl); col += vec3(0.30, 0.32, 0.42) * exp(-abs(hl - hole.w) * 260.0) * dark * (0.75 + 0.25 * sin(time * 0.8)); } // Nocturne: a round place without stars, exactly as large as something that is missing
         float bd = dot(d, normalize(vec3(0.55, 0.5, 0.62)));
         float bn = fbm(d.xz * 5.0 + d.y * 3.0);
         float band = exp(-bd * bd * 22.0) * bn;
@@ -298,7 +299,7 @@ function buildSky() {
     top: col('#4a8ad8'), horizon: col('#bfe3ff'), sunColor: col('#fff2d8'), sunDir: v3(0.6, 0.4, -0.7),
     night: num(0), time: num(0), cover: num(0.5), uMask: num(0), sunSize: num(1), starAmt: num(1), bandAmt: num(1), auroraAmt: num(0),
     meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
-    bodyA1: col('#fff'), bodyA2: col('#888'), bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
+    bodyA1: col('#fff'), bodyA2: col('#888'), hole: { value: new THREE.Vector4(0, -1, 0, 0) }, bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
   };
   R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
     fragmentShader: SKY_SHADER.fragment, side: THREE.BackSide, depthWrite: false, fog: false }));
