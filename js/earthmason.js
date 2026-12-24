@@ -123,7 +123,7 @@ const MASON_THINGS = `
     else if (t < 8.5) { float ver = smoothstep(0.45, 0.8, run + 0.3 * max(N.y, 0.0)); c = mix(c * (0.7 + 0.5 * fi), vec3(0.060, 0.125, 0.098), 0.55 * ver); ro = mix(0.34, 0.6, ver); n = normalize(N + (T * (fi - 0.5) + B * (big - 0.5)) * 0.12); }
     else if (t < 9.5) { float g = en2(vec2(al * 38.0, p.y * 1.7)) * 0.6 + en2(vec2(al * 90.0, p.y * 3.0)) * 0.4; c *= 0.55 + 0.75 * g; ro = mix(0.55, 0.32, wet); n = normalize(N + T * (g - 0.5) * 0.18); }
     else if (t > 11.5) { float w1 = en2(p.xz * 2.3) * 0.55 + en2(p.xz * 9.0) * 0.30 + en2(p.xz * 31.0) * 0.15; c = mix(vec3(0.030, 0.031, 0.034) * (0.7 + 0.6 * fi), c * (0.75 + 0.4 * fi), smoothstep(0.40, 0.52, w1 + 0.06) * 0.88); ro = mix(0.6, 0.16, wet); }
-    else if (t < 10.5) { float f1 = en2(p.xz * 5.0 + p.y * vec2(3.7, -2.9)), f2 = en2(vec2(p.x + p.z, p.y * 1.3 + p.x * 0.4) * 21.0); c *= (0.35 + 0.55 * f1) * (0.35 + 0.75 * f2 * f2); ro = mix(0.6, 0.38, wet); n = normalize(N + (T * (f2 - 0.5) + B * (f1 - 0.5)) * 1.5); }
+    else if (t < 10.5) { float f1 = en2(p.xz * 5.0 + p.y * vec2(3.7, -2.9)), f2 = en2(vec2(p.x + p.y * 0.7, p.z - p.y * 0.8) * 21.0); c *= (0.35 + 0.55 * f1) * (0.35 + 0.75 * f2 * f2); ro = mix(0.6, 0.38, wet); n = normalize(N + (T * (f2 - 0.5) + B * (f1 - 0.5)) * 1.5); }
     else { vec2 q = p.xz * 3.0; n = normalize(vec3((en2(q + uTm * 1.3) - 0.5) * 0.35, 1.0, (en2(q.yx - uTm * 1.1 + 7.0) - 0.5) * 0.35)); if (abs(N.y) < 0.6) { float f = en2(vec2(al * 14.0, p.y * 2.0 + uTm * 5.0)); c = vec3(0.30, 0.34, 0.38) * (0.25 + 1.3 * f); n = normalize(N + T * (f - 0.5) * 0.8); } else c = vec3(0.012, 0.018, 0.020); ro = 0.07; }
   }
   // A tall arch of iron and glass before a great hall, or (hd 0) a roof of glass seen from above. uv, hd, wd as below.
