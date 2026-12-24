@@ -26,11 +26,12 @@ const HILL_LIT = `
   vec3 hillLamp(float i) { float a = hillA(i), s = smoothstep(0.0, 1.0, hillS(i)), r = hillR(i) - mix(0.44, 0.62, s); vec2 p = vec2(sin(a), cos(a)) * r; return vec3(p.x, hillH(p) + mix(1.03 + 0.03 * sin(T * 0.8 + i), 0.15, s), p.y); }
   float flick(float i) { return 0.90 + 0.07 * sin(T * 5.3 + i * 7.0) + 0.05 * sin(T * 12.1 + i * 3.0); }
   const vec3 WARM = vec3(1.0, 0.56, 0.22);
+  vec3 hillAir(vec3 d) { float up = max(d.y, 0.0), w = pow(max(dot(normalize(d.xz + vec2(1e-4)), normalize(vec2(-0.34, -1.0))), 0.0), 2.5); vec3 c = mix(vec3(0.034, 0.045, 0.092), vec3(0.0062, 0.0088, 0.0240), smoothstep(0.0, 0.55, up)); return (c + vec3(0.125, 0.044, 0.040) * w * exp(-up * 15.0) + vec3(0.016, 0.012, 0.034) * w * exp(-up * 4.0)) * night; }
   vec3 lampsAt(vec3 p, vec3 n, float wrap) { // the nearest ones exactly, the rest of the ring as a soft ring
     float c = atan(p.x, p.z) / 0.15707963, b = floor(c + 0.5); vec3 L = vec3(0.0);
     for (int k = -LAMPS; k <= LAMPS; k++) { float i = mod(b + float(k) + 40.0, 40.0); vec3 d = hillLamp(i) - p; float q = dot(d, d), l = sqrt(q); L += WARM * flick(i) * max((dot(n, d / l) + wrap) / (1.0 + wrap), 0.0) / (0.42 + q * 1.05); }
     float r = length(p.xz); float mid = smoothstep(0.2, 3.5, r); vec2 o = p.xz / max(r, 0.01) * mid; vec3 to = normalize(vec3(o.x * (8.2 - r), 0.9 - (p.y - hillH(p.xz)) * 0.6 * mid, o.y * (8.2 - r)) + vec3(0.001)); L += WARM * 0.30 * exp(-abs(r - 8.2) * 0.23) * mix(0.42 + 0.20 * length(n.xz), max((dot(n, to) + 0.6) / 1.6, 0.0), mid); return L; }
-  vec3 skyAt(vec3 p, vec3 n) { vec3 d = ship - p; float q = dot(d, d); return vec3(0.082, 0.098, 0.165) * night * (0.55 + 0.45 * n.y) + beam.rgb * beam.a * max((dot(n, normalize(d)) + 0.25) / 1.25, 0.0) * 340.0 / (120.0 + q); }
+  vec3 skyAt(vec3 p, vec3 n) { vec3 d = ship - p; float q = dot(d, d); return vec3(0.150, 0.190, 0.330) * night * (0.45 + 0.40 * n.y + 0.28 * max(dot(n, vec3(-0.62, 0.42, -0.66)), 0.0)) + beam.rgb * beam.a * max((dot(n, normalize(d)) + 0.25) / 1.25, 0.0) * 340.0 / (120.0 + q); }
 `;
 const HILL_OUT = `gl_FragColor.rgb *= fade;
         #include <tonemapping_fragment>
@@ -93,7 +94,7 @@ function buildHill(F) {
       void main() { vec2 q = vP.xz; float e = 0.06, h0 = hillH(q), far = length(cameraPosition - (vP + vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0))), close = smoothstep(26.0, 6.0, far); vec3 n = normalize(vec3(h0 - hillH(q + vec2(e, 0.0)), e, h0 - hillH(q + vec2(0.0, e))));
         float a = n2(q * 1.3), b = n2(q * vec2(9.0, 7.0)), c = n2(q * vec2(41.0, 33.0)); n = normalize(n + vec3(b - 0.5, 0.0, c - 0.5) * 0.7 * close); vec3 grass = mix(vec3(0.040, 0.052, 0.026), vec3(0.085, 0.078, 0.040), a) * (0.55 + 0.6 * b * mix(1.0, 0.4 + 1.2 * c, close));
         float worn = smoothstep(2.3, 0.7, length(q - vec2(0.0, 1.0)) + (b - 0.5)); grass = mix(grass, vec3(0.075, 0.055, 0.040) * (0.6 + 0.7 * c), worn * 0.8);
-        vec3 col = grass * (lampsAt(vP, n, 0.35) * 1.3 + skyAt(vP, n) * 2.2); col = mix(col, vec3(0.0050, 0.0052, 0.0110) * night, smoothstep(30.0, 220.0, length(q))); gl_FragColor = vec4(col, 1.0);
+        vec3 col = grass * (lampsAt(vP, n, 0.35) * 1.3 + skyAt(vP, n) * 2.2); col = mix(col, hillAir(vec3(q.x, 0.0, q.y)) * 0.55, 0.92 * smoothstep(26.0, 240.0, length(q))); gl_FragColor = vec4(col, 1.0);
         ${HILL_OUT} }`);
   // Grass that moves, only where somebody will ever look closely.
   { const n = lite ? 420 : 3000, bl = [], ix = []; for (let i = 0; i < n; i++) { const r = 0.55 + 6.6 * Math.pow(rnd(), 0.75), a = rnd() * TAU, x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 0.55 && z > -0.2 && z < 2.1 && rnd() < 0.8) continue; for (let k = 0; k < 3; k++) { const b = bl.length / 5, w = rnd() * TAU, X = x + (rnd() - 0.5) * 0.14, Z = z + (rnd() - 0.5) * 0.14, h = 0.07 + rnd() * 0.13, W = 0.0045 + rnd() * 0.004; bl.push(X - Math.cos(w) * W, 0, Z - Math.sin(w) * W, 0, w, X + Math.cos(w) * W, 0, Z + Math.sin(w) * W, 0, w, X + Math.sin(w) * h * 0.45, h, Z + Math.cos(w) * h * 0.45, 1, w); ix.push(b, b + 1, b + 2); } }
@@ -107,6 +108,11 @@ function buildHill(F) {
         if (cut > 0.5) { vec3 q = texture2D(bump, vUv).xyz * 2.0 - 1.0; n = normalize(t * q.x * 1.2 + b * q.y * 1.2 + n * q.z); } else { vec2 e = vec2(1.0 / 640.0, 1.0 / 1080.0); float h = texture2D(bump, vUv).g; n = normalize(n + t * (texture2D(bump, vUv - vec2(e.x, 0.0)).g - texture2D(bump, vUv + vec2(e.x, 0.0)).g) * 1.6 + b * (texture2D(bump, vUv - vec2(0.0, e.y)).g - texture2D(bump, vUv + vec2(0.0, e.y)).g) * 1.6); }
         vec3 v = normalize(cameraPosition - (vP + vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0))); vec3 L = lampsAt(vP, n, 0.05), low = vec3(-0.75, hillH(vec2(-0.75, 1.15)) + 0.22, 1.15) - vP; float q = dot(low, low); L += WARM * flick(3.0) * 1.0 * max(dot(n, normalize(low)), 0.0) / (0.35 + q); // one lantern somebody has put down in front of it
         gl_FragColor = vec4(c * (L * 1.5 + skyAt(vP, n) * 2.6) + pow(max(dot(n, normalize(normalize(low) + v)), 0.0), 26.0) * WARM * 0.05, 1.0); ${HILL_OUT} }`, { u: { map: { value: S.map }, bump: { value: S.bump }, cut: { value: S.cut ? 1 : 0 } } }); m.position.set(0, 3.0, 0); m.rotation.z = 0.045; }
+  // The sky over it: hills, the edge of the evening, and stars that do not move.
+  add(new THREE.SphereGeometry(600, 32, 20), 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', `varying vec3 vD; ${HILL_LIT}
+    float h3(vec3 p) { return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5453); }
+    void main() { vec3 d = normalize(vD); float a = atan(d.x, d.z); vec3 c = hillAir(d); for (int j = 0; j < 2; j++) { float f = j == 0 ? 95.0 : 190.0; vec3 g = d * f, id = floor(g); float h = h3(id + float(j) * 9.0); vec3 o = fract(g) - 0.5 - (vec3(h3(id + 3.1), h3(id + 5.7), h3(id + 8.3)) - 0.5) * 0.5; c += mix(vec3(0.62, 0.76, 1.0), vec3(1.0, 0.82, 0.62), h3(id + 1.7)) * step(0.955, h) * exp(-dot(o, o) * (j == 0 ? 70.0 : 34.0)) * (0.16 + 1.5 * pow(h3(id + 2.3), 7.0)) * smoothstep(0.02, 0.24, d.y); }
+      float ridge = 0.020 + 0.016 * sin(a * 3.0 + 1.0) + 0.009 * sin(a * 7.0 + 4.0) + 0.0035 * sin(a * 19.0); c = mix(hillAir(vec3(d.x, 0.0, d.z)) * 0.34, c, smoothstep(ridge - 0.0015, ridge + 0.0015, d.y)); gl_FragColor = vec4(c, 1.0); ${HILL_OUT} }`, { m: { side: THREE.BackSide } }).renderOrder = -6;
   // The people, and he who stands outside the ring.
   for (const woman of [1, 0]) { const q = mournerGeometry(woman, lite), I2 = new THREE.InstancedBufferGeometry(), who = []; for (const k in q.attributes) I2.setAttribute(k, q.attributes[k]); for (let i = 0; i < HILL_LAMPS; i++) if (i % 2 === (woman ? 0 : 1)) who.push(i); if (!woman) who.push(40); I2.setAttribute('who', new THREE.InstancedBufferAttribute(new Float32Array(who), 1)); I2.instanceCount = who.length; add(I2, MOURN_VERT(woman), MOURN_FRAG(woman), { m: { side: THREE.DoubleSide } }); }
   // The lanterns: a small iron house with a flame in it, and the halo round it. Number 40 stands in front of the stone.
@@ -149,7 +155,7 @@ function stepHill(F, dt) {
   if (t0 < 4.2 && t >= 4.2) { scoreHush(1e4); if (SCORE.live && scoreCurrent()) SCORE.live.stop(scoreCurrent(), 3.4); H.wind = 0; } // the music goes out while the last note of the key still rings
   if (t0 < HT.dark && t >= HT.dark) nightfall(1, HT.look - HT.dark - 0.1);
   if (!H.on && t >= HT.look) { H.on = true; H.g.visible = true; for (const k in F.woods) F.woods[k].visible = false; if (F.beam) { F.rel.remove(F.beam); F.beam = null; } nightfall(0, 2.2); }
-  if (!H.on) return; F.ship.visible = F.ageLand.visible = F.streaks.visible = false; for (const k in F.marks) F.marks[k].visible = false; const S = F.ageSky.material.uniforms; S.spin.value = 0.05; S.day.value = 0.16; S.stars.value = 5; u.fade.value = 1;
+  if (!H.on) return; F.ship.visible = F.ageLand.visible = F.streaks.visible = false; for (const k in F.marks) F.marks[k].visible = false; F.ageSky.visible = F.home.visible = false; u.fade.value = 1;
   if ((H.wind -= dt) <= 0) { H.wind = 2.6; hillWind(t > 16 && t < 48 ? 1 : 0.7); }
   if (!busy && gate !== undefined && t >= gate - 1e-3) { H.said++; radio(F, [[HILL_SAYS.stone, HILL_SAYS.held, HILL_SAYS.left, pageSays('hill'), HILL_SAYS.ves][H.said - 1]]); }
   // Our own light: it comes up behind the far side of the ring, and goes over them all.
@@ -159,7 +165,7 @@ function stepHill(F, dt) {
 function hillWind(k) { if (!AUDIO.ctx || !NATURE.out) return; hiss(4.6, 0.10 * k, 'bandpass', 240 + 160 * Math.random(), 340 + 220 * Math.random(), 0, (Math.random() - 0.5) * 0.8, 1.1); if (Math.random() < 0.5) hiss(3.2, 0.035 * k, 'bandpass', 1300, 2100, 0.6, (Math.random() - 0.5), 2.4); }
 const hillOver = F => !!F.hill && F.hill.said >= 5 && F.hill.t >= HT.over && !radioBusy(F);
 function closeHill(F) { // the flight goes on, or somebody has skipped it
-  const H = F.hill; if (!H) return; F.hill = null; F.rel.remove(H.g, H.light); H.light.material.dispose(); H.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); F.ship.visible = true; F.streaks.visible = true; F.fov = 0; nightfall(0, 0.2);
+  const H = F.hill; if (!H) return; F.hill = null; F.rel.remove(H.g, H.light); H.light.material.dispose(); H.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); F.ship.visible = F.streaks.visible = F.ageSky.visible = F.home.visible = true; F.fov = 0; nightfall(0, 0.2);
 }
 
 // ---------- The last picture ----------
@@ -168,7 +174,7 @@ function closeHill(F) { // the flight goes on, or somebody has skipped it
 // It is a small scene of its own, drawn instead of the world you are standing in (js/render3d.js, R.picture).
 function rainPicture() {
   const s = new THREE.Scene(), O = new THREE.Vector3(-5200, 0, -5200), g = new THREE.Group(), cam = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.3, 1400), u = { T: SC_TIME }; g.position.copy(O); s.add(g);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float T; varying vec3 vD; ${HZ_NOISE} void main() { vec3 d = normalize(vD); float h = d.y, c = n2(vec2(d.x * 5.0 / (abs(h) + 0.18) + T * 0.006, 2.0 / (abs(h) + 0.18))) * 0.6 + n2(vec2(d.x * 14.0 / (abs(h) + 0.2), 5.0 / (abs(h) + 0.2) + T * 0.01)) * 0.4; vec3 col = mix(vec3(0.235, 0.085, 0.045), vec3(0.030, 0.022, 0.034), smoothstep(-0.02, 0.34, h + (c - 0.5) * 0.20)); col *= 0.75 + 0.5 * c; gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
