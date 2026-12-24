@@ -93,7 +93,7 @@ function letGo() {
     { dur: 5.5, fov: 58, at: cam(V3(O, 12, 6, H + 9), V3(O, 15, 9, H + 7), [tx + D.x * 20, H + 12, tz + D.z * 20], [tx + 6, H - 6, tz - 8]) },
     { dur: 8.5, fov: 55, at: cam([6, 30, 82], [52, 21, 78], [30, 4, 40], [84, 0, 74]) },
     { dur: 6.8, fov: 40, start() { LN.film = { x: vx + 0.75, y: 2.0 + hillAt(vx, vz), z: vz - 0.75, s: 0.001, k: 2.6 }; filmSay(...N.N66); }, end() { LN.film = null; }, at: cam([vx + 2.5, 1.42 + hillAt(vx, vz), vz - 1.0], [vx + 2.0, 1.5 + hillAt(vx, vz), vz - 0.75], [vx, 1.62 + hillAt(vx, vz), vz]) }, // her face, and on it the light she had forgotten
-    { dur: 8.0, fov: 44, start: say(N.N67), at: cam([COACH.x - 7.4, 1.0 + hillAt(COACH.x, COACH.z), COACH.z + 2.9], [COACH.x - 6.0, 1.3 + hillAt(COACH.x, COACH.z), COACH.z + 2.3], [COACH.x, 3.0 + hillAt(COACH.x, COACH.z), COACH.z]) },
+    { dur: 8.0, fov: 44, otto: true, start: say(N.N67), at: cam([COACH.x - 7.4, 1.0 + hillAt(COACH.x, COACH.z), COACH.z + 2.9], [COACH.x - 6.0, 1.3 + hillAt(COACH.x, COACH.z), COACH.z + 2.3], [COACH.x, 3.0 + hillAt(COACH.x, COACH.z), COACH.z]) },
     { dur: 8.0, fov: 44, start: say(N.N68), at: cam([DOB.x - 3.6, 1.1 + hillAt(DOB.x, DOB.z), DOB.z - 3.0], [DOB.x - 3.0, 1.25 + hillAt(DOB.x, DOB.z), DOB.z - 2.6], [DOB.x, 1.6 + hillAt(DOB.x, DOB.z), DOB.z]) },
     { dur: 6.6, fov: 42, start: say(N.N69), at: cam([SHOP.x - 0.1, 1.45 + hillAt(SHOP.x, SHOP.z), SHOP.z + 3.9], [SHOP.x - 0.5, 1.45 + hillAt(SHOP.x, SHOP.z), SHOP.z + 3.4], [SHOP.x - 1.45, 1.36 + hillAt(SHOP.x, SHOP.z), SHOP.z + 0.9]) },
     { dur: 6.5, fov: 46, start() { F.sun = 0; G.player.angle = 0.05; LIO.a = 0.05; }, at: cam([tx - 5.6, H + 1.3, tz + 1.6], [tx - 4.6, H + 1.5, tz + 1.1], [tx + 20, H + 1.2, tz], [tx + 20, H + 2.4, tz]) },
@@ -101,7 +101,7 @@ function letGo() {
     { dur: 3.0, fov: 34, start() { LIO.word = '1'; LIO.show = 99; filmSay(...N.N70); }, at: (t, pos, look) => { const L = LIO, h = hillAt(L.x, L.z); pos.set(L.x + 1.9 - t * 0.1, 1.15 + h, L.z - 1.0); look.set(L.x, 1.02 + h, L.z); } },
     { dur: 6.0, fov: 46, at: cam([tx - 4.6, H + 1.5, tz + 1.1], [tx - 6.6, H + 2.0, tz + 1.8], [tx + 20, H + 2.4, tz], [tx + 20, H + 3.0, tz]) },
   ];
-  F.starts = []; let s = 0; for (const q of shots) { F.starts.push(s); s += q.dur; const st = q.start; q.start = () => { F.shot = shots.indexOf(q); if (st) st(); }; q.tick = (t, dt) => { F.t = F.starts[F.shot] + t * q.dur; filmOfMorning(F, dt); }; }
+  F.starts = []; let s = 0; for (const q of shots) { F.starts.push(s); if (q.otto) F.otto = s; s += q.dur; const st = q.start; q.start = () => { F.shot = shots.indexOf(q); if (st) st(); }; q.tick = (t, dt) => { F.t = F.starts[F.shot] + t * q.dur; filmOfMorning(F, dt); }; }
   playCine(shots, () => {
     MN.film = null; MN.dawn = false; MN.night = null; GH.seat = null; LIO.word = ''; LIO.show = 0; LIO.mode = 'follow'; MN.carry = false; R.handsFree = false; G.clock = Math.ceil(G.clock / DAY_CYCLE.length) * DAY_CYCLE.length + 2; G.wasNight = false; scoreRelease(); handsTied(false); smallScreen('');
     nightBook().days = 1; R.cam.ready = false; R.cam.yaw = p.angle; chapterOf('nocturne').done.n_moon = 1; MN.still = 10; document.body.classList.add('still'); setTimeout(() => document.body.classList.remove('still'), 14000); saveGame(); R.lookFresh = true;

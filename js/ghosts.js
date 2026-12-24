@@ -53,7 +53,7 @@ function courtMesh(n, m, plain) { const ge = courtBody().clone(); track(ge); con
 // The real figures (assets/court.js): crowned, veiled and horned, three draw calls for every set. The simple ones above keep the books (where, which pose)
 // and are what you see until the picture data has arrived.
 const COURT = { gltf: null, ask: null, sets: [] };
-function askCourt() { if (COURT.ask || !window.SF_ASSETS || !SF_ASSETS.court) return; COURT.ask = parseGlb('court').then(g => { SF_ASSETS.court = null; COURT.gltf = g; }).catch(e => console.warn('The court stays simple:', e)); }
+function askCourt() { if (COURT.ask || !window.SF_ASSETS || !SF_ASSETS.court) return; COURT.ask = parseGlb('court').then(g => { SF_ASSETS.court = null; COURT.gltf = g; }).catch(e => { COURT.failed = true; for (const o of COURT.sets) o.count = o.instanceMatrix.count; console.warn('The court stays simple:', e); }); }
 function dressCourt(o) {
   const n = o.instanceMatrix.count, [col, stone_] = o.userData.dress; o.userData.parts = ['veiled', 'crowned', 'horned'].map((kind, k) => {
     let src = null; COURT.gltf.scene.traverse(q => { if (q.isMesh && q.name === 'Court_' + kind + (stone_ ? '_stone' : '')) src = q; }); const list = []; for (let i = 0; i < n; i++) if (i % 3 === k) list.push(i); if (!src || !list.length) return null;
@@ -63,7 +63,7 @@ function dressCourt(o) {
   }).filter(Boolean); o.count = 0; o.userData.seen = [-1, -1];
 }
 function viewCourt() { // after everybody has moved
-  if (!COURT.sets.length) return; askCourt(); if (!COURT.gltf) return;
+  if (!COURT.sets.length) return; askCourt(); if (!COURT.gltf) { if (bodySoon('court', COURT)) for (const o of COURT.sets) o.count = 0; return; }
   for (const o of COURT.sets) {
     if (!o.userData.parts) dressCourt(o); if (!o.visible) continue; const A = o.instanceMatrix, B = o.userData.pose, s = o.userData.seen; if (s[0] === A.version && s[1] === B.version) continue; s[0] = A.version; s[1] = B.version;
     for (const q of o.userData.parts) { const { list, pose } = q.userData, M = q.instanceMatrix; for (let j = 0; j < list.length; j++) { const i = list[j]; for (let k = 0; k < 16; k++) M.array[j * 16 + k] = A.array[i * 16 + k]; for (let k = 0; k < 4; k++) pose.array[j * 4 + k] = B.array[i * 4 + k]; } M.needsUpdate = pose.needsUpdate = true; }
