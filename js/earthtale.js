@@ -61,10 +61,19 @@ const EARTH_FOLK = {
   voss: { at: FOLK_AT('bench', 0, 0, 1.6), when: () => dawnK() < 0.5, sits: 1, talk: () => vossOnBench(), model: { figure: 'man', skin: '#cfa98f', shirt: '#2c2c32', pants: '#16161a', hair: 'short', hairColor: '#8a8780', beard: 'short', wear: ['coat', 'long', 'belt'], over: '#24262c', trim: '#4a4238', scale: 1.1, old: true, face: 'voss', build: { chest: 1, limbs: 0.6 } } },
 };
 for (const id in EARTH_FOLK) { const f = EARTH_FOLK[id]; NPCS.push(f.npc = { id, zone: 'earth_city', dx: 0, dy: 0, lazy: true, at: f.at, sits: f.sits, when: () => G.planet.id === 'earth' && (!f.when || f.when()) && (!f.job || jobFree(f.job)()), model: f.model }); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (G.planet.id !== 'earth' ? false : thingHome(id) ? true : f.talk ? f.talk() : jobTalk(f.job)); }
+// The two who sit: on a bench by the river, and on a kitchen chair in front of a door that is not there any more.
+function seatFor(id, q) {
+  if (TALE.seats && TALE.seats.w === R.world && TALE.seats[id]) return; if (!TALE.seats || TALE.seats.w !== R.world) TALE.seats = { w: R.world }; const g = TALE.seats[id] = new THREE.Group(), wood = mat('#4a3526', { rough: 0.7 }), iron = mat('#22252a', { rough: 0.5, metal: 0.6 });
+  if (id === 'voss') { for (let i = 0; i < 4; i++) mesh(box(1.7, 0.035, 0.09), wood, 0, 0.45, -0.16 + i * 0.11, g); for (let i = 0; i < 3; i++) mesh(box(1.7, 0.09, 0.03), wood, 0, 0.6 + i * 0.13, -0.25 - i * 0.03, g); for (const x of [-0.74, 0.74]) { mesh(box(0.05, 0.45, 0.4), iron, x, 0.22, 0, g); mesh(box(0.05, 0.5, 0.04), iron, x, 0.68, -0.29, g); } }
+  else { mesh(box(0.44, 0.04, 0.42), wood, 0, 0.45, -0.02, g); for (const x of [-0.19, 0.19]) { for (const z of [-0.2, 0.16]) mesh(box(0.035, 0.45, 0.035), wood, x, 0.22, z, g); mesh(box(0.035, 0.5, 0.035), wood, x, 0.7, -0.21, g); } for (const y of [0.68, 0.88]) mesh(box(0.4, 0.07, 0.025), wood, 0, y, -0.21, g); }
+  g.position.set(q.x, 0, q.z); g.rotation.y = q.a; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); R.world.add(g);
+}
+function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); animatePerson(m, 0, G.time, { speed: 0, idle: 'Sitting_Idle_Loop' }); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
+for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => sitPose(m, dt, id === 'leonie' ? 60 : 8);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
   if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
-  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); if (i < 0 && d < 62 && npcVisible(n) && !TALE.built) { TALE.built = 1; const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
+  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); if (i < 0 && d < 62 && npcVisible(n) && !TALE.built) { TALE.built = 1; const m = makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
   TALE.built = 0;
 }
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });

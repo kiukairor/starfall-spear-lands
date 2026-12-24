@@ -83,5 +83,5 @@ function drawBody(b, w, dt) {
   const s = Math.sin(w.a), c = Math.cos(w.a);
   if (w.um >= 0 && dawnK() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); }
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
-  if (d < 22) { const L = w.look; if (L) lookTowards(m, L[0], 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.5, w.z + c * 3, 0.9, dt); } // eyes on the wet stones
+  if (d < 22) { const L = w.look; if (L) lookTowards(m, L[0], L[2] || 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.5, w.z + c * 3, 0.9, dt); } // eyes on the wet stones
 }

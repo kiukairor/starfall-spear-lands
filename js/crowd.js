@@ -71,7 +71,7 @@ function stepCrowd(dt) {
   const roof = earthHigh(hx, hz) - earthY(hx, hz) > 6; // up here the street is far below
   // as many as belong here: fewer when the morning is still far and the rain is hard
   const want = S[0] * (dawnK() > 0.5 ? 0.9 : 0.72) * (1 - 0.18 * (G.rain ? G.rain.k : 0)); let n = CROWD.first > 0 ? 90 : 5; while (n-- > 0 && L.length < want) { crowdSpawn(CROWD.first > 0); if (CROWD.first > 0) CROWD.first--; } if (L.length >= want) CROWD.first = 0;
-  CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; const rain = G.rain ? G.rain.k : 0; let gone = false;
+  CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; CROWD.up = Math.max(0, (CROWD.up || 0) - dt); const rain = G.rain ? G.rain.k : 0; let gone = false;
   for (const w of L) {
     const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz) + (roof ? w.cage ? 0 : 60 : 0); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
     if (!w.keep && (d > CROWD_OUT || w.age > 90 && d > 62 && (CROWD.tick + w.id) % 60 === 0 && crowdHidden(w.x, w.z, 125))) { w.off = true; gone = true; continue; }
@@ -80,6 +80,7 @@ function stepCrowd(dt) {
   if (gone) crowdDrop(w => w.off);
   stepStreetTalk(dt);
 }
+function lookUp(w) { const q = earthPlaces().hanging.at; w.look = [q[0], q[1], 95]; w.wantLift = 1; w.down = 0; }
 function stepWalker(w, dt, d, rain) {
   const band = moodBand(earthPiece(w.x, w.z)), dawn = dawnK() > 0.5, hx = CROWD.hx, hz = CROWD.hz; w.band = band; w.t -= dt; w.lift = damp(w.lift, w.wantLift || 0, 5, dt); w.wantLift = 0; w.look = null;
   if (w.mode === 'with') { const m = w.mate; if (!m || m.gone || m.off) { w.mode = 'walk'; w.um = 0; return; } const s = Math.sin(m.a), c = Math.cos(m.a), x = m.x - c * 0.44 - s * 0.06, z = m.z + s * 0.44 - c * 0.06, k = Math.min(1, dt * 7); w.x += (x - w.x) * k; w.z += (z - w.z) * k; w.a += Math.atan2(Math.sin(m.a - w.a), Math.cos(m.a - w.a)) * k; w.v = m.v; w.down = 0; w.step = m.step + 0.3; w.look = m.look; return; } // on the right, half a step behind
@@ -89,7 +90,7 @@ function stepWalker(w, dt, d, rain) {
   if (danger > 0 && w.mode !== 'fixed') { w.dodge = 1.1; if (w.mode === 'cross' && wall < -3) { /* nearly over: run on */ want = 3.4; } else if (w.mode !== 'cross') { w.dl = 0.45; } }
   w.dodge -= dt; w.shake = Math.max(0, (w.shake || 0) - dt);
   switch (w.mode) {
-    case 'fixed': w.v = 0; if (d < 6 && !w.blind) w.look = [hx, hz]; if (w.act2) w.act2(w, dt); if (!w.keepA && w.look && d < 4) crowdTurn(w, Math.atan2(hx - w.x, hz - w.z), dt * 2); if (!push) return; break;
+    case 'fixed': w.v = 0; if (d < 6 && !w.blind) w.look = [hx, hz]; if (CROWD.up > 0 && w.queue !== undefined) lookUp(w); if (w.act2) w.act2(w, dt); if (!w.keepA && w.look && d < 4) crowdTurn(w, Math.atan2(hx - w.x, hz - w.z), dt * 2); if (!push) return; break;
     case 'ask': want = 0; w.wantLift = 1; if (w.t < 0) { w.mode = 'walk'; w.point = null; } else if (w.point) crowdTurn(w, Math.atan2(w.point[0] - w.x, w.point[1] - w.z) - 0.35, dt * 4); break;
     case 'talk': want = 0; w.wantLift = 0.6; if (w.t < 0 || !w.pal || w.pal.mode !== 'talk') { w.mode = 'walk'; if (w.pal) { w.pal.mode = 'walk'; w.pal.pal = null; w.pal = null; } } else { crowdTurn(w, Math.atan2(w.pal.x - w.x, w.pal.z - w.z), dt * 4); w.look = [w.pal.x, w.pal.z]; } break;
     case 'look': want = 0; if (w.t < 0) { w.mode = 'walk'; w.side = -w.side; w.a += Math.PI; w.free = 3; } else w.down = 1; break;
@@ -112,6 +113,8 @@ function stepWalker(w, dt, d, rain) {
       if (meet && band === 2 && !w.mate && !q.mate && e < 1.7 && G.time - w.chat > 70 && G.time - q.chat > 70 && w.id % 3 && !dawnHurry()) { for (const [a, b] of [[w, q], [q, w]]) { a.mode = 'talk'; a.t = 9 + (w.id % 7) * 1.4; a.pal = b; a.chat = G.time; } break; } // almost civil: they stop
       w.pass = w.id < q.id || !meet ? -0.95 : 0.25; w.wantLift = 1; break; } // one goes round towards the street, the other keeps to the wall; the umbrella goes up over the other one
   }
+  // the quarter in the sky goes up another hand, or a bell is heard: everybody stops, the umbrella goes back, and they look up
+  if (CROWD.up > 0 && !push && w.mode !== 'cross' && w.dodge < 0 && w.mode !== 'ask') { want = 0; aim = null; lookUp(w); }
   // you: they step aside, or look at you until you do
   const rx = w.x - hx, rz = w.z - hz, fast = Math.hypot(CROWD.hvx, CROWD.hvz);
   if (!G.kart && d < 2.6 && w.mode !== 'fixed' && !G.cine) { const fx = Math.sin(w.a), fz = Math.cos(w.a), ahead = -(rx * fx + rz * fz) / (d || 1); if (d < 3) w.look = [hx, hz];
