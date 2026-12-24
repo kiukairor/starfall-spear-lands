@@ -240,24 +240,6 @@ function lakeState(fresh) {
   if (fresh) { L.film = false; L.run = 0; L.woken = false; const d = st.step > STEP_AT.g_out; u.set(d ? 1 : 0, d ? 99 : 0, 0, 1); }
   return { done };
 }
-// Three hundred years of ice: dark, clear in the depth, snow on whatever looks up, a cold edge against the sky.
-function oldIceMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: '#16303f', roughness: 0.3, metalness: 0, envMapIntensity: 0.8 });
-  m.onBeforeCompile = s => {
-    s.vertexShader = 'varying vec3 vOld;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOld = position;');
-    s.fragmentShader = `varying vec3 vOld; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec3 wn = inverseTransformDirection(normal, viewMatrix); float a = n2(vOld.xy * 5.0 + vOld.z * 3.0), b = n2(vOld.zy * 17.0 + vOld.x * 9.0), snowy = smoothstep(0.34, 0.62, wn.y + 0.34 * (a - 0.5) + 0.22 * (b - 0.5)), rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5), vein = smoothstep(0.035, 0.0, abs(n2(vOld.xy * 3.1 + 5.0 * n2(vOld.yz * 2.0)) - 0.5));
-        diffuseColor.rgb = mix(diffuseColor.rgb * (0.55 + 0.9 * a) + vec3(0.10, 0.15, 0.18) * vein * 0.5, vec3(0.42, 0.48, 0.58) * (0.8 + 0.3 * b), snowy); roughnessFactor = mix(0.22 + 0.3 * b, 0.95, snowy); normal = normalize(normal + (viewMatrix * vec4(a - 0.5, b - 0.5, n2(vOld.xz * 9.0) - 0.5, 0.0)).xyz * 0.35);
-        totalEmissiveRadiance += vec3(0.05, 0.12, 0.16) * rim * (1.0 - snowy); }`); };
-  m.customProgramCacheKey = () => 'oldice'; return m;
-}
-// The one thing by the lake that did not fall with the wave: it stands in the shallows of the north shore with its head down, from the first day to the last.
-const COLOSSUS = { x: 36.6, z: 15.6 };
-function viewColossus(px, pz) {
-  const C = R.city, near = Math.hypot(px - COLOSSUS.x, pz - COLOSSUS.z) < 130; if (!C.colossus) { if (!near || !bodiesReady(['frost_colossus'])) return; const v = C.colossus = makeSculpted(BODY_OF.frost_colossus, { scale: BODY_SCALE.frost_colossus }), B = v.userData.bones;
-    v.position.set(COLOSSUS.x, -0.35, COLOSSUS.z); v.rotation.y = Math.atan2(LAKE.x - COLOSSUS.x, LAKE.z - COLOSSUS.z); B.head.rotation.x = 0.42; B.chest.rotation.x = 0.16; for (const i of [0, 1]) { const g = i ? 1 : -1; if (B['armU' + i]) B['armU' + i].rotation.set(0.10, 0, g * -0.16); } v.userData.skin.material = track(oldIceMaterial()); R.world.add(v); if (R.city.high) v.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR.layer); }); }
-  C.colossus.visible = near && !G.enemies.some(e => e.type.id === 'frost_colossus');
-}
 function updateCity(dt) {
   const C = R.city; if (!C) return;
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.title || CV.cam, t = SC_TIME.value, p = G.player, px = p.x / PX, pz = p.y / PX;
@@ -265,7 +247,7 @@ function updateCity(dt) {
   for (const [h, v] of C.hands) h.rotation.x = Math.floor(t) * v * (h.position.x > 0 ? 1 : -1) + 0.9; // it ticks
   if (st.done) ORRERY.value += dt;
   if ((C.pageT -= dt) <= 0) { C.pageT = 9.5; C.page = (C.page + 1) % BOARD_PAGES.length; if (hi) { boardWrite(boardPage(C.page)); if (Math.hypot(px - 124, pz - 32) < 9 && G.running && !G.paused) for (let i = 0; i < 16; i++) flapClick(i * 0.055 + Math.random() * 0.03); } }
-  viewColossus(px, pz); viewHall(dt); { const k = HS.dead ? 0 : HS.lit.porch; BOARD_LIT.value = 0.04 + 0.7 * k; PORCH_LIT.color.setRGB(1.0 * k + 0.012, 0.46 * k + 0.016, 0.09 * k + 0.022); }
+  viewColossus(px, pz, dt); viewHall(dt); { const k = HS.dead ? 0 : HS.lit.porch; BOARD_LIT.value = 0.04 + 0.7 * k; PORCH_LIT.color.setRGB(1.0 * k + 0.012, 0.46 * k + 0.016, 0.09 * k + 0.022); }
   if (!L.film) {
     if (st.done) { u.x = 1; u.y += dt; u.z += dt; }
     const far = Math.hypot(px - LAKE.x, pz - LAKE.z), e = LAKE_EYE.value, k = 0, f = Math.min(1, dt * 1.6), l = Math.max(1, far); e.x += ((px - LAKE.x) / l * Math.min(1, far / 9) * 1.7 * k - e.x) * f; e.y += ((pz - LAKE.z) / l * Math.min(1, far / 9) * 1.2 * k - e.y) * f; e.z += (k - e.z) * f;

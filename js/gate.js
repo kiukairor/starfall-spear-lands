@@ -175,12 +175,6 @@ const KEY_SIZE = 0.62;
 
 const PED = { x: 92, z: 32, yaw: Math.atan2(92 - GATE.x, 32 - GATE.z), spots: [-62, -31, 0, 31, 62].map(a => [Math.sin(a * Math.PI / 180) * 3.9, -Math.cos(a * Math.PI / 180) * 3.9]) };
 const pedAt = (lx, lz) => [PED.x + lx * Math.cos(PED.yaw) + lz * Math.sin(PED.yaw), PED.z - lx * Math.sin(PED.yaw) + lz * Math.cos(PED.yaw)];
-function makeStarKey(color) {
-  const g = new THREE.Group(), pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? 0.1 : i === 0 ? 0.42 : 0.27; pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)); }
-  const body = mesh(geo('star-key', () => new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: 1 }).translate(0, 0, -0.025)), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.2, flatShading: true }), 0, 0, 0, g); body.castShadow = false;
-  const ring = mesh(geo('star-key-ring', () => new THREE.TorusGeometry(0.44, 0.018, 8, 40)), metalMat('#e8c27a', 0.25), 0, 0, 0, g); ring.rotation.x = 0.25;
-  const h = glow(color, 1.5, 0, 0, 0, g, 0.4); h.material = h.material.clone(); g.userData = { body, ring, h }; return g;
-}
 function keyBeam(c) { // a soft shaft of light, strongest where it leaves the stone
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c) }, k: { value: 0 }, T: SC_TIME, uHill: HILL_UNIFORM },
     vertexShader: HILL_GLSL + 'varying vec3 vN, vV; varying float vH; void main() { vH = position.y / 26.0; vN = normalMatrix * normal; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); vec4 m = viewMatrix * w; vV = -m.xyz; gl_Position = projectionMatrix * m; }',
