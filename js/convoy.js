@@ -294,7 +294,7 @@ function buildConvoy() {
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {
   if (!onRoad()) { if (G.roll.v) G.roll.v = 0; ROLL_U.v.value = 0; return; } if (CV.world !== R.world) return;
-  const dt = G.paused ? 0 : R.realDt || 0, V = CV.v; CV.t += dt; G.roll.v += clamp(CV.want - G.roll.v, -dt * CV.ease * 4, dt * CV.ease * 4); const v = G.roll.v, d = v * dt, k = clamp(v / 16, 0, 1);
+  const dt = G.paused ? 0 : R.realDt || 0, V = CV.v; CV.t += dt; if (!Number.isFinite(CV.want + G.roll.v + CV.at)) { CV.want = cruise(); G.roll.v = CV.want; CV.at = 0; } /* a speed that is no number stopped the whole picture for good */ G.roll.v += clamp(CV.want - G.roll.v, -dt * CV.ease * 4, dt * CV.ease * 4); const v = G.roll.v, d = v * dt, k = clamp(v / 16, 0, 1);
   CV.at = (CV.at + d) % 7680; ROLL_U.at.value = CV.at; ROLL_U.v.value = v > 0.3 ? v / 60 : 0; setDecks();
   if (SCENERY.version !== CV.props.hv) { for (const K of CV.props.kinds) for (const im of K.ims) { im.removeFromParent(); im.dispose(); } for (const o of CV.props.mesas) o.removeFromParent(); layRoad(CV.root); }
   moveRoad(d); turnWheels(CV.at / 1.3); for (const pt of R.particles) if (!deckAt(pt.x, pt.z)) pt.x -= d;

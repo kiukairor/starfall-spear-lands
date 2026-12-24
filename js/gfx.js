@@ -284,6 +284,7 @@ function applyQuality() {
   const samples = POST.gl2 && !POST.flat && !window.__noMsaa ? L.samples : 0;
   if (POST.rt.samples !== samples) { POST.rt.samples = samples; POST.rt.dispose(); }
   POST.ao.uniforms.taps.value = GFX.quality === 'high' ? 12 : 8;
+  { const D = POST.comp.defines, pic = GFX.quality === 'low' || GFX.quality === 'mid'; if (pic !== (D.NOISE_PIC !== undefined)) { if (pic) { D.NOISE_PIC = ''; POST.comp.uniforms.tNoise = { value: liteNoise() }; } else delete D.NOISE_PIC; POST.comp.needsUpdate = true; } } // the brush (js/paint.js) takes its noise out of a picture
   if (typeof resizeRenderer === 'function' && R.overlay) resizeRenderer();
   LAND.seenFrom = null; GRASS.key = ''; earthLevelStep(); // EARTH: the town follows, js/earthlook.js
   if (typeof showQuality === 'function') showQuality();
@@ -332,7 +333,10 @@ function updateEnvironment(force = false) {
   ENV.t = now;
   lightSky(u); if (LIGHT.on && ENV.target) return; // LIGHT: its materials know the colours of the sky without a picture of it
   // The picture is copied into one that stays: a new one every time would make every material look up its program again.
-  const made = ENV.pmrem.fromScene(ENV.scene, 0.02), r = R.renderer;
+  // The library makes a background material for each of these pictures and throws it away, and its program with it: the first one is kept, so the program stays and nothing waits for a new one.
+  const off = THREE.Material.prototype.dispose, r = R.renderer; let made;
+  if (!ENV.back) THREE.Material.prototype.dispose = function () { if (this.name === 'PMREM.Background') ENV.back = this; else off.call(this); };
+  try { made = ENV.pmrem.fromScene(ENV.scene, 0.02); } finally { THREE.Material.prototype.dispose = off; }
   if (!ENV.target) {
     const t = made.texture;
     ENV.target = new THREE.WebGLRenderTarget(made.width, made.height, { type: t.type, format: t.format, encoding: t.encoding, minFilter: t.minFilter, magFilter: t.magFilter, generateMipmaps: false, depthBuffer: false });

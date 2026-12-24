@@ -8,7 +8,7 @@ const PAGES = {
   glacius: { x: 25, y: 72, hint: 'behind the Snow Peaks, out of the wind', text: '"Nothing grows on Glacius, they said. I told the tree about my sister. She always stole the best apple and left me the core. It has two leaves now. Ilo"' },
   verdant: { x: 58, y: 58, hint: 'on a rise between the camp and the jungle', text: '"A trader sold me her new name for a loaf of bread. She flies for the people who did it, and she does not know. I have written to her eleven times. I think they read her letters first. Ilo"' },
   kesh: { x: 51.4, y: 104, when: () => CV.still, hint: 'by the Last Well, where the convoy stops', text: '"I saw her ship today. Black wings, white belly, terrible landing. I waved like a fool until the sand got into my mouth. Sis, if you find one of these: I am not angry. I never was. Ilo"' },
-  nocturne: { x: 38, y: 36, hint: 'close to the Black Citadel, where nobody would garden', text: '"It is always night here, so I read to this one instead. If they catch me, somebody else will have to water it. Whoever you are, thank you for stopping. Ilo"' },
+  nocturne: { x: 40.4, y: 50.8, hint: 'close to the Black Citadel, where nobody would garden', text: '"It is always night here, so I read to this one instead. If they catch me, somebody else will have to water it. Whoever you are, thank you for stopping. Ilo"' },
   pyra: { x: 122, y: 34, hint: 'as close to the Void Gate as he dared', text: '"The last seed. I have put on the good coat, and I am going to ask every pilot on Pyra for her. If she comes past here first, tell her the trees are hers. All six. Ilo"' },
 };
 const pagesFound = () => (G.prog.pages || (G.prog.pages = []));

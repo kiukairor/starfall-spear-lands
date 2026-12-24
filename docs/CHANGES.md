@@ -1,5 +1,38 @@
 # What is new, version by version
 
+## New in v0.19.1
+
+- **Verdant after the storm is an early morning**: a low sun, long shadows, mist between the trunks, bark that stays bark. The village has wet moss
+  and old planks in place of bright caps, and the drummers sit round a real fire.
+- **Faces.** Zapachou is a small animal with hair, lids, ears and a brush. The young Dracofour has a new head. The oldest of the guardians has a face
+  under all that moss, and it is worth looking for.
+- **Nocturne's kart is an old soapbox** with one amber lamp, the hedge it goes through has real leaves, and time holds its breath on the great arc.
+- **Your friends find the way**: in the forest they walk one behind the other on a real path from the first moment, whoever would hide you is seen
+  through, and whoever is left behind comes round the last corner after you.
+- **When you are lost**, twenty seconds are enough: the task then says where to go and which key to press.
+- **Breath between two remarks.** What would come much too late is not said any more, unless you need it to go on.
+- **Easier on the computer**: fewer things to draw, lamps that are out cost nothing, and old worlds are really let go when you leave them.
+- **Camp fires burn, and the tents beside them are old canvas** over a ridge pole, on every world.
+- "Lightning flashes" switched off now also means: no white picture in the flights and at hard hits.
+
+Faults of v0.19 that are repaired:
+
+- **Weapons floated in the air.** Near the edge of a deck on Kesh, and on the ramp and the stairs of the Citadel, the weapon, the lantern or the cape
+  could hang up to several metres away from the hero. They stay in the hand and on the shoulders now.
+- **Figures stood frozen after a change of world.** Raiders who had gone over the rail on Kesh, and animals of Verdant, could stand like statues in
+  the next world.
+- **The sixth page of Ilo could not be found**, since v0.18: his apple tree on Nocturne stood inside the rock. So nobody could meet Ilo or be given
+  their present. The tree stands beside the path to the Citadel now, and the pages you have already found count.
+- **The great fight on Verdant halted.** When the ground opened, the picture could stand still for up to a second, several times. It runs through now.
+  For that the first landing on Verdant takes about two seconds longer.
+- **The story could wait for ever when the sound stopped**, for example when headphones were pulled out in the middle of a sentence. It goes on now.
+- A step of a chapter could wait for ever if you had done it too early.
+- At the top of the tower stair the hero hopped up by more than a metre, and one corner of the ramp had no floor.
+- **On the Long Road the chapter could stand still if you broke the first hook very quickly**, which is easy after a fall. All three hooks come now.
+- **The ground could turn white on "Light"**: whoever went once round through the graphics levels in the pause menu and came back to "Light" stood on
+  pale sand instead of grass. The ground stays as it was now.
+- Boots stuck out of the bottom of the sail buggy, and whoever left Kesh above the hatch had a camera that stood still.
+
 ## New in v0.19
 
 - **Verdant is another game now, and it is dark.** The forest has not seen the sun since the pumps came. Rain, old trees as wide as houses,

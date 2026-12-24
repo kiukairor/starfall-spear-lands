@@ -22,8 +22,8 @@ function stairU(x, z, last) {
 function keepOnStair(o) {
   const [tx, tz, R0] = CITADEL.tower, x = o.x / PX, z = o.y / PX, r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.25) { o.u = -1; return -1; }
   let u = stairU(x, z, o.u >= -0.1 ? o.u : undefined); if (u < -0.06) u = -0.06; if (o.u > 2.8 && u > 2.9 || o.u >= 2.99 && r < 1.5) { // the flat stone at the top
-    if (r < 1.45 || Math.abs(u - 3) > 0.12 && r < 2.2) { o.u = 3; return 3; } if (u < 2.88 || r > 2.2) { const f = u - Math.floor(u); if (f > 0.7 && f < 0.97) { o.u = 2 + f; } else { const k = Math.min(r, 2.1) / r; o.x = (tx + (x - tx) * k) * PX; o.y = (tz + (z - tz) * k) * PX; o.u = 3; return 3; } } }
-  u = Math.min(u, 3); o.u = u; const want = u < 0.03 && z < tz - 6 ? Math.max(r, stairR(u) - 0.55) : clamp(r, stairR(u) - 0.55, stairR(u) + 0.55); if (Math.abs(want - r) > 0.001) { o.x = (tx + (x - tx) / r * want) * PX; o.y = (tz + (z - tz) / r * want) * PX; } return u; // where the bridge comes in there is no outer wall, but the second turn of the stair stands behind the first like one
+    if (r < 1.45 || Math.abs(u - 3) > 0.12 && r < 2.2) { o.u = 3; return 3; } if (u < 2.88 || r > 2.2) { const f = u - Math.floor(u); if (f > STAIR_END - 1.98 && f < 0.97) { o.u = 2 + f; } else { const k = Math.min(r, 2.1) / r; o.x = (tx + (x - tx) * k) * PX; o.y = (tz + (z - tz) * k) * PX; o.u = 3; return 3; } } }
+  u = Math.min(u, 3); o.u = u; const want = u < 0.03 && z < tz - 6 ? Math.max(r, stairR(u) - 0.55) : clamp(r, Math.max(stairR(u) - 0.55, mix(CITADEL.top + 0.05, 1.5, clamp((u - STAIR_END) / 0.2, 0, 1))), stairR(u) + 0.55); if (Math.abs(want - r) > 0.001) { o.x = (tx + (x - tx) / r * want) * PX; o.y = (tz + (z - tz) / r * want) * PX; } return u; // where the bridge comes in there is no outer wall, but the second turn of the stair stands behind the first like one
 }
 
 // ---------- What it is made of ----------

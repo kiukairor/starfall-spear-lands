@@ -149,11 +149,13 @@ function wardOff(e) {
 function updateWard(dt) {
   const e = G.enemies.find(q => q.seraT !== undefined && !q.dead);
   let W = R.ward;
-  if (!e || (W && W.m.parent !== R.world)) { if (W) { R.world.remove(W.m); W.m.geometry.dispose(); W.m.material.dispose(); R.ward = null; } if (!e) return; W = null; }
+  if (!e || (W && W.m.parent !== R.world)) { if (W) { R.world.remove(W.m); W.m.geometry.dispose(); W.m.material.dispose(); W.m.children[0].material.dispose(); R.ward = null; } if (!e) return; W = null; }
   if (!W) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME, k: { value: 0 }, hit: { value: 0 } },
       vertexShader: 'varying vec3 vP, vN, vV; void main() { vP = position; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
-      fragmentShader: 'uniform float T, k, hit; varying vec3 vP, vN, vV; ' + HZ_NOISE + ' void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2), n = n2(vP.xy * 5.0 + vec2(T * 0.6, -T)) * 0.6 + n2(vP.zy * 11.0 + T) * 0.4, l = smoothstep(0.06, 0.0, abs(n - 0.5)); float torn = smoothstep(k * 1.25 - 0.1, k * 1.25 - 0.3, n); if (k < 0.01) discard; vec3 c = mix(vec3(0.22, 0.5, 1.0), vec3(0.9, 0.95, 1.0), hit * 0.7 + l * 0.3); gl_FragColor = vec4(c * (f * 0.75 + l * (0.2 + hit * 0.7) + hit * 0.18 + 0.03) * torn, 1.0); }' }));
+      fragmentShader: 'uniform float T, k, hit; varying vec3 vP, vN, vV; ' + HZ_NOISE + ' void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2), n = n2(vP.xy * 5.0 + vec2(T * 0.6, -T)) * 0.6 + n2(vP.zy * 11.0 + T) * 0.4, l = smoothstep(0.06, 0.0, abs(n - 0.5)); float torn = smoothstep(k * 1.25 - 0.1, k * 1.25 - 0.3, n); if (k < 0.01 || torn < 0.01) discard; vec3 c = mix(vec3(0.22, 0.5, 1.0), vec3(0.9, 0.95, 1.0), hit * 0.7 + l * 0.3); gl_FragColor = vec4(c * (f * 0.75 + l * (0.2 + hit * 0.7) + hit * 0.18 + 0.03) * torn, 1.0); }' }));
+    // mood: a second skin of the same program, without colour, gives the bubble a depth after everything in it is drawn. Without it the mist of the last pass takes the distance behind the bubble and cuts it along the horizon.
+    const M = m.material, skin = new THREE.Mesh(m.geometry, new THREE.ShaderMaterial({ transparent: true, colorWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: M.uniforms, vertexShader: M.vertexShader, fragmentShader: M.fragmentShader })); skin.renderOrder = 7; m.add(skin);
     R.world.add(m); W = R.ward = { m, k: 0, hit: 0 };
   }
   e.openT = Math.max(0, (e.openT || 0) - dt); e.shieldUp = e.openT <= 0 && e.spawnT <= 0 && !(e.brokenT > 0);
