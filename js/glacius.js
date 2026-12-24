@@ -447,7 +447,7 @@ function updateCitizens(dt) {
     m.visible = near && !G.prologue && eye > (G.cine ? 3.4 : R.camera.position.y > 1 && Math.hypot(R.camera.position.x - px, R.camera.position.z - pz) > 1.2 ? 2.1 : 0.7); if (!m.visible) continue;
     let speed = 0;
     if (c.walk) {
-      const close = (G.cine && eye < 5) || Math.hypot(m.position.x - px, m.position.z - pz) < 1.3; // they wait politely
+      const close = ((G.cine || G.dialogue) && eye < 5) || Math.hypot(m.position.x - px, m.position.z - pz) < 1.3; // they wait politely
       let d = q.walked % m.userData.far, k = 0, a, b, l; for (;;) { a = c.walk[k % c.walk.length]; b = c.walk[(k + 1) % c.walk.length]; l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) break; d -= l; k++; }
       const x = mix(a[0], b[0], d / l), z = mix(a[1], b[1], d / l), W = WALKWAY, ride = Math.abs(z - (W.z - W.w / 2)) < W.w / 2 && x > W.x0 && x < W.x1 && b[0] < a[0];
       if (!close) q.walked += dt * (ride ? W.speed / PX : c.speed); speed = close || ride ? 0 : c.speed;
