@@ -4,6 +4,7 @@
 
 function cloudWhite(k, secs = 0) {
   const el = $('cloud');
+  el.style.background = 'radial-gradient(ellipse 90% 70% at 50% 42%, #98a1ab 0%, #69727d 45%, #353c46 100%)'; // mood: a storm deck, not cream
   el.style.transition = secs ? `opacity ${secs}s ease-out` : 'none';
   el.style.opacity = k;
 }

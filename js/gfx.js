@@ -677,10 +677,11 @@ function patchLavaMaterial() {
         return b - a; }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec2 q = vLp.xz + 0.18 * sin(vLp.zx * 2.3 + lavaTime * 0.3);
       float c1 = cracks(q * 1.5), c2 = cracks(q * 3.6 + 7.0), rd = length(vLo) / 1.4;
-      float heat = (1.0 - smoothstep(0.02, 0.34, c1)) + 0.45 * (1.0 - smoothstep(0.0, 0.25, c2)) + 0.18 + 0.1 * sin(lavaTime * 1.4 + vLp.x);
-      heat *= 1.15 - 0.75 * smoothstep(0.55, 1.0, rd);
-      diffuseColor.rgb = mix(vec3(0.035, 0.012, 0.01), vec3(1.15, 0.16, 0.015), smoothstep(0.1, 0.6, heat));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(2.1, 0.95, 0.22), smoothstep(0.7, 1.35, heat));`);
+      float heat = (1.0 - smoothstep(0.015, 0.15, c1)) + 0.30 * (1.0 - smoothstep(0.0, 0.10, c2)) * (1.0 - smoothstep(0.2, 0.5, c1)) + 0.05 * sin(lavaTime * 1.4 + vLp.x); // mood: black plates that drift, thin cracks, only the middle of a crack is white hot
+      heat *= 1.2 - 0.6 * smoothstep(0.6, 1.0, rd); float rim = smoothstep(0.40, 0.16, c1);
+      diffuseColor.rgb = mix(vec3(0.010, 0.007, 0.007), vec3(0.16, 0.022, 0.004), rim);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.25, 0.18, 0.016), smoothstep(0.15, 0.6, heat));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(3.0, 1.55, 0.50), smoothstep(0.85, 1.25, heat));`);
   };
   m.customProgramCacheKey = () => 'lava';
   DECOR_DEFS.lava.parts[0].material = m;

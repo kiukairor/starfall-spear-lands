@@ -452,31 +452,11 @@ function scorchTexture() {
   return (SCORCH_TEX = new THREE.CanvasTexture(cv));
 }
 
-// Ground warnings. One small shader draws them all: a bright edge and a fill that closes as the blow comes.
-const TELL_FRAG = `uniform float k, half1, kind, len; uniform vec3 color; varying vec2 vP;
-  void main() {
-    float a = 0.0;
-    if (kind < 0.5) {                                  // fan: a strike in front of the enemy
-      float r = length(vP), an = abs(atan(vP.y, vP.x));
-      if (r > 1.0 || an > half1) discard;
-      float side = smoothstep(0.05, 0.0, (half1 - an) * r) , rim = smoothstep(0.93, 0.985, r);
-      a = max(max(side, rim) * 0.85, step(r, k) * (0.22 + 0.5 * smoothstep(k - 0.25, k, r)));
-      a *= smoothstep(0.12, 0.3, r);
-    } else if (kind < 1.5) {                           // disc
-      float r = length(vP); if (r > 1.0) discard;
-      a = max(smoothstep(0.94, 0.99, r) * 0.9, step(r, k) * (0.18 + 0.45 * smoothstep(k - 0.2, k, r)));
-    } else {                                           // lane: x 0..1 along the charge
-      vec2 q = vP; if (q.x < 0.0 || abs(q.y) > 1.0) discard;
-      float chev = step(0.5, fract(q.x * len * 0.5 - abs(q.y) * 0.45 - k * 2.0));
-      a = max(smoothstep(0.86, 0.97, abs(q.y)) * 0.9, (0.14 + 0.2 * chev) * smoothstep(1.0, 0.7, q.x) + step(q.x, k) * 0.2);
-    }
-    gl_FragColor = vec4(color * (1.0 + k * k * 1.4), a * (0.55 + 0.45 * k));
-    #include <encodings_fragment>
-  }`;
+// Ground warnings: the ground cracks and burns from below where the blow will land. The shader, TELL_GROUND, stands in js/mood.js.
 function tellMesh(i) {
   if (R.tells[i]) return R.tells[i];
-  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_FRAG,
-    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, len: { value: 1 }, color: { value: new THREE.Color('#ff4a26') } },
+  const m = new THREE.Mesh(geo('tell-plane', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: TELL_GROUND,
+    uniforms: { uHill: HILL_UNIFORM, k: { value: 0 }, half1: { value: 0.8 }, kind: { value: 0 }, size: { value: new THREE.Vector4() }, color: { value: new THREE.Color('#ff4a14') } },
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
   m.rotation.order = 'YXZ';
   m.renderOrder = 2;
@@ -491,7 +471,8 @@ function syncTells() {
     m.position.set(x / PX, 0.07, y / PX);
     m.rotation.set(-Math.PI / 2, -a, 0);
     m.scale.set(sx / PX, sy / PX, 1);
-    u.kind.value = kind; u.k.value = clamp(k, 0, 1); u.half1.value = half; u.len.value = sx / PX;
+    u.kind.value = kind; u.k.value = clamp(k, 0, 1); u.half1.value = half; u.size.value.set(sx / PX, sy / PX, x / PX, y / PX);
+    if (k > 0.35 && Math.random() < 0.12 + 0.2 * k) { const q = Math.sqrt(Math.random()) * 0.9, w = kind === 1 ? rand(0, TAU) : kind === 0 ? a + rand(-half, half) : 0, d = kind === 2 ? [Math.random() * sx, rand(-0.8, 0.8) * sy] : [q * sx, 0]; puff(x + Math.cos(kind === 2 ? a : w) * d[0] - Math.sin(a) * d[1], y + Math.sin(kind === 2 ? a : w) * d[0] + Math.cos(a) * d[1], '#8a7a6c', 0.14); } // dust shaken out of the cracks
   };
   for (const e of G.enemies) {
     if (!(e.windT > 0)) continue;
