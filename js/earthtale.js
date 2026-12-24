@@ -11,9 +11,9 @@ const earthNew = () => ({ done: {}, mood: {}, seams: {}, tickets: 0, fares: 0, t
 const EARTH_STEPS = ['e_ticket', 'e_lamps', 'e_under', 'e_413', 'e_dawn'];
 function earthStep() { if (!G.prog) return null; const s = currentStep().id; if (EARTH_STEPS.includes(s)) return s; if (chapterInStory('earth')) return null; return chapterNext('earth'); }
 const earthSaid = id => { const E = earthProg(), S = E.said || (E.said = {}); if (S[id]) return false; S[id] = 1; return true; };
-const EL = (...ids) => ids.map(id => EW[id]);
+const earthL = (...ids) => ids.map(id => EW[id]);
 // Said once in the whole chapter, in passing, when nobody else is speaking.
-function earthOnce(...ids) { if (remarksBusy() || G.dialogue || G.cine || !earthSaid(ids[0])) return false; remark(...EL(...ids)); return true; }
+function earthOnce(...ids) { if (remarksBusy() || G.dialogue || G.cine || !earthSaid(ids[0])) return false; remark(...earthL(...ids)); return true; }
 
 // ---------- The nine jobs ----------
 // way: what somebody in the street says when that is where you want to go. card: the small line under the goal while the job runs.
@@ -29,13 +29,13 @@ const EARTH_JOBS = {
   e_search: { place: 'leonie', seam: undefined, who: 'leonie', near: ['E165'], ask: ['E166', 'E167', 'E168'], again: ['E168'], after: ['E176'], way: 'E060', card: 'Look for the way up, under the street.' },
 };
 const JOB_IDS = Object.keys(EARTH_JOBS), jobsDone = () => JOB_IDS.filter(id => earthProg().done[id]).length, FIVE = 5;
-function fillJobs() { for (const id of JOB_IDS) { const q = EARTH_JOBS[id], j = jobs[id] || (jobs[id] = {}); j.place = q.place; if (q.seam) j.seam = q.seam; j.who = q.who; j.ask = EL(...q.ask); j.again = EL(...q.again); j.after = EL(...q.after); j.card = q.card; } }
+function fillJobs() { for (const id of JOB_IDS) { const q = EARTH_JOBS[id], j = jobs[id] || (jobs[id] = {}); j.place = q.place; if (q.seam) j.seam = q.seam; j.who = q.who; j.ask = earthL(...q.ask); j.again = earthL(...q.again); j.after = earthL(...q.after); j.card = q.card; } }
 // Is this one offered now? The search only after any five of the others.
 function jobOpen(id) { const s = earthStep(), E = earthProg(); if (E.done[id] || dawnK() > 0.5 || !s || s === 'e_ticket') return false; return id !== 'e_search' || jobsDone() >= FIVE; }
 function lampsLit() { for (const id of JOB_IDS) lampSet(EARTH_JOBS[id].place, jobOpen(id)); }
 function jobTalk(id) {
   const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id]) { remark(...j.after.slice(-1)); return true; }
-  if (!jobOpen(id)) { if (id === 'e_search') { playDialogue(EL('E165', 'E166', 'E167')); return true; } remark(...j.ask.slice(0, 1)); return true; }
+  if (!jobOpen(id)) { if (id === 'e_search') { playDialogue(earthL('E165', 'E166', 'E167')); return true; } remark(...j.ask.slice(0, 1)); return true; }
   if (earthJob === id) { if (j.talk) j.talk(); else remark(...j.again); return true; }
   const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
 }
@@ -135,7 +135,7 @@ function stepTicket(dt) {
   if (TALE.upT < 1e3) { TALE.upT = 2e3; return; } TALE.seamT += dt; if ((E.taken || []).length || G.kart || TALE.seamT > 45) chapterMark('e_ticket');
 }
 const earthEdgeNear = (x, z, r) => { const P = earthPlan(), N = P.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); return P.hole[k] < r && (P.what[k] === 1 || P.what[k] === 4 || P.what[k] === 3); };
-function colettesTicket() { playDialogue(EL('E005', 'E006', 'E007', 'E008', 'E009', 'E010', 'E011'), () => { setGoal(false); saveGame(); }); }
+function colettesTicket() { playDialogue(earthL('E005', 'E006', 'E007', 'E008', 'E009', 'E010', 'E011'), () => { setGoal(false); saveGame(); }); }
 
 // What ARIA says in passing, once each.
 const PASSING = [['E016', 'cathedral', 46], ['E017', 'oldbridge', 30], ['E018', 'market', 34], ['E019', 'tower', 24]];
@@ -155,8 +155,8 @@ function stepTremor(dt) {
 
 const FALSE_FIFTH = () => G.prog.story.keys >= 5 && !earthProg().trueFifth && !chapterInStory('earth'); // a save that finished before Earth existed: its fifth key never rang true
 function vossOnBench() {
-  const E = earthProg(), s = earthStep(); if (s !== 'e_413') { playDialogue(EL(earthSaid('E177') ? 'E177' : 'E178')); return true; } if (E.fin) { remark(EW.E188); return true; }
-  playDialogue(EL('E179', 'E180', 'E181', 'E182', 'E183', 'E184', 'E185', 'E186', 'E187', 'E188'), () => { E.fin = 1; saveGame(); }); return true;
+  const E = earthProg(), s = earthStep(); if (s !== 'e_413') { playDialogue(earthL(earthSaid('E177') ? 'E177' : 'E178')); return true; } if (E.fin) { remark(EW.E188); return true; }
+  playDialogue(earthL('E179', 'E180', 'E181', 'E182', 'E183', 'E184', 'E185', 'E186', 'E187', 'E188'), () => { E.fin = 1; saveGame(); }); return true;
 }
 // fin: 1 the street is leaving (the drive), 2 the climb, 3 the room, 4 the hand of the clock, 5 morning. Taken up again from a save where it stood.
 function stepFinale() {
@@ -164,10 +164,10 @@ function stepFinale() {
   if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) startClimb(next(3)); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) E.trueFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } remark(EW.E200); next(4)(); }, old); }
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); lampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
-function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(EL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }
+function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }
 // Leaving: the last thing she tells is that she has always known.
 function earthLeaves() {
-  if (earthStep() !== 'e_dawn') return false; const later = !chapterInStory('earth'), go = () => { E.said.E203 = 1; playDialogue(EL('E206', 'E207'), () => { E.done.e_dawn = 1; if (later) { saveGame(); openStarMap(); } else { completeStep(); travelTo('pyra'); } }); }, E = earthProg(); E.said = E.said || {}; if (E.said.E203) go(); else playDialogue(EL('E203', 'E204', 'E205', 'E214', 'E215'), go); return true;
+  if (earthStep() !== 'e_dawn') return false; const later = !chapterInStory('earth'), go = () => { E.said.E203 = 1; playDialogue(earthL('E206', 'E207'), () => { E.done.e_dawn = 1; if (later) { saveGame(); openStarMap(); } else { completeStep(); travelTo('pyra'); } }); }, E = earthProg(); E.said = E.said || {}; if (E.said.E203) go(); else playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215'), go); return true;
 }
 
 // ---------- To Earth and back ----------

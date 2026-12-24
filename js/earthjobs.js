@@ -36,7 +36,7 @@ Object.assign(jobs.e_bell, {
   step(dt) {
     const B = EJ.bell; if (!B) return; const q = BELL_AT(), p = G.player, d = Math.hypot(p.x / PX - q.x, p.y / PX - q.z); B.near = d < 5.2 && !G.kart; const ev = B.step(dt, B.near && ejHold()); if (B.near && B.back === 0 && !G.nearPlace) G.nearPlace = { kind: 'odd', hold: true, text: 'draw the beam back, and let go', use() { } };
     if (B.back > 0) { G.nearPlace = null; p.vx = p.vy = 0; const c = Math.cos(q.a || 0), s = Math.sin(q.a || 0), o = 2.62 + B.back * 0.95; p.x += ((q.x + c * o) * PX - p.x) * Math.min(1, dt * 9); p.y += ((q.z + s * o) * PX - p.y) * Math.min(1, dt * 9); p.angle = Math.atan2(-s, -c); if (B.fly < 0 && Math.random() < dt * 5) cageS(() => hiss(0.08, 0.05, 'bandpass', 260, 200, 0, 0, 6)); }
-    for (const e of ev) { if (e === 'clank') { bellClank(); shakeCamera(1); if (B.row === 1 || B.row === 4) remark(EW.E161); else if (B.row === 3) remark(EW.E160); }
+    for (const e of ev) { if (e === 'clank') { bellClank(); shakeCamera(1); if (!B.told) { B.told = 1; remark(EW.E161); } else if (B.row === 3 || B.row === 9) remark(EW.E160); }
       if (e === 'sing') { const n = B.clean; greatBell(65.4, 0.5 + n * 0.05); shakeCamera(3); CROWD.up = 2.5; if (n > 3) { const a = BELL_ANSWERS[n - 4]; greatBell(a[0], a[1], a[2], 2.1, a[3] === 'sky' ? 8 : 7); } if (n === 5) remark(EW.E162); if (n === 7) { remark(EW.E163); B.end = 6.5; } } }
     if (B.over && (B.end -= dt) < 0 && !remarksBusy()) { EJ.bell = null; earthProg().bells = 1; playDialogue([EW.E164], () => jobDone('e_bell')); }
   },
@@ -157,7 +157,7 @@ Object.assign(jobs.e_match, {
     p.bufAtk = 0; const look = (lookMode() ? R.cam.yaw : p.angle) - CAGE.a, ev = M.step(dt, { x, z, a: look, hold: !!(AIM.fire || held(' ')) && !(G.dialogueGrace > 0), dash: p.dashT > 0 });
     if (M.whistle) { M.whistle = false; if (!M.dry && dragonHere() && kilnAge() > 0) { M.dry = 1; const [u, v] = cageFrom(0, 0); for (let i = 0; i < 18; i++) puff(u * PX, v * PX, '#c8ccd0', 0.4); flashLight(u * PX, v * PX, '#ff9a3a', 5); cageS(() => hiss(1.6, 0.3, 'highpass', 2500, 5200, 0, 0, 0.7)); } }
     for (const e of ev) { if (e === 'kick' || e === 'shot') ballThud(1); else if (e === 'pass' || e === 'tap') ballThud(0.4); else if (e === 'wire') wireRing(1); else if (e === 'save') { ballThud(0.8); wireRing(0.3); } else if (e === 'splash') { cageS(() => hiss(0.35, 0.16, 'bandpass', 1200, 500, 0, 0, 0.8)); } else if (e === 'bump') shakeCamera(2); else if (e === 'goal') { wireRing(2); ballThud(1); shakeCamera(4); } }
-    if (M.phase === 'over' && M.phT > 2.8) { const won = M.won; EJ.cage = null; earthProg().cage = won ? 1 : 2; playDialogue(EL(won ? 'E122' : 'E123', 'E124'), () => jobDone('e_match')); }
+    if (M.phase === 'over' && M.phT > 2.8) { const won = M.won; EJ.cage = null; earthProg().cage = won ? 1 : 2; playDialogue(earthL(won ? 'E122' : 'E123', 'E124'), () => jobDone('e_match')); }
   },
   drop() { EJ.cage = null; }, skip() { EJ.cage = null; jobDone('e_match'); },
 });
