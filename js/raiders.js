@@ -124,9 +124,17 @@ function jawFlag() {
 const JAW = {};
 // The modelled things of Kesh (assets/kesh.js, js/kesh.js) are unpacked when you get there; until then, and if it ever fails, the shapes below do.
 KESH.far = new WeakMap();
+// The big one (js/wyrm.js) and the three pictures of its back for the race.
+const WYRM_MODEL = { glb: null, road: null };
+function loadWyrm() {
+  if (!SF_ASSETS.wyrm) return; return parseGlb('wyrm').then(g => { SF_ASSETS.wyrm = null; const road = {}, wait = [];
+    for (const k of ['color', 'normal', 'rough']) wait.push(new Promise((ok, no) => { road[k] = new THREE.TextureLoader().load('data:image/webp;base64,' + SF_ASSETS['wyrm_road_' + k], ok, undefined, no); SF_ASSETS['wyrm_road_' + k] = null; })); return Promise.all(wait).then(() => { WYRM_MODEL.road = road; WYRM_MODEL.glb = g; }); });
+}
+// Their pictures are large: when you leave Kesh the graphics card gets the room back.
+function keshRests() { const done = new Set(), free = m => { for (const q of Array.isArray(m) ? m : [m]) if (q && !done.has(q)) { done.add(q); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (q[k]) q[k].dispose(); } }; for (const o of Object.values(KESH.n)) if (o.isMesh) free(o.material); if (WYRM_MODEL.glb) WYRM_MODEL.glb.scene.traverse(o => { if (o.isMesh) free(o.material); }); }
 function loadKeshModels() {
   if (KESH.asked || !window.SF_ASSETS || !SF_ASSETS.kesh) return KESH.asked; const take = name => parseGlb(name).then(g => { keshLoad(g); g.scene.traverse(o => { if (o.isMesh) o.geometry.userData.shared = true; if (o.isMesh && o.material.name === 'Kesh_flag') { const m = o.material = jawFlag().clone(); m.map = m.map.clone(); m.map.flipY = false; m.map.needsUpdate = true; } }); SF_ASSETS[name] = null; });
-  return KESH.asked = take('kesh').then(() => take('buggy')).then(() => { if (onRoad() && CV.root && LR.arms) hangBuggies(); }).catch(e => console.warn('Kesh keeps its simple shapes', e));
+  return KESH.asked = take('kesh').then(() => take('buggy')).then(loadWyrm).then(() => { if (onRoad() && CV.root && LR.arms) hangBuggies(); }).catch(e => console.warn('Kesh keeps its simple shapes', e));
 }
 function joinPlain(L) { const all = k => L.every(g => g.attributes[k]); for (const g of L) { for (const k of ['uv', 'color']) if (!all(k)) g.deleteAttribute(k); if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); } return track(THREE.BufferGeometryUtils.mergeBufferGeometries(L)); }
 // Things that stand still are one draw for each material, near and far.

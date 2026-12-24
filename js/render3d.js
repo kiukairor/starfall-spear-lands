@@ -120,6 +120,7 @@ function freeWorld(world) {
 function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
 
 function buildWorld(planet) {
+  if (planet.id !== 'kesh') keshRests();
   if (R.world) {
     R.scene.remove(R.world);
     for (const g of R.disposables) g.dispose();
