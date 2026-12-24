@@ -44,7 +44,7 @@ function cupGo(i) {
 function lightsGo() { // Captain's mode: the last metres of the last race, and then the lamp
   rattleProg().race = [{ bolt: 6, you: 4, dabble: 3, nut: 2, button: 1, gerald: 0 }, { you: 6, bolt: 4, button: 3, dabble: 2, nut: 1, gerald: 0 }]; cupGo(2); const F = G.flight; if (!F) return; F.hold = 0; F.goAt = 0; F.s = F.K.fin - 60; F.x = 0; F.c.speed = 36; F.run = 60; F.foes.forEach((r, i) => { r.s = F.s - 9 - i * 7; r.v = 36; }); radio(F, [], true);
 }
-function cupScore(i, order) { const q = rattleProg(), r = q.race[i] = {}; order.forEach((id, k) => { r[id] = CUP_POINTS[k]; }); q.lost = order[order.length - 1] === 'you' ? (q.lost || 0) + 1 : 0; if (i === 2) { const T = cupTotals(q); RTL.won = Object.values(T).every(v => v <= T.you); if (RTL.won) q.cup = 1; else q.medal = 1; } saveGame(); }
+function cupScore(i, order) { const q = rattleProg(), r = (q.race || (q.race = []))[i] = {}; order.forEach((id, k) => { r[id] = CUP_POINTS[k]; }); q.lost = order[order.length - 1] === 'you' ? (q.lost || 0) + 1 : 0; if (i === 2) { const T = cupTotals(q); RTL.won = Object.values(T).every(v => v <= T.you); if (RTL.won) q.cup = 1; else q.medal = 1; } saveGame(); }
 const cupTotals = q => { const T = {}; for (const r of q.race || []) for (const id in r) T[id] = (T[id] || 0) + r[id]; return T; };
 function starGo() { const last = rattleStage() === 5; startRace('star', { lines: [TOCK.goal[5]], hold: 4.2 }, () => { if (RTL.quit) return; if (last) { rattleDone(5); leaveRattle(); } else startHome(); }); }
 function rattleSkip(F) { // the captain's key K
