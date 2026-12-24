@@ -611,6 +611,7 @@ function drawMinimap() {
     for (const q of z.places) if (G.prog.found[q.id]) { m.save(); m.translate(X(q.x), Y(q.y)); m.rotate(Math.PI / 4); m.fillStyle = q.kind === 'cache' && !G.prog.opened[q.id] ? '#ffd98a' : '#fff3dc'; m.fillRect(-2.6 * k, -2.6 * k, 5.2 * k, 5.2 * k); m.restore(); if (MAPV.big) { m.font = "500 14px 'Barlow Condensed', sans-serif"; m.fillText(q.name, X(q.x), Y(q.y) - 9); } }
     if (MAPV.big) { m.font = "600 19px 'Barlow Condensed', sans-serif"; m.fillStyle = 'rgba(255,255,255,0.9)'; const n = zoneFound(z); if (z.outpost || seenAt(z.cx, z.cy) || n) m.fillText(z.outpost ? z.name : `${z.name} · ${n}/${z.places.length}`, X((z.col + 0.5) * ZS), Y((z.row + (z.row ? 0.97 : 0.05)) * ZS)); }
   }
+  lakeMark(m, X, Y, k);
   const sp = shipPos(); m.fillStyle = '#fff'; { const x = X(sp.x), y = Y(sp.y); m.beginPath(); m.moveTo(x, y - 6 * k); m.lineTo(x + 4.5 * k, y + 5 * k); m.lineTo(x, y + 2.5 * k); m.lineTo(x - 4.5 * k, y + 5 * k); m.fill(); }
   for (const n of npcsHere()) { const q = npcPos(n); dot(q.x, q.y, 2.4 * k, npcMarker(n.id) === '!' ? '#ffd54a' : '#ffffff'); }
   for (const e of G.enemies) if (e.storyBoss || e.warlord || e.carryWeapon || (e.pack && e.aware && !e.dead)) dot(e.x, e.y, (e.storyBoss ? 4.5 : 2.8) * k, e.carryWeapon ? '#c08aff' : '#ff5a42');

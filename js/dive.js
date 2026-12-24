@@ -48,7 +48,7 @@ const lakeHere = () => { const p = G.player, z = p && zoneAt(p.x, p.y); return z
 const FINDS = [
   { id: 'lk_wrench', lake: 'pond', a: 0.5, d: 2.5, say: 'pick up the wrench' },
   { id: 'lk_ladle', lake: 'mirror', a: 1.95, d: 2, say: 'pick up the ladle', name: 'Mira\'s Ladle', text: 'A long handle, a dent in the bowl, and an M scratched into it. Mira has been looking for this for thirty years.', gain: 'Take it to Mira' },
-  { id: 'lk_bottle', lake: 'mirror', a: 3.35, d: 3, say: 'pick up the bottle', name: 'A Bottle with a Drawing', text: 'Inside, quite dry: a lake, a cross, and a fish with a very kind face. "The kart is at the cross," it says, in large letters.', gain: 'Marked on your map' },
+  { id: 'lk_bottle', lake: 'mirror', a: 3.35, d: 3, say: 'pick up the bottle', name: 'A Bottle with a Drawing', text: 'Inside, quite dry: a lake, a rock like a hat, and a cross under the hat. In the corner a fish with a very kind face.', gain: 'Marked on your map' },
   { id: 'lk_gerald', lake: 'mirror', a: 5.1, d: 4, say: 'look at the small kart', name: 'Gerald the First', text: 'A very small kart, with a seat for somebody of six. The name is on the side. The brakes are not on anything.', gain: 'Tell Tobi' },
   { id: 'lk_pearl1', lake: 'mirror', a: 2.6, d: 2.2, pearl: 1 }, { id: 'lk_pearl2', lake: 'mirror', a: 0.35, d: 3, pearl: 1 }, { id: 'lk_pearl3', lake: 'mirror', a: 4.35, d: 3.7, pearl: 1 }, { id: 'lk_pearl4', lake: 'mirror', a: 5.75, d: 4.7, pearl: 1 }, { id: 'lk_pearl5', lake: 'mirror', a: 1.3, d: 5.7, pearl: 1 },
   { id: 'lk_box', lake: 'mirror', a: 3.95, d: 5, say: 'open the strongbox', name: 'A Strongbox', text: 'Whoever hid it under this rock could hold their breath very well. Whoever it was is not coming back for it.', gain: '+400 credits, +2 first-aid kits' },
@@ -69,13 +69,19 @@ function takeFind(f, h) {
     else { prog.gold += 60; placeCard('From the bottom of the pond', 'A Boot', 'The left one. It has been down there for a long time, and it has a snail in it now. The snail stays.', '+60 credits'); }
   } else if (f.id === 'lk_box') { card(); prog.gold += 400; prog.potions = (prog.potions || 0) + 2; sfx('chest'); }
   else if (f.id === 'lk_spears') { card('Nobody has ever been here'); prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); if (ariaUp()) DV.later = { t: 6, run: () => Voice.aside(...DIVE_LINES.spears) }; }
-  else { card(); if (f.id === 'lk_bottle') for (const q of h.finds) if (q.id === 'lk_gerald') q.marked = true; }
+  else { card(); }
   saveGame();
 }
 const DIVE_LINES = {
   first: ['aria', 'You have ten bubbles of air. When they are gone you float up. I will not let you sink.'],
   spears: ['aria', 'Eleven spears in the mud, all with your notch. I would rather not count them again.'],
 };
+
+// The cross from the drawing in the bottle, on both maps (js/explore.js).
+function lakeMark(m, X, Y, k) {
+  if (G.planet.id !== 'haven' || !G.prog.found.lk_bottle || G.prog.found.lk_box) return; const h = ZONE_BY_ID.whisper_woods && G.zones.flatMap(z => z.hazards).find(q => q.name === 'mirror'), f = h && lakeFinds(h).find(q => q.id === 'lk_box'); if (!f) return;
+  const x = X(f.x), y = Y(f.y), r = 5 * k; m.strokeStyle = '#ff5a42'; m.lineWidth = 2.6 * k; m.beginPath(); m.moveTo(x - r, y - r); m.lineTo(x + r, y + r); m.moveTo(x + r, y - r); m.lineTo(x - r, y + r); m.stroke();
+}
 
 // What Mira and Tobi say about it (asked by storyOnTalk, before their small talk). True if they said something.
 function lakeTalk(id) {
@@ -424,7 +430,7 @@ function dvStepLake(L, dt) {
     const f = t.f, got = !!G.prog.found[f.id], d = Math.hypot(f.x / PX - c.x, -f.depth - c.y, f.y / PX - c.z), took = DV.took && DV.took.id === f.id ? DV.took : null, stays = f.pearl || f.id === 'lk_spears' || f.id === 'lk_gerald' || f.id === 'lk_box'; if (took) took.t += dt;
     if (!stays) { const k = got ? took ? clamp(1 - took.t * 2.2, 0, 1) : 0 : 1; t.m.visible = k > 0; t.m.scale.setScalar(k || 0.001); if (took && k > 0) { t.m.position.x += (p.x / PX - t.m.position.x) * Math.min(1, dt * 7); t.m.position.z += (p.y / PX - t.m.position.z) * Math.min(1, dt * 7); t.m.position.y += (1 - swimSink(p) - t.m.position.y) * Math.min(1, dt * 7); } }
     // A glint every three seconds, seen from far enough to swim towards it.
-    const k = Math.pow(Math.max(0, Math.sin((DV.t + f.d) / 3 * TAU)), 9), on = !got && (d < see || f.marked && d < 22) && f.id !== 'lk_spears' || !got && d < see + 3; t.spark.visible = on; if (on) { const s = (0.25 + 1.15 * k) * (1 + d * 0.09); t.spark.scale.set(s, s, 1); t.spark.material.opacity = 0.18 + 0.82 * k; }
+    const k = Math.pow(Math.max(0, Math.sin((DV.t + f.d) / 3 * TAU)), 9), on = !got && (d < see || f.id === 'lk_box' && G.prog.found.lk_bottle && d < 22) && f.id !== 'lk_spears' || !got && d < see + 3; t.spark.visible = on; if (on) { const s = (0.25 + 1.15 * k) * (1 + d * 0.09); t.spark.scale.set(s, s, 1); t.spark.material.opacity = 0.18 + 0.82 * k; }
     if (t.pearl) { t.pearl.visible = !got || took && took.t < 0.4; const lit = got ? 1 : 0.22; t.glow = (t.glow ?? lit) + (lit - (t.glow ?? lit)) * Math.min(1, dt * 2); t.lamp.material.opacity = 0.62 * t.glow * (0.9 + 0.1 * Math.sin(DV.t * 1.3 + f.a)); t.lamp.scale.setScalar(got ? 4.6 : 1.4); t.pool.material.opacity = 0.7 * t.glow; t.pool.scale.setScalar(got ? 2.6 : 0.8); }
   }
 }
