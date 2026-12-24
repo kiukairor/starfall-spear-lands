@@ -32,6 +32,8 @@ This is v0.18. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
 - **Your friends keep up**: Zapachou rides in the basket of the buggy, Dracofour burns a line along the convoy.
 - **Enemies no longer circle you for ever.** If you only stand there, one of them comes in after a while: rarely on Haven, at once on Kesh,
   and much less on Stargazer.
+- **A quick tap counts.** A key pressed and let go within one picture used to get lost when the computer was busy. Now every tap of the
+  running, steering, sliding and firing keys lasts at least one picture, on every world and in every vehicle.
 - No more ribbon crates with random bonuses on the worlds.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old Kesh chapter gets the new one from its beginning
   and keeps every weapon, credit, key and friend.
