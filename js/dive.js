@@ -419,14 +419,22 @@ function dvLedge(f) { // the rock the strongbox lies under: a slab on standing s
   dummy.scale.setScalar(1); dummy.rotation.set(0, 0, 0); g.position.set(f.x / PX, -f.depth, f.y / PX); g.rotation.y = -f.a + Math.PI / 2 + Math.PI; return g;
 }
 
+// A glint: a small star with long, thin rays.
+let DV_STAR = null;
+function dvStar() {
+  if (DV_STAR) return DV_STAR; const c = document.createElement('canvas'), S = 128, x = c.getContext('2d'); c.width = c.height = S; const ray = (a, l, w) => { x.save(); x.translate(S / 2, S / 2); x.rotate(a); const g = x.createLinearGradient(-l, 0, l, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, -w * 0.25, 0, -w); x.quadraticCurveTo(0, -w * 0.25, l, 0); x.quadraticCurveTo(0, w * 0.25, 0, w); x.quadraticCurveTo(0, w * 0.25, -l, 0); x.fill(); x.restore(); };
+  const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S * 0.34); for (const [at, a] of [[0, 1], [0.12, 0.7], [0.35, 0.2], [1, 0]]) g.addColorStop(at, `rgba(255,250,225,${a})`); x.fillStyle = g; x.fillRect(0, 0, S, S); ray(0.2, S * 0.5, 7); ray(0.2 + Math.PI / 2, S * 0.5, 7); ray(0.2 + Math.PI / 4, S * 0.24, 5); ray(0.2 - Math.PI / 4, S * 0.24, 5);
+  return DV_STAR = new THREE.CanvasTexture(c);
+}
+
 // Everything that belongs to one lake. "inside" is only drawn when there is somebody to see it.
 function dvLake(h) {
   const g = new THREE.Group(), inside = new THREE.Group(), L = { h, g, inside, things: [], on: false }, big = h.size > 1.6; R.world.add(g); g.add(inside); inside.visible = false; if (h.deep) { g.add(dvTop(h), dvPads(h)); } g.add(L.bed = dvBed(h));
   L.under = dvUnderside(h); L.under.visible = false; g.add(L.under); L.bars = dvBars(h, big ? 20 : 7); inside.add(L.bars);
   if (!h.deep) { inside.add(dvPlants(h, false, Math.round(10 * h.size), 23)); return L; }
   inside.add(dvPlants(h, true, big ? 84 : 9, 11), dvPlants(h, false, big ? 90 : 14, 12)); if (big) { inside.add(L.shoal = dvShoal(h)); L.fish = dvOldFish(h); inside.add(L.fish.g); }
-  for (const f of lakeFinds(h)) { f.h = h; const m = dvThing(f), t = { f, m, spark: glow('#fff6d0', 0.01, f.x / PX, -f.depth + 0.35, f.y / PX, null, 1) }; t.spark.material = t.spark.material.clone(); t.spark.material.rotation = 0.4; inside.add(m, t.spark); if (f.id === 'lk_box') inside.add(dvLedge(f));
-    if (f.pearl) { t.pearl = new THREE.Mesh(sphere(0.085, 20, 14), new THREE.MeshStandardMaterial({ color: '#fff2d8', emissive: '#ffcf8a', emissiveIntensity: 0.9, roughness: 0.15 })); t.pearl.position.set(f.x / PX, -f.depth + 0.22, f.y / PX); t.pearl.scale.setScalar(1.3); t.lamp = glow('#ffe2a0', 1.0, f.x / PX, -f.depth + 0.25, f.y / PX, null, 0.5); t.lamp.material = t.lamp.material.clone(); t.pool = new THREE.Mesh(geo('dv-pool', () => new THREE.CircleGeometry(1, 32)), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); t.pool.rotation.x = -Math.PI / 2; t.pool.position.set(f.x / PX, -f.depth + 0.12, f.y / PX); inside.add(t.pearl, t.lamp, t.pool); }
+  for (const f of lakeFinds(h)) { f.h = h; const m = dvThing(f), t = { f, m, spark: glow('#fff6d0', 0.01, f.x / PX, -f.depth + 0.35, f.y / PX, null, 1) }; t.spark.material = t.spark.material.clone(); t.spark.material.map = dvStar(); t.spark.renderOrder = 9; inside.add(m, t.spark); if (f.id === 'lk_box') inside.add(dvLedge(f));
+    if (f.pearl) { t.pearl = new THREE.Mesh(sphere(0.085, 20, 14), new THREE.MeshStandardMaterial({ color: '#fff2d8', emissive: '#ffcf8a', emissiveIntensity: 0.9, roughness: 0.15 })); t.pearl.position.set(f.x / PX, -f.depth + 0.22, f.y / PX); t.pearl.scale.setScalar(1.3); t.lamp = glow('#ffe2a0', 1.0, f.x / PX, -f.depth + 0.25, f.y / PX, null, 0.5); t.lamp.material = t.lamp.material.clone(); t.lamp.renderOrder = 5; t.pool = new THREE.Mesh(geo('dv-pool', () => new THREE.CircleGeometry(1, 32)), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); t.pool.rotation.x = -Math.PI / 2; t.pool.renderOrder = 4; t.pool.position.set(f.x / PX, -f.depth + 0.12, f.y / PX); inside.add(t.pearl, t.lamp, t.pool); }
     L.things.push(t); }
   return L;
 }
