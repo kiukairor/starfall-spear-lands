@@ -75,7 +75,7 @@ function castleFar(g) {
     at(S, new THREE.ConeGeometry(w * 0.42, h * 0.5, 8), 0, y + h * 0.25, 0); void k;
   }; T.forEach(t => tower(...t));
   const span = (a, b, y) => { const [x0, z0] = T[a], [x1, z1] = T[b], n = 12, dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), ry = Math.atan2(dx, dz); S.push(placed(new THREE.BoxGeometry(3, 2.2, l), (x0 + x1) / 2, y, (z0 + z1) / 2, 0, ry)); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, k = Math.abs(u * 2 - 1); S.push(placed(new THREE.BoxGeometry(1.6, 5 + 16 * k * k, l / n * 0.22), x0 + dx * u, y - 1 - (5 + 16 * k * k) / 2, z0 + dz * u, 0, ry)); } }; span(0, 2, 58); span(0, 1, 46); span(1, 8, 40); span(3, 7, 34);
-  const a = new THREE.Mesh(mergeAll(S), scanMaterial('#8b8796', 'stone', 7, { roughness: 0.95 })), b = new THREE.Mesh(mergeAll(N), track(new THREE.MeshBasicMaterial({ color: '#000000' }))); for (const o of [a, b]) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; o.userData.landmark = true; g.add(o); }
+  const a = new THREE.Mesh(mergeAll(S), scanMaterial('#7e7a73', 'stone', 7, { roughness: 0.95 })), b = new THREE.Mesh(mergeAll(N), track(new THREE.MeshBasicMaterial({ color: '#000000' }))); for (const o of [a, b]) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; o.userData.landmark = true; g.add(o); }
 }
 // ---------- The sea of clouds ----------
 

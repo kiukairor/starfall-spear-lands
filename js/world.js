@@ -469,7 +469,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   return m;
 }
 const ROCK_GREY = { glacius: 0.94, kesh: 0.55, nocturne: 0.7, pyra: 0.85 }; // how much of the moss in the photo is taken out
-const ROCK_COL = { haven: '#5d5a50', glacius: '#3d4a5c', verdant: '#7d8468', kesh: '#7a5238', nocturne: '#6f6a80', pyra: '#38323a' };
+const ROCK_COL = { haven: '#5d5a50', glacius: '#3d4a5c', verdant: '#7d8468', kesh: '#7a5238', nocturne: '#5f5c57', pyra: '#38323a' };
 
 // The settlement shares the ground of this neighbour.
 const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);
@@ -673,9 +673,9 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#77705f', verdant: '#4a5248', kesh: '#8a5a3a', nocturne: '#9a94b0', pyra: '#2d2a30' };
+const CRAG_COL = { haven: '#77705f', verdant: '#4a5248', kesh: '#8a5a3a', nocturne: '#6e6a64', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
-const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 } };
+const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
 function ashen(m, kind) { const p = planetOfDecor(), k = ASHEN[p] && ASHEN[p][p === 'pyra' ? kind.replace(/_(haven|glacius|verdant|kesh|nocturne|pyra)$/, '') : kind.split('_' + p)[0]]; if (!k || k === 1 || !m.color) return m; const made = m._ash || (m._ash = {}); if (!made[k]) { const c = made[k] = m.clone(); c.color.multiplyScalar(m.isMeshBasicMaterial && p !== 'pyra' ? k * 0.22 : k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (p === 'haven' && m.isMeshBasicMaterial && /pillar|arch|rune/.test(kind)) sleepingLight(c); } return made[k]; }
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
@@ -685,7 +685,7 @@ function buildDecor() {
   DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: planetOfDecor() === 'glacius' ? new THREE.Color().setRGB(0.30, 0.38, 0.52) : new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
   if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }).clone() }] };
-  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ haven: '#4d4b44', glacius: '#3c4a5e', verdant: '#434a3c', kesh: '#6a4a34', nocturne: '#58566e', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
+  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ haven: '#4d4b44', glacius: '#3c4a5e', verdant: '#434a3c', kesh: '#6a4a34', nocturne: '#494745', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
   R.decorHv = SCENERY.version;
   for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
   R.decor = [];

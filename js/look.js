@@ -350,7 +350,7 @@ function buildSky() {
 
 // Called when a planet is loaded: everything in the sky that does not change with the time of day.
 function applyLook(planet) {
-  const L = lookOf(planet), u = R.skyUniforms; moodSky(L); MOOD.fresh = true; // js/mood.js
+  if (planet && planet.id === 'nocturne' && typeof morningLook === 'function') morningLook(morningCame() || MN.dawn, true); const L = lookOf(planet), u = R.skyUniforms; moodSky(L); MOOD.fresh = true; // js/mood.js
   const setBody = (slot, b) => {
     const v = u[slot].value;
     if (!b) { v.set(0, -1, 0, 0.0001); return; }
@@ -414,7 +414,7 @@ function updateLook(dt, px, pz, theme) {
   if (u.storm) { u.storm.value = storm; u.glowCol.value.set(L.day.horizon).lerp(lookC.set(L.dusk), dusk * 0.6).lerp(lookC.set(L.night.horizon), night); }
   R.sun.intensity = P * 1.14 * (1 - 0.25 * dusk) * (1 - 0.55 * storm) + (R.lightning || 0); // a stronger sun and less fill than before: things get a lit side and a shaded side
   { const q = L.shade || [0, 0], k = G.flight || G.title ? 0 : 1; FOGU.cloud[0] += (dt || 0) * 1.7; FOGU.cloud[1] += (dt || 0) * 0.9; FOGU.cloud[2] = q[0] * k * (1 - 0.6 * night); FOGU.cloud[3] = q[1] * k * (1 - 0.8 * night) * (LAND.dark > 0.5 ? 0 : 1); }
-  tmpV.set(L.sunDir[0], Math.max(0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
+  tmpV.set(L.sunDir[0], Math.max(L.low || 0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
   const lift = hillAt(px, pz);
   R.sun.target.position.set(px, lift, pz);
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);

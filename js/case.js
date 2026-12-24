@@ -151,7 +151,7 @@ const csV = new THREE.Vector3(), csW = new THREE.Vector3();
 
 // ---------- What stands in the world ----------
 
-const stone = () => scanMaterial('#8f8b99', 'stone', 2.2, { roughness: 0.95 }), darkWood = () => scanMaterial('#4a3626', 'planks', 1.2, { roughness: 0.85 });
+const stone = () => scanMaterial('#827d75', 'stone', 2.2, { roughness: 0.95 }), darkWood = () => scanMaterial('#4a3626', 'planks', 1.2, { roughness: 0.85 });
 function buildCase(g) {
   const V = CS.V = {}, y = (x, z) => terrainY(x, z) - hillAt(x, z);
   { // the ladder: ninety rungs, and nothing at the top. The last ones shine.

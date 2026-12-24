@@ -259,7 +259,7 @@ function buildTower(q) { // three turns of steps; every step stands on the rock,
   const ge = track(new THREE.BufferGeometry()); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(Q, 2)); ge.setIndex(I); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, stoneTwo()); m.castShadow = m.receiveShadow = true; q.add(m);
   top.push(placed(new THREE.CylinderGeometry(CITADEL.top, CITADEL.top + 0.05, 5, 30), tx - CIT[0], base + H - 2.5, tz - CIT[2])); for (let i = 0; i < 9; i++) { const a = CITADEL.turn - 0.9 - i * 0.55, h = 0.3 + 0.35 * r(); top.push(placed(new THREE.BoxGeometry(0.3, h, 0.7), tx - CIT[0] + Math.cos(a) * 2.2, base + H + h / 2, tz - CIT[2] + Math.sin(a) * 2.2, 0, -a, 0)); } const s = new THREE.Mesh(mergeAll(top), stone()); s.castShadow = s.receiveShadow = true; q.add(s);
 }
-const stoneTwo = () => { const m = scanMaterial('#8f8b99', 'stone', 2.2, { roughness: 0.95, side: THREE.DoubleSide }); return m; };
+const stoneTwo = () => { const m = scanMaterial('#827d75', 'stone', 2.2, { roughness: 0.95, side: THREE.DoubleSide }); return m; };
 // The great window in the west wall, in every colour there is, with a hole in it that has the shape of a kart and a driver.
 function buildWindow(q) {
   const pic = cityTexture('hall-window', 768, 1664, (c, w, h) => windowPicture(c, w, h, true, 6.4 / WIN.w, 7.6 / WIN.h)), m = new THREE.MeshStandardMaterial({ map: pic, emissive: '#ffffff', emissiveMap: pic, emissiveIntensity: 0.4, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.25 }), x = HALL.x0 - 0.55, w = mesh(geo('hall-window', () => new THREE.PlaneGeometry(WIN.w, WIN.h)), m, x - CIT[0], WIN.h / 2, 0, q); w.rotation.y = Math.PI / 2; BR.V.glass = w;
