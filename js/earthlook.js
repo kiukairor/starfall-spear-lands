@@ -32,7 +32,9 @@ const EARTH_GLSL = `
   }`;
 // The lamps, with the same formula of light as everything else: stone gets its pool, wet stone its long streak.
 const EARTH_LAMPS = `
+  #ifndef HOUSE
   if (indoors(vWp) > 0.5) { irradiance *= 0.33; irradiance += hallLight(vWp, gN); }
+  #endif
   { float ga = smoothstep(uGlowK.y, uGlowK.z, distance(vWp, cameraPosition)) * uGlowK.x; if (ga > 0.0) { vec4 g4 = texture2D(uGlow, (vWp.xz + gN.xz * 1.6 + 1.0) / 962.0); float gh = max(vWp.y - g4.a * 63.75 - 4.0, 0.0) / 3.2; irradiance += g4.rgb * g4.rgb * 16.0 * ga * exp(-gh * gh) * (0.55 + 0.45 * abs(gN.y)) * (1.0 + 3.0 * gFlood) * (1.0 - indoors(vWp)); } }
   reflectedLight.directSpecular *= 0.08;
   for (int i = 0; i < EN; i++) { vec3 lv = uLp[i].xyz - vWp; float l2 = dot(lv, lv), lr = uLp[i].w, lk = 1.0 - l2 / (lr * lr); if (lk <= 0.0) continue;

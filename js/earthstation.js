@@ -43,12 +43,13 @@ function earthHallInside(M) {
   for (const x of [569, 573, 577, 581]) earthPost(M, x, 320.3, 1, 0, 0.04, 0.04, y + 9, t - 0.4, EM.iron, EK.smooth); earthPost(M, 575, 320.3, 1, 0, 6.7, 0.28, y + 5.1, y + 9.1, [16, 17, 19], EK.smooth); for (const x of [570, 580]) earthPost(M, x, 320.5, 1, 0, 0.7, 0.1, y + 9.1, y + 9.3, EM.iron, EK.smooth);
 }
 // What the board says. One train, all night. The town's name stands here and nowhere else.
+const earthBall = g => { g.computeBoundingSphere(); const b = g.boundingSphere.center; b.y -= earthHigh(b.x, b.z); return g; }; // the test whether something is in the picture adds the height of the ground (js/world.js); these two carry it already
 function earthBoard(root) {
   const c = document.createElement('canvas'); c.width = 1536; c.height = 440; const g = c.getContext('2d'), rnd = seededRandom(7), F = n => `600 ${n}px "Barlow Condensed", sans-serif`; g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, 1536, 440); g.textBaseline = 'middle'; g.fillStyle = '#e2d2a6'; g.font = F(66); g.fillText('LIMOGES', 32, 44); g.textAlign = 'right'; g.fillText('DÉPARTS', 1504, 44); g.textAlign = 'center';
   const row = (s, y, on) => { for (let i = 0; i < 27; i++) { const x = 32 + i * 54.6, ch = s[i] || ' ', off = !on && rnd() < 0.12; g.fillStyle = '#17191b'; g.fillRect(x, y, 50, 76); if (ch !== ' ') { g.fillStyle = on ? '#fff3d0' : 'rgba(200,190,165,0.32)'; g.font = F(on ? 74 : 60); g.fillText(ch, x + 25, y + 41); } g.fillStyle = off ? '#2c2f31' : '#050606'; g.fillRect(x, y + 37, 50, off ? 33 : 2); } };
   row('04:13 LE MATIN  3 À L\'HEURE', 92, true); for (let i = 1; i < 4; i++) row(i === 2 ? '--:--' : '', 92 + i * 86, false);
   const t = track(new THREE.CanvasTexture(c)); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; const q = track(new THREE.PlaneGeometry(13, 3.72)); q.translate(575, EARTH_HALL.y + 7.1, 320.6);
-  root.add(new THREE.Mesh(q, earthMat('board', new THREE.MeshStandardMaterial({ map: t }), ['varying vec3 vWp, vNw;\n', ' vWp = position; vNw = normal;'], 'varying vec3 vWp, vNw;\n', ' gN = vec3(0.0, 0.0, 1.0); gRough = 0.35; gFlood = 0.0;', ' totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.55;')));
+  root.add(new THREE.Mesh(earthBall(q), earthMat('board', new THREE.MeshStandardMaterial({ map: t }), ['varying vec3 vWp, vNw;\n', ' vWp = position; vNw = normal;'], 'varying vec3 vWp, vNw;\n', ' gN = vec3(0.0, 0.0, 1.0); gRough = 0.35; gFlood = 0.0;', ' totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.55;')));
 }
 // Rain through the hole, and the grey light that comes with it. One call, only near the station.
 function earthShaft(root) {
@@ -56,5 +57,5 @@ function earthShaft(root) {
   const m = new THREE.ShaderMaterial({ defines: Object.assign({ NO_HILL: '' }, earthLite() ? { LITE: '' } : {}), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: EL.u.uT, uWet: EL.u.uWet },
     vertexShader: 'varying vec3 vN, vV; varying vec2 vU; void main() { vU = uv; vN = normal; vV = cameraPosition - position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform float uT, uWet; varying vec3 vN, vV; varying vec2 vU; float h(float x) { return fract(sin(x * 91.7) * 4373.1); } void main() { float e = abs(dot(normalize(vN.xz), normalize(vV.xz))), k = smoothstep(0.0, 0.9, e), a = 0.030 * k * mix(0.35, 1.0, vU.y); for (int i = 0; i < 2; i++) { float n = 90.0 + 70.0 * float(i), c = floor(vU.x * n), s = h(c + float(i) * 31.0), f = fract(vU.y * (1.3 + s) + uT * (1.0 + 0.5 * s) + s * 9.0), w = abs(fract(vU.x * n) - 0.5); a += uWet * k * 0.16 * smoothstep(0.93, 1.0, f) * smoothstep(0.22, 0.05, w) * step(s, 0.6); } gl_FragColor = vec4(vec3(0.62, 0.74, 1.0) * a, 1.0); }' });
-  const o = EL.shaft = new THREE.Mesh(g, m); o.renderOrder = 8; root.add(o);
+  const o = EL.shaft = new THREE.Mesh(earthBall(g), m); o.renderOrder = 8; root.add(o);
 }
