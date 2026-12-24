@@ -28,7 +28,7 @@ function swapImage(tex, image) {
 
 const imageFromAsset = key => new Promise(resolve => {
   const img = new Image();
-  img.onload = () => resolve(img);
+  img.onload = () => resolve(lightImage(img));
   img.onerror = () => resolve(null);
   img.src = `data:image/${SF_ASSETS[key].startsWith('UklGR') ? 'webp' : 'jpeg'};base64,` + SF_ASSETS[key];
 });
