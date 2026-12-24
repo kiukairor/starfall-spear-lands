@@ -158,7 +158,7 @@ function cityWay(x, z, X, Z, reach = 1e9) {
   if (D[g] < 0) return null; const P = [[x, z]]; let k = g, len = 0; while (k !== s && len < reach) { k = D[k]; const a = P[P.length - 1], b = [(k % n) * M, Math.floor(k / n) * M]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); P.push(b); } P.len = len; return P;
 }
 // A roof is reached by its stairs: as long as you are below, they are where you want to go (and the other way round).
-function wayFoot(X, Z) { const p = G.player, up = earthHigh(p.x / PX, p.y / PX) - earthY(p.x / PX, p.y / PX) > 6, high = earthHigh(X, Z) - earthY(X, Z) > 6; if (up === high) return null; const [hx, hz] = high ? [X, Z] : [p.x / PX, p.y / PX]; let b = null, d = 1e9; for (const w of EARTH_WAYS) { const e = Math.hypot(w[3] - hx, w[4] - hz); if (e < d) { d = e; b = w; } } return b && d < 60 ? high ? { x: b[1], z: b[2] } : { x: b[3], z: b[4] } : null; }
+function wayFoot(X, Z) { const p = G.player, up = earthHigh(p.x / PX, p.y / PX) - earthY(p.x / PX, p.y / PX) > 6, high = earthHigh(X, Z) - earthY(X, Z) > 6; if (up === high) return null; const [hx, hz] = high ? [X, Z] : [p.x / PX, p.y / PX]; let b = null, d = 1e9; for (const w of EARTH_WAYS) { const e = Math.hypot(w[3] - hx, w[4] - hz); if (e < d) { d = e; b = w; } } return b && d < 60 ? high ? { x: b[1], z: b[2], by: 'Up the stairs.' } : { x: b[3], z: b[4], by: 'Down the stairs.' } : null; }
 // The point one can see along a way: the farthest one within reach that nothing stands before.
 function waySight(P, most = 60) { let len = 0, best = P[Math.min(2, P.length - 1)]; for (let i = 1; i < P.length; i++) { len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (len > most) break; if (walkLine(P[0][0] * PX, P[0][1] * PX, P[i][0] * PX, P[i][1] * PX)) best = P[i]; else if (len > 24) break; } return best; }
 // Where you want to go now, though nobody writes it on the screen: { x, z, line }
@@ -173,7 +173,7 @@ function goalPlace() {
 }
 const WAY_SIDE = ['Straight on', 'To the right', 'Behind you', 'To the left'];
 function wayWords() { // for the small line on the card, and only when it is asked for
-  const g = earthGoal(); if (!g) return ''; const h = G.player, x = h.x / PX, z = h.y / PX, W = cityWay(x, z, g.x, g.z); if (!W) return ''; const q = waySight(W, 45), a = Math.atan2(q[1] - z, q[0] - x) - (G.kart ? h.angle : R.cam.yaw || h.angle), s = WAY_SIDE[((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4], far = W.len < 60 ? 'It is close.' : W.len < 220 ? 'A street or two.' : W.len < 500 ? 'Some way off.' : 'The other end of town.'; return `${s}. ${far}`;
+  const g = earthGoal(); if (!g) return ''; const h = G.player, x = h.x / PX, z = h.y / PX, W = cityWay(x, z, g.x, g.z); if (!W) return ''; const q = waySight(W, 45), a = Math.atan2(q[1] - z, q[0] - x) - (G.kart ? h.angle : R.cam.yaw || h.angle), s = WAY_SIDE[((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4], far = W.len < 60 ? 'It is close.' : W.len < 220 ? 'A street or two.' : W.len < 500 ? 'Some way off.' : 'The other end of town.'; return `${s}. ${far}${g.by ? ' ' + g.by : ''}`; // a roof: the way goes to its stairs first
 }
 function earthHelp() {
   const g = earthGoal(); if (!g || G.cine || G.dialogue) return; const x = G.player.x / PX, z = G.player.y / PX, W = cityWay(x, z, g.x, g.z); if (!W) return; const see = waySight(W);
