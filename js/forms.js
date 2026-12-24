@@ -173,4 +173,5 @@ Object.assign(jobs.e_forms, {
 });
 // What came home, said once by whoever had lost it.
 const THING_LINES = { sana: 'E145', odile: 'E146', haru: 'E147', pym: 'E148' };
-function thingHome(who) { const id = THING_LINES[who], E = earthProg(); if (!id || !E.done.e_forms || (E.home || (E.home = {}))[who]) return false; if (earthJob || dawnK() > 0.5) return false; E.home[who] = 1; playDialogue([EW[id]]); return true; }
+function thingHome(who) { const id = THING_LINES[who], E = earthProg(); if (!id || !E.done.e_forms || (E.home || (E.home = {}))[who]) return false; if (earthJob || dawnK() > 0.5) return false; E.home[who] = 1;
+  const j = JOB_IDS.find(q => EARTH_JOBS[q].who === who && jobOpen(q)); if (!j) { playDialogue([EW[id]]); return true; } const old = (E.asked || (E.asked = {}))[j]; playDialogue([EW[id], ...(old ? jobs[j].again : jobs[j].ask)], () => { E.asked[j] = 1; jobGo(j); }); return true; } // the thanks, and in the same breath what they need

@@ -39,6 +39,9 @@ function jobTalk(id) {
   if (earthJob === id) { if (j.talk) j.talk(); else remark(...j.again); return true; }
   const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
 }
+// Quiet help, never announced: 0 at the first try, 1 at the second, 2 from the third on. Not on the hardest level. A job that is lost, or left after half a minute, calls jobTried.
+const jobHelp = id => (challenge() === CHALLENGE.breaker ? 0 : Math.min(2, (earthProg().tries || {})[id] || 0));
+function jobTried(id) { const E = earthProg(), T = E.tries || (E.tries = {}); T[id] = (T[id] || 0) + 1; return jobHelp(id); }
 function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); goalSmall(); } // a job that is not built yet is over after a breath, so that the chapter can be played
 
 // ---------- The people with a name ----------
