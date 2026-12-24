@@ -647,7 +647,7 @@ function syncRealHero(u, w, p) {
   const t = attackPhase(p, w);
   const speed = modelSpeed(R.hero, G.time);
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const bare = (unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
+  const bare = (R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
   const st = { speed, idle: eyes || bare ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (bare) { if (FR.waveT > 0.1 || R.heroShrug > 0) { st.upper = R.heroShrug > 0 ? 'Interact' : 'Punch_Jab'; st.upperT = R.heroShrug > 0 ? 1.1 - R.heroShrug : 0.7 - FR.waveT; } } // points at what it wants attacked, or looks at an empty hand
