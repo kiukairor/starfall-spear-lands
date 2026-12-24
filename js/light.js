@@ -132,7 +132,7 @@ const LIGHT_LAWN = { value: 0 };
 function lightLand() {
   const own = (name, cheap) => { const make = window[name]; if (typeof make !== 'function') return; window[name] = function () {
     const m = make.apply(this, arguments); if (!m || m.userData.lite) return m; m.userData.lite = true; const full = m.onBeforeCompile;
-    m.onBeforeCompile = function (s, r) { const plain = s.fragmentShader; full.call(this, s, r); if (r && r.shadowMap.type === THREE.BasicShadowMap) { const f = cheap(plain, s, arguments[0]); if (f) s.fragmentShader = f; } };
+    m.onBeforeCompile = function (s, r) { const plain = s.fragmentShader; full.call(this, s, r); Object.assign(s.uniforms, { uMask: GRASS.uniforms.uMask, uSpan: GRASS.uniforms.uSpan, uLawn: LIGHT_LAWN }); /* on every level: back on Light three.js takes the old program again, but the uniforms of the level in between; without these three the ground turned white */ if (r && r.shadowMap.type === THREE.BasicShadowMap) { const f = cheap(plain, s, arguments[0]); if (f) s.fragmentShader = f; } };
     return m; }; };
   // The mountains at the edge of the world: 60 times 2880 triangles in every picture, wherever one looks. A coarser net over the same corners shows the same ridges.
   { const peak = window.ridgedPeak; window.ridgedPeak = function () { const g = peak.apply(this, arguments), A = 72, N = 20; if (!LIGHT.on || g.attributes.position.count !== A * (N + 1)) return g; const ix = []; for (let j = 0; j < N; j += 4) for (let i = 0; i < A; i += 4) { const p = j * A + i, q = j * A + (i + 4) % A, d = A * 4; ix.push(p, q, p + d, q, q + d, p + d); } g.setIndex(ix); return g; }; }
