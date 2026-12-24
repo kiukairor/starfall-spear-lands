@@ -10,7 +10,7 @@ const LOOKS = {
   // cloud: [shaded side, lit side], gap: how open the sky is under the edge of the clouds where the sun stands, front: where the storm stands
   // air: [mist, how quickly it ends with height, how torn it is], tone: [depth of the shadows, how cold they are, how quiet the colours are]
   haven: {
-    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.72,
+    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
     haze: '#6f8196', fillSky: '#8ea6bf', fillLand: '#4a4a3c', nightSky: '#5f7fb8', lit: 4,
     grace: { clouds: 0.36, exp: 1.04, fill: 0.75, sat: 0.95 },
     day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.55 },
