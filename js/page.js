@@ -45,12 +45,22 @@ const pageSays = moment => PAGE_SAYS[moment][pageFlag()];
 // The end of the night on Haven: she wakes, asks, and before she can go on the book is in your hands.
 function wakesAndAsks(lines, done) { playDialogue(lines.slice(0, 1), () => pageChoice(() => playDialogue([...PAGE_NOW[pageFlag()], ...lines.slice(1)], done))); }
 // A ship built before Tobi found the logbook: he reads it when you come home, as long as you have not stood in front of Voss.
-const PAGE_LATE = [['tobi', 'I found a logbook in the old hold. One page folded down. Sit. You should hear it.'],
+// She is awake by then, so it happens where she cannot hear it: her light stays back at the ship until you have decided.
+const PAGE_LATE = [['tobi', 'I found a logbook in the old hold. One page folded down. Come away from the ship. You should hear it.'],
   ['tobi', '"Turn eleven. Same farm, same farmer, same old ship. The Admiral says: do not hate the farmer. The farmer never knows."'],
   ['tobi', '"It is the ship that asks for the day back. Each time she gets it, the worlds are thinner." ... What farmer?'],
-  ['mira', 'Close it, Tobi. Put her light in. She folded that page herself. She will get to it.']];
+  ['mira', 'Close it, Tobi. She folded that page herself. She will get to it.']];
 const pageOwed = () => !!G.prog && !!G.planet && G.planet.id === 'haven' && stepPast('h_lumen') && !stepPast('voss') && !G.prog.story.flags.page;
-function pageLate() { playDialogue(PAGE_LATE.filter((l, i) => i < 3), () => pageChoice(() => { const now = PAGE_NOW[pageFlag()]; if (now.length) playDialogue(now, saveGame); })); }
+function pageLate() {
+  PAGE.away = { k: 0, back: false, world: R.world, from: null }; const home = () => { if (PAGE.away) PAGE.away.back = true; saveGame(); };
+  playDialogue(PAGE_LATE, () => pageChoice(() => { const now = PAGE_NOW[pageFlag()]; if (pageFlag() === 'show') home(); if (now.length) playDialogue(now, home); else home(); }));
+}
+const awayAt = new THREE.Vector3(), awayTo = new THREE.Vector3();
+function viewPage() { // her light on its way to the ship and back, also while somebody speaks
+  const A = PAGE.away; if (!A) return; if (A.world !== R.world || !R.aria || (A.back && A.k <= 0)) { PAGE.away = null; R.ariaAt = null; return; }
+  if (!A.from) A.from = R.aria.position.clone(); A.k = clamp(A.k + (A.back ? -1 : 1) * (R.realDt || 0) / 1.7, 0, 1); const s = shipPos(), x = s.x / PX, z = s.y / PX;
+  awayTo.set(x, 2.75 + Math.sin(G.time * 1.6) * 0.03, z); R.ariaAt = awayAt.copy(A.from).lerp(awayTo, easeIO(A.k)); awayAt.y += Math.sin(A.k * Math.PI) * 0.8;
+}
 function stepPage(dt) {
   if (!pageOwed() || G.cine || G.dialogue || G.flight || G.warping || G.kart || G.modal || G.combatT > 0 || goalElsewhere()) { PAGE.near = 0; return; }
   const q = npcPos(NPC_BY_ID.tobi); PAGE.near = dist(q.x, q.y, G.player.x, G.player.y) < 4.2 * PX && !remarksBusy() ? PAGE.near + dt : 0; if (PAGE.near > 0.7) { PAGE.near = 0; pageLate(); }
@@ -102,7 +112,7 @@ function pageChoice(done) {
   const p = G.player, x = p.x / PX, z = p.y / PX, s = shipPos(), V3 = THREE.Vector3, C = PAGE.film = { t: 0, hold: 0, want: '', press: '', pick: '', free: false, after: 0, k: { show: 0, keep: 0, tear: 0 } }, el = pageWords(true), was = p.angle;
   p.angle = Math.atan2(s.y - p.y, s.x - p.x); const fx = Math.cos(p.angle), fz = Math.sin(p.angle), y0 = terrainY(x, z), at = (f, r, h, o) => o.set(x + fx * f - fz * r, y0 + h, z + fz * f + fx * r); // f: in front of you, r: to your right
   const book = logbook(), leaf = loosePage(), lid = book.userData.lid, block = book.children.find(o => Array.isArray(o.material)); block.material = block.material.map((m, i) => i === 2 ? m.clone() : m); block.material[2].map = null; block.material[2].color.set('#cdbb92'); leaf.position.y = 0.0148; book.add(leaf); R.scene.add(book);
-  const lampWas = R.lantern.color.clone(), hands = [new V3(), new V3()], q = new V3(), nose = new V3(s.x / PX, y0 + 1.5, s.y / PX); input.keys.clear(); AIM.fire = false; R.handsFree = true; if (R.aria) R.aria.visible = false; G.hush = true; scoreHush(1e4);
+  const lampWas = R.lantern.color.clone(), hands = [new V3(), new V3()], q = new V3(), nose = new V3(s.x / PX, y0 + 1.5, s.y / PX); input.keys.clear(); AIM.fire = false; R.handsFree = true; if (R.aria && !PAGE.away) R.aria.visible = false; G.hush = true; scoreHush(1e4);
   if (LOOK.locked) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
   // Everything behind the book steps back into the shade.
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(0.004, 0.005, 0.009, k * mix(0.62, 0.93, smoothstep(0.1, 0.9, length(q * vec2(1.5, 1.5))))); }' })); shade.frustumCulled = false; shade.renderOrder = 6; R.scene.add(shade); const eyeF = new V3();
