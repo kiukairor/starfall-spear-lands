@@ -152,6 +152,7 @@ function bkPan(L) { const h = hallMe(), a = Math.atan2(L.z - h.z, L.x - h.x) - R
 
 // A locked door answers. Whoever tries every handle hears that it is locked, and at night the way in is said once more.
 function tryDoors(s) {
+  if (s !== 'g_night' && s !== 'g_out' && nearTo(66.4, 45, 1.7) && !G.nearNpc && !G.nearPlace && !BK.guest && !BK.cut) { bkUse({ kind: 'odd', text: 'try the fuse cupboard', use: () => { rattle(); toast('Locked.', '#ece4d0', 1800, true); } }); return; }
   if (G.nearNpc || G.nearPlace || G.player.under || BK.guest || BK.cut || BK.out && s === 'g_out') return; const h = hallMe();
   for (const id of ['great', 'ice', 'coal', 'grille']) { const D = HALL.doors[id]; if (hallOpen(id)) continue; const z = D.along === 'z', u = z ? h.x - D.x : h.z - D.z, v = z ? h.z - D.z : h.x - D.x; if (Math.abs(u) > 1.6 || Math.abs(v) > D.w / 2 + 0.5) continue;
     bkUse({ kind: 'odd', text: id === 'grille' ? 'try the grille' : 'try the door', use: () => { rattle(); toast('Locked.', '#ece4d0', 1800, true); if (LW.quiet) { GUIDE.want = null; setGoal(false, 0.7); } } }); return; }
@@ -176,7 +177,7 @@ const NIGHT = {
       const o = HP.oren || HALL.oren; if (!c.glass && nearTo(o.x, o.z, 4.2) && !G.combatT) { c.glass = 1; playDialogue([NL.G15, NL.G16, NL.G17], () => { c.look.met = 1; sfx('chest'); banner('Dr. Oren\'s spyglass', `Hold the right mouse button, or ${K('q')}`); setGoal(false, 3.4); saveGame(); }); }
       if (c.look.spear && c.look.vault && c.look.wave && bkDated() && !remarksBusy()) chapterMark('g_look');
     },
-    at(c) { const L = ['spear', 'vault', 'wave'].filter(k => !c.look[k]).map(k => HALL.look[k]); const h = hallMe(); if (!L.length) return bkDated() || nearTo(124, 31, 3) ? null : at2({ x: 124, z: 31 }, 'The calendar'); const q = L.sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (c.glass && !c.look.wave && q === HALL.look.wave && nearTo(q.x, q.z, 7)) return at2({ x: 57.2, z: 32 }, 'The lake'); /* the mark stays where one has to look */ return at2(q, q === HALL.look.spear ? 'Case 11' : q === HALL.look.vault ? 'The Oculus' : 'The wave'); },
+    at(c) { const L = ['spear', 'vault', 'wave'].filter(k => !c.look[k]).map(k => HALL.look[k]); const h = hallMe(); if (!L.length) return bkDated() || nearTo(124, 31, 3) ? null : at2({ x: 124, z: 31 }, 'The calendar'); const q = L.sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (c.glass && !c.look.wave && q === HALL.look.wave && nearTo(q.x, q.z, 7)) return at2({ x: 57.2, z: 32 }, 'The lake'); /* the mark stays where one has to look */ return at2(q, q === HALL.look.spear ? 'Case 11' : q === HALL.look.vault ? 'The glass in the floor' : 'The wave'); },
     hint: c => (c.look.spear && c.look.vault && c.look.wave ? 'Read the calendar by the great door' : c.glass && !c.look.wave ? `Hold the right mouse button, or ${K('q')}, and look at the lake` : `Still to see: ${[!c.look.spear && 'the spear in Case 11', !c.look.vault && 'the vault under the glass in the floor', !c.look.wave && 'the wave'].filter(Boolean).join(', ')}`),
     left(c) { c.look = { spear: 1, vault: 1, wave: 1, met: 1 }; c.glass = 1; },
   },
@@ -221,6 +222,7 @@ const NIGHT = {
     left() { BK.hold = 3; },
   },
   g_out: {
+    now: () => (BK.out && BK.out.door ? 'Turn round' : LW.deaf > 0 && !G.player.under ? 'Run to the great door' : ''), // her word and the written task say the same
     begin(c) { c.flakes = 0; LW.help = lwHelp(c.caught | 0); BK.out = { t: 0, up: 0, blow: 0, door: 0, turn: 0 }; BK.eye = null; BK.guest = null; hallHours(true); hallDoor('great', true); hallDoor('inner', true); hallDoor('ice', false); hallDoor('grille', true); LW.quiet = true; LW.deaf = 0; LW.on = { hand: bkHand, heard: bkHeard }; zapSit('shoulder'); GUIDE.want = { speak: false }; hpPut('oren', 116.4, 41.5, 0); hpPut('brann', 131, 35.4, Math.PI); if (!G.player.under && !BK.eyeNow) heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); if (!HS.dead && !HS.die) lampsDie(() => 0); nsay('G50', 'G51'); scoreHush(); },
     step: stepOut, at: () => (bkDim() || G.player.under || BK.out && BK.out.door ? null : { x: 124 * PX, y: 32 * PX, label: 'The great door' }), hint: () => (G.player.under ? 'Up the stair' : BK.out && BK.out.door ? 'Turn round' : LW.deaf > 0 ? 'Run to the great door' : 'Walk to the great door. Do not run: they can hear'),
     left() {},
@@ -243,7 +245,7 @@ function brannRound() {
 const bkUse = o => { G.nearNpc = null; G.nearPlace = o; };
 
 // The spear lies on the floor, so there is none on the back and none in the hand.
-function bkBare(on) { if (!!BK.bare === on) return; BK.bare = on; R.handsFree = on; }
+function bkBare(on) { BK.bare = on; if (BOW.arm) BOW.arm.visible = !on; } // the weapon on the back (js/flower.js) is the one that lies on the floor
 // Lay it down, step back, keep still. Eyes first, then all of him.
 function stepThief(dt, c) {
   const p = G.player, h = hallMe(), st = buddyState(); let T = BK.thief;
