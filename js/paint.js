@@ -102,7 +102,7 @@ const PAINT_PICK = `
         }`;
 // At the very end, on the finished colour c (0..1). l: how bright it is.
 const PAINT_TAIL = `
-        if (fxOn > 0.5) {
+        if (fxOn > 0.5) { c = max(c, 0.0);
           vec2 g = gl_FragCoord.xy / dot1; float z = fxZ(uv), far = fxFar(z); vec3 ray = eyeZ + eyeX * (uv.x * 2.0 - 1.0) + eyeY * (uv.y * 2.0 - 1.0), at = eye + ray * far, dir = normalize(ray); bool sky = z > 0.99995;
           float lum = dot(c, vec3(0.3, 0.59, 0.11)), wide = fxNoise(g * 0.021) * 0.6 + fxNoise(g * 0.05 + 7.0) * 0.4, tooth = fxHash(floor(g * 0.9)) * 0.45 + fxNoise(g * 0.42) * 0.55;
           vec3 white = vec3(0.965, 0.95, 0.91);

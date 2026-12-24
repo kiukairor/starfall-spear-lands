@@ -60,6 +60,7 @@ function loadSaveFrom(slot) {
     prog.owned = Object.fromEntries(Object.entries(prog.owned).filter(([id, v]) => v && ZONE_BY_ID[id]));
     for (const z of ZONES) if (z.outpost) prog.owned[z.id] = true;
     prog.thieves = prog.thieves.filter(t => WEAPONS[t.weapon] && ZONE_BY_ID[t.zone]);
+    prog.thieves = prog.thieves.filter(t => { if (ZONE_BY_ID[t.zone].planet !== 'verdant') return true; if (!prog.weapons.includes(t.weapon)) prog.weapons.push(t.weapon); return false; }); // nobody hides on Verdant any more: what a thief had there comes back
     prog.unlocked = prog.unlocked.filter(id => PLANET_BY_ID[id]);
     if (!PLANET_BY_ID[prog.planet] || !prog.unlocked.includes(prog.planet)) prog.planet = START_PLANET;
     prog.story = readStory(prog, data.version | 0);

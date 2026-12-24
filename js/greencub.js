@@ -12,6 +12,6 @@ function cubPose(q, dt, t) {
   const B = CUBB.B, c = q.clip, v = q.v / q.size; if (c) { B.play(c.name); B.speed(c.name, c.speed || 1); }
   else if (v > 0.12) B.move(v, q.low > 0.2 && v < 2.2 ? 'prowl' : undefined); else if (q.paw > 0) B.play('offer'); else if (q.sit > 0.45) B.play(q.rest ? 'lie' : 'sit', { fade: 0.6 });
   else if (q.low > 0.7) B.play('crouch', { fade: 0.4 }); else if (q.low > 0.2) B.play('stare', { fade: 0.5 }); else if (!/slowblink|bow|shake/.test(B.now) || !B.clips[B.now].isRunning()) B.play('stand', { fade: 0.5 });
-  const k = q.ember ?? 1, day = GREEN.rich || 0; B.ember(2.3 * k * (1 - 0.45 * day)); B.eyes(mix(3, 1.2, day) * clamp(k * 3, 0, 1));
+  const k = q.ember ?? 1, day = GREEN.rich || 0; B.ember(3 * k * (1 - 0.6 * day)); B.eyes(mix(3, 1.2, day) * clamp(k * 3, 0, 1));
   B.look(q.look ? cubV.set(q.look.x, q.look.y ?? hillAt(q.look.x, q.look.z) + 1.35, q.look.z) : null); B.reach = gfxLevel().near ?? 1; B.update(dt, Math.hypot(q.x - R.camera.position.x, q.z - R.camera.position.z) / q.size);
 }
