@@ -93,7 +93,7 @@ const CAPTAIN_FILMS = [
   ['Glacius: the lake wakes up', () => captainGo({ step: STEP_AT.g_pylons, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
   ['Pyra: the crash, and the egg opens', () => captainFlight('pyra')],
   ['Pyra: the leap from the Dragon\'s Chair', () => captainGo({ step: STEP_AT.p_leap })],
-  ['Pyra: he grows with every step to the Gate', () => captainGo({ step: STEP_AT.p_gate })],
+  ['Pyra: he grows with every step to the Gate', () => captainGo({ step: STEP_AT.p_gate, film: () => { captainAt(89, 98, 1); buddyState().big = 0; G.ownKey = ''; startStep(STEP_AT.p_gate); } })],
   ['Pyra: you ride home', () => captainGo({ step: STEP_AT.p_ride })],
   ['Haven: the night they build your ship', () => captainGo({ step: STEP_AT.h_lumen, film: () => { startStep(STEP_AT.h_lumen); const s = shipPos(); captainStand(s.x, s.y, 260); setTimeout(() => { if (stepIs('h_lumen') && captainOn() && !G.cine) { const o = ownStep(); if (o.talk) o.talk('tobi'); } }, 400); } })],
   ['Pyra: the Void Gate', () => captainGo({ step: STEP.voss, film: () => { captainAt(PED.x, PED.z, 8); gateReveal(); } })],

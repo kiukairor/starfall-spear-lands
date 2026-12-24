@@ -103,7 +103,7 @@ const FOGU = { cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008
 // ---------- See-through scenery ----------
 // Trees and walls between the camera and the hero dissolve in a soft circle, so the low camera never loses you.
 const OCCLUDE = { uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uHoleRes: { value: new THREE.Vector2(1, 1) } };
-function patchOccluder(material) {
+function patchOccluder(material, wide = false) { // wide: long thin things like the wing of a wreck; they leave the whole middle of the picture free, but never in a film
   if (material.userData.occluder || !material.isMeshStandardMaterial) return;
   material.userData.occluder = true;
   const before = material.onBeforeCompile, key = material.customProgramCacheKey;
@@ -113,13 +113,13 @@ function patchOccluder(material) {
     Object.assign(shader.uniforms, OCCLUDE);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform vec4 uHole; uniform vec2 uHoleRes;
       void main() {
-        if (vViewPosition.z < uHole.z) {
+        if (vViewPosition.z < uHole.z${wide ? ' * uHole.w' : ''}) {
           vec2 hq = gl_FragCoord.xy / uHoleRes - uHole.xy; hq.x *= uHoleRes.x / uHoleRes.y; hq.y *= 0.8;
           float hn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          if (hn > smoothstep(0.06, 0.2, length(hq)) + 0.06) discard;
+          if (hn > ${wide ? 'smoothstep(0.2, 0.55, length(hq)) * 0.9 + 0.03' : 'smoothstep(0.06, 0.2, length(hq)) + 0.06'}) discard;
         }`);
   };
-  material.customProgramCacheKey = () => 'occ' + baseKey;
+  material.customProgramCacheKey = () => (wide ? 'occw' : 'occ') + baseKey;
   material.needsUpdate = true;
 }
 function updateOccluder() {
@@ -131,7 +131,7 @@ function updateOccluder() {
   tmpV.set(p.x, p.y + 1.1 + hillAt(p.x, p.z), p.z).applyMatrix4(R.camera.matrixWorldInverse);
   const depth = -tmpV.z;
   tmpV.applyMatrix4(R.camera.projectionMatrix);
-  OCCLUDE.uHole.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5, Math.max(0, depth - 1.1), 1);
+  OCCLUDE.uHole.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5, Math.max(0, depth - 1.1), G.cine ? 0 : 1);
 }
 const tmpSize = new THREE.Vector2();
 

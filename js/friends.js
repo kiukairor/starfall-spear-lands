@@ -7,7 +7,7 @@
 
 const FRIEND = {
   zap: { name: 'Zapachou', color: '#a8ffe0', every: 3.5, share: [0.25, 0.34, 0.5], boss: 0.006, bigBoss: 0.03, rest: 20 },
-  kiln: { name: DRAGON_NAME, color: '#ffb35c', every: 3, share: [0.3, 0.45, 0.45], boss: 0.01, bigBoss: 0.03, line: 1.3, lineBoss: 0.05, claw: 0.025, rest: 30 },
+  kiln: { name: DRAGON_NAME, color: '#ffb35c', every: 3, share: [0.3, 0.45, 0.45], boss: 0.01, bigBoss: 0.03, line: 1.3, lineBoss: 0.075, claw: 0.05, rest: 30 },
 };
 const FRIEND_FAR = 12 * PX, HOLD_AT = 0.1; // no friend takes a boss below a tenth: that part is yours
 const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order: null, foe: null, foeT: -9, aim: {}, said: 0, ring: 0, ringCd: 0, fight: null };

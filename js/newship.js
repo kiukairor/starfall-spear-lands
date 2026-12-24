@@ -41,9 +41,12 @@ function brokenShip() { // the last flight: she breaks behind the cockpit, and f
 
 function shipWreck() { return NS.g ? NS.wreck || (NS.wreck = new LumenWreck(NS.g)) : null; }
 function wreckPiece(name) { const W = shipWreck(), P = W && W.pieces[name]; if (!P) return null; const n = P.node.clone(true), g = new THREE.Group(); n.position.set(0, 0, 0); n.quaternion.identity(); n.traverse(o => { if (/_(high|low)/.test(o.name)) o.visible = !/_low/.test(o.name); }); g.add(n); return g; }
+function seeThrough(root) { // between you and the camera the wreck dissolves
+  const M = new Map(); root.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial || o.material.transparent) return; let m = M.get(o.material); if (!m) { M.set(o.material, m = o.material.clone()); if (o.material.onBeforeCompile) m.onBeforeCompile = o.material.onBeforeCompile; patchOccluder(m, true); } o.material = m; });
+}
 function dressWreck() { // the new wreck in the place of the old one
   const W = shipWreck(), g = WK.g; if (!W) return; g.clear(); g.add(W.root); W.root.position.set(0, 0, 0); W.aria.visible = false; for (const k in W.pieces) { const p = W.pieces[k]; p.node.visible = k !== 'wingL'; }
-  WK.body = W; g.updateMatrixWorld(true); if (WK.lampG) { W.aria.getWorldPosition(WK.lampG.position); WK.lampG.position.y = Math.max(0.55, WK.lampG.position.y); WK.lampG.position.x += WK_DIR.x * 0.12; WK.lampG.position.z += WK_DIR.z * 0.12; }
-  WK.wing.clear(); const w = wreckPiece('wingL'); w.quaternion.copy(W.pieces.wingL.lie.q); w.position.y = W.pieces.wingL.lie.p.y; WK.wing.add(w); WK.wing.position.y = 0; WK.wing.rotation.set(0, WK_YAW + 0.7, 0);
+  WK.body = W; seeThrough(W.root); g.updateMatrixWorld(true); if (WK.lampG) { W.aria.getWorldPosition(WK.lampG.position); WK.lampG.position.y = Math.max(0.55, WK.lampG.position.y); WK.lampG.position.x += WK_DIR.x * 0.12; WK.lampG.position.z += WK_DIR.z * 0.12; }
+  WK.wing.clear(); const w = wreckPiece('wingL'); w.quaternion.copy(W.pieces.wingL.lie.q); w.position.y = W.pieces.wingL.lie.p.y; seeThrough(w); WK.wing.add(w); WK.wing.position.y = 0; WK.wing.rotation.set(0, WK_YAW + 0.7, 0);
   if (WK.run) { const t = g.localToWorld(new THREE.Vector3(0, 0.6, -3.1)); WK.run.position.copy(t); }
 }
