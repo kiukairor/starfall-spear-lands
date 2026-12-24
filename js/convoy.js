@@ -288,7 +288,7 @@ function roadDust(root) {
 // ---------- Building it, and every frame ----------
 
 function buildConvoy() {
-  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad(); thinShadows(root);
+  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); loadKeshModels(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad(); thinShadows(root);
 }
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {

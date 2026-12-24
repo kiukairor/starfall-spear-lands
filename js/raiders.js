@@ -119,7 +119,26 @@ function jawFlag() {
   return JAW.m || (JAW.m = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide, map: cityTexture('jaw-flag', 192, 128, (c, w, h) => { c.fillStyle = '#63307c'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,5,30,.3)'; for (let i = 0; i < 9; i++) c.fillRect(i * 22 + 4, 0, 7, h); c.fillStyle = '#ffd23a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(w / 2 + s * 10, h / 2 - 8); c.lineTo(w / 2 + s * 58, h / 2 - 44); c.lineTo(w / 2 + s * 50, h / 2 - 4); c.fill(); } c.fillStyle = '#fff0cc'; c.beginPath(); c.moveTo(w / 2 - 68, h / 2 + 12); for (let i = 0; i <= 8; i++) c.lineTo(w / 2 - 68 + i * 17, h / 2 + (i % 2 ? 34 : 10)); for (let i = 8; i >= 0; i--) c.lineTo(w / 2 - 68 + i * 17, h / 2 + (i % 2 ? 50 : 26)); c.fill(); }) }));
 }
 const JAW = {};
+// The modelled things of Kesh (assets/kesh.js, js/kesh.js) are unpacked when you get there; until then, and if it ever fails, the shapes below do.
+function loadKeshModels() {
+  if (KESH.asked || !window.SF_ASSETS || !SF_ASSETS.kesh) return; KESH.asked = true;
+  parseGlb('kesh').then(g => { keshLoad(g); g.scene.traverse(o => { if (o.isMesh) o.geometry.userData.shared = true; if (o.isMesh && o.material.name === 'Kesh_flag') { const m = o.material = jawFlag().clone(); m.map = m.map.clone(); m.map.flipY = false; m.map.needsUpdate = true; } }); SF_ASSETS.kesh = null; }).catch(e => console.warn('Kesh keeps its simple shapes', e));
+}
+// A shape from the file with every number in plain floats, so that shapes can be joined.
+function plainShape(g) { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) { if (!['position', 'normal', 'uv'].includes(k)) continue; const n = a.itemSize, A = new Float32Array(a.count * n), s = a.normalized && a.array instanceof Int8Array ? 1 / 127 : a.normalized && a.array instanceof Int16Array ? 1 / 32767 : a.normalized && a.array instanceof Uint16Array ? 1 / 65535 : a.normalized && a.array instanceof Uint8Array ? 1 / 255 : 1; for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) A[i * n + j] = (j === 0 ? a.getX(i) : j === 1 ? a.getY(i) : a.getZ(i)) * s; q.setAttribute(k, new THREE.BufferAttribute(A, n)); } if (g.index) q.setIndex(Array.from(g.index.array)); return q; }
+// Both wheels of an axle turn together: one draw. The far version comes along.
+function keshAxle(a, low) {
+  const key = 'axle' + a + (low ? 'low' : ''); if (KESH[key]) return KESH[key]; const L = []; for (const s of ['L', 'R']) { const q = KESH.n['RustCart_' + (low ? 'low_' : '') + 'wheel' + a + s]; if (!q) return null; for (const o of q.isMesh ? [q] : q.children) if (o.isMesh) { const g = plainShape(o.geometry); if (s === 'R') g.rotateY(Math.PI); L.push(g.translate(q.position.x, 0, 0)); } }
+  const g = KESH[key] = THREE.BufferGeometryUtils.mergeBufferGeometries(L); g.userData.shared = true; return g;
+}
+function modelCart() {
+  const v = new THREE.Group(), body = new THREE.Group(); body.add(...keshPart('RustCart_body', 'RustCart_low_body').children, keshPart('RustCart_flag', 'RustCart_low_flag')); v.add(body);
+  const wheels = ['F', 'B'].map(a => { const q = KESH.n['RustCart_wheel' + a + 'L'], w = new THREE.Group(), m = new THREE.Mesh(keshAxle(a), KESH.mat); m.receiveShadow = true; keshLod(m, keshAxle(a, true), 16); w.add(m); w.position.set(0, q.position.y, q.position.z); v.add(w); return w; });
+  v.userData = { kind: 'cart', height: 2.7, body, wheels }; return v;
+}
+const cartDriverSits = v => { const d = cvActor('sand_raider'); d.position.set(0, CART_SEAT, -0.05); v.userData.body.add(d); v.userData.driver = d; thinShadows(v); windTrail('cart', CART_TRAIL, v); return v; };
 function makeCart() {
+  if (KESH.ready) return cartDriverSits(modelCart());
   const parts = geo('rust-cart', () => {
     const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#b0562c', 'paint', 1.1, { metalness: 0.25, roughness: 0.75 }), rust2 = scanMaterial('#7a4a36', 'paint', 1.1, { metalness: 0.25, roughness: 0.8 }), p = cvPut(g), K = scanMaterial('#54463e', 'paint', 1.2, { metalness: 0.2, roughness: 0.85 });
     p(new THREE.BoxGeometry(1.5, 0.28, 3.9), K, 0, 0.72, 0); p(new THREE.BoxGeometry(1.9, 0.1, 1.9), rust2, 0, 0.98, -0.95);
