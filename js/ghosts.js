@@ -70,7 +70,7 @@ function viewCourt() { // after everybody has moved
   }
 }
 function buildGhosts(g) {
-  const n = GHOST_LINES.length, body = courtMesh(n, courtCloth({ color: '#cdd6e6', emissive: '#7c90bd', emissiveIntensity: 0.10 })); body.castShadow = false; g.add(body); GH.V = { body };
+  const n = GHOST_LINES.length, body = courtMesh(n, courtCloth({ color: '#cdd6e6', emissive: '#707a88', emissiveIntensity: 0.07 })); body.castShadow = false; g.add(body); GH.V = { body };
 }
 
 // One long breath, out of a very cold place.
@@ -80,12 +80,13 @@ const GH_BREATH = [2.2, 1.8, 1.4]; // seconds it takes them to draw it: long eno
 const GH_LURE = { x: 0, z: 0, on: false }; // Zapachou: they are fonder of him than of any lantern
 function stepGhosts(dt) {
   if (GH.world !== R.world) { GH.world = R.world; makeGhosts(); } GH.t += dt; const p = G.player, hx = p.x / PX, hz = p.y / PX, peace = morningCame(), day = peace && nightAmount() < 0.5, lvl = nightLevel(), N = ghostCount();
-  const home = Math.hypot(hx - REFUGE.x, hz - REFUGE.z) < 17, lure = zapWith() ? [BD.x / PX, BD.y / PX] : null, quiet = G.cine || G.dialogue || G.kart || home || p.depth > 0.6;
+  const home = Math.hypot(hx - REFUGE.x, hz - REFUGE.z) < 17, lure = zapWith() ? [BD.x / PX, BD.y / PX] : null, quiet = G.cine || G.dialogue || G.kart || home || p.depth > 0.6 || !!nightBook().tree && Math.hypot(hx - BELLTREE.x, hz - BELLTREE.z) < 14;
   for (const q of GH.list) {
     if (q.i >= N || day && !GH.seat) { q.st = 'none'; q.pond = 0; continue; } if (q.st === 'none') q.st = 'drift'; q.t += dt; q.cd -= dt; q.puff = Math.max(0, q.puff - dt * 2.2); q.wave = Math.max(0, q.wave - dt); q.cap += ((q.sleep > 0 || day || GH.seat ? 1 : 0) - q.cap) * Math.min(1, dt * 6);
     if (peace && !GH.seat) { // in the nights after: they stand round the pond and look at the moon in the water
       const a = q.i / N * TAU + 0.13, R1 = 9.6 + 1.1 * (q.i % 2), x = POND.x + Math.cos(a) * R1, z = POND.z + Math.sin(a) * R1; q.st = 'drift'; q.sleep = 0; if (!q.pond) { q.pond = 1; q.x = x; q.z = z; } q.x = x; q.z = z; q.face = Math.atan2(POND.z - z, POND.x - x); q.y = 1.05 + Math.max(0, terrainY(x, z) - hillAt(x, z)); q.pose = 0.35; continue;
     }
+    if (GH.song && Math.hypot(q.a[0] - GH.song.x, q.a[1] - GH.song.z) < 60) { const a = q.i * 2.4, tx = GH.song.x + Math.cos(a) * (4.2 + q.i % 3 * 0.8), tz = GH.song.z + Math.sin(a) * (4.2 + q.i % 3 * 0.8), dx = tx - q.x, dz = tz - q.z, l = Math.hypot(dx, dz), v = Math.min(3.4, l); q.st = 'drift'; q.sleep = 0; if (l > 0.05) { q.x += dx / l * v * dt; q.z += dz / l * v * dt; } q.pose = l < 2 ? 0.45 : 0.1; q.face = lerpAngle(q.face, l < 2 ? Math.atan2(GH.song.z - q.z, GH.song.x - q.x) : Math.atan2(dz, dx), Math.min(1, dt * 3)); q.y += (1.05 + Math.max(0, terrainY(q.x, q.z) - hillAt(q.x, q.z)) - q.y) * Math.min(1, dt * 2.5); q.songs = true; continue; } if (q.songs) { q.songs = false; q.pose = 0; }
     if (GH.seat) { const s = GH.seat(q.i); if (s) { q.st = 'seat'; q.sleep = 0; const k = Math.min(1, dt * 1.6); q.x += (s[0] - q.x) * k; q.z += (s[2] - q.z) * k; q.y += (s[1] - q.y) * k; q.face = lerpAngle(q.face, Math.atan2(hz - q.z, hx - q.x), Math.min(1, dt * 3)); continue; } }
     if (q.st === 'seat') { q.st = 'drift'; q.t = 0; }
     const d = Math.hypot(hx - q.x, hz - q.z), mid = [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2], ground = Math.max(0, terrainY(q.x, q.z) - hillAt(q.x, q.z));

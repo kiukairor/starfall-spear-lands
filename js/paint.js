@@ -68,7 +68,7 @@ const PAINT_HEAD = `
 #ifdef LITE
     return 0.0;
 #else
-    float hit = 0.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float hit = 0.0, j = 0.15 + 0.7 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     for (int i = 0; i < 16; i++) {
       float t = 0.02 + 0.86 * pow((float(i) + j) / 16.0, 1.3); vec3 v = mix(at, L, t) - eye; float z = dot(v, eyeZ); if (z < 0.2) continue;
       vec2 p = vec2(dot(v, eyeX) / dot(eyeX, eyeX), dot(v, eyeY) / dot(eyeY, eyeY)) / z; if (abs(p.x) > 1.0 || abs(p.y) > 1.0) continue;
