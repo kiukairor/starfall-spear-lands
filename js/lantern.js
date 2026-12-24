@@ -178,7 +178,7 @@ function makeLantern() { // six panes in an iron cage, a ring to hold it by, and
   const flame = mesh(geo('ln-flame', () => { const q = new THREE.SphereGeometry(0.03, 10, 10), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) p.setXYZ(i, p.getX(i) * (1 - y / 0.045), y * 2.6, p.getZ(i) * (1 - y / 0.045)); } return q; }), new THREE.MeshBasicMaterial({ color: '#fff0c8' }), 0, -0.05, 0, g); flame.castShadow = false;
   const halo = glow('#ffb45e', 0.9, 0, 0, 0, g, 0.6); halo.material = halo.material.clone(); g.userData = { glass, flame, halo }; return g;
 }
-const lnV = new THREE.Vector3(), lnC = new THREE.Color(), LN_WARM = new THREE.Color('#ffb868'), LN_SILVER = new THREE.Color('#dfe8ff'), LN_BLUE = new THREE.Color('#5f9cff'), LN_PINK = new THREE.Color('#ffb0e8');
+const lnV = new THREE.Vector3(), lnC = new THREE.Color(), LN_WARM = new THREE.Color('#ff9a48'), LN_TINT = new THREE.Color(), LN_SILVER = new THREE.Color('#dfe8ff'), LN_BLUE = new THREE.Color('#5f9cff'), LN_PINK = new THREE.Color('#ffb0e8');
 function viewLantern(dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, on = lanternHeld() && !G.cine && R.hero && G.running || LN.film, carry = typeof MN !== 'undefined' && MN.carry;
   const want = !hasLantern() ? 0 : carry ? 9 : !LN.lit ? 0 : LN.blue > 0 ? 2.6 : LN.glow > 0 ? 12 : 5; LN.r += (want - LN.r) * Math.min(1, dt * (want > LN.r ? 4.5 : 9)); LN.k += ((LN.lit ? 1 : 0) - LN.k) * Math.min(1, dt * 9);
@@ -200,7 +200,7 @@ function viewLamps(dt) {
 // The one lamp of the scene that really lights things stands in your lantern (called by viewKilnLight, after everything else has set it).
 function viewLanternLight() {
   const L = R.lantern, carry = typeof MN !== 'undefined' && MN.carry; if (!hasLantern()) { L.color.set('#ffcf9a'); L.distance = 18; return; }
-  L.color.copy(carry ? LN_SILVER : LN.blue > 0 ? LN_BLUE : LN.glow > 0 ? LN_SILVER : LN_WARM); const y = hillAt(LN.at.x, LN.at.z); L.position.set(LN.at.x, LN.at.y + y + (carry ? 0.6 : 0.5), LN.at.z); L.distance = Math.max(4, LN.r * 2.4); L.intensity = (carry ? 2.4 : LN.glow > 0 ? 2.5 : 1.7) * Math.max(LN.k, carry ? 1 : 0) * (0.95 + 0.05 * Math.sin(G.time * 9.1)) + 0.05; if (typeof morningCame === 'function' && morningCame()) L.intensity *= nightAmount();
+  L.color.copy(carry ? LN_SILVER : LN.blue > 0 ? LN_BLUE : LN.glow > 0 ? LN_SILVER : LN_WARM); const y = hillAt(LN.at.x, LN.at.z); L.position.set(LN.at.x, LN.at.y + y + (carry ? 0.6 : 0.5), LN.at.z); L.distance = Math.max(4, LN.r * 2.4); L.intensity = (carry ? 2.6 : LN.glow > 0 ? 4 : 3.6) * Math.max(LN.k, carry ? 1 : 0) * (0.95 + 0.05 * Math.sin(G.time * 9.1)) + 0.05; if (typeof morningCame === 'function' && morningCame()) L.intensity *= nightAmount();
 }
 
 // ---------- The petals on the screen ----------

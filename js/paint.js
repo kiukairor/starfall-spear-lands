@@ -10,22 +10,37 @@ const lookFx = {
   wet: 0,                                         // 0..1: it rains, and the colours run
   bare: { x: 0, z: 0, r: 0, k: 0, painted: 0 },   // a place in the world without paint: middle and radius in metres, strength 0..1; painted: how far from the middle the paint is back
   ink: 0,                                         // 0..1: the picture is an engraving
+  lid: [58, 132],                                 // from the first to the second height (metres) everything is lost in the dark: towers, or the roof of a hall
+  dim: 1,                                         // how much of the pale light outside gets in here
+  scratch: 0,                                     // 0..1: the engraving is turned round: a black sheet, and only what the light touches is scratched out of it in white lines
+  flame: { x: 0, y: 0, z: 0, r: 0, c: null },     // the one lantern whose light throws shadows in the engraving: place and radius in metres, colour
   inkTop: 1e4,                                    // a height in metres: above it the ink is gone (the sky counts as 160 m high at the horizon, 420 m straight up)
   lights: [],                                     // [x, z, r] in metres, filled by lookLight
 };
-function lookLight(x, z, r) { lookFx.lights.push([x, z, r]); }
-function lookClean() { const f = lookFx; f.paper = f.pool = f.wet = f.ink = 0; f.inkTop = 1e4; f.bare.k = 0; f.bare.painted = 0; f.lights.length = 0; }
+function lookLight(x, z, r, y) { lookFx.lights.push([x, z, r, y]); } // y: how high it hangs; without it, a metre above the ground there
+function lookClean() { const f = lookFx; f.lid[0] = 58; f.lid[1] = 132; f.dim = 1; f.paper = f.pool = f.wet = f.ink = f.scratch = 0; f.inkTop = 1e4; f.bare.k = 0; f.bare.painted = 0; f.flame.r = 0; f.lights.length = 0; }
 
-const PAINT_UNIFORMS = () => ({ tDepth: { value: null }, fxOn: { value: 0 }, fx: { value: new THREE.Vector4() }, bare: { value: new THREE.Vector4() }, painted: { value: 0 }, inkTop: { value: 1e4 }, lamps: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -1)) },
+const PAINT_UNIFORMS = () => ({ tDepth: { value: null }, fxOn: { value: 0 }, fx: { value: new THREE.Vector4() }, bare: { value: new THREE.Vector4() }, painted: { value: 0 }, inkTop: { value: 1e4 }, scratch: { value: 0 }, lid: { value: new THREE.Vector2(58, 132) }, flame: { value: new THREE.Vector4() }, flameC: { value: new THREE.Color('#ffffff') }, lamps: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -1, 0)) }, dim: { value: 1 },
   eye: { value: new THREE.Vector3() }, eyeX: { value: new THREE.Vector3() }, eyeY: { value: new THREE.Vector3() }, eyeZ: { value: new THREE.Vector3() }, nearFar: { value: new THREE.Vector2(0.1, 400) }, dot1: { value: 1 } });
 
 // Functions of the final pass. fx: paper, pool, ink, wet · dot1: size of one stroke in points of this screen.
 const PAINT_HEAD = `
-  uniform sampler2D tDepth; uniform float fxOn, painted, inkTop, dot1; uniform vec4 fx, bare; uniform vec3 lamps[6], eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
+  uniform sampler2D tDepth; uniform float fxOn, painted, inkTop, scratch, dot1; uniform vec4 fx, bare, flame; uniform vec4 lamps[6]; uniform float dim; uniform vec3 flameC, eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar, lid;
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
   float fxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), f.x), mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float fxLamp(vec4 l, vec3 at) { return length(vec3(at.x - l.x, max(0.0, abs(at.y - l.w) - 1.4), at.z - l.y)); } // a light is a ball, not a pillar
   float fxZ(vec2 uv) { return texture2D(tDepth, uv).r; }
   float fxFar(float z) { z = z * 2.0 - 1.0; return 2.0 * nearFar.x * nearFar.y / (nearFar.y + nearFar.x - z * (nearFar.y - nearFar.x)); }
+  // Does anything stand between this point and the flame? Sixteen steps along the way, looked up in the picture of distances.
+  float fxShade(vec3 at, vec3 L) {
+    float hit = 0.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    for (int i = 0; i < 16; i++) {
+      float t = 0.02 + 0.86 * pow((float(i) + j) / 16.0, 1.3); vec3 v = mix(at, L, t) - eye; float z = dot(v, eyeZ); if (z < 0.2) continue;
+      vec2 p = vec2(dot(v, eyeX) / dot(eyeX, eyeX), dot(v, eyeY) / dot(eyeY, eyeY)) / z; if (abs(p.x) > 1.0 || abs(p.y) > 1.0) continue;
+      float dz = z - fxFar(fxZ(p * 0.5 + 0.5)); hit = max(hit, smoothstep(0.07 + 0.016 * z, 0.18 + 0.030 * z, dz) * smoothstep(2.4, 1.2, dz));
+    }
+    return hit;
+  }
   // Patches of paint: of four small squares around the point, the calmest one gives the colour. Edges stay, everything inside them flows together.
   vec3 fxPaint(vec2 uv, float size) {
     vec3 sum = vec3(0.0); float all = 0.0;
@@ -83,12 +98,27 @@ const PAINT_TAIL = `
           // ----- An engraving -----
           if (fx.z > 0.0) {
             float up = sky ? mix(160.0, 420.0, clamp(dir.y * 1.2, 0.0, 1.0)) : at.y, k = fx.z * (1.0 - smoothstep(inkTop - 1.5, inkTop + 1.5, up + (fxNoise(vec2(dir.x, dir.z) * 9.0) - 0.5) * (sky ? 30.0 : 2.0)));
-            if (!sky) for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) k *= smoothstep(lamps[i].z - 0.25, lamps[i].z + 0.25, length(at.xz - lamps[i].xy) + (fxNoise(at.xz * 2.2) - 0.5) * 0.25);
+            float fall = 0.0, wideFall = 0.0, shadeF = 0.0; // how much of a flame still arrives here; what stands in its way
+            if (!sky && scratch > 0.0) {
+              for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { float q = fxLamp(lamps[i], at) / lamps[i].z; fall = max(fall, 1.0 - smoothstep(0.0, 1.12, q)); wideFall = max(wideFall, 1.0 - smoothstep(0.5, 2.1, q)); }
+              vec3 tint = vec3(1.28, 0.80, 0.42);
+              if (flame.w > 0.0) { float q = length(at - flame.xyz) / flame.w; if (q < 2.3) { shadeF = fxShade(at, flame.xyz) * smoothstep(0.04, 0.12, q) * (1.0 - smoothstep(1.7, 2.3, q)); if (q < 1.15) tint = flameC; } }
+              float lit = 0.14 + 0.24 * fall + 1.75 * pow(fall, 1.5) * (1.0 - 0.9 * shadeF); vec3 w = c * mix(vec3(1.0), tint, 0.72); c = mix(c, w * lit, fx.z * scratch);
+            }
+            if (!sky) for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) k *= smoothstep(lamps[i].z * mix(1.0, 0.72, scratch) - 0.25, lamps[i].z * mix(1.0, 1.12, scratch) + 0.25, fxLamp(lamps[i], at) + (fxNoise(at.xz * 2.2) - 0.5) * mix(0.25, 0.9, scratch));
             if (k > 0.001) {
               float t = pow(clamp(lum * 1.75, 0.0, 1.0), 0.74), turn = atan(dir.x, dir.z) * 57.2958, tilt = asin(clamp(dir.y, -1.0, 1.0)) * 57.2958, bend = sky ? 0.0 : (fxNoise(at.xz * 0.35) - 0.5) * 1.4 + at.y * 0.25;
               float a = abs(fract(tilt * 2.6 + bend + sin(turn * 0.16) * 0.7) * 2.0 - 1.0), b = abs(fract(tilt * 1.7 + turn * 1.7 + bend * 0.6) * 2.0 - 1.0);
-              float w1 = smoothstep(-0.16, 0.16, a - (1.0 - smoothstep(0.03, 0.80, t)) * 1.06 + 0.03), w2 = smoothstep(-0.18, 0.18, b - (1.0 - smoothstep(0.02, 0.42, t)) * 1.0 + 0.05), page = sky ? smoothstep(0.30, 0.62, t) : w1 * w2; // two sets of lines: the darker, the thicker
-              page *= 1.0 - 0.9 * fxEdge(uv, 1.1 * dot1); vec3 ink = mix(vec3(0.045, 0.043, 0.06), vec3(0.86, 0.845, 0.80) * (0.62 + 0.38 * t), page) + (tooth - 0.5) * 0.035; c = mix(c, ink, k);
+              float w1 = smoothstep(-0.16, 0.16, a - (1.0 - smoothstep(0.03, 0.80, t)) * 1.06 + 0.03), w2 = smoothstep(-0.18, 0.18, b - (1.0 - smoothstep(0.02, 0.42, t)) * 1.0 + 0.05), page = sky ? mix(smoothstep(0.30, 0.62, t), clamp(lum * 1.25 - 0.035, 0.0, 1.0), scratch) : w1 * w2; // two sets of lines: the darker, the thicker
+              float ed = fxEdge(uv, 1.1 * dot1);
+              if (scratch > 0.0 && !sky) { // black first: a white line needs light, and far away there is hardly any left
+                float haze = smoothstep(26.0, 150.0, far), l1 = pow(clamp(lum * 1.75, 0.0, 1.2), 1.5) * mix(1.0, 0.38, haze) * (1.0 - 0.97 * smoothstep(lid.x, lid.y, at.y)) * (1.0 + 0.5 * wideFall) * (1.0 - 0.8 * shadeF * wideFall) * mix(1.0, 0.12 + 1.15 * smoothstep(0.34, 0.66, fxNoise(at.xz * 0.043 + 2.7) * 0.7 + fxNoise(at.xz * 0.13) * 0.3), smoothstep(4.0, 16.0, far)) * dim - 0.018, l2 = (l1 < 0.24 ? l1 : 0.24 + (l1 - 0.24) * 0.26) + 0.5 * smoothstep(1.0, 1.25, lum), fine = 1.0 + 0.9 * haze;
+                float a2 = abs(fract(tilt * 2.6 * fine + bend + sin(turn * 0.16) * 0.7) * 2.0 - 1.0), b2 = abs(fract(tilt * 1.7 + turn * 1.7 + bend * 0.6) * 2.0 - 1.0);
+                float s1 = smoothstep(-0.13, 0.13, l2 * 1.35 - a2 * 0.96 - 0.05), s2 = smoothstep(0.30, 0.62, l2) * smoothstep(-0.15, 0.15, l2 * 1.2 - b2 * 0.95), cut = clamp(max(s1, s2), 0.0, 1.0) * mix(0.55, 1.0, min(1.0, dim * 1.4));
+                float line = ed * smoothstep(110.0, 30.0, far) * (1.0 - smoothstep(lid.x * 0.86, lid.y * 0.86, at.y)); cut = mix(max(cut, line * 0.62), cut * (1.0 - 0.9 * line), smoothstep(0.26, 0.44, l2)); // in the dark an edge is a white line, in the light a black one
+                page = mix(page, cut, scratch); ed *= 1.0 - scratch;
+              }
+              page *= 1.0 - 0.9 * ed; vec3 ink = mix(vec3(0.045, 0.043, 0.06), vec3(0.86, 0.845, 0.80) * (0.62 + 0.38 * t), page) + (tooth - 0.5) * 0.035; c = mix(c, ink, k);
             }
           }
         }`;
@@ -98,10 +128,10 @@ function paintUniforms(u) { // from renderScene: hands the look to the final pas
   const f = lookFx, on = (f.paper > 0 || f.ink > 0 || f.bare.k > 0) && !G.title; u.fxOn.value = on ? 1 : 0;
   if (on) {
     const c = R.camera, e = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360); u.tDepth.value = POST.rt.depthTexture;
-    u.fx.value.set(f.paper, f.pool, f.ink, f.wet); u.bare.value.set(f.bare.x, f.bare.z, f.bare.r, f.bare.k); u.painted.value = f.bare.painted || 0; u.inkTop.value = f.inkTop;
+    u.fx.value.set(f.paper, f.pool, f.ink, f.wet); u.bare.value.set(f.bare.x, f.bare.z, f.bare.r, f.bare.k); u.painted.value = f.bare.painted || 0; u.inkTop.value = f.inkTop; u.scratch.value = f.scratch; u.dim.value = f.dim; u.lid.value.set(f.lid[0], f.lid[1]); u.flame.value.set(f.flame.x, f.flame.y, f.flame.z, f.flame.r); if (f.flame.c) u.flameC.value.copy(f.flame.c);
     u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]); u.nearFar.value.set(c.near, c.far); u.dot1.value = Math.max(1, POST.h / 900);
     const L = f.lights; if (L.length > 6) { const d = q => Math.hypot(q[0] - e[12], q[1] - e[14]) - q[2]; L.sort((a, b) => d(a) - d(b)); }
-    for (let i = 0; i < 6; i++) { const q = L[i]; u.lamps.value[i].set(q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : -1); }
+    for (let i = 0; i < 6; i++) { const q = L[i]; u.lamps.value[i].set(q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : -1, q ? (q[3] ?? hillAt(q[0], q[1]) + 1) : 0); }
   }
   lookClean(); return on;
 }

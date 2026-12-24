@@ -152,6 +152,14 @@ function leafLight(sh) {
 
 // ---------- Sky ----------
 
+// The black sun of Nocturne: a disc that is darker than the night, a thin burning edge, and slow black rays in a pale crown of light. p: where to look, in radii.
+const BLACK_SUN = `
+    vec4 blackSun(vec2 p, float t) {
+      float r = length(p), a = atan(p.y, p.x), w = 0.5 + 0.5 * sin(a * 5.0 + 1.3 * sin(a * 3.0 - t * 0.05) + t * 0.03), f = 0.5 + 0.5 * sin(a * 23.0 + 3.0 * sin(a * 7.0 + t * 0.11) - r * 5.0 + t * 0.21), out_ = smoothstep(0.985, 1.01, r);
+      float rim = exp(-pow((r - 1.012) / 0.020, 2.0)) * (0.9 + 0.5 * w), hot = out_ * exp(-(r - 1.0) * (15.0 - 9.0 * w)) * (0.30 + 0.40 * f * w), ray = smoothstep(0.80, 0.995, 0.5 + 0.5 * sin(a * 7.0 + 0.9 * sin(a * 2.0 + t * 0.02) - t * 0.017)) * smoothstep(1.02, 1.25, r);
+      float crown = out_ * (0.20 * exp(-(r - 1.0) * 0.95) + 0.055 * exp(-(r - 1.0) * 0.22)) * (0.82 + 0.18 * f) * (1.0 - 0.93 * ray);
+      return vec4(vec3(1.0, 0.955, 0.87) * (rim * 2.6 + hot + crown), 1.0 - out_);
+    }`;
 const SKY_SHADER = {
   vertex: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragment: `
@@ -205,6 +213,7 @@ const SKY_SHADER = {
       return res;
     }
 
+    ${BLACK_SUN}
     void main() {
       vec3 d = normalize(vDir);
       float h = d.y;
@@ -239,7 +248,7 @@ const SKY_SHADER = {
         float s = hash3(id);
         float tw = 0.65 + 0.35 * sin(time * (1.0 + s * 4.0) + s * 90.0);
         float st = step(0.965, s) * smoothstep(0.32, 0.0, length(f - (vec3(hash3(id + 7.0), hash3(id + 13.0), hash3(id + 19.0)) - 0.5) * 0.5));
-        float hl = length(d - hole.xyz); if (hole.w > 0.0) { st *= smoothstep(hole.w * 1.0, hole.w * 1.05, hl); st += smoothstep(0.55, 0.95, fract(s * 213.0)) * smoothstep(0.24, 0.0, length(f)) * exp(-pow((hl - hole.w * 1.16) / (hole.w * 0.10), 2.0)); } // Nocturne: a round place without stars, exactly as large as something that is missing, and the stars stand around it as people stand around a hole
+        float hl = length(d - hole.xyz); if (hole.w > 0.0) { st *= smoothstep(hole.w * 1.0, hole.w * 3.2, hl); }
         col += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(s * 77.0)) * st * tw * (0.5 + 3.0 * fract(s * 531.0)) * starAmt * dark * up;
         float bd = dot(d, normalize(vec3(0.55, 0.5, 0.62)));
         float bn = fbm(d.xz * 5.0 + d.y * 3.0);
@@ -289,6 +298,7 @@ const SKY_SHADER = {
           smoke = mix(vec3(0.040, 0.026, 0.034), horizon * (0.9 + 2.3 * under), clamp(low * (0.18 + 0.95 * under) + 0.16 * under, 0.0, 1.0)); }
         col = mix(col, mix(cloud, smoke, smokeAmt), c * mix(0.82, 0.92, smokeAmt));
       } else col = mix(col, horizon * 0.72, smoothstep(0.0, -0.35, h));
+      if (hole.w > 0.0) { vec3 e1 = normalize(cross(hole.xyz, vec3(0.0, 1.0, 0.0))), e2 = cross(e1, hole.xyz); float z = dot(d, hole.xyz); vec4 b = blackSun(z > 0.05 ? vec2(dot(d, e1), dot(d, e2)) / z / hole.w : vec2(40.0), time); col = mix(col, vec3(0.0), b.a) + b.rgb * smoothstep(-0.02, 0.05, h); }
       gl_FragColor = vec4(max(col, 0.0), 1.0);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -460,7 +470,7 @@ const LANDMARKS = {
   citadel(add, rnd) {
     const st = [], win = [];
     for (let i = 0; i < 24; i++) {
-      const r = Math.pow(rnd(), 0.8) * 46, a = rnd() * TAU, h = 104 * Math.exp(-r / 26) + 14 + rnd() * 14, w = 3.6 + h * 0.045;
+      const r = Math.pow(rnd(), 0.8) * 46, a = rnd() * TAU, h = 176 * Math.exp(-r / 26) + 14 + rnd() * 14, w = 3.6 + h * 0.045;
       const x = Math.cos(a) * r * 1.35, z = Math.sin(a) * r * 0.4;
       st.push(placed(new THREE.CylinderGeometry(w * 0.62, w, h, 6), x, h / 2, z, 0, rnd()));
       st.push(placed(new THREE.ConeGeometry(w * 0.95, h * 0.34, 6), x, h * 1.16, z, 0, rnd()));

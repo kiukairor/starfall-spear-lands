@@ -14,21 +14,31 @@ const caseIs = id => onNocturne() && chapterNext('nocturne') === id;
 // ---------- The words ----------
 
 const N = {
-  N07: ['ves', 'Look up. Somebody has taken the moon. Without it, midnight cannot find us.'], N08: ['ves', 'Nine hundred years at five to twelve. The soup is still warm. Nobody dares finish it.'], N09: ['ves', 'Take my lantern. Things remember their colours near it. I have stopped looking, myself.'],
+  N07: ['ves', 'Look up. Somebody has taken the moon. Without it, midnight cannot find us.'], N08: ['ves', 'Nine hundred years at five to twelve. We have stopped laying places for the missing.'], N09: ['ves', 'Take my lantern. Things remember their colours near it. I have stopped looking, myself.'],
   N10: ['aria', 'Oh. The grass is green. It was green all the time and nobody told it.'], N11: ['lio', 'I am Lio. I count the lanterns. There are forty. There are always forty.'], N12: ['lio', 'I am not allowed out after dark. It has always been dark. I have never been out.'], N13: ['ves', 'Go with them, Lio. Count something new. It will do you good, or harm. Go.'],
   N15: ['lio', 'Forty-one. That is not a number.'], N16: ['lio', 'Forty-two. I am going to need a bigger slate.'], N17: ['aria', 'The moon is in the water and not in the sky. That is not how reflections work.'], N18: ['aria', 'And a ladder, leaning on nothing. Who needs a ladder that long?'], N19: ['lio', 'It has forty rungs, then forty more, then ten. I only have forty.'],
   N21: ['aria', 'Colour. All of it. It was hiding down here with the moonlight.'], N22: ['aria', 'A glove. Long, white, covered in silver dust. Somebody held the moon in this.'],
-  N24: ['dob', 'That is my ladder, yes. Somebody borrowed it. People borrow a gravedigger\'s things and never say.'], N25: ['dob', 'Me? Up there? I dig down. I have never once dug up.'], N26: ['dob', 'These ghosts talk all night, and it is always night. Watch. Finger up. Shhh.'], N27: ['dob', 'There. Sleeping like a stone. Do not tell them I said stone.'], N28: ['aria', 'He went dizzy on the second rung. It was not Dob.'],
+  N24: ['dob', 'That is my ladder, yes. Somebody borrowed it. People borrow a gravedigger\'s things and never say.'], N25: ['dob', 'Me? Up there? I dig down. I have never once dug up.'], N26: ['dob', 'They are the drowned court. They do not rest. Watch. Finger up. Shhh.'], N27: ['dob', 'There. Asleep, standing. It is the only peace they get.'], N28: ['aria', 'He looked up that ladder and could not. It was not Dob.'],
   N29: ['ottoline', 'My glove! I lost it nine hundred years ago, at five to midnight, in the middle of a dance.'], N30: ['ottoline', 'He danced beautifully, all in black. And he left before the end. Nobody leaves before the end.'], N31: ['ottoline', 'My ball ends at midnight. So it has not ended. Nine hundred years, and the guests will not go home.'], N32: ['ottoline', 'Hold your lantern as a lady holds a fan. Now remind it of something. Light likes to be reminded.'], N33: ['ottoline', 'Those are my steps. Round and round this coach for nine centuries. My poor feet.'], N34: ['ottoline', 'And somebody has driven through my window. It had only just become an antique.'],
   N35: ['minna', 'Do not lift that cloth. It is not what you think. Oh, you have lifted it.'], N36: ['minna', 'A spare moon. Ninety years of work. It goes up a hand\'s width, and then it remembers it is brass.'], N37: ['minna', 'Lifting is easy. Look at a thing and think: up. Staying up is the hard part.'], N38: ['minna', 'Every clock I have says five to twelve. I wind them every morning. There are no mornings. I wind them anyway.'],
-  N39: ['aria', 'A dancer in black who left early, with one glove. Lio, do we know a dancer in black?'], N40: ['lio', 'We know a castle nobody comes out of.'], N42: ['aria', 'There. On tiptoe. Somebody was trying to be quiet about stealing the moon.'], N43: ['lio', 'It blew you out! They do that. They think it is funny. It is a bit funny.'], N44: ['aria', 'Asleep in the air, in a little hat. Where does a ghost keep a hat?'],
+  N39: ['aria', 'A dancer in black who left early, with one glove. Lio, do we know a dancer in black?'], N40: ['lio', 'We know a castle nobody comes out of.'], N42: ['aria', 'There. On tiptoe. Somebody was trying to be quiet about stealing the moon.'], N43: ['lio', 'It put you out. They are cold, and you are the only warm thing they have seen.'], N44: ['aria', 'Asleep on its feet, head bowed. Walk softly.'],
   N45: ['aria', 'They go straight up the wall. Our thief does not use doors.'], N46: ['lio', 'I am not allowed in castles. I was not allowed out, either. I am coming in.'], N47: ['aria', 'Look at the gate and think: up.'],
   NINE: ['lio', 'Nine more! I have never counted past forty. I will have to learn new numbers.'], N74: ['aria', 'We left here in a hurry last time. We left a thing or two undone. The moon, for one.'], N75: ['aria', 'Thank you, Zapachou. One spark and we are in colour again.'], N78: ['lio', 'Sixty-four. I have run out of slate. I am writing on my sleeve.'],
   N79: ['aria', 'Somebody visits this stone. Every evening. On tiptoe.'], N80: ['lio', 'That one has your name on it. I did not like to say.'], N84: ['aria', 'The ferryman\'s coin. He has been one short for nine hundred years. Shall we?'],
-  N66: ['ves', 'Twelve. I counted. It is tomorrow. I had forgotten what it looked like.'], N67: ['ottoline', 'Midnight! Thank you all for coming. Goodnight. Goodnight. Not you, you have my spoon.'],
+  N66: ['ves', 'Twelve. I counted. It is tomorrow. I had forgotten what it looked like.'], N67: ['ottoline', 'Midnight. Thank you all for coming. Goodnight. Goodnight. You may go home now. All of you.'],
   N68: ['dob', 'They are going to bed. All of them. I shall have nobody to hush. I shall miss it.'], N69: ['minna', 'They are ticking. Every one of them. I am going to be late for everything.'], N70: ['lio', 'One.'],
   N72: ['lio', 'Will you come back tomorrow? There is a tomorrow now. I checked.'], N73: ['ves', 'Keep the lantern. We have a large one now.'],
   N85: ['ves', 'Good morning. I have been practising. Good morning. Good morning.'], N86: ['lio', 'Two.'], N87: ['lio', 'Three. It keeps happening.'],
+  N49: ['aria', 'They saw you. We are at the door again. I did not see how.'],
+  N50: ['aria', 'Do not look away from them. They only turn their heads when you are not looking.'],
+  N51: ['lio', 'Their dresses are red! And green! I do not have numbers for colours.'],
+  N52: ['aria', 'Across. Fourteen heads are turned towards us. I did not see one of them move.'],
+  N55: ['aria', 'The helmet is off. There is nothing under it. It is still looking at you.'],
+  N56: ['aria', 'Empty. It stood guard so long that the armour learned to do it alone.'],
+  N71: ['aria', 'A new day. Nobody here has had one for nine hundred years. Give them a minute.'],
+  N76: ['aria', 'He will not go past them. He is as big as a house, and he is right to wait.'],
+  N90: ['aria', 'Statues. A whole court on the bottom, looking up at the moon.'],
+  N91: ['lio', 'That one is not a lantern. I do not count that one.'],
 };
 
 // ---------- The people ----------
@@ -312,7 +322,7 @@ function healBook() {
 function enterNocturne() { // a new world has been built
   healBook();
   CS.world = R.world; CS.shipT = 0; CS.filmLamp = null; LIFTS.length = HUSHES.length = 0; CS.t = 0; CS.lioComes = 0; CS.unveil = met('minna') >= 1 ? 9 : 0; CS.sum = 0; CS.hushT = met('dob') === 2 && !knowsSpell('hush') ? 2 : 0; LN.lit = true; LN.glow = LN.blue = LN.self = 0; LN.up = LN.film = null; LN.hide = false; LIO.mode = 'home'; LIO.spot = null; LIO.act = ''; LIO.y = 0; LIO.word = ''; LIO.show = 0; LIO.crumbs = []; GH.seat = null; Object.assign(DOB, met('dob') === 1 || met('dob') === 2 ? { x: LADDER.x - 1.5, z: LADDER.z - 0.2, go: null, climb: 0 } : { x: 61.2, z: 112.6, go: null, climb: 0 }); NGATE.h = nightBook().gate ? 3.4 : 0;
-  const g = CS.g = new THREE.Group(); R.world.add(g); buildLamps(g); buildForty(g); buildGhosts(g); buildCase(g); buildCitadel(g); buildMoon(g);
+  const g = CS.g = new THREE.Group(); R.world.add(g); buildLamps(g); buildForty(g); buildGhosts(g); buildCase(g); buildCitadel(g); castleFar(g); buildCloudSea(g); buildMoon(g);
   if (chapterLater('nocturne') && !nightBook().lantern) { const b = nightBook(); b.lantern = 1; if (!b.done.n_ves) { b.lio = 1; b.done.n_ves = 1; } nightOnce('N74', N.N74); } // a game from before R11: Ves's lantern hangs at the ship
 }
 function stepNocturne(dt) {
@@ -327,7 +337,11 @@ function viewNocturne(dt) {
   const k = clamp(CS.unveil / 1.0, 0, 1); if (V.spareCloth) { V.spareCloth.position.set(1.0 + k * 1.1, 1.36 + 0.55 * Math.sin(k * Math.PI) - k * 0.9, -0.3 + k * 0.5); V.spareCloth.scale.set(1, 1 - 0.75 * k, 1); V.spareCloth.visible = k < 1 || true; const h = LN.up && LN.up.spare ? LN.up.h : met('minna') >= 1 && CS.unveil < 9 && CS.unveil > 1 ? 0.12 * Math.max(0, Math.sin(t * 1.4)) : 0; V.spare.position.y = 1.33 + h; V.spare.rotation.y = t * (h > 0 ? 0.8 : 0.1); V.spareKey.rotation.z = -t * 1.6; }
   lightsOfNocturne();
 }
+// The colour the flame gives to things: amber and deep red for the candle, never quite still; silver for Glow and for the moon.
+function flameFor() {
+  const t = G.time, n = 0.5 * Math.sin(t * 9.7) + 0.3 * Math.sin(t * 17.3 + 1) + 0.2 * Math.sin(t * 5.1 + 2), carry = MN.carry, calm = carry || LN.blue > 0; const c = LN_TINT; if (carry) c.setRGB(1.12, 1.1, 1.06); else if (LN.blue > 0) c.setRGB(0.42, 0.66, 1.45); else c.setRGB(1.42, 0.80, 0.38).lerp(lnC2.setRGB(0.98, 1.06, 1.28), clamp(LN.glow, 0, 1)); const k = calm ? 1 : 0.94 + 0.10 * n; c.multiplyScalar(k); c.fl = calm ? 1 : 1 + 0.022 * n; return c;
+}
 // Every light there is: the painter counts the six nearest.
 function lightsOfNocturne() {
-  const [x, z] = heroAt(), V = CS.V; if (CS.filmLamp) lookLight(...CS.filmLamp); if (hasLantern() && LN.r > 0.2) lookLight(x, z, LN.r); for (const q of LN.burn) if (Math.abs(q[0] - x) + Math.abs(q[1] - z) < 90) lookLight(...q); if (V.shopLamp) lookLight(...V.shopLamp); lookLight(COACH.x, COACH.z, 3.4); lookLight(HEDGE.x, HEDGE.z, 2.6); if (!morningCame()) lookLight(POND.x, POND.z, DV.sub ? 9 : 4.4); if (zapWith()) { lookLight(BD.x / PX, BD.y / PX, 3); SILVER_U.M.value.set(BD.x / PX, BD.y / PX, 3); } else SILVER_U.M.value.z = 0;
+  const [x, z] = heroAt(), V = CS.V; if (CS.filmLamp) lookLight(...CS.filmLamp); if (hasLantern() && LN.r > 0.2) { const c = flameFor(); lookLight(x, z, LN.r * c.fl); if (!morningCame()) Object.assign(lookFx.flame, { x: LN.at.x, y: LN.at.y + hillAt(LN.at.x, LN.at.z) + 0.12, z: LN.at.z, r: LN.r * 1.05, c: LN_TINT }); } for (const q of LN.burn) if (Math.abs(q[0] - x) + Math.abs(q[1] - z) < 90) lookLight(...q); if (V.shopLamp) lookLight(...V.shopLamp); lookLight(COACH.x, COACH.z, 3.4); lookLight(HEDGE.x, HEDGE.z, 2.6); if (!morningCame()) lookLight(POND.x, POND.z, DV.sub ? 9 : 4.4); if (zapWith()) { lookLight(BD.x / PX, BD.y / PX, 3); SILVER_U.M.value.set(BD.x / PX, BD.y / PX, 3); } else SILVER_U.M.value.z = 0;
 }
