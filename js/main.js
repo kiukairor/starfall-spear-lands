@@ -14,7 +14,8 @@ function showMenu() {
 }
 
 function boot() { // js/ready.js: a step per picture, so that the page lives meanwhile
-  readyRun([...PLANETS.map(p => () => landField(p.id)), prepareZones, bootGame, ...readySteps('haven'), () => { showMenu(); requestAnimationFrame(frame); setTimeout(photographPeople, 900); readyEarly(); }]);
+  const [ask, , ...rest] = readySteps('haven', loadSave() || {}); // the helpers carve while the land is reckoned
+  readyRun([ask, ...PLANETS.map(p => () => landField(p.id)), prepareZones, bootGame, ...rest, () => { showMenu(); requestAnimationFrame(frame); setTimeout(photographPeople, 900); readyEarly(); }]);
 }
 function bootGame() {
   initRenderer();
@@ -30,7 +31,7 @@ function bootGame() {
     hideScreen('menu-screen');
     startGame(save);
     readyThen(() => { recapStory(); if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a'); }, true);
-    });
+    }, save);
   };
   $('btn-new').onclick = () => {
     if (loadSave() && !confirm('Start a new game? Your current hero and progress will be replaced.')) return;
@@ -40,7 +41,7 @@ function bootGame() {
       prog.difficulty = level;
       startKit(prog);
       writeSave(prog);
-      readyLand(prog.planet, () => startGame(prog));
+      readyLand(prog.planet, () => startGame(prog), prog);
     });
   };
   initCaptain();

@@ -112,6 +112,8 @@ body.opening #opening i::after, #landing.on i::after { content: ''; position: ab
 #landing i { background: rgba(18, 22, 28, 0.22); } #landing b { background: #12161c; }
 @keyframes gloss { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .title-btn.chosen::after { width: 72%; left: 14%; }
+.title-btn.minor span:empty::before { content: '\00a0'; } /* the row keeps its place before its words are there */
+#menu-screen #too-dark.hidden { display: block !important; visibility: hidden; } /* and so does the line under it */
 
 /* ---------- Cinematics ---------- */
 

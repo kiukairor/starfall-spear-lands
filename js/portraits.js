@@ -15,7 +15,8 @@ function faceStudio() {
   return FACE.studio = { renderer, scene, cam, key };
 }
 function closeStudio() { if (!FACE.studio) return; FACE.studio.renderer.dispose(); FACE.studio.renderer.forceContextLoss(); FACE.studio = null; }
-function faceOf(id) {
+const faceSlowly = id => { FACE.trying = id; const f = faceOf(id, true); if (FACE.list[id] !== undefined) FACE.trying = null; return !FACE.trying; }; // a little per call, when nobody is waiting for it (js/ready.js)
+function faceOf(id, slowly = false) {
   if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
   if (id in FACE.list) return FACE.list[id];
   const n = NPCS.find(q => q.id === id);
@@ -31,8 +32,7 @@ function faceOf(id) {
     let head = null; m.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
     const p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);
     p.y += n.sitting ? n.sitting.up : 0.045; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } cam.position.set(p.x + 0.02, p.y + 0.02, p.z + (n.sitting ? n.sitting.far : folk ? 1.2 : 1.42)); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
-    renderer.render(scene, cam);
-    FACE.list[id] = renderer.domElement.toDataURL('image/png');
+    if (slowly && !readyRender(renderer, scene, cam)) delete FACE.list[id]; else { if (!slowly) renderer.render(scene, cam); FACE.list[id] = renderer.domElement.toDataURL('image/png'); }
     scene.remove(m);
   } catch (e) { console.info('No portrait for', id, e.message); }
   HILL.set(hills); FOGU.cloud.set(sky);
@@ -40,8 +40,8 @@ function faceOf(id) {
 }
 // One after the other while the title screen or a quiet moment gives the time for it.
 function photographPeople() {
-  if (!HUMANS.ready || (typeof G !== 'undefined' && G.running && (G.combatT > 0 || G.flight || G.cine))) { if (!HUMANS.failed) setTimeout(photographPeople, 1500); return; }
+  if (!HUMANS.ready || (typeof G !== 'undefined' && G.running && (G.combatT > 0 || G.flight || G.cine)) || READY.on && !READY.open) { if (!HUMANS.failed) setTimeout(photographPeople, 1500); return; }
   const n = NPCS.find(q => FACE.v !== HUMANS.version || !(q.id in FACE.list) && (!q.sitting || q.sitting.ready()));
   if (!n) { closeStudio(); return; }
-  faceOf(n.id); setTimeout(photographPeople, 260);
+  faceSlowly(n.id); setTimeout(photographPeople, 260);
 }
