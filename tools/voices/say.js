@@ -481,17 +481,10 @@ exports.SAY = {
   lio_5wd1tb: { say: 'That one is not a lantern. [p=0.6] I do not count that one.', speed: 0.95, takes: 4 },
   voss_fvn8aq: { say: 'Four keys. [p=0.4] How kind of you to collect them for me, colonist.', speed: 0.97, takes: 4 },
   aria_1kzcxol: { say: 'It is a trap. [p=0.25] But we have to stop him. [p=0.25] If he opens the gate, time stops everywhere. [p=0.4] Off to Pyra.', speed: 0.97, takes: 3 },
-  // ----- Verdant, goal lines proposed to Forest (v0.19) -----
-  aria_1ol27k7: { say: 'Nalu says a panther lives in the deep ferns. [p=0.4] Crouch, [p=0.25] and let it look at you.', speed: 0.96, takes: 3 },
-  aria_13s9els: { say: 'There is a hill in our way. [p=0.4] It was not there this morning.', speed: 0.95, takes: 3 },
-  aria_1iznwom: { say: 'The guardians know the way. [p=0.4] Go where they go.', speed: 0.95, takes: 3 },
-  aria_gl0815: { say: 'It rings. [p=0.4] They all ring. [p=0.6] It is a tune, [p=0.25] and the ghosts know the words.', speed: 0.94, takes: 4 },
-  aria_lrnrya: { say: 'Paw prints, [p=0.25] coming out. [p=0.4] The crypt was opened from the inside, [p=0.25] by a cat. [p=0.6] Of course it was.', speed: 0.95, takes: 4 },
-  dob_1fpc3rk: { say: 'Biscuit! [p=0.6] Three hundred years [p=0.25] I have been putting milk out.', speed: 0.96, takes: 5 },
   // ----- the last hour (v0.20): the page, the Walk, four keys, the Hill -----
-  aria_c3wv1a: { say: 'Nothing to put down here. [p=0.6] The fifth I threw furthest of all, [p=0.2] the first time. [p=0.4] Out of the circle. [p=0.6] To somebody who looks after things.', speed: 0.94, takes: 5 },
+  aria_c3wv1a: { say: 'Nothing to put down here. [p=0.3] The fifth I threw furthest of all, the first time. [p=0.25] Out of the circle. [p=0.35] To somebody who looks after things.', speed: 1, takes: 6 },
   aria_8l1j4x: { say: 'The second. [p=0.4] I am looking down, [p=0.2] this time. [p=0.4] And there: [p=0.2] that is your face they are carving.', speed: 0.95, takes: 5 },
-  aria_f7d87e: { say: 'The second. [p=0.4] I am looking down, [p=0.2] this time. [p=0.4] And there: [p=0.2] that is your face they are carving. [p=0.4] They have made your nose too big.', speed: 0.96, takes: 5 },
+  aria_f7d87e: { say: 'The second. [p=0.25] I am looking down, [p=0.1] this time. [p=0.25] And there: [p=0.15] that is your face they are carving. [p=0.3] They have made your nose too big.', speed: 1, takes: 6 },
   aria_ckmy9c: { say: 'You looked up. [p=0.4] You look up every time. [p=0.6] I never get used to it.', speed: 0.92, takes: 6 },
   aria_1pup22q: { say: 'A lantern, [p=0.2] a small hill, [p=0.2] a stone with your name. [p=0.6] The first time, [p=0.2] I dropped you. [p=0.6] I have not dropped you since.', speed: 0.87, takes: 8 },
   aria_j4qfgl: { say: 'Then I stopped their evening, [p=0.2] so that it would not be over. [p=0.6] Nine hundred years. [p=0.6] For one funeral.', speed: 0.87, takes: 8 },
@@ -529,7 +522,7 @@ exports.SAY = {
   voss_7g1ibn: { say: 'I burned a town once, [p=0.2] and meant it. [p=0.4] It came back. [p=0.6] Ten times since, [p=0.2] I have only said the words. [p=0.6] That is what "again" makes of a man. [p=0.6] She is next.', speed: 0.94, takes: 8 },
   voss_1wu6q03: { say: 'Give me the four. [p=0.4] I ask the Heart one thing: [p=0.2] that the first time never happened. [p=0.6] No turns. [p=0.4] No farm beside a wreck. [p=0.4] No you. [p=0.6] It is the only clean way.', speed: 0.94, takes: 8 },
   voss_13g6gkw: { say: 'A farmer, [p=0.2] a thief [p=0.2] and a lizard. [p=0.6] Eleven turns, [p=0.2] and I never once counted the animals.', speed: 0.92, takes: 6 },
-  voss_5l3n8o: { say: 'Count this. [p=0.6] Empty. [p=0.6] I have looked eleven times. [p=0.6] Ask her where the fifth is. [p=0.4] She has always known.', speed: 0.92, takes: 8 },
+  voss_5l3n8o: { say: 'Count this. [p=2.1] Empty. [p=1.0] I have looked eleven times. [p=0.7] Ask her where the fifth is. [p=0.4] She has always known.', speed: 0.94, takes: 8 }, // the fist opens while he waits (js/walk.js): the word comes when there is something to see
   aria_1qdpxxr: { say: 'Four. [p=0.4] Bring them to the pedestals. [p=0.4] He is telling the truth. [p=0.6] I would rather say the rest there.', speed: 0.93, takes: 5 },
   aria_1nyytzs: { say: 'Take the four keys to the stone pedestals.', speed: 0.97, takes: 3 },
   aria_1vk5s1b: { say: 'Count your keys. [p=0.4] One of the five never rang true. [p=0.6] I cut it myself, [p=0.2] so that he had something to hold.', speed: 0.92, takes: 5 },
@@ -537,6 +530,14 @@ exports.SAY = {
   voss_17v94ms: { say: 'You cost me my ship [p=0.2] and my best pilot.', speed: 0.94, takes: 5 },
   voss_foy73f: { say: 'You brought my Magpie home.', speed: 0.94, takes: 5 },
   voss_u9f8r4: { say: 'No. [p=0.6] It is always no. [p=0.4] Good. [p=0.4] I would have thought less of you.', speed: 0.93, takes: 8 },
+  // ----- Verdant, goal lines proposed to Forest (v0.19) -----
+  aria_1ol27k7: { say: 'Nalu says a panther lives in the deep ferns. [p=0.4] Crouch, [p=0.25] and let it look at you.', speed: 0.96, takes: 3 },
+  aria_13s9els: { say: 'There is a hill in our way. [p=0.4] It was not there this morning.', speed: 0.95, takes: 3 },
+  aria_1iznwom: { say: 'The guardians know the way. [p=0.4] Go where they go.', speed: 0.95, takes: 3 },
+  aria_gl0815: { say: 'It rings. [p=0.4] They all ring. [p=0.6] It is a tune, [p=0.25] and the ghosts know the words.', speed: 0.94, takes: 4 },
+  aria_lrnrya: { say: 'Paw prints, [p=0.25] coming out. [p=0.4] The crypt was opened from the inside, [p=0.25] by a cat. [p=0.6] Of course it was.', speed: 0.95, takes: 4 },
+  dob_1fpc3rk: { say: 'Biscuit! [p=0.6] Three hundred years [p=0.25] I have been putting milk out.', speed: 0.96, takes: 5 },
+  aria_1tdlb5e: { say: 'Space broke for a moment, [p=0.2] and now we are as small as toys. [p=0.45] Win the cup of the toy box, [p=0.2] and we can fly on.', speed: 0.95, takes: 8 },
 };
 // The rules for everything that is not listed.
 exports.spoken = text => {
