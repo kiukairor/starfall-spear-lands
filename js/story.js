@@ -56,8 +56,8 @@ const CHAPTER_STORIES = [
   ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. Somebody has stolen the moon, and it never gets morning. We are finding out who.'],
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
-  ['aria', 'We have four Star Keys. Admiral Voss has the last one. He is waiting at the Void Gate, here on Pyra.'],
-  ['aria', 'Voss is beaten, and we have all five Star Keys. Now it is time to bring them home.'],
+  ['aria', 'We have four Star Keys. Admiral Voss is waiting at the Void Gate. He says he has waited eleven times.'],
+  ['aria', 'Voss is beaten. His hand was empty. We have four Star Keys, and ARIA has something to say at the pedestals.'],
   ['aria', 'Voss is gone, and every world is safe. Now we can fly wherever you like.'],
 ];
 // The first chapter has a second half: from the moment ARIA wakes up.
@@ -80,7 +80,7 @@ const MAIN_QUEST = [
   { id: 'h_hum', type: 'reach', zone: 'overgrown_ruins', dx: -260, dy: -240, text: 'Follow the strange sound in the ruins',
     say: ['mira', 'Can you hear that humming? Follow the lights. Something is down there.'], win: 'You found something!',
     done: [['aria', '... Hello? You are standing on my roof. Nobody has, for nine thousand years. I counted.'],
-      ['aria', 'I am ARIA. I am the mind of a starship, the Lumen. I was asleep, and those robots came to take me away.'],
+      ['aria', 'I am ARIA. I am the mind of a starship, the Lumen. I was asleep, and those robots came to dig me out before anybody could wake me. You were quicker.'],
       ['aria', 'You stopped them. Thank you, {name}.'],
       ['hero', 'I never told it my name.'],
       ['aria', 'My ship stands next to your colony, but it is broken. Help me fix it, and we can fly to the stars!']],
@@ -284,18 +284,28 @@ const MAIN_QUEST = [
   // ----- Chapter 8: the Void Gate -----
   { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Beat Admiral Voss. Your friends fight with you!',
     say: ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.'], win: 'You beat Admiral Voss!',
-    start: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],
-      ['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.'],
-      ['voss', 'Hand over the keys. This time I write the ending.']],
-    done: [['voss', 'A thief and a farmer. I never counted you.'],
+    // js/walk.js plays these beside him, by the way walked and not by the clock; the last word before the fight depends on the page (js/page.js).
+    get start() { return stepPast('voss') || storyFlag('walked') ? this.walk : null; }, // the journal knows it only afterwards
+    walk: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],
+      ['voss', 'Walk with me. I will not strike first. I have not, in eleven turns. She keeps records.'],
+      ['aria', '... He has not.'],
+      ['voss', 'You stopped a convoy. An old woman saw stars. She has seen them for the first time eleven times.'],
+      ['voss', 'You gave a castle its midnight. Then your ship flew down and put the evening back. Eleven times.'],
+      ['voss', 'Rain. It comes from outside. Somebody out there is paying for her days, and has never heard of us.'],
+      ['voss', 'I burned a town once, and meant it. It came back. Ten times since, I have only said the words. That is what "again" makes of a man. She is next.'],
+      ['voss', 'Give me the four. I ask the Heart one thing: that the first time never happened. No turns. No farm beside a wreck. No you. It is the only clean way.']],
+    done: [['voss', 'A farmer, a thief and a lizard. Eleven turns, and I never once counted the animals.'],
       ['aria', 'Twelve, Admiral. You never could count.'],
-      ['aria', 'The fifth key. All five, {name}. Bring them to the pedestals. There is something I have to tell you, and I would rather say it there.']],
-    reward: { gold: 1500, key: true } },
+      ['voss', 'Count this. Empty. I have looked eleven times. Ask her where the fifth is. She has always known.'],
+      ['aria', 'Four, {name}. Bring them to the pedestals. He is telling the truth. I would rather say the rest there.']],
+    reward: { gold: 1500 } }, // no key: there never was a fifth one here
 
   // ----- Chapter 9: the ending. A save remembers the id of its step (js/save.js), so steps may be added anywhere. -----
-  { id: 'keys', chapter: 'Chapter 9 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', text: 'Put the 5 Star Keys on the stone pedestals',
-    say: ['aria', 'Take the five keys to the stone pedestals, {name}.'],
-    done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
+  { id: 'keys', chapter: 'Chapter 9 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', get text() { return `Put the ${fiveKeys() ? 5 : 4} Star Keys on the stone pedestals`; },
+    get say() { return fiveKeys() ? ['aria', 'Take the five keys to the stone pedestals, {name}.'] : ['aria', 'Take the four keys to the stone pedestals, {name}.']; },
+    get done() { return fiveKeys() ? this.done5 : stonesSay(); }, // js/page.js
+    done5: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
+      ['aria', 'Count your keys, {name}. One of the five never rang true. I cut it myself, so that he had something to hold.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
       ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. Raxa wrote it down, and I folded the page for you. Eleven times I have asked for this day back. I will show you why, on the way down.'],
       ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
@@ -306,7 +316,8 @@ const MAIN_QUEST = [
       ['mira', 'The sky is quiet. First time in my life. Sit down, {name}. There is soup.'],
       ['aria', 'The star that fell on Haven was us, {name}. We flew back to the very beginning.'],
       ['aria', 'I am a circle, {name}. A circle has no end. So I am still here.'],
-      ['aria', 'Thank you for waking me. Every time.']],
+      ['aria', 'Thank you for waking me. Every time.'],
+      ['aria', 'There is rain coming through the Gate, {name}. A hand\'s width of it. It never used to bother me.']],
     reward: { gold: 500, flag: 'victory' } },
   { id: 'done', chapter: 'Epilogue · Free flight', type: 'done', text: 'Fly where you like, and find every secret' },
 ];
@@ -456,7 +467,7 @@ function startStep(index) {
     setGoal(); sfx('quest');
   };
   G.ownKey = ''; // js/kiln.js: an own step begins
-  const opening = step.boss === 'admiral_voss' ? [VOSS_BACK, ...vossOpens(step.start)] : step.start;
+  const opening = step.boss === 'admiral_voss' ? null : step.start; // he waits at the Gate, and speaks when you stand beside him (js/walk.js)
   if (opening) playDialogue(opening, announce); else announce();
   // Arriving on the right planet completes a travel step at once.
   if (step.type === 'travel' && G.planet && G.planet.id === step.planet) completeStep();
@@ -464,21 +475,20 @@ function startStep(index) {
 }
 
 const VOSS_BACK = ['voss', 'You came back. With a kitchen pot and a pet.'];
-// What he says when you stand in front of him depends on how the Black Sun ended.
-const VOSS_WHY = [['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.']];
+// What he says when you stand beside him depends on how the Black Sun ended.
 function vossOpens(lines) {
   if (!spaceLog().seen.blacksun) return lines;
-  return seraLost()
-    ? [['voss', 'You cost me my ship and my best pilot. The keys. Now.'], ['voss', 'Eleven times I have stood here. Never before without my shield. She did that. Interesting.'], ...VOSS_WHY]
-    : [['voss', 'You brought my Magpie home. I will take the keys first, and then her wings.'], ['voss', 'Eleven times, colonist. Never once with her beside you. Interesting.'], ...VOSS_WHY];
+  return [...(seraLost()
+    ? [['voss', 'You cost me my ship and my best pilot.'], ['voss', 'Eleven times I have stood here. Never before without my shield. She did that. Interesting.']]
+    : [['voss', 'You brought my Magpie home.'], ['voss', 'Eleven times, colonist. Never once with her beside you. Interesting.']]), ...lines.slice(1)];
 }
 // The end of the war, told by whoever is still there to tell it.
-function vossDone(lines) {
-  if (!spaceLog().seen.blacksun) return lines;
+function vossDone() {
+  if (!spaceLog().seen.blacksun) return [];
   const extra = seraLost()
     ? [['ilse', 'We looked for her until the fuel ran out. There was only light up there.'], ['aria', 'I have planted something behind the ship, {name}. Tobi helped. It is an apple tree.'], ['aria', '... Wait. Her channel. It is very faint. Listen.'], ['magpie', '...ple trees...']]
     : [['magpie', 'So that is what winning feels like. My knees are shaking. Do yours do that?'], ['magpie', 'Calder\'s Rest is empty, but the soil is good. I bought some seeds from Zara. Apple.'], ['magpie', 'Come and visit, {name}. Bring soup.']];
-  return [...lines.slice(0, -1), ...extra, lines[lines.length - 1]];
+  return extra;
 }
 // The morning after: one more voice, whichever one is left.
 function morningDone(lines) {
@@ -508,8 +518,10 @@ function completeStep() {
     }
     startStep(G.prog.story.step + 1);
   };
+  if (step.boss === 'admiral_voss') { emptyHand(vossDone(), step.done, finish); return; } // js/walk.js
   if (G.prog.story.step < STEP.circle) sfx('quest');
-  const said = step.boss === 'admiral_voss' ? vossDone(step.done) : G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
+  if (step.id === 'h_lumen' && !G.prog.story.flags.page) { wakesAndAsks(step.done, finish); return; } // js/page.js
+  const said = G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
   if (said) playDialogue(said, finish); else finish();
 }
 
@@ -731,7 +743,8 @@ function storyUpdate(dt) {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();
   } else if (step.type === 'boss') {
     const alive = G.enemies.some(e => e.storyBoss && !e.dead);
-    if (!alive && dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 560 && !G.bossCd) {
+    if (walkOwed()) return; // first he walks with you (js/walk.js)
+    if (!alive && dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < (step.boss === 'admiral_voss' ? 720 : 560) && !G.bossCd) {
       const e = spawnEnemy(step.boss, z, { storyBoss: true, label: ENEMY_TYPES[step.boss].name, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
         e.maxHp = Math.round(e.maxHp * 1.4); // combos and counters hit harder than they used to

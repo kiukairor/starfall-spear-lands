@@ -16,7 +16,7 @@ function friendPace() {
   const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack, one = zapWith() && kilnWith() ? 1 : 0.6; if (all <= 0) return one;
   const s = f.friends / all / want; if (one < 1) return s < 0.85 ? 0.35 : 0.5; return s < 0.5 ? 0.45 : s < 0.85 ? 0.65 : s > 1.4 ? 2 : s > 1.1 ? 1.4 : 1;
 }
-const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves
+const friendsBusy = m => m === 'match' || m === 'lake' || m === 'sit'; // js/match.js, js/dive.js and js/walk.js move them themselves
 const unarmed = () => !!G.prog && (!!G.prog.story.flags.unarmed || tiedHands()); // locked in the ship, or tied shut (js/chapter.js)
 const zapWith = () => BD.mode === 'follow' && buddyHere(); // running beside you now
 const kilnWith = () => !!DG.mode && !friendsBusy(DG.mode) && DG.mode !== 'nest' && !DG.film && kilnAge() > 0 && dragonHere();

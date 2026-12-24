@@ -154,7 +154,7 @@ function buildWorld(planet) {
   if (onRoad()) buildConvoy(); // Kesh drives: js/convoy.js
   else { buildLandmark(planet); buildHub(planet); buildHouses(planet); }
   buildPlaces();
-  buildGate(planet); buildWreck(planet); buildMorning(); buildChair();
+  buildGate(planet); buildWreck(planet); buildMorning(); buildChair(); buildWalk(planet);
   applyLook(planet);
   buildGlacius();
   R.lookFresh = true;
@@ -671,6 +671,7 @@ function syncRealHero(u, w, p) {
   if (bare) holdLight(R.hero);
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
+  if (R.heroPose) R.heroPose(); // js/page.js
   if (!bare && !isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
     addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
@@ -1311,6 +1312,6 @@ function render3d(dt) {
   updateFeelGfx(dt);
   updateGfx(dt);
   diveLook(dt);
-  timeCard(renderScene);
+  if (R.picture) drawPicture(); else timeCard(renderScene); // js/hill.js
   renderOverlay();
 }
