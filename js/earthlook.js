@@ -158,11 +158,11 @@ function earthGroundMat(bite) { // bite: there is a hole near, whose edge is bro
         rip = rip * near * 0.5 + 0.012 * vec2(sin(P2.x * 5.0 + uT * 2.1 + mid * 9.0), cos(P2.y * 4.3 - uT * 1.7 + big * 11.0));
       #endif
       vec3 N0 = normalize(vNw); gN = normalize(N0 + mix(vec3(sl.x, 0.0, -sl.y) * 0.9, vec3(rip.x, 0.0, rip.y), gFlood)); float film = max(wetG * (1.0 - 0.6 * isG), (0.30 + 0.35 * mid) * roofed); g *= mix(1.0, 0.52, film); g *= mix(1.0, 0.55, gFlood); diffuseColor.rgb = g; gRough = mix(mix(0.8, 0.34 + 0.12 * (1.0 - st.w), film), 0.06, gFlood); gRough = mix(gRough, max(gRough, 0.3), flat1);`, `
-      { vec3 vd = normalize(vWp - cameraPosition); float ca = clamp(-dot(vd, N0), 0.0, 1.0), F = 0.05 + 0.95 * pow(1.0 - ca, mix(4.6, 3.0, gFlood)); F *= mix(0.40 * film * (0.4 + 0.6 * st.w), 1.0, gFlood); vec3 sky;
+      { vec3 vd = normalize(vWp - cameraPosition); float ca = clamp(-dot(vd, N0), 0.0, 1.0), F = 0.05 + 0.95 * pow(1.0 - ca, mix(4.6, 3.0, gFlood)); F *= mix(0.62 * film * (0.45 + 0.55 * st.w), 1.0, gFlood); vec3 sky;
       #ifdef LITE
         vec3 r = reflect(vd, gN); sky = mix(fogColor * 0.9, fogColor * 0.35, clamp(r.y * 2.0, 0.0, 1.0));
       #else
-        vec3 r = reflect(vd, normalize(mix(N0, gN, mix(0.10, 0.5, gFlood)))); vec4 c = uMirM * vec4(r, 0.0); vec2 mu = clamp(c.xy / max(c.w, 0.05) * 0.5 + 0.5, 0.002, 0.998); float bl = mix(3.2, 0.6, gFlood); sky = vec3(0.0); for (int k = 0; k < 5; k++) sky += textureLod(uMir, mu + vec2(0.0, (float(k) - 2.0) * mix(0.030, 0.006, gFlood)), bl).rgb * 0.2; sky = mix(fogColor * 0.5, sky, uMirOn);
+        vec3 r = reflect(vd, normalize(mix(N0, gN, mix(0.10, 0.22, gFlood)))); vec4 c = uMirM * vec4(r, 0.0); vec2 mu = clamp(c.xy / max(c.w, 0.05) * 0.5 + 0.5, 0.002, 0.998); float bl = mix(3.4, 2.1, gFlood), wk = 0.0; sky = vec3(0.0); for (int k = 0; k < 7; k++) { float o = float(k) - 3.0, w = exp(-o * o * 0.16); sky += textureLod(uMir, mu + vec2(0.0, o * mix(0.034, 0.026, gFlood)), bl).rgb * w; wk += w; } sky /= wk; sky = mix(fogColor * 0.5, sky, uMirOn);
       #endif
       totalEmissiveRadiance += sky * F; }`);
 }
