@@ -35,6 +35,7 @@ function talkCamera() {
   cam.position.lerp(TALK.cam.position, k); cam.quaternion.slerp(TALK.cam.quaternion, k);
   cam.fov = TALK.base + (31 - TALK.base) * k; cam.updateProjectionMatrix(); TALK.shown = cam.fov; cam.updateMatrixWorld();
   if (k > 0.5 && R.hero) { const hx = G.player.x / PX - cam.position.x, hz = G.player.y / PX - cam.position.z; const lx = TALK.look.x - cam.position.x, lz = TALK.look.z - cam.position.z, l = Math.hypot(lx, lz) || 1; if (Math.hypot(hx, hz) < 0.55 || Math.abs(hx * lz - hz * lx) / l < 0.42 && hx * lx + hz * lz > 0 && Math.hypot(hx, hz) < l) R.hero.visible = false; } // your own back never hides the face you talk to
+  if (k > 0.5 && R.aria && Math.hypot(R.aria.position.x - cam.position.x, R.aria.position.z - cam.position.z) < 1.1) R.aria.visible = false; // ARIA floats beside the hero's shoulder, just where the lens stands: her ring would sweep across the picture
 }
 // The usual cameras ease the lens from where it was: give them their own value back before they run.
 const freeLens = () => { if (TALK.shown !== undefined && R.camera.fov === TALK.shown) R.camera.fov = TALK.base; TALK.shown = undefined; };

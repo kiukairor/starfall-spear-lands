@@ -202,8 +202,9 @@ function lightDraw(draw) {
 // (sixteen looks) are the soft edges of every other world. The authors leave more out with #ifdef LITE.
 const LITE_NOISE = `uniform sampler2D tNoise; float fxNoise(vec2 p) { vec2 i = floor(p), f = p - i; return texture2D(tNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; }`;
 function liteNoise() { // 256 x 256 chance values; between them the card itself mixes
+  if (LIGHT.noise) return LIGHT.noise;
   const n = 256, d = new Uint8Array(n * n); let s = 77; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; d[i] = (s ^ s >>> 13) & 255; }
-  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return (LIGHT.noise = t);
 }
 const LITE_HEAD = `
   float liteL(vec2 uv) { vec3 q = texture2D(tScene, uv).rgb; float l = dot(q, vec3(0.3, 0.6, 0.1)); return l / (0.25 + l); }
@@ -216,7 +217,7 @@ const LITE_HEAD = `
 function lightComp() {
   if (LIGHT.comp) return LIGHT.comp; const m = POST.comp; let f = m.fragmentShader;
   const put = (a, b, name) => { const g = typeof a === 'string' ? f.includes(a) : a.test(f); if (!g) console.warn('Light: this piece of the last pass has changed:', name); f = f.replace(a, () => b); };
-  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
+  put(/#ifdef LITE\s*float fxNoise\([^\n]*\n#elif[^\n]*\n[^\n]*\n#else\s*float fxNoise\([^\n]*\n#endif/, LITE_NOISE, 'noise'); m.uniforms.tNoise = { value: liteNoise() }; put('void main() {', LITE_HEAD + '\n void main() {', 'main'); put(/c = mix\(texture2D\(tScene, fxUv\)[^;]*;/, 'c = liteEdge(fxUv);', 'brush'); put('c = texture2D(tScene, uv).rgb;', 'c = liteEdge(uv);', 'edges');
   for (const a of [/vec3 b = texture2D\(tBloom1, uv\)[^;]*;/, /c \+= b \* strength \* [^;]*;/, /vec2 rp = px \* 3\.2; c \+= rayCol[^;]*;/, /if \(lens > 0\.0\) \{[^}]*\}/]) put(a, '', String(a));
   return (LIGHT.comp = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: f, defines: m.defines, depthTest: false, depthWrite: false }));
 }
@@ -273,7 +274,6 @@ function lightInit() {
       if (this.matrixWorldNeedsUpdate || force || this.late) { if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; if (this.late) this.late = false; force = true; }
       const C = this.children; for (let i = 0, n = C.length; i < n; i++) { const c = C[i]; if (!c.visible && !c.isBone && alone(c)) { if (force && !c.late) c.late = true; } else if (c.matrixWorldAutoUpdate === true || force === true) c.updateMatrixWorld(force); }
     }; }
-  if (typeof drawMinimap === 'function') { const map = window.drawMinimap; let n = 0; window.drawMinimap = function () { if (LIGHT.on && n++ % 5) return; map.apply(this, arguments); }; } // the small map, six times a second
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
     if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 25.5 || LIGHT.until && lightWaits()) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
   };

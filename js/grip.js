@@ -137,7 +137,7 @@ function holdSpear(model, weapon, w, ext, mix) {
   add(mix.ease, -0.36, sy - 0.3, 0.2, -0.03, 1, 0.03, len + 0.03 - (sy - 0.3));
   if (mix.carry > 0) {
     const h = model.worldToLocal(u.hands[0].getWorldPosition(gB));
-    add(mix.carry, Math.min(h.x - 0.03, G.time - (G.player.dashAt ?? -9) < 0.42 ? -0.42 : -0.24), Math.max(h.y, 0.2), h.z, 0.03, 0.14, 1, len * 0.52);
+    add(mix.carry, Math.min(h.x - 0.03, viewAge(G.player.dashAt ?? -9) < 0.42 ? -0.42 : -0.24), Math.max(h.y, 0.2), h.z, 0.03, 0.14, 1, len * 0.52);
   }
   gDir.normalize();
   weapon.position.copy(gP).addScaledVector(gDir, s);
@@ -151,8 +151,8 @@ function holdSpear(model, weapon, w, ext, mix) {
 // Which way the hero holds a spear right now.
 const SPEAR_MIX = { ready: 0, ease: 1, carry: 0 };
 function spearMix(p, speed, dt) {
-  const busy = firstPerson() || p.atkT >= 0 || G.combatT > 0 || G.time - (p.comboAt ?? -9) < 1.5;
-  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && G.time - (p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
+  const busy = firstPerson() || G.player.atkT >= 0 || !(LIVE.now > 0.6) && (G.combatT > 0 || viewAge(p.comboAt ?? -9) < 1.5); // while somebody speaks the spear comes down, but not in the middle of a blow, which goes on after the talk
+  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && viewAge(p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
   const rate = Math.min(1, dt * (p.atkT >= 0 ? 32 : 9));
   let sum = 0;
   for (const k in SPEAR_MIX) { SPEAR_MIX[k] += ((k === want ? 1 : 0) - SPEAR_MIX[k]) * rate; sum += SPEAR_MIX[k]; }
@@ -186,7 +186,7 @@ function holdWeapon(model, weapon, w, p, dt) {
   closeFist(u, 'R');
   const eyes = firstPerson() && !isRanged(w) && p.depth < SWIM_DEPTH;
   if (w.cls === 'daggers') { closeFist(u, 'L'); return; }
-  if (p.depth >= SWIM_DEPTH || (G.time - (p.dashAt ?? -9) < 0.42 && !eyes)) return;
+  if (p.depth >= SWIM_DEPTH || (viewAge(p.dashAt ?? -9) < 0.42 && !eyes)) return;
   if (isRanged(w)) {
     if (w.kind === 'bow') return;
     const fore = weapon.userData.fore || 0;

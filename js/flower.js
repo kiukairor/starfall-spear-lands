@@ -22,7 +22,7 @@ Object.assign(GREEN_SAYS, {
   V09: ['aria', 'Five guardians, no weapon, and a storm. I have had better briefings.'],
   V46: ['nalu', 'The vine has gone back into the ground. It thinks well of you.'],
   V47: ['aria', 'The flower is letting go. I was beginning to think it would keep me.'],
-  V49: ['aria', 'We were not kind here, last time. I would like to do it again, properly.'],
+  V49: ['aria', 'We were not kind here, last time. I would like to do it again, properly.', () => !chapterHas('v_queen')],
 });
 
 // ---------- The petals ----------
@@ -57,7 +57,7 @@ function stepFlower(dt) {
   if (chapterLater('verdant') && !q.told && greenFree() && !remarksBusy() && GREEN.t > 2) { q.told = 1; remark(GREEN_SAYS.V49); }
 }
 function viewFlower(dt) {
-  if (FLW.world !== R.world || !FLW.g) return; FLW.k = Math.abs(FLW.to - FLW.k) < 0.002 ? FLW.to : damp(FLW.k, FLW.to, FLW.rate, dt); const breath = FLW.k === FLW.to ? Math.sin(GREEN.t * 0.8) * 0.006 : 0, k = FLW.k + breath;
+  if (FLW.world !== R.world || !FLW.g) return; FLW.k = Math.abs(FLW.to - FLW.k) < 0.002 ? FLW.to : damp(FLW.k, FLW.to, FLW.rate, dt); const breath = FLW.k === FLW.to ? Math.sin((GREEN.t + LIVE.t) * 0.8) * 0.006 : 0, k = FLW.k + breath;
   if (Math.abs(k - FLW.shape) > 0.0035) { FLW.shape = k; for (const r of FLW.rings) petalPose(r.g, r.inner ? k * 1.06 : k, r.inner); } if (FLW.vine) FLW.vine.visible = FLW.k > 0.45; viewBow(dt);
 }
 
@@ -94,17 +94,23 @@ function vineRound(turns, r, len, w, n = 90) { const pts = []; for (let i = 0; i
 function vineShape() {
   const g = new THREE.Group(), list = [dvTint(vineRound(3.6, 0.075, 1.12, 0.014), '#1f2c16', '#46602c', 0.1), dvTint(vineRound(-2.6, 0.082, 0.98, 0.009), '#26301a', '#536a36', 0.1)]; for (let i = 0; i < 20; i++) { const k = i / 20 + 0.02, a = k * 3.6 * TAU, c = new THREE.ConeGeometry(0.008, 0.05, 5); c.translate(0, 0.025, 0); c.rotateZ(-Math.PI / 2 + 0.35); c.rotateY(-a); c.translate(Math.cos(a) * 0.086, (k - 0.5) * 1.12, Math.sin(a) * 0.086); list.push(dvTint(c, '#7a6a48')); }
   const body = new THREE.Mesh(dvJoin(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); body.castShadow = true; g.add(body); const bud = geo('vine-bud', () => { const q = new THREE.SphereGeometry(0.026, 9, 7); q.scale(1, 1.6, 1); return q; });
-  g.userData.buds = BLOBS.map(([id, c], i) => { const k = 0.14 + i * 0.18, a = k * 3.6 * TAU, m = new THREE.Mesh(bud, new THREE.MeshStandardMaterial({ color: '#2f3d20', roughness: 0.5, emissive: c, emissiveIntensity: 0 })), s = glow(c, 0.16, 0, 0, 0, null, 0); s.material = s.material.clone(); m.position.set(Math.cos(a) * 0.1, (k - 0.5) * 1.12, Math.sin(a) * 0.1); m.add(s); g.add(m); return { m, s, id, k: chapterHas(id) ? 1 : 0 }; }); return g;
+  const L = [], C = [], A = [], k = i => 0.14 + i * 0.18, V = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 1));
+  g.userData.buds = BLOBS.map(([id, c], i) => { const a = k(i) * 3.6 * TAU, x = Math.cos(a) * 0.1, y = (k(i) - 0.5) * 1.12, z = Math.sin(a) * 0.1, q = bud.clone(), n = q.attributes.position.count; q.setAttribute('mid', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, j) => [x, y, z, i][j % 4]), 4)); L.push(q);
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { C.push(x, y, z, i); A.push(u, v); } return { id, y, c: new THREE.Color(c), v: V[i], k: chapterHas(id) ? 1 : 0 }; });
+  // The five buds are one shape and their five glows another: the card is asked twice instead of ten times.
+  const m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(L), new THREE.MeshStandardMaterial({ color: '#2f3d20', roughness: 0.5 })); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.75); m.material.onBeforeCompile = sh => { sh.uniforms.uBud = { value: V }; sh.vertexShader = 'attribute vec4 mid; uniform vec4 uBud[5]; varying vec3 vBud;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec4 bd = uBud[int(mid.w + 0.5)]; vBud = bd.rgb * 1.5; vec3 transformed = mid.xyz + position * bd.w;'); sh.fragmentShader = 'varying vec3 vBud;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vBud;'); }; m.material.customProgramCacheKey = () => 'buds'; g.add(m);
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(C.filter((_, j) => j % 4 < 3), 3)); q.setAttribute('mid', new THREE.Float32BufferAttribute(C, 4)); q.setAttribute('uv', new THREE.Float32BufferAttribute(A, 2)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.75);
+  const s = g.userData.glows = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uBud: { value: V }, tex: { value: glowTexture() } }, vertexShader: 'attribute vec4 mid; uniform vec4 uBud[5]; varying vec2 vAt; varying vec3 vBud; void main() { vAt = uv * 0.5 + 0.5; vBud = uBud[int(mid.w + 0.5)].rgb * 0.35; vec4 p = modelViewMatrix * vec4(position, 1.0); p.xy += uv * 0.08; gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform sampler2D tex; varying vec2 vAt; varying vec3 vBud; void main() { gl_FragColor = vec4(vBud, texture2D(tex, vAt).a); }' })); g.add(s); return g;
 }
 // The weapon on the hero's back while hands are tied (both worlds); on Verdant with the vine round it.
 function wornWeapon() {
-  const tied = tiedHands() && !G.grabbed && R.hero && R.hero.userData.kind === 'human' && R.hero.userData.chest, w = tied ? WEAPONS[G.prog.equipped] : null, key = tied ? w.id : ''; if (BOW.key === key && BOW.hero === R.hero) return; if (BOW.arm) { if (BOW.g) for (const b of BOW.g.userData.buds) { b.m.material.dispose(); b.s.material.dispose(); } BOW.arm.removeFromParent(); freeMade(BOW.arm); BOW.arm = BOW.g = null; } BOW.key = key; BOW.hero = R.hero; if (!tied) return;
+  const tied = tiedHands() && !G.grabbed && R.hero && R.hero.userData.kind === 'human' && R.hero.userData.chest, w = tied ? WEAPONS[G.prog.equipped] : null, key = tied ? w.id : ''; if (BOW.key === key && BOW.hero === R.hero) return; if (BOW.arm) { BOW.arm.removeFromParent(); freeMade(BOW.arm); BOW.arm = BOW.g = null; } BOW.key = key; BOW.hero = R.hero; if (!tied) return;
   const u = R.hero.userData, a = BOW.arm = new THREE.Group(), m = oneShadow(makeWeaponModel(w), 'worn-' + w.id), box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), long = size.x > size.y && size.x > size.z ? 'x' : size.z > size.y ? 'z' : 'y', L = Math.max(size.x, size.y, size.z), k = Math.min(1, 1.55 / L), hold = new THREE.Group();
   m.position.sub(mid); hold.add(m); if (long === 'x') hold.rotation.z = Math.PI / 2; else if (long === 'z') hold.rotation.x = -Math.PI / 2; hold.scale.setScalar(k); a.add(hold); a.position.set(0, 0.04, -0.21); a.rotation.set(0.06, 0, 0.62); if (G.planet.id === 'verdant') { BOW.g = vineShape(); a.add(BOW.g); } u.chest.add(a);
 }
 function viewBow(dt) { // called on Verdant; the weapon itself is put there by js/render3d.js
-  if (!BOW.g) return; const on = greenChapter().bow ? 1 : 0, g = BOW.g; BOW.on = damp(BOW.on ?? on, on, 2.2, dt); g.visible = BOW.on > 0.03; if (AIM.fire && (BOW.t || 0) <= 0 && greenFree()) { BOW.t = 0.9; gfS(() => { hiss(0.35, 0.12, 'bandpass', 900, 500, 0, 0, 3); }); } BOW.t = Math.max(0, BOW.t - dt); const beat = heartAt(GREEN.t * 0.8) * 0.05, tight = Math.sin(Math.min(1, BOW.t * 1.6) * Math.PI) * 0.22; g.scale.set((1 + beat - tight) * (1 + (1 - BOW.on) * 1.5), BOW.on, (1 + beat - tight) * (1 + (1 - BOW.on) * 1.5));
-  for (const b of g.userData.buds) { const was = b.k; b.k = damp(b.k, chapterHas(b.id) && !(GREEN.Q && ['tear', 'fight'].includes(GREEN.Q.part)) ? 1 : 0, 1.2, dt); if (b.k < 0.002 && was < 0.002) continue; const f = b.k * (0.8 + 0.2 * Math.sin(GREEN.t * 2.1 + b.m.position.y * 9)); b.m.material.emissiveIntensity = 1.5 * f; b.m.scale.setScalar(1 + 0.5 * b.k); b.s.material.opacity = 0.35 * f; }
+  if (!BOW.g) return; const on = greenChapter().bow ? 1 : 0, g = BOW.g; BOW.on = damp(BOW.on ?? on, on, 2.2, dt); g.visible = BOW.on > 0.03; if (AIM.fire && (BOW.t || 0) <= 0 && greenFree()) { BOW.t = 0.9; gfS(() => { hiss(0.35, 0.12, 'bandpass', 900, 500, 0, 0, 3); }); } BOW.t = Math.max(0, BOW.t - dt); const beat = heartAt((GREEN.t + LIVE.t) * 0.8) * 0.05, tight = Math.sin(Math.min(1, BOW.t * 1.6) * Math.PI) * 0.22; g.scale.set((1 + beat - tight) * (1 + (1 - BOW.on) * 1.5), BOW.on, (1 + beat - tight) * (1 + (1 - BOW.on) * 1.5));
+  let lit = false; for (const b of g.userData.buds) { b.k = damp(b.k, chapterHas(b.id) && !(GREEN.Q && ['tear', 'fight'].includes(GREEN.Q.part)) ? 1 : 0, 1.2, dt); const f = b.k * (0.8 + 0.2 * Math.sin((GREEN.t + LIVE.t) * 2.1 + b.y * 9)); b.v.set(b.c.r * f, b.c.g * f, b.c.b * f, 1 + 0.5 * b.k); if (b.k > 0.002) lit = true; } g.userData.glows.visible = lit;
 }
 function naluTies() {
   const c = greenChapter(), later = chapterLater('verdant'), p = G.player, n = npcPos(NPC_BY_ID.nalu); if (chapterHas('v_nalu')) return false;
