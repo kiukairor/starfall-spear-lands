@@ -169,11 +169,16 @@ function initGfx() {
           uv -= (q / max(r, 0.001)) * vec2(1.0 / aspect, 1.0) * k * 0.035;
         }
         float r2 = dot(c0, c0);
+#ifdef BRUSH
         ${PAINT_PICK}
+#endif
         vec3 c;
         float ca = punch * 0.012 * r2 * 4.0;
+#ifdef BRUSH
         if (fxOn > 0.5 && fx.x > 0.0) c = mix(texture2D(tScene, fxUv).rgb, fxPaint(fxUv, dot1 * mix(6.0, 2.4, step(0.6, fxFig))), fx.x * mix(1.0, 0.75, step(0.6, fxFig)));
-        else if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
+        else
+#endif
+        if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
         else {
           c = texture2D(tScene, uv).rgb;
           if (sharp > 0.0) { // drawn a little coarser than the screen: bring fine detail back, without halos round bright edges
@@ -211,14 +216,17 @@ function initGfx() {
         c = mix(c, c * vec3(0.78, 0.98, 1.2) + vec3(0.0, 0.015, 0.05), focus);
         c *= 1.0 - smoothstep(0.18, 0.7, r2) * (bright.z + 0.30 * focus) * (1.0 - fxOn * fx.x * 0.85);
         ${MOOD_FILM} // mood:
+#ifdef BRUSH
         ${PAINT_TAIL}
+#endif
         c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
         c = mix(c, flash.rgb, flash.a);
         c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * mix(0.018, 0.026, step(0.001, tone.x));
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }`,
-    depthTest: false, depthWrite: false,
+    defines: { BRUSH: '' }, depthTest: false, depthWrite: false,
   });
+  POST.plain = new THREE.ShaderMaterial({ uniforms: POST.comp.uniforms, vertexShader: vert, fragmentShader: POST.comp.fragmentShader, depthTest: false, depthWrite: false }); // mood: the same pass for worlds that are not painted
 
   // A soft light from the camera side keeps faces and trunks readable (placed in updateLook).
   R.rim = new THREE.DirectionalLight(0x9fd8ff, 0.28);
@@ -468,7 +476,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  moodUniforms(u); paintUniforms(u); drawPass(POST.comp, null);
+  moodUniforms(u); paintUniforms(u); drawPass(u.fxOn.value > 0.5 || !(G.planet && lookOf(G.planet).real) ? POST.comp : POST.plain, null); // mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------
