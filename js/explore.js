@@ -147,7 +147,7 @@ function lookCamera(dt) {
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
     const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
     LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
-    const room = LOOK.room = (LOOK.room || 0) + (kilnRoom() - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
+    const room = LOOK.room = (LOOK.room || 0) + (Math.max(kilnRoom(), giantRoom()) - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
     const over = LOOK.aloft = (LOOK.aloft || 0) + ((p.deck === 2 && SMOKE.on ? clamp((-2.6 - x + SMOKE.x) / 2.4, 0, 1) * clamp(Math.cos(yaw) * 2, 0, 1) : 0) - (LOOK.aloft || 0)) * Math.min(1, rd * 3); // Old Smoke: with the boiler behind you the camera looks over it, between the chimneys
     LOOK.calm = (LOOK.calm || 0) + ((G.combatT > 0 || c.frame.big > 0.05 || LOOK.match > 0.05 ? 0 : 1) - (LOOK.calm || 0)) * Math.min(1, rd * 1.4); // mood: nobody after you, then the hero is small and the land is large
     const dMax = (2.75 + 0.6 * LOOK.calm) * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45 + over * 1.75;
@@ -496,6 +496,7 @@ function makePlaceModel(q) {
     g.add(packParts(pipes)); g.userData.light = glow('#9fe0ff', 2.6, 0, 1.2, -0.6, g, 0.4); g.rotation.y = -0.9;
     return g;
   }
+  if (q.id === 'n_name') return g; // the stone itself is built by js/case.js
   if (q.id === 'k_tent') return makeRoadTent(g); // js/longroad.js
   if (q.id === 'p_star') return makePedestals(g);
   if (q.id === 'p_egg') return makeEgg(g);

@@ -33,10 +33,10 @@ BODIES.hub_kesh = { cell: 0.036, hide: 'plaster', sculpt(S) {
 } };
 // Nocturne: a slender stone lighthouse that keeps a flame against the dark.
 BODIES.hub_nocturne = { cell: 0.038, hide: 'masonry', sculpt(S) {
-  S.bone('b', 0, 0, 0); const K = () => S.paint('#5a5668', { rough: 0.9 }), R = () => S.paint('#2c2a40', { rough: 0.5, metal: 0.3 }), I = () => S.paint('#8a6a3a', { rough: 0.35, metal: 0.8 }), L = () => S.paint('#ff9434', { glow: 1.1 });
+  S.bone('b', 0, 0, 0); const K = () => S.paint('#55514c', { rough: 0.9 }), R = () => S.paint('#26252a', { rough: 0.5, metal: 0.3 }), I = () => S.paint('#8a6a3a', { rough: 0.35, metal: 0.8 }), L = () => S.paint('#ff9434', { glow: 1.1 });
   K(); S.drum('b', [0, 0.16, 0], 0.86, 0.16, 0.04, 0.03); S.limb('b', [0, 0.2, 0], [0, 2.1, 0], 0.56, 0.3, 0.04); ring3(6, a => { S.limb('b', [Math.cos(a) * 0.84, 0.1, Math.sin(a) * 0.84], [Math.cos(a) * 0.46, 1.05, Math.sin(a) * 0.46], 0.1, 0.05, 0.05); S.limb('b', [Math.cos(a) * 0.84, 0.3, Math.sin(a) * 0.84], [Math.cos(a) * 0.84, 0.72, Math.sin(a) * 0.84], 0.075, 0.004, 0.03); }, 0.52);
   S.drum('b', [0, 2.14, 0], 0.46, 0.05, 0.02, 0.03); I(); ring3(8, a => S.limb('b', [Math.cos(a) * 0.35, 2.2, Math.sin(a) * 0.35], [Math.cos(a) * 0.35, 2.68, Math.sin(a) * 0.35], 0.022, 0.022, 0.006)); S.hoop('b', [0, 2.34, 0], 0.42, 0.014, 0.004); L(); S.ball('b', [0, 2.44, 0], [0.19, 0.24, 0.19], 0.01); R(); S.limb('b', [0, 2.7, 0], [0, 3.35, 0], 0.5, 0.01, 0.02); I(); S.ball('b', [0, 3.36, 0], 0.045, 0.01);
-  S.paint('#3f3a4c', { rough: 0.95 }); sides((i, g) => S.block('b', [g * 0.15, 0.9, 0.74], [0.19, 0.016, 0.27], 0.01, 0.006, [0.1, 0, g * -0.62])); I(); sides((i, g) => { S.limb('b', [g * 0.36, 0.3, 0.92], [g * 0.36, 0.86, 0.92], 0.022, 0.018, 0.005); }); L(); sides((i, g) => S.ball('b', [g * 0.36, 0.92, 0.92], [0.055, 0.075, 0.055], 0.003)); return {};
+  S.paint('#3b3835', { rough: 0.95 }); sides((i, g) => S.block('b', [g * 0.15, 0.9, 0.74], [0.19, 0.016, 0.27], 0.01, 0.006, [0.1, 0, g * -0.62])); I(); sides((i, g) => { S.limb('b', [g * 0.36, 0.3, 0.92], [g * 0.36, 0.86, 0.92], 0.022, 0.018, 0.005); }); L(); sides((i, g) => S.ball('b', [g * 0.36, 0.92, 0.92], [0.055, 0.075, 0.055], 0.003)); return {};
 } };
 // Pyra: a dug-in wedge of armour, with a siege gun pointed at the Gate.
 BODIES.hub_pyra = { cell: 0.036, hide: 'plate', sculpt(S) {

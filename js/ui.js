@@ -12,9 +12,9 @@ function setText(el, text) {
   if (el._text !== text) { el.textContent = text; el._text = text; }
 }
 
-// How much larger the words stand in a large window (--k in style.css).
+// How much larger the words stand in a large window (--ui in style.css).
 let UIK = 1;
-function measureWindow() { try { UIK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1; } catch (e) { UIK = 1; } }
+function measureWindow() { try { UIK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1; } catch (e) { UIK = 1; } }
 measureWindow(); window.addEventListener('resize', measureWindow);
 
 // ---------- Words on the screen: one at a time, quiet ----------
@@ -281,7 +281,7 @@ function updateHud() {
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
-    else if (G.nearLockedShop) {
+    else if (G.nearLockedShop && !(onNocturne() && nightOpen())) {
       const lz = G.nearLockedShop;
       const sells = lz.shop.weapons.map(id => WEAPONS[id].name).join(', ');
       text = `${lz.shop.name}: locked until you find ${placesLeft(lz)} more place${placesLeft(lz) === 1 ? '' : 's'} in ${lz.name} · sells ${sells}`;

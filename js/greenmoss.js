@@ -2,11 +2,16 @@
 //   mossClip(q, name, once)   play a clip of the model until told otherwise; mossClip(q, null): it chooses by itself from what q does
 //   mossThorns(n)             the thorns of ink that stick in its back and move with it (stepMoss in js/verdant.js says how far each one is out)
 // Clips: stand walk trot rub lower low raise thump pulled kneel breath getup sigh liedown rest lookback crouch sit give bump.
-const MOSSB = { ask: null, g: null, B: null, thorn: null, held: [] };
+const THORN_BIG = 1.55, MOSSB = { ask: null, g: null, B: null, thorn: null, held: [] };
 function loadMoss() {
   if (MOSSB.ask || !window.SF_ASSETS || !SF_ASSETS.mossback || !THREE.GLTFLoader || !window.OldMoss) return; MOSSB.ask = Promise.all([parseGlb('mossback'), parseGlb('ink_thorn')]).then(([g, t]) => {
-    SF_ASSETS.mossback = SF_ASSETS.ink_thorn = null; const B = MOSSB.B = new OldMoss(g); B.high.material.roughness = 0.9; MOSSB.g = B.root; MOSSB.thorn = t.scene; t.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = inkMaterial(new THREE.MeshStandardMaterial({ map: o.material.map, normalMap: o.material.normalMap, color: '#30333a', roughness: 0.2 })); } });
+    SF_ASSETS.mossback = SF_ASSETS.ink_thorn = null; const B = MOSSB.B = new OldMoss(g); B.high.material.roughness = 0.9; MOSSB.g = B.root; MOSSB.thorn = t.scene; t.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = thornMaterial(o.material); } });
   }).catch(e => console.warn('The moss-back keeps its simple shape', e));
+}
+// Wet, black and shining, with a cold edge: the one thing up there that does not belong to it. It stays real where the world is only scratches.
+function thornMaterial(old) {
+  const m = new THREE.MeshStandardMaterial({ map: old.map, normalMap: old.normalMap, color: '#17191f', roughness: 0.07, metalness: 0.25, defines: { STANDARD: '', FIGURE: '' } });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float nv = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += vec3(0.42, 0.62, 0.92) * (1.5 * nv * nv * nv * nv + 0.10 * nv); }'); }; m.customProgramCacheKey = () => 'thorn1'; return m;
 }
 function mossClip(q, name, once, speed = 1) { if (q.clip && name && q.clip.name === name) { q.clip.speed = speed; return; } q.clip = name ? { name, once: !!once, speed } : null; }
 { const plain = GF_BODY.moss; GF_BODY.moss = q => { loadMoss(); if (!MOSSB.g) { const b = plain(q); b.plain = true; return b; } const b = { g: new THREE.Group(), tall: 3.3 }; b.g.add(MOSSB.g); b.free = () => { mossThorns(0); MOSSB.g.removeFromParent(); }; b.pose = (o, dt, t) => mossModelPose(o, dt, t); return b; }; }
@@ -21,8 +26,8 @@ function mossModelPose(q, dt, t) {
   B.reach = gfxLevel().near ?? 1; B.update(dt, Math.hypot(q.x - R.camera.position.x, q.z - R.camera.position.z) / q.size);
 }
 function mossThorns(n) { // 0..3 of them in its back
-  const B = MOSSB.B; if (!B) return; for (let i = 0; i < 3; i++) if (!!B.held[i] !== (i < n)) { B.thorn(i, i < n ? MOSSB.thorn.clone() : null); if (i >= n) B.wound(i, 0); else B.held[i].scale.setScalar(1 / GF_INFO.moss.size); }
+  const B = MOSSB.B; if (!B) return; for (let i = 0; i < 3; i++) if (!!B.held[i] !== (i < n)) { B.thorn(i, i < n ? MOSSB.thorn.clone() : null); if (i >= n) B.wound(i, 0); else B.held[i].scale.setScalar(THORN_BIG / GF_INFO.moss.size); }
 }
 function mossThornAt(i, k, t) { // k: 0 deep in, 1 out, 2 gone
-  const B = MOSSB.B, o = B && B.held[i]; if (!o) return; const s = 1 / GF_INFO.moss.size, up = Math.min(k, 1); o.visible = k < 2; o.position.set(k > 0 && k < 1 ? Math.sin(t * 31) * 0.008 : 0, (up * 0.62 + Math.max(0, k - 1) * 2.2) * s, 0); o.rotation.z = o.rotation.z + (k > 1 ? 0.06 : 0); o.scale.setScalar(s * (k > 1 ? Math.max(0.01, 2 - k) : 1)); B.wound(i, clamp(1 - Math.max(0, k - 1), 0, 1) * (0.86 + 0.14 * Math.sin(t * 2.2 + i)));
+  const B = MOSSB.B, o = B && B.held[i]; if (!o) return; const s = THORN_BIG / GF_INFO.moss.size, up = Math.min(k, 1); o.visible = k < 2; o.position.set(k > 0 && k < 1 ? Math.sin(t * 31) * 0.008 : 0, (up * 0.62 + Math.max(0, k - 1) * 2.2) * s, 0); o.rotation.z = o.rotation.z + (k > 1 ? 0.06 : 0); o.scale.setScalar(s * (k > 1 ? Math.max(0.01, 2 - k) : 1)); B.wound(i, clamp(1 - Math.max(0, k - 1), 0, 1) * (0.86 + 0.14 * Math.sin(t * 2.2 + i)));
 }

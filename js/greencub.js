@@ -4,7 +4,7 @@
 const CUBB = { ask: null, g: null, B: null };
 function loadCub() {
   if (CUBB.ask || !window.SF_ASSETS || !SF_ASSETS.night_panther || !THREE.GLTFLoader || !window.PantherBody) return;
-  CUBB.ask = parseGlb('night_panther').then(g => { SF_ASSETS.night_panther = null; CUBB.B = new PantherBody(g); CUBB.g = CUBB.B.root; }).catch(e => console.warn('The panther keeps its simple shape', e));
+  CUBB.ask = parseGlb('night_panther').then(g => { SF_ASSETS.night_panther = null; CUBB.B = new PantherBody(g); CUBB.B.material.roughness = 1.35; CUBB.g = CUBB.B.root; }).catch(e => console.warn('The panther keeps its simple shape', e));
 }
 { const plain = GF_BODY.cub; GF_BODY.cub = q => { if (q !== GREEN.cub) return plain(q); loadCub(); if (!CUBB.g) { const b = plain(q); b.waits = () => !!CUBB.g; return b; } const b = { g: new THREE.Group(), tall: 1.0 }; b.g.add(CUBB.g); b.free = () => CUBB.g.removeFromParent(); b.pose = cubPose; return b; }; }
 const cubV = new THREE.Vector3();
