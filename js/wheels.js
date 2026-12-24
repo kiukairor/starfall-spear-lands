@@ -7,7 +7,7 @@
 
 const WHEELS = { world: null, moving: [], lights: [], onE: null, honkAt: null, list: [], drawn: '', dirty: true, wrecks: [], care: 0, bodies: [], bumpT: 0 };
 const RIDE_NAME = { city: 'the small car', cab: 'the cab', van: 'the van', moped: 'the moped', trike: 'the three-wheeler', bus: 'the bus', tug: 'the tug', trolley: 'the trolleybus', boat: 'the boat' };
-const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#a8842c', '#9c7a28', '#b08c34'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#8a8470'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
+const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#a8842c', '#9c7a28', '#b08c34'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#625d4e'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
 const onEarth = () => !!(LAND.layout && LAND.layout.city);
 const roadRide = () => (G.kart && VEHICLES[G.kart.kind] && VEHICLES[G.kart.kind].road ? G.kart : null);
 
@@ -71,7 +71,7 @@ function addStanding(rec, yours) { const c = { ...rec, rec: yours ? rec : null, 
 function dropStanding(rec) { const c = WHEELS.list.find(q => q === rec || q.rec === rec); if (!c) return; for (const w of c.walls) dropWall(w); WHEELS.list = WHEELS.list.filter(q => q !== c); WHEELS.dirty = true; }
 function layWheels() { // when you arrive in the town
   if (WHEELS.world === R.world) for (const c of WHEELS.list) for (const w of c.walls) dropWall(w); // laid out again in the same town: take the old ones away first
-  WHEELS.world = R.world; WHEELS.falling = null; WHEELS.list = []; WHEELS.wrecks = []; WHEELS.dirty = true; WHEELS.onE = null; const E = earthProg(), b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === 'earth' && b.k) E.cars.push({ x: b.x / PX, z: b.y / PX, h: b.h, k: b.k, c: b.c }); while (E.cars.length > 4) E.cars.shift(); }
+  if (typeof lastOff === 'function') lastOff(); WHEELS.world = R.world; WHEELS.falling = null; WHEELS.list = []; WHEELS.wrecks = []; WHEELS.dirty = true; WHEELS.onE = null; const E = earthProg(), b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === 'earth' && b.k) E.cars.push({ x: b.x / PX, z: b.y / PX, h: b.h, k: b.k, c: b.c }); while (E.cars.length > 4) E.cars.shift(); }
   const gone = new Set([...E.taken.map(q => q.id), ...E.cars.map(q => q.id)]); for (const c of standingPlan()) if (!gone.has(c.id)) addStanding(c, false); for (const c of E.cars) addStanding(c, true); if (typeof layTraffic === 'function') layTraffic();
 }
 function borrow(c) {
@@ -116,7 +116,7 @@ function updateRoad(dt, k, raw) {
   if (WHEELS.bot) WHEELS.bot(k, inp, dt); if (k.limit === 0) { inp.throttle = k.speed > 6 ? -1 : 0; inp.drift = false; if (Math.abs(k.speed) < 0.3 * PX) k.speed = 0; } if (k.dead > 0) { k.dead -= dt; inp.throttle = 0; } if (k.stick && inp.throttle > -0.5) inp.throttle = 1; // limit 0: it is to stand still; stick: the pedal of an old cab
   let x = p.x / PX, z = p.y / PX; const ch = Math.cos(k.heading), sh = Math.sin(k.heading);
   if ((k.sense -= dt) <= 0) { k.sense = 0.05; const g = k.on = k.hall ? WHEEL_GROUND.hall : wheelGround(x, z); k.grip = W.hull ? 1 : k.hall ? g.dry : tyreGrip(g); const e = Math.max(1.2, W.L / 2); k.slope = W.hull ? 0 : (hillAt(x + ch * e, z + sh * e) - hillAt(x - ch * e, z - sh * e) + (k.lift ? k.lift(x + ch * 0.5, z + sh * 0.5) - k.lift(x - ch * 0.5, z - sh * 0.5) : 0) * 2 * e) / (2 * e); k.bank = W.hull ? 0 : (hillAt(x - sh, z + ch) - hillAt(x + sh, z - ch)) / 2; k.crowd = crowdNear(x, z, 9 + Math.abs(k.speed) / PX * 1.9); }
-  careFor(k, x, z, ch, sh, W, dt);
+  k.will = inp.throttle; careFor(k, x, z, ch, sh, W, dt);
   const h0 = k.heading, vb = k.vy, did = driveStep(k, inp, dt, V, { grip: k.grip, slope: k.slope, load: k.load, top: k.limit || 1, g: k.airG }), ox = p.x, oy = p.y; let ax = k.ax, ay = k.ay;
   roadMove(p, k, V, dt, h0); if (p.kbx || p.kby) { p.x += p.kbx * dt; p.y += p.kby * dt; p.kbx *= Math.pow(0.001, dt); p.kby *= Math.pow(0.001, dt); }
   if (k.hold2) k.hold2(k, p, dt); // a job's own rails: the wires, a quay
@@ -137,9 +137,20 @@ function updateRoad(dt, k, raw) {
   stepSleeper(k, dt); p.hazardT -= dt; p.invuln -= dt; p.depth = 0; p.breath = BREATH;
 }
 // Somebody stands there. The car holds back by itself, as anybody would: walking pace beside people, and time to stop in front of them.
+// Somebody stands before a bumper that wants to move and has nowhere to go but where they are: they take the nearest free piece of pavement, at a walk.
+function makeRoom(w, x, z, c, s, W, dt) {
+  if (w.fixedPlace) return; let best = null, most = 1e9; const inWay = (X, Z) => { const a = (X - x) * c + (Z - z) * s, b = Math.abs(-(X - x) * s + (Z - z) * c); return a > -W.len / 2 - 0.4 && a < W.len / 2 + 7 && b < W.wid / 2 + 0.55; };
+  if (w.room && !inWay(...w.room)) best = w.room; else for (let r = 0.8; r < 7 && !best; r += 0.6) for (let i = 0; i < 16; i++) { const X = w.x + Math.cos(i * TAU / 16) * r, Z = w.z + Math.sin(i * TAU / 16) * r; if (landD(X, Z) > -0.45 || inWay(X, Z)) continue; const e = r - 0.05 * Math.min(6, -landD(X, Z)); if (e < most) { most = e; best = [X, Z]; } }
+  w.room = best; if (!best) return; const dx = best[0] - w.x, dz = best[1] - w.z, d = Math.hypot(dx, dz) || 1, g = Math.min(d, 1.9 * dt); w.x += dx / d * g; w.z += dz / d * g; w.a = Math.atan2(dx, dz); w.v = 1.9; w.step += g; w.lift = 1;
+}
+// The last rule, whatever went wrong before it: nobody is ever under something that rolls. Whoever would be springs sideways, off its line, as people do.
+function springAside(L, x, z, h, W, v, dt, car) {
+  const c = Math.cos(h), s = Math.sin(h); for (const q of L) { const w = q.w; if (!w) continue; const X = w.x - x, Z = w.z - z, a = X * c + Z * s, b = -X * s + Z * c, side = W.wid / 2 + 0.34 - Math.abs(b), ahead = Math.abs(a) - W.len / 2; if (side <= 0 || ahead > 0.35 + v * 0.22 || a < 0 && ahead > 0.3) continue; let to = b < 0 ? -1 : 1; const free = t => landD(w.x - s * t * (side + 0.05), w.z + c * t * (side + 0.05)) < -0.2; if (!free(to)) { if (free(-to) && W.wid / 2 + Math.abs(b) < 1.3) to = -to; else { if (car) car.v = Math.max(0, car.v - 22 * dt); continue; } }
+    const g = Math.min(to * b > 0 ? side : W.wid + 0.68 - side, 5.5 * dt); w.x -= s * to * g; w.z += c * to * g; w.lift = 1; w.dodge = 0.8; w.dl = 0.45; if (w.mode === 'cross') w.v = Math.max(w.v, 2.4); }
+}
 function careFor(k, x, z, ch, sh, W, dt) {
-  const L = k.crowd; k.nearest = 99; if (!L || !L.length) return; const v = k.speed / PX, dir = v < 0 ? -1 : 1; let most = 99;
-  for (const q of L) { const X = q.x - x, Z = q.z - z, a = (X * ch + Z * sh), b = Math.abs(-X * sh + Z * ch) - W.wid / 2 - (q.r || 0.25), f = Math.abs(a) - W.len / 2 - (q.r || 0.25), gap = f > 0 && b > 0 ? Math.hypot(f, b) : Math.max(f, b); k.nearest = Math.min(k.nearest, gap); if (gap < 1.5) most = Math.min(most, gap < 0.55 ? (a * dir > 0 && b < 0.5 ? clamp((gap - 0.3) * 5, 0, 1.4) : 1.4) : mix(1.6, 3.2, (gap - 0.55) / 0.95)); if (a * dir > 0) { const turn = Math.abs(k.yr || 0) * 0.5 * Math.abs(a) + 0.45; if (b < turn) most = Math.min(most, 1.4 + Math.sqrt(2 * 7.5 * Math.max(0, f - 1.2 - Math.abs(v) * 0.12))); } }
+  const L = k.crowd; k.nearest = 99; if (!L || !L.length) return; if (Math.abs(k.speed) > 0.3 * PX) springAside(L, x, z, k.speed < 0 ? k.heading + Math.PI : k.heading, W, Math.abs(k.speed) / PX, dt, null); const v = k.speed / PX, dir = Math.abs(v) > 0.15 ? Math.sign(v) : k.will < 0 ? -1 : 1; let most = 99;
+  for (const q of L) { const X = q.x - x, Z = q.z - z, a = (X * ch + Z * sh), b = Math.abs(-X * sh + Z * ch) - W.wid / 2 - (q.r || 0.25), f = Math.abs(a) - W.len / 2 - (q.r || 0.25), gap = f > 0 && b > 0 ? Math.hypot(f, b) : Math.max(f, b); k.nearest = Math.min(k.nearest, gap); const front = a * dir > 0 && f > -0.7 && b < 0.3; if (gap < 1.5) most = Math.min(most, gap < 0.55 ? (front ? clamp((f - 0.25) * 5, 0, 1.4) : 1.4) : mix(1.6, 3.2, (gap - 0.55) / 0.95)); if (front && f < 1.3 && Math.abs(v) < 1.6 && Math.abs(k.will || 0) > 0.2 && q.w) makeRoom(q.w, x, z, ch * dir, sh * dir, W, dt); if (a * dir > 0) { const turn = Math.abs(k.yr || 0) * 0.5 * Math.abs(a) + 0.45; if (b < turn) most = Math.min(most, 1.4 + Math.sqrt(2 * 7.5 * Math.max(0, f - 1.2 - Math.abs(v) * 0.12))); } }
   if (Math.abs(v) > most) { const n = Math.max(most, Math.abs(v) - 15 * dt); k.speed = dir * (k.nearest < 0.75 ? Math.min(n, Math.max(most, 1.45)) : n) * PX; k.cared = (k.cared || 0) + dt; if (Math.abs(v) > 3 && k.nearest < 2.6 && !(G.time - (WHEELS.peepAt || -9) < 5)) { WHEELS.peepAt = G.time; peep(k); } if (k.cared > 0.4) wheelOnce('E020'); }
 }
 // The words are in one table, js/earthwords.js (EW). A line is said by its number; nothing happens while the table is not there yet.
@@ -185,7 +196,8 @@ function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'
 
 function stepWheels(dt) { if (WHEELS.falling && (WHEELS.falling.t += dt) > 5) WHEELS.falling = null;
   if (WHEELS.world !== R.world) layWheels(); const p = G.player, k = roadRide(), x = p.x / PX, z = p.y / PX; CARS.thupT -= dt; WHEELS.moving.length = 0;
-  if (k) { const W = VEHICLES[k.kind].road; WHEELS.moving.push({ x, z, h: k.heading, v: k.speed / PX, len: W.len, wid: W.wid, own: true }); if (!k.job) G.prog.driving = { w: 'earth', x: p.x, y: p.y, h: k.heading, k: k.kind, c: k.paint }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 20) puff(p.x + Math.cos(k.heading) * W.len * 0.42 * PX, p.y + Math.sin(k.heading) * W.len * 0.42 * PX, '#b8bcc0', 0.8); } }
+  if (k) { const W = VEHICLES[k.kind].road; { const v = k.speed / PX, back = v < -0.1 || Math.abs(v) <= 0.1 && k.will < 0; WHEELS.moving.push({ x, z, h: back ? k.heading + Math.PI : k.heading, v: Math.max(Math.abs(v), Math.abs(k.will || 0) > 0.2 ? 0.9 : 0), len: W.len, wid: W.wid, own: true }); } // people read what you are about to do, also backwards
+    if (!k.job) G.prog.driving = { w: 'earth', x: p.x, y: p.y, h: k.heading, k: k.kind, c: k.paint }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 20) puff(p.x + Math.cos(k.heading) * W.len * 0.42 * PX, p.y + Math.sin(k.heading) * W.len * 0.42 * PX, '#b8bcc0', 0.8); } }
   else { if (G.prog.driving) delete G.prog.driving; let near = null, nd = 9; if (!G.cine && !G.dialogue && !G.kart) for (const c of WHEELS.list) { if (c.dead || Math.abs(c.x - x) > 8 || Math.abs(c.z - z) > 8) continue; const W = VEHICLES[c.k].road, a = (x - c.x) * Math.cos(c.h) + (z - c.z) * Math.sin(c.h), b = -(x - c.x) * Math.sin(c.h) + (z - c.z) * Math.cos(c.h), d = Math.hypot(Math.max(0, Math.abs(a) - W.len / 2), Math.max(0, Math.abs(b) - W.wid / 2)); if (d < 1.25 && d < nd) { nd = d; near = c; } } if (near && !G.nearPlace && !G.nearNpc) G.nearPlace = { kind: 'odd', text: near.clamp ? 'look at the clamp' : 'take ' + RIDE_NAME[near.k], use: () => (near.clamp ? sfx('ui') : borrow(near)) }; }
   if (k) firmStep(k, dt); if (typeof stepPassed === 'function') stepPassed(dt); if (k && typeof stepLeaf === 'function') stepLeaf(k, dt);
   if (typeof stepTraffic === 'function') stepTraffic(dt); if (typeof stepWardens === 'function') stepWardens(dt); if (typeof stepBus === 'function') stepBus(dt); if (typeof stepRadio === 'function') stepRadio(dt); returnBorrowed(dt); if (typeof stepFares === 'function') stepFares(dt); if (typeof stepLastDrive === 'function') stepLastDrive(dt);
