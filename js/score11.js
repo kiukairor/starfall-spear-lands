@@ -157,6 +157,15 @@ Object.assign(SCOREBOOK, {
       .sec(8, K2, s => near(steps(s)).line('womenoo', 'A4:3 E5:1 D5:4 Bb4:1 C5:7 D5:3 A5:1 G5:4 E5:1 F5:7', { v: [0.6, 0.86] }).line('celli', 'A3:3 E4:1 D4:4 Bb3:1 C4:7 D4:3 A4:1 G4:4 E4:1 F4:7', { v: [0.36, 0.6], lead: false }).pad('menoo', { lo: 40, hi: 56, n: 2, v: 0.5 }).choir('menah', { from: 4, lo: 41, hi: 56, n: 2, v: [0.1, 0.5] }).bass('basses', { lo: 25, v: 0.46 }).bass('pedal', { from: 4, lo: 34, v: [0.1, 0.4] }).arp('harpsi', { rate: 0.5, lo: 57, pat: [0, 2, 1, 3, 2, 1, 2, 1], v: 0.24, lp: 1600, send: 0.9 }).pad('silver', { lo: 76, hi: 88, n: 1, v: 0.26 }).build(32, 5, 0.4))
       .sec(8, K, s => near(steps(s)).blow(0, 0.6).sing('menah', tuneA, { oct: -1, v: [0.6, 0.8] }).line('trombone', tuneA, { oct: -1, v: 0.44, lead: false }).line('womenah', tuneA, { oct: 0, v: [0.4, 0.66], lead: false }).pad('organ', { lo: 50, hi: 65, v: [0.16, 0.4] }).bass('pedal', { lo: 34, v: 0.5 }).bass('basses', { lo: 25, v: 0.5 }).arp('harpsi', { rate: 0.5, lo: 57, pat: [0, 2, 1, 3, 2, 1, 2, 1], v: 0.3, lp: 1600, send: 0.9 }).tide('tremviolins', { lo: 74, hi: 86, n: 2, v: [0.04, 0.3] }))
       .sec(4, 'Dm | Dm | Dm | Dm', s => near(steps(s)).hit('toll', 0, { n: 50, v: 0.4, d: 12, send: 1 }).pad('menoo', { lo: 38, hi: 53, n: 2, v: [0.4, 0.2] }).line('womenoo', 'A4:6 -:10', { v: 0.36 }).hit('bowed', 8, { n: 60, v: 0.34, d: 7 }), { mark: true }); }],
+  // The only time the court is heard in the land of silence: a window breaks, the whole orchestra stands there, and with every few candles some of the
+  // players go out. One voice has the last note, and it dies with the last candle. Twelve beats; scoreCandles(seconds) sets the speed.
+  candles: [{ bpm: 60, vol: 1.12, tr: -2, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => B
+    .sec(3, 'Dm | Eb/D | A/C#:1 Bbm/Db:3', s => s.blow(0, 1).hit('toll', 0, { n: 50, v: 0.6, d: 8, send: 1 }).hit('gong', 0, { v: 0.5 })
+      .line('trumpet', 'D4:3', { v: 0.7, lead: false }).line('trombone', 'D3:3 A3:1', { v: [0.95, 0.7], lead: false }).line('violins', 'D5:3 A5:1', { v: [0.9, 0.7], lead: false }).pad('organ', { to: 1, lo: 50, hi: 69, n: 4, v: [0.7, 0.4] }).bass('tuba', { to: 1, lo: 33, v: [0.8, 0.5] }).bass('pedal', { to: 1, lo: 34, v: [0.8, 0.5] })
+      .line('menah', 'D3:3 A3:1 G3:4', { v: [1, 0.5], lead: false }).line('menah2', 'D3:3 A3:1', { v: [1, 0.7], lead: false }).line('womenah2', 'D5:3 A5:1', { v: [0.9, 0.7], lead: false }).line('womenah', 'D5:3 A5:1 G5:3', { v: [0.95, 0.42], lead: false }).line('horn', 'D4:3 A4:1 G4:2', { v: [0.95, 0.5], lead: false }).pad('celli', { to: 2, lo: 45, hi: 58, n: 2, v: [0.7, 0.24] }).bass('basses', { to: 2, lo: 25, v: [0.7, 0.26] }).pad('menoo', { to: 2, lo: 41, hi: 55, n: 2, v: [0.6, 0.26] }).long('tremviolins', 0, 5, 81, 0.6, 0.12).long('tremviolas', 0, 6.5, 69, 0.6, 0.12)
+      .arp('harpsi', { rate: 0.5, lo: 57, pat: [0, 2, 1, 3, 2, 1, 2, 1], v: [0.56, 0.1], send: 0.9 }).hit('giant', 3, { v: 0.7 }).hit('giant', 4, { v: 0.8 }).hit('giant', 7, { v: 0.44 }).hit('giant', 8, { v: 0.36 })
+      .line('womenoo', 'D4:3 A4:1 G4:4 E4:1', { v: [0.7, 0.44] }).long('womenoo', 9, 3, 65, 0.42, 0.015).long('silver', 0, 12, 77, 0.24, 0.01))
+    .sec(1, 'Bbm/Db', s => s)],
   // The ball: a music box as large as a wardrobe, then an orchestra that is not there. Three beats to the bar.
   waltz: [{ bpm: 144, vol: 0.95, tr: -2, mix: 'dark', hall: 'cathedral', meter: 3, phrase: 12 }, B => {
     const A1 = 'Dm | Gm/D | A/C#:1 Dm:2 | Dm | F/A | Gm | Gm/Bb:1 A:2 | A | A/E | Bb/D | Gm:1 A:2 | A7 | Dm | Gm/Bb | A/C#:1 Dm:2 | Dm', B1 = 'Bb | F/A | Gm | Dm/F | Eb | Bb/D | A/C# | A7 | Bb | F/A | Gm | Dm/F | Eb | A7 | Dm | Dm';
@@ -219,7 +228,7 @@ function loadChoir(src = 'assets/orchestra11.js') {
 function buildHall() { const E = AUDIO.ctx && scoreEngine(); if (scoreSmall()) return; if (!E) { setTimeout(buildHall, 700); return; } const r = E.warm('cathedral').next(); if (r.done) E.hallOf('cathedral'); else setTimeout(buildHall, G.running && !G.paused ? 25 : 4); }
 const waitForSeats = setInterval(() => { if (SCORE.state === 'loading' || SCORE.state === 'idle') return; clearInterval(waitForSeats); if (SCORE.state === 'ready') setTimeout(loadChoir, 1200); }, 400);
 
-const SCENES11 = { storm: 1, five: 1, blight1: 1, blight2: 1, blight3: 1, colour: 1, farewell: 1, hours: 1, court: 1, waltz: 1, case: 1, shade: 1, moon: 1, morning: 1, silence: 1 };
+const SCENES11 = { storm: 1, five: 1, blight1: 1, blight2: 1, blight3: 1, colour: 1, farewell: 1, hours: 1, court: 1, candles: 1, waltz: 1, case: 1, shade: 1, moon: 1, morning: 1, silence: 1 };
 const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a change comes on the next bar, not at the end of the phrase
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
@@ -239,6 +248,9 @@ function scoreStrike() {
   for (const q of E.playing) E.stop(q, 0.1, hit); E.clock(0); SCORE.clockSet = 0; E.hit(62 + (P ? P.piece.tr : 0), 0, 1); E.gate(start - 1.12, 1);
   const Q = E.start(C, { at: start, level: 0 }); Q.key = Q.id = 'colour'; S11.level = 0; S11.calmT = 0; S11.bloom = hit + STRIKE11; return S11.bloom - now;
 }
+// The window breaks and the candles of the hall go out one after another: secs = from now to the last of them (8 to 20). Afterwards: silence, until
+// scoreScene(null).
+function scoreCandles(secs = 12) { S11.secs = clamp(secs, 8, 20); return scoreScene('candles', { now: true, then: 'silence', again: true, bpm: 12 * 60 / S11.secs }); }
 const scoreBloom = () => (S11.bloom && AUDIO.ctx ? S11.bloom - AUDIO.ctx.currentTime : 0); // seconds until the great chord, below zero after it
 function scoreLook(v, secs = 0.8) { if (v === 'sag') { S11.look = 'sag'; S11.sag = secs; } else S11.look = v ? 'stop' : ''; }
 
@@ -267,10 +279,10 @@ function score11(dt, E, P) {
   const mask = key === 'five' ? S11.five : null, held = SCORE.held;
   if (!mine) {
     E.cap = Math.max(E.cap, scoreCap(64, 48));
-    const piece = scorePiece(key), o = S11.opt, sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : held === null ? 0 : Math.min(held, piece.mix.length - 1);
-    let at = now + 0.15, from = 0;
+    const o = S11.opt, piece = o.bpm ? Object.assign({}, scorePiece(key), { bpm: o.bpm }) : scorePiece(key), sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : held === null ? 0 : Math.min(held, piece.mix.length - 1);
+    let at = now + (o.now ? 0.05 : 0.15), from = 0;
     if (P) {
-      const bar = P.piece.meter || 4, phrase = P.piece.phrase || 16, end = E.nextBeat(P, phrase); at = o.now ? E.nextBeat(P) : sharp || !SCENES11[P.key] ? E.nextBeat(P, bar) : end - now < 9 ? end : E.nextBeat(P, bar * 2);
+      const bar = P.piece.meter || 4, phrase = P.piece.phrase || 16, end = E.nextBeat(P, phrase); at = o.now ? now + 0.05 : sharp || !SCENES11[P.key] ? E.nextBeat(P, bar) : end - now < 9 ? end : E.nextBeat(P, bar * 2);
       const wait = at - now; if (sharp && wait > 1) E.lift(at, 62 + piece.tr, wait); E.stop(P, o.now || sharp ? 0.3 : 3, at);
     }
     if (key === 'waltz' && S11.at) { from = Math.floor(S11.at / 3) * 3 % piece.beats; S11.at = 0; } else if (piece.loop && piece.marks.length > 1 && (SCORE.first[key] || 0) > 0 && !sharp) from = piece.marks[SCORE.first[key] % piece.marks.length];
