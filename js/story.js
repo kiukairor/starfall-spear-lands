@@ -42,7 +42,7 @@ const NPCS = [
 const STORY_INTRO = [
   'On Haven, the year is 3127.',
   'Long ago, a people called the Ancients lived among these stars. They locked a terrible power, the Void Heart, behind a gate on the fire world Pyra.',
-  'Five Star Keys keep that gate locked. The Ancients hid them on five worlds.',
+  'Five Star Keys keep that gate shut. Somebody hid them on five worlds, and never said why.',
   'Now Admiral Voss and his soldiers, the Void Syndicate, want those keys.',
   'Last night, his robots attacked Haven. Haven is your home.',
 ];
@@ -102,7 +102,7 @@ const MAIN_QUEST = [
       ['voss', 'So the little colonist woke up the old machine. How touching.'],
       ['voss', 'I am Admiral Voss. On the world of Pyra there is a gate, and five Star Keys keep it locked. I want them all.'],
       ['voss', 'Stay on your farm, colonist. Or don\'t. I would enjoy hunting you.'],
-      ['aria', 'If he opens that gate, every world will burn. We must find the five Star Keys before he does!'],
+      ['aria', 'If he reaches that gate first, {name}, there will be nothing to come home to. We find the keys before he does.'],
       ['aria', 'The first key is on Glacius, the ice world. Let us fly there.']],
     reward: { gold: 150, gadget: 'frag_grenade', flag: 'ship', unlock: 'glacius' } },
   { id: 'to_glacius', type: 'travel', planet: 'glacius', text: 'Fly to Glacius: press E at the ship',
@@ -256,6 +256,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Time runs fast near the Gate. Walk towards the light, and watch him grow.'], win: 'He is huge!',
     done: [['voss', 'A farmer. No ship, no spear. And a lizard.'],
       ['voss', 'Eleven times you came to this gate in a ship, colonist. Never once on foot. Interesting.'],
+      ['voss', 'And she is in your hand. Eleven times she carried you. Ask her where she set you down, the first time.'],
       ['voss', 'Take them.']] },
   { id: 'p_ride', type: 'own', zone: 'void_gate', lamps: 1, text: 'Climb on Dracofour: press E. Fly home!',
     say: ['aria', 'One lamp. Climb on, now. Home is that way. He knows.'] },
@@ -296,7 +297,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Take the five keys to the stone pedestals, {name}.'],
     done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
-      ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. I am about to find out how.'],
+      ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. Raxa wrote it down, and I folded the page for you. Eleven times I have asked for this day back. I will show you why, on the way down.'],
       ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
   { id: 'circle', type: 'travel', planet: 'haven', text: 'Board the ship and fly through the Void Gate' },
@@ -324,7 +325,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_pond' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
@@ -375,7 +376,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n) || greenPos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { const m = morningPos(n) || greenPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;

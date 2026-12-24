@@ -23,7 +23,7 @@ function keepOnStair(o) {
   const [tx, tz, R0] = CITADEL.tower, x = o.x / PX, z = o.y / PX, r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.25) { o.u = -1; return -1; }
   let u = stairU(x, z, o.u >= -0.1 ? o.u : undefined); if (u < -0.06) u = -0.06; if (o.u > 2.8 && u > 2.9 || o.u >= 2.99 && r < 1.5) { // the flat stone at the top
     if (r < 1.45 || Math.abs(u - 3) > 0.12 && r < 2.2) { o.u = 3; return 3; } if (u < 2.88 || r > 2.2) { const f = u - Math.floor(u); if (f > 0.7 && f < 0.97) { o.u = 2 + f; } else { const k = Math.min(r, 2.1) / r; o.x = (tx + (x - tx) * k) * PX; o.y = (tz + (z - tz) * k) * PX; o.u = 3; return 3; } } }
-  u = Math.min(u, 3); o.u = u; if (u < 0.03 && z < tz - 6) return u; const want = clamp(r, stairR(u) - 0.55, stairR(u) + 0.55); if (Math.abs(want - r) > 0.001) { o.x = (tx + (x - tx) / r * want) * PX; o.y = (tz + (z - tz) / r * want) * PX; } return u;
+  u = Math.min(u, 3); o.u = u; const want = u < 0.03 && z < tz - 6 ? Math.max(r, stairR(u) - 0.55) : clamp(r, stairR(u) - 0.55, stairR(u) + 0.55); if (Math.abs(want - r) > 0.001) { o.x = (tx + (x - tx) / r * want) * PX; o.y = (tz + (z - tz) / r * want) * PX; } return u; // where the bridge comes in there is no outer wall, but the second turn of the stair stands behind the first like one
 }
 
 // ---------- What it is made of ----------
@@ -93,7 +93,7 @@ function letGo() {
     { dur: 5.5, fov: 58, at: cam(V3(O, 12, 6, H + 9), V3(O, 15, 9, H + 7), [tx + D.x * 20, H + 12, tz + D.z * 20], [tx + 6, H - 6, tz - 8]) },
     { dur: 8.5, fov: 55, at: cam([6, 30, 82], [52, 21, 78], [30, 4, 40], [84, 0, 74]) },
     { dur: 6.8, fov: 40, start() { LN.film = { x: vx + 0.75, y: 2.0 + hillAt(vx, vz), z: vz - 0.75, s: 0.001, k: 2.6 }; filmSay(...N.N66); }, end() { LN.film = null; }, at: cam([vx + 2.5, 1.42 + hillAt(vx, vz), vz - 1.0], [vx + 2.0, 1.5 + hillAt(vx, vz), vz - 0.75], [vx, 1.62 + hillAt(vx, vz), vz]) }, // her face, and on it the light she had forgotten
-    { dur: 8.0, fov: 44, start: say(N.N67), at: cam([COACH.x - 7.4, 1.0 + hillAt(COACH.x, COACH.z), COACH.z + 2.9], [COACH.x - 6.0, 1.3 + hillAt(COACH.x, COACH.z), COACH.z + 2.3], [COACH.x, 3.0 + hillAt(COACH.x, COACH.z), COACH.z]) },
+    { dur: 8.0, fov: 44, otto: true, start: say(N.N67), at: cam([COACH.x - 7.4, 1.0 + hillAt(COACH.x, COACH.z), COACH.z + 2.9], [COACH.x - 6.0, 1.3 + hillAt(COACH.x, COACH.z), COACH.z + 2.3], [COACH.x, 3.0 + hillAt(COACH.x, COACH.z), COACH.z]) },
     { dur: 8.0, fov: 44, start: say(N.N68), at: cam([DOB.x - 3.6, 1.1 + hillAt(DOB.x, DOB.z), DOB.z - 3.0], [DOB.x - 3.0, 1.25 + hillAt(DOB.x, DOB.z), DOB.z - 2.6], [DOB.x, 1.6 + hillAt(DOB.x, DOB.z), DOB.z]) },
     { dur: 6.6, fov: 42, start: say(N.N69), at: cam([SHOP.x - 0.1, 1.45 + hillAt(SHOP.x, SHOP.z), SHOP.z + 3.9], [SHOP.x - 0.5, 1.45 + hillAt(SHOP.x, SHOP.z), SHOP.z + 3.4], [SHOP.x - 1.45, 1.36 + hillAt(SHOP.x, SHOP.z), SHOP.z + 0.9]) },
     { dur: 6.5, fov: 46, start() { F.sun = 0; G.player.angle = 0.05; LIO.a = 0.05; }, at: cam([tx - 5.6, H + 1.3, tz + 1.6], [tx - 4.6, H + 1.5, tz + 1.1], [tx + 20, H + 1.2, tz], [tx + 20, H + 2.4, tz]) },
@@ -101,7 +101,7 @@ function letGo() {
     { dur: 3.0, fov: 34, start() { LIO.word = '1'; LIO.show = 99; filmSay(...N.N70); }, at: (t, pos, look) => { const L = LIO, h = hillAt(L.x, L.z); pos.set(L.x + 1.9 - t * 0.1, 1.15 + h, L.z - 1.0); look.set(L.x, 1.02 + h, L.z); } },
     { dur: 6.0, fov: 46, at: cam([tx - 4.6, H + 1.5, tz + 1.1], [tx - 6.6, H + 2.0, tz + 1.8], [tx + 20, H + 2.4, tz], [tx + 20, H + 3.0, tz]) },
   ];
-  F.starts = []; let s = 0; for (const q of shots) { F.starts.push(s); s += q.dur; const st = q.start; q.start = () => { F.shot = shots.indexOf(q); if (st) st(); }; q.tick = (t, dt) => { F.t = F.starts[F.shot] + t * q.dur; filmOfMorning(F, dt); }; }
+  F.starts = []; let s = 0; for (const q of shots) { F.starts.push(s); if (q.otto) F.otto = s; s += q.dur; const st = q.start; q.start = () => { F.shot = shots.indexOf(q); if (st) st(); }; q.tick = (t, dt) => { F.t = F.starts[F.shot] + t * q.dur; filmOfMorning(F, dt); }; }
   playCine(shots, () => {
     MN.film = null; MN.dawn = false; MN.night = null; GH.seat = null; LIO.word = ''; LIO.show = 0; LIO.mode = 'follow'; MN.carry = false; R.handsFree = false; G.clock = Math.ceil(G.clock / DAY_CYCLE.length) * DAY_CYCLE.length + 2; G.wasNight = false; scoreRelease(); handsTied(false); smallScreen('');
     nightBook().days = 1; R.cam.ready = false; R.cam.yaw = p.angle; chapterOf('nocturne').done.n_moon = 1; MN.still = 10; document.body.classList.add('still'); setTimeout(() => document.body.classList.remove('still'), 14000); saveGame(); R.lookFresh = true;
@@ -117,6 +117,7 @@ function filmOfMorning(F, dt) {
   for (const v of R.npcViews) { const a = { ves: 1.25, minna: 0.9 }[v.npc.id]; if (a !== undefined) v.model.rotation.y = a; } // they all look the same way
   // Twelve strokes, from the Refuge, across the whole world.
   const first = S[2] + 1.6, gap = 2.35; if (F.strokes < 12 && t > first + F.strokes * gap) { F.strokes++; F.ring = 1; if (F.strokes === 1) nightScene('morning'); if (AUDIO.ctx && NATURE.out && typeof scoreScene !== 'function') { const f = F.strokes === 12 ? 82.4 : 110; for (const [m, v, d] of [[1, 0.26, 4.2], [2.0, 0.16, 3], [2.4, 0.11, 2.2], [3.0, 0.08, 1.7], [4.5, 0.045, 1.1], [5.3, 0.03, 0.8]]) voice('sine', f * m, f * m * 0.998, d, v, 0, 0, 0.006); hiss(0.08, 0.12, 'bandpass', 900, 500, 0, 0, 1.4); } }
+  if (F.strokes && typeof scoreFollow === 'function') scoreFollow(t - first); // the orchestra follows the film
   // First a blue hour with a seam of light in the east, while they speak; with the great chord the sun itself, and the light runs over the land.
   MN.night = alongKeys(t, [[S[3], 1], [S[4], 0.68], [S[7], 0.50], [S[8] - 0.5, 0.40], [S[8] + 3, 0.10], [S[10], 0.03], [S[11] + 5, 0]]); MN.day = 1 - MN.night; MN.sunUp = alongKeys(t, [[S[3], -0.16], [S[4], -0.075], [S[8] - 1.5, 0.004], [S[8] + 0.6, 0.027], [S[8] + 6, 0.044], [S[11] + 6, 0.066]]); nocturneSky(); if (t > S[4] && !F.bow) { F.bow = true; GH.seat = null; GH.list.forEach(q => { q.st = 'drift'; q.doff = 0; }); }
 }
@@ -148,7 +149,8 @@ function viewSky() {
 // ---------- What it looks like ----------
 
 function viewMoon(dt) {
-  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); if (!morningCame() && BR.near && !F && Math.abs(R.camera.position.x - HALL.cx) < 13 && Math.abs(R.camera.position.z - HALL.cz) < 9) { lookFx.lid[0] = 2.2; lookFx.lid[1] = 11; lookFx.dim = 0.11; }
+  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); { const c = R.camera.position, x = p.x / PX, z = p.y / PX, dx = Math.max(0, Math.min(Math.abs(x - BALLROOM.cx), Math.abs(c.x - BALLROOM.cx)) - 12), dz = Math.max(0, Math.min(Math.abs(z - BALLROOM.cz), Math.abs(c.z - BALLROOM.cz)) - 7.5), want = !morningCame() && BR.near && !F ? 1 - clamp(Math.hypot(dx, dz) / 1.4, 0, 1) : 0;
+    BR.roof = damp(BR.roof || 0, want, R.cam.ready ? 2.4 : 60, dt); const k = BR.roof; if (k > 0.004) { lookFx.lid[0] = 58 * Math.pow(2.2 / 58, k); lookFx.lid[1] = 132 * Math.pow(11 / 132, k); lookFx.dim = Math.pow(0.11, k); } } // the dark under the roof: it comes as you step in and goes as you step out, never from one picture to the next
   const shadeUp = chapterHas('n_shade') || chapterNext('nocturne') === 'n_shade' || BR.near; // seen only from the arena on
   if (MN.carry) {
     const [x, z] = moonAt(), h = hillAt(p.x / PX, p.y / PX); m.visible = true; const fp = firstPerson() || !R.hero.visible; if (fp) { const c = R.camera; csV.set(0, -0.62, -1.25).applyQuaternion(c.quaternion).add(c.position); m.position.set(csV.x, csV.y - hillAt(csV.x, csV.z), csV.z); } else m.position.set(x, 2.32 + (p.lift || 0) + 0.04 * Math.sin(t * 1.9) + h - hillAt(x, z), z);

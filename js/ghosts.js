@@ -45,7 +45,7 @@ function courtCloth(o, stone_, whole) { // whole: a figure in one piece (court.g
         transformed.x += sway * 0.035 * sin(T_ * 1.1 + y * 2.6 + seed) * (1.0 - smoothstep(0.2, 1.5, y)); transformed.z += sway * 0.05 * sin(T_ * 0.8 + y * 2.0 + seed * 1.7) * (1.0 - smoothstep(0.2, 1.5, y));
         float bend = pose.x * 0.95 + pose.z * 0.55 + pose.y * 0.35, k = smoothstep(1.25, 2.1, y) * bend; float dy = y - 1.25, cs = cos(k), sn = sin(k); if (dy > 0.0) { float z0 = transformed.z; transformed.y = 1.25 + dy * cs - z0 * sn; transformed.z = z0 * cs + dy * sn; }
         transformed.y -= pose.y * 0.62 * smoothstep(0.0, 1.2, y); transformed.xz *= 1.0 + pose.y * 0.32 * (1.0 - smoothstep(0.0, 1.0, y)); transformed.z += pose.y * 0.22 * smoothstep(0.1, 0.6, y) * (1.0 - smoothstep(0.7, 1.3, y)); } }`);
-    s.fragmentShader = 'varying float vThin;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb *= 0.12;\n ${stone_ ? '' : 'if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vThin * vThin * 1.15) discard;'}`);
+    s.fragmentShader = 'varying float vThin;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb *= 0.12;\n ${stone_ ? '' : 'if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vThin * vThin * 1.15 * smoothstep(0.8, 2.3, length(vViewPosition))) discard;'}`);
   }; m.customProgramCacheKey = () => 'court' + (stone_ ? 1 : 0) + (whole ? 'w' : ''); return m;
 }
 const courtBody = () => geo('gh-court', courtShape);
@@ -53,24 +53,24 @@ function courtMesh(n, m, plain) { const ge = courtBody().clone(); track(ge); con
 // The real figures (assets/court.js): crowned, veiled and horned, three draw calls for every set. The simple ones above keep the books (where, which pose)
 // and are what you see until the picture data has arrived.
 const COURT = { gltf: null, ask: null, sets: [] };
-function askCourt() { if (COURT.ask || !window.SF_ASSETS || !SF_ASSETS.court) return; COURT.ask = parseGlb('court').then(g => { SF_ASSETS.court = null; COURT.gltf = g; }).catch(e => console.warn('The court stays simple:', e)); }
+function askCourt() { if (COURT.ask || !window.SF_ASSETS || !SF_ASSETS.court) return; COURT.ask = parseGlb('court').then(g => { SF_ASSETS.court = null; COURT.gltf = g; }).catch(e => { COURT.failed = true; for (const o of COURT.sets) o.count = o.instanceMatrix.count; console.warn('The court stays simple:', e); }); }
 function dressCourt(o) {
   const n = o.instanceMatrix.count, [col, stone_] = o.userData.dress; o.userData.parts = ['veiled', 'crowned', 'horned'].map((kind, k) => {
     let src = null; COURT.gltf.scene.traverse(q => { if (q.isMesh && q.name === 'Court_' + kind + (stone_ ? '_stone' : '')) src = q; }); const list = []; for (let i = 0; i < n; i++) if (i % 3 === k) list.push(i); if (!src || !list.length) return null;
     const S = src.material, m = track(courtCloth(Object.assign({}, col, { map: S.map, normalMap: S.normalMap, roughnessMap: S.roughnessMap, metalnessMap: S.metalnessMap, metalness: 1, roughness: 1 }), stone_, true)); if (!S.userData.kept) { S.userData.kept = true; if (S.map) S.map.encoding = THREE.sRGBEncoding; }
     const ge = track(new THREE.BufferGeometry()); ge.setIndex(src.geometry.index); for (const a in src.geometry.attributes) ge.setAttribute(a, src.geometry.attributes[a]); const pose = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); ge.setAttribute('pose', pose);
-    const q = new THREE.InstancedMesh(ge, m, list.length); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.userData = { list, pose }; o.add(q); return q;
+    const q = new THREE.InstancedMesh(ge, m, list.length); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.userData = { list, pose, where: o.userData.where }; o.add(q); return q;
   }).filter(Boolean); o.count = 0; o.userData.seen = [-1, -1];
 }
 function viewCourt() { // after everybody has moved
-  if (!COURT.sets.length) return; askCourt(); if (!COURT.gltf) return;
+  if (!COURT.sets.length) return; askCourt(); if (!COURT.gltf) { if (bodySoon('court', COURT)) for (const o of COURT.sets) o.count = 0; return; }
   for (const o of COURT.sets) {
     if (!o.userData.parts) dressCourt(o); if (!o.visible) continue; const A = o.instanceMatrix, B = o.userData.pose, s = o.userData.seen; if (s[0] === A.version && s[1] === B.version) continue; s[0] = A.version; s[1] = B.version;
     for (const q of o.userData.parts) { const { list, pose } = q.userData, M = q.instanceMatrix; for (let j = 0; j < list.length; j++) { const i = list[j]; for (let k = 0; k < 16; k++) M.array[j * 16 + k] = A.array[i * 16 + k]; for (let k = 0; k < 4; k++) pose.array[j * 4 + k] = B.array[i * 4 + k]; } M.needsUpdate = pose.needsUpdate = true; }
   }
 }
 function buildGhosts(g) {
-  const n = GHOST_LINES.length, body = courtMesh(n, courtCloth({ color: '#cdd6e6', emissive: '#7c90bd', emissiveIntensity: 0.10 })); body.castShadow = false; g.add(body); GH.V = { body };
+  const n = GHOST_LINES.length, body = courtMesh(n, courtCloth({ color: '#cdd6e6', emissive: '#707a88', emissiveIntensity: 0.07 })); body.castShadow = false; g.add(body); GH.V = { body };
 }
 
 // One long breath, out of a very cold place.
@@ -80,12 +80,13 @@ const GH_BREATH = [2.2, 1.8, 1.4]; // seconds it takes them to draw it: long eno
 const GH_LURE = { x: 0, z: 0, on: false }; // Zapachou: they are fonder of him than of any lantern
 function stepGhosts(dt) {
   if (GH.world !== R.world) { GH.world = R.world; makeGhosts(); } GH.t += dt; const p = G.player, hx = p.x / PX, hz = p.y / PX, peace = morningCame(), day = peace && nightAmount() < 0.5, lvl = nightLevel(), N = ghostCount();
-  const home = Math.hypot(hx - REFUGE.x, hz - REFUGE.z) < 17, lure = zapWith() ? [BD.x / PX, BD.y / PX] : null, quiet = G.cine || G.dialogue || G.kart || home || p.depth > 0.6;
+  const home = Math.hypot(hx - REFUGE.x, hz - REFUGE.z) < 17, lure = zapWith() ? [BD.x / PX, BD.y / PX] : null, quiet = G.cine || G.dialogue || G.kart || home || p.depth > 0.6 || !!nightBook().tree && Math.hypot(hx - BELLTREE.x, hz - BELLTREE.z) < 14;
   for (const q of GH.list) {
     if (q.i >= N || day && !GH.seat) { q.st = 'none'; q.pond = 0; continue; } if (q.st === 'none') q.st = 'drift'; q.t += dt; q.cd -= dt; q.puff = Math.max(0, q.puff - dt * 2.2); q.wave = Math.max(0, q.wave - dt); q.cap += ((q.sleep > 0 || day || GH.seat ? 1 : 0) - q.cap) * Math.min(1, dt * 6);
     if (peace && !GH.seat) { // in the nights after: they stand round the pond and look at the moon in the water
       const a = q.i / N * TAU + 0.13, R1 = 9.6 + 1.1 * (q.i % 2), x = POND.x + Math.cos(a) * R1, z = POND.z + Math.sin(a) * R1; q.st = 'drift'; q.sleep = 0; if (!q.pond) { q.pond = 1; q.x = x; q.z = z; } q.x = x; q.z = z; q.face = Math.atan2(POND.z - z, POND.x - x); q.y = 1.05 + Math.max(0, terrainY(x, z) - hillAt(x, z)); q.pose = 0.35; continue;
     }
+    if (GH.song && Math.hypot(q.a[0] - GH.song.x, q.a[1] - GH.song.z) < 60) { const a = q.i * 2.4, tx = GH.song.x + Math.cos(a) * (4.2 + q.i % 3 * 0.8), tz = GH.song.z + Math.sin(a) * (4.2 + q.i % 3 * 0.8), dx = tx - q.x, dz = tz - q.z, l = Math.hypot(dx, dz), v = Math.min(3.4, l); q.st = 'drift'; q.sleep = 0; if (l > 0.05) { q.x += dx / l * v * dt; q.z += dz / l * v * dt; } q.pose = l < 2 ? 0.45 : 0.1; q.face = lerpAngle(q.face, l < 2 ? Math.atan2(GH.song.z - q.z, GH.song.x - q.x) : Math.atan2(dz, dx), Math.min(1, dt * 3)); q.y += (1.05 + Math.max(0, terrainY(q.x, q.z) - hillAt(q.x, q.z)) - q.y) * Math.min(1, dt * 2.5); q.songs = true; continue; } if (q.songs) { q.songs = false; q.pose = 0; }
     if (GH.seat) { const s = GH.seat(q.i); if (s) { q.st = 'seat'; q.sleep = 0; const k = Math.min(1, dt * 1.6); q.x += (s[0] - q.x) * k; q.z += (s[2] - q.z) * k; q.y += (s[1] - q.y) * k; q.face = lerpAngle(q.face, Math.atan2(hz - q.z, hx - q.x), Math.min(1, dt * 3)); continue; } }
     if (q.st === 'seat') { q.st = 'drift'; q.t = 0; }
     const d = Math.hypot(hx - q.x, hz - q.z), mid = [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2], ground = Math.max(0, terrainY(q.x, q.z) - hillAt(q.x, q.z));
