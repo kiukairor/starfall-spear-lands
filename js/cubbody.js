@@ -3,7 +3,7 @@
 //   P.play('stare');  P.play('pounce', { then: 'crouch' });  P.speed('walk', 1.2)
 //   P.move(metresPerSecond)        picks stand, walk, trot or run by itself and lets the paws keep step; P.move(v, 'prowl') circles low
 //   P.look(vec3 | null)            head and eyes follow a place in the world
-//   P.ember(k)                     the fire in its coat: 0 out, 1 as painted, 2 to 3 burning (then the rings beside the spine burn too)
+//   P.ember(k)                     the fire in its coat: 0 out, 1 as painted, 2 to 3 burning; it breathes by itself, slowly and unevenly
 //   P.eyes(k)                      the shine of the eyes: 0 out, 1 as painted, 3 eyes in the dark
 //   P.wave()                       one bright wave runs from the head to the end of the tail
 //   P.hue('#ff7420' | null)        another colour for the embers
@@ -16,16 +16,18 @@
   const PLACES = { nose: ['head', 0, 0.02, 0.236], paw_l: ['fl_to', 0, 0, 0.06], paw_r: ['fr_to', 0, 0, 0.06], back: ['body', 0, 0.08, 0], tail: ['tail9', 0, 0.07, -0.06] };
   function fire(m, u) {
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, u); s.vertexShader = 'varying float vAlong;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlong = position.z;');
-      s.fragmentShader = 'uniform vec4 uFire; uniform vec3 uHue; uniform float uTime, uHued; varying float vAlong;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `
+      Object.assign(s.uniforms, u); s.vertexShader = 'varying float vAlong, vSide;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlong = position.z; vSide = position.x;');
+      s.fragmentShader = 'uniform vec4 uFire; uniform vec3 uHue; uniform float uTime, uHued; varying float vAlong, vSide;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `
         { vec3 g = texture2D(emissiveMap, vUv).rgb; bool eye = vUv.x > .75 && vUv.x < .875 && vUv.y > .375 && vUv.y < .5;
           if (eye) totalEmissiveRadiance *= g * uFire.y;
-          else { float k = uFire.x * mix(smoothstep(.25, .8, g.b), 1., clamp(uFire.x, 0., 1.)); g = mix(g, uHue * (g.b + g.r), uHued);
-            #ifndef LITE
-            k *= .78 + .30 * sin(uTime * 2.3 + vAlong * 9.) * sin(uTime * 1.1 - vAlong * 5.);
+          else { float k = uFire.x; g = mix(g, uHue * (g.b + g.r), uHued);
+            #ifdef LITE
+            k *= .72 + .28 * sin(uTime * .9 + vAlong * 5.);
+            #else
+            { float s = vSide * 13.; k *= .30 + .85 * smoothstep(-.9, .9, sin(uTime * .83 + 2.6 * sin(vAlong * 4.7 + s) + 1.9 * sin(uTime * .19 - vAlong * 2.1)) * .7 + .3 * sin(uTime * 1.37 - vAlong * 11. + s * 1.7)); }
             #endif
             float w = (vAlong - uFire.z) * 5.; totalEmissiveRadiance *= g * (k + uFire.w * exp(-w * w)); } }`);
-    }; m.customProgramCacheKey = () => 'panther1'; m.needsUpdate = true;
+    }; m.customProgramCacheKey = () => 'panther2'; m.needsUpdate = true;
   }
   class PantherBody {
     constructor(gltf, own) {

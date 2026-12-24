@@ -32,7 +32,7 @@ const JOB_IDS = Object.keys(EARTH_JOBS), jobsDone = () => JOB_IDS.filter(id => e
 function fillJobs() { for (const id of JOB_IDS) { const q = EARTH_JOBS[id], j = jobs[id] || (jobs[id] = {}); j.place = q.place; if (q.seam) j.seam = q.seam; j.who = q.who; j.ask = earthL(...q.ask); j.again = earthL(...q.again); j.after = earthL(...q.after); j.card = q.card; } }
 // Is this one offered now? The search only after any five of the others.
 function jobOpen(id) { const s = earthStep(), E = earthProg(); if (E.done[id] || dawnK() > 0.5 || !s || s === 'e_ticket') return false; return id !== 'e_search' || jobsDone() >= FIVE; }
-function lampsLit() { for (const id of JOB_IDS) lampSet(EARTH_JOBS[id].place, jobOpen(id)); }
+function earthLampsLit() { for (const id of JOB_IDS) lampSet(EARTH_JOBS[id].place, jobOpen(id)); }
 function jobTalk(id) {
   const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id]) { remark(...j.after.slice(-1)); return true; }
   if (!jobOpen(id)) { if (id === 'e_search') { playDialogue(earthL('E165', 'E166', 'E167')); return true; } remark(...j.ask.slice(0, 1)); return true; }
@@ -126,11 +126,11 @@ function askSomebody() {
 // ---------- Every step of the rules ----------
 
 function stepEarthTale(dt) {
-  if (TALE.world !== R.world) { Object.assign(TALE, { world: R.world, t: 0, help: null, mock: null, running: false, step: '', tremT: 150 + Math.random() * 60, seamT: 0, upT: 0 }); fillJobs(); lampsLit(); earthMoodFill(); }
+  if (TALE.world !== R.world) { Object.assign(TALE, { world: R.world, t: 0, help: null, mock: null, running: false, step: '', tremT: 150 + Math.random() * 60, seamT: 0, upT: 0 }); fillJobs(); earthLampsLit(); earthMoodFill(); }
   TALE.t += dt; stepCrowd(dt); if (G.cine || G.dialogue || G.warping) return;
-  const s = earthStep(); if (s !== TALE.step) { TALE.step = s; lampsLit(); if (s === 'e_dawn') dawnCall(); }
+  const s = earthStep(); if (s !== TALE.step) { TALE.step = s; earthLampsLit(); if (s === 'e_dawn') dawnCall(); }
   if (TALE.mock) { if (earthJob !== TALE.mock.id) TALE.mock = null; else if ((TALE.mock.t -= dt) < 0) { const id = TALE.mock.id; TALE.mock = null; jobDone(id); } }
-  if (jobsDone() !== TALE.count) { TALE.count = jobsDone(); lampsLit(); if (TALE.count > 0 && s === 'e_lamps') radioSay('mood'); }
+  if (jobsDone() !== TALE.count) { TALE.count = jobsDone(); earthLampsLit(); if (TALE.count > 0 && s === 'e_lamps') radioSay('mood'); }
   if (s === 'e_ticket') stepTicket(dt); else if (s === 'e_lamps') { if (jobsDone() >= FIVE) chapterMark('e_lamps'); } else if (s === 'e_under') { if (earthProg().done.e_search) chapterMark('e_under'); } else if (s === 'e_413') stepFinale(dt);
   stepPassing(dt); stepTremor(dt); stepHelp(dt); askSomebody();
 }
@@ -172,7 +172,7 @@ function vossOnBench() {
 function stepFinale() {
   const E = earthProg(); if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
   if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) startClimb(next(3)); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) E.trueFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } remark(EW.E200); next(4)(); }, old); }
-  else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); lampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
+  else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
 function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }
 // Leaving: the last thing she tells is that she has always known.

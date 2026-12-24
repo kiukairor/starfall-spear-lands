@@ -61,6 +61,7 @@ function loadSaveFrom(slot) {
     prog.owned = Object.fromEntries(Object.entries(prog.owned).filter(([id, v]) => v && ZONE_BY_ID[id]));
     for (const z of ZONES) if (z.outpost) prog.owned[z.id] = true;
     prog.thieves = prog.thieves.filter(t => WEAPONS[t.weapon] && ZONE_BY_ID[t.zone]);
+    prog.thieves = prog.thieves.filter(t => { if (ZONE_BY_ID[t.zone].planet !== 'verdant') return true; if (!prog.weapons.includes(t.weapon)) prog.weapons.push(t.weapon); return false; }); // nobody hides on Verdant any more: what a thief had there comes back
     prog.unlocked = prog.unlocked.filter(id => PLANET_BY_ID[id]);
     if (!PLANET_BY_ID[prog.planet] || !prog.unlocked.includes(prog.planet)) prog.planet = START_PLANET;
     prog.story = readStory(prog, data.version | 0);
@@ -80,8 +81,9 @@ function readStory(prog, version) {
   if (version < 5 && i > STEP_AT.k_sky) s.flags.keshNew = true;
   if (version < 6) { // Verdant and Nocturne are new. Whoever stood in the middle of one gets it whole, with credits for what was collected; whoever is past them finds them open (js/chapter.js)
     if (was === 'v_spores') prog.gold += 60 * (s.count | 0); if (was === 'n_shards') prog.gold += 50 * (s.count | 0);
-    if (was === 'v_pumps') prog.gold += 240; if (was === 'n_shade') prog.gold += 200;
-    const to = was === 'v_queen' ? 'v_cub' : was === 'n_shade' ? 'n_pond' : null; if (to) { id = to; i = STEP_AT[to]; }
+    if (was === 'v_pumps') prog.gold += 240;
+    const to = was === 'v_queen' ? 'v_cub' : null; // a game that stood before Shade stays there: all before him counts as done (healBook in js/case.js gives them lantern, spells and clues)
+    if (to) { id = to; i = STEP_AT[to]; }
     chapterCatchUp(prog, i);
   }
   if (id !== was || !s.at && i === STEP_AT.p_light) { s.count = 0; s.points = []; if (prog.buddy) prog.buddy.kiln = Math.min(prog.buddy.kiln || 0, i > STEP_AT.p_light ? 3 : 0); }

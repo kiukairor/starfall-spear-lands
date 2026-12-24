@@ -18,12 +18,14 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Building surfaces: damaged_plaster, green_metal_rust, stone_wall_04, weathered_planks, bark_brown_02 | Poly Haven | CC0 |
 | Leaves of trees and bushes: LeafSet024, LeafSet014 | ambientCG | CC0 |
 | Hands and forearms in first person: started from "Body Male - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); fingers, pose, sleeves, skeleton and textures made for this game | Blender Studio | CC0 |
+| Shade (`shade.js`), the Doorkeeper (`keeper.js`), the Countess (`countess.js`) and the drowned court (`court.js`): Shade's head and hands and the Doorkeeper's gauntlets started from "Human Base Meshes" 1.4.1 (link above), reshaped; everything else, textures, skeletons and animations made for this game | Blender Studio, and the game | CC0, and same as the game |
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
 | Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
 | The Lumen and her wreck: model, paint, skeleton and animations | made for this game | same as the game |
 | The skiff of Glacius, with its snow cover. Its lettering is painted with Inter (rsms.me/inter) | made for this game; Inter: The Inter Project Authors | same as the game; Inter: SIL Open Font Licence 1.1 |
 | Trees of Haven, Glacius and Verdant, the frozen wave, the Void Gate, the pearl towers, the Sun Temple | made for this game | same as the game |
 | Kesh: rust cart, raiders with their pans and forks, sail buggy, Old Smoke (the truck of the raiders), the Sand Wyrm and its skin. The bodies under the raiders' clothes are the MakeHuman man above | made for this game | same as the game |
+| Verdant: the Queen (`queen.js`), the moss-back and the young panther (`green.js`), the ink and the giant trees; the moon of Nocturne (`moon.js`): models, skins, skeletons and animations | made for this game | same as the game |
 | Surfaces on the cart, the raiders, the buggy and Old Smoke: rust_coarse_01, rusty_metal_03, rusty_metal_04, rusty_metal_05, rusty_painted_metal, weathered_brown_planks, rough_wood, hessian_230, fabric_leather_02 | Poly Haven | CC0 |
 | Views through the cracks | pictures of this game's own worlds | same as the game |
 | Recorded sounds: impacts, engines, lasers, doors | Kenney, Sci-Fi Sounds (kenney.nl) | CC0 |
@@ -35,6 +37,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | The child of the last room on Earth (`assets/child.js`): body, clothes, skeleton and movements | made for this game | same as the game |
 | People of the rainy city on Earth (`assets/people.js`): four bodies, clothes, skeletons and movements | made for this game | same as the game |
 | Voices of the characters (`voices*.js`) | spoken by a computer with Kokoro-82M v1.0 by hexgrad (huggingface.co/hexgrad/Kokoro-82M) and the stock voices that come with it, some of them mixed or made a little larger or smaller; no voice was copied from a person for this game | model and voices: Apache 2.0 |
+| Bones of the dancers (`dancers.js`), re-shaped, reduced and dressed for this game | BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | Cinzel (Latin subset, weights 500 and 700) | The Cinzel Project Authors | SIL Open Font Licence 1.1 (`assets/OFL-Cinzel.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
@@ -42,6 +45,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets except the letters on the skiff. Version 0.17 added no third-party assets: Dracofour, Zapachou, the Lumen and her wreck, the football match and the finds in the lakes were made for this game. Version 0.18 added the surfaces of the rust carts above; vehicles, raiders, the Wyrm and the toys were made for this game.
 Version 0.15 replaced the bodies of the man, the woman and the stout man (before: Ready Player Me, Mixamo and Blender Studio) with the MakeHuman people above.
 Version 0.16.1 added no third-party assets: the clothes, flowers and grass are made in code. Its film curve in `js/gfx.js` uses the published AgX numbers (Troy Sobotka; short form by Benjamin Wrensch, MIT).
+Version 0.19 added the recorded singers of the choir (VocalSet), more notes from the two libraries of instruments, the bones of the dancers (BodyParts3D) and the lettering Cinzel, all named above.
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.
