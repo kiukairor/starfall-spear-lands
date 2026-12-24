@@ -1142,7 +1142,7 @@ const ARROW = { k: 1, t: 0, still: 0, key: '' };
 function stepArrow(dt, target) {
   const p = G.player, A = ARROW, key = target ? target.label : ''; if (key !== A.key) { A.key = key; A.t = 0; A.k = 1; } if (!target) return;
   const v = Math.hypot(p.vx || 0, p.vy || 0) > 20 || held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'), on = v && Math.abs(angleDiff(Math.atan2(target.y - p.y, target.x - p.x), p.angle)) < 0.53; A.still = v ? 0 : A.still + dt;
-  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = !G.dialogue && !CV.cam && (hudAwake() || A.t < 6 && !walkedAhead()) ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
+  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 && !walkedAhead() ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
 }
 const farSay = (label, m) => m > 60 ? `${label} · ${m} m` : label; // metres only when they mean something
 function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
@@ -1238,8 +1238,8 @@ function renderOverlay() {
     }
   }
 
-  // Objective marker: label on the beacon, or an arrow at the screen edge.
-  if (target && !G.enemies.some(e => e.storyBoss && !e.dead)) {
+  // Objective marker: label on the beacon, or an arrow at the screen edge. Not while somebody talks to you.
+  if (target && !G.dialogue && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     stepArrow(R.dt || 0, target);
