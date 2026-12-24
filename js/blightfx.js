@@ -13,10 +13,10 @@ const blPan = (x, z) => { const p = G.player, a = Math.atan2(z - p.y / PX, x - p
 
 // ---------- Shared pieces of shader ----------
 const BL_NOISE = `
+  float bh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   #ifdef LITE
   float bn(vec3 p) { return 0.5 + 0.27 * sin(p.x * 2.1 + 1.7 * sin(p.z * 1.6 + p.y * 0.7)) * cos(p.y * 1.9 + 1.3 * sin(p.x * 1.1)) + 0.20 * sin(p.z * 2.7 + p.y * 2.2 + p.x); }
   #else
-  float bh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float bn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(bh(i), bh(i + vec3(1, 0, 0)), f.x), mix(bh(i + vec3(0, 1, 0)), bh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(bh(i + vec3(0, 0, 1)), bh(i + vec3(1, 0, 1)), f.x), mix(bh(i + vec3(0, 1, 1)), bh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   #endif
 `;
@@ -282,7 +282,8 @@ function blClimbCam(pos, look, dt) { // behind you on its arm; near the top it s
 function blHeartCam(pos, look, dt) {
   const B = BLIGHT, H = B.H, p = G.player, c = Math.cos(B.side), s = Math.sin(B.side), F = BLFX; if (!H) return 50; F.hx = damp(F.hx ?? H.x, H.x * 0.7, 2, dt); const near = clamp((H.d - 3) / 8, 0, 1), back = mix(3.4, 5.4, near); const x = F.hx, X = d => B.at.x + c * d + s * x, Z = d => B.at.z + s * d - c * x; pos.set(X(H.d + back) + s * 0.9, BL_DEEP + mix(1.15, 2.0, near), Z(H.d + back) - c * 0.9); look.set(mix(B.at.x, X(H.d), 0.25), BL_DEEP + mix(2.9, 2.1, near), mix(B.at.z, Z(H.d), 0.25)); return mix(46, 52, near);
 }
-{ const was = dressFirstPerson; dressFirstPerson = function () { if (CV.cam === blClimbCam || CV.cam === blHeartCam) { hideViewModel(); return; } was(); }; } // also for who plays through the hero's eyes
+// Also for who plays through the hero's eyes. js/explore.js is loaded after this file, so this is done when the fight begins.
+function blOwnEyes() { if (BLFX.eyesMine) return; BLFX.eyesMine = 1; const was = dressFirstPerson; dressFirstPerson = function () { if (CV.cam === blClimbCam || CV.cam === blHeartCam) { hideViewModel(); return; } was(); }; }
 { const was = updateCamera; updateCamera = function (dt) { was(dt); if (R.hero && !R.heroHide && (CV.cam === blClimbCam || CV.cam === blHeartCam)) R.hero.visible = true; /* the usual camera hides you when it has no room behind you; here another one looks */ if (BLIGHT.on && BLIGHT.act === 1 && !G.cine && !CV.cam) blLens(dt); else BLFX.lensK = 0; }; } // the fight on the ground: your own camera, a little lower and wider, so that all of it stays in the picture
 function blLens(dt) {
   const F = BLFX, B = BLIGHT, c = R.camera, h = greenHero(), gy = blGroundY(), k = F.lensK = damp(F.lensK || 0, 1, 1.2, dt), d = c.getWorldDirection(blV1), want = Math.atan2(B.B.z - h.z, B.B.x - h.x), off = angleDiff(Math.atan2(d.z, d.x), want), see = clamp(1.25 - off / 1.1, 0, 1), up = damp(F.lensUp || 0, see, 2, dt); F.lensUp = up; if (firstPerson()) return;
@@ -305,7 +306,7 @@ BLFX.pour = (dt, k) => { // drops leave the ground and fall upwards into the pil
 
 // ---------- What happens, seen and heard ----------
 function blGrass(on) { const g = R.grass; if (g) for (const m of [g.near, g.far]) if (m && m.material.visible !== on) m.material.visible = on; } // the grove is bare while it stands there: black grass would hide black signs (js/world.js shows and hides the meshes itself, so it is the paint of them that goes)
-BLFX.start = () => {
+BLFX.start = () => { blOwnEyes();
   const F = BLFX, B = BLIGHT; if (F.g) BLFX.stop(); blBodyBuild(); F.g = new THREE.Group(); F.up = 0; F.eyes = 0; F.eyesTo = 0; F.k = {}; F.t = 0; F.wind = 0; F.gustT = 0; F.melt = 0; F.high = false; F.lensK = 0; F.cu = null; F.cryR = 0; BLP.v = {}; BLP.w = {}; if (!BL_MAP.mask) blMapBuild();
   F.ink = blInkMesh(); F.flowM = blFlow(); F.web = blWeb(); F.root = blRoots(); F.g.add(F.ink, F.flowM, F.web, F.root, blDrops()); if (BL_BODY.ready) F.g.add(BL_BODY.mesh); R.scene.add(F.g); F.on = true;
 };
