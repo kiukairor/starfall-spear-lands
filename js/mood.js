@@ -480,6 +480,6 @@ function fallenTitan(add, rnd) {
   // The ground that has closed round it.
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = 9 + rnd() * 13; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 22), -6 + rnd() * 4, Math.sin(a) * (26 + rnd() * 16), rnd(), rnd() * 6, rnd(), r * 1.5, r, r)); }
   const at = [-140, 4, -112, 0.42 + Math.PI], g = mergeAll(L.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; }));
-  g.scale(1.25, 1.25, 1.25); add(g, hazyStone('#383032', 170, 300, null, '#75696a', 'metal'), ...at); // left of the volcano from the camp and from the pitch, bent towards the Gate it never reached
+  g.scale(1.25, 1.25, 1.25); add(g, hazyStone('#2c2627', 170, 300, null, '#8a7d7c', 'metal'), ...at); // left of the volcano from the camp and from the pitch, bent towards the Gate it never reached
   const eye = placed(new THREE.BoxGeometry(6, 1.7, 15), -39.4, 64.4, 3, 0, 0.1, 0.62); eye.scale(1.25, 1.25, 1.25); add(eye, neon('#e2491a'), ...at); // it is not quite out
 }
