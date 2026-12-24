@@ -83,15 +83,16 @@ const clackSoundAt = w => { voice('triangle', 1150, 760, 0.06, 0.12, w, 0, 0.001
 
 // ---------- Lights Out ----------
 
+const PC0 = new THREE.Color();
 function stepLightsOut(F, dt) {
   const was = F.lights; F.lights += dt; const u = F.sky.userData.u, at = t => was < t && F.lights >= t;
   if (F.lightStep === 0) { if (at(0.3)) radio(F, [TOCK.lights]); if (F.lights > 1.2 && !radioBusy(F)) { F.lightStep = 1; F.lights = 0.001; darkNow(F, u); } return; }
   if (F.lightStep === 1) { if (F.lights > 3.1) { F.lightStep = 2; F.lights = 0.001; radio(F, [TOCK.dark], true); } return; } // three seconds in which nothing is heard at all
-  if (F.lightStep === 2) { const k = easeIO(clamp((F.lights - 1.2) / 3, 0, 1)); glowStarMat().color.set('#a8f0a0').multiplyScalar(0.03 + 1.3 * k); F.hemi.intensity = 0.16 + 0.3 * k; if (F.lights > 5.4 && !radioBusy(F)) { F.lightStep = 3; F.next(); } }
+  if (F.lightStep === 2) { const k = easeIO(clamp((F.lights - 1.2) / 3, 0, 1)); glowStarMat().color.set('#a8f0a0').multiplyScalar(0.03 + 1.3 * k); F.hemi.color.set('#7f9ad8').lerp(PC0.set('#8fe8a0'), k * 0.4); F.hemi.intensity = 0.2 + 0.34 * k; if (F.night) { const o = F.night.odd, q = clamp((F.lights - 2.6) / 1.6, 0, 1); o.visible = q > 0; o.scale.setScalar(Math.max(0.001, q * (1 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(F.lights * 2.6), 3)))); } if (F.lights > 6.4 && !radioBusy(F)) { F.lightStep = 3; F.next(); } }
 }
 function darkNow(F, u) {
   if (canPlay()) { voice('square', 190, 70, 0.05, 0.2, 0, 0, 0.001); hiss(0.05, 0.35, 'highpass', 1500, 3000, 0, 0, 0.8); hiss(0.3, 0.1, 'lowpass', 500, 90, 0.03, 0, 0.6); }
-  G.hush = true; F.mute = true; F.still = true; stopMusic(); humStopAll(); u.lamp.value = 0; F.sun.intensity = 0.06; F.hemi.intensity = 0.16; F.scene.environmentIntensity = 0.12; F.dustL = 0.1; if (F.headlight) F.headlight.intensity = 0; F.dim = true; glowStarMat().color.set('#a8f0a0').multiplyScalar(0.03); F.sunset = true; const h = document.getElementById('prism-hud'); if (h) h.style.opacity = 0;
+  G.hush = true; F.mute = true; F.still = true; stopMusic(); humStopAll(); u.lamp.value = 0; F.sun.color.set('#8fb0ff'); F.sun.intensity = 0.34; F.hemi.color.set('#7f9ad8'); F.hemi.groundColor.set('#20242e'); F.hemi.intensity = 0.2; if (F.night) { F.night.moon.material.color.set('#2a2218'); F.night.halo.visible = false; F.night.pl.intensity = 0; } F.scene.environmentIntensity = 0.12; F.dustL = 0.1; if (F.headlight) F.headlight.intensity = 0; F.dim = true; glowStarMat().color.set('#a8f0a0').multiplyScalar(0.03); F.sunset = true; const h = document.getElementById('prism-hud'); if (h) h.style.opacity = 0;
   if (F.blue) for (const q of F.blue) q.visible = false; for (const q of F.beams || []) q.visible = false; F.endLight = () => glowStarMat().color.set('#a8f0a0').multiplyScalar(1.25);
 }
 // Sir Tock comes to every start and every line. His arms only go up.
