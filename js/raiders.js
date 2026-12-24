@@ -120,10 +120,19 @@ function jawFlag() {
 }
 const JAW = {};
 // The modelled things of Kesh (assets/kesh.js, js/kesh.js) are unpacked when you get there; until then, and if it ever fails, the shapes below do.
+KESH.far = new WeakMap();
 function loadKeshModels() {
-  if (KESH.asked || !window.SF_ASSETS || !SF_ASSETS.kesh) return; KESH.asked = true;
-  parseGlb('kesh').then(g => { keshLoad(g); g.scene.traverse(o => { if (o.isMesh) o.geometry.userData.shared = true; if (o.isMesh && o.material.name === 'Kesh_flag') { const m = o.material = jawFlag().clone(); m.map = m.map.clone(); m.map.flipY = false; m.map.needsUpdate = true; } }); SF_ASSETS.kesh = null; }).catch(e => console.warn('Kesh keeps its simple shapes', e));
+  if (KESH.asked || !window.SF_ASSETS || !SF_ASSETS.kesh) return KESH.asked; const take = name => parseGlb(name).then(g => { keshLoad(g); g.scene.traverse(o => { if (o.isMesh) o.geometry.userData.shared = true; if (o.isMesh && o.material.name === 'Kesh_flag') { const m = o.material = jawFlag().clone(); m.map = m.map.clone(); m.map.flipY = false; m.map.needsUpdate = true; } }); SF_ASSETS[name] = null; });
+  return KESH.asked = take('kesh').then(() => take('buggy')).then(() => { if (onRoad() && CV.root && LR.arms) hangBuggies(); }).catch(e => console.warn('Kesh keeps its simple shapes', e));
 }
+// Things that stand still are one draw for each material, near and far.
+function joinShapes(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group(); g.traverse(o => { if (o.isMesh && o.geometry !== EMPTY_SHAPE) { const k = o.material.uuid + !!o.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(o); } });
+  for (const L of by.values()) { const same = L.length > 1 && L.every(o => o.geometry.attributes.uv && !o.geometry.attributes.surf && !o.geometry.attributes.color), at = (o, q) => plainShape(q).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); if (!same) { for (const o of L) { const m = new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); m.matrix.decompose(m.position, m.quaternion, m.scale); m.matrixAutoUpdate = true; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.customDepthMaterial = o.customDepthMaterial; out.add(m); } continue; }
+    const m = new THREE.Mesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(L.map(o => at(o, o.geometry)))), L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = true; KESH.far.set(m.geometry, track(THREE.BufferGeometryUtils.mergeBufferGeometries(L.map(o => { const q = LODS.find(l => l.m === o); return at(o, q ? q.lo : o.geometry); })))); out.add(m); }
+  return out;
+}
+const farShapes = (v, at) => { v.traverse(o => { if (o.isMesh && KESH.far.has(o.geometry)) keshLod(o, KESH.far.get(o.geometry), at); }); return v; };
 // A shape from the file with every number in plain floats, so that shapes can be joined.
 function plainShape(g) { const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) { if (!['position', 'normal', 'uv'].includes(k)) continue; const n = a.itemSize, A = new Float32Array(a.count * n), s = a.normalized && a.array instanceof Int8Array ? 1 / 127 : a.normalized && a.array instanceof Int16Array ? 1 / 32767 : a.normalized && a.array instanceof Uint16Array ? 1 / 65535 : a.normalized && a.array instanceof Uint8Array ? 1 / 255 : 1; for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) A[i * n + j] = (j === 0 ? a.getX(i) : j === 1 ? a.getY(i) : a.getZ(i)) * s; q.setAttribute(k, new THREE.BufferAttribute(A, n)); } if (g.index) q.setIndex(Array.from(g.index.array)); return q; }
 // Both wheels of an axle turn together: one draw. The far version comes along.

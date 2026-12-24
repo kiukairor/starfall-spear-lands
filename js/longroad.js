@@ -33,11 +33,13 @@ function makeRoadTent(g) {
   for (const s of [-1, 1]) { p(cloth, T, 0, 0.56, s * 0.42, s * -0.62, 0, 0); p(cvLine([s * 0.82, 0, 0], [s * 0.82, 1.2, 0], 0.03, 6), M.dark); } p(cvLine([-1.25, 0.05, 0], [-0.82, 1.14, 0], 0.012, 5), M.rope); p(cvLine([1.25, 0.05, 0], [0.82, 1.14, 0], 0.012, 5), M.rope); p(new THREE.BoxGeometry(1.4, 0.07, 0.5), M.ochre, 0, 0.05, 0);
   for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.075, 0.085, 0.3, 8), M.black, 1.02 + s * 0.09, 0.15, 0.5); p(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), M.bronze, -1.0, 0.05, 0.55); p(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), M.bronze, -0.84, 0.05, 0.62); g.userData.light = glow('#ffd98a', 1.4, 0, 0.6, 0.5, g, 0.3); return g;
 }
+function hangBuggies() { // the four on their arms are one shape each; the one you drive has moving parts
+  const had = LR.arms; if (had) for (const a of had) cvDrop(a.v); const o = roadBuggy(false); o.userData = {}; LR.still = KESH.n.SailBuggy_hull ? joinShapes(packTown(o)) : packTown(o); LR.arms = ARMS.map(([x, s], i) => { const v = farShapes(LR.still.clone(), 13); CV.root.add(v); return had ? Object.assign(had[i], { v }) : { x, s, v, back: 0 }; });
+}
 function layLongRoad() { // called at the end of buildConvoy
   const k = keshLog(), stand = !!k.stop || stepIs('k_sky'); Object.assign(LR, { world: R.world, t: 0, hatch: null, stage: '', drop: null, wasKart: false, pots: [], wreck: null, skid: null, chains: [], hooks: [], truck: null, bossT: 0, swerve: null, wyrm: null, temple: null, wave: 0, fell: false, less: 0, bow: 0, visit: 60, cam: null, sky: 0, dark: 0, lost: 0, waveOn: false });
   k.stop = stand; CV.want = stand ? 0 : cruise(); G.roll.v = CV.want; CV.sails = stand ? 0 : 1; CV.night = stand ? 1 : 0; CV.cam = null; CV.hold = false; SMOKE.on = false; SMOKE.tip = 0; RAID.mode = 'off'; RAID.plan = null;
-  { const o = roadBuggy(false); o.userData = {}; LR.still = packTown(o); } LR.arms = ARMS.map(([x, s]) => { const v = LR.still.clone(); CV.root.add(v); // the four on their arms are one shape each; the one you drive has moving parts
-    return { x, s, v, back: 0 }; }); buildHatch(); layNight();
+  LR.arms = null; hangBuggies(); buildHatch(); layNight();
   const p = G.player; placeShip(); if (stand) standHero(); else { const w = roadWake(); onDeckAt(w.x / PX, w.y / PX); p.angle = Math.PI; }
   if (!stand && stepIs('k_drop')) enterHatch(); LR.fresh = true;
 }

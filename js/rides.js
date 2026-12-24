@@ -24,6 +24,7 @@ function sailCloth(w, h, own = true) {
   m.userData.blow(0, 1, 1); return m;
 }
 function makeSailBuggy(own = true) {
+  if (KESH.n.SailBuggy_hull) return keshBuggy(own); // the modelled one (js/buggy.js); this one is for the time before it is unpacked
   const g = new THREE.Group(), hull = new THREE.Group(), wood = scanMaterial('#a87848', 'planks', 1.1, { roughness: 0.85 }), dark = scanMaterial('#6a4426', 'planks', 0.8, { roughness: 0.9 }), bronze = metalMat('#c08a48', 0.38), iron = metalMat('#4c443c', 0.6), rope = mat('#c8ab78', { rough: 1 }), red = mat('#a83c24', { rough: 0.85 });
   // A low hull like half a boat, pointed in front, wide behind.
   const shell = geo('buggy-hull', () => { const q = new THREE.BoxGeometry(1.0, 0.3, 2.3, 6, 2, 12), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i), y = a.getY(i), f = clamp((z + 0.1) / 1.25, 0, 1), w = 1 - f * f * 0.78, up = f * f * 0.2 + Math.max(0, -z - 0.7) * 0.16; a.setX(i, a.getX(i) * w * (y < 0 ? 0.74 : 1)); a.setY(i, y + up); } q.computeVertexNormals(); return q; });
