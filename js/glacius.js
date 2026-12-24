@@ -50,13 +50,14 @@ function boardWrite(lines) {
   for (let r = 0; r < BOARD.rows; r++) for (let c = 0; c < BOARD.cols; c++) { const i = r * BOARD.cols + c, s = (lines[r] || '').padEnd(BOARD.cols), k = Math.max(0, FLAPS.indexOf(s[c])); a.setXYZ(i, a.getY(i), k, t + c * 0.028 + r * 0.16 + Math.random() * 0.12); }
   a.needsUpdate = true;
 }
+const BOARD_LIT = { value: 1 }, PORCH_LIT = new THREE.MeshBasicMaterial({ color: '#ffb454' }); // the board and the slits of the arch go out with the lamps of the porch
 function buildBoard(group) {
   const M = hallMats(), n = FLAPS.length, atlas = cityTexture('flaps', 64 * 8, 96 * 6, (c, w, h) => { c.fillStyle = '#1b1d22'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe2ae'; c.font = '600 82px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < n; i++) c.fillText(FLAPS[i], (i % 8 + 0.5) * 64, (Math.floor(i / 8) + 0.54) * 96); });
   const cw = 0.24, ch = 0.4, W = BOARD.cols * cw, H = BOARD.rows * (ch + 0.06), g = track(new THREE.PlaneGeometry(cw * 0.9, ch));
   g.setAttribute('flap', new THREE.InstancedBufferAttribute(new Float32Array(BOARD.cols * BOARD.rows * 3), 3));
-  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { T: SC_TIME, map: { value: atlas } },
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { T: SC_TIME, map: { value: atlas }, uOn: BOARD_LIT },
     vertexShader: `attribute vec3 flap; uniform float T; varying vec2 vU; varying float vA, vB, vP; void main() { vU = uv; vA = flap.x; vB = flap.y; vP = clamp((T - flap.z) / 0.9, 0.0, 1.0); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; uniform float T; varying vec2 vU; varying float vA, vB, vP;
+    fragmentShader: `uniform sampler2D map; uniform float T, uOn; varying vec2 vU; varying float vA, vB, vP;
       vec3 letter(float k, vec2 u) { k = floor(mod(k, ${n}.0) + 0.5); vec2 c = vec2(mod(k, 8.0), floor(k / 8.0)); return texture2D(map, vec2((c.x + clamp(u.x, 0.02, 0.98)) / 8.0, 1.0 - (c.y + 1.0 - clamp(u.y, 0.02, 0.98)) / 6.0)).rgb; }
       void main() { float steps = vA == vB ? 0.0 : 7.0, q = vP * steps, i = floor(q), f = fract(q), from = vP >= 1.0 ? vB : (i < 0.5 ? vA : vA + i * 5.0), to = i > steps - 1.5 ? vB : vA + (i + 1.0) * 5.0;
         // the upper half falls over the hinge: first the old letter folds down, then the new one opens
@@ -65,13 +66,13 @@ function buildBoard(group) {
         else if (up > 0.5) { float h = (vU.y - 0.5) / max(fold, 0.001); col = fold > 0.0 && h < 0.5 ? letter(from, vec2(vU.x, 0.5 + h)) * (0.6 + 0.4 * fold) : letter(to, vU); }
         else { float h = (0.5 - vU.y) / max(-fold, 0.001); col = fold < 0.0 && h < 0.5 ? letter(to, vec2(vU.x, 0.5 - h)) * (0.6 - 0.4 * fold) : letter(from, vU); }
         col *= 1.0 - 0.75 * smoothstep(0.018, 0.006, abs(vU.y - 0.5)); col *= 0.85 + 0.3 * vU.y;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col * vec3(1.0, 0.80, 0.52) * uOn, 1.0);
         #include <encodings_fragment>
       }` });
   const im = new THREE.InstancedMesh(g, m, BOARD.cols * BOARD.rows), hang = new THREE.Group(); hang.position.set(HALL.x1 - 7.3, 6.75, HALL.z); hang.rotation.y = Math.PI / 2; group.add(hang); Object.assign(BOARD, { x: hang.position.x, y: 6.75, z: hang.position.z, n: [1, 0] });
   for (let r = 0; r < BOARD.rows; r++) for (let c = 0; c < BOARD.cols; c++) { dummy.position.set((c + 0.5) * cw - W / 2, H / 2 - (r + 0.5) * (ch + 0.06), 0.13); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); im.setMatrixAt(r * BOARD.cols + c, dummy.matrix); }
   im.frustumCulled = false; hang.add(im); R.city.board = im;
-  const f = new THREE.Group(); mesh(box(W + 0.5, H + 0.4, 0.2), mat('#17191e', { rough: 0.6 }), 0, 0, 0, f); for (const s of [-1, 1]) { mesh(box(0.14, H + 0.5, 0.34), M.brass, s * (W / 2 + 0.28), 0, 0, f); } for (const s of [-1, 1]) mesh(box(W + 0.7, 0.14, 0.34), M.brass, 0, s * (H / 2 + 0.22), 0, f); mesh(box(W, 0.05, 0.12), M.lamp, 0, H / 2 + 0.34, 0.1, f);
+  const f = new THREE.Group(); mesh(box(W + 0.5, H + 0.4, 0.2), mat('#17191e', { rough: 0.6 }), 0, 0, 0, f); for (const s of [-1, 1]) { mesh(box(0.14, H + 0.5, 0.34), M.brass, s * (W / 2 + 0.28), 0, 0, f); } for (const s of [-1, 1]) mesh(box(W + 0.7, 0.14, 0.34), M.brass, 0, s * (H / 2 + 0.22), 0, f); mesh(box(W, 0.03, 0.12), PORCH_LIT, 0, H / 2 + 0.34, 0.1, hang);
   hang.add(packTown(f));
   boardWrite(BOARD_PAGES[0]);
 }
@@ -222,11 +223,16 @@ function buildGlacius() {
 }
 // The scanner arch: in the porch, between the great door and the inner one.
 const ARCH = { x: HALL.arch.x, z: HALL.arch.z, ry: Math.PI / 2 };
-function buildArch(group) {
-  const M = hallMats(), g = new THREE.Group(), s = new THREE.Group(); g.position.set(ARCH.x, 0, ARCH.z); g.rotation.y = ARCH.ry; g.add(s);
-  mesh(geo('arch', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.3, 0, 0], [-1.42, 1.2, 0], [-1.15, 2.4, 0], [0, 2.95, 0], [1.15, 2.4, 0], [1.42, 1.2, 0], [1.3, 0, 0]].map(q => new THREE.Vector3(...q))), 40, 0.19, 10)), M.white, 0, 0, 0, s); for (const k of [-1, 1]) { mesh(cyl(0.34, 0.4, 0.14, 16), M.dark, k * 1.3, 0.07, 0, s); mesh(box(0.05, 1.5, 0.08), M.lamp, k * 1.22, 1.25, 0.05, s); } mesh(box(0.9, 0.34, 0.12), M.dark, 0, 2.62, 0.16, s); mesh(box(0.7, 0.05, 0.02), M.lamp, 0, 2.62, 0.23, s);
+function buildArch(group) { // cast iron like the ribs, bronze collars, two slits of lamp light that go out with the lamps
+  const M = hallMats(), P = hallPaints(), g = new THREE.Group(), s = new THREE.Group(); g.position.set(ARCH.x, 0, ARCH.z); g.rotation.y = ARCH.ry; g.add(s);
+  const way = new THREE.CatmullRomCurve3([[-1.36, 0, 0], [-1.42, 1.2, 0], [-1.17, 2.36, 0], [0, 2.95, 0], [1.17, 2.36, 0], [1.42, 1.2, 0], [1.36, 0, 0]].map(q => new THREE.Vector3(...q)));
+  for (const z of [-0.13, 0.13]) mesh(geo('arch' + z, () => new THREE.TubeGeometry(way, 48, 0.062, 8).translate(0, 0, z)), P.iron, 0, 0, 0, s); mesh(geo('arch-in', () => new THREE.TubeGeometry(way, 48, 0.036, 6)), P.old, 0, 0, 0, s);
+  for (let i = 1; i < 16; i++) { const q = way.getPoint(i / 16); mesh(geo('arch-tie', () => new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6).rotateX(Math.PI / 2)), P.bronze, q.x, q.y, 0, s); }
+  for (const k of [-1, 1]) { mesh(geo('arch-foot', () => new THREE.LatheGeometry([[0, 0], [0.34, 0], [0.34, 0.1], [0.25, 0.16], [0.24, 0.42], [0.29, 0.46], [0.29, 0.52], [0, 0.54]].map(q => new THREE.Vector2(...q)), 8)), P.old, k * 1.36, 0, 0, s); for (const y of [0.98, 1.78]) mesh(box(0.13, 0.05, 0.36), P.bronze, k * (y > 1.5 ? 1.37 : 1.42), y, 0, s); }
+  mesh(box(0.86, 0.30, 0.20), P.iron, 0, 2.62, 0, s); mesh(box(0.92, 0.03, 0.24), P.bronze, 0, 2.785, 0, s); mesh(box(0.92, 0.03, 0.24), P.bronze, 0, 2.455, 0, s);
+  const eye = mesh(geo('arch-lit', () => mergeAll([-1, 1].map(k => new THREE.BoxGeometry(0.018, 0.62, 0.05).translate(k * 1.335, 1.38, 0)).concat([-1, 1].map(k => new THREE.BoxGeometry(0.46, 0.022, 0.02).translate(0, 2.62, k * 0.102))))), PORCH_LIT, 0, 0, 0, g); eye.castShadow = false;
   s.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = !o.material.isMeshBasicMaterial; }); packTown(s);
-  const bar = pivot(-1.12, 1.02, 0, g); mesh(cyl(0.045, 0.045, 2.2, 8), M.stripe || (M.stripe = scanMaterial('#c8643c', 'paint', 2, { roughness: 0.8 })), 1.1, 0, 0, bar).rotation.z = Math.PI / 2; R.city.bar = bar; group.add(g);
+  const bar = pivot(-1.12, 1.02, 0, g); mesh(cyl(0.045, 0.045, 2.2, 8), M.stripe || (M.stripe = scanMaterial('#7a4630', 'paint', 2, { roughness: 0.7, metalness: 0.4 })), 1.1, 0, 0, bar).rotation.z = Math.PI / 2; R.city.bar = bar; group.add(g);
 }
 // Time in the lake: stopped until the key is lifted. A game that has the key finds it moving.
 function lakeState(fresh) {
@@ -241,7 +247,7 @@ function updateCity(dt) {
   for (const [h, v] of C.hands) h.rotation.x = Math.floor(t) * v * (h.position.x > 0 ? 1 : -1) + 0.9; // it ticks
   if (st.done) ORRERY.value += dt;
   if ((C.pageT -= dt) <= 0) { C.pageT = 9.5; C.page = (C.page + 1) % BOARD_PAGES.length; if (hi) { boardWrite(boardPage(C.page)); if (Math.hypot(px - 124, pz - 32) < 9 && G.running && !G.paused) for (let i = 0; i < 16; i++) flapClick(i * 0.055 + Math.random() * 0.03); } }
-  viewHall(dt);
+  viewHall(dt); { const k = HS.dead ? 0 : HS.lit.porch; BOARD_LIT.value = 0.04 + 0.7 * k; PORCH_LIT.color.setRGB(1.0 * k + 0.012, 0.46 * k + 0.016, 0.09 * k + 0.022); }
   if (!L.film) {
     if (st.done) { u.x = 1; u.y += dt; u.z += dt; }
     const far = Math.hypot(px - LAKE.x, pz - LAKE.z), e = LAKE_EYE.value, k = 0, f = Math.min(1, dt * 1.6), l = Math.max(1, far); e.x += ((px - LAKE.x) / l * Math.min(1, far / 9) * 1.7 * k - e.x) * f; e.y += ((pz - LAKE.z) / l * Math.min(1, far / 9) * 1.2 * k - e.y) * f; e.z += (k - e.z) * f;
