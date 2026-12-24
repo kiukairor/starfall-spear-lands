@@ -172,8 +172,8 @@ function leapFilm(n, done) {
   if (!DG.view) { done(); return; }
   p.x = (x0 - 1.1) * PX; p.y = (z0 + 0.7) * PX; p.angle = Math.atan2(dz, dx); input.keys.clear(); p.dashT = 0; R.cam.yaw = p.angle;
   const coal = makeCoal(1.1); R.scene.add(coal); DG.film = true; dragonTo('film', { x: x0 + 1.2, z: z0 - 0.1, y: 0, a: Math.atan2(dx, dz), k: small }); dragonClip('idle', false, 0.1);
-  const T0 = 0.1, T1 = 0.24, T2 = [0.37, 0.34, 0.33][n], T3 = 0.84; // thrown · he jumps · wings open · back over your head
-  const fall = Math.max([-7.5, -3.2, -2.4][n], 1.4 + Math.max(-4.6, terrainY(x0 + dx * far * 0.62, z0 + dz * far * 0.62)) - y0), S = { x: 0, y: 0, z: 0 }, gold = () => { const b = DG.bones && DG.bones.fire; if (b) { b.getWorldPosition(knV); return knV; } return knV.set(DG.x, DG.y + 0.4, DG.z); };
+  const T0 = 0.1, T1 = 0.24, T2 = [0.36, 0.34, 0.33][n], T3 = 0.84; // thrown · he jumps · wings open · back over your head
+  const fall = Math.max([-2.0, -2.2, -2][n], 1.4 + Math.max(-4.6, terrainY(x0 + dx * far * 0.62, z0 + dz * far * 0.62)) - y0), S = { x: 0, y: 0, z: 0 }, gold = () => { const b = DG.bones && DG.bones.fire; if (b) { b.getWorldPosition(knV); return knV; } return knV.set(DG.x, DG.y + 0.4, DG.z); };
   const path = t => { // where he is, relative to the ledge
     if (t < T1) return [1.2, 0, 0]; if (t < T2) { const k = (t - T1) / (T2 - T1); return [1.2 + dx * far * 0.62 * k, 0.9 * Math.sin(Math.min(1, k * 3.4) * Math.PI) * (k < 0.3 ? 1 : 0) + fall * Math.pow(k, 1.9), dz * far * 0.62 * k]; }
     if (t < T3) { const k = (t - T2) / (T3 - T2), e = easeIO(k), a = e * (n === 1 ? Math.PI * 1.5 : Math.PI * 1.12), r = [5, 7.5, 8][n]; return [1.2 + dx * far * 0.62 + Math.sin(a) * r * 0.9, mix(fall, [4.4, 5.2, 7.5][n], Math.min(1, e * 1.35)), dz * far * 0.62 * (1 - e) - Math.sin(a * 0.5) * r * 0.5 + 3.4 * e]; }
@@ -226,7 +226,7 @@ OWN_STEPS.p_gate = {
 
 function stepKiln(dt) { // before the friends move
   if (KN.world !== R.world) { KN.world = R.world; KN.say.length = 0; KN.carry = null; KN.zapT = 0; KN.told = 0; KN.match = false; }
-  DG.lure = null; stepRemarks(); stepForge(); if (G.planet.id !== 'pyra' || G.cine || G.dialogue || !kilnChapter()) return;
+  stepRemarks(); stepForge(); if (G.planet.id !== 'pyra' || G.cine || G.dialogue || !kilnChapter()) return;
   // The way down to the camp: his small cousins lower their heads, and then one who does not.
   const h = G.prog.kiln || (G.prog.kiln = {}); if (h.bow && h.brute && !stepIs('p_camp')) return; const p = G.player;
   for (const e of G.enemies) { if (e.dead) continue; const d = dist(e.x, e.y, p.x, p.y); if (e.type.id === 'syndicate_brute' && stepIs('p_camp')) e.tough = 0.4; // the first real fight without a weapon should be one

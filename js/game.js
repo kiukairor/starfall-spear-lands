@@ -1666,7 +1666,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepPrismGate();
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);
   if (!frozen) {

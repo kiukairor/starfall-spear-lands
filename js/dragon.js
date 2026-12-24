@@ -84,7 +84,7 @@ function viewDragon(dt) {
   v.position.set(DG.x, DG.y, DG.z); v.rotation.set(DG.pitch, DG.a, DG.roll); v.scale.setScalar(DG.k);
   if (!DG.film && !G.cine && DG.y < 3 && Math.hypot(R.camera.position.x - DG.x, R.camera.position.z - DG.z) < 0.5 + 2.7 * DG.k) v.visible = false; // never look at the world from inside a dragon
   const c = R.camera.position, d = Math.hypot(c.x - DG.x, c.z - DG.z, c.y - DG.y - terrainY(DG.x, DG.z)) / Math.max(0.3, DG.k); DG.high.visible = d < 46; DG.low.visible = !DG.high.visible;
-  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.rim) { const dark = G.planet.id === 'pyra' ? 1 : nightAmount() * 0.5, a = kilnAge(); DG.fire.rim.value.set(dark * [0, 0.85, 0.7, 0.4][a], dark * [0, 0.12, 0.12, 0.08][a]); DG.fire.warm = dark * [0, 1.1, 0.5, 0.2][a]; } if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt);
+  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.rim) { const dark = G.planet.id === 'pyra' ? 1 : nightAmount() * 0.5, a = kilnAge(); DG.fire.rim.value.set(dark * [0, 0.55, 0.6, 0.4][a], dark * [0, 0.05, 0.1, 0.08][a]); DG.fire.warm = dark * [0, 0.7, 0.45, 0.2][a]; } if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt);
   if (dragonBreathes()) {
     v.updateMatrixWorld(true); dragonMouth(); const L = DG.line, low = DG.mode === 'pass' && L && L.t < 1.6; let len = 1.1 + 8.5 * DG.k;
     if (low) { const f = Math.min(1, L.front + 0.1), X = L.x + L.dx * (f - 0.5) * L.len, Z = L.z + L.dz * (f - 0.5) * L.len; dgD.set(X - dgP.x, 0.4 - dgP.y, Z - dgP.z); len = clamp(dgD.length() * 1.15, 6, 30); dgD.normalize(); } // over the field it goes where the ground is to burn
@@ -184,8 +184,8 @@ function followOnFoot(dt, px, pz, age) {
 // Something it wants, or a place it is told to stand on (js/kiln.js).
 function followLure(dt, px, pz) {
   const L = DG.lure, d = Math.hypot(L.x - DG.x, L.z - DG.z); DG.puffing = null;
-  if (d > 0.35) { DG.moving = true; dragonClip(kilnFlies() ? 'fly' : 'idle'); DG.pace = 2.2; if (kilnFlies()) flyTowards(L.x, L.z, 0.9, 10, dt, 7); else hopTowards(L.x, L.z, 11, dt, 9); return; }
-  DG.moving = false; DG.y = Math.max(0, DG.y - dt * 3); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); DG.pace = 1; const to = L.look || [px, pz]; DG.a = lerpAngle(DG.a, Math.atan2(to[0] - DG.x, to[1] - DG.z), Math.min(1, dt * 6)); if (!(DG.clip === 'happy' && DG.clipT < 2.4)) dragonClip('idle');
+  if (d > 0.35) { DG.moving = true; if (kilnFlies()) { dragonClip('fly'); DG.pace = 2.2; } else onFoot(d); if (kilnFlies()) flyTowards(L.x, L.z, 0.9, 10, dt, 7); else hopTowards(L.x, L.z, 11, dt, 9); return; }
+  DG.moving = false; DG.y = Math.max(0, DG.y - dt * 3); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); DG.pace = 1; const to = L.look || [px, pz]; DG.a = lerpAngle(DG.a, Math.atan2(to[0] - DG.x, to[1] - DG.z), Math.min(1, dt * 6)); if (!(DG.clip === 'happy' && DG.clipT < 2.4)) dragonDo(stepIs('p_leap') && kilnAge() === 1 ? 'scared' : 'idle', 'idle');
 }
 // One breath: on the one in front, and with the big one on everybody around it.
 function kilnPuff(e, big) {
