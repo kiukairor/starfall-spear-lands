@@ -46,7 +46,7 @@ CHAPTER_TALK.nalu = () => { const c = greenChapter(); if (G.planet.id !== 'verda
 
 // ---------- Rain, and Zapachou's nose ----------
 
-function stepShower(dt, h) { if (G.cine || chapterHas('v_queen')) return; const n = npcPos(NPC_BY_ID.nalu); if (chapterHas('v_cub') && Math.hypot(h.x - n.x / PX, h.z - n.y / PX) < 14 && !remarksBusy()) greenSay('V55'); }
+function stepShower(dt, h) { if (G.cine || chapterHas('v_queen') || GREEN.Q || GREEN.rich > 0.05) return; const n = npcPos(NPC_BY_ID.nalu); if (chapterHas('v_cub') && Math.hypot(h.x - n.x / PX, h.z - n.y / PX) < 14 && !remarksBusy()) greenSay('V55'); }
 function greenWeather(want) { return GREEN.world === R.world && !((GREEN.rich || 0) > 0.4) ? 'rain' : want === 'rain' ? null : want; } // js/render3d.js asks
 function stepNose(dt, h) { // he feels which of them still lives, stops, and goes no nearer
   const S = GREEN.S, z = zapWith(); if (!z || !S || chapterHas('v_hide') || BD.lead || !greenFree()) return; const g = greenSpot('ring'); if (Math.hypot(h.x - g.x, h.z - g.z) > 11 || (S.nose = (S.nose || 2.5) - dt) > 0) return; S.nose = 6;

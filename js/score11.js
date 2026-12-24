@@ -233,14 +233,14 @@ const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a c
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
   if (name === S11.scene && !o.again) { S11.opt = o; return true; }
-  S11.scene = name || null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
+  S11.scene = name || null; S11.land = R.landN; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony
 const STRIKE11 = 5; // seconds from the blow to the great chord: the picture is built on it
 // The last blow. Returns the seconds until the full orchestra breaks out, so that the picture can be ready for it.
 function scoreStrike() {
-  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
+  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0; S11.scene = 'colour'; S11.land = R.landN; S11.opt = {}; S11.done = ''; SCORE.cue = null; SCORE.hushTill = 0;
   if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return STRIKE11;
   // The blow is something one sees, so it sounds at once. It rings for half a second, then one second of nothing at all, and the great chord comes
   // STRIKE seconds after the blow.
@@ -254,6 +254,11 @@ function scoreCandles(secs = 12) { S11.secs = clamp(secs, 8, 20); return scoreSc
 const scoreBloom = () => (S11.bloom && AUDIO.ctx ? S11.bloom - AUDIO.ctx.currentTime : 0); // seconds until the great chord, below zero after it
 function scoreLook(v, secs = 0.8) { if (v === 'sag') { S11.look = 'sag'; S11.sag = secs; } else S11.look = v ? 'stop' : ''; }
 
+// A scene, a bed and the black glass belong to the world they were called in: whoever leaves it, or loads another game, takes nothing of them along.
+function leave11() {
+  if (S11.scene && S11.land !== R.landN) { S11.scene = null; S11.opt = {}; S11.done = S11.look = ''; S11.bloom = S11.at = 0; }
+  if (S11.bedLand !== undefined && S11.bedLand !== R.landN || !G.running && !G.title) { S11.bedLand = undefined; for (const n in S11BUS.beds) sfx11.bed(n, 0); sfx11.dull(0); }
+}
 // What should sound now, or null if the rest of the game may choose.
 function wanted11() {
   if (S11.scene) return S11.scene;
@@ -377,7 +382,7 @@ function loop11(secs, write) { const c = AUDIO.ctx, sr = c.sampleRate, n = Math.
 sfx11.bed = (name, level) => {
   if (!BEDS11[name]) return; if (!S11BUS.beds[name] && !(level > 0.01)) return; const B = bus11(); if (!B) return; let b = B.beds[name];
   if (!b) { const [src, end, k] = BEDS11[name](B), g = AUDIO.ctx.createGain(); g.gain.value = 0; end.connect(g).connect(B.out); b = B.beds[name] = { src, g, k, v: 0 }; }
-  level = clamp(level, 0, 1); if (Math.abs(level - b.v) < 0.01 && !(level === 0 && b.v)) return; b.v = level; b.g.gain.setTargetAtTime(level * b.k, AUDIO.ctx.currentTime, 0.35);
+  level = clamp(level, 0, 1); if (Math.abs(level - b.v) < 0.01 && !(level === 0 && b.v)) return; b.v = level; if (level) S11.bedLand = R.landN; b.g.gain.setTargetAtTime(level * b.k, AUDIO.ctx.currentTime, 0.35);
 };
 // Inside the Blight the world is under black glass: 0 outside, 1 in the middle of it. Every sound of the game goes through this.
-sfx11.dull = k => { if (AUDIO.veil) { k = clamp(k, 0, 1); if (Math.abs(k - (S11.dull || 0)) > 0.01 || !k !== !S11.dull) { S11.dull = k; AUDIO.veil.frequency.setTargetAtTime(20000 * Math.pow(0.032, k), AUDIO.ctx.currentTime, 0.25); } } };
+sfx11.dull = k => { if (AUDIO.veil) { k = clamp(k, 0, 1); if (Math.abs(k - (S11.dull || 0)) > 0.01 || !k !== !S11.dull) { S11.dull = k; if (k) S11.bedLand = R.landN; AUDIO.veil.frequency.setTargetAtTime(20000 * Math.pow(0.032, k), AUDIO.ctx.currentTime, 0.25); } } };

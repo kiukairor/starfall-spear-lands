@@ -33,7 +33,7 @@ const NPCS = [
   { id: 'nalu', zone: 'verdant_camp', dx: -190, dy: 30, model: { figure: 'man', face: 'nalu', skin: '#4f3424', shirt: '#5d4a34', pants: '#4a3a2a', hair: 'dreads', hairColor: '#7d766c', hat: 'headband', hatColor: '#6f7a48', wear: ['vest', 'ruff', 'belt'], over: '#5f5038', trim: '#9b8c72', under: '#43342a', vest: '#4a3a2a', build: { chest: 0.9, belly: 0.4, jaw: 0.9, brow: 0.9, nose: 0.5 } } },
   { id: 'kiri', zone: 'verdant_camp', dx: -90, dy: 190, model: { figure: 'woman', face: 'kiri', skin: '#99694a', shirt: '#4a5839', pants: '#43392c', hair: 'braids', hairColor: '#3a281c', wear: ['vest', 'belt', 'pads'], over: '#56402b', trim: '#857350', build: { limbs: 0.5, chest: 0.2 } } },
   { id: 'zara', zone: 'kesh_bazaar', dx: -190, dy: 30, model: { figure: 'woman', face: 'zara', skin: '#b3805c', shirt: '#743536', pants: '#3a2f27', hair: 'long', hairColor: '#1c1611', wear: ['skirt', 'scarf'], over: '#743536', trim: '#94733c', build: { hips: 0.7, chest: 0.4 } } },
-  { id: 'ves', zone: 'nocturne_refuge', dx: -190, dy: 30, model: { figure: 'man', face: 'ves', skin: '#d2b19b', shirt: '#4a4252', pants: '#2c2833', beard: 'long', hairColor: '#bdb7ab', hat: 'hood', hatColor: '#3b3342', staff: true, wear: ['robe'], over: '#3b3342', trim: '#7d6d48', build: { chest: -0.6, limbs: -0.6, nose: 1.1, cheeks: -0.8 } } },
+  { id: 'ves', zone: 'nocturne_refuge', dx: -190, dy: 30, model: { figure: 'man', face: 'ves', skin: '#d2b19b', shirt: '#4a4252', pants: '#2c2833', beard: 'long', hairColor: '#bdb7ab', hat: 'hood', hatColor: '#3b3342', staff: 'lamp', wear: ['robe'], over: '#3b3342', trim: '#7d6d48', build: { chest: -0.6, limbs: -0.6, nose: 1.1, cheeks: -0.8 } } },
   { id: 'lio', zone: 'nocturne_refuge', dx: -90, dy: 190, model: { figure: 'man', face: 'lio', skin: '#e2bda2', shirt: '#33384a', pants: '#25272f', hair: 'side', hairColor: '#b3a68c', scale: 0.85, wear: ['coat', 'scarf'], trim: '#665f7c', build: { chest: -0.8, limbs: -0.8, jaw: -0.9, nose: -0.5 } } },
   { id: 'ilse', zone: 'pyra_base', dx: -190, dy: 30, model: { figure: 'woman', face: 'ilse', skin: '#5a3b28', shirt: '#544a3e', pants: '#2d2b29', hair: 'crop', hairColor: '#4a2618', wear: ['jacket', 'pads', 'belt'], over: '#5b5145', trim: '#7d6138', build: { chest: 0.6, limbs: 0.8 } } },
   { id: 'dex', zone: 'pyra_base', dx: -90, dy: 190, model: { figure: 'man', face: 'dex', skin: '#41291c', shirt: '#475139', pants: '#2c2c27', hair: 'crop', hairColor: '#15110e', wear: ['vest', 'pads', 'belt', 'pack'], over: '#4d5741', trim: '#33372d', under: '#6a6c58', build: { chest: 1.1, limbs: 1.1, jaw: 1.1, brow: 1 } } },
@@ -199,7 +199,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Look up. One of those stars is not a sticker. Drive into it.'] }] : []),
   { id: 'to_nocturne', type: 'travel', planet: 'nocturne', text: 'Fly to Nocturne: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Nocturne!'],
-    done: [['aria', 'My clock has stopped, {name}. Every clock here says five to midnight. The night never ends.']] },
+    done: [['aria', 'My clock has stopped, {name}. Five to midnight, on every clock. I know this evening. Last time I did not stay for the end.']] },
 
   // ----- Chapter 5: Nocturne, the Long Night. Somebody stole the moon: js/case.js and its neighbours play it, js/chapter.js keeps it in the save -----
   { id: 'n_ves', chapter: 'Chapter 5 · The Stolen Moon', type: 'own', zone: 'nocturne_refuge', npc: 'ves', text: 'Talk to Old Ves. Take his lantern.',
@@ -212,14 +212,14 @@ const MAIN_QUEST = [
     say: ['aria', 'Three people here could reach the sky. Let us show them a glove.'], win: 'Three spells!' },
   { id: 'n_trail', type: 'own', zone: 'hollow_woods', crack: ['nocturne', 1], text: 'Use Glow. Follow the silver footprints.',
     say: ['aria', 'Use Glow at the ladder. Whoever climbed it has silver on their shoes.'], win: 'A clue!' },
-  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Freeze when the music stops.',
+  { id: 'n_ball', type: 'own', zone: 'black_citadel', text: 'Cross the ballroom. Stand still when the music stops.',
     say: ['aria', 'A ball, nine hundred years long. When the music stops, nobody moves. That includes you.'] },
   { id: 'n_door', type: 'own', zone: 'black_citadel', text: 'Beat the armour that guards the clock',
     say: ['aria', 'A suit of armour at the clock room door. Your hands are free. Knock first.'], win: 'A clue!' },
   { id: 'n_shade', type: 'own', boss: 'shade', zone: 'black_citadel', crack: ['nocturne', 2], text: 'Climb to the top room. Face Shade.',
     say: ['aria', 'He is at the top. One more stair. Lantern high.'] },
   { id: 'n_moon', type: 'own', zone: 'black_citadel', text: 'Take the key. Carry the moon up. Let go.',
-    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], win: 'Morning!', reward: { gold: 700, key: true, unlock: 'pyra' } },
+    say: ['aria', 'That is the moon under there. I am going to be quiet now.'], reward: { gold: 700, key: true, unlock: 'pyra' } },
   { id: 'to_pyra', type: 'travel', planet: 'pyra', text: 'Fly to Pyra: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Pyra!'] },
 
@@ -342,10 +342,6 @@ const SIDE_QUESTS = [
     offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 5 cryo troopers or sentries and I can rebuild my work.']],
     waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
     finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
-  { id: 'lio_cult', npc: 'lio', title: 'Silence the Cult', types: ['void_cultist', 'vampire'], count: 5, planet: 'nocturne', reward: { gold: 650, weapon: 'shadow_edge' },
-    offer: [['lio', 'The Void Cult and the vampires keep putting out our lanterns. Can you stop 5 of them?']],
-    waiting: [['lio', 'The cult is still out there. Void cultists and vampires.']],
-    finish: [['lio', 'The lanterns are safe tonight. Take my Shadow Edge, it suits the dark.']] },
 ];
 
 const NPC_BY_ID = {};
@@ -689,6 +685,7 @@ function storyOnTalk(npcId) {
 
 // What a marker above an NPC should show: '!' (new or ready), '…' (in progress) or ''.
 function npcMarker(npcId) {
+  if (nightMarker(npcId)) return '!'; // js/case.js
   const step = currentStep();
   if ((step.type === 'talk' || step.type === 'own' && !chapterHas(step.id)) && step.npc === npcId || goalElsewhere() && goalStep().npc === npcId) return '!';
   if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';

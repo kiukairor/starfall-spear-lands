@@ -13,7 +13,7 @@ function swingBone(bone, tip, pt, k) { // turn a bone so that its end points at 
 }
 function aimArm(model, i, pt, k = 1) { const u = model.userData; if (!u.elbows || !u.hands) return; const fore = u.elbows[i].parent; swingBone(fore.parent, fore, pt, k); swingBone(fore, u.hands[i], pt, k); }
 function holdLight(model) { // ARIA in the left hand, carried like a full cup
-  const u = model.userData; if (!ariaHeld() || !u.elbows || u.kind !== 'human') return; model.updateMatrixWorld(true); const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(model.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85);
+  const u = model.userData; if (!ariaHeld() && !lanternHeld() || !u.elbows || u.kind !== 'human') return; model.updateMatrixWorld(true); const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(model.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85);
 }
 
 // ---------- Rider and helmet ----------
