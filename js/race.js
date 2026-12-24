@@ -161,7 +161,7 @@ function stepRace(F, dt) {
 
   // The others. They never get too far away: on Rattle their keys show why.
   if (T.keys && F.foes.length > 2 && run && !F.over) stepPack(F, dt, gentle); for (const r of F.foes) stepRival(F, r, dt, run, gentle);
-  const front = F.foes.filter(r => r.home || r.s > F.s).length; if (!F.over) F.place = 1 + front;
+  const front = F.foes.filter(r => r.home || r.s > F.s).length; if (!F.over) F.place = 1 + front; if (T.keys && F.foes.length > 2 && run && !F.over) stepLast(F, dt);
   if (!F.over && F.s >= K.fin) { F.over = F.run; F.overAt = F.t; F.ahead = front; scoreRace(F); if (T.finish) T.finish(F); } if (F.board) { stepBoard(F, dt); if (G.flight !== F) return; }
   if (F.over && !F.stay) { const q = clamp((F.s - K.fin - 6) / (T.out || 30), 0, 1); if (q > 0.55) cloudWhite(clamp((q - 0.55) / 0.35, 0, 1)); if (q > 0.92) { endRace(false); return; } }
   viewRace(F, dt, inp, f, was);
@@ -172,7 +172,7 @@ function scoreRace(F) { sfx(F.place === 1 ? 'quest' : 'ui'); if (F.place === 1 &
 const TOYPACK = { turn: 6.5, ahead: [20, 38, 54, 68, 80], behind: [-13, -27, -40, -52, -64], end: 330 };
 function stepPack(F, dt, gentle) {
   const P = F.pack || (F.pack = { q: F.foes.slice().sort((a, b) => b.base - a.base), t: 4, pace: 41, n: 0 }), K = F.K, last = F.s > K.fin - TOYPACK.end; P.pace += (clamp(F.spin > 0 ? P.pace : F.v, 24, 54) - P.pace) * Math.min(1, dt / 6);
-  if (last) { if (!P.last) { P.last = 1; for (const r of F.foes) r.pace = r.base * (gentle ? 0.96 : 0.985); } return; }
+  if (last) { if (!P.last) { P.last = 1; const weak = challenge() === CHALLENGE.breaker ? 0 : clamp((40 - P.pace) / 3, 0, 1); for (const r of F.foes) r.pace = r.base * ((gentle ? 0.96 : 0.985) - 0.075 * weak); } return; }
   P.t -= dt; if (P.t <= 0) { P.t = TOYPACK.turn * rand(0.85, 1.2); P.n++; const k = P.pace, most = k > 45 ? [2, 2] : k > 39.5 ? [1, 2] : [2, 3]; P.front = most[P.n % 2]; // the leader's key runs down, the next one is wound
     P.q.push(P.q.shift()); }
   const n = P.front ?? Math.min(2, F.foes.length); P.q.forEach((r, i) => { r.aim = i < n ? TOYPACK.ahead[n - 1 - i] : TOYPACK.behind[i - n]; const d = r.aim - (r.s - F.s); r.pace = clamp(P.pace * (1 + clamp(d / (d > 0 ? 70 : 95), -0.17, i < n ? 0.27 : 0.12)), 26, i < n ? 56 : 49); });
@@ -182,6 +182,11 @@ function duelPace(F, r, dt, gap) {
   r.avg = (r.avg ?? 41) + (clamp(F.v, 22, 54) - (r.avg ?? 41)) * Math.min(1, dt / 6); const weak = challenge() === CHALLENGE.breaker ? 0 : clamp((40.5 - r.avg) / 2.5, 0, 1); if (weak <= 0) { r.pace = 0; return; }
   if (F.s > F.K.fin - 260) { r.pace = r.base * (1 - 0.06 * weak); return; }
   const aim = 7 + 13 * Math.sin(F.t * 0.42 + 1), d = aim + gap, free = 1 + clamp(gap / (gap > 0 ? 150 : 260), -0.17, 0.21); r.pace = mix(r.base * free, clamp(r.avg * (1 + clamp(d / 60, -0.42, 0.22)), 15, 50), weak);
+}
+// Last for eight seconds: the key of the toy in front of you runs down. It stands for a moment, then it is wound again.
+function stepLast(F, dt) {
+  const n = F.foes.length; F.lastT = F.place > n && F.fallT <= 0 ? (F.lastT || 0) + dt : 0; F.lastWait = Math.max(0, (F.lastWait || 0) - dt); if (F.lastT < 8 || F.lastWait > 0 || F.s > F.K.fin - 80 || challenge() === CHALLENGE.breaker) return;
+  let q = null; for (const r of F.foes) if (r.s > F.s + 4 && !(r.down > 0) && !r.home && !r.off && (!q || r.s < q.s)) q = r; if (q) { q.down = 1.5; F.lastWait = 12; F.lastN = (F.lastN || 0) + 1; }
 }
 function stepRival(F, r, dt, run, gentle) {
   const K = F.K, T = F.T, g = roadAt(K, r.s, PQ), gap = F.s - r.s; if (r.think) r.think(F, r, dt, gap, run);
