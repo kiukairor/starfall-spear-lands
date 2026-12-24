@@ -50,6 +50,24 @@ function makeSailBuggy(own = true) {
 
 // Painted tin: bright, a little shiny, and not a mirror of a dark room.
 const TINS = {}, toyTin = (c, rough = 0.32) => TINS[c + rough] || (TINS[c + rough] = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.12, emissive: c, emissiveIntensity: 0.07 }));
+// Many small plain pieces become one: everything that never moves against its neighbours is merged into a single mesh with its colours
+// painted on the corners. What moves by itself (whatever the model names in userData) stays a thing of its own. A toy of forty pieces
+// is then drawn in about ten, and so is its shadow. Call it before anything else hangs on the model.
+const MELT = {}, meltMat = r => MELT[r] || (MELT[r] = (() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: 0.1 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor * 0.06;'); }; m.customProgramCacheKey = () => 'melt'; return m; })());
+const tiny = q => { const g = q.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * q.matrixWorld.getMaxScaleOnAxis() < 0.36; }; // nobody sees the grain of a wheel this small
+function meltToy(g) {
+  const own = new Set([g]), find = (v, d) => { if (!v || d > 2) return; if (v.isObject3D) own.add(v); else if (Array.isArray(v)) v.forEach(q => find(q, d + 1)); }; g.traverse(o => { for (const k in o.userData) find(o.userData[k], 0); }); g.updateMatrixWorld(true);
+  for (const n of own) {
+    if (n.isMesh) continue; const by = new Map(), inv = n.matrixWorld.clone().invert(), gone = [], walk = o => { for (const q of o.children) { if (own.has(q)) continue; if (q.isMesh && q.visible && !q.isSkinnedMesh && !q.isInstancedMesh) {
+      const m = q.material; if (!Array.isArray(m) && !q.children.length) { const plain = m.isMeshStandardMaterial && !m.map && !m.emissiveMap && !m.normalMap && !m.transparent && !m.vertexColors && m.side === THREE.FrontSide && (!Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || tiny(q)) && (m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) < 0.1), k = plain ? meltMat(m.roughness < 0.62 ? 0.38 : 0.86) : m; if (!by.has(k)) by.set(k, []); by.get(k).push([q, plain]); } } walk(q); } }; walk(n);
+    for (const [m, list] of by) {
+      if (list.length < 2 && !list[0][1]) continue; const G = list.map(([q, plain]) => { const e = (q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, q.matrixWorld)), c = e.attributes.position.count; for (const k of Object.keys(e.attributes)) if (!['position', 'normal'].includes(k) && !(k === 'uv' && !plain) && !(k === 'color' && m.vertexColors && !plain)) e.deleteAttribute(k); e.userData = {}; e.clearGroups(); if (plain) { const a = new Float32Array(c * 3), f = q.material.color; for (let i = 0; i < c; i++) { a[i * 3] = f.r; a[i * 3 + 1] = f.g; a[i * 3 + 2] = f.b; } e.setAttribute('color', new THREE.BufferAttribute(a, 3)); } else if (!e.attributes.uv) e.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c * 2), 2)); return e; });
+      const one = THREE.BufferGeometryUtils.mergeBufferGeometries(G); if (!one) continue; const o = new THREE.Mesh(one, m); o.castShadow = o.receiveShadow = true; for (const [q] of list) gone.push(q); n.add(o);
+    }
+    for (const q of gone) { let p = q.parent; p.remove(q); while (p && p !== n && !own.has(p) && !p.children.length) { const u = p.parent; u.remove(p); p = u; } }
+  }
+  return g;
+}
 // A butterfly key, as every toy has one in its back. Turns about z; from behind it is the largest thing on a kart.
 function toyKey(size = 1, color = '#d8b048') {
   const p = new THREE.Group(), m = toyTin(color, 0.3); for (const s of [-1, 1]) mesh(geo('toy-key', () => new THREE.TorusGeometry(0.17, 0.05, 9, 22)), m, s * 0.2, 0, 0, p).scale.set(1.12, 0.92, 1); mesh(cyl(0.055, 0.055, 0.16, 12), m, 0, 0, 0.04, p).rotation.x = Math.PI / 2;
