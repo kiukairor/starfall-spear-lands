@@ -10,6 +10,7 @@
 - **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
 - **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
 - **Come back later, with friends.** One of them does not fit through the door. Look up.
+- **On the hardest level** whoever falls at a boss gets up with two medkits, from the third fall at the same boss with three. The boss stays as it is.
 - **The Star Keys are cut glass** with a light caught inside; no two are the same.
 - **By the lake stands somebody who waited a very long time.** Go near, slowly.
 - All lines of Glacius and of the last hour are spoken.
@@ -28,14 +29,23 @@
 - **When you are lost**, twenty seconds are enough: the task then says where to go and which key to press.
 - **Breath between two remarks.** What would come much too late is not said any more, unless you need it to go on.
 - **Easier on the computer**: fewer things to draw, lamps that are out cost nothing, and old worlds are really let go when you leave them.
-- **The great fight on Verdant runs through**: when the ground opened, the picture could stand still for half a second and more. Its ink looks like ink.
 - **Camp fires burn, and the tents beside them are old canvas** over a ridge pole, on every world.
 - "Lightning flashes" switched off now also means: no white picture in the flights and at hard hits.
-- Repaired: animals of Verdant could stand frozen in the worlds after it; a step of a chapter could wait for ever if it was done too early; weapon,
-  lantern and cape came off the hand at the edge of a deck on Kesh, and on the stair and the ramp of the Citadel; at the top of the tower stair the
-  hero hopped up by more than a metre; a corner of the ramp had no floor; raiders who went over the rail came along to the next world; boots stuck
-  out of the bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still; when headphones were pulled out in the
-  middle of a sentence, the story could wait for ever for its end.
+
+Faults of v0.19 that are repaired:
+
+- **Weapons floated in the air.** Near the edge of a deck on Kesh, and on the ramp and the stairs of the Citadel, the weapon, the lantern or the cape
+  could hang up to several metres away from the hero. They stay in the hand and on the shoulders now.
+- **Figures stood frozen after a change of world.** Raiders who had gone over the rail on Kesh, and animals of Verdant, could stand like statues in
+  the next world.
+- **The sixth page of Ilo could not be found**, since v0.18: his apple tree on Nocturne stood inside the rock. So nobody could meet Ilo or be given
+  their present. The tree stands beside the path to the Citadel now, and the pages you have already found count.
+- **The great fight on Verdant halted.** When the ground opened, the picture could stand still for up to a second, several times. It runs through now.
+  For that the first landing on Verdant takes about two seconds longer.
+- **The story could wait for ever when the sound stopped**, for example when headphones were pulled out in the middle of a sentence. It goes on now.
+- A step of a chapter could wait for ever if you had done it too early.
+- At the top of the tower stair the hero hopped up by more than a metre, and one corner of the ramp had no floor.
+- Boots stuck out of the bottom of the sail buggy, and whoever left Kesh above the hatch had a camera that stood still.
 
 ## New in v0.19
 

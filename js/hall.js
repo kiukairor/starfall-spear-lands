@@ -22,7 +22,7 @@ const HALL = {
   pillars: [64, 72, 80, 88, 96, 104, 112, 120].flatMap(x => [{ x, z: 26, r: 0.62 }, { x, z: 38, r: 0.62 }]),
   cases: [], shelves: [],
   cupboard: { x: 66, z: 46.2 }, grille: { x: 92, z: 45.6 }, keeper: { x: 102, z: 42.4 }, table: { x: 112, z: 32, r: 1.7 }, orrery: { x: 100, z: 32, y: 15 }, clock: { x: 56.25, y: 21.4, z: 32 },
-  desk: { x: 124.6, z: 28.2 }, drawer: { x: 124.6, z: 28.9 }, brann: { x: 125.2, z: 29.6 }, oren: { x: 62.6, z: 34.6 }, orenPlan: { x: 112, z: 34.4 }, arch: { x: 123, z: 32 }, crack: { x: 133.4, z: 30.4 },
+  desk: { x: 124.6, z: 28.2 }, drawer: { x: 124.6, z: 28.9 }, brann: { x: 124.8, z: 29.6 }, oren: { x: 62.6, z: 34.6 }, orenPlan: { x: 112, z: 34.4 }, arch: { x: 123, z: 32 }, crack: { x: 133.4, z: 30.4 },
   look: { spear: { x: 90, z: 20.2 }, vault: { x: 88, z: 34.8 }, wave: { x: 59, z: 32 }, loaf: { x: 113, z: 20.2 }, plan: { x: 112, z: 34.6 } },
   grooves: { // where they have walked for three hundred years: lists of [x, z]; the last point joins the first where `loop` is set
     walker: { pts: [[118, 22], [66, 22]], loop: false }, // Long Gallery
@@ -95,6 +95,7 @@ function hallCam(x, y, z) {
   if (G.player && G.player.under) { const f = stairY(z), inV = Math.hypot(x - V.x, z - V.z) < V.r + 0.2; if (inV) return y > V.y + 0.2 && y < V.top - 0.15 ? 0 : 2; if (vaultField(x, z) > -0.12) return z > S.z0 - 3.2 && y > 0.5 ? undefined : 2; return y > f + 0.2 && (y < f + 2.9 || z > S.z0 - 3) ? 0 : 2; }
   if (hBox(x, z, 55.3, 16.2, 128.8, 47.8) > 0) return undefined;
   if (y < 0.2) return 2; const w = hallIndoors(x, z); if (w > -0.1) return y > hallTop(x, z) + 0.4 ? undefined : 2;
+  if (y < 1.95 && Math.hypot(x - HALL.table.x, z - HALL.table.z) < HALL.table.r + 0.3) return 2; // the model on its table with its bronze ribs
   if (x > 120) return y > 8 ? 2 : undefined; if (x > 64 && Math.abs(z - 32) > 6.3 && y > HALL_BALCONY - 0.5 && y < HALL_BALCONY + 1.6) return 2;
   return y > hallTop(x, z) - 0.7 ? 2 : undefined;
 }
@@ -163,21 +164,24 @@ function payDebts(dt) {
 
 // ---------- Too large for the door ----------
 
-// The grown friend comes along on later visits. While you are inside he lies on the ridge of the glass roof, right over you, and when
-// you walk on he gets up and walks along. From below he is a long shadow with a fire in it.
+// The grown friend comes along on later visits. While you are inside he hangs on the glass of the roof, some twenty metres ahead of you the way
+// you are walking: wings spread on the iron, head down, and his eyes are on you. Walk on and he climbs along, from one bay to the next.
+const ROOF_WINGS = 0.7; // the moment of the wing beat in which both wings lie widest
 const underGlass = (x, z) => G.planet.id === 'glacius' && ['porch', 'nave', 'gallery', 'lamps', 'wave'].includes(hallPart(x, z));
 const roofOver = (x, z) => G.planet.id === 'glacius' && hallAfter() && !FR.fight && (G.player.under || underGlass(x, z));
 function onTheRoof(dt, px, pz) {
   if (roofOver(px, pz)) DG.offT = 0; else if ((DG.offT += dt) > 2.5) { dragonTo('sky', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2(DG.z - pz, DG.x - px) }); dragonClip('takeoff', true, 0.2); return; }
-  const top = HALL.rise + 0.35, X = clamp(px, 74, 110), dx = X - DG.x; DG.k += (1.5 - DG.k) * Math.min(1, dt);
+  if (!DG.lead) { DG.lead = -1; DG.leadX = px; } if ((px - DG.leadX) * DG.lead > 0) DG.leadX = px; else if ((DG.leadX - px) * DG.lead > 6) { DG.lead = -DG.lead; DG.leadX = px; }
+  const top = HALL.rise + 0.35, X = clamp(Math.round((px + DG.lead * 21) / 8) * 8, 72, 112), dx = X - DG.x; DG.k += (1.8 - DG.k) * Math.min(1, dt); // between two of the columns
   if (!DG.seat) {
     const d = flyTowards(X, HALL.z, top + clamp(Math.hypot(dx, HALL.z - DG.z) * 0.6 - 1, 0, 9), 12, dt, 2.6); dragonClip('fly', false, 0.3);
-    if (d < 1.6 && DG.y < top + 1.5 || DG.t > 14) { DG.seat = true; DG.t = 0; DG.x = X; DG.go = 0; DG.stillT = 0; DG.way = Math.sin(DG.a) < 0 ? -1 : 1; dragonClip(hasClip('land') ? 'land' : 'idle', hasClip('land'), 0.3); sfx('thump', 0.6); } return;
+    if (d < 1.6 && DG.y < top + 1.5 || DG.t > 14) { DG.seat = true; DG.t = 0; DG.x = X; DG.go = 0; DG.stillT = 0; DG.lean = 0; DG.side = pz > HALL.z + 1 ? -1 : 1; dragonClip(hasClip('land') ? 'land' : 'idle', hasClip('land'), 0.3); sfx('thump', 0.6); } return;
   }
-  DG.y += (top - DG.y) * Math.min(1, dt * 5); DG.z += (HALL.z - DG.z) * Math.min(1, dt * 2); DG.pitch *= Math.pow(0.05, dt); DG.roll *= Math.pow(0.05, dt);
-  if (Math.abs(dx) > 9) DG.go = Math.sign(dx); else if (Math.abs(dx) < 2) DG.go = 0;
-  if (DG.go) DG.way = DG.go; DG.a = lerpAngle(DG.a, DG.way * Math.PI / 2, Math.min(1, dt * 1.8));
-  if (DG.go) { DG.stillT = 0; DG.x += DG.go * 3.4 * dt; DG.pace = 0.7; dragonClip(hasClip('run') ? 'run' : 'idle', false, 0.4); return; }
-  DG.pace = 1; DG.stillT += dt; const q = DG.stillT % 17; if (DG.clip === 'land' && DG.clipT < 1.4) return;
-  if (DG.stillT < 3.5) dragonClip('idle', false, 0.5); else if (q > 13.5 && hasClip('peek')) { if (DG.clip !== 'peek') dragonClip('peek', true, 0.5); } else dragonClip('sleep', false, 0.7); // now and then he lifts his head and looks down through the glass
+  if (Math.abs(dx) > 7) { if (!DG.go) DG.side = pz > HALL.z + 1 ? -1 : 1; DG.go = Math.sign(dx); } else if (Math.abs(dx) < 0.3 || dx * DG.go < 0) DG.go = 0;
+  const down = !DG.go && DG.t > 1.4; DG.lean = clamp((DG.lean || 0) + dt * (down ? 0.45 : -0.9), 0, 1); const e = easeIO(DG.lean), z = HALL.z + DG.side * 3 * e, k = Math.min(1, dt * 5);
+  DG.y += (mix(top, hallTop(DG.x, z) - 2.2, e) - DG.y) * k; DG.z += (z - DG.z) * k; DG.pitch += (0.5 * e - DG.pitch) * k; DG.roll *= Math.pow(0.05, dt);
+  DG.a = lerpAngle(DG.a, DG.go ? DG.go * Math.PI / 2 : Math.atan2(-DG.lead * 0.78, DG.side * 0.62), Math.min(1, dt * 1.8));
+  if (DG.go) { DG.stillT = 0; if (DG.lean < 0.4) DG.x += DG.go * 3.8 * dt; DG.pace = 0.8; dragonClip(hasClip('run') ? 'run' : 'idle', false, 0.4); return; }
+  if (!down) return; dragonClip('fly', false, 0.9); DG.stillT += dt; const q = DG.stillT % 15; // he holds himself with spread wings; now and then he beats them once
+  if (DG.act) { const at = DG.act.time, L = DG.act.getClip().duration, off = ((ROOF_WINGS - at) % L + L) % L; DG.pace = q > 12.5 || DG.stillT < 1.5 ? 0.8 : off < 0.05 || off > L - 0.05 ? 0.004 : 0.45; }
 }

@@ -60,7 +60,7 @@ const LAYOUTS = {
     field: (x, z) => hallField(x, z), keep: (ent, r) => hallKeep(ent, r), under: (x, z) => hallUnder(x, z), hole: (x, z) => hallHole(x, z), cam: (x, y, z) => hallCam(x, y, z), swept: (x, z) => x > 52 && x < 141 && z > 7 && z < 52 || x > 30 && x < 58 && Math.abs(z - 32) < 6 + (x - 30) * 0.5 || Math.hypot(x - 39, z - 19.5) < 7.5 /* nothing grows round the Colossus */, solids: (z, put) => hallSolids(z, put),
     rooms: [[34, 32, 21, 0], [134, 32, 6, 0], [92, 32, 14, 0]], paths: [[3, 133, 24, 133, 13.4, 118, 13.4, 118, 18]], rocks: [], caves: [],
     ice: [34, 32, 17],
-    home: { t: [131.4, 38.6], start: [4.6, -5.8, Math.PI], ship: [3.6, -13.6], hub: [-21, 76, 0], kart: [-26, 78, 0], npc: [[-6.2, -9.4], [-68, -4]], houses: [], solid: [] },
+    home: { t: [131.4, 38.6], start: [4.6, -5.8, Math.PI], ship: [3.6, -13.6], hub: [-21, 76, 0], kart: [-26, 78, 0], npc: [[-6.6, -9.4], [-68, -4]], houses: [], solid: [] },
     t: { snow_peaks: [20, 122], cryo_lab: [122, 122], frozen_lake: [47, 47.6] },
     q: {},
     places: [
