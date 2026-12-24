@@ -126,9 +126,10 @@ function stepDragon(dt) {
   if (BALLS.length) flyBalls(dt);
   G.kilnT = Math.max(0, (G.kilnT || 0) - dt); if (G.kilnT > 0 && !G.cine && Math.random() < dt * 22) sparks(p.x + Math.cos(p.angle) * 46 + rand(-14, 14), p.y + Math.sin(p.angle) * 46 + rand(-14, 14), '#ffa03a', 1, 1.2, 0, 0, 0.5);
   if (!dragonHere() || G.cine && !DG.film || friendsBusy(DG.mode) || DG.film) return;
-  DG.t += dt; DG.call = Math.max(0, (DG.call || 0) - dt); const L = DG.line; if (L) { L.t += dt; lineBurns(L); }
+  DG.t += dt; DG.call = Math.max(0, (DG.call || 0) - dt); const L = DG.line; if (L) { L.t += dt; if (DG.mode !== 'pass' && L.front < 1) { L.front = Math.min(1, L.front + dt * 1.5); const X = L.x + L.dx * (L.front - 0.5) * L.len, Z = L.z + L.dz * (L.front - 0.5) * L.len; if (Math.random() < 0.5) scorch(X * PX, Z * PX, 46); flashLight(X * PX, Z * PX, '#ff8a2a', 6); } lineBurns(L); } // breathed from the ground
   const age = kilnAge();
   if (!DG.mode) { if (age === 3 && kilnSleeps() && !stepIs('p_ride')) { DG.bed = sleepSpot(); dragonTo('sleep', { x: DG.bed[0], z: DG.bed[1], y: 0, a: DG.bed[2] }); } else dragonRests({ x: px - 2, z: pz + 2, y: age === 3 && !stepIs('p_ride') ? 26 : 0 }); }
+  if (stepIs('p_ride') && age === 3 && (DG.mode === 'sky' || DG.mode === 'circle' || DG.mode === 'sleep')) dragonTo('wait', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, come: false });
   if (DG.mode === 'follow') followOnFoot(dt, px, pz, age);
   else if (DG.mode === 'circle') { circleGate(dt); skyFire(dt); }
   else if (DG.mode === 'sky') { circleSky(dt, px, pz); skyFire(dt); }
@@ -218,7 +219,14 @@ function flyHome(dt) { // down to its bed beside the landing pad
   if (d < 1.2 && DG.y < 0.5 || DG.t > 14) { dragonTo('sleep', { x, z, y: 0, a }); shakeCamera(8); sfx('thump', 0.7); }
 }
 // On Pyra's rim: it stands beside you, one wing low, and looks at you.
-function waitForYou(dt, px, pz) { DG.y *= Math.pow(0.02, dt); DG.k = 1; DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (!(DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'bow' && DG.clipT < 3.4)) dragonClip('idle', false, 0.5); if (DG.clip !== 'act') DG.a = lerpAngle(DG.a, Math.atan2(px - DG.x, pz - DG.z), Math.min(1, dt * 0.8)); }
+function standFire(e) { // from where he stands
+  FR.ready.kiln = 0; if (DG.mode !== 'wait') return; const x = e.x / PX, z = e.y / PX, dx = x - DG.x, dz = z - DG.z, l = Math.hypot(dx, dz) || 1; DG.come = false; DG.a = Math.atan2(dx, dz); dragonClip('act', true, 0.15); dragonRoar(0.8); sfx('boom', 0.6); shakeCamera(6); fireLine(x, z, -dz / l, dx / l, 15);
+}
+function waitForYou(dt, px, pz) {
+  const far = Math.hypot(px - DG.x, pz - DG.z); // you ran off: he comes after you and lands beside you
+  DG.farT = far > 5.2 ? (DG.farT || 0) + dt : 0; if ((far > 17 || DG.farT > 5) && !DG.come && stepIs('p_ride')) { DG.farT = 0; DG.come = [px, pz]; for (let i = 0; i < 16; i++) { const a = Math.atan2(DG.z - pz, DG.x - px) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4, x = px + Math.cos(a) * 4.7, z = pz + Math.sin(a) * 4.7; if (!blockedAt(x * PX, z * PX, 70) && walkable(x * PX, z * PX, 60) && walkLine(px * PX, pz * PX, x * PX, z * PX)) { DG.come = [x, z]; break; } } }
+  if (DG.come) { const [x, z] = DG.come, d = Math.hypot(x - DG.x, z - DG.z); dragonClip('fly', false, 0.3); DG.pace = 1.1; flyTowards(x, z, clamp(d - 1, 0, 5), 15, dt, 4); if (d < 0.5) { DG.come = false; if (DG.y > 0.6) sfx('thump', 0.6); } return; }
+  DG.y *= Math.pow(0.02, dt); DG.k = 1; DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (!(DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'bow' && DG.clipT < 3.4)) dragonClip('idle', false, 0.5); if (DG.clip !== 'act') DG.a = lerpAngle(DG.a, Math.atan2(px - DG.x, pz - DG.z), Math.min(1, dt * 0.8)); }
 function sleepSpot() { // open ground near the pad, out of everybody's way: [x, z, angle]
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, folk = NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id).map(npcPos), hit = (x, z) => blockedAt(x * PX, z * PX, 34) ? 1 : 0; let best = [sx + 12, sz, 0], bs = 1e9;
   for (let r = 9; r <= 26; r += 1) for (let i = 0; i < 36; i++) {
@@ -247,6 +255,7 @@ function helpWithVoss(dt) { // three lines come by themselves: at three quarters
 }
 // It comes down for one line of fire. e: on whom (the middle of a crowd, if there is one). asked: you whistled.
 function startPass(e, asked) {
+  if (stepIs('p_ride')) { standFire(e); return; } // he waits to be climbed on: he stays on the ground
   const p = G.player, near = G.enemies.filter(q => !q.dead && q.spawnT <= 0 && !friendlyBeast(q) && dist(q.x, q.y, e.x, e.y) < 7 * PX), boss = isBoss(e), n = DG.said = DG.said || 0, look = Math.atan2(e.y - p.y, e.x - p.x);
   let M = { x: e.x / PX, z: e.y / PX }, a = look + (n % 2 ? 1 : -1) * 1.35; // across the field, never along the line to you
   if (near.length > 1 && !boss) { let bn = 0; for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI, dx = Math.cos(q), dz = Math.sin(q); let c = 0; for (const o of near) if (Math.abs((o.x - e.x) * dz - (o.y - e.y) * dx) < o.r + 40) c++; if (c > bn) { bn = c; a = q; } } }
