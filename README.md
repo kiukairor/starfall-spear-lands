@@ -1,7 +1,7 @@
 # STARFALL
 ### Spear Lands
 
-![The moon, let go above the Citadel](docs/pictures/moon.jpg)
+![The black sun above the Citadel](docs/pictures/citadel.jpg)
 
 *Midnight, for nine hundred years. A market that has not stood still for forty. A queen who cannot rest.*
 *Five worlds are stuck, each in one hour that cannot end. You are a farmer with a spear made from a pipe.*

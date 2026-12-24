@@ -56,7 +56,7 @@ const LOOKS = {
     night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
     dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0085, 0.18], fogSun: 0.75, moonlit: true,
     body: { dir: [0.36, 0.42, -0.84], size: 0.0001, a: '#fff4dc', b: '#d9d2c4' },
-    stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0,
+    stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0, sunHaze: 1,
     grade: { lift: [0.006, 0.003, 0.010], gain: [1.02, 0.99, 0.98], sat: 1.05, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
@@ -345,7 +345,7 @@ function buildSky() {
   R.skyUniforms = {
     top: col('#4a8ad8'), horizon: col('#bfe3ff'), sunColor: col('#fff2d8'), sunDir: v3(0.6, 0.4, -0.7),
     night: num(0), time: num(0), cover: num(0.5), uMask: num(0), sunSize: num(1), starAmt: num(1), bandAmt: num(1), auroraAmt: num(0),
-    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
+    meteorAmt: num(0), smokeAmt: num(0), moonlit: num(0), sunHaze: num(0), behind: num(0), bodyA: { value: new THREE.Vector4(0, 1, 0, 0.1) }, bodyB: { value: new THREE.Vector4(0, 1, 0, 0.001) },
     bodyA1: col('#fff'), bodyA2: col('#888'), hole: { value: new THREE.Vector4(0, -1, 0, 0) }, bodyB1: col('#fff'), bodyB2: col('#888'), ringCol: col('#fff'), ringN: v3(0.3, 0.9, 0.2), ringAmt: num(0),
   };
   R.sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: R.skyUniforms, vertexShader: SKY_SHADER.vertex,
@@ -370,7 +370,7 @@ function applyLook(planet) {
   u.ringAmt.value = L.body && L.body.ring ? 1 : 0;
   if (L.body && L.body.ring) u.ringCol.value.set(L.body.ring);
   u.ringN.value.set(...((L.body && L.body.tilt) || [0.2, 0.95, 0.2])).normalize();
-  u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
+  u.cover.value = L.clouds; u.sunSize.value = L.sunSize || 1; u.sunHaze.value = L.sunHaze || 0; u.starAmt.value = L.stars; u.bandAmt.value = L.band;
   u.auroraAmt.value = L.aurora; u.meteorAmt.value = L.meteors; u.smokeAmt.value = L.smoke || 0; u.moonlit.value = L.moonlit ? 1 : 0; u.behind.value = L.behind || 0;
   FOGU.a[1] = L.fog[1]; LEAF.uLeafTone.value.setScalar(L.leaf || 1);
   R.renderer.toneMappingExposure = L.exp || 0.92;
