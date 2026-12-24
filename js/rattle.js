@@ -159,7 +159,7 @@ function homeTower(F, from) { // down it comes
   if (!F.tower || F.fell) return; F.fell = 0.001; const x0 = from ? from.x : 0; for (const q of F.tower) { q.vs = rand(5, 13); q.vx = Math.sign(q.x - x0 * 0.3 || Math.random() - 0.5) * rand(5, 12); q.vy = rand(2, 8); q.w = rand(-4, 4); } toyPop(F, F.tower[0].m.position, '#ffe0a0', 20); F.shake = 0.5; if (canPlay()) for (let i = 0; i < 9; i++) { voice('triangle', rand(200, 330), 150, 0.11, 0.2, i * 0.07 + rand(0, 0.05), rand(-0.5, 0.5), 0.002); hiss(0.05, 0.1, 'bandpass', 1300, 700, i * 0.08, 0, 1.4); }
   if (F.stage === 1) { F.stage = 2; if (inRattleStep() < 0) { F.cheer = 3.4; F.cheerText = 'You opened the gate!'; } rattleDone(1); F.ringAt = 0; radio(F, [...TOCK.tower, TOCK.goal[2]], true); }
 }
-function homeStart(F, i) { if (F.go) return; F.go = i; F.goT = 0.45; cloudWhite(1); }
+function homeStart(F, i) { if (F.go !== undefined) return; /* race 0 is a race too */ F.go = i; F.goT = 0.45; cloudWhite(1); }
 const homePlace = (q, F) => placeOn(F, q.m, q.s, q.x, 0, q.turn);
 
 function stepHome(F, dt) {
