@@ -122,15 +122,16 @@ const kilnSleeps = () => (G.planet.id === 'pyra' || G.planet.id === 'haven') && 
 function dragonRests(o) { dragonTo(kilnAge() < 3 ? 'follow' : stepIs('p_ride') ? 'wait' : nearArena() && !storyOver() ? 'circle' : 'sky', o); }
 function stepDragon(dt) {
   const p = G.player, px = p.x / PX, pz = p.y / PX;
-  if (DG.world !== R.world) { DG.world = R.world; DG.mode = ''; DG.boss = null; DG.bed = null; DG.big = DG.puffing = null; DG.moving = false; endFireLine(); dragonCatchUp(); }
+  if (DG.world !== R.world) { DG.world = R.world; DG.mode = ''; DG.boss = null; DG.bed = null; DG.big = DG.puffing = null; DG.moving = false; endFireLine(); for (const b of BALLS.splice(0)) { b.m.removeFromParent(); b.c.removeFromParent(); } dragonCatchUp(); }
+  if (BALLS.length) flyBalls(dt);
   G.kilnT = Math.max(0, (G.kilnT || 0) - dt); if (G.kilnT > 0 && !G.cine && Math.random() < dt * 22) sparks(p.x + Math.cos(p.angle) * 46 + rand(-14, 14), p.y + Math.sin(p.angle) * 46 + rand(-14, 14), '#ffa03a', 1, 1.2, 0, 0, 0.5);
   if (!dragonHere() || G.cine && !DG.film || friendsBusy(DG.mode) || DG.film) return;
   DG.t += dt; DG.call = Math.max(0, (DG.call || 0) - dt); const L = DG.line; if (L) { L.t += dt; lineBurns(L); }
   const age = kilnAge();
   if (!DG.mode) { if (age === 3 && kilnSleeps() && !stepIs('p_ride')) { DG.bed = sleepSpot(); dragonTo('sleep', { x: DG.bed[0], z: DG.bed[1], y: 0, a: DG.bed[2] }); } else dragonRests({ x: px - 2, z: pz + 2, y: age === 3 && !stepIs('p_ride') ? 26 : 0 }); }
   if (DG.mode === 'follow') followOnFoot(dt, px, pz, age);
-  else if (DG.mode === 'circle') circleGate(dt);
-  else if (DG.mode === 'sky') circleSky(dt, px, pz);
+  else if (DG.mode === 'circle') { circleGate(dt); skyFire(dt); }
+  else if (DG.mode === 'sky') { circleSky(dt, px, pz); skyFire(dt); }
   else if (DG.mode === 'home') flyHome(dt);
   else if (DG.mode === 'pass') flyPass(dt);
   else if (DG.mode === 'drop') heavyLanding(dt);
@@ -160,7 +161,7 @@ function followOnFoot(dt, px, pz, age) {
     if (DG.puffing) { const q = DG.puffing; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 14)); DG.pitch *= Math.pow(0.01, dt); if (flies) DG.y += ((foe.type.fly ? 0.8 : 0) - DG.y) * Math.min(1, dt * 6); else DG.y = Math.max(0, DG.y - dt * 3); if ((q.t -= dt) <= 0) { DG.puffing = null; kilnPuff(q.e, q.big); } return; }
     if (d > off + 0.8) { DG.moving = true; if (flies) { dragonClip('fly'); DG.pace = 1.7; flyTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 0.9 + k * 1.4, 13, dt, 9); } else { onFoot(d); hopTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 9.5, dt); } if (DG.t % 20 < 0) return; return; }
     DG.moving = false; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 10)); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.pace = 1;
-    if (DG.puffT <= 0) { const big = foe === DG.big && FR.ready.kiln >= 1; DG.puffT = FRIEND.kiln.every; DG.puffAt = G.time; DG.puffing = { e: foe, t: 0.34, big }; dragonClip('act', true, 0.08); if (DG.act) DG.act.time = 0.55; DG.clipT = 0.55; if (big) dragonRoar(0.7); }
+    if (DG.puffT <= 0) { const big = foe === DG.big && FR.ready.kiln >= 1; DG.puffT = FRIEND.kiln.every * friendPace(); DG.puffAt = G.time; DG.puffing = { e: foe, t: 0.34, big }; dragonClip('act', true, 0.08); if (DG.act) DG.act.time = 0.55; DG.clipT = 0.55; if (big) dragonRoar(0.7); }
     else if (!(DG.clip === 'act' && DG.clipT < 2)) dragonClip(age === 1 ? 'sit' : 'idle');
     return;
   }
@@ -190,8 +191,24 @@ function circleGate(dt) { DG.pace = 0.85; dragonClip('fly'); const w = 0.26, a =
 function circleSky(dt, px, pz) {
   if (kilnSleeps() && DG.t > 2 && !FR.fight) { DG.bed = DG.bed || sleepSpot(); if (Math.hypot(px - DG.bed[0], pz - DG.bed[1]) < 55) { dragonTo('home', { k: DG.k, x: DG.x, z: DG.z, y: DG.y }); return; } }
   if (nearArena() && !storyOver()) { dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) }); return; }
-  DG.pace = 0.9; dragonClip('fly'); const w = 0.34, a = DG.phase = (DG.phase === undefined ? 1 : DG.phase) + w * dt, r = 25, X = px + Math.cos(a) * r, Z = pz + Math.sin(a) * r, Y = 23 + Math.sin(a * 1.7) * 3, k = Math.min(1, dt * (0.5 + DG.t * 0.5)); if (Math.hypot(X - DG.x, Z - DG.z) > 120) { DG.x = X; DG.z = Z; }
-  DG.k += (KILN_SCALE[3] * 1.15 - DG.k) * Math.min(1, dt); DG.x += (X - DG.x) * k; DG.z += (Z - DG.z) * k; DG.y += (Y - DG.y) * Math.min(1, dt * 1.1); DG.a = lerpAngle(DG.a, Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(1, dt * 2)); DG.roll += (-0.42 - DG.roll) * Math.min(1, dt); DG.pitch *= Math.pow(0.1, dt);
+  DG.pace = 0.9; if (!(DG.spitT > 0)) dragonClip('fly'); const w = 0.34, a = DG.phase = (DG.phase === undefined ? 1 : DG.phase) + w * dt, low = FR.fight ? 1 : 0, r = low ? 15 : 25, X = px + Math.cos(a) * r, Z = pz + Math.sin(a) * r, Y = (low ? 12.5 : 23) + Math.sin(a * 1.7) * (low ? 1.5 : 3), k = Math.min(1, dt * (0.5 + DG.t * 0.5)); if (Math.hypot(X - DG.x, Z - DG.z) > 120) { DG.x = X; DG.z = Z; }
+  DG.k += (KILN_SCALE[3] * 1.15 - DG.k) * Math.min(1, dt); DG.x += (X - DG.x) * k; DG.z += (Z - DG.z) * k; DG.y += (Y - DG.y) * Math.min(1, dt * (low ? 2 : 1.1)); DG.a = lerpAngle(DG.a, Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(1, dt * 2)); DG.roll += (-0.42 - DG.roll) * Math.min(1, dt); DG.pitch *= Math.pow(0.1, dt);
+}
+// Between two lines of fire he spits: one ball of fire, on somebody you are not fighting.
+const BALLS = [];
+function skyFire(dt) {
+  DG.spitT = Math.max(0, (DG.spitT || 0) - dt); DG.puffT = Math.max(0, (DG.puffT ?? 1) - dt); if (G.cine || !DG.view) return; const e = friendFoe('kiln'); FR.aim.kiln = e; if (!e || DG.puffT > 0) return;
+  DG.puffT = FRIEND.kiln.every * friendPace(); DG.spitT = 0.7; dragonClip('flyact', false, 0.1); if (AUDIO.ctx && NATURE.out) hiss(0.5, 0.3, 'bandpass', 420, 1100, 0, 0, 0.6);
+  DG.view.updateMatrixWorld(true); dragonMouth(); const m = glow('#ff8a2a', 3.4, dgP.x, dgP.y, dgP.z, R.scene, 0.95), c = glow('#fff0c0', 1.5, 0, 0, 0, R.scene, 0.95), d = Math.hypot(dgP.x - e.x / PX, dgP.y, dgP.z - e.y / PX); BALLS.push({ m, c, e, t: 0, secs: clamp(d / 30, 0.35, 0.8), x: dgP.x, y: dgP.y, z: dgP.z, ex: e.x, ey: e.y });
+}
+function flyBalls(dt) {
+  for (let i = BALLS.length; i--;) {
+    const b = BALLS[i], e = b.e; b.t += dt; if (!e.dead) { b.ex = e.x; b.ey = e.y; } const k = Math.min(1, b.t / b.secs), x = mix(b.x, b.ex / PX, k), z = mix(b.z, b.ey / PX, k), y = mix(b.y, 0.9 + (e.type.fly || 0), k * k * 0.4 + k * 0.6); b.m.position.set(x, y, z); b.c.position.set(x, y, z); b.m.scale.setScalar(3 + Math.random() * 0.8);
+    if (R.particles.length < 900) for (let n = 0; n < 2; n++) R.particles.push({ x, y, z, vx: rand(-1, 1), vy: rand(-0.5, 1.5), vz: rand(-1, 1), life: 0.45, max: 0.45, size: rand(0.1, 0.24), color: new THREE.Color(Math.random() < 0.5 ? '#ffb050' : '#ff6a20'), grav: 0 });
+    if (k < 1 && G.planet && b.m.parent) continue; b.m.removeFromParent(); b.c.removeFromParent(); BALLS.splice(i, 1); if (e.dead && !(k >= 1)) continue;
+    burst(b.ex, b.ey, '#ff9a3a', 26, 0.8); sparks(b.ex, b.ey, '#ffd08a', 16, 0.7, 0, 0, 1.5); flashLight(b.ex, b.ey, '#ff9a3a', 9); scorch(b.ex, b.ey, 52); shakeCamera(3); if (FR.fight) FR.fight.kiln = true;
+    if (!e.dead) friendHit(e, 'kiln', isBoss(e) ? FRIEND.kiln.boss : FRIEND.kiln.share[2] * (e.elite ? 0.5 : 1), { burn: 0.12, dx: b.ex / PX - b.x, dy: b.ey / PX - b.z, push: 190 });
+  }
 }
 function flyHome(dt) { // down to its bed beside the landing pad
   const [x, z, a] = DG.bed, d = flyTowards(x, z, clamp(DG.t < 1 ? 20 : 20 - (DG.t - 1) * 5, 0.2, 20), 13, dt, 2.2); DG.k += (KILN_SCALE[3] - DG.k) * Math.min(1, dt); dragonClip(DG.y < 2 ? 'land' : 'fly', DG.y < 2, 0.3); if (!kilnSleeps()) { dragonTo('sky', { k: DG.k, x: DG.x, z: DG.z, y: DG.y }); return; }

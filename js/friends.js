@@ -11,6 +11,11 @@ const FRIEND = {
 };
 const FRIEND_FAR = 12 * PX, HOLD_AT = 0.1; // no friend takes a boss below a tenth: that part is yours
 const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order: null, foe: null, foeT: -9, aim: {}, said: 0, ring: 0, ringCd: 0, fight: null };
+// They keep up with you: when you do nearly everything yourself they strike more often, when they do too much they take their time.
+function friendPace() {
+  const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack; if (all <= 0) return 0.7;
+  const s = f.friends / all / want; return s < 0.5 ? 0.4 : s < 0.9 ? 0.6 : s > 1.4 ? 1.35 : 1;
+}
 const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves
 const unarmed = () => !!G.prog && !!G.prog.story.flags.unarmed;
 const zapWith = () => BD.mode === 'follow' && buddyHere(); // running beside you now
@@ -48,7 +53,7 @@ function friendHit(e, who, share, o = {}) {
   const F = FRIEND[who], boss = isBoss(e), c = challenge().friends;
   let dmg = share * (e.tough || 1) * e.maxHp * (boss ? c.boss : c.pack) * rand(0.93, 1.07);
   if (boss) { if (e.shieldUp && !o.line) dmg *= 0.3; const floor = e.maxHp * HOLD_AT; if (e.hp - dmg <= floor) { dmg = Math.max(0, e.hp - floor); holdDown(e, who); } }
-  dmg = Math.min(dmg, e.hp); e.hp -= dmg; FR.by[who] += dmg; e.hurtT = 0.07; e.friendBy = who; e.helpedBy = Object.assign(e.helpedBy || {}, { [who]: 1 }); e.struckAt = G.time;
+  dmg = Math.min(dmg, e.hp); e.hp -= dmg; FR.by[who] += dmg; if (FR.fight) FR.fight.friends += dmg; e.hurtT = 0.07; e.friendBy = who; e.helpedBy = Object.assign(e.helpedBy || {}, { [who]: 1 }); e.struckAt = G.time;
   if (e.pack && !e.aware) alarm(e, true);
   const l = Math.hypot(o.dx || 0, o.dy || 0) || 1, kb = (o.push || 120) * (boss ? 0.1 : 1) / e.type.mass; e.kbx += (o.dx || 0) / l * kb; e.kby += (o.dy || 0) / l * kb;
   if (o.stun) { if (boss) stopBoss(e, o.stun); else { e.stunT = Math.max(e.stunT || 0, o.stun * (e.type.robot ? 1.6 : 1)); e.windT = 0; e.aimed = false; } }
@@ -81,7 +86,7 @@ function viewNet(dt) { // a net of sparks over whatever is held down
 
 // ---------- What the game tells them ----------
 
-function heroStruck(e, dmg) { FR.by.hero += Math.max(0, Math.min(dmg, e.hp + dmg)); FR.foe = e; FR.foeT = G.time; e.struckAt = G.time; } // called by damageEnemy
+function heroStruck(e, dmg) { const d = Math.max(0, Math.min(dmg, e.hp + dmg)); FR.by.hero += d; if (FR.fight) FR.fight.hero += d; FR.foe = e; FR.foeT = G.time; e.struckAt = G.time; } // called by damageEnemy
 function friendsAtKill(e) { // called by killEnemy: everybody who helped learns something
   const b = buddyState(), h = e.helpedBy; if (FR.order && FR.order.e === e) FR.order = null;
   if (h && h.zap && !e.type.special) { const was = zapLevel(); b.wins = (b.wins || 0) + 1; if (isBoss(e)) b.bosses = (b.bosses || 0) + 1; if (zapLevel() > was) zapGrows(zapLevel()); }
@@ -142,10 +147,10 @@ function stepFriends(dt) {
   if (R.heroShrug > 0) R.heroShrug -= dt; FR.waveT = Math.max(0, (FR.waveT || 0) - dt); viewNet(dt);
   if (FR.order && (FR.order.e.dead || G.time > FR.order.until)) FR.order = null;
   // A fight begins with the first enemy that sees you, and ends when nobody is left: then it counts as one that he helped in.
-  const foes = friendFoes(); if (foes.length) { FR.fight = FR.fight || { t: 0, kiln: false, auto: 0 }; FR.fight.t += dt; FR.fight.quiet = 0; } else if (FR.fight && (FR.fight.quiet = (FR.fight.quiet || 0) + dt) > 2.5) { if (FR.fight.kiln) kilnHelped(); FR.fight = null; }
+  const foes = friendFoes(); if (foes.length) { if (!FR.fight) { FR.fight = { t: 0, kiln: false, auto: 0, hero: 0, friends: 0, boss: false }; BD.boltT = Math.min(BD.boltT || 0, 0.15); DG.puffT = Math.min(DG.puffT ?? 1, 0.3); } FR.fight.boss = foes.some(isBoss); FR.fight.t += dt; FR.fight.quiet = 0; } else if (FR.fight && (FR.fight.quiet = (FR.fight.quiet || 0) + dt) > 2.5) { if (FR.fight.kiln) kilnHelped(); if (FR.fight.friends > 0 && zapWith() && !(BD.idle > 0)) { buddyClip('victory', true); mrrp(1.2, 1.15); } FR.fight = null; }
   if (unarmed()) guardHero(dt, foes);
   // The grown one comes down by himself for a crowd, or when a fight has gone on for a while.
-  if (FR.fight && kilnAge() === 3 && kilnWith() && DG.mode === 'sky' && FR.ready.kiln >= 1 && foes.length) { const many = foes.filter(e => dist(e.x, e.y, p.x, p.y) < 11 * PX).length; if (FR.fight.t > (many >= 3 ? 3 : many === 2 ? 6 : 11)) startPass(friendFoe('kiln') || foes[0]); }
+  if (FR.fight && kilnAge() === 3 && kilnWith() && DG.mode === 'sky' && FR.ready.kiln >= 1 && foes.length) { const many = foes.filter(e => dist(e.x, e.y, p.x, p.y) < 11 * PX).length; if (FR.fight.t > (many >= 2 ? 1 : 8)) startPass(friendFoe('kiln') || foes[0]); }
 }
 // Without a weapon: under forty per cent he draws a ring of fire around you, and nobody comes through.
 function guardHero(dt, foes) {

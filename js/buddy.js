@@ -16,9 +16,9 @@ function loadBuddy() {
   if (BD.load) return; BD.load = true;
   if (!window.SF_ASSETS || !SF_ASSETS.zapachou || !THREE.GLTFLoader) return;
   parseGlb('zapachou').then(g => {
-    const v = BD.view = new THREE.Group(), s = g.scene; s.scale.setScalar(1.4); v.add(s); BD.bones = {}; BD.fre = [];
-    s.traverse(o => { if (o.isBone) BD.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; BD[o.name.includes('low') ? 'low' : 'high'] = o; BD.mat = o.material; } });
-    for (let i = 1; i <= 11; i++) BD.fre.push(BD.bones['freckle' + String(i).padStart(2, '0')]);
+    const v = BD.view = new THREE.Group(), s = g.scene; s.scale.setScalar(1.4); v.add(s); 
+    BD.body = new ZapBody(s); // js/zapbody.js: fur, eyes, freckles, soot
+    s.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; BD[o.name.includes('low') ? 'low' : 'high'] = o; } });
     BD.mix = new THREE.AnimationMixer(s); BD.clips = g.animations; v.visible = false; R.scene.add(v);
     BD.light = glow('#9dffd8', 1.2, 0, 0.3, 0, v, 0);
   }).catch(e => console.warn('The small one could not be loaded.', e));
@@ -38,14 +38,14 @@ function viewBuddy(dt) {
   const d = Math.hypot(R.camera.position.x - x, R.camera.position.z - z, R.camera.position.y - terrainY(x, z)); if (BD.high && BD.low) { BD.high.visible = d < 6.5; BD.low.visible = !BD.high.visible; } if (d > 45) { v.visible = false; return; }
   if (BD.act && (BD.clip === 'walk' || BD.clip === 'run')) BD.act.timeScale = clamp(BD.speed / PX / (BD.clip === 'run' ? 1.5 : 0.5), 0.6, 2.6);
   if (BD.once) { BD.once -= dt; if (BD.once <= 0) { BD.once = 0; BD.clip = ''; } }
-  for (const n of ['seeds', 'fluff']) if (BD.bones[n]) BD.bones[n].scale.set(1, 1, 1);
   BD.mix.update(dt);
   const k = Math.min(1, dt * 1.5); BD.tail += ((BD.want || 1) - BD.tail) * k; BD.fluff += (1 - BD.fluff) * dt * 0.35; BD.glow += (1 - BD.glow) * Math.min(1, dt * 2.5);
-  if (BD.bones.seeds) BD.bones.seeds.scale.multiplyScalar(BD.tail * [1, 1, 1.33, 1.5][zapLevel()]);
   if (st.zap === 4 && zapLevel() === 3 && Math.random() < dt * 9) { const a = G.time * 1.6 + (Math.random() < 0.5 ? 0 : Math.PI); sparks(BD.x + Math.cos(a) * 26, BD.y + Math.sin(a) * 26, '#a8ffe0', 1, 0.45, 0, 0, 0.2); }
-  if (BD.mat && (BD.soot || BD.sooty)) { if (!BD.clean) BD.clean = BD.mat.color.clone(); BD.sooty = BD.soot; const k = 1 - 0.86 * clamp(BD.soot || 0, 0, 1); BD.mat.color.copy(BD.clean).multiplyScalar(k); BD.soot = Math.max(0, (BD.soot || 0) - dt / 90); } if (BD.bones.fluff) BD.bones.fluff.scale.multiplyScalar(BD.fluff);
-  const lit = st.zap === 4 ? Math.round(BD.charge * 11) : 3; BD.fre.forEach((b, i) => { if (b) b.scale.setScalar(i < lit ? 1 : 0.001); });
-  if (BD.mat) BD.mat.emissiveIntensity = BD.glow; BD.light.material.opacity = clamp((BD.glow - 1) * 0.35, 0, 0.9);
+  // Black from the hold, until it has had enough of it.
+  if (BD.soot > 0) { BD.sootT = (BD.sootT ?? 24) - dt; if (BD.sootT <= 0 && BD.clip !== 'shake' && !(G.combatT > 0) && BD.speed < 14) buddyClip('shake', true); if (BD.clip === 'shake' && BD.once < 1.2) { BD.soot = Math.max(0, BD.soot - dt * 1.1); if (Math.random() < dt * 40) puff(BD.x + rand(-26, 26), BD.y + rand(-26, 26), '#2e282a', 0.4); if (!BD.soot) { BD.sootT = null; mrrp(1); } } }
+  const b = BD.body; b.puff = clamp(BD.fluff, 1, 1.7); b.tail = clamp(BD.tail, 1, 2.4); b.level = zapLevel(); b.glow = BD.glow; b.soot = clamp(BD.soot || 0, 0, 1); b.charge(st.zap === 4 ? BD.charge : 0.28);
+  const eye = G.cine ? R.camera.position : BD.zapT || FR.aim.zap ? null : d < 9 ? napE.set(G.player.x / PX, 1.5 + terrainY(G.player.x / PX, G.player.y / PX), G.player.y / PX) : null; b.look(BD.clip === 'sleep' || BD.mode === 'flee' ? null : eye, 0.9); b.update(dt);
+  BD.light.material.opacity = clamp((BD.glow - 1) * 0.35, 0, 0.9);
 }
 
 // ---------- What it says: no words ----------
@@ -83,7 +83,7 @@ function stepBuddy(dt) {
   if (BD.mode === 'follow') followHero(dt, p, st);
 }
 // It has found the warmest bed there is: on the back of the sleeping dragon.
-const napP = new THREE.Vector3();
+const napP = new THREE.Vector3(), napE = new THREE.Vector3();
 function napOnDragon(dt, p, st) {
   const v = DG.view, b = v && (v.getObjectByName('chest') || v); if (DG.mode !== 'sleep' || !b || G.combatT > 0 || BD.call > 0 || G.kart || dist(p.x, p.y, DG.x * PX, DG.z * PX) > 19 * PX) { BD.mode = 'follow'; BD.z = 0; BD.vx = BD.vy = 0; const s = freeSpot(DG.x * PX + (p.x > DG.x * PX ? 150 : -150), DG.z * PX, 20); if (s) { BD.x = s.x; BD.y = s.y; } mrrp(1); return; }
   b.getWorldPosition(napP); BD.nap += dt; const k = clamp((BD.nap - 0.2) / 1.1, 0, 1), top = napP.y - hillAt(napP.x, napP.z) + 0.62 * kilnSize(); BD.x = mix(BD.nx, napP.x * PX, k); BD.y = mix(BD.ny, napP.z * PX, k); BD.z = top * k + Math.sin(k * Math.PI) * 1.3; BD.speed = k < 1 ? 300 : 0;
@@ -177,12 +177,15 @@ function followHero(dt, p, st) {
   if (run) BD.a = lerpAngle(BD.a, Math.atan2(BD.vx, BD.vy), Math.min(1, dt * 10)); else BD.a = lerpAngle(BD.a, foe ? Math.atan2(foe.x - BD.x, foe.y - BD.y) : Math.atan2(p.x - BD.x, p.y - BD.y), Math.min(1, dt * (foe ? 9 : 4)));
   if (ice && dp < 26 && BD.speed > 120) { BD.vx *= -0.4; BD.vy *= -0.4; if (!BD.bump) { BD.bump = 1; mrrp(0.7, 0.8); } } else if (dp > 80) BD.bump = 0;
   // Zap.
-  if (!BD.zapT && foe && BD.boltT <= 0 && dist(BD.x, BD.y, foe.x, foe.y) < 235 + foe.r && clearLine(BD.x, BD.y, foe.x, foe.y)) { BD.zapT = 0.42; BD.prey = foe; BD.isBig = foe === BD.big && FR.ready.zap >= 1; buddyClip('act', true); BD.glow = BD.isBig ? 5 : 2.5; if (BD.isBig) { BD.fluff = 1.6; BD.tail = 2.2; } }
-  if (BD.zapT) { BD.zapT -= dt; const e = BD.prey; BD.a = Math.atan2(e.x - BD.x, e.y - BD.y); if (BD.zapT <= 0) { BD.zapT = 0; BD.boltT = FRIEND.zap.every; if (!e.dead && dist(BD.x, BD.y, e.x, e.y) < 420) zapStrike(e, BD.isBig, st); if (BD.isBig) { BD.big = null; FR.ready.zap = 0; } } return; }
+  if (!BD.zapT && foe && BD.boltT <= 0 && dist(BD.x, BD.y, foe.x, foe.y) < 235 + foe.r && clearLine(BD.x, BD.y, foe.x, foe.y)) { BD.prey = foe; BD.isBig = foe === BD.big && FR.ready.zap >= 1; BD.ram = !BD.isBig && !isBoss(foe) && !foe.type.fly && (BD.ramN = (BD.ramN || 0) + 1) % 2 === 0 ? [BD.x, BD.y] : null; BD.zapT = BD.ram ? 0.38 : BD.isBig ? 0.7 : 0.5; buddyClip(BD.ram ? 'ram' : BD.isBig ? 'charge' : 'act', true); if (BD.isBig && BD.act) BD.act.timeScale = 3; BD.glow = BD.isBig ? 5 : 2.5; if (BD.isBig) { BD.fluff = 1.6; BD.tail = 2.2; } }
+  if (BD.back > 0) { BD.back = Math.max(0, BD.back - dt); const k = BD.back / 0.34, q = BD.ram, x = mix(q[0], BD.rx, k), y = mix(q[1], BD.ry, k); if (!blockedAt(x, y, 5)) { BD.x = x; BD.y = y; } BD.z = Math.sin(k * Math.PI) * 0.45; BD.vx = BD.vy = 0; if (!BD.back) { BD.z = 0; BD.ram = null; } return; } // it bounces off
+  if (BD.zapT) { BD.zapT -= dt; const e = BD.prey; BD.a = Math.atan2(e.x - BD.x, e.y - BD.y); if (BD.isBig && BD.zapT < 0.34 && BD.clip === 'charge') buddyClip('discharge', true);
+    if (BD.ram) { const k = clamp(1 - BD.zapT / 0.38, 0, 1), l = dist(BD.ram[0], BD.ram[1], e.x, e.y) || 1, r = Math.min(1, (e.r + 12) / l), q = clamp((k - 0.25) / 0.75, 0, 1); BD.x = mix(BD.ram[0], mix(e.x, BD.ram[0], r), q); BD.y = mix(BD.ram[1], mix(e.y, BD.ram[1], r), q); BD.z = Math.sin(q * Math.PI * 0.8) * 0.6; }
+    if (BD.zapT <= 0) { if (BD.ram) { BD.back = 0.34; BD.rx = BD.x; BD.ry = BD.y; shakeCamera(4); } BD.zapT = 0; BD.boltT = FRIEND.zap.every * friendPace(); if (!e.dead && dist(BD.x, BD.y, e.x, e.y) < 420) zapStrike(e, BD.isBig, st); if (BD.isBig) { BD.big = null; FR.ready.zap = 0; } } return; }
   // It hears a heavy blow coming before you do.
   const boss = G.enemies.find(e => e.storyBoss && !e.dead); if (boss) { const n = G.telegraphs.length; if (n > (BD.tells || 0) && (BD.yelpT || 0) < G.time) { BD.yelpT = G.time + 2.2; yelp(); buddyClip('startle', true); BD.fluff = 1.25; } BD.tells = n; }
   if (BD.once) return;
-  if (ice && BD.speed > 150 && Math.abs(Math.atan2(Math.sin(Math.atan2(ux, uy) - BD.a), Math.cos(Math.atan2(ux, uy) - BD.a))) > 0.7) buddyClip('skid'); else if (BD.speed > 70) buddyClip('run'); else if (run) buddyClip('walk'); else if (BD.idle > 16) buddyClip('sleep'); else { if (BD.idle > 9 && BD.idle < 9.1) buddyClip('yawn', true); else buddyClip('idle'); }
+  if (ice && BD.speed > 150 && Math.abs(Math.atan2(Math.sin(Math.atan2(ux, uy) - BD.a), Math.cos(Math.atan2(ux, uy) - BD.a))) > 0.7) buddyClip('skid'); else if (BD.speed > 70) buddyClip('run'); else if (run) buddyClip('walk'); else if (BD.idle > 16) buddyClip('sleep'); else { if (BD.idle > 9 && BD.idle < 9.1) buddyClip('yawn', true); else if (BD.idle > 4.5 && BD.idle < 4.6) buddyClip('curious', true); else buddyClip('idle'); }
   // Stroke it.
   BD.still = (p.moving || Math.hypot(p.vx || 0, p.vy || 0) > 4 || p.x !== BD.hx || p.y !== BD.hy) ? 0 : (BD.still || 0) + dt; BD.hx = p.x; BD.hy = p.y;
   // Offered when you stop for a moment, never in a fight and not again and again.
