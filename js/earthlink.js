@@ -21,7 +21,7 @@ const CITY_AT = { piece: 0, ground: 'cobble', lane: false, inside: true };
 function cityAt(x, z) {
   const P = earthPlan(), N = P.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1), o = CITY_AT, d = landD(x, z); o.piece = earthPiece(x, z); o.inside = d < 0;
   if (P.over[k] < 0) { const b = earthBridgeAt(x, z); if (!b) { o.ground = 'roof'; o.lane = true; return o; } o.ground = b ? EARTH_GROUND[b[1]] : 'plate'; o.lane = !!b && b[0] < 4; return o; }
-  o.ground = P.hole[k] < 0 ? (P.what[k] === 2 ? 'water' : P.what[k] === 5 ? 'rail' : 'void') : EARTH_GROUND[P.kind[k]]; o.lane = d < 0 && earthNarrow(x, z); return o;
+  o.ground = P.hole[k] < 0 && P.what[k] === 1 && d < 0 ? 'gold' : P.hole[k] < 0 ? (P.what[k] === 2 ? 'water' : P.what[k] === 5 ? 'rail' : 'void') : EARTH_GROUND[P.kind[k]]; o.lane = d < 0 && earthNarrow(x, z); return o;
 }
 function earthBridgeAt(x, z) { let b = null, m = 1; for (const q of EARTH_BRIDGES) { const d = segDist(x, z, q[3], q[4], q[5], q[6]) - q[0] / 2; if (d < m) { m = d; b = q; } } return b; }
 function earthNarrow(x, z) { let w = 0; for (const s of EARTH_STREETS) for (let i = 2; i + 3 < s.length; i += 2) if (Math.abs(x - s[i]) < 70 && Math.abs(z - s[i + 1]) < 70 && segDist(x, z, s[i], s[i + 1], s[i + 2], s[i + 3]) < s[0] / 2 + 0.5) w = Math.max(w, s[0]); return w > 0 && w < 4.8; }

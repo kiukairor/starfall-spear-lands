@@ -73,7 +73,9 @@ const EARTH_ROOFS = [
 const EARTH_WAYS = [['cage', 717.6, 267.5, 720.6, 264, 'climb the iron stairs', 'climb down to the avenue'], ['lanes', 198, 504, 206, 503, 'climb onto the roofs', 'climb down into the lane']];
 // The hall of the station: thick walls round an open floor, a wide door to the square and a small one on the west side.
 const EARTH_HALL = { x0: 539, x1: 611, z0: 312, z1: 368, door: [557, 571], side: [346.5, 351.5], y: 24, h: 12 };
-const earthHallD = (x, z) => Math.max(earthBox(x, z, 575, 336, 46, 34, 0, 0), -Math.min(earthBox(x, z, 575, 340, 36, 28, 0, 0), earthBox(x, z, 564, 369, 7, 5, 0, 0), earthBox(x, z, 534, 349, 7, 2.5, 0, 0)));
+const EARTH_HALL_THINGS = [['counter', 552, 314, 7.2, 0.8], ['counter', 598, 314, 7.2, 0.8], ['bench', 549, 330, 2.2, 0.45], ['bench', 549, 338, 2.2, 0.45], ['bench', 601, 330, 2.2, 0.45], ['bench', 601, 350, 2.2, 0.45], ['cases', 606, 364, 3.6, 2.4], ['cases', 543, 316, 1.6, 2.0], ['cases', 584, 364.5, 2.4, 1.8], ['cases', 575, 315, 5.0, 1.4]]; // what stands in the hall: kind, x, z, half sizes
+const earthHallIn = (x, z) => { let d = earthBox(x, z, 575, 340, 36, 28, 0, 0); for (const q of EARTH_HALL_THINGS) d = Math.max(d, -earthBox(x, z, q[1], q[2], q[3], q[4], 0, 0)); const r = Math.hypot(x - 575, z - 340); if (r > 14 && r < 21) for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; d = Math.max(d, 0.9 - Math.hypot(x - 575 - Math.cos(a) * 17.2, z - 340 - Math.sin(a) * 17.2)); } return d; };
+const earthHallD = (x, z) => Math.max(earthBox(x, z, 575, 336, 46, 34, 0, 0), -Math.min(earthHallIn(x, z), earthBox(x, z, 564, 369, 7, 5, 0, 0), earthBox(x, z, 534, 349, 7, 2.5, 0, 0)));
 const EARTH_CUT = [575, 268, 30, 40]; // the railway cutting north of the station: x, z, half width, half depth
 const EARTH_HOLE = [385, 520, 55, 45, 26]; // where the butchers' quarter was
 // How high the ground lies: [x, z, height]. A smooth sheet goes through all of them.
