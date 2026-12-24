@@ -17,7 +17,7 @@ function shapePen() {
     cabin: (b, r, posts = [0, 1]) => { const [b0, b1, bw, by] = b, [r0, r1, rw, ry] = r, q = (a, b2, c, d, col, o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b2, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); add(g, col, o); }, G0 = { rough: 0.08 }, P0 = { paint: true, rough: 0.3 };
       for (const s of [1, -1]) { const A = [bw * s, by, b0], B = [bw * s, by, b1], C = [rw * s, ry, r1], D = [rw * s, ry, r0]; s > 0 ? q(B, A, D, C, DARKGLASS, G0) : q(A, B, C, D, DARKGLASS, G0); } q([-bw, by, b1], [bw, by, b1], [rw, ry, r1], [-rw, ry, r1], DARKGLASS, G0); q([bw, by, b0], [-bw, by, b0], [-rw, ry, r0], [rw, ry, r0], DARKGLASS, G0);
       pen.hull([[r0 - 0.04, rw * 0.9, rw * 0.8, ry - 0.03, ry + 0.03], [r0 + 0.1, rw + 0.03, rw * 0.9, ry - 0.04, ry + 0.075], [r1 - 0.12, rw + 0.03, rw * 0.9, ry - 0.04, ry + 0.07], [r1 + 0.05, rw * 0.92, rw * 0.8, ry - 0.03, ry + 0.02]], '#ffffff', P0);
-      for (const t of posts) { const zb = b0 + (b1 - b0) * t, zr = r0 + (r1 - r0) * t, l = Math.hypot(ry - by, zr - zb, bw - rw); for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.05, l, t === 0 ? 0.16 : t === 1 ? 0.07 : 0.09), m = new THREE.Mesh(g); m.position.set((bw + rw) / 2 * s * 1.005, (by + ry) / 2, (zb + zr) / 2); m.up.set(0, 0, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3((rw - bw) * s, ry - by, zr - zb).normalize()); m.updateMatrix(); add(g.applyMatrix4(m.matrix), '#ffffff', P0); } } },
+      for (const t of posts) { const inn = t === 0 ? 0.075 : t === 1 ? -0.03 : 0, zb = b0 + (b1 - b0) * t + inn, zr = r0 + (r1 - r0) * t + inn, l = Math.hypot(ry - by, zr - zb, bw - rw) * 0.97; for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.05, l, t === 0 ? 0.16 : t === 1 ? 0.07 : 0.09), m = new THREE.Mesh(g); m.position.set(((bw + rw) / 2 - 0.018) * s, (by + ry) / 2, (zb + zr) / 2); m.up.set(0, 0, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3((rw - bw) * s, ry - by, zr - zb).normalize()); m.updateMatrix(); add(g.applyMatrix4(m.matrix), '#ffffff', P0); } } },
     done: () => { const g = THREE.BufferGeometryUtils.mergeBufferGeometries(L); g.computeBoundingSphere(); g.userData.shared = true; return g; } };
   return pen;
 }
@@ -27,8 +27,8 @@ const WHEEL_SHAPES = {
   city(p) {
     p.hull([[-1.85, 0.6, 0.62, 0.34, 0.74, 0.4], [-1.74, 0.72, 0.72, 0.24, 0.84, 0.3], [-1.1, 0.8, 0.75, 0.2, 0.88, 0.25], [0.4, 0.8, 0.75, 0.2, 0.88, 0.25], [1.05, 0.79, 0.7, 0.2, 0.84, 0.3], [1.6, 0.74, 0.6, 0.24, 0.72, 0.4], [1.84, 0.62, 0.5, 0.32, 0.58, 0.5]], '#ffffff', PAINTED);
     p.cabin([-1.66, 0.92, 0.72, 0.85], [-1.34, 0.22, 0.56, 1.37], [0, 0.47, 1]); p.box(1.46, 0.1, 0.1, 0, 0.37, 1.83, TIN); p.box(1.46, 0.1, 0.1, 0, 0.4, -1.86, TIN); p.box(0.5, 0.1, 0.02, 0, 0.5, 1.86, '#1a1c1e');
-    for (const s of [1, -1]) { p.tube(0.09, 0.09, 0.04, s * 0.54, 0.58, 1.79, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.1, 0.2, 0.03, s * 0.62, 0.66, -1.83, '#5a1410', TAIL); p.box(0.05, 0.1, 0.13, s * 0.8, 0.94, 0.62, TIN); } p.both(0.02, 0.04, 2.5, 0.8, 0.5, -0.2, TIN, { rough: 0.6 });
-    return { wheels: wheelsAt(0.69, 1.18, -1.22, 0.29), lamps: [[0.54, 0.58, 1.84], [-0.54, 0.58, 1.84]], tails: [[0.62, 0.66, -1.86], [-0.62, 0.66, -1.86]] };
+    for (const s of [1, -1]) { p.tube(0.09, 0.09, 0.04, s * 0.54, 0.58, 1.79, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.12, 0.2, 0.1, s * 0.6, 0.66, -1.85, '#5a1410', TAIL); p.box(0.05, 0.1, 0.13, s * 0.8, 0.94, 0.62, TIN); } p.both(0.02, 0.04, 2.5, 0.8, 0.5, -0.2, TIN, { rough: 0.6 });
+    return { wheels: wheelsAt(0.69, 1.18, -1.22, 0.29), lamps: [[0.54, 0.58, 1.84], [-0.54, 0.58, 1.84]], tails: [[0.6, 0.66, -1.92], [-0.6, 0.66, -1.92]] };
   },
   cab(p) {
     p.hull([[-2.45, 0.76, 0.72, 0.38, 0.8, 0.4], [-2.3, 0.88, 0.82, 0.28, 0.9, 0.3], [-1.3, 0.94, 0.88, 0.24, 0.96, 0.25], [0.6, 0.94, 0.88, 0.24, 0.95, 0.25], [1.2, 0.93, 0.86, 0.24, 0.93, 0.25], [2.2, 0.9, 0.8, 0.28, 0.85, 0.3], [2.44, 0.8, 0.72, 0.36, 0.74, 0.4]], '#ffffff', PAINTED);
@@ -47,6 +47,10 @@ const WHEEL_SHAPES = {
     p.box(0.36, 0.52, 0.05, 0, 0.66, 0.44, '#ffffff', { ...PAINTED, rx: -0.3 }); p.tube(0.03, 0.03, 0.8, 0, 0.72, 0.52, CHROME, { rx: -0.32, rough: 0.3 }); p.box(0.62, 0.03, 0.03, 0, 1.02, 0.4, CHROME, { rough: 0.3 }); p.both(0.1, 0.035, 0.035, 0.28, 1.02, 0.4, RUBBER); p.box(0.2, 0.06, 0.36, 0, 0.64, 0.68, '#ffffff', PAINTED);
     p.tube(0.08, 0.06, 0.09, 0, 0.88, 0.54, '#fff0c8', { ...HEAD, rx: Math.PI / 2 }); p.box(0.1, 0.06, 0.03, 0, 0.64, -0.74, '#5a1410', TAIL); p.tube(0.03, 0.03, 0.5, -0.16, 0.26, -0.5, CHROME, { rx: Math.PI / 2, rough: 0.3 }); p.both(0.02, 0.2, 0.02, 0.28, 1.12, 0.38, TIN);
     return { wheels: [[0, 0.68, 0.24, 0.09, 1], [0, -0.56, 0.24, 0.1, 0]], lamps: [[0, 0.88, 0.6]], tails: [[0, 0.64, -0.77]], seat: { y: 0.36, z: -0.28 } };
+  },
+  warden(p) {
+    const o = WHEEL_SHAPES.moped(p); p.hull([[-0.5, 0.2, 0.17, 0.8, 1.24, 0.7], [-0.3, 0.26, 0.21, 0.76, 1.42, 0.7], [-0.1, 0.24, 0.19, 0.8, 1.4, 0.7], [0.02, 0.16, 0.14, 0.86, 1.22, 0.7]], '#1c2630', { rough: 0.35 }); p.ball(0.115, 0, 1.55, -0.22, '#9a7660', { rough: 0.7 }); p.tube(0.13, 0.12, 0.1, 0, 1.65, -0.22, '#161c24', { rough: 0.5 }); p.box(0.2, 0.02, 0.1, 0, 1.61, -0.09, '#0c0f14', { rough: 0.25 });
+    p.both(0.09, 0.09, 0.46, 0.23, 1.14, 0.12, '#1c2630', { rough: 0.4, rx: 0.35 }); p.both(0.12, 0.42, 0.14, 0.13, 0.58, 0.02, '#14181e', { rough: 0.6, rx: -0.25 }); p.tube(0.012, 0.012, 0.62, 0, 1.02, -0.62, TIN); p.ball(0.06, 0, 1.36, -0.62, '#ffb040', { glow: 3 }); return o;
   },
   trike(p) {
     p.hull([[-1.38, 0.6, 0.6, 0.3, 0.78, 0.3], [-1.2, 0.66, 0.64, 0.26, 0.86, 0.25], [-0.1, 0.66, 0.62, 0.26, 0.82, 0.25], [0.5, 0.56, 0.5, 0.26, 0.8, 0.3], [1.0, 0.36, 0.34, 0.3, 0.84, 0.45], [1.24, 0.2, 0.24, 0.42, 0.74, 0.55]], '#ffffff', PAINTED); p.box(1.0, 0.1, 0.5, 0, 0.92, -0.92, '#2a1c18', { rough: 0.8 }); p.box(1.0, 0.44, 0.08, 0, 1.12, -1.18, '#2a1c18', { rough: 0.8 });
