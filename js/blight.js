@@ -49,14 +49,14 @@ function blightStart(o) {
     fr: { cub: some(of('cub'), GREEN.cub)[0], lizards: some(of('lizard'), GREEN.lizards), drones: some(of('drone'), GREEN.drones), spores: some(of('spore'), GREEN.spores), moss: some(of('moss'), GREEN.moss)[0] } });
   const rnd = seededRandom(77); BLIGHT.sites = Array.from({ length: BL_SITES }, (_, i) => { const r = BL_GROUND * Math.sqrt((i + 0.5) / BL_SITES), a = i * 2.39996; return { x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r, r: BL_GROUND / Math.sqrt(BL_SITES) * (1.05 + rnd() * 0.4), open: false }; });
   for (const s of [1, -1]) { const q = blAt(6.5, s * 5.5); BLIGHT.legs.push({ side: s, x: q.x, z: q.z, y: 3.2, mode: 'hang', t: 0, tx: q.x, tz: q.z, hits: 0, hue: -1, left: 0, worth: 1 }); }
-  const p = G.player; p.hp = maxHp(); p.invuln = Math.max(p.invuln, 1); blPosts(); blFx('start');
+  const p = G.player; p.hp = maxHp(); p.invuln = Math.max(p.invuln, 1); if (typeof handsTied === 'function') handsTied(false); if (typeof smallScreen === 'function') smallScreen(''); blPosts(); blFx('start');
   const go = () => { if (!BLIGHT.on || BLIGHT.act) return; BLIGHT.rise = 1; blAct(1); }; if (!blFx('riseFilm', go)) go();
 }
 function startBlight(o, done) { blightStart({ at: o.at || o, side: o.side, friends: o.friends, done: done || o.done }); }
 const blightRunning = () => BLIGHT.on;
-function blAct(n) { BLIGHT.act = n; BLIGHT.actT = 0; BLIGHT.won = 0; BLIGHT.marks[n] = BLIGHT.t; blFx('act', n); }
+function blAct(n) { document.body.dataset.blight = n; BLIGHT.act = n; BLIGHT.actT = 0; BLIGHT.won = 0; BLIGHT.marks[n] = BLIGHT.t; blFx('act', n); }
 function blightStop() {
-  const was = BLIGHT.on || BLIGHT.after > 0; if (G.holdHero === blClimbHold || G.holdHero === blHeartHold) { G.holdHero = null; const p = G.player; p.lift = 0; p.over = false; } Object.assign(BLIGHT, { on: false, act: 0, after: 0, down: null }); if (was) blFx('stop'); blFriendsFree();
+  const was = BLIGHT.on || BLIGHT.after > 0; if (G.holdHero === blClimbHold || G.holdHero === blHeartHold) { G.holdHero = null; const p = G.player; p.lift = 0; p.over = false; } Object.assign(BLIGHT, { on: false, act: 0, after: 0, down: null }); document.body.dataset.blight = ''; if (was) blFx('stop'); blFriendsFree();
 }
 const stopBlight = () => blightStop();
 
@@ -236,16 +236,16 @@ function blLeap(dt) { const B = BLIGHT, C = B.C; C.leap += dt; blClimbPut(C); if
 // ---------- Act 3: the heart ----------
 // Black water without a shore. At its far end the heart, with everything in it that was ever a colour here. Local metres: x to the side, d still to go.
 function blHeartStart() {
-  const B = BLIGHT, p = G.player; blAct(3); B.H = { x: 0, d: 31, t: 0, beat: 0, wave: null, got: 0, lights: [[-2.6, 25], [2.4, 20], [-2.2, 15], [2.7, 10], [0.2, 6]].map(([x, d], i) => ({ x, d, hue: i, k: 0 })), look: 0, near: 0, still: 0 }; p.hp = maxHp(); p.dashT = 0; p.invuln = 1; p.atkT = -1; G.holdHero = blHeartHold; Voice.tell(...BL_SAYS.V56); blFx('heart');
+  const B = BLIGHT, p = G.player; blAct(3); B.H = { x: 0, d: 38, t: 0, beat: 0, wave: null, got: 0, lights: [[-2.6, 31], [2.6, 25], [-2.4, 19], [2.6, 13], [0.2, 7.5]].map(([x, d], i) => ({ x, d, hue: i, k: 0 })), look: 0, near: 0, still: 0 }; p.hp = maxHp(); p.dashT = 0; p.invuln = 1; p.atkT = -1; G.holdHero = blHeartHold; Voice.tell(...BL_SAYS.V56); blFx('heart');
 }
-function blHeartTo(H, q) { H.x = q ? q.x : 0; H.d = q ? q.d : 31; H.wave = null; H.beat = 0; }
+function blHeartTo(H, q) { H.x = q ? q.x : 0; H.d = q ? q.d : 38; H.wave = null; H.beat = 0; }
 function blHeartHold(dt) {
   const B = BLIGHT, H = B.H, p = G.player; if (!H || B.act !== 3) return; blHands(dt); H.t += dt; p.over = true; if (B.down) return blHeartPut(H); if (B.blow) { p.atkT = Math.min(p.atkT, 0.1); return blHeartPut(H); }
-  const K = blKeys(), calm = greenLevel() === 0, next = H.lights[H.got], R0 = blv('shelter'), len = Math.hypot(K.fwd, K.side) || 1; let v = (p.dashT > 0 ? 9 : 4.3) * (p.atkT >= 0 ? 0.4 : 1), mx = K.side / len, md = K.fwd / len;
+  const K = blKeys(), calm = greenLevel() === 0, next = H.lights[H.got], R0 = blv('shelter'), len = Math.hypot(K.fwd, K.side) || 1; let v = (p.dashT > 0 ? 8 : 3.3) * (p.atkT >= 0 ? 0.4 : 1), mx = K.side / len, md = K.fwd / len;
   const goal = next || { x: 0, d: 1.9 }; if (K.fwd > 0 && !K.side) { const gx = goal.x - H.x, gd = H.d - goal.d, g = Math.hypot(gx, gd); if (g > 0.15 && (calm || gd > 0)) { mx = gx / g; md = Math.max(calm ? -1 : 0, gd / g); } else if (g <= 0.15) { mx = 0; md = next ? 0 : 0; } } // forwards is always towards the light
-  H.push = Math.max(0, (H.push || 0) - dt * 2); if (H.push > 0) { mx = 0; md = -1; v = H.push * 7 * (calm ? 0.4 : 1); } H.x = clamp(H.x + mx * v * dt, -7, 7); H.d = clamp(H.d - md * v * dt, 1.8, 33); H.v = Math.hypot(mx, md) * v; if (H.v > 0.2) p.angle = lerpAngle(p.angle, B.side + Math.PI + Math.atan2(mx, md) * 1, 0.2);
+  H.push = Math.max(0, (H.push || 0) - dt * 2); if (H.push > 0) { mx = 0; md = -1; v = H.push * 7 * (calm ? 0.4 : 1); } H.x = clamp(H.x + mx * v * dt, -7, 7); H.d = clamp(H.d - md * v * dt, 1.8, 40); H.v = Math.hypot(mx, md) * v; if (H.v > 0.2) p.angle = lerpAngle(p.angle, B.side + Math.PI + Math.atan2(mx, md) * 1, 0.2);
   const safe = H.lights.some((l, i) => i <= H.got && Math.hypot(l.x - H.x, l.d - H.d) < R0 + 0.1); H.safe = safe; if (next && Math.hypot(next.x - H.x, next.d - H.d) < R0 * 0.8) { H.got++; next.k = 1; p.hp = Math.min(maxHp(), p.hp + maxHp() * 0.2); blFx('colour', next, H.got); if (H.got === 5) { H.wave = null; blFx('stopped'); } }
-  if (H.got < 5) { H.beat += dt; const P = blv('beat'); H.pull = clamp((H.beat - P + 0.9) / 0.9, 0, 1); if (H.beat > P) { H.beat = 0; H.wave = { r: 0 }; blFx('beat'); } if (H.wave) { const w = H.wave, was = w.r; w.r += dt * 15; const me = Math.hypot(H.x, H.d); if (was < me && w.r >= me && !safe && p.dashT <= 0) { H.push = 1; H.dim = 1; if (!calm) blHurt(24, p.x / PX - B.f.x, p.y / PX - B.f.z); p.kbx = p.kby = 0; blFx('washed'); } if (w.r > 40) H.wave = null; } }
+  if (H.got < 5) { H.beat += dt; const P = blv('beat'); H.pull = clamp((H.beat - P + 0.9) / 0.9, 0, 1); if (H.beat > P) { H.beat = 0; H.wave = { r: 0 }; blFx('beat'); } if (H.wave) { const w = H.wave, was = w.r; w.r += dt * 15; const me = Math.hypot(H.x, H.d); if (was < me && w.r >= me && !safe && p.dashT <= 0) { H.push = 1; H.dim = 1; if (!calm) blHurt(24, p.x / PX - B.f.x, p.y / PX - B.f.z); p.kbx = p.kby = 0; blFx('washed'); } if (w.r > 46) H.wave = null; } }
   else { H.pull = damp(H.pull || 0, 0, 2, dt); H.still += dt; if (H.d < 4.4) { H.near += dt; const s = p.atkT >= 0 && p.swingId !== B.swing; if (s || H.near > (calm ? 5 : 14) || unarmed() && H.near > 1.5) { B.swing = p.swingId; blTheBlow(); } } }
   if (H.got < 5) B.swing = p.swingId || B.swing; H.dim = Math.max(0, (H.dim || 0) - dt * 0.6); blHeartPut(H);
 }
@@ -259,7 +259,7 @@ function blStepBlow(dt) {
 }
 function blEnd() {
   const B = BLIGHT, p = G.player, c = blInside({ x: B.at.x + B.f.x * 5, z: B.at.z + B.f.z * 5 }), q = greenClear(c.x, c.z, 0.5), done = B.done; blPaint(1, 'hero', B.at.x, B.at.z, 4);
-  if (G.holdHero === blHeartHold || G.holdHero === blClimbHold) G.holdHero = null; Object.assign(p, { x: q.x * PX, y: q.z * PX, lift: 0, over: false, kbx: 0, kby: 0, dashT: 0, atkT: -1, hp: maxHp(), invuln: 3, angle: Math.atan2(B.at.z - q.z, B.at.x - q.x) }); B.on = false; B.after = 16; B.act = 0; B.C = null; B.H = null; B.blow = null; B.time = B.t; G.prog.falls = null; blFriendsFree(true); blFx('end'); B.done = null; if (done) done({ x: B.at.x, z: B.at.z });
+  if (G.holdHero === blHeartHold || G.holdHero === blClimbHold) G.holdHero = null; Object.assign(p, { x: q.x * PX, y: q.z * PX, lift: 0, over: false, kbx: 0, kby: 0, dashT: 0, atkT: -1, hp: maxHp(), invuln: 3, angle: Math.atan2(B.at.z - q.z, B.at.x - q.x) }); B.on = false; document.body.dataset.blight = ''; B.after = 16; B.act = 0; B.C = null; B.H = null; B.blow = null; B.time = B.t; G.prog.falls = null; blFriendsFree(true); if (typeof handsTied === 'function') handsTied(true); if (typeof smallScreen === 'function') smallScreen('verdant'); blFx('end'); B.done = null; if (done) done({ x: B.at.x, z: B.at.z });
 }
 function blightSkip() { // Captain's mode: one act further; the last blow and the silence are always seen
   const B = BLIGHT; if (!B.on || B.down) return false; if (B.act === 0) { if (G.cine) return false; B.rise = 1; blAct(1); return true; }
@@ -272,8 +272,8 @@ const skipBlight = () => blightSkip();
 // ---------- The friends ----------
 function blPosts() { // a wide half circle on your side of the grove
   const B = BLIGHT, F = B.fr, P = B.posts = new Map(), at = (a, r) => { const q = greenClear(B.at.x + Math.cos(B.side + a) * r, B.at.z + Math.sin(B.side + a) * r, 0.35); return { x: q.x, z: q.z }; };
-  if (F.moss) P.set(F.moss, at(-1.45, 13)); if (F.cub) P.set(F.cub, at(0.25, 12)); F.lizards.forEach((b, i) => P.set(b, at(0.75 + i * 0.13, 14.2))); F.spores.forEach((b, i) => P.set(b, at(-0.5 - i * 0.12, 14.4))); F.drones.forEach((b, i) => P.set(b, at(0.1 + i * 0.22 - 0.5, 15)));
-  for (const b of P.keys()) { if (typeof lineLeave === 'function') lineLeave(b); b.busy = true; b.up = 0; b.sit = 0; b.low = 0; b.drum = false; }
+  if (F.moss) P.set(F.moss, at(-1.62, 13)); if (F.cub) P.set(F.cub, at(0.42, 11)); F.lizards.forEach((b, i) => P.set(b, at(0.78 + i * 0.13, 14.4))); F.spores.forEach((b, i) => P.set(b, at(-0.62 - i * 0.12, 14.6))); F.drones.forEach((b, i) => P.set(b, at((i % 2 ? 1 : -1) * (0.55 + i * 0.09), 15.4)));
+  for (const [b, q] of P) { b.x = q.x; b.z = q.z; b.a = Math.atan2(B.B.z - q.z, B.B.x - q.x); if (typeof lineLeave === 'function') lineLeave(b); b.busy = true; b.up = 0; b.sit = 0; b.low = 0; b.drum = false; }
 }
 function blFriendsFree(ring) { const B = BLIGHT, P = B.posts; if (!P) return; for (const [b, q] of P) { b.busy = false; b.drum = false; b.up = 0; b.y = 0; b.tilt = 0; b.v = 0; b.act = 'stand'; b.goal = null; if (ring) { b.x = q.x; b.z = q.z; b.a = Math.atan2(B.at.z - q.z, B.at.x - q.x); } } B.posts = null; }
 
