@@ -16,7 +16,7 @@ function stepFares(dt) {
   if (d < 5.2 && v < 0.6) { W.in = (W.in || 0) + dt; k.pull = true; if (W.in > 0.9) { fareDrop(); fareIn(k, x, z); } } else W.in = 0;
 }
 function fareIn(k, x, z) {
-  const P = earthPlaces(), L = FARE_PLACES.filter(([id]) => { const d = P[id] && Math.hypot(P[id].x - x, P[id].z - z); return id !== FARE.last && d > 110 && d < 420; }), to = L[Math.floor(Math.random() * L.length)] || FARE_PLACES[0], q = P[to[0]], g = routeOf(streetWay(x, z, q.x, q.z)); FARE.last = to[0]; FARE.who = { k, to, x: g.at[0], z: g.at[1], g, t: 0, rough: 0, ax: 0, ay: 0, chat: 16, lines: shuffled(['E074', 'E075', 'E076', 'E077', 'E078']), v0: k.speed / PX, c0: k.course }; if (canPlay()) { hiss(0.09, 0.25, 'lowpass', 380, 120, 0.1, 0.3, 0.8); voice('triangle', 140, 70, 0.12, 0.14, 0.1, 0.3); }
+  const P = earthPlaces(), L = FARE_PLACES.filter(([id]) => { const d = P[id] && Math.hypot(P[id].x - x, P[id].z - z); return id !== FARE.last && d > 110 && d < 420; }), to = L[Math.floor(Math.random() * L.length)] || FARE_PLACES[0], q = P[to[0]], g = routeOf(streetWay(x, z, q.x, q.z)); FARE.last = to[0]; FARE.who = { k, to, x: g.at[0], z: g.at[1], g, t: 0, rough: 0, ax: 0, ay: 0, chat: 16, lines: ['E074', 'E075', 'E076', 'E077', 'E078'].sort(() => Math.random() - 0.5), v0: k.speed / PX, c0: k.course }; if (canPlay()) { hiss(0.09, 0.25, 'lowpass', 380, 120, 0.1, 0.3, 0.8); voice('triangle', 140, 70, 0.12, 0.14, 0.1, 0.3); }
   if (to[0] === 'market' && typeof EW !== 'undefined') roadLine('E073'); else remark(['street', to[1][0].toUpperCase() + to[1].slice(1) + ', please.']);
 }
 function stepFare(F, k, x, z, dt) {

@@ -7,7 +7,7 @@
 
 const WHEELS = { world: null, moving: [], lights: [], onE: null, honkAt: null, list: [], drawn: '', dirty: true, wrecks: [], care: 0, bodies: [], bumpT: 0 };
 const RIDE_NAME = { city: 'the small car', cab: 'the cab', van: 'the van', moped: 'the moped', trike: 'the three-wheeler', bus: 'the bus', tug: 'the tug', trolley: 'the trolleybus', boat: 'the boat' };
-const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#a8842c', '#9c7a28', '#b08c34'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#c4c0b0'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
+const PAINTS = { city: ['#5d6b74', '#7a7468', '#3e4a44', '#6e4038', '#8b8c88', '#343a48', '#77705a', '#4c5a66'], cab: ['#a8842c', '#9c7a28', '#b08c34'], van: ['#7c7f80', '#8d8a80', '#49545c', '#6a5a4c'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#3f5a4a', '#5c4a30', '#4a4640'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#8a8470'], boat: ['#5a3a24', '#6a462c', '#4a3222'] };
 const onEarth = () => !!(LAND.layout && LAND.layout.city);
 const roadRide = () => (G.kart && VEHICLES[G.kart.kind] && VEHICLES[G.kart.kind].road ? G.kart : null);
 
@@ -119,7 +119,8 @@ function updateRoad(dt, k, raw) {
   if (k.hold2) k.hold2(k, p, dt); // a job's own rails: the wires, a quay
   const T = touchBody(p, k.heading, k.kind, k, k.keep || keepOnLand); if (T) { const was = k.speed; roadHit(k, p, T, dt, inp); if (!G.kart) return; ax += clamp((k.speed - was) / PX / dt, -60, 60); } else k.stuck = Math.max(0, k.stuck - dt * 2);
   if (k.trail) { x = p.x / PX; z = p.y / PX; trailStep(k.trail, x - Math.cos(k.heading) * 1.3, z - Math.sin(k.heading) * 1.3, k.heading, dt, k.grip); for (const t of k.trail) { const e = { x: t.x * PX, y: t.z * PX, r: 24 }; if (keepOnLand(e, 24)) { t.x = e.x / PX; t.z = e.y / PX; t.vs *= 0.3; } } }
-  p.angle = k.heading; x = p.x / PX; z = p.y / PX; const went = dist(ox, oy, p.x, p.y) / PX; k.wheel += went / 0.31 * (k.speed < 0 ? -1 : 1); k.way = (k.way || 0) + went;
+  p.angle = k.heading; x = p.x / PX; z = p.y / PX; const went = dist(ox, oy, p.x, p.y) / PX; { const fwd = ((p.x - ox) * Math.cos(k.heading) + (p.y - oy) * Math.sin(k.heading)) / dt, over = Math.abs(k.speed) - Math.max(0, fwd * Math.sign(k.speed)); if (T && over > 0.4 * PX) k.speed -= Math.sign(k.speed) * over * Math.min(1, dt * 14); } // held by a wall: it does not say it drives
+  k.wheel += went / 0.31 * (k.speed < 0 ? -1 : 1); k.way = (k.way || 0) + went;
 
   // Up and down: the springs feel every change of the slope; over a crest, fast enough, the wheels leave the ground.
   k.deck = k.lift ? k.lift(x, z) : 0; const h = W.hull ? 0 : hillAt(x, z) + k.deck, // deck: a raised road, metres above the ground

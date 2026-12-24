@@ -23,3 +23,9 @@ function viewLastDrive() {
   if (!LD.on || typeof putGlow !== 'function') return; const E = earthProg(), P = earthPlaces(), t = G.time; if (E.done.e_plates) { const q = P.kiln, f = 0.8 + 0.2 * Math.sin(t * 9) * Math.sin(t * 5.3); for (let i = 0; i < 8; i++) putGlow(q.x + (i - 3.5) * 2.2, hillAt(q.x, q.z) + 1.4, q.z + 3, 1, 0.42, 0.12, 3.2 * f); earthLight('ld-kiln', q.x, hillAt(q.x, q.z) + 3, q.z + 6, 60, [26 * f, 11 * f, 3 * f]); }
   if (E.done.e_jump && Math.sin(t * 5) > 0) { const q = P.cabin; for (const o of [-1.4, 1.4]) putGlow(q.x + o, hillAt(q.x, q.z) + 7, q.z, 1, 0.1, 0.06, 2.4); } if (E.done.e_forms) for (let i = 0; i < 24; i++) putGlow(420 + (i * 37) % 190, 3 + Math.sin(t * 0.8 + i), 815 + (i * 23) % 60, 1, 0.7, 0.3, 1.3);
 }
+
+// ---------- What the Captain can start of all this ----------
+if (typeof R10_EXTRAS !== 'undefined') {
+  const at = (id, f) => () => captainGo({ step: STEP.done, planet: 'earth', film: () => { const q = earthPlaces()[id], p = G.player; if (q) { p.x = q.x * PX; p.y = q.z * PX; R.cam.ready = false; } f(); } });
+  for (const [name, id, f] of [['forty-one plates', 'kiln', () => jobStart('e_plates')], ['the trolleybus', 'busstop', () => jobStart('e_bus')], ['the ten lines', 'sidedoor', () => jobStart('e_lines')], ['a bridge with one end', 'cabin', () => jobStart('e_jump')], ['a cab, and people who want to go home', 'taxi', () => { const p = earthPlaces().taxi, q = lanePoint(p.x, p.z, 5.5), a = alongLane(q.l, q.s); startRide('cab', { x: a.x, z: a.z, h: a.h }); }], ['the drive of the 4:13', 'bench', () => finaleDrive(() => {})]]) R10_EXTRAS.push({ tab: 'extras', name: 'Earth: ' + name, go: at(id, f) });
+}
