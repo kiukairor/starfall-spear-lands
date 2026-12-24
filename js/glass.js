@@ -106,13 +106,13 @@ function viewGlass(F, dt) {
 function glassKart(where) {
   const dead = where !== 'ride';
   if (typeof makeNightKart === 'function') {
-    const g = makeNightKart({ burnt: dead }), w = g.userData.wheels || []; if (where !== 'hedge') return g; if (w[0]) { w[0].removeFromParent(); g.userData.off = meltStill(w[0]); } return meltStill(g);
+    const g = makeNightKart({ burnt: dead }), w = g.userData.wheels || []; if (where !== 'hedge') return g; if (w[0]) { w[0].removeFromParent(); g.userData.off = meltGlass(w[0]); } return meltGlass(g);
   }
   if (!dead) return meltToy(makeToyKart(carPaint(true), { gold: rattleCup(), stickers: Object.keys((G.prog.rattle || {}).duels || {}) }));
   const g = makeToyKart(carPaint(true), { gold: where === 'film' && rattleCup() }), w = g.userData.wheels || []; if (where === 'hedge') { if (w[0]) { w[0].removeFromParent(); g.userData.off = packTown(w[0]); w[0].traverse(burnt); } packTown(g); } else { w.forEach(q => packTown(q)); packTown(g, w); } g.traverse(burnt); return g;
 }
 // What never moves again is drawn once: every part that wears the same material becomes one piece.
-function meltStill(g) {
+function meltGlass(g) {
   g.updateMatrixWorld(true); const by = new Map(), inv = g.matrixWorld.clone().invert(); g.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   for (const [m, L] of by) { if (L.length < 2) continue; const one = THREE.BufferGeometryUtils.mergeBufferGeometries(L.map(o => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)))); if (!one) continue; /* not mergeAll: it drops the colours */ for (const o of L) o.removeFromParent(); const o = new THREE.Mesh(one, m); o.castShadow = o.receiveShadow = true; g.add(o); } return g;
 }
