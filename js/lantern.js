@@ -9,6 +9,8 @@
 
 const LN = { lit: true, r: 5, k: 1, glow: 0, blue: 0, self: 0, rest: { glow: 0, hush: 0, lift: 0 }, shake: {}, outT: 0, held: null, up: null, world: null, at: new THREE.Vector3(), burn: [] };
 const SPELLS = { glow: { key: 1, name: 'Glow', rest: 4, last: 6, tint: '#e8efff' }, hush: { key: 2, name: 'Hush', rest: 6, last: 1.6, tint: '#5f9cff' }, lift: { key: 3, name: 'Lift', rest: 5, last: 5, tint: '#ffb0e8' } };
+// Drawn, for whoever does not read: a shining footprint, a sleeping face, something that goes up.
+const SPELL_ICON = { glow: 'M20 5v5M6 11l4 3M34 11l-4 3M14 20c0-5 12-5 12 0 0 4-3 5-3 9h-6c0-4-3-5-3-9zM17 33h6', hush: 'M8 17q4 4 8 0M20 17q4 4 8 0M15 27q3 3 6 0M27 9h6l-6 6h6', lift: 'M20 6v17M12 14l8-8 8 8M9 28h22v6H9z' };
 const LIFTS = [], HUSHES = [];
 const onNocturne = () => !!G.planet && G.planet.id === 'nocturne';
 function nightBook() { const n = chapterOf('nocturne'); for (const k of ['lamps', 'spells', 'clues']) n[k] = n[k] || {}; return n; }
@@ -204,7 +206,7 @@ function viewLanternLight() {
 // ---------- The petals on the screen ----------
 
 function hudPetals() {
-  let el = document.getElementById('petals'); const on = hasLantern() && !G.cine; if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'petals'; el.innerHTML = '<svg viewBox="0 0 60 80"><path d="M30 2v10M18 20l12-9 12 9zM18 24h24l-3 38H21zM16 66h28" /><ellipse id="petal-flame" cx="30" cy="46" rx="6" ry="11"/></svg>' + Object.entries(SPELLS).map(([id, s]) => `<i id="petal-${id}"><b>${s.key}</b><u></u></i>`).join(''); $('hud').appendChild(el); }
+  let el = document.getElementById('petals'); const on = hasLantern() && !G.cine; if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'petals'; el.innerHTML = '<svg viewBox="0 0 60 80"><path d="M30 2v10M18 20l12-9 12 9zM18 24h24l-3 38H21zM16 66h28" /><ellipse id="petal-flame" cx="30" cy="46" rx="6" ry="11"/></svg>' + Object.entries(SPELLS).map(([id, s]) => `<i id="petal-${id}" style="--c:${s.tint}"><svg viewBox="0 0 40 40"><path d="${SPELL_ICON[id]}"/></svg><b>${s.key}</b></i>`).join(''); $('hud').appendChild(el); }
   if (LN.hudOn !== on) { LN.hudOn = on; el.classList.toggle('hidden', !on); } if (!on) return; el.classList.toggle('out', !LN.lit);
   for (const id in SPELLS) { const q = $('petal-' + id), s = SPELLS[id], full = s.rest + (id === 'glow' ? s.last : 0), key = `${knowsSpell(id) ? 1 : 0}${LN.rest[id] > 0 ? Math.ceil(LN.rest[id] / full * 24) : 0}${LN.shake[id] > 0 ? 's' : ''}${LN.fresh && LN.fresh.id === id ? 'n' : ''}`; if (q._k === key) continue; q._k = key; q.className = (knowsSpell(id) ? 'on' : '') + (LN.rest[id] > 0 ? ' rest' : '') + (LN.shake[id] > 0 ? ' no' : '') + (LN.fresh && LN.fresh.id === id ? ' new' : ''); q.style.setProperty('--k', LN.rest[id] > 0 ? 1 - LN.rest[id] / full : 1); }
 }
