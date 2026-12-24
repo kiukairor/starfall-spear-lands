@@ -57,7 +57,7 @@ function treeMaterial(m, cold, tone, far, bark) { // bark: how dark everything i
         vKeep = ${far ? 'vec2(tm, 1.0)' : 'lvl < 0.5 ? vec2(0.0, tn) : vec2(tn, tm)'};
         ${far ? 'vec2 cell = floor(instanceMatrix[3].xz * 8.0); float at = mod(cell.x * 7.0 + cell.y * 13.0, 50.0); if (at < share.x - 0.5 || at > share.y - 0.5) transformed = vec3(0.0);' : ''}
       #endif`);
-    sh.fragmentShader = 'uniform float uLeafNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir, uLeafTone; varying float vLeafV, vBig; varying vec2 vKeep;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uLeafNear, uTrunkNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir, uLeafTone; varying float vLeafV, vBig; varying vec2 vKeep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 tx = dFdx(vUv) * 1024.0, ty = dFdy(vUv) * 1024.0; diffuseColor.a *= 1.0 + 0.3 * max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty)))); }`)
       .replace('#include <color_fragment>', `float leafy = smoothstep(0.0, 0.015, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.22, 0.45, diffuseColor.r));${bark ? `
@@ -68,7 +68,7 @@ function treeMaterial(m, cold, tone, far, bark) { // bark: how dark everything i
         // A flat picture has no side of its own: it is lit like the crown it shows, up and towards whoever looks at it. (Its own normal could point at a sun behind it, and the tree went white.)
         ? 'normal = normalize(normalize(vViewPosition) * 0.62 + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.55);' : ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-        { float nd = length(vViewPosition), dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); float ln = uLeafNear * (1.0 + 2.6 * vBig); if (nd < ln && dots > smoothstep(0.45, 1.0, nd / ln)) discard; if (dots < vKeep.x || dots >= vKeep.y && vKeep.y < 1.0) discard; }`)
+        { float nd = length(vViewPosition), dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); float ln = uLeafNear * (1.0 + 2.6 * vBig); if (nd < ln && dots > smoothstep(0.45, 1.0, nd / ln)) discard; if (leafy < 0.5 && dots > smoothstep(0.80, 0.94, vViewPosition.z / max(uTrunkNear, 0.001))) discard; if (dots < vKeep.x || dots >= vKeep.y && vKeep.y < 1.0) discard; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, mix(0.8, 1.0, vBig));')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);

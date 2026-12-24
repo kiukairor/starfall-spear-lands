@@ -156,7 +156,7 @@ function patchOccluder(material, wide = false) { // wide: long thin things like 
 }
 function updateOccluder() {
   LEAF.uLeafNear.value = G.cine || G.title ? 6 : 1.9; // no tree may stand in front of a scene
-  const p = R.hero ? R.hero.position : null;
+  LEAF.uTrunkNear.value = 0; const p = R.hero ? R.hero.position : null;
   const size = R.renderer.getDrawingBufferSize(tmpSize);
   OCCLUDE.uHoleRes.value.copy(size);
   if (!p || G.title || firstPerson() || !R.hero.visible || G.planet && G.planet.id === 'verdant' && G.player.lift > 1.5) { OCCLUDE.uHole.value.z = 0; return; }
@@ -164,10 +164,11 @@ function updateOccluder() {
   const depth = -tmpV.z;
   tmpV.applyMatrix4(R.camera.projectionMatrix);
   OCCLUDE.uHole.value.set(tmpV.x * 0.5 + 0.5, tmpV.y * 0.5 + 0.5, Math.max(0, depth - 1.1), G.cine ? 0 : 1);
+  if (!G.cine) LEAF.uTrunkNear.value = Math.max(0, depth); // a trunk nearer to the lens than the hero is not there: js/worldtrees.js
 }
 const tmpSize = new THREE.Vector2();
 
-const LEAF = { uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+const LEAF = { uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uTrunkNear: { value: 0 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
 function leafLight(sh) {
   Object.assign(sh.uniforms, LEAF);
   // No two plants are the same green: some older and yellower, some darker, and the crown is lighter on its sunny side.
