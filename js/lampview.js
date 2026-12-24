@@ -57,7 +57,7 @@ function bkBuild() {
   const spear = V.spear = makeWeaponModel(WEAPONS.scrap_spear); spear.visible = false; g.add(spear); BK.spear = spear;
   // The case in the vault: a glass bell, a key that floats under it, a snow globe that waits, a drop that has not fallen.
   const v = V.vault = new THREE.Group(); v.position.set(HALL.vault.x, HALL.vault.y + 1.06, HALL.vault.z); g.add(v); const glass = new THREE.MeshPhysicalMaterial({ color: '#dff0ff', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
-  V.lid = mesh(geo('bk-bell', () => new THREE.LatheGeometry([[0.5, 0], [0.5, 0.62], [0.42, 0.84], [0.2, 0.98], [0.04, 1.0], [0.05, 1.06], [0, 1.1]].map(p => new THREE.Vector2(...p)), 28)), glass, 0, 0, 0, v); V.lid.castShadow = false;
+  V.lid = mesh(geo('bk-bell', () => { const L = [[0.505, 0], [0.5, 0.02]]; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2; L.push([0.5 * Math.cos(a) + 0.012, 0.56 + 0.44 * Math.sin(a)]); } L.push([0.03, 1.02], [0.055, 1.05], [0.045, 1.09], [0, 1.105]); return new THREE.LatheGeometry(L.map(p => new THREE.Vector2(...p)), 48); }), thinGlass(), 0, 0, 0, v); V.lid.renderOrder = 5; V.lid.castShadow = false;
   V.key = makeStarKey('#bfe4ff'); V.key.scale.setScalar(0.62); v.add(V.key); const globe = V.globe = snowGlobe(); v.add(globe); glow('#cfe6ff', 0.5, 0, 0.2, 0, globe, 0.25);
   V.drop = mesh(geo('bk-drop', () => new THREE.LatheGeometry([[0, 0], [0.016, 0.006], [0.02, 0.02], [0.012, 0.045], [0, 0.075]].map(p => new THREE.Vector2(...p)), 10)), new THREE.MeshStandardMaterial({ color: '#d8f0ff', roughness: 0.05, emissive: '#7aa8c8', emissiveIntensity: 0.6 }), 1.25, 0.55, 0.35, v);
   // Your breath, which stays where you leave it.
