@@ -63,7 +63,7 @@ function queenProps() { // the shining stone under her, and the vines the pot ha
 const queenFace = () => { const s = greenSpot('queen'), c = greenSpot('heart'), a = Math.atan2(c.z - s.z, c.x - s.x); return { a, x: s.x + Math.cos(a) * QUEEN.head, z: s.z + Math.sin(a) * QUEEN.head }; }; // where her head lies
 const mossRest = () => { const s = greenSpot('queen'), f = queenFace(); return { x: s.x + Math.cos(f.a + 0.62) * 13.5, z: s.z + Math.sin(f.a + 0.62) * 13.5, a: f.a + 0.35 }; }; // where the one lies who stays
 function stepQueen(dt) {
-  const q = GREEN.queen, done = chapterHas('v_queen'), s = greenSpot('queen'), c = greenSpot('heart'), h = greenHero(), d = Math.hypot(h.x - c.x, h.z - c.z); if (!GREEN.seat || GREEN.seat.parent !== R.world) queenProps(); if (done) { q.on = true; GREEN.seat.visible = false; afterQueen(dt); return; }
+  const q = GREEN.queen, done = chapterHas('v_queen'), s = greenSpot('queen'), c = greenSpot('heart'), h = greenHero(), d = Math.hypot(h.x - c.x, h.z - c.z); if (!GREEN.seat || !GREEN.seat.userData.far || GREEN.seat.userData.far.parent !== R.world) queenProps(); /* a prop hangs in its own frame, not in the world itself */ if (done) { q.on = true; GREEN.seat.visible = false; afterQueen(dt); return; }
   const Q = GREEN.Q || (GREEN.Q = { part: 'wait', t: 0, breath: 3, slow: 1 }); GREEN.key2.rotation.y = GREEN.t * 0.5; Q.t += dt; q.v = 0; if (!Q.free) q.look = d < 26 ? h : null;
   const black = Math.hypot(h.x - c.x, h.z - c.z) < GREEN.bareR - 1; if (black && !G.kart && (Q.thin = (Q.thin || 0) + dt) > 0.5) greenSay('V37'); const brave = chapterHas('v_pot');
   q.on = !!Q.seen || Q.part !== 'wait'; // nobody sees her before she has looked at him
