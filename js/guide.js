@@ -44,7 +44,7 @@ function sayDone(text) {
   $('did-text').textContent = titleText(text); const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
 }
 function cheer(step) {
-  if (!step.win) return; const card = performance.now() < CARD.until; if (!(card && step.reward && step.reward.key)) sayDone(step.win); // a Star Key has its own card, and that says it
+  if (!step.win) return; if (step.reward && step.reward.key) { clearTimeout(sayDone.t); sayDone.t = setTimeout(() => { if (G.running && !CARD.next && performance.now() >= CARD.until) sayDone(step.win); }, 120); } else sayDone(step.win); // a Star Key has its own card: if that comes at once, it says it
   goalSmall(); GUIDE.shown = 0; if (AUDIO.ctx && NATURE.out) [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.13, i * 0.1, 0, 0.01));
 }
 
