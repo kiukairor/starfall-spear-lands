@@ -36,12 +36,12 @@ const wkC = new THREE.Color();
 // ---------- What stands there ----------
 
 // Rain out of a gap in the air, no wider than a hand: the slit itself, the threads of rain, the wet rock and the steam are one mesh and one shader.
-const RAIN_GLSL = `uniform float T, k, wide; varying vec2 seen; varying vec2 vQ; varying float vKind, vSeed; ${HZ_NOISE}`;
+const RAIN_GLSL = `uniform float T, k, wide, near; varying vec2 seen; varying vec2 vQ; varying float vKind, vSeed; ${HZ_NOISE}`;
 function makeSlit(steam = true, drops = 90) {
   const P = [], Q = [], E = [], I = [], quad = (kind, seed, x, z) => { const b = P.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x, 0, z); Q.push(u, v); E.push(kind, seed); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }, rnd = seededRandom(23);
   quad(3, 0, 0, 0); quad(0, 0, 0, 0); for (let i = 0; i < drops; i++) quad(1, rnd(), (rnd() - 0.5) * 0.12, 0.02 + rnd() * rnd() * 0.75); if (steam) for (let i = 0; i < 9; i++) quad(2, (i + rnd() * 0.6) / 9, (rnd() - 0.5) * 0.5, 0.1 + rnd() * 0.6);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('e', new THREE.Float32BufferAttribute(E, 2)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 0 }, wide: { value: 1 }, high: { value: WALK_SLIT.h }, uHill: HILL_UNIFORM },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 0 }, near: { value: 1 }, wide: { value: 1 }, high: { value: WALK_SLIT.h }, uHill: HILL_UNIFORM },
     vertexShader: HILL_GLSL + `uniform float T, k, wide, high; attribute vec2 q, e; varying vec2 vQ, seen; varying float vKind, vSeed;
       float h2(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       void main() { vQ = q; vKind = e.x; vSeed = e.y; vec4 w = modelMatrix * vec4(position, 1.0), o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); float gy = o.y + hillY(o.xz); w.y += hillY(w.xz);
@@ -54,15 +54,15 @@ function makeSlit(steam = true, drops = 90) {
     fragmentShader: RAIN_GLSL + `
       void main() { vec3 day = vec3(0.62, 0.72, 0.80); vec4 c = vec4(0.0);
         if (vKind < 0.5) { float y = vQ.y, way = (n2(vec2(y * 4.3, 2.0)) - 0.5) * 0.17 + (n2(vec2(y * 17.0, 5.0)) - 0.5) * 0.045, x = abs(vQ.x - way), end = smoothstep(0.0, 0.16, y) * smoothstep(1.0, 0.62, y);
-          float w = 0.004 + 0.105 * end * (0.55 + 0.75 * n2(vec2(y * 9.0 + step(way, vQ.x) * 31.0, 1.0 + T * 0.04))), core = smoothstep(w, w - 0.018, x), rim = exp(-abs(x - w) * 46.0) * (0.25 + 0.75 * end) * smoothstep(1.0, 0.93, y) * smoothstep(0.0, 0.03, y), halo = exp(-x * 5.5) * 0.075 * end * (1.0 - smoothstep(0.6, 1.0, x));
+          float w = 0.004 + 0.105 * end * (0.35 + 0.65 * n2(vec2(y * 8.0 + step(way, vQ.x) * 31.0, 1.0 + T * 0.04)) + 0.45 * n2(vec2(y * 31.0 + step(way, vQ.x) * 13.0, 3.0))), core = smoothstep(w, w - 0.018, x), rim = exp(-abs(x - w) * 46.0) * (0.25 + 0.75 * end) * smoothstep(1.0, 0.93, y) * smoothstep(0.0, 0.03, y), halo = exp(-x * 5.5) * 0.075 * end * (1.0 - smoothstep(0.6, 1.0, x));
           // What stands behind it: a grey sky, a roof, one window with a light in it, a wet street. It moves as things do that are far behind a gap.
-          float X = vQ.x * 0.42 + seen.x, roof = 0.60 + 0.05 * step(0.03, X) - 0.10 * step(0.16, X) + 0.07 * step(X, -0.10); vec3 far = mix(vec3(0.30, 0.36, 0.41), vec3(0.20, 0.25, 0.30), y); far = mix(vec3(0.055, 0.066, 0.080), far, smoothstep(roof - 0.012, roof + 0.012, y));
-          far += vec3(0.95, 0.52, 0.20) * smoothstep(0.022, 0.012, abs(X + 0.012)) * smoothstep(0.034, 0.024, abs(y - 0.47)); float wet = smoothstep(0.27, 0.22, y); far = mix(far, vec3(0.13, 0.16, 0.19) + vec3(0.50, 0.26, 0.10) * smoothstep(0.03, 0.0, abs(X + 0.012 + 0.008 * sin(y * 90.0 + T))) * n2(vec2(X * 30.0, y * 60.0 + T)), wet);
+          float X = vQ.x * 0.42 + seen.x, roof = 0.60 + 0.05 * step(0.03, X) - 0.10 * step(0.16, X) + 0.07 * step(X, -0.10); vec3 far = mix(vec3(0.190, 0.232, 0.270), vec3(0.105, 0.136, 0.170), y); far = mix(vec3(0.026, 0.032, 0.042), far, smoothstep(roof - 0.012, roof + 0.012, y));
+          far += vec3(0.95, 0.52, 0.20) * smoothstep(0.022, 0.012, abs(X + 0.012)) * smoothstep(0.034, 0.024, abs(y - 0.47)); float wet = smoothstep(0.27, 0.22, y); far = mix(far, vec3(0.062, 0.078, 0.095) + vec3(0.50, 0.26, 0.10) * smoothstep(0.03, 0.0, abs(X + 0.012 + 0.008 * sin(y * 90.0 + T))) * n2(vec2(X * 30.0, y * 60.0 + T)), wet);
           c = vec4(far * core + day * (rim * 0.34 + halo), clamp(core + rim * 0.5 + halo, 0.0, 1.0)); }
         else if (vKind < 1.5) { float a = smoothstep(1.0, 0.2, abs(vQ.x)) * smoothstep(0.0, 0.3, vQ.y) * smoothstep(1.0, 0.7, vQ.y) * smoothstep(0.0, 0.08, vSeed); c = vec4(day * 1.15, a * 0.55); }
         else if (vKind < 2.5) { float r = length(vec2(vQ.x, vQ.y * 2.0 - 1.0)), n = n2(vQ * 2.3 + vec2(vSeed * 9.0, -T * 0.5)); c = vec4(vec3(0.50, 0.46, 0.46), smoothstep(1.0, 0.1, r) * n * 0.20 * smoothstep(0.0, 0.15, vSeed) * smoothstep(1.0, 0.45, vSeed)); }
         else { vec2 p = vec2(vQ.x, vQ.y * 2.0 - 0.9); float r = length(p * vec2(1.0, 0.8)), n = n2(p * 3.0 + 7.0), wet = smoothstep(0.95, 0.35, r + (n - 0.5) * 0.7), line = exp(-abs(p.x) * 9.0) * smoothstep(1.0, 0.0, abs(p.y)), rip = smoothstep(0.8, 1.0, n2(p * 11.0 + T * 3.0)); c = vec4(day * (line * 0.34 + rip * 0.10) * wet, wet * (0.62 + 0.3 * line)); }
-        gl_FragColor = vec4(c.rgb * k, c.a * k);
+        gl_FragColor = vec4(c.rgb, c.a * k * near);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` }));
@@ -79,13 +79,13 @@ function buildWalk(planet) {
 
 // ---------- The man ----------
 
-const VOSS_LOOK = { weapon: 'none', figure: 'man', face: 'voss', skin: '#cfa98f', shirt: '#b9b6ae', pants: '#2c2a30', hair: 'crop', hairColor: '#aaa69e', beard: 'short', wear: ['coat', 'belt'], over: '#b9b6ae', trim: '#6f2c2e', build: { chest: 0.6, jaw: 0.6, brow: 0.8 } };
+const VOSS_LOOK = { weapon: 'none', figure: 'man', face: 'voss', skin: '#cfa98f', shirt: '#b9b6ae', pants: '#2c2a30', hair: 'crop', hairColor: '#aaa69e', beard: 'short', wear: ['coat', 'long', 'belt'], over: '#8f8c86', trim: '#6f2c2e', under: '#5c5a58', boots: '#1d1b20', build: { chest: 0.6, jaw: 0.6, brow: 0.8 } };
 // Thin black leather, laid over a hand in the pose it has now. One mesh for each hand.
 function gloveOver(model, s) {
   if (model.userData.kind !== 'human') return null; const g = gripBones(model.userData, s), H = g.hand; if (!H) return null; model.updateMatrixWorld(true);
-  const inv = H.matrixWorld.clone().invert(), at = o => o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), list = [], b = id => model.userData.bones[model.userData.base.ids.indexOf(id + s)], O = new THREE.Vector3(), cap = (p, q, r0, r1) => { const d = q.clone().sub(p), l = d.length(); if (l < 1e-4) return; const c = new THREE.CylinderGeometry(r1, r0, l, 9, 1), m = new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(AXIS_Y, d.divideScalar(l)), new THREE.Vector3(1, 1, 1)); list.push(c.applyMatrix4(m), new THREE.SphereGeometry(r1, 9, 7).translate(q.x, q.y, q.z)); };
+  const inv = H.matrixWorld.clone().invert(), at = o => o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), list = [], b = (f, i) => model.userData.bones[model.userData.base.ids.indexOf(f + s + i)], O = new THREE.Vector3(), cap = (p, q, r0, r1) => { const d = q.clone().sub(p), l = d.length(); if (l < 1e-4) return; const c = new THREE.CylinderGeometry(r1, r0, l, 9, 1), m = new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(AXIS_Y, d.divideScalar(l)), new THREE.Vector3(1, 1, 1)); list.push(c.applyMatrix4(m), new THREE.SphereGeometry(r1, 9, 7).translate(q.x, q.y, q.z)); };
   const one = H.getWorldScale(new THREE.Vector3()).x || 1, r = 1 / one;
-  for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) { const p = [1, 2, 3].map(i => b(f + i)); if (!p[0] || !p[1] || !p[2]) continue; const [a, c, d] = p.map(at), e = d.clone().add(d.clone().sub(c).multiplyScalar(0.8)), w = f === 'thumb' ? 0.0135 : f === 'pinky' ? 0.0095 : 0.0112; cap(O, a, 0.024 * r, w * 1.7 * r); cap(a, c, w * 1.15 * r, w * 1.06 * r); cap(c, d, w * 1.06 * r, w * r); cap(d, e, w * r, w * 0.9 * r); }
+  for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) { const p = [1, 2, 3].map(i => b(f, i)); if (!p[0] || !p[1] || !p[2]) continue; const [a, c, d] = p.map(at), e = d.clone().add(d.clone().sub(c).multiplyScalar(0.8)), w = f === 'thumb' ? 0.0135 : f === 'pinky' ? 0.0095 : 0.0112; cap(O, a, 0.024 * r, w * 1.7 * r); cap(a, c, w * 1.15 * r, w * 1.06 * r); cap(c, d, w * 1.06 * r, w * r); cap(d, e, w * r, w * 0.9 * r); }
   const back = at(g.fore); cap(O.clone().lerp(back, 0.22), O, 0.036 * r, 0.031 * r); if (!list.length) return null; const m = new THREE.Mesh(mergeAll(list), new THREE.MeshStandardMaterial({ color: '#15131a', roughness: 0.46, metalness: 0.05 })); m.castShadow = true; H.add(m); return m;
 }
 function vossMan() { // built when people can be drawn, and again when better ones have arrived
@@ -98,7 +98,7 @@ function armTo(m, i, elbow, hand, k) { // elbow and hand in the body's own space
 }
 function viewWalk(dt) {
   const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); walkDim(WALK.dark); if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
-  const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01;
+  const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; }
   const M = vossMan(); if (!M) return; const m = M.m, W = WALK, sits = vossSits() || W.film === 'sit'; m.visible = !(W.film === 'gone');
   if (Math.hypot(R.camera.position.x - WALK_B.x, R.camera.position.z - 26) > 90) { m.visible = false; return; }
@@ -108,17 +108,17 @@ function viewWalk(dt) {
   } else {
     const q = W.at || (W.at = { x: WALK_A.x, z: WALK_A.z, a: Math.PI }); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; if (m.userData.kind !== 'human') return; animateHuman(m, { speed: W.v, idle: 'Idle_Loop' }, G.time); m.updateMatrixWorld(true);
     const F = W.finger ? Math.sin(clamp((G.time - W.finger) / 2.1, 0, 1) * Math.PI) : 0, f = clamp(F * 1.6, 0, 1), r = W.reach || 0, back = W.draws ? 1 - clamp(W.draws * 2, 0, 1) : 1; // hands behind him; one finger; one glove in the rain
-    armTo(m, 1, [0.31, 1.13, -0.14], [0.03, 0.98, -0.2], back); armTo(m, 0, [mix(-0.31, -0.33, f), mix(1.13, 1.12, f), mix(-0.14, 0.02, Math.max(f, r))], [mix(mix(-0.05, -0.46, f), 0.12, r), mix(mix(0.95, 1.34, f), 1.15, r), mix(mix(-0.21, 0.16, f), 0.58, r)], back);
+    armTo(m, 1, [mix(0.31, 0.30, r), mix(1.13, 1.10, r), mix(-0.14, 0.10, r)], [mix(0.03, 0.30, r), mix(0.98, 1.16, r), mix(-0.2, 0.50, r)], back); armTo(m, 0, [mix(-0.31, -0.33, f), mix(1.13, 1.12, f), mix(-0.14, 0.02, f)], [mix(-0.05, -0.46, f), mix(0.95, 1.34, f), mix(-0.21, 0.16, f)], back);
     if (F > 0.05) { const g = gripBones(m.userData, 'R'), index = ['indexR1', 'indexR2', 'indexR3'].map(id => m.userData.bones[m.userData.base.ids.indexOf(id)]); for (const b of g.fist) if (!index.includes(b.bone)) b.bone.quaternion.slerp(b.q, f * 0.9); }
-    if (r > 0.02) palmUp(m, r); if (W.look) lookTowards(m, W.look.x, W.look.y, W.look.z, W.look.k, -1);
+    if (r > 0.02) palmUp(m, r, 'L'); if (W.look) lookTowards(m, W.look.x, W.look.y, W.look.z, W.look.k, -1);
   }
   if (!M.gloves) { M.gloves = true; for (const s of ['R', 'L']) gloveOver(m, s); }
 }
-// The right palm turned to the sky.
-function palmUp(m, k) {
-  const g = gripBones(m.userData, 'R'), b = id => m.userData.bones[m.userData.base.ids.indexOf(id)], a = b('indexR1'), c = b('pinkyR1'), d = b('middleR1'); if (!g.hand || !a || !c || !d) return; m.updateMatrixWorld(true);
-  const o = g.hand.getWorldPosition(new THREE.Vector3()), f = d.getWorldPosition(new THREE.Vector3()).sub(o).normalize(), s = a.getWorldPosition(new THREE.Vector3()).sub(c.getWorldPosition(new THREE.Vector3())).normalize(), n = s.clone().cross(f).normalize(); // for a right hand this points out of the back when the fingers go forward
-  const F = new THREE.Vector3(0, -0.12, 1).transformDirection(m.matrixWorld), U = new THREE.Vector3(0, -1, 0), S = F.clone().cross(U).normalize(), A = new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n)), B = new THREE.Matrix4().makeBasis(F, U.addScaledVector(F, -U.dot(F)).normalize(), F.clone().cross(U)), Q = new THREE.Quaternion().setFromRotationMatrix(B.multiply(A.transpose())); void S;
+// A palm turned to the sky.
+function palmUp(m, k, side = 'R') {
+  const g = gripBones(m.userData, side), b = f => m.userData.bones[m.userData.base.ids.indexOf(f + side + 1)], a = b('index'), c = b('pinky'), d = b('middle'); if (!g.hand || !a || !c || !d) return; m.updateMatrixWorld(true);
+  const o = g.hand.getWorldPosition(new THREE.Vector3()), f = d.getWorldPosition(new THREE.Vector3()).sub(o).normalize(), s = a.getWorldPosition(new THREE.Vector3()).sub(c.getWorldPosition(new THREE.Vector3())).normalize(), n = s.clone().cross(f).normalize().multiplyScalar(side === 'L' ? -1 : 1); // this points out of the palm when the fingers go forward
+  const F = new THREE.Vector3(0, -0.12, 1).transformDirection(m.matrixWorld), U = new THREE.Vector3(0, 1, 0), S = F.clone().cross(U).normalize(), A = new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n)), B = new THREE.Matrix4().makeBasis(F, U.addScaledVector(F, -U.dot(F)).normalize(), F.clone().cross(U)), Q = new THREE.Quaternion().setFromRotationMatrix(B.multiply(A.transpose())); void S;
   setWorldQuat(g.hand, new THREE.Quaternion().slerp(Q, k || 1).multiply(g.hand.getWorldQuaternion(new THREE.Quaternion()))); g.hand.updateMatrixWorld(true);
 }
 
@@ -173,7 +173,7 @@ function walkHold(dt) { // called instead of the hero's own step
   if (W.stage === 'greet') { if (W.t > 1.6 && quiet && W.beside) { if (W.i < w) say(0.9); else { say(0); W.stage = 'walk'; W.t = 0; G.kiln0 = 0; } } }
   else if (W.stage === 'walk') { const at = [2.4, 6.2, 12.2][W.i - w - 1]; if (at !== undefined && W.s >= at && quiet && W.beside) say(0); if (W.s >= WALK_LEN - 0.02 && quiet && W.i >= w + 4) { W.stage = 'slit'; W.t = 0; W.v = 0; } }
   else if (W.stage === 'slit') {
-    const n = W.i - (w + 4); if (!W.beside) W.t = Math.min(W.t, 1.2); W.reach += ((W.t > 1.2 && n < 2 ? 1 : 0) - W.reach) * Math.min(1, dt * 1.7);
+    q.a = lerpAngle(q.a, Math.PI + 0.62, Math.min(1, dt * 0.9)); const n = W.i - (w + 4); if (!W.beside) W.t = Math.min(W.t, 1.2); W.reach += ((W.t > 1.2 && n < 2 ? 1 : 0) - W.reach) * Math.min(1, dt * 1.7);
     if (n < 3) { if (quiet && W.beside && W.t > [3.4, 0, 0][n]) say([2.4, 2.0, 1.5][n]); } else if (n === 3 && quiet && W.beside) { W.i++; walkSay(pageSays('walk'), 0.9); } else if (n > 3 && quiet) { W.stage = 'lift'; W.t = 0; W.hold = 0; W.free = false; input.keys.delete(' '); showLift(true); }
   } else if (W.stage === 'lift') {
     if (!fire) W.free = true; p.bufAtk = 0; if (fire && W.free && W.beside) { W.hold += dt; p.comboAt = G.time; } else { W.hold = Math.max(0, W.hold - dt * 2); p.comboAt = -9; } liftBar(W.hold);
@@ -192,7 +192,7 @@ function vossStep() { if (!AUDIO.ctx || !NATURE.out) return; hiss(0.09, 0.10, 'l
 const walkP = new THREE.Vector3(), walkL = new THREE.Vector3();
 function walkCam(pos, look, dt) {
   const W = WALK, p = G.player, q = W.at, hx = p.x / PX, hz = p.y / PX; if (!q) return CAMERA_FOV; const s = clamp(W.s / WALK_LEN, 0, 1), y = terrainY(hx, hz), end = W.stage === 'slit' || W.stage === 'lift' ? clamp(W.t / 5, 0, 1) : W.stage === 'drawn' ? 1 : 0, e = easeIO(end), cx = (hx + q.x) / 2, cz = Math.max(hz, q.z);
-  walkP.set(cx - 0.35 - 1.5 * e, y + mix(0.82, 1.35, e), cz + mix(6.4, 3.4, e)); walkL.set(cx + 0.15 * (1 - e) + 0.45 * e, y + mix(2.55 + 0.5 * s, 1.75, e), cz - mix(4, 3, e));
+  walkP.set(cx - 0.35 + 0.42 * e, y + mix(0.82, 1.22, e), cz + mix(6.4, 3.3, e)); walkL.set(cx + 0.15 - 0.09 * e, y + mix(2.55 + 0.5 * s, 1.72, e), cz - mix(4, 3, e));
   if (W.stage === 'drawn') { const k = easeIO(clamp((W.t - 0.8) / 2.6, 0, 1)), dx = q.x - hx, dz = q.z - hz, l = Math.hypot(dx, dz) || 1; wkQ.set(hx - dx / l * 2.7 + dz / l * 0.95, y + 1.55, hz - dz / l * 2.7 - dx / l * 0.95); const a0 = Math.atan2(walkP.x - hx, walkP.z - hz), a1 = Math.atan2(wkQ.x - hx, wkQ.z - hz), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), r = mix(Math.hypot(walkP.x - hx, walkP.z - hz), Math.hypot(wkQ.x - hx, wkQ.z - hz), k), a = a0 + da * k; walkP.set(hx + Math.sin(a) * r, mix(walkP.y, wkQ.y, k), hz + Math.cos(a) * r); walkL.lerp(wkQ.set(q.x, y + 1.35, q.z), k); }
   const k = W.camT < 0.05 ? 0 : 1 - Math.pow(W.stage === 'drawn' ? 0.004 : 0.09, dt || 0.016); if (!W.camP) { W.camP = pos.clone(); W.camL = pos.clone().add(R.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(6)); } if (W.camT < 0.05) { W.camP.copy(R.camera.position); W.camL.copy(R.camera.position).add(R.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(6)); W.fov = R.camera.fov; }
   W.camP.lerp(walkP, k); W.camL.lerp(walkL, k); W.fov = mix(W.fov || 50, 44, k * 0.6); pos.copy(W.camP); look.copy(W.camL); return W.fov;
