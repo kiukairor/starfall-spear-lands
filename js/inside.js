@@ -28,11 +28,14 @@ function insideHint(F, k, text) { if (F.said['h-' + k]) return; F.said['h-' + k]
 // One step of a body with a radius: straight on, or along the wall.
 function insideWalk(F, dx, dz) {
   const P = F.P, f = F.def.floor, r = INSIDE.r, free = (x, z) => { const y = f(x, z, P.y, F); if (y === null || y - P.y > 0.55 && !P.air) return null; for (let i = 0; i < 6; i++) { const a = i * TAU / 6, q = f(x + Math.cos(a) * r, z + Math.sin(a) * r, P.y, F); if (q === null) return null; } return y; };
-  for (const [a, b] of [[dx, dz], [dx, 0], [0, dz]]) { if (!a && !b) continue; const y = free(P.x + a, P.z + b); if (y === null) continue; P.x += a; P.z += b; return y; } return null;
+  for (const [a, b] of [[dx, dz], [dx, 0], [0, dz]]) { if (!a && !b) continue; const y = free(P.x + a, P.z + b); if (y === null) continue; P.x += a; P.z += b; return y; }
+  // Whoever stands against the wall less than a metre beside a passage slides into it; at a plain wall nothing happens.
+  const l = Math.hypot(dx, dz); if (l < 1e-4) return null; const u = dx / l, v = dz / l; let to = 0; for (const s of [1, -1]) for (let w = 0.12; w < 1; w += 0.12) { const x = P.x - v * s * w, z = P.z + u * s * w; if (free(x, z) === null) break; if (free(x + u * 0.3, z + v * 0.3) !== null) { if (!to || w < Math.abs(to)) to = s * w; break; } }
+  if (!to) return null; const k = Math.sign(to) * Math.min(l * 0.7, Math.abs(to)), y = free(P.x - v * k, P.z + u * k); if (y === null) return null; P.x -= v * k; P.z += u * k; return y;
 }
 function stepInside(F, dt) {
   F.t += dt; F.run += dt; updateRadio(F, dt); if (F.skipT > 0) F.skipT -= dt; const D = F.def, P = F.P;
-  if (F.leaving) { F.leaving += dt; if (F.leaving > 0.5) { endRace(!!F.skipped, 'inside'); } return; }
+  if (F.leaving) { F.leaving += dt; if (F.leaving > 0.5) { for (const p of F.lent || []) p.root.removeFromParent(); endRace(!!F.skipped, 'inside'); } return; }
   if (!F.hold0) { // walking: W goes where the picture looks
     if (R.cam.mode === 'shoulder' || R.cam.mode === 'first') F.yaw = R.cam.yaw; let u = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), v = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0); if (F.auto) [u, v] = F.auto(F, dt) || [0, 0]; const l = Math.hypot(u, v) || 1, sp = (D.speed || 3) * (held('shift') && !D.slow ? 1.5 : 1) * (F.slow || 1), c = Math.cos(F.yaw), s = Math.sin(F.yaw), tx = u || v ? (c * u - s * v) / l * sp : 0, tz = u || v ? (s * u + c * v) / l * sp : 0; P.vx = damp(P.vx || 0, tx, 9, dt); P.vz = damp(P.vz || 0, tz, 9, dt);
     if (D.move) D.move(F, dt, u, v, sp); else { const y = insideWalk(F, P.vx * dt, P.vz * dt), g = y ?? D.floor(P.x, P.z, P.y, F) ?? P.y; P.y = damp(P.y, g, 14, dt); }
