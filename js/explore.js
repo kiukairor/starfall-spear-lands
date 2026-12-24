@@ -167,9 +167,10 @@ function lookCamera(dt) {
     LOOK.side = side += (goal - side) * Math.min(1, rd * (at.free < Math.abs(side) ? 16 : 5));
     const ax = x - fz * side, az = z + fx * side;
     // A cliff right beside the lens would fill half the picture: come closer to the hero, slowly, where it is further away. In a gorge, rock on both sides, that would not help.
-    let clear = dMax;
-    for (let s = 1.9; s <= dMax; s += 0.2) { const hx = ax - fx * cp * s, hz = az - fz * cp * s, hy = ay - sp * s - 0.35, r = terrainY(hx - fz * 0.95, hz + fx * 0.95) > hy, l = terrainY(hx + fz * 0.95, hz - fx * 0.95) > hy; if (r !== l) { clear = Math.max(1.75, s - 0.2); break; } }
-    LOOK.clear = LOOK.clear === undefined || !c.ready ? clear : LOOK.clear + (clear - LOOK.clear) * Math.min(1, rd * (clear < LOOK.clear ? 4 : 1.6));
+    let clear = dMax, slot = false; const lat = LOOK.tight > 0 ? 1.25 : 0.95;
+    for (let s = 2.1; s <= dMax; s += 0.2) { const hx = ax - fx * cp * s, hz = az - fz * cp * s, hy = ay - sp * s - 0.35, r = terrainY(hx - fz * lat, hz + fx * lat) > hy, l = terrainY(hx + fz * lat, hz - fx * lat) > hy; if (r && l) slot = true; else if (r || l) { clear = s; break; } }
+    LOOK.rock = clear < dMax ? (c.ready ? LOOK.rock || 0 : 1) + rd : 0; if (!c.ready) LOOK.tight = 0; if (LOOK.rock > 0.2) { clear = LOOK.tightAt = LOOK.tight > 0 ? Math.min(LOOK.tightAt, clear) : clear; LOOK.tight = 5; } else if ((LOOK.tight = Math.max(0, (LOOK.tight || 0) - (slot ? 0 : rd))) > 0) clear = Math.min(dMax, LOOK.tightAt); else clear = dMax; // having come closer it stays there until the rock has been behind for five seconds: no going to and fro
+    LOOK.clear = LOOK.clear === undefined || !c.ready ? clear : LOOK.clear + (clear - LOOK.clear) * Math.min(1, rd * (clear < LOOK.clear ? 2.2 : 0.6));
     const d = Math.min(at.d, LOOK.clear);
     LOOK.len = d < LOOK.len ? d + (LOOK.len - d) * Math.pow(1e-9, rd) : LOOK.len + (d - LOOK.len) * Math.min(1, rd * 5);
     // Back against a wall: look over the head instead of through it.
