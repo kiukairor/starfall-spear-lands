@@ -29,7 +29,7 @@ function stepRemarks() {
 }
 function filmSay(who, text) {
   const c = $('cine-cap'), n = CHARACTERS[who]; c.classList.remove('show', 'big'); void c.offsetWidth; c.innerHTML = ''; const b = document.createElement('i'); b.style.color = speakerColor(n.color); b.textContent = n.name + ': '; const s = document.createElement('span'); s.append(b, fillName(text)); c.appendChild(s); c.classList.add('show');
-  const film = G.cine; if (film && !Voice.heard(who, text)) { const s = film.shots[film.i], left = s.dur - film.t, need = Voice.slow(text); if (need > left) film.pace = clamp(left / need, 0.35, 1); } // nobody speaks it: the picture waits for the reader
+  const film = G.cine; if (film) { const s = film.shots[film.i], left = s.dur - film.t, need = Voice.heard(who, text) ? Voice.clip(who, text).secs + 0.35 : Voice.slow(text); if (need > left) film.pace = clamp(left / need, 0.35, 1); } // the picture waits for the voice, or, if nobody speaks it, for the reader
   return Voice.start(who, text, () => !!G.cine && G.cine === film, 1.2);
 }
 
