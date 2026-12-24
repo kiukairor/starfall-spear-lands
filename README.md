@@ -274,7 +274,10 @@ Space throws skip-stones, E gets out. It stays where you leave it. Flat out agai
 | `js/pack.js` | Joins the many parts of a building or a prop into one mesh, so the graphics card has less to do |
 | `js/letters.js` | The six apple trees, their pages and the meeting on Haven |
 | `js/portraits.js` | Photographs of the characters for the conversation window |
-| `js/bonus.js` | Supply cells, roulette and timed bonuses |
+| `js/bonus.js` | What the box at the top says while you sit in something |
+| `js/convoy.js`, `js/longroad.js`, `js/raiders.js`, `js/oldsmoke.js` | Kesh: the moving ground and the wagons; the steps of the story; carts, raiders and jars; Captain Raxa's truck |
+| `js/roadpals.js`, `js/roadwind.js` | Kesh: the friends at road speed and the little map; smoke, dust and wind |
+| `js/kesh.js`, `js/buggy.js` | The modelled cart, raiders and sail buggy (`assets/kesh.js`, `assets/buggy.js`) |
 | `js/kart.js` | Kart driving, drifting and skip-stones |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
 | `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the synth music that stands in if the score cannot play |

@@ -850,7 +850,7 @@ function syncEntities() {
     } else {
       if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
       R.scene.remove(v);
-      if (ent.type) freeView(v); else if (v.userData.cube || v.userData.spin) freeMade(v); // a present, a weapon that was thrown
+      if (ent.type && ent.maxHp) freeView(v); else freeMade(v); // a present, a weapon that lay there or was thrown
     }
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {

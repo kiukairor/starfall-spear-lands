@@ -234,7 +234,7 @@ function mesaShape(seed) {
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
 }
 function layRoad(root) {
-  const D = CV.props = { kinds: [], hv: SCENERY.version, rocks: [] }, rnd = seededRandom(77), m4 = new THREE.Object3D(); if (!DECOR_DEFS.tuft) DECOR_DEFS.tuft = { collide: 0, parts: [{ geometry: tuftShape(), material: mat('#b08a44', { rough: 1, side: THREE.DoubleSide }) }] };
+  const D = CV.props = { kinds: [], hv: SCENERY.version, rocks: [] }, rnd = seededRandom(77), m4 = new THREE.Object3D(); if (!DECOR_DEFS.tuft) DECOR_DEFS.tuft = { collide: 0, parts: [{ geometry: geo('road-tuft', tuftShape), material: mat('#b08a44', { rough: 1, side: THREE.DoubleSide }) }] };
   for (const kind in ROAD_THINGS) {
     const [n0, s0, s1, z0, z1, solid] = ROAD_THINGS[kind], def = DECOR_DEFS[kind]; if (!def) continue; const all = def.slim || def.parts;
     for (const parts of kind === 'rock' ? all.map(q => [q]) : [all]) { const list = [], n = Math.round(n0 / (kind === 'rock' ? all.length : 1)); // a boulder is one scan, not all of them inside each other
