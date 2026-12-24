@@ -164,7 +164,8 @@ function enemyStrike(e, dt, dx, dy, d) {
   if (e.recT > 0) { e.recT -= dt; e.face = lerpAngle(e.face, Math.atan2(dy, dx), 1 - Math.pow(0.2, dt)); return { mx: 0, my: 0 }; }
   if (e.fleeT > 0 || e.carryWeapon || e.chargeT > 0 || e.cast) return null;
   const near = d < e.r + p.r + S.reach * 0.75;
-  if (near && e.atkCd <= 0 && !G.dialogue && (t.boss ? !restNow() : turnFree())) {
+  if (near && !e.stepBack && e.atkCd <= 0 && !G.dialogue && (t.boss ? !restNow() : turnFree())) {
+    PACK.t = 0; if (PACK.bold === e) { PACK.bold = null; e.stepBack = 2.5; } // one blow, and back to the others
     e.windMax = e.windT = offBeat(e, S.tell * rand(0.95, 1.1) * tellTime());
     e.windA = Math.atan2(dy, dx);
     R.flashes.push({ x: e.x + Math.cos(e.windA) * 10, y: e.y + Math.sin(e.windA) * 10, life: 0.12, color: '#ffb09a', h: (t.fly || 0) + bodyHeight(e) * 0.8 });
@@ -176,12 +177,20 @@ function enemyStrike(e, dt, dx, dy, d) {
     }
     return { mx: 0, my: 0 };
   }
-  // Waiting for a turn: circle just out of reach instead of leaning on the hero. (On Kesh whoever has a turn also comes for you when you stand still.)
-  if (!t.boss && !t.ranged && d < 135 && (e.atkCd > 0 || !near && !onRoad() || !turnFree()) && d < e.r + p.r + S.reach + 26) {
-    const out = d < e.r + p.r + S.reach * 0.7 ? -0.5 : 0;
+  // Waiting for a turn: circle just out of reach instead of leaning on the hero. After a while one of them comes in by itself (PRESS, js/data.js).
+  const turn = e.atkCd <= 0 && turnFree() && !G.dialogue, bold = turn && !near && !t.boss && comesIn(e, dt, d);
+  if (!t.boss && !t.ranged && d < 135 && (!turn || !near && !bold || e.stepBack > 0) && d < e.r + p.r + S.reach + 26) {
+    if (e.stepBack > 0 && ((e.stepBack -= dt) <= 0 || d > e.r + p.r + S.reach + 6)) e.stepBack = 0; const out = e.stepBack ? -1.4 : d < e.r + p.r + S.reach * 0.7 ? -0.5 : 0;
     return { mx: (dx / d) * out - (dy / d) * e.strafe * 0.5, my: (dy / d) * out + (dx / d) * e.strafe * 0.5 };
   }
   return null;
+}
+// A pack that circles and circles looks broken: when nobody has struck for a while, the one whose turn it is steps in.
+const PACK = { t: 0, at: -1, wait: 1, bold: null };
+function comesIn(e, dt, d) {
+  const w = pressWait(); if (w <= 0) return true; if (PACK.bold === e) return true; if (PACK.bold && !PACK.bold.dead && dist(PACK.bold.x, PACK.bold.y, G.player.x, G.player.y) < 260) return false;
+  if (e.type.ranged || d > 160) return false; if (PACK.at > G.time) PACK.t = PACK.at = 0; if (PACK.at !== G.time) { if (G.time - PACK.at > 3) PACK.t = 0; PACK.at = G.time; PACK.t += dt; }
+  if (PACK.t < w * PACK.wait) return false; PACK.t = 0; PACK.wait = rand(0.8, 1.2); PACK.bold = e; return true;
 }
 const bodyHeight = e => { const v = R.views.get(e); return v ? v.userData.height || 1.8 : 1.8; };
 
