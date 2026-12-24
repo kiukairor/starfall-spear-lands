@@ -19,16 +19,21 @@ const BLACK_GLSL = `
     if (x < a) { b = a; c -= 1.0; a = c + (bsH(vec2(c, row)) - 0.5) * 0.60; } else if (x > b) { a = b; c += 1.0; b = c + 1.0 + (bsH(vec2(c + 1.0, row)) - 0.5) * 0.60; }
     dx = min(x - a, b - x) * L; yy = min(y, H - y); float h = bsH(vec2(c, row) + 0.37); id = h < 0.04 ? 1.60 : h > 0.93 ? 0.40 : 0.62 + 0.68 * h;
     return vec4(id, 1.0 - smoothstep(0.004, 0.016 + px, min(dx, yy)), (x - a < b - x ? 1.0 : -1.0) * (1.0 - smoothstep(0.0, 0.05, dx)) + (bsH(vec2(row, c)) - 0.5) * 0.34, (y < H * 0.5 ? 1.0 : -1.0) * (1.0 - smoothstep(0.0, 0.05, yy)) + (bsH(vec2(c + 0.5, row)) - 0.5) * 0.34);
-  }`;
+  }
+  // The wedge stones of an arch: s metres along it, w one stone.
+  vec4 bsWedge(float s, float w, float px) { float i = floor(s / w), y = s - i * w, d = min(y, w - y); return vec4(0.75 + 0.55 * bsH(vec2(i, 4.4)), 1.0 - smoothstep(0.006, 0.022 + px, d), 0.0, (y < w * 0.5 ? 1.0 : -1.0) * (1.0 - smoothstep(0.0, 0.07, d))); }`;
 // far: WALL.x, .y metres along and down, .z breadth, .w: 0 courses, 1 to 2 the dressed stone round a window (the deeper, the nearer to 2), 3 slate.
 const blackPaint = (kind, lite) => `#include <normal_fragment_maps>
   { vec3 p = vRest, fN = normalize(cross(dFdx(p), dFdy(p))); float lies = step(0.72, abs(fN.y)), top = lies * step(0.0, vRestN.y); vec2 q; float wide = 0.0, sort = 0.0, below;
     ${kind === 'far' ? 'q = vWall.xy; wide = lies > 0.5 ? 0.0 : vWall.z; sort = vWall.w; below = vWall.y;'
     : kind === 'tower' ? 'vec2 o = p.xz - bsMid; float r = length(o); q = lies > 0.5 ? p.xz : vec2(atan(o.y, o.x) * r, -p.y); below = 2.0 + 6.0 * bsN(vec2(q.x * 0.21, 3.0));'
+    : kind === 'gate' ? `vec2 t = normalize(vec2(-fN.z, fN.x) + 1e-5); q = lies > 0.5 ? p.xz : vec2(dot(p.xz, t), -p.y); below = max(0.0, 6.4 - p.y); float az = abs(p.z); bool front = abs(fN.x) > abs(fN.z); int part = 0;
+      if (az < 2.349 && p.y > 2.6) part = 2; else if (lies < 0.5 && az < 4.66 && p.y < 6.41) { part = 1; q.x = front ? az - 2.35 : p.x + 1.35; wide = front ? 2.3 : 2.7; }
+      float arc = atan((p.y - 3.35) / 1.6, p.z / 2.35) * 2.0 + 0.3142; if (part == 2) { q = vec2(front ? length(vec2(p.z / 2.35, (p.y - 3.35) / 1.6)) * 2.0 : p.x, arc); below = 1.5; }`
     : 'vec2 t = normalize(vec2(-fN.z, fN.x) + 1e-5); q = lies > 0.5 ? p.xz : vec2(dot(p.xz, t), -p.y); below = 2.0 + 6.0 * bsN(vec2(q.x * 0.21, 3.0));'}
     vec2 fw = fwidth(q); float px = max(fw.x, fw.y), near = 1.0 - smoothstep(0.10, 0.24, px); vec3 pic = texture2D(scA, q * 0.41).rgb * 2.0; float grain = pow(max(dot(pic, vec3(0.3333)), 0.0), 1.4); vec2 slope = vec2(0.0);
     float tone = 1.0, joint = 0.0; vec3 stone_;
-    if (sort < 0.5) { vec4 s = ${kind === 'far' ? 'bsCourse(q, wide, px)' : 'bsCourse(q * 1.35, wide, px * 1.35)'}; tone = mix(1.0, s.x, 0.35 + 0.65 * near); joint = s.y * near; slope = s.zw * near; }
+    if (sort < 0.5) { vec4 s = ${kind === 'far' ? 'bsCourse(q, wide, px)' : kind === 'gate' ? 'part == 2 ? bsWedge(q.y, 0.6283, px) : bsCourse(q * 1.35, wide * 1.35, px * 1.35)' : 'bsCourse(q * 1.35, wide, px * 1.35)'}; tone = mix(1.0, s.x, 0.35 + 0.65 * near); joint = s.y * near; slope = s.zw * near; }
     else if (sort < 2.5) { float y = q.y / 0.9; joint = (1.0 - smoothstep(0.012, 0.03 + px, min(fract(y), 1.0 - fract(y)) * 0.9)) * near; tone = (1.55 + 0.25 * bsH(vec2(floor(y), 2.0))) * (1.0 - 0.80 * clamp(sort - 1.0, 0.0, 1.0)); }
     else { float row = floor(q.y / 0.42), y = fract(q.y / 0.42), x = q.x / 0.5 + 0.5 * mod(row, 2.0); joint = max(1.0 - smoothstep(0.0, 0.16, 1.0 - y), 1.0 - smoothstep(0.02, 0.06, min(fract(x), 1.0 - fract(x)))) * near; tone = 0.55 + 0.35 * bsH(vec2(floor(x), row)); }
     // Rain has carried the soot down from the ledges in long tongues, and left it in the lee of them.
