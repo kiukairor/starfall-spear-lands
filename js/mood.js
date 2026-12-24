@@ -373,3 +373,45 @@ function kitWorn(world, color) {
   if (K[2] && l > 0.86) return K[2];
   return '#' + c.setRGB((l + (c.r - l) * K[1]) * K[0], (l + (c.g - l) * K[1]) * K[0], (l + (c.b - l) * K[1]) * K[0]).getHexString();
 }
+
+// ---------- What lies beside the Long Road ----------
+// Every forty seconds something huge and dead slides past: the ribs of a wyrm older than the road, a tower, a wagon bigger than ours.
+// One at a time, one mesh each, moved by the same number as the sand (CV.at). Not while the convoy stands or the Wyrm is there.
+const GIANT = { gap: 640, first: 250, list: [], root: null, now: -1 };
+function boneHorn(pts, r0, r1, cut = 1) { // a rib: thick at the foot, thin at the tip; cut: broken off there
+  const n = 16, c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, n, 1, 7), P = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { const u = Math.floor(i / 8) / n, q = c.getPointAt(u), r = mix(r0, r1, Math.pow(u, 1.3)) * (1 + 0.12 * Math.sin(u * 19 + r0 * 7)); v.fromBufferAttribute(P, i).sub(q).multiplyScalar(r); if (u > cut) { q.copy(c.getPointAt(cut)); v.multiplyScalar(0.02); } P.setXYZ(i, q.x + v.x, q.y + v.y, q.z + v.z); }
+  g.computeVertexNormals(); return g;
+}
+const ROAD_GIANTS = [
+  () => { // ribs over the road: the convoy drives through what is left of it
+    const L = [], r = seededRandom(41);
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { if (i === 3 && s > 0 || i === 7 && s < 0) continue; const x = -34 + i * 8.6 + r() * 1.4, k = 0.74 + 0.26 * Math.sin((i + 1) / 10 * Math.PI), w = 33 * (0.9 + 0.1 * k), h = 31 * k, lean = 3 + r() * 3; L.push(boneHorn([[x, -4, s * (w - 5)], [x + lean * 0.2, h * 0.3, s * (w + 2)], [x + lean * 0.6, h * 0.72, s * (w - 6)], [x + lean, h * 0.97, s * w * 0.42], [x + lean * 1.3, h * 0.98, s * w * 0.13]], 1.7 * k + 0.25, 0.3, [1, 1, 0.62, 1, 0.8, 1, 0.45, 1, 1][(i + (s > 0 ? 4 : 0)) % 9])); }
+    for (let i = 0; i < 7; i++) L.push(placed(sculpt(new THREE.CylinderGeometry(2.4, 3, 3.2, 9, 3), 0.35, 2, 50 + i), -46 - i * 5.2, 0.4 - i * 0.2, 29 + i * i * 0.7, 0.2, i * 0.5, 1.4 + i * 0.1)); // its neck, going under the sand
+    return [mergeAll(L), scanMaterial('#8b7a62', 'plaster', 3, { roughness: 0.9 })];
+  },
+  () => { // a watch-tower of the Sun Age, broken in the middle; what fell lies beside it
+    const L = [], r = seededRandom(43), ring = (R0, R1, h, y, x = 0, z = 0, rx = 0, rz = 0) => L.push(placed(sculpt(new THREE.CylinderGeometry(R1, R0, h, 11, 6), 0.45, 0.6, 7 + L.length), x, y, z, rx, L.length, rz));
+    ring(11.5, 9.4, 14, 6); ring(9.2, 7.6, 16, 20.5); ring(8.6, 8.8, 1.8, 13.4); ring(7.4, 6.6, 12, 34, 0.7, 0, 0, -0.05); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; L.push(placed(sculpt(new THREE.BoxGeometry(2.6, 3 + r() * 9, 2.2, 2, 5, 2), 0.4, 0.8, i), 0.8 + Math.cos(a) * 5.4, 41 + r() * 2, Math.sin(a) * 5.4, 0, -a, r() * 0.16 - 0.08)); }
+    ring(6.6, 6.0, 15, 3.4, 24, 9, 0.3, 1.38); ring(6.2, 6.8, 7, 1.6, 40, 15, 0.8, 1.1); for (let i = 0; i < 14; i++) { const s = 1.4 + r() * 3.2; L.push(placed(sculpt(new THREE.BoxGeometry(s, s * 0.8, s * 1.2, 2, 2, 2), 0.35, 1, 90 + i), 8 + r() * 44, s * 0.22, (r() - 0.35) * 30, r(), r() * 3, r())); }
+    return [mergeAll(L), scanMaterial('#6d4c35', 'stone', 5, { roughness: 1 })];
+  },
+  () => { // a sail wagon of an older convoy, twice the size of ours, that stopped
+    const L = [], r = seededRandom(47), box = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(placed(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz)), pole = (a, b, h, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(placed(new THREE.CylinderGeometry(a, b, h, 8), x, y, z, rx, ry, rz));
+    box(44, 2.2, 15, 0, 6, 0); for (let i = 0; i < 15; i++) for (const s of [-1, 1]) if (r() > 0.22) box(2.7, 3.5 + r() * 4, 0.5, -20 + i * 2.9, 8.6 - r(), s * 7.3, s * (r() * 0.2), 0, (r() - 0.5) * 0.16); for (let i = 0; i < 8; i++) box(0.9, 1.1, 17.5, -19 + i * 5.4, 4.7, 0);
+    box(12, 7.5, 11, -14, 10.8, 0, 0, 0, 0.03); box(13.5, 0.9, 12.6, -14, 15, 0, 0.05, 0, 0.05); pole(0.55, 1.15, 34, 5, 21, 0, 0, 0, -0.07); pole(0.32, 0.42, 26, 7, 33, 0, Math.PI / 2 - 0.36, 0, 0); pole(0.5, 0.9, 15, 16, 12, 2, 0, 0, -0.4); pole(0.4, 0.55, 22, 30, 2.6, 6, 0, 0.5, 1.45);
+    for (const [x, z, t] of [[-15, 8.6, 0], [-2, 8.6, 0.04], [13, 8.9, -0.1], [-15, -8.6, 0], [13, -8.6, 0]]) { L.push(placed(new THREE.TorusGeometry(5.6, 0.75, 6, 26), x, 2.6, z, t, 0, 0)); for (let i = 0; i < 4; i++) box(10.6, 0.55, 0.5, x, 2.6, z, t, 0, i * Math.PI / 4 + 0.2); pole(1.1, 1.1, 1.6, x, 2.6, z, Math.PI / 2); }
+    L.push(placed(new THREE.TorusGeometry(5.6, 0.75, 6, 26), 34, 0.5, 17, 1.35, 0, 0.2)); // the wheel that broke
+    { const c = new THREE.PlaneGeometry(15, 20, 12, 14), P = c.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), t = (10 - y) / 20; P.setX(i, x * (1 - 0.55 * t) + Math.sin(y * 1.1) * 0.6 * t); P.setY(i, y + (t > 0.55 ? Math.sin(x * 2.7) * 3.4 * (t - 0.55) : 0)); P.setZ(i, Math.sin(x * 0.7 + y * 0.35) * 1.1 + t * 2.4); } c.computeVertexNormals(); L.push(placed(c, 7.4, 23, -1, 0, Math.PI / 2 - 0.36)); }
+    return [mergeAll(L).rotateX(0.13), scanMaterial('#4c3626', 'bark', 2.2, { roughness: 0.95, side: THREE.DoubleSide })];
+  },
+];
+const GIANT_AT = [[70, 0, 0], [6, 0.4, 0], [122, 0.25, -1.6]]; // across the road (metres), turned by, sunk by
+function layGiants(root) { GIANT.root = root; GIANT.list = [null, null, null]; GIANT.now = -1; }
+function viewGiants() {
+  if (!GIANT.root) return; const s = Math.max(0, Math.floor((CV.at + 160) / GIANT.gap)), k = s % 3, dx = s * GIANT.gap + GIANT.first - CV.at;
+  if (GIANT.now !== s) { GIANT.now = s; GIANT.list.forEach((o, i) => { if (o) o.visible = false; }); GIANT.skip = CV.still || !!LR.wyrm; }
+  if (dx > 420 || GIANT.skip || CV.still || LR.wyrm) { if (GIANT.list[k]) GIANT.list[k].visible = false; return; }
+  let o = GIANT.list[k]; if (!o) { const [g, m] = ROAD_GIANTS[k](), [z, ry, y] = GIANT_AT[k]; o = GIANT.list[k] = new THREE.Mesh(track(g), m); o.position.set(0, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; GIANT.root.add(o); }
+  o.visible = true; o.position.x = 70 + dx;
+}

@@ -1350,12 +1350,12 @@ function buildDecorDefs() {
     const out = [P(sculpt(new THREE.CylinderGeometry(0.08, 0.15, 1.2, 7, 4), 0.08, 2, 6), '#4e3523', { y: 0.6, rough: 0.95 })];
     [[1.0, 1.25, 1.05], [0.82, 1.1, 1.65], [0.62, 0.95, 2.25], [0.4, 0.8, 2.8]].forEach(([r, h, y], i) => {
       out.push(P(raggedCone(r, h, 0.16, i + 1), col, { y, ry: i * 0.7, shade: 'foliage' }));
-      if (snow) out.push(P(raggedCone(r * 0.72, h * 0.42, 0.2, i + 7), '#eef3f8', { y: y + h * 0.3, ry: i * 0.7 + 0.3, shade: 'foliage', rough: 0.7 }));
+      if (snow) out.push(P(raggedCone(r * 0.72, h * 0.42, 0.2, i + 7), '#a3b2c4', { y: y + h * 0.3, ry: i * 0.7 + 0.3, shade: 'foliage', rough: 0.7 }));
     });
     return out;
   };
   D.pine = { tall: true, collide: 16, parts: pineTiers('#2b4e33') };
-  D.snowpine = { tall: true, collide: 16, parts: [...pineTiers('#2a463a', true), P(lumpy(0.9, 0.15, 9, 1), '#eef3f8', { y: 0.02, sy: 0.12, rough: 0.7 })] };
+  D.snowpine = { tall: true, collide: 16, parts: [...pineTiers('#2a463a', true), P(lumpy(0.9, 0.15, 9, 1), '#8fa0b4', { y: 0.02, sy: 0.12, rough: 0.7 })] };
   // Palm: a curved trunk made of segments, and drooping, double-sided fronds.
   const palm = [];
   for (let i = 0; i < 5; i++) palm.push(P(C(0.1 - i * 0.008, 0.13 - i * 0.008, 0.6, 7), '#8a6e52', { x: i * i * 0.012, y: 0.3 + i * 0.56, rz: -i * 0.035, rough: 0.95 }));
