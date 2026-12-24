@@ -1,5 +1,20 @@
 # What is new, version by version
 
+## New in v0.20
+
+- **Glacius is another game now.** One museum under one glass roof, 72 metres long and 30 high, beside a lake that has been in the same second
+  for three hundred years. Behind the end wall stands a wave that never fell. By day you may look at everything: an old wing, a flag, a child's
+  drawing, a spear with your own notch in it.
+- **Then you break in.** Nobody fights here. After the second bell the lamplighters walk, each with a lamp for a head; stay out of the light, wait
+  behind a pillar, walk and do not run. A map, a hen and a small friend who eats fuses help. Whoever is caught is shown to the door, politely, and may try again.
+- **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
+- **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
+- **The Star Keys are cut glass** with a light caught inside; no two are the same.
+- **By the lake stands somebody who waited a very long time.** Go near, slowly.
+- All lines of Glacius and of the last hour are spoken.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
+  weapon, credit, key and friend.
+
 ## New in v0.19
 
 - **Verdant is another game now, and it is dark.** The forest has not seen the sun since the pumps came. Rain, old trees as wide as houses,
