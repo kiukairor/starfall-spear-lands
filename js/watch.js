@@ -70,10 +70,11 @@ function planPage(night) {
   if (hallNote('dark')) { const u = X(67.4), v = Z(43.6); c.fillStyle = pencil; c.beginPath(); c.arc(u, v, 6, 0, TAU); c.fill(); c.fillStyle = '#a9d08a'; for (const s of [-2.3, 2.3]) { c.beginPath(); c.arc(u + s, v, 1.3, 0, TAU); c.fill(); } }
   if (hallNote('hen')) { const u = X(80), v = Z(32); c.strokeStyle = pencil; c.lineWidth = 1.4; c.beginPath(); c.ellipse(u, v, 5, 3.5, 0, 0, TAU); c.moveTo(u + 4, v - 2); c.lineTo(u + 6, v - 7); c.lineTo(u + 9, v - 6); c.moveTo(u - 5, v - 1); c.lineTo(u - 8, v - 5); c.moveTo(u - 1, v + 3.5); c.lineTo(u - 1, v + 7); c.moveTo(u + 2, v + 3.5); c.lineTo(u + 2, v + 7); c.stroke(); }
   if (night) line([[131, 13.5], [118, 13.5], [118, 20], [114, 22.4], [73, 22.4], [70.6, 25], [70.6, 38.6], [67.4, 41], [67.4, 45.4], [90, 45.8], [92, 45]], 1.7, 'rgba(120,28,18,0.85)', [4, 3]); // Dr. Oren's own line, in red
+  if (night) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(8,11,22,0.46)'; c.fillRect(0, 0, PLAN_W, PLAN_H); c.globalCompositeOperation = 'source-over'; } // by the light of a window
   return cv;
 }
 function drawPlan(c, dt) {
-  const s = G.prog && chapterOf('glacius'), show = s && s.plan && !chapterHas('g_vault') && stepFrom('g_watch') && !G.cine && !G.dialogue && WT.k < 0.3; if (!show) { WT.slide = 0; return; }
+  const s = G.prog && chapterOf('glacius'), show = s && s.plan && !chapterHas('g_night') && stepFrom('g_watch') && !G.cine && !G.dialogue && WT.k < 0.3; if (!show) { WT.slide = 0; return; }
   if ((WT.boxT -= dt) <= 0) { WT.boxT = 1; const q = $('hud-left').getBoundingClientRect(); WT.left = q.height > 4 && q.top > window.innerHeight * 0.5 ? window.innerHeight - q.top : 0; const r = $('hud-right').getBoundingClientRect(); WT.top = r.height > 4 && r.bottom < window.innerHeight * 0.7 ? r.bottom : 120; }
   WT.slide = Math.min(1, (WT.slide || 0) + dt * 1.5); const big = WT.big > 0 || GUIDE.flash > 0 && GUIDE.shown > 0 ? 1 : 0; WT.bigK = (WT.bigK || 0) + (big - (WT.bigK || 0)) * Math.min(1, dt * 4);
   const w = mix(150, Math.min(PLAN_W * 1.15, window.innerWidth * 0.3), WT.bigK), h = w * PLAN_H / PLAN_W, x = 16 - (1 - easeIO(WT.slide)) * (w + 30), y = window.innerHeight - h - 16 - WT.left; c.save(); c.globalAlpha = 0.93; c.translate(x + w / 2, y + h / 2); c.rotate(-0.025); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 14; c.drawImage(planPage(!!(s.night && s.night.on)), -w / 2, -h / 2, w, h); c.restore();

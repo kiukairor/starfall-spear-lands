@@ -98,7 +98,8 @@ const zapHas = () => buddyState().zap === 4;
 function zapSit(where) { BK.zap = where; if (!where) { if (BD.mode === 'hall') { BD.mode = 'follow'; BD.z = 0; BD.vx = BD.vy = 0; } return; } const p = G.player; if (BD.mode !== 'hall') buddyTo('hall', p.x, p.y); BD.planet = G.planet.id; BD.world = R.world; if (where === 'cup') { BD.x = HALL.cupboard.x * PX; BD.y = (HALL.cupboard.z - 0.35) * PX; BD.z = 1.0; BD.a = Math.PI; } }
 function stepZap(dt) {
   if (BD.mode !== 'hall' || !BK.zap) return; const p = G.player; BD.speed = 0; BD.want = 1;
-  if (BK.zap === 'shoulder') { const a = p.angle + 1.75, r = firstPerson() ? 0.62 : 0.24, side = firstPerson() ? 0.9 : 1.75; BD.x = p.x + Math.cos(p.angle + side) * r * PX; BD.y = p.y + Math.sin(p.angle + side) * r * PX; BD.z = (firstPerson() ? 0.95 : G.sneak ? 1.0 : 1.43) + (p.lift || 0); BD.a = Math.PI / 2 - p.angle; buddyClip('idle'); if (BK.step === 'g_out') BD.glow = Math.max(BD.glow, 3.4 + Math.sin(BK.t * 5) * 0.5); }
+  if (BK.zap === 'shoulder') { const r = firstPerson() ? 0.62 : 0.21, side = firstPerson() ? -0.9 : -1.75; /* the left one: the camera looks over the right */ BD.x = p.x + Math.cos(p.angle + side) * r * PX; BD.y = p.y + Math.sin(p.angle + side) * r * PX; BD.z = (firstPerson() ? 0.95 : G.sneak ? 1.0 : 1.43) + (p.lift || 0); BD.a = Math.PI / 2 - p.angle; buddyClip('idle'); if (BK.step === 'g_out') BD.glow = Math.max(BD.glow, 3.4 + Math.sin(BK.t * 5) * 0.5); }
+  else if (BK.zap === 'gone') { BD.x = HALL.cupboard.x * PX; BD.y = (HALL.cupboard.z - 0.35) * PX; BD.z = -9; }
   else if (BK.zap === 'cup') { buddyClip('idle'); BD.glow = HS.dark.lamps > 0 ? 3.6 : 1; }
 }
 // X, on the night of the break-in: he bites, and one part of the Hall goes dark. True: this whistle was his.
@@ -130,7 +131,7 @@ function shownOut() { // by the nearest door, and one more snowflake on a sleeve
 // In front of the door one goes in by next: the Coal Door is round the corner from the terrace; with the thief in his cupboard it is the Ice Door.
 function bkDoorstep(N) { if (N.cup) { hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 54.4, 52.6, Math.PI); } else { heroPut(131.6, 33.6, -Math.PI / 2); hpPut('brann', 133.4, 36.4, Math.PI); } }
 function afterShown() {
-  const c = bkC(), V = lwLevel(), n = c.flakes | 0; if (n < V.flakes) { nsay(n === 1 ? 'G40' : 'G41'); setGoal(false, 1); return; }
+  const c = bkC(), V = lwLevel(), n = c.flakes | 0; if (n < V.flakes) { if (n < 3) nsay(n === 1 ? 'G40' : 'G41'); setGoal(false, 1); return; }
   playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; c.night = { on: 1, cup: V === LW_LEVEL.gentle && c.night.cup ? 1 : 0 }; nightFalls(c); bells(2); bkDoorstep(c.night); saveGame(); }, 1.6, () => setGoal(true, 1.5)));
 }
 function nightFalls(c) { // the doors, the lamps, and who stands where
@@ -146,6 +147,9 @@ const SIGHT_SAYS = { spear: ['G13'], vault: ['G14'], wave: [] };
 const WAY_TO_ICE = [[122, 32], [117.5, 30], [66, 30], [63, 31], [58.4, 36], [58.2, 45.4]], WAY_TO_COAL = [[58.4, 36], [63, 31], [66, 30], [112, 29.5], [116, 29], [116, 24], [118, 19.1]], WAY_HOME = [[116, 23], [116, 29], [119, 31.6], [122, 32], [125.2, 29.6]];
 const bkDated = () => !!(G.prog.anom && G.prog.anom.date) || storyOver(); // the calendar by the door has been read, and the hen is here
 const inHallNow = () => { const h = hallMe(); return h.x < 126.5 && h.x > 56.8 && h.z > 17.5 && h.z < 46.6; };
+// In the closed Hall no light lies on the floor that is not a lamp: the way there shows for a few seconds when it is asked for (R), and pale.
+function bkTrail() { const L = TRAIL.looks.glacius; BK.gold = BK.gold || L.color; L.color = LW.quiet ? '#6f8fb8' : BK.gold; }
+const bkDim = () => lwQuiet() && !(GUIDE.flash > 0);
 const NIGHT = {
   g_look: {
     begin(c) { c.look = c.look || {}; if (chapterLater('glacius')) nOnce('G63'); BK.lakeT = 0; },
@@ -187,7 +191,7 @@ const NIGHT = {
     begin(c) { c.night = c.night || {}; if (!zapHas()) buddyState().zap = 4; BK.lock = 0; GUIDE.want = { speak: false }; if (c.night.on) { nightFalls(c); bkDoorstep(c.night); GUIDE.want = { speak: true }; return; } zapSit('shoulder'); const o = HP.oren; if (!o || Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 3) hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); },
     step: stepNightWay,
     at(c) {
-      const N = c.night || {}, h = hallMe(); if (!N.on) return at2(HP.oren || HALL.orenPlan, 'Dr. Oren'); if (G.player.under) return null; if (!N.cup && !inHallNow()) return { x: 118 * PX, y: 15.4 * PX, label: 'The Coal Door' }; if (lwLevel() === LW_LEVEL.breaker) return null; // on the hardest level the plan is all there is
+      if (bkDim()) return null; const N = c.night || {}, h = hallMe(); if (!N.on) return at2(HP.oren || HALL.orenPlan, 'Dr. Oren'); if (G.player.under) return null; if (!N.cup && !inHallNow()) return { x: 118 * PX, y: 15.4 * PX, label: 'The Coal Door' }; if (lwLevel() === LW_LEVEL.breaker) return null; // on the hardest level the plan is all there is
       if (N.cup) return !inHallNow() ? { x: 58 * PX, y: 48.4 * PX, label: 'The Ice Door' } : at2(HALL.grille, 'The grille'); if (h.z < 25 && h.x > 74) return { x: 71 * PX, y: 23.2 * PX, label: 'The far end' }; return at2({ x: 66.6, z: 45.1 }, 'The fuse cupboard');
     },
     hint(c) { const N = c.night || {}, h = hallMe(); return !N.on ? 'First to Dr. Oren, at the model of the Hall' : G.player.under ? 'Down the stair' : !inHallNow() && !N.cup ? 'Round the corner of the Hall, through the snow, to the Coal Door' : N.grille ? 'Down the stair' : N.cup ? (nearTo(92, 45.6, 5) ? `${K('x')} makes it dark. Then hold ${K('e')} at the grille` : `From shelf to shelf to the grille, when the lamp looks away. ${K('x')} makes it dark`) : h.z < 25.4 ? (h.x > 74 ? 'Walk behind the lamplighter, never in front. Stay out of the light' : 'Wait until the hen walks through the light. Then cross') : nearTo(66.4, 45, 4) ? `Press ${K('e')} at the fuse cupboard` : 'To the fuse cupboard, at the end of the Lamp Room'; },
@@ -200,7 +204,7 @@ const NIGHT = {
   },
   g_out: {
     begin(c) { c.flakes = 0; BK.out = { t: 0, up: 0, blow: 0, door: 0, turn: 0 }; BK.eye = null; BK.guest = null; hallHours(true); hallDoor('great', true); hallDoor('inner', true); hallDoor('ice', false); hallDoor('grille', true); LW.quiet = true; LW.deaf = 0; LW.on = { hand: bkHand, heard: bkHeard }; zapSit('shoulder'); GUIDE.want = { speak: false }; hpPut('oren', 116.4, 41.5, 0); hpPut('brann', 131, 35.4, Math.PI); if (!G.player.under && !BK.eyeNow) heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); if (!HS.dead && !HS.die) lampsDie(() => 0); nsay('G50', 'G51'); scoreHush(); },
-    step: stepOut, at: () => (G.player.under || BK.out && BK.out.door ? null : { x: 124 * PX, y: 32 * PX, label: 'The great door' }), hint: () => (BK.out && BK.out.door ? 'Turn round' : LW.deaf > 0 ? 'Run to the great door' : 'Walk to the great door. Do not run: they can hear'),
+    step: stepOut, at: () => (bkDim() || G.player.under || BK.out && BK.out.door ? null : { x: 124 * PX, y: 32 * PX, label: 'The great door' }), hint: () => (G.player.under ? 'Up the stair' : BK.out && BK.out.door ? 'Turn round' : LW.deaf > 0 ? 'Run to the great door' : 'Walk to the great door. Do not run: they can hear'),
     left() {},
   },
 };
@@ -225,7 +229,6 @@ function stepThief(dt, c) {
   const p = G.player, h = hallMe(), st = buddyState(); let T = BK.thief;
   if (!T) { if (Math.hypot(h.x - 101, h.z - 45) < 3 && h.z > 43.6 && !G.nearNpc) bkUse({ kind: 'odd', text: 'lay the spear down', use: () => { const x = clamp(h.x + Math.cos(p.angle) * 0.7, 98.6, 104.4), z = clamp(h.z + Math.sin(p.angle) * 0.7, 44.5, 45.6); BK.thief = { x, z, p: 0, lx: p.x, ly: p.y, seen: 0 }; clunk(0.5); if (bkSnd()) voice('triangle', 1240, 1180, 0.9, 0.06, 0.05, 0, 0.003); setGoal(false, 0.2); } }); return; }
   const back = Math.hypot(h.x - T.x, h.z - T.z) > 2.4, moved = Math.hypot(p.x - T.lx, p.y - T.ly) > 0.5; T.lx = p.x; T.ly = p.y; const still = back && G.sneak && !moved, need = st.zap === 4 ? 2.5 : lwLevel().still;
-  if (st.zap === 4) { zapSit(''); BD.mode = 'hall'; }
   if (still) T.p = Math.min(1, T.p + dt / need); else if (T.p > 0) { if (T.p > 0.3 && !T.fled) { T.fled = 1; yelp(); } T.p = Math.max(0, T.p - dt * 1.3); } if (T.p <= 0) T.fled = 0;
   if (T.p > 0.02 && !T.dim) { T.dim = 1; hallDark('lamps', 3.2); darkSound(); } if (T.p <= 0) T.dim = 0;
   if (T.p > 0.2 && T.seen < 1) { T.seen = 1; crunch(0.6); } if (T.p > 0.45 && T.seen < 2) { T.seen = 2; mrrp(0.5); }
@@ -265,8 +268,10 @@ function stepVault(dt, c) {
   if (BK.hold >= 3) { BK.key = 0.01; KN.say.length = 0; scoreHush(); drip(1); hallLater(1.1, () => { drip(1.2); if (bkSnd()) { voice('sine', 58, 41, 3.2, 0.2, 0, 0, 0.4); hiss(2.4, 0.05, 'lowpass', 300, 90, 0.1, 0, 1); } ntell('G49'); }); sfx('chest', 0.7); saveGame(); }
 }
 
-// They cannot see now. They can hear.
-function bkHand(L) { if (BK.cut || BK.step !== 'g_out' || BK.out.door) return; KN.say.length = 0; ntell('G53'); if (bkSnd()) voice('triangle', 294, 290, 1.4, 0.12, 0, 0, 0.01); cutTo(() => { heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); BK.out.t = Math.min(BK.out.t, 25); }, 0.5); }
+// They cannot see now. They can hear. Whoever had you by the sleeve goes on feeling its way, in the wrong direction: the same hand is not
+// there again when you come up the stair for the second time.
+const HAND_GOES = { sentry: [82.6, 43.4, Math.PI], winder: [97, 34.4, Math.PI], walker: [104, 24.2, Math.PI] };
+function bkHand(L) { if (BK.cut || BK.step !== 'g_out' || BK.out.door) return; KN.say.length = 0; const H = BK.out.hands || (BK.out.hands = {}); if (!Object.keys(H).length) ntell('G53'); H[L.id] = 1; if (bkSnd()) voice('triangle', 294, 290, 1.4, 0.12, 0, 0, 0.01); cutTo(() => { heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); for (const q of LW.list) if (H[q.id]) { const g = HAND_GOES[q.id]; q.x = g[0]; q.z = g[1]; q.a = q.body = q.turn = g[2]; } BK.out.t = Math.min(BK.out.t, 25); }, 0.5); }
 function stepOut(dt, c) {
   const O = BK.out, h = hallMe(), p = G.player; if (!O) return; O.t += dt; if (!p.under && !O.up) { O.up = O.t; nOnce('G52'); }
   if (!O.blow && O.up && (h.x > 104 && h.x < 127 || O.t - O.up > 42)) { O.blow = 0.01; waveToGlass(() => 0); }
@@ -310,10 +315,11 @@ function bkStart() { // a world has been loaded
 function stepBreakin(dt) {
   if (!bkOn()) { if (BK.world) { BK.world = null; LW.quiet = false; bkFree(); lwSet('off'); } return; } if (BK.world !== R.world) bkStart(); if (G.cine || G.dialogue || G.flight || G.prologue) return;
   const c = bkC(), s = stepFrom('g_look') ? chapterNext('glacius') || 'after' : 'early'; BK.t += dt;
-  if (BK.step !== s) { BK.step = s; if (NIGHT[s]) { bkNeeds(c, s); if (s !== 'g_night' && s !== 'g_vault' && s !== 'g_out') { LW.quiet = false; lwSet('visit'); } if (zapHas() && s === 'g_thief') zapSit('shoulder'); NIGHT[s].begin(c); } else { LW.quiet = false; lwSet(s === 'after' ? 'rest' : 'visit'); if (s === 'after') { hallHours(false); hallDoor('grille', true); if (BK.zap) zapSit(''); } } }
-  // By day something eats a fuse in the Lamp Room, twice in every round.
-  if (LW.mode === 'visit' && !zapHas()) { const u = lwMod(LW.t, 48); if (u > 20 && (BK.bite ?? 0) < 20 && !BK.thief) { hallDark('lamps', 8); darkSound(); } BK.bite = u; BK.eyes = HS.dark.lamps > 0 && !BK.thief ? { x: HALL.cupboard.x, y: 1.1, z: HALL.cupboard.z - 0.55 } : BK.thief ? BK.eyes : null; if (BK.eyes && !BK.thief && Math.random() < dt * 1.6 && nearTo(66, 45, 20)) crunch(0.5); } else if (!BK.thief) BK.eyes = null;
-  BK.chew = Math.max(0, BK.chew - dt); stepHallFolk(dt); lwStep(dt); stepGuest(dt); if (LW.quiet) lwKeepOff(G.player); if (NIGHT[s]) NIGHT[s].step(dt, c); else if (s === 'after') stepAfter(dt, c); stepCut(dt); stepZap(dt); stepWatch(dt, bkNoted); nightSounds(dt);
+  if (BK.step !== s) { BK.step = s; if (NIGHT[s]) { bkNeeds(c, s); if (s !== 'g_night' && s !== 'g_vault' && s !== 'g_out') { LW.quiet = false; lwSet('visit'); } if (zapHas()) { if (s === 'g_watch' || s === 'g_thief') zapSit('gone'); else if (BK.zap === 'gone') zapSit(''); } NIGHT[s].begin(c); } else { LW.quiet = false; lwSet(s === 'after' ? 'rest' : 'visit'); if (s === 'after') { hallHours(false); hallDoor('grille', true); if (BK.zap) zapSit(''); } } }
+  // By day something eats a fuse in the Lamp Room, twice in every round. Whoever has him for a friend already (a game from before this
+  // chapter): he slips away when the watching begins, and it is he who sits there.
+  if (LW.mode === 'visit' && !chapterHas('g_thief')) { const u = lwMod(LW.t, 48); if (u > 20 && (BK.bite ?? 0) < 20 && !BK.thief) { hallDark('lamps', 8); darkSound(); } BK.bite = u; BK.eyes = HS.dark.lamps > 0 && !BK.thief ? { x: HALL.cupboard.x, y: 1.1, z: HALL.cupboard.z - 0.55 } : BK.thief ? BK.eyes : null; if (BK.eyes && !BK.thief && Math.random() < dt * 1.6 && nearTo(66, 45, 20)) crunch(0.5); } else if (!BK.thief) BK.eyes = null;
+  bkTrail(); BK.chew = Math.max(0, BK.chew - dt); stepHallFolk(dt); lwStep(dt); stepGuest(dt); if (LW.quiet) lwKeepOff(G.player); if (NIGHT[s]) NIGHT[s].step(dt, c); else if (s === 'after') stepAfter(dt, c); stepCut(dt); stepZap(dt); stepWatch(dt, bkNoted); nightSounds(dt);
 }
 // Ticks, brass feet, and the low string that begins when a light has found you.
 function nightSounds(dt) {
