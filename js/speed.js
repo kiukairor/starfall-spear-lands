@@ -76,11 +76,15 @@ function timeCard(draw) {
   }
 }
 
+// The change to "Light" stops the game for a moment. It waits while one of these is on, and three seconds more: a beaten boss is often followed by a film.
+const speedBusy = () => !!(G.cine || G.flight || typeof BLIGHT === 'object' && BLIGHT.on || G.enemies.some(e => (e.storyBoss || e.warlord) && !e.dead && Math.hypot(e.x - G.player.x, e.y - G.player.y) < 1200));
+
 function watchSpeed(now) {
   const S = SPEED, gap = now - (S.last || now); S.last = now;
   if (GFX.auto && !LIGHT.on && G.title) watchTitle(gap);
   if (SPT.on) { S.t = S.n = 0; S.rest = 2; return; } // js/speedtest.js counts by itself, on one level
-  const playing = G.running && !G.paused && !G.dialogue && !document.hidden && !G.warping;
+  const playing = G.running && !G.paused && !G.dialogue && !G.cine && !document.hidden && !G.warping; // a film does not count: it may be heavier than the game after it, and a step in sharpness is seen in it
+  if (G.cine) { S.heldAt = now; S.before = S.chain = null; } // nor is the game after a film compared with the game before it
   if (!playing || gap > 1000) { S.t = S.n = 0; S.rest = Math.max(S.rest, 0.4); return; }
   if (S.world !== R.world) { S.world = R.world; S.rest = 2.5; } // the first seconds on a world are uneven
   if (S.rest > 0) { S.rest -= gap / 1000; S.t = S.n = 0; return; }
@@ -98,7 +102,11 @@ function watchSpeed(now) {
   if (S.before) { const b = S.before; S.before = null; if (fps < b.fps * 1.07 && b.n >= 2) { S.capped = true; useStep(b.from); return; } S.chain = fps < b.fps * 1.07 ? b : null; }
   if (fps < 50) { S.slow += fps < 32 ? 2 : 1; S.good = 0; } else { S.slow = Math.max(0, S.slow - 1); S.good = fps > 56 ? S.good + 1 : 0; }
   // The end of the ladder, or fewer pixels do not help because the processor is what is slow: fewer than 27 for eight seconds (a screen of 30 shows 30) means Light, for a chip known to be weak four.
-  if (S.step === SPEED_LIGHT - 1 || S.capped) { S.deep = fps < 27 ? (S.deep || 0) + 1 : 0; if (S.deep >= (LIGHT.weak ? 4 : 8) && !LIGHT.strong) { S.deep = 0; useStep(SPEED_LIGHT); return; } } // a strong computer never: js/light.js
+  if (S.step === SPEED_LIGHT - 1 || S.capped) {
+    const full = LIGHT.weak ? 4 : 8, held = speedBusy(); if (held) S.heldAt = now;
+    if (held) S.deep = Math.max(0, Math.min(full, (S.deep || 0) + (fps < 27 ? 1 : -1))); else if (!(S.deep >= full)) S.deep = fps < 27 ? (S.deep || 0) + 1 : 0; // a count that got full in a fight stays full until the quiet moment
+    if (S.deep >= full && !held && now - (S.heldAt || 0) > 3000 && !LIGHT.strong) { S.deep = 0; useStep(SPEED_LIGHT); return; } // a strong computer never: js/light.js
+  }
   if (S.slow >= 2 && !S.capped && S.step < SPEED_LIGHT - 1) {
     const cost = SPEED_STEPS[S.step][2] * Math.max(0.3, fps / 57), i = SPEED_STEPS.findIndex((q, k) => k > S.step && q[2] <= cost * 1.1), from = S.step;
     if (S.upAt && now - S.upAt < 30000) S.top = S.step + 1; // it was fine before the last step up
