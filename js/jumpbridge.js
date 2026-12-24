@@ -23,7 +23,7 @@ function leafPassed() { if (earthProg().done.e_jump) return; leafOpen(true); if 
 function leafCar() { const x = BLADE.x - BLADE.c * 120, z = BLADE.z - BLADE.s * 120; if (WHEELS.list.some(c => ['cab', 'city'].includes(c.k) && !c.dead && Math.hypot(c.x - x, c.z - z) < 70)) return; const p = lanePoint(x, z, 7), q = alongLane(p.l, p.s), W = VEHICLES.cab.road; let o = 0; while (o < 6 && landD(q.x - Math.sin(q.h) * o, q.z + Math.cos(q.h) * o) < -W.wid / 2 - 0.1) o += 0.1; addStanding({ x: q.x - Math.sin(q.h) * (o - 0.1), z: q.z + Math.cos(q.h) * (o - 0.1), h: Math.cos(q.h - BLADE.a) < 0 ? q.h + Math.PI : q.h, k: 'cab', c: PAINTS.cab[1] }, false); }
 Object.assign(jobs.e_jump, {
   reach: 230, anchor: () => ({ x: BLADE.x - BLADE.c * 60, z: BLADE.z - BLADE.s * 60 }), free: () => true,
-  begin() { leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) earthOnce('E096'); }, // in lighter rain it holds better
+  begin() { leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) wheelOnce('E096'); }, // in lighter rain it holds better
   step(dt) { if (!roadRide()) { const f = WHEELS.falling; if (!f && (this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); } } },
   drop() { WHEELS.jobDrive = false; }, skip() { WHEELS.jobDrive = false; leafOpen(true); jobDone('e_jump'); },
 });
