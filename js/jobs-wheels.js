@@ -16,7 +16,7 @@ function viewCut() {
 
 // ---------- The co-driver ----------
 // Someone beside you says where to turn, shortly before it, like people do. On the hardest level only when you have gone wrong for ten seconds.
-const TURN_WORDS = { left: ['aria', 'Left here.'], right: ['aria', 'Right here.'], back: ['aria', 'That was it. We turn round when we can.'], near: ['aria', 'There. Slowly now.'] }; // to be moved into People's table: EW.LEFT, EW.RIGHT, EW.BACK, EW.NEAR
+const TURN_WORDS = { left: ['aria', 'Left here.'], right: ['aria', 'Right here.'], back: ['aria', 'That was our street. We turn round when we can.'], near: ['aria', 'There. Slowly now.'] }; // People's table has them too (EW.LEFT, EW.RIGHT, EW.BACK, EW.NEAR); these are for as long as it is not loaded
 const turnSay = w => { if (remarksBusy()) return false; remark(typeof EW !== 'undefined' && EW[w.toUpperCase()] || TURN_WORDS[w]); return true; };
 function routeOf(way) { // way: [[x, z], ...] in metres, from here to there
   const P = []; for (let i = 0; i + 1 < way.length; i++) { const [x0, z0] = way[i], [x1, z1] = way[i + 1], d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(d / 2)); if (d < 0.01) continue; for (let k = 0; k < n; k++) P.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]); } P.push(way[way.length - 1]);
@@ -52,7 +52,7 @@ function startPlates() {
 }
 function hurtPlates(sev) { const P = JW.plates, most = PLATES.most[easyWay()], n = clamp(1 + Math.floor((sev - 1) / 0.45), 1, most); P.whole = Math.max(0, P.whole - n); P.broke++; P.rest = 0.9; plateBreaks(n); if (P.broke === 1) roadLine('E094'); else if (P.broke === 2) roadLine('E095'); }
 Object.assign(jobs.e_plates, {
-  reach: 60, anchor: () => { const v = jobVehicle('e_plates'); return v || earthPlaces().kiln; }, free: () => !jobVehicle('e_plates'),
+  reach: 60, anchor: () => { const v = jobVehicle('e_plates'); return v || (JW.plates && JW.plates.lost > 0 ? { x: G.player.x / PX, z: G.player.y / PX } : earthPlaces().kiln); }, free: () => !jobVehicle('e_plates'),
   begin() { JW.plates = null; startPlates(); },
   step(dt) {
     const P = JW.plates; if (!P) return; const v = jobVehicle('e_plates'), k = v && v.k, L = easyWay(); P.rest -= dt;
