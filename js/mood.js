@@ -118,7 +118,7 @@ const SKY_REAL = `
       cloud += sunColor * (pow(sd, 6.0) * 0.55 + pow(sd, 40.0) * 1.3) * (1.0 - smoothstep(0.0, 0.55, thick)) * day * (1.0 - 0.5 * storm);                           // thin edges in front of the sun burn
       cloud += sunColor * pow(az, 2.0) * exp(-up * 5.5) * (0.10 + 0.34 * light) * day * (1.0 - 0.5 * storm);                                                  // the low sun reaches under the deck
       cloud = mix(cloud, col, 0.72 * exp(-up * 13.0));
-      if (smokeAmt > 0.0) { vec2 away = flatD * 0.24; float under = clamp(0.30 + (puff(q * 1.35) - puff((q + away) * 1.35)) * 3.6, 0.0, 1.0), low = exp(-up * 2.9); cloud = mix(cloud, mix(cloudA, horizon * (0.7 + 2.5 * under), clamp(low * (0.10 + 0.95 * under) + 0.10 * under, 0.0, 1.0)) * (0.65 + 0.5 * curl), smokeAmt); }
+      if (smokeAmt > 0.0) { vec2 away = flatD * 0.24; float under = clamp(0.30 + (puff(q * 1.35) - puff((q + away) * 1.35)) * 3.6, 0.0, 1.0), low = exp(-up * 4.4); cloud = mix(cloud, mix(cloudA, horizon * (0.55 + 2.2 * under), clamp(low * (0.10 + 0.95 * under) + 0.07 * under, 0.0, 1.0)) * (0.65 + 0.5 * curl), smokeAmt); }
       if (flash.w > 0.001) { float a = max(dot(d, flash.xyz), 0.0); cloud += vec3(0.62, 0.72, 1.0) * flash.w * (pow(a, 26.0) * 0.9 + pow(a, 5.0) * 0.16) * (0.25 + 1.1 * (1.0 - thick) * curl + 0.5 * light); }
       col = mix(col, cloud, solid);
       // Rain hangs from the front like smoke from a comb.

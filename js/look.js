@@ -61,10 +61,10 @@ const LOOKS = {
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    real: 1, cloud: ['#1e171b', '#7a5648'], gap: 0.35, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 2.4, haze: '#6a4636',
-    day: { top: '#211a22', horizon: '#8c3b1e', sun: '#e2d6ff', power: 1.8, fill: 1.9 },
-    night: { top: '#211a22', horizon: '#8c3b1e', sun: '#e2d6ff', power: 1.8, fill: 1.9 }, skySun: '#2a0f08', ambient: '#74707a', below: '#8e5a40',
-    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.12, moonlit: true,
+    real: 1, cloud: ['#17131a', '#5e4a44'], gap: 0.35, front: [0.4, 0, -0.9], air: [0.020, 0.26, 0.9], airLum: 0.8, tone: [0.24, 0.012, 0.94], shadeCol: '#1a1424', rain: 0, wet: 0, bolts: 1, lit: 2.4, haze: '#6a4636',
+    day: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 },
+    night: { top: '#1a161e', horizon: '#7a3219', sun: '#e2d6ff', power: 1.8, fill: 1.9 }, skySun: '#2a0f08', ambient: '#74707a', below: '#8e5a40',
+    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 1.06, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
     grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', shade: [0.2, 0],
