@@ -207,24 +207,25 @@ function blFlow() { const n = 40, g = track(new THREE.BufferGeometry()), idx = [
 function blFlowView(o) {
   const m = BLFX.flowM; if (!o) { m.visible = false; return; } m.visible = true; const P = m.geometry.attributes.position, Q = m.geometry.attributes.lit, gy = blGroundY(), t = BLIGHT.t, tell = o.tell || 0, k = clamp(tell * 2.2, 0, 1); for (let i = 0; i <= 40; i++) { const s = mix(o.a - 1, o.s, i / 40); for (let j = 0; j < 5; j++) { const w = (0.06 + j / 4 * 0.86) * o.side, q = blWay(s, w * Math.min(1, 1)), d = (s - o.head) / 0.95, wave = tell >= 1 ? Math.exp(-d * d) * 1.15 + (s > o.head ? 0.16 : 0) : 0, hump = Math.sin(Math.min(1, j / 4 * 1.15) * Math.PI) * 0.7 + 0.3, up = 0.03 + k * (0.09 + 0.05 * Math.sin(s * 5 + t * 14)) + wave * hump; P.setXYZ(i * 5 + j, q.x, gy + q.y + up, q.z); Q.setX(i * 5 + j, j === 0 ? k : wave > 0.4 ? 0.9 : 0.10 + 0.28 * k * (0.5 + 0.5 * Math.sin(s * 3.0 - t * 9))); } } P.needsUpdate = Q.needsUpdate = true;
 }
-function blRoots() { // what the Silent Ones have under the ground: many, thin, dark, and only their tips are alight
+function* blRootSteps() { // what the Silent Ones have under the ground: many, thin, dark, and only their tips are alight · six at a time, the last step gives the mesh
   const rnd = seededRandom(5), list = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rnd() * 0.5, r = 1.1 + rnd() * 1.6, h = 1.4 + rnd() * 3.6, tw = (rnd() - 0.5) * 1.5, c = new THREE.CatmullRomCurve3([[r * 1.5, -0.25], [r * 1.05, 0.12], [r * 0.95, h * 0.35], [r * 0.45 + 0.15, h * 0.72], [0.42 + rnd() * 0.25, h], [0.3, h * 1.12]].map(([q, y], j) => new THREE.Vector3(Math.cos(a + j * 0.2 * tw + (j > 1 ? (rnd() - 0.5) * 0.5 : 0)) * q, y, Math.sin(a + j * 0.2 * tw) * q))), g = new THREE.TubeGeometry(c, 14, 1, 5), P = g.attributes.position, v = new THREE.Vector3(), lit = new Float32Array(P.count * 3), w = 0.05 + rnd() * rnd() * 0.12;
-    for (let j = 0; j < P.count; j++) { const u = Math.floor(j / 6) / 14, o = c.getPointAt(u), th = w * Math.pow(1 - u, 0.7) + 0.012; v.fromBufferAttribute(P, j).sub(o).multiplyScalar(th).add(o); P.setXYZ(j, v.x, v.y, v.z); const e = Math.pow(u, 5); lit[j * 3] = 0.055 + 0.95 * e; lit[j * 3 + 1] = 0.018 + 0.24 * e; lit[j * 3 + 2] = 0.03 + 0.50 * e; } g.setAttribute('color', new THREE.BufferAttribute(lit, 3)); g.computeVertexNormals(); list.push(g.toNonIndexed()); }
-  const m = new THREE.InstancedMesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(list)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, defines: { FIGURE: '' } }), 2); m.frustumCulled = false; m.visible = false; m.userData.noLift = 1; return m; }
+    for (let j = 0; j < P.count; j++) { const u = Math.floor(j / 6) / 14, o = c.getPointAt(u), th = w * Math.pow(1 - u, 0.7) + 0.012; v.fromBufferAttribute(P, j).sub(o).multiplyScalar(th).add(o); P.setXYZ(j, v.x, v.y, v.z); const e = Math.pow(u, 5); lit[j * 3] = 0.055 + 0.95 * e; lit[j * 3 + 1] = 0.018 + 0.24 * e; lit[j * 3 + 2] = 0.03 + 0.50 * e; } g.setAttribute('color', new THREE.BufferAttribute(lit, 3)); g.computeVertexNormals(); list.push(g.toNonIndexed()); if (i % 6 === 5) yield; }
+  const m = new THREE.InstancedMesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(list)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, defines: { FIGURE: '' } }), 2); m.frustumCulled = false; m.visible = false; m.userData.noLift = 1; yield m; }
 
 // ---------- The heart: black water without a shore ----------
 const BLH = { g: null, u: null }, blCol = new THREE.Color();
-function blKnotShape(few) { // k: which strand · 0 the knot, 1 a thread that runs down, 2 a cord it hangs on
+function blKnotShape(few) { let g; for (g of blKnotSteps(few)); return g; }
+function* blKnotSteps(few) { // one strand at a time, the last step gives the shape · k: which strand · 0 the knot, 1 a thread that runs down, 2 a cord it hangs on
   const rnd = seededRandom(12), list = [], add = (curve, n, r, m, k, own, closed, thin) => { const g = new THREE.TubeGeometry(curve, n, r, m, closed), c = g.attributes.position.count, a = new Float32Array(c * 2); for (let i = 0; i < c; i++) { a[i * 2] = k; a[i * 2 + 1] = own; } g.setAttribute('k', new THREE.BufferAttribute(a, 2)); if (thin) { const P = g.attributes.position, U = g.attributes.uv, v = new THREE.Vector3(); for (let i = 0; i < c; i++) { const e = U.getX(i), q = curve.getPointAt(clamp(e, 0, 1)); v.fromBufferAttribute(P, i).sub(q).multiplyScalar(thin(e)).add(q); P.setXYZ(i, v.x, v.y, v.z); } } list.push(g); };
   const fit = (v, r) => { const l = v.length() || 1; v.multiplyScalar(r * Math.tanh(l / r * 1.15) / l); const low = smooth01(clamp((v.y + 1.7) / 2.7, 0, 1)); v.x = v.x * mix(0.46, 1.08, low) + 0.10 * v.y; v.z *= mix(0.46, 1.08, low); v.y *= 1.34; return v; };
   const strand = (j, thick, n, m, wild, reach) => { const e = new THREE.Euler(j * 1.9 + 0.4, j * 2.7 + 1.1, j * 0.83), f = 0.7 + rnd() * 0.5, o = [rnd() * TAU, rnd() * TAU, rnd() * TAU], pt = []; for (let i = 0; i < 48; i++) { const t = i / 48 * TAU, v = new THREE.Vector3(Math.sin(t) + 1.7 * Math.sin(2 * t), Math.cos(t) - 1.7 * Math.cos(2 * t), -1.35 * Math.sin(3 * t)).multiplyScalar(0.56 * f); v.x += wild * Math.sin(5 * t + o[0]); v.y += wild * Math.sin(4 * t + o[1]); v.z += wild * Math.sin(5 * t + o[2]); pt.push(fit(v.applyEuler(e), reach)); } const cu = new THREE.CatmullRomCurve3(pt, true), P = Array.from({ length: n }, (_, i) => cu.getPointAt(i / n)); let R = P.map((b, i) => { const u = b.clone().sub(P[(i + n - 1) % n]), w = P[(i + 1) % n].clone().sub(b); return Math.min(1, 0.62 * (u.length() + w.length()) / 2 / Math.max(1e-6, u.angleTo(w)) / thick); }); // where it bends sharply it is thinner: a tube wider than its bend folds into itself and shimmers
     for (let q = 0; q < 3; q++) { const A = R; R = A.map((_, i) => Math.min(A[i], A[(i + 1) % n], A[(i + n - 1) % n])); } for (let q = 0; q < 14; q++) { const A = R; R = A.map((_, i) => (A[i] * 2 + A[(i + 1) % n] + A[(i + n - 1) % n]) / 4); }
     add(cu, n, thick, m, j, 0, true, e => { const x = e * n, i = Math.floor(x); return mix(R[i % n], R[(i + 1) % n], x - i); }); };
-  for (let j = 0; j < 5; j++) strand(j, 0.27 + 0.05 * ((j * 3) % 5) / 4, few ? 110 : 200, few ? 8 : 14, 0.07, 1.42); for (let j = 5; j < (few ? 10 : 17); j++) strand(j, 0.045 + 0.05 * rnd(), few ? 90 : 150, few ? 4 : 6, 0.26, 1.60 + 0.35 * rnd()); // five thick ones, and thin vessels all over them
+  for (let j = 0; j < 5; j++) { strand(j, 0.27 + 0.05 * ((j * 3) % 5) / 4, few ? 110 : 200, few ? 8 : 14, 0.07, 1.42); yield; } for (let j = 5; j < (few ? 10 : 17); j++) { strand(j, 0.045 + 0.05 * rnd(), few ? 90 : 150, few ? 4 : 6, 0.26, 1.60 + 0.35 * rnd()); yield; } // five thick ones, and thin vessels all over them
   { const g = new THREE.SphereGeometry(0.72, 14, 10), n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) a[i * 2 + 1] = 3; g.setAttribute('k', new THREE.BufferAttribute(a, 2)); list.push(g); }
-  for (let i = 0; i < (few ? 18 : 40); i++) { const a = rnd() * TAU, r = 0.15 + rnd() * 0.85, y = -0.9 - rnd() * 0.9, pt = [], long = rnd() < 0.55 ? 3.55 + y : (0.8 + rnd() * 1.2); for (let q = 0; q <= 6; q++) { const k = q / 6; pt.push(new THREE.Vector3(Math.cos(a) * r * (1 - 0.35 * k) + 0.10 * Math.sin(k * 6 + i), y - long * k, Math.sin(a) * r * (1 - 0.35 * k) + 0.10 * Math.cos(k * 5 + i))); } add(new THREE.CatmullRomCurve3(pt), 18, 0.009 + rnd() * rnd() * 0.022, 5, i, 1, false, u => mix(1.5, 0.28, Math.pow(u, 0.6)) + 0.5 * Math.exp(-Math.pow((u - 0.93) / 0.05, 2))); } // a drop hangs at the end of each
+  for (let i = 0; i < (few ? 18 : 40); i++) { const a = rnd() * TAU, r = 0.15 + rnd() * 0.85, y = -0.9 - rnd() * 0.9, pt = [], long = rnd() < 0.55 ? 3.55 + y : (0.8 + rnd() * 1.2); for (let q = 0; q <= 6; q++) { const k = q / 6; pt.push(new THREE.Vector3(Math.cos(a) * r * (1 - 0.35 * k) + 0.10 * Math.sin(k * 6 + i), y - long * k, Math.sin(a) * r * (1 - 0.35 * k) + 0.10 * Math.cos(k * 5 + i))); } add(new THREE.CatmullRomCurve3(pt), 18, 0.009 + rnd() * rnd() * 0.022, 5, i, 1, false, u => mix(1.5, 0.28, Math.pow(u, 0.6)) + 0.5 * Math.exp(-Math.pow((u - 0.93) / 0.05, 2))); if (i % 10 === 9) yield; } // a drop hangs at the end of each
   for (let i = 0; i < 14; i++) { const a = rnd() * TAU, r0 = 0.4 + rnd() * 0.7, r1 = 1 + rnd() * 5, h = 14 + rnd() * 16, sw = (rnd() - 0.5) * 2.4, pt = []; for (let j = 0; j <= 5; j++) { const k = j / 5; pt.push(new THREE.Vector3(Math.cos(a + sw * k * 0.5) * mix(r0, r1, k * k) + Math.sin(k * 7 + a) * 0.25 * k, mix(0.9, h, k), Math.sin(a + sw * k * 0.5) * mix(r0, r1, k * k) + Math.cos(k * 6 + a) * 0.25 * k)); } add(new THREE.CatmullRomCurve3(pt), 20, 0.04 + rnd() * rnd() * 0.15, 6, i, 2, false, u => 1 + 1.6 * Math.exp(-u * 14)); }
-  return THREE.BufferGeometryUtils.mergeBufferGeometries(list);
+  yield; yield THREE.BufferGeometryUtils.mergeBufferGeometries(list);
 }
 function blHeartBuild() {
   const g = new THREE.Group(), B = BLIGHT, u = BLH.u = { time: { value: 0 }, at: { value: new THREE.Vector3(B.at.x, BL_DEEP, B.at.z) }, hero: { value: new THREE.Vector3() }, L: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, C: { value: BL_COL.map((c, i) => (i === 1 ? new THREE.Vector3(1.0, 0.50, 0.10) : new THREE.Vector3(c.r, c.g, c.b))) }, ring: { value: -1 }, pull: { value: 0 }, beat: { value: 0 }, calm: { value: 0 }, R0: { value: 1.2 }, cut: { value: 0 }, got: { value: 0 } };
@@ -239,7 +240,7 @@ function blHeartBuild() {
       c *= 1.0 - 0.82 * back; c += vec3(0.42, 0.50, 0.60) * swell * (0.30 + 0.5 * w2) * smoothstep(60.0, 10.0, far); c *= smoothstep(95.0, 30.0, far); gl_FragColor = vec4(c, 8.0); }` })); water.rotation.x = -Math.PI / 2; water.position.set(B.at.x, BL_DEEP, B.at.z); g.add(water); BLH.water = water;
   // The heart: five strands, one of each colour that was ever here, wound into a wet knot; black until its pool is lit. It hangs on cords, it loses itself in the dark at its edge, and colour runs down from it in threads.
   const hv = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', few = blFew();
-  const heart = new THREE.Mesh(blKnotShape(few), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: Object.assign({}, u), vertexShader: `attribute vec2 k; uniform float time, beat, pull, calm, cut; varying vec3 vW, vN, vP; varying vec2 vU, vK; ${BL_NOISE}
+  const heart = new THREE.Mesh(blTake('knot') || blKnotShape(few), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: Object.assign({}, u), vertexShader: `attribute vec2 k; uniform float time, beat, pull, calm, cut; varying vec3 vW, vN, vP; varying vec2 vU, vK; ${BL_NOISE}
       void main() { vU = uv; vK = k; vec3 p = position, n = normal; float tw = uv.x * 6.2832;
         if (k.y < 0.5) { float fat = bn(vec3(sin(tw) * 1.9 + k.x * 5.0, cos(tw) * 1.9, k.x * 3.0 + time * 0.10)) - 0.5, wave = 0.5 + 0.5 * sin(tw * 3.0 + k.x * 2.4 - time * 0.6); p += n * (fat * 0.26 + beat * (0.03 + 0.17 * wave * wave) - pull * 0.09 + 0.05 * calm); p *= 1.0 + 0.05 * beat * sin(k.x * 1.7 + 1.0) + cut * cut * 0.55; }
         else if (k.y < 1.5) { float e = uv.x; p += vec3(sin(e * 6.0 + k.x * 9.0 + time * 0.7), 0.0, cos(e * 5.0 + k.x * 7.0 + time * 0.6)) * 0.16 * e * e; }
@@ -305,33 +306,52 @@ BLFX.pour = (dt, k) => { // drops leave the ground and fall upwards into the pil
 function blGrass(on) { const g = R.grass; if (g) for (const m of [g.near, g.far]) if (m && m.material.visible !== on) m.material.visible = on; } // the grove is bare while it stands there: black grass would hide black signs (js/world.js shows and hides the meshes itself, so it is the paint of them that goes)
 BLFX.start = () => { blOwnEyes(); BLFX.lensK = 0;
   const F = BLFX, B = BLIGHT; if (F.g) BLFX.stop(); blBodyBuild(); F.g = new THREE.Group(); F.up = 0; F.eyes = 0; F.eyesTo = 0; F.k = {}; F.t = 0; F.wind = 0; F.gustT = 0; F.melt = 0; F.high = false; F.lensK = 0; F.cu = null; F.cryR = 0; BLP.v = {}; BLP.w = {}; if (!BL_MAP.mask) blMapBuild();
-  F.ink = blInkMesh(); F.flowM = blFlow(); F.web = blWeb(); F.root = blRoots(); F.g.add(F.ink, F.flowM, F.web, F.root, blDrops()); if (BL_BODY.ready) F.g.add(BL_BODY.mesh); R.scene.add(F.g); F.on = true; F.due = null; F.dueN = 0; F.bolt = F.fire = F.fireM = null; blBoltMesh(); F.boltM.visible = false; if (typeof kilnWith === 'function' && kilnWith() && kilnAge() === 3) F.fireM = blFlames(blFew() ? 36 : 84); if (!BLH.g) { R.scene.add(blHeartBuild()); BLH.g.visible = false; } // the heart is built at the cut, not at the last step of the climb
+  while (!BLA.pieces || BLA.world !== R.world) blAheadStep(); F.ink = blTake('ink'); F.flowM = blTake('flowM'); F.web = blTake('web'); F.root = blTake('root'); F.g.add(F.ink, F.flowM, F.web, F.root, BLB.mesh = blTake('drops')); if (BL_BODY.ready) F.g.add(BL_BODY.mesh); R.scene.add(F.g); F.on = true;
+  F.due = null; F.dueN = 0; F.bolt = F.fire = F.fireM = null; blBoltMesh(); F.boltM.visible = false; if (typeof kilnWith === 'function' && kilnWith() && kilnAge() === 3) F.fireM = blFlames(blFew() ? 36 : 84); if (!BLH.g && BLA.all) blHeartReady();
 };
 // ---------- Ready before it is needed ----------
-// The climb turns the lens round, the heart is another room: what appears there for the first time (15 programs, 28 pictures) used to stop the game for up to 0.7 s at its greatest moment. While the
-// film of the rise runs, and on into the first act if somebody skips it, one thing per picture is given to the graphics chip: a program without waiting for it (as lightWarm in js/light.js), or a picture.
-function blDue() { // whatever in the fight's own things, hidden ones too, and in all that is switched on in the world the chip has not got yet
-  const pr = R.renderer.properties, all = new Set([BLFX.g, BLH.g, ...GF.list.map(q => q.body && q.body.g)]), done = new Set(), P = [], T = [];
+// The fight opens three rooms in two minutes, and what stands in a room for the first time has to be shaped and given to the graphics chip: built at the cut that was a halt of a tenth of a second and
+// more at the greatest moments. So it is done before, one thing per picture: the shapes while the friends pull and pour (js/greenend.js), then every program, without waiting for it (as lightWarm in
+// js/light.js), and every picture. Whoever comes faster than that finds the rest done during the film of the rise; only what the first picture needs is then built at once.
+const BLA = { world: null, it: null, all: false, pieces: false, due: null }, BLA_WHAT = ['ink', 'flowM', 'web', 'root', 'drops', 'knot'];
+function* blAheadSteps(A) {
+  blBodyBuild(); if (!BL_MAP.mask) blMapBuild(); yield; A.ink = blInkMesh(); yield; A.flowM = blFlow(); A.drops = blDrops(); yield; A.web = blWeb(); yield; for (const m of blRootSteps()) if (m) A.root = m; else yield; A.pieces = true; yield;
+  for (const g of blKnotSteps(blFew())) if (g) A.knot = g; else yield;
+}
+function blAheadStep() { // true when all is shaped
+  const A = BLA; if (A.world !== R.world) { blAheadDrop(); A.world = R.world; } if (!A.all) { if (!A.it) A.it = blAheadSteps(A); A.all = !!A.it.next().done; } return A.all;
+}
+function blAheadDrop() { const A = BLA; for (const n of BLA_WHAT) { const m = A[n]; if (m) { if (m.isObject3D) freeMade(m); else m.dispose(); } A[n] = null; } A.it = A.due = null; A.all = A.pieces = false; }
+const blTake = n => { const m = BLA[n]; BLA[n] = null; return m; };
+function blBefore() { // from viewBlight, as long as there is no fight
+  const Q = typeof GREEN === 'object' && GREEN.Q; if (!Q || !/pull|pour|tear/.test(Q.part) || !(R.dt > 0) && !G.cine) return; if (!blAheadStep()) return;
+  const A = BLA; if (!A.due) A.due = blDue([A.ink, A.flowM, A.web, A.root, A.drops, BL_BODY.mesh]); blGive(A.due);
+}
+function blDue(own) { // whatever in the fight's own things, hidden ones too, and in all that is switched on in the world the chip has not got yet
+  const r = R.renderer, pr = r && r.properties; if (!pr || !r.initTexture || !r.compile || !POST.rt) return []; const all = new Set([...own, ...GF.list.map(q => q.body && q.body.g)]), done = new Set(), P = [], T = [];
   const put = t => { if (t && t.isTexture && !done.has(t)) { done.add(t); if (!t.isRenderTargetTexture && t.version > 0 && t.image && t.image.complete !== false && !pr.get(t).__webglTexture) T.push(t); } };
   const look = (o, own) => { own = own || all.has(o); if (!own && !o.visible) return; for (const m of o.material ? [].concat(o.material) : []) if (m && !done.has(m) && (own || m.visible)) { done.add(m); if (!pr.get(m).currentProgram) P.push([o, m]); for (const k in m) put(m[k]); if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k].value); } for (const c of o.children) look(c, own); };
-  look(R.scene, false); return P.concat(T);
+  for (const o of own) if (o && !o.parent) look(o, true); look(R.scene, false); return P.concat(T);
 }
-function blMakeReady() {
-  const F = BLFX, r = R.renderer; if (F.dueN > 2 || !r || !r.properties || !r.initTexture || !r.compile || !POST.rt) return; const pr = r.properties;
-  if (!F.due) { if (F.t < [0.2, 7, 16][F.dueN]) return; F.due = blDue(); }
-  let q; while ((q = F.due.shift()) && (q.isTexture ? pr.get(q).__webglTexture : pr.get(q[1]).currentProgram)); // drawn in the meantime
-  if (!q) { F.due = null; F.dueN++; return; }
-  if (q.isTexture) { r.initTexture(q); return; }
+function blGive(L) { // the next one of them to the chip; false when there is none left
+  const r = R.renderer; let q; while ((q = L.shift()) && (q.isTexture ? r.properties.get(q).__webglTexture : r.properties.get(q[1]).currentProgram)); // drawn in the meantime
+  if (!q) return false; if (q.isTexture) { r.initTexture(q); return true; }
   const was = r.getRenderTarget(), check = r.debug.checkShaderErrors, S = R.scene; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for it
-  try { r.setRenderTarget(POST.rt); S.traverse = f => f(q[0]); r.compile(S, R.camera); } catch (e) { console.warn('blight, ready', e); F.dueN = 9; F.due = null; } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  try { r.setRenderTarget(POST.rt); S.traverse = f => f(q[0]); r.compile(S, R.camera); } catch (e) { console.warn('blight, ready', e); L.length = 0; } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  return true;
 }
+function blMakeReady() { // from viewBlight, in the film of the rise and the first act
+  const F = BLFX; if (!BLH.g) { if (blAheadStep()) blHeartReady(); return; }
+  if (!F.due) { if (F.t < [0.2, 7, 16][F.dueN]) return; F.due = blDue([F.g, BLH.g]); } if (!blGive(F.due)) { F.due = null; F.dueN++; }
+}
+function blHeartReady() { while (!blAheadStep()); R.scene.add(blHeartBuild()); BLH.g.visible = false; blAheadDrop(); }
 
 BLFX.stop = () => {
-  const F = BLFX; F.on = false; if (typeof STORM === 'object' && STORM.beams) STORM.beams.visible = true; blGrass(true); if (CV.cam === blClimbCam || CV.cam === blHeartCam) CV.cam = null; if (F.quiet) F.hush(false); if (F.dark) { nightfall(0, 0.3); F.dark = 0; } if (R.world && !R.world.visible) R.world.visible = true; if (F.g) { R.scene.remove(F.g); if (BL_BODY.mesh) F.g.remove(BL_BODY.mesh); freeMade(F.g); F.g = null; } if (BLH.g) { R.scene.remove(BLH.g); freeMade(BLH.g); BLH.g = null; } BLB.mesh = null; BLB.list.length = 0; const c = document.getElementById('bl-cut'); if (c) c.remove(); if (R.eclipse) R.eclipse.want = 0;
+  const F = BLFX; F.on = false; blAheadDrop(); if (typeof STORM === 'object' && STORM.beams) STORM.beams.visible = true; blGrass(true); if (CV.cam === blClimbCam || CV.cam === blHeartCam) CV.cam = null; if (F.quiet) F.hush(false); if (F.dark) { nightfall(0, 0.3); F.dark = 0; } if (R.world && !R.world.visible) R.world.visible = true; if (F.g) { R.scene.remove(F.g); if (BL_BODY.mesh) F.g.remove(BL_BODY.mesh); freeMade(F.g); F.g = null; } if (BLH.g) { R.scene.remove(BLH.g); freeMade(BLH.g); BLH.g = null; } BLB.mesh = null; BLB.list.length = 0; const c = document.getElementById('bl-cut'); if (c) c.remove(); if (R.eclipse) R.eclipse.want = 0;
 };
 BLFX.act = n => {
   const F = BLFX, B = BLIGHT; F.up = 1; F.eyesTo = 1; if (typeof scoreScene === 'function') scoreScene('blight' + n); if (n === 1) { F.lessonT = 3; } if (n === 2) { F.from = R.camera.position.clone(); CV.cam = blClimbCam; R.cam.ready = false; lesson('blight_climb', `${K('w')} up · ${K('a')} ${K('d')} from side to side · strike the threads`, 6); }
-  if (n === 3) { F.g.visible = false; if (!BLH.g) R.scene.add(blHeartBuild()); BLH.g.visible = true; R.world.visible = false; CV.cam = blHeartCam; F.hx = undefined; F.hb = 0; blSnd('dull', 1); }
+  if (n === 3) { F.g.visible = false; if (!BLH.g) blHeartReady(); BLH.g.visible = true; R.world.visible = false; CV.cam = blHeartCam; F.hx = undefined; F.hb = 0; blSnd('dull', 1); }
 };
 const blRing = (x, z, k = 1) => { const l = BLFX.rings || (BLFX.rings = []); if (l.length > 3) l.shift(); l.push({ x, z, r: 0.6, k, v: 9 }); };
 function blRings(dt) { const l = BLFX.rings || (BLFX.rings = []); for (let i = l.length - 1; i >= 0; i--) { const q = l[i]; q.r += q.v * dt; q.v = damp(q.v, 3.4, 1.6, dt); q.k -= dt * (0.28 + 0.35 * q.k); if (q.k <= 0) l.splice(i, 1); } return l; }
@@ -420,7 +440,7 @@ function blGuardLights() { // what is won throws colour; the guardians have ligh
 // ---------- Every picture ----------
 const blQ4 = new THREE.Vector3();
 function viewBlight(dt) {
-  const F = BLFX, B = BLIGHT; if (!F.on || !F.g) return; if (!(dt > 0)) dt = 0; F.t += dt; if (F.dueN < 3) blMakeReady(); if (!B.on) { F.ending = (F.ending || 0) + dt; B.t += dt; const d = R.camera.getWorldDirection(blV1), l = Math.hypot(d.x, d.z) || 1; if (!G.cine) blBuddyBeside(dt, d.x / l, d.z / l); } const U = blUniforms(); U.time.value = F.t; U.flash.value = typeof STORM === 'object' ? STORM.bolt || 0 : 0; if (R.skyUniforms) U.moon.value.copy(R.skyUniforms.sunDir.value).normalize(); U.moon.value.y = Math.max(0.45, U.moon.value.y); U.moon.value.normalize();
+  const F = BLFX, B = BLIGHT; if (!F.on || !F.g) { blBefore(); return; } if (!(dt > 0)) dt = 0; F.t += dt; if (F.dueN < 3) blMakeReady(); if (!B.on) { F.ending = (F.ending || 0) + dt; B.t += dt; const d = R.camera.getWorldDirection(blV1), l = Math.hypot(d.x, d.z) || 1; if (!G.cine) blBuddyBeside(dt, d.x / l, d.z / l); } const U = blUniforms(); U.time.value = F.t; U.flash.value = typeof STORM === 'object' ? STORM.bolt || 0 : 0; if (R.skyUniforms) U.moon.value.copy(R.skyUniforms.sunDir.value).normalize(); U.moon.value.y = Math.max(0.45, U.moon.value.y); U.moon.value.normalize();
   if (B.on && B.act === 3) { lookFx.paper = 0.001; lookFx.pool = lookFx.wet = lookFx.bow.k = 0; lookFx.bare.k = 0; lookFx.lights.length = 0; if (R.world) R.world.visible = false; if (!R.eclipse) R.eclipse = { k: 1, want: 1, color: '#8fa4c8' }; R.eclipse.want = R.eclipse.k = 0.45 + 0.3 * (B.H ? B.H.pull || 0 : 0); F.g.visible = true; for (const o of F.g.children) o.visible = o === BLB.mesh; blHeartView(dt); blBlobsView(dt); return; }
   for (const o of F.g.children) if (o === F.ink || o === BL_BODY.mesh || o === BLB.mesh) o.visible = true;
   if (!BL_BODY.ready) { blBodyBuild(); } if (BL_BODY.ready && BL_BODY.mesh.parent !== F.g) F.g.add(BL_BODY.mesh); if (!F.film) F.up = damp(F.up, 1, 2, dt); F.eyes = damp(F.eyes, F.eyesTo * (B.blind > 0 ? 0.25 : 1), F.film ? 2.2 : 3, dt); F.high = B.act === 2;
