@@ -260,8 +260,8 @@ function sleepingLight(m) {
   m.customProgramCacheKey = () => 'sleeping'; return m;
 }
 // Stone so high that its top is lost in the clouds.
-function hazyStone(color, y0, y1, glowing, snow) { // snow: the colour that lies on everything that looks up
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture('stone'), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal('stone'); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
+function hazyStone(color, y0, y1, glowing, snow, tex = 'stone') { // snow: the colour that lies on everything that looks up
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture(tex), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal(tex); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
   m.onBeforeCompile = s => { s.uniforms.uTop = R.skyUniforms.top; s.uniforms.uSkyT = R.skyUniforms.time; s.fragmentShader = 'uniform vec3 uTop; uniform float uSkyT;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (snow ? ` diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(snow).toArray().map(v => v.toFixed(3)).join(', ')}), smoothstep(0.35, 0.75, (vec4(normal, 0.0) * viewMatrix).y));` : '')).replace('#include <fog_fragment>', `vec3 bare = gl_FragColor.rgb;
       #include <fog_fragment>
       { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); /* its top is lost in the real clouds behind it */ }`); };
@@ -443,3 +443,41 @@ function setSpark(im, i, pt) {
 
 let COIN_METAL = null; // one for the whole game, never given back
 function coinMetal() { return COIN_METAL || (COIN_METAL = new THREE.MeshStandardMaterial({ color: '#c69a4e', metalness: 0.85, roughness: 0.32, emissive: '#6a3c0c', emissiveIntensity: 0.7 })); }
+
+// ---------- Shots ----------
+// A shot in the air: white-hot in front, its own colour behind that, and burnt out at the end. One mesh, one material per colour, so it costs what the coloured bar cost.
+const TRACERS = {};
+function tracer(color, long) {
+  const m = TRACERS[color] || (TRACERS[color] = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, name: 'tracer' }));
+  const g = geo('tracer' + color + long, () => {
+    const rings = [[0.10, 0.004, 5], [0.05, 0.030, 4.2], [-0.06, 0.036, 2.6], [-0.30, 0.026, 1.0], [-0.62, 0.015, 0.35], [-1, 0.003, 0]], n = 7, P = [], C = [], I = [], own = new THREE.Color(color), c = new THREE.Color();
+    rings.forEach(([z, r, k], j) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; P.push(Math.cos(a) * r, Math.sin(a) * r, z * long); c.copy(own).lerp(moodC.set('#ffffff'), j < 2 ? 0.75 : j === 2 ? 0.3 : 0).multiplyScalar(k * 0.6); C.push(c.r, c.g, c.b); if (j) { const q = (j - 1) * n, u = (i + 1) % n; I.push(q + i, q + u, q + n + i, q + u, q + n + u, q + n + i); } } });
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); b.setIndex(I); return b; });
+  m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.castShadow = false; return o;
+}
+
+// ---------- Pyra: the last titan of the old war ----------
+// It went down on one knee before the mountain with a lance through its back, one hand still on the ground, and the rock has closed round it. Ninety metres high, one mesh.
+function fallenTitan(add, rnd) {
+  const L = [], up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+  const limb = (a, b, r0, r1, n = 8, rough = 0.10) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(), g = sculpt(new THREE.CylinderGeometry(r1, r0, l, n, 4), rough, 0.5, a[0]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); L.push(g); };
+  const plate = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(placed(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz));
+  // Trunk, bent forward to the left; plates of armour that stand off it; a hole where something went through.
+  limb([6, -6, 0], [0, 24, 0], 15, 13); limb([0, 22, 0], [-14, 56, 2], 14, 23, 10); plate(30, 20, 34, -14, 50, 2, 0, 0, 0.36); plate(24, 13, 30, -5, 33, 1, 0, 0, 0.30); plate(18, 9, 27, 1, 20, 1, 0, 0.1, 0.2); plate(9, 34, 12, 8, 46, -2, 0, 0, 0.42);
+  // Head: a helmet that hangs, a high crest, a jaw.
+  limb([-20, 60, 2], [-28, 66, 3], 7, 6); plate(17, 15, 14, -34, 67, 3, 0, 0.1, 0.62); plate(20, 4.5, 15.5, -36, 72, 3, 0, 0.1, 0.62); plate(22, 13, 1.8, -29, 77, 3, 0, 0.1, 0.72); plate(9, 6, 11, -39.5, 59, 3, 0, 0.1, 0.8);
+  // Shoulders: broad, stepped, one torn open.
+  for (const [x, y, z, r] of [[-22, 55, 21, 13], [-6, 57, -20, 12]]) { L.push(placed(sculpt(new THREE.IcosahedronGeometry(r, 1), 0.12, 0.6, x), x, y, z, 0.3, 0.2, 0.2, 1.1, 0.85, 1)); plate(r * 1.9, 4, r * 1.5, x + 1, y + r * 0.62, z, 0, 0, 0.3); plate(r * 1.5, 3.4, r * 1.2, x + 3, y + r * 0.95, z, 0, 0, 0.3); }
+  // The arm that holds it up, and the hand: four fingers as thick as towers.
+  limb([-24, 54, 24], [-46, 36, 30], 8, 7); L.push(placed(new THREE.IcosahedronGeometry(8.6, 1), -46, 35, 30)); limb([-46, 36, 30], [-55, 2, 32], 9.5, 6); plate(13, 22, 4, -55, 20, 32, 0, 1.4, 0.2); plate(15, 7, 15, -57, 2, 32, 0, 0.2, 0.1);
+  for (let i = 0; i < 4; i++) { const z = 24 + i * 5.4; limb([-62, 3, z], [-72, 6 - i % 2, z + (i - 1.5) * 1.6], 2.4, 2.1, 6); limb([-72, 6 - i % 2, z + (i - 1.5) * 1.6], [-79, -4, z + (i - 1.5) * 2.6], 2.1, 1.3, 6); }
+  // The other arm ends at the elbow: bones and cables.
+  limb([-4, 55, -24], [14, 42, -34], 7, 6); for (let i = 0; i < 5; i++) limb([14, 42, -34], [21 + rnd() * 11, 20 + rnd() * 16, -34 + (rnd() - 0.5) * 10], 0.9, 0.35, 5, 0.02);
+  // One knee up, the other leg under the rock.
+  limb([8, 8, 10], [-24, 27, 15], 11, 8.5); L.push(placed(new THREE.IcosahedronGeometry(10, 1), -25, 27, 15)); plate(6, 15, 16, -33, 29, 15, 0, 0, 0.1); limb([-25, 27, 15], [-22, -6, 15], 8.5, 7); limb([8, 6, -8], [44, 2, -10], 11, 8); limb([44, 2, -10], [70, -8, -9], 8, 6);
+  // The lance.
+  limb([58, 118, -8], [-46, 1, 8], 1.5, 1.5, 7, 0.01); L.push(placed(new THREE.ConeGeometry(4.4, 24, 4), 0, 0, 0)); L[L.length - 1].applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.set(-104, -117, 16).normalize())); L[L.length - 1].translate(-40, 8, 7); plate(9, 3.4, 9, 40, 98, -5, 0, 0, 0.72);
+  // The ground that has closed round it.
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = 9 + rnd() * 13; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 22), -6 + rnd() * 4, Math.sin(a) * (26 + rnd() * 16), rnd(), rnd() * 6, rnd(), r * 1.5, r, r)); }
+  add(mergeAll(L.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#2a2224', 150, 260, null, '#4c4346', 'metal'), 62, -2, -128, -0.35);
+}

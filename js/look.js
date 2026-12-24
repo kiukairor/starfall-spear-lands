@@ -10,11 +10,11 @@ const LOOKS = {
   // cloud: [shaded side, lit side], gap: how open the sky is under the edge of the clouds where the sun stands, front: where the storm stands
   // air: [mist, how quickly it ends with height, how torn it is], tone: [depth of the shadows, how cold they are, how quiet the colours are]
   haven: {
-    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6,
+    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
     haze: '#6f8196', fillSky: '#8ea6bf', fillLand: '#4a4a3c', nightSky: '#5f7fb8', lit: 4,
     grace: { clouds: 0.36, exp: 1.04, fill: 0.75, sat: 0.95 },
-    day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.42 },
-    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.30 },
+    day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.55 },
+    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.38 },
     dusk: '#8f4a28', sunDir: [0.66, 0.16, -0.7], fog: [0.0090, 0.16], fogSun: 0.8, exp: 0.88,
     body: { dir: [-0.42, 0.12, -0.88], size: 0.30, a: '#6a5a66', b: '#1c1a2e', ring: '#8a7f8f', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.16, 0.40, -0.9], size: 0.055, a: '#b9b2a4', b: '#5c5750' },
@@ -66,7 +66,7 @@ const LOOKS = {
     night: { top: '#17131a', horizon: '#4a1c10', sun: '#e2d6ff', power: 1.8, fill: 1.5 }, skySun: '#2a0f08', ambient: '#6e6b7a', below: '#8e5a40',
     dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0110, 0.14], fogSun: 0.5, exp: 0.96, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
-    stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1,
+    stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1, glare: 2.6, envSun: 0.25,
     grade: { lift: [0.004, 0.0, 0.002], gain: [1.05, 0.99, 0.97], sat: 0.92, con: 1.14 }, landmark: 'volcano', shade: [0.2, 0],
   },
 };
@@ -77,6 +77,7 @@ const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
 // every built-in material by reference, so one write per frame reaches all of them.
 // uCloud: how far the clouds have drifted (x, z in metres), how dark their shadow is, how much light falls in flecks through leaves.
 const FOGU = { wash: new Float32Array([0, 0, 0, 0]), cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
+const SUN_BARS = new Float32Array(4); // towards the sun (x, z), how dark, where along it they are sharp (without bars: how much a gleam is held back)
 const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures get an edge of sky light and a little of their own colour, so that they are found at once in the dark (art bible 1.5)
 (function patchFog() {
   const C = THREE.ShaderChunk;
@@ -97,11 +98,13 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   // Shadows of clouds wander over the land, and under big trees the sun arrives in flecks: only the sun itself, never the light of the sky.
   const sun = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
   if (!C.lights_fragment_begin.includes(sun)) throw new Error('light code of three.js has changed');
-  C.lights_pars_begin = `uniform vec4 uCloud;
+  C.lights_pars_begin = `uniform vec4 uCloud, uBars;
     float cloudShade(vec3 w) { vec2 p = (w.xz + uCloud.xy) * 0.062; float a = sin(p.x + 1.7 * sin(p.y * 0.71)) * cos(p.y * 0.93 + 1.3 * sin(p.x * 0.57)); a += 0.42 * sin(p.x * 2.3 + p.y * 1.9 + a * 2.0) + 0.2 * sin(p.y * 5.1 - p.x * 4.3 + a * 3.0); float s = 1.0 - uCloud.z * smoothstep(-0.05, 0.75, a);
+      if (uBars.z > 0.0) { // mood: the low sun comes through what stands beyond the shadow map: long bands of shade across the land, upright planes, so houses and people cross them too
+        float a1 = dot(w.xz, vec2(-uBars.y, uBars.x)), t1 = dot(w.xz, uBars.xy), n1 = sin(a1 * 0.34 + 1.2 * sin(t1 * 0.023 + a1 * 0.09)) + 0.55 * sin(a1 * 0.83 + 2.1 + 0.7 * sin(t1 * 0.04)) + 0.3 * sin(a1 * 1.9 + t1 * 0.05); s *= 1.0 - uBars.z * smoothstep(0.12, 0.42 + 0.02 * abs(t1 - uBars.w), n1); }
       if (uCloud.w > 0.0) { vec2 q = w.xz * 1.15 + 0.05 * uCloud.xy; float b = sin(q.x + 1.9 * sin(q.y * 0.83)) * cos(q.y * 1.07 + 1.6 * sin(q.x * 0.69)) + 0.5 * sin(q.x * 2.7 - q.y * 2.2 + 0.04 * uCloud.x); s *= 1.0 - uCloud.w * (1.0 - smoothstep(-0.35, 0.45, b)); }
       return s; }\n` + C.lights_pars_begin;
-  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifndef NO_CLOUD\n if (uCloud.z + uCloud.w > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifndef NO_CLOUD\n if (uCloud.z + uCloud.w + uBars.z > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
   C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef USE_FOG\n if ( vFig < 0.5 )';
   const put = (chunk, a, b) => { if (!C[chunk].includes(a)) throw new Error('shader code of three.js has changed: ' + chunk); C[chunk] = C[chunk].replace(a, b); };
@@ -117,10 +120,11 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   put('output_fragment', 'diffuseColor.a = 1.0;', `diffuseColor.a = 1.0;\n ${flat} diffuseColor.a = 1.0 - uWash.w;\n#endif`);
   C.fog_pars_fragment += '\n#if defined( STANDARD ) && defined( USE_FOG )\nuniform vec4 uFigEdge;\n#endif';
   C.lights_physical_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 && vFig > 0.5 ) { vec3 dc = diffuseColor.rgb; float hi = max( dc.r, max( dc.g, dc.b ) ), ch = ( hi - min( dc.r, min( dc.g, dc.b ) ) ) / max( hi, 0.001 ), l = dot( dc, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( dc, vec3( l ) * vec3( 0.94, 0.98, 1.06 ), 0.62 * smoothstep( 0.0, 0.35, ( dc.b - dc.r ) / max( hi, 0.001 ) ) * smoothstep( 0.1, 0.6, ch ) ); } // blue cloth is worn grey-blue cloth here\n#endif\n` + C.lights_physical_fragment;
-  C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.18 + diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
+  C.lights_fragment_end += '\n#if defined( STANDARD )\n if ( uBars.z <= 0.0 && uBars.w > 0.0 ) { reflectedLight.directSpecular /= 1.0 + uBars.w * max( reflectedLight.directSpecular.r, reflectedLight.directSpecular.b ); reflectedLight.indirectSpecular /= 1.0 + uBars.w * max( reflectedLight.indirectSpecular.r, reflectedLight.indirectSpecular.b ); }\n#endif'; // mood: on Pyra nothing gleams white: soot lies on every metal
+  C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.28 + diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
-    if (u) { u.uFigEdge = { value: FIG_EDGE }; u.uCloud = { value: FOGU.cloud }; u.uWash = { value: FOGU.wash }; }
+    if (u) { u.uFigEdge = { value: FIG_EDGE }; u.uBars = { value: SUN_BARS }; u.uCloud = { value: FOGU.cloud }; u.uWash = { value: FOGU.wash }; }
     if (!u || !u.fogColor) continue;
     u.uFogA = { value: FOGU.a };
     u.uFogSunDir = { value: FOGU.sunDir };
@@ -401,6 +405,7 @@ function updateLook(dt, px, pz, theme) {
   if (u.storm) { u.storm.value = storm; u.glowCol.value.set(L.day.horizon).lerp(lookC.set(L.dusk), dusk * 0.6).lerp(lookC.set(L.night.horizon), night); }
   R.sun.intensity = P * 1.14 * (1 - 0.25 * dusk) * (1 - 0.55 * storm) + (R.lightning || 0); // a stronger sun and less fill than before: things get a lit side and a shaded side
   { const q = L.shade || [0, 0], k = G.flight || G.title ? 0 : 1; FOGU.cloud[0] += (dt || 0) * 1.7; FOGU.cloud[1] += (dt || 0) * 0.9; FOGU.cloud[2] = q[0] * k * (1 - 0.6 * night); FOGU.cloud[3] = q[1] * k * (1 - 0.8 * night) * (LAND.dark > 0.5 ? 0 : 1); }
+  { const x = FOGU.sunDir[0], z = FOGU.sunDir[2], l = Math.hypot(x, z) || 1; SUN_BARS[0] = x / l; SUN_BARS[1] = z / l; SUN_BARS[2] = L.bars && !G.flight && LAND.dark < 0.5 ? L.bars * (1 - night) * (1 - 0.4 * storm) : 0; SUN_BARS[3] = SUN_BARS[2] > 0 ? (x * px + z * pz) / l + 34 : G.flight ? 0 : L.glare || 0; }
   tmpV.set(L.sunDir[0], Math.max(0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
   const lift = hillAt(px, pz);
   R.sun.target.position.set(px, lift, pz);
@@ -415,7 +420,7 @@ function updateLook(dt, px, pz, theme) {
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
   { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, L.real ? 0.6 : 0.38).lerp(lookC.set('#ffffff'), L.real ? 0.22 : 0.35); if (L.ambient) R.hemi.color.set(L.ambient); if (L.fillSky) R.hemi.color.set(L.fillSky).lerp(lookC.set(L.nightSky), night); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(L.real ? 1.0 : 1.5); if (L.below) R.hemi.groundColor.set(L.below).multiplyScalar(1.35); if (L.fillLand) R.hemi.groundColor.set(L.fillLand).multiplyScalar(1 - 0.4 * night); // the shade is cold: only the sun and the fires are warm
-  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.5, mix(c.g, l, 0.5) * 0.5, mix(c.b, l, 0.5) * 0.5, 0.05]); } else FIG_EDGE.fill(0);
+  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.72, mix(c.g, l, 0.5) * 0.72, mix(c.b, l, 0.5) * 0.72, 0.06]); } else FIG_EDGE.fill(0);
   // light thrown back by the ground: no black undersides
   if (R.rim) {
     const y = R.cam.yaw;
@@ -503,7 +508,7 @@ const LANDMARKS = {
     box(30, 34, 24, 124, 0, 0, 0, 0, -0.03); for (const [y, z] of [[12, 0], [-3, -7], [-3, 7], [-15, 0]]) cyl(5.6, 8.4, 17, 146, y, z, 0, 0, Math.PI / 2); box(26, 40, 2.4, 118, 30, 0, 0, 0, -0.42); box(20, 26, 2.2, 122, -26, 0, 0, 0, 0.4);
     // The ice that has grown round the bow, and what fell off on the way down.
     for (let i = 0; i < 16; i++) { const a = rnd() * TAU, h = 26 + rnd() * 46; G0.push(placed(new THREE.CylinderGeometry(1.2 + rnd() * 3, 9 + rnd() * 8, h, 6), -120 + Math.cos(a) * 58, -46 + h * 0.2, Math.sin(a) * 34, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.7 - 0.25)); }
-    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#55657a', 84, 160, null, '#a3b4c8'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
+    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#5b6672', 84, 160, null, '#a3b4c8', 'metal'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
   },
   citadel(add, rnd) {
     const st = [], win = [];
@@ -538,7 +543,7 @@ const LANDMARKS = {
     add(mergeAll([g]), mat('#2c1d1a', { tex: 'stone', rough: 1 }), -34, 33, -160, 0, 0);
     add(mergeAll(lava), neon('#ff5a1a'), -34, 33, -160, 0, 0);
     const s = glow('#ff5a1a', 110, -34, 74, -158, null, 0.55); s.material.fog = false;
-    R.world.add(s);
+    R.world.add(s); fallenTitan(add, rnd);
   },
 };
 

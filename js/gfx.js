@@ -309,7 +309,7 @@ function updateEnvironment(force = false) {
   u.top.value.copy(R.skyTop).multiplyScalar(0.95);
   u.horizon.value.copy(R.skyColor).multiplyScalar(0.85);
   u.ground.value.set(theme ? theme.ground : '#5a5a50').multiplyScalar(0.6 * (1 - 0.6 * night));
-  u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3);
+  u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3 * (lookOf(G.planet).envSun ?? 1)); // mood: envSun
   u.sunDir.value.copy(R.skyUniforms.sunDir.value);
   const q = c => [c.r, c.g, c.b].map(v => Math.round(v * 14)).join(',');
   const sig = `${q(u.top.value)}|${q(u.horizon.value)}|${q(u.ground.value)}|${Math.round(night * 8)}`;
@@ -575,7 +575,7 @@ function grassMaterial() {
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3; }`);
+      { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * pow(max(dot(lv, uLeafDir), 0.0), 6.0) * smoothstep(0.02, 0.2, vColor.g) * 0.3 * cloudShade(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz); }`); // mood: no light through a blade that stands in shade
     Object.assign(shader.uniforms, LEAF);
     // Blades of a picture: they keep their width far away, and their edges are smoothed by the samples of the picture where there are any.
     shader.fragmentShader = 'uniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `

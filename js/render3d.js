@@ -924,8 +924,7 @@ function makeProjectileModel(kind, color) {
     const tip = mesh(cone(0.05, 0.12, 4), mat('#dddddd'), 0, 0, 0.34, g);
     tip.rotation.x = Math.PI / 2;
   } else if (kind === 'laser' || kind === 'bolt' || kind === 'lightarrow') {
-    mesh(box(0.06, 0.06, kind === 'lightarrow' ? 0.9 : 0.55), neon(kind === 'bolt' || kind === 'lightarrow' ? '#ffffff' : color), 0, 0, 0, g).castShadow = false;
-    glow(color, 0.7, 0, 0, 0, g, 0.9);
+    g.add(tracer(color, kind === 'lightarrow' ? 1.7 : kind === 'laser' ? 1.35 : 1.1)); glow(color, 0.5, 0, 0, 0, g, 0.8); // mood: a white-hot head and a tail that burns out, no coloured bar
   } else {
     mesh(sphere(0.18, 10, 8), neon(color), 0, 0, 0, g).castShadow = false;
     glow(color, 1.1, 0, 0, 0, g, 0.85);
