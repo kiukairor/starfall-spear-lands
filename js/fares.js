@@ -19,7 +19,7 @@ function stepFares(dt) {
 const fareSay = (F, id) => { if (typeof EW !== 'undefined' && EW[id]) remark([F.me, EW[id][1]]); };
 function fareIn(k, x, z, w) {
   const P = earthPlaces(), L = FARE_PLACES.filter(([id]) => { const d = P[id] && Math.hypot(P[id].x - x, P[id].z - z); return id !== FARE.last && d > 110 && d < 420; }), to = L[Math.floor(Math.random() * L.length)] || FARE_PLACES[0], q = P[to[0]], g = routeOf(streetWay(x, z, q.x, q.z)); const woman = !!w && (whoOf(w), !!w.woman); FARE.last = to[0]; FARE.who = { k, to, x: g.at[0], z: g.at[1], g, t: 0, rough: 0, ax: 0, ay: 0, chat: 16, me: woman ? 'street4' : 'street3', woman, lines: woman ? shuffled(['E074', 'E075', 'E078']) : ['E074', Math.random() < 0.5 ? 'E076' : 'E077'], v0: k.speed / PX, c0: k.course }; if (canPlay()) { hiss(0.09, 0.25, 'lowpass', 380, 120, 0.1, 0.3, 0.8); voice('triangle', 140, 70, 0.12, 0.14, 0.1, 0.3); }
-  if (to[0] === 'market' && typeof EW !== 'undefined') fareSay(FARE.who, 'E073'); else remark([FARE.who.me, to[1][0].toUpperCase() + to[1].slice(1) + ', please.']);
+  if (to[0] === 'market' && typeof EW !== 'undefined') fareSay(FARE.who, 'E073'); else remark([FARE.who.me, to[1][0].toUpperCase() + to[1].slice(1) + ', please.', () => !!FARE.who]);
 }
 function stepFare(F, k, x, z, dt) {
   F.t += dt; if (k !== F.k) { FARE.who = null; FARE.t = 20; if (!k || !k.broke) earthProg().fares = earthProg().fares || 0; return; } if (earthJob) { FARE.who = null; return; }
