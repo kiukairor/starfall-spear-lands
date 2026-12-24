@@ -209,6 +209,6 @@ function earthBell(who, vol = 0.8, pan) {
   strike(0, vol); if (who === 'ship') strike(0.37, vol * 0.8); return true;
 }
 function step13() {
-  if (!AUDIO.ctx) return; if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13();
+  if (!AUDIO.ctx) return; const go = typeof LD !== 'undefined' && !!LD.on; if (go && !S13.go) SCORE.hushTill = 0; S13.go = go; // the car radio keeps the orchestra silent for some seconds more: not on the last drive if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13();
 }
 setInterval(step13, 120);
