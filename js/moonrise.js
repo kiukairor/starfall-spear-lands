@@ -31,10 +31,10 @@ function keepOnStair(o) {
 function buildMoon(g) {
   const V = MN.V = {}; MN.carry = false; MN.night = null; MN.film = null; MN.dawn = false; MN.slide = moonFree() ? 9 : 0; MN.u = -1; MN.y = moonFree() ? 1.75 : 0.62; MN.sky = null; MN.hop = 0; MN.ghosts = 0;
   const pic = cityTexture('moon-skin', 1024, 512, (c, w, h) => {
-    c.fillStyle = '#f3ead2'; c.fillRect(0, 0, w, h); const r = seededRandom(77); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.15 + r() * 0.7), R1 = 30 + r() * 80, q = c.createRadialGradient(x, y, 0, x, y, R1); q.addColorStop(0, `rgba(150,152,168,${0.16 + r() * 0.2})`); q.addColorStop(1, 'rgba(150,152,168,0)'); c.fillStyle = q; for (const o of [-w, 0, w]) { c.setTransform(1, 0, 0, 1, o, 0); c.fillRect(x - R1, y - R1, R1 * 2, R1 * 2); } c.setTransform(1, 0, 0, 1, 0, 0); }
-    for (let i = 0; i < 90; i++) { const x = r() * w, y = h * (0.1 + r() * 0.8), R1 = 3 + Math.pow(r(), 3) * 26; c.strokeStyle = 'rgba(255,255,248,.75)'; c.lineWidth = 1 + R1 * 0.1; c.beginPath(); c.arc(x, y, R1, 2.4, 5.6); c.stroke(); c.strokeStyle = 'rgba(120,118,140,.5)'; c.beginPath(); c.arc(x, y, R1, -0.7, 2.3); c.stroke(); c.fillStyle = 'rgba(176,172,176,.24)'; c.beginPath(); c.arc(x, y, R1 * 0.92, 0, TAU); c.fill(); }
+    c.fillStyle = '#f3ead2'; c.fillRect(0, 0, w, h); const r = seededRandom(77); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.15 + r() * 0.7), R1 = 30 + r() * 80, q = c.createRadialGradient(x, y, 0, x, y, R1); q.addColorStop(0, `rgba(96,92,120,${0.34 + r() * 0.3})`); q.addColorStop(1, 'rgba(96,92,120,0)'); c.fillStyle = q; for (const o of [-w, 0, w]) { c.setTransform(1, 0, 0, 1, o, 0); c.fillRect(x - R1, y - R1, R1 * 2, R1 * 2); } c.setTransform(1, 0, 0, 1, 0, 0); }
+    for (let i = 0; i < 90; i++) { const x = r() * w, y = h * (0.1 + r() * 0.8), R1 = 3 + Math.pow(r(), 3) * 26; c.strokeStyle = 'rgba(255,255,248,.75)'; c.lineWidth = 1 + R1 * 0.1; c.beginPath(); c.arc(x, y, R1, 2.4, 5.6); c.stroke(); c.strokeStyle = 'rgba(70,62,92,.8)'; c.beginPath(); c.arc(x, y, R1, -0.7, 2.3); c.stroke(); c.fillStyle = 'rgba(120,112,132,.34)'; c.beginPath(); c.arc(x, y, R1 * 0.92, 0, TAU); c.fill(); }
   });
-  const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.9, 1.72, 1.36), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
+  const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.42, 1.26, 0.92), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
   V.cloth = clothOver(MOON_R * 1.04, '#17151d'); V.cloth.position.set(COVER.x, 0.62, COVER.z); g.add(V.cloth); V.key = makeStarKey(KEY_COLORS[3]); V.key.scale.setScalar(0.55); g.add(V.key);
   const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), stone(), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
 }
@@ -86,7 +86,7 @@ function letGo() {
   const cam = (A, B, L, M) => (t, pos, look) => { const k = easeIO(t), l2 = M || L; pos.set(mix(A[0], B[0], k), mix(A[1], B[1], k), mix(A[2], B[2], k)); look.set(mix(L[0], l2[0], k), mix(L[1], l2[1], k), mix(L[2], l2[2], k)); };
   const far = [tx + D.x * 60, H + 2 + D.y * 60, tz + D.z * 60], ves = npcPos(NPC_BY_ID.ves), vx = ves.x / PX, vz = ves.y / PX, say = q => () => filmSay(...q);
   const shots = [
-    { dur: 5.5, fov: 40, start() { MN.carry = false; F.rise = 0; R.handsFree = false; chord([392, 494, 587, 784], 0.07, 0.6); }, at: cam(V3(O, -2.9, 1.7, H + 1.2), V3(O, -3.6, 2.0, H + 0.9), [tx, H + 1.9, tz], [tx, H + 3.1, tz]) },
+    { dur: 5.5, fov: 40, start() { MN.carry = false; F.rise = 0; R.handsFree = false; chord([392, 494, 587, 784], 0.07, 0.6); }, at: cam(V3(O, -3.6, 1.7, H + 1.35), V3(O, -5.0, 2.3, H + 1.0), [tx, H + 2.05, tz], [tx, H + 3.0, tz]) },
     { dur: 6.5, fov: 50, at: cam(V3(O, 5.6, 1.2, H + 1.1), V3(O, 7.6, 1.6, H + 0.6), [tx + D.x * 6, H + 4.5, tz + D.z * 6], far) },
     { dur: 5.5, fov: 58, at: cam(V3(O, 12, 6, H + 9), V3(O, 15, 9, H + 7), [tx + D.x * 20, H + 12, tz + D.z * 20], [tx + 6, H - 6, tz - 8]) },
     { dur: 8.5, fov: 55, at: cam([6, 30, 82], [52, 21, 78], [30, 4, 40], [84, 0, 74]) },
@@ -107,7 +107,7 @@ function letGo() {
 }
 const ramp = (t, a, b) => easeIO(clamp((t - a) / (b - a), 0, 1));
 function filmOfMorning(F, dt) {
-  const t = F.t, S = F.starts, [tx, tz] = CITADEL.tower, H = CITADEL.arena[3] + CITADEL.tower[4]; F.up = Math.pow(clamp(t / (S[2] - 0.5), 0, 1), 2.6);
+  const t = F.t, S = F.starts, [tx, tz] = CITADEL.tower, H = CITADEL.arena[3] + CITADEL.tower[4]; F.up = Math.pow(clamp((t - 4.6) / (S[2] - 5.1), 0, 1), 2.2);
   if (F.up >= 1 && !F.home) { F.home = true; chord([196, 294, 392, 494, 587, 784], 0.12, 0.05); sfx('quest', 0.4); }
   // The sky, then the tower, then outwards over the land.
   F.ink = t < S[2] ? 430 : mix(430, 14, Math.pow(clamp((t - S[2]) / (S[3] - S[2] + 1.2), 0, 1), 0.55)); F.wide = Math.pow(clamp((t - S[3] + 0.6) / (S[4] - S[3]), 0, 1), 1.25) * 150; F.done = t > S[4];
@@ -135,7 +135,7 @@ function viewMoon(dt) {
     const [x, z] = moonAt(), h = hillAt(p.x / PX, p.y / PX); m.visible = true; const fp = firstPerson() || !R.hero.visible; if (fp) { const c = R.camera; csV.set(0, -0.62, -1.25).applyQuaternion(c.quaternion).add(c.position); m.position.set(csV.x, csV.y - hillAt(csV.x, csV.z), csV.z); } else m.position.set(x, 2.32 + (p.lift || 0) + 0.04 * Math.sin(t * 1.9) + h - hillAt(x, z), z);
     m.scale.setScalar(fp ? 0.75 : 1); if (!fp) moonHands(R.hero, m.position, hillAt(m.position.x, m.position.z));
   } else if (F) {
-    m.visible = !F.home; const [tx, tz] = CITADEL.tower, H = CITADEL.arena[3] + CITADEL.tower[4], d = 0.3 + 230 * F.up + 2.4 * clamp(F.t / 5, 0, 1) * (1 - F.up), size = Math.max(MOON_R, Math.min(1, F.up * 1.05) * d * MOON_WIDE); m.position.set(tx + MOON_DIR.x * d, H + 2.32 + (MOON_DIR.y * d) * F.up + 1.1 * clamp(F.t / 4, 0, 1) * (1 - F.up), tz + MOON_DIR.z * d); m.position.y -= hillAt(m.position.x, m.position.z); m.scale.setScalar(size / MOON_R);
+    m.visible = !F.home; const [tx, tz] = CITADEL.tower, H = CITADEL.arena[3] + CITADEL.tower[4], d = 0.3 + 230 * F.up, size = Math.max(MOON_R, Math.min(1, F.up * 1.05) * d * MOON_WIDE); m.position.set(tx + MOON_DIR.x * d, H + 2.32 + (MOON_DIR.y * d) * Math.min(1, F.up * 3) + 2.0 * easeIO(clamp((F.t - 0.7) / 5.2, 0, 1)), tz + MOON_DIR.z * d); m.position.y -= hillAt(m.position.x, m.position.z); m.scale.setScalar(size / MOON_R);
     if (F.t < 2.2 && R.hero.visible) moonHands(R.hero, csW.set(tx, H + 2.3 - hillAt(tx, tz), tz), hillAt(tx, tz), 1 - F.t / 2.2);
   } else if (!morningCame() && (shadeUp || b.moonKey)) {
     const k = easeIO(clamp((MN.slide - 0.5) / 2.2, 0, 1)); MN.y = mix(0.62 + 0.05 * Math.max(0, Math.sin(t * 2.1)), 1.75 + 0.07 * Math.sin(t * 1.3), b.moonKey ? k : 0); m.visible = !!b.moonKey; m.position.set(COVER.x, MN.y, COVER.z); m.scale.setScalar(1);
