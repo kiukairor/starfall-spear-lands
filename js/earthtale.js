@@ -152,7 +152,7 @@ function stepPassing(dt) {
   if ((TALE.passT = (TALE.passT || 0) - dt) > 0 || remarksBusy() || earthJob || TALE.t < 20) return; TALE.passT = 0.5; const x = CROWD.hx, z = CROWD.hz, P = earthPlaces(); if (earthStep() === 'e_ticket') return;
   for (const [id, at, r] of PASSING) if (Math.hypot(P[at].at[0] - x, P[at].at[1] - z) < r && earthOnce(id)) { TALE.passT = 14; return; }
   const E = earthPlan(), N = E.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); if (E.hole[k] < 8 && E.what[k] === 3 && earthOnce('E021')) { TALE.passT = 14; return; }
-  if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { TALE.passT = 14; return; }
+  if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { earthProg().tickets++; TALE.passT = 14; return; }
   if (MAPV.big && earthOnce('E015')) return; for (const id of JOB_IDS) if (jobOpen(id) && EARTH_JOBS[id].near.length) { const q = P[EARTH_JOBS[id].place]; if (Math.hypot(q.x - x, q.z - z) < 9 && !(earthProg().asked || {})[id] && earthOnce(...EARTH_JOBS[id].near)) { TALE.passT = 5; return; } }
 }
 // Every seven to nine minutes the quarter goes up another hand's width. Everybody stops and looks up. Nothing can be lost by waiting.
@@ -212,7 +212,20 @@ function lastThing() { const g = G.prog; if (!storyOver() || !chapterNext('earth
 
 // ---------- Pictures ----------
 
-function viewEarthTale(dt) { viewEarthJobs(dt); viewCrowd(dt); viewFolk(); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
+function viewEarthTale(dt) { viewEarthJobs(dt); viewCrowd(dt); viewFolk(); viewDawn(dt); (typeof earthLampView === 'function' ? earthLampView : plainLamps)(dt); }
+// The morning: she tears up what she wrote, one after the other, and on the bench by the river lies an apple core, set down neatly.
+const TEAR = { w: null, k: 0, n: 0, bits: [] };
+function viewDawn(dt) {
+  if (dawnK() < 0.5) return; if (TEAR.w !== R.world) { TEAR.w = R.world; TEAR.n = 0; TEAR.bits = []; const b = earthPlaces().bench, a = Math.PI / 2 + 1.6 - Math.PI / 2, core = new THREE.Group(); mesh(new THREE.LatheGeometry([[0, 0], [0.018, 0.003], [0.022, 0.012], [0.009, 0.026], [0.008, 0.04], [0.02, 0.056], [0.012, 0.064], [0, 0.062]].map(q => new THREE.Vector2(...q)), 10), mat('#cbb27a', { rough: 0.7 }), 0, 0, 0, core); mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.022, 4), mat('#3a2a1c', { rough: 0.9 }), 0.002, 0.07, 0, core).rotation.z = 0.3; core.position.set(b.x + Math.cos(a) * 0.32, 0.47, b.z - Math.sin(a) * 0.32); R.world.add(core); seatFor('voss', { x: b.x, z: b.z, a: 1.6 });
+    TEAR.m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.036), new THREE.MeshStandardMaterial({ color: '#efe8d6', roughness: 0.9, side: THREE.DoubleSide }), 70); TEAR.m.frustumCulled = false; TEAR.m.count = 0; R.world.add(TEAR.m); TEAR.pack = mesh(box(0.11, 0.16, 0.012), mat('#efe8d6', { rough: 0.9 }), 0, 0, 0, R.world); TEAR.pack.visible = false; }
+  const L = TEAR.bits; if (!L.length && !TEAR.m.count) return; L.forEach(b => { if (b.y > 0.02) { b.t += dt; b.y -= dt * (0.55 + 0.25 * Math.sin(b.t * 5 + b.s)); b.x += dt * 0.35 * Math.sin(b.t * 3.1 + b.s); b.z += dt * 0.35 * Math.cos(b.t * 2.6 + b.s); } else { b.y = 0.02; b.flat = 1; } }); L.forEach((b, i) => { cvQ.setFromEuler(cvE.set(b.flat ? -Math.PI / 2 : b.t * 4 + b.s, b.s * 3, b.flat ? 0 : b.t * 3)); TEAR.m.setMatrixAt(i, cvM.compose(cvP.set(b.x, b.y, b.z), cvQ, cvS.setScalar(1))); }); TEAR.m.count = L.length; TEAR.m.instanceMatrix.needsUpdate = true;
+}
+EARTH_FOLK.colette.npc.pose = (m, dt) => { // while she speaks of them, her hands do it
+  const d = G.dialogue, l = d && d.lines && d.lines[d.i]; if (dawnK() < 0.5 || !l || ![EW.E203, EW.E204, EW.E205].includes(l) || !m.userData.elbows || !TEAR.pack) { if (TEAR.pack) TEAR.pack.visible = false; return false; }
+  animatePerson(m, 0, G.time, { speed: 0, idle: 'Idle_Loop' }); const n = Math.max(1, Math.min(14, earthProg().tickets || 1)), was = TEAR.k; TEAR.k = (TEAR.k + dt / 1.15) % 1; const open = TEAR.n < n ? clamp((TEAR.k - 0.35) * 3.2, 0, 1) : 0; m.updateMatrixWorld(true); for (const i of [0, 1]) { const s = i ? 1 : -1; cvT.set(s * (0.045 + open * 0.13), 1.16 + open * 0.05 * s, 0.34).applyMatrix4(m.matrixWorld); aimArm(m, i, cvT, 1); }
+  if (was < 0.5 && TEAR.k >= 0.5 && TEAR.n < n) { TEAR.n++; cvT.set(0, 1.16, 0.36).applyMatrix4(m.matrixWorld); for (let i = 0; i < 5; i++) { if (TEAR.bits.length >= 70) TEAR.bits.shift(); TEAR.bits.push({ x: cvT.x + (Math.random() - 0.5) * 0.2, y: cvT.y, z: cvT.z + (Math.random() - 0.5) * 0.2, t: 0, s: Math.random() * 6 }); } if (AUDIO.ctx) hiss(0.22, 0.16, 'highpass', 2600, 4200, 0, 0, 1); }
+  TEAR.pack.visible = TEAR.n < n; cvT.set(-0.05 - open * 0.13, 1.2, 0.36).applyMatrix4(m.matrixWorld); TEAR.pack.position.copy(cvT); TEAR.pack.rotation.set(-0.5, m.rotation.y, 0); lookTowards(m, G.player.x / PX, 1.6, G.player.y / PX, TEAR.k > 0.7 ? 0.7 : 0.2, dt); return true;
+};
 // A lamp over whoever needs you, until Streets has the real ones: a post, a warm pool, light in the rain.
 function plainLamps() {
   if (TALE.lampW !== R.world) { TALE.lampW = R.world; TALE.lamps = new Map(); } const S = EARTH.jobLamps || {}, M = TALE.lamps;
