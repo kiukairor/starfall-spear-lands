@@ -410,6 +410,7 @@ function updateLook(dt, px, pz, theme) {
   const lift = hillAt(px, pz);
   R.sun.target.position.set(px, lift, pz);
   R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
+  { const c = R.sun.shadow.camera, n = L.real && L.sunDir[1] < 0.35 ? 16 : 1; if (c.near !== n) { c.near = n; c.far = n > 1 ? 96 : 120; R.sun.shadow.bias = n > 1 ? -0.0007 : -0.0005; c.updateProjectionMatrix(); GFX.shadowDue = true; } } // under a low sun the box of the shadows lies flat and swallowed half a town
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) * (L.real ? MOOD.fill || 1 : 1) + L.night.fill * night;
   R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) * BRIGHT[BRIGHT_AT].fill + 0.7 * MOOD.flash;
@@ -542,7 +543,7 @@ const LANDMARKS = {
     lava.push(placed(new THREE.CylinderGeometry(15, 15, 1, 24), 0, 29.5, 0));
     add(mergeAll([g]), mat('#2c1d1a', { tex: 'stone', rough: 1 }), -34, 33, -160, 0, 0);
     add(mergeAll(lava), neon('#ff5a1a'), -34, 33, -160, 0, 0);
-    for (const g of [glow('#ff5a1a', 110, -34, 74, -158, null, 0.55), glow('#d8481a', 230, -85, 58, -156, null, 0.8)]) { g.material.fog = false; R.world.add(g); } // the crater, and a fire far behind the titan, so that he stands black against it
+    for (const g of [glow('#ff5a1a', 110, 36, 74, -158, null, 0.55), glow('#d2451a', 640, -84, 34, -190, null, 0.85)]) { g.material.fog = false; if (g.scale.x > 300) g.scale.y = 330; R.world.add(g); } // over the crater (it hung seventy metres beside it), and a fire far behind the titan, so that he stands black against it
     fallenTitan(add, rnd);
   },
 };

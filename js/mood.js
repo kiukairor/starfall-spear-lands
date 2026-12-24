@@ -457,29 +457,30 @@ function tracer(color, long) {
 }
 
 // ---------- Pyra: the last titan of the old war ----------
-// It went down on one knee before the mountain with a lance through its back, one hand still on the ground, and the rock has closed round it. Ninety metres high, one mesh.
-function fallenTitan(add, rnd) {
-  const L = [], up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
-  const limb = (a, b, r0, r1, n = 8, rough = 0.10) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(), g = sculpt(new THREE.CylinderGeometry(r1, r0, l, n, 4), rough, 0.5, a[0]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); L.push(g); };
-  const plate = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(placed(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz));
-  // Trunk, bent forward to the left; plates of armour that stand off it; a hole where something went through.
-  limb([6, -6, 0], [0, 24, 0], 15, 13); limb([0, 22, 0], [-14, 56, 2], 14, 23, 10); plate(30, 20, 34, -14, 50, 2, 0, 0, 0.36); plate(24, 13, 30, -5, 33, 1, 0, 0, 0.30); plate(18, 9, 27, 1, 20, 1, 0, 0.1, 0.2); plate(9, 34, 12, 8, 46, -2, 0, 0, 0.42);
-  // Head: a helmet that hangs, a high crest, a jaw.
-  limb([-18, 60, 2], [-36, 73, 3], 8, 6); plate(23, 19, 17, -43, 76, 3, 0, 0.1, 0.5); plate(28, 5, 19, -46, 83, 3, 0, 0.1, 0.5); plate(34, 20, 2.4, -36, 92, 3, 0, 0.1, 0.6); plate(12, 7, 13, -50, 66, 3, 0, 0.1, 0.7);
-  // Shoulders: broad, stepped, one torn open.
-  for (const [x, y, z, r] of [[-22, 55, 21, 13], [-6, 57, -20, 12]]) { L.push(placed(sculpt(new THREE.IcosahedronGeometry(r, 1), 0.12, 0.6, x), x, y, z, 0.3, 0.2, 0.2, 1.1, 0.85, 1)); plate(r * 1.9, 4, r * 1.5, x + 1, y + r * 0.62, z, 0, 0, 0.3); plate(r * 1.5, 3.4, r * 1.2, x + 3, y + r * 0.95, z, 0, 0, 0.3); }
-  // The arm that holds it up, and the hand: four fingers as thick as towers.
-  limb([-24, 54, 24], [-46, 36, 30], 8, 7); L.push(placed(new THREE.IcosahedronGeometry(8.6, 1), -46, 35, 30)); limb([-46, 36, 30], [-55, 2, 32], 9.5, 6); plate(13, 22, 4, -55, 20, 32, 0, 1.4, 0.2); plate(15, 7, 15, -57, 2, 32, 0, 0.2, 0.1);
-  for (let i = 0; i < 4; i++) { const z = 24 + i * 5.4; limb([-62, 3, z], [-72, 6 - i % 2, z + (i - 1.5) * 1.6], 2.4, 2.1, 6); limb([-72, 6 - i % 2, z + (i - 1.5) * 1.6], [-79, -4, z + (i - 1.5) * 2.6], 2.1, 1.3, 6); }
-  // The other arm ends at the elbow: bones and cables.
-  limb([-4, 55, -24], [14, 42, -34], 7, 6); for (let i = 0; i < 5; i++) limb([14, 42, -34], [21 + rnd() * 11, 20 + rnd() * 16, -34 + (rnd() - 0.5) * 10], 0.9, 0.35, 5, 0.02);
-  // One knee up, the other leg under the rock.
-  limb([8, 8, 10], [-24, 27, 15], 11, 8.5); L.push(placed(new THREE.IcosahedronGeometry(10, 1), -25, 27, 15)); plate(6, 15, 16, -33, 29, 15, 0, 0, 0.1); limb([-25, 27, 15], [-22, -6, 15], 8.5, 7); limb([8, 6, -8], [44, 2, -10], 11, 8); limb([44, 2, -10], [70, -8, -9], 8, 6);
-  // The lance.
-  limb([58, 118, -8], [-46, 1, 8], 1.5, 1.5, 7, 0.01); L.push(placed(new THREE.ConeGeometry(4.4, 24, 4), 0, 0, 0)); L[L.length - 1].applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.set(-104, -117, 16).normalize())); L[L.length - 1].translate(-40, 8, 7); plate(9, 3.4, 9, 40, 98, -5, 0, 0, 0.72);
+// It knelt down before the mountain, both hands on its sword, and never got up again. Three lances in its back, half a cloak, the rock has closed round its knees. A hundred and forty metres high, one mesh.
+function fallenTitan(add, rnd) { // seen from the camp and the pitch it looks to the right, at the Gate; f = forward, y = up, z = depth
+  const L = [], up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), P = (f, y, z) => [-f, y, z];
+  const limb = (a, b, r0, r1, n = 10, rough = 0.07) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(), g = sculpt(new THREE.CylinderGeometry(r1, r0, l, n, 5), rough, 0.7, a[0]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); L.push(g); };
+  const lump = (a, rx, ry, rz, lean = 0, rough = 0.09, d = 2) => L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, d), rough, 1.6, a[1]), ...a, 0, 0, lean, rx, ry, rz));
+  const plate = (a, w, h, d, lean = 0, turn = 0) => L.push(placed(new THREE.BoxGeometry(w, h, d), ...a, 0, turn, lean));
+  // Trunk: hips, a belt of plates, a deep chest that hangs forward, a bent back.
+  lump(P(0, 31, 0), 13, 11, 15); limb(P(0, 32, 0), P(12, 56, 0), 12, 14); lump(P(12, 61, 0), 16, 19, 20, 0.5); lump(P(3, 70, 0), 13, 10, 17, 0.4); for (let i = 0; i < 3; i++) plate(P(9 - i * 3, 40 - i * 5, 0), 25 + i * 2, 4.2, 30 + i, 0.42 - i * 0.1); limb(P(1, 33, 12), P(9, 12, 15), 7, 9, 6); limb(P(2, 33, -12), P(6, 14, -15), 7, 9, 6);
+  // Legs: one foot on the ground, one knee.
+  limb(P(3, 30, 10), P(33, 35, 13), 10.5, 8.5); lump(P(34, 36, 13), 9.5, 9.5, 9); plate(P(41, 37, 13), 3, 15, 12, -0.25); limb(P(34, 35, 13), P(33, 2, 13), 8.2, 5.8); plate(P(39.5, 20, 13), 3, 22, 9, 0.02); plate(P(40, 1, 13), 25, 7, 12); limb(P(1, 28, -10), P(7, 5, -11), 10.5, 9); lump(P(8, 4, -11), 10, 9, 9); limb(P(7, 5, -11), P(-36, 3, -11), 8, 5.5);
+  // Shoulders in three layers, the arms, both hands on the hilt.
+  for (const k of [1, -1]) { const e = P(31, 50, 23 * k), h = P(48, 63 + k * 3, 2.5 * k); lump(P(17, 73, 21 * k), 12, 9.5, 11, 0.5); lump(P(17.5, 68, 25 * k), 11.5, 7, 9.5, 0.5); limb(P(18, 70, 23 * k), e, 7.6, 6); lump(e, 7, 7, 7); limb(e, h, 7, 4.6); lump(h, 5, 4.2, 5, 0, 0.12, 1); }
+  // Head: bowed, a helmet with a ridge; one long horn, and one that is broken off.
+  limb(P(17, 74, 0), P(30, 84, 0), 8.5, 6.5); limb(P(30, 95, 0), P(37, 77, 0), 6.6, 5.4, 9, 0.02); lump(P(30, 95, 0), 6.6, 6, 6.6, 0.4, 0.02); plate(P(38, 84.5, 0), 5.6, 13, 6, 0.38); plate(P(28.5, 99, 0), 15, 6, 1.6, 0.62);
+  const horn = (z, n) => { let a = P(29, 92, 4 * z); for (let i = 0; i < n; i++) { const t = (i + 1) / 6, b = P(29 - 25 * t + 6 * t * t, 92 + 5 * t + 27 * t * t, z * (4 + 13 * Math.sin(t * 2.4))); limb(a, b, 3.2 * (1 - i / 6.4), 3.2 * (1 - (i + 1) / 6.4), 7, 0.03); a = b; } }; horn(1, 6); horn(-1, 2);
+  // The sword, as long as a street, standing in the rock.
+  plate(P(51, 29, 0), 8.5, 66, 2.6); plate(P(51, 29, 0), 3, 66, 3.6); plate(P(51, 60, 0), 36, 3.6, 5); for (const k of [-1, 1]) plate(P(51 + k * 18, 61.5, 0), 4, 7, 5.6); limb(P(51, 60, 0), P(51, 78, 0), 1.9, 1.9, 7, 0); lump(P(51, 80, 0), 3.6, 3.6, 3.6, 0, 0.02, 1);
+  // Half a cloak, torn into strips.
+  for (let i = 0; i < 10; i++) { const e = [26, 8, 34, 14, 3, 20, 6, 30, 10, 42][i], w0 = -1.45 + i * 0.32, g = new THREE.PlaneGeometry(6.4, 1, 1, 7), a = g.attributes.position; for (let k = 0; k < a.count; k++) { const t = 0.5 - a.getY(k), w = a.getX(k) * (1 - 0.5 * t * t), R = 14 + 20 * Math.pow(t, 0.8) * (0.35 + 0.65 * Math.cos(w0)) + 3 * Math.sin(t * 5 + i * 2) * t; a.setXYZ(k, -(9 - Math.cos(w0) * R - Math.sin(w0) * w), 80 - (80 - e) * t, Math.sin(w0) * R * 1.25 + Math.cos(w0) * w); } const q = g.toNonIndexed(), b = q.clone(), n = b.attributes.position; for (let k = 0; k < n.count; k += 3) { const x = n.getX(k), y = n.getY(k), c = n.getZ(k); n.setXYZ(k, n.getX(k + 1), n.getY(k + 1), n.getZ(k + 1)); n.setXYZ(k + 1, x, y, c); } q.computeVertexNormals(); b.computeVertexNormals(); b.translate(0.5, 0, 0); L.push(q, b); }
+  // Three lances: one went right through.
+  for (const [a, b, r] of [[P(-44, 124, -6), P(33, 36, 4), 1.25], [P(-34, 92, 12), P(2, 66, 6), 1], [P(-9, 113, -13), P(6, 72, -6), 1]]) { limb(a, b, r, r, 6, 0); if (r > 1.1) { const g = new THREE.ConeGeometry(3.4, 17, 4); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize())); g.translate(...b); L.push(g); } }
   // The ground that has closed round it.
-  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = 9 + rnd() * 13; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 22), -6 + rnd() * 4, Math.sin(a) * (26 + rnd() * 16), rnd(), rnd() * 6, rnd(), r * 1.5, r, r)); }
-  const at = [-140, 4, -112, 0.42 + Math.PI], g = mergeAll(L.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; }));
-  g.scale(1.25, 1.25, 1.25); add(g, hazyStone('#2c2627', 170, 300, null, '#8a7d7c', 'metal'), ...at); // left of the volcano from the camp and from the pitch, bent towards the Gate it never reached
-  const eye = placed(new THREE.BoxGeometry(9, 2.1, 18), -49, 72.6, 3, 0, 0.1, 0.5); eye.scale(1.25, 1.25, 1.25); add(eye, neon('#e2491a'), ...at); // it is not quite out
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 4 + rnd() * 6; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 18) - 6, -5 + rnd() * 3, Math.sin(a) * (24 + rnd() * 14), rnd(), rnd() * 6, rnd(), r * 1.7, r, r)); }
+  const at = [-140, 4, -112, 0.42 + Math.PI], g = mergeAll(L); // left of the volcano from the camp and from the pitch
+  g.scale(1.3, 1.3, 1.3); add(g, hazyStone('#241f20', 190, 320, null, '#4a4140', 'metal'), ...at);
+  const eye = placed(new THREE.BoxGeometry(2.4, 1.5, 11), ...P(39.2, 88.5, 0), 0, 0, 0.38); eye.scale(1.3, 1.3, 1.3); add(eye, neon('#e2491a'), ...at); // it is not quite out
 }
