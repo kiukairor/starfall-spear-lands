@@ -92,8 +92,8 @@ function driveStep(c, inp, dt, V, ride = {}) {
 
 // The same state and hands as above. input.drift is the handbrake here. ride: { top, grip: tyre on this ground in this rain (1 = dry asphalt), slope: metres up for each metre forward, load: 0..1 more to carry }
 // What it writes besides: yr (how fast the nose turns), roll / pitch (the body on its springs, radians), ax / ay (what whoever sits in it feels, m/s² along and across), gear, slip (radians between nose and path), brakeK
-const ROAD = { g: 9.81, pull: [[0, 0.34], [0.05, 0.58], [0.3, 0.5], [0.5, 0.31], [0.65, 0.18], [0.8, 0.1], [0.95, 0.036], [1, 0]] };
-function roadPull(u) { const P = ROAD.pull; for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); } return -0.12 * (u - 1); }
+const WHEELCORE = { g: 9.81, pull: [[0, 0.34], [0.05, 0.58], [0.3, 0.5], [0.5, 0.31], [0.65, 0.18], [0.8, 0.1], [0.95, 0.036], [1, 0]] };
+function roadPull(u) { const P = WHEELCORE.pull; for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); } return -0.12 * (u - 1); }
 const tyre = (x, n = 3) => x / Math.pow(1 + Math.pow(Math.abs(x), n), 1 / n); // what a tyre gives of what is asked of it: all of a little, never more than 1
 function roadStep(c, inp, dt, V, ride) {
   const W = V.road, U = V.u, top = V.top * (ride.top || 1), g = ride.grip || 1, load = ride.load || 0, flying = c.air > 0, slope = ride.slope || 0; let v = c.speed / U; const v0 = v, av0 = Math.abs(v);
@@ -113,7 +113,7 @@ function roadStep(c, inp, dt, V, ride) {
     else if (th < 0) { c.stand += dt; if (c.stand > 0.22) a = v > -V.back ? -V.top * 0.16 * W.pull - 0.6 : 0; } // it stands a moment before it goes backwards
     else { c.stand = 0; a = -Math.sign(v) * drag; }
     if (hand) a = -Math.sign(v) * (2.4 + 1.2 * (1 - W.tail)) * g;
-    const hold = th === 0 && av0 < 0.35; if (!hold) a -= slope * ROAD.g * 0.85; // nobody rolls away: it is parked as soon as it stands
+    const hold = th === 0 && av0 < 0.35; if (!hold) a -= slope * WHEELCORE.g * 0.85; // nobody rolls away: it is parked as soon as it stands
     const was = v; v += a * dt; if ((braking || th === 0 || hand) && was !== 0 && Math.sign(v) !== Math.sign(was) || hold) v = 0;
   }
 
@@ -135,7 +135,7 @@ function roadStep(c, inp, dt, V, ride) {
 
   // Air. A real fall, no hop.
   c.landT = Math.max(0, c.landT - dt); c.boostT = c.boostK = c.hopT = 0;
-  if (c.air > 0 || c.vy > 0) { if (!(c.airT > 0)) DID.push('air'); c.airT += dt; c.vy -= (ride.g || ROAD.g) * dt; c.air += c.vy * dt; if (c.air <= 0 && c.vy <= 0) { c.air = 0; c.landK = clamp(-c.vy / 7, 0.1, 1.6); c.vy = 0; c.landT = 0.25; c.pitchV -= c.landK * 0.9; if (c.airT > 0.12) DID.push('land'); c.airT = 0; } else c.air = Math.max(0.001, c.air); }
+  if (c.air > 0 || c.vy > 0) { if (!(c.airT > 0)) DID.push('air'); c.airT += dt; c.vy -= (ride.g || WHEELCORE.g) * dt; c.air += c.vy * dt; if (c.air <= 0 && c.vy <= 0) { c.air = 0; c.landK = clamp(-c.vy / 7, 0.1, 1.6); c.vy = 0; c.landT = 0.25; c.pitchV -= c.landK * 0.9; if (c.airT > 0.12) DID.push('land'); c.airT = 0; } else c.air = Math.max(0.001, c.air); }
   c.speed = v * U; return DID;
 }
 // Moves whatever sits on the wheels: the back axle goes where the path goes, the nose swings round it, and what hangs out behind swings the other way. at: { x, y } in PX, h0: the heading before the step.
