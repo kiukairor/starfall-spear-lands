@@ -204,21 +204,6 @@ function buildWeather() {
   R.scene.add(R.weather);
 }
 
-// A tall light beam that marks the current objective.
-function makeBeacon(color = '#ffd9a0') {
-  const g = new THREE.Group();
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 60, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beam.position.y = 30;
-  g.add(beam);
-  g.userData.beam = beam;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.025, 6, 48), mat(color, { basic: true, opacity: 0.8 }));
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.1;
-  g.add(ring);
-  g.userData.ring = ring;
-  return g;
-}
-
 // ---------- Effects API used by the game ----------
 
 function burst(x, y, color, n, h = 1.0) {
@@ -1042,15 +1027,12 @@ function syncOutposts() {
   const target = matchOn() ? null : questTarget(); // while you play, the ball is the goal
   R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead);
   if (target) {
-    R.beacon.userData.beam.visible = dist(target.x, target.y, G.player.x, G.player.y) > 220; // no pillar in your face
-    R.beacon.position.set(target.x / PX, 0, target.y / PX);
-    R.beacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4) * 0.15);
+    placeBeacon(R.beacon, target, true); // js/mood.js
   }
   const way = waypointTarget();
   R.wayBeacon.visible = !!way;
   if (way) {
-    R.wayBeacon.position.set(way.x / PX, 0, way.y / PX);
-    R.wayBeacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4 + 1) * 0.15);
+    placeBeacon(R.wayBeacon, way);
   }
 }
 
