@@ -142,7 +142,7 @@ const MAIN_QUEST = [
   { id: 'v_nalu', chapter: 'Chapter 3 · Five Guardians', type: 'own', zone: 'verdant_camp', npc: 'nalu', text: 'Climb down the vine. Talk to Chief Nalu.',
     say: ['aria', 'Go and talk to Chief Nalu.'], win: 'The vine holds your weapon' },
   { id: 'v_cub', type: 'own', zone: 'deep_jungle', text: 'Crouch and keep still. Let the panther judge you.',
-    say: ['aria', 'Eyes in the ferns. Crouch down, and keep still. Stiller than that.'], win: 'A guardian walks with you', reward: { gold: 240 } },
+    say: ['aria', 'Nalu says a panther lives in the deep ferns. Crouch, and let it look at you.'], win: 'A guardian walks with you', reward: { gold: 240 } },
   { id: 'v_drum', type: 'own', zone: 'deep_jungle', crack: ['verdant', 1], text: 'Answer the drums of the elders',
     say: ['aria', 'Drums, up at the Perch. I think that is an invitation.'], win: 'A guardian walks with you', reward: { gold: 240 } },
   { id: 'v_lily', type: 'own', zone: 'deep_jungle', text: 'Dive for the blue lily. Bring it to the hive.',
@@ -150,12 +150,12 @@ const MAIN_QUEST = [
   { id: 'v_hide', type: 'own', zone: 'spore_grove', count: 3, text: 'Find the 3 Silent Ones that breathe',
     say: ['aria', 'They call it the Quiet Ring. Listen. Something in there still has a heart.'], win: 'A guardian walks with you', reward: { gold: 240 } },
   { id: 'v_itch', type: 'own', zone: 'spore_grove', text: 'Climb the moss-back. Pull the thorns of ink.',
-    say: ['aria', 'That is not a hill. It is old, it is hurt, and it is looking at us.'], win: 'A guardian walks with you', reward: { gold: 240 } },
+    say: ['aria', 'There is a hill in our way. It was not there this morning.'], win: 'A guardian walks with you', reward: { gold: 240 } },
   { id: 'v_pot', type: 'own', zone: 'spore_grove', text: 'Lead the guardians to Nalu\'s pot',
     say: ['aria', 'Nalu waits with his pot at the gate of the grove. They will follow you.'], win: 'Five colours!' },
-  { id: 'v_queen', type: 'own', zone: 'spore_grove', crack: ['verdant', 2], text: 'Follow the guardians into the Blight',
-    say: ['aria', 'They are going in ahead of you. Stay in their light.'], win: 'The second Star Key!', reward: { gold: 900, key: true, unlock: 'kesh' } },
-  { id: 'to_kesh', type: 'travel', planet: 'kesh', text: 'Fly to Kesh: press E at the ship',
+  { id: 'v_queen', type: 'own', zone: 'spore_grove', text: 'Follow the guardians into the Blight',
+    say: ['aria', 'The guardians know the way. Go where they go.'], win: 'The second Star Key!', reward: { gold: 900, key: true, unlock: 'kesh' } },
+  { id: 'to_kesh', type: 'travel', planet: 'kesh', crack: ['verdant', 2], text: 'Fly to Kesh: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Kesh!'] },
 
   // ----- Chapter 4: Kesh, the Sun Age. The road that never stops: js/convoy.js, js/raiders.js, js/longroad.js -----
@@ -430,7 +430,7 @@ function stepHowTo(step) {
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
     case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
-    case 'own': return `Follow the lights on the ground. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
+    case 'own': return `${trailSay()}. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
     case 'done': return 'The story is over. The empty pedestal at the Void Gate remembers it: stand there to fly the last flight again. Find every hidden place, finish side quests and collect every weapon (Tab).';

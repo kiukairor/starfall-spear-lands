@@ -28,7 +28,7 @@ function stepRemarks() {
   const [who, text] = KN.say.shift(); oddSay(who, text); KN.sayT = G.time + 1.2 + (Voice.now ? 0 : Voice.slow(text));
 }
 function filmSay(who, text) {
-  const c = $('cine-cap'), n = CHARACTERS[who]; c.classList.remove('show', 'big'); void c.offsetWidth; c.innerHTML = ''; const b = document.createElement('i'); b.style.color = n.color; b.textContent = n.name + ': '; const s = document.createElement('span'); s.append(b, fillName(text)); c.appendChild(s); c.classList.add('show');
+  const c = $('cine-cap'), n = CHARACTERS[who]; c.classList.remove('show', 'big'); void c.offsetWidth; c.innerHTML = ''; const b = document.createElement('i'); b.style.color = speakerColor(n.color); b.textContent = n.name + ': '; const s = document.createElement('span'); s.append(b, fillName(text)); c.appendChild(s); c.classList.add('show');
   const film = G.cine; if (film && !Voice.heard(who, text)) { const s = film.shots[film.i], left = s.dur - film.t, need = Voice.slow(text); if (need > left) film.pace = clamp(left / need, 0.35, 1); } // nobody speaks it: the picture waits for the reader
   return Voice.start(who, text, () => !!G.cine && G.cine === film, 1.2);
 }
@@ -214,7 +214,7 @@ OWN_STEPS.p_match = {
 // Time runs fast near the Gate: he grows with every step you take towards it, and never shrinks.
 const RIM = { x: 112, z: 62 };
 OWN_STEPS.p_gate = {
-  at: () => ({ x: RIM.x * PX, y: RIM.z * PX }), hint: () => 'Follow the lights on the ground.',
+  at: () => ({ x: RIM.x * PX, y: RIM.z * PX }), hint: () => `${trailSay()}.`,
   begin() { const p = G.player; KN.gate0 = Math.max(30, Math.hypot(p.x / PX - RIM.x, p.y / PX - RIM.z)); KN.stage = Math.floor((buddyState().big || 0) * 4); },
   step(dt) {
     const p = G.player, b = buddyState(), d = Math.hypot(p.x / PX - RIM.x, p.y / PX - RIM.z), was = b.big || 0; b.big = Math.max(was, clamp((KN.gate0 - d) / (KN.gate0 - 7), 0, 1)); // the way there bends, so only getting nearer counts

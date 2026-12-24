@@ -13,7 +13,6 @@ function riposte(e, w) {
   const p = G.player, cls = isRanged(w) ? 'gun' : w.cls, a = Math.atan2(e.y - p.y, e.x - p.x), cos = Math.cos(a), sin = Math.sin(a), half = Object.assign({}, w, { damage: w.damage * 0.9, finisher: true, riposte: true });
   if (!RIPOSTES[cls]) return;
   G.read = null;
-  floater(p.x, p.y, RIPOSTES[cls], '#ffe2a0', 2.9, 'word');
   sfx('finisher', 1.1); flashLight(e.x, e.y, w.glow || '#ffe2a0', 7); stopTime(0.09); kickCamera(cos, sin, 0.35);
   if (cls === 'spear') { // straight through everyone behind them
     p.kbx += cos * 620; p.kby += sin * 620; p.invuln = Math.max(p.invuln, 0.3);
@@ -47,11 +46,11 @@ const CRACKS = 3;
 function crackBoss(e) {
   if (e.brokenT > 0) return;
   e.cracks = (e.cracks || 0) + 1;
-  if (e.cracks < CRACKS) { floater(e.x, e.y, `CRACK ${e.cracks}/${CRACKS}`, '#ffb35c', bodyHeight(e) * 0.8, 'word'); return; }
+  if (e.cracks < CRACKS) { sparks(e.x, e.y, '#ffcf9a', 26, bodyHeight(e) * 0.6, 0, 0, 1.6); sfx('hitStone', 1); shakeCamera(9); return; }
   const heavy = dragonLands(e) ? 1.5 : 0;
   e.cracks = 0; e.brokenT = 4 + heavy; e.cast = null; e.windT = 0; e.strikeT = 0; e.chargeT = 0; e.recT = 4 + heavy;
   G.telegraphs = G.telegraphs.filter(t => t.owner !== e);
-  floater(e.x, e.y, 'BROKEN', '#ffe2a0', bodyHeight(e) * 0.9, 'word');
+  cueNow(e, K(' '));
   slowMotion(0.9, 0.2); impactFlash(0.5); shockwave(e.x, e.y, 1.4); shakeCamera(22); R.zoomPunch = 1;
   sparks(e.x, e.y, '#ffe2a0', 60, 1.6, 0, 0, 2.2); sfx('impact', 0.8);
   lesson('broken', 'It is broken: every blow does half as much again', 4);
@@ -66,9 +65,9 @@ function bladeSkill(e, w, counter) {
   const r = G.read && G.time - G.read.at < 7 ? G.read : (G.read = { id: w.id, n: 0 });
   r.at = G.time;
   if (counter) { r.n = 0; return k; }
-  if (r.id !== w.id) { const known = r.n >= READ_AT; G.read = { id: w.id, n: 1, at: G.time }; if (known) { floater(e.x, e.y, 'OFF GUARD', '#9ff4ff', 2.6, 'word'); return k * 1.7; } return k; }
+  if (r.id !== w.id) { const known = r.n >= READ_AT; G.read = { id: w.id, n: 1, at: G.time }; if (known) { sparks(e.x, e.y, '#fff2d8', 14, 1.4, 0, 0, 1.4); e.stagT = Math.max(e.stagT || 0, 0.3); return k * 1.7; } return k; }
   if (++r.n < READ_AT) return k;
-  if (r.n === READ_AT || r.n % 6 === 0) { floater(e.x, e.y, 'READ', '#c9ced8', 2.6, 'word'); sfx('parry', 0.6); lesson('read', 'They have read you. Change weapon or land a riposte', 5); }
+  if (r.n === READ_AT || r.n % 6 === 0) { sparks(e.x, e.y, '#c9ced8', 10, 1.3, 0, 0, 0.8); sfx('parry', 0.6); lesson('read', 'They have read you. Change weapon or land a riposte', 5); }
   return k * 0.55;
 }
 const READ_AT = 10;
@@ -143,7 +142,7 @@ function echoBeaten(e) {
 const WARD_OPEN = () => challenge() === CHALLENGE.gentle ? 10 : 7.5;
 function wardOff(e) {
   if (R.ward) R.ward.hit = 1;
-  if ((e.wardT || 0) < G.time) { e.wardT = G.time + 1.4; floater(e.x, e.y, 'SHIELD', '#9fd4ff', bodyHeight(e) * 0.8, 'word'); sfx('parry', 0.7); }
+  if ((e.wardT || 0) < G.time) { e.wardT = G.time + 1.4; sparks(e.x, e.y, '#9fd4ff', 16, bodyHeight(e) * 0.6, 0, 0, 1.2); sfx('parry', 0.7); }
   lesson('ward', 'His shield eats most of it. Stay alive until Sera breaks it', 5);
   return challenge() === CHALLENGE.gentle ? 0.45 : 0.28;
 }
@@ -158,7 +157,7 @@ function updateWard(dt) {
     R.world.add(m); W = R.ward = { m, k: 0, hit: 0 };
   }
   e.openT = Math.max(0, (e.openT || 0) - dt); e.shieldUp = e.openT <= 0 && e.spawnT <= 0 && !(e.brokenT > 0);
-  if (!e.shieldUp && e.wasUp) { sfx('boom', 0.8); shockwave(e.x, e.y, 0.9); sparks(e.x, e.y, '#9fd4ff', 50, 1.4, 0, 0, 1.9); floater(e.x, e.y, 'NOW', '#ffe2a0', bodyHeight(e) * 0.9, 'word'); }
+  if (!e.shieldUp && e.wasUp) { sfx('boom', 0.8); shockwave(e.x, e.y, 0.9); sparks(e.x, e.y, '#9fd4ff', 50, 1.4, 0, 0, 1.9); cueNow(e, K(' ')); }
   if (e.shieldUp && e.wasUp === false) sfx('warp', 0.35);
   e.wasUp = e.shieldUp;
   W.k += ((e.shieldUp ? 1 : 0) - W.k) * Math.min(1, dt * (e.shieldUp ? 3 : 9)); W.hit = Math.max(0, W.hit - dt * 4);

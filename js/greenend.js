@@ -4,7 +4,7 @@
 //   'tear'  the ink leaves her in one piece and runs to the middle            'fight'  js/blight.js      'wave'  colour, over the whole world
 //   'bow'   the shining stone, and then ten seconds without a word
 
-const QUEEN = { big: 2.0, head: 7.6 }; // how big she is, and how far in front of her place her head lies (metres)
+const QUEEN = { big: 2.5, head: 9.6 }; // how big she is, and how far in front of her place her head lies (metres)
 Object.assign(GREEN_SAYS, {
   V35: ['nalu', 'Five colours. Nobody has carried all five since my grandmother, and she had help.'],
   V36: ['aria', 'They are going in ahead of you. Stay inside their light.'],
@@ -25,9 +25,9 @@ const greenPair = () => [[GREEN.cub, GUARD.cub], [GREEN.lizards[0], GUARD.lizard
 // ---------- The pot ----------
 
 function greenPotBuild() {
-  const p = greenSpot('pot'), g = new THREE.Group(), clay = mat('#a4583a', { rough: 0.8 }), dark = mat('#6d3524', { rough: 0.9 }), stone = mat('#8a8578', { rough: 0.95 }), pot = GREEN.pot = new THREE.Group();
+  const p = greenSpot('pot'), g = new THREE.Group(), clay = mat('#2b2724', { rough: 0.42, metal: 0.35 }), dark = mat('#6b5333', { rough: 0.5, metal: 0.5 }), stone = mat('#4b4d47', { rough: 0.95 }), pot = GREEN.pot = new THREE.Group();
   mesh(geo('gf-pot', () => new THREE.LatheGeometry([[0.05, 0], [0.42, 0.04], [0.66, 0.3], [0.7, 0.58], [0.56, 0.86], [0.5, 0.94], [0.6, 1.04], [0.53, 1.04], [0.44, 0.93], [0.5, 0.84]].map(q => new THREE.Vector2(...q)), 30)), clay, 0, 0, 0, pot); for (const [r, y] of [[0.695, 0.44], [0.705, 0.52]]) { const t = mesh(geo('gf-band' + r, () => new THREE.TorusGeometry(r, 0.022, 6, 34)), dark, 0, y, 0, pot); t.rotation.x = Math.PI / 2; }
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); GREEN.potInk = { c, x, tex: new THREE.CanvasTexture(c), n: 0 }; potInk(chapterHas('v_pot') ? 5 : 0); const m = GREEN.potTop = mesh(new THREE.CircleGeometry(0.5, 28), track(new THREE.MeshStandardMaterial({ map: GREEN.potInk.tex, roughness: 0.12 })), 0, 0.82, 0, pot); m.rotation.x = -Math.PI / 2; pot.position.y = 0.3; g.add(pot);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); GREEN.potInk = { c, x, tex: new THREE.CanvasTexture(c), n: 0 }; potInk(chapterHas('v_pot') ? 5 : 0); const m = GREEN.potTop = mesh(new THREE.CircleGeometry(0.5, 28), track(new THREE.MeshStandardMaterial({ map: GREEN.potInk.tex, roughness: 0.12 })), 0, 0.82, 0, pot); m.rotation.x = -Math.PI / 2; pot.position.y = 0.3; g.add(pot); g.scale.setScalar(1.3);
   for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.4, s = mesh(geo('gf-stone3', () => lumpy(0.3, 0.12, 6, 2)), stone, Math.cos(a) * 0.5, 0.14, Math.sin(a) * 0.5, g); s.rotation.y = i * 2; } track(GREEN.potInk.tex); track(m.geometry); greenProp(g, p.x, p.z); GREEN.potRoot = g; g.visible = !chapterHas('v_queen');
   addCollider({ x: p.x * PX, y: p.z * PX, r: 0.75 * PX });
 }
@@ -37,7 +37,7 @@ function potInk(n) { // n colours are in: they lie beside each other, and with t
 const greenReady = () => greenCount() === 5 && !chapterHas('v_pot');
 function stepPot(dt) {
   const p = greenSpot('pot'), h = greenHero(), d = Math.hypot(p.x - h.x, p.z - h.z), Q = GREEN.Pt || (GREEN.Pt = { t: 0 }); if (!greenReady()) return; if (Q.world !== R.world) { Q.world = R.world; Q.t = 0; Q.on = false; }
-  if (!Q.on) { if (d < 5 && greenFree() && !G.player.over) { Q.on = true; Q.t = 0; const all = LINE.list.map(q => q.body); linePosts(all.map((b, i) => { const a = 0.7 + i * 0.78, r = b.kind === 'moss' ? 7 : 2.4, c = greenClear(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 0.2); return { x: c.x, z: c.z, a: a + Math.PI }; })); } return; }
+  if (!Q.on) { if (d < 5 && greenFree() && !G.player.over) { Q.on = true; Q.t = 0; const all = LINE.list.map(q => q.body); linePosts(all.map((b, i) => { const a = 0.7 + i * 0.78, r = b.kind === 'moss' ? 12.5 : 5.2, c = greenClear(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 0.2); return { x: c.x, z: c.z, a: a + Math.PI }; })); } return; }
   Q.t += dt; if ((linePosted() && Q.t > 0.8 || Q.t > 6) && greenFree() && !remarksBusy()) { Q.on = false; LINE.list.forEach((q, i) => { const s = LINE.posts && LINE.posts.spots[i]; if (s && Math.hypot(q.body.x - s.x, q.body.z - s.z) > 1) { q.body.x = s.x; q.body.z = s.z; } }); potFilm(); }
 }
 function potFilm() {
@@ -46,9 +46,9 @@ function potFilm() {
     for (let k = 0; k < 16; k++) { const s = Math.random() * 0.4; R.particles.push({ x: b.x + (P.x - b.x) * s, y: 1.1 + Math.random() * 0.5, z: b.z + (P.z - b.z) * s, vx: (P.x - b.x) * 1.5 + rand(-0.4, 0.4), vy: rand(2, 3.4), vz: (P.z - b.z) * 1.5 + rand(-0.4, 0.4), life: 0.62, max: 0.62, size: rand(0.08, 0.17), color: new THREE.Color(c), grav: 9 }); }
   };
   const shot = (i, [b, c]) => ({ dur: b.kind === 'moss' ? 3.4 : 2.5, fov: 42, start: () => { F.i = i; F.did = false; F.t = 0; }, // it comes to the pot, lowers its head, and gives what it has
-    tick: (t, dt) => { F.t += dt; for (const [q] of pairs) { q.v = 0; if (q !== b) q.act = 'stand'; } const big = b.kind === 'moss', h = home[i], near = big ? 1.4 : 1.0, go = clamp(F.t / 0.9, 0, 1), d = Math.hypot(P.x - h.x, P.z - h.z), s = Math.max(0, d - near - (big ? 4.6 : 0.4)) * easeIO(go); b.x = h.x + Math.cos(h.a) * s; b.z = h.z + Math.sin(h.a) * s; b.a = h.a; b.v = go < 1 && s > 0.05 ? 1.3 : 0; if (F.t > 0.8) { b.nodTo = big ? 0.9 : 0.75; b.nodT = 0.4; } if (b.kind === 'spore') b.shown = 1; if (b.kind === 'drone') b.up = damp(b.up, -0.2, 3, dt);
+    tick: (t, dt) => { F.t += dt; for (const [q] of pairs) { q.v = 0; if (q !== b) q.act = 'stand'; } const big = b.kind === 'moss', h = home[i], near = big ? 1.4 : 1.0, go = clamp(F.t / 0.9, 0, 1), d = Math.hypot(P.x - h.x, P.z - h.z), s = Math.max(0, d - near - (big ? 5.6 : 0.6)) * easeIO(go); b.x = h.x + Math.cos(h.a) * s; b.z = h.z + Math.sin(h.a) * s; b.a = h.a; b.v = go < 1 && s > 0.05 ? 1.3 : 0; if (F.t > 0.8) { b.nodTo = big ? 0.9 : 0.75; b.nodT = 0.4; } if (b.kind === 'spore') b.shown = 1; if (b.kind === 'drone') b.up = damp(b.up, -0.2, 3, dt);
       if (!F.did && F.t > 1.25) { F.did = true; drop(b, c); gfVoice(b, 'glad'); setTimeout(() => { if (GREEN.world !== R.world) return; potInk(i + 1); bell([110, 131, 147, 165, 220][i], 0.7); burst(P.x * PX, P.z * PX, c, 18, 1.3); }, 460); } },
-    at: (t, pos, look) => { const h = home[i], big = b.kind === 'moss', a = h.a + Math.PI, s = i % 2 ? 1 : -1, r = big ? 7.4 : 3.6, k = easeIO(t); pos.set(P.x + Math.cos(a + s * (1.9 - k * 0.2)) * r, y + (big ? 1.7 : 1.1) + k * 0.1, P.z + Math.sin(a + s * (1.9 - k * 0.2)) * r); overGround(pos); look.set(mix(P.x, b.x, 0.4), y + (big ? 2.4 : 1.15), mix(P.z, b.z, 0.4)); } });
+    at: (t, pos, look) => { const h = home[i], big = b.kind === 'moss', a = h.a + Math.PI, s = i % 2 ? 1 : -1, r = big ? 12 : 4.2, k = easeIO(t); pos.set(P.x + Math.cos(a + s * (1.9 - k * 0.2)) * r, y + (big ? 1.3 : 1.0) + k * 0.1, P.z + Math.sin(a + s * (1.9 - k * 0.2)) * r); overGround(pos); look.set(mix(P.x, b.x, 0.4), y + (big ? 3.4 : 1.3), mix(P.z, b.z, 0.4)); } });
   playCine([...pairs.map((q, i) => shot(i, q)), { dur: 5.2, fov: 42, start: () => { filmSay(...GREEN_SAYS.V35); F.t = 0; stormBolt(0.6); }, tick: (t, dt) => { F.t += dt; GREEN.potTop.rotation.z += dt * (1 + F.t * 2); if (dt && Math.random() < 0.5) puff((P.x + rand(-0.3, 0.3)) * PX, (P.z + rand(-0.3, 0.3)) * PX, BLOBS[Math.floor(Math.random() * 5)][1], 1.4); },
     at: (t, pos, look) => { const k = easeIO(t), a = a0 + 0.5 - k * 0.5; pos.set(P.x + Math.cos(a) * (2.0 + k * 3.6), y + 3.1 - k * 0.5, P.z + Math.sin(a) * (2.0 + k * 3.6)); look.set(P.x, y + 1.05, P.z); } }],
   () => { back(); potInk(5); pairs.forEach(([b], i) => { Object.assign(b, { x: home[i].x, z: home[i].z, v: 0, nodTo: 0, up: b.kind === 'drone' ? 0 : b.up }); }); linePosts(null); R.cam.ready = false; R.cam.yaw = G.player.angle = Math.atan2(P.z - G.player.y / PX, P.x - G.player.x / PX); chapterMark('v_pot'); }, { hold: true, rare: true });
@@ -63,13 +63,14 @@ function queenProps() { // the shining stone under her, and the vines the pot ha
 const queenFace = () => { const s = greenSpot('queen'), c = greenSpot('heart'), a = Math.atan2(c.z - s.z, c.x - s.x); return { a, x: s.x + Math.cos(a) * QUEEN.head, z: s.z + Math.sin(a) * QUEEN.head }; }; // where her head lies
 const mossRest = () => { const s = greenSpot('queen'), f = queenFace(); return { x: s.x + Math.cos(f.a + 0.62) * 13.5, z: s.z + Math.sin(f.a + 0.62) * 13.5, a: f.a + 0.35 }; }; // where the one lies who stays
 function stepQueen(dt) {
-  const q = GREEN.queen, done = chapterHas('v_queen'), s = greenSpot('queen'), c = greenSpot('heart'), h = greenHero(), d = Math.hypot(h.x - c.x, h.z - c.z); if (!GREEN.seat || GREEN.seat.parent !== R.world) queenProps(); if (done) { GREEN.seat.visible = false; afterQueen(dt); return; }
+  const q = GREEN.queen, done = chapterHas('v_queen'), s = greenSpot('queen'), c = greenSpot('heart'), h = greenHero(), d = Math.hypot(h.x - c.x, h.z - c.z); if (!GREEN.seat || GREEN.seat.parent !== R.world) queenProps(); if (done) { q.on = true; GREEN.seat.visible = false; afterQueen(dt); return; }
   const Q = GREEN.Q || (GREEN.Q = { part: 'wait', t: 0, breath: 3, slow: 1 }); GREEN.key2.rotation.y = GREEN.t * 0.5; Q.t += dt; q.v = 0; if (!Q.free) q.look = d < 26 ? h : null;
   const black = Math.hypot(h.x - c.x, h.z - c.z) < GREEN.bareR - 1; if (black && !G.kart && (Q.thin = (Q.thin || 0) + dt) > 0.5) greenSay('V37'); const brave = chapterHas('v_pot');
+  q.on = !!Q.seen || Q.part !== 'wait'; // nobody sees her before she has looked at him
   // She breathes, and with every breath the black reaches out.
   if (!['tear', 'fight', 'wave', 'bow', 'still'].includes(Q.part)) { if ((Q.breath -= dt) < 0) { Q.breath = 6.5 * Q.slow; Q.puff = 1; if (d < 34) { if (!green11('queenBreath', clamp(1.2 - d / 34, 0, 1), gfPan(q))) gfS(() => { const k = clamp(1.2 - d / 34, 0, 1); hiss(3.2, 0.34 * k, 'lowpass', 420, 90, 0, gfPan(q), 0.6); voice('sine', 58, 39, 2.8, 0.26 * k, 0, gfPan(q), 0.7); }); } } } Q.puff = Math.max(0, (Q.puff || 0) - dt / 2.6);
   if (!brave) return;
-  if (Q.part === 'wait') { if (d < 24) greenSay('V36'); if (d < 13.5 && greenFree()) { Q.part = 'chase'; Q.t = 0; Q.lizards = 1; Q.moss = 1; greenStage(); remark(GREEN_SAYS.V38); } return; }
+  if (Q.part === 'wait') { if (d < 24 && !Q.seen && greenFree()) { eyeFilm(); return; } if (d < 13.5 && greenFree() && Q.seen && !G.cine) { Q.part = 'chase'; Q.t = 0; Q.lizards = 1; Q.moss = 1; if (!Q.stage) greenStage(); remark(GREEN_SAYS.V38); } return; }
   if (Q.part === 'chase') { // the panther runs before her, and the black turns after him
     if (Q.run) { Q.run += dt; const b = GREEN.cub, a = Q.a0 + Q.run * 1.25, r = 9.5, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; b.on = true; b.busy = true; gfWalk(b, x, z, 12.5, dt, 14); q.look = b; Q.free = 1; if (Math.random() < dt * 9) puff(b.x * PX, b.z * PX, '#101218'); if (Q.run > 5.6) { Q.run = 0; Q.after = 0.01; gfVoice(b, 'glad'); } }
     else if (Q.after) { Q.after += dt; const st = Q.posts && Q.posts.cub; if (st) gfWalk(GREEN.cub, st.x, st.z, 5, dt); if (Q.after > 1.8) { Q.part = 'drum'; Q.t = 0; Q.free = 0; remark(GREEN_SAYS.V39); } }
@@ -96,7 +97,7 @@ function greenWhistle() { // js/friends.js asks here first: true when the whistl
   if (Q && Q.part === 'chase' && !Q.run && !Q.after) { const c = greenSpot('heart'), b = GREEN.cub; Q.run = 0.01; Q.t = 0; Q.a0 = Math.atan2(b.z - c.z, b.x - c.x); gfVoice(b, 'glad'); lineLeave(b); return true; }
   if (LINE.list.length) for (const q of LINE.list) if (q.s === null) q.lost = 9; if (zapWith()) { BD.call = 2; mrrp(0.8); } if (kilnWith()) DG.call = 2; return true;
 }
-const POT_UP = 8.6; // how high the hive carries it: over her head
+const POT_UP = 10.4; // how high the hive carries it: over her head
 function stepLift(dt, Q, q, s, h) { // four of the hive fly in with the pot
   Q.lift = (Q.lift || 0) + dt; const P = greenSpot('pot'), T = queenFace(), k = easeIO(clamp((Q.lift - 1) / 5.2, 0, 1)), x = mix(P.x, T.x, k), z = mix(P.z, T.z, k), y = POT_UP * Math.min(1, k * 2.4) + Math.sin(Q.lift * 2) * 0.08; GREEN.potRoot.position.set(x, 0, z); GREEN.pot.position.y = 0.3 + y; GREEN.potAt = { x, y: 0.3 + y, z };
   GREEN.drones.forEach((b, i) => { if (i > 3) return; const a = i / 4 * TAU + 0.4, tx = x + Math.cos(a) * 1.3, tz = z + Math.sin(a) * 1.3; lineLeave(b); if (Q.lift < 1) { b.x = damp(b.x, tx, 5, dt); b.z = damp(b.z, tz, 5, dt); } else { b.x = tx; b.z = tz; } b.up = damp(b.up, y + 0.6, 6, dt); b.a = a + Math.PI; b.v = 2; b.act = 'walk'; }); q.look = { x, z };
@@ -114,12 +115,21 @@ function viewPour(t, P) {
 }
 // The Queen's own colours: five parts of her, one after the other. The modelled Queen has a dial for each; the simple one only turns from grey.
 function queenColour(q, k) { const b = q.body; q.grey = 1 - k; if (b && b.colour) for (let i = 0; i < 5; i++) b.colour(i, clamp(k * 5 - i, 0, 1)); }
-// Her eye first; then the pot over her, and the light behind her.
+// The first time: nothing but an eye in the dark, and rain that runs over bone. It opens, and it finds you.
+function eyeFilm() {
+  const Q = GREEN.Q, s = greenSpot('queen'), q = GREEN.queen, y = hillAt(s.x, s.z), f = queenFace(), out = { x: Math.cos(f.a), z: Math.sin(f.a) }, side = { x: -out.z, z: out.x }, back = filmClears([[s.x, s.z, 15]]), E = new THREE.Vector3(), eye = () => { const B = q.body && q.body.Q; if (B) B.point('eye_l', E); else E.set(f.x, y + 4, f.z); return E; };
+  Q.seen = 1; q.on = true; q.look = null; scoreHush(9); greenSay('V36'); greenStage(); for (const { body: b } of LINE.list) { const t = Q.posts[b.kind]; if (t) Object.assign(b, { x: t.x, z: t.z, a: t.a, v: 0, act: 'stand' }); } // they have gone in ahead of you
+  playCine([
+    { dur: 6.6, fov: 17, start: () => { green11('heart', 0.9); }, tick: (t, dt) => { q.look = t > 0.45 ? greenHero() : null; if (t > 0.5 && !Q.eyed) { Q.eyed = 1; green11('queenBreath', 1); gfS(() => { hiss(3.4, 0.3, 'lowpass', 380, 90, 0, 0, 0.6); voice('sine', 52, 36, 3, 0.24, 0, 0, 0.7); }); stormBolt(0.55); } }, at: (t, pos, look) => { const e = eye(), k = easeIO(t), d = 3.9 + k * 1.1, sx = 2.6 - k * 0.5; pos.set(e.x + out.x * d + side.x * sx, Math.max(y + 0.6, e.y - 0.35), e.z + out.z * d + side.z * sx); look.set(e.x - side.x * 0.28, e.y - 0.1, e.z - side.z * 0.28); } },
+    { dur: 4.6, fov: 46, tick: () => { q.look = greenHero(); }, at: (t, pos, look) => { const h = greenHero(), k = easeIO(t), a = Math.atan2(s.z - h.z, s.x - h.x), c = Math.cos(a), n = Math.sin(a); pos.set(h.x - c * (4.6 + k * 2.2) - n * 1.5, hillAt(h.x, h.z) + 1.0 + k * 0.5, h.z - n * (4.6 + k * 2.2) + c * 1.5); overGround(pos, 0.4); look.set(mix(h.x, s.x, 0.7), y + 4.2 + k * 2.4, mix(h.z, s.z, 0.7)); } }, // and how much of her there is
+  ], () => { back(); R.cam.ready = false; }, { hold: true, rare: true });
+}
+// Then the pot over her, and the light behind her.
 function pourFilm() {
   const Q = GREEN.Q, s = greenSpot('queen'), c = greenSpot('heart'), q = GREEN.queen, y = hillAt(s.x, s.z), f = queenFace(), out = { x: Math.cos(f.a), z: Math.sin(f.a) }, side = { x: -out.z, z: out.x }, back = filmClears([[s.x, s.z, 15], [c.x, c.z, 12]]), h = greenHero(), E = new THREE.Vector3(), eye = () => { const B = q.body && q.body.Q; if (B) B.point('eye_l', E); else E.set(f.x, y + 4, f.z); return E; };
   Object.assign(Q, { part: 'pour', t: 0, p: 0 }); scoreHush(3); q.look = h;
   playCine([
-    { dur: 4.2, fov: 26, start: () => { q.look = greenHero(); green11('queenBreath', 0.8); }, tick: (t, dt) => { GREEN.queen.look = greenHero(); }, at: (t, pos, look) => { const e = eye(), k = easeIO(t); pos.set(e.x + out.x * (5.4 - k * 1.7) + side.x * 1.6, Math.max(y + 0.7, e.y - 0.7 + k * 0.3), e.z + out.z * (5.4 - k * 1.7) + side.z * 1.6); look.copy(e); } },
+    { dur: 3.4, fov: 26, start: () => { q.look = greenHero(); green11('queenBreath', 0.8); }, tick: (t, dt) => { GREEN.queen.look = greenHero(); }, at: (t, pos, look) => { const e = eye(), k = easeIO(t); pos.set(e.x + out.x * (5.4 - k * 1.7) + side.x * 1.6, Math.max(y + 0.7, e.y - 0.7 + k * 0.3), e.z + out.z * (5.4 - k * 1.7) + side.z * 1.6); look.copy(e); } },
     { dur: 3.6, fov: 44, tick: (t, dt) => stepPour(dt, Q, q, s, h), at: (t, pos, look) => { const k = easeIO(t), P = GREEN.potAt || f; pos.set(P.x + out.x * 8.5 - side.x * (6.5 - k), y + 1.2 + k * 0.6, P.z + out.z * 8.5 - side.z * (6.5 - k)); overGround(pos, 0.5); look.set(mix(P.x, s.x, 0.2), y + mix(8.4, 5.2, k), mix(P.z, s.z, 0.2)); } },
     { dur: 6.4, fov: 52, tick: (t, dt) => stepPour(dt, Q, q, s, h), at: (t, pos, look) => { const k = easeIO(t), a = f.a - 0.5 + k * 0.34, r = 21 + k * 3; pos.set(s.x + Math.cos(a) * r, y + 1.7 + k * 1.2, s.z + Math.sin(a) * r); overGround(pos, 0.5); look.set(s.x + out.x * 2, y + 6.2, s.z + out.z * 2); } },
   ], () => { back(); R.cam.ready = false; Q.p = Math.max(Q.p, 8.3); }, { hold: true, rare: true });
@@ -146,7 +156,7 @@ function greenFight() {
 // The colour runs out over the whole world, and behind it it is morning.
 const WAVE_R = 200;
 function stepWave(dt, Q, q, s, h) {
-  Q.p += dt; const t = Q.p; if (!Q.sung) { Q.sung = 1; if (typeof scoreStrike !== 'function') greenSwell(); } Q.painted = 14 * easeIO(clamp(t / 4.2, 0, 1)) + (WAVE_R - 14) * Math.pow(clamp((t - 4) / 11, 0, 1), 1.4); GREEN.rich = Math.max(GREEN.rich || 0, easeIO(clamp((t - 4) / 11, 0, 1))); // slowly in the grove; on the great chord it breaks out queenColour(q, 1);
+  Q.p += dt; const t = Q.p; if (!Q.sung) { Q.sung = 1; if (typeof scoreStrike !== 'function') greenSwell(); const c = greenSpot('heart'), a = Math.atan2(s.z - c.z, s.x - c.x); for (const [b, z] of [[GREEN.spores[0], 1.5], [GREEN.cub, 0.55], [GREEN.lizards[0], 1], [GREEN.drones[0], 1.2], [GREEN.moss, 5]]) { Object.assign(b, { busy: false, drum: false, on: true, clip: null, sit: 0, up: b.kind === 'drone' ? 0 : b.up }); lineJoin(b, z); } linePosts(LINE.list.map(({ body: b }) => { const [o, r] = { moss: [1.75, 17], cub: [-1.15, 7.5], lizard: [1.2, 8.5], drone: [-1.6, 9], spore: [-2.0, 11] }[b.kind] || [2, 9], g = greenClear(c.x + Math.cos(a + o) * r, c.z + Math.sin(a + o) * r, 0.4); return { x: g.x, z: g.z, a: Math.atan2(c.z - g.z, c.x - g.x) }; }), 'wave'); } // they stand aside: nobody is in front of her, or of the colour that runs out Q.painted = 14 * easeIO(clamp(t / 4.2, 0, 1)) + (WAVE_R - 14) * Math.pow(clamp((t - 4) / 11, 0, 1), 1.4); GREEN.rich = Math.max(GREEN.rich || 0, easeIO(clamp((t - 4) / 11, 0, 1)));  queenColour(q, 1); // slowly in the grove; on the great chord it breaks out
   if (dt > 0 && Q.painted < 90) for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, r = Q.painted, x = Q.from.x + Math.cos(a) * r, z = Q.from.z + Math.sin(a) * r; R.particles.push({ x, y: rand(0.1, 1.6), z, vx: Math.cos(a) * 3, vy: rand(1, 3), vz: Math.sin(a) * 3, life: 1.4, max: 1.4, size: rand(0.1, 0.24), color: new THREE.Color(BLOBS[Math.floor(Math.random() * 5)][1]), grav: 2 }); }
   if (t > 2 && !Q.look) { Q.look = 1; Voice.tell(...GREEN_SAYS.V57); } if (t > 4 && !Q.up) { Q.up = 1; q.look = null; queenPlay(q, 'lift_head', 'wings_open'); } if (t > 9 && !Q.stood) { Q.stood = 1; gfVoice(q, 'glad'); shakeCamera(5); Voice.tell(...GREEN_SAYS.V58); }
   if (t > 9.5 && !Q.open) { Q.open = 1; queenPlay(q, 'wings_open', 'stand'); } if (t > 18 && !remarksBusy() && greenFree()) { Q.part = 'bow'; Q.t = Q.b = 0; }
@@ -188,7 +198,7 @@ function stepGreenEnd(dt) { if (typeof stepBlight === 'function') stepBlight(dt)
 
 function viewGreenEnd(dt) {
   const Q = GREEN.Q, s = greenSpot('heart'), u = GRASS.uniforms; R.camBack = damp(R.camBack || 0, Q && (Q.part === 'pour' || Q.part === 'pull' && Q.rope || Q.part === 'wave') ? 4.2 : 0, 1.6, dt); if (chapterHas('v_queen')) { lookFx.bare.k = 0; u.uBare.value.w = 0; return; }
-  GREEN.bareR = GREEN.bareR ? damp(GREEN.bareR, blackR(), 0.35, dt) : blackR(); const w = Q && Q.part === 'wave'; Object.assign(lookFx.bare, w ? { x: Q.from.x, z: Q.from.z, painted: Q.painted } : { x: s.x, z: s.z, painted: 0 }, { r: GREEN.bareR, k: 1 }); lookFx.creep = Q ? 0.75 * Math.sin(Math.min(1, Q.puff || 0) * Math.PI) : 0; if (w && Q.painted >= WAVE_R) lookFx.bare.k = 0;
+  GREEN.bareR = GREEN.bareR ? damp(GREEN.bareR, blackR(), 0.35, dt) : blackR(); const w = Q && /wave|bow|still/.test(Q.part); Object.assign(lookFx.bare, w ? { x: Q.from.x, z: Q.from.z, painted: Q.painted } : { x: s.x, z: s.z, painted: 0 }, { r: GREEN.bareR, k: 1 }); lookFx.creep = Q ? 0.75 * Math.sin(Math.min(1, Q.puff || 0) * Math.PI) : 0; if (w && (Q.painted >= WAVE_R || Q.part !== 'wave')) lookFx.bare.k = 0;
   if (typeof viewBlight === 'function') viewBlight(dt); { const b = lookFx.bare; u.uBare.value.set(b.x, b.z, b.r, b.k); u.uPainted.value = b.painted; } // the grass comes back with the colour
 }
 
@@ -198,5 +208,5 @@ Object.assign(OWN_STEPS, {
     hint: () => { const Q = GREEN.Q || {}; return Q.part === 'chase' ? `${K('x')} · whistle!` : Q.part === 'drum' ? 'Drum with them, slowly' : Q.part === 'pull' ? 'Pull the vine' : Q.part === 'fight' ? `${K('x')} · whistle for the guardians` : Q.part === 'wave' ? 'Look around you' : 'Go in with the guardians'; },
     skip() { // the pour, the last blow and the wave are always seen
       const Q = GREEN.Q || (GREEN.Q = { part: 'wait', t: 0, breath: 9, slow: 1 }), s = greenSpot('heart'), h = greenHero(); if (Q.part === 'tear' || Q.part === 'still') return; if (Q.part === 'fight') { if (typeof blightSkip === 'function') blightSkip(); return; } if (Q.part === 'pour') { Q.p = Math.max(Q.p, 7.4); KN.say.length = 0; return; } if (Q.part === 'wave') { Q.p = Math.max(Q.p, 12); return; } if (Q.part === 'bow') { Q.b = Math.max(Q.b, 6); KN.say.length = 0; return; }
-      drumStop(true); if (Math.hypot(h.x - s.x, h.z - s.z) > 12) { const c = greenClear(s.x - 3, s.z - 2, 0.5); G.player.x = c.x * PX; G.player.y = c.z * PX; G.player.angle = R.cam.yaw = Math.atan2(greenSpot('queen').z - c.z, greenSpot('queen').x - c.x); R.cam.ready = false; } if (!Q.stage) greenStage(); KN.say.length = 0; const T = queenFace(); Object.assign(Q, { lizards: 1, moss: 1, run: 0 }); GREEN.potRoot.visible = true; GREEN.potRoot.position.set(T.x, 0, T.z); GREEN.pot.position.y = POT_UP + 0.3; GREEN.potAt = { x: T.x, y: POT_UP + 0.3, z: T.z }; pourFilm(); } },
+      drumStop(true); if (Math.hypot(h.x - s.x, h.z - s.z) > 12) { const c = greenClear(s.x - 3, s.z - 2, 0.5); G.player.x = c.x * PX; G.player.y = c.z * PX; G.player.angle = R.cam.yaw = Math.atan2(greenSpot('queen').z - c.z, greenSpot('queen').x - c.x); R.cam.ready = false; } if (!Q.stage) greenStage(); KN.say.length = 0; const T = queenFace(); Object.assign(Q, { lizards: 1, moss: 1, run: 0, seen: 1 }); GREEN.potRoot.visible = true; GREEN.potRoot.position.set(T.x, 0, T.z); GREEN.pot.position.y = POT_UP + 0.3; GREEN.potAt = { x: T.x, y: POT_UP + 0.3, z: T.z }; pourFilm(); } },
 });

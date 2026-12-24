@@ -33,6 +33,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Voices of the characters (`voices*.js`) | spoken by a computer with Kokoro-82M v1.0 by hexgrad (huggingface.co/hexgrad/Kokoro-82M) and the stock voices that come with it, some of them mixed or made a little larger or smaller; no voice was copied from a person for this game | model and voices: Apache 2.0 |
 | Bones of the dancers (`dancers.js`), re-shaped, reduced and dressed for this game | BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
+| Cinzel (Latin subset, weights 500 and 700) | The Cinzel Project Authors | SIL Open Font Licence 1.1 (`assets/OFL-Cinzel.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
 Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets except the letters on the skiff. Version 0.17 added no third-party assets: Dracofour, Zapachou, the Lumen and her wreck, the football match and the finds in the lakes were made for this game. Version 0.18 added the surfaces of the rust carts above; vehicles, raiders, the Wyrm and the toys were made for this game.
