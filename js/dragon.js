@@ -84,6 +84,7 @@ function viewDragon(dt) {
   v.position.set(DG.x, DG.y, DG.z); v.rotation.set(DG.pitch, DG.a, DG.roll); v.scale.setScalar(DG.k);
   if (!DG.film && !G.cine && DG.y < 3 && Math.hypot(R.camera.position.x - DG.x, R.camera.position.z - DG.z) < 0.5 + 2.7 * DG.k) v.visible = false; // never look at the world from inside a dragon
   const c = R.camera.position, d = Math.hypot(c.x - DG.x, c.z - DG.z, c.y - DG.y - terrainY(DG.x, DG.z)) / Math.max(0.3, DG.k); DG.high.visible = d < 46; DG.low.visible = !DG.high.visible;
+  if (LIVE.on && (DG.clip === 'run' || DG.clip === 'walk')) { dragonClip('idle', false, 0.4); DG.pace = 1; } // while somebody speaks he stands, and does not run on the spot; his next step brings the run back
   DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.rim) { const dark = G.planet.id === 'pyra' ? 1 : nightAmount() * 0.5, a = kilnAge(); DG.fire.rim.value.set(dark * [0, 1.1, 1.0, 0.7][a], dark * [0, G.cine ? -0.25 : -0.52, 0.06, 0.08][a]); DG.fire.warm = dark * [0, 0.7, 0.45, 0.2][a]; } if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt);
   if (dragonBreathes()) {
     v.updateMatrixWorld(true); dragonMouth(); const L = DG.line, low = DG.mode === 'pass' && L && L.t < 1.6; let len = 1.1 + 8.5 * DG.k;
