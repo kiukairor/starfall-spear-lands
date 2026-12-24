@@ -284,7 +284,7 @@ Space throws skip-stones, E gets out. It stays where you leave it. Flat out agai
 | `js/bonus.js` | What the box at the top says while you sit in something |
 | `js/convoy.js`, `js/longroad.js`, `js/raiders.js`, `js/oldsmoke.js` | Kesh: the moving ground and the wagons; the steps of the story; carts, raiders and jars; Captain Raxa's truck |
 | `js/roadpals.js`, `js/roadwind.js` | Kesh: the friends at road speed and the little map; smoke, dust and wind |
-| `js/kesh.js`, `js/buggy.js`, `js/wyrm.js` | The modelled cart, raiders, sail buggy and Sand Wyrm (`assets/kesh.js`, `assets/buggy.js`, `assets/wyrm.js`) |
+| `js/kesh.js`, `js/buggy.js`, `js/smokebody.js`, `js/wyrm.js` | The modelled cart, raiders, sail buggy, body of Old Smoke and Sand Wyrm (`assets/kesh.js`, `assets/buggy.js`, `assets/oldsmoke.js`, `assets/wyrm.js`) |
 | `js/firstnight.js` | Kesh: the big brake, the first night, the well, and the convoy as it is afterwards |
 | `js/drive.js`, `js/rides.js` | One handling core for everything you drive; the sail buggy and the wind-up kart |
 | `js/race.js`, `js/tracks.js`, `js/tracks-kesh.js`, `js/tracks-rattle.js` | The race engine, its tracks as rows of data, and the skins that dress them |
