@@ -48,26 +48,28 @@ function treeMaterial(m, cold, tone, far, bark) { // bark: how dark everything i
   if (m.map) m.map.anisotropy = 4;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LEAF);
-    sh.vertexShader = (far ? 'attribute vec2 share;\n' : 'attribute float lvl;\n') + 'varying float vLeafV; varying vec2 vKeep; uniform float uTreeFar;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vLeafV = 0.5; vKeep = vec2(0.0, 1.0); // the share of the dots of this level: from, to
+    sh.vertexShader = (far ? 'attribute vec2 share;\n' : 'attribute float lvl;\n') + 'varying float vLeafV, vBig; varying vec2 vKeep; uniform float uTreeFar;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vLeafV = 0.5; vBig = 0.0; vKeep = vec2(0.0, 1.0); // the share of the dots of this level: from, to
       #ifdef USE_INSTANCING
         vLeafV = fract(sin(dot(floor(instanceMatrix[3].xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453);
+        vBig = smoothstep(1.9, 2.8, length(instanceMatrix[0].xyz)); // mood: an elder, three times the size, and so are its leaves
         float td = distance(instanceMatrix[3].xz, cameraPosition.xz) / uTreeFar, tn = 1.0 - smoothstep(${(TREE_NEAR - TREE_BLEND[0]).toFixed(2)}, ${(TREE_NEAR + TREE_BLEND[0]).toFixed(2)}, td), tm = 1.0 - smoothstep(${(TREE_MID - TREE_BLEND[0]).toFixed(2)}, ${(TREE_MID + TREE_BLEND[0]).toFixed(2)}, td);
         vKeep = ${far ? 'vec2(tm, 1.0)' : 'lvl < 0.5 ? vec2(0.0, tn) : vec2(tn, tm)'};
         ${far ? 'vec2 cell = floor(instanceMatrix[3].xz * 8.0); float at = mod(cell.x * 7.0 + cell.y * 13.0, 50.0); if (at < share.x - 0.5 || at > share.y - 0.5) transformed = vec3(0.0);' : ''}
       #endif`);
-    sh.fragmentShader = 'uniform float uLeafNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir, uLeafTone; varying float vLeafV; varying vec2 vKeep;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uLeafNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir, uLeafTone; varying float vLeafV, vBig; varying vec2 vKeep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 tx = dFdx(vUv) * 1024.0, ty = dFdy(vUv) * 1024.0; diffuseColor.a *= 1.0 + 0.3 * max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty)))); }`)
       .replace('#include <color_fragment>', `float leafy = smoothstep(0.0, 0.015, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.22, 0.45, diffuseColor.r));${bark ? `
-        { vec3 q = diffuseColor.rgb; float gold = (1.0 - leafy) * smoothstep(0.35, 0.65, (q.r - q.b) / max(q.r, 0.001)) * smoothstep(0.02, 0.10, q.g); diffuseColor.rgb = mix(q, mix(vec3(0.20, 0.21, 0.09), vec3(0.34, 0.24, 0.09), vLeafV) * (0.25 + 1.6 * dot(q, vec3(0.3, 0.6, 0.1))), gold * 0.88); } // no birch is a lamp: dry olive and a little rust` : ''}
+        { vec3 q = diffuseColor.rgb; float gold = (1.0 - leafy) * smoothstep(0.35, 0.65, (q.r - q.b) / max(q.r, 0.001)) * smoothstep(0.02, 0.10, q.g); diffuseColor.rgb = mix(q, mix(vec3(0.17, 0.17, 0.08), vec3(0.23, 0.15, 0.065), vLeafV) * (0.2 + 1.1 * dot(q, vec3(0.3, 0.6, 0.1))), gold * 0.88); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.40, 0.36), smoothstep(0.66, 0.86, q.r / max(q.g, 0.001)) * smoothstep(0.30, 0.50, (q.r - q.b) / max(q.r, 0.001))); } // no birch is a lamp: dry olive and a little rust` : ''}
         #include <color_fragment>
-        diffuseColor.rgb *= mix(vec3(${(bark || [1, 1, 1]).map(v => v.toFixed(3)).join(', ')}), vec3(${t}) * mix(${cold ? 'vec3(0.56, 0.90, 0.92), vec3(0.84, 1.04, 0.92)' : bark ? 'vec3(0.78, 0.90, 0.88), vec3(1.08, 1.04, 0.84)' : 'vec3(0.76, 0.88, 0.84), vec3(1.26, 1.08, 0.80)'}, vLeafV), leafy);${cold ? ' diffuseColor.rgb *= uLeafTone;' : ''}`)
+        diffuseColor.rgb *= mix(vec3(${(bark || [1, 1, 1]).map(v => v.toFixed(3)).join(', ')}), vec3(${t}) * mix(${cold ? 'vec3(0.56, 0.90, 0.92), vec3(0.84, 1.04, 0.92)' : bark ? 'vec3(0.68, 0.80, 0.78), vec3(0.86, 0.84, 0.68)' : 'vec3(0.76, 0.88, 0.84), vec3(1.26, 1.08, 0.80)'}, vLeafV), leafy); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.56, 0.42) * (0.65 + 0.35 * smoothstep(5.0, 18.0, length(vViewPosition))), vBig * leafy);${cold ? ' diffuseColor.rgb *= uLeafTone;' : ''}`)
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', far
         // A flat picture has no side of its own: it is lit like the crown it shows, up and towards whoever looks at it. (Its own normal could point at a sun behind it, and the tree went white.)
         ? 'normal = normalize(normalize(vViewPosition) * 0.62 + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * 0.55);' : ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-        { float nd = length(vViewPosition), dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (nd < uLeafNear && dots > smoothstep(0.3, 1.0, nd / uLeafNear)) discard; if (dots < vKeep.x || dots >= vKeep.y && vKeep.y < 1.0) discard; }`)
+        { float nd = length(vViewPosition), dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); float ln = uLeafNear * (1.0 + 2.6 * vBig); if (nd < ln && dots > smoothstep(0.45, 1.0, nd / ln)) discard; if (dots < vKeep.x || dots >= vKeep.y && vKeep.y < 1.0) discard; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, mix(0.8, 1.0, vBig));')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 lv = (vec4(-normalize(vViewPosition), 0.0) * viewMatrix).xyz; float bk = pow(max(dot(lv, uLeafDir), 0.0), 3.0);
           totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk * 0.6) * vec3(1.05, 1.0, 0.7)'}, leafy); }`);

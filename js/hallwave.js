@@ -31,8 +31,8 @@ const KEEPER_GLSL = `
     // The ball: nearly black at its rim; an iris of pale silver, fine as hoar frost, that goes down into a cold green; a pupil that lies on its side.
     vec2 c = q - vec2(0.02 + 0.26 * eye.y, 0.055 + 0.15 * eye.z); float ir = length(c), an = atan(c.y, c.x), fib = n2(vec2(an * 11.0 + 0.8 * n2(vec2(an * 3.0, ir * 9.0)), ir * 4.0)) * 0.55 + n2(vec2(an * 34.0, ir * 7.0)) * 0.45;
     vec3 ball = mix(vec3(0.055, 0.066, 0.072), vec3(0.020, 0.026, 0.032), smoothstep(0.45, 0.9, length(q))); ball += vec3(0.020, 0.030, 0.034) * smoothstep(0.60, 0.8, n2(vec2(an * 7.0, ir * 3.0)));
-    vec2 pq = vec2(c.x * mix(0.52, 0.86, eye.w), c.y * (mix(3.6, 1.05, eye.w) + 0.9 * abs(c.x))); float pup = length(pq) + 0.010 * (fib - 0.5), deep = smoothstep(0.31, 0.13, pup);
-    vec3 iris = mix(vec3(0.33, 0.38, 0.40), vec3(0.10, 0.13, 0.145), smoothstep(0.24, 0.40, ir)) * (0.30 + 1.05 * fib * fib + 0.25 * fib); iris = mix(iris, vec3(0.012, 0.090, 0.070) * (0.5 + 1.1 * fib), deep * 0.88); iris += vec3(0.010, 0.075, 0.055) * exp(-pow((pup - 0.17) * 17.0, 2.0));
+    vec2 pq = vec2(c.x * mix(0.52, 0.86, eye.w), c.y * (mix(3.6, 1.05, eye.w) + 0.9 * abs(c.x))); float pup = length(pq) + 0.010 * (fib - 0.5), deep = max(smoothstep(0.31, 0.13, pup), 0.85 * smoothstep(0.27, 0.07, ir + 0.05 * (fib - 0.5)));
+    vec3 iris = mix(vec3(0.27, 0.325, 0.345), vec3(0.055, 0.080, 0.092), smoothstep(0.20, 0.40, ir)) * (0.42 + 0.75 * fib * fib + 0.30 * fib); iris = mix(iris, vec3(0.010, 0.085, 0.066) * (0.45 + 1.2 * fib), deep * 0.90); iris += vec3(0.010, 0.075, 0.055) * exp(-pow((pup - 0.17) * 17.0, 2.0));
     iris *= 0.50 + 0.80 * smoothstep(0.30, -0.30, c.y); iris *= 1.0 - 0.80 * smoothstep(0.34, 0.41, ir); // light gathers low in it, as in a deep glass
     ball = mix(ball, iris * 1.45, smoothstep(0.415, 0.390, ir)); ball *= 1.0 - 0.985 * smoothstep(0.128, 0.112, pup);
     ball *= smoothstep(-0.02, 0.24, l.y - q.y) * 0.8 + 0.2; ball *= smoothstep(-0.01, 0.10, q.y - l.x) * 0.4 + 0.6;

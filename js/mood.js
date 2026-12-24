@@ -22,7 +22,7 @@ function toggleBright() { BRIGHT_AT = (BRIGHT_AT + 1) % BRIGHT.length; localStor
 const SKY_REAL = `
   uniform vec3 top, horizon, glowCol, sunColor, sunDir, cloudA, cloudB, front, bodyA1, bodyA2, bodyB1, bodyB2, ringCol, ringN;
   uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit, behind, ringAmt, storm, broken, gap;
-  uniform vec4 bodyA, bodyB, flash; // direction and angular radius; flash: where the lightning is, how strong
+  uniform vec4 bodyA, bodyB, flash, burn; // burn: a land on fire far away: where, how wide, how strong · direction and angular radius; flash: where the lightning is, how strong
   varying vec3 vDir;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -118,9 +118,10 @@ const SKY_REAL = `
       cloud += sunColor * (pow(sd, 6.0) * 0.55 + pow(sd, 40.0) * 1.3) * (1.0 - smoothstep(0.0, 0.55, thick)) * day * (1.0 - 0.5 * storm);                           // thin edges in front of the sun burn
       cloud += sunColor * pow(az, 2.0) * exp(-up * 5.5) * (0.10 + 0.34 * light) * day * (1.0 - 0.5 * storm);                                                  // the low sun reaches under the deck
       cloud = mix(cloud, col, 0.72 * exp(-up * 13.0));
-      if (smokeAmt > 0.0) { vec2 away = flatD * 0.24; float under = clamp(0.30 + (puff(q * 1.35) - puff((q + away) * 1.35)) * 3.6, 0.0, 1.0), low = exp(-up * 2.9); cloud = mix(cloud, mix(cloudA, horizon * (0.7 + 2.5 * under), clamp(low * (0.10 + 0.95 * under) + 0.10 * under, 0.0, 1.0)) * (0.65 + 0.5 * curl), smokeAmt); }
+      if (smokeAmt > 0.0) { vec2 away = flatD * 0.24; float under = clamp(0.30 + (puff(q * 1.35) - puff((q + away) * 1.35)) * 3.6, 0.0, 1.0), low = exp(-up * 4.4); cloud = mix(cloud, mix(cloudA, horizon * (0.55 + 2.2 * under), clamp(low * (0.10 + 0.95 * under) + 0.07 * under, 0.0, 1.0)) * (0.65 + 0.5 * curl), smokeAmt); }
       if (flash.w > 0.001) { float a = max(dot(d, flash.xyz), 0.0); cloud += vec3(0.62, 0.72, 1.0) * flash.w * (pow(a, 26.0) * 0.9 + pow(a, 5.0) * 0.16) * (0.25 + 1.1 * (1.0 - thick) * curl + 0.5 * light); }
       col = mix(col, cloud, solid);
+      if (burn.w > 0.0) { float b = pow(max(dot(flatD, burn.xy), 0.0), burn.z) * burn.w; col += mix(vec3(1.0, 0.36, 0.09), vec3(0.62, 0.12, 0.035), smoothstep(0.0, 0.42, up)) * b * exp(-up * 2.4) * (0.45 + 0.9 * puff(q * 1.35 + 3.0)) * (1.0 - 0.45 * solid); }
       // Rain hangs from the front like smoke from a comb.
       float shaft = storm * smoothstep(0.62, 0.98, fr) * smoothstep(0.24, 0.02, h) * smoothstep(0.42, 0.62, puff(vec2(atan(flatD.x * front.z - flatD.y * front.x, dot(flatD, front.xz)) * 5.0 + h * 1.6, 2.0 + time * 0.004))); col = mix(col, mix(cloudA, horizon, 0.30) * lum, shaft * 0.72);
       if (flash.w > 0.25) { vec2 F = normalize(flash.xz); float side = atan(d.x * F.y - d.z * F.x, dot(d.xz, F)), s = floor(flash.y * 977.0), zig = (noise(vec2(h * 26.0, s)) - 0.5) * 0.10 + (noise(vec2(h * 95.0, s + 4.0)) - 0.5) * 0.028, w = 0.0011 + 0.0022 * smoothstep(0.0, 0.3, h); float line = smoothstep(w, 0.0, abs(side - zig)) * smoothstep(-0.01, 0.01, h) * smoothstep(0.30, 0.20, h), glowB = exp(-abs(side - zig) * 46.0) * smoothstep(0.34, 0.1, h) * step(0.0, h); col += vec3(0.80, 0.86, 1.0) * (line * 5.0 + glowB * 0.28) * smoothstep(0.25, 0.7, flash.w); }
@@ -132,10 +133,10 @@ const SKY_REAL = `
   }`;
 function moodSky(L) { // which of the two skies hangs over this world
   if (!R.sky) return; const u = R.skyUniforms, v3 = c => ({ value: new THREE.Color(c) });
-  if (!u.storm) Object.assign(u, { storm: { value: 0 }, broken: { value: 0 }, gap: { value: 0 }, flash: { value: MOOD.bolt }, glowCol: v3('#875'), cloudA: v3('#333'), cloudB: v3('#aaa'), front: { value: new THREE.Vector3(-0.6, 0, -0.8) } });
+  if (!u.storm) Object.assign(u, { storm: { value: 0 }, broken: { value: 0 }, gap: { value: 0 }, flash: { value: MOOD.bolt }, burn: { value: new THREE.Vector4() }, glowCol: v3('#875'), cloudA: v3('#333'), cloudB: v3('#aaa'), front: { value: new THREE.Vector3(-0.6, 0, -0.8) } });
   if (!R.skyOld) { R.skyOld = R.sky.material; R.skyReal = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SKY_SHADER.vertex, fragmentShader: SKY_REAL, side: THREE.BackSide, depthWrite: false, fog: false }); }
   R.sky.material = L.real ? R.skyReal : R.skyOld; if (!L.real) return;
-  u.cloudA.value.set(L.cloud[0]); u.cloudB.value.set(L.cloud[1]); u.broken.value = L.broken ? 1 : 0; u.gap.value = L.gap ?? 0.6; u.front.value.set(...(L.front || [-0.6, 0, -0.8])).normalize();
+  u.cloudA.value.set(L.cloud[0]); u.cloudB.value.set(L.cloud[1]); u.broken.value = L.broken ? 1 : 0; u.burn.value.set(0, -1, 7, L.burn ? L.burn[2] : 0); u.gap.value = L.gap ?? 0.6; u.front.value.set(...(L.front || [-0.6, 0, -0.8])).normalize();
 }
 
 // ---------- The last pass ----------
@@ -184,7 +185,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   MOOD.t += dt; const L = lookOf(G.planet); const first = MOOD.fresh; if (!L.real) { MOOD.storm = MOOD.rain = MOOD.wet = MOOD_WET.value = MOOD.flash = MOOD.grace = 0; MOOD.bolt.w = 0; moodRain(0); return; }
   MOOD.want = MOOD.force ?? moodStormNow(); if (MOOD.fresh) { MOOD.storm = MOOD.want; MOOD.fresh = false; } else MOOD.storm += (MOOD.want - MOOD.storm) * Math.min(1, dt * 0.06);
   moodGrace(L, dt);
-  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = MOOD.wet * 0.7; // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
+  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = 0.45 * clamp((MOOD.wet - (L.wet || 0)) / (1.001 - (L.wet || 0)), 0, 1); // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
   moodRain(dt);
   const w = 1 + 1.5 * MOOD.storm; MOOD.drift.x -= dt * 0.9 * w; MOOD.drift.y -= dt * 0.35 * w; GRASS.uniforms.uWind.value = 1 + 1.1 * MOOD.storm;
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
@@ -196,10 +197,16 @@ function moodBolt() { const L = lookOf(G.planet), f = L.front || [-0.6, 0, -0.8]
 function moodThunder() { if (!AUDIO.ctx || AUDIO.ctx.state !== 'running' || !NATURE.out || G.dialogue) return; const p = Math.random() - 0.5; hiss(3.4, 0.10, 'lowpass', 210, 55, 0, p, 0.7); hiss(2.2, 0.06, 'lowpass', 320, 90, 0.5, -p, 0.8); voice('sine', 52, 31, 2.8, 0.10, 0.1, p, 0.5); }
 
 // One earned light per world (art bible 1.6): for a minute or two the sky tears open, then it sinks back. Story code calls graceNow(seconds); R.grace, 0 to 1, holds it by hand.
-function graceNow(seconds = 80) { MOOD.graceT = seconds; }
+function graceNow(seconds = 80, from = 0) { MOOD.graceT = seconds; MOOD.grace = Math.max(MOOD.grace, from); }
+// A Star Key brings it by itself: on Glacius when it is won, on Haven at the first landing with a new one. Until then the sky of Glacius holds back its northern lights.
+function graceOfKeys() {
+  const s = G.prog && G.prog.story, id = G.planet.id; if (!s) return 1; if (MOOD.prog !== G.prog) { MOOD.prog = G.prog; MOOD.keys = MOOD.home = s.keys; }
+  if (s.keys > MOOD.keys) { MOOD.keys = s.keys; if (id === 'glacius') graceNow(110); } if (id === 'haven' && s.keys > MOOD.home && !G.title && !G.flight) { MOOD.home = s.keys; graceNow(80, 0.5); }
+  return id === 'glacius' && s.keys < 1 ? 0.28 : 1;
+}
 function moodGrace(L, dt) {
-  const want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
-  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
+  const held = graceOfKeys(), want = Math.max(R.grace || 0, MOOD.graceT > 0 ? 1 : 0), g = L.grace || L, u = R.skyUniforms; MOOD.graceT = Math.max(0, MOOD.graceT - dt); MOOD.grace += clamp(want - MOOD.grace, -dt / 90, dt / 6); const k = MOOD.grace;
+  u.cover.value = mix(L.clouds, g.clouds ?? L.clouds, k); u.auroraAmt.value = mix(L.aurora * held, g.aurora ?? L.aurora, k); R.renderer.toneMappingExposure = mix(L.exp, g.exp ?? L.exp, k); if (POST.comp) POST.comp.uniforms.saturation.value = mix(L.grade.sat, g.sat ?? L.grade.sat, k); MOOD.fill = mix(L.day.fill, g.fill ?? L.day.fill, k) / L.day.fill; MOOD.storm *= 1 - Math.min(1, k * dt * 2);
 }
 
 // ---------- Rain ----------
@@ -254,8 +261,8 @@ function sleepingLight(m) {
   m.customProgramCacheKey = () => 'sleeping'; return m;
 }
 // Stone so high that its top is lost in the clouds.
-function hazyStone(color, y0, y1, glowing, snow) { // snow: the colour that lies on everything that looks up
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture('stone'), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal('stone'); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
+function hazyStone(color, y0, y1, glowing, snow, tex = 'stone') { // snow: the colour that lies on everything that looks up
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture(tex), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal(tex); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
   m.onBeforeCompile = s => { s.uniforms.uTop = R.skyUniforms.top; s.uniforms.uSkyT = R.skyUniforms.time; s.fragmentShader = 'uniform vec3 uTop; uniform float uSkyT;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (snow ? ` diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(snow).toArray().map(v => v.toFixed(3)).join(', ')}), smoothstep(0.35, 0.75, (vec4(normal, 0.0) * viewMatrix).y));` : '')).replace('#include <fog_fragment>', `vec3 bare = gl_FragColor.rgb;
       #include <fog_fragment>
       { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); /* its top is lost in the real clouds behind it */ }`); };
@@ -421,9 +428,9 @@ function viewGiants() {
 // The matrix of an instance carries the place, the way it flies (second column, times its length) and its size (first column).
 function sparkMesh(n) {
   const g = new THREE.PlaneGeometry(1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...NO_ALPHA,
-    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
-      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
-    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.62 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); if (a < 0.01) discard;
+    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK, vN; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
+      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; vN = smoothstep(0.8, 3.0, distance(cameraPosition, o)); gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK, vN; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.42 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); a *= vN; if (a < 0.01) discard;
       gl_FragColor = vec4(vC * (vK > 0.5 ? 0.45 + 1.7 * hot * hot : 0.75) + vec3(0.5) * hot * hot * hot * max(vC.r, max(vC.g, vC.b)), a);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -431,9 +438,50 @@ function sparkMesh(n) {
   const im = new THREE.InstancedMesh(g, m, n); im.renderOrder = 6; return im;
 }
 function setSpark(im, i, pt) {
-  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 3.4 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
+  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 2.1 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
   A[o] = w; A[o + 1] = A[o + 2] = A[o + 3] = 0; A[o + 4] = pt.vx * l; A[o + 5] = pt.vy * l + (fly ? 0.0001 : 0); A[o + 6] = pt.vz * l; A[o + 7] = 0; A[o + 8] = A[o + 9] = 0; A[o + 10] = fly ? 1 : 0; A[o + 11] = 0; A[o + 12] = pt.x; A[o + 13] = pt.y; A[o + 14] = pt.z; A[o + 15] = 1;
 }
 
 let COIN_METAL = null; // one for the whole game, never given back
 function coinMetal() { return COIN_METAL || (COIN_METAL = new THREE.MeshStandardMaterial({ color: '#c69a4e', metalness: 0.85, roughness: 0.32, emissive: '#6a3c0c', emissiveIntensity: 0.7 })); }
+
+// ---------- Shots ----------
+// A shot in the air: white-hot in front, its own colour behind that, and burnt out at the end. One mesh, one material per colour, so it costs what the coloured bar cost.
+const TRACERS = {};
+function tracer(color, long) {
+  const m = TRACERS[color] || (TRACERS[color] = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, name: 'tracer' }));
+  const g = geo('tracer' + color + long, () => {
+    const rings = [[0.10, 0.004, 5], [0.05, 0.030, 4.2], [-0.06, 0.036, 2.6], [-0.30, 0.026, 1.0], [-0.62, 0.015, 0.35], [-1, 0.003, 0]], n = 7, P = [], C = [], I = [], own = new THREE.Color(color), c = new THREE.Color();
+    rings.forEach(([z, r, k], j) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; P.push(Math.cos(a) * r, Math.sin(a) * r, z * long); c.copy(own).lerp(moodC.set('#ffffff'), j < 2 ? 0.75 : j === 2 ? 0.3 : 0).multiplyScalar(k * 0.6); C.push(c.r, c.g, c.b); if (j) { const q = (j - 1) * n, u = (i + 1) % n; I.push(q + i, q + u, q + n + i, q + u, q + n + u, q + n + i); } } });
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); b.setIndex(I); return b; });
+  m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.castShadow = false; return o;
+}
+
+// ---------- Pyra: the last titan of the old war ----------
+// It knelt down before the mountain, both hands on its sword, and never got up again. Three lances in its back, half a cloak, the rock has closed round its knees. A hundred and forty metres high, one mesh.
+function fallenTitan(add, rnd) { // seen from the camp and the pitch it looks to the right, at the Gate; f = forward, y = up, z = depth
+  const L = [], up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), P = (f, y, z) => [-f, y, z];
+  const limb = (a, b, r0, r1, n = 10, rough = 0.07) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(), g = sculpt(new THREE.CylinderGeometry(r1, r0, l, n, 5), rough, 0.7, a[0]); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); L.push(g); };
+  const lump = (a, rx, ry, rz, lean = 0, rough = 0.09, d = 2) => L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, d), rough, 1.6, a[1]), ...a, 0, 0, lean, rx, ry, rz));
+  const plate = (a, w, h, d, lean = 0, turn = 0) => L.push(placed(new THREE.BoxGeometry(w, h, d), ...a, 0, turn, lean));
+  // Trunk: hips, a belt of plates, a deep chest that hangs forward, a bent back.
+  lump(P(0, 31, 0), 13, 11, 15); limb(P(0, 32, 0), P(12, 56, 0), 12, 14); lump(P(12, 61, 0), 16, 19, 20, 0.5); lump(P(3, 70, 0), 13, 10, 17, 0.4); for (let i = 0; i < 3; i++) plate(P(9 - i * 3, 40 - i * 5, 0), 25 + i * 2, 4.2, 30 + i, 0.42 - i * 0.1); limb(P(1, 33, 12), P(9, 12, 15), 7, 9, 6); limb(P(2, 33, -12), P(6, 14, -15), 7, 9, 6);
+  // Legs: one foot on the ground, one knee.
+  limb(P(3, 30, 10), P(33, 35, 13), 10.5, 8.5); lump(P(34, 36, 13), 9.5, 9.5, 9); plate(P(41, 37, 13), 3, 15, 12, -0.25); limb(P(34, 35, 13), P(33, 2, 13), 8.2, 5.8); plate(P(39.5, 20, 13), 3, 22, 9, 0.02); plate(P(40, 1, 13), 25, 7, 12); limb(P(1, 28, -10), P(7, 5, -11), 10.5, 9); lump(P(8, 4, -11), 10, 9, 9); limb(P(7, 5, -11), P(-36, 3, -11), 8, 5.5);
+  // Shoulders in three layers, the arms, both hands on the hilt.
+  for (const k of [1, -1]) { const e = P(31, 50, 23 * k), h = P(48, 63 + k * 3, 2.5 * k); lump(P(17, 73, 21 * k), 12, 9.5, 11, 0.5); lump(P(17.5, 68, 25 * k), 11.5, 7, 9.5, 0.5); limb(P(18, 70, 23 * k), e, 7.6, 6); lump(e, 7, 7, 7); limb(e, h, 7, 4.6); lump(h, 5, 4.2, 5, 0, 0.12, 1); }
+  // Head: bowed, a helmet with a ridge; one long horn, and one that is broken off.
+  limb(P(17, 74, 0), P(30, 84, 0), 8.5, 6.5); limb(P(30, 95, 0), P(37, 77, 0), 6.6, 5.4, 9, 0.02); lump(P(30, 95, 0), 6.6, 6, 6.6, 0.4, 0.02); plate(P(38, 84.5, 0), 5.6, 13, 6, 0.38); plate(P(28.5, 99, 0), 15, 6, 1.6, 0.62);
+  const horn = (z, n) => { let a = P(29, 92, 4 * z); for (let i = 0; i < n; i++) { const t = (i + 1) / 6, b = P(29 - 25 * t + 6 * t * t, 92 + 5 * t + 27 * t * t, z * (4 + 13 * Math.sin(t * 2.4))); limb(a, b, 3.2 * (1 - i / 6.4), 3.2 * (1 - (i + 1) / 6.4), 7, 0.03); a = b; } }; horn(1, 6); horn(-1, 2);
+  // The sword, as long as a street, standing in the rock.
+  plate(P(51, 29, 0), 8.5, 66, 2.6); plate(P(51, 29, 0), 3, 66, 3.6); plate(P(51, 60, 0), 36, 3.6, 5); for (const k of [-1, 1]) plate(P(51 + k * 18, 61.5, 0), 4, 7, 5.6); limb(P(51, 60, 0), P(51, 78, 0), 1.9, 1.9, 7, 0); lump(P(51, 80, 0), 3.6, 3.6, 3.6, 0, 0.02, 1);
+  // Half a cloak, torn into strips.
+  for (let i = 0; i < 10; i++) { const e = [26, 8, 34, 14, 3, 20, 6, 30, 10, 42][i], w0 = -1.45 + i * 0.32, g = new THREE.PlaneGeometry(6.4, 1, 1, 7), a = g.attributes.position; for (let k = 0; k < a.count; k++) { const t = 0.5 - a.getY(k), w = a.getX(k) * (1 - 0.5 * t * t), R = 14 + 20 * Math.pow(t, 0.8) * (0.35 + 0.65 * Math.cos(w0)) + 3 * Math.sin(t * 5 + i * 2) * t; a.setXYZ(k, -(9 - Math.cos(w0) * R - Math.sin(w0) * w), 80 - (80 - e) * t, Math.sin(w0) * R * 1.25 + Math.cos(w0) * w); } const q = g.toNonIndexed(), b = q.clone(), n = b.attributes.position; for (let k = 0; k < n.count; k += 3) { const x = n.getX(k), y = n.getY(k), c = n.getZ(k); n.setXYZ(k, n.getX(k + 1), n.getY(k + 1), n.getZ(k + 1)); n.setXYZ(k + 1, x, y, c); } q.computeVertexNormals(); b.computeVertexNormals(); b.translate(0.5, 0, 0); L.push(q, b); }
+  // Three lances: one went right through.
+  for (const [a, b, r] of [[P(-44, 124, -6), P(33, 36, 4), 1.25], [P(-34, 92, 12), P(2, 66, 6), 1], [P(-9, 113, -13), P(6, 72, -6), 1]]) { limb(a, b, r, r, 6, 0); if (r > 1.1) { const g = new THREE.ConeGeometry(3.4, 17, 4); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize())); g.translate(...b); L.push(g); } }
+  // The ground that has closed round it.
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 4 + rnd() * 6; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 18) - 6, -5 + rnd() * 3, Math.sin(a) * (24 + rnd() * 14), rnd(), rnd() * 6, rnd(), r * 1.7, r, r)); }
+  const at = [-140, 4, -112, 0.42 + Math.PI], g = mergeAll(L); // left of the volcano from the camp and from the pitch
+  g.scale(1.3, 1.3, 1.3); add(g, hazyStone('#241f20', 190, 320, null, '#4a4140', 'metal'), ...at);
+  const eye = placed(new THREE.BoxGeometry(2.4, 1.5, 11), ...P(39.2, 88.5, 0), 0, 0, 0.38); eye.scale(1.3, 1.3, 1.3); add(eye, neon('#e2491a'), ...at); // it is not quite out
+}

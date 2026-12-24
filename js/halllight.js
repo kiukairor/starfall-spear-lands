@@ -58,6 +58,7 @@ const HALL_GLSL = `
       float far = (wp.x - 56.0) / 26.0, c = uHallA.w * (0.16 + 1.0 / (1.0 + far * far * 2.0)) * (1.0 - 0.55 * aisle); vec3 wd = normalize(vec3(-1.0, 0.34, (32.0 - wp.z) * 0.03));
       reflectedLight.directDiffuse += material.diffuseColor * vec3(0.16, 0.42, 0.62) * c * (0.35 + 0.65 * max(dot(n, wd), 0.0)) * (0.35 + 0.65 * smoothstep(-0.9, 0.5, dot(n, wd)));
     }
+    if (inside > 0.5 && deep < 0.5) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.050, 0.082, 0.135) * (0.7 + 1.5 * aisle) * (0.55 + 0.45 * n.y + 0.5 * pow(1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0), 3.0)) * (0.30 + 0.70 * uHallP[0].x); // the blue hour finds its way under the balconies too
     if (inside > 0.5 && uHallR.z > 0.01) reflectedLight.directDiffuse += material.diffuseColor * vec3(0.04, 0.40, 0.30) * uHallR.z * (0.35 + 0.65 * max(n.y, 0.0)) * (1.0 - 0.6 * aisle) * (1.0 - deep) * (0.55 + 0.45 * sin((wp.x + uHallR.w * 3.4) * 0.27 + 1.3 * sin(wp.z * 0.19 + wp.x * 0.08))); // the aurora through the roof: it runs over the floor and the faces
     if (deep > 0.5) { // two old lamps on the stair; a pale round of daylight falls through the glass in the floor above
       hallLamp(vec3(92.78, -0.9, 41.4), 26.0, 9.0, geometry, material, reflectedLight); hallLamp(vec3(91.22, -4.3, 37.6), 26.0, 9.0, geometry, material, reflectedLight);
