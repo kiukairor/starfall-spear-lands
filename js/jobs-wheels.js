@@ -45,12 +45,18 @@ function driveRoute(g, k, inp, vmax = 99, lat = 3.4) {
 // It costs nothing but the time. On the easiest level it comes sooner, and she says so before.
 const BW = { key: '', best: 0, t: 0, push: 0, P: null, i: 0, was: 0, tick: 0, x: 0, z: 0, n: 0 };
 const backAfter = () => [9, 15, 15][easyWay()];
-function keepWay(key, k, dt, then) { // in every step while you drive along JW.guide. then(): the job lays its way anew
-  const g = JW.guide; if (!g || !k || JW.cut) return; const x = G.player.x / PX, z = G.player.y / PX, n = g.P.length, q = g.P[Math.min(g.i, n - 1)], off = Math.hypot(q[0] - x, q[1] - z), rem = (n - 1 - g.i) * 2 + off, id = key + Math.round(g.at[0]) + ',' + Math.round(g.at[1]);
+function keepWay(key, k, dt, then, g = JW.guide) { // in every step while you drive along a way (JW.guide). then(): the job lays its way anew
+  if (!g || !k || JW.cut) return; stillHelp(k, dt, g); const x = G.player.x / PX, z = G.player.y / PX, n = g.P.length, q = g.P[Math.min(g.i, n - 1)], off = Math.hypot(q[0] - x, q[1] - z), rem = (n - 1 - g.i) * 2 + off, id = key + Math.round(g.at[0]) + ',' + Math.round(g.at[1]);
   if (BW.key !== id) { Object.assign(BW, { key: id, best: rem, t: 0, push: 0, P: g.P, i: g.i, was: rem, tick: 0, x, z }); return; }
   if (Math.hypot(x - BW.x, z - BW.z) > 2.5 || Math.abs(DRIVE_IN.throttle) < 0.2 || k.limit === 0) { BW.x = x; BW.z = z; BW.push = 0; } else BW.push += dt;
   if (rem < BW.best + 6) { BW.best = Math.min(BW.best, rem); BW.t = 0; if (off < 9) { BW.P = g.P; BW.i = g.i; } } else if ((BW.tick += dt) > 0.5) { if (rem > BW.best + 8) BW.t += BW.tick * (rem < BW.was - 1 ? 0.5 : 1); BW.tick = 0; BW.was = rem; }
   if (BW.t > backAfter() && rem > BW.best + 20 || BW.push > backAfter() + 3) { const P = BW.P, i = BW.i, wedged = BW.push > BW.t; BW.t = BW.push = 0; if (easyWay() < 2 && !wedged && G.time - (JW.backs ? JW.backs.at : -99) > 14) { if (easyWay() === 0) JW.backs = null; turnSay('back'); } cutBlack(() => { if (roadRide() !== k) return; setBack(k, P, i); BW.key = ''; if (then) then(); }, 0.5); }
+}
+// Whoever stands for half a minute without touching anything is told what there is to do, like with the key R: the keys of the vehicle, the goal, the next corner. Whoever stands in the way backs off a little.
+const STOOD = { t: 0, x: 0, z: 0, n: 0 };
+function stillHelp(k, dt, g) {
+  const x = G.player.x / PX, z = G.player.y / PX; if (Math.hypot(x - STOOD.x, z - STOOD.z) > 1.5 || k.limit === 0 || JW.cut) { STOOD.x = x; STOOD.z = z; STOOD.t = STOOD.n = 0; return; } if ((STOOD.t += dt) < 30 || remarksBusy()) return; STOOD.t = 0; if (STOOD.n++ > 2) return;
+  if (typeof whatNow === 'function') whatNow(); for (const c of TR.cars) if (c.v < 0.1 && c.wait > 4 && !(c.back > 0) && Math.hypot(c.x - x, c.z - z) < 16) { c.back = 14; c.rest = 12; } const t = g && g.turns.find(t => t.i > g.i + 2); if (t && (t.i - g.i) * 2 < 70) turnSay(t.a < 0 ? 'left' : 'right');
 }
 // The place itself: a car's length free of walls and of what stands there; whoever drives there makes room while it is dark.
 function setBack(k, P, i) {
@@ -63,9 +69,9 @@ function standAt(k, x, z, h) {
 // One key puts down what you have taken on, whenever you like. Nothing is lost: the lamp burns again, and what helped you is kept. js/game.js asks here, js/bonus.js shows the line.
 function leaveJob() {
   if (JW.cut || G.cine || G.dialogue || WHEELS.falling) return false; if (earthJob) { const id = earthJob, go = () => { if (earthJob === id) jobDrop(); }; sfx('tick', 0.5); if (id === 'e_lines' && TL.on) linesLeave(go); else if (roadRide() && roadRide().job === id) cutBlack(() => { const k = roadRide(); if (k) k.speed = 0; go(); }, 0.3); else go(); return true; }
-  if (typeof LD !== 'undefined' && LD.on) { sfx('tick', 0.5); lastRest(!LD.rest); return true; } return false;
+  if (typeof LD !== 'undefined' && LD.on) { sfx('tick', 0.5); lastRest(!LD.rest); return true; } return typeof FARE !== 'undefined' && !!FARE.who && Math.abs(G.kart ? G.kart.speed : 0) < 3 * PX && fareLeave();
 }
-const leaveLine = () => (earthJob ? `${K('b')} to put the job down` : typeof LD !== 'undefined' && LD.on ? (LD.rest ? `${K('b')} to go on to the station` : `${K('b')} to leave it for now`) : '');
+const leaveLine = () => (earthJob ? `${K('b')} to put the job down` : typeof LD !== 'undefined' && LD.on ? (LD.rest ? `${K('b')} to go on to the station` : `${K('b')} to leave it for now`) : typeof FARE !== 'undefined' && FARE.who ? `stop and ${K('b')} to let them out` : '');
 
 // ---------- Vehicles that belong to a job ----------
 // You may get out and walk about. It stands where you left it, and it is still the job when you get in again.
@@ -166,6 +172,7 @@ Object.assign(jobs.e_bus, {
   step(dt) {
     const B = JW.bus; if (!B) return; B.t += dt; const k = roadRide(), c = theBus();
     if (B.phase === 'hunt') {
+      if (k && !B.stand) stillHelp(k, dt);
       const s = earthPlaces().busstop, d = c ? Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX) : 999; B.away = d > 230 && Math.hypot(s.x - G.player.x / PX, s.z - G.player.y / PX) > 230 ? B.away + dt : 0; if (B.away > 240) { jobDrop(); return; } if (!c) return;
       c.door = damp(c.door || 0, B.stand && c.v < 0.6 || k && besideBus(c, k) ? 1 : 0.12 + 0.1 * Math.sin(G.time * 2.3), 5, dt); // nobody has shut it
       if (k && besideBus(c, k)) { B.beside += dt; if (B.beside > holdOf() * 0.4 && !B.told) { B.told = 1; roadNow('E105'); } if (B.beside > holdOf()) B.ready = 1.4; } else { B.beside = Math.max(0, B.beside - dt * 0.7); if (B.beside === 0 && B.ready <= 0) B.told = 0; } B.ready -= dt; WHEELS.onE = q => { if (B.ready > 0 && B.phase === 'hunt') { boardBus(c); return true; } return false; };
