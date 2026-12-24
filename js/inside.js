@@ -90,6 +90,7 @@ function viewInside(F, dt) {
 function flameShade(l, far = 9) { if (GFX.quality !== 'high') return l; l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.12; l.shadow.camera.far = far; l.shadow.bias = -0.006; l.shadow.normalBias = 0.03; l.shadow.radius = 3; return l; }
 // Rock, plaster, old wood: one material with a grain that needs no picture, wet where it is told to be. With lay it also wears one of the
 // town's own surfaces (js/earthlook.js: 0 cobbles, 1 asphalt, 2 paving, 3 planks, 4 plaster, 5 brick, 6 dressed stone, 7 slates), m metres wide;
+// crag: metres between small broken blocks, each with a tilt of its own and dark seams between them, cut in the picture and not in the net.
 // tri: from three sides, for round things; facet 0..1: broken faces instead of round ones; turn: boards the other way; tone 0..1 how much the grain changes the colour.
 function stoneMat(o = {}) {
   const lay = o.lay !== undefined && typeof EL !== 'undefined' && EL.u ? o.lay : -1, m = new THREE.MeshStandardMaterial({ vertexColors: !!o.vc, color: o.color || '#8a7f70', roughness: o.rough ?? 0.9, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.12 }), F2 = v => (+v).toFixed(2), fine = F2(o.fine || 1), deep = F2(o.deep ?? 0.5), wet = F2(o.wet || 0), tone = F2(o.tone ?? 1), lite = GFX.quality === 'low'; m.userData.once = true;
@@ -105,12 +106,12 @@ function stoneMat(o = {}) {
  float sW = ${wet} * smoothstep(0.42, 0.7, s3(vStone * 0.6));
 #endif
  diffuseColor.rgb *= 1.0 - 0.45 * sW;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.16, sW * 0.85);')
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${o.facet ? `normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), ${F2(o.facet)}));` : ''} { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${o.facet ? `normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), ${F2(o.facet)}));` : ''} ${o.crag && !lite ? `{ vec3 q = vStone * vec3(1.0, 0.72, 1.0) / ${F2(o.crag)} + 0.7 * vec3(s3(vStone * 1.9), s3(vStone * 1.9 + 7.0), s3(vStone * 1.9 + 13.0)), i = floor(q - 0.5), C = i; float d1 = 9.0, d2 = 9.0; for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), r = c + 0.15 + 0.7 * vec3(s1(c), s1(c + 17.0), s1(c + 31.0)) - q; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; C = c; } else if (d < d2) d2 = d; } float e = smoothstep(0.0, 0.16, sqrt(d2) - sqrt(d1)), far = smoothstep(26.0, 9.0, length(vViewPosition)); vec3 t = vec3(s1(C + 5.0), s1(C + 9.0), s1(C + 13.0)) - 0.5; normal = normalize(normal + (viewMatrix * vec4(t, 0.0)).xyz * (0.4 + 0.75 * far) * e); diffuseColor.rgb *= mix(1.0, mix(0.3, 0.72 + 0.5 * s1(C + 3.0), e), 0.3 + 0.7 * far); }` : ''} { float e = 0.03; vec3 g = vec3(stoneH(sP + vec3(e, 0, 0)) - sH, stoneH(sP + vec3(0, e, 0)) - sH, stoneH(sP + vec3(0, 0, e)) - sH) / e * ${deep} * (1.0 - 0.6 * sW); g = (viewMatrix * vec4(g, 0.0)).xyz; normal = normalize(normal - 0.35 * (g - dot(g, normal) * normal));
 #ifdef LAY
  normal = normalize(normal + (viewMatrix * vec4(sG, 0.0)).xyz * ${F2(o.relief ?? 1)} * (1.0 - 0.7 * sW));
 #endif
  }`);
-  }; m.customProgramCacheKey = () => 'stone' + [o.facet || 0, fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
+  }; m.customProgramCacheKey = () => 'stone' + [o.crag || 0, o.facet || 0, fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
 }
 // Broken rock out of a round shape: every place belongs to the nearest of many crooked blocks, each with a face of its own, set in or out; out(p): which way
 // is outwards. size: metres between blocks (flat ones, like beds of stone), amp: how far they stand out.

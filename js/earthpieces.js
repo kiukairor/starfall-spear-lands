@@ -1,7 +1,7 @@
 // EARTH, the bridges and the landmarks of the six other pieces of the plate: a hanging bridge with two stone gates, a bridge with half its leaf, a wooden tower of five roofs, a high bridge with arcades, an arch at
 // the end of a quay, water tanks and iron stairs over an avenue, a street that folds eight times. All our own forms: types, not likenesses. Each piece is one mesh and vanishes when one looks elsewhere.
 const EPC = { wires: [], piece: [] };
-const EPK = { paint: [12, 0, 0, 0], wood: [13, 0, 0, 0], cloth: [14, 0, 0, 0], rust: [15, 0, 0, 0], ash: [3, 2, 0, 0], roof: [2, 0, 0, 0], brick: [3, 1, 0, 16], sett: [11, 1, 0, 0] };
+const EPK = { paint: [12, 0, 0, 0], wood: [13, 0, 0, 0], cloth: [14, 0, 0, 0], rust: [15, 0, 0, 0], ash: [3, 2, 0, 0], roof: [2, 0, 0, 0], brick: [3, 1, 0, 16], rail: [3, 1, 9, 16], sett: [11, 1, 0, 0] };
 // A frame of its own: u along (dx, dz), w to its right; heights are those of the world.
 const earthFrame = (x, z, dx, dz) => (u, y, w) => [x + dx * u - dz * w, y, z + dz * u + dx * w];
 const EPU = [[0, 0], [1, 0], [1, 1], [0, 1]];

@@ -74,21 +74,21 @@ function seatFor(id, q) {
 }
 function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); sitDown(m, G.time); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
 // The bodies of artist 2 (js/named.js, assets/named.js), one for each name. Fetched on the way there, kept, and until then nobody stands in for them.
-const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up' };
+const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up', E007: 'listen', E009: 'ticket', E081: 'write', E082: 'write', E084: 'ticket', E204: 'ticket', E151: 'talk', E152: 'call', E154: 'call', E157: 'hark', E164: 'hark', E201: 'look_up' };
 function namedAsk(id) { const q = NAMED[id] || (NAMED[id] = {}), key = 'named_' + id; if (q.p || q.ask || q.bad) return q; if (!window.SF_ASSETS || !SF_ASSETS[key] || !window.EarthFolk) { q.bad = true; return q; } q.ask = true; parseGlb(key).then(g => { q.p = new EarthFolk(g, id); SF_ASSETS[key] = null; Object.assign(q.p.root.userData, { kind: 'human', scale: 1, named: id }); }).catch(e => { q.bad = true; console.warn('somebody with a name', id, e); }); return q; }
 const SAID = { who: null, till: 0 }; { const o = oddSay; oddSay = function (who, text) { SAID.who = who; SAID.till = G.time + 0.6 * Voice.slow(text); SAID.text = text; return o(who, text); }; } // who is speaking in passing
 function namedPose(m, dt) {
   const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
   if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
-  if (text !== p.words) { p.words = text; const k = text && Object.keys(NAMED_CLIP).find(k => EW[k][1] === text); p.play(k ? NAMED_CLIP[k] : text ? 'talk' : 'idle'); } else if (!text && p.now !== 'eat') p.play(here ? 'listen' : 'idle');
+  const said = here ? l[1] : text; if (said !== p.words) { p.words = said; const k = said && Object.keys(NAMED_CLIP).find(k => EW[k][1] === said), c = k && p.acts[NAMED_CLIP[k]] ? NAMED_CLIP[k] : null; p.play(c || (text ? 'talk' : here ? 'listen' : 'idle')); } else if (!said && p.now !== 'eat') p.play('idle');
   if (id === 'voss') { const E = earthProg(), i = here ? d.lines[0] === EW.E179 ? d.i : -1 : -1; p.prop = !!E.fin || i >= 7; if (E.fin && !here && !passing && (p.bite = (p.bite ?? 5) - dt) < 0) { p.bite = 11 + Math.random() * 9; p.play('eat'); } }
-  p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; // everybody's body is reckoned from the ground they stand on p.low(far > 8); p.update(dt); return true;
+  p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; if (!NPC_BY_ID[id].sits && near < 5.5) m.rotation.y = lerpAngle(m.rotation.y, Math.atan2(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), 1 - Math.exp(-dt * 2.4)); if (p.isFar !== far > 8) p.low(p.isFar = far > 8); p.update(dt); return true; // everybody's body is reckoned from the ground they stand on
 }
-for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : sitPose(m, dt, id === 'leonie' ? 60 : 8));
+for (const id in EARTH_FOLK) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : EARTH_FOLK[id].sits ? sitPose(m, dt, id === 'leonie' ? 60 : 8) : false);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
   if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
-  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); const a = n.sits && d < 170 ? namedAsk(id) : null; if (i < 0 && d < 62 && npcVisible(n) && !TALE.built && !(a && !a.p && !a.bad)) { TALE.built = 1; const m = a && a.p ? a.p.root : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
+  for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); const a = d < 170 ? namedAsk(id) : null; if (i < 0 && d < 62 && npcVisible(n) && !TALE.built && !(a && !a.p && !a.bad)) { TALE.built = 1; const m = a && a.p ? a.p.root : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
   TALE.built = 0;
 }
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });
@@ -112,7 +112,7 @@ function earthGoal() { const g = goalPlace(), f = g && wayFoot(g.x, g.z); return
 function goalPlace() {
   const s = earthStep(), hx = G.player.x / PX, hz = G.player.y / PX, P = earthPlaces(), ship = shipPos(), at = (id, line) => ({ x: P[id].x, z: P[id].z, id, line }), J = earthJob && jobs[earthJob];
   if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way }; }
-  if (s === 'e_ticket') { const c = !G.kart && !(earthProg().taken || []).length && typeof nearestCar === 'function' && nearestCar(hx, hz); return c ? { x: c.x, z: c.z, id: 'car', line: 'E061' } : at('hanging', 'E060'); }
+  if (s === 'e_ticket') return at('hanging', 'E060');
   if (s === 'e_lamps' || s === 'e_under') { let b = null; for (const id of JOB_IDS) if (jobOpen(id)) { const q = P[EARTH_JOBS[id].place], d = Math.hypot(q.x - hx, q.z - hz) - (s === 'e_under' && id === 'e_search' ? 9999 : 0); if (!b || d < b.d) b = { d, x: q.x, z: q.z, id, line: EARTH_JOBS[id].way }; } return b; }
   if (s === 'e_413') return (earthProg().fin | 0) > 0 ? at('root', 'E060') : at('bench', 'E058');
   return { x: ship.x / PX, z: ship.y / PX, id: 'ship', line: 'E059' };
@@ -202,7 +202,7 @@ function earthLeaves() {
 // The Gate stands open a hand's width: no flight with a hub and an enemy, only through. The film is Streets' (earthPassFilm); until then white, and rain.
 function earthPassage(to) {
   G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); } };
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(land); else { cloudWhite(1, 0.7); setTimeout(land, 900); }
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(go); else { cloudWhite(1, 0.7); setTimeout(go, 900); }
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 
@@ -239,6 +239,10 @@ function viewDawn(dt) {
   const L = TEAR.bits; if (!L.length && !TEAR.m.count) return; L.forEach(b => { if (b.y > 0.02) { b.t += dt; b.y -= dt * (0.55 + 0.25 * Math.sin(b.t * 5 + b.s)); b.x += dt * 0.35 * Math.sin(b.t * 3.1 + b.s); b.z += dt * 0.35 * Math.cos(b.t * 2.6 + b.s); } else { b.y = 0.02; b.flat = 1; } }); L.forEach((b, i) => { cvQ.setFromEuler(cvE.set(b.flat ? -Math.PI / 2 : b.t * 4 + b.s, b.s * 3, b.flat ? 0 : b.t * 3)); TEAR.m.setMatrixAt(i, cvM.compose(cvP.set(b.x, b.y, b.z), cvQ, cvS.setScalar(1))); }); TEAR.m.count = L.length; TEAR.m.instanceMatrix.needsUpdate = true;
 }
 EARTH_FOLK.colette.npc.pose = (m, dt) => { // while she speaks of them, her hands do it
+  if (m.userData.named) { // her pad: one after the other torn off, and let go
+    namedPose(m, dt); const p = NAMED.colette.p, l = G.dialogue && G.dialogue.lines && G.dialogue.lines[G.dialogue.i]; if (TEAR.pack) TEAR.pack.visible = false; if (dawnK() < 0.5 || !l || l[1] !== EW.E204[1] || TEAR.w !== R.world) return true;
+    const was = TEAR.k; TEAR.k += dt; if (was < 1.7 && TEAR.k >= 1.7) { p.root.updateMatrixWorld(true); p.bones.hand_r.getWorldPosition(cvT); for (let i = 0; i < 5; i++) { if (TEAR.bits.length >= 70) TEAR.bits.shift(); TEAR.bits.push({ x: cvT.x + (Math.random() - 0.5) * 0.12, y: cvT.y, z: cvT.z + (Math.random() - 0.5) * 0.12, t: 0, s: Math.random() * 6 }); } if (AUDIO.ctx) hiss(0.22, 0.16, 'highpass', 2600, 4200, 0, 0, 1); } if (TEAR.k > 2.3) { TEAR.k = 0; p.now = ''; p.play('ticket', 0.3); } return true;
+  }
   const d = G.dialogue, l = d && d.lines && d.lines[d.i]; if (dawnK() < 0.5 || !l || ![EW.E203, EW.E204, EW.E205].some(q => q[1] === l[1]) || !m.userData.elbows || !TEAR.pack) { if (TEAR.pack) TEAR.pack.visible = false; return false; }
   animatePerson(m, 0, G.time, { speed: 0, idle: 'Idle_Loop' }); const n = Math.max(1, Math.min(14, earthProg().tickets || 1)), was = TEAR.k; TEAR.k = (TEAR.k + dt / 1.15) % 1; const open = TEAR.n < n ? clamp((TEAR.k - 0.35) * 3.2, 0, 1) : 0; m.updateMatrixWorld(true); for (const i of [0, 1]) { const s = i ? 1 : -1; cvT.set(s * (0.045 + open * 0.13), 1.16 + open * 0.05 * s, 0.34).applyMatrix4(m.matrixWorld); aimArm(m, i, cvT, 1); }
   if (was < 0.5 && TEAR.k >= 0.5 && TEAR.n < n) { TEAR.n++; cvT.set(0, 1.16, 0.36).applyMatrix4(m.matrixWorld); for (let i = 0; i < 5; i++) { if (TEAR.bits.length >= 70) TEAR.bits.shift(); TEAR.bits.push({ x: cvT.x + (Math.random() - 0.5) * 0.2, y: cvT.y, z: cvT.z + (Math.random() - 0.5) * 0.2, t: 0, s: Math.random() * 6 }); } if (AUDIO.ctx) hiss(0.22, 0.16, 'highpass', 2600, 4200, 0, 0, 1); }
