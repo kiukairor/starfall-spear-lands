@@ -1155,12 +1155,12 @@ function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
   const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
-  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.7 * alpha;
+  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.85 * alpha;
   c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
-  for (const w of [4.5, 2]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.6)' : BONE; c.beginPath(); c.moveTo(1, -7); c.lineTo(8, 0); c.lineTo(1, 7); c.stroke(); }
-  c.restore(); c.globalAlpha = 0.9 * alpha;
-  c.font = "500 15px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
-  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -20 : 28), 20, H - 10), BONE, 13); c.restore();
+  for (const w of [6, 2.6]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.65)' : BONE; c.beginPath(); c.moveTo(0, -9); c.lineTo(10, 0); c.lineTo(0, 9); c.stroke(); }
+  c.restore(); c.globalAlpha = alpha;
+  c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 7; c.font = "500 19px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
+  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 32), 20, H - 10), BONE, 17); c.restore();
   return true;
 }
 
@@ -1242,7 +1242,7 @@ function renderOverlay() {
     stepArrow(R.dt || 0, target);
     if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), ARROW.k)) {
       const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
-      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 15); c.globalAlpha = 1; }
+      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
     }
   }
 

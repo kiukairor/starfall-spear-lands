@@ -60,7 +60,8 @@ function guidePause(on) {
 
 function stepGuide(dt) {
   const g = GUIDE, st = G.prog.story, p = G.player;
-  if (g.shown > 0 && (g.shown -= dt) <= 0) goalSmall();
+  if (g.shown > 0 && (g.shown -= dt) <= 0) { goalSmall(); if (!G.prog.toldR) g.tellR = 1; }
+  if (g.tellR && !Voice.now && !NOTE.now && !NOTE.list.length && !G.modal && !hushed() && !(G.combatT > 0)) { g.tellR = 0; G.prog.toldR = 1; toast(`Press ${K('r')} whenever you do not know what to do.`, BONE, 8000); } // once in a whole game: the first time the task steps back into one line
   g.flash = Math.max(0, g.flash - dt);
   if (g.want && (g.wait -= dt) <= 0 && (!Voice.now || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
