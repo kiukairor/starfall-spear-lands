@@ -15,13 +15,13 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 // The fourth number switches on the ground of Earth: a whole city on hills, heights in a small picture (js/earthplan.js), added the same way.
 const DECK = HILL_N * 4;
 function deckAt(x, z) {
-  if (HILL[DECK + 3]) return earthY(x, z);
+  if (HILL[DECK + 3]) return earthHigh(x, z);
   if (HILL[DECK + 1] && x > HILL[DECK + 8] && z > HILL[DECK + 9] && x < HILL[DECK + 10] && z < HILL[DECK + 11]) return HILL[DECK + 1] + HILL[DECK + 2] * (z - (HILL[DECK + 9] + HILL[DECK + 11]) / 2);
   return HILL[DECK] && x > HILL[DECK + 4] && z > HILL[DECK + 5] && x < HILL[DECK + 6] && z < HILL[DECK + 7] ? HILL[DECK] : 0;
 }
 const hillAt = (x, z) => hillBase(x, z) + deckAt(x, z);
 function hillBase(x, z) {
-  let y = 0;
+  let y = 0; if (HILL[DECK + 3]) return 0; // on Earth the places of the hills hold the roofs
   for (let i = 0; i < DECK; i += 4) {
     if (!HILL[i + 3]) break;
     const dx = x - HILL[i], dz = z - HILL[i + 1], k = 1 - (dx * dx + dz * dz) / (HILL[i + 2] * HILL[i + 2]);
@@ -32,15 +32,16 @@ function hillBase(x, z) {
 const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}]; uniform highp sampler2D uEarthH;
   float earthY(vec2 p) { vec2 q = clamp(p * 0.25, vec2(0.0), vec2(239.99)), f = fract(q); ivec2 i = ivec2(q); float b = texelFetch(uEarthH, i + ivec2(1, 0), 0).r, c = texelFetch(uEarthH, i + ivec2(0, 1), 0).r;
     if (f.x + f.y < 1.0) { float a = texelFetch(uEarthH, i, 0).r; return a + (b - a) * f.x + (c - a) * f.y; } float d = texelFetch(uEarthH, i + ivec2(1, 1), 0).r; return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y); }
+  float earthR(vec2 p) { for (int i = 0; i < 10; i++) { vec4 a = uHill[i * 2], b = uHill[i * 2 + 1]; if (a.z == 0.0) break; vec2 d = p - a.xy; if (abs(d.x * b.x + d.y * b.y) < a.z && abs(d.y * b.x - d.x * b.y) < a.w) return b.z; } return earthY(p); }
   float deckY(vec2 p) {
-    if (uHill[${HILL_N}].w != 0.0) return earthY(p);
+    if (uHill[${HILL_N}].w != 0.0) return earthR(p);
     vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
     if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
     return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
   }
   float deckO(vec2 o, vec2 p) { return deckY(abs(o.x) + abs(o.y) < 0.001 ? p : o); }
-  float deckF(vec2 o, vec2 p) { return uHill[${HILL_N}].w != 0.0 ? earthY(p) : deckO(o, p); } // flat things on the ground follow the slope of a street
-  float hillB(vec2 p) { float y = 0.0; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
+  float deckF(vec2 o, vec2 p) { return uHill[${HILL_N}].w != 0.0 ? earthR(p) : deckO(o, p); } // flat things on the ground follow the slope of a street
+  float hillB(vec2 p) { float y = 0.0; if (uHill[${HILL_N}].w != 0.0) return y; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
   float hillY(vec2 p) { return hillB(p) + deckY(p); }
 `;
 const HILL_UNIFORM = { value: HILL }, EARTH_H = { value: null }; // the heights of Earth as a picture, null everywhere else
@@ -249,7 +250,7 @@ function useLand(id) {
   LAND.styles = L.city ? [] : ids.map(z => STYLE[L.style[z.id][0]](L.style[z.id][1]));
   LAND.drop = LAND.styles.some(s => s.h < 0);
   LAND.safe = { x: L.home.t[0] * PX, y: (L.home.t[1] + 3) * PX };
-  HILL.fill(0); if (L.city) HILL[DECK + 3] = 1; EARTH_H.value = L.city ? earthPicture() : null;
+  HILL.fill(0); if (L.city) { HILL[DECK + 3] = 1; earthRoofs(); } EARTH_H.value = L.city ? earthPicture() : null;
   L.rooms.filter(r => r[3]).slice(0, HILL_N).forEach((r, i) => HILL.set([r[0], r[1], Math.max(r[2] * 2.2, r[3] * 5.2), r[3]], i * 4));
 }
 
