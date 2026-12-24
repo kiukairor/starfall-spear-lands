@@ -87,7 +87,7 @@ const TITLE = { hero: [14.6, 146], rock: 9.6, back: 21.5, side: 5.2, up: 3.7, fo
 function openTitle(prog) {
   const T = TITLE, home = ZONE_BY_ID.haven_outpost, all = titleClear(home, T);
   G.title = true;
-  G.prog = Object.assign({}, prog || newProgress(Object.assign(defaultAvatar(), { name: '', cape: '#8a1a2a', outfit: '#3a5a7a', pants: '#2a2a30' }))); // a copy: the title is always Haven, the saved game stays where it is
+  G.prog = Object.assign({}, prog || newProgress(Object.assign(defaultAvatar(), { name: '', cape: '#4a1c1a', outfit: '#4a4a46', pants: '#26241f' }))); // a copy: the title is always Haven, the saved game stays where it is
   if (typeof MOOD !== 'undefined') { MOOD.force = T.storm; MOOD.fresh = true; }
   try { loadPlanet('haven'); } finally { for (const [z, list] of all) z.decorItems = list; }
   G.clock = 40;

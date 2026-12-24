@@ -1431,11 +1431,11 @@ function checkMilestones() {
     .sort((a, b) => a.tier - b.tier || a.price - b.price);
   if (unowned.length) {
     dropPickup('weapon', p.x + Math.cos(p.angle) * 50, p.y + Math.sin(p.angle) * 50, 0, unowned[0].id, true);
-    banner(`${next} kills!`, 'A weapon reward has dropped in front of you');
+    toast('A new weapon lies in front of you. Walk over it to take it.');
   } else {
     const bonus = 100 * prog.milestonesClaimed;
     prog.gold += bonus;
-    banner(`${next} kills!`, `Reward: ${bonus} credits`);
+    toast(`+${bonus} credits`);
   }
 }
 
@@ -1481,7 +1481,7 @@ function spawnRaiders(z) {
   const near = { x: z.cx, y: z.cy + 150 };
   if (!raid.warlord || !G.enemies.includes(raid.warlord)) {
     const tier = Math.max(2, z.tier);
-    const e = spawnEnemy('warlord', { ...z, tier }, { raid: true, warlord: true, label: `👑 ${raid.name}`, labelColor: '#ff6a5a', zone: z.id }, near);
+    const e = spawnEnemy('warlord', { ...z, tier }, { raid: true, warlord: true, label: raid.name, labelColor: '#ff6a5a', zone: z.id }, near);
     if (e) {
       if (raid.warlordHp) e.hp = raid.warlordHp;
       raid.warlord = e;

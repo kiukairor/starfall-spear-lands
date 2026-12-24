@@ -98,9 +98,9 @@ function stepSlow(dt) {
 // Each one has its own place in the world and stays there: it wakes when the way leads over it and goes out when it does not.
 // A slow wave of light runs through them towards the goal, so that you see which way is forward.
 const TRAIL = { from: 2.2, max: 44, looks: {
-  haven: { kind: 0, gap: 1.9, n: 24, size: 0.17, color: '#ffce7a', say: 'Follow the fireflies' }, verdant: { kind: 0, gap: 1.9, n: 24, size: 0.15, color: '#d8c47a', cold: '#aebcd0', say: 'Follow the fireflies' },
-  glacius: { kind: 1, gap: 0.74, n: 44, size: 0.19, color: '#ffb454', dark: '#1b2a44', say: 'Follow the footprints in the snow' }, kesh: { kind: 2, gap: 1.5, n: 30, size: 0.9, color: '#f0cf9a', say: 'Follow the sand in the wind' },
-  nocturne: { kind: 0, gap: 2.6, n: 18, size: 0.24, color: '#aebcd0', slow: 0.55, say: 'Follow the pale lights' }, pyra: { kind: 3, gap: 1.5, n: 30, size: 0.13, color: '#ff7a2c', say: 'Follow the sparks' } } };
+  haven: { kind: 0, gap: 1.7, n: 28, size: 0.26, color: '#ffce7a', say: 'Follow the fireflies' }, verdant: { kind: 0, gap: 1.9, n: 24, size: 0.22, color: '#d8c47a', cold: '#aebcd0', say: 'Follow the fireflies' },
+  glacius: { kind: 1, gap: 0.74, n: 44, size: 0.19, color: '#ffb454', dark: '#1b2a44', say: 'Follow the footprints' }, kesh: { kind: 2, gap: 1.5, n: 30, size: 0.9, color: '#f0cf9a', say: 'Follow the sand in the wind' },
+  nocturne: { kind: 0, gap: 2.6, n: 18, size: 0.30, color: '#aebcd0', slow: 0.55, say: 'Follow the pale lights' }, pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' } } };
 const trailLook = () => TRAIL.looks[G.planet && G.planet.id] || TRAIL.looks.haven, trailSay = () => trailLook().say;
 function trailGrid() {
   const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;
@@ -152,20 +152,20 @@ function trailMaterial() {
         vec2 dir = vec2(cos(how.x), sin(how.x)); vC = mix(color, cold, step(length(c.xz - bare.xy), bare.z)); float far = length(cameraPosition - c), grow = look.y * (1.0 + 0.35 * (bright - 1.0));
         if (look.x < 0.5) { // a firefly on its own small round
           c += vec3(sin(t * 0.9 + s * 40.0) + 0.5 * sin(t * 2.1 + s * 17.0), 0.0, cos(t * 0.7 + s * 23.0) + 0.5 * cos(t * 1.7 + s * 31.0)) * 0.30; c.y += 0.55 + 0.30 * s + 0.22 * sin(t * 1.3 + s * 50.0);
-          float own = smoothstep(-0.35, 0.5, sin(t * 1.15 + s * 60.0)); vK = vec4(how.z * (0.30 * own + 0.12 + 0.95 * lit), 0.0, s, 0.0);
+          float own = smoothstep(-0.35, 0.5, sin(t * 1.15 + s * 60.0)); vK = vec4(how.z * (0.55 * own + 0.25 + 1.1 * lit), 0.0, s, 0.0);
         } else if (look.x < 1.5) { vK = vec4(how.z, lit, s, how.w); }
         else if (look.x < 2.5) { float go = fract(t * 0.38 + s); c.xz += dir * (go - 0.5) * 2.4; c.y += 0.10 + 0.10 * s; vK = vec4(how.z * sin(go * 3.14159) * (0.5 + 0.7 * lit), go, s, 0.0); }
         else { float go = fract(t * 0.30 + s); c.xz += dir * (go - 0.4) * 1.9 + vec2(-dir.y, dir.x) * 0.16 * sin(t * 3.0 + s * 30.0); c.y += 0.08 + go * (0.25 + 0.6 * s); vK = vec4(how.z * smoothstep(0.0, 0.12, go) * (1.0 - go) * (0.55 + 0.9 * lit), go, s, 0.0); }
         if (look.x > 0.5 && look.x < 1.5) { vec2 q = position.xy * vec2(1.75, 0.82) * look.y * 2.0; o = c + vec3(dir.x * q.x - dir.y * q.y, 0.025 + lie.x * q.x + lie.y * q.y, dir.y * q.x + dir.x * q.y); }
         else if (look.x > 1.5 && look.x < 2.5) { vec3 ax = vec3(dir.x, 0.0, dir.y), si = normalize(cross(ax, normalize(cameraPosition - c))); o = c + ax * position.x * grow * 2.4 + si * position.y * grow * 0.42; }
-        else { float r = max(grow, far * 0.0085) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
+        else { float r = max(grow, far * 0.011) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
         vK.x *= bright; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0);
       }`,
     fragmentShader: `uniform vec4 look; uniform vec3 dark; uniform float T; varying vec2 vUv; varying vec4 vK; varying vec3 vC;
       float egg(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; return length(q); }
       void main() {
         float r = length(vUv); vec3 c; float a;
-        if (look.x < 0.5 || look.x > 2.5) { float core = smoothstep(0.20, 0.06, r), halo = max(0.0, 1.0 - r); halo *= halo * halo; c = (mix(vC, vec3(1.0, 0.97, 0.86), 0.55) * core * 1.5 + vC * halo * 0.55) * vK.x; a = core * min(1.0, vK.x) * 0.9; }
+        if (look.x < 0.5 || look.x > 2.5) { float core = smoothstep(0.24, 0.07, r), halo = max(0.0, 1.0 - r); halo *= halo * halo; c = (mix(vC, vec3(1.0, 0.97, 0.86), 0.55) * core * 1.5 + vC * halo * 0.8) * vK.x; a = core * min(1.0, vK.x) * 0.9; }
         else if (look.x < 1.5) { // the sole of a boot: ball and heel, a waist between them, pressed into the snow
           vec2 p = vUv; p.y *= vK.w; float d = min(egg(p, vec2(0.34, 0.05), vec2(0.58, 0.72)), egg(p, vec2(-0.60, -0.04), vec2(0.34, 0.54))); d = min(d, egg(p, vec2(-0.2, 0.0), vec2(0.42, 0.42))); float tread = 0.82 + 0.18 * step(0.5, fract(p.x * 4.5));
           float inside = smoothstep(1.0, 0.86, d), rim = smoothstep(1.22, 1.0, d) - inside; a = inside * 0.62 * min(1.0, vK.x); c = dark * a * tread + vC * inside * (0.10 + 0.75 * vK.y) * vK.x + vec3(0.75, 0.85, 1.0) * max(0.0, rim) * 0.10 * vK.x; if (inside + rim < 0.01) discard; }
@@ -211,7 +211,7 @@ function viewCaller(npc, model, np, d) { // after the pose of the picture has be
     closeFist(u, 'L', 0.9); model.updateMatrixWorld(true); u.hands[1].getWorldPosition(callP); c.lamp.position.copy(callP); c.lamp.rotation.set(Math.sin(G.time * 2.1) * 0.06, a, wave * 0.8 * k);
   } else { c.lamp.position.set(np.x / PX + fz * 0.55, 0.33, np.y / PX - fx * 0.55); c.lamp.rotation.set(0, 0, 0); } // no hand to hold it: it stands on the ground beside them
   const far = R.camera.position.distanceTo(callD.set(c.lamp.position.x, c.lamp.position.y + base, c.lamp.position.z)); c.lamp.userData.halo.scale.setScalar(Math.max(0.95, far * 0.05) * c.k * (0.96 + 0.05 * Math.sin(G.time * 9 + np.x)));
-  const key = npc.id + currentStep().id; if (near && c.t > 0.7 && !CALLER.said[key] && !Voice.now && !(G.combatT > 0) && !G.paused && !(G.kart) && !GUIDE.want && !hushed()) { CALLER.said[key] = 1; voice('triangle', 1320, 1260, 0.5, 0.05, 0, 0); voice('triangle', 1980, 1890, 0.35, 0.03, 0.09, 0); Voice.tell(npc.id, '{name}. Over here.'); }
+  const key = npc.id + currentStep().id; if (near && c.t > 0.7 && !CALLER.said[key] && !Voice.now && !(G.combatT > 0) && !G.paused && !(G.kart) && !GUIDE.want && !hushed()) { CALLER.said[key] = 1; if (canPlay()) { voice('triangle', 1320, 1260, 0.5, 0.05, 0, 0); voice('triangle', 1980, 1890, 0.35, 0.03, 0.09, 0); } Voice.tell(npc.id, '{name}. Over here.'); }
   return wants;
 }
 

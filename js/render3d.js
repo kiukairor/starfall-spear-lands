@@ -774,8 +774,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(pk);
-    v.position.set(pk.x / PX, 0.35 + Math.sin(t * 4 + pk.x) * 0.08, pk.y / PX);
-    v.rotation.y = t * 2.5;
+    layPickup(pk, v);
   }
   for (const pr of G.projectiles) {
     let v = R.views.get(pr);
@@ -888,32 +887,29 @@ function syncEntities() {
   }
 }
 
+// Things on the ground lie still, as things do. Every three seconds something on them catches the light; close by it can be heard.
+function layPickup(pk, v) {
+  if (pk.turn === undefined) { pk.turn = (pk.x * 0.7 + pk.y * 0.3) % TAU; pk.glint = 0.6 + (pk.turn % 1) * 1.5; }
+  const p = G.player, d = dist(pk.x, pk.y, p.x, p.y) / PX, hop = pk.t < 0.42 ? Math.sin(pk.t / 0.42 * Math.PI) * 0.7 : 0, up = pk.kind === 'weapon' || pk.kind === 'grab' ? 0 : clamp((3 - d) / 2.4, 0, 1) * 0.75;
+  v.position.set(pk.x / PX, 0.04 + Math.max(hop, up), pk.y / PX); v.rotation.y = pk.turn + (pk.t < 0.42 ? pk.t * 9 : 3.8);
+  if (d > 30 || !(R.dt > 0) || (pk.glint -= R.dt) > 0) return; pk.glint = 3;
+  R.flashes.push({ x: pk.x, y: pk.y, life: 0.2, color: pk.kind === 'quest' ? '#ffd9a0' : '#fff3dc', h: pk.kind === 'coin' ? 0.12 : 0.5, size: pk.kind === 'coin' ? 0.35 : 0.8 });
+  if (d < 8 && pk.kind !== 'coin' && canPlay()) { const q = 0.035 * (1 - d / 10); voice('sine', 1568, 1560, 0.9, q, 0, 0); voice('sine', 2349, 2340, 0.7, q * 0.5, 0.07, 0); }
+}
+const pickupName = pk => (pk.kind === 'weapon' ? WEAPONS[pk.weapon].name : pk.kind === 'grab' ? pk.grab.w.name : pk.kind === 'quest' ? currentStep().item || '' : pk.kind === 'potion' ? 'Medkit' : '');
 function makePickupModel(pk) {
-  const g = new THREE.Group();
-  if (pk.kind === 'coin') {
-    const c = mesh(cyl(0.16, 0.16, 0.05, 6), neon('#ffd54a'), 0, 0, 0, g);
-    c.rotation.x = Math.PI / 2;
-    glow('#ffd54a', 0.5, 0, 0, 0, g, 0.5);
-  } else if (pk.kind === 'potion') {
-    mesh(box(0.3, 0.22, 0.2), mat('#eeeeee'), 0, 0, 0, g);
-    mesh(box(0.08, 0.16, 0.21), neon('#ff3a3a'), 0, 0, 0, g);
-    mesh(box(0.16, 0.06, 0.21), neon('#ff3a3a'), 0, 0, 0, g);
-  } else if (pk.kind === 'quest') {
-    mesh(new THREE.OctahedronGeometry(0.22), neon('#5ff0ff'), 0, 0.1, 0, g);
-    glow('#5ff0ff', 1.4, 0, 0.1, 0, g, 0.8);
+  const g = new THREE.Group(), iron = metalMat('#3b3732'), brass = metalMat('#a9854a');
+  if (pk.kind === 'coin') for (let i = 0; i < 3; i++) { const c = mesh(cyl(0.075, 0.075, 0.018, 12), brass, Math.cos(i * 2.1) * 0.085, 0.02 + i * 0.012, Math.sin(i * 2.1) * 0.085, g); c.rotation.set(i === 2 ? 0.7 : 0.06, 0, 0.05 * i); }
+  else if (pk.kind === 'potion') { // a rolled bandage case: canvas, two straps, a cross of bone colour
+    mesh(box(0.34, 0.2, 0.22), scanMaterial('#4d4636', 'cloth', 0.5, { roughness: 0.95 }), 0, 0.1, 0, g); for (const x of [-0.11, 0.11]) mesh(box(0.035, 0.212, 0.232), mat('#2b211a', { rough: 0.7 }), x, 0.1, 0, g);
+    for (const [w, h] of [[0.036, 0.11], [0.11, 0.036]]) { mesh(box(w, h, 0.005), mat('#d8d0bf', { rough: 0.8 }), 0, 0.1, 0.113, g); mesh(box(w, 0.005, h), mat('#d8d0bf', { rough: 0.8 }), 0, 0.203, 0, g); }
+  } else if (pk.kind === 'quest') { // what you were sent for: an iron-bound case, and light in its cracks
+    mesh(box(0.42, 0.28, 0.3), scanMaterial('#5b4029', 'planks', 0.8, { roughness: 0.85 }), 0, 0.16, 0, g); mesh(box(0.4, 0.02, 0.306), neon('#ffc27a'), 0, 0.225, 0, g);
+    for (const x of [-0.15, 0.15]) mesh(box(0.045, 0.3, 0.32), iron, x, 0.16, 0, g); mesh(box(0.09, 0.09, 0.03), brass, 0, 0.2, 0.158, g); glow('#ffb060', 1.5, 0, 0.25, 0, g, 0.42);
   } else {
-    const grab = pk.kind === 'grab';
-    const w = grab ? pk.grab.w : WEAPONS[pk.weapon];
-    const s = makeWeaponModel(w);
-    if (w.cls === 'spear') { s.rotation.x = -0.4; s.position.set(0, 0.4, 0.8); }
-    else { s.rotation.z = Math.PI / 2; s.position.set(0.4, 0.3, 0); }
-    g.add(s);
-    const col = grab ? '#ffb040' : '#7fe0ff';
-    const ring = new THREE.Mesh(geo('ring', () => new THREE.TorusGeometry(0.6, 0.05, 6, 24)), mat(col, { basic: true }));
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = -0.3;
-    g.add(ring);
-    glow(col, 1.6, 0, 0, 0, g, 0.4);
+    const w = pk.kind === 'grab' ? pk.grab.w : WEAPONS[pk.weapon], m = makeWeaponModel(w);
+    if (w.cls === 'spear') { m.rotation.x = -0.4; m.position.set(0, 0.4, 0.8); } else { m.rotation.z = Math.PI / 2; m.position.set(0.4, 0.16, 0); }
+    g.add(m); glow('#ffd9a0', 1.2, 0, 0.3, 0, g, 0.16);
   }
   return g;
 }
@@ -1198,6 +1194,7 @@ function renderOverlay() {
     const wants = npcMarker(npc.id) === '!'; if (ch.name !== aimed && near(np.x / PX, np.y / PX, wants ? 22 : 12)) overlayText(c, ch.name, s.x, s.y - (wants ? 8 : 0), wants ? BRASS : BONE, wants ? 16 : 14);
   }
 
+  for (const pk of G.pickups) if (pk.kind !== 'coin' && pk.t > 0.6 && dist(pk.x, pk.y, p.x, p.y) < 4 * PX) { const s = project(pk.x / PX, 0.75, pk.y / PX); if (s) overlayText(c, pickupName(pk), s.x, s.y, BONE, 14); }
   for (const e of G.enemies) {
     const v = R.views.get(e);
     if (!v || !near(e.x / PX, e.y / PX, 40)) continue;
