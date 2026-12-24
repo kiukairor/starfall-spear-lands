@@ -160,6 +160,7 @@ function zapStrike(e, big, st) {
   if (!st.zapped) { st.zapped = 1; setTimeout(() => G.running && toast('ARIA: Small, loud and on our side. I approve.', CHARACTERS.aria.color, 5500), 1400); }
 }
 function followHero(dt, p, st) {
+  if (roadPal(dt, p, st)) return; // js/roadpals.js
   let tx = p.x - Math.cos(p.angle) * 62 - Math.sin(p.angle) * 34, ty = p.y - Math.sin(p.angle) * 62 + Math.cos(p.angle) * 34, top = 0; const C = G.charge, still = Math.hypot(p.x - (BD.lx || 0), p.y - (BD.ly || 0)) < 0.6; BD.lx = p.x; BD.ly = p.y;
   BD.idle = still && !(G.combatT > 0) ? BD.idle + dt : 0; BD.rest = Math.max(0, BD.rest - dt); const gentle = challenge() === CHALLENGE.gentle;
   { const was = BD.charge; BD.charge = FR.ready.zap; if (was < 1 && BD.charge >= 1) { BD.glow = 2.4; BD.fluff = 1.15; } } // its eleven freckles are the rest it still needs before the big zap

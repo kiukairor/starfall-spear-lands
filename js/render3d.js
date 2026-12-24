@@ -749,6 +749,7 @@ function syncEntities() {
       }
     }
     if (e.alt !== undefined) v.position.y = e.alt; // on a cart, or in the air (js/raiders.js)
+    if (onRoad() && !e.type.boss && !e.cart && !G.cine && Math.hypot(v.position.x - R.camera.position.x, v.position.z - R.camera.position.z) < 1.5) { v.visible = false; continue; } // nobody's back in front of the lens
     if (e.turn !== undefined && v.userData.wheel) v.userData.wheel.rotation.z = e.turn;
     if (e.cart) { viewCart(e, v); continue; }
     if (e.type.rooted) {

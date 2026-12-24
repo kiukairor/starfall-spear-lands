@@ -91,7 +91,7 @@ function layRibbons(root) {
 function layWind(root) { sandStreaks(root); layPosts(root); layRibbons(root); }
 function viewWind(dt) {
   const v = G.roll.v; RW_U.uPh.value = (RW_U.uPh.value + dt * (2.5 + v * 0.85)) % 1e5; RW_U.uRun.value = (RW_U.uRun.value + dt * v * 1.12) % 9600; RW_U.uV.value = clamp((v - 1) / 11, 0, 1); RW_U.uCam.value.copy(R.camera.position);
-  RW.streaks.visible = v > 1; viewPosts(); if (G.kart && G.kart.kind === 'sail' && R.kart && R.kartKind === 'sail') { if (!R.kart.userData.trail) buggyTrail(R.kart); R.kart.userData.trail.visible = !(G.kart.air > 0.2); } if (LR.skid && LR.skid.v) { if (!LR.skid.v.userData.trail) buggyTrail(LR.skid.v); } if (dt) snapPosts();
+  RW.streaks.visible = v > 1; if (DG.line && DG.line.road && dt) { DG.line.x -= v * dt * 0.5; DG.line.m.position.x -= v * dt * 0.5; } viewPosts(); if (G.kart && G.kart.kind === 'sail' && R.kart && R.kartKind === 'sail') { if (!R.kart.userData.trail) buggyTrail(R.kart); R.kart.userData.trail.visible = !(G.kart.air > 0.2); } if (LR.skid && LR.skid.v) { if (!LR.skid.v.userData.trail) buggyTrail(LR.skid.v); } if (dt) snapPosts();
 }
 // The sand off the buggy's own wheels: hung on the model by the ride (js/longroad.js, roadBuggy).
 function buggyTrail(v) { v.userData.trail = windTrail('buggy', BUGGY_TRAIL, v); return v; }

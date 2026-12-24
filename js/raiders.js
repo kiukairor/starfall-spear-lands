@@ -184,7 +184,7 @@ function newCart(side, x, crew, extra = {}) { // crew: types of the raiders on i
 // Where they board: on the hero's wagon, or by the jars if the hero sits under the awning.
 function boardAt(n) { const p = G.player, x = p.x / PX; if (n % 2 === 0 || underAwning(p) || G.kart) return rand(80, 90); return clamp(x + rand(-3, 6), 36, 102); }
 function raidWave(o = {}) {
-  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0;
+  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0; if (canPlay()) { const low = G.prog.found.lk_rung ? 0.62 : 1; for (let i = 0; i < 4; i++) { bell(880 * low, 0.34, i * 0.17); if (low < 1) bell(660 * low, 0.2, i * 0.17); } }
   for (let i = 0; i < carts; i++) { const s = carts > 1 && i % 2 ? -side : side, k = Math.ceil(crew.length / (carts - i)), c = (() => { const bx = o.x !== undefined ? o.x + i * 4 : boardAt(RAID.n + i); return newCart(s, Math.max(-34, Math.min(bx - 30, G.player.x / PX - 15)) - i * 7, crew.splice(0, k), { bx, only: o.only }); })(); if (o.set) Object.assign(c.cart, o.set); }
   if (!keshOnce('M06') && !o.quiet) keshSay('M66'); return true;
 }
@@ -203,7 +203,8 @@ function roadMind(e, dt) {
 }
 function cartMind(e, dt) {
   const c = e.cart, k = G.kart, p = G.player, side = c.side, edge = side > 0 ? CV.z1 + 0.8 : CV.z0 - 0.8; let X = e.x / PX, Z = e.y / PX, tx = c.bx, tz = edge + side * 9, vmax = 7, lat = 6; c.t -= dt; c.reel -= dt; const near = c.crew.some(r => !r.dead && r.road === 'ride');
-  if (c.state === 'come') { tz = edge + side * (9 + Math.sin(G.time * 0.7 + e.seed) * 2); vmax = tx - X > 16 ? 21 : 14; if (Math.abs(X - tx) < 4) { c.state = 'stalk'; c.t = c.only === 'road' ? rand(2, 3) : rand(0.5, 1.3); } }
+  if (c.scare > 0) { c.scare -= dt; tz = edge + side * 17; lat = 11; }
+  else if (c.state === 'come') { tz = edge + side * (9 + Math.sin(G.time * 0.7 + e.seed) * 2); vmax = tx - X > 16 ? 21 : 14; if (Math.abs(X - tx) < 4) { c.state = 'stalk'; c.t = c.only === 'road' ? rand(2, 3) : rand(0.5, 1.3); } }
   else if (c.state === 'stalk') { tx += Math.sin(G.time * 0.9 + e.seed) * 2.5; tz = edge + side * (7.5 + Math.sin(G.time * 1.3 + e.seed) * 1.8); if (c.t <= 0) { c.state = near && c.only !== 'road' ? 'board' : 'round'; c.t = rand(9, 13); if (c.state === 'board') callBoard(side); } }
   else if (c.state === 'board') { tz = edge + side * 3.1; lat = 5; if (Math.abs(Z - tz) < 1) { c.jump -= dt; if (c.jump <= 0) { const r = c.crew.find(q => !q.dead && q.road === 'ride'); if (r) { hopAboard(r, X + rand(-1, 1.6), side); c.jump = 0.5; } else { c.state = 'round'; c.t = rand(7, 11); } } } }
   else if (c.state === 'round') { // the driver stays about: beside the convoy, or beside your buggy
@@ -212,7 +213,7 @@ function cartMind(e, dt) {
   else if (c.state === 'leave') { tx = -60; tz = CV.mid + side * 20; vmax = 9; c.gone = (c.gone || 0) + dt; if (k && !c.fled && Math.hypot(p.x / PX - X, p.y / PX - Z) < 16) { c.state = 'round'; c.t = 6; c.gone = 0; } if (X < 71 - LAND.layout.flat || c.gone > 12) { e.dead = true; e.gone = true; for (const r of c.crew) if (r.road === 'ride') r.dead = r.gone = true; return; } }
   for (const r of CV.props.rocks) if (!r.gone && r.x > X + 1 && r.x < X + 18 && Math.abs(r.z - Z) < 3.4) tz = Z + (Math.sign(Z - r.z) || 1) * 5; // round the rocks, if it can still steer
   for (const o of G.enemies) if (o !== e && o.cart && !o.dead && Math.abs(o.x / PX - X) < 4.6 && Math.abs(o.y / PX - Z) < 2.8) { tx += (X - o.x / PX > 0 ? 1 : -1) * 6; }
-  const free = c.reel > 0 ? 0 : 1; c.vx += (clamp((tx - X) * 1.1, -vmax, vmax) - c.vx) * Math.min(1, dt * 2.4) * free; c.vz += (clamp((tz - Z) * 1.4, -lat, lat) - c.vz) * Math.min(1, dt * 3) * free; if (!free) c.vz *= Math.pow(0.35, dt);
+  if (c.stall > 0) { c.stall -= dt; tx = X - 14; tz = Z; vmax = 9; } const free = c.reel > 0 ? 0 : 1; c.vx += (clamp((tx - X) * 1.1, -vmax, vmax) - c.vx) * Math.min(1, dt * 2.4) * free; c.vz += (clamp((tz - Z) * 1.4, -lat, lat) - c.vz) * Math.min(1, dt * 3) * free; if (!free) c.vz *= Math.pow(0.35, dt);
   X += (c.vx + e.kbx / PX) * dt; Z += (c.vz + e.kby / PX) * dt; e.kbx *= Math.pow(0.01, dt); e.kby *= Math.pow(0.01, dt); e.x = X * PX; e.y = Z * PX; e.face = 0; roadKeep(e, 60); if (Math.abs(e.y / PX - Z) > 0.05 && c.reel > 0 && Math.abs(c.vz) > 4) { damageEnemy(e, { id: 'wagon', damage: 12, knockback: 0 }, 0, side); c.vz *= -0.5; sfx('thump'); }
   if (e.dead) return; for (const r of CV.props.rocks) if (!r.gone && r.solid && Math.hypot(r.x - X, r.z - Z) < r.s * r.solid + 1.5) { cartHitsRock(e, r); return; }
   if (k) cartMeets(e, dt); if (R.dt > 0) cartHum(e);
