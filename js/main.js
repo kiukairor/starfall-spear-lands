@@ -23,7 +23,7 @@ function boot() {
 
   $('btn-continue').onclick = () => {
     const save = loadSave();
-    if (!save) return;
+    if (!save || earthWaits(save.planet, () => $('btn-continue').onclick())) return;
     hideScreen('menu-screen');
     startGame(save);
     recapStory();
