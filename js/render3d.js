@@ -1181,7 +1181,7 @@ function project(x, y, z) {
 
 function overlayText(c, text, x, y, color, size = 13, display = false) {
   c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
-  if (!display) { if (G.dialogue && !G.cine) return; const b = hudQuestBox(), w = c.measureText(text).width / 2; if (x + w > b.left - 10 && y > b.top - 150 && y < b.bottom + 40) return; if (topBox && x + w > topBox.left && x - w < topBox.right && y < topBox.bottom + size + 4) y = topBox.bottom + size + 4; } // never on top of the map, the objective or a conversation
+  if (!display) { if (G.dialogue && !G.cine) return; const q = labelPlace(x, y, c.measureText(text).width / 2, size); if (!q) return; ({ x, y } = q); }
   c.lineWidth = display ? 4 : 3;
   c.lineJoin = 'round';
   c.strokeStyle = 'rgba(4,8,16,0.62)';
@@ -1190,11 +1190,23 @@ function overlayText(c, text, x, y, color, size = 13, display = false) {
   c.fillText(text, x, y);
 }
 
-let questBox = null, questBoxAt = -9, topBox = null; // topBox: the name of the area, or "You did it!"
+// What names and distances in the world must keep clear of: the round map, the goal with the clock under it, and the name of the area (or
+// "You did it!") at the top. Read from the layout, not as seen: a card that is still sliding in would be measured too small.
+let questBox = null, questBoxAt = -9, mapBox = null, topBox = null;
 function hudQuestBox() {
   const now = performance.now() / 1000;
-  if (!questBox || now - questBoxAt > 1) { questBoxAt = now; const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'); topBox = top.classList.contains('away') ? null : { left: top.offsetLeft - top.offsetWidth / 2, right: top.offsetLeft + top.offsetWidth / 2, bottom: top.offsetTop + top.offsetHeight }; /* not the measured rectangle: it still grows while the card pops up */ const q = document.getElementById('hud-quest').getBoundingClientRect(), k = document.getElementById('hud-clock').getBoundingClientRect(); questBox = { left: q.left, bottom: Math.max(q.bottom, k.bottom) }; }
+  if (!questBox || now - questBoxAt > 1) {
+    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest')), k = place($('hud-clock'));
+    questBox = Object.assign(q, { bottom: Math.max(q.bottom, k.bottom) }); mapBox = MAPV.big ? null : place($('minimap'));
+    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
+  }
   return questBox;
+}
+// Where a label may stand: a little aside if it would touch, nowhere (null) if what it names is well behind the box.
+function labelPlace(x, y, w, size) {
+  const q = hudQuestBox(); for (const b of [mapBox, q]) if (b && x + w > b.left - 8 && x - w < b.right && y > b.top - 6 && y - size < b.bottom + 6) { const to = b.left - 8 - w; if (x - to > 170) return null; x = to; }
+  if (topBox && x + w > topBox.left && x - w < topBox.right && y < topBox.bottom + size + 4) y = topBox.bottom + size + 4;
+  return { x, y };
 }
 
 // An arrow at the edge of the screen pointing to an off-screen objective.
