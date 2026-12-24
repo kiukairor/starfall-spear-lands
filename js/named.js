@@ -9,8 +9,12 @@
 //   p.low(true)                              the light version, from about 8 m
 // voss (sits; bench top at .4675 m, origin under the middle of the seat):  idle (bent over his knees, apple between the hands), listen (sits up), talk, look_up, eat (6 s: one bite at 1.5 s, then chews), shrug
 // leonie (sits; chair seat at .47 m):  idle (hands in her lap), listen, talk (shows the jar), look_up, point (up, at number nine; 1.2 to 3.4 s), give (from 3.4 s the key lies in her open left hand; p.hold(v) = its place)
+// Those who stand all have: idle, listen, talk, look_up (stays), walk (on the spot: move the root at the speed given here), and:
+// colette (walk 1.24 m/s):  write (goes round), ticket (2.4 s: tears one off, from 1.8 s she holds it out; stays). The pad is always in her left hand
+// haru (bent, 1.45 m; walk .46 m/s):  hark (4.6 s, a hand behind the ear)
+// emile (walk 1.0 m/s):  call (4.2 s, calls his cows; from 1.1 to 2.3 s the mouth is open). His stick stands on the floor
 (() => {
-  const GAP = { voss: 51, leonie: 43 }, HOLD = { look_up: 1, give: 1 }, LOOP = { idle: 1, listen: 1, talk: 1, stand: 1, walk: 1, wait: 1 }, D = Math.PI / 180, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  const GAP = { voss: 51, leonie: 43, colette: 46, haru: 42, emile: 50 }, HOLD = { look_up: 1, give: 1, ticket: 1 }, LOOP = { idle: 1, listen: 1, talk: 1, walk: 1, write: 1 }, D = Math.PI / 180, X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turn = (yaw, pitch) => q1.setFromAxisAngle(Y, yaw).multiply(q2.setFromAxisAngle(X, -pitch));
   class EarthFolk {
     constructor(gltf, who) {
