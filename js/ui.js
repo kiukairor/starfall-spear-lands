@@ -22,10 +22,13 @@ function toast(text, color = '#fff', ms = 4000, thought = false) {
   if (ms !== 4000) el.style.animationDuration = ms + 'ms';
   el.style.color = color;
   el.textContent = text;
-  const box = $('hud-messages'), left = $('hud-left').getBoundingClientRect(), lamps = $('hud-lamps'), top = lamps && !lamps.classList.contains('hidden') ? lamps.getBoundingClientRect().top - 8 : left.top - 46; if (left.height) box.style.bottom = Math.max(150, window.innerHeight - top) + 'px'; // always above the health bar, however many lines stand there
+  placeToasts(); const box = $('hud-messages');
   box.appendChild(el);
   while (box.children.length > 5) box.firstChild.remove();
   setTimeout(() => el.remove(), ms);
+}
+function placeToasts() { // also while they are up: the bar moves when a friend or a lamp joins it
+  const box = $('hud-messages'), left = $('hud-left').getBoundingClientRect(), lamps = $('hud-lamps'), top = lamps && !lamps.classList.contains('hidden') ? lamps.getBoundingClientRect().top - 8 : left.top - 46; if (left.height) box.style.bottom = Math.max(150, window.innerHeight - top) + 'px'; // always above the health bar, however many lines stand there
 }
 
 function banner(title, subtitle = '') {
@@ -131,7 +134,7 @@ function updateDialogue() {
 // ---------- HUD ----------
 
 function updateHud() {
-  updatePauseButton();
+  updatePauseButton(); if ($('hud-messages').firstChild) placeToasts();
   const p = G.player;
   const prog = G.prog;
   const max = maxHp();
