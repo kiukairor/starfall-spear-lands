@@ -21,7 +21,7 @@ function mossModelPose(q, dt, t) {
   B.reach = gfxLevel().near ?? 1; B.update(dt, Math.hypot(q.x - R.camera.position.x, q.z - R.camera.position.z) / q.size);
 }
 function mossThorns(n) { // 0..3 of them in its back
-  const B = MOSSB.B; if (!B) return; for (let i = 0; i < 3; i++) if (!!B.held[i] !== i < n) { B.thorn(i, i < n ? MOSSB.thorn.clone() : null); if (i >= n) B.wound(i, 0); else B.held[i].scale.setScalar(1 / GF_INFO.moss.size); }
+  const B = MOSSB.B; if (!B) return; for (let i = 0; i < 3; i++) if (!!B.held[i] !== (i < n)) { B.thorn(i, i < n ? MOSSB.thorn.clone() : null); if (i >= n) B.wound(i, 0); else B.held[i].scale.setScalar(1 / GF_INFO.moss.size); }
 }
 function mossThornAt(i, k, t) { // k: 0 deep in, 1 out, 2 gone
   const B = MOSSB.B, o = B && B.held[i]; if (!o) return; const s = 1 / GF_INFO.moss.size, up = Math.min(k, 1); o.visible = k < 2; o.position.set(k > 0 && k < 1 ? Math.sin(t * 31) * 0.008 : 0, (up * 0.62 + Math.max(0, k - 1) * 2.2) * s, 0); o.rotation.z = o.rotation.z + (k > 1 ? 0.06 : 0); o.scale.setScalar(s * (k > 1 ? Math.max(0.01, 2 - k) : 1)); B.wound(i, clamp(1 - Math.max(0, k - 1), 0, 1) * (0.86 + 0.14 * Math.sin(t * 2.2 + i)));
