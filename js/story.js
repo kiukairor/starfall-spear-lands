@@ -363,6 +363,7 @@ function newStory() {
   return { step: 0, count: 0, points: [], flags: {}, side: {}, keys: 0 };
 }
 
+const storyUrgent = () => { const s = currentStep(); return ['own', 'boss', 'kill'].includes(s.type) && (stepPlanet(s) || G.planet.id) === G.planet.id; }; // something is going on: no small offers now
 function currentStep() { return MAIN_QUEST[G.prog.story.step] || MAIN_QUEST[MAIN_QUEST.length - 1]; }
 
 function storyFlag(f) { return !!G.prog.story.flags[f]; }

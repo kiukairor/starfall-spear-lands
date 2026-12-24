@@ -281,10 +281,20 @@ function sandWake() {
     #include <fog_fragment>
     }` })); m.material.uniforms.wyT = WyrmBody.T; m.frustumCulled = false; m.renderOrder = 1; return m;
 }
+// The first time it comes up everybody looks: five seconds from between the wagons and the animal, low over the sand.
+function wyrmGreets() {
+  const p = G.player; if (keshLog().said.M48 || G.kart || CV.fly || CV.cam || CV.hold || G.dialogue || G.modal || G.cine || G.flight || p.deck !== 1 || p.over) return;
+  const c = R.camera, a = c.position.clone(), b = c.getWorldDirection(new THREE.Vector3()).multiplyScalar(18).add(a), f0 = c.fov, far = Math.abs(p.x / PX - 86) > 16; let t = 0; CV.hold = true; input.keys.clear(); p.angle = -Math.PI / 2; document.body.classList.add('look-out');
+  CV.cam = (pos, look, dt) => {
+    t += dt || 0.016; const T = 5.4, k = far ? 1 : easeIO(clamp(Math.min(t / 0.9, (T - t) / 0.7), 0, 1)), s = clamp(t / T, 0, 1);
+    pos.set(83 + 4 * s, 4.8 - 0.8 * s, 59.5); look.set(110, 3.8 + 1.6 * s, 54); pos.lerp(a, 1 - k); look.lerp(b, 1 - k);
+    if (t >= T) { CV.cam = null; CV.hold = false; R.cam.pos.copy(a); R.cam.ready = false; document.body.classList.remove('look-out'); } return mix(f0, 62, k);
+  };
+}
 function wyrmRises(z = 44, key = true) { if (LR.wyrm) return; const v = makeWyrm(); v.position.set(58, -13, z); CV.root.add(v); v.userData.key.visible = v.userData.spark.visible = key; LR.wyrm = { v, up: 0, want: 1, t: 0, z }; shakeCamera(14); sfx('boom', 0.6); }
 function viewWyrm(dt) {
   const W = LR.wyrm; if (!W) return; W.t += dt; W.up += clamp(W.want - W.up, -dt * 0.22, dt * 0.2); const e = easeIO(clamp(W.up, 0, 1)), u = W.v.userData; W.v.position.set(58 + 2 * Math.sin(W.t * 0.3) + (W.dx || 0), mix(-13, 3.2, e) + 0.5 * Math.sin(W.t * 0.8), W.z); W.v.rotation.z = 0.012 * Math.sin(W.t * 0.6); u.head.rotation.set(0, (W.look || 0), 0.05 * Math.sin(W.t * 0.7)); u.spark.material.opacity = 0.6 + 0.35 * Math.sin(W.t * 5); if (u.W) { u.W.breathe(W.t); u.W.distance(Math.abs(R.camera.position.z - W.z)); } else u.key.rotation.y = W.t * 2; if (u.wake) { const k = u.wake; if (!k.parent) CV.root.add(k); k.position.set(W.v.position.x, 0.02, W.z); k.scale.y = Math.max(0.01, sstep(0.1, 0.8, e)); k.visible = e > 0.05; const q = WyrmBody.swim(6, W.t); u.spark.position.set(6, 1.4 + q[1], q[0]); }
-  if (W.want <= 0 && W.up <= 0.001) { cvDrop(W.v); if (u.wake) cvDrop(u.wake); LR.wyrm = null; return; } if (dt && CV.want > 1) for (let i = 0; i < 5; i++) { const x = rand(-62, 66), s = Math.random() < 0.6 ? 1 : -1, z = u.wake ? WyrmBody.swim(x, W.t)[0] : 0; cloud(W.v.position.x + x, 0.6, W.z + z + s * (5.8 + rand(-0.6, 1.4)), rand(2, 3.8), 0.92, 0.70, 0.45, rand(1, 2), 1.8, 0.7); } W.blink = (W.blink || 3) - dt; u.eye(W.blink < 0.24 && W.blink > 0 ? Math.abs(W.blink - 0.12) / 0.12 : W.lid ?? 1); if (W.blink < 0) W.blink = rand(3, 6);
+  if (W.want <= 0 && W.up <= 0.001) { cvDrop(W.v); if (u.wake) cvDrop(u.wake); LR.wyrm = null; return; } if (dt && CV.want > 1) for (let i = 0; i < 5; i++) { const x = rand(-62, 66), s = Math.random() < 0.6 ? 1 : -1, z = u.wake ? WyrmBody.swim(x, W.t)[0] : 0; cloud(W.v.position.x + x, 0.6, W.z + z + s * (5.8 + rand(-0.6, 1.4)), rand(2, 3.8), 0.92, 0.70, 0.45, rand(1, 2), 1.8, 0.7); } if (dt && CV.want > 1 && W.up > 0.15) for (let i = 0; i < 3; i++) cloud(W.v.position.x + rand(56, 67), rand(0.6, 2.4), W.z + rand(-6, 7), rand(2.6, 5), 0.92, 0.70, 0.45, rand(1.4, 3), 1.6, 0.75); /* the bow wave where it goes down into the sand */ W.blink = (W.blink || 3) - dt; u.eye(W.blink < 0.24 && W.blink > 0 ? Math.abs(W.blink - 0.12) / 0.12 : W.lid ?? 1); if (W.blink < 0) W.blink = rand(3, 6);
 }
 function ridesTheWyrm() {
   if (LR.racing) return; LR.racing = true; const story = stepIs('k_back'); clearRaid(); LR.wasKart = false;
@@ -344,8 +354,8 @@ Object.assign(OWN_STEPS, {
     kill(e) { if (e.storyBoss) { LR.raxaT = 0.5; } },
   },
   k_back: {
-    at: nearestArm, hint: () => 'Press E at a wooden arm, and drive up the back of the Wyrm.', begin() { RAID.mode = 'off'; LR.riseT = 2.2; LR.rose = 0; },
-    step(dt) { LR.riseT -= dt; if (!LR.wyrm && LR.riseT < 0 && !LR.racing) { wyrmRises(); LR.riseT = 3; LR.rose = 1; } if (LR.rose === 1 && LR.riseT < 0 && !remarksBusy()) { LR.rose = 2; keshSay('M48', 'M49', 'M50'); LR.riseT = 9; } if (LR.rose === 2 && LR.riseT < 0 && !remarksBusy()) { LR.rose = 3; keshOnce('M52'); } },
+    at: () => CV.cam ? null : nearestArm(), hint: () => 'Press E at a wooden arm, and drive up the back of the Wyrm.', begin() { RAID.mode = 'off'; LR.riseT = 2.2; LR.rose = 0; },
+    step(dt) { LR.riseT -= dt; if (!LR.wyrm && LR.riseT < 0 && !LR.racing) { wyrmRises(); LR.riseT = 3; LR.rose = 1; LR.greet = 1.1; } if (LR.greet > 0 && (LR.greet -= dt) <= 0) wyrmGreets(); if (LR.rose === 1 && LR.riseT < 0 && !remarksBusy()) { LR.rose = 2; keshSay('M48', 'M49', 'M50'); LR.riseT = 9; } if (LR.rose === 2 && LR.riseT < 0 && !remarksBusy()) { LR.rose = 3; keshOnce('M52'); } },
   },
 });
 // The third hook is the last: the convoy leaps forward.
