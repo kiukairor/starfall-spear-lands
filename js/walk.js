@@ -169,7 +169,7 @@ function walkClears() {
 function stepWalk(dt) {
   if (WALK.on && (!walkOwed() || !WALK.view)) walkOff();
   if (!walkOwed() || !WALK.view || WALK.world !== R.world || G.kart || G.warping) return; const W = WALK, p = G.player, x = p.x / PX, z = p.y / PX, d = Math.hypot(x - WALK_A.x, z - WALK_A.z);
-  if (d < 60) walkClears(); if (W.finger) friendsSit(); if (W.zap || W.kiln) stepSitting(dt); if (!W.at) W.at = { x: WALK_A.x, z: WALK_A.z, a: Math.PI };
+  if (d < 60) walkClears(); const sat = W.zap || W.kiln; if (W.finger && !W.on && d > 45) { if (sat) friendsStand(); } /* you have turned round and gone somewhere else: they come with you, and sit down again when you are back */ else if (W.finger && (W.on || sat || d < 32)) friendsSit(); if (W.zap || W.kiln) stepSitting(dt); if (!W.at) W.at = { x: WALK_A.x, z: WALK_A.z, a: Math.PI };
   if (W.fresh === false && stepIs('voss') && !G.prog.story.flags.vossHail && !remarksBusy()) { G.prog.story.flags.vossHail = true; remark(VOSS_BACK); } // on the radio, as you land
   if (W.on || G.cine || G.dialogue || p.hp <= 0) return;
   if (d < 13 && !W.finger && z > WALK_A.z - 3) { W.finger = G.time; W.fresh = true; friendsSit(); sfx('step'); }

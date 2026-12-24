@@ -489,6 +489,9 @@ function addFace(head, o, skinMat) {
 function makeHumanoid(o) {
   const figure = typeof humanFigure === 'function' ? humanFigure(o) : null;
   if (figure) return makeRealHuman(o, figure); // realistic body (js/humans.js)
+  const root = makeClassicHuman(o); return neverHuman(o) ? root : bodyLater(root, () => makeHumanoid(o), true);
+}
+function makeClassicHuman(o) {
   const s = o.scale || 1, bulk = o.bulk || 1;
   const root = new THREE.Group();
   const body = pivot(0, 0, 0, root);
@@ -943,7 +946,7 @@ function makeEnemyModel(type) {
 const BODY_BULK = { slim: 0.85, normal: 1, strong: 1.22 };
 
 function makeHeroModel(av) {
-  return makeHumanoid({
+  const m = makeHumanoid({
     skin: av.skin, shirt: av.outfit, pants: av.pants, hair: av.hair, hairColor: av.hairColor,
     eyes: av.eyes, hat: av.headgear, hatColor: av.headgearColor || shadeHex(av.outfit, -0.3),
     beard: av.beard, cape: av.cape && av.cape !== 'none' ? av.cape : null, realCape: true,
@@ -954,6 +957,7 @@ function makeHeroModel(av) {
     wear: { jacket: av.figure === 'woman' || HUMANS.bases.man && HUMANS.bases.man.folk ? ['jacket', 'belt'] : ['belt'], coat: ['coat'], worker: ['vest', 'belt'], parka: av.figure === 'woman' ? ['jacket', 'ruff'] : ['ruff'] }[av.suit] || [],
     over: { coat: shadeHex(av.outfit, -0.2), worker: shadeHex(av.outfit, -0.45) }[av.suit] || av.outfit,
   });
+  return bodyLater(m, () => makeHeroModel(av)); // the clothes too depend on which bodies there are
 }
 
 // Distances (px) along the facing direction, measured from the spear's side line.

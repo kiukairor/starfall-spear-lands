@@ -19,6 +19,8 @@
 - **Life goes on while somebody speaks.** People breathe, use their hands and look at whoever talks; rain, fire and lamps go on behind them. Your
   enemies and every clock still wait politely until you have listened.
 - **No face drowns in the dark**: whoever speaks with you in a dark place gets a little soft light. Not on Nocturne, where the dark is the story.
+- **Nobody stays a stick figure**: if you go on with a saved game at once, the people of the convoy and Skid no longer keep their old simple bodies until the next landing.
+- **Your friends come with you**: whoever met Voss, turned round and went somewhere else first had no help from Zap and Dracofour there; the two sat waiting beside him.
 - **The Black Citadel is black**: gate, towers and walls stand in dark old stone, with moss where the rain runs down.
 - **Through your own eyes**: when a voice on the radio spoke in first person, you saw your own head from inside; and in
   scenes with a camera of their own you were missing and a pair of hands hung in the air. Not any more.
