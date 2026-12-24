@@ -27,14 +27,14 @@ function hallPaints() {
 // Great cut blocks, w metres long and h high (h 0: one piece), with a fine joint and a soft edge; the photographed plaster gives the grain.
 function hallStone(color, w, h, rough = 0.66) {
   const m = scanMaterial(color, 'plaster', 1.6, { roughness: rough }).clone(), was = scanMaterial(color, 'plaster', 1.6, { roughness: rough }).onBeforeCompile; m.userData = { hall: 1 };
-  m.onBeforeCompile = s => { was(s); s.fragmentShader = `${HALL_NOISE}\n` + s.fragmentShader.replace('#include <emissivemap_fragment>', `
+  m.onBeforeCompile = s => { was(s); s.uniforms.hsB = { value: new THREE.Vector2(w, h) }; s.fragmentShader = `uniform vec2 hsB; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <emissivemap_fragment>', `
       { vec3 an = abs(vRestN), qa; vec2 u; vec3 tu, tv; if (an.y > 0.7) { u = vRest.xz; tu = vec3(1.0, 0.0, 0.0); tv = vec3(0.0, 0.0, 1.0); } else if (an.x > an.z) { u = vRest.zy; tu = vec3(0.0, 0.0, 1.0); tv = vec3(0.0, 1.0, 0.0); } else { u = vRest.xy; tu = vec3(1.0, 0.0, 0.0); tv = vec3(0.0, 1.0, 0.0); }
         diffuseColor.rgb = mix(diffuse * 0.85, diffuseColor.rgb, 0.42); float stain = n2(u * 0.23) * 0.6 + n2(u * vec2(1.9, 0.5)) * 0.4; diffuseColor.rgb *= 0.70 + 0.52 * stain;
-        ${h ? `vec2 b = vec2(${w.toFixed(3)}, ${h.toFixed(3)}); float row = floor(u.y / b.y); vec2 c = vec2(u.x / b.x + 0.5 * mod(row, 2.0) + 0.22 * h1(vec2(row, 3.0)), u.y / b.y), id = floor(c), f = (fract(c) - 0.5) * b, e = b * 0.5 - abs(f); float fw = max(fwidth(u.x), fwidth(u.y)), j = min(e.x, e.y), near = 1.0 - smoothstep(0.02, 0.10, fw);
+        if (hsB.y > 0.0) { vec2 b = hsB; float row = floor(u.y / b.y); vec2 c = vec2(u.x / b.x + 0.5 * mod(row, 2.0) + 0.22 * h1(vec2(row, 3.0)), u.y / b.y), id = floor(c), f = (fract(c) - 0.5) * b, e = b * 0.5 - abs(f); float fw = max(fwidth(u.x), fwidth(u.y)), j = min(e.x, e.y), near = 1.0 - smoothstep(0.02, 0.10, fw);
         diffuseColor.rgb *= 0.80 + 0.40 * h1(id) ; diffuseColor.rgb *= 1.0 - 0.72 * (1.0 - smoothstep(0.004, 0.012 + fw, j)) * min(1.0, 0.02 / max(fw, 0.001) + 0.15);
-        vec3 bend = (tu * sign(f.x) * smoothstep(0.05, 0.0, e.x) + tv * sign(f.y) * smoothstep(0.05, 0.0, e.y) + tu * (h1(id + 7.0) - 0.5) * 0.10 + tv * (h1(id + 11.0) - 0.5) * 0.10) * near; normal = normalize(normal + (viewMatrix * vec4(bend * 0.75, 0.0)).xyz); roughnessFactor = clamp(roughnessFactor + 0.18 * (h1(id + 5.0) - 0.5), 0.12, 1.0);` : ''} }
+        vec3 bend = (tu * sign(f.x) * smoothstep(0.05, 0.0, e.x) + tv * sign(f.y) * smoothstep(0.05, 0.0, e.y) + tu * (h1(id + 7.0) - 0.5) * 0.10 + tv * (h1(id + 11.0) - 0.5) * 0.10) * near; normal = normalize(normal + (viewMatrix * vec4(bend * 0.75, 0.0)).xyz); roughnessFactor = clamp(roughnessFactor + 0.18 * (h1(id + 5.0) - 0.5), 0.12, 1.0); } }
       #include <emissivemap_fragment>`); };
-  m.customProgramCacheKey = () => ['hallstone', w, h].join(); return m;
+  m.customProgramCacheKey = () => 'hallstone'; return m;
 }
 // The cross section of the glass: height and distance from the middle, t 0..1 from the north side over the top to the south.
 const hallArch = (t, out = 0) => { const a = t * Math.PI, c = Math.cos(a), s = Math.sin(a), k = 2 / 2.4; return [Math.pow(s, k) * (HALL.rise + out), -Math.sign(c) * Math.pow(Math.abs(c), k) * (HALL.half + out)]; };

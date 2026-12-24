@@ -1046,13 +1046,9 @@ function panelled(m, k = 1) {
   const n = m.clone();
   n.onBeforeCompile = sh => {
     m.onBeforeCompile(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec2 q = vec2(abs(vRest.x), vRest.z) * ${k.toFixed(2)}; float row = floor(q.y * 1.3), of = fract(sin(row * 12.9898) * 437.5); vec2 c = vec2(q.x * 2.1 + of, q.y * 1.3), f = abs(fract(c) - 0.5), w = fwidth(c);
-        float seam = max(smoothstep(0.488 - w.x, 0.497, f.x) * (1.0 - smoothstep(0.1, 0.4, w.x)), smoothstep(0.49 - w.y, 0.497, f.y) * (1.0 - smoothstep(0.1, 0.4, w.y))), id = fract(sin(dot(floor(c), vec2(12.98, 78.2))) * 437.5);
-        float soot = exp(-(1.0 - fract(c.y)) * 3.2) * (0.35 + 0.65 * fract(sin(floor(q.x * 34.0) * 91.7 + row) * 43.7));
-        diffuseColor.rgb *= (0.84 + 0.28 * id) * (1.0 - 0.62 * seam) * (1.0 - 0.34 * soot); roughnessFactor = clamp(roughnessFactor + (id - 0.5) * 0.16 + seam * 0.3, 0.12, 1.0); }`);
+    sh.uniforms.scPan = { value: +k.toFixed(2) }; // the plates themselves are in scanMaterial (js/surfaces.js)
   };
-  n.customProgramCacheKey = () => m.customProgramCacheKey() + 'pan' + k;
+  n.customProgramCacheKey = () => m.customProgramCacheKey();
   return n;
 }
 
