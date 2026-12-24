@@ -454,7 +454,8 @@ function startStep(index) {
   s.count = 0;
   s.points = [];
   const step = currentStep();
-  if (step.chapter && index > 0 && index !== STEP.done) banner(step.chapter.split(' · ')[1] || step.chapter, step.chapter.split(' · ')[0]);
+  if (step.id === 'g_brann') CARD.until = performance.now() + 4500; // R12: no title here, the building itself says THE HALL OF OLD THINGS over its door
+  else if (step.chapter && index > 0 && index !== STEP.done) banner(step.chapter.split(' · ')[1] || step.chapter, step.chapter.split(' · ')[0]);
   const announce = () => {
     if (index > STEP.keys) return; // the ending speaks for itself
     setGoal(); sfx('quest');

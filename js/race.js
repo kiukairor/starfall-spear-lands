@@ -112,6 +112,7 @@ const endPrism = skipped => endRace(skipped); // what js/captain.js and js/fligh
 
 // ---------- Every frame ----------
 
+function chime() { if (!AUDIO.ctx || !NATURE.out) return; voice('sine', 880, 880, 0.32, 0.1, 0, 0, 0.01); voice('sine', 698, 698, 0.5, 0.1, 0.34, 0, 0.01); } // two soft notes: back on the road, the paper world, the knight (it lived in js/skiff.js until R12)
 const sayOnce = (F, k, l, urgent) => { F.said = F.said || {}; if (!F.said[k]) { F.said[k] = 1; radio(F, Array.isArray(l[0]) ? l : [l], urgent); } };
 function raceNoise(kind) { return kind; }
 function raceBump(F, k = 1) { F.shake = Math.max(F.shake, 0.22 * k); if (CARS.thupT > 0) return; CARS.thupT = 1.5; F.bumps = (F.bumps || 0) + 1; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.4 * k, 0, 0, 0.004); hiss(0.1, 0.12 * k, 'lowpass', 420, 120, 0, 0, 0.7); } }
