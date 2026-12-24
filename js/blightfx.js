@@ -343,7 +343,7 @@ BLFX.start = () => { blOwnEyes(); BLFX.lensK = 0;
 // The fight opens three rooms in two minutes, and what stands in a room for the first time has to be shaped and given to the graphics chip: built at the cut that was a halt of a tenth of a second and
 // more at the greatest moments. So it is done before, one thing per picture: the shapes while the friends pull and pour (js/greenend.js), then every program, without waiting for it (as lightWarm in
 // js/light.js), and every picture. Whoever comes faster than that finds the rest done during the film of the rise; only what the first picture needs is then built at once.
-const BLA = { world: null, it: null, all: false, pieces: false, due: null }, BLA_WHAT = ['blade', 'bloom', 'ink', 'flowM', 'web', 'root', 'drops', 'knot'];
+const BLA = { world: null, it: null, all: false, pieces: false, due: null, begun: [], par: undefined }, BLA_WHAT = ['blade', 'bloom', 'ink', 'flowM', 'web', 'root', 'drops', 'knot'];
 function* blAheadSteps(A) {
   blBodyBuild(); if (!BL_MAP.mask) blMapBuild(); yield; A.ink = blInkMesh(); yield; A.flowM = blFlow(); A.drops = blDrops(); [A.blade, A.bloom] = blSprouts(); yield; for (const m of blWebSteps(blFew())) if (m) A.web = m; else yield; yield; for (const m of blRootSteps()) if (m) A.root = m; else yield; A.pieces = true; yield;
   for (const g of blKnotSteps(blFew())) if (g) A.knot = g; else yield;
@@ -363,12 +363,18 @@ function blDue(own) { // whatever in the fight's own things, hidden ones too, an
   const look = (o, own) => { own = own || all.has(o); if (!own && !o.visible) return; for (const m of o.material ? [].concat(o.material) : []) if (m && !done.has(m) && (own || m.visible)) { done.add(m); if (!pr.get(m).currentProgram) P.push([o, m]); for (const k in m) put(m[k]); if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k].value); } for (const c of o.children) look(c, own); };
   for (const o of own) if (o && !o.parent) look(o, true); look(R.scene, false); return P.concat(T);
 }
+// A program that was begun is finished only when somebody asks for it: without this all of them were waited for in the first picture that needs them (half a second). So one question per picture,
+// which does not wait, for the one begun first; when it is through, what three.js wants to know about it is fetched as well.
+function blAsk() {
+  const A = BLA, L = A.begun; while (L.length && !L[0].program) L.shift(); if (!L.length) return true; const gl = R.renderer.getContext(); if (A.par === undefined) A.par = gl.getExtension('KHR_parallel_shader_compile') || null;
+  if (!A.par || gl.getProgramParameter(L[0].program, A.par.COMPLETION_STATUS_KHR)) L.shift().getUniforms(); return !L.length;
+}
 function blGive(L) { // the next one of them to the chip; false when there is none left
   const r = R.renderer; let q; while ((q = L.shift()) && (q.isTexture ? r.properties.get(q).__webglTexture : r.properties.get(q[1]).currentProgram)); // drawn in the meantime
   if (!q) return false; if (q.isTexture) { r.initTexture(q); return true; }
   const was = r.getRenderTarget(), check = r.debug.checkShaderErrors, S = R.scene; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for it
   try { r.setRenderTarget(POST.rt); S.traverse = f => f(q[0]); r.compile(S, R.camera); } catch (e) { console.warn('blight, ready', e); L.length = 0; } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
-  return true;
+  { const P = r.properties.get(q[1]).currentProgram; if (P && !BLA.begun.includes(P)) BLA.begun.push(P); } return true;
 }
 function blMakeReady() { // from viewBlight, in the film of the rise and the first act
   const F = BLFX; if (!BLH.g) { if (blAheadStep()) blHeartReady(); return; }
@@ -470,7 +476,7 @@ function blGuardLights() { // what is won throws colour; the guardians have ligh
 // ---------- Every picture ----------
 const blQ4 = new THREE.Vector3();
 function viewBlight(dt) {
-  const F = BLFX, B = BLIGHT; if (!F.on || !F.g) { blBefore(); return; } if (!(dt > 0)) dt = 0; F.t += dt; if (F.dueN < 3) blMakeReady(); if (!B.on) { F.ending = (F.ending || 0) + dt; B.t += dt; const d = R.camera.getWorldDirection(blV1), l = Math.hypot(d.x, d.z) || 1; if (!G.cine) blBuddyBeside(dt, d.x / l, d.z / l); } const U = blUniforms(); U.time.value = F.t; U.flash.value = typeof STORM === 'object' ? STORM.bolt || 0 : 0; if (R.skyUniforms) U.moon.value.copy(R.skyUniforms.sunDir.value).normalize(); U.moon.value.y = Math.max(0.45, U.moon.value.y); U.moon.value.normalize();
+  const F = BLFX, B = BLIGHT; if (BLA.begun.length) blAsk(); if (!F.on || !F.g) { blBefore(); return; } if (!(dt > 0)) dt = 0; F.t += dt; if (F.dueN < 3) blMakeReady(); if (!B.on) { F.ending = (F.ending || 0) + dt; B.t += dt; const d = R.camera.getWorldDirection(blV1), l = Math.hypot(d.x, d.z) || 1; if (!G.cine) blBuddyBeside(dt, d.x / l, d.z / l); } const U = blUniforms(); U.time.value = F.t; U.flash.value = typeof STORM === 'object' ? STORM.bolt || 0 : 0; if (R.skyUniforms) U.moon.value.copy(R.skyUniforms.sunDir.value).normalize(); U.moon.value.y = Math.max(0.45, U.moon.value.y); U.moon.value.normalize();
   if (B.on && B.act === 3) { lookFx.paper = 0.001; lookFx.pool = lookFx.wet = lookFx.bow.k = 0; lookFx.bare.k = 0; lookFx.lights.length = 0; if (R.world) R.world.visible = false; if (!R.eclipse) R.eclipse = { k: 1, want: 1, color: '#8fa4c8' }; R.eclipse.want = R.eclipse.k = 0.45 + 0.3 * (B.H ? B.H.pull || 0 : 0); F.g.visible = true; for (const o of F.g.children) o.visible = o === BLB.mesh; blHeartView(dt); blBlobsView(dt); return; }
   for (const o of F.g.children) if (o === F.ink || o === BL_BODY.mesh || o === BLB.mesh) o.visible = true;
   if (!BL_BODY.ready) { blBodyBuild(); } if (BL_BODY.ready && BL_BODY.mesh.parent !== F.g) F.g.add(BL_BODY.mesh); if (!F.film) F.up = damp(F.up, 1, 2, dt); F.eyes = damp(F.eyes, F.eyesTo * (B.blind > 0 ? 0.25 : 1), F.film ? 2.2 : 3, dt); F.high = B.act === 2;
