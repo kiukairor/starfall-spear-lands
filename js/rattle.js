@@ -62,10 +62,10 @@ const TOY_FACES = {
   button: '<circle cx="11" cy="12" r="7" fill="#b07848"/><circle cx="37" cy="12" r="7" fill="#b07848"/><circle cx="24" cy="26" r="17" fill="#b07848"/><circle cx="17" cy="22" r="3" fill="#2c2824"/><circle cx="31" cy="22" r="3" fill="#2c2824"/><ellipse cx="24" cy="31" rx="7" ry="5" fill="#e0b98a"/><circle cx="24" cy="29" r="2.4" fill="#2c2824"/>',
 };
 const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], pipSvg = n => `<svg viewBox="0 0 48 48">${(PIPS[n] || []).map(i => `<circle cx="${10 + (i % 3) * 14}" cy="${10 + Math.floor(i / 3) * 14}" r="4.6"/>`).join('')}</svg>`;
-const parkToy = (F, r) => { if (F.opts.cup === undefined || r.park) return; const k = F.foes.indexOf(r); r.park = F.K.fin + 37 + [4, 0, 8, 1, 6][k % 5] * 1.3; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; };
+const parkToy = (F, r) => { if (r.park) return; const k = F.foes.indexOf(r); r.park = F.K.fin + 37 + [4, 0, 8, 1, 6][k % 5] * 1.3; r.parkX = [-5.2, 5.4, -4, 7.6, 3.6][k % 5]; };
 // Behind the line: you roll out, the toys come and stand round you, and the points stand on dominoes.
 function finishCup(F) {
-  const i = F.opts.cup; if (i === undefined) return; F.stay = true; const others = F.foes.slice().sort((a, b) => (a.home || 1e9) - (b.home || 1e9) || b.s - a.s).map(r => r.id); others.splice(F.place - 1, 0, 'you'); F.order = others; cupScore(i, others); F.board = 0.001;
+  const i = F.opts.cup; F.stay = true; const others = F.foes.slice().sort((a, b) => (a.home || 1e9) - (b.home || 1e9) || b.s - a.s).map(r => r.id); others.splice(F.place - 1, 0, 'you'); F.order = others; if (i !== undefined) cupScore(i, others); F.board = 0.001;
   F.next = () => { if (F.gone) return; F.gone = true; endRace(false); }; for (const r of F.foes) parkToy(F, r); if (F.tock) { F.tock.s = F.K.fin + 47; F.tock.x = 0; } F.stopS = F.K.fin + 31;
 }
 function stepBoard(F, dt) {
@@ -75,8 +75,9 @@ function stepBoard(F, dt) {
   if (ready && (F.hit && !F.hitGo || held('enter') || held('e')) || F.board > 13 && !radioBusy(F)) { if (i === 2) { const b = document.querySelector('#prism-hud .pr-board'); if (b) b.remove(); F.lights = 0.001; F.lightStep = 0; } else F.next(); } F.hitGo = F.hit;
 }
 function drawBoard(F, i) {
-  const h = document.getElementById('prism-hud'); if (!h) return; const q = rattleProg(), T = cupTotals(q), r = q.race[i], el = document.createElement('div'); el.className = 'pr-board'; const last = i === 2, top = Math.max(...Object.values(T)), list = F.order.slice().sort((a, b) => T[b] - T[a] || (a === 'you' ? -1 : b === 'you' ? 1 : 0));
-  el.innerHTML = (last ? list : F.order).map((id, k) => `<div class="tile${id === 'you' ? ' me' : ''}${last && T[id] === top ? ' top' : ''}" style="animation-delay:${k * 0.13}s"><i>${k + 1}</i><svg viewBox="0 0 48 48">${TOY_FACES[id]}</svg><hr>${pipSvg(r[id])}<b>${T[id]}</b></div>`).join('') + `<p><span>${K(' ')}</span></p>`; h.classList.add('board'); h.appendChild(el); sfx('ui'); if (canPlay()) F.order.forEach((id, k) => clackSoundAt(k * 0.13 + 0.05));
+  const h = document.getElementById('prism-hud'); if (!h) return; const one = i === undefined, q = rattleProg(), T = one ? {} : cupTotals(q), r = one ? {} : q.race[i], el = document.createElement('div'); el.className = 'pr-board'; const last = i === 2, top = Math.max(...Object.values(T)), list = F.order.slice().sort((a, b) => T[b] - T[a] || (a === 'you' ? -1 : b === 'you' ? 1 : 0));
+  const sec = F.over || F.run, old = raceBests()[F.race], newBest = !old || sec < old, mine = `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, '0')}`; // a single race: your place and your time
+  el.innerHTML = (last ? list : F.order).map((id, k) => `<div class="tile${id === 'you' ? ' me' : ''}${last && T[id] === top ? ' top' : ''}" style="animation-delay:${k * 0.13}s"><i>${k + 1}</i><svg viewBox="0 0 48 48">${TOY_FACES[id]}</svg>${one ? (id === 'you' ? `<hr><b class="time${newBest ? ' best' : ''}">${mine}</b>` : '') : `<hr>${pipSvg(r[id])}<b>${T[id]}</b>`}</div>`).join('') + `<p><span>${K(' ')}</span></p>`; h.classList.add('board'); h.appendChild(el); sfx('ui'); if (canPlay()) F.order.forEach((id, k) => clackSoundAt(k * 0.13 + 0.05));
 }
 const clackSoundAt = w => { voice('triangle', 1150, 760, 0.06, 0.12, w, 0, 0.001); hiss(0.04, 0.08, 'bandpass', 2400, 1700, w, 0, 2); };
 

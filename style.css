@@ -669,6 +669,7 @@ body.driving #hotbar, body.driving #hud-weapon, body.driving #hud-gadget { visib
 #prism-hud .pr-board p { position: absolute; left: 0; right: 0; bottom: -64px; margin: 0; text-align: center; opacity: 0; transition: opacity 0.4s; font-size: 22px; font-weight: 700; } #prism-hud .pr-board.ready p { opacity: 1; animation: pr-key 0.9s ease-in-out infinite; }
 @media (max-width: 1100px) { #prism-hud .pr-board { gap: 9px; } #prism-hud .pr-board .tile { width: 84px; } }
 #prism-hud .pr-board p { display: flex; justify-content: center; } #prism-hud .pr-board p b, #prism-hud .pr-board p span { font-size: 21px; padding: 4px 26px 6px; border-radius: 9px; background: #20160ef0; color: #fff3dc; border: 1.5px solid #fff3dc88; border-bottom-width: 4px; text-shadow: none; }
+#prism-hud .pr-board .time { font-size: 21px; letter-spacing: 0; } #prism-hud .pr-board .time.best { color: #c8372a; } #prism-hud .pr-board .time.best::before { content: "★ "; }
 #prism-hud.board .pr-bar, #prism-hud.board .pr-keys { opacity: 0; }
 /* The Flat Minute: the picture folds; three paper hearts */
 #fold { position: fixed; inset: 0; z-index: 40; pointer-events: none; perspective: 1400px; } #fold i { position: absolute; top: -2%; height: 104%; width: 10.2%; background: linear-gradient(90deg, #14224a, #2f4c8e 60%, #1d3164); transform: rotateY(90deg); transform-origin: 0 50%; animation: fold 2.4s cubic-bezier(0.5, 0, 0.3, 1) calc(var(--i) * 0.05s) both; } #fold i:nth-child(odd) { background: linear-gradient(90deg, #38589e, #1a2c5c 70%, #101c40); transform-origin: 100% 50%; }
