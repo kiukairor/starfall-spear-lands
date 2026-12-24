@@ -1181,7 +1181,7 @@ function renderOverlay() {
     const s = project(x, 4.0, zz);
     if (!s) continue;
     const owned = G.prog.owned[z.id];
-    if (owned || G.planet.id !== 'verdant' || chapterHas('v_queen')) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
+    if (!LAND.layout.city && (owned || G.planet.id !== 'verdant' || chapterHas('v_queen'))) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
   }
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough

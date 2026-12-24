@@ -10,7 +10,7 @@ LAYOUTS.earth = { city: true, size: 960, style: {}, rooms: [], paths: [], rocks:
 // The nine jobs. Whoever builds one fills in its row while the scripts load: Object.assign(jobs.e_bus, { begin, step, drop, skip, anchor, talk, free }) (R13-INTERFACE.md).
 const jobs = { e_plates: {}, e_bus: {}, e_lines: {}, e_match: {}, e_jump: {}, e_forms: {}, e_cattle: {}, e_bell: {}, e_search: {} };
 LOOKS.earth = {
-  day: { top: '#0b0f18', horizon: '#2a313d', sun: '#8fa0bd', power: 0.13, fill: 0.62 }, night: { top: '#0b0f18', horizon: '#2a313d', sun: '#8fa0bd', power: 0.13, fill: 0.62 },
+  day: { top: '#0b0f18', horizon: '#2a313d', sun: '#8fa0bd', power: 0.13, fill: 0.95 }, night: { top: '#0b0f18', horizon: '#2a313d', sun: '#8fa0bd', power: 0.13, fill: 0.95 },
   dusk: '#2a313d', sunDir: [-0.42, 0.62, 0.66], fog: [0.0052, 0.07], fogSun: 0.25, moonlit: true,
   body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' }, stars: 0, band: 0, meteors: 0, clouds: 1, aurora: 0,
   grade: { lift: [0.0, 0.002, 0.006], gain: [1.0, 1.0, 1.03], sat: 0.9, con: 1.05 }, shade: [0.4, 0],
