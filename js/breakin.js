@@ -117,7 +117,7 @@ const darkSound = () => { if (bkSnd()) { voice('sine', 122, 38, 0.8, 0.2, 0, 0, 
 // ---------- Seen ----------
 
 function bkSeen(L) {
-  if (BK.guest || BK.cut || BK.step !== 'g_night') return; LW.guest = { L }; BK.guest = { L, t: 0, there: 0 }; G.holdHero = bkHold; toggleSneak(false); L.white = 1; L.hear = null; KN.say.length = 0; ntell('G39');
+  if (BK.guest || BK.cut || BK.step !== 'g_night') return; BK.why = G.time - (BK.ran ?? -99) < 7 ? 'ran' : 'lit'; // what R says next time LW.guest = { L }; BK.guest = { L, t: 0, there: 0 }; G.holdHero = bkHold; toggleSneak(false); L.white = 1; L.hear = null; KN.say.length = 0; ntell('G39');
   if (bkSnd()) { voice('triangle', 392, 392, 1.4, 0.14, 0, 0, 0.01); voice('triangle', 294, 294, 1.8, 0.14, 0.32, 0, 0.01); }
 }
 function stepGuest(dt) { // it walks up, bows, and offers its arm
@@ -137,9 +137,9 @@ function afterShown() {
 }
 function nightFalls(c) { // the doors, the lamps, and who stands where
   hallHours(true); hallDoor('coal', !!c.night.coal); hallDoor('ice', !!c.night.cup); hallDoor('grille', !!c.night.grille); LW.mercy = Math.min(lwLevel() === LW_LEVEL.breaker ? 0.3 : 1, (c.ends | 0) * 0.25);
-  LW.t = Math.floor(LW.t / LW_ROUND) * LW_ROUND + LW_ROUND + 62; LW.quiet = true; LW.on = { seen: bkSeen, near: () => nOnce('G38'), heard: L => bkHeard(L), hand: bkHand }; lwSet('night'); BK.guest = null; BK.lock = 0; BK.chew = 0; if (c.night.cup) zapSit('cup'); else if (zapHas()) zapSit('shoulder'); hpPut('oren', 88, 35.2, -Math.PI / 2); hpPut('brann', 129.8, 28.6, 0); hpGo('brann', [[132.4, 31.6], [134, 38.4]], 1.5, q => { q.a = Math.PI; });
+  LW.t = Math.floor(LW.t / LW_ROUND) * LW_ROUND + LW_ROUND + 62; LW.quiet = true; LW.on = { seen: bkSeen, near: () => nOnce('G38'), heard: L => bkHeard(L), hand: bkHand }; lwSet('night'); BK.guest = null; BK.lock = 0; BK.chew = 0; BK.ran = -99; if (c.night.cup) zapSit('cup'); else if (zapHas()) zapSit('shoulder'); hpPut('oren', 88, 35.2, -Math.PI / 2); hpPut('brann', 129.8, 28.6, 0); hpGo('brann', [[132.4, 31.6], [134, 38.4]], 1.5, q => { q.a = Math.PI; });
 }
-const bkHeard = L => { const h = hallMe(), d = Math.hypot(L.x - h.x, L.z - h.z), k = clamp(1.3 - d / 14, 0.2, 1); if (bkSnd()) { voice('sawtooth', 330, 190, 0.22, 0.05 * k, 0, bkPan(L), 0.02); voice('triangle', 880, 860, 0.3, 0.05 * k, 0.1, bkPan(L), 0.01); } };
+const bkHeard = L => { BK.ran = G.time; const h = hallMe(), d = Math.hypot(L.x - h.x, L.z - h.z), k = clamp(1.3 - d / 14, 0.2, 1); if (bkSnd()) { voice('sawtooth', 330, 190, 0.22, 0.05 * k, 0, bkPan(L), 0.02); voice('triangle', 880, 860, 0.3, 0.05 * k, 0.1, bkPan(L), 0.01); } };
 function bkPan(L) { const h = hallMe(), a = Math.atan2(L.z - h.z, L.x - h.x) - R.cam.yaw; return clamp(Math.sin(a) * 0.8, -0.8, 0.8); }
 
 // ---------- The seven steps ----------
@@ -195,7 +195,7 @@ const NIGHT = {
       if (bkDim()) return null; const N = c.night || {}, h = hallMe(); if (!N.on) return at2(HP.oren || HALL.orenPlan, 'Dr. Oren'); if (G.player.under) return null; if (!N.cup && !inHallNow()) return { x: 118 * PX, y: 15.4 * PX, label: 'The Coal Door' }; if (lwLevel() === LW_LEVEL.breaker) return null; // on the hardest level the plan is all there is
       if (N.cup) return !inHallNow() ? { x: 58 * PX, y: 48.4 * PX, label: 'The Ice Door' } : at2(HALL.grille, 'The grille'); if (h.z < 25 && h.x > 74) return { x: 71 * PX, y: 23.2 * PX, label: 'The far end' }; return at2({ x: 66.6, z: 45.1 }, 'The fuse cupboard');
     },
-    hint(c) { const N = c.night || {}, h = hallMe(); return !N.on ? 'First to Dr. Oren, at the model of the Hall' : G.player.under ? 'Down the stair' : !inHallNow() && !N.cup ? 'Round the corner of the Hall, through the snow, to the Coal Door' : N.grille ? 'Down the stair' : N.cup ? (nearTo(92, 45.6, 5) ? `${K('x')} makes it dark. Then hold ${K('e')} at the grille` : `From shelf to shelf to the grille, when the lamp looks away. ${K('x')} makes it dark`) : h.z < 25.4 ? (h.x > 74 ? 'Walk behind the lamplighter, never in front. Stay out of the light' : 'Wait until the hen walks through the light. Then cross') : nearTo(66.4, 45, 4) ? `Press ${K('e')} at the fuse cupboard` : 'To the fuse cupboard, at the end of the Lamp Room'; },
+    hint(c) { const N = c.night || {}, h = hallMe(), ran = N.on && BK.why === 'ran' && !G.player.under && !N.grille; if (ran) return `It heard you run. Walk, and they hear nothing. ${!inHallNow() ? (N.cup ? 'In by the Ice Door' : 'In by the Coal Door, round the corner') : N.cup ? 'From shelf to shelf to the grille' : h.z < 25.4 && h.x > 74 ? 'Stay behind the lamplighter' : 'To the fuse cupboard'}`; return !N.on ? 'First to Dr. Oren, at the model of the Hall' : G.player.under ? 'Down the stair' : !inHallNow() && !N.cup ? 'Round the corner of the Hall, through the snow, to the Coal Door' : N.grille ? 'Down the stair' : N.cup ? (nearTo(92, 45.6, 5) ? `${K('x')} makes it dark. Then hold ${K('e')} at the grille` : `From shelf to shelf to the grille, when the lamp looks away. ${K('x')} makes it dark`) : h.z < 25.4 ? (h.x > 74 ? 'Walk behind the lamplighter, never in front. Stay out of the light' : 'Wait until the hen walks through the light. Then cross') : nearTo(66.4, 45, 4) ? `Press ${K('e')} at the fuse cupboard` : 'To the fuse cupboard, at the end of the Lamp Room'; },
     left(c) { c.night = { on: 1, coal: 1, cup: 1, grille: 1 }; buddyState().zap = 4; nightFalls(c); vaultPut(); },
   },
   g_vault: {
@@ -311,7 +311,7 @@ function bkNoted(id) { const c = bkC(); if (id === 'wave') { c.look.wave = 1; nO
 // ---------- Every frame of the simulation (js/chapter.js) ----------
 
 function bkStart() { // a world has been loaded
-  Object.assign(BK, { world: R.world, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {} }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
+  Object.assign(BK, { world: R.world, why: '', step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {} }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
 }
 function stepBreakin(dt) {
   if (!bkOn()) { if (BK.world) { BK.world = null; LW.quiet = false; bkFree(); lwSet('off'); } return; } if (BK.world !== R.world) bkStart(); if (G.cine || G.dialogue || G.flight || G.prologue) return;
