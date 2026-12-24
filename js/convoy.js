@@ -289,7 +289,7 @@ function roadDust(root) {
 // ---------- Building it, and every frame ----------
 
 function buildConvoy() {
-  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); loadKeshModels(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layLongRoad(); thinShadows(root, 0.5);
+  CV.world = R.world; CV.at = 0; CV.movers = []; CV.fly = null; const root = new THREE.Group(); R.world.add(root); CV.root = root; setDecks(); loadKeshModels(); buildWagons(root); layRoad(root); farSand(root); roadDust(root); layWind(root); layGiants(root); /* js/mood.js */ layLongRoad(); thinShadows(root, 0.5);
 }
 // The picture: moves with real time, also while people talk and films play, and stops only in the pause menu.
 function viewConvoy() {
@@ -302,7 +302,7 @@ function viewConvoy() {
   if (V.roof.userData.k > 0.004) { V.roof.userData.k *= Math.pow(0.02, dt); V.roof.userData.w = (V.roof.userData.w || 0) + dt * 17; roofShape(V.roof.userData.k * Math.cos(V.roof.userData.w), V.roof.userData.u || 0); }
   V.awning.position.y = 3.4 + 0.03 * k * Math.sin(CV.t * 9); for (const l of V.lamps) l.material.opacity = 0.25 + 0.65 * CV.night;
   DUST_U.uRun.value = CV.at; DUST_U.uV.value = clamp((v - 1) / 9, 0, 1); DUST_U.uT.value = CV.t; const H = R.renderer.getDrawingBufferSize(tmpSize).y; DUST_U.uPx.value = H * 0.5 / Math.tan(R.camera.fov * Math.PI / 360); DUST_U.uSunC.value.copy(R.sun.color).multiplyScalar(0.55 + 0.25 * R.sun.intensity * 0.4); DUST_U.uLow.value.copy(R.skyColor).multiplyScalar(0.7);
-  viewWind(dt); if (typeof viewRaid === 'function') viewRaid(dt); if (typeof viewLongRoad === 'function') viewLongRoad(dt);
+  viewWind(dt); viewGiants(); if (typeof viewRaid === 'function') viewRaid(dt); if (typeof viewLongRoad === 'function') viewLongRoad(dt);
 }
 // The rules: called with the simulation.
 function stepConvoy(dt) {

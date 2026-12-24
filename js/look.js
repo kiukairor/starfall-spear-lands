@@ -76,7 +76,7 @@ const lookOf = planet => LOOKS[(planet && planet.id) || 'haven'] || LOOKS.haven;
 // Distance fog that thickens near the ground and glows around the sun. The shared arrays below are handed to
 // every built-in material by reference, so one write per frame reaches all of them.
 // uCloud: how far the clouds have drifted (x, z in metres), how dark their shadow is, how much light falls in flecks through leaves.
-const FOGU = { wash: new Float32Array([0, 0]), cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
+const FOGU = { wash: new Float32Array([0, 0, 0, 0]), cloud: new Float32Array([0, 0, 0, 0]), a: new Float32Array([0.008, 0.12, 0.6, 0]), sunDir: new Float32Array([0, 0.5, -1]), sunCol: new Float32Array([1, 0.8, 0.5]) };
 const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures get an edge of sky light and a little of their own colour, so that they are found at once in the dark (art bible 1.5)
 (function patchFog() {
   const C = THREE.ShaderChunk;
@@ -103,14 +103,19 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
       return s; }\n` + C.lights_pars_begin;
   C.lights_fragment_begin = C.lights_fragment_begin.replace(sun, '#ifndef NO_CLOUD\n if (uCloud.z + uCloud.w > 0.0) directLight.color *= cloudShade( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz );\n#endif\n' + sun);
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
-  const flat = '#if !defined( USE_SKINNING ) && !defined( FIGURE )\n';
+  C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef USE_FOG\n if ( vFig < 0.5 )';
   const put = (chunk, a, b) => { if (!C[chunk].includes(a)) throw new Error('shader code of three.js has changed: ' + chunk); C[chunk] = C[chunk].replace(a, b); };
-  C.map_pars_fragment += '\nuniform vec2 uWash;'; // x: how flat, y: how much coarser the pictures are
+  C.map_pars_fragment += '\nuniform vec4 uWash;'; // x: how flat, y: how much coarser the pictures are, z: how wet, w: 1 while the last pass wants to know what is a figure
   put('map_fragment', 'vec4 sampledDiffuseColor = texture2D( map, vUv );', `vec4 sampledDiffuseColor = texture2D( map, vUv );\n ${flat} if ( uWash.x > 0.0 ) sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, texture2D( map, vUv, uWash.y ).rgb, uWash.x );\n#endif`);
   put('normal_fragment_maps', 'mapN.xy *= normalScale;', `mapN.xy *= normalScale;\n ${flat} mapN.xy *= 1.0 - uWash.x;\n#endif`);
   put('roughnessmap_fragment', 'float roughnessFactor = roughness;', 'float roughnessFactor = roughness;'); C.roughnessmap_fragment += `\n ${flat} roughnessFactor = mix( roughnessFactor, 1.0, uWash.x );\n#endif`;
-  put('output_fragment', 'diffuseColor.a = 1.0;', `diffuseColor.a = 1.0;\n ${flat} #ifdef USE_FOG\n diffuseColor.a = 1.0 - uWash.x;\n #endif\n#endif`);
-  C.fog_pars_fragment += '\n#if defined( STANDARD ) && defined( USE_FOG )\nuniform vec4 uFigEdge; varying float vFig; // mood: three.js tells only the vertex shader that a thing has bones\n#endif';
+  C.normal_fragment_maps += `\n#if defined( STANDARD ) && defined( USE_FOG )\n if ( uWash.z > 0.0 ) { // rain: what looks up is dark and shines, what hangs over stays dry
+    vec3 wp = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz; float wu = inverseTransformDirection( normal, viewMatrix ).y, wn = 0.5 + 0.5 * sin( wp.x * 0.9 + 1.7 * sin( wp.z * 0.7 ) ) * cos( wp.z * 1.1 + 1.3 * sin( wp.x * 0.6 ) ), ww = uWash.z * smoothstep( -0.35, 0.75, wu ) * ( 0.55 + 0.45 * wn );
+    roughnessFactor = mix( roughnessFactor, 0.24, 0.8 * ww ); diffuseColor.rgb *= 1.0 - 0.42 * ww;
+   if ( vFig > 0.5 ) { float fr = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uWash.z * vec3( 0.23, 0.29, 0.33 ) * fr * fr * fr * ( 0.45 + 0.55 * clamp( wu, -0.6, 1.0 ) ); } // the grey light of the sky along every edge of whoever lives
+ }\n#endif`;
+  put('output_fragment', 'diffuseColor.a = 1.0;', `diffuseColor.a = 1.0;\n ${flat} diffuseColor.a = 1.0 - uWash.w;\n#endif`);
+  C.fog_pars_fragment += '\n#if defined( STANDARD ) && defined( USE_FOG )\nuniform vec4 uFigEdge;\n#endif';
   C.lights_physical_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( uFigEdge.w > 0.0 && vFig > 0.5 ) { vec3 dc = diffuseColor.rgb; float hi = max( dc.r, max( dc.g, dc.b ) ), ch = ( hi - min( dc.r, min( dc.g, dc.b ) ) ) / max( hi, 0.001 ), l = dot( dc, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( dc, vec3( l ) * vec3( 0.94, 0.98, 1.06 ), 0.62 * smoothstep( 0.0, 0.35, ( dc.b - dc.r ) / max( hi, 0.001 ) ) * smoothstep( 0.1, 0.6, ch ) ); } // blue cloth is worn grey-blue cloth here\n#endif\n` + C.lights_physical_fragment;
   C.output_fragment = `#if defined( STANDARD ) && defined( USE_FOG )\n if ( vFig > 0.5 ) outgoingLight += uFigEdge.rgb * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 2.6 ) * ( 0.18 + diffuseColor.rgb ) + diffuseColor.rgb * uFigEdge.w;\n#endif\n` + C.output_fragment;
   for (const k in THREE.ShaderLib) {
@@ -498,7 +503,7 @@ const LANDMARKS = {
     box(30, 34, 24, 124, 0, 0, 0, 0, -0.03); for (const [y, z] of [[12, 0], [-3, -7], [-3, 7], [-15, 0]]) cyl(5.6, 8.4, 17, 146, y, z, 0, 0, Math.PI / 2); box(26, 40, 2.4, 118, 30, 0, 0, 0, -0.42); box(20, 26, 2.2, 122, -26, 0, 0, 0, 0.4);
     // The ice that has grown round the bow, and what fell off on the way down.
     for (let i = 0; i < 16; i++) { const a = rnd() * TAU, h = 26 + rnd() * 46; G0.push(placed(new THREE.CylinderGeometry(1.2 + rnd() * 3, 9 + rnd() * 8, h, 6), -120 + Math.cos(a) * 58, -46 + h * 0.2, Math.sin(a) * 34, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.7 - 0.25)); }
-    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#27303b', 78, 150, null, '#8b9db2'), -150, 40, -118, 0.52, 0.30);
+    add(mergeAll(G0.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; })), hazyStone('#27303b', 78, 150, null, '#8b9db2'), -62, 42, 272, -0.24, 0.30); // far in the south: the north and the view over the lake stay free
   },
   citadel(add, rnd) {
     const st = [], win = [];

@@ -163,7 +163,7 @@ function buildFlightScene(to) {
   const rockParts = SCENERY.ready && SCENERY.parts.rock ? SCENERY.parts.rock.parts : null;
   const rockGeo = rockParts ? rockParts[0].geometry : lumpy(0.6, 0.35, 21);
   const rockMat = rockParts ? rockParts[0].material.clone() : mat('#6a645a', { tex: 'stone' }).clone();
-  rockMat.color = new THREE.Color('#8d8276'); rockMat.roughness = 0.95; rockMat.envMapIntensity = 0.5;
+  rockMat.color = new THREE.Color('#5c554d'); rockMat.roughness = 0.95; rockMat.envMapIntensity = 0.5;
   const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, FLIGHT.asteroids + 40);
   rockMesh.frustumCulled = false;
   rel.add(rockMesh);
@@ -306,7 +306,7 @@ function arriveFlight(skipped = false) {
     if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.geometry && !o.isSprite && !keep.has(o.geometry)) o.geometry.dispose();
   });
-  for (const g of [F.globe, F.home]) { g.material.map.dispose(); g.material.dispose(); }
+  for (const g of [F.globe, F.home]) { const map = g.material.map || g.material.uniforms.map.value; if (map) map.dispose(); g.material.dispose(); }
   F.scene.clear();
   if (!G.prog.flown.includes(F.to.id)) G.prog.flown.push(F.to.id);
   AIM.fire = false;

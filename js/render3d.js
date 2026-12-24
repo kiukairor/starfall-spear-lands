@@ -179,7 +179,7 @@ function buildNpcs() {
 }
 
 function buildParticles() {
-  const im = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x333333 }), MAX_PARTICLES);
+  const im = sparkMesh(MAX_PARTICLES); // js/mood.js
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.setColorAt(0, tmpColor.set('#ffffff'));
   im.count = 0;
@@ -354,7 +354,7 @@ function aimCamera(c, dt, fov, quick, lean = 0) {
 
 const WEATHER_LOOK = {
   snow: ['#ffffff', 0.14], embers: ['#ff8a2a', 0.12], spores: ['#c8a8ff', 0.1], leaves: ['#8ac850', 0.12],
-  sand: ['#e8d8a0', 0.08], rain: ['#a8c8ff', 0.07], ash: ['#9a8a8a', 0.1], void: ['#c08aff', 0.11],
+  sand: ['#e8d8a0', 0.08], rain: ['#a8c8ff', 0.07], ash: ['#9a8a8a', 0.1], void: ['#c08aff', 0.11], cinders: ['#8d847e', 0.10], // mood: Pyra, grey ash coming down and a few embers going up
 };
 
 function updateAtmosphere(dt) {
@@ -365,7 +365,7 @@ function updateAtmosphere(dt) {
   updateHarrow(dt);
 
   // Weather follows the current sector; fade out before switching type.
-  const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : theme.weather;
+  const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : G.planet.id === 'pyra' && theme.weather ? 'cinders' : theme.weather;
   if (want !== R.weatherKind) {
     R.weatherOpacity = Math.max(0, R.weatherOpacity - dt * 1.5);
     if (R.weatherOpacity === 0) R.weatherKind = want;
@@ -385,22 +385,25 @@ function updateAtmosphere(dt) {
   // How it falls: speed, sway and pace. The graphics card moves every flake (weatherMaterial below).
   const D = WEATHER_DRIFT[kind] || WEATHER_DRIFT.snow, U = WEATHER_U;
   U.uFall.value.x = (U.uFall.value.x + D[0] * dt) % 50; U.uFall.value.y = (U.uFall.value.y + D[1] * dt) % 16;
-  U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
+  U.uMix.value.set(kind === 'cinders' ? 1 : 0, (U.uMix.value.y + 1.5 * dt) % 16, kind === 'snow' || kind === 'cinders' ? 1 : 0); U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
 }
 const WEATHER_DRIFT = { // metres a second sideways and up, then how far it sways in x, y and z, and how quickly
-  snow: [0, -2.2, 0.4, 0, 0, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
+  snow: [1.7, -2.4, 0.4, 0, 0.3, 1], cinders: [0.6, -0.65, 0.7, 0, 0.5, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
   leaves: [0.8, -0.9, 0, 0, 0.5, 1], sand: [7, 0, 0, 0.13, 0, 3], rain: [1.5, -14, 0, 0, 0, 1], ash: [0, -0.6, 0.7, 0, 0, 1],
 };
-const WEATHER_U = { uFall: { value: new THREE.Vector2() }, uSway: { value: new THREE.Vector3() }, uPace: { value: 0 } };
+const WEATHER_U = { uMix: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector2() }, uSway: { value: new THREE.Vector3() }, uPace: { value: 0 } };
 function weatherMaterial(m) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, WEATHER_U);
-    s.vertexShader = 'uniform vec2 uFall; uniform vec3 uSway; uniform float uPace;\n' + s.vertexShader.replace('#include <begin_vertex>', `
-      float own = dot(position, vec3(7.1, 13.7, 3.3));
-      vec3 transformed = position + vec3(uFall, 0.0) + uSway * vec3(cos(uPace + own), sin(uPace + own * 1.7), sin(uPace + own * 0.6));
+    s.vertexShader = 'uniform vec2 uFall; uniform vec3 uSway, uMix; uniform float uPace; varying float vHot;\n' + s.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n gl_PointSize *= uMix.z > 0.5 ? 0.55 + 0.9 * fract(own * 3.7) : 1.0;').replace('#include <begin_vertex>', `
+      float own = dot(position, vec3(7.1, 13.7, 3.3)); vHot = uMix.x * step(0.86, fract(own * 0.73));
+      vec3 transformed = position + vec3(uFall.x, mix(uFall.y, uMix.y, vHot), 0.0) + uSway * vec3(cos(uPace + own), sin(uPace + own * 1.7), sin(uPace + own * 0.6));
       transformed.xz = mod(transformed.xz + 25.0, 50.0) - 25.0; transformed.y = mod(transformed.y, 16.0);`);
+    // mood: round and soft instead of square; an ember burns
+    s.fragmentShader = 'varying float vHot;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; diffuseColor.a *= smoothstep(0.5, 0.22, d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(3.2, 0.95, 0.18), vHot); }`);
   };
-  m.customProgramCacheKey = () => 'weather';
+  m.customProgramCacheKey = () => 'weather2';
 }
 
 // ---------- Entities ----------
@@ -899,7 +902,7 @@ function layPickup(pk, v) {
 const pickupName = pk => (pk.kind === 'weapon' ? WEAPONS[pk.weapon].name : pk.kind === 'grab' ? pk.grab.w.name : pk.kind === 'quest' ? currentStep().item || '' : pk.kind === 'potion' ? 'Medkit' : '');
 function makePickupModel(pk) {
   const g = new THREE.Group(), iron = metalMat('#3b3732'), brass = metalMat('#a9854a');
-  if (pk.kind === 'coin') for (let i = 0; i < 3; i++) { const c = mesh(cyl(0.075, 0.075, 0.018, 12), brass, Math.cos(i * 2.1) * 0.085, 0.02 + i * 0.012, Math.sin(i * 2.1) * 0.085, g); c.rotation.set(i === 2 ? 0.7 : 0.06, 0, 0.05 * i); }
+  if (pk.kind === 'coin') for (let i = 0; i < 3; i++) { const c = mesh(cyl(0.075, 0.075, 0.018, 16), coinMetal(), Math.cos(i * 2.1) * 0.085, 0.02 + i * 0.012, Math.sin(i * 2.1) * 0.085, g); c.rotation.set(i === 2 ? 0.7 : 0.06, 0, 0.05 * i); }
   else if (pk.kind === 'potion') { // a rolled bandage case: canvas, two straps, a cross of bone colour
     mesh(box(0.34, 0.2, 0.22), scanMaterial('#4d4636', 'cloth', 0.5, { roughness: 0.95 }), 0, 0.1, 0, g); for (const x of [-0.11, 0.11]) mesh(box(0.035, 0.212, 0.232), mat('#2b211a', { rough: 0.7 }), x, 0.1, 0, g);
     for (const [w, h] of [[0.036, 0.11], [0.11, 0.036]]) { mesh(box(w, h, 0.005), mat('#d8d0bf', { rough: 0.8 }), 0, 0.1, 0.113, g); mesh(box(w, 0.005, h), mat('#d8d0bf', { rough: 0.8 }), 0, 0.203, 0, g); }
@@ -1048,11 +1051,7 @@ function updateEffects(dt) {
   const im = R.particleMesh;
   for (let i = 0; i < n; i++) {
     const pt = list[i];
-    dummy.position.set(pt.x, pt.y, pt.z);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.setScalar(pt.size * (pt.life / pt.max));
-    dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix);
+    setSpark(im, i, pt); // js/mood.js
     im.setColorAt(i, pt.color);
   }
   im.count = n;

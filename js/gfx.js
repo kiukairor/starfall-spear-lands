@@ -413,6 +413,7 @@ function renderScene() {
   r.shadowMap.autoUpdate = false;
   r.shadowMap.needsUpdate = GFX.shadowDue || GFX.frame % L.every === 0 || !R.sun.shadow.map;
   GFX.shadowDue = false;
+  paintMix(r, lookFx.paper > 0);
   r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0;
   r.render(R.scene, R.camera);
   r.shadowMap.needsUpdate = false;

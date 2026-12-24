@@ -106,7 +106,7 @@ const SKY_REAL = `
     float thin = mix(0.66, 1.0, dark) * smoothstep(-0.02, 0.22, h + 0.02);
     vec4 pb = broken > 0.5 ? shattered(d, bodyB, bodyB1, bodyB2) : planet(d, bodyB, bodyB1, bodyB2, 0.0);
     col = col * (1.0 - pb.a * (0.10 + 0.45 * dark)) + pb.rgb * thin * (0.55 + 0.45 * dark); col = col * (1.0 - pa.a * (0.10 + 0.55 * dark)) + pa.rgb * thin * (0.62 + 0.30 * dark);
-    if (behind > 0.0) col = mix(col, mix(vec3(2.4, 1.55, 0.72), vec3(2.8, 0.8, 0.2), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
+    if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
     if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
       float fi = float(i), T = time * 0.09 + fi * 0.47, id2 = floor(T) + fi * 17.0, go = fract(T) * 7.0; if (go > 1.0) continue; vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0)), dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
       vec3 hd = normalize(a0 + dv * go * 0.5), tl = normalize(a0 + dv * max(0.0, go - 0.25) * 0.5), seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0); col += vec3(0.85, 0.92, 1.0) * smoothstep(0.0022, 0.0, length(d - tl - seg * u)) * u * u * 3.5 * sin(go * 3.14159) * meteorAmt * dark; }
@@ -184,7 +184,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   MOOD.t += dt; const L = lookOf(G.planet); const first = MOOD.fresh; if (!L.real) { MOOD.storm = MOOD.rain = MOOD.wet = MOOD_WET.value = MOOD.flash = MOOD.grace = 0; MOOD.bolt.w = 0; moodRain(0); return; }
   MOOD.want = MOOD.force ?? moodStormNow(); if (MOOD.fresh) { MOOD.storm = MOOD.want; MOOD.fresh = false; } else MOOD.storm += (MOOD.want - MOOD.storm) * Math.min(1, dt * 0.06);
   moodGrace(L, dt);
-  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet;
+  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = MOOD.wet * 0.7; // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
   moodRain(dt);
   const w = 1 + 1.5 * MOOD.storm; MOOD.drift.x -= dt * 0.9 * w; MOOD.drift.y -= dt * 0.35 * w; GRASS.uniforms.uWind.value = 1 + 1.1 * MOOD.storm;
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
@@ -362,7 +362,7 @@ const TELL_GROUND = `uniform float k, half1, kind; uniform vec4 size; uniform ve
     float seam = smoothstep(0.17, 0.05, inside) * (0.75 + 0.25 * nn(w * 5.0)), heat = 0.45 + 0.55 * front, pulse = smoothstep(0.86, 1.0, k);
     float e = max(crack * heat, seam); vec3 col = mix(color, vec3(1.0, 0.72, 0.34), smoothstep(0.5, 1.0, e) * (0.35 + 0.65 * front));
     float a = max(e, max(halo * heat * 0.55, 0.30 + 0.16 * front)); // the plates between the cracks are scorched, not red
-    gl_FragColor = vec4(mix(vec3(0.030, 0.012, 0.008), col * (1.1 + 1.5 * k), max(e, halo * heat * 0.5)) + color * pulse * 0.5, a * smoothstep(0.0, 0.12, k + 0.08));
+    gl_FragColor = vec4(mix(vec3(0.030, 0.012, 0.008), col * (0.95 + 1.15 * k), max(e, halo * heat * 0.42)) + color * pulse * 0.4, a * smoothstep(0.0, 0.12, k + 0.08));
     #include <encodings_fragment>
   }`;
 
@@ -373,3 +373,67 @@ function kitWorn(world, color) {
   if (K[2] && l > 0.86) return K[2];
   return '#' + c.setRGB((l + (c.r - l) * K[1]) * K[0], (l + (c.g - l) * K[1]) * K[0], (l + (c.b - l) * K[1]) * K[0]).getHexString();
 }
+
+// ---------- What lies beside the Long Road ----------
+// Every forty seconds something huge and dead slides past: the ribs of a wyrm older than the road, a tower, a wagon bigger than ours.
+// One at a time, one mesh each, moved by the same number as the sand (CV.at). Not while the convoy stands or the Wyrm is there.
+const GIANT = { gap: 640, first: 250, list: [], root: null, now: -1 };
+function boneHorn(pts, r0, r1, cut = 1) { // a rib: thick at the foot, thin at the tip; cut: broken off there
+  const n = 16, c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, n, 1, 7), P = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { const u = Math.floor(i / 8) / n, q = c.getPointAt(u), r = mix(r0, r1, Math.pow(u, 1.3)) * (1 + 0.12 * Math.sin(u * 19 + r0 * 7)); v.fromBufferAttribute(P, i).sub(q).multiplyScalar(r); if (u > cut) { q.copy(c.getPointAt(cut)); v.multiplyScalar(0.02); } P.setXYZ(i, q.x + v.x, q.y + v.y, q.z + v.z); }
+  g.computeVertexNormals(); return g;
+}
+const ROAD_GIANTS = [
+  () => { // ribs over the road: the convoy drives through what is left of it
+    const L = [], r = seededRandom(41);
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { if (i === 3 && s > 0 || i === 7 && s < 0) continue; const x = -34 + i * 8.6 + r() * 1.4, k = 0.74 + 0.26 * Math.sin((i + 1) / 10 * Math.PI), w = 33 * (0.9 + 0.1 * k), h = 31 * k, lean = 3 + r() * 3; L.push(boneHorn([[x, -4, s * (w - 5)], [x + lean * 0.2, h * 0.3, s * (w + 2)], [x + lean * 0.6, h * 0.72, s * (w - 6)], [x + lean, h * 0.97, s * w * 0.42], [x + lean * 1.3, h * 0.98, s * w * 0.13]], 1.7 * k + 0.25, 0.3, [1, 1, 0.62, 1, 0.8, 1, 0.45, 1, 1][(i + (s > 0 ? 4 : 0)) % 9])); }
+    for (let i = 0; i < 7; i++) L.push(placed(sculpt(new THREE.CylinderGeometry(2.4, 3, 3.2, 9, 3), 0.35, 2, 50 + i), -46 - i * 5.2, 0.4 - i * 0.2, 29 + i * i * 0.7, 0.2, i * 0.5, 1.4 + i * 0.1)); // its neck, going under the sand
+    return [mergeAll(L), scanMaterial('#8b7a62', 'plaster', 3, { roughness: 0.9 })];
+  },
+  () => { // a watch-tower of the Sun Age, broken in the middle; what fell lies beside it
+    const L = [], r = seededRandom(43), ring = (R0, R1, h, y, x = 0, z = 0, rx = 0, rz = 0) => L.push(placed(sculpt(new THREE.CylinderGeometry(R1, R0, h, 11, 6), 0.45, 0.6, 7 + L.length), x, y, z, rx, L.length, rz));
+    ring(11.5, 9.4, 14, 6); ring(9.2, 7.6, 16, 20.5); ring(8.6, 8.8, 1.8, 13.4); ring(7.4, 6.6, 12, 34, 0.7, 0, 0, -0.05); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; L.push(placed(sculpt(new THREE.BoxGeometry(2.6, 3 + r() * 9, 2.2, 2, 5, 2), 0.4, 0.8, i), 0.8 + Math.cos(a) * 5.4, 41 + r() * 2, Math.sin(a) * 5.4, 0, -a, r() * 0.16 - 0.08)); }
+    ring(6.6, 6.0, 15, 3.4, 24, 9, 0.3, 1.38); ring(6.2, 6.8, 7, 1.6, 40, 15, 0.8, 1.1); for (let i = 0; i < 14; i++) { const s = 1.4 + r() * 3.2; L.push(placed(sculpt(new THREE.BoxGeometry(s, s * 0.8, s * 1.2, 2, 2, 2), 0.35, 1, 90 + i), 8 + r() * 44, s * 0.22, (r() - 0.35) * 30, r(), r() * 3, r())); }
+    return [mergeAll(L), scanMaterial('#6d4c35', 'stone', 5, { roughness: 1 })];
+  },
+  () => { // a sail wagon of an older convoy, twice the size of ours, that stopped
+    const L = [], r = seededRandom(47), box = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(placed(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz)), pole = (a, b, h, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(placed(new THREE.CylinderGeometry(a, b, h, 8), x, y, z, rx, ry, rz));
+    box(44, 2.2, 15, 0, 6, 0); for (let i = 0; i < 15; i++) for (const s of [-1, 1]) if (r() > 0.22) box(2.7, 3.5 + r() * 4, 0.5, -20 + i * 2.9, 8.6 - r(), s * 7.3, s * (r() * 0.2), 0, (r() - 0.5) * 0.16); for (let i = 0; i < 8; i++) box(0.9, 1.1, 17.5, -19 + i * 5.4, 4.7, 0);
+    box(12, 7.5, 11, -14, 10.8, 0, 0, 0, 0.03); box(13.5, 0.9, 12.6, -14, 15, 0, 0.05, 0, 0.05); pole(0.55, 1.15, 34, 5, 21, 0, 0, 0, -0.07); pole(0.32, 0.42, 26, 7, 33, 0, Math.PI / 2 - 0.36, 0, 0); pole(0.5, 0.9, 15, 16, 12, 2, 0, 0, -0.4); pole(0.4, 0.55, 22, 30, 2.6, 6, 0, 0.5, 1.45);
+    for (const [x, z, t] of [[-15, 8.6, 0], [-2, 8.6, 0.04], [13, 8.9, -0.1], [-15, -8.6, 0], [13, -8.6, 0]]) { L.push(placed(new THREE.TorusGeometry(5.6, 0.75, 6, 26), x, 2.6, z, t, 0, 0)); for (let i = 0; i < 4; i++) box(10.6, 0.55, 0.5, x, 2.6, z, t, 0, i * Math.PI / 4 + 0.2); pole(1.1, 1.1, 1.6, x, 2.6, z, Math.PI / 2); }
+    L.push(placed(new THREE.TorusGeometry(5.6, 0.75, 6, 26), 34, 0.5, 17, 1.35, 0, 0.2)); // the wheel that broke
+    { const c = new THREE.PlaneGeometry(15, 20, 12, 14), P = c.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), t = (10 - y) / 20; P.setX(i, x * (1 - 0.55 * t) + Math.sin(y * 1.1) * 0.6 * t); P.setY(i, y + (t > 0.55 ? Math.sin(x * 2.7) * 3.4 * (t - 0.55) : 0)); P.setZ(i, Math.sin(x * 0.7 + y * 0.35) * 1.1 + t * 2.4); } c.computeVertexNormals(); L.push(placed(c, 7.4, 23, -1, 0, Math.PI / 2 - 0.36)); }
+    return [mergeAll(L).rotateX(0.13), scanMaterial('#4c3626', 'bark', 2.2, { roughness: 0.95, side: THREE.DoubleSide })];
+  },
+];
+const GIANT_AT = [[70, 0, 0], [6, 0.4, 0], [122, 0.25, -1.6]]; // across the road (metres), turned by, sunk by
+function layGiants(root) { GIANT.root = root; GIANT.list = [null, null, null]; GIANT.now = -1; }
+function viewGiants() {
+  if (!GIANT.root) return; const s = Math.max(0, Math.floor((CV.at + 160) / GIANT.gap)), k = s % 3, dx = s * GIANT.gap + GIANT.first - CV.at;
+  if (GIANT.now !== s) { GIANT.now = s; GIANT.list.forEach((o, i) => { if (o) o.visible = false; }); GIANT.skip = CV.still || !!LR.wyrm; }
+  if (dx > 420 || GIANT.skip || CV.still || LR.wyrm) { if (GIANT.list[k]) GIANT.list[k].visible = false; return; }
+  let o = GIANT.list[k]; if (!o) { const [g, m] = ROAD_GIANTS[k](), [z, ry, y] = GIANT_AT[k]; o = GIANT.list[k] = new THREE.Mesh(track(g), m); o.position.set(0, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; GIANT.root.add(o); }
+  o.visible = true; o.position.x = 70 + dx;
+}
+
+// ---------- Sparks, chips and puffs ----------
+// Every little thing that flies was a coloured pyramid. Now: what falls is a thin streak along its flight, hot at the front; what hangs in the air is a soft tuft.
+// The matrix of an instance carries the place, the way it flies (second column, times its length) and its size (first column).
+function sparkMesh(n) {
+  const g = new THREE.PlaneGeometry(1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...NO_ALPHA,
+    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
+      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.62 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); if (a < 0.01) discard;
+      gl_FragColor = vec4(vC * (vK > 0.5 ? 0.45 + 1.7 * hot * hot : 0.75) + vec3(0.5) * hot * hot * hot * max(vC.r, max(vC.g, vC.b)), a);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }` });
+  const im = new THREE.InstancedMesh(g, m, n); im.renderOrder = 6; return im;
+}
+function setSpark(im, i, pt) {
+  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 3.4 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
+  A[o] = w; A[o + 1] = A[o + 2] = A[o + 3] = 0; A[o + 4] = pt.vx * l; A[o + 5] = pt.vy * l + (fly ? 0.0001 : 0); A[o + 6] = pt.vz * l; A[o + 7] = 0; A[o + 8] = A[o + 9] = 0; A[o + 10] = fly ? 1 : 0; A[o + 11] = 0; A[o + 12] = pt.x; A[o + 13] = pt.y; A[o + 14] = pt.z; A[o + 15] = 1;
+}
+
+let COIN_METAL = null; // one for the whole game, never given back
+function coinMetal() { return COIN_METAL || (COIN_METAL = new THREE.MeshStandardMaterial({ color: '#c69a4e', metalness: 0.85, roughness: 0.32, emissive: '#6a3c0c', emissiveIntensity: 0.7 })); }
