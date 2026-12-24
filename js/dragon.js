@@ -6,7 +6,7 @@
 const DRAGON_NAME = 'Dracofour'; // the only place where its name is written: text, journal and captions read it from here
 const DG = { mode: '', x: 0, z: 0, y: 0, a: 0, pitch: 0, roll: 0, vx: 0, vz: 0, k: 1, clip: '', puffT: 0, passes: [], lines: 0 };
 const kilnAt = step => step < STEP_AT.p_light ? 0 : step <= STEP_AT.p_leap ? 1 : step <= STEP_AT.p_gate ? 2 : 3; // how old it is at a step of the story
-const dragonHere = () => !!G.planet && kilnAge() > 0 && (G.planet.id === 'pyra' || kilnAge() === 3) && !G.prologue && !storyFlag('crashAgain');
+const dragonHere = () => !!G.planet && kilnAge() > 0 && (G.planet.id === 'pyra' || kilnAge() === 3) && !G.prologue && !G.firstMorning && !storyFlag('crashAgain');
 const kilnSize = () => { const b = buddyState(), a = kilnAge(); return a === 1 ? KILN_SCALE[1] * (1 + 0.12 * (b.fed || 0)) : a === 2 ? mix(KILN_SCALE[2], 0.74, b.big || 0) : KILN_SCALE[a]; };
 const kilnAge = () => (G.prog && G.prog.buddy && G.prog.buddy.kiln) || 0;
 const KILN_SCALE = [0.1, 0.14, 0.3, 1.0], KILN_WAR = 1.75, KILN_PASS = 1.55; // in the last fight it is as large as it seems: seen from below, over a field without anything to compare it with

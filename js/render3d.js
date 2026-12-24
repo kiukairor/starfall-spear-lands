@@ -1172,11 +1172,11 @@ function renderOverlay() {
   c.clearRect(0, 0, window.innerWidth, window.innerHeight);
   c.textAlign = 'center';
   if (G.cine) return;
-  const camPos = R.camera.position;
+  const camPos = R.camera.position, titled = performance.now() < CARD.until; // R12: while a large title stands there, the names wait
   const near = (x, z, d) => Math.hypot(x - camPos.x, z - camPos.z) < d;
   const p = G.player;
 
-  for (const z of G.zones) { if (z.closed) continue;
+  for (const z of G.zones) { if (z.closed || titled) continue;
     const x = z.cx / PX, zz = z.cy / PX;
     if (G.prologue || onNocturne() && nightOpen() || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);
@@ -1187,7 +1187,7 @@ function renderOverlay() {
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
-    if (!npcVisible(npc)) continue;
+    if (titled || !npcVisible(npc)) continue;
     const np = npcPos(npc);
     if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
     const s = project(np.x / PX, model.position.y + model.userData.height + 0.3, np.y / PX);
@@ -1238,8 +1238,8 @@ function renderOverlay() {
     }
   }
 
-  // Objective marker: label on the beacon, or an arrow at the screen edge.
-  if (target && !G.enemies.some(e => e.storyBoss && !e.dead)) {
+  // Objective marker: label on the beacon, or an arrow at the screen edge. Not while somebody talks to you.
+  if (target && !G.dialogue && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     stepArrow(R.dt || 0, target);

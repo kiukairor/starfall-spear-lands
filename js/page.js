@@ -43,7 +43,13 @@ const pageSays = moment => PAGE_SAYS[moment][pageFlag()];
 // ---------- When ----------
 
 // The end of the night on Haven: she wakes, asks, and before she can go on the book is in your hands.
-function wakesAndAsks(lines, done) { playDialogue(lines.slice(0, 1), () => pageChoice(() => playDialogue([...PAGE_NOW[pageFlag()], ...lines.slice(1)], done))); }
+// Tobi and Mira are still beside the new ship, where they stood all night; Mira stays there until you leave (js/homecoming.js, goodbyePos).
+function pagePos(n) {
+  const at = { mira: [3.2, 5.5], tobi: [6.0, 0.9] }[n.id]; if (!at || !PAGE.here || PAGE.here !== R.world || !(stepIs('h_lumen') || stepIs('to_pyra2'))) return null;
+  const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6); return { x: s.x + (f * at[0] + c * at[1]) * PX, y: s.y + (c * at[0] - f * at[1]) * PX };
+}
+const pageShip = who => who === 'aria' && PAGE.here && PAGE.here === R.world && stepIs('h_lumen'); // while she speaks that morning one looks at the ship, not at somebody who listens (js/talkcam.js)
+function wakesAndAsks(lines, done) { PAGE.here = R.world; for (const v of R.npcViews) if (pagePos(v.npc)) { const q = pagePos(v.npc), m = v.model; m.position.set(q.x / PX, 0, q.y / PX); m.rotation.y = Math.atan2(G.player.x - q.x, G.player.y - q.y); } playDialogue(lines.slice(0, 1), () => pageChoice(() => playDialogue([...PAGE_NOW[pageFlag()], ...lines.slice(1)], done))); }
 // A ship built before Tobi found the logbook: he reads it when you come home, as long as you have not stood in front of Voss.
 // She is awake by then, so it happens where she cannot hear it: her light stays back at the ship until you have decided.
 const PAGE_LATE = [['tobi', 'I found a logbook in the old hold. One page folded down. Come away from the ship. You should hear it.'],
@@ -61,7 +67,18 @@ function pageLight() { // the night closes round the book; one small light from 
   R.sun.intensity *= 1 - 0.95 * q; R.hemi.intensity *= 1 - 0.72 * q; if (R.rim) R.rim.intensity *= 1 - 0.9 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.6 * q); if (u) { u.top.value.multiplyScalar(1 - 0.5 * q); u.horizon.value.multiplyScalar(1 - 0.5 * q); }
   R.lantern.position.lerp(C.lamp, q); R.lantern.position.y -= hillAt(p.x / PX, p.y / PX) * q; R.lantern.intensity = mix(R.lantern.intensity, 1.9 + 0.06 * Math.sin(C.t * 7.3) + 0.05 * Math.sin(C.t * 11.9), q);
 }
+// While she speaks from the ship: you from behind, your ship and her light in front of you.
+const shipSpot = () => { const s = shipPos(), f = Math.sin(-0.6), c = Math.cos(-0.6), p = G.player; return Math.hypot(p.x / PX - s.x / PX - f * 5.4 - c * 3.4, p.y / PX - s.y / PX - c * 5.4 + f * 3.4) < 1.2; };
+function shipCam(pos, look) {
+  const p = G.player, s = shipPos(), px = p.x / PX, pz = p.y / PX, a = Math.atan2(s.y / PX - pz, s.x / PX - px), dx = Math.cos(a), dz = Math.sin(a), y = terrainY(px, pz), k = Math.sin(G.time * 0.13) * 0.05; // to the right of dx, dz lies -dz, dx
+  pos.set(px - dx * 1.32 + dz * (0.98 + k), y + 1.72, pz - dz * 1.32 - dx * (0.98 + k)); look.set(pos.x + dx * 7.5 - dz * 2.5, y + 1.55, pos.z + dz * 7.5 + dx * 2.5); return 44;
+}
+function viewShipCam() {
+  const d = G.dialogue, l = d && !G.cine && d.lines[d.i], on = l && l[0] === 'aria' && pageShip('aria') && shipSpot();
+  if (on && !CV.cam) { CV.cam = shipCam; document.body.classList.add('look-out'); } else if (!on && CV.cam === shipCam) { CV.cam = null; R.cam.ready = false; document.body.classList.remove('look-out'); }
+}
 function viewPage() { // her light on its way to the ship and back, also while somebody speaks
+  viewShipCam();
   if (!FHANDS.ask && (stepIs('h_lumen') || pageOwed())) askHands();
   pageLight();
   const A = PAGE.away; if (!A) return; if (A.world !== R.world || !R.aria || (A.back && A.k <= 0)) { PAGE.away = null; R.ariaAt = null; return; }
@@ -142,17 +159,37 @@ function pageChoice(done) {
   if (LOOK.locked) { LOOK.skipPause = performance.now(); LOOK.letGo = true; document.exitPointerLock(); }
   // Everything behind the book steps back into the shade.
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float k; varying vec2 q; void main() { gl_FragColor = vec4(0.004, 0.005, 0.009, k * mix(0.70, 0.96, smoothstep(0.1, 0.9, length(q * vec2(1.5, 1.5))))); }' })); shade.frustumCulled = false; shade.renderOrder = 6; R.scene.add(shade); const eyeF = new V3();
-  const F = borrowHands(R.scene, 'bare', 'bare', (G.prog.avatar || {}).skin), own = i => { const u = R.hero.userData, b = u.base && u.bones[u.base.ids.indexOf('hand' + (i ? 'L' : 'R'))]; return b || null; }, f = new V3(), n = new V3(), e = new V3(), d = new V3(), pole = new V3(), Z = new V3(0, 0, 1), turn = v => v.transformDirection(book.matrixWorld);
+  const lend = () => borrowHands(R.scene, 'bare', 'bare', (G.prog.avatar || {}).skin); let F = lend(); const own = i => { const u = R.hero.userData, b = u.base && u.bones[u.base.ids.indexOf('hand' + (i ? 'L' : 'R'))]; return b || null; }, f = new V3(), n = new V3(), e = new V3(), d = new V3(), pole = new V3(), grips = [null, null], gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), gs = new V3(), Z = new V3(0, 0, 1), turn = v => v.transformDirection(book.matrixWorld);
+  // The sheet between thumb and fingers: the hand lives in a frame at the edge of the paper (ex along it, ey out of its written side, ez down the page), so it goes wherever the paper goes.
+  const ex = new V3(), ey = new V3(), ez = new V3(), sq = new THREE.Quaternion(), gsQ = new THREE.Quaternion(), sp = new V3(); let sheetHold = null;
+  const putHand = (k, P, Q) => { F[k].quaternion.copy(F[k].parent.getWorldQuaternion(fhQ).invert()).multiply(Q); F[k].position.copy(F[k].parent.worldToLocal(P)); F[k].updateWorldMatrix(true, true); };
+  const sheetGrip = (k, fore, reach, G0, hold, u) => {
+    const P = leaf.geometry.attributes.position, m = P.count / 2 - 1; ex.set(P.getX(m) - P.getX(m - 1), P.getY(m) - P.getY(m - 1), 0); q.set(P.getX(m), P.getY(m), 0.045).addScaledVector(ex, -0.6); leaf.localToWorld(q); ex.transformDirection(leaf.matrixWorld); ez.set(0, 0, 1).transformDirection(leaf.matrixWorld); ey.crossVectors(ez, ex).normalize(); q.addScaledVector(ey, 0.002);
+    if (!sheetHold) { f.copy(ex).multiplyScalar(-0.7).addScaledVector(ez, -0.7); n.copy(ey).addScaledVector(ex, -0.2); pinHand(F, k, f, n, 't', q); sheetHold = fingersUnder(F, k, [6, 26, 22, 0], v => q.dot(ey) - v.dot(ey), 0.010); } // once: the fingers behind the paper
+    for (let pass = 0; pass < 3; pass++) { // the wrist stays straight: the fingers point where the forearm points, but always from the edge inwards
+      F.pose(k, sheetHold); fore.getWorldPosition(e); F[k].getWorldPosition(d).sub(e).normalize(); const a = Math.min(d.dot(ex), -0.3), c = Math.min(d.dot(ez), -0.35); f.copy(ex).multiplyScalar(a).addScaledVector(ez, c); n.copy(ey).addScaledVector(ex, -0.2); pinHand(F, k, f, n, 't', q);
+      if (G0 && u < 1) { F[k].getWorldPosition(sp); F[k].getWorldQuaternion(sq); gm.multiplyMatrices(book.matrixWorld, G0); gm.decompose(e, gq, gs); gq.slerp(sq, u); e.lerp(sp, u); d.set(0.10, 0.03, 0); turn(d); e.addScaledVector(d, 0.095 * Math.sin(Math.PI * u)); F.pose(k, hold, sheetHold, u); putHand(k, e, gq); } // from the book to the sheet: out to the side and round the edge
+      reach();
+    }
+  };
   const pose = () => { // both forearms carry the book; called after the body has taken its pose
-    const u = R.hero.userData; if (!u.elbows || !u.hands) return; R.hero.updateMatrixWorld(true); book.updateMatrixWorld(true); const T = C.k.tear, open = 1 - C.k.keep;
+    const u = R.hero.userData; if (!u.elbows || !u.hands) return; R.hero.updateMatrixWorld(true); book.updateMatrixWorld(true); const T = C.k.tear, S = C.k.show, still = gsQ, open = 1 - C.k.keep; if (!F && !C.pick && !C.want) F = lend(); // the model may come late on a slow computer: it takes the place of the simple hands as soon as it is there
     if (!F) { for (const i of [0, 1]) { const r = i ? -1 : 1, far = r > 0 ? 0.2 : -0.2 * (0.35 + 0.65 * open); hands[i].set(far * 0.96, -0.02, 0.05); if (r > 0 && T > 0) hands[i].lerp(q.set(0.13 - 0.06 * T, 0.02 + 0.17 * T, -0.02), Math.min(1, T * 2)); book.localToWorld(hands[i]); swingBone(u.elbows[i].parent, u.hands[i], hands[i], 1); aimArm(R.hero, i, hands[i], 0.55); } return; }
     for (const i of [0, 1]) { // the thumb lies on the paper, the fingers carry the cover from below; the sleeve follows the wrist
-      const k = i ? 'l' : 'r', r = i ? -1 : 1, wrist = own(i), fore = u.elbows[i].parent, pinch = i ? 0 : clamp(T * 3, 0, 1), shut = i ? clamp((C.k.keep - 0.42) / 0.4, 0, 1) : 0, swing = i ? -Math.PI * 0.80 * Math.min(C.k.keep, 0.42) * (1 - shut) : 0;
+      const k = i ? 'l' : 'r', r = i ? -1 : 1, wrist = own(i), fore = u.elbows[i].parent, reach = () => { F[k].getWorldPosition(e); if (wrist) { wrist.scale.setScalar(1); const low = clamp((S - 0.5) / 0.2, 0, 1); pole.set(mix(r, 0.45 * r, low), mix(-0.35, -1, low), 0.25); if (low) pole.applyQuaternion(still.setFromEuler(new THREE.Euler(0.52, book.rotation.y, 0, 'YXZ'))); else turn(pole); reachArm(fore, wrist, e, pole); } }, pinch = i ? 0 : clamp(T * 3, 0, 1), shut = i ? clamp((C.k.keep - 0.42) / 0.4, 0, 1) : 0, swing = i ? -Math.PI * 0.80 * Math.min(C.k.keep, 0.42) * (1 - shut) : 0;
       if (i) { hands[1].set(0.158, -0.010, 0.045); lid.localToWorld(hands[1]); q.set(0.022, 0.036, 0.050); book.localToWorld(q); hands[1].lerp(q, easeIO(shut)); }
-      else { hands[0].set(0.193 + 0.10 * Math.sin(Math.PI * pinch), 0.020 + 0.05 * Math.sin(Math.PI * pinch), -0.034); book.localToWorld(hands[0]); if (T > 0.01) { const P = leaf.geometry.attributes.position, m = P.count / 2 - 1; q.set((P.getX(m) + P.getX(m + P.count / 2)) / 2 - 0.012 * r, (P.getY(m) + P.getY(m + P.count / 2)) / 2, 0.045); leaf.localToWorld(q); hands[0].lerp(q, easeIO(clamp(pinch * 1.6 - 0.6, 0, 1))); } }
-      const hold = FHANDS['under_' + k] || 'book'; F.pose(k, hold, 'pinch', pinch);
-      for (let pass = 0; pass < 3; pass++) { f.set(-0.86 * r, 0.02 + 0.16 * pinch, -0.50).applyAxisAngle(Z, swing); turn(f); if (pass) { fore.getWorldPosition(e); F[k].getWorldPosition(d).sub(e).normalize(); f.lerp(d, i || pinch ? 0.68 : 0.46).normalize(); } n.set(-0.30 * r, 0.95, 0.04).applyAxisAngle(Z, swing + 0.7 * pinch * r); turn(n); pinHand(F, k, f, n, 't', hands[i]); F[k].getWorldPosition(e); if (wrist) { wrist.scale.setScalar(1); pole.set(r, -0.35, 0.25); turn(pole); reachArm(fore, wrist, e, pole); } }
-      if (!FHANDS['under_' + k] && C.t > 0.2 && T < 0.01 && C.k.keep < 0.01) FHANDS['under_' + k] = fingersUnder(F, k, [6, 26, 22, 0], v => -0.020 * 0.74 - book.worldToLocal(v).y * 0.74); // the cover's underside, once the book lies still
+      else { hands[0].set(0.193, 0.020, -0.034); book.localToWorld(hands[0]); }
+      const hold = FHANDS['under_' + k] || 'book'; F.pose(k, hold);
+      const on = i ? lid : book, G0 = grips[i]; // once the fingers lie right, hand and book are one thing, however the book turns
+      if (pinch) sheetGrip(k, fore, reach, G0, hold, easeIO(pinch));
+      else if (G0 && !shut) {
+        if (S > 0.5) { // held up for somebody else to read. While the book passes below the picture the hands change over: the far edge of the page is now the lower one; the hands carry it there, fingers upwards behind the cover, and the arms come from below
+          hands[i].set(0.115, i ? -0.010 : 0.020, -0.120); on.localToWorld(hands[i]); f.set(-0.42 * r, 0, 0.90); turn(f); n.set(-0.10 * r, 0.98, 0.10); turn(n); pinHand(F, k, f, n, 't', hands[i]); F[k].getWorldPosition(sp); F[k].getWorldQuaternion(sq);
+        }
+        gm.multiplyMatrices(on.matrixWorld, G0); gm.decompose(e, gq, gs); if (S > 0.5) { const u = easeIO(clamp((S - 0.5) / 0.2, 0, 1)); gq.slerp(sq, u); e.lerp(sp, u); } putHand(k, e, gq); reach();
+      }
+      else for (let pass = 0; pass < 3; pass++) { f.set(-0.86 * r, 0.02, -0.50).applyAxisAngle(Z, swing); turn(f); if (pass) { fore.getWorldPosition(e); F[k].getWorldPosition(d).sub(e).normalize(); f.lerp(d, i ? 0.68 : 0.60).normalize(); } n.set(-0.30 * r, 0.95, 0.04).applyAxisAngle(Z, swing); turn(n); pinHand(F, k, f, n, 't', hands[i]); reach(); }
+      if (!G0 && C.t > 0.2 && T < 0.01 && C.k.keep < 0.01 && C.k.show < 0.01) { FHANDS['under_' + k] = fingersUnder(F, k, [6, 26, 22, 0], v => -0.020 * 0.74 - book.worldToLocal(v).y * 0.74); lid.updateWorldMatrix(true, false); grips[i] = new THREE.Matrix4().copy(on.matrixWorld).invert().multiply(gm.compose(F[k].getWorldPosition(e), F[k].getWorldQuaternion(gq), gs.set(1, 1, 1))); } // the cover's underside, once the book lies still
       if (wrist) hideOwnHand(wrist);
     }
   };
