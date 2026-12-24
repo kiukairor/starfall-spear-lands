@@ -49,10 +49,11 @@ const PIECE_KINDS = [['city', 'city', 'city', 'van', 'city', 'moped'], ['city', 
 function standingPlan() {
   if (EARTH.standing) return EARTH.standing; const L = earthLanes(), out = [], P = Object.values(earthPlaces()); let id = 0;
   const free = (x, z, h, W) => { const c = Math.cos(h), s = Math.sin(h), e = W.len / 2 - W.wid / 2; for (const a of [-e, 0, e]) if (landD(x + c * a, z + s * a) > -W.wid / 2 - 0.04) return false; for (const q of P) if (Math.hypot(q.x - x, q.z - z) < 5.5) return false; for (const n of L.nodes) if (Math.hypot(n.x - x, n.z - z) < n.r + 3.2) return false; for (const q of out) if (Math.hypot(q.x - x, q.z - z) < (W.len + VEHICLES[q.k].road.len) / 2 + 0.6) return false; return true; };
+  const onLoop = new Set(); for (const l of trolleyLoop()) { onLoop.add(l.id); if (l.twin !== undefined) onLoop.add(l.twin); } // nobody parks in a narrow street the trolleybus has to get through
   for (const l of L.list) {
-    if (l.one || l.w < 7.9) continue; const two = l.w >= 10, last = L.list[l.id + 1], outer = !last || last.from !== l.from || last.to !== l.to || last.side <= l.side; if (!outer || !two && l.id > l.twin) continue; let s = 5 + earthRnd(l.id, 1) * 8;
+    if (l.one || l.w < 7.9 || l.w < 10.5 && onLoop.has(l.id)) continue; const two = l.w >= 10, last = L.list[l.id + 1], outer = !last || last.from !== l.from || last.to !== l.to || last.side <= l.side; if (!outer || !two && l.id > l.twin) continue; let s = 5 + earthRnd(l.id, 1) * 8;
     while (s < l.len - 6) { const q = alongLane(l, s), kinds = PIECE_KINDS[l.piece], r = earthRnd(id, 3), kind = kinds[Math.floor(earthRnd(id, 2) * kinds.length)], W = VEHICLES[kind].road; if (r < 0.62) { // to the right of the lane, as far as the wall allows
-      const rx = -Math.sin(q.h), rz = Math.cos(q.h); let o = 0; while (o < 9 && landD(q.x + rx * o, q.z + rz * o) < -W.wid / 2 - 0.05) o += 0.1; o -= 0.08; const x = q.x + rx * o, z = q.z + rz * o, h = q.h + (earthRnd(id, 4) - 0.5) * 0.09 + (earthRnd(id, 6) < 0.16 ? Math.PI : 0); if (o - W.wid / 2 > 1.32 && free(x, z, h, W)) // a bus has to come past
+      const rx = -Math.sin(q.h), rz = Math.cos(q.h); let o = 0; while (o < 9 && landD(q.x + rx * o, q.z + rz * o) < -W.wid / 2 - 0.05) o += 0.1; o -= 0.08; const x = q.x + rx * o, z = q.z + rz * o, h = q.h + (earthRnd(id, 4) - 0.5) * 0.09 + (earthRnd(id, 6) < 0.16 ? Math.PI : 0); let across = 0; if (onLoop.has(l.id)) while (across < 14 && landD(q.x - rx * across, q.z - rz * across) < 0) across += 0.5; if (o - W.wid / 2 > 1.32 && (!onLoop.has(l.id) || o + across > 10.8) && free(x, z, h, W)) // a bus has to come past
         out.push({ id, x, z, h, k: kind, c: PAINTS[kind][Math.floor(earthRnd(id, 5) * PAINTS[kind].length)], nap: earthRnd(id, 7) < 0.05 && kind !== 'moped' }); }
       id++; s += 6 + earthRnd(id, 8) * 9; }
   }
@@ -117,7 +118,7 @@ function updateRoad(dt, k, raw) {
   const h0 = k.heading, vb = k.vy, did = driveStep(k, inp, dt, V, { grip: k.grip, slope: k.slope, load: k.load, top: k.limit || 1, g: k.airG }), ox = p.x, oy = p.y; let ax = k.ax, ay = k.ay;
   roadMove(p, k, V, dt, h0); if (p.kbx || p.kby) { p.x += p.kbx * dt; p.y += p.kby * dt; p.kbx *= Math.pow(0.001, dt); p.kby *= Math.pow(0.001, dt); }
   if (k.hold2) k.hold2(k, p, dt); // a job's own rails: the wires, a quay
-  const T = touchBody(p, k.heading, k.kind, k, k.keep || keepOnLand); if (T) { const was = k.speed; roadHit(k, p, T, dt, inp); if (!G.kart) return; ax += clamp((k.speed - was) / PX / dt, -60, 60); } else k.stuck = Math.max(0, k.stuck - dt * 2);
+  const T = touchBody(p, k.heading, k.kind, k, k.keep || keepOnLand); if (T) { const was = k.speed; if (T.other || T.car) shoveCar(k, T, inp, dt); roadHit(k, p, T, dt, inp); if (!G.kart) return; ax += clamp((k.speed - was) / PX / dt, -60, 60); } else k.stuck = Math.max(0, k.stuck - dt * 2);
   if (k.trail) { x = p.x / PX; z = p.y / PX; trailStep(k.trail, x - Math.cos(k.heading) * 1.3, z - Math.sin(k.heading) * 1.3, k.heading, dt, k.grip); for (const t of k.trail) { const e = { x: t.x * PX, y: t.z * PX, r: 24 }; if (keepOnLand(e, 24)) { t.x = e.x / PX; t.z = e.y / PX; t.vs *= 0.3; } } }
   p.angle = k.heading; x = p.x / PX; z = p.y / PX; const went = dist(ox, oy, p.x, p.y) / PX; { const fwd = ((p.x - ox) * Math.cos(k.heading) + (p.y - oy) * Math.sin(k.heading)) / dt, over = Math.abs(k.speed) - Math.max(0, fwd * Math.sign(k.speed)); if (T && over > 0.4 * PX) k.speed -= Math.sign(k.speed) * over * Math.min(1, dt * 14); } // held by a wall: it does not say it drives
   k.wheel += went / 0.31 * (k.speed < 0 ? -1 : 1); k.way = (k.way || 0) + went;
@@ -145,6 +146,13 @@ const wheelSaid = id => !!(earthProg().said || {})[id];
 function wheelOnce(id) { const s = earthProg().said || (earthProg().said = {}); if (s[id]) return false; s[id] = 1; roadLine(id); return true; }
 
 // Something was in the way. Along it: a scrape. Into it: a knock, a dent, a cough. Straight and fast into it: the end of this car.
+// Weight: who leans on a car with the wheel straight and the foot down moves it, slowly, with a scrape. A bus moves nearly everything, a moped nothing; walls end it.
+const TONNES = { moped: 0.15, trike: 0.4, city: 0.9, cab: 1.4, van: 2, tug: 1.5, boat: 1, trolley: 11, bus: 10 };
+function shoveCar(k, T, inp, dt) {
+  const dir = Math.sign(inp.throttle), push = -(Math.cos(k.heading) * T.nx + Math.sin(k.heading) * T.ny) * dir; if (Math.abs(inp.throttle) < 0.3 || push < 0.3 || Math.abs(k.speed) > 4 * PX || k.hall) return; const o = T.other || T.car, kind = o.kind || o.k, m = TONNES[k.kind] / (TONNES[k.kind] + (TONNES[kind] || 1)), d = 1.6 * m * m * push * dt, dx = -T.nx * d, dz = -T.ny * d, W = VEHICLES[kind] && VEHICLES[kind].road; if (!W || d < 0.0006) return;
+  const c = Math.cos(o.h), s = Math.sin(o.h), e = (W.len - W.wid) / 2; for (const a of [-e, 0, e]) if (landD(o.x + dx + c * a, o.z + dz + s * a) > -W.wid / 2) return;
+  if (T.other) { if (!TR.cars.includes(o)) return; o.x += dx; o.z += dz; o.fx += dx; o.fz += dz; o.s = Math.max(0.5, o.s + dx * c + dz * s); o.off += -dx * s + dz * c; o.shoved = G.time; } else { for (const w of o.walls) dropWall(w); o.x += dx; o.z += dz; if (o.rec) { o.rec.x = +o.x.toFixed(2); o.rec.z = +o.z.toFixed(2); } o.walls = wallsOf(o); WHEELS.dirty = true; } k.scrapeT = 0.12;
+}
 function roadHit(k, p, T, dt, inp) {
   const V = VEHICLES[k.kind], W = V.road, dir = Math.sign(k.speed) || 1, vx = Math.cos(k.course) * k.speed / PX, vy = Math.sin(k.course) * k.speed / PX, o = T.other, ox = o ? Math.cos(o.h) * o.v : 0, oy = o ? Math.sin(o.h) * o.v : 0, into = -((vx - ox) * T.nx + (vy - oy) * T.ny), first = !(k.touchT > 0), v = Math.hypot(vx, vy); k.touchT = 0.25;
   k.heading += clamp(T.turn / (W.len * W.len / 7), -0.09, 0.09);
