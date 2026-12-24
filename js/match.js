@@ -299,7 +299,8 @@ function mtLostIt() {
 function mtBetween(dt, far) {
   const M = MT.M, b = M.b, T = 1.15, k = Math.floor(MT.t / T), f = MT.t / T - k, A = M.imps[k % 3], B = M.imps[(k + 1) % 3]; M.imps.forEach((q, i) => { const a = i / 3 * TAU + 0.4; mtRun(q, Math.cos(a) * 2.3, Math.sin(a) * 2.3, 3, dt); if (Math.hypot(q.vx, q.vz) < 0.5) q.a = Math.atan2(-q.z, -q.x); q.dance = i === 0 && MT.t < 6 ? 1 : 0; if (q.dance) q.a += MT.t * 7; });
   b.x = mix(A.x, B.x, f); b.z = mix(A.z, B.z, f); b.y = MATCH.r + 0.35 + Math.sin(f * Math.PI) * 1.3; b.vx = (B.x - A.x) / T; b.vz = (B.z - A.z) / T; if (k !== MT.pass) { MT.pass = k; mtBonk(0.4, mtPan(b.x)); if (Math.random() < 0.3) mtCackle(0.5, 1 + Math.random() * 0.3, 4); }
-  if (far < 15 && !G.nearNpc) { G.nearPlace = { kind: 'odd', text: MT.lost >= 2 ? `play again (the next goal wins)   ·   ${K('x')}: let Dracofour ask` : 'play again', use: () => { sfx('ui'); startMatch({}); } }; if (MT.lost >= 2 && MT.askNow) { MT.mode = 'ask'; MT.t = 0; MT.did = {}; } } MT.askNow = false;
+  if (MT.lost >= 3 && MT.t > 3.2) { if (far < 15) { MT.mode = 'ask'; MT.t = 0; MT.did = {}; } return; } // three times is enough: Dracofour asks by himself
+  if (far < 15 && !G.nearNpc && MT.lost < 3) { G.nearPlace = { kind: 'odd', text: MT.lost >= 2 ? `play again (the next goal wins)   ·   ${K('x')}: let Dracofour ask` : 'play again', use: () => { sfx('ui'); startMatch({}); } }; if (MT.lost >= 2 && MT.askNow) { MT.mode = 'ask'; MT.t = 0; MT.did = {}; } } MT.askNow = false;
 }
 function matchAsk() { if (matchHere() && MT.mode === 'between' && MT.lost >= 2) { MT.askNow = true; return true; } return false; } // X between two games
 const mtOnce = (k, f) => { MT.did = MT.did || {}; if (!MT.did[k]) { MT.did[k] = 1; f(); } };

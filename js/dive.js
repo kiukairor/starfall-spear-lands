@@ -502,6 +502,7 @@ function diveHint() {
   const p = G.player, deep = p.depth > 1.35, sub = p.dive > 0.35;
   if (DV.ride) return `<kbd>${K(" ")}</kbd>: let go of the fish`; if (DV.out) return null;
   if (deep && !sub && DV.rest > 0) return 'Catching your breath ...';
+  if (sub && G.nearPlace && p.breath > 3) return null;
   if (sub) return DV.dives > 3 || p.breath > 3 && p.breath < airMax() - 2.5 ? null : p.breath <= 3 ? `Let go of <kbd>${K(' ')}</kbd> to float up` : 'Look where you want to swim';
   if (!deep && held(' ')) return 'Too shallow to dive here: swim to the middle';
   return deep && (DV.dives < 3 || DV.idle > 5) ? `Hold <kbd>${K(' ')}</kbd> to dive` : 'Swimming: slower than on land';
