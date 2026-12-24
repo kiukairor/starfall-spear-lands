@@ -3,10 +3,11 @@
 // iron as you walk; it costs one large pane and nothing when nothing is there.
 //   HALL_W   how high the water stands behind the glass (0..1) | how far from the glass the front of the wave still is (metres) |
 //            how much of the roof's snow has fallen (0..1) | how far the keeper is away (0 at the glass, 1 gone)
-//   HALL_E   how open the eye is (0..1) | where it looks (across, up; -1..1) | how much light it catches
+//   HALL_E   how open the eye is (0..1) | where it looks (across, up; -1..1) | how wide the pupil is (0 a slit, 1 wide)
+//   HALL_S   how far the pale inner skin has slid over the eye (0..1)
 
-const HALL_W = { value: new THREE.Vector4(0, 60, 0, 1) }, HALL_E = { value: new THREE.Vector4(1, 0, 0, 1) };
-const HALL_FILM = { seen: 3.4, strike: 4.7, struck: 5.1, rise: 1.8, meet: 1.5, blink: 4.0, breath: 6.4, say: 7.5, clear: 10.6, sink: 11.0, end: 14.2 }; // seconds
+const HALL_W = { value: new THREE.Vector4(0, 60, 0, 1) }, HALL_E = { value: new THREE.Vector4(1, 0, 0, 1) }, HALL_S = { value: new THREE.Vector4(0, 0, 0, 0) };
+const HALL_FILM = { seen: 3.4, strike: 4.7, struck: 5.1, rise: 2.6, meet: 2.4, narrow: 4.1, blink: 5.4, breath: 9.0, say: 10.2, clear: 13.6, sink: 14.0, end: 17.6 }; // seconds
 
 const KEEPER_GLSL = `
   // The keeper's eye. q: across and up, 1 is the corner of the lid. Old, gentle; more a whale's than a monster's.
@@ -18,25 +19,37 @@ const KEEPER_GLSL = `
     return f * 0.46 + brow * 1.2 + cross_ * 0.40 + n2(q * 7.0 + w * 2.0) * 0.20 + n2(q * 23.0) * 0.08 + 0.35 * smoothstep(0.10, 0.0, d);
   }
   vec3 keeper(vec2 q, vec4 eye, out float there) {
-    vec2 l = lids(clamp(q.x, -1.0, 1.0), eye.x); float h = hide(q, eye.x), hx = hide(q + vec2(0.012, 0.0), eye.x) - h, hy = hide(q + vec2(0.0, 0.012), eye.x) - h; vec3 n = normalize(vec3(-hx, -hy, 0.055));
+    vec2 l = lids(clamp(q.x, -1.0, 1.0), eye.x); float h = hide(q, eye.x);
+    #ifdef LITE
+      vec3 n = normalize(vec3(0.0, h - 0.4, 0.8));
+    #else
+      float hx = hide(q + vec2(0.012, 0.0), eye.x) - h, hy = hide(q + vec2(0.0, 0.012), eye.x) - h; vec3 n = normalize(vec3(-hx, -hy, 0.055));
+    #endif
     float r = length(q * vec2(0.62, 0.86)); there = smoothstep(2.1, 0.75, r + 0.25 * (n2(q * 0.9) - 0.5));
-    vec3 skin = mix(vec3(0.050, 0.068, 0.082), vec3(0.10, 0.12, 0.13), n2(q * 1.7) * 0.7 + 0.3 * n2(q * 6.0)); skin *= 0.16 + 1.25 * max(dot(n, normalize(vec3(0.25, 0.75, 0.6))), 0.0); skin += vec3(0.10, 0.17, 0.21) * pow(max(dot(n, normalize(vec3(0.1, 0.45, 0.85))), 0.0), 22.0) * 0.55;
+    vec3 hideC = mix(vec3(0.050, 0.068, 0.082), vec3(0.10, 0.12, 0.13), n2(q * 1.7) * 0.7 + 0.3 * n2(q * 6.0)); hideC *= 0.16 + 1.25 * max(dot(n, normalize(vec3(0.25, 0.75, 0.6))), 0.0); hideC += vec3(0.10, 0.17, 0.21) * pow(max(dot(n, normalize(vec3(0.1, 0.45, 0.85))), 0.0), 22.0) * 0.55;
     float in_ = smoothstep(-0.010, 0.010, q.y - l.x) * smoothstep(-0.010, 0.010, l.y - q.y) * step(abs(q.x), 1.0);
-    // The ball: dark at its rim, a brown iris with a paler ring, a pupil that lies on its side.
-    vec2 c = q - vec2(0.02 + 0.24 * eye.y, 0.055 + 0.10 * eye.z); float ir = length(c), an = atan(c.y, c.x), fib = n2(vec2(an * 9.0 + 0.6 * n2(vec2(an * 3.0, ir * 9.0)), ir * 5.0)) * 0.6 + n2(vec2(an * 26.0, ir * 8.0)) * 0.4;
-    vec3 ball = mix(vec3(0.070, 0.062, 0.058), vec3(0.030, 0.032, 0.038), smoothstep(0.45, 0.9, length(q))); ball += vec3(0.05, 0.012, 0.008) * smoothstep(0.62, 0.8, n2(vec2(an * 7.0, ir * 3.0)));
-    vec3 iris = mix(vec3(0.27, 0.125, 0.034), vec3(0.075, 0.034, 0.016), smoothstep(0.15, 0.38, ir)) * (0.35 + 1.0 * fib); iris += vec3(0.24, 0.15, 0.06) * exp(-pow((ir - 0.19) * 20.0, 2.0)) * fib * fib; iris *= 0.55 + 0.75 * smoothstep(0.30, -0.30, c.y); // light gathers low in it, as in a deep glass iris *= 1.0 - 0.75 * smoothstep(0.33, 0.40, ir);
-    ball = mix(ball, iris * 1.35, smoothstep(0.405, 0.385, ir)); vec2 pq = c * vec2(0.66, 1.22 + 0.5 * abs(c.x)); ball *= 1.0 - 0.985 * smoothstep(0.150, 0.125, length(pq) + 0.012 * (fib - 0.5));
+    // The ball: nearly black at its rim; an iris of pale silver, fine as hoar frost, that goes down into a cold green; a pupil that lies on its side.
+    vec2 c = q - vec2(0.02 + 0.26 * eye.y, 0.055 + 0.15 * eye.z); float ir = length(c), an = atan(c.y, c.x), fib = n2(vec2(an * 11.0 + 0.8 * n2(vec2(an * 3.0, ir * 9.0)), ir * 4.0)) * 0.55 + n2(vec2(an * 34.0, ir * 7.0)) * 0.45;
+    vec3 ball = mix(vec3(0.055, 0.066, 0.072), vec3(0.020, 0.026, 0.032), smoothstep(0.45, 0.9, length(q))); ball += vec3(0.020, 0.030, 0.034) * smoothstep(0.60, 0.8, n2(vec2(an * 7.0, ir * 3.0)));
+    vec2 pq = vec2(c.x * mix(0.52, 0.86, eye.w), c.y * (mix(3.6, 1.05, eye.w) + 0.9 * abs(c.x))); float pup = length(pq) + 0.010 * (fib - 0.5), deep = smoothstep(0.31, 0.13, pup);
+    vec3 iris = mix(vec3(0.33, 0.38, 0.40), vec3(0.10, 0.13, 0.145), smoothstep(0.24, 0.40, ir)) * (0.30 + 1.05 * fib * fib + 0.25 * fib); iris = mix(iris, vec3(0.012, 0.090, 0.070) * (0.5 + 1.1 * fib), deep * 0.88); iris += vec3(0.010, 0.075, 0.055) * exp(-pow((pup - 0.17) * 17.0, 2.0));
+    iris *= 0.50 + 0.80 * smoothstep(0.30, -0.30, c.y); iris *= 1.0 - 0.80 * smoothstep(0.34, 0.41, ir); // light gathers low in it, as in a deep glass
+    ball = mix(ball, iris * 1.45, smoothstep(0.415, 0.390, ir)); ball *= 1.0 - 0.985 * smoothstep(0.128, 0.112, pup);
     ball *= smoothstep(-0.02, 0.24, l.y - q.y) * 0.8 + 0.2; ball *= smoothstep(-0.01, 0.10, q.y - l.x) * 0.4 + 0.6;
+    // The inner skin: milky, veined, wet at its edge. It comes from the corner, before the lids move, and goes after them.
+    float sx = mix(-1.25, 1.25, skin.x) + 0.16 * q.y * q.y - 0.10 * q.y, over = smoothstep(0.012, -0.012, q.x - sx); vec3 film = mix(vec3(0.095, 0.125, 0.130), vec3(0.17, 0.21, 0.215), n2(q * vec2(2.0, 5.0))) * (0.75 + 0.35 * smoothstep(0.55, 0.75, n2(vec2(q.x * 3.0 + n2(q * 4.0) * 1.2, q.y * 13.0)))); film *= smoothstep(-0.02, 0.2, l.y - q.y) * 0.6 + 0.4;
+    ball = mix(ball, film + ball * 0.22, over * 0.94); ball += vec3(0.20, 0.27, 0.28) * smoothstep(0.035, 0.0, abs(q.x - sx)) * step(0.001, skin.x) * step(skin.x, 0.999) * 0.6;
     // In it, very small, the door of the Hall and the snow-light outside; and the wet of the lid.
-    vec2 dr = c - vec2(-0.105, 0.145); float door = smoothstep(0.020, 0.012, abs(dr.x)) * smoothstep(0.050, 0.038, abs(dr.y)); ball += vec3(0.55, 0.80, 1.0) * (door * 1.3 + 0.16 * exp(-dot(dr, dr) * 190.0)) * eye.w; ball += vec3(0.10, 0.17, 0.21) * exp(-pow((q.y - l.x - 0.018) * 60.0, 2.0)) * 0.8 * eye.w; ball += vec3(0.05, 0.09, 0.12) * smoothstep(0.3, 0.0, length(c - vec2(0.12, 0.20))) * 0.5;
-    return mix(skin, ball, in_);
+    vec2 dr = c - vec2(-0.115, 0.150); float door = smoothstep(0.020, 0.012, abs(dr.x)) * smoothstep(0.050, 0.038, abs(dr.y)); ball += vec3(0.62, 0.80, 0.95) * (door * 1.1 + 0.14 * exp(-dot(dr, dr) * 190.0)) * (1.0 - 0.6 * over); ball += vec3(0.11, 0.17, 0.19) * exp(-pow((q.y - l.x - 0.018) * 60.0, 2.0)) * 0.8; ball += vec3(0.05, 0.08, 0.09) * smoothstep(0.3, 0.0, length(c - vec2(0.12, 0.20))) * 0.5;
+    return mix(hideC, ball, in_);
   }
   vec3 lakeBehind(vec3 at, vec3 ray, float lev, vec4 eye, float gone, float t) { // at: the point of the glass, ray: on through it
     float h = lev - at.y, day = exp(-max(h, 0.0) * 0.11); vec3 w = mix(vec3(0.0035, 0.0085, 0.014), vec3(0.018, 0.070, 0.092), day); w *= 0.8 + 0.4 * n2(vec2(at.z * 0.10 + t * 0.05, at.y * 0.07 - t * 0.04));
     vec3 toW = ray / max(-ray.x, 0.12); w += vec3(0.03, 0.10, 0.12) * day * smoothstep(0.5, 0.9, n2(vec2((at.z + toW.z * 5.0) * 0.45 + sin(at.y * 0.1 + t * 0.2), t * 0.10 + at.y * 0.03)));
     if (gone < 0.995) { vec2 q = vec2(-(at.z + toW.z * 11.0 - 32.0), at.y + toW.y * 11.0 - 13.0 + gone * gone * 20.0) / (10.5 * (1.0 - 0.35 * gone)); float there; vec3 k = keeper(q, eye, there); float near = (1.0 - gone) * (1.0 - gone); w = mix(w, w * 0.35, there * near * 0.9); w = mix(w, k + w * 0.35, there * near); }
+    #ifndef LITE
     for (int i = 0; i < 3; i++) { float d = 1.5 + 4.0 * float(i); vec2 p = vec2(at.z + toW.z * d, at.y + toW.y * d - t * (0.5 + 0.25 * float(i))) * (0.55 - 0.08 * float(i)); vec2 id = floor(p), f = fract(p) - 0.5; float s = h1(id + float(i) * 31.0); vec2 o = (vec2(h1(id + 5.0), h1(id + 9.0)) - 0.5) * 0.7; float r = 0.02 + 0.10 * pow(s, 9.0); w += vec3(0.16, 0.30, 0.35) * smoothstep(r, r * 0.4, length((f - o) * vec2(1.0, 0.8 + 0.4 * s))) * step(0.55, s) * (0.10 + 0.5 * day); } // motes, and splinters of ice on their way up
+    #endif
     return w;
   }`;
 
@@ -66,18 +79,21 @@ function waveCreeps(dt) { // from the first dying lamp on: far behind you it com
 function stepBlow(B) { // heard long before it is seen: the ice lets go, the floor hums, every glass in the cases begins to tremble, then nothing at all, then it is here
   const f = HALL_FILM, u = LAKE_TIME.value, L = R.lake, k = clamp((B.t - f.seen) / (f.strike - f.seen), 0, 1), hum = clamp(B.t / (f.seen - 0.5), 0, 1); L.film = true; if (B.x0 === undefined) { B.x0 = u.x; waveComes(f.seen); }
   u.x = mix(B.x0, 0.62, k * k); u.y += 1 / 60; u.z += hum / 40; HALL_W.value.y = k <= 0 ? 60 : B.t < f.strike ? 40 * (1 - k * k) + 0.2 : 60; R.shake = Math.max(R.shake, k > 0 ? 5 + k * 13 : B.t > f.seen - 0.5 ? 0 : hum * hum * 4.5);
-  if (B.t >= f.strike && !B.hit) { B.hit = 1; HS.flood = { t: 0 }; HALL_W.value.x = 1; HS.struck = 1; impactFlash(0.9); shakeCamera(30); sfx('impact'); hallBell(); if (R.lakeWave) R.lakeWave.visible = false; if (R.lakeBits) for (const o of R.lakeBits) o.visible = false; }
+  if (B.t >= f.strike && !B.hit) { B.hit = 1; HS.flood = { t: 0 }; HALL_W.value.x = 1; HS.struck = 1; shakeCamera(30); sfx('impact'); hallBell(); if (R.lakeWave) R.lakeWave.visible = false; if (R.lakeBits) for (const o of R.lakeBits) o.visible = false; }
 }
-function stepEye(E) {
+function stepEye(E, dt) {
   const f = HALL_FILM, t = E.t, w = HALL_W.value, e = HALL_E.value, p = G.player, px = p.x / PX, pz = p.y / PX, far = Math.max(12, px - 45); if (!E.on) { E.on = 1; w.x = Math.max(w.x, 1); HS.flood = HS.flood || { t: 9 }; scoreHush(12); }
   w.w = t < f.sink ? 1 - easeIO(clamp(t / f.rise, 0, 1)) : easeIO(clamp((t - f.sink) / 3.2, 0, 1));
-  const s = t - f.blink, shut = s < 0 ? 0 : s < 0.75 ? easeIO(s / 0.75) : s < 1.15 ? 1 : s < 2.05 ? 1 - easeIO((s - 1.15) / 0.9) : 0; e.x = 1 - 0.995 * shut;
-  const found = easeIO(clamp((t - f.meet) / 0.8, 0, 1)); e.y = mix(0.75, -clamp((pz - 32) / far * 2.6, -1, 1), found); e.z = mix(-0.2, clamp((1.5 - 12.5) / far * 1.3, -1, 0.3), found); e.w = 1;
+  // One slow blink: first the inner skin slides across from the corner, then the lids meet; then all of it the other way round.
+  const s = t - f.blink, go = (a, b) => easeIO(clamp((s - a) / (b - a), 0, 1)); HALL_S.value.x = go(0, 0.8) - go(1.9, 2.8); e.x = 1 - 0.995 * (go(0.55, 1.2) - go(1.5, 2.3));
+  // It comes up looking somewhere else, takes its time, and then it finds you, wherever you stand, and stays with you.
+  const seen = easeIO(clamp((t - f.meet) / 1.7, 0, 1)), gx = mix(0.85, -clamp((pz - 32) / far * 8, -1, 1), seen), gy = mix(0.15, clamp(-9 / far * 2.4, -1, -0.25), seen), k = 1 - Math.exp(-dt * 3.2); if (E.t <= dt * 1.5) { e.y = 0.85; e.z = 0.15; } e.y += (gx - e.y) * k; e.z += (gy - e.z) * k;
+  e.w = 1 - 0.93 * easeIO(clamp((t - f.narrow) / 0.55, 0, 1)) + 0.10 * Math.sin(t * 1.3) * clamp(t - f.narrow - 1, 0, 1);
   if (t > f.breath && !E.out) { E.out = 1; keeperBreath(); } if (t > f.breath) HS.fog = t < f.clear ? easeIO(clamp((t - f.breath) / 2.6, 0, 1)) : 1 - easeIO(clamp((t - f.clear) / 2.4, 0, 1));
   if (t > f.say && !E.said) { E.said = 1; oddSay('aria', 'Three hundred years in the middle of one breath. There. Out.'); }
 }
 function floodFalls(dt) { // while the lamps come back, the water goes down; what is left is a lake
-  const F = HS.flood; if (!F) return; F.t += dt; if (!F.ebb) { if (HS.back) { F.ebb = 1; graceNow(75); } return; } F.k = (F.k || 0) + dt / 9; HALL_W.value.x = Math.max(0, 1 - easeIO(Math.min(1, F.k))) * 0.92; if (F.k >= 1) { HS.flood = null; HALL_W.value.x = 0; lakeFree(); }
+  const F = HS.flood; if (!F) return; F.t += dt; if (!F.ebb) { if (HS.back) { F.ebb = 1; graceNow(75); HS.green = 0; } return; } F.k = (F.k || 0) + dt / 9; HALL_W.value.x = Math.max(0, 1 - easeIO(Math.min(1, F.k))) * 0.92; if (F.k >= 1) { HS.flood = null; HALL_W.value.x = 0; lakeFree(); }
 }
 function lakeFree() { const L = R.lake, u = LAKE_TIME.value; L.film = false; L.woken = true; HS.fall = -1; HALL_W.value.set(0, 60, 1, 1); HS.fog = 0; u.x = 1; u.y = Math.max(u.y, 60); u.w = 0; HALL_W.value.z = 1; lakeOpen(true); }
 function lakeOpen(on) { if (R.lakeWave) R.lakeWave.visible = !on; if (R.lakeBits) for (const o of R.lakeBits) o.visible = !on; }
@@ -89,7 +105,7 @@ function hallFilm() { // the whole of it without the night round it (Captain's m
 function keeperBody() {
   const S = [], m = new THREE.MeshStandardMaterial({ color: '#141d24', roughness: 0.24, metalness: 0, envMapIntensity: 1.1 }), G = new THREE.SphereGeometry(1, 40, 22), P = G.attributes.position;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), tail = x < 0 ? Math.pow(-x, 1.6) : 0; P.setXYZ(i, x * 6.4, y * 1.55 * (1 - 0.55 * tail) + 0.55 * Math.exp(-Math.pow((x + 0.28) * 7, 2)) * Math.max(0, y) * (1 - Math.min(1, Math.abs(z) * 5)) - 0.35 * tail, z * 1.7 * (1 - 0.7 * tail)); } G.computeVertexNormals(); S.push(G);
-  m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB = position;'); s.fragmentShader = `varying vec3 vB; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float sc = smoothstep(0.90, 1.0, n2(vec2(vB.x * 1.1 + vB.z * 2.0, vB.z * 9.0 + n2(vB.xz) * 3.0))), sp = smoothstep(0.70, 0.78, n2(vB.xz * 5.0)) * step(0.6, n2(vB.xz * 0.6)); diffuseColor.rgb = mix(diffuseColor.rgb * (0.6 + 0.8 * n2(vB.xz * 1.4)), vec3(0.16, 0.19, 0.20), 0.55 * sc + 0.7 * sp); }'); }; m.customProgramCacheKey = () => 'keeperback';
+  m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB = position;'); s.fragmentShader = `varying vec3 vB; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float sc = smoothstep(0.90, 1.0, n2(vec2(vB.x * 1.1 + vB.z * 2.0, vB.z * 9.0 + n2(vB.xz) * 3.0))), sp = smoothstep(0.70, 0.78, n2(vB.xz * 5.0)) * step(0.6, n2(vB.xz * 0.6)); diffuseColor.rgb = mix(diffuseColor.rgb * (0.6 + 0.8 * n2(vB.xz * 1.4)), vec3(0.16, 0.19, 0.20), 0.55 * sc + 0.7 * sp); }'); }; m.customProgramCacheKey = () => 'keeperback';
   const o = new THREE.Mesh(track(G), m); o.castShadow = false; o.receiveShadow = false; R.world.add(o); return o;
 }
 function keeperSwims(on, dt) {

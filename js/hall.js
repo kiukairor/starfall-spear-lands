@@ -45,7 +45,7 @@ for (const x of [70, 75.2, 80.4, 85.6, 107.4, 112.6]) HALL.shelves.push({ x, z: 
 const WATCH = []; // { id, at() -> { x, y, z } in metres, live() -> true while it does what it does }
 const LAMPS = []; // { x, z, a, on (0..1), white (0..1), blind, hen }: js/lamplighters.js
 let hallState = () => 'visit'; // 'visit', 'night', 'out' or 'after'
-const HS = { closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] };
+const HS = { closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, green: -1, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] };
 
 // ---------- Where one can walk ----------
 
@@ -124,7 +124,7 @@ function eyeAtGlass(done) { HS.eye = { t: 0, done }; }
 const HALL_DIE = 9, HALL_BACK = 6; // seconds of the two ripples
 function setHall() { // a new landing, a new game: nothing half done from before
   for (const z of G.zones) for (const q of z.places) if (q.id === 'g_flag' && G.prog.story.step > STEP_AT.g_out) q.text = q.text.replace('it is still wet.', 'it is dry.'); // afterwards the museum pays, like the loaf and the spear
-  Object.assign(HS, { world: R.world, closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] }); HALL_W.value.set(0, 60, 0, 1); HALL_FOG.value.set(0, 0, 0, 0); if (G.player && !G.player.over) { G.player.under = 0; G.player.lift = 0; }
+  Object.assign(HS, { world: R.world, closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, green: -1, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] }); HALL_W.value.set(0, 60, 0, 1); HALL_FOG.value.set(0, 0, 0, 0); if (G.player && !G.player.over) { G.player.under = 0; G.player.lift = 0; }
 }
 function stepHall(dt) { // the simulation's part: called from stepCity
   const p = G.player; if (HS.world !== R.world) setHall();
@@ -134,7 +134,7 @@ function stepHall(dt) { // the simulation's part: called from stepCity
   if (HS.back) { const B = HS.back; B.t += dt; if (B.t >= HALL_BACK) { HS.back = null; if (B.done) B.done(); } }
   if (R.lake) { // js/hallwave.js
     waveCreeps(dt); if (HS.blow) { const B = HS.blow; B.t += dt; stepBlow(B); if (B.t >= HALL_FILM.struck) { HS.blow = null; if (B.done) B.done(); } }
-    if (HS.eye) { const E = HS.eye; E.t += dt; stepEye(E); if (E.t >= HALL_FILM.end) { HS.eye = null; HS.fog = 0; if (E.done) E.done(); } } floodFalls(dt);
+    if (HS.eye) { const E = HS.eye; E.t += dt; stepEye(E, dt); if (E.t >= HALL_FILM.end) { HS.eye = null; HS.fog = 0; if (E.done) E.done(); } } floodFalls(dt);
   }
   for (let i = HS.wait.length - 1; i >= 0; i--) { const w = HS.wait[i]; if ((w.t -= dt) <= 0) { HS.wait.splice(i, 1); w.f(); } }
   if (p.under) p.lift = stairY(p.y / PX); else if (p.lift < 0) p.lift = 0;

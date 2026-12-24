@@ -605,7 +605,7 @@ function buildIce([x, z, r]) {
   m.onBeforeCompile = s => {
     s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE; s.uniforms.uBack = LAKE_BACK;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; uniform vec4 uBack; vec3 lakeN; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; uniform vec4 uBack; vec3 lakeN; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
       // Glass-clear ice, looked into: every layer below slides against the one above as you walk.
       vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition); vec2 dn = vd.xz / max(0.42, -vd.y * 0.8 + 0.3); float mid = length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)})), run = uLake.z;
       // Straight cracks between irregular plates: the distance to the border of the nearest cell.
