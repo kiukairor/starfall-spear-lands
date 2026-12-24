@@ -20,6 +20,8 @@
   hero hopped up by more than a metre; a corner of the ramp had no floor; raiders who went over the rail came along to the next world; boots stuck
   out of the bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still; when headphones were pulled out in the
   middle of a sentence, the story could wait for ever for its end.
+- **Ilo's sixth apple tree can be found again.** On Nocturne it stood inside the rock since v0.18, where nobody could walk, so the sixth page, the
+  meeting with Ilo and their present were out of reach. It stands beside the path to the Citadel now. Pages you have already found count.
 
 ## New in v0.19
 
