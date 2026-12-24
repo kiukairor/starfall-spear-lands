@@ -177,7 +177,7 @@ const PAINT_TAIL = `
               for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { float q = fxLamp(lamps[i], at) / lamps[i].z; fall = max(fall, (1.0 - smoothstep(0.62, 1.15, q)) / (1.0 + 6.0 * q * q)); wideFall = max(wideFall, 1.0 - smoothstep(0.5, 2.1, q)); }
               vec3 tint = vec3(1.08, 0.98, 0.86);
               if (flame.w > 0.0) { float q = length(at - flame.xyz) / flame.w; if (q < 2.3) { shadeF = fxShade(at, flame.xyz) * smoothstep(0.04, 0.12, q) * (1.0 - smoothstep(1.7, 2.3, q)); if (q < 1.15) tint = flameC; } }
-              float lit = 0.10 + 0.30 * fall + 2.7 * fall * (1.0 - 0.9 * shadeF); vec3 w = c * tint * lit; w = mix(w, 1.0 - exp(-1.5 * w), 0.7); c = mix(c, w, fx.z * scratch); // a candle shows the true colours of things
+              float lit = 0.10 + 0.30 * fall + 1.7 * fall * (1.0 - 0.9 * shadeF); vec3 w = c * tint * lit; w = mix(w, 1.0 - exp(-1.5 * w), 0.7); c = mix(c, w, fx.z * scratch); // a candle shows the true colours of things
             }
             if (!sky) for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) k *= smoothstep(lamps[i].z * mix(1.0, 0.72, scratch) - 0.25, lamps[i].z * mix(1.0, 1.12, scratch) + 0.25, fxLamp(lamps[i], at) + mix((fxNoise(at.xz * 2.2) - 0.5) * 0.25, (fxNoise(at.xz * 0.85 + at.y * 0.7) - 0.5) * 2.0 + (fxNoise(at.xz * 3.3 + at.y * 2.6 + time * 1.7) - 0.5) * 0.9 + (tooth - 0.5) * 0.5, scratch));
             if (k > 0.001) {

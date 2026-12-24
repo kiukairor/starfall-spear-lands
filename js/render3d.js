@@ -854,7 +854,7 @@ function syncEntities() {
       setFlash(v, false);
       R.fading.push({ v, t: 0, vx: (ent.killX || 0) * 5, vz: (ent.killY || 0) * 5, fly: v.position.y, side: Math.random() < 0.5 ? -1 : 1, big: ent.type.boss ? 1.8 : 1 });
     } else {
-      if (ent.type && ent.hp <= 0 && v.visible) shatter(v, ent);
+      if (ent.type && ent.hp <= 0 && v.visible && !ent.quietDeath) shatter(v, ent);
       R.scene.remove(v);
       if (ent.type && ent.maxHp) freeView(v); else freeMade(v); // a present, a weapon that lay there or was thrown
     }

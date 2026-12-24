@@ -40,6 +40,14 @@ function kneelRig(u, k, B) {
   for (const i of [0, 1]) { const S = u.arm[i].S; stX.set(mix(u.arm[i].T.x + S.x, 0.0 + (i ? 0.02 : -0.02), s), mix(u.arm[i].T.y + S.y, S.y - 0.40 * L - i * 0.05, s), mix(u.arm[i].T.z + S.z, 0.62 * L, s)); reach(u, i, stX, sv[10].copy(u.arm[i].A).lerp(sv[9].set(0, -1, 0.16), s)); }
 }
 
+// Shade on his broken wall: bent over, one hand beside him on the stone, one on his knee. u.sit 0..1; u.eye 0..1: he has looked up, u.eyeTurn: to whom.
+function sitRig(u, k, B) {
+  const q = u.sit || 0; if (q < 0.002) return; const s = q * q * (3 - 2 * q), L = u.arm[0].l1 + u.arm[0].l2, br = Math.sin(k.time * 0.75), eye = u.eye || 0, to = (r, x, y = 0, z = 0) => r.set(mix(r.x, x, s), mix(r.y, y, s), mix(r.z, z, s));
+  B.hips.position.y -= 0.40 * s; to(B.hips.rotation, 0.10); to(B.chest.rotation, 0.40 - 0.12 * eye + 0.02 * br); to(B.head.rotation, mix(0.42, -0.42, eye) - 0.015 * br, (u.eyeTurn || 0) * eye);
+  for (const i of [0, 1]) { const g = i ? -1 : 1; to(B['legU' + i].rotation, -1.62 - 0.06 * g, 0, g * 0.10); to(B['legL' + i].rotation, 1.42 + 0.16 * g); if (B['foot' + i]) to(B['foot' + i].rotation, 0.10); const S = u.arm[i].S, T = u.arm[i].T, w = i ? [S.x - 0.10 * L, S.y - 0.80 * L, S.z + 0.18 * L] : [S.x * 0.75, S.y - 0.52 * L, S.z + 0.66 * L]; stX.set(mix(T.x + S.x, w[0], s), mix(T.y + S.y, w[1], s), mix(T.z + S.z, w[2], s)); reach(u, i, stX, sv[10].copy(u.arm[i].A).lerp(sv[9].set(i ? 0.2 : -0.2, -0.2, 1), s)); }
+  for (let i = 0; B['tail' + i]; i++) B['tail' + i].rotation.x = mix(B['tail' + i].rotation.x, i ? 0.5 : -0.9, s);
+}
+{ const made = BODIES.shade.sculpt; BODIES.shade.sculpt = S => Object.assign(made(S), { after: sitRig }); }
 const giantRoom = () => (SH.e && !SH.e.dead ? 1 : DK.e && !DK.e.dead ? 0.5 : 0); // the picture needs room for them (js/explore.js)
 const inCourt = (r = 0) => nearHero(CITADEL.court[0], CITADEL.court[1], CITADEL.court[2] + r), inRoom = (r = 0) => nearHero(CITADEL.arena[0], CITADEL.arena[1], CITADEL.arena[2] + r);
 const nightFight = () => (DK.e && !DK.e.dead ? DK.e : SH.e && !SH.e.dead ? SH.e : null);
@@ -55,7 +63,7 @@ function foe(type, x, z, extra) { // the same way a boss of the story begins
 
 BOSS_TITLES.doorkeeper = 'Visitors tonight: none'; BOSS_TITLES.shade = 'He does not want it to be tomorrow';
 Object.assign(OWN_STEPS, {
-  n_ball: { at: () => { const [x, z] = heroAt(); return x > 52 ? placeOf(50, 24.5, 'The music') : null; }, now: () => (BR.st === 'stop' || BR.st === 'slow' ? 'Freeze!' : ''), hint: () => 'Walk while the music plays. Let go of the keys when it slows down.', skip() { const p = G.player; chapterMark('n_ball'); if (CS.world === R.world && !G.cine) { p.x = 26 * PX; p.y = 24.5 * PX; } } },
+  n_ball: { at: () => { const [x, z] = heroAt(); return x > 52 ? placeOf(50, 24.5, 'The music') : null; }, now: () => (BR.st === 'stop' || BR.st === 'slow' ? 'Stand still.' : ''), hint: () => 'Walk while the music plays. Let go of the keys when it slows down.', skip() { const p = G.player; chapterMark('n_ball'); if (CS.world === R.world && !G.cine) { p.x = 26 * PX; p.y = 24.5 * PX; } } },
   n_door: { at: () => (DK.e && !DK.e.dead ? { x: DK.e.x, y: DK.e.y, label: 'The Doorkeeper' } : nightBook().keeper ? placeOf(CITADEL.clock[0], CITADEL.clock[1], 'The clock') : placeOf(16, 24.5, 'The Doorkeeper')), now: () => (nightBook().keeper ? 'Look at the clock' : ''), hint: () => (nightBook().keeper ? 'Go through the door and look at the clock.' : 'Click to strike. Press 3 to lift its helmet off.'), skip() { const b = nightBook(); if (DK.e) DK.e.dead = DK.e.gone = true; b.keeper = 1; clue('gloves'); chapterMark('n_door'); } },
   n_shade: { at: () => (SH.e && !SH.e.dead ? { x: SH.e.x, y: SH.e.y, label: 'Shade' } : heroAt()[1] < 30 ? placeOf(7, 30, 'The stair') : placeOf(16, 45.5, 'Shade')), hint: () => (SH.e && !SH.e.dead ? 'Press 1: the real Shade is the one with a colour.' : 'Up the stair behind the clock.'), skip() { if (SH.e) SH.e.dead = SH.e.gone = true; SH.e = null; SH.sit = 9; chapterMark('n_shade'); } },
 });
@@ -177,12 +185,24 @@ function buildDancers(g) {
 const dnM = new THREE.Matrix4(), dnA = new THREE.Matrix4(), dnQ = new THREE.Quaternion(), dnE = new THREE.Euler(), dnP = new THREE.Vector3(), dnS = new THREE.Vector3(1, 1, 1);
 const DANCER_TALL = 1.12, scrV = new THREE.Vector3();
 function onScreen(x, y, z, m = 1.1) { const c = R.camera; scrV.set(x, y + hillAt(x, z), z).applyMatrix4(c.matrixWorldInverse); if (scrV.z > -0.05) return false; scrV.applyMatrix4(c.projectionMatrix); return Math.abs(scrV.x) < m && Math.abs(scrV.y) < m + 0.15; }
+// The real dancers (assets/dancers.js, js/dancerbody.js): the whole ball in four draw calls. Until they are unpacked, and if they ever fail, the simple ones dance.
+const BODY_BALL = { ask: null, gltf: null };
+function askDancers() { if (BODY_BALL.ask || !window.SF_ASSETS || !SF_ASSETS.dancers || !window.DancerCrowd) return; BODY_BALL.ask = parseGlb('dancers').then(g => { SF_ASSETS.dancers = null; BODY_BALL.gltf = g; }).catch(e => console.warn('The dancers stay simple:', e)); }
+function crowdOfDancers(dt, on) { // true: they have taken over
+  const V = BR.V; askDancers(); if (!BODY_BALL.gltf) return false; if (!V.crowd) { if (!on) return false; const c = V.crowd = new DancerCrowd(BODY_BALL.gltf, 7, 7); track({ dispose: () => c.dispose() }); R.world.add(c.root); for (const d of c.list) { d.scale = 1.06; d.speed = 0; } c.men.forEach(d => d.play('waltz_lead', 0)); c.ladies.forEach(d => d.play('waltz_follow', 0)); }
+  const C = V.crowd; C.root.visible = on; if (!on) return true; const [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', cam = R.camera.position;
+  for (const q of BR.pairs) for (let s = 0; s < 2; s++) { // s 0: the gentleman, 1: the lady
+    const d = (s ? C.ladies : C.men)[q.i], L = BR.look[q.i * 2 + s], face = q.spin + (s ? Math.PI : 0); d.x = q.x - Math.sin(face) * 0.38; d.z = q.z - Math.cos(face) * 0.38; d.y = 0; d.turn = face; d.t = BR.run + q.i * 0.43; d.show = Math.hypot(cam.x - d.x, cam.z - d.z) > 0.8; // nobody stands inside the lens
+    const aim = clamp(d.look(hx, 1.5, hz), -2.3, 2.3); if (snap) { L.on = L.turn = 1; L.aim = aim; } else if (BR.st === 'stop') { if (!BR.film && inBall() && !onScreen(d.x, 1.95, d.z)) { L.on = L.turn = 1; L.aim = aim; } } else if (L.on) L.aim += clamp(aim - L.aim, -dt * 0.8, dt * 0.8); // nothing that can be seen ever moves; and who has turned to you once goes on looking, even while dancing
+    d.head = L.on ? L.aim : 0; d.nod = L.on ? 0.12 : 0; }
+  C.update(dt, cam); return true;
+}
 function viewDancers(dt) {
-  const V = BR.V; if (!V || !V.bones) return; const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film); for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = on; if (!on) return;
+  const V = BR.V; if (!V || !V.bones) return; { const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film); if (crowdOfDancers(dt, on)) { if (V.bones.visible) for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = false; return; } } const on = !morningCame() && (BR.near || BR.film) && !(MN.film && MN.film.home && !BR.film); for (const k of ['bones', 'skull', 'holes', 'arm', 'gown', 'coat', 'wig', 'hats']) V[k].visible = on; if (!on) return;
   const [hx, hz] = BR.eye || heroAt(), snap = BR.st === 'caught' || BR.st === 'hush', stop = BR.st === 'stop' || snap;
   for (const q of BR.pairs) for (let s = 0; s < 2; s++) { // s 0: the coat, 1: the gown
     const i = q.i * 2 + s, L = BR.look[i], face = q.spin + (s ? Math.PI : 0); const x = q.x - Math.sin(face) * 0.40, z = q.z - Math.cos(face) * 0.40, turn = face, tilt = 0, sway = 0.03 * Math.sin(BR.run * 4.2 + i), y = 0.015 * Math.abs(Math.sin(BR.run * 4.2 + q.i));
-    dnE.set(tilt, turn, sway, 'YXZ'); dnQ.setFromEuler(dnE); dnP.set(x, y, z); dnS.setScalar(DANCER_TALL); dnM.compose(dnP, dnQ, dnS); V.bones.setMatrixAt(i, dnM); (s ? V.gown : V.coat).setMatrixAt(q.i, dnM);
+    dnE.set(tilt, turn, sway, 'YXZ'); dnQ.setFromEuler(dnE); dnP.set(x, y, z); dnS.setScalar(Math.hypot(R.camera.position.x - x, R.camera.position.z - z) < 0.85 ? 0.001 : DANCER_TALL); dnM.compose(dnP, dnQ, dnS); V.bones.setMatrixAt(i, dnM); (s ? V.gown : V.coat).setMatrixAt(q.i, dnM);
     const skullY = s ? 1.74 : 1.76, aim = clamp(angleNear(Math.atan2(hx - x, hz - z) - turn), -2.0, 2.0); // the head: with the partner, or at you
     if (snap) { L.on = L.turn = 1; L.aim = aim; } else if (BR.st === 'stop') { if (!BR.film && inBall() && !onScreen(x, y + skullY * DANCER_TALL, z)) { L.on = L.turn = 1; L.aim = aim; } } else if (L.on) L.aim += clamp(aim - L.aim, -dt * 0.8, dt * 0.8); // nothing that can be seen ever moves; and who has turned to you once goes on looking, even while dancing
     dnP.set(0, skullY, 0).applyMatrix4(dnM); const bob = 0.05 * Math.sin(BR.run * 2 + i); dnE.set(0, turn + (0.35 - 0.35 * L.turn) * (s ? -1 : 1) + (L.aim || 0) * L.turn, bob * (1 - L.turn), 'YXZ'); dnQ.setFromEuler(dnE); dnA.compose(dnP, dnQ, dnS); V.skull.setMatrixAt(i, dnA); V.holes.setMatrixAt(i, dnA); (s ? V.wig : V.hats).setMatrixAt(q.i, dnA);
@@ -231,7 +251,7 @@ function buildTower(q) { // three turns of steps; every step stands on the rock,
 const stoneTwo = () => { const m = scanMaterial('#8f8b99', 'stone', 2.2, { roughness: 0.95, side: THREE.DoubleSide }); return m; };
 // The great window in the west wall, in every colour there is, with a hole in it that has the shape of a kart and a driver.
 function buildWindow(q) {
-  const pic = cityTexture('hall-window', 768, 1664, (c, w, h) => windowPicture(c, w, h, true, 6.4 / WIN.w, 7.6 / WIN.h)), m = new THREE.MeshStandardMaterial({ map: pic, emissive: '#ffffff', emissiveMap: pic, emissiveIntensity: 0.4, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.25 }), x = HALL.x0 - 0.55, w = mesh(geo('hall-window', () => new THREE.PlaneGeometry(WIN.w, WIN.h)), m, x - CIT[0], WIN.h / 2, 0, q); w.rotation.y = Math.PI / 2;
+  const pic = cityTexture('hall-window', 768, 1664, (c, w, h) => windowPicture(c, w, h, true, 6.4 / WIN.w, 7.6 / WIN.h)), m = new THREE.MeshStandardMaterial({ map: pic, emissive: '#ffffff', emissiveMap: pic, emissiveIntensity: 0.4, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.25 }), x = HALL.x0 - 0.55, w = mesh(geo('hall-window', () => new THREE.PlaneGeometry(WIN.w, WIN.h)), m, x - CIT[0], WIN.h / 2, 0, q); w.rotation.y = Math.PI / 2; BR.V.glass = w;
   for (const s of [-1, 1]) { addCollider({ x: x * PX, y: (24.5 + s * 4.7) * PX, r: 0.6 * PX, tall: true }); addCollider({ x: x * PX, y: (24.5 + s * 3.65) * PX, r: 0.6 * PX, tall: true }); addCollider({ x: x * PX, y: (24.5 + s * 2.4) * PX, r: 0.62 * PX }); }
 }
 function buildMusicBox(q) { // as large as a wardrobe, and it has never once been wound down
@@ -272,18 +292,18 @@ function viewKeeper(dt) {
   // While nobody fights it: a suit of armour on one knee before the door, or where it went down.
   if (nightOpen() && BR.near && !DK.S && bodiesReady(['doorkeeper', 'shade'])) { const m = DK.S = sculptedEnemy(ENEMY_TYPES.doorkeeper); if (m) { m.userData.kneel = 1; m.userData.phase = 0; R.world.add(m); } }
   if (DK.S) { const m = DK.S, u = m.userData; m.visible = (BR.near || morningCame()) && !(e && !e.dead); if (m.visible) { const [x, z, a] = DK.at || (b.keeper ? [15.4, 21.2, 0.25] : [14.0, 24.5, 0]); m.position.set(x, 0, z); m.rotation.y = Math.PI / 2 - a; u.kneel = DK.down > 0 ? clamp((DK.down - 0.25) / 1.7, 0, 1) : 1; u.moving = u.wind = 0; animateSculpt(m, 0, b.keeper && !(DK.down < 2.4 && DK.down > 0) ? 0 : t); const [hx, hz] = heroAt(), d = Math.hypot(hx - x, hz - z); if (d < 1.15 && d > 0.01 && !G.cine && G.player) { G.player.x += (hx - x) / d * (1.15 - d) * PX; G.player.y += (hz - z) / d * (1.15 - d) * PX; } } }
+  if (BR.V.glass) BR.V.glass.visible = !(DK.e && !DK.e.dead && !G.cine && R.camera.position.x > HALL.x0 - 0.7); // while you fight behind it, the picture stands back
   if (v) { const u = v.userData; DK.rise = Math.min(3, (DK.rise || 0) + dt); u.kneel = 1 - easeIO(clamp((DK.rise - 0.5) / 2.2, 0, 1)); } else DK.rise = 0;
   const D = DK.V; D.helm.visible = !!v && DK.helmet > 0; if (v && v.userData.bones && v.userData.bones.head) v.userData.bones.head.scale.setScalar(DK.helmet > 0 ? 0.001 : 1);
   if (D.helm.visible) { const k = 4.3 - DK.helmet, up = easeIO(clamp(k / 0.8, 0, 1)) * easeIO(clamp(DK.helmet / 0.45, 0, 1)), a = Math.atan2(G.player.y - e.y, G.player.x - e.x); D.helm.position.set(e.x / PX, 3.6 + 1.1 * up + 0.05 * Math.sin(t * 1.6) * up, e.y / PX); D.helm.rotation.set(0.28 * up, Math.PI / 2 - lerpAngle(e.face, a, up), 0); } // it keeps looking at you
 }
 const t2 = () => G.time * 1.3;
 // A tall tired man in dancing shoes.
-const SIT_Y = 0.35; // he sits on the broken wall as on a bench
 function viewShadeSits(dt) {
-  if (SH.wait && !SH.e) SH.wait = false; const early = !SH.sit && nightOpen() && !chapterHas('n_shade') && !(SH.e && !SH.e.dead && !SH.wait) && BR.near && inRoom(30); // before you come: as he has for nine hundred years
+  if (SH.wait && !SH.e) SH.wait = false; const early = !SH.sit && nightOpen() && !chapterHas('n_shade') && !(SH.e && !SH.e.dead && !SH.wait) && inRoom(30); // before you come: as he has for nine hundred years
   if (SH.wait) { const v = R.views.get(SH.e); if (v) v.visible = false; }
-  if (!SH.sit && !early) { if (SH.V) SH.V.visible = false; return; } if (!SH.V || SH.hv !== HUMANS.version) { if (SH.V) { SH.V.removeFromParent(); freeMade(SH.V); } SH.V = makeHumanoid({ figure: 'man', skin: '#d8cfc8', shirt: '#e8e4e0', pants: '#17151c', hair: 'slick', hairColor: '#2a2630', scale: 3.05, wear: ['coat'], over: '#1b1822', trim: '#2c2636', under: '#e8e4e0', build: { belly: -0.6, limbs: -0.3, cheeks: -0.5, nose: 0.5 }, weapon: 'none' }); SH.hv = HUMANS.version; R.world.add(SH.V); }
-  const m = SH.V, u = m.userData, { x, z, a } = SITS; m.visible = true; m.position.set(x, SIT_Y, z); m.rotation.set(0, Math.PI / 2 - a, 0); if (u.kind !== 'human') return; animatePerson(m, 0, G.time, { speed: 0, idle: 'Driving_Loop' });
-  const [hx, hz] = heroAt(); SH.eye = (SH.eye || 0) + ((SH.up || SH.sit > 1 && Math.hypot(hx - x, hz - z) < 5 ? 1 : 0) - (SH.eye || 0)) * Math.min(1, dt * 0.8); if (u.head && SH.eye > 0.02) lookTowards(m, hx, 1.5, hz, 0.7 * SH.eye, dt);
-  if (u.elbows && u.hands) { m.updateMatrixWorld(true); const c = Math.cos(a), n = Math.sin(a), h = hillAt(x, z), br = 0.03 * Math.sin(G.time * 0.8); aimArm(m, 0, csV.set(x + c * -0.35 - n * 1.25, h + 1.75 + br, z + n * -0.35 + c * 1.25), 1); aimArm(m, 1, csV.set(x + c * 1.25 + n * 0.45, h + 1.72 + br, z + n * 1.25 - c * 0.45), 1); }
+  const v = SH.e && !SH.e.dead && R.views.get(SH.e); if (v && !SH.wait) { SH.rise = Math.min(4, (SH.rise || 0) + dt); v.userData.sit = 1 - easeIO(clamp((SH.rise - 0.3) / 2.4, 0, 1)); } else SH.rise = 0; // he gets up
+  if (!SH.sit && !early) { if (SH.V) SH.V.visible = false; return; } if (!SH.V) { if (!bodiesReady(['shade'])) return; SH.V = makeSculpted('shade', { scale: BODY_SCALE.shade, eyes: ENEMY_TYPES.shade.model.eyes, accent: ENEMY_TYPES.shade.model.accent }); R.world.add(SH.V); }
+  const m = SH.V, u = m.userData, { x, z, a } = SITS, [hx, hz] = heroAt(); m.visible = true; m.position.set(x, 0, z); m.rotation.set(0, Math.PI / 2 - a, 0); u.sit = 1; u.moving = u.wind = 0;
+  SH.eye = (SH.eye || 0) + ((SH.up || SH.sit > 1 && Math.hypot(hx - x, hz - z) < 5 ? 1 : 0) - (SH.eye || 0)) * Math.min(1, dt * 0.8); u.eye = SH.eye; u.eyeTurn = clamp(lerpAngle(0, Math.atan2(hx - x, hz - z) - (Math.PI / 2 - a), 1), -0.7, 0.7); animateSculpt(m, 0, G.time);
 }
