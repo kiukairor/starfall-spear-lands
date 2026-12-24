@@ -519,7 +519,7 @@ exports.SAY = {
   aria_tq2ic8: { say: 'It is [me](/mˈi/). [p=0.6] It was always [me](/mˈi/). [p=0.9] I fell on your farm nine thousand years ago. [p=0.6] And also on the morning we met.', speed: 0.88, takes: 8 },
   aria_i89o0p: { say: 'A hand\'s width is enough for me to fall through and land on your farm. [p=0.6] On the morning you do not know me yet.', speed: 0.9, takes: 5 },
   aria_1kg4lcx: { say: 'We have four Star Keys. [p=0.4] Admiral Voss is waiting at the Void Gate. [p=0.4] He says he has waited eleven times.', speed: 0.95, takes: 4 },
-  aria_1p6xj01: { say: 'Voss is beaten. [p=0.4] His hand was empty. [p=0.6] We have four Star Keys, [p=0.2] and ARIA has something to say at the pedestals.', speed: 0.95, takes: 4 },
+  aria_tf0aqf: { say: 'Voss is beaten. [p=0.4] His hand was empty. [p=0.6] We have four Star Keys, [p=0.2] and I have something to say at the pedestals.', speed: 0.95, takes: 4 },
   aria_hq3cqh: { say: 'I am ARIA. [p=0.2] I am the mind of a starship, the Lumen. [p=0.4] I was asleep, [p=0.2] and those robots came to dig me out before anybody could wake me. [p=0.4] You were quicker.', speed: 0.96, takes: 5 },
   voss_eejvhm: { say: 'Walk with me. [p=0.4] I will not strike first. [p=0.6] I have not, [p=0.2] in eleven turns. [p=0.4] She keeps records.', speed: 0.95, takes: 6 },
   aria_1n1nopt: { say: 'He has not.', speed: 0.86, takes: 6 },
