@@ -42,6 +42,14 @@ function stepInside(F, dt) {
   D.step(F, dt); viewInside(F, dt);
 }
 const insideMove = (m, attack, t, o) => { if (m.userData.anim) animatePerson(m, attack, t, o); }; // as long as bodies are not loaded there is nothing to move
+// Sitting: the driver's legs, hands on the knees (the seat is 0.45 m over the feet, 0.26 m behind them).
+function sitDown(m, t, look) { const u = m.userData; if (!u.anim || !u.base) { animatePerson(m, 0, t, { speed: 0 }); return; } animateHuman(m, { speed: 0, clip: 'Driving_Loop' }, t * 0.4); m.updateMatrixWorld(true); if (u.elbows && u.hands) for (const i of [0, 1]) { insSit.set(i ? 0.17 : -0.17, 0.6, 0.06).applyMatrix4(m.matrixWorld); aimArm(m, i, insSit, 0.95); } }
+const insSit = new THREE.Vector3(), opnA = new THREE.Matrix4(), opnQ = new THREE.Quaternion(), opnP = new THREE.Vector3(), opnS = new THREE.Vector3();
+// An open hand: the fingers go back to how the body was made, straight. side 'R' or 'L', k how far.
+function openHand(m, side, k) {
+  const u = m.userData; if (!u.bones || !u.base || k <= 0) return; if (!u.straight) { let sk = null; m.traverse(o => { if (o.isSkinnedMesh && (!sk || o.skeleton.bones.length > sk.bones.length)) sk = o.skeleton; }); u.straight = []; if (sk) u.base.ids.forEach((id, i) => { if (!/^(index|middle|ring|pinky|thumb)[RL]\d/.test(id)) return; const b = u.bones[i], n = sk.bones.indexOf(b), q = sk.bones.indexOf(b.parent); if (n < 0 || q < 0) return; opnA.copy(sk.boneInverses[n]).invert().premultiply(sk.boneInverses[q]); opnA.decompose(opnP, opnQ, opnS); u.straight.push([b, opnQ.clone(), id]); }); }
+  for (const [b, q, id] of u.straight) if (id.replace(/\d/g, '').endsWith(side)) b.quaternion.slerp(q, k * (/^thumb/.test(id) ? 0.6 : 0.85));
+}
 const insideHuman = (m, o, t) => { if (m.userData.anim) animateHuman(m, o, t); };
 const insideLater = (F, t, f) => F.tasks.push({ t, f });
 const inV = new THREE.Vector3(), inL = new THREE.Vector3(), inA = new THREE.Vector3();

@@ -120,7 +120,8 @@ class CageRules {
     const dx = b.x - me.x, dz = b.z - me.z, d = Math.hypot(dx, dz); if (power >= 0 && d < CAGE.reach && b.y < 1.3) { const s = 8 + power * 8.5; let a = me.a; const g = Math.atan2(-b.z * 0.9, CAGE.L - b.x), off = Math.atan2(Math.sin(g - a), Math.cos(g - a)); if (Math.abs(off) < 0.42) a += off * 0.55; this.hit('me', Math.cos(a) * s, 0.8 + power * 2.2, Math.sin(a) * s); ev.push('kick'); me.cd = 0.25; }
     else if (d < 0.62 && b.y < 0.9 && me.cd <= 0) { const v = Math.hypot(me.vx, me.vz), nx = d > 0.05 ? dx / d : Math.cos(me.a), nz = d > 0.05 ? dz / d : Math.sin(me.a); if (v > 0.6) { this.hit('me', me.vx * 1.12 + nx * 1.2, 0.2, me.vz * 1.12 + nz * 1.2); if ((this.tapT || 0) < this.t) { this.tapT = this.t + 0.3; ev.push('tap'); } } b.x = me.x + nx * 0.63; b.z = me.z + nz * 0.63; }
     if (I.dash) for (const q of this.men) if (q.team && q.spin <= 0 && Math.hypot(q.x - me.x, q.z - me.z) < 1.1) { q.spin = 0.9; ev.push('bump'); }
-    this.move(dt); this.ball(dt); if (this.idle > 8) { this.idle = 0; this.hit('wall', -b.x * 0.9, 3, -b.z * 0.9 + (Math.random() - 0.5) * 3); ev.push('wire'); }
+    this.move(dt); this.ball(dt); { const tight = (Math.abs(b.x) > CAGE.L - 0.45 || Math.abs(b.z) > CAGE.W - 0.45) && Math.hypot(b.vx, b.vz) < 0.8 && Math.hypot(b.x - me.x, b.z - me.z) < 1; this.pin = tight ? (this.pin || 0) + dt : 0; if (this.pin > 1.4) { this.pin = 0; me.cd = 0.9; const l = Math.hypot(b.x, b.z) || 1, q = 4.5 + Math.random() * 1.5; this.hit('wall', -b.x / l * q, 5.2, -b.z / l * q); ev.push('wire'); } } // pressed into the wire by your own feet it springs back, over them
+    if (this.idle > 8) { this.idle = 0; this.hit('wall', -b.x * 0.9, 3, -b.z * 0.9 + (Math.random() - 0.5) * 3); ev.push('wire'); }
     return ev;
   }
   ball(dt) {

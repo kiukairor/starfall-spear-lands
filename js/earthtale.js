@@ -68,7 +68,7 @@ function seatFor(id, q) {
   else { mesh(box(0.44, 0.04, 0.42), wood, 0, 0.45, -0.02, g); for (const x of [-0.19, 0.19]) { for (const z of [-0.2, 0.16]) mesh(box(0.035, 0.45, 0.035), wood, x, 0.22, z, g); mesh(box(0.035, 0.5, 0.035), wood, x, 0.7, -0.21, g); } for (const y of [0.68, 0.88]) mesh(box(0.4, 0.07, 0.025), wood, 0, y, -0.21, g); }
   g.position.set(q.x, 0, q.z); g.rotation.y = q.a; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); R.world.add(g);
 }
-function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); animatePerson(m, 0, G.time, { speed: 0, idle: 'Sitting_Idle_Loop' }); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
+function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); sitDown(m, G.time); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
 for (const id of ['voss', 'leonie']) EARTH_FOLK[id].npc.pose = (m, dt) => sitPose(m, dt, id === 'leonie' ? 60 : 8);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
