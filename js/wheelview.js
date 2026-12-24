@@ -7,7 +7,16 @@ const wvM = new THREE.Matrix4(), wvR = new THREE.Matrix4(), wvE = new THREE.Eule
 function poseOf(m, x, y, z, h, slope = 0, bank = 0, pitch = 0, roll = 0) { wvE.set(-Math.atan(slope) - pitch, Math.PI / 2 - h, roll - Math.atan(bank)); return m.compose(wvV.set(x, y, z), wvQ.setFromEuler(wvE), wvS.set(1, 1, 1)); }
 function many(g, mat0, n, parent) { const m = new THREE.InstancedMesh(g, mat0, n); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, wvC.set('#ffffff')); parent.add(m); return m; }
 
+// A kind of which nothing stands in the picture costs nothing. Asked by the scene itself just before it is drawn, when the camera is where it will be.
+const wvF = new THREE.Frustum(), wvB = new THREE.Sphere(new THREE.Vector3(), 5);
+function wheelsInPicture(cam) {
+  wvF.setFromProjectionMatrix(wvM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = m => { const a = m.instanceMatrix.array; for (let i = 0; i < m.count; i++) { const x = a[i * 16 + 12], z = a[i * 16 + 14]; wvB.center.set(x, a[i * 16 + 13] + hillAt(x, z) + 1, z); if (wvF.intersectsSphere(wvB)) return true; } return false; };
+  for (const n in WV.kinds) { const m = WV.kinds[n]; wvB.radius = n.startsWith('trolley') ? 9 : 5; m.visible = m.count > 0 && seen(m); } wvB.radius = 2; WV.wheels.visible = WV.wheels.count > 0 && seen(WV.wheels);
+}
+function askPicture() { const S = R.scene; if (S.userData.wheels) return; S.userData.wheels = true; const was = S.onBeforeRender; S.onBeforeRender = function (r, s, cam, t) { was.call(this, r, s, cam, t); if (cam === R.camera && WV.scene === R.world && WV.kinds) wheelsInPicture(cam); }; }
+
 function buildWheelView() {
+  askPicture();
   WV.scene = R.world; WV.kinds = {}; WV.at = [1e9, 0]; WHEELS.dirty = true; const g = (WV.root = new THREE.Group()); R.world.add(g);
   WV.wheels = many(wheelRound(), wheelPaint(true, true), 200, g); WV.wheels.instanceColor = null; if (typeof askCars === 'function') askCars();
   // light on wet stone in front of the lamps, and the dark under a car
@@ -92,7 +101,7 @@ function wheelCamera(dt) {
   const back = held('c') || k.speed < -1.2 * PX && k.st0 === undefined && false, want = v > 1.5 ? (k.speed < 0 ? k.heading : k.course + angleOff(k.course, k.heading) * 0.35) + (k.yr || 0) * 0.16 : k.heading; C.yaw = lerpAngle(C.yaw, want, 1 - Math.exp(-dt * (W.len > 8 ? 1.6 + 1.6 * u : 2.2 + 3.2 * u))); C.gy += (gy0 - C.gy) * Math.min(1, dt * 9); C.air += ((k.air || 0) - C.air) * Math.min(1, dt * 12); C.in = Math.min(1, C.in + dt / 0.8); c.yaw = C.yaw; C.up += (clamp(k.tiltX, -0.25, 0.25) - C.up) * Math.min(1, dt * 3);
   const yaw = back ? C.yaw + Math.PI : C.yaw, fx = Math.cos(yaw), fz = Math.sin(yaw), dist0 = W.cam[0] * clamp(c.zoom, 0.8, 1.5) * (1 + 0.06 * u), high = W.cam[1], ahead = back ? 0 : 1.2 + 2.6 * u, tall = W.len > 8 ? 1.9 : W.len > 5 ? 1.35 : 1.0;
   const look = WC.look.set(x + fx * ahead, tall + C.gy + C.air * 0.8 + C.up * ahead, z + fz * ahead), flat = dist0 + ahead, height = high - tall + 0.12 - C.up * dist0 * 0.75; let q = 1; for (let s = W.len / 2 + 0.6; s <= dist0; s += 0.4) { const X = x - fx * s, Z = z - fz * s, y = look.y + height * (s + ahead) / flat; if (terrainY(X, Z) + 0.35 > y && landD(X, Z) > -0.1) { q = Math.max(W.len / 2 + 0.7, s - 0.6) / dist0; break; } }
-  C.q += (q - C.q) * Math.min(1, dt * (q < C.q ? 14 : 2)); const far = dist0 * C.q, pos = WC.pos.set(x - fx * far, look.y + height + (1 - C.q) * 1.3, z - fz * far); pos.y = Math.max(pos.y, (k.hall ? hillAt(pos.x, pos.z) : terrainY(pos.x, pos.z)) + 0.5);
+  C.q += (q - C.q) * Math.min(1, dt * (q < C.q ? 14 : 2)); const far = dist0 * C.q, pos = WC.pos.set(x - fx * far, look.y + height + (1 - C.q) * 1.3, z - fz * far); if (!k.hall) for (let i = 0; i < 4; i++) { const d = landD(pos.x, pos.z); if (d < -0.35) break; const gx = landD(pos.x + 0.5, pos.z) - landD(pos.x - 0.5, pos.z), gz = landD(pos.x, pos.z + 0.5) - landD(pos.x, pos.z - 0.5), l = Math.hypot(gx, gz) || 1; pos.x -= gx / l * (d + 0.4); pos.z -= gz / l * (d + 0.4); } /* close to a wall the camera slides along it; it never climbs onto the roof */ pos.y = Math.max(pos.y, (k.hall || landD(pos.x, pos.z) < -0.1 ? hillAt(pos.x, pos.z) : terrainY(pos.x, pos.z)) + 0.5);
   if (C.in < 1) { const e = easeIO(C.in); pos.lerpVectors(C.pos, pos, e); look.lerpVectors(C.look, look, e); } c.pos.copy(pos); c.look.copy(look); c.ready = true; aimCamera(c, dt, CAMERA_FOV - 2 + 8 * Math.min(1, u), 3, -(k.yr || 0) * u * 0.012);
 }
 

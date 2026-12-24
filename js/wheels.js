@@ -181,9 +181,10 @@ function careFor(k, x, z, ch, sh, W, dt) {
   if (Math.abs(v) > most) { const n = Math.max(most, Math.abs(v) - 15 * dt); k.speed = dir * (k.nearest < 0.75 ? Math.min(n, Math.max(most, 1.45)) : n) * PX; k.cared = (k.cared || 0) + dt; if (Math.abs(v) > 3 && k.nearest < 2.6 && !(G.time - (WHEELS.peepAt || -9) < 5)) { WHEELS.peepAt = G.time; peep(k); } if (k.cared > 0.4) wheelOnce('E020'); }
 }
 // The words are in one table, js/earthwords.js (EW). A line is said by its number; nothing happens while the table is not there yet.
-const roadLine = (...ids) => { if (typeof EW !== 'undefined') for (const id of ids) if (EW[id]) remark(EW[id]); };
+const roadLine = (...ids) => { const L = typeof EW !== 'undefined' ? ids.map(id => EW[id]).filter(Boolean) : []; if (L.length) remark(...L); }; // together: they stay together
 const wheelSaid = id => !!(earthProg().said || {})[id];
-function wheelOnce(id) { const s = earthProg().said || (earthProg().said = {}); if (s[id]) return false; s[id] = 1; roadLine(id); return true; }
+const roadNow = id => { KN.say.length = 0; KN.sayT = 0; Voice.stop(); roadLine(id); }; // a line that is only true at this moment: everybody else is quiet
+function wheelOnce(id, now) { const s = earthProg().said || (earthProg().said = {}); if (s[id]) return false; s[id] = 1; (now ? roadNow : roadLine)(id); return true; }
 
 // Something was in the way. Along it: a scrape. Into it: a knock, a dent, a cough. Straight and fast into it: the end of this car.
 // Weight: who leans on a car with the wheel straight and the foot down moves it, slowly, with a scrape. A bus moves nearly everything, a moped nothing; walls end it.
