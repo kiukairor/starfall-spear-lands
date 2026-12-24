@@ -247,8 +247,8 @@ function updateHud() {
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' · done' : ''}`);
   setText($('hud-side'), sides.join('\n'));
-  $('hud-quest').classList.toggle('hinted', GUIDE.idle > 25 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
-  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : calmText(stepHint(step) || '').replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
+  $('hud-quest').classList.toggle('hinted', GUIDE.idle > 20 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
+  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : calmText((w => (/press \S+\.$/.test(w) ? w : `${w} ${stepHint(step) || ''}`.trim()))(goalWhere(stepHint(step) || ''))).replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
   setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : `${K('r')} · tell me again`);
 
   // Boss / warlord health bar
