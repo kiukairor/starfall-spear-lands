@@ -112,19 +112,19 @@ const steerBar = half => q => { q.box(half * 2 - 0.1, 0.026, 0.026, 0, 0, 0, CHR
 function wheelRound() { if (WS.wheel) return WS.wheel; const p = shapePen(); p.tube(1, 1, 1, 0, 0, 0, RUBBER, { rz: Math.PI / 2, n: 16, rough: 0.85 }); p.tube(0.62, 0.62, 1.04, 0, 0, 0, '#6e7072', { rz: Math.PI / 2, n: 12, rough: 0.35, metal: 0.7 }); p.tube(0.2, 0.2, 1.1, 0, 0, 0, '#2a2c2e', { rz: Math.PI / 2, n: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; p.box(1.07, 0.2, 0.16, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, '#101112', { rx: a }); } return (WS.wheel = p.done()); }
 // Mud, rust, streaks of rain and seats behind the glass (js/carlook.js), in this town: the shader adds the hill, so the eye must be brought down by it; and what only shows from close by is
 // a switch, not another program: changing the level never makes a new one.
-function carSkin(s, who) {
-  carLook(s, { near: true, who }); s.uniforms.uCarNear = WS.u.uCarNear; if (s.uniforms.uHill) s.vertexShader = s.vertexShader.replace('vec3 ce = cameraPosition - cw[3].xyz;', 'vec3 ce = cameraPosition - cw[3].xyz; ce.y -= hillY(cw[3].xz);');
+function carSkin(s) {
+  carLook(s, { near: true }); s.uniforms.uCarNear = WS.u.uCarNear; if (s.uniforms.uHill) s.vertexShader = s.vertexShader.replace('vec3 ce = cameraPosition - cw[3].xyz;', 'vec3 ce = cameraPosition - cw[3].xyz; ce.y -= hillY(cw[3].xz);');
   s.fragmentShader = 'uniform float uCarNear;\n' + s.fragmentShader.replace('#define CAR_NEAR\n', '').replace(/#ifdef CAR_NEAR([\s\S]*?)#endif/g, 'if (uCarNear > 0.5) {$1}');
 }
-// Wet paint, dark glass, lamps. lit: the ones that drive; what stands is dark.
-// tyres have a material of their own: three.js does not notice when one material is used both with and without a colour for each piece
-// who: 'you' at the wheel, 'none' although it drives (the empty bus); everything else that is lit has somebody in a dark coat in it
-function wheelPaint(lit = true, tyres = false, who = '') {
-  const n = tyres ? 'tyres' : (lit ? 'on' : 'off') + who; if (WS[n]) return WS[n]; const m = WS[n] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  m.onBeforeCompile = s => { if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = lit ? WS.u.uLampOn : { value: 0 }; s.uniforms.uWet = WS.u.uWet;
-    s.vertexShader = 'attribute vec4 aK; varying vec4 vKn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif');
-    s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += uLampOn * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));');
-    if (!tyres && typeof carLook === 'function') carSkin(s, who === 'you' ? (WS.you = WS.you || carDriver(2, '#2b4a78', '#c58c6c', '#2a1c14')) : lit && who !== 'none' ? (WS.they = WS.they || carDriver(1, '#23262b', '#a87a5e', '#17130f')) : undefined); };
-  m.customProgramCacheKey = () => 'wheels-' + (tyres ? 'tyres' : 'skin'); return m;
+// Wet paint, dark glass, lamps. Everything that rolls has one paint of its own kind (js/wheelbatch.js); this one is for the few things that are a mesh by themselves (the leaf of the bridge, cases, poles):
+// nobody sits in them and their lamps are out. lamp: what the lamps are multiplied by, in the words of the shader.
+const WHEEL_VARY = 'attribute vec4 aK; varying vec4 vKn;\n', WHEEL_CORNER = 'vKn = aK; vColor = color;\n#ifdef USE_INSTANCING_COLOR\n vColor *= mix(vec3(1.0), instanceColor, aK.x);\n#endif';
+function wheelCoat(s, lamp) {
+  if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = WS.u.uLampOn; s.uniforms.uWet = WS.u.uWet; s.vertexShader = WHEEL_VARY + s.vertexShader.replace('#include <color_vertex>', WHEEL_CORNER);
+  s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += (${lamp}) * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? vec3(1.0, 0.05, 0.015) * 1.1 : gk > 0.5 ? vec3(1.0, 0.74, 0.36) * 2.6 : vec3(0.0));`);
+  if (typeof carLook === 'function') carSkin(s);
+}
+function wheelPaint() {
+  if (WS.off) return WS.off; const m = WS.off = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); m.onBeforeCompile = s => wheelCoat(s, '0.0 * uLampOn'); m.customProgramCacheKey = () => 'wheels-skin'; return m;
 }
