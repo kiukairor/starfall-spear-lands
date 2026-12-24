@@ -57,7 +57,7 @@ function greenPos(n) {
 // ---------- Everybody comes to life when the world is loaded ----------
 
 function greenBuild() {
-  GREEN.naluQ = null; loadMoss(); GREEN.rich = chapterHas('v_queen') ? 1 : 0; stormBuild();
+  GREEN.naluQ = null; loadMoss(); loadQueen(); GREEN.rich = chapterHas('v_queen') ? 1 : 0; stormBuild();
   gfClear(); GREEN.world = R.world; GREEN.t = 0; for (const k in GREEN_SPOT) delete GREEN_SPOT[k]; Object.assign(GREEN, { C: null, L: null, H: null, M: null, P: null, Q: null, S: null, bareR: 0, hold: null, props: [], walls: [] }); G.holdHero = null; drumStop(true);
   LINE.world = R.world; LINE.list.length = 0; LINE.posts = LINE.bank = null; LINE.trail = []; LINE.gap = 0; LINE.event = greenTogether; const p = G.player, v = chapterHas, h = greenHero(), near = i => ({ x: h.x - 2 - i * 1.3, z: h.z + 1.5 + (i % 2) }), over = v('v_queen');
   { const q = greenSpot('cub'); GREEN.cub = gfAdd('cub', q.x, q.z, { hx: q.x, hz: q.z, a: 2.4, ember: 0.5 }); }

@@ -1,6 +1,6 @@
 // What grows on Verdant: tree ferns in the place of palms, dead stems with pale shelf fungi in the place of coloured toadstools, and small
 // ghostly fungi in their lee. Same places and same footprints as the plants of js/world.js; woodKind() swaps them when a world is planted.
-const WOOD = { v: null }, WOOD_KINDS = { palm: 'tree_fern', mushroom_giant: 'dead_stem', mushroom_small: 'pale_fungi' };
+const WOOD = { v: null }, WOOD_KINDS = { palm: 'tree_fern', mushroom_giant: 'dead_stem', mushroom_small: 'pale_fungi', crystal: 'pale_fungi' };
 function woodKind(kind) {
   if (!G.planet || G.planet.id !== 'verdant' || !WOOD_KINDS[kind]) return kind; if (WOOD.v !== DECOR_DEFS) { WOOD.v = DECOR_DEFS; const D = DECOR_DEFS; D.tree_fern = { tall: true, collide: 12, parts: [woodFern()] }; D.dead_stem = { tall: true, collide: 20, parts: [woodStem()] }; D.pale_fungi = { collide: 0, parts: [woodFungi()] }; }
   DECOR_FAR.pale_fungi = 26; DECOR_FAR.tree_fern = 70; return WOOD_KINDS[kind];

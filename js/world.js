@@ -643,7 +643,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#2d2a30' };
+const CRAG_COL = { haven: '#d8c6ac', verdant: '#4a5248', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
 const ASHEN = { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4 };
 function ashen(m, kind) { const k = planetOfDecor() === 'pyra' && ASHEN[kind.split('_pyra')[0]]; if (!k || !m.color) return m; if (!m._ash) { const c = m._ash = m.clone(); c.color.multiplyScalar(k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return m._ash; }
@@ -655,7 +655,7 @@ function buildDecor() {
   DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: planetOfDecor() === 'glacius' ? new THREE.Color().setRGB(0.40, 0.64, 1.0) : new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
   if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }).clone() }] };
-  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ glacius: '#6d7d92', verdant: '#626b52', kesh: '#a5835e', nocturne: '#58566e', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
+  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ glacius: '#6d7d92', verdant: '#434a3c', kesh: '#a5835e', nocturne: '#58566e', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
   R.decorHv = SCENERY.version;
   for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
   R.decor = [];
