@@ -49,11 +49,11 @@ const LOOKS = {
     stars: 1, band: 1.5, meteors: 0.4, clouds: 0.36, aurora: 0.25,
     grade: { lift: [0.008, 0.0, 0.028], gain: [0.98, 0.95, 1.1], sat: 0.95, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
   },
-  // Black rock and fire. The sky is ash with one dull red band low down; there is no day and no night, and the Gate is the only sun.
+  // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
-    day: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.8, fill: 2.35 },
-    night: { top: '#08070a', horizon: '#43170f', sun: '#e2d6ff', power: 1.8, fill: 2.35 }, skySun: '#1c0a07', ambient: '#8d8794',
-    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0105, 0.12], fogSun: 0.5, moonlit: true,
+    day: { top: '#1e1319', horizon: '#6e2d17', sun: '#e2d6ff', power: 1.8, fill: 2.35 },
+    night: { top: '#1e1319', horizon: '#6e2d17', sun: '#e2d6ff', power: 1.8, fill: 2.35 }, skySun: '#2a0f08', ambient: '#8d8794', below: '#b0653c',
+    dusk: '#4a1a12', sunDir: [0.5, 0.34, -0.8], fog: [0.0088, 0.12], fogSun: 0.5, moonlit: true,
     body: { dir: [0.6, -0.8, 0.1], size: 0.001, a: '#1a0a2a', b: '#1a0a2a' },
     stars: 0.04, band: 0, meteors: 0, clouds: 0.8, aurora: 0, sunSize: 1, smoke: 1,
     grade: { lift: [0.010, 0.007, 0.008], gain: [1.05, 0.99, 0.97], sat: 1.0, con: 1.05 }, landmark: 'volcano', shade: [0.2, 0],
@@ -277,7 +277,9 @@ const SKY_SHADER = {
         float body = 0.0; if (c > 0.003) { vec2 to = normalize(sunDir.xz + 1e-4) * 0.16; body = puff(cuv * 1.7) - puff((cuv + to) * 1.7); } // less cloud towards the sun = this side is lit
         float form = clamp(0.5 + body * 3.4, 0.0, 1.0);
         vec3 cloud = lit * (0.36 + 0.5 * smoothstep(1.0, 0.45, n)) * mix(vec3(0.58, 0.64, 0.78), vec3(1.16, 1.1, 1.02), form) + edgeLit * (0.6 + 0.8 * form) + sunColor * 0.16 * form * lum * smoothstep(0.1, 0.5, c);
-        vec3 smoke = mix(vec3(0.02, 0.012, 0.014), horizon * 0.8, smoothstep(0.35, 0.0, h) * 0.6 + 0.25 * smoothstep(0.7, 0.4, n));
+        vec3 smoke = vec3(0.0); if (smokeAmt > 0.0) { // where the ash is thinner towards the horizon, the fire below reaches it
+          vec2 away = normalize(d.xz + 1e-4) * 0.24; float under = clamp(0.32 + (puff(cuv * 1.35) - puff((cuv + away) * 1.35)) * 4.4, 0.0, 1.0), low = exp(-h * 2.6);
+          smoke = mix(vec3(0.040, 0.026, 0.034), horizon * (0.9 + 2.3 * under), clamp(low * (0.18 + 0.95 * under) + 0.16 * under, 0.0, 1.0)); }
         col = mix(col, mix(cloud, smoke, smokeAmt), c * mix(0.82, 0.92, smokeAmt));
       } else col = mix(col, horizon * 0.72, smoothstep(0.0, -0.35, h));
       gl_FragColor = vec4(max(col, 0.0), 1.0);
@@ -378,7 +380,7 @@ function updateLook(dt, px, pz, theme) {
   LEAF.uLeafDir.value.set(FOGU.sunDir[0], FOGU.sunDir[1], FOGU.sunDir[2]);
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
   { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, 0.38).lerp(lookC.set('#ffffff'), 0.35); if (L.ambient) R.hemi.color.set(L.ambient); }
-  R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(1.5); // light thrown back by the ground: no black undersides
+  R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(1.5); if (L.below) R.hemi.groundColor.set(L.below).multiplyScalar(1.35); // light thrown back by the ground: no black undersides
   if (R.rim) {
     const y = R.cam.yaw;
     R.rim.intensity = 0.78 * F;

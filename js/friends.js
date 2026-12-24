@@ -13,7 +13,7 @@ const FRIEND_FAR = 12 * PX, HOLD_AT = 0.1; // no friend takes a boss below a ten
 const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order: null, foe: null, foeT: -9, aim: {}, said: 0, ring: 0, ringCd: 0, fight: null };
 // They keep up with you: when you do nearly everything yourself they strike more often, when they do too much they take their time.
 function friendPace() {
-  const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack; one = zapWith() && kilnWith() ? 1 : 0.6; if (all <= 0) return one;
+  const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack, one = zapWith() && kilnWith() ? 1 : 0.6; if (all <= 0) return one;
   const s = f.friends / all / want; if (one < 1) return s < 0.85 ? 0.35 : 0.5; return s < 0.5 ? 0.45 : s < 0.85 ? 0.65 : s > 1.4 ? 2 : s > 1.1 ? 1.4 : 1;
 }
 const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves

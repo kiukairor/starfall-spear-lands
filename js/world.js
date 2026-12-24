@@ -339,7 +339,7 @@ LAND.trailNear = (x, z) => sampleField(LAND.trail, LAND.n, x, z);
 // Ground photo close up, packed earth on the trails, bare rock on anything steep.
 // How much lighter (or darker) the ribbons are than the ground, per channel, and how many of them.
 const GROUND_BLOW = { kesh: [0.55, 0.52, 0.5, 1], glacius: [0.2, 0.26, 0.34, 1], pyra: [-0.5, -0.46, -0.4, 1] };
-function terrainMaterial(kind, rockCol, roof = false) {
+function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   const g = groundPhoto(kind) || groundPhoto('rock'), rock = groundPhoto('rock'), mud = groundPhoto(kind === 'snow' ? 'snow' : 'mud');
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'snow' ? 0.8 : 0.96, metalness: 0, side: roof ? THREE.DoubleSide : THREE.FrontSide });
   m.defines.NO_HILL = '';
@@ -394,7 +394,10 @@ function terrainMaterial(kind, rockCol, roof = false) {
           vec3 grad = sign(det) * (dot(gSlope, dFdx(vWp)) * r1 + dot(gSlope, dFdy(vWp)) * r2) * gRock * 0.9;
           normal = normalize(abs(det) * normal - grad); }`);
   };
-  m.customProgramCacheKey = () => 'terrain' + roof;
+  if (hot) { const cold = m.onBeforeCompile; m.onBeforeCompile = s => { cold(s); // the light of the lava on the rock beside it
+    s.vertexShader = 'attribute float hot; varying float vHot;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vHot = hot;');
+    s.fragmentShader = 'varying float vHot;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float hk = vHot * vHot * (0.86 + 0.14 * sin(uBlowT * 1.3 + vWp.x * 0.35 + vWp.z * 0.27)); totalEmissiveRadiance += (0.05 + diffuseColor.rgb * 2.6) * vec3(1.0, 0.34, 0.07) * hk; }'); }; }
+  m.customProgramCacheKey = () => 'terrain' + roof + hot;
   return m;
 }
 const ROCK_GREY = { glacius: 0.94, kesh: 0.55, nocturne: 0.7, pyra: 0.85 }; // how much of the moss in the photo is taken out
@@ -406,7 +409,7 @@ function buildTerrain(planet) {
   const W = WORLD.width / PX;
   buildMountains(planet, W);
   const lo = LAND.lo, N = 252, S = (W - 2 * lo) / N, V = N + 1, pos = new Float32Array(V * V * 3), col = new Float32Array(V * V * 3), uv = new Float32Array(V * V * 2), bl = new Float32Array(V * V * 2);
-  const snowy = planet.id === 'glacius', c = new THREE.Color(), b = new THREE.Color(), mud = new THREE.Color('#6a5a3a');
+  const lava = planet.id === 'pyra' ? new Float32Array(V * V) : null, snowy = planet.id === 'glacius', c = new THREE.Color(), b = new THREE.Color(), mud = new THREE.Color('#6a5a3a');
   const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), t = THEMES[z.theme]; return { z, a: new THREE.Color(t.ground), b: new THREE.Color(t.ground2) }; });
   if (THEMES.outpost === THEMES[outpostOf(planet.id).theme]) { const i = TH.findIndex(t => t.z.outpost), q = TH[nextTo(i)]; TH[i] = { z: TH[i].z, a: q.a.clone().lerp(TH[i].a, planet.id === 'haven' || planet.id === 'verdant' ? 0.6 : 0.12), b: q.b.clone() }; }
   const metres = z => { const p = groundPhoto(GROUND_KIND[z.theme] === 'tile' ? 'rock' : GROUND_KIND[z.theme]); return p ? p.metres : 6; };
@@ -417,7 +420,7 @@ function buildTerrain(planet) {
     if (d < 1) { wet = waterDepthAt(x * PX, z * PX); if (wet > 0) y -= wet + 0.05; }
     if (d < 0) y += 0.05 * landNoise(x * 2.1, z * 2.1) * Math.min(1, -d); // the ground is never quite flat
     pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
-    LAND.hgt[k] = y;
+    LAND.hgt[k] = y; if (lava) lava[k] = d > 0 ? (wall > 0.4 ? Math.exp(-wall / 2.2) : 1) : Math.exp(d / 2.4);
     const wx = sstep(ZM - 7, ZM + 7, x + landNoise(x * 0.5, z * 0.5) * 6), wz = sstep(ZM - 7, ZM + 7, z + landNoise(z * 0.5, x * 0.5) * 6), n = clamp(0.5 + 0.5 * landNoise(x * 0.8, z * 0.8), 0, 1);
     c.setRGB(0, 0, 0);
     TH.forEach((t, q) => { const w = (q & 1 ? wx : 1 - wx) * (q & 2 ? wz : 1 - wz); if (w > 0) { b.copy(t.a).lerp(t.b, n); c.r += b.r * w; c.g += b.g * w; c.b += b.b * w; } });
@@ -452,12 +455,12 @@ function buildTerrain(planet) {
     const M = groundPhoto(use) ? groundPhoto(use).metres : 6, uq = new Float32Array(uv.length);
     for (let k = 0; k < uv.length; k++) uq[k] = uv[k] / M;
     g.setAttribute('position', base.attributes.position); g.setAttribute('normal', nor);
-    g.setAttribute('color', TH.colA || (TH.colA = new THREE.BufferAttribute(col, 3))); g.setAttribute('blend', TH.blA || (TH.blA = new THREE.BufferAttribute(bl, 2)));
+    g.setAttribute('color', TH.colA || (TH.colA = new THREE.BufferAttribute(col, 3))); g.setAttribute('blend', TH.blA || (TH.blA = new THREE.BufferAttribute(bl, 2))); if (lava) g.setAttribute('hot', TH.hotA || (TH.hotA = new THREE.BufferAttribute(lava, 1)));
     g.setAttribute('uv', new THREE.BufferAttribute(uq, 2));
     g.setIndex(lists[q]);
     const c0 = [(q & 1) ? W * 0.75 + 7 : W * 0.25 - 7, (q & 2) ? W * 0.75 + 7 : W * 0.25 - 7];
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c0[0], 3, c0[1]), 80);
-    const m = new THREE.Mesh(g, terrainMaterial(use, ROCK_COL[planet.id]));
+    const m = new THREE.Mesh(g, terrainMaterial(use, ROCK_COL[planet.id], false, !!lava));
     m.receiveShadow = true; m.renderOrder = 1;
     m.userData.terrain = true;
     R.world.add(m);

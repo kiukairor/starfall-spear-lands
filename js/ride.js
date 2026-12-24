@@ -147,12 +147,12 @@ function ridePlan() {
 }
 function rideBegins(F) { // called by startFlight: he takes the place of the ship
   const h = rideHero(), v = DG.view; F.beast = { fire: 0, heat: 1, roll: 0, side: 1, puff: 0, t: 0 };
-  F.model.visible = false; F.rel.add(v, h); for (const j of DG.jets) { F.rel.add(j); j.visible = false; } h.visible = true; if (h.userData.bowl) h.userData.bowl.visible = true;
+  F.model.visible = false; F.rel.add(v, h, DG.breath.m); DG.breath.hide(); h.visible = true; if (h.userData.bowl) h.userData.bowl.visible = true;
   v.visible = true; v.scale.setScalar(RIDE_K); DG.k = RIDE_K; DG.act = null; DG.clip = ''; dragonClip('fly', false, 0); DG.fire.age(2); F.plasma.scale.multiplyScalar(1.5);
   $('flight-hud').classList.add('ride'); nightfall(1); requestAnimationFrame(() => requestAnimationFrame(() => nightfall(0, 1.6)));
 }
 function rideEnds(F) { // before the flight throws its things away
-  for (const o of [DG.view, RID.hero, ...DG.jets]) if (o) o.removeFromParent(); if (DG.view) R.scene.add(DG.view); for (const j of DG.jets) { R.scene.add(j); j.visible = false; } DG.act = null; DG.clip = ''; DG.world = null; $('flight-hud').classList.remove('ride'); scoreTension(null);
+  for (const o of [DG.view, RID.hero, DG.breath && DG.breath.m]) if (o) o.removeFromParent(); if (DG.view) R.scene.add(DG.view, DG.breath.m); if (DG.breath) DG.breath.hide(); DG.act = null; DG.clip = ''; DG.world = null; $('flight-hud').classList.remove('ride'); scoreTension(null);
 }
 // He cannot be shot down: a hit makes him roll and swear.
 function rideHit(F, x, y) {
@@ -177,7 +177,7 @@ function viewRide(F, dt) { // his place, his wings and the two flames, every fra
   const B = F.beast, v = DG.view, launch = F.leg === 'launch', q = F.leg === 'quiet', lift = Math.sin(F.t * 1.9) * 0.22;
   v.position.set(F.x, F.y - 0.6 + lift, 0); v.rotation.set(-F.vy * 0.014 + (launch ? -0.5 * (1 - easeIO(clamp(F.st / 5, 0, 1))) : 0), F.vx * 0.007, -F.vx * 0.024 + B.side * easeIO(B.roll) * TAU + Math.sin(F.t * 0.7) * (q ? 0.1 : 0.03)); v.scale.setScalar(RIDE_K);
   DG.pace = q ? 0.62 : launch ? 1.3 : 0.95 + clamp((F.speed - FLIGHT.cruise) / 160, 0, 0.6); DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace; DG.mix.update(dt); DG.fire.update(dt); DG.high.visible = true; DG.low.visible = false; for (const f of F.flame) f.visible = false;
-  v.updateMatrixWorld(true); const on = B.fire > 0.3; for (const j of DG.jets) { j.visible = on; if (!on) continue; dragonMouth(); const k = (0.8 + Math.random() * 0.35) * B.fire; j.position.copy(dgP); j.quaternion.setFromUnitVectors(DG_Z, B.dir || dgD); j.scale.set(j.userData.r * RIDE_K * k, j.userData.r * RIDE_K * k, j.userData.l * 2.1 * k); }
+  v.updateMatrixWorld(true); dragonMouth(); DG.breath.burn(B.fire > 0.3, dt, dgP, B.dir || dgD, 30 * B.fire, 1.5);
   RID.hero.visible = true; seatRider();
   // A breath of nothing at all; then somebody far away remembers the tune of home.
   if (q) { for (const e of F.foes) e.flee = true; if (!B.quiet) { B.quiet = 1; stopMusic(); G.hush = true; scoreHush(12); setText($('flight-stats'), ''); } if (B.quiet === 1 && F.st > 10) { B.quiet = 2; G.hush = false; startMusic(); scoreCue('ride', { hold: true }); } if ((B.wing = (B.wing || 0) - dt) < 0 && AUDIO.ctx && NATURE.out) { B.wing = 1.7; hiss(0.9, 0.12, 'lowpass', 240, 90, 0, 0, 0.8); } }
@@ -187,10 +187,10 @@ function viewRide(F, dt) { // his place, his wings and the two flames, every fra
 
 const wingFlies = F => !F.beast && !F.last && !F.road && kilnAge() === 3 && stepPast('h_lumen') && DG.load && DG.view && DG.mix;
 function wingBegins(F) {
-  const v = DG.view; F.wing = { x: 15, y: 3, z: 6, t: 0, wait: 4, foe: null, fire: 0, look: 0, roll: 0 }; F.rel.add(v); for (const j of DG.jets) { F.rel.add(j); j.visible = false; }
+  const v = DG.view; F.wing = { x: 15, y: 3, z: 6, t: 0, wait: 4, foe: null, fire: 0, look: 0, roll: 0 }; F.rel.add(v, DG.breath.m); DG.breath.hide();
   v.visible = true; v.scale.setScalar(RIDE_K); DG.k = RIDE_K; DG.act = null; DG.clip = ''; dragonClip('fly', false, 0); DG.fire.age(2);
 }
-function wingEnds() { for (const o of [DG.view, ...DG.jets]) if (o) { o.removeFromParent(); R.scene.add(o); } for (const j of DG.jets) j.visible = false; DG.act = null; DG.clip = ''; DG.world = null; }
+function wingEnds() { for (const o of [DG.view, DG.breath && DG.breath.m]) if (o) { o.removeFromParent(); R.scene.add(o); } if (DG.breath) DG.breath.hide(); DG.act = null; DG.clip = ''; DG.world = null; }
 function viewWing(F, dt) { // off your left wing; one raider out of every wave is his
   const W = F.wing, v = DG.view; W.t += dt; W.wait -= dt; const war = F.leg === 'foes' || F.leg === 'escort' || F.leg === 'jammers', quiet = F.leg === 'launch' || F.leg === 'approach', wave = F.stage + ':' + (F.wave || 0);
   if (!W.foe && war && W.done !== wave && W.wait < 0 && !(F.verdict)) { const l = F.foes.filter(e => !e.flee && !e.rival && !e.ace && e.t > 1).map(e => [e, posOf(e, fv[2]).z]).filter(q => q[1] > 14 && q[1] < 120).sort((a, b) => a[1] - b[1])[0]; if (l) { W.foe = l[0]; W.done = wave; W.at = 0; dragonRoar(0.45); } }
@@ -204,5 +204,5 @@ function viewWing(F, dt) { // off your left wing; one raider out of every wave i
   const k = 1 - Math.exp(-dt * (e ? 2.3 : 1.5)), ox = W.x, oy = W.y; W.x += (tx - W.x) * k; W.y += (ty - W.y) * k; W.z += (tz - W.z) * k; W.fire = clamp(W.fire + (on ? dt * 6 : -dt * 4), 0, 1);
   const vx = (W.x - ox) / Math.max(dt, 0.004), vy = (W.y - oy) / Math.max(dt, 0.004); v.position.set(W.x, W.y - 0.6, W.z); v.rotation.set(-vy * 0.012, vx * 0.006 - (quiet ? 0.22 : 0), clamp(-vx * 0.02, -0.9, 0.9) + Math.sin(W.t * 0.7) * 0.05); v.scale.setScalar(RIDE_K);
   const want = W.fire > 0.05 ? 'flyact' : 'fly'; if (DG.clip !== want) dragonClip(want, false, 0.2); DG.pace = 1 + (e ? 0.35 : 0); if (DG.act) DG.act.timeScale = DG.pace; DG.mix.update(dt); DG.fire.update(dt); DG.high.visible = true; DG.low.visible = false;
-  v.updateMatrixWorld(true); for (const j of DG.jets) { j.visible = W.fire > 0.3; if (!j.visible) continue; dragonMouth(); const q = (0.8 + Math.random() * 0.35) * W.fire; j.position.copy(dgP); j.quaternion.setFromUnitVectors(DG_Z, W.dir || dgD); j.scale.set(j.userData.r * RIDE_K * q, j.userData.r * RIDE_K * q, j.userData.l * 1.9 * q); }
+  v.updateMatrixWorld(true); dragonMouth(); DG.breath.burn(W.fire > 0.3, dt, dgP, W.dir || dgD, 26 * W.fire, 1.5);
 }
