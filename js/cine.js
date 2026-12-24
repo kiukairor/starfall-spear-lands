@@ -394,10 +394,11 @@ function bossEntrance(e) {
   const base = deckAt(ex, ez), v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
   if (!e.landed) e.spawnT = Math.max(e.spawnT, 0.9);
   e.face = a + Math.PI;
-  // Take the side with a clear view; if there is none, film from above the rocks.
+  // Take the side with a clear view, also of a pillar right in front of him; if there is none, film from above the rocks.
   let turn = 0.55, lift = 0, best = 1e9;
-  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, 50)) n++; if (n < best) { best = n; turn = o; } }
+  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6, 1.25, 0.95]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, f > 1.5 ? 50 : 30)) n++; if (n < best) { best = n; turn = o; } }
   if (best) lift = 2.2;
+  const px = p.x / PX, pz = p.y / PX; if (R.aria) R.ariaAt = new THREE.Vector3(px - Math.cos(a) * 3.5, terrainY(px, pz) + 2, pz - Math.sin(a) * 3.5); // her light waits behind you, not in front of his face
   playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: e.type.id in BOSS_TITLES ? BOSS_TITLES[e.type.id] : 'Syndicate war machine',
     tick: (t, dt) => {
       e.spawnT = Math.max(0, e.spawnT - dt);
@@ -407,7 +408,7 @@ function bossEntrance(e) {
       const k = easeIO(t), r = size * (2.7 - k * 0.6), b = a + Math.PI + turn - Math.sign(turn) * k * 0.3;
       pos.set(ex + Math.cos(b) * r, base + 0.7 + size * 0.2 + fly * 0.5 + lift, ez + Math.sin(b) * r);
       look.set(ex, base + size * 0.6 + fly, ez);
-    } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
+    } }], () => { e.spawnT = 0; e.bossT = 1.4; R.ariaAt = null; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
 const BOSS_TITLES = {
   scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'The forest made her. Somebody else made her angry',
