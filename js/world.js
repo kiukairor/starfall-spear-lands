@@ -605,7 +605,7 @@ function buildAbyss(planet, W) {
 function buildIce([x, z, r]) {
   const E = `vec2(${x.toFixed(1)}, ${(z + 0.8).toFixed(1)})`;
   const g = track(new THREE.CircleGeometry(r, 64)); g.rotateX(-Math.PI / 2);
-  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15 });
+  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15, transparent: true });
   m.onBeforeCompile = s => {
     s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE; s.uniforms.uBack = LAKE_BACK;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -628,21 +628,23 @@ function buildIce([x, z, r]) {
       vec3 eyeC = mix(vec3(0.0), eye, seen); deep = mix(deep, vec3(0.02, 0.09, 0.11), brow * 0.6);
       float dim = 0.8 - 0.35 * smoothstep(0.4, 0.75, cur) - 0.3 * wall;
       float edge = smoothstep(${(r - 4).toFixed(1)}, ${(r - 0.6).toFixed(1)}, mid + n2(q * 0.8) * 2.4 - 1.2), snow = clamp(edge + smoothstep(0.7, 0.86, n2(q * 0.28 + 2.0) * 0.8 + n2(q * 2.3) * 0.2) * 0.7, 0.0, 1.0);
+      // Its shore is no circle: tongues of blown snow lie over it, and between them it runs out under the bank.
+      float bank = mid + (n2(q * 0.21 + 7.0) - 0.5) * 7.5 + (n2(q * 0.85) - 0.5) * 2.4 + (n2(vec2(q.x * 0.9 + q.y * 0.35, q.y * 3.1 - q.x * 1.2)) - 0.5) * 1.3; diffuseColor.a = 1.0 - smoothstep(${(r - 2.6).toFixed(1)}, ${(r - 1.5).toFixed(1)}, bank);
       diffuseColor.rgb = mix(deep, eyeC, seen * dim); diffuseColor.rgb += vec3(0.32, 0.5, 0.55) * wall * 0.5 + vec3(0.4, 0.55, 0.6) * disc * 0.35;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.215, 0.255, 0.335) * (0.72 + 0.56 * n2(q * 1.3 + 4.0)) * (0.8 + 0.4 * n2(q * 6.0)), snow);
       vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow);
       float iceK = 1.0 - snow; lakeN = vec3(0.0); float wet = 0.0;
       if (uLake.x > 0.9) { // R12: it moves again. Dark water in the middle, slow floes that turn in it, a shelf of old ice round the shore; the keeper pushes a wake before it.
-        float shore = smoothstep(11.6, 11.0, mid + (n2(q * 0.9) - 0.5) * 1.6), t = uLake.z * 0.9; vec2 fq = q * 0.24 + vec2(t * 0.006, -t * 0.004), fi = floor(fq), ff = fract(fq); float e1 = 9.0, e2 = 9.0, id = 0.0;
+        float t = uLake.z * 0.9, heave = sin(t * 0.52 + 2.6 * n2(q * 0.05)), shore = smoothstep(11.6, 11.0, mid + (n2(q * 0.16 + 3.0) - 0.5) * 5.0 + (n2(q * 0.9) - 0.5) * 1.8 - 0.24 * heave); vec2 fq = q * 0.24 + vec2(t * 0.006, -t * 0.004), fi = floor(fq), ff = fract(fq); float e1 = 9.0, e2 = 9.0, id = 0.0;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); float h = h1(fi + o); vec2 w = o + 0.5 + 0.34 * vec2(sin(h * 40.0 + t * 0.11), cos(h * 77.0 + t * 0.09)) - ff; float dd = dot(w, w); if (dd < e1) { e2 = e1; e1 = dd; id = h; } else if (dd < e2) e2 = dd; }
         float gap = sqrt(e2) - sqrt(e1) + (n2(q * 1.7) - 0.5) * 0.10, floe = smoothstep(0.24, 0.27, gap) * step(0.50, id), rimF = floe * smoothstep(0.40, 0.27, gap); wet = shore * (1.0 - floe);
         vec2 wk = q - uBack.xy; float wl = length(wk), ring = sin(wl * 2.6 - t * 2.4) * exp(-wl * 0.20) * uBack.z; vec2 e = vec2(0.12, 0.0); vec2 wp = q * 1.1 + vec2(t * 0.22, t * 0.13); float h0 = n2(wp) + 0.5 * n2(wp * 2.7 - t * 0.3);
-        vec2 slope = vec2(n2(wp + e.xy) + 0.5 * n2((wp + e.xy) * 2.7 - t * 0.3) - h0, n2(wp + e.yx) + 0.5 * n2((wp + e.yx) * 2.7 - t * 0.3) - h0) * 1.1 + wk / max(wl, 0.5) * ring * 0.16; lakeN = vec3(slope.x, 0.0, slope.y) * wet;
+        vec2 slope = vec2(n2(wp + e.xy) + 0.5 * n2((wp + e.xy) * 2.7 - t * 0.3) - h0, n2(wp + e.yx) + 0.5 * n2((wp + e.yx) * 2.7 - t * 0.3) - h0) * 1.1 + wk / max(wl, 0.5) * ring * 0.16; slope += vec2(0.83, 0.56) * cos(dot(q, vec2(0.83, 0.56)) * 0.62 - t * 0.85) * 0.055 + vec2(-0.45, 0.89) * cos(dot(q, vec2(-0.45, 0.89)) * 0.41 - t * 0.6) * 0.05; lakeN = vec3(slope.x, 0.0, slope.y) * wet; // the slow swell: it breathes
         vec3 water = vec3(0.004, 0.013, 0.019) + vec3(0.02, 0.07, 0.08) * smoothstep(0.5, 1.2, h0) * 0.25, cake = mix(vec3(0.13, 0.19, 0.25), vec3(0.29, 0.35, 0.43), n2(q * 2.1)) * (0.65 + 0.5 * id); cake = mix(cake, vec3(0.10, 0.30, 0.36), rimF * 0.8);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(water, cake, floe), shore); glowIn *= 1.0 - shore; iceK = mix(iceK, 1.0 - floe, shore); line *= 1.0 - shore; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.10, 0.12), 0.7 * smoothstep(0.5, 0.0, abs(shore - 0.5)) * step(0.02, shore) * step(shore, 0.98));
       }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn; if (dot(lakeN, lakeN) > 0.0) normal = normalize(normal - (viewMatrix * vec4(lakeN, 0.0)).xyz);');
   };
-  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true;
+  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true; ice.renderOrder = -1;
   R.world.add(ice);
 }
 

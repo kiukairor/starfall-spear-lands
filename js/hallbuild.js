@@ -3,13 +3,25 @@
 //   buildMuseum(high, flat)   the whole building; high: what is left out in the views from above
 //   viewHall(dt)              every frame: the light, the lamps, the mirror in the floor, the glass
 
+// Old velvet at the back of the cases: hung in soft folds, faded where the lamps have burned on it for three hundred years, worn bald in places.
+function oldVelvet() {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, envMapIntensity: 0.2 }); m.defines = Object.assign(m.defines || {}, { NO_HILL: '' });
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vVel;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vVel = (modelMatrix * vec4(position, 1.0)).xyz;');
+    s.fragmentShader = `varying vec3 vVel; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+      vec2 p = vVel.xy; float hang = p.x * 7.0 + 1.6 * n2(vec2(p.x * 1.3, p.y * 0.5)) + 0.5 * n2(p * 2.0), fold = 0.5 + 0.5 * sin(hang * 3.1), nap = n2(vec2(p.x * 9.0, p.y * 2.2)) * 0.55 + n2(p * 34.0) * 0.45, worn = smoothstep(0.62, 0.86, n2(p * 1.7 + 5.0) * 0.7 + 0.3 * nap), faded = smoothstep(1.7, 2.65, p.y);
+      vec3 cloth = mix(vec3(0.030, 0.0045, 0.0065), vec3(0.105, 0.014, 0.017), fold * fold) * (0.65 + 0.7 * nap); cloth = mix(cloth, vec3(0.115, 0.050, 0.032) * (0.6 + 0.6 * nap), 0.55 * worn + 0.35 * faded * fold); cloth *= 0.55 + 0.45 * smoothstep(0.78, 1.15, p.y);
+      diffuseColor.rgb = cloth;`);
+  };
+  m.customProgramCacheKey = () => 'oldvelvet'; return m;
+}
 const hallStuff = {};
 function hallPaints() {
   if (hallStuff.iron) return hallStuff;
   return Object.assign(hallStuff, {
     stone: hallStone('#48505d', 1.7, 0.72), dark: hallStone('#2a313c', 1.2, 0.0, 0.42), pale: hallStone('#5d6672', 1.0, 0.62),
     old: scanMaterial('#393026', 'paint', 0.8, { roughness: 0.58, metalness: 0.7 }), iron: scanMaterial('#222a35', 'paint', 1.4, { roughness: 0.46, metalness: 0.7 }), bronze: scanMaterial('#7a6238', 'paint', 1.1, { roughness: 0.5, metalness: 0.85 }), wood: scanMaterial('#5c4230', 'planks', 1.8, { roughness: 0.5 }),
-    cloth: scanMaterial('#8a3a30', 'plaster', 1, { roughness: 0.95 }), paper: mat('#a89878', { rough: 0.9 }),
+    cloth: scanMaterial('#8a3a30', 'plaster', 1, { roughness: 0.95 }), velvet: oldVelvet(), paper: mat('#a89878', { rough: 0.9 }),
   });
 }
 // Great cut blocks, w metres long and h high (h 0: one piece), with a fine joint and a soft edge; the photographed plaster gives the grain.
@@ -118,7 +130,7 @@ function hallThings(add, slab, turn, tube, M) {
     const x0 = c.x - c.w / 2, x1 = c.x + c.w / 2, z0 = c.z - c.d / 2, z1 = c.z + c.d / 2, lo = c.low ? 0.72 : 0.78;
     slab(M.wood, x0, 0.08, z0, x1, lo, z1); slab(M.dark, x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, 0.1, z1 + 0.05); slab(M.bronze, x0 - 0.04, lo, z0 - 0.04, x1 + 0.04, lo + 0.05, z1 + 0.04); slab(M.bronze, x0 - 0.03, c.h - 0.08, z0 - 0.03, x1 + 0.03, c.h, z1 + 0.03);
     for (const x of c.low ? [x0, (x0 + x1) / 2, x1] : [x0, x1]) for (const z of [z0, z1]) slab(M.bronze, x - 0.022, lo, z - 0.022, x + 0.022, c.h, z + 0.022);
-    if (!c.low) { slab(M.wood, x0, c.h, z0, x1, c.h + 0.22, z1); if (c.n > 1) slab(M.cloth, x0 + 0.03, lo, z0 - 0.02, x1 - 0.03, c.h, z0 + 0.03); lamp(c.x - 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); lamp(c.x + 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); if (c.n) slab(M.paper, c.x - 0.22, 0.52, z1 + 0.005, c.x + 0.22, 0.66, z1 + 0.02); }
+    if (!c.low) { slab(M.wood, x0, c.h, z0, x1, c.h + 0.22, z1); if (c.n > 1) slab(M.velvet, x0 + 0.03, lo, z0 - 0.02, x1 - 0.03, c.h, z0 + 0.03); lamp(c.x - 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); lamp(c.x + 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); if (c.n) slab(M.paper, c.x - 0.22, 0.52, z1 + 0.005, c.x + 0.22, 0.66, z1 + 0.02); }
   }
   // The three that one stops for.
   { // The wing hangs with its tip down; above, where it was torn off, the ribs are bent and the cables hang out. One wing, old and grey.
