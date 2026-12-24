@@ -230,8 +230,8 @@ function folkMaterial(base, o, tints, extra) {
         #endif`)
       .replace('#include <output_fragment>', `
         if (folkKind == 1.0 || folkKind == 3.0) { // the eye forgives a purple sky, but not a purple face: part of the light's colour is taken out, and pale skin never burns out
-          vec3 bd = max(material.diffuseColor, vec3(0.004)), li = outgoingLight / bd; float ll = dot(li, vec3(0.3, 0.55, 0.15)); outgoingLight = bd * mix(li, vec3(ll) * vec3(1.03, 1.0, 0.96), clamp(0.18 + 1.6 * fill, 0.0, 0.42));
-          float lum = dot(outgoingLight, vec3(0.3, 0.6, 0.1)), top = 0.34; if (folkKind == 1.0 && lum > top) outgoingLight *= (top + (lum - top) / (1.0 + (lum - top) * 1.9)) / lum;
+          vec3 bd = max(material.diffuseColor, vec3(0.004)), li = outgoingLight / bd; float ll = dot(li, vec3(0.3, 0.55, 0.15)); outgoingLight = bd * mix(li, vec3(ll) * vec3(1.03, 1.0, 0.96), clamp(0.18 + 2.6 * fill, 0.0, 0.6));
+          float lum = dot(outgoingLight, vec3(0.3, 0.6, 0.1)), top = 0.27; if (folkKind == 1.0 && lum > top) outgoingLight *= (top + (lum - top) / (1.0 + (lum - top) * 2.8)) / lum;
         }
         gl_FragColor = vec4(outgoingLight, diffuseColor.a);`);
     sh.fragmentShader = 'uniform float bodyUpF; uniform vec4 headIn;\n' + sh.fragmentShader; Object.assign(sh.uniforms, { bodyUpF: { value: base.up }, headIn: { value: new THREE.Vector4(base.headAt.x, base.headAt.y, base.headAt.z, base.headR) } });

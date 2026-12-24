@@ -34,7 +34,7 @@ const SCAN_PARS = `uniform sampler2D scA, scAn, scB, scBn; varying vec3 vRestN; 
   float scWeave(vec3 p, vec3 n) { // canvas and linen: threads from close by, slubs and soft folds from further away, a seam every arm's length
     vec3 a = abs(n); vec2 u = a.y > max(a.x, a.z) ? p.xz : a.x > a.z ? p.zy : p.xy; float f = fwidth(u.x) + fwidth(u.y), t = sin(u.x * 690.0) * sin(u.y * 690.0) * (1.0 - smoothstep(0.0012, 0.0036, f));
     float s = sin(u.x * 83.0 + 2.0 * sin(u.y * 5.0)) * sin(u.y * 61.0 + 2.0 * sin(u.x * 7.0)) * (1.0 - smoothstep(0.02, 0.06, f)), d = sin(u.x * 8.0 + 1.3 * sin(u.y * 2.3)) * 0.6 + sin(u.y * 5.0 + 1.7 * sin(u.x * 3.1)) * 0.4, m = abs(fract(u.x / 0.74 + 0.31) - 0.5) * 0.74;
-    return 0.86 + 0.20 * t + 0.05 * s + 0.09 * d - 0.22 * (1.0 - smoothstep(0.004, 0.004 + max(0.006, f), m)); }
+    return 0.86 + 0.20 * t + 0.018 * s + 0.09 * d - 0.22 * (1.0 - smoothstep(0.004, 0.004 + max(0.006, f), m)); }
 `;
 // Read the scan (before the relief is worked out) and lay it on the colour (after the sculpt's own paint).
 function scanCode(H) {
