@@ -107,8 +107,9 @@ function rainSound(dt) {
   const k = SLITRAIN.k = SLITRAIN.film !== null ? SLITRAIN.film : S && S.visible && G.planet.id === 'pyra' && !G.flight ? S.material.uniforms.k.value * Math.pow(clamp(1 - Math.hypot(P.x - WALK_SLIT.x, P.z - WALK_SLIT.z) / 17, 0, 1), 1.3) : 0;
   if (!SLITRAIN.g) {
     if (k <= 0) return; const s = c.createBufferSource(), lay = (type, f, q, vol) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; s.connect(b).connect(g).connect(SLITRAIN.g); };
-    SLITRAIN.g = c.createGain(); SLITRAIN.g.gain.value = 0; s.buffer = AUDIO.noise; s.loop = true; lay('bandpass', 1900, 0.5, 0.085); lay('highpass', 5200, 0.6, 0.03); lay('lowpass', 420, 0.5, 0.045); SLITRAIN.g.connect(NATURE.out); s.start();
+    SLITRAIN.g = c.createGain(); SLITRAIN.g.gain.value = 0; s.buffer = AUDIO.noise; s.loop = true; lay('bandpass', 1900, 0.5, 0.085); lay('highpass', 5200, 0.6, 0.03); lay('lowpass', 420, 0.5, 0.045); s.start();
   }
+  if (k > 0) { const o = noiseOut(); if (o !== SLITRAIN.out) { SLITRAIN.g.disconnect(); SLITRAIN.g.connect(SLITRAIN.out = o); } } // on the field, or in a film: the outlet of the moment (js/nature.js)
   SLITRAIN.g.gain.setTargetAtTime(k, c.currentTime, 0.4);
   if (k > 0.12 && (SLITRAIN.drop -= dt) <= 0) { SLITRAIN.drop = rnd2(0.09, 0.42) / (0.4 + k); const f = rnd2(900, 2300); voice('sine', f, f * 1.7, rnd2(0.03, 0.06), 0.028 * k * rnd2(0.4, 1), 0, rnd2(-0.6, 0.6), 0.003); }
 }
@@ -234,14 +235,13 @@ function vossHand(extra, lines, done) {
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.projectiles.length = 0; G.combatT = 0; G.hush = true; scoreHush(1e4); stopMusic(); W.film = 'gone';
   const film = () => {
     const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; let H = vossGlove(); const hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
-    G.ear = 0.8;
     playCine([
       { dur: 8.6, fov: 36, start: () => filmSay(...lines[0]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 5.6 + k * 0.3, y + 0.95, S.z + 4.4 - k * 0.5); look.set(S.x - 1.2, y + 1.2, S.z - 0.6); } },
       { dur: 4.8, fov: 30, start: () => filmSay(...lines[1]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 2.9 + k * 0.12, y + 1.32, S.z - 1.3); look.set(S.x - 0.25, y + 1.02, S.z + 0.05); } },
       { dur: 13.5, fov: 21, start: () => { if (!H.fine && FHANDS.h) { const o = H.g; H = vossGlove(); H.g.position.copy(o.position); H.g.rotation.copy(o.rotation); R.scene.add(H.g); o.removeFromParent(); freeMade(o); W.glove = H; } H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { MOOD.thunder = 0; if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } { const k = clamp((t - 0.12) / 0.26, 0, 1); H.open(easeIO(k), t * 13.5, k); } },
         at: (t, pos, look) => { const k = easeIO(t); pos.set(hand.x - 0.62 + k * 0.05, hand.y + 0.34 + k * 0.03, hand.z + 0.30 - k * 0.04); look.set(hand.x - 0.06, hand.y + 0.0, hand.z + 0.01); } },
       { dur: 9.4, fov: 40, start: () => { H.g.visible = false; W.film = 'sit'; filmSay(...lines[3]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x + 1.5 - k * 0.1, y + 1.15 + k * 0.1, S.z - 1.7); look.set(S.x - 2.0, y + 1.25, S.z + 1.2); } },
-    ], () => { H.g.removeFromParent(); returnHands(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; G.ear = 0; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
+    ], () => { H.g.removeFromParent(); returnHands(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
   };
   if (extra.length) playDialogue(extra, film); else film();
 }

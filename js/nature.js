@@ -90,7 +90,7 @@ function startNature(ctx) {
   lfo.connect(N.depth).connect(N.g.gain); src.connect(N.f).connect(N.g).connect(N.air); src.start(); lfo.start();
   N.bed = src;
 }
-// Films and flights are deaf to all of this. A film whose few sounds have been measured opens its own ear: G.ear = 0.8 at its start, 0 at its end.
+// Films and flights are deaf to all of this.
 function updateNature(dt) {
   const ctx = AUDIO.ctx, N = NATURE;
   if (!ctx || ctx.state !== 'running') return;
@@ -98,7 +98,7 @@ function updateNature(dt) {
   if (N.film && N.filmOf !== filmOn()) filmQuiet(); else if (N.film) N.film.gain.setTargetAtTime(FILM_NOISE * (G.paused ? 0.4 : 1), ctx.currentTime, 0.1);
   const t = ctx.currentTime, p = G.player, here = G.running && G.planet && p && !G.flight && !G.title && !G.cine, z = here && (G.currentZone || G.zones[0]);
   const fight = here && G.enemies.some(e => !e.dead && e.aware && dist(e.x, e.y, p.x, p.y) < 460), loud = here ? (fight ? 0.25 : 0.8) * (G.paused ? 0.4 : 1) : 0;
-  N.out.gain.setTargetAtTime(here ? loud : (G.ear || 0) * (G.paused ? 0.4 : 1), t, here || !G.ear ? 0.8 : 0.15); N.air.gain.setTargetAtTime(loud * 1.12, t, 0.8);
+  N.out.gain.setTargetAtTime(loud, t, 0.8); N.air.gain.setTargetAtTime(loud * 1.12, t, 0.8);
   if (!here) return;
   const key = airKey(z), A = AIR[key];
   if (N.id !== key) {
