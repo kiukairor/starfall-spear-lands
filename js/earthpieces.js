@@ -59,7 +59,7 @@ function earthArcade(M, F, Y, x0, z0, dx, dz, l, q) { // one great bow over the 
 // ---------- One mesh for each piece ----------
 function earthPieces(root) {
   earthLandmarks(root);
-  EPC.piece = [[earthBascule, 900, 60], [earthRoofTanks, 420, 0], [earthFireStairs, 70, 0], [earthFold, 120, 0], [earthSeaArch, 900, 60]].map(([f, far, mir]) => { const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; o.userData.reach = [far, mir]; root.add(o); return o; }); 
+  EPC.piece = [[earthBascule, 900, 60], [earthViaduct, 900, 60], [earthRoofTanks, 420, 0], [earthFireStairs, 70, 0], [earthFold, 120, 0], [earthSeaArch, 900, 60]].map(([f, far, mir]) => { const M = earthPen(); f(M); if (!M.v) return null; const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.userData.town = 1; o.userData.reach = [far, mir]; root.add(o); return o; }); 
 }
 // The Fog: half a bridge that opens. Two towers with a walk between them.
 const EARTH_LEAF = { x: 645, z: 221, a: Math.atan2(7.4, 8.6), far: 29.4 }; // the leaf itself and what it hangs from: js/jumpbridge.js
