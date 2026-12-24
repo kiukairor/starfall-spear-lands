@@ -118,7 +118,7 @@ function rainSound(dt) {
 }
 function viewWalk(dt) {
   rainSound(dt); if (WALK.on) { GUIDE.idle = 0; GUIDE.want = null; } // nobody repeats the goal while he speaks
-  const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? 0.66 : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
+  const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? (PED.film === 'still' ? 0.97 : 0.72) : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   if (WALK.glove && WALK.glove.g.visible) { handLight(); WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
   const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; } if (!FHANDS.ask) askHands();
