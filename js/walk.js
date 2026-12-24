@@ -7,9 +7,9 @@
 //   vossSits()        whether he is there at all (js/story.js flags.vossGone takes him away again)
 
 const WALK = { on: false, stage: '', s: 0, i: 0, v: 0, t: 0, sayT: 0, dark: 0, touch: 0, hold: 0, view: null, man: null, world: null, film: null };
-const WALK_A = { x: 109.3, z: 37.4 }, WALK_B = { x: 109.3, z: 14.4 }, WALK_LEN = WALK_A.z - WALK_B.z, WALK_PACE = 0.8;
+const WALK_A = { x: 109.3, z: 37.4 }, WALK_B = { x: 109.15, z: 14.4 }, WALK_LEN = WALK_A.z - WALK_B.z, WALK_PACE = 0.8;
 const WALK_FIELD = { x: 105, z: 27.5 }; // where the built fight begins
-const WALK_SLIT = { x: 109.25, z: 13.35, h: 2.5 };
+const WALK_SLIT = { x: 108.5, z: 13.3, h: 2.5 }; // between the two of you
 const WALK_STONES = [0, 1, 2, 3, 4, 5].map(i => ({ x: 112.7 + [0, 0.35, -0.1, 0.25, 0.05, -0.75][i], z: 36.6 - i * 4.62, h: i === 5 ? 0.52 : 2.35 + [0.25, -0.2, 0.4, 0, 0.15][i], a: [0.08, -0.12, 0.05, 0.16, -0.06, 0.3][i] }));
 const WALK_SEAT = WALK_STONES[5];
 const walkOwed = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && stepIs('voss') && !storyFlag('walked');
@@ -17,22 +17,35 @@ const vossSits = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && stepP
 const slitOpen = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && (stepFrom('voss') || !!WALK.film);
 const walkBusy = () => !!Voice.now || G.time < WALK.sayT;
 function walkSay(line, rest = 0) { // no little bell before it, as other remarks have: he is standing next to you
-  Voice.tell(line[0], line[1]); WALK.sayT = G.time + rest + (Voice.now ? 0.35 : Math.max(2.2, Voice.slow(line[1]))); WALK.rest = rest; WALK.said = true;
+  walkWords(line[0], line[1]); Voice.aside(line[0], line[1]); WALK.sayT = G.time + rest + (Voice.now ? 0.35 : Math.max(2.2, Voice.slow(line[1]))); WALK.rest = rest; WALK.said = true;
 }
+
+// His words stand where the words of a film stand, not in the corner with the notices.
+function walkWords(who, text) {
+  let el = document.getElementById('walk-say'); if (!el) { if (!who) return; el = document.createElement('div'); el.id = 'walk-say'; const css = document.createElement('style'); css.textContent = '#walk-say { position: fixed; left: 50%; bottom: 9.5vh; transform: translateX(-50%); width: min(74vw, 1050px); z-index: 8; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.7s; font-size: clamp(20px, 2vw, 31px); line-height: 1.32; font-weight: 500; color: #efe8d8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 2px 18px rgba(0, 0, 0, 0.9); } #walk-say.on { opacity: 1; } #walk-say i { font-style: normal; }'; document.head.appendChild(css); document.body.appendChild(el); }
+  if (!who) { if (WALK.words) { WALK.words = 0; el.classList.remove('on'); } return; } const c = CHARACTERS[who]; el.innerHTML = ''; const n = document.createElement('i'); n.style.color = c.color; n.textContent = c.name + ': '; const s = document.createElement('span'); s.textContent = fillName(text); el.append(n, s); el.classList.add('on'); WALK.words = G.time + Math.max(2.2, Voice.slow(text));
+}
+// While you walk, the day goes out of the world. What is left is the burning rim of the disc, behind you both, and the rain.
+function walkDim(k) {
+  const base = lookOf(G.planet).exp || 0.92; if (k < 0.004) { if (WALK.dim) { WALK.dim = false; R.renderer.toneMappingExposure = base; } return; } WALK.dim = true; const q = easeIO(clamp(k, 0, 1)), u = R.skyUniforms; R.renderer.toneMappingExposure = base * (1 - 0.16 * q);
+  R.sun.intensity *= 1 - 0.84 * q; R.hemi.intensity *= 1 - 0.64 * q; if (R.scene.fog) R.scene.fog.color.multiplyScalar(1 - 0.72 * q); if (R.scene.background && R.scene.background.multiplyScalar) R.scene.background.multiplyScalar(1 - 0.72 * q); if (u) { u.top.value.multiplyScalar(1 - 0.72 * q); u.horizon.value.multiplyScalar(1 - 0.66 * q); }
+  if (R.rim) { const p = G.player, x = p.x / PX, z = p.y / PX; R.rim.intensity = mix(R.rim.intensity, 1.5, q); R.rim.color.lerp(wkC.set('#ff9a5c'), q); R.rim.position.lerp(wkE.set(x + 3.5, 6.5, z - 14), q); }
+}
+const wkC = new THREE.Color();
 
 // ---------- What stands there ----------
 
-// Rain out of a gap in the air: the slit itself, the threads of rain, the wet rock and the steam are one mesh and one shader.
-const RAIN_GLSL = `uniform float T, k, wide; varying vec2 vQ; varying float vKind, vSeed; ${HZ_NOISE}`;
+// Rain out of a gap in the air, no wider than a hand: the slit itself, the threads of rain, the wet rock and the steam are one mesh and one shader.
+const RAIN_GLSL = `uniform float T, k, wide; varying vec2 seen; varying vec2 vQ; varying float vKind, vSeed; ${HZ_NOISE}`;
 function makeSlit(steam = true, drops = 90) {
   const P = [], Q = [], E = [], I = [], quad = (kind, seed, x, z) => { const b = P.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x, 0, z); Q.push(u, v); E.push(kind, seed); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }, rnd = seededRandom(23);
   quad(3, 0, 0, 0); quad(0, 0, 0, 0); for (let i = 0; i < drops; i++) quad(1, rnd(), (rnd() - 0.5) * 0.12, 0.02 + rnd() * rnd() * 0.75); if (steam) for (let i = 0; i < 9; i++) quad(2, (i + rnd() * 0.6) / 9, (rnd() - 0.5) * 0.5, 0.1 + rnd() * 0.6);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('e', new THREE.Float32BufferAttribute(E, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 0 }, wide: { value: 1 }, high: { value: WALK_SLIT.h }, uHill: HILL_UNIFORM },
-    vertexShader: HILL_GLSL + `uniform float T, k, wide, high; attribute vec2 q, e; varying vec2 vQ; varying float vKind, vSeed;
+    vertexShader: HILL_GLSL + `uniform float T, k, wide, high; attribute vec2 q, e; varying vec2 vQ, seen; varying float vKind, vSeed;
       float h2(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       void main() { vQ = q; vKind = e.x; vSeed = e.y; vec4 w = modelMatrix * vec4(position, 1.0), o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); float gy = o.y + hillY(o.xz); w.y += hillY(w.xz);
-        vec2 to = normalize(cameraPosition.xz - w.xz + vec2(1e-4)); vec3 side = vec3(to.y, 0.0, -to.x);
+        vec2 to = normalize(cameraPosition.xz - w.xz + vec2(1e-4)); vec3 side = vec3(to.y, 0.0, -to.x); seen = vec2(dot(to, normalize((modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xz)) * 0.45, 0.0);
         if (e.x < 0.5) { float a = 0.5 + 0.5 * abs(dot(side, normalize((modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz))); w.xyz += side * q.x * 0.42 * wide * a; w.y = gy + 0.25 + q.y * high; }
         else if (e.x < 1.5) { float s = fract(T * (0.62 + 0.3 * h2(e.y)) + e.y * 17.0), y0 = 0.4 + high * (0.35 + 0.62 * h2(e.y + 3.0)), y = y0 - (y0 + 0.02) * (s * (0.35 + 0.65 * s)); w.xyz += (modelMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz * s * 0.22 * (h2(e.y + 9.0) - 0.2); w.xyz += side * q.x * 0.0042; w.y = gy + y + q.y * (0.05 + 0.24 * s); vQ.y = q.y; vSeed = s; }
         else if (e.x < 2.5) { float s = fract(T * 0.13 + e.y); w.xyz += side * q.x * (0.12 + 0.42 * s) + vec3(sin(e.y * 30.0 + T * 0.4) * 0.25 * s, 0.0, 0.0); w.y = gy + s * 1.5 + (q.y - 0.5) * (0.3 + 0.9 * s); vSeed = s; }
@@ -40,8 +53,12 @@ function makeSlit(steam = true, drops = 90) {
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: RAIN_GLSL + `
       void main() { vec3 day = vec3(0.62, 0.72, 0.80); vec4 c = vec4(0.0);
-        if (vKind < 0.5) { float x = abs(vQ.x), y = vQ.y, end = smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.86, y), w = 0.13 * (0.55 + 0.45 * n2(vec2(y * 7.0, T * 0.15))) * sqrt(end), core = smoothstep(w, w * 0.72, x), edge = smoothstep(0.055, 0.0, abs(x - w)) * end, halo = exp(-x * 5.0) * 0.16 * end * (1.0 - smoothstep(0.7, 1.0, x));
-          float street = 0.55 + 0.45 * n2(vec2(vQ.x * 9.0, y * 3.0 + 4.0)) - 0.25 * smoothstep(0.45, 0.1, y); c = vec4(day * (core * street * 0.95 + edge * 0.5 + halo), clamp(core + edge * 0.6 + halo, 0.0, 1.0)); }
+        if (vKind < 0.5) { float y = vQ.y, way = (n2(vec2(y * 4.3, 2.0)) - 0.5) * 0.17 + (n2(vec2(y * 17.0, 5.0)) - 0.5) * 0.045, x = abs(vQ.x - way), end = smoothstep(0.0, 0.16, y) * smoothstep(1.0, 0.62, y);
+          float w = 0.004 + 0.105 * end * (0.55 + 0.75 * n2(vec2(y * 9.0 + step(way, vQ.x) * 31.0, 1.0 + T * 0.04))), core = smoothstep(w, w - 0.018, x), rim = exp(-abs(x - w) * 46.0) * (0.25 + 0.75 * end) * smoothstep(1.0, 0.93, y) * smoothstep(0.0, 0.03, y), halo = exp(-x * 5.5) * 0.075 * end * (1.0 - smoothstep(0.6, 1.0, x));
+          // What stands behind it: a grey sky, a roof, one window with a light in it, a wet street. It moves as things do that are far behind a gap.
+          float X = vQ.x * 0.42 + seen.x, roof = 0.60 + 0.05 * step(0.03, X) - 0.10 * step(0.16, X) + 0.07 * step(X, -0.10); vec3 far = mix(vec3(0.30, 0.36, 0.41), vec3(0.20, 0.25, 0.30), y); far = mix(vec3(0.055, 0.066, 0.080), far, smoothstep(roof - 0.012, roof + 0.012, y));
+          far += vec3(0.95, 0.52, 0.20) * smoothstep(0.022, 0.012, abs(X + 0.012)) * smoothstep(0.034, 0.024, abs(y - 0.47)); float wet = smoothstep(0.27, 0.22, y); far = mix(far, vec3(0.13, 0.16, 0.19) + vec3(0.50, 0.26, 0.10) * smoothstep(0.03, 0.0, abs(X + 0.012 + 0.008 * sin(y * 90.0 + T))) * n2(vec2(X * 30.0, y * 60.0 + T)), wet);
+          c = vec4(far * core + day * (rim * 0.34 + halo), clamp(core + rim * 0.5 + halo, 0.0, 1.0)); }
         else if (vKind < 1.5) { float a = smoothstep(1.0, 0.2, abs(vQ.x)) * smoothstep(0.0, 0.3, vQ.y) * smoothstep(1.0, 0.7, vQ.y) * smoothstep(0.0, 0.08, vSeed); c = vec4(day * 1.15, a * 0.55); }
         else if (vKind < 2.5) { float r = length(vec2(vQ.x, vQ.y * 2.0 - 1.0)), n = n2(vQ * 2.3 + vec2(vSeed * 9.0, -T * 0.5)); c = vec4(vec3(0.50, 0.46, 0.46), smoothstep(1.0, 0.1, r) * n * 0.20 * smoothstep(0.0, 0.15, vSeed) * smoothstep(1.0, 0.45, vSeed)); }
         else { vec2 p = vec2(vQ.x, vQ.y * 2.0 - 0.9); float r = length(p * vec2(1.0, 0.8)), n = n2(p * 3.0 + 7.0), wet = smoothstep(0.95, 0.35, r + (n - 0.5) * 0.7), line = exp(-abs(p.x) * 9.0) * smoothstep(1.0, 0.0, abs(p.y)), rip = smoothstep(0.8, 1.0, n2(p * 11.0 + T * 3.0)); c = vec4(day * (line * 0.34 + rip * 0.10) * wet, wet * (0.62 + 0.3 * line)); }
@@ -80,7 +97,7 @@ function armTo(m, i, elbow, hand, k) { // elbow and hand in the body's own space
   const u = m.userData; if (!u.elbows || !u.hands || k <= 0) return; const fore = u.elbows[i].parent; swingBone(fore.parent, fore, wkE.set(...elbow).applyMatrix4(m.matrixWorld), k); swingBone(fore, u.hands[i], wkV.set(...hand).applyMatrix4(m.matrixWorld), k);
 }
 function viewWalk(dt) {
-  const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55);
+  const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); walkDim(WALK.dark); if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01;
   const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; }
   const M = vossMan(); if (!M) return; const m = M.m, W = WALK, sits = vossSits() || W.film === 'sit'; m.visible = !(W.film === 'gone');
@@ -91,7 +108,7 @@ function viewWalk(dt) {
   } else {
     const q = W.at || (W.at = { x: WALK_A.x, z: WALK_A.z, a: Math.PI }); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; if (m.userData.kind !== 'human') return; animateHuman(m, { speed: W.v, idle: 'Idle_Loop' }, G.time); m.updateMatrixWorld(true);
     const F = W.finger ? Math.sin(clamp((G.time - W.finger) / 2.1, 0, 1) * Math.PI) : 0, f = clamp(F * 1.6, 0, 1), r = W.reach || 0, back = W.draws ? 1 - clamp(W.draws * 2, 0, 1) : 1; // hands behind him; one finger; one glove in the rain
-    armTo(m, 1, [0.31, 1.13, -0.14], [0.03, 0.98, -0.2], back); armTo(m, 0, [mix(-0.31, -0.33, f), mix(1.13, 1.12, f), mix(-0.14, 0.02, Math.max(f, r))], [mix(mix(-0.05, -0.46, f), -0.12, r), mix(mix(0.95, 1.34, f), 1.13, r), mix(mix(-0.21, 0.16, f), 0.56, r)], back);
+    armTo(m, 1, [0.31, 1.13, -0.14], [0.03, 0.98, -0.2], back); armTo(m, 0, [mix(-0.31, -0.33, f), mix(1.13, 1.12, f), mix(-0.14, 0.02, Math.max(f, r))], [mix(mix(-0.05, -0.46, f), 0.12, r), mix(mix(0.95, 1.34, f), 1.15, r), mix(mix(-0.21, 0.16, f), 0.58, r)], back);
     if (F > 0.05) { const g = gripBones(m.userData, 'R'), index = ['indexR1', 'indexR2', 'indexR3'].map(id => m.userData.bones[m.userData.base.ids.indexOf(id)]); for (const b of g.fist) if (!index.includes(b.bone)) b.bone.quaternion.slerp(b.q, f * 0.9); }
     if (r > 0.02) palmUp(m, r); if (W.look) lookTowards(m, W.look.x, W.look.y, W.look.z, W.look.k, -1);
   }
@@ -108,13 +125,12 @@ function palmUp(m, k) {
 // ---------- The walk itself ----------
 
 function walkOff() { // hands the hero, the camera and the friends back
-  if (G.holdHero === walkHold) G.holdHero = null; if (CV.cam === walkCam) { CV.cam = null; R.cam.pos.copy(R.camera.position); R.cam.ready = false; if (G.player) R.cam.yaw = G.player.angle; }
+  walkWords(''); if (G.holdHero === walkHold) G.holdHero = null; if (CV.cam === walkCam) { CV.cam = null; R.cam.pos.copy(R.camera.position); R.cam.ready = false; if (G.player) R.cam.yaw = G.player.angle; }
   if (WALK.on) { G.hush = false; scoreRelease(); document.body.classList.remove('look-out'); } friendsStand();
   if (WALK.gun && G.prog && G.prog.weapons.includes(WALK.gun)) equipWeapon(WALK.gun, false); Object.assign(WALK, { on: false, stage: '', s: 0, i: 0, v: 0, t: 0, sayT: 0, hold: 0, reach: 0, finger: 0, draws: 0, look: null, at: null, gun: null, lines: null, side: 0, going: 0, film: null, beside: 0, stepT: 0, fresh: false });
 }
 function friendsSit() { // one finger, and they sit
-  if (zapWith() && !friendsBusy(BD.mode)) { WALK.zap = true; }
-  if (kilnWith() && !friendsBusy(DG.mode)) { WALK.kiln = true; }
+  if (zapWith()) WALK.zap = true; if (kilnWith()) WALK.kiln = true;
 }
 function friendsStand() { if (BD.mode === 'sit') { BD.mode = ''; BD.planet = ''; } if (DG.mode === 'sit') dragonRests({ x: DG.x, z: DG.z, y: DG.y }); WALK.zap = WALK.kiln = false; }
 function stepSitting(dt) {
@@ -130,7 +146,7 @@ function walkClears() {
 function stepWalk(dt) {
   if (WALK.on && (!walkOwed() || !WALK.view)) walkOff();
   if (!walkOwed() || !WALK.view || WALK.world !== R.world || G.kart || G.warping) return; const W = WALK, p = G.player, x = p.x / PX, z = p.y / PX, d = Math.hypot(x - WALK_A.x, z - WALK_A.z);
-  if (d < 60) walkClears(); if (W.zap || W.kiln) stepSitting(dt); if (!W.at) W.at = { x: WALK_A.x, z: WALK_A.z, a: Math.PI };
+  if (d < 60) walkClears(); if (W.finger) friendsSit(); if (W.zap || W.kiln) stepSitting(dt); if (!W.at) W.at = { x: WALK_A.x, z: WALK_A.z, a: Math.PI };
   if (W.fresh === false && stepIs('voss') && !G.prog.story.flags.vossHail && !remarksBusy()) { G.prog.story.flags.vossHail = true; remark(VOSS_BACK); } // on the radio, as you land
   if (W.on || G.cine || G.dialogue || p.hp <= 0) return;
   if (d < 13 && !W.finger && z > WALK_A.z - 3) { W.finger = G.time; W.fresh = true; friendsSit(); sfx('step'); }

@@ -148,7 +148,7 @@ function viewGate(dt) {
   const [o, h, l, c] = gateMood(), k = Math.min(1, dt * 0.9);
   GV.open += (o - GV.open) * k; GV.heat += (h - GV.heat) * k; GV.calm = (GV.calm || 0) + ((c || 0) - (GV.calm || 0)) * k; GV.lit += clamp(l - GV.lit, -dt * 1.5, dt * 2.5); GV.shine = Math.max(0, (GV.shine || 0) - dt * 0.8);
   setGate(GV.g, GV.open, GV.heat, GV.lit, GV.calm, GV.shine); gateLines(); GV.g.userData.u.dark.value = WALK.dark; GV.sky.material.uniforms.k.value = 1 - 0.85 * WALK.dark; if (GV.beam) { GV.beam.material.uniforms.k.value += ((stepPast('voss') || WALK.on ? 0 : 1) - GV.beam.material.uniforms.k.value) * Math.min(1, dt * 0.6); GV.beam.visible = GV.beam.material.uniforms.k.value > 0.01; }
-  GV.lines.material = neon(GV.heat > 0.5 ? '#ff3a5a' : GV.lit > 0 ? '#ffd9a0' : '#7a5a4a');
+  GV.lines.material = neon(WALK.dark > 0.3 ? '#4a1614' : GV.heat > 0.5 ? '#ff3a5a' : GV.lit > 0 ? '#ffd9a0' : '#7a5a4a');
   GV.orbit.forEach((q, i) => { q.a += q.w * dt * (0.4 + GV.open * 4); const y = GATE.y + Math.sin(q.a) * q.r; GV.rocks.setMatrixAt(i, sm1.compose(TK.a.set(GATE.x + Math.cos(q.a) * q.r, Math.max(-14, y), GATE.z + q.z), q.q, TK.b.setScalar(y < -4 ? 0 : q.s))); }); GV.rocks.instanceMatrix.needsUpdate = true;
 }
 // Half his health: the ring wakes for real. Called by the arena change in js/bosses.js.

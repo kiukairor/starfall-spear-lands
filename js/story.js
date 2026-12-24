@@ -282,7 +282,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Back to Pyra. And this time we bring a dragon.'] },
 
   // ----- Chapter 8: the Void Gate -----
-  { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Beat Admiral Voss. Your friends fight with you!',
+  { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, get text() { return walkOwed() ? 'Walk up to him. He stands under the Gate.' : 'Beat Admiral Voss. Your friends fight with you!'; },
     say: ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.'], win: 'You beat Admiral Voss!',
     // js/walk.js plays these beside him, by the way walked and not by the clock; the last word before the fight depends on the page (js/page.js).
     get start() { return stepPast('voss') || storyFlag('walked') ? this.walk : null; }, // the journal knows it only afterwards
@@ -445,7 +445,7 @@ function stepHowTo(step) {
     case 'collect': return `Defeat ${typesText} there. Each one carries a ${step.icon} ${step.item}: walk over it to pick it up.${step.at ? ' Some lie hidden: look into the places on your map.' : ''}`;
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
-    case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
+    case 'boss': return walkOwed() ? 'He has no weapon in his hands.' : `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
     case 'own': return `Follow the lights on the ground. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
@@ -549,7 +549,7 @@ function giveReward(r) {
 const OWN_NAMES = { p_light: 'ARIA', p_feed: 'A coal', p_point: 'An imp', p_leap: 'The Dragon\'s Chair', p_match: 'The Cinders', p_gate: 'The Void Gate', p_ride: 'Dracofour', h_wrench: 'The old pond', h_lumen: 'Tobi' };
 function questTarget() {
   if (goalElsewhere()) { const g = goalStep(), o = g.at ? g : OWN_STEPS[g.id], t = o && o.at && o.at(); return t ? Object.assign({ label: OWN_NAMES[g.id] || 'Here' }, t) : null; } // js/chapter.js
-  const step = currentStep();
+  const step = currentStep(); if (walkOwed()) return WALK.on || !WALK.at ? null : { x: WALK.at.x * PX, y: WALK.at.z * PX, label: ENEMY_TYPES.admiral_voss.name };
   const s = G.prog.story;
   const planet = stepPlanet(step);
   const here = G.planet.id;
