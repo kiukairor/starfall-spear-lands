@@ -127,6 +127,8 @@ body.cine #pause-btn, body.title #pause-btn, body.cine #dialogue { display: none
   padding: 8px 40px; background: linear-gradient(90deg, transparent, rgba(10, 11, 14, 0.62) 14%, rgba(10, 11, 14, 0.62) 86%, transparent);
 }
 #lesson.show { animation: capin 0.3s ease-out both; }
+#lesson { box-sizing: border-box; max-width: 460px; }
+@media (max-width: 1420px) { body:has(#hud-messages > *) #lesson { margin-left: 130px; } } /* beside what somebody says at the left, not across it */
 
 .panel {
   position: relative;
