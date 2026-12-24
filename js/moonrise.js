@@ -167,6 +167,7 @@ function viewMoon(dt) {
   V.key.visible = !b.moonKey; if (V.key.visible) { V.key.position.set(COVER.x, c.position.y + MOON_R + 0.12, COVER.z); V.key.rotation.set(0.35, t * 0.2, 0.2); }
   // The ink: all of it, or what the film has left of it, or half of it at night afterwards.
   const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0 : 1; lookFx.scratch = F ? 1 - 0.6 * MN.day : 1; if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) inkLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); } // after the first morning the ink never comes back, not even at night
+  viewBlackStone(); // js/blackstone.js
   if (m.visible) inkLight(m.position.x, m.position.z, F ? Math.max(9 * (1 - F.up * 4), m.scale.x * MOON_R * 2.6 + 0.6) : MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z)); if (m.visible) lookFx.lights[lookFx.lights.length - 1].first = true; // the one thing in this world that shines keeps its colour all the way up
 }
 function moonHands(model, at, h, k = 1) { // both palms under it
