@@ -213,13 +213,14 @@ function nightAmount() {
 }
 const isNight = () => nightAmount() >= 0.5;
 
+const soon = s => s < 50 ? 'less than a minute' : Math.round(s / 60) < 2 ? 'about a minute' : `about ${Math.round(s / 60)} minutes`;
 function clockLabel() {
   if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
   if (onRoad()) return CV.night > 0.5 ? 'The first night' : 'Late afternoon, always';
   const c = G.clock % DAY_CYCLE.length;
-  if (c < DAY_CYCLE.duskStart) return `Day · night in ${Math.ceil(DAY_CYCLE.duskStart - c)}s`;
+  if (c < DAY_CYCLE.duskStart) return `Day. Night falls in ${soon(DAY_CYCLE.duskStart - c)}`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
-  if (c < DAY_CYCLE.dawnStart) return `Night · dawn in ${Math.ceil(DAY_CYCLE.dawnStart - c)}s`;
+  if (c < DAY_CYCLE.dawnStart) return `Night. Dawn comes in ${soon(DAY_CYCLE.dawnStart - c)}`;
   return 'Dawn';
 }
 
@@ -307,6 +308,7 @@ function onKeyPress(k, printed = k) {
   if (G.flight) {
     if (k === 'escape' || k === 'p') togglePause();
     else if (k === 'enter' && !G.paused) skipFlight();
+    else if (k === 'r') whatNow();
     return;
   }
   if (G.dialogue) {
@@ -346,6 +348,7 @@ function onKeyPress(k, printed = k) {
     else if (k === 'x') whistle();
     else if (k === 'c') cycleCamera();
     else if (k === 'h') drinkPotion();
+    else if (k === 'r') whatNow();
     return;
   }
   if (k === 'e') interact();
@@ -389,7 +392,7 @@ function togglePause(force) {
   if (pause) {
     showQuality(); if (UI_ODD.label) UI_ODD.label();
     const st = G.prog.story;
-    setText($('pause-story'), `${chapterTitle(st.step)} · ${st.keys}/5 Star Keys · ${Math.floor((G.prog.playTime || 0) / 60)} min played`);
+    setText($('pause-story'), `${chapterTitle(st.step)} · ${Math.floor((G.prog.playTime || 0) / 60)} minutes played`);
     challengePicker($('pause-challenge'), G.prog.difficulty, setChallenge);
     showScreen('pause-screen');
   } else {
@@ -434,7 +437,7 @@ function startGame(prog) {
   G.breathT = G.grabCd = 0; G.honk = -9; KN.sayT = KN.say.length = 0; KB.said = BD.yelpT = DG.peekT = MT.touchT = 0; FR.foeT = -9; // the clock starts again: whatever waits for a moment on the old clock would wait for minutes (enemies kept their peace after every jump of the captain)
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
-  R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.08;
+  R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.02;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
@@ -510,7 +513,7 @@ function equipWeapon(id, announce = true) {
   if (G.grabbed) dropGrabbed();
   G.prog.equipped = id;
   G.player.atkT = -1;
-  if (announce) toast(`Equipped ${WEAPONS[id].name}`);
+  if (announce) weaponsShown(); // the bar opens and says it
   sfx('ui');
 }
 
@@ -621,7 +624,6 @@ function drinkPotion() {
   if (p.hp >= maxHp()) return;
   G.prog.potions--;
   p.hp = Math.min(maxHp(), p.hp + kitHeal());
-  floater(p.x, p.y, `+${kitHeal()}`, '#6bff8a');
   burst(p.x, p.y, '#6bff8a', 14);
   sfx('pickup');
 }
@@ -1017,7 +1019,7 @@ function hurtPlayer(dmg, fromX, fromY) {
   if (G.kart) dmg = Math.max(1, Math.round(dmg / 2));
   if (G.shieldT > 0) {
     p.invuln = 0.25;
-    floater(p.x, p.y, 'Blocked', '#5ff0ff');
+    sfx('parry', 0.6);
     burst(p.x, p.y, '#5ff0ff', 6, 1.2);
     return false;
   }
@@ -1189,7 +1191,7 @@ function updateEnemy(e, dt) {
   if (e.burnT > 0) {
     e.burnT -= dt;
     e.hp -= e.dotDps * dt; FR.by[e.dotBy || 'hero'] += Math.min(e.dotDps * dt, e.hp + e.dotDps * dt);
-    if (e.hp <= 0) { if (e.dotBy && e.dotBy !== 'hero') floater(e.x, e.y, FRIEND[e.dotBy].name + '!', FRIEND[e.dotBy].color, 2.9, 'word'); killEnemy(e); return; }
+    if (e.hp <= 0) { killEnemy(e); return; }
   }
   if (e.road && roadMind(e, dt)) return; // on Kesh: carts, jumpers and thieves of water (js/raiders.js)
   let speed = t.speed * dial('speed');
@@ -1311,7 +1313,7 @@ function stealGold(e) {
   prog.gold -= amount;
   e.carryGold = amount;
   e.fleeT = 8;
-  floater(G.player.x, G.player.y, `-${amount} credits`, '#ffd54a', 2.6);
+  sfx('coin', 0.8); creditsShown(4); // the number at the bar counts down
   toast(`A ${e.type.name.toLowerCase()} stole ${amount} credits! Catch them before they escape!`, '#ff8a7a');
 }
 
@@ -1432,11 +1434,11 @@ function checkMilestones() {
     .sort((a, b) => a.tier - b.tier || a.price - b.price);
   if (unowned.length) {
     dropPickup('weapon', p.x + Math.cos(p.angle) * 50, p.y + Math.sin(p.angle) * 50, 0, unowned[0].id, true);
-    banner(`${next} kills!`, 'A weapon reward has dropped in front of you');
+    toast('A new weapon lies in front of you. Walk over it to take it.');
   } else {
     const bonus = 100 * prog.milestonesClaimed;
     prog.gold += bonus;
-    banner(`${next} kills!`, `Reward: ${bonus} credits`);
+    toast(`+${bonus} credits`);
   }
 }
 
@@ -1482,7 +1484,7 @@ function spawnRaiders(z) {
   const near = { x: z.cx, y: z.cy + 150 };
   if (!raid.warlord || !G.enemies.includes(raid.warlord)) {
     const tier = Math.max(2, z.tier);
-    const e = spawnEnemy('warlord', { ...z, tier }, { raid: true, warlord: true, label: `👑 ${raid.name}`, labelColor: '#ff6a5a', zone: z.id }, near);
+    const e = spawnEnemy('warlord', { ...z, tier }, { raid: true, warlord: true, label: raid.name, labelColor: '#ff6a5a', zone: z.id }, near);
     if (e) {
       if (raid.warlordHp) e.hp = raid.warlordHp;
       raid.warlord = e;
@@ -1575,11 +1577,10 @@ function updatePickups(dt) {
       if (pk.kind === 'coin') {
         const value = pk.value;
         prog.gold += value;
-        floater(p.x + rand(-10, 10), p.y, `+${value}`, '#ffd54a', 2.4);
         sfx('coin', 0.5);
       } else if (pk.kind === 'potion') {
         if (prog.potions < ECONOMY.maxPotions) { prog.potions++; toast('Found a medkit!', '#6bff8a'); sfx('pickup'); }
-        else { prog.gold += 10; floater(p.x, p.y, '+10', '#ffd54a', 2.4); }
+        else { prog.gold += 10; sfx('coin', 0.5); }
       } else if (pk.kind === 'weapon') {
         if (!grantWeapon(pk.weapon)) prog.gold += WEAPONS[pk.weapon].tier * 30;
       } else if (pk.kind === 'quest') {
@@ -1620,9 +1621,7 @@ function updateZoneTracking() {
   if (z !== G.currentZone) {
     G.currentZone = z;
     if (G.prologue || onRoad() || G.enemies.some(e => e.storyBoss && !e.dead)) { /* the opening and the big fights have their own titles */ }
-    else if (z.outpost) banner(z.name, 'Outpost · safe zone');
-    else if (G.prog.owned[z.id]) banner(z.name, 'Your sector');
-    else banner(z.name, zoneFound(z) ? `${placesLeft(z)} places still to find` : `${z.places.length} places worth finding`);
+    else placeName(z.name, zoneSay(z)); // four seconds, then gone (js/ui.js)
   }
   G.nearShop = null;
   G.nearLockedShop = null;

@@ -221,11 +221,11 @@ function loadChoir(src = 'assets/orchestra11.js') {
   if (S11.state !== 'idle') return; S11.state = 'loading';
   const s = document.createElement('script'); s.src = src; s.async = true; s.onerror = () => { S11.state = 'failed'; };
   s.onload = () => { const all = window.ORCHESTRA11, small = scoreSmall(); if (small) for (const k of ['menah2', 'womenah2', 'tremviolas', 'tremviolins', 'greatgong', 'gongroll', 'silver']) delete all[k]; // Light: one choir, at two thirds of the rate
-    decodeOrchestra(all, small ? 22050 : 32000).then(() => { for (const a in ALIAS11) if (SCORE.bank[ALIAS11[a]]) SCORE.bank[a] = SCORE.bank[ALIAS11[a]]; window.ORCHESTRA11 = null; S11.state = 'ready'; buildHall(); }, err => { S11.state = 'failed'; window.ORCHESTRA11 = null; console.warn('The choir could not come', err); }); };
+    decodeOrchestra(all, small ? 22050 : 32000).then(() => { for (const a in ALIAS11) if (SCORE.bank[ALIAS11[a]]) SCORE.bank[a] = SCORE.bank[ALIAS11[a]]; window.ORCHESTRA11 = null; S11.state = 'ready'; scoreWarmHall(); }, err => { S11.state = 'failed'; window.ORCHESTRA11 = null; console.warn('The choir could not come', err); }); };
   document.head.appendChild(s);
 }
 // The cathedral is built in small steps between frames, as soon as there is sound at all.
-function buildHall() { const E = AUDIO.ctx && scoreEngine(); if (scoreSmall()) return; if (!E) { setTimeout(buildHall, 700); return; } const r = E.warm('cathedral').next(); if (r.done) E.hallOf('cathedral'); else setTimeout(buildHall, G.running && !G.paused ? 25 : 4); }
+function scoreWarmHall() { const E = AUDIO.ctx && scoreEngine(); if (scoreSmall()) return; if (!E) { setTimeout(scoreWarmHall, 700); return; } const r = E.warm('cathedral').next(); if (r.done) E.hallOf('cathedral'); else setTimeout(scoreWarmHall, G.running && !G.paused ? 25 : 4); }
 const waitForSeats = setInterval(() => { if (SCORE.state === 'loading' || SCORE.state === 'idle') return; clearInterval(waitForSeats); if (SCORE.state === 'ready') setTimeout(loadChoir, 1200); }, 400);
 
 const SCENES11 = { storm: 1, five: 1, blight1: 1, blight2: 1, blight3: 1, colour: 1, farewell: 1, hours: 1, court: 1, candles: 1, waltz: 1, case: 1, shade: 1, moon: 1, morning: 1, silence: 1 };

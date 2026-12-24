@@ -1,6 +1,6 @@
 // Who lives on Verdant: the panther cub, the lizard people, the hive, the sporelings, the moss-back and the Queen. Nobody here can be
 // hurt and nobody hurts. A creature is a plain object in metres; everything that is drawn hangs on it and can be swapped in one place.
-//   gfAdd(kind, x, z, o)       kind: spore, cub, lizard, drone, moss, queen
+//   gfAdd(kind, x, z, o)       kind: spore (a Silent One), cub (the Night Panther), lizard (a Drum Elder), drone, moss (the moss-back), queen
 //   q: x, z, y (above the ground), a (which way it looks, like G.player.angle), act: 'stand' | 'walk' | 'crouch' | 'sit' | 'bank'
 //      size, grey (0 to 1: the colour is gone), look ({ x, z } or null), low / sit (0 to 1, eased), hop, nod, cheer, beat, on (is it drawn)
 //   gfWalk(q, x, z, speed, dt) goes there round trees and rocks; returns how far it still is
@@ -8,8 +8,8 @@
 
 const GF = { list: [], world: null, t: 0 };
 const GF_INFO = { // len: how long it is in the queue; r: how wide; pitch: of its voice
-  spore: { len: 0.6, r: 0.3, size: 0.42, pitch: 2.1 }, cub: { len: 1.0, r: 0.3, size: 0.62, pitch: 1.5 }, lizard: { len: 1.1, r: 0.35, size: 0.86, pitch: 0.8 },
-  drone: { len: 1.2, r: 0.3, size: 1.0, pitch: 1.2, fly: 1.15 }, moss: { len: 6.2, r: 1.2, size: 1, pitch: 0.28 }, queen: { len: 4, r: 1.2, size: 1, pitch: 0.5, fly: 0.2 },
+  spore: { len: 1.0, r: 0.35, size: 1.0, pitch: 0.5 }, cub: { len: 1.7, r: 0.35, size: 1.05, pitch: 0.6 }, lizard: { len: 1.2, r: 0.4, size: 1.15, pitch: 0.6 },
+  drone: { len: 1.4, r: 0.4, size: 1.25, pitch: 0.7, fly: 1.35 }, moss: { len: 11, r: 1.9, size: 1.95, pitch: 0.2 }, queen: { len: 8, r: 2, size: 2.0, pitch: 0.16 },
 };
 function gfAdd(kind, x, z, o) { const I = GF_INFO[kind], q = Object.assign({ kind, x, z, y: 0, a: 0, act: 'stand', v: 0, low: 0, sit: 0, hop: 0, nod: 0, jolt: 0, grey: 0, size: I.size, len: I.len, seed: Math.random() * 10, on: true, look: null }, o); GF.list.push(q); return q; }
 function gfDrop(q) { if (!q) return; if (q.body) { q.body.g.removeFromParent(); freeView(q.body.g); if (q.body.free) q.body.free(); q.body = null; } GF.list = GF.list.filter(o => o !== q); }
@@ -19,7 +19,7 @@ const gfToHero = q => Math.atan2(G.player.y / PX - q.z, G.player.x / PX - q.x);
 
 // One step towards a place. What is in the way is walked round; fliers have nothing in their way.
 function gfWalk(q, x, z, speed, dt, turn = 9) {
-  const d = Math.hypot(x - q.x, z - q.z); if (d < 0.05) { q.v = 0; if (q.act === 'walk') q.act = 'stand'; return d; } const s = Math.min(speed * dt, d), a0 = Math.atan2(z - q.z, x - q.x), fly = GF_INFO[q.kind].fly, r = GF_INFO[q.kind].r * 0.8 * PX; let a = a0;
+  const d = Math.hypot(x - q.x, z - q.z); if (d < 0.05) { q.v = 0; if (q.act === 'walk') q.act = 'stand'; return d; } const s = Math.min(speed * dt, d), a0 = Math.atan2(z - q.z, x - q.x), fly = GF_INFO[q.kind].fly || q.free, r = GF_INFO[q.kind].r * 0.8 * PX; let a = a0;
   if (!fly) { const ok = b => !blockedAt((q.x + Math.cos(b) * 0.6) * PX, (q.z + Math.sin(b) * 0.6) * PX, r); if (!ok(a0)) { const g = q.side || (q.side = Math.random() < 0.5 ? 1 : -1); for (const o of [0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) if (ok(a0 + o * g)) { a = a0 + o * g; q.side = Math.sign(o * g); break; } } else if (Math.random() < dt) q.side = 0; }
   q.x += Math.cos(a) * s; q.z += Math.sin(a) * s; q.v = s / Math.max(dt, 0.001); q.act = 'walk'; q.a = lerpAngle(q.a, a, Math.min(1, dt * turn)); return d - s;
 }
@@ -30,16 +30,15 @@ const gfTurn = (q, a, dt, k = 6) => { q.a = lerpAngle(q.a, a, Math.min(1, dt * k
 const gfS = f => { if (AUDIO.ctx && NATURE.out && !AUDIO.muted && AUDIO.ctx.state === 'running') f(); };
 const gfPan = q => { const a = Math.atan2(q.z - G.player.y / PX, q.x - G.player.x / PX) - R.cam.yaw; return clamp(Math.sin(a) * 0.8, -0.8, 0.8); };
 const gfLoud = q => clamp(1.25 - dist(q.x, q.z, G.player.x / PX, G.player.y / PX) / 30, 0, 1);
-function gfVoice(q, mood = 'squeak') {
-  const k = gfLoud(q), p = gfPan(q), u = GF_INFO[q.kind].pitch; if (k <= 0) return;
+function gfVoice(q, mood = 'call') { // 'call', 'glad' (it gives itself), 'shy' (it draws back), 'sigh'
+  const k = gfLoud(q), p = gfPan(q); if (k <= 0) return;
   gfS(() => {
-    if (q.kind === 'moss') { if (mood === 'sigh') { hiss(1.5, 0.2 * k, 'lowpass', 700, 180, 0, p, 0.7); voice('sine', 92, 58, 1.3, 0.24 * k, 0.05, p, 0.2); } else if (mood === 'glad') { for (let i = 0; i < 3; i++) voice('triangle', 74 + i * 9, 98 + i * 10, 0.4, 0.24 * k, i * 0.32, p, 0.06); } else { voice('triangle', 88, 64, 0.45, 0.24 * k, 0, p, 0.04); hiss(0.3, 0.08 * k, 'lowpass', 500, 200, 0, p, 0.7); } return; }
-    if (q.kind === 'lizard') { if (mood === 'laugh') { for (let i = 0; i < 6; i++) { hiss(0.03, 0.16 * k, 'bandpass', 2600 - i * 130, 1800, i * 0.075, p, 5); voice('square', 300, 240, 0.03, 0.03 * k, i * 0.075, p, 0.002); } } else { voice('sawtooth', 210, mood === 'glad' ? 330 : 170, 0.16, 0.05 * k, 0, p, 0.02); hiss(0.12, 0.05 * k, 'bandpass', 1700, 1200, 0.02, p, 3); } return; }
-    if (q.kind === 'drone') { voice('sawtooth', 196, mood === 'glad' ? 294 : 220, 0.4, 0.035 * k, 0, p, 0.06); voice('triangle', 392, mood === 'glad' ? 588 : 440, 0.4, 0.05 * k, 0, p, 0.06); return; }
-    if (q.kind === 'cub') { if (mood === 'glad') { voice('sine', 560, 900, 0.14, 0.12 * k, 0, p, 0.02); voice('triangle', 900, 620, 0.22, 0.08 * k, 0.12, p, 0.02); } else if (mood === 'shy') voice('sine', 820, 480, 0.24, 0.08 * k, 0, p, 0.03); else voice('triangle', 700, 1060, 0.12, 0.1 * k, 0, p, 0.01); return; }
-    if (mood === 'giggle') { for (let i = 0; i < 4; i++) voice('sine', 980 + (i % 2) * 260, 1180 + (i % 2) * 220, 0.07, 0.1 * k, i * 0.085, p, 0.008); return; }
-    if (mood === 'glad') { for (let i = 0; i < 5; i++) voice('triangle', 760 + i * 150, 1000 + i * 170, 0.09, 0.09 * k, i * 0.07, p, 0.008); return; }
-    voice('triangle', 520 * u, 760 * u, 0.09, 0.09 * k, 0, p, 0.006);
+    if (q.kind === 'moss') { const d = mood === 'sigh' ? 3.6 : 2.4; hiss(d, 0.26 * k, 'lowpass', 420, 90, 0, p, 0.7); voice('sine', 62, 38, d, 0.34 * k, 0.05, p, 0.35); voice('triangle', mood === 'glad' ? 93 : 78, 52, d * 0.8, 0.16 * k, 0.1, p, 0.4); return; }
+    if (q.kind === 'lizard') { voice('sawtooth', 96, mood === 'glad' ? 128 : 78, 0.7, 0.07 * k, 0, p, 0.08); voice('sine', 64, 58, 0.9, 0.16 * k, 0, p, 0.1); hiss(0.5, 0.05 * k, 'bandpass', 700, 420, 0.02, p, 2); return; }
+    if (q.kind === 'drone') { [98, 147, 196].forEach((f, i) => voice('sawtooth', f, f * (mood === 'glad' ? 1.06 : 1), 1.4, 0.022 * k, i * 0.05, p, 0.4)); return; }
+    if (q.kind === 'cub') { if (mood === 'shy') { hiss(0.7, 0.2 * k, 'bandpass', 2600, 1200, 0, p, 1.2); return; } hiss(1.1, 0.12 * k, 'lowpass', 380, 160, 0, p, 1); for (let i = 0; i < 11; i++) voice('sawtooth', 58 + (i % 2) * 5, 50, 0.07, 0.10 * k, i * 0.085, p, 0.02); return; } // breath and a growl deep in the chest
+    if (q.kind === 'spore') { voice('sine', 110, 104, 2.2, 0.12 * k, 0, p, 0.7); voice('sine', 165, 156, 2.0, 0.07 * k, 0.15, p, 0.8); hiss(1.8, 0.05 * k, 'bandpass', 900, 500, 0, p, 3); return; }
+    voice('sine', 52, 41, 3, 0.3 * k, 0, p, 0.6); hiss(2.8, 0.2 * k, 'lowpass', 300, 110, 0, p, 0.7);
   });
 }
 
@@ -55,7 +54,7 @@ Object.assign(STANCES, {
 function gfPaint(v) {
   const u = { gfGrey: { value: 0 }, gfShine: { value: 0 } };
   v.traverse(o => {
-    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.rimmed) return; const src = o.material, m = src.clone();
+    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.rimmed) return; const src = o.material, m = src.clone(); m.defines = Object.assign({}, m.defines, { FIGURE: '' });
     m.onBeforeCompile = (sh, r) => { if (src.onBeforeCompile) src.onBeforeCompile(sh, r); Object.assign(sh.uniforms, u); sh.fragmentShader = 'uniform float gfGrey, gfShine;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', '{ float gl = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl * 1.15 + 0.03), gfGrey); totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(dot(totalEmissiveRadiance, vec3(0.33)) * 0.35), gfGrey) + diffuseColor.rgb * gfShine; }\n#include <lights_physical_fragment>'); };
     const key = src.customProgramCacheKey ? src.customProgramCacheKey() : ''; m.customProgramCacheKey = () => 'gf-' + key; o.material = m; o.userData.rimmed = true;
   });
@@ -79,28 +78,50 @@ function gfPoseCat(b, q, dt, t) {
   if (q.paw > 0) { const k = Math.sin(Math.min(1, q.paw) * Math.PI); B.upFR.rotation.x -= k * 1.25; B.loFR.rotation.x -= k * 0.5 * Math.sin(t * 16); }
   for (let i = 0; B['tail' + i]; i++) B['tail' + i].rotation.x += (q.tail || 0) * (i ? 0.16 : 0.75) + S * 0.2;
 }
+// The five colours. In the dark they are the only strong ones, and each guardian carries its own.
+const GUARD = { cub: '#3f6cff', lizard: '#ff7420', drone: '#ffbe34', spore: '#ff2c34', moss: '#4fc24a' };
+// Embers in the coat of the Night Panther: a broken line down its spine and tail.
+function emberLine(B, b) {
+  const m = new THREE.MeshBasicMaterial({ color: GUARD.cub }), rnd = seededRandom(12), put = (bone, list) => { if (!B[bone]) return; const g = list.map(([x, y, z, r]) => { const q = new THREE.OctahedronGeometry(r, 1); q.scale(0.55, 0.3, 1.5 + rnd()); q.rotateY((rnd() - 0.5) * 0.9); q.translate(x, y, z); return q; }), o = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(g), m); o.userData.rimmed = true; o.frustumCulled = false; B[bone].add(o); };
+  const row = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1), (rnd() - 0.5) * 0.05)); put('neck', row(5, (k, x) => [x, mix(0.12, 0.27, k), mix(-0.03, 0.15, k), 0.012 + rnd() * 0.01])); put('chest', row(8, (k, x) => [x, mix(0.2, 0.225, Math.sin(k * 3.1)), mix(-0.2, 0.14, k), 0.013 + rnd() * 0.013])); put('hips', row(8, (k, x) => [x, mix(0.15, 0.19, k), mix(-0.16, 0.2, k), 0.013 + rnd() * 0.013])); put('tail0', row(5, (k, x) => [x * 0.4, mix(0.04, 0.0, k), mix(0.0, -0.24, k), 0.01 + rnd() * 0.008])); put('tail1', row(7, (k, x) => [x * 0.3, mix(0.03, 0.105, k), mix(-0.02, -0.34, k), 0.009 + rnd() * 0.008])); return m;
+}
+// A Silent One: a fungus as tall as a man, robed in its own stem, hooded by its cap. Under the hood it glows, slowly, like a heart.
+function silentShapes() {
+  if (GF.silent) return GF.silent; const rnd = seededRandom(61), robe = new THREE.LatheGeometry([[0.40, 0], [0.33, 0.05], [0.24, 0.22], [0.185, 0.55], [0.16, 0.95], [0.145, 1.3], [0.16, 1.55], [0.12, 1.72]].map(p => new THREE.Vector2(...p)), 30, 0, TAU), cap = new THREE.LatheGeometry([[0.005, 0.46], [0.09, 0.45], [0.19, 0.38], [0.27, 0.24], [0.325, 0.04], [0.35, -0.18], [0.345, -0.36], [0.31, -0.35], [0.27, -0.16], [0.2, 0.0], [0.1, 0.1]].map(p => new THREE.Vector2(...p)), 34), P = robe.attributes.position, Q = cap.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x), k = 1 + 0.13 * Math.sin(a * 9 + y * 2.2) * (1 - y * 0.35) + 0.05 * Math.sin(a * 21 + y * 7); P.setXYZ(i, x * k + Math.sin(y * 2.1) * 0.03, y, z * k + y * y * 0.018); } // folds, and it leans forward a little
+  for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i), a = Math.atan2(z, x), low = clamp((0.1 - y) / 0.4, 0, 1), k = 1 + 0.05 * Math.sin(a * 11) * low + 0.07 * Math.sin(a * 3 + 1) * low; Q.setXYZ(i, x * k, y - low * (0.10 + 0.09 * Math.sin(a * 5 + 2) + 0.05 * Math.sin(a * 13)) + Math.max(0, z) * low * 0.42, z * k + low * 0.02); } // torn at the rim, higher over the face
+  robe.computeVertexNormals(); cap.computeVertexNormals(); const strips = []; for (let i = 0; i < 9; i++) { const a = rnd() * TAU, l = 0.3 + rnd() * 0.5, s = new THREE.PlaneGeometry(0.035 + rnd() * 0.03, l, 1, 4); s.translate(0, -l / 2, 0); s.rotateY(-a + Math.PI / 2); s.translate(Math.cos(a) * 0.32, -0.36, Math.sin(a) * 0.32); strips.push(dvTint(s, '#2a1d1a', '#4a3a30')); }
+  const gill = new THREE.CylinderGeometry(0.17, 0.26, 0.22, 26, 1, true); gill.translate(0, -0.06, 0); const core = new THREE.SphereGeometry(0.105, 14, 10); core.translate(0, 0.0, 0.02);
+  return (GF.silent = { robe: dvTint(robe, '#2c2622', '#6f6152', 0.12), hood: dvJoin([dvTint(cap, '#1d1214', '#4b2a26', 0.12), ...strips]), gill: THREE.BufferGeometryUtils.mergeBufferGeometries([gill.toNonIndexed(), core.toNonIndexed()]) });
+}
+const heartAt = t => { const k = t % 1.7; return Math.exp(-(((k - 0.2) / 0.1) ** 2)) + 0.6 * Math.exp(-(((k - 0.52) / 0.13) ** 2)); };
+function silentBody(q) {
+  const S = silentShapes(), g = new THREE.Group(), lean = new THREE.Group(), hood = new THREE.Group(), skin = GF.silentMat || (GF.silentMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, defines: { STANDARD: '', FIGURE: '' } })), fire = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.DoubleSide }); g.add(lean); hood.position.y = 1.74; lean.add(hood); for (const [geo_, m, p] of [[S.robe, skin, lean], [S.hood, skin, hood], [S.gill, fire, hood]]) { const o = new THREE.Mesh(geo_, m); o.castShadow = m === skin; o.receiveShadow = m === skin; p.add(o); }
+  const lamp = glow(GUARD.spore, 1.7, 0, -0.12, 0.1, hood, 0); lamp.material = lamp.material.clone(); const b = { g, tall: 2.2, keep: 1, free() { fire.dispose(); lamp.material.dispose(); } }; b.pose = (o, dt, t) => { const v = clamp(o.v / 3, 0, 1), beat = heartAt(t + o.seed), k = (o.glow ?? 1) * (0.35 + 0.65 * beat); fire.color.set(GUARD.spore).multiplyScalar(0.02 + 1.5 * k); lamp.material.opacity = 0.4 * k; o.lift = damp(o.lift || 0, o.shown ?? 1, 2.4, dt); hood.rotation.set(0.12 - 0.62 * o.lift + o.nod * 0.5 + o.low * 0.75 + Math.sin(t * 0.7 + o.seed) * 0.03, 0, Math.sin(t * 0.5 + o.seed * 2) * 0.03); lean.rotation.set(v * 0.13 + o.low * 0.22, 0, Math.sin(t * 0.8 + o.seed) * 0.018 + Math.sin(t * 2.4 + o.seed) * 0.03 * v); lean.position.y = Math.sin(t * 2.4 + o.seed) * 0.03 * v - o.low * 0.08; }; return b;
+}
 const GF_BODY = {
-  cub() { const b = gfSculpt('panther'); const B = b.u.bones; if (B && B.head) B.head.scale.setScalar(1.42); if (B) for (const n of ['upFR', 'upFL', 'upBR', 'upBL']) B[n].scale.set(1.15, 0.86, 1.15); b.pose = (q, dt, t) => gfPoseCat(b, q, dt, t); return b; },
+  cub(q) { const b = gfSculpt('panther'), B = b.u.bones; if (B && !q.sleeps) b.embers = emberLine(B, b); b.pose = (o, dt, t) => { gfPoseCat(b, o, dt, t); if (b.embers) { const k = 0.35 + 0.65 * (o.ember ?? 1) * (0.75 + 0.25 * Math.sin(t * 2.3) * Math.sin(t * 1.1 + 1)); b.embers.color.set(GUARD.cub).multiplyScalar(3.4 * k); } }; return b; },
   lizard(q) { const b = gfSculpt('lizardman', { bare: true }); if (q.pack) { const d = gfDrumShape(0.24, 0.34, q.pack); d.position.set(0, 0.06, -0.26); d.rotation.x = 1.2; if (b.u.bones) b.u.bones.chest.add(d); } b.pose = (o, dt, t) => gfPoseTwoLegs(b, o, dt, t); return b; },
-  spore() { const b = gfSculpt('sporeling'); b.pose = (q, dt, t) => gfPoseTwoLegs(b, q, dt, t); return b; },
+  spore: q => silentBody(q),
   drone() { const b = gfSculpt('hive_drone', { }); b.pose = (q, dt, t) => { b.u.moving = clamp(q.v / 5, 0, 1); b.u.wind = 0; animateSculpt(b.g, 0, t); }; return b; },
-  queen() { const b = gfSculpt('hive_queen'); b.pose = (q, dt, t) => { b.u.moving = clamp(q.v / 5, 0, 1); b.u.wind = 0; animateSculpt(b.g, 0, t); const B = b.u.bones; if (B && B.head) { B.head.rotation.x += q.nod * 0.9; if (q.look) { const a = clamp(angleTo(q.a, Math.atan2(q.look.z - q.z, q.look.x - q.x)), -1.25, 1.25); q.neck = damp(q.neck || 0, -a, 5, dt); B.head.rotation.y = q.neck; } } }; return b; },
+  queen() { const b = gfSculpt('hive_queen'); b.g.children.forEach(o => o.scale.multiplyScalar(1.6)); b.pose = (q, dt, t) => { b.u.moving = clamp(q.v / 5, 0, 1); b.u.wind = 0; animateSculpt(b.g, 0, t); const B = b.u.bones; if (B && B.head) { B.head.rotation.x += q.nod * 0.9; if (q.look) { const a = clamp(angleTo(q.a, Math.atan2(q.look.z - q.z, q.look.x - q.x)), -1.25, 1.25); q.neck = damp(q.neck || 0, -a, 5, dt); B.head.rotation.y = q.neck; } } }; return b; },
   moss: () => mossBody(),
 };
 function gfDrumShape(r, h, color) { // a skin over a hollow log, with cords
   const g = new THREE.Group(), wood = mat('#6d4526', { rough: 0.85 }), skin = mat('#e8d6b0', { rough: 0.7 }); mesh(geo('gf-drum', () => new THREE.CylinderGeometry(1, 0.8, 1, 20, 1)), wood, 0, h / 2, 0, g).scale.set(r, h, r);
-  const top = mesh(geo('gf-skin', () => new THREE.CylinderGeometry(1, 1, 0.05, 20)), skin.clone(), 0, h + 0.01, 0, g); top.scale.set(r * 1.03, 1, r * 1.03); top.userData.own = 1; g.userData.skin = top; const rim = mesh(geo('gf-rim', () => new THREE.TorusGeometry(1, 0.07, 6, 22)), mat(color, { rough: 0.7 }), 0, h - 0.02, 0, g); rim.rotation.x = Math.PI / 2; rim.scale.set(r * 1.02, r * 1.02, r * 1.02);
+  const top = mesh(geo('gf-skin', () => new THREE.CylinderGeometry(1, 1, 0.05, 20)), skin.clone(), 0, h + 0.01, 0, g); top.scale.set(r * 1.03, 1, r * 1.03); top.userData.own = 1; g.userData.skin = top; const rim = mesh(geo('gf-rim', () => new THREE.TorusGeometry(1, 0.07, 6, 22)), mat(color, { rough: 0.7 }), 0, h - 0.02, 0, g); rim.rotation.x = Math.PI / 2; rim.scale.set(r * 1.02, r * 1.02, r * 1.02); // the colour: a band of dyed hide
   g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return g;
 }
 
 // The moss-back. Its shape as ground: the back is a meadow, the tail a ramp that lies on the floor. Metres, z forwards.
-const MOSS = { wide: 0.8, front: 0.9, back: -2.05, tail: -5.1, tailWide: 0.42 };
+const MOSS = { wide: 0.6, front: 0.62, back: -2.05, tail: -5.1, tailWide: 0.42 };
 const MOSS_PATH = [[-5.1, 0], [-4.91, 0.16], [-4.52, 0.42], [-4.13, 0.68], [-3.76, 0.97], [-3.39, 1.26], [-3.02, 1.57], [-2.67, 1.89], [-2.32, 2.22], [-1.99, 2.59], [-1.69, 2.62], [-1.2, 2.74], [-0.71, 2.81], [-0.2, 2.88], [0.32, 2.94], [0.83, 2.93], [0.9, 2.93]];
 function mossGround(lx, lz) { // how high it is there with the tail down (the measured model), or -1 beside it
   if (lz < MOSS.tail || lz > MOSS.front || Math.abs(lx) > (lz >= MOSS.back ? MOSS.wide : MOSS.tailWide) + 0.05) return -1; const P = MOSS_PATH; for (let i = 1; i < P.length; i++) if (lz <= P[i][0]) return mix(P[i - 1][1], P[i][1], (lz - P[i - 1][0]) / (P[i][0] - P[i - 1][0])) - (lz >= MOSS.back ? 0.1 * (lx / MOSS.wide) ** 2 : 0); return P[P.length - 1][1];
 }
-const mossLocal = (q, x, z) => { const c = Math.cos(q.a), s = Math.sin(q.a), dx = x - q.x, dz = z - q.z; return { z: dx * c + dz * s, x: dx * s - dz * c }; };
-const mossWorld = (q, lx, lz) => { const c = Math.cos(q.a), s = Math.sin(q.a); return { x: q.x + lz * c + lx * s, z: q.z + lz * s - lx * c }; };
+const mossSize = q => (q.kind === 'moss' ? q.size : GF_INFO.moss.size); // places on the moss-back are in units of its model; mossGround too
+const mossLocal = (q, x, z) => { const c = Math.cos(q.a), s = Math.sin(q.a), dx = (x - q.x) / mossSize(q), dz = (z - q.z) / mossSize(q); return { z: dx * c + dz * s, x: dx * s - dz * c }; };
+const mossWorld = (q, lx, lz) => { const k = mossSize(q), c = Math.cos(q.a) * k, s = Math.sin(q.a) * k; return { x: q.x + lz * c + lx * s, z: q.z + lz * s - lx * c }; };
 function mossBody() { // simple shapes with the right measures, until js/greenmoss.js has the modelled one
   const g = new THREE.Group(), body = new THREE.Group(), fur = mat('#a3825c', { rough: 0.95 }), moss = mat('#6f9a34', { rough: 1 }), dark = mat('#241a16', { rough: 0.3 }), pink = mat('#c08a7a', { rough: 0.7 }); g.add(body);
   const ball = (m, x, y, z, a, b, c, p = body) => { const o = mesh(geo('gf-ball', () => new THREE.SphereGeometry(1, 22, 16)), m, x, y, z, p); o.scale.set(a, b, c); o.castShadow = o.receiveShadow = true; return o; };
@@ -122,17 +143,23 @@ function mossPose(b, q, dt, t) {
 
 // ---------- Every picture ----------
 
+// Nobody stands between the eye of the camera and the hero: whoever would, steps aside (only in the picture; js/line.js knows nothing of it).
+function gfAside(q, c, dt) {
+  const p = G.player, hx = p.x / PX - c.x, hz = p.y / PX - c.z, L = Math.hypot(hx, hz) || 1, dx = q.x - c.x, dz = q.z - c.z, along = (dx * hx + dz * hz) / L, off = (dx * hz - dz * hx) / L, on = !G.cine && !G.dialogue && L < 14 && along > -1 && along < L - 0.25 && !linePostOf(q);
+  if (!q.lean_) q.lean_ = off >= 0 ? 1 : -1; if (Math.abs(off) > 0.6) q.lean_ = Math.sign(off); const need = on ? ({ drone: 2.3, lizard: 2.0, spore: 2.7, cub: 1.5, moss: 0 }[q.kind] ?? 1.2) * clamp((along + 1) / 1.5, 0, 1) * clamp((L - 0.25 - along) / 0.9, 0, 1) : 0;
+  q.push = damp(q.push || 0, need > Math.abs(off) ? (need - Math.abs(off)) * q.lean_ : 0, 5, dt); q.px = hz / L * q.push; q.pz = -hx / L * q.push;
+}
 function viewGreen(dt) {
   const t = GF.t += dt, c = R.camera.position;
   for (const q of GF.list) {
     const far = Math.hypot(q.x - c.x, q.z - c.z), show = q.on && !G.flight && far < (q.kind === 'moss' || q.kind === 'queen' ? 150 : 80);
     if (!show) { if (q.body) q.body.g.visible = false; continue; }
-    if (q.body && q.body.plain && MOSSB.g) { q.body.g.removeFromParent(); q.body = null; }
-    if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) o.castShadow = o.castShadow && q.kind !== 'drone'; }); }
+    if (q.body && (q.body.plain && MOSSB.g || q.body.waits && q.body.waits())) { q.body.g.removeFromParent(); freeView(q.body.g); q.body = null; }
+    if (!q.body) { q.body = GF_BODY[q.kind](q); q.body.g.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow && q.kind !== 'drone'; if (q.kind === 'moss' || q.kind === 'drone') for (const m of [o.material].flat()) patchOccluder(m, true); } }); }
     const b = q.body, g = b.g; if (g.parent !== R.scene) R.scene.add(g); g.visible = true;
     q.hop = Math.max(0, q.hop - dt); q.beat = Math.max(0, (q.beat || 0) - dt); q.cheer = Math.max(0, (q.cheer || 0) - dt); q.jolt = Math.max(0, q.jolt - dt * 3.4); q.nodV = q.nodTo || 0; q.nod = damp(q.nod, q.nodV, 22, dt); if (q.nodT > 0 && (q.nodT -= dt) <= 0) q.nodTo = 0; if (q.paw > 0) q.paw = Math.max(0, q.paw - dt);
-    const I = GF_INFO[q.kind], fly = I.fly ? mix(I.fly, 0.32, Math.max(q.low, q.sit)) * (q.kind === 'queen' ? q.size / 1.0 : 1) + (q.up || 0) : 0, j = Math.sin(q.jolt * Math.PI) * 0.16 * (q.kind === 'moss' ? 1.6 : 1), leap = q.hop > 0 ? Math.abs(Math.sin(q.hop / 0.34 * Math.PI)) * 0.34 : 0; if (q.kind === 'drone') g.castShadow = false;
-    g.position.set(q.x + Math.cos(q.a) * j, q.y + fly + leap, q.z + Math.sin(q.a) * j); g.rotation.y = Math.PI / 2 - q.a; g.rotation.z = q.tilt || 0; const w = q.wob ? 1 + Math.sin(t * 24) * 0.06 * q.wob : 1; g.scale.set(q.size * w, q.size * (2 - w), q.size * w);
+    const I = GF_INFO[q.kind], fly = I.fly ? mix(I.fly, 0.32, Math.max(q.low, q.sit)) * 1 + (q.up || 0) : 0, j = Math.sin(q.jolt * Math.PI) * 0.16 * (q.kind === 'moss' ? 1.6 : 1), leap = q.hop > 0 ? Math.abs(Math.sin(q.hop / 0.34 * Math.PI)) * 0.34 : 0; if (q.kind === 'drone') g.castShadow = false;
+    if (lineHas(q)) gfAside(q, c, dt); else q.px = q.pz = 0; g.position.set(q.x + Math.cos(q.a) * j + (q.px || 0), q.y + fly + leap, q.z + Math.sin(q.a) * j + (q.pz || 0)); if (q.kind === 'moss' && !G.cine) { const l = mossLocal(q, c.x, c.z); if (Math.abs(l.x) < 1.7 && l.z > -3 && l.z < 4 && c.y - hillAt(q.x, q.z) < 3.3 * q.size) g.visible = false; /* the eye is inside its coat */ } g.rotation.y = Math.PI / 2 - q.a; g.rotation.z = q.tilt || 0; const w = q.wob ? 1 + Math.sin(t * 24) * 0.06 * q.wob : 1; g.scale.set(q.size * w, q.size * (2 - w), q.size * w);
     if (b.paint) { b.paint.gfGrey.value = q.grey; b.paint.gfShine.value = (q.shine || 0) * 0.5; } b.pose(q, dt, t);
   }
 }

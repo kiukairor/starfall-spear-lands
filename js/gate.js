@@ -18,14 +18,14 @@ const GATE_SKY = `uniform float T, open, heat, calm; varying vec2 vQ; ${HZ_NOISE
     float turn = T * (0.012 + 0.09 * open);
     float tr = trail(r, a, 34.0, turn) * 0.9 + trail(r, a, 71.0, turn * 0.8 + 3.0) * 0.6;
     float swirl = n2(vec2(a * 2.0 + 5.0 * log(r + 0.08) - T * 0.35 * open, r * 5.0 - T * 0.2)) * 0.6 + n2(vec2(a * 5.0 + 7.0 * log(r + 0.08) - T * 0.6 * open, r * 12.0)) * 0.4;
-    vec3 cold = mix(vec3(0.35, 0.75, 1.0), vec3(1.0, 0.86, 0.58), smoothstep(0.2, 0.9, h1(vec2(floor(r * 34.0), 2.0)))), hot = mix(vec3(0.75, 0.18, 1.0), vec3(1.0, 0.22, 0.16), smoothstep(0.3, 0.8, swirl));
+    vec3 cold = mix(vec3(0.35, 0.75, 1.0), vec3(1.0, 0.86, 0.58), smoothstep(0.2, 0.9, h1(vec2(floor(r * 34.0), 2.0)))), hot = mix(vec3(0.30, 0.09, 1.0), vec3(1.0, 0.30, 0.12), smoothstep(0.62, 0.95, swirl)); // mood: a hole with a violet edge, not a sweet
     vec3 star = mix(cold, hot, heat);
-    vec3 deep = mix(vec3(0.010, 0.016, 0.040), vec3(0.030, 0.004, 0.030), heat);
-    float rim = smoothstep(0.80, 1.0, r), core = exp(-r * r * 5.0);
-    vec3 c = deep + star * tr * (0.16 + 1.15 * open) * (1.0 - 0.75 * calm);
-    c += star * swirl * swirl * (0.02 + 0.6 * open) * (0.3 + rim);
+    vec3 deep = mix(vec3(0.010, 0.016, 0.040), vec3(0.0030, 0.0010, 0.0050), heat);
+    float rim = smoothstep(0.80, 1.0, r), core = exp(-r * r * 5.0); { float q = r * 26.0 + T * 0.7, row = floor(q); vec2 cell = vec2(floor(a * (6.0 + row * 0.9)), row); float g = h1(cell); if (g > 0.955) { vec2 f = vec2(fract(a * (6.0 + row * 0.9)), fract(q)) - 0.5; deep += heat * vec3(0.55, 0.44, 0.52) * smoothstep(0.20, 0.0, length(f * vec2(1.0, 0.6))) * (0.15 + 0.85 * r) * (0.3 + 0.7 * fract(g * 91.0)); } } // dust falls slowly inwards
+    vec3 c = deep + star * tr * (0.16 + 1.15 * open) * (1.0 - 0.75 * calm) * (1.0 - 0.55 * heat);
+    c += star * swirl * swirl * (0.02 + 0.6 * open) * (0.3 + rim) * (1.0 - 0.6 * heat);
     c += mix(vec3(0.42, 0.72, 1.0), vec3(1.0, 0.35, 0.5), heat) * core * open * (0.5 + 0.2 * sin(T * 1.7));
-    c += star * pow(rim, 3.0) * (0.12 + 1.3 * open) * (0.7 + 0.6 * swirl);
+    c += star * pow(rim, 3.0) * (0.12 + 1.3 * open) * (0.7 + 0.6 * swirl) * (1.0 - 0.7 * heat) + heat * vec3(0.30, 0.09, 1.0) * smoothstep(0.945, 0.985, r) * (0.7 + 1.6 * open) * (0.6 + 0.8 * swirl);
     gl_FragColor = vec4(c, 0.96);
     #include <tonemapping_fragment>
     #include <encodings_fragment>
