@@ -125,11 +125,13 @@ function stepGuest(dt) { // it walks up, bows, and offers its arm
 }
 function shownOut() { // by the nearest door, and one more snowflake on a sleeve
   const c = bkC(), N = c.night; c.flakes = (c.flakes | 0) + 1; BK.guest = null; BK.lock = 0; BK.chew = 0; LW.t = Math.floor(LW.t / LW_ROUND) * LW_ROUND + LW_ROUND + (N.cup ? 78 : 62); lwSet('night'); clunk(0.7);
-  if (N.cup) { hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 54.4, 52.6, Math.PI); } else { heroPut(131.6, 33.6, -Math.PI / 2); hpPut('brann', 133.4, 36.4, Math.PI); } saveGame();
+  bkDoorstep(N); saveGame();
 }
+// In front of the door one goes in by next: the Coal Door is round the corner from the terrace; with the thief in his cupboard it is the Ice Door.
+function bkDoorstep(N) { if (N.cup) { hallDoor('ice', true); heroPut(58, 51.2, -Math.PI / 2); hpPut('brann', 54.4, 52.6, Math.PI); } else { heroPut(131.6, 33.6, -Math.PI / 2); hpPut('brann', 133.4, 36.4, Math.PI); } }
 function afterShown() {
   const c = bkC(), V = lwLevel(), n = c.flakes | 0; if (n < V.flakes) { nsay(n === 1 ? 'G40' : 'G41'); setGoal(false, 1); return; }
-  playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; c.night = { on: 1, cup: V === LW_LEVEL.gentle && c.night.cup ? 1 : 0 }; nightFalls(c); bells(2); heroPut(131.6, 31, -Math.PI / 2); saveGame(); }, 1.6, () => setGoal(true, 1.5)));
+  playDialogue([NL.G42], () => cutTo(() => { c.flakes = 0; c.ends = (c.ends | 0) + 1; c.night = { on: 1, cup: V === LW_LEVEL.gentle && c.night.cup ? 1 : 0 }; nightFalls(c); bells(2); bkDoorstep(c.night); saveGame(); }, 1.6, () => setGoal(true, 1.5)));
 }
 function nightFalls(c) { // the doors, the lamps, and who stands where
   hallHours(true); hallDoor('coal', !!c.night.coal); hallDoor('ice', !!c.night.cup); hallDoor('grille', !!c.night.grille); LW.mercy = Math.min(lwLevel() === LW_LEVEL.breaker ? 0.3 : 1, (c.ends | 0) * 0.25);
@@ -182,7 +184,7 @@ const NIGHT = {
     left() { buddyState().zap = 4; BK.thief = null; if (BK.spear) BK.spear.visible = false; zapSit('shoulder'); },
   },
   g_night: {
-    begin(c) { c.night = c.night || {}; if (!zapHas()) buddyState().zap = 4; BK.lock = 0; GUIDE.want = { speak: false }; if (c.night.on) { nightFalls(c); if (inHallNow() || G.player.under) heroPut(131.6, 31, -Math.PI / 2); GUIDE.want = { speak: true }; return; } zapSit('shoulder'); const o = HP.oren; if (!o || Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 3) hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); },
+    begin(c) { c.night = c.night || {}; if (!zapHas()) buddyState().zap = 4; BK.lock = 0; GUIDE.want = { speak: false }; if (c.night.on) { nightFalls(c); bkDoorstep(c.night); GUIDE.want = { speak: true }; return; } zapSit('shoulder'); const o = HP.oren; if (!o || Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 3) hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); },
     step: stepNightWay,
     at(c) {
       const N = c.night || {}, h = hallMe(); if (!N.on) return at2(HP.oren || HALL.orenPlan, 'Dr. Oren'); if (G.player.under) return null; if (!N.cup && !inHallNow()) return { x: 118 * PX, y: 15.4 * PX, label: 'The Coal Door' }; if (lwLevel() === LW_LEVEL.breaker) return null; // on the hardest level the plan is all there is
@@ -193,7 +195,7 @@ const NIGHT = {
   },
   g_vault: {
     begin(c) { c.night = Object.assign(c.night || {}, { on: 1, coal: 1, cup: 1, grille: 1 }); if (!LW.quiet || LW.mode !== 'night') nightFalls(c); if (!G.player.under) vaultPut(); BK.hold = 0; BK.key = 0; hpPut('oren', 85.8, 33.5, Math.atan2(-1.5, 2.2)); }, // Dr. Oren on the far side: beside the case E would only talk
-    step: stepVault, at: () => null, hint: () => (nearTo(HALL.vault.x, HALL.vault.z, 2) ? `Hold ${K('e')}. Nothing hurries` : 'Go to the case in the middle of the vault'),
+    step: stepVault, at: () => null, hint: () => (nearTo(HALL.vault.x, HALL.vault.z, 2.5) ? `Hold ${K('e')}. Nothing hurries` : 'Go to the case in the middle of the vault'),
     left() { BK.hold = 3; },
   },
   g_out: {
