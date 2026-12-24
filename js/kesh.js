@@ -20,10 +20,15 @@ function keshCart() {
   const wheels = ['FL', 'FR', 'BL', 'BR'].map(k => { const w = keshPart('RustCart_wheel' + k, 'RustCart_low_wheel' + k); if (k[1] === 'R') { const t = new THREE.Group(); t.rotation.y = Math.PI; t.add(...w.children); w.add(t); } v.add(w); return w; });
   v.userData = { kind: 'cart', height: 2.7, body, wheels, flag }; return v;
 }
+// mood: no sweet-shop wraps. Every strong colour is bleached to sand and grey; only red stays, faded.
+function sandCloth(m) {
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 q = diffuseColor.rgb; float hi = max(q.r, max(q.g, q.b)), l = dot(q, vec3(0.3, 0.6, 0.1)), sat = (hi - min(q.r, min(q.g, q.b))) / max(hi, 0.001), red = step(q.g, q.r * 0.3) * step(q.b, q.r * 0.3); diffuseColor.rgb = 0.74 * mix(q, mix(l * vec3(1.06, 0.96, 0.80), vec3(0.24, 0.045, 0.03) * (0.4 + 2.0 * l), red), 0.8 * smoothstep(0.3, 0.65, sat)); }'); };
+  m.customProgramCacheKey = () => 'sandcloth'; return m;
+}
 function keshRaider(person, i = KESH.look++) {
   const hi = KESH.n['Raider_' + (((i % 4) + 4) % 4)], lo = KESH.n['Raider_low_' + (((i % 4) + 4) % 4)]; let main = null; const all = []; person.traverse(o => { if (o.isSkinnedMesh) { all.push(o); if (!main && o.material.colorWrite !== false && !(o.layers.mask === 4)) main = o; } });
   if (!main) return person; const bones = hi.skeleton.bones.map(b => person.getObjectByName(b.name)); if (bones.some(b => !b)) return person;
-  const sk = new THREE.Skeleton(bones, hi.skeleton.boneInverses), I = new THREE.Matrix4(), old = main.geometry; main.geometry = hi.geometry; main.material = hi.material.clone(); main.bind(sk, I); main.frustumCulled = false;
+  const sk = new THREE.Skeleton(bones, hi.skeleton.boneInverses), I = new THREE.Matrix4(), old = main.geometry; main.geometry = hi.geometry; main.material = sandCloth(hi.material.clone()); main.bind(sk, I); main.frustumCulled = false;
   for (const o of all) if (o !== main) { o.geometry = lo.geometry; o.bind(sk, I); o.frustumCulled = false; } // the shadow is cast by the light version
   let known = false; if (typeof LODS !== 'undefined') { for (const l of LODS) if (l.m === main) { l.hi = hi.geometry; l.lo = lo.geometry; known = true; } if (!known) keshLod(main, lo.geometry, 9.5); }
   void old; person.userData.raiderLook = i; return person;

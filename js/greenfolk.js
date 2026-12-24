@@ -8,8 +8,8 @@
 
 const GF = { list: [], world: null, t: 0 };
 const GF_INFO = { // len: how long it is in the queue; r: how wide; pitch: of its voice
-  spore: { len: 1.0, r: 0.35, size: 1.0, pitch: 0.5 }, cub: { len: 1.7, r: 0.35, size: 1.05, pitch: 0.6 }, lizard: { len: 1.2, r: 0.4, size: 1.15, pitch: 0.6 },
-  drone: { len: 1.4, r: 0.4, size: 1.25, pitch: 0.7, fly: 1.35 }, moss: { len: 9.4, r: 1.6, size: 1.55, pitch: 0.2 }, queen: { len: 8, r: 2, size: 2.0, pitch: 0.16 },
+  spore: { len: 1.0, r: 0.35, size: 1.0, pitch: 0.5 }, cub: { len: 1.8, r: 0.35, size: 1.3, pitch: 0.6 }, lizard: { len: 1.2, r: 0.4, size: 1.15, pitch: 0.6 },
+  drone: { len: 1.4, r: 0.4, size: 1.25, pitch: 0.7, fly: 1.35 }, moss: { len: 11, r: 1.9, size: 1.95, pitch: 0.2 }, queen: { len: 8, r: 2, size: 2.0, pitch: 0.16 },
 };
 function gfAdd(kind, x, z, o) { const I = GF_INFO[kind], q = Object.assign({ kind, x, z, y: 0, a: 0, act: 'stand', v: 0, low: 0, sit: 0, hop: 0, nod: 0, jolt: 0, grey: 0, size: I.size, len: I.len, seed: Math.random() * 10, on: true, look: null }, o); GF.list.push(q); return q; }
 function gfDrop(q) { if (!q) return; if (q.body) { q.body.g.removeFromParent(); freeView(q.body.g); if (q.body.free) q.body.free(); q.body = null; } GF.list = GF.list.filter(o => o !== q); }
@@ -96,8 +96,8 @@ function silentShapes() {
 }
 const heartAt = t => { const k = t % 1.7; return Math.exp(-(((k - 0.2) / 0.1) ** 2)) + 0.6 * Math.exp(-(((k - 0.52) / 0.13) ** 2)); };
 function silentBody(q) {
-  const S = silentShapes(), g = new THREE.Group(), lean = new THREE.Group(), hood = new THREE.Group(), skin = GF.silentMat || (GF.silentMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide })), fire = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.DoubleSide }); g.add(lean); hood.position.y = 1.74; lean.add(hood); for (const [geo_, m, p] of [[S.robe, skin, lean], [S.hood, skin, hood], [S.gill, fire, hood]]) { const o = new THREE.Mesh(geo_, m); o.castShadow = m === skin; o.receiveShadow = m === skin; p.add(o); }
-  const lamp = glow(GUARD.spore, 1.7, 0, -0.12, 0.1, hood, 0); lamp.material = lamp.material.clone(); const b = { g, tall: 2.2, keep: 1, free() { fire.dispose(); lamp.material.dispose(); } }; b.pose = (o, dt, t) => { const v = clamp(o.v / 3, 0, 1), beat = heartAt(t + o.seed), k = (o.glow ?? 1) * (0.35 + 0.65 * beat); fire.color.set(GUARD.spore).multiplyScalar(0.02 + 2.8 * k); lamp.material.opacity = 0.62 * k; o.lift = damp(o.lift || 0, o.shown ?? 1, 2.4, dt); hood.rotation.set(0.12 - 0.62 * o.lift + o.nod * 0.5 + o.low * 0.75 + Math.sin(t * 0.7 + o.seed) * 0.03, 0, Math.sin(t * 0.5 + o.seed * 2) * 0.03); lean.rotation.set(v * 0.13 + o.low * 0.22, 0, Math.sin(t * 0.8 + o.seed) * 0.018 + Math.sin(t * 2.4 + o.seed) * 0.03 * v); lean.position.y = Math.sin(t * 2.4 + o.seed) * 0.03 * v - o.low * 0.08; }; return b;
+  const S = silentShapes(), g = new THREE.Group(), lean = new THREE.Group(), hood = new THREE.Group(), skin = GF.silentMat || (GF.silentMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, defines: { STANDARD: '', FIGURE: '' } })), fire = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.DoubleSide }); g.add(lean); hood.position.y = 1.74; lean.add(hood); for (const [geo_, m, p] of [[S.robe, skin, lean], [S.hood, skin, hood], [S.gill, fire, hood]]) { const o = new THREE.Mesh(geo_, m); o.castShadow = m === skin; o.receiveShadow = m === skin; p.add(o); }
+  const lamp = glow(GUARD.spore, 1.7, 0, -0.12, 0.1, hood, 0); lamp.material = lamp.material.clone(); const b = { g, tall: 2.2, keep: 1, free() { fire.dispose(); lamp.material.dispose(); } }; b.pose = (o, dt, t) => { const v = clamp(o.v / 3, 0, 1), beat = heartAt(t + o.seed), k = (o.glow ?? 1) * (0.35 + 0.65 * beat); fire.color.set(GUARD.spore).multiplyScalar(0.02 + 1.5 * k); lamp.material.opacity = 0.4 * k; o.lift = damp(o.lift || 0, o.shown ?? 1, 2.4, dt); hood.rotation.set(0.12 - 0.62 * o.lift + o.nod * 0.5 + o.low * 0.75 + Math.sin(t * 0.7 + o.seed) * 0.03, 0, Math.sin(t * 0.5 + o.seed * 2) * 0.03); lean.rotation.set(v * 0.13 + o.low * 0.22, 0, Math.sin(t * 0.8 + o.seed) * 0.018 + Math.sin(t * 2.4 + o.seed) * 0.03 * v); lean.position.y = Math.sin(t * 2.4 + o.seed) * 0.03 * v - o.low * 0.08; }; return b;
 }
 const GF_BODY = {
   cub(q) { const b = gfSculpt('panther'), B = b.u.bones; if (B && !q.sleeps) b.embers = emberLine(B, b); b.pose = (o, dt, t) => { gfPoseCat(b, o, dt, t); if (b.embers) { const k = 0.35 + 0.65 * (o.ember ?? 1) * (0.75 + 0.25 * Math.sin(t * 2.3) * Math.sin(t * 1.1 + 1)); b.embers.color.set(GUARD.cub).multiplyScalar(3.4 * k); } }; return b; },
@@ -114,7 +114,7 @@ function gfDrumShape(r, h, color) { // a skin over a hollow log, with cords
 }
 
 // The moss-back. Its shape as ground: the back is a meadow, the tail a ramp that lies on the floor. Metres, z forwards.
-const MOSS = { wide: 0.8, front: 0.9, back: -2.05, tail: -5.1, tailWide: 0.42 };
+const MOSS = { wide: 0.6, front: 0.62, back: -2.05, tail: -5.1, tailWide: 0.42 };
 const MOSS_PATH = [[-5.1, 0], [-4.91, 0.16], [-4.52, 0.42], [-4.13, 0.68], [-3.76, 0.97], [-3.39, 1.26], [-3.02, 1.57], [-2.67, 1.89], [-2.32, 2.22], [-1.99, 2.59], [-1.69, 2.62], [-1.2, 2.74], [-0.71, 2.81], [-0.2, 2.88], [0.32, 2.94], [0.83, 2.93], [0.9, 2.93]];
 function mossGround(lx, lz) { // how high it is there with the tail down (the measured model), or -1 beside it
   if (lz < MOSS.tail || lz > MOSS.front || Math.abs(lx) > (lz >= MOSS.back ? MOSS.wide : MOSS.tailWide) + 0.05) return -1; const P = MOSS_PATH; for (let i = 1; i < P.length; i++) if (lz <= P[i][0]) return mix(P[i - 1][1], P[i][1], (lz - P[i - 1][0]) / (P[i][0] - P[i - 1][0])) - (lz >= MOSS.back ? 0.1 * (lx / MOSS.wide) ** 2 : 0); return P[P.length - 1][1];
@@ -146,7 +146,7 @@ function mossPose(b, q, dt, t) {
 // Nobody stands between the eye of the camera and the hero: whoever would, steps aside (only in the picture; js/line.js knows nothing of it).
 function gfAside(q, c, dt) {
   const p = G.player, hx = p.x / PX - c.x, hz = p.y / PX - c.z, L = Math.hypot(hx, hz) || 1, dx = q.x - c.x, dz = q.z - c.z, along = (dx * hx + dz * hz) / L, off = (dx * hz - dz * hx) / L, on = !G.cine && !G.dialogue && L < 14 && along > -1 && along < L - 0.25 && !linePostOf(q);
-  if (!q.lean_) q.lean_ = off >= 0 ? 1 : -1; if (Math.abs(off) > 0.6) q.lean_ = Math.sign(off); const need = on ? ({ drone: 2.1, lizard: 1.35, moss: 0 }[q.kind] ?? 0.95) * clamp((along + 1) / 1.5, 0, 1) * clamp((L - 0.25 - along) / 0.9, 0, 1) : 0;
+  if (!q.lean_) q.lean_ = off >= 0 ? 1 : -1; if (Math.abs(off) > 0.6) q.lean_ = Math.sign(off); const need = on ? ({ drone: 2.3, lizard: 2.0, spore: 2.7, cub: 1.5, moss: 0 }[q.kind] ?? 1.2) * clamp((along + 1) / 1.5, 0, 1) * clamp((L - 0.25 - along) / 0.9, 0, 1) : 0;
   q.push = damp(q.push || 0, need > Math.abs(off) ? (need - Math.abs(off)) * q.lean_ : 0, 5, dt); q.px = hz / L * q.push; q.pz = -hx / L * q.push;
 }
 function viewGreen(dt) {
