@@ -45,7 +45,7 @@ function courtCloth(o, stone_, whole) { // whole: a figure in one piece (court.g
         transformed.x += sway * 0.035 * sin(T_ * 1.1 + y * 2.6 + seed) * (1.0 - smoothstep(0.2, 1.5, y)); transformed.z += sway * 0.05 * sin(T_ * 0.8 + y * 2.0 + seed * 1.7) * (1.0 - smoothstep(0.2, 1.5, y));
         float bend = pose.x * 0.95 + pose.z * 0.55 + pose.y * 0.35, k = smoothstep(1.25, 2.1, y) * bend; float dy = y - 1.25, cs = cos(k), sn = sin(k); if (dy > 0.0) { float z0 = transformed.z; transformed.y = 1.25 + dy * cs - z0 * sn; transformed.z = z0 * cs + dy * sn; }
         transformed.y -= pose.y * 0.62 * smoothstep(0.0, 1.2, y); transformed.xz *= 1.0 + pose.y * 0.32 * (1.0 - smoothstep(0.0, 1.0, y)); transformed.z += pose.y * 0.22 * smoothstep(0.1, 0.6, y) * (1.0 - smoothstep(0.7, 1.3, y)); } }`);
-    s.fragmentShader = 'varying float vThin;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb *= 0.12;\n ${stone_ ? '' : 'if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vThin * vThin * 1.15) discard;'}`);
+    s.fragmentShader = 'varying float vThin;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb *= 0.12;\n ${stone_ ? '' : 'if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vThin * vThin * 1.15 * smoothstep(0.8, 2.3, length(vViewPosition))) discard;'}`);
   }; m.customProgramCacheKey = () => 'court' + (stone_ ? 1 : 0) + (whole ? 'w' : ''); return m;
 }
 const courtBody = () => geo('gh-court', courtShape);
