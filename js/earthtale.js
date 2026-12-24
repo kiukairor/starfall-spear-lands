@@ -102,7 +102,7 @@ function heroSits(l) {
 { const spot = talkSpot; talkSpot = function (model) {
   const d = G.dialogue, l = d && d.lines && d.lines[d.i]; if (!BENCHED.k || !l || model.userData.named !== 'voss' || d.i && l[0] === 'voss') return spot(model); const b = benchSeat(0), c = benchSeat(4.2, 3.1), y = hillAt(b.x, b.z);
   if (camRay(b.x, y + 1.2, b.z, (c.x - b.x) / 3.53, 0, (c.z - b.z) / 3.53, 3.6) < 3.4) return spot(model); return { pos: TALK.a.set(c.x, y + 1.35, c.z), look: { x: b.x, y: y + 0.7, z: b.z } }; };
-  const cam = talkCamera; talkCamera = function () { cam(); if (BENCHED.k > 0.3 && R.hero) R.hero.visible = true; }; } // he sits beside, never in front
+  const cam = talkCamera; talkCamera = function () { cam(); if (BENCHED.k > 0.3 && R.hero) { R.hero.visible = true; FOLK.fill.value *= 1 - 0.85 * BENCHED.k; } }; } // he sits beside, never in front
 const SIT_UP = 0.06; // the pose is made for a lower seat
 // The two who sit: on a bench by the river, and on a kitchen chair in front of a door that is not there any more.
 function seatFor(id, q) {
