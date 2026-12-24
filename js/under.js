@@ -64,7 +64,7 @@ const UNDER_THINGS = { // what stands in a room: a few plain things along the wa
   salt(g, r, wood) { const s = mat('#a8a298', { rough: 1 }); for (let i = 0; i < 3; i++) { const h = mesh(heapGeometry(0.62 - i * 0.1, 0.36 - i * 0.06, i), s, r.x + (i - 1) * 0.78, r.y, r.z - r.d + 0.6 + i * 0.14, g); h.castShadow = false; } mesh(new THREE.BoxGeometry(1.5, 0.5, 0.6), wood, r.x - r.w + 1, r.y + 0.25, r.z + r.d - 0.5, g); },
 };
 function underBuild(F) {
-  unSetup(); const s = F.scene, rock = stoneMat({ vc: true, color: '#b39a7e', wet: 0.7, deep: 0.5, fine: 1.2, lay: 1, m: 1.7, tri: true, tone: 0.8, relief: 0.8 }), wood = mat('#3e2c20', { rough: 0.85 }), iron = mat('#2a2a2c', { metal: 0.7, rough: 0.5 }); F.levels = []; const N = UNDER.rooms.length; F.lit = {}; F.rooms = {};
+  unSetup(); const s = F.scene, rock = stoneMat({ vc: true, color: '#b39a7e', wet: 0.7, deep: 0.5, fine: 1.2, lay: 1, m: 1.7, tri: true, tone: 0.8, relief: 0.8 }), wood = mat('#3e2c20', { rough: 0.85 }), iron = mat('#2a2a2c', { metal: 0.7, rough: 0.5 }); F.levels = []; const N = UNDER.rooms.length; F.lit = {}; F.rooms = {}; const was = earthProg().under;
   for (const l of [0, 1, 2]) { const g = new THREE.Group(), m = new THREE.Mesh(unMesh(l), rock); m.receiveShadow = true; g.add(m); s.add(g); F.levels.push(g); }
   F.flames = flamesMesh(N); F.flames.material.uniforms.lean.value.set(0, 0); s.add(F.flames); F.glows = [];
   UNDER.rooms.forEach((q, i) => { const r = F.rooms[q[0]] = { id: q[0], i, level: q[1], x: q[2], z: q[3], w: q[4], d: q[5], y: -q[1] * UNDER.high, kind: q[6] }, g = F.levels[q[1]]; r.cx = r.x + (r.w - 0.55) * (i % 2 ? 1 : -1); r.cz = r.z + r.d - 0.55; if (q[0] === 'z') { r.cx = r.x - r.w + 0.7; r.cz = r.z - r.d + 0.8; }
@@ -72,7 +72,7 @@ function underBuild(F) {
     if (UNDER_THINGS[r.kind]) UNDER_THINGS[r.kind](g, r, wood, iron); });
   // the knife over the doors of the butchers
   const cut = new THREE.MeshStandardMaterial({ color: '#1c1512', roughness: 1 }); for (const [a, b] of UNDER.knives) { const A = F.rooms[a], B = F.rooms[b], l = Math.hypot(B.x - A.x, B.z - A.z), u = (B.x - A.x) / l, v = (B.z - A.z) / l, e = Math.min(A.w / Math.max(1e-6, Math.abs(u)), A.d / Math.max(1e-6, Math.abs(v))); const k = new THREE.Group(); mesh(new THREE.BoxGeometry(0.42, 0.15, 0.03), cut, 0.12, 0, 0, k); mesh(new THREE.BoxGeometry(0.22, 0.045, 0.03), cut, -0.2, 0.03, 0, k); k.position.set(A.x + u * (e - 0.1), A.y + 2.42, A.z + v * (e - 0.1)); k.rotation.y = Math.atan2(-u, -v); F.levels[A.level].add(k); }
-  cellarWater(F); underLast(F); const a = F.rooms.a1; F.P.x = a.x - 1; F.P.z = a.z; F.P.y = 0; F.P.a = F.yaw = 0; F.level = 0; F.lights = null; F.near = [0, 1].map(i => { const p = new THREE.PointLight('#ffa050', 0, 9, 1.7); if (!i) flameShade(p); s.add(p); return p; });
+  cellarWater(F); underLast(F); const a = F.rooms.a1; F.P.x = a.x - 1; F.P.z = a.z; F.P.y = 0; F.P.a = F.yaw = 0; F.level = 0; if (was) { for (const k of was.lit) if (F.rooms[k]) F.lit[k] = -9; F.count = was.lit.length; F.said.first = 1; const q = F.rooms[was.at]; if (q) { F.level = q.level; F.P.x = q.x; F.P.z = q.z; F.P.y = q.y; } } F.lights = null; F.near = [0, 1].map(i => { const p = new THREE.PointLight('#ffa050', 0, 9, 1.7); if (!i) flameShade(p); s.add(p); return p; });
 }
 // The old channel: a dark ribbon that shines, along the floor of four cellars; at the last one it goes up the wall and nobody is surprised but ARIA.
 function cellarWater(F) {
@@ -103,6 +103,8 @@ function heapGeometry(r, h, seed) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, b, a + m, b, b + m, a + m); } o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals(); return o;
 }
 const underDef = {
+  leave: 'go back up to the street', mark: F => F.count || 0, markK: 0.8, still(F) { this.help(F); insideHint(F, 's' + F.markN, 'Follow the small light. It waits in the next doorway.'); },
+  keep(F) { const r = F.room; earthProg().under = { lit: Object.keys(F.lit), at: r && r.id !== 'z' && F.lit[r.id] ? r.id : (earthProg().under || {}).at }; },
   fog: '#040405', near: 3.5, end: 21, amb: 0.05, hero: 0.7, back: 0.55, lamp: 1.25, lampFar: 11, lampColor: '#cfe2f2', speed: 2.9, build: underBuild, camFar: 2.5,
   floor(x, z, y, F) { const l = F.level; if (unField(l, x, z) > -0.02) { // the foot of a stair belongs to both levels, or one would get stuck between them
       for (const s of UNDER.S) if (l === s.up || l === s.lo) { const m = (x - s.x0) * s.u + (z - s.z0) * s.v, e = Math.abs((x - s.x0) * s.v - (z - s.z0) * s.u); if (Math.abs(m - s.len) < 1 && e < unWide - 0.05 && unField(l === s.up ? s.lo : s.up, x, z) < -0.02) return -s.up * UNDER.high - Math.min(1, m / s.len) * UNDER.high; } return null; } if (l === 1 && x > 55.4) return null; return unBase(l, x, z); },
