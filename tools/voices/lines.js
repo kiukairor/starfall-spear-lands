@@ -9,7 +9,7 @@ const WHO = 'aria mira tobi voss brann oren nalu kiri zara ves lio ilse dex raxa
 // Texts put together while the game runs: what can stand in the gap. [start of the text, [every value]]. A gap that is not listed here is reported.
 const GAPS = require('./gaps.js');
 const lines = new Map(), odd = [];
-const add = (who, text, place) => { if (!/[a-z]/i.test(text) || /^[a-z]+$/.test(text)) return; /* ['dob', 'hush'] is a name beside a name, not a line */ const id = idOf(who, text); if (!lines.has(id)) lines.set(id, { id, who, text, place }); };
+const add = (who, text, place) => { if (!/[a-z]{2}/i.test(text) || /^[a-z_]+$/.test(text)) return; /* ['dob', 'hush'] is a name beside a name, not a line */ const id = idOf(who, text); if (!lines.has(id)) lines.set(id, { id, who, text, place }); };
 const plain = q => Function('"use strict";return ' + q)(); // a quoted text, with its escapes
 const STR = String.raw`'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"`, TPL = '`(?:[^`\\\\]|\\\\.)*`';
 function take(who, raw, place) {
@@ -19,9 +19,10 @@ function take(who, raw, place) {
 }
 for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))) {
   const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), at = i => `${f}:${src.slice(0, i).split('\n').length}`;
-  // ['who', 'text'] and the remarks ['what is in your hand', 'who', 'text'], also with pick([...]) or a choice of texts
-  const re = new RegExp(String.raw`\[(?:'[\w:]+', )?'(${WHO.join('|')})', (${STR}|${TPL}|pick\()`, 'g'); let m;
-  while ((m = re.exec(src))) {
+  // ['who', 'text'] and the remarks ['what is in your hand', 'who', 'text'], also with pick([...]) or a choice of texts; say('who', 'text') in a film; ['who', late ? 'text' : 'text']
+  const re = new RegExp(String.raw`(?:\[(?:'[\w:]+', )?|(\w\())'(${WHO.join('|')})', (?:[\w.!]+ \? (${STR}) : )?(${STR}|${TPL}|pick\()`, 'g'); let q;
+  while ((q = re.exec(src))) {
+    const m = [q[0], q[2], q[4]]; m.index = q.index; if (q[1] && !/[ .!?]/.test(q[4])) continue; if (q[3]) take(m[1], q[3], at(m.index));
     if (m[2] !== 'pick(') { take(m[1], m[2], at(m.index)); continue; }
     let d = 1, i = re.lastIndex; while (d && i < src.length) { const c = src[i]; if (c === "'") { const s = new RegExp(STR, 'y'); s.lastIndex = i; s.exec(src); i = s.lastIndex; continue; } d += c === '(' ? 1 : c === ')' ? -1 : 0; i++; }
     for (const s of src.slice(re.lastIndex, i).match(new RegExp(STR, 'g')) || []) take(m[1], s, at(m.index));

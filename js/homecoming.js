@@ -130,7 +130,7 @@ function stepGoodbye(dt) {
 }
 // Captain Raxa's logbook: leather, a hand's breadth, one page with a folded corner. She wrote eleven strokes on it, in rows of five.
 function logbook() {
-  const g = new THREE.Group(), leather = mat('#4a2c1c', { rough: 0.85 }), W = 0.2, H = 0.27, paper = cityTexture('logbook', 256, 344, (c, w, h) => {
+  const g = new THREE.Group(), leather = mat('#7a4a2a', { rough: 0.8 }), W = 0.2, H = 0.27, paper = cityTexture('logbook', 256, 344, (c, w, h) => {
     c.fillStyle = '#d9c9a2'; c.fillRect(0, 0, w, h); const r = seededRandom(11), shade = c.createLinearGradient(0, 0, w, 0); shade.addColorStop(0, 'rgba(60,34,12,.5)'); shade.addColorStop(0.18, 'rgba(60,34,12,0)'); shade.addColorStop(1, 'rgba(60,34,12,.16)'); c.fillStyle = shade; c.fillRect(0, 0, w, h);
     c.strokeStyle = '#2a1a12'; c.lineCap = 'round'; c.lineWidth = 1.7; for (let i = 0; i < 9; i++) { let x = 30, y = 40 + i * 17; const end = i === 8 ? 120 : 206 + r() * 22; while (x < end) { const word = 12 + r() * 26; c.beginPath(); c.moveTo(x, y); for (let q = x; q < Math.min(x + word, end); q += 3.4) c.lineTo(q, y + (r() - 0.5) * 7); c.stroke(); x += word + 7; } }
     c.lineWidth = 4; for (let i = 0; i < 11; i++) { const g5 = Math.floor(i / 5), k = i % 5, x = 42 + g5 * 66; c.beginPath(); if (k < 4) { c.moveTo(x + k * 11, 226 + r() * 5); c.lineTo(x + k * 11 + 2, 268 + r() * 5); } else { c.moveTo(x - 8, 260); c.lineTo(x + 42, 232); } c.stroke(); }
@@ -138,8 +138,8 @@ function logbook() {
   });
   const sheet = new THREE.MeshStandardMaterial({ map: paper, roughness: 0.95 }), edge = mat('#cdbb92', { rough: 1 });
   mesh(new THREE.BoxGeometry(W + 0.012, 0.012, H + 0.012), leather, W / 2, -0.014, 0, g); mesh(new THREE.BoxGeometry(W, 0.022, H), [edge, edge, sheet, edge, edge, edge], W / 2, 0.002, 0, g);
-  const lid = new THREE.Group(); lid.position.y = 0.014; mesh(new THREE.BoxGeometry(W + 0.012, 0.01, H + 0.012), leather, W / 2, 0.006, 0, lid); mesh(new THREE.PlaneGeometry(W - 0.01, H - 0.01).rotateX(Math.PI / 2), edge, W / 2, 0, 0, lid); const hinge = new THREE.Group(); hinge.rotation.order = 'YXZ'; g.add(lid);
-  g.userData.lid = { rotation: { set y(v) { lid.rotation.z = -v; } } }; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+  const lid = new THREE.Group(); lid.position.y = 0.014; mesh(new THREE.BoxGeometry(W + 0.012, 0.01, H + 0.012), leather, W / 2, 0.006, 0, lid); mesh(new THREE.PlaneGeometry(W - 0.01, H - 0.01).rotateX(Math.PI / 2), edge, W / 2, 0, 0, lid); g.add(lid);
+  g.userData.lid = lid; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
 function buildNight(done) {
   const s = shipPos(), S = { x: s.x / PX, z: s.y / PX }, y0 = terrainY(S.x, S.z), p = G.player, was = { x: p.x, y: p.y, c: G.clock }, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, yaw = -0.6, V3 = THREE.Vector3;
@@ -155,19 +155,23 @@ function buildNight(done) {
     const R0 = 5.4 + (i % 3) * 0.7, w = speed * T / R0 + i * 1.05, a = (i % 2 ? 1 : -1) * w; c.x = S.x + Math.cos(a) * R0; c.z = S.z + Math.sin(a) * R0; const d = i % 2 ? 1 : -1; c.a = Math.atan2(-Math.sin(a) * d, Math.cos(a) * d); c.sp = Math.min(3.4, speed); };
   const hero = (a, b, ta, tb) => { const [x, z] = L(a, b), [tx, tz] = L(ta, tb); p.x = x * PX; p.y = z * PX; p.angle = Math.atan2(tz - z, tx - x); };
   const night = k => { const n = nightAmount(); for (const g of lamps) g.material.opacity = (0.25 + 0.65 * n) * (0.93 + Math.random() * 0.07) * k; };
-  const lid = () => { const c = who('mira'); return c; };
-  // Tobi with the logbook, Mira beside him with ARIA's dark light, and you in front of them. open: the book 0..1, up: he looks at you 0..1, hand: hers on the book 0..1.
-  const page = () => { if (HC.book) return; HC.book = logbook(); R.scene.add(HC.book); hero(6.7, 0.35, 5.3, 1.3); };
-  const readPage = (open, up, hand) => {
-    G.clock = 4; night(0); crew.forEach((c, i) => { stand(c, [5.3, 5.05, 1.4, 2.4, -0.4, 0.8][i], [1.3, 2.15, 6.6, 5.8, 6.6, 7.4][i], ...(i < 2 ? [6.7, 0.35] : [5.3, 1.3])); c.hold = c.talk = false; c.point = null; c.l.visible = false; });
-    show(0); const T = who('tobi').m, M = who('mira').m, B = HC.book, h = 0.98 - 0.05 * up; if (!B) return; T.updateMatrixWorld(true); M.updateMatrixWorld(true);
-    B.position.set(0, h, 0.42).applyMatrix4(T.matrixWorld); B.rotation.set(-0.62 + up * 0.25, T.rotation.y + Math.PI, 0, 'YXZ'); B.userData.lid.rotation.y = -Math.PI * open * 0.97;
-    for (const i of [0, 1]) aimArm(T, i, new V3((i ? 1 : -1) * 0.15, h - 0.03, 0.42).applyMatrix4(T.matrixWorld), 1); const l = new V3(0.2, 1.0, 0.4).applyMatrix4(M.matrixWorld); aimArm(M, 1, l, 0.9); if (hand > 0) aimArm(M, 0, l.clone().lerp(B.position, hand), 0.4 + 0.6 * hand);
-    KN.lampFilm = { x: l.x, y: l.y + 0.1, z: l.z, s: 1.5, n: 0 };
+  // Before dawn. The others are asleep, the ship is under its canvas. Tobi with the logbook, Mira beside him with ARIA's dark light; you are where the camera is.
+  // open: the book 0..1, up: he looks at you 0..1, hand: hers on the book 0..1. F(f, r, y): so far in front of him, so far to the side where Mira stands.
+  const TB = [5.5, 0.55], TF = [0.985, 0.17], F = (f, r, h) => { const [x, z] = L(TB[0] + TF[0] * f - TF[1] * r, TB[1] + TF[1] * f + TF[0] * r); return new V3(x, y0 + h, z); }, eye = new V3();
+  const page = () => { if (HC.book) return; HC.book = logbook(); R.scene.add(HC.book); R.heroHide = true; R.lantern.color.set('#ffb067'); yard.visible = piece.visible = false; ship.visible = false; sheet.visible = true; DG.y = 0; [DG.x, DG.z] = L(-6.4, 3.4); DG.a = yaw + 0.5; dragonClip('idle', false, 0); if (body) body.heat(0); };
+  const readPage = (t, open, up, hand, cam) => {
+    G.clock = DAY_CYCLE.dawnStart - 4; night(1); weld.material.opacity = 0; const lamp = F(0.95, -0.75, 0); p.x = lamp.x * PX; p.y = lamp.z * PX; for (const c of crew) { c.m.visible = c.id === 'tobi' || c.id === 'mira'; c.hold = c.talk = false; c.point = null; c.sp = 0; }
+    const T = who('tobi'), M = who('mira'), B = HC.book, m = F(-0.12, 0.56, 0), f = F(3, 0, 0), o = F(2.4, 0.2, 0); if (!B) return; [T.x, T.z] = L(TB[0], TB[1]); T.a = Math.atan2(f.x - T.x, f.z - T.z); M.x = m.x; M.z = m.z; M.a = Math.atan2(o.x - m.x, o.z - m.z); show(t);
+    T.m.updateMatrixWorld(true); M.m.updateMatrixWorld(true); const h = 1.12; B.position.set(0, h, 0.38).applyMatrix4(T.m.matrixWorld); B.rotation.set(0.5, T.a + Math.PI, 0, 'YXZ'); B.userData.lid.rotation.z = Math.PI * open * 0.96;
+    const lower = (m, i, x, y, z, k = 1) => { const u = m.userData; if (u.elbows && u.hands) swingBone(u.elbows[i].parent, u.hands[i], new V3(x, y, z).applyMatrix4(m.matrixWorld), k); }; // the upper arm hangs, the forearm carries
+    for (const i of [0, 1]) lower(T.m, i, (i ? 1 : -1) * (0.12 + 0.06 * open), h - 0.04, 0.5); lower(M.m, 1, 0.16, 1.2, 0.6); M.m.updateMatrixWorld(true); const l = new V3(0.2, 1.1, 0.4).applyMatrix4(M.m.matrixWorld); if (M.m.userData.hands) M.m.userData.hands[1].getWorldPosition(l); if (hand > 0) aimArm(M.m, 0, eye.copy(B.position).add(new V3(0, 0.03, 0)), hand);
+    eye.lerpVectors(B.position, cam, up); eye.y -= hillAt(eye.x, eye.z) * up; lookTowards(T.m, eye.x, eye.y, eye.z, 1, -1); lookTowards(M.m, mix(B.position.x, T.x, up), mix(B.position.y, 1.3, up), mix(B.position.z, T.z, up), 0.9, -1);
+    KN.lampFilm = { x: l.x, y: l.y + 0.13 + hillAt(l.x, l.z), z: l.z, s: 1.3, n: 0 };
   };
+  const leavePage = () => { if (HC.book) { HC.book.removeFromParent(); freeMade(HC.book); HC.book = null; } KN.lampFilm = null; R.heroHide = false; R.lantern.color.set('#9fe8ff'); for (const c of crew) c.m.visible = true; };
   const back = filmClears([[S.x, S.z, 11], ...[[13, 9, 6], [9, 6, 5], [9, -7, 6], [12, -10, 5]].map(([a, b, r]) => [...L(a, b), r])]);
   const end = () => {
-    back(); for (const o of [yard, ship, sheet, piece, weld, ...lamps, ...crew.flatMap(c => [c.m, c.l])]) o.removeFromParent(); sheet.geometry.dispose(); freeMade(yard, ship, ...crew.flatMap(c => [c.m, c.l])); HC.film = false; DG.weld = null; HC.built = G.prog; G.prog.story.flags.newShip = true; DG.film = false; BD.mode = ''; DG.world = null; KN.lampFilm = null; nightfall(0); G.clock = 4; G.wasNight = false; const [x, z] = L(5.4, 3.4); p.x = x * PX; p.y = z * PX; keepOnLand(p); p.angle = R.cam.yaw = Math.atan2(S.z - z, S.x - x); R.cam.ready = false; scoreRelease(); done();
+    leavePage(); back(); for (const o of [yard, ship, sheet, piece, weld, ...lamps, ...crew.flatMap(c => [c.m, c.l])]) o.removeFromParent(); sheet.geometry.dispose(); freeMade(yard, ship, ...crew.flatMap(c => [c.m, c.l])); HC.film = false; DG.weld = null; HC.built = G.prog; G.prog.story.flags.newShip = true; DG.film = false; BD.mode = ''; DG.world = null; KN.lampFilm = null; nightfall(0); G.clock = 4; G.wasNight = false; const [x, z] = L(5.4, 3.4); p.x = x * PX; p.y = z * PX; keepOnLand(p); p.angle = R.cam.yaw = Math.atan2(S.z - z, S.x - x); R.cam.ready = false; scoreRelease(); done();
   };
   playCine([
     // Dusk. He brings the first piece.
@@ -194,20 +198,20 @@ function buildNight(done) {
     { dur: 6.6, fov: 56, start: () => { ship.visible = false; sheet.visible = true; yard.visible = false; BD.mode = ''; filmSay('tobi', 'Funny. I am putting back parts I have never seen. And I know where they all go.'); hero(3.4, -5.4, 0, 0); }, tick: (t, dt) => {
         G.clock = mix(DAY_CYCLE.nightStart + 14, DAY_CYCLE.dawnStart + 5, easeIO(t)); weld.material.opacity = 0; const n = (t * 3.2) % 1, up = t * 3.2 < 3, [hx, hz] = L(-9, -4); DG.x = hx - 18 * Math.sin(n * Math.PI); DG.z = hz - 26 * Math.sin(n * Math.PI); DG.y = up ? 24 * Math.sin(n * Math.PI) : 0; DG.a = n < 0.5 ? Math.PI + 0.6 : 0.6; dragonClip(DG.y > 0.5 ? 'fly' : 'idle', false, 0.2); DG.pace = 2; crew.forEach((c, i) => { walk(c, i, t * 26, 3.2); c.hold = (Math.floor(t * 5 + i) % 2) === 0; c.talk = false; c.point = null; }); show(t); night(1); },
       at: (t, pos, look) => { const [x, z] = L(13 - t * 1.2, 9 - t * 0.8); pos.set(x, Math.max(y0 + 2.6, terrainY(x, z) + 1.8), z); look.set(S.x, y0 + 5.4 - t * 1.4, S.z); } },
+    // The page. ARIA is dark, so somebody else can say it: Tobi reads what she folded away. No music, one lantern. (the turn of the story; long enough for a slow voice)
+    { dur: 8.6, fov: 30, start: () => { scoreHush(60); page(); filmSay('tobi', 'Before I put her light in. This was in the old hold. Captain Raxa\'s logbook. One page is folded down.'); }, tick: t => readPage(t, easeIO(clamp((t - 0.66) / 0.26, 0, 1)), t < 0.3 ? 1 - easeIO(clamp((t - 0.18) / 0.12, 0, 1)) : 0, 0, F(1.9, -0.9, 1.3)),
+      at: (t, pos, look) => { const k = easeIO(t); pos.copy(F(2.25 - k * 0.3, -1.15 + k * 0.2, 1.36)); look.copy(F(0, 0.26, 1.12)); } },
+    { dur: 10.2, fov: 35, start: () => filmSay('tobi', '"Turn eleven. Same farm, same farmer, same old ship. The Admiral says: do not hate the farmer. The farmer never knows."'), tick: t => readPage(t, 1, 0, 0, F(1.9, 0, 1.3)),
+      at: (t, pos, look) => { const k = easeIO(t); pos.copy(F(0.21, -0.05 - k * 0.03, 1.48 - k * 0.07)); look.copy(F(0.32, -0.07 - k * 0.02, 0.9)); } }, // with his eyes: eleven strokes, and room for one more
+    { dur: 10.2, fov: 27, start: () => filmSay('tobi', '"It is the ship that asks for the day back. Each time she gets it, the worlds are thinner." ... What farmer?'), tick: t => readPage(t, 1, easeIO(clamp((t - 0.76) / 0.07, 0, 1)), 0, F(1.7, 0, 1.32)),
+      at: (t, pos, look) => { const k = easeIO(t); pos.copy(F(1.85 - k * 0.45, -0.06, 1.28)); look.copy(F(0, 0.1 - k * 0.08, 1.2)); } }, // he looks up, at you
+    { dur: 9.0, fov: 30, start: () => filmSay('mira', 'Close it, Tobi. Put her light in. She folded that page herself. She will get to it.'), tick: t => readPage(t, 1 - easeIO(clamp((t - 0.16) / 0.16, 0, 1)), 0, easeIO(clamp((t - 0.02) / 0.12, 0, 1)), F(1.7, 0, 1.32)),
+      at: (t, pos, look) => { const k = easeIO(t); pos.copy(F(2.1 - k * 0.2, 0.75, 1.4)); look.copy(F(0, 0.34, 1.2)); }, end: leavePage },
     // Morning. One pull.
     { dur: 7.0, fov: 44, title: 'The Lumen', cap: 'Built in one night, by everybody', start: () => { ship.visible = true; sheet.visible = true; if (body) body.heat(0); scoreCue('victory', { hold: true }); hero(5.6, 4.6, 0, 0); dragonClip('idle', false, 0.2); }, tick: (t, dt) => {
         G.clock = mix(DAY_CYCLE.dawnStart + 8, DAY_CYCLE.length + 3, t); const k = clamp((t - 0.12) / 0.32, 0, 1); if (k > 0) at('pull', () => { sfx('swing', 0.8); if (AUDIO.ctx && NATURE.out) hiss(1.6, 0.4, 'lowpass', 1600, 260, 0, 0, 0.6); }); if (k < 1) pullSheet(sheet, k); else sheet.visible = false; const [hx, hz] = L(-7.4, 1.5); DG.x = hx; DG.z = hz; DG.y = 0; DG.a = yaw; if (t > 0.5) at('roar', () => { dragonClip('happy', true, 0.3); });
         const A = [[4.8, 3.4], [5.6, 2.2], [1.6, 5.2], [3.2, 4.6], [-0.4, 5.6], [0.6, 6.4]]; crew.forEach((c, i) => { stand(c, A[i][0], A[i][1], 0, 0); c.hold = false; c.talk = false; if (t > 0.4) { c.m.updateMatrixWorld(true); } }); show(t); if (t > 0.42) crew.forEach((c, i) => { for (const j of [0, 1]) aimArm(c.m, j, new V3((j ? 1 : -1) * (0.45 + 0.2 * Math.sin(SC_TIME.value * 9 + i)), 2.6, 0.1).applyMatrix4(c.m.matrixWorld), i % 3 === 2 ? 0 : 1); }); night(1 - t); },
       at: (t, pos, look) => { const k = easeIO(t), [x, z] = L(8.6 - k * 1.8, -4.6 - k * 1.4); pos.set(x, y0 + 1.5 + k * 1.1, z); look.set(S.x, y0 + 1.75, S.z); } },
-    // The page. She is dark, so somebody else can say it: Tobi reads what she folded away. No music. (STORY-BIBLE.md, a17 to a20)
-    { dur: 8.6, fov: 27, start: () => { scoreHush(60); sheet.visible = false; page(); filmSay('tobi', 'Before I put her light in. This was in the old hold. Captain Raxa\'s logbook. One page is folded down.'); }, tick: t => readPage(t < 0.62 ? 0 : easeIO((t - 0.62) / 0.3), 0, 0),
-      at: (t, pos, look) => { const k = easeIO(t), [x, z] = L(7.5 - k * 0.35, 0.1 + k * 0.1), [tx, tz] = L(5.3, 1.3); pos.set(x, y0 + 1.32, z); look.set(tx, y0 + 1.12, tz); } },
-    { dur: 10.2, fov: 24, start: () => filmSay('tobi', '"Turn eleven. Same farm, same farmer, same old ship. The Admiral says: do not hate the farmer. The farmer never knows."'), tick: () => readPage(1, 0, 0),
-      at: (t, pos, look) => { const k = easeIO(t), [x, z] = L(5.02 - k * 0.03, 1.62 - k * 0.03), b = HC.book.position; pos.set(x, y0 + 1.68 - k * 0.1, z); look.copy(b); } }, // over his shoulder: eleven strokes, and room for one more
-    { dur: 10.2, fov: 30, start: () => filmSay('tobi', '"It is the ship that asks for the day back. Each time she gets it, the worlds are thinner." ... What farmer?'), tick: t => readPage(1, clamp((t - 0.72) / 0.12, 0, 1), 0),
-      at: (t, pos, look) => { const k = easeIO(clamp((t - 0.66) / 0.24, 0, 1)), [x, z] = L(4.35, 2.75), [ax, az] = L(5.4, 1.2), [bx, bz] = L(6.7, 0.35); pos.set(x, y0 + 1.42, z); look.set(mix(ax, bx, k), y0 + mix(1.12, 1.32, k), mix(az, bz, k)); } }, // and there you stand
-    { dur: 9.0, fov: 28, start: () => filmSay('mira', 'Close it, Tobi. Put her light in. She folded that page herself. She will get to it.'), tick: t => readPage(1 - easeIO(clamp((t - 0.16) / 0.2, 0, 1)), 1, easeIO(clamp((t - 0.04) / 0.16, 0, 1))),
-      at: (t, pos, look) => { const k = easeIO(t), [x, z] = L(7.35 - k * 0.3, 1.0 + k * 0.05), [tx, tz] = L(5.25, 1.75); pos.set(x, y0 + 1.42, z); look.set(tx, y0 + 1.18, tz); }, end: () => { if (HC.book) { HC.book.removeFromParent(); freeMade(HC.book); HC.book = null; } } },
     // Her light goes into the nose. Three seconds of nothing at all.
     { dur: 10.4, fov: 30, start: () => { scoreHush(12); sheet.visible = false; filmSay('tobi', 'Here goes. Wake up, old ship. Please wake up.'); hero(5.0, -1.8, 3.6, 0); }, tick: (t, dt) => {
         const s2 = t * 10.4, [nx, nz] = L(body ? 4.05 : 3.5, 0), ny = y0 + (body ? 1.04 : 1.63); G.clock = 4; night(0); crew.forEach((c, i) => { stand(c, [4.9, 6.4, 4.0, 6.0, 1.2, 0.2][i], [0.95, 2.0, 3.6, 3.4, 5.8, 6.4][i], 3.4, 0); c.hold = false; c.talk = false; c.point = i === 0 && s2 < 3 ? new V3(nx, 1.6, nz) : null; }); show(t);
