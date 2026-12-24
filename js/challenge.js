@@ -39,7 +39,7 @@ const CHALLENGE = {
     mend:    [0, 0, 0, 0, 0, 0, 0],
     mendTo:  [0, 0, 0, 0, 0, 0, 0],
     kit:     [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
-    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, autoKit: 0, help: 0, bossKeeps: 1, raids: 0, pull: 1, friends: { pack: 0.75, boss: 0.65 } },
+    mendWait: 99, invuln: 0.5, aim: 1, reads: true, lose: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25], kits: 2, wake: 1, bossWake: [2, 2, 3], autoKit: 0, help: 0, bossKeeps: 1, raids: 0, pull: 1, friends: { pack: 0.75, boss: 0.65 } },
 };
 const CHALLENGE_DEFAULT = 'explorer';
 const challenge = () => G.trial ? CHALLENGE.breaker : CHALLENGE[G.prog && G.prog.difficulty] || CHALLENGE[CHALLENGE_DEFAULT];
@@ -123,6 +123,13 @@ function safeSpot(fell) {
   return null;
 }
 
+// Hard, but a fall must not make the next try harder: where the level has a row bossWake, whoever falls at a boss gets up with at least
+// as many medkits as it says for the first, second, third ... fall at this boss. Gives back the half sentence about it.
+function bossKits(n) {
+  const w = challenge().bossWake, prog = G.prog; if (!w) return ''; prog.potions = Math.max(prog.potions || 0, w[clamp(n, 1, w.length) - 1]);
+  return `, with ${['no', 'one', 'two', 'three', 'four', 'five'][prog.potions] || prog.potions} medkit${prog.potions === 1 ? '' : 's'}`;
+}
+
 function playerDied() {
   if (G.modal) return;
   const echo = !!G.trial; G.trial = null;
@@ -130,14 +137,16 @@ function playerDied() {
   const lost = echo ? 0 : Math.floor(prog.gold * dial('lose')), boss = G.enemies.find(e => e.storyBoss && !e.echo && !e.dead);
   prog.gold -= lost;
   G.player.hp = 0;
-  if (!echo) prog.falls = { step: prog.story.step, n: fallsHere() + 1 };
+  const at = fallsHere() && prog.falls.boss, here = boss ? { id: boss.type.id, n: (at && at.id === boss.type.id ? at.n : 0) + 1 } : at || null;
+  if (!echo) prog.falls = { step: prog.story.step, n: fallsHere() + 1, boss: here };
+  const kits = boss ? bossKits(here.n) : '';
   if (boss) G.bossWound = { id: boss.type.id, left: boss.hp / boss.maxHp };
   saveGame();
   sfx('death');
   const again = !echo && prog.falls.n >= 2 && c !== CHALLENGE.gentle ? ' This is a hard one. You can make it easier.' : '';
   const soft = !echo && prog.falls.n >= 2 && c.help ? ' Your armor now takes more of each blow.' : '';
   showModal('You are down',
-    `ARIA pulls you out. You get up close by, in full health.${boss && c.bossKeeps < 1 ? ` The ${boss.type.name} is still wounded.` : ''}${lost ? ` You dropped ${lost} credits.` : ' Nothing is lost.'}${soft}${again}`,
+    `ARIA pulls you out. You get up close by, in full health${kits}.${boss && c.bossKeeps < 1 ? ` The ${boss.type.name} is still wounded.` : ''}${lost ? ` You dropped ${lost} credits.` : ' Nothing is lost.'}${soft}${again}`,
     'Get up', () => getUp(fell));
   offerEasier();
 }
