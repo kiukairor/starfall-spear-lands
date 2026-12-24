@@ -321,7 +321,7 @@ function hallFloor(flat) {
       vec2 p = vFl.xz; float side = abs(p.y - 32.0); bool nave = side < 5.2 && p.x > 64.0 && p.x < 120.0;
       vec2 cell = nave ? vec2(2.0) : vec2(1.5), c = p / cell, id = floor(c), fr = abs(fract(c) - 0.5) * cell; float fw = max(fwidth(p.x), fwidth(p.y)), joint = 1.0 - smoothstep(0.006, 0.006 + fw * 1.2, min(cell.x * 0.5 - fr.x, cell.y * 0.5 - fr.y)); joint *= min(1.0, 0.02 / max(fw, 0.001));
       stoneTone = h1(id); float cloud = n2(p * 0.7 + stoneTone * 9.0) * 0.6 + n2(p * 2.9) * 0.4, vein = pow(1.0 - abs(n2(p * 1.1 + vec2(n2(p * 2.3) * 1.6, stoneTone * 7.0)) * 2.0 - 1.0), 14.0) * step(0.35, h1(id + 3.0));
-      vec3 stone = vec3(0.040, 0.050, 0.068) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
+      vec3 stone = vec3(0.029, 0.036, 0.050) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
       float brass = (1.0 - smoothstep(0.03, 0.03 + fw, abs(side - 5.3))) * step(64.0, p.x) * step(p.x, 120.0); brass = max(brass, 1.0 - smoothstep(0.05, 0.05 + fw, abs(length(p - vec2(88.0, 32.0)) - 2.22)));
       float gd = 99.0; for (int i = 0; i < ${seg.length}; i++) gd = min(gd, segD(p, GRV[i])); gd = min(gd, abs(length(p - vec2(94.6, 42.6)) - 0.8)); gd += (n2(p * 3.1) - 0.5) * 0.05;
       worn = smoothstep(0.24, 0.14, gd); wornEdge = smoothstep(0.05, 0.0, abs(gd - 0.2)) * (1.0 - smoothstep(0.02, 0.09, fw)); stone = mix(stone, vec3(0.052, 0.056, 0.062) * (0.75 + 0.5 * cloud), worn) * (1.0 - 0.45 * wornEdge);
@@ -332,7 +332,7 @@ function hallFloor(flat) {
       diffuseColor.rgb = stone * ao;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(0.19 + 0.14 * cloud + 0.30 * worn + 0.15 * joint, 0.05, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = brass * 0.8;')
       .replace('#include <emissivemap_fragment>', `if (uMirK[0] > 0.0) { // what stands on the stone stands in it too, softly
-        vec2 u = vMir.xy / vMir.w; u += (vec2(h1(id + 1.0), h1(id + 2.0)) - 0.5) * 0.0045 + (vec2(n2(p * 5.0), n2(p * 5.0 + 9.0)) - 0.5) * 0.003; float gl = 1.0 - clamp(normalize(cameraPosition - vFl).y, 0.0, 1.0), fres = 0.05 + 0.62 * pow(gl, 5.0);
+        vec2 u = vMir.xy / vMir.w; u += (vec2(h1(id + 1.0), h1(id + 2.0)) - 0.5) * 0.0045 + (vec2(n2(p * 5.0), n2(p * 5.0 + 9.0)) - 0.5) * 0.003; float gl = 1.0 - clamp(normalize(cameraPosition - vFl).y, 0.0, 1.0), fres = 0.075 + 0.72 * pow(gl, 4.0);
         vec3 r = texture2D(tMir, u, 0.6).rgb * 0.34 + texture2D(tMir, u - vec2(0.0, 0.007), 1.6).rgb * 0.26 + texture2D(tMir, u - vec2(0.0, 0.019), 2.4).rgb * 0.22 + texture2D(tMir, u - vec2(0.0, 0.042), 3.2).rgb * 0.18;
         totalEmissiveRadiance += min(r, vec3(2.4)) * fres * uMirK[0] * (1.0 - 0.72 * worn) * (1.0 - 0.6 * joint) * (0.86 + 0.28 * stoneTone); }`)
       .replace('#include <output_fragment>', 'float hm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (hm > 0.26) outgoingLight *= (0.26 + 0.34 * (1.0 - exp((0.26 - hm) * 1.1))) / hm; // lamps lie on the stone as streaks, never as white pools\n#include <output_fragment>');
