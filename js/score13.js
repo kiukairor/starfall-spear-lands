@@ -200,10 +200,10 @@ function tone13(P, n, t, d, v) {
   const c = AUDIO.ctx, L = SCORE.bank.piano.notes; let s = L[0]; for (const q of L) if (Math.abs(q.root - n) < Math.abs(s.root - n)) s = q; const src = c.createBufferSource(), g = c.createGain(); src.buffer = s.buf; src.playbackRate.value = Math.pow(2, (n - s.root) / 12) * 1.004; g.gain.setValueAtTime(v * s.gain, t); g.gain.setValueAtTime(v * s.gain, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.22); src.connect(g).connect(P.lp); src.start(t, s.start); src.stop(t + d + 0.25);
 }
 
-// The bells for the job of the hundred and eight, the same five as in 4:13. true if it could be played.
+// The bells for the job of the hundred and eight, the same five as in 4:13; far: how much more the small ones need to come through the rain. true if it could be played.
 function earthBell(who, vol = 0.8, pan) {
-  const B = bus11(), [i, n] = { haru: ['bharu', 36], cathedral: ['bcath', 48], fog: ['bfog', 62], ship: ['bship', 81], chapel: ['bchapel', 77] }[who] || [], k = B && SCORE.bank[i]; if (!k || !k.notes.length) return false;
-  const c = AUDIO.ctx, s = k.notes[0], strike = (at, v) => { const src = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = s.buf; g.gain.value = PLAYERS[i][0] * s.gain * v; p.pan.value = pan === undefined ? PLAYERS[i][3] : pan; src.connect(g).connect(p).connect(B.out); p.connect(B.wet); src.start(c.currentTime + 0.01 + at, s.start); };
+  const B = bus11(), [i, n, far] = { haru: ['bharu', 36, 1], cathedral: ['bcath', 48, 1.1], fog: ['bfog', 62, 1.9], ship: ['bship', 81, 2.2], chapel: ['bchapel', 77, 2.1] }[who] || [], k = B && SCORE.bank[i]; if (!k || !k.notes.length) return false;
+  const c = AUDIO.ctx, s = k.notes[0], strike = (at, v) => { const src = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = s.buf; g.gain.value = PLAYERS[i][0] * s.gain * v * far; p.pan.value = pan === undefined ? PLAYERS[i][3] : pan; src.connect(g).connect(p).connect(B.out); p.connect(B.wet); src.start(c.currentTime + 0.01 + at, s.start); };
   strike(0, vol); if (who === 'ship') strike(0.37, vol * 0.8); return true;
 }
 function step13() {
