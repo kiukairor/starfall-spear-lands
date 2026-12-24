@@ -42,6 +42,7 @@ const dummy = new THREE.Object3D();
 
 function initRenderer() {
   R.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: false, powerPreference: 'high-performance' });
+  sendOnce(R.renderer.getContext()); // mood: js/mood.js
   R.renderer.debug.checkShaderErrors = !!window.SF_DEBUG; // asking after every program would make the card finish them one by one
   R.renderer.shadowMap.enabled = true;
   R.renderer.shadowMap.type = THREE.PCFSoftShadowMap;

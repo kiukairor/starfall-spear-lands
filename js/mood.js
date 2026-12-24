@@ -565,3 +565,13 @@ function fallenTitan(add, rnd) { // seen from the camp and the pitch it looks to
   g.scale(1.3, 1.3, 1.3); add(g, hazyStone('#241f20', 190, 320, null, '#4a4140', 'metal'), ...at);
   const eye = placed(new THREE.BoxGeometry(2.4, 1.5, 11), ...P(39.2, 88.5, 0), 0, 0, 0.38); eye.scale(1.3, 1.3, 1.3); add(eye, neon('#e2491a'), ...at); // it is not quite out
 }
+
+// ---------- What the card has already been told ----------
+// three.js compares single numbers and matrices with what it sent last, but never a list: the hills of the land, the light from all sides, the shadow's matrix went to
+// every program again and again without having changed, a hundred to three hundred times a picture. Each place in a program remembers its list here; a program keeps its numbers
+// until it is told new ones, and after a lost context the places are new, too.
+function sendOnce(gl) {
+  const same = (l, v) => { const n = v.length; let c = l.told; if (c && c.length === n) { let i = 0; while (i < n && c[i] === v[i]) i++; if (i === n) return true; } else c = l.told = new Float32Array(n); c.set(v); return false; };
+  for (const k of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv']) { const f = gl[k]; gl[k] = (l, v) => { if (l && !same(l, v)) f.call(gl, l, v); }; }
+  const m = gl.uniformMatrix4fv; gl.uniformMatrix4fv = (l, t, v) => { if (l && !same(l, v)) m.call(gl, l, t, v); };
+}
