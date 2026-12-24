@@ -22,6 +22,12 @@ const lookFx = {
   inkTop: 1e4,                                    // a height in metres: above it the ink is gone (the sky counts as 160 m high at the horizon, 420 m straight up)
   lights: [],                                     // [x, z, r] in metres, filled by lookLight
 };
+// What is a figure stands in the alpha of the scene, so nothing see-through may write there while the brush is out (rays, glows, rain).
+const PAINT_MIX = { on: false, gl: null };
+function paintMix(r, on) {
+  const M = PAINT_MIX; if (!M.gl) { const gl = M.gl = r.getContext(), two = gl.blendFunc.bind(gl), four = gl.blendFuncSeparate.bind(gl); gl.blendFunc = (a, b) => (M.on ? four(a, b, 0, 1) : two(a, b)); gl.blendFuncSeparate = (a, b, c, d) => (M.on ? four(a, b, 0, 1) : four(a, b, c, d)); }
+  if (M.on !== on) { M.on = on; r.resetState(); }
+}
 function lookLight(x, z, r, color = null, y, k = 1) { lookFx.lights.push([x, z, r, color, y, k]); } // color ('#rrggbb'): it also throws light of that colour, k strong; y: metres, else a little above the ground
 const paintC = new THREE.Color();
 function lookClean() { const f = lookFx; f.paper = f.flat = f.sheet = f.damp = f.pool = f.wet = f.ink = 0; f.rich = f.bow.k = f.day = f.bolt = f.creep = 0; f.inkTop = 1e4; f.bare.k = 0; f.bare.painted = 0; f.lights.length = 0; }
@@ -30,7 +36,7 @@ function lookClean() { const f = lookFx; f.paper = f.flat = f.sheet = f.damp = f
 //   material: opaque, MeshStandardMaterial (light and shade become hatching). What glows (emissive) should be a mesh of its own with a normal material.
 function inkMaterial(material) {
   const before = material.onBeforeCompile, key = material.customProgramCacheKey.call(material); material.transparent = false;
-  material.onBeforeCompile = function (s, r) { before.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n gl_FragColor.a = 0.25;'); };
+  material.onBeforeCompile = function (s, r) { before.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n gl_FragColor.a = 6.0;'); };
   material.customProgramCacheKey = () => 'ink' + key; return material;
 }
 
@@ -44,7 +50,7 @@ const PAINT_HEAD = `
   float fxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), f.x), mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
   float fxZ(vec2 uv) { return texture2D(tDepth, uv).r; }
   float fxFar(float z) { z = z * 2.0 - 1.0; return 2.0 * nearFar.x * nearFar.y / (nearFar.y + nearFar.x - z * (nearFar.y - nearFar.x)); }
-  float fxMark(vec2 uv) { float a = texture2D(tScene, uv).a; return smoothstep(0.18, 0.22, a) * smoothstep(0.32, 0.28, a); } // 0.25 in the alpha of the scene: this is made of ink
+  float fxMark(vec2 uv) { return smoothstep(3.0, 3.8, texture2D(tScene, uv).a); } // 6 in the alpha of the scene: this is made of ink (a number that nothing between a figure and a meadow can pass through)
   // Patches of paint: of four small squares around the point, the calmest one gives the colour. Edges stay, everything inside them flows together.
   vec3 fxPaint(vec2 uv, float size) {
     vec3 sum = vec3(0.0); float all = 0.0;
@@ -101,15 +107,15 @@ const PAINT_TAIL = `
           float d = 1e4, out_ = 0.0, hole = 1.0, day = paintMood.x, nz = paintSky.x, inn = length(eye.xz - bare.xy);
           float guard = 0.0; if (fx.x > 0.0 && !sky) { // whoever carries a light throws it on what is near, and holds the black back
             vec3 dx_ = dFdx(at), dy_ = dFdy(at), n_ = cross(dx_, dy_); n_ /= max(length(n_), 1e-9); if (dot(n_, dir) > 0.0) n_ = -n_; vec3 add = vec3(0.0);
-            for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { vec3 q = vec3(lamps[i].x, lampC[i].w, lamps[i].y) - at; float q2 = dot(q, q), far2 = lamps[i].z * lamps[i].z * 4.0; if (q2 < far2) { add += lampC[i].rgb * (0.30 + 0.70 * max(dot(n_, q * inversesqrt(q2 + 1e-4)), 0.0)) / (0.6 + q2 * 0.22) * (1.0 - q2 / far2); guard = max(guard, 1.0 - smoothstep(lamps[i].z * 0.72, lamps[i].z, length(q.xz) + (fxNoise(at.xz * 1.1 + time * 0.12) - 0.5) * 1.8)); } }
-            c += (c * 4.0 + 0.035) * add * (1.0 - 0.7 * day);
+            for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { vec3 q = vec3(lamps[i].x, lampC[i].w, lamps[i].y) - at; float q2 = dot(q, q), far2 = lamps[i].z * lamps[i].z * 4.0; if (q2 < far2) { add += lampC[i].rgb * (0.30 + 0.70 * max(dot(n_, q * inversesqrt(q2 + 1e-4)), 0.0)) / (1.5 + q2 * 0.20) * (1.0 - q2 / far2); guard = max(guard, 1.0 - smoothstep(lamps[i].z * 0.72, lamps[i].z, length(q.xz) + (fxNoise(at.xz * 1.1 + time * 0.12) - 0.5) * 1.8)); } }
+            c += (c * 4.0 + 0.035) * add * (1.0 - 0.7 * day) * mix(0.8, 0.2, smoothstep(0.55, 0.85, fxFig));
           }
           if (bare.w > 0.0) { // how far into the black place this point is; its edge never keeps still
             if (sky) out_ = 0.0;
             else {
               float r = length(at.xz - bare.xy), crawl = fxNoise(at.xz * 0.32 + vec2(time * 0.05, -time * 0.04)) - 0.5, vein = 1.0 - abs(fxNoise(at.xz * 0.55 + vec2(-time * 0.03, time * 0.045)) * 2.0 - 1.0); d = r + max(at.y - eye.y, 0.0) * 0.30 + crawl * 6.0 + (fxNoise(at.xz * 1.7) - 0.5) * 1.6;
               out_ = 1.0 - smoothstep(bare.z - 1.6, bare.z - 0.2, d); float reach = bare.z + 2.6 + 7.0 * paintMood.z; out_ = max(out_, smoothstep(0.86, 0.95, vein + 0.10 * (1.0 - smoothstep(bare.z - 2.0, reach, r))) * (1.0 - smoothstep(bare.z - 1.0, reach, r)) * (1.0 - smoothstep(0.35, 1.3, at.y - eye.y + 2.4))); // black veins over the ground
-              out_ *= 1.0 - guard;
+              out_ *= (1.0 - guard) * (1.0 - 0.92 * smoothstep(0.55, 0.85, fxFig)); // whoever lives stays real: only the world is scratched
               if (painted > 0.0) { float f = d + (fxNoise(at.xz * 0.8 + 3.0) - 0.5) * 5.5 * smoothstep(0.0, 4.0, painted) + (fxNoise(at.xz * 3.1) - 0.5) * 1.2; hole = smoothstep(painted - 0.5, painted + 0.7, f); d = f; day = max(day, (1.0 - smoothstep(painted - 6.0, painted + 1.0, f)) * bare.w); } // wet colour runs outwards in fingers, and where it has been it is morning
             }
           }

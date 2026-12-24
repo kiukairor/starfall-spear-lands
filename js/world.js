@@ -292,6 +292,7 @@ function fillZone(z, rnd) {
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
   keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
+  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [126 * M, 127 * M, 13 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
   const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
@@ -347,6 +348,7 @@ function fillZone(z, rnd) {
   if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
     const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
     if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    if (z.id === 'spore_grove' && x + y > 246 && Math.abs(x - y) < 26) continue; // the open sky behind her
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
     const big = kind === 'rock' ? 1.3 + rnd() * 2 : 0.95 + rnd() * 0.7;

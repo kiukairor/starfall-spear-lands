@@ -13,7 +13,7 @@ function stormLight(k) {
   Object.assign(L.day, { top: c('top'), horizon: c('horizon'), sun: c('sun'), power: v('power'), fill: v('fill') }); Object.assign(L.night, { top: c('ntop'), horizon: c('nhor'), sun: c('nsun'), power: v('npower'), fill: v('nfill') });
   L.dusk = c('dusk'); L.sunDir[1] = v('sunY'); L.fog = w('fog'); L.fogSun = v('fogSun'); L.exp = v('exp'); L.shade = w('shade'); L.grade.sat = v('sat'); L.grade.con = v('con'); if (G.planet && G.planet.id === 'verdant' && POST.comp) applyLook(G.planet);
 }
-function stormBolt(k = 1) { if (STORM.seq) return; STORM.seq = { t: 0, k }; const far = (1 - k) * 2.4 + 0.25; gfS(() => { hiss(0.5 + k * 0.4, 0.34 * k, 'lowpass', 2600, 300, far, rand(-0.6, 0.6), 0.7); hiss(4.2, 0.30 + 0.2 * k, 'lowpass', 220, 48, far + 0.08, rand(-0.4, 0.4), 0.9); hiss(3.0, 0.16, 'lowpass', 120, 40, far + 1.4, rand(-0.5, 0.5), 1.1); }); }
+function stormBolt(k = 1) { if (STORM.seq) return; STORM.seq = { t: 0, k }; const far = (1 - k) * 2.4 + 0.25; if (!green11('thunder', 0.35 + 0.6 * k, rand(-0.6, 0.6), far * 330)) gfS(() => { hiss(0.5 + k * 0.4, 0.34 * k, 'lowpass', 2600, 300, far, rand(-0.6, 0.6), 0.7); hiss(4.2, 0.30 + 0.2 * k, 'lowpass', 220, 48, far + 0.08, rand(-0.4, 0.4), 0.9); hiss(3.0, 0.16, 'lowpass', 120, 40, far + 1.4, rand(-0.5, 0.5), 1.1); }); }
 const FLASHES_KEY = 'starfall_flashes', FLASHES = { on: localStorage.getItem(FLASHES_KEY) !== '0' }; // pause menu: soft / off
 const STORM_FLASH = [[0, 0], [0.09, 1], [0.24, 0.72], [0.9, 0]]; // one soft flash that swells and fades; never two within a second, nothing that flickers
 function stepStorm(dt) {
@@ -40,9 +40,10 @@ function giantCrown(seed) {
 }
 // Where they stand: beside the ways and clearings, never in them. The land itself says where nobody can walk.
 function giantSpots() {
-  const rnd = seededRandom(911), out = [], ok = (x, z, r, gap) => out.every(o => Math.hypot(o.x - x, o.z - z) > gap + r + o.r) && landD(x, z) > r * 1.55 + 0.4 && Math.hypot(x - shipPos().x / PX, z - shipPos().y / PX) > 17;
+  const rnd = seededRandom(911), out = [], H = greenSpot('heart'), S = greenSpot('queen'), qa = Math.atan2(S.z - H.z, S.x - H.x), sky = (x, z) => Math.hypot(x - H.x, z - H.z) > 9 && Math.abs(angleTo(qa, Math.atan2(z - H.z, x - H.x))) < 0.42, ok = (x, z, r, gap) => !sky(x, z) && // behind the Queen the sky is open
+     out.every(o => Math.hypot(o.x - x, o.z - z) > gap + r + o.r) && landD(x, z) > r * 1.55 + 0.4 && Math.hypot(x - shipPos().x / PX, z - shipPos().y / PX) > 17;
   for (let i = 0; i < 2600 && out.length < 34; i++) { const x = 4 + rnd() * 132, z = 4 + rnd() * 132, d = landD(x, z), r = 1.5 + rnd() * rnd() * 2.6; if (d > r * 2.4 + 5.5 || !ok(x, z, r, 5.5)) continue; out.push({ x, z, r, a: rnd() * TAU, h: 0.85 + rnd() * 0.45, k: out.length % 3 }); }
-  for (let i = 0; i < 900 && out.length < 56; i++) { const a = rnd() * TAU, d = 78 + rnd() * 34, x = 70 + Math.cos(a) * d, z = 70 + Math.sin(a) * d, r = 3.2 + rnd() * 2.6; if (out.every(o => Math.hypot(o.x - x, o.z - z) > 11 + r)) out.push({ x, z, r, a: rnd() * TAU, h: 0.9 + rnd() * 0.5, k: out.length % 3, far: 1 }); } return out;
+  for (let i = 0; i < 900 && out.length < 56; i++) { const a = rnd() * TAU, d = 78 + rnd() * 34, x = 70 + Math.cos(a) * d, z = 70 + Math.sin(a) * d, r = 3.2 + rnd() * 2.6; if (!sky(x, z) && out.every(o => Math.hypot(o.x - x, o.z - z) > 11 + r)) out.push({ x, z, r, a: rnd() * TAU, h: 0.9 + rnd() * 0.5, k: out.length % 3, far: 1 }); } return out;
 }
 function stormBuild() {
   STORM.world = R.world; STORM.k = -1; stormLight(GREEN.rich || 0); const spots = STORM.giants = giantSpots(), wood = track(mat('#77695a', { tex: 'bark', rough: 0.94 }).clone()), leaf = track(new THREE.MeshStandardMaterial({ color: '#1f3020', roughness: 0.95 })), col = new THREE.Color(); wood.vertexColors = true; wood.normalScale.set(1.6, 1.6); patchOccluder(wood, true);
