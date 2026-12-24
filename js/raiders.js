@@ -1,0 +1,288 @@
+// Who comes at the Long Sail: rust carts on the sand, boarders on the deck, and the jars of water they want. On Kesh nobody is beaten
+// down: they are put off the convoy, tumble away over the sand, sit up in the dust far behind and shake a fist. Load after js/convoy.js.
+//
+// A rust cart is an enemy like any other (js/game.js), so weapons, friends and the health bar work on it; only its driving is done here.
+// e.road says who thinks for an enemy on Kesh: 'cart', 'ride' (standing on a cart), 'hop' (in the air to the deck), 'jar' (carries water off);
+// without it a boarder fights as raiders do everywhere.
+
+// Every line spoken on the Long Road (design M01 to M73).
+const KESH_SAYS = {
+  M01: ['aria', 'Nothing down there stands still. So I cannot land. You will have to jump.'],
+  M02: ['aria', 'Wait for the green lamp, then jump. I have done the sums twice.'],
+  M03: ['aria', 'It is green. It has been green for some time.'],
+  M04: ['zara', 'Something fell on my roof! If it is a customer, be gentle with it!'],
+  M05: ['zara', 'Come to the middle wagon, my dear! Striped roof. Mind the raiders.'],
+  M06: ['aria', 'Those carts have engines. This is the Sun Age. Nobody builds an engine for four thousand years.'],
+  M07: ['aria', 'Do not fight them all. Push them over the side. The sand is soft.'],
+  M08: ['zara', 'They want my jars! A raider with a jar cannot fight. Bump him!'],
+  M09: ['zara', 'Zara. I sell everything, and I have never once stopped to do it.'],
+  M10: ['zara', 'We keep ahead of the night. Forty years now. There is a Wyrm in the night.'],
+  M11: ['zara', 'It eats anything that stands still. So nobody stands still. It is very good for business.'],
+  M12: ['aria', 'Forty years without a night. Then nobody young here has ever seen a star.'],
+  M13: ['zara', 'A what, my dear?'],
+  M14: ['zara', 'Take a sail buggy. Push those rust carts off my road.'],
+  M15: ['zara', 'No engine. Engines are loud, and loud things get eaten. The wind is free. I checked.'],
+  M16: ['zara', 'Three pots. My very worst. Throw them at somebody.'],
+  M17: ['aria', 'Lean forward to pull ahead. Ease back to fall behind. The wind does the rest.'],
+  M18: ['aria', 'Slide into them sideways. It is rude, and it works.'],
+  M19: ['aria', 'The rock was not moving. We were.'],
+  M20: ['zara', 'That was my nephew\'s buggy. He has another.'],
+  M21: ['zara', 'That is three buggies. I am counting. I always count.'],
+  M22: ['zara', 'This one has a mattress on the front. Do not thank me.'],
+  M23: ['zara', 'Fished you out! That is what the net is for. You are the first to use it.'],
+  M24: ['aria', 'A temple, far out on the right. Nine hundred steps. Built for a light that fell from the sky.'],
+  M25: ['zara', 'Something shiny out on the sand! Quick, before it is behind us!'],
+  M26: ['zara', 'Four carts gone and my road is quiet. I do not trust it.'],
+  M27: ['raxa', 'Convoy! This is Captain Raxa. I want your water wagon.'],
+  M28: ['raxa', 'My best rider against yours. To the Needle. The loser gives up a wagon.'],
+  M29: ['zara', 'I do not have a best rider. ... I have you. Go on, my dear.'],
+  M30: ['zara', 'Race Skid to the Needle. Please win. It is my wagon.'],
+  M31: ['raxa', 'Skid! Take the short way! Rules are for people who stand in queues.'],
+  M32: ['aria', 'He left the road. That is cheating. I have written it down.'],
+  M33: ['zara', 'You won! He is giving you his hook. A good loser. I did not know they made those.'],
+  M34: ['zara', 'You lost my wagon. I bought it back. The hook as well. Do not ask what with.'],
+  M35: ['raxa', 'Fine. Then I will come and take it myself.'],
+  M36: ['zara', 'Old Smoke has hooked us! Break the three chains!'],
+  M37: ['aria', 'We are slowing down. Look behind us. The night is catching up.'],
+  M38: ['zara', 'One! Hit the next hook!'],
+  M39: ['zara', 'Two! We are picking up speed!'],
+  M40: ['aria', 'The sand behind us is moving. Something very large is under it.'],
+  M41: ['zara', 'All three! Now she is angry. Good.'],
+  M42: ['aria', 'Use the hook. Swing over to Old Smoke. Captain Raxa is on the deck.'],
+  M43: ['raxa', 'Hold on to something! Not that. That is mine.'],
+  M44: ['aria', 'When her horn sounds, the deck tips. Her crew forgets to hold on.'],
+  M45: ['raxa', 'Skid! The buggy! I am not losing. I am leaving.'],
+  M46: ['raxa', 'I will be back four thousand years ago!'],
+  M47: ['aria', 'She left her logbook. I will read it tonight. All of it. Twice.'],
+  M48: ['aria', 'It is coming up, right beside us. That is the biggest thing I have ever counted.'],
+  M49: ['aria', 'There, between the plates on its back. That is our Star Key.'],
+  M50: ['zara', 'The Wyrm broke into the temple for that light. It has been angry ever since.'],
+  M51: ['aria', 'Drive up its tail and along its back. Pull the key out.'],
+  M52: ['zara', 'Drive ON it? Nobody has ever sold me an idea that bad. Go!'],
+  M53: ['aria', 'It dived. It will come up again. It always comes up again.'],
+  M54: ['aria', 'You have it! Stuck in there like a splinter, all these years.'],
+  M55: ['zara', 'It is looking at us. It is not angry. I have never seen it not angry.'],
+  M56: ['aria', 'Nobody is nice with a splinter in their back. Goodbye, large one.'],
+  M57: ['zara', 'The big brake is at the front. Nobody has pulled it in forty years. You do it.'],
+  M58: ['zara', 'So that is what standing still is like. I do not think I can sell it.'],
+  M59: ['zara', 'The sun is going down. It has never done that. Should somebody stop it?'],
+  M60: ['aria', 'Let it go. It comes back. I have counted.'],
+  M61: ['zara', 'Those little lights. All of them. Were they always there?'],
+  M62: ['aria', 'Always. They were only waiting for you to stop.'],
+  M63: ['aria', 'I have landed. On ground that does not move. I like Kesh very much now.'],
+  M64: ['aria', 'Next is Nocturne. Take us up when you are ready.'],
+  M65: ['zara', 'We drive again tomorrow, my dear. But slowly. And we stop for lunch.'],
+  M66: ['zara', 'Smoke behind us! Rust carts!'],
+  M67: ['zara', 'Raiders on the left!'],
+  M68: ['zara', 'Raiders on the right!'],
+  M69: ['zara', 'They are on the roof! Push them off!'],
+  M70: ['zara', 'My mother\'s bell. She threw it in so that we would have a reason to come back.'],
+  M71: ['zara', 'The one with the orange flag wants a race. They do that now. You started it.'],
+  M72: ['aria', 'Kesh has changed while we were away. The bazaar has grown wheels.'],
+  M73: ['aria', 'Dracofour has you. He thinks this is a game. Do not tell him otherwise.'],
+};
+
+const RAID = { world: null, mode: 'off', quiet: 5, n: 0, saved: 0, lost: 0, jars: [], fly: [], broom: 0, slate: '', calls: 0, first: null, dry: 0 };
+ENEMY_TYPES.rust_cart = { id: 'rust_cart', name: 'Rust Cart', hp: 60, speed: 0, damage: 0, radius: 54, gold: 40, mass: 9, aggro: 0, color: '#4a3026', robot: true, cart: true, model: { kind: 'cart' } };
+const RAID_SIZE = { gentle: { carts: 1, crew: 2 }, explorer: { carts: 2, crew: 3 }, breaker: { carts: 3, crew: 5 } };
+const raidSize = () => RAID_SIZE[G.prog.difficulty] || RAID_SIZE.explorer;
+const keshLog = () => { const k = G.prog.kesh || (G.prog.kesh = {}); k.said = k.said || {}; return k; };
+function keshSay(id, ...more) { const L = [id, ...more].map(i => KESH_SAYS[i]); remark(...L); }
+function keshOnce(id, ...more) { const s = keshLog().said; if (s[id]) return false; s[id] = 1; keshSay(id, ...more); return true; }
+const keshCarts = () => G.enemies.filter(e => e.cart && !e.dead);
+const boarders = () => G.enemies.filter(e => !e.dead && e.deck === 1 && !e.type.cart);
+const raidLeft = () => G.enemies.reduce((n, e) => n + (!e.dead && e.raider ? 1 : 0), 0);
+const underAwning = p => p.deck === 1 && Math.abs(p.x / PX - WAGON.shop) < 6.1 && !G.kart;
+const roadZone = () => ZONE_BY_ID.dune_sea;
+
+// ---------- Shapes ----------
+
+// The one place to swap a cart for a modelled one: a Group that looks along +z, its bed 1.05 m up at z -0.9.
+function makeCart(rider = true) {
+  const parts = geo('rust-cart', () => {
+    const g = new THREE.Group(), M = cvMats(), rust = scanMaterial('#7d4527', 'paint', 1.1, { metalness: 0.35, roughness: 0.75 }), rust2 = scanMaterial('#5a3322', 'paint', 1.1, { metalness: 0.35, roughness: 0.8 }), p = cvPut(g), K = M.black;
+    p(new THREE.BoxGeometry(1.5, 0.28, 3.9), K, 0, 0.72, 0); p(new THREE.BoxGeometry(1.9, 0.1, 1.9), rust2, 0, 0.98, -0.95);
+    for (const s of [-1, 1]) { p(new THREE.BoxGeometry(0.08, 0.5, 1.9), rust, s * 0.95, 1.2, -0.95, 0, 0, s * -0.08); p(new THREE.BoxGeometry(0.07, 0.42, 1.0), rust2, s * 0.8, 1.15, 0.75, 0, 0, s * 0.1); p(new THREE.BoxGeometry(0.5, 0.08, 1.3), rust, s * 1.12, 1.02, 1.1, 0.12, 0, s * -0.2); }
+    p(new THREE.CylinderGeometry(0.46, 0.46, 1.5, 14), rust, 0, 1.12, 1.25, Math.PI / 2); for (const z of [0.62, 1.25, 1.9]) p(new THREE.TorusGeometry(0.47, 0.045, 6, 20), K, 0, 1.12, z); p(new THREE.SphereGeometry(0.44, 14, 10), rust2, 0, 1.12, 1.98);
+    p(new THREE.CylinderGeometry(0.13, 0.15, 0.9, 10), K, 0.22, 1.85, 1.3, 0, 0, -0.12); p(new THREE.CylinderGeometry(0.12, 0.13, 0.5, 10), K, 0.4, 2.42, 1.26, 0.1, 0, -0.62); p(new THREE.CylinderGeometry(0.2, 0.13, 0.16, 10), rust, 0.56, 2.62, 1.24, 0.1, 0, -0.62);
+    // A jaw of scrap in front.
+    for (let i = 0; i < 6; i++) { const x = -0.95 + i * 0.38; p(new THREE.ConeGeometry(0.1, 0.62, 5), i % 2 ? M.iron : rust, x, 0.62, 2.45 + 0.14 * Math.cos(x * 1.5), 1.9); } p(new THREE.BoxGeometry(2.2, 0.36, 0.12), rust2, 0, 0.72, 2.18, -0.25);
+    for (const s of [-1, 1]) p(new THREE.SphereGeometry(0.13, 10, 8), M.lamp, s * 0.62, 1.12, 2.1);
+    if (rider) { // the driver: hood, goggles, elbows out
+      p(new THREE.CylinderGeometry(0.2, 0.3, 0.62, 10), M.ochre, 0, 1.45, 0.1, 0.18); p(new THREE.SphereGeometry(0.2, 12, 10), M.dark, 0, 1.93, 0.16); p(new THREE.SphereGeometry(0.225, 12, 10, 0, TAU, 0, 1.9), M.ochre, 0, 1.96, 0.13, -0.35); p(new THREE.BoxGeometry(0.3, 0.09, 0.08), M.black, 0, 1.94, 0.34); for (const s of [-1, 1]) { p(new THREE.SphereGeometry(0.055, 8, 6), M.lamp, s * 0.08, 1.94, 0.38); p(cvLine([s * 0.24, 1.66, 0.12], [s * 0.42, 1.42, 0.42], 0.06, 6), M.ochre); p(cvLine([s * 0.42, 1.42, 0.42], [s * 0.16, 1.4, 0.7], 0.05, 6), M.dark); }
+      p(new THREE.TorusGeometry(0.2, 0.025, 6, 18), M.iron, 0, 1.38, 0.74, -0.7);
+    }
+    p(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), M.dark, -0.9, 1.9, -1.8); p(new THREE.PlaneGeometry(0.02, 0.55), M.red, -0.9, 2.4, -2.05, 0, Math.PI / 2); p(new THREE.BoxGeometry(0.02, 0.42, 0.62), M.black, -0.9, 2.42, -2.12);
+    packTown(g); return g.children;
+  });
+  const wheel = geo('rust-wheel', () => { const g = new THREE.Group(), M = cvMats(), p = cvPut(g); p(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 22), M.black, 0, 0, 0, 0, 0, Math.PI / 2); p(new THREE.CylinderGeometry(0.34, 0.34, 0.38, 14), M.iron, 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p(new THREE.BoxGeometry(0.36, 0.08, 0.14), M.iron, 0, Math.cos(a) * 0.63, Math.sin(a) * 0.63, a); } packTown(g); return g.children; });
+  const v = new THREE.Group(), body = new THREE.Group(); const copy = (list, to) => { for (const o of list) { const m = new THREE.Mesh(o.geometry, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.layers.mask = o.layers.mask; to.add(m); } }; copy(parts, body); v.add(body);
+  const wheels = [[-1.05, 1.3], [1.05, 1.3], [-1.1, -1.2], [1.1, -1.2]].map(([x, z]) => { const w = new THREE.Group(); copy(wheel.filter(o => o.layers.mask & 1), w); w.position.set(x, 0.6, z); v.add(w); return w; });
+  Object.assign(v.userData, { kind: 'cart', height: 2.7, body, wheels }); return v;
+}
+{ const f = makeEnemyModel; makeEnemyModel = function (type) { return type.model.kind === 'cart' ? makeCart() : f(type); }; }
+function viewCart(e, v) {
+  const c = e.cart, u = v.userData, t = G.time, shake = 0.03 + (c.state === 'reel' ? 0.05 : 0); v.rotation.y = Math.PI / 2 - clamp(Math.atan2(c.vz, 13), -0.6, 0.6); v.scale.setScalar(1);
+  u.body.position.y = shake * Math.sin(t * 31 + e.seed) + 0.03 * Math.sin(t * 13); u.body.rotation.z = -c.vz * 0.02 + 0.02 * Math.sin(t * 17 + e.seed); for (const w of u.wheels) w.rotation.x = CV.at / 0.62;
+  setFlash(v, e.hurtT > 0); if (R.dt > 0) { const x = e.x + 45, y = e.y + 20; if (Math.random() < 0.55) soot(x / PX - 0.3, 2.8, y / PX - 0.5); if (Math.random() < 0.5) dustAt(e.x / PX - 1.6, e.y / PX + rand(-1, 1), 1); }
+}
+const soot = (x, y, z, s = 1) => cloud(x, y, z, rand(0.9, 1.5) * s, 0.055, 0.045, 0.045, rand(1.4, 2.1), 1.6);
+const dustAt = (x, z, k = 1) => cloud(x, 0.3, z, rand(0.7, 1.3) * k, 0.92, 0.70, 0.45, rand(0.8, 1.4), 0.8);
+// Smoke and dust that really cover what is behind them (the sparks of js/render3d.js only glow): a ring of 260 soft clouds, one draw.
+const CLOUD = { n: 260, i: 0, view: null };
+function buildClouds() {
+  const n = CLOUD.n, g = track(new THREE.BufferGeometry()), A = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; CLOUD.p = A('position', 3); CLOUD.c = A('tint', 3); CLOUD.k = A('age', 4); CLOUD.v = new Float32Array(n * 3); CLOUD.k.array.fill(9);
+  const m = new THREE.ShaderMaterial({ uniforms: { map: { value: smokeTexture() }, uPx: DUST_U.uPx, uLight: { value: new THREE.Color(1, 1, 1) } }, transparent: true, depthWrite: false, vertexShader: `attribute vec3 tint; attribute vec4 age; uniform float uPx; varying float vA; varying vec3 vC; varying vec2 vR; void main() { float k = age.x; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; if (k >= 1.0) gl_Position.z = 99.0;
+    gl_PointSize = k >= 1.0 ? 0.0 : min(380.0, uPx * age.y * (0.5 + 1.5 * k) / max(0.4, -mv.z)); vA = smoothstep(0.0, 0.08, k) * pow(max(0.0, 1.0 - k), 1.3) * age.w * smoothstep(0.8, 3.0, -mv.z); vC = tint; vR = vec2(cos(age.z + k), sin(age.z + k)); }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uLight; varying float vA; varying vec3 vC; varying vec2 vR; void main() { vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vR.x - q.y * vR.y, q.x * vR.y + q.y * vR.x) + 0.5; float a = texture2D(map, clamp(q, 0.0, 1.0)).a * vA; if (a < 0.004) discard; gl_FragColor = vec4(vC * uLight * (0.8 + 0.35 * (1.0 - gl_PointCoord.y)), a);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }` }); const o = CLOUD.view = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 7; CV.root.add(o);
+}
+function cloud(x, y, z, size, r, g, b, life = 1.5, rise = 1, thick = 0.8) { if (!CLOUD.view) return; const i = CLOUD.i = (CLOUD.i + 1) % CLOUD.n; CLOUD.p.setXYZ(i, x, y, z); CLOUD.c.setXYZ(i, r, g, b); CLOUD.k.setXYZW(i, 0, size, Math.random() * TAU, thick); CLOUD.v.set([rand(-0.5, 0.5), rise * rand(0.6, 1.2), 1 / life], i * 3); }
+function sandPuffs(x, z, n, size = 1.6, y = 0.4, spread = 1.4) { for (let i = 0; i < n; i++) cloud(x + rand(-spread, spread), y + Math.random() * 0.8, z + rand(-spread, spread), size * rand(0.7, 1.3), 0.92, 0.70, 0.45, rand(0.9, 1.7), 1.2); }
+function viewClouds(dt) {
+  if (!CLOUD.view) return; const P = CLOUD.p.array, K = CLOUD.k.array, V = CLOUD.v, run = G.roll.v * 0.72; CLOUD.view.material.uniforms.uLight.value.copy(R.sun.color).multiplyScalar(0.21 * R.sun.intensity + 0.25);
+  if (dt) for (let i = 0; i < CLOUD.n; i++) { if (K[i * 4] >= 1) continue; K[i * 4] += dt * V[i * 3 + 2]; const k = K[i * 4]; P[i * 3] += (V[i * 3] - run * Math.min(1, k * 4)) * dt; P[i * 3 + 1] += V[i * 3 + 1] * dt; } CLOUD.p.needsUpdate = CLOUD.k.needsUpdate = CLOUD.c.needsUpdate = true;
+}
+const yell = () => { if (!AUDIO.ctx || AUDIO.muted) return; const f = rand(260, 420); voice('sawtooth', f * 1.25, f * 0.45, 0.55, 0.05, 0, 0, 0.02); voice('triangle', f * 1.3, f * 0.5, 0.6, 0.1, 0.02, 0, 0.02); };
+
+// ---------- Jars and the slate ----------
+
+const jarHome = i => ({ x: WAGON.jars - 0.6 + (i % 6 - 2.5) * 1.2, z: CV.mid + (i < 6 ? -2.25 : 2.25) });
+function buildJars() {
+  const prof = [[0, 0], [0.19, 0], [0.3, 0.16], [0.36, 0.42], [0.31, 0.68], [0.17, 0.83], [0.15, 0.9], [0.22, 0.97], [0.2, 0.98], [0.12, 0.92]].map(q => new THREE.Vector2(...q)), g = track(new THREE.LatheGeometry(prof, 22));
+  const map = cityTexture('jar', 256, 256, (c, w) => { c.fillStyle = '#c9743f'; c.fillRect(0, 0, w, w); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${i % 2 ? '90,40,20' : '240,190,130'},.08)`; c.fillRect(0, Math.random() * w, w, 2 + Math.random() * 6); } c.fillStyle = '#2c6f86'; c.fillRect(0, 96, w, 40); c.strokeStyle = '#f0dcb0'; c.lineWidth = 6; c.beginPath(); for (let x = 0; x <= w; x += 4) c.lineTo(x, 116 + 11 * Math.sin(x / w * TAU * 6)); c.stroke(); });
+  const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.75 }), 12); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; CV.root.add(m); RAID.jarView = m;
+  RAID.jars = Array.from({ length: 12 }, (_, i) => ({ i, ...jarHome(i), at: 'rack', y: 0.16 }));
+  const c = document.createElement('canvas'); c.width = 256; c.height = 192; RAID.slateC = c; RAID.slateT = track(new THREE.CanvasTexture(c)); RAID.slateT.encoding = THREE.sRGBEncoding; const s = mesh(track(new THREE.PlaneGeometry(1.62, 1.1)), new THREE.MeshStandardMaterial({ map: RAID.slateT, roughness: 0.9 }), WAGON.shop + 0.65, 1.9, CV.mid - 2.34, CV.root); s.receiveShadow = true;
+  const f = new THREE.Group(), p = cvPut(f), M = cvMats(); f.position.set(WAGON.shop + 0.65, 1.9, CV.mid - 2.36); p(new THREE.BoxGeometry(1.76, 0.08, 0.08), M.bronze, 0, 0.58, 0); p(new THREE.BoxGeometry(1.76, 0.08, 0.08), M.bronze, 0, -0.58, 0); p(new THREE.BoxGeometry(0.08, 1.2, 0.08), M.bronze, -0.85, 0, 0); p(new THREE.BoxGeometry(0.08, 1.2, 0.08), M.bronze, 0.85, 0, 0); packTown(f); CV.root.add(f); RAID.slate = '';
+}
+// Chalk: on the left a jar and a smile with a stroke for each one saved, on the right a hand and a sour face for those that are gone.
+function drawSlate() {
+  const key = RAID.saved + '|' + RAID.lost + '|' + (keshLog().owes ? 1 : 0); if (RAID.slate === key || !RAID.slateC) return; RAID.slate = key; const c = RAID.slateC.getContext('2d'), W = 256, H = 192; c.fillStyle = '#26302e'; c.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(255,255,255,.025)'; c.fillRect(Math.random() * W, Math.random() * H, 60, 9); }
+  c.strokeStyle = c.fillStyle = '#eee6d2'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(W / 2, 14); c.lineTo(W / 2 + 2, H - 14); c.stroke();
+  const jar = x => { c.beginPath(); c.ellipse(x, 40, 13, 17, 0, 0, TAU); c.moveTo(x - 8, 20); c.lineTo(x + 8, 20); c.stroke(); }, face = (x, k) => { c.beginPath(); c.arc(x, 40, 17, 0, TAU); c.stroke(); c.beginPath(); c.arc(x - 6, 35, 2, 0, TAU); c.arc(x + 6, 35, 2, 0, TAU); c.fill(); c.beginPath(); if (k) c.arc(x, 42, 8, 0.2, Math.PI - 0.2); else c.arc(x, 53, 8, Math.PI + 0.3, -0.3); c.stroke(); };
+  jar(38); face(84, 1); jar(168); face(214, 0); c.strokeStyle = '#d2664a'; c.beginPath(); c.moveTo(152, 58); c.lineTo(184, 22); c.stroke();
+  const tally = (x0, n, col) => { c.strokeStyle = col; c.lineWidth = 5; n = Math.min(n, 30); for (let i = 0; i < n; i++) { const g = Math.floor(i / 5), k = i % 5, x = x0 + (g % 2) * 52, y = 74 + Math.floor(g / 2) * 36; c.beginPath(); if (k < 4) { c.moveTo(x + k * 9, y + 1); c.lineTo(x + k * 9 - 2, y + 26); } else { c.moveTo(x - 6, y + 22); c.lineTo(x + 34, y + 4); } c.stroke(); } };
+  tally(18, RAID.saved, '#eee6d2'); tally(146, RAID.lost, '#e08a70'); if (keshLog().owes) { c.fillStyle = '#f0c050'; c.font = '700 26px sans-serif'; c.fillText('+10%', 178, 178); } RAID.slateT.needsUpdate = true;
+}
+
+// ---------- A wave ----------
+
+function newCart(side, x, crew, extra = {}) { // crew: types of the raiders on its back
+  const z = roadZone(), e = makeEnemy(ENEMY_TYPES.rust_cart, z, x * PX, (CV.mid + side * rand(12, 17)) * PX, { spawnT: 0, face: 0 }); e.hp = e.maxHp = Math.round(60 * dial('hp', 4) * (fallsHere() > 1 || (keshLog().broke || 0) >= 2 ? 0.5 : 1)); e.deck = 0; e.road = 'cart'; e.raider = 1; e.aware = true; e.gold = 40;
+  e.cart = Object.assign({ side, state: 'come', t: 0, vx: 0, vz: 0, bx: WAGON.jars, crew: [], jump: 0, bull: rand(3, 5), hits: 0, reel: 0 }, extra); G.enemies.push(e);
+  crew.forEach((id, i) => { const r = makeEnemy(ENEMY_TYPES[id], z, e.x, e.y, { spawnT: 0, face: 0 }); Object.assign(r, { deck: 0, road: 'ride', raider: 1, aware: true, on: e, seat: i, alt: 1.05 }); e.cart.crew.push(r); G.enemies.push(r); }); return e;
+}
+// Where they board: on the hero's wagon, or by the jars if the hero sits under the awning.
+function boardAt(n) { const p = G.player, x = p.x / PX; if (n % 2 === 0 || underAwning(p) || G.kart) return rand(80, 90); return clamp(x + rand(-3, 6), 36, 102); }
+function raidWave(o = {}) {
+  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0;
+  for (let i = 0; i < carts; i++) { const s = carts > 1 && i % 2 ? -side : side, k = Math.ceil(crew.length / (carts - i)), c = newCart(s, -34 - i * 9, crew.splice(0, k), { bx: o.x !== undefined ? o.x + i * 4 : boardAt(RAID.n + i), only: o.only }); if (o.set) Object.assign(c.cart, o.set); }
+  if (!keshOnce('M06') && !o.quiet) keshSay('M66'); return true;
+}
+// How a quiet moment is counted: never less than eight seconds, never more than twenty-five.
+function stepDirector(dt) {
+  if (RAID.live && !raidLeft()) { RAID.live = false; RAID.quiet = rand(8, 13) * (RAID.mode === 'slow' ? 3 : 1); if (RAID.done) RAID.done(); }
+  if (RAID.live) { RAID.t += dt; return; } if (RAID.mode === 'off' || G.cine || CV.want < 5 || SMOKE.on) return; if ((RAID.quiet -= dt) <= 0) raidWave();
+}
+function clearRaid() { for (const e of G.enemies) if (e.raider || e.cart) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead); RAID.live = false; RAID.quiet = 6; for (const j of RAID.jars) if (j.at === 'carry') j.at = 'rack'; }
+
+// ---------- What they think ----------
+
+function roadMind(e, dt) {
+  if (e.road === 'cart') { cartMind(e, dt); return true; } if (e.road === 'ride') { rideMind(e, dt); return true; } if (e.road === 'hop') { hopMind(e, dt); return true; }
+  if (e.road === 'jar') return jarMind(e, dt); if (e.road === 'chain') return chainMind(e, dt); if (e.road === 'none') return true; return false;
+}
+function cartMind(e, dt) {
+  const c = e.cart, k = G.kart, p = G.player, side = c.side, edge = side > 0 ? CV.z1 + 0.8 : CV.z0 - 0.8; let X = e.x / PX, Z = e.y / PX, tx = c.bx, tz = edge + side * 9, vmax = 7, lat = 6; c.t -= dt; c.reel -= dt; const near = c.crew.some(r => !r.dead && r.road === 'ride');
+  if (c.state === 'come') { tz = edge + side * (9 + Math.sin(G.time * 0.7 + e.seed) * 2); vmax = 13; if (Math.abs(X - tx) < 3) { c.state = 'stalk'; c.t = rand(3, 5) * (c.only === 'road' ? 0.6 : 1); } }
+  else if (c.state === 'stalk') { tx += Math.sin(G.time * 0.9 + e.seed) * 2.5; tz = edge + side * (7.5 + Math.sin(G.time * 1.3 + e.seed) * 1.8); if (c.t <= 0) { c.state = near && c.only !== 'road' ? 'board' : 'round'; c.t = rand(9, 13); if (c.state === 'board') callBoard(side); } }
+  else if (c.state === 'board') { tz = edge + side * 2.1; lat = 5; if (Math.abs(Z - tz) < 0.8) { c.jump -= dt; if (c.jump <= 0) { const r = c.crew.find(q => !q.dead && q.road === 'ride'); if (r) { hopAboard(r, X + rand(-1, 1.6), side); c.jump = 0.5; } else { c.state = 'round'; c.t = rand(7, 11); } } } }
+  else if (c.state === 'round') { // the driver stays about: beside the convoy, or beside your buggy
+    if (k) { const hx = p.x / PX, hz = p.y / PX; tx = hx + 0.8; const s = Math.sign(Z - hz) || side; tz = hz + s * 4.6; vmax = 9; c.bull -= dt; if (c.bull < 0) { tz = hz; lat = 8; if (c.bull < -1.3) c.bull = rand(4, 6.5) * (challenge() === CHALLENGE.gentle ? 1.6 : 1); } if (c.only !== 'road' && c.t < -14) c.state = 'leave'; if (Math.abs(tz - CV.mid) < 7) tz = CV.mid + (Math.sign(hz - CV.mid) || side) * 7.4; }
+    else { tx += Math.sin(G.time * 0.5 + e.seed) * 8; tz = edge + side * (8 + 3 * Math.sin(G.time * 0.8 + e.seed)); if (c.t <= 0) { if (near) { c.state = 'board'; callBoard(side); } else if (c.only === 'road') { c.state = 'stalk'; c.t = 3; } else c.state = 'leave'; } } }
+  else if (c.state === 'leave') { tx = -60; tz = CV.mid + side * 20; vmax = 9; if (X < -32) { e.dead = true; e.gone = true; for (const r of c.crew) if (r.road === 'ride') r.dead = r.gone = true; return; } }
+  for (const r of CV.props.rocks) if (!r.gone && r.x > X + 1 && r.x < X + 18 && Math.abs(r.z - Z) < 3.4) tz = Z + (Math.sign(Z - r.z) || 1) * 5; // round the rocks, if it can still steer
+  for (const o of G.enemies) if (o !== e && o.cart && !o.dead && Math.abs(o.x / PX - X) < 4.6 && Math.abs(o.y / PX - Z) < 2.8) { tx += (X - o.x / PX > 0 ? 1 : -1) * 6; }
+  const free = c.reel > 0 ? 0 : 1; c.vx += (clamp((tx - X) * 1.1, -vmax, vmax) - c.vx) * Math.min(1, dt * 2.4) * free; c.vz += (clamp((tz - Z) * 1.4, -lat, lat) - c.vz) * Math.min(1, dt * 3) * free; if (!free) c.vz *= Math.pow(0.35, dt);
+  X += (c.vx + e.kbx / PX) * dt; Z += (c.vz + e.kby / PX) * dt; e.kbx *= Math.pow(0.01, dt); e.kby *= Math.pow(0.01, dt); e.x = X * PX; e.y = Z * PX; e.face = 0; roadKeep(e, 60); if (Math.abs(e.y / PX - Z) > 0.05 && c.reel > 0 && Math.abs(c.vz) > 4) { damageEnemy(e, { id: 'wagon', damage: 12, knockback: 0 }, 0, side); c.vz *= -0.5; sfx('thump'); }
+  if (e.dead) return; for (const r of CV.props.rocks) if (!r.gone && r.solid && Math.hypot(r.x - X, r.z - Z) < r.s * r.solid + 1.5) { cartHitsRock(e, r); return; }
+  if (k) cartMeets(e, dt); if (R.dt > 0) cartHum(e);
+}
+function callBoard(side) { if (!remarksBusy()) keshSay(boarders().length >= 3 ? 'M69' : side < 0 ? 'M67' : 'M68'); }
+function cartHitsRock(e, r) { r.gone = true; r.dirty = true; sandPuffs(r.x, r.z, 16, 2.4, 0.6, 2); shockwave(e.x, e.y, 0.8); shakeCamera(14); sfx('boom'); sfx('thump'); e.hp = 0; killEnemy(e, -1, 0); }
+// Buggy against cart: a slide throws it aside, a plain ram shoves it, and it shoves back.
+function cartMeets(e, dt) {
+  const c = e.cart, k = G.kart, p = G.player, dx = (e.x - p.x) / PX, dz = (e.y - p.y) / PX; c.hitT = (c.hitT || 0) - dt; if (Math.abs(dx) > 3.6 || Math.abs(dz) > 2.15 || c.hitT > 0) return;
+  const s = Math.sign(dz) || 1, lat = roadSide(), into = lat * s, slide = (k.drift > 0 || k.hop > 0) && into > 2, high = (k.air || 0) > 0.7; c.hitT = 0.55; const mid = [p.x + dx * PX / 2, p.y + dz * PX / 2];
+  if (high) { damageEnemy(e, { id: 'flat', damage: 80, knockback: 0 }, 0, s); if (typeof kartJump === 'function') kartJump(5); word3('SQUASH!', e.x, e.y); }
+  else if (slide || into > 3.2) { damageEnemy(e, { id: 'ram', damage: Math.round((slide ? 38 : 25) * gadgetPower()), knockback: 0 }, 0, s); c.vz = s * (slide ? 12 : 7); c.reel = slide ? 0.9 : 0.5; c.bull = rand(3.5, 6); if (slide) word3(pick(['BUMP!', 'WHAM!', 'OUT!']), e.x, e.y); keshLog().said.M18 = 1; }
+  else { // it hit you
+    p.kby -= s * 620; e.cart.vz = s * 3; c.bull = rand(4.5, 7); const kl = RAID.knocks = (RAID.knocks || []).filter(t => G.time - t < 10); kl.push(G.time); if (kl.length >= 3) { RAID.knocks = []; buggyBreaks('cart'); } }
+  sparks(mid[0], mid[1], '#ffb050', 22, 0.8, 0, s, 1); sandPuffs(mid[0] / PX, mid[1] / PX, 5); shakeCamera(slide ? 13 : 7); sfx('thump'); sfx('crit', slide ? 0.9 : 0.5); if (slide) G.hitStop = 0.05;
+}
+const roadSide = () => { const k = G.kart; return k ? (k.side !== undefined ? k.side : Math.sin(k.heading) * k.speed) / PX + 0 : 0; };
+const word3 = (t, x, y) => floater(x, y, t, '#ffd54a', 2.8, 'word');
+function rideMind(e) { const c = e.on; if (!c || c.dead) { if (!e.dead) { e.hp = 0; killEnemy(e, -1, 0); } return; } e.x = c.x + (-0.55 - (e.seat % 2) * 0.85) * PX; e.y = c.y + (e.seat % 2 ? 0.45 : -0.4) * PX; e.alt = 1.05 + c.cart.crew.length * 0; e.face = lerpAngle(e.face, c.cart.side > 0 ? -1.2 : 1.2, 0.2); }
+function hopAboard(e, x, side) { e.road = 'hop'; e.over = true; const z = CV.mid + side * rand(1.2, 1.9); e.hop = { t: 0, T: 0.62, x0: e.x, y0: e.y, h0: e.alt, x1: clamp(x, 35.5, 102) * PX, y1: z * PX }; sfx('dash', 0.4); }
+function hopMind(e, dt) {
+  const h = e.hop; h.t += dt; const k = Math.min(1, h.t / h.T); e.x = mix(h.x0, h.x1, k); e.y = mix(h.y0, h.y1, k); e.alt = mix(h.h0, h.h1 ?? CV.h, k) + Math.sin(k * Math.PI) * 1.3 - deckAt(e.x / PX, e.y / PX); e.face = Math.atan2(h.y1 - h.y0, h.x1 - h.x0);
+  if (k < 1) return; delete e.alt; delete e.hop; e.over = false; e.deck = h.deck || 1; e.road = undefined; e.atkCd = 0.7; burst(e.x, e.y, '#e2bb84', 8, 0.15); sfx('land', 0.4); keshOnce('M07'); RAID.boarded = (RAID.boarded || 0) + 1;
+  if (e.deck === 1 && e.type.id === 'sand_raider' && !e.fighter && RAID.boarded % 2 === 0 && e.x / PX > 76.5 && boarders().filter(q => q.road === 'jar').length < 2) e.road = 'jar';
+}
+// A raider who wants a jar: walk up, lift, carry it slowly to the rail. A bump and the jar is safe.
+function jarMind(e, dt) {
+  const p = G.player, d = dist(e.x, e.y, p.x, p.y), J = e.jar, sp = e.type.speed * dial('speed', 4) / PX; e.windT = e.strikeT = 0; if (e.stunT > 0) { e.stunT -= dt; return true; }
+  if (J && (d < e.r + p.r + 20 && !p.over && p.deck === 1 || e.hurtT > 0)) { J.at = 'back'; J.t = 0; J.from = [e.x / PX, 1.5, e.y / PX]; e.jar = null; e.road = undefined; e.stunT = 1.1; e.bumped = 1; RAID.saved++; keshLog().jars = (keshLog().jars || 0) + 1; G.prog.gold += 20; floater(e.x, e.y, '+20', '#ffd54a', 2.6); word3('BUMP!', e.x, e.y); sfx('coin'); sfx('thump', 0.6); return true; }
+  let tx, tz, slow = 1;
+  if (!J) { let best = null; for (const j of RAID.jars) if (j.at === 'rack' && (!j.want || j.want === e || j.want.dead)) { const q = Math.abs(j.x - e.x / PX) + Math.random() * 0.01; if (!best || q < best.q) best = { j, q }; } if (!best) { e.road = undefined; return false; } const j = best.j; j.want = e; tx = j.x; tz = CV.mid + Math.sign(j.z - CV.mid) * 1.25; if (Math.hypot(tx - e.x / PX, tz - e.y / PX) < 0.35) { e.lift = (e.lift || 0) + dt; e.face = Math.atan2(j.z - tz, 0.01); e.atkAnim = 0.12; if (e.lift > 0.8) { e.jar = j; j.at = 'carry'; j.by = e; e.lift = 0; e.out = Math.sign(j.z - CV.mid); keshOnce('M08'); } return true; } }
+  else { tx = e.x / PX > 86 ? 92.4 : 77.6; const at = Math.abs(tx - e.x / PX) < 0.6; tz = at ? CV.mid + e.out * 2.6 : CV.mid + e.out * 0.6; slow = 0.42; if (at && Math.abs(tz - e.y / PX) < 0.4) { J.at = 'gone'; RAID.lost++; jarFlies(J, e); e.dead = e.gone = true; RAID.leapers = (RAID.leapers || 0) + 1; e.out2 = e.out; sfx('dash', 0.4); return true; } }
+  const mx = tx - e.x / PX, mz = tz - e.y / PX, l = Math.hypot(mx, mz) || 1, s = Math.min(l, sp * slow * dt); e.x += mx / l * s * PX + e.kbx * dt; e.y += mz / l * s * PX + e.kby * dt; e.kbx *= Math.pow(0.002, dt); e.kby *= Math.pow(0.002, dt); e.face = lerpAngle(e.face, Math.atan2(mz, mx), Math.min(1, dt * 9)); keepOnLand(e); return true;
+}
+// Raiders do not fight under the awning, and Zara's broom is quicker than it looks.
+function awningRule(e, dt) {
+  const p = G.player, x = e.x / PX - WAGON.shop; if (underAwning(p) && Math.abs(x) < 7) { e.atkCd = Math.max(e.atkCd, 0.6); e.windT = e.strikeT = 0; e.aimed = false; e.shootT = Math.max(e.shootT, 1); if (Math.abs(x) < 6.4) e.x += Math.sign(x || 1) * dt * 150; if (e.type.id === 'sand_raider' && !e.road && x > 0) e.road = 'jar'; }
+  const z = npcPos(NPC_BY_ID.zara); if (RAID.broom <= 0 && dist(e.x, e.y, z.x, z.y) < 95) { RAID.broom = 14; sfx('swing'); sfx('thump'); word3('THWACK!', e.x, e.y); e.hp = 0; killEnemy(e, 0.2, e.y > z.y ? 1 : -1); }
+}
+
+// ---------- Over the rail ----------
+
+// Called by roadKeep (js/convoy.js) when somebody is pushed against the rope: hard enough, and over they go.
+function overRail(e, ox, oz) { if (e.dead || e.type.boss || !e.raider && !e.type.human) return false; e.hp = 0; e.sideX = ox; e.sideZ = oz; killEnemy(e, ox, oz); return true; }
+// The body of somebody who leaves the game on Kesh (js/render3d.js asks before it lets it fall down). True: taken.
+function takeView(e, v) {
+  if (!onRoad() || !e.type || e.type.boss || G.cine && !v.visible) return false; if (!(e.hp <= 0) && !e.gone) return false; const y = e.y / PX, x = e.x / PX, base = e.alt !== undefined ? e.alt + deckAt(x, y) : deckAt(x, y); setFlash(v, false);
+  if (e.cart) { if (e.gone) return false; RAID.fly.push({ v, cart: 1, x, y: 0, z: y, vx: e.cart.vx - 3, vz: e.cart.vz * 0.6, t: 0 }); return true; } if (v.userData.kind !== 'human') return false;
+  const on2 = e.deck === 2, mid = on2 ? SMOKE.z : CV.mid; let oz = e.sideZ || e.out2 || Math.sign((e.killY || 0) * 2 + (y - mid) / 3) || 1, ox = e.sideX || 0; const edge = ox ? 1.4 : base > 1 ? (on2 ? SMOKE.half[1] : 3) - (y - mid) * oz + 0.9 : 0.6, T = 0.55 + edge * 0.05;
+  RAID.fly.push({ v, x, y: base, z: y, vx: ox ? ox * 5 : rand(-1, 1), vz: ox ? 0 : oz * Math.max(3.4, edge / T), vy: 4.4 + edge * 0.35, t: 0, spin: rand(5, 8) * (Math.random() < 0.5 ? 1 : -1), jar: e.gone && e.jar, r: 0, seed: Math.random() * 9 }); yell(); return true;
+}
+function jarFlies(J, e) { J.fly = { x: e.x / PX, y: CV.h + 1.4, z: e.y / PX, vx: 0, vy: 3, vz: e.out * 4.5 }; J.backT = 22; }
+function viewRaid(dt) {
+  if (!RAID.jarView || RAID.world !== R.world) return; const v = G.roll.v, m = cvD, V = RAID.jarView; viewClouds(dt);
+  for (let i = RAID.fly.length - 1; i >= 0; i--) { const f = RAID.fly[i]; f.t += dt; let gone = f.x < -45 || f.t > 14;
+    if (f.cart) { f.vx += (-9 - f.vx) * dt * 0.9; f.x += f.vx * dt; f.z += f.vz * dt; f.vz *= Math.pow(0.4, dt); f.v.position.set(f.x, 0.05 * Math.abs(Math.sin(f.t * 21)), f.z); f.v.rotation.z = 0.12 * Math.sin(f.t * 9) + Math.min(0.2, f.t * 0.1); f.v.userData.wheels.forEach((w, k) => { w.rotation.x = CV.at / 0.62; if (k === 1) { w.position.x = 1.05 + f.t * 1.5; w.position.y = Math.max(0.6, 0.6 + 2.6 * f.t - 4 * f.t * f.t); w.rotation.z = f.t * 2; } }); if (dt && Math.random() < 0.9) soot(f.x + rand(-1, 1.5), 1.6, f.z + rand(-0.6, 0.6), 1.5); }
+    else { const land = f.y <= 0.02 && f.vy < 0; if (!land) { f.vy -= 14 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.r += f.spin * dt; if (f.y <= 0) { f.y = 0; f.vy = -1; f.hit = f.t; sandPuffs(f.x, f.z, 7); } }
+      else { const s = f.t - f.hit; f.x -= v * dt * Math.min(1, 0.35 + s); f.z += f.vz * dt * Math.max(0, 1 - s * 2); f.roll = s < 0.8 ? f.spin * s * 1.2 : 0; if (dt && s < 0.9 && Math.random() < 0.8) dustAt(f.x, f.z, 1); if (v < 1 && s > 5) gone = true; }
+      const s = f.hit !== undefined ? f.t - f.hit : -1, up = s > 1.1; f.v.position.set(f.x, f.y - deckAt(f.x, f.z) + (up ? 0 : 0.5), f.z); f.v.rotation.set(up ? 0 : (s < 0 ? f.r : f.r + (f.roll || 0)), up ? 0 : f.v.rotation.y, 0, 'YXZ'); if (up) f.v.rotation.y = Math.PI / 2; const q = (f.t * 1.6 + f.seed) % 1; animatePerson(f.v, up ? 1 - q : 0, G.time, up ? { speed: 0 } : { swim: true, speed: 1 }); f.v.visible = true; }
+    if (gone) { R.scene.remove(f.v); freeView(f.v); RAID.fly.splice(i, 1); } }
+  // The jars: in the rack, on a shoulder, on their way back, or gone.
+  RAID.jars.forEach((j, i) => { let x = j.x, y = 0.17, z = j.z, r = 0, s = 1; if (j.at === 'carry') { const e = j.by; if (e.dead) { if (j.at === 'carry') { j.at = 'back'; j.t = 0; j.from = [e.x / PX, 1.2, e.y / PX]; RAID.saved++; G.prog.gold += 20; } } else { x = e.x / PX + Math.cos(e.face) * 0.1; z = e.y / PX + Math.sin(e.face) * 0.1; y = 1.62 + 0.03 * Math.sin(CV.t * 9); r = 0.2; } }
+    if (j.at === 'back') { j.t += dt; const k = Math.min(1, j.t / 0.7), h = jarHome(i); x = mix(j.from[0], h.x, k); z = mix(j.from[2], h.z, k); y = mix(j.from[1], 0.17, k) + 1.3 * Math.sin(k * Math.PI); r = k * TAU; if (k >= 1) { j.at = 'rack'; j.want = null; sfx('land', 0.4); } }
+    if (j.at === 'gone') { const f = j.fly; if (f) { if (f.y > 0.3) f.vy -= 13 * dt; else { f.vy = 0; f.y = 0.3; f.x -= v * dt; } f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt * (f.y > 0.3 ? 1 : 0); x = f.x; y = f.y - deckAt(f.x, f.z); z = f.z; r = CV.t * 4; if (f.x < -40) j.fly = null; } else s = 0.001; }
+    m.position.set(x, y, z); m.rotation.set(0, i * 1.7, r); m.scale.setScalar(s); m.updateMatrix(); V.setMatrixAt(i, m.matrix); }); V.instanceMatrix.needsUpdate = true; drawSlate();
+}
+let cartHumAt = 0;
+function cartHum(e) { const d = dist(e.x, e.y, G.player.x, G.player.y) / PX; if (RAID.humT !== G.time) { RAID.humT = G.time; RAID.humD = 99; } if (d < RAID.humD) { RAID.humD = d; const k = clamp(1 - d / 42, 0, 1), cam = R.cam.yaw, a = Math.atan2(e.y - G.player.y, e.x - G.player.x) - cam; hum('raid-cart', { type: 'sawtooth', freq: 46 + 9 * Math.sin(G.time * 7 + e.seed) + e.cart.vx, gain: 0.11 * k * k, filter: 260 + 500 * k, rough: 0.5, pan: Math.sin(a) * 0.7 }); cartHumAt = G.time; } }
+
+// ---------- Every step ----------
+
+function stepRaid(dt) {
+  if (RAID.world !== R.world) { if (CV.world !== R.world) return; RAID.world = R.world; RAID.fly = []; RAID.live = false; RAID.quiet = 7; RAID.n = 0; RAID.saved = 0; RAID.lost = 0; RAID.done = null; RAID.knocks = []; buildJars(); buildClouds(); }
+  const p = G.player; RAID.broom -= dt; stepDirector(dt); if (RAID.humT !== undefined && G.time - cartHumAt > 0.3) { humStop('raid-cart'); RAID.humT = undefined; }
+  if (underAwning(p) && p.hp > 0 && p.hp < maxHp()) p.hp = Math.min(maxHp(), p.hp + maxHp() * 0.08 * dt);
+  for (const e of boarders()) if (!e.over && !e.type.boss) awningRule(e, dt);
+  for (const j of RAID.jars) if (j.at === 'gone' && (j.backT = (j.backT || 0) - dt) < 0) { j.at = 'rack'; j.want = null; } // Zara has more of them than she says
+  if (rolling()) for (const q of G.pickups) if (!onDeck(q.x / PX, q.y / PX) && q.t > 0.4 && !SMOKE.on) { const d = dist(q.x, q.y, p.x, p.y) || 1, s = Math.min(d, 1000 * dt); q.x += (p.x - q.x) / d * s; q.y += (p.y - q.y) / d * s; } // coins on moving sand would be gone: they come to you
+}

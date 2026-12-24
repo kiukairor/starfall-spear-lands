@@ -321,7 +321,7 @@ function updateSpawning(dt) {
       }
     }
   } else G.partyT = Math.min(G.partyT ?? 5, 5);
-  G.enemies = G.enemies.filter(e => e.storyBoss || e.pack || distToZone(ZONE_BY_ID[e.zone], p.x, p.y) < 1200);
+  G.enemies = G.enemies.filter(e => e.storyBoss || e.pack || e.raider || distToZone(ZONE_BY_ID[e.zone], p.x, p.y) < 1200);
 }
 
 function spawnPoint(z, minDist = 380, near = null) {

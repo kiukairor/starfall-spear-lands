@@ -811,6 +811,8 @@ function syncEntities() {
         v.traverse(o => { if (sh ? o.userData.hadSh : o.castShadow) { o.castShadow = sh; o.userData.hadSh = !sh; } });
       }
     }
+    if (e.alt !== undefined) v.position.y = e.alt; // on a cart, or in the air (js/raiders.js)
+    if (e.cart) { viewCart(e, v); continue; }
     if (e.type.rooted) {
       // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.
       const want = e.spawnT > 0 ? Math.min(1, e.spawnT / 0.7) : e.buried > 0 ? 1 : 0;
@@ -904,7 +906,7 @@ function syncEntities() {
   }
   for (const [ent, v] of R.views) {
     if (seen.has(ent)) continue;
-    R.views.delete(ent);
+    R.views.delete(ent); if (takeView(ent, v)) continue; // on Kesh they go over the rail
     // People who die fall down and stay a moment before sinking away.
     if (v.userData.kind === 'human' && ent.hp !== undefined && ent.hp <= 0 && R.corpses.length < 12) {
       setFlash(v, false);

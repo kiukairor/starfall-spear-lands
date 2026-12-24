@@ -1189,6 +1189,7 @@ function updateEnemy(e, dt) {
     e.hp -= e.dotDps * dt; FR.by[e.dotBy || 'hero'] += Math.min(e.dotDps * dt, e.hp + e.dotDps * dt);
     if (e.hp <= 0) { if (e.dotBy && e.dotBy !== 'hero') floater(e.x, e.y, FRIEND[e.dotBy].name + '!', FRIEND[e.dotBy].color, 2.9, 'word'); killEnemy(e); return; }
   }
+  if (e.road && roadMind(e, dt)) return; // on Kesh: carts, jumpers and thieves of water (js/raiders.js)
   let speed = t.speed * dial('speed');
   if (e.slowT > 0) { e.slowT -= dt; speed *= 0.5; }
   if (!t.fly) { e.depth = waterDepthAt(e.x, e.y, z); speed *= 1 - 0.5 * Math.min(1, e.depth / SWIM_DEPTH); }
@@ -1197,7 +1198,7 @@ function updateEnemy(e, dt) {
   const d = Math.hypot(dx, dy) || 1;
   const playerHere = zoneAt(p.x, p.y) === z;
   let move = { mx: 0, my: 0 };
-  const hunting = e.pack ? !!e.aware : (playerHere || e.storyBoss) && d < t.aggro;
+  const hunting = e.pack ? !!e.aware : (playerHere || e.storyBoss) && d < (e.raider ? 2000 : t.aggro);
 
   let busy = null;
   if (e.stunT > 0) {
@@ -1358,7 +1359,7 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   const dmg = Math.round(w.damage * bonus * own * (bonusActive('overdrive') ? 2 : 1) * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
   e.hp -= dmg; heroStruck(e, dmg);
   e.hurtT = 0.07;
-  const kb = e.type.boss ? 0.25 : 1;
+  const kb = (e.type.boss ? 0.25 : 1) * (onRoad() ? 1.5 : 1); // on the convoy everything flies further
   e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
   e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
   if (G.kilnT > 0 && !w.burn && !w.poison && w.id !== 'kiln') { e.burnT = 3; e.dotDps = 10; e.dotColor = '#ff8a2a'; e.dotBy = 'hero'; } // the dragon has just been here

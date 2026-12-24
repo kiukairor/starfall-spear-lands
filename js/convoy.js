@@ -32,8 +32,10 @@ function roadKeep(ent, r) {
   const q = r / PX, x0 = ent.x, y0 = ent.y; let x = ent.x / PX, z = ent.y / PX;
   if (ent.over) return false; // falling
   const on = ent === G.player && G.kart ? 0 : ent.deck !== undefined ? ent.deck : onDeck(x, z) ? 1 : 0;
-  if (on === 1) { x = clamp(x, CV.x0 + q, CV.x1 - q); const h = Math.max(0.3, deckHalf(x) - q); z = clamp(z, CV.mid - h, CV.mid + h); }
-  else if (on === 2) { const R0 = smokeRect(); x = clamp(x, R0[0] + q, R0[2] - q); z = clamp(z, R0[1] + q, R0[3] - q); }
+  if (on === 1) {
+    const u = clamp(x, CV.x0 + q, CV.x1 - q), h = Math.max(0.3, deckHalf(u) - q), w = clamp(z, CV.mid - h, CV.mid + h); if (ent.type && !ent.dead && (w !== z && (z - w) * ent.kby > 0 && Math.abs(ent.kby) > 95 || u !== x && (x - u) * ent.kbx > 0 && Math.abs(ent.kbx) > 95) && overRail(ent, u !== x ? Math.sign(x - u) : 0, u !== x ? 0 : Math.sign(z - w))) return false; x = u; z = w;
+  }
+  else if (on === 2) { const R0 = smokeRect(), w = clamp(z, R0[1] + q, R0[3] - q); if (ent.type && !ent.dead && w !== z && (z - w) * ent.kby > 0 && Math.abs(ent.kby) > 95 && overRail(ent, 0, Math.sign(z - w))) return false; x = clamp(x, R0[0] + q, R0[2] - q); z = w; }
   else {
     const L = LAND.layout.flat; x = clamp(x, 70 - L, 70 + L); z = clamp(z, 70 - L, 70 + L);
     const wall = (a, b, c, d) => { // out by the nearest side
@@ -169,7 +171,7 @@ function buildWagons(root) {
     const o = V.awning = new THREE.Mesh(track(g), m); o.position.set(WAGON.shop, 3.4, CV.mid); o.castShadow = o.receiveShadow = true; root.add(o); for (const x of [-4.4, 0, 4.4]) lamp(V.shop, x, 2.9, 2.4); }
   // The Jar wagon: racks for twelve jars of water, a mast; the jars themselves can be carried off (js/raiders.js).
   V.jarw = wagon(WAGON.jars, 12, M.blue, 0, (p, g) => {
-    mast(p, 5.2, 9.8, 6.8, 3, 8.5); for (const s of [-1, 1]) { p(new THREE.BoxGeometry(7.4, 0.16, 1.1), M.dark, -0.6, 0.08, s * 1.15); for (let i = 0; i < 7; i++) p(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), M.bronze, -4.2 + i * 1.2, 0.4, s * 1.66); p(cvLine([-4.2, 0.72, s * 1.66], [3, 0.72, s * 1.66], 0.03, 5), M.rope); }
+    mast(p, 5.2, 9.8, 6.8, 3, 8.5); for (const s of [-1, 1]) { p(new THREE.BoxGeometry(7.4, 0.16, 0.95), M.dark, -0.6, 0.08, s * 2.28); for (let i = 0; i < 7; i++) p(new THREE.CylinderGeometry(0.05, 0.05, 0.62, 6), M.bronze, -4.2 + i * 1.2, 0.4, s * 1.84); p(cvLine([-4.2, 0.66, s * 1.84], [3, 0.66, s * 1.84], 0.03, 5), M.rope); }
   });
   sail(V.jarw, 5.2, 8.5, 3, 6.8, 4.6, 1.05);
   // The Prow: the great sail, the helm, the lookout's nest, and the big brake.

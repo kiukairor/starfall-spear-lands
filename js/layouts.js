@@ -105,7 +105,7 @@ const LAYOUTS = {
   // flat: half the size of the open square, in metres. road: the zone everything belongs to. solid: what stands on the deck.
   kesh: {
     flat: 64, road: 'dune_sea', style: { kesh_bazaar: ['dune', 5], dune_sea: ['dune', 5], sun_temple: ['dune', 5], syndicate_den: ['dune', 5] }, rooms: [], paths: [], rocks: [], q: {}, packs: [],
-    solid: [[101.6, 68.6, 0.45, 0], [67.3, 68.45, 0.5, 0], [68.3, 68.45, 0.5, 0], [69.3, 68.45, 0.5, 0], [70.2, 68.45, 0.5, 0], [103.6, 70.9, 0.5, 0]],
+    solid: [[101.6, 68.6, 0.45, 0], [67.3, 68.45, 0.5, 0], [68.3, 68.45, 0.5, 0], [69.3, 68.45, 0.5, 0], [70.2, 68.45, 0.5, 0], [103.6, 70.9, 0.5, 0], [81.4, 67.75, 0.5, 0], [82.6, 67.75, 0.5, 0], [83.8, 67.75, 0.5, 0], [85.0, 67.75, 0.5, 0], [86.2, 67.75, 0.5, 0], [87.4, 67.75, 0.5, 0], [81.4, 72.25, 0.5, 0], [82.6, 72.25, 0.5, 0], [83.8, 72.25, 0.5, 0], [85.0, 72.25, 0.5, 0], [86.2, 72.25, 0.5, 0], [87.4, 72.25, 0.5, 0]],
     home: { t: [70, 70], ship: [-38.6, 0], hub: [0, 0, 0], kart: [-900, 0, 0], npc: [[2.6, -1.2], [0, 0]], houses: [] },
     t: { dune_sea: [70, 90], sun_temple: [30, 30], syndicate_den: [110, 30] },
     places: [
@@ -118,7 +118,7 @@ const LAYOUTS = {
       ['k_note', 'dune_sea', 'log', 74.8, 72, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
       ['k_glass', 'dune_sea', 'shrine', -400, 40, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
       ['k_step', 'dune_sea', 'log', 44.6, 68.2, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
-      ['k_tent', 'dune_sea', 'rest', 80.6, 71.4, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
+      ['k_tent', 'dune_sea', 'rest', 89.6, 71.8, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
     ],
   },
   nocturne: {
