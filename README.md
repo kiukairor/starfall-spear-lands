@@ -24,6 +24,7 @@ This is v0.18. Older versions are kept in `versions/` (v0.1 to v0.8); later ones
   like, with races, raids, and a well to dive in.
 - **Driving that feels like driving**, on every world: speed builds up, a slide really slides, engines sing with the speed, jumps land with
   a thump, and nothing makes a hit noise any more when you touch a wall.
+- **Somebody new comes aboard**: the raiders' cook, twice as wide as the others, with a pan.
 - **Your friends keep up**: Zapachou rides in the basket of the buggy, Dracofour burns a line along the convoy.
 - **Enemies no longer circle you for ever.** If you only stand there, one of them comes in after a while: rarely on Haven, at once on Kesh,
   and much less on Stargazer.
@@ -277,7 +278,12 @@ Space throws skip-stones, E gets out. It stays where you leave it. Flat out agai
 | `js/bonus.js` | What the box at the top says while you sit in something |
 | `js/convoy.js`, `js/longroad.js`, `js/raiders.js`, `js/oldsmoke.js` | Kesh: the moving ground and the wagons; the steps of the story; carts, raiders and jars; Captain Raxa's truck |
 | `js/roadpals.js`, `js/roadwind.js` | Kesh: the friends at road speed and the little map; smoke, dust and wind |
-| `js/kesh.js`, `js/buggy.js` | The modelled cart, raiders and sail buggy (`assets/kesh.js`, `assets/buggy.js`) |
+| `js/kesh.js`, `js/buggy.js`, `js/wyrm.js` | The modelled cart, raiders, sail buggy and Sand Wyrm (`assets/kesh.js`, `assets/buggy.js`, `assets/wyrm.js`) |
+| `js/firstnight.js` | Kesh: the big brake, the first night, the well, and the convoy as it is afterwards |
+| `js/drive.js`, `js/rides.js` | One handling core for everything you drive; the sail buggy and the wind-up kart |
+| `js/race.js`, `js/tracks.js`, `js/tracks-kesh.js`, `js/tracks-rattle.js` | The race engine, its tracks as rows of data, and the skins that dress them |
+| `js/rattle.js`, `js/toys.js`, `js/flat.js` | Rattle, the toy box: the room, the cup, the toys that race; the minute in which everything is flat |
+| `js/speed.js` | Keeps the game smooth: watches the pictures per second and takes small steps up or down |
 | `js/kart.js` | Kart driving, drifting and skip-stones |
 | `js/grab.js` | Grabbing and throwing enemy weapons |
 | `js/audio.js` | Sound effects (recorded in `assets/sounds.js`, and synthesised) and the synth music that stands in if the score cannot play |
