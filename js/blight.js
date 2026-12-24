@@ -49,7 +49,7 @@ function blightStart(o) {
     fr: { cub: some(of('cub'), GREEN.cub)[0], lizards: some(of('lizard'), GREEN.lizards), drones: some(of('drone'), GREEN.drones), spores: some(of('spore'), GREEN.spores), moss: some(of('moss'), GREEN.moss)[0] } });
   const rnd = seededRandom(77); BLIGHT.sites = Array.from({ length: BL_SITES }, (_, i) => { const r = BL_GROUND * Math.sqrt((i + 0.5) / BL_SITES), a = i * 2.39996; return { x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r, r: BL_GROUND / Math.sqrt(BL_SITES) * (1.05 + rnd() * 0.4), open: false }; });
   for (const s of [1, -1]) { const q = blAt(6.5, s * 5.5); BLIGHT.legs.push({ side: s, x: q.x, z: q.z, y: 3.2, mode: 'hang', t: 0, tx: q.x, tz: q.z, hits: 0, hue: -1, left: 0, worth: 1 }); }
-  const p = G.player; p.hp = maxHp(); p.invuln = Math.max(p.invuln, 1); if (typeof handsTied === 'function') handsTied(false); if (typeof smallScreen === 'function') smallScreen(''); blPosts(); blFx('start');
+  const p = G.player; p.hp = maxHp(); p.invuln = Math.max(p.invuln, 1); if (typeof handsTied === 'function') handsTied(false); if (typeof smallScreen === 'function') smallScreen('fight'); blPosts(); blFx('start');
   const go = () => { if (!BLIGHT.on || BLIGHT.act) return; BLIGHT.rise = 1; blAct(1); }; if (!blFx('riseFilm', go)) go();
 }
 function startBlight(o, done) { blightStart({ at: o.at || o, side: o.side, friends: o.friends, done: done || o.done }); }
@@ -237,7 +237,7 @@ function blLeap(dt) { const B = BLIGHT, C = B.C; C.leap += dt; blClimbPut(C); if
 // ---------- Act 3: the heart ----------
 // Black water without a shore. At its far end the heart, with everything in it that was ever a colour here. Local metres: x to the side, d still to go.
 function blHeartStart() {
-  const B = BLIGHT, p = G.player; blAct(3); B.H = { x: 0, d: 38, t: 0, beat: 0, wave: null, got: 0, lights: [[-2.6, 31], [2.6, 25], [-2.4, 19], [2.6, 13], [0.2, 7.5]].map(([x, d], i) => ({ x, d, hue: i, k: 0 })), look: 0, near: 0, still: 0 }; p.hp = maxHp(); p.dashT = 0; p.invuln = 1; p.atkT = -1; G.holdHero = blHeartHold; Voice.tell(...BL_SAYS.V56); blFx('heart');
+  const B = BLIGHT, p = G.player; blAct(3); B.H = { x: 0, d: 38, t: 0, beat: 0, wave: null, got: 0, lights: [[-2.6, 31], [2.6, 25], [-2.4, 19], [2.6, 13], [0.2, 7.5]].map(([x, d], i) => ({ x, d, hue: i, k: 0 })), look: 0, near: 0, still: 0 }; p.hp = maxHp(); p.dashT = 0; p.invuln = 1; p.atkT = -1; p.angle = B.side + Math.PI; G.holdHero = blHeartHold; Voice.tell(...BL_SAYS.V56); blFx('heart');
 }
 function blHeartTo(H, q) { H.x = q ? q.x : 0; H.d = q ? q.d : 38; H.wave = null; H.beat = 0; }
 function blHeartHold(dt) {
@@ -284,3 +284,4 @@ function stepBlight(dt) {
   if (B.down) { blStepDown(dt); if (B.act === 1) for (const L of B.legs) blStepLeg(L, dt); return; } if (G.cine) return; if (B.act === 1) blStepLight(dt); if (B.blow) blStepBlow(dt); blFx('step', dt);
 }
 { const was = greenWhistle; greenWhistle = function () { if (!BLIGHT.on) return was(); if (blightWhistle()) { whistleTune(true); FR.waveT = 0.7; } else blFx('notYet'); return true; }; } // X belongs to the fight while it lasts
+const blightClear = () => blightStop(); // when the world is left
