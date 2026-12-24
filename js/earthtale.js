@@ -128,7 +128,7 @@ function talkLit(p) {
     m.customProgramCacheKey = () => 'talklit' + c.call(m); m.needsUpdate = true; });
 }
 function talkLight(p, m, on, dt) {
-  const u = p.key; if (!u) return; const want = TALKLIGHT.on && on ? on * TALKLIGHT.k * (p.keyAmp || 1) * (NAMED.voss && NAMED.voss.p === p ? TALKLIGHT.own.voss : 1) : 0, k = u.nfKey.value; u.nfKey.value = k + clamp(want - k, -dt * 2 * TALKLIGHT.k, dt * 2 * TALKLIGHT.k); if (!u.nfKey.value) return; u.nfKeyFlat.value = GFX.quality === 'low' ? 1 : 0;
+  const u = p.key; if (!u) return; const want = TALKLIGHT.on && on ? on * TALKLIGHT.k * (p.keyAmp || 1) * (NAMED.voss && NAMED.voss.p === p ? TALKLIGHT.own.voss : 1) : 0, k = u.nfKey.value; u.nfKey.value = k + clamp(want - k, -dt * 2 * TALKLIGHT.k, dt * 2 * TALKLIGHT.k); if (!u.nfKey.value) return; u.nfKeyFlat.value = earthLite() ? 1 : 0;
   const cam = R.camera, x = m.position.x, z = m.position.z; let l = null, bd = 60; if (!k) { for (const q of EL.on || []) { const d = Math.hypot(q.x - x, q.z - z); if (d > 0.8 && d < bd) { bd = d; l = q; } } // which side: seen from where you stand, once for the whole talk
     const a = Math.atan2(cam.position.x - x, cam.position.z - z); let s = 1; if (l) s = Math.sin(Math.atan2(l.x - x, l.z - z) - a) < 0 ? -1 : 1; p.keySide = s; p.keyAmp = l ? 0.55 + 0.45 * sstep(2, 8, bd) : 1; } // under a lamp it takes little
   const a = Math.atan2(cam.position.x - x, cam.position.z - z) + (p.keySide || 1) * 0.95; u.nfKeyDir.value.set(Math.sin(a) * 0.86, 0.5, Math.cos(a) * 0.86).normalize().transformDirection(cam.matrixWorldInverse);
