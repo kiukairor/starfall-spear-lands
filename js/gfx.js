@@ -18,7 +18,7 @@ const GFX = {
 };
 const gfxLevel = () => GFX_LEVELS[GFX.quality];
 const POST = {};
-const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 } } };
+const GRASS = { uniforms: { uMask: { value: null }, uHt: { value: null }, uCam: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2(0, 1) }, uTime: { value: 0 }, uPlayer: { value: new THREE.Vector2() }, uWind: { value: 1 }, uBare: { value: new THREE.Vector4(0, 0, 1, 0) }, uPainted: { value: 0 }, uFew: { value: 0 } } }; // uBare: a place where nothing grows (x, z, radius, how much); uPainted: from its middle to here it grows again
 const GROUND_TEX = {};
 let WATER_NORMAL = null;
 
@@ -171,7 +171,7 @@ function initGfx() {
         ${PAINT_PICK}
         vec3 c;
         float ca = punch * 0.012 * r2 * 4.0;
-        if (fxOn > 0.5 && fx.x > 0.0) c = mix(texture2D(tScene, fxUv).rgb, fxPaint(fxUv, dot1 * 3.4), fx.x * 0.85);
+        if (fxOn > 0.5 && fx.x > 0.0) c = mix(texture2D(tScene, fxUv).rgb, fxPaint(fxUv, dot1 * mix(6.0, 2.4, step(0.6, fxFig))), fx.x * mix(1.0, 0.75, step(0.6, fxFig)));
         else if (ca > 0.00002) c = vec3(texture2D(tScene, uv + c0 * ca).r, texture2D(tScene, uv).g, texture2D(tScene, uv - c0 * ca).b);
         else {
           c = texture2D(tScene, uv).rgb;
@@ -410,6 +410,7 @@ function renderScene() {
   r.shadowMap.autoUpdate = false;
   r.shadowMap.needsUpdate = GFX.shadowDue || GFX.frame % L.every === 0 || !R.sun.shadow.map;
   GFX.shadowDue = false;
+  paintMix(r, lookFx.paper > 0);
   r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0;
   r.render(R.scene, R.camera);
   r.shadowMap.needsUpdate = false;
@@ -567,7 +568,7 @@ function grassMaterial() {
   m.alphaToCoverage = true;
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, GRASS.uniforms, { cover: FOLK.cover });
-    shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
+    shader.vertexShader = 'attribute vec4 tuft; uniform float uTime; uniform vec2 uPlayer, uCam, uSpan; uniform float uWind, uPainted, uFew; uniform vec4 uBare; uniform sampler2D uMask, uHt;\n' + shader.vertexShader.replace('#include <project_vertex>', GRASS_VERT).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(gw, 1.0);');
     // Both sides of a blade face up, so the back of a blade is not black.
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace('normal = normal * faceDirection;', '')).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -575,7 +576,7 @@ function grassMaterial() {
     Object.assign(shader.uniforms, LEAF);
     // Blades of a picture: they keep their width far away, and their edges are smoothed by the samples of the picture where there are any.
     shader.fragmentShader = 'uniform vec3 uLeafSun, uLeafDir; uniform float cover;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `
-      { vec2 tz = vUv * vec2(512.0, 256.0), du = dFdx(tz), dv = dFdy(tz); float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), a = clamp((diffuseColor.a * (1.0 + 0.30 * lod) - 0.45) / max(fwidth(diffuseColor.a), 0.03) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }`).replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
+      { vec2 tz = vUv * vec2(512.0, 256.0), du = dFdx(tz), dv = dFdy(tz); float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), a = clamp((diffuseColor.a * (1.0 + 0.30 * lod) - 0.45) / max(fwidth(diffuseColor.a), 0.03) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 && uWash.x < 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = uWash.x > 0.5 ? 0.5 : cover > 0.5 ? a : 1.0; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.95, 1.5, 0.5) + 0.06, uWash.x * 0.6); }`).replace('#include <output_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);');
   };
   GRASS.material = m;
   return m;

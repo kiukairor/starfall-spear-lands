@@ -120,6 +120,7 @@ function freeWorld(world) {
 function freeMade(...list) { for (const o of list) if (o) freeWorld(o); }
 
 function buildWorld(planet) {
+  GRASS.uniforms.uBare.value.w = 0; R.camBack = 0;
   if (planet.id !== 'kesh') keshRests();
   if (R.world) {
     R.scene.remove(R.world);
@@ -235,7 +236,10 @@ function puff(x, y, color, h = 0.3) {
 }
 
 // kind: 'hit', 'big' and 'crit' are damage numbers that pop and arc; 'word' is a large call-out.
+// Off unless the player asks for them (pause menu): hits are felt by weight, sound and light. Without them only what the hero gets or loses is said, small and calm.
+const NUMBERS_KEY = 'starfall_numbers', NUMBERS = { on: localStorage.getItem(NUMBERS_KEY) === '1' };
 function floater(x, y, text, color, h = 2.2, kind = '') {
+  if (!NUMBERS.on && (kind || text[0] === '-' || !/^[+]/.test(text) && text !== 'Too strong!')) return;
   const drift = kind && kind !== 'word' ? rand(-1.1, 1.1) : 0;
   R.floaters.push({ x: x / PX, y: h, z: y / PX, vx: drift, text, color, kind, life: 0.9, age: 0 });
 }
@@ -319,6 +323,7 @@ function updateCamera(dt) {
     dist += f.big * 2.4 + Math.min(1.6, n * 0.25); pitch += f.big * 0.02;
     look.y += f.big * 0.7;
   }
+  if (R.camBack > 0.01) { dist += R.camBack; look.y += R.camBack * 0.42; } // a step back, for something big overhead (js/greenend.js)
   if (R.zoomPunch > 0) { dist *= 1 - R.zoomPunch * 0.14; R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2); }
   let flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist;
   look.y += hillAt(p.x / PX, p.y / PX);
@@ -418,7 +423,7 @@ function weatherMaterial(m) {
 function setFlash(model, on) {
   if (model.userData.flashing === on) return;
   model.userData.flashing = on;
-  if (model.userData.rim) { model.userData.rim.hitK.value = on ? 1 : 0; return; } // glows from its edges instead of turning into a white cut-out
+  if (model.userData.rim) { model.userData.rim.hitK.value = on ? (model.userData.scale > 1.9 ? 0.22 : 1) : 0; return; } // glows from its edges instead of turning into a white cut-out
   model.traverse(o => {
     if (!o.isMesh) return;
     if (on) { o.userData.baseMat = o.material; o.material = FLASH_MAT; }

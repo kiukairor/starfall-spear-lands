@@ -6,7 +6,7 @@
 //   stairAt(u, off)    the place on the stair: [x, z]
 
 const MN = { carry: false, night: null, day: 0, u: -1, top: false, hop: 0, V: null, film: null, slide: 0, y: 0, said: 0, ring: 0, dawn: false };
-const MOON_DIR = new THREE.Vector3(0.36, 0.42, -0.84).normalize(), MOON_R = 0.55, MOON_WIDE = 0.095, COVER = { x: 21.6, z: 50.4 }, SITS = { x: 25.0, z: 40.6, a: -0.5 };
+const MOON_DIR = new THREE.Vector3(0.36, 0.42, -0.84).normalize(), MOON_R = 0.55, MOON_WIDE = 0.095, COVER = { x: 21.6, z: 50.4 }, SITS = { x: 25.0, z: 40.6, a: Math.PI - 0.5 };
 const morningCame = () => !!G.prog && !!(G.prog.night && G.prog.night.done && G.prog.night.done.n_moon);
 const moonFree = () => !!G.prog && !!nightBook().moonKey && !morningCame(); // the cloth is gone
 
@@ -149,8 +149,8 @@ function viewMoon(dt) {
   const c = V.cloth, s = b.moonKey ? clamp(MN.slide / 1.7, 0, 1) : 0, k = s * s; c.visible = !morningCame() && !(MN.slide > 60); if (c.visible) { const bump = b.moonKey ? 0 : 0.05 * Math.max(0, Math.sin(t * 2.1)) + 0.02 * Math.max(0, Math.sin(t * 5.3)); c.position.set(COVER.x + k * 1.35, 0.62 + bump + 0.5 * Math.sin(Math.min(1, s * 1.4) * Math.PI) - k * 0.55, COVER.z + k * 0.5); c.scale.set(1 + k * 0.35, 1 - k * 0.86, 1 + k * 0.25); c.rotation.set(0.12 * Math.sin(k * 3), 0, -0.5 * Math.sin(s * Math.PI)); }
   V.key.visible = !b.moonKey; if (V.key.visible) { V.key.position.set(COVER.x, c.position.y + MOON_R + 0.12, COVER.z); V.key.rotation.set(0.35, t * 0.2, 0.2); }
   // The ink: all of it, or what the film has left of it, or half of it at night afterwards.
-  const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0.62 * night : 1; lookFx.scratch = came ? 0.8 : F ? 1 - 0.9 * MN.day : 1; if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) lookLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); }
-  if (m.visible && !F) lookLight(m.position.x, m.position.z, MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z));
+  const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0.62 * night : 1; lookFx.scratch = came ? 0.8 : F ? 1 - 0.9 * MN.day : 1; if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) inkLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); }
+  if (m.visible && !F) inkLight(m.position.x, m.position.z, MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z));
 }
 function moonHands(model, at, h, k = 1) { // both palms under it
   const u = model && model.userData; if (!u || !u.elbows || !u.hands || u.kind !== 'human') return; model.updateMatrixWorld(true); const a = G.player.angle, sx = -Math.sin(a), sz = Math.cos(a), r = MOON_R * 0.86; for (const [i, g] of [[0, 1], [1, -1]]) aimArm(model, i, csV.set(at.x + sx * g * r * 0.72, at.y + h - r * 0.62, at.z + sz * g * r * 0.72), k);

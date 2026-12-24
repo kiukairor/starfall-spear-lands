@@ -313,6 +313,7 @@ function fillZone(z, rnd) {
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
   keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
+  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [126 * M, 127 * M, 13 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
   for (const c of L.clear || []) keep.push([c[0] * M, c[1] * M, c[2] * M]);
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
@@ -369,6 +370,7 @@ function fillZone(z, rnd) {
   if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
     const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
     if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    if (z.id === 'spore_grove' && x + y > 246 && Math.abs(x - y) < 26) continue; // the open sky behind her
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
     const big = kind === 'rock' ? 1.3 + rnd() * 2 : 0.95 + rnd() * 0.7;
@@ -810,6 +812,8 @@ const GRASS_VERT = `
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
   float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
+  if (uBare.w > 0.0) { float bd = distance(wr, uBare.xy), bk = uBare.w * (1.0 - smoothstep(uBare.z * 0.55, uBare.z * 1.0, bd)) * (uPainted > 0.0 ? smoothstep(uPainted - 1.6, uPainted + 0.2, bd) : 1.0); grow *= 1.0 - bk * step(0.16, fract(tuft.w * 53.7)) * 0.97; } // the bare grove: one tuft in six is left
+  if (uFew > 0.0) grow *= (1.0 - uFew * smoothstep(3.0, 9.0, distance(wr, uPlayer))) * step(uFew * 0.62, fract(tuft.w * 91.3)); // painted: a few strokes round your feet, the rest of the meadow is one wash
   vec3 gw = vec3(wr.x + (transformed.x * cs + transformed.z * sn) * wide, transformed.y * (0.13 + tuft.w * 0.3) * grow, wr.y + (transformed.z * cs - transformed.x * sn) * wide);
   gw.xz = mix(wr, gw.xz, step(0.01, grow));
   float hh = position.y * position.y * grow;

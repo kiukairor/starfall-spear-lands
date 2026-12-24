@@ -700,7 +700,7 @@ body.road-boss :is(#hotbar, #hud-weapon).hud-new { opacity: 1; transition: none;
 
 /* ---------- R11: Verdant ---------- */
 body[data-small="verdant"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
-#blobs { position: absolute; left: 22px; bottom: 20px; display: flex; gap: 6px; filter: drop-shadow(0 2px 3px rgba(40, 30, 20, 0.45)); transition: opacity 0.25s; }
+#blobs { position: absolute; left: 104px; bottom: 20px; display: flex; gap: 6px; filter: drop-shadow(0 2px 3px rgba(40, 30, 20, 0.45)); transition: opacity 0.25s; }
 #blobs svg { width: 46px; height: 46px; overflow: visible; transition: transform 1s cubic-bezier(0.5, 0, 0.3, 1.2); }
 #blobs path { fill: rgba(250, 246, 234, 0.62); stroke: rgba(70, 62, 50, 0.6); stroke-width: 1.4; stroke-dasharray: 3 2.4; }
 #blobs .wet { fill: none; stroke: none; }
@@ -708,7 +708,7 @@ body[data-small="verdant"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-w
 #blobs .on .wet { fill: rgba(255, 255, 255, 0.28); transform: translate(9px, 6px) scale(0.34); }
 #blobs.pop .on { animation: blob-pop 0.7s ease-out; }
 @keyframes blob-pop { 0% { transform: scale(0.3); } 55% { transform: scale(1.35); } 100% { transform: scale(1); } }
-#blobs.one svg:nth-child(1) { transform: translate(104px, 0) scale(1.15); } #blobs.one svg:nth-child(2) { transform: translate(52px, -15px); } #blobs.one svg:nth-child(3) { transform: translate(0, 10px) scale(1.1); } #blobs.one svg:nth-child(4) { transform: translate(-52px, -13px); } #blobs.one svg:nth-child(5) { transform: translate(-104px, 6px) scale(1.1); }
+#blobs.one { opacity: 0; transition: opacity 0.8s 2.2s; } #blobs.one svg:nth-child(1) { transform: translate(104px, 0) scale(1.15); } #blobs.one svg:nth-child(2) { transform: translate(52px, -15px); } #blobs.one svg:nth-child(3) { transform: translate(0, 10px) scale(1.1); } #blobs.one svg:nth-child(4) { transform: translate(-52px, -13px); } #blobs.one svg:nth-child(5) { transform: translate(-104px, 6px) scale(1.1); }
 #drum { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; gap: 26px; opacity: 0.55; transition: opacity 0.2s; }
 #drum.mine { opacity: 1; }
 #drum i { width: 118px; height: 118px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: radial-gradient(circle at 42% 36%, #fff3d6, #e3c993 68%, #b98d52); border: 7px solid #7a4a26; box-shadow: 0 5px 0 #4d2c14, 0 8px 18px rgba(0, 0, 0, 0.35); transition: transform 0.07s, box-shadow 0.07s; }
@@ -726,6 +726,7 @@ body[data-small="nocturne"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-
 body[data-small="fight"] :is(.hud-stats, #hud-gadget, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] #hotbar .slot:not(.active) { display: none; }
 #hud, #toasts, #story { transition: opacity 1.6s; } body.still :is(#hud, #toasts, #story, #lesson, #banner) { opacity: 0 !important; } /* the first morning */
+body[data-small="fight"] #petals { bottom: 112px; } /* above the weapon in your hand */
 /* Nocturne: the lantern and its three signs, small and dim; a sign wakes up when it would help. The string of clues comes only with a new clue, or on R. */
 #petals { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: 230px; height: 64px; }
 #petals > svg { position: absolute; left: 0; bottom: 8px; width: 34px; height: 46px; fill: rgba(10, 9, 13, 0.6); stroke: var(--bone, #e8e0cf); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.5; transition: opacity 0.6s; }
@@ -749,3 +750,7 @@ body[data-small="fight"] #hotbar .slot:not(.active) { display: none; }
 #clues i.new svg { animation: clue-new 1.4s ease-in-out infinite alternate; } @keyframes clue-new { from { filter: drop-shadow(0 0 2px rgba(224, 138, 58, 0.4)); } to { filter: drop-shadow(0 0 14px rgba(224, 138, 58, 1)); } }
 body:has(#dialogue:not(.hidden)) :is(#petals, #clues) { opacity: 0; }
 #prism-hud.r-glass :is(.pr-bar, .pr-place, .pr-ticks, .pr-count) { display: none !important; }
+body.peaceful #hud-clock { display: none !important; }
+/* Bright paper everywhere: the words get a strip of dark paint behind them */
+body[data-small="verdant"] .toast { background: linear-gradient(90deg, rgba(38, 33, 27, 0.82), rgba(38, 33, 27, 0.7) 82%, rgba(38, 33, 27, 0)); padding: 5px 30px 5px 12px; border-radius: 9px 3px 14px 5px / 4px 12px 5px 9px; text-shadow: none; }
+body[data-small="verdant"] #hud-quest { background: linear-gradient(270deg, rgba(38, 33, 27, 0.86), rgba(38, 33, 27, 0.66) 72%, rgba(38, 33, 27, 0)); }

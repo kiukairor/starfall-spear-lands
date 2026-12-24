@@ -199,9 +199,10 @@ function viewLamps(dt) {
   if (moved) LN.pane.instanceColor.needsUpdate = true; for (const q of LN.pools || []) LN.burn.push(q);
 }
 // The one lamp of the scene that really lights things stands in your lantern (called by viewKilnLight, after everything else has set it).
+const inkLight = (x, z, r, y) => lookLight(x, z, r, null, y); // a light of the engraving; y: how high it hangs, without it a metre above the ground there
 function viewLanternLight() {
   const L = R.lantern, carry = typeof MN !== 'undefined' && MN.carry; if (!hasLantern()) { L.color.set('#ffcf9a'); L.distance = 18; return; }
-  L.color.copy(carry ? LN_SILVER : LN.blue > 0 ? LN_BLUE : LN.glow > 0 ? LN_SILVER : LN_WARM); const y = hillAt(LN.at.x, LN.at.z); L.position.set(LN.at.x, LN.at.y + y + (carry ? 0.6 : 0.5), LN.at.z); L.distance = Math.max(4, LN.r * 2.4); L.intensity = (carry ? 1.1 : LN.glow > 0 ? 4 : 3.6) * Math.max(LN.k, carry ? 1 : 0) * (0.95 + 0.05 * Math.sin(G.time * 9.1)) + 0.05; if (typeof morningCame === 'function' && morningCame()) L.intensity *= nightAmount();
+  L.color.copy(carry ? LN_SILVER : LN.blue > 0 ? LN_BLUE : LN.glow > 0 ? LN_SILVER : LN_WARM); const y = hillAt(LN.at.x, LN.at.z); L.position.set(LN.at.x, LN.at.y + y + (carry ? 0.6 : 0.5), LN.at.z); L.distance = Math.max(4, LN.r * 2.4); L.intensity = (carry ? 1.1 : LN.glow > 0 ? 2.4 : 2.0) * Math.max(LN.k, carry ? 1 : 0) * (0.95 + 0.05 * Math.sin(G.time * 9.1)) + 0.05; if (typeof morningCame === 'function' && morningCame()) L.intensity *= nightAmount();
 }
 
 // ---------- The petals on the screen ----------
