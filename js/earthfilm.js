@@ -24,7 +24,7 @@ function earthGlass() {
 }
 
 // ---------- The arrival ----------
-const EARTH_STAND = [541, 391, 2.45]; // where one stands afterwards, and looks: at the quarter in the sky
+const EARTH_STAND = [562, 384, 2.49]; // where one stands afterwards, and looks: at the quarter in the sky
 function earthArrive(done) {
   const p = G.player, [hx, hz, ha] = EARTH_STAND, S = shipPos(), sx = S.x / PX, sz = S.y / PX, [qx, qz] = EARTH_HOLE, Y = EARTH_SKYQ.y, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, on = () => AUDIO.ctx && NATURE.out; let glass = null;
   p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = ha; p.dashT = 0; input.keys.clear(); G.hush = true; scoreHush(24); if (R.aria) R.aria.visible = false; cloudWhite(1); ER.film = 1;

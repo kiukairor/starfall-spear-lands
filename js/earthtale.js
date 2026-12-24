@@ -58,7 +58,7 @@ function openSpot(id, x, z, a) {
 }
 const jobFree = id => () => !(jobs[id] && jobs[id].free && earthJob === id && jobs[id].free());
 const EARTH_FOLK = {
-  colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 558.2, z: 382.6, a: 0.25 } : { x: 558.2, z: 382.6, a: 0.7 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
+  colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 572.4, z: 385.2, a: 0.45 } : { x: 572.4, z: 385.2, a: 0.9 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
     model: { figure: 'woman', skin: '#d0a488', shirt: '#6a6c60', pants: '#23262c', hair: 'bun', hairColor: '#8a857c', hat: 'brim', wear: ['coat', 'long', 'belt'], over: '#2b3340', trim: '#a88a3a', old: true, build: { limbs: 0.1, nose: 0.5, cheeks: -0.4, jaw: 0.5 } } },
   basile: { at: FOLK_AT('kiln', 1.3, 0.4, 0.4), job: 'e_plates', model: { figure: 'stout', skin: '#c08a6a', shirt: '#8a7c68', pants: '#3c342c', hair: 'bald', hairColor: '#9a948a', beard: 'long', wear: ['apron', 'vest'], over: '#5a4a3a', trim: '#7a5a3a', old: true, build: { belly: 1, nose: 0.9, brow: 0.8 } } },
   odile: { at: FOLK_AT('busstop', 1.2, 0.3, 0.6), job: 'e_bus', model: { figure: 'woman', skin: '#8a5a40', shirt: '#8a90a0', pants: '#22252c', hair: 'short', hairColor: '#4a4540', wear: ['jacket', 'tie', 'belt'], over: '#28364a', trim: '#8a8a90', build: { jaw: 0.6, limbs: 0.4 } } },
