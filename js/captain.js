@@ -57,6 +57,7 @@ function captainSettle() {
 }
 // Open ground about d pixels from a point, in sight of it; and turn to face it.
 function captainStand(x, y, d) {
+  if (onRoad() && !convoyStands()) { const p = G.player; p.angle = R.cam.yaw = Math.atan2(y - p.y, x - p.x); R.cam.ready = false; return; } // on the convoy you stay where you are, and look there
   let best = null, bs = 1e9; for (let r = Math.max(50, d * 0.6); r < d * 1.5 + 60; r += 24) for (let i = 0; i < 32; i++) {
     const a = i / 32 * TAU, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (blockedAt(u, v, 24) || landD(u / PX, v / PX) > -1.2) continue;
     const s = Math.abs(r - d) + (clearLine(u, v, x + Math.cos(a) * 60, y + Math.sin(a) * 60) ? 0 : 400) + Math.abs(Math.sin(a) - 1) * 30; if (s < bs) { bs = s; best = [u, v]; }
@@ -91,6 +92,9 @@ const CAPTAIN_FILMS = [
   ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_lab, film: () => { captainAt(CITY.x, CITY.z, 6); calendarScene(anomState(G.prog)); } })],
   ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_pylons, set: g => { g.buddy.zap = 3; g.equipped = 'scrap_spear'; }, film: () => { startStep(STEP_AT.g_pylons); captainAt(BUDDY_AT[3][0], BUDDY_AT[3][1], 9); } })],
   ['Glacius: the lake wakes up', () => captainGo({ step: STEP_AT.g_pylons, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
+  ['Kesh: the jump from the Lumen', () => captainArrive('kesh')],
+  ['Kesh: the Wyrm looks at you', () => captainGo({ step: STEP_AT.k_back, film: () => wyrmLooks(completeStep) })],
+  ['Kesh: the big brake, and the first night ever', () => captainGo({ step: STEP_AT.k_still, film: () => nightFilm(completeStep) })],
   ['Pyra: the crash, and the egg opens', () => captainFlight('pyra')],
   ['Pyra: the leap from the Dragon\'s Chair', () => captainGo({ step: STEP_AT.p_leap })],
   ['Pyra: he grows with every step to the Gate', () => captainGo({ step: STEP_AT.p_gate, film: () => { captainAt(89, 98, 1); buddyState().big = 0; G.ownKey = ''; startStep(STEP_AT.p_gate); } })],
@@ -113,16 +117,22 @@ const CAPTAIN_EXTRAS = [
   ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
   ['Football against the fire imps', () => captainGo({ step: STEP_AT.p_match, film: () => captainAt(MATCH.x, MATCH.z, 8.5) })],
   ['Dive in Mirror Lake: eight things to find', () => captainGo({ step: STEP.done, film: () => captainAt(105, 14, 12.8) })],
+  ['Kesh: a raid on the convoy, on foot', () => captainGo({ step: STEP_AT.k_race, film: () => { startStep(STEP_AT.k_race); RAID.quiet = 1; } })],
+  ['Kesh: a raid on the convoy, in a sail buggy', () => captainGo({ step: STEP_AT.k_buggy, film: () => { startStep(STEP_AT.k_buggy); takeBuggy(LR.arms[0]); } })],
+  ['Kesh: race Skid to the Needle', () => captainGo({ step: STEP_AT.k_race, film: () => raceSkid() })],
+  ['Kesh: the same race, the other way round', () => captainGo({ step: STEP_AT.k_race, film: () => startRace('needle', { back: true }) })],
+  ['Kesh: drive along the back of the Wyrm', () => captainGo({ step: STEP_AT.k_back, film: () => ridesTheWyrm() })],
+  ['Kesh after its story: stop the convoy whenever you like', () => captainGo({ step: STEP.done, planet: 'kesh' })],
   ['The Prism Run: a race on a road of light', () => captainGo({ step: STEP_AT.n_shade, planet: 'haven', set: g => { g.anom = { date: 1, on: 1, cracks: { haven: 2, glacius: 2 } }; }, film: () => startRace('first', {}, () => 0) })],
 ];
-const captainBosses = () => MAIN_QUEST.map((s, i) => [s, i]).filter(([s]) => s.boss).map(([s, i]) => [`${ENEMY_TYPES[s.boss].name}`, () => captainGo({ step: i }), PLANET_BY_ID[captainPlanet(i)].name]);
+const captainBosses = () => MAIN_QUEST.map((s, i) => [s, i]).filter(([s]) => s.boss || s.id === 'k_boss').map(([s, i]) => [`${ENEMY_TYPES[s.boss || 'syndicate_captain'].name}`, () => captainGo({ step: i }), PLANET_BY_ID[captainPlanet(i)].name]);
 const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(e.planet), `the flight to ${PLANET_BY_ID[e.planet].name}`]);
 
 const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['boss', 'Bosses'], ['films', 'Films'], ['flights', 'Flights'], ['end', 'The ending'], ['extras', 'Extras']];
 function captainList() {
   if (CAP.tab === 'worlds') return PLANETS.map(p => [p.name, () => captainArrive(p.id), p.desc]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
-  return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab];
+  return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go]));
 }
 function captainDraw() {
   const known = captainKnown(), box = $('captain-list'); $('captain-code').classList.toggle('hidden', known); $('captain-all').classList.toggle('hidden', !known); if (!known) return;

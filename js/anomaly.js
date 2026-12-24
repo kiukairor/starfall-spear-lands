@@ -69,7 +69,7 @@ const RIFTS = {
     { id: 'h_stone', x: 34.6, z: 55.4, needs: 'newer', name: 'The Stone Hums Back', hint: 'The stone is humming four notes, over and over, as if it waits for something to hum with it.', verb: 'hold it to the stone', color: '#ffe0b0', gain: 80, text: 'It answers the hum in your hand. You have heard those four notes before, on your first morning.', tune: true },
   ],
   verdant: [{ id: 'v_fire', x: 90.2, z: 23.2, needs: 'light', name: 'The Firefly Tree', hint: 'The fireflies come close, look at your hands, and leave again. They want a light worth following.', verb: 'hold up your light', color: '#c8ffb0', gain: 260, text: 'They take the colour of your blade and dance it once around the tree. Where they settle, there is a nest of shiny things. Fireflies collect too.' }],
-  kesh: [{ id: 'k_fount', x: 23.6, z: 101, needs: 'cold', name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
+  kesh: [{ id: 'k_fount', x: 65.6, z: 105, needs: 'cold', when: () => CV.still, name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
   nocturne: [{ id: 'n_row', x: 80, z: 16, needs: 'light', name: 'The Dead Lanterns', hint: 'Nine lanterns, all dead. They would need a light that was not lit from this night.', verb: 'light the first lantern', color: '#ffd9a0', gain: 420, text: 'One after another they catch, all nine, down the road. Lio, far away: "Nine more! I have never counted past forty. I will have to learn new numbers."' }],
 };
 
@@ -121,7 +121,7 @@ function crackMesh(planet, h, flat) {
   const o = new THREE.Mesh(geo('crack-' + h, () => new THREE.PlaneGeometry(3.2, h * 2 + 0.1)), m); o.frustumCulled = true; o.renderOrder = 3; o.userData.w = 0; o.userData.look = V[4]; return o;
 }
 // Twelve metres from the ship, on open ground, on the side of the town.
-const CRACK_AT = { glacius: { x: 116.4, z: 108.4, view: Math.PI - 0.12, far: 7.6 } }; // chosen by hand where the street is full
+const CRACK_AT = { glacius: { x: 116.4, z: 108.4, view: Math.PI - 0.12, far: 7.6 }, kesh: { x: 34.4, z: 68.3, view: 0, far: 7 } }; // chosen by hand where the street is full
 function crackSpot() {
   if (CRACK_AT[G.planet.id]) return CRACK_AT[G.planet.id];
   if (ODD.spotOf === G.planet.id && ODD.spot) return ODD.spot;

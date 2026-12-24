@@ -88,6 +88,7 @@ const RAID_SIZE = { gentle: { carts: 1, crew: 2 }, explorer: { carts: 2, crew: 3
 const raidSize = () => RAID_SIZE[G.prog.difficulty] || RAID_SIZE.explorer;
 // Small sounds of the road, silent as long as there is no sound at all.
 const kHiss = (...a) => { if (AUDIO.ctx && NATURE.out && !AUDIO.muted) hiss(...a); }, kVoice = (...a) => { if (AUDIO.ctx && NATURE.out && !AUDIO.muted) voice(...a); };
+const asks = n => (onRoad() && keshLog().owes ? Math.ceil(n * 1.1) : n); // Zara lost a wagon in a race and somebody has to pay
 const keshLog = () => { const k = G.prog.kesh || (G.prog.kesh = {}); k.said = k.said || {}; return k; };
 function keshSay(id, ...more) { const L = [id, ...more].map(i => KESH_SAYS[i]); remark(...L); }
 function keshOnce(id, ...more) { const s = keshLog().said; if (s[id]) return false; s[id] = 1; keshSay(id, ...more); return true; }

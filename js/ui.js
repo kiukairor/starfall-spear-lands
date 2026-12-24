@@ -220,7 +220,7 @@ function updateHud() {
   if (!G.paused && !G.dialogue && !G.prologue && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     if (G.nearNpc) text = `Press ${K('e')} to talk to ${CHARACTERS[G.nearNpc.id].name}`;
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
-    else if (G.nearPlace) text = G.nearPlace.kind === 'odd' ? `Press ${K('e')} to ${G.nearPlace.text}` : G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
+    else if (G.nearPlace) text = G.nearPlace.kind === 'odd' ? `${G.nearPlace.hold ? 'Hold' : 'Press'} ${K('e')} to ${G.nearPlace.text}` : G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
     else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
     else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
@@ -679,11 +679,11 @@ function renderShop() {
   const weaponCard = id => {
     const w = WEAPONS[id], title = `${CLASS_ICONS[w.cls]} ${w.name}`, equipped = prog.equipped === id;
     return prog.weapons.includes(id) ? shopCard(title, w.desc, weaponStats(w), equipped ? 'Equipped' : 'Equip', `equip:${id}`, !equipped)
-      : shopCard(title, w.desc, weaponStats(w), `Buy · ◈ ${w.price}`, `buy:${id}`, prog.gold >= w.price);
+      : shopCard(title, w.desc, weaponStats(w), `Buy · ◈ ${asks(w.price)}`, `buy:${id}`, prog.gold >= asks(w.price));
   };
   const gadgetCard = id => {
     const gd = GADGETS[id], owned = prog.gadgets.includes(id);
-    return shopCard(`${gd.icon} ${gd.name}`, gd.desc, `Recharge ${gd.cooldown}s · use with F`, owned ? 'Owned' : `Buy · ◈ ${gd.price}`, `gadget:${id}`, !owned && prog.gold >= gd.price);
+    return shopCard(`${gd.icon} ${gd.name}`, gd.desc, `Recharge ${gd.cooldown}s · use with F`, owned ? 'Owned' : `Buy · ◈ ${asks(gd.price)}`, `gadget:${id}`, !owned && prog.gold >= asks(gd.price));
   };
   const cards = pick => z.shop.weapons.filter(id => late(MADE_IN[id]) === pick).map(weaponCard).join('') + (z.shop.gadgets || []).filter(id => late(GADGET_ERA[id]) === pick).map(gadgetCard).join('');
   const own = cards(false), crate = cards(true);
@@ -695,7 +695,7 @@ function renderShop() {
     full ? 'Full' : `Buy · ◈ ${ECONOMY.potionPrice}`, 'potion', !full && prog.gold >= ECONOMY.potionPrice);
   if (z.shop.upgrades) {
     const lvl = prog.maxHpLevel;
-    const price = hpUpgradePrice();
+    const price = asks(hpUpgradePrice());
     const maxed = lvl >= ECONOMY.hpUpgradeMax;
     html += shopCard(`${{ verdant: 'Hunter\'s Hide', kesh: 'Bronze Scales', nocturne: 'Warded Coat' }[z.planet] || 'Armor Plating'} (level ${lvl}/${ECONOMY.hpUpgradeMax})`, `+${PLAYER.hpPerLevel} max HP permanently.`, '',
       maxed ? 'Maxed' : `Buy · ◈ ${price}`, 'hp', !maxed && prog.gold >= price);
@@ -716,8 +716,8 @@ function handleShopAction(action) {
   const [kind, id] = action.split(':');
   if (kind === 'buy') {
     const w = WEAPONS[id];
-    if (prog.gold < w.price || prog.weapons.includes(id)) return;
-    prog.gold -= w.price;
+    if (prog.gold < asks(w.price) || prog.weapons.includes(id)) return;
+    prog.gold -= asks(w.price);
     grantWeapon(id, false);
     prog.equipped = id;
     toast(`Bought ${w.name}!`, '#ffd54a');
@@ -725,8 +725,8 @@ function handleShopAction(action) {
     prog.equipped = id;
   } else if (kind === 'gadget') {
     const gd = GADGETS[id];
-    if (prog.gold < gd.price || prog.gadgets.includes(id)) return;
-    prog.gold -= gd.price;
+    if (prog.gold < asks(gd.price) || prog.gadgets.includes(id)) return;
+    prog.gold -= asks(gd.price);
     grantGadget(id);
   } else if (kind === 'potion') {
     if (prog.gold < ECONOMY.potionPrice || prog.potions >= ECONOMY.maxPotions) return;
@@ -737,7 +737,7 @@ function handleShopAction(action) {
     prog.gold -= ECONOMY.pursePrice;
     prog.purse = true;
   } else if (kind === 'hp') {
-    const price = hpUpgradePrice();
+    const price = asks(hpUpgradePrice());
     if (prog.gold < price || prog.maxHpLevel >= ECONOMY.hpUpgradeMax) return;
     prog.gold -= price;
     prog.maxHpLevel++;

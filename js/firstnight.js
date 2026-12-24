@@ -36,7 +36,7 @@ function plankKeep(ent, q) {
 const brakeFree = () => stepIs('k_still') || chapterOver() && !SMOKE.on;
 function stepNight(dt) {
   const p = G.player, near = brakeFree() && p.deck === 1 && !p.over && !G.kart && Math.hypot(p.x / PX - LEVER.x, p.y / PX - LEVER.z) < 3.4;
-  if (near && !G.nearPlace) G.nearPlace = { kind: 'odd', text: convoyStands() ? 'hold: let the brake go' : 'hold: pull the big brake', use() { } };
+  if (near && !G.nearPlace) G.nearPlace = { kind: 'odd', hold: true, text: convoyStands() ? 'let the brake go' : 'pull the big brake', use() { } };
   const on = near && held('e') && !G.dialogue; if (on) { if (!LR.pull) { sfx('grab'); LR.groan = 0; } LR.pull += dt / 2; p.angle = lerpAngle(p.angle, Math.atan2(LEVER.z - p.y / PX, LEVER.x - p.x / PX), Math.min(1, dt * 8)); shakeCamera(1.5 + 3 * LR.pull); if ((LR.groan -= dt) < 0) { LR.groan = 0.42; kVoice('sawtooth', 70 + 50 * LR.pull, 60 + 60 * LR.pull, 0.4, 0.08, 0, 0.2, 0.05); } if (LR.pull >= 1) { LR.pull = 0; LR.thrown = 1; brakePulled(); } }
   else if (LR.pull > 0) { LR.pull = 0; sfx('parry', 0.8); word3('CLANG!', LEVER.x * PX, LEVER.z * PX); }
 }
@@ -79,6 +79,7 @@ function viewNight(dt) {
 // ---------- Kesh after its chapter ----------
 
 function stepAfterwards(dt) {
+  if (LR.echo) { LR.dt = dt; stepRoadEcho(); return; }
   if (convoyStands()) return; LR.visit -= dt; if (LR.visit < 0) { // something turns up beside the convoy every minute or two
     LR.visit = rand(75, 130); if (!LR.skid && (!LR.wyrm || LR.last === 'wyrm')) { LR.last = 'skid'; skidComes(); if (!keshOnce('M71') && AUDIO.ctx && !AUDIO.muted) { kVoice('sawtooth', 392, 392, 0.2, 0.05, 0.6, 0.3, 0.01); kVoice('sawtooth', 392, 392, 0.3, 0.05, 0.9, 0.3, 0.01); } LR.skidT = 50; } else if (!LR.wyrm) { LR.last = 'wyrm'; wyrmRises(44, false); LR.wyrmT = 55; } }
   if (LR.skid && !LR.skid.away) { if (LR.skidT !== undefined && (LR.skidT -= dt) < 0) LR.skid.away = 0.01; if (skidNear(4.5) && !G.nearPlace && !G.kart && G.player.deck === 1) G.nearPlace = { kind: 'odd', text: 'race the orange flag', use: () => raceSkid(true) }; }
@@ -105,3 +106,19 @@ function passBy(dt) {
   const got = G.prog.found[s.id]; if (v && !got && G.kart && Math.hypot(p.x / PX - s.x, p.y / PX - s.z) < 6.5) { const z = roadZone(), q = v.q; findPlace(z, q); if (q.kind === 'cache') usePlace(Object.assign({}, q, { x: p.x, y: p.y })); s.got = 1; sandPuffs(s.x, s.z, 12, 2); }
   if (s.x < -60 || s.got) { CV.root.remove(s.glint); movePlace(s.id, -400); LR.pass = null; }
 }
+
+// Raxa's echo: her truck comes back out of the dust, all light, and you swing over once more (js/mastery.js).
+function roadEcho() { if (convoyStands()) { toast('She only comes to a convoy that moves', '#ffb08a'); return; } if (LR.echo || SMOKE.on) return; LR.echo = 1; clearRaid(); RAID.mode = 'off'; if (LR.skid) LR.skid.away = 0.01; if (LR.wyrm) LR.wyrm.want = 0; smokeComes(54, 83.6); toast('Old Smoke comes back. Swing over from the buggy wagon', '#ffb08a'); }
+function stepRoadEcho() {
+  const p = G.player, x = p.x / PX, z = p.y / PX; if (!SMOKE.on) { LR.echo = 0; return; } if (LR.fell || LR.echo === 2 && !raxaHere() && !(LR.raxaT > 0) && !CV.fly) { LR.fell = false; LR.echo = 0; G.trial = null; smokeGoes(); RAID.mode = 'slow'; RAID.quiet = 20; return; }
+  if (raxaHere()) { LR.echo = 2; stepSwerve(LR.dt || 0); } else if (LR.echo === 1 && p.deck === 1 && !p.over && Math.abs(SMOKE.x - 54) < 5 && x > 48 && x < 62.5 && z > 70.9) G.nearPlace = { kind: 'odd', text: 'swing over', use: swingOver };
+}
+
+// K in Captain's mode: whatever runs is tidied away, the hero stands on the convoy, and the next step begins.
+function roadTidy() {
+  CV.fly = null; CV.cam = null; CV.hold = false; LR.hatch = null; LR.drop = null; LR.hoist = null; LR.swing = null; LR.swerve = null; SMOKE.tip = 0; LR.raxaT = 0; LR.racing = false; if (G.kart) { G.kart = null; LR.wasKart = false; if (typeof humStopAll === 'function') humStopAll('drive-'); }
+  for (const c of LR.chains) CV.root.remove(c.m); LR.chains = []; for (const e of LR.hooks || []) { e.dead = e.gone = true; } LR.hooks = []; clearRaid(); G.enemies = G.enemies.filter(e => !e.dead && !e.storyBoss); if (SMOKE.on) smokeGoes(); LR.dark = 0; CV.want = cruise(); const p = G.player; if (p.deck !== 1 || p.over || p.lift) onDeckAt(62, 70); p.over = false; p.lift = 0; p.hp = Math.max(p.hp, 40);
+}
+for (const id of ['k_drop', 'k_run', 'k_buggy', 'k_race', 'k_chains', 'k_boss', 'k_back']) OWN_STEPS[id].skip = () => { roadTidy(); if (id === 'k_drop') keshLog().jumped = 1; completeStep(); };
+OWN_STEPS.k_still.skip = () => { roadTidy(); if (LR.wyrm) LR.wyrm.want = 0; CV.night = 1; G.roll.v = 0; setStand(true); standHero(); completeStep(); };
+OWN_STEPS.k_sky.skip = () => { skyFrom(); };

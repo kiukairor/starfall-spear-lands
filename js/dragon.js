@@ -294,7 +294,7 @@ function lineBurns(L) { // everybody in it but you
 // Three ripostes: he is on one knee, and something very heavy lands behind him.
 // blow: he comes for one blow with claw or tail, in the middle of the fight, and is gone again.
 function dragonLands(e, blow) {
-  if (!isBoss(e) || kilnAge() < 3 || !dragonHere() || !DG.view || DG.mode === 'drop' || !DG.mode || LAND.dark > 0.5) return false;
+  if (onRoad() || !isBoss(e) || kilnAge() < 3 || !dragonHere() || !DG.view || DG.mode === 'drop' || !DG.mode || LAND.dark > 0.5) return false;
   const p = G.player, a0 = Math.atan2(e.y - p.y, e.x - p.x); let a = a0, best = 1e9; for (const o of [0.75, -0.75, 0.5, -0.5, 1.05, -1.05, 1.4, -1.4]) { const x = e.x / PX + Math.cos(a0 + o) * 7.4, z = e.y / PX + Math.sin(a0 + o) * 7.4, n = Math.abs(Math.abs(o) - 0.75) + (landD(x, z) > -2 ? 5 : 0) + (blockedAt(x * PX, z * PX, 90) ? 2 : 0); if (n < best) { best = n; a = a0 + o; } }
   if (best > 4) return false;
   dragonTo('drop', { k: 1.35, gx: e.x / PX + Math.cos(a) * 7.4, gz: e.y / PX + Math.sin(a) * 7.4, a: Math.atan2(-Math.cos(a), -Math.sin(a)), e, down: false, away: false, blow: blow ? 1 : 0 }); dragonRoar(1); sfx('rushUp', 0.4); return true;

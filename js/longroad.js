@@ -21,6 +21,12 @@ const onDeckAt = (x, z) => { const p = G.player; p.x = x * PX; p.y = z * PX; p.d
 
 // ---------- What is built with the wagons ----------
 
+// The deserter's tent: two poles, a line, a strip of striped cloth, and his boots.
+function makeRoadTent(g) {
+  const M = cvMats(), p = cvPut(g), cloth = track(new THREE.PlaneGeometry(1.7, 1.35, 6, 4)), T = new THREE.MeshStandardMaterial({ map: cityTexture('road-tent', 128, 128, (c, w) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#e8d6ae' : '#8a3f34'; c.fillRect(i * 16, 0, 16, w); } c.fillStyle = 'rgba(90,60,30,.18)'; for (let i = 0; i < 30; i++) c.fillRect((i * 37) % 128, (i * 53) % 128, 14, 5); }), side: THREE.DoubleSide, roughness: 0.95 });
+  for (const s of [-1, 1]) { p(cloth, T, 0, 0.56, s * 0.42, s * -0.62, 0, 0); p(cvLine([s * 0.82, 0, 0], [s * 0.82, 1.2, 0], 0.03, 6), M.dark); } p(cvLine([-1.25, 0.05, 0], [-0.82, 1.14, 0], 0.012, 5), M.rope); p(cvLine([1.25, 0.05, 0], [0.82, 1.14, 0], 0.012, 5), M.rope); p(new THREE.BoxGeometry(1.4, 0.07, 0.5), M.ochre, 0, 0.05, 0);
+  for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.075, 0.085, 0.3, 8), M.black, 1.02 + s * 0.09, 0.15, 0.5); p(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), M.bronze, -1.0, 0.05, 0.55); p(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), M.bronze, -0.84, 0.05, 0.62); g.userData.light = glow('#ffd98a', 1.4, 0, 0.6, 0.5, g, 0.3); return g;
+}
 function layLongRoad() { // called at the end of buildConvoy
   const k = keshLog(), stand = !!k.stop || stepIs('k_sky'); Object.assign(LR, { world: R.world, t: 0, hatch: null, stage: '', drop: null, wasKart: false, pots: [], wreck: null, skid: null, chains: [], hooks: [], truck: null, bossT: 0, swerve: null, wyrm: null, temple: null, wave: 0, fell: false, less: 0, bow: 0, visit: 60, cam: null, sky: 0, dark: 0, lost: 0, waveOn: false });
   k.stop = stand; CV.want = stand ? 0 : cruise(); G.roll.v = CV.want; CV.sails = stand ? 0 : 1; CV.night = stand ? 1 : 0; CV.cam = null; CV.hold = false; SMOKE.on = false; SMOKE.tip = 0; RAID.mode = 'off'; RAID.plan = null;
@@ -188,10 +194,11 @@ const raxaHere = () => G.enemies.find(e => e.storyBoss && !e.dead && e.type.id =
 function swingOver() { // on the hook, from the mast of the Buggy deck
   if (CV.fly || !SMOKE.on) return; const p = G.player, line = LR.line || (LR.line = mesh(track(new THREE.CylinderGeometry(0.03, 0.03, 1, 6).translate(0, 0.5, 0)), cvMats().rope, 0, -20, 0, CV.root)); line.frustumCulled = false; sfx('dash'); clearRaid(); G.player.hp = Math.max(p.hp, maxHp() * 0.6);
   CV.cam = (pos, look, dt) => { const f = CV.fly, h = f ? f.h : 3.4, x = p.x / PX, z = p.y / PX, J = LR.jc || (LR.jc = [x - 7, h + 3.2, z - 5]), k = 1 - Math.pow(0.1, dt || 0.016); J[0] += (x - 7.5 - J[0]) * k; J[1] += (h + 2.8 - J[1]) * k; J[2] += (z - 5.5 - J[2]) * k; pos.set(...J); look.set(x + 2, h + 1, z + 1); return 60; }; LR.jc = null; LR.swing = [60.2, 11.6, 74];
-  heroFlies({ x: (SMOKE.x - 1.6) * PX, y: (SMOKE.z - 1.2) * PX, h: 3.4 }, 1.35, -1.1, () => { p.deck = 2; LR.swing = null; line.position.y = -20; CV.cam = null; R.cam.ready = false; R.cam.yaw = 0.2; raxaStands(); });
+  heroFlies({ x: (SMOKE.x - 1.6) * PX, y: (SMOKE.z - 1.2) * PX, h: 3.4 }, 1.35, -1.1, () => { p.deck = 2; LR.swing = null; line.position.y = -20; CV.cam = null; R.cam.ready = false; R.cam.yaw = 0.2; raxaStands(LR.echo); });
 }
 function raxaStands(echo) {
   const z = roadZone(), id = 'syndicate_captain', e = makeEnemy(ENEMY_TYPES[id], z, (SMOKE.x + 4.6) * PX, SMOKE.z * PX, { storyBoss: !echo, label: ENEMY_TYPES[id].name, labelColor: '#ff6a5a', spawnT: 1.2, deck: 2, landed: true, aware: true }); e.maxHp = Math.round(e.maxHp * 1.4); const w = G.bossWound && G.bossWound.id === id ? G.bossWound : null; e.hp = w ? Math.round(e.maxHp * clamp(w.left + challenge().bossKeeps, 0.05, 1)) : e.maxHp; G.bossWound = null; G.enemies.push(e); LR.swerve = { t: 13, dir: 1, k: 0 }; sfx('boss');
+  if (echo) { e.storyBoss = e.echo = true; e.label = `Echo of ${e.type.name}`; e.labelColor = '#ffb08a'; e.maxHp = e.hp = Math.round(e.maxHp * 2.1 * (1 + 0.55 * Math.max(0, 5 - z.tier))); e.damage = Math.round(e.damage * 1.25); G.trial = { e, x: e.x, y: e.y }; G.player.hp = maxHp(); startMusic(); return; }
   const go = () => { if (w) { e.spawnT = 0.9; e.bossT = 2.2; startMusic(); } else bossEntrance(e); }; if (!w && !keshLog().said.raxa) { keshLog().said.raxa = 1; playDialogue([['zara', 'Raxa never goes anywhere without her gunners. Good luck, hero.'], ['raxa', 'I went back four thousand years to hide, and still somebody finds me!']], go); } else go();
 }
 function stepSwerve(dt) { // the horn, and then the deck tips: whoever does not hold on goes over the side
@@ -204,6 +211,7 @@ function stepSwerve(dt) { // the horn, and then the deck tips: whoever does not 
 const onSmoke = (x, y) => SMOKE.on && Math.abs(x / PX - SMOKE.x) < SMOKE.half[0] + 0.6 && Math.abs(y / PX - SMOKE.z) < SMOKE.half[1] + 0.6;
 // The end: she is not beaten down, she leaves.
 function raxaLeaves() {
+  if (LR.echo) { for (const e of G.enemies) if (e.deck === 2) e.dead = true; LR.swerve = null; SMOKE.tip = 0; onDeckAt(55, 71.6); R.cam.ready = false; LR.echo = 0; smokeGoes(); RAID.mode = 'slow'; RAID.quiet = 20; saveGame(); return; }
   const p = G.player, S = SMOKE, raxa = cvActor('syndicate_captain'), a = { x: S.x + 3.4, z: S.z + 1.6, y: 0 }; R.scene.add(raxa); G.enemies = G.enemies.filter(e => e.type.boss || e.deck !== 2); for (const e of G.enemies) if (e.deck === 2) e.dead = true; G.hazards = []; G.telegraphs = []; G.projectiles = []; LR.swerve = null; SMOKE.tip = 0; G.combatT = 0;
   const C = LR.truck && LR.truck.v.userData.chimneys[1]; const skid = LR.skid || (skidComes({ x: S.x + 4, z: S.z + 6.6 }), LR.skid); skid.away = 0; skid.at = { x: S.x + 4.4, z: S.z + 6.4 }; skid.x = S.x - 22; skid.z = S.z + 9; const book = mesh(track(new THREE.BoxGeometry(0.42, 0.1, 0.56)), mat('#7a2a22', { rough: 0.8 }), 0, -9, 0, R.scene); book.castShadow = true; mesh(box(0.38, 0.07, 0.52), mat('#f0e2c0'), 0.02, 0, 0, book);
   const put = (x, y, z, r, o) => { raxa.position.set(x, y - deckAt(x, z), z); raxa.rotation.y = r; animatePerson(raxa, 0, performance.now() / 1000, o); }, hx = p.x / PX, hz = p.y / PX;
@@ -248,7 +256,7 @@ function viewWyrm(dt) {
 }
 function ridesTheWyrm() {
   if (LR.racing) return; LR.racing = true; const story = stepIs('k_back'); clearRaid(); LR.wasKart = false;
-  startRace('wyrm', story ? {} : { calm: true }, () => { LR.racing = false; onDeckAt(96.6, 71.4); G.player.angle = 0; R.cam.ready = false; LR.wasKart = false; if (LR.wyrm) LR.wyrm.v.userData.key.visible = LR.wyrm.v.userData.spark.visible = false; if (!story) { saveGame(); return; } wyrmLooks(() => completeStep()); });
+  startRace('wyrm', story ? {} : { calm: true }, r => { LR.racing = false; onDeckAt(96.6, 71.4); G.player.angle = 0; R.cam.ready = false; LR.wasKart = false; if (LR.wyrm) LR.wyrm.v.userData.key.visible = LR.wyrm.v.userData.spark.visible = false; if (!story) { if (r && !r.skipped) echoBeaten({ type: ENEMY_TYPES.sand_wyrm, x: G.player.x + 60, y: G.player.y }); saveGame(); return; } wyrmLooks(() => completeStep()); });
 }
 function wyrmLooks(done) { // one eye as large as a wheel; then a long breath, and it swims away
   if (!LR.wyrm) wyrmRises(50, false); const W = LR.wyrm; W.up = 0.75; W.want = 1; W.z = 54; W.dx = -28; W.v.userData.key.visible = W.v.userData.spark.visible = false; const p = G.player; onDeckAt(93.2, 67.2); p.angle = -1.0; let blew = 0; RAID.mode = 'off'; hum('raid-wyrm', { type: 'sine', freq: 38, gain: 0.14, filter: 200, rough: 0.2 });
