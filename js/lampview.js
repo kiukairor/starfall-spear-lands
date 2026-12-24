@@ -30,7 +30,7 @@ function askLamps() { if (LWV.ask || !window.SF_ASSETS || !SF_ASSETS.lamplighter
 function viewFigures(dt) {
   if (LWV.bodyWorld !== R.world) { LWV.bodyWorld = R.world; LWV.actors = LWV.actors || LW.list.map(() => new LamplighterActor(LWV.gltf, { clone: THREE.SkeletonUtils.clone })); for (const a of LWV.actors) { R.world.add(a.root); a.root.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR.layer); }); } }
   LW.list.forEach((L, i) => {
-    const a = LWV.actors[i], c = R.camera.position, d = Math.hypot(c.x - L.x, c.z - L.z); a.root.visible = d < 80; const gone = Math.hypot(L.x - (L.ox ?? L.x), L.z - (L.oz ?? L.z)), was = L.oBody ?? L.body, turn = Math.atan2(Math.sin(L.body - was), Math.cos(L.body - was)); L.ox = L.x; L.oz = L.z; L.oBody = L.body; L.turnV = dt > 0 ? mix(L.turnV || 0, turn / dt, Math.min(1, dt * 12)) : 0;
+    const a = LWV.actors[i], c = R.camera.position, d = Math.hypot(c.x - L.x, c.z - L.z); a.root.visible = d < 80 && !L.off; const gone = Math.hypot(L.x - (L.ox ?? L.x), L.z - (L.oz ?? L.z)), was = L.oBody ?? L.body, turn = Math.atan2(Math.sin(L.body - was), Math.cos(L.body - was)); L.ox = L.x; L.oz = L.z; L.oBody = L.body; L.turnV = dt > 0 ? mix(L.turnV || 0, turn / dt, Math.min(1, dt * 12)) : 0;
     L.wasDark = L.dark ? 1.2 : Math.max(0, (L.wasDark || 0) - dt); if (!a.root.visible) return; a.root.position.set(L.x, 0, L.z); a.root.rotation.y = Math.PI / 2 - L.body; const yaw = Math.atan2(Math.sin(L.body - L.a), Math.cos(L.body - L.a)); L.neck = mix(L.neck ?? yaw, Math.abs(yaw) > 3 && (L.neck || 0) * yaw < 0 ? yaw + TAU * Math.sign(L.neck) : yaw, Math.min(1, dt * 10)); a.head(L.neck);
     const clip = lwClip(L), own = clip === 'feel' || clip === 'listen' || clip === 'bow'; a.play(clip, clip === 'bow' ? { then: 'offer' } : {}); a.arm(own ? 0 : L.arm || 0); a.tilt(own ? 0 : L.tilt || 0); a.nod(LW.mode !== 'blind' ? L.nod = mix(L.nod || 0, L.hen > 0 ? 0.4 : 0.32 * clamp(1 - (L.far - 2) / 5, 0, 1), Math.min(1, dt * 4)) : 0); L.blind ? a.lamp(Math.max(L.on, 0.42 + 0.08 * Math.sin(G.time * 1.7 + i * 2)), 0, 1 - L.on) : a.lamp(L.on, L.white || 0); /* out: only the wick still glows, so that one sees where they stand */ a.far = d > 18; a.halo = GFX.quality === 'light' ? 0 : 1; a.update(dt, gone > 1 ? 0 : gone, LW.t);
   });
@@ -40,7 +40,7 @@ function viewLamplighters(dt) {
   const on = LW.mode !== 'off' && LW.list.length > 0; if (!on) { if (LWV.group && LWV.world === R.world) LWV.group.visible = false; return; } if (LWV.world !== R.world) lwBuild(); LWV.group.visible = true; const P = LWV.parts, Q = LWV.rig;
   LW.list.forEach((L, i) => {
     const gait = L.walk ? 1 : 0, w = L.vw = (L.vw || 0) + (gait - (L.vw || 0)) * Math.min(1, dt * 6), ph = L.step * Math.PI, s = Math.sin(ph), dark = L.dark || L.blind && L.on < 0.4, sag = L.vs = (L.vs || 0) + ((L.dark ? 1 : 0) - (L.vs || 0)) * Math.min(1, dt * 3), slow = L.walk === 2 ? 0.5 : 0.36;
-    Q.root.position.set(L.x, 0, L.z); Q.root.rotation.set(0, Math.PI / 2 - L.body, 0); Q.trunk.rotation.set(0.05 * w + 0.62 * (L.bow || 0) + 0.12 * sag, 0, 0.03 * s * w); Q.trunk.position.y = 1.02 - Math.abs(s) * 0.03 * w;
+    Q.root.position.set(L.x, L.off ? -60 : 0, L.z); Q.root.rotation.set(0, Math.PI / 2 - L.body, 0); Q.trunk.rotation.set(0.05 * w + 0.62 * (L.bow || 0) + 0.12 * sag, 0, 0.03 * s * w); Q.trunk.position.y = 1.02 - Math.abs(s) * 0.03 * w;
     Q.legs[0].rotation.x = -s * slow * w; Q.legs[1].rotation.x = s * slow * w; Q.arms[0].rotation.set(s * 0.22 * w + 0.05, 0, -0.07); Q.arms[1].rotation.set(-s * 0.22 * w + 0.05 - 1.45 * (L.arm || 0), 0, 0.07 + 0.1 * (L.arm || 0)); // one hand held out
     Q.head.rotation.set(0.42 * sag + 0.12 * clamp(1 - (L.far - 2) / 6, 0, 1) - 0.35 * (L.bow || 0), -(L.a - L.body), L.tilt || 0); Q.root.updateMatrixWorld(true);
     P.body.setMatrixAt(i, Q.body.matrixWorld); P.cage.setMatrixAt(i, Q.head.matrixWorld); P.glass.setMatrixAt(i, Q.head.matrixWorld); for (let k = 0; k < 2; k++) { P.leg.setMatrixAt(i * 2 + k, Q.legs[k].matrixWorld); P.arm.setMatrixAt(i * 2 + k, Q.arms[k].matrixWorld); }
@@ -63,6 +63,13 @@ function bkBuild() {
   // Your breath, which stays where you leave it.
   const n = V.n = 36, im = V.breath = new THREE.InstancedMesh(geo('bk-breath', () => new THREE.PlaneGeometry(2, 2)), bkBreath(), n); im.frustumCulled = false; im.count = 0; g.add(im); V.puffs = []; V.next = 0;
 }
+// The lamp of somebody who stayed at home: it stands on the floor of the Long Gallery and burns low.
+function viewFloorLamp() {
+  const L = LW.list[0], on = !!L && !!L.off && LW.mode !== 'off'; let q = LWV.floor; if (!on) { if (q) q.visible = false; return; }
+  if (!q || LWV.floorWorld !== R.world) { const P = LWV.geo || (LWV.geo = lwShapes()); q = LWV.floor = new THREE.Group(); LWV.floorWorld = R.world; mesh(P.cage, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.55, side: THREE.DoubleSide }), 0, 0, 0, q); LWV.floorGlass = mesh(P.glass, new THREE.MeshBasicMaterial(), 0, 0, 0, q); LWV.floorGlass.castShadow = false; LWV.floorHalo = glow('#ffc070', 0.9, 0, 0.26, 0, q, 0.4); LWV.floorHalo.material = LWV.floorHalo.material.clone(); q.traverse(o => o.layers.enable(MIRROR.layer)); q.rotation.y = 2.5; R.world.add(q); }
+  if (LW.mode === 'night') L.on = GFX.quality === 'light' ? 0.8 : 2.6; // seen from the side, light from straight above hardly shines back
+  q.visible = true; q.scale.setScalar(1.35); q.position.set(L.x, 0.01, L.z); const k = clamp(L.on * 1.5, 0, 1); LWV.floorGlass.material.color.copy(LW_OUT).lerp(LW_GOLD, k); LWV.floorHalo.visible = GFX.quality !== 'light'; LWV.floorHalo.material.opacity = 0.4 * k;
+}
 const bkM = new THREE.Object3D();
 // Breath that has stopped: soft, torn at the edge, each cloud a little different.
 function bkBreath() {
@@ -81,7 +88,7 @@ function viewVaultCase(dt) {
   const let_go = BK.key > 0.9 || gone; V.breath.count = V.puffs.length; V.puffs.forEach((q, i) => { q.t += dt; if (let_go) { q.y += dt * 0.5; q.r *= 1 - dt * 0.9; q.x += dt * 0.2; } const r = q.r * easeIO(Math.min(1, q.t * 1.6)); bkM.position.set(q.x, q.y, q.z); bkM.scale.setScalar(Math.max(0.001, r)); bkM.updateMatrix(); V.breath.setMatrixAt(i, bkM.matrix); }); V.breath.instanceMatrix.needsUpdate = true; if (let_go && V.puffs.length && V.puffs[0].r < 0.02) V.puffs.length = 0;
 }
 function viewBreakin(dt) {
-  if (!bkOn() || BK.world !== R.world) return; if (!BK.view || BK.view.world !== R.world) bkBuild(); const V = BK.view, T = BK.thief; viewLamplighters(dt);
+  if (!bkOn() || BK.world !== R.world) return; if (!BK.view || BK.view.world !== R.world) bkBuild(); const V = BK.view, T = BK.thief; viewLamplighters(dt); viewFloorLamp();
   for (const v of R.npcViews) { const q = HP[v.npc.id]; if (!q || HP.world !== R.world) continue; v.model.position.x = q.x; v.model.position.z = q.z; const far = q.v > 0 || !nearTo(q.x, q.z, 6.5) || BK.guest || BK.step === 'g_night' && v.npc.id === 'brann'; if (far) v.model.rotation.y = lerpAngle(v.model.rotation.y, Math.PI / 2 - q.a, Math.min(1, dt * 6)); }
   const e = BK.eyes, c = R.camera.position; for (let i = 0; i < 2; i++) { const s = V.eyes[i]; s.visible = !!e; if (!e) continue; const l = Math.hypot(c.x - e.x, c.z - e.z) || 1, far = Math.max(1, l / 9), k = (i ? 1 : -1) * 0.1 * far; s.position.set(e.x - (c.z - e.z) / l * k, e.y, e.z + (c.x - e.x) / l * k); const blink = (G.time % 3.1) < 0.14 ? 0.05 : 1; s.scale.set(0.24 * far, 0.24 * far * blink, 1); /* two eyes across a dark room must stay two eyes */ s.material.opacity = 0.95; }
   if (T) { V.spear.visible = true; V.spear.position.set(T.x + 0.1, 0.05, T.z); V.spear.rotation.set(0, 0, Math.PI / 2 - 0.02); } else if (!G.cine) V.spear.visible = false;
