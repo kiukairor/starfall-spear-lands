@@ -33,6 +33,9 @@ function walkDim(k) {
   if (R.rim) { const p = G.player, x = p.x / PX, z = p.y / PX; R.rim.intensity = mix(R.rim.intensity, 1.5, q); R.rim.color.lerp(wkC.set('#ff9a5c'), q); R.rim.position.lerp(wkE.set(x + 3.5, 6.5, z - 14), q); }
 }
 const wkC = new THREE.Color();
+// The same dusk for the mist of js/mood.js and the glow of js/gfx.js: without this the two better levels would be twice as bright as the plain ones, and nothing would be dark.
+const walkGlow = () => 1 - 0.62 * easeIO(clamp(WALK.dusk || 0, 0, 1));
+function walkAir(u) { const q = easeIO(clamp(WALK.dusk || 0, 0, 1)); if (q <= 0) return; u.air.value.x *= 1 - 0.78 * q; u.airCol.value.multiplyScalar(1 - 0.72 * q); u.airSun.value.multiplyScalar(1 - 0.72 * q); }
 
 // ---------- What stands there ----------
 
@@ -107,8 +110,9 @@ function rainSound(dt) {
   const k = SLITRAIN.k = SLITRAIN.film !== null ? SLITRAIN.film : S && S.visible && G.planet.id === 'pyra' && !G.flight ? S.material.uniforms.k.value * Math.pow(clamp(1 - Math.hypot(P.x - WALK_SLIT.x, P.z - WALK_SLIT.z) / 17, 0, 1), 1.3) : 0;
   if (!SLITRAIN.g) {
     if (k <= 0) return; const s = c.createBufferSource(), lay = (type, f, q, vol) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; s.connect(b).connect(g).connect(SLITRAIN.g); };
-    SLITRAIN.g = c.createGain(); SLITRAIN.g.gain.value = 0; s.buffer = AUDIO.noise; s.loop = true; lay('bandpass', 1900, 0.5, 0.085); lay('highpass', 5200, 0.6, 0.03); lay('lowpass', 420, 0.5, 0.045); SLITRAIN.g.connect(NATURE.out); s.start();
+    SLITRAIN.g = c.createGain(); SLITRAIN.g.gain.value = 0; s.buffer = AUDIO.noise; s.loop = true; lay('bandpass', 1900, 0.5, 0.085); lay('highpass', 5200, 0.6, 0.03); lay('lowpass', 420, 0.5, 0.045); s.start();
   }
+  if (k > 0) { const o = noiseOut(); if (o !== SLITRAIN.out) { SLITRAIN.g.disconnect(); SLITRAIN.g.connect(SLITRAIN.out = o); } } // on the field, or in a film: the outlet of the moment (js/nature.js)
   SLITRAIN.g.gain.setTargetAtTime(k, c.currentTime, 0.4);
   if (k > 0.12 && (SLITRAIN.drop -= dt) <= 0) { SLITRAIN.drop = rnd2(0.09, 0.42) / (0.4 + k); const f = rnd2(900, 2300); voice('sine', f, f * 1.7, rnd2(0.03, 0.06), 0.028 * k * rnd2(0.4, 1), 0, rnd2(-0.6, 0.6), 0.003); }
 }
@@ -234,14 +238,13 @@ function vossHand(extra, lines, done) {
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.projectiles.length = 0; G.combatT = 0; G.hush = true; scoreHush(1e4); stopMusic(); W.film = 'gone';
   const film = () => {
     const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; let H = vossGlove(); const hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
-    G.ear = 0.8;
     playCine([
       { dur: 8.6, fov: 36, start: () => filmSay(...lines[0]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 5.6 + k * 0.3, y + 0.95, S.z + 4.4 - k * 0.5); look.set(S.x - 1.2, y + 1.2, S.z - 0.6); } },
       { dur: 4.8, fov: 30, start: () => filmSay(...lines[1]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 2.9 + k * 0.12, y + 1.32, S.z - 1.3); look.set(S.x - 0.25, y + 1.02, S.z + 0.05); } },
       { dur: 13.5, fov: 21, start: () => { if (!H.fine && FHANDS.h) { const o = H.g; H = vossGlove(); H.g.position.copy(o.position); H.g.rotation.copy(o.rotation); R.scene.add(H.g); o.removeFromParent(); freeMade(o); W.glove = H; } H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { MOOD.thunder = 0; if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } { const k = clamp((t - 0.12) / 0.26, 0, 1); H.open(easeIO(k), t * 13.5, k); } },
         at: (t, pos, look) => { const k = easeIO(t); pos.set(hand.x - 0.62 + k * 0.05, hand.y + 0.34 + k * 0.03, hand.z + 0.30 - k * 0.04); look.set(hand.x - 0.06, hand.y + 0.0, hand.z + 0.01); } },
       { dur: 9.4, fov: 40, start: () => { H.g.visible = false; W.film = 'sit'; filmSay(...lines[3]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x + 1.5 - k * 0.1, y + 1.15 + k * 0.1, S.z - 1.7); look.set(S.x - 2.0, y + 1.25, S.z + 1.2); } },
-    ], () => { H.g.removeFromParent(); returnHands(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; G.ear = 0; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
+    ], () => { H.g.removeFromParent(); returnHands(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
   };
   if (extra.length) playDialogue(extra, film); else film();
 }
@@ -269,7 +272,7 @@ function clothSkin(line, nu, na, at, mat, a0 = 0, a1 = Math.PI * 2) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 function vossCloth() { // his forearm on his knee: a sleeve that has been worn for years, its cuff turned up, the coat fallen over the leg and open at one edge
-  const g = new THREE.Group(), few = GFX.quality === 'light', n = few ? 0.5 : 1, S = THREE.DoubleSide, coat = scanMaterial('#a3937f', 'cloth', 0.11, { roughness: 0.94, vertexColors: true, side: S }), dark = scanMaterial('#33222a', 'cloth', 0.2, { roughness: 0.9, vertexColors: true, side: S }), red = scanMaterial('#9a2a2e', 'cloth', 0.1, { roughness: 0.7, vertexColors: true, side: S });
+  const g = new THREE.Group(), few = GFX.quality === 'light', n = few ? 0.5 : 1, S = THREE.DoubleSide, coat = scanMaterial('#aa8f7a', 'cloth', 0.11, { roughness: 0.94, vertexColors: true, side: S }), dark = scanMaterial('#33222a', 'cloth', 0.2, { roughness: 0.9, vertexColors: true, side: S }), red = scanMaterial('#9a2a2e', 'cloth', 0.1, { roughness: 0.7, vertexColors: true, side: S });
   const arm = [[0.012, 0.030, -0.42], [0.012, 0.002, -0.30], [0.006, -0.006, -0.18], [0.002, -0.008, -0.052]], leg = [[0.080, -0.100, -0.46], [0.060, -0.096, -0.24], [0.040, -0.098, -0.03], [0.030, -0.128, 0.060], [0.024, -0.215, 0.098], [0.020, -0.42, 0.092]];
   // The sleeve: pushed together above the cuff, so the folds lie across and lean; smooth where it is stretched over the arm.
   g.add(clothSkin(arm, 170 * n | 0, 96 * n | 0, (u, a, s) => { const q = crease(a * 1.1 + 3, s * 9), w = s * 66 + 1.7 * Math.sin(a + 0.6) + q * 3.4, v = s * 118 - 1.3 * Math.sin(a - 0.9) + q * 5 + 2, on = clamp(0.35 + crease(a * 0.8 + 9, s * 14 + 4) * 1.3, 0, 1), f = foldAt(w, 0.62) * (0.45 + 0.55 * on), t = foldAt(v, 0.7) * on, loose = 0.4 + 0.6 * clamp(0.55 - 0.6 * Math.sin(a) + 0.35 * Math.cos(a), 0, 1), near = 0.4 + 0.6 * easeIO(clamp((u - 0.3) / 0.45, 0, 1)), A = 0.0105 * loose * near; return [0.0385 + (1 - u) * 0.013 + A * f + A * 0.28 * t, 1 - 0.68 * (1 - f) * (0.4 + 0.6 * loose * near) - 0.12 * (1 - t)]; }, coat));
@@ -305,7 +308,7 @@ function vossGlove() {
   const rain = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { T: { value: 0 }, k: { value: 1 }, uHill: HILL_UNIFORM },
     vertexShader: HILL_GLSL + 'uniform float T; attribute vec2 q, e; varying vec2 vQ; varying float vK, vS; void main() { vQ = q; vK = e.x; float s = fract(T * 0.75 + e.y * 7.0); vS = s; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillY(w.xz); vec2 to = normalize(cameraPosition.xz - w.xz); vec3 side = vec3(to.y, 0.0, -to.x); if (e.x < 0.5) { float f = min(s / 0.4, 1.0); w.y += 0.012 + (1.0 - f) * 0.75 + q.y * 0.075; w.xyz += side * q.x * 0.0011; } else { float r = 0.002 + max(0.0, s - 0.4) * 0.011; w.xz += vec2(q.x, q.y * 2.0 - 1.0) * r; w.y += 0.0115; } gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: 'uniform float k; varying vec2 vQ; varying float vK, vS; void main() { vec3 day = vec3(0.66, 0.76, 0.84); float a; if (vK < 0.5) a = step(vS, 0.4) * (1.0 - abs(vQ.x)) * smoothstep(0.0, 0.25, vQ.y) * smoothstep(1.0, 0.6, vQ.y) * 0.75; else { float r = length(vec2(vQ.x, vQ.y * 2.0 - 1.0)); a = step(0.4, vS) * smoothstep(0.62, 0.84, r) * smoothstep(1.0, 0.88, r) * smoothstep(0.75, 0.4, vS) * 0.4; } gl_FragColor = vec4(day, a * k); }' })); rain.frustumCulled = false; rain.renderOrder = 5; g.add(rain);
-  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: '#8fa3b0', roughness: 0.06, metalness: 0.2, emissive: '#33424c', emissiveIntensity: 0.5 }), 26), spot = []; for (let i = 0; i < 26; i++) spot.push([(rnd() - 0.5) * 0.062, 0.0085, 0.025 + rnd() * 0.055, 0.0009 + rnd() * 0.0016, 0.3 + rnd() * 0.65]); beads.frustumCulled = false; g.add(beads);
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: '#4a5258', roughness: 0.04, metalness: 0.35, emissive: '#1a2228', emissiveIntensity: 0.4 }), 26), spot = []; for (let i = 0; i < 26; i++) spot.push([(rnd() - 0.5) * 0.062, 0.0085, 0.025 + rnd() * 0.055, 0.0007 + rnd() * 0.0012, 0.3 + rnd() * 0.65]); beads.frustumCulled = false; g.add(beads);
   const M4 = new THREE.Matrix4(), B = u && u.bones;
   const open = (k, t = 0, u1 = k) => { if (F) { F.pose('r', 'fist', 'open', u1); F.r.rotation.set(Math.sin(t * 9.1) * 0.006 + Math.sin(t * 14.7) * 0.004, 0, Math.PI + Math.sin(t * 1.1) * 0.012); }
     rain.material.uniforms.T.value = t; spot.forEach(([x, y, z, r, at], i) => { const s = r * clamp((k - at) * 5, 0, 1) || 1e-5; beads.setMatrixAt(i, M4.makeScale(s, s * 0.55, s).setPosition(x, y, z)); }); beads.instanceMatrix.needsUpdate = true;
