@@ -226,7 +226,7 @@ function startFlight(to, onArrive) {
   const plan = planFlight(to);
   buildSculpt('fighter');
   if (plan.legs.some(l => l.k === 'frigate')) buildSculpt('frigate');
-  prepareBodies(to); BODY_QUEUE.unshift('hub_' + to.id);
+  prepareBodies(to); if (BODIES['hub_' + to.id]) BODY_QUEUE.unshift('hub_' + to.id); /* R12: Glacius has no hub any more, the Hall is one */
   const F = buildFlightScene(to);
   Object.assign(F, { to, onArrive, ep: plan.ep, owed: plan.owed, loot: [], allies: [], prizes: [], earned: 0, jammers: null, ward: null, rival: null, z: 0, x: 0, y: 0, vx: 0, vy: 0, speed: 40, bumpT: 0, shake: 0, got: 0, kills: 0, t: 0, st: 0, shield: 100, down: 0, fireT: 0, side: 1, mslT: 0, done: false, hitT: 0,
     plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 3.4, line: null, age: 0, n: 0, text: '' } });
