@@ -70,7 +70,7 @@ function handsOnDeck(scene) {
   for (const v of scene.children) {
     if (!v.visible || v.userData.kind !== 'human') continue; const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = false;
     for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) continue;
-    v.traverseVisible(o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; if (e[13] !== o.userData.deckY) o.userData.deckY = e[13] += feet - deckAt(e[12], e[14]); }); // (once a picture, also when the scene is drawn twice)
+    v.traverseVisible(o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; e[13] += feet - deckAt(e[12], e[14]); }); // (every drawing of the scene has worked out these matrices anew just before)
   }
 }
 const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * 1.8, Math.sin(i * Math.PI / 4) * 1.8]);

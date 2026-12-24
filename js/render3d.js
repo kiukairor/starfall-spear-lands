@@ -129,7 +129,7 @@ function buildWorld(planet) {
     for (const g of R.disposables) g.dispose();
     freeWorld(R.world); R.world.clear(); // whoever remembers the old world by its root (to notice that there is a new one) no longer keeps all of it
   }
-  raidersGone(); // js/raiders.js
+  raidersGone(); gfClear(); // js/raiders.js, js/greenfolk.js: whoever stands in the scene and in no list of this file stays behind with the old world
   for (const [ent, v] of R.views) { R.scene.remove(v); if (ent.type && ent.maxHp) freeView(v); else freeMade(v); }
   for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
   R.fading = [];
