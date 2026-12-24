@@ -419,7 +419,16 @@ function blurPass(src, dst, x, y, w, h) {
   drawPass(POST.blur, dst);
 }
 
+// mood: whoever stands still still has a camera that creeps towards its place, by a tenth of a millimetre a picture, and every program was told. Drawn is the last place until it is a third of a millimetre away
+// (less than a fifth of a point); the camera itself moves on. Not in films, not in flight.
+const CAM_REST = { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion() };
 function renderScene() {
+  const c = R.camera, K = CAM_REST, hold = c && !G.cine && !G.flight && !G.title && K.p.distanceToSquared(c.position) < 1e-7 && 1 - Math.abs(K.q.dot(c.quaternion)) < 1.5e-9;
+  if (hold) { K.p1.copy(c.position); K.q1.copy(c.quaternion); c.position.copy(K.p); c.quaternion.copy(K.q); c.updateMatrixWorld(); } else if (c) { K.p.copy(c.position); K.q.copy(c.quaternion); }
+  drawAll();
+  if (hold) { c.position.copy(K.p1); c.quaternion.copy(K.q1); }
+}
+function drawAll() {
   const r = R.renderer, L = gfxLevel(), u = POST.comp.uniforms;
   if (!POST.w) return;
   // The picture of the shadows is renewed every second or third frame: nobody sees it, and it is a third of the work.
@@ -429,6 +438,7 @@ function renderScene() {
   GFX.shadowDue = false;
   paintMix(r, lookFx.paper > 0);
   moodPano(); // mood: the sky is painted once, not for every point
+  fogKind(); // mood: which of the two programs of every material (js/look.js)
   r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0;
   lightDraw(() => r.render(R.scene, R.camera)); // LIGHT: with a painted sky
   r.shadowMap.needsUpdate = false;

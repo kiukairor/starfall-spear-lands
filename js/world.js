@@ -46,7 +46,9 @@ const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
     float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
   }
   float deckY(vec2 p) {
+#if defined( FOG_EXP2 ) || !defined( USE_FOG ) // mood: only where the Citadel is (fogKind, js/look.js)
     if (uHill[${HILL_N}].w > 0.5) return citadelDeck(p);
+#endif
     vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
     if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
     return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
@@ -401,6 +403,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   const g = groundPhoto(kind) || groundPhoto('rock'), rock = groundPhoto('rock'), mud = groundPhoto(kind === 'snow' ? 'snow' : 'mud');
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'snow' ? 0.8 : 0.96, metalness: 0, side: roof ? THREE.DoubleSide : THREE.FrontSide });
   m.defines.NO_HILL = '';
+  { const q = LOOKS[LAND.id] || LOOKS.haven; if (q.rain || q.wet || LAND.id === 'verdant' || LAND.id === 'nocturne') m.defines.RAIN = ''; if (LAND.id === 'kesh') m.defines.ROAD = ''; if ((GROUND_BLOW[LAND.id] || [0, 0, 0, 0])[3] > 0) m.defines.BLOW = ''; } // mood: what this world does not have is not in its program
   if (!g || !rock) return m;
   m.map = track(groundPhotoClone(g, g.map, g.metres));
   m.map.repeat.set(1, 1);
@@ -413,27 +416,39 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
     s.vertexShader = 'attribute vec2 blend; uniform float uRoll, uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal; vWp.x += uRoll; vUv.x += uRoll / uM;');
     s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV, uWet, uTrail, uRuts; float gPool; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 X = fract(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 0.1031), Y = fract(vec4(i.y, i.y, i.y + 1.0, i.y + 1.0) * 0.1031), D = X * (Y + 33.33) + Y * (X + 33.33) + X * (X + 33.33), h = fract((X + Y + D + D) * (X + D)); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
-        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 1.4 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
+        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0;
+        #ifdef ROAD
+        if (uRollV > 0.0) { gBlur = uRollV / uM * 1.4 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; }
+        #endif
+        vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
         vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * (1.15 + 0.45 * uTrail), trail * 0.85); }
+        #ifdef FOG_EXP2
         if (uWash.z > 0.0 && uWet < 0.001 && vBlend.x > 0.02) { // a storm: the path is pale wet clay with water standing in it
           float pu = smoothstep(0.56, 0.70, blowN(vWp.xz * 0.85) * 0.65 + blowN(vWp.xz * 2.3) * 0.35) * trail, fr = pow(1.0 - clamp(normalize(cameraPosition - vWp).y, 0.0, 1.0), 2.0); gnd = mix(gnd, vec3(0.30, 0.31, 0.275) * (0.6 + 0.8 * ga.g), trail * 0.6 * uWash.z); gnd *= 1.0 - 0.75 * pu * uWash.z; totalEmissiveRadiance += vec3(0.115, 0.145, 0.150) * (0.25 + fr) * pu * uWash.z; }
+        #endif
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
+        #ifdef BLOW
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
           vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.95, wq.y * 0.36) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
+        #endif
+        #ifdef ROAD
         float nr = uRuts > 0.0 ? 1.0 - smoothstep(14.0, 44.0, length(vViewPosition)) : 0.0; if (nr > 0.0) { // mood: what drove here before us: pairs of ruts, pressed and half blown over again, and the ripples of the wind between them
           float X = vWp.x, lane = (vWp.z + 0.55 * sin(X * 0.021) + 0.3 * sin(X * 0.057)) / 7.3, id = floor(lane), z = (fract(lane) - 0.5) * 7.3 + 1.4 * sin(id * 4.7), d = abs(abs(z) - 0.95), old = smoothstep(0.30, 0.62, blowN(vec2(X * 0.05, id * 9.1)));
           float rut = smoothstep(0.24, 0.13, d) * old, lip = smoothstep(0.10, 0.03, abs(d - 0.27)) * old, tread = 0.5 + 0.5 * sin(X * 11.0 + z * 6.0); gnd *= 1.0 - nr * rut * (0.30 + 0.14 * tread * (1.0 - min(1.0, uRollV * 5.0))) + nr * lip * 0.24;
           float rp = sin(X * 3.1 + 9.6 * blowN(vWp.xz * 0.7) + vWp.z * 1.1); gnd *= 1.0 + 0.10 * nr * rp * (1.0 - rut) * (1.0 - min(1.0, uRollV * 3.2)) ; }
+        #endif
+        #ifdef RAIN
         gPool = 0.0; if (uWet > 0.01) { // rain: the ground gets darker, and in its hollows water stands
           #ifndef LITE
           float hol = blowN(vWp.xz * 0.31 + 3.0) * 0.62 + blowN(vWp.xz * 1.05) * 0.26 + (1.0 - ga.g) * 0.22; gPool = smoothstep(0.45, 0.8, uWet) * smoothstep(0.52, 0.60, hol) * (0.35 + 0.65 * trail) * (1.0 - smoothstep(0.03, 0.2, vBlend.y));
           #endif
           gnd *= mix(1.0, 0.62, uWet * 0.8) * mix(1.0, 0.45, gPool); }
+        #endif
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
@@ -454,12 +469,16 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         }`)
       .replace('void main() {', 'vec3 gRockCol, gSlope;\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
-      .replace('#include <output_fragment>', 'if (gPool > 0.0) outgoingLight *= mix(1.0, min(1.0, 0.42 / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.001)), gPool); // standing water shows the sky, it does not glare\n#include <output_fragment>')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, mix(0.62, 0.10, gPool), min(1.0, uWet * 0.7 * (1.0 - vBlend.y) + gPool)); roughnessFactor -= 0.22 * uTrail * smoothstep(0.25, 0.75, vBlend.x);')
+      .replace('#include <output_fragment>', '\n#ifdef RAIN\nif (gPool > 0.0) outgoingLight *= mix(1.0, min(1.0, 0.42 / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.001)), gPool); // standing water shows the sky, it does not glare\n#endif\n#include <output_fragment>')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef RAIN\n roughnessFactor = mix(roughnessFactor, mix(0.62, 0.10, gPool), min(1.0, uWet * 0.7 * (1.0 - vBlend.y) + gPool));\n#endif\n roughnessFactor -= 0.22 * uTrail * smoothstep(0.25, 0.75, vBlend.x);')
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>
+        #ifdef RAIN
         normal = normalize(mix(normal, flatN, max(max(gRock, gPool * 0.96), min(0.8, gBlur * 3.0))));
+        #else
+        normal = normalize(mix(normal, flatN, max(gRock, min(0.8, gBlur * 3.0))));
+        #endif
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1); // real relief from the scan: steady when you move, unlike relief guessed from the colours
           vec3 grad = sign(det) * (dot(gSlope, dFdx(vWp)) * r1 + dot(gSlope, dFdy(vWp)) * r2) * gRock * 0.9;
@@ -828,8 +847,10 @@ const GRASS_VERT = `
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
   float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
+  #ifdef FOG_EXP2
   if (uBare.w > 0.0) { float bd = distance(wr, uBare.xy), bk = uBare.w * (1.0 - smoothstep(uBare.z * 0.55, uBare.z * 1.0, bd)) * (uPainted > 0.0 ? smoothstep(uPainted - 1.6, uPainted + 0.2, bd) : 1.0); grow *= 1.0 - bk * step(0.16, fract(tuft.w * 53.7)) * 0.97; } // the bare grove: one tuft in six is left
   if (uFew > 0.0) grow *= (1.0 - uFew * smoothstep(3.0, 9.0, distance(wr, uPlayer))) * step(uFew * 0.62, fract(tuft.w * 91.3)); // painted: a few strokes round your feet, the rest of the meadow is one wash
+  #endif
   for (int i = 0; i < 4; i++) if (uLie[i].z > 0.0) grow *= 1.0 - 0.86 * uLie[i].z * (1.0 - smoothstep(0.34, 0.80, distance(wr, uLie[i].xy))); // pressed flat round whatever has fallen here
   #ifdef LITE
     grow *= 1.3;
