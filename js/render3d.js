@@ -1226,7 +1226,7 @@ function drawEdgeArrow(c, x, y, z, label, color = '#ffd98a') {
   if (onScreen) return false;
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
-  const sx = (nx / m + 1) / 2 * W, sy0 = (1 - ny / m) / 2 * H, box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
+  const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
   c.save();
   c.translate(sx, sy);
   c.rotate(a);
@@ -1288,7 +1288,7 @@ function renderOverlay() {
       c.fillRect(s.x - bw / 2, y - 4, bw * Math.max(0, e.hp / e.maxHp), 5);
       y -= 8;
     }
-    if (e.label && !e.storyBoss) { overlayText(c, e.label, s.x, y, e.labelColor || '#ffffff', 12); y -= 15; }
+    if (e.label && !e.storyBoss && !friendlyBeast(e)) { overlayText(c, e.label, s.x, y, e.labelColor || '#ffffff', 12); y -= 15; }
     if (e.carryGold) overlayText(c, `${e.carryGold}`, s.x, y, '#ffd54a', 13);
     if (e.carryWeapon) overlayText(c, `${WEAPONS[e.carryWeapon].name}`, s.x, y, '#c08aff', 13);
   }

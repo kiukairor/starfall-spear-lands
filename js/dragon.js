@@ -145,9 +145,10 @@ function flyTowards(x, z, y, speed, dt, turn = 3) {
 }
 // The hatchling cannot fly yet: it hops after you like a rabbit, over everything in its way. The pony flies.
 const kilnFlies = () => kilnAge() > 1;
+function onFoot(d) { if (!hasClip('run')) { dragonClip('idle'); DG.pace = 2; return; } const v = Math.min(9, d * 4 + 0.6), run = v > 2.6; dragonClip(run ? 'run' : 'walk', false, 0.15); DG.pace = run ? 0.8 + v * 0.13 : 1.6; }
 function hopTowards(tx, tz, speed, dt) {
   const d = Math.hypot(tx - DG.x, tz - DG.z), a = Math.atan2(tx - DG.x, tz - DG.z), v = Math.min(speed, d * 4 + 0.6); DG.a = lerpAngle(DG.a, a, Math.min(1, dt * 11)); DG.hop = (DG.hop || 0) + dt * (4.2 + v * 0.55);
-  const up = Math.abs(Math.sin(DG.hop)), nx = DG.x + Math.sin(a) * v * dt, nz = DG.z + Math.cos(a) * v * dt; DG.x = nx; DG.z = nz; DG.y = up * (0.16 + v * 0.03) + (blockedAt(nx * PX, nz * PX, 6) ? 0.5 : 0); DG.pitch = -Math.cos(DG.hop) * 0.22 * Math.sign(Math.sin(DG.hop)); DG.roll = 0; return d;
+  const up = Math.abs(Math.sin(DG.hop)), nx = DG.x + Math.sin(a) * v * dt, nz = DG.z + Math.cos(a) * v * dt; DG.x = nx; DG.z = nz; DG.y = up * (0.16 + v * 0.03) * (hasClip('run') ? 0.5 : 1) + (blockedAt(nx * PX, nz * PX, 6) ? 0.5 : 0); DG.pitch = -Math.cos(DG.hop) * 0.22 * Math.sign(Math.sin(DG.hop)); DG.roll = 0; return d;
 }
 function followOnFoot(dt, px, pz, age) {
   const p = G.player, size = kilnSize(); DG.k += (size - DG.k) * Math.min(1, dt * 1.2); const k = DG.k, flies = kilnFlies();
@@ -157,19 +158,19 @@ function followOnFoot(dt, px, pz, age) {
   if (foe) {
     const ex = foe.x / PX, ez = foe.y / PX, off = foe.r / PX + 1.1 + k * 4.2, a = Math.atan2(DG.z - ez, DG.x - ex), d = Math.hypot(DG.x - ex, DG.z - ez), face = Math.atan2(ex - DG.x, ez - DG.z); DG.idleT = 0;
     if (DG.puffing) { const q = DG.puffing; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 14)); DG.pitch *= Math.pow(0.01, dt); if (flies) DG.y += ((foe.type.fly ? 0.8 : 0) - DG.y) * Math.min(1, dt * 6); else DG.y = Math.max(0, DG.y - dt * 3); if ((q.t -= dt) <= 0) { DG.puffing = null; kilnPuff(q.e, q.big); } return; }
-    if (d > off + 0.8) { DG.moving = true; if (flies) { dragonClip('fly'); DG.pace = 1.7; flyTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 0.9 + k * 1.4, 13, dt, 9); } else { dragonClip('idle'); DG.pace = 2; hopTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 9.5, dt); } if (DG.t % 20 < 0) return; return; }
+    if (d > off + 0.8) { DG.moving = true; if (flies) { dragonClip('fly'); DG.pace = 1.7; flyTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 0.9 + k * 1.4, 13, dt, 9); } else { onFoot(d); hopTowards(ex + Math.cos(a) * off, ez + Math.sin(a) * off, 9.5, dt); } if (DG.t % 20 < 0) return; return; }
     DG.moving = false; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 10)); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.pace = 1;
     if (DG.puffT <= 0) { const big = foe === DG.big && FR.ready.kiln >= 1; DG.puffT = FRIEND.kiln.every; DG.puffAt = G.time; DG.puffing = { e: foe, t: 0.34, big }; dragonClip('act', true, 0.08); if (DG.act) DG.act.time = 0.55; DG.clipT = 0.55; if (big) dragonRoar(0.7); }
     else if (!(DG.clip === 'act' && DG.clipT < 2)) dragonClip(age === 1 ? 'sit' : 'idle');
     return;
   }
   DG.puffing = null; const spark = zapWith() && !stepPast('h_wrench') ? 1 : 0; // for the first day the two friends keep their distance
-  const back = 1.7 + k * 6.6, a = R.cam.yaw + (age === 1 ? 0.7 + spark * 0.4 : 0.95 - k * 0.3 + spark * 0.2), tx = px + Math.cos(a) * back, tz = pz + Math.sin(a) * back, d = Math.hypot(tx - DG.x, tz - DG.z), up = 0.75 + k * 2.4;
+  const back = age === 1 ? 2.6 : 2.6 + k * 6.6, a = R.cam.yaw - (age === 1 ? 0.6 : 0.78 - k * 0.2), tx = px + Math.cos(a) * back, tz = pz + Math.sin(a) * back, d = Math.hypot(tx - DG.x, tz - DG.z), up = 0.75 + k * 2.4;
   if (d > 34) { DG.x = tx; DG.z = tz; }
-  if (d > (DG.moving ? 0.5 : 2.2 + k)) { DG.moving = true; DG.idleT = 0; if (flies) { dragonClip('fly'); DG.pace = 1.6 - k * 0.7; flyTowards(tx, tz, up + Math.sin(G.time * 5) * 0.08, 9.5, dt, 6); } else { dragonClip('idle'); DG.pace = 2; hopTowards(tx, tz, 8.6, dt); } return; }
+  if (d > (DG.moving ? 0.5 : 2.2 + k)) { DG.moving = true; DG.idleT = 0; if (flies) { dragonClip('fly'); DG.pace = 1.6 - k * 0.7; flyTowards(tx, tz, up + Math.sin(G.time * 5) * 0.08, 9.5, dt, 6); } else { onFoot(d); hopTowards(tx, tz, 8.6, dt); } return; }
   DG.moving = false; DG.idleT = (DG.idleT || 0) + dt; if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.roll *= Math.pow(0.02, dt); DG.pitch *= Math.pow(0.02, dt); DG.pace = 1;
   const look = Math.atan2(px - DG.x, pz - DG.z); DG.a = lerpAngle(DG.a, look, Math.min(1, dt * 3));
-  if (DG.clip === 'sneeze' && DG.clipT < 1.6 || DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'happy' && DG.clipT < 2.6) { /* let it finish */ } else if (DG.idleT > 9 && G.combatT <= 0) { DG.idleT = 0; dragonClip('sneeze', true); if (zapWith()) BD.fluff = 1.5; } else dragonClip(age === 1 ? 'sit' : 'idle');
+  if (DG.clip === 'sneeze' && DG.clipT < 1.6 || DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'happy' && DG.clipT < 2.6) { /* let it finish */ } else if (DG.clip === 'curious' && DG.clipT < 2.7) { /* his head on one side */ } else if (DG.idleT > (age === 1 ? 5 : 9) && G.combatT <= 0) { DG.idleT = 0; if (hasClip('curious') && (DG.turnN = (DG.turnN || 0) + 1) % 2) { dragonClip('curious', true, 0.3); mrrpKiln(0.7); } else { dragonClip('sneeze', true); if (zapWith()) BD.fluff = 1.5; } } else dragonDo(age === 1 && stepIs('p_leap') && Math.hypot(DG.x - LEDGE.x, DG.z - LEDGE.z) < 7 ? 'scared' : age === 1 ? 'sit' : 'idle', age === 1 ? 'sit' : 'idle');
 }
 // Something it wants, or a place it is told to stand on (js/kiln.js).
 function followLure(dt, px, pz) {

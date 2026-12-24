@@ -670,6 +670,12 @@ function streamDecor() {
   }
 }
 
+// For a film: nothing tall may stand within r metres of the given places [x, z, r]. Call the answer to put it all back.
+function filmClears(spots) {
+  const was = []; for (const d of R.decor || []) if (d.tall || /bush|crag|rock|fern|reeds/.test(d.kind)) for (let i = 0; i < d.items.length; i++) { const o = i * 16; if (spots.some(q => Math.hypot(d.mats[o + 12] - q[0], d.mats[o + 14] - q[1]) < q[2])) { was.push([d.mats, o + 13, d.mats[o + 13]]); d.mats[o + 13] -= 600; } }
+  LAND.seenFrom = null; return () => { for (const [m, i, y] of was) m[i] = y; was.length = 0; LAND.seenFrom = null; };
+}
+
 // ---------- Grass that follows you ----------
 // One square of tufts wraps around the camera; a picture of the land says where grass grows, its colour and height.
 

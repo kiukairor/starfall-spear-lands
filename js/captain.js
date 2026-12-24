@@ -154,7 +154,7 @@ function captainSkip() {
   if (G.cine) { endCine(); return; }
   if (G.flight) { const F = G.flight; if (F.road) endPrism(true); else { if (F.last) scoreClock(0); arriveFlight(true); } return; }
   if (G.dialogue) { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); return; }
-  if (G.warping || G.bossDoneT > 0) return;
+  if (G.warping || G.bossDoneT > 0) { CAP.due = performance.now() + 4000; return; } // in the dark between two worlds: the press is kept, and taken as soon as there is something to skip
   if (G.prologue) { const pr = G.prologue; if (pr.state === 'hush') pr.next = 9; else { G.enemies = []; pr.wave = prologueWaves().length - 1; pr.next = 0; } return; }
   const step = currentStep(), st = G.prog.story, at = stepPlanet(step); if (step.type === 'done') { toast('The story is over. Press ' + K('l') + ' to go somewhere else.', '#ffd98a'); return; }
   if (step.type === 'travel') { travelTo(step.planet); return; }
@@ -170,7 +170,8 @@ function captainKey(k) { // true: this key was for the captain
 }
 function stepCaptain() { // every frame
   const on = captainOn() && G.running; if (CAP.chip !== on) { CAP.chip = on; $('captain-chip').classList.toggle('hidden', !on); }
-  if (!on) return; setText($('captain-chip'), `Captain's mode   ${K('l')} go anywhere   ${K('k')} skip`);
+  if (!on) { CAP.due = 0; return; } if (CAP.due && !G.warping && !(G.bossDoneT > 0)) { const late = performance.now() > CAP.due; CAP.due = 0; if (!late) captainSkip(); }
+  setText($('captain-chip'), `Captain's mode   ${K('l')} go anywhere   ${K('k')} skip`);
   if (CAP.set.safe && G.player && !G.modal) { G.player.hp = maxHp(); G.player.breath = BREATH; }
 }
 const captainSafe = () => captainOn() && CAP.set.safe;

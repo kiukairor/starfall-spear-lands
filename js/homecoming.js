@@ -74,10 +74,10 @@ function landingAtHome(done) {
   playCine([
     // Down out of the evening, on wings.
     { dur: 6.2, fov: 58, title: 'Haven', cap: 'Home, at supper time', start: () => { if (AUDIO.ctx && NATURE.out) hiss(6, 0.3, 'bandpass', 260, 700, 0, 0, 0.6); }, tick: tick(t => { along(0.02 + t * 0.44, Math.sin(t * 5) * 0.12); DG.pace = 0.8; }),
-      at: (t, pos, look) => { wayIn.getTangent(0.02 + t * 0.44, w); const b = Math.sin(t * 1.8) * 3; pos.set(DG.x - w.x * 13 + w.z * (3 + b), DG.y + y(DG.x, DG.z) + 5.2 - t * 1.2, DG.z - w.z * 13 - w.x * (3 + b)); look.set(DG.x + w.x * 12, DG.y + y(DG.x, DG.z) + 0.5 - t, DG.z + w.z * 12); } },
+      at: (t, pos, look) => { wayIn.getTangent(0.02 + t * 0.44, w); const b = Math.sin(t * 1.8) * 3; pos.set(DG.x - w.x * 13 + w.z * (3 + b), DG.y + hillAt(DG.x, DG.z) + 5.2 - t * 1.2, DG.z - w.z * 13 - w.x * (3 + b)); look.set(DG.x + w.x * 12, DG.y + hillAt(DG.x, DG.z) + 0.5 - t, DG.z + w.z * 12); } },
     // Somebody has been standing on the roof all day.
     { dur: 4.2, fov: 46, tick: tick(t => { along(0.42 + t * 0.44, -0.15); DG.pace = 1.1; if (t > 0.5) at('over', () => { sfx('rushUp', 0.5); shakeCamera(7); }); }),
-      at: (t, pos, look) => { const g = y(roof.x, roof.z), k = easeIO(t); pos.set(roof.x - 1.9 - k * 0.3, g + roof.y + 1.35, roof.z - 2.7 - k * 0.4); wayIn.getPoint(clamp(0.42 + t * 0.44, 0, 0.62), v); look.set(mix(roof.x + 1.2, v.x, 0.32), mix(g + roof.y + 1.7, v.y + y(v.x, v.z), 0.4), mix(roof.z + 2, v.z, 0.32)); } },
+      at: (t, pos, look) => { const g = y(roof.x, roof.z), k = easeIO(t); pos.set(roof.x - 1.9 - k * 0.3, g + roof.y + 1.35, roof.z - 2.7 - k * 0.4); wayIn.getPoint(clamp(0.42 + t * 0.44, 0, 0.62), v); look.set(mix(roof.x + 1.2, v.x, 0.32), mix(g + roof.y + 1.7, v.y + hillAt(v.x, v.z), 0.4), mix(roof.z + 2, v.z, 0.32)); } },
     // He lands the way he always lands. The Committee leaves.
     { dur: 5.2, fov: 50, start: () => { tobi.visible = false; dragonClip('fly', false, 0); }, tick: tick((t, dt) => {
       const s = t * 5.2, T = 1.55; if (s < T) { const k = s / T; fly(P4, E, k, Math.sin(k * Math.PI) * 2.2); face(HC.landA, 0.25 - k * 0.5, 0.12 * (1 - k)); if (s > T - 0.5) at('land', () => dragonClip('land', true, 0.15)); } else {
@@ -99,7 +99,7 @@ OWN_STEPS.h_lumen = {
   talk(id) { if (id !== 'tobi') return false; buildNight(() => completeStep()); return true; },
   skip() { completeStep(); },
 };
-const HC_CREW = [['tobi', 'plate'], ['mira', 'pot'], ['brann', 'beam'], ['kiri', 'crate'], ['zara', 'plate'], ['oren', 'coil']];
+const HC_CREW = 'tobi:plate mira:pot brann:beam kiri:crate zara:plate oren:coil'.split(' ').map(q => q.split(':')); // who carries what
 function crewLoad(kind) { // what somebody carries, in front of the chest
   const g = new THREE.Group(), wood = mat('#8a6238', { rough: 0.9, tex: 'wood' });
   if (kind === 'pot') { const c = mat('#b8643a', { rough: 0.35, metal: 0.7 }); mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.3, 24), c, 0, 0, 0, g); mesh(new THREE.TorusGeometry(0.25, 0.018, 8, 28).rotateX(Math.PI / 2), c, 0, 0.15, 0, g); for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 16), c, s * 0.28, 0.05, 0, g); mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 24), mat('#d8dde2', { rough: 0.28, metal: 0.85 }), 0, 0.17, 0, g); mesh(new THREE.SphereGeometry(0.04, 10, 8), mat('#3a2418'), 0, 0.21, 0, g); }
@@ -133,8 +133,9 @@ function buildNight(done) {
   const hero = (a, b, ta, tb) => { const [x, z] = L(a, b), [tx, tz] = L(ta, tb); p.x = x * PX; p.y = z * PX; p.angle = Math.atan2(tz - z, tx - x); };
   const night = k => { const n = nightAmount(); for (const g of lamps) g.material.opacity = (0.25 + 0.65 * n) * (0.93 + Math.random() * 0.07) * k; };
   const lid = () => { const c = who('mira'); return c; };
+  const back = filmClears([[S.x, S.z, 11], ...[[13, 9, 6], [9, 6, 5], [9, -7, 6], [12, -10, 5]].map(([a, b, r]) => [...L(a, b), r])]);
   const end = () => {
-    for (const o of [yard, ship, sheet, piece, weld, ...lamps, ...crew.flatMap(c => [c.m, c.l])]) o.removeFromParent(); sheet.geometry.dispose(); HC.film = false; DG.film = false; BD.mode = ''; DG.world = null; KN.lampFilm = null; nightfall(0); G.clock = 4; G.wasNight = false; const [x, z] = L(5.4, 3.4); p.x = x * PX; p.y = z * PX; keepOnLand(p); p.angle = R.cam.yaw = Math.atan2(S.z - z, S.x - x); R.cam.ready = false; scoreRelease(); done();
+    back(); for (const o of [yard, ship, sheet, piece, weld, ...lamps, ...crew.flatMap(c => [c.m, c.l])]) o.removeFromParent(); sheet.geometry.dispose(); HC.film = false; DG.film = false; BD.mode = ''; DG.world = null; KN.lampFilm = null; nightfall(0); G.clock = 4; G.wasNight = false; const [x, z] = L(5.4, 3.4); p.x = x * PX; p.y = z * PX; keepOnLand(p); p.angle = R.cam.yaw = Math.atan2(S.z - z, S.x - x); R.cam.ready = false; scoreRelease(); done();
   };
   playCine([
     // Dusk. He brings the first piece.
@@ -160,17 +161,17 @@ function buildNight(done) {
     // All night. The moons do not wait.
     { dur: 6.6, fov: 56, start: () => { ship.visible = false; sheet.visible = true; yard.visible = false; BD.mode = ''; filmSay('tobi', 'Funny. I am putting back parts I have never seen. And I know where they all go.'); hero(3.4, -5.4, 0, 0); }, tick: (t, dt) => {
         G.clock = mix(DAY_CYCLE.nightStart + 14, DAY_CYCLE.dawnStart + 5, easeIO(t)); weld.material.opacity = 0; const n = (t * 3.2) % 1, up = t * 3.2 < 3, [hx, hz] = L(-9, -4); DG.x = hx - 18 * Math.sin(n * Math.PI); DG.z = hz - 26 * Math.sin(n * Math.PI); DG.y = up ? 24 * Math.sin(n * Math.PI) : 0; DG.a = n < 0.5 ? Math.PI + 0.6 : 0.6; dragonClip(DG.y > 0.5 ? 'fly' : 'idle', false, 0.2); DG.pace = 2; crew.forEach((c, i) => { walk(c, i, t * 26, 3.2); c.hold = (Math.floor(t * 5 + i) % 2) === 0; c.talk = false; c.point = null; }); show(t); night(1); },
-      at: (t, pos, look) => { const [x, z] = L(13 - t * 1.2, 9 - t * 0.8); pos.set(x, y0 + 2.6, z); look.set(S.x, y0 + 5.4 - t * 1.4, S.z); } },
+      at: (t, pos, look) => { const [x, z] = L(13 - t * 1.2, 9 - t * 0.8); pos.set(x, Math.max(y0 + 2.6, terrainY(x, z) + 1.8), z); look.set(S.x, y0 + 5.4 - t * 1.4, S.z); } },
     // Morning. One pull.
     { dur: 7.0, fov: 44, title: 'The Lumen', cap: 'Built in one night, by everybody', start: () => { ship.visible = true; sheet.visible = true; scoreCue('victory', { hold: true }); hero(5.6, 4.6, 0, 0); dragonClip('idle', false, 0.2); }, tick: (t, dt) => {
         G.clock = mix(DAY_CYCLE.dawnStart + 8, DAY_CYCLE.length + 3, t); const k = clamp((t - 0.12) / 0.32, 0, 1); if (k > 0) at('pull', () => { sfx('swing', 0.8); if (AUDIO.ctx && NATURE.out) hiss(1.6, 0.4, 'lowpass', 1600, 260, 0, 0, 0.6); }); if (k < 1) pullSheet(sheet, k); else sheet.visible = false; const [hx, hz] = L(-7.4, 1.5); DG.x = hx; DG.z = hz; DG.y = 0; DG.a = yaw; if (t > 0.5) at('roar', () => { dragonClip('happy', true, 0.3); });
         const A = [[4.8, 3.4], [5.6, 2.2], [1.6, 5.2], [3.2, 4.6], [-0.4, 5.6], [0.6, 6.4]]; crew.forEach((c, i) => { stand(c, A[i][0], A[i][1], 0, 0); c.hold = false; c.talk = false; if (t > 0.4) { c.m.updateMatrixWorld(true); } }); show(t); if (t > 0.42) crew.forEach((c, i) => { for (const j of [0, 1]) aimArm(c.m, j, new V3((j ? 1 : -1) * (0.45 + 0.2 * Math.sin(SC_TIME.value * 9 + i)), 2.6, 0.1).applyMatrix4(c.m.matrixWorld), i % 3 === 2 ? 0 : 1); }); night(1 - t); },
       at: (t, pos, look) => { const k = easeIO(t), [x, z] = L(8.6 - k * 1.8, -4.6 - k * 1.4); pos.set(x, y0 + 1.5 + k * 1.1, z); look.set(S.x, y0 + 1.75, S.z); } },
     // Her light goes into the nose. Three seconds of nothing at all.
-    { dur: 10.4, fov: 30, start: () => { scoreHush(12); sheet.visible = false; filmSay('tobi', 'Here goes. Wake up, old ship. Please wake up.'); hero(5.9, -1.4, 3.6, 0); }, tick: (t, dt) => {
+    { dur: 10.4, fov: 30, start: () => { scoreHush(12); sheet.visible = false; filmSay('tobi', 'Here goes. Wake up, old ship. Please wake up.'); hero(5.0, -1.8, 3.6, 0); }, tick: (t, dt) => {
         const s2 = t * 10.4, [nx, nz] = L(3.5, 0); G.clock = 4; night(0); crew.forEach((c, i) => { stand(c, [4.9, 6.4, 4.0, 6.0, 1.2, 0.2][i], [0.95, 2.0, 3.6, 3.4, 5.8, 6.4][i], 3.4, 0); c.hold = false; c.talk = false; c.point = i === 0 && s2 < 3 ? new V3(nx, 1.6, nz) : null; }); show(t);
         const n = s2 < 6.6 ? 0 : s2 < 8.0 ? 1 : Math.min(5, 1 + Math.floor((s2 - 8.0) / 0.28)); if (n >= 1) at('n1', () => { bell(523.25, 0.7); }); if (n >= 2) at('n2', () => bell(587.33, 0.5)); if (n >= 3) at('n3', () => bell(659.25, 0.5)); if (n >= 4) at('n4', () => bell(783.99, 0.5)); if (n >= 5) at('n5', () => { bell(1046.5, 0.8); GFX.pulse = 1; burst(nx * PX, nz * PX, '#bff4ff', 30, 1.6); if (AUDIO.ctx && NATURE.out) voice('sine', 60, 118, 2.2, 0.3, 0, 0, 0.5); });
         const into = easeIO(clamp((s2 - 0.4) / 2.2, 0, 1)); KN.lampFilm = { x: mix(L(4.6, 0.75)[0], nx, into), y: y0 + mix(1.35, 1.63, into), z: mix(L(4.6, 0.75)[1], nz, into), s: 1.5, n }; },
-      at: (t, pos, look) => { const k = easeIO(clamp(t * 1.4, 0, 1)), [x, z] = L(6.6 - k * 0.7, -1.7 + k * 0.5), [tx, tz] = L(3.7, 0.25); pos.set(x, y0 + 1.75, z); look.set(tx, y0 + 1.6, tz); }, end: () => { KN.lampFilm = null; } },
+      at: (t, pos, look) => { const k = easeIO(clamp(t * 1.4, 0, 1)), [x, z] = L(6.9 - k * 0.5, -2.3 + k * 0.25), [tx, tz] = L(3.7, 0.25); pos.set(x, y0 + 1.75, z); look.set(tx, y0 + 1.6, tz); }, end: () => { KN.lampFilm = null; } },
   ], end, { rare: true });
 }

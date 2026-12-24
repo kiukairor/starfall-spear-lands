@@ -95,9 +95,13 @@ function rideTakeOff(go) {
   const turn = a0 + Math.atan2(Math.sin(head - a0), Math.cos(head - a0));
   { let y = y0 + 27, s = 26; for (let i = 0; i <= 60; i++) { path.push([x0 + hx * s, y, z0 + hz * s]); s += 0.12 * (15 + 26 * i / 60); y += 0.12 * (9 + 30 * bez(clamp(i / 40, 0, 1))); } }
   const ash = ashClouds(path, 74); ash.g.visible = false; R.scene.add(ash.g); R.scene.add(h); h.visible = true;
-  const put = () => { DG.x = T.x; DG.z = T.z; DG.y = T.y - terrainY(T.x, T.z); DG.a = T.yaw; DG.pitch = T.pitch; DG.roll = T.roll; };
+  const put = () => { DG.x = T.x; DG.z = T.z; DG.y = T.y - hillAt(T.x, T.z); DG.a = T.yaw; DG.pitch = T.pitch; DG.roll = T.roll; };
   G.aboard = T; DG.film = true; dragonTo('film', { x: x0, z: z0, y: 0, a: a0, k: 1 }); R.heroHide = true; R.handsFree = true; stopMusic(); G.hush = true; G.telegraphs.length = 0; AIM.lastMove = -1e9;
   const done = () => { R.scene.remove(ash.g); for (const s of ash.list) s.material.dispose(); h.removeFromParent(); G.aboard = null; DG.film = false; DG.mode = ''; R.heroHide = false; R.handsFree = false; G.hush = false; RID.seat = null; nightfall(1); go(); };
+  // The camera stands where nothing is in front of it.
+  const inWay = e => { let n = 0; for (let i = 0; i < 8; i++) { const k = 1 - i / 11; if (blockedAt((x0 + (f0[0] * e[0] + r0[0] * e[1]) * k) * PX, (z0 + (f0[1] * e[0] + r0[1] * e[1]) * k) * PX, 0.9 * PX)) n += i < 3 ? 2 : 1; } return n; };
+  const eye = [[10, 5 * side], [10, -5 * side], [10, 0], [8.5, 7 * side], [8.5, -7 * side], [11, 2 * side], [11, -2 * side]].map((e, i) => [e, inWay(e) + i * 0.1]).sort((a, b) => a[1] - b[1])[0][0];
+  const eye0 = inWay([6.2, 6.4 * side]) <= inWay([6.2, -6.4 * side]) ? side : -side;
   RID.seat = seatRider;
   playCine([
     // One wing low. You climb on.
@@ -106,11 +110,11 @@ function rideTakeOff(go) {
         const k = clamp((t - 0.34) / 0.2, 0, 1); if (t > 0.3) at('jump', () => sfx('dash', 0.5)); if (t > 0.55) at('sit', () => { sfx('thump', 0.35); burst(x0 * PX, z0 * PX, '#6a5a54', 14, 1.6); }); if (t > 0.66) at('up', () => dragonClip('happy', true, 0.4)); if (t > 0.86) at('roar', () => dragonRoar(0.8));
         if (k >= 1) RID.seat = seatRider; else RID.seat = () => { seatRider(); rdO.copy(h.position); const e = easeIO(k); h.position.set(mix(foot[0], rdO.x, e), mix(0, rdO.y, e) + Math.sin(k * Math.PI) * 1.1, mix(foot[1], rdO.z, e)); if (k < 0.55) { h.rotation.set(0, Math.atan2(x0 + f0[0] * 1.2 - foot[0], z0 + f0[1] * 1.2 - foot[1]), 0); animateHuman(h, { speed: 0, clip: k > 0 ? 'Jump_Loop' : 'Idle_Loop' }, G.time); } };
       },
-      at: (t, pos, look) => { const k = easeIO(t), r = 8.6 - k * 1.6; pos.set(x0 + f0[0] * r * 0.72 + r0[0] * side * r * 0.75, y0 + 1.7 + k * 0.5, z0 + f0[1] * r * 0.72 + r0[1] * side * r * 0.75); look.set(x0 + f0[0] * 1.3, y0 + 2.0 + k * 0.4, z0 + f0[1] * 1.3); } },
+      at: (t, pos, look) => { const k = easeIO(t), r = 8.6 - k * 1.6; pos.set(x0 + f0[0] * r * 0.72 + r0[0] * eye0 * r * 0.75, y0 + 1.7 + k * 0.5, z0 + f0[1] * r * 0.72 + r0[1] * eye0 * r * 0.75); look.set(x0 + f0[0] * 1.3, y0 + 2.0 + k * 0.4, z0 + f0[1] * 1.3); } },
     // Four wings, and the ash lies flat.
     { dur: 3.2, fov: 50, start: () => { dragonClip('takeoff', true, 0.2); sfx('rushUp'); filmSay('ilse', 'Go! We will keep them busy. And bring my tent back!'); },
       tick: (t, dt) => { const k = clamp((t - 0.3) / 0.7, 0, 1); T.y = y0 + k * k * 9; T.x = x0 + f0[0] * k * k * 5; T.z = z0 + f0[1] * k * k * 5; T.pitch = -0.3 * bez(k); put(); if (t > 0.42) at('fly', () => dragonClip('fly', false, 0.3)); DG.pace = 1.5; if (t > 0.26) { at('go', () => { shakeCamera(16); shockwave(x0 * PX, z0 * PX, 1.4); sfx('lift'); }); for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, d = rand(80, 330) * (0.6 + k); puff(x0 * PX + Math.cos(a) * d, z0 * PX + Math.sin(a) * d, '#8a7a74', 0.4); } R.shake = Math.max(R.shake, 7 * (1 - k)); } },
-      at: (t, pos, look) => { pos.set(x0 + f0[0] * 10 + r0[0] * side * 5, y0 + 0.9 + t * 0.5, z0 + f0[1] * 10 + r0[1] * side * 5); look.set(T.x, Math.max(y0 + 1.9, T.y + 0.9), T.z); } },
+      at: (t, pos, look) => { pos.set(x0 + f0[0] * eye[0] + r0[0] * eye[1], y0 + 0.9 + t * 0.5, z0 + f0[1] * eye[0] + r0[1] * eye[1]); look.set(T.x + f0[0] * 1.6, Math.max(y0 + 2.7, T.y + 2.2), T.z + f0[1] * 1.6); } },
     // Past the rim. Down there it is loud, and small.
     { dur: 4.2, fov: 54, start: () => { DG.pace = 1.2; },
       tick: (t, dt) => {
@@ -161,7 +165,7 @@ function fireTongues(F, o, d, n) {
 }
 function rideGuns(F, guns, dt) { // fire instead of shots: near, wide, and it does not miss much
   const B = F.beast, on = guns && B.roll < 0.4 && (held(' ') || AIM.fire); B.t += dt; B.roll = Math.max(0, B.roll - dt * 1.15); B.fire = clamp(B.fire + (on ? dt * 6 : -dt * 4), 0, 1);
-  if (B.fire > 0.05) { if (DG.clip !== 'flyact') dragonClip('flyact', false, 0.12); } else if (DG.clip !== 'fly') dragonClip('fly', false, 0.35);
+  if (B.fire > 0.05) { if (DG.clip !== 'flyact') dragonClip('flyact', false, 0.12); } else { const want = hasClip('fly_fast') && F.speed > FLIGHT.cruise * 1.25 ? 'fly_fast' : 'fly'; if (DG.clip !== want) dragonClip(want, false, 0.35); }
   if (!on || B.fire < 0.5) return;
   DG.view.updateMatrixWorld(true); dragonMouth(); const o = rdO.copy(dgP), d = rdD; if (F.lock && posOf(F.lock, d).z < 115) d.sub(o).normalize(); else d.set(F.x + F.vx * 0.35, F.y + F.vy * 0.35, 90).sub(o).normalize(); B.dir = d.clone();
   B.puff -= dt; if (B.puff <= 0) { B.puff = 0.55; if (AUDIO.ctx && NATURE.out) { hiss(0.7, 0.55, 'bandpass', 340, 900, 0, 0, 0.5); hiss(0.7, 0.3, 'lowpass', 120, 420, 0, 0, 0.7); } F.shake = Math.max(F.shake, 0.3); }

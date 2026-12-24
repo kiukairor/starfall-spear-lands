@@ -181,9 +181,9 @@ function leapFilm(n, done) {
   let lx = x0, lz = z0, ly = 0;
   playCine([{ dur: D, fov: n === 0 ? 52 : 50, start: () => { sfx('swing', 0.7); },
     tick: (t, dt) => {
-      const q = path(t); DG.x = x0 + q[0]; DG.y = q[1]; DG.z = z0 + q[2]; const vx = DG.x - lx, vz = DG.z - lz, vy = DG.y - ly, h = Math.hypot(vx, vz); lx = DG.x; ly = DG.y; lz = DG.z; const grow = big ? easeIO(clamp((t - 0.45) / 0.4, 0, 1)) : 0; DG.k = mix(small, KILN_SCALE[2], grow); DG.look = grow > 0.4 ? 1 : 0;
+      const q = path(t); DG.x = x0 + q[0]; DG.z = z0 + q[2]; DG.y = Math.max(q[1] < 0 ? -20 : 0, y0 + q[1] - hillAt(DG.x, DG.z)); S.y = q[1]; const vx = DG.x - lx, vz = DG.z - lz, vy = S.y - ly, h = Math.hypot(vx, vz); lx = DG.x; ly = S.y; lz = DG.z; const grow = big ? easeIO(clamp((t - 0.45) / 0.4, 0, 1)) : 0; DG.k = mix(small, KILN_SCALE[2], grow); DG.look = grow > 0.4 ? 1 : 0;
       if (t < T1) { dragonClip('idle', false, 0.1); DG.a = Math.atan2(dx, dz); DG.y = Math.abs(Math.sin(t * 60)) * 0.12 * (t > 0.12 ? 1 : 0); }
-      else if (t < T2) { DG.pitch = n === 0 ? (t - T1) * 26 : 0.7; DG.roll = n === 0 ? (t - T1) * 11 : 0; if (n) dragonClip('fly', false, 0.1); at('j', () => mrrpKiln(1.6)); }
+      else if (t < T2) { DG.pitch = n === 0 ? (t - T1) * 26 : 0.7; DG.roll = n === 0 ? (t - T1) * 11 : 0; if (n) dragonDo(t < T1 + 0.09 ? 'leap' : 'fly', 'fly', false, 0.1); at('j', () => mrrpKiln(1.6)); }
       else { DG.pace = 1.9 - (big ? 0.7 : 0); dragonClip(t > T3 + 0.06 ? 'land' : 'fly', t > T3 + 0.06, 0.12); if (h > 0.001) DG.a = lerpAngle(DG.a, Math.atan2(vx, vz), Math.min(1, dt * 9)); DG.pitch += (clamp(-vy / Math.max(h, 0.02), -0.8, 0.8) * 0.6 - DG.pitch) * Math.min(1, dt * 9); DG.roll += (0.35 * Math.sin(t * 9) - DG.roll) * Math.min(1, dt * 6);
         at('w', () => { sfx('rushUp', 0.5); shakeCamera(3); if (n === 0) filmSay('aria', 'He is flying! Look at him! He has dropped it. He has it again. He is flying!'); if (n === 0) scoreCue('victory', { soft: true }); if (big && AUDIO.ctx && NATURE.out) voice('sine', 40, 74, 2.2, 0.4, 0, 0, 0.4); }); }
       if (big && t > 0.96) at('l', () => { shakeCamera(16); sfx('thump', 1); shockwave(DG.x * PX, DG.z * PX, 0.8); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; puff((DG.x + Math.cos(a) * 1.5) * PX, (DG.z + Math.sin(a) * 1.5) * PX, '#8a766c', 0.3); } });
@@ -192,7 +192,7 @@ function leapFilm(n, done) {
       if (t > 0.985) coal.visible = false; coal.position.y -= 0; sparks(coal.position.x * PX, coal.position.z * PX, '#ffa04a', 1, Math.max(0.1, coal.position.y), 0, 0, 0.3);
     }, end: () => { },
     at: (t, pos, look) => { // from beside the ledge, a little over the abyss, so that both of you are in the picture
-      const k = easeIO(t), s = big ? 0.94 : 1; pos.set(x0 - 5.5 * s + k * 0.5, y0 + (big ? 2.3 : 1.5) + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (DG.y > 0 ? DG.y : DG.y * 0.7); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.75), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.75), f)); } }],
+      const k = easeIO(t), s = big ? 0.94 : 1; pos.set(x0 - 5.5 * s + k * 0.5, y0 + (big ? 2.3 : 1.5) + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (S.y > 0 ? S.y : S.y * 0.8); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.85), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.85), f)); } }],
   () => { R.scene.remove(coal); DG.film = false; DG.x = x0 + (big ? 3.1 : 1.6); DG.z = z0 + (big ? 1.4 : 0.6); DG.y = 0; DG.pitch = DG.roll = 0; DG.k = big ? KILN_SCALE[2] : small; DG.look = undefined; p.angle = Math.atan2(dz, dx); R.cam.ready = false; if (!big) kilnChew(); done(); }, { rare: true });
 }
 
