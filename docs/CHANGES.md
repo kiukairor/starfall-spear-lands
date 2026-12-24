@@ -19,6 +19,7 @@
 - **Life goes on while somebody speaks.** People breathe, use their hands and look at whoever talks; rain, fire and lamps go on behind them. Your
   enemies and every clock still wait politely until you have listened.
 - **The Black Citadel is black**: gate, towers and walls stand in dark old stone, with moss where the rain runs down.
+- **Through your own eyes**: when a voice on the radio spoke in first person, you saw your own head from inside. Not any more.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
   weapon, credit, key and friend.
 

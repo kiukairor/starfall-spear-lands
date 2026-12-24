@@ -207,7 +207,11 @@ function lookCamera(dt) {
 // In first person the hero's body steps aside for the hands in js/viewmodel.js.
 function dressFirstPerson() {
   const first = firstPerson() && !G.dialogue && !G.kart && !G.title && !(G.cine) && G.player && !G.flight;
-  if (!first || !R.hero) { hideViewModel(); return; }
+  if (!first || !R.hero) {
+    hideViewModel(); // a voice on the radio leaves the lens where it is, behind your eyes: without this you saw your own head from inside. It is there again as soon as the lens has gone out to whoever speaks.
+    if (R.hero && G.dialogue && firstPerson() && !G.title && !G.flight) { const c = R.camera.position, h = R.hero.position; if (Math.hypot(c.x - h.x, c.z - h.z) < 0.6 && c.y - h.y < 2.4) R.hero.visible = false; }
+    return;
+  }
   if (R.aria) R.aria.visible = false;
   R.hero.visible = false;
   if (underWater() || matchOn() || R.handsFree) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming, for football and for the moon
