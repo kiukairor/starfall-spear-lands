@@ -165,9 +165,12 @@ function lookCamera(dt) {
     }
     const goal = at.free * LOOK.hand;
     LOOK.side = side += (goal - side) * Math.min(1, rd * (at.free < Math.abs(side) ? 16 : 5));
-    const ax = x - fz * side, az = z + fx * side; let d = at.d;
-    // A cliff right beside the lens would fill half the picture: come closer to the hero, where it is further away. In a gorge, rock on both sides, that would not help.
-    for (let s = 1.9; s <= d; s += 0.2) { const hx = ax - fx * cp * s, hz = az - fz * cp * s, hy = ay - sp * s - 0.35, r = terrainY(hx - fz * 0.95, hz + fx * 0.95) > hy, l = terrainY(hx + fz * 0.95, hz - fx * 0.95) > hy; if (r !== l) { d = Math.max(1.75, s - 0.2); break; } }
+    const ax = x - fz * side, az = z + fx * side;
+    // A cliff right beside the lens would fill half the picture: come closer to the hero, slowly, where it is further away. In a gorge, rock on both sides, that would not help.
+    let clear = dMax;
+    for (let s = 1.9; s <= dMax; s += 0.2) { const hx = ax - fx * cp * s, hz = az - fz * cp * s, hy = ay - sp * s - 0.35, r = terrainY(hx - fz * 0.95, hz + fx * 0.95) > hy, l = terrainY(hx + fz * 0.95, hz - fx * 0.95) > hy; if (r !== l) { clear = Math.max(1.75, s - 0.2); break; } }
+    LOOK.clear = LOOK.clear === undefined || !c.ready ? clear : LOOK.clear + (clear - LOOK.clear) * Math.min(1, rd * (clear < LOOK.clear ? 4 : 1.6));
+    const d = Math.min(at.d, LOOK.clear);
     LOOK.len = d < LOOK.len ? d + (LOOK.len - d) * Math.pow(1e-9, rd) : LOOK.len + (d - LOOK.len) * Math.min(1, rd * 5);
     // Back against a wall: look over the head instead of through it.
     let up = clamp((1.45 - LOOK.len) / 0.9, 0, 1) * 0.72;
