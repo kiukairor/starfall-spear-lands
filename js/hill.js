@@ -28,13 +28,14 @@ const HILL_LIT = `
   const vec3 WARM = vec3(1.0, 0.56, 0.22);
   vec3 lampsAt(vec3 p, vec3 n, float wrap) { // the nearest ones exactly, the rest of the ring as a soft ring
     float c = atan(p.x, p.z) / 0.15707963, b = floor(c + 0.5); vec3 L = vec3(0.0);
-    for (int k = -LAMPS; k <= LAMPS; k++) { float i = mod(b + float(k) + 40.0, 40.0); vec3 d = hillLamp(i) - p; float q = dot(d, d), l = sqrt(q); L += WARM * flick(i) * max((dot(n, d / l) + wrap) / (1.0 + wrap), 0.0) / (0.12 + q * 0.95); }
-    float r = length(p.xz); vec2 o = p.xz / max(r, 0.01); vec3 to = normalize(vec3(o.x * (8.2 - r), 0.9 - (p.y - hillH(p.xz)) * 0.6, o.y * (8.2 - r)) + vec3(0.001)); L += WARM * 0.30 * exp(-abs(r - 8.2) * 0.23) * max((dot(n, to) + 0.6) / 1.6, 0.0); return L; }
-  vec3 skyAt(vec3 p, vec3 n) { vec3 d = ship - p; float q = dot(d, d); return vec3(0.070, 0.078, 0.150) * night * (0.55 + 0.45 * n.y) + beam.rgb * beam.a * max((dot(n, normalize(d)) + 0.25) / 1.25, 0.0) * 340.0 / (120.0 + q); }
+    for (int k = -LAMPS; k <= LAMPS; k++) { float i = mod(b + float(k) + 40.0, 40.0); vec3 d = hillLamp(i) - p; float q = dot(d, d), l = sqrt(q); L += WARM * flick(i) * max((dot(n, d / l) + wrap) / (1.0 + wrap), 0.0) / (0.42 + q * 1.05); }
+    float r = length(p.xz); float mid = smoothstep(0.2, 3.5, r); vec2 o = p.xz / max(r, 0.01) * mid; vec3 to = normalize(vec3(o.x * (8.2 - r), 0.9 - (p.y - hillH(p.xz)) * 0.6 * mid, o.y * (8.2 - r)) + vec3(0.001)); L += WARM * 0.30 * exp(-abs(r - 8.2) * 0.23) * mix(0.42 + 0.20 * length(n.xz), max((dot(n, to) + 0.6) / 1.6, 0.0), mid); return L; }
+  vec3 skyAt(vec3 p, vec3 n) { vec3 d = ship - p; float q = dot(d, d); return vec3(0.082, 0.098, 0.165) * night * (0.55 + 0.45 * n.y) + beam.rgb * beam.a * max((dot(n, normalize(d)) + 0.25) / 1.25, 0.0) * 340.0 / (120.0 + q); }
 `;
 const HILL_OUT = `gl_FragColor.rgb *= fade;
         #include <tonemapping_fragment>
-        #include <encodings_fragment>`;
+        #include <encodings_fragment>
+        gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 170.0;`; // the last line: black does not come in steps
 
 // ---------- The people: two bodies, twenty of each ----------
 
@@ -68,12 +69,12 @@ const MOURN_VERT = woman => `attribute vec2 pm; attribute float who; varying vec
     p = vec3(p.x * c + p.z * sn, p.y, -p.x * sn + p.z * c); n = vec3(n.x * c + n.z * sn, n.y, -n.x * sn + n.z * c); p += vec3(at.x, hillH(at), at.y); vP = p; vN = n; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 const MOURN_FRAG = woman => `varying vec3 vP, vN, vR; varying vec2 vM; varying float vWho, vUp;
   ${HILL_LIT}
-  void main() { vec3 n = normalize(vN); float h = hh1(vWho + 11.0), g = hh1(vWho + 61.0), black = step(39.5, vWho);
-    vec3 cloth = ${woman ? 'h < 0.3 ? vec3(0.16, 0.035, 0.055) : h < 0.55 ? vec3(0.055, 0.05, 0.13) : h < 0.8 ? vec3(0.20, 0.17, 0.15) : vec3(0.06, 0.10, 0.09)' : 'h < 0.5 ? vec3(0.045, 0.043, 0.058) : vec3(0.085, 0.05, 0.055)'};
+  void main() { vec3 n = normalize(vN); float id = floor(vWho + 0.5), h = hh1(id + 11.0), g = hh1(id + 61.0), black = step(39.5, vWho);
+    vec3 cloth = ${woman ? 'h < 0.3 ? vec3(0.092, 0.018, 0.026) : h < 0.55 ? vec3(0.024, 0.026, 0.066) : h < 0.78 ? vec3(0.105, 0.094, 0.086) : vec3(0.020, 0.040, 0.036)' : 'h < 0.6 ? vec3(0.022, 0.021, 0.028) : vec3(0.040, 0.024, 0.026)'};
     if (black > 0.5) cloth = vec3(0.006); vec3 c = cloth * (0.8 + 0.4 * sin(atan(vR.x, vR.z) * 9.0) * ${woman ? '0.5' : '0.0'} * step(vR.y, 1.0));
-    vec3 skin = mix(vec3(0.62, 0.42, 0.32), vec3(0.24, 0.13, 0.085), g * g), hair = g < 0.4 ? vec3(0.045, 0.03, 0.022) : g < 0.75 ? vec3(0.12, 0.07, 0.04) : vec3(0.34, 0.33, 0.32);
-    if (vM.y > 0.5) { if (vM.y < 1.5) { c = skin; if (vM.x > 1.5 && vM.x < 2.5 && vR.z > 0.0) { vec2 f = vec2(abs(vR.x), vR.y - ${woman ? '1.585' : '1.635'}); float eye = exp(-pow(length((f - vec2(0.032, 0.012)) * vec2(1.0, 1.7)) / 0.0155, 2.0)), brow = exp(-pow(length((f - vec2(0.034, 0.036)) * vec2(0.55, 2.4)) / 0.016, 2.0)), mouth = exp(-pow(length((f - vec2(0.0, -0.056)) * vec2(0.42, 2.6)) / 0.0115, 2.0)), white = exp(-pow(length((f - vec2(0.032, 0.012)) * vec2(0.75, 1.6)) / 0.0095, 2.0)); c *= 1.0 - 0.62 * eye - 0.38 * brow - 0.45 * mouth; c = mix(c, vec3(0.62), white * vUp * 0.65); c = mix(c, vec3(0.02), vUp * exp(-pow(length(f - vec2(0.032, 0.0145)) / 0.0062, 2.0))); } } else if (vM.y < 2.5) c = hair; else c = vec3(0.60, 0.58, 0.55); }
-    if (black > 0.5) c = vM.x > 2.5 && vM.y > 0.5 && vR.x < 0.0 ? vec3(1.5) : vM.y > 0.5 && vM.y < 1.5 && vM.x < 2.5 ? vec3(0.30, 0.29, 0.30) : vec3(0.006); // one white glove
+    vec3 skin = mix(vec3(0.40, 0.25, 0.19), vec3(0.13, 0.070, 0.045), g * g), hair = g < 0.4 ? vec3(0.045, 0.03, 0.022) : g < 0.75 ? vec3(0.12, 0.07, 0.04) : vec3(0.34, 0.33, 0.32);
+    if (vM.y > 0.5) { if (vM.y < 1.5) { c = skin; if (vM.x > 1.5 && vM.x < 2.5 && vR.z > 0.0) { vec2 f = vec2(abs(vR.x), vR.y - ${woman ? '1.585' : '1.635'}); float eye = exp(-pow(length((f - vec2(0.032, 0.012)) * vec2(1.0, 1.7)) / 0.0155, 2.0)), brow = exp(-pow(length((f - vec2(0.034, 0.036)) * vec2(0.55, 2.4)) / 0.016, 2.0)), mouth = exp(-pow(length((f - vec2(0.0, -0.056)) * vec2(0.42, 2.6)) / 0.0115, 2.0)), white = exp(-pow(length((f - vec2(0.032, 0.012)) * vec2(0.75, 1.6)) / 0.0095, 2.0)); c *= 1.0 - 0.62 * eye - 0.38 * brow - 0.45 * mouth; c = mix(c, vec3(0.62), white * vUp * 0.65); c = mix(c, vec3(0.02), vUp * exp(-pow(length(f - vec2(0.032, 0.0145)) / 0.0062, 2.0))); } } else if (vM.y < 2.5) c = hair; else c = vec3(0.36, 0.34, 0.32); }
+    if (black > 0.5) c = vM.x > 2.5 && vM.y > 0.5 && vR.x < 0.0 ? vec3(1.5) : vM.y > 0.5 && vM.y < 1.5 && vM.x < 2.5 ? vec3(0.20, 0.19, 0.20) : vec3(0.006); // one white glove
     vec3 v = normalize(cameraPosition - (vP + vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0))); float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0); vec3 L = lampsAt(vP, n, 0.25), S = skyAt(vP, n);
     gl_FragColor = vec4(c * (L * 1.15 + S * 2.0) + rim * (L * 0.05 + S * 0.35), 1.0);
     ${HILL_OUT}
@@ -92,7 +93,7 @@ function buildHill(F) {
       void main() { vec2 q = vP.xz; float e = 0.06, h0 = hillH(q), far = length(cameraPosition - (vP + vec3(0.0, ${HILL_LIFT.toFixed(1)}, 0.0))), close = smoothstep(26.0, 6.0, far); vec3 n = normalize(vec3(h0 - hillH(q + vec2(e, 0.0)), e, h0 - hillH(q + vec2(0.0, e))));
         float a = n2(q * 1.3), b = n2(q * vec2(9.0, 7.0)), c = n2(q * vec2(41.0, 33.0)); n = normalize(n + vec3(b - 0.5, 0.0, c - 0.5) * 0.7 * close); vec3 grass = mix(vec3(0.040, 0.052, 0.026), vec3(0.085, 0.078, 0.040), a) * (0.55 + 0.6 * b * mix(1.0, 0.4 + 1.2 * c, close));
         float worn = smoothstep(2.3, 0.7, length(q - vec2(0.0, 1.0)) + (b - 0.5)); grass = mix(grass, vec3(0.075, 0.055, 0.040) * (0.6 + 0.7 * c), worn * 0.8);
-        vec3 col = grass * (lampsAt(vP, n, 0.35) * 1.3 + skyAt(vP, n) * 2.2); col = mix(col, vec3(0.0065, 0.006, 0.014) * night, smoothstep(40.0, 300.0, length(q))); gl_FragColor = vec4(col, 1.0);
+        vec3 col = grass * (lampsAt(vP, n, 0.35) * 1.3 + skyAt(vP, n) * 2.2); col = mix(col, vec3(0.0050, 0.0052, 0.0110) * night, smoothstep(30.0, 220.0, length(q))); gl_FragColor = vec4(col, 1.0);
         ${HILL_OUT} }`);
   // Grass that moves, only where somebody will ever look closely.
   { const n = lite ? 420 : 3000, bl = [], ix = []; for (let i = 0; i < n; i++) { const r = 0.55 + 6.6 * Math.pow(rnd(), 0.75), a = rnd() * TAU, x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(x) < 0.55 && z > -0.2 && z < 2.1 && rnd() < 0.8) continue; for (let k = 0; k < 3; k++) { const b = bl.length / 5, w = rnd() * TAU, X = x + (rnd() - 0.5) * 0.14, Z = z + (rnd() - 0.5) * 0.14, h = 0.07 + rnd() * 0.13, W = 0.0045 + rnd() * 0.004; bl.push(X - Math.cos(w) * W, 0, Z - Math.sin(w) * W, 0, w, X + Math.cos(w) * W, 0, Z + Math.sin(w) * W, 0, w, X + Math.sin(w) * h * 0.45, h, Z + Math.cos(w) * h * 0.45, 1, w); ix.push(b, b + 1, b + 2); } }
@@ -148,7 +149,7 @@ function stepHill(F, dt) {
   if (t0 < 4.2 && t >= 4.2) { scoreHush(1e4); if (SCORE.live && scoreCurrent()) SCORE.live.stop(scoreCurrent(), 3.4); H.wind = 0; } // the music goes out while the last note of the key still rings
   if (t0 < HT.dark && t >= HT.dark) nightfall(1, HT.look - HT.dark - 0.1);
   if (!H.on && t >= HT.look) { H.on = true; H.g.visible = true; for (const k in F.woods) F.woods[k].visible = false; if (F.beam) { F.rel.remove(F.beam); F.beam = null; } nightfall(0, 2.2); }
-  if (!H.on) return; F.ship.visible = F.ageLand.visible = F.streaks.visible = false; for (const k in F.marks) F.marks[k].visible = false; const S = F.ageSky.material.uniforms; S.spin.value = 0.03; S.day.value = 0.12; u.fade.value = 1;
+  if (!H.on) return; F.ship.visible = F.ageLand.visible = F.streaks.visible = false; for (const k in F.marks) F.marks[k].visible = false; const S = F.ageSky.material.uniforms; S.spin.value = 0.05; S.day.value = 0.16; S.stars.value = 5; u.fade.value = 1;
   if ((H.wind -= dt) <= 0) { H.wind = 2.6; hillWind(t > 16 && t < 48 ? 1 : 0.7); }
   if (!busy && gate !== undefined && t >= gate - 1e-3) { H.said++; radio(F, [[HILL_SAYS.stone, HILL_SAYS.held, HILL_SAYS.left, pageSays('hill'), HILL_SAYS.ves][H.said - 1]]); }
   // Our own light: it comes up behind the far side of the ring, and goes over them all.
