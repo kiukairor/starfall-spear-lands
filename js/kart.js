@@ -25,6 +25,7 @@ function startSound(kind) { // turning the key, once
 }
 
 function exitKart(reason) {
+  if (typeof roadRide === 'function' && roadRide()) { if (reason) getOut(true); else leaveRide(); return; } // Earth: js/wheels.js
   if (G.kart && G.kart.skiff) { humStopAll('drive-'); leaveSkiff(); return; }
   if (G.kart && G.kart.kind === 'sail' && reason === undefined && typeof sailExitOk === 'function' && !sailExitOk()) return; // only at the ramp and under a wooden arm
   const p = G.player, sail = G.kart && G.kart.kind === 'sail'; humStopAll('drive-');
@@ -71,7 +72,7 @@ const THEME_GROUND = { desert: 'sand', temple: 'sand', snow: 'sand', ice: 'ice',
 const groundKind = p => (waterDepthAt(p.x, p.y) > 0 ? 'water' : onIce(p.x, p.y) ? 'ice' : THEME_GROUND[(G.currentZone || G.zones[0]).theme] || 'grass');
 
 function updateKart(dt) {
-  const k = G.kart, p = G.player, V = VEHICLES[k.kind] || VEHICLES.kart, inp = driveInput(); k.inT += dt;
+  const k = G.kart, p = G.player, V = VEHICLES[k.kind] || VEHICLES.kart, inp = driveInput(); k.inT += dt; if (V.road) { updateRoad(dt, k, inp); return; } // js/wheels.js
   if (k.kind === 'sail') { updateSail(dt, inp); return; }
   const zone = zoneAt(p.x, p.y), wet = !k.skiff && waterDepthAt(p.x, p.y, zone) > 0; // it hovers over water, but drags a little
   const did = driveStep(k, inp, dt, V, { top: (wet ? 0.85 : 1) * (1 - 0.65 * clamp(k.hold || 0, 0, 1)), grip: !k.skiff && onIce(p.x, p.y) ? 0.4 : 1 });
@@ -155,7 +156,7 @@ function besideDecks(p, m = 1.15) {
 function softBump(k, f = 1) { shakeCamera(4 * f); if (CARS.thupT > 0) return; CARS.thupT = 2.2; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.42 * f, 0, 0, 0.004); hiss(0.1, 0.12 * f, 'lowpass', 420, 120, 0, 0, 0.7); } }
 
 function throwStone() {
-  const k = G.kart, p = G.player;
+  const k = G.kart, p = G.player; if (VEHICLES[k.kind].road) return; // Space is the handbrake there
   if (k.skiff) { chime(); return; } // it has a horn, and the horn is polite
   if (k.kind === 'sail') { if (typeof throwPot === 'function') throwPot(); return; } // js/convoy.js knows whom to throw at
   if (!k.stones.length) { sfx('ui'); return; } // one comes back every few seconds
@@ -244,6 +245,7 @@ function rideLook(k, dt) {
 function viewRides(dt) { if (DUST.world && DUST.scene === R.scene) DUST.world.step(dt, G.roll ? -G.roll.v * 0.35 : 0, 0); if (!G.kart && DUST.air && DUST.air.o.visible) DUST.air.step(dt, 0, 0, 0, 0, 0, 0); rideKeys(); }
 
 function syncRide(u) {
+  if (VEHICLES[G.kart.kind].road) { syncRoad(u); return; } // js/wheelview.js
   const p = G.player, k = G.kart, dt = R.dt, V = VEHICLES[k.kind] || VEHICLES.kart; rideLook(k, dt);
   if (!R.kart || R.kartKind !== k.kind) { if (R.kart) { R.kart.removeFromParent(); freeMade(R.kart); } R.kart = rideModel(k.kind); R.kartKind = k.kind; R.kart.rotation.order = 'YXZ'; R.kart.traverse(o => { if (o.isMesh) o.castShadow = true; }); R.scene.add(R.kart); const J = R.kart.userData.jets || (R.kart.userData.jets = k.kind === 'kart' ? [-1, 1].map(e => jet(R.kart, e * 0.28, 0.5, -1.12, 0.15, '#ff9a4a')) : []); for (const j of J) j.visible = false; }
   const M = R.kart.userData, q = clamp(k.speed / (V.top * PX), -1, 1.5), ez = Math.min(1, dt * 9), was = k.lv || 0, land = k.landT > 0 ? Math.sin((1 - k.landT / 0.25) * Math.PI) * k.landK : 0; R.kart.visible = true;
@@ -265,6 +267,7 @@ function syncRide(u) {
 // bend, leans in with you, and it only shakes when something happens.
 const KART_CAMERA = { pitch: 0.3, dist: 7.4 }, KV = new THREE.Vector3(), KL = new THREE.Vector3();
 function kartCamera(dt) {
+  if (VEHICLES[G.kart.kind].road) { wheelCamera(dt); return; } // js/wheelview.js
   const k = G.kart, p = G.player, c = R.cam, V = VEHICLES[k.kind] || VEHICLES.kart, sail = k.kind === 'sail', x = p.x / PX, z = p.y / PX; let C = R.ride;
   if (!C || C.k !== k) C = R.ride = { k, yaw: c.ready ? c.yaw : k.heading, side: 0, zoom: 0, roll: 0, q: 1, gy: hillAt(x, z), in: c.ready ? 0 : 1, pos: c.pos.clone(), look: c.look.clone(), back: 0, lean: new THREE.Vector3() };
   const v = sail ? 0.45 + 0.4 * clamp((k.along + 9) / 18, 0, 1) : clamp(Math.abs(k.speed) / (V.top * PX), 0, 1), ask = sail && G.kartView, want = sail ? k.course * 0.4 : k.speed > 60 ? k.course + angleOff(k.course, k.heading) * 0.2 : k.heading, st = k.st * v;

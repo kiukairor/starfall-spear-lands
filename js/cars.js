@@ -35,6 +35,7 @@ function layCars() { // when you arrive on a world
 }
 const spareHidden = c => c.spare && G.planet.id === 'pyra' && kilnChapter(); // he would have to run behind it all the way
 function stepCars(dt) {
+  if (LAND.layout.city) { stepWheels(dt); return; } // Earth: js/wheels.js
   if (CARS.world !== R.world) layCars();
   const p = G.player, k = G.kart; CARS.thupT -= dt;
   if (k) { if (k.t === Infinity && k.kind === 'kart' && !onRoad()) G.prog.driving = { w: G.planet.id, x: p.x, y: p.y, h: k.heading }; if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 24) puff(p.x + Math.cos(k.heading) * 30, p.y + Math.sin(k.heading) * 30, Math.random() < 0.6 ? '#4a4a50' : '#8a8a90', 0.6); } return; }
@@ -92,6 +93,7 @@ function dropWreck() { const b = CARS.broken; if (!b) return; openWall(b.wall); 
 // ---------- Drawn every frame ----------
 
 function viewCars(dt) {
+  if (LAND.layout.city) { viewWheels(dt); return; }
   if (CARS.world !== R.world) return; const cx = R.camera.position.x, cz = R.camera.position.z;
   for (const c of CARS.list) {
     const on = !spareHidden(c) && Math.hypot(cx - c.x / PX, cz - c.y / PX) < 62; if (!on) { if (c.v) c.v.visible = false; continue; }

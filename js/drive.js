@@ -16,6 +16,23 @@ const VEHICLES = {
   sail: { u: 40, top: 14, boost: 21, back: 5, brake: 26, slow: 2.6, turn: 1.7, turnB: 1.4, grip: 8, slip: 0.5, coast: 0.7, stones: 3 },
   toy: { u: 40, top: 14, boost: 21, back: 5.75, brake: 37.5, slow: 3.1, turn: 2.0, turnB: 1.6, grip: 10, slip: 0.46, coast: 0.5, stones: 0 },
 };
+// Earth: things with weight on wet stone. They have a part `road` and are moved by roadStep below, on the same state and by the same hands; no slide pays a boost.
+// road: L wheels apart (m) · b from the middle to the back axle · len, wid the body · lat: how hard it can turn (m/s²) · brake (m/s²) · lock: how far the wheels turn (radians)
+//   tau: how long the nose takes to believe the wheel (s) · ks: how closely the path follows the nose · tail: what is left of the back's grip under the handbrake
+//   pull: 1 = half of top speed in 1.2 s · gears: where it changes · roll: lean out of a bend (radians for each m/s²), below zero into it · dip: nose under the brakes · hz, damp: its springs
+//   seat: null: behind glass, nobody is drawn · cam: [back, up] in metres
+const ROAD_ROWS = {
+  city: { u: 40, top: 15, back: 4.5, stones: 0, road: { L: 2.4, b: 1.1, len: 3.7, wid: 1.6, lat: 10.5, brake: 8.7, lock: 0.6, tau: 0.13, ks: 10, tail: 0.5, pull: 1, gears: [0.3, 0.62], roll: 0.0062, dip: 0.0062, hz: 1.7, damp: 0.42, cam: [5.2, 1.5] } },
+  cab: { u: 40, top: 19, back: 4.5, stones: 0, road: { L: 2.95, b: 1.45, len: 4.9, wid: 1.9, lat: 8.8, brake: 8.2, lock: 0.56, tau: 0.22, ks: 6, tail: 0.42, pull: 0.92, gears: [0.36, 0.68], roll: 0.0105, dip: 0.0095, hz: 1.15, damp: 0.28, cam: [6.2, 1.7] } },
+  van: { u: 40, top: 13, back: 4, stones: 0, road: { L: 3.2, b: 1.5, len: 5.2, wid: 2.0, lat: 8.2, brake: 6.9, lock: 0.6, tau: 0.27, ks: 8.5, tail: 0.72, pull: 0.72, gears: [0.24, 0.52, 0.78], roll: 0.0112, dip: 0.008, hz: 1.25, damp: 0.3, cam: [6.8, 2.2] } },
+  moped: { u: 40, top: 12.5, back: 1.5, stones: 0, road: { L: 1.25, b: 0.55, len: 1.8, wid: 0.66, lat: 9.4, brake: 7.4, lock: 0.75, tau: 0.07, ks: 9, tail: 0.4, pull: 0.95, gears: [], roll: -0.05, dip: 0.012, hz: 2.2, damp: 0.6, cam: [4.2, 1.45] } },
+  trike: { u: 40, top: 11, back: 3, stones: 0, road: { L: 1.95, b: 0.75, len: 2.8, wid: 1.35, lat: 7.6, brake: 6.6, lock: 0.7, tau: 0.1, ks: 8, tail: 0.62, pull: 0.85, gears: [0.34, 0.66], roll: 0.02, dip: 0.011, hz: 1.6, damp: 0.24, cam: [5, 1.75] } },
+  bus: { u: 40, top: 11, back: 2.5, stones: 0, road: { L: 5.4, b: 2.4, len: 10, wid: 2.5, lat: 6.2, brake: 5.8, lock: 0.72, tau: 0.45, ks: 9, tail: 1, pull: 0.5, gears: [0.22, 0.46, 0.72], roll: 0.012, dip: 0.0055, hz: 0.85, damp: 0.32, cam: [11.5, 3.6] } },
+  tug: { u: 40, top: 9, back: 3, stones: 0, road: { L: 1.5, b: 0.6, len: 2.5, wid: 1.25, lat: 8.6, brake: 6.4, lock: 0.75, tau: 0.09, ks: 10, tail: 0.7, pull: 0.95, gears: [], roll: 0.003, dip: 0.004, hz: 2.4, damp: 0.6, cam: [5, 1.9] } },
+  trolley: { u: 40, top: 12.5, back: 2.5, stones: 0, road: { L: 5.6, b: 2.5, len: 11, wid: 2.5, lat: 6.4, brake: 6.2, lock: 0.72, tau: 0.45, ks: 9, tail: 1, pull: 0.72, gears: [], roll: 0.0105, dip: 0.006, hz: 0.8, damp: 0.34, cam: [12, 3.6] } },
+  boat: { u: 40, top: 9, back: 2.2, stones: 0, road: { L: 3.4, b: 1.2, len: 6, wid: 1.9, lat: 3.4, brake: 2.1, lock: 0.75, tau: 0.75, ks: 1.5, tail: 1, pull: 0.5, gears: [], roll: -0.02, dip: -0.028, hz: 0.55, damp: 0.3, hull: true, cam: [7.4, 2.4] } },
+};
+for (const k in ROAD_ROWS) VEHICLES[k] = ROAD_ROWS[k];
 const DRIVE = { g: 14, blue: 0.7, orange: 1.5, hop: 0.12, minDrift: 0.45 };
 const newRide = (heading = 0) => ({ speed: 0, heading, course: heading, st: 0, slide: 0, drift: 0, slipA: 0, away: 0, unwind: 0, boostT: 0, boostK: 0, air: 0, vy: 0, airT: 0, hopT: 0, landT: 0, landK: 0 });
 
@@ -26,7 +43,7 @@ function turnRate(V, v) { v = Math.abs(v); if (v < 2) return V.slow * v / 2; if 
 
 const DID = [];
 function driveStep(c, inp, dt, V, ride = {}) {
-  DID.length = 0; if (!(dt > 0)) return DID;
+  DID.length = 0; if (!(dt > 0)) return DID; if (V.road) return roadStep(c, inp, dt, V, ride);
   const U = V.u, top = V.top * (ride.top || 1), boost = V.boost * (ride.top || 1), flying = c.air > 0; let v = c.speed / U, u = v / top;
 
   // The wheel: a tap is a nudge, a hold is a turn, and letting go straightens quicker than turning in.
@@ -70,6 +87,62 @@ function driveStep(c, inp, dt, V, ride = {}) {
   c.hopT = Math.max(0, c.hopT - dt); c.landT = Math.max(0, c.landT - dt);
   if (c.air > 0 || c.vy > 0) { if (!(c.airT > 0)) DID.push('air'); c.airT += dt; c.vy -= (ride.g || DRIVE.g) * dt; c.air += c.vy * dt; if (c.air <= 0 && c.vy <= 0) { c.air = 0; c.landK = clamp(-c.vy / 7, 0.2, 1.3); c.vy = 0; c.landT = 0.25; if (c.airT > 0.12) DID.push('land'); c.airT = 0; } else c.air = Math.max(0.001, c.air); }
   c.speed = v * U; return DID;
+}
+// ---------- Weight: everything that drives on Earth ----------
+
+// The same state and hands as above. input.drift is the handbrake here. ride: { top, grip: tyre on this ground in this rain (1 = dry asphalt), slope: metres up for each metre forward, load: 0..1 more to carry }
+// What it writes besides: yr (how fast the nose turns), roll / pitch (the body on its springs, radians), ax / ay (what whoever sits in it feels, m/s² along and across), gear, slip (radians between nose and path), brakeK
+const ROAD = { g: 9.81, pull: [[0, 0.34], [0.05, 0.58], [0.3, 0.5], [0.5, 0.31], [0.65, 0.18], [0.8, 0.1], [0.95, 0.036], [1, 0]] };
+function roadPull(u) { const P = ROAD.pull; for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); } return -0.12 * (u - 1); }
+const tyre = (x, n = 3) => x / Math.pow(1 + Math.pow(Math.abs(x), n), 1 / n); // what a tyre gives of what is asked of it: all of a little, never more than 1
+function roadStep(c, inp, dt, V, ride) {
+  const W = V.road, U = V.u, top = V.top * (ride.top || 1), g = ride.grip || 1, load = ride.load || 0, flying = c.air > 0, slope = ride.slope || 0; let v = c.speed / U; const v0 = v, av0 = Math.abs(v);
+  if (c.yr === undefined) Object.assign(c, { yr: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, ax: 0, ay: 0, gear: 0, gearT: 0, slip: 0, brakeK: 0, stand: 0 });
+
+  // The wheel takes a moment to come round, longer when it goes fast, and comes back by itself.
+  const want = clamp(inp.steer, -1, 1), back = want === 0 || c.st !== 0 && Math.sign(want) !== Math.sign(c.st), quick = (back ? 6.5 : 4.6) / (1 + av0 / 26) * (W.hull ? 0.45 : W.len > 8 ? 0.6 : 1); c.st += clamp(want - c.st, -dt * quick, dt * quick);
+
+  // Along: an engine with gears, brakes that need their way, a hill that pulls.
+  const hand = !!inp.drift && !W.hull && av0 > 0.6 && !flying; let a = 0, braking = false;
+  if (!flying) {
+    const th = clamp(inp.throttle, -1, 1); c.gearT = Math.max(0, c.gearT - dt); const G0 = W.gears, u = av0 / V.top; if (c.gear < G0.length && u > G0[c.gear]) { c.gear++; c.gearT = 0.2; } else if (c.gear > 0 && u < G0[c.gear - 1] - 0.07) { c.gear--; c.gearT = 0.12; }
+    braking = th < 0 && v > 0.05 || th > 0 && v < -0.05; c.brakeK += ((braking ? Math.abs(th) : 0) - c.brakeK) * Math.min(1, dt * (braking ? 14 : 20));
+    const bite = W.brake * Math.pow(g, W.hull ? 0 : 1.4) * (1 - 0.14 * load), drag = (W.hull ? 0.12 + 0.045 * av0 * av0 : 0.35 + 0.045 * av0) * (hand ? 0 : 1);
+    if (braking) a = -Math.sign(v) * bite * c.brakeK;
+    else if (th > 0) { c.stand = 0; a = Math.min(roadPull(Math.max(0, v) / top) * V.top * W.pull * (1 - 0.22 * load) * th * (c.gearT > 0 ? 0.25 : 1), 9 * g); }
+    else if (th < 0) { c.stand += dt; if (c.stand > 0.22) a = v > -V.back ? -V.top * 0.16 * W.pull - 0.6 : 0; } // it stands a moment before it goes backwards
+    else { c.stand = 0; a = -Math.sign(v) * drag; }
+    if (hand) a = -Math.sign(v) * (2.4 + 1.2 * (1 - W.tail)) * g;
+    const hold = th === 0 && av0 < 0.35; if (!hold) a -= slope * ROAD.g * 0.85; // nobody rolls away: it is parked as soon as it stands
+    const was = v; v += a * dt; if ((braking || th === 0 || hand) && was !== 0 && Math.sign(v) !== Math.sign(was) || hold) v = 0;
+  }
+
+  // Across. The front tyres turn the nose, the back ones make the way follow it. Neither can do more than its grip, and brakes use up a part of it.
+  const av = Math.abs(v), near = Math.max(av, 1.2), most = W.lat * g * (1 - 0.1 * load) * Math.sqrt(1 - 0.5 * c.brakeK * c.brakeK), lock = Math.min(W.lock, Math.atan(1.55 * W.lat * W.L / (near * near))); // the wheel gets shorter with speed
+  const ask = v / W.L * Math.tan(lock * c.st), can = most / near; let yaw = W.hull ? c.st * (0.12 + 0.6 * Math.min(1, av / 4) + (inp.throttle > 0 ? 0.16 : 0)) * (v < -0.2 ? -1 : 1) : can * tyre(ask / can);
+  const slip = angleOff(c.course, c.heading) * (v < 0 ? -1 : 1), over = Math.abs(slip) - 0.14; if (hand) yaw += c.st * 1.05 * clamp(av / 5, 0, 1) * Math.sign(v || 1); if (over > 0) yaw -= Math.sign(slip) * over * (hand ? 1.2 : 2.6);
+  if (!flying) c.yr += (yaw - c.yr) * (1 - Math.exp(-dt / (W.tau * (1 + 0.5 * load)))); c.heading += c.yr * dt;
+  if (!flying) {
+    const hold = (hand ? W.tail : 1.12) * most / near, follow = clamp(slip * (av < 2.5 ? Math.max(W.ks, 22 - 6 * av) : W.ks) * (W.hull ? 1 : 1), -hold, hold) * (v < 0 ? -1 : 1); c.course += follow * dt; c.ay = follow * v;
+    if (!W.hull && Math.abs(slip) > 0.06) { const lost = Math.min(av, most * 0.55 * (Math.abs(Math.sin(slip)) - 0.05) * dt); v -= Math.sign(v) * Math.max(0, lost); } // whoever slides sideways loses speed
+    if (av < 0.05) { c.course = c.heading; c.yr = 0; }
+  } else c.ay = 0;
+  const slides = !flying && !W.hull && Math.abs(slip) > 0.2 && av > 3; c.slide = slides ? Math.sign(slip) : 0; c.drift = slides ? c.drift + dt : 0; c.slip = slip; c.slipA = Math.abs(slip);
+
+  // The body on its springs: it leans, dips, comes back a little too far and settles.
+  c.ax = (v - v0) / dt; const w0 = TAU * W.hz, spring = (x, xv, to) => { const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n; for (let i = 0; i < n; i++) { xv += (w0 * w0 * (to - x) - 2 * W.damp * w0 * xv) * h; x += xv * h; } return [x, xv]; };
+  [c.roll, c.rollV] = spring(c.roll, c.rollV, clamp(-c.ay * W.roll * (1 + load * 0.35), -0.62, 0.62)); [c.pitch, c.pitchV] = spring(c.pitch, c.pitchV, clamp(c.ax, -9, 6) * W.dip * (1 + load * 0.3));
+
+  // Air. A real fall, no hop.
+  c.landT = Math.max(0, c.landT - dt); c.boostT = c.boostK = c.hopT = 0;
+  if (c.air > 0 || c.vy > 0) { if (!(c.airT > 0)) DID.push('air'); c.airT += dt; c.vy -= (ride.g || ROAD.g) * dt; c.air += c.vy * dt; if (c.air <= 0 && c.vy <= 0) { c.air = 0; c.landK = clamp(-c.vy / 7, 0.1, 1.6); c.vy = 0; c.landT = 0.25; c.pitchV -= c.landK * 0.9; if (c.airT > 0.12) DID.push('land'); c.airT = 0; } else c.air = Math.max(0.001, c.air); }
+  c.speed = v * U; return DID;
+}
+// Moves whatever sits on the wheels: the back axle goes where the path goes, the nose swings round it, and what hangs out behind swings the other way. at: { x, y } in PX, h0: the heading before the step.
+function roadMove(at, c, V, dt, h0) { const b = V.road.b * PX; at.x += Math.cos(c.course) * c.speed * dt + (Math.cos(c.heading) - Math.cos(h0)) * b; at.y += Math.sin(c.course) * c.speed * dt + (Math.sin(c.heading) - Math.sin(h0)) * b; }
+// A row of trailers behind something: T = [{ x, y, h, vs }] in metres, each pulled by the hook of the one before. They swing: on a smooth floor a loaded trailer goes on sideways for a while.
+function trailStep(T, hx, hz, hh, dt, grip = 1, L = 1.35, hook = 0.95) {
+  for (const t of T) { const px = t.x, pz = t.z; t.vs *= Math.exp(-dt * 5.5 * grip); let ax = t.x - Math.sin(t.h) * t.vs * dt, az = t.z + Math.cos(t.h) * t.vs * dt; const h = Math.atan2(hz - az, hx - ax), turn = angleOff(t.h, h); t.h = h; t.x = hx - Math.cos(h) * L; t.z = hz - Math.sin(h) * L; const v = Math.hypot(t.x - px, t.z - pz) / Math.max(dt, 1e-4); t.vs = clamp(t.vs - turn * Math.min(v, 12) * 0.62, -3.2, 3.2); t.v = v; hx = t.x - Math.cos(h) * hook; hz = t.z - Math.sin(h) * hook; }
 }
 const angleOff = (a, b) => ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; // from a to b, the short way
 const hopHeight = c => (c.hopT > 0 ? Math.sin(c.hopT / DRIVE.hop * Math.PI) * 0.08 : 0);
@@ -152,7 +225,7 @@ function hornSound(kind) {
   if (kind === 'toy') { voice('triangle', 720, 1380, 0.11, 0.2, 0, 0, 0.004); voice('triangle', 1380, 640, 0.17, 0.18, 0.12, 0, 0.004); return; }
   if (kind === 'skiff') { chime(); return; } for (const [f, w] of [[392, 0], [494, 0.13]]) { voice('square', f, f, 0.16, 0.05, w, 0, 0.006); voice('triangle', f, f * 1.003, 0.18, 0.14, w, 0, 0.006); }
 }
-function honk() { const k = G.kart; if (performance.now() / 1000 - (DSND.honkAt || -9) < 0.35) return; DSND.honkAt = performance.now() / 1000; G.honk = G.time; hornSound(k ? k.kind : 'toy'); if (k && typeof scareHens === 'function') scareHens(G.player.x, G.player.y); }
+function honk() { const k = G.kart; if (performance.now() / 1000 - (DSND.honkAt || -9) < 0.35) return; DSND.honkAt = performance.now() / 1000; G.honk = G.time; if (k && VEHICLES[k.kind].road) { WHEELS.honkAt = { x: G.player.x / PX, z: G.player.y / PX, t: G.time }; earthHorn(k.kind, 0.38); if (typeof heardHorn === 'function') heardHorn(); return; } hornSound(k ? k.kind : 'toy'); if (k && typeof scareHens === 'function') scareHens(G.player.x, G.player.y); }
 
 // ---------- Dust: soft clouds that grow, drift and thin out. One draw call. ----------
 
