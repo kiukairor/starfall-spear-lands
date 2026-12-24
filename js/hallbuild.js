@@ -7,10 +7,22 @@ const hallStuff = {};
 function hallPaints() {
   if (hallStuff.iron) return hallStuff;
   return Object.assign(hallStuff, {
-    stone: scanMaterial('#3c4450', 'stone', 2.6, { roughness: 0.62 }), dark: scanMaterial('#242b35', 'stone', 3.4, { roughness: 0.42 }), pale: scanMaterial('#525b67', 'stone', 2.2, { roughness: 0.7 }),
-    iron: scanMaterial('#1c222b', 'paint', 1.4, { roughness: 0.46, metalness: 0.7 }), bronze: scanMaterial('#7a6238', 'paint', 1.1, { roughness: 0.5, metalness: 0.85 }), wood: scanMaterial('#3a2a20', 'planks', 1.8, { roughness: 0.55 }),
-    cloth: scanMaterial('#3c1d1c', 'plaster', 1, { roughness: 0.95 }), paper: mat('#a89878', { rough: 0.9 }),
+    stone: hallStone('#48505d', 1.7, 0.72), dark: hallStone('#2a313c', 1.2, 0.0, 0.42), pale: hallStone('#5d6672', 1.0, 0.62),
+    iron: scanMaterial('#222a35', 'paint', 1.4, { roughness: 0.46, metalness: 0.7 }), bronze: scanMaterial('#7a6238', 'paint', 1.1, { roughness: 0.5, metalness: 0.85 }), wood: scanMaterial('#5c4230', 'planks', 1.8, { roughness: 0.5 }),
+    cloth: scanMaterial('#8a3a30', 'plaster', 1, { roughness: 0.95 }), paper: mat('#a89878', { rough: 0.9 }),
   });
+}
+// Great cut blocks, w metres long and h high (h 0: one piece), with a fine joint and a soft edge; the photographed plaster gives the grain.
+function hallStone(color, w, h, rough = 0.66) {
+  const m = scanMaterial(color, 'plaster', 1.6, { roughness: rough }).clone(), was = scanMaterial(color, 'plaster', 1.6, { roughness: rough }).onBeforeCompile; m.userData = { hall: 1 };
+  m.onBeforeCompile = s => { was(s); s.fragmentShader = `${HZ_NOISE}\n` + s.fragmentShader.replace('#include <emissivemap_fragment>', `
+      { vec3 an = abs(vRestN), qa; vec2 u; vec3 tu, tv; if (an.y > 0.7) { u = vRest.xz; tu = vec3(1.0, 0.0, 0.0); tv = vec3(0.0, 0.0, 1.0); } else if (an.x > an.z) { u = vRest.zy; tu = vec3(0.0, 0.0, 1.0); tv = vec3(0.0, 1.0, 0.0); } else { u = vRest.xy; tu = vec3(1.0, 0.0, 0.0); tv = vec3(0.0, 1.0, 0.0); }
+        diffuseColor.rgb = mix(diffuse * 0.85, diffuseColor.rgb, 0.42); float stain = n2(u * 0.23) * 0.6 + n2(u * vec2(1.9, 0.5)) * 0.4; diffuseColor.rgb *= 0.70 + 0.52 * stain;
+        ${h ? `vec2 b = vec2(${w.toFixed(3)}, ${h.toFixed(3)}); float row = floor(u.y / b.y); vec2 c = vec2(u.x / b.x + 0.5 * mod(row, 2.0) + 0.22 * h1(vec2(row, 3.0)), u.y / b.y), id = floor(c), f = (fract(c) - 0.5) * b, e = b * 0.5 - abs(f); float fw = max(fwidth(u.x), fwidth(u.y)), j = min(e.x, e.y), near = 1.0 - smoothstep(0.02, 0.10, fw);
+        diffuseColor.rgb *= 0.80 + 0.40 * h1(id) ; diffuseColor.rgb *= 1.0 - 0.72 * (1.0 - smoothstep(0.004, 0.012 + fw, j)) * min(1.0, 0.02 / max(fw, 0.001) + 0.15);
+        vec3 bend = (tu * sign(f.x) * smoothstep(0.05, 0.0, e.x) + tv * sign(f.y) * smoothstep(0.05, 0.0, e.y) + tu * (h1(id + 7.0) - 0.5) * 0.10 + tv * (h1(id + 11.0) - 0.5) * 0.10) * near; normal = normalize(normal + (viewMatrix * vec4(bend * 0.75, 0.0)).xyz); roughnessFactor = clamp(roughnessFactor + 0.18 * (h1(id + 5.0) - 0.5), 0.12, 1.0);` : ''} }
+      #include <emissivemap_fragment>`); };
+  m.customProgramCacheKey = () => ['hallstone', w, h].join(); return m;
 }
 // The cross section of the glass: height and distance from the middle, t 0..1 from the north side over the top to the south.
 const hallArch = (t, out = 0) => { const a = t * Math.PI, c = Math.cos(a), s = Math.sin(a), k = 2 / 2.4; return [Math.pow(s, k) * (HALL.rise + out), -Math.sign(c) * Math.pow(Math.abs(c), k) * (HALL.half + out)]; };
@@ -75,7 +87,7 @@ function hallWalls(add, slab, turn, tube, M) {
   for (const v of [-6, 6]) slab(M.iron, x - 0.22, 0, 32 + v - 0.2, x + 0.22, W(v), 32 + v + 0.2);
   for (const v of [-12, -9, -3, 0, 3, 9, 12]) slab(M.iron, x - 0.09, 0, 32 + v - 0.06, x + 0.09, Math.min(W(v), Math.abs(v) < 5 ? 19 : 99), 32 + v + 0.06);
   for (const [y, k] of [[0.35, 0.35], [4.2, 0.07], [8, 0.14], [12.4, 0.07], [16.6, 0.18]]) { const half = 15 * Math.pow(1 - Math.pow(y / 30, 2.4), 1 / 2.4); slab(y < 1 ? M.dark : M.iron, x - 0.14, y - k, 32 - half, x + 0.14, y + k, 32 + half); }
-  const hub = 21.4; for (const r of [1.3, 4.6]) add(new THREE.TorusGeometry(r, r > 2 ? 0.13 : 0.1, 6, 48), M.iron, x, hub, 32, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a); add(tube([[x, hub + s * 1.3, 32 + c * 1.3], [x, hub + s * 4.6, 32 + c * 4.6]], 0.06, 1, 5), M.iron); }
+  const hub = 21.4; for (const r of [1.3, 4.6]) add(new THREE.TorusGeometry(r, r > 2 ? 0.13 : 0.1, 6, 48), M.iron, x, hub, 32, 0, Math.PI / 2); for (let i = 0; i < 55; i++) { const a = i / 55 * TAU + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), big = i % 5 === 0; if (big) add(tube([[x, hub + s * 1.3, 32 + c * 1.3], [x, hub + s * 4.6, 32 + c * 4.6]], 0.055, 1, 5), M.iron); add(new THREE.BoxGeometry(0.16, big ? 0.9 : 0.34, big ? 0.24 : 0.09), big ? M.bronze : M.iron, x + 0.06, hub + s * (big ? 3.95 : 4.3), 32 + c * (big ? 3.95 : 4.3), a - Math.PI / 2 > 0 ? -(a - Math.PI / 2) : 0); }
   // The east end: a front of stone with the great door, and glass above it.
   const E = H.x1, d = H.doors.great, dz = d.w / 2 + 0.2, face = new THREE.Shape(); face.moveTo(-15, 0); face.lineTo(-dz, 0); face.lineTo(-dz, d.h - dz); face.absarc(0, d.h - dz, dz, Math.PI, 0, true); face.lineTo(dz, 0); face.lineTo(15, 0); face.lineTo(14.7, 9.4); face.lineTo(-14.7, 9.4); face.closePath();
   add(new THREE.ExtrudeGeometry(face, { depth: 0.9, bevelEnabled: false, curveSegments: 20 }), M.stone, E - 0.45, 0, 32, 0, Math.PI / 2); slab(M.dark, E - 0.7, 9.4, 17, E + 0.9, 9.95, 47); slab(M.bronze, E - 0.62, 9.3, 17.1, E + 0.75, 9.4, 46.9);
@@ -83,6 +95,8 @@ function hallWalls(add, slab, turn, tube, M) {
   for (const z of [18.4, 22.4, 26.4, 37.6, 41.6, 45.6]) { slab(M.pale, E + 0.4, 0, z - 0.42, E + 0.95, 8.6, z + 0.42); slab(M.dark, E + 0.35, 0, z - 0.55, E + 1.1, 0.9, z + 0.55); slab(M.dark, E + 0.35, 8.5, z - 0.55, E + 1.1, 9, z + 0.55); }
   for (const v of [-9, -6, -3, 0, 3, 6, 9, 12, -12]) slab(M.iron, E - 0.1, 9.9, 32 + v - 0.08, E + 0.1, W(v), 32 + v + 0.08); for (const y of [14, 18.6, 23.4]) { const half = 15 * Math.pow(1 - Math.pow(y / 30, 2.4), 1 / 2.4); slab(M.iron, E - 0.1, y - 0.1, 32 - half, E + 0.1, y + 0.1, 32 + half); }
   for (const s of [-1, 1]) { const leaf = new THREE.Group(); leaf.position.set(E - 0.5, 0, 32 + s * (d.w / 2 + 0.1)); leaf.rotation.y = s * 0.12; const p = (m, a, b, c, e, f, g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(e, f, g); leaf.add(o); }; p(M.wood, 2.3, 4.6, 0.14, -1.2, 2.32, 0); for (const y of [0.5, 2.3, 4.1]) p(M.bronze, 2.34, 0.12, 0.2, -1.2, y, 0); for (const x of [-0.12, -2.26]) p(M.bronze, 0.12, 4.5, 0.2, x, 2.3, 0); add(new THREE.BoxGeometry(0.02, 0.02, 0.02), M.wood, E, -0.2, 32).parent.add(leaf); }
+  { const t = cityTexture('hallname', 2048, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = '600 112px "Barlow Condensed", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const s = 'THE  HALL  OF  OLD  THINGS', gap = 26, all = [...s].reduce((q, k) => q + c.measureText(k).width + gap, -gap); let at = w / 2 - all / 2; c.textAlign = 'left'; for (const k of s) { c.fillStyle = '#ffffff'; c.fillText(k, at, h / 2); at += c.measureText(k).width + gap; } });
+    const n = new THREE.Mesh(track(new THREE.PlaneGeometry(11.5, 0.9)), new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, color: '#c9a050', roughness: 0.35, metalness: 0.7, emissive: '#c9a050', emissiveMap: t, emissiveIntensity: 0.05 })); n.position.set(E + 0.5, 7.9, 32); n.rotation.y = Math.PI / 2; R.hall.group.add(n); }
   // The inner wall, the porch between, and the wall over it.
   const I = 120, iz = H.doors.inner.w / 2, wall = new THREE.Shape(); wall.moveTo(-15, 0); wall.lineTo(-iz, 0); wall.lineTo(-iz, H.doors.inner.h - iz); wall.absarc(0, H.doors.inner.h - iz, iz, Math.PI, 0, true); wall.lineTo(iz, 0); wall.lineTo(15, 0); wall.lineTo(14.6, 9.2); wall.lineTo(-14.6, 9.2); wall.closePath();
   add(new THREE.ExtrudeGeometry(wall, { depth: 0.7, bevelEnabled: false, curveSegments: 18 }), M.stone, I - 0.35, 0, 32, 0, Math.PI / 2); slab(M.dark, I - 0.6, 9.2, 17.2, I + 0.6, 9.6, 46.8);
@@ -104,7 +118,7 @@ function hallThings(add, slab, turn, tube, M) {
     const x0 = c.x - c.w / 2, x1 = c.x + c.w / 2, z0 = c.z - c.d / 2, z1 = c.z + c.d / 2, lo = c.low ? 0.72 : 0.78;
     slab(M.wood, x0, 0.08, z0, x1, lo, z1); slab(M.dark, x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, 0.1, z1 + 0.05); slab(M.bronze, x0 - 0.04, lo, z0 - 0.04, x1 + 0.04, lo + 0.05, z1 + 0.04); slab(M.bronze, x0 - 0.03, c.h - 0.08, z0 - 0.03, x1 + 0.03, c.h, z1 + 0.03);
     for (const x of c.low ? [x0, (x0 + x1) / 2, x1] : [x0, x1]) for (const z of [z0, z1]) slab(M.bronze, x - 0.022, lo, z - 0.022, x + 0.022, c.h, z + 0.022);
-    if (!c.low) { slab(M.wood, x0, c.h, z0, x1, c.h + 0.22, z1); lamp(c.x - 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); lamp(c.x + 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); if (c.n) slab(M.paper, c.x - 0.22, 0.52, z1 + 0.005, c.x + 0.22, 0.66, z1 + 0.02); }
+    if (!c.low) { slab(M.wood, x0, c.h, z0, x1, c.h + 0.22, z1); if (c.n > 1) slab(M.cloth, x0 + 0.03, lo, z0 - 0.02, x1 - 0.03, c.h, z0 + 0.03); lamp(c.x - 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); lamp(c.x + 0.4, c.h - 0.12, c.z + 0.1, 0.03, 0); if (c.n) slab(M.paper, c.x - 0.22, 0.52, z1 + 0.005, c.x + 0.22, 0.66, z1 + 0.02); }
   }
   // Inside them, small old things: a pot, a globe, a bell, books, a boot, a clock. Nothing twice in a row.
   const things = [turn([[0, 0], [0.16, 0], [0.24, 0.16], [0.2, 0.36], [0.1, 0.44], [0.14, 0.5], [0, 0.5]], 16), new THREE.SphereGeometry(0.2, 16, 12).translate(0, 0.32, 0), turn([[0, 0.42], [0.06, 0.4], [0.12, 0.28], [0.16, 0.1], [0.24, 0], [0, 0.02]], 16), new THREE.BoxGeometry(0.34, 0.1, 0.26).translate(0, 0.05, 0), turn([[0, 0], [0.12, 0], [0.03, 0.06], [0.03, 0.3], [0.13, 0.36], [0.14, 0.54], [0, 0.44]], 14), new THREE.CylinderGeometry(0.19, 0.19, 0.08, 20).rotateX(Math.PI / 2).translate(0, 0.24, 0)], ink = [M.paper, M.bronze, M.pale, M.cloth, M.bronze, M.iron], rnd = seededRandom(11);
@@ -140,13 +154,14 @@ function hallVault(add, slab, turn, tube, M, T) {
   const V = HALL.vault, S = HALL.stair, r = V.r + 0.3, inside = g => { const i = g.index; if (i) for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); } const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); return g; };
   const open = 0.62; // half the width of the door to the stair, as an angle; it looks to the south-east
   const at = Math.atan2(S.z1 - 0.6 - V.z, S.x - 0.4 - V.x), th = Math.PI / 2 - at; // CylinderGeometry counts from +z towards +x
-  add(inside(new THREE.CylinderGeometry(r, r, 4.4, 40, 1, true, th + open / 1.6, TAU - open * 1.25)), M.stone, V.x, V.y + 2.2, V.z, 0, 0, 0, T); add(inside(new THREE.CylinderGeometry(r, r, 1.6, 12, 1, true, th - open / 1.6, open * 1.25)), M.stone, V.x, V.y + 3.6, V.z, 0, 0, 0, T);
+  add(inside(new THREE.CylinderGeometry(r, r, 4.4, 40, 1, true, 1.6, TAU - 0.88)), M.stone, V.x, V.y + 2.2, V.z, 0, 0, 0, T); add(inside(new THREE.CylinderGeometry(r, r, 1.6, 12, 1, true, 0.70, 0.92)), M.stone, V.x, V.y + 3.6, V.z, 0, 0, 0, T);
   add(inside(new THREE.LatheGeometry(Array.from({ length: 11 }, (_, i) => { const a = i / 10 * 1.08; return new THREE.Vector2(r * Math.cos(a), V.y + 4.4 + Math.sin(a) * 2.35); }), 40)), M.stone, V.x, 0, V.z, 0, 0, 0, T); add(inside(new THREE.CylinderGeometry(2.0, 2.05, 0.75, 32, 1, true)), M.bronze, V.x, -0.32, V.z, 0, 0, 0, T);
   add(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), M.dark, V.x, V.y, V.z, 0, 0, 0, T); for (let i = 0; i < 8; i++) { const a = th + Math.PI + (i - 3.5) * 0.62, x = V.x + Math.sin(a) * (r - 0.12), z = V.z + Math.cos(a) * (r - 0.12); add(new THREE.CylinderGeometry(0.16, 0.18, 4.4, 10), M.dark, x, V.y + 2.2, z, 0, 0, 0, T); add(tube(Array.from({ length: 8 }, (_, k) => { const b = k / 7 * 1.05, q = (r - 0.12) * Math.cos(b); return [V.x + Math.sin(a) * q, V.y + 4.4 + Math.sin(b) * 2.25, V.z + Math.cos(a) * q]; }), 0.09, 14, 6), M.dark, 0, 0, 0, 0, 0, 0, T); }
   // The stair: twenty-four steps between two walls, open to the Lamp Room at its head.
   const n = 24, dz = (S.z0 - S.z1) / n, dy = V.y / n; for (let i = 0; i < n; i++) slab(M.dark, S.x - 1.05, dy * (i + 1) - 0.5, S.z0 - dz * (i + 1), S.x + 1.05, dy * (i + 1), S.z0 - dz * i + 0.04, T);
-  for (const s of [-1, 1]) slab(M.stone, S.x + s * 1.2 - 0.17, V.y - 0.3, 35.2, S.x + s * 1.2 + 0.17, -0.02, S.z0 + 0.1, T); slab(M.stone, S.x - 1.2, -0.9, 35.0, S.x + 1.2, -0.3, 40.6, T); for (let i = 0; i < 5; i++) slab(M.stone, S.x - 1.1, V.y + 2.9 + i * 0.85, 35.6 + i * 1.03, S.x + 1.1, V.y + 3.4 + i * 0.85, 36.9 + i * 1.03, T);
-  add(tube([[S.x + 0.98, 0.95, S.z0], [S.x + 0.98, V.y + 0.95, S.z1]], 0.035, 1, 6), M.bronze, 0, 0, 0, 0, 0, 0, T); slab(M.dark, 88.6, V.y - 0.2, 33.6, 93.1, V.y - 0.005, 36.4, T); slab(M.stone, 93.03, V.y - 0.2, 32.6, 93.3, V.y + 3.4, 36.2, T);
+  for (const s of [-1, 1]) slab(M.stone, S.x + s * 1.2 - 0.17, V.y - 0.3, s < 0 ? 35.2 : 30.9, S.x + s * 1.2 + 0.17, -0.02, S.z0 + 0.1, T); slab(M.stone, S.x - 1.2, -0.9, 35.0, S.x + 1.2, -0.3, 40.6, T); for (let i = 0; i < 5; i++) slab(M.stone, S.x - 1.1, V.y + 2.9 + i * 0.85, 35.6 + i * 1.03, S.x + 1.1, V.y + 3.4 + i * 0.85, 36.9 + i * 1.03, T);
+  add(tube([[S.x + 0.98, 0.95, S.z0], [S.x + 0.98, V.y + 0.95, S.z1]], 0.035, 1, 6), M.bronze, 0, 0, 0, 0, 0, 0, T); slab(M.dark, 90.4, V.y - 0.2, 30.9, 93.2, V.y - 0.005, 36.4, T); slab(M.stone, 91.6, V.y - 0.3, 30.9, 93.3, V.y + 3.4, 31.2, T); slab(M.stone, 90.9, V.y + 2.85, 31.0, 93.2, V.y + 3.4, 36.0, T); slab(M.stone, 90.8, -0.9, 44.55, 93.2, -0.02, 44.8, T);
+  for (const [x, y, z, s] of [[92.78, -0.9, 41.4, 1], [91.22, -4.3, 37.6, -1]]) { R.hall.lamps.push([x, y, z, 0.11, 1]); add(turn([[0, 0.3], [0.2, 0.18], [0.21, 0.14], [0, 0.16]], 8), M.bronze, x, y, z, 0, 0, 0, T); add(turn([[0, -0.3], [0.1, -0.2], [0.18, -0.16], [0, -0.14]], 8), M.bronze, x, y, z, 0, 0, 0, T); add(tube([[x + s * 0.24, y + 0.1, z], [x + s * 0.12, y + 0.42, z], [x, y + 0.28, z]], 0.025, 8, 5), M.bronze, 0, 0, 0, 0, 0, 0, T); }
   // One case on a low round step.
   add(turn([[0, 0], [1.0, 0], [1.0, 0.12], [0.62, 0.14], [0.56, 0.9], [0.7, 1.0], [0.7, 1.06], [0, 1.06]], 28), M.dark, V.x, V.y, V.z, 0, 0, 0, T); add(turn([[0.62, 0], [0.66, 0.02], [0.66, 0.06], [0.6, 0.07]], 28), M.bronze, V.x, V.y + 1.05, V.z, 0, 0, 0, T); slab(M.paper, V.x - 0.16, V.y + 0.7, V.z + 0.56, V.x + 0.16, V.y + 0.9, V.z + 0.64, T);
 }
@@ -175,10 +190,10 @@ function hallGlass(high) {
       vec3 l = vec3(clamp(vW.x, 65.0, 119.0), 3.0, vW.z < 32.0 ? 22.0 : 42.0); float warm = mix(hallLevel(l), hallLevel(vec3(l.x, 6.0, 32.0)), smoothstep(7.0, 9.0, vW.y));
       vec3 col; float a;
       if (out_) { // from the snow: gold behind frosted glass, brightest low down
-        vec3 gold = vec3(1.0, 0.47, 0.13) * warm * (0.16 + 0.62 * exp(-max(vW.y - 1.0, 0.0) / 7.5) + 0.10 * smoothstep(7.5, 10.0, vW.y)) * (0.72 + 0.5 * n2(vW.xy * 0.5 + vW.z * 0.3));
+        vec3 gold = vec3(1.0, 0.45, 0.12) * warm * (0.34 + 1.5 * exp(-max(vW.y - 1.0, 0.0) / 6.5) + 0.22 * smoothstep(7.5, 10.0, vW.y)) * (0.72 + 0.5 * n2(vW.xy * 0.5 + vW.z * 0.3));
         col = gold * (0.8 + 0.5 * frost) + low * (0.05 + 0.5 * f); a = 0.30 + 0.35 * frost + 0.25 * f; vec3 white = mix(top * 2.0, low, 0.55) * 0.62; white += vec3(1.0, 0.47, 0.13) * warm * 0.02; col = mix(col, white, snow); a = mix(a, 0.97, snow);
       } else { // from the hall: night above, and snow with a little blue in it
-        col = low * (0.10 + 0.5 * frost); col += vec3(1.0, 0.47, 0.13) * warm * 0.018 * frost; a = 0.05 + 0.5 * frost * smoothstep(9.0, 1.0, vW.y) + 0.12 * f; vec3 under = mix(top, low, 0.25) * 0.55; col = mix(col, under, snow); a = mix(a, 0.93, snow);
+        float rime = n2(vec2(vW.x, vU.y) * 0.9) * 0.6 + n2(vec2(vW.x, vU.y) * 4.1) * 0.4, pane = h1(floor(vec2(vU.x, vU.y / 1.48))); col = mix(top * 1.6, low, 0.45 + 0.3 * rime) * (0.42 + 0.5 * rime + 0.22 * pane); col += vec3(1.0, 0.47, 0.13) * warm * (0.030 * exp(-max(vW.y - 6.0, 0.0) / 6.0) + 0.006) * (0.5 + rime); a = mix(0.10 + 0.5 * frost, 0.30 + 0.34 * rime + 0.10 * pane, smoothstep(7.0, 11.0, vW.y)) + 0.15 * f; vec3 under = mix(top * 1.4, low, 0.30) * 0.42; col = mix(col, under, snow); a = mix(a, 0.93, snow);
       }
       col = mix(col, out_ ? vec3(0.010, 0.013, 0.020) + vec3(0.05, 0.024, 0.007) * warm : vec3(0.006, 0.008, 0.013), bars * (1.0 - 0.7 * snow)); a = max(a, bars * 0.95);
       gl_FragColor = vec4(mix(col, low, out_ ? 1.0 - exp(-far * 0.0055) : 0.0), a);
@@ -226,7 +241,7 @@ function hallFloor(flat) {
       vec2 p = vFl.xz; float side = abs(p.y - 32.0); bool nave = side < 5.2 && p.x > 64.0 && p.x < 120.0;
       vec2 cell = nave ? vec2(2.0) : vec2(1.5), c = p / cell, id = floor(c), fr = abs(fract(c) - 0.5) * cell; float fw = max(fwidth(p.x), fwidth(p.y)), joint = 1.0 - smoothstep(0.006, 0.006 + fw * 1.2, min(cell.x * 0.5 - fr.x, cell.y * 0.5 - fr.y)); joint *= min(1.0, 0.02 / max(fw, 0.001));
       stoneTone = h1(id); float cloud = n2(p * 0.7 + stoneTone * 9.0) * 0.6 + n2(p * 2.9) * 0.4, vein = pow(1.0 - abs(n2(p * 1.1 + vec2(n2(p * 2.3) * 1.6, stoneTone * 7.0)) * 2.0 - 1.0), 14.0) * step(0.35, h1(id + 3.0));
-      vec3 stone = vec3(0.0185, 0.0225, 0.030) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
+      vec3 stone = vec3(0.025, 0.031, 0.042) * (0.75 + 0.5 * stoneTone) * (0.7 + 0.6 * cloud) + vec3(0.05, 0.058, 0.07) * vein * 0.55; stone *= 1.0 - 0.75 * joint;
       float brass = (1.0 - smoothstep(0.03, 0.03 + fw, abs(side - 5.3))) * step(64.0, p.x) * step(p.x, 120.0); brass = max(brass, 1.0 - smoothstep(0.05, 0.05 + fw, abs(length(p - vec2(88.0, 32.0)) - 2.22)));
       float gd = 99.0; for (int i = 0; i < ${seg.length}; i++) gd = min(gd, segD(p, GRV[i])); gd = min(gd, abs(length(p - vec2(94.6, 42.6)) - 0.8)); gd += (n2(p * 3.1) - 0.5) * 0.05;
       worn = smoothstep(0.24, 0.14, gd); wornEdge = smoothstep(0.05, 0.0, abs(gd - 0.2)) * (1.0 - smoothstep(0.02, 0.09, fw)); stone = mix(stone, vec3(0.098, 0.102, 0.108) * (0.85 + 0.3 * cloud), worn) * (1.0 - 0.45 * wornEdge);
@@ -273,7 +288,7 @@ function hallMirrorSees() { // who stands in the floor: the building, the lamps,
 
 function hallLamps(high) {
   const L = R.hall.lamps, vert = `attribute vec4 lp; attribute float kind; varying vec3 vN, vV; varying float vK, vL; ${HALL_ALIVE} void main() { vec3 p = lp.xyz + position * lp.w * vec3(1.0, kind > 0.5 ? 1.35 : 1.0, 1.0); vN = position; vV = cameraPosition - p; vK = kind; vL = kind > 2.5 && uHallR.x < 199.0 ? 1.0 : hallLevel(lp.xyz); if (kind < 0.5) vL *= 0.6; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
-  const mt = new THREE.ShaderMaterial({ uniforms: hallUniforms(), vertexShader: vert, fragmentShader: `varying vec3 vN, vV; varying float vK, vL; void main() { float f = max(dot(normalize(vN), normalize(vV)), 0.0); vec3 hot = mix(vec3(1.0, 0.36, 0.06) * 0.9, vec3(1.0, 0.72, 0.36) * 2.6, pow(f, 1.6)); if (vK > 2.5) hot = mix(vec3(1.0, 0.44, 0.10), vec3(1.0, 0.86, 0.62) * 3.2, f * f);
+  const mt = new THREE.ShaderMaterial({ uniforms: hallUniforms(), vertexShader: vert, fragmentShader: `varying vec3 vN, vV; varying float vK, vL; void main() { float f = max(dot(normalize(vN), normalize(vV)), 0.0); vec3 hot = mix(vec3(1.0, 0.33, 0.05) * 0.9, vec3(1.0, 0.60, 0.22) * 2.0, pow(f, 1.6)); if (vK > 2.5) hot = mix(vec3(1.0, 0.44, 0.10), vec3(1.0, 0.86, 0.62) * 3.2, f * f);
     gl_FragColor = vec4(hot * vL + vec3(0.012, 0.016, 0.022) * (1.4 - f), 1.0);
     #include <tonemapping_fragment>
     #include <encodings_fragment>
@@ -293,5 +308,5 @@ function viewHall(dt) {
   LAND.still = (LAND.still || 0) + ((near < 0 ? 1 : 0) - (LAND.still || 0)) * Math.min(1, (R.realDt || 0.016) * 3); FOGU.a[0] *= 1 - 0.62 * LAND.still; if (R.hall.halo) R.hall.halo.material.uniforms.tall.value = POST.h || 540;
   if ((R.hall.seeT = (R.hall.seeT || 0) - 1) <= 0) { R.hall.seeT = 40; hallMirrorSees(); }
   // The key under its glass, while it is there: a small cold light in the vault.
-  const lit = Math.hypot(x - 88, z - 32) < 40; HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? 1.5 : 0], 0); HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
+  const lit = Math.hypot(x - 88, z - 32) < 40; HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? 5 : 0], 0); HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
 }

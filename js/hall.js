@@ -21,7 +21,7 @@ const HALL = {
   doors: { great: { x: 128, z: 32, w: 4.6, h: 6.4, along: 'z' }, inner: { x: 120, z: 32, w: 4, h: 5.4, along: 'z' }, coal: { x: 118, z: 17, w: 1.8, h: 2.6, along: 'x' }, ice: { x: 58, z: 47, w: 1.8, h: 2.8, along: 'x' }, grille: { x: 92, z: 44.6, w: 1.8, h: 2.4, along: 'x' } },
   pillars: [64, 72, 80, 88, 96, 104, 112, 120].flatMap(x => [{ x, z: 26, r: 0.62 }, { x, z: 38, r: 0.62 }]),
   cases: [], shelves: [],
-  cupboard: { x: 66, z: 46.2 }, grille: { x: 92, z: 45.6 }, keeper: { x: 102, z: 42.4 }, table: { x: 112, z: 32, r: 1.7 }, orrery: { x: 100, z: 32, y: 15 }, clock: { x: 64, y: 12.4, z: 32 },
+  cupboard: { x: 66, z: 46.2 }, grille: { x: 92, z: 45.6 }, keeper: { x: 102, z: 42.4 }, table: { x: 112, z: 32, r: 1.7 }, orrery: { x: 100, z: 32, y: 15 }, clock: { x: 56.25, y: 21.4, z: 32 },
   desk: { x: 124.6, z: 28.2 }, drawer: { x: 124.6, z: 28.9 }, brann: { x: 125.2, z: 29.6 }, oren: { x: 62.6, z: 34.6 }, orenPlan: { x: 112, z: 34.4 }, arch: { x: 123, z: 32 }, crack: { x: 133.4, z: 30.4 },
   look: { spear: { x: 90, z: 20.2 }, vault: { x: 88, z: 34.8 }, wave: { x: 59, z: 32 }, loaf: { x: 113, z: 20.2 }, plan: { x: 112, z: 34.6 } },
   grooves: { // where they have walked for three hundred years: lists of [x, z]; the last point joins the first where `loop` is set
@@ -131,6 +131,26 @@ function stepHall(dt) { // the simulation's part: called from stepCity
   for (const k of ['blow', 'eye']) { const B = HS[k]; if (!B) continue; B.t += dt; if (B.t >= 2) { HS[k] = null; if (B.done) B.done(); } }
   for (let i = HS.wait.length - 1; i >= 0; i--) { const w = HS.wait[i]; if ((w.t -= dt) <= 0) { HS.wait.splice(i, 1); w.f(); } }
   if (p.under) p.lift = stairY(p.y / PX); else if (p.lift < 0) p.lift = 0;
+}
+
+// ---------- Saves from before the Hall ----------
+// The town, its soldiers and three of its shops are gone. Nobody loses anything by it: weapons that were bought stay, sectors that were
+// won keep paying, and what can no longer be earned or fetched is handed over, with a word about it, at the first quiet moment.
+function oldGlacius(prog, was, i) { // from readStory (js/save.js), once for each old save
+  chapterCatchUp(prog, i); const s = prog.story, o = {}; if (prog.seen) delete prog.seen.glacius; // that map shows another land
+  if (was === 'g_colossus') s.flags.colossusAwake = true; // it keeps its fight: the Colossus stands on the north shore at once
+  if (s.side && s.side.oren_data) { if (s.side.oren_data.state === 'active') o.oren = 1; delete s.side.oren_data; }
+  // A thief who hides where nobody fights any more can never be caught: the weapon has been handed in.
+  const lost = prog.thieves.filter(t => { const z = ZONE_BY_ID[t.zone]; return z.closed || z.planet === 'glacius' || z.planet === 'verdant'; }); if (lost.length) { prog.thieves = prog.thieves.filter(t => !lost.includes(t)); o.found = [...new Set(lost.map(t => t.weapon))]; }
+  if (o.oren || o.found) prog.owe = o;
+}
+function payDebts(dt) {
+  if (G.cine || G.dialogue || G.prologue || G.flight || G.title || G.combatT > 0 || G.kart || screenOpen()) { HS.payT = 0; return; } if ((HS.payT = (HS.payT || 0) + dt) < 5) return; HS.payT = 0;
+  const o = G.prog.owe; delete G.prog.owe;
+  const back = () => { if (!o.found) return; for (const id of o.found) if (!grantWeapon(id)) G.prog.gold += WEAPONS[id].tier * 60; saveGame(); };
+  const hand = [['brann', `Captain Brann here. Somebody handed in ${o.found && o.found.length > 1 ? 'some weapons' : o.found ? (/^[AEIOU]/.test(WEAPONS[o.found[0]].name) ? 'an ' : 'a ') + WEAPONS[o.found[0]].name : ''} at Lost Property. Your name was on the label. I have sent it over.`]];
+  if (o.oren) playDialogue([['oren', '{name}? Doctor Oren. You can stop looking for my data cores. All five were in Lost Property.'], ['oren', 'Since Tuesday. I never asked. A deal is a deal: the Frost Carbine is yours. Careful, it is cold.'], ...o.found ? hand : []], () => { giveReward({ gold: 250, weapon: 'frost_carbine' }); sfx('quest'); back(); saveGame(); });
+  else playDialogue(hand, () => { sfx('quest'); back(); });
 }
 
 // The seven steps, until the night builds them (js/breakin.js): each is done at once.

@@ -3,7 +3,7 @@
 // moves on the graphics card. The hall, the towers and the sky are left out in the views from above.
 
 const CITY = { x: 92, z: 32, half: 15, rise: 30, x0: 56, x1: 128 }; // the hall, in metres; its plan is HALL in js/hall.js
-const LAKE = { x: 34, z: 32, r: 17, foot: 22.6, mid: -Math.PI, span: 1.34, high: 40 }; // the wave stands on the far shore, across the axis of the nave
+const LAKE = { x: 34, z: 32, r: 17, foot: 25, mid: -Math.PI, span: 1.34, high: 50 }; // the wave stands on the far shore, across the axis of the nave
 const LAKE_TIME = { value: new THREE.Vector4(0, 0, 0, 0) }; // x: how far the wave has fallen (0 stopped, 1 lying), y: seconds since time came back, z: time inside the lake, w: how open the eye is
 const LAKE_EYE = { value: new THREE.Vector3(0, 0, 0) }; // where the eye looks, and how much it follows
 const inHall = (x, z, pad = 0) => x > CITY.x0 - pad && x < CITY.x1 + pad && Math.abs(z - CITY.z) < CITY.half + pad;
@@ -68,6 +68,7 @@ function buildTowers(group) {
   const near = [];
   const far = []; for (let i = 0; i < 22; i++) { const a = -0.35 - i / 21 * 2.5 + (rnd() - 0.5) * 0.05, d = 150 + rnd() * 90; far.push([78 + Math.cos(a) * d, 74 + Math.sin(a) * d, 46 + Math.pow(rnd(), 1.6) * 92, 6 + rnd() * 6, ['leaf', 'twins', 'stack', 'leaf'][Math.floor(rnd() * 4)]]); }
   for (const [x, z, h, r, kind] of [...near, ...far]) {
+    if (x < 119 && Math.abs(z - LAKE.z) < (119 - x) * 0.5) continue; // nothing stands behind the wave
     const g0 = hillAt(x, z), base = x > 0 && x < 140 && z > 0 && z < 140 ? g0 - 1.5 : -8;
     const turn = rnd() * TAU; if (TOWER_LIB.leaf_near) walls.push({ kind, far: !(x > 0 && x < 140 && z > 0 && z < 140), x, y: base, z, turn, h, r }); else for (const g of TOWER_KINDS[kind](h, r, rnd)) walls.push(placed(g, x, base, z, 0, turn));
     if (h > 34) { gold.push(placed(new THREE.CylinderGeometry(0.03, 0.12, h * 0.22, 6), x, base + h * 1.1, z)); gold.push(placed(new THREE.SphereGeometry(0.3, 8, 6), x, base + h * 1.21, z)); }
@@ -89,18 +90,9 @@ function hallMats() {
   });
   return HALL_MAT;
 }
-// A station clock with eleven hours on its face.
+// The clock with eleven hours is the wheel in the head of the west window (js/hallbuild.js): one reads it against the wave. It ticks.
 function buildClock(group) {
-  const M = hallMats(), face = cityTexture('clock', 512, 512, (c, w) => {
-    const r = w / 2; c.translate(r, r); c.fillStyle = '#f6f0e2'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.strokeStyle = '#8a6a38'; c.lineWidth = 16; c.beginPath(); c.arc(0, 0, r - 10, 0, TAU); c.stroke();
-    c.fillStyle = '#2a2e36'; c.font = '700 58px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = 1; i <= 11; i++) { const a = i / 11 * TAU - Math.PI / 2; c.fillText(String(i), Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); } for (let i = 0; i < 55; i++) { const a = i / 55 * TAU; c.save(); c.rotate(a); c.fillRect(-2, -r * 0.93, 4, i % 5 ? 8 : 18); c.restore(); }
-  });
-  const g = new THREE.Group(); g.position.set(HALL.clock.x, HALL.clock.y, HALL.clock.z); group.add(g);
-  const f = new THREE.MeshBasicMaterial({ map: face, color: '#ffe9c8' });
-  for (const s of [-1, 1]) { const o = new THREE.Mesh(geo('clock-face', () => new THREE.CircleGeometry(1.72, 40)), f); o.position.x = s * 0.22; o.rotation.y = s * Math.PI / 2; g.add(o); }
-  const rim = mesh(geo('clock-rim', () => new THREE.TorusGeometry(1.76, 0.16, 8, 40)), M.brass, 0, 0, 0, g); rim.rotation.y = Math.PI / 2; mesh(geo('clock-body', () => { const q = new THREE.CylinderGeometry(1.72, 1.72, 0.4, 32, 1, true); q.rotateZ(Math.PI / 2); return q; }), M.brass, 0, 0, 0, g);
-  const dark = mat('#20242c', { basic: true }), hands = []; for (const s of [-1, 1]) for (const [l, w, v] of [[0.86, 0.1, TAU / 660], [1.3, 0.06, TAU / 60]]) { const h = pivot(s * 0.27, 0, 0, g), b = mesh(box(0.02, l, w), dark, 0, l / 2 - 0.12, 0, h); b.castShadow = false; hands.push([h, v]); }
+  const C = HALL.clock, dark = hallPaints().iron, hands = []; for (const [l, w, v] of [[2.7, 0.26, TAU / 660], [4.0, 0.15, TAU / 60]]) { const h = pivot(C.x, C.y, C.z, group), b = mesh(new THREE.BoxGeometry(0.06, l, w), dark, 0, l / 2 - 0.5, 0, h); track(b.geometry); b.castShadow = false; hands.push([h, v]); }
   R.city.hands = hands;
 }
 
@@ -239,7 +231,7 @@ function buildWave() {
   const fallVert = spin => `#include <begin_vertex>\n float seed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.2))) * 43758.5), tt = max(0.0, uLake.y - seed * 1.6); ${spin ? 'float drop = min(tt * (0.5 + seed * 0.6), instanceMatrix[3].y - 0.08); float an = tt * (0.6 + seed) * step(0.001, instanceMatrix[3].y - 0.08 - drop); transformed.xz = mat2(cos(an), -sin(an), sin(an), cos(an)) * transformed.xz;' : 'float drop = 4.9 * tt * tt; transformed *= step(drop, instanceMatrix[3].y);'}`;
   const falling = (mt, spin) => { mt.onBeforeCompile = s => { s.uniforms.uLake = LAKE_TIME; s.vertexShader = 'uniform vec4 uLake;\n' + s.vertexShader.replace('#include <begin_vertex>', fallVert(spin)).replace('#include <project_vertex>', 'vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0); mvPosition.y -= drop; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;'); }; mt.customProgramCacheKey = () => 'lakefall' + spin; return mt; };
   const beads = new THREE.InstancedMesh(bead, falling(new THREE.MeshStandardMaterial({ color: '#bfeaf2', roughness: 0.08, metalness: 0.1, envMapIntensity: 2, emissive: '#2a7f8a', emissiveIntensity: 0.5 }), 0), nb);
-  for (let i = 0; i < nb; i++) { const u = (rx() * 2 - 1) * 0.9, a = L.mid + u * L.span, near = i < nb * 0.6, r = near ? L.foot - 7.5 - rx() * 4.5 : rx() * 17, y = near ? 5.5 + rx() * 11 * (1 - Math.pow(Math.abs(u), 2.6)) : 1.4 + Math.pow(rx(), 1.6) * 9; put(beads, i, L.x + Math.cos(near ? a : rx() * TAU) * r, y, L.z + Math.sin(near ? a : rx() * TAU) * r, 0.022 + Math.pow(rx(), 5) * 0.09, rx()); }
+  for (let i = 0; i < nb; i++) { const u = (rx() * 2 - 1) * 0.9, a = L.mid + u * L.span, near = i < nb * 0.6, r = near ? L.foot - 7.5 - rx() * 5.5 : rx() * 17, y = near ? 6 + rx() * 24 * (1 - Math.pow(Math.abs(u), 2.6)) : 1.4 + Math.pow(rx(), 1.6) * 9; put(beads, i, L.x + Math.cos(near ? a : rx() * TAU) * r, y, L.z + Math.sin(near ? a : rx() * TAU) * r, 0.022 + Math.pow(rx(), 5) * 0.09, rx()); }
   const flakeT = cityTexture('flake', 128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.translate(w / 2, w / 2); c.strokeStyle = '#ffffff'; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -56); c.stroke(); for (const [y, l] of [[-18, 13], [-32, 18], [-45, 10]]) for (const s of [-1, 1]) { c.lineWidth = 4; c.beginPath(); c.moveTo(0, y); c.lineTo(s * l, y - l * 0.62); c.stroke(); } } c.lineWidth = 5; c.beginPath(); for (let i = 0; i < 7; i++) c[i ? 'lineTo' : 'moveTo'](Math.cos(i / 6 * TAU) * 13, Math.sin(i / 6 * TAU) * 13); c.stroke(); }); flakeT.generateMipmaps = false; flakeT.minFilter = THREE.LinearFilter;
   const flakes = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), falling(new THREE.MeshStandardMaterial({ map: flakeT, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.2, envMapIntensity: 2.4, emissive: '#9fd8e8', emissiveIntensity: 0.28 }), 1), nf);
   for (let i = 0; i < nf; i++) { const a = rx() * TAU, r = 3 + Math.sqrt(rx()) * 16; dummy.position.set(L.x + Math.cos(a) * r, 0.7 + Math.pow(rx(), 1.3) * 4.6, L.z + Math.sin(a) * r); dummy.rotation.set(rx() * 6, rx() * 6, rx() * 6); dummy.scale.setScalar(0.24 + rx() * 0.3); dummy.updateMatrix(); flakes.setMatrixAt(i, dummy.matrix); }
@@ -302,7 +294,7 @@ function flapClick(when) { if (AUDIO.ctx && NATURE.out) hiss(0.022, 0.05, 'bandp
 function boardPage(i) { const P = BOARD_PAGES[i].slice(); if (i === 2 && (G.prog.buddy || {}).zap === 4) P[2] = 'FUSES EATEN: 0'; if (i === 1 && G.prog.story.step > STEP_AT.g_out) P[2] = 'THE WAVE      DEPARTED'; return P; }
 
 // What the place does to you: called with the simulation, not with the picture.
-function stepCity(dt) { if (R.city) stepHall(dt); }
+function stepCity(dt) { if (G.prog.owe) payDebts(dt); if (R.city) stepHall(dt); }
 
 // ---------- The moment the lake remembers how to move ----------
 function lakeWakes(done) {

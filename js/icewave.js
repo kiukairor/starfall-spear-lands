@@ -8,6 +8,8 @@ async function loadIceWave() {
 function iceWave() {
   if (!ICE.src) return null;
   const g = track(ICE.src.geometry.clone()), src = ICE.src.material, L = LAKE, T = new THREE.BufferGeometry(); T.setIndex(g.index);
+  // It was sculpted 22.6 m from the middle of the lake and 21 m high, looking to the south-east; here it is turned and pulled up to what LAKE says.
+  { const c = Math.cos(-2.36 - L.mid), q = Math.sin(-2.36 - L.mid), k = L.foot / 22.6, up = { position: L.high / 21, _fall: 0.5 + L.high / 42, _lie: 1 }; for (const n in up) { const a = g.attributes[n]; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i); a.setXYZ(i, (x * c + z * q) * k, a.getY(i) * up[n], (z * c - x * q) * k); } } g.computeVertexNormals(); }
   // The back lies against the hill: follow its height, as the old wave did. Then the light on each of the three shapes.
   for (const k of ['position', '_fall', '_lie']) {
     const a = g.attributes[k];

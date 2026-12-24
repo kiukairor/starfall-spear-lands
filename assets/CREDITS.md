@@ -21,7 +21,6 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Zapachou, the small electric animal: model, fur, skeleton and animations | made for this game | same as the game |
 | Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
 | The Lumen and her wreck: model, paint, skeleton and animations | made for this game | same as the game |
-| The skiff of Glacius, with its snow cover. Its lettering is painted with Inter (rsms.me/inter) | made for this game; Inter: The Inter Project Authors | same as the game; Inter: SIL Open Font Licence 1.1 |
 | Trees of Haven, Glacius and Verdant, the frozen wave, the Void Gate, the pearl towers, the Sun Temple | made for this game | same as the game |
 | Kesh: rust cart, raiders with their pans and forks, sail buggy, Old Smoke (the truck of the raiders), the Sand Wyrm and its skin. The bodies under the raiders' clothes are the MakeHuman man above | made for this game | same as the game |
 | Surfaces on the cart, the raiders, the buggy and Old Smoke: rust_coarse_01, rusty_metal_03, rusty_metal_04, rusty_metal_05, rusty_painted_metal, weathered_brown_planks, rough_wood, hessian_230, fabric_leather_02 | Poly Haven | CC0 |
@@ -34,7 +33,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
-Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets except the letters on the skiff. Version 0.17 added no third-party assets: Dracofour, Zapachou, the Lumen and her wreck, the football match and the finds in the lakes were made for this game. Version 0.18 added the surfaces of the rust carts above; vehicles, raiders, the Wyrm and the toys were made for this game.
+Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets. Version 0.17 added no third-party assets: Dracofour, Zapachou, the Lumen and her wreck, the football match and the finds in the lakes were made for this game. Version 0.18 added the surfaces of the rust carts above; vehicles, raiders, the Wyrm and the toys were made for this game.
 Version 0.15 replaced the bodies of the man, the woman and the stout man (before: Ready Player Me, Mixamo and Blender Studio) with the MakeHuman people above.
 Version 0.16.1 added no third-party assets: the clothes, flowers and grass are made in code. Its film curve in `js/gfx.js` uses the published AgX numbers (Troy Sobotka; short form by Benjamin Wrensch, MIT).
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
