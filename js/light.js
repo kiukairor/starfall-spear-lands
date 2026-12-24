@@ -101,6 +101,21 @@ function lightSky(u) {
   S.set([s.r * 0.293, s.g * 0.293, s.b * 0.293], 18); u.sunDir.value.toArray(S, 21);
 }
 
+// ---------- Sound ----------
+// Its thread took 26 to 28 % of a fast core, on every level alike: on an old laptop most of one of its two. Two halls ring all the time (1.8 and 3.4 seconds long),
+// and everything is worked out 44 100 or 48 000 times a second. Here: 32 000 (all up to 16 kHz stays), and halls of one second.
+
+if (LIGHT.small && window.AudioContext) {
+  const A = window.AudioContext, B = BaseAudioContext.prototype, hall = B.createConvolver, own = Object.getOwnPropertyDescriptor(ConvolverNode.prototype, 'buffer'), most = AudioParam.prototype;
+  window.AudioContext = class extends A { constructor(o) { super(Object.assign({ sampleRate: 32000 }, o)); } };
+  B.createConvolver = function () {
+    const c = hall.call(this), ctx = this; if (!own || !(ctx instanceof A)) return c;
+    Object.defineProperty(c, 'buffer', { get() { return own.get.call(c); }, set(b) { const n = b ? Math.min(b.length, Math.round(b.sampleRate)) : 0; if (!b || n === b.length) { own.set.call(c, b); return; }
+      const s = ctx.createBuffer(b.numberOfChannels, n, b.sampleRate); for (let k = 0; k < b.numberOfChannels; k++) { const x = s.getChannelData(k), y = b.getChannelData(k); for (let i = 0; i < n; i++) x[i] = y[i] * Math.min(1, (n - i) / n * 2.2); } own.set.call(c, s); } });
+    return c; };
+  for (const k of ['setValueAtTime', 'setTargetAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime']) { const f = most[k]; most[k] = function (v, ...a) { return f.call(this, v > this.maxValue ? this.maxValue : v, ...a); }; } // an open filter says 18 000, more than there is here
+}
+
 // ---------- Surfaces that need a cheap version of their own ----------
 // Each keeps the uniforms and the corners of the full one and only gets another way to paint.
 
