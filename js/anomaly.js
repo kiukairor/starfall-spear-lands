@@ -289,7 +289,7 @@ function crackScene(a, c) {
         if (hen) { hen.a = ca + (t < 0.22 ? 0 : t < 0.42 ? 0.7 : t < 0.62 ? -0.7 : 0); hen.peck = t > 0.84 && t < 0.9 ? 0.3 : 0; if (t > 0.73 && t < 0.8) { hen.y = Math.sin((t - 0.73) / 0.07 * Math.PI) * 0.22; } else hen.y = 0; if (t > 0.82) at('bok2', () => cluck(1.3, 0.8)); } } },
   ], () => {
     R.city.empty = false; ODD.film = false; u.W.value = m.userData.w = 0.045; u.K.value = 1; R.cam.ready = false; saveGame();
-    playDialogue([['aria', 'That is a chicken.'], ['brann', 'What is a chicken?'], ['aria', 'That is Mira\'s chicken, {name}. The rude one. She was in the yard this morning, two hundred and sixty-four years ago.'],
+    playDialogue([NL.G09, NL.G10,
       ['aria', 'She does not belong here, {name}. Neither does your spear. Neither, I am told, do I. It seems the air minds.'], ['brann', 'Then you are very late for something, friend. Or very early. Does it bite?']],
     () => { G.hush = false; scoreRelease(); setHens(); banner('A crack between the ages', 'It stands by your ship. Put your hand in.'); saveGame(); });
   }, { rare: true });
@@ -303,7 +303,6 @@ const NPC_LINES = [
   { who: 'tobi', when: () => G.prog.anom.said.wrench, line: [['tobi', 'My wrench! Where? IN the pond? Under it? How did you ... never mind!']] },
   { who: 'tobi', when: () => (G.prog.buddy || {}).zap === 4, line: [['tobi', 'You have a WHAT? Does it bite? Can it charge a battery? Can it charge TWO batteries? Bring it here!']] },
   { who: 'mira', when: () => crackWidth('haven') > 1, line: [['mira', 'There is a line of light by your ship. The beans near it are up already. I planted them on Tuesday.'], ['mira', 'I am not complaining. I am telling you that I have noticed.']] },
-  { who: 'brann', when: () => (G.prog.buddy || {}).zap < 4 && stepPast('g_brann'), line: [['brann', 'That is the fuse thief again. Third blackout this week. If you see something small and guilty, tell me.']] },
   { who: 'brann', when: () => (G.prog.buddy || {}).zap === 4, line: [['brann', 'You found the fuse thief. And it likes you. Fine. It is your fuse thief now. Keep it off my lamps.']] },
   { who: 'brann', when: () => G.prog.anom.date, line: [['brann', 'The chicken has been walking round my hall since noon. Always the same way round. It gets nowhere.'], ['brann', 'I have worked here nineteen years, friend. I understand that chicken.']] },
   { who: 'oren', when: () => (G.prog.buddy || {}).zap === 4, line: [['oren', 'You fed it? We tried for a year! What did you use?'], ['oren', 'Iron. Of course. It eats old electricity. The slow kind. Ours is too fast for it, poor thing.']] },

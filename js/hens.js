@@ -81,9 +81,9 @@ function updateHens(dt) {
       const a = h.ring + t * 0.25, gx = px + Math.cos(a) * h.r, gz = pz + Math.sin(a) * h.r, ex = gx - h.x, ez = gz - h.z, e = Math.hypot(ex, ez); sp = e > 0.35 ? Math.min(6.2, 2 + e * 1.6) : 0;
       if (sp) { h.a = lerpAngle(h.a, Math.atan2(ex, ez), Math.min(1, dt * 9)); h.x += ex / e * sp * dt; h.z += ez / e * sp * dt; h.peck += -h.peck * Math.min(1, dt * 8); } else { h.a = lerpAngle(h.a, Math.atan2(dx, dz), Math.min(1, dt * 9)); h.peck = Math.max(0, Math.sin(t * 13 + i * 1.7)); if (h.peck > 0.98 && Math.random() < 0.05) cluck(0.5, 1.2); }
     } else if (h.mood === 'leave') { sp = 5; h.x += Math.cos(h.ring) * sp * dt; h.z += Math.sin(h.ring) * sp * dt; h.a = Math.atan2(Math.cos(h.ring), Math.sin(h.ring)); h.peck = 0; if (d > 15) { L.splice(i, 1); continue; } }
-    else if (h.round) { // Glacius: once round the hall, always the same way (HALL.grooves.hen); she stops where she likes
-      const L2 = HALL.grooves.hen.pts, q = L2[h.round % L2.length], ex = q[0] - h.x, ez = q[1] - h.z, e = Math.hypot(ex, ez); if (h.t <= 0) { h.walk = h.walk ? 0 : 1; h.t = h.walk ? 5 + Math.random() * 7 : 1.4 + Math.random() * 2.6; if (d < 9 && Math.random() < 0.3) cluck(0.6); }
-      if (e < 0.4) h.round++; if (h.walk && !(d < 1.2)) { sp = 0.8; h.x += ex / (e || 1) * sp * dt; h.z += ez / (e || 1) * sp * dt; h.a = lerpAngle(h.a, Math.atan2(ex, ez), Math.min(1, dt * 4)); h.peck += -h.peck * Math.min(1, dt * 8); } else { h.peck = d < 3.2 ? 0 : Math.max(0, Math.sin(t * 5)); if (d < 3.2) h.a = lerpAngle(h.a, Math.atan2(dx, dz), Math.min(1, dt * 3)); }
+    else if (h.round) { // Glacius: once round the nave in 96 ticks, always the same way (js/lamplighters.js); she changes her pace for nobody
+      const q = lwHen(LW.t, h.way || (h.way = {})), go = Math.hypot(q.x - h.x, q.z - h.z) > 2 ? 1 : Math.min(1, dt * 12); h.x += (q.x - h.x) * go; h.z += (q.z - h.z) * go; sp = q.walk ? 0.9 : 0; if (q.walk !== h.walk && !q.walk && d < 9) cluck(0.5); h.walk = q.walk;
+      h.a = lerpAngle(h.a, Math.PI / 2 - q.a, Math.min(1, dt * 5)); h.peck = q.walk ? h.peck - h.peck * Math.min(1, dt * 8) : Math.max(0, Math.sin(t * 5));
     } else if (!h.still) {
       if (d < 1.1 && p.atkT < 0 && !h.walk) { h.walk = 1; h.tx = h.x - dx / (d || 1) * 1.4; h.tz = h.z - dz / (d || 1) * 1.4; h.t = 1.2; }
       if (h.t <= 0) { h.walk = h.walk ? 0 : 1; h.t = h.walk ? 1.6 : 1.5 + Math.random() * 3; const a = Math.random() * TAU; h.tx = h.home[0] + Math.cos(a) * 1.9; h.tz = h.home[1] + Math.sin(a) * 1.9; if (d < 9 && Math.random() < 0.3) cluck(0.45); }

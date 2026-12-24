@@ -86,7 +86,7 @@ function lwStep(dt) {
   if (LW.mode === 'rest') { LW.list.forEach((L, i) => { L.x = 58.6 + (i === 1 ? 0.7 : 0); L.z = [26.6, 32.4, 37.6][i]; L.a = L.body = Math.PI; L.on = 0.35; L.white = 0; L.far = 1.2; L.walk = 0; }); return; }
   for (const L of LW.list) {
     if (guest && guest.L !== L) continue;
-    const q = lwPlan(L.id, LW.t, L.plan || (L.plan = {})), dark = night && lwDarkIn(L.part); L.on += clamp((dark ? 0 : 1) - L.on, -dt * 8, dt * 2.5); L.stand = q.stand; if (guest) continue; // it is showing somebody out: js/breakin.js
+    const q = lwPlan(L.id, LW.t, L.plan || (L.plan = {})), dark = lwDarkIn(L.part); L.on += clamp((dark ? 0 : 1) - L.on, -dt * 8, dt * 2.5); L.stand = q.stand; if (guest) continue; // it is showing somebody out: js/breakin.js
     if (dark) { L.dark = true; L.sus = L.white = 0; L.lit = false; L.hen = 0; L.hear = null; L.walk = 0; L.tilt += (0.5 - L.tilt) * Math.min(1, dt * 3); continue; } L.dark = false;
     // The hen.
     const dh = Math.hypot(hen.x - L.x, hen.z - L.z); if (L.hen > 0) { L.hen -= dt; if (dh > 15 || L.hen <= 0) { L.hen = 0; L.henRest = 40; } } else { L.henRest -= dt; if (L.henRest <= 0 && !L.hear && !(L.sus > 0.05) && hen.walk && lwLit(L, hen.x, hen.z, false)) { L.hen = V.hen; if (LW.on.hen) LW.on.hen(L); } }

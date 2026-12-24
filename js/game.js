@@ -351,12 +351,12 @@ function onKeyPress(k, printed = k) {
   }
   if (k === 'e') interact();
   else if (k === 'g') grabAction();
-  else if (k === 'q') cycleWeapon();
+  else if (k === 'q') { if (!glassOwned()) cycleWeapon(); } // the spyglass: js/watch.js
   else if (k >= '1' && k <= '9') equipIndex(Number(k) - 1);
   else if (k === 'h') drinkPotion();
   else if (k === 'f') useGadget();
   else if (k === 't') cycleGadget();
-  else if (k === 'shift') { if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
+  else if (k === 'shift') { if (lwQuiet()) return; if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
   else if (k === ' ') G.player.bufAtk = FEEL.buffer;
   else if (k === 'c') cycleCamera();
   else if (k === 'v') toggleSneak();
@@ -764,7 +764,7 @@ function updatePlayer(dt) {
     }
   }
   if (!lookMode()) applyMouseAim(p, busy);
-  if (G.sneak) { mx *= 0.48; my *= 0.48; }
+  { const q = lwGait(!!(mx || my)), k = q ?? (G.sneak ? 0.48 : 1); mx *= k; my *= k; } // js/lamplighters.js: at night in the Hall one walks
   updateNoise(dt, !!(mx || my));
 
   const zone = zoneAt(p.x, p.y);

@@ -7,7 +7,7 @@ const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
 const LOOK = { tilt: -0.02, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
 const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
-const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
+const focusing = () => (input.dragging || glassUp()) && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
 const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight;
 
 function setView(mode, say = true) {
@@ -193,7 +193,7 @@ function lookCamera(dt) {
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);
-  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
+  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (glassUp() ? (first ? 74 : 62) - 21 : focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0); // the spyglass sees a third
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, rd * 10); cam.updateProjectionMatrix(); }
   R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62 || LOOK.rise > 0.45);
 }
