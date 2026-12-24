@@ -16,8 +16,8 @@
   function ink(m, u) {         // black veins that run out from each place, in the space of the resting body
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u); s.vertexShader = 'uniform mat4 uRest; varying vec3 vRest;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = (uRest * vec4(position, 1.)).xyz;');
-      s.fragmentShader = 'uniform vec4 uWound[3]; varying vec3 vRest; float wI = 0.;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        for (int i = 0; i < 3; i++) { if (uWound[i].w < .004) continue; vec3 d = vRest - uWound[i].xyz; float l = length(d * vec3(1., .8, 1.)), a = atan(d.z, d.x), g = dot(diffuseColor.rgb, vec3(1.6)); 
+      s.fragmentShader = 'uniform vec4 uWound[3]; varying vec3 vRest; float wI = 0., wD = 0.;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        for (int i = 0; i < 3; i++) { if (uWound[i].w < .004) continue; vec3 d = vRest - uWound[i].xyz; float l = length(d * vec3(1., .8, 1.)), a = atan(d.z, d.x), g = dot(diffuseColor.rgb, vec3(1.6)); wD = max(wD, smoothstep(uWound[i].w * 1.45, uWound[i].w * .75, l + g * .35)); // Verdant: round the thorn the moss is dead
           #ifdef LITE
           wI = max(wI, smoothstep(uWound[i].w * .62, uWound[i].w * .30, l + abs(sin(a * 3.5 + float(i))) * .2 + g * .16));
           #else
@@ -25,9 +25,9 @@
           float R = uWound[i].w * .95; wI = max(wI, max(smoothstep(R * .40, R * .24, l + g * .16), max(smoothstep(.30, .12, v + l / R * .22), smoothstep(.20, .06, w + l / R * .16) * .85) * smoothstep(R, R * .55, l + g * .12)));
           #endif
         }
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.0035, .0035, .005), wI * .96);`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .2, wI);');
-    }; m.customProgramCacheKey = () => 'oldmoss1'; m.needsUpdate = true;
+        diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .59, .11)) * vec3(1.15, 1.17, 1.20) + vec3(.060, .063, .066), wD * .95); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.0035, .0035, .005), wI * .96);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .12, wI);');
+    }; m.customProgramCacheKey = () => 'oldmoss2'; m.needsUpdate = true;
   }
   class OldMoss {
     constructor(gltf, own) {
