@@ -19,7 +19,7 @@ function keysScene(done) {
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.combatT = 0;
   const five = fiveKeys(), N = five ? 5 : 4, { keys, beams } = v.userData, stand = pedAt(0.0, 3.1), ax = Math.atan2(pedAt(0, -10)[1] - stand[1], pedAt(0, -10)[0] - stand[0]), y0 = terrainY(PED.x, PED.z), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
   p.x = stand[0] * PX; p.y = stand[1] * PX; p.angle = R.cam.yaw = ax; p.dashT = 0; input.keys.clear(); AIM.fire = false;
-  R.handsFree = true; PED.film = true; GV.film = [0.03, 0, 0, 0]; GV.heat = 0; scoreHush(120); stopMusic(); G.hush = true;
+  R.handsFree = true; PED.film = true; GV.film = [0.03, 0, 0, 0]; GV.heat = 0; scoreHush(120); stopMusic(); G.hush = true; G.ear = 0.8; // four bells, and then none
   const W = (lx, ly, lz, o) => { const q = pedAt(lx, lz); return o.set(q[0], y0 + ly, q[1]); };
   const out = i => 0.1 + i * 0.155, fly = 0.12, from = [0, 1.35, 3.1];
   const pose = (i, t) => { // out of your hands, once round you, then home
@@ -44,7 +44,7 @@ function keysScene(done) {
       at: (t, pos, look) => { const k = easeIO(t); W(1.0 - k * 0.45, 2.0 - k * 0.2, 2.9 - k * 0.5, pos); W(0, 1.45 + k * 0.08, 0, look); } },
     { dur: 1.2, fov: 34, at: (t, pos, look) => { const k = easeIO(t); W(-0.62 + k * 0.2, 1.72, 0.35 + k * 0.12, pos); W(0, 1.62, 3.1, look); } },
   ], () => {
-    R.handsFree = false; R.ariaAt = null; PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < 4 ? 0.4 : 0; }); if (five) falseKey(keys[4], true);
+    G.ear = 0; R.handsFree = false; R.ariaAt = null; PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < 4 ? 0.4 : 0; }); if (five) falseKey(keys[4], true);
     GV.film = [0.35, 0, 4, 0]; PED.hold = true; R.cam.ready = false; done();
   }, { rare: true });
 }
@@ -405,14 +405,14 @@ function buildMorning() { // a table, a pot, five bowls
 // The picture goes to black (k = 1) and comes back.
 function nightfall(k, secs = 0) { const el = $('nightfall'); el.style.transition = secs ? `opacity ${secs}s ease-in` : 'none'; el.style.opacity = k; }
 function circleCloses(done) { // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
-  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let rainT = 0;
-  const rain = dt => { if ((rainT -= dt) > 0 || !AUDIO.ctx || !NATURE.out) return; rainT = 1.1; hiss(2.3, 0.075, 'bandpass', 2300, 2600, 0, 0.05, 0.5); hiss(2.3, 0.03, 'highpass', 5200, 5600, 0.1, -0.1, 0.6); }, seen = t => { if (R.picture) R.picture.at(t); };
+  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let gone = false; G.ear = 0.8;
+  const rain = k => { SLITRAIN.film = k; }, seen = t => { if (R.picture) R.picture.at(t); };
   scoreAt('open', 0); G.hush = true;
   playCine([
-    { dur: 8.5, fov: 44, tick: t => { if (t > 0.9 && !rainT) { rainT = 0.001; nightfall(1, 0.75); } }, at: (t, pos, look) => { const k = easeIO(t), a = view + 0.3 - k * 0.35; pos.set(sx + Math.cos(a) * (r0 + k * 5), y + 1.5 + k * k * 8, sz + Math.sin(a) * (r0 + k * 5)); look.set(sx, y + 1.9 + k * 1.5, sz); } },
-    { dur: 5.2, fov: 30, start: () => { rainPicture(); nightfall(1); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: (t, dt) => { rain(dt); seen(t * 5.2 / long); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
-    { dur: 10.8, fov: 30, title: 'Starfall', cap: 'For everyone who looks up', tick: (t, dt) => { rain(dt); seen((5.2 + t * 10.8) / long); nightfall(t > 0.93 ? (t - 0.93) / 0.07 : 0); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
-  ], () => { dropPicture(); G.clock = 6; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true }); // no words after the last ones: black, and then a morning like any other
+    { dur: 8.5, fov: 44, tick: t => { if (t > 0.9 && !gone) { gone = true; nightfall(1, 0.75); } }, at: (t, pos, look) => { const k = easeIO(t), a = view + 0.3 - k * 0.35; pos.set(sx + Math.cos(a) * (r0 + k * 5), y + 1.5 + k * k * 8, sz + Math.sin(a) * (r0 + k * 5)); look.set(sx, y + 1.9 + k * 1.5, sz); } },
+    { dur: 5.2, fov: 30, start: () => { rainPicture(); nightfall(1); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => { rain(Math.min(1, t * 2.5) * 0.55); seen(t * 5.2 / long); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
+    { dur: 10.8, fov: 30, title: 'Starfall', cap: 'For everyone who looks up', tick: t => { rain(0.55 * Math.min(1, (1 - t) * 6)); seen((5.2 + t * 10.8) / long); nightfall(t > 0.93 ? (t - 0.93) / 0.07 : 0); }, at: (t, pos, look) => { pos.set(sx + 9, y + 5, sz); look.set(sx, y + 2, sz); } },
+  ], () => { dropPicture(); SLITRAIN.film = null; G.ear = 0; G.clock = 6; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true }); // no words after the last ones: black, and then a morning like any other
 }
 
 // ---------- Loading a save in the middle of it ----------

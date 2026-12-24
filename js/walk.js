@@ -99,7 +99,20 @@ function armTo(m, i, elbow, hand, k) { // elbow and hand in the body's own space
 function legTo(m, s, knee, foot) { // the same for a leg: so that he sits on this stone, and not on the seat of a car
   const u = m.userData, b = id => u.bones[u.base.ids.indexOf(id + s)], a = b('upLeg'), c = b('leg'), d = b('foot'), e = b('toe'); if (!a || !c || !d) return; swingBone(a, c, wkE.set(...knee).applyMatrix4(m.matrixWorld), 1); swingBone(c, d, wkV.set(...foot).applyMatrix4(m.matrixWorld), 1); if (e) swingBone(d, e, wkV.set(foot[0] * 1.15, foot[1] - 0.05, foot[2] + 0.2).applyMatrix4(m.matrixWorld), 1);
 }
+// Rain that is heard: one even bed of noise and single drops on stone. By the slit it depends on how near you are; the last picture says it itself (SLITRAIN.film).
+const SLITRAIN = { g: null, k: 0, drop: 0, film: null };
+function rainSound(dt) {
+  const c = AUDIO.ctx; if (!c || c.state !== 'running' || !NATURE.out) return; const S = WALK.view && WALK.world === R.world ? WALK.view.slit : null, P = R.camera.position;
+  const k = SLITRAIN.k = SLITRAIN.film !== null ? SLITRAIN.film : S && S.visible && G.planet.id === 'pyra' && !G.flight ? S.material.uniforms.k.value * Math.pow(clamp(1 - Math.hypot(P.x - WALK_SLIT.x, P.z - WALK_SLIT.z) / 17, 0, 1), 1.3) : 0;
+  if (!SLITRAIN.g) {
+    if (k <= 0) return; const s = c.createBufferSource(), lay = (type, f, q, vol) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; s.connect(b).connect(g).connect(SLITRAIN.g); };
+    SLITRAIN.g = c.createGain(); SLITRAIN.g.gain.value = 0; s.buffer = AUDIO.noise; s.loop = true; lay('bandpass', 1900, 0.5, 0.085); lay('highpass', 5200, 0.6, 0.03); lay('lowpass', 420, 0.5, 0.045); SLITRAIN.g.connect(NATURE.out); s.start();
+  }
+  SLITRAIN.g.gain.setTargetAtTime(k, c.currentTime, 0.4);
+  if (k > 0.12 && (SLITRAIN.drop -= dt) <= 0) { SLITRAIN.drop = rnd2(0.09, 0.42) / (0.4 + k); const f = rnd2(900, 2300); voice('sine', f, f * 1.7, rnd2(0.03, 0.06), 0.028 * k * rnd2(0.4, 1), 0, rnd2(-0.6, 0.6), 0.003); }
+}
 function viewWalk(dt) {
+  rainSound(dt);
   const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? 0.66 : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
   const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   if (WALK.glove && WALK.glove.g.visible) { const g = WALK.glove.g.position; R.lantern.color.set('#c4d6e2'); R.lantern.position.set(g.x - 0.42, g.y + 0.55, g.z - 0.5); R.lantern.intensity = 3.4; WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
@@ -220,13 +233,14 @@ function vossHand(extra, lines, done) {
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.projectiles.length = 0; G.combatT = 0; G.hush = true; scoreHush(1e4); stopMusic(); W.film = 'gone';
   const film = () => {
     const y = terrainY(S.x, S.z), hx = S.x - 3.0, hz = S.z + 1.5; p.x = hx * PX; p.y = hz * PX; p.angle = R.cam.yaw = Math.atan2(S.z - hz, S.x - hx); p.atkT = -1; p.dashT = 0; input.keys.clear(); AIM.fire = false; R.handsFree = true; W.film = 'sit'; const H = vossGlove(), hand = { x: S.x - 0.72, y: y + 0.86, z: S.z + 0.1 }; H.g.position.set(hand.x, hand.y - hillAt(hand.x, hand.z), hand.z); H.g.rotation.y = -Math.PI / 2 + 0.25; H.g.visible = false; R.scene.add(H.g); W.glove = H;
+    G.ear = 0.8;
     playCine([
       { dur: 8.6, fov: 36, start: () => filmSay(...lines[0]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 5.6 + k * 0.3, y + 0.95, S.z + 4.4 - k * 0.5); look.set(S.x - 1.2, y + 1.2, S.z - 0.6); } },
       { dur: 4.8, fov: 30, start: () => filmSay(...lines[1]), at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 2.9 + k * 0.12, y + 1.32, S.z - 1.3); look.set(S.x - 0.25, y + 1.02, S.z + 0.05); } },
-      { dur: 13.5, fov: 21, start: () => { H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } H.open(easeIO(clamp((t - 0.12) / 0.26, 0, 1)), t * 13.5, dt); },
+      { dur: 13.5, fov: 21, start: () => { H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { MOOD.thunder = 0; if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } H.open(easeIO(clamp((t - 0.12) / 0.26, 0, 1)), t * 13.5, dt); },
         at: (t, pos, look) => { const k = easeIO(t); pos.set(hand.x - 0.62 + k * 0.05, hand.y + 0.34 + k * 0.03, hand.z + 0.30 - k * 0.04); look.set(hand.x - 0.06, hand.y + 0.0, hand.z + 0.01); } },
       { dur: 9.4, fov: 40, start: () => { H.g.visible = false; W.film = 'sit'; filmSay(...lines[3]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x + 1.5 - k * 0.1, y + 1.15 + k * 0.1, S.z - 1.7); look.set(S.x - 2.0, y + 1.25, S.z + 1.2); } },
-    ], () => { H.g.removeFromParent(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
+    ], () => { H.g.removeFromParent(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; G.ear = 0; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
   };
   if (extra.length) playDialogue(extra, film); else film();
 }
