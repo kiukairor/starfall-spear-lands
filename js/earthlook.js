@@ -25,9 +25,13 @@ const EARTH_GLSL = `
 const EARTH_LAMPS = `
   reflectedLight.directSpecular *= 0.08;
   for (int i = 0; i < EN; i++) { vec3 lv = uLp[i].xyz - vWp; float l2 = dot(lv, lv), lr = uLp[i].w, lk = 1.0 - l2 / (lr * lr); if (lk <= 0.0) continue;
-    directLight.direction = normalize((viewMatrix * vec4(lv, 0.0)).xyz); directLight.color = uLc[i] * (lk * lk / (1.0 + 0.09 * l2)) * 3.14159; directLight.visible = true; RE_Direct(directLight, geometry, material, reflectedLight); }`;
+    directLight.direction = normalize((viewMatrix * vec4(lv, 0.0)).xyz); directLight.color = uLc[i] * (lk * lk / (1.0 + 0.09 * l2)) * 3.14159; directLight.visible = true; RE_Direct(directLight, geometry, material, reflectedLight);
+    #ifdef PANE
+      reflectedLight.directDiffuse += directLight.color * gGlass * 0.010 * (0.5 + en2(vec2(vWp.x + vWp.z, vWp.y) * 1.7));
+    #endif
+  }`;
 function earthMat(name, m, vary, head, color, light = '') { // a standard material of the town: gN (direction of the surface in the world), gRough are set by `color`
-  m.customProgramCacheKey = () => 'earth-' + name; m.defines.NO_HILL = ''; m.defines.EN = earthLite() ? 2 : EL.N; if (earthLite()) m.defines.LITE = '';
+  m.customProgramCacheKey = () => 'earth-' + name; m.defines.NO_HILL = ''; m.defines.EN = earthLite() ? 2 : EL.N; if (earthLite()) m.defines.LITE = ''; if (name === 'wall') m.defines.PANE = '';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, EC.u, EL.u); s.vertexShader = vary[0] + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vary[1]);
     s.fragmentShader = head + EARTH_GLSL + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + color)

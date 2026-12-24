@@ -46,7 +46,8 @@ const earthArea = P => { let s = 0; for (let i = 0, j = P.length - 1; i < P.leng
 
 function earthBlocks() {
   if (EC.blocks) return EC.blocks;
-  const P = earthPlan(), N = P.N, b = new Float32Array(N * N); for (let k = 0; k < b.length; k++) b[k] = Math.min(P.road[k], P.hole[k] - 0.02, P.solid[k] - 0.5, P.over[k] - 0.4);
+  const P = earthPlan(), N = P.N, b = new Float32Array(N * N), calm = new Float32Array(N * N).fill(9); // the fronts along a crack are straight: they stand behind the furthest bite of its edge
+  for (const s of EARTH_SEAMS) earthLine(calm, N, 1, s[0] + 0.72 * Math.min(4, 0.6 + s[0] * 0.55), s, 1, 9, 0); for (let k = 0; k < b.length; k++) b[k] = Math.min(P.road[k], calm[k], P.hole[k] - 0.02, P.solid[k] - 0.5, P.over[k] - 0.4);
   EC.b = b; EC.blocks = []; EC.houses = []; EARTH.tops = new Float32Array(N * N);
   for (const L of earthLoops(b, N)) {
     const pts = earthSimple(L, 0.14, 1.9), area = earthArea(pts); if (pts.length < 3 || Math.abs(area) < 26) continue;
