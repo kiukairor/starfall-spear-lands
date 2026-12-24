@@ -15,10 +15,11 @@
 - **The great fight on Verdant runs through**: when the ground opened, the picture could stand still for half a second and more. Its ink looks like ink.
 - **Camp fires burn, and the tents beside them are old canvas** over a ridge pole, on every world.
 - "Lightning flashes" switched off now also means: no white picture in the flights and at hard hits.
-- Repaired: animals of Verdant could stand frozen in the worlds after it; a step of a chapter could wait for ever if it was done too early; weapons
-  hung in the air beside whoever stood at the edge of a deck; raiders who went over the rail came along to the next world; boots stuck out of the
-  bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still; when headphones were pulled out in the middle of a
-  sentence, the story could wait for ever for its end; a corner of the citadel's ramp had no floor.
+- Repaired: animals of Verdant could stand frozen in the worlds after it; a step of a chapter could wait for ever if it was done too early; weapon,
+  lantern and cape came off the hand at the edge of a deck on Kesh, and on the stair and the ramp of the Citadel; at the top of the tower stair the
+  hero hopped up by more than a metre; a corner of the ramp had no floor; raiders who went over the rail came along to the next world; boots stuck
+  out of the bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still; when headphones were pulled out in the
+  middle of a sentence, the story could wait for ever for its end.
 
 ## New in v0.19
 
