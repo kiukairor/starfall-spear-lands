@@ -8,7 +8,7 @@ const easyWay = () => { const c = challenge(); return c === CHALLENGE.gentle ? 0
 
 // ---------- A cut to black and back, inside the picture ----------
 function cutBlack(mid, wait = 0.5) { const c = JW.cut; if (c && c.mid) { const f = c.mid; c.mid = () => { f(); mid(); }; c.wait = Math.max(c.wait, wait); return; } JW.cut = { t: c && c.t > 0.6 ? 0.45 : 0, mid, wait }; } // asked for twice: both things happen in the same dark
-function stepCut(dt) { const c = JW.cut; if (!c) return; c.t += dt; if (c.mid && c.t > 0.6) { const f = c.mid; c.mid = null; f(); R.cam.ready = false; } if (c.t > 1.2 + c.wait + 0.7) JW.cut = null; }
+function stepJobCut(dt) { const c = JW.cut; if (!c) return; c.t += dt; if (c.mid && c.t > 0.6) { const f = c.mid; c.mid = null; f(); R.cam.ready = false; } if (c.t > 1.2 + c.wait + 0.7) JW.cut = null; }
 function viewCut() {
   const c = JW.cut, a = !c ? 0 : c.t < 0.6 ? c.t / 0.6 : c.t < 0.6 + c.wait ? 1 : clamp(1 - (c.t - 0.6 - c.wait) / 0.9, 0, 1); if (!JW.black || JW.black.parent !== R.world) { if (!a) return; JW.black = new THREE.Mesh(track(new THREE.PlaneGeometry(6, 4)), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, depthTest: false, depthWrite: false, fog: false })); JW.black.renderOrder = 9999; JW.black.frustumCulled = false; R.world.add(JW.black); }
   JW.black.visible = a > 0.001; if (!JW.black.visible) return; JW.black.material.opacity = a; const e = R.camera; JW.black.quaternion.copy(e.quaternion); JW.black.position.set(0, 0, -(e.near * 1.5 + 0.2)).applyQuaternion(e.quaternion).add(e.position);
@@ -141,7 +141,7 @@ const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z,
 const theBus = () => TR.cars.find(c => c.keep && c.kind === 'trolley');
 function stepBus(dt) { // always, job or not
   const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus ? (JW.bus.t > 240 ? 0.8 : 1) * busDawdle(c) * [1, 0.88, 0.75][busHelp()] : 1) : 0.8; }
-  stepCut(dt); const k = roadRide(); if (k && k.kind === 'trolley') stepPoles(k, dt); if (JW.spark > 0) JW.spark -= dt;
+  stepJobCut(dt); const k = roadRide(); if (k && k.kind === 'trolley') stepPoles(k, dt); if (JW.spark > 0) JW.spark -= dt;
 }
 const JW_POLE = 5.5; // where a pole touches the wire, metres behind the middle
 function busSpark(x, z, k = 1) { JW.spark = 0.09; JW.sparkAt = [x, z, k]; if (canPlay()) { const q = nearEar({ x, z }); if (q.k > 0.03) { hiss(0.09, 0.22 * q.k * k, 'highpass', 3600, 2400, 0, q.pan, 0.9); voice('square', 118, 96, 0.08, 0.05 * q.k * k, 0, q.pan, 0.002); } } }
