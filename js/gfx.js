@@ -309,7 +309,7 @@ function updateEnvironment(force = false) {
   u.top.value.copy(R.skyTop).multiplyScalar(0.95);
   u.horizon.value.copy(R.skyColor).multiplyScalar(0.85);
   u.ground.value.set(theme ? theme.ground : '#5a5a50').multiplyScalar(0.6 * (1 - 0.6 * night));
-  u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3);
+  u.sunColor.value.copy(R.sun.color).multiplyScalar(R.sun.intensity * 0.3 * (lookOf(G.planet).envSun ?? 1)); // mood: envSun
   u.sunDir.value.copy(R.skyUniforms.sunDir.value);
   const q = c => [c.r, c.g, c.b].map(v => Math.round(v * 14)).join(',');
   const sig = `${q(u.top.value)}|${q(u.horizon.value)}|${q(u.ground.value)}|${Math.round(night * 8)}`;
