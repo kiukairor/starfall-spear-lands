@@ -187,7 +187,7 @@ const rattle = () => { if (bkSnd()) for (let i = 0; i < 3; i++) { voice('triangl
 // ---------- The seven steps ----------
 
 const SIGHT_SAYS = { spear: ['G13'], vault: ['G14'], wave: [] };
-const WAY_TO_ICE = [[122, 32], [117.5, 30], [66, 30], [63, 31], [58.4, 36], [58.2, 45.4]], WAY_TO_COAL = [[58.4, 36], [63, 31], [66, 30], [112, 29.5], [116, 29], [116, 24], [118, 19.1]], WAY_HOME = [[116, 23], [116, 29], [119, 31.6], [122, 32], [125.2, 29.6]];
+const WAY_TO_ICE = [[122, 32], [117.5, 30], [66, 30], [63, 31], [58.4, 36], [58.2, 45.4]], WAY_TO_COAL = [[58.4, 36], [63, 31], [66, 30], [112, 29.5], [116, 29], [116, 24], [118, 19.1]], WAY_HOME = [[116, 23], [116, 29], [119, 31.6], [122, 32], [124.8, 29.6]];
 const bkDated = () => !!(G.prog.anom && G.prog.anom.date) || storyOver(); // the calendar by the door has been read, and the hen is here
 const inHallNow = () => { const h = hallMe(); return h.x < 126.5 && h.x > 56.8 && h.z > 17.5 && h.z < 46.6; };
 // In the closed Hall no light lies on the floor that is not a lamp: the way there shows for a few seconds when it is asked for (R), and pale.

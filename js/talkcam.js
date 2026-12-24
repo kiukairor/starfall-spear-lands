@@ -7,13 +7,24 @@ function talkPartner() {
   return near(now) || TALK.who && d.lines.some(l => l[0] === TALK.who) && near(TALK.who) || d.lines.map(l => near(l[0])).find(Boolean) || null;
 }
 // Where the camera stands for this person; null if a wall leaves no room.
+// Thin things that the map of walls does not know: the open leaves of the Hall's door, each a line on the ground from hinge to tip (js/hallbuild.js). Brann has his desk behind one of them.
+// True if a leaf hides the face or one of the shoulders from a lens at x, z.
+function talkHidden(H, x, z) {
+  const L = R.hall && G.planet.id === 'glacius' && R.hall.leaves; if (!L) return false; const dx = x - H.x, dz = z - H.z, l = Math.hypot(dx, dz) || 1, side = (ax, az, bx, bz, px, pz) => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
+  for (const w of [0, 0.24, -0.24]) { const tx = H.x - dz / l * w, tz = H.z + dx / l * w; for (const [ax, az, bx, bz] of L) if (side(x, z, tx, tz, ax, az) * side(x, z, tx, tz, bx, bz) < 0 && side(ax, az, bx, bz, x, z) * side(ax, az, bx, bz, tx, tz) < 0) return true; }
+  return false;
+}
 function talkSpot(model) {
   const u = model.userData, sc = u.scale || 1; u.head.getWorldPosition(TALK.h); const H = TALK.h, y0 = H.y + hillAt(H.x, H.z);
   const dx = G.player.x / PX - H.x, dz = G.player.y / PX - H.z, a0 = Math.atan2(dz, dx); let best = null;
-  for (const s of [TALK.side, -TALK.side]) {
-    const a = a0 + s * 0.5, x = Math.cos(a), z = Math.sin(a), free = camRay(H.x + x * 0.25, y0, H.z + z * 0.25, x, 0, z, 1.55) + 0.25;
-    if (!best || free > best.free + 0.35) best = { s, x, z, free };
+  for (const turn of [0.5, 0.9, 1.3, 0.1]) { // beside your shoulder; further round only if something thin stands in the way there
+    for (const s of [TALK.side, -TALK.side]) {
+      const a = a0 + s * turn, x = Math.cos(a), z = Math.sin(a), free = camRay(H.x + x * 0.25, y0, H.z + z * 0.25, x, 0, z, 1.55) + 0.25, d = Math.min(1.65, free - 0.12); if (free >= 0.95 && talkHidden(H, H.x + x * d, H.z + z * d)) continue;
+      if (!best || free > best.free + 0.35) best = { s, x, z, free };
+    }
+    if (best) break;
   }
+  if (!best) return null;
   if (best.free < 0.95) return null;
   const d = Math.min(1.65, best.free - 0.12); TALK.side = best.s;
   TALK.a.set(H.x + best.x * d, y0 + 0.03, H.z + best.z * d);
