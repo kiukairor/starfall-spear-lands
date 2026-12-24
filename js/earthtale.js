@@ -47,7 +47,15 @@ function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mo
 
 // ---------- The people with a name ----------
 // at: metres; a: where they look (0 = south). when(): are they there? pose(model, npc, dt): instead of standing about.
-const FOLK_AT = (id, dx, dz, a) => () => { const q = earthPlaces()[id]; return { x: q.x + dx, z: q.z + dz, a }; };
+const FOLK_AT = (id, dx, dz, a) => () => { const q = earthPlaces()[id]; return id === 'bench' ? { x: q.x + dx, z: q.z + dz, a } : openSpot(id, q.x + dx, q.z + dz, a); }; // the bench has its view by plan
+// Nobody waits with their face to a wall: the nearest place within five metres with ground under the feet and open air in front, turned as little as possible.
+const SPOT = {};
+function openSpot(id, x, z, a) {
+  if (!G.running || !G.planet || G.planet.id !== 'earth') return SPOT[id] || { x, z, a }; const c = SPOT[id], w = R.world ? R.world.uuid : 1; if (c && c.w === w) return c;
+  const free = (u, v, d) => landD(u, v) < d && camHit(u, hillAt(u, v) + 1.5, v) !== 2, clear = (u, v, t) => { let n = 0; for (const s of [-0.6, 0, 0.6]) for (let d = 0.7; d < 2.8; d += 0.5) n += free(u + Math.sin(t + s) * d, v + Math.cos(t + s) * d, -0.45) ? 0 : 1; return n; };
+  let best = null; for (let r = 0; r <= 5; r += 0.5) for (let i = 0, n = Math.max(1, Math.round(r * 8)); i < n; i++) { const u = x + Math.cos(i / n * TAU) * r, v = z + Math.sin(i / n * TAU) * r; if (!free(u, v, -0.6)) continue; for (let k = -9; k <= 9; k++) { const cost = r + Math.abs(k) * 0.12 + clear(u, v, a + k * 0.35) * 1.5; if (!best || cost < best.cost) best = { x: u, z: v, a: a + k * 0.35, cost, w }; } }
+  return SPOT[id] = best || { x, z, a, w };
+}
 const jobFree = id => () => !(jobs[id] && jobs[id].free && earthJob === id && jobs[id].free());
 const EARTH_FOLK = {
   colette: { at: () => { return earthStep() === 'e_dawn' ? { x: 558.2, z: 382.6, a: 0.25 } : { x: 558.2, z: 382.6, a: 0.7 }; }, talk: () => { if (earthStep() === 'e_dawn') return dawnTickets(); remark(EW.E010); return true; },
@@ -68,29 +76,45 @@ for (const id in EARTH_FOLK) { const f = EARTH_FOLK[id]; NPCS.push(f.npc = { id,
 // The two who sit: on a bench by the river, and on a kitchen chair in front of a door that is not there any more.
 function seatFor(id, q) {
   if (TALE.seats && TALE.seats.w === R.world && TALE.seats[id]) return; if (!TALE.seats || TALE.seats.w !== R.world) TALE.seats = { w: R.world }; const g = TALE.seats[id] = new THREE.Group(), wood = mat('#4a3526', { rough: 0.7 }), iron = mat('#22252a', { rough: 0.5, metal: 0.6 });
+  if (id === 'voss' && typeof earthThingList === 'function' && window.SF_ASSETS && SF_ASSETS.earth_things) { const L = earthThingList(); if (!L.some(o => o.who === id)) { L.push(Object.assign(earthThing('bench', q.x, earthY(q.x, q.z), q.z, q.a), { who: id })); ETG.at = [-999, -999]; } return; } // the artist's old iron bench, like the others of the town
   if (id === 'voss') { for (let i = 0; i < 4; i++) mesh(box(1.7, 0.035, 0.09), wood, 0, 0.45, -0.16 + i * 0.11, g); for (let i = 0; i < 3; i++) mesh(box(1.7, 0.09, 0.03), wood, 0, 0.6 + i * 0.13, -0.25 - i * 0.03, g); for (const x of [-0.74, 0.74]) { mesh(box(0.05, 0.45, 0.4), iron, x, 0.22, 0, g); mesh(box(0.05, 0.5, 0.04), iron, x, 0.68, -0.29, g); } }
   else { mesh(box(0.44, 0.04, 0.42), wood, 0, 0.45, -0.02, g); for (const x of [-0.19, 0.19]) { for (const z of [-0.2, 0.16]) mesh(box(0.035, 0.45, 0.035), wood, x, 0.22, z, g); mesh(box(0.035, 0.5, 0.035), wood, x, 0.7, -0.21, g); } for (const y of [0.68, 0.88]) mesh(box(0.4, 0.07, 0.025), wood, 0, y, -0.21, g); }
   g.position.set(q.x, 0, q.z); g.rotation.y = q.a; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); R.world.add(g);
 }
 function sitPose(m, dt, up) { const x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - m.position.x, z - m.position.z); sitDown(m, G.time); if (m.userData.head) { if (d < 6 || G.dialogue) lookTowards(m, x, 1.6, z, 0.8, dt); else { const q = earthPlaces().hanging.at; lookTowards(m, q[0], up, q[1], 0.7, dt); } } return true; }
 // The bodies of artist 2 (js/named.js, assets/named.js), one for each name. Fetched on the way there, kept, and until then nobody stands in for them.
-const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up', E007: 'listen', E009: 'ticket', E081: 'write', E082: 'write', E084: 'ticket', E204: 'ticket', E151: 'talk', E152: 'call', E154: 'call', E157: 'hark', E164: 'hark', E201: 'look_up' };
+const NAMED = {}, NAMED_CLIP = { E165: 'point', E167: 'look_up', E176: 'give', E182: 'shrug', E184: 'listen', E187: 'look_up', E007: 'listen', E009: 'ticket', E081: 'write', E082: 'write', E084: 'ticket', E204: 'ticket', E151: 'talk', E152: 'call', E154: 'call', E157: 'hark', E164: 'hark', E201: 'look_up', E102: 'watch', E108: 'watch', E146: 'watch', E120: 'give', E145: 'look_up', E089: 'halt', E099: 'look_up', E112: 'signal', E113: 'signal', E126: 'peer', E132: 'peer', E148: 'look_up', E133: 'point', E144: 'sign', E225: 'look_up', E224: 'look_up' };
 function namedAsk(id) { const q = NAMED[id] || (NAMED[id] = {}), key = 'named_' + id; if (q.p || q.ask || q.bad) return q; if (!window.SF_ASSETS || !SF_ASSETS[key] || !window.EarthFolk) { q.bad = true; return q; } q.ask = true; parseGlb(key).then(g => { q.p = new EarthFolk(g, id); SF_ASSETS[key] = null; Object.assign(q.p.root.userData, { kind: 'human', scale: 1, named: id }); }).catch(e => { q.bad = true; console.warn('somebody with a name', id, e); }); return q; }
 const SAID = { who: null, till: 0 }; { const o = oddSay; oddSay = function (who, text) { SAID.who = who; SAID.till = G.time + 0.6 * Voice.slow(text); SAID.text = text; return o(who, text); }; } // who is speaking in passing
+{ const V = CHARACTERS.voss, far = V.title; Object.defineProperty(V, 'title', { get: () => (TALK.who === 'voss' && G.planet && G.planet.id === 'earth' ? '' : far), enumerable: true, configurable: true }); } // on the bench he is no voice on the radio and leads nothing any more
 function namedPose(m, dt) {
   const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
   if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
-  const said = here ? l[1] : text; if (said !== p.words) { p.words = said; const k = said && Object.keys(NAMED_CLIP).find(k => EW[k][1] === said), c = k && p.acts[NAMED_CLIP[k]] ? NAMED_CLIP[k] : null; p.play(c || (text ? 'talk' : here ? 'listen' : 'idle')); } else if (!said && p.now !== 'eat') p.play('idle');
-  if (id === 'voss') { const E = earthProg(), i = here ? d.lines[0] === EW.E179 ? d.i : -1 : -1; p.prop = !!E.fin || i >= 7; if (E.fin && !here && !passing && (p.bite = (p.bite ?? 5) - dt) < 0) { p.bite = 11 + Math.random() * 9; p.play('eat'); } }
+  const said = here ? l[1] : text; if (said !== p.words) { p.words = said; const k = said && Object.keys(NAMED_CLIP).find(k => EW[k][1] === said), c = k && p.acts[NAMED_CLIP[k]] ? NAMED_CLIP[k] : null; p.play(c || (text ? 'talk' : here ? 'listen' : 'idle')); } else if (!said && p.now !== 'eat') p.play(id === 'aldo' && near > 5 && dawnK() < 0.5 ? 'sign' : 'idle');
+  if (id === 'sana') p.prop = earthJob !== 'e_match' || !(EJ.cage); // while they play, the ball is on the roof and not in the hands
+  if (id === 'aldo') p.prop = dawnK() < 0.5; // in the morning there is nothing left to sign
+  p.wet.value = id === 'aldo' ? 0.15 : 1; if (id === 'voss') { const E = earthProg(), i = here ? d.lines[0] === EW.E179 ? d.i : -1 : -1; p.prop = !!E.fin || i >= 7; if (E.fin && !here && !passing && (p.bite = (p.bite ?? 5) - dt) < 0) { p.bite = 11 + Math.random() * 9; p.play('eat'); } }
   p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; if (!NPC_BY_ID[id].sits && near < 5.5) m.rotation.y = lerpAngle(m.rotation.y, Math.atan2(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), 1 - Math.exp(-dt * 2.4)); if (p.isFar !== far > 8) p.low(p.isFar = far > 8); p.update(dt); return true; // everybody's body is reckoned from the ground they stand on
+}
+// The same body lent to a scene of its own (the boat, the hall). It takes the place of the stand-in as soon as it is there; back in the street viewFolk builds it in again.
+function namedLent(F, id, old) {
+  const p = namedAsk(id).p; if (!p || !old || old === p.root) return null; const V = R.npcViews, i = V.findIndex(v => v.npc.id === id); if (i >= 0) V.splice(i, 1);
+  const r = p.root; r.position.copy(old.position); r.rotation.copy(old.rotation); old.parent.add(r); old.removeFromParent(); r.visible = true; r.userData.who = id; p.low(false); p.isFar = false; p.words = null; p.look = null; p.talk = 0; p.prop = false; p.play('idle'); (F.lent = F.lent || []).push(p); return p;
 }
 for (const id in EARTH_FOLK) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : EARTH_FOLK[id].sits ? sitPose(m, dt, id === 'leonie' ? 60 : 8) : false);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
-  if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
+  if (window.EarthFolk) EarthFolk.RAIN.value = clamp((EL.u ? EL.u.uWet.value : 0.8) * 0.95, 0, 0.9); if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
   for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); const a = d < 170 ? namedAsk(id) : null; if (i < 0 && d < 62 && npcVisible(n) && !TALE.built && !(a && !a.p && !a.bad)) { TALE.built = 1; const m = a && a.p ? a.p.root : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
   TALE.built = 0;
 }
+// The small pictures beside the words: taken from the bodies themselves (tools: r13p/faces.js) and carried along with them. Voss has a face only here; elsewhere he stays a voice.
+const FACE_BY_CODE = faceOf;
+faceOf = function (id) {
+  if (!(id in EARTH_FOLK)) return FACE_BY_CODE(id); if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
+  const here = G.planet && G.planet.id === 'earth', img = here && window.SF_ASSETS && SF_ASSETS['face_' + id]; if (!here || img) return FACE.list[id] = img ? 'data:image/webp;base64,' + img : null;
+  if (FACE.list[id] === null) delete FACE.list[id]; return FACE_BY_CODE(id);
+};
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });
 
 // ---------- The way on foot, without a mark ----------
@@ -169,7 +193,7 @@ function stepPassing(dt) {
   for (const [id, at, r] of PASSING) if (Math.hypot(P[at].at[0] - x, P[at].at[1] - z) < r && earthOnce(id)) { TALE.passT = 14; return; }
   const E = earthPlan(), N = E.N, k = clamp(Math.round(z), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1); if (E.hole[k] < 8 && E.what[k] === 3 && earthOnce('E021')) { TALE.passT = 14; return; }
   if (dragonOut() && !G.dragonRide && Math.hypot(DG.x - P.cathedral.at[0], DG.z - P.cathedral.at[1]) < 30 && Math.hypot(DG.x - x, DG.z - z) < 90 && earthOnce('E085')) { earthProg().tickets++; TALE.passT = 14; return; }
-  if (MAPV.big && earthOnce('E015')) return; for (const id of JOB_IDS) if (jobOpen(id) && EARTH_JOBS[id].near.length) { const q = P[EARTH_JOBS[id].place]; if (Math.hypot(q.x - x, q.z - z) < 9 && !(earthProg().asked || {})[id] && earthOnce(...EARTH_JOBS[id].near)) { TALE.passT = 5; return; } }
+  if (MAPV.big && earthOnce('E015')) return; if (G.kart && Math.abs(G.kart.speed) / PX > 4) return; for (const id of JOB_IDS) if (jobOpen(id) && EARTH_JOBS[id].near.length) { const q = P[EARTH_JOBS[id].place]; if (Math.hypot(q.x - x, q.z - z) < 18 && !(earthProg().asked || {})[id] && earthOnce(...EARTH_JOBS[id].near)) { TALE.passT = 5; return; } }
 }
 // Every seven to nine minutes the quarter goes up another hand's width. Everybody stops and looks up. Nothing can be lost by waiting.
 function stepTremor(dt) {
