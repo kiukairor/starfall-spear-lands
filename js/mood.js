@@ -254,12 +254,12 @@ function sleepingLight(m) {
   m.customProgramCacheKey = () => 'sleeping'; return m;
 }
 // Stone so high that its top is lost in the clouds.
-function hazyStone(color, y0, y1, glowing) {
+function hazyStone(color, y0, y1, glowing, snow) { // snow: the colour that lies on everything that looks up
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, transparent: true, ...NO_ALPHA, map: surfaceTexture('stone'), emissive: glowing || '#000000', emissiveIntensity: glowing ? 0.8 : 0 }), nm = typeof surfaceNormal === 'function' && surfaceNormal('stone'); if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.8, 0.8); }
-  m.onBeforeCompile = s => { s.uniforms.uTop = R.skyUniforms.top; s.uniforms.uSkyT = R.skyUniforms.time; s.fragmentShader = 'uniform vec3 uTop; uniform float uSkyT;\n' + s.fragmentShader.replace('#include <fog_fragment>', `vec3 bare = gl_FragColor.rgb;
+  m.onBeforeCompile = s => { s.uniforms.uTop = R.skyUniforms.top; s.uniforms.uSkyT = R.skyUniforms.time; s.fragmentShader = 'uniform vec3 uTop; uniform float uSkyT;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (snow ? ` diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(snow).toArray().map(v => v.toFixed(3)).join(', ')}), smoothstep(0.35, 0.75, (vec4(normal, 0.0) * viewMatrix).y));` : '')).replace('#include <fog_fragment>', `vec3 bare = gl_FragColor.rgb;
       #include <fog_fragment>
       { gl_FragColor.rgb = mix(bare, gl_FragColor.rgb * 0.8, 0.34); float hy = fogY + 7.0 * sin(vFogRay.x * 0.045 + uSkyT * 0.05) + 4.0 * sin(vFogRay.x * 0.11 - vFogRay.y * 0.06 - uSkyT * 0.08); gl_FragColor.a = 1.0 - 0.94 * smoothstep(${y0.toFixed(1)}, ${y1.toFixed(1)}, hy); // its top is lost in the real clouds behind it }`); };
-  m.customProgramCacheKey = () => 'hazy2' + y0 + '|' + y1; return track(m);
+  m.customProgramCacheKey = () => 'hazy3' + y0 + '|' + y1 + (snow || ''); return track(m);
 }
 
 // ---------- The sign over the goal ----------
@@ -323,7 +323,7 @@ function worldGlobe(planet) {
     fragmentShader: `uniform sampler2D map; uniform vec3 air, lamp; varying vec3 vN, vW; varying vec2 vU; ${HZ_NOISE} void main() {
       vec3 N = normalize(vN), V = normalize(cameraPosition - vW), S = ${SPACE_SUN_GLSL}; float nl = dot(N, S), day = smoothstep(-0.05, 0.5, nl), f = 1.0 - max(0.0, dot(N, V));
       vec4 t = texture2D(map, vU); vec3 g = t.rgb * (0.82 + 0.36 * n2(vU * vec2(900.0, 450.0))); // fine grain, for the moment before the clouds take you
-      vec3 c = g * (vec3(1.0, 0.95, 0.86) * day * 2.5 + vec3(1.0, 0.36, 0.14) * smoothstep(-0.12, 0.05, nl) * smoothstep(0.26, 0.05, nl) * 0.45 + vec3(0.006, 0.008, 0.012));
+      vec3 c = g * (vec3(1.0, 0.95, 0.86) * day * 1.55 + vec3(1.0, 0.36, 0.14) * smoothstep(-0.12, 0.05, nl) * smoothstep(0.26, 0.05, nl) * 0.45 + vec3(0.006, 0.008, 0.012));
       c += lamp * t.a * ${K.lava ? '(1.2 - day)' : '(1.0 - smoothstep(-0.1, 0.1, nl))'} * 0.9; c = mix(c, air * day * 1.5, pow(f, 3.0) * 0.8); gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -365,3 +365,11 @@ const TELL_GROUND = `uniform float k, half1, kind; uniform vec4 size; uniform ve
     gl_FragColor = vec4(mix(vec3(0.030, 0.012, 0.008), col * (1.1 + 1.5 * k), max(e, halo * heat * 0.5)) + color * pulse * 0.5, a * smoothstep(0.0, 0.12, k + 0.08));
     #include <encodings_fragment>
   }`;
+
+// Everything a world is built of has seen weather: what the kits paint loses its shop colours here. [how light, how much colour, what fresh snow becomes]
+const WORN = { kesh: [0.68, 0.62], glacius: [0.44, 0.7, '#9dabbb'], pyra: [0.72, 0.8] };
+function kitWorn(world, color) {
+  const K = WORN[world]; if (!K || typeof color !== 'string') return color; const c = tmpColor.set(color), l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1;
+  if (K[2] && l > 0.86) return K[2];
+  return '#' + c.setRGB((l + (c.r - l) * K[1]) * K[0], (l + (c.g - l) * K[1]) * K[0], (l + (c.b - l) * K[1]) * K[0]).getHexString();
+}
