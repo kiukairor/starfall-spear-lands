@@ -593,7 +593,7 @@ function updateFlightHud() {
 function drawFlightHud(F) {
   const c = R.octx, W = window.innerWidth, H = window.innerHeight, cam = F.camera;
   c.clearRect(0, 0, W, H);
-  if (F.white > 0) { c.fillStyle = F.last ? `rgba(236,246,255,${Math.min(1, F.white)})` : `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
+  if (F.white > 0) { const off = typeof FLASHES !== 'undefined' && !FLASHES.on; /* pause menu, "Lightning flashes: off": no white; between two ages a dark veil hides the change instead */ c.fillStyle = off ? `rgba(6,9,15,${F.last ? Math.min(1, F.white) : 0})` : F.last ? `rgba(236,246,255,${Math.min(1, F.white)})` : `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
   const leg = F.leg; if (F.last || leg === 'launch' || leg === 'approach' || (F.choice && !F.choice.over)) return;
   cam.updateMatrixWorld();
   const at = v => { v.project(cam); return v.z < 1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };
