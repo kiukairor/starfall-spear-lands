@@ -126,7 +126,7 @@ function askSomebody() {
 // ---------- Every step of the rules ----------
 
 function stepEarthTale(dt) {
-  if (TALE.world !== R.world) { Object.assign(TALE, { world: R.world, t: 0, help: null, mock: null, running: false, step: '', tremT: 150 + Math.random() * 60, seamT: 0, upT: 0 }); fillJobs(); earthLampsLit(); earthMoodFill(); }
+  if (TALE.world !== R.world) { Object.assign(TALE, { world: R.world, t: 0, help: null, mock: null, running: false, step: '', tremT: 150 + Math.random() * 60, seamT: 0, upT: 0 }); fillJobs(); for (const id in earthProg().done) if (EARTH_JOBS[id] && EARTH_JOBS[id].place) streetLit(EARTH_JOBS[id].place); earthLampsLit(); earthMoodFill(); } // a save from before the lamps, or the Captain's list: what is done has its light
   TALE.t += dt; stepCrowd(dt); if (G.cine || G.dialogue || G.warping) return;
   const s = earthStep(); if (s !== TALE.step) { TALE.step = s; earthLampsLit(); if (s === 'e_dawn') dawnCall(); }
   if (TALE.mock) { if (earthJob !== TALE.mock.id) TALE.mock = null; else if ((TALE.mock.t -= dt) < 0) { const id = TALE.mock.id; TALE.mock = null; jobDone(id); } }

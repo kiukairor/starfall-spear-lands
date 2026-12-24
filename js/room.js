@@ -39,7 +39,7 @@ function skyBuild(F) {
   // the trap door behind you
   const tr = mesh(new THREE.BoxGeometry(1.1, 0.07, 1.1), beam, skyX(0) + 0.9, 0.42, 0.95, s); tr.rotation.set(-0.9, 0, 0); mesh(new THREE.PlaneGeometry(1.05, 1.05), new THREE.MeshBasicMaterial({ color: '#020304' }), skyX(0) + 0.2, 0.012, 0.6, s).rotation.x = -Math.PI / 2;
   // the sky is very near; the rain goes home
-  const n = GFX.quality === 'low' ? 350 : 1300; insideSky(F, 1.3); F.drops = Array.from({ length: n }, () => [(Math.random() - 0.5) * 26, Math.random() * 18, (Math.random() - 0.5) * 34, 5 + Math.random() * 2.5]); const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); F.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: '#b4c6dc', transparent: true, opacity: 0.5 })); F.rain.frustumCulled = false; s.add(F.rain);
+  insideSky(F, 1.3); insideRain(F, { n: 3000, box: [26, 18], speed: -5.5, len: 0.34, wide: 0.007, k: 0.3, color: '#b4c6dc' });
   if (zapWith() && BD.view && BD.mix) { F.zap = BD.view; s.add(BD.view); BD.view.visible = true; BD.view.scale.setScalar(1); F.zx = [skyX(1), -1]; } F.P.x = skyX(2.4); F.P.z = -2.4; F.P.a = F.yaw = -Math.PI / 2; F.sun.intensity = 0.8;
 }
 const skyDef = {
@@ -51,7 +51,7 @@ const skyDef = {
     if (near(SKY.eleven, 1) && s > SKY.eleven - 1.1) { insideHint(F, 'in', `Press ${K('e')} to go up`); if (e) leaveInside(F); } if (held('r')) { delete F.said['h-in']; insideHint(F, 'in', 'One window in this street is lit.'); }
   },
   view(F, dt) {
-    const P = F.P; const p = F.rain.geometry.attributes.position; F.drops.forEach((d, i) => { d[1] += d[3] * dt; if (d[1] > 18) d[1] -= 18; const x = P.x + d[0], z = P.z + d[2]; p.setXYZ(i * 2, x, d[1], z); p.setXYZ(i * 2 + 1, x, d[1] - 0.3, z); }); p.needsUpdate = true; F.rope.rotation.z = 0.22 * Math.sin(F.t * 2.1); F.rope.rotation.x = 0.06 * Math.sin(F.t * 1.7);
+    const P = F.P;  F.rope.rotation.z = 0.22 * Math.sin(F.t * 2.1); F.rope.rotation.x = 0.06 * Math.sin(F.t * 1.7);
     F.steam.forEach((q, i) => { q.userData.p = (q.userData.p + dt * 0.16) % 1; const k = q.userData.p; q.position.y = 2.2 + k * 3.2; q.position.x = skyX(SKY.nine) - SKY.half + 0.3 + Math.sin(k * 5 + i) * 0.2; q.scale.setScalar(0.5 + k * 1.6); q.material.opacity = F.said.soup ? Math.max(0, q.material.opacity - dt * 0.02) : 0.07 * Math.sin(k * Math.PI); });
     if (F.zap) { const [x, z] = F.zx, tx = P.x + 0.9 * Math.cos(P.a + 2.4), tz = P.z + 0.9 * Math.sin(P.a + 2.4), d = Math.hypot(tx - x, tz - z), v = Math.min(3.4, d * 2.2); if (d > 0.35) { F.zx = [x + (tx - x) / d * v * dt, z + (tz - z) / d * v * dt]; BD.view.rotation.set(0, Math.PI / 2 - Math.atan2(tz - z, tx - x), 0); } BD.view.position.set(F.zx[0], 0, F.zx[1]); buddyClip(d > 0.6 ? 'run' : 'idle'); BD.mix.update(dt); }
   },
