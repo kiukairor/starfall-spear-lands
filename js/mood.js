@@ -14,13 +14,10 @@ const lookReal = () => !!(G.planet && lookOf(G.planet).real);
 
 // ---------- Brightness ----------
 // 1 = as designed. More lifts the dark parts and leaves the bright ones; colours keep their hue. It works at the very end of the last pass (MOOD_BRIGHT), so it is the same on every world, in flight and on every graphics level.
-const BRIGHT_KEY = 'starfall.brightness', BRIGHT_STEPS = [[0.8, 'darker'], [1, 'as designed'], [1.25, 'brighter'], [1.5, 'dim screen']];
+const BRIGHT_KEY = 'starfall.brightness';
 let BRIGHTNESS = 1; try { BRIGHTNESS = clamp(Number(localStorage.getItem(BRIGHT_KEY)) || [0.9, 1, 1.35][localStorage.getItem('starfall.bright') ?? 1] || 1, 0.8, 1.5); } catch (e) { /* no store */ } // the second key: three steps in a version before
 const getBrightness = () => BRIGHTNESS;
 function setBrightness(x) { BRIGHTNESS = clamp(Number(x) || 1, 0.8, 1.5); try { localStorage.setItem(BRIGHT_KEY, String(BRIGHTNESS)); } catch (e) { /* no store */ } return BRIGHTNESS; }
-const brightStep = () => { let k = 0; BRIGHT_STEPS.forEach((q, i) => { if (Math.abs(q[0] - BRIGHTNESS) < Math.abs(BRIGHT_STEPS[k][0] - BRIGHTNESS)) k = i; }); return k; };
-const brightLabel = () => `Brightness: ${BRIGHT_STEPS[brightStep()][1]}`; // the old button in js/ui.js, until its line in the menu uses setBrightness itself
-function toggleBright() { setBrightness(BRIGHT_STEPS[(brightStep() + 1) % BRIGHT_STEPS.length][0]); return brightLabel(); }
 
 // ---------- The sky ----------
 const SKY_REAL = `
