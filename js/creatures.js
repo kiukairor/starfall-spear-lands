@@ -199,7 +199,7 @@ function beast(S, o) {
   P(o.back); if (o.bushy) { S.limb('tail0', [0, h + 0.07, -0.52], [0, h + 0.03, -0.8], 0.045, 0.085, 0.05); S.limb('tail1', [0, h + 0.03, -0.8], [0, h + 0.05, -1.06], 0.085, 0.02, 0.05); } else { S.limb('tail0', [0, h + 0.07, -0.52], [0, h + 0.03, -0.82], 0.04, 0.03, 0.04); S.limb('tail1', [0, h + 0.03, -0.82], [0, h + 0.12, -1.15], 0.03, 0.018, 0.03); }
   return { type: 'quad', height: 1.1, droop: o.round ? 0.62 : 0.5 };
 }
-BODIES.frost_wolf = { cell: 0.0135, soft: 0.07, hide: 'fur', sculpt: S => beast(S, { coat: '#c3d0dc', back: '#7d8fa3', belly: '#eef3f7', eye: '#5fd8ff', mane: true, bushy: true }) };
+BODIES.frost_wolf = { cell: 0.0135, soft: 0.07, hide: 'fur', sculpt: S => beast(S, { coat: '#84929f', back: '#4a5868', belly: '#a7b2bc', eye: '#5fd8ff', mane: true, bushy: true }) };
 BODIES.panther = { cell: 0.0135, soft: 0.07, hide: 'hide', sculpt: S => beast(S, { coat: '#1d1e25', back: '#121218', belly: '#2b2c36', eye: '#e8c46a', round: true, lean: 0.92, h: 0.6 }) };
 // The cyber wolf keeps its bones and lost half its skin: plates over a dark frame, light in the joints.
 BODIES.cyber_wolf = { cell: 0.0135, soft: 0.05, hide: 'metal', sculpt(S) {
@@ -285,7 +285,7 @@ BODIES.yeti = { cell: 0.018, soft: 0.1, hide: 'fur', sculpt(S) {
   F(); S.limb('head', [0, 1.42, 0.05], [0, 1.52, 0.16], 0.17, 0.13, 0.1); S.ball('head', [0, 1.58, 0.17], [0.135, 0.15, 0.13], 0.06); K(); S.ball('head', [0, 1.555, 0.26], [0.095, 0.1, 0.055], 0.03); S.ball('head', [0, 1.51, 0.305], [0.065, 0.045, 0.05], 0.03); S.limb('head', [-0.07, 1.625, 0.295], [0.07, 1.625, 0.295], 0.03, 0.03, 0.03); S.limb('jaw', [0, 1.455, 0.21], [0, 1.45, 0.31], 0.055, 0.05, 0.02); N(); S.ball('head', [0, 1.54, 0.35], [0.026, 0.018, 0.014], 0.01);
   S.paint('#979790', { rough: 0.35, detail: 0 }); sides((i, g) => { S.limb('jaw', [g * 0.036, 1.47, 0.335], [g * 0.042, 1.53, 0.36], 0.014, 0.004, 0.006); S.limb('head', [g * 0.1, 1.68, 0.14], [g * 0.21, 1.72, 0.12], 0.04, 0.03, 0.03); S.limb('head', [g * 0.21, 1.72, 0.12], [g * 0.24, 1.84, 0.19], 0.03, 0.005, 0.02); });
   sides((i, g) => {
-    S.paint('#4693b2', { glow: 2.6 }); S.ball('head', [g * 0.043, 1.59, 0.313], 0.0145, 0.003); F();
+    S.paint('#6fe0ff', { glow: 2.6 }); S.ball('head', [g * 0.043, 1.59, 0.313], 0.0145, 0.003); F();
     S.ball('armU' + i, [g * 0.34, 1.38, 0.0], [0.17, 0.18, 0.17], 0.1); S.limb('armU' + i, [g * 0.37, 1.33, 0], [g * 0.52, 1.05, 0], 0.125, 0.095, 0.07); S.limb('armF' + i, [g * 0.52, 1.05, 0], [g * 0.59, 0.72, 0.04], 0.115, 0.1, 0.06); S.limb('armF' + i, [g * 0.55, 0.95, -0.06], [g * 0.6, 0.72, -0.09], 0.08, 0.02, 0.05);
     claw(S, i, g, 1.75, K, N, 4);
     F(); S.limb('legU' + i, [g * 0.17, 0.74, 0], [g * 0.2, 0.42, 0.07], 0.16, 0.115, 0.08); S.limb('legL' + i, [g * 0.2, 0.42, 0.07], [g * 0.2, 0.14, 0], 0.125, 0.115, 0.06); K(); S.ball('foot' + i, [g * 0.2, 0.06, 0.08], [0.095, 0.06, 0.17], 0.03); N(); for (const x of [-1, 0, 1]) S.limb('foot' + i, [g * 0.2 + x * 0.052, 0.05, 0.22], [g * 0.2 + x * 0.058, 0.02, 0.29], 0.02, 0.005, 0.008);
