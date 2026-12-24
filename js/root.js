@@ -78,4 +78,4 @@ function climbCam(F, dt, cam) {
   const C = F.C, nine = F.dragT >= 0 && !C.held, back = nine ? -0.02 : -0.62, a0 = C.u * TAU + back; F.camA = F.camB === undefined ? a0 : F.camA + (a0 - F.camA) * Math.min(1, dt * 3.2); F.camB = 1; F.cy0 = damp(F.cy0 || F.P.y, F.P.y, 5, dt); F.camR = damp(F.camR || 9, nine ? 14 : 9.2, 1.6, dt); const r = F.camR, t = clamp(LOOK.tilt, -0.5, 0.5); cam.position.set(Math.cos(F.camA) * r, F.cy0 + 1.5 - t * 6 + (nine ? 2.4 : 0), Math.sin(F.camA) * r); if (F.shake > 0) { F.shake = Math.max(0, F.shake - dt); cam.position.x += wobble(F.t, 1) * F.shake * 0.16; cam.position.y += wobble(F.t, 5) * F.shake * 0.16; }
   const q = rootAt(C.u + (nine ? 0.08 : 0.055), 0.1); cam.up.set(0, 1, 0); inV.set(q[0], F.cy0 + 1.25 + t * 2, q[2]); cam.lookAt(inV); F.hero.visible = true;
 }
-function startClimb(done) { return goInside('climb', climbDef, done); }
+function startClimb(done) { if (typeof childLoad === 'function') childLoad(); return goInside('climb', climbDef, done); }
