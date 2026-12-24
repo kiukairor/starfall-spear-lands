@@ -30,6 +30,7 @@ function earthShadeStep() {
   if (!ESH.mesh || ESH.root !== EC.root) { if (!EC.root || !EL.u) return; earthShadeBuild(EC.root); } ESH.n = 0; const c = R.camera.position, dawn = EL.u.uDawn.value > 0.5;
   if (!R.heroHide && !G.kart && R.hero && R.hero.visible) earthShadeOf(G.player.x / PX, G.player.y / PX, false);
   for (const s of EARTH_SOLIDS) if (s[0].startsWith('column')) earthShadeOf(s[1], s[2], false, 1.9, 3.4);
+  for (const v of R.npcViews || []) if (v.model.visible) earthShadeOf(v.model.position.x, v.model.position.z, false, v.npc.sits ? 0.75 : 1); // the ones with a name
   if (typeof CROWD !== 'undefined' && !CROWD.off) { const N = []; for (const w of CROWD.list) { if (w.gone || w.off) continue; const d = Math.abs(w.x - c.x) + Math.abs(w.z - c.z); if (d < 44) N.push([d, w]); } N.sort((a, b) => a[0] - b[0]); for (const [, w] of N.slice(0, earthLite() ? 8 : 26)) earthShadeOf(w.x, w.z, w.um >= 0 && !dawn, w.tall || 1); }
   const g = ESH.mesh.geometry; g.setDrawRange(0, ESH.n * 24); for (const n of ['position', 'aA', 'aS']) g.attributes[n].needsUpdate = true; ESH.mesh.visible = ESH.n > 0;
 }
