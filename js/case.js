@@ -25,6 +25,10 @@ const N = {
   N45: ['aria', 'They go straight up the wall. Our thief does not use doors.'], N46: ['lio', 'I am not allowed in castles. I was not allowed out, either. I am coming in.'], N47: ['aria', 'Look at the gate and think: up.'],
   NINE: ['lio', 'Nine more! I have never counted past forty. I will have to learn new numbers.'], N74: ['aria', 'We left here in a hurry last time. We left a thing or two undone. The moon, for one.'], N75: ['aria', 'Thank you, Zapachou. One spark and we are in colour again.'], N78: ['lio', 'Sixty-four. I have run out of slate. I am writing on my sleeve.'],
   N79: ['aria', 'Somebody visits this stone. Every evening. On tiptoe.'], N80: ['lio', 'That one has your name on it. I did not like to say.'], N84: ['aria', 'The ferryman\'s coin. He has been one short for nine hundred years. Shall we?'],
+  N66: ['ves', 'Twelve. I counted. It is tomorrow. I had forgotten what it looked like.'], N67: ['ottoline', 'Midnight! Thank you all for coming. Goodnight. Goodnight. Not you, you have my spoon.'],
+  N68: ['dob', 'They are going to bed. All of them. I shall have nobody to hush. I shall miss it.'], N69: ['minna', 'They are ticking. Every one of them. I am going to be late for everything.'], N70: ['lio', 'One.'],
+  N72: ['lio', 'Will you come back tomorrow? There is a tomorrow now. I checked.'], N73: ['ves', 'Keep the lantern. We have a large one now.'],
+  N85: ['ves', 'Good morning. I have been practising. Good morning. Good morning.'], N86: ['lio', 'Two.'], N87: ['lio', 'Three. It keeps happening.'],
 };
 
 // ---------- The people ----------
@@ -33,7 +37,7 @@ const atMetres = (n, get) => { for (const [k, i, c] of [['dx', 0, 'cx'], ['dy', 
 {
   const add = [
     atMetres({ id: 'dob', zone: 'grave_fields', model: { figure: 'stout', skin: '#c79f86', shirt: '#4d5a44', pants: '#3a3630', hair: 'ring', hairColor: '#5b4a38', beard: 'short', scale: 1.3, wear: ['coat', 'scarf', 'belt'], over: '#57624a', trim: '#7a5a3a', under: '#8f8468', build: { belly: 0.9, chest: 0.9, jaw: 1, nose: 1.1, cheeks: 0.8, limbs: 0.8 } }, own: (m, q) => viewDob(m, q) }, () => [DOB.x, DOB.z]),
-    atMetres({ id: 'ottoline', zone: 'hollow_woods', make: () => makeCountess(), model: { scale: 0.8 }, own: (m, q) => viewCountess(m, q) }, () => [COACH.x + 0.55, COACH.z + 0.75]),
+    atMetres({ id: 'ottoline', zone: 'hollow_woods', make: () => makeCountess(), model: { scale: 0.8 }, own: (m, q) => viewCountess(m, q) }, () => [COACH.x + 1.1, COACH.z + 1.3]),
     atMetres({ id: 'minna', zone: 'nocturne_refuge', model: { figure: 'woman', skin: '#8d5f43', shirt: '#7a4a34', pants: '#3a3a44', hair: 'curly', hairColor: '#a4502c', hat: 'headband', hatColor: '#c09a4a', scale: 0.88, wear: ['shirt', 'apron', 'belt'], over: '#5d6f78', trim: '#8a5a34', build: { limbs: -0.4, chest: -0.2, nose: 0.4, cheeks: 0.5 } } }, () => [SHOP.x - 1.9, SHOP.z + 1.3]),
   ];
   for (const n of add) { n.when = () => true; NPCS.push(n); NPC_BY_ID[n.id] = n; }
@@ -155,7 +159,7 @@ function buildCase(g) {
   }
   { // the hedge, and the kart in it. It stays there for the rest of the game.
     const q = V.hedge = new THREE.Group(), leaf = scanMaterial('#35502f', 'bark', 0.8, { roughness: 1 }), L = [], r = seededRandom(21), c = Math.cos(HEDGE.a), s = Math.sin(HEDGE.a); for (let i = 0; i < 26; i++) { const u = (i % 13) / 12 * 5.2 - 2.6, back = i > 12, gap = !back && Math.abs(u) < 0.85; if (gap) continue; L.push(placed(sculpt(new THREE.IcosahedronGeometry(0.62, 2), 0.16, 4, i), u, 0.5 + r() * 0.35, (back ? 0.55 : 0) + r() * 0.2, r() * 3, r() * 3, 0, 1, 1.15, 0.9)); }
-    const hedge = mesh(mergeAll(L), leaf, 0, 0, 0, q); hedge.receiveShadow = true; const kart = V.kart = makeToyKart('#c8452e'); kart.position.set(0, 0.3, 0.1); kart.rotation.set(0.32, 0.1, 0.16); q.add(kart); if (kart.userData.wheels && kart.userData.wheels[0]) kart.userData.wheels[0].visible = false; q.position.set(HEDGE.x, y(HEDGE.x, HEDGE.z), HEDGE.z); q.rotation.y = Math.PI / 2 - HEDGE.a; g.add(q);
+    const hedge = mesh(mergeAll(L), leaf, 0, 0, 0, q); hedge.receiveShadow = true; const kart = V.kart = makeToyKart(carPaint(true)); kart.position.set(0, 0.3, 0.1); kart.rotation.set(0.32, 0.1, 0.16); q.add(kart); if (kart.userData.wheels && kart.userData.wheels[0]) kart.userData.wheels[0].visible = false; q.position.set(HEDGE.x, y(HEDGE.x, HEDGE.z), HEDGE.z); q.rotation.y = Math.PI / 2 - HEDGE.a; g.add(q);
     for (const u of [-2.1, -1.2, 0, 1.2, 2.1]) addCollider({ x: (HEDGE.x - Math.sin(HEDGE.a) * u - c * 0.2) * PX, y: (HEDGE.z + Math.cos(HEDGE.a) * u - s * 0.2) * PX, r: 0.75 * PX }); V.kartLamp = lightPoints([[HEDGE.x + c * 0.5, 1.35, HEDGE.z + s * 0.5, 2.2]], '#ffb45e'); V.kartLamp.userData.set(0, 0.45); g.add(V.kartLamp); mesh(geo('paper-ball', () => new THREE.SphereGeometry(0.2, 12, 10)), neon('#ffb45e'), c * 0, 1.32, 0.55, q).scale.setScalar(0.8);
   }
   buildShop(g, y); buildCoach(g, y); buildGrave(g, y); buildNightGate(g, y);
@@ -232,7 +236,7 @@ function buildShop(g, y) { // Minna's: a roof, a bench, eleven clocks that agree
 function stepDob(dt) {
   const D = DOB; if (D.go) { const dx = D.go[0] - D.x, dz = D.go[1] - D.z, d = Math.hypot(dx, dz); D.v = 1.5; if (d < 0.08) { D.go = null; D.v = 0; if (D.back) D.back = false; } else { D.x += dx / d * Math.min(d, 1.5 * dt); D.z += dz / d * Math.min(d, 1.5 * dt); D.a = lerpAngle(D.a, Math.atan2(dz, dx), Math.min(1, dt * 5)); } } else D.v = 0;
   if (D.climb > 0) { D.climb += dt; if (D.climb > 7.4) { D.climb = 0; meet('dob', 2); remark(N.N28); CS.hushT = 3.4; } }
-  if (CS.hushT > 0 && !remarksBusy() && (CS.hushT -= dt) <= 0) { const q = GH.list[0]; if (q) { q.x = D.x - 2.2; q.z = D.z + 2.6; q.st = 'drift'; q.cd = 20; q.sleep = 0; } playDialogue([N.N26], () => learnSpell('hush')); }
+  if (CS.hushT > 0 && quietNow('dob', dt) && (CS.hushT -= dt) <= 0) { const q = GH.list[0]; if (q) { q.x = D.x - 2.2; q.z = D.z + 2.6; q.st = 'drift'; q.cd = 20; q.sleep = 0; } playDialogue([N.N26], () => learnSpell('hush')); }
   if (met('dob') === 2 && knowsSpell('hush') && caseIs('n_three')) { const q = GH.list[0]; if (q && q.sleep <= 0) { q.x += (D.x - 2.2 - q.x) * Math.min(1, dt * 2); q.z += (D.z + 2.4 - q.z) * Math.min(1, dt * 2); q.cd = Math.max(q.cd, 3); q.st = 'drift'; } } // it is telling its long story, and stays for it
 }
 function viewDob(m) {
@@ -243,6 +247,8 @@ function viewDob(m) {
 
 // ---------- The steps ----------
 
+// Nobody talks at this moment, or somebody has been talking for so long that the story does not wait any more.
+const quietNow = (k, dt, max = 7) => { const w = CS.wait = CS.wait || {}; if (!remarksBusy()) { w[k] = 0; return true; } return (w[k] = (w[k] || 0) + dt) > max; };
 const placeOf = (x, z, label) => ({ x: x * PX, y: z * PX, label });
 const nearestPerson = () => { const L = [['dob', DOB.x, DOB.z, 'Dob'], ['ottoline', COACH.x + 1.6, COACH.z + 1.6, 'The Countess'], ['minna', SHOP.x - 1.6, SHOP.z + 1.8, 'Minna']].filter(q => met(q[0]) < 9).sort((a, b) => Math.hypot(a[1] - G.player.x / PX, a[2] - G.player.y / PX) - Math.hypot(b[1] - G.player.x / PX, b[2] - G.player.y / PX)); if (CS.person && L.some(q => q[0] === CS.person)) return L.find(q => q[0] === CS.person); CS.person = L[0] && L[0][0]; return L[0]; };
 const wayAhead = () => { const W = CS.way || [], [x, z] = heroAt(); let b = 0, bd = 1e9; W.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; b = i; } }); return { i: b, d: bd, next: W[Math.min(W.length - 1, b + 11)] }; };
@@ -254,7 +260,7 @@ Object.assign(OWN_STEPS, {
   n_trail: { at: () => { const [x, z] = heroAt(), b = nightBook(); if (x < 69 && z < 34) return placeOf(NGATE.x - 5, NGATE.z - 2, 'The gate'); if (!b.trail) return placeOf(LADDER.x + 1, LADDER.z - 1.5, 'The ladder'); const w = wayAhead(); return CS.lost > 20 ? placeOf(w.next[0], w.next[1], 'Footprints') : null; }, now: () => (nightBook().trail ? (nearHero(NGATE.x, NGATE.z, 14) && !nightBook().gate ? 'Press 3. Lift the gate.' : 'Follow the silver footprints') : ''), hint: () => 'Press 1 for Glow: the footprints shine. Ghosts sleep when you press 2.', skip() { const b = nightBook(); b.trail = b.gate = 1; NGATE.h = 3.4; clue('shoes'); chapterMark('n_trail'); } },
 });
 Object.assign(OWN_NAMES, { n_ves: 'Old Ves', n_pond: 'The pond', n_glove: 'The moon in the water', n_three: 'Somebody who knows', n_trail: 'Footprints', n_ball: 'The music box', n_door: 'The clock room', n_shade: 'Shade', n_moon: 'The moon' });
-FINDS.push({ id: 'n_glove', lake: 'moonpond', a: 0, d: 9, say: 'take the glove', name: 'A Long White Glove', text: 'Real silk. It is covered in silver dust, as if it had held something very bright.', gain: 'A clue' },
+FINDS.push({ id: 'n_glove', lake: 'moonpond', a: 0, d: 9, near: 3, say: 'take the glove', name: 'A Long White Glove', text: 'Real silk. It is covered in silver dust, as if it had held something very bright.', gain: 'A clue' },
   { id: 'n_ferry', lake: 'moonpond', a: 2.2, d: 2.2, say: 'pick up the coin', name: 'The Ferryman\'s Coin', text: 'An old coin with a boat on it. The Ferryman\'s Tin in the Grave Fields has been one short for nine hundred years.', gain: 'Take it to the Ferryman\'s Tin' },
   { id: 'n_dust1', lake: 'moonpond', a: 0.9, d: 2.6, say: 'pick up the silver pebble', name: 'A Pebble of Moon Dust', text: 'It weighs nothing, and it would rather be higher up. Minna pays well for these.', gain: '+120 credits' }, { id: 'n_dust2', lake: 'moonpond', a: 4.1, d: 2.4, say: 'pick up the silver pebble', name: 'A Pebble of Moon Dust', text: 'It hums a little when you hold it to your ear.', gain: '+120 credits' }, { id: 'n_dust3', lake: 'moonpond', a: 5.4, d: 2.9, say: 'pick up the silver pebble', name: 'A Pebble of Moon Dust', text: 'The last one. The bottom of the pond looks tidier without them.', gain: '+120 credits' });
 
@@ -268,10 +274,10 @@ function stepCase(dt) {
   if (LN.glow > 0 && nearHero(23, 121, 7)) nightOnce('N79', N.N79, ...(LIO.mode === 'follow' ? [N.N80] : []));
   if (zapWith() && !LN.lit && hasLantern() && !LN.forced && LN.outT > 0.9 && Math.hypot(BD.x / PX - x, BD.y / PX - z) < 6) { sparks(G.player.x, G.player.y, '#ffe27a', 14, 1.0); relight('zap'); nightOnce('N75', N.N75); }
   if (!free) return;
-  if (next === 'n_ves') { if (b.lantern && !b.lio) { if (!CS.lioComes && !remarksBusy()) CS.lioComes = G.time + 1.5; if (CS.lioComes && G.time > CS.lioComes) lioJoins(); } else if (!b.lantern && CS.t > 14 && !remarksBusy() && !nearHero(REFUGE.x - 5, REFUGE.z + 2, 16) && nightTold('cough')) { voice('sawtooth', 130, 90, 0.18, 0.12, 0, 0, 0.02); voice('sawtooth', 120, 85, 0.2, 0.12, 0.3, 0, 0.02); } }
-  else if (next === 'n_pond') { if (nearHero(POND.x, POND.z, 12.4) && !b.clues.moon) { clue('moon'); pondFilm(); } else if (b.clues.moon && b.clues.ladder && !remarksBusy()) { nightTold('N19'); chapterMark('n_pond'); } }
+  if (next === 'n_ves') { if (b.lantern && !b.lio) { if (!CS.lioComes && quietNow('lio', dt)) CS.lioComes = G.time + 1.5; if (CS.lioComes && G.time > CS.lioComes) lioJoins(); } else if (!b.lantern && CS.t > 14 && !remarksBusy() && !nearHero(REFUGE.x - 5, REFUGE.z + 2, 16) && nightTold('cough')) { voice('sawtooth', 130, 90, 0.18, 0.12, 0, 0, 0.02); voice('sawtooth', 120, 85, 0.2, 0.12, 0.3, 0, 0.02); } }
+  else if (next === 'n_pond') { if (nearHero(POND.x, POND.z, 12.4) && !b.clues.moon) { clue('moon'); pondFilm(); } else if (b.clues.moon && b.clues.ladder && quietNow('pond', dt)) { nightTold('N19'); chapterMark('n_pond'); } }
   else if (next === 'n_glove') { if (G.player.dive > 0.7 && nearHero(POND.x, POND.z, 8)) nightOnce('N21', N.N21); if (G.prog.found.n_glove) { if (clue('glove')) remark(N.N22); chapterMark('n_glove'); } }
-  else if (next === 'n_three') { if (CS.sum > 0 && !remarksBusy() && (CS.sum -= dt) <= 0) remark(N.N39, N.N40); if (chapterCount('n_three') >= 3 && !(CS.sum > 0) && !remarksBusy()) { if (nightTold('N39')) { remark(N.N39, N.N40); return; } chapterMark('n_three'); } }
+  else if (next === 'n_three') { if (CS.sum > 0 && quietNow('sum', dt)) CS.sum -= dt; if (chapterCount('n_three') >= 3 && !(CS.sum > 0)) { chapterMark('n_three'); if (nightTold('N39')) remark(N.N39, N.N40); } }
   else if (next === 'n_trail') {
     if (LN.glow > 0 && nearHero(LADDER.x, LADDER.z, 8) && !b.trail) { b.trail = 1; remark(N.N42); saveGame(); } const w = wayAhead(); if (w.d < 11) { if (!b.trail && LN.glow > 0 && w.i > 5) { b.trail = 1; remark(N.N42); } } CS.lost = LN.lit && w.d < LN.r ? 0 : CS.lost + dt;
     if (nearHero(NGATE.x + 3, NGATE.z + 1.4, 7) && LN.lit && !b.clues.shoes) { clue('shoes'); remark(N.N45); } if (nearHero(NGATE.x, NGATE.z, 9) && !b.gate && b.clues.shoes) nightOnce('N47', N.N47); if (b.gate && x < NGATE.x - 1.2) chapterMark('n_trail');
@@ -285,14 +291,22 @@ function pondFilm() { // the moon in the water, the sky without one, the ladder
 
 // ---------- Every frame ----------
 
+// Whoever stands in the middle of this story owns what the steps before gave: true for every game played through; the Captain's jumps
+// (js/captain.js) and a save from another day get it here.
+function healBook() {
+  if (chapterLater('nocturne')) return; const b = nightBook(), d = id => chapterHas(id), c = b.clues, give = (o, k) => { if (!o[k]) o[k] = 1; };
+  if (d('n_ves')) { b.lantern = 1; b.lio = 1; } if (d('n_pond')) { give(c, 'moon'); give(c, 'ladder'); } if (d('n_glove')) { give(c, 'glove'); G.prog.found.n_glove = 1; }
+  if (d('n_three')) { b.met = { dob: 9, ottoline: 9, minna: 9 }; for (const s of ['glow', 'hush', 'lift']) give(b.spells, s); } if (d('n_trail')) { b.trail = b.gate = 1; give(c, 'shoes'); } if (d('n_ball')) b.ball = 1; if (d('n_door')) { b.keeper = 1; give(c, 'gloves'); }
+}
 function enterNocturne() { // a new world has been built
-  CS.world = R.world; LIFTS.length = HUSHES.length = 0; CS.t = 0; CS.lioComes = 0; CS.unveil = met('minna') >= 1 ? 9 : 0; CS.sum = 0; CS.hushT = met('dob') === 2 && !knowsSpell('hush') ? 2 : 0; LN.lit = true; LN.glow = LN.blue = LN.self = 0; LN.up = LN.film = null; LN.hide = false; LIO.mode = 'home'; LIO.spot = null; LIO.act = ''; LIO.y = 0; LIO.word = ''; LIO.show = 0; LIO.crumbs = []; GH.seat = null; Object.assign(DOB, met('dob') === 1 || met('dob') === 2 ? { x: LADDER.x - 1.5, z: LADDER.z - 0.2, go: null, climb: 0 } : { x: 61.2, z: 112.6, go: null, climb: 0 }); NGATE.h = nightBook().gate ? 3.4 : 0;
+  healBook();
+  CS.world = R.world; CS.shipT = 0; CS.filmLamp = null; LIFTS.length = HUSHES.length = 0; CS.t = 0; CS.lioComes = 0; CS.unveil = met('minna') >= 1 ? 9 : 0; CS.sum = 0; CS.hushT = met('dob') === 2 && !knowsSpell('hush') ? 2 : 0; LN.lit = true; LN.glow = LN.blue = LN.self = 0; LN.up = LN.film = null; LN.hide = false; LIO.mode = 'home'; LIO.spot = null; LIO.act = ''; LIO.y = 0; LIO.word = ''; LIO.show = 0; LIO.crumbs = []; GH.seat = null; Object.assign(DOB, met('dob') === 1 || met('dob') === 2 ? { x: LADDER.x - 1.5, z: LADDER.z - 0.2, go: null, climb: 0 } : { x: 61.2, z: 112.6, go: null, climb: 0 }); NGATE.h = nightBook().gate ? 3.4 : 0;
   const g = CS.g = new THREE.Group(); R.world.add(g); buildLamps(g); buildForty(g); buildGhosts(g); buildCase(g); buildCitadel(g); buildMoon(g);
   if (chapterLater('nocturne') && !nightBook().lantern) { const b = nightBook(); b.lantern = 1; if (!b.done.n_ves) { b.lio = 1; b.done.n_ves = 1; } nightOnce('N74', N.N74); } // a game from before R11: Ves's lantern hangs at the ship
 }
 function stepNocturne(dt) {
   if (CS.world !== R.world) enterNocturne(); if (GH.world !== R.world) { GH.world = R.world; makeGhosts(); }
-  stepLantern(dt); stepGhosts(dt); stepCase(dt); stepCitadel(dt); stepMoon(dt); stepLio(dt);
+  stepLumen(dt); stepLantern(dt); stepGhosts(dt); stepCase(dt); stepCitadel(dt); stepMoon(dt); stepLio(dt);
 }
 function viewNocturne(dt) {
   if (CS.world !== R.world || !G.prog) return; const V = CS.V, t = G.time, open = nightOpen() && !morningCame();
@@ -303,5 +317,5 @@ function viewNocturne(dt) {
 }
 // Every light there is: the painter counts the six nearest.
 function lightsOfNocturne() {
-  const [x, z] = heroAt(), V = CS.V; if (hasLantern() && LN.r > 0.2) lookLight(x, z, LN.r); for (const q of LN.burn) if (Math.abs(q[0] - x) + Math.abs(q[1] - z) < 90) lookLight(...q); if (V.shopLamp) lookLight(...V.shopLamp); lookLight(COACH.x, COACH.z, 3.4); lookLight(HEDGE.x, HEDGE.z, 2.6); if (!morningCame()) lookLight(POND.x, POND.z, DV.sub ? 9 : 4.4); if (zapWith()) { lookLight(BD.x / PX, BD.y / PX, 3); SILVER_U.M.value.set(BD.x / PX, BD.y / PX, 3); } else SILVER_U.M.value.z = 0;
+  const [x, z] = heroAt(), V = CS.V; if (CS.filmLamp) lookLight(...CS.filmLamp); if (hasLantern() && LN.r > 0.2) lookLight(x, z, LN.r); for (const q of LN.burn) if (Math.abs(q[0] - x) + Math.abs(q[1] - z) < 90) lookLight(...q); if (V.shopLamp) lookLight(...V.shopLamp); lookLight(COACH.x, COACH.z, 3.4); lookLight(HEDGE.x, HEDGE.z, 2.6); if (!morningCame()) lookLight(POND.x, POND.z, DV.sub ? 9 : 4.4); if (zapWith()) { lookLight(BD.x / PX, BD.y / PX, 3); SILVER_U.M.value.set(BD.x / PX, BD.y / PX, 3); } else SILVER_U.M.value.z = 0;
 }

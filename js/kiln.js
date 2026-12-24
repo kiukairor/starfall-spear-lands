@@ -12,7 +12,7 @@ const kilnSpot = () => (G.planet && G.planet.id === 'pyra' && kilnChapter() && !
 const ariaHeld = () => !!G.prog && stepFrom('p_feed') && !stepPast('h_lumen') && !storyFlag('crashAgain') && !storyFlag('ariaBack');
 const lampsLeft = () => (KN.lampK = currentStep().lamps === undefined ? 5 : stepIs('p_gate') && (buddyState().big || 0) > 0.5 ? 2 : currentStep().lamps);
 const newLumen = () => !!G.prog && storyFlag('newShip');
-const padEmpty = () => !!G.planet && !!G.prog && !storyFlag('crashAgain') && !(typeof HC !== 'undefined' && HC.built === G.prog) && (G.planet.id === 'pyra' && kilnChapter() || G.planet.id === 'haven' && stepFrom('h_home') && !stepPast('h_lumen'));
+const padEmpty = () => !!G.planet && !!G.prog && lumenComing() || !!G.planet && !!G.prog && !storyFlag('crashAgain') && !(typeof HC !== 'undefined' && HC.built === G.prog) && (G.planet.id === 'pyra' && kilnChapter() || G.planet.id === 'haven' && stepFrom('h_home') && !stepPast('h_lumen'));
 function kilnFlags(s, step) {
   const f = s.flags, set = (k, on) => { if (on) f[k] = true; else delete f[k]; }, in_ = (a, b) => step >= STEP_AT[a] && step <= STEP_AT[b];
   set('unarmed', in_('p_light', 'h_lumen') && !f.crashAgain); set('newShip', step > STEP_AT.h_lumen); set('ariaBack', false);
