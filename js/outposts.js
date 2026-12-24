@@ -6,7 +6,7 @@ const ring3 = (n, f, from = 0) => { for (let i = 0; i < n; i++) f(from + i / n *
 
 // Haven: a colony hall under a copper dome, with a tall comms mast.
 BODIES.hub_haven = { cell: 0.036, hide: 'plaster', sculpt(S) {
-  S.bone('b', 0, 0, 0); const W = () => S.paint('#cfc4ae', { rough: 0.8 }), C = () => S.paint('#b06a3a', { rough: 0.42, metal: 0.5 }), D = () => S.paint('#3a3a40', { rough: 0.5, metal: 0.4 });
+  S.bone('b', 0, 0, 0); const W = () => S.paint('#6f6a5e', { rough: 0.88 }), C = () => S.paint('#3f5148', { rough: 0.55, metal: 0.45 }), D = () => S.paint('#3a3a40', { rough: 0.5, metal: 0.4 });
   W(); S.drum('b', [0, 0.3, 0], 0.98, 0.32, 0.04, 0.02); C(); S.ball('b', [0, 0.6, 0], [0.98, 0.62, 0.98], 0.02); S.carve(q => q.cutBlock('b', [0, 0.28, 0], [1.2, 0.33, 1.2], 0.01)); D(); S.hoop('b', [0, 0.62, 0], 0.98, 0.045, 0.01); 
   W(); S.block('b', [0, 0.33, 0.98], [0.36, 0.36, 0.22], 0.05, 0.03); C(); S.limb('b', [-0.4, 0.7, 1.0], [0.4, 0.7, 1.0], 0.07, 0.07, 0.02); 
   W(); S.ball('b', [0.2, 1.52, 0.06], [0.19, 0.19, 0.06], 0.01, [0.3, 0.5, 0]); 
@@ -114,8 +114,8 @@ const HUB_PARTS = {}, HUB_TRIM = {
 function hubParts(id) {
   if (HUB_PARTS[id]) return HUB_PARTS[id];
   const g = new THREE.Group(), scanned = (c, key, m, extra) => scanMaterial(c, key, m, extra);
-  const M = { steel: scanned('#5b5f64', 'paint', 1.4, { metalness: 0.55, roughness: 0.55 }), paint: scanned({ haven: '#7d6a50', pyra: '#7a4a30' }[id] || '#7d8890', 'paint', 1.6, { metalness: 0.2, roughness: 0.6 }), copper: scanned('#8c4f2c', 'paint', 2, { metalness: 0.6, roughness: 0.5 }), orange: scanned('#c45f28', 'paint', 2, { metalness: 0.15, roughness: 0.55 }), gold: scanned('#c09a4a', 'paint', 2, { metalness: 0.8, roughness: 0.35 }), stone: scanned('#8d8779', 'stone', 5, { roughness: 0.95 }), wood: scanned({ nocturne: '#4a3a34', verdant: '#7a5636' }[id] || '#6a4a30', 'planks', 2.2, { roughness: 0.85 }), tile: scanned('#2f7f86', 'paint', 1, { roughness: 0.3 }),
-    glass: new THREE.MeshStandardMaterial({ color: '#44565c', roughness: 0.14, metalness: 0, envMapIntensity: 2.4, emissive: '#6a4422', emissiveIntensity: 0.55 }), lamp: mat({ nocturne: '#c4702a' }[id] || '#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
+  const M = { steel: scanned('#5b5f64', 'paint', 1.4, { metalness: 0.55, roughness: 0.55 }), paint: scanned({ haven: '#4a3f33', pyra: '#7a4a30' }[id] || '#7d8890', 'paint', 1.6, { metalness: 0.2, roughness: 0.6 }), copper: scanned({ haven: '#38463f' }[id] || '#8c4f2c', 'paint', 2, { metalness: 0.6, roughness: 0.5 }), orange: scanned('#c45f28', 'paint', 2, { metalness: 0.15, roughness: 0.55 }), gold: scanned('#c09a4a', 'paint', 2, { metalness: 0.8, roughness: 0.35 }), stone: scanned({ haven: '#5d5a50' }[id] || '#8d8779', 'stone', 5, { roughness: 0.95 }), wood: scanned({ nocturne: '#4a3a34', verdant: '#7a5636' }[id] || '#6a4a30', 'planks', 2.2, { roughness: 0.85 }), tile: scanned('#2f7f86', 'paint', 1, { roughness: 0.3 }),
+    glass: new THREE.MeshStandardMaterial({ color: '#2c3436', roughness: 0.14, metalness: 0, envMapIntensity: 1.6, emissive: { haven: '#ff7a2c' }[id] || '#6a4422', emissiveIntensity: { haven: 1.15 }[id] || 0.55 }), lamp: mat({ nocturne: '#c4702a', haven: '#ff9a4c' }[id] || '#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
   const p = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); };
   HUB_TRIM[id](p, M, (x, y, z) => new THREE.BoxGeometry(x, y, z), (a, b, h) => new THREE.CylinderGeometry(a, b, h, 10));
   g.children.forEach(o => { o.castShadow = !o.material.isMeshBasicMaterial; }); packTown(g);
@@ -130,7 +130,7 @@ function buildHub(planet) {
   m.position.set((z.cx + HUB_OFFSET.x) / PX, 0, (z.cy + HUB_OFFSET.y) / PX);
   m.rotation.y = -0.12;
   dressHub(m, planet.id);
-  R.world.add(m); R.hub = m;
+  R.world.add(m); R.hub = m; if (planet.id === 'haven') { m.updateMatrix(); hearthLight([m.matrix]); } // js/mood.js
 }
 // The armoury stand of a sector: lit when it is open to you, dark and barred until you hold the sector.
 makeTerminal = function (owned) {
@@ -145,10 +145,10 @@ makeGarage = function () { const g = new THREE.Group(); g.add(sculptedProp('shed
 // Every outpost stands on its own planet's ground, among that planet's things.
 (function () {
   const O = {
-    haven: { ground: '#5f8a48', ground2: '#6f9a52', fog: '#c8ecff', kind: 'grass', grass: { base: '#3f7a2e', tip: '#7fb24e', density: 0.7 }, decor: { tree: 4, bush: 4, flower: 4, hex_crate: 2, neon_lamp: 2, solar_panel: 1, grass: 4 }, weather: 'leaves' },
-    glacius: { ground: '#d2dde8', ground2: '#c4d2e0', fog: '#9fb8e0', kind: 'snow', decor: { snowpine: 6, rock: 2 }, weather: 'snow' },
+    haven: { ground: '#36442d', ground2: '#414c31', fog: '#56606a', kind: 'grass', grass: { base: '#1c2e1c', tip: '#6f7044', density: 0.7 }, decor: { tree: 4, bush: 4, flower: 4, hex_crate: 2, neon_lamp: 2, solar_panel: 1, grass: 4 }, weather: 'leaves' },
+    glacius: { ground: '#d2dde8', ground2: '#c4d2e0', fog: '#3c4f72', kind: 'snow', decor: { snowpine: 6, rock: 2 }, weather: 'snow' },
     verdant: { ground: '#33682e', ground2: '#3f7836', fog: '#a0d0a0', kind: 'grass', grass: { base: '#1e5222', tip: '#5aa040', density: 0.8 }, decor: { palm: 3, fern: 6, bush: 4, flower: 3, neon_lamp: 1, hex_crate: 1 }, weather: 'leaves' },
-    kesh: { ground: '#d8c07a', ground2: '#e4cc88', fog: '#f0e0b0', kind: 'sand', decor: { tent: 3, cactus: 3, barrel: 2, rock: 2, neon_lamp: 1, hex_crate: 1 }, weather: 'sand' },
+    kesh: { ground: '#d8c07a', ground2: '#e4cc88', fog: '#b07a52', kind: 'sand', decor: { tent: 3, cactus: 3, barrel: 2, rock: 2, neon_lamp: 1, hex_crate: 1 }, weather: 'sand' },
     nocturne: { ground: '#45434a', ground2: '#393640', fog: '#4a4a6a', kind: 'rock', grass: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 }, decor: { deadtree: 4, neon_lamp: 4, fence: 2, rock: 2, tombstone: 1 }, weather: 'void' },
     pyra: { ground: '#262124', ground2: '#30292a', fog: '#4a2018', kind: 'rock', decor: { rock: 4, barrier: 4, hex_crate: 3, barrel: 2, neon_lamp: 1 }, weather: 'embers' },
   };

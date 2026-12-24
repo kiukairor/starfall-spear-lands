@@ -4,8 +4,8 @@
 const TREE_SETS = [
   // planet and kind of the THEMES tables: the packed GLB, the name of its shapes and how often each stands there (fiftieths of the places)
   { planet: 'glacius', kind: 'snowpine', glb: 'pines', name: 'pine', shapes: { a: 18, b: 17, c: 12, d: 3 }, cold: 1 },
-  { planet: 'haven', kind: 'tree', glb: 'haven_trees', name: 'haven', shapes: { a: 20, b: 14, c: 16 }, tone: [0.56, 0.64, 0.50] },
-  { planet: 'haven', kind: 'pine', glb: 'haven_trees', name: 'haven', shapes: { b: 25, c: 25 }, tone: [0.56, 0.64, 0.50] },
+  { planet: 'haven', kind: 'tree', glb: 'haven_trees', name: 'haven', shapes: { a: 20, b: 14, c: 16 }, tone: [0.44, 0.47, 0.36] },
+  { planet: 'haven', kind: 'pine', glb: 'haven_trees', name: 'haven', shapes: { b: 25, c: 25 }, tone: [0.44, 0.47, 0.36] },
   { planet: 'verdant', kind: 'tree', glb: 'verdant_trees', name: 'verdant', shapes: { a: 25, b: 25 }, tone: [0.74, 0.76, 0.70] },
   { planet: 'verdant', kind: 'palm', glb: 'verdant_trees', name: 'verdant', shapes: { c: 30, d: 20 }, tone: [0.50, 0.55, 0.46] },
 ]; // a set whose GLB is not packed is left out, and the old trees stay

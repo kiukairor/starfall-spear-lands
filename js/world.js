@@ -349,10 +349,11 @@ function fillZone(z, rnd) {
     if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
-    const big = kind === 'rock' ? 1.3 + rnd() * 2 : 0.95 + rnd() * 0.7;
-    put(x * M, y * M, kind, big, wallAt(x, y) - 0.12 * big - (S.rock > 0.6 ? 0.15 : 0));
+    const plain = kind === 'rock' ? 1.3 + rnd() * 2 : 0.95 + rnd() * 0.7, giant = d > 1.4 ? giantOf(z.planet, kind, x, y) : 0, big = giant || plain; // js/mood.js: elders among them
+    put(x * M, y * M, kind, big, wallAt(x, y) - 0.12 * Math.min(big, 1.6) - (S.rock > 0.6 ? 0.15 : 0));
     made++;
   }
+  plantRuins(z, put, solidAt, kept, crowded); // js/mood.js
   // Loose stones and plants at the foot of the walls.
   const small = kinds.filter(k => DECOR_SMALL.has(k));
   for (let n = 0, made = 0; n < 1600 && made < 120; n++) {
@@ -382,23 +383,28 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v };
+  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v, uWet: MOOD_WET, uTrail: { value: lookReal() ? 1 : 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'attribute vec2 blend; uniform float uRoll, uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal; vWp.x += uRoll; vUv.x += uRoll / uM;');
-    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV, uWet, uTrail; float gPool; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 7.0 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
         vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
-        if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * 1.15, trail * 0.85); }
+        if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * (1.15 + 0.45 * uTrail), trail * 0.85); }
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
           vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.7, wq.y * 0.86) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
         if (uRollV > 0.0) { float far = 1.0 - smoothstep(16.0, 48.0, length(vViewPosition)), run = min(1.0, uRollV * 4.0) * far; vec2 q = vec2((vWp.x + uRoll) * 0.16, vWp.z * 5.5); gnd *= 1.0 + 0.62 * run * (blowN(q) * 0.55 + blowN(q * vec2(1.7, 2.9)) * 0.45 - 0.5); } // long smears the way it runs
+        gPool = 0.0; if (uWet > 0.01) { // rain: the ground gets darker, and in its hollows water stands
+          #ifndef SHADOWMAP_TYPE_BASIC
+          float hol = blowN(vWp.xz * 0.31 + 3.0) * 0.62 + blowN(vWp.xz * 1.05) * 0.26 + (1.0 - ga.g) * 0.22; gPool = smoothstep(0.70 - 0.20 * uWet, 0.76 - 0.18 * uWet, hol) * (0.25 + 0.75 * trail) * (1.0 - smoothstep(0.03, 0.2, vBlend.y));
+          #endif
+          gnd *= mix(1.0, 0.62, uWet * 0.8) * mix(1.0, 0.45, gPool); }
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
@@ -419,10 +425,11 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         }`)
       .replace('void main() {', 'vec3 gRockCol, gSlope;\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, mix(0.62, 0.07, gPool), min(1.0, uWet * 0.7 * (1.0 - vBlend.y) + gPool)); roughnessFactor -= 0.22 * uTrail * smoothstep(0.25, 0.75, vBlend.x);')
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>
-        normal = normalize(mix(normal, flatN, max(gRock, min(0.8, gBlur * 3.0))));
+        normal = normalize(mix(normal, flatN, max(max(gRock, gPool * 0.96), min(0.8, gBlur * 3.0))));
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1); // real relief from the scan: steady when you move, unlike relief guessed from the colours
           vec3 grad = sign(det) * (dot(gSlope, dFdx(vWp)) * r1 + dot(gSlope, dFdy(vWp)) * r2) * gRock * 0.9;
@@ -435,7 +442,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   return m;
 }
 const ROCK_GREY = { glacius: 0.94, kesh: 0.55, nocturne: 0.7, pyra: 0.85 }; // how much of the moss in the photo is taken out
-const ROCK_COL = { haven: '#a89a86', glacius: '#8fa9c4', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#38323a' };
+const ROCK_COL = { haven: '#5d5a50', glacius: '#8fa9c4', verdant: '#7d8468', kesh: '#d8a878', nocturne: '#6f6a80', pyra: '#38323a' };
 
 // The settlement shares the ground of this neighbour.
 const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);
@@ -639,10 +646,10 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#d8c6ac', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#2d2a30' };
+const CRAG_COL = { haven: '#77705f', verdant: '#aab08e', kesh: '#f0c494', nocturne: '#9a94b0', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
-const ASHEN = { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4 };
-function ashen(m, kind) { const k = planetOfDecor() === 'pyra' && ASHEN[kind.split('_pyra')[0]]; if (!k || !m.color) return m; if (!m._ash) { const c = m._ash = m.clone(); c.color.multiplyScalar(k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return m._ash; }
+const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 } };
+function ashen(m, kind) { const p = planetOfDecor(), k = ASHEN[p] && ASHEN[p][kind.split('_' + p)[0]]; if (!k || k === 1 || !m.color) return m; const made = m._ash || (m._ash = {}); if (!made[k]) { const c = made[k] = m.clone(); c.color.multiplyScalar(k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return made[k]; }
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
 function buildDecor() {
@@ -663,7 +670,7 @@ function buildDecor() {
     const def = DECOR_DEFS[kind], items = by[kind], n = items.length, far = kind === 'rock' && DECOR_DEFS.rock_far ? 14 : kind === 'rock_far' ? 95 : DECOR_FAR[kind] || 85;
     const mats = new Float32Array(n * 16), cols = new Float32Array(n * 3);
     items.forEach((d, i) => {
-      dummy.position.set(d.x / PX, d.h || 0, d.y / PX); dummy.rotation.set(0, d.rot, 0); dummy.scale.setScalar(d.size); dummy.updateMatrix();
+      dummy.position.set(d.x / PX, d.h || 0, d.y / PX); dummy.rotation.set(d.lean || 0, d.rot, 0); dummy.scale.setScalar(d.size); dummy.updateMatrix();
       dummy.matrix.toArray(mats, i * 16); tmpColor.set(d.color || '#ffffff').toArray(cols, i * 3);
     });
     if (def.slim !== def.parts) def.slim = def.parts = fewerParts(def.parts);
@@ -821,6 +828,7 @@ function buildHouses(planet) {
     mats.forEach((q, i) => im.setMatrixAt(i, q.clone().scale(tmpV.setScalar(0.25))));
     R.world.add(im);
   }
+  if (planet.id === 'haven') hearthLight(mats); // js/mood.js
 }
 
 // ---------- Wings ----------
