@@ -136,7 +136,7 @@ function earthGoal() { const g = goalPlace(), f = g && wayFoot(g.x, g.z); return
 function goalPlace() {
   const s = earthStep(), hx = G.player.x / PX, hz = G.player.y / PX, P = earthPlaces(), ship = shipPos(), at = (id, line) => ({ x: P[id].x, z: P[id].z, id, line }), J = earthJob && jobs[earthJob];
   if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way }; }
-  if (s === 'e_ticket') return at('hanging', 'E060');
+  if (s === 'e_ticket') { let b = null, m = 90; if (typeof WHEELS !== 'undefined') for (const c of WHEELS.list) { const d = Math.hypot(c.x - hx, c.z - hz); if (d < m && !c.dead && !c.job && c.k !== 'boat' && c.mode !== 'drive' && !(c.v > 0.3)) { m = d; b = c; } } return b ? { x: b.x, z: b.z, id: 'car', line: null } : at('taxi', null); } // Streets: "Find something to drive": then the way leads to a car
   if (s === 'e_lamps' || s === 'e_under') { let b = null; for (const id of JOB_IDS) if (jobOpen(id)) { const q = P[EARTH_JOBS[id].place], d = Math.hypot(q.x - hx, q.z - hz) - (s === 'e_under' && id === 'e_search' ? 9999 : 0); if (!b || d < b.d) b = { d, x: q.x, z: q.z, id, line: EARTH_JOBS[id].way }; } return b; }
   if (s === 'e_413') return (earthProg().fin | 0) > 0 ? at('root', 'E060') : at('bench', 'E058');
   return { x: ship.x / PX, z: ship.y / PX, id: 'ship', line: 'E059' };
@@ -235,7 +235,7 @@ const lampHint = () => (earthJob ? EARTH_JOBS[earthJob].card : CW.words || 'Wher
 OWN_STEPS.e_ticket = { at: () => null, step() {}, hint: () => CW.words || 'Nobody here has locked a car in a long time.', skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
 OWN_STEPS.e_lamps = { at: () => null, step() {}, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
 OWN_STEPS.e_under = { at: () => null, step() {}, hint: lampHint, skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
-OWN_STEPS.e_413 = { at: () => null, step() {}, hint: () => '', skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
+OWN_STEPS.e_413 = { at: () => null, step() {}, hint: () => CW.words || 'Down by the river.', skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
 OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
 Object.assign(jobs.e_search, { begin() { startUnder(() => { if (earthJob === 'e_search') { jobDone('e_search'); remark(EW.E176); } }); }, reach: 1e9 });
 
