@@ -42,7 +42,7 @@ function packTown(g, keep = []) {
     for (let k = 0; k < count; k++) {
       v.fromBufferAttribute(at.position, k).applyMatrix4(mx); P.set([v.x, v.y, v.z], (p + k) * 3); if (o.castShadow) SP.set([v.x, v.y, v.z], (sp + k) * 3);
       v.fromBufferAttribute(at.normal, k).applyMatrix3(nm).normalize(); N[(p + k) * 4] = v.x * 127; N[(p + k) * 4 + 1] = v.y * 127; N[(p + k) * 4 + 2] = v.z * 127;
-      c.copy(m.color); if (m.vertexColors && at.color) c.multiply(tmpColor.fromBufferAttribute(at.color, k)); if (wet && !basic) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; if (l > 0.10) c.multiplyScalar((0.10 + (l - 0.10) * 0.22) / l); } const top = basic ? 2 : 1; // glowing paint may be brighter than white
+      c.copy(m.color); if (m.vertexColors && at.color) c.multiply(tmpColor.fromBufferAttribute(at.color, k)); if (wet && !basic) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; if (l > 0.08) c.multiplyScalar((0.08 + (l - 0.08) * 0.16) / l); } const top = basic ? 2 : 1; // glowing paint may be brighter than white
       T[(p + k) * 4] = Math.min(255, Math.sqrt(c.r / top) * 255); T[(p + k) * 4 + 1] = Math.min(255, Math.sqrt(c.g / top) * 255); T[(p + k) * 4 + 2] = Math.min(255, Math.sqrt(c.b / top) * 255); T[(p + k) * 4 + 3] = Math.min(255, copies / 3 * 255);
       S[(p + k) * 4] = (basic ? 0 : m.metalness) * 255; S[(p + k) * 4 + 1] = (basic ? 1 : m.roughness) * 255; S[(p + k) * 4 + 2] = glow * 255; S[(p + k) * 4 + 3] = kind * 85;
     }
