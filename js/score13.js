@@ -208,7 +208,8 @@ function earthBell(who, vol = 0.8, pan) {
   const c = AUDIO.ctx, s = k.notes[0], strike = (at, v) => { const src = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); src.buffer = s.buf; g.gain.value = PLAYERS[i][0] * s.gain * v * far; p.pan.value = pan === undefined ? PLAYERS[i][3] : pan; src.connect(g).connect(p).connect(B.out); p.connect(B.wet); src.start(c.currentTime + 0.01 + at, s.start); };
   strike(0, vol); if (who === 'ship') strike(0.37, vol * 0.8); return true;
 }
+// The car radio keeps the orchestra silent for some seconds more; when the last drive begins, that silence ends at once.
 function step13() {
-  if (!AUDIO.ctx) return; const go = typeof LD !== 'undefined' && !!LD.on; if (go && !S13.go) SCORE.hushTill = 0; S13.go = go; // the car radio keeps the orchestra silent for some seconds more: not on the last drive if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13();
+  if (!AUDIO.ctx) return; const go = typeof LD !== 'undefined' && !!LD.on; if (go && !S13.go) SCORE.hushTill = 0; S13.go = go; if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13();
 }
 setInterval(step13, 120);
