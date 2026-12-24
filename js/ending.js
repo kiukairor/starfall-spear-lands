@@ -44,9 +44,18 @@ function keysScene(done) {
       at: (t, pos, look) => { const k = easeIO(t); W(1.0 - k * 0.45, 2.0 - k * 0.2, 2.9 - k * 0.5, pos); W(0, 1.45 + k * 0.08, 0, look); } },
     { dur: 1.2, fov: 34, at: (t, pos, look) => { const k = easeIO(t); W(-0.62 + k * 0.2, 1.72, 0.35 + k * 0.12, pos); W(0, 1.62, 3.1, look); } },
   ], () => {
-    R.handsFree = false; R.ariaAt = null; PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < 4 ? 0.14 : 0; }); if (five) falseKey(keys[4], true);
-    GV.film = [0.35, 0, 4, 0]; PED.hold = true; R.cam.ready = false; done();
+    PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < 4 ? 0.14 : 0; }); if (five) falseKey(keys[4], true);
+    GV.film = [0.15, 0, 4, 0]; PED.hold = true; PED.held = { world: R.world, k: 0 }; CV.cam = stonesCam; document.body.classList.add('look-out'); done();
   }, { rare: true });
+}
+// What she says there has a picture of its own: you, the stone that is hers, and her light on it. While she says who fell on your farm, only she is left in it; then you are beside her again.
+const STONES_AT = new THREE.Vector3();
+function stonesOff() { R.handsFree = false; R.ariaAt = null; PED.held = null; document.body.classList.remove('look-out'); if (CV.cam === stonesCam) { CV.cam = null; R.cam.ready = false; } }
+function stonesCam(pos, look, dt) {
+  const H = PED.held, d = G.dialogue; if (!PED.hold || !H || H.world !== R.world || !d && (H.gone = (H.gone || 0) + dt) > 1.5) { stonesOff(); return CAMERA_FOV; }
+  const me = d ? d.lines.findIndex(l => l[1].startsWith('It is me.')) : -1, i = d ? d.i : 99, to = me < 0 ? 0 : i < me ? 0.35 * i / me : i < me + 3 && d.lines[i] && d.lines[i][0] === 'aria' ? 1 : 0.12; H.k += (to - H.k) * Math.min(1, dt * 0.55);
+  const k = easeIO(clamp(H.k, 0, 1)), y0 = terrainY(PED.x, PED.z), at = (x, y, z, o) => { const q = pedAt(x, z); return o.set(q[0], y0 + y, q[1]); };
+  at(mix(1.5, 1.0, k), 1.62, mix(4.95, 3.0, k), pos); at(mix(-0.42, 0.02, k), mix(1.18, 1.42, k), mix(1.2, 0, k), look); R.ariaAt = at(0, 1.78 + Math.sin(G.time * 1.6) * 0.02, 0, STONES_AT); return mix(40, 32, k);
 }
 // She does not let you walk back to the base for this: the Lumen comes down beside the pedestals.
 function lumenSpot() {
@@ -56,7 +65,7 @@ function lumenSpot() {
 const lumenWaits = id => id === 'pyra' && G.prog && G.prog.story && G.prog.story.step === STEP.circle;
 function moveLumen() { const s = lumenSpot(), o = outpostOf('pyra'); SHIP_OFFSET.x = s[0] * PX - o.cx; SHIP_OFFSET.y = s[1] * PX - o.cy; if (R.ship) { R.world.remove(R.ship); freeMade(R.ship); R.ship = null; R.shipKey = ''; } }
 function lumenComes() {
-  PED.hold = false; GV.film = null; G.hush = false; scoreRelease(); moveLumen(); G.landT = 5.4; const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), p = G.player, px = p.x / PX, pz = p.y / PX, c = clearView(sx, sz), a = c.view, r = Math.min(c.far, 13.5);
+  PED.hold = false; stonesOff(); GV.film = null; G.hush = false; scoreRelease(); moveLumen(); G.landT = 5.4; const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), p = G.player, px = p.x / PX, pz = p.y / PX, c = clearView(sx, sz), a = c.view, r = Math.min(c.far, 13.5);
   playCine([{ dur: 5.4, fov: 52, start: () => sfx('lift', 0.5), at: (t, pos, look) => { const k = easeIO(t); pos.set(sx + Math.cos(a + k * 0.12) * (r - k), y + 1.5, sz + Math.sin(a + k * 0.12) * (r - k)); look.set(sx, y + 2 + (R.shipFall || 0) * 0.7, sz); } }], () => {
     G.landT = 0; R.shipFall = 0; R.cam.ready = false; p.angle = R.cam.yaw = Math.atan2(sz - pz, sx - px); toast(fillName(`Go aboard, {name}. ${K('e')} at the Lumen.`), CHARACTERS.aria.color, 6000); saveGame();
   }, { rare: true });
