@@ -84,6 +84,9 @@ const KESH_SAYS = {
 
 const RAID = { world: null, mode: 'off', quiet: 5, n: 0, saved: 0, lost: 0, jars: [], fly: [], broom: 0, slate: '', calls: 0, first: null, dry: 0 };
 ENEMY_TYPES.rust_cart = { id: 'rust_cart', name: 'Rust Cart', hp: 60, speed: 0, damage: 0, radius: 54, gold: 40, mass: 9, aggro: 0, color: '#4a3026', robot: true, cart: true, model: { kind: 'cart' } };
+// The cook of the raiders: a head taller, hits hard with his pan, and does not fall over the rail for the first shove.
+ENEMY_TYPES.raider_cook = Object.assign({}, ENEMY_TYPES.sand_raider, { id: 'raider_cook', name: 'Raider Cook', hp: 150, speed: 118, damage: 19, radius: 19, gold: 30, mass: 2.4, steals: undefined, model: Object.assign({}, ENEMY_TYPES.sand_raider.model, { scale: 1.24 }) });
+const cookComes = () => (stepPast('k_buggy') && !(fallsHere() > 1) ? { gentle: 0, explorer: RAID.n % 2 === 0, breaker: 1 }[G.prog.difficulty] : 0);
 const RAID_SIZE = { gentle: { carts: 1, crew: 2 }, explorer: { carts: 2, crew: 3 }, breaker: { carts: 3, crew: 5 } };
 const raidSize = () => RAID_SIZE[G.prog.difficulty] || RAID_SIZE.explorer;
 // Small sounds of the road, silent as long as there is no sound at all.
@@ -231,7 +234,7 @@ function newCart(side, x, crew, extra = {}) { // crew: types of the raiders on i
 // Where they board: on the hero's wagon, or by the jars if the hero sits under the awning.
 function boardAt(n) { const p = G.player, x = p.x / PX; if (n % 2 === 0 || underAwning(p) || G.kart) return rand(80, 90); return clamp(x + rand(-3, 6), 36, 102); }
 function raidWave(o = {}) {
-  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0; if (canPlay()) { const low = G.prog.found.lk_rung ? 0.62 : 1; for (let i = 0; i < 4; i++) { bell(880 * low, 0.34, i * 0.17); if (low < 1) bell(660 * low, 0.2, i * 0.17); } }
+  const S = raidSize(), carts = o.carts || S.carts; let crew = (o.crew || Array(S.crew).fill('sand_raider')).slice(); const side = o.side || (Math.random() < 0.5 ? -1 : 1); RAID.n++; RAID.live = true; RAID.t = 0; if (!o.crew && crew.length && cookComes()) crew[crew.length - 1] = 'raider_cook'; if (canPlay()) { const low = G.prog.found.lk_rung ? 0.62 : 1; for (let i = 0; i < 4; i++) { bell(880 * low, 0.34, i * 0.17); if (low < 1) bell(660 * low, 0.2, i * 0.17); } }
   for (let i = 0; i < carts; i++) { const s = carts > 1 && i % 2 ? -side : side, k = Math.ceil(crew.length / (carts - i)), c = (() => { const bx = o.x !== undefined ? o.x + i * 4 : boardAt(RAID.n + i); return newCart(s, Math.max(-34, Math.min(bx - 30, G.player.x / PX - 15)) - i * 7, crew.splice(0, k), { bx, only: o.only }); })(); if (o.set) Object.assign(c.cart, o.set); }
   if (!keshOnce('M06') && !o.quiet) keshSay('M66'); return true;
 }

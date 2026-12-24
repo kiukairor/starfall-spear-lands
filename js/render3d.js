@@ -125,7 +125,7 @@ function buildWorld(planet) {
     for (const g of R.disposables) g.dispose();
     freeWorld(R.world);
   }
-  for (const v of R.views.values()) { R.scene.remove(v); freeView(v); if (v.userData.cube || v.userData.spin) freeMade(v); }
+  for (const [ent, v] of R.views) { R.scene.remove(v); if (ent.type && ent.maxHp) freeView(v); else freeMade(v); }
   for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
   R.fading = [];
   for (const g of [...(R.props || []), ...R.debris || []]) R.scene.remove(g);
@@ -727,7 +727,7 @@ function syncEntities() {
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
     if (!v) {
       v = makeEnemyModel(onRoad() ? roadLook(e.type, (e.look ?? (e.look = raiderN++))) : e.type);
-      if (e.type.id === 'sand_raider' && onRoad() && KESH.ready) keshRaider(v, e.look);
+      if ((e.type.id === 'sand_raider' || e.type.id === 'raider_cook') && onRoad() && KESH.ready) keshRaider(v, e.type.id === 'raider_cook' ? 3 : e.look);
       rimLight(v, e); if (onRoad()) thinShadows(v);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;
