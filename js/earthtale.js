@@ -202,15 +202,21 @@ function goalPlace() {
   if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way }; }
   if (s === 'e_ticket') { let b = null, m = 90; if (typeof WHEELS !== 'undefined') for (const c of WHEELS.list) { const d = Math.hypot(c.x - hx, c.z - hz); if (d < m && !c.dead && !c.job && c.k !== 'boat' && c.mode !== 'drive' && !(c.v > 0.3)) { m = d; b = c; } } return b ? { x: b.x, z: b.z, id: 'car', line: null } : at('taxi', null); } // Streets: "Find something to drive": then the way leads to a car
   if (s === 'e_lamps' || s === 'e_under') { let b = null; for (const id of JOB_IDS) if (jobOpen(id)) { const q = P[EARTH_JOBS[id].place], d = Math.hypot(q.x - hx, q.z - hz) - (s === 'e_under' && id === 'e_search' ? 9999 : 0); if (!b || d < b.d) b = { d, x: q.x, z: q.z, id, line: EARTH_JOBS[id].way }; } return b; }
+  if (s === 'e_413' && LD.on && !LD.rest && !G.kart && LD.car && !LD.car.dead) return { x: LD.car.x, z: LD.car.z, id: 'car', line: null }; // js/lastdrive.js: first something to drive again
   if (s === 'e_413') return (earthProg().fin | 0) > 0 ? at('root', 'E060') : at('bench', 'E058');
   return { x: ship.x / PX, z: ship.y / PX, id: 'ship', line: 'E059' };
 }
 const WAY_SIDE = ['Straight on', 'To the right', 'Behind you', 'To the left'];
+// In a vehicle with a way laid out (js/jobs-wheels.js) that is the way; on foot, or without one, the shortest a walker can take.
+function helpWay(x, z, g) {
+  const w = G.kart && G.kart.kind !== 'boat' && typeof JW !== 'undefined' && JW.guide, q = w && w.P[Math.min(w.i, w.P.length - 1)]; if (!w || Math.hypot(q[0] - x, q[1] - z) > 14 || Math.hypot(w.at[0] - g.x, w.at[1] - g.z) > 40) return cityWay(x, z, g.x, g.z);
+  const P = [[x, z], ...w.P.slice(w.i + 1)]; let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); P.len = len; return P;
+}
 function wayWords() { // for the small line on the card, and only when it is asked for
-  const g = earthGoal(); if (!g) return ''; const h = G.player, x = h.x / PX, z = h.y / PX, W = cityWay(x, z, g.x, g.z); if (!W) return ''; const q = waySight(W, 45), a = Math.atan2(q[1] - z, q[0] - x) - (G.kart ? h.angle : R.cam.yaw || h.angle), s = WAY_SIDE[((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4], far = W.len < 60 ? 'It is close.' : W.len < 220 ? 'A street or two.' : W.len < 500 ? 'Some way off.' : 'The other end of town.'; return `${s}. ${far}${g.by ? ' ' + g.by : ''}`; // a roof: the way goes to its stairs first
+  const g = earthGoal(); if (!g) return ''; const h = G.player, x = h.x / PX, z = h.y / PX, W = helpWay(x, z, g); if (!W) return ''; const q = waySight(W, 45), a = Math.atan2(q[1] - z, q[0] - x) - (G.kart ? h.angle : R.cam.yaw || h.angle), s = WAY_SIDE[((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4], far = W.len < 60 ? 'It is close.' : W.len < 220 ? 'A street or two.' : W.len < 500 ? 'Some way off.' : 'The other end of town.'; return `${s}. ${far}${g.by ? ' ' + g.by : ''}`; // a roof: the way goes to its stairs first
 }
 function earthHelp() {
-  const g = earthGoal(); if (!g || G.cine || G.dialogue) return; const x = G.player.x / PX, z = G.player.y / PX, W = cityWay(x, z, g.x, g.z); if (!W) return; const see = waySight(W);
+  const g = earthGoal(); if (!g || G.cine || G.dialogue) return; const x = G.player.x / PX, z = G.player.y / PX, W = helpWay(x, z, g); if (!W) return; const see = waySight(W);
   TALE.help = { P: W, i: 0, t: 24, see, turn: G.kart ? 0 : 1.1, g }; CW.words = wayWords(); questBoxAt = -9; const w = nearestWalker(x, z, 9, q => q.mode !== 'fixed' && q.mode !== 'with'); if (w && !G.kart) { crowdAsk(w, see, !remarksBusy() && !(G.time - (MOODS.line[g.line] ?? -1e9) < 40) ? g.line : null); }
 }
 function stepHelp(dt) {
