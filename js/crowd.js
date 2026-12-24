@@ -46,7 +46,7 @@ function crowdSpawn(first) {
 // Somebody who stands where the story needs them: crowdPut({ x, z, a, mode: 'fixed', um, act }). They are among the first to get a body.
 function crowdPut(o) { const w = newWalker(o.x, o.z, Object.assign({ mode: 'fixed', um: -1, keep: true }, o)); CROWD.list.push(w); return w; }
 // Queues: people who have been waiting since twelve minutes past four. For a taxi, for a bus. They keep their place.
-const CROWD_QUEUES = [[{ x: 555.4, z: 381.8 }, 8, Math.PI, 0.6], // for a taxi: along the front of the station, clear of the crossing
+const CROWD_QUEUES = [[{ x: 595.6, z: 385 }, 8, -Math.PI / 2, 0.6], // for a taxi: at the far end of the painted bay, under the lamp
   ['stationdoor', 4, 2.2, 1.6], ['busstop', 5, 0.2, 2.4]]; // place, how many, which way the queue runs, how far from the place it starts
 function crowdQueues() {
   const P = earthPlaces(); for (const q of CROWD_QUEUES) { const c = q[0].x ? q[0] : P[q[0]]; if (!c) continue; const d = Math.hypot(c.x - CROWD.hx, c.z - CROWD.hz); if (q.on && !q.on.some(w => !w.gone && !w.off)) q.on = null; if (q.on && (d > 135 || dawnK() > 0.5)) { crowdDrop(w => q.on.includes(w)); q.on = null; } if (q.on || d > 100 || dawnK() > 0.5) continue;

@@ -2,7 +2,7 @@
 // Everything is drawn in the frame of the building itself: x to the right along its front as one sees it from the square, y up, z out of the front towards you; metres.
 // EMS.lv says how fine: 2 near, 1 near on weak computers, 0 far away and in the puddles. A builder is one function that is called once for each.
 const EMS = { lv: 2, glow: 0 }; // glow: how much light from inside lies on the sides of an opening (emBay)
-const EMK = { ash: [16, 1, 2, 0], channel: [16, 1, 3, 0], block: [3, 0, 0, 0], plain: [16, 1, 0, 0], carved: [16, 2, 0, 0], copper: [16, 3, 0, 0], zinc: [16, 4, 0, 0], gold: [16, 5, 0, 0], china: [16, 6, 0, 0], mosaic: [16, 7, 0, 0], bronze: [16, 8, 0, 0], wood: [16, 9, 0, 0], slate: [2, 0, 0, 0], iron: [9, 0, 0, 0], leaf: [16, 10, 0, 0], water: [16, 11, 0, 0] };
+const EMK = { ash: [16, 1, 2, 0], channel: [16, 1, 3, 0], block: [3, 0, 0, 0], plain: [16, 1, 0, 0], carved: [16, 2, 0, 0], copper: [16, 3, 0, 0], zinc: [16, 4, 0, 0], gold: [16, 5, 0, 0], china: [16, 6, 0, 0], mosaic: [16, 7, 0, 0], bronze: [16, 8, 0, 0], wood: [16, 9, 0, 0], slate: [2, 0, 0, 0], iron: [9, 0, 0, 0], leaf: [16, 10, 0, 0], paint: [16, 12, 0, 0], water: [16, 11, 0, 0] };
 
 // A box between limits; f names the sides that are drawn: f front, b back, l left, r right, t top, u underside.
 function emBox(T, x0, x1, y0, y1, z0, z1, col, k, f = 'flrt') {
@@ -115,6 +115,7 @@ const MASON_THINGS = `
       if (r > 0.80) pic = r > 0.93 || r < 0.835 ? vec3(0.36, 0.215, 0.050) * (0.75 + 0.5 * ph) : vec3(0.018, 0.050, 0.120) * (0.7 + 0.6 * ph); c = pic * (1.0 - 0.55 * fade * smoothstep(0.38, 0.48, max(gf.x, gf.y))); ro = 0.20; n = normalize(N + (T * (ph - 0.5) + B * (eh2(gi + 31.0) - 0.5)) * 0.22 * fade); }
     else if (t < 8.5) { float ver = smoothstep(0.45, 0.8, run + 0.3 * max(N.y, 0.0)); c = mix(c * (0.7 + 0.5 * fi), vec3(0.060, 0.125, 0.098), 0.55 * ver); ro = mix(0.34, 0.6, ver); n = normalize(N + (T * (fi - 0.5) + B * (big - 0.5)) * 0.12); }
     else if (t < 9.5) { float g = en2(vec2(al * 38.0, p.y * 1.7)) * 0.6 + en2(vec2(al * 90.0, p.y * 3.0)) * 0.4; c *= 0.55 + 0.75 * g; ro = mix(0.55, 0.32, wet); n = normalize(N + T * (g - 0.5) * 0.18); }
+    else if (t > 11.5) { float w1 = en2(p.xz * 2.3) * 0.55 + en2(p.xz * 9.0) * 0.30 + en2(p.xz * 31.0) * 0.15; c = mix(vec3(0.030, 0.031, 0.034) * (0.7 + 0.6 * fi), c * (0.75 + 0.4 * fi), smoothstep(0.40, 0.52, w1 + 0.06) * 0.88); ro = mix(0.6, 0.16, wet); }
     else if (t < 10.5) { float f1 = en2(vec2(al, dot(p, B)) * 5.0), f2 = en2(vec2(dot(p, B), al) * 17.0); c *= (0.30 + 1.10 * f1) * (0.45 + 0.9 * f2); ro = 0.55; n = normalize(N + (T * (f2 - 0.5) + B * (f1 - 0.5)) * 1.1); }
     else { vec2 q = p.xz * 3.0; n = normalize(vec3((en2(q + uTm * 1.3) - 0.5) * 0.35, 1.0, (en2(q.yx - uTm * 1.1 + 7.0) - 0.5) * 0.35)); if (abs(N.y) < 0.6) { float f = en2(vec2(al * 14.0, p.y * 2.0 + uTm * 5.0)); c = vec3(0.10, 0.115, 0.13) * (0.3 + 1.2 * f); n = normalize(N + T * (f - 0.5) * 0.8); } else c = vec3(0.012, 0.018, 0.020); ro = 0.07; }
   }

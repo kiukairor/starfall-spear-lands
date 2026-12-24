@@ -186,10 +186,10 @@ function earthWaterMat() {
 }
 
 // ---------- Street lamps: an iron post, a short arm, a shade of white porcelain ----------
-const EARTH_SQUARE_LAMPS = [[517, 376], [517, 399], [563, 399], [540, 402], [583, 384], [494, 392], [372, 412], [408, 412], [372, 448], [408, 448], [575, 560], [632, 560], [604, 596], [286, 430], [314, 450], [687, 636.7], [716, 643.3], [662, 622], [741, 651]];
+const EARTH_SQUARE_LAMPS = [[517, 376], [517, 399], [563, 399], [540, 402], [597.4, 385.2], [494, 392], [372, 412], [408, 412], [372, 448], [408, 448], [575, 560], [632, 560], [604, 596], [286, 430], [314, 450], [687, 636.7], [716, 643.3], [662, 622], [741, 651]];
 function earthLampList() {
   const L = [], rnd = seededRandom(412), add = (x, z, dx, dz, h, first) => { if (landD(x, z) > -0.12 || L.some(l => Math.abs(l.x - x) < 8 && Math.abs(l.z - z) < 8)) return; let b = null, m = 1e9; for (const q of EC.blocks) for (const p of q.pts) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < m) { m = d; b = q; } } L.push({ x, z, y: earthY(x, z), dx, dz, h, b: b ? b.id : -1, s: rnd(), first, k: 0, paper: h < 1 && earthPiece(x, z) === 5, col: h < 1 && earthPiece(x, z) === 5 ? [9.5, 4.0, 1.5] : null }); };
-  for (const [x, z] of EARTH_SQUARE_LAMPS) add(x, z, 1, 0, 1, x > 490 && x < 590 && z < 410);
+  for (const [x, z] of EARTH_SQUARE_LAMPS) add(x, z, 1, 0, 1, x > 490 && x < 600 && z < 410);
   for (const s of EARTH_STREETS) { if (s[1] > 3) continue; const w = s[0]; let side = 1, at = 12; for (let i = 2; i + 3 < s.length; i += 2) { const ax = s[i], az = s[i + 1], l = Math.hypot(s[i + 2] - ax, s[i + 3] - az), dx = (s[i + 2] - ax) / l, dz = (s[i + 3] - az) / l; for (; at < l; at += w > 18 ? 22 : 27) { const o = (w >= 8 ? w / 2 - 1.6 : w / 2 - 0.35) * side; add(ax + dx * at - dz * o, az + dz * at + dx * o, dz * side, -dx * side, w > 18 ? 1.45 : w >= 8 ? 1 : 0.72, false); side = -side; } at -= l; } }
   return L;
 }
