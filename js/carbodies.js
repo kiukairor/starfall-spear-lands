@@ -15,9 +15,10 @@ function carUnpack(root) {
 }
 function askCars() {
   if (CAR3.ask || !window.SF_ASSETS || !THREE.GLTFLoader) return; CAR3.ask = true;
-  for (const kind of ['city', 'cab', 'van', 'trolley']) { const key = 'earth_' + kind; if (SF_ASSETS[key]) parseGlb(key).then(g => { SF_ASSETS[key] = null; carMade(kind, carUnpack(g.scene)); }).catch(e => console.warn('The ' + kind + ' keeps its simple shape:', e)); }
+  for (const kind of ['city', 'cab', 'van', 'trolley', 'tug']) { const key = 'earth_' + kind; if (SF_ASSETS[key]) parseGlb(key).then(g => { SF_ASSETS[key] = null; carMade(kind, carUnpack(g.scene)); }).catch(e => console.warn('The ' + kind + ' keeps its simple shape:', e)); }
 }
 function carMade(kind, root) {
+  if (kind === 'tug') { porterMade(root); return; }
   const S = roadShape(kind), file = kind === 'trolley' ? 'bus' : kind, at = n => root.getObjectByName(file + '_' + n), join = L => { const g = THREE.BufferGeometryUtils.mergeBufferGeometries(L); g.userData.keep = true; g.computeBoundingSphere(); return g; }, m4 = new THREE.Matrix4(), near = at('near'); if (kind === 'trolley') { trolleyMade(root, near, at('far'), join, m4); return; }
   const run = at('run').geometry, wheel = at('wheel').geometry, round = (g, [x, z, r]) => { const w = g.clone(); if (x < 0) w.rotateY(Math.PI); w.translate(x, r, z); return w; }, K = { run, wheel, far: at('far').geometry, still: join([run, ...S.wheels.map(w => round(wheel, w))]) }, parts = [], blades = [];
   for (const o of near.children) { if (/^wheel_/.test(o.name)) { if (o.name === 'wheel_fl') K.ownWheel = o.geometry; continue; } if (/^wiper_/.test(o.name)) { blades.push(o); continue; } o.updateMatrix(); parts.push(o.geometry.clone().applyMatrix4(m4.copy(o.matrix))); }
@@ -32,4 +33,12 @@ function carMade(kind, root) {
 function trolleyMade(root, near, far, join, m4) {
   const S = roadShape('trolley'), parts = [], K = { far: far.geometry, wheelK: 1 }; let foot = 0; for (const o of near.children) { o.updateMatrix(); if (o.name === 'wheel_fl') K.ownWheel = o.geometry; if (/^wheel_/.test(o.name)) continue; if (/^pole_/.test(o.name)) { K.pole = o.geometry; foot = o.position.z; continue; } if (o.name === 'door_front') { K.door = o.geometry.clone().translate(0, o.position.y, 0); K.doorAt = o.position.clone().setY(0); continue; } parts.push(o.geometry.clone().applyMatrix4(m4.copy(o.matrix))); }
   K.own = K.run = join(parts); K.still = join([K.own, ...S.wheels.map(([x, z, r]) => { const g = K.ownWheel.clone(); if (x < 0) g.rotateY(Math.PI); return g.translate(x, r, z); }), ...(K.door ? [K.door.clone().translate(...K.doorAt.toArray())] : [])]); for (const n of ['far', 'ownWheel', 'pole', 'door']) if (K[n]) K[n].userData.keep = true; void foot; K.lamps = S.lamps; K.tails = S.tails; CAR3.kinds.trolley = K; for (const n of ['+', '-']) { const m = WV.kinds['trolley' + n]; if (m) { m.removeFromParent(); m.dispose(); delete WV.kinds['trolley' + n]; } } if (JW.poles) { JW.poles.removeFromParent(); JW.poles = null; } WHEELS.dirty = true;
+}
+// The porters' tug, its trailers with two loads of other people's luggage, and the suitcase that falls off.
+function porterMade(root) {
+  const at = n => root.getObjectByName(n), keep = g => { g.userData.keep = true; g.computeBoundingSphere(); return g; }, m4 = new THREE.Matrix4(), parts = [], S = roadShape('tug'), T = roadShape('trailer'), wheel = keep(at('tug_wheel').geometry), K = { run: keep(at('tug_run').geometry), wheelK: 1, lamps: S.lamps, tails: S.tails };
+  for (const o of at('tug_near').children) { if (o.name === 'steer') { K.steer = keep(o.geometry); K.steerAt = { p: o.position.clone(), q: o.quaternion.clone() }; continue; } if (/^wheel_/.test(o.name)) { if (o.name === 'wheel_fl') K.ownWheel = keep(o.geometry); continue; } o.updateMatrix(); parts.push(o.geometry.clone().applyMatrix4(m4.copy(o.matrix))); }
+  K.own = keep(THREE.BufferGeometryUtils.mergeBufferGeometries(parts)); K.far = K.still = K.run; if (!CAR3.wheel) { CAR3.wheel = wheel; CAR3.wheelR = 0.21; } K.wheelK = 0.21 / CAR3.wheelR; CAR3.kinds.tug = K;
+  for (const [kind, n] of [['trailer', 'a'], ['trailerb', 'b']]) { const g = keep(at('trailer_run_' + n).geometry); CAR3.kinds[kind] = { run: g, still: g, far: g, wheelK: 0.17 / CAR3.wheelR, lamps: T.lamps, tails: T.tails }; } CAR3.case = keep(at('case').geometry);
+  for (const kind of ['tug', 'trailer']) { const m = WV.kinds[kind + '+']; if (m) { m.removeFromParent(); m.dispose(); delete WV.kinds[kind + '+']; } }
 }

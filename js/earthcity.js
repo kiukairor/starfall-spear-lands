@@ -166,12 +166,6 @@ function earthEdges(root) {
 function earthWater(root) { // its look: earthWaterMat (js/earthlook.js)
   const g = track(new THREE.PlaneGeometry(960, 560)); g.rotateX(-Math.PI / 2); g.translate(480, 0, 680); root.add(new THREE.Mesh(g, earthWaterMat()));
 }
-function earthDecks(root) {
-  const M = earthPen(), col = [86, 84, 80]; for (const b of EARTH_BRIDGES) { const [w, , kind, x0, z0, x1, z1] = b, l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, n = Math.ceil(l / 2), q = w / 2; if (kind === 'step' || kind === 'gate') continue;
-    for (let i = 0; i < n; i++) { const a = i / n * l, c = (i + 1) / n * l, P = (t, s, y) => { const x = x0 + dx * t - dz * s, z = z0 + dz * t + dx * s; return [x, earthY(x0 + dx * t, z0 + dz * t) + y, z]; }, uv = [[0, 0], [1, 0], [1, 1], [0, 1]], k = [3, 0, 0, 0];
-      earthQuad(M, P(a, q, 0.02), P(c, q, 0.02), P(c, -q, 0.02), P(a, -q, 0.02), ...uv, col, k); for (const s of [1, -1]) { const e = q * s, f = (q + 0.3) * s; if (s > 0) { earthQuad(M, P(a, f, -0.8), P(c, f, -0.8), P(c, f, 0.9), P(a, f, 0.9), ...uv, col, k); earthQuad(M, P(c, e, 0), P(a, e, 0), P(a, e, 0.9), P(c, e, 0.9), ...uv, col, k); earthQuad(M, P(a, f, 0.9), P(c, f, 0.9), P(c, e, 0.9), P(a, e, 0.9), ...uv, col, k); } else { earthQuad(M, P(c, f, -0.8), P(a, f, -0.8), P(a, f, 0.9), P(c, f, 0.9), ...uv, col, k); earthQuad(M, P(a, e, 0), P(c, e, 0), P(c, e, 0.9), P(a, e, 0.9), ...uv, col, k); earthQuad(M, P(c, f, 0.9), P(a, f, 0.9), P(a, e, 0.9), P(c, e, 0.9), ...uv, col, k); } } earthQuad(M, P(a, -q - 0.3, -0.8), P(c, -q - 0.3, -0.8), P(c, q + 0.3, -0.8), P(a, q + 0.3, -0.8), ...uv, col, k); } }
-  root.add(new THREE.Mesh(earthGeo(M), earthWallMat()));
-}
 // A wall from a to b (metres), seen from its right-hand side, with openings [from, to, height] along it.
 function earthWall(M, ax, az, bx, bz, y0, y1, holes, col, k) {
   const l = Math.hypot(bx - ax, bz - az), P = (t, y) => [mix(ax, bx, t / l), y, mix(az, bz, t / l)], put = (s, e, lo, hi) => { if (e - s > 0.01 && hi - lo > 0.01) earthQuad(M, P(s, lo), P(e, lo), P(e, hi), P(s, hi), [s / 3, (lo - y0) / 3], [e / 3, (lo - y0) / 3], [e / 3, (hi - y0) / 3], [s / 3, (hi - y0) / 3], col, k); };
@@ -211,8 +205,8 @@ function earthGable(M, x, z, dx, dz, hw, hd, y0, y1, y2, wall, tile, k, over = 0
 }
 // Simple bodies of the great buildings, until their own models stand (js/earthmarks.js).
 function earthSolids(root) {
-  const H = { station: 9, tower: 66, tower2: 66, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9, fountain: 1, column_a: 3.5, column_b: 3.5, column_c: 3.5 }, M = earthPen(), N = EARTH.S + 1;
+  const H = { station: 9, tower: 66, tower2: 66, market: 10, cathedral: 27, belfry: 62, kiln: 21, pagoda: 30, customs: 9, fountain: 1, column_a: 3.5, column_b: 3.5, column_c: 3.5, hung_1: 26, hung_2: 26, hung_3: 26, hung_4: 26, leaf_1: 24, leaf_2: 24, arch_1: 18, arch_2: 18 }, M = earthPen(), N = EARTH.S + 1;
   earthHall(M); earthRoofHouses(M); earthMarks(M);
-  for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'pagoda' || id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
+  for (const [id, x, z, hx, hz, t] of EARTH_SOLIDS) { const y = earthY(x, z); if (id === 'customs') earthPost(M, x, z, Math.cos(t), Math.sin(t), hx, hz, y - 2, y + H[id], id === 'kiln' ? [130, 84, 60] : [104, 100, 96], [id === 'kiln' ? 3 : 4, 0, 0, 0], [2, 0, 0, 0]); for (let j = -hz; j <= hz; j++) for (let i = -hx; i <= hx; i++) { const k = Math.round(z + j) * N + Math.round(x + i); if (earthPlan().solid[k] < 0.4) EARTH.tops[k] = Math.max(EARTH.tops[k], y + H[id]); } }
   const o = new THREE.Mesh(earthGeo(M), earthWallMat()); o.frustumCulled = false; o.userData.town = 1; root.add(o); earthQuarterBuild(root); EFM.list = []; earthModel(root, 'earth_cathedral', 612, earthY(612, 574) - 1, 574, 170); // js/earthquarter.js: it moves; js/earthform.js
 }

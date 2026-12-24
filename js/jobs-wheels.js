@@ -43,36 +43,43 @@ function endJobRide(id, away) { const v = jobVehicle(id); if (v && v.k) { v.k.jo
 // ---------- Forty-one plates ----------
 
 const PLATES = { all: 41, enough: [18, 29, 29], shake: [7.6, 6, 5], kerb: [4.2, 2.8, 2], most: [1, 2, 3] };
+// Quiet help from the second try on, and nobody mentions it: 0 at the first, 1 at the second, 2 from the third; never on the hardest level. The count is kept in js/earthtale.js.
+const helpOf = id => (typeof jobHelp === 'function' ? jobHelp(id) : easyWay() === 2 ? 0 : Math.min(2, (JW.tries && JW.tries[id]) || 0));
+function missed(id) { if (typeof jobTried === 'function') return jobTried(id); JW.tries = JW.tries || {}; JW.tries[id] = (JW.tries[id] || 0) + 1; return helpOf(id); }
 function platesRing(q) { // forty-one plates in straw: small bells, never the same twice
   if (!canPlay()) return; const n = 2 + Math.round(q * 6); for (let i = 0; i < n; i++) { const f = 1900 + Math.random() * 2300, t = Math.random() * 0.16; voice('sine', f, f * 0.998, 0.16 + Math.random() * 0.34, 0.014 + 0.03 * q, t, Math.random() * 0.6 - 0.3, 0.002); if (i % 2) voice('triangle', f * 1.51, f * 1.5, 0.12, 0.006 + 0.012 * q, t, 0, 0.002); } }
 function plateBreaks(n) { if (!canPlay()) return; for (let i = 0; i < n; i++) { const t = i * 0.24; hiss(0.06, 0.34, 'bandpass', 2300, 1300, t, 0, 1.3); voice('triangle', 940, 610, 0.07, 0.17, t, 0, 0.001); hiss(0.16, 0.1, 'highpass', 4200, 3000, t + 0.03, 0, 0.8); voice('sine', 2650, 2500, 0.05, 0.05, t + 0.07, 0, 0.001); } hiss(0.55, 0.05, 'bandpass', 700, 1500, n * 0.24 + 0.12, 0.35, 1.6); } // and Basile, breathing in
 function startPlates() {
-  const q = earthPlaces().kiln, e = earthPlaces().arch, way = streetWay(q.x, q.z, e.x, e.z), a = way[0], b = way[Math.min(way.length - 1, 2)], k = jobRide('e_plates', 'van', { x: a[0], z: a[1], h: Math.atan2(b[1] - a[1], b[0] - a[0]), c: '#6a5a4c', load: 1 }); k.limit = [0.8, 0.95, 1][easyWay()];
-  JW.plates = { whole: PLATES.all, broke: 0, rest: 1.5, ax: 0, ay: 0, chat: 0, runs: (JW.plates ? JW.plates.runs : 0) + 1, end: 0, lost: 0 }; JW.guide = routeOf(way); R.cam.ready = false; if (JW.plates.runs === 1) roadLine('E093'); if (G.rain.k > 0.72 && !wheelSaid('E096')) { wheelOnce('E096'); }
+  const q = earthPlaces().kiln, e = earthPlaces().arch, way = streetWay(q.x, q.z, e.x, e.z), a = way[0], b = way[Math.min(way.length - 1, 2)], k = jobRide('e_plates', 'van', { x: a[0], z: a[1], h: Math.atan2(b[1] - a[1], b[0] - a[0]), c: '#6a5a4c', load: 1 }); k.limit = [0.8, 0.95, 1][easyWay()] * [1, 0.93, 0.86][helpOf('e_plates')];
+  JW.plates = { whole: PLATES.all, broke: 0, rest: 1.5, ax: 0, ay: 0, chat: 0, from: G.time, runs: (JW.plates ? JW.plates.runs : 0) + 1, end: 0, lost: 0 }; JW.guide = routeOf(way); R.cam.ready = false; if (JW.plates.runs === 1) roadLine('E093'); if (G.rain.k > 0.72 && !wheelSaid('E096')) { wheelOnce('E096'); }
 }
-function hurtPlates(sev) { const P = JW.plates, most = PLATES.most[easyWay()], n = clamp(1 + Math.floor((sev - 1) / 0.45), 1, most); P.whole = Math.max(0, P.whole - n); P.broke++; P.rest = 0.9; plateBreaks(n); if (P.broke === 1) roadLine('E094'); else if (P.broke === 2) roadLine('E095'); }
+function hurtPlates(sev) { const P = JW.plates, H = helpOf('e_plates'), most = H === 2 ? 1 : Math.max(1, PLATES.most[easyWay()] - H), n = clamp(1 + Math.floor((sev - 1) / 0.45), 1, most); P.whole = Math.max(0, P.whole - n); P.broke++; P.rest = [0.9, 1.3, 1.8][H]; plateBreaks(n); if (P.broke === 1) roadLine('E094'); else if (P.broke === 2) roadLine('E095'); }
 Object.assign(jobs.e_plates, {
   reach: 60, anchor: () => { const v = jobVehicle('e_plates'); return v || (JW.plates && JW.plates.lost > 0 ? { x: G.player.x / PX, z: G.player.y / PX } : earthPlaces().kiln); }, free: () => !jobVehicle('e_plates'),
   begin() { JW.plates = null; startPlates(); },
   step(dt) {
     const P = JW.plates; if (!P) return; const v = jobVehicle('e_plates'), k = v && v.k, L = easyWay(); P.rest -= dt;
-    if (!v) { P.lost += dt; if (P.lost > 2.6 && !JW.cut) cutBlack(() => { if (earthJob === 'e_plates') startPlates(); roadLine('E093'); }); return; } // the van is no more. He has more plates; he has had all night
+    if (!v) { P.lost += dt; if (P.lost > 2.6 && !JW.cut) cutBlack(() => { if (earthJob !== 'e_plates') return; missed('e_plates'); startPlates(); roadLine('E093'); }); return; } // the van is no more. He has more plates; he has had all night
     if (!k) return; P.lost = 0; if (P.end) { P.end += dt; k.limit = 0; k.stay = true; const n = Math.floor((P.end - 1) * 11), was = P.told || 0; if (n > was && n <= P.whole) { P.told = n; if (canPlay()) { const f = 1500 + (n % 7) * 40; voice('sine', f, f, 0.05, 0.05, 0, 0.2, 0.001); hiss(0.02, 0.07, 'bandpass', 2600, 2200, 0, 0.2, 2); } } if ((P.end - 1) * 11 > P.whole + 7 && !remarksBusy()) endPlates(k); return; }
-    const f = Math.min(1, dt * 11); P.ax += (clamp(k.rideAx || 0, -30, 30) - P.ax) * f; P.ay += (clamp(k.rideAy || 0, -30, 30) - P.ay) * f; const a = Math.hypot(P.ax, P.ay), sev = Math.max(a / PLATES.shake[L], (k.jolt || 0) / PLATES.kerb[L]); if (sev > 1 && P.rest <= 0) hurtPlates(sev); else if (sev > 0.62 && P.rest < 0.5) { P.rest = Math.max(P.rest, 0.28); platesRing(sev); }
+    const f = Math.min(1, dt * 11); P.ax += (clamp(k.rideAx || 0, -30, 30) - P.ax) * f; P.ay += (clamp(k.rideAy || 0, -30, 30) - P.ay) * f; const a = Math.hypot(P.ax, P.ay), ease = [1, 1.25, 1.6][helpOf('e_plates')], sev = Math.max(a / PLATES.shake[L], (k.jolt || 0) / PLATES.kerb[L]) / ease; if (sev > 1 && P.rest <= 0) hurtPlates(sev); else if (sev > 0.62 && P.rest < 0.5) { P.rest = Math.max(P.rest, 0.28); platesRing(sev); }
     const sp = Math.abs(k.speed) / PX; P.chat -= dt * sp * (0.12 + (k.on ? k.on.drum : 0)) * 0.55; if (P.chat < 0) { P.chat = 0.6 + Math.random(); platesRing(0.06 + 0.02 * sp * (k.on ? k.on.drum : 0)); }
     JW.guide = stepCoDriver(JW.guide, k, dt, () => { const e = earthPlaces().arch; return routeOf(streetWay(v.x, v.z, e.x, e.z)); }); const e = earthPlaces().arch, d = Math.hypot(e.x - v.x, e.z - v.z); if (d < 34 && !P.near) { P.near = turnSay('near'); } if (d < 17 && sp < 1.2 || d < 7 && sp < 3) P.end = 0.01;
   },
-  drop() { endJobRide('e_plates'); JW.plates = null; },
+  drop() { if (JW.plates && G.time - (JW.plates.from || G.time) > 30) missed('e_plates'); endJobRide('e_plates'); JW.plates = null; },
   skip() { endJobRide('e_plates'); JW.plates = null; jobDone('e_plates'); },
 });
 function endPlates(k) {
-  const P = JW.plates, need = PLATES.enough[easyWay()]; k.stay = false; k.limit = 1; if (P.whole < need) { P.end = 0; P.told = 0; cutBlack(() => { if (earthJob === 'e_plates') { endJobRide('e_plates', true); startPlates(); roadLine('E093'); } }, 0.9); return; }
+  const P = JW.plates, need = PLATES.enough[easyWay()] - [0, 5, 11][helpOf('e_plates')] * (easyWay() === 1 ? 1 : 0.4); k.stay = false; k.limit = 1; if (P.whole < need) { P.end = 0; P.told = 0; cutBlack(() => { if (earthJob === 'e_plates') { missed('e_plates'); endJobRide('e_plates', true); startPlates(); roadLine('E093'); } }, 0.9); return; }
   const all = P.whole === PLATES.all; if (all) earthProg().goldPlate = 1; endJobRide('e_plates'); JW.plates = null; k.load = 0; const done = () => jobDone('e_plates'); if (typeof EW !== 'undefined') playDialogue([all ? EW.E098 : EW.E097, EW.E099], done); else done();
 }
 
 // ---------- The empty bus ----------
 
 const BUSJ = { least: 90, speed: [0.62, 0.86, 1], hold: [0.7, 1.2, 1.5], match: [4.5, 3, 2.3], stray: [6, 4.4, 4], reach: [3.4, 2.7, 2.5] };
+// The same quiet help; the hunt and the poles have no try that ends, so there it grows with the time and with every pole that comes off.
+function busHelp() { const h = helpOf('e_bus'), B = JW.bus; if (!B || easyWay() === 2) return h; return Math.max(h, B.phase === 'hunt' ? (B.t > 220 ? 2 : B.t > 120 ? 1 : 0) : B.downs > 3 ? 2 : B.downs > 1 ? 1 : 0); }
+const holdOf = () => BUSJ.hold[easyWay()] * [1, 0.75, 0.5][busHelp()];
+const strayOf = () => BUSJ.stray[easyWay()] + [0, 0.8, 1.6][busHelp()];
 // The wires: the whole round as points three metres apart. w.i: the point nearest to (x, z); w.d: how far away it is
 function wirePath() { if (TR.wire) return TR.wire; const c = { path: [], sum: [], lanes: [], seg: 0 }, L = trolleyLoop(); for (const l of L) pushLane(c, l); pushLane(c, L[0]); const W = [], end = c.lanes[c.lanes.length - 1].start; for (let s = 0; s < end; s += 3) { const q = pathAt(c, s, {}); W.push([q.x, q.z]); } const F = clearOfWalls(W.flat(), 0, 2.4); return (TR.wire = W.map((q, i) => [F[i * 2], F[i * 2 + 1]])); }
 const WN = { i: 0, d: 0, x: 0, z: 0 };
@@ -88,26 +95,26 @@ function busComes() { const c = theBus(), W = wirePath(), i = busHome().i, n = W
 function busDawdle(c) { const L = easyWay(), d = Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX), B = JW.bus; if (B.phase !== 'hunt' || B.t < [35, 90, 200][L]) return 1; return 1 - [0.62, 0.45, 0.25][L] * sstep(55, 110, d); }
 const theBus = () => TR.cars.find(c => c.keep && c.kind === 'trolley');
 function stepBus(dt) { // always, job or not
-  const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus ? (JW.bus.t > 240 ? 0.8 : 1) * busDawdle(c) : 1) : 0.8; }
+  const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus ? (JW.bus.t > 240 ? 0.8 : 1) * busDawdle(c) * [1, 0.88, 0.75][busHelp()] : 1) : 0.8; }
   stepCut(dt); const k = roadRide(); if (k && k.kind === 'trolley') stepPoles(k, dt); if (JW.spark > 0) JW.spark -= dt;
 }
 const JW_POLE = 5.5; // where a pole touches the wire, metres behind the middle
 function busSpark(x, z, k = 1) { JW.spark = 0.09; JW.sparkAt = [x, z, k]; if (canPlay()) { const q = nearEar({ x, z }); if (q.k > 0.03) { hiss(0.09, 0.22 * q.k * k, 'highpass', 3600, 2400, 0, q.pan, 0.9); voice('square', 118, 96, 0.08, 0.05 * q.k * k, 0, q.pan, 0.002); } } }
 function stepPoles(k, dt) { // off the wires by more than four metres, and both poles drop
   const x = G.player.x / PX, z = G.player.y / PX; k.wireT = (k.wireT || 0) - dt; if (k.wireT <= 0) { k.wireT = 0.1; k.wireD = wireNear(x, z).d; }
-  if (!k.off && k.wireD > BUSJ.stray[easyWay()]) { k.off = 0.001; k.limit = 0.17; busSpark(x - Math.cos(k.heading) * JW_POLE, z - Math.sin(k.heading) * JW_POLE, 1.4); if (canPlay()) { voice('triangle', 300, 60, 0.7, 0.14, 0.05, 0, 0.01); voice('sine', 90, 44, 0.3, 0.3, 0.32, 0, 0.004); } if (earthJob === 'e_bus') wheelOnce('E107') || turnSay('back'); } // what is left in the batteries: walking pace
-  if (k.off) k.off += dt; if (k.hook > 0) { k.hook -= dt; k.speed *= Math.pow(0.02, dt); if (Math.floor(k.hook * 2) !== Math.floor((k.hook + dt) * 2) && canPlay()) hiss(0.05, 0.12, 'bandpass', 900, 700, 0, 0, 3); if (k.hook <= 0) { if (k.wireD < BUSJ.stray[easyWay()] + 1.8) { k.off = 0; k.limit = 1; busSpark(x, z, 1); if (canPlay()) voice('triangle', 60, 240, 0.8, 0.08, 0, 0, 0.1); k.hop = 5; } else busSpark(x, z, 0.4); } }
+  if (!k.off && k.wireD > strayOf()) { k.off = 0.001; k.limit = 0.17; if (JW.bus) JW.bus.downs = (JW.bus.downs || 0) + 1; busSpark(x - Math.cos(k.heading) * JW_POLE, z - Math.sin(k.heading) * JW_POLE, 1.4); if (canPlay()) { voice('triangle', 300, 60, 0.7, 0.14, 0.05, 0, 0.01); voice('sine', 90, 44, 0.3, 0.3, 0.32, 0, 0.004); } if (earthJob === 'e_bus') wheelOnce('E107') || turnSay('back'); } // what is left in the batteries: walking pace
+  if (k.off) k.off += dt; if (k.hook > 0) { k.hook -= dt; k.speed *= Math.pow(0.02, dt); if (Math.floor(k.hook * 2) !== Math.floor((k.hook + dt) * 2) && canPlay()) hiss(0.05, 0.12, 'bandpass', 900, 700, 0, 0, 3); if (k.hook <= 0) { if (k.wireD < strayOf() + 1.8) { k.off = 0; k.limit = 1; busSpark(x, z, 1); if (canPlay()) voice('triangle', 60, 240, 0.8, 0.08, 0, 0, 0.1); k.hop = 5; } else busSpark(x, z, 0.4); } }
   if (!k.off && Math.abs(k.speed) > 3 * PX && (k.sparkT = (k.sparkT ?? 2) - dt) <= 0) { k.sparkT = 2 + Math.random() * 5; busSpark(x - Math.cos(k.heading) * JW_POLE, z - Math.sin(k.heading) * JW_POLE, 0.6); }
 }
 // Beside its front door, at its speed. Either side will do.
-function besideBus(c, k) { const W = VEHICLES[k.kind].road, x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, a = x * Math.cos(c.h) + z * Math.sin(c.h), b = Math.abs(-x * Math.sin(c.h) + z * Math.cos(c.h)) - (c.W.wid + W.wid) / 2, L = easyWay(); return a > 0.2 && a < c.W.len / 2 + W.len / 2 + 0.6 && b < BUSJ.reach[L] && Math.abs(k.speed / PX * Math.cos(k.heading - c.h) - c.v) < BUSJ.match[L]; }
+function besideBus(c, k) { const W = VEHICLES[k.kind].road, x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, a = x * Math.cos(c.h) + z * Math.sin(c.h), b = Math.abs(-x * Math.sin(c.h) + z * Math.cos(c.h)) - (c.W.wid + W.wid) / 2, L = easyWay(), H = busHelp(); return a > 0.2 && a < c.W.len / 2 + W.len / 2 + 0.6 && b < BUSJ.reach[L] + 0.8 * H && Math.abs(k.speed / PX * Math.cos(k.heading - c.h) - c.v) < BUSJ.match[L] + 1.2 * H; }
 function rollAside(k, c) { const W = VEHICLES[k.kind].road, p = lanePoint(c.x, c.z); for (let back = 12; back < 60; back += 3) { const s = p.s - back; if (s < 6) return null; const q = alongLane(p.l, s), sx = -Math.sin(q.h), sz = Math.cos(q.h); let o = 0; while (o < 9 && landD(q.x + sx * o, q.z + sz * o) < -W.wid / 2 - 0.06) o += 0.1; o -= 0.1; if (o < W.wid / 2 + 1.35) continue; const x = q.x + sx * o, z = q.z + sz * o; if (WHEELS.list.some(e => Math.hypot(e.x - x, e.z - z) < (W.len + VEHICLES[e.k].road.len) / 2 + 0.4) || TR.cars.some(e => e !== c && Math.hypot(e.x - x, e.z - z) < 5)) continue; return { x, z, h: q.h }; } return null; }
 function boardBus(c) {
   const old = roadRide(); if (old) { const at = rollAside(old, c); if (at) { G.player.x = at.x * PX; G.player.y = at.z * PX; old.heading = at.h; } else old.gone = true; getOut(true); } // it rolls on without you and comes to rest at the side, behind the bus
   TR.cars.splice(TR.cars.indexOf(c), 1); const k = jobRide('e_bus', 'trolley', { x: c.x, z: c.z, h: c.h, c: c.paint }); k.speed = c.v * PX; k.st = c.st; k.door = c.door || 0; k.tough = true; k.pull = true; if (canPlay()) { voice('sine', 100, 55, 0.12, 0.3, 0, 0, 0.003); hiss(0.7, 0.14, 'bandpass', 1300, 500, 0.35, 0, 1.2); } JW.bus.phase = 'home'; R.cam.ready = true; WHEELS.onE = busKey; busGuide();
 }
 function busGuide() { const W = wirePath(), h = busHome(), i = wireNear(G.player.x / PX, G.player.y / PX).i, way = []; for (let j = i, n = 0; n <= W.length + BUSJ.least; j = (j + 1) % W.length, n++) { way.push(W[j]); if (j === h.i && n > (JW.bus && JW.bus.phase === 'home' && !JW.bus.long ? BUSJ.least : 1)) break; } JW.guide = routeOf(way); return JW.guide; }
-function busKey(k) { if (k.kind !== 'trolley') return false; if (k.off) { if (!(k.hook > 0) && Math.abs(k.speed) < 1.5 * PX && k.wireD < BUSJ.stray[easyWay()] + 1.6) k.hook = 3; else if (!(k.hook > 0)) k.pull = true; return true; } return false; }
+function busKey(k) { if (k.kind !== 'trolley') return false; if (k.off) { if (!(k.hook > 0) && Math.abs(k.speed) < 1.5 * PX && k.wireD < strayOf() + 1.6) k.hook = 3; else if (!(k.hook > 0)) k.pull = true; return true; } return false; }
 Object.assign(jobs.e_bus, {
   reach: 1e9, anchor: () => jobVehicle('e_bus') || (theBus() || earthPlaces().busstop), free: () => true, // she lets you go: it comes round again
   begin() { JW.bus = { phase: 'hunt', beside: 0, t: 0, ready: 0, away: 0 }; busComes(); WHEELS.jobDrive = true; },
@@ -116,13 +123,13 @@ Object.assign(jobs.e_bus, {
     if (B.phase === 'hunt') {
       const s = earthPlaces().busstop, d = c ? Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX) : 999; B.away = d > 230 && Math.hypot(s.x - G.player.x / PX, s.z - G.player.y / PX) > 230 ? B.away + dt : 0; if (B.away > 240) { jobDrop(); return; } if (!c) return;
       c.door = damp(c.door || 0, k && besideBus(c, k) ? 1 : 0.12 + 0.1 * Math.sin(G.time * 2.3), 5, dt); // nobody has shut it
-      if (k && besideBus(c, k)) { B.beside += dt; if (B.beside > BUSJ.hold[easyWay()] * 0.4 && !B.told) { B.told = 1; roadLine('E105'); } if (B.beside > BUSJ.hold[easyWay()]) B.ready = 1.4; } else { B.beside = Math.max(0, B.beside - dt * 0.7); if (B.beside === 0 && B.ready <= 0) B.told = 0; } B.ready -= dt; WHEELS.onE = q => { if (B.ready > 0 && B.phase === 'hunt') { boardBus(c); return true; } return false; };
+      if (k && besideBus(c, k)) { B.beside += dt; if (B.beside > holdOf() * 0.4 && !B.told) { B.told = 1; roadLine('E105'); } if (B.beside > holdOf()) B.ready = 1.4; } else { B.beside = Math.max(0, B.beside - dt * 0.7); if (B.beside === 0 && B.ready <= 0) B.told = 0; } B.ready -= dt; WHEELS.onE = q => { if (B.ready > 0 && B.phase === 'hunt') { boardBus(c); return true; } return false; };
       if (B.ready > 0) G.nearPlace = { kind: 'odd', text: 'jump across to its step', use: () => boardBus(c) }; else if (!k && d < 4 && c.v < 1.5) G.nearPlace = { kind: 'odd', text: 'get on', use: () => boardBus(c) }; return; }
     const v = jobVehicle('e_bus'); if (!v) { B.phase = 'hunt'; WHEELS.onE = null; return; } if (!v.k) return; WHEELS.onE = busKey; if (!B.inside && !v.k.pull) { B.inside = 1; roadLine('E106'); }
-    v.k.door = damp(v.k.door || 0, 0, 3, dt); if (v.k.off) { if (!(v.k.hook > 0) && v.k.wireD < BUSJ.stray[easyWay()] + 1.6) G.nearPlace = { kind: 'odd', text: 'hook the poles back on the wires', use: () => busKey(v.k) }; else if (!(v.k.hook > 0) && (B.far = (B.far || 0) + dt) > 6) { B.far = -14; turnSay('back'); } return; }
+    v.k.door = damp(v.k.door || 0, 0, 3, dt); if (v.k.off) { if (!(v.k.hook > 0) && v.k.wireD < strayOf() + 1.6) G.nearPlace = { kind: 'odd', text: 'hook the poles back on the wires', use: () => busKey(v.k) }; else if (!(v.k.hook > 0) && (B.far = (B.far || 0) + dt) > 6) { B.far = -14; turnSay('back'); } return; }
     if (JW.guide) JW.guide = stepCoDriver(JW.guide, v.k, dt, busGuide); const h = busHome(), d = Math.hypot(h.x - v.x, h.z - v.z), sp = Math.abs(v.k.speed) / PX; if (d < 45 && !B.near && B.long) B.near = turnSay('near'); if (JW.guide && (JW.guide.P.length - JW.guide.i) * 2 < 200) B.long = true; if (d < 14 && sp < 1 && !v.k.pull && B.long) homeBus(v.k);
   },
-  drop() { giveBus(); JW.bus = null; }, skip() { giveBus(); JW.bus = null; jobDone('e_bus'); },
+  drop() { if (JW.bus && JW.bus.t > 30) missed('e_bus'); giveBus(); JW.bus = null; }, skip() { giveBus(); JW.bus = null; jobDone('e_bus'); },
 });
 function giveBus() { const v = jobVehicle('e_bus'); if (!v) { WHEELS.jobDrive = false; WHEELS.onE = null; return; } const at = { x: v.x, z: v.z }; if (v.k) { getOut(); if (G.kart) { G.kart.speed = 0; getOut(true); } } const c = WHEELS.list.find(c => c.k === 'trolley' && Math.hypot(c.x - at.x, c.z - at.z) < 1.5); if (c) { earthProg().cars = earthProg().cars.filter(q => q !== c.rec); dropStanding(c); } WHEELS.jobDrive = false; WHEELS.onE = null; JW.guide = null; loopBus(at); const b = theBus(); if (b) b.v = 0; }
 function homeBus(k) { if (JW.bus.done) return; JW.bus.done = true; k.limit = 0; const end = () => { giveBus(); JW.bus = null; jobDone('e_bus'); }; if (typeof EW !== 'undefined') playDialogue([EW.E108], end); else end(); }

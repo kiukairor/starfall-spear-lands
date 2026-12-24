@@ -66,6 +66,9 @@ const CAR_LOOK = {
         #ifdef CAR_NEAR
           vec3 dr = lkdrops(p, on), sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); normal = normalize(normal + 0.45 * (dr.x * normalize(sx) + dr.y * normalize(sy)) * dr.z); roughnessFactor = mix(roughnessFactor, 0.05, dr.z);
         #endif
+      } else if (vKn.y < 0.5) {   // leather, wood, iron, rubber: worn and stained
+        float n1 = lkn(p * 6.3 + 1.7), n2 = lkn(p * 27.0), sc = smoothstep(0.70, 0.86, lkn(vec3(p.x + p.z, p.y, p.x - p.z) * vec3(13.0, 57.0, 38.0)) * 0.7 + n2 * 0.3) * step(0.035, dot(diffuseColor.rgb, vec3(1.0)));
+        diffuseColor.rgb *= 0.50 + 0.62 * n1 * (0.6 + 0.8 * n2); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.7 + 0.012, sc * 0.7); roughnessFactor = clamp(roughnessFactor + 0.30 * (n1 - 0.35) + 0.2 * sc, 0.06, 1.0);
       }
     }
     #include <lights_physical_fragment>` };
