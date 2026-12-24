@@ -527,7 +527,6 @@ const LANDMARKS = {
       st.push(placed(new THREE.ConeGeometry(w * 0.95, h * 0.34, 6), x, h * 1.16, z, 0, rnd()));
       for (let k = 0; k < h / 9; k++) if (rnd() < 0.62) win.push(placed(new THREE.BoxGeometry(0.75, 2.1, 0.5), x + (rnd() - 0.5) * w * 0.8, 6 + k * 8.5 + rnd() * 3, z + w * 0.86));
     }
-    for (let i = 0; i < 9; i++) st.push(placed(sculpt(new THREE.IcosahedronGeometry(3 + rnd() * 4, 1), 0.35, 2, i), (rnd() - 0.5) * 130, 58 + rnd() * 52, (rnd() - 0.5) * 30, rnd(), rnd(), rnd(), 1, 1.7, 1));
     add(mergeAll(st), mat('#1d1828', { rough: 0.7 }), -26, -4, -140, 0, 0);
     add(mergeAll(win), neon('#ff4a6a'), -26, -4, -140, 0, 0);
   },

@@ -28,13 +28,11 @@ function keepOnStair(o) {
 
 // ---------- What it is made of ----------
 
+// Its skin (assets/moon.js) is painted from numbers by tools/moonskin.js: old seas, highlands full of holes, a few young craters with bright rays.
 function buildMoon(g) {
   const V = MN.V = {}; MN.carry = false; MN.night = null; MN.film = null; MN.dawn = false; MN.slide = moonFree() ? 9 : 0; MN.u = -1; MN.y = moonFree() ? 1.75 : 0.62; MN.sky = null; MN.hop = 0; MN.ghosts = 0;
-  const pic = cityTexture('moon-skin', 1024, 512, (c, w, h) => {
-    c.fillStyle = '#f3ead2'; c.fillRect(0, 0, w, h); const r = seededRandom(77); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.15 + r() * 0.7), R1 = 30 + r() * 80, q = c.createRadialGradient(x, y, 0, x, y, R1); q.addColorStop(0, `rgba(96,92,120,${0.34 + r() * 0.3})`); q.addColorStop(1, 'rgba(96,92,120,0)'); c.fillStyle = q; for (const o of [-w, 0, w]) { c.setTransform(1, 0, 0, 1, o, 0); c.fillRect(x - R1, y - R1, R1 * 2, R1 * 2); } c.setTransform(1, 0, 0, 1, 0, 0); }
-    for (let i = 0; i < 90; i++) { const x = r() * w, y = h * (0.1 + r() * 0.8), R1 = 3 + Math.pow(r(), 3) * 26; c.strokeStyle = 'rgba(255,255,248,.75)'; c.lineWidth = 1 + R1 * 0.1; c.beginPath(); c.arc(x, y, R1, 2.4, 5.6); c.stroke(); c.strokeStyle = 'rgba(70,62,92,.8)'; c.beginPath(); c.arc(x, y, R1, -0.7, 2.3); c.stroke(); c.fillStyle = 'rgba(120,112,132,.34)'; c.beginPath(); c.arc(x, y, R1 * 0.92, 0, TAU); c.fill(); }
-  });
-  const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.42, 1.26, 0.92), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
+  const pic = cityTexture('moon-skin', 1024, 512, (c, w, h) => { c.fillStyle = '#cfc6b2'; c.fillRect(0, 0, w, h); }); if (window.SF_ASSETS && SF_ASSETS.moon) { const im = new Image(); im.onload = () => { pic.image.getContext('2d').drawImage(im, 0, 0, 1024, 512); pic.needsUpdate = true; }; im.src = 'data:image/webp;base64,' + SF_ASSETS.moon; SF_ASSETS.moon = null; }
+  const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.34, 1.22, 0.98), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
   V.cloth = clothOver(MOON_R * 1.04, '#17151d'); V.cloth.position.set(COVER.x, 0.62, COVER.z); g.add(V.cloth); V.key = makeStarKey(KEY_COLORS[3]); V.key.scale.setScalar(0.55); g.add(V.key);
   const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), stone(), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
 }
@@ -94,10 +92,10 @@ function letGo() {
     { dur: 6.5, fov: 50, at: cam(V3(O, 5.6, 1.2, H + 1.1), V3(O, 7.6, 1.6, H + 0.6), [tx + D.x * 6, H + 4.5, tz + D.z * 6], far) },
     { dur: 5.5, fov: 58, at: cam(V3(O, 12, 6, H + 9), V3(O, 15, 9, H + 7), [tx + D.x * 20, H + 12, tz + D.z * 20], [tx + 6, H - 6, tz - 8]) },
     { dur: 8.5, fov: 55, at: cam([6, 30, 82], [52, 21, 78], [30, 4, 40], [84, 0, 74]) },
-    { dur: 6.8, fov: 40, start: say(N.N66), at: cam([vx + 2.5, 1.42 + hillAt(vx, vz), vz - 1.0], [vx + 2.0, 1.5 + hillAt(vx, vz), vz - 0.75], [vx, 1.62 + hillAt(vx, vz), vz]) }, // her face, and on it the light she had forgotten
+    { dur: 6.8, fov: 40, start() { LN.film = { x: vx + 0.75, y: 2.0 + hillAt(vx, vz), z: vz - 0.75, s: 0.001, k: 2.6 }; filmSay(...N.N66); }, end() { LN.film = null; }, at: cam([vx + 2.5, 1.42 + hillAt(vx, vz), vz - 1.0], [vx + 2.0, 1.5 + hillAt(vx, vz), vz - 0.75], [vx, 1.62 + hillAt(vx, vz), vz]) }, // her face, and on it the light she had forgotten
     { dur: 8.0, fov: 44, start: say(N.N67), at: cam([COACH.x - 7.4, 1.0 + hillAt(COACH.x, COACH.z), COACH.z + 2.9], [COACH.x - 6.0, 1.3 + hillAt(COACH.x, COACH.z), COACH.z + 2.3], [COACH.x, 3.0 + hillAt(COACH.x, COACH.z), COACH.z]) },
     { dur: 8.0, fov: 44, start: say(N.N68), at: cam([DOB.x - 3.6, 1.1 + hillAt(DOB.x, DOB.z), DOB.z - 3.0], [DOB.x - 3.0, 1.25 + hillAt(DOB.x, DOB.z), DOB.z - 2.6], [DOB.x, 1.6 + hillAt(DOB.x, DOB.z), DOB.z]) },
-    { dur: 6.6, fov: 42, start: say(N.N69), at: cam([SHOP.x - 2.8, 1.5 + hillAt(SHOP.x, SHOP.z), SHOP.z + 5.0], [SHOP.x - 2.2, 1.5 + hillAt(SHOP.x, SHOP.z), SHOP.z + 4.0], [SHOP.x + 0.1, 1.5 + hillAt(SHOP.x, SHOP.z), SHOP.z]) },
+    { dur: 6.6, fov: 42, start: say(N.N69), at: cam([SHOP.x - 0.1, 1.45 + hillAt(SHOP.x, SHOP.z), SHOP.z + 3.9], [SHOP.x - 0.5, 1.45 + hillAt(SHOP.x, SHOP.z), SHOP.z + 3.4], [SHOP.x - 1.45, 1.36 + hillAt(SHOP.x, SHOP.z), SHOP.z + 0.9]) },
     { dur: 6.5, fov: 46, start() { F.sun = 0; G.player.angle = 0.05; LIO.a = 0.05; }, at: cam([tx - 5.6, H + 1.3, tz + 1.6], [tx - 4.6, H + 1.5, tz + 1.1], [tx + 20, H + 1.2, tz], [tx + 20, H + 2.4, tz]) },
     { dur: 4.4, fov: 34, start() { LIO.word = ' '; for (let k = 0; k < 4; k++) if (AUDIO.ctx && NATURE.out) hiss(0.16, 0.06, 'bandpass', 900, 700, 0.5 + k * 0.3, 0, 1.2); }, at: (t, pos, look) => { const L = LIO, h = hillAt(L.x, L.z); pos.set(L.x + 1.9, 1.15 + h, L.z - 1.0); look.set(L.x, 1.0 + h, L.z); } },
     { dur: 3.0, fov: 34, start() { LIO.word = '1'; LIO.show = 99; filmSay(...N.N70); }, at: (t, pos, look) => { const L = LIO, h = hillAt(L.x, L.z); pos.set(L.x + 1.9 - t * 0.1, 1.15 + h, L.z - 1.0); look.set(L.x, 1.02 + h, L.z); } },
@@ -120,7 +118,7 @@ function filmOfMorning(F, dt) {
   // Twelve strokes, from the Refuge, across the whole world.
   const first = S[2] + 1.6, gap = 2.35; if (F.strokes < 12 && t > first + F.strokes * gap) { F.strokes++; F.ring = 1; if (F.strokes === 1) nightScene('morning'); if (AUDIO.ctx && NATURE.out && typeof scoreScene !== 'function') { const f = F.strokes === 12 ? 82.4 : 110; for (const [m, v, d] of [[1, 0.26, 4.2], [2.0, 0.16, 3], [2.4, 0.11, 2.2], [3.0, 0.08, 1.7], [4.5, 0.045, 1.1], [5.3, 0.03, 0.8]]) voice('sine', f * m, f * m * 0.998, d, v, 0, 0, 0.006); hiss(0.08, 0.12, 'bandpass', 900, 500, 0, 0, 1.4); } }
   // First a blue hour with a seam of light in the east, while they speak; with the great chord the sun itself, and the light runs over the land.
-  MN.night = alongKeys(t, [[S[3], 1], [S[4], 0.68], [S[7], 0.50], [S[8] - 0.5, 0.40], [S[8] + 3, 0.10], [S[10], 0.03], [S[11] + 5, 0]]); MN.day = 1 - MN.night; MN.sunUp = alongKeys(t, [[S[3], -0.16], [S[4], -0.075], [S[8] - 1.5, 0.004], [S[8] + 0.6, 0.027], [S[8] + 6, 0.044], [S[11] + 6, 0.066]]); if (t > S[4] && !F.bow) { F.bow = true; GH.seat = null; GH.list.forEach(q => { q.st = 'drift'; q.doff = 0; }); }
+  MN.night = alongKeys(t, [[S[3], 1], [S[4], 0.68], [S[7], 0.50], [S[8] - 0.5, 0.40], [S[8] + 3, 0.10], [S[10], 0.03], [S[11] + 5, 0]]); MN.day = 1 - MN.night; MN.sunUp = alongKeys(t, [[S[3], -0.16], [S[4], -0.075], [S[8] - 1.5, 0.004], [S[8] + 0.6, 0.027], [S[8] + 6, 0.044], [S[11] + 6, 0.066]]); nocturneSky(); if (t > S[4] && !F.bow) { F.bow = true; GH.seat = null; GH.list.forEach(q => { q.st = 'drift'; q.doff = 0; }); }
 }
 // The sky over Nocturne: black with a round place without stars; then a moon in it; then days like anywhere else.
 const SKY_NIGHT = [0.36, 0.42, -0.84], SKY_DAY = [0.93, 0.17, 0.12];
@@ -128,7 +126,7 @@ const SKY_NIGHT = [0.36, 0.42, -0.84], SKY_DAY = [0.93, 0.17, 0.12];
 const MORNING_LOOK = {
   real: 1, cloud: ['#1d2330', '#b09a88'], gap: 1.05, front: [-0.9, 0, -0.4], air: [0.019, 0.20, 0.95], airLum: 0.52, tone: [0.24, 0.035, 0.86], shadeCol: '#16233c', rain: 0, wet: 0.3, leaf: 0.6, bolts: 0, low: 0.17,
   haze: '#75818f', fillSky: '#939eae', fillLand: '#4e4a3e', nightSky: '#5f7fb8', lit: 4, moonlit: false,
-  day: { top: '#263a58', horizon: '#c98a58', sun: '#ffb066', power: 3.6, fill: 0.46 }, night: { top: '#03060f', horizon: '#17223a', sun: '#9db4e6', power: 0.9, fill: 0.34 }, dusk: '#b86a3c',
+  day: { top: '#263a58', horizon: '#c98a58', sun: '#ffb066', power: 3.2, fill: 0.46 }, night: { top: '#03060f', horizon: '#17223a', sun: '#a9b6d8', power: 1.3, fill: 0.40 }, dusk: '#b86a3c',
   fog: [0.0088, 0.16], fogSun: 0.95, exp: 0.92, clouds: 0.46, stars: 1.2, band: 0.7, meteors: 0.2, sunSize: 1.7, grade: { lift: [-0.004, 0.0, 0.010], gain: [1.03, 1.0, 0.96], sat: 0.88, con: 1.12 }, shade: [0.5, 0],
 }, NIGHT_LOOK = {};
 function morningLook(on, quiet) {
@@ -166,8 +164,8 @@ function viewMoon(dt) {
   const c = V.cloth, s = b.moonKey ? clamp(MN.slide / 1.7, 0, 1) : 0, k = s * s; c.visible = !morningCame() && !(MN.slide > 60); if (c.visible) { const bump = b.moonKey ? 0 : 0.05 * Math.max(0, Math.sin(t * 2.1)) + 0.02 * Math.max(0, Math.sin(t * 5.3)); c.position.set(COVER.x + k * 1.35, 0.62 + bump + 0.5 * Math.sin(Math.min(1, s * 1.4) * Math.PI) - k * 0.55, COVER.z + k * 0.5); c.scale.set(1 + k * 0.35, 1 - k * 0.86, 1 + k * 0.25); c.rotation.set(0.12 * Math.sin(k * 3), 0, -0.5 * Math.sin(s * Math.PI)); }
   V.key.visible = !b.moonKey; if (V.key.visible) { V.key.position.set(COVER.x, c.position.y + MOON_R + 0.12, COVER.z); V.key.rotation.set(0.35, t * 0.2, 0.2); }
   // The ink: all of it, or what the film has left of it, or half of it at night afterwards.
-  const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0 : 1; lookFx.scratch = F ? 1 - 0.6 * MN.day : 1; // after the first morning the ink never comes back, not even at night if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) inkLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); }
-  if (m.visible) inkLight(m.position.x, m.position.z, F ? Math.max(9 * (1 - F.up * 4), m.scale.x * MOON_R * 2.6 + 0.6) : MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z)); // the one thing in this world that shines keeps its colour all the way up
+  const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0 : 1; lookFx.scratch = F ? 1 - 0.6 * MN.day : 1; if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) inkLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); } // after the first morning the ink never comes back, not even at night
+  if (m.visible) inkLight(m.position.x, m.position.z, F ? Math.max(9 * (1 - F.up * 4), m.scale.x * MOON_R * 2.6 + 0.6) : MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z)); if (m.visible) lookFx.lights[lookFx.lights.length - 1].first = true; // the one thing in this world that shines keeps its colour all the way up
 }
 function moonHands(model, at, h, k = 1) { // both palms under it
   const u = model && model.userData; if (!u || !u.elbows || !u.hands || u.kind !== 'human') return; model.updateMatrixWorld(true); const a = G.player.angle, sx = -Math.sin(a), sz = Math.cos(a), r = MOON_R * 0.86; for (const [i, g] of [[0, 1], [1, -1]]) aimArm(model, i, csV.set(at.x + sx * g * r * 0.72, at.y + h - r * 0.62, at.z + sz * g * r * 0.72), k);
