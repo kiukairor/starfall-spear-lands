@@ -104,6 +104,7 @@ function namedLent(F, id, old) {
 for (const id in EARTH_FOLK) EARTH_FOLK[id].npc.pose = (m, dt) => (m.userData.named ? namedPose(m, dt) : EARTH_FOLK[id].sits ? sitPose(m, dt, id === 'leonie' ? 60 : 8) : false);
 // A body is built when you come near, and given back when you leave.
 function viewFolk() {
+  if (RIDE.v && !(earthJob === 'e_bus' && jobVehicle('e_bus'))) busRideEnd();
   if (window.EarthFolk) EarthFolk.RAIN.value = clamp((EL.u ? EL.u.uWet.value : 0.8) * 0.95, 0, 0.9); if (!HUMANS.ready) return; const hx = G.player.x / PX, hz = G.player.y / PX, V = R.npcViews;
   for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc, q = n.at(), d = Math.hypot(q.x - hx, q.z - hz), i = V.findIndex(v => v.npc === n); const a = d < 170 ? namedAsk(id) : null; if (i < 0 && d < 62 && npcVisible(n) && !TALE.built && !(a && !a.p && !a.bad)) { TALE.built = 1; const m = a && a.p ? a.p.root : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)); m.position.set(q.x, 0, q.z); m.rotation.y = q.a; m.userData.who = id; R.world.add(m); V.push({ npc: n, model: m }); if (n.sits) seatFor(id, q); } else if (i >= 0 && d > 80) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); } }
   TALE.built = 0;
