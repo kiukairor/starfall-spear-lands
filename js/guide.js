@@ -196,8 +196,8 @@ function lampPicture() { const c = document.createElement('canvas'); c.width = c
 function handLamp() {
   const g = new THREE.Group(), iron = [new THREE.CylinderGeometry(0.075, 0.085, 0.03, 10).translate(0, -0.29, 0), new THREE.ConeGeometry(0.085, 0.07, 10).translate(0, -0.075, 0), new THREE.TorusGeometry(0.045, 0.008, 6, 14).translate(0, -0.02, 0)];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; iron.push(new THREE.CylinderGeometry(0.007, 0.007, 0.18, 5).translate(Math.cos(a) * 0.07, -0.19, Math.sin(a) * 0.07)); }
-  const cage = new THREE.Mesh(geo('handlamp', () => mergeAll(iron)), mat('#2c2621', { rough: 0.5, metal: 0.6 })), core = new THREE.Mesh(geo('handlamp-core', () => new THREE.CylinderGeometry(0.045, 0.05, 0.14, 8).translate(0, -0.20, 0)), CALLER.core || (CALLER.core = (() => { const m = new THREE.MeshBasicMaterial({ fog: false }); m.color.set('#ffb060').multiplyScalar(2.6); return m; })()));
-  const halo = new THREE.Sprite(CALLER.halo || (CALLER.halo = new THREE.SpriteMaterial({ map: lampPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }))); CALLER.halo.color.setRGB(2.4, 1.7, 1.05); halo.position.y = -0.2; halo.renderOrder = 5;
+  const cage = new THREE.Mesh(geo('handlamp', () => mergeAll(iron)), mat('#2c2621', { rough: 0.5, metal: 0.6 })), core = new THREE.Mesh(geo('handlamp-core', () => new THREE.CylinderGeometry(0.045, 0.05, 0.14, 8).translate(0, -0.20, 0)), CALLER.core || (CALLER.core = (() => { const m = new THREE.MeshBasicMaterial({ fog: false }); m.color.set('#ff8e34').multiplyScalar(1.9); return m; })()));
+  const halo = new THREE.Sprite(CALLER.halo || (CALLER.halo = new THREE.SpriteMaterial({ map: lampPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }))); CALLER.halo.color.setRGB(2.8, 1.45, 0.6); halo.position.y = -0.2; halo.renderOrder = 5;
   cage.castShadow = false; g.add(cage, core, halo); g.userData.halo = halo; return g;
 }
 const callP = new THREE.Vector3(), callD = new THREE.Vector3(), callS = new THREE.Vector3(), callE = new THREE.Vector3(), callH = new THREE.Vector3();

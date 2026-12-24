@@ -410,7 +410,7 @@ function weatherMaterial(m) {
 
 function setFlash(model, on) { // a short glimmer along the edges; the blow itself is told by dust, sparks and the body (no white cut-outs)
   if (model.userData.flashing === on) return; model.userData.flashing = on;
-  if (model.userData.rim) model.userData.rim.hitK.value = on ? 0.32 : 0;
+  if (model.userData.rim) model.userData.rim.hitK.value = on ? 0.55 : 0;
 }
 
 // Walk phase advances with distance travelled so feet match speed.
