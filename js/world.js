@@ -16,8 +16,8 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 const DECK = HILL_N * 4;
 function citadelDeck(x, z) {
   const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r1 = C.ramp, b = C.bridge;
+  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1.8) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1); // (first, and as far as its landing is built: beside the round rock there was a corner without a floor)
   if ((x - ax) * (x - ax) + (z - az) * (z - az) < (ar + 0.6) * (ar + 0.6)) return ah;
-  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1);
   if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return ah;
   const r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.3) return 0; if (r < C.top) return ah + H;
   const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * clamp(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f, 0, 3) / 3;
@@ -39,8 +39,8 @@ function hillBase(x, z) {
 }
 const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
   float citadelDeck(vec2 p) {
-    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
-    if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1.8)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
     if (p.x > ${f(b[0])} && p.x < ${f(b[2])} && p.y > ${f(b[1])} && p.y < ${f(b[3])}) return ${f(ah)};
     vec2 t = p - vec2(${f(tx)}, ${f(tz)}); float r = length(t); if (r > ${f(R0 + 0.3)}) return 0.0; if (r < ${f(C.top)}) return ${f(ah + H)};
     float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
