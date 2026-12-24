@@ -1,6 +1,6 @@
 // EARTH, the small things of the street (an artist's models, 'earth_things' in assets/earthforms.js): fountain, poster columns, benches, café tables under the rain, crates of plates, bicycles, awnings.
 // A list made once from the walls of the houses, the same every time; what lies within a few metres of you is put together into ONE mesh and made again as you walk. Those that stand free are solid (EARTH_SOLIDS).
-const ETG = { list: null, T: {}, at: [-999, -999], mesh: null };
+const ETG = { list: null, T: {}, at: [-999, -999], mesh: null, job: null };
 const EARTH_SMALL = ['bench', 'cafe_table', 'cafe_chair', 'chairs_stacked', 'bin', 'bollard', 'letter_box', 'drain', 'crate', 'plates', 'bicycle', 'awning', 'poster_column', 'fountain'];
 // Terraces before a shop: [x, z, how many tables, 1 = still open]. The nearest wall counts.
 const EARTH_CAFES = [[505, 384, 3, 1], [424, 455, 3, 0], [560, 548, 2, 0], [394, 818, 3, 1], [628, 212, 2, 0], [300, 470, 2, 0]];
@@ -31,12 +31,26 @@ function earthThingList() {
         if (k < 0.24) w('bin', 0.42, 0.5, j); else if (k < 0.40) w('bicycle', 0.34, 1.2, Math.PI / 2 + j * 0.06); else if (k < 0.50) w('letter_box', 0.34, 0.6); else if (h.shop && k < 0.66) { w('chairs_stacked', 0.5, 0.6, j); } else if (k < 0.82) { w('crate', 0.5, 0.8, j * 0.5); if (j > 0) L.push(earthThing('plates', X + nx * 0.5, earthY(X, Z) + 0.52, Z + nz * 0.5, turn + j)); } else if (k < 0.92) w('plates', 0.5, 0.7, j); else w('bench', 0.45, 1.3); } s += l; } }
   return L;
 }
-function earthThingBuild(M, q) {
-  const l = EARTH_SMALL.indexOf(q.name), T = ETG.T[l] || (ETG.T[l] = (() => { const g = earthForm('earth_things', l, { ...EARTH_FK, plaster: [9, 1, 0, 0] }); if (!g) return null; R.disposables.pop(); const N = g.attributes.normal.array; return { p: g.attributes.position.array, n: N, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count }; })()); if (!T) return;
-  const c = Math.cos(q.a), s = Math.sin(q.a), v0 = M.v; for (let i = 0; i < T.v; i++) { const x = T.p[i * 3] * q.sx, z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2]; M.p.push(q.x + c * x + s * z, q.y + T.p[i * 3 + 1], q.z - s * x + c * z); M.n.push(c * nx + s * nz, T.n[i * 3 + 1], c * nz - s * nx); M.u.push(0, 0); for (let d = 0; d < 4; d++) { M.c.push(T.c[i * 4 + d]); M.k.push(T.k[i * 4 + d]); } } for (const e of T.i) M.i.push(e + v0); M.v += T.v;
+// The corners of one form, read once from the artist's file.
+function earthThingForm(name) {
+  const l = EARTH_SMALL.indexOf(name); if (ETG.T[l] === undefined) { const g = earthForm('earth_things', l, { ...EARTH_FK, plaster: [9, 1, 0, 0] }); if (g) R.disposables.pop(); ETG.T[l] = g ? { p: g.attributes.position.array, n: g.attributes.normal.array, c: g.attributes.color.array, k: g.attributes.aK.array, i: g.index.array, v: g.attributes.position.count } : null; } return ETG.T[l];
 }
+// What stands within reach of (x, z), and arrays of exactly the size it needs. Filled in portions: while you drive, no picture may wait for a whole street of tables.
+function earthThingJob(x, z) {
+  const far = earthLite() ? 24 : 58, L = [], T = []; let v = 0, n = 0; for (const q of earthThingList()) { const d = Math.max(Math.abs(q.x - x), Math.abs(q.z - z)); if (d >= (q.name === 'fountain' || q.name === 'poster_column' ? far * 1.8 : far)) continue; const t = earthThingForm(q.name); if (t) { L.push(q); T.push(t); v += t.v; n += t.i.length; } }
+  return { L, T, at: 0, v: 0, n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], p: new Float32Array(v * 3), N: new Int8Array(v * 3), u: new Float32Array(v * 2), c: new Uint8Array(v * 4), k: new Uint8Array(v * 4), i: v > 65535 ? new Uint32Array(n) : new Uint16Array(n) };
+}
+function earthThingFill(J, ms) { // true when it is complete
+  const t0 = performance.now(); for (; J.at < J.L.length; J.at++) { if (ms && performance.now() - t0 > ms) return false;
+    const q = J.L[J.at], T = J.T[J.at], c = Math.cos(q.a), s = Math.sin(q.a), v0 = J.v, P = J.p, N = J.N; for (let i = 0, a = v0 * 3; i < T.v; i++, a += 3) { const x = T.p[i * 3] * q.sx, z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2]; P[a] = q.x + c * x + s * z; P[a + 1] = q.y + T.p[i * 3 + 1]; P[a + 2] = q.z - s * x + c * z; N[a] = c * nx + s * nz; N[a + 1] = T.n[i * 3 + 1]; N[a + 2] = c * nz - s * nx; }
+    J.c.set(T.c, v0 * 4); J.k.set(T.k, v0 * 4); for (let i = 0; i < T.i.length; i++) J.i[J.n + i] = T.i[i] + v0; J.v += T.v; J.n += T.i.length; [q.x, q.y, q.z].forEach((w, d) => { J.lo[d] = Math.min(J.lo[d], w - 3); J.hi[d] = Math.max(J.hi[d], w + (d === 1 ? 6 : 3)); }); } return true;
+}
+function earthThingShow(root, J) {
+  if (ETG.mesh) { root.remove(ETG.mesh); ETG.mesh.geometry.dispose(); ETG.mesh = null; } if (!J.v) return; const g = new THREE.BufferGeometry(), B = (n, a, k, y) => g.setAttribute(n, new THREE.BufferAttribute(a, k, y)), lo = new THREE.Vector3(...J.lo), hi = new THREE.Vector3(...J.hi);
+  B('position', J.p, 3); B('normal', J.N, 3, true); B('uv', J.u, 2); B('color', J.c, 4, true); B('aK', J.k, 4); g.setIndex(new THREE.BufferAttribute(J.i, 1)); g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2); ETG.mesh = new THREE.Mesh(g, earthWallMat()); root.add(ETG.mesh);
+}
+// ETG.at = [-999, -999] asks for all of it in this very picture (js/knock.js: what you knocked over must be gone from the street); so does a jump.
 function earthThingStep(root) {
-  const c = R.camera.position, lite = earthLite(), far = lite ? 24 : 58; if (Math.hypot(c.x - ETG.at[0], c.z - ETG.at[1]) < (lite ? 6 : 9)) return; ETG.at = [c.x, c.z];
-  if (ETG.mesh) { root.remove(ETG.mesh); ETG.mesh.geometry.dispose(); ETG.mesh = null; } const M = earthPen(); for (const q of earthThingList()) { const d = Math.max(Math.abs(q.x - c.x), Math.abs(q.z - c.z)); if (d < (q.name === 'fountain' || q.name === 'poster_column' ? far * 1.8 : far)) earthThingBuild(M, q); }
-  if (!M.v) return; const g = earthGeo(M); R.disposables.pop(); ETG.mesh = new THREE.Mesh(g, earthWallMat()); root.add(ETG.mesh);
+  const c = R.camera.position, far = Math.hypot(c.x - ETG.at[0], c.z - ETG.at[1]), now = far > 30; if (now || !ETG.job && far >= (earthLite() ? 6 : 9)) { ETG.at = [c.x, c.z]; ETG.job = earthThingJob(c.x, c.z); if (!now) return; }
+  if (ETG.job && earthThingFill(ETG.job, now ? 0 : 1.2)) { earthThingShow(root, ETG.job); ETG.job = null; }
 }

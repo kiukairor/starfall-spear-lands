@@ -149,7 +149,7 @@ function trailWay(f, x, z) { // corners of the way from (x, z), as far as the li
   const out = [cells[0]]; for (let a = 0; a < cells.length - 1;) { let b = Math.min(cells.length - 1, a + 40); while (b > a + 1 && !clear(cells[a], cells[b])) b--; out.push(cells[b]); a = b; } return out;
 }
 function stepTrail(dt, t, d) {
-  const g = GUIDE, q = trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
+  const g = GUIDE, q = LAND.layout.city ? null /* R13: no lights lead through a town, and nobody needs to look at its 921,600 squares */ : trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
   const want = on ? (G.combatT > 0 ? 0.25 : 1) : 0; g.k += clamp(want - g.k, -dt * 2, dt * 1.5); if (!on) return;
   if (!g.field || g.field.q !== q || Math.hypot(g.field.tx - t.x / PX, g.field.tz - t.y / PX) > 2) { g.field = trailField(q, t.x / PX, t.y / PX); g.pathT = 0; }
   if ((g.pathT -= dt) <= 0) { g.pathT = 0.2; g.path = stairWay(g.field) || trailWay(g.field, G.player.x / PX, G.player.y / PX); trailPlaces(); }

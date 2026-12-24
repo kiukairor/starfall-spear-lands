@@ -35,9 +35,11 @@ function earthNearHouse(M, h, cx, cz) {
       if (h.shop) { B(t, h.y0 + h.g0 * 0.985, h.y0 + h.g0 * 1.03, bw * 0.5, 0, 0.24, sill); B(t, h.y0 + h.g0 * 0.05, h.y0 + h.g0 * 0.088, bw * 0.42, 0, 0.13, [70, 66, 62]); if (c % 3 === 1) step(t, x, z); } else if (c % 4 === 0) step(t, x, z); }
     s += l; }
 }
+// In portions as well: some houses in every picture, then the shapes in one of their own. After a jump all at once.
 function earthNearStep(root) {
-  const x = R.camera.position.x, z = R.camera.position.z; if (earthLite() || Math.hypot(x - ES.at[0], z - ES.at[1]) < 5) return; ES.at = [x, z]; const M = earthPen(); for (const h of EC.houses) if (Math.abs(h.x - x) < 44 && Math.abs(h.z - z) < 44) earthNearHouse(M, h, x, z);
-  if (ES.near) { root.remove(ES.near); ES.near.geometry.dispose(); ES.near = null; } if (!M.v) return; const g = earthGeo(M); R.disposables.pop(); ES.near = new THREE.Mesh(g, earthWallMat()); root.add(ES.near);
+  const x = R.camera.position.x, z = R.camera.position.z, far = Math.hypot(x - ES.at[0], z - ES.at[1]), now = far > 25; if (earthLite()) return; if (now || !ES.job && far >= 5) { ES.at = [x, z]; ES.job = { x, z, M: earthPen(), i: 0, L: EC.houses.filter(h => Math.abs(h.x - x) < 44 && Math.abs(h.z - z) < 44) }; if (!now) return; }
+  const J = ES.job; if (!J) return; if (J.i < J.L.length) { const t = performance.now(); while (J.i < J.L.length && (now || performance.now() - t < 1.2)) earthNearHouse(J.M, J.L[J.i++], J.x, J.z); if (!now) return; }
+  ES.job = null; if (ES.near) { root.remove(ES.near); ES.near.geometry.dispose(); ES.near = null; } if (!J.M.v) return; const g = earthGeo(J.M); R.disposables.pop(); ES.near = new THREE.Mesh(g, earthWallMat()); root.add(ES.near);
 }
 // ---------- Before every crack: what people set up so that nobody walks in: posts with a rope, trestles, a red lantern ----------
 function earthFences(root) {
@@ -57,4 +59,4 @@ function earthFall(root) {
       void main() { float v = sqrt(vU.y), a = n(vec2(vU.x * 9.0, v * 26.0 - uT * 5.2)) * 0.6 + n(vec2(vU.x * 23.0, v * 60.0 - uT * 9.0)) * 0.4; float e = smoothstep(0.0, 0.3, vU.x) * smoothstep(1.0, 0.7, vU.x); gl_FragColor = vec4(uFog * 3.0 + vec3(0.10, 0.11, 0.13), e * smoothstep(0.30, 0.78, a) * mix(0.75, 0.26, vU.y) * smoothstep(260.0, 60.0, vD)); }` });
   const o = new THREE.Mesh(g, m); o.renderOrder = 5; ES.fall = o; o.visible = dawnK() < 0.5; root.add(o);
 }
-function earthStreetBuild(root) { ES.near = ES.fence = null; ES.at = [-999, -999]; ETG.mesh = null; ETG.at = [-999, -999]; earthWires(root); earthSigns(root); earthFences(root); earthFall(root); }
+function earthStreetBuild(root) { ES.near = ES.fence = ES.job = null; ES.at = [-999, -999]; ETG.mesh = ETG.job = null; ETG.at = [-999, -999]; earthWires(root); earthSigns(root); earthFences(root); earthFall(root); }

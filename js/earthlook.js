@@ -319,7 +319,7 @@ function earthGlowReach() { const v = EL.u.uGlowK.value; if (earthLite()) v.set(
 // Near models in the other version are made when one stands near them, one in a picture (earthModelSwap, js/earthform.js); the finer or coarser stone comes as soon as it is read.
 function earthLevelStep() {
   const L = earthLite(); if (!EC.root || !EL.u || EL.lite === L) return; EL.lite = L; for (const m of EL.mats) earthLevelled(m); earthGlowReach(); EL.next = 0; earthModelLevel(); ES.at = [-999, -999]; ETG.at = [-999, -999];
-  if (L && ES.near) { EC.root.remove(ES.near); ES.near.geometry.dispose(); ES.near = null; } earthMirrorBuild(EC.root); earthStone(true);
+  ES.job = ETG.job = null; if (L && ES.near) { EC.root.remove(ES.near); ES.near.geometry.dispose(); ES.near = null; } earthMirrorBuild(EC.root); earthStone(true);
 }
 function earthLookInit() { // before the first material of the town is made
   const V = f => Array.from({ length: EL.N }, f); EL.mats = []; EL.lite = earthLite(); EL.u = { uMirC: { value: new THREE.Vector3() }, uSt: { value: earthStone() }, uLp: { value: V(() => new THREE.Vector4(0, -999, 0, 1)) }, uLc: { value: V(() => new THREE.Vector3()) }, uClock: { value: 252 }, uFloodK: { value: 2.2 }, uT: { value: 0 }, uWet: { value: 1 }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirOn: { value: 0 }, uDawn: { value: 0 }, uShade: { value: null }, uSunD: { value: new THREE.Vector3(...EARTH_SUN) }, uSunC: { value: new THREE.Color(0, 0, 0) }, uSeal: { value: 0 }, uGlow: { value: null }, uGlowK: { value: new THREE.Vector3(1, 46, 84) } }; earthGlowReach(); EL.sky = EL.wall = EL['wall-house'] = EL.seat = null; EL.extra = {};
