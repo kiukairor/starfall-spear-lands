@@ -7,7 +7,7 @@ const JW = { plates: null, bus: null, cut: null, guide: null, loopT: 0 };
 const easyWay = () => { const c = challenge(); return c === CHALLENGE.gentle ? 0 : c === CHALLENGE.breaker ? 2 : 1; };
 
 // ---------- A cut to black and back, inside the picture ----------
-function cutBlack(mid, wait = 0.5) { if (JW.cut) return; JW.cut = { t: 0, mid, wait }; }
+function cutBlack(mid, wait = 0.5) { const c = JW.cut; if (c && c.mid) { const f = c.mid; c.mid = () => { f(); mid(); }; c.wait = Math.max(c.wait, wait); return; } JW.cut = { t: c && c.t > 0.6 ? 0.45 : 0, mid, wait }; } // asked for twice: both things happen in the same dark
 function stepCut(dt) { const c = JW.cut; if (!c) return; c.t += dt; if (c.mid && c.t > 0.6) { const f = c.mid; c.mid = null; f(); R.cam.ready = false; } if (c.t > 1.2 + c.wait + 0.7) JW.cut = null; }
 function viewCut() {
   const c = JW.cut, a = !c ? 0 : c.t < 0.6 ? c.t / 0.6 : c.t < 0.6 + c.wait ? 1 : clamp(1 - (c.t - 0.6 - c.wait) / 0.9, 0, 1); if (!JW.black || JW.black.parent !== R.world) { if (!a) return; JW.black = new THREE.Mesh(track(new THREE.PlaneGeometry(6, 4)), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, depthTest: false, depthWrite: false, fog: false })); JW.black.renderOrder = 9999; JW.black.frustumCulled = false; R.world.add(JW.black); }
