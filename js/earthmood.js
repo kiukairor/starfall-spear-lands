@@ -7,9 +7,9 @@
 //   pools: street (chooses sour, thawing, civil, or the piece's own line), splashed, horn, driver, dragon, zap, thanks, morning
 //   and for one line by number: say(['E058'], at)
 
-const MOOD0 = 0.12, moodOwn = () => (G.prog ? earthProg().mood : {});
+const MOOD0 = 0.11, moodOwn = () => (G.prog ? earthProg().mood : {});
 function mood(p) { return clamp(MOOD0 + (moodOwn()[p] || 0), 0, 1); }
-const moodBand = p => { const m = mood(p); return m < 0.3 ? 0 : m < 0.651 ? 1 : 2; }; // one job alone thaws a quarter, it does not make it civil
+const moodBand = p => { const m = mood(p); return m < 0.3 ? 0 : m < 0.65 ? 1 : 2; }; // one job alone thaws a quarter, it does not make it civil
 function moodAdd(p, n) {
   if (!(n > 0) || p < 0 || p > 6) return; const M = moodOwn(), was = moodBand(p); M[p] = clamp((M[p] || 0) + n, 0, 1 - MOOD0);
   if (typeof earthMoodFill === 'function') earthMoodFill(); if (moodBand(p) !== was) MOODS.rose = { p, t: G.time };

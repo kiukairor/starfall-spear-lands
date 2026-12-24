@@ -193,7 +193,7 @@ const lampHint = () => (earthJob ? EARTH_JOBS[earthJob].card : CW.words || 'Wher
 OWN_STEPS.e_ticket = { at: () => null, step() {}, hint: () => CW.words || 'Nobody here has locked a car in a long time.', skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
 OWN_STEPS.e_lamps = { at: () => null, step() {}, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
 OWN_STEPS.e_under = { at: () => null, step() {}, hint: lampHint, skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
-OWN_STEPS.e_413 = { at: () => null, step() {}, hint: () => '', skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof finaleSkip === 'function') finaleSkip(); } };
+OWN_STEPS.e_413 = { at: () => null, step() {}, hint: () => '', skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
 OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
 Object.assign(jobs.e_search, { begin() { startUnder(() => { if (earthJob === 'e_search') { jobDone('e_search'); remark(EW.E176); } }); }, reach: 1e9 });
 
