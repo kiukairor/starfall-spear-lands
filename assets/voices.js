@@ -777,5 +777,17 @@ window.VOICE_INDEX = { packs: ["glacius","everywhere","haven","verdant","kesh","
 "mira_glc1ev":["mira_glc1ev",2,6.17],
 "aria_s4vxsh":["aria_s4vxsh",1,4.11],
 "aria_1lzcxe1":["aria_1lzcxe1",1,4.58],
-"aria_1lvp3se":["aria_1lvp3se",1,3.44]
+"aria_1lvp3se":["aria_1lvp3se",1,3.44],
+"mira_ckm3a0":["mira_ckm3a0",2,1.05],
+"tobi_ckm3a0":["tobi_ckm3a0",2,0.96],
+"brann_ckm3a0":["brann_ckm3a0",0,1],
+"oren_ckm3a0":["oren_ckm3a0",0,0.94],
+"nalu_ckm3a0":["nalu_ckm3a0",3,0.85],
+"kiri_ckm3a0":["kiri_ckm3a0",3,0.7],
+"zara_ckm3a0":["zara_ckm3a0",4,0.77],
+"ves_ckm3a0":["ves_ckm3a0",5,1.04],
+"lio_ckm3a0":["lio_ckm3a0",5,1.06],
+"ilse_ckm3a0":["ilse_ckm3a0",6,0.78],
+"dex_ckm3a0":["dex_ckm3a0",6,0.84],
+"ilo_ckm3a0":["ilo_ckm3a0",2,0.78]
 } };

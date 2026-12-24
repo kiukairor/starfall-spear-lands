@@ -23,7 +23,7 @@ const BL_LEVEL = { //      gentle, explorer, breaker
   keep:   [1, 1, 0.5],       // of what you won in this act, after a fall
   climb:  [3.1, 2.7, 2.6],   // up its leg (metres a second)
   knot:   [2, 3, 5],
-  swing:  [5.4, 4.2, 3.3],   // the other leg goes to and fro (seconds)
+  swing:  [5.4, 4.2, 2.8],   // the other leg goes to and fro (seconds)
   beat:   [4.4, 3.3, 2.5],   // of the heart
   shelter:[1.5, 1.15, 0.95], // how far a colour on the black water reaches
 };
@@ -299,3 +299,5 @@ function stepBlight(dt) {
 }
 { const was = greenWhistle; greenWhistle = function () { if (!BLIGHT.on) return was(); if (blightWhistle()) { whistleTune(true); FR.waveT = 0.7; } else blFx('notYet'); return true; }; } // X belongs to the fight while it lasts
 const blightClear = () => blightStop(); // when the world is left
+// The fight never goes along: not into another world, not into the menu, whatever way the player leaves.
+{ const leave = () => { if (BLIGHT.on || BLIGHT.after > 0 || typeof BLFX === 'object' && BLFX.on) { BLIGHT.after = Math.max(BLIGHT.after, 0.01); blightStop(); } }, load = loadPlanet, quit = quitToMenu; loadPlanet = function (...a) { leave(); return load.apply(this, a); }; quitToMenu = function (...a) { leave(); return quit.apply(this, a); }; }

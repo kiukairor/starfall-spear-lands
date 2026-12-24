@@ -410,15 +410,9 @@ function weatherMaterial(m) {
 
 // ---------- Entities ----------
 
-function setFlash(model, on) {
-  if (model.userData.flashing === on) return;
-  model.userData.flashing = on;
-  if (model.userData.rim) { model.userData.rim.hitK.value = on ? (model.userData.scale > 1.9 ? 0.22 : 1) : 0; return; } // glows from its edges instead of turning into a white cut-out
-  model.traverse(o => {
-    if (!o.isMesh) return;
-    if (on) { o.userData.baseMat = o.material; o.material = FLASH_MAT; }
-    else if (o.userData.baseMat) o.material = o.userData.baseMat;
-  });
+function setFlash(model, on) { // a short glimmer along the edges; the blow itself is told by dust, sparks and the body (no white cut-outs)
+  if (model.userData.flashing === on) return; model.userData.flashing = on;
+  if (model.userData.rim) model.userData.rim.hitK.value = on ? (model.userData.scale > 1.9 ? 0.22 : 0.55) : 0;
 }
 
 // Walk phase advances with distance travelled so feet match speed.
@@ -781,6 +775,7 @@ function syncEntities() {
     seen.add(pk);
     layPickup(pk, v);
   }
+  pressGrass();
   for (const pr of G.projectiles) {
     let v = R.views.get(pr);
     if (!v) {
@@ -892,6 +887,11 @@ function syncEntities() {
   }
 }
 
+// The four things nearest to the hero press the grass flat around them, so that nothing small is lost in it.
+function pressGrass() {
+  const L = GRASS.uniforms.uLie.value, p = G.player, dt = R.dt || 0, near = G.pickups.filter(q => !q.taken && q.t > 0.3).map(q => [Math.hypot(q.x - p.x, q.y - p.y), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]);
+  L.forEach((v, i) => { const q = near[i], x = q ? q.x / PX : 0, z = q ? q.y / PX : 0; if (!q || G.planet.id === 'glacius') { v.z = 0; return; } if (Math.hypot(v.x - x, v.y - z) > 0.3) v.z = q.pressed || 0; v.x = x; v.y = z; v.z = q.pressed = Math.min(1, v.z + dt * 2.5); });
+}
 // Things on the ground lie still, as things do. Every three seconds something on them catches the light; close by it can be heard.
 function layPickup(pk, v) {
   if (pk.turn === undefined) { pk.turn = (pk.x * 0.7 + pk.y * 0.3) % TAU; pk.glint = 0.6 + (pk.turn % 1) * 1.5; }
@@ -926,8 +926,7 @@ function makeProjectileModel(kind, color) {
     const tip = mesh(cone(0.05, 0.12, 4), mat('#dddddd'), 0, 0, 0.34, g);
     tip.rotation.x = Math.PI / 2;
   } else if (kind === 'laser' || kind === 'bolt' || kind === 'lightarrow') {
-    mesh(box(0.06, 0.06, kind === 'lightarrow' ? 0.9 : 0.55), neon(kind === 'bolt' || kind === 'lightarrow' ? '#ffffff' : color), 0, 0, 0, g).castShadow = false;
-    glow(color, 0.7, 0, 0, 0, g, 0.9);
+    g.add(tracer(color, kind === 'lightarrow' ? 1.7 : kind === 'laser' ? 1.35 : 1.1)); glow(color, 0.5, 0, 0, 0, g, 0.8); // mood: a white-hot head and a tail that burns out, no coloured bar
   } else {
     mesh(sphere(0.18, 10, 8), neon(color), 0, 0, 0, g).castShadow = false;
     glow(color, 1.1, 0, 0, 0, g, 0.85);
@@ -1108,6 +1107,7 @@ function project(x, y, z) {
 
 const BONE = '#e6dfd0', BRASS = '#cda767';
 function overlayText(c, text, x, y, color, size = 13, display = false) {
+  size *= UIK;
   c.font = display ? `600 ${size}px 'Barlow Condensed', sans-serif` : `500 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
   if (!display) { if (G.dialogue && !G.cine) return; const q = labelPlace(x, y, c.measureText(text).width / 2, size); if (!q) return; ({ x, y } = q); }
   c.lineWidth = 3;
@@ -1124,9 +1124,9 @@ let questBox = null, questBoxAt = -9, mapBox = null, topBox = null;
 function hudQuestBox() {
   const now = performance.now() / 1000;
   if (!questBox || now - questBoxAt > 1) {
-    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
+    questBoxAt = now; const side = $('hud-right'), place = el => { if (UIK !== 1) { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; } const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
     questBox = q; mapBox = MAPV.big ? null : place($('minimap'));
-    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
+    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight }; if (topBox && UIK !== 1) { const r = top.getBoundingClientRect(); topBox = { left: r.left, right: r.right, bottom: r.bottom }; }
   }
   return questBox;
 }
@@ -1143,7 +1143,7 @@ const ARROW = { k: 1, t: 0, still: 0, key: '' };
 function stepArrow(dt, target) {
   const p = G.player, A = ARROW, key = target ? target.label : ''; if (key !== A.key) { A.key = key; A.t = 0; A.k = 1; } if (!target) return;
   const v = Math.hypot(p.vx || 0, p.vy || 0) > 20 || held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'), on = v && Math.abs(angleDiff(Math.atan2(target.y - p.y, target.x - p.x), p.angle)) < 0.53; A.still = v ? 0 : A.still + dt;
-  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
+  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 && !walkedAhead() ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
 }
 const farSay = (label, m) => m > 60 ? `${label} · ${m} m` : label; // metres only when they mean something
 function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
@@ -1159,12 +1159,12 @@ function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
   const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
-  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.7 * alpha;
+  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.85 * alpha;
   c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
-  for (const w of [4.5, 2]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.6)' : BONE; c.beginPath(); c.moveTo(1, -7); c.lineTo(8, 0); c.lineTo(1, 7); c.stroke(); }
-  c.restore(); c.globalAlpha = 0.9 * alpha;
-  c.font = "500 15px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
-  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -20 : 28), 20, H - 10), BONE, 13); c.restore();
+  for (const w of [6, 2.6]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.65)' : BONE; c.beginPath(); c.moveTo(0, -9); c.lineTo(10, 0); c.lineTo(0, 9); c.stroke(); }
+  c.restore(); c.globalAlpha = alpha;
+  c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 7; c.font = `500 ${19 * UIK}px 'Barlow Condensed', system-ui, sans-serif`; const lw = c.measureText(label).width / 2 + 14;
+  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 32), 20, H - 10), BONE, 17); c.restore();
   return true;
 }
 
@@ -1246,7 +1246,7 @@ function renderOverlay() {
     stepArrow(R.dt || 0, target);
     if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), ARROW.k)) {
       const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
-      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 15); c.globalAlpha = 1; }
+      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
     }
   }
 
