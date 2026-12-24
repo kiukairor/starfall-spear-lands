@@ -104,7 +104,7 @@ const popSound = (k = 1) => { if (canPlay()) { voice('sine', 330, 820, 0.09, 0.2
 function roll(F, k, from, s, x, v, vx = 0, col = 0) { const m = TOY_THINGS[k](col); m.scale.multiplyScalar(k === 'eye' ? 1.5 : 1.6); F.scene.add(m); F.rolls.push({ k, from, s, x, v, vx, y: 0, m, t: 0, n: 0 }); if (canPlay()) { hiss(0.3, 0.16, 'lowpass', 900, 400, 0, 0, 0.6); voice('sine', 210, 150, 0.22, 0.14, 0, 0, 0.004); } }
 function useToy(F) {
   const k = F.item, c = F.c; F.uses = (F.uses || 0) + 1; F.usedAt = F.t; const used = G.prog.rideKeys || (G.prog.rideKeys = {}); used['r-item'] = (used['r-item'] || 0) + 1; F.item = null;
-  if (k === 'spark') { F.shine = 7; F.shineN = 0; raceBoost(F, 1, true); F.wand = TOY_THINGS.spark(); F.wand.scale.setScalar(1.3); F.wand.position.set(-0.42, 1.62, 0.12); F.wand.rotation.z = 0.35; F.kart.add(F.wand); }
+  if (k === 'spark') { F.shine = 7; F.shineN = 0; raceBoost(F, 1, true); F.wand = TOY_THINGS.spark(); F.wand.scale.setScalar(0.8); F.wand.position.set(-0.42, 1.55, 0.12); F.wand.rotation.z = 0.35; F.kart.add(F.wand); }
   else if (k === 'storm') { F.stormed = 1; F.storm = { t: 0, cup: TOY_THINGS.storm() }; F.storm.cup.scale.setScalar(26); F.scene.add(F.storm.cup); if (canPlay()) { hiss(1.4, 0.3, 'lowpass', 300, 90, 0.35, 0, 0.7); voice('sine', 880, 700, 0.5, 0.1, 0, 0, 0.004); voice('triangle', 2600, 2400, 0.3, 0.05, 0, 0, 0.002); } }
   else if (k === 'marble') roll(F, 'marble', null, F.s + 2.4, F.x + Math.sin(c.course) * 2, Math.max(F.v, 26) + 26, Math.sin(c.course) * 22, Math.floor(Math.random() * 4));
   else if (k === 'eye') roll(F, 'eye', null, F.s + 2.4, F.x, Math.max(F.v, 26) + 22);
