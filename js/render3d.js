@@ -320,12 +320,7 @@ function updateCamera(dt) {
     }
   }
   const desired = tmpV2.set(look.x - Math.cos(c.yaw) * flat, look.y + height, look.z - Math.sin(c.yaw) * flat);
-  if (low) {
-    // A cliff right beside the lens fills half the picture: step away from it, unless there is rock on the other side as well.
-    const ax = -Math.sin(c.yaw), az = Math.cos(c.yaw), wall = side => { for (const k of [1, 0.55]) { const x = look.x - Math.cos(c.yaw) * flat * k + ax * side, z = look.z - Math.sin(c.yaw) * flat * k + az * side; if (terrainY(x, z) > look.y + height * k - 0.15) return true; } return false; }, r = wall(1.1), l = wall(-1.1);
-    c.aside = mix(c.aside || 0, r === l ? 0 : r ? -1 : 1, c.ready ? Math.min(1, dt * 2.5) : 1); desired.x += ax * c.aside; desired.z += az * c.aside;
-    desired.y = Math.max(desired.y, terrainY(desired.x, desired.z) + 0.6);
-  }
+  if (low) desired.y = Math.max(desired.y, terrainY(desired.x, desired.z) + 0.6);
   if (!c.ready) { c.pos.copy(desired); c.look.copy(look); c.ready = true; }
   c.pos.lerp(desired, 1 - Math.pow(0.0008, dt));
   c.look.lerp(look, 1 - Math.pow(0.0004, dt));
