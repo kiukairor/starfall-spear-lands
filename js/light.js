@@ -8,7 +8,7 @@
 //   - 30 pictures a second, evenly, instead of 38 unevenly.
 // How it is chosen: the name of the graphics chip on the first visit, the ladder in js/speed.js later, ?light in the address, or the menu.
 
-const LIGHT = { small: false, on: false, asked: /[?&]light\b/i.test(location.search + location.hash), chip: '', weak: false, last: 0, epoch: 0, world: 0 };
+const LIGHT = { small: false, on: false, asked: /[?&]light\b/i.test(location.search + location.hash), chip: '', weak: false, last: 0, epoch: 0, world: 0, casting: false, drawing: false, lens: 1, eye: null };
 // Only names that are surely weak begin on Light. In doubt (no number, "or similar" as one browser writes, a new name): Fast or above, and the ladder decides.
 const LIGHT_CHIP = /\bhd graphics\b(?!.*or similar)|\buhd graphics 6\d\d\b|\bgma\b|mali-[t4]|mali-g[35]\d\b|adreno.*\b[3-6]\d\d\b|powervr|radeon.*\br[2-5]\b|swiftshader|llvmpipe|softpipe|basic render|software/i;
 // And these never go there by themselves, however slow a moment is (another program at work, a saving battery): only the menu or ?light puts them on Light.
@@ -185,9 +185,12 @@ function lightPano() {
   P.at = (P.at + n) % P.parts;
 }
 // Round the drawing of the world: the panorama takes the place of the sky for this one picture.
+// Half the size of a thing divided by its distance: 0.006 is about seven of the 540 lines, a grown-up at 14 m has 0.07.
+const LIGHT_SMALL = { seen: 0.006, shadow: 0.07 };
 function lightDraw(draw) {
   if (!gfxLevel().pano || !R.sky || !R.scene.children.includes(R.sky)) { draw(); return; }
-  LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; }
+  LIGHT.drawing = LIGHT.on; if (LIGHT.on) { R.camera.getWorldPosition(LIGHT.eye); LIGHT.lens = Math.tan((R.camera.fov || 50) * Math.PI / 360) / 0.466; } // a long lens of a film sees small things large
+  LIGHT_LAWN.value = LIGHT.on && R.grass ? 0.8 * (1 - Math.min(1, LAND.dark || 0)) : 0; lightPano(); const m = R.sky.material; if (LIGHT_PANO.show && m && m.isShaderMaterial) R.sky.material = LIGHT_PANO.show; try { draw(); } finally { R.sky.material = m; LIGHT.drawing = false; }
 }
 
 // ---------- The last pass ----------
@@ -263,7 +266,11 @@ function lightInit() {
   { const gl = R.renderer.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(gl, s, LIGHT.on ? t.replace(/^(#version 300 es\s*\n)?/, '$1#define LITE\n') : t); }; }
   { const load = window.loadPlanet; window.loadPlanet = function () { LIGHT.world++; const v = load.apply(this, arguments); lightWarm(); return v; }; }
   { const r = R.renderer, real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m) { if (LIGHT.epoch && (m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } m.seen = LIGHT.world; return real.apply(this, arguments); }; } // changing over: every material looks up its program again · seen: the last world it was drawn in
-  LIGHT.ready = true; clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
+  LIGHT.ready = true; LIGHT.eye = new THREE.Vector3(); clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
+  { const F = THREE.Frustum.prototype, all = F.intersectsObject, s = new THREE.Sphere(); F.intersectsObject = function (o) { // small things far away are not drawn, and only what is large in the picture throws a shadow
+      if (!LIGHT.drawing) return all.call(this, o); const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!this.intersectsSphere(s)) return false;
+      const k = (LIGHT.casting ? LIGHT_SMALL.shadow : LIGHT_SMALL.seen) * LIGHT.lens; return s.radius * s.radius > k * k * s.center.distanceToSquared(LIGHT.eye); };
+    const S = R.renderer.shadowMap, cast = S.render; S.render = function () { LIGHT.casting = true; try { return cast.apply(this, arguments); } finally { LIGHT.casting = false; } }; }
   if (typeof drawMinimap === 'function') { const map = window.drawMinimap; let n = 0; window.drawMinimap = function () { if (LIGHT.on && n++ % 5) return; map.apply(this, arguments); }; } // the small map, six times a second
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
     if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 25.5 || LIGHT.until && lightWaits()) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
