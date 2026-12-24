@@ -122,7 +122,7 @@ function childPicture() {
     line('#5a4a8a', 6, [[70, 246], [70, 212]]); line('#5a4a8a', 5, [[58, 226], [84, 222]]); c.strokeStyle = '#5a4a8a'; c.beginPath(); c.arc(70, 202, 10, 0, TAU); c.stroke(); line('#7a7a7a', 5, [[86, 250], [92, 186]]); });
 }
 
-// "Haven. The artist was six": a very small kart on its way into a pond, a hen that will not move, and somebody with their arms up.
+// "Haven. The artist was six": a very small kart on its way into the big lake, a hen that will not move, and somebody with their arms up.
 function kartPicture() {
   return cityTexture('child2', 512, 380, (c, w, h) => { const rnd = seededRandom(6), wob = () => (rnd() - 0.5) * 6; c.fillStyle = '#9c8d6c'; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round'; const line = (col, lw, pts, n = 2) => { c.strokeStyle = col; c.lineWidth = lw; for (let k = 0; k < n; k++) { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x + wob(), y + wob())); c.stroke(); } }, ring = (col, lw, x, y, r) => line(col, lw, Array.from({ length: 13 }, (_, i) => [x + Math.cos(i / 12 * TAU) * r, y + Math.sin(i / 12 * TAU) * r]));
     for (let i = 0; i < 46; i++) line('#5b86a0', 7, [[300 + i * 5, 268 + rnd() * 8], [288 + i * 5, 350 + rnd() * 16]], 1); for (let i = 0; i < 56; i++) line('#5c7a3a', 6, [[i * 5.4, 372], [i * 5.4 + 7, 292 + rnd() * 14]], 1);

@@ -3,32 +3,35 @@
 // Stand-ins for the game, just enough for js/audio.js, js/scorebook.js and js/score.js.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b, c, d) => Math.hypot(a - c, b - d), pick = a => a[0], toast = () => {}, isNight = () => G.night;
 function seededRandom(s) { let a = s >>> 0 || 1; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
-const G = { running: true, title: false, planet: { id: 'haven' }, player: { x: 0, y: 0 }, enemies: [], zones: [{ theme: 'forest' }], currentZone: null, combatT: 0, bossDoneT: 0, slowT: 0, focusT: 0 }, R = {}, GFX = { quality: 'high' }, isHighGfx = () => true;
+const G = { running: true, title: false, planet: { id: 'haven' }, player: { x: 0, y: 0 }, enemies: [], zones: [{ theme: 'forest' }], currentZone: null, combatT: 0, bossDoneT: 0, slowT: 0, focusT: 0 }, R = {}, GFX = { quality: 'high' }, isHighGfx = () => true, Voice = { who: '', tell() {}, step() {} }, stepHum = () => {};
 const currentStep = () => ({ boss: G.stepBoss || 'frost_colossus' });
 </script>
-<script src="../../assets/sounds.js"></script><script src="../../js/audio.js"></script><script src="../../js/scorebook.js"></script><script src="../../js/score.js"></script>
+<script src="../../assets/sounds.js"></script><script src="../../js/audio.js"></script><script src="../../js/scorebook.js"></script><script src="../../js/score.js"></script><script src="../../js/score11.js"></script>
 <script>
-const ready = async () => { SCORE.state === 'idle' && loadOrchestra('../../assets/orchestra.js'); while (SCORE.state === 'loading') await new Promise(r => setTimeout(r, 30)); return { state: SCORE.state, ms: Math.round(SCORE.took || 0), pad: SCORE.pad, notes: Object.values(SCORE.bank).reduce((n, b) => n + b.notes.length, 0), secs: Object.values(SCORE.bank).reduce((n, b) => n + b.notes.reduce((m, x) => m + x.buf.duration, 0), 0), mb: Object.values(SCORE.bank).reduce((n, b) => n + b.notes.reduce((m, x) => m + x.buf.length * 4, 0), 0) / 1e6 }; };
+const ready = async () => { SCORE.state === 'idle' && loadOrchestra('../../assets/orchestra.js'); while (SCORE.state === 'loading') await new Promise(r => setTimeout(r, 30)); S11.state === 'idle' && loadChoir('../../assets/orchestra11.js'); while (S11.state === 'loading') await new Promise(r => setTimeout(r, 30)); return { state: SCORE.state, choir: S11.state, ms: Math.round(SCORE.took || 0), pad: SCORE.pad, notes: Object.values(SCORE.bank).reduce((n, b) => n + b.notes.length, 0), secs: Object.values(SCORE.bank).reduce((n, b) => n + b.notes.reduce((m, x) => m + x.buf.duration, 0), 0), mb: Object.values(SCORE.bank).reduce((n, b) => n + b.notes.reduce((m, x) => m + x.buf.length * 4, 0), 0) / 1e6 }; };
 // Renders `secs` seconds through the game's own output chain. act(t, E) runs every `step` seconds.
 async function bench(secs, act, { step = 0.25, rate = 44100 } = {}) {
   const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate); Object.defineProperty(off, 'state', { value: 'running' });
-  AUDIO.ctx = null; SCORE.live = null; SCORE.time = 0; SCORE.want = ''; SCORE.done = null; SCORE.cue = null; SCORE.first = {}; SCORE.ducked = undefined; SCORE.clockSet = undefined; AUDIO.track = null; window.AudioContext = function () { return off; }; audioCtx();
+  Object.assign(S11, { scene: null, opt: {}, five: 0, showFive: 0, look: '', at: 0, done: '', bloom: 0, level: 0, calmT: 0, dull: 0 }); S11BUS.ctx = null; SCORE.held = null; G.combatT = 0; AUDIO.ctx = null; SCORE.live = null; SCORE.time = 0; SCORE.want = ''; SCORE.done = null; SCORE.cue = null; SCORE.first = {}; SCORE.ducked = undefined; SCORE.clockSet = undefined; AUDIO.track = null; window.AudioContext = function () { return off; }; audioCtx();
   let ms = 0, worst = 0, failed = null; const go = t => { const a = performance.now(); try { act(t); } catch (e) { failed = failed || e; } const d = performance.now() - a; ms += d; worst = Math.max(worst, d); };
   go(0); if (!off.suspend) { SCORE.live.cap = 1e9; SCORE.live.tick(secs); } else for (let t = step; t < secs; t += step) off.suspend(t).then(() => { go(t); off.resume(); });
   const a = performance.now(), buf = await off.startRendering().then(b => { if (failed) throw failed; return b; }), took = performance.now() - a, L = buf.getChannelData(0), Rr = buf.getChannelData(1), out = new Float32Array(L.length * 2);
   for (let i = 0; i < L.length; i++) { out[i * 2] = L[i]; out[i * 2 + 1] = Rr[i]; }
   const b = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
-  return { pcm: btoa(s), took, ms, worst, E: SCORE.live && { peak: SCORE.live.peak, dropped: SCORE.live.dropped, count: SCORE.live.count } };
+  return { pcm: btoa(s), took, ms, worst, E: SCORE.live && { peak: SCORE.live.peak, dropped: SCORE.live.dropped, lost: SCORE.live.lost, count: SCORE.live.count } };
 }
 const JOBS = {
-  piece: (name, level = 0, secs) => { const tr = name === 'night' ? 0 : undefined, p = scorePiece(name, tr), len = secs || p.beats * 60 / p.bpm + 5; return bench(len, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.start(p, { at: 0.2, level }); } E.tick(0.9); }); },
+  piece: (name, level = 0, secs) => { const tr = name === 'night' ? 0 : undefined, p = scorePiece(name, tr), len = secs || p.beats * 60 / p.bpm + 5; return bench(len, t => { const E = scoreEngine(); if (!t) { SCORE.gain.gain.value = SCORE.volume; E.cap = name in SCENES11 ? 64 : 44; E.start(p, { at: 0.2, level }); } E.tick(0.9); }); },
   // Twelve strokes of each instrument, one every half second, to compare written and heard times.
   strokes: names => { const p = new Sheet({ bpm: 120 }); names.forEach(n => p.sec(3, 'Dm', s => { for (let b = 0; b < 12; b++) s.hit(n, b, PLAYERS[n] && SCORE.bank[n].notes.length > 2 ? { n: 62, v: 0.8, d: 0.4 } : { v: 0.8, d: 0.4 }); })); const q = p.done('strokes'); return bench(names.length * 6 + 2, t => { const E = scoreEngine(); if (!t) { E.wet.gain.value = 0; E.start(q, { at: 0.2 }); } E.tick(0.9); }); },
   // One held note of 14 seconds per looped instrument, dry: a bad loop shows up as a wobble that returns every few seconds.
   held: names => { const p = new Sheet({ bpm: 60 }); names.forEach(n => p.sec(4, 'Dm', s => s.hit(n, 0, { n: Math.round(SCORE.bank[n].notes[Math.floor(SCORE.bank[n].notes.length / 2)].root) + 1, v: 0.6, d: 14 }))); const q = p.done('held'); return bench(names.length * 16 + 2, t => { const E = scoreEngine(); if (!t) { E.wet.gain.value = 0; E.start(q, { at: 0.2 }); } E.tick(0.9); }); },
   synth: (key, secs = 40) => bench(secs, t => { if (!t) playTrack(key); musicTick(); }, { step: 0.12 }),
   sfx: names => bench(names.length * 2.5 + 1, t => { names.forEach((n, i) => { if (Math.abs(t - (0.5 + i * 2.5)) < 0.01) SFX[n](1); }); }),
+  // The sounds of js/score11.js, eight seconds each. A name may carry its arguments: colour(3,1,true). With 'x:' in front it is one of the old effects.
+  dark: names => bench(names.length * 8 + 1, t => { if (!t) { scoreEngine(); SFX.x = null; } names.forEach((n, i) => { if (Math.abs(t - (0.5 + i * 8)) < 0.01) { const m = n.match(/^(x\.)?(\w+)(?:\((.*)\))?$/), a = m[3] ? JSON.parse('[' + m[3] + ']') : [1]; (m[1] ? SFX : sfx11)[m[2]](...a); } }); }),
   // The game's own logic, driven by a script of [time, function body].
   play: (script, secs) => { const steps = script.map(([t, f]) => [t, new Function(f)]), log = []; return bench(secs, t => { while (steps.length && steps[0][0] <= t + 1e-6) steps.shift()[1](); for (let i = 0; i < 5; i++) updateMusic(0.05); if (SCORE.live) SCORE.live.tick(); const s = scoreInfo(), id = s.playing + s.level; if (!log.length || log[log.length - 1][1] !== id) log.push([t, id]); }).then(r => Object.assign(r, { log })); },
 };
 </script>
+<script src="film.js"></script>

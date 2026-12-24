@@ -19,24 +19,27 @@ const above = (pc, lo) => lo + (((pc - lo) % 12) + 12) % 12; // the lowest note 
 // How loud each layer is at calm, tension and fight. More players, each a little softer: a fight must leave room for its sounds.
 const MIXES = { land: [[1, 0, 0], [0.9, 1, 0], [0.62, 0.78, 0.92]], phases: [[1, 0, 0], [0.8, 0.8, 0], [0.68, 0.68, 0.68]] };
 
+// Who gives up the seat when there are more notes than voices: so many places before the last one is taken. Below zero: always comes in.
+// Runs in the background first, then the second half of the choir, then who only doubles the tune. The tune, its bass and the great drum always sound.
+const seatRank = (i, o) => (i === 'giant' || o.key ? -8 : o.fill ? 8 : /men(ah|oo)2|chant2/.test(i) ? 6 : o.lead === false && !o.lay ? 3 : 0);
 class Sheet {
-  constructor({ bpm, tr = 0, loop = true, mix = 'land', vol = 1 }) { Object.assign(this, { bpm, tr, loop, vol, mix: MIXES[mix], parts: [], ev: [[], [], []], at: 0, marks: [], bars: [], lines: [] }); }
+  constructor({ bpm, tr = 0, loop = true, mix = 'land', vol = 1, meter = 4, hall, dyn, phrase }) { Object.assign(this, { bpm, tr, loop, vol, m: meter, hall, dyn, phrase, mix: MIXES[mix], parts: [], ev: MIXES[mix][0].map(() => []), at: 0, marks: [], bars: [], lines: [] }); }
   part(i, o) { const lay = o.lay || 0; let k = this.parts.findIndex(p => p.i === i && p.lay === lay && p.pan === o.pan && p.lp === o.lp); if (k < 0) k = this.parts.push({ i, lay, pan: o.pan, lp: o.lp, send: o.send }) - 1; return k; }
-  put(i, o, b, d, n, v, w) { this.ev[o.lay || 0].push({ p: this.part(i, o), b, d, n: n + (o.fixed ? 0 : this.tr), v, w }); }
+  put(i, o, b, d, n, v, w) { this.ev[o.lay || 0].push({ p: this.part(i, o), b, d, n: n + (o.fixed ? 0 : this.tr), v, w, r: seatRank(i, o) }); }
   // A passage: how many bars, its chords (repeated if it is longer), and what is played.
   sec(bars, chords, write, { mark = false } = {}) {
-    const list = chords.split('|').map(s => s.trim().split(/\s+/)), S = Object.create(Passage); S.B = this; S.from = this.at; S.len = bars * 4; S.ch = [];
-    for (let b = 0; b < bars; b++) { let t = b * 4; const l = list[b % list.length]; l.forEach((c, i) => { const [n, d] = c.split(':'), len = d ? +d : 4 - (t - b * 4); S.ch.push(Object.assign(readChord(n), { b: t, d: len })); t += len; if (i === l.length - 1 && t !== b * 4 + 4) throw new Error('Bar does not add up: ' + l.join(' ')); }); }
+    const list = chords.split('|').map(s => s.trim().split(/\s+/)), S = Object.create(Passage); S.B = this; S.from = this.at; S.len = bars * this.m; S.ch = [];
+    for (let b = 0; b < bars; b++) { const end = (b + 1) * this.m; let t = b * this.m; const l = list[b % list.length]; l.forEach((c, i) => { const [n, d] = c.split(':'), len = d ? +d : end - t; S.ch.push(Object.assign(readChord(n), { b: t, d: len })); t += len; if (i === l.length - 1 && t !== end) throw new Error('Bar does not add up: ' + l.join(' ')); }); }
     if (mark) this.marks.push(this.at); this.bars.push(...S.ch.map(c => ({ b: c.b + S.from, d: c.d, name: c.name, pcs: c.pcs, bass: c.bass })));
     write(S); this.at += S.len; return this;
   }
-  done(name) { for (const l of this.ev) l.sort((x, y) => x.b - y.b); return { name, bpm: this.bpm, tr: this.tr, vol: this.vol, loop: this.loop, mix: this.mix, parts: this.parts, layers: this.ev, beats: this.at, marks: this.marks.length ? this.marks : [0], harmony: this.bars, lines: this.lines }; }
+  done(name) { for (const l of this.ev) l.sort((x, y) => x.b - y.b); return { name, bpm: this.bpm, tr: this.tr, vol: this.vol, loop: this.loop, mix: this.mix, parts: this.parts, layers: this.ev, beats: this.at, meter: this.m, hall: this.hall, dyn: this.dyn, phrase: this.phrase || this.m * 4, marks: this.marks.length ? this.marks : [0], harmony: this.bars, lines: this.lines }; }
 }
 // Options everywhere: v loudness, or [start, end] over the passage; lay layer; from and to in bars.
 const Passage = {
-  vol(v, b) { return Array.isArray(v) ? v[0] + (v[1] - v[0]) * clamp(b / this.len, 0, 1) : v; },
+  vol(v, b) { return typeof v === 'function' ? v(b) : Array.isArray(v) ? v[0] + (v[1] - v[0]) * clamp(b / this.len, 0, 1) : v; },
   chordAt(b) { let c = this.ch[0]; for (const q of this.ch) if (q.b <= b + 1e-6) c = q; return c; },
-  inside(b, o) { return b >= (o.from || 0) * 4 - 1e-6 && b < (o.to === undefined ? this.len : o.to * 4) - 1e-6; },
+  inside(b, o) { return b >= (o.from || 0) * this.B.m - 1e-6 && b < (o.to === undefined ? this.len : o.to * this.B.m) - 1e-6; },
   // Held chords. The voices move as little as they can from one chord to the next; common notes stay down.
   pad(i, o) {
     const { lo = 55, hi = 74, n = 3, v = 0.4 } = o, held = []; let last = null;
@@ -44,14 +47,14 @@ const Passage = {
       if (!this.inside(c.b, o)) continue; const ups = []; for (let p = lo; p <= hi; p++) if (c.pcs.includes(((p % 12) + 12) % 12)) ups.push(p);
       let best = null, cost = 1e9; for (let k = 0; k + n <= ups.length; k++) for (let sk = 0; sk < (n > 1 && k + n < ups.length ? 2 : 1); sk++) { const set = sk ? [...ups.slice(k, k + n - 1), ups[k + n]] : ups.slice(k, k + n), third = n < 3 || set.some(p => p % 12 === c.pcs[1] % 12) ? 0 : 6, q = third + (last ? set.reduce((s, p, j) => s + Math.abs(p - last[j]), 0) : Math.abs(set[0] + set[n - 1] - lo - hi)); if (q < cost) { cost = q; best = set; } }
       if (!best) continue; last = best;
-      for (let j = held.length; j--;) if (!best.includes(held[j].n) || held[j].b + held[j].d < c.b - 0.01 || held[j].d >= 8) { this.B.put(i, o, this.from + held[j].b, held[j].d, held[j].n, this.vol(v, held[j].b), this.vol(v, held[j].b + held[j].d)); held.splice(j, 1); }
+      for (let j = held.length; j--;) if (!best.includes(held[j].n) || held[j].b + held[j].d < c.b - 0.01 || held[j].d >= 8 || o.wave && c.b % o.wave < 0.01) { this.B.put(i, o, this.from + held[j].b, held[j].d, held[j].n, this.vol(v, held[j].b), this.vol(v, held[j].b + held[j].d - (o.wave ? 0.01 : 0))); held.splice(j, 1); }
       for (const p of best) { const h = held.find(x => x.n === p); if (h) h.d += c.d; else held.push({ n: p, b: c.b, d: c.d }); }
     }
-    for (const h of held) this.B.put(i, o, this.from + h.b, h.d, h.n, this.vol(v, h.b), this.vol(v, h.b + h.d)); return this;
+    for (const h of held) this.B.put(i, o, this.from + h.b, h.d, h.n, this.vol(v, h.b), this.vol(v, h.b + h.d - (o.wave ? 0.01 : 0))); return this;
   },
   // The bass note of each chord, held (no pattern) or in a pattern of eighths: x loud, o soft, . rest, 5 the fifth.
   bass(i, o) {
-    const { lo = 28, v = 0.5, pat, rate = 0.5 } = o;
+    const { lo = 28, v = 0.5, pat, rate = 0.5 } = o; if (!o.lay && !o.fill) o = Object.assign({ key: 1 }, o);
     if (!pat) { for (const c of this.ch) if (this.inside(c.b, o)) this.B.put(i, o, this.from + c.b, c.d, above(c.bass, lo), this.vol(v, c.b), this.vol(v, c.b + c.d)); return this; }
     for (let k = 0, b = 0; b < this.len - 1e-6; k++, b = k * rate) { const x = pat[k % pat.length]; if (x === '.' || !this.inside(b, o)) continue; const c = this.chordAt(b); this.B.put(i, o, this.from + b, rate, above(x === '5' ? c.pcs[2] ?? c.pcs[1] : c.bass, lo), this.vol(v, b) * (x === 'o' ? 0.6 : 1)); } return this;
   },
@@ -73,6 +76,7 @@ const Passage = {
   },
   // A melody: 'D4:3 A4:1 -:2'. oct moves it by octaves, at starts it later (in beats).
   line(i, notes, o) {
+    if (o.lead !== false) o = Object.assign({ key: 1 }, o);
     let b = o.at || 0; for (const w of notes.trim().split(/\s+/)) { const [n, d] = w.split(':'); if (n !== '-' && this.inside(b, o)) { const p = pitchOf(n) + 12 * (o.oct || 0), v = this.vol(o.v || 0.6, b); this.B.put(i, o, this.from + b, +d * 0.98, p, v, o.fall ? v * 0.55 : v); if (o.lead !== false) this.B.lines.push({ b: this.from + b, d: +d, n: p + this.B.tr, lay: o.lay || 0, i }); } b += +d; } return this;
   },
   // Drums in sixteenths: X accent, x beat, o ghost.

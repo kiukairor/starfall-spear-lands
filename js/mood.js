@@ -106,7 +106,7 @@ const SKY_REAL = `
     float thin = mix(0.66, 1.0, dark) * smoothstep(-0.02, 0.22, h + 0.02);
     vec4 pb = broken > 0.5 ? shattered(d, bodyB, bodyB1, bodyB2) : planet(d, bodyB, bodyB1, bodyB2, 0.0);
     col = col * (1.0 - pb.a * (0.10 + 0.45 * dark)) + pb.rgb * thin * (0.55 + 0.45 * dark); col = col * (1.0 - pa.a * (0.10 + 0.55 * dark)) + pa.rgb * thin * (0.62 + 0.30 * dark);
-    if (behind > 0.0) col = mix(col, mix(vec3(2.4, 1.55, 0.72), vec3(2.8, 0.8, 0.2), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
+    if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
     if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
       float fi = float(i), T = time * 0.09 + fi * 0.47, id2 = floor(T) + fi * 17.0, go = fract(T) * 7.0; if (go > 1.0) continue; vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0)), dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
       vec3 hd = normalize(a0 + dv * go * 0.5), tl = normalize(a0 + dv * max(0.0, go - 0.25) * 0.5), seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0); col += vec3(0.85, 0.92, 1.0) * smoothstep(0.0022, 0.0, length(d - tl - seg * u)) * u * u * 3.5 * sin(go * 3.14159) * meteorAmt * dark; }
@@ -184,7 +184,7 @@ function moodStep(dt) { // once a picture, from updateLook, before anything read
   MOOD.t += dt; const L = lookOf(G.planet); const first = MOOD.fresh; if (!L.real) { MOOD.storm = MOOD.rain = MOOD.wet = MOOD_WET.value = MOOD.flash = MOOD.grace = 0; MOOD.bolt.w = 0; moodRain(0); return; }
   MOOD.want = MOOD.force ?? moodStormNow(); if (MOOD.fresh) { MOOD.storm = MOOD.want; MOOD.fresh = false; } else MOOD.storm += (MOOD.want - MOOD.storm) * Math.min(1, dt * 0.06);
   moodGrace(L, dt);
-  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet;
+  const falls = L.rain ? clamp((MOOD.storm - 0.45) / 0.35, 0, 1) * L.rain : 0, soaked = (L.wet || 0) + (1 - (L.wet || 0)) * falls; MOOD.rain = falls; MOOD.wet = first ? soaked : MOOD.wet + (soaked - MOOD.wet) * Math.min(1, dt * 0.08); MOOD_WET.value = MOOD.wet; FOGU.wash[2] = MOOD.wet * 0.7; // wet stone, wet roofs, and the sky's edge on whoever stands in the rain (js/look.js)
   moodRain(dt);
   const w = 1 + 1.5 * MOOD.storm; MOOD.drift.x -= dt * 0.9 * w; MOOD.drift.y -= dt * 0.35 * w; GRASS.uniforms.uWind.value = 1 + 1.1 * MOOD.storm;
   // Lightning far away: soft, one at a time, never quicker than every seven seconds.
@@ -362,7 +362,7 @@ const TELL_GROUND = `uniform float k, half1, kind; uniform vec4 size; uniform ve
     float seam = smoothstep(0.17, 0.05, inside) * (0.75 + 0.25 * nn(w * 5.0)), heat = 0.45 + 0.55 * front, pulse = smoothstep(0.86, 1.0, k);
     float e = max(crack * heat, seam); vec3 col = mix(color, vec3(1.0, 0.72, 0.34), smoothstep(0.5, 1.0, e) * (0.35 + 0.65 * front));
     float a = max(e, max(halo * heat * 0.55, 0.30 + 0.16 * front)); // the plates between the cracks are scorched, not red
-    gl_FragColor = vec4(mix(vec3(0.030, 0.012, 0.008), col * (1.1 + 1.5 * k), max(e, halo * heat * 0.5)) + color * pulse * 0.5, a * smoothstep(0.0, 0.12, k + 0.08));
+    gl_FragColor = vec4(mix(vec3(0.030, 0.012, 0.008), col * (0.95 + 1.15 * k), max(e, halo * heat * 0.42)) + color * pulse * 0.4, a * smoothstep(0.0, 0.12, k + 0.08));
     #include <encodings_fragment>
   }`;
 
@@ -415,3 +415,25 @@ function viewGiants() {
   let o = GIANT.list[k]; if (!o) { const [g, m] = ROAD_GIANTS[k](), [z, ry, y] = GIANT_AT[k]; o = GIANT.list[k] = new THREE.Mesh(track(g), m); o.position.set(0, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; GIANT.root.add(o); }
   o.visible = true; o.position.x = 70 + dx;
 }
+
+// ---------- Sparks, chips and puffs ----------
+// Every little thing that flies was a coloured pyramid. Now: what falls is a thin streak along its flight, hot at the front; what hangs in the air is a soft tuft.
+// The matrix of an instance carries the place, the way it flies (second column, times its length) and its size (first column).
+function sparkMesh(n) {
+  const g = new THREE.PlaneGeometry(1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...NO_ALPHA,
+    vertexShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { vec3 o = instanceMatrix[3].xyz, d = instanceMatrix[1].xyz, to = normalize(cameraPosition - o); float w = length(instanceMatrix[0].xyz), l = length(d); vK = instanceMatrix[2].z;
+      vec3 up = vK > 0.5 ? d / max(l, 1e-4) : normalize(vec3(0.0, 1.0, 0.0) - to * to.y), side = normalize(cross(up, to)); vQ = position.xy * 2.0; vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * vec4(o + side * position.x * w + up * position.y * max(l, w), 1.0); }`,
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; varying float vK; void main() { float r = dot(vQ, vQ), hot = vK > 0.5 ? smoothstep(-0.9, 0.9, vQ.y) : 0.0, a = vK > 0.5 ? (1.0 - vQ.x * vQ.x) * smoothstep(-1.0, 0.7, vQ.y) * smoothstep(1.0, 0.8, vQ.y) : 0.62 * exp(-r * 3.2) * smoothstep(1.0, 0.7, r); if (a < 0.01) discard;
+      gl_FragColor = vec4(vC * (vK > 0.5 ? 0.45 + 1.7 * hot * hot : 0.75) + vec3(0.5) * hot * hot * hot * max(vC.r, max(vC.g, vC.b)), a);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }` });
+  const im = new THREE.InstancedMesh(g, m, n); im.renderOrder = 6; return im;
+}
+function setSpark(im, i, pt) {
+  const k = pt.life / pt.max, A = im.instanceMatrix.array, o = i * 16, fly = pt.grav > 0, v = Math.hypot(pt.vx, pt.vy, pt.vz), w = pt.size * (fly ? 0.62 : 3.4 * (1.25 - 0.55 * k)) * (fly ? 0.4 + 0.6 * k : Math.min(1, k * 2.4)), l = fly ? Math.max(w * 1.2, Math.min(0.75, v * 0.055)) / Math.max(v, 0.01) : 0;
+  A[o] = w; A[o + 1] = A[o + 2] = A[o + 3] = 0; A[o + 4] = pt.vx * l; A[o + 5] = pt.vy * l + (fly ? 0.0001 : 0); A[o + 6] = pt.vz * l; A[o + 7] = 0; A[o + 8] = A[o + 9] = 0; A[o + 10] = fly ? 1 : 0; A[o + 11] = 0; A[o + 12] = pt.x; A[o + 13] = pt.y; A[o + 14] = pt.z; A[o + 15] = 1;
+}
+
+let COIN_METAL = null; // one for the whole game, never given back
+function coinMetal() { return COIN_METAL || (COIN_METAL = new THREE.MeshStandardMaterial({ color: '#c69a4e', metalness: 0.85, roughness: 0.32, emissive: '#6a3c0c', emissiveIntensity: 0.7 })); }

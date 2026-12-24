@@ -123,6 +123,7 @@ function eyeAtGlass(done) { HS.eye = { t: 0, done }; }
 
 const HALL_DIE = 9, HALL_BACK = 6; // seconds of the two ripples
 function setHall() { // a new landing, a new game: nothing half done from before
+  for (const z of G.zones) for (const q of z.places) if (q.id === 'g_flag' && G.prog.story.step > STEP_AT.g_out) q.text = q.text.replace('it is still wet.', 'it is dry.'); // afterwards the museum pays, like the loaf and the spear
   Object.assign(HS, { world: R.world, closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] }); HALL_W.value.set(0, 60, 0, 1); HALL_FOG.value.set(0, 0, 0, 0); if (G.player && !G.player.over) { G.player.under = 0; G.player.lift = 0; }
 }
 function stepHall(dt) { // the simulation's part: called from stepCity

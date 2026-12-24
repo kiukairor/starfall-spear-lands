@@ -287,14 +287,18 @@ function cartHitsRock(e, r) { r.gone = true; r.dirty = true; sandPuffs(r.x, r.z,
 function cartMeets(e, dt) {
   const c = e.cart, k = G.kart, p = G.player, dx = (e.x - p.x) / PX, dz = (e.y - p.y) / PX; c.hitT = (c.hitT || 0) - dt; if (Math.abs(dx) > 3.6 || Math.abs(dz) > 2.15 || c.hitT > 0) return;
   const s = Math.sign(dz) || 1, lat = roadSide(), into = lat * s, slide = (k.drift > 0 || k.hop > 0) && into > 2, high = (k.air || 0) > 0.7; c.hitT = 0.55; const mid = [p.x + dx * PX / 2, p.y + dz * PX / 2];
-  if (high) { damageEnemy(e, { id: 'flat', damage: 80, knockback: 0 }, 0, s); if (typeof kartJump === 'function') kartJump(5); word3('SQUASH!', e.x, e.y); }
-  else if (slide || into > 3.2) { damageEnemy(e, { id: 'ram', damage: Math.round((slide ? 38 : 25) * gadgetPower()), knockback: 0 }, 0, s); c.vz = s * (slide ? 12 : 7); c.reel = slide ? 0.9 : 0.5; c.bull = rand(3.5, 6); if (slide) word3(pick(['BUMP!', 'WHAM!', 'OUT!']), e.x, e.y); keshLog().said.M18 = 1; }
+  if (high) { damageEnemy(e, { id: 'flat', damage: 80, knockback: 0 }, 0, s); if (typeof kartJump === 'function') kartJump(5); hardKnock(e.x, e.y, 0.8); }
+  else if (slide || into > 3.2) { damageEnemy(e, { id: 'ram', damage: Math.round((slide ? 38 : 25) * gadgetPower()), knockback: 0 }, 0, s); c.vz = s * (slide ? 12 : 7); c.reel = slide ? 0.9 : 0.5; c.bull = rand(3.5, 6); if (slide) hardKnock(e.x, e.y, 0.6); keshLog().said.M18 = 1; }
   else { // it hit you
     p.kby -= s * 620; e.cart.vz = s * 3; c.bull = rand(4.5, 7); const kl = RAID.knocks = (RAID.knocks || []).filter(t => G.time - t < 10); kl.push(G.time); if (kl.length >= 3) { RAID.knocks = []; buggyBreaks('cart'); } }
   sparks(mid[0], mid[1], '#ffb050', 22, 0.8, 0, s, 1); sandPuffs(mid[0] / PX, mid[1] / PX, 5); shakeCamera(slide ? 13 : 7); sfx('thump'); sfx('crit', slide ? 0.9 : 0.5); if (slide) G.hitStop = 0.05;
 }
 const roadSide = () => { const k = G.kart; return k ? (k.side !== undefined ? k.side : Math.sin(k.heading) * k.speed) / PX + 0 : 0; };
-const word3 = (t, x, y) => floater(x, y, t, '#ffd54a', 2.8, 'word');
+// What used to be a word in the air (BUMP, CRUNCH, CLANG): the sound that is there already, dust and splinters, a push of the camera, and for
+// the hardest ones sixty milliseconds of stillness. k: 0.4 a knock, 1 the hardest.
+function hardKnock(x, y, k = 0.6, metal = false) {
+  shakeCamera(5 + 5 * k); sandPuffs(x / PX, y / PX, Math.round(4 + 8 * k), 1.4 + k, 0.4, 1 + k); if (metal) sparks(x, y, '#ffcf8a', Math.round(10 + 16 * k), 1.2, 0, 0, 1 + k * 0.6); else burst(x, y, '#8a5f3a', Math.round(6 + 10 * k), 1); if (k >= 0.8) stopTime(0.06);
+}
 function rideMind(e) { const c = e.on; if (!c || c.dead) { if (!e.dead) { e.hp = 0; killEnemy(e, -1, 0); } return; } e.x = c.x + (-0.55 - (e.seat % 2) * 0.85) * PX; e.y = c.y + (e.seat % 2 ? 0.45 : -0.4) * PX; e.alt = 1.05 + c.cart.crew.length * 0; e.face = lerpAngle(e.face, c.cart.side > 0 ? -1.2 : 1.2, 0.2); }
 function hopAboard(e, x, side) { e.road = 'hop'; e.over = true; const z = CV.mid + side * rand(1.2, 1.9); e.hop = { t: 0, T: 0.62, x0: e.x, y0: e.y, h0: e.alt, x1: clamp(x, 35.5, 102) * PX, y1: z * PX }; sfx('dash', 0.4); }
 function hopMind(e, dt) {
@@ -305,7 +309,7 @@ function hopMind(e, dt) {
 // A raider who wants a jar: walk up, lift, carry it slowly to the rail. A bump and the jar is safe.
 function jarMind(e, dt) {
   const p = G.player, d = dist(e.x, e.y, p.x, p.y), J = e.jar, sp = e.type.speed * dial('speed', 4) / PX; e.windT = e.strikeT = 0; if (e.stunT > 0) { e.stunT -= dt; return true; }
-  if (J && (d < e.r + p.r + 20 && !p.over && p.deck === 1 || e.hurtT > 0)) { J.at = 'back'; J.t = 0; J.from = [e.x / PX, 1.5, e.y / PX]; e.jar = null; e.road = undefined; e.stunT = 1.1; e.bumped = 1; RAID.saved++; keshLog().jars = (keshLog().jars || 0) + 1; G.prog.gold += 20; floater(e.x, e.y, '+20', '#ffd54a', 2.6); word3('BUMP!', e.x, e.y); sfx('coin'); sfx('thump', 0.6); return true; }
+  if (J && (d < e.r + p.r + 20 && !p.over && p.deck === 1 || e.hurtT > 0)) { J.at = 'back'; J.t = 0; J.from = [e.x / PX, 1.5, e.y / PX]; e.jar = null; e.road = undefined; e.stunT = 1.1; e.bumped = 1; RAID.saved++; keshLog().jars = (keshLog().jars || 0) + 1; G.prog.gold += 20; hardKnock(e.x, e.y, 0.4); sfx('coin'); sfx('thump', 0.6); return true; }
   let tx, tz, slow = 1;
   if (!J) { let best = null; for (const j of RAID.jars) if (j.at === 'rack' && (!j.want || j.want === e || j.want.dead)) { const q = Math.abs(j.x - e.x / PX) + Math.random() * 0.01; if (!best || q < best.q) best = { j, q }; } if (!best) { e.road = undefined; if (G.kart || p.deck !== 1) { overRail(e, 0, Math.sign(e.y / PX - CV.mid) || 1); return true; } return false; } const j = best.j; j.want = e; tx = j.x; tz = CV.mid + Math.sign(j.z - CV.mid) * 1.25; if (Math.hypot(tx - e.x / PX, tz - e.y / PX) < 0.35) { e.lift = (e.lift || 0) + dt; e.face = Math.atan2(j.z - tz, 0.01); e.atkAnim = 0.12; if (e.lift > 0.8) { e.jar = j; j.at = 'carry'; j.by = e; e.lift = 0; e.out = Math.sign(j.z - CV.mid); keshOnce('M08'); } return true; } }
   else { tx = e.x / PX > 86 ? 92.4 : 77.6; const at = Math.abs(tx - e.x / PX) < 0.6; tz = at ? CV.mid + e.out * 2.6 : CV.mid + e.out * 0.6; slow = 0.42; if (at && Math.abs(tz - e.y / PX) < 0.4) { J.at = 'gone'; RAID.lost++; jarFlies(J, e); e.dead = e.gone = true; RAID.leapers = (RAID.leapers || 0) + 1; e.out2 = e.out; sfx('dash', 0.4); return true; } }
@@ -314,7 +318,7 @@ function jarMind(e, dt) {
 // Raiders do not fight under the awning, and Zara's broom is quicker than it looks.
 function awningRule(e, dt) {
   const p = G.player, x = e.x / PX - WAGON.shop; if (underAwning(p) && Math.abs(x) < 7) { e.atkCd = Math.max(e.atkCd, 0.6); e.windT = e.strikeT = 0; e.aimed = false; e.shootT = Math.max(e.shootT, 1); if (Math.abs(x) < 6.4) e.x += Math.sign(x || 1) * dt * 150; if (e.type.id === 'sand_raider' && !e.road && x > 0) e.road = 'jar'; }
-  const z = npcPos(NPC_BY_ID.zara); if (RAID.broom <= 0 && dist(e.x, e.y, z.x, z.y) < 95) { RAID.broom = 14; sfx('swing'); sfx('thump'); word3('THWACK!', e.x, e.y); e.hp = 0; killEnemy(e, 0.2, e.y > z.y ? 1 : -1); }
+  const z = npcPos(NPC_BY_ID.zara); if (RAID.broom <= 0 && dist(e.x, e.y, z.x, z.y) < 95) { RAID.broom = 14; sfx('swing'); sfx('thump'); hardKnock(e.x, e.y, 0.5); e.hp = 0; killEnemy(e, 0.2, e.y > z.y ? 1 : -1); }
 }
 
 // ---------- Over the rail ----------
