@@ -238,7 +238,9 @@ body:has(#did:not(.hidden)) #hud-banner { top: calc(max(7vh, 84px) + 104px); }
 #hud-zone-fill { height: 100%; background: #fff; transition: width 0.2s; }
 #hud-zone-fill.owned { background: var(--gold); }
 
-#hud-zone.away { opacity: 0; }
+#hud-zone.away, body.giant #hud-zone { opacity: 0; } /* a dragon as big as a house needs the room */
+body.giant #place-card { display: none; }
+#flight-hud.ride #flight-purse { display: none; }
 #hud-boss { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(620px, 60vw); }
 #hud-boss-name { font-weight: 700; font-style: italic; font-size: 30px; line-height: 1; }
 .boss-bar { height: 9px; margin-top: 6px; transform: skewX(-24deg); }

@@ -55,7 +55,7 @@
     update(dt) {
       const c = CURVES[this.clip] || {}; this.t += dt; this.clock += dt; const sway = Math.sin(this.clock * 2 * Math.PI / (c.T || 4)), oven = c.oven ? at(c.oven, this.t) : (c.hold || .5) + (c.sway || .12) * sway;
       if (c.stone !== undefined && this.t > c.stone && (!c.len || this.t < c.len)) this.stone = Math.min(1.7, this.stone + dt * 1.8); else this.stone = Math.max(0, this.stone - dt * 1.7 / this.cool);
-      const u = this.u.value, k = Math.min(1, dt * 10); u.x += ((c.cracks || .9) + .22 * Math.max(0, oven - .6) + .08 * sway - u.x) * k; u.y += (oven - u.y) * k; u.z = Math.max(.10, this.stone * (.93 + .07 * Math.sin(this.clock * 9)));
+      const u = this.u.value, k = Math.min(1, dt * 10); u.x += ((c.cracks || .9) * (1 + .6 * (this.warm || 0)) + .22 * Math.max(0, oven - .6) + .08 * sway - u.x) * k; u.y += (oven * (1 + (this.warm || 0)) - u.y) * k; u.z = Math.max(.10, this.stone * (.93 + .07 * Math.sin(this.clock * 9)));
       if (this.harness) { const hi = this.meshes.find(m => /high/.test(m.name)); this.harness.visible = this.harness.userData.on !== false && (!hi || hi.visible); }
       this.lids(); this.turn(dt); return u;
     }

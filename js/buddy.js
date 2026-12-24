@@ -32,7 +32,7 @@ function viewBuddy(dt) {
   if (R.dimT) { const k = 1 - (performance.now() - R.dimT) / 700, e = lookOf(G.planet).exp || 0.92; R.renderer.toneMappingExposure = e * (1 - Math.max(0, k) * R.dimK); if (k <= 0) R.dimT = 0; }
   const st = buddyState(), here = BD.mode && BD.planet === G.planet.id;
   if (here && !BD.load) loadBuddy();
-  const v = BD.view; if (!v) return; if (v.parent !== R.scene) R.scene.add(v);
+  viewStrikes(dt); const v = BD.view; if (!v) return; if (v.parent !== R.scene) R.scene.add(v);
   v.visible = here && BD.mode !== 'gone'; if (!v.visible) return;
   const x = BD.x / PX, z = BD.y / PX; v.position.set(x, BD.z, z); v.rotation.y = BD.a; // the ground lifts everything that stands on it (js/world.js)
   const d = Math.hypot(R.camera.position.x - x, R.camera.position.z - z, R.camera.position.y - terrainY(x, z)); if (BD.high && BD.low) { BD.high.visible = d < 6.5; BD.low.visible = !BD.high.visible; } if (d > 45) { v.visible = false; return; }
@@ -141,6 +141,13 @@ function befriend(st) {
   }, { rare: true });
 }
 const onIce = (x, y) => G.planet.id === 'glacius' && Math.hypot(x / PX - LAKE.x, y / PX - LAKE.z) < LAKE.r + 1;
+// A bolt from the sky as well, thick enough to be seen from anywhere: three crooked sheets that burn out in a third of a second.
+function strikeFlash(e, k) {
+  const x = e.x / PX, z = e.y / PX, h = 9 * k, pos = [], w = 0.16 * k; for (let s = 0; s < 3; s++) { let ax = 0, az = 0, ay = 0.2; for (let i = 1; i <= 7; i++) { const q = i / 7, bx = (Math.random() - 0.5) * 1.5 * q * k, bz = (Math.random() - 0.5) * 1.5 * q * k, by = 0.2 + h * q, t = w * (1 + s * 0.4) * (0.7 + q * 0.6); for (const [ux, uz] of [[t, 0], [0, t]]) pos.push(ax - ux, ay, az - uz, ax + ux, ay, az + uz, bx + ux, by, bz + uz, ax - ux, ay, az - uz, bx + ux, by, bz + uz, bx - ux, by, bz - uz); ax = bx; az = bz; ay = by; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color('#a8ffe0').multiplyScalar(2.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set(x, 0, z); m.frustumCulled = false; R.scene.add(m);
+  (BD.bolts = BD.bolts || []).push({ m, t: 0, x: e.x, y: e.y }); R.flashes.push({ x: e.x, y: e.y, color: '#a8ffe0', life: 0.16, size: 4.6 * k, h: 1.2 }); R.rings.push({ x: e.x, y: e.y, r: 20, max: 130 * k, life: 0.3, color: '#a8ffe0' });
+}
+function viewStrikes(dt) { const L = BD.bolts; if (!L) return; for (let i = L.length; i--;) { const b = L[i]; b.t += dt; const k = 1 - b.t / 0.34; if (k <= 0 || !G.planet) { b.m.removeFromParent(); b.m.geometry.dispose(); b.m.material.dispose(); L.splice(i, 1); continue; } b.m.material.opacity = k * (b.t > 0.09 && b.t < 0.14 ? 0.15 : 1); } }
 // One bolt: on e, and from there to whoever stands near it.
 function zapStrike(e, big, st) {
   const n = zapLevel(), hit = new Set(), far = big ? 7 * PX : 5.5 * PX; let from = BD, left = 1 + (big ? 2 : 0) + n - 1 + (kilnWith() ? 0 : 1), q = e, k = 1; // alone, its lightning jumps once more
@@ -149,7 +156,7 @@ function zapStrike(e, big, st) {
     if (!isBoss(q)) q.stunBy = 'zap'; friendHit(q, 'zap', isBoss(q) ? (big ? FRIEND.zap.bigBoss : FRIEND.zap.boss) * k : FRIEND.zap.share[n - 1] * (big ? 2 : 1) * (q.elite ? 0.5 : 1) * k, { stun: big ? 2 : isBoss(q) ? 0 : 1.2, dx: q.x - from.x, dy: q.y - from.y, push: 90, big });
     from = q; k *= 0.8; q = G.enemies.filter(o => !o.dead && !hit.has(o) && !(o.spawnT > 0) && !friendlyBeast(o) && (o.aware !== false || big) && dist(o.x, o.y, from.x, from.y) < far).sort((a, b) => dist(a.x, a.y, from.x, from.y) - dist(b.x, b.y, from.x, from.y))[0];
   }
-  flashLight(e.x, e.y, '#a8ffe0', big ? 9 : 4); BD.fluff = 1.25; if (big) { shakeCamera(9); shockwave(e.x, e.y, 0.7); lesson('stunned', 'It cannot move: now your blows do three times as much', 5); }
+  flashLight(e.x, e.y, '#a8ffe0', big ? 12 : 7); BD.fluff = 1.25; strikeFlash(e, isBoss(e) ? big ? 1.7 : 1.15 : big ? 1.2 : 0.75); if (big) { shakeCamera(9); shockwave(e.x, e.y, 0.7); lesson('stunned', 'It cannot move: now your blows do three times as much', 5); }
   if (!st.zapped) { st.zapped = 1; setTimeout(() => G.running && toast('ARIA: Small, loud and on our side. I approve.', CHARACTERS.aria.color, 5500), 1400); }
 }
 function followHero(dt, p, st) {

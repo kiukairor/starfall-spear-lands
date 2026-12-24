@@ -172,7 +172,7 @@ function updateHud() {
   if (z) {
     const owned = prog.owned[z.id];
     setText($('hud-planet'), G.planet.name);
-    setText($('hud-zone-name'), `${z.name}${z.tier ? ` · ${WILD[z.tier]}` : ''}`);
+    document.body.classList.toggle('giant', (LOOK.room || 0) > 0.3); setText($('hud-zone-name'), `${z.name}${z.tier ? ` · ${WILD[z.tier]}` : ''}`);
     const n = zoneFound(z), all = z.places.length;
     setText($('hud-zone-status'), z.outpost || n >= all ? '' : `${n} of ${all} places found`);
     $('hud-zone-fill').style.width = owned || !all ? '100%' : `${(n / all) * 100}%`;

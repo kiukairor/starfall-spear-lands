@@ -58,8 +58,8 @@ function viewAriaLight(dt) {
 // On Pyra there is no sun: you walk in the light of what you carry and of who walks beside you. As he grows, so does the circle.
 function viewKilnLight() {
   if (!G.planet || G.planet.id !== 'pyra' || G.title) { if (R.lantern.distance !== 18) { R.lantern.distance = 18; R.lantern.color.set('#9fe8ff'); } return; }
-  const p = G.player, x = p.x / PX, z = p.y / PX, L = R.lantern, d = kilnWith() ? Math.hypot(DG.x - x, DG.z - z) : 99, small = kilnAge() === 1, warm = d < 16 ? clamp((kilnSize() - 0.05) * 1.5, small ? 0.55 : 0.4, 0.85) * (1 - d / 16 * 0.5) : 0, cool = ariaHeld() ? 0.35 + lampsLeft() * 0.13 : 0.55, k = warm / (warm + cool);
-  L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (1.0 + warm * 2.2) * (0.96 + 0.04 * Math.sin(G.time * 7.3)); const m = d < 16 ? small ? 0.72 : k * 0.35 : 0; L.position.set(mix(x, DG.x, m), (small ? 1.9 : 2.7 + warm * 2.4) + hillAt(x, z), mix(z, DG.z, m));
+  const p = G.player, x = p.x / PX, z = p.y / PX, L = R.lantern, d = kilnWith() ? Math.hypot(DG.x - x, DG.z - z) : 99, small = kilnAge() === 1, warm = d < 16 ? clamp((kilnSize() - 0.05) * 1.5, small ? 0.42 : 0.4, 0.85) * (1 - d / 16 * 0.5) : 0, cool = ariaHeld() ? 0.35 + lampsLeft() * 0.13 : 0.55, k = warm / (warm + cool);
+  L.color.copy(knC.copy(KN_COOL).lerp(KN_WARM, k)); L.distance = 17 + 22 * warm; L.intensity = (1.0 + warm * 2.2) * (0.96 + 0.04 * Math.sin(G.time * 7.3)); const m = d < 16 ? small ? 0.5 : k * 0.35 : 0; L.position.set(mix(x, DG.x, m), (small ? 2.2 : 2.7 + warm * 2.4) + hillAt(x, z), mix(z, DG.z, m));
 }
 
 // ---------- Glowing coals ----------
@@ -114,7 +114,7 @@ OWN_STEPS.p_feed = {
     const c = KN.carry; if (c) {
       if ((c.t += dt) > 20) { c.st = 'cold'; c.t = 0; KN.carry = null; toast('It went cold. There are more.', '#fff', 4000, true); if (AUDIO.ctx && NATURE.out) hiss(0.8, 0.2, 'lowpass', 1800, 300, 0, 0, 0.7); return; }
       DG.lure = { x: x + Math.cos(p.angle) * 1.15, z: z + Math.sin(p.angle) * 1.15, face: true };
-      if (kilnWith() && c.t > 0.7 && Math.hypot(DG.x - x, DG.z - z) < 1.75) { c.st = 'gone'; KN.carry = null; KN.eatT = 1.5; dragonDo('eat', 'happy', true); DG.lure = null; kilnChew(); const b = buddyState(); b.fed = Math.min(3, (b.fed || 0) + 1); st.count++; DG.puffShow = 1.1; saveGame(); }
+      if (kilnWith() && c.t > 0.7 && Math.hypot(DG.x - x, DG.z - z) < 2.1) { c.st = 'gone'; KN.carry = null; KN.eatT = 1.5; dragonDo('eat', 'happy', true); DG.lure = null; kilnChew(); const b = buddyState(); b.fed = Math.min(3, (b.fed || 0) + 1); st.count++; DG.puffShow = 1.1; saveGame(); }
     }
     if (KN.eatT > 0 && (KN.eatT -= dt) <= 0) { KN.eatT = 0; if (st.count >= need) completeStep(); else if (st.count === 1) setGoal(false, 0); }
   },
@@ -172,8 +172,8 @@ function leapFilm(n, done) {
   if (!DG.view) { done(); return; }
   p.x = (x0 - 1.1) * PX; p.y = (z0 + 0.7) * PX; p.angle = Math.atan2(dz, dx); input.keys.clear(); p.dashT = 0; R.cam.yaw = p.angle;
   const coal = makeCoal(1.1); R.scene.add(coal); DG.film = true; dragonTo('film', { x: x0 + 1.2, z: z0 - 0.1, y: 0, a: Math.atan2(dx, dz), k: small }); dragonClip('idle', false, 0.1);
-  const T0 = 0.1, T1 = 0.24, T2 = [0.44, 0.34, 0.33][n], T3 = 0.84; // thrown · he jumps · wings open · back over your head
-  const fall = [-7.5, -3.2, -2.4][n], S = { x: 0, y: 0, z: 0 }, gold = () => { const b = DG.bones && DG.bones.fire; if (b) { b.getWorldPosition(knV); return knV; } return knV.set(DG.x, DG.y + 0.4, DG.z); };
+  const T0 = 0.1, T1 = 0.24, T2 = [0.37, 0.34, 0.33][n], T3 = 0.84; // thrown · he jumps · wings open · back over your head
+  const fall = Math.max([-7.5, -3.2, -2.4][n], 1.4 + Math.max(-4.6, terrainY(x0 + dx * far * 0.62, z0 + dz * far * 0.62)) - y0), S = { x: 0, y: 0, z: 0 }, gold = () => { const b = DG.bones && DG.bones.fire; if (b) { b.getWorldPosition(knV); return knV; } return knV.set(DG.x, DG.y + 0.4, DG.z); };
   const path = t => { // where he is, relative to the ledge
     if (t < T1) return [1.2, 0, 0]; if (t < T2) { const k = (t - T1) / (T2 - T1); return [1.2 + dx * far * 0.62 * k, 0.9 * Math.sin(Math.min(1, k * 3.4) * Math.PI) * (k < 0.3 ? 1 : 0) + fall * Math.pow(k, 1.9), dz * far * 0.62 * k]; }
     if (t < T3) { const k = (t - T2) / (T3 - T2), e = easeIO(k), a = e * (n === 1 ? Math.PI * 1.5 : Math.PI * 1.12), r = [5, 7.5, 8][n]; return [1.2 + dx * far * 0.62 + Math.sin(a) * r * 0.9, mix(fall, [4.4, 5.2, 7.5][n], Math.min(1, e * 1.35)), dz * far * 0.62 * (1 - e) - Math.sin(a * 0.5) * r * 0.5 + 3.4 * e]; }
@@ -181,7 +181,7 @@ function leapFilm(n, done) {
   };
   let lx = x0, lz = z0, ly = 0;
   const back = filmClears([[x0 - 4.6, z0 - 1.4, 3.6], [x0 - 2, z0 - 3.4, 3]]); // no rock between you and him
-  playCine([{ dur: D, fov: n === 0 ? 52 : 50, start: () => { sfx('swing', 0.7); },
+  const shot = { dur: D, fov: 50, start: () => { sfx('swing', 0.7); },
     tick: (t, dt) => {
       const q = path(t); DG.x = x0 + q[0]; DG.z = z0 + q[2]; DG.y = Math.max(q[1] < 0 ? -20 : 0, y0 + q[1] - hillAt(DG.x, DG.z)); S.y = q[1]; const vx = DG.x - lx, vz = DG.z - lz, vy = S.y - ly, h = Math.hypot(vx, vz); lx = DG.x; ly = S.y; lz = DG.z; const grow = big ? easeIO(clamp((t - 0.45) / 0.4, 0, 1)) : 0; DG.k = mix(small, KILN_SCALE[2], grow); DG.look = grow > 0.4 ? 1 : 0;
       if (t < T1) { dragonClip('idle', false, 0.1); DG.a = Math.atan2(dx, dz); DG.y = Math.abs(Math.sin(t * 60)) * 0.12 * (t > 0.12 ? 1 : 0); }
@@ -194,8 +194,9 @@ function leapFilm(n, done) {
       if (t > 0.985) coal.visible = false; coal.position.y -= 0; sparks(coal.position.x * PX, coal.position.z * PX, '#ffa04a', 1, Math.max(0.1, coal.position.y), 0, 0, 0.3);
     }, end: () => { },
     at: (t, pos, look) => { // from beside the ledge, a little over the abyss, so that both of you are in the picture
-      const k = easeIO(t), s = big ? 0.94 : 1; pos.set(x0 - 5.5 * s + k * 0.5, y0 + (big ? 2.3 : 1.5) + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (S.y > 0 ? S.y : S.y * 0.8); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.85), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.85), f)); } }],
-  () => { back(); R.scene.remove(coal); DG.film = false; DG.x = x0 + (big ? 3.1 : 1.6); DG.z = z0 + (big ? 1.4 : 0.6); DG.y = 0; DG.pitch = DG.roll = 0; DG.k = big ? KILN_SCALE[2] : small; DG.look = undefined; p.angle = Math.atan2(dz, dx); R.cam.ready = false; if (!big) kilnChew(); done(); }, { rare: true });
+      shot.fov = mix(50, big ? 44 : 33, easeIO(clamp((t - T2) * 4, 0, 1)) * (1 - easeIO(clamp((t - T3) * 7, 0, 1)))); // the lens follows him: he is small
+      const k = easeIO(t), s = big ? 0.94 : 1; pos.set(x0 - 5.5 * s + k * 0.5, y0 + (big ? 2.3 : 1.5) + k * 0.7, z0 - 1.2 + k * 1.6); const f = clamp((t - T1) * 6, 0, 1), y = y0 + (S.y > 0 ? S.y : S.y * 0.8); look.set(mix(x0 + 1.4, mix(x0 + 1, DG.x, 0.85), f), mix(y0 + 0.7, y + 0.5, f), mix(z0 - 2.6, mix(z0 - 1.5, DG.z, 0.85), f)); } };
+  playCine([shot], () => { back(); R.scene.remove(coal); DG.film = false; DG.x = x0 + (big ? 3.1 : 1.6); DG.z = z0 + (big ? 1.4 : 0.6); DG.y = 0; DG.pitch = DG.roll = 0; DG.k = big ? KILN_SCALE[2] : small; DG.look = undefined; p.angle = Math.atan2(dz, dx); R.cam.ready = false; if (!big) kilnChew(); done(); }, { rare: true });
 }
 
 // The ball game belongs to js/match.js.

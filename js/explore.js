@@ -146,7 +146,8 @@ function lookCamera(dt) {
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
     const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
     LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
-    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75;
+    const room = LOOK.room = (LOOK.room || 0) + (kilnRoom() - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
+    const dMax = 2.75 * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45;
     const probe = h => {
       let free = want;
       for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }
@@ -184,11 +185,11 @@ function lookCamera(dt) {
     R.shake = Math.max(0, R.shake - rd * 26);
   }
   if (R.zoomPunch > 0) R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2);
-  const a = yaw + jx, b = tilt + jy;
+  const a = yaw + jx, b = tilt + jy + (first ? 0 : (LOOK.room || 0) * 0.085);
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);
-  const fov = (first ? 74 : 62) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
+  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, rd * 10); cam.updateProjectionMatrix(); }
   R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62 || LOOK.rise > 0.45);
 }

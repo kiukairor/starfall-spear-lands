@@ -7,7 +7,7 @@
 
 const FRIEND = {
   zap: { name: 'Zapachou', color: '#a8ffe0', every: 3.5, share: [0.25, 0.34, 0.5], boss: 0.006, bigBoss: 0.03, rest: 20 },
-  kiln: { name: DRAGON_NAME, color: '#ffb35c', every: 3, share: [0.3, 0.45, 0.45], boss: 0.01, bigBoss: 0.03, line: 1.3, lineBoss: 0.06, rest: 30 },
+  kiln: { name: DRAGON_NAME, color: '#ffb35c', every: 3, share: [0.3, 0.45, 0.45], boss: 0.01, bigBoss: 0.03, line: 1.3, lineBoss: 0.05, claw: 0.025, rest: 30 },
 };
 const FRIEND_FAR = 12 * PX, HOLD_AT = 0.1; // no friend takes a boss below a tenth: that part is yours
 const FR = { by: { hero: 0, zap: 0, kiln: 0 }, ready: { zap: 1, kiln: 1 }, order: null, foe: null, foeT: -9, aim: {}, said: 0, ring: 0, ringCd: 0, fight: null };
@@ -58,7 +58,7 @@ function friendHit(e, who, share, o = {}) {
   const l = Math.hypot(o.dx || 0, o.dy || 0) || 1, kb = (o.push || 120) * (boss ? 0.1 : 1) / e.type.mass; e.kbx += (o.dx || 0) / l * kb; e.kby += (o.dy || 0) / l * kb;
   if (o.stun) { if (boss) stopBoss(e, o.stun); else { e.stunT = Math.max(e.stunT || 0, o.stun * (e.type.robot ? 1.6 : 1)); e.windT = 0; e.aimed = false; } }
   if (o.burn && !boss) { e.burnT = 3; e.dotDps = e.maxHp * (e.tough || 1) * o.burn / 3 * c.pack; e.dotColor = '#ff8a2a'; e.dotBy = who; }
-  if (dmg >= 1) floater(e.x, e.y, `${Math.round(dmg)}`, F.color, 1.9 + (e.type.fly || 0), o.big || o.line ? 'big' : 'hit');
+  if (dmg >= 1) floater(e.x, e.y, `${Math.round(dmg)}`, F.color, 1.9 + (e.type.fly || 0), o.big || o.line || boss ? 'big' : 'hit');
   if (AUDIO.ctx && who === 'kiln') sfx('boom', o.big ? 0.4 : 0.22); sparks(e.x, e.y, F.color, o.big || o.line ? 30 : 14, 1.1, o.dx || 0, o.dy || 0, 1.2);
   if (e.hp <= 0) { floater(e.x, e.y, F.name + '!', F.color, 2.9, 'word'); killEnemy(e, o.dx || 0, o.dy || 0); }
   return dmg;

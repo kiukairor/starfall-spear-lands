@@ -317,12 +317,12 @@ function initFeel() {
 }
 
 // Streaks of light thrown along a direction (dx, dy; zero = all around).
-function sparks(x, y, color, n, h = 1.1, dx = 0, dy = 0, power = 1) {
+function sparks(x, y, color, n, h = 1.1, dx = 0, dy = 0, power = 1, thin = 1) { // thin: how thick and how long, 1 is a blow in a fight
   if (!isHighGfx()) n = Math.ceil(n / 2);
   const base = Math.atan2(dy, dx), all = !dx && !dy;
   for (let i = 0; i < n && R.sparks.length < SPARK_MAX; i++) {
     const a = all ? rand(0, TAU) : base + (Math.random() + Math.random() - 1) * 1.1, v = rand(4, 13) * power, life = rand(0.16, 0.42);
-    R.sparks.push({ x: x / PX, y: h + rand(-0.15, 0.15), z: y / PX, vx: Math.cos(a) * v, vy: rand(-1, 5) * Math.sqrt(power), vz: Math.sin(a) * v, life, max: life, w: rand(0.014, 0.034),
+    R.sparks.push({ x: x / PX, y: h + rand(-0.15, 0.15), z: y / PX, vx: Math.cos(a) * v, vy: rand(-1, 5) * Math.sqrt(power), vz: Math.sin(a) * v, life, max: life, w: rand(0.014, 0.034) * thin, l: thin,
       color: new THREE.Color(color).multiplyScalar(2.2) });
   }
 }
@@ -583,7 +583,7 @@ function updateFeelGfx(dt) {
     const s = list[i], v = Math.hypot(s.vx, s.vy, s.vz), k = s.life / s.max;
     dummy.position.set(s.x, s.y, s.z);
     dummy.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz + 1e-4);
-    dummy.scale.set(s.w * k, s.w * k, 0.04 + v * 0.028 * k);
+    dummy.scale.set(s.w * k, s.w * k, 0.04 * (s.l || 1) + v * 0.028 * k * (s.l || 1));
     dummy.updateMatrix();
     im.setMatrixAt(i, dummy.matrix);
     im.setColorAt(i, s.color);
