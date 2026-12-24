@@ -40,12 +40,12 @@ function inkMaterial(material) {
   material.customProgramCacheKey = () => 'ink' + key; return material;
 }
 
-const PAINT_UNIFORMS = () => ({ tDepth: { value: null }, fxOn: { value: 0 }, fx: { value: new THREE.Vector4() }, bare: { value: new THREE.Vector4() }, painted: { value: 0 }, paintSky: { value: new THREE.Vector4() }, paintMood: { value: new THREE.Vector4() }, sunAt: { value: new THREE.Vector3(1, 0.3, 0) }, inkTop: { value: 1e4 }, lamps: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -1)) }, lampC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
+const PAINT_UNIFORMS = () => ({ tDepth: { value: null }, fxOn: { value: 0 }, fx: { value: new THREE.Vector4() }, bare: { value: new THREE.Vector4() }, painted: { value: 0 }, paintSky: { value: new THREE.Vector4() }, paintMood: { value: new THREE.Vector4() }, sunAt: { value: new THREE.Vector3(1, 0.3, 0) }, inkTop: { value: 1e4 }, lamps: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -1)) }, mistY: { value: 0 }, lampC: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
   eye: { value: new THREE.Vector3() }, eyeX: { value: new THREE.Vector3() }, eyeY: { value: new THREE.Vector3() }, eyeZ: { value: new THREE.Vector3() }, nearFar: { value: new THREE.Vector2(0.1, 400) }, dot1: { value: 1 } });
 
 // Functions of the final pass. fx: paper, pool, ink, wet · dot1: size of one stroke in points of this screen.
 const PAINT_HEAD = `
-  uniform sampler2D tDepth; uniform float fxOn, painted, inkTop, dot1; uniform vec4 fx, bare, paintSky, paintMood; uniform vec3 sunAt; uniform vec4 lampC[6]; uniform vec3 lamps[6], eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
+  uniform sampler2D tDepth; uniform float fxOn, painted, inkTop, dot1, mistY; uniform vec4 fx, bare, paintSky, paintMood; uniform vec3 sunAt; uniform vec4 lampC[6]; uniform vec3 lamps[6], eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
   float fxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), f.x), mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
   float fxZ(vec2 uv) { return texture2D(tDepth, uv).r; }
@@ -106,16 +106,17 @@ const PAINT_TAIL = `
           // ----- Watercolour -----
           float d = 1e4, out_ = 0.0, hole = 1.0, day = paintMood.x, nz = paintSky.x, inn = length(eye.xz - bare.xy);
           float guard = 0.0; if (fx.x > 0.0 && !sky) { // whoever carries a light throws it on what is near, and holds the black back
-            vec3 dx_ = dFdx(at), dy_ = dFdy(at), n_ = cross(dx_, dy_); n_ /= max(length(n_), 1e-9); if (dot(n_, dir) > 0.0) n_ = -n_; vec3 add = vec3(0.0);
-            for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { vec3 q = vec3(lamps[i].x, lampC[i].w, lamps[i].y) - at; float q2 = dot(q, q), far2 = lamps[i].z * lamps[i].z * 4.0; if (q2 < far2) { add += lampC[i].rgb * (0.30 + 0.70 * max(dot(n_, q * inversesqrt(q2 + 1e-4)), 0.0)) / (1.5 + q2 * 0.20) * (1.0 - q2 / far2); guard = max(guard, 1.0 - smoothstep(lamps[i].z * 0.72, lamps[i].z, length(q.xz) + (fxNoise(at.xz * 1.1 + time * 0.12) - 0.5) * 1.8)); } }
-            c += (c * 4.0 + 0.035) * add * (1.0 - 0.7 * day) * mix(0.8, 0.2, smoothstep(0.55, 0.85, fxFig));
+            vec3 dx_ = dFdx(at), dy_ = dFdy(at), n_ = cross(dx_, dy_); n_ /= max(length(n_), 1e-9); if (dot(n_, dir) > 0.0) n_ = -n_; vec3 add = vec3(0.0), shine = vec3(0.0);
+            for (int i = 0; i < 6; i++) if (lamps[i].z > 0.0) { vec3 q = vec3(lamps[i].x, lampC[i].w, lamps[i].y) - at; float q2 = dot(q, q), far2 = lamps[i].z * lamps[i].z * 4.0; if (q2 < far2) { add += lampC[i].rgb * (0.30 + 0.70 * max(dot(n_, q * inversesqrt(q2 + 1e-4)), 0.0)) / (1.5 + q2 * 0.20) * (1.0 - q2 / far2); { vec3 rr = reflect(dir, normalize(vec3((fxNoise(at.xz * 3.1 + time * 0.6) - 0.5) * 0.10, 1.0, (fxNoise(at.xz * 3.1 + 40.0 - time * 0.5) - 0.5) * 0.10))); shine += lampC[i].rgb * pow(max(dot(rr, q * inversesqrt(q2 + 1e-4)), 0.0), 70.0) * smoothstep(0.86, 0.97, n_.y) / (1.0 + q2 * 0.012); } guard = max(guard, 1.0 - smoothstep(lamps[i].z * 0.72, lamps[i].z, length(q.xz) + (fxNoise(at.xz * 1.1 + time * 0.12) - 0.5) * 1.8)); } }
+            c += (c * 4.0 + 0.035) * add * (1.0 - 0.7 * day) * mix(1.25, 0.2, smoothstep(0.55, 0.85, fxFig)); c += shine * 0.55 * (1.0 - day); // and it stands in the wet ground upside down
           }
           if (bare.w > 0.0) { // how far into the black place this point is; its edge never keeps still
             if (sky) out_ = 0.0;
             else {
+              float finger = pow(fxNoise(vec2(atan(at.z - bare.y, at.x - bare.x) * bare.z / 1.5, 3.0 + time * 0.025)), 2.2) * (9.0 + 7.0 * paintMood.z) * (0.7 + 0.6 * fxNoise(at.xz * 0.9)); // wet black fingers, low over the ground
               float r = length(at.xz - bare.xy), crawl = fxNoise(at.xz * 0.32 + vec2(time * 0.05, -time * 0.04)) - 0.5, vein = 1.0 - abs(fxNoise(at.xz * 0.55 + vec2(-time * 0.03, time * 0.045)) * 2.0 - 1.0); d = r + max(at.y - eye.y, 0.0) * 0.30 + crawl * 6.0 + (fxNoise(at.xz * 1.7) - 0.5) * 1.6;
               out_ = 1.0 - smoothstep(bare.z - 1.6, bare.z - 0.2, d); float reach = bare.z + 2.6 + 7.0 * paintMood.z; out_ = max(out_, smoothstep(0.86, 0.95, vein + 0.10 * (1.0 - smoothstep(bare.z - 2.0, reach, r))) * (1.0 - smoothstep(bare.z - 1.0, reach, r)) * (1.0 - smoothstep(0.35, 1.3, at.y - eye.y + 2.4))); // black veins over the ground
-              out_ *= (1.0 - guard) * (1.0 - 0.92 * smoothstep(0.55, 0.85, fxFig)); // whoever lives stays real: only the world is scratched
+              out_ = max(out_, (1.0 - smoothstep(finger - 0.5, finger, r - bare.z + 1.0)) * (1.0 - smoothstep(0.5, 1.5, at.y - mistY + (fxNoise(at.xz * 2.1) - 0.5) * 0.9))); out_ *= (1.0 - guard) * (1.0 - 0.92 * smoothstep(0.55, 0.85, fxFig)); // whoever lives stays real: only the world is scratched
               if (painted > 0.0) { float f = d + (fxNoise(at.xz * 0.8 + 3.0) - 0.5) * 5.5 * smoothstep(0.0, 4.0, painted) + (fxNoise(at.xz * 3.1) - 0.5) * 1.2; hole = smoothstep(painted - 0.5, painted + 0.7, f); d = f; day = max(day, (1.0 - smoothstep(painted - 6.0, painted + 1.0, f)) * bare.w); } // wet colour runs outwards in fingers, and where it has been it is morning
             }
           }
@@ -133,7 +134,7 @@ const PAINT_TAIL = `
               }
               if (day < 1.0) { // Storm. The paper is black, and light is what lies on top: deep green and blue in the shade, a dull gold where the sun still gets through, ink along every edge.
                 float t = clamp(v * 1.18, 0.0, 1.0); if (fig < 0.5) t *= 0.80 + 0.30 * big + 0.24 * (wide - 0.5); t = mix(t, t * t * (3.0 - 2.0 * t), 0.55); vec3 h2 = pow(hue, vec3(mix(0.85, 1.0, fig)));
-                wd = h2 * t; float g2 = dot(wd, vec3(0.3, 0.59, 0.11)); wd = mix(vec3(g2), wd, 0.92); wd *= mix(vec3(0.60, 0.90, 1.02), vec3(1.20, 1.01, 0.74), smoothstep(0.10, 0.62, t)); wd += vec3(0.010, 0.022, 0.028) * (1.0 - t); // split: cold shade, warm light
+                wd = h2 * t; float g2 = dot(wd, vec3(0.3, 0.59, 0.11)); wd = mix(vec3(g2), wd, 0.92); wd *= mix(vec3(0.60, 0.90, 1.02), vec3(1.20, 1.01, 0.74), smoothstep(0.10, 0.62, t)); wd += (vec3(0.010, 0.022, 0.028) + vec3(0.016, 0.022, 0.020) * smoothstep(2.2, 0.0, at.y - mistY) * smoothstep(60.0, 12.0, far)) * (1.0 - t); // split: cold shade, warm light
                 wd *= 1.0 - 0.45 * gather; vec3 burn = c * vec3(1.18, 0.96, 0.70); wd = mix(wd, burn, smoothstep(0.80, 0.98, max(lum, v * 0.92)) * 0.9); // what burns, burns
                 wd = mix(wd, wd * 0.14, 0.62 * rim * mix(0.45, 0.8, fig) * (1.0 - 0.9 * blade) * smoothstep(70.0, 30.0, far)); wd += vec3(0.42, 0.50, 0.58) * paintMood.y * (0.25 + 0.75 * t) * 0.55;
               }
@@ -143,6 +144,7 @@ const PAINT_TAIL = `
             vec2 m = min(vUv, 1.0 - vUv) / px / dot1; float edge = min(m.x, m.y) + (fxNoise(g * 0.03) - 0.5) * 26.0 + (fxNoise(g * 0.11) - 0.5) * 9.0; // the wash ends a little before the sheet does
             c = mix(c, w, much); c = mix(c * (1.0 - 0.16 * smoothstep(20.0, 9.0, edge) * paintMood.w), paper + (tooth - 0.5) * 0.05, smoothstep(9.0, 3.0, edge) * paintMood.w);
           }
+          if (day < 1.0 && !sky && paintMood.x < 1.0 && fx.x > 0.0) { float low = at.y - mistY, m = exp(-max(low, 0.0) * 1.35) * (1.0 - exp(-max(far - 2.5, 0.0) * 0.045)) * (0.30 + 0.95 * fxNoise(at.xz * 0.11 + vec2(time * 0.05, time * 0.02)) * fxNoise(at.xz * 0.37 - time * 0.04)); c = mix(c, vec3(0.30, 0.375, 0.375) + vec3(0.25) * paintMood.y, clamp(m, 0.0, 0.62) * (1.0 - day)); } // mist, as high as a knee
           // ----- Black ink has eaten the colour: what is left is scratched into it -----
           float ink = max(out_ * hole * bare.w, sky ? 0.0 : fxInk);
           if (ink > 0.001) {
@@ -171,7 +173,7 @@ function paintUniforms(u) { // from renderScene: hands the look to the final pas
   const f = lookFx, on = (f.paper > 0 || f.ink > 0 || f.bare.k > 0) && !G.title; u.fxOn.value = on ? 1 : 0;
   if (on) {
     const c = R.camera, e = c.matrixWorld.elements, th = Math.tan(c.fov * Math.PI / 360); u.tDepth.value = POST.rt.depthTexture;
-    u.fx.value.set(f.paper, f.pool, f.ink, f.wet); u.bare.value.set(f.bare.x, f.bare.z, f.bare.r, f.bare.k); u.painted.value = f.bare.painted || 0; u.paintSky.value.set(nightAmount(), f.bow.a, f.bow.k, f.rich); u.paintMood.value.set(f.day, f.bolt, f.creep, f.sheet); u.sunAt.value.copy(R.skyUniforms.sunDir.value); u.inkTop.value = f.inkTop;
+    u.fx.value.set(f.paper, f.pool, f.ink, f.wet); u.bare.value.set(f.bare.x, f.bare.z, f.bare.r, f.bare.k); u.painted.value = f.bare.painted || 0; u.paintSky.value.set(nightAmount(), f.bow.a, f.bow.k, f.rich); u.paintMood.value.set(f.day, f.bolt, f.creep, f.sheet); u.sunAt.value.copy(R.skyUniforms.sunDir.value); u.inkTop.value = f.inkTop; u.mistY.value = damp(u.mistY.value, hillAt(G.player.x / PX, G.player.y / PX), 3, R.dt || 0.016);
     u.eye.value.set(e[12], e[13], e[14]); u.eyeX.value.set(e[0], e[1], e[2]).multiplyScalar(th * c.aspect); u.eyeY.value.set(e[4], e[5], e[6]).multiplyScalar(th); u.eyeZ.value.set(-e[8], -e[9], -e[10]); u.nearFar.value.set(c.near, c.far); u.dot1.value = Math.max(1, POST.h / 900);
     const L = f.lights; if (L.length > 6) { const d = q => Math.hypot(q[0] - e[12], q[1] - e[14]) - q[2]; L.sort((a, b) => d(a) - d(b)); }
     for (let i = 0; i < 6; i++) { const q = L[i], C = u.lampC.value[i]; u.lamps.value[i].set(q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : -1); if (q && q[3]) { paintC.set(q[3]); paintC.multiplyScalar(q[5]); C.set(paintC.r, paintC.g, paintC.b, q[4] ?? hillAt(q[0], q[1]) + 1.2); } else C.set(0, 0, 0, 0); }

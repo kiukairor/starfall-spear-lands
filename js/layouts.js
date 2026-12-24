@@ -71,7 +71,7 @@ const LAYOUTS = {
   },
   verdant: {
     style: { verdant_camp: ['bank', 2.4], deep_jungle: ['bank', 3], murky_swamp: ['bank', 1.6], spore_grove: ['cliff', 5] },
-    rooms: [[28, 30, 14.5, 0], [44, 16, 7.5, 1.4], [88, 24, 8, 0], [112, 16, 7.5, 2.2], [121, 47, 15, 0], [96, 52, 7, 1.4], [26, 92, 10, 0], [52, 104, 9, 0], [20, 124, 8, 0], [48, 84, 6.5, 0.8], [47, 129, 5.5, 1.6], [92, 104, 8.5, 0], [116, 117, 18, 0], [125.5, 126.5, 12.5, 0], [124, 86, 7.5, 2.4]],
+    rooms: [[28, 30, 14.5, 0], [44, 16, 7.5, 1.4], [88, 24, 8, 0], [112, 16, 7.5, 2.2], [121, 47, 15, 0], [96, 52, 7, 1.4], [26, 92, 10, 0], [52, 104, 9, 0], [20, 124, 8, 0], [48, 84, 6.5, 0.8], [47, 129, 5.5, 1.6], [92, 104, 8.5, 0], [116, 117, 18, 0], [127, 128, 13, 0], [124, 86, 7.5, 2.4]],
     paths: [[4.6, 42, 30, 54, 22, 66, 31, 78, 22, 88, 24], [4.6, 88, 24, 100, 25, 112, 16], [4.6, 112, 16, 125, 26, 120, 44], [4.4, 120, 44, 108, 45, 96, 52], [4.4, 96, 52, 84, 42, 88, 24], [4.8, 24, 44, 35, 56, 22, 67, 28, 80, 26, 92],
       [4.8, 26, 92, 38, 101, 52, 104], [4.6, 26, 92, 12, 106, 20, 124], [4.4, 26, 92, 37, 82, 48, 84], [4.2, 52, 104, 57, 118, 47, 129], [4.2, 20, 124, 34, 131, 47, 129], [4.8, 52, 104, 65, 111, 75, 99, 84, 106, 92, 104], [5, 92, 104, 101, 111, 108, 114], [4.4, 118, 56, 124, 64, 113, 68, 119, 78, 124, 86, 117, 96, 116, 106], [4.2, 48, 84, 62, 74, 58, 60, 70, 50, 84, 42]],
     rocks: [[90, 28, 1.4], [28, 96, 1.4], [94, 100, 1.5]],
@@ -90,7 +90,7 @@ const LAYOUTS = {
       ['v_sac', 'spore_grove', 'cache', 95, 99, 'The Collector\'s Case', 'Pressed flowers, a lens, and a purse. The last label reads: "breathing".', { gold: 260, potion: 1 }],
       ['v_wing', 'deep_jungle', 'log', 126, 60, 'The Pilot\'s Last Page', '"Hung in the tree two days. The cat waited under me the whole time. On the third day it slept, and so I am writing this from the ground."'],
       ['v_raft', 'murky_swamp', 'cache', 34, 130, 'The Sunken Raft', 'Tied to nothing, going nowhere, and still locked.', { gold: 240, potion: 1 }],
-      ['v_moth', 'spore_grove', 'log', 76, 100, 'A Child\'s Drawing', 'Six people under a big yellow flower. Somebody has carefully crossed out the flower.'],
+      ['v_moth', 'spore_grove', 'shrine', 76, 100, 'Cut into Bark', 'Six people under a flower. The flower has been crossed out, again and again, until the bark gave way.'],
     ],
     packs: [], // nobody is beaten here (R11): who lives on Verdant stands in js/verdant.js
   },
