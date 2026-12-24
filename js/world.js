@@ -73,7 +73,7 @@ function handsOnDeck(scene) {
 function handsWithFeet(v) {
   const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = v === R.hero; // (a spear in full stretch reaches four metres)
   for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) return;
-  const one = o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements, d = feet - deckAt(e[12], e[14]); if (d && e[13] !== o.userData.deckY) o.userData.deckY = e[13] += d; }; // (once a picture, also when the scene is drawn twice)
+  const one = o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; e[13] += feet - deckAt(e[12], e[14]); }; // (every drawing of the scene has worked out these matrices anew just before)
   v.traverseVisible(one); const c = v.userData.carries; if (c && c.visible) c.traverseVisible(one); // carries: a thing in the hand that is no part of the figure (the lantern of Nocturne)
 }
 // An arrow that flies out over the edge of a deck glides down to the next floor (22 metres a second) instead of falling there from one picture to the next.

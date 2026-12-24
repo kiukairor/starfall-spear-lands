@@ -193,7 +193,12 @@ function kartWheel(color) {
 // Seats a person in a kart and puts their hands on its wheel. steer: -1 left .. 1 right.
 function driveKart(model, kart, steer, time) {
   const w = kart.userData.steer; if (w) w.rotation.z = steer * KART_SEAT.turn;
-  if (model.userData.kind !== 'human') return; drivePose(model, time, steer); if (w) { const d = columnDrop(model); w.parent.position.set(0, 0.845 - d, 0.02 - d * 0.8); } holdWheel(model, w, KART_GRIPS);
+  if (model.userData.kind !== 'human') return; drivePose(model, time, steer); if (kart.userData.hull) legsAhead(model); if (w) { const d = columnDrop(model); w.parent.position.set(0, 0.845 - d, 0.02 - d * 0.8); } holdWheel(model, w, KART_GRIPS);
+}
+// In a boat-shaped hull there is no room below the seat: the legs lie stretched out in front, heels on the planks.
+function legsAhead(model) {
+  const u = model.userData; if (!u.base || !u.base.ids) return; const at = id => u.bones[u.base.ids.indexOf(id)], M = model.matrixWorld, v = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(M); model.updateWorldMatrix(true, true);
+  for (const [s, side] of [['R', -1], ['L', 1]]) { const t = at('upLeg' + s), c = at('leg' + s), f = at('foot' + s); if (!t || !c || !f) return; swingBone(t, c, t.getWorldPosition(new THREE.Vector3()).add(v(side * 0.10, 0.10, 1)), 1); swingBone(c, f, c.getWorldPosition(new THREE.Vector3()).add(v(-side * 0.08, -0.20, 1)), 1); }
 }
 // A driver with lower shoulders sets the column lower: 0 .. 5 cm, measured once per body.
 function columnDrop(model) {

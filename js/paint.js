@@ -8,6 +8,7 @@
 const lookFx = {
   paper: 0,                                       // 0..1: patches of paint instead of points, a grain of rough paper, a margin the brush did not reach
   flat: 0,                                        // 0..1: things lose the small pattern of their pictures: only washes are left (the figures keep theirs)
+  few: 0,                                         // 0..1: fewer strokes of grass away from your feet (at least as few as flat says)
   sheet: 0,                                       // 0..1: the torn edge of the paper shows round the picture (films, and near the black place)
   damp: 0,                                        // 0..1: rain has made everything wet: dark, and it shines
   pool: 0,                                        // 0..1: colour gathers in the shade: dark parts get richer, not blacker
@@ -37,7 +38,7 @@ function paintMix(r, on) {
 }
 function lookLight(x, z, r, color = null, y, k = 1) { lookFx.lights.push([x, z, r, color, y, k]); } // color ('#rrggbb'): it also throws light of that colour, k strong; y: metres, else a little above the ground
 const paintC = new THREE.Color();
-function lookClean() { const f = lookFx; f.paper = f.flat = f.sheet = f.damp = f.pool = f.wet = f.ink = 0; f.rich = f.bow.k = f.day = f.bolt = f.creep = 0; f.inkTop = 1e4; f.stain = null; f.bare.k = f.pale.k = 0; f.bare.painted = 0; f.lights.length = 0; f.scratch = 0; f.lid[0] = 58; f.lid[1] = 132; f.dim = 1; f.flame.r = 0; }
+function lookClean() { const f = lookFx; f.paper = f.flat = f.few = f.sheet = f.damp = f.pool = f.wet = f.ink = 0; f.rich = f.bow.k = f.day = f.bolt = f.creep = 0; f.inkTop = 1e4; f.stain = null; f.bare.k = f.pale.k = 0; f.bare.painted = 0; f.lights.length = 0; f.scratch = 0; f.lid[0] = 58; f.lid[1] = 132; f.dim = 1; f.flame.r = 0; }
 
 // A body made of ink: give it any lit material through this. The last pass draws it as wet black with scratches of light, and its outline boils and drips; keep the body simple.
 //   material: opaque, MeshStandardMaterial (light and shade become hatching). What glows (emissive) should be a mesh of its own with a normal material.
@@ -264,6 +265,6 @@ function paintUniforms(u) { // from renderScene: hands the look to the final pas
     const L = f.lights; if (L.length > 6) { const d = q => (q.first ? -1e6 : 0) + Math.hypot(q[0] - e[12], q[1] - e[14]) - q[2]; L.sort((a, b) => d(a) - d(b)); }
     for (let i = 0; i < 6; i++) { const q = L[i], C = u.lampC.value[i]; u.lamps.value[i].set(q ? q[0] : 0, q ? q[1] : 0, q ? q[2] : -1, q ? q[4] ?? hillAt(q[0], q[1]) + 1 : 0); if (q && q[3]) { paintC.set(q[3]); paintC.multiplyScalar(q[5]); C.set(paintC.r, paintC.g, paintC.b, q[4] ?? hillAt(q[0], q[1]) + 1.2); } else C.set(0, 0, 0, 0); }
   }
-  { const mark = on && f.paper > 0 ? 1 : 0; FOGU.wash[0] = mark * f.flat; FOGU.wash[1] = 5; FOGU.wash[2] = f.damp; FOGU.wash[3] = mark; GRASS.uniforms.uFew.value = mark * f.flat; if (GRASS.material) GRASS.material.alphaToCoverage = !mark; } // for the next picture
+  { const mark = on && f.paper > 0 ? 1 : 0; FOGU.wash[0] = mark * f.flat; FOGU.wash[1] = 5; FOGU.wash[2] = f.damp; FOGU.wash[3] = mark; GRASS.uniforms.uFew.value = mark * Math.max(f.few, f.flat); if (GRASS.material) GRASS.material.alphaToCoverage = !mark; } // for the next picture
   lookClean(); return on;
 }
