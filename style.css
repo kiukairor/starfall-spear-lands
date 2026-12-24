@@ -80,17 +80,22 @@ body.cine #hurt-flash { display: none; }
 }
 .logo::after { content: ''; display: block; width: 60px; height: 1px; margin: 0.28em auto 0; background: var(--brass); }
 .logo-sub { margin: 14px 0 0; font-size: 15px; font-weight: 500; letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: var(--brass-text); text-shadow: 0 1px 10px rgba(6, 7, 10, 0.9); }
-.title-menu { position: absolute; left: 0; right: 0; bottom: clamp(26px, 5.4vh, 64px); display: flex; justify-content: center; align-items: flex-start; gap: clamp(26px, 4.6vw, 84px); animation: dawnin 2.4s 1.5s ease-out both; }
+.title-menu { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3vh, 36px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: clamp(26px, 4.6vw, 84px); animation: dawnin 2.4s 1.5s ease-out both; }
 .title-btn { font: inherit; color: var(--bone); background: none; border: 0; cursor: pointer; text-align: center; padding: 8px 6px 12px; min-width: 120px; position: relative; text-shadow: 0 1px 10px rgba(6, 7, 10, 0.95); }
-.title-btn b { display: block; font-family: var(--display); font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase; }
+.title-btn b { display: block; font-family: var(--display); font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase; }
 .title-btn span { display: block; font-size: 16px; color: var(--quiet); max-width: 250px; margin-top: 3px; }
 .title-btn::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 0; height: 1px; background: var(--brass); transition: width 0.35s ease-out, left 0.35s ease-out; }
 .title-btn:hover::after, .title-btn:focus-visible::after { width: 72%; left: 14%; }
 .title-btn:focus-visible { outline: none; }
 .title-btn:hover span, .title-btn:focus-visible span { color: var(--bone); }
-.title-btn.minor { min-width: 0; } .title-btn.minor span { margin-top: 5px; line-height: 1.2; }
+.title-small { flex-basis: 100%; display: flex; justify-content: center; gap: 44px; }
+.title-menu { row-gap: 6px; }
+.title-btn.minor { min-width: 0; padding: 4px 6px 8px; } .title-btn.minor span { margin: 0; line-height: 1.2; color: rgba(230, 223, 208, 0.62); }
 #title-place { position: absolute; right: 22px; bottom: 12px; font-size: 14px; color: rgba(230, 223, 208, 0.42); }
 @keyframes dawnin { from { opacity: 0; } to { opacity: 1; } }
+/* The picture comes out of the dark first, then the name, then what you can do */
+#menu-screen::before { content: ''; position: fixed; inset: 0; background: var(--ink); pointer-events: none; animation: nightout 3s 0.2s ease-out forwards; }
+@keyframes nightout { to { opacity: 0; } }
 
 /* ---------- Cinematics ---------- */
 
@@ -258,6 +263,7 @@ body.awake #hud-hp-text { opacity: 0.9; }
 #hud-zone.away, body.giant #hud-zone { opacity: 0 !important; } /* a dragon as big as a house needs the room */
 body.giant #place-card { display: none; }
 #flight-hud.ride #flight-purse { display: none; }
+#hud-boss::before { content: ''; position: absolute; z-index: -1; inset: -18px -60px -22px; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(6, 7, 10, 0.55), transparent); }
 #hud-boss { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(460px, 46vw); text-align: center; }
 #hud-boss-name { font-family: var(--display); font-weight: 500; font-size: 20px; line-height: 1.1; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; }
 .boss-bar { height: 3px; margin-top: 8px; background: var(--smoke); }

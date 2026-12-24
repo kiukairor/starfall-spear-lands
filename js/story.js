@@ -434,7 +434,7 @@ function stepHowTo(step) {
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
     case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
-    case 'own': return `Follow the lights on the ground. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
+    case 'own': return `${trailSay()}. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
     case 'done': return 'The story is over. The empty pedestal at the Void Gate remembers it: stand there to fly the last flight again. Find every hidden place, finish side quests and collect every weapon (Tab).';

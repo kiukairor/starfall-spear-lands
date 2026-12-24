@@ -18,8 +18,8 @@ function startShot() {
   cap.classList.remove('show');
   void cap.offsetWidth;
   cap.innerHTML = '';
-  if (s.title) { const h = document.createElement('b'); h.textContent = s.title; cap.appendChild(h); }
-  if (s.cap) { const e = document.createElement('span'); e.textContent = s.cap; cap.appendChild(e); }
+  if (s.title) { const h = document.createElement('b'); h.textContent = titleText(s.title); cap.appendChild(h); }
+  if (s.cap) { const e = document.createElement('span'); e.textContent = calmText(s.cap); cap.appendChild(e); }
   cap.classList.toggle('big', !!s.title);
   if (s.cap || s.title) cap.classList.add('show');
   if (s.start) s.start(); // last, so that a line spoken here is not wiped away (filmSay)
@@ -81,40 +81,92 @@ window.addEventListener('mousedown', e => { if (G.cine && !G.cine.rare && e.butt
 // ---------- Title ----------
 // The title is the game itself: your hero on the last planet you visited, looking at the horizon.
 
+// The title: Haven in the storm evening, seen from the ridge in the south. In front the hero, small, on a rock; below, the lit
+// windows of the colony, the only warm thing; behind, the ring, its top in the clouds. All numbers in metres and degrees.
+const TITLE = { hero: [14.6, 146], rock: 9.6, back: 21.5, side: 5.2, up: 3.7, fov: 38, look: [0.04, 0.035], sway: 4, storm: 0.8, bolt: 0, every: 25, ring: [40, 62, -165] };
 function openTitle(prog) {
-  const fresh = !prog;
+  const T = TITLE, home = ZONE_BY_ID.haven_outpost, all = titleClear(home, T);
   G.title = true;
-  G.prog = prog || newProgress(Object.assign(defaultAvatar(), { name: '', cape: '#8a1a2a', outfit: '#3a5a7a', pants: '#2a2a30' }));
-  const keep = G.prog.planet;
-  loadPlanet(keep);
-  G.clock = fresh || !G.planet.alwaysNight ? 147.5 : 0; // dusk
-  G.wasNight = true;
-  // A ledge above the treetops, facing the landmark in the north.
+  G.prog = Object.assign({}, prog || newProgress(Object.assign(defaultAvatar(), { name: '', cape: '#8a1a2a', outfit: '#3a5a7a', pants: '#2a2a30' }))); // a copy: the title is always Haven, the saved game stays where it is
+  if (typeof MOOD !== 'undefined') { MOOD.force = T.storm; MOOD.fresh = true; }
+  try { loadPlanet('haven'); } finally { for (const [z, list] of all) z.decorItems = list; }
+  G.clock = 40;
+  G.wasNight = false;
   const p = G.player;
-  p.x = WORLD.width * 0.5; p.y = 90; p.angle = -Math.PI / 2 + 0.2; p.lift = 9;
-  buildLedge(p.x / PX, p.y / PX, p.lift);
+  p.x = T.hero[0] * PX; p.y = T.hero[1] * PX; p.angle = -Math.PI / 2 + 0.16; p.lift = T.rock - hillAt(T.hero[0], T.hero[1]);
+  titleRock(T.hero[0], T.hero[1], T.rock); titleWindows();
   R.particles.length = 0;
-  G.time = 0;
+  G.time = 0; T.bolt = 7;
   updateZoneTrackingQuiet();
   document.body.classList.add('title');
+}
+// The rock: a spur that comes in from the left and ends under the hero's feet. Shelves in the wall, wet and dark.
+function titleRock(x, z, h) {
+  const g = track(new THREE.PlaneGeometry(30, 15, 170, 90)); g.rotateX(-Math.PI / 2); g.translate(-10, 0, 1.5); const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i), pz = pos.getZ(i), u = clamp(-px / 20, 0, 1), cz = 0.4 + 3.4 * u * u, wide = 1.75 + 2.6 * u, n1 = landNoise(px * 1.1 + 7, pz * 1.1), n2 = landNoise(px * 3.1, pz * 2.7 + 3), n3 = landNoise(px * 6.7 + 2, pz * 7.3);
+    const d = Math.hypot(Math.max(0, px), (pz - cz) * (px > 0 ? 1 : 0.92)) - wide + 0.42 * n1 + 0.2 * n2, near = Math.min(1, Math.hypot(px, pz) / 1.6);
+    const top = h + (0.10 * n2 + 0.05 * n3) * near - 0.9 * u + 0.35 * u * n1, t = Math.max(0, d);
+    // Down in steps: wall, shelf, wall. The shelves lie at the same height all round, as in layered stone.
+    let drop = 5.2 * Math.pow(Math.min(1.6, t), 0.8) + Math.max(0, t - 1.6) * 1.2; const q = drop / 1.25, f = q - Math.floor(q); drop = 1.25 * (Math.floor(q) + sstep(0.12, 0.62, f) * 0.92 + f * 0.08) + 0.14 * n3 * Math.min(1, t * 2);
+    pos.setY(i, top - Math.min(drop, h + 4));
+  }
+  g.computeVertexNormals();
+  if (!SCANS.cliff) { // the photographed rock of the ground, laid on from three sides
+    const c = scan('cliff'); if (window.SF_ASSETS && SF_ASSETS.ground_rock_diff) { imageFromAsset('ground_rock_diff').then(i => i && swapImage(c.d.value, greyDetail(i, 122, 0.5))); imageFromAsset('ground_rock_nor').then(i => i && swapImage(c.n.value, i)); }
+  }
+  const m = new THREE.Mesh(g, scanMaterial('#5f5a54', 'cliff', 4.6, { roughness: 0.5 })); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; R.world.add(m);
+}
+// Light in the windows of the colony: a pane, a bar across it, a soft glow round it. One picture for all of them, no real light.
+function titleWindows() {
+  const z = outpostOf('haven'), H = homeOf('haven'), cx = z.cx / PX, cz = z.cy / PX, pos = [], uv = [], kind = [], idx = [];
+  const quad = (c, w, h, a, k, seed) => { const n = pos.length / 3, ux = Math.cos(a), uz = -Math.sin(a); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(c[0] + ux * i * w, c[1] + j * h, c[2] + uz * i * w); uv.push(i, j); kind.push(k, seed); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  const house = (x, y, s, a, seed) => { for (const [b, w, h, up] of [[0, 0.34, 0.24, 1.62], [0.78, 0.42, 0.42, 1.5], [-0.78, 0.42, 0.42, 1.5], [1.5, 0.42, 0.42, 1.5], [-1.5, 0.42, 0.42, 1.5]]) { if ((seed * 7 + b * 10) % 3 > 2.2) continue; const t = a + b, r = (b ? 4.02 : 4.98) * s, c = [cx + x + Math.sin(t) * r, up * s, cz + y + Math.cos(t) * r]; quad(c, w * s, h * s, t, 0, seed); quad([c[0], c[1], c[2] + 0.3], 2.9 * s, 2.4 * s, 0, 1, seed); } };
+  H.houses.forEach(([x, y, s, a], i) => house(x, y, s, a, i + 1)); house(R.hub.position.x - cx, R.hub.position.z - cz, 1, R.hub.rotation.y, 0.4);
+  const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, track(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME },
+    vertexShader: 'attribute vec2 kind; varying vec2 vUv, vK; void main() { vUv = uv; vK = kind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 vUv, vK; uniform float T; void main() { float f = 0.9 + 0.07 * sin(T * 5.1 + vK.y * 9.0) * sin(T * 2.3 + vK.y * 4.0); vec3 c; if (vK.x < 0.5) { float bar = smoothstep(0.05, 0.10, abs(vUv.x)) * smoothstep(0.04, 0.10, abs(vUv.y - 0.1)); c = vec3(2.3, 1.05, 0.34) * bar; } else { float r = length(vUv); float a = max(0.0, 1.0 - r); c = vec3(1.0, 0.36, 0.08) * (0.55 * a * a * a + 0.16 * a * a); } gl_FragColor = vec4(c * f, 1.0); }' })));
+  m.frustumCulled = false; m.renderOrder = 4; R.world.add(m);
+}
+// No tree may stand between the lens and the valley: the tall things inside the view are left out while the title is built.
+function titleClear(home, T) {
+  const cx = T.hero[0] + T.side, cz = T.hero[1] + T.back, kept = [];
+  for (const z of ZONES.filter(q => q.planet === 'haven')) {
+    kept.push([z, z.decorItems]);
+    z.decorItems = z.decorItems.filter(d => {
+      if (!/tree|pine|crag|pillar|arch/.test(d.kind)) return true; const x = d.x / PX - cx, y = cz - d.y / PX, a = Math.atan2(x, y), home = Math.hypot(d.x / PX - 30, d.y / PX - 107);
+      if (y < -6) return true; if (y < 60) return a > 0.62 && y > 34; // the ridge itself is bare, only the right edge has a frame of trees
+      if (y < 78 && home < 17) return false; return y > 150 || a < -0.62 || a > -0.02 && (home > 17 || y > 78); // behind the hero nothing but hills, mist and sky
+    });
+  }
+  return kept;
+}
+// Far lightning behind the ring, so that for one breath it stands black against the sky.
+function titleBolt() {
+  if (typeof moodBolt !== 'function') return; moodBolt(); const T = TITLE, c = R.camera.position, x = T.ring[0] - c.x + (Math.random() - 0.35) * 60, z = T.ring[2] - c.z, l = Math.hypot(x, z);
+  MOOD.bolt.set(x / l, 0.12 + Math.random() * 0.05, z / l, MOOD.bolt.w);
 }
 function updateZoneTrackingQuiet() { G.currentZone = zoneAt(G.player.x, G.player.y); }
 
 function renderTitle(dt) {
   G.time += dt;
   R.realDt = dt;
-  const p = G.player, x = p.x / PX, z = p.y / PX, t = G.time;
-  G.cine = G.cine || { title: true, shots: [{ dur: 1e9, fov: 46, at: (_, pos, look) => {
-    // Low behind the hero, who stands right of centre; the camera breathes slowly.
-    const s = Math.sin(G.time * 0.11), a = -Math.PI / 2 + s * 0.09, y = p.lift;
-    pos.set(x - Math.cos(a) * 5.6 - 1.4, y + 0.85 + Math.sin(G.time * 0.17) * 0.1, z - Math.sin(a) * 5.6);
-    look.set(x - 1.4 + s * 0.4, y + 2.5, z - 6);
+  const T = TITLE, x = T.hero[0], z = T.hero[1];
+  G.cine = G.cine || { title: true, shots: [{ dur: 1e9, fov: T.fov, at: (_, pos, look) => {
+    // From behind and a little above; a slow walk to the side and back, a third of a degree a second. In a high window the hero stays as large as in a wide one.
+    const a = Math.sin(G.time * 0.075 - 0.6) * T.sway * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), wide = Math.min(1, R.camera.aspect / 1.6), side = T.side * wide;
+    pos.set(x + side * c + T.back * s, T.rock + T.up + Math.sin(G.time * 0.13) * 0.12, z + T.back * c - side * s);
+    look.set(pos.x + (T.look[0] - s * 0.8) * 100, pos.y + T.look[1] * 100, pos.z - 100);
   } }], i: 0, t: 0 };
+  for (const d of R.decor || []) if (d.far > 60 && !d.title) { d.title = true; d.far *= 3.2; LAND.seenFrom = null; } // the woods on the far hills, which nobody sees from the ground
+  if (R.flock) R.flock.material.uniforms.uMid.value.set(x + 26, z - 64); // far from the lens
+  if (!document.hidden && (T.bolt -= dt) <= 0) { T.bolt = T.every * (0.85 + Math.random() * 0.3); titleBolt(); }
   render3d(dt);
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 }
 function closeTitle() {
-  G.title = false;
+  G.title = false; if (typeof MOOD !== 'undefined') { MOOD.force = null; MOOD.fresh = true; }
   G.cine = null;
   document.body.classList.remove('title');
 }
