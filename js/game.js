@@ -134,7 +134,7 @@ function questSpots(z) {
 function waterDepthAt(x, y, z = zoneAt(x, y)) {
   let depth = 0;
   for (const h of z.hazards) {
-    if (h.kind !== 'water') continue;
+    if (h.kind !== 'water' || h.off) continue;
     const r = dist(x, y, h.x, h.y);
     if (r >= h.r) continue;
     depth = Math.max(depth, lakeDepth(h, x, y));
@@ -726,7 +726,7 @@ function toggleSteering() {
 
 function updatePlayer(dt) {
   const p = G.player;
-  if (CV.fly) { stepFly(dt); return; } // thrown, swung or hopping: js/convoy.js
+  if (CV.fly) { stepFly(dt); return; } if (CV.hold && onRoad()) return; // thrown, swung or hopping; or in the hatch of the Lumen: js/convoy.js
   if (G.kart) {
     updateKart(dt);
     const zone = zoneAt(p.x, p.y);
@@ -1635,7 +1635,7 @@ function updateZoneTracking() {
     if (dist(p.x, p.y, np.x, np.y) < 85) G.nearNpc = n;
   }
   const ship = shipPos();
-  G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < 215;
+  G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < (onRoad() && !convoyStands() ? 78 : 215) && !(onRoad() && (p.over || LR.come > 0));
   const gp = garagePos();
   G.nearGarage = !G.kart && !onRoad() && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();

@@ -33,13 +33,13 @@ const LOOKS = {
     grade: { lift: [0.0, 0.004, 0.006], gain: [1.03, 0.99, 0.95], sat: 0.88, con: 1.03 }, landmark: 'worldtree', shade: [0.32, 0.36],
   },
   kesh: {
-    day: { top: '#1f6c9c', horizon: '#e6b48c', sun: '#ffcb92', power: 3.35, fill: 0.76 },
-    night: { top: '#0d0716', horizon: '#4a2a3a', sun: '#ffb0a0', power: 0.8, fill: 0.5 },
-    dusk: '#ff5a2a', sunDir: [0.86, 0.2, -0.42], fog: [0.0044, 0.10], fogSun: 0.65, exp: 0.78, behind: 1,
-    body: { dir: [0.45, 0.4, -0.8], size: 0.06, a: '#ffcf9a', b: '#b06a4a' },
-    body2: { dir: [0.62, 0.22, -0.75], size: 0.11, a: '#e8a06a', b: '#8a4030' },
-    stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 1.9,
-    grade: { lift: [0.012, 0.002, -0.004], gain: [1.05, 0.975, 0.96], sat: 0.94, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
+    day: { top: '#2f6aa2', horizon: '#ffb05c', sun: '#ffbf72', power: 3.7, fill: 0.74 },
+    night: { top: '#080d26', horizon: '#2a3a66', sun: '#a8c0ff', power: 0.95, fill: 0.62 },
+    dusk: '#ff5a2a', sunDir: [0.95, 0.165, -0.24], sink: 1.9, fog: [0.0044, 0.10], fogSun: 0.65, exp: 0.78, behind: 1,
+    body: { dir: [-0.05, 0.5, -0.86], size: 0.05, a: '#ffcf9a', b: '#b06a4a' },
+    body2: { dir: [0.25, 0.32, 0.9], size: 0.1, a: '#e8a06a', b: '#8a4030' },
+    stars: 1, band: 0.8, meteors: 0, clouds: 0.18, aurora: 0, sunSize: 3.9,
+    grade: { lift: [0.012, 0.002, -0.004], gain: [1.06, 0.975, 0.93], sat: 1.06, con: 1.07 }, landmark: 'pyramid', shade: [0.24, 0],
   },
   nocturne: {
     day: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
@@ -229,7 +229,7 @@ const SKY_SHADER = {
       float up = smoothstep(0.0, 0.16, h);
       float dark = max(night, moonlit);
       if (behind > 0.0) { // Kesh: the convoy runs from the night, and it is always there, a blue wall behind you
-        float wall = smoothstep(0.10, 0.95, -dot(d, vec3(0.9, 0.0, -0.42)) - 0.18 + 0.10 * h) * behind * (1.0 - night);
+        float wall = smoothstep(0.10, 0.95, -dot(d, vec3(0.96, 0.0, -0.24)) - 0.18 + 0.10 * h) * behind * (1.0 - night);
         col = mix(col, mix(vec3(0.085, 0.075, 0.20), vec3(0.018, 0.026, 0.085), smoothstep(0.0, 0.5, h)), wall); dark = max(dark, wall * wall * 0.9);
       }
       if (dark > 0.02 && h > 0.0) {
@@ -351,7 +351,7 @@ function updateLook(dt, px, pz, theme) {
   lookB.set(L.day.sun).lerp(lookC.set(L.dusk), dusk * 0.7);
   u.sunColor.value.copy(lookB); if (L.skySun) u.sunColor.value.set(L.skySun);
   // The sun sinks at dusk; at night the light comes from the big moon side instead.
-  tmpV.set(L.sunDir[0], L.sunDir[1] * (1 - 0.72 * dusk) - (night > 0.5 && !L.moonlit ? 0.25 : 0) * night, L.sunDir[2]).normalize();
+  tmpV.set(L.sunDir[0], L.sink ? L.sunDir[1] * (1 - L.sink * night) : L.sunDir[1] * (1 - 0.72 * dusk) - (night > 0.5 && !L.moonlit ? 0.25 : 0) * night, L.sunDir[2]).normalize();
   u.sunDir.value.copy(tmpV);
   FOGU.sunDir.set([tmpV.x, tmpV.y, tmpV.z]);
   const fs = L.fogSun * (1 - night * 0.75);

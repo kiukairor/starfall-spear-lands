@@ -20,7 +20,7 @@ function takeOff(planetId, go) {
   if (!ship || !storyFlag('ship')) { go(); return; }
   buildSculpt('fighter');
   const known = (G.prog.flown || []).includes(planetId), pace = known ? 0.62 : 1;
-  const sx = root.position.x, sz = root.position.z, base = hillAt(sx, sz), T = { pos: new THREE.Vector3(sx, base + 1.2, sz), yaw: root.rotation.y, pitch: 0, roll: 0, v: 0, vx: 0, x: 0, puffT: 0 };
+  const sx = root.position.x, sz = root.position.z, base = hillAt(sx, sz), T = { pos: new THREE.Vector3(sx, base + Math.max(1.2, ship.position.y), sz), yaw: root.rotation.y, pitch: 0, roll: 0, v: 0, vx: 0, x: 0, puffT: 0 };
   // Towards the middle of the land first, so that it rolls away underneath.
   const mid = WORLD.width / PX / 2, head = Math.atan2(mid - sx, mid - sz), fx = Math.sin(head), fz = Math.cos(head), rx = -fz, rz = fx, { view, far } = clearView(sx, sz), turn = T.yaw + Math.atan2(Math.sin(head - T.yaw), Math.cos(head - T.yaw)), yaw0 = T.yaw;
   // Towers of cloud around the way up, thicker and thicker.

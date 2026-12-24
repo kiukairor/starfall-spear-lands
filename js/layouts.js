@@ -104,20 +104,20 @@ const LAYOUTS = {
   // Kesh has no hills, roads or walls: one flat desert that runs, and five wagons in the middle of it (js/convoy.js).
   // flat: half the size of the open square, in metres. road: the zone everything belongs to. solid: what stands on the deck.
   kesh: {
-    flat: 64, road: 'dune_sea', style: { kesh_bazaar: ['dune', 5], dune_sea: ['dune', 5], sun_temple: ['dune', 5], syndicate_den: ['dune', 5] }, rooms: [], paths: [], rocks: [], q: {}, packs: [],
+    flat: 64, road: 'dune_sea', lakes: { dune_sea: [[58, 96, 1.6, 4, 'well']] }, style: { kesh_bazaar: ['dune', 5], dune_sea: ['dune', 5], sun_temple: ['dune', 5], syndicate_den: ['dune', 5] }, rooms: [], paths: [], rocks: [], q: {}, packs: [],
     solid: [[101.6, 68.6, 0.45, 0], [67.3, 68.45, 0.5, 0], [68.3, 68.45, 0.5, 0], [69.3, 68.45, 0.5, 0], [70.2, 68.45, 0.5, 0], [103.6, 70.9, 0.5, 0], [81.4, 67.75, 0.5, 0], [82.6, 67.75, 0.5, 0], [83.8, 67.75, 0.5, 0], [85.0, 67.75, 0.5, 0], [86.2, 67.75, 0.5, 0], [87.4, 67.75, 0.5, 0], [81.4, 72.25, 0.5, 0], [82.6, 72.25, 0.5, 0], [83.8, 72.25, 0.5, 0], [85.0, 72.25, 0.5, 0], [86.2, 72.25, 0.5, 0], [87.4, 72.25, 0.5, 0]],
     home: { t: [70, 70], ship: [-38.6, 0], hub: [0, 0, 0], kart: [-900, 0, 0], npc: [[2.6, -1.2], [0, 0]], houses: [] },
     t: { dune_sea: [70, 90], sun_temple: [30, 30], syndicate_den: [110, 30] },
     places: [
       ['k_bones', 'dune_sea', 'log', -400, 95, 'The Long Skeleton', '"Forty paces from skull to tail. We camped inside it. The sand moved all night."'],
-      ['k_oasis', 'dune_sea', 'rest', 63.5, 95, 'The Last Well', 'Sweet water in the shade. Caravans have carved thanks into every stone.'],
+      ['k_oasis', 'dune_sea', 'rest', -400, 86.7, 'The Last Well', 'Sweet water in the shade. Caravans have carved thanks into every stone.'],
       ['k_dune', 'dune_sea', 'cache', -400, 46, 'The Buried Caravan', 'One wheel above the sand. Below it, everything Zara said was stolen.', { gold: 340, potion: 1 }],
       ['k_side', 'dune_sea', 'cache', 51, 72, 'The Priest\'s Way Out', 'He left the temple with one chest and a very good reason.', { gold: 300, potion: 2 }],
       ['k_dial', 'dune_sea', 'shrine', -400, 100, 'The Broken Sundial', 'It still tells the time, for a different sun.'],
       ['k_roof', 'dune_sea', 'vista', 96.6, 71.6, 'The Lookout\'s Mast', 'Forty years of looking backwards. Nobody has ever asked what is in front.'],
       ['k_note', 'dune_sea', 'log', 74.8, 72, 'An Unsent Letter', '"Raxa says one more job. She said that about the last nine."'],
       ['k_glass', 'dune_sea', 'shrine', -400, 40, 'The Glass Hand', 'Lightning struck the sand here and made a hand. It is holding yours before you decide to reach.'],
-      ['k_step', 'dune_sea', 'log', 44.6, 68.2, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
+      ['k_step', 'dune_sea', 'log', 97.4, 68.0, 'A Mason\'s Mark', '"I carved nine hundred steps for the Sun. On the last one I carved my daughter. The priests never looked down." Under the daughter, smaller: a boat with wings, and two faces at its window.'],
       ['k_tent', 'dune_sea', 'rest', 89.6, 71.8, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
     ],
   },

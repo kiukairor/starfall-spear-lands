@@ -469,10 +469,10 @@ function viewDive(dt) { // from updateLand: what is there
   const p = G.player; if (!p || G.flight || G.title) { if (DV.sub) { DV.sub = false; } return; }
   if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
   const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
-  for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && (h.deep ? dist(h.x, h.y, p.x, p.y) < 2600 : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) DV.lakes.push(dvLake(h));
+  for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && !h.off && (h.deep ? dist(h.x, h.y, p.x, p.y) < 2600 : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) DV.lakes.push(dvLake(h));
   if (!DV.bub) { DV.bub = dvBubbles(); DV.specks = dvSpecks(); DV.specks.visible = false; R.world.add(DV.bub, DV.specks); }
   DV.sub = p.dive > 0.35 && R.camera.position.y < -0.05; DV.specks.visible = DV.sub;
-  for (const L of DV.lakes) { const d = Math.hypot(L.h.x / PX - R.camera.position.x, L.h.y / PX - R.camera.position.z); L.g.visible = d < 95; L.on = d < L.h.r / PX + 5 && (DV.sub || p.depth > 0.3 || d < L.h.r / PX + 1.5); L.inside.visible = L.on; L.under.visible = DV.sub && d < L.h.r / PX + 2; L.bars.visible = DV.sub; if (L.on) dvStepLake(L, rdt); }
+  for (const L of DV.lakes) { const d = Math.hypot(L.h.x / PX - R.camera.position.x, L.h.y / PX - R.camera.position.z); L.g.visible = d < 95 && !L.h.off; L.on = d < L.h.r / PX + 5 && (DV.sub || p.depth > 0.3 || d < L.h.r / PX + 1.5); L.inside.visible = L.on; L.under.visible = DV.sub && d < L.h.r / PX + 2; L.bars.visible = DV.sub; if (L.on) dvStepLake(L, rdt); }
   dvStepBubbles(rdt); poseDiver(p, rdt); airView(p); dvEars(rdt); if (R.weather && DV.sub) R.weather.visible = false; else if (R.weather && DV.k > 0) R.weather.visible = true;
 }
 // The diving lamp on his chest: warm, and it gives the things near it their colours back.

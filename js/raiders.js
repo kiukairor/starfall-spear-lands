@@ -86,11 +86,13 @@ const RAID = { world: null, mode: 'off', quiet: 5, n: 0, saved: 0, lost: 0, jars
 ENEMY_TYPES.rust_cart = { id: 'rust_cart', name: 'Rust Cart', hp: 60, speed: 0, damage: 0, radius: 54, gold: 40, mass: 9, aggro: 0, color: '#4a3026', robot: true, cart: true, model: { kind: 'cart' } };
 const RAID_SIZE = { gentle: { carts: 1, crew: 2 }, explorer: { carts: 2, crew: 3 }, breaker: { carts: 3, crew: 5 } };
 const raidSize = () => RAID_SIZE[G.prog.difficulty] || RAID_SIZE.explorer;
+// Small sounds of the road, silent as long as there is no sound at all.
+const kHiss = (...a) => { if (AUDIO.ctx && NATURE.out && !AUDIO.muted) hiss(...a); }, kVoice = (...a) => { if (AUDIO.ctx && NATURE.out && !AUDIO.muted) voice(...a); };
 const keshLog = () => { const k = G.prog.kesh || (G.prog.kesh = {}); k.said = k.said || {}; return k; };
 function keshSay(id, ...more) { const L = [id, ...more].map(i => KESH_SAYS[i]); remark(...L); }
 function keshOnce(id, ...more) { const s = keshLog().said; if (s[id]) return false; s[id] = 1; keshSay(id, ...more); return true; }
 const keshCarts = () => G.enemies.filter(e => e.cart && !e.dead);
-const boarders = () => G.enemies.filter(e => !e.dead && e.deck === 1 && !e.type.cart);
+const boarders = () => G.enemies.filter(e => !e.dead && e.deck === 1 && !e.type.cart && !e.hook);
 const raidLeft = () => G.enemies.reduce((n, e) => n + (!e.dead && e.raider ? 1 : 0), 0);
 const underAwning = p => p.deck === 1 && Math.abs(p.x / PX - WAGON.shop) < 6.1 && !G.kart;
 const roadZone = () => ZONE_BY_ID.dune_sea;
@@ -124,10 +126,10 @@ function makeCart(rider = true) {
 function viewCart(e, v) {
   const c = e.cart, u = v.userData, t = G.time, shake = 0.03 + (c.state === 'reel' ? 0.05 : 0); v.rotation.y = Math.PI / 2 - clamp(Math.atan2(c.vz, 13), -0.6, 0.6); v.scale.setScalar(1);
   u.body.position.y = shake * Math.sin(t * 31 + e.seed) + 0.03 * Math.sin(t * 13); u.body.rotation.z = -c.vz * 0.02 + 0.02 * Math.sin(t * 17 + e.seed); for (const w of u.wheels) w.rotation.x = CV.at / 0.62;
-  setFlash(v, e.hurtT > 0); if (R.dt > 0) { const x = e.x + 45, y = e.y + 20; if (Math.random() < 0.55) soot(x / PX - 0.3, 2.8, y / PX - 0.5); if (Math.random() < 0.5) dustAt(e.x / PX - 1.6, e.y / PX + rand(-1, 1), 1); }
+  setFlash(v, e.hurtT > 0); if (R.dt > 0) { const x = e.x + 45, y = e.y + 20; if (Math.random() < 0.55) soot(x / PX - 0.3, 2.8, y / PX - 0.5); if (Math.random() < 0.5) roadPuff(e.x / PX - 1.6, e.y / PX + rand(-1, 1), 1); }
 }
 const soot = (x, y, z, s = 1) => cloud(x, y, z, rand(0.9, 1.5) * s, 0.055, 0.045, 0.045, rand(1.4, 2.1), 1.6);
-const dustAt = (x, z, k = 1) => cloud(x, 0.3, z, rand(0.7, 1.3) * k, 0.92, 0.70, 0.45, rand(0.8, 1.4), 0.8);
+const roadPuff = (x, z, k = 1) => cloud(x, 0.3, z, rand(0.7, 1.3) * k, 0.92, 0.70, 0.45, rand(0.8, 1.4), 0.8);
 // Smoke and dust that really cover what is behind them (the sparks of js/render3d.js only glow): a ring of 260 soft clouds, one draw.
 const CLOUD = { n: 260, i: 0, view: null };
 function buildClouds() {
@@ -185,7 +187,7 @@ function raidWave(o = {}) {
 // How a quiet moment is counted: never less than eight seconds, never more than twenty-five.
 function stepDirector(dt) {
   if (RAID.live && !raidLeft()) { RAID.live = false; RAID.quiet = rand(8, 13) * (RAID.mode === 'slow' ? 3 : 1); if (RAID.done) RAID.done(); }
-  if (RAID.live) { RAID.t += dt; return; } if (RAID.mode === 'off' || G.cine || CV.want < 5 || SMOKE.on) return; if ((RAID.quiet -= dt) <= 0) raidWave();
+  if (RAID.live) { RAID.t += dt; return; } if (RAID.mode === 'off' || G.cine || CV.want < 5 || SMOKE.on) return; if ((RAID.quiet -= dt) <= 0) raidWave(RAID.plan ? RAID.plan() : {});
 }
 function clearRaid() { for (const e of G.enemies) if (e.raider || e.cart) e.dead = true; G.enemies = G.enemies.filter(e => !e.dead); RAID.live = false; RAID.quiet = 6; for (const j of RAID.jars) if (j.at === 'carry') j.at = 'rack'; }
 
@@ -193,7 +195,7 @@ function clearRaid() { for (const e of G.enemies) if (e.raider || e.cart) e.dead
 
 function roadMind(e, dt) {
   if (e.road === 'cart') { cartMind(e, dt); return true; } if (e.road === 'ride') { rideMind(e, dt); return true; } if (e.road === 'hop') { hopMind(e, dt); return true; }
-  if (e.road === 'jar') return jarMind(e, dt); if (e.road === 'chain') return chainMind(e, dt); if (e.road === 'none') return true; return false;
+  if (e.road === 'jar') return jarMind(e, dt); if (e.road === 'none') return true; return false;
 }
 function cartMind(e, dt) {
   const c = e.cart, k = G.kart, p = G.player, side = c.side, edge = side > 0 ? CV.z1 + 0.8 : CV.z0 - 0.8; let X = e.x / PX, Z = e.y / PX, tx = c.bx, tz = edge + side * 9, vmax = 7, lat = 6; c.t -= dt; c.reel -= dt; const near = c.crew.some(r => !r.dead && r.road === 'ride');
@@ -228,9 +230,9 @@ const word3 = (t, x, y) => floater(x, y, t, '#ffd54a', 2.8, 'word');
 function rideMind(e) { const c = e.on; if (!c || c.dead) { if (!e.dead) { e.hp = 0; killEnemy(e, -1, 0); } return; } e.x = c.x + (-0.55 - (e.seat % 2) * 0.85) * PX; e.y = c.y + (e.seat % 2 ? 0.45 : -0.4) * PX; e.alt = 1.05 + c.cart.crew.length * 0; e.face = lerpAngle(e.face, c.cart.side > 0 ? -1.2 : 1.2, 0.2); }
 function hopAboard(e, x, side) { e.road = 'hop'; e.over = true; const z = CV.mid + side * rand(1.2, 1.9); e.hop = { t: 0, T: 0.62, x0: e.x, y0: e.y, h0: e.alt, x1: clamp(x, 35.5, 102) * PX, y1: z * PX }; sfx('dash', 0.4); }
 function hopMind(e, dt) {
-  const h = e.hop; h.t += dt; const k = Math.min(1, h.t / h.T); e.x = mix(h.x0, h.x1, k); e.y = mix(h.y0, h.y1, k); e.alt = mix(h.h0, h.h1 ?? CV.h, k) + Math.sin(k * Math.PI) * 1.3 - deckAt(e.x / PX, e.y / PX); e.face = Math.atan2(h.y1 - h.y0, h.x1 - h.x0);
+  const h = e.hop; h.t += dt; const k = Math.min(1, h.t / h.T); e.x = mix(h.x0, h.x1, k); e.y = mix(h.y0, h.y1, k); e.alt = mix(h.h0, h.h1 ?? CV.h, k) + Math.sin(k * Math.PI) * (h.arc ?? 1.3) - deckAt(e.x / PX, e.y / PX); e.face = Math.atan2(h.y1 - h.y0, h.x1 - h.x0);
   if (k < 1) return; delete e.alt; delete e.hop; e.over = false; e.deck = h.deck || 1; e.road = undefined; e.atkCd = 0.7; burst(e.x, e.y, '#e2bb84', 8, 0.15); sfx('land', 0.4); keshOnce('M07'); RAID.boarded = (RAID.boarded || 0) + 1;
-  if (e.deck === 1 && e.type.id === 'sand_raider' && !e.fighter && RAID.boarded % 2 === 0 && e.x / PX > 76.5 && boarders().filter(q => q.road === 'jar').length < 2) e.road = 'jar';
+  if (e.deck === 1 && e.type.id === 'sand_raider' && !e.fighter && (RAID.boarded % 2 === 0 || RAID.wantJar) && e.x / PX > 76.5 && boarders().filter(q => q.road === 'jar').length < 2) e.road = 'jar';
 }
 // A raider who wants a jar: walk up, lift, carry it slowly to the rail. A bump and the jar is safe.
 function jarMind(e, dt) {
@@ -264,7 +266,7 @@ function viewRaid(dt) {
   for (let i = RAID.fly.length - 1; i >= 0; i--) { const f = RAID.fly[i]; f.t += dt; let gone = f.x < -45 || f.t > 14;
     if (f.cart) { f.vx += (-9 - f.vx) * dt * 0.9; f.x += f.vx * dt; f.z += f.vz * dt; f.vz *= Math.pow(0.4, dt); f.v.position.set(f.x, 0.05 * Math.abs(Math.sin(f.t * 21)), f.z); f.v.rotation.z = 0.12 * Math.sin(f.t * 9) + Math.min(0.2, f.t * 0.1); f.v.userData.wheels.forEach((w, k) => { w.rotation.x = CV.at / 0.62; if (k === 1) { w.position.x = 1.05 + f.t * 1.5; w.position.y = Math.max(0.6, 0.6 + 2.6 * f.t - 4 * f.t * f.t); w.rotation.z = f.t * 2; } }); if (dt && Math.random() < 0.9) soot(f.x + rand(-1, 1.5), 1.6, f.z + rand(-0.6, 0.6), 1.5); }
     else { const land = f.y <= 0.02 && f.vy < 0; if (!land) { f.vy -= 14 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.r += f.spin * dt; if (f.y <= 0) { f.y = 0; f.vy = -1; f.hit = f.t; sandPuffs(f.x, f.z, 7); } }
-      else { const s = f.t - f.hit; f.x -= v * dt * Math.min(1, 0.35 + s); f.z += f.vz * dt * Math.max(0, 1 - s * 2); f.roll = s < 0.8 ? f.spin * s * 1.2 : 0; if (dt && s < 0.9 && Math.random() < 0.8) dustAt(f.x, f.z, 1); if (v < 1 && s > 5) gone = true; }
+      else { const s = f.t - f.hit; f.x -= v * dt * Math.min(1, 0.35 + s); f.z += f.vz * dt * Math.max(0, 1 - s * 2); f.roll = s < 0.8 ? f.spin * s * 1.2 : 0; if (dt && s < 0.9 && Math.random() < 0.8) roadPuff(f.x, f.z, 1); if (v < 1 && s > 5) gone = true; }
       const s = f.hit !== undefined ? f.t - f.hit : -1, up = s > 1.1; f.v.position.set(f.x, f.y - deckAt(f.x, f.z) + (up ? 0 : 0.5), f.z); f.v.rotation.set(up ? 0 : (s < 0 ? f.r : f.r + (f.roll || 0)), up ? 0 : f.v.rotation.y, 0, 'YXZ'); if (up) f.v.rotation.y = Math.PI / 2; const q = (f.t * 1.6 + f.seed) % 1; animatePerson(f.v, up ? 1 - q : 0, G.time, up ? { speed: 0 } : { swim: true, speed: 1 }); f.v.visible = true; }
     if (gone) { R.scene.remove(f.v); freeView(f.v); RAID.fly.splice(i, 1); } }
   // The jars: in the rack, on a shoulder, on their way back, or gone.
