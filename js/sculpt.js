@@ -228,12 +228,14 @@ function askSculpt(name) {
   if ((low ? SC_LIGHT[base] : SCULPTS[base]) || SC_WORKERS.asked.has(name)) return true;
   const { S } = planOf(base);
   SC_WORKERS.asked.add(name);
-  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0 })), nb: S.bones.length, c: S.cell * (low ? SC_LOW : 1), soft: S.soft, reach: S.reach, fine: S.cell });
+  // LIGHT: on the coarse grid a shaft thinner than a block vanishes (the crossed spears of the armoury): standing things get it just thick enough to stay.
+  const c = S.cell * (low ? SC_LOW : 1), thin = q => { const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
   return true;
 }
 // Far away the light version is drawn. size: metres of the thing itself.
 const LODS = Object.assign([], { tick: 0 });
-function lodFor(m, name, size) { LODS.push({ m, name, at: 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; }
+function lodFor(m, name, size) { LODS.push({ m, name, at: name === 'armory' ? 24 : 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; } // LIGHT: the armoury keeps its fine body longer, its coarse one has bronze where the dark screen and shield are
 function updateLods() {
   const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
   if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
