@@ -189,8 +189,8 @@ function walkHold(dt) { // called instead of the hero's own step
   // Him.
   const go = W.stage === 'walk' && W.beside && W.going > 0 && W.s < WALK_LEN; W.v += ((go ? WALK_PACE : 0) - W.v) * Math.min(1, dt * (go ? 1.6 : 2.6)); if (W.stage === 'walk') { W.s = Math.min(WALK_LEN, W.s + W.v * dt); q.z = WALK_A.z - W.s; q.x = mix(WALK_A.x, WALK_B.x, W.s / WALK_LEN); if (W.v > 0.2 && (W.stepT -= dt * W.v) <= 0) { W.stepT = 0.62; vossStep(); } }
   const L = W.lines, w = L.length - 7, quiet = !walkBusy(), say = rest => { walkSay(L[W.i], rest); W.i++; };
-  if (W.stage === 'greet') { if (W.t > 1.6 && quiet && W.beside) { if (W.i < w) say(0.9); else { say(0); W.stage = 'walk'; W.t = 0; G.kiln0 = 0; } } }
-  else if (W.stage === 'walk') { const at = [2.4, 6.2, 12.2][W.i - w - 1]; if (at !== undefined && W.s >= at && quiet && W.beside) say(0); if (W.s >= WALK_LEN - 0.02 && quiet && W.i >= w + 4) { W.stage = 'slit'; W.t = 0; W.v = 0; } }
+  if (W.stage === 'greet') { if (W.t > 1.6 && quiet && W.beside) { if (W.i < w) say(0.9); else { say(0.7); W.stage = 'walk'; W.t = 0; G.kiln0 = 0; } } }
+  else if (W.stage === 'walk') { const at = [2.4, 6.2, 12.2][W.i - w - 1]; if (at !== undefined && W.s >= at && quiet && W.beside) say([1.5, 1.9, 0][W.i - w - 1]); if (W.s >= WALK_LEN - 0.02 && quiet && W.i >= w + 4) { W.stage = 'slit'; W.t = 0; W.v = 0; } }
   else if (W.stage === 'slit') {
     q.a = lerpAngle(q.a, Math.PI + 0.62, Math.min(1, dt * 0.9)); const n = W.i - (w + 4); if (!W.beside) W.t = Math.min(W.t, 1.2); W.reach += ((W.t > 1.2 && n < 2 ? 1 : 0) - W.reach) * Math.min(1, dt * 1.7);
     if (n < 3) { if (quiet && W.beside && W.t > [3.4, 0, 0][n]) say([2.4, 2.0, 1.5][n]); } else if (n === 3 && quiet && W.beside) { W.i++; walkSay(pageSays('walk'), 0.9); } else if (n > 3 && quiet) { W.stage = 'lift'; W.t = 0; W.hold = 0; W.free = false; input.keys.delete(' '); showLift(true); }
