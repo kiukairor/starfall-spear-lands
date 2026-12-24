@@ -32,12 +32,12 @@ const GROUND_KIND = {
   graveyard: 'rock', hollow: 'rock', citadel: 'tile', volcano: 'rock', dragon: 'rock', voidgate: 'rock',
 };
 const GRASS_THEMES = {
-  outpost: { base: '#45603a', tip: '#7d8f56', density: 0.35 },
-  ruins: { base: '#38602e', tip: '#7f9a4e', density: 1 },
-  forest: { base: '#2a5228', tip: '#6a9a48', density: 1 },
+  outpost: { base: '#20331f', tip: '#6b6a45', density: 0.35 },
+  ruins: { base: '#20331f', tip: '#77744a', density: 1 },
+  forest: { base: '#182b1a', tip: '#586a3c', density: 1 },
   jungle: { base: '#1c4a22', tip: '#5b9040', density: 1 },
   swamp: { base: '#3a4a2a', tip: '#7a8a4a', density: 0.6 },
-  mushroom: { base: '#4a3a5a', tip: '#a08ac8', density: 0.7 },
+  mushroom: { base: '#26402a', tip: '#708a4e', density: 0.75 },
   graveyard: { base: '#3a3a32', tip: '#7a7a5a', density: 0.35 },
   hollow: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 },
   // clump: only here and there, in tussocks
@@ -146,11 +146,12 @@ function initGfx() {
     uniforms: { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, tRays: { value: null }, tAO: { value: null }, ao: { value: 0 }, strength: { value: 0.6 },
       saturation: { value: 1.04 }, contrast: { value: 1.05 }, night: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
       rayCol: { value: new THREE.Color() }, time: { value: 0 }, aspect: { value: 1.6 }, shock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, ...PAINT_UNIFORMS() }, // js/paint.js
+      film: { value: 0.42 }, tLens: { value: null }, lens: { value: 0 }, sharp: { value: 0 }, px: { value: new THREE.Vector2() }, punch: { value: 0 }, rush: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, ...PAINT_UNIFORMS(), ...MOOD_UNIFORMS() }, // js/paint.js, js/mood.js
     vertexShader: vert,
     fragmentShader: `uniform sampler2D tScene, tBloom1, tBloom2, tRays, tAO, tLens; uniform float film, lens, ao, strength, saturation, contrast, night, time, aspect, punch, rush, focus, danger, sharp; uniform vec2 px;
       uniform vec3 lift, gain, rayCol; uniform vec4 shock, flash; varying vec2 vUv;
       ${PAINT_HEAD}
+      ${MOOD_HEAD}
       // A softer film: strong light loses its colour before it burns out, and no single channel shouts (the AgX curve of Troy Sobotka, in the short form by Benjamin Wrensch).
       vec3 agx(vec3 v) {
         v = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * v;
@@ -193,10 +194,11 @@ function initGfx() {
           o = mix(o, 1.0, smoothstep(0.7, 2.2, lm) * 0.75);
           c *= pow(vec3(o), vec3(0.94, 1.0, 1.05));
         }
+        ${MOOD_AIR} // mood:
         vec3 b = texture2D(tBloom1, uv).rgb * 0.8 + texture2D(tBloom2, uv).rgb * 0.9;
         c += b * strength * (1.0 + night * 0.35);
         vec2 rp = px * 3.2; c += rayCol * 0.25 * (texture2D(tRays, uv + rp).r + texture2D(tRays, uv - rp).r + texture2D(tRays, uv + vec2(rp.x, -rp.y)).r + texture2D(tRays, uv + vec2(-rp.x, rp.y)).r); // the four of them wash out the grain of the shafts
-        vec3 raw = c * toneMappingExposure;
+        c *= bright.x; vec3 raw = c * toneMappingExposure; // mood: the setting Brightness
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
@@ -207,11 +209,12 @@ function initGfx() {
         c = (c - 0.5) * contrast + 0.5;
         c = c * gain + lift * (1.0 - l);
         c = mix(c, c * vec3(0.78, 0.98, 1.2) + vec3(0.0, 0.015, 0.05), focus);
-        c *= 1.0 - smoothstep(0.18, 0.7, r2) * (0.42 + 0.35 * focus) * (1.0 - fxOn * fx.x * 0.85);
+        c *= 1.0 - smoothstep(0.18, 0.7, r2) * (bright.z + 0.30 * focus) * (1.0 - fxOn * fx.x * 0.85);
+        ${MOOD_FILM} // mood:
         ${PAINT_TAIL}
         c = mix(c, vec3(0.55, 0.02, 0.04), danger * smoothstep(0.08, 0.5, r2) * 0.55);
         c = mix(c, flash.rgb, flash.a);
-        c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
+        c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * mix(0.018, 0.026, step(0.001, tone.x));
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }`,
     depthTest: false, depthWrite: false,
@@ -464,7 +467,7 @@ function renderScene() {
   u.strength.value = L.post ? 0.6 : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
-  paintUniforms(u); drawPass(POST.comp, null);
+  moodUniforms(u); paintUniforms(u); drawPass(POST.comp, null);
 }
 
 // ---------- Ground textures ----------
@@ -675,10 +678,11 @@ function patchLavaMaterial() {
         return b - a; }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec2 q = vLp.xz + 0.18 * sin(vLp.zx * 2.3 + lavaTime * 0.3);
       float c1 = cracks(q * 1.5), c2 = cracks(q * 3.6 + 7.0), rd = length(vLo) / 1.4;
-      float heat = (1.0 - smoothstep(0.02, 0.34, c1)) + 0.45 * (1.0 - smoothstep(0.0, 0.25, c2)) + 0.18 + 0.1 * sin(lavaTime * 1.4 + vLp.x);
-      heat *= 1.15 - 0.75 * smoothstep(0.55, 1.0, rd);
-      diffuseColor.rgb = mix(vec3(0.035, 0.012, 0.01), vec3(1.15, 0.16, 0.015), smoothstep(0.1, 0.6, heat));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(2.1, 0.95, 0.22), smoothstep(0.7, 1.35, heat));`);
+      float heat = (1.0 - smoothstep(0.015, 0.15, c1)) + 0.30 * (1.0 - smoothstep(0.0, 0.10, c2)) * (1.0 - smoothstep(0.2, 0.5, c1)) + 0.05 * sin(lavaTime * 1.4 + vLp.x); // mood: black plates that drift, thin cracks, only the middle of a crack is white hot
+      heat *= 1.2 - 0.6 * smoothstep(0.6, 1.0, rd); float rim = smoothstep(0.40, 0.16, c1);
+      diffuseColor.rgb = mix(vec3(0.010, 0.007, 0.007), vec3(0.16, 0.022, 0.004), rim);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.25, 0.18, 0.016), smoothstep(0.15, 0.6, heat));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(3.0, 1.55, 0.50), smoothstep(0.85, 1.25, heat));`);
   };
   m.customProgramCacheKey = () => 'lava';
   DECOR_DEFS.lava.parts[0].material = m;

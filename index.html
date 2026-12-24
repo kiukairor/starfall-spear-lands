@@ -18,13 +18,14 @@
   <!-- Main menu -->
   <div id="menu-screen" class="screen hidden">
     <div class="title-block">
-      <h1 class="logo">Starfall</h1>
-      <div class="logo-sub">Spear Lands</div>
+      <div class="title-head"><h1 class="logo">Starfall</h1><div class="logo-sub">Spear Lands</div></div>
       <nav class="title-menu">
         <button id="btn-continue" class="title-btn hidden"><b>Continue</b><span id="continue-info"></span></button>
         <button id="btn-new" class="title-btn"><b>New game</b></button>
+        <div class="title-small">
         <button id="btn-gfx" class="title-btn minor"><span id="gfx-info"></span></button>
         <button id="btn-captain" class="title-btn minor low"><span></span></button>
+        </div>
       </nav>
     </div>
     <div id="title-place"></div>
@@ -35,7 +36,7 @@
   <div id="cine-cap"></div>
   <div id="cine-skip"></div>
   <div id="lesson" class="hidden"></div>
-  <div id="did" class="hidden"><i>You did it!</i><b id="did-text"></b></div>
+  <div id="did" class="hidden"><i>Done</i><b id="did-text"></b></div>
   <div id="captain-chip" class="hidden"></div>
 
   <!-- The speed test (js/speedtest.js) -->
@@ -103,9 +104,9 @@
       <div id="hud-name"></div>
       <div class="bar hp-bar"><div id="hud-hp-lag"></div><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
       <div class="hud-stats">
-        <span title="Medkits"><i>Medkits</i> <b id="hud-potions"></b> <kbd id="hud-kit-key">H</kbd></span>
-        <span title="Credits"><i>Credits</i> <b id="hud-gold"></b></span>
-        <span title="Star Keys"><i>Keys</i> <b id="hud-keys"></b></span>
+        <span id="hud-kits" title="Medkits"><b id="hud-potions"></b><kbd id="hud-kit-key">H</kbd></span>
+        <span id="hud-purse" title="Credits"><b id="hud-gold"></b> credits</span>
+        <span id="hud-keyring" title="Star Keys"><b id="hud-keys"></b> Star Keys</span>
         <b id="hud-kills" class="hidden"></b>
       </div>
       <div id="hud-friends"></div>
@@ -117,8 +118,7 @@
     <div id="hud-zone" class="hud-box">
       <div id="hud-planet"></div>
       <div id="hud-zone-name"></div>
-      <div class="bar zone-bar"><div id="hud-zone-fill"></div></div>
-      <div id="hud-zone-status" class="hud-small"></div>
+      <div id="hud-zone-status"></div>
     </div>
     <div id="hud-boss" class="hidden">
       <div id="hud-boss-name"></div>
@@ -134,7 +134,6 @@
         <div id="hud-side" class="hud-small"></div>
         <div id="hud-journal" class="hud-small"></div>
       </div>
-      <div id="hud-clock" class="hud-box hud-chip"></div>
       <div id="hud-camera" class="hud-box hud-chip"></div>
     </div>
     <div id="hud-banner"></div>
@@ -142,6 +141,7 @@
     <div id="hud-prompt" class="hidden"></div>
     <div id="slow-chip" class="hidden"></div>
     <div id="hud-messages"></div>
+    <div id="sound-line" class="hidden"></div>
     <div id="hotbar"></div>
     <div id="hud-help"></div>
   </div>
@@ -153,14 +153,14 @@
       <div id="dlg-name"></div>
       <div id="dlg-title"></div>
       <div id="dlg-text"></div>
-      <div class="dlg-hint">SPACE / E ▸</div>
+      <div class="dlg-hint" id="dlg-hint"></div>
     </div>
   </div>
 
   <!-- Star map -->
   <div id="starmap-screen" class="screen hidden">
     <div class="panel wide starmap-panel">
-      <h2>Star map · The Lumen</h2>
+      <h2>Star map</h2>
       <canvas id="starmap" width="900" height="460"></canvas>
       <div id="starmap-info"></div>
       <div class="row">
@@ -180,7 +180,7 @@
       <div id="flight-clock"><div><i id="flight-clock-fill"></i></div><span id="flight-clock-text"></span></div>
       <div id="flight-foe"><span id="flight-foe-name"></span><div class="flight-foe-bar"><div id="flight-foe-fill"></div></div></div>
     </div>
-    <div id="flight-purse"><div><b id="flight-gold">0</b> ◈ <span id="flight-pay"></span></div><div><b id="flight-kills">0</b> shot down</div></div>
+    <div id="flight-purse"><div><b id="flight-gold">0</b> credits <span id="flight-pay"></span></div><div><b id="flight-kills">0</b> shot down</div></div>
     <div id="flight-radio"><div class="radio-wave"><i></i><i></i><i></i><i></i><i></i></div><div><div id="radio-who"></div><div id="radio-text"></div></div></div>
     <div id="flight-prize" class="hidden"><div class="prize-card"><span id="flight-prize-icon"></span><div><small>New weapon</small><b id="flight-prize-name"></b></div></div></div>
     <div class="flight-low"><div class="bar flight-bar"><div id="flight-fill"></div></div><div class="flight-row"><span>Shield</span><span id="flight-msl"></span></div></div>
@@ -240,12 +240,15 @@
       <div id="pause-now"><i>What to do now</i><b id="pause-goal"></b><span id="pause-hint"></span><p id="pause-sofar"></p></div>
       <button id="pause-resume" class="btn primary">Resume</button>
       <button id="pause-again" class="btn">Resume, and tell me again</button>
-      <div id="pause-story" class="hud-small"></div>
+      <div id="pause-story"></div>
+      <div id="pause-facts"></div>
       <div class="pause-challenge"><span>Difficulty</span><div id="pause-challenge"></div></div>
       <div class="pause-set">
         <button id="pause-music" class="btn">Music: on</button>
         <button id="pause-voices" class="btn"></button>
         <button id="pause-gfx" class="btn"></button>
+        <button id="pause-bright" class="btn"></button>
+        <button id="pause-flash" class="btn"></button>
         <button id="pause-view" class="btn"></button>
         <button id="pause-look" class="btn"></button>
         <button id="pause-follow" class="btn"></button>
@@ -316,6 +319,7 @@
   <script src="js/voice.js"></script>
   <script src="js/scorebook.js"></script>
   <script src="js/score.js"></script>
+  <script src="js/score11.js"></script>
   <script src="js/nature.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/avatar.js"></script>
@@ -334,11 +338,13 @@
   <script src="js/aim.js"></script>
   <script src="js/paint.js"></script>
   <script src="js/gfx.js"></script>
+  <script src="js/mood.js"></script>
   <script src="js/speed.js"></script>
   <script src="js/outposts.js"></script>
   <script src="js/glacius.js"></script>
   <script src="js/kits.js"></script>
   <script src="js/flora.js"></script>
+  <script src="js/greenwood.js"></script>
   <script src="js/pylons.js"></script>
   <script src="js/worldtrees.js"></script>
   <script src="js/layouts.js"></script>
@@ -395,6 +401,7 @@
   <script src="js/roadpals.js"></script>
   <script src="js/firstnight.js"></script>
   <script src="js/greenfolk.js"></script>
+  <script src="js/mossbody.js"></script>
   <script src="js/greenmoss.js"></script>
   <script src="js/queenbody.js"></script>
   <script src="js/greenqueen.js"></script>

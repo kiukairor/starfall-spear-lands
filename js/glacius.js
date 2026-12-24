@@ -21,16 +21,16 @@ function cityTexture(key, w, h, draw, opts = {}) {
 function facade() {
   if (CITY_TEX.wall) return CITY_TEX;
   const rnd = seededRandom(77), rooms = []; let run = 0, lit = 0;
-  for (let i = 0; i < 256; i++) { if (run-- <= 0) { run = Math.floor(rnd() * 4); lit = rnd() < 0.4 ? 0.45 + rnd() * 0.55 : rnd() < 0.3 ? 0.12 : 0; } rooms.push(lit); }
+  for (let i = 0; i < 256; i++) { if (run-- <= 0) { run = Math.floor(rnd() * 3); lit = rnd() < 0.26 ? 0.55 + rnd() * 0.45 : 0; } rooms.push(lit); }
   const each = (c, w, h, f) => { const a = w / 16, b = h / 16; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) f(i * a, j * b, a, b, rooms[j * 16 + i], i, j); };
   cityTexture('wall', 512, 1024, (c, w, h) => {
-    c.fillStyle = '#e9e6df'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#1a2434'; c.fillRect(0, 0, w, h);
     each(c, w, h, (x, y, a, b, on, i, j) => {
-      c.fillStyle = j % 8 === 7 ? '#b9b4aa' : '#f3f0ea'; c.fillRect(x, y, a, 9);
-      c.fillStyle = '#c9c5bd'; c.fillRect(x, y + 9, a, 2);
-      const g = c.createLinearGradient(0, y + 12, 0, y + b); g.addColorStop(0, on ? '#5e5148' : '#3c4852'); g.addColorStop(1, on ? '#8f7a62' : '#66757f'); c.fillStyle = g; c.fillRect(x + 2, y + 13, a - 4, b - 15);
-      c.fillStyle = 'rgba(240,236,228,.9)'; c.fillRect(x + a / 2 - 0.7, y + 13, 1.4, b - 15);
-      if (i % 4 === 0) { c.fillStyle = '#efece5'; c.fillRect(x - 3, y, 6, b); c.fillStyle = 'rgba(90,96,110,.35)'; c.fillRect(x + 3, y, 1.5, b); }
+      c.fillStyle = j % 8 === 7 ? '#2e3c50' : '#3a4a60'; c.fillRect(x, y, a, 9);
+      c.fillStyle = '#0e1622'; c.fillRect(x, y + 9, a, 2);
+      const g = c.createLinearGradient(0, y + 12, 0, y + b); g.addColorStop(0, on ? '#5e4a34' : '#0c131e'); g.addColorStop(1, on ? '#8f6a42' : '#1a2738'); c.fillStyle = g; c.fillRect(x + 2, y + 13, a - 4, b - 15);
+      c.fillStyle = 'rgba(58,74,96,.9)'; c.fillRect(x + a / 2 - 0.7, y + 13, 1.4, b - 15);
+      if (i % 4 === 0) { c.fillStyle = '#46586f'; c.fillRect(x - 3, y, 6, b); c.fillStyle = 'rgba(90,96,110,.35)'; c.fillRect(x + 3, y, 1.5, b); }
     });
   });
   cityTexture('lights', 256, 512, (c, w, h) => {
@@ -81,10 +81,10 @@ function buildTowers(group) {
     const a = at(i), b = at(j), ya = a[1] + a[3] * f * 0.8, yb = b[1] + b[3] * f * 0.8, pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push(new THREE.Vector3(mix(a[0], b[0], t), mix(ya, yb, t) + Math.sin(t * Math.PI) * 1.6, mix(a[2], b[2], t))); }
     white.push(placed(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.7, 8), 0, 0, 0)); gold.push(placed(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => p.clone().setY(p.y - 0.72))), 14, 0.12, 4), 0, 0, 0));
   }
-  const m = new THREE.MeshStandardMaterial({ map: T.wall, emissiveMap: T.lights, emissive: '#ffffff', emissiveIntensity: 1.35, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.9 });
+  const m = new THREE.MeshStandardMaterial({ map: T.wall, emissiveMap: T.lights, emissive: '#ffffff', emissiveIntensity: 2.0, roughness: 0.28, metalness: 0.25, envMapIntensity: 0.9 });
   const add = (list, mt, cast) => { const o = new THREE.Mesh(mergeAll(list), mt); o.castShadow = cast; o.matrixAutoUpdate = false; group.add(o); return o; };
   if (TOWER_LIB.leaf_near) group.add(towerMesh(walls)); else add(walls, m, true).receiveShadow = true;
-  add(white, mat('#e8e4dc', { rough: 0.5 }), true); add(gold, mat('#ffd9a0', { basic: true }), false);
+  add(white, mat('#5a6a80', { rough: 0.5 }), true); add(gold, mat('#ffd9a0', { basic: true }), false);
 }
 
 // ---------- The hall ----------
@@ -92,8 +92,8 @@ const HALL_MAT = {};
 function hallMats() {
   if (HALL_MAT.white) return HALL_MAT;
   Object.assign(HALL_MAT, {
-    white: mat('#e4e0d6', { rough: 0.42 }), brass: new THREE.MeshStandardMaterial({ color: '#b8904e', roughness: 0.36, metalness: 0.7 }), wood: scanMaterial('#9a6a3e', 'planks', 2.4, { roughness: 0.6 }), dark: mat('#363e48', { rough: 0.5 }),
-    lamp: mat('#e8974a', { basic: true }), soil: mat('#4a3424', { rough: 1 }), stone: scanMaterial('#c9c0b0', 'stone', 3, { roughness: 0.6 }),
+    white: mat('#4c5a6c', { rough: 0.42 }), brass: new THREE.MeshStandardMaterial({ color: '#6e5a34', roughness: 0.55, metalness: 0.7 }), wood: scanMaterial('#5e4230', 'planks', 2.4, { roughness: 0.6 }), dark: mat('#363e48', { rough: 0.5 }),
+    lamp: mat('#ffb454', { basic: true }), soil: mat('#4a3424', { rough: 1 }), stone: scanMaterial('#5c6470', 'stone', 3, { roughness: 0.6 }),
     glass: new THREE.MeshStandardMaterial({ color: '#c8dce4', roughness: 0.06, metalness: 0, transparent: true, opacity: 0.09, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide }),
   });
   return HALL_MAT;
@@ -102,9 +102,9 @@ const HALL_LAMPS = [[108.2, 109.6], [96.6, 106.4], [105.2, 117.2], [103.2, 100.2
 function floorTexture() {
   return cityTexture('floor', 1024, 1024, (c, w) => { // terrazzo slabs with thin brass joints: 6 m a side
     const rnd = seededRandom(9), n = 4, s = w / n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (i + j) % 2; c.fillStyle = k ? '#a3937d' : '#b7a891'; c.fillRect(i * s, j * s, s, s); }
-    for (let i = 0; i < 5200; i++) { const q = rnd(); c.fillStyle = q < 0.3 ? 'rgba(120,96,70,.5)' : q < 0.55 ? 'rgba(236,226,206,.55)' : q < 0.8 ? 'rgba(150,150,150,.45)' : 'rgba(176,104,70,.5)'; const x = rnd() * w, y = rnd() * w, r = 1.2 + rnd() * 3.4; c.beginPath(); c.moveTo(x + r, y); for (let a = 1; a < 6; a++) c.lineTo(x + Math.cos(a) * r * (0.6 + rnd() * 0.5), y + Math.sin(a) * r * (0.6 + rnd() * 0.5)); c.fill(); }
-    c.strokeStyle = '#a07c42'; c.lineWidth = 4; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s, w); c.moveTo(0, i * s); c.lineTo(w, i * s); c.stroke(); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (i + j) % 2; c.fillStyle = k ? '#2a313c' : '#323a47'; c.fillRect(i * s, j * s, s, s); }
+    for (let i = 0; i < 5200; i++) { const q = rnd(); c.fillStyle = q < 0.3 ? 'rgba(20,26,36,.5)' : q < 0.55 ? 'rgba(120,134,152,.35)' : q < 0.8 ? 'rgba(70,82,100,.45)' : 'rgba(96,84,70,.35)'; const x = rnd() * w, y = rnd() * w, r = 1.2 + rnd() * 3.4; c.beginPath(); c.moveTo(x + r, y); for (let a = 1; a < 6; a++) c.lineTo(x + Math.cos(a) * r * (0.6 + rnd() * 0.5), y + Math.sin(a) * r * (0.6 + rnd() * 0.5)); c.fill(); }
+    c.strokeStyle = '#4e4430'; c.lineWidth = 4; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s, w); c.moveTo(0, i * s); c.lineTo(w, i * s); c.stroke(); }
   });
 }
 function buildFloor(group) {
@@ -112,7 +112,7 @@ function buildFloor(group) {
   const v = (i, j) => { const k = j * 200 + i; if (id.has(k)) return id.get(k); const x = CITY.x0 + i * s, z = CITY.z - CITY.half + j * s; pos.push(x, Math.min(0.12, terrainY(x, z)) + 0.035, z); uv.push(x / 6, z / 6); id.set(k, pos.length / 3 - 1); return pos.length / 3 - 1; };
   for (let j = 0; j < CITY.half * 2 / s; j++) for (let i = 0; i < (CITY.x1 - CITY.x0) / s; i++) { const x = CITY.x0 + (i + 0.5) * s, z = CITY.z - CITY.half + (j + 0.5) * s; if (landD(x, z) > -0.25) continue; const a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), d = v(i + 1, j + 1); idx.push(a, c, b, b, c, d); }
   const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const fm = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.52, metalness: 0, envMapIntensity: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const fm = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.25, metalness: 0, envMapIntensity: 1.2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   fm.onBeforeCompile = s => { // warm pools under the lamps and in front of the shops
     s.vertexShader = 'varying vec2 vFl;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFl = position.xz;');
     s.fragmentShader = `varying vec2 vFl; const vec3 LP[10] = vec3[10](${[...HALL_LAMPS.map(q => [...q, 1]), [100.6, 100.4, 1.5], [97.4, 107.9, 1.1], [109.3, 97.6, 1.1], [107.8, 116.8, 1.1]].map(q => `vec3(${q.map(v => v.toFixed(1)).join(', ')})`).join(', ')});\n` + s.fragmentShader.replace('#include <emissivemap_fragment>', `float pool = 0.0; for (int i = 0; i < 10; i++) { vec2 q = vFl - LP[i].xy; pool += LP[i].z / (1.0 + dot(q, q) * 0.42); } totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.58, 0.26) * min(pool, 1.7) * 0.62; diffuseColor.rgb *= vec3(0.40, 0.47, 0.58);`); };
@@ -252,9 +252,8 @@ function buildFurniture(group) {
     for (let k = 0; k < 4; k++) { const a = -(seat.rotation.y) + k / 3 * Math.PI * 1.25 + 0.1; add(cyl(0.03, 0.03, 0.42, 6), M.dark, x + Math.cos(-a) * 1.2, 0.21, z + Math.sin(-a) * -1.2); }
     trees.push([x, z, 0.62 + rnd() * 0.12, rnd() * 6]);
   }
-  const fruit = []; for (const [x, z, s, r] of trees) for (let i = 0; i < 13; i++) { const a = rnd() * TAU, e = rnd() * 1.6 - 0.5, q = 1.16 * s; fruit.push(placed(new THREE.SphereGeometry(0.075, 8, 6), x + Math.cos(a) * Math.cos(e) * q, 0.62 + 2.3 * s + Math.sin(e) * q * 0.75, z + Math.sin(a) * Math.cos(e) * q)); }
-  const fr = new THREE.Mesh(mergeAll(fruit), mat('#f08a2a', { rough: 0.5 })); fr.castShadow = false; group.add(fr);
-  for (const part of DECOR_DEFS.tree.parts) { const im = new THREE.InstancedMesh(part.geometry, part.material, trees.length); trees.forEach(([x, z, s, r], i) => { dummy.position.set(x, 0.62, z); dummy.rotation.set(0, r, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); if (im.instanceColor === null) for (let i = 0; i < trees.length; i++) im.setColorAt(i, tmpColor.set('#ffffff')); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; group.add(im); }
+  for (const part of DECOR_DEFS.snowpine.parts) { // mood: small frosted pines, no orange trees
+    const im = new THREE.InstancedMesh(part.geometry, part.material, trees.length); trees.forEach(([x, z, s, r], i) => { dummy.position.set(x, 0.62, z); dummy.rotation.set(0, r, 0); dummy.scale.setScalar(s * 0.5); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); if (im.instanceColor === null) for (let i = 0; i < trees.length; i++) im.setColorAt(i, tmpColor.set('#ffffff')); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; group.add(im); }
   // Lamps: a slim stem with a warm glass bell.
   const bells = []; for (const [x, z] of HALL_LAMPS) { add(cyl(0.035, 0.05, 2.7, 8), M.brass, x, 1.35, z); add(cyl(0.16, 0.2, 0.08, 12), M.dark, x, 0.04, z); add(geo('bell', () => new THREE.LatheGeometry([[0.02, 0.3], [0.1, 0.28], [0.17, 0.16], [0.2, 0], [0, 0]].map(q => new THREE.Vector2(...q)), 16)), M.lamp, x, 2.56, z); bells.push([x, 2.6, z]); }
   for (const [x, y, z] of bells) group.add(glow('#ffc27a', 2.2, x, y, z, null, 0.32));
@@ -394,7 +393,7 @@ function buildStoppedBirds() {
 // Smooth cast stone, with fine joints: nothing here is old enough to be chipped.
 SC_HIDES.shell = { bump: 0.0015, relief: 'float joint = smoothstep(0.012, 0.003, abs(fract(q.y * 1.4 + 0.3) - 0.5)); h = scN(q * 80.0) * 0.3 - joint;', paint: 'diffuseColor.rgb *= (0.93 + 0.1 * scN(q * 3.0)) * (1.0 - 0.35 * joint);' };
 BODIES.hub_glacius = { cell: 0.036, hide: 'shell', sculpt(S) {
-  S.bone('b', 0, 0, 0); const W = () => S.paint('#ebe7df', { rough: 0.5 }), P = () => S.paint('#cfd6da', { rough: 0.5 });
+  S.bone('b', 0, 0, 0); const W = () => S.paint('#46535f', { rough: 0.55 }), P = () => S.paint('#2b3848', { rough: 0.45, metal: 0.3 });
   W(); S.drum('b', [0, 0.38, -0.06], 0.84, 0.4, 0.09, 0.02); S.cutBlock('b', [0, 0.33, 0.78], [0.5, 0.31, 0.34], 0.05, 0.01); S.drum('b', [0.05, 1.03, 0.04], 0.92, 0.34, 0.13, 0.02); P(); S.hoop('b', [0.05, 0.75, 0.04], 0.86, 0.028, 0.01); S.hoop('b', [0.05, 1.34, 0.04], 0.84, 0.03, 0.01);
   W(); S.drum('b', [-0.12, 1.52, -0.1], 0.5, 0.2, 0.1, 0.03); S.carve(q => q.cutBlock('b', [0.05, 1.03, 0.04], [1.2, 0.0, 1.2], 0.001, 0.001)); return {};
 } };
@@ -416,10 +415,10 @@ HUB_TRIM.glacius = function (p, M0, B, C) {
   // Timber shopfront set back under the upper floor: glass, a door, a counter with a striped blind.
   p(B(3.9, 2.35, 0.08), rooms, 0, 1.3, 2.36); for (let i = 0; i < 15; i++) if (Math.abs(i - 9.5) > 1.6) p(B(0.07, 2.4, 0.16), M.wood, -1.9 + i * 0.27, 1.3, 2.46); p(B(4.1, 0.16, 0.5), M.wood, 0, 2.52, 2.5); p(B(4.0, 0.12, 0.3), M.brass, 0, 0.1, 2.5);
   p(B(1.0, 2.2, 0.1), M.wood, 0.67, 1.16, 2.52); p(B(0.56, 1.1, 0.12), rooms, 0.67, 1.45, 2.54); p(C(0.03, 0.03, 0.7), M.brass, 0.32, 1.1, 2.62); p(B(1.9, 0.08, 0.5), M.wood, -1.0, 0.98, 2.74); p(B(1.9, 0.9, 0.08), M.white, -1.0, 0.5, 2.92);
-  for (let i = 0; i < 8; i++) p(B(0.25, 0.03, 0.95), i % 2 ? M.white : M.stripe || (M.stripe = scanMaterial('#c8643c', 'paint', 2, { roughness: 0.8 })), -1.88 + i * 0.25, 2.28, 3.0, 0.42);
+  for (let i = 0; i < 8; i++) p(B(0.25, 0.03, 0.95), i % 2 ? M.white : M.stripe || (M.stripe = scanMaterial('#3a3d48', 'weave', 2, { roughness: 0.95 })), -1.88 + i * 0.25, 2.28, 3.0, 0.42);
   // The roof garden: a rail, boxes of green, a lantern.
   for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; p(C(0.022, 0.022, 0.62), M.brass, cx + Math.cos(a) * 3.1, 5.78, cz + Math.sin(a) * 3.1); } p(new THREE.TorusGeometry(3.1, 0.03, 6, 48), M.brass, cx, 6.08, cz, Math.PI / 2);
-  for (const [a, r] of [[0.5, 2.6], [1.25, 2.65], [2.1, 2.6], [5.6, 2.6]]) { p(B(0.95, 0.4, 0.36), M.wood, cx + Math.cos(a) * r, 5.68, cz + Math.sin(a) * r, 0, Math.PI / 2 - a); for (let k = 0; k < 5; k++) p(new THREE.IcosahedronGeometry(0.2 + (k % 3) * 0.05, 1), M.leaf || (M.leaf = mat('#58793a', { rough: 0.9, tex: 'leaf' })), cx + Math.cos(a) * r - Math.sin(a) * (k - 2) * 0.19, 5.98 + (k % 2) * 0.08, cz + Math.sin(a) * r + Math.cos(a) * (k - 2) * 0.19); }
+  for (const [a, r] of [[0.5, 2.6], [1.25, 2.65], [2.1, 2.6], [5.6, 2.6]]) { p(B(0.95, 0.4, 0.36), M.wood, cx + Math.cos(a) * r, 5.68, cz + Math.sin(a) * r, 0, Math.PI / 2 - a); for (let k = 0; k < 5; k++) p(new THREE.IcosahedronGeometry(0.2 + (k % 3) * 0.05, 1), M.leaf || (M.leaf = mat('#4c5a58', { rough: 0.9, tex: 'leaf' })), cx + Math.cos(a) * r - Math.sin(a) * (k - 2) * 0.19, 5.98 + (k % 2) * 0.08, cz + Math.sin(a) * r + Math.cos(a) * (k - 2) * 0.19); }
   p(new THREE.SphereGeometry(0.3, 16, 12), M.lamp, -0.48, 7.2, -0.4); p(C(0.05, 0.08, 0.5), M.brass, -0.48, 6.95, -0.4);
 };
 

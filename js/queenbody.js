@@ -6,6 +6,7 @@
 //   Q.sick(colour)   the colour of the sickness (black ink to begin with).   Q.glow = 0.55 how much her wings burn from inside when healed
 //   Q.blight(k)      0..1: she becomes a flat black shape with white scratches (the Blight in her own body)
 //   Q.look(vec3 | null)  neck and head follow a place in the world.   Q.bones.nose, .crown, .head, .eye_l   Q.point('nose', out)
+//   Q.reach = 0.45      where the light version takes over (1 = 70 m times her scale); on a weak level use gfxLevel().near
 //   each frame: Q.update(dt, metresToCamera)
 (() => {
   const ONCE = { lift_head: 1, wings_open: 1, bow: 1, torn: 1 }, V = () => new THREE.Vector3(), a = V(), q = new THREE.Quaternion(), e = new THREE.Euler(), NEAR = 70, FAR = 60;     // metres at size 1 from which the light version is enough
@@ -39,7 +40,7 @@
     look(p) { this.lookAt = p; }
     point(n, out) { return this.bones[n].getWorldPosition(out || V()); }
     update(dt, far) {
-      if (far !== undefined) { const s = this.root.scale.x, f = this.low.visible ? far > FAR * s : far > NEAR * s; this.low.visible = f; this.high.visible = !f; }
+      if (far !== undefined) { const s = this.root.scale.x * (this.reach || 1), f = this.low.visible ? far > FAR * s : far > NEAR * s; this.low.visible = f; this.high.visible = !f; }
       this.u.uGlow.value = this.glow; this.u.uTime.value += dt; this.mixer.update(dt); const B = this.bones, k = 1 - Math.exp(-dt * 1.6); let y = 0, x = 0, on = 0;
       if (this.lookAt && this.now !== 'torn') { this.root.updateWorldMatrix(true, true); B.neck.worldToLocal(a.copy(this.lookAt)).sub(B.head.position); y = Math.max(-0.8, Math.min(0.8, Math.atan2(a.x, a.z))); x = Math.max(-0.5, Math.min(0.7, -Math.atan2(a.y, Math.hypot(a.x, a.z)))); on = 1; }
       this.lk += (on - this.lk) * k; this.yaw += (y - this.yaw) * k; this.nod += (x - this.nod) * k;       // she is heavy: the head follows slowly

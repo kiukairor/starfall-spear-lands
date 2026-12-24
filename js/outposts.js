@@ -6,7 +6,7 @@ const ring3 = (n, f, from = 0) => { for (let i = 0; i < n; i++) f(from + i / n *
 
 // Haven: a colony hall under a copper dome, with a tall comms mast.
 BODIES.hub_haven = { cell: 0.036, hide: 'plaster', sculpt(S) {
-  S.bone('b', 0, 0, 0); const W = () => S.paint('#cfc4ae', { rough: 0.8 }), C = () => S.paint('#b06a3a', { rough: 0.42, metal: 0.5 }), D = () => S.paint('#3a3a40', { rough: 0.5, metal: 0.4 });
+  S.bone('b', 0, 0, 0); const W = () => S.paint('#6f6a5e', { rough: 0.88 }), C = () => S.paint('#3f5148', { rough: 0.55, metal: 0.45 }), D = () => S.paint('#3a3a40', { rough: 0.5, metal: 0.4 });
   W(); S.drum('b', [0, 0.3, 0], 0.98, 0.32, 0.04, 0.02); C(); S.ball('b', [0, 0.6, 0], [0.98, 0.62, 0.98], 0.02); S.carve(q => q.cutBlock('b', [0, 0.28, 0], [1.2, 0.33, 1.2], 0.01)); D(); S.hoop('b', [0, 0.62, 0], 0.98, 0.045, 0.01); 
   W(); S.block('b', [0, 0.33, 0.98], [0.36, 0.36, 0.22], 0.05, 0.03); C(); S.limb('b', [-0.4, 0.7, 1.0], [0.4, 0.7, 1.0], 0.07, 0.07, 0.02); 
   W(); S.ball('b', [0.2, 1.52, 0.06], [0.19, 0.19, 0.06], 0.01, [0.3, 0.5, 0]); 
@@ -40,21 +40,21 @@ BODIES.hub_nocturne = { cell: 0.038, hide: 'masonry', sculpt(S) {
 } };
 // Pyra: a dug-in wedge of armour, with a siege gun pointed at the Gate.
 BODIES.hub_pyra = { cell: 0.036, hide: 'plate', sculpt(S) {
-  S.bone('b', 0, 0, 0); const A = () => S.paint('#5f5a50', { rough: 0.6, metal: 0.3 }), O = () => S.paint('#9a4a22', { rough: 0.55, metal: 0.3 }), D = () => S.paint('#26262a', { rough: 0.5, metal: 0.6 }), L = () => S.paint('#ffa04a', { glow: 1.8 });
+  S.bone('b', 0, 0, 0); const A = () => S.paint('#2e2c2d', { rough: 0.6, metal: 0.3 }), O = () => S.paint('#43281f', { rough: 0.55, metal: 0.3 }), D = () => S.paint('#1b1b1e', { rough: 0.5, metal: 0.6 }), L = () => S.paint('#ffa04a', { glow: 1.8 });
   A(); S.block('b', [0, 0.3, -0.1], [1.12, 0.3, 0.7], 0.06, 0.02); S.block('b', [0, 0.32, 0.6], [1.0, 0.3, 0.2], 0.05, 0.08, [-0.55, 0, 0]); sides((i, g) => S.block('b', [g * 1.12, 0.28, -0.05], [0.18, 0.3, 0.62], 0.05, 0.06, [0, 0, g * 0.5])); S.block('b', [0, 0.72, -0.2], [0.66, 0.16, 0.46], 0.05, 0.03); O(); S.block('b', [0, 0.9, -0.2], [0.56, 0.035, 0.4], 0.02, 0.01); sides((i, g) => S.block('b', [g * 0.82, 0.615, 0.0], [0.1, 0.02, 0.5], 0.01, 0.005));
   L(); S.block('b', [0, 0.74, 0.262], [0.5, 0.03, 0.012], 0.008, 0.003); sides((i, g) => S.block('b', [g * 0.66, 0.36, 0.77], [0.15, 0.025, 0.02], 0.008, 0.003, [-0.55, 0, 0])); D(); S.block('b', [0, 0.27, 0.86], [0.24, 0.29, 0.1], 0.04, 0.02); O(); S.block('b', [0, 0.55, 0.92], [0.28, 0.03, 0.12], 0.015, 0.005);
   D(); S.drum('b', [0.1, 1.0, -0.25], 0.36, 0.09, 0.02, 0.01); A(); S.ball('b', [0.1, 1.2, -0.25], [0.34, 0.24, 0.4], 0.04); D(); S.limb('b', [0.1, 1.24, -0.05], [0.1, 1.95, 1.3], 0.11, 0.075, 0.01); S.limb('b', [0.1, 1.84, 1.1], [0.1, 1.98, 1.36], 0.12, 0.12, 0.01); O(); S.limb('b', [0.1, 1.36, 0.17], [0.1, 1.52, 0.48], 0.145, 0.135, 0.01); D(); for (const x of [-0.8, -0.62]) S.limb('b', [x, 0.5, -0.5], [x, 1.5, -0.55], 0.07, 0.06, 0.01); S.paint('#ff7a2a', { glow: 1.6 }); for (const x of [-0.8, -0.62]) S.ball('b', [x, 1.56, -0.55], [0.05, 0.02, 0.05], 0.003);
-  S.paint('#8a7a58', { rough: 1 }); sides((i, g) => { for (let j = 0; j < 9; j++) S.ball('b', [g * (0.55 + (j % 5) * 0.2 + (j > 4 ? 0.1 : 0)), j > 4 ? 0.2 : 0.075, 1.18], [0.115, 0.075, 0.075], 0.02); }); return {};
+  S.paint('#403a34', { rough: 1 }); sides((i, g) => { for (let j = 0; j < 9; j++) S.ball('b', [g * (0.55 + (j % 5) * 0.2 + (j > 4 ? 0.1 : 0)), j > 4 ? 0.2 : 0.075, 1.18], [0.115, 0.075, 0.075], 0.02); }); return {};
 } };
 // The armoury: a dark stone stand, a tilted screen, two spears crossed over a shield. In metres.
 BODIES.armory = { cell: 0.026, hide: 'metal', sculpt(S) {
-  S.bone('b', 0, 0, 0); const K = () => S.paint('#3c4048', { rough: 0.6, metal: 0.4 }), B = () => S.paint('#b98a44', { rough: 0.32, metal: 0.8 }), W = () => S.paint('#6b4a2e', { rough: 0.7 }), E = () => S.paint('#c8ced6', { rough: 0.25, metal: 0.9 });
+  S.bone('b', 0, 0, 0); const K = () => S.paint('#2c2f35', { rough: 0.6, metal: 0.4 }), B = () => S.paint('#7d6138', { rough: 0.32, metal: 0.8 }), W = () => S.paint('#6b4a2e', { rough: 0.7 }), E = () => S.paint('#c8ced6', { rough: 0.25, metal: 0.9 });
   K(); S.drum('b', [0, 0.09, 0], 1.05, 0.1, 0.03, 0.02); B(); S.hoop('b', [0, 0.19, 0], 0.97, 0.022, 0.006); K(); S.limb('b', [0, 0.15, -0.12], [0, 1.0, -0.1], 0.3, 0.2, 0.08); S.block('b', [0, 1.2, 0.12], [0.64, 0.42, 0.045], 0.04, 0.05, [-0.42, 0, 0]); B(); for (const y of [-0.43, 0.43]) S.limb('b', [-0.6, 1.2 + y * 0.91, 0.12 - y * 0.41], [0.6, 1.2 + y * 0.91, 0.12 - y * 0.41], 0.022, 0.022, 0.006);
   sides((i, g) => { W(); S.limb('b', [g * -0.72, 0.25, -0.42], [g * 0.72, 2.45, -0.42], 0.026, 0.024, 0.004); E(); S.limb('b', [g * 0.735, 2.47, -0.42], [g * 0.86, 2.66, -0.42], 0.066, 0.01, 0.01); S.limb('b', [g * 0.72, 2.45, -0.42], [g * 0.9, 2.72, -0.42], 0.03, 0.006, 0.01); B(); S.ball('b', [g * 0.715, 2.44, -0.42], 0.045, 0.01); }); K(); S.ball('b', [0, 1.95, -0.36], [0.34, 0.38, 0.09], 0.01); B(); S.hoop('b', [0, 1.95, -0.34], 0.34, 0.03, 0.01, [Math.PI / 2, 0, 0]); S.block('b', [0, 1.95, -0.26], [0.085, 0.085, 0.03], 0.012, 0.008, [0, 0, 0.785]); return {};
 } };
 // Kart shed: a canvas roof on a steel frame, tools on the wall. In metres.
 BODIES.shed = { cell: 0.032, hide: 'metal', sculpt(S) {
-  S.bone('b', 0, 0, 0); const K = () => S.paint('#454a52', { rough: 0.5, metal: 0.5 }), C = () => S.paint('#b4552c', { rough: 0.9 }), Y = () => S.paint('#d09a3a', { rough: 0.5, metal: 0.2 });
+  S.bone('b', 0, 0, 0); const K = () => S.paint('#454a52', { rough: 0.5, metal: 0.5 }), C = () => S.paint('#413a30', { rough: 0.9 }), Y = () => S.paint('#5f4c30', { rough: 0.5, metal: 0.2 });
   S.paint('#55524c', { rough: 0.9 }); S.block('b', [0, 0.03, 0], [1.75, 0.05, 1.6], 0.02, 0.01); Y(); sides((i, g) => S.block('b', [g * 1.55, 0.082, 0.1], [0.045, 0.008, 1.3], 0.004, 0.002)); K(); for (const z of [-1.4, 1.2]) sides((i, g) => S.limb('b', [g * 1.65, 0.05, z], [g * 1.65, 2.2, z], 0.06, 0.055, 0.02)); for (const z of [-1.4, 1.2]) S.limb('b', [-1.65, 2.2, z], [1.65, 2.2, z], 0.05, 0.05, 0.03);
   C(); for (let j = 0; j < 9; j++) { const a = (j / 8 - 0.5) * 2.0; S.block('b', [Math.sin(a) * 2.02, 1.12 + Math.cos(a) * 1.5, -0.1], [0.27, 0.03, 1.55], 0.02, 0.05, [0, 0, -a * 0.86]); } K(); S.block('b', [0, 1.05, -1.45], [1.6, 0.75, 0.04], 0.02, 0.01); Y(); S.block('b', [0.75, 1.3, -1.38], [0.42, 0.28, 0.03], 0.02, 0.01); K(); for (let j = 0; j < 4; j++) S.limb('b', [0.48 + j * 0.18, 1.15, -1.33], [0.48 + j * 0.18, 1.42 + (j % 2) * 0.06, -1.33], 0.022, 0.03, 0.01); C(); S.block('b', [-0.95, 0.35, -1.15], [0.36, 0.3, 0.22], 0.03, 0.01); sides((i, g) => { S.paint('#1c1c1e', { rough: 0.9 }); }); for (let j = 0; j < 3; j++) S.hoop('b', [1.2, 0.16 + j * 0.19, -1.0], 0.24, 0.095, 0.02); S.paint('#ffd49a', { glow: 1.7 }); S.limb('b', [-0.5, 2.1, 0.0], [0.5, 2.1, 0.0], 0.035, 0.035, 0.004); return {};
 } };
@@ -74,6 +74,7 @@ const HUB_PARTS = {}, HUB_TRIM = {
     const z = 4.8;
     p(B(2.3, 0.16, 0.3), M.steel, 0, 2.18, z); for (const g of [-1, 1]) { p(B(0.16, 2.12, 0.3), M.steel, g * 1.08, 1.06, z); p(B(0.96, 2.02, 0.07), M.paint, g * 0.5, 1.03, z + 0.02); for (const y of [0.52, 1.02]) p(B(0.7, 0.36, 0.05), M.paint, g * 0.5, y, z + 0.06); p(B(0.94, 0.2, 0.03), M.steel, g * 0.5, 0.14, z + 0.07); p(B(0.66, 0.42, 0.03), M.glass, g * 0.5, 1.6, z + 0.055); p(B(0.72, 0.05, 0.05), M.steel, g * 0.5, 1.84, z + 0.06); p(B(0.72, 0.05, 0.05), M.steel, g * 0.5, 1.36, z + 0.06); p(C(0.018, 0.018, 0.34), M.steel, g * 0.1, 1.02, z + 0.1);
       p(B(0.12, 0.3, 0.14), M.steel, g * 1.34, 1.86, z + 0.06); p(C(0.05, 0.05, 0.2), M.lamp, g * 1.34, 1.84, z + 0.14); }
+    for (const g of [-1, 1]) { p(B(0.56, 0.5, 0.03), M.glass, g * 0.5, 1.58, z + 0.075); p(B(0.03, 0.5, 0.04), M.steel, g * 0.5, 1.58, z + 0.08); const a = Math.PI / 2 - g * 0.66; p(B(0.78, 0.92, 0.06), M.glass, Math.cos(a) * 3.95, 1.55, Math.sin(a) * 3.95, 0, Math.PI / 2 - a); for (const o of [-0.4, 0, 0.4]) p(B(0.05, 0.98, 0.08), M.steel, Math.cos(a) * 3.98 + Math.sin(a) * o, 1.55, Math.sin(a) * 3.98 - Math.cos(a) * o, 0, Math.PI / 2 - a); }
     p(B(2.7, 0.14, 0.9), M.stone, 0, 0.05, z + 0.5); p(B(3.1, 0.09, 1.1), M.stone, 0, -0.01, z + 0.8); p(B(1.0, 0.05, 0.08), M.lamp, 0, 2.31, z + 0.12); p(B(1.2, 0.09, 0.16), M.steel, 0, 2.36, z + 0.1);
     // Windows round the hall, each with a sill, a hood and a bar.
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; if (Math.sin(a) > 0.5) continue; const x = Math.cos(a), w = Math.sin(a), ry = Math.PI / 2 - a, q = (g, m, r, y, o = 0) => p(g, m, x * r + Math.cos(ry) * o, y, w * r - Math.sin(ry) * o, 0, ry); q(B(1.02, 0.96, 0.05), M.glass, 3.93, 1.5); for (const o of [-0.54, 0, 0.54]) q(B(o ? 0.1 : 0.05, 1.06, 0.12), M.steel, 3.95, 1.5, o); q(B(1.2, 0.09, 0.14), M.steel, 3.95, 2.02); q(B(1.34, 0.1, 0.3), M.stone, 3.99, 0.97); q(B(1.3, 0.05, 0.42), M.copper, 4.05, 2.12); }
@@ -114,8 +115,8 @@ const HUB_PARTS = {}, HUB_TRIM = {
 function hubParts(id) {
   if (HUB_PARTS[id]) return HUB_PARTS[id];
   const g = new THREE.Group(), scanned = (c, key, m, extra) => scanMaterial(c, key, m, extra);
-  const M = { steel: scanned('#5b5f64', 'paint', 1.4, { metalness: 0.55, roughness: 0.55 }), paint: scanned({ haven: '#7d6a50', pyra: '#7a4a30' }[id] || '#7d8890', 'paint', 1.6, { metalness: 0.2, roughness: 0.6 }), copper: scanned('#8c4f2c', 'paint', 2, { metalness: 0.6, roughness: 0.5 }), orange: scanned('#c45f28', 'paint', 2, { metalness: 0.15, roughness: 0.55 }), gold: scanned('#c09a4a', 'paint', 2, { metalness: 0.8, roughness: 0.35 }), stone: scanned('#8d8779', 'stone', 5, { roughness: 0.95 }), wood: scanned({ nocturne: '#4a3a34', verdant: '#7a5636' }[id] || '#6a4a30', 'planks', 2.2, { roughness: 0.85 }), tile: scanned('#2f7f86', 'paint', 1, { roughness: 0.3 }),
-    glass: new THREE.MeshStandardMaterial({ color: '#44565c', roughness: 0.14, metalness: 0, envMapIntensity: 2.4, emissive: '#6a4422', emissiveIntensity: 0.55 }), lamp: mat({ nocturne: '#c4702a' }[id] || '#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
+  const M = { steel: scanned('#5b5f64', 'paint', 1.4, { metalness: 0.55, roughness: 0.55 }), paint: scanned({ haven: '#4a3f33', pyra: '#33292a' }[id] || '#7d8890', 'paint', 1.6, { metalness: 0.2, roughness: 0.6 }), copper: scanned({ haven: '#38463f' }[id] || '#8c4f2c', 'paint', 2, { metalness: 0.6, roughness: 0.5 }), orange: scanned({ pyra: '#4a2a1e' }[id] || '#c45f28', 'paint', 2, { metalness: 0.15, roughness: 0.55 }), gold: scanned('#c09a4a', 'paint', 2, { metalness: 0.8, roughness: 0.35 }), stone: scanned({ haven: '#5d5a50' }[id] || '#8d8779', 'stone', 5, { roughness: 0.95 }), wood: scanned({ nocturne: '#4a3a34', verdant: '#7a5636' }[id] || '#6a4a30', 'planks', 2.2, { roughness: 0.85 }), tile: scanned('#2f7f86', 'paint', 1, { roughness: 0.3 }),
+    glass: id === 'haven' ? new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a22').multiplyScalar(0.85) }) : new THREE.MeshStandardMaterial({ color: '#2c3436', roughness: 0.14, metalness: 0, envMapIntensity: 1.6, emissive: '#6a4422', emissiveIntensity: 0.55 }), lamp: id === 'haven' ? new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6e26').multiplyScalar(1.7) }) : mat({ nocturne: '#c4702a' }[id] || '#ffc878', { basic: true }), lampSoft: mat('#c89a5a', { basic: true }), red: mat('#ff4a3a', { basic: true }) };
   const p = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); };
   HUB_TRIM[id](p, M, (x, y, z) => new THREE.BoxGeometry(x, y, z), (a, b, h) => new THREE.CylinderGeometry(a, b, h, 10));
   g.children.forEach(o => { o.castShadow = !o.material.isMeshBasicMaterial; }); packTown(g);
@@ -130,7 +131,7 @@ function buildHub(planet) {
   m.position.set((z.cx + HUB_OFFSET.x) / PX, 0, (z.cy + HUB_OFFSET.y) / PX);
   m.rotation.y = -0.12;
   dressHub(m, planet.id);
-  R.world.add(m); R.hub = m;
+  R.world.add(m); R.hub = m; if (planet.id === 'haven') { m.updateMatrix(); hearthLight([m.matrix]); } // js/mood.js
 }
 // The armoury stand of a sector: lit when it is open to you, dark and barred until you hold the sector.
 makeTerminal = function (owned) {
@@ -145,10 +146,10 @@ makeGarage = function () { const g = new THREE.Group(); g.add(sculptedProp('shed
 // Every outpost stands on its own planet's ground, among that planet's things.
 (function () {
   const O = {
-    haven: { ground: '#5f8a48', ground2: '#6f9a52', fog: '#c8ecff', kind: 'grass', grass: { base: '#3f7a2e', tip: '#7fb24e', density: 0.7 }, decor: { tree: 4, bush: 4, flower: 4, hex_crate: 2, neon_lamp: 2, solar_panel: 1, grass: 4 }, weather: 'leaves' },
-    glacius: { ground: '#d2dde8', ground2: '#c4d2e0', fog: '#9fb8e0', kind: 'snow', decor: { snowpine: 6, rock: 2 }, weather: 'snow' },
+    haven: { ground: '#36442d', ground2: '#414c31', fog: '#56606a', kind: 'grass', grass: { base: '#1c2e1c', tip: '#6f7044', density: 0.7 }, decor: { tree: 4, bush: 4, flower: 4, hex_crate: 2, neon_lamp: 2, solar_panel: 1, grass: 4 }, weather: 'leaves' },
+    glacius: { ground: '#8e9fb5', ground2: '#7f90a8', fog: '#3c4f72', kind: 'snow', decor: { snowpine: 6, rock: 2 }, weather: 'snow' },
     verdant: { ground: '#33682e', ground2: '#3f7836', fog: '#a0d0a0', kind: 'grass', grass: { base: '#1e5222', tip: '#5aa040', density: 0.8 }, decor: { palm: 3, fern: 6, bush: 4, flower: 3, neon_lamp: 1, hex_crate: 1 }, weather: 'leaves' },
-    kesh: { ground: '#d8c07a', ground2: '#e4cc88', fog: '#f0e0b0', kind: 'sand', decor: { tent: 3, cactus: 3, barrel: 2, rock: 2, neon_lamp: 1, hex_crate: 1 }, weather: 'sand' },
+    kesh: { ground: '#a47f55', ground2: '#b38d60', fog: '#b07a52', kind: 'sand', decor: { tent: 3, cactus: 3, barrel: 2, rock: 2, neon_lamp: 1, hex_crate: 1 }, weather: 'sand' },
     nocturne: { ground: '#45434a', ground2: '#393640', fog: '#4a4a6a', kind: 'rock', grass: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 }, decor: { deadtree: 4, neon_lamp: 4, fence: 2, rock: 2, tombstone: 1 }, weather: 'void' },
     pyra: { ground: '#262124', ground2: '#30292a', fog: '#4a2018', kind: 'rock', decor: { rock: 4, barrier: 4, hex_crate: 3, barrel: 2, neon_lamp: 1 }, weather: 'embers' },
   };
