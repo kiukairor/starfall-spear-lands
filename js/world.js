@@ -67,11 +67,14 @@ const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
 // Called with the matrices of this picture ready and before culling, shadows and drawing; only for figures with an edge or a ramp within reach.
 function handsOnDeck(scene) {
   if (!HILL[DECK] && !HILL[DECK + 1] && !HILL[DECK + 3]) return;
-  for (const v of scene.children) {
-    if (!v.visible || v.userData.kind !== 'human') continue; const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = false;
-    for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) continue;
-    v.traverseVisible(o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; if (e[13] !== o.userData.deckY) o.userData.deckY = e[13] += feet - deckAt(e[12], e[14]); }); // (once a picture, also when the scene is drawn twice)
-  }
+  for (const v of scene.children) if (v.visible && v.userData.kind === 'human') handsWithFeet(v);
+  if (HILL[DECK + 3] && LIO.V && LIO.V.visible) handsWithFeet(LIO.V); // (he hangs on the world, not on the scene)
+}
+function handsWithFeet(v) {
+  const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = v === R.hero; // (a spear in full stretch reaches four metres)
+  for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) return;
+  const one = o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements, d = feet - deckAt(e[12], e[14]); if (d && e[13] !== o.userData.deckY) o.userData.deckY = e[13] += d; }; // (once a picture, also when the scene is drawn twice)
+  v.traverseVisible(one); const c = v.userData.carries; if (c && c.visible) c.traverseVisible(one); // carries: a thing in the hand that is no part of the figure (the lantern of Nocturne)
 }
 const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * 1.8, Math.sin(i * Math.PI / 4) * 1.8]);
 
