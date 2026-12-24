@@ -160,6 +160,3 @@ function payDebts(dt) {
   if (o.oren) playDialogue([['oren', '{name}? Doctor Oren. You can stop looking for my data cores. All five were in Lost Property.'], ['oren', 'Since Tuesday. I never asked. A deal is a deal: the Frost Carbine is yours. Careful, it is cold.'], ...o.found ? hand : []], () => { giveReward({ gold: 250, weapon: 'frost_carbine' }); sfx('quest'); back(); saveGame(); });
   else playDialogue(hand, () => { sfx('quest'); back(); });
 }
-
-// The seven steps, until the night builds them (js/breakin.js): each is done at once.
-for (const id of ['g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault', 'g_out']) OWN_STEPS[id] = { at: () => null, step() { chapterMark(id); }, skip() { chapterMark(id); } };

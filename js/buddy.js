@@ -1,5 +1,5 @@
 // The fuse thief: a small round creature of frost-white fur that lives on old electricity. It has been eating the lights of
-// Glacius Base. Meet it three times, offer it something made of real iron, and it follows you. It stuns what comes too close,
+// Glacius Base. Lay something made of real iron on the floor, keep still, and it comes to you (js/breakin.js). It stuns what comes too close,
 // wakes sleeping machines, finds what you walk past, and likes to be stroked. It cannot be hurt and cannot be lost.
 // On other worlds it climbs out of the crack by your ship, or out of the ship itself. In a fight: js/friends.js.
 //   prog.buddy = { zap: 0 unknown, 1 heard, 2 seen once, 3 seen twice, 4 with you, met: { planet: 1 }, nose: { sector: 1 } }
@@ -88,27 +88,16 @@ function napOnDragon(dt, p, st) {
   b.getWorldPosition(napP); BD.nap += dt; const k = clamp((BD.nap - 0.2) / 1.1, 0, 1), top = napP.y - hillAt(napP.x, napP.z) + 0.62 * kilnSize(); BD.x = mix(BD.nx, napP.x * PX, k); BD.y = mix(BD.ny, napP.z * PX, k); BD.z = top * k + Math.sin(k * Math.PI) * 1.3; BD.speed = k < 1 ? 300 : 0;
   if (k < 1) { buddyClip('run'); BD.a = Math.atan2(napP.x * PX - BD.nx, napP.z * PX - BD.ny); } else { buddyClip('sleep'); if (!st.nap && BD.nap > 3) { st.nap = 1; remark(['aria', 'Look. The small one has found the warmest bed on Haven.']); saveGame(); } }
 }
-// Three meetings, and then a friend.
-function perchProp(n, spot) {
-  if (BD.prop && BD.prop.parent) BD.prop.parent.remove(BD.prop); if (n > 2) return; const g = BD.prop = new THREE.Group(), M = hallMats(); g.position.set(spot[0], 0, spot[1]);
-  if (n === 1) { mesh(box(0.7, 0.6, 0.45), M.white, 0, 0.3, 0, g); mesh(box(0.74, 0.05, 0.49), M.brass, 0, 0.62, 0, g); mesh(box(0.5, 0.42, 0.03), M.dark, 0, 0.32, 0.24, g); for (const x of [-0.2, 0, 0.2]) { const c = mesh(cyl(0.02, 0.02, 0.5, 6), M.dark, x, 0.75, 0.15, g); c.rotation.set(0.6 + x, 0, x * 2); } }
-  else { mesh(cyl(0.05, 0.07, 2.6, 8), M.brass, 0.5, 1.3, 0, g).rotation.z = 0.14; mesh(cyl(0.02, 0.3, 0.25, 12), M.white, 0.32, 2.6, 0, g).rotation.z = 0.14; }
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); packTown(g); R.world.add(g);
-}
-function blackout() { // every lamp of the town, for a breath
-  const dip = (at, k) => setTimeout(() => { if (!G.running) return; R.dimT = performance.now(); R.dimK = k; }, at); dip(0, 0.7); dip(900, 0.85); if (AUDIO.ctx && NATURE.out) { voice('sine', 120, 40, 0.8, 0.22, 0, 0, 0.02); voice('sine', 60, 240, 1.3, 0.12, 1.0, 0, 0.3); voice('sine', 130, 34, 0.9, 0.22, 0.9, 0, 0.02); }
-}
-function befriend(st) {
-  const p = G.player, x = BD.x / PX, z = BD.y / PX, hx = p.x / PX, hz = p.y / PX, l = Math.hypot(x - hx, z - hz) || 1, ux = (x - hx) / l, uz = (z - hz) / l, sx = -uz, sz = ux, y = terrainY(x, z), w = WEAPONS[G.prog.equipped], tip = Math.min(1.5, l - 0.3), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
-  p.angle = Math.atan2(uz, ux); const from = [x, z], to = [hx + ux * tip, hz + uz * tip], face = Math.atan2(-ux, -uz); BD.a = face; BD.z = 0; scoreHush(8);
+// Glacius, the Lamp Room: the spear lies on the floor at o.x, o.z; he comes out, licks the iron, and climbs up. o: { x, z, line, lines, done }
+function befriend(st, o) {
+  const p = G.player, x = BD.x / PX - 0.7, z = BD.y / PX, dx = x - o.x, dz = z - o.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, s0 = Math.sign((p.x / PX - o.x) * -uz + (p.y / PX - o.z) * ux) || 1, sx = -uz * s0, sz = ux * s0, y = terrainY(x, z), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
+  const from = [x, z], to = [o.x + ux * 0.52, o.z + uz * 0.52]; BD.a = Math.atan2(-ux, -uz); BD.z = 0; scoreHush(8);
   playCine([
-    { dur: 4.6, fov: 36, at: (t, pos, look) => { const k = easeIO(t); pos.set(x + sx * (2.6 - k * 0.7) - ux * 0.4, y + 0.65, z + sz * (2.6 - k * 0.7) - uz * 0.4); look.set(mix(x, to[0], 0.3 + k * 0.4), y + 0.42, mix(z, to[1], 0.3 + k * 0.4)); },
+    { dur: 4.6, fov: 34, at: (t, pos, look) => { const k = easeIO(t); pos.set(o.x + sx * (2.5 - k * 0.7) - ux * 0.5, y + 0.62, o.z + sz * (2.5 - k * 0.7) - uz * 0.5); look.set(mix(x, to[0], 0.4 + k * 0.5), y + 0.3, mix(z, to[1], 0.4 + k * 0.5)); },
       tick: (t, dt) => { const k = easeIO(clamp((t - 0.18) / 0.6, 0, 1)); BD.x = mix(from[0], to[0], k) * PX; BD.y = mix(from[1], to[1], k) * PX; BD.speed = 26; buddyClip(k > 0 && k < 1 ? 'walk' : 'idle'); if (t > 0.1) at('m', () => mrrp(0.6)); if (t > 0.8) at('m2', () => mrrp(0.5, 1.2)); viewBuddy(dt); } },
-    { dur: 3.4, fov: 26, at: (t, pos, look) => { pos.set(to[0] + sx * 0.9 - ux * 1.15, y + 0.42, to[1] + sz * 0.9 - uz * 1.15); look.set(to[0], y + 0.27 + easeIO(clamp(t * 2 - 0.9, 0, 1)) * 0.05, to[1]); },
-      tick: (t, dt) => { if (t > 0.12) at('act', () => buddyClip('act', true)); if (t > 0.27) at('spark', () => { sparkAt(BD.x, BD.y, 0.5, 1.6); BD.tail = 2.3; BD.fluff = 1.35; impactFlash(0.5); shakeCamera(5); }); if (t > 0.62) at('happy', () => { buddyClip('happy', true); mrrp(1.3, 1.1); scoreCue('victory', { soft: true }); }); viewBuddy(dt); } },
-  ], () => { R.cam.ready = false; st.zap = 4; BD.charge = 1; buddyTo('follow', BD.x, BD.y); BD.fluff = 1.35; BD.tail = 1.8; saveGame();
-    playDialogue([['aria', `It likes your ${w.name.toLowerCase()}. Real iron. Nobody here has made real iron in two hundred years.`], ['aria', 'It is not from this century. I am not sure it is from any. Eleven freckles. I counted. I would have liked another number.']], () => { banner('Zapachou follows you', `It fights beside you. ${K('x')} whistles for its biggest zap`); saveGame(); });
-  }, { rare: true });
+    { dur: 4.4, fov: 26, start: () => { if (o.line) filmSay(...o.line); }, at: (t, pos, look) => { pos.set(to[0] + sx * 1.25 - ux * 1.05, y + 0.42, to[1] + sz * 1.25 - uz * 1.05); look.set(to[0], y + 0.22 + easeIO(clamp(t * 2 - 0.9, 0, 1)) * 0.05, to[1]); },
+      tick: (t, dt) => { if (t > 0.12) at('act', () => buddyClip('act', true)); if (t > 0.27) at('spark', () => { sparkAt(BD.x, BD.y, 0.3, 1.6); BD.tail = 2.3; BD.fluff = 1.35; impactFlash(0.35); }); if (t > 0.62) at('happy', () => { buddyClip('happy', true); mrrp(1.3, 1.1); scoreCue('victory', { soft: true }); }); viewBuddy(dt); } },
+  ], () => { R.cam.ready = false; st.zap = 4; BD.charge = 1; BD.fluff = 1.35; BD.tail = 1.8; saveGame(); playDialogue(o.lines, () => { o.done(); saveGame(); }); }, { rare: true });
 }
 const onIce = (x, y) => G.planet.id === 'glacius' && Math.hypot(x / PX - LAKE.x, y / PX - LAKE.z) < LAKE.r + 1;
 // A bolt from the sky as well, thick enough to be seen from anywhere: one crooked trunk with three branches that burns out in a third of a second.

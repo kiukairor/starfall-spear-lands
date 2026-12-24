@@ -109,21 +109,31 @@ const MAIN_QUEST = [
     say: ['aria', 'Press E at the ship, and choose Glacius on the star map.'] },
 
   // ----- Chapter 2: Glacius -----
-  { id: 'g_brann', chapter: 'Chapter 2 · Frozen Signal', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann',
-    say: ['aria', 'Go and talk to Captain Brann. Follow the lights.'],
-    start: [['aria', 'This is Glacius, the ice world. The first Star Key is here somewhere. Captain Brann guards this place, and can help us.']],
-    done: [['brann', 'A visitor! In a very old ship. You come at a bad time, friend.'],
-      ['brann', 'Voss sent soldiers to our Cryo Lab, north of here. Dr. Oren is still inside. Please get the doctor out.'],
-      ['brann', 'You can buy a better weapon here first. And have a look at our calendar. Visitors say it is wrong.']] },
-  // R12: the break-in. The steps are played by js/breakin.js (builder Night); js/hall.js holds stubs that are done at once.
-  { id: 'g_look', type: 'own', planet: 'glacius', text: 'Walk the Hall. See the spear, the vault, the wave.' },
-  { id: 'g_plan', type: 'own', planet: 'glacius', text: 'Meet Dr. Oren at the model of the Hall' },
-  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamp, the Captain, and the dark' },
-  { id: 'g_thief', type: 'own', planet: 'glacius', text: 'Lay the spear down. Step back. Keep still.' },
-  { id: 'g_night', type: 'own', planet: 'glacius', text: 'Second bell. In by the Coal Door. Reach the vault.' },
-  { id: 'g_vault', type: 'own', planet: 'glacius', text: 'Set the globe down. Lift the key.',
-    reward: { gold: 300, key: true, unlock: 'verdant' } },
-  { id: 'g_out', type: 'own', planet: 'glacius', crack: ['glacius', 2], text: 'Get out by the great door. Walk.' },
+  { id: 'g_brann', chapter: 'Chapter 2 · The Hall of Old Things', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann at the door',
+    say: ['aria', 'One building with its lamps lit, beside a lake that has stopped. The first key is in there.'],
+    done: [['brann', 'A visitor, in a very old ship. Welcome to the Hall of Old Things. Weapons stay in their coats. The arch will tell you which.'],
+      ['brann', 'The Star Key? Downstairs. The case marked Reserved. It has been reserved for three hundred years. Nobody knows for whom.'],
+      ['brann', 'I cannot hand it over. There is a form. The form is itself an exhibit, and may not be filled in.'],
+      ['brann', 'A man in a black coat asked, this week. Very civil. I refused. He left no form, this time. There are eleven of his in my drawer already. I have only met him once.'],
+      ['aria', 'Eleven. ... Let us look round. As visitors.']] },
+  // R12: the break-in, played by js/breakin.js. The other lines of the night stand there.
+  { id: 'g_look', type: 'own', planet: 'glacius', text: 'Walk the Hall. See the spear, the vault, the wave.', win: 'A spyglass!',
+    say: ['aria', 'Walk the Hall. Look at everything twice. Visitors do.'], reward: { gold: 60 } },
+  { id: 'g_plan', type: 'own', planet: 'glacius', npc: 'oren', text: 'Meet Dr. Oren at the model of the Hall',
+    say: ['oren', 'The key is holding the second still. I am sure of it. I have asked to test that for nineteen years. Form refused.'] },
+  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamp, the Captain, and the dark', win: 'The plan!',
+    say: ['aria', 'Use the glass. Watch the lamp, watch the Captain, and wait for the lights to go.'], reward: { gold: 150 } },
+  { id: 'g_thief', type: 'own', planet: 'glacius', text: 'Lay the spear down. Step back. Keep still.', win: 'A friend!',
+    say: ['aria', 'It likes old iron, and it likes warmth. Your spear is an iron pipe with a blade on it. Put it down and step back.'] },
+  { id: 'g_night', type: 'own', planet: 'glacius', text: 'Second bell. In by the Coal Door. Reach the vault.',
+    say: ['aria', 'The Coal Door, on the north side. Walk. Running is loud.'], reward: { gold: 200 } },
+  { id: 'g_vault', type: 'own', planet: 'glacius', text: 'Set the globe down. Lift the key.', win: 'The first Star Key!',
+    say: ['aria', 'Your breath is staying where you leave it. Nothing in this room finishes.'], reward: { gold: 300, key: true, unlock: 'verdant' } },
+  { id: 'g_out', type: 'own', planet: 'glacius', crack: ['glacius', 2], text: 'Get out by the great door. Walk.', win: 'The lake moves',
+    say: ['aria', 'They cannot see now. They can hear. Walk. Do not run until I say.'], reward: { gold: 150 },
+    done: [['aria', 'The first Star Key! It is warm. Can you feel it?'],
+      ['aria', 'Strange. I have held this before. That cannot be right. I was asleep.'],
+      ['aria', 'It is showing me where the next key is...']] },
   { id: 'to_verdant', type: 'travel', planet: 'verdant', text: 'Fly to Verdant: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Verdant!'],
     done: [['aria', 'No radio. No machines. No metal anywhere. I think we have flown back in time, {name}. A very long way!']] },
@@ -362,7 +372,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n) || greenPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { const m = morningPos(n) || greenPos(n) || hallPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;
