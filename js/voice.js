@@ -52,7 +52,7 @@ const Voice = {
   way(who, text) {
     if (who === 'aria') return 'ship';
     if (who === 'tock') return 'near'; // he stands beside the road
-    if (G.flight || who === 'radio') return 'air'; // Radio Night, out of a small loudspeaker
+    if (G.flight && !G.flight.inside || who === 'radio') return 'air'; // in the places of their own on Earth one stands beside people; Radio Night comes out of a small loudspeaker
     if (who === 'voss') return G.planet && (G.planet.id === 'pyra' || G.planet.id === 'earth') ? 'near' : 'air'; // he stands in front of you at the Gate, and sits on a bench on Earth
     if (who === 'magpie') return /^\.\.\.ple|sent me a picture|^He walked/.test(text) || G.planet && G.planet.id === 'pyra' && seraLost() ? 'air' : 'near';
     return 'near';
