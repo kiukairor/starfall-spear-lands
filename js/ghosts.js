@@ -36,20 +36,39 @@ function courtShape() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setIndex(I); return g;
 }
 // cloth: how it is lit. The pose of each one: x bowed head and back, y kneeling, z leaning out to breathe, w which dress (0 to 3).
-function courtCloth(o, stone_) {
-  const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.82, side: THREE.DoubleSide, vertexColors: true }, o)); m.userData.T = SC_TIME;
+function courtCloth(o, stone_, whole) { // whole: a figure in one piece (court.glb), it has no parts to choose from
+  const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.82, side: THREE.DoubleSide, vertexColors: true }, o)); m.userData.T = SC_TIME; m.userData.made = [o, stone_];
   m.onBeforeCompile = s => {
-    s.uniforms.T_ = SC_TIME; s.vertexShader = 'attribute vec4 pose; attribute float part; uniform float T_; varying float vThin;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vThin = color.g; vColor.rgb = vec3(color.r);').replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.T_ = SC_TIME; s.vertexShader = 'attribute vec4 pose; ' + (whole ? 'const float part = 0.0;' : 'attribute float part;') + ' uniform float T_; varying float vThin;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vThin = color.g; vColor.rgb = vec3(color.r);').replace('#include <begin_vertex>', `#include <begin_vertex>
       { float kind = floor(pose.w + 0.5); if (part > 0.5 && (kind > 4.5 ? abs(part - 3.0) < 0.5 : abs(part - 1.0 - kind) > 0.5)) transformed *= 0.0; else {
         float y = transformed.y, sway = ${stone_ ? '0.0' : '1.0'}, seed = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.4;
         transformed.x += sway * 0.035 * sin(T_ * 1.1 + y * 2.6 + seed) * (1.0 - smoothstep(0.2, 1.5, y)); transformed.z += sway * 0.05 * sin(T_ * 0.8 + y * 2.0 + seed * 1.7) * (1.0 - smoothstep(0.2, 1.5, y));
         float bend = pose.x * 0.95 + pose.z * 0.55 + pose.y * 0.35, k = smoothstep(1.25, 2.1, y) * bend; float dy = y - 1.25, cs = cos(k), sn = sin(k); if (dy > 0.0) { float z0 = transformed.z; transformed.y = 1.25 + dy * cs - z0 * sn; transformed.z = z0 * cs + dy * sn; }
         transformed.y -= pose.y * 0.62 * smoothstep(0.0, 1.2, y); transformed.xz *= 1.0 + pose.y * 0.32 * (1.0 - smoothstep(0.0, 1.0, y)); transformed.z += pose.y * 0.22 * smoothstep(0.1, 0.6, y) * (1.0 - smoothstep(0.7, 1.3, y)); } }`);
-    s.fragmentShader = 'varying float vThin;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n ${stone_ ? '' : 'if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vThin * vThin * 1.15) discard;'}`);
-  }; m.customProgramCacheKey = () => 'court' + (stone_ ? 1 : 0); return m;
+    s.fragmentShader = 'varying float vThin;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb *= 0.12;\n ${stone_ ? '' : 'if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vThin * vThin * 1.15) discard;'}`);
+  }; m.customProgramCacheKey = () => 'court' + (stone_ ? 1 : 0) + (whole ? 'w' : ''); return m;
 }
 const courtBody = () => geo('gh-court', courtShape);
-function courtMesh(n, m) { const ge = courtBody().clone(); track(ge); const pose = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); ge.setAttribute('pose', pose); const o = new THREE.InstancedMesh(ge, track(m), n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; for (let i = 0; i < n; i++) o.setMatrixAt(i, gone); o.userData.pose = pose; return o; }
+function courtMesh(n, m, plain) { const ge = courtBody().clone(); track(ge); const pose = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); ge.setAttribute('pose', pose); const o = new THREE.InstancedMesh(ge, track(m), n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; for (let i = 0; i < n; i++) o.setMatrixAt(i, gone); o.userData.pose = pose; if (!plain) { o.userData.dress = m.userData.made; COURT.sets.push(o); } return o; }
+// The real figures (assets/court.js): crowned, veiled and horned, three draw calls for every set. The simple ones above keep the books (where, which pose)
+// and are what you see until the picture data has arrived.
+const COURT = { gltf: null, ask: null, sets: [] };
+function askCourt() { if (COURT.ask || !window.SF_ASSETS || !SF_ASSETS.court) return; COURT.ask = parseGlb('court').then(g => { SF_ASSETS.court = null; COURT.gltf = g; }).catch(e => console.warn('The court stays simple:', e)); }
+function dressCourt(o) {
+  const n = o.instanceMatrix.count, [col, stone_] = o.userData.dress; o.userData.parts = ['veiled', 'crowned', 'horned'].map((kind, k) => {
+    let src = null; COURT.gltf.scene.traverse(q => { if (q.isMesh && q.name === 'Court_' + kind + (stone_ ? '_stone' : '')) src = q; }); const list = []; for (let i = 0; i < n; i++) if (i % 3 === k) list.push(i); if (!src || !list.length) return null;
+    const S = src.material, m = track(courtCloth(Object.assign({}, col, { map: S.map, normalMap: S.normalMap, roughnessMap: S.roughnessMap, metalnessMap: S.metalnessMap, metalness: 1, roughness: 1 }), stone_, true)); if (!S.userData.kept) { S.userData.kept = true; if (S.map) S.map.encoding = THREE.sRGBEncoding; }
+    const ge = track(new THREE.BufferGeometry()); ge.setIndex(src.geometry.index); for (const a in src.geometry.attributes) ge.setAttribute(a, src.geometry.attributes[a]); const pose = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); ge.setAttribute('pose', pose);
+    const q = new THREE.InstancedMesh(ge, m, list.length); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.userData = { list, pose }; o.add(q); return q;
+  }).filter(Boolean); o.count = 0; o.userData.seen = [-1, -1];
+}
+function viewCourt() { // after everybody has moved
+  if (!COURT.sets.length) return; askCourt(); if (!COURT.gltf) return;
+  for (const o of COURT.sets) {
+    if (!o.userData.parts) dressCourt(o); if (!o.visible) continue; const A = o.instanceMatrix, B = o.userData.pose, s = o.userData.seen; if (s[0] === A.version && s[1] === B.version) continue; s[0] = A.version; s[1] = B.version;
+    for (const q of o.userData.parts) { const { list, pose } = q.userData, M = q.instanceMatrix; for (let j = 0; j < list.length; j++) { const i = list[j]; for (let k = 0; k < 16; k++) M.array[j * 16 + k] = A.array[i * 16 + k]; for (let k = 0; k < 4; k++) pose.array[j * 4 + k] = B.array[i * 4 + k]; } M.needsUpdate = pose.needsUpdate = true; }
+  }
+}
 function buildGhosts(g) {
   const n = GHOST_LINES.length, body = courtMesh(n, courtCloth({ color: '#cdd6e6', emissive: '#7c90bd', emissiveIntensity: 0.10 })); body.castShadow = false; g.add(body); GH.V = { body };
 }
