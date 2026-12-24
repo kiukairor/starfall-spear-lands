@@ -29,7 +29,7 @@ function takeOff(planetId, go) {
   { let y = base + 31, z = 0; for (let i = 0; i <= 100; i++) { const t = i / 100; path.push([y, z]); y += 0.074 * (9 + 28 * bez(clamp(t * 1.5, 0, 1))); z += 0.074 * (16 + 34 * t); } }
   for (let i = 0; i < 90; i++) {
     const u = 0.16 + 0.84 * Math.sqrt((i + rnd()) / 90), [py, pz] = path[Math.min(100, Math.round(u * 100))], a = rnd() * TAU, r = (12 + rnd() * 50) * (1.25 - u * 0.75), low = rnd();
-    const m = new THREE.SpriteMaterial({ map: smokeTexture(), color: new THREE.Color(1, 1, 1).lerp(R.skyColor, 0.12 + low * 0.3).multiplyScalar(2.3 - low * 0.7), transparent: true, opacity: 0, depthWrite: false, rotation: rnd() * TAU, fog: false }), s = new THREE.Sprite(m);
+    const m = new THREE.SpriteMaterial({ map: smokeTexture(), color: lookOf(G.planet).real ? new THREE.Color(lookOf(G.planet).haze).lerp(R.skyColor, 0.25 + low * 0.45).multiplyScalar(0.95 - low * 0.6) : new THREE.Color(1, 1, 1).lerp(R.skyColor, 0.12 + low * 0.3).multiplyScalar(2.3 - low * 0.7), transparent: true, opacity: 0, depthWrite: false, rotation: rnd() * TAU, fog: false }), s = new THREE.Sprite(m);
     s.position.set(Math.cos(a) * r, py + Math.sin(a) * r * 0.7, pz + (rnd() - 0.5) * 20); s.userData.k = 0.45 + rnd() * 0.5; s.scale.setScalar(16 + rnd() * 34); clouds.add(s); sprites.push(s);
   }
   clouds.visible = false; R.scene.add(clouds);

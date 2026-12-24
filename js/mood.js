@@ -106,7 +106,7 @@ const SKY_REAL = `
     float thin = mix(0.66, 1.0, dark) * smoothstep(-0.02, 0.22, h + 0.02);
     vec4 pb = broken > 0.5 ? shattered(d, bodyB, bodyB1, bodyB2) : planet(d, bodyB, bodyB1, bodyB2, 0.0);
     col = col * (1.0 - pb.a * (0.10 + 0.45 * dark)) + pb.rgb * thin * (0.55 + 0.45 * dark); col = col * (1.0 - pa.a * (0.10 + 0.55 * dark)) + pa.rgb * thin * (0.62 + 0.30 * dark);
-    if (behind > 0.0) col = mix(col, mix(vec3(2.4, 1.55, 0.72), vec3(2.8, 0.8, 0.2), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
+    if (behind > 0.0) col = mix(col, mix(vec3(2.7, 1.02, 0.30), vec3(2.6, 0.55, 0.12), smoothstep(0.05, 0.5, night)), disc * smoothstep(-0.012, 0.004, h)); else col += sunColor * disc * 9.0;
     if (meteorAmt > 0.0 && h > 0.03 && dark > 0.2) for (int i = 0; i < 2; i++) {
       float fi = float(i), T = time * 0.09 + fi * 0.47, id2 = floor(T) + fi * 17.0, go = fract(T) * 7.0; if (go > 1.0) continue; vec3 a0 = normalize(vec3(hash(vec2(id2, 1.0)) * 2.0 - 1.0, 0.45 + 0.4 * hash(vec2(id2, 2.0)), -1.0)), dv = normalize(vec3(-0.75 + 0.4 * hash(vec2(id2, 3.0)), -0.5, 0.0));
       vec3 hd = normalize(a0 + dv * go * 0.5), tl = normalize(a0 + dv * max(0.0, go - 0.25) * 0.5), seg = hd - tl; float u = clamp(dot(d - tl, seg) / max(dot(seg, seg), 1e-5), 0.0, 1.0); col += vec3(0.85, 0.92, 1.0) * smoothstep(0.0022, 0.0, length(d - tl - seg * u)) * u * u * 3.5 * sin(go * 3.14159) * meteorAmt * dark; }
