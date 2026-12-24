@@ -28,7 +28,7 @@ const BL_LEVEL = { //      gentle, explorer, breaker
   shelter:[1.5, 1.15, 0.95], // how far a colour on the black water reaches
 };
 const blv = k => BL_LEVEL[k][clamp(greenLevel(), 0, 2)];
-const BL_KINDS = ['cub', 'lizard', 'drone', 'spore', 'moss'], BL_HUES = ['#2f6cff', '#ff8426', '#ffc93c', '#f0334a', '#4fb84a'];
+const BL_KINDS = ['cub', 'lizard', 'drone', 'spore', 'moss'], BL_HUES = ['#2f6cff', '#ff8426', '#ffc93c', '#d77fe0', '#4fb84a']; // the Silent Ones' red is the rose of a flower here: a red pool would look like blood
 const BL_SHARE = { friend: 0.08, tear: 0.0475, face: 0.01, light: 0.24, climb: 0.9 }; // guardians 5 x 8 % · the hero's part of act 1 at most 24 % · 90 % at the top of the climb · the last tenth is the hero's
 const BL_SAYS = { V42: ['aria', 'Whistle. Each of them has one blow of colour in it.'], V56: ['aria', 'They have done what they can. The rest is yours.'] };
 const BL_S = 2.4; // it has the Queen's shape, so many times her size
@@ -136,13 +136,14 @@ const BL_MOVES = {
       M.t += dt; const N = B.lean; if (!N) return true; N.t = M.t; if (M.t > M.tell && !M.hit) { N.k = clamp((M.t - M.tell) / 0.38, 0, 1); N.k *= N.k; if (N.k >= 1) { M.hit = true; const q = blFaceAt(); blFx('leanLand', q); const g = greenHero(), w = blLocal(g.x, g.z), u = w.fwd * Math.cos(N.a) + w.lat * Math.sin(N.a), v = Math.abs(-w.fwd * Math.sin(N.a) + w.lat * Math.cos(N.a)); if (v < 2.7 && u < 14.5) blHurt(44, g.x - B.f.x, g.z - B.f.z); B.face = [4.4, 3.4, 2.7][greenLevel()]; B.faceHits = 0; } }
       return M.hit && B.face <= 0; }; },
   cry() { // the forest goes silent; then everything black screams. Stand on colour
-    const B = BLIGHT, M = { t: 0, tell: Math.max(2.3, 2.1 * blTell()) }; B.cry = { t: 0, tell: M.tell }; blFx('cry', M.tell); const h = greenHero(); if (greenLevel() === 0 && !blOnColour(h.x, h.z, 3)) blPool(h.x + B.f.x * 1.5, h.z + B.f.z * 1.5, 3, 6, 2.2);
+    const B = BLIGHT, M = { t: 0, tell: Math.max(2.3, 2.1 * blTell()) }; B.cry = { t: 0, tell: M.tell }; blFx('cry', M.tell); const h = greenHero(); if (greenLevel() === 0 && !blOnColour(h.x, h.z, 3)) blPool(h.x + B.f.x * 1.5, h.z + B.f.z * 1.5, 2, 6, 2.2);
     return dt => { M.t += dt; if (!B.cry) return true; B.cry.t = M.t; if (M.t > M.tell * 0.62 && !B.zapped && typeof zapWith === 'function' && zapWith()) { B.zapped = 1; B.cry = null; B.face = 3; B.faceHits = 0; B.lean = { a: 0, k: 1, soft: 1 }; blFx('zap'); return true; }
       if (M.t < M.tell) return false; const g = greenHero(), safe = blOnColour(g.x, g.z); blFx('cryOut', safe); if (!safe) blHurt(36, B.B.x, B.B.z); B.cry = null; return true; }; },
 };
 const blFaceAt = () => { const N = BLIGHT.lean || { a: 0 }; return blAt(Math.cos(N.a) * 9.6, Math.sin(N.a) * 9.6); };
 function blMoves(dt) {
-  const B = BLIGHT; if (B.face > 0) { B.face -= dt; if (B.face <= 0) { B.lean = null; blFx('faceUp'); B.wait = Math.max(B.wait, 1.4); } }
+  const B = BLIGHT; if (B.face > 0 && B.lean && B.lean.k >= 1 && !B.lean.soft) { const c = blFaceAt(), p = G.player, x = p.x / PX - c.x, z = p.y / PX - c.z, d = Math.hypot(x, z); if (d < 2.3) { const e = d < 0.3 ? [B.f.x, B.f.z] : [x / d, z / d], k = Math.min(1, dt * 12), q = blInside({ x: c.x + e[0] * 2.3, z: c.z + e[1] * 2.3 }, 16.4); p.x += (q.x - p.x / PX) * PX * k; p.y += (q.z - p.y / PX) * PX * k; } } // nobody stands inside its face
+  if (B.face > 0) { B.face -= dt; if (B.face <= 0) { B.lean = null; blFx('faceUp'); B.wait = Math.max(B.wait, 1.4); } }
   if (B.move) { if (B.move(dt * blPace())) { B.move = null; B.wait = blv('gap'); } return; }
   if (blHeld() || B.face > 0 || B.green || B.fear > 0) return; if ((B.wait -= dt * blPace()) > 0) return;
   const S = BL_SCRIPT[Math.min(B.calls, 4)]; if (B.scriptOf !== B.calls) { B.scriptOf = B.calls; B.script = 0; } const name = S[B.script++ % S.length]; B.last = name; B.move = BL_MOVES[name]();
@@ -272,8 +273,8 @@ const skipBlight = () => blightSkip();
 // ---------- The friends ----------
 function blPosts() { // a wide half circle on your side of the grove
   const B = BLIGHT, F = B.fr, P = B.posts = new Map(), at = (a, r) => { const q = greenClear(B.at.x + Math.cos(B.side + a) * r, B.at.z + Math.sin(B.side + a) * r, 0.35); return { x: q.x, z: q.z }; };
-  if (F.moss) P.set(F.moss, at(-1.62, 13)); if (F.cub) P.set(F.cub, at(0.42, 11)); F.lizards.forEach((b, i) => P.set(b, at(0.78 + i * 0.13, 14.4))); F.spores.forEach((b, i) => P.set(b, at(-0.62 - i * 0.12, 14.6))); F.drones.forEach((b, i) => P.set(b, at((i % 2 ? 1 : -1) * (0.55 + i * 0.09), 15.4)));
-  for (const [b, q] of P) { b.x = q.x; b.z = q.z; b.a = Math.atan2(B.B.z - q.z, B.B.x - q.x); if (typeof lineLeave === 'function') lineLeave(b); b.busy = true; b.up = 0; b.sit = 0; b.low = 0; b.drum = false; }
+  if (F.moss) P.set(F.moss, at(-1.42, 12.6)); if (F.cub) P.set(F.cub, at(0.42, 11)); F.lizards.forEach((b, i) => P.set(b, at(1.30 + i * 0.14, 14.6))); F.spores.forEach((b, i) => P.set(b, at(-1.86 - i * 0.13, 14.8))); F.drones.forEach((b, i) => P.set(b, at((i % 2 ? 1 : -1) * (1.05 + i * 0.09), 13.4)));
+  for (const [b, q] of P) { b.blAt = null; b.x = q.x; b.z = q.z; b.a = Math.atan2(B.B.z - q.z, B.B.x - q.x); if (typeof lineLeave === 'function') lineLeave(b); b.busy = true; b.up = 0; b.sit = 0; b.low = 0; b.drum = false; }
 }
 function blFriendsFree(ring) { const B = BLIGHT, P = B.posts; if (!P) return; for (const [b, q] of P) { b.busy = false; b.drum = false; b.up = 0; b.y = 0; b.tilt = 0; b.v = 0; b.act = 'stand'; b.goal = null; if (ring) { b.x = q.x; b.z = q.z; b.a = Math.atan2(B.at.z - q.z, B.at.x - q.x); } } B.posts = null; }
 
