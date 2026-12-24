@@ -21,11 +21,23 @@ function kilnFlags(s, step) {
 
 // ---------- Said in passing ----------
 
-function remark(...lines) { for (const l of lines) KN.say.push(l); }
+// Between two of them there is a breath of silence, and each belongs to its moment: what would come more than six seconds late is not said at all.
+// Lines handed over together follow one another; their moment is the end of the line before. While the next task is announced (js/guide.js) nobody is late: it goes first.
+// A line that tells you what to do carries a third thing in its table: is that still to be done? It goes before everything that waits, is never too late, and falls away only when it is done.
+const REMARK = { rest: 0.9, late: 6 };
+function remark(...lines) {
+  const q = KN.say, L = lines.filter(l => !l[2] || !q.some(w => w[1] === l[1])).map((l, i) => Object.assign([...l], { due: i ? null : G.time, on: G.planet.id })); let at = q.length;
+  if (L.length && L[0][2]) for (at = 0; at < q.length && (q[at][2] || at && q[at].due === null);) at++;
+  q.splice(at, 0, ...L);
+}
 const remarksBusy = () => KN.say.length > 0 || G.time < KN.sayT || !!Voice.now;
 function stepRemarks() {
-  if (!KN.say.length || G.time < KN.sayT || Voice.now || G.cine || G.dialogue || G.flight || GUIDE.want) return;
-  const [who, text] = KN.say.shift(); oddSay(who, text); KN.sayT = G.time + 1.2 + (Voice.now ? 0 : Voice.slow(text));
+  if (Voice.now) KN.sayT = Math.max(KN.sayT, G.time + REMARK.rest); // the silence after a voice begins when it ends
+  const q = KN.say, now = G.time, task = (GUIDE.want || GUIDE.task) && !G.cine && !G.dialogue && !G.flight, dt = Math.max(0, now - (KN.was ?? now)); KN.was = now; if (task) for (const l of q) if (l.due !== null) l.due = Math.min(l.due + dt, Math.max(l.due, now));
+  if (!q.length || now < KN.sayT || Voice.now || G.cine || G.dialogue || G.flight || GUIDE.want) return;
+  const toDo = l => l.on === G.planet.id && l[2](); let gone = false; KN.say = q.filter(l => { if (l.due !== null) gone = l[2] ? !toDo(l) : now - l.due > REMARK.late; else if (l[2]) return toDo(l); return !gone; });
+  if (!KN.say.length) return; const [who, text] = KN.say.shift(); if (KN.say.length && KN.say[0].due === null) KN.say[0].due = Infinity; // its turn comes next, however long this one takes
+  oddSay(who, text); KN.sayT = now + (Voice.now ? REMARK.rest : 1.2 + Voice.slow(text));
 }
 function filmSay(who, text) {
   const c = $('cine-cap'), n = CHARACTERS[who]; c.classList.remove('show', 'big'); void c.offsetWidth; c.innerHTML = ''; const b = document.createElement('i'); b.style.color = speakerColor(n.color); b.textContent = n.name + ': '; const s = document.createElement('span'); s.append(b, fillName(text)); c.appendChild(s); c.classList.add('show');
@@ -133,7 +145,7 @@ OWN_STEPS.p_point = {
   },
   step(dt) {
     const p = G.player, st = G.prog.story, live = G.enemies.filter(e => e.lesson && !e.dead), down = currentStep().count - live.length; p.hp = Math.max(p.hp, maxHp() * 0.3);
-    if (!KN.free) { KN.quietT += dt; if (FR.order || KN.quietT > 6) { if (!FR.order) remark(currentStep().say); KN.free = true; } } // until then he waits for your word
+    if (!KN.free) { KN.quietT += dt; if (FR.order || KN.quietT > 6) { if (!FR.order) { const s = currentStep(); remark([...s.say, () => currentStep() === s]); } KN.free = true; } } // until then he waits for your word
     if (down > st.count) { st.count = down; if (down === 1) { remark(['aria', 'Small, hungry, on fire, and on our side.']); KN.zapT = 2.6; } }
     if (KN.zapT > 0 && (KN.zapT -= dt) <= 0) sootyFriend();
     if (!live.length) { KN.after += dt; if (KN.after > 2.2 && !(KN.zapT > 0) && (!remarksBusy() || KN.after > 8)) { KN.zapT = 0; completeStep(); } }
@@ -147,6 +159,7 @@ function sootyFriend() { // if you made a small electric friend on Glacius: it w
 }
 
 // The Dragon's Chair. He will not jump, but he cannot let a coal go.
+const willNotJump = () => { const n = G.prog.story.count; return ['aria', 'He will not jump. Throw the coal. He cannot help himself.', () => stepIs('p_leap') && G.prog.story.count === n]; };
 OWN_STEPS.p_leap = {
   at: () => ({ x: LEDGE.x * PX, y: LEDGE.z * PX }), hint: () => (KN.onLedge ? `Press ${K('e')} to throw the coal.` : 'Climb up to the ledge.'),
   begin() {
@@ -156,10 +169,10 @@ OWN_STEPS.p_leap = {
   },
   step(dt) {
     const p = G.player, d = Math.hypot(p.x / PX - LEDGE.x, p.y / PX - LEDGE.z), near = d < 4.2; coalHeat(KN.ledge, 0.75 + 0.25 * Math.sin(G.time * (KN.waitT > 15 ? 12 : 3)));
-    if (near && !KN.onLedge) { KN.onLedge = true; KN.waitT = 0; if (!KN.told) { KN.told = 1; remark(['aria', 'He will not jump. Throw the coal. He cannot help himself.']); } mrrpKiln(0.8); }
+    if (near && !KN.onLedge) { KN.onLedge = true; KN.waitT = 0; if (!KN.told) { KN.told = 1; remark(willNotJump()); } mrrpKiln(0.8); }
     if (d > 9) KN.onLedge = false; if (!KN.onLedge) return;
     DG.lure = { x: LEDGE.x + 1.3, z: LEDGE.z - 0.4, look: [LEDGE.x + 2, LEDGE.z - 9] }; KN.waitT += dt; // he looks down, and does not like it
-    if (KN.waitT > 15) { KN.waitT = 4; remark(['aria', 'He will not jump. Throw the coal. He cannot help himself.']); }
+    if (KN.waitT > 15) { KN.waitT = 4; remark(willNotJump()); }
     if (d < 4.4) G.nearPlace = { kind: 'odd', text: 'throw the coal over the edge', use: throwCoal };
   },
 };
@@ -231,7 +244,7 @@ function stepKiln(dt) { // before the friends move
   // The way down to the camp: his small cousins lower their heads, and then one who does not.
   const h = G.prog.kiln || (G.prog.kiln = {}); if (h.bow && h.brute && !stepIs('p_camp')) return; const p = G.player;
   for (const e of G.enemies) { if (e.dead) continue; const d = dist(e.x, e.y, p.x, p.y); if (e.type.id === 'syndicate_brute' && stepIs('p_camp')) e.tough = 0.4; // the first real fight without a weapon should be one
-    if (!h.bow && e.bow > 0.8 && d < 560) { h.bow = 1; remark(['aria', 'They are bowing. Not to you. To him.']); } if (!h.brute && stepIs('p_camp') && e.type.id === 'syndicate_brute' && d < 620) { h.brute = 1; remark(['aria', 'A big one. Keep moving, and let him do the biting.']); } }
+    if (!h.bow && e.bow > 0.8 && d < 560) { h.bow = 1; remark(['aria', 'They are bowing. Not to you. To him.']); } if (!h.brute && stepIs('p_camp') && e.type.id === 'syndicate_brute' && d < 620) { h.brute = 1; remark(['aria', 'A big one. Keep moving, and let him do the biting.', () => stepIs('p_camp') && !e.dead]); } }
 }
 function viewKiln(dt) {
   viewCoals(dt); viewWreck(dt); viewForge(dt); if (KN.ledge && KN.ledgeWorld === R.world && !stepIs('p_leap')) KN.ledge.visible = false;
