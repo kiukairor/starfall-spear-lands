@@ -51,6 +51,7 @@ const Voice = {
   },
   way(who, text) {
     if (who === 'aria') return 'ship';
+    if (who === 'tock') return 'near'; // he stands beside the road
     if (G.flight) return 'air';
     if (who === 'voss') return G.planet && G.planet.id === 'pyra' ? 'near' : 'air'; // he stands in front of you only once
     if (who === 'magpie') return /^\.\.\.ple|sent me a picture|^He walked/.test(text) || G.planet && G.planet.id === 'pyra' && seraLost() ? 'air' : 'near';
@@ -94,7 +95,7 @@ const Voice = {
     if (!G.running || !AUDIO.ctx || !window.VOICE_INDEX || G.warping && !G.flight) return;
     // Packs, one after the other and never while something is being built: the world you are on, then the road out.
     if (this.asked === G.planet.id && this.askedFor === !!G.flight || (this.hold = (this.hold || 0) + 1) < 40) return; this.hold = 0; this.asked = G.planet.id; this.askedFor = !!G.flight;
-    for (const p of G.flight ? ['space', G.flight.to && G.flight.to.id] : [G.planet.id, 'everywhere']) if (p && VOICE_INDEX.packs.includes(p)) this.pack(p); if (!G.flight && VOICE_INDEX.packs.includes('space')) setTimeout(() => this.pack('space'), 5000);
+    for (const p of G.flight ? ['space', G.flight.to && G.flight.to.id, RATTLE && G.flight.to && G.flight.to.id === 'nocturne' && 'rattle'] : [G.planet.id, 'everywhere']) if (p && VOICE_INDEX.packs.includes(p)) this.pack(p); if (!G.flight && VOICE_INDEX.packs.includes('space')) setTimeout(() => this.pack('space'), 5000);
   },
 
   // ---------- The pause menu ----------

@@ -22,5 +22,6 @@ exports.CAST = {
   raxa:   { voice: 'bf_alice*0.5+af_sarah*0.5', speed: 0.94, pitch: -1.2, lang: 'b', sound: 'near' },
   shade:  { voice: 'am_onyx*0.55+af_nicole*0.45', speed: 0.88, pitch: -1.5, lang: 'a', stir: 'bm_lewis', sound: 'near' },
   ilo:    { voice: 'am_michael', speed: 0.94, pitch: 0, lang: 'a', stir: 'am_puck', sound: 'near' },
+  tock:   { voice: 'bm_lewis*0.6+bm_daniel*0.4', speed: 1.04, pitch: 2, lang: 'b', stir: 'bm_george', sound: 'near' }, // a tin knight, a little too grand, as if freshly wound
   docent: { voice: 'bm_daniel', speed: 0.95, pitch: 0, lang: 'b', sound: 'near' },
 };

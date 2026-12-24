@@ -72,6 +72,7 @@ function startRace(id, opts = {}, onDone = () => {}) {
   const A = Object.assign({ n: 260, near: 9, far: 50, color: '#ffe6d8', op: 0.35, up: 3 }, T.air), sp = new Float32Array(A.n * 6), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); F.air = A; F.specks = Array.from({ length: A.n }, () => [Math.random() * TAU, A.near + Math.random() * (A.far - A.near), Math.random() * 180]); F.lines = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: A.color, transparent: true, opacity: A.op, blending: THREE.AdditiveBlending, depthWrite: false })); F.lines.frustumCulled = false; s.add(F.lines); F.dust = makeDust(s, 220, false);
   F.ring = new THREE.Mesh(geo('prism-ring', () => new THREE.TorusGeometry(2.2, 0.07, 8, 48)), neon('#7fe8ff')); F.ring.visible = false; s.add(F.ring); F.ringGlow = glow('#7fe8ff', 7, 0, 0, 0, F.ring, 0.5);
   $('flight-hud').classList.remove('last', 'scene', 'quiet'); $('flight-hud').classList.add('road'); $('flight-choice').classList.add('hidden'); $('flight-radio').classList.remove('on'); showScreen('flight-hud'); raceHud(true);
+  if (window.VOICE_INDEX) { const p = T.ride === 'toy' ? 'rattle' : 'kesh'; if (VOICE_INDEX.packs.includes(p)) Voice.pack(p); }
   G.hush = true; stopMusic(); const L = opts.lines || (T.lines && T.lines(F)) || []; if (L.length) radio(F, L);
   F.hold = opts.hold || (T.hold ? T.hold(L) : 4.4); F.hold0 = F.hold; stepRace(F, 0.001); requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.2))); return F;
 }
