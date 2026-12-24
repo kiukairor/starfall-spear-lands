@@ -280,8 +280,8 @@ function blHeartCam(pos, look, dt) {
   const B = BLIGHT, H = B.H, p = G.player, c = Math.cos(B.side), s = Math.sin(B.side), F = BLFX; if (!H) return 50; F.hx = damp(F.hx ?? H.x, H.x * 0.7, 2, dt); const near = clamp((H.d - 3) / 8, 0, 1), back = mix(3.4, 5.4, near); const x = F.hx, X = d => B.at.x + c * d + s * x, Z = d => B.at.z + s * d - c * x; pos.set(X(H.d + back) + s * 0.9, BL_DEEP + mix(1.15, 2.0, near), Z(H.d + back) - c * 0.9); look.set(mix(B.at.x, X(H.d), 0.25), BL_DEEP + mix(2.9, 2.1, near), mix(B.at.z, Z(H.d), 0.25)); return mix(46, 52, near);
 }
 // Also for who plays through the hero's eyes. js/explore.js is loaded after this file, so this is done when the fight begins.
-function blOwnEyes() { if (BLFX.eyesMine) return; BLFX.eyesMine = 1; const was = dressFirstPerson; dressFirstPerson = function () { if (CV.cam === blClimbCam || CV.cam === blHeartCam) { hideViewModel(); return; } was(); }; }
-{ const was = updateCamera; updateCamera = function (dt) { was(dt); if (R.hero && !R.heroHide && (CV.cam === blClimbCam || CV.cam === blHeartCam)) R.hero.visible = true; /* here another camera looks: whatever hid you from the usual one does not count */ if (BLIGHT.on && BLIGHT.act === 1 && !G.cine && !CV.cam) blLens(dt); else BLFX.lensK = 0; }; } // the fight on the ground: your own camera, a little lower and wider, so that all of it stays in the picture
+function blOwnEyes() { if (BLFX.eyesMine) return; BLFX.eyesMine = 1; const was = dressFirstPerson; dressFirstPerson = function () { if (!BLIGHT.on) return was(); if (CV.cam === blClimbCam || CV.cam === blHeartCam) { hideViewModel(); return; } was(); }; }
+{ const was = updateCamera; updateCamera = function (dt) { if (!BLIGHT.on) return was(dt); was(dt); if (R.hero && !R.heroHide && (CV.cam === blClimbCam || CV.cam === blHeartCam)) R.hero.visible = true; /* here another camera looks: whatever hid you from the usual one does not count */ if (BLIGHT.on && BLIGHT.act === 1 && !G.cine && !CV.cam) blLens(dt); else BLFX.lensK = 0; }; } // the fight on the ground: your own camera, a little lower and wider, so that all of it stays in the picture
 function blLens(dt) {
   const F = BLFX, B = BLIGHT, c = R.camera, h = greenHero(), gy = blGroundY(), k = F.lensK = damp(F.lensK || 0, 1, 1.2, dt), d = c.getWorldDirection(blV1), want = Math.atan2(B.B.z - h.z, B.B.x - h.x), off = angleDiff(Math.atan2(d.z, d.x), want), see = clamp(1.25 - off / 1.1, 0, 1), up = damp(F.lensUp || 0, see, 2, dt); F.lensUp = up; if (firstPerson()) return;
   const down = F.lensD = damp(F.lensD || 0, B.lean && B.lean.k > 0.3 || B.face > 0 ? 1 : 0, 2.2, dt), near = clamp((15 - Math.hypot(B.B.x - h.x, B.B.z - h.z)) / 8, 0, 1), back = (3.4 + 2.2 * near - 0.6 * down) * k * up; c.position.x -= d.x * back; c.position.z -= d.z * back; c.position.y = Math.max(hillAt(c.position.x, c.position.z) + 0.7, c.position.y - 0.9 * k * up); const fov = c.fov; c.fov = mix(fov, Math.max(fov, 68), k * up); if (Math.abs(c.fov - fov) > 0.01) c.updateProjectionMatrix(); c.rotateX((0.31 + 0.10 * near - 0.16 * down) * k * up); c.updateMatrixWorld();
@@ -303,7 +303,7 @@ BLFX.pour = (dt, k) => { // drops leave the ground and fall upwards into the pil
 
 // ---------- What happens, seen and heard ----------
 function blGrass(on) { const g = R.grass; if (g) for (const m of [g.near, g.far]) if (m && m.material.visible !== on) m.material.visible = on; } // the grove is bare while it stands there: black grass would hide black signs (js/world.js shows and hides the meshes itself, so it is the paint of them that goes)
-BLFX.start = () => { blOwnEyes();
+BLFX.start = () => { blOwnEyes(); BLFX.lensK = 0;
   const F = BLFX, B = BLIGHT; if (F.g) BLFX.stop(); blBodyBuild(); F.g = new THREE.Group(); F.up = 0; F.eyes = 0; F.eyesTo = 0; F.k = {}; F.t = 0; F.wind = 0; F.gustT = 0; F.melt = 0; F.high = false; F.lensK = 0; F.cu = null; F.cryR = 0; BLP.v = {}; BLP.w = {}; if (!BL_MAP.mask) blMapBuild();
   F.ink = blInkMesh(); F.flowM = blFlow(); F.web = blWeb(); F.root = blRoots(); F.g.add(F.ink, F.flowM, F.web, F.root, blDrops()); if (BL_BODY.ready) F.g.add(BL_BODY.mesh); R.scene.add(F.g); F.on = true;
 };
@@ -339,7 +339,7 @@ BLFX.zap = () => { stormBolt(1); const B = BLIGHT, H = BLFX.head; BLFX.bolt = { 
 BLFX.zapKnot = o => { const q = blWay(o.s, 0); BLFX.bolt = { t: 0, x: q.x, z: q.z, y: blGroundY() + q.y }; stormBolt(0.9); };
 BLFX.dragon = (act, o) => { if (typeof dragonRoar === 'function') dragonRoar(1); BLFX.fire = { t: 0, act, o }; };
 BLFX.call = (kind, auto) => { const F = BLFX; F.called = { kind, t: 0 }; blSnd('colour', kind + 1, 1, true); const fr = blFriendsOf(kind); if (fr[0]) gfVoice(fr[0], 'glad'); };
-BLFX.remind = kind => { const b = blFriendsOf(kind)[0]; if (!b) return; gfVoice(b); if (typeof cueNow === 'function') cueNow({ x: b.x * PX, y: b.z * PX, h: 2.4 }, 'x'); }; // still waiting for your call: it says so again
+BLFX.remind = kind => { const b = blFriendsOf(kind)[0]; BLFX.reminds = (BLFX.reminds || 0) + 1; if (BLFX.reminds % 3 === 2) lesson('blight_x' + BLFX.reminds, `${K('x')} calls the next guardian`, 6); if (!b) return; gfVoice(b); if (typeof cueNow === 'function') cueNow({ x: b.x * PX, y: b.z * PX, h: 2.4 }, 'x'); }; // still waiting for your call: it says so again
 BLFX.ready = kind => { BLFX.readyKind = kind; BLFX.readyT = 0; if (!BLIGHT.said.V42) { BLIGHT.said.V42 = 1; Voice.tell(...BL_SAYS.V42); lesson('blight_x', `${K('x')} calls the next guardian`, 7); } const b = blFriendsOf(kind)[0]; if (b) { gfVoice(b); if (typeof cueNow === 'function' && BLIGHT.calls < 5) cueNow({ x: b.x * PX, y: b.z * PX, h: 2.4 }, 'x'); } };
 BLFX.notYet = () => { blS(() => voice('sine', 880, 700, 0.1, 0.05)); };
 BLFX.pool = o => { blSplash(o.x, o.z, 16, 5, o.hue, 0.05, 0.16); };

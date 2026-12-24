@@ -23,7 +23,7 @@ const BL_LEVEL = { //      gentle, explorer, breaker
   keep:   [1, 1, 0.5],       // of what you won in this act, after a fall
   climb:  [3.1, 2.7, 2.6],   // up its leg (metres a second)
   knot:   [2, 3, 5],
-  swing:  [5.4, 4.2, 3.3],   // the other leg goes to and fro (seconds)
+  swing:  [5.4, 4.2, 2.8],   // the other leg goes to and fro (seconds)
   beat:   [4.4, 3.3, 2.5],   // of the heart
   shelter:[1.5, 1.15, 0.95], // how far a colour on the black water reaches
 };
