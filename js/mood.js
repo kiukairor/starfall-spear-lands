@@ -22,7 +22,7 @@ function toggleBright() { BRIGHT_AT = (BRIGHT_AT + 1) % BRIGHT.length; localStor
 const SKY_REAL = `
   uniform vec3 top, horizon, glowCol, sunColor, sunDir, cloudA, cloudB, front, bodyA1, bodyA2, bodyB1, bodyB2, ringCol, ringN;
   uniform float night, time, cover, uMask, sunSize, starAmt, bandAmt, auroraAmt, meteorAmt, smokeAmt, moonlit, behind, ringAmt, storm, broken, gap;
-  uniform vec4 bodyA, bodyB, flash; // direction and angular radius; flash: where the lightning is, how strong
+  uniform vec4 bodyA, bodyB, flash, burn; // burn: a land on fire far away: where, how wide, how strong · direction and angular radius; flash: where the lightning is, how strong
   varying vec3 vDir;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -121,6 +121,7 @@ const SKY_REAL = `
       if (smokeAmt > 0.0) { vec2 away = flatD * 0.24; float under = clamp(0.30 + (puff(q * 1.35) - puff((q + away) * 1.35)) * 3.6, 0.0, 1.0), low = exp(-up * 4.4); cloud = mix(cloud, mix(cloudA, horizon * (0.55 + 2.2 * under), clamp(low * (0.10 + 0.95 * under) + 0.07 * under, 0.0, 1.0)) * (0.65 + 0.5 * curl), smokeAmt); }
       if (flash.w > 0.001) { float a = max(dot(d, flash.xyz), 0.0); cloud += vec3(0.62, 0.72, 1.0) * flash.w * (pow(a, 26.0) * 0.9 + pow(a, 5.0) * 0.16) * (0.25 + 1.1 * (1.0 - thick) * curl + 0.5 * light); }
       col = mix(col, cloud, solid);
+      if (burn.w > 0.0) { float b = pow(max(dot(flatD, burn.xy), 0.0), burn.z) * burn.w; col += mix(vec3(1.0, 0.36, 0.09), vec3(0.62, 0.12, 0.035), smoothstep(0.0, 0.42, up)) * b * exp(-up * 2.4) * (0.45 + 0.9 * puff(q * 1.35 + 3.0)) * (1.0 - 0.45 * solid); }
       // Rain hangs from the front like smoke from a comb.
       float shaft = storm * smoothstep(0.62, 0.98, fr) * smoothstep(0.24, 0.02, h) * smoothstep(0.42, 0.62, puff(vec2(atan(flatD.x * front.z - flatD.y * front.x, dot(flatD, front.xz)) * 5.0 + h * 1.6, 2.0 + time * 0.004))); col = mix(col, mix(cloudA, horizon, 0.30) * lum, shaft * 0.72);
       if (flash.w > 0.25) { vec2 F = normalize(flash.xz); float side = atan(d.x * F.y - d.z * F.x, dot(d.xz, F)), s = floor(flash.y * 977.0), zig = (noise(vec2(h * 26.0, s)) - 0.5) * 0.10 + (noise(vec2(h * 95.0, s + 4.0)) - 0.5) * 0.028, w = 0.0011 + 0.0022 * smoothstep(0.0, 0.3, h); float line = smoothstep(w, 0.0, abs(side - zig)) * smoothstep(-0.01, 0.01, h) * smoothstep(0.30, 0.20, h), glowB = exp(-abs(side - zig) * 46.0) * smoothstep(0.34, 0.1, h) * step(0.0, h); col += vec3(0.80, 0.86, 1.0) * (line * 5.0 + glowB * 0.28) * smoothstep(0.25, 0.7, flash.w); }
@@ -132,10 +133,10 @@ const SKY_REAL = `
   }`;
 function moodSky(L) { // which of the two skies hangs over this world
   if (!R.sky) return; const u = R.skyUniforms, v3 = c => ({ value: new THREE.Color(c) });
-  if (!u.storm) Object.assign(u, { storm: { value: 0 }, broken: { value: 0 }, gap: { value: 0 }, flash: { value: MOOD.bolt }, glowCol: v3('#875'), cloudA: v3('#333'), cloudB: v3('#aaa'), front: { value: new THREE.Vector3(-0.6, 0, -0.8) } });
+  if (!u.storm) Object.assign(u, { storm: { value: 0 }, broken: { value: 0 }, gap: { value: 0 }, flash: { value: MOOD.bolt }, burn: { value: new THREE.Vector4() }, glowCol: v3('#875'), cloudA: v3('#333'), cloudB: v3('#aaa'), front: { value: new THREE.Vector3(-0.6, 0, -0.8) } });
   if (!R.skyOld) { R.skyOld = R.sky.material; R.skyReal = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SKY_SHADER.vertex, fragmentShader: SKY_REAL, side: THREE.BackSide, depthWrite: false, fog: false }); }
   R.sky.material = L.real ? R.skyReal : R.skyOld; if (!L.real) return;
-  u.cloudA.value.set(L.cloud[0]); u.cloudB.value.set(L.cloud[1]); u.broken.value = L.broken ? 1 : 0; u.gap.value = L.gap ?? 0.6; u.front.value.set(...(L.front || [-0.6, 0, -0.8])).normalize();
+  u.cloudA.value.set(L.cloud[0]); u.cloudB.value.set(L.cloud[1]); u.broken.value = L.broken ? 1 : 0; u.burn.value.set(0, -1, 7, L.burn ? L.burn[2] : 0); u.gap.value = L.gap ?? 0.6; u.front.value.set(...(L.front || [-0.6, 0, -0.8])).normalize();
 }
 
 // ---------- The last pass ----------
