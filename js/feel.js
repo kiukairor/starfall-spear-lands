@@ -119,7 +119,6 @@ function perfectDodge() {
   G.counterT = FEEL.counter;
   p.dashCd = 0.05;
   p.invuln = Math.max(p.invuln, 0.35);
-  floater(p.x, p.y, 'PERFECT', '#9ff4ff', 2.6, 'word');
   R.rings.push({ x: p.x, y: p.y, r: 0, max: 210, life: 0.5, color: '#7fefff' });
   shockwave(p.x, p.y, 0.7);
   sfx('focus');
@@ -275,7 +274,8 @@ function impactFeedback(e, w, dirX, dirY, crit, melee, killed) {
   const x = e.x - dirX * e.r * 0.6, y = e.y - dirY * e.r * 0.6;
   sparks(x, y, s === 'metal' ? '#ffd08a' : s === 'stone' ? '#ffe9c8' : shadeHex(e.type.color, 0.45), big ? 20 : 9, h, dirX, dirY, big ? 1.7 : 1.1);
   R.flashes.push({ x, y, life: 0.07, color: w.glow || '#fff2d8', h, size: big ? 2.6 : 1.5 });
-  e.lean = Math.min(1, (e.lean || 0) + (big ? 0.9 : 0.5)); e.leanX = dirX; e.leanY = dirY;
+  if (s !== 'metal') for (let i = 0; i < (big ? 5 : 2); i++) puff(x + rand(-6, 6), y + rand(-6, 6), s === 'stone' ? '#a99f90' : '#8f8474', h + rand(-0.2, 0.2)); // dust out of the clothes
+  e.lean = Math.min(1, (e.lean || 0) + (big ? 1 : 0.68)); e.leanX = dirX; e.leanY = dirY;
   if (!melee) { sfx(crit ? 'crit' : 'hit', 0.55); return; }
   stopTime(killed ? 0.085 : w.finisher ? 0.1 : crit ? 0.075 : e.type.mass >= 2.5 ? 0.055 : 0.045);
   shakeCamera(killed || w.finisher ? 11 : crit ? 8 : 4);
@@ -511,6 +511,7 @@ function rimLight(view, e) {
 }
 
 // Lean, recoil and wind-up of any enemy model, on top of its own animation.
+const weakK = (e, dt) => { const w = !e.dead && !e.type.boss && !e.storyBoss && !e.type.rooted && !e.cart && e.spawnT <= 0 && e.hp > 0 && e.hp < e.maxHp * 0.25 ? 1 : 0; return (e.weak = clamp((e.weak || 0) + clamp(w - (e.weak || 0), -dt * 3, dt * 3), 0, 1)); };
 function poseEnemy(e, v) {
   v.rotation.order = 'YXZ';
   const wind = e.windT > 0 ? 1 - e.windT / e.windMax : e.cast ? 1 - e.cast.t / e.cast.max : 0;
@@ -526,6 +527,13 @@ function poseEnemy(e, v) {
     const k = e.lean * e.lean * 0.5 / Math.max(1, e.type.mass * 0.7);
     rx += f * k; rz += s * k;
     e.lean = Math.max(0, e.lean - R.dt * 4.2);
+  }
+  const w = weakK(e, R.dt); if (w > 0) { // under a quarter of its life: it sways, bends and now and then nearly falls; a machine sheds sparks and smoke
+    const q = G.time * 2.1 + (e.x0 || (e.x0 = Math.random() * 9)), trip = Math.pow(Math.max(0, Math.sin(q * 0.55)), 14), side = Math.sin(q * 0.31) > 0 ? 1 : -1, big = 1 / Math.max(1, e.type.mass * 0.5);
+    rx += w * (0.13 + 0.05 * Math.sin(q * 1.7) + 0.30 * trip * big); rz += w * (0.10 * Math.sin(q) + 0.22 * side * trip * big);
+    if (R.dt > 0 && trip > 0.6 && e.tripAt !== Math.floor(q)) {
+      e.tripAt = Math.floor(q); const h = (e.type.fly || 0) + bodyHeight(e) * 0.6; if (surfaceOf(e.type) === 'metal') { sparks(e.x, e.y, '#ffc27a', 7, h, 0, 0, 0.8, 0.7); for (let i = 0; i < 3; i++) puff(e.x + rand(-8, 8), e.y + rand(-8, 8), '#3a3632', h + 0.2 * i); } else for (let i = 0; i < 4; i++) puff(e.x + rand(-14, 14), e.y + rand(-14, 14), '#8f8474', 0.1);
+    }
   }
   v.rotation.x = rx; v.rotation.z = rz;
   if (v.userData.rim) v.userData.rim.rimK.value = v.userData.kind === 'human' ? 0.55 + wind * 2.6 : v.userData.kind === 'sculpt' ? 0.14 + wind * 1.3 : 0.16 + wind * 0.9;

@@ -107,6 +107,7 @@ function markSafe(dt) {
 // The shelter you rested at, if it is nearer than the last safe spot on your way.
 function wakeSpot(fell) {
   if (onRoad()) return roadWake();
+  if (onNocturne()) { const q = nightWake(); if (q) return q; } // js/ballroom.js
   const s = safeSpot(fell), r = restSpot();
   return r && (!s || dist(r.x, r.y, fell.x, fell.y) < dist(s.x, s.y, fell.x, fell.y)) && dist(r.x, r.y, fell.x, fell.y) < 60 * PX ? r : s;
 }

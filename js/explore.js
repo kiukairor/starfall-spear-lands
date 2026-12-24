@@ -148,7 +148,7 @@ function lookCamera(dt) {
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
     const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
     LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
-    const room = LOOK.room = (LOOK.room || 0) + (kilnRoom() - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
+    const room = LOOK.room = (LOOK.room || 0) + (Math.max(kilnRoom(), giantRoom()) - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
     const over = LOOK.aloft = (LOOK.aloft || 0) + ((p.deck === 2 && SMOKE.on ? clamp((-2.6 - x + SMOKE.x) / 2.4, 0, 1) * clamp(Math.cos(yaw) * 2, 0, 1) : 0) - (LOOK.aloft || 0)) * Math.min(1, rd * 3); // Old Smoke: with the boiler behind you the camera looks over it, between the chimneys
     LOOK.calm = (LOOK.calm || 0) + ((G.combatT > 0 || c.frame.big > 0.05 || LOOK.match > 0.05 ? 0 : 1) - (LOOK.calm || 0)) * Math.min(1, rd * 1.4); // mood: nobody after you, then the hero is small and the land is large
     const dMax = (2.75 + 0.6 * LOOK.calm) * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45 + over * 1.75;
@@ -345,7 +345,7 @@ function noticePlayer(e, dt, dx, dy, d) {
     e.losT = (e.losT || 0) - dt;
     if (e.losT <= 0) { e.losT = 0.22; e.los = d < 1500 && clearLine(e.x, e.y, p.x, p.y); e.gap = e.los && !e.type.fly && !walkLine(e.x, e.y, p.x, p.y); if (!e.los || e.gap) e.crumb = lastSeenCrumb(e, e.gap); }
     e.lostT = e.los && d < 1150 && !(e.gap && !e.crumb && !e.type.ranged) ? 0 : (e.lostT || 0) + dt;
-    if (e.lostT > 9 || d > 2000) { e.aware = false; e.alert = 0.3; e.lostT = 0; e.crumb = null; if (d < 1200) tellHead(e, '…', '#cfd8dc'); }
+    if (e.lostT > 9 || d > 2000) { e.aware = false; e.alert = 0.3; e.lostT = 0; e.crumb = null; if (d < 1200) noticed(e, 0.2); }
     return true;
   }
   if (d > 1000) { e.alert = Math.max(0, e.alert - dt * 0.2); return false; }
@@ -358,18 +358,23 @@ function noticePlayer(e, dt, dx, dy, d) {
   if (heard) { gain = Math.max(gain, q.kind === 'sleep' ? 2.2 : 1.8); e.ix = p.x; e.iy = p.y; }
   if (q.kind === 'ambush' && e.los && d < 300) gain = 9;
   if (d < e.r + p.r + 26 && !G.sneak) gain = 9;
-  if (gain) { if (e.alert < 0.25 && e.alert + gain * dt >= 0.25) { tellHead(e, '?', '#ffe08a'); sfx('ui', 0.4); } e.alert += gain * dt; e.calmT = 1.6; if (e.los) { e.ix = p.x; e.iy = p.y; } }
+  if (gain) { if (e.alert < 0.25 && e.alert + gain * dt >= 0.25) { noticed(e, 0.5); sfx('ui', 0.4); } e.alert += gain * dt; e.calmT = 1.6; if (e.los) { e.ix = p.x; e.iy = p.y; } }
   else if ((e.calmT = (e.calmT || 0) - dt) <= 0) e.alert = Math.max(0, e.alert - dt * 0.3);
   if (e.alert >= 1) { alarm(e); return true; }
   return false;
 }
 function lastSeenCrumb(e, gap) { for (let i = G.crumbs.length - 1; i >= 0; i--) { const c = G.crumbs[i]; if (dist(c.x, c.y, e.x, e.y) < 1300 && walkLine(e.x, e.y, c.x, c.y)) return c; } return gap ? null : e.crumb || null; }
-function tellHead(e, text, color) { R.floaters.push({ x: e.x / PX, y: (e.type.fly || 0) + bodyHeight(e) + 0.55, z: e.y / PX, text, color, life: 1.1, age: 0, kind: 'word' }); }
+// It has seen you: no sign in the air. The head snaps round, the eyes light up, one sharp sound. With k below 1: it has only heard something,
+// or gives up; then the eyes glimmer for a moment and nothing else happens.
+function noticed(e, k = 1) {
+  if (k === 1) { e.face = Math.atan2(G.player.y - e.y, G.player.x - e.x); e.lean = 0; } const h = (e.type.fly || 0) + bodyHeight(e) * 0.9, a = e.face;
+  R.flashes.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y + Math.sin(a) * e.r * 0.6, life: 0.14 + 0.1 * k, color: k < 1 ? '#c8b48a' : e.type.robot ? '#ff5a3a' : '#ffb27a', h, size: 0.4 + 0.5 * k });
+}
 function alarm(e, quiet = false) {
   if (e.aware) return;
   const first = !G.enemies.some(o => o.aware && !o.dead);
   e.aware = true; e.alert = 1; e.los = true; e.lostT = 0; e.atkCd = Math.max(e.atkCd, 0.35);
-  if (!quiet) { tellHead(e, '!', '#ff6a4a'); if (first) sfx('tell', 0.9); }
+  if (!quiet) { noticed(e); sfx('tell', first ? 1 : 0.4); }
   // It calls the others in its group.
   if (e.pack.members) for (const o of e.pack.members) if (o !== e && !o.dead && !o.aware && dist(o.x, o.y, e.x, e.y) < 800) { o.alert = Math.max(o.alert, 0.7); o.ix = G.player.x; o.iy = G.player.y; o.calmT = 3; o.called = true; }
   if (e.pack.kind === 'ambush') lesson('ambush', 'Ambush! Give yourself room, then pick them apart', 4);
@@ -395,7 +400,7 @@ function idleLife(e, dt) {
   const home = dist(e.x, e.y, e.hx, e.hy) > 40 ? go(e.hx, e.hy, 0.45) : null;
   if (home) { e.homeT = (e.homeT || 0) + dt; if (e.homeT < 20) return home; e.hx = e.x; e.hy = e.y; }
   e.homeT = 0;
-  if (q.kind === 'sleep') { if (Math.random() < dt * 0.35 && dist(e.x, e.y, G.player.x, G.player.y) < 900) R.floaters.push({ x: e.x / PX, y: bodyHeight(e) * 0.8, z: e.y / PX, text: 'z', color: '#cfe0ea', life: 1.6, age: 0, kind: '' }); }
+  if (q.kind === 'sleep') { if (Math.random() < dt * 0.35 && dist(e.x, e.y, G.player.x, G.player.y) < 900) puff(e.x, e.y, '#9aa4ac', bodyHeight(e) * 0.8); }
   else e.face = lerpAngle(e.face, e.face0 + Math.sin(G.time * 0.45 + e.turnSeed) * (q.kind === 'ambush' ? 0.25 : 0.95), 1 - Math.pow(0.05, dt));
   return { mx: 0, my: 0 };
 }
@@ -403,7 +408,6 @@ function idleLife(e, dt) {
 // A blow it did not see coming.
 function sneakBonus(e) {
   if (!e.pack || e.aware || e.type.boss) return 1;
-  floater(e.x, e.y, 'Ambush', '#ffd98a', 2.5, 'word');
   slowMotion(0.35, 0.35);
   sfx('crit', 0.9);
   G.prog.sneaks = (G.prog.sneaks || 0) + 1;
@@ -492,6 +496,7 @@ function makePlaceModel(q) {
     g.add(packParts(pipes)); g.userData.light = glow('#9fe0ff', 2.6, 0, 1.2, -0.6, g, 0.4); g.rotation.y = -0.9;
     return g;
   }
+  if (q.id === 'n_name') return g; // the stone itself is built by js/case.js
   if (q.id === 'k_tent') return makeRoadTent(g); // js/longroad.js
   if (q.id === 'p_star') return makePedestals(g);
   if (q.id === 'p_egg') return makeEgg(g);

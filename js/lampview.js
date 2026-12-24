@@ -49,7 +49,7 @@ function bkBuild() {
 }
 const bkM = new THREE.Object3D();
 function viewVaultCase(dt) {
-  const V = BK.view, c = bkC(), near = G.player.under || BK.step === 'after' && Math.hypot(heroAt().x - 88, heroAt().z - 32) < 14 || BK.step !== 'g_out' && Math.hypot(heroAt().x - 88, heroAt().z - 32) < 14; V.vault.visible = near; if (!near) { V.breath.count = 0; V.puffs.length = 0; return; }
+  const V = BK.view, c = bkC(), near = G.player.under || BK.step === 'after' && Math.hypot(hallMe().x - 88, hallMe().z - 32) < 14 || BK.step !== 'g_out' && Math.hypot(hallMe().x - 88, hallMe().z - 32) < 14; V.vault.visible = near; if (!near) { V.breath.count = 0; V.puffs.length = 0; return; }
   const gone = BK.step === 'g_out' || BK.step === 'after', h = gone ? 3 : clamp(BK.hold, 0, 3), a = easeIO(clamp(h, 0, 1)), b = easeIO(clamp(h - 1, 0, 1)), k = easeIO(clamp(h - 2, 0, 1)), p = G.player, px = p.x / PX - 88, pz = p.y / PX - 32, l = Math.hypot(px, pz) || 1;
   V.lid.position.set(-px / l * 0.62 * a, a * 0.9 - (gone ? 0.9 : 0), -pz / l * 0.62 * a); if (gone) V.lid.position.set(0, 0, 0); V.lid.rotation.z = gone ? 0 : a * 0.12;
   V.globe.visible = h > 1.001; V.globe.position.set(mix(px * 0.75, 0.17, b), mix(0.3, 0, b), mix(pz * 0.75, 0.05, b)); if (gone) V.globe.position.set(0, 0, 0);

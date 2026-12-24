@@ -7,6 +7,20 @@
 //   t: terminal of each sector · q: where its story steps happen, in story order
 //   places: [id, sector, kind, x, y, name, words, extra]   things worth finding
 //   packs:  [sector, kind, x, y, types or null, to x, to y]   who is out there, and what they are doing
+// The Black Citadel of Nocturne, in metres. hall, ramp and bridge: x0, z0, x1, z1. court and clock: x, z, radius. arena: x, z, radius, height of its floor.
+// tower: x, z, radius, width of the stair, how far it climbs (three turns, starting at `turn`, towards the east); top: radius of the last stone.
+const CITADEL = { hall: [27, 17, 51, 32], court: [18.6, 24.5, 7.2], clock: [7.6, 24.5, 4.4], ramp: [5.4, 28.6, 8.6, 37.2], arena: [16, 45.5, 11.5, 5], bridge: [13, 56, 16.2, 59.4], tower: [14.5, 66, 8.2, 1.8, 13], turn: -Math.PI / 2, top: 2.35 };
+function citadelD(x, z) { // distance to its floors, negative on them
+  const C = CITADEL, box = (a, b, c, d) => Math.max(a - x, x - c, b - z, z - d), disc = q => Math.hypot(x - q[0], z - q[1]) - q[2];
+  return Math.min(box(...C.hall), box(50, 23, 55, 26), box(24, 23.2, 28, 25.8), disc(C.court), box(10.5, 23.2, 13.5, 25.8), disc(C.clock), box(C.ramp[0], 27, C.ramp[2], 39), disc(C.arena), box(...C.bridge), disc(C.tower));
+}
+const citadelLand = (x, z, v) => (x < 62 && z < 78 ? Math.min(v, citadelD(x, z)) : v);
+function citadelWall(x, z, y) { // around it the cliffs sink to rubble, so that the sky is free; under the arena stands a rock
+  if (x > 80 || z > 90) return y; const d = Math.max(0, citadelD(x, z)), n = 0.5 + 0.5 * Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.6)) * Math.cos(z * 0.8 + x * 0.3), a = CITADEL.arena, r = CITADEL.ramp;
+  const k = clamp((d - 3) / 11, 0, 1), rock = 1 - clamp((Math.hypot(x - a[0], z - a[1]) - a[2] - 1.2 - n) / 5, 0, 1), side = x > r[0] - 3 && x < r[2] + 3 && z > r[1] && z < r[3] ? (z - r[1]) / (r[3] - r[1]) * 4.7 : 0;
+  return Math.max(mix(0.25 + 1.5 * n * Math.min(1, d / 2), y, k * k * (3 - 2 * k)), (a[3] - 0.35 + 0.3 * n) * rock * rock * (3 - 2 * rock), side);
+}
+
 const LAYOUTS = {
   haven: {
     style: { haven_outpost: ['bank', 3.2], overgrown_ruins: ['cliff', 5.5], scrap_fields: ['cliff', 6], whisper_woods: ['bank', 2.2] },
@@ -50,6 +64,9 @@ const LAYOUTS = {
       ['g_isle', 'glacius_base', 'shrine', 102, 42.4, 'The Keeper\'s Lamp', 'A lamp that has burned for nine thousand years. Your hands stop shaking. The glass is the same as in the lights of the Lumen.'],
       ['g_core', 'frozen_lake', 'log', 60.6, 24.2, 'Lab Terminal Seven', '"The thing under the lake is not frozen. It is waiting. I asked for a transfer."'],
       ['g_boat', 'frozen_lake', 'log', 60.4, 40.6, 'The Ice Boat', '"We saw a light under us, moving. Then we saw that it was following the boat."'],
+      ['g_wing', 'glacius_base', 'log', 100, 27.5, 'A Wing', '"Wing, right. Found beside a furrow of black glass. The left one was never handed in."'],
+      ['g_flag', 'glacius_base', 'log', 84, 36.5, 'A Flag', '"Two eyes, nine teeth. Found on the terrace. Nobody had seen a ship. It smells of smoke, and it is still wet."'],
+      ['g_draw', 'glacius_base', 'log', 108, 36.5, 'A Drawing, Wax on Paper', '"Haven. The artist was six, and would like it back."'],
       ['g_ledge', 'glacius_base', 'shrine', 76, 32, 'The Frozen Hymn', 'Wind plays the iron ribs like pipes. Stand still and it becomes a tune.'],
       ['g_hut', 'glacius_base', 'rest', 122.2, 23.6, 'Lost Property: the Climber\'s Shelter', 'Four names are scratched inside the door. Three are crossed out.'],
       ['g_den', 'glacius_base', 'cache', 123.6, 23.6, 'Lost Property: the Yeti\'s Larder', 'Boots, a sled, a whole crate of supplies. It keeps what it cannot eat.', { gold: 160, potion: 1 }],
@@ -103,34 +120,28 @@ const LAYOUTS = {
       ['k_tent', 'dune_sea', 'rest', 46.6, 72.3, 'The Deserter\'s Tent', 'A Syndicate uniform, neatly folded, under a stone. Tea for two.'],
     ],
   },
-  nocturne: {
-    style: { nocturne_refuge: ['bank', 3], grave_fields: ['bank', 2], hollow_woods: ['bank', 3.4], black_citadel: ['cliff', 10] },
-    rooms: [[106, 106, 14.5, 0], [121, 119, 7.5, 0], [50, 106, 12, 0], [22, 118, 9, 1.6], [20, 90, 8, 0], [100, 52, 8, 0], [122, 40, 8, 1.8], [96, 22, 9, 0], [26, 26, 17, 0], [57, 24, 7, 1.4], [30, 58, 7, 2], [126, 76, 5, 1.6], [52, 128, 5, 0]],
-    paths: [[5, 93, 107, 80, 99, 68, 111, 60, 107], [4.8, 50, 106, 36, 114, 22, 118], [4.8, 22, 118, 11, 104, 20, 90], [4.6, 40, 100, 30, 96, 20, 90], [4.8, 20, 90, 12, 78, 27, 69, 30, 58, 22, 48, 26, 40], [4.8, 107, 93, 118, 81, 104, 68, 100, 52], [4.2, 118, 81, 126, 76], [4.8, 100, 52, 112, 49, 122, 40], [4.8, 122, 40, 118, 25, 106, 28, 96, 22], [4.6, 100, 52, 88, 44, 90, 32, 96, 22], [4.8, 96, 22, 80, 16, 70, 29, 57, 24, 42, 26], [4, 50, 116, 52, 128]],
+  nocturne: { // the south-east as it always was; the Citadel is a ruin without a roof: hall, court, clock room, a rock with a floor on it, a tower with a stair wound round it (CITADEL above)
+    style: { nocturne_refuge: ['bank', 3], grave_fields: ['bank', 2], hollow_woods: ['bank', 3.4], black_citadel: ['cliff', 7] },
+    rooms: [[106, 106, 14.5, 0], [121, 119, 7.5, 0], [79, 115, 11.6, 0], [50, 106, 12, 0], [22, 118, 9, 1.6], [20, 90, 8, 0], [100, 52, 8, 0], [122, 40, 8, 1.8], [96, 22, 9, 0], [58, 24, 6.5, 0], [38, 52, 5.5, 0], [126, 76, 5, 1.6], [52, 128, 5, 0]],
+    paths: [[5, 93, 107, 80, 101, 68, 111, 60, 107], [4.8, 50, 106, 36, 114, 22, 118], [4.8, 22, 118, 11, 104, 20, 90], [4.6, 40, 100, 30, 96, 20, 90], [4.8, 20, 90, 18, 82, 31, 77, 36, 65, 38, 52], [4.8, 107, 93, 118, 81, 104, 68, 100, 52], [4.2, 118, 81, 126, 76], [4.8, 100, 52, 112, 49, 122, 40], [4.8, 122, 40, 118, 25, 106, 28, 96, 22], [4.6, 100, 52, 88, 44, 90, 32, 96, 22], [4.8, 96, 22, 80, 16, 70, 29, 58, 24], [4, 50, 116, 52, 128]],
     rocks: [[53, 102, 1.8], [44, 109, 1.5], [98, 25, 1.6], [101, 49, 1.3]],
+    land: citadelLand, wall: citadelWall, deck: true, clear: [[39, 24.5, 15], [19, 24.5, 9], [8, 24.5, 6], [16, 45.5, 14], [14.5, 66, 10], [7, 33, 5], [89, 42, 7]],
+    lakes: { nocturne_refuge: [[79, 115.5, 2, 3.5, 'moonpond']] },
     home: { t: [106, 106], ship: [15, 13], hub: [-6.5, -8.5, 0.4], kart: [-10, 5, 1.2], npc: [[-5, 2], [4.6, 6.6]], houses: [[5.5, -10.5, 0.6, -0.4], [-1, 11, 0.55, 3], [11, -3, 0.5, -1.4]] },
-    t: { grave_fields: [50, 107], hollow_woods: [100, 53], black_citadel: [57, 25] },
-    q: { black_citadel: [[25, 25]] },
+    t: { grave_fields: [50, 107], hollow_woods: [100, 53], black_citadel: [58, 26] },
     places: [
       ['n_crypt', 'grave_fields', 'cache', 52, 129, 'The Unlocked Crypt', 'Opened from the inside. Nobody took the silver.', { gold: 420, potion: 1 }],
       ['n_name', 'grave_fields', 'log', 23, 121, 'A Fresh Headstone', 'It carries your name. The date is smudged. You feel strangely better for having seen it.'],
       ['n_lamp', 'grave_fields', 'shrine', 18, 87, 'The First Lantern', 'Lit on the night the sun went out, and never since put down. They say it was lit from a light that went over, once, very fast.'],
       ['n_fire', 'hollow_woods', 'rest', 126, 76, 'The Ring of Lanterns', 'The dark stops at the edge of the light, as if at a door.'],
       ['n_tree', 'hollow_woods', 'shrine', 124, 37, 'The Hanging Tree', 'Bells instead of leaves. They ring when nothing passes.'],
-      ['n_gate', 'black_citadel', 'log', 60, 21, 'The Doorkeeper\'s Book', '"Visitors tonight: none. Visitors who left: none. Visitors still inside: do not ask me."'],
-      ['n_view', 'black_citadel', 'vista', 31, 60, 'The Kneeling Place', 'The Citadel fills the sky. Somebody wore two hollows in this stone.'],
+      ['n_gate', 'black_citadel', 'log', 60, 20, 'The Doorkeeper\'s Book', '"Visitors tonight: none. Visitors who left: none. Visitors still inside: do not ask me."'],
+      ['n_view', 'black_citadel', 'vista', 37, 57, 'The Kneeling Place', 'The Citadel fills the sky. Somebody wore two hollows in this stone.'],
       ['n_coin', 'grave_fields', 'log', 36, 113, 'The Ferryman\'s Tin', 'Two coins for each eye, as is proper. The tin holds eleven hundred.'],
-      ['n_sled', 'hollow_woods', 'cache', 89, 42, 'The Runaway Hearse', 'The horses are gone. The box in the back is full of something other than its owner.', { gold: 460, potion: 2 }],
-      ['n_ink', 'black_citadel', 'cache', 21, 50, 'The Assassin\'s First Knife', 'A child\'s knife, a purse, a list of one name. The name is Shade.', { gold: 480, potion: 1 }],
+      ['n_sled', 'hollow_woods', 'cache', 93.6, 35.2, 'The Runaway Hearse', 'The horses are gone. The box in the back is full of something other than its owner.', { gold: 460, potion: 2 }],
+      ['n_ink', 'black_citadel', 'cache', 39, 49, 'The Assassin\'s First Knife', 'A child\'s knife, a purse, a list of one name. The name is Shade.', { gold: 480, potion: 1 }],
     ],
-    packs: [
-      // The dead lie still until someone runs past them.
-      ['grave_fields', 'sentry', 66, 110, ['skeleton_archer']], ['grave_fields', 'sleep', 47, 101, ['husk', 'husk']], ['grave_fields', 'patrol', 55, 110, ['bone_sentinel'], 45, 112], ['grave_fields', 'ambush', 30, 116, ['husk', 'wraith']], ['grave_fields', 'elite', 20, 113, ['bone_sentinel']], ['grave_fields', 'sleep', 13, 101, ['husk', 'husk']], ['grave_fields', 'sentry', 51, 122, ['wraith']],
-      // The woods: things that hunt by ear.
-      ['hollow_woods', 'patrol', 114, 78, ['werewolf'], 106, 68], ['hollow_woods', 'sleep', 98, 55, ['night_bat', 'night_bat']], ['hollow_woods', 'sentry', 113, 48, ['void_cultist']], ['hollow_woods', 'ambush', 119, 30, ['shadow', 'shadow']], ['hollow_woods', 'elite', 97, 24, ['werewolf']], ['hollow_woods', 'sleep', 90, 36, ['werewolf']],
-      // The road of the Citadel is watched from both ends.
-      ['black_citadel', 'patrol', 76, 20, ['void_cultist', 'bone_sentinel'], 69, 28], ['black_citadel', 'sentry', 54, 27, ['bone_sentinel']], ['black_citadel', 'elite', 26, 67, ['vampire']], ['black_citadel', 'ambush', 24, 54, ['void_cultist', 'bone_sentinel']],
-    ],
+    packs: [], // nobody lies in wait here any more: somebody has stolen the moon, and that is worse
   },
   pyra: {
     style: { pyra_base: ['cliff', 5], ember_wastes: ['drop', 7], dragon_spire: ['cliff', 9], void_gate: ['drop', 9] },

@@ -148,7 +148,7 @@ async function loadScenery() {
     SCENERY.ready = true;
     SCENERY.version++;
     await loadWorldTrees(); SCENERY.version++;
-    await loadIceWave(); await loadTowers(); await loadTemple(); await loadVoidGate(); lateLand(); await loadKeshModels();
+    await loadIceWave(); await loadTemple(); await loadVoidGate(); lateLand(); await loadKeshModels();
   } catch (err) {
     console.warn('Scanned scenery could not be loaded, using the sculpted one.', err);
   }
@@ -174,7 +174,7 @@ function applyScenery() {
   }
 }
 const ROCK_TINT = { // the photographed boulders are brown: this brings them to the stone of the cliffs beside them
-  haven: [0.46, 0.45, 0.42], glacius: [0.30, 0.36, 0.46], verdant: [0.52, 0.60, 0.42], kesh: [0.62, 0.44, 0.30], nocturne: [0.45, 0.46, 0.62], pyra: [0.44, 0.35, 0.33],
+  haven: [0.46, 0.45, 0.42], glacius: [0.30, 0.36, 0.46], verdant: [0.52, 0.60, 0.42], kesh: [0.62, 0.44, 0.30], nocturne: [0.42, 0.41, 0.39], pyra: [0.44, 0.35, 0.33],
 };
 
 loadScenery();

@@ -61,7 +61,7 @@ function friendHit(e, who, share, o = {}) {
   if (o.burn && !boss) { e.burnT = 3; e.dotDps = e.maxHp * (e.tough || 1) * o.burn / 3 * c.pack; e.dotColor = '#ff8a2a'; e.dotBy = who; }
   if (dmg >= 1) floater(e.x, e.y, `${Math.round(dmg)}`, F.color, 1.9 + (e.type.fly || 0), o.big || o.line || boss ? 'big' : 'hit');
   if (AUDIO.ctx && who === 'kiln') sfx('boom', o.big ? 0.4 : 0.22); sparks(e.x, e.y, F.color, o.big || o.line ? 30 : 14, 1.1, o.dx || 0, o.dy || 0, 1.2);
-  if (e.hp <= 0) { floater(e.x, e.y, F.name + '!', F.color, 2.9, 'word'); killEnemy(e, o.dx || 0, o.dy || 0); }
+  if (e.hp <= 0) { killEnemy(e, o.dx || 0, o.dy || 0); }
   return dmg;
 }
 function stopBoss(e, secs) { // it forgets what it was doing
@@ -70,7 +70,7 @@ function stopBoss(e, secs) { // it forgets what it was doing
 // One tenth left: they hold it down, and the last blow is yours.
 function holdDown(e, who) {
   if (e.held && G.time < e.held) return; e.held = G.time + 12; e.brokenT = 4.5; stopBoss(e, 4.5); FR.order = null;
-  slowMotion(0.7, 0.3); shakeCamera(14); sfx('impact', 0.7); shockwave(e.x, e.y, 0.9); floater(e.x, e.y, 'NOW', '#ffe2a0', bodyHeight(e) * 0.9, 'word');
+  slowMotion(0.7, 0.3); shakeCamera(14); sfx('impact', 0.7); shockwave(e.x, e.y, 0.9); cueNow(e, K(' '));
   FR.net = { e, t: 4.5 }; if (kilnAge() === 3) dragonLands(e);
   if (!e.heldOnce) { e.heldOnce = true; Voice.stop(); Voice.tell(...FR_LINES.hold); }
 }

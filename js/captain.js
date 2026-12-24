@@ -92,6 +92,7 @@ const CAPTAIN_FILMS = [
   ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_brann, film: () => { captainAt(HALL.arch.x, HALL.arch.z, 3); calendarScene(anomState(G.prog)); } })],
   ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_thief })],
   ['Glacius: the way out, and the eye', () => captainGo({ step: STEP_AT.g_out })],
+  ['Glacius: only the wave and the eye', () => captainGo({ step: STEP_AT.g_look, film: () => { captainAt(108, 32.6, 1); hallFilm(); } })],
   ['Kesh: the jump from the Lumen', () => captainArrive('kesh')],
   ['Kesh: the Wyrm looks at you', () => captainGo({ step: STEP_AT.k_back, film: () => wyrmLooks(completeStep) })],
   ['Kesh: the big brake, and the first night ever', () => captainGo({ step: STEP_AT.k_still, film: () => nightFilm(completeStep) })],

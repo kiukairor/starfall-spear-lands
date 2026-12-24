@@ -36,14 +36,16 @@ const caseX = n => 113 - (n - 3) * 2.875;
 for (let n = 2; n <= 20; n++) HALL.cases.push({ n, x: caseX(n), z: 18.1, w: 2.1, d: 0.95, h: 2.7, low: false });
 HALL.cases.push({ n: 1, x: 61.2, z: 28.4, w: 1.1, d: 1.1, h: 2.2, low: false });
 // Low desk cases between the pillars: they part the nave from the aisles, and one can crouch behind them. By each pillar there is a way through.
-for (const z of [26, 38]) for (let i = 0; i < 7; i++) if (!(z === 26 && i === 6)) HALL.cases.push({ n: 0, x: 68 + i * 8, z, w: 3.6, d: 0.9, h: 1.08, low: true });
+// Three of them are tall, and hold what one stops for: a wing, a flag, a drawing by a child.
+const SHOWN = { wing: { x: 100, z: 26, h: 4.35 }, flag: { x: 84, z: 38, h: 3.3 }, drawing: { x: 108, z: 38, h: 2.6 } };
+for (const z of [26, 38]) for (let i = 0; i < 7; i++) if (!(z === 26 && i === 6)) { const x = 68 + i * 8, s = Object.values(SHOWN).find(q => q.x === x && q.z === z); HALL.cases.push({ n: 0, x, z, w: 3.6, d: s ? 1.0 : 0.9, h: s ? s.h : 1.08, low: !s, shown: !!s }); }
 // The Lamp Room: racks across the aisle, from shelf to shelf.
 for (const x of [70, 75.2, 80.4, 85.6, 107.4, 112.6]) HALL.shelves.push({ x, z: 42.7, w: 0.62, d: 3.6, h: 2.7 });
 
 const WATCH = []; // { id, at() -> { x, y, z } in metres, live() -> true while it does what it does }
 const LAMPS = []; // { x, z, a, on (0..1), white (0..1), blind, hen }: js/lamplighters.js
 let hallState = () => 'visit'; // 'visit', 'night', 'out' or 'after'
-const HS = { closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, front: 0, blow: null, eye: null, wait: [] };
+const HS = { closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, green: -1, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] };
 
 // ---------- Where one can walk ----------
 
@@ -70,6 +72,7 @@ function hallKeep(ent, r) {
     for (let k = 0; k < 4; k++) { const d = vaultField(x, z) + q; if (d <= 0) break; hit = true; const e = 0.05; let gx = vaultField(x + e, z) - vaultField(x - e, z), gz = vaultField(x, z + e) - vaultField(x, z - e); const l = Math.hypot(gx, gz) || 1; x -= gx / l * (d + 0.005); z -= gz / l * (d + 0.005); }
     if (z > S.z0 + 0.05) ent.under = 0; ent.x = x * PX; ent.y = z * PX; return hit;
   }
+  if (x < 47 && R.lake && LAKE_TIME.value.x > 0.99) { const dx = x - LAKE.x, dz = z - LAKE.z, l = Math.hypot(dx, dz) || 1, r0 = 11.5 + q; if (l < r0) { x = LAKE.x + dx / l * r0; z = LAKE.z + dz / l * r0; ent.x = x * PX; ent.y = z * PX; } } // open water, once it moves
   // The open stair stands in a cage; its gate is the grille.
   const c = hBox(x, z, S.x - 1.3, 40.4, S.x + 1.3, S.z0) - q;
   if (c < 0 && Math.abs(x - S.x) < 3 && z < S.z0 + 1) {
@@ -113,14 +116,15 @@ function hallHours(closed) { HS.closed = !!closed; for (const id of ['great', 'i
 function hallDark(part, seconds) { HS.dark[part] = Math.max(HS.dark[part] || 0, seconds); }
 const hallLit = part => HS.lit[part] === undefined ? 0 : HS.lit[part];
 const hallLater = (s, f) => { HS.wait.push({ t: s, f }); };
-function lampsDie(done) { HS.back = null; HS.die = { t: 0, done }; }
+function lampsDie(done) { HS.back = null; HS.die = { t: 0, done }; HS.fall = 0; }
 function lampsBack(done) { HS.die = null; HS.dead = false; HS.back = { t: 0, done }; }
 function waveToGlass(done) { HS.blow = { t: 0, done }; }
 function eyeAtGlass(done) { HS.eye = { t: 0, done }; }
 
 const HALL_DIE = 9, HALL_BACK = 6; // seconds of the two ripples
 function setHall() { // a new landing, a new game: nothing half done from before
-  Object.assign(HS, { world: R.world, closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, front: 0, blow: null, eye: null, wait: [] }); if (G.player && !G.player.over) { G.player.under = 0; G.player.lift = 0; }
+  for (const z of G.zones) for (const q of z.places) if (q.id === 'g_flag' && G.prog.story.step > STEP_AT.g_out) q.text = q.text.replace('it is still wet.', 'it is dry.'); // afterwards the museum pays, like the loaf and the spear
+  Object.assign(HS, { world: R.world, closed: false, open: { great: 1, inner: 1, coal: 0, ice: 1, grille: 0 }, dark: {}, lit: { nave: 1, gallery: 1, lamps: 1, wave: 1, porch: 1 }, die: null, back: null, dead: false, fall: -1, flood: null, green: -1, struck: 0, fog: 0, cracked: 0, blow: null, eye: null, wait: [] }); HALL_W.value.set(0, 60, 0, 1); HALL_FOG.value.set(0, 0, 0, 0); if (G.player && !G.player.over) { G.player.under = 0; G.player.lift = 0; }
 }
 function stepHall(dt) { // the simulation's part: called from stepCity
   const p = G.player; if (HS.world !== R.world) setHall();
@@ -128,7 +132,10 @@ function stepHall(dt) { // the simulation's part: called from stepCity
   for (const k in HS.lit) { const to = HS.closed || HS.dark[k] ? 0 : 1; HS.lit[k] += clamp(to - HS.lit[k], -dt * 5, dt * 1.6); }
   if (HS.die) { const D = HS.die; D.t += dt; if (D.t >= HALL_DIE) { HS.die = null; HS.dead = true; if (D.done) D.done(); } }
   if (HS.back) { const B = HS.back; B.t += dt; if (B.t >= HALL_BACK) { HS.back = null; if (B.done) B.done(); } }
-  for (const k of ['blow', 'eye']) { const B = HS[k]; if (!B) continue; B.t += dt; if (B.t >= 2) { HS[k] = null; if (B.done) B.done(); } }
+  if (R.lake) { // js/hallwave.js
+    waveCreeps(dt); if (HS.blow) { const B = HS.blow; B.t += dt; stepBlow(B); if (B.t >= HALL_FILM.struck) { HS.blow = null; if (B.done) B.done(); } }
+    if (HS.eye) { const E = HS.eye; E.t += dt; stepEye(E, dt); if (E.t >= HALL_FILM.end) { HS.eye = null; HS.fog = 0; if (E.done) E.done(); } } floodFalls(dt);
+  }
   for (let i = HS.wait.length - 1; i >= 0; i--) { const w = HS.wait[i]; if ((w.t -= dt) <= 0) { HS.wait.splice(i, 1); w.f(); } }
   if (p.under) p.lift = stairY(p.y / PX); else if (p.lift < 0) p.lift = 0;
 }
@@ -148,7 +155,7 @@ function payDebts(dt) {
   if (G.cine || G.dialogue || G.prologue || G.flight || G.title || G.combatT > 0 || G.kart || screenOpen()) { HS.payT = 0; return; } if ((HS.payT = (HS.payT || 0) + dt) < 5) return; HS.payT = 0;
   const o = G.prog.owe; delete G.prog.owe;
   const back = () => { if (!o.found) return; for (const id of o.found) if (!grantWeapon(id)) G.prog.gold += WEAPONS[id].tier * 60; saveGame(); };
-  const hand = [['brann', `Captain Brann here. Somebody handed in ${o.found && o.found.length > 1 ? 'some weapons' : o.found ? (/^[AEIOU]/.test(WEAPONS[o.found[0]].name) ? 'an ' : 'a ') + WEAPONS[o.found[0]].name : ''} at Lost Property. Your name was on the label. I have sent it over.`]];
+  const hand = [['brann', 'Captain Brann here. Somebody handed in something of yours at Lost Property. Your name was on the label. I have sent it over.']];
   if (o.oren) playDialogue([['oren', '{name}? Doctor Oren. You can stop looking for my data cores. All five were in Lost Property.'], ['oren', 'Since Tuesday. I never asked. A deal is a deal: the Frost Carbine is yours. Careful, it is cold.'], ...o.found ? hand : []], () => { giveReward({ gold: 250, weapon: 'frost_carbine' }); sfx('quest'); back(); saveGame(); });
   else playDialogue(hand, () => { sfx('quest'); back(); });
 }

@@ -537,7 +537,7 @@ function makeRealHuman(o, figure) {
   if (held === 'gun' || held === 'bow') { sockets.pointR.add(grip); grip.position.z = 0.07; } // barrels follow the pointing hand
   else sockets.gripR.add(grip);
   if (held === 'gun') mesh(box(0.05, 0.15, 0.06), metalMat('#1c1c22'), 0, -0.07, 0, grip);
-  if (held === 'staff') { const st = new THREE.Group(); st.rotation.x = Math.PI / 2; st.position.set(0, 0.05, -0.32); grip.add(st); addHeldWeapon(st, 'staff', o.staff ? { staffGlow: '#ffd27a' } : o); }
+  if (held === 'staff') { const st = new THREE.Group(); st.rotation.x = Math.PI / 2; st.position.set(0, 0.05, -0.32); grip.add(st); addHeldWeapon(st, 'staff', o.staff ? { staffGlow: '#ffd27a', staffLamp: o.staff === 'lamp' } : o); }
   else if (held) addHeldWeapon(grip, held, o);
   if (o.shield) {
     const sh = mesh(cyl(0.24, 0.24, 0.04, 20), metalMat(o.shield, 0.45), 0.07, -0.14, 0.03, sockets.foreL);

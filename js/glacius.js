@@ -1,10 +1,11 @@
-// Glacius, the Bright Age: a small town in a glass hall like a railway station, pearl towers on the plateaus around it,
-// silent traffic high above, and a lake where time has stopped. Built once when you land; almost everything that moves
-// moves on the graphics card. The hall, the towers and the sky are left out in the views from above.
+// Glacius: what belongs to the lake that stood still for three hundred years, and what moves in the Hall of Old Things beside it (the clock,
+// the board, the planets, the scanner arch). The Hall itself: js/hall.js (plan and rules), js/hallbuild.js, js/halllight.js; the wave: js/icewave.js,
+// js/hallwave.js. Built once when you land; almost everything that moves moves on the graphics card.
 
 const CITY = { x: 92, z: 32, half: 15, rise: 30, x0: 56, x1: 128 }; // the hall, in metres; its plan is HALL in js/hall.js
-const LAKE = { x: 34, z: 32, r: 17, foot: 25, mid: -Math.PI, span: 1.34, high: 50 }; // the wave stands on the far shore, across the axis of the nave
+const LAKE = { x: 34, z: 32, r: 17, foot: 18, mid: -Math.PI, span: 1.34, high: 50 }; // the wave stands on the far shore, across the axis of the nave
 const LAKE_TIME = { value: new THREE.Vector4(0, 0, 0, 0) }; // x: how far the wave has fallen (0 stopped, 1 lying), y: seconds since time came back, z: time inside the lake, w: how open the eye is
+const LAKE_BACK = { value: new THREE.Vector4(0, 0, 0, 0) }; // the keeper's back, once the lake moves: x, z, how much it pushes the water
 const LAKE_EYE = { value: new THREE.Vector3(0, 0, 0) }; // where the eye looks, and how much it follows
 const inHall = (x, z, pad = 0) => x > CITY.x0 - pad && x < CITY.x1 + pad && Math.abs(z - CITY.z) < CITY.half + pad;
 const onGlacius = () => !!(G.planet && G.planet.id === 'glacius');
@@ -17,68 +18,6 @@ function cityTexture(key, w, h, draw, opts = {}) {
   const t = new THREE.CanvasTexture(cv); if (!opts.data) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
   return (CITY_TEX[key] = t);
 }
-// A facade: 16 bays by 16 floors. The same rooms drive the paint, the light behind the glass and the gloss.
-function facade() {
-  if (CITY_TEX.wall) return CITY_TEX;
-  const rnd = seededRandom(77), rooms = []; let run = 0, lit = 0;
-  for (let i = 0; i < 256; i++) { if (run-- <= 0) { run = Math.floor(rnd() * 3); lit = rnd() < 0.26 ? 0.55 + rnd() * 0.45 : 0; } rooms.push(lit); }
-  const each = (c, w, h, f) => { const a = w / 16, b = h / 16; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) f(i * a, j * b, a, b, rooms[j * 16 + i], i, j); };
-  cityTexture('wall', 512, 1024, (c, w, h) => {
-    c.fillStyle = '#1a2434'; c.fillRect(0, 0, w, h);
-    each(c, w, h, (x, y, a, b, on, i, j) => {
-      c.fillStyle = j % 8 === 7 ? '#2e3c50' : '#3a4a60'; c.fillRect(x, y, a, 9);
-      c.fillStyle = '#0e1622'; c.fillRect(x, y + 9, a, 2);
-      const g = c.createLinearGradient(0, y + 12, 0, y + b); g.addColorStop(0, on ? '#5e4a34' : '#0c131e'); g.addColorStop(1, on ? '#8f6a42' : '#1a2738'); c.fillStyle = g; c.fillRect(x + 2, y + 13, a - 4, b - 15);
-      c.fillStyle = 'rgba(58,74,96,.9)'; c.fillRect(x + a / 2 - 0.7, y + 13, 1.4, b - 15);
-      if (i % 4 === 0) { c.fillStyle = '#46586f'; c.fillRect(x - 3, y, 6, b); c.fillStyle = 'rgba(90,96,110,.35)'; c.fillRect(x + 3, y, 1.5, b); }
-    });
-  });
-  cityTexture('lights', 256, 512, (c, w, h) => {
-    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
-    each(c, w, h, (x, y, a, b, on, i, j) => { if (!on) return; const g = c.createLinearGradient(0, y, 0, y + b); g.addColorStop(0, `rgba(255,${190 + (i * 7 + j * 13) % 40},${110 + (i * 11) % 50},${on})`); g.addColorStop(1, `rgba(190,96,40,${on * 0.7})`); c.fillStyle = g; c.fillRect(x + 1.5, y + 7, a - 3, b - 8); });
-  });
-  return CITY_TEX;
-}
-
-// ---------- Towers ----------
-// A lofted tower: sections from the ground up, each { y, rx, rz, turn, dx, dz }. Bays are 1.5 m wide, floors 3.4 m high.
-function loft(sections, sides = 28, power = 2.4) {
-  const pos = [], uv = [], idx = [], N = sections.length;
-  const wide = Math.max(1, Math.round(TAU * Math.max(...sections.map(s => (s.rx + s.rz) / 2)) / 12));
-  sections.forEach((s, j) => { for (let i = 0; i <= sides; i++) {
-    const a = i / sides * TAU, c = Math.cos(a), q = Math.sin(a), k = Math.pow(Math.pow(Math.abs(c), power) + Math.pow(Math.abs(q), power), -1 / power), x = c * k * s.rx, z = q * k * s.rz, cs = Math.cos(s.turn || 0), sn = Math.sin(s.turn || 0);
-    pos.push((s.dx || 0) + x * cs - z * sn, s.y, (s.dz || 0) + x * sn + z * cs); uv.push(i / sides * wide, s.y / 32);
-  } });
-  for (let j = 0; j + 1 < N; j++) for (let i = 0; i < sides; i++) { const p = j * (sides + 1) + i, q = p + sides + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
-  const top = pos.length / 3, l = sections[N - 1]; pos.push(l.dx || 0, l.y, l.dz || 0); uv.push(0.01, 0.003);
-  for (let i = 0; i < sides; i++) idx.push((N - 1) * (sides + 1) + i, top, (N - 1) * (sides + 1) + i + 1);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
-const TOWER_KINDS = {
-  // A leaf standing on its stem, half turned by the wind.
-  leaf(h, r, rnd) { const t = 0.5 + rnd() * 0.7, S = []; for (let j = 0; j <= 14; j++) { const k = j / 14, w = 0.62 + 0.5 * Math.sin(Math.pow(k, 0.8) * 2.7); S.push({ y: k * h, rx: r * w * (1 - 0.55 * k * k), rz: r * 0.52 * w * (1 - 0.7 * k * k), turn: t * k }); } return [loft(S, 28, 2)]; },
-  // Two blades leaning on each other, joined by gardens.
-  twins(h, r, rnd) { const o = []; for (const g of [-1, 1]) { const S = [], hh = h * (g > 0 ? 1 : 0.8); for (let j = 0; j <= 10; j++) { const k = j / 10; S.push({ y: k * hh, rx: r * (0.62 - 0.3 * k), rz: r * (0.9 - 0.45 * k), dx: g * r * (0.95 - 0.5 * Math.sin(k * 2.4)), turn: g * 0.12 * k }); } o.push(loft(S, 24, 2.8)); } return o; },
-  // Stacked pebbles, each a little smaller and a little to the side.
-  stack(h, r, rnd) { const o = [], n = Math.max(4, Math.round(h / 8)), S = []; let y = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const t = h / n, q = r * (1 - 0.55 * i / n) * (0.9 + rnd() * 0.2); for (const [f, w] of [[0, 0.8], [0.12, 0.97], [0.5, 1], [0.86, 0.95], [0.98, 0.74]]) S.push({ y: y + f * t, rx: q * w, rz: q * w * 0.86, dx: x, dz: z, turn: i * 0.35 }); y += t; x += (rnd() - 0.5) * r * 0.3; z += (rnd() - 0.5) * r * 0.3; } o.push(loft(S, 28, 2.2)); return o; },
-};
-function buildTowers(group) {
-  const T = facade(), rnd = seededRandom(4242), walls = [], gold = [];
-  const near = [];
-  const far = []; for (let i = 0; i < 22; i++) { const a = -0.35 - i / 21 * 2.5 + (rnd() - 0.5) * 0.05, d = 150 + rnd() * 90; far.push([78 + Math.cos(a) * d, 74 + Math.sin(a) * d, 46 + Math.pow(rnd(), 1.6) * 92, 6 + rnd() * 6, ['leaf', 'twins', 'stack', 'leaf'][Math.floor(rnd() * 4)]]); }
-  for (const [x, z, h, r, kind] of [...near, ...far]) {
-    if (x < 119 && Math.abs(z - LAKE.z) < (119 - x) * 0.5) continue; // nothing stands behind the wave
-    const g0 = hillAt(x, z), base = x > 0 && x < 140 && z > 0 && z < 140 ? g0 - 1.5 : -8;
-    const turn = rnd() * TAU; if (TOWER_LIB.leaf_near) walls.push({ kind, far: !(x > 0 && x < 140 && z > 0 && z < 140), x, y: base, z, turn, h, r }); else for (const g of TOWER_KINDS[kind](h, r, rnd)) walls.push(placed(g, x, base, z, 0, turn));
-    if (h > 34) { gold.push(placed(new THREE.CylinderGeometry(0.03, 0.12, h * 0.22, 6), x, base + h * 1.1, z)); gold.push(placed(new THREE.SphereGeometry(0.3, 8, 6), x, base + h * 1.21, z)); }
-  }
-  const m = new THREE.MeshStandardMaterial({ map: T.wall, emissiveMap: T.lights, emissive: '#ffffff', emissiveIntensity: 2.0, roughness: 0.28, metalness: 0.25, envMapIntensity: 0.9 });
-  const add = (list, mt, cast) => { const o = new THREE.Mesh(mergeAll(list), mt); o.castShadow = cast; o.matrixAutoUpdate = false; group.add(o); return o; };
-  if (TOWER_LIB.leaf_near) group.add(towerMesh(walls)); else add(walls, m, true).receiveShadow = true;
-  if (gold.length) add(gold, mat('#ffd9a0', { basic: true }), false);
-}
-
 // ---------- The hall ----------
 const HALL_MAT = {};
 function hallMats() {
@@ -140,13 +79,21 @@ function buildBoard(group) {
 // The six worlds and their moons, hung under the roof like a chandelier. Stopped, like all things here, until the lake moves.
 const ORRERY = { value: 7.3 };
 function buildOrrery(group) {
-  const M = hallMats(), g = new THREE.Group(); g.position.set(HALL.orrery.x, HALL.orrery.y, HALL.orrery.z); g.scale.setScalar(1.9); group.add(g);
-  const frame = new THREE.Group(); mesh(cyl(0.03, 0.03, 7.6, 6), M.brass, 0, 3.8, 0, frame); mesh(sphere(0.42, 20, 14), M.lamp, 0, 0, 0, frame); g.add(packTown(frame));
-  const looks = { haven: '#7fb06a', glacius: '#bcd9ea', verdant: '#3f7a4a', kesh: '#d99a5a', nocturne: '#6f5a9a', pyra: '#b5472c' }, parts = [];
-  PLANETS.forEach((q, i) => { const r = 1.05 + i * 0.42, add = (ge, c, glow, x = 0, y = 0) => { const n = ge.index ? ge.toNonIndexed() : ge; n.translate(x, y, 0); n.deleteAttribute('uv'); const k = n.attributes.position.count, col = new Float32Array(k * 3), orb = new Float32Array(k * 4); tmpColor.set(c); for (let j = 0; j < k; j++) { tmpColor.toArray(col, j * 3); orb.set([0.5 / (1 + i * 0.55) * (i % 2 ? -1 : 1), 0.16 * Math.sin(i * 2.1), 0.16 * Math.cos(i * 1.7), glow], j * 4); } n.setAttribute('color', new THREE.BufferAttribute(col, 3)); n.setAttribute('orb', new THREE.BufferAttribute(orb, 4)); parts.push(n); };
-    add(new THREE.TorusGeometry(r, 0.014, 4, 56).rotateX(Math.PI / 2), '#b08a4c', 0.25); add(new THREE.SphereGeometry(0.14 + (i % 3) * 0.035, 14, 10), looks[q.id] || '#cccccc', 0.35, r); add(new THREE.SphereGeometry(0.04, 6, 5), '#ffcf90', 1, r + 0.26, 0.05); });
+  const M = hallMats(), P = hallPaints(), g = new THREE.Group(); g.position.set(HALL.orrery.x, HALL.orrery.y, HALL.orrery.z); g.scale.setScalar(1.9); group.add(g);
+  // In the middle a small flame in a globe of brass hoops.
+  const frame = new THREE.Group(); mesh(cyl(0.03, 0.03, 7.6, 6), P.iron, 0, 3.8, 0, frame); for (let i = 0; i < 4; i++) mesh(geo('orrery-hoop', () => new THREE.TorusGeometry(0.42, 0.018, 5, 36)), P.old, 0, 0, 0, frame).rotation.y = i * Math.PI / 4; mesh(geo('orrery-belt', () => new THREE.TorusGeometry(0.43, 0.034, 6, 36).rotateX(Math.PI / 2)), P.old, 0, 0, 0, frame); g.add(packTown(frame));
+  const looks = { haven: '#4f6a44', glacius: '#8fa4b2', verdant: '#28503a', kesh: '#96683c', nocturne: '#3f3658', pyra: '#7c2f1e' }, parts = [];
+  PLANETS.forEach((q, i) => { const r = 1.05 + i * 0.42, add = (ge, c, kind, x = 0, y = 0) => { const n = ge.index ? ge.toNonIndexed() : ge, L = new Float32Array(n.attributes.position.array), k = n.attributes.position.count; n.translate(x, y, 0); n.deleteAttribute('uv'); const col = new Float32Array(k * 3), orb = new Float32Array(k * 4), own = new Float32Array(k * 4); tmpColor.set(c); for (let j = 0; j < k; j++) { tmpColor.toArray(col, j * 3); orb.set([0.5 / (1 + i * 0.55) * (i % 2 ? -1 : 1), 0.16 * Math.sin(i * 2.1), 0.16 * Math.cos(i * 1.7), kind], j * 4); own.set([L[j * 3], L[j * 3 + 1], L[j * 3 + 2], i * 7.3], j * 4); } n.setAttribute('color', new THREE.BufferAttribute(col, 3)); n.setAttribute('orb', new THREE.BufferAttribute(orb, 4)); n.setAttribute('own', new THREE.BufferAttribute(own, 4)); parts.push(n); }, size = 0.16 + (i % 3) * 0.045;
+    add(new THREE.TorusGeometry(r, 0.016, 5, 72).rotateX(Math.PI / 2), '#6a5430', 0); add(new THREE.SphereGeometry(size, 22, 14), looks[q.id] || '#8a8f96', 1, r); add(new THREE.TorusGeometry(size * 1.02, 0.012, 5, 28), '#6a5430', 0, r); add(new THREE.CylinderGeometry(0.012, 0.012, size * 2.7, 6), '#6a5430', 0, r); add(new THREE.SphereGeometry(0.045, 10, 8), '#8d8574', 1, r + size + 0.14, 0.05); add(new THREE.CylinderGeometry(0.007, 0.007, 0.16, 5).rotateZ(Math.PI / 2), '#6a5430', 0, r + size + 0.06, 0.025); });
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.1 }); // every ring turns on the graphics card, at its own pace
-  m.onBeforeCompile = s => { s.uniforms.uT = ORRERY; s.vertexShader = 'attribute vec4 orb; uniform float uT; varying float vG; vec3 turn(vec3 p) { float a = uT * orb.x, c = cos(a), n = sin(a); p.xz = vec2(c * p.x + n * p.z, c * p.z - n * p.x); p.y += p.x * orb.y + p.z * orb.z; return p; }\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = turn(objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = turn(position); vG = orb.w;'); s.fragmentShader = 'varying float vG;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vG * 1.5;'); };
+  m.onBeforeCompile = s => { s.uniforms.uT = ORRERY; s.vertexShader = 'attribute vec4 orb, own; uniform float uT; varying float vG; varying vec4 vOwn; varying vec3 vMid; vec3 turn(vec3 p) { float a = uT * orb.x, c = cos(a), n = sin(a); p.xz = vec2(c * p.x + n * p.z, c * p.z - n * p.x); p.y += p.x * orb.y + p.z * orb.z; return p; }\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = turn(objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = turn(position); vG = orb.w; vOwn = own;').replace('#include <project_vertex>', '#include <project_vertex>\n vMid = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz - mvPosition.xyz;');
+    s.fragmentShader = `varying float vG; varying vec4 vOwn; varying vec3 vMid; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      // Enamel over brass, painted by hand: bands and lands, crackled, rubbed through at the edges, scratched; the brass itself is dull and spotted.
+      vec3 u = vG > 0.5 ? normalize(vOwn.xyz) : vOwn.xyz * 3.0; vec2 w = vec2(atan(u.z, u.x) * 1.6, u.y * 2.4) + vOwn.w; float land = n2(w * 1.3 + n2(w * 2.7) * 0.9), rub = smoothstep(0.60, 0.80, n2(w * 3.1) * 0.6 + n2(w * 11.0) * 0.4), scr = smoothstep(0.93, 1.0, n2(vec2(w.x * 2.0 + w.y * 19.0, w.y * 3.0))) + smoothstep(0.94, 1.0, n2(vec2(w.x * 23.0 - w.y * 6.0, w.y * 2.0)));
+      float bare = vG > 0.5 ? clamp(rub + 0.8 * scr, 0.0, 1.0) : 1.0; if (vG > 0.5) { diffuseColor.rgb *= mix(0.45, 1.35, smoothstep(0.38, 0.62, land)) * (0.8 + 0.3 * n2(w * 7.0)) * (1.0 - 0.35 * smoothstep(0.03, 0.0, abs(fract(u.y * 2.5) - 0.5) - 0.46)); }
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.135, 0.060) * (0.55 + 0.75 * n2(w * 6.0)), bare);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.30, 0.48, bare);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.75 * bare;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float d = length(vMid); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.52, 0.17) * max(dot(normal, vMid / max(d, 0.01)), 0.0) * 3.2 / (0.8 + d * 0.8); }'); };
   m.customProgramCacheKey = () => 'orrery'; const o = new THREE.Mesh(track(THREE.BufferGeometryUtils.mergeBufferGeometries(parts)), m); o.frustumCulled = false; g.add(o);
 }
 
@@ -173,6 +120,18 @@ function childPicture() {
     line('#7a5a3a', 8, [[150, 250], [168, 150]]); line('#7a5a3a', 8, [[238, 250], [222, 150]]); line('#7a5a3a', 6, [[158, 205], [232, 205]]); for (let i = 0; i < 12; i++) line('#a8705a', 7, [[152 + i * 7.5, 150], [152 + i * 7.5, 108]]);
     for (let i = 0; i < 9; i++) line('#d84a3a', 7, [[140 + i * 12, 92 - Math.abs(i - 4) * 3], [146 + i * 12, 78 + Math.abs(i - 4) * 2]]); line('#33383f', 5, [[132, 92], [190, 58], [262, 88], [196, 100], [132, 92]]); line('#f0b83a', 9, [[330, 44], [350, 40], [344, 58], [330, 44]]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; line('#f0b83a', 5, [[340 + Math.cos(a) * 26, 48 + Math.sin(a) * 26], [340 + Math.cos(a) * 40, 48 + Math.sin(a) * 40]]); }
     line('#5a4a8a', 6, [[70, 246], [70, 212]]); line('#5a4a8a', 5, [[58, 226], [84, 222]]); c.strokeStyle = '#5a4a8a'; c.beginPath(); c.arc(70, 202, 10, 0, TAU); c.stroke(); line('#7a7a7a', 5, [[86, 250], [92, 186]]); });
+}
+
+// "Haven. The artist was six": a very small kart on its way into the big lake, a hen that will not move, and somebody with their arms up.
+function kartPicture() {
+  return cityTexture('child2', 512, 380, (c, w, h) => { const rnd = seededRandom(6), wob = () => (rnd() - 0.5) * 6; c.fillStyle = '#9c8d6c'; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round'; const line = (col, lw, pts, n = 2) => { c.strokeStyle = col; c.lineWidth = lw; for (let k = 0; k < n; k++) { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x + wob(), y + wob())); c.stroke(); } }, ring = (col, lw, x, y, r) => line(col, lw, Array.from({ length: 13 }, (_, i) => [x + Math.cos(i / 12 * TAU) * r, y + Math.sin(i / 12 * TAU) * r]));
+    for (let i = 0; i < 46; i++) line('#5b86a0', 7, [[300 + i * 5, 268 + rnd() * 8], [288 + i * 5, 350 + rnd() * 16]], 1); for (let i = 0; i < 56; i++) line('#5c7a3a', 6, [[i * 5.4, 372], [i * 5.4 + 7, 292 + rnd() * 14]], 1);
+    line('#a8412c', 13, [[128, 232], [232, 250], [252, 226], [206, 214], [150, 206], [128, 232]]); for (let i = 0; i < 9; i++) line('#a8412c', 9, [[138 + i * 12, 212 + i], [146 + i * 11, 238 + i]], 1); ring('#26221f', 9, 152, 262, 19); ring('#26221f', 9, 232, 270, 19); line('#26221f', 5, [[196, 212], [204, 186]]); // the kart
+    ring('#7a4a30', 6, 172, 158, 17); line('#33518a', 9, [[172, 178], [174, 208]]); line('#33518a', 7, [[172, 186], [142, 150]]); line('#33518a', 7, [[174, 186], [206, 152]]); line('#7a4a30', 6, [[156, 146], [164, 136], [176, 140], [188, 134]]); // no hands
+    ring('#cfc6ae', 11, 380, 236, 17); ring('#cfc6ae', 8, 398, 212, 8); line('#b8431f', 5, [[394, 200], [400, 192], [406, 201]]); line('#c98a2a', 5, [[407, 213], [418, 216]]); line('#c98a2a', 4, [[374, 254], [372, 268]]); line('#c98a2a', 4, [[386, 254], [388, 268]]); // the hen
+    ring('#c98a2a', 9, 440, 66, 24); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; line('#c98a2a', 6, [[440 + Math.cos(a) * 34, 66 + Math.sin(a) * 34], [440 + Math.cos(a) * 52, 66 + Math.sin(a) * 52]]); }
+    line('#26221f', 5, [[40, 40], [66, 38]]); line('#26221f', 5, [[53, 40], [54, 72]]); ring('#26221f', 5, 84, 56, 13); line('#26221f', 5, [[108, 38], [110, 72], [124, 66], [112, 55], [122, 46], [108, 38]]); line('#26221f', 5, [[138, 48], [140, 72]]); line('#26221f', 5, [[206, 38], [192, 57], [198, 72], [212, 64], [196, 58]]); // TOBI, and a good space further on: 6
+    for (const [x, y, r] of [[330, 120, 30], [96, 330, 40]]) { const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, 'rgba(110,80,40,.28)'); g.addColorStop(0.9, 'rgba(110,80,40,.34)'); g.addColorStop(1, 'rgba(110,80,40,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } c.strokeStyle = 'rgba(70,50,26,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2 + 3, h); c.moveTo(0, h / 2); c.lineTo(w, h / 2 - 4); c.stroke(); });
 }
 
 // ---------- The lake where time has stopped ----------
@@ -231,7 +190,7 @@ function buildWave() {
   const fallVert = spin => `#include <begin_vertex>\n float seed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.2))) * 43758.5), tt = max(0.0, uLake.y - seed * 1.6); ${spin ? 'float drop = min(tt * (0.5 + seed * 0.6), instanceMatrix[3].y - 0.08); float an = tt * (0.6 + seed) * step(0.001, instanceMatrix[3].y - 0.08 - drop); transformed.xz = mat2(cos(an), -sin(an), sin(an), cos(an)) * transformed.xz;' : 'float drop = 4.9 * tt * tt; transformed *= step(drop, instanceMatrix[3].y);'}`;
   const falling = (mt, spin) => { mt.onBeforeCompile = s => { s.uniforms.uLake = LAKE_TIME; s.vertexShader = 'uniform vec4 uLake;\n' + s.vertexShader.replace('#include <begin_vertex>', fallVert(spin)).replace('#include <project_vertex>', 'vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0); mvPosition.y -= drop; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;'); }; mt.customProgramCacheKey = () => 'lakefall' + spin; return mt; };
   const beads = new THREE.InstancedMesh(bead, falling(new THREE.MeshStandardMaterial({ color: '#bfeaf2', roughness: 0.08, metalness: 0.1, envMapIntensity: 2, emissive: '#2a7f8a', emissiveIntensity: 0.5 }), 0), nb);
-  for (let i = 0; i < nb; i++) { const u = (rx() * 2 - 1) * 0.9, a = L.mid + u * L.span, near = i < nb * 0.6, r = near ? L.foot - 7.5 - rx() * 5.5 : rx() * 17, y = near ? 6 + rx() * 24 * (1 - Math.pow(Math.abs(u), 2.6)) : 1.4 + Math.pow(rx(), 1.6) * 9; put(beads, i, L.x + Math.cos(near ? a : rx() * TAU) * r, y, L.z + Math.sin(near ? a : rx() * TAU) * r, 0.022 + Math.pow(rx(), 5) * 0.09, rx()); }
+  for (let i = 0; i < nb; i++) { const u = (rx() * 2 - 1) * 0.9, a = L.mid + u * L.span, near = i < nb * 0.6, r = near ? L.foot - 2 - rx() * 9 : rx() * 17, y = near ? 6 + rx() * 24 * (1 - Math.pow(Math.abs(u), 2.6)) : 1.4 + Math.pow(rx(), 1.6) * 9; put(beads, i, L.x + Math.cos(near ? a : rx() * TAU) * r, y, L.z + Math.sin(near ? a : rx() * TAU) * r, 0.022 + Math.pow(rx(), 5) * 0.09, rx()); }
   const flakeT = cityTexture('flake', 128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.translate(w / 2, w / 2); c.strokeStyle = '#ffffff'; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -56); c.stroke(); for (const [y, l] of [[-18, 13], [-32, 18], [-45, 10]]) for (const s of [-1, 1]) { c.lineWidth = 4; c.beginPath(); c.moveTo(0, y); c.lineTo(s * l, y - l * 0.62); c.stroke(); } } c.lineWidth = 5; c.beginPath(); for (let i = 0; i < 7; i++) c[i ? 'lineTo' : 'moveTo'](Math.cos(i / 6 * TAU) * 13, Math.sin(i / 6 * TAU) * 13); c.stroke(); }); flakeT.generateMipmaps = false; flakeT.minFilter = THREE.LinearFilter;
   const flakes = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), falling(new THREE.MeshStandardMaterial({ map: flakeT, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.2, envMapIntensity: 2.4, emissive: '#9fd8e8', emissiveIntensity: 0.28 }), 1), nf);
   for (let i = 0; i < nf; i++) { const a = rx() * TAU, r = 3 + Math.sqrt(rx()) * 16; dummy.position.set(L.x + Math.cos(a) * r, 0.7 + Math.pow(rx(), 1.3) * 4.6, L.z + Math.sin(a) * r); dummy.rotation.set(rx() * 6, rx() * 6, rx() * 6); dummy.scale.setScalar(0.24 + rx() * 0.3); dummy.updateMatrix(); flakes.setMatrixAt(i, dummy.matrix); }
@@ -258,8 +217,8 @@ function buildGlacius() {
   R.city = null; R.lakeWave = null; R.lakeBirds = null; R.lakeBits = null;
   if (!onGlacius()) { hallLightOff(); return; }
   const high = new THREE.Group(), flat = new THREE.Group(); R.city = { high, flat, hands: [], page: 0, pageT: 9 };
-  buildTowers(high); buildMuseum(high, flat); buildClock(high); buildBoard(high); buildOrrery(high); buildArch(flat); R.world.add(high, flat);
-  buildWave(); lakeState(true); setHall();
+  buildMuseum(high, flat); buildClock(high); buildBoard(high); buildOrrery(high); buildArch(flat); R.world.add(high, flat);
+  buildWave(); lakeState(true); setHall(); lakeOpen(G.prog.story.step > STEP_AT.g_out);
 }
 // The scanner arch: in the porch, between the great door and the inner one.
 const ARCH = { x: HALL.arch.x, z: HALL.arch.z, ry: Math.PI / 2 };
@@ -284,10 +243,10 @@ function updateCity(dt) {
   if ((C.pageT -= dt) <= 0) { C.pageT = 9.5; C.page = (C.page + 1) % BOARD_PAGES.length; if (hi) { boardWrite(boardPage(C.page)); if (Math.hypot(px - 124, pz - 32) < 9 && G.running && !G.paused) for (let i = 0; i < 16; i++) flapClick(i * 0.055 + Math.random() * 0.03); } }
   viewHall(dt);
   if (!L.film) {
-    if (st.done) { u.x = 1; u.y += dt; }
-    const far = Math.hypot(px - LAKE.x, pz - LAKE.z), e = LAKE_EYE.value, k = st.done ? 1 : 0, f = Math.min(1, dt * 1.6), l = Math.max(1, far); e.x += ((px - LAKE.x) / l * Math.min(1, far / 9) * 1.7 * k - e.x) * f; e.y += ((pz - LAKE.z) / l * Math.min(1, far / 9) * 1.2 * k - e.y) * f; e.z += (k - e.z) * f;
-    const c = (t * 0.115) % 1; u.w = st.done ? 1 - 0.96 * Math.pow(Math.max(0, 1 - Math.abs(c - 0.5) * 26), 0.6) : 0;
-    if (R.lakeBits) { R.lakeBits[0].visible = far < 60 && (!st.done || u.y < 6); R.lakeBits[1].visible = far < 45; } if (R.lakeBirds) R.lakeBirds.visible = far < 120 && !(st.done && u.y > 9);
+    if (st.done) { u.x = 1; u.y += dt; u.z += dt; }
+    const far = Math.hypot(px - LAKE.x, pz - LAKE.z), e = LAKE_EYE.value, k = 0, f = Math.min(1, dt * 1.6), l = Math.max(1, far); e.x += ((px - LAKE.x) / l * Math.min(1, far / 9) * 1.7 * k - e.x) * f; e.y += ((pz - LAKE.z) / l * Math.min(1, far / 9) * 1.2 * k - e.y) * f; e.z += (k - e.z) * f;
+    u.w = 0; keeperSwims(st.done, dt);
+    if (R.lakeBits) { R.lakeBits[0].visible = far < 60 && (!st.done || u.y < 6); R.lakeBits[1].visible = far < 45 && !st.done; } if (R.lakeBirds) R.lakeBirds.visible = far < 120 && !(st.done && u.y > 9);
   }
 }
 function flapClick(when) { if (AUDIO.ctx && NATURE.out) hiss(0.022, 0.05, 'bandpass', 2600, 1500, when, 0.1, 2.2); }
@@ -296,29 +255,7 @@ function boardPage(i) { const P = BOARD_PAGES[i].slice(); if (i === 2 && (G.prog
 // What the place does to you: called with the simulation, not with the picture.
 function stepCity(dt) { if (G.prog.owe) payDebts(dt); if (R.city) stepHall(dt); }
 
-// ---------- The moment the lake remembers how to move ----------
-function lakeWakes(done) {
-  const L = R.lake, u = LAKE_TIME.value, p = G.player, hx = p.x / PX, hz = p.y / PX, once = {}, cx = LAKE.x, cz = LAKE.z; if (!R.city || !L) { done(); return; }
-  L.film = true; G.hush = true; stopMusic(); const at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, wx = cx + Math.cos(LAKE.mid) * 14, wz = cz + Math.sin(LAKE.mid) * 14;
-  G.enemies = G.enemies.filter(e => e.dead || dist(e.x, e.y, cx * PX, cz * PX) > 1000 || e.storyBoss);
-  playCine([
-    // Nothing. Then one drop falls.
-    { dur: 4.2, fov: 50, at: (t, pos, look) => { const k = easeIO(t), a = LAKE.mid + Math.PI + 0.35; pos.set(hx + Math.cos(a) * 3.4, 1.5 + k * 0.2, hz + Math.sin(a) * 3.4); look.set(mix(hx, wx, 0.4 + k * 0.5), 3 + k * 7, mix(hz, wz, 0.4 + k * 0.5)); },
-      tick: t => { if (t > 0.55) at('drop', () => { drip(1); }); if (t > 0.8) at('crack', () => { iceCrack(1); shakeCamera(4); }); } },
-    // Under the lip: the beads begin to fall.
-    { dur: 3.0, fov: 44, at: (t, pos, look) => { pos.set(cx + Math.cos(LAKE.mid + 0.3) * 9, 2.2, cz + Math.sin(LAKE.mid + 0.3) * 9); look.set(cx + Math.cos(LAKE.mid) * 17, 13 - t * 3.5, cz + Math.sin(LAKE.mid) * 17); },
-      tick: (t, dt) => { u.y += dt * 0.55; u.z += dt * 0.8 * t; u.x = Math.min(0.12, t * 0.12); if (t > 0.3) at('c2', () => iceCrack(0.8)); if (t > 0.7) at('c3', () => { iceCrack(1.2); shakeCamera(9); }); } },
-    // The whole bay: the wave comes down and the birds are gone over your head.
-    { dur: 4.6, fov: 56, start: () => { waveRoar(); scoreSwell(3.3, { cut: true, hush: 60 }); }, at: (t, pos, look) => { const k = easeIO(t), a = LAKE.mid + Math.PI - 0.25; pos.set(cx + Math.cos(a) * (19.5 - k * 1.5), 4.6 + k * 2.4, cz + Math.sin(a) * (19.5 - k * 1.5)); look.set(cx + Math.cos(LAKE.mid) * 9, 9 - k * 5.5, cz + Math.sin(LAKE.mid) * 9); },
-      tick: (t, dt) => { u.y += dt; u.z += dt * 5; u.x = 0.12 + 0.5 * Math.pow(Math.min(1, t / 0.8), 2.1); R.shake = Math.max(R.shake, 5 + t * 14); if (t > 0.08) at('birds', () => { for (let i = 0; i < 9; i++) CALLS.bird && NATURE.out && setTimeout(() => CALLS.bird(1.6, Math.random() * 1.6 - 0.8), i * 90); }); if (t > 0.74) at('hit', () => { impactFlash(0.8); shakeCamera(26); sfx('impact'); for (let i = 0; i < 60; i++) { const a = LAKE.mid + (Math.random() - 0.5) * 2.4, r = 6 + Math.random() * 9; sparks((cx + Math.cos(a) * r) * PX, (cz + Math.sin(a) * r) * PX, '#dff6fb', 3, 1.6, Math.cos(a + Math.PI) * 5, Math.sin(a + Math.PI) * 5, 2.4); } }); } },
-    // Far below, something looks up.
-    { dur: 3.8, fov: 44, at: (t, pos, look) => { const k = easeIO(t); pos.set(cx + 4.5 - k * 2, 9.5 - k * 1.2, cz + 9 - k * 2); look.set(cx + 0.4, -1, cz + 3.4 - k * 0.6); },
-      tick: (t, dt) => { u.y += dt; u.z += dt * 2; u.x = 0.62; const s = Math.max(0, 1 - Math.abs(t - 0.36) * 7); u.w = 1 - 0.97 * Math.pow(s, 0.5); LAKE_EYE.value.set(t > 0.42 ? 0.55 : 0, t > 0.42 ? 1.1 : 0, t > 0.42 ? 1 : 0); if (t > 0.3) at('deep', () => sfx('colossus', 0.4)); if (t > 0.12) at('time', () => scoreCue('time')); } },
-    // The water stands up again around you, and this time it stays.
-    { dur: 2.6, fov: 58, at: (t, pos, look) => { const k = easeIO(t), a = LAKE.mid + Math.PI + 0.2; pos.set(cx + Math.cos(a) * 13, 1.8 + k * 0.6, cz + Math.sin(a) * 13); look.set(cx + Math.cos(LAKE.mid) * 20, 4 + k * 1.4, cz + Math.sin(LAKE.mid) * 20); },
-      tick: (t, dt) => { u.y += dt; u.z += dt * 2 * (1 - t); u.x = 0.62 + 0.38 * easeIO(Math.min(1, t / 0.7)); for (const q of [0.05, 0.22, 0.4, 0.58]) if (t > q) at('f' + q, () => { iceCrack(0.7 + q); shakeCamera(5); }); } },
-  ], () => { L.film = false; L.woken = true; G.hush = false; scoreRelease(); u.x = 1; u.y = Math.max(u.y, 10); u.w = 1; R.cam.ready = false; done(); }, { rare: true });
-}
+// ---------- Sounds of the lake (the moment it moves again: js/hallwave.js) ----------
 function waveRoar() { if (AUDIO.ctx && NATURE.out) { NATURE.out.gain.setValueAtTime(0.9, AUDIO.ctx.currentTime); hiss(4.6, 0.75, 'lowpass', 120, 1500, 0, 0, 0.7); hiss(3.4, 0.35, 'bandpass', 500, 3800, 1.6, 0.2, 0.6); voice('sine', 44, 30, 4.8, 0.5, 0, 0, 2.6); hiss(3.8, 0.4, 'bandpass', 3400, 500, 4.2, 0, 0.5); } }
 function drip(k) { if (AUDIO.ctx && NATURE.out) { NATURE.out.gain.setValueAtTime(0.9, AUDIO.ctx.currentTime); voice('sine', 1250, 2500, 0.09, 0.16 * k, 0, 0, 0.002); voice('sine', 1230, 2400, 0.12, 0.06 * k, 0.21, 0.3, 0.002); } }
 function iceCrack(k) { if (AUDIO.ctx && NATURE.out) { NATURE.out.gain.setValueAtTime(0.9, AUDIO.ctx.currentTime); for (let i = 0; i < 5; i++) { const f = rnd2(1500, 3200); voice('sine', f, f * 0.1, 0.5 + i * 0.12, 0.09 * k, i * rnd2(0.03, 0.09), rnd2(-0.8, 0.8), 0.002); hiss(0.05, 0.22 * k, 'highpass', 2400, 900, i * 0.05, rnd2(-0.6, 0.6), 0.8); } voice('sine', 70, 34, 1.2, 0.3 * k, 0, 0, 0.004); } }

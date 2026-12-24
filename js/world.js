@@ -12,8 +12,18 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 // After the hills come two decks that things can stand on (the convoy of Kesh and Old Smoke, js/convoy.js): [height, height 2, slope 2, 0],
 // then the rectangle of each, [x0, z0, x1, z1] in metres. A whole object is lifted, by where its origin stands, so nothing is
 // ever stretched over the edge. What is built in world coordinates (its origin at 0, 0) is lifted point by point.
+// On Nocturne the fourth number of the first row is 1, and the decks are the Citadel instead: a rock with a floor on it, and a tower with a stair wound round it (CITADEL in js/layouts.js).
 const DECK = HILL_N * 4;
+function citadelDeck(x, z) {
+  const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r1 = C.ramp, b = C.bridge;
+  if ((x - ax) * (x - ax) + (z - az) * (z - az) < (ar + 0.6) * (ar + 0.6)) return ah;
+  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1);
+  if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return ah;
+  const r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.3) return 0; if (r < C.top) return ah + H;
+  const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * clamp(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f, 0, 3) / 3;
+}
 function deckAt(x, z) {
+  if (HILL[DECK + 3]) return citadelDeck(x, z);
   if (HILL[DECK + 1] && x > HILL[DECK + 8] && z > HILL[DECK + 9] && x < HILL[DECK + 10] && z < HILL[DECK + 11]) return HILL[DECK + 1] + HILL[DECK + 2] * (z - (HILL[DECK + 9] + HILL[DECK + 11]) / 2);
   return HILL[DECK] && x > HILL[DECK + 4] && z > HILL[DECK + 5] && x < HILL[DECK + 6] && z < HILL[DECK + 7] ? HILL[DECK] : 0;
 }
@@ -28,7 +38,15 @@ function hillBase(x, z) {
   return y;
 }
 const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}];
+  float citadelDeck(vec2 p) {
+    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
+    if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    if (p.x > ${f(b[0])} && p.x < ${f(b[2])} && p.y > ${f(b[1])} && p.y < ${f(b[3])}) return ${f(ah)};
+    vec2 t = p - vec2(${f(tx)}, ${f(tz)}); float r = length(t); if (r > ${f(R0 + 0.3)}) return 0.0; if (r < ${f(C.top)}) return ${f(ah + H)};
+    float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
+  }
   float deckY(vec2 p) {
+    if (uHill[${HILL_N}].w > 0.5) return citadelDeck(p);
     vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
     if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
     return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
@@ -84,7 +102,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     if (!g.boundingSphere) g.computeBoundingSphere();
     ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     if (HILL[3]) { ball.center.y += hillBase(ball.center.x, ball.center.z); ball.radius += 0.8; }
-    if (HILL[DECK] || HILL[DECK + 1]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
+    if (HILL[DECK] || HILL[DECK + 1] || HILL[DECK + 3]) { const e = o.matrixWorld.elements, own = Math.abs(e[12]) + Math.abs(e[14]) > 0.001; ball.center.y += deckAt(own ? e[12] : ball.center.x, own ? e[14] : ball.center.z); }
     return this.intersectsSphere(ball);
   };
   const lift = new THREE.Vector3();
@@ -123,6 +141,7 @@ function landField(id) {
     for (const s of segs) { if (Math.abs(x - (s[0] + s[2]) / 2) + Math.abs(z - (s[1] + s[3]) / 2) > 60) continue; const q = segDist(x, z, s[0], s[1], s[2], s[3]); v = smin(v, q - s[4], 2.5); tr = Math.min(tr, q); }
     for (const r of L.rooms) v = smin(v, Math.hypot(x - r[0], z - r[1]) - r[2], 3);
     v += landNoise(x, z) * 0.75;
+    if (L.land) v = L.land(x, z, v); // straight walls: the Citadel of Nocturne
     for (const r of L.rocks || []) v = Math.max(v, r[2] - Math.hypot(x - r[0], z - r[1]) + landNoise(x * 1.7, z * 1.7) * 0.4);
     d[j * n + i] = v; trail[j * n + i] = tr;
   }
@@ -201,6 +220,7 @@ function wallAt(x, z) {
     const q = Math.hypot(x - r[0], z - r[1]);
     if (q < r[2] + 1.6) return Math.min(0.5, r[2] * 0.2) * sstep(r[2] + 0.6, r[2] * 0.3, q);
   }
+  if (LAND.layout.wall) y = LAND.layout.wall(x, z, y);
   const out = Math.max(0, -x, x - W, -z, z - W);
   if (LAND.layout === LAYOUTS.pyra && z < 9) y = mix(y, -17 + 5 * n, sstep(27, 31, x) * sstep(70, 52, x) * sstep(8.4, 3.2, z)); // under the Dragon's Chair the rock falls away
   if (LAND.layout === LAYOUTS.pyra && z < 4) y = mix(y, Math.min(y, -5), sstep(46, 30, Math.abs(x - GATE.x)) * sstep(4, -4, z)); // the drop in front of the Gate
@@ -243,6 +263,7 @@ function useLand(id) {
   LAND.drop = LAND.styles.some(s => s.h < 0);
   LAND.safe = { x: L.home.t[0] * PX, y: (L.home.t[1] + 3) * PX };
   HILL.fill(0);
+  if (L.deck) HILL[DECK + 3] = 1;
   L.rooms.filter(r => r[3]).slice(0, HILL_N).forEach((r, i) => HILL.set([r[0], r[1], Math.max(r[2] * 2.2, r[3] * 5.2), r[3]], i * 4));
 }
 
@@ -295,8 +316,9 @@ function fillZone(z, rnd) {
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
   keep.push([z.cx, z.cy, z.outpost ? 330 : 150]);
-  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M]); // the grove of the Queen: nothing stands there but her
+  if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M], [102 * M, 111.5 * M, 7 * M], [90.4 * M, 101.6 * M, 5 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
+  for (const c of L.clear || []) keep.push([c[0] * M, c[1] * M, c[2] * M]);
   for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista' && !L.solids) solidAt(p.x, p.y, 20, false); }
   if (L.solids) L.solids(z, solidAt); // R12 hall
   const kept = (x, y, r) => (L.swept && L.swept(x / M, y / M)) || keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
@@ -325,7 +347,7 @@ function fillZone(z, rnd) {
 
   const kinds = Object.keys(theme.decor).filter(k => !DECOR_DEFS[k].hazard && k !== 'grass');
   const pickKind = list => { let roll = rnd() * list.reduce((s, k) => s + theme.decor[k], 0); for (const k of list) { roll -= theme.decor[k]; if (roll <= 0) return k; } return list[0]; };
-  const put = (x, y, kind, size, h = 0) => z.decorItems.push({ x, y, kind, size, h, rot: rnd() * TAU, color: FLOWER_COLORS[Math.floor(rnd() * FLOWER_COLORS.length)] });
+  const put = (x, y, kind, size, h = 0) => z.decorItems.push({ x, y, kind, size, h, rot: rnd() * TAU, color: (z.planet === 'verdant' ? FLOWERS_WET : FLOWER_COLORS)[Math.floor(rnd() * FLOWER_COLORS.length)] });
 
   // On the walkable land: big things stand against the walls or well clear of them, so no gap ever traps you.
   if (kinds.length) for (let n = 0, made = 0; n < 1500 && made < (z.outpost ? 34 : 74); n++) {
@@ -401,7 +423,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * (1.15 + 0.45 * uTrail), trail * 0.85); }
-        if (uWash.z > 0.0 && vBlend.x > 0.02) { // a storm: the path is pale wet clay with water standing in it
+        if (uWash.z > 0.0 && uWet < 0.001 && vBlend.x > 0.02) { // a storm: the path is pale wet clay with water standing in it
           float pu = smoothstep(0.56, 0.70, blowN(vWp.xz * 0.85) * 0.65 + blowN(vWp.xz * 2.3) * 0.35) * trail, fr = pow(1.0 - clamp(normalize(cameraPosition - vWp).y, 0.0, 1.0), 2.0); gnd = mix(gnd, vec3(0.30, 0.31, 0.275) * (0.6 + 0.8 * ga.g), trail * 0.6 * uWash.z); gnd *= 1.0 - 0.75 * pu * uWash.z; totalEmissiveRadiance += vec3(0.115, 0.145, 0.150) * (0.25 + fr) * pu * uWash.z; }
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
@@ -451,7 +473,7 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   return m;
 }
 const ROCK_GREY = { glacius: 0.94, kesh: 0.55, nocturne: 0.7, pyra: 0.85 }; // how much of the moss in the photo is taken out
-const ROCK_COL = { haven: '#5d5a50', glacius: '#3d4a5c', verdant: '#7d8468', kesh: '#7a5238', nocturne: '#6f6a80', pyra: '#38323a' };
+const ROCK_COL = { haven: '#5d5a50', glacius: '#3d4a5c', verdant: '#7d8468', kesh: '#7a5238', nocturne: '#5f5c57', pyra: '#38323a' };
 
 // The settlement shares the ground of this neighbour.
 const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);
@@ -581,9 +603,9 @@ function buildIce([x, z, r]) {
   const g = track(new THREE.CircleGeometry(r, 64)); g.rotateX(-Math.PI / 2);
   const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15 });
   m.onBeforeCompile = s => {
-    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE;
+    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE; s.uniforms.uBack = LAKE_BACK;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; uniform vec4 uBack; vec3 lakeN; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
       // Glass-clear ice, looked into: every layer below slides against the one above as you walk.
       vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition); vec2 dn = vd.xz / max(0.42, -vd.y * 0.8 + 0.3); float mid = length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)})), run = uLake.z;
       // Straight cracks between irregular plates: the distance to the border of the nearest cell.
@@ -605,7 +627,16 @@ function buildIce([x, z, r]) {
       diffuseColor.rgb = mix(deep, eyeC, seen * dim); diffuseColor.rgb += vec3(0.32, 0.5, 0.55) * wall * 0.5 + vec3(0.4, 0.55, 0.6) * disc * 0.35;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow);
       vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow);
-      float iceK = 1.0 - snow;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn;');
+      float iceK = 1.0 - snow; lakeN = vec3(0.0); float wet = 0.0;
+      if (uLake.x > 0.9) { // R12: it moves again. Dark water in the middle, slow floes that turn in it, a shelf of old ice round the shore; the keeper pushes a wake before it.
+        float shore = smoothstep(11.6, 11.0, mid + (n2(q * 0.9) - 0.5) * 1.6), t = uLake.z * 0.9; vec2 fq = q * 0.24 + vec2(t * 0.006, -t * 0.004), fi = floor(fq), ff = fract(fq); float e1 = 9.0, e2 = 9.0, id = 0.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); float h = h1(fi + o); vec2 w = o + 0.5 + 0.34 * vec2(sin(h * 40.0 + t * 0.11), cos(h * 77.0 + t * 0.09)) - ff; float dd = dot(w, w); if (dd < e1) { e2 = e1; e1 = dd; id = h; } else if (dd < e2) e2 = dd; }
+        float gap = sqrt(e2) - sqrt(e1) + (n2(q * 1.7) - 0.5) * 0.10, floe = smoothstep(0.24, 0.27, gap) * step(0.50, id), rimF = floe * smoothstep(0.40, 0.27, gap); wet = shore * (1.0 - floe);
+        vec2 wk = q - uBack.xy; float wl = length(wk), ring = sin(wl * 2.6 - t * 2.4) * exp(-wl * 0.20) * uBack.z; vec2 e = vec2(0.12, 0.0); vec2 wp = q * 1.1 + vec2(t * 0.22, t * 0.13); float h0 = n2(wp) + 0.5 * n2(wp * 2.7 - t * 0.3);
+        vec2 slope = vec2(n2(wp + e.xy) + 0.5 * n2((wp + e.xy) * 2.7 - t * 0.3) - h0, n2(wp + e.yx) + 0.5 * n2((wp + e.yx) * 2.7 - t * 0.3) - h0) * 1.1 + wk / max(wl, 0.5) * ring * 0.16; lakeN = vec3(slope.x, 0.0, slope.y) * wet;
+        vec3 water = vec3(0.004, 0.013, 0.019) + vec3(0.02, 0.07, 0.08) * smoothstep(0.5, 1.2, h0) * 0.25, cake = mix(vec3(0.30, 0.42, 0.50), vec3(0.62, 0.70, 0.78), n2(q * 2.1)) * (0.65 + 0.5 * id); cake = mix(cake, vec3(0.10, 0.30, 0.36), rimF * 0.8);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(water, cake, floe), shore); glowIn *= 1.0 - shore; iceK = mix(iceK, 1.0 - floe, shore); line *= 1.0 - shore; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.10, 0.12), 0.7 * smoothstep(0.5, 0.0, abs(shore - 0.5)) * step(0.02, shore) * step(shore, 0.98));
+      }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn; if (dot(lakeN, lakeN) > 0.0) normal = normalize(normal - (viewMatrix * vec4(lakeN, 0.0)).xyz);');
   };
   const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true;
   R.world.add(ice);
@@ -657,9 +688,9 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 // ---------- Scenery, only what can be seen ----------
 // Each kind has one instanced mesh per part. As the camera moves they are refilled with what is near, or in view.
 
-const CRAG_COL = { haven: '#77705f', verdant: '#aab08e', kesh: '#8a5a3a', nocturne: '#9a94b0', pyra: '#2d2a30' };
+const CRAG_COL = { haven: '#77705f', verdant: '#4a5248', kesh: '#8a5a3a', nocturne: '#6e6a64', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
-const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 } };
+const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
 function ashen(m, kind) { const p = planetOfDecor(), k = ASHEN[p] && ASHEN[p][p === 'pyra' ? kind.replace(/_(haven|glacius|verdant|kesh|nocturne|pyra)$/, '') : kind.split('_' + p)[0]]; if (!k || k === 1 || !m.color) return m; const made = m._ash || (m._ash = {}); if (!made[k]) { const c = made[k] = m.clone(); c.color.multiplyScalar(m.isMeshBasicMaterial && p !== 'pyra' ? k * 0.22 : k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (p === 'haven' && m.isMeshBasicMaterial && /pillar|arch|rune/.test(kind)) sleepingLight(c); } return made[k]; }
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
@@ -669,7 +700,7 @@ function buildDecor() {
   DECOR_DEFS.crag = { collide: 0, tall: false, parts: DECOR_DEFS.rock.parts.map(p => ({ ...p, material: Object.assign(p.material.clone(), { color: planetOfDecor() === 'glacius' ? new THREE.Color().setRGB(0.30, 0.38, 0.52) : new THREE.Color(CRAG_COL[planetOfDecor()] || '#a89a88') }) })) };
   // Far rocks use the light sculpted version of the scan.
   if (DECOR_DEFS.rock.scanned && !DECOR_DEFS.rock_far) DECOR_DEFS.rock_far = { shadow: false, parts: [{ geometry: lumpy(0.62, 0.34, 14).clone().scale(1, 0.62, 1).translate(0, 0.24, 0), material: mat('#7c766c', { rough: 0.95, tex: 'stone' }).clone() }] };
-  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ haven: '#4d4b44', glacius: '#3c4a5e', verdant: '#626b52', kesh: '#6a4a34', nocturne: '#58566e', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
+  if (DECOR_DEFS.rock_far) DECOR_DEFS.rock_far.parts[0].material.color.set({ haven: '#4d4b44', glacius: '#3c4a5e', verdant: '#434a3c', kesh: '#6a4a34', nocturne: '#494745', pyra: '#2f2b31' }[planetOfDecor()] || '#7c766c');
   R.decorHv = SCENERY.version;
   for (const d of R.decor || []) for (const m of d.ims) { R.world.remove(m); m.dispose(); }
   R.decor = [];

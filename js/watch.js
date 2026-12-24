@@ -35,18 +35,18 @@ function stepWatch(dt, done) {
 
 // ---------- What lies on the screen ----------
 
-const BONE = '236,228,208';
+const WT_BONE = '236,228,208';
 function drawGlass(c) {
   const k = easeIO(clamp(WT.k, 0, 1)); if (k < 0.01) return; const W = window.innerWidth, H = window.innerHeight, x = W / 2, y = H / 2, r = mix(Math.hypot(W, H) / 2, H * 0.4, k);
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.arc(x, y, r, 0, TAU, true); c.fillStyle = `rgba(7,6,5,${0.97 * k})`; c.fill();
   const g = c.createRadialGradient(x, y, r * 0.8, x, y, r); g.addColorStop(0, 'rgba(7,6,5,0)'); g.addColorStop(0.7, `rgba(7,6,5,${0.25 * k})`); g.addColorStop(1, `rgba(7,6,5,${0.9 * k})`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r + 1, 0, TAU); c.fill();
   c.strokeStyle = `rgba(150,112,58,${0.55 * k})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 3, 0, TAU); c.stroke(); c.strokeStyle = `rgba(232,196,128,${0.3 * k})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r + 6, 3.6, 5.2); c.stroke();
   const n = WT.near; if (n && k > 0.8) { const s = project(n.q.x, n.q.y, n.q.z); if (s) {
-    const R0 = clamp((n.w.size || 1.3) / n.o.d * (H / 2) / Math.tan(R.camera.fov * Math.PI / 360), 20, H * 0.33), live = n.w.live() && WT.got[n.w.id] > 0, t = performance.now() / 1000; c.lineWidth = 1.4; c.strokeStyle = `rgba(${BONE},${live ? 0.95 : 0.5})`; c.beginPath(); c.arc(s.x, s.y, R0, 0, TAU); c.stroke();
-    if (live) { c.lineWidth = 1; c.strokeStyle = `rgba(${BONE},0.5)`; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU + t * 0.7, q = R0 + 3 + Math.sin(i * 1.7 + Math.floor(t * 9)) * 1.8; c[i ? 'lineTo' : 'moveTo'](s.x + Math.cos(a) * q, s.y + Math.sin(a) * q); } c.stroke(); }
+    const R0 = clamp((n.w.size || 1.3) / n.o.d * (H / 2) / Math.tan(R.camera.fov * Math.PI / 360), 20, H * 0.33), live = n.w.live() && WT.got[n.w.id] > 0, t = performance.now() / 1000; c.lineWidth = 1.4; c.strokeStyle = `rgba(${WT_BONE},${live ? 0.95 : 0.5})`; c.beginPath(); c.arc(s.x, s.y, R0, 0, TAU); c.stroke();
+    if (live) { c.lineWidth = 1; c.strokeStyle = `rgba(${WT_BONE},0.5)`; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU + t * 0.7, q = R0 + 3 + Math.sin(i * 1.7 + Math.floor(t * 9)) * 1.8; c[i ? 'lineTo' : 'moveTo'](s.x + Math.cos(a) * q, s.y + Math.sin(a) * q); } c.stroke(); }
   } }
   // At night the glass shows where a lamplighter will go next: its groove in the floor, paler and paler.
-  if (LW.mode === 'night' && k > 0.8) for (const L of LW.list) { if (L.id === 'sentry' || L.on < 0.5 || wtOff({ x: L.x, y: 1.4, z: L.z }).a > 0.14) continue; const o = {}; for (let i = 1; i <= 12; i++) { lwPlan(L.id, LW.t + i, o); const s = project(o.x, 0.03, o.z); if (!s || Math.hypot(s.x - x, s.y - y) > r) continue; c.fillStyle = `rgba(${BONE},${0.7 * (1 - i / 14)})`; c.beginPath(); c.ellipse(s.x, s.y, 3.4 - i * 0.14, 1.7 - i * 0.07, 0, 0, TAU); c.fill(); } }
+  if (LW.mode === 'night' && k > 0.8) for (const L of LW.list) { if (L.id === 'sentry' || L.on < 0.5 || wtOff({ x: L.x, y: 1.4, z: L.z }).a > 0.14) continue; const o = {}; for (let i = 1; i <= 12; i++) { lwPlan(L.id, LW.t + i, o); const s = project(o.x, 0.03, o.z); if (!s || Math.hypot(s.x - x, s.y - y) > r) continue; c.fillStyle = `rgba(${WT_BONE},${0.7 * (1 - i / 14)})`; c.beginPath(); c.ellipse(s.x, s.y, 3.4 - i * 0.14, 1.7 - i * 0.07, 0, 0, TAU); c.fill(); } }
   c.restore();
 }
 

@@ -37,7 +37,7 @@ const GRASS_THEMES = {
   forest: { base: '#182b1a', tip: '#586a3c', density: 1 },
   jungle: { base: '#1c4a22', tip: '#5b9040', density: 1 },
   swamp: { base: '#3a4a2a', tip: '#7a8a4a', density: 0.6 },
-  mushroom: { base: '#4a3a5a', tip: '#a08ac8', density: 0.7 },
+  mushroom: { base: '#26402a', tip: '#708a4e', density: 0.75 },
   graveyard: { base: '#3a3a32', tip: '#7a7a5a', density: 0.35 },
   hollow: { base: '#2e2a38', tip: '#6a5a7a', density: 0.3 },
   // clump: only here and there, in tussocks
