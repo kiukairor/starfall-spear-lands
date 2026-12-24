@@ -80,7 +80,7 @@ function buildForty(g) {
   const m = new THREE.Mesh(mergeAll(line), mat('#3a3028', { rough: 0.8 })); m.castShadow = true; g.add(m);
   // Storm lanterns of black iron, every one with the same small flame.
   const pane = geo('storm-pane', () => { const q = new THREE.CylinderGeometry(0.105, 0.085, 0.27, 6, 5).toNonIndexed(), p = q.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const k = 0.35 + 1.0 * Math.exp(-Math.pow((p.getY(i) + 0.035) / 0.075, 2)); C.push(k, k * k * 0.9, k * k * k * 0.8); } q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return q; }), cage = geo('storm-cage', () => mergeOwn([placed(new THREE.CylinderGeometry(0.03, 0.15, 0.11, 6), 0, 0.19, 0), placed(new THREE.CylinderGeometry(0.115, 0.125, 0.045, 6), 0, -0.155, 0), placed(new THREE.TorusGeometry(0.05, 0.009, 5, 12), 0, 0.285, 0), ...[0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * TAU; return placed(new THREE.CylinderGeometry(0.007, 0.007, 0.3, 4), Math.sin(a) * 0.105, 0, Math.cos(a) * 0.105); })]));
-  const im = new THREE.InstancedMesh(pane, track(new THREE.MeshBasicMaterial({ vertexColors: true })), at.length), fr = new THREE.InstancedMesh(cage, mat('#17151a', { metal: true, rough: 0.6 }), at.length), c = new THREE.Color(); at.forEach((p, i) => { const M = new THREE.Matrix4().makeRotationY(i * 1.3).setPosition(...p); im.setMatrixAt(i, M); fr.setMatrixAt(i, M); im.setColorAt(i, c.set(col[i]).multiplyScalar(1.3)); }); im.frustumCulled = fr.frustumCulled = false; fr.castShadow = true; g.add(im, fr);
+  const im = new THREE.InstancedMesh(pane, track(new THREE.MeshBasicMaterial({ vertexColors: true })), at.length), fr = new THREE.InstancedMesh(cage, mat('#17151a', { metal: true, rough: 0.6 }), at.length), c = new THREE.Color(); at.forEach((p, i) => { const M = new THREE.Matrix4().makeRotationY(i * 1.3).setPosition(...p); im.setMatrixAt(i, M); fr.setMatrixAt(i, M); im.setColorAt(i, c.set(col[i]).multiplyScalar(1.3)); }); im.frustumCulled = fr.frustumCulled = false; g.add(im, fr);
   const h = lightPoints(at.map(p => [...p, 1.3]), '', col); at.forEach((_, i) => h.userData.set(i, 0.2)); h.visible = morningCame(); g.add(h); LN.forty = { im, h };
 }
 
@@ -104,7 +104,7 @@ function silverPrints(list, kind, g) {
     fragmentShader: `uniform sampler2D pic; uniform vec4 L; uniform vec3 M; uniform float T, all; varying float vN; varying vec2 vUv; varying vec3 vW;
       void main() { float a = texture2D(pic, vUv).a, d = length(vW.xz - L.xy), k = (1.0 - smoothstep(L.z - 1.4, L.z, d)) * mix(0.13, 1.0, L.w); k = max(k, M.z > 0.0 ? 0.4 * (1.0 - smoothstep(M.z - 0.8, M.z, length(vW.xz - M.xy))) : 0.0); k = max(k, all);
         float tw = 0.75 + 0.25 * sin(T * 2.6 + vW.x * 5.0 + vW.z * 7.0), sp = step(0.985, fract(sin(dot(floor(vW.xz * 34.0), vec2(12.99, 78.23))) * 43758.5 + T * 0.12)); float run = pow(max(0.0, sin(T * 3.2 - vN * 0.62)), 6.0); vec3 c = mix(vec3(0.10, 0.34, 1.25), vec3(1.15, 1.45, 1.9), smoothstep(0.45, 1.0, a)); gl_FragColor = vec4((c * (tw + 1.1 * run) + vec3(1.6) * sp * a) * a * k, 1.0); }` }); // a light runs along them, the way the thief went
-  const o = new THREE.Mesh(ge, m); o.frustumCulled = false; if (g) g.add(o); return o;
+  const o = new THREE.Mesh(ge, m); o.frustumCulled = false; o.userData.inside = 34; if (g) g.add(o); return o; // from further away no lantern can show them
 }
 
 // ---------- Spells ----------

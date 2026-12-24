@@ -53,7 +53,7 @@ function captainSettle() {
     else if (G.cine) endCine(); else { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); }
   }
   G.warping = false; G.prologue = null; G.hush = false; G.firstMorning = false; G.clearNight = 0; G.landT = 0; G.trial = null; R.shipFall = 0; R.handsFree = false; R.ariaAt = null; R.heroNod = 0; R.heroHide = false; R.camera.up.set(0, 1, 0); R.camera.rotation.order = 'XYZ'; DG.film = false; HC.film = false; KN.say.length = 0;
-  scoreRelease(); scoreClock(1); cloudWhite(0, 0.8); nightfall(0); Voice.stop(); document.body.classList.remove('on-white', 'cine', 'bigmap'); MAPV.big = false; hideScreen('modal-screen'); hideScreen('pause-screen'); hideScreen('flight-hud'); hideScreen('dialogue');
+  scoreRelease(); scoreClock(0); cloudWhite(0, 0.8); nightfall(0); Voice.stop(); document.body.classList.remove('on-white', 'cine', 'bigmap'); MAPV.big = false; hideScreen('modal-screen'); hideScreen('pause-screen'); hideScreen('flight-hud'); hideScreen('dialogue');
 }
 // Open ground about d pixels from a point, in sight of it; and turn to face it.
 function captainStand(x, y, d) {

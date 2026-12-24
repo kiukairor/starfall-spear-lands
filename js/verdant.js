@@ -83,7 +83,23 @@ function greenProp(g, x, z) { g.position.set(x, 0, z); g.traverse(o => { if (o.i
 const PROP_BOX = new THREE.Box3(), PROP_V = new THREE.Vector3();
 function propsFar() {
   const c = R.camera.position; for (const g of GREEN.props) { const w = g.userData.far; if (!w || !w.parent) continue; let q = w.userData.cull; if (!q || q.n !== g.children.length) { g.updateMatrixWorld(true); const b = PROP_BOX.setFromObject(g); q = w.userData.cull = { n: g.children.length, r: b.isEmpty() ? 1 : b.getSize(PROP_V).length() / 2, near: null, cast: [] }; g.traverse(o => { if (o.isMesh && o.castShadow) q.cast.push(o); }); }
-    const d = Math.hypot(c.x - g.position.x, c.z - g.position.z) - q.r, near = d < (q.near ? 27 : 24); w.visible = d < 34 + q.r * 5; if (near !== q.near) { q.near = near; for (const o of q.cast) o.castShadow = near; } }
+    const d = Math.hypot(c.x - g.position.x, c.z - g.position.z) - q.r, near = d < (q.near ? 27 : 24); w.visible = d < 34 + q.r * 5; if (near !== q.near) { q.near = near; for (const o of q.cast) if (!o.userData.shaded) o.castShadow = near; } }
+}
+// A hut of fifty thousand triangles needs only two thousand to throw its shadow: a rough copy of it (corners gathered in a grid) does that, all huts in one.
+const SHADE_IN = { world: null, t: 0, seen: null, mat: null };
+function roughCopy(geo, cells = 30) {
+  if (!geo.boundingSphere) geo.computeBoundingSphere(); const p = geo.attributes.position, ix = geo.index, k = cells / (2 * geo.boundingSphere.radius), n = ix ? ix.count : p.count, at = new Map(), of = new Int32Array(p.count), sum = [], idx = [], had = new Set();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), key = (Math.round(x * k) + 512) * 1048576 + (Math.round(y * k) + 512) * 1024 + Math.round(z * k) + 512; let c = at.get(key); if (c === undefined) { at.set(key, c = at.size); sum.push(0, 0, 0, 0); } of[i] = c; sum[c * 4] += x; sum[c * 4 + 1] += y; sum[c * 4 + 2] += z; sum[c * 4 + 3]++; }
+  for (let i = 0; i < n; i += 3) { const a = of[ix ? ix.getX(i) : i], b = of[ix ? ix.getX(i + 1) : i + 1], c = of[ix ? ix.getX(i + 2) : i + 2]; if (a === b || b === c || a === c) continue; const s = Math.min(a, b, c), l = Math.max(a, b, c), key = (s * 32768 + (a + b + c - s - l)) * 32768 + l; if (!had.has(key)) { had.add(key); idx.push(a, b, c); } }
+  const pos = new Float32Array(at.size * 3); for (let c = 0; c < at.size; c++) for (let j = 0; j < 3; j++) pos[c * 3 + j] = sum[c * 4 + j] / sum[c * 4 + 3];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); return track(g);
+}
+function shadeStandIns(dt) { // one kind of thing every second and a half, so that nothing stutters
+  const S = SHADE_IN; if (S.world !== R.world) { S.world = R.world; S.t = 1; } if ((S.t -= dt) > 0 || G.cine) return; S.t = 1.5; const by = new Map(), see = (o, top) => { if (!o.isMesh || !o.castShadow || o.userData.shaded || o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material)) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (n < 25000) return; const L = by.get(g) || []; L.push([o, top]); by.set(g, L); };
+  for (const o of R.world.children) { if (!o.visible) continue; see(o, o); for (const q of o.children) see(q, o); }
+  for (const [g, L] of by) { const alone = L.length < 2, still = alone ? [] : L.filter(([, top]) => !top.userData.wheels), /* one of a kind may move: its copy hangs on it */ geo = roughCopy(g), m = S.mat || (S.mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); R.world.updateMatrixWorld(true);
+    if (still.length) { const q = new THREE.InstancedMesh(geo, m, still.length); still.forEach(([o], i) => q.setMatrixAt(i, o.matrixWorld)); q.frustumCulled = false; q.castShadow = true; R.world.add(q); }
+    for (const [o, top] of L) { o.castShadow = false; o.userData.shaded = true; if (alone || top.userData.wheels) { const q = new THREE.Mesh(geo, m); q.castShadow = true; o.add(q); } } break; }
 }
 // What never moves against its neighbours becomes one thing: plain pieces share a mesh with their colours on the corners, the others one mesh for each material.
 const STILL_MAT = {}, stillMat = r => STILL_MAT[r] || (STILL_MAT[r] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r }));
