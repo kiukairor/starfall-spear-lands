@@ -102,7 +102,7 @@ function earthWallMat() {
           float th = eh2(vec2(floor(g.x * w * 70.0), kk.y + c.x)), run = smoothstep(0.35, 0.0, abs(fract(g.x * w * 70.0) - 0.5)) * step(0.80, th) * smoothstep(0.0, 0.5, fract(g.y * 0.7 + uT * (0.05 + 0.12 * th) + th * 7.0)) * uWet * nr; vec3 gn = normalize(N0 + Tw * ((run * 0.5) * (fract(g.x * w * 70.0) - 0.5) + 0.018 * sin(vWp.y * 2.3 + h1 * 9.0)) + vec3(0, 1, 0) * (0.05 * (h2 - 0.5) + 0.016 * sin(dot(vWp, Tw) * 3.1))), rr = reflect(vd, gn); float up = clamp(rr.y, 0.0, 1.0), cloud = en2(rr.xz / (rr.y + 0.35) * 2.1 + 3.0), fz = 0.06 + 0.94 * pow(1.0 - clamp(dot(-vd, gn), 0.0, 1.0), 4.0); vec3 sky = mix(fogColor, vec3(dot(fogColor, vec3(0.333))), 0.55) * (0.8 + 2.6 * cloud * smoothstep(0.02, 0.45, up)) + vec3(0.05, 0.03, 0.014) * smoothstep(0.30, 0.0, up);
           vec3 dark = vec3(0.10, 0.098, 0.090) * fold * cur * 0.10; gLight = gGlass * (mix(dark, inside, on) + sky * min(1.0, fz * 1.5 + 0.10) * (1.0 - 0.6 * on)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.010, 0.012, 0.016), gGlass); gRough = mix(gRough, 0.07, gGlass); gN = normalize(mix(gN, gn, gGlass));
         #endif
-      }`, ' if (kk.x > 5.5 && kk.x < 6.5 && kk.y > 0.5) { float e1 = en2(vWp.xz * 7.0 + vec2(0.0, vWp.y * 6.0 - uT * 0.35)), e2 = en2(vWp.zx * 19.0 + vWp.y * 23.0 + uT * 0.2); gLight = mix(vec3(0.34, 0.016, 0.002), vec3(1.0, 0.30, 0.035), smoothstep(0.35, 0.75, e1 * 0.7 + e2 * 0.3 + 0.18 - 0.45 * vB.y)) * 1.0 * step(length(vec2((vB.x - 0.5) * 2.0, max(0.0, vB.y - 0.58) * 2.4)), 1.0); } else if (kk.x > 5.5 && kk.x < 6.5) { gLight = (vColor.g < 0.5 ? vec3(1.0, 0.10, 0.03) * 0.22 : vec3(1.0, 0.56, 0.22)) * 4.5 * (0.35 + 0.65 * step(0.05, abs(vB.x - 0.5)) * step(0.04, abs(vB.y - 0.62))); } totalEmissiveRadiance += gLight * 1.35;'));
+      }`, ' if (kk.x > 5.5 && kk.x < 6.5 && kk.y > 0.5) { float e1 = en2(vWp.xz * 7.0 + vec2(0.0, vWp.y * 6.0 - uT * 0.35)), e2 = en2(vWp.zx * 19.0 + vWp.y * 23.0 + uT * 0.2); gLight = mix(vec3(0.34, 0.016, 0.002), vec3(1.0, 0.30, 0.035), smoothstep(0.35, 0.75, e1 * 0.7 + e2 * 0.3 + 0.18 - 0.45 * vB.y)) * 1.1 * step(length(vec2((vB.x - 0.5) * 2.0, max(0.0, vB.y - 0.58) * 2.4)), 1.0); } else if (kk.x > 5.5 && kk.x < 6.5) { gLight = (vColor.g < 0.5 ? vec3(1.0, 0.10, 0.03) * 0.22 : vec3(1.0, 0.56, 0.22)) * 4.5 * (0.35 + 0.65 * step(0.05, abs(vB.x - 0.5)) * step(0.04, abs(vB.y - 0.62))); } totalEmissiveRadiance += gLight * 1.35;'));
 }
 
 function earthGroundMat() {
@@ -134,8 +134,26 @@ function earthGroundMat() {
       totalEmissiveRadiance += sky * F; }`);
 }
 
+// River and canals: black water that carries the town upside down, drawn long by the ripples, and shivers under the rain.
+function earthWaterMat() {
+  return earthMat('water', new THREE.MeshStandardMaterial({ roughness: 0.1, metalness: 0 }), ['varying vec3 vWp;\n', ' vWp = position;'], 'uniform sampler2D uFa; varying vec3 vWp;\n', `
+      if (texture2D(uFa, (vWp.xz + 0.5) / 961.0).b > 0.26) discard; vec2 P2 = vWp.xz; float dc = distance(vWp, cameraPosition), nr = smoothstep(70.0, 12.0, dc), calm = 0.5 + 0.9 * en2(P2 * 0.09 + uT * 0.02);
+      vec2 wv = vec2(sin(P2.x * 1.3 + P2.y * 0.7 + uT * 1.1) + 0.6 * sin(P2.x * 2.9 - P2.y * 1.9 - uT * 1.7), sin(P2.y * 1.6 - P2.x * 0.5 - uT * 0.9) + 0.6 * sin(P2.y * 3.7 + P2.x * 2.3 + uT * 2.0)) * 0.011 * calm + (vec2(en2(P2 * 5.0 + uT * 0.7), en2(P2.yx * 5.0 - uT * 0.6)) - 0.5) * 0.05 * nr;
+      #ifndef LITE
+        if (nr > 0.0) for (int k = 0; k < 2; k++) { vec2 q = P2 * (1.5 + float(k) * 0.7) + float(k) * 0.37, id = floor(q); float ph = eh2(id + float(k) * 17.0), tm = uT * 0.9 + ph * 9.0, n = floor(tm), a = tm - n; vec2 v = fract(q) - (vec2(eh2(id + n), eh2(id + n + 31.0)) * 0.5 + 0.25); float d = length(v), w = d - a * 0.42; wv += v / max(d, 0.02) * sin(w * 50.0) * exp(-w * w * 300.0) * (1.0 - a) * smoothstep(0.5, 0.4, d) * 0.22 * nr * uWet; }
+      #endif
+      gN = normalize(vec3(wv.x, 1.0, wv.y)); gRough = 0.09 + 0.10 * uWet; diffuseColor.rgb = vec3(0.006, 0.010, 0.012);`, `
+      { vec3 vd = normalize(vWp - cameraPosition); float F = 0.10 + 0.90 * pow(1.0 - clamp(-dot(vd, gN), 0.0, 1.0), 2.8); vec3 r = reflect(vd, gN), sky; r.y = max(r.y, 0.01);
+      #ifdef LITE
+        sky = mix(fogColor * 1.0, fogColor * 0.4, clamp(r.y * 2.0, 0.0, 1.0));
+      #else
+        vec4 c = uMirM * vec4(r, 0.0); vec2 mu = clamp(c.xy / max(c.w, 0.05) * 0.5 + 0.5, 0.002, 0.998); sky = vec3(0.0); for (int k = 0; k < 6; k++) sky += textureLod(uMir, clamp(mu + vec2(0.0, (float(k) - 2.5) * 0.022), 0.002, 0.998), 1.2).rgb / 6.0; sky = mix(fogColor * 0.6, sky, uMirOn);
+      #endif
+      totalEmissiveRadiance += sky * F * 0.9 + fogColor * 0.018; }`);
+}
+
 // ---------- Street lamps: an iron post, a short arm, a shade of white porcelain ----------
-const EARTH_SQUARE_LAMPS = [[517, 376], [517, 399], [563, 399], [540, 402], [583, 384], [494, 392], [372, 412], [408, 412], [372, 448], [408, 448], [575, 560], [632, 560], [604, 596], [286, 430], [314, 450]];
+const EARTH_SQUARE_LAMPS = [[517, 376], [517, 399], [563, 399], [540, 402], [583, 384], [494, 392], [372, 412], [408, 412], [372, 448], [408, 448], [575, 560], [632, 560], [604, 596], [286, 430], [314, 450], [687, 636.7], [716, 643.3], [662, 622], [741, 651]];
 function earthLampList() {
   const L = [], rnd = seededRandom(412), add = (x, z, dx, dz, h, first) => { if (landD(x, z) > -0.12 || L.some(l => Math.abs(l.x - x) < 8 && Math.abs(l.z - z) < 8)) return; let b = null, m = 1e9; for (const q of EC.blocks) for (const p of q.pts) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < m) { m = d; b = q; } } L.push({ x, z, y: earthY(x, z), dx, dz, h, b: b ? b.id : -1, s: rnd(), first, k: 0 }); };
   for (const [x, z] of EARTH_SQUARE_LAMPS) add(x, z, 1, 0, 1, x > 490 && x < 590 && z < 410);

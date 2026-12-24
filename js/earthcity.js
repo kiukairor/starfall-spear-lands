@@ -163,10 +163,8 @@ function earthEdges(root) {
   for (const L of earthLoops(P.hole, P.N)) { const Q = earthSimple(L, 0.1, 0); let s = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / 4)); for (let k = 0; k < n; k++) { const x0 = mix(a[0], b[0], k / n), z0 = mix(a[1], b[1], k / n), x1 = mix(a[0], b[0], (k + 1) / n), z1 = mix(a[1], b[1], (k + 1) / n), w = P.what[Math.round((z0 + z1) / 2) * P.N + Math.round((x0 + x1) / 2)], y0 = earthY(x0, z0), y1 = earthY(x1, z1), dn = w === 2 ? -2 : w === 4 ? 14 : w === 5 ? 8 : 26, A = w === 2 ? -2 : y0 - dn, B = w === 2 ? -2 : y1 - dn, u = s / 3, v = (s + l / n) / 3; earthQuad(w === 2 ? wet : M, [x0, A, z0], [x1, B, z1], [x1, y1, z1], [x0, y0, z0], [u, w === 2 ? 0 : (A - y0) / 3], [v, w === 2 ? 0 : (B - y1) / 3], [v, w === 2 ? (y1 - B) / 3 : 0], [u, w === 2 ? (y0 - A) / 3 : 0], col, w === 2 ? [3, 0, 0, 0] : [10, 0, 0, 0]); s += l / n; } } }
   for (const m of [M, wet]) if (m.v) { const o = new THREE.Mesh(earthGeo(m), earthWallMat()); o.frustumCulled = false; root.add(o); }
 }
-function earthWater(root) {
-  const m = new THREE.MeshStandardMaterial({ color: '#0a1016', roughness: 0.12, metalness: 0 }); m.defines.NO_HILL = '';
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, EC.u); s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;'); s.fragmentShader = 'uniform sampler2D uFa; varying vec3 vWp;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (texture2D(uFa, (vWp.xz + 0.5) / 961.0).b > 0.26) discard;'); };
-  const g = track(new THREE.PlaneGeometry(960, 560)); g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, m); o.position.set(480, 0, 680); root.add(o);
+function earthWater(root) { // its look: earthWaterMat (js/earthlook.js)
+  const g = track(new THREE.PlaneGeometry(960, 560)); g.rotateX(-Math.PI / 2); g.translate(480, 0, 680); root.add(new THREE.Mesh(g, earthWaterMat()));
 }
 function earthDecks(root) {
   const M = earthPen(), col = [86, 84, 80]; for (const b of EARTH_BRIDGES) { const [w, , kind, x0, z0, x1, z1] = b, l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, n = Math.ceil(l / 2), q = w / 2; if (kind === 'step' || kind === 'gate') continue;
