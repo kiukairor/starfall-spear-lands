@@ -8,7 +8,7 @@
 //   - 30 pictures a second, evenly, instead of 38 unevenly.
 // How it is chosen: the name of the graphics chip on the first visit, the ladder in js/speed.js later, ?light in the address, or the menu.
 
-const LIGHT = { small: false, on: false, asked: /[?&]light\b/i.test(location.search + location.hash), chip: '', weak: false, last: 0, epoch: 0 };
+const LIGHT = { small: false, on: false, asked: /[?&]light\b/i.test(location.search + location.hash), chip: '', weak: false, last: 0, epoch: 0, world: 0 };
 const LIGHT_CHIP = /intel.*\b(hd|uhd)\b(?!.*\b7[3-7]0\b)|\bgma\b|mali|adreno(?!.*(x[12]|[78]\d\d))|powervr|radeon.*\br[2-5]\b|swiftshader|llvmpipe|softpipe|basic render|software/i;
 
 // ---------- Before anything is loaded: which computer is this? ----------
@@ -290,10 +290,13 @@ function lightComp() {
 // ---------- Pictures of a world that was left (all levels) ----------
 // freeWorld() (js/render3d.js) gives the shapes back, the pictures stayed for good: 414 MB on the first world, 645 after the third. Some seconds after a new world
 // was built, every picture that nothing in it uses leaves the graphics card. The picture itself stays in the page: needed again, three.js sends it again.
-const ON_CARD = new Set(), GIVE = { wait: 0, bound: null, freed: 0 };
+const ON_CARD = new Set(), ON_WORK = new Set(), GIVE = { wait: 0, bound: null, freed: 0, programs: 0 };
 { const P = THREE.Texture.prototype, E = THREE.EventDispatcher.prototype; // three.js listens to "dispose" from the moment it sends a picture until it takes it back
   P.addEventListener = function (t, f) { if (t === 'dispose') ON_CARD.add(this); return E.addEventListener.call(this, t, f); };
-  P.removeEventListener = function (t, f) { if (t === 'dispose') ON_CARD.delete(this); return E.removeEventListener.call(this, t, f); }; }
+  P.removeEventListener = function (t, f) { if (t === 'dispose') ON_CARD.delete(this); return E.removeEventListener.call(this, t, f); };
+  const M = THREE.Material.prototype; // the same for materials: from their first program until it is given back
+  M.addEventListener = function (t, f) { if (t === 'dispose') { ON_WORK.add(this); this.seen = LIGHT.world; } return E.addEventListener.call(this, t, f); };
+  M.removeEventListener = function (t, f) { if (t === 'dispose') ON_WORK.delete(this); return E.removeEventListener.call(this, t, f); }; }
 function giveSoon() { // from now on note which pictures are really bound
   GIVE.wait = 100; if (GIVE.bound) { GIVE.bound.clear(); return; } GIVE.bound = new Set(); const gl = R.renderer.getContext(), real = gl.bindTexture;
   gl.bindTexture = function (kind, t) { if (t) GIVE.bound.add(t); return real.call(gl, kind, t); }; GIVE.stop = () => { delete gl.bindTexture; if (gl.bindTexture !== real) gl.bindTexture = real; GIVE.bound = null; };
@@ -306,6 +309,8 @@ function giveBack() {
   const all = U => { for (const k in U || {}) { const v = U[k] && U[k].value; if (Array.isArray(v)) v.forEach(see); else see(v); } };
   for (const m of mats) { for (const k in m) see(m[k]); all(m.uniforms); all(pr.get(m).uniforms); } // the second: what onBeforeCompile added
   let n = 0; for (const t of [...ON_CARD]) { const g = pr.get(t).__webglTexture; if (!g || onlyThere(t) || !t.version || !t.image || keep.has(t.source) || GIVE.bound.has(g)) continue; t.dispose(); n++; }
+  // "Light" also lets go of the programs with which nothing was drawn in this world and the one before: 98 in the first world, 255 after the eighth, 200 MB in the card's process.
+  if (LIGHT.on) for (const m of [...ON_WORK]) if (!mats.has(m) && (m.seen ?? LIGHT.world) < LIGHT.world - 1) { m.dispose(); GIVE.programs++; }
   GIVE.freed += n; GIVE.stop(); return n;
 }
 
@@ -316,7 +321,7 @@ function lightApply() {
   const on = GFX.quality === 'light', r = R.renderer; document.body.toggleAttribute('data-light', on); if (on === LIGHT.on) return; LIGHT.on = on;
   r.shadowMap.type = on ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; ENV.sig = ''; ENV.t = -99; LIGHT_PANO.sig = null; GFX.shadowDue = true;
   if (!r.info.programs || !r.info.programs.length) return; // nothing drawn yet: everything is made for this level from the start
-  LIGHT.epoch++; if (!LIGHT.real) { const real = LIGHT.real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m) { if ((m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } return real.apply(this, arguments); }; }
+  LIGHT.epoch++; // see lightInit: every material notices when it is drawn next
 }
 // A new world needs 60 to 80 new programs, and a small computer needs a tenth of a second and more for each. Made one by one at the first sight of
 // a thing they turn the first minute into a slide show; here all that is in the world is given to the graphics chip at once, right after building,
@@ -337,7 +342,8 @@ function lightInit() {
   // Every program made on this level begins with "#define LITE": that is how any shader of the game says what it does without (see LIGHT-MODE.md). The type of the
   // shadows is part of the name three.js files a program under, so the programs of the other levels stay their own.
   { const gl = R.renderer.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(gl, s, LIGHT.on ? t.replace(/^(#version 300 es\s*\n)?/, '$1#define LITE\n') : t); }; }
-  { const load = window.loadPlanet; window.loadPlanet = function () { const v = load.apply(this, arguments); lightWarm(); giveSoon(); return v; }; }
+  { const load = window.loadPlanet; window.loadPlanet = function () { LIGHT.world++; const v = load.apply(this, arguments); lightWarm(); giveSoon(); return v; }; }
+  { const r = R.renderer, real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m) { if (LIGHT.epoch && (m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } m.seen = LIGHT.world; return real.apply(this, arguments); }; } // changing over: every material looks up its program again · seen: the last world it was drawn in
   LIGHT.ready = true; clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
   if (typeof drawMinimap === 'function') { const map = window.drawMinimap; let n = 0; window.drawMinimap = function () { if (LIGHT.on && n++ % 3) return; map.apply(this, arguments); }; } // the small map, ten times a second: a tenth of the processor's work
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
