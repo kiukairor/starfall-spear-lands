@@ -304,6 +304,7 @@ const CLASS_COLORS = { spear: '#5ff0ff', blade: '#9fe0ff', daggers: '#ff8ad8', a
 // Control hints use the letters printed on the player's own keyboard.
 function refreshHelp() {
   if ($('dlg-hint')) $('dlg-hint').innerHTML = `<kbd>Space</kbd> or <kbd>${K('e')}</kbd>`;
+  const wheel = document.querySelector('#flight-teach kbd'); if (wheel) wheel.textContent = ['w', 'a', 's', 'd'].map(K).join(' '); // the keys as they are printed on this keyboard
   const el = $('pause-keys');
   if (!el) return;
   const move = ['w', 'a', 's', 'd'].map(K).join('');

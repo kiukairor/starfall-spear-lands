@@ -159,7 +159,7 @@ function trailMaterial() {
         else { float go = fract(t * 0.30 + s); c.xz += dir * (go - 0.4) * 1.9 + vec2(-dir.y, dir.x) * 0.16 * sin(t * 3.0 + s * 30.0); c.y += 0.08 + go * (0.25 + 0.6 * s); vK = vec4(how.z * smoothstep(0.0, 0.12, go) * (1.0 - go) * (0.55 + 0.9 * lit), go, s, 0.0); }
         if (look.x > 0.5 && look.x < 1.5) { vec2 q = position.xy * vec2(1.75, 0.82) * look.y * 2.0; o = c + vec3(dir.x * q.x - dir.y * q.y, 0.025 + lie.x * q.x + lie.y * q.y, dir.y * q.x + dir.x * q.y); }
         else if (look.x > 1.5 && look.x < 2.5) { vec3 ax = vec3(dir.x, 0.0, dir.y), si = normalize(cross(ax, normalize(cameraPosition - c))); o = c + ax * position.x * grow * 2.4 + si * position.y * grow * 0.42; }
-        else { float r = max(grow * mix(0.42, 1.0, smoothstep(2.0, 12.0, far)), far * 0.011) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
+        else { float r = clamp(grow, far * 0.009, far * 0.021) * 2.0; o = c + (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * r; }
         vK.x *= bright; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0);
       }`,
     fragmentShader: `uniform vec4 look; uniform vec3 dark; uniform float T; varying vec2 vUv; varying vec4 vK; varying vec3 vC;
