@@ -439,7 +439,7 @@ function updateFlight(dt) {
   const ca = mix(0.7, Math.PI, ck2), cr = mix(12.5, 11.5 + (F.speed - FLIGHT.cruise) * 0.014, ck2); // it swings round the ship
   fv[0].set(Math.sin(ca) * cr + F.x * 0.82 * ck2, mix(-1.6, F.y * 0.8 + 2.9, ck2) + Math.sin(ck2 * Math.PI) * 2.4, Math.cos(ca) * cr);
   fv[1].set(F.x * mix(1, 0.62, ck2), F.y * mix(1, 0.62, ck2) + mix(0.5, 1.2, ck2), mix(0, 26, ck2));
-  if (F.beast) { const q = F.leg === 'quiet' ? easeIO(clamp(F.st / 5, 0, 1)) * (1 - easeIO(clamp((F.st - 21) / 4, 0, 1))) : 0; fv[0].y += 1.9 * ck2; fv[0].z += (2.4 - Math.max(0, F.speed - FLIGHT.cruise) * 0.01) * ck2; fv[0].lerp(fv[2].set(F.x + 2.5, F.y + 3.3, -4.4), q); fv[1].lerp(fv[2].set(F.x - 2.2, F.y + 1.3, 9), q); } // near enough to see who sits on him, and in the quiet right behind your own shoulder
+  if (F.beast) { const q = F.leg === 'quiet' ? easeIO(clamp(F.st / 5, 0, 1)) * (1 - easeIO(clamp((F.st - 21) / 4, 0, 1))) : 0; fv[0].y += (1.5 + F.y * 0.13) * ck2; fv[0].x += F.x * 0.08 * ck2; fv[1].y += F.y * 0.24 * ck2; fv[1].x += F.x * 0.14 * ck2; fv[0].z += (2.4 - Math.max(0, F.speed - FLIGHT.cruise) * 0.01) * ck2; fv[0].lerp(fv[2].set(F.x + 2.5, F.y + 3.3, -4.4), q); fv[1].lerp(fv[2].set(F.x - 2.2, F.y + 1.3, 9), q); } // near enough to see who sits on him, never out of the picture, and in the quiet right behind your own shoulder
   if (F.sceneK > 0) sceneCamera(F, dt, fv[0], fv[1], bez(F.sceneK));
   if (F.last) lastCamera(F, dt, fv[0], fv[1]);
   cam.position.copy(fv[0]).add(fv[2].set(rand(-sh, sh), rand(-sh, sh), 0));

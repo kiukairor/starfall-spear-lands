@@ -117,7 +117,7 @@ function rigHands(root, av, suit, cloth) {
   if (!VM.rigged) { VM.rigged = true; const skin = nearMaterial(rig.m.skinR.material), wear = nearMaterial(rig.m.clothR.material); rig.m.skinR.material = rig.m.skinL.material = skin; rig.m.clothR.material = rig.m.clothL.material = wear; for (const k in rig.m) { rig.m[k].castShadow = false; rig.m[k].receiveShadow = true; } rig.tint(suit ? '#4a4e58' : handSkin(av.skin), cloth); }
 }
 function buildViewModel(av) {
-  if (VM.root) R.scene.remove(VM.root);
+  if (VM.root) { R.scene.remove(VM.root); freeMade(VM.gun, VM.gun2); }
   const root = VM.root = new THREE.Group(), suit = av.suit === 'armor';
   const skin = new THREE.Color(suit ? '#2c2f36' : av.skin), cloth = sunBleached(new THREE.Color(av.outfit)).getHexString().replace(/^/, '#');
   VM.arms = null; if (hasRig()) { loadRig(); if (VM.rig) rigHands(root, av, suit, cloth); } else { VM.arms = {};
@@ -195,7 +195,7 @@ function poseViewModel(p, w) {
   if (!VM.root || VM.key !== key) { buildViewModel(av); VM.key = key; }
   const rd = R.realDt || 0.016, gun = isRanged(w), long = gun && w.kind !== 'pistol' && w.kind !== 'bow', cls = gun ? (w.kind === 'bow' ? 'bow' : long ? 'long' : 'pistol') : w.cls;
   if (VM.weapon !== w.id) {
-    VM.gun.clear(); VM.gun2.clear();
+    freeMade(VM.gun, VM.gun2); VM.gun.clear(); VM.gun2.clear();
     VM.gun.add(VM.model = nearModel(makeWeaponModel(w)));
     if (w.cls === 'daggers') VM.gun2.add(nearModel(makeWeaponModel(w)));
     VM.weapon = w.id; VM.up = 0;

@@ -428,6 +428,7 @@ function startGame(prog) {
   R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
   G.time = 0; G.clock = 0; G.wasNight = false;
+  G.breathT = G.grabCd = 0; G.honk = -9; KN.sayT = KN.say.length = 0; KB.said = BD.yelpT = DG.peekT = MT.touchT = 0; FR.foeT = -9; // the clock starts again: whatever waits for a moment on the old clock would wait for minutes (enemies kept their peace after every jump of the captain)
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
   R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.08;
@@ -1355,7 +1356,7 @@ function damageEnemy(e, w, dirX, dirY, melee = false) {
   const dmg = Math.round(w.damage * bonus * own * (sneak > 1 ? sneak : crit ? 2 : 1) * bladeSkill(e, w, counter) * rand(0.9, 1.1));
   e.hp -= dmg; heroStruck(e, dmg);
   e.hurtT = 0.07;
-  const kb = (e.type.boss ? 0.25 : 1) * (onRoad() ? 1.9 : 1); // on the convoy everything flies further
+  const kb = (e.type.boss ? 0.25 : 1) * (onRoad() ? 2.1 : 1); // on the convoy everything flies further
   e.kbx += (dirX * (w.knockback || 0) * kb) / e.type.mass;
   e.kby += (dirY * (w.knockback || 0) * kb) / e.type.mass;
   if (G.kilnT > 0 && !w.burn && !w.poison && w.id !== 'kiln') { e.burnT = 3; e.dotDps = 10; e.dotColor = '#ff8a2a'; e.dotBy = 'hero'; } // the dragon has just been here

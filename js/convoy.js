@@ -66,6 +66,8 @@ function roadCamera(dt) {
   cam.lookAt(cineLook); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 // Where the game puts you after a fall: under Zara's awning.
+// Made for a moment, taken away, given back.
+const cvDrop = o => { if (!o) return; o.removeFromParent(); freeMade(o); freeView(o); };
 const roadWake = () => ({ x: 69.2 * PX, y: 70.9 * PX });
 
 // ---------- Paint and shapes ----------

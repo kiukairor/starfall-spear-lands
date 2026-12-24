@@ -263,6 +263,14 @@ const PLANETS = [
     sky: { top: '#5a1a1a', night: '#100406', bodies: [{ color: '#ff4a2a', size: 22, dir: [-0.3, 0.25, -0.9] }, { color: '#2a0a3a', size: 8, dir: [0.6, 0.6, -0.5], ring: '#c04aff' }] } },
 ];
 
+// How long (in seconds) a pack may circle a hero who only stands there before one of them comes in by itself, although nobody made it.
+// 0: whoever has a turn comes at once. This and nothing else decides what standing still costs, world by world and level by level.
+const PRESS = {
+  gentle:   { haven: 30, glacius: 30, verdant: 26, kesh: 9, nocturne: 24, pyra: 20 },
+  explorer: { haven: 12, glacius: 14, verdant: 11, kesh: 0, nocturne: 9, pyra: 7 },
+  breaker:  { haven: 6, glacius: 7, verdant: 5, kesh: 0, nocturne: 4, pyra: 3 },
+};
+
 // Sectors. col/row are inside their planet; tier sets difficulty. Outposts are safe and owned from the start.
 const ZONES = [
   // Haven

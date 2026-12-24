@@ -66,6 +66,7 @@ function attackersNow() {
   const one = attackSlots() < 3; // later on a boss and its guards may strike together
   return G.enemies.reduce((n, e) => n + (!e.dead && (e.windT > 0 || e.strikeT > 0 || (e.aimed && G.time - e.aimAt < 1.4) || (e.cast && one)) && (one || !e.type.boss) ? 1 : 0), 0);
 }
+const pressWait = () => { const c = challenge(), q = c === CHALLENGE.gentle ? PRESS.gentle : c === CHALLENGE.breaker ? PRESS.breaker : PRESS.explorer; return G.prologue ? 12 : q[G.planet.id] ?? 4; };
 const turnFree = () => !restNow() && attackersNow() < attackSlots();
 
 // Left alone for a moment, the hero's wounds close (a part of them, on the later worlds).
