@@ -12,10 +12,13 @@
 - **When you are lost**, twenty seconds are enough: the task then says where to go and which key to press.
 - **Breath between two remarks.** What would come much too late is not said any more, unless you need it to go on.
 - **Easier on the computer**: fewer things to draw, lamps that are out cost nothing, and old worlds are really let go when you leave them.
+- **The great fight on Verdant runs through**: when the ground opened, the picture could stand still for half a second and more. Its ink looks like ink.
+- **Camp fires burn, and the tents beside them are old canvas** over a ridge pole, on every world.
 - "Lightning flashes" switched off now also means: no white picture in the flights and at hard hits.
 - Repaired: animals of Verdant could stand frozen in the worlds after it; a step of a chapter could wait for ever if it was done too early; weapons
   hung in the air beside whoever stood at the edge of a deck; raiders who went over the rail came along to the next world; boots stuck out of the
-  bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still.
+  bottom of the sail buggy; whoever left Kesh above the hatch had a camera that stood still; when headphones were pulled out in the middle of a
+  sentence, the story could wait for ever for its end; a corner of the citadel's ramp had no floor.
 
 ## New in v0.19
 
