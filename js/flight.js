@@ -306,7 +306,7 @@ function arriveFlight(skipped = false) {
     if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.geometry && !o.isSprite && !keep.has(o.geometry)) o.geometry.dispose();
   });
-  for (const g of [F.globe, F.home]) { g.material.map.dispose(); g.material.dispose(); }
+  for (const g of [F.globe, F.home]) { const map = g.material.map || g.material.uniforms.map.value; if (map) map.dispose(); g.material.dispose(); }
   F.scene.clear();
   if (!G.prog.flown.includes(F.to.id)) G.prog.flown.push(F.to.id);
   AIM.fire = false;
