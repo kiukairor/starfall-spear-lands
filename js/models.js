@@ -1146,16 +1146,21 @@ function makeSkipStone(kind) {
   return g;
 }
 
-// A ribbon crate: a present somebody left on the road. Woven sides, two bands of cloth and a bow.
+// A ribbon crate: a present somebody left on the road. A dark wooden chest with a lid, red ribbon both ways, and a big bow on top.
 function makeItemBox() {
-  const g = new THREE.Group(), cube = new THREE.Group(), wood = scanMaterial('#c8a070', 'planks', 0.8, { roughness: 0.8 }), cloth = mat('#2f8f94', { rough: 0.7 }), a = 0.3;
+  const g = new THREE.Group(), cube = new THREE.Group(), wood = scanMaterial('#8a5a30', 'planks', 0.8, { roughness: 0.8 }), lid = scanMaterial('#a87440', 'planks', 0.8, { roughness: 0.75 }), cloth = mat('#c02a2e', { rough: 0.6 }), a = 0.3;
   mesh(box(2 * a, 2 * a, 2 * a), wood, 0, 0, 0, cube);
-  mesh(box(2 * a + 0.05, 0.09, 2 * a + 0.05), wood, 0, a, 0, cube);
-  mesh(box(2 * a + 0.07, 2 * a + 0.1, 0.12), cloth, 0, 0.01, 0, cube); mesh(box(0.12, 2 * a + 0.1, 2 * a + 0.07), cloth, 0, 0.01, 0, cube);
-  for (const s of [-1, 1]) { const q = mesh(geo('crate-bow', () => new THREE.TorusGeometry(0.1, 0.032, 6, 14)), cloth, s * 0.1, a + 0.13, 0, cube); q.rotation.set(0, 0, s * 0.5); q.scale.set(1.2, 0.8, 1.6); }
+  mesh(box(2 * a + 0.07, 0.14, 2 * a + 0.07), lid, 0, a - 0.04, 0, cube);
+  for (const [w, h, y] of [[0.02, 2 * a + 0.01, 0], [0.09, 0.16, a - 0.035]]) { mesh(box(2 * a + w, h, 0.13), cloth, 0, y, 0, cube); mesh(box(0.13, h, 2 * a + w), cloth, 0, y, 0, cube); }
+  const loop = geo('crate-loop', () => new THREE.TorusGeometry(0.115, 0.036, 8, 18)), top = a + 0.05;
+  for (const s of [-1, 1]) {
+    const q = mesh(loop, cloth, s * 0.135, top + 0.085, 0, cube); q.rotation.set(0, 0, s * 0.42); q.scale.set(1.25, 0.72, 1.9);
+    const e = mesh(box(0.22, 0.016, 0.085), cloth, s * 0.15, top + 0.012, 0.11, cube); e.rotation.set(0, -s * 0.75, -s * 0.12);
+  }
+  mesh(geo('crate-knot', () => new THREE.SphereGeometry(0.058, 12, 8)), cloth, 0, top + 0.05, 0, cube);
   packParts(cube);
   g.add(cube);
-  glow('#8fe0d8', 1.3, 0, 0, 0, g, 0.4);
+  glow('#ffd98a', 1.5, 0, 0, 0, g, 0.22);
   g.traverse(o => { o.castShadow = false; });
   g.userData.cube = cube;
   return g;

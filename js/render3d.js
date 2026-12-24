@@ -892,7 +892,7 @@ function syncEntities() {
     seen.add(b);
     v.visible = b.active && !G.cine && dist(b.x, b.y, G.player.x, G.player.y) < 60 * PX;
     v.position.set(b.x / PX, 1.0 + Math.sin(t * 2.5 + b.seed) * 0.15, b.y / PX);
-    v.userData.cube.rotation.set(t * 0.7 + b.seed, t * 1.1, 0.3);
+    v.userData.cube.rotation.set(0, t * 0.8 + b.seed, Math.sin(t * 2.2 + b.seed) * 0.07); // upright, so that one sees a present and not a tumbling box
   }
   for (const sh of G.stones) {
     let v = R.views.get(sh);
@@ -1181,7 +1181,7 @@ function project(x, y, z) {
 
 function overlayText(c, text, x, y, color, size = 13, display = false) {
   c.font = display ? `italic 700 ${size}px 'Barlow Condensed', sans-serif` : `600 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
-  if (!display) { if (G.dialogue && !G.cine) return; const b = hudQuestBox(), w = c.measureText(text).width / 2; if (x + w > b.left - 10 && y > b.top - 150 && y < b.bottom + 40) return; } // never on top of the map, the objective or a conversation
+  if (!display) { if (G.dialogue && !G.cine) return; const b = hudQuestBox(), w = c.measureText(text).width / 2; if (x + w > b.left - 10 && y > b.top - 150 && y < b.bottom + 40) return; if (topBox && x + w > topBox.left && x - w < topBox.right && y < topBox.bottom + size + 4) y = topBox.bottom + size + 4; } // never on top of the map, the objective or a conversation
   c.lineWidth = display ? 4 : 3;
   c.lineJoin = 'round';
   c.strokeStyle = 'rgba(4,8,16,0.62)';
@@ -1190,10 +1190,10 @@ function overlayText(c, text, x, y, color, size = 13, display = false) {
   c.fillText(text, x, y);
 }
 
-let questBox = null, questBoxAt = -9;
+let questBox = null, questBoxAt = -9, topBox = null; // topBox: the name of the area, or "You did it!"
 function hudQuestBox() {
   const now = performance.now() / 1000;
-  if (!questBox || now - questBoxAt > 1) { questBoxAt = now; const q = document.getElementById('hud-quest').getBoundingClientRect(), k = document.getElementById('hud-clock').getBoundingClientRect(); questBox = { left: q.left, bottom: Math.max(q.bottom, k.bottom) }; }
+  if (!questBox || now - questBoxAt > 1) { questBoxAt = now; const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'); topBox = top.classList.contains('away') ? null : { left: top.offsetLeft - top.offsetWidth / 2, right: top.offsetLeft + top.offsetWidth / 2, bottom: top.offsetTop + top.offsetHeight }; /* not the measured rectangle: it still grows while the card pops up */ const q = document.getElementById('hud-quest').getBoundingClientRect(), k = document.getElementById('hud-clock').getBoundingClientRect(); questBox = { left: q.left, bottom: Math.max(q.bottom, k.bottom) }; }
   return questBox;
 }
 
@@ -1254,6 +1254,8 @@ function renderOverlay() {
     const mk = npcMarker(npc.id);
     if (mk) overlayText(c, mk, s.x, s.y - 18 + Math.sin(G.time * 4) * 3, mk === '!' ? '#ffd54a' : '#aaaaaa', 22);
   }
+
+  if (!G.prologue) for (const b of G.boxes || []) if (b.active && Math.hypot(b.x - p.x, b.y - p.y) < 13 * PX) { const s = project(b.x / PX, 1.75, b.y / PX); if (s) overlayText(c, 'A present: touch it', s.x, s.y, '#ffe2a6', 15); }
 
   for (const e of G.enemies) {
     const v = R.views.get(e);

@@ -565,17 +565,25 @@ body.face-to-face #hud-zone, body.face-to-face #hud-right, body.face-to-face #hu
 body.face-to-face #dlg-portrait { display: none; } /* the face itself is in view */
 
 /* ---------- What to do now, and what you did (js/guide.js) ---------- */
-#goal, #did { position: fixed; left: 50%; translate: -50% 0; pointer-events: none; text-align: center; width: max-content; max-width: min(720px, 62vw); box-sizing: border-box; color: #fff; text-shadow: 0 1px 3px #000, 0 0 18px rgba(0, 0, 0, 0.8); }
-#goal { top: 9vh; z-index: 6; padding: 10px 46px 13px; background: linear-gradient(90deg, transparent, rgba(6, 9, 15, 0.72) 14%, rgba(6, 9, 15, 0.72) 86%, transparent); }
-#did { top: 7vh; z-index: 13; padding: 12px 60px 16px; background: linear-gradient(90deg, transparent, rgba(84, 52, 4, 0.82) 16%, rgba(84, 52, 4, 0.82) 84%, transparent); }
-#goal i, #did i, #pause-now i { display: block; font-style: normal; font-size: 17px; font-weight: 600; color: var(--gold); }
-#goal b, #did b { display: block; font-size: clamp(24px, 2.7vw, 38px); font-weight: 700; line-height: 1.08; margin: 1px 0 3px; }
-#goal span { font-size: clamp(17px, 1.6vw, 22px); font-weight: 500; }
-#goal.show { animation: capin 0.35s ease-out both; }
+#did { position: fixed; left: 50%; translate: -50% 0; pointer-events: none; text-align: center; width: max-content; max-width: min(720px, 62vw); box-sizing: border-box; color: #fff; text-shadow: 0 1px 3px #000, 0 0 18px rgba(0, 0, 0, 0.8); }
+#did { top: max(7vh, 84px); z-index: 13; padding: 12px 60px 16px; background: linear-gradient(90deg, transparent, rgba(84, 52, 4, 0.82) 16%, rgba(84, 52, 4, 0.82) 84%, transparent); }
+#did i, #pause-now i { display: block; font-style: normal; font-size: 17px; font-weight: 600; color: var(--gold); }
+#did b { display: block; font-size: clamp(24px, 2.7vw, 38px); font-weight: 700; line-height: 1.08; margin: 1px 0 3px; }
 #did.show { animation: didit 3.5s ease-out both; }
-#goal.hidden, #did.hidden, #captain-chip.hidden { display: none; }
+#did.hidden, #slow-chip.hidden, #captain-chip.hidden { display: none; }
 @keyframes didit { 0% { opacity: 0; transform: scale(0.7); } 7% { opacity: 1; transform: scale(1.06); } 12%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
-body.cine #goal, body.title #goal, body:has(#dialogue:not(.hidden)) #goal, body:has(.screen:not(.hidden)) #goal, body.cine #did { visibility: hidden; }
+body.cine #did { visibility: hidden; }
+/* The goal, said aloud: the same box beside the map, large for a moment */
+#hud-quest { box-sizing: border-box; }
+#hud-quest.now { width: min(430px, 44vw); padding: 10px 18px 14px 60px; background: linear-gradient(90deg, transparent, rgba(6, 9, 15, 0.8) 22%, rgba(6, 9, 15, 0.8)); animation: goalin 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+#hud-quest.now #hud-objective { font-size: clamp(25px, 2.4vw, 35px); line-height: 1.08; margin: 1px 0 4px; } #hud-quest.now #hud-where { font-size: clamp(18px, 1.5vw, 22px); color: #ffe2a6; }
+#hud-quest.now :is(#hud-journal, #hud-side) { display: none; }
+@keyframes goalin { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+/* Why the hero is slow */
+#slow-chip { position: absolute; left: 50%; bottom: 174px; transform: translateX(-50%); white-space: nowrap; padding: 5px 20px 6px; font-size: 22px; font-weight: 700; color: #1c1608; background: #ffd98a; border-radius: 5px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); transition: opacity 0.25s; }
+#slow-chip kbd { font: inherit; padding: 0 9px; margin: 0 2px; color: #fff; background: #2a2210; border-radius: 4px; }
+body:has(#slow-chip:not(.hidden)) #lesson { bottom: max(27vh, 222px); }
+body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #pause-now { padding: 4px 0 2px; } #pause-now b { display: block; font-size: 30px; line-height: 1.1; } #pause-now span { font-size: 19px; } #pause-now p { margin: 8px 0 0; font-size: 18px; color: var(--muted); }
 #hud-journal { color: rgba(255, 255, 255, 0.8); }
 
@@ -595,5 +603,4 @@ body.cine #goal, body.title #goal, body:has(#dialogue:not(.hidden)) #goal, body:
 #captain-set { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0; } #captain-set .btn { font-size: 16px; padding: 6px 12px; margin: 0; }
 #captain-chip { position: fixed; left: 76px; top: 24px; z-index: 9; pointer-events: none; white-space: pre; font-size: 16px; font-weight: 600; color: #ffe2a6; background: rgba(60, 36, 4, 0.72); padding: 3px 16px; border-radius: 4px; }
 .title-btn.minor.low { margin-top: 2px; }
-body:has(#goal:not(.hidden)) #hud-zone-status { visibility: hidden; }
 #starmap { width: auto; max-width: 100%; max-height: 50vh; margin: 0 auto; }

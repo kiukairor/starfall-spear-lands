@@ -1,5 +1,5 @@
 // What do I do now? A child of seven should never have to ask twice. For every step of the story there is one short line, spoken
-// by a friend (say in js/story.js), a card with the same words, a trail of small lights along the ground to the place, and a
+// by a friend (say in js/story.js), the same words written large for a moment beside the map (their only place on the screen), a trail of small lights along the ground to the place, and a
 // "you did it" when it is done. R says it all again; so does the game itself after a while without progress, or a long pause.
 
 const GUIDE = { want: null, wait: 0, shown: 0, idle: 0, key: '', best: 1e9, said: 0, pausedAt: 0, grid: null, field: null, path: [], pathT: 0, view: null, k: 0, flash: 0 };
@@ -26,19 +26,19 @@ function stepHint(step) {
 function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait = wait; GUIDE.idle = 0; }
 function showGoal(speak) {
   const step = currentStep(), pro = G.prologue; if (!pro && (step.type === 'done' || G.prog.story.step > STEP.keys)) return;
-  $('goal-text').textContent = pro ? 'Beat the robots!' : step.text + stepProgressText(step); $('goal-hint').textContent = pro ? 'Click, or press SPACE, to strike' : stepHint(step);
-  const el = $('goal'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); GUIDE.shown = 8; GUIDE.flash = 8;
+  const el = $('hud-quest'); el.classList.remove('now'); void el.offsetWidth; el.classList.add('now'); questBoxAt = -9; GUIDE.shown = 8; GUIDE.flash = 8;
   const say = pro ? PROLOGUE_SAY : step.say; if (speak && say) Voice.aside(say[0], say[1]);
 }
 const PROLOGUE_SAY = ['mira', 'Robots! Look around with the mouse, and click to hit them. You can do it, {name}!'];
-function guideReset() { Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0 }); $('goal').classList.add('hidden'); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
+function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; }
+function guideReset() { Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
   if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; showGoal(true);
   if (!G.prologue && currentStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
 function cheer(step) {
-  if (!step.win) return; $('did-text').textContent = step.win; const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3600);
-  $('goal').classList.add('hidden'); GUIDE.shown = 0; if (AUDIO.ctx && NATURE.out) [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.13, i * 0.1, 0, 0.01));
+  if (!step.win) return; $('did-text').textContent = step.win; const el = $('did'); el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => { el.classList.add('hidden'); questBoxAt = -9; }, 3600);
+  goalSmall(); GUIDE.shown = 0; if (AUDIO.ctx && NATURE.out) [523, 659, 784, 1047].forEach((f, i) => voice('triangle', f, f, 0.5, 0.13, i * 0.1, 0, 0.01));
 }
 
 // ---------- The story so far ----------
@@ -58,16 +58,36 @@ function guidePause(on) {
 
 function stepGuide(dt) {
   const g = GUIDE, st = G.prog.story, p = G.player;
-  if (g.shown > 0 && (g.shown -= dt) <= 0) $('goal').classList.add('hidden');
+  if (g.shown > 0 && (g.shown -= dt) <= 0) goalSmall();
   g.flash = Math.max(0, g.flash - dt);
   if (g.want && (g.wait -= dt) <= 0 && (!Voice.now || g.wait < -7) && !G.modal) { const w = g.want; g.want = null; showGoal(w.speak); }
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
   if (key !== g.key) { g.key = key; g.idle = 0; g.best = d; } else if (d < g.best - 120) { g.best = d; g.idle = 0; }
   if (!(G.combatT > 0) && !G.kart && !G.prologue && st.step < STEP.circle) g.idle += dt; if (g.idle > 75) { g.idle = -60; setGoal(); }
-  stepTrail(dt, t, d);
+  stepTrail(dt, t, d); stepSlow(dt);
 }
 // Where to go: the quest marker, unless it is somewhere behind the prologue or the end of the story.
 function guideTarget() { return G.prologue || G.trial || G.prog.story.step >= STEP.done ? null : questTarget(); }
+
+// ---------- Why am I slow? ----------
+// Nothing may slow the hero without saying so. One line in one place, the most lasting reason first. A key pressed by accident (V) is
+// also explained aloud, once in a game.
+const SNEAK_SAY = [['mira', 'You are sneaking now, {name}. That is quiet, but slow. Press V to stand up and run.'], ['aria', 'You are sneaking, {name}. Very quiet, and very slow. Press V to stand up and run.']];
+function slowReason() {
+  const p = G.player; if (G.kart || G.flight || G.cine || p.dashT > 0) return null;
+  if (G.sneak) return ['sneak', `Sneaking: <kbd>${K('v')}</kbd> to stand up`];
+  if (p.slowT > 0) return ['ice', 'Frozen legs: slow for a moment'];
+  if (p.depth >= SWIM_DEPTH) return ['swim', 'Swimming: slower than on land'];
+  if (p.depth > 0.25) return ['wade', 'Water slows you down'];
+  if (focusing()) return ['look', 'Looking closer: let go of the right button to run'];
+  return null;
+}
+function stepSlow(dt) {
+  const g = GUIDE, p = G.player, moving = held('w', 'a', 's', 'd', 'arrowup', 'arrowdown'), r = slowReason(), key = r ? r[0] : ''; if (key !== g.slowKey) { g.slowKey = key; g.slowT = 0; }
+  const el = $('slow-chip'), show = r && (key === 'sneak' || moving && (g.slowT += dt) > (key === 'look' ? 0.8 : 0.15) || g.slowT > 0.8); el.classList.toggle('hidden', !show); if (show && el._html !== r[1]) el.innerHTML = el._html = r[1];
+  if (key !== 'sneak' || G.prog.sneakTold || G.dialogue || G.modal) return; if (moving) g.slowT += dt;
+  if (g.slowT > 0.7 && !Voice.now) { G.prog.sneakTold = 1; Voice.aside(...SNEAK_SAY[storyFlag('aria') ? 1 : 0]); }
+}
 
 // ---------- The trail ----------
 // The land as squares of one metre, each free or not; then the number of steps from every square to the goal. From wherever you

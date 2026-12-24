@@ -7,7 +7,7 @@ function showMenu() {
   $('btn-continue').classList.toggle('minor', false);
   if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterOf(save.story.step)}`;
   openTitle(save);
-  $('title-place').textContent = `${G.planet.name} · v0.16.1`;
+  $('title-place').textContent = `${G.planet.name} · v0.16.2`;
   hideScreen('hud');
   hideScreen('pause-btn');
   showScreen('menu-screen');

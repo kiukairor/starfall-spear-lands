@@ -109,6 +109,8 @@ window.VOICE_INDEX = { packs: ["glacius","everywhere","haven","verdant","kesh","
 "aria_9cgg7x":["aria_9cgg7x",7,4.65],
 "aria_1gsoie1":["aria_1gsoie1",7,3.11],
 "mira_zj77lf":["mira_zj77lf",2,5.03],
+"mira_16s81fl":["mira_16s81fl",2,5.34],
+"aria_yal0pq":["aria_yal0pq",1,4.56],
 "aria_qxgeb5":["aria_qxgeb5",2,3.64],
 "aria_o1jnp":["aria_o1jnp",2,3.62],
 "aria_1s18sna":["aria_1s18sna",2,5.79],

@@ -183,7 +183,7 @@ function updateHud() {
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' ✓' : ''}`);
   setText($('hud-side'), sides.join('\n'));
-  setText($('hud-where'), G.prologue ? '' : stepHint(step));
+  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : stepHint(step));
   setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : `${K('r')} · what do I do now?`);
 
   // Boss / warlord health bar
@@ -262,7 +262,7 @@ function renderStatus() {
     const n = Math.ceil((p.breath / BREATH) * 6);
     rows.push(['#8fd8ff', `🫧 Air ${'●'.repeat(n)}${'○'.repeat(6 - n)}${p.breath <= 0 ? ' · drowning!' : ''}`]);
   }
-  if (p.depth >= SWIM_DEPTH) rows.push(['#8fd8ff', '🏊 Swimming: you can\'t attack in deep water']);
+  if (p.depth >= SWIM_DEPTH) rows.push(['#8fd8ff', 'Swimming: you can\'t attack in deep water']);
   if (typeof bonusRows === 'function') rows.push(...bonusRows());
   const html = rows.map(([c, t]) => `<div class="bonus-row" style="--c:${c}">${t}</div>`).join('');
   const el = $('hud-bonus');

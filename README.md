@@ -8,7 +8,15 @@ guns, use gadgets, grab your enemies' weapons, race around in a hover-kart and w
 
 Open `index.html` in Chrome, Firefox, Edge or Safari. No install or build step is needed
 (Three.js is bundled in `vendor/`). Progress is saved in the browser automatically, and saves from older versions keep working.
-This is v0.16.1. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+This is v0.16.2. Older versions are kept in `versions/` (v0.1 to v0.8); later ones are git tags.
+
+## New in v0.16.2
+
+- **Never slow without knowing why**: while you sneak, a clear line says so and which key stands you up again (a friend also says it aloud, once).
+  Water, ice shots and looking closer say so too.
+- **The goal in one place**: large beside the map for a moment while a friend says it, then small in the same place. Nothing covers the middle.
+- **Presents look like presents**: a wooden chest with a red ribbon and a bow, upright, with a word beside it.
+- **Fur that lies on the coat**: collars and hoods no longer sink into the shoulders.
 
 ## New in v0.16.1
 
@@ -122,7 +130,7 @@ The help line at the bottom of the screen shows the letters of your own keyboard
 | Move | W/S walk forward/back, **A/D turn on the spot** (every camera). Pause menu → Steering switches A/D to moving sideways |
 | Look and aim | **Mouse**: click the game to look around with the mouse; Esc lets go of it. In the high views the hero faces the cursor |
 | Look closer, steadier aim (close views) | Hold the right mouse button |
-| Sneak | V |
+| Sneak (quiet, half as fast) | V, and V again to stand up; a roll ends it too |
 | Large map | N |
 | Attack | **Left click** or Space (hold to keep attacking) |
 | Dash | Shift. Just before a blow lands it is a **perfect dodge**: time slows and your next hit is a counter |
