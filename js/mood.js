@@ -465,7 +465,7 @@ function fallenTitan(add, rnd) {
   // Trunk, bent forward to the left; plates of armour that stand off it; a hole where something went through.
   limb([6, -6, 0], [0, 24, 0], 15, 13); limb([0, 22, 0], [-14, 56, 2], 14, 23, 10); plate(30, 20, 34, -14, 50, 2, 0, 0, 0.36); plate(24, 13, 30, -5, 33, 1, 0, 0, 0.30); plate(18, 9, 27, 1, 20, 1, 0, 0.1, 0.2); plate(9, 34, 12, 8, 46, -2, 0, 0, 0.42);
   // Head: a helmet that hangs, a high crest, a jaw.
-  limb([-20, 60, 2], [-28, 66, 3], 7, 6); plate(17, 15, 14, -34, 67, 3, 0, 0.1, 0.62); plate(20, 4.5, 15.5, -36, 72, 3, 0, 0.1, 0.62); plate(22, 13, 1.8, -29, 77, 3, 0, 0.1, 0.72); plate(9, 6, 11, -39.5, 59, 3, 0, 0.1, 0.8);
+  limb([-18, 60, 2], [-36, 73, 3], 8, 6); plate(23, 19, 17, -43, 76, 3, 0, 0.1, 0.5); plate(28, 5, 19, -46, 83, 3, 0, 0.1, 0.5); plate(34, 20, 2.4, -36, 92, 3, 0, 0.1, 0.6); plate(12, 7, 13, -50, 66, 3, 0, 0.1, 0.7);
   // Shoulders: broad, stepped, one torn open.
   for (const [x, y, z, r] of [[-22, 55, 21, 13], [-6, 57, -20, 12]]) { L.push(placed(sculpt(new THREE.IcosahedronGeometry(r, 1), 0.12, 0.6, x), x, y, z, 0.3, 0.2, 0.2, 1.1, 0.85, 1)); plate(r * 1.9, 4, r * 1.5, x + 1, y + r * 0.62, z, 0, 0, 0.3); plate(r * 1.5, 3.4, r * 1.2, x + 3, y + r * 0.95, z, 0, 0, 0.3); }
   // The arm that holds it up, and the hand: four fingers as thick as towers.
@@ -481,5 +481,5 @@ function fallenTitan(add, rnd) {
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = 9 + rnd() * 13; L.push(placed(sculpt(new THREE.IcosahedronGeometry(1, 1), 0.3, 1.3, i), Math.cos(a) * (46 + rnd() * 22), -6 + rnd() * 4, Math.sin(a) * (26 + rnd() * 16), rnd(), rnd() * 6, rnd(), r * 1.5, r, r)); }
   const at = [-140, 4, -112, 0.42 + Math.PI], g = mergeAll(L.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); return o; }));
   g.scale(1.25, 1.25, 1.25); add(g, hazyStone('#2c2627', 170, 300, null, '#8a7d7c', 'metal'), ...at); // left of the volcano from the camp and from the pitch, bent towards the Gate it never reached
-  const eye = placed(new THREE.BoxGeometry(6, 1.7, 15), -39.4, 64.4, 3, 0, 0.1, 0.62); eye.scale(1.25, 1.25, 1.25); add(eye, neon('#e2491a'), ...at); // it is not quite out
+  const eye = placed(new THREE.BoxGeometry(9, 2.1, 18), -49, 72.6, 3, 0, 0.1, 0.5); eye.scale(1.25, 1.25, 1.25); add(eye, neon('#e2491a'), ...at); // it is not quite out
 }

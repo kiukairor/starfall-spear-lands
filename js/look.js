@@ -542,9 +542,8 @@ const LANDMARKS = {
     lava.push(placed(new THREE.CylinderGeometry(15, 15, 1, 24), 0, 29.5, 0));
     add(mergeAll([g]), mat('#2c1d1a', { tex: 'stone', rough: 1 }), -34, 33, -160, 0, 0);
     add(mergeAll(lava), neon('#ff5a1a'), -34, 33, -160, 0, 0);
-    const s = glow('#e2551c', 260, -70, 62, -172, null, 0.62); // the fire of the mountain stands behind the titan
-    s.material.fog = false;
-    R.world.add(s); fallenTitan(add, rnd);
+    for (const g of [glow('#ff5a1a', 110, -34, 74, -158, null, 0.55), glow('#d8481a', 230, -85, 58, -156, null, 0.8)]) { g.material.fog = false; R.world.add(g); } // the crater, and a fire far behind the titan, so that he stands black against it
+    fallenTitan(add, rnd);
   },
 };
 
