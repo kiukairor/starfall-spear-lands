@@ -13,10 +13,10 @@ function garagePos() {
 }
 
 // duration: seconds (Infinity for a garage kart). Garage karts come with three grey skip-stones.
-function startKart(duration = Infinity, fromGarage = false, quiet = false) {
+function startKart(duration = Infinity, fromGarage = false, quiet = false, kind = 'kart') { // kind: kart, skiff, sail, toy
   const p = G.player;
   if (G.grabbed) dropGrabbed();
-  G.kart = { speed: 0, heading: p.angle, t: duration, stones: fromGarage ? ['plain', 'plain', 'plain'] : ['plain'], boostT: 0, drift: 0, garage: fromGarage, wheel: 0 };
+  G.kart = { speed: 0, heading: p.angle, t: duration, stones: fromGarage ? ['plain', 'plain', 'plain'] : ['plain'], boostT: 0, drift: 0, garage: fromGarage, wheel: 0, kind, side: 0, air: false, hold: 0 };
   p.atkT = -1;
   burst(p.x, p.y, '#ff4adf', 16, 0.5);
   sfx('engine');

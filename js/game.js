@@ -49,6 +49,8 @@ const G = {
   roulette: null,
   kart: null, // js/kart.js
   stones: [],
+  roll: { v: 0 }, // how fast the ground runs, in m/s: only Kesh, where the convoy stands still and the desert moves (js/convoy.js)
+  kartView: null, // { back, towards }: what js/convoy.js asks of the camera behind a vehicle
   nearGarage: false,
   cine: null, // js/cine.js: a camera sequence is playing
   title: false, // the title screen shows the live world

@@ -767,6 +767,9 @@ function stepOwn(o, dt) {
   if (o.step && G.ownKey === key) o.step(dt);
 }
 
+// Finishes the step of this name if the story stands on it: for steps that are played somewhere else (a race, the toy box).
+function storyMark(id) { if (!stepIs(id) || G.dialogue) return false; completeStep(); return true; }
+
 // The activation point the player can use right now (E), if any.
 function nearActivation() {
   const p = G.player;

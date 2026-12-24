@@ -32,6 +32,7 @@ function newProgress(avatar) {
     playTime: 0,
     difficulty: CHALLENGE_DEFAULT, // js/challenge.js
     falls: null,
+    rattle: null, // the toy box: seen, cup, times... (js/rattle.js); null: never been there
     prologue: 'raid', // 'raid': the opening fight still has to be won; 'done'
   };
 }
