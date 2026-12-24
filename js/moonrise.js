@@ -43,7 +43,7 @@ OWN_STEPS.n_moon = {
   at: () => { if (morningCame()) return null; if (!nightBook().moonKey) return placeOf(COVER.x, COVER.z, 'The cloth'); if (!MN.carry) return placeOf(COVER.x, COVER.z, 'The moon'); if (MN.u > 2.6) return null; return MN.u > 0.05 ? null : placeOf(...stairAt(0), 'The stair'); },
   now: () => (morningCame() ? 'Watch the sun come up' : !nightBook().moonKey ? 'Take the Star Key off the cloth' : !MN.carry ? 'Take the moon in both hands' : MN.u > 2.9 ? 'Let go.' : 'Carry the moon up the stair'),
   hint: () => (morningCame() ? '' : MN.carry ? (MN.u > 2.9 ? `Press ${K('e')}. Open your hands.` : 'Walk up. It cannot fall. Nothing here can.') : `Walk to it, and press ${K('e')}.`),
-  skip() { nightBook().moonKey = 1; if (!MN.V) { chapterMark('n_moon'); return; } const [tx, tz] = CITADEL.tower; G.player.x = tx * PX; G.player.y = (tz + 0.4) * PX; MN.u = G.player.u = 3; MN.carry = true; letGo(); }, // the morning is always seen
+  skip() { if (morningCame()) { MN.still = Math.min(MN.still || 0, 0.01); return; } /* in the quiet after the film: on, not the film again */ nightBook().moonKey = 1; if (!MN.V) { chapterMark('n_moon'); return; } const [tx, tz] = CITADEL.tower; G.player.x = tx * PX; G.player.y = (tz + 0.4) * PX; MN.u = G.player.u = 3; MN.carry = true; letGo(); }, // the morning is always seen
 };
 const moonAt = () => { const [x, z] = heroAt(), a = G.player.angle; return [x + Math.cos(a) * 0.3, z + Math.sin(a) * 0.3]; };
 function stepMoon(dt) {
