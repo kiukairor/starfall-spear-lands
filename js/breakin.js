@@ -178,11 +178,11 @@ const NIGHT = {
     left(c) { c.plan = 1; },
   },
   g_watch: {
-    begin(c) { c.notes = c.notes || {}; BK.bell = 14; BK.rounds = 0; BK.stand = false; if (HP.brann) HP.brann.path.length = 0; },
+    begin(c) { c.notes = c.notes || {}; BK.bell = 14; BK.planned = 0; BK.rounds = 0; BK.stand = false; if (HP.brann) HP.brann.path.length = 0; },
     step(dt, c) {
       if (!hallNote('brann') && (BK.bell -= dt) <= 0) { BK.bell = 1e9; brannRound(); }
       if (nearTo(118, 19, 3) && HP.brann && BK.stand) { /* he does not mind company */ }
-      if (hallNote('walker') && hallNote('brann') && hallNote('dark') && !remarksBusy()) { nsay('G30'); chapterMark('g_watch'); }
+      if (hallNote('walker') && hallNote('brann') && hallNote('dark') && !remarksBusy()) { if (!BK.planned) { BK.planned = 1; nsay('G30'); } else { BK.planned = 0; chapterMark('g_watch'); } } // first Oren's plan, then what to do for it
     },
     at(c) { const V = !hallNote('walker') ? [92, 23.6, 'The Long Gallery'] : !hallNote('dark') ? [82.6, 45.5, 'The Lamp Room'] : !hallNote('brann') ? [106, 22.6, 'The Coal Door'] : null; return !V || nearTo(V[0], V[1], 7) ? null : { x: V[0] * PX, y: V[1] * PX, label: V[2] }; },
     hint: () => { const m = [!hallNote('walker') && 'the lamplighter, when it faces the wall', !hallNote('dark') && 'the fuse cupboard, when the Lamp Room goes dark', !hallNote('brann') && 'the Captain, when he locks up'].filter(Boolean); return m.length ? `Hold the right mouse button, or ${K('q')}. Watch ${m.join('; ')}` : ''; },
@@ -285,7 +285,8 @@ function stepOut(dt, c) {
   const O = BK.out, h = hallMe(), p = G.player; if (!O) return; O.t += dt; if (!p.under && !O.up) { O.up = O.t; nOnce('G52'); }
   if (!O.blow && O.up && (h.x > 104 && h.x < 127 || O.t - O.up > 42)) { O.blow = 0.01; waveToGlass(() => 0); }
   if (O.blow) { const was = O.blow; O.blow += dt; if (was < HALL_FILM.strike && O.blow >= HALL_FILM.strike) { LW.deaf = 8; shakeCamera(9); if (h.x < 121) { KN.say.length = 0; ntell('G54'); } } }
-  if (!O.door && O.blow > HALL_FILM.struck && h.x > 116.6) { O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
+  if (!O.door && O.blow > HALL_FILM.struck && h.x > 116.6 && (!Voice.now || (O.hold = (O.hold || 0) + dt) > 1.6)) { // "Now. Run." is said to the end, however near the door one is
+    O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
   if (O.door && !BK.eye) { O.door += dt; const see = eyeSeen(); if (see && O.door > 0.8 || O.door > 16) startEye(); else if (O.door > 7 && !O.told) { O.told = 1; ntell('G55'); } }
   if (BK.eye) { const E = BK.eye; E.t += dt; if (E.t > 1 && E.t < 10 && eyeSeen()) E.on += dt; if (E.t > 3.5 && E.on < 0.2 && !E.told) { E.told = 1; ntell('G55'); } }
 }
@@ -325,7 +326,7 @@ function bkStart() { // a world has been loaded
 // three minutes the goal shows itself once more, without a word. R answers at any time.
 function bkHush(dt) {
   if (!(LW.quiet || WT.k > 0.3 || BK.thief || BK.key)) { BK.idle = 0; return; }
-  if (GUIDE.idle > 0) GUIDE.idle = 0; if (GUIDE.want && GUIDE.want.speak && LW.quiet && inHallNow()) GUIDE.want.speak = false;
+  if (GUIDE.idle > 0) GUIDE.idle = 0; if (GUIDE.want && GUIDE.want.speak && LW.quiet && inHallNow() && BK.step !== 'g_vault') GUIDE.want.speak = false; // the first words in the vault are hers
   if ((BK.idle = (BK.idle || 0) + dt) > 180) { BK.idle = 0; if (!BK.key && !BK.thief && !BK.guest) setGoal(false, 0.2); }
 }
 function stepBreakin(dt) {

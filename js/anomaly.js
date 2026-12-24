@@ -244,7 +244,8 @@ function frostOver(q) {
 // ---------- Glacius: the calendar, the arch, the Hall of Old Things ----------
 
 function glaciusOdd(a, x, z, danger, dt) {
-  if (!a.date && stepFrom('g_look') && !storyOver() && hallPart(x, z) === 'porch' && !danger) { if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
+  if (!a.date && stepFrom('g_look') && !storyOver() && hallPart(x, z) === 'porch' && !danger && !Voice.now && !GUIDE.want) { // whoever is speaking finishes first
+    if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
   // The scanner arch in the porch: Bright weapons must wait, antiques may pass.
   const da = Math.hypot(x - ARCH.x, z - ARCH.z), bar = R.city && R.city.bar, id = G.prog.equipped, old = RIFT_NEEDS.older(id);
   if (bar) { const want = da < 3.4 && (old || MADE_IN[id] === undefined) || a.uses.g_arch && da < 3.4 ? 1.25 : 0; bar.rotation.z += (want - bar.rotation.z) * Math.min(1, dt * 5); }
