@@ -494,7 +494,7 @@ function makePlaceModel(q) {
     g.add(packParts(pipes)); g.userData.light = glow('#9fe0ff', 2.6, 0, 1.2, -0.6, g, 0.4); g.rotation.y = -0.9;
     return g;
   }
-  if (q.id === 'n_name') return g; // the stone itself is built by js/case.js
+  if (q.id === 'n_name' || q.id === 'n_tree') return g; // js/case.js and js/smallcases.js build these
   if (q.id === 'k_tent') return makeRoadTent(g); // js/longroad.js
   if (q.id === 'p_star') return makePedestals(g);
   if (q.id === 'p_egg') return makeEgg(g);

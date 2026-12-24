@@ -24,7 +24,7 @@
       if (s.fragmentShader.includes('#include <metalnessmap_fragment>')) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vDnTint;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vDnTint.rgb * 1.7, vDnTint.a * (1.0 - metalnessFactor));');
     }; m.customProgramCacheKey = () => 'dancers' + m.type; return m;
   }
-  const FPS = 15, TINTS = ['#5e1218', '#16382f', '#6b4a14', '#1a2748', '#3c1638', '#4a4640', '#17161a'], v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), mt = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+  const FPS = 15, TINTS = ['#3e1c1e', '#1b302b', '#5a4524', '#1c2438', '#30192e', '#43413d', '#151417'], v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), mt = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
   class Dancer {
     constructor(ball, lady, i) { this.ball = ball; this.lady = lady; this.x = this.y = this.z = 0; this.turn = 0; this.scale = 1; this.show = true; this.t = 0; this.speed = 1; this.clip = 'pose1'; this.head = this.nod = 0; this.tint = new THREE.Color(TINTS[i % TINTS.length]); this.from = 0; this.mix = 0; this.fade = 0; }
     play(name, fade = 0.3) { if (name === this.clip) return this; const c = this.ball.clips[this.clip]; this.from = Math.round(this.frame(c)); this.mix = fade > 0 ? 1 : 0; this.fade = fade; this.clip = name; this.t = 0; return this; }

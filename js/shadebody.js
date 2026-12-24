@@ -8,11 +8,12 @@
 //   s.far = true;                              the cheap mesh (more than about 25 m away)
 //   s.bones.hand_l / hand_r / head / chest     for effects: s.at('hand_r', out) gives the place in the world
 //
-// Clips: sit (loop, on a wall 2.2 m high, left hand flat beside him), sit_look (loop, the same with the face raised), rise 3.6 s, sit_down 4.0 s, stand (loop), walk (loop, 2.44 m in 2.5 s),
-//        cast 1.4 s (lets go at 0.8), nova 2.0 s (both arms, lets go at 1.1), hurt 1.1 s, kneel 2.6 s (stays), kneel_idle (loop), offer 2.2 s (from the kneel, stays), bow 4.4 s.
+// Clips: sit (loop, on a wall 2.2 m high, left hand flat beside him), sit_look (loop, the same with the face raised), rise 3.6 s, sit_down 4.0 s, stand (loop), walk (loop, 2.55 m in 2.5 s),
+//        cast 1.4 s (lets go at 0.8), nova 2.0 s (both arms, lets go at 1.1), hurt 1.1 s, kneel 3.6 s (on one knee, stays), kneel_idle (loop), offer 4.2 s (from the kneel: the back comes up, the open right hand reaches out; stays), offer_idle (loop), bow 4.4 s.
+// Kneeling he is 0.4 m in front of his origin; the open hand of offer is about 2.2 m in front of it and 1.5 m above the ground.
 // The wall: top at y = 2.2, front edge 0.80 m behind the origin (z = -0.80). rise ends and sit_down begins on the origin, so nothing has to be moved. His left hand rests at about (0.88, 2.2, -0.98): lay the cloth there.
 (function () {
-  const LOOP = { sit: 1, sit_look: 1, stand: 1, walk: 1, kneel_idle: 1 }, STEP = 2.44, V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  const LOOP = { sit: 1, sit_look: 1, stand: 1, walk: 1, kneel_idle: 1, offer_idle: 1 }, STEP = 2.55, V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   class ShadeActor {
     constructor(gltf, { clone = null } = {}) {
       this.root = clone ? clone(gltf.scene) : gltf.scene; this.bones = {}; this.root.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; if (o.name.endsWith('_low')) this.low = o; else this.high = o; this.material = o.material; } });

@@ -24,7 +24,7 @@ Object.assign(PLAYERS, {
 const ALIAS11 = { chant: 'menah', chant2: 'menah2' }; // the same singers, with short breath
 
 Object.assign(MIXES, {
-  dark: [[1, 0, 0], [0.92, 1, 0], [0.72, 0.85, 1]], acts: [[1, 0, 0], [0.9, 0.9, 0], [0.8, 0.8, 0.85]], one: [[1]],
+  dark: [[1, 0, 0], [0.92, 1, 0], [0.72, 0.85, 1]], ball: [[1.5, 0, 0], [1.2, 1.05, 0], [0.9, 0.9, 1]], acts: [[1, 0, 0], [0.9, 0.9, 0], [0.8, 0.8, 0.85]], one: [[1]],
   // which of the five are there: bit 0 = the first guardian ... bit 4 = the fifth; the last layer sings when all are
   five: Array.from({ length: 32 }, (_, m) => [1, ...[0, 1, 2, 3, 4].map(k => (m >> k & 1 ? 1 : 0)), m === 31 ? 1 : 0]),
 });
@@ -167,7 +167,7 @@ Object.assign(SCOREBOOK, {
       .line('womenoo', 'D4:3 A4:1 G4:4 E4:1', { v: [0.7, 0.44] }).long('womenoo', 9, 3, 65, 0.42, 0.015).long('silver', 0, 12, 77, 0.24, 0.01))
     .sec(1, 'Bbm/Db', s => s)],
   // The ball: a music box as large as a wardrobe, then an orchestra that is not there. Three beats to the bar.
-  waltz: [{ bpm: 144, vol: 0.95, tr: -2, mix: 'dark', hall: 'cathedral', meter: 3, phrase: 12 }, B => {
+  waltz: [{ bpm: 144, vol: 1, tr: -2, mix: 'ball', hall: 'cathedral', meter: 3, phrase: 12 }, B => {
     const A1 = 'Dm | Gm/D | A/C#:1 Dm:2 | Dm | F/A | Gm | Gm/Bb:1 A:2 | A | A/E | Bb/D | Gm:1 A:2 | A7 | Dm | Gm/Bb | A/C#:1 Dm:2 | Dm', B1 = 'Bb | F/A | Gm | Dm/F | Eb | Bb/D | A/C# | A7 | Bb | F/A | Gm | Dm/F | Eb | A7 | Dm | Dm';
     const a = 'D4:2 A4:1 G4:3 E4:1 F4:5 F4:2 C5:1 Bb4:3 G4:1 A4:5 A4:2 E5:1 D5:3 Bb4:1 C#5:5 D5:2 A5:1 G5:3 E5:1 F5:5', b = 'F5:2 D5:1 C5:2 A4:1 Bb4:1 A4:1 G4:1 A4:3 G4:1 Bb4:1 Eb5:1 D5:2 Bb4:1 A4:1 G4:1 E4:1 A4:3 F5:2 D5:1 C5:2 A4:1 Bb4:1 D5:1 G5:1 F5:3 Eb5:1 G5:1 Bb5:1 A5:1 G5:1 E5:1 D5:6';
     const box = (s, t, v) => s.line('glock', t, { oct: 1, v: 0.5 * v }).line('harpsi', t, { v: 0.62 * v, lead: false }).bass('pizz', { rate: 1, pat: 'x..', lo: 38, v: 0.62 }).arp('harpsi', { rate: 1, lo: 57, pat: [-1, 1, 1], d: 0.6, v: 0.32 }).arp('harpsi', { rate: 1, lo: 57, pat: [-1, 2, 2], d: 0.6, v: 0.28, pan: 0.17 });
@@ -186,7 +186,7 @@ Object.assign(SCOREBOOK, {
       .sec(8, Q, s => more(walk(s)).line('clarinet', 'D3:3 A3:1 F3:4 F3:3 Db4:1 C#4:2 A3:2 D4:3 Bb3:1 G3:4 E4:2 D4:2 C#4:4', { v: 0.56, lead: false }).arp('harpsi', { rate: 0.5, lo: 62, pat: [-1, 0, -1, 2, -1, 1, -1, 3], v: 0.22 }).pad('violas', { lo: 53, hi: 65, n: 2, v: 0.22 }).hit('bowed', 14, { n: 60, v: 0.3, d: 7 }))
       .sec(8, 'F#m | F#m/E | Dm | Dm/C | Bbm/Db | Gm/D | Eb | A', s => more(walk(s)).line('celli', 'C#3:3 G#3:1 F#3:4 D3:3 A3:1 G3:1 F3:3 Bb2:3 F3:1 G3:4 G3:3 Bb3:1 A3:4', { v: [0.46, 0.66], lead: false }).pad('womenoo', { lo: 61, hi: 74, n: 2, v: [0.12, 0.42] }).arp('harpsi', { rate: 0.5, lo: 62, pat: [-1, 0, -1, 2, -1, 1, -1, 3], v: 0.26 }).pad('silver', { lo: 74, hi: 86, n: 1, v: 0.2 }).bass('basses', { lo: 25, v: 0.3 }).build(32, 5, 0.3)); }],
   // Shade: a dancer who left the ball early. His fight is the same waltz, with the weight of nine hundred years on every first beat.
-  shade: [{ bpm: 168, vol: 0.84, tr: -2, mix: 'acts', dyn: true, meter: 3, phrase: 12 }, B => {
+  shade: [{ bpm: 168, vol: 0.98, tr: -2, mix: 'acts', dyn: true, meter: 3, phrase: 12 }, B => {
     const S1 = 'Dm | Dm | Eb/D | Gm/D | Bbm/Db | A/E | A/C# | A', A1 = 'Dm | Gm/D | A/C#:1 Dm:2 | Dm | F/A | Gm | Gm/Bb:1 A:2 | A | A/E | Bb/D | Gm:1 A:2 | A7 | Dm | Gm/Bb | A/C#:1 Dm:2 | Dm';
     const a = 'D4:2 A4:1 G4:3 E4:1 F4:5 F4:2 C5:1 Bb4:3 G4:1 A4:5 A4:2 E5:1 D5:3 Bb4:1 C#5:5 D5:2 A5:1 G5:3 E5:1 F5:5', turn = 'D3:2 G2:1 A2:3 C3:1 Bb2:5 Db3:2 F3:1 E3:3 C#3:1 A2:5';
     const low = s => s.bass('ground', { lo: 24, v: 0.38 }).drum('giant', 'X.....X..x..', { rate: 0.5, v: 0.8 }).drum('hide', '..xx....x.xx', { rate: 0.5, v: 0.42 }).pulse('bassspic', 'XooxooXooxxo', { rate: 0.5, lo: 26, v: 0.6 }).ost('cellispic', { rate: 0.5, lo: 45, v: 0.5, pat: [0, 2, 4, 3, 1, 2] }).arp('harpsi', { rate: 1, lo: 57, pat: [-1, 2, 2], d: 0.6, v: 0.34 });
@@ -214,7 +214,7 @@ Object.assign(SCOREBOOK, {
 
 // ---------- What the game asks for ----------
 
-const S11 = { state: 'idle', scene: null, opt: {}, five: 0, showFive: 0, look: '', at: 0, done: '', until: 0, bloom: 0, pend: null, level: 0, calmT: 0 };
+const S11 = { state: 'idle', scene: null, opt: {}, five: 0, showFive: 0, look: '', at: 0, done: '', until: 0, bloom: 0, film: null, turn: 0, pend: null, level: 0, calmT: 0 };
 
 // The extra players: fetched once the orchestra sits, so that they never delay the start of the game.
 function loadChoir(src = 'assets/orchestra11.js') {
@@ -233,7 +233,7 @@ const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a c
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
   if (name === S11.scene && !o.again) { S11.opt = o; return true; }
-  S11.scene = name || null; S11.land = R.landN; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
+  if (name !== S11.scene) S11.turn = 0; S11.scene = name || null; S11.land = R.landN; S11.film = null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony
@@ -254,6 +254,12 @@ function scoreCandles(secs = 12) { S11.secs = clamp(secs, 6, 20); return scoreSc
 const scoreBloom = () => (S11.bloom && AUDIO.ctx ? S11.bloom - AUDIO.ctx.currentTime : 0); // seconds until the great chord, below zero after it
 // Has the return of colour sung its whole tune and closed? Then a silence may follow without cutting it. Also true when nothing of it sounds.
 const scoreRested = () => { const P = scoreCurrent(); return !P || P.key !== 'colour' || !AUDIO.musicOn || SCORE.live.beatAt(P, AUDIO.ctx.currentTime) >= 70; };
+// A film leads its music: call this every frame with the seconds since the first beat, as the film counts them (it runs slower for somebody who has
+// to read, and stands still in a pause). The orchestra follows like a conductor who watches the picture.
+function scoreFollow(t) {
+  if (!AUDIO.ctx) return; const c = AUDIO.ctx.currentTime, F = S11.film || (S11.film = { t0: t, c0: c, rate: 1 }); F.t = t; F.c = c; F.idle = 0;
+  if (c - F.c0 > 0.4) { F.rate += (clamp((t - F.t0) / (c - F.c0), 0, 1.5) - F.rate) * 0.6; F.t0 = t; F.c0 = c; }
+}
 function scoreLook(v, secs = 0.8) { if (v === 'sag') { S11.look = 'sag'; S11.sag = secs; } else S11.look = v ? 'stop' : ''; }
 
 // A scene, a bed and the black glass belong to the world they were called in: whoever leaves it, or loads another game, takes nothing of them along.
@@ -281,23 +287,27 @@ function score11(dt, E, P) {
   if (S11.done === key) return true;
   // The ball: it breaks off within a twentieth of a second and goes on from the same bar.
   if (key === 'waltz') {
-    if (S11.look) { if (mine) { S11.at = Math.max(0, E.beatAt(P, now)); if (S11.look === 'sag') { E.droop(P, S11.sag); } else E.stop(P, 0.05); } return true; }
+    if (S11.look) { if (mine) { S11.turn++; S11.at = Math.max(0, E.beatAt(P, now)); if (S11.look === 'sag') { E.droop(P, S11.sag); } else E.stop(P, 0.05); } return true; }
   }
-  const mask = key === 'five' ? S11.five : null, held = SCORE.held;
+  const mask = key === 'five' ? S11.five : null, held = SCORE.held, ask = key === 'waltz' ? S11.turn : 0; // at the ball one more part of the orchestra that is not there comes in after every stop
+  if (S11.film && !G.paused && (S11.film.idle += dt) > 2) S11.film = null; // the film is over: the rest at its own speed
+  const F = S11.film; if (F && G.paused && now - F.c > 0.3) { if (mine) E.stop(P, 1.2); return true; }
+  if (F && mine && now - F.c < 0.5 && Math.abs(E.follow(P, F.t + (now - F.c) * F.rate, F.rate)) > 6) { E.stop(P, 1); return true; } // too far apart: it begins again where the picture is
   if (!mine) {
     E.cap = Math.max(E.cap, scoreCap(64, 48));
-    const o = S11.opt, piece = o.bpm ? Object.assign({}, scorePiece(key), { bpm: o.bpm }) : scorePiece(key), sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : held === null ? 0 : Math.min(held, piece.mix.length - 1);
+    const o = S11.opt, piece = o.bpm ? Object.assign({}, scorePiece(key), { bpm: o.bpm }) : scorePiece(key), sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : Math.min(held === null ? ask : held, piece.mix.length - 1);
     let at = now + (o.now ? 0.05 : 0.15), from = 0;
-    if (P) {
+    if (P && P.key !== 'hours') { // the evening outdoors is almost nothing: nobody waits for its phrase
       const bar = P.piece.meter || 4, phrase = P.piece.phrase || 16, end = E.nextBeat(P, phrase); at = o.now ? now + 0.05 : sharp || !SCENES11[P.key] ? E.nextBeat(P, bar) : end - now < 9 ? end : E.nextBeat(P, bar * 2);
       const wait = at - now; if (sharp && wait > 1) E.lift(at, 62 + piece.tr, wait); E.stop(P, o.now || sharp ? 0.3 : 3, at);
-    }
+    } else if (P) E.stop(P, 3, at);
     if (key === 'waltz' && S11.at) { from = Math.floor(S11.at / 3) * 3 % piece.beats; S11.at = 0; } else if (piece.loop && piece.marks.length > 1 && (SCORE.first[key] || 0) > 0 && !sharp) from = piece.marks[SCORE.first[key] % piece.marks.length];
+    else if (key === 'waltz') from = 6; if (F && F.t > 0.4) from = Math.max(0, (F.t + at - now) * piece.bpm / 60);
     SCORE.first[key] = (SCORE.first[key] || 0) + 1; const Q = E.start(piece, { at, from, level: lv, fadeIn: from && key !== 'waltz' ? 1.2 : 0.02 }); Q.key = Q.id = key; S11.level = lv; S11.calmT = 0; SCORE.want = key; SCORE.done = null; return true;
   }
   E.cap = Math.max(E.cap, scoreCap(64, 48));
   if (mask !== null) { if (mask !== P.level) E.setLevel(P, mask, P.piece.meter); return true; }
-  const top = P.piece.mix.length - 1; S11.level = Math.min(S11.level, top); const lv = Math.min(top, held !== null ? held : G.combatT > 0 ? 2 : 0);
+  const top = P.piece.mix.length - 1; S11.level = Math.min(S11.level, top); const lv = Math.min(top, held !== null ? held : Math.max(ask, G.combatT > 0 ? 2 : 0));
   if (lv > S11.level) { S11.level = lv; S11.calmT = 0; E.setLevel(P, lv); } else if (lv < S11.level) { if ((S11.calmT += dt) > (SHARP11.has(key) ? 0.1 : 4)) { S11.calmT = 0; S11.level--; E.setLevel(P, S11.level, P.piece.meter); } } else S11.calmT = 0;
   return true;
 }
