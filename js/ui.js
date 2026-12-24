@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id);
 // How hard an area bites, in words.
 const WILD = ['safe', 'quiet', 'rough', 'dangerous', 'very dangerous', 'deadly', 'the edge of the map'];
 
-function showScreen(id) { $(id).classList.remove('hidden'); }
+function showScreen(id) { $(id).classList.remove('hidden'); const p = $(id).querySelector('.panel'); if (p) requestAnimationFrame(() => { p.scrollTop = 0; panelMore(p); }); }
+function panelMore(p) { p.onscroll = p.onscroll || (() => panelMore(p)); p.classList.toggle('more', p.scrollTop + p.clientHeight < p.scrollHeight - 10); } // a page that goes on below fades out there
 function hideScreen(id) { $(id).classList.add('hidden'); }
 
 function setText(el, text) {
@@ -848,7 +849,7 @@ function brightLines(first) {
   const show = () => { const x = getBrightness(); for (const l of L) { const i = l.querySelector('input'); i.value = x; i.style.setProperty('--at', `${(i.value - i.min) / (i.max - i.min) * 100}%`); } };
   for (const l of L) l.classList.toggle('hidden', !on); if (!on) return; show(); if (!first) return;
   for (const i of L.map(l => l.querySelector('input'))) {
-    i.oninput = () => { setBrightness(Number(i.value)); show(); document.body.classList.add('brightening'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('brightening'), 1600); };
+    i.oninput = () => { setBrightness(Number(i.value)); show(); document.body.classList.add('brightening'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('brightening'), 2200); };
     i.onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter') { i.blur(); if (e.key === 'Escape' && G.running) onKeyPress('escape', 'escape'); } }; // the game does not listen while a line like this has the keys
   }
 }
