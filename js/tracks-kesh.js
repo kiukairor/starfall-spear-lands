@@ -59,6 +59,7 @@ function skidThinks(F, r, dt) {
 function barrelShape() { const P = []; for (let i = 0; i <= 8; i++) { const y = i / 8 * 2 - 1; P.push(new THREE.Vector2(0.62 + 0.14 * (1 - y * y), y * 0.85)); } const g = mergeAll([new THREE.LatheGeometry([new THREE.Vector2(0, -0.85), ...P, new THREE.Vector2(0, 0.85)], 16), ...[-0.55, 0.55].map(y => placed(new THREE.TorusGeometry(0.73, 0.045, 6, 18), 0, y, 0, Math.PI / 2))]); return g.rotateX(Math.PI / 2); }
 function burstBarrel(F, q) { if (q.gone) return; q.gone = true; q.m.removeFromParent(); const p = q.m.position; for (let i = 0; i < 14; i++) F.dust.put(p.x, p.y + 0.5, p.z, rand(-6, 6), rand(2, 7), rand(-6, 6) + 8, rand(0.1, 0.3), rand(0.4, 0.9), i % 3 ? '#a8683a' : '#e8c890', 0.9, 0.3); if (canPlay()) { hiss(0.16, 0.3, 'bandpass', 700, 260, 0, 0, 0.9); voice('triangle', 180, 70, 0.14, 0.22, 0, 0, 0.003); } }
 function stepNeedle(F, dt, go) {
+  const skid = F.foes[0]; if (skid && skid.s > F.s + 7) sailAside(F, dt, skid.m.position, 2.2, 0.3);
   // His friends stand beside the road with a cart full of barrels, three times.
   for (const k of ['barrel1', 'barrel2', 'barrel3']) { const m = F.K.marks[k]; if (!m || F[k] || F.s < m.s - 130) continue; F[k] = 1; const e = k === 'barrel2' ? -1 : 1, o = roadAt(F.K, m.s, newFrame()), wood = scanMaterial('#b0703c', 'planks', 0.8, { roughness: 0.85 });
     for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(geo('race-barrel', barrelShape), wood); b.castShadow = true; F.scene.add(b); const v = -e * rand(3.4, 5.4); F.things.push({ barrel: true, s: m.s + i * 13, x: e * (o.w + 2 + i * 1.2), vx: v, r: 0.8, h: 1.2, bump: 0.8, m: b, step(F2, q) { placeOn(F2, b, q.s, q.x, 0.74 + Math.abs(Math.sin(q.x * 1.9)) * 0.12, 0); b.rotateZ(-q.x / 0.74); if (Math.abs(q.x) > o.w + 12) { q.gone = true; b.removeFromParent(); } }, touch: (F2, q) => burstBarrel(F2, q) }); }
@@ -92,9 +93,14 @@ function liveBeast(F, K, body, hideOf, horn) {
   F.neck = Array.from({ length: 13 }, (_, i) => { const m = new THREE.Mesh(geo('wyrm-ring', () => new THREE.SphereGeometry(8.6, 18, 12).scale(1, 0.92, 0.82)), far); m.castShadow = true; F.scene.add(m); return m; });
 }
 const NECK = { a: new THREE.Vector3(), b: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler() };
+// The sail goes over to the other side when what you should see is behind it: the Wyrm's head, or Skid. (js/buggy.js, js/rides.js: tack)
+function sailAside(F, dt, at, wait, wide) {
+  if (!F.kart || (F.tackT = (F.tackT || 0) - dt) > 0) return; const v = F.kart.userData.k.userData, q = NECK.a.copy(at).project(F.camera);
+  if (q.z < 1 && Math.abs(q.x) < wide && (v.tack === -1 ? q.x < -0.03 : q.x > -0.01)) { v.tack = v.tack === -1 ? 1 : -1; F.tackT = wait; }
+}
 function raiseHead(F, dt) { // high above the horizon at the start, down on the sand when you get there
   const h = F.head, u = h.userData, k = 1 - easeIO(clamp(((F.s || 0) - 430) / 250, 0, 1)), look = k * (0.62 + 0.38 * Math.sin(F.beastT * 0.35)), back = 46 * k; h.position.copy(u.at).addScaledVector(u.t, -back * 0.2 + 26 * k); h.position.y += k * (38 + 4 * Math.sin(F.beastT * 0.6)); h.position.x += k * 16 * Math.sin(F.beastT * 0.28); h.scale.setScalar(1 + 1.5 * k);
-  if (k > 0.1 && F.kart && (F.tackT = (F.tackT || 0) - dt) < 0) { const v = F.kart.userData.k.userData, x = NECK.a.copy(h.position).project(F.camera).x; if (NECK.a.z < 1 && (v.tack === -1 ? x < -0.03 : x > -0.01)) { v.tack = v.tack === -1 ? 1 : -1; F.tackT = 1.6; } } // the sail goes over to the other side: it never hides the head
+  if (k > 0.1) sailAside(F, dt, h.position, 1.6, 9);
   h.quaternion.copy(u.q); if (k > 0) { NECK.q.setFromEuler(NECK.e.set(0.35 * k, Math.PI * 0.86 * look, 0.12 * Math.sin(F.beastT * 0.5) * k, 'YXZ')); h.quaternion.multiply(NECK.q); }
   NECK.a.copy(u.at).addScaledVector(u.t, -20); NECK.a.y += 0.5; F.neck.forEach((m, i) => { const q = (i + 0.3) / F.neck.length, up = h.position.y - NECK.a.y; m.visible = k > 0.02; if (!m.visible) return; NECK.b.lerpVectors(NECK.a, h.position, q); NECK.b.y = NECK.a.y + up * (q * q * (1.6 - 0.6 * q)) - 2 * (1 - q); NECK.b.addScaledVector(u.t, 24 * k * Math.sin(q * Math.PI)); m.position.copy(NECK.b); m.scale.setScalar(1.1 + k * (1.25 - 0.5 * q) - 0.2 * q + 0.1 * Math.sin(F.beastT * 1.4 - i * 0.7)); m.lookAt(h.position); }); if (dt && k > 0.05) for (let i = 0; i < 2; i++) { const e = rand(0, TAU); F.dust.put(NECK.a.x + Math.cos(e) * 34, F.lowSand + rand(0, 7), NECK.a.z + u.t.z * 20 + Math.sin(e) * 26, rand(-3, 3), rand(3, 8), rand(-9, -2), rand(12, 24), rand(2, 3.4), '#eec090', 0.55, 3); } /* it ploughs through the sand: the neck stands in its own dust */
 }
