@@ -204,7 +204,7 @@ function viewGreenEnd(dt) {
 }
 
 Object.assign(OWN_STEPS, {
-  v_pot: { at: () => at2(greenSpot('pot'), 'The pot'), hint: () => 'The guardians follow you to the pot', skip() { if (G.cine) return; const p = greenSpot('pot'); if (greenCount() < 5) for (const id of greenPals) if (!chapterHas(id)) OWN_STEPS[id].skip(); linePosts(null); potInk(5); chapterMark('v_pot'); if (Math.hypot(greenHero().x - p.x, greenHero().z - p.z) > 40) captainStand(p.x * PX, p.z * PX, 4 * PX); } },
+  v_pot: { at: () => at2(greenSpot('pot'), 'The pot'), hint: () => 'They know the way', skip() { if (G.cine) return; const p = greenSpot('pot'); if (greenCount() < 5) for (const id of greenPals) if (!chapterHas(id)) OWN_STEPS[id].skip(); linePosts(null); potInk(5); chapterMark('v_pot'); if (Math.hypot(greenHero().x - p.x, greenHero().z - p.z) > 40) captainStand(p.x * PX, p.z * PX, 4 * PX); } },
   v_queen: { at: () => { const Q = GREEN.Q, s = greenSpot('heart'); if (Q && Q.part === 'drum' && !DRUM.on && !Q.slowed) return at2(Q.drumAt, 'Your drum'); if (Q && Q.part === 'pull' && Q.rope) return { x: GREEN.vine.position.x * PX, y: GREEN.vine.position.z * PX, label: 'The vine' }; return Q && Q.part !== 'wait' ? null : at2(s, 'The Queen'); },
     hint: () => { const Q = GREEN.Q || {}; return Q.part === 'chase' ? `${K('x')} · whistle!` : Q.part === 'drum' ? 'Drum with them, slowly' : Q.part === 'pull' ? 'Pull the vine' : Q.part === 'fight' ? `${K('x')} · whistle for the guardians` : Q.part === 'wave' ? 'Look around you' : Q.part === 'wait' || !Q.part ? 'Go in with the guardians' : ''; },
     skip() { // the pour, the last blow and the wave are always seen
