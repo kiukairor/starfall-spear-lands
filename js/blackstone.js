@@ -4,18 +4,18 @@
 //   viewBlackStone()    once a picture: how much of it the engraving still draws
 // By night, as long as the world is an engraving, its white lines are made from the light on the stone: there it stays as pale as the engraver needs it. Where the ink is gone it is black.
 
-const BLACK_INK = { value: new THREE.Vector2(0, 1e4) }, BLACK_MATS = {};
-function viewBlackStone() { BLACK_INK.value.set(lookFx.ink, lookFx.inkTop); }
+const BLACK_INK = { value: new THREE.Vector3(0, 1e4, 1) }, BLACK_LAMP = { value: new THREE.Vector3() }, BLACK_MATS = {};
+function viewBlackStone() { BLACK_INK.value.set(lookFx.ink, lookFx.inkTop, 1 - nightAmount()); BLACK_LAMP.value.set(G.player.x / PX, G.player.y / PX, MN.film ? -1 : LN.r); } /* in the film of the morning the tower is the first bright thing in the ink, and turns black when the ink has sunk past it */
 
 const BLACK_GLSL = `
-  uniform sampler2D scA, scAn; uniform vec2 bsInk; varying vec3 vRest, vRestN;
+  uniform sampler2D scA, scAn; uniform vec3 bsInk, bsLamp; varying vec3 vBsAt; varying vec3 vRest, vRestN;
   float bsH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y * 7.13 + p.x); }
   float bsN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(bsH(i), bsH(i + vec2(1.0, 0.0)), f.x), mix(bsH(i + vec2(0.0, 1.0)), bsH(i + 1.0), f.x), f.y); }
   // One wall of courses. q: metres along it and down it; wide: how broad this face is (0: not known). Gives back the tone of the stone, how much joint, and the slope of its face.
   vec4 bsCourse(vec2 q, float wide, float px) {
     q += (vec2(bsN(q * 3.7), bsN(q * 3.7 + 9.0)) - 0.5) * 0.045; float pair = floor(q.y / 0.74), y = q.y - pair * 0.74, cut = 0.74 * (0.36 + 0.28 * bsH(vec2(pair, 1.7))), low = step(cut, y), row = pair * 2.0 + low, H = mix(cut, 0.74 - cut, low), edge = wide > 0.0 ? min(q.x, wide - q.x) : 1e3, quoin = mod(pair, 2.0) < 0.5 ? 0.98 : 0.56, dx, id, yy;
     if (edge < quoin) { dx = quoin - edge; yy = min(y, 0.74 - y); id = 0.55 + 0.75 * bsH(vec2(pair, q.x < wide * 0.5 ? 3.0 : 5.0)); return vec4(id, 1.0 - smoothstep(0.006, 0.018 + px, min(dx, yy)), 0.0, (y < 0.37 ? 1.0 : -1.0) * (1.0 - smoothstep(0.0, 0.05, yy))); }
-    y -= low * cut; float L = 0.46 + 0.50 * bsH(vec2(row, 3.1)), x = q.x / L + 9.0 * bsH(vec2(row, 7.7)), c = floor(x), a = c + (bsH(vec2(c, row)) - 0.5) * 0.60, b = c + 1.0 + (bsH(vec2(c + 1.0, row)) - 0.5) * 0.60;
+    y -= low * cut; float L = 0.40 + 0.36 * bsH(vec2(row, 3.1)), x = q.x / L + 9.0 * bsH(vec2(row, 7.7)), c = floor(x), a = c + (bsH(vec2(c, row)) - 0.5) * 0.60, b = c + 1.0 + (bsH(vec2(c + 1.0, row)) - 0.5) * 0.60;
     if (x < a) { b = a; c -= 1.0; a = c + (bsH(vec2(c, row)) - 0.5) * 0.60; } else if (x > b) { a = b; c += 1.0; b = c + 1.0 + (bsH(vec2(c + 1.0, row)) - 0.5) * 0.60; }
     dx = min(x - a, b - x) * L; yy = min(y, H - y); float h = bsH(vec2(c, row) + 0.37); id = h < 0.04 ? 1.60 : h > 0.93 ? 0.40 : 0.62 + 0.68 * h;
     return vec4(id, 1.0 - smoothstep(0.004, 0.016 + px, min(dx, yy)), (x - a < b - x ? 1.0 : -1.0) * (1.0 - smoothstep(0.0, 0.05, dx)) + (bsH(vec2(row, c)) - 0.5) * 0.34, (y < H * 0.5 ? 1.0 : -1.0) * (1.0 - smoothstep(0.0, 0.05, yy)) + (bsH(vec2(c + 0.5, row)) - 0.5) * 0.34);
@@ -28,25 +28,25 @@ const blackPaint = (kind, lite) => `#include <normal_fragment_maps>
     : 'vec2 t = normalize(vec2(-fN.z, fN.x) + 1e-5); q = lies > 0.5 ? p.xz : vec2(dot(p.xz, t), -p.y); below = 2.0 + 6.0 * bsN(vec2(q.x * 0.21, 3.0));'}
     vec2 fw = fwidth(q); float px = max(fw.x, fw.y), near = 1.0 - smoothstep(0.10, 0.24, px); vec3 pic = texture2D(scA, q * 0.41).rgb * 2.0; float grain = pow(max(dot(pic, vec3(0.3333)), 0.0), 1.4); vec2 slope = vec2(0.0);
     float tone = 1.0, joint = 0.0; vec3 stone_;
-    if (sort < 0.5) { vec4 s = bsCourse(q, wide, px); tone = mix(1.0, s.x, 0.35 + 0.65 * near); joint = s.y * near; slope = s.zw * near; }
+    if (sort < 0.5) { vec4 s = ${kind === 'far' ? 'bsCourse(q, wide, px)' : 'bsCourse(q * 1.35, wide, px * 1.35)'}; tone = mix(1.0, s.x, 0.35 + 0.65 * near); joint = s.y * near; slope = s.zw * near; }
     else if (sort < 2.5) { float y = q.y / 0.9; joint = (1.0 - smoothstep(0.012, 0.03 + px, min(fract(y), 1.0 - fract(y)) * 0.9)) * near; tone = (1.55 + 0.25 * bsH(vec2(floor(y), 2.0))) * (1.0 - 0.80 * clamp(sort - 1.0, 0.0, 1.0)); }
     else { float row = floor(q.y / 0.42), y = fract(q.y / 0.42), x = q.x / 0.5 + 0.5 * mod(row, 2.0); joint = max(1.0 - smoothstep(0.0, 0.16, 1.0 - y), 1.0 - smoothstep(0.02, 0.06, min(fract(x), 1.0 - fract(x)))) * near; tone = 0.55 + 0.35 * bsH(vec2(floor(x), row)); }
     // Rain has carried the soot down from the ledges in long tongues, and left it in the lee of them.
     float tongue = bsN(vec2(q.x * 0.75, q.y * 0.040)) * 0.62 + bsN(vec2(q.x * 2.9, q.y * 0.11 + 5.0)) * 0.38, field = bsN(q * vec2(0.085, 0.055) + 11.0), soot = smoothstep(0.40, 0.72, tongue + 0.30 * exp(-below * 0.22) + 0.22 * (field - 0.5)) * (1.0 - lies);
-    float tuft = bsN(q * vec2(2.3, 1.5)) * 0.52 + bsN(q * 7.3 + 4.0) * 0.30 + bsN(q * 23.0) * 0.18 * near + 0.09 * (1.0 - near), moss = top > 0.5 ? smoothstep(0.34, 0.60, tuft + 0.12) : smoothstep(0.60, 0.74, tuft + 0.20 * exp(-below * 0.55) + 0.16 * joint + 0.16 * (soot - 0.5) - 0.05 - 0.06 * smoothstep(3.0, 14.0, below)) * (1.0 - lies); if (sort > 0.5 && sort < 2.5) moss *= 0.35;
+    float tuft = bsN(q * vec2(2.3, 1.5)) * 0.52 + bsN(q * 7.3 + 4.0) * 0.30 + bsN(q * 23.0) * 0.18 * near + 0.09 * (1.0 - near), moss = top > 0.5 ? 0.8 * smoothstep(0.50, 0.70, tuft + 0.12 * joint + 0.02) : smoothstep(0.60, 0.74, tuft + 0.20 * exp(-below * 0.55) + 0.16 * joint + 0.16 * (soot - 0.5) - 0.05 - 0.06 * smoothstep(3.0, 14.0, below)) * (1.0 - lies); if (sort > 0.5 && sort < 2.5) moss *= 0.35;
     float wear = 0.0; ${kind === 'far' ? 'if (wide > 0.0 && sort < 0.5) { float e = min(q.x, wide - q.x), n = 0.05 + 0.32 * pow(bsN(vec2(q.y * 0.9, q.x < wide * 0.5 ? 1.0 : 7.0)), 3.0); wear = 1.0 - smoothstep(n * 0.5, n + px, e); slope.x += (q.x < wide * 0.5 ? 1.0 : -1.0) * wear * 0.9; tone *= 1.0 + 0.35 * wear; joint *= 1.0 - wear; }' : ''}
     float wet = clamp(soot * 0.85 + 0.25 * (1.0 - field), 0.0, 1.0) * (1.0 - 0.7 * moss);
-    vec3 day_ = mix(vec3(0.074, 0.073, 0.084), vec3(0.092, 0.083, 0.074), field) * (sort > 2.5 ? vec3(0.55, 0.57, 0.68) : vec3(1.0)) * tone * mix(1.0, grain, 0.85); day_ *= 1.0 - 0.70 * soot; day_ *= 1.0 - 0.72 * joint; day_ = mix(day_, vec3(0.030, 0.037, 0.015) * (0.45 + 0.85 * grain), moss * 0.82);
-    vec3 cut_ = vec3(0.225, 0.212, 0.190) * mix(1.0, tone, 0.8) * mix(1.0, grain, 0.7) * (1.0 - 0.45 * soot) * (1.0 - 0.75 * joint) * (sort > 2.5 ? 0.55 : 1.0);
-    diffuseColor.rgb = mix(day_, cut_, bsInk.x * (1.0 - smoothstep(bsInk.y - 1.5, bsInk.y + 1.5, p.y))); roughnessFactor = clamp(mix(0.93, 0.36, wet) + 0.12 * (1.0 - grain), 0.3, 1.0);
+    vec3 day_ = ${kind === 'far' ? '0.70' : '1.12'} * mix(vec3(0.050, 0.068, 0.100), vec3(0.068, 0.076, 0.088), field) * (sort > 2.5 ? vec3(0.55, 0.57, 0.68) : vec3(1.0)) * tone * mix(1.0, grain, 0.85); day_ *= 1.0 - ${kind === 'far' ? '0.72' : '0.55'} * soot; day_ *= 1.0 - 0.72 * joint; day_ = mix(day_, vec3(0.023, 0.033, 0.017) * (0.45 + 0.85 * grain), moss * 0.82);
+    vec3 cut_ = ${kind === 'far' ? '1.0' : '1.15'} * vec3(0.225, 0.212, 0.190) * mix(1.0, tone, 0.8) * mix(1.0, grain, 0.7) * (1.0 - 0.45 * soot) * (1.0 - 0.75 * joint) * (sort > 2.5 ? 0.55 : 1.0);
+    float drawn = bsInk.x * (1.0 - smoothstep(bsInk.y - 1.5, bsInk.y + 1.5, vBsAt.y)); float mine = 1.0 - smoothstep(bsLamp.z * 0.72 - 0.25, bsLamp.z * 1.12 + 0.25, length(vBsAt.xz - bsLamp.xy)); diffuseColor.rgb = diffuse * mix(day_, mix(cut_, day_ * 1.45 + 0.004, mine), drawn); /* in the light of your own lantern one sees what the stone is really like */ totalEmissiveRadiance += day_ * vec3(0.60, 0.68, 0.86) * ${kind === 'far' ? '0.20' : '0.70'} * bsInk.z * (1.0 - drawn); /* the sky, on the side without sun */ roughnessFactor = clamp(mix(0.93, 0.36, wet) + 0.12 * (1.0 - grain), 0.3, 1.0);
     ${lite ? '' : `slope += (texture2D(scAn, q * 0.41).xy * 2.0 - 1.0) * vec2(-0.75, -0.75) * (1.0 - 0.5 * lies); slope *= 1.0 - 0.45 * moss;
     vec3 vx = dFdx(-vViewPosition), vy = dFdy(-vViewPosition), r1 = cross(vy, normal), r2 = cross(normal, vx); float det = dot(vx, r1) * faceDirection; normal = normalize(abs(det) * normal - sign(det) * (dot(slope, dFdx(q)) * r1 + dot(slope, dFdy(q)) * r2));`} }`;
 function blackStone(kind = 'near', extra = {}) {
   const id = kind + JSON.stringify(extra); if (BLACK_MATS[id]) return BLACK_MATS[id]; const m = new THREE.MeshStandardMaterial(Object.assign({ color: '#ffffff', roughness: 0.9 }, extra)), s = scan('plaster'), far = kind === 'far';
   m.onBeforeCompile = (sh, r) => { const lite = !!(r && r.shadowMap.type === THREE.BasicShadowMap);
-    Object.assign(sh.uniforms, { scA: s.d, scAn: s.n, bsInk: BLACK_INK, bsMid: { value: new THREE.Vector2(CITADEL.tower[0] - CIT[0], CITADEL.tower[1] - CIT[2]) } });
-    sh.vertexShader = `varying vec3 vRest, vRestN; ${far ? 'attribute vec4 wall; varying vec4 vWall;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vRest = position; vRestN = normal; ${far ? 'vWall = wall;' : ''}`);
-    sh.fragmentShader = `${far ? 'varying vec4 vWall;' : ''} uniform vec2 bsMid;\n` + BLACK_GLSL + sh.fragmentShader.replace('#include <normal_fragment_maps>', blackPaint(kind, lite)); };
+    Object.assign(sh.uniforms, { scA: s.d, scAn: s.n, bsInk: BLACK_INK, bsLamp: BLACK_LAMP, bsMid: { value: new THREE.Vector2(CITADEL.tower[0] - CIT[0], CITADEL.tower[1] - CIT[2]) } });
+    sh.vertexShader = `varying vec3 vRest, vRestN; varying vec3 vBsAt; ${far ? 'attribute vec4 wall; varying vec4 vWall;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vRest = position; vRestN = normal; vBsAt = (modelMatrix * vec4(position, 1.0)).xyz; ${far ? 'vWall = wall;' : ''}`);
+    sh.fragmentShader = `${far ? 'varying vec4 vWall;' : ''} uniform vec2 bsMid;\n` + BLACK_GLSL + '\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', blackPaint(kind, lite)); };
   m.customProgramCacheKey = () => 'black-' + kind; return (BLACK_MATS[id] = m);
 }
 
@@ -81,7 +81,7 @@ function wallWindows(K, F, w, y0, y1, side, rows, ww, deep) {
     for (const j of [0, 1]) for (let k = 0; k < 4; k++) { const a = po[j][k], b = po[j][k + 1], e = pi[j][k + 1], f = pi[j][k], into = F.dir(ax * (j ? -1 : 1) + ox * 0.6, az * (j ? -1 : 1) + oz * 0.6, k > 1 ? -0.8 : 0); K.quad(p(...a), p(...b), p(...e, deep), p(...f, deep), into, [0, y1 - a[1], 0, 1], [0, y1 - b[1], 0, 1], [deep, y1 - e[1], 0, 2], [deep, y1 - f[1], 0, 2]); }
     K.quad(p(c - O, sill - 0.3), p(c + O, sill - 0.3), p(c + I, sill, deep), p(c - I, sill, deep), F.dir(ox * 0.4, oz * 0.4, 1), [0, 0, 0, 1], [2 * O, 0, 0, 1], [2 * O, deep, 0, 1.7], [0, deep, 0, 1.7]);
     const m = [c, sill + lh * 0.4]; for (const j of [0, 1]) for (let k = 0; k < 4; k++) K.tri(K.dark, p(...m, deep), p(...pi[j][k], deep), p(...pi[j][k + 1], deep), out); K.tri(K.dark, p(...m, deep), p(...pi[0][0], deep), p(...pi[1][0], deep), out);
-    const g = 0.16 * ww / 2, x = deep * 0.7; K.quad(p(c - g, tip - bow * 0.16, x), p(c + g, tip - bow * 0.16, x), p(c + g, sill, x), p(c - g, sill, x), out, [0, 0, 0, 1.2], [g, 0, 0, 1.2], [g, lh, 0, 1.5], [0, lh, 0, 1.5]); K.quad(p(c - I, spring + 0.14, x), p(c + I, spring + 0.14, x), p(c + I, spring - 0.14, x), p(c - I, spring - 0.14, x), out, [0, 0, 0, 1.2], [0, 0.1, 0, 1.2], [0, 0.3, 0, 1.4], [0, 0.4, 0, 1.4]); }
+    const g = 0.16 * ww / 2, x = deep * 0.7; K.quad(p(c - g, spring, x), p(c + g, spring, x), p(c + g, sill, x), p(c - g, sill, x), out, [0, 0, 0, 1.2], [g, 0, 0, 1.2], [g, lh, 0, 1.5], [0, lh, 0, 1.5]); for (const j of [-1, 1]) { const e = [c + j * I * 0.66, spring + bow * 0.70]; K.quad(p(c - g, spring - 0.3, x), p(c + g, spring - 0.3, x), p(e[0] + g, e[1], x), p(e[0] - g, e[1], x), out, [0, 0, 0, 1.3], [g, 0, 0, 1.3], [g, 0.4, 0, 1.2], [0, 0.4, 0, 1.2]); } }
     rect(c - O, c + O, last, y1); }
 }
 // The side nobody walks past: the same wall with its windows only laid on.

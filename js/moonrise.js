@@ -34,7 +34,7 @@ function buildMoon(g) {
   const pic = cityTexture('moon-skin', 1024, 512, (c, w, h) => { c.fillStyle = '#cfc6b2'; c.fillRect(0, 0, w, h); }); if (window.SF_ASSETS && SF_ASSETS.moon) { const im = new Image(); im.onload = () => { pic.image.getContext('2d').drawImage(im, 0, 0, 1024, 512); pic.needsUpdate = true; }; im.src = 'data:image/webp;base64,' + SF_ASSETS.moon; SF_ASSETS.moon = null; }
   const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.34, 1.22, 0.98), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
   V.cloth = clothOver(MOON_R * 1.04, '#17151d'); V.cloth.position.set(COVER.x, 0.62, COVER.z); g.add(V.cloth); V.key = makeStarKey(KEY_COLORS[3]); V.key.scale.setScalar(0.55); g.add(V.key);
-  const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), stone(), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
+  const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), blackStone('near', { color: '#d8d8e0' }), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
 }
 
 // ---------- The step ----------
