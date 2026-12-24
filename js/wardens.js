@@ -56,6 +56,7 @@ function stepWardens(dt) {
   if (k && k.clamped && Math.abs(k.speed) < 0.4 * PX && !WA.writing) { const kk = k; getOut(); const c = WHEELS.list[WHEELS.list.length - 1]; if (c && !G.kart) { c.clamp = true; void kk; } }
 }
 function viewWardens() {
-  for (const w of WA.list) { putMoving({ kind: 'warden', x: w.x, z: w.z, y: 0, h: w.h, slope: 0, bank: 0, roll: w.roll, pitch: 0, st: w.st, turn: w.turn, paint: '#33404a', brake: w.v < 1 }); const a = 0.55 + 0.45 * Math.cos(w.lamp), y = hillAt(w.x, w.z); putGlow(w.x - Math.cos(w.h) * 0.62, y + 1.36, w.z - Math.sin(w.h) * 0.62, 1.15 * a, 0.56 * a, 0.06 * a, 2.1); putSweep(w.x, w.z, w.lamp * 0.5); }
+  for (const w of WA.list) { putMoving({ kind: 'warden', x: w.x, z: w.z, y: 0, h: w.h, slope: 0, bank: 0, roll: w.roll, pitch: 0, st: w.st, turn: w.turn, paint: '#33404a', brake: w.v < 1 }); const a = 0.55 + 0.45 * Math.cos(w.lamp), y = hillAt(w.x, w.z); putGlow(w.x - Math.cos(w.h) * 0.62, y + 1.36, w.z - Math.sin(w.h) * 0.62, 1.15 * a, 0.56 * a, 0.06 * a, 2.1); putSweep(w.x, w.z, w.lamp * 0.5); if (w === WA.list[0]) { earthLight('tut', w.x + Math.cos(w.lamp) * 3.5, y + 2.4, w.z + Math.sin(w.lamp) * 3.5, 26, [7.5, 3.4, 0.4]); WA.lit = true; } }
+  if (!WA.list.length && WA.lit) { WA.lit = false; earthLight('tut', null); } // her lamp runs along the walls ahead of her
   const w = WA.list[0]; if (w && canPlay()) { const q = nearEar(w), E = ENGINES.moped, u = w.v / 13; hum('warden', { type: 'engine', freq: E[0] + (E[1] - E[0]) * u, gain: q.k * 0.05, filter: 1500, q: 0.8, rough: 0.6, pan: q.pan }); }
 }
