@@ -953,9 +953,9 @@ function makeHeroModel(av) {
     accent: av.accent && av.accent !== 'none' ? av.accent : null,
     armor: av.suit === 'armor' ? shadeHex(av.outfit, 0.45) : null,
     bulk: BODY_BULK[av.body] || 1, weapon: 'none',
-    figure: av.suit === 'armor' && !(NEW_FOLK.trooper && HUMANS.bases.man && HUMANS.bases.man.folk && HUMANS.bases.man.pieces.top_armor) ? 'trooper' : av.figure || 'man', face: av.face || 'a', temper: av.temper, plain: true, puff: av.suit === 'parka' ? 1 : 0,
+    figure: av.suit === 'armor' && !(NEW_FOLK.trooper && HUMANS.bases.man && HUMANS.bases.man.folk && HUMANS.bases.man.pieces.top_armor) ? 'trooper' : av.figure || 'man', face: av.face || 'a', temper: av.temper, old: av.old, trim: av.trim, plain: true, puff: av.suit === 'parka' ? 1 : 0,
     street: { kicks: av.shoeColor, accent: av.accent && av.accent !== 'none' ? av.accent : null, second: av.suit === 'hoodie' ? null : av.pants },
-    wear: [...streetWear(av), ...({ jacket: av.figure === 'woman' || HUMANS.bases.man && HUMANS.bases.man.folk ? ['jacket', 'belt'] : ['belt'], coat: ['coat'], worker: ['vest', 'belt'], parka: av.figure === 'woman' ? ['jacket', 'ruff'] : ['ruff'] }[av.suit] || [])],
+    wear: [...streetWear(av), ...(av.with || []), ...({ jacket: av.figure === 'woman' || HUMANS.bases.man && HUMANS.bases.man.folk ? ['jacket', 'belt'] : ['belt'], coat: ['coat'], worker: ['vest', 'belt'], parka: av.figure === 'woman' ? ['jacket', 'ruff'] : ['ruff'] }[av.suit] || [])],
     over: { coat: shadeHex(av.outfit, -0.2), worker: shadeHex(av.outfit, -0.45) }[av.suit] || av.outfit,
   });
   return bodyLater(m, () => makeHeroModel(av)); // the clothes too depend on which bodies there are

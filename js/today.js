@@ -1,0 +1,96 @@
+// EARTH, the people of today. The rainy town has lost its year: some of those who walk there wear felt hats and long coats, the others live now, in hoodies, tracksuits, quilted jackets and sneakers.
+// They are walkers of the crowd like everybody (js/crowd.js) and are drawn by js/crowdview.js; this file knows who they are, how many there are in which part of the town, and what they do with their hands.
+//   townToday(x, z)      how many of those who come from there live in the present, 0 to 1 (TODAY.share = (piece, x, z) => 0..1 takes its place)
+//   todayDress(w)        a walker who has just come: is it somebody of today, and who
+//   todayBody(b)         a body for one of them: clothes and face stay with it (one mesh, one material), the colours change with whoever gets it
+// They come from everywhere and are of every age, as in any town of this size, and all of them do all things. Nobody here is a joke or a threat because of a hood or a headscarf.
+const TODAY = { share: null, away: [0.3, 0.05, 0.7], home: 0.9, turnT: 0 }; // away from the streets that are home: at the start, more with each job, at most
+// Who: six steps of skin from light to dark, and on each of them two women and two men, one hoodie, one tracksuit, one quilted jacket and one jacket, one cap and one woollen hat, one old person. So no piece belongs to anybody more than to others.
+// figure, face, hair, colour of the hair; suit, headgear, what else they carry; beard, age, height; and three ways to wear it: [top, trousers, shoes, hat].
+const TODAY_SKIN = ['#e6c3a8', '#d6a886', '#bf8c68', '#956446', '#643f2a', '#40281a'], TODAY_DARK = '#17130f';
+const TODAY_LOOKS = [
+  // 0
+  { tone: 0, figure: 'woman', face: 'f', hair: 'bob', hairColor: '#8a4f2c', suit: 'hoodie', headgear: 'none', with: ['rucksack'], tall: 0.95, ways: [['#8c8576', '#343d4c', '#4b6672'], ['#4f6a5e', '#34363b', '#b9b4a6'], ['#6a5470', '#2f3440', '#34373c']] },
+  { tone: 0, figure: 'man', face: 'f', hair: 'side', hairColor: '#7a5a38', suit: 'track', headgear: 'capback', tall: 1.0, ways: [['#5f3f46', '#2f3136', '#b9b4a6', '#33404c'], ['#47586a', '#b7ad9d', '#34373c', '#4d3037'], ['#4b5a45', '#33363b', '#4b6672', '#8a8373']] },
+  { tone: 0, figure: 'woman', face: 'a', hair: 'bun', hairColor: '#9a948a', old: true, suit: 'puffer', headgear: 'none', with: ['tote'], tall: 0.93, ways: [['#5b6470', '#3a3833', '#b9b4a6'], ['#6a4238', '#33343a', '#716682'], ['#4e5a4c', '#2f3440', '#4b6672']] },
+  { tone: 0, figure: 'man', face: 'd', hair: 'short', hairColor: '#4a372a', beard: 'short', suit: 'jacket', headgear: 'beanie', with: ['glasses'], tall: 1.02, ways: [['#46566c', '#3a3833', '#5c6449', '#7a5a35'], ['#5b5545', '#2f3440', '#34373c', '#33404c'], ['#3f4a44', '#4a4238', '#b9b4a6', '#5a3f35']] },
+  // 1
+  { tone: 1, figure: 'man', face: 'c', hair: 'short', hairColor: TODAY_DARK, suit: 'hoodie', headgear: 'none', with: ['phones', 'rucksack'], tall: 0.97, ways: [['#6f7277', '#2f3136', '#6d3a33'], ['#3f5568', '#4a463e', '#b9b4a6'], ['#7a6238', '#33363b', '#34373c']] },
+  { tone: 1, figure: 'woman', face: 'c', hair: 'long', hairColor: TODAY_DARK, suit: 'track', headgear: 'cap', with: ['glasses'], tall: 0.94, ways: [['#4a6470', '#bdb3a4', '#4b6672', '#8a8373'], ['#6e3f4a', '#34363b', '#b9b4a6', '#2f3a44'], ['#5a5f48', '#2f3136', '#5c6449', '#4d3037']] },
+  { tone: 1, figure: 'man', face: 'a', hair: 'short', hairColor: '#8d8880', old: true, beard: 'moustache', suit: 'puffer', headgear: 'beanie', tall: 0.96, ways: [['#3d4a3c', '#33343a', '#34373c', '#7a5a35'], ['#2f3a4c', '#4a463e', '#b9b4a6', '#5a5f66'], ['#76603c', '#2f3136', '#5c6449', '#33363b']] },
+  { tone: 1, figure: 'woman', face: 'b', hair: 'ponytail', hairColor: '#3a2a1e', suit: 'jacket', headgear: 'none', with: ['tote'], tall: 0.97, ways: [['#7a4a34', '#343d4c', '#b9b4a6'], ['#4f5c70', '#35353a', '#716682'], ['#5c6146', '#33343a', '#34373c']] },
+  // 2
+  { tone: 2, figure: 'woman', face: 'd', hair: 'bald', hairColor: TODAY_DARK, suit: 'hoodie', headgear: 'headscarf', with: ['rucksack'], tall: 0.96, ways: [['#7d7a72', '#343d4c', '#b9b4a6', '#5d3b40'], ['#4c5d6e', '#2f3136', '#716682', '#a59a86'], ['#5f5148', '#35353a', '#4b6672', '#46605c']] },
+  { tone: 2, figure: 'man', face: 'e', hair: 'curly', hairColor: TODAY_DARK, beard: 'stubble', suit: 'track', headgear: 'none', with: ['tote'], tall: 1.02, ways: [['#3f5568', '#b9b0a0', '#b9b4a6'], ['#5d5a63', '#2f3136', '#4b6672'], ['#6a3b34', '#33363b', '#34373c']] },
+  { tone: 2, figure: 'woman', face: 'e', hair: 'curly', hairColor: '#1c1511', suit: 'puffer', headgear: 'beanie', tall: 0.98, ways: [['#7b3f38', '#343d4c', '#b9b4a6', '#8a8373'], ['#4c5d6e', '#2f3136', '#716682', '#5a3f35'], ['#8a7a55', '#35353a', '#34373c', '#2f3a44']] },
+  { tone: 2, figure: 'stout', face: 'b', hair: 'short', hairColor: '#7e7a73', old: true, beard: 'short', suit: 'jacket', headgear: 'cap', tall: 0.97, ways: [['#4a5668', '#3a3833', '#b9b4a6', '#4c4438'], ['#5b4a3a', '#2f3440', '#34373c', '#2f3a44'], ['#46503f', '#4a4238', '#5c6449', '#5a3f35']] },
+  // 3
+  { tone: 3, figure: 'man', face: 'd', hair: 'curly', hairColor: TODAY_DARK, suit: 'hoodie', headgear: 'cap', body: 'slim', tall: 0.98, ways: [['#8c877c', '#2c2f35', '#6d3a33', '#33404c'], ['#3f4d5e', '#4a463e', '#b9b4a6', '#6a5a42'], ['#6c5a3c', '#33363b', '#34373c', '#3b3d42']] },
+  { tone: 3, figure: 'woman', face: 'a', hair: 'long', hairColor: TODAY_DARK, suit: 'track', headgear: 'none', with: ['tote'], tall: 0.96, ways: [['#7a5a2e', '#2f3136', '#b9b4a6'], ['#5e4664', '#bdb3a4', '#716682'], ['#3b5a55', '#33363b', '#5c6449']] },
+  { tone: 3, figure: 'man', face: 'b', hair: 'crop', hairColor: '#77736c', old: true, beard: 'short', suit: 'puffer', headgear: 'beanie', with: ['glasses'], tall: 0.97, ways: [['#4a4f5c', '#3a3833', '#34373c', '#6a5a42'], ['#5d4a34', '#33343a', '#b9b4a6', '#33404c'], ['#3f4b42', '#2f3440', '#5c6449', '#5a5f66']] },
+  { tone: 3, figure: 'woman', face: 'b', hair: 'afro', hairColor: '#1a1410', suit: 'jacket', headgear: 'none', with: ['glasses'], tall: 0.99, ways: [['#455a75', '#35353a', '#b9b4a6'], ['#6a5a42', '#343d4c', '#34373c'], ['#5f3e3a', '#33343a', '#716682']] },
+  // 4
+  { tone: 4, figure: 'woman', face: 'd', hair: 'braids', hairColor: '#14100d', suit: 'hoodie', headgear: 'none', with: ['phones'], tall: 1.0, ways: [['#a08a4e', '#34363b', '#b9b4a6'], ['#4d5460', '#3a3b40', '#4b6672'], ['#5d3b40', '#2f3136', '#34373c']] },
+  { tone: 4, figure: 'man', face: 'a', hair: 'dreads', hairColor: '#14100d', suit: 'track', headgear: 'none', with: ['rucksack'], tall: 1.03, ways: [['#41586a', '#b7ad9d', '#4b6672'], ['#6a3b34', '#2f3136', '#b9b4a6'], ['#48513f', '#bdb29c', '#5c6449']] },
+  { tone: 4, figure: 'woman', face: 'f', hair: 'bald', hairColor: TODAY_DARK, suit: 'puffer', headgear: 'headscarf', with: ['tote'], tall: 0.97, ways: [['#4c5a6e', '#33343a', '#b9b4a6', '#8a5a38'], ['#6a4238', '#2f3440', '#34373c', '#a59a86'], ['#545c44', '#35353a', '#716682', '#3d4d63']] },
+  { tone: 4, figure: 'stout', face: 'f', hair: 'crop', hairColor: '#8a8680', old: true, beard: 'moustache', suit: 'jacket', headgear: 'cap', with: ['glasses'], tall: 1.0, ways: [['#5b5a45', '#2f3440', '#b9b4a6', '#33404c'], ['#46566c', '#3a3833', '#34373c', '#4c4438'], ['#5f4236', '#33343a', '#5c6449', '#2f3a44']] },
+  // 5
+  { tone: 5, figure: 'man', face: 'b', hair: 'crop', hairColor: '#14100d', beard: 'short', suit: 'hoodie', headgear: 'none', with: ['phones'], tall: 1.0, ways: [['#5a6153', '#35353a', '#b9b4a6'], ['#7a4a34', '#343d4c', '#34373c'], ['#8c877c', '#2c2f35', '#6d3a33']] },
+  { tone: 5, figure: 'woman', face: 'b', hair: 'bun', hairColor: '#14100d', suit: 'track', headgear: 'capback', with: ['rucksack'], tall: 0.98, ways: [['#6e3f4a', '#34363b', '#b9b4a6', '#8a8373'], ['#3b5a55', '#bdb3a4', '#4b6672', '#33404c'], ['#7a5a2e', '#2f3136', '#716682', '#3b3d42']] },
+  { tone: 5, figure: 'man', face: 'd', hair: 'short', hairColor: '#14100d', suit: 'puffer', headgear: 'beanie', with: ['phones'], tall: 1.02, ways: [['#7d5638', '#2f3136', '#5c6449', '#33363b'], ['#3a4a5c', '#35353a', '#b9b4a6', '#7a5a35'], ['#5a6048', '#33343a', '#34373c', '#5d3b40']] },
+  { tone: 5, figure: 'woman', face: 'e', hair: 'short', hairColor: '#8a857c', old: true, suit: 'jacket', headgear: 'none', with: ['scarf', 'tote'], tall: 0.94, ways: [['#5a4664', '#33343a', '#b9b4a6'], ['#465a62', '#3a3833', '#34373c'], ['#74503a', '#2f3440', '#716682']] },
+];
+const TODAY_BAGS = ['#23262c', '#6b5a34', '#2c3b46', '#4a2f2c', '#3a4436', '#8d8371'];
+for (const q of TODAY_LOOKS) { q.skin = TODAY_SKIN[q.tone]; q.shoes = 'sneakers'; }
+
+// ---------- How much of today there is ----------
+// homeAt(x, z) comes from the town (js/earthhome.js): is this place in the present now? Until that file is there, a place is home when the houses beside it have their light back.
+function todayBlock(x, z) { // the block of houses somebody walks along (its number, or -1): looked for once per square of 8 m
+  const B = EC.blocks || [], k = Math.round(x / 8) * 1000 + Math.round(z / 8), M = TODAY.blocks && TODAY.blocks.of === B ? TODAY.blocks : (TODAY.blocks = Object.assign(new Map(), { of: B })); if (M.has(k)) return M.get(k); let best = -1, m = 26;
+  for (let i = 0; i < B.length; i++) { const P = B[i].pts; if (Math.abs(P[0][0] - x) > 160 || Math.abs(P[0][1] - z) > 160) continue; for (let j = 0; j < P.length; j++) { const a = P[j], b = P[(j + 1) % P.length], d = segDist(x, z, a[0], a[1], b[0], b[1]); if (d < m) { m = d; best = i; } } } M.set(k, best); return best;
+}
+const todayHome = (x, z) => { if (typeof homeAt === 'function') return homeAt(x, z); const E = G.prog && G.prog.earth, i = E && E.lit ? todayBlock(x, z) : -1; return i >= 0 && !!E.lit[EC.blocks[i].id]; };
+const todayAway = () => Math.min(TODAY.away[2], TODAY.away[0] + TODAY.away[1] * (G.prog && G.prog.earth ? jobsDone() : 0));
+function townToday(x, z) { return TODAY.share ? clamp(TODAY.share(earthPiece(x, z), x, z), 0, 1) : dawnK() > 0.5 ? 1 : todayHome(x, z) ? TODAY.home : todayAway(); }
+// Somebody's year is that of the street they come from (bx, bz) and goes with them into other streets. tone, sex and height never change.
+function todayDress(w, share = townToday(w.bx, w.bz)) {
+  const now = !w.cage && !w.ownModel && !w.over && w.chance < share; if (now === !!w.now) return; w.now = now; w.who = undefined;
+  if (!now) { w.coatHex = w.coat0; w.um = w.um0; return; } const r = i => earthRnd(w.id * 2.9 + i, i * 4.1); w.um0 = w.um; w.coat0 = w.coatHex;
+  if (w.um >= 0 && !(w.mate && w.mate.mode === 'with') && r(2) > 0.36) w.um = -1; /* a hood or a cap is enough for most */ w.way = Math.floor(r(3) * 2.99); w.hands = r(4) < 0.45 ? 'pocket' : r(4) < 0.62 ? 'phone' : ''; const L = TODAY_LOOKS.map((q, i) => i).filter(i => TODAY_LOOKS[i].tone === w.tone && (TODAY_LOOKS[i].figure === 'woman') === !!w.woman); todayAs(w, L[Math.floor(r(5) * 1.99)]);
+}
+function todayAs(w, i) { const q = TODAY_LOOKS[i]; w.lk = i; w.woman = q.figure === 'woman'; w.tall = q.tall; w.coatHex = q.ways[w.way][0]; }
+// A street that has just been mended does not change under your eyes: whoever cannot be seen comes round the corner as somebody else.
+function todayTurn(dt) {
+  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.mode === 'fixed' || w.keep || w.queue !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
+}
+
+// ---------- A body ----------
+// How many bodies of each kind there are, for `most` that may be seen at once: of before enough for a street that is not home, of today enough for one that is.
+const todayMost = most => { const E = G.prog && G.prog.earth, far = TODAY.share ? townToday(CROWD.hx, CROWD.hz) : dawnK() > 0.5 ? 1 : todayAway(), soon = typeof homeSoon === 'function' ? HOME.parts.some(p => p.done) || homeSoon() : E && E.lit && Object.keys(E.lit).length || earthJob, near = TODAY.share || !soon ? far : Math.max(far, TODAY.home); return [Math.min(most, Math.ceil(most * (1 - far)) + 1), Math.min(most, near > 0 ? Math.ceil(most * near) + 1 : 0)]; }; // while a job runs that brings a street home, the bodies for it are made
+// The bodies are made in an order in which every step of skin, both sexes and all tops come early; where it begins differs from landing to landing.
+function todayOrder(n) { const f = TODAY.from ??= Math.floor(Math.random() * 24); return ([0, 3, 5, 2, 4, 1][(n + f) % 6]) * 4 + (n % 6 + Math.floor(n / 6) + (f >> 2)) % 4; }
+function todayBody(n) {
+  const i = todayOrder(n), q = TODAY_LOOKS[i], av = Object.assign(defaultAvatar(), q, { outfit: q.ways[0][0], pants: q.ways[0][1], shoeColor: q.ways[0][2] }), m = makeHeroModel(av), k = folkMeshOf(m), l = k && LODS.find(o => o.m === k); if (l) l.at = 5;
+  const b = { model: m, m, today: true, lk: i, w: null, woman: q.figure === 'woman', q: { look: q }, mesh: k };
+  b.wear = w => { todayAs(w, i); const [top, pants, shoe, hat] = q.ways[w.way]; b.k = (m.userData.scale || 1) * m.userData.base.size.height / 1.83 * w.tall; if (k && k.dye) k.dye({ shirt: top, over: top, pants, street: { kicks: shoe, accent: null, second: q.suit === 'hoodie' ? null : pants }, hatColor: hat || shadeHex(top, -0.3), trim: TODAY_BAGS[(w.id + i) % TODAY_BAGS.length] }); };
+  stepAside(m, false, 1.8); return b;
+}
+// Which body somebody gets: their own look, or one of the same sex and nearly the same skin while they are still far; only right before you anybody will do.
+function todayFind(F, w) { const d = w.hd ?? 9, L = F.filter(b => b.woman === !!w.woman); return L.find(b => b.lk === w.lk) || L.find(b => TODAY_LOOKS[b.lk].tone === w.tone) || (d > 16 ? L.find(b => Math.abs(TODAY_LOOKS[b.lk].tone - w.tone) < 2) : L.sort((a, b) => Math.abs(TODAY_LOOKS[a.lk].tone - w.tone) - Math.abs(TODAY_LOOKS[b.lk].tone - w.tone))[0]) || (d < 9 ? F[0] : null); }
+// From afar: four shapes (js/todayfar.js), two where a call counts double; the colours of top, trousers, skin and hair go with each person.
+const TODAY_FAR = ['man', 'woman', 'manp', 'womanp'], tdC = new THREE.Color();
+function todayFarMeshes(m, max, less) {
+  if (!window.TODAY_SHAPES) return []; return (less ? TODAY_FAR.slice(0, 2) : TODAY_FAR).map(who => { const attr = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }, g = geo('crowd-today-' + who, () => todayFarGeometry(who)).clone(), act = attr(3), dress = attr(4); g.setAttribute('act', act); g.setAttribute('dress', dress); const q = new THREE.InstancedMesh(g, m, max); Object.assign(q.userData, { act, dress, k: TODAY_SHAPES[who].k }); return q; });
+}
+const todayShape = (w, n) => (w.woman ? 1 : 0) + (n > 2 && /puffer|jacket/.test(TODAY_LOOKS[w.lk].suit) ? 2 : 0);
+const todayPack = hex => { tdC.set(hex); const f = v => Math.round(Math.sqrt(clamp(v, 0, 1)) * 255); return f(tdC.r) * 65536 + f(tdC.g) * 256 + f(tdC.b); };
+function todayFarDress(w) { // reckoned once for each look and way to wear it
+  const q = TODAY_LOOKS[w.lk], k = w.lk * 4 + w.way, M = TODAY.packs || (TODAY.packs = []); if (M[k]) return M[k]; const [top, pants, , hat] = q.ways[w.way]; return (M[k] = [todayPack(q.suit === 'track' ? top : pants), todayPack(q.skin), todayPack(hat || q.hairColor), todayPack(q.suit === 'track' || q.suit === 'puffer' ? pants : shadeHex(top, -0.2))]);
+}
+// The hands of somebody of today: in the pockets, round a telephone, or as they swing.
+function todayHands(b, w, d) {
+  const q = b.q.look, can = d < 16 && !(w.um >= 0) && w.mode !== 'ask' && !(w.talks > G.time) && w.mode !== 'talk'; if (b.phone) b.phone.visible = false; if (!can || !b.model.userData.elbows) return;
+  if (w.hands === 'pocket' && HANG_POCKET[q.suit]) { b.model.updateMatrixWorld(true); hangPocket(b); } else if (w.hands === 'phone') { const s = Math.sin(w.a), c = Math.cos(w.a); b.model.updateMatrixWorld(true); bentArm(b.model, 0, hangAt(b, -0.06, 1.27, 0.33), -c, s); hangPhone(b); b.phone.visible = true; }
+}
+{ const was = newWalker; newWalker = function (x, z, more) { const w = was(x, z, more), r = i => earthRnd(w.id * 7.13 + i, 3.7 + i); w.bx = x; w.bz = z; w.chance ??= r(0); w.tone ??= Math.floor(r(1) * 5.99); if (w.woman === undefined) w.woman = r(2) < 0.5; todayDress(w); return w; }; }
+{ const was = stepCrowd; stepCrowd = function (dt) { was(dt); todayTurn(dt); }; }
