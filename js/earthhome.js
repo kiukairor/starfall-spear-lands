@@ -15,7 +15,7 @@ const EARTH_HOME = {
   e_bus: { from: [432.5, 467.5], to: [[31, 362, 430, 418, 430], [15, 505, 388, 468, 382, 430, 388, 396, 399, 348, 402, 326, 408], [15, 516, 402, 484, 432, 446, 470]] }, // the market square, both boulevards
 };
 const EHOME = { parts: [], u: null, run: null, queue: [], on: [], world: null, T: [], D: [], mend: null };
-const HOME_LAMP = [6.6, 5.4, 4.0], HOME_BEAT = [0.22, 0.55]; // the light of today: white of a warm kind; seconds between two lamps, at least and at most
+const HOME_LAMP = [5.9, 4.8, 3.5], HOME_LONG = 4.9; // the light of today: white of a warm kind; seconds from the first lamp to the last
 
 // ---------- Which part ----------
 function homeInside(q, x, z) { for (const s of q.to) { if (s.length === 3) { if ((x - s[1]) ** 2 + (z - s[2]) ** 2 < s[0] * s[0]) return true; continue; } for (let i = 1; i + 3 < s.length; i += 2) if (segDist(x, z, s[i], s[i + 1], s[i + 2], s[i + 3]) < s[0]) return true; } return false; }
@@ -30,6 +30,17 @@ function homeSoon() { const q = earthJob && EHOME.parts.find(p => p.id === earth
 // Cars of today: kind of before -> kinds of today. Empty until Wheels has bodies for them; the kinds must stand in VEHICLES, PAINTS and the forms of js/wheelshapes.js.
 const HOME_CARS = {};
 const homeCar = (kind, x, z) => (HOME_CARS[kind] && homeAt(x, z) ? pick(HOME_CARS[kind]) : kind);
+
+// What the shops sell in 2026, dealt out along the fronts so that no shop is like the next ones: the numbers of the picture (0 baker ... 10 grill, 11 a shutter that is down).
+// The baker of the market square is always the same house: Yanis stands in its light (js/stranded.js). homeBaker(): { x, z, a }, a step in front of its middle, looking out (0 = south).
+const HOME_DEAL = [8, 4, 2, 9, 1, 3, 10, 5, 0, 7, 6, 11];
+function homeDeal(L) {
+  let n = 0, best = 1e9, B = null; const S = L.filter(h => h.shop); for (const h of S) { const d = Math.hypot(h.x - 390, h.z - 430); if (d >= best || h.front !== 'street' || homePart(h.x, h.z) !== 3) continue; const f = homeFront(h); if ((390 - h.x) * f[0] + (430 - h.z) * f[1] > d * 0.7) { best = d; B = h; } }
+  EHOME.baker = B; const done = B ? [B] : []; if (B) B.sells = 0;
+  for (const h of S) { if (h === B) continue; const near = done.filter(q => Math.hypot(q.x - h.x, q.z - h.z) < 34), i = HOME_DEAL.findIndex((k, i) => near.every(q => q.sells !== HOME_DEAL[(n + i) % 12])); h.sells = HOME_DEAL[(n++ + Math.max(0, i)) % 12]; done.push(h); }
+}
+function homeFront(h) { const a = h.V[0], b = h.V[h.V.length - 1], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, s = landD(h.x + nx * 1.5, h.z + nz * 1.5) < landD(h.x - nx * 1.5, h.z - nz * 1.5) ? 1 : -1; return [nx * s, nz * s]; } // which way a house looks
+function homeBaker() { const h = EHOME.baker; if (!h) return null; const [nx, nz] = homeFront(h); return { x: h.x + nx * 1.1, z: h.z + nz * 1.1, a: Math.atan2(nx, nz) }; }
 
 // ---------- When the town is built ----------
 const homeDone = id => { const E = earthProg(); return id === 'corner' ? earthStep() !== 'e_ticket' || JOB_IDS.some(j => E.done[j]) : !!E.done[id]; };
@@ -51,8 +62,8 @@ function homeLamp(l) {
 function homeComes(id) { const q = EHOME.parts.find(p => p.id === id); if (!q || q.done || EHOME.queue.includes(id)) return false; if (id !== 'corner' && !EHOME.parts[0].done && !EHOME.queue.includes('corner')) EHOME.queue.push('corner'); EHOME.queue.push(id); return true; }
 function homeBegin(id) {
   const H = EHOME, q = H.parts.find(p => p.id === id); if (!q || q.done) return; const E = EARTH_HOME[id], hx = G.player.x / PX, hz = G.player.y / PX; let from = E.from; if (id !== 'corner' && homeInside(E, hx, hz)) from = [hx, hz]; // it begins where you stand, if you stand in it
-  const L = EL.lamps.filter(l => (l.part === undefined ? (homeLamp(l), l.part) : l.part) === q.n).map(l => [Math.hypot(l.x - from[0], l.z - from[1]), l]).sort((a, b) => a[0] - b[0]), beat = clamp(4.6 / Math.max(1, L.length), ...HOME_BEAT); H.T = [0]; H.D = [0.5];
-  L.forEach(([d, l], i) => { l.ht = 0.25 + i * beat; l.hs = 0; H.T.push(l.ht + 0.34); H.D.push(Math.max(d + 2, H.D[H.D.length - 1] + 0.1)); }); let far = 60; for (const s of E.to) for (let i = 1; i < s.length; i += 2) far = Math.max(far, Math.hypot(s[i] - from[0], s[i + 1] - from[1]) + s[0] + 6); H.T.push(H.T[H.T.length - 1] + 0.7); H.D.push(far);
+  const L = EL.lamps.filter(l => (l.part === undefined ? (homeLamp(l), l.part) : l.part) === q.n).map(l => [Math.hypot(l.x - from[0], l.z - from[1]), l]).sort((a, b) => a[0] - b[0]); H.T = [0]; H.D = [0.5];
+  L.forEach(([d, l], i) => { l.ht = 0.25 + HOME_LONG * (i / Math.max(6, L.length - 1)) ** 0.72; /* the ones beside you one by one, those far away faster and faster */ l.hs = 0; H.T.push(l.ht + 0.34); H.D.push(Math.max(d + 2, H.D[H.D.length - 1] + 0.1)); }); let far = 60; for (const s of E.to) for (let i = 1; i < s.length; i += 2) far = Math.max(far, Math.hypot(s[i] - from[0], s[i + 1] - from[1]) + s[0] + 6); H.T.push(H.T[H.T.length - 1] + 0.7); H.D.push(far);
   Object.assign(q, { x: from[0], z: from[1], r: 0.5 }); H.run = { id, n: q.n, x: q.x, z: q.z, t: 0, len: H.T[H.T.length - 1] + 1, r: 0.5, L: L.map(e => e[1]), rang: false }; homeWaves(); homePaintShow(); for (const f of H.on) f('start', H.run);
 }
 function homeStep(dt) { // once a picture (js/earthlook.js), also while somebody speaks
@@ -76,7 +87,7 @@ function homeBuzz(r) { if (!AUDIO.ctx || !NATURE.out) return; const d = Math.hyp
 function homeMendStep(dt) {
   const H = EHOME, q = H.parts[0]; if (!q || q.done || H.run || H.queue.length || !G.running || G.cine || G.dialogue || G.warping || dawnK() > 0.5) return; const p = G.player, x = p.x / PX, z = p.y / PX, d = Math.hypot(x - q.x, z - q.z), M = H.mend || (H.mend = { t: 0, x, z, go: 0 }); M.t += dt;
   if (!M.paw && typeof PAWS !== 'undefined') { M.paw = true; PAWS.push({ id: 'shelterlamp', world: R.world, x: q.x * PX, y: q.z * PX, r: 9 * PX, when: () => zapWith() && !G.kart && !q.done && !M.go && !H.run, use: () => { M.go = 0.01; } }); }
-  if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || M.t > 80)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
+  if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || d > 34 || M.t > 80)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
   M.go += dt; const at = zapWith() && !G.kart ? Math.hypot(BD.x / PX - q.x, BD.y / PX - q.z) : 0; if (at > 2.2 && M.go < 3.2) return; if (!M.up) { M.up = M.go; if (zapWith() && !G.kart) { buddyClip('charge', true); mrrp(1.1); } return; } if (M.go < M.up + 0.5) return;
   sparks(q.x * PX, q.z * PX, '#fff4d8', 16, 4.8, 0, 0, 0.8); if (AUDIO.ctx && NATURE.out) hiss(0.18, 0.3 / (1 + d / 20), 'highpass', 2600, 5200); homeComes('corner');
 }
@@ -105,7 +116,7 @@ function homePaintGeo() {
 }
 function homePaintMat() {
   const m = earthMat('paint', new THREE.MeshStandardMaterial({ metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), ['attribute vec4 aP; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', ' vPa = aP; vQ = uv; vWp = position;'], 'uniform vec4 uHome[16]; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', `
-      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy) + 1.5 * (en2(vWp.xz * 1.1) - 0.5); if (hd < 0.0) discard; float kd = vPa.y; vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 5.3) * 0.55 + en2(vWp.xz * 17.0) * 0.45, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.80, 0.46, wear);
+      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy) + 1.5 * (en2(vWp.xz * 1.1) - 0.5); if (hd < 0.0) discard; float kd = vPa.y; vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 1.3) * 0.34 + en2(vWp.xz * 23.0) * 0.40 + en2(vWp.xz * 71.0) * 0.26, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.72, 0.36, wear);
       vec3 pc = kd < 0.5 ? vec3(0.40, 0.40, 0.385) : kd < 1.5 ? vec3(0.036, 0.074, 0.052) : vec3(0.42, 0.40, 0.34); gN = vec3(0.0, 1.0, 0.0); if (kd > 1.5) { vec2 rb = fract(vQ * vec2(5.0, 5.0)) - 0.5; float dt = smoothstep(0.32, 0.22, length(rb)) * smoothstep(0.5, 0.2, max(aa.x, aa.y) * 5.0); pc *= 0.62 + 0.75 * dt; gN = normalize(vec3(rb.x * dt, 1.0, rb.y * dt)); }
       diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;`);
   return m;
@@ -142,9 +153,9 @@ function homeLampHead() {
 // Twelve shop windows of today and the boards over them, in one picture of 2048 x 2048 (half of it on Balanced, none on Fast and Light, whose walls take the short way): js/earthlook.js cuts it.
 const HOME_SHOPS = ['#a5763f', '#4f8a6b', '#7f8fb0', '#8a5a3c', '#5f7f45', '#b0578a', '#5fa0a8', '#b08a70', '#5a4ac8', '#a87a3a', '#a8432c', '#4a5a5c'], HOME_BOARDS = ['#8a5a14', '#06402a', '#123a96', '#6a1420', '#3f6a24', '#a8145e', '#0c6270', '#cc5a0c', '#34208c', '#e0a01c', '#9c1010', '#101114']; // the middle colour of each, until the picture is read
 const homeRGB = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => (v ** 2.2).toFixed(3)).join()})`; };
-// The middle colour of a shop, for walls that read no picture: quiet, and one of them strong in each part.
+// The middle colour of a shop, for walls that read no picture: quiet, and one of them strong in each part; part -1: goods on a shelf.
 // And the windows of flats at twelve past four: a warm lamp, a cool kitchen, a screen behind a curtain, the light in the hall. q any number of the window.
-const homeGLSL = () => `vec3 homeFlat(float q, float t) { float k = fract(q * 97.0); return k < 0.46 ? vec3(1.0, 0.63, 0.34) : k < 0.70 ? vec3(0.92, 0.93, 0.86) : k < 0.86 ? vec3(0.30, 0.46, 0.86) * (0.55 + 0.45 * fract(sin(floor(t * 2.6 + k * 40.0) * 12.9898) * 43758.5453)) : vec3(1.0, 0.72, 0.46) * 0.34; }\nconst vec3 HT[12] = vec3[12](${HOME_SHOPS.map(homeRGB).join()});\n vec3 homeTint(float k, float part) { vec3 c = HT[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(vec3(l), c, abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 1.25 : 0.62) / max(l, 0.05); }\n`;
+const homeGLSL = () => `vec3 homeFlat(float q, float t) { float k = fract(q * 97.0); return k < 0.46 ? vec3(1.0, 0.63, 0.34) : k < 0.70 ? vec3(0.92, 0.93, 0.86) : k < 0.86 ? vec3(0.30, 0.46, 0.86) * (0.55 + 0.45 * fract(sin(floor(t * 2.6 + k * 40.0) * 12.9898) * 43758.5453)) : vec3(1.0, 0.72, 0.46) * 0.34; }\nconst vec3 HT[12] = vec3[12](${HOME_SHOPS.map(homeRGB).join()});\n vec3 homeTint(float k, float part) { vec3 c = HT[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return min(mix(vec3(l), c, part < 0.0 ? 0.45 : abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 0.85 : 0.5) / max(l, 0.05), vec3(1.7)); }\n`;
 function homeShops(old) {
   if (earthLite() || typeof document === 'undefined') return null; const S = GFX.quality === 'high' ? 2048 : 1024; if (old && old.image.width === S) return old;
   const c = document.createElement('canvas'), q = S / 4, g = (c.width = c.height = S, c.getContext('2d')), t = new THREE.CanvasTexture(c); g.fillRect(0, 0, S, S); HOME_SHOPS.forEach((h, i) => { g.fillStyle = h; g.fillRect(i % 4 * q, (i >> 2) * q, q, q); g.fillStyle = HOME_BOARDS[i]; g.fillRect(i % 4 * q, S * 0.75 + (i >> 2) * q / 4, q, q / 4); });
