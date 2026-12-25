@@ -65,7 +65,7 @@ const TODAY_GAIT = { calm: [1, 0.02, 0.02, 0.008], spring: [1.12, -0.05, 0.035, 
 function todayAs(w, i) { const q = TODAY_LOOKS[i]; w.pace = (w.pace0 ??= w.pace) * TODAY_GAIT[q.gait][0]; w.down = Math.min(w.down, 0.35); w.lk = i; w.woman = q.figure === 'woman'; w.tall = q.tall; w.coatHex = q.ways[w.way][0]; }
 // A street that has just been mended does not change under your eyes: whoever cannot be seen comes round the corner as somebody else.
 function todayTurn(dt) {
-  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.court !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
+  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.wait !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
 }
 
 // ---------- A body ----------

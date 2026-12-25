@@ -2,8 +2,8 @@
 // Six of them have a name. They wait at the football court under its white mast, at the bus shelter, at the stop on the market square; when their street comes home (js/earthhome.js) they are there.
 // Nobody counts on the screen: after each job there are fewer people at the court. Lines: js/earthyear.js. Load after js/earthhome.js, js/hangout.js and js/today.js.
 //   STRANDED.folk[id]   { look, where(): the name of a place, places: { name: () => { x, z, a } }, does, lines }: at: where they are now. A place changes only when nobody sees it.
-//   COURT_WAITS               the others at the court: people of the crowd, each with the part of the town they wait for
-const STRANDED = { world: null, folk: {}, later: [], court: [], said: 0, tick: 0, ticket: false, bench: null, T: 0 };
+//   WAITERS             the others, at the court and on the forecourt: people of the crowd, each with the part of the town they wait for
+const STRANDED = { world: null, folk: {}, later: [], wait: [], said: 0, tick: 0, ticket: false, bench: null, T: 0 };
 const strandSpot = (key, x, z, a) => openSpot('st_' + key, x, z, a), courtSpot = (key, u, v, a) => strandSpot(key, ...cageFrom(u, v), a);
 const strandHome = id => { const q = typeof EHOME === 'undefined' ? null : EHOME.parts.find(p => p.id === id); return !!q && q.done; };
 const strandNow = () => !!G.planet && G.planet.id === 'earth' && dawnK() < 0.5 && !(earthProg().fin > 0);
@@ -41,10 +41,12 @@ STRANDED.folk = {
     where: () => (strandHome('e_lines') ? 'station' : 'court'), places: { court: () => courtSpot('olivier', 3.4, -8.9, -0.9), station: () => strandSpot('olivier_s', 562, 379.5, 0.5) },
     look: { figure: 'man', face: 'c', skin: '#5a3825', hair: 'short', hairColor: '#17130f', beard: 'short', suit: 'coat', outfit: '#4b4a50', pants: '#2b2e35', headgear: 'none', shoes: 'sneakers', shoeColor: '#34373c', with: ['tote'], trim: '#2a211b', temper: 'cold' } },
 };
-// The others: walkers of the crowd who stand about here, each with the part they wait for. Then they are gone from here.
-const COURT_WAITS = [
+// The others: people of the crowd who stand about, each with the part of the town they wait for; when it is there again they are gone. At the court (u, v: along and across it), and on the forecourt, where they are the first whom one sees.
+const WAITERS = [
   { u: 5.6, v: -8.5, a: -1.2, lk: 11, way: 1, part: 'e_lines', hands: 'pocket' }, { u: 5.0, v: -9.6, a: 0.7, lk: 8, way: 1, part: 'e_lines', hands: '' },
   { u: -9.2, v: -8.7, a: 0.5, lk: 20, way: 0, part: 'e_bus', hands: 'phone' },
+  { x: 545.2, z: 383.2, a: 0.95, lk: 15, way: 0, part: 'e_lines', hands: '' }, { x: 546.5, z: 383.9, a: -2.0, lk: 19, way: 1, part: 'e_lines', hands: 'pocket' }, // two who have just met: neither knows the way
+  { x: 538.4, z: 382.0, a: 0.35, lk: 17, way: 0, part: 'e_lines', hands: 'phone' }, { x: 551.4, z: 386.6, a: -0.9, lk: 2, way: 1, part: 'e_lines', hands: '' }, { x: 534.6, z: 387.2, a: 1.3, lk: 9, way: 2, part: 'e_lines', hands: 'phone' },
 ];
 
 // ---------- Where they are ----------
@@ -90,10 +92,10 @@ Object.assign(EARTH_POOLS, YEAR_POOLS);
 
 // ---------- Every picture ----------
 function stepStranded(dt) {
-  const S = STRANDED, F = S.folk; if (S.world !== R.world) { S.world = R.world; S.court = []; S.later = []; S.ticket = false; for (const id in F) Object.assign(F[id], { pos: null, stand: null, show: 0, t: 0 }); }
-  if (!strandNow() || !EARTH.places || !G.running || !EHOME.parts.length) { if (S.court.length) { crowdDrop(w => S.court.includes(w)); S.court = []; } return; }
+  const S = STRANDED, F = S.folk; if (S.world !== R.world) { S.world = R.world; S.wait = []; S.later = []; S.ticket = false; for (const id in F) Object.assign(F[id], { pos: null, stand: null, show: 0, t: 0 }); }
+  if (!strandNow() || !EARTH.places || !G.running || !EHOME.parts.length) { if (S.wait.length) { crowdDrop(w => S.wait.includes(w)); S.wait = []; } return; }
   if (!courtBench().put && typeof earthThingList === 'function') { const b = courtBench(), L = earthThingList(); b.put = true; if (!L.some(o => o.who === 'court')) { L.push(Object.assign(earthThing('bench', b.x, hillAt(b.x, b.z), b.z, b.a), { who: 'court' })); ETG.at = [-999, -999]; } }
-  for (const id in F) strandPut(F[id]); stepCourt(dt); if (G.cine || G.dialogue || G.warping || G.flight) return;
+  for (const id in F) strandPut(F[id]); stepWaiters(); if (G.cine || G.dialogue || G.warping || G.flight) return;
   const hx = CROWD.hx, hz = CROWD.hz, foot = !G.kart, busy = remarksBusy(), said = earthProg().said || {}, dA = Math.hypot(F.awa.pos.x - hx, F.awa.pos.z - hz);
   if (S.ticket && !busy) { S.ticket = false; if (F.awa.key === 'shelter' && dA < 45) earthOnce('R001'); return; }
   const q = S.later[0]; if (q && G.time > q.at && !busy) { S.later.shift(); if (G.time < q.till && (!q.near || Math.hypot(F[q.near].pos.x - hx, F[q.near].pos.z - hz) < 16)) { earthOnce(...q.ids); if (q.ids[0] === 'R075') F.awa.point = [545, 350, 6]; } return; }
@@ -102,10 +104,11 @@ function stepStranded(dt) {
   if (!said.R020 && !EHOME.run && !S.later.length && homeAt(hx, hz)) { earthOnce('R020'); return; }
   if (foot && !earthJob) for (const id in F) { const f = F[id]; if (f.passing && !said[f.lines[0]] && f.key !== 'station' && f.key !== 'bakery' && f.key !== 'beside' && Math.hypot(f.pos.x - hx, f.pos.z - hz) < 6.5 && !(f.quiet > G.time)) { earthOnce(f.lines[0]); S.said = G.time + 5; return; } }
 }
-function stepCourt(dt) {
-  const S = STRANDED, d = Math.hypot(CAGE.x - CROWD.hx, CAGE.z - CROWD.hz); S.court = S.court.filter(w => !w.gone && !w.off); if (d > 150) { if (S.court.length) { crowdDrop(w => S.court.includes(w)); S.court = []; } return; }
-  COURT_WAITS.forEach((q, i) => { const w = S.court.find(k => k.court === i), home = strandHome(q.part); if (!w && !home && d < 135) { const s = courtSpot('c' + i, q.u, q.v, q.a), L = TODAY_LOOKS[q.lk], n = crowdPut({ x: s.x, z: s.z, a: s.a, um: -1, keep: true, keepA: true, chance: 0, tone: L.tone, woman: L.figure === 'woman', court: i }); n.way = q.way; n.hands = q.hands; todayAs(n, q.lk); S.court.push(n); }
-    else if (w && home && (w.hd > 60 || crowdHidden(w.x, w.z))) crowdDrop(k => k === w); }); // their street is there again: up and off, when nobody looks
+function stepWaiters() {
+  const S = STRANDED; S.wait = S.wait.filter(w => !w.gone && !w.off);
+  WAITERS.forEach((q, i) => { const up = q.u !== undefined, d = Math.hypot((up ? CAGE.x : q.x) - CROWD.hx, (up ? CAGE.z : q.z) - CROWD.hz), w = S.wait.find(k => k.wait === i), home = strandHome(q.part);
+    if (!w && !home && d < 135) { const s = up ? courtSpot('w' + i, q.u, q.v, q.a) : strandSpot('w' + i, q.x, q.z, q.a), L = TODAY_LOOKS[q.lk], n = crowdPut({ x: s.x, z: s.z, a: s.a, um: -1, keep: true, keepA: true, chance: 0, tone: L.tone, woman: L.figure === 'woman', wait: i, court: up ? 1 : undefined }); n.way = q.way; n.hands = q.hands; todayAs(n, q.lk); S.wait.push(n); }
+    else if (w && (d > 150 || home && (w.hd > 60 || crowdHidden(w.x, w.z)))) crowdDrop(k => k === w); }); // their street is there again: up and off, when nobody looks
 }
 function viewStranded(dt) {
   if (!HUMANS.ready || !strandNow()) return; const V = R.npcViews, F = STRANDED.folk; let built = false; STRANDED.tick++;
