@@ -133,10 +133,19 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 // The cover: the colour of the cloud, the name of the world, a bar. Every loadPlanet() of the game gets it by itself; whoever calls it may go on at once, the pictures are held until all is there.
 //   readyLand(id, go, prog)   the numbers first, step by step, then go(), which calls loadPlanet()
 //   readyThen(f, film)  f when the world is there, behind the cover (at once, if there is none); film: what is heard or read, as the very last
-function readyCover(id, night = false) { document.body.classList.remove('opening'); const el = $('landing'); el.classList.toggle('night', night); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
+// In the last hour (the last flight, the coming home, what is told at the stones) nobody is told that something loads: no name and no bar, only the sheet that is up at that moment, the cloud or the black, and it goes away as that sheet would have.
+const readyQuiet = id => !!G.told || LANDING.told && G.hush && id === 'pyra' || G.warping && id === 'haven' && !!G.prog && G.prog.story.step === STEP.circle;
+function readySheet(id, el, night) {
+  const on = el.classList.contains('on') && el.classList.contains('quiet'), q = readyQuiet(id), back = q && !G.told && id === 'pyra', set = (dark, sheet, secs, way) => { if (!q || !on) { el.classList.toggle('night', dark); el.style.background = sheet; } el.style.setProperty('--open', secs + 's'); el.style.setProperty('--way', way); };
+  el.classList.toggle('quiet', q); if (!q) set(night, '', 1, 'ease-out');
+  else if (back || (on ? el.classList.contains('night') : +$('nightfall').style.opacity > 0.5)) set(true, '', 2.8, 'ease-in'); // as home() in js/fifth.js
+  else set(false, $('cloud').style.background, G.flight ? 1.5 : 0.9, 'ease-out'); // as js/flight.js
+  LANDING.told = !!G.told;
+}
+function readyCover(id, night = false) { document.body.classList.remove('opening'); const el = $('landing'); readySheet(id, el, night); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
 function readyLand(id, go, prog) { if (READY.off) { go(); return; } readyClock(id); readyCover(id); READY.building = true; readyRun([...readySteps(id, prog), () => { READY.building = false; go(); }]); }
 // The first landing of all, for the small line in the pause menu (js/speed.js): from the cloud to the world, and the longest time in it without a new picture.
-const LANDING = { on: false, id: '', t0: 0, t: 0, longest: 0, end: 0, first: null };
+const LANDING = { told: false, on: false, id: '', t0: 0, t: 0, longest: 0, end: 0, first: null };
 function readyClock(id) {
   const L = LANDING; if (L.on || L.first) return; const t0 = performance.now(); Object.assign(L, { on: true, id, t0, t: t0, longest: 0, end: 0 });
   const tick = () => { const t = performance.now(); if (document.hidden || t - L.t > 60000) L.t0 += t - L.t; else L.longest = Math.max(L.longest, t - L.t); L.t = t;

@@ -105,11 +105,12 @@ body.opening #opening { opacity: 1; }
 #opening b, #landing b { display: block; height: 100%; background: var(--brass); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.4s ease-out; }
 body.opening #opening i::after, #landing.on i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 244, 220, 0.75), transparent); animation: gloss 1.8s linear infinite; }
 /* The same at a landing: the deck of cloud, the name of the world, the bar. What is quickly there shows no words. */
-#landing { position: fixed; inset: 0; z-index: 34; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 1s ease-out, visibility 0s 1s; background: radial-gradient(ellipse 90% 70% at 50% 42%, #98a1ab 0%, #69727d 45%, #353c46 100%); }
+#landing { position: fixed; inset: 0; z-index: 34; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--open, 1s) var(--way, ease-out), visibility 0s var(--open, 1s); background: radial-gradient(ellipse 90% 70% at 50% 42%, #98a1ab 0%, #69727d 45%, #353c46 100%); }
 #landing.on { opacity: 1; visibility: visible; transition: none; pointer-events: auto; }
 #landing > * { opacity: 0; } #landing.on > * { opacity: 1; transition: opacity 0.5s 0.4s; }
 #landing span { font-family: var(--display); font-size: clamp(26px, 2.6vw, 46px); letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: #12161c; }
 #landing i { background: rgba(18, 22, 28, 0.22); } #landing b { background: #12161c; }
+#landing.quiet > * { display: none; }
 #landing.night { background: #000; } #landing.night span { color: #cfc8ba; } #landing.night i { background: rgba(230, 223, 208, 0.16); } #landing.night b { background: var(--brass); }
 @keyframes gloss { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .title-btn.chosen::after { width: 72%; left: 14%; transition: none; } .title-btn.chosen b { color: var(--brass); } /* at once: while the world is made nothing moves that has to be laid out */
