@@ -182,8 +182,8 @@ function stepAside(view, shared, tall) { // shared: others may wear the same mat
     if (cached.has(m) || m.lensOf || shared && m.isMeshStandardMaterial) { // its colours may be changed later by whoever made it: a glowing face keeps its own material, only what is truly shared is copied
       if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); if (src.defines) c.defines = { ...src.defines }; /* clone() forgets them, and with FIGURE went the edge of light of the Silent Ones */ c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; // (rimmed: freeView gives it back)
     }
-    if (m.lensOf === u) return; m.lensOf = u; const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m), again = base.startsWith('lens');
-    m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u; if (again) return;
+    if (m.lensOf === u) return; m.lensOf = u; const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m), again = base.includes('lens'); // whoever has the line from the beginning (js/folk.js) may have got a rim or something else round it since: rimlensfolk
+    m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u; if (/uniform float uLens\b/.test(sh.fragmentShader)) return; // never twice: a program with it twice does not compile, and the body is not drawn
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLens;\nvoid main() {\n  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLens) discard;'); };
     m.customProgramCacheKey = () => (again ? base : 'lens' + base); m.needsUpdate = true;
   });
