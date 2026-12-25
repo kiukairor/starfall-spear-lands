@@ -232,6 +232,7 @@ h3 { font-size: 18px; letter-spacing: 0.03em; text-align: left; margin-top: 8px;
   font: inherit; font-size: 16px; padding: 5px 9px; border-radius: 0; cursor: pointer;
   border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: var(--text);
 }
+.choices .older { flex-basis: 100%; margin-top: 2px; font-style: normal; font-size: 14px; color: var(--muted); }
 .choice.selected { background: rgba(176, 138, 74, 0.14); color: var(--brass-text); border-color: var(--brass); }
 
 /* ---------- HUD: type straight on the picture, no boxes ---------- */

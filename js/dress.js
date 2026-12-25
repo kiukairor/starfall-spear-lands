@@ -1,6 +1,6 @@
 // "Change clothes" in the pause menu: the hero you play puts on something else, and everything else stays as it is. The page is the one on which a hero is made (js/avatar.js),
 // with the rows that are clothes, hair and beard. "Done" puts it on and saves, "Cancel" and Esc change nothing. The game stands still all the while.
-const DRESS = { on: false, btn: null, back: null, known: null }, DRESS_ROWS = new Set(['hair', 'hairColor', 'beard', /* second column */ 'headgear', 'suit', 'shoes', 'shoeColor', /* third */ 'cape', 'outfit', 'pants', 'accent']);
+const DRESS = { on: false, btn: null, back: null, known: null }, DRESS_ROWS = new Set(['hair', 'hairColor', 'beard', /* second column */ 'headgear', 'suit', 'shoes', 'shoeColor', /* third */ 'outfit', 'pants', 'accent', 'cape']);
 // Why not now? Empty when the hero stands free on a world.
 function dressWhy() {
   const p = G.player; if (!G.running || !p || !G.prog || !R.hero || p.hp <= 0) return 'not now';

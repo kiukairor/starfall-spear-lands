@@ -99,7 +99,7 @@ const TITLE = { hero: [14.6, 146], rock: 9.6, back: 21.5, side: 5.2, up: 3.7, fo
 function openTitle(prog) {
   const T = TITLE; titleBack(); T.kept = titleClear(T); // stays so until the title closes: the scenery is built again whenever a picture or a model has been decoded
   G.title = true;
-  G.prog = Object.assign({}, prog || newProgress(Object.assign(defaultAvatar(), { name: '', cape: '#4a1c1a', outfit: '#4a4a46', pants: '#26241f' }))); // a copy: the title is always Haven, the saved game stays where it is
+  G.prog = Object.assign({}, prog || newProgress(newHeroAvatar({ name: '', body: 'strong', suit: 'puffer', headgear: 'hood', outfit: '#35353a', pants: '#26241f' }))); // a copy: the title is always Haven, the saved game stays where it is
   if (typeof MOOD !== 'undefined') { MOOD.force = T.storm; MOOD.fresh = true; }
   loadPlanet('haven');
   G.clock = 40;
