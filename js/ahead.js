@@ -46,7 +46,13 @@ function aheadLet() { const L = R.renderer.info.programs; for (const p of SOON.h
 // How often. Whoever begins the game right beside the five stones has ten seconds: what Pyra itself needs goes without a pause. Behind white or black, and in the first picture after a cut, nobody can tell; in a film or a talk, where little moves, more often than in the flight. What the next world needs is never asked for while somebody walks.
 function aheadDark() { const F = G.flight, full = id => { const e = $(id); return !!e && parseFloat(e.style.opacity || 0) > 0.97; }, L = $('landing'); return !!F && F.white > 0.8 || full('cloud') || full('nightfall') || !!L && L.classList.contains('on'); }
 function aheadMay(j) { const A = SOON, still = G.cine || G.dialogue; return A.may || A.rush && !j.hold || A.clock - A.last > (still ? 700 : G.flight ? 1000 : j.hold ? 1e9 : 1500); }
+// The last flight begins behind white, and the card has to make some twenty programs for its first picture. The white opens only when that picture is really there: the card is asked, never longer than three seconds. Till then, and for a second after, nothing else is wanted of it.
+function aheadCaught(F, go) {
+  const r = R.renderer, gl = r && r.getContext && r.getContext(), t = performance.now(); let s = null; if (gl && gl.fenceSync) { s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+  const look = () => { const on = G.flight === F; if (on && s && performance.now() - t < 3000 && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) { requestAnimationFrame(look); return; } if (s) gl.deleteSync(s); F.shut = false; SOON.last = SOON.clock; if (on) go(); }; look();
+}
 function aheadStep() { // once in every picture, after it was drawn
+  if (G.flight && G.flight.shut) return;
   const A = SOON, c = G.cine, shot = c ? c.shots[c.i] : null, cut = !!shot && shot !== A.cut; A.cut = shot;
   if (A.begun) { if (!aheadReady(A.begun)) return; if (A.begun.program) A.begun.getUniforms(); A.begun = null; if (A.clock - A.from > 40) A.last = A.clock; /* one that the browser still had is there at once and does not count */ return; }
   A.may = cut || aheadDark();

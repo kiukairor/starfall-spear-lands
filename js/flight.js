@@ -244,7 +244,8 @@ function startFlight(to, onArrive) {
   showScreen('flight-hud');
   nextLeg(F);
   updateFlightHud();
-  requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.5))); // out of the cloud
+  const open = () => cloudWhite(0, 1.5); F.shut = !!plan.last; // out of the cloud
+  requestAnimationFrame(() => requestAnimationFrame(plan.last ? () => aheadCaught(F, open) : open));
 }
 
 function nextLeg(F) {
