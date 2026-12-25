@@ -246,11 +246,12 @@ function mapTold(dt) {
   if (!(earthProg().said || {}).E015 && earthSaid('mapkey')) toast(`${K('n')} opens the map. The dots on it are lamps.`, '#fff', 6000, true);
 }
 
+// A job that ends somewhere else (the garden is half the town away) shows that place as a ring on the small map, at once on the easiest level, after a while on the next.
 // No lamp near for a while: on the easier levels the nearest one shows at the edge of the small map (js/earthmap.js), and whoever sits in a car, where the small line under the goal never came back, gets it with the reminder of R.
 function lampLost(dt) {
   if (G.cine || G.dialogue) return; const busy = earthJob === 'e_lines' || earthJob === 'e_jump'; if (G.kart && !busy && GUIDE.idle < 60) GUIDE.idle += dt;
-  const x = G.player.x / PX, z = G.player.y / PX, near = earthJob || earthMapLamps().some(q => Math.hypot(q.x - x, q.z - z) < (G.kart ? 95 : 59)), most = [25, 50, 1e9][easyWay()]; if (near) { TALE.far = 0; TALE.edge = null; return; }
-  const was = TALE.far || 0; TALE.far = was + dt; if (TALE.far > most && (was <= most || !TALE.edge)) { TALE.edge = 1; if (!TALE.pick) TALE.pick = lampNearest(x, z); }
+  const x = G.player.x / PX, z = G.player.y / PX, near = earthJob || !(TALE.ring = false) && earthMapLamps().some(q => Math.hypot(q.x - x, q.z - z) < (G.kart ? 95 : 59)), most = [25, 50, 1e9][easyWay()]; if (earthJob) { const g = !busy && goalPlace(), old = TALE.ringJob === earthJob; TALE.ringT = old ? TALE.ringT + dt : 0; TALE.ringJob = earthJob; TALE.ring = !!g && TALE.ringT > [3, 20, 1e9][easyWay()] && Math.hypot(g.x - x, g.z - z) > 30; } else TALE.ringJob = null; if (near) { TALE.far = 0; TALE.edge = null; return; }
+  const was = TALE.far || 0; TALE.far = was + dt; if (TALE.far > most && (was <= most || !TALE.edge)) { TALE.edge = 1; TALE.pick = lampNearest(x, z); }
 }
 
 // ---------- Every step of the rules ----------
