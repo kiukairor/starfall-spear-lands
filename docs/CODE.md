@@ -93,6 +93,9 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/captain.js`, `js/speedtest.js` | Captain's mode, and its speed test |
 | `js/ending.js`, `js/gate.js` | The end of the story; the Void Gate |
 | `js/wardrobe.js`, `js/cloth.js`, `js/kits.js`, `js/flora.js`, `js/greenwood.js`, `js/worldtrees.js` | Clothes, the cape, what people use, small plants, the trees |
+| `js/street.js` with `assets/street.js` | Street clothes of the hero: tracksuit, hoodie, quilted jacket, cap, beanie, sneakers |
+| `js/dress.js` | "Change clothes" in the pause menu, on the page of `js/avatar.js` |
+| `js/hangout.js` | People on Earth in street clothes: six who stand about, three among those who walk by |
 
 ## Features
 

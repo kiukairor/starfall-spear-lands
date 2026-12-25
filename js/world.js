@@ -138,7 +138,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   const S = THREE.ShaderLib.sprite, UP = new Float32Array([0, 1, 0]);
   S.uniforms.uUpV = { value: UP };
   S.vertexShader = 'uniform vec3 uUpV;\n' + S.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); \n#ifndef NO_HILL\n mvPosition.xyz += uUpV * hillY( modelMatrix[ 3 ].xz );\n#endif\n');
-  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; if (scene === R.scene) handsOnDeck(scene); };
+  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { settleCloth(scene); const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; if (scene === R.scene) handsOnDeck(scene); };
   // Culling works on the unlifted position: lift its sphere too.
   const F = THREE.Frustum.prototype, ball = new THREE.Sphere();
   F.intersectsObject = function (o) {

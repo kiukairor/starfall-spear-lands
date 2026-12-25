@@ -5,6 +5,7 @@
 //   goInside(id, def, done) -> F     done({ skipped }) once, back in the town
 //     def.build(F)                   put things into F.scene; set F.P.x, y, z, F.yaw
 //     def.floor(x, z, y, F)          height of the ground there, or null for a wall
+//     def.eye(F, position)           may move the eye (kept over the water, say)
 //     def.step(F, dt)  def.view(F, dt)   def.help(F) for R   def.speed, def.jump, def.fog, def.light
 //   leaveInside(F)                   fades out and ends it
 
@@ -109,7 +110,7 @@ function viewInside(F, dt) {
   const yaw = F.yaw, tilt = LOOK.tilt, c = Math.cos(yaw), s = Math.sin(yaw); F.cy = damp(F.cy, P.y, 9, dt); const far = D.camFar || 2.9, side = D.camSide ?? 0.42; let ok = far; inL.set(P.x - s * side, F.cy + 1.5, P.z + c * side);
   if (!D.camOpen) for (let q = 0.3; q <= far; q += 0.15) { const x = inL.x - c * q, z = inL.z - s * q, g = D.floor(x, z, P.y, F); if (g === null || D.roof && D.roof(x, z, P.y, F) < F.cy + 1.55 - Math.sin(tilt) * q) { ok = Math.max(0.35, q - 0.3); break; } }
   F.zoom = damp(F.zoom, ok, ok < F.zoom ? 14 : 3, dt); const k = F.zoom * Math.cos(tilt); cam.position.set(inL.x - c * k, inL.y - Math.sin(tilt) * F.zoom + 0.12, inL.z - s * k); if (F.shake > 0) { F.shake = Math.max(0, F.shake - dt); cam.position.x += wobble(F.t, 1) * F.shake * 0.1; cam.position.y += wobble(F.t, 5) * F.shake * 0.1; }
-  inV.set(inL.x + c * 4, inL.y + Math.sin(tilt) * 4, inL.z + s * 4); cam.up.set(0, 1, 0); cam.lookAt(inV); h.visible = F.zoom > 0.7;
+  if (D.eye) D.eye(F, cam.position); inV.set(inL.x + c * 4, inL.y + Math.sin(tilt) * 4, inL.z + s * 4); cam.up.set(0, 1, 0); cam.lookAt(inV); h.visible = F.zoom > 0.7;
   rainStep(F);
 }
 // A flame that throws shadows: on High only, six small pictures for one candle.
@@ -117,7 +118,7 @@ function flameShade(l, far = 9) { if (GFX.quality !== 'high') return l; l.castSh
 // Rock, plaster, old wood: one material with a grain that needs no picture, wet where it is told to be. With lay it also wears one of the
 // town's own surfaces (js/earthlook.js: 0 cobbles, 1 asphalt, 2 paving, 3 planks, 4 plaster, 5 brick, 6 dressed stone, 7 slates), m metres wide;
 // crag: metres between small broken blocks, each with a tilt of its own and dark seams between them, cut in the picture and not in the net.
-// tri: from three sides, for round things; facet 0..1: broken faces instead of round ones; turn: boards the other way; tone 0..1 how much the grain changes the colour.
+// tri: from three sides, for round things; facet 0..1: broken faces instead of round ones; turn: boards the other way; tone 0..1 how much the grain changes the colour; calm 0..1 how much paler the stains of the picture are.
 function stoneMat(o = {}) {
   const lay = o.lay !== undefined && typeof EL !== 'undefined' && EL.u ? o.lay : -1, m = new THREE.MeshStandardMaterial({ vertexColors: !!o.vc, color: o.color || '#8a7f70', roughness: o.rough ?? 0.9, metalness: 0, side: o.side || THREE.FrontSide, envMapIntensity: 0.12 }), F2 = v => (+v).toFixed(2), fine = F2(o.fine || 1), deep = F2(o.deep ?? 0.5), wet = F2(o.wet || 0), tone = F2(o.tone ?? 1), lite = earthLite(); m.userData.once = true;
   const M = F2(o.m || 2.2), L = F2(lay), pick = `vec4 sT; vec3 sG = vec3(0.0), sNw = normalize(vStN), sA = abs(sNw), sX = dFdx(vStone) / ${M}, sY = dFdy(vStone) / ${M}, sQ = vStone / ${M};\n` + (o.tri && !lite ? `{ vec3 b = pow(sA, vec3(5.0)); b /= b.x + b.y + b.z; vec4 a1 = textureGrad(uSt, vec3(sQ.zy, ${L}), sX.zy, sY.zy), a2 = textureGrad(uSt, vec3(sQ.xz, ${L}), sX.xz, sY.xz), a3 = textureGrad(uSt, vec3(sQ.xy, ${L}), sX.xy, sY.xy); sT = a1 * b.x + a2 * b.y + a3 * b.z; sG = vec3(0.0, a1.y * 2.0 - 1.0, a1.x * 2.0 - 1.0) * b.x + vec3(a2.x * 2.0 - 1.0, 0.0, a2.y * 2.0 - 1.0) * b.y + vec3(a3.xy * 2.0 - 1.0, 0.0) * b.z; }`
@@ -127,7 +128,7 @@ function stoneMat(o = {}) {
     s.fragmentShader = (lite ? '#define LITE\n' : '') + (lay >= 0 ? '#define LAY\nuniform highp sampler2DArray uSt;\n' : '') + 'varying vec3 vStone, vStN;\nfloat s1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5); }\nfloat s3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(s1(i), s1(i + vec3(1,0,0)), f.x), mix(s1(i + vec3(0,1,0)), s1(i + vec3(1,1,0)), f.x), f.y), mix(mix(s1(i + vec3(0,0,1)), s1(i + vec3(1,0,1)), f.x), mix(s1(i + vec3(0,1,1)), s1(i + vec3(1,1,1)), f.x), f.y), f.z); }\nmat3 sR = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64); float stoneH(vec3 p) { float h = s3(p * 1.3) * 0.55; p = sR * p; h += s3(p * 3.7) * 0.28;\n#ifndef LITE\n p = sR * p; h += s3(p * 9.1) * 0.1; h += s3(sR * p * 21.0) * 0.05; h -= smoothstep(0.7, 0.95, s3(vec3(p.x * 2.1, p.y * 7.0, p.z * 2.1))) * 0.12;\n#endif\n return h; }\n' + (o.crag && !lite ? 'vec4 crag(vec3 q) { vec3 i = floor(q - 0.5), C = i; float d1 = 9.0, d2 = 9.0; for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), r = c + 0.1 + 0.8 * vec3(s1(c), s1(c + 17.0), s1(c + 31.0)) - q; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; C = c; } else if (d < d2) d2 = d; } float e = smoothstep(0.0, 0.09, sqrt(d2) - sqrt(d1)); return vec4((vec3(s1(C + 5.0), s1(C + 9.0), s1(C + 13.0)) - 0.5) * e, e); }\n' : '')
       + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 sP = vStone * ${fine}; float sH = stoneH(sP); diffuseColor.rgb *= mix(0.95, 0.5 + 0.8 * sH, ${tone});
 #ifdef LAY
- ${pick} diffuseColor.rgb *= 0.28 + 1.45 * sT.z; float sW = ${wet} * smoothstep(0.62, 0.3, sT.w * 0.7 + 0.3 * s3(vStone * 0.8));
+ ${pick} ${o.calm ? `sT.z = mix(0.5, sT.z, ${F2(1 - o.calm)});` : ''} diffuseColor.rgb *= 0.28 + 1.45 * sT.z; float sW = ${wet} * smoothstep(0.62, 0.3, sT.w * 0.7 + 0.3 * s3(vStone * 0.8));
 #else
  float sW = ${wet} * smoothstep(0.42, 0.7, s3(vStone * 0.6));
 #endif
@@ -137,7 +138,7 @@ function stoneMat(o = {}) {
  normal = normalize(normal + (viewMatrix * vec4(sG, 0.0)).xyz * ${F2(o.relief ?? 1)} * (1.0 - 0.7 * sW));
 #endif
  }`);
-  }; m.customProgramCacheKey = () => 'stone' + [o.crag || 0, o.facet || 0, fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, lite].join('|'); return m;
+  }; m.customProgramCacheKey = () => 'stone' + [o.crag || 0, o.facet || 0, fine, deep, wet, tone, L, M, o.tri ? 't' : '', o.turn ? 'r' : '', o.up ? 'u' : '', o.relief ?? 1, o.calm || 0, lite].join('|'); return m;
 }
 // Broken rock out of a round shape: every place belongs to the nearest of many crooked blocks, each with a face of its own, set in or out; out(p): which way
 // is outwards. size: metres between blocks (flat ones, like beds of stone), amp: how far they stand out.

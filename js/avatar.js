@@ -9,12 +9,14 @@ const AVATAR_OPTIONS = [
   { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#17130f', '#33241a', '#4c3423', '#6e4d31', '#9a7850', '#bfa273', '#5e2d1b', '#86482a', '#86817a', '#d2ccc0'] },
   { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#2b1c12', '#5b3d22', '#7a6238', '#56704e', '#4f7490', '#7d858a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
-  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown']] },
-  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored']] },
+  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown'], ['cap', 'Cap'], ['capback', 'Cap backwards'], ['beanie', 'Beanie']] },
+  { field: 'cape', label: 'Cape', type: 'swatch', none: 'No cape', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
+  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored'], ['track', 'Tracksuit'], ['hoodie', 'Hoodie'], ['puffer', 'Puffer']] },
+  { field: 'shoes', label: 'Shoes', type: 'choice', values: [['boots', 'Boots'], ['sneakers', 'Sneakers']] },
+  { field: 'shoeColor', label: 'Sneakers', type: 'swatch', values: ['#b9b4a6', '#34373c', '#4b6672', '#6d3a33', '#5c6449', '#716682'] },
   { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
   { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#4a5d74', '#7c3d35', '#566548', '#574c62', '#94713f', '#35353a', '#bfb7a6', '#466668', '#6b5540'] },
   { field: 'pants', label: 'Trousers', type: 'swatch', values: ['#41372c', '#343d4c', '#4a4a48', '#5f4a34', '#3f4a38', '#a99d86'] },
-  { field: 'cape', label: 'Cape', type: 'swatch', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
 ];
 
 // Heroes made before v0.15 keep their looks in the calmer colours of today: each old swatch has its successor.
@@ -32,7 +34,7 @@ function calmColours(av) { for (const f in OLD_COLOURS) if (av && av[f] in OLD_C
 function optionValues(opt) { return opt.values.map(v => (Array.isArray(v) ? v[0] : v)); }
 
 function defaultAvatar() {
-  return { name: 'Hero', skin: '#d6a886', figure: 'man', face: 'a', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
+  return { name: 'Hero', skin: '#d6a886', figure: 'man', face: 'a', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', shoes: 'boots', shoeColor: '#b9b4a6', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
 }
 
 function randomAvatar(name = 'Hero') {
@@ -41,8 +43,19 @@ function randomAvatar(name = 'Hero') {
   if (Math.random() < 0.5 || av.figure === 'woman') av.beard = 'none';
   if (Math.random() < 0.4) av.headgear = 'none';
   if (Math.random() < 0.5) av.cape = 'none';
+  const street = ['track', 'hoodie', 'puffer'].includes(av.suit), soft = ['cap', 'capback', 'beanie'];
+  if (street) { if (Math.random() < 0.45) return Object.assign(av, pick(STREET_LOOKS), { cape: 'none' }); if (Math.random() < 0.85) av.cape = 'none'; if (Math.random() < 0.85) av.shoes = 'sneakers'; if (!soft.includes(av.headgear) && Math.random() < 0.8) av.headgear = pick(['none', ...soft]); }
+  else if (av.suit !== 'jacket' && av.suit !== 'worker') { av.shoes = 'boots'; if (soft.includes(av.headgear)) av.headgear = 'none'; } // no cap over armour
   return av;
 }
+
+// Ready-made street looks for "Surprise me"; face, hair and build stay as they fell.
+const STREET_LOOKS = [
+  { suit: 'track', headgear: 'cap', shoes: 'sneakers', shoeColor: '#b9b4a6', outfit: '#35353a', pants: '#7c3d35', accent: 'none' },
+  { suit: 'hoodie', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#34373c', outfit: '#466668', pants: '#4a4a48', accent: 'none' },
+  { suit: 'puffer', headgear: 'none', shoes: 'sneakers', shoeColor: '#5c6449', outfit: '#6b5540', pants: '#343d4c', accent: 'none' },
+  { suit: 'track', headgear: 'capback', shoes: 'sneakers', shoeColor: '#4b6672', outfit: '#4a5d74', pants: '#343d4c', accent: 'none' },
+];
 
 // Looks the creator opens with; "Surprise me" goes fully random.
 const FIRST_LOOKS = [
@@ -54,6 +67,12 @@ const FIRST_LOOKS = [
 // Choices about the head bring the camera close; clothes and build show the whole figure.
 const CLOSE_LOOK = new Set(['skin', 'face', 'hair', 'hairColor', 'eyes', 'beard', 'headgear']);
 
+// The window with the figure is a small room of its own. But everything that is drawn stands on the hills, decks and roofs of the world one is on, and under its clouds and bands of low sun (HILL, FOGU and SUN_BARS are read by every body and by the culling, js/world.js):
+// at 0,0 of Earth the figure would hang 20 m above its window. So for as long as the room is drawn the ground is flat, and afterwards the world has its hills back, whatever happened.
+function onFlatGround(draw) {
+  const hills = HILL.slice(), sky = FOGU.cloud.slice(), bars = SUN_BARS[2], cover = FOLK.cover.value, wet = STREET.on.y;
+  try { HILL.fill(0); FOGU.cloud.fill(0); SUN_BARS[2] = 0; STREET.on.y = 0; return draw(); } finally { HILL.set(hills); FOGU.cloud.set(sky); SUN_BARS[2] = bars; FOLK.cover.value = cover; STREET.on.y = wet; }
+}
 const AvatarCreator = {
   av: null,
   onDone: null,
@@ -64,9 +83,12 @@ const AvatarCreator = {
   near: 0,
   headOn: false,
 
-  open(onDone) {
-    this.onDone = onDone;
-    this.av = Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
+  // Without `own` a new hero is made. With it a hero who exists changes clothes (js/dress.js): a copy is dressed, and only the rows in `rows` are offered.
+  open(onDone, own = null, rows = null) {
+    this.onDone = onDone; this.rows = own ? rows : null;
+    this.av = own ? Object.assign({}, own) : Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
+    const page = $('avatar-screen'); page.querySelector('h1').textContent = own ? 'Change clothes' : 'Who stands for Haven?'; $('av-start').textContent = own ? 'Done' : 'Begin the story';
+    $('av-name').parentNode.classList.toggle('hidden', !!own); $('av-challenge').parentNode.classList.toggle('hidden', !!own);
     $('av-name').value = '';
     this.level = CHALLENGE_DEFAULT;
     challengePicker($('av-challenge'), this.level, id => { this.level = id; sfx('ui', 0.5); });
@@ -75,24 +97,32 @@ const AvatarCreator = {
     showScreen('avatar-screen'); list.scrollTop = 0;
     this.setupPreview();
     this.rebuildModel();
-    $('av-name').focus();
+    if (!own) $('av-name').focus(); this.near = 0; this.headOn = false;
     if (!this.running) {
       this.running = true;
-      requestAnimationFrame(t => this.drawPreview(t));
+      this.raf = requestAnimationFrame(t => this.drawPreview(t));
     }
   },
 
   close() {
-    this.running = false;
+    this.running = false; cancelAnimationFrame(this.raf);
     hideScreen('avatar-screen');
+  },
+
+  // The preview has a picture card's memory of its own: all of it is given back, and the next opening begins with a fresh canvas.
+  release() {
+    const t = this.three; if (!t) return; this.three = null; if (t.model) { t.holder.remove(t.model); freeMade(t.model); }
+    if (t.scene.environment) t.scene.environment.dispose(); t.renderer.dispose(); t.renderer.forceContextLoss(); const c = $('avatar-preview'), fresh = c.cloneNode(); fresh.width = 320; fresh.height = 470; fresh.removeAttribute('style'); c.replaceWith(fresh);
   },
 
   buildOptions() {
     const box = $('av-options');
     box.innerHTML = ''; requestAnimationFrame(() => $('av-options').parentNode.onscroll());
     for (const opt of AVATAR_OPTIONS) {
+      if (this.rows && !this.rows.has(opt.field)) continue;
       const group = document.createElement('div');
       group.className = 'opt-group';
+      if (opt.field === 'cape') group.style.breakBefore = 'column'; // at the head of the last column: whoever wants no cape finds it at once
       const label = document.createElement('span');
       label.textContent = opt.label;
       const row = document.createElement('div');
@@ -103,7 +133,7 @@ const AvatarCreator = {
         const selected = this.av[opt.field] === value;
         if (opt.type === 'swatch') {
           b.className = 'swatch' + (selected ? ' selected' : '') + (value === 'none' ? ' none' : '');
-          if (value === 'none') b.textContent = '✕'; else b.style.background = value;
+          if (value === 'none' && opt.none) { b.className = 'choice' + (selected ? ' selected' : ''); b.textContent = opt.none; } else if (value === 'none') b.textContent = '✕'; else b.style.background = value;
         } else {
           b.className = 'choice' + (selected ? ' selected' : '');
           b.textContent = text;
@@ -148,6 +178,7 @@ const AvatarCreator = {
     this.three = { renderer, scene, camera, holder, model: null };
 
     canvas.addEventListener('mousedown', e => { this.dragging = true; this.lastX = e.clientX; });
+    if (this.heard) return; this.heard = true;
     window.addEventListener('mouseup', () => { this.dragging = false; });
     window.addEventListener('mousemove', e => {
       if (!this.dragging) return;
@@ -159,7 +190,7 @@ const AvatarCreator = {
   rebuildModel() {
     const t = this.three;
     if (!t) return;
-    if (t.model) t.holder.remove(t.model);
+    if (t.model) { t.holder.remove(t.model); freeMade(t.model); }
     t.model = onGlass(makeHeroModel(this.av));
     this.hv = HUMANS.version;
     const spear = makeSpearModel(WEAPONS.scrap_spear);
@@ -169,13 +200,15 @@ const AvatarCreator = {
   },
 
   randomize() {
-    const name = this.av.name;
+    const name = this.av.name, now = this.av;
+    if (this.rows) { let any = randomAvatar(name); for (let i = 0; i < 60 && any.figure !== now.figure; i++) any = randomAvatar(name); this.av = Object.assign({}, now); for (const k of this.rows) this.av[k] = any[k]; } else // the same person, other clothes
     this.av = randomAvatar(name);
     this.buildOptions();
     this.rebuildModel();
   },
 
   finish() {
+    if (this.rows) { const av = this.av; this.close(); this.onDone(av); return; }
     const name = $('av-name').value.trim() || 'Hero';
     this.av.name = name.slice(0, 16);
     const av = this.av;
@@ -183,8 +216,9 @@ const AvatarCreator = {
     this.onDone(av, this.level);
   },
 
-  drawPreview(ts) {
-    if (!this.running) return;
+  drawPreview(ts) { if (this.running) onFlatGround(() => this.paint(ts)); },
+
+  paint(ts) {
     const t = ts / 1000;
     const { renderer, scene, camera, model } = this.three;
     const k = this.near += ((this.headOn ? 1 : 0) - this.near) * 0.09, tall = (model.userData.scale || 1) * (model.userData.base ? model.userData.base.size.height : 1.8);
@@ -193,12 +227,12 @@ const AvatarCreator = {
     model.rotation.y = this.yaw;
     camera.position.set(0, mix(1.55, tall - 0.12, k), mix(4.3, 1.5, k)); camera.lookAt(0, mix(1.08, tall - 0.17, k), 0);
     const u = model.userData;
-    if (this.hv !== HUMANS.version) { this.rebuildModel(); requestAnimationFrame(t2 => this.drawPreview(t2)); return; }
+    if (this.hv !== HUMANS.version) { this.rebuildModel(); this.raf = requestAnimationFrame(t2 => this.drawPreview(t2)); return; }
     if (u.kind === 'human') {
       animateHuman(model, { speed: 0 }, t);
       holdSpear(model, u.spear, WEAPONS.scrap_spear, 0, { ready: 0, ease: 1, carry: 0 });
       FOLK.cover.value = 1; renderer.render(scene, camera);
-      requestAnimationFrame(t2 => this.drawPreview(t2));
+      this.raf = requestAnimationFrame(t2 => this.drawPreview(t2));
       return;
     }
     const ext = Math.pow(Math.max(0, Math.sin(t * 2.2)), 6);
@@ -208,6 +242,6 @@ const AvatarCreator = {
     u.body.position.y = Math.abs(Math.sin(t * 2)) * 0.03;
     u.spear.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(WEAPONS.scrap_spear, ext).tip / PX);
     renderer.render(scene, camera);
-    requestAnimationFrame(t2 => this.drawPreview(t2));
+    this.raf = requestAnimationFrame(t2 => this.drawPreview(t2));
   },
 };
