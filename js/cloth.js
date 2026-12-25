@@ -7,7 +7,7 @@ function shoulderMap(root, base, bones, chest, skin) {
   const clip = base.clips.Idle_Loop || Object.values(base.clips)[0], list = base.ids.map(id => bones[id]), was = list.map(b => b.quaternion.clone()), hips = bones.hips.position.clone(), q = new Float32Array(list.length * 4), hp = new THREE.Vector3();
   samplePose(clip, 0, true, q, hp); list.forEach((b, i) => b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize()); bones.hips.position.copy(hp); root.updateMatrixWorld(true); // standing, arms down: that is how one puts a cape on
   const seat = chest.matrixWorld.clone(); // where x is the line of the shoulders and y is up; the socket of the armored body stands askew, so there it is made anew
-  if (!base.folk) { const p = id => bones[id].getWorldPosition(new THREE.Vector3()), l = p('armL'), r = p('armR'), X = l.clone().sub(r).setY(0).normalize(), Y = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3().setFromMatrixScale(seat); seat.makeBasis(X, Y, X.clone().cross(Y)).scale(k).setPosition((l.x + r.x) / 2, (l.y + r.y) / 2 - 0.18 * k.x, (l.z + r.z) / 2); }
+  if (!base.folk) { const p = id => bones[id].getWorldPosition(new THREE.Vector3()), l = p('armL'), r = p('armR'), X = l.clone().sub(r).setY(0).normalize(), Y = new THREE.Vector3(0, 1, 0), k = Math.cbrt(Math.abs(seat.determinant())); seat.makeBasis(X, Y, X.clone().cross(Y)).scale(new THREE.Vector3(k, k, k)).setPosition((l.x + r.x) / 2, (l.y + r.y) / 2 - 0.18 * k, (l.z + r.z) / 2); }
   const back = seat.clone().invert(), at = id => bones[id].getWorldPosition(new THREE.Vector3()).applyMatrix4(back), aL = at('armL'), aR = at('armR'), nk = at('neck'), hd = at('head'), J = { x: (aL.x - aR.x) / 2, y: (aL.y + aR.y) / 2, z: (aL.z + aR.z) / 2 }, top = J.y + 0.085, C = { x: (aL.x + aR.x) / 2, y: J.y - 0.11, z: mix(J.z, nk.z, 0.4) };
   const g = skin.geometry, a = g.attributes, S = skin.skeleton, X = base.boneIx, ok = new Set(['hips', 'upLegL', 'upLegR', 'spine', 'spine1', 'spine2', 'neck', 'shoulderL', 'shoulderR', 'armL', 'armR'].map(k => X[k])), folk = a.part.itemSize > 1, n = a.position.count, M = S.bones.map((b, i) => ok.has(i) ? new THREE.Matrix4().multiplyMatrices(back, b.matrixWorld).multiply(S.boneInverses[i]).multiply(skin.bindMatrix).elements : null);
   const Q = new Float32Array(n * 3).fill(99), P = a.position.array, si = a.skinIndex.array, sw = a.skinWeight.array, own = new Int16Array(n).fill(-1);
@@ -40,9 +40,9 @@ function farOut(m, x, y, z) {
 // Cut and place of the cape on this body: P all points of the net at rest, L the threads between them, pins which bones carry the upper rows, and the collar.
 function capeCut(root, base, bones, chest, skin, key) {
   if (CLOTH.fits.has(key)) return CLOTH.fits.get(key);
-  const B = shoulderMap(root, base, bones, chest, skin), { nx, ny, pin } = CLOTH, P = new Float32Array(nx * ny * 3), id = (i, j) => (j * nx + i) * 3, { J, C } = B, V = (x, y, z) => new THREE.Vector3(x, y, z), OUT = 0.015, ends = base.folk ? 2.72 : 2.2; // on armor the clasps sit on the plates beside the throat
+  const B = shoulderMap(root, base, bones, chest, skin), { nx, ny, pin } = CLOTH, P = new Float32Array(nx * ny * 3), id = (i, j) => (j * nx + i) * 3, { J, C } = B, V = (x, y, z) => new THREE.Vector3(x, y, z), OUT = 0.015, ends = base.folk ? 2.72 : 2.05;
   // The neckline: where the collar of whatever is worn below ends, round the neck to both collarbones.
-  const ring = []; for (let i = 0; i < nx; i++) { const f = (i / (nx - 1) * 2 - 1) * ends, sx = Math.sin(f), cz = -Math.cos(f); let r = J.x * 0.47 + 0.004; while (r < J.x * 0.8 && B.drop(B.neck.x + sx * r, B.neck.z + cz * r) > B.top + 0.016) r += 0.004; ring.push(r); }
+  const ring = []; for (let i = 0; i < nx; i++) { const f = (i / (nx - 1) * 2 - 1) * ends, sx = Math.sin(f), cz = -Math.cos(f); let r = J.x * 0.47 + 0.004; while (r < J.x * (base.folk ? 0.58 : 0.8) && B.drop(B.neck.x + sx * r, B.neck.z + cz * r) > B.top + 0.016) r += 0.004; ring.push(r); }
   for (let i = 0; i < nx >> 1; i++) ring[i] = ring[nx - 1 - i] = Math.max(ring[i], ring[nx - 1 - i]);
   for (let k = 0; k < 2; k++) { const c = ring.slice(); for (let i = 0; i < nx; i++) ring[i] = Math.max(c[i], (c[Math.max(0, i - 1)] + c[i] * 2 + c[Math.min(nx - 1, i + 1)]) / 4); }
   const cc = V(C.x, C.y, C.z), rows = [], lay = ring.map((r, i) => { const f = (i / (nx - 1) * 2 - 1) * ends; return B.drop(B.neck.x + Math.sin(f) * r, B.neck.z - Math.cos(f) * r); });
@@ -78,7 +78,7 @@ function capeCut(root, base, bones, chest, skin, key) {
     if (j + 2 < ny) link(at2(i, j), at2(i, j + 2), 0.22);
   }
   const down = new Float32Array(nx * ny), long = new Float32Array(nx * ny); for (let j = 1; j < ny; j++) for (let i = 0; i < nx; i++) { const a = id(i, j), b = id(i, j - 1), d = Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]); long[a / 3] = long[b / 3] + d; if (j >= pin) down[a / 3] = down[b / 3] + d; }
-  const cut = { P, ends: [P[0], P[1], P[2], P[nx * 3 - 3], P[nx * 3 - 2], P[nx * 3 - 1]], L: new Float32Array(L), down, long, pins, B: { J, C, bk: B.bk, trunk: B.trunk.map(([a, b]) => [a + 0.012, b + 0.014]), legs: [Math.min(B.leg, 0.125) + 0.012, 0.1], seat: B.seat, low: B.leg > 0.13 ? clamp(B.low + 0.06, 0.5, 0.75) : 0.5, arm: B.arm + 0.012, cap: B.cap + 0.01 }, clasp: capeClasp(P, B, ends) }; CLOTH.fits.set(key, cut); return cut;
+  const cut = { P, ends: [P[0], P[1], P[2], P[nx * 3 - 3], P[nx * 3 - 2], P[nx * 3 - 1]], L: new Float32Array(L), down, long, pins, B: { J, C, bk: B.bk, trunk: B.trunk.map(([a, b]) => [a + 0.012, b + 0.014]), legs: [Math.min(B.leg, 0.125) + 0.012, 0.1], seat: B.seat, low: B.leg > 0.13 ? clamp(B.low + 0.06, 0.5, 0.75) : 0.5, arm: B.arm + 0.012, cap: B.cap + 0.01 }, clasp: capeClasp(P, B, base.folk) }; CLOTH.fits.set(key, cut); return cut;
 }
 // Cloth lies on top of what it covers: in the depth of the picture (nowhere else) it is up to 3 cm nearer, so that no seam or button of a jacket comes through a fold. rest.z: how much.
 function capeNear(sh) {
@@ -100,14 +100,15 @@ function clothMaterial(color) {
   m.customProgramCacheKey = () => 'cloth'; return m;
 }
 // The clasps at the collarbones and the chain between them, as one piece of metal in the space of the chest.
-function capeClasp(P, B, ends) {
-  const { nx } = CLOTH, list = [], put = (g, x, y, z, rx, ry, rz) => { list.push(g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)))); };
-  const at = o => new THREE.Vector3(mix(P[o], P[o + nx * 3], 0.16), mix(P[o + 1], P[o + nx * 3 + 1], 0.16) + 0.004, mix(P[o + 2], P[o + nx * 3 + 2], 0.16) + 0.014), a = at((nx - 1) * 3), b = at(0);
+// On armor there is no chain (the helmet is in its place): the clasps sit on the plates of the shoulders.
+function capeClasp(P, B, chain) {
+  const { nx } = CLOTH, q = chain ? 0.16 : 0.9, list = [], put = (g, x, y, z, rx, ry, rz) => { list.push(g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)))); };
+  const at = o => new THREE.Vector3(mix(P[o], P[o + nx * 3], q), mix(P[o + 1], P[o + nx * 3 + 1], q) + 0.004, mix(P[o + 2], P[o + nx * 3 + 2], q) + 0.014), a = at((nx - 1) * 3), b = at(0);
   for (const s of [1, -1]) { const ry = s * 0.5, rx = Math.PI / 2 - 0.55, { x: X, y: Y, z: Z } = s > 0 ? a : b; put(new THREE.CylinderGeometry(0.0185, 0.021, 0.008, 20), X, Y, Z, rx, ry, 0); put(new THREE.TorusGeometry(0.0165, 0.003, 6, 20).rotateX(Math.PI / 2).translate(0, 0.0045, 0), X, Y, Z, rx, ry, 0); put(new THREE.SphereGeometry(0.0085, 12, 6, 0, TAU, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, 0.004, 0), X, Y, Z, rx, ry, 0); }
   // The chain hangs a little and lies on whatever is below it.
   const pts = []; for (let i = 0; i <= 16; i++) { const u = i / 8 - 1, p = b.clone().lerp(a, i / 16); p.y -= 0.004 + 0.026 * (1 - u * u); const Z = p.z; p.z += 0.004; while (p.z > Z - 0.03 && Math.hypot(p.x - B.C.x, p.y - B.C.y, p.z - 0.012 - B.C.z) > B.far(p.x - B.C.x, p.y - B.C.y, p.z - 0.012 - B.C.z)) p.z -= 0.002; p.z = mix(p.z, Z + 0.002, u * u * u * u); pts.push(p); }
-  const line = new THREE.CatmullRomCurve3(pts), N = Math.max(9, Math.round(line.getLength() / 0.0105)) | 1, t = new THREE.Vector3(), q = new THREE.Quaternion(), x1 = new THREE.Vector3(1, 0, 0);
-  for (let i = 0; i < N; i++) { const p = line.getPointAt((i + 0.5) / N); line.getTangentAt((i + 0.5) / N, t); q.setFromUnitVectors(x1, t); list.push(new THREE.TorusGeometry(0.0058, 0.0019, 5, 10).scale(1.25, 1, 1).rotateX(i % 2 ? 0.75 : -0.75).applyMatrix4(new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)))); }
+  const line = new THREE.CatmullRomCurve3(pts), N = chain ? Math.max(9, Math.round(line.getLength() / 0.0105)) | 1 : 0, t = new THREE.Vector3(), turn = new THREE.Quaternion(), x1 = new THREE.Vector3(1, 0, 0);
+  for (let i = 0; i < N; i++) { const p = line.getPointAt((i + 0.5) / N); line.getTangentAt((i + 0.5) / N, t); turn.setFromUnitVectors(x1, t); list.push(new THREE.TorusGeometry(0.0058, 0.0019, 5, 10).scale(1.25, 1, 1).rotateX(i % 2 ? 0.75 : -0.75).applyMatrix4(new THREE.Matrix4().compose(p, turn, new THREE.Vector3(1, 1, 1)))); }
   const g = THREE.BufferGeometryUtils.mergeBufferGeometries(list); g.userData.shared = true; g.userData.ends = [b, a]; return g;
 }
 // The collar, turned down over the shoulders: part of the same mesh as the cape, behind the points of the net. F: the fine net; pos, nor: where to write.
@@ -137,7 +138,7 @@ function makeCloth(color, chest, root, base, bones, skin, key) {
   const quads = (o, w, h) => { for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) { const a = o + j * w + i; idx.push(a - w - 1, a - w, a - 1, a - w, a, a - 1); } }; quads(0, X, Y); quads(net, X, COLLAR.rows);
   for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { const c = Math.min(nx - 1, i >> 1), a = (j >> 1) * nx + c, b = Math.min(ny - 1, (j + 1) >> 1) * nx + c, e = (ny - 1) * nx + c; rest.set([i / (X - 1) * 2 - 1, (cut.long[a] + cut.long[b]) / 2 / cut.long[e], near(i, j / 2)], (j * X + i) * 3); }
   for (const [k, s] of [['position', 3], ['normal', 3], ['dip', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('rest', new THREE.BufferAttribute(rest, 3)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, clothMaterial(color)); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; chest.add(m); cut.B.seat.decompose(m.position, m.quaternion, m.scale); mesh(cut.clasp, metalMat('#c89a4a', 0.35), 0, 0, 0, m).castShadow = true;
+  const m = new THREE.Mesh(g, clothMaterial(color)); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; chest.add(m); m.matrixAutoUpdate = false; m.matrix.copy(cut.B.seat); mesh(cut.clasp, metalMat('#c89a4a', 0.35), 0, 0, 0, m).castShadow = true;
   const c = { m, parent: chest, cut, X, Y, pos: new Float32Array(nx * ny * 3), old: new Float32Array(nx * ny * 3), fine: new Float32Array(net * 3), fresh: true, due: 0, wind: new THREE.Vector3(), at: new THREE.Vector3(), dt: 1 / 60, t: Math.random() * 9, bones: skin.skeleton.bones }; c.clasp = m.children[0];
   for (let k = 0; k < COLLAR.rows; k++) for (let i = 0; i < X; i++) { rest.set([k / (COLLAR.rows - 1), i / X * 0.4, near(i, 0) * 1.1], (net + k * X + i) * 3); g.attributes.dip.array[net + k * X + i] = k < 2 ? 0.5 : k > COLLAR.rows - 2 ? 0.6 : 0; }
   drawCloth(c, cut.P, null);
@@ -154,7 +155,7 @@ THREE.Scene.prototype.onBeforeRender = function (r, scene) { settleCloth(scene);
 // One step. Points are kept relative to the feet of the wearer, so a jump across the map does not tear at them: moving is only wind.
 function stepCloth(model, c, dt) {
   const u = model.userData, { nx, ny, pin } = CLOTH, R0 = c.cut, N = nx * ny, F0 = nx * pin, A0 = F0 - nx, P = c.pos, Q = c.old; if (!(dt > 0)) return; let o = model; while (o) { if (!o.visible) return; o = o.parent; }
-  model.updateWorldMatrix(true, false); c.parent.updateWorldMatrix(true, false); c.m.updateMatrix(); CL.m.multiplyMatrices(c.parent.matrixWorld, c.m.matrix); CL.o.setFromMatrixPosition(model.matrixWorld); const M = CL.m.elements, ox = CL.o.x, oy = CL.o.y, oz = CL.o.z;
+  model.updateWorldMatrix(true, false); c.parent.updateWorldMatrix(true, false); CL.m.multiplyMatrices(c.parent.matrixWorld, c.m.matrix); CL.o.setFromMatrixPosition(model.matrixWorld); const M = CL.m.elements, ox = CL.o.x, oy = CL.o.y, oz = CL.o.z;
   const put = k => { const x = R0.P[k * 3], y = R0.P[k * 3 + 1], z = R0.P[k * 3 + 2]; P[k * 3] = M[0] * x + M[4] * y + M[8] * z + M[12] - ox; P[k * 3 + 1] = M[1] * x + M[5] * y + M[9] * z + M[13] - oy; P[k * 3 + 2] = M[2] * x + M[6] * y + M[10] * z + M[14] - oz; };
   // The upper rows: carried by the bones, and lifted by the arms.
   if (!c.arms) c.arms = ['armL', 'foreArmL', 'handL', 'armR', 'foreArmR', 'handR'].map(n => u.bones[u.base.ids.indexOf(n)]); c.arms.forEach((b, i) => { b.updateWorldMatrix(true, false); CL.arms[i].setFromMatrixPosition(b.matrixWorld).sub(CL.o); }); const AR = CL.arms, s = u.scale || 1, pr = R0.pins.r;
