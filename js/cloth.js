@@ -216,9 +216,9 @@ function drawCloth(c, P, I) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = (j * nx + i) * 3, b = (j * 2 * X + i * 2) * 3; if (I) { const x = P[a] + ox, y = P[a + 1] + oy, z = P[a + 2] + oz; F[b] = I[0] * x + I[4] * y + I[8] * z + I[12]; F[b + 1] = I[1] * x + I[5] * y + I[9] * z + I[13]; F[b + 2] = I[2] * x + I[6] * y + I[10] * z + I[14]; } else { F[b] = P[a]; F[b + 1] = P[a + 1]; F[b + 2] = P[a + 2]; } }
   // Heavy cloth hangs over an arm like a sheet over a chair: it goes straight from one thing that holds it out to the next, down every column and, half as much, across (z: forward).
   if (I) {
-    const top = CLOTH.pin - 1, low = ny - 2, H = CL.hull, at = (j, i) => (j * 2 * X + i * 2) * 3;
+    CL.side = Math.sign(F[(2 * X + X - 1) * 3] - F[2 * X * 3]) || 1; const top = CLOTH.pin - 1, low = ny - 2, H = CL.hull, at = (j, i) => (j * 2 * X + i * 2) * 3;
     for (let i = 0; i < nx; i++) {
-      for (let j = top + 1; j < low; j++) { const k = at(j, i), y = F[k + 1]; let z = F[k + 2]; for (let a = Math.max(top, j - 5); a < j; a++) for (let e = j + 1; e <= Math.min(low, j + 5); e++) { const p = at(a, i), q = at(e, i), d = F[p + 1] - F[q + 1]; if (d < 0.05) continue; const t = (F[p + 1] - y) / d; if (t > 0 && t < 1) z = Math.min(z, F[p + 2] + (F[q + 2] - F[p + 2]) * t); } H[j * nx + i] = Math.max(-0.07, z - F[k + 2]) * 0.9; }
+      for (let j = top + 1; j < low; j++) { const k = at(j, i), y = F[k + 1]; let z = F[k + 2]; for (let a = Math.max(top, j - 5); a < j; a++) for (let e = j + 1; e <= Math.min(low, j + 5); e++) { const p = at(a, i), q = at(e, i), d = F[p + 1] - F[q + 1]; if (d < 0.05) continue; const t = (F[p + 1] - y) / d; if (t > 0 && t < 1) z = Math.min(z, F[p + 2] + (F[q + 2] - F[p + 2]) * t); } H[j * nx + i] = Math.max(-0.12, z - F[k + 2]) * 0.9; }
       for (let j = top + 1; j < low; j++) F[at(j, i) + 2] += H[j * nx + i];
     }
     for (let j = top + 1; j < top + 7; j++) {
@@ -232,6 +232,9 @@ function drawCloth(c, P, I) {
   if (I) for (const e of [1, 4]) { // an elbow swings back between two points of the net: the fine cloth goes round it
     const a = CL.arms[e], b = CL.arms[e - 1], h = CL.arms[e + 1], bx = a.x - (b.x + h.x) / 2, by = a.y - (b.y + h.y) / 2, bz = a.z - (b.z + h.z) / 2, k = 0.045 / Math.max(0.08, Math.sqrt(bx * bx + by * by + bz * bz)), x = a.x + bx * k + ox, y = a.y + by * k + oy, z = a.z + bz * k + oz, ex = I[0] * x + I[4] * y + I[8] * z + I[12], ey = I[1] * x + I[5] * y + I[9] * z + I[13], ez = I[2] * x + I[6] * y + I[10] * z + I[14], R = c.cut.B.arm + 0.012, i0 = e === 1 ? X >> 1 : 0, i1 = e === 1 ? X : X + 1 >> 1;
     for (let j = CLOTH.pin * 2 - 1; j < CLOTH.pin * 2 + 13; j++) for (let i = i0; i < i1; i++) { const q = (j * X + i) * 3, dx = F[q] - ex, dy = F[q + 1] - ey, d = R * R - dx * dx - dy * dy; if (d > 0) { const back = ez - Math.sqrt(d); if (F[q + 2] > back && F[q + 2] < ez + 0.4) F[q + 2] = back; } }
+  }
+  if (I) for (const s of [1, -1]) for (let j = CLOTH.pin * 2 - 1; j < CLOTH.pin * 2 + 17; j++) for (let n = 6; n >= 0; n--) { // nor does an edge turn over at the elbow
+    const q = (j * X + (s > 0 ? X - 1 - n : n)) * 3, p = q - s * 3, d = (F[p] - F[q]) * s * CL.side; if (d > 0) F[q] = F[p]; if (d > -0.004) F[q + 2] = Math.max(F[q + 2], F[p + 2]);
   }
   pos.set(F); gridNormals(F, nor, 0, X, Y);
   for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { const k = j * X + i, q = k * 3, l = (i > 2 ? k - 3 : k - i) * 3, r = (i < X - 3 ? k + 3 : k - i + X - 1) * 3; dip[k] = (((F[l] + F[r]) / 2 - F[q]) * nor[q] + ((F[l + 1] + F[r + 1]) / 2 - F[q + 1]) * nor[q + 1] + ((F[l + 2] + F[r + 2]) / 2 - F[q + 2]) * nor[q + 2]) * 22; }
