@@ -31,6 +31,15 @@ function homeSoon() { const q = earthJob && EHOME.parts.find(p => p.id === earth
 const HOME_CARS = {};
 const homeCar = (kind, x, z) => (HOME_CARS[kind] && homeAt(x, z) ? pick(HOME_CARS[kind]) : kind);
 
+// What the shops sell in 2026, dealt out along the fronts so that no shop is like the next ones: the numbers of the picture (0 baker ... 10 grill, 11 a shutter that is down).
+// The baker of the market square is always the same house: Yanis stands in its light (js/stranded.js). homeBaker(): { x, z, a }, a step in front of its middle, looking out (0 = south).
+const HOME_DEAL = [8, 4, 2, 9, 1, 3, 10, 5, 0, 7, 6, 11];
+function homeDeal(L) {
+  let n = 0, best = 1e9; EHOME.baker = null; for (const h of L) { if (!h.shop) continue; h.sells = HOME_DEAL[n++ % 12]; if (h.front !== 'street') continue; const d = Math.hypot(h.x - 390, h.z - 430); if (d < best && homePart(h.x, h.z) === 3) { best = d; EHOME.baker = h; } }
+  const b = EHOME.baker; if (b && b.sells) { const i = L.indexOf(b); for (const q of L.slice(Math.max(0, i - 4), i + 5)) if (q.shop && q.sells === 0) q.sells = b.sells; b.sells = 0; }
+}
+function homeBaker() { const h = EHOME.baker; if (!h) return null; const a = h.V[0], b = h.V[h.V.length - 1], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, s = landD(h.x + nx * 1.5, h.z + nz * 1.5) < landD(h.x - nx * 1.5, h.z - nz * 1.5) ? 1 : -1; return { x: h.x + nx * s * 1.1, z: h.z + nz * s * 1.1, a: Math.atan2(nx * s, nz * s) }; }
+
 // ---------- When the town is built ----------
 const homeDone = id => { const E = earthProg(); return id === 'corner' ? earthStep() !== 'e_ticket' || JOB_IDS.some(j => E.done[j]) : !!E.done[id]; };
 function homeInit() { // from earthLookInit, before the first house
@@ -105,7 +114,7 @@ function homePaintGeo() {
 }
 function homePaintMat() {
   const m = earthMat('paint', new THREE.MeshStandardMaterial({ metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), ['attribute vec4 aP; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', ' vPa = aP; vQ = uv; vWp = position;'], 'uniform vec4 uHome[16]; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', `
-      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy) + 1.5 * (en2(vWp.xz * 1.1) - 0.5); if (hd < 0.0) discard; float kd = vPa.y; vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 5.3) * 0.55 + en2(vWp.xz * 17.0) * 0.45, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.80, 0.46, wear);
+      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy) + 1.5 * (en2(vWp.xz * 1.1) - 0.5); if (hd < 0.0) discard; float kd = vPa.y; vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 1.3) * 0.34 + en2(vWp.xz * 23.0) * 0.40 + en2(vWp.xz * 71.0) * 0.26, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.72, 0.36, wear);
       vec3 pc = kd < 0.5 ? vec3(0.40, 0.40, 0.385) : kd < 1.5 ? vec3(0.036, 0.074, 0.052) : vec3(0.42, 0.40, 0.34); gN = vec3(0.0, 1.0, 0.0); if (kd > 1.5) { vec2 rb = fract(vQ * vec2(5.0, 5.0)) - 0.5; float dt = smoothstep(0.32, 0.22, length(rb)) * smoothstep(0.5, 0.2, max(aa.x, aa.y) * 5.0); pc *= 0.62 + 0.75 * dt; gN = normalize(vec3(rb.x * dt, 1.0, rb.y * dt)); }
       diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;`);
   return m;
