@@ -9,7 +9,7 @@ const HANG_PEOPLE = [
   { x: 546.4, z: 374.9, a: 0.45, does: 'hips', to: 3, look: { figure: 'man', face: 'd', body: 'slim', skin: '#9b6a49', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#4b5461', pants: '#bfb7a6', headgear: 'capback', shoes: 'sneakers', shoeColor: '#6d3a33' } },
   { x: 547.6, z: 375.2, a: -0.55, does: 'pocket', to: 2, look: { figure: 'woman', face: 'b', skin: '#cfa083', hair: 'ponytail', hairColor: '#6d3d26', suit: 'hoodie', outfit: '#6b5540', pants: '#343d4c', headgear: 'none', shoes: 'sneakers', shoeColor: '#4b6672' } },
   { x: 490.2, z: 540.2, a: 0.35, does: 'phone', to: 5, when: () => !earthProg().done.e_plates, look: { figure: 'woman', face: 'e', body: 'strong', skin: '#c5936f', hair: 'bun', hairColor: '#5f5a55', suit: 'track', outfit: '#514a58', pants: '#41372c', headgear: 'none', shoes: 'sneakers', shoeColor: '#716682' } },
-  { x: 491.5, z: 540.4, a: -0.5, does: 'hips', to: 4, when: () => !earthProg().done.e_plates, look: { figure: 'man', face: 'e', body: 'strong', skin: '#40281a', hair: 'crop', hairColor: '#17130f', beard: 'short', suit: 'puffer', outfit: '#343d4c', pants: '#4a4a48', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#5c6449' } },
+  { x: 491.5, z: 540.4, a: -0.5, does: 'hips', to: 4, when: () => !earthProg().done.e_plates, look: { figure: 'man', face: 'a', body: 'strong', skin: '#40281a', hair: 'crop', hairColor: '#17130f', beard: 'short', suit: 'puffer', outfit: '#343d4c', pants: '#4a4a48', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#5c6449' } },
 ];
 const HANG_WALK = [
   { figure: 'woman', face: 'd', skin: '#9b6a49', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#4d3037', pants: '#35353a', headgear: 'cap', shoes: 'sneakers', shoeColor: '#b9b4a6' },
@@ -37,7 +37,7 @@ function viewHangout(dt) {
   });
 }
 function hangBody(o, look) { HANG.buildT = 0.4; o.m = makeHeroModel(Object.assign(defaultAvatar(), look)); o.m.visible = false; R.world.add(o.m); const s = folkMeshOf(o.m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; } // the fine body only for whoever really stands before them
-function hangShut(o) { if (o.shut) return; o.shut = true; for (const h of o.m.userData.hands || []) if (h && h.parent) h.parent.scale.setScalar(0.3); } // a hand in a pocket is not to be seen
+function hangShut(o) { if (o.shut) return; o.shut = true; for (const h of o.m.userData.hands || []) if (h && h.parent) h.parent.scale.setScalar(0.05); } // a hand in a pocket is not to be seen
 // A point beside, over and before the body: l to its left, y up (for somebody of 1.83 m), f forward.
 function hangAt(o, l, y, f) { const s = Math.sin(o.w.a), c = Math.cos(o.w.a), k = o.k; return hgP.set(o.w.x + (l * c + f * s) * k, y * k, o.w.z + (f * c - l * s) * k); }
 function hangPose(o, d, dt) {
@@ -46,8 +46,8 @@ function hangPose(o, d, dt) {
   o.k = (u.scale || 1) * u.base.size.height / 1.83; o.free = damp(o.free ?? 0, talks && q.does === 'warm' ? 1 : 0, 4, dt); m.updateMatrixWorld(true); const hold = 0.97 * (1 - o.free), arm = (i, l, y, f) => { if (hold > 0.02) bentArm(m, i, hangAt(o, l, y, f), i ? c : -c, i ? -s : s, hold); };
   if (q.does === 'pocket') { hangShut(o); arm(0, -0.11, 1.03, 0.11); arm(1, 0.11, 1.03, 0.11); } else if (q.does === 'hips') { hangShut(o); arm(0, -0.17, 0.98, 0.09); arm(1, 0.17, 0.98, 0.09); }
   else if (q.does === 'warm') { const r = Math.sin(t * 9) * 0.012 * (Math.sin(t * 0.9) > 0 ? 1 : 0); arm(0, -0.035, 1.35 + r, 0.24); arm(1, 0.035, 1.35 - r, 0.24); } else if (q.does === 'phone') { arm(0, -0.06, 1.27, 0.33); arm(1, 0.17, 0.92, 0.10); hangPhone(o); }
-  if (d > 24) return; if (hail) { o.t += dt; const nod = o.t < 1.4 ? Math.sin(Math.min(1, o.t / 1.4) * Math.PI) * 0.45 : 0; lookTowards(m, CROWD.hx, 1.6 - nod, CROWD.hz, 0.85, dt); } // a nod for whoever comes by
-  else { if (d > 9) o.t = 0; if (q.does === 'phone' && turn < 0.6) { const p = hangAt(o, -0.05, 1.30, 0.36); lookTowards(m, p.x, p.y, p.z, 0.8, dt); } else if (q.eyes && !mine) lookTowards(m, q.eyes[0], 1.2, q.eyes[1], 0.8, dt); else lookTowards(m, pal.x, 1.6 * o.k, pal.z, 0.8, dt); }
+  if (d > 24) return; if (hail) { o.t += dt; const nod = o.t < 1.4 ? Math.sin(Math.min(1, o.t / 1.4) * Math.PI) * 0.45 : 0; lookTowards(m, CROWD.hx, 1.9 - nod, CROWD.hz, 0.85, dt); } // a nod for whoever comes by
+  else { if (d > 9) o.t = 0; if (q.does === 'phone' && turn < 0.6) { const p = hangAt(o, -0.05, 1.30, 0.36); lookTowards(m, p.x, p.y, p.z, 0.8, dt); } else if (q.eyes && !mine) lookTowards(m, q.eyes[0], 1.2, q.eyes[1], 0.8, dt); else lookTowards(m, pal.x, 1.74 * o.k, pal.z, 0.8, dt); }
 }
 function hangPhone(o) { // plain dark metal, as the game has it anyway: a material of its own would stop the picture when one walks up to the city hall
   if (!HANG.phone) { const g = new THREE.BoxGeometry(0.072, 0.146, 0.009); g.userData.shared = true; HANG.phone = [g, metalMat('#15181d', 0.35)]; }
