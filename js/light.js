@@ -72,10 +72,10 @@ const LIGHT_SKY = new Float32Array(24); // top, horizon, ground; light from abov
 function lightShaders() {
   const C = THREE.ShaderChunk, put = (chunk, a, b) => { if (!C[chunk].includes(a)) { console.warn('Light: this piece of three.js has changed:', chunk); return; } C[chunk] = C[chunk].replace(a, b); };
   const either = (chunk, a, cheap) => put(chunk, a, `#ifdef LITE\n${cheap}\n#else\n${a}\n#endif`);
-  // One soft step between four points of the shadow picture instead of sixteen looks.
-  put('shadowmap_pars_fragment', 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', `vec2 lp = shadowCoord.xy * shadowMapSize - 0.5, lf = fract( lp ), lt = 1.0 / shadowMapSize, lu = ( floor( lp ) + 0.5 ) * lt;
-    lf = smoothstep( 0.0, 1.0, lf );
-    shadow = mix( mix( texture2DCompare( shadowMap, lu, shadowCoord.z ), texture2DCompare( shadowMap, lu + vec2( lt.x, 0.0 ), shadowCoord.z ), lf.x ), mix( texture2DCompare( shadowMap, lu + vec2( 0.0, lt.y ), shadowCoord.z ), texture2DCompare( shadowMap, lu + lt, shadowCoord.z ), lf.x ), lf.y );`);
+  // The edge of a shadow on Light: nine looks with soft weights, three points wide, instead of sixteen. With four looks the edge went across a back in stairs of five centimetres.
+  put('shadowmap_pars_fragment', 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );', `vec2 lp = shadowCoord.xy * shadowMapSize, lc = floor( lp ) + 0.5, lf = lp - lc, lt = 1.0 / shadowMapSize, la = 0.5 * ( 0.5 - lf ) * ( 0.5 - lf ), lb = 0.75 - lf * lf, le = 1.0 - la - lb; vec3 lw = vec3( la.x, lb.x, le.x ); lc *= lt;
+    #define LIT_AT( x, y ) texture2DCompare( shadowMap, lc + vec2( x, y ) * lt, shadowCoord.z )
+    shadow = la.y * dot( lw, vec3( LIT_AT( -1.0, -1.0 ), LIT_AT( 0.0, -1.0 ), LIT_AT( 1.0, -1.0 ) ) ) + lb.y * dot( lw, vec3( LIT_AT( -1.0, 0.0 ), LIT_AT( 0.0, 0.0 ), LIT_AT( 1.0, 0.0 ) ) ) + le.y * dot( lw, vec3( LIT_AT( -1.0, 1.0 ), LIT_AT( 0.0, 1.0 ), LIT_AT( 1.0, 1.0 ) ) );`);
   // The shine of a light: the full one without its two square roots (Hammon's short form for the shadowing of rough ground). The edge reflection stays exact: it is what makes stones shine under a low light.
   either('bsdfs', `float alpha = pow2( roughness );
 	vec3 halfDir = normalize( lightDir + viewDir );
