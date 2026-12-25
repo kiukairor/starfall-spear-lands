@@ -65,7 +65,7 @@ const TODAY_GAIT = { calm: [1, 0.02, 0.02, 0.008], spring: [1.12, -0.05, 0.035, 
 function todayAs(w, i) { const q = TODAY_LOOKS[i]; w.pace = (w.pace0 ??= w.pace) * TODAY_GAIT[q.gait][0]; w.down = Math.min(w.down, 0.35); w.lk = i; w.woman = q.figure === 'woman'; w.tall = q.tall; w.coatHex = q.ways[w.way][0]; }
 // A street that has just been mended does not change under your eyes: whoever cannot be seen comes round the corner as somebody else.
 function todayTurn(dt) {
-  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.mode === 'fixed' || w.keep || w.queue !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
+  if ((TODAY.turnT -= dt) > 0) return; TODAY.turnT = 0.25; const L = CROWD.list; for (let i = 0; i < 8 && L.length; i++) { const w = L[(TODAY.i = ((TODAY.i || 0) + 1) % L.length)]; if (w.body || w.ownModel || w.court !== undefined || (w.hd ?? 99) < 30) continue; const s = townToday(w.bx, w.bz); if ((w.chance < s) !== !!w.now && crowdHidden(w.x, w.z)) todayDress(w, s); }
 }
 
 // ---------- A body ----------
@@ -106,7 +106,7 @@ function todayFace(b, w, d) {
 // The hands of somebody of today: in the pockets, round a telephone, or as they swing.
 function todayHands(b, w, d) {
   const q = b.q.look, can = d < 16 && !(w.um >= 0) && w.mode !== 'ask' && !(w.talks > G.time) && w.mode !== 'talk'; if (b.phone) b.phone.visible = false; if (!can || !b.model.userData.elbows) return;
-  if (w.hands === 'pocket' && HANG_POCKET[q.suit]) { b.model.updateMatrixWorld(true); hangPocket(b); } else if (w.hands === 'phone') { const s = Math.sin(w.a), c = Math.cos(w.a); b.model.updateMatrixWorld(true); bentArm(b.model, 0, hangAt(b, -0.06, 1.27, 0.33), -c, s); hangPhone(b); b.phone.visible = true; }
+  const hands = G.time > w.buzz && G.time < w.buzzTill ? 'phone' /* all telephones at once: js/stranded.js */ : w.hands; if (hands === 'pocket' && HANG_POCKET[q.suit]) { b.model.updateMatrixWorld(true); hangPocket(b); } else if (hands === 'phone') { const s = Math.sin(w.a), c = Math.cos(w.a); b.model.updateMatrixWorld(true); bentArm(b.model, 0, hangAt(b, -0.06, 1.27, 0.33), -c, s); hangPhone(b); b.phone.visible = true; }
 }
 { const was = newWalker; newWalker = function (x, z, more) { const w = was(x, z, more), r = i => earthRnd(w.id * 7.13 + i, 3.7 + i); w.bx = x; w.bz = z; w.chance ??= r(0); w.tone ??= Math.floor(r(1) * 5.99); if (w.woman === undefined) w.woman = r(2) < 0.5; todayDress(w); return w; }; }
 { const was = stepCrowd; stepCrowd = function (dt) { was(dt); todayTurn(dt); }; }

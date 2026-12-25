@@ -1,0 +1,141 @@
+// EARTH, those who were on their way at twelve past four: their streets went back to another year and they stayed in this one, with a telephone that finds nothing.
+// Six of them have a name. They wait at the football court under its white mast, at the bus shelter, at the stop on the market square; when their street comes home (js/earthhome.js) they are there.
+// Nobody counts on the screen: after each job there are fewer people at the court. Lines: js/earthyear.js. Load after js/earthhome.js, js/hangout.js and js/today.js.
+//   STRANDED.folk[id]   { look, where(): the name of a place, places: { name: () => { x, z, a } }, does, lines }: at: where they are now. A place changes only when nobody sees it.
+//   COURT_WAITS               the others at the court: people of the crowd, each with the part of the town they wait for
+const STRANDED = { world: null, folk: {}, later: [], court: [], said: 0, tick: 0, ticket: false, bench: null, T: 0 };
+const strandSpot = (key, x, z, a) => openSpot('st_' + key, x, z, a), courtSpot = (key, u, v, a) => strandSpot(key, ...cageFrom(u, v), a);
+const strandHome = id => { const q = typeof EHOME === 'undefined' ? null : EHOME.parts.find(p => p.id === id); return !!q && q.done; };
+const strandNow = () => !!G.planet && G.planet.id === 'earth' && dawnK() < 0.5 && !(earthProg().fin > 0);
+const strandMet = () => { const E = earthProg(); return E.met || (E.met = {}); }; // who has been spoken to: kept in the save, may be missing
+const strandNewest = () => Object.keys(earthProg().done).filter(id => id !== 'corner' && strandHome(id)).pop() || null; // the street that came home last
+
+// ---------- The bench at the court ----------
+// A bench against the wall, in the light of the mast; two sit on it, the gilder and the student.
+const BENCH_A = -0.727, BENCH_U = -1.2;
+function courtBench() { // as near to the wall as it stands freely
+  const B = STRANDED.bench; if (B && B.w === R.world) return B; let v = -10.9; while (v < -8.4) { const [x, z] = cageFrom(BENCH_U, v); if (landD(x, z) < -0.62) break; v += 0.1; } const [x, z] = cageFrom(BENCH_U, v); STRANDED.bench = { w: R.world, x, z, a: BENCH_A, put: false }; return STRANDED.bench;
+}
+const courtSeat = side => { const b = courtBench(); return { x: b.x + Math.cos(b.a) * 0.42 * side, z: b.z - Math.sin(b.a) * 0.42 * side, a: b.a }; };
+
+// ---------- Who ----------
+const STRAND_WORDS = { corner: 'the corner by the station', e_lines: 'the station and the avenue', e_bus: 'the market square and the boulevard' };
+STRANDED.folk = {
+  awa: { does: 'phone', lines: ['R002', 'R003', 'R004', 'R005', 'R006'], // a night nurse on her way home. Her street hangs in the sky, so she is the last
+    where: () => (!strandMet().awa ? 'shelter' : strandNewest() || (strandHome('corner') ? 'court' : 'shelter')),
+    places: { shelter: () => ({ x: 558.6, z: 399.6, a: 2.24 }), court: () => courtSpot('awa', 7.2, -8.6, -0.5), e_lines: () => strandSpot('awa_l', 588.5, 401, -0.9), e_bus: () => strandSpot('awa_b', 408, 452, 0.4) },
+    look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#5d9480', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
+  yanis: { does: 'pace', lines: ['R007', 'R008'], passing: 1, // seventeen, a baker's apprentice; never late before
+    where: () => (strandHome('e_bus') ? 'bakery' : 'court'), places: { court: () => courtSpot('yanis', -6.4, -8.5, 0.6), bakery: () => (typeof homeBaker === 'function' ? homeBaker() : strandSpot('bakery', 389, 461, 0.05)) },
+    look: { figure: 'man', face: 'e', body: 'slim', skin: '#bf8c68', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
+  bakary: { does: 'wait', lines: ['R014', 'R015'], passing: 1, // the relief driver
+    where: () => (strandHome('e_bus') ? 'beside' : 'stop'), places: { stop: () => strandSpot('bakary', 430.2, 468.4, 2.2), beside: () => strandSpot('bakary_b', 439.6, 466.6, 0.2) },
+    look: { figure: 'man', face: 'b', body: 'strong', skin: '#4f3222', hair: 'crop', hairColor: '#55504a', beard: 'short', suit: 'jacket', outfit: '#2b3443', pants: '#23262c', headgear: 'none', shoes: 'boots', with: ['unbelted', 'glasses'], temper: 'plain', old: true } },
+  lurdes: { does: 'sit', lines: ['R011'], passing: 1, // forty years a gilder of plates
+    where: () => 'court', places: { court: () => courtSeat(-1) },
+    look: { figure: 'woman', face: 'a', skin: '#cda080', hair: 'bun', hairColor: '#b9b3a8', suit: 'puffer', outfit: '#5f4650', second: '#33363c', pants: '#3a3833', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['unbelted', 'glasses'], temper: 'grumpy', old: true, mark: false } },
+  kim: { does: 'tablet', lines: ['R009', 'R010'], passing: 1, // a student, an examination at eight
+    where: () => 'court', places: { court: () => courtSeat(1) },
+    look: { figure: 'woman', face: 'c', body: 'slim', skin: '#cc9c78', hair: 'bob', hairColor: '#15110e', suit: 'hoodie', outfit: '#7a6238', pants: '#343d4c', headgear: 'none', shoes: 'sneakers', shoeColor: '#4b6672', with: ['phones', 'unbelted'], trim: '#33404c', temper: 'reading' } },
+  olivier: { does: 'phone', lines: ['R071'], passing: 1, street: true, // a barrister with a train at five
+    where: () => (strandHome('e_lines') ? 'station' : 'court'), places: { court: () => courtSpot('olivier', 3.4, -8.9, -0.9), station: () => strandSpot('olivier_s', 562, 379.5, 0.5) },
+    look: { figure: 'man', face: 'c', skin: '#5a3825', hair: 'short', hairColor: '#17130f', beard: 'short', suit: 'coat', outfit: '#4b4a50', pants: '#2b2e35', headgear: 'none', shoes: 'sneakers', shoeColor: '#34373c', with: ['tote'], trim: '#2a211b', temper: 'cold' } },
+};
+// The others: walkers of the crowd who stand about here, each with the part they wait for. Then they are gone from here.
+const COURT_WAITS = [
+  { u: 5.6, v: -8.5, a: -1.2, lk: 11, way: 1, part: 'e_lines', hands: 'pocket' }, { u: 5.0, v: -9.6, a: 0.7, lk: 8, way: 1, part: 'e_lines', hands: '' },
+  { u: -9.2, v: -8.7, a: 0.5, lk: 20, way: 0, part: 'e_bus', hands: 'phone' },
+];
+
+// ---------- Where they are ----------
+function strandPut(f, now) { // a place changes when neither the old nor the new one is seen
+  const k = f.where(); if (f.pos && f.key === k) return; if (f.pos && !now) { const far = q => Math.hypot(q.x - CROWD.hx, q.z - CROWD.hz), hid = q => far(q) > 95 || far(q) > 26 && crowdHidden(q.x, q.z); if (!hid(f.pos)) return; const q = f.places[k](); if (!hid(q)) return; }
+  f.key = k; f.pos = f.places[k](); f.walk = 0; f.k0 = 0;
+}
+for (const id in STRANDED.folk) {
+  const f = STRANDED.folk[id]; f.id = id; f.at = () => (f.pos ? f.stand || f.pos : f.places[f.where()]());
+  f.npc = { id, zone: 'earth_city', dx: 0, dy: 0, lazy: true, at: f.at, sits: /sit|tablet/.test(f.does), when: () => strandNow() && !!f.pos, model: { figure: f.look.figure, scale: 1 }, make: () => strandModel(f), pose: (m, dt) => strandPose(f, m, dt) };
+  if (f.street) continue; NPCS.push(f.npc); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (strandNow() ? (id === 'awa' ? awaTalks() : strandTalks(f)) : false);
+}
+CROWD.fixed.push(() => { const L = []; if (strandNow()) for (const id in STRANDED.folk) { const f = STRANDED.folk[id], q = f.pos && f.at(); if (q) L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } return L; });
+function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), f.look)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
+
+// ---------- What they say ----------
+function strandTalks(f) {
+  const E = earthProg(), S = E.said || (E.said = {}), L = f.lines.filter(id => !S[id]); if (L.length) { L.forEach(id => (S[id] = 1)); playDialogue(earthL(...L)); return true; } const i = f.n = (f.n ?? -1) + 1; remark(EW[f.lines[i % f.lines.length]]); return true;
+}
+function awaTalks() { // her telephone knows which streets are home
+  const M = strandMet(), S = earthProg().said || (earthProg().said = {}); if (!M.awa) { M.awa = 1; for (const id of STRANDED.folk.awa.lines) S[id] = 1; playDialogue(earthL(...STRANDED.folk.awa.lines), () => saveGame()); return true; }
+  const L = EHOME.parts.filter(q => q.done).map(q => STRAND_WORDS[q.id]).filter(Boolean); if (!L.length) { remark(EW[strandLamp() ? 'R074' : 'R002']); return true; }
+  if (!strandHome('e_lines') && !earthJob && earthSaid('R075')) { playDialogue(earthL('R075')); return true; } if (earthSaid('R019')) remark(EW.R019);
+  toast(`Her telephone finds ${L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]}.`, '#c9d8e8', 5200, true); STRANDED.folk.awa.show = 3; return true;
+}
+const strandLamp = () => EHOME.parts[0] && !EHOME.parts[0].done && !EHOME.run; // it still flickers over her
+const strandLater = (t, near, ...ids) => STRANDED.later.push({ at: G.time + t, till: G.time + t + 45, near, ids });
+{ const was = colettesTicket; colettesTicket = function () { was(); STRANDED.ticket = true; }; }
+{ const was = CHAPTER_TALK.marius; CHAPTER_TALK.marius = () => (strandNow() && strandHome('e_lines') && !earthJob && earthSaid('R025') ? (remark(EW.R025), true) : was()); }
+const strandNews = (id, keep = 400) => { if (RADIO.said[id] === undefined && !RADIO.news.some(q => q.id === id)) { RADIO.news.push({ id, till: G.time + keep }); if (RADIO.news.length > 3) RADIO.news.shift(); } }; // it waits for the next time you sit in a car
+EHOME.on.push((what, q) => {
+  if (what === 'phones') { // the messages of a whole night, all at once: everybody of today looks at their hand
+    for (const w of CROWD.list) if (w.now && homePart(w.x, w.z) === q.n) { w.buzz = G.time + (w.id * 0.618 % 1) * 1.3; w.buzzTill = w.buzz + 4 + (w.id * 0.377 % 1) * 5; }
+    const A = STRANDED.folk.awa; A.show = 6; if (A.pos && Math.hypot(A.pos.x - CROWD.hx, A.pos.z - CROWD.hz) < 45 && !(earthProg().said || {}).R019) strandLater(0.8, null, 'R019'); strandLater(3.5, null, 'R020'); if (q.id === 'corner') strandLater(16, 'awa', 'R075');
+  }
+  if (what === 'end' && q.id !== 'corner') { const n = EHOME.parts.filter(p => p.done).length; strandNews('R035'); if (n > 2) strandNews('R036'); if (q.id === 'e_bus') strandNews('R037'); }
+});
+// What anybody in the street says: whoever has lost their street, whoever has it back, and whoever still wears a hat and looks at a road with a bicycle on it.
+Object.assign(EARTH_POOLS, YEAR_POOLS);
+{ const was = say; say = function (pool, at) {
+  if (pool === 'street' && at && at.who && dawnK() < 0.5 && !quietAt(at.x, at.z)) { const w = at.who, here = todayHome(at.x, at.z), p = w.now ? (here ? 'home' : 'stranded') : !here ? null : EARTH_SHELTERS.some(q => Math.hypot(q[0] - at.x, q[1] - at.z) < 9) ? 'hatscreen' : 'hat'; if (p && Math.random() < 0.7) { const r = was(p, at); if (r) return r; } }
+  return was(pool, at); }; }
+
+// ---------- Every picture ----------
+function stepStranded(dt) {
+  const S = STRANDED, F = S.folk; if (S.world !== R.world) { S.world = R.world; S.court = []; S.later = []; S.ticket = false; for (const id in F) Object.assign(F[id], { pos: null, stand: null, show: 0, t: 0 }); }
+  if (!strandNow() || !EARTH.places || !G.running || !EHOME.parts.length) { if (S.court.length) { crowdDrop(w => S.court.includes(w)); S.court = []; } return; }
+  if (!courtBench().put && typeof earthThingList === 'function') { const b = courtBench(), L = earthThingList(); b.put = true; if (!L.some(o => o.who === 'court')) { L.push(Object.assign(earthThing('bench', b.x, hillAt(b.x, b.z), b.z, b.a), { who: 'court' })); ETG.at = [-999, -999]; } }
+  for (const id in F) strandPut(F[id]); stepCourt(dt); if (G.cine || G.dialogue || G.warping || G.flight) return;
+  const hx = CROWD.hx, hz = CROWD.hz, foot = !G.kart, busy = remarksBusy(), said = earthProg().said || {}, dA = Math.hypot(F.awa.pos.x - hx, F.awa.pos.z - hz);
+  if (S.ticket && !busy) { S.ticket = false; if (F.awa.key === 'shelter' && dA < 45) earthOnce('R001'); return; }
+  const q = S.later[0]; if (q && G.time > q.at && !busy) { S.later.shift(); if (G.time < q.till && (!q.near || Math.hypot(F[q.near].pos.x - hx, F[q.near].pos.z - hz) < 16)) { earthOnce(...q.ids); if (q.ids[0] === 'R075') F.awa.point = [545, 350, 6]; } return; }
+  if (busy) { S.said = G.time; return; } if (G.time - S.said < 2.5) return;
+  if (foot && strandLamp() && dA < 12 && !said.R074) { earthOnce('R074'); return; }
+  if (!said.R020 && !EHOME.run && !S.later.length && homeAt(hx, hz)) { earthOnce('R020'); return; }
+  if (foot && !earthJob) for (const id in F) { const f = F[id]; if (f.passing && !said[f.lines[0]] && f.key !== 'station' && f.key !== 'bakery' && f.key !== 'beside' && Math.hypot(f.pos.x - hx, f.pos.z - hz) < 6.5 && !(f.quiet > G.time)) { earthOnce(f.lines[0]); S.said = G.time + 5; return; } }
+}
+function stepCourt(dt) {
+  const S = STRANDED, d = Math.hypot(CAGE.x - CROWD.hx, CAGE.z - CROWD.hz); S.court = S.court.filter(w => !w.gone && !w.off); if (d > 150) { if (S.court.length) { crowdDrop(w => S.court.includes(w)); S.court = []; } return; }
+  COURT_WAITS.forEach((q, i) => { const w = S.court.find(k => k.court === i), home = strandHome(q.part); if (!w && !home && d < 135) { const s = courtSpot('c' + i, q.u, q.v, q.a), L = TODAY_LOOKS[q.lk], n = crowdPut({ x: s.x, z: s.z, a: s.a, um: -1, keep: true, keepA: true, chance: 0, tone: L.tone, woman: L.figure === 'woman', court: i }); n.way = q.way; n.hands = q.hands; todayAs(n, q.lk); S.court.push(n); }
+    else if (w && home && (w.hd > 60 || crowdHidden(w.x, w.z))) crowdDrop(k => k === w); }); // their street is there again: up and off, when nobody looks
+}
+function viewStranded(dt) {
+  if (!HUMANS.ready || !strandNow()) return; const V = R.npcViews, F = STRANDED.folk; let built = false; STRANDED.tick++;
+  for (const id in F) { const f = F[id]; if (!f.pos) continue; const d = Math.hypot(f.pos.x - CROWD.hx, f.pos.z - CROWD.hz) + (Math.abs(hillAt(f.pos.x, f.pos.z) - hillAt(CROWD.hx, CROWD.hz)) > 9 ? 40 : 0) /* the court lies on the roofs */, i = V.findIndex(v => v.npc === f.npc);
+    if (i < 0 && d < 50 && !built && HANG.buildT <= 0 && STREET.pic && npcVisible(f.npc)) { built = true; HANG.buildT = 0.4; const m = strandModel(f); m.position.set(f.pos.x, 0, f.pos.z); m.rotation.y = f.pos.a; m.userData.who = id; R.world.add(m); f.m = m; f.legs = f.phone = null; V.push({ npc: f.npc, model: m }); }
+    else if (i >= 0 && d > 66) { R.world.remove(V[i].model); freeMade(V[i].model); V.splice(i, 1); f.m = f.mesh = null; } }
+}
+{ const was = viewFolk; viewFolk = function () { was(); viewStranded(); }; }
+{ const was = stepCrowd; stepCrowd = function (dt) { was(dt); stepStranded(dt); }; }
+
+// ---------- How they stand ----------
+const stP = new THREE.Vector3(), stQ = new THREE.Vector3();
+function strandPose(f, m, l) {
+  const dt = liveDt(l), t = talkTime() + f.id.length * 3.1, q = f.pos, u = m.userData, hx = CROWD.hx, hz = CROWD.hz, D = G.dialogue, line = D && D.lines && D.lines[D.i], mine = !!line && line[0] === f.id, x0 = f.stand ? f.stand.x : q.x, z0 = f.stand ? f.stand.z : q.z, d = Math.hypot(x0 - hx, z0 - hz), here = !!D && D.lines && D.lines.some(e => e[0] === f.id), cam = R.camera.position, far = Math.hypot(cam.x - x0, cam.z - z0);
+  let a = q.a, v = 0, x = q.x, z = q.z; if (!u.base) return false; f.t = (f.t || 0) + dt; f.show = Math.max(0, (f.show || 0) - dt);
+  if (f.does === 'pace' && f.key === 'court') { // up and down along the wire; whoever comes near is looked at
+    const stop = d < 4.2 || here, W = 3.6, s = Math.sin(q.a), c = Math.cos(q.a); f.go = damp(f.go ?? 1, stop ? 0 : 1, 6, dt); f.way = f.way || 1; f.walk = (f.walk || 0) + f.way * dt * 1.15 * f.go; if (Math.abs(f.walk) > W / 2) { f.walk = Math.sign(f.walk) * W / 2; f.way = -f.way; }
+    const dx = Math.cos(BENCH_A), dz = -Math.sin(BENCH_A); x = q.x + dx * f.walk; z = q.z + dz * f.walk; v = 1.15 * f.go; a = stop ? Math.atan2(hx - x, hz - z) : Math.atan2(dx * f.way, dz * f.way); f.stand = f.stand || {}; Object.assign(f.stand, { x, z, a }); }
+  else { f.stand = null; if (!f.npc.sits && (here || d < 3.4)) a = Math.atan2(hx - x, hz - z); }
+  f.face = f.face === undefined ? a : lerpAngle(f.face, a, 1 - Math.exp(-dt * 4)); if (f.npc.sits) f.face = q.a; m.position.set(x, f.npc.sits ? SIT_UP : 0, z); m.rotation.y = f.face; if (far > 24 && (STRANDED.tick + f.id.length) % 2) return true;
+  const w = f.w || (f.w = {}), talks = mine || SAID.who === f.id && G.time < SAID.till; w.x = x; w.z = z; w.a = f.face; f.k = (u.scale || 1) * u.base.size.height / 1.83; const s = Math.sin(f.face), c = Math.cos(f.face), arm = (i, e, y, g, k = 0.97) => bentArm(m, i, hangAt(f, e, y, g), i ? c : -c, i ? -s : s, k);
+  if (f.npc.sits) { sitDown(m, t); m.updateMatrixWorld(true); if (f.does === 'tablet') { arm(0, -0.10, 0.80, 0.36); arm(1, 0.10, 0.80, 0.36); strandSlate(f, m); } else handsOnKnees(m); }
+  else { animatePerson(m, 0, t, { speed: v, idle: talks ? 'Idle_Talking_Loop' : 'Idle_Loop' }); if (!u.elbows) return true; m.updateMatrixWorld(true); const P = f.point; if (P) { P[2] -= dt; if (P[2] <= 0) f.point = null; }
+    if (P || mine && line[1] === EW.R006[1]) { const T = P || [CAGE.x, CAGE.z], b = Math.atan2(T[0] - x, T[1] - z), i = angleOff(f.face, b) > 0 ? 1 : 0; aimArm(m, i, stP.set(x + Math.sin(b) * 0.7, 1.62 * f.k, z + Math.cos(b) * 0.7), 0.96); }
+    if (f.does === 'phone') { const up = f.show > 0 || !(d < 4.5 || here); f.hold = damp(f.hold ?? 1, up ? 1 : 0.35, 5, dt); arm(0, -0.06, mix(1.08, 1.27, f.hold), 0.31); hangPhone(f); } }
+  const L = f.mesh && f.mesh.material.shape && f.mesh.material.shape.lamp; if (L && !D) { const k = 1 - smoothK(far, 16, 24), g = f.dark ??= mix(0.34, 0.10, clamp((new THREE.Color(f.look.skin).g - 0.03) / 0.4, 0, 1)); L.value = k < 0.01 ? 0 : (f.does === 'phone' && f.hold > 0.7 || f.does === 'tablet') ? -1 - k * g * 1.6 : -k * g; }
+  if (far < 24 && u.head) { if (here || d < 5) lookTowards(m, hx, 1.62, hz, 0.8, dt); else if (f.does === 'phone' || f.does === 'tablet') { const p = hangAt(f, 0, f.does === 'phone' ? 1.27 : 0.78, 0.42); lookTowards(m, p.x, p.y, p.z, 0.75, dt); } else if (f.id === 'lurdes') lookTowards(m, CAGE.x, 1.2, CAGE.z, 0.5, dt); else lookTowards(m, x + s * 6, 1.6, z + c * 6, 0.4, dt); }
+  return true;
+}
+function strandSlate(f, m) { // a tablet at three per cent, between the two hands
+  const u = m.userData; if (!f.slate || f.slate.parent !== m) { if (!STRANDED.slate) { hangPhone(f); f.phone.visible = false; const g = new THREE.BoxGeometry(0.25, 0.175, 0.008), a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, 0.5, 0.5); g.userData.shared = true; STRANDED.slate = g; } f.slate = new THREE.Mesh(STRANDED.slate, metalMat('#15181d', 0.35)); m.add(f.slate); }
+  m.updateMatrixWorld(true); const k = f.k / (m.scale.x || 1), p = u.hands[0].getWorldPosition(stP), q = u.hands[1].getWorldPosition(stQ); f.slate.position.copy(m.worldToLocal(p.add(q).multiplyScalar(0.5))); f.slate.position.y += 0.045 * k; f.slate.position.z += 0.03 * k; f.slate.rotation.set(-0.85, 0, 0); f.slate.scale.setScalar(k);
+}
