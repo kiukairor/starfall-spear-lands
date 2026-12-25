@@ -227,7 +227,7 @@ function rainPicture() {
   R.picture = { scene: s, camera: cam, sun: new THREE.Vector3(0, 0.12, -1), at(t) { const k = easeIO(t); cam.position.set(O.x - 3.4 + k * 0.7, 1.55 + k * 0.1, O.z + 13.5 - k * 1.6); cam.lookAt(O.x + 0.5, 8.4, O.z - 40); if (cam.aspect !== window.innerWidth / window.innerHeight) { cam.aspect = window.innerWidth / window.innerHeight; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); } };
   R.picture.at(0); return R.picture;
 }
-function dropPicture() { document.body.classList.remove('last-title'); const P = R.picture; if (!P) return; R.picture = null; freeMade(P.scene); }
+function dropPicture() { document.body.classList.remove('last-title'); const P = R.picture; if (!P) return; R.picture = null; if (P.free) P.free(); /* js/daywindow.js */ freeMade(P.scene); }
 function drawPicture() {
   const P = R.picture, S = R.scene, C = R.camera, sd = R.skyUniforms.sunDir.value, old = sd.clone(), air = R.clearAir; R.clearAir = 0.95; R.scene = P.scene; R.camera = P.camera; sd.copy(P.sun).normalize(); try { renderScene(); } finally { R.scene = S; R.camera = C; sd.copy(old); R.clearAir = air; } // thin air: the man on the stone is seen, and the light stays the brightest thing
 }
