@@ -65,6 +65,7 @@ function dragonGaze() { const f = DG.fire; if (!f.look) return; const p = G.play
 const dgG = new THREE.Vector3();
 function dragonClip(name, once, fade = 0.25) {
   if (!DG.mix || (DG.clip === name && !once)) return; const c = THREE.AnimationClip.findByName(DG.clips, name); if (!c) return;
+  if (!DG.act) DG.mix.stopAllAction(); // after a flight (js/ride.js) nobody knows his last movement any more: it went on for ever, and he slept with beating wings
   const a = DG.mix.clipAction(c); a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!once; a.setEffectiveWeight(1).setEffectiveTimeScale(1).play();
   if (DG.act && DG.act !== a) a.crossFadeFrom(DG.act, fade, false); DG.act = a; DG.clip = name; DG.fire.play(name); DG.clipT = 0; DG.rang = false;
 }
