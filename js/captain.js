@@ -79,7 +79,7 @@ function captainGo(o) {
   if (o.film) go(o.film); else if (!G.cine && !G.prologue) go(() => { if (o.step < STEP.circle && G.prog.story.step === o.step) startStep(o.step); }); // (K may have been faster)
 }
 function captainArrive(id) { // a world the way the story reaches it: the landing, the welcome, and its first step
-  if (id === START_PLANET) return captainGo({ step: 0 }); const i = MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id);
+  if (id === START_PLANET) return captainGo({ step: 0 }); if (id === 'earth') return captainGo({ step: STEP_AT.to_earth, planet: 'pyra', film: () => travelTo('earth') }); /* through the Gate, not across space */ const i = MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id);
   captainGo({ step: i, planet: id, film: () => arrivalShot(() => storyOnArrive(id)) });
 }
 const captainFlight = id => captainGo({ step: MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id), film: () => travelTo(id) });
@@ -136,7 +136,7 @@ const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(
 
 const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['boss', 'Bosses'], ['films', 'Films'], ['flights', 'Flights'], ['end', 'The ending'], ['extras', 'Extras']];
 function captainList() {
-  if (CAP.tab === 'worlds') return PLANETS.map(p => [p.name, () => captainArrive(p.id), p.desc]);
+  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [p.name, () => captainArrive(p.id), p.desc]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
   return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
 }

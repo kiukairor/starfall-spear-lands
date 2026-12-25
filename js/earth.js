@@ -1,5 +1,6 @@
 // EARTH, the world: its entry in the lists of the game, and the places in it. Loaded after js/world.js. The plan is in js/earthplan.js, the drawing in js/earthcity.js.
-// The planet is not yet in PLANETS (the star map and everything that counts six worlds stay as they are until the chapter is ready): loadPlanet('earth') and the Captain's page know the way.
+// Earth is not in PLANETS, and that is on purpose: PLANETS is the circle (the ring on the star map, the orrery in the Hall, the order of chapters), and she threw the fifth key out of it.
+// The star map shows Earth beside the ring as soon as it is unlocked (mapStops and stopPos in js/earthtale.js); the story, the saves and the Captain's list know the way.
 
 THEMES.earth = { ground: '#3a3d42', ground2: '#2c2f34', fog: '#2a3038', decor: {}, weather: 'rain' };
 PLANET_BY_ID.earth = { id: 'earth', name: 'Earth', desc: 'One night that never ended, in seven towns at once. It rains.', color: '#7fa0c8', cols: 1, rows: 1, outpost: 'earth_city', card: 'nobody fights here', alwaysNight: true, noDay: 'Twelve past four, and it stays twelve past four',
