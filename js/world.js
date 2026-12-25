@@ -408,7 +408,7 @@ function fillZone(z, rnd) {
         if (l > 0.02) { x += gx / l * k; y += gy / l * k; }
       }
       if (z.outpost && dist(x, y, z.cx + GARAGE_OFFSET.x + 130, z.cy + GARAGE_OFFSET.y + 140) < solid + 125) { rnd(); rnd(); continue; } // the way out of the kart shed
-      solidAt(x, y, solid, !!def.tall); if (!def.tall) z.colliders[z.colliders.length - 1].low = [kind, size]; // the small dragon hops over it: js/dragon.js, dgwLow
+      solidAt(x, y, solid, !!def.tall); if (!def.tall) z.colliders[z.colliders.length - 1].low = [kind, size]; // the small dragon hops over it: js/dragon.js, dgwOver
     } else if (crowded(x, y, 10)) continue;
     put(x, y, kind, size);
     made++;
