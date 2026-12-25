@@ -30,7 +30,7 @@ function viewHangout(dt) {
     const show = !!o.m && d < HANG_NEAR; o.w.noCoat = show; if (o.m) o.m.visible = show; if (show) hangPose(o, d, dt);
   }
   const most = GFX.quality === 'high' ? 3 : GFX.quality === 'mid' ? 2 : 0; HANG.walk.forEach((o, i) => { // on the weaker levels the six are enough
-    let w = o.w; if (w && (w.gone || w.off || w.mode === 'with' || !CROWD.list.includes(w))) { hangFree(o); w = o.w = null; } if (!on || i >= most) { if (w) { hangFree(o); w.ownModel = false; o.w = null; } return; }
+    let w = o.w; if (w && (w.gone || w.off || w.mode === 'with' || !CROWD.list.includes(w))) { hangFree(o); w.ownModel = false; w = o.w = null; } if (!on || i >= most) { if (w) { hangFree(o); w.ownModel = false; o.w = null; } return; }
     if (!w && (HANG.pickT = (HANG.pickT || 0) - dt) < 0) { HANG.pickT = 0.5; w = o.w = CROWD.list.find(k => k.mode === 'walk' && !k.keep && !k.body && !k.ownModel && !k.mate && k.hd > 45 && k.hd < 110 && k.woman === (o.q.figure === 'woman')) || null; if (w) Object.assign(w, { ownModel: true, coatHex: o.q.outfit }); }
     if (!w) return; const d = w.hd ?? 99; if (o.m && d > HANG_NEAR + 14) hangFree(o); if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic) { hangBody(o, o.q); }
     const show = !!o.m && d < HANG_NEAR; w.noCoat = show; if (o.m) o.m.visible = show; if (show) { o.model = o.m; drawBody(o, w, dt); }
