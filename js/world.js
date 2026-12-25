@@ -798,6 +798,8 @@ function buildDecor() {
   }
   LAND.seenFrom = null; CLEARED.forEach(clearOut);
 }
+// Two small scenes were lit while nothing rigid threw a shadow, and the shadows took the picture away from them: the stair of the root (js/root.js) and the stair of glass (js/glass.js). There only who has bones throws one, as before.
+function bonesCast(scene) { scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.castShadow = false; }); }
 // While the picture of the shadows is drawn (js/light.js) every list of scenery ends after its near part: cliffs a hundred metres away were a quarter of a million triangles for nothing.
 function decorShade(on) { for (const d of R.decor || []) for (const im of d.ims) if (im.castShadow) { if (on) { im.userData.all = im.count; im.count = Math.min(im.count, d.close || 0); } else if (im.userData.all !== undefined) { im.count = im.userData.all; im.userData.all = undefined; } } }
 function streamDecor() {
