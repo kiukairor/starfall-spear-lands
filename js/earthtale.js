@@ -224,9 +224,11 @@ const seeLine = (a, b) => walkLine(a[0] * PX, a[1] * PX, b[0] * PX, b[1] * PX);
 function roadFrom(x, z, g) {
   const me = [x, z], A = lanePoint(x, z), old = () => [me, ...streetWay(x, z, g.x, g.z)]; if (seeLine(me, [A.x, A.z])) { CW.lane = null; return old(); }
   const L = CW.lane; if (L && L.x === g.x && L.z === g.z) { let b = 0, d = 1e9; L.P.forEach((q, i) => { const e = Math.hypot(q[0] - x, q[1] - z); if (e < d) { d = e; b = i; } }); if (d < 5) return [me, ...L.P.slice(b + 1)]; }
-  const room = (G.kart ? VEHICLES[G.kart.kind].road.wid : 1) / 2 + 0.1; let best = null;
-  for (const [X, Z] of [[A.x, A.z], [g.x, g.z]]) { const W = cityWay(x, z, X, Z, 1e9, room) || cityWay(x, z, X, Z); if (!W) continue; const P = [me]; let len = 0; for (let i = 1; i < W.length; i++) { const q = W[i], l = Math.hypot(q[0] - P[P.length - 1][0], q[1] - P[P.length - 1][1]); len += l; P.push(q); if (i % 2) continue; const B = lanePoint(q[0], q[1]); if (B.d > 2.5 || !seeLine(q, [B.x, B.z])) continue; const S = streetWay(q[0], q[1], g.x, g.z); for (let j = 1; j < S.length; j++) len += Math.hypot(S[j][0] - S[j - 1][0], S[j][1] - S[j - 1][1]); if (!best || len < best.len) best = { len, P: P.concat(S) }; break; } }
-  if (!best) return old(); CW.lane = { x: g.x, z: g.z, P: best.P }; return best.P;
+  const half = (G.kart ? VEHICLES[G.kart.kind].road.wid : 1) / 2; let best = null; for (const room of [half + 0.5, half + 0.1, half - 0.15, 0.4]) { // rather where there is room than where it is shortest; searched from here, for out of a yard one is soon at the end
+    for (const [X, Z] of [[A.x, A.z], [g.x, g.z]]) { const W = cityWay(X, Z, x, z, 1e9, room); if (!W || !seeLine(me, W[W.length - 1])) break; const P = []; let len = 0, was = me; for (let i = W.length - 1; i >= 0; i--) { const q = W[i]; len += Math.hypot(q[0] - was[0], q[1] - was[1]); P.push(q[0], q[1]); was = q; if (i % 2) continue; const B = lanePoint(q[0], q[1]); if (B.d > 2.5 || !seeLine(q, [B.x, B.z])) continue;
+      const S = streetWay(q[0], q[1], g.x, g.z); for (let j = 1; j < S.length; j++) len += Math.hypot(S[j][0] - S[j - 1][0], S[j][1] - S[j - 1][1]); if (!best || len < best.len) { clearOfWalls(P, 1, half + 0.9); const L = [me]; for (let j = 0; j < P.length; j += 2) L.push([P[j], P[j + 1]]); best = { len, P: L.concat(S), road: L.length }; } break; } }
+    if (best) break; }
+  if (!best) return old(); CW.lane = { x: g.x, z: g.z, P: best.P, road: best.road }; return best.P;
 }
 function helpRoad(x, z, g) { const P = roadFrom(x, z, g), e = P[P.length - 1]; if (P.length < 4) return null; let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); P.foot = Math.hypot(e[0] - g.x, e[1] - g.z); P.len = len + P.foot; return P; } // no walker's lane a car does not fit through
 function wayWords() { // for the small line on the card, and only when it is asked for

@@ -147,9 +147,15 @@ const CAR_LIVES = [3, 2, 1]; // how many such hits it takes, by level. Before th
 
 // Wedged: between two walls, across a lane, behind a post. Whoever has wanted to go on for a while and has not come three metres from the spot is brought back to the road, slowly, as if the
 // wheels had found their grip after all. Nobody mentions it. On the hardest level it takes much longer.
+// And whoever goes to and fro in a lane with no street within eighteen metres of it, where the help below finds nothing: first one sentence, then in the dark they stand on the street the way of R comes to first, facing along it. In a job with a way js/jobs-wheels.js (keepWay) does it.
+function bogged(k, inp, x, z, hit, dt) {
+  const B = k.bog || (k.bog = { x, z, t: 0, said: 0 }), L = easyWay(); if (Math.hypot(x - B.x, z - B.z) > 9) { B.x = x; B.z = z; B.t = B.said = 0; } if (k.kind === 'boat' || k.hall || k.air > 0 || k.keep || k.job || JW.cut || G.dialogue) return; if (inp.throttle !== 0 && hit) B.t += dt;
+  if (!B.said && B.t > [10, 14, 30][L]) { B.said = 1; toast(`Stuck? Back up with ${K('s')}, or get out with ${K('e')}.`); } if (B.t < [18, 28, 60][L]) return; B.t = B.said = 0;
+  const g = earthGoal() || earthPlaces().busstop; CW.lane = null; const P = roadFrom(x, z, g), at = P[CW.lane ? CW.lane.road : 1]; if (P.length < 4 || !at) return; const Q = routeOf(P).P; let i = 0, d = 1e9; Q.forEach((q, j) => { const e = Math.hypot(q[0] - at[0], q[1] - at[1]); if (e < d) { d = e; i = j; } }); WHEELS.backs = (WHEELS.backs || 0) + 1; cutBlack(() => { if (roadRide() === k) setBack(k, Q, Math.min(Q.length - 3, i + 3)); }, 0.5);
+}
 function wayOut(k, inp, dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, S = k.outing; if (S) { if (S.t < 1) return; k.outing = null; k.wedge = null; }
-  const W = k.wedge || (k.wedge = { x, z, t: 0, hit: 0 }); W.hit -= dt; if (Math.hypot(x - W.x, z - W.z) > 3) { W.x = x; W.z = z; W.t = 0; } if (inp.throttle !== 0 && W.hit > 0) W.t += dt; if (W.t < [11, 15, 50][easyWay()] || k.kind === 'boat' || k.hall || k.air > 0 || k.keep) return; W.t -= 4;
+  const W = k.wedge || (k.wedge = { x, z, t: 0, hit: 0 }); W.hit -= dt; if (Math.hypot(x - W.x, z - W.z) > 3) { W.x = x; W.z = z; W.t = 0; } if (inp.throttle !== 0 && W.hit > 0) W.t += dt; bogged(k, inp, x, z, W.hit > 0, dt); if (W.t < [11, 15, 50][easyWay()] || k.kind === 'boat' || k.hall || k.air > 0 || k.keep) return; W.t -= 4;
   const g = JW.guide, L = [], see = (X, Z, h) => { if (Math.hypot(X - x, Z - z) < 18) L.push([X, Z, h]); }; if (g && k.job) for (const j of [0, 1, 2, 3, 4, -1, -2, 5, 6, -3, -4, 7, 8]) { const i = g.i + j, P = g.P; if (i > 0 && i + 1 < P.length) see(P[i][0], P[i][1], Math.atan2(P[i + 1][1] - P[i - 1][1], P[i + 1][0] - P[i - 1][0])); }
   const q = lanePoint(x, z, VEHICLES[k.kind].road.wid > 2.2 ? 5 : 0); if (q) for (const o of [0, 3, -3, 6, -6, 9, -9, 12]) { const a = alongLane(q.l, Math.max(0.1, q.s + o)); see(a.x, a.z, Math.abs(angleOff(k.heading, a.h)) > Math.PI / 2 && !k.job ? a.h + Math.PI : a.h); }
   for (const [X, Z, h] of L) { if (touchBody({ x: X * PX, y: Z * PX }, h, k.kind, k)) continue; const far = Math.hypot(X - x, Z - z), a = angleOff(k.heading, h); k.outing = { t: 0, T: Math.max(1.6, far / 1.5, Math.abs(a) / 0.5), x, z, X, Z, h: k.heading, a }; k.speed = 0; WHEELS.outs = (WHEELS.outs || 0) + 1; return; }
