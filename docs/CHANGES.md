@@ -1,5 +1,10 @@
 # What is new, version by version
 
+## New in v0.22.1
+
+- **Repaired:** whoever left Earth in the middle of its chapter and opened the game anew on another world saw a small line
+  that stayed empty, and heard no music any more. Such saved games are healed by themselves.
+
 ## New in v0.22
 
 - **Real shadows.** Houses, trees, rocks, walls and hills throw shadows now on the six older worlds; until now only people and creatures did.
