@@ -6,7 +6,7 @@
 //   readyBegin(name, { cover, last, done, most })   from the next picture on; last: a list of what comes when all is made, still behind the cover, one per picture ('again': once more); done() once, when all is there or after `most` seconds
 //   READY.on, READY.share (0 to 1, for the bar)
 // The gate stays for a while after the cover has opened: a model that arrives late then comes a few pictures later instead of stopping them all.
-const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), progs: new WeakSet(), fresh: 0, lamps: 0, first: null, log: [], run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === 0 }; // tests go the same way as players; who needs all at once sets window.__ready = 0 before the page loads
+const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), progs: new WeakSet(), fresh: 0, lamps: 0, first: null, prep: null, log: [], run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === 0 }; // tests go the same way as players; who needs all at once sets window.__ready = 0 before the page loads
 const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS = window.__readyMs ?? 90, READY_PACK = window.__readyPack ?? 1, READY_WAIT = window.__readyWait ?? 0, // to be tried out from outside, before the page loads
   READY_KEY = 'starfall.ready'; // so many ms of new things in one picture, or so many programs; wait for the card after every program, too; how many there were the last time (for the bar only)
 
@@ -63,7 +63,7 @@ function readyAfter() {
   const Y = READY; if (!Y.on) return; const t = performance.now(); if (!Y.open) Y.log.push([Math.round(t - Y.t), Math.round(Math.min(Y.spent, 1e5)), Y.made - Y.n, Y.stage, Y.fresh]); /* each covered picture: ms since the last one, ms of it for new things, how many, which door, how many programs */ if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
   if (Y.open) { if (G.cine) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
-  Y.pics++; if (Y.first && Y.pics > 1) { const f = Y.first; Y.first = null; Y.quiet = 0; Y.idle = t; f(); return; } /* the surroundings that things mirror are there */ if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
+  Y.pics++; if (Y.first && Y.pics > 1) { Y.idle = t; if (Y.prep && Y.prep.length) { Y.prep.shift()(); return; } const f = Y.first; Y.first = null; Y.quiet = 0; Y.idle = t; f(); return; } /* the surroundings that things mirror are there */ if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
   if (Y.quiet < (Y.hold && Y.stage < 3 ? 1 : 2) && !late && !(Y.stage === 2 && t - Y.at > (G.flight ? 2.5 : 1) * READY_AROUND) && !(Y.stage === 3 && t - Y.at > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
   if (Y.hold && Y.stage < 3) {
     // Doors, one after the other: 1. what is in view is there: who called goes on, and one step of the game is made (the people of a chapter are built in it) · 2. they are there, too: a look around, a second at most (in a ride longer: nobody turns the head there, all of it comes by), the
@@ -92,10 +92,13 @@ function readyBodies(id, prog = G.prog) {
   return L.filter(n => BODIES[n] && !SCULPTS[n]);
 }
 function readySteps(id, prog) {
-  const P = PLANET_BY_ID[id], set = () => { useLand(id); setZones(P); }; let L = [], t0 = 0;
-  return [() => { L = readyBodies(id, prog); t0 = performance.now(); for (const n of L) askSculpt(n); }, () => { if (LAYOUTS[id].city) earthPlan(); }, () => landField(id), () => { if (LAYOUTS[id].city) return; /* Earth builds itself: js/earthcity.js */ set(); AHEAD.ground = { id, v: groundData(P) }; }, () => { if (LAYOUTS[id].city) return; set(); if (hasGrass()) AHEAD.grass = { id, v: grassData() }; },
+  const P = PLANET_BY_ID[id], set = () => { useLand(id); setZones(P); }; let L = [], t0 = 0, B = null;
+  const own = LAYOUTS[id].city ? [() => earthPlan(), () => landField(id), () => { earthPlate(); }, () => { AHEAD.sheets = { id, v: earthChunks().map(q => earthSheet(q)) }; }, () => { set(); B = B || emAhead(); return readyFew(B); }] // the town: its plan, its map, its ground, its great buildings (js/earthcity.js, js/earthmap.js, js/earthmason.js)
+    : [() => landField(id), () => { set(); AHEAD.ground = { id, v: groundData(P) }; }, () => { set(); if (hasGrass()) AHEAD.grass = { id, v: grassData() }; }];
+  return [() => { L = readyBodies(id, prog); t0 = performance.now(); for (const n of L) askSculpt(n); }, ...own,
     () => { while (L.length && SCULPTS[L[0]]) L.shift(); if (!L.length) return; if (performance.now() - t0 > 4000 || !SC_WORKERS.asked.has(L[0])) sculptSlice(L[0], 60); return 'again'; }];
 }
+const readyFew = L => { const t = performance.now(); while (L.length && performance.now() - t < 100) L.shift()(); return L.length ? 'again' : undefined; }; // small steps: as many as fit into a tenth of a second
 function readyRun(steps) { // one after the other, the browser may draw in between; a new world called for meanwhile ends it. 'again': the step wants another picture
   if (READY.off) { for (const f of steps) while (f() === 'again'); return; } const run = ++READY.run;
   const next = () => { if (!steps.length) return; requestAnimationFrame(() => setTimeout(() => { if (run !== READY.run) return; const f = steps.shift(); try { if (f() === 'again') steps.unshift(f); } finally { next(); } }, 0)); }; next();
@@ -107,8 +110,8 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 //   readyThen(f, film)  f when the world is there, behind the cover (at once, if there is none); film: what is heard or read, as the very last
 function readyCover(id) { document.body.classList.remove('opening'); const el = $('landing'); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
 function readyLand(id, go, prog) { if (READY.off) { go(); return; } readyCover(id); READY.building = true; readyRun([...readySteps(id, prog), () => { READY.building = false; go(); }]); }
-// readyFirst(f): f at once, before anything of the world is made (a ride goes ahead of it) · readyAgain(id, f): the cover once more, for the world after such a ride, then f
-function readyFirst(f) { if (READY.hold && !READY.stage) READY.first = f; else f(); }
+// readyFirst(f, steps): f at once, before anything of the world is made (a ride goes ahead of it); before it the steps, one per picture · readyAgain(id, f): the cover once more, for the world after such a ride, then f
+function readyFirst(f, steps = []) { if (READY.hold && !READY.stage) { READY.first = f; READY.prep = steps; } else f(); }
 function readyAgain(id, f) { readyWorld(id); readyThen(f); }
 // The look around also makes what is hidden still: in a ride all of it (a friend who joins, the finish), in a world the dust in the air, which comes after some seconds. Lamps stay as they are, their number is in every program.
 { const was = window.drawAll; window.drawAll = function () {
@@ -132,9 +135,9 @@ function readyMissing(pr, done, L) { // the next ones that have no program yet
 }
 { const was = window.playDialogue; window.playDialogue = function () { readyCut(); return was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
-{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); return v; }; }
+{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
 function readyWorld(id) {
-  const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = null; if (Y.off || G.title) return;
+  const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
   readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); } });
 }
 

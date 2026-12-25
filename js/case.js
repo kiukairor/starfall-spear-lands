@@ -261,7 +261,7 @@ function stoneMaps(name) {
   const tex = (n, d, data) => cityTexture(key + n, W, H, q => q.putImageData(new ImageData(d, W, H), 0, 0), { data }); return (CITY_TEX[key] = { map: tex('-c', col), normalMap: tex('-n', nor, true), roughnessMap: tex('-r', rgh, true) });
 }
 function buildStone(g, y) {
-  const q = new THREE.Group(), w = 0.96, h = 1.55, r = seededRandom(41), maps = stoneMaps(String((G.prog.avatar && G.prog.avatar.name) || 'Traveller').toUpperCase()), out = []; // its outline: nobody ever sawed it, and a corner is gone
+  const q = new THREE.Group(), w = 0.96, h = 1.55, r = seededRandom(41), maps = ownStone(), out = []; // its outline: nobody ever sawed it, and a corner is gone
   { const E = [[-0.5, -0.2], [-0.49, 0.35], [-0.475, 0.72], [-0.43, 0.87], [-0.30, 0.965], [-0.10, 1.0], [0.12, 0.99], [0.235, 0.955], [0.30, 0.895], [0.395, 0.865], [0.445, 0.78], [0.48, 0.55], [0.50, 0.2], [0.50, -0.2]]; for (let i = 0; i + 1 < E.length; i++) for (let k = 0; k < 6; k++) { const t = k / 6, j = i ? 1 : 0; out.push(new THREE.Vector2((mix(E[i][0], E[i + 1][0], t) + (r() - 0.5) * 0.014) * w, (mix(E[i][1], E[i + 1][1], t) + (r() - 0.5) * 0.010 * j) * h)); } out.push(new THREE.Vector2(w * 0.5, -0.2 * h)); }
   const ge = track(new THREE.ExtrudeGeometry(new THREE.Shape(out), { depth: 0.17, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.035, bevelSegments: 3, curveSegments: 1 })), P = ge.attributes.position, U = ge.attributes.uv; for (let i = 0; i < P.count; i++) { const x = P.getX(i), Y = P.getY(i), z = P.getZ(i); U.setXY(i, clamp(x / 1.04 + 0.5 + (Math.abs(z - 0.085) < 0.086 ? (z - 0.085) * 0.6 : 0), 0.01, 0.99), clamp(Y / (h * 1.03), 0.01, 0.99)); } const m = mesh(ge, track(new THREE.MeshStandardMaterial({ ...maps, roughness: 1, normalScale: new THREE.Vector2(1.15, 1.15) })), 0, 0, -0.17, q); m.castShadow = m.receiveShadow = true;
   { const rock = scanMaterial('#77736a', 'stone', 1, { roughness: 0.8 }), earth = scanMaterial('#3c3128', 'stone', 1, { roughness: 1 }); mesh(sculpt(new THREE.IcosahedronGeometry(0.9, 3), 0.12, 3, 8), earth, 0, -0.04, 1.15, q).scale.set(0.62, 0.20, 1.25); for (const [x, z, s, k] of [[-0.62, 0.10, 0.17, 1], [0.58, -0.12, 0.22, 2], [-0.36, 0.20, 0.085, 3], [0.33, 0.17, 0.07, 4], [-0.80, -0.22, 0.13, 5]]) { const o = mesh(sculpt(new THREE.IcosahedronGeometry(s, 2), 0.25, 3, k), rock, x, s * 0.25, z, q); o.scale.y = 0.66; o.rotation.y = k; o.castShadow = true; } }
@@ -402,12 +402,20 @@ function healBook() {
   if (d('n_ves')) { b.lantern = 1; b.lio = 1; } if (d('n_pond')) { give(c, 'moon'); give(c, 'ladder'); } if (d('n_glove')) { give(c, 'glove'); G.prog.found.n_glove = 1; }
   if (d('n_three')) { b.met = { dob: 9, ottoline: 9, minna: 9 }; for (const s of ['glow', 'hush', 'lift']) give(b.spells, s); } if (d('n_trail')) { b.trail = b.gate = 1; give(c, 'shoes'); } if (d('n_ball')) b.ball = 1; if (d('n_door')) { b.keeper = 1; give(c, 'gloves'); }
 }
-function enterNocturne() { // a new world has been built
-  healBook();
-  CS.world = R.world; CS.shipT = 0; CS.filmLamp = null; LIFTS.length = HUSHES.length = 0; CS.t = 0; CS.lioComes = 0; CS.unveil = met('minna') >= 1 ? 9 : 0; CS.sum = 0; CS.hushT = met('dob') === 2 && !knowsSpell('hush') ? 2 : 0; LN.lit = true; LN.glow = LN.blue = LN.self = 0; LN.up = LN.film = null; LN.hide = false; LIO.mode = 'home'; LIO.spot = null; LIO.act = ''; LIO.y = 0; LIO.word = ''; LIO.show = 0; LIO.crumbs = []; GH.seat = null; Object.assign(DOB, met('dob') === 1 || met('dob') === 2 ? { x: LADDER.x - 1.5, z: LADDER.z - 0.2, go: null, climb: 0 } : { x: 61.2, z: 112.6, go: null, climb: 0 }); NGATE.h = nightBook().gate ? 3.4 : 0;
-  const g = CS.g = new THREE.Group(); R.world.add(g); COURT.sets = []; buildLamps(g); buildForty(g); buildGhosts(g); buildCase(g); buildCitadel(g); castleFar(g); buildCloudSea(g); buildMoon(g);
-  if (chapterLater('nocturne') && !nightBook().lantern) { const b = nightBook(); b.lantern = 1; if (!b.done.n_ves) { b.lio = 1; b.done.n_ves = 1; } nightOnce('N74', N.N74); } // a game from before R11: Ves's lantern hangs at the ship
+// A new world has been built: what belongs to this night, in steps, because all at once it is a stop of half a second and more. Behind the cover each of them has a picture of its own (js/ready.js); whoever cannot wait has them all at once.
+const ownStone = () => stoneMaps(String((G.prog.avatar && G.prog.avatar.name) || 'Traveller').toUpperCase());
+function nocturneSteps() {
+  if (CS.todo && CS.todo.world === R.world) return CS.todo; let g; const L = [
+    () => { healBook(); ownStone(); },
+    () => {
+      CS.shipT = 0; CS.filmLamp = null; LIFTS.length = HUSHES.length = 0; CS.t = 0; CS.lioComes = 0; CS.unveil = met('minna') >= 1 ? 9 : 0; CS.sum = 0; CS.hushT = met('dob') === 2 && !knowsSpell('hush') ? 2 : 0; LN.lit = true; LN.glow = LN.blue = LN.self = 0; LN.up = LN.film = null; LN.hide = false; LIO.mode = 'home'; LIO.spot = null; LIO.act = ''; LIO.y = 0; LIO.word = ''; LIO.show = 0; LIO.crumbs = []; GH.seat = null; Object.assign(DOB, met('dob') === 1 || met('dob') === 2 ? { x: LADDER.x - 1.5, z: LADDER.z - 0.2, go: null, climb: 0 } : { x: 61.2, z: 112.6, go: null, climb: 0 }); NGATE.h = nightBook().gate ? 3.4 : 0;
+      g = CS.g = new THREE.Group(); R.world.add(g); COURT.sets = []; buildLamps(g); buildForty(g); },
+    () => buildGhosts(g), () => buildCase(g), () => buildCitadel(g), () => castleFar(g), () => buildCloudSea(g), () => buildMoon(g),
+    () => { CS.world = R.world; // only now: nothing is moved or looked at before all of it stands
+      if (chapterLater('nocturne') && !nightBook().lantern) { const b = nightBook(); b.lantern = 1; if (!b.done.n_ves) { b.lio = 1; b.done.n_ves = 1; } nightOnce('N74', N.N74); } // a game from before R11: Ves's lantern hangs at the ship
+    }]; L.world = R.world; return CS.todo = L;
 }
+function enterNocturne() { const L = nocturneSteps(); while (L.length) L.shift()(); CS.todo = null; }
 function stepNocturne(dt) {
   if (CS.world !== R.world) enterNocturne(); if (GH.world !== R.world) { GH.world = R.world; makeGhosts(); }
   stepLumen(dt); stepLantern(dt); stepGhosts(dt); stepCase(dt); stepSmall(dt); stepCitadel(dt); stepMoon(dt); stepLio(dt);

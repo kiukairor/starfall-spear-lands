@@ -517,7 +517,7 @@ function leaveFor(planetId) {
     if (ride) { nocturneArrive(landed); return; } // js/glass.js
     if (planetId === 'verdant') { flowerArrive(landed); return; } // js/flower.js
     arrivalShot(landed);
-    });
+    }, ride ? nocturneSteps() : undefined);
   }));
 }
 

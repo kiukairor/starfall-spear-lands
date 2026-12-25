@@ -14,7 +14,7 @@ function showMenu() {
 }
 
 function boot() { // js/ready.js: a step per picture, so that the page lives meanwhile
-  const [ask, , , ...rest] = readySteps('haven', loadSave() || {}); // the helpers carve while the land is reckoned
+  const [ask, , ...rest] = readySteps('haven', loadSave() || {}); // the helpers carve while the land is reckoned
   readyRun([ask, ...PLANETS.map(p => () => landField(p.id)), prepareZones, bootGame, ...rest, () => { showMenu(); requestAnimationFrame(frame); setTimeout(photographPeople, 900); readyEarly(); }]);
 }
 function bootGame() {
