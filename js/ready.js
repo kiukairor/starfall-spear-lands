@@ -13,7 +13,7 @@ const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
   readyGate(); Y.land = (Y.land || 0) + 1; let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
-  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0, wait: 0 }); BEGUN.sum = BEGUN.idle = BEGUN.all = 0; BEGUN.L = []; BEGUN.todo = []; BEGUN.done.clear(); COMERS.clear(); if (BEGUN.off === 'slow') BEGUN.off = '';
+  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0, wait: 0, whole: false }); BEGUN.sum = BEGUN.idle = BEGUN.all = 0; BEGUN.L = []; BEGUN.todo = []; BEGUN.done.clear(); COMERS.clear(); if (BEGUN.off === 'slow') BEGUN.off = '';
 }
 // What asks for a program of its own: many at once, with colours, with bones, in the shadow, in which fog, under how many lamps (the ship comes along to every world, and the Hall of Glacius has one lamp more).
 const readyKind = (o, scene) => (o.isInstancedMesh ? o.instanceColor ? 2 : 1 : o.isSkinnedMesh ? 3 : 0) + (scene === null ? 10 : 0) + (scene && scene.fog ? scene.fog.isFogExp2 ? 100 : 200 : 0) + 1e6 * READY.lamps + 1000 * (typeof LIGHT === 'object' ? LIGHT.epoch : 0);
@@ -91,7 +91,7 @@ function readyGate() {
     const k = readyKind(o, scene);
     let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { S.land = Y.land; if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
     if (Y.open && readyLater(m, k, o, scene, S)) return;
-    const last = Y.open && scene === POST.scene; // the pass that brings the whole picture to the screen never waits once the cover has gone: it comes last in every picture, and as long as anything else was missing the screen stayed black but for the words (a landing of more than 20 seconds, a change of the lamps just after one)
+    const last = (Y.open || Y.whole) && scene === POST.scene; // the pass that brings the whole picture to the screen never waits once the cover has gone: it comes last in every picture, and as long as anything else was missing the screen stayed black but for the words (a landing of more than 20 seconds, a change of the lamps just after one)
     if (!last && (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open)) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
     const t = performance.now(); let P = null; try { real.call(r, cam, scene, geo, m, o, group); P = r.properties.get(m).currentProgram; if (P && !Y.progs.has(P)) { Y.progs.add(P); Y.fresh++; } else P = null;
       if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); S.land = Y.land; Y.made++; Y.spent += performance.now() - t; }
@@ -99,7 +99,7 @@ function readyGate() {
 }
 // What is painted once and does not go through the gate counts all the same: the panorama of the sky in the first picture, the surroundings that things mirror in the second.
 for (const n of ['moodPano', 'updateEnvironment']) { const was = window[n]; window[n] = function () { const Y = READY, on = Y.on && !Y.open; if (on && !Y.pics && n === 'updateEnvironment') { Y.left++; return; } const t = performance.now(), v = was.apply(this, arguments); if (on) Y.spent += performance.now() - t; return v; }; }
-function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (Y.quiet < 2) GFX.shadowDue = true; }
+function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && (Y.quiet > 0 || Y.whole); if (Y.quiet < 2) GFX.shadowDue = true; }
 function readyAfter() {
   const Y = READY; if (!Y.on) return; const t = performance.now(); if (!Y.open) Y.log.push([Math.round(t - Y.t), Math.round(Math.min(Y.spent, 1e5)), Y.made - Y.n, Y.stage, Y.fresh]); /* each covered picture: ms since the last one, ms of it for new things, how many, which door, how many programs */ if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
   if (Y.open) { readyLateStep(); if (G.cine || G.flight) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
@@ -114,6 +114,7 @@ function readyAfter() {
   }
   if (Y.last && Y.last.length && !late) { if (Y.last[0]() !== 'again') Y.last.shift(); Y.quiet = 0; Y.idle = t; return; }
   if (Y.hold && readyStays(t)) return;
+  if (late && !Y.whole) { Y.whole = true; return; } // the clock opens the cover: one picture more behind it, a whole one with all there is, or it fades over a black one
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
   const f = Y.done; Y.done = null; if (f) f();
 }
