@@ -507,14 +507,14 @@ function leaveFor(planetId) {
   startFlight(PLANET_BY_ID[planetId], () => readyLand(planetId, () => { // js/ready.js: behind the cloud
     loadPlanet(planetId);
     R.cam.ready = false;
-    readyThen(() => {
+    const ride = planetId === 'nocturne' && stepIs('to_nocturne'); (ride ? readyFirst : readyThen)(() => { // the ride needs nothing of the world: that is made when it is over
     G.warping = false;
     startMusic();
     saveGame();
     if (G.prog.story.step === STEP.circle && planetId === 'haven') { G.flightLog = null; landingFilm(() => { storyOnArrive(planetId); saveGame(); }); return; }
     const landed = () => { storyOnArrive(planetId); showFlightLog(); saveGame(); };
     if (crashDue(planetId)) { G.flightLog = null; const again = storyFlag('crashAgain'); crashFilm(() => { if (again) startStep(G.prog.story.step); else storyOnArrive(planetId); saveGame(); }); return; } // the Gate has pulled her out of the sky
-    if (planetId === 'nocturne' && stepIs('to_nocturne')) { nocturneArrive(landed); return; } // js/glass.js
+    if (ride) { nocturneArrive(landed); return; } // js/glass.js
     if (planetId === 'verdant') { flowerArrive(landed); return; } // js/flower.js
     arrivalShot(landed);
     });

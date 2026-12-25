@@ -18,7 +18,7 @@ function boot() { // js/ready.js: a step per picture, so that the page lives mea
   readyRun([ask, ...PLANETS.map(p => () => landField(p.id)), prepareZones, bootGame, ...rest, () => { showMenu(); requestAnimationFrame(frame); setTimeout(photographPeople, 900); readyEarly(); }]);
 }
 function bootGame() {
-  initRenderer();
+  initRenderer(); samePrograms(R.renderer); // js/ready.js
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('beforeunload', () => { if (G.running) saveGame(); });
