@@ -19,7 +19,7 @@ function earthStone(again) { // again: the level has changed; the old one stays 
 const EARTH_GLSL = `
   uniform highp sampler2DArray uSt; uniform vec4 uLp[EN]; uniform vec3 uLc[EN]; uniform float uT, uWet; uniform sampler2D uMir; uniform mat4 uMirM; uniform float uMirOn; uniform float uDawn; uniform sampler2D uShade; uniform vec3 uSunD, uSunC; uniform sampler2D uGlow; uniform vec3 uGlowK; uniform vec4 uHome[16];
   float homeK(int n, vec2 p) { return uHome[n].w * step(distance(p, uHome[n].xy), uHome[n].z); } /* has the light of part n reached this place? js/earthhome.js */
-  float gareK(vec3 p) { return step(abs(p.x - 575.0), 52.0) * step(abs(p.z - 338.0), 39.0) * homeK(2, p.xz); } /* the station: its lamps are white when the forecourt is home */
+  float gareK(vec3 p) { return step(abs(p.x - 575.0), 52.0) * step(abs(p.z - 338.0), 44.0) * homeK(2, p.xz); } /* the station: its lamps are white when the forecourt is home */
   float indoors(vec3 p) { return step(538.6, p.x) * step(p.x, 611.4) * step(311.6, p.z) * step(p.z, 368.4) * step(p.y, 62.0) * step(23.0, p.y); }
   float eh2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float en2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); /* the four corners in one step (the same numbers as eh2): this function stands in the wall's program eighty times, and every driver writes it out each time */ vec4 a = fract((i.x + vec4(0, 1, 0, 1)) * 0.1031), b = fract((i.y + vec4(0, 0, 1, 1)) * 0.1031), d = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33); a += d; b += d; a = fract((a + b) * a); vec2 m = mix(a.xz, a.yw, f.x); return mix(m.x, m.y, f.y); }
