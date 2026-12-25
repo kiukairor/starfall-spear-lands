@@ -27,7 +27,7 @@ const FIFTH_SAYS = {
 
 const FIFTH = { film: null, k: 0, put: 0, fill: 0, fade: 0, world: null, air: null, sun: false, told: false };
 // Where you stand to do it (in the metres of the stones, js/gate.js), and the way the key goes: out of the hand, over the stone, down.
-const FIFTH_AT = [3.14, -0.93], fifthV = new THREE.Vector3(), fifthW = new THREE.Vector3(), fifthC = new THREE.Color();
+const FIFTH_AT = [2.40, -1.72], fifthV = new THREE.Vector3(), fifthW = new THREE.Vector3(), fifthC = new THREE.Color();
 function fifthPlace() { const [x, z] = pedAt(...FIFTH_AT), [a, b] = pedAt(...PED.spots[4]), p = G.player; p.x = x * PX; p.y = z * PX; p.angle = R.cam.yaw = Math.atan2(b - z, a - x); p.dashT = 0; }
 function fifthKeyAt(k, o) { const [sx, sz] = PED.spots[4], [hx, hz] = FIFTH_AT, l = Math.hypot(sx - hx, sz - hz), ux = (sx - hx) / l, uz = (sz - hz) / l, e = easeIO(k), a = mix(0.40, l, e); return o.set(hx + ux * a, mix(1.34, 1.62, e) + Math.sin(Math.PI * e) * 0.13 + Math.sin(viewTime() * 1.3) * 0.012 * (1 - e), hz + uz * a); }
 const fifthSize = k => KEY_SIZE * mix(0.62, 1, easeIO(k));
@@ -55,7 +55,7 @@ const lineTime = l => (Voice.heard(...l) ? 0.4 : Voice.slow(fillName(l[1]))); //
 
 // While she says it: you with the key, seen from her stone; the two of you under the ring; her alone, where she says who fell; and what you have to do.
 const fifthEye = (o, q) => { const s = pedAt(q[0], q[2]); return o.set(s[0], terrainY(PED.x, PED.z) + q[1], s[1]); };
-const FIFTH_EYES = [[[0.25, 1.74, 0.75], [3.16, 1.36, -0.95], 34], [[4.9, 1.25, 4.3], [1.3, 1.62, -1.2], 40], [[4.15, 1.42, 3.9], [2.05, 3.05, -6.6], 41], [[1.05, 1.62, 3.1], [0.02, 1.42, 0], 32]];
+const FIFTH_EYES = [[[4.35, 1.56, 0.62], [2.42, 1.44, -1.72], 33], [[5.6, 1.35, 4.0], [1.35, 1.72, -1.5], 40], [[2.95, 1.40, 3.35], [2.35, 2.92, -6.6], 41], [[1.05, 1.62, 3.1], [0.02, 1.42, 0], 32]];
 function fifthTalks(done) { const v = PED.view; FIFTH.k = FIFTH.put = 0; v.userData.keys.forEach(k => { k.userData.go = null; }); fifthPlace(); R.handsFree = true; R.heroPose = fifthArms; PED.film = false; GV.film = [0.15, 0, 4, 0]; PED.hold = true; PED.held = { world: R.world, k: 0, i: -1, t: 0 }; fifthKeys(); CV.cam = fifthCam; document.body.classList.add('look-out'); done(); }
 function fifthCam(pos, look, dt) {
   const H = PED.held, d = G.dialogue; if (!PED.hold || !H || H.world !== R.world || !d && !G.cine && (H.gone = (H.gone || 0) + dt) > 1.5) { R.heroPose = null; stonesOff(); return CAMERA_FOV; }
@@ -64,18 +64,18 @@ function fifthCam(pos, look, dt) {
 }
 const FIFTH_LAMP = new THREE.Vector3();
 function fifthAria(k) { // on her stone, and at last beside you
-  fifthEye(FIFTH_LAMP, [mix(0, 2.42, k), mix(1.78, 1.72, k) + Math.sin(k * Math.PI) * 0.35 + Math.sin(G.time * 1.6) * 0.02, mix(0, -0.62, k)]); return FIFTH_LAMP;
+  fifthEye(FIFTH_LAMP, [mix(0, 1.62, k), mix(1.78, 1.74, k) + Math.sin(k * Math.PI) * 0.35 + Math.sin(G.time * 1.6) * 0.02, mix(0, -1.36, k)]); return FIFTH_LAMP;
 }
 function fifthKeys() { // four at home, one on its way
-  const v = PED.view; if (!v) return; const { keys, beams } = v.userData, home = FIFTH.k >= 1; keys.forEach((k, i) => { k.visible = true; if (i < 4) { k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = 0.10; } else { fifthKeyAt(FIFTH.k, k.position); k.scale.setScalar(fifthSize(FIFTH.k)); beams[i].material.opacity = home ? 0.10 * clamp(FIFTH.put, 0, 1) : 0; } });
+  const v = PED.view; if (!v) return; const { keys, beams } = v.userData, home = FIFTH.k >= 1; keys.forEach((k, i) => { k.visible = true; if (i < 4) { k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = 0.075 * (1 - 0.8 * FIFTH.fill); } else { fifthKeyAt(FIFTH.k, k.position); k.scale.setScalar(fifthSize(FIFTH.k)); beams[i].material.opacity = home ? 0.075 * clamp(FIFTH.put, 0, 1) * (1 - 0.8 * FIFTH.fill) : 0; } });
 }
 const FIFTH_HOLD = 3;
 function fifthWords(on) { showLift(on); const el = document.getElementById('lift-spear'), s = el && el.querySelector('span'); if (on && s) s.textContent = `Put in the fifth key: hold ${K('e')}`; }
 function fifthStone(done) {
   const v = PED.view, p = G.player; if (!v || !v.parent || G.planet.id !== 'pyra') { stonesOff(); done(); return; }
-  const F = FIFTH.film = { t: 0, hold: 0, idle: 0, had: false, free: false, on: false, bell: false, said: false, face: 0 }; FIFTH.k = 0; FIFTH.put = 0; FIFTH.fill = 0; PED.film = 'still'; PED.hold = true; fifthPlace(); input.keys.clear(); AIM.fire = false; R.handsFree = true; R.heroPose = fifthArms; scoreHush(1e4); stopMusic(); G.hush = true; GV.film = [0.03, 0, 4, 0];
+  const F = FIFTH.film = { t: 0, hold: 0, idle: 0, had: false, free: false, on: false, bell: false, said: false, face: 0 }; FIFTH.k = 0; FIFTH.put = 0; FIFTH.fill = 0; PED.film = 'still'; PED.hold = true; fifthPlace(); { const p = G.player, d = pedAt(1.4, -40); F.a0 = p.angle; F.a1 = Math.atan2(d[1] - p.y / PX, d[0] - p.x / PX); } input.keys.clear(); AIM.fire = false; R.handsFree = true; R.heroPose = fifthArms; scoreHush(1e4); stopMusic(); G.hush = true; GV.film = [0.03, 0, 4, 0];
   const eye = (a, b, k, pos, look) => { fifthEye(pos, a.map((q, i) => mix(q, b[0][i], k))); fifthEye(look, FIFTH_EYES[2][1].map((q, i) => mix(q, b[1][i], k))); };
-  const back = [[3.55, 1.05, 8.4], [1.45, 5.9, -14]]; // how far the eye goes back while it fills, until the whole ring is in the picture
+  const back = [[2.55, 1.05, 8.0], [1.70, 5.9, -14]]; // how far the eye goes back while it fills, until the whole ring is in the picture
   const wait = { dur: 1e9, fov: FIFTH_EYES[2][2], tick: (t, dt) => {
     F.t += dt; const down = held('e'); if (!down) F.free = true; if (F.t > 0.9 && !F.on) { F.on = true; fifthWords(true); } const holds = down && F.free && F.t > 0.9; // a key still down from the talk does not count
     F.hold = holds ? F.hold + dt : Math.max(0, F.hold - dt * 1.7); if (F.had && !holds) F.idle = 99; F.had = holds; if (!holds) F.idle += dt; // whoever waits long, or lets go too early, sees the line grow, and nothing else
@@ -84,11 +84,11 @@ function fifthStone(done) {
   }, at: (t, pos, look) => { eye(FIFTH_EYES[2][0], back, 0, pos, look); } };
   // It lies. For two seconds nothing at all happens. Then the light comes in from the rim, and when it is full, the bell.
   const FULL = 2.2 + 6.4, fills = { dur: FULL + 8.2, fov: FIFTH_EYES[2][2], tick: (t, dt) => {
-    const s = t * fills.dur; FIFTH.k = 1; FIFTH.put += dt; fifthKeys(); R.ariaAt = fifthAria(0); FIFTH.fill = clamp((s - 2.2) / (FULL - 2.2), 0, 1); GV.film = [0.03, 0, 4 + clamp(s / 2, 0, 1), 0]; if (s >= FULL && !F.bell) { F.bell = true; fifthToll(); if (G.cine) { G.cine.skip = true; G.cine.seen = Math.max(G.cine.seen || 0, 7); } }
+    const s = t * fills.dur; FIFTH.k = 1; FIFTH.put += dt; fifthKeys(); R.ariaAt = fifthAria(0); G.player.angle = F.a0 + angleTo(F.a0, F.a1) * easeIO(clamp((s - 3.2) / 3.4, 0, 1)); /* and then you look up */ FIFTH.fill = clamp((s - 2.2) / (FULL - 2.2), 0, 1); GV.film = [0.03, 0, 4 + clamp(s / 2, 0, 1), 0]; if (s >= FULL && !F.bell) { F.bell = true; fifthToll(); if (G.cine) { G.cine.skip = true; G.cine.seen = Math.max(G.cine.seen || 0, 7); } }
     fills.fov = mix(FIFTH_EYES[2][2], 47, easeIO(clamp((s - 1) / (FULL - 1), 0, 1)));
   }, at: (t, pos, look) => { const s = t * fills.dur; eye(FIFTH_EYES[2][0], back, easeIO(clamp((s - 1) / (FULL + 2), 0, 1)), pos, look); } };
   const thanks = { dur: 12.5, fov: 30, start: () => { filmSay(...FIFTH_SAYS.thanks); }, tick: (t, dt) => { FIFTH.put += dt; fifthKeys(); FIFTH.fill = 1; F.face = t; R.ariaAt = fifthAria(easeIO(clamp((t - 0.04) / 0.34, 0, 1))); GV.film = [0.03, 0, 5, 0]; },
-    at: (t, pos, look) => { const k = easeIO(t); fifthEye(pos, [1.35 + 0.18 * k, 1.58, -3.05 + 0.12 * k]); fifthEye(look, [2.86, 1.46, -0.86]); } };
+    at: (t, pos, look) => { const k = easeIO(t); fifthEye(pos, [3.02 + 0.10 * k, 1.60, -3.95 + 0.14 * k]); fifthEye(look, [2.22, 1.50, -1.72]); } };
   playCine([wait, fills, thanks], () => {
     showLift(false); fifthAir(null); R.heroPose = null; FIFTH.film = null; FIFTH.k = 1; FIFTH.put = 9; FIFTH.fill = 1; FIFTH.world = R.world; PED.film = false; PED.held = null; PED.hold = false; GV.film = null; if (CV.cam === fifthCam) CV.cam = null; document.body.classList.remove('look-out'); R.handsFree = false; R.ariaAt = null; R.cam.ready = false; done();
   }, { skip: false, rare: true });
@@ -97,23 +97,40 @@ function fifthStone(done) {
 function fifthSettle() { const on = !!G.prog && !!G.planet && G.planet.id === 'pyra' && trueFifth() && stepIs('circle'); if (!FIFTH.film) { FIFTH.fill = on ? 1 : 0; if (on) FIFTH.k = 1; else if (!PED.hold) FIFTH.k = 0; } return FIFTH.fill; }
 // The light of the disc on the land: out of the Gate, low, warm white; every stone throws its shadow towards you.
 function viewFifth() {
-  viewPass(); viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
+  viewPass(); if (!CV.cam && herLines()) CV.cam = lineCam; viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
   const g = GV.g, here = GV.world === R.world && g; if (!here) return; const f = fifthSettle(), q = easeIO(clamp(f, 0, 1)) * (FIFTH.film ? 1 : 0.55); g.userData.u.fill.value = f; if (FIFTH.sun !== q > 0) { FIFTH.sun = q > 0; GFX.shadowDue = true; } if (q <= 0) return;
   const T = R.sun.target.position, dx = GATE.x - T.x, dz = GATE.z - T.z, l = Math.hypot(dx, dz) || 1, low = 0.42; R.sun.position.set(T.x + dx / l * 60 * Math.cos(low), T.y + 60 * Math.sin(low), T.z + dz / l * 60 * Math.cos(low));
-  R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), 2.7, q); R.hemi.intensity = mix(R.hemi.intensity, 0.62, q); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); }
+  R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), 1.9, q); R.hemi.intensity = mix(R.hemi.intensity, 0.62, q); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); }
   if (R.scene.fog) R.scene.fog.color.lerp(fifthC.set('#4d4640'), 0.45 * q);
 }
 
 // ---------- Over the farm ----------
 
 // The way of the star, in metres from the middle of the settlement. It comes down just as it always has, and then it does not.
-const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 62, -92], [-7, 40, -52], [4, 33, -10], [15, 34, 34], [29, 38, 92], [48, 37, 170], [70, 26, 265], [86, 4, 340]];
-const PASS = { star: null, k: 0, on: false, alone: false }, passP = new THREE.Vector3();
+const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 64, -92], [-7, 45, -52], [5, 40, -10], [18, 45, 34], [35, 62, 92], [58, 78, 170], [88, 74, 265], [112, 46, 350]];
+const PASS = { star: null, k: 0, on: false, alone: false, day: null }, passP = new THREE.Vector3();
+const capOff = () => $('cine-cap').classList.remove('show');
 function passAt(k, c, o) { const L = PASS_WAY, n = L.length - 1, u = clamp(k, 0, 0.99999) * n, i = Math.floor(u), f = u - i, q = j => L[clamp(j, 0, n)], g = d => { const A = q(i - 1)[d], B = q(i)[d], C = q(i + 1)[d], D = q(i + 2)[d]; return 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); }; return o.set(c.cx + g(0), g(1), c.cz + g(2)); }
+// From below, and as near as this one comes, its tail is light and no rod: bright in the middle, nothing at the edge, less and less behind.
+function passStar() {
+  const s = makeFallingStar(), m = s.userData.trail.children[0]; m.material.dispose(); m.scale.set(1.9, 1.5, 1.9); m.position.z = 46;
+  m.material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float vL; varying vec3 vN, vV; void main() { vL = 1.0 - uv.y; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'varying float vL; varying vec3 vN, vV; void main() { float f = abs(dot(normalize(vN), normalize(vV))), a = pow(f, 2.2) * pow(vL, 1.7) * 0.62; gl_FragColor = vec4(mix(vec3(0.30, 0.72, 0.95), vec3(0.92, 0.98, 1.0), f * vL) * a, a); }' });
+  return s;
+}
+// That one morning Haven has a clear sky, for the first time as long as anybody there can remember, and the sun stands where it stands when one has slept in.
+const lineDay = () => !!G.prog && !!G.planet && G.planet.id === 'haven' && trueFifth() > 0 && (stepIs('morning') || !!G.told || !!FIFTH.day);
+const mornC = new THREE.Color();
+function viewMorning() {
+  const full = lineDay() && !PASS.alone, k = PASS.day !== null ? PASS.day : full ? 1 : 0; if (!(k > 0) || G.flight) return; const u = R.skyUniforms, T = R.sun.target.position, S = R.sun.position, d = passP.copy(S).sub(T).normalize();
+  if (full) { d.set(-0.16, 0.52, -0.84).normalize(); u.sunDir.value.copy(d); } S.copy(T).addScaledVector(d, 60); if (full !== PASS.was) { PASS.was = full; GFX.shadowDue = true; }
+  R.sun.color.lerp(mornC.set('#ffe6c2'), 0.8 * k); R.sun.intensity *= 1 + 0.12 * k; R.hemi.intensity *= 1 + 0.45 * k; R.hemi.color.lerp(mornC.set('#b9d2ea'), 0.5 * k);
+  u.top.value.lerp(mornC.set('#3a6494'), 0.9 * k); u.horizon.value.lerp(mornC.set('#dcc6a8'), 0.75 * k); if (R.scene.fog) R.scene.fog.color.lerp(mornC.set('#b9b4a6'), 0.6 * k);
+}
 // Its light runs over the farm: every fence and every blade of grass turns its shadow after it.
 function viewPass() {
-  const s = PASS.star; if (!s || !PASS.on || !s.visible) return; const T = R.sun.target.position, d = passP.copy(s.position).sub(T), l = d.length(), q = smooth01(clamp(1.25 - l / 150, 0, 1)); if (q <= 0) return;
-  d.normalize(); d.y = Math.max(d.y, 0.16); R.sun.position.copy(T).addScaledVector(d.normalize(), 60); R.sun.color.lerp(fifthC.set('#cfeeff'), q); R.sun.intensity = mix(R.sun.intensity, 2.5, q); GFX.shadowDue = true;
+  viewMorning();   const s = PASS.star; if (!s || !PASS.on || !s.visible) return; const T = R.sun.target.position, d = passP.copy(s.position).sub(T), l = d.length(), q = smooth01(clamp(1.25 - l / 150, 0, 1)); if (q <= 0) return;
+  d.normalize(); d.y = Math.max(d.y, 0.22); R.sun.position.copy(T).addScaledVector(d.normalize(), 60); R.sun.color.lerp(fifthC.set('#b4d8ea'), q); R.sun.intensity = mix(R.sun.intensity, 1.25, q); GFX.shadowDue = true;
 }
 const crickets = (dt, F) => { if (AUDIO.ctx && NATURE.out && (F.cri = (F.cri ?? 1) - dt) < 0) { F.cri = 1.4 + Math.random() * 1.8; CALLS.cricket(0.9 + Math.random() * 0.5, Math.random() * 1.6 - 0.8); } };
 function passingFilm(done, told) {
@@ -131,22 +148,22 @@ function passingFilm(done, told) {
     end: () => { G.clearNight = 0; glassOut(); } };
   // From below, where the story began: the same place, the same second. It comes, it is over you, it goes on.
   const star = (k, dt) => { const s = PASS.star; if (!s) return; passAt(k, H, s.position); passAt(k - 0.03, H, V); s.userData.trail.lookAt(V); PASS.k = k; F.look = k; };
-  const comes = { dur: 5.6, fov: 52, start: () => { PASS.star = makeFallingStar(); PASS.on = true; R.heroNod = 0.5; starOver(12); /* from the left to the right, loudest over your head (js/score13.js) */ }, tick: t => { G.clock = 224; star(0.10 + 0.36 * (t * 0.86 + t * t * 0.14)); R.heroNod = mix(0.42, 0.95, easeIO(t)); },
+  const comes = { dur: 5.6, fov: 52, start: () => { PASS.star = passStar(); PASS.on = true; R.heroNod = 0.5; starOver(12); /* from the left to the right, loudest over your head (js/score13.js) */ }, tick: t => { G.clock = 224; star(0.10 + 0.36 * (t * 0.86 + t * t * 0.14)); R.heroNod = mix(0.42, 0.95, easeIO(t)); },
     at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); passAt(PASS.k, H, V); const q = V.sub(pos).normalize().multiplyScalar(18).add(pos); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 0.6, hz - 14).lerp(q, 0.82 * easeIO(clamp((t - 0.12) / 0.7, 0, 1))); } };
-  const goes = { dur: 9.2, fov: 50, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.visible = k < 0.995; if (!PASS.star.visible) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.25) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
-    at: (t, pos, look) => { const k = easeIO(t); pos.set(hx - 2.5 + k * 0.5, 1.25, hz - 6.2 + k * 0.6); look.set(hx + 4.2, mix(9.0, 4.6, easeIO(clamp(t * 1.5, 0, 1))), hz + 22); }, end: () => { PASS.on = false; if (PASS.star) { R.scene.remove(PASS.star); freeMade(PASS.star); PASS.star = null; } } };
+  const goes = { dur: 9.2, fov: 50, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.visible = k < 0.995; if (!PASS.star.visible) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.42) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
+    at: (t, pos, look) => { const k = easeIO(t), s = t * goes.dur, e = 1 - easeIO(clamp((s - 6.6) / 2.2, 0, 1)); pos.set(hx + 2.5 - k * 0.3, 1.2, hz - 5.0 + k * 0.4); look.set(hx + 4.6, mix(3.2, mix(17, 10.5, easeIO(clamp(s / 3.2, 0, 1))), e), hz + 26); }, end: () => { PASS.on = false; if (PASS.star) { R.scene.remove(PASS.star); freeMade(PASS.star); PASS.star = null; } } };
   // The spear goes up on the shoulder, and somebody walks home. The place stays; and then it is simply morning.
   const W = passHome(H), home = { dur: 22, fov: 38, start: () => { F.w = 0; F.s = 0; R.heroNod = 0; p.x = W.a[0] * PX; p.y = W.a[1] * PX; p.angle = W.face; R.heroPose = shoulderSpear; PASS.spear = 0; dayWhite(0); }, tick: (t, dt) => {
-      const s = t * home.dur; PASS.spear = easeIO(clamp((s - 0.7) / 1.3, 0, 1)); if (s > 0.9) at('gave', () => { filmSay(...LASTWORDS.c8); }); if (s > 2.0 && F.w < 1) { const v = 1.45 * clamp((s - 2.0) / 0.8, 0, 1); F.w = Math.min(1, F.w + v * dt / W.len); W.at(F.w, V); p.angle = Math.atan2(V.z * PX - p.y, V.x * PX - p.x); p.x = V.x * PX; p.y = V.z * PX; } R.heroHide = F.w >= 1;
-      if (s > 13.4) at('dawn', () => scoreDawn(6.6)); const m = clamp((s - 13.2) / 6.6, 0, 1); G.clock = mix(224, 236.6, m * m * (3 - 2 * m)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
+      const s = t * home.dur; PASS.spear = easeIO(clamp((s - 0.7) / 1.3, 0, 1)); if (s > 0.9) at('gave', () => { filmSay(...LASTWORDS.c8); F.min = lineTime(LASTWORDS.c8); F.c = 0; }); if (once.gave) { F.c += dt; if (!Voice.now && F.c > F.min + 1.2) at('capOff', capOff); } if (s > 2.0 && F.w < 1) { const v = 1.45 * clamp((s - 2.0) / 0.8, 0, 1); F.w = Math.min(1, F.w + v * dt / W.len); W.at(F.w, V); p.angle = Math.atan2(V.z * PX - p.y, V.x * PX - p.x); p.x = V.x * PX; p.y = V.z * PX; } R.heroHide = F.w >= 1;
+      if (s > 13.4) at('dawn', () => scoreDawn(6.6)); const m = clamp((s - 13.2) / 6.6, 0, 1); const e = smooth01(m); G.clock = mix(224, 239.9, e); PASS.day = 0.62 * smooth01(clamp((s - 15) / 6, 0, 1)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
     at: (t, pos, look) => { const k = t; pos.set(W.eye[0] + 0.5 * k, W.eye[1] + 0.12 * k, W.eye[2]); look.set(...W.look); }, end: () => { R.heroPose = null; R.heroHide = false; dayWhite(1); } };
-  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; G.firstMorning = false; PASS.alone = false; R.heroPose = null; R.heroHide = false; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; R.mornView = clearView(s.x / PX, s.y / PX); kilnUp(s.x / PX, s.y / PX, R.mornView.view); });
+  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; R.mornView = clearView(s.x / PX, s.y / PX); });
   const S = () => { const s = shipPos(); return [s.x / PX, s.y / PX]; };
-  const white = { dur: 2.6, fov: 40, start: () => { morning(); dayWhite(1); G.landT = 0; }, tick: t => { if (t > 0.62) at('stop', () => filmSay(...LASTWORDS.c9)); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
+  const white = { dur: 2.6, fov: 40, start: () => { morning(); R.heroHide = true; dayWhite(1); G.landT = 0; }, tick: t => { if (t > 0.62) at('stop', () => filmSay(...LASTWORDS.c9)); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
   // Day, and nobody has seen it yet. She comes down like anybody who comes home.
-  const lands = { dur: 11.5, fov: 46, start: () => { morning(); scoreAt('finale', FINALE.all); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.35 + k * 0.42, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.72, sz); } };
+  const lands = { dur: 11.5, fov: 46, start: () => { morning(); R.heroHide = true; scoreAt('finale', FINALE.all); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.35 + k * 0.42, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.72, sz); } };
   playCine(told ? [dive, comes, goes, home] : [dive, comes, goes, home, white, lands], () => {
-    morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; PASS.alone = PASS.on = false; R.heroPose = null; R.heroHide = false; G.landT = 0; R.shipFall = 0; R.cam.ready = false; R.cam.yaw = p.angle; if (told) { done(); return; }
+    morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; PASS.alone = PASS.on = false; PASS.day = null; R.heroPose = null; R.heroHide = false; G.landT = 0; R.shipFall = 0; R.cam.ready = false; R.cam.yaw = p.angle; if (told) { done(); return; }
     dayWhite(0, 0.6); prog.flown = [...new Set([...(prog.flown || []), 'haven'])]; G.currentZone = zoneAt(p.x, p.y); banner('The morning after', 'Haven, 3127'); scoreCue('finale', { soft: true }); done();
   }, { rare: true });
 }
@@ -169,17 +186,25 @@ function shoulderSpear() {
 // Every other key goes down into its age. This one goes up, and somewhere up there it has just rained.
 function keyOut(F, k, t, dt) {
   if (F.keyDone) { if (F.gap) { F.gapT += dt; const s = Math.max(0, 1 - F.gapT / 1.5); F.gap.scale.set(Math.max(0.001, s * s), 0.6 + 0.4 * s, 1); if (s <= 0) { F.rel.remove(F.gap); freeMade(F.gap); F.gap = null; } } return; }
-  const T = 4.6, e = clamp(t / T, 0, 1), top = [F.outX, 118, 520]; if (!F.gap) { F.outX = F.x * 0.4 + 46; top[0] = F.outX; F.gapT = 0; k.visible = true; sfx('dash'); bell(MOTIF_NOTES[4] * 2, 0.7); const g = F.gap = new THREE.Group(); g.add(glow('#ffe2b0', 1, 0, 0, 0, g, 0.8)); g.children[0].scale.set(26, 190, 1); const c = glow('#ffffff', 1, 0, 0, -1, g, 1); c.scale.set(4.5, 150, 1); g.position.set(...top); F.rel.add(g); }
+  const T = 4.6, e = clamp(t / T, 0, 1), top = [F.outX, 92, 430]; if (!F.gap) { F.outX = F.x * 0.4 + 58; top[0] = F.outX; F.gapT = 0; k.visible = true; sfx('dash'); bell(MOTIF_NOTES[4] * 2, 0.7); const g = F.gap = new THREE.Group(); const a = glow('#ffd9a0', 1, 0, 0, 0, g, 0.95), b = glow('#fff1d6', 1, 0, 0, -1, g, 1), c = glow('#ffffff', 1, 0, 0, -2, g, 1); a.scale.set(120, 250, 1); b.scale.set(34, 210, 1); c.scale.set(11, 190, 1); g.position.set(...top); F.rel.add(g); }
   F.gap.scale.set(Math.max(0.001, smooth01(clamp((e - 0.42) / 0.4, 0, 1))), 1, 1); const u = Math.pow(e, 1.5);
-  k.position.set(mix(F.x, top[0], u), mix(F.y - 1, top[1], Math.pow(e, 1.15)), mix(3, top[2], u)); k.rotation.y += dt * 6; k.scale.setScalar(3 + Math.sin(e * Math.PI * 0.8) * 9); k.userData.h.scale.setScalar(5 + Math.random());
+  k.position.set(mix(F.x, top[0], u), mix(F.y - 1, top[1], Math.pow(e, 1.15)), mix(3, top[2], u)); k.rotation.y += dt * 6; k.scale.setScalar(3 + Math.sin(e * Math.PI * 0.8) * 13); k.userData.h.scale.setScalar(5 + Math.random());
   for (let i = 0; i < 3; i++) flightFx(F, k.position.x, k.position.y, k.position.z, KEY_COLORS[4], 1, 0.6, 2.2 + e * 4, 1.6);
   if (e >= 1) { F.keyDone = true; k.visible = false; flightFx(F, ...top, '#fff2d8', 26, 16, 12, 1.6); bell(MOTIF_NOTES[4], 0.8); }
 }
 
 // ---------- The morning after, and a voice ----------
 
-// Asleep against the hull, like a dog at a door. [x, z, angle]
-function sleepAtHull(view) { const s = shipPos(), sx = s.x / PX, sz = s.y / PX, a = view - 0.62; return [sx + Math.cos(a) * 6.6, sz + Math.sin(a) * 6.6, -a + 0.35]; }
+// Asleep against the hull, like a dog at a door: behind her, out of the way of the soup. [x, z, angle] (js/dragon.js asks for it)
+function hullBed() { const s = shipPos(); return [s.x / PX + 5.4, s.y / PX + 0.4, -0.2]; }
+// Her three lines at the soup are not said to a face: her light in front of the hull, and behind it the first clear sky.
+const herLines = () => lineDay() && stepIs('morning') && !!G.dialogue && !G.cine && (G.dialogue.lines[G.dialogue.i] || [])[0] === 'aria' && G.dialogue.lines.includes(LASTWORDS.c10);
+const LINE_CAM = { t: 0 };
+function lineCam(pos, look, dt) {
+  if (!herLines()) { CV.cam = null; R.ariaAt = null; R.cam.ready = false; document.body.classList.remove('look-out'); LINE_CAM.t = 0; return CAMERA_FOV; }
+  const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), k = 1 - Math.exp(-(LINE_CAM.t += dt) * 0.05), a = 2.95 - 0.30 * k; document.body.classList.add('look-out'); pos.set(sx + Math.cos(a) * 5.7, y + 1.55 + 0.25 * k, sz + Math.sin(a) * 5.7); look.set(sx + 1.2, y + 2.5 + 0.5 * k, sz + 0.7);
+  R.ariaAt = FIFTH_LAMP.set(sx - 3.5, y - terrainY(sx - 3.5, sz + 0.2) + 1.95 + Math.sin(G.time * 1.6) * 0.03, sz + 0.2); return 46;
+}
 const FRECKLE = { m: null, k: 0 };
 // It has eleven freckles. That morning there is one more, and it stays.
 const twelfthFreckle = () => !!G.prog && storyFlag('line');
@@ -198,17 +223,17 @@ function lastPictures() {
 }
 function lineEnds(done) {
   const p = G.player, s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, F = { bird: 0.5 }, first = !storyFlag('line'), V = passP;
-  G.hush = true; scoreHush(1e4); FRECKLE.k = first ? 0 : 1; const bed = sleepAtHull(view), kiln = dragonHere() && kilnAge() === 3, zap = buddyHere();
+  G.hush = true; FIFTH.day = true; scoreHush(1e4); FRECKLE.k = first ? 0 : 1; const bed = hullBed(), kiln = dragonHere() && kilnAge() === 3, zap = buddyHere();
   const beds = () => { if (kiln) { DG.film = true; DG.bed = bed; dragonTo('sleep', { x: bed[0], z: bed[1], y: 0, a: bed[2] }); dragonClip('sleep', false, 0.1); } if (zap) { buddyTo('nap', p.x, p.y); BD.nap = 9; BD.nx = BD.x; BD.ny = BD.y; } };
-  const lie = () => { if (!zap) return; const v = DG.view, b = kiln && v && (v.getObjectByName('chest') || v); if (b) { b.getWorldPosition(napP); BD.x = napP.x * PX; BD.y = napP.z * PX; BD.z = napP.y - hillAt(napP.x, napP.z) + 0.62 * kilnSize(); } else { BD.x = (sx + Math.cos(view) * 3.4) * PX; BD.y = (sz + Math.sin(view) * 3.4) * PX; BD.z = 0; } buddyClip('sleep'); };
+  const lie = () => { if (!zap) return; BD.x = (bed[0] - 1.9) * PX; BD.y = (bed[1] + 5.0) * PX; BD.z = 0; BD.a = -2.2; buddyClip('sleep'); }; // in the grass in front of its nose, where it is warm
   const birds = dt => { if (AUDIO.ctx && NATURE.out && (F.bird -= dt) < 0) { F.bird = 1.2 + Math.random() * 2.4; CALLS.bird(0.8, Math.random() * 1.6 - 0.8); } }, small = k => { V.set(BD.x / PX, terrainY(BD.x / PX, BD.y / PX) + BD.z + 0.12, BD.y / PX); return V; };
-  const wide = (k, pos, look) => { const a = view + 0.22 - k * 0.24, r = r0 + 1.2 + k * 1.6; pos.set(sx + Math.cos(a) * r, y + 1.35 + k * 0.5, sz + Math.sin(a) * r); look.set(mix(sx, bed[0], 0.38), y + 1.95 + k * 0.25, mix(sz, bed[1], 0.38)); };
+  const wide = (k, pos, look) => { const a = view + 0.22 - k * 0.24, r = r0 + 1.2 + k * 1.6; pos.set(sx + Math.cos(a) * r, y + 1.35 + k * 0.5, sz + Math.sin(a) * r); look.set(mix(sx, bed[0], 0.3), y + 1.95 + k * 0.25, mix(sz, bed[1], 0.3) + 0.6); };
   const talk = { dur: 24, fov: 44, tick: (t, dt) => { const q = t * talk.dur; birds(dt); lie(); if (q > 1.2) at('hiss', radioCrackle); if (q > 2.3) at('nine', () => filmSay(...LASTWORDS.c13)); F.w = once.idea ? F.w + dt : once.nine && !Voice.now && q > 2.4 + lineTime(LASTWORDS.c13) ? (F.w || 0) + dt : 0; if (!once.idea && F.w > 0.7) at('idea', () => { F.w = 0; filmSay(...LASTWORDS.c13b); }); if (once.idea && !Voice.now && F.w > lineTime(LASTWORDS.c13b)) F.e = (F.e || 0) + dt; if (F.e > 3) at('dark', () => nightfall(1, 0.75)); if (F.e > 3.9) talk.dur = G.cine.t; }, at: (t, pos, look) => { wide(0.4 + easeIO(t) * 1.2, pos, look); look.y += easeIO(clamp(t * 1.2 - 0.1, 0, 1)) * 1.6; } };
   playCine([
     { dur: 9, fov: 44, start: beds, tick: (t, dt) => { birds(dt); lie(); }, at: (t, pos, look) => wide(easeIO(t) * 0.4, pos, look) },
-    ...(zap ? [{ dur: 7.5, fov: 24, tick: (t, dt) => { birds(dt); lie(); if (t > 0.42) { at('one', () => { if (first && AUDIO.ctx && NATURE.out) voice('sine', 1568, 1568, 1.4, 0.05, 0, 0, 0.02); }); FRECKLE.k = Math.max(FRECKLE.k, easeIO(clamp((t - 0.42) / 0.2, 0, 1))); } }, at: (t, pos, look) => { small(); const a = view + 0.5 - t * 0.1; look.copy(V); pos.set(V.x + Math.cos(a) * 1.9, V.y + 0.55, V.z + Math.sin(a) * 1.9); } }] : []),
+    ...(zap ? [{ dur: 7.5, fov: 24, tick: (t, dt) => { birds(dt); lie(); if (t > 0.42) { at('one', () => { if (first && AUDIO.ctx && NATURE.out) voice('sine', 1568, 1568, 1.4, 0.05, 0, 0, 0.02); }); FRECKLE.k = Math.max(FRECKLE.k, easeIO(clamp((t - 0.42) / 0.2, 0, 1))); } }, at: (t, pos, look) => { small(); const a = view - 0.32 - t * 0.12; look.copy(V); look.y += 0.12; pos.set(V.x + Math.cos(a) * 1.55, V.y + 0.34, V.z + Math.sin(a) * 1.55); } }] : []),
     talk, ...lastPictures(),
-  ], () => { DG.film = false; if (zap) BD.mode = 'follow'; dropPicture(); SLITRAIN.film = null; storyFlagSet('line'); FRECKLE.k = 1; G.clock = 14; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreScene(null); scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true });
+  ], () => { FIFTH.day = false; DG.film = false; if (zap) BD.mode = 'follow'; dropPicture(); SLITRAIN.film = null; storyFlagSet('line'); FRECKLE.k = 1; G.clock = 14; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreScene(null); scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true });
 }
 const storyFlagSet = id => { G.prog.story.flags[id] = 1; };
 
@@ -218,7 +243,7 @@ const storyFlagSet = id => { G.prog.story.flags[id] = 1; };
 function toldAgain() {
   playDialogue([LASTWORDS.c14], () => {
     const p = G.player, o = G.told = { x: p.x, y: p.y, a: p.angle, clock: G.clock }; nightfall(1, 1.2); windowSoon();
-    setTimeout(() => { if (G.told !== o || !G.running) { toldOff(); return; } G.warping = true; startFlight(PLANET_BY_ID.haven, toldEnd); const tm = setInterval(() => { const F = G.flight; if (G.told !== o) { clearInterval(tm); return; } if (!F || !F.last || F.leg !== 'launch') return; clearInterval(tm); F.gateZ = 0; F.ship.visible = true; nextLeg(F); nightfall(0, 1.8); }, 60); }, 1300);
+    setTimeout(() => { if (G.told !== o || !G.running) { toldOff(); return; } G.warping = true; startFlight(PLANET_BY_ID.haven, toldEnd); const tm = setInterval(() => { const F = G.flight; if (G.told !== o) { clearInterval(tm); return; } if (!F || !F.last || F.leg !== 'launch') return; clearInterval(tm); F.talk.queue.length = 0; F.talk.line = null; F.talk.t = 0; F.gateZ = 0; F.ship.visible = true; nextLeg(F); nightfall(0, 1.8); }, 60); }, 1300);
   });
 }
 const toldOff = () => { if (G.told) { G.told = null; nightfall(0); } };
@@ -228,7 +253,7 @@ function toldEnd() {
 }
 // Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
 function fifthOff() {
-  fifthAir(null); showLift(false); FIFTH.film = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; PASS.on = PASS.alone = false; if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; scoreScene(null);
+  fifthAir(null); showLift(false); FIFTH.film = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; scoreScene(null);
 }
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }

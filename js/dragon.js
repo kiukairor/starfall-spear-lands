@@ -239,6 +239,7 @@ function waitForYou(dt, px, pz) {
   if (DG.come) { const [x, z] = DG.come, d = Math.hypot(x - DG.x, z - DG.z); dragonClip('fly', false, 0.3); DG.pace = 1.1; flyTowards(x, z, clamp(d - 1, 0, 5), 15, dt, 4); if (d < 0.5) { DG.come = false; if (DG.y > 0.6) sfx('thump', 0.6); } return; }
   DG.y *= Math.pow(0.02, dt); DG.k = 1; DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (!(DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'bow' && DG.clipT < 3.4)) dragonClip('idle', false, 0.5); if (DG.clip !== 'act') DG.a = lerpAngle(DG.a, Math.atan2(px - DG.x, pz - DG.z), Math.min(1, dt * 0.8)); }
 function sleepSpot() { // open ground near the pad, out of everybody's way: [x, z, angle]
+  if (lineDay()) return hullBed(); // js/fifth.js
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, folk = NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id).map(npcPos), hit = (x, z) => blockedAt(x * PX, z * PX, 34) ? 1 : 0; let best = [sx + 12, sz, 0], bs = 1e9;
   for (let r = 9; r <= 26; r += 1) for (let i = 0; i < 36; i++) {
     const a = i / 36 * TAU, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; let n0 = r * 0.3 + Math.max(0, landD(x, z) + 5) * 4 + hit(x, z) * 9; if (n0 >= bs) continue; for (const f of folk) if (Math.hypot(f.x / PX - x, f.y / PX - z) < 6) n0 += 8;
