@@ -66,7 +66,7 @@ for (const id in STRANDED.folk) {
   if (f.street) continue; NPCS.push(f.npc); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (strandNow() ? (id === 'awa' ? awaTalks() : strandTalks(f)) : false);
 }
 CROWD.fixed.push(() => { const L = []; if (strandNow()) for (const id in STRANDED.folk) { const f = STRANDED.folk[id], q = f.pos && f.at(); if (q) L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } return L; });
-function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, f.look)), s = folkInStreet(m); f.mesh = s; return m; }
+function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, f.look)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
 
 // ---------- What they say ----------
 function strandTalks(f) {
