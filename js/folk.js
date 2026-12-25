@@ -317,11 +317,12 @@ function folkBare(g) { if (!g.userData.front) return g; let b = g.userData.bare;
 // Light, some steps away: corners that lie closer together than one can see become one, and there is no lining. A body of seven thousand triangles seventy points high has several triangles in each point of the picture, and each of them is painted.
 const FOLK_STEP = { brow: 0.008, eye: 0.011, head: 0.016, body: 0.05 }; // metres. Brows, lashes and eyes are what makes a face: they keep more of their corners
 const folkAfar = g => (g.userData.base ? g.userData.afar || (g.userData.afar = folkThinned(g.userData.base, g)) : g);
-function folkThinned(base, g) {
+const folkSpeck = g => (g.userData.base ? g.userData.speck || (g.userData.speck = folkThinned(g.userData.base, g, 2.4)) : g); // beyond 25 m, forty points high: whoever has a name keeps a body as far as fifty metres
+function folkThinned(base, g, wide = 1) {
   const A = g.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, K = A.part.array, up = base.up, n = A.position.count, to = new Uint32Array(n), place = new Uint32Array(n), at = new Map(), S = [], V = []; // S: places (one position, one hold on the bones), V: corners (a place in one cloth and one spot of its picture)
   const like = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
   for (let i = 0; i < n; i++) {
-    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], head = y * up > 1.44 && Math.abs(x * up) < 0.17, dye = K[i * 4], look = dye === DYE.brow || dye === DYE.lash ? 2 : dye === DYE.eye ? 3 : head ? 1 : 0, c = (look === 2 ? FOLK_STEP.brow : look === 3 ? FOLK_STEP.eye : look ? FOLK_STEP.head : FOLK_STEP.body) / up, key = (Math.floor(x / c) + 1024) * 4194304 + (Math.floor(y / c) + 1024) * 2048 + Math.floor(z / c) + 1024 + look * 8589934592;
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], head = y * up > 1.44 && Math.abs(x * up) < 0.17, dye = K[i * 4], look = dye === DYE.brow || dye === DYE.lash ? 2 : dye === DYE.eye ? 3 : head ? 1 : 0, c = (look === 2 ? FOLK_STEP.brow : look === 3 ? FOLK_STEP.eye : look ? FOLK_STEP.head : FOLK_STEP.body) * wide / up, key = (Math.floor(x / c) + 1024) * 4194304 + (Math.floor(y / c) + 1024) * 2048 + Math.floor(z / c) + 1024 + look * 8589934592;
     let L = at.get(key); if (!L) at.set(key, L = []); let s = L.find(q => like(S[q].own, i) > -0.3); if (s === undefined) { L.push(s = S.length); S.push({ own: i, x: 0, y: 0, z: 0, n: 0, v: [] }); } // the two sides of a cloth stay two
     const q = S[s]; q.x += x; q.y += y; q.z += z; q.n++; place[i] = s;
     let v = q.v.find(k => { const o = V[k].own; return K[o * 4] === K[i * 4] && K[o * 4 + 1] === K[i * 4 + 1] && K[o * 4 + 2] === K[i * 4 + 2] && Math.abs(U[o * 2] - U[i * 2]) + Math.abs(U[o * 2 + 1] - U[i * 2 + 1]) < 0.05; }); if (v === undefined) { q.v.push(v = V.length); V.push({ own: i, s, a: 0, b: 0, c: 0, u: 0, w: 0, n: 0 }); }
