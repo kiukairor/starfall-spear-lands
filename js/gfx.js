@@ -497,7 +497,7 @@ function drawAll() {
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
   { const none = L.mist === 0, D = POST.plain.defines; if (none !== (D.NO_MIST !== undefined)) { if (none) D.NO_MIST = ''; else delete D.NO_MIST; POST.plain.needsUpdate = true; } } // mood: without mist the last pass does not read the depth at all, which costs a card more than the mist itself
-  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
+  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() && G.planet.id !== 'earth' /* EARTH: is not painted either, and the long pass cost its first landing 1.4 s */ || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------

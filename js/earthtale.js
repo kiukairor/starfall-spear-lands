@@ -94,8 +94,8 @@ for (const id in EARTH_FOLK) { const f = EARTH_FOLK[id]; NPCS.push(f.npc = { id,
 const benchSeat = (side, ahead = 0) => { const b = earthPlaces().bench, a = 1.6; return { x: b.x - Math.cos(a) * 0.4 * side + Math.sin(a) * ahead, z: b.z + Math.sin(a) * 0.4 * side + Math.cos(a) * ahead, a }; };
 const BENCHED = { k: 0 }; // 0 stands, 1 sits
 function heroSits(l) {
-  const m = R.hero, p = G.player, on = !!(G.dialogue && NPC_BY_ID.voss.when() && G.dialogue.lines.some(q => q[0] === 'voss') && !G.kart && Math.hypot(p.x / PX - earthPlaces().bench.x, p.y / PX - earthPlaces().bench.z) < 5), was = BENCHED.k; BENCHED.k = clamp(BENCHED.k + (on ? l : -l) / 0.7, 0, 1); if (!BENCHED.k || !m || !m.visible) return;
-  const q = benchSeat(-1, 0.02), f = benchSeat(-1, 0.75); if (on && !was) { BENCHED.x = p.x / PX; BENCHED.z = p.y / PX; } const e = easeIO(BENCHED.k); p.vx = p.vy = 0; if (on) { p.x = mix(BENCHED.x, f.x, e) * PX; p.y = mix(BENCHED.z, f.z, e) * PX; } p.angle = lerpAngle(p.angle, Math.PI / 2 - q.a, Math.min(1, l * 6));
+  const m = R.hero, p = G.player, on = !!(G.dialogue && NPC_BY_ID.voss.when() && G.dialogue.lines.some(q => q[0] === 'voss') && !G.kart && Math.hypot(p.x / PX - earthPlaces().bench.x, p.y / PX - earthPlaces().bench.z) < 5), was = BENCHED.k; if (on && !was) { BENCHED.x = p.x / PX; BENCHED.z = p.y / PX; } /* before the next line can return: the camera of a talk may have hidden the hero in this very picture */ BENCHED.k = clamp(BENCHED.k + (on ? l : -l) / 0.7, 0, 1); if (!BENCHED.k || !m || !m.visible) return;
+  const q = benchSeat(-1, 0.02), f = benchSeat(-1, 0.75), e = easeIO(BENCHED.k); p.vx = p.vy = 0; if (on) { p.x = mix(BENCHED.x, f.x, e) * PX; p.y = mix(BENCHED.z, f.z, e) * PX; } p.angle = lerpAngle(p.angle, Math.PI / 2 - q.a, Math.min(1, l * 6));
   m.position.set(mix(p.x / PX, q.x, e), SIT_UP * e, mix(p.y / PX, q.z, e)); m.rotation.y = lerpAngle(m.rotation.y, q.a, e); if (BENCHED.k > 0.45) { sitDown(m, talkTime()); handsOnKnees(m); } if (typeof BOW !== 'undefined' && BOW.arm) BOW.arm.visible = BENCHED.k < 0.3; // nobody sits down with a sword on the back
 }
 // Two on a bench: the first words, and whenever somebody else than Voss speaks, one sees both of them and the rain; his face for the rest.
@@ -295,10 +295,10 @@ function earthLeaves() {
 }
 
 // ---------- To Earth and back ----------
-// The Gate stands open a hand's width: no flight with a hub and an enemy, only through. The film is Streets' (earthPassFilm); until then white, and rain.
+// The Gate stands open a hand's width: no flight with a hub and an enemy, only through. Between the two worlds: the black of the flight, stars, the hum of the ship (js/earthload.js).
 function earthPassage(to) {
-  G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); } };
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(go); else { cloudWhite(1, 0.7); setTimeout(go, 900); }
+  G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthHum(false); earthVeilSoon(); } };
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); cloudWhite(1); hideScreen('hud'); /* the old goal and the key at the ship's door belong to the world behind; the next film brings it back */ earthWaitShow(true, to !== 'earth'); earthHum(true); setTimeout(go, 900);
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 

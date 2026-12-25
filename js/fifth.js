@@ -25,7 +25,7 @@ const FIFTH_SAYS = {
   pyra: ['aria', 'The fifth. Furthest of all, out of the circle. A child will catch it. We have already said thank you.'],
 };
 
-const FIFTH = { film: null, k: 0, put: 0, fill: 0, fade: 0, face: null, world: null, air: null, sun: false, told: false };
+const FIFTH = { film: null, k: 0, put: 0, fill: 0, fade: 0, face: null, stay: false, world: null, air: null, sun: false, told: false };
 // Where you stand to do it (in the metres of the stones, js/gate.js), and the way the key goes: out of the hand, over the stone, down.
 const FIFTH_AT = [2.40, -1.72], fifthV = new THREE.Vector3(), fifthW = new THREE.Vector3(), fifthC = new THREE.Color();
 function fifthPlace() { const [x, z] = pedAt(...FIFTH_AT), [a, b] = pedAt(...PED.spots[4]), p = G.player; p.x = x * PX; p.y = z * PX; p.angle = R.cam.yaw = Math.atan2(b - z, a - x); p.dashT = 0; }
@@ -102,7 +102,7 @@ function fifthStone(done) {
 function fifthSettle() { const on = !!G.prog && !!G.planet && G.planet.id === 'pyra' && trueFifth() && stepIs('circle'); if (!FIFTH.film) { FIFTH.fill = on ? 1 : 0; if (on) FIFTH.k = 1; else if (!PED.hold) { FIFTH.k = 0; FIFTH.face = null; } } return FIFTH.fill; }
 // The light of the disc on the land: out of the Gate, low, warm white; every stone throws its shadow towards you.
 function viewFifth() {
-  viewPass(); if (!CV.cam && herLines()) CV.cam = lineCam; viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
+  viewPass(); if (!CV.cam && herLines()) { CV.cam = lineCam; TALK.k = 0; } viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
   const g = GV.g, here = GV.world === R.world && g; if (!here) return; const f = fifthSettle(), q = easeIO(clamp(f, 0, 1)) * (FIFTH.film ? 1 : 0.55); g.userData.u.fill.value = f; if (FIFTH.sun !== q > 0) { FIFTH.sun = q > 0; GFX.shadowDue = true; } if (q <= 0) return;
   const near = FIFTH.film && G.cine && G.cine.i === 2 ? 1 : 0, T = R.sun.target.position, dx = GATE.x - T.x, dz = GATE.z - T.z, l = Math.hypot(dx, dz) || 1, low = 0.42; R.sun.position.set(T.x + dx / l * 60 * Math.cos(low), T.y + 60 * Math.sin(low), T.z + dz / l * 60 * Math.cos(low));
   R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), near ? 1.05 : 1.9, q); R.hemi.intensity = mix(R.hemi.intensity, near ? 0.42 : 0.62, q); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); }
@@ -112,7 +112,7 @@ function viewFifth() {
 // ---------- Over the farm ----------
 
 // The way of the star, in metres from the middle of the settlement. It comes down just as it always has, and then it does not: it goes up again, until it is one star among the others.
-const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 64, -92], [-7, 45, -52], [5, 40, -10], [6, 45, 34], [0, 64, 92], [-6, 108, 170], [-11, 166, 265], [-16, 216, 350]];
+const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 64, -92], [-7, 45, -52], [5, 40, -10], [1, 46, 30], [-12, 62, 82], [-30, 96, 165], [-50, 138, 262], [-68, 182, 352]];
 const PASS = { star: null, k: 0, on: false, alone: false, day: null }, passP = new THREE.Vector3();
 const capOff = () => $('cine-cap').classList.remove('show');
 function passAt(k, c, o) { const L = PASS_WAY, n = L.length - 1, u = clamp(k, 0, 0.99999) * n, i = Math.floor(u), f = u - i, q = j => L[clamp(j, 0, n)], g = d => { const A = q(i - 1)[d], B = q(i)[d], C = q(i + 1)[d], D = q(i + 2)[d]; return 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); }; return o.set(c.cx + g(0), g(1), c.cz + g(2)); }
@@ -126,17 +126,19 @@ function passStar() {
 }
 // That one morning Haven has a clear sky, for the first time as long as anybody there can remember, and the sun stands where it stands when one has slept in.
 const lineDay = () => !!G.prog && !!G.planet && G.planet.id === 'haven' && trueFifth() > 0 && (stepIs('morning') || !!G.told || !!FIFTH.day);
-const mornC = new THREE.Color();
+const mornC = new THREE.Color(), mornD = new THREE.Vector3();
+// It lasts until somebody has sat down to the soup, and after the last picture until the evening of that same day.
 function viewMorning() {
-  const full = lineDay() && !PASS.alone, k = PASS.day !== null ? PASS.day : full ? 1 : 0; if (!(k > 0) || G.flight) return; const u = R.skyUniforms, T = R.sun.target.position, S = R.sun.position, d = passP.copy(S).sub(T).normalize();
-  if (full) { d.set(-0.16, 0.52, -0.84).normalize(); u.sunDir.value.copy(d); } S.copy(T).addScaledVector(d, 60); if (full !== PASS.was) { PASS.was = full; GFX.shadowDue = true; }
+  const waits = lineDay() && !PASS.alone; if (waits && !G.cine && G.clock > 30) G.clock = 30; if (FIFTH.stay && (!G.planet || G.planet.id !== 'haven' || nightAmount() > 0.4)) FIFTH.stay = false;
+  const full = waits || FIFTH.stay && !PASS.alone, k = PASS.day !== null ? PASS.day : waits ? 1 : full ? 1 - smooth01(clamp(nightAmount() / 0.4, 0, 1)) : 0; if (!(k > 0) || G.flight) return; const u = R.skyUniforms, T = R.sun.target.position, S = R.sun.position, d = passP.copy(S).sub(T).normalize();
+  if (full) { d.lerp(mornD.set(-0.16, 0.52, -0.84).normalize(), k).normalize(); u.sunDir.value.copy(d); if (k < 1) GFX.shadowDue = true; } S.copy(T).addScaledVector(d, 60); if (full !== PASS.was) { PASS.was = full; GFX.shadowDue = true; }
   R.sun.color.lerp(mornC.set('#ffe6c2'), 0.8 * k); R.sun.intensity *= 1 + 0.12 * k; R.hemi.intensity *= 1 + 0.45 * k; R.hemi.color.lerp(mornC.set('#b9d2ea'), 0.5 * k);
   u.top.value.lerp(mornC.set('#3f7ab8'), 0.92 * k); if (u.cover) u.cover.value *= 1 - 0.55 * k; u.horizon.value.lerp(mornC.set('#dcc6a8'), 0.75 * k); if (R.scene.fog) R.scene.fog.color.lerp(mornC.set('#b9b4a6'), 0.6 * k);
 }
 // Its light runs over the farm: every fence and every blade of grass turns its shadow after it.
 function viewPass() {
-  viewMorning();   const s = PASS.star; if (!s || !PASS.on || !s.visible) return; const T = R.sun.target.position, d = passP.copy(s.position).sub(T), l = d.length(), q = smooth01(clamp(1.25 - l / 150, 0, 1)); if (q <= 0) return;
-  d.normalize(); d.y = Math.max(d.y, 0.22); R.sun.position.copy(T).addScaledVector(d.normalize(), 60); R.sun.color.lerp(fifthC.set('#b4d8ea'), q); R.sun.intensity = mix(R.sun.intensity, 1.25, q); GFX.shadowDue = true;
+  viewMorning();   const s = PASS.star; if (!s || !PASS.on || !s.visible) return; const T = R.sun.target.position, d = passP.copy(s.position).sub(T), l = d.length(), q = smooth01(clamp(1.2 - l / 230, 0, 1)); if (q <= 0) return;
+  d.normalize(); d.y = Math.max(d.y, 0.22); R.sun.position.copy(T).addScaledVector(d.normalize(), 60); R.sun.color.lerp(fifthC.set('#b4d8ea'), q); R.sun.intensity = mix(R.sun.intensity, 1.25, q); if (!LIGHT.on || GFX.frame % 2) GFX.shadowDue = true;
 }
 const crickets = (dt, F) => { if (AUDIO.ctx && NATURE.out && (F.cri = (F.cri ?? 1) - dt) < 0) { F.cri = 1.4 + Math.random() * 1.8; CALLS.cricket(0.9 + Math.random() * 0.5, Math.random() * 1.6 - 0.8); } };
 function passingFilm(done, told) {
@@ -156,18 +158,18 @@ function passingFilm(done, told) {
   const star = (k, dt) => { const s = PASS.star; if (!s) return; passAt(k, H, s.position); passAt(k - 0.03, H, V); s.userData.trail.lookAt(V); PASS.k = k; F.look = k; };
   const comes = { dur: 5.6, fov: 52, start: () => { PASS.star = passStar(); PASS.on = true; R.heroNod = 0.5; starOver(12); /* from the left to the right, loudest over your head (js/score13.js) */ }, tick: t => { G.clock = 224; star(0.10 + 0.36 * (t * 0.86 + t * t * 0.14)); R.heroNod = mix(0.42, 0.95, easeIO(t)); },
     at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); passAt(PASS.k, H, V); const q = V.sub(pos).normalize().multiplyScalar(18).add(pos); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 0.6, hz - 14).lerp(q, 0.82 * easeIO(clamp((t - 0.12) / 0.7, 0, 1))); } };
-  const goes = { dur: 9.2, fov: 56, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.scale.setScalar(mix(1, 0.16, smooth01(clamp((k - 0.66) / 0.34, 0, 1)))); if (k > 0.98) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.42) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
+  const goes = { dur: 9.2, fov: 56, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.scale.setScalar(mix(1, 0.42, smooth01(clamp((k - 0.66) / 0.34, 0, 1)))); if (k > 0.98) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.42) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
     at: (t, pos, look) => { const k = easeIO(t), s = t * goes.dur, e = 1 - easeIO(clamp((s - 6.6) / 2.2, 0, 1)); pos.set(hx + 2.5 - k * 0.3, 1.2, hz - 5.0 + k * 0.4); look.set(hx + 4.6, mix(7.4, mix(12.6, 9.0, easeIO(clamp(s / 3.2, 0, 1))), e), hz + 26); }, end: () => { PASS.on = false; if (PASS.star) { R.scene.remove(PASS.star); freeMade(PASS.star); PASS.star = null; } } };
   // The spear goes up on the shoulder, and somebody walks home. The place stays; and then it is simply morning.
   const W = passHome(H), home = { dur: 22, fov: 38, start: () => { F.w = 0; F.s = 0; R.heroNod = 0; p.x = W.a[0] * PX; p.y = W.a[1] * PX; p.angle = W.face; R.heroPose = shoulderSpear; PASS.spear = 0; dayWhite(0); }, tick: (t, dt) => {
       const s = t * home.dur; PASS.spear = easeIO(clamp((s - 0.7) / 1.3, 0, 1)); if (s > 0.9) at('gave', () => { filmSay(...LASTWORDS.c8); F.min = lineTime(LASTWORDS.c8); F.c = 0; }); if (once.gave) { F.c += dt; if (!Voice.now && F.c > F.min + 1.2) at('capOff', capOff); } if (s > 2.0 && F.w < 1) { const v = 1.45 * clamp((s - 2.0) / 0.8, 0, 1); F.w = Math.min(1, F.w + v * dt / W.len); W.at(F.w, V); p.angle = Math.atan2(V.z * PX - p.y, V.x * PX - p.x); p.x = V.x * PX; p.y = V.z * PX; } R.heroHide = F.w >= 1;
       if (s > 13.4) at('dawn', () => scoreDawn(6.6)); const m = clamp((s - 13.2) / 6.6, 0, 1); const e = smooth01(m); G.clock = mix(224, 239.9, e); PASS.day = 0.62 * smooth01(clamp((s - 15) / 6, 0, 1)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
     at: (t, pos, look) => { const k = t; pos.set(W.eye[0] + 0.5 * k, W.eye[1] + 0.12 * k, W.eye[2]); look.set(...W.look); }, end: () => { R.heroPose = null; R.heroHide = false; dayWhite(1); } };
-  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; SKY_PANO.sig = null; R.mornView = clearView(s.x / PX, s.y / PX); });
+  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; SKY_PANO.sig = LIGHT_PANO.sig = null; R.mornView = clearView(s.x / PX, s.y / PX); });
   const S = () => { const s = shipPos(); return [s.x / PX, s.y / PX]; };
-  const white = { dur: 2.6, fov: 40, start: () => { morning(); R.heroHide = true; dayWhite(1); G.landT = 0; }, tick: t => { if (t > 0.62) at('stop', () => filmSay(...LASTWORDS.c9)); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
+  const white = { dur: 2.6, fov: 40, start: () => { morning(); R.heroHide = true; dayWhite(1); G.landT = 0; }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
   // Day, and nobody has seen it yet. She comes down like anybody who comes home.
-  const lands = { dur: 11.5, fov: 46, start: () => { morning(); R.heroHide = true; scoreAt('finale', FINALE.all); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.10 + k * 0.30, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.50, sz); } };
+  const lands = { dur: 11.5, fov: 46, start: () => { morning(); R.heroHide = true; scoreAt('finale', FINALE.all); G.landT = 4.0; sfx('lift', 0.5); }, tick: t => { if (t > 0.13) at('stop', () => filmSay(...LASTWORDS.c9)); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.10 + k * 0.30, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.50, sz); } };
   playCine(told ? [dive, comes, goes, home] : [dive, comes, goes, home, white, lands], () => {
     morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; PASS.alone = PASS.on = false; PASS.day = null; R.heroPose = null; R.heroHide = false; G.landT = 0; R.shipFall = 0; R.cam.ready = false; R.cam.yaw = p.angle; if (told) { done(); return; }
     dayWhite(0, 0.6); prog.flown = [...new Set([...(prog.flown || []), 'haven'])]; G.currentZone = zoneAt(p.x, p.y); banner('The morning after', 'Haven, 3127'); scoreCue('finale', { soft: true }); done();
@@ -192,7 +194,7 @@ function shoulderSpear() {
 // Every other key goes down into its age. This one goes up, and somewhere up there it has just rained.
 function keyOut(F, k, t, dt) {
   if (F.keyDone) { if (F.gap) { F.gapT += dt; const s = Math.max(0, 1 - F.gapT / 1.5); F.gap.scale.set(Math.max(0.001, s * s), 0.6 + 0.4 * s, 1); if (s <= 0) { F.rel.remove(F.gap); freeMade(F.gap); F.gap = null; } } return; }
-  const T = 4.6, e = clamp(t / T, 0, 1), top = [F.outX, 92, 430]; if (!F.gap) { F.outX = F.x * 0.4 + 58; top[0] = F.outX; F.gapT = 0; k.visible = true; sfx('dash'); bell(MOTIF_NOTES[4] * 2, 0.7); const g = F.gap = new THREE.Group(); const a = glow('#ffd9a0', 1, 0, 0, 0, g, 0.95), b = glow('#fff1d6', 1, 0, 0, -1, g, 1), c = glow('#ffffff', 1, 0, 0, -2, g, 1); a.scale.set(120, 250, 1); b.scale.set(34, 210, 1); c.scale.set(11, 190, 1); g.position.set(...top); F.rel.add(g); }
+  const T = 4.6, e = clamp(t / T, 0, 1), top = [F.outX, 92, 430]; if (!F.gap) { F.outX = F.x * 0.4 + 58; top[0] = F.outX; F.gapT = 0; k.visible = true; sfx('dash'); bell(MOTIF_NOTES[4] * 2, 0.7); const g = F.gap = new THREE.Group(); const a = glow('#ffd9a0', 1, 0, 0, 0, g, 0.95), b = glow('#fff1d6', 1, 0, 0, -1, g, 1), c = glow('#ffffff', 1, 0, 0, -2, g, 1); a.scale.set(120, 250, 1); b.scale.set(56, 225, 1); c.scale.set(20, 200, 1); g.position.set(...top); F.rel.add(g); }
   F.gap.scale.set(Math.max(0.001, smooth01(clamp((e - 0.42) / 0.4, 0, 1))), 1, 1); const u = Math.pow(e, 1.5);
   k.position.set(mix(F.x, top[0], u), mix(F.y - 1, top[1], Math.pow(e, 1.15)), mix(3, top[2], u)); k.rotation.y += dt * 6; k.scale.setScalar(3 + Math.sin(e * Math.PI * 0.8) * 13); k.userData.h.scale.setScalar(5 + Math.random());
   for (let i = 0; i < 3; i++) flightFx(F, k.position.x, k.position.y, k.position.z, KEY_COLORS[4], 1, 0.6, 2.2 + e * 4, 1.6);
@@ -239,7 +241,7 @@ function lineEnds(done) {
     { dur: 9, fov: 44, start: beds, tick: (t, dt) => { birds(dt); lie(); }, at: (t, pos, look) => wide(easeIO(t) * 0.4, pos, look) },
     ...(zap ? [{ dur: 7.5, fov: 24, tick: (t, dt) => { birds(dt); lie(); if (t > 0.42) { at('one', () => { if (first && AUDIO.ctx && NATURE.out) voice('sine', 1568, 1568, 1.4, 0.05, 0, 0, 0.02); }); FRECKLE.k = Math.max(FRECKLE.k, easeIO(clamp((t - 0.42) / 0.2, 0, 1))); } }, at: (t, pos, look) => { small(); const a = view - 0.32 - t * 0.12; look.copy(V); look.y += 0.12; pos.set(V.x + Math.cos(a) * 1.55, V.y + 0.34, V.z + Math.sin(a) * 1.55); } }] : []),
     talk, ...lastPictures(),
-  ], () => { FIFTH.day = false; DG.film = false; if (zap) BD.mode = 'follow'; dropPicture(); SLITRAIN.film = null; storyFlagSet('line'); FRECKLE.k = 1; G.clock = 14; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreScene(null); scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true });
+  ], () => { FIFTH.day = false; FIFTH.stay = true; DG.film = false; if (zap) BD.mode = 'follow'; dropPicture(); SLITRAIN.film = null; storyFlagSet('line'); FRECKLE.k = 1; G.clock = 14; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreScene(null); scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true });
 }
 const storyFlagSet = id => { G.prog.story.flags[id] = 1; };
 
@@ -260,7 +262,7 @@ function toldEnd() {
 const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
 // Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
 function fifthOff() {
-  fifthAir(null); showLift(false); FIFTH.film = FIFTH.face = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
+  fifthAir(null); showLift(false); FIFTH.film = FIFTH.face = null; FIFTH.stay = false; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
 }
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }

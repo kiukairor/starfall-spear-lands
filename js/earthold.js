@@ -5,7 +5,7 @@
 // Colours come as in EM / 255 and are squared here, as the smooth kinds do.
 const OLD_THINGS = `
   float oth(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-  float otn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(oth(i), oth(i + vec3(1, 0, 0)), f.x), mix(oth(i + vec3(0, 1, 0)), oth(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(oth(i + vec3(0, 0, 1)), oth(i + vec3(1, 0, 1)), f.x), mix(oth(i + vec3(0, 1, 1)), oth(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float otn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 x = fract((i.x + vec4(0, 1, 0, 1)) * 0.1031), y = fract((i.y + vec4(0, 0, 1, 1)) * 0.1030), e = x * (y + 33.33) + y * (x + 33.33); vec2 z = fract((i.z + vec2(0, 1)) * 0.0973), g = z * (z + 33.33); vec4 d = e + g.x, k = fract((x + d + (y + d)) * (z.x + d)); d = e + g.y; vec4 l = fract((x + d + (y + d)) * (z.y + d)); vec2 m = mix(mix(k.xz, k.yw, f.x), mix(l.xz, l.yw, f.x), f.z); return mix(m.x, m.y, f.y); }
   void oldThing(float kd, vec3 p, vec3 N, vec3 col, float wet, inout vec3 c, inout vec3 n, inout float ro) {
     float up = max(N.y, 0.0), side = 1.0 - abs(N.y), a = otn(p * 7.3), b = otn(p * 27.0), f = otn(p * 83.0), run = smoothstep(0.50, 0.85, otn(vec3(p.x * 27.0, p.y * 1.1, p.z * 27.0))) * side;
     vec3 rust = mix(vec3(0.050, 0.019, 0.009), vec3(0.125, 0.048, 0.017), b) * (0.55 + 0.9 * f); c = col * col; vec3 grey = vec3(dot(c, vec3(0.333))); float hh = 0.0;
