@@ -118,7 +118,7 @@ const inSight = (x, z) => { const p = R.camera.position, dx = x - p.x, dz = z - 
 function spawnTraffic(px, pz) {
   const { list } = earthLanes(), first = TR.first; for (let t = 0; t < 14; t++) {
     const l = list[Math.floor(Math.random() * list.length)], s = 3 + Math.random() * Math.max(1, l.len - 6), q = alongLane(l, s, TWA), d = Math.hypot(q.x - px, q.z - pz); if (d < (first ? 26 : 45) || d > 150 || !first && inSight(q.x, q.z)) continue; if (TR.cars.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 20) || TR.clear.some(c => Math.hypot(c.x - q.x, c.z - q.z) < c.r + 10) || TR.still.some(c => Math.hypot(c.x - q.x, c.z - q.z) < 8) || crowdNear(q.x + Math.cos(q.h) * 5, q.z + Math.sin(q.h) * 5, 9).some(o => Math.hypot(o.vx || 0, o.vz || 0) > 0.2 && landD(o.x, o.z) < -1.6 || Math.hypot(o.x - q.x, o.z - q.z) < 4)) continue; if (narrowWire(l) || l.one && TR.cars.some(c => c.lanes[0].l.id === l.twin)) continue;
-    let kind = pick(PIECE_CARS[l.piece]); if (kind === 'bus' && (l.w < 8 || TR.cars.some(c => c.kind === 'bus'))) kind = 'city'; return addTraffic(kind, l, s);
+    let kind = pick(PIECE_CARS[l.piece]); if (kind === 'bus' && (l.w < 8 || TR.cars.some(c => c.kind === 'bus'))) kind = 'city'; return addTraffic(homeCar(kind, l.pts[0], l.pts[1]), l, s); /* cars of today where the street is home: js/earthhome.js */
   }
 }
 // The trolleybus' round: market, station, the steel plates, the avenue, the hung bridge, over the Hill, the second bridge, along the hole, the market again.

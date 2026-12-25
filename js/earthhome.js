@@ -27,6 +27,10 @@ function homeAt(x, z) { return dawnK() > 0.5 || homeHas(homePart(x, z), x, z); }
 function home(b) { if (!b.front) { let m = 0; b.pts.forEach((p, i) => { const q = b.pts[(i + 1) % b.pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > m) { m = l; b.front = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; } }); } return homeAt(b.front[0], b.front[1]); }
 function homeSoon() { const q = earthJob && EHOME.parts.find(p => p.id === earthJob); return q && !q.done ? q : null; }
 
+// Cars of today: kind of before -> kinds of today. Empty until Wheels has bodies for them; the kinds must stand in VEHICLES, PAINTS and the forms of js/wheelshapes.js.
+const HOME_CARS = {};
+const homeCar = (kind, x, z) => (HOME_CARS[kind] && homeAt(x, z) ? pick(HOME_CARS[kind]) : kind);
+
 // ---------- When the town is built ----------
 const homeDone = id => { const E = earthProg(); return id === 'corner' ? earthStep() !== 'e_ticket' || JOB_IDS.some(j => E.done[j]) : !!E.done[id]; };
 function homeInit() { // from earthLookInit, before the first house
