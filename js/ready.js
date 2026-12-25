@@ -67,12 +67,12 @@ function readyWaits() { // true: this picture is not drawn
   if (w) { w[1] += ms; w[2] = Math.max(w[2], ms); w[3]++; } else Y.log.push(B.waits = ['waits', ms, ms, 1]); /* all in all, the longest, how many pictures */ if (B.idle > READY_STUCK || B.sum > READY_LONG) { B.off = B.idle > READY_STUCK ? 'stuck' : 'slow'; Y.log.push([B.off, B.L.length + B.todo.length]); if (B.off === 'stuck' && LIGHT.par) LIGHT.par = null; B.L = []; B.todo = []; }
   if (!document.hidden) Y.longest = Math.max(Y.longest, now - Y.t); Y.idle = Y.t = now; Y.share = Math.max(Y.share, Math.min(0.9, (Y.made + 2 * (B.all - B.L.length)) / Y.want)); Y.cover(Y.share); return B.L.length + B.todo.length > 0;
 }
-// Who comes when the cover is open already (the lamplighter of Glacius, after the film of the arrival) is begun in the same way and stands there as soon as all of them are finished, instead of stopping the game; one after the other, because some drivers show no picture while they work, however few are asked for; after two and a half seconds in any case.
+// Who comes when the cover is open already (the lamplighter of Glacius, after the film of the arrival) is begun in the same way and stands there as soon as all of them are finished, instead of stopping the game; one after the other, because some drivers show no picture while they work, however few are asked for; after two and a half seconds what is finished appears, after four all.
 const COMERS = new Map(), READY_LATE = 2500; let lateBusy = false, lateAll = 0;
 function readyLater(m, k, o, scene, seen) { // true: not yet
   const B = BEGUN; if (!READY_BEGIN || !B.ext || B.off || LIGHT.on || scene !== R.scene || G.cine || G.flight) return false; const key = m.uuid + k; let q = COMERS.get(key);
   if (!q) { if (seen.land === READY.land) return false; /* what has been seen since this landing never goes away again; what was seen on another world (many things share a paint) has a program for the fog and the lamps of that one */ COMERS.set(key, q = { m, o, t: performance.now(), P: null, ok: false }); lateBusy = true; lateAll++; }
-  return lateBusy && performance.now() - q.t < READY_LATE;
+  const t = performance.now() - q.t; return lateBusy && t < READY_LATE || !q.ok && t < 4000; // whose own program is not finished then waits a little longer, alone
 }
 function readyLateStep() { // after every picture
   if (!COMERS.size) return; const r = R.renderer, gl = r.getContext(), S = R.scene, now = performance.now(), was = r.getRenderTarget(), check = r.debug.checkShaderErrors; let n = 0, slow = 0; r.debug.checkShaderErrors = false; r.setRenderTarget(POST.rt);
@@ -149,10 +149,10 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 //   readyLand(id, go, prog)   the numbers first, step by step, then go(), which calls loadPlanet()
 //   readyThen(f, film)  f when the world is there, behind the cover (at once, if there is none); film: what is heard or read, as the very last
 // In the last hour (the last flight, the coming home, what is told at the stones) nobody is told that something loads: no name and no bar, only the sheet that is up at that moment, the cloud or the black, and it goes away as that sheet would have.
-const readyQuiet = id => !!G.told || LANDING.told && id === 'pyra' || G.warping && id === 'haven' && !!G.prog && G.prog.story.step === STEP.circle;
+const readyQuiet = id => !!(G.told || LANDING.told && id === 'pyra' || G.warping && id === 'haven' && G.prog && G.prog.story.step === STEP.circle); // a real yes or no: toggle(name, undefined) turns a class over
 function readySheet(id, el, night, up) {
   const on = el.classList.contains('on') && el.classList.contains('quiet'), q = readyQuiet(id), back = q && !G.told && id === 'pyra', set = (dark, sheet, secs, way) => { if (!q || !on) { el.classList.toggle('night', dark); el.style.background = sheet; } el.style.setProperty('--open', secs + 's'); el.style.setProperty('--way', way); };
-  el.classList.toggle('quiet', q); el.classList.toggle('bars', q && !back && !up && !G.flight); if (!q) set(night, '', 1, 'ease-out');
+  el.classList.toggle('quiet', q); el.classList.toggle('bars', !!(q && !back && !up && !G.flight)); if (!q) set(night, '', 1, 'ease-out');
   else if (back || (on ? el.classList.contains('night') : +$('nightfall').style.opacity > 0.5)) set(true, '', 2.8, 'ease-in'); // as home() in js/fifth.js
   else set(false, $('cloud').style.background, G.flight ? 1.5 : 0.9, 'ease-out'); // as js/flight.js
   LANDING.told = !!G.told;
