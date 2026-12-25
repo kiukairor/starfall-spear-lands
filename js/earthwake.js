@@ -6,8 +6,8 @@
 //   earthWakeIdle()   behind the cover, in every picture that only waits for the card (R15): one of everything is made, hidden, and its programs begin
 //   earthWakeDark()   the dark begins      earthWakeStep()   once a picture; true when all is there, or after EWAKE.most ms
 // Whoever leaves the film early finds things as they were before: the rest is made in the first step of the game.
-const EWAKE = { dark: false, world: null, steps: null, t0: 0, P: [], away: null, took: 0, most: 3000, rest: 0, log: [], early: null, soon: 0, made: 0, film: false, times: [] };
-function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.soon = E.made = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
+const EWAKE = { dark: false, world: null, steps: null, t0: 0, P: [], away: null, took: 0, most: 3000, rest: 0, log: [], early: null, soon: 0, made: 0, film: false, held: 0, times: [] };
+function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.soon = E.made = E.held = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
 // The programs are what one waits for in the dark: up to three seconds on a card, though the work itself is done in less than one. They need no body and no car more than one of each kind.
 // So one of everything is made early: behind the cover, while the card makes the programs of the town and the rules have nothing to do, a step in each of those pictures (earthWakeIdle, called by js/ready.js). The searching for places and the bodies cost
 // no time there, and the sixteen programs join the forty that are being waited for anyway. (On a card, 25 December 2026: begun in the clouds they made the film stand still for three seconds in full view.) What is not done when the cover opens is done in the dark, nothing in the clouds: there everybody would see the picture stand still.
@@ -27,6 +27,11 @@ function wakeStep() { // the next step; false when there is none for now
 }
 function earthWakeFilm() { const E = EWAKE; E.film = !!E.world && E.world === R.world && !READY.off && !(G.prog.earth && G.prog.earth.dawn); }
 function earthWakeIdle() { const E = EWAKE; if (E.film && E.world === R.world && !E.steps && !G.cine && (!E.early || E.early.length)) wakeStep(); }
+// The cover stays until the programs begun here are finished, too (on Light nobody else asks for them): or the driver would finish them in the clouds and the film would stand still. Four seconds at most.
+function earthWakeWaits() {
+  const E = EWAKE, Y = READY, gl = R.renderer.getContext(), now = performance.now(); if (!E.film || !E.P.length || !BEGUN.ext || BEGUN.off) return false; while (E.P.length && (!E.P[0].program || gl.getProgramParameter(E.P[0].program, READY_DONE))) E.P.shift();
+  if (!E.P.length || now - (E.held = E.held || now) > 4000) return false; Y.wait += now - Y.t; Y.idle = Y.t = now; return true;
+}
 // What else is in the world and was not seen in the film: the dragon's harness, a house far away.
 function wakeRest() { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); try { const L = earthUnready(R.renderer.properties); EWAKE.rest = L.length; POCKET.town.push(...L); } finally { ERD.done = D; } }
 const wakeAll = () => { for (const o of [WV.root, CV2.tops, ...CV2.coats, ...CV2.bodies.map(b => b.model), ...HANG.list.map(q => q.m), BLADE.view, BD.view, DG.view /* these two come from another world, with programs for that one */]) if (o) townAhead(o); };
