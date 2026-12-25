@@ -5,7 +5,7 @@
 - **Limoges comes home to 2026.** Something took the year away from the city. Each job you finish brings a part of it back: the lamps turn white, shops light up,
   flats wake, lines and a cycle lane are painted on the road, and the shelter shows the date again: Tuesday 3 March 2026. The first corner, by the station,
   comes home by itself soon after you land. Old saves get every street they have earned.
-- **People of today.** They come from everywhere, are of every age, and wear hoodies, puffers, tracksuits and sneakers. You meet them right after the landing.
+- **People of today.** They come from everywhere, old and young, and wear hoodies, puffers, tracksuits and sneakers. You meet them right after the landing.
   Some have a name, a voice and something to tell. People now appear where you are going, not behind your back.
 - **Cars of today** between the old ones: an electric car, a family car and a taxi whose lamp is green when it is free. Traffic no longer stands still for
   minutes near your ship.
@@ -15,7 +15,7 @@
   way round. At night you walk behind the lamplighter, and being seen costs a few steps, not the whole way. *Starbreaker* is as hard as before.
 - **When your weapon stays on your back,** the game says why.
 - **Repaired:** a saved game in which the wave on Glacius could never count is healed by itself. On slow computers the screen could stay black behind the
-  words for some seconds after a landing. On *Light* and *Fast* the shelter with the date was not drawn from farther away. In Limoges some walkers stood on roofs.
+  words for some seconds after a landing. In Limoges some walkers stood on roofs.
 
 ## New in v0.22.2
 
