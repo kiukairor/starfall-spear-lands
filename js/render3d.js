@@ -1030,7 +1030,7 @@ function syncOutposts() {
 
   // Quest beacon
   const target = matchOn() ? null : questTarget(); // while you play, the ball is the goal
-  R.beacon.visible = !!target && !G.prologue && !G.title && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead);
+  R.beacon.visible = !!target && !(target.look && (WT.k > 0.5 || target.label === FUSE.name)) /* in the glass the ring shows it, and the shine would stand right before the doors of the cupboard */ && !G.prologue && !G.title && !G.cine && !G.enemies.some(e => e.storyBoss && !e.dead);
   if (target) {
     placeBeacon(R.beacon, target, true); // js/mood.js
   }

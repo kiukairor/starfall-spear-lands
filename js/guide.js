@@ -231,7 +231,7 @@ function viewTrail() { // called while a picture of the world is drawn
   }
   if (g.view.parent !== R.scene) R.scene.add(g.view); g.view.visible = show; if (!show) return;
   const L = trailLook(), U = TRAIL_U, A = g.view.geometry.attributes, dt = R.dt || 0, b = typeof lookFx !== 'undefined' && L.cold ? lookFx.bare : null, shine = Math.min(1, g.flash); let n = 0;
-  U.T.value = G.time; U.bright.value = 1 + shine * 1.6; U.wave.value = (G.time * (4.2 + 2 * shine)) % ((g.reach || 40) + 10) - 4; U.look.value.set(L.kind, L.size, L.slow || 1, 0); U.color.value.set(L.color); U.cold.value.set(L.cold || L.color); U.dark.value.set(L.dark || '#000000'); U.bare.value.set(b ? b.x : 0, b ? b.z : 0, b ? b.r : 0);
+  U.T.value = G.time; U.bright.value = (1 + shine * 1.6) * (LW.quiet && kindly() ? 2.1 : 1); /* in the dark Hall they have to be seen on a dim screen, too */ U.wave.value = (G.time * (4.2 + 2 * shine)) % ((g.reach || 40) + 10) - 4; U.look.value.set(L.kind, L.size, L.slow || 1, 0); U.color.value.set(L.color); U.cold.value.set(L.cold || L.color); U.dark.value.set(L.dark || '#000000'); U.bare.value.set(b ? b.x : 0, b ? b.z : 0, b ? b.r : 0);
   for (let i = g.lights.length - 1; i >= 0; i--) { const q = g.lights[i]; q.k += clamp((q.on ? 1 : 0) - q.k, -dt * 0.9, dt * 1.4); if (!q.on && q.k <= 0) g.lights.splice(i, 1); }
   for (const q of g.lights) { if (n >= TRAIL.max) break; const e = Math.max(0, Math.min(1, ((g.reach || 40) + TRAIL.from - q.left) / 8)); A.at.setXYZW(n, q.x, q.y, q.z, q.left); A.how.setXYZW(n, q.a, q.seed, q.k * g.k * g.own * e, q.side); A.lie.setXY(n, q.tilt, q.lean); n++; }
   g.view.geometry.instanceCount = n; A.at.needsUpdate = A.how.needsUpdate = A.lie.needsUpdate = true;
