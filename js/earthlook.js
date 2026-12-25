@@ -329,7 +329,7 @@ function earthLookBuild(root) { R.sun.castShadow = false; /* already now, not in
 // weak levels) go to the graphics chip one at a time while you walk; made at the first sight of the thing, each would stop the picture for 50 to 190 ms. blGive is the one from js/blightfx.js.
 const ERD = { world: null, L: [], done: null, next: 0 };
 function earthReady() {
-  const now = performance.now(), r = R.renderer; if (!r || !r.compile || !r.properties || !POST.rt || READY.on && !READY.off) return; /* js/ready.js is at work: behind the cover, and a while after it */ if (ERD.world !== R.world) { ERD.world = R.world; ERD.L = []; ERD.done = new Set(); ERD.next = now + 1500; }
+  const now = performance.now(), r = R.renderer; if (!r || !r.compile || !r.properties || !POST.rt || !READY.off) return; /* js/ready.js does it: behind the cover, and at cuts */ if (ERD.world !== R.world) { ERD.world = R.world; ERD.L = []; ERD.done = new Set(); ERD.next = now + 1500; }
   if (now < ERD.next) return; if (ERD.L.length) { blGive(ERD.L); ERD.next = now + 120; } else { ERD.L = earthUnready(r.properties); ERD.next = now + (ERD.L.length ? 120 : 5000); }
 }
 function earthUnready(pr) {

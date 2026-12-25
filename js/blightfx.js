@@ -358,7 +358,7 @@ function blAheadStep() { // true when all is shaped
 function blAheadDrop() { const A = BLA; for (const n of BLA_WHAT) { const m = A[n]; if (m) { if (m.isObject3D) freeMade(m); else m.dispose(); } A[n] = null; } A.it = A.due = null; A.all = A.pieces = false; }
 // The programs of the fight, on arrival. A program lives as long as something uses it: BLA.hold are small stand-ins with the same materials, kept until the world is left.
 function blArrive() {
-  const A = BLA, F = BLFX, B = BLIGHT, r = R.renderer; if (!r || !r.compile || !POST.rt || !R.world) return; const now = L => { if (READY.on) { A.queue.push(...L); return; } while (L.length) blGive(L); for (const P of A.begun.splice(0)) if (P.program) P.getUniforms(); };
+  const A = BLA, F = BLFX, B = BLIGHT, r = R.renderer; if (!r || !r.compile || !POST.rt || !R.world) return; const now = L => { if (READY.on) { A.queue.push(...L); A.far = STEP_AT.v_queen - G.prog.story.step > 1; return; } while (L.length) blGive(L); for (const P of A.begun.splice(0)) if (P.program) P.getUniforms(); };
   if (A.came === R.world) { if (R.scene.environment) { now((A.rest || []).concat(blPlants())); A.rest = null; A.decor = blDecor(); } return; } A.came = R.world; A.rest = null; blHoldDrop(); if (chapterHas('v_queen') || B.on || F.g) return;
   const t0 = performance.now(), at = B.at, own = new THREE.Group(), tiny = () => { const g = new THREE.BufferGeometry(), n = (k, d) => g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(3 * d), d)); n('position', 3); n('normal', 3); n('uv', 2); n('k', 2); n('_part', 4); n('skinIndex', 4); n('skinWeight', 4); return g; };
   try {
@@ -367,10 +367,11 @@ function blArrive() {
     A.hold = own; const L = []; own.traverse(o => { if (o.material) L.push([o, o.material]); }); now(L.filter(q => !q[1].isMeshStandardMaterial)); A.rest = L.filter(q => q[1].isMeshStandardMaterial); // the surroundings they mirror come with the first picture
   } catch (e) { console.warn('blight, arrive', e); } finally { B.at = at; F.g = null; BLH.g = BLH.u = null; BLG.blade = BLG.bloom = BLB.mesh = null; F.boltM = null; A.took = performance.now() - t0; }
 }
-// Behind the cover of a landing (js/ready.js): only so many per picture, and the cover waits for the rest.
-function blArriveStep() {
-  const A = BLA, L = A.queue, Y = READY; if (!L.length) return;
-  do { const t = performance.now(); blGive(L); for (const P of A.begun.splice(0)) if (P.program) P.getUniforms(); Y.spent += performance.now() - t; Y.made++; } while (L.length && Y.on && Y.spent < READY_MS); if (L.length) Y.left++;
+// Behind the cover of a landing (js/ready.js): only so many per picture, and the cover waits for the rest. Whoever lands with the whole chapter still ahead does not wait for them: they come one by one at the cuts of
+// films and talks (cut: from readyCut), and what is left when the Queen is near comes as it always did.
+function blArriveStep(cut = false) {
+  const A = BLA, L = A.queue, Y = READY; if (!L.length || A.far && !cut && STEP_AT.v_queen - G.prog.story.step > 1) return;
+  do { const t = performance.now(); blGive(L); for (const P of A.begun.splice(0)) if (P.program) P.getUniforms(); Y.spent += performance.now() - t; Y.made++; } while (L.length && Y.on && Y.spent < READY_MS); if (L.length && !cut) Y.left++;
 }
 // Three of the world's plants, the wings of the bees and the Silent, which the films show: who has walked here knows them, who begins at the great tree does not. Their models may come after the world is built: then this looks again.
 const blBee = () => GREEN.drones[0] && GREEN.drones[0].body && GREEN.drones[0].body.g, blSilent = () => GREEN.spores[0] && GREEN.spores[0].body && GREEN.spores[0].body.g, blDecor = () => 4 * R.decorHv + (blBee() ? 1 : 0) + (blSilent() ? 2 : 0);

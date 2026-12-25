@@ -6,7 +6,7 @@
 //   readyBegin(name, { cover, last, done, most })   from the next picture on; last: a list of what comes when all is made, still behind the cover, one per picture ('again': once more); done() once, when all is there or after `most` seconds
 //   READY.on, READY.share (0 to 1, for the bar)
 // The gate stays for a while after the cover has opened: a model that arrives late then comes a few pictures later instead of stopping them all.
-const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), progs: new WeakSet(), fresh: 0, first: null, log: [], run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === 0 }; // tests go the same way as players; who needs all at once sets window.__ready = 0 before the page loads
+const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), progs: new WeakSet(), fresh: 0, lamps: 0, first: null, log: [], run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === 0 }; // tests go the same way as players; who needs all at once sets window.__ready = 0 before the page loads
 const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS = window.__readyMs ?? 90, READY_PACK = window.__readyPack ?? 1, READY_WAIT = window.__readyWait ?? 0, // to be tried out from outside, before the page loads
   READY_KEY = 'starfall.ready'; // so many ms of new things in one picture, or so many programs; wait for the card after every program, too; how many there were the last time (for the bar only)
 
@@ -15,8 +15,8 @@ function readyBegin(name, o = {}) {
   readyGate(); let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
   Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0 });
 }
-// What asks for a program of its own: many at once, with colours, with bones, in the shadow, in which fog.
-const readyKind = (o, scene) => (o.isInstancedMesh ? o.instanceColor ? 2 : 1 : o.isSkinnedMesh ? 3 : 0) + (scene === null ? 10 : 0) + (scene && scene.fog && scene.fog.isFogExp2 ? 100 : 0) + 1000 * (typeof LIGHT === 'object' ? LIGHT.epoch : 0);
+// What asks for a program of its own: many at once, with colours, with bones, in the shadow, in which fog, under how many lamps (the ship comes along to every world, and the Hall of Glacius has one lamp more).
+const readyKind = (o, scene) => (o.isInstancedMesh ? o.instanceColor ? 2 : 1 : o.isSkinnedMesh ? 3 : 0) + (scene === null ? 10 : 0) + (scene && scene.fog ? scene.fog.isFogExp2 ? 100 : 200 : 0) + 1e6 * READY.lamps + 1000 * (typeof LIGHT === 'object' ? LIGHT.epoch : 0);
 // Fewer programs: a plain surface is drawn as one with a pattern, only that its pattern is white and its relief flat (white times a colour is the colour). So both share a program, which saves two to six
 // at every landing. Only surfaces without code of their own, and only if their other pictures do not need the scale of a pattern.
 const SAME = { on: true };
@@ -64,12 +64,12 @@ function readyAfter() {
   if (Y.open) { if (G.cine) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
   Y.pics++; if (Y.first && Y.pics > 1) { const f = Y.first; Y.first = null; Y.quiet = 0; Y.idle = t; f(); return; } /* the surroundings that things mirror are there */ if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
-  if (Y.quiet < (Y.hold && Y.stage < 3 ? 1 : 2) && !late && !(Y.stage === 2 && t - Y.at > READY_AROUND) && !(Y.stage === 3 && t - Y.at > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
+  if (Y.quiet < (Y.hold && Y.stage < 3 ? 1 : 2) && !late && !(Y.stage === 2 && t - Y.at > (G.flight ? 2.5 : 1) * READY_AROUND) && !(Y.stage === 3 && t - Y.at > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
   if (Y.hold && Y.stage < 3) {
-    // Doors, one after the other: 1. what is in view is there: who called goes on, and one step of the game is made (the people of a chapter are built in it) · 2. they are there, too: a look around, a second at most, the
+    // Doors, one after the other: 1. what is in view is there: who called goes on, and one step of the game is made (the people of a chapter are built in it) · 2. they are there, too: a look around, a second at most (in a ride longer: nobody turns the head there, all of it comes by), the
     // nearest first (the next turn of the head shows it) · 3. a film sets its first picture, with its sound: a second at most, too.
     const n = ++Y.stage, L = Y.then.filter(q => q.door <= n); Y.then = Y.then.filter(q => q.door > n); Y.at = t; if (n < 3 || L.length) Y.quiet = 0;
-    for (const q of L) q.f(); if (n === 1 && G.running && !G.cine && !G.flight && !G.dialogue && !G.paused) update(0.001); return;
+    for (const q of L) q.f(); if (n === 1 && !G.cine || n === 3 && G.cine) readyStep(); return;
   }
   if (Y.last && Y.last.length && !late) { if (Y.last[0]() !== 'again') Y.last.shift(); Y.quiet = 0; Y.idle = t; return; }
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
@@ -93,7 +93,7 @@ function readyBodies(id, prog = G.prog) {
 }
 function readySteps(id, prog) {
   const P = PLANET_BY_ID[id], set = () => { useLand(id); setZones(P); }; let L = [], t0 = 0;
-  return [() => { L = readyBodies(id, prog); t0 = performance.now(); for (const n of L) askSculpt(n); }, () => landField(id), () => { if (LAYOUTS[id].city) return; /* Earth builds itself: js/earthcity.js */ set(); AHEAD.ground = { id, v: groundData(P) }; }, () => { if (LAYOUTS[id].city) return; set(); if (hasGrass()) AHEAD.grass = { id, v: grassData() }; },
+  return [() => { L = readyBodies(id, prog); t0 = performance.now(); for (const n of L) askSculpt(n); }, () => { if (LAYOUTS[id].city) earthPlan(); }, () => landField(id), () => { if (LAYOUTS[id].city) return; /* Earth builds itself: js/earthcity.js */ set(); AHEAD.ground = { id, v: groundData(P) }; }, () => { if (LAYOUTS[id].city) return; set(); if (hasGrass()) AHEAD.grass = { id, v: grassData() }; },
     () => { while (L.length && SCULPTS[L[0]]) L.shift(); if (!L.length) return; if (performance.now() - t0 > 4000 || !SC_WORKERS.asked.has(L[0])) sculptSlice(L[0], 60); return 'again'; }];
 }
 function readyRun(steps) { // one after the other, the browser may draw in between; a new world called for meanwhile ends it. 'again': the step wants another picture
@@ -110,13 +110,27 @@ function readyLand(id, go, prog) { if (READY.off) { go(); return; } readyCover(i
 // readyFirst(f): f at once, before anything of the world is made (a ride goes ahead of it) · readyAgain(id, f): the cover once more, for the world after such a ride, then f
 function readyFirst(f) { if (READY.hold && !READY.stage) READY.first = f; else f(); }
 function readyAgain(id, f) { readyWorld(id); readyThen(f); }
-// What a ride keeps for later (a friend who joins, the finish) is made with the look around, as if it stood there already. Lamps stay as they are: their number is in every program.
-{ const was = window.renderFlight; window.renderFlight = function () {
-  const Y = READY, H = []; if (Y.on && !Y.open && Y.stage === 2 && G.flight && G.flight.scene) G.flight.scene.traverse(o => { if (o.visible) return; let lamp = false; o.traverse(q => { if (q.isLight) lamp = true; }); if (!lamp) { H.push(o); o.visible = true; } });
-  try { return was.apply(this, arguments); } finally { for (const o of H) o.visible = false; }
+// The look around also makes what is hidden still: in a ride all of it (a friend who joins, the finish), in a world the dust in the air, which comes after some seconds. Lamps stay as they are, their number is in every program.
+{ const was = window.drawAll; window.drawAll = function () {
+  const Y = READY, H = []; if (Y.on) { let n = 0; R.scene.traverseVisible(o => { if (o.isLight) n += o.isPointLight ? 1 : o.isDirectionalLight ? 8 : o.isSpotLight ? 64 : 512; }); Y.lamps = n; }
+  if (Y.on && !Y.open && Y.stage === 2) { if (!G.flight) { if (R.weather && !R.weather.visible) H.push(R.weather); } else R.scene.traverse(o => { if (o.visible) return; let lamp = false; o.traverse(q => { if (q.isLight) lamp = true; }); if (!lamp) H.push(o); }); }
+  for (const o of H) o.visible = true; try { return was.apply(this, arguments); } finally { for (const o of H) o.visible = false; }
 }; }
+// A film sets its first picture: its first step, a thousandth of a second, shows whom it brings along.
+function readyStep() { if (!G.running || G.flight || G.dialogue || G.paused) return; if (G.cine && G.cine.hold) { updateCine(0.001); holdScene(0.001); } else update(0.001); }
 function readyThen(f, film = false) { const door = film ? 3 : 1; if (READY.hold && READY.stage < door) READY.then.push({ f, door }); else f(); }
-{ const was = window.startShot; window.startShot = function () { const c = G.cine; readyThen(() => { if (G.cine === c) was(); }, true); }; } // no voice and no sound of a film behind the cover
+{ const was = window.startShot; window.startShot = function () { const c = G.cine; readyThen(() => { if (G.cine === c) { readyCut(); was(); } }, true); }; } // no voice and no sound of a film behind the cover
+// What stands in the world, but has not been in the picture yet: one program at every cut (the next shot of a film, the first word of a talk). There a picture that is held for a moment is not seen; made at the first sight of the thing, or while one
+// walks, it is. Before that the great fight of Verdant, an hour ahead (js/blightfx.js).
+const LATER = { world: null, done: null, L: [] };
+function readyCut() {
+  if (READY.off || READY.on || G.title || G.flight || !R.world || !R.renderer.compile || !POST.rt) return; if (LATER.world !== R.world) { LATER.world = R.world; LATER.done = new Set(); LATER.L = []; }
+  try { if (BLA.queue.length) { blArriveStep(true); return; } const L = LATER.L = LATER.L.filter(q => q[0].parent); if (!L.length) readyMissing(R.renderer.properties, LATER.done, L); if (!L.length) return; blGive(L); /* what makes no program costs nothing: then the next one */ for (const P of BLA.begun.splice(0)) if (P.program) P.getUniforms(); } catch (e) { console.warn('ready, cut', e); }
+}
+function readyMissing(pr, done, L) { // the next ones that have no program yet
+  R.scene.traverse(o => { if (L.length > 7 || !o.material || o.isLight) return; for (const m of [].concat(o.material)) { if (!m || !m.visible || L.length > 7) continue; const k = m.uuid + readyKind(o, R.scene); if (done.has(k)) continue; done.add(k); const q = pr.get(m); if (!(q.currentProgram && q.__version === m.version && !!q.instancing === !!o.isInstancedMesh && !!q.skinning === !!o.isSkinnedMesh)) L.push([o, m]); } });
+}
+{ const was = window.playDialogue; window.playDialogue = function () { readyCut(); return was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
 { const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); return v; }; }
 function readyWorld(id) {
