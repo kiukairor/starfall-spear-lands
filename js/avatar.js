@@ -164,6 +164,7 @@ const AvatarCreator = {
     if (this.three) return;
     const canvas = $('avatar-preview');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    folkBacks(renderer); // js/folk.js
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(canvas.width, canvas.height, false);
     renderer.shadowMap.enabled = true;

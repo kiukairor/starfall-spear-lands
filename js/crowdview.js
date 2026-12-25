@@ -109,8 +109,11 @@ function viewCrowd(dt) {
 function crowdShade(b, w) { const on = GFX.quality === 'high' || (w.hd ?? 9) < (b.shade ? 11 : 9); if (b.shade === on) return; if (!b.casts) { b.casts = []; b.model.traverse(o => { if (o.isMesh && o.castShadow) b.casts.push(o); }); } b.shade = on; for (const o of b.casts) o.castShadow = on; }
 // Whoever is behind the camera comes last, and is not drawn at all: a body costs a call wherever it stands. Their shadow does not reach into the picture from there.
 function crowdBehind(w, m = 5) { const c = R.camera, e = c && c.matrixWorld.elements; return !!e && isFinite(e[8]) && -((w.x - c.position.x) * e[8] + (w.z - c.position.z) * e[10]) < -m; }
+// On Light a body of today is dear (Card, 25 Dec): beyond 14 m whoever wears today is one of the simple shapes of js/todayfar.js, all of them in one or two calls.
+const crowdSimple = w => !!w.now && GFX.quality === 'light' && !!window.TODAY_SHAPES && (w.hd ?? 99) > (w.body ? 16 : 14);
 function crowdBodies(L, B, most = 12) {
-  const far = w => w.hd - (w.keep ? 8 : 0) + (w.hd > 7 && crowdBehind(w, 1) ? 14 : 0), C = L.filter(w => (w.hd ?? 99) < 30 && !w.ownModel).sort((a, b) => far(a) - far(b)).slice(0, most), keep = new Set(C);
+  const far = w => w.hd - (w.keep ? 8 : 0) + (w.hd > 7 && crowdBehind(w, 1) ? 14 : 0), C = L.filter(w => (w.hd ?? 99) < 30 && !w.ownModel && !crowdSimple(w)).sort((a, b) => far(a) - far(b)).slice(0, most), keep = new Set(C);
+  for (const b of B) if (b.w && crowdSimple(b.w)) { b.w.fade = 0; b.w.body = null; b.w = null; b.model.visible = false; }
   for (const b of B) if (b.w && !keep.has(b.w) && (b.w.hd > 33 || crowdHidden(b.w.x, b.w.z, 32) || C.some(w => !w.body && w.hd < 10))) { b.w.body = null; b.w = null; }
   for (const w of C) if (!w.body) { const f = B.filter(b => !b.w && !b.today === !w.now), b = w.now ? todayFind(f, w) : f.find(q => q.who === whoOf(w)) || (WALKERS.gl && (w.hd ?? 9) > 12 ? null : f.find(q => q.woman === w.woman) || f[0]); if (!b) continue; b.w = w; w.body = b; b.lampW = null; if (b.wear) { b.wear(w); b.bib = null; continue; } if (w.over) continue; w.coatHex = b.coat; w.fade = w.fade || 0; }
 }

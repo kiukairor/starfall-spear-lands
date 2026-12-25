@@ -37,7 +37,7 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/handbody.js`, `js/filmhands.js` | Hands for close pictures: the model and its fingers; who holds what in which film |
 | `js/glacius.js`, `js/icewave.js` | The lake that stands still, the great model of the worlds, the wave of ice |
 | `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
-| `js/folk.js` | The people: puts head, face, hair, beard, headgear and clothes of `assets/folk.js` together into one mesh with one material; skin, hair and cloth shading; moving mouths and eyelids; eyes that follow you |
+| `js/folk.js` | The people: puts head, face, hair, beard, headgear and clothes of `assets/folk.js` together into one mesh with one material; skin, hair and cloth shading; moving mouths and eyelids; eyes that follow you. Bodies are painted from outside only and have a lining where one can look in (`folkOutside`); on Light they have fewer corners beyond 8 m and beyond 25 m (`folkAfar`, `folkSpeck`), and nobody there throws a shadow |
 | `js/headgear.js` | Helmets, crown, space helmet and mask, and eight haircuts made from the modelled ones |
 | `js/people.js` | One-piece people: builds, shared tools, and the armoured trooper |
 | `js/talkcam.js` | The camera in conversations |

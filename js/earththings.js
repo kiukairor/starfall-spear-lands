@@ -48,7 +48,7 @@ function earthThingFill(J, ms) { // true when it is complete
 }
 function earthThingShow(root, J) {
   if (ETG.mesh) { root.remove(ETG.mesh); ETG.mesh.geometry.dispose(); ETG.mesh = null; } if (!J.v) return; const g = new THREE.BufferGeometry(), B = (n, a, k, y) => g.setAttribute(n, new THREE.BufferAttribute(a, k, y)), lo = new THREE.Vector3(...J.lo), hi = new THREE.Vector3(...J.hi);
-  B('position', J.p, 3); B('normal', J.N, 3, true); B('uv', J.u, 2); B('color', J.c, 4, true); B('aK', J.k, 4); g.setIndex(new THREE.BufferAttribute(J.i, 1)); g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2); ETG.mesh = new THREE.Mesh(g, earthWallMat()); root.add(ETG.mesh);
+  B('position', J.p, 3); B('normal', J.N, 3, true); B('uv', J.u, 2); B('color', J.c, 4, true); B('aK', J.k, 4); g.setIndex(new THREE.BufferAttribute(J.i, 1)); g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2); { const b = g.boundingSphere.center; b.y -= earthHigh(b.x, b.z); } /* the question what is in view (js/world.js) puts the height of the ground on every ball, and these corners carry it already: a shelter that stood alone in the pack was never drawn */ ETG.mesh = new THREE.Mesh(g, earthWallMat()); root.add(ETG.mesh);
 }
 // ETG.at = [-999, -999] asks for all of it in this very picture (js/knock.js: what you knocked over must be gone from the street); so does a jump.
 function earthThingStep(root) {

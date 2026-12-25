@@ -239,11 +239,13 @@ const LODS = Object.assign([], { tick: 0 });
 function lodFor(m, name, size) { LODS.push({ m, name, at: name === 'armory' ? 24 : 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; } // LIGHT: the armoury keeps its fine body longer, its coarse one has bronze where the dark screen and shield are
 function updateLods() {
   const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
-  if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
+  const town = GFX.quality === 'light' && !!G.planet && G.planet.id === 'earth'; // the wet streets of Limoges by night, where many people stand; under the sun of the other worlds one would miss their shadows
+  if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) { if (LODS[i].sh) LODS[i].sh.visible = true; LODS.splice(i, 1); } }
   for (const l of LODS) {
-    const e = l.m.matrixWorld.elements, far = Math.hypot(e[12] - c.x, e[14] - c.z) > l.at * k, lo = l.lo || SC_LIGHT[l.name];
+    const e = l.m.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[14] - c.z), far = d > l.at * k, lo = l.lo || SC_LIGHT[l.name];
     if (!lo) { if (far) askSculpt(l.name + '~'); else if (l.name && l.m.castShadow && !SC_WORKERS.asked.size) askSculpt(l.name + '~'); continue; } // close by it is only wanted for the shadow: after everything else
-    l.m.geometry = far ? lo : l.hi;
+    l.m.geometry = far ? (town && d > 8 && lo.userData.base ? (d > (l.m.geometry === lo.userData.speck ? 23 : 25) ? folkSpeck(lo) : folkAfar(lo)) : lo) : l.hi; // js/folk.js: fewer corners, no lining
+    if (l.sh) l.sh.visible = d < 8 || !town || earthNow() > 0.5; /* the morning after has a sun */ // Light: only people near the camera throw a shadow; it cost two more calls each, at any distance
   }
 }
 // Nobody sees in a shadow how fine a body is: while the shadows are drawn, everybody wears the light version, if it is there. The picture itself keeps the fine one, and there is no further call.
