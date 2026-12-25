@@ -798,6 +798,8 @@ function buildDecor() {
   }
   LAND.seenFrom = null; CLEARED.forEach(clearOut);
 }
+// While the picture of the shadows is drawn (js/light.js) every list of scenery ends after its near part: cliffs a hundred metres away were a quarter of a million triangles for nothing.
+function decorShade(on) { for (const d of R.decor || []) for (const im of d.ims) if (im.castShadow) { if (on) { im.userData.all = im.count; im.count = Math.min(im.count, d.close || 0); } else if (im.userData.all !== undefined) { im.count = im.userData.all; im.userData.all = undefined; } } }
 function streamDecor() {
   if (!R.decor) return;
   const c = R.camera, e = c.matrixWorld.elements, fx = -e[8], fz = -e[10], fl = Math.hypot(fx, fz) || 1, cx = c.position.x, cz = c.position.z, s = LAND.seenFrom;
@@ -805,20 +807,26 @@ function streamDecor() {
   if (s && Math.hypot(cx - s[0], cz - s[1]) < 1 && (fx * s[2] + fz * s[3]) / (fl * s[4]) > 0.996) return;
   LAND.seenFrom = [cx, cz, fx, fz, fl];
   const q = LEAF.uTreeFar.value = gfxLevel().far * (DV.sub ? 0.3 : 1), cone = Math.cos(Math.min(1.35, (c.fov * Math.PI / 360) * c.aspect + 0.35));
+  // Where the light comes from, on the ground, and how far the box of the shadows reaches to the side and along it (a little more: the list is only made anew after a metre).
+  const S = R.sun, T = S.target.position, wide = S.shadow.camera.right + 5; let sx = S.position.x - T.x, sz = S.position.z - T.z; const flat = Math.hypot(sx, sz) || 1, long = Math.min(48, wide * 60 / Math.max(8, S.position.y - T.y) + 6); sx /= flat; sz /= flat; const behind = sx * fx + sz * fz < -0.1 * fl; // the sun is behind the lens: what stands there throws its shadow into the picture
   for (const d of R.decor) {
-    let n = 0;
+    let n = 0, m = 0; // m: how many of them stand near enough to throw a shadow into the box of the sun; those come first in the list
     const far2 = (d.far * q) ** 2, min2 = (d.min * (DECOR_MIN[d.kind] ? q : 1)) ** 2;
     for (let i = 0; i < d.items.length; i++) {
       const dx = d.mats[i * 16 + 12] - cx, dz = d.mats[i * 16 + 14] - cz, r2 = dx * dx + dz * dz;
       if (r2 > far2 || r2 < min2) continue;
-      if (r2 > (d.tall ? 200 : 40) && !steep && (dx * fx + dz * fz) / (Math.sqrt(r2) * fl) < cone) continue;
+      const ex = d.mats[i * 16 + 12] - T.x, ez = d.mats[i * 16 + 14] - T.z, close = Math.abs(ex * sz - ez * sx) < wide && Math.abs(ex * sx + ez * sz) < long;
+      if (r2 > (d.tall ? 200 : 40) && !(d.tall && close && behind) && !steep && (dx * fx + dz * fz) / (Math.sqrt(r2) * fl) < cone) continue;
+      const to = close ? m : n;
       for (const im of d.ims) {
-        const a = im.instanceMatrix.array, o = n * 16, p = i * 16;
+        const a = im.instanceMatrix.array, o = to * 16, p = i * 16, ca = im.instanceColor && im.instanceColor.array;
+        if (to < n) { a.copyWithin(n * 16, o, o + 16); if (ca) ca.copyWithin(n * 3, to * 3, to * 3 + 3); }
         for (let k = 0; k < 16; k++) a[o + k] = d.mats[p + k];
-        if (im.instanceColor) { const ca = im.instanceColor.array; ca[n * 3] = d.cols[i * 3]; ca[n * 3 + 1] = d.cols[i * 3 + 1]; ca[n * 3 + 2] = d.cols[i * 3 + 2]; }
+        if (ca) { ca[to * 3] = d.cols[i * 3]; ca[to * 3 + 1] = d.cols[i * 3 + 1]; ca[to * 3 + 2] = d.cols[i * 3 + 2]; }
       }
-      n++;
+      n++; if (close) m++;
     }
+    d.close = m;
     for (const im of d.ims) { im.count = n; im.visible = n > 0; if (!n) continue; im.instanceMatrix.updateRange.count = n * 16; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) { im.instanceColor.updateRange.count = n * 3; im.instanceColor.needsUpdate = true; } }
   }
 }
