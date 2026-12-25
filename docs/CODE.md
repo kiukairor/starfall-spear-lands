@@ -28,7 +28,14 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
 | `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
-| `js/glacius.js` | The town, the towers, the traffic and the lake of Glacius |
+| `js/colossus.js` | the still figure of basalt by the lake: its body, its look, its ember |
+| `js/starkey.js` | the five star keys: cut glass with a light inside, a worn gold ring, the room in their facets |
+| `js/hall.js`, `js/hallbuild.js`, `js/halllight.js`, `js/hallwave.js` | Glacius: the Hall of Old Things: its plan and rules; the building; the light of three hundred lamps; the wave at the glass and what looks in |
+| `js/breakin.js`, `js/lamplighters.js`, `js/watch.js` | The night in the Hall: its seven steps; the rounds, light and noise of the keepers; the spyglass, Oren's plan and the snowflakes |
+| `js/lampbody.js`, `js/lampview.js` | The lamplighters' body; what one sees of the night: lamps, eyes in the dark, the case in the vault |
+| `js/page.js`, `js/walk.js`, `js/hill.js` | The last hour: the folded page, the walk with Voss, the hill with forty lights |
+| `js/handbody.js`, `js/filmhands.js` | Hands for close pictures: the model and its fingers; who holds what in which film |
+| `js/glacius.js`, `js/icewave.js` | The lake that stands still, the great model of the worlds, the wave of ice |
 | `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
 | `js/folk.js` | The people: puts head, face, hair, beard, headgear and clothes of `assets/folk.js` together into one mesh with one material; skin, hair and cloth shading; moving mouths and eyelids; eyes that follow you |
 | `js/headgear.js` | Helmets, crown, space helmet and mask, and eight haircuts made from the modelled ones |
@@ -68,9 +75,16 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/verdant.js`, `js/greenmore.js`, `js/greenend.js`, `js/flower.js` | Verdant: the five guardians, what else there is to find, the pot and the Queen, the landing |
 | `js/greenfolk.js`, `js/line.js`, `js/greenmoss.js`, `js/greencub.js`, `js/greenqueen.js` and the `*body.js` files | The guardians and the Queen: how they move, how they follow you, their modelled bodies (`assets/green.js`, `assets/queen.js`) |
 | `js/storm.js` | The storm over Verdant, its giant trees, its shafts of light, the lightning, and the morning after |
-| `js/blight.js` | The one fight of Verdant |
+| `js/blight.js`, `js/blightfx.js` | The one fight of Verdant: its rules, and how it looks and sounds |
 | `js/lantern.js`, `js/ghosts.js`, `js/case.js`, `js/ballroom.js`, `js/castle.js`, `js/moonrise.js`, `js/glass.js` | Nocturne: the lantern, those who are left, the case, the ball, the citadel, the first morning, the way there |
 | `js/score11.js` | The music of Verdant and Nocturne, tied to what happens |
+| `js/mood.js` | The light, sky, storm and mist of Haven, Glacius, Kesh and Pyra; the player's brightness |
+| `js/light.js` | "Light", the fourth level of graphics, for small old laptops |
+| `js/giveback.js`, `js/nightstage.js` | Pictures of worlds you left go back to the graphics card; what need not be drawn on Nocturne |
+| `js/guide.js` | What do I do now: the short line for every step, the lights on the ground, whoever waves to you |
+| `js/captain.js`, `js/speedtest.js` | Captain's mode, and its speed test |
+| `js/ending.js`, `js/gate.js` | The end of the story; the Void Gate |
+| `js/wardrobe.js`, `js/cloth.js`, `js/kits.js`, `js/flora.js`, `js/greenwood.js`, `js/worldtrees.js` | Clothes, the cape, what people use, small plants, the trees |
 
 ## Features
 
@@ -102,7 +116,7 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
   and ferns, and trees and bushes made of leaf cards.
 - **Graphics**: realistic lighting (sky reflections, film tone mapping, long sun shadows), a sky with clouds,
   sculpted rocks, trees and stone with surface detail, detailed characters, glowing neon (bloom),
-  the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Balanced" and "Fast" in the pause menu draw less; the game chooses by itself if it runs slowly, and never overrules your own choice.
+  the map's edge rolls up into hills with a natural line of trees and rocks, textured ground, grass that sways in the wind and bends around you, reflective water. "Balanced", "Fast" and "Light" in the pause menu draw less; the game chooses by itself if it runs slowly, and never overrules your own choice.
 - **Avatar**: man or woman, 12 skin tones from very light to very dark, hair, beards, headgear, suits
   (the armoured suit is the trooper body) and neon trims.
 - **Day and night**, weather per sector, recorded and synthesised sounds, and an orchestral score on recorded instruments that follows the action,

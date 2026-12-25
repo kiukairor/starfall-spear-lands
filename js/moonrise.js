@@ -22,8 +22,8 @@ function stairU(x, z, last) {
 function keepOnStair(o) {
   const [tx, tz, R0] = CITADEL.tower, x = o.x / PX, z = o.y / PX, r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.25) { o.u = -1; return -1; }
   let u = stairU(x, z, o.u >= -0.1 ? o.u : undefined); if (u < -0.06) u = -0.06; if (o.u > 2.8 && u > 2.9 || o.u >= 2.99 && r < 1.5) { // the flat stone at the top
-    if (r < 1.45 || Math.abs(u - 3) > 0.12 && r < 2.2) { o.u = 3; return 3; } if (u < 2.88 || r > 2.2) { const f = u - Math.floor(u); if (f > 0.7 && f < 0.97) { o.u = 2 + f; } else { const k = Math.min(r, 2.1) / r; o.x = (tx + (x - tx) * k) * PX; o.y = (tz + (z - tz) * k) * PX; o.u = 3; return 3; } } }
-  u = Math.min(u, 3); o.u = u; const want = u < 0.03 && z < tz - 6 ? Math.max(r, stairR(u) - 0.55) : clamp(r, stairR(u) - 0.55, stairR(u) + 0.55); if (Math.abs(want - r) > 0.001) { o.x = (tx + (x - tx) / r * want) * PX; o.y = (tz + (z - tz) / r * want) * PX; } return u; // where the bridge comes in there is no outer wall, but the second turn of the stair stands behind the first like one
+    if (r < 1.45 || Math.abs(u - 3) > 0.12 && r < 2.2) { o.u = 3; return 3; } if (u < 2.88 || r > 2.2) { const f = u - Math.floor(u); if (f > STAIR_END - 1.98 && f < 0.97) { o.u = 2 + f; } else { const k = Math.min(r, 2.1) / r; o.x = (tx + (x - tx) * k) * PX; o.y = (tz + (z - tz) * k) * PX; o.u = 3; return 3; } } }
+  u = Math.min(u, 3); o.u = u; const want = u < 0.03 && z < tz - 6 ? Math.max(r, stairR(u) - 0.55) : clamp(r, Math.max(stairR(u) - 0.55, mix(CITADEL.top + 0.05, 1.5, clamp((u - STAIR_END) / 0.2, 0, 1))), stairR(u) + 0.55); if (Math.abs(want - r) > 0.001) { o.x = (tx + (x - tx) / r * want) * PX; o.y = (tz + (z - tz) / r * want) * PX; } return u; // where the bridge comes in there is no outer wall, but the second turn of the stair stands behind the first like one
 }
 
 // ---------- What it is made of ----------
@@ -34,16 +34,16 @@ function buildMoon(g) {
   const pic = cityTexture('moon-skin', 1024, 512, (c, w, h) => { c.fillStyle = '#cfc6b2'; c.fillRect(0, 0, w, h); }); if (window.SF_ASSETS && SF_ASSETS.moon) { const im = new Image(); im.onload = () => { pic.image.getContext('2d').drawImage(im, 0, 0, 1024, 512); pic.needsUpdate = true; }; im.src = 'data:image/webp;base64,' + SF_ASSETS.moon; SF_ASSETS.moon = null; }
   const moon = V.moon = new THREE.Group(); V.ball = mesh(geo('mn-ball', () => new THREE.SphereGeometry(MOON_R, 40, 28)), new THREE.MeshBasicMaterial({ map: pic, color: new THREE.Color(1.34, 1.22, 0.98), fog: false }), 0, 0, 0, moon); V.ball.castShadow = false; V.halo = glow('#ffe6b0', 2.9, 0, 0, 0, moon, 0.4); V.halo.material = V.halo.material.clone(); V.halo2 = glow('#a8c0ff', 7, 0, 0, 0, moon, 0.2); V.halo2.material = V.halo2.material.clone(); g.add(moon);
   V.cloth = clothOver(MOON_R * 1.04, '#17151d'); V.cloth.position.set(COVER.x, 0.62, COVER.z); g.add(V.cloth); V.key = makeStarKey(KEY_COLORS[3]); V.key.scale.setScalar(0.55); g.add(V.key);
-  const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), stone(), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
+  const stone_ = mesh(geo('mn-stone', () => new THREE.CylinderGeometry(0.95, 1.05, 0.12, 9)), blackStone('near', { color: '#e4dcc8' }), CITADEL.tower[0], 0.06, CITADEL.tower[1], g); stone_.receiveShadow = true;
 }
 
 // ---------- The step ----------
 
 OWN_STEPS.n_moon = {
-  at: () => { if (!nightBook().moonKey) return placeOf(COVER.x, COVER.z, 'The cloth'); if (!MN.carry) return placeOf(COVER.x, COVER.z, 'The moon'); if (MN.u > 2.6) return null; return MN.u > 0.05 ? null : placeOf(...stairAt(0), 'The stair'); },
-  now: () => (!nightBook().moonKey ? 'Take the Star Key off the cloth' : !MN.carry ? 'Take the moon in both hands' : MN.u > 2.9 ? 'Let go.' : 'Carry the moon up the stair'),
-  hint: () => (MN.carry ? (MN.u > 2.9 ? `Press ${K('e')}. Open your hands.` : 'Walk up. It cannot fall. Nothing here can.') : `Walk to it, and press ${K('e')}.`),
-  skip() { nightBook().moonKey = 1; if (!MN.V) { chapterMark('n_moon'); return; } const [tx, tz] = CITADEL.tower; G.player.x = tx * PX; G.player.y = (tz + 0.4) * PX; MN.u = G.player.u = 3; MN.carry = true; letGo(); }, // the morning is always seen
+  at: () => { if (morningCame()) return null; if (!nightBook().moonKey) return placeOf(COVER.x, COVER.z, 'The cloth'); if (!MN.carry) return placeOf(COVER.x, COVER.z, 'The moon'); if (MN.u > 2.6) return null; return MN.u > 0.05 ? null : placeOf(...stairAt(0), 'The stair'); },
+  now: () => (morningCame() ? 'Watch the sun come up' : !nightBook().moonKey ? 'Take the Star Key off the cloth' : !MN.carry ? 'Take the moon in both hands' : MN.u > 2.9 ? 'Let go.' : 'Carry the moon up the stair'),
+  hint: () => (morningCame() ? '' : MN.carry ? (MN.u > 2.9 ? `Press ${K('e')}. Open your hands.` : 'Walk up. It cannot fall. Nothing here can.') : `Walk to it, and press ${K('e')}.`),
+  skip() { if (morningCame()) { MN.still = Math.min(MN.still || 0, 0.01); return; } /* in the quiet after the film: on, not the film again */ nightBook().moonKey = 1; if (!MN.V) { chapterMark('n_moon'); return; } const [tx, tz] = CITADEL.tower; G.player.x = tx * PX; G.player.y = (tz + 0.4) * PX; MN.u = G.player.u = 3; MN.carry = true; letGo(); }, // the morning is always seen
 };
 const moonAt = () => { const [x, z] = heroAt(), a = G.player.angle; return [x + Math.cos(a) * 0.3, z + Math.sin(a) * 0.3]; };
 function stepMoon(dt) {
@@ -149,7 +149,7 @@ function viewSky() {
 // ---------- What it looks like ----------
 
 function viewMoon(dt) {
-  const V = MN.V; if (!V) return; const t = G.time, b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); { const c = R.camera.position, x = p.x / PX, z = p.y / PX, dx = Math.max(0, Math.min(Math.abs(x - BALLROOM.cx), Math.abs(c.x - BALLROOM.cx)) - 12), dz = Math.max(0, Math.min(Math.abs(z - BALLROOM.cz), Math.abs(c.z - BALLROOM.cz)) - 7.5), want = !morningCame() && BR.near && !F ? 1 - clamp(Math.hypot(dx, dz) / 1.4, 0, 1) : 0;
+  const V = MN.V; if (!V) return; const t = viewTime(), b = nightBook(), p = G.player, m = V.moon, F = MN.film; viewSky(); stepCloudSea(dt); { const c = R.camera.position, x = p.x / PX, z = p.y / PX, dx = Math.max(0, Math.min(Math.abs(x - BALLROOM.cx), Math.abs(c.x - BALLROOM.cx)) - 12), dz = Math.max(0, Math.min(Math.abs(z - BALLROOM.cz), Math.abs(c.z - BALLROOM.cz)) - 7.5), want = !morningCame() && BR.near && !F ? 1 - clamp(Math.hypot(dx, dz) / 1.4, 0, 1) : 0;
     BR.roof = damp(BR.roof || 0, want, R.cam.ready ? 2.4 : 60, dt); const k = BR.roof; if (k > 0.004) { lookFx.lid[0] = 58 * Math.pow(2.2 / 58, k); lookFx.lid[1] = 132 * Math.pow(11 / 132, k); lookFx.dim = Math.pow(0.11, k); } } // the dark under the roof: it comes as you step in and goes as you step out, never from one picture to the next
   const shadeUp = chapterHas('n_shade') || chapterNext('nocturne') === 'n_shade' || BR.near; // seen only from the arena on
   if (MN.carry) {
@@ -167,6 +167,7 @@ function viewMoon(dt) {
   V.key.visible = !b.moonKey; if (V.key.visible) { V.key.position.set(COVER.x, c.position.y + MOON_R + 0.12, COVER.z); V.key.rotation.set(0.35, t * 0.2, 0.2); }
   // The ink: all of it, or what the film has left of it, or half of it at night afterwards.
   const came = morningCame(), night = nightAmount(); lookFx.ink = F ? (F.done ? 0 : 1) : came ? 0 : 1; lookFx.scratch = F ? 1 - 0.6 * MN.day : 1; if (F) { lookFx.inkTop = F.ink; if (F.wide > 0) inkLight(CITADEL.tower[0], CITADEL.tower[1], F.wide); } // after the first morning the ink never comes back, not even at night
+  viewBlackStone(); // js/blackstone.js
   if (m.visible) inkLight(m.position.x, m.position.z, F ? Math.max(9 * (1 - F.up * 4), m.scale.x * MOON_R * 2.6 + 0.6) : MN.carry ? 9 : 3.4, m.position.y + hillAt(m.position.x, m.position.z)); if (m.visible) lookFx.lights[lookFx.lights.length - 1].first = true; // the one thing in this world that shines keeps its colour all the way up
 }
 function moonHands(model, at, h, k = 1) { // both palms under it

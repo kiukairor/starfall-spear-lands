@@ -73,25 +73,29 @@ function ringMaterial(color) {
 // The sky of space, in the colours of the world ahead.
 function flightSky(L) {
   return new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
-    uniforms: { a: { value: new THREE.Color(L.day.top) }, b: { value: new THREE.Color(L.dusk) } },
+    uniforms: { b: { value: new THREE.Color(L.dusk) } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    // Two clouds of gas, coloured like the sky and the sunset of the world ahead, cut by dark dust, with fixed stars.
-    fragmentShader: `uniform vec3 a, b; varying vec3 vD;
+    fragmentShader: `uniform vec3 b; varying vec3 vD;
       float h(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float n(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
       float fbm(vec3 p) { float v = 0.0, w = 0.5; for (int i = 0; i < 5; i++) { v += n(p) * w; p = p * 2.03 + 1.7; w *= 0.5; } return v; }
       void main() {
-        vec3 d = normalize(vD);
-        float w = fbm(d * 2.2 + 3.0), g = smoothstep(0.42, 0.8, fbm(d * 2.6 + w * 1.6)), g2 = smoothstep(0.45, 0.85, fbm(d * 3.4 - w * 1.3 + 9.0));
-        float dust = smoothstep(0.35, 0.7, fbm(d * 6.0 + w * 2.0 + 20.0));
-        vec3 c = vec3(0.0016, 0.0021, 0.0034) + b * (g2 * g * 0.62 + g2 * 0.12) * mix(0.15, 1.0, dust) + a * g * 0.05; // mood: space is black; one ember of gas in the colour of the world ahead
-        // A bright river of far-off stars across the sky, and the glow around the sun of these worlds.
-        float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.86, -0.25))) * 3.6, 2.0)); c += mix(b, vec3(0.86, 0.88, 0.92), 0.8) * band * (0.008 + 0.10 * smoothstep(0.3, 0.75, fbm(d * 7.0 + 5.0))) * mix(0.25, 1.0, dust);
-        float su = max(0.0, dot(d, ${SPACE_SUN_GLSL})); c += vec3(1.0, 0.94, 0.86) * (pow(su, 2600.0) * 40.0 + pow(su, 60.0) * 0.16);
+        // mood: one wall of dust from the lower left to the upper right, behind every world one flies to: cold and blue on the side away from the sun, rust where it is lit, a dark rift down
+        // its middle that swallows the stars. Everything beside it is black. Four clouds of noise instead of the five it had before.
+        vec3 d = normalize(vD), S = ${SPACE_SUN_GLSL}, across = normalize(vec3(0.40, 0.86, -0.20)); float t = dot(d, across);
+        vec3 P = d * 2.6 + across * t * 2.5; float w = fbm(P + 3.0), m = t + (w - 0.5) * 0.46, body = smoothstep(0.44, 0.03, abs(m)); // squeezed across, so that it runs along the wall
+        vec3 Q = P * 2.1 + w * 1.5; float den = fbm(Q), lit = clamp(0.30 + (den - fbm(Q + S * 0.30)) * 5.0, 0.0, 1.6); // thinner towards the sun: that side shines
+        float dust = body * smoothstep(0.30, 0.66, den), rift = smoothstep(0.13, 0.015, abs(m + 0.05 + (den - 0.5) * 0.30)) * smoothstep(0.34, 0.52, den);
+        vec3 cold = vec3(0.036, 0.052, 0.082), rust = mix(vec3(0.150, 0.066, 0.034), b * 0.22, 0.35); // a third of the rust is the evening of the world ahead
+        vec3 c = vec3(0.0016, 0.0021, 0.0034) + 1.35 * dust * mix(cold, rust, smoothstep(-0.10, 0.20, m + (den - 0.5) * 0.3)) * (0.30 + 1.9 * lit * lit) * (1.0 - 0.90 * rift) + vec3(0.027, 0.035, 0.051) * body * (0.35 + 0.65 * w);
+        c += vec3(0.60, 0.28, 0.12) * pow(smoothstep(0.60, 0.80, den), 2.0) * body * lit * (1.0 - rift); // where new stars are born
+        // A bright river of far-off stars behind the dust, and the glow around the sun of these worlds.
+        float band = exp(-pow(t * 3.2, 2.0)), hide = (1.0 - 0.55 * dust) * (1.0 - 0.85 * rift); c += mix(b, vec3(0.86, 0.88, 0.92), 0.8) * band * (0.004 + 0.055 * smoothstep(0.35, 0.75, fbm(d * 7.0 + 5.0))) * hide;
+        float su = max(0.0, dot(d, S)); c += vec3(1.0, 0.94, 0.86) * (pow(su, 2600.0) * 40.0 + pow(su, 60.0) * 0.16);
         for (int k = 0; k < 2; k++) { // stars in two sizes: a fine dust, and a few that shine
           vec3 q = d * (k == 0 ? 260.0 : 120.0), id = floor(q); float r = h(id), s = step((k == 0 ? 0.988 : 0.9972) - band * 0.02, r) * smoothstep(k == 0 ? 0.34 : 0.24, 0.0, length(fract(q) - 0.5));
-          c += mix(vec3(1.0, 0.86, 0.72), vec3(0.84, 0.92, 1.0), fract(r * 733.0)) * s * (k == 0 ? 0.25 + 0.5 * fract(r * 991.0) : 1.6);
+          c += mix(vec3(1.0, 0.86, 0.72), vec3(0.84, 0.92, 1.0), fract(r * 733.0)) * s * (k == 0 ? 0.25 + 0.5 * fract(r * 991.0) : 1.6) * hide;
         }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -225,7 +229,7 @@ function startFlight(to, onArrive) {
   const plan = planFlight(to);
   buildSculpt('fighter');
   if (plan.legs.some(l => l.k === 'frigate')) buildSculpt('frigate');
-  prepareBodies(to); BODY_QUEUE.unshift('hub_' + to.id);
+  prepareBodies(to); if (BODIES['hub_' + to.id]) BODY_QUEUE.unshift('hub_' + to.id); /* R12: Glacius has no hub any more, the Hall is one */
   const F = buildFlightScene(to);
   Object.assign(F, { to, onArrive, ep: plan.ep, owed: plan.owed, loot: [], allies: [], prizes: [], earned: 0, jammers: null, ward: null, rival: null, z: 0, x: 0, y: 0, vx: 0, vy: 0, speed: 40, bumpT: 0, shake: 0, got: 0, kills: 0, t: 0, st: 0, shield: 100, down: 0, fireT: 0, side: 1, mslT: 0, done: false, hitT: 0,
     plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 3.4, line: null, age: 0, n: 0, text: '' } });
@@ -291,7 +295,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true; if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
+  F.done = true; closeHill(F); if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -368,7 +372,7 @@ function updateFlight(dt) {
     const tx = -((AIM.sx / window.innerWidth) * 2 - 1) * FLIGHT.tube * 1.15, ty = -((AIM.sy / window.innerHeight) * 2 - 1) * FLIGHT.tube * 0.85;
     ax = clamp((tx - F.x) / 4, -1, 1); ay = clamp((ty - F.y) / 4, -1, 1);
   }
-  if (F.last && (leg === 'break' || leg === 'home' || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
+  if (F.last && (leg === 'break' || leg === 'home' || leg === 'hill' && F.st > 4 || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   if (launch && !F.last || ek > 0.3) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   F.vx += (ax * 42 - F.vx) * Math.min(1, dt * 4);
   F.vy += (ay * 32 - F.vy) * Math.min(1, dt * 4);
@@ -450,6 +454,7 @@ function updateFlight(dt) {
   cam.up.set(0, 1, 0); cam.lookAt(fv[1]); cam.rotation.z += -F.vx * 0.0045 * ck2;
   const fov = launch ? mix(44, 62, ck2) : 62 + clamp((F.speed - FLIGHT.cruise) / 110, 0, 1) * 17 + ek * 4;
   F.fov = (F.fov || fov) + (fov - (F.fov || fov)) * Math.min(1, dt * 5);
+  if (F.hill && F.hill.on) F.fov = F.hillFov;
   if (Math.abs(cam.fov - F.fov) > 0.05) { cam.fov = F.fov; cam.updateProjectionMatrix(); }
 
   if (updateLeg(F, F.plan[F.stage], dt)) nextLeg(F);
@@ -592,7 +597,7 @@ function updateFlightHud() {
 function drawFlightHud(F) {
   const c = R.octx, W = window.innerWidth, H = window.innerHeight, cam = F.camera;
   c.clearRect(0, 0, W, H);
-  if (F.white > 0) { c.fillStyle = F.last ? `rgba(236,246,255,${Math.min(1, F.white)})` : `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
+  if (F.white > 0) { const off = typeof FLASHES !== 'undefined' && !FLASHES.on; /* pause menu, "Lightning flashes: off": no white; between two ages a dark veil hides the change instead */ c.fillStyle = off ? `rgba(6,9,15,${F.last ? Math.min(1, F.white) : 0})` : F.last ? `rgba(236,246,255,${Math.min(1, F.white)})` : `rgba(255,236,210,${F.white * 0.85})`; c.fillRect(0, 0, W, H); F.white -= R.realDt * 1.6; }
   const leg = F.leg; if (F.last || leg === 'launch' || leg === 'approach' || (F.choice && !F.choice.over)) return;
   cam.updateMatrixWorld();
   const at = v => { v.project(cam); return v.z < 1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };

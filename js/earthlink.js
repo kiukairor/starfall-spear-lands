@@ -4,14 +4,14 @@
 
 // ---------- Places: the design's own spots; x, z is the nearest point where somebody can stand ----------
 const EARTH_PLACES = {
-  forecourt: [540, 387, 30], taxi: [556, 394, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [564, 383, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
+  forecourt: [540, 387, 30], taxi: [573.5, 385, 8], station: [575, 340, 26], stationdoor: [564, 374, 7], sidedoor: [545, 350, 3], tower: [538, 389, 8], cityhall: [490.4, 537.4, 6], market: [390, 430, 40], hole: [385, 520, 50], hanging: [385, 520, 50], root: [430, 560, 4], cathedral: [610, 575, 40], belfry: [577, 556, 7],
   oldbridge: [700, 640, 35], bench: [688, 628, 2], bridge2: [589, 770, 32], kiln: [735, 470, 8], garden: [300, 440, 30], busstop: [432.5, 467.5, 3], cage: [720, 250, 4], cagestairs: [717.6, 267.5, 2], laneroofs: [221.5, 509, 14], cabin: [665, 195, 4], quay: [455, 700, 5], customs: [400, 830, 12], cattle: [735, 668, 8], pagoda: [170, 498, 6], bell: [170, 505, 5], leonie: [432, 566, 2],
   leaf: [645, 221, 8], avenue: [776, 338, 40], zigzag: [726, 744, 20], arch: [344, 92, 10], seafront: [170, 206, 30], arcade: [473, 829, 20], hung: [880, 462, 38], steps: [455, 690, 6], landing: [656, 872, 5],
 };
 function earthPlaces() {
   if (EARTH.places) return EARTH.places; const P = EARTH.places = {}, L = LAND_CACHE.earth, on = (x, z) => sampleField(L.d, L.n, x, z) < -0.75, was = LAND.lo; LAND.lo = 0;
   for (const id in EARTH_PLACES) { const [x, z, r] = EARTH_PLACES[id]; let q = null; for (let d = 0; d < 60 && !q; d += 0.5) for (let a = 0, n = Math.max(1, Math.ceil(d * 6)); a < n && !q; a++) { const X = x + Math.cos(a / n * TAU) * d, Z = z + Math.sin(a / n * TAU) * d; if (on(X, Z)) q = [X, Z, d]; } P[id] = { id, x: q ? q[0] : x, z: q ? q[1] : z, r, piece: earthPiece(x, z), at: [x, z], moved: q ? q[2] : -1 }; }
-  LAND.lo = was; return P;
+  if (typeof EARTH_SEAT !== 'undefined') Object.assign(P.bench, { x: EARTH_SEAT.x, z: EARTH_SEAT.z }); LAND.lo = was; return P;
 }
 
 // ---------- The ground at a point ----------
@@ -69,7 +69,7 @@ function stepEarth(dt) {
   if (earthJob && !G.dialogue && !G.cine) { // the job you said yes to: this is the ONLY place that calls step, in every step of the rules, never during a talk or a film
     const j = jobs[earthJob]; if (j && j.step) j.step(dt); const a = j && earthJob && (j.anchor ? j.anchor() : j.place && earthSpot(j.place)); // 60 m away from what it is about, for three seconds: put down
     if (a) { earthAway = Math.hypot(G.player.x / PX - a.x, G.player.y / PX - a.z) > (j.reach || 60) ? earthAway + dt : 0; if (earthAway > 3) jobDrop(); } }
-  if (!G.kart && !G.cine && !G.dialogue && !G.nearPlace) for (const w of EARTH_WAYS) for (const up of [0, 1]) { const x = w[1 + up * 2], z = w[2 + up * 2]; if (Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 1.7) G.nearPlace = { kind: 'odd', text: w[5 + up], use: () => earthClimb(w, up) }; }
+  if (!G.kart && !G.cine && !G.dialogue && !G.nearNpc && (!G.nearPlace || G.nearPlace.text === 'ask the way')) for (const w of EARTH_WAYS) for (const up of [0, 1]) { const x = w[1 + up * 2], z = w[2 + up * 2]; if (Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 2.8) G.nearPlace = { kind: 'odd', text: w[5 + up], use: () => earthClimb(w, up) }; }
   const r = G.rain || (G.rain = { k: 0.5, grip: 0.9 }), t = G.time, want = dawnK() > 0.5 ? 0 : EARTH.rainFix !== undefined ? EARTH.rainFix : clamp(0.5 + 0.3 * Math.sin(t / 57) + 0.28 * Math.sin(t / 23 + 1.3) * Math.sin(t / 91), 0.12, 1);
   r.k += (want - r.k) * Math.min(1, dt * 0.35); r.grip = 1 - 0.2 * sstep(0.05, 1, r.k);
 }
@@ -88,7 +88,7 @@ function lampSet(place, on = true) { const q = earthSpot(place), S = EARTH.jobLa
 // jobs.e_bus = { place: 'busstop', begin(), step(dt), drop(), skip() } : filled by whoever builds the job. begin when you say yes, step in every picture, drop when you leave it, skip for the Captain.
 let earthJob = null, earthAway = 0; // the job that runs, and for how long you have been too far from it
 function jobStart(id) { if (earthJob) jobDrop(); earthJob = id; earthAway = 0; const j = jobs[id]; if (j && j.begin) j.begin(); }
-function jobDrop() { const j = jobs[earthJob]; earthJob = null; if (j && j.drop) j.drop(); }
+function jobDrop() { const id = earthJob, j = jobs[id]; earthJob = null; if (j && j.drop) j.drop(); if (id && typeof jobLeft === 'function') jobLeft(id); } // jobLeft (js/earthtale.js) says that it waits for you
 function jobDone(id) { const E = earthProg(); if (E.done[id]) return false; const j = jobs[id] || {}, q = j.place && earthSpot(j.place); if (earthJob === id) earthJob = null; E.done[id] = 1; if (q) { lampSet(j.place, false); streetLit(j.place); moodAdd(q.piece, 0.45); } for (let i = 0; i < 7; i++) moodAdd(i, 0.08); if (j.seam !== undefined) { E.seams[j.seam] = 1; earthMend(j.seam); } earthMoodFill(); radioSay('done_' + id); saveGame(); return true; }
 const EARTH_EXTRAS = []; // { tab: 'extras', name, go }: what the Captain can start on Earth
 

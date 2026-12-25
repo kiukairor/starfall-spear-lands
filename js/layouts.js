@@ -10,6 +10,9 @@
 // The Black Citadel of Nocturne, in metres. hall, ramp and bridge: x0, z0, x1, z1. court and clock: x, z, radius. arena: x, z, radius, height of its floor.
 // tower: x, z, radius, width of the stair, how far it climbs (three turns, starting at `turn`, towards the east); top: radius of the last stone.
 const CITADEL = { hall: [27, 17, 51, 32], court: [18.6, 24.5, 7.2], clock: [7.6, 24.5, 4.4], ramp: [5.4, 28.6, 8.6, 37.2], arena: [16, 45.5, 11.5, 5], bridge: [13, 56, 16.2, 59.4], tower: [14.5, 66, 8.2, 1.8, 13], turn: -Math.PI / 2, top: 2.35 };
+// How high the winding stair is after u turns, in turns: near the end a little steeper, so that it has reached the roof (3) where it runs into the round stone on top (STAIR_END), and nobody hops up the last metre and a half.
+const STAIR_END = 2.72, STAIR_STEEP = [2.1, (3 - STAIR_END) / (STAIR_END - 2.1)];
+const stairRise = u => clamp(u + STAIR_STEEP[1] * Math.max(0, u - STAIR_STEEP[0]), 0, 3);
 function citadelD(x, z) { // distance to its floors, negative on them
   const C = CITADEL, box = (a, b, c, d) => Math.max(a - x, x - c, b - z, z - d), disc = q => Math.hypot(x - q[0], z - q[1]) - q[2];
   return Math.min(box(...C.hall), box(50, 23, 55, 26), box(24, 23.2, 28, 25.8), disc(C.court), box(10.5, 23.2, 13.5, 25.8), disc(C.clock), box(C.ramp[0], 27, C.ramp[2], 39), disc(C.arena), box(...C.bridge), disc(C.tower));
@@ -52,36 +55,28 @@ const LAYOUTS = {
       ['whisper_woods', 'patrol', 88, 32, ['cyber_wolf', 'cyber_wolf'], 74, 32], ['whisper_woods', 'sentry', 112, 28, ['syndicate_gunner']], ['whisper_woods', 'ambush', 124, 34, ['syndicate_thug', 'syndicate_gunner']], ['whisper_woods', 'elite', 118, 60, ['cyber_wolf']], ['whisper_woods', 'sleep', 71, 14, ['syndicate_thug']],
     ],
   },
-  glacius: {
-    style: { glacius_base: ['cliff', 6.5], snow_peaks: ['cliff', 8], cryo_lab: ['cliff', 7], frozen_lake: ['bank', 3] },
-    rooms: [[106, 108, 14, 0], [120, 119, 7.5, 0], [106, 44, 11, 0], [122, 18, 9, 0], [84, 22, 7.5, 1.8], [126, 70, 5, 2.4], [50, 112, 8.5, 2.4], [22, 122, 8.5, 5.2], [22, 92, 8, 2.8], [52, 88, 5.5, 3.4],
-      [34, 32, 21, 0], [60, 58, 5, 1.6], [8, 62, 5, 1.2]],
-    paths: [[5.2, 104, 96, 110, 87, 102, 78, 110, 68, 104, 56, 106, 44], [4.4, 110, 68, 119, 74, 126, 70], [5, 112, 38, 124, 32, 122, 18], [5, 100, 38, 90, 34, 84, 22], [4.4, 84, 22, 98, 14, 110, 20, 122, 18],
-      [5.2, 94, 110, 83, 116, 74, 107, 63, 115, 50, 112], [5, 50, 112, 40, 121, 32, 114, 22, 122], [4.6, 50, 112, 44, 100, 52, 88], [4.8, 22, 122, 12, 110, 24, 102, 22, 92], [4.6, 52, 88, 38, 92, 22, 92], [4.8, 22, 92, 14, 80, 24, 70, 20, 60, 28, 50],
-      [5, 54, 28, 64, 32, 73, 24, 84, 22], [4.4, 48, 46, 60, 58], [4, 20, 60, 8, 62]],
-    rocks: [[108, 49, 1.8], [102, 41, 1.4], [120, 22, 1.4], [24, 95, 1.5], [49, 109, 1.5], [40, 45, 2.4], [21, 23, 2.2], [47, 20, 1.8]],
-    caves: [[2.5, 14, 81, 15, 78, 20, 74, 24, 70, 22, 65], [2.4, 97, 14.5, 101, 15.2, 106, 18]],
+  glacius: { // R12: one museum beside a stopped lake. Its ground plan is HALL in js/hall.js; hallField says where one can walk, in straight lines.
+    style: { glacius_base: ['bank', 1.5], snow_peaks: ['bank', 2.6], cryo_lab: ['bank', 2.6], frozen_lake: ['bank', 1.9] },
+    field: (x, z) => hallField(x, z), keep: (ent, r) => hallKeep(ent, r), under: (x, z) => hallUnder(x, z), hole: (x, z) => hallHole(x, z), cam: (x, y, z) => hallCam(x, y, z), swept: (x, z) => x > 52 && x < 141 && z > 7 && z < 52 || x > 30 && x < 58 && Math.abs(z - 32) < 6 + (x - 30) * 0.5 || Math.hypot(x - 39, z - 19.5) < 7.5 /* nothing grows round the Colossus */, solids: (z, put) => hallSolids(z, put),
+    rooms: [[34, 32, 21, 0], [134, 32, 6, 0], [92, 32, 14, 0]], paths: [[3, 133, 24, 133, 13.4, 118, 13.4, 118, 18]], rocks: [], caves: [],
     ice: [34, 32, 17],
-    home: { t: [106, 106], ship: [14.2, 13], hub: [-6.5, -8.5, 0.4], kart: [9.5, -5.6, -1.2], npc: [[-5.4, 1.6], [-1.6, 8]], houses: [[-11, 1.8, 0.6, 1.5], [4.6, -10.5, 0.62, -0.5], [2, 13.2, 0.55, 3.1]],
-      solid: [[97.2, 102.6, 1], [109.4, 104.2, 1], [101.6, 117.4, 1], [106.6, 97.4, 1], [112.2, 118.6, 1], [104.4, 114.7, 0.5], [96.7, 116.6, 0.7], [95.2, 114.9, 0.7], [94.3, 112.8, 0.7], [99.6, 114.6, 0.5], [98, 116.4, 0.5], [115.6, 122.6, 1.5]] },
-    t: { snow_peaks: [22, 90], cryo_lab: [106, 46], frozen_lake: [51, 44] },
-    q: { cryo_lab: [[122, 17]], frozen_lake: [[[17, 38], [50, 30], [31, 14]], [34, 31]] },
+    home: { t: [131.4, 38.6], start: [4.6, -5.8, Math.PI], ship: [3.6, -13.6], hub: [-21, 76, 0], kart: [-26, 78, 0], npc: [[-6.6, -9.4], [-68, -4]], houses: [], solid: [] },
+    t: { snow_peaks: [20, 122], cryo_lab: [122, 122], frozen_lake: [47, 47.6] },
+    q: {},
     places: [
-      ['g_top', 'snow_peaks', 'vista', 20, 125, 'The Roof of Glacius', 'Above the clouds. The lake looks like an eye from here, and it is looking back.'],
-      ['g_hut', 'snow_peaks', 'rest', 53, 87, 'The Climber\'s Shelter', 'Four names are scratched on the wall. Three are crossed out.'],
-      ['g_den', 'snow_peaks', 'cache', 17, 95, 'The Yeti\'s Larder', 'Boots, a sled, a whole crate of supplies. It keeps what it cannot eat.', { gold: 160, potion: 1 }],
-      ['g_core', 'cryo_lab', 'log', 101, 48, 'Lab Terminal Seven', '"The thing under the lake is not frozen. It is waiting. I asked for a transfer."'],
-      ['g_serv', 'cryo_lab', 'cache', 83, 19, 'Cold Storage', 'Row after row of empty pods, and one that is not.', { gold: 140, weapon: 'frost_carbine' }],
-      ['g_ledge', 'cryo_lab', 'shrine', 127, 69, 'The Frozen Hymn', 'Wind plays the ice like pipes. Stand still and it becomes a tune.'],
-      ['g_isle', 'frozen_lake', 'shrine', 61, 59, 'The Keeper\'s Lamp', 'A lamp that has burned for nine thousand years. Your hands stop shaking. The glass is the same as in the lights of the Lumen.'],
-      ['g_boat', 'frozen_lake', 'log', 38, 47, 'The Ice Boat', '"We saw a light under us, moving. Then we saw that it was following the boat."'],
-      ['g_cave', 'frozen_lake', 'cache', 7, 62, 'Smuggler\'s Grotto', 'Syndicate seals, all broken. Somebody was robbing the robbers.', { gold: 200, potion: 2 }],
+      ['g_isle', 'glacius_base', 'shrine', 102, 42.4, 'The Keeper\'s Lamp', 'A lamp that has burned for nine thousand years. Your hands stop shaking. The glass is the same as in the lights of the Lumen.'],
+      ['g_core', 'frozen_lake', 'log', 60.6, 24.2, 'Lab Terminal Seven', '"The thing under the lake is not frozen. It is waiting. I asked for a transfer."'],
+      ['g_boat', 'frozen_lake', 'log', 60.4, 40.6, 'The Ice Boat', '"We saw a light under us, moving. Then we saw that it was following the boat."'],
+      ['g_wing', 'glacius_base', 'log', 100, 27.5, 'A Wing', '"Wing, right. Found beside a furrow of black glass. The left one was never handed in."'],
+      ['g_flag', 'glacius_base', 'log', 84, 36.5, 'A Flag', '"Two eyes, nine teeth. Found on the terrace. Nobody had seen a ship. It smells of smoke, and it is still wet."'],
+      ['g_draw', 'glacius_base', 'log', 108, 36.5, 'A Drawing, Wax on Paper', '"Haven. The artist was six, and would like it back."'],
+      ['g_ledge', 'glacius_base', 'shrine', 76, 32, 'The Frozen Hymn', 'Wind plays the iron ribs like pipes. Stand still and it becomes a tune.'],
+      ['g_hut', 'glacius_base', 'rest', 122.2, 23.6, 'Lost Property: the Climber\'s Shelter', 'Four names are scratched inside the door. Three are crossed out.'],
+      ['g_den', 'glacius_base', 'cache', 123.6, 23.6, 'Lost Property: the Yeti\'s Larder', 'Boots, a sled, a whole crate of supplies. It keeps what it cannot eat.', { gold: 160, potion: 1 }],
+      ['g_serv', 'glacius_base', 'cache', 125, 23.6, 'Lost Property: Cold Storage', 'Row after row of empty pods, and one that is not.', { gold: 140, weapon: 'frost_carbine' }],
+      ['g_cave', 'glacius_base', 'cache', 126.4, 23.6, 'Lost Property: Smuggler\'s Grotto', 'Syndicate seals, all broken. Somebody was robbing the robbers.', { gold: 200, potion: 2 }],
     ],
-    packs: [
-      ['snow_peaks', 'patrol', 62, 113, ['frost_wolf', 'frost_wolf'], 75, 108], ['snow_peaks', 'sleep', 20, 95, ['yeti']], ['snow_peaks', 'ambush', 36, 117, ['frost_wolf', 'frost_wolf']], ['snow_peaks', 'elite', 44, 101, ['yeti']],
-      ['cryo_lab', 'sentry', 108, 70, ['cryo_trooper']], ['cryo_lab', 'patrol', 102, 46, ['cryo_trooper', 'sentry_bot'], 110, 40], ['cryo_lab', 'ambush', 88, 31, ['syndicate_gunner', 'cryo_trooper']], ['cryo_lab', 'elite', 85, 25, ['sentry_bot']],
-      ['frozen_lake', 'patrol', 22, 44, ['frost_wolf', 'frost_wolf'], 40, 50], ['frozen_lake', 'sentry', 64, 31, ['cryo_trooper']], ['frozen_lake', 'elite', 30, 18, ['yeti']],
-    ],
+    packs: [],
   },
   verdant: {
     style: { verdant_camp: ['bank', 2.4], deep_jungle: ['bank', 3], murky_swamp: ['bank', 1.6], spore_grove: ['cliff', 5] },

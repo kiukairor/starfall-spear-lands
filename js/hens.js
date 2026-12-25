@@ -63,17 +63,17 @@ function setHens() {
   if (HENS.mesh) HENS.mesh.removeFromParent(); if (HENS.hat) HENS.hat.removeFromParent(); HENS.hat = null;
   const n = roost(), hen = (x, z, o) => HENS.list.push(Object.assign({ x, z, y: 0, a: Math.random() * TAU, ph: 0, peck: 0, t: Math.random() * 3, tx: x, tz: z, s: 0.95 + Math.random() * 0.12, home: [x, z], mood: 'peck' }, o));
   if (n) for (let i = 0; i < 3; i++) hen(n.x + Math.cos(i * 2.1) * 1.3, n.z + Math.sin(i * 2.1) * 1.3, { committee: true });
-  if (HENS.rude) { const c = crackSpot(); G.planet.id === 'glacius' ? hen(WALKWAY.x0 + 3, WALKWAY.z - WALKWAY.w * 0.5, { rude: true, walkway: true, s: 1.1 }) : hen(c.x + 0.9, c.z + 0.7, { rude: true, s: 1.1 }); HENS.hat = henHat(G.planet.id); R.world.add(HENS.hat); }
+  if (HENS.rude) { const c = crackSpot(); G.planet.id === 'glacius' ? hen(...HALL.grooves.hen.pts[0], { rude: true, round: 1, s: 1.1 }) : hen(c.x + 0.9, c.z + 0.7, { rude: true, s: 1.1 }); HENS.hat = henHat(G.planet.id); R.world.add(HENS.hat); }
   HENS.mesh = HENS.mesh || henMesh(); R.world.add(HENS.mesh);
 }
 function updateHens(dt) {
   if (HENS.planet !== G.planet.id || !HENS.mesh || HENS.mesh.parent !== R.world || HENS.rude !== !!rudeHen()) setHens();
   const im = HENS.mesh, p = G.player, px = p.x / PX, pz = p.y / PX, L = HENS.list;
   if (!L.length || !L.some(h => Math.hypot(h.x - px, h.z - pz) < 55)) { im.visible = false; if (HENS.hat) HENS.hat.visible = false; return; }
-  im.visible = true; const t = G.time;
+  im.visible = true; const t = viewTime();
   // Your swing. She does not forget.
   if (p.atkT >= 0 && !HENS.swing) { HENS.swing = true; const w = WEAPONS[G.prog.equipped]; if (!isRanged(w)) for (const h of L) { const dx = h.x - px, dz = h.z - pz; if (!h.vote && Math.hypot(dx, dz) < Math.min(2.6, w.reach / PX + 0.5) && angleDiff(p.angle, Math.atan2(dz, dx)) < 0.9) { smackHen(h, dx, dz); break; } } } else if (p.atkT < 0) HENS.swing = false;
-  if (HENS.storm > 0 && (HENS.storm -= dt) <= 0) { for (const h of L) if (h.vote) h.mood = 'leave'; }
+  if (HENS.storm > 0 && !LIVE.on && (HENS.storm -= dt) <= 0) { for (const h of L) if (h.vote) h.mood = 'leave'; }
   for (let i = L.length - 1; i >= 0; i--) {
     const h = L[i]; let sp = 0; h.t -= dt; const dx = px - h.x, dz = pz - h.z, d = Math.hypot(dx, dz);
     if (h.vy !== undefined) { h.y += h.vy * dt; h.vy -= 9 * dt; h.x += h.kx * dt; h.z += h.kz * dt; h.ph += dt * 30; if (h.y <= 0) { h.y = 0; delete h.vy; } }
@@ -81,11 +81,9 @@ function updateHens(dt) {
       const a = h.ring + t * 0.25, gx = px + Math.cos(a) * h.r, gz = pz + Math.sin(a) * h.r, ex = gx - h.x, ez = gz - h.z, e = Math.hypot(ex, ez); sp = e > 0.35 ? Math.min(6.2, 2 + e * 1.6) : 0;
       if (sp) { h.a = lerpAngle(h.a, Math.atan2(ex, ez), Math.min(1, dt * 9)); h.x += ex / e * sp * dt; h.z += ez / e * sp * dt; h.peck += -h.peck * Math.min(1, dt * 8); } else { h.a = lerpAngle(h.a, Math.atan2(dx, dz), Math.min(1, dt * 9)); h.peck = Math.max(0, Math.sin(t * 13 + i * 1.7)); if (h.peck > 0.98 && Math.random() < 0.05) cluck(0.5, 1.2); }
     } else if (h.mood === 'leave') { sp = 5; h.x += Math.cos(h.ring) * sp * dt; h.z += Math.sin(h.ring) * sp * dt; h.a = Math.atan2(Math.cos(h.ring), Math.sin(h.ring)); h.peck = 0; if (d > 15) { L.splice(i, 1); continue; } }
-    else if (h.walkway) { // walks and walks, and gets nowhere
-      const W = WALKWAY, mid = W.x0 + 4; h.mood2 = h.t > 0 ? h.mood2 : (h.t = h.mood2 === 'rest' ? 9 + Math.random() * 6 : 2.6, h.mood2 === 'rest' ? 'go' : 'rest');
-      if (h.mood2 === 'rest') { h.x -= W.speed / PX * dt; sp = 0; h.peck += (0 - h.peck) * dt * 4; h.a = lerpAngle(h.a, d < 6 ? Math.atan2(dx, dz) : Math.PI / 2, Math.min(1, dt * 4)); if (h.x < W.x0 + 0.6) { h.mood2 = 'go'; h.t = 9; cluck(0.7, 1.1); } }
-      else { sp = W.speed / PX + (h.x < mid ? 1.1 : 0); h.x += (sp - W.speed / PX) * dt; h.a = lerpAngle(h.a, Math.PI / 2, Math.min(1, dt * 5)); h.peck = 0; }
-      h.y = 0.06; if (d < 3 && Math.random() < dt * 0.25) cluck(0.8);
+    else if (h.round) { // Glacius: once round the nave in 96 ticks, always the same way (js/lamplighters.js); she changes her pace for nobody
+      const q = lwHen(LW.t, h.way || (h.way = {})), go = Math.hypot(q.x - h.x, q.z - h.z) > 2 ? 1 : Math.min(1, dt * 12); h.x += (q.x - h.x) * go; h.z += (q.z - h.z) * go; sp = q.walk ? 0.9 : 0; if (q.walk !== h.walk && !q.walk && d < 9) cluck(0.5); h.walk = q.walk;
+      h.a = lerpAngle(h.a, Math.PI / 2 - q.a, Math.min(1, dt * 5)); h.peck = q.walk ? h.peck - h.peck * Math.min(1, dt * 8) : Math.max(0, Math.sin(t * 5));
     } else if (!h.still) {
       if (d < 1.1 && p.atkT < 0 && !h.walk) { h.walk = 1; h.tx = h.x - dx / (d || 1) * 1.4; h.tz = h.z - dz / (d || 1) * 1.4; h.t = 1.2; }
       if (h.t <= 0) { h.walk = h.walk ? 0 : 1; h.t = h.walk ? 1.6 : 1.5 + Math.random() * 3; const a = Math.random() * TAU; h.tx = h.home[0] + Math.cos(a) * 1.9; h.tz = h.home[1] + Math.sin(a) * 1.9; if (d < 9 && Math.random() < 0.3) cluck(0.45); }

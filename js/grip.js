@@ -15,7 +15,7 @@ function fistPose(b, s, fingers, across, palmN) {
     const bone = b[id]; if (!bone) return;
     const pw = worldQuat(bone.parent);
     const ax = axis.clone().applyQuaternion(pw.clone().invert()).normalize();
-    out.push({ id, q: new THREE.Quaternion().setFromAxisAngle(ax, a).multiply(bone.quaternion) });
+    out.push({ id, ax, rest: bone.quaternion.clone(), q: new THREE.Quaternion().setFromAxisAngle(ax, a).multiply(bone.quaternion) });
   };
   const curl = new THREE.Vector3().crossVectors(fingers, palmN).normalize();
   ['index', 'middle', 'ring', 'pinky'].forEach((f, i) => { bend(f + s + 1, curl, 1.2 + i * 0.05); bend(f + s + 2, curl, 1.45); bend(f + s + 3, curl, 0.85); });
@@ -38,12 +38,31 @@ function gripBones(u, s) {
 
 function closeFist(u, s, w = 1) { for (const f of gripBones(u, s).fist) f.bone.quaternion.slerp(f.q, w); }
 
+// A fist round a bar of radius r (metres): the bar lies in the palm, each finger closes until all its three pieces lie on it, and the thumb comes round from the other side. A fist made for a
+// spear goes right through a thick rubber grip, and what is left to see looks like an open hand lying on it. Worked out once for each body and thickness, in the space of the hand:
+// { hollow: where the middle of the bar is, list: [{ bone, q }] }
+const GRIP_FLESH = 0.0078; // half a finger, pressed
+function fistRound(u, s, r) {
+  const g = gripBones(u, s), G2 = g.round || (g.round = {}); if (G2[r]) return G2[r]; const at = id => u.bones[u.base.ids.indexOf(id)], F = {}, size = new THREE.Vector3().setFromMatrixScale(g.hand.matrixWorld).x, R0 = (r + GRIP_FLESH) / size, S = g.socket, list = [];
+  const D = new THREE.Vector3(0, 1, 0).applyQuaternion(S.quaternion), W = new THREE.Vector3(0, 0, 1).applyQuaternion(S.quaternion), U = new THREE.Vector3(1, 0, 0).applyQuaternion(S.quaternion); if (S.position.dot(U) > 0) U.negate(); // D: along the bar, away from the thumb. W: the way of the knuckles. U: out of the back of the hand
+  const deep = -S.position.dot(U), C = S.position.clone().addScaledVector(U, deep - Math.min(deep, deep * 0.36 + r / size)); // the flesh of the palm, then the bar
+  for (const f of u.base.sockets['grip' + s].fist) F[f.id] = f; const flat = v => { const w = v.clone().sub(C); return w.addScaledVector(D, -w.dot(D)); }, gap = (a, b) => { const p = flat(a), q = flat(b).sub(p), t = clamp(-p.dot(q) / (q.lengthSq() || 1), 0, 1); return p.addScaledVector(q, t).length(); };
+  const pieces = f => [1, 2, 3].map(n => f + s + n).filter(id => F[id] && at(id)), long = (ids, j) => (ids[j + 1] ? at(ids[j + 1]).position.clone() : at(ids[j]).position.clone().multiplyScalar(0.8)), Q0 = () => new THREE.Quaternion();
+  for (const f of ['index', 'middle', 'ring', 'pinky']) { const ids = pieces(f); if (!ids.length) continue; let P = at(ids[0]).position.clone(), Q = Q0();
+    ids.forEach((id, j) => { let q = null, way = null; const l = long(ids, j); for (let a = j ? 0.1 : 0; a < [1.7, 1.9, 1.5][j]; a += 0.02) { q = Q0().setFromAxisAngle(F[id].ax, a).multiply(F[id].rest); if (!j) { way = l.clone().applyQuaternion(q).normalize(); q.premultiply(Q0().setFromUnitVectors(way, way.clone().addScaledVector(D, -0.9 * way.dot(D)).normalize())); } /* side by side, not spread */ const E = P.clone().add(l.clone().applyQuaternion(Q.clone().multiply(q))); if (gap(P.clone().lerp(E, j ? 0.45 : 0.2), E) <= R0) break; } list.push({ bone: at(id), q }); Q = Q.clone().multiply(q); P.add(l.applyQuaternion(Q)); }); }
+  { const ids = pieces('thumb'), k = at('index' + s + 1), side = k ? k.position.clone().sub(C).dot(D) : -0.03 / size, w = 0.021 / size, spot = (a, b, d) => C.clone().addScaledVector(W, a * R0).addScaledVector(U, b * R0).addScaledVector(D, d), to = [spot(-1.25, 0.5, side - w * 0.7), spot(-0.6, -0.95, side - w), spot(0.7, -1.05, side - w)]; let P = ids.length ? at(ids[0]).position.clone() : null, Q = Q0();
+    ids.forEach((id, j) => { const l = long(ids, j), q = Q.clone().multiply(F[id].rest); q.premultiply(Q0().setFromUnitVectors(l.clone().applyQuaternion(q).normalize(), to[j].clone().sub(P).normalize())); list.push({ bone: at(id), q: Q.clone().invert().multiply(q) }); Q = q; P.add(l.applyQuaternion(Q)); }); }
+  return (G2[r] = { hollow: C, list });
+}
+function closeRound(u, s, r, w = 1) { for (const f of fistRound(u, s, r).list) f.bone.quaternion.slerp(f.q, w); }
+
 function setWorldQuat(bone, q) { bone.parent.getWorldQuaternion(gqp).invert(); bone.quaternion.copy(gqp.multiply(q)); }
 
 // Put a hand on a shaft: P is the point to hold and dir the way the thumb points (both in world space).
 // Out of reach, the hand lets go gradually. Returns how firmly it holds (0..1).
 // `knuckles` fixes where the knuckles point (a gun's barrel); otherwise they follow the forearm.
-function holdShaft(u, s, P, dir, weight = 1, knuckles = null) {
+// `hollow` is the place in the hand that the shaft goes through, if it is not the one of a spear.
+function holdShaft(u, s, P, dir, weight = 1, knuckles = null, hollow = null) {
   const g = gripBones(u, s);
   if (!g.arm || !g.fore || !g.hand) return 0;
   const S = g.arm.getWorldPosition(gA), E = g.fore.getWorldPosition(gB), H = g.hand.getWorldPosition(gC);
@@ -56,7 +75,7 @@ function holdShaft(u, s, P, dir, weight = 1, knuckles = null) {
   gZ.normalize(); gX.crossVectors(gY, gZ);
   const Q = gq1.setFromRotationMatrix(gm.makeBasis(gX, gY, gZ)).multiply(gq2.copy(g.socket.quaternion).invert());
   const scale = gD.setFromMatrixScale(g.hand.matrixWorld).x;
-  const T = gF.copy(P).sub(gE.copy(g.socket.position).multiplyScalar(scale).applyQuaternion(Q)); // where the wrist goes
+  const T = gF.copy(P).sub(gE.copy(hollow || g.socket.position).multiplyScalar(scale).applyQuaternion(Q)); // where the wrist goes
   const n = gN.copy(T).sub(S), L = a + b;
   let d = n.length();
   weight *= clamp((L * 1.22 - d) / (L * 0.2), 0, 1);
@@ -95,12 +114,12 @@ function holdShaft(u, s, P, dir, weight = 1, knuckles = null) {
 
 // Both hands on something that is steered, at ten to two, whatever the body. `wheel` is the part that turns; `grips` are the
 // places to hold, right hand first, in the space of that part: [point, way the thumb points]. Call it after the pose.
-function holdWheel(model, wheel, grips) {
+function holdWheel(model, wheel, grips, thick = 0) { // thick: the radius of the rim or the bar, for fingers that lie round it
   const u = model.userData; if (u.kind !== 'human' || !wheel) return 0;
   model.updateWorldMatrix(true, true); wheel.updateWorldMatrix(true, false); let k = 1, short = 0;
   ['R', 'L'].forEach((s, i) => { const g = gripBones(u, s), a = g.arm.getWorldPosition(gA), e = g.fore.getWorldPosition(gB), h = g.hand.getWorldPosition(gE), arm = a.distanceTo(e) + e.distanceTo(h); short = Math.max(short, a.distanceTo(gP.copy(grips[i][0]).applyMatrix4(wheel.matrixWorld)) / arm - 0.98); });
   if (short > 0) leanChest(model, Math.min(0.24, short * 1.6)); // broad shoulders are further from the far side of the wheel: lean towards it
-  ['R', 'L'].forEach((s, i) => { gP.copy(grips[i][0]).applyMatrix4(wheel.matrixWorld); gDir.copy(grips[i][1]).transformDirection(wheel.matrixWorld); k = Math.min(k, holdShaft(u, s, gP, gDir)); });
+  ['R', 'L'].forEach((s, i) => { gP.copy(grips[i][0]).applyMatrix4(wheel.matrixWorld); gDir.copy(grips[i][1]).transformDirection(wheel.matrixWorld); const q = holdShaft(u, s, gP, gDir, 1, null, thick ? fistRound(u, s, thick).hollow : null); if (thick && q > 0) closeRound(u, s, thick, q); k = Math.min(k, q); });
   return k; // 1: both hands reach it
 }
 
@@ -137,7 +156,7 @@ function holdSpear(model, weapon, w, ext, mix) {
   add(mix.ease, -0.36, sy - 0.3, 0.2, -0.03, 1, 0.03, len + 0.03 - (sy - 0.3));
   if (mix.carry > 0) {
     const h = model.worldToLocal(u.hands[0].getWorldPosition(gB));
-    add(mix.carry, Math.min(h.x - 0.03, G.time - (G.player.dashAt ?? -9) < 0.42 ? -0.42 : -0.24), Math.max(h.y, 0.2), h.z, 0.03, 0.14, 1, len * 0.52);
+    add(mix.carry, Math.min(h.x - 0.03, viewAge(G.player.dashAt ?? -9) < 0.42 ? -0.42 : -0.24), Math.max(h.y, 0.2), h.z, 0.03, 0.14, 1, len * 0.52);
   }
   gDir.normalize();
   weapon.position.copy(gP).addScaledVector(gDir, s);
@@ -151,8 +170,8 @@ function holdSpear(model, weapon, w, ext, mix) {
 // Which way the hero holds a spear right now.
 const SPEAR_MIX = { ready: 0, ease: 1, carry: 0 };
 function spearMix(p, speed, dt) {
-  const busy = firstPerson() || p.atkT >= 0 || G.combatT > 0 || G.time - (p.comboAt ?? -9) < 1.5;
-  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && G.time - (p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
+  const busy = firstPerson() || G.player.atkT >= 0 || !(LIVE.now > 0.6) && (G.combatT > 0 || viewAge(p.comboAt ?? -9) < 1.5); // while somebody speaks the spear comes down, but not in the middle of a blow, which goes on after the talk
+  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && viewAge(p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
   const rate = Math.min(1, dt * (p.atkT >= 0 ? 32 : 9));
   let sum = 0;
   for (const k in SPEAR_MIX) { SPEAR_MIX[k] += ((k === want ? 1 : 0) - SPEAR_MIX[k]) * rate; sum += SPEAR_MIX[k]; }
@@ -162,13 +181,14 @@ function spearMix(p, speed, dt) {
 
 // A gun: barrel level and straight ahead, right hand on the handle, left hand under the barrel or round the right one.
 const gFwd = new THREE.Vector3(), gUp = new THREE.Vector3();
-function holdGun(model, long, fore, recoil) {
+function holdGun(model, long, fore, recoil, low) { // low: held across the body, muzzle down
   const u = model.userData, sc = u.scale || 1;
   model.updateMatrixWorld(true);
   const sy = model.worldToLocal(gripBones(u, 'R').arm.getWorldPosition(gA)).y;
   gFwd.set(0, recoil * 0.12, 1).transformDirection(model.matrixWorld);
   gUp.set(0, 1, -recoil * 0.12).transformDirection(model.matrixWorld);
   gP.set((long ? -0.13 : -0.06) * sc, sy - 0.1 * sc, ((long ? 0.27 : 0.46) - recoil * 0.07) * sc);
+  if (low) { gFwd.set(0.5, -0.5, 0.7).normalize(); gUp.set(0, 1, 0).addScaledVector(gFwd, -gFwd.y).normalize(); gFwd.transformDirection(model.matrixWorld); gUp.transformDirection(model.matrixWorld); gP.set(-0.2 * sc, sy - 0.46 * sc, 0.22 * sc); }
   model.localToWorld(gP);
   gTip.copy(gP);
   holdShaft(u, 'R', gP, gUp, 1, gFwd);
@@ -185,7 +205,7 @@ function holdWeapon(model, weapon, w, p, dt) {
   closeFist(u, 'R');
   const eyes = firstPerson() && !isRanged(w) && p.depth < SWIM_DEPTH;
   if (w.cls === 'daggers') { closeFist(u, 'L'); return; }
-  if (p.depth >= SWIM_DEPTH || (G.time - (p.dashAt ?? -9) < 0.42 && !eyes)) return;
+  if (p.depth >= SWIM_DEPTH || (viewAge(p.dashAt ?? -9) < 0.42 && !eyes)) return;
   if (isRanged(w)) {
     if (w.kind === 'bow') return;
     const fore = weapon.userData.fore || 0;
@@ -213,7 +233,7 @@ function holdEnemyWeapon(model, busy) {
   const u = model.userData;
   if (!u.held || !u.held.visible) return;
   closeFist(u, 'R');
-  if (u.gunHeld) { holdGun(model, true, 0.28, busy ? 0.6 : 0); return; }
+  if (u.gunHeld) { holdGun(model, true, 0.28, busy ? 0.6 : 0, u.low && !busy); return; }
   if (!u.longHeld || busy) return;
   model.updateMatrixWorld(true);
   const h = model.worldToLocal(u.hands[0].getWorldPosition(gB)), sc = u.scale || 1;

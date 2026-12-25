@@ -67,7 +67,7 @@ function placeOn(F, m, s, x, y, turn = 0, lean = 0, squat = 0) { const f = roadA
 const raceBests = () => G.prog.best || (G.prog.best = {}); // the shortest time on every track
 const raceEase = F => challenge() === CHALLENGE.gentle || F.easy >= 2;
 function startRace(id, opts = {}, onDone = () => {}) {
-  if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(), rivals = opts.only ? T.foes.filter(q => opts.only.includes(q.id)) : T.foes; SK.told = 1; if (G.kart) exitKart('time');
+  if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(), rivals = opts.only ? T.foes.filter(q => opts.only.includes(q.id)) : T.foes; if (G.kart) exitKart('time');
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.25, 4200), K = raceTrack(T, opts.back), V = RACE_RIDES[T.ride];
   s.environment = R.scene.environment;
   const F = { road: true, race: id, T, K, V, opts, onDone, hills, scene: s, camera: cam, sun: null, s: 4, x: rivals.length ? -3 : 0, c: newRide(0), fy: 0, ticks: 0, t: 0, run: 0, fallT: 0, shake: 0, place: 1, done: false, spin: 0, shots: [], things: [], live: [], talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, over: 0, easy: opts.easy || 0, hits: 0, stuck: 0, wAt: -9 };
@@ -77,7 +77,7 @@ function startRace(id, opts = {}, onDone = () => {}) {
   F.sunAt = new THREE.Vector3(-420, 260, 90).normalize(); T.dress(F, K);
   // You. The model hangs in a group that is put on the road; what the vehicle does by itself stays inside it.
   const rig = (m) => { const g = new THREE.Group(); g.add(m); g.userData.k = m; s.add(g); m.traverse(o => { if (o.isMesh) o.castShadow = !o.material.isMeshBasicMaterial; }); return g; };
-  F.kart = rig(T.ride === 'sail' ? makeSailBuggy() : T.ride === 'toy' ? meltToy(makeToyKart(carPaint(true), { gold: rattleCup(), stickers: Object.keys((G.prog.rattle || {}).duels || {}) })) : makeCar(true)); const M = F.kart.userData.k.userData, seat = M.seat || KART_SEAT;
+  F.kart = rig(T.make ? T.make() : T.ride === 'sail' ? makeSailBuggy() : T.ride === 'toy' ? meltToy(makeToyKart(carPaint(true), { gold: rattleCup(), stickers: Object.keys((G.prog.rattle || {}).duels || {}) })) : makeCar(true)); const M = F.kart.userData.k.userData, seat = M.seat || KART_SEAT;
   F.hero = makeHeroModel(G.prog.avatar); F.kart.add(F.hero); F.hero.position.set(0, seat.y, seat.z); F.jets = T.ride === 'kart' ? [-1, 1].map(e => jet(F.kart, e * 0.28, 0.5, -1.12, 0.15, '#ff9a4a')) : []; if (M.flames) for (const q of M.flames) q.visible = false;
   F.foes = rivals.map((q, i) => { const m = rig(q.make()), d = m.userData.k.userData; if (M.flames && d.flames) for (const w of d.flames) w.visible = false; return { ...q, m, d, base: q.base * (T.duel ? 1 : (T.keys ? [0.99, 1.02, 1.06] : [0.93, 1, 1.05])[Object.values(CHALLENGE).indexOf(challenge())] || 1), s: 9 + (i >> 1) * 4.4, x: [3, -3, 0, 6, -6][i % 5], lane: [3, -3, 0, 5, -5][i % 5], v: 0, y: 0, vy: 0, spin: 0, ph: i * 2, fallT: 0, key: 0, lead: 0, down: 0, home: 0, roll: 0 }; });
   F.s = rivals.length ? 5 + (rivals.length >> 1) * 1.6 : 4; F.x = rivals.length === 1 ? -3 : 0; F.start = F.s; F.place = 1 + F.foes.filter(r => r.s > F.s).length;
@@ -112,6 +112,7 @@ const endPrism = skipped => endRace(skipped); // what js/captain.js and js/fligh
 
 // ---------- Every frame ----------
 
+function chime() { if (!AUDIO.ctx || !NATURE.out) return; voice('sine', 880, 880, 0.32, 0.1, 0, 0, 0.01); voice('sine', 698, 698, 0.5, 0.1, 0.34, 0, 0.01); } // two soft notes: back on the road, the paper world, the knight (it lived in js/skiff.js until R12)
 const sayOnce = (F, k, l, urgent) => { F.said = F.said || {}; if (!F.said[k]) { F.said[k] = 1; radio(F, Array.isArray(l[0]) ? l : [l], urgent); } };
 function raceNoise(kind) { return kind; }
 function raceBump(F, k = 1) { F.shake = Math.max(F.shake, 0.22 * k); if (CARS.thupT > 0) return; CARS.thupT = 1.5; F.bumps = (F.bumps || 0) + 1; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.4 * k, 0, 0, 0.004); hiss(0.1, 0.12 * k, 'lowpass', 420, 120, 0, 0, 0.7); } }

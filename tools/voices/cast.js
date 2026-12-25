@@ -27,4 +27,25 @@ exports.CAST = {
   ottoline: { voice: 'bf_alice*0.5+af_nova*0.5', speed: 0.9, pitch: -0.8, lang: 'b', sound: 'near' }, // a countess enjoying herself
   minna:  { voice: 'af_sky', speed: 1.1, pitch: 1.5, lang: 'a', sound: 'near' }, // the clockmaker, quick and light
   docent: { voice: 'bm_daniel', speed: 0.95, pitch: 0, lang: 'b', sound: 'near' },
+  // ----- Earth: tired and dry, never loud. ff_siwis is a French stock voice, if_sara and im_nicola Italian, jf_gongitsune Japanese: a little of them gives the colour of home, read by the English rules -----
+  colette: { voice: 'ff_siwis*0.5+bf_alice*0.5', speed: 0.92, pitch: -0.8, lang: 'b', sound: 'near' }, // the warden: flat, exact, never hurried
+  basile: { voice: 'ff_siwis*0.3+am_onyx*0.7', speed: 0.82, pitch: -2.5, lang: 'b', stir: 'bm_lewis', sound: 'near' }, // the kiln: slow and low
+  odile:  { voice: 'bf_emma*0.5+af_sarah*0.5', speed: 0.98, pitch: -1, lang: 'b', sound: 'near' }, // the bus: brisk
+  marius: { voice: 'ff_siwis*0.25+am_adam*0.75', speed: 0.94, pitch: -1, lang: 'a', stir: 'am_fenrir', sound: 'near' }, // the porter, used to a large hall
+  sana:   { voice: 'af_jessica', speed: 0.98, pitch: 0, lang: 'a', stir: 'af_nova', sound: 'near' }, // twenty, short sentences
+  pym:    { voice: 'bm_lewis*0.4+bm_daniel*0.6', speed: 0.88, pitch: 1.2, lang: 'b', stir: 'bm_george', sound: 'near' }, // very correct
+  tosca:  { voice: 'if_sara*0.7+im_nicola*0.3', speed: 0.88, pitch: 0, lang: 'a', sound: 'near' }, // the boat: old and amused
+  aldo:   { voice: 'im_nicola*0.6+bm_fable*0.4', speed: 0.86, pitch: 0, lang: 'b', sound: 'near' }, // the clerk: soft, wounded
+  emile:  { voice: 'am_santa*0.5+am_michael*0.5', speed: 0.82, pitch: -1, lang: 'a', sound: 'near' }, // the herd: unhurried
+  haru:   { voice: 'jf_gongitsune*0.6+af_kore*0.4', speed: 0.84, pitch: -1.5, lang: 'a', sound: 'near' }, // the bell: quiet
+  leonie: { voice: 'ff_siwis*0.6+af_river*0.4', speed: 0.86, pitch: -2, lang: 'a', sound: 'near' }, // very old, sharp
+  radio:  { voice: 'af_nicole*0.4+am_michael*0.6', speed: 0.88, pitch: 0, lang: 'a', sound: 'air' }, // one presenter, awake too long
+  sleeper: { voice: 'am_echo', speed: 0.8, pitch: -1, lang: 'a', sound: 'near' },
+  // The street: several people behind one name. Which of them says a line is fixed by the line, or by v in say.js.
+  street1: { sound: 'near', many: [{ voice: 'ff_siwis*0.25+am_fenrir*0.75', speed: 0.93, pitch: -1, lang: 'a' }, { voice: 'am_echo*0.6+bm_lewis*0.4', speed: 0.88, pitch: 0, lang: 'b' }, { voice: 'am_adam*0.5+bm_george*0.5', speed: 0.85, pitch: -1.5, lang: 'a' }] },
+  street2: { sound: 'near', many: [{ voice: 'ff_siwis*0.6+af_alloy*0.4', speed: 0.92, pitch: -1.5, lang: 'a' }, { voice: 'af_alloy*0.6+bf_alice*0.4', speed: 0.9, pitch: -1.5, lang: 'b' }, { voice: 'bf_lily*0.6+ff_siwis*0.4', speed: 0.92, pitch: -1.5, lang: 'b' }] },
+  street3: { voice: 'am_liam*0.5+bm_lewis*0.5', speed: 0.94, pitch: 0, lang: 'b', sound: 'near' }, // the passengers: one man, one woman
+  street4: { voice: 'ff_siwis*0.6+af_bella*0.4', speed: 0.94, pitch: 0, lang: 'a', sound: 'near' },
 };
+exports.CAST.street = { sound: 'near', many: [...exports.CAST.street1.many, ...exports.CAST.street2.many] }; // one figure and one line: v says who
+exports.castOf = l => { const c = exports.CAST[l.who]; if (!c.many) return c; const r = require('./say.js').SAY[l.id], v = r && r.v !== undefined ? r.v : [...l.id].reduce((s, q) => s + q.charCodeAt(0), 0) % c.many.length; return { ...c, ...c.many[v] }; };

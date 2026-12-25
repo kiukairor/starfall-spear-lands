@@ -103,6 +103,7 @@ function blockedAt(x, y, r, tallOnly = false) {
 }
 
 function resolveCollision(ent) {
+  if (ent.under && LAND.layout.keep) { LAND.layout.keep(ent, ent.r); return; } // R12 hall: below the floor nothing above it is in the way
   const cx = Math.floor(ent.x / COLLIDE_CELL), cy = Math.floor(ent.y / COLLIDE_CELL);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     for (const c of colliderGrid.get(`${cx + i},${cy + j}`) || []) {
@@ -168,7 +169,7 @@ function loadPlanet(id) {
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
   if (G.prog && G.prog.space) nameSera();
-  PED.film = PED.hold = false; GV.film = null; R.heroNod = 0; R.heroReach = null; DG.film = false; if (lumenWaits(id)) moveLumen();
+  PED.film = PED.hold = false; PED.held = null; GV.film = null; R.heroNod = 0; R.heroReach = null; DG.film = false; if (lumenWaits(id)) moveLumen();
   G.enemies = []; G.projectiles = []; G.shots = []; G.grenades = []; G.pickups = []; G.beams = []; G.telegraphs = []; G.hazards = [];
   G.raid = null; G.raidT = RAIDS.firstDelay; G.charge = null; G.drone = null;
   G.kart = null; G.stones = []; G.grabbed = null;
@@ -219,6 +220,7 @@ const soon = s => s < 50 ? 'less than a minute' : Math.round(s / 60) < 2 ? 'abou
 function clockLabel() {
   if (G.planet.alwaysNight) return G.planet.noDay || 'Eternal night';
   if (onRoad()) return CV.night > 0.5 ? 'The first night' : 'Late afternoon, always';
+  if (G.planet.id === 'glacius') return 'The blue hour';
   const c = G.clock % DAY_CYCLE.length;
   if (c < DAY_CYCLE.duskStart) return `Day. Night falls in ${soon(DAY_CYCLE.duskStart - c)}`;
   if (c < DAY_CYCLE.nightStart) return 'Dusk';
@@ -233,6 +235,7 @@ function updateDayNight(dt) {
   if (night !== G.wasNight) {
     G.wasNight = night;
     if (G.planet.id === 'verdant') banner(night ? 'Dusk' : 'Morning', night ? 'The fireflies are waking up' : 'The forest stretches');
+    else if (G.planet.id === 'glacius') { /* the blue hour has no end there: nobody announces a night */ }
     else if (night && !G.prologue) banner('Night falls', 'Creatures of the night are coming out. They hit harder but drop more credits.');
     else banner('Dawn breaks', 'The night creatures burn away in the sunlight');
   }
@@ -262,9 +265,17 @@ function physicalKey(e) {
 }
 
 // The letter printed on the user's keyboard for a physical key (e.g. Q is "A" on AZERTY).
-let KEY_LAYOUT = null;
+let KEY_LAYOUT = null, KEY_KNOWN = false;
 if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
-  navigator.keyboard.getLayoutMap().then(m => { KEY_LAYOUT = m; if (typeof refreshHelp === 'function') refreshHelp(); }).catch(() => {});
+  navigator.keyboard.getLayoutMap().then(m => { KEY_LAYOUT = m; KEY_KNOWN = true; if (typeof refreshHelp === 'function') refreshHelp(); }).catch(() => {});
+}
+// R12: Safari and Firefox do not tell. There the first keys somebody presses do: a Z where W is means a French keyboard, and then its other letters are known too.
+function learnKey(e) {
+  if (KEY_KNOWN || !/^Key[A-Z]$/.test(e.code || '') || (e.key || '').length !== 1 || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const c = e.key.toLowerCase(), was = keyLabel(e.code.slice(3).toLowerCase()); if (was === c.toUpperCase()) return; const m = KEY_LAYOUT || (KEY_LAYOUT = new Map()), pair = e.code.slice(3).toLowerCase() + c;
+  if (['aq', 'qa', 'wz', 'zw'].includes(pair)) for (const [a, b] of [['A', 'q'], ['Q', 'a'], ['W', 'z'], ['Z', 'w'], ['M', ',']]) m.set('Key' + a, b);
+  if (['yz', 'zy'].includes(pair)) { m.set('KeyY', 'z'); m.set('KeyZ', 'y'); }
+  m.set(e.code, c); if (typeof refreshHelp === 'function') refreshHelp();
 }
 function keyLabel(k) {
   if (k.length === 1 && k >= 'a' && k <= 'z') return ((KEY_LAYOUT && KEY_LAYOUT.get('Key' + k.toUpperCase())) || k).toUpperCase();
@@ -273,7 +284,7 @@ function keyLabel(k) {
 const K = keyLabel;
 
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  learnKey(e); if (e.target.tagName === 'INPUT') return; // a name typed on the title page tells it too
   const k = physicalKey(e);
   if (!e.repeat) onKeyPress(k, (e.key || '').toLowerCase());
   input.keys.add(k); if (!e.repeat) { input.fresh.add(k); input.late.delete(k); }
@@ -343,6 +354,7 @@ function onKeyPress(k, printed = k) {
   if (k === 'escape' || k === 'p') { togglePause(); return; }
   if (k === 'tab' && !G.paused && !G.warping) { if (unarmed()) emptyHand(); else openArsenal(); return; }
   if (G.paused || G.warping) return;
+  if (k === 'b' && typeof leaveJob === 'function' && leaveJob()) return; // Earth: puts down the job you have taken on
   if (G.kart) {
     if (k === 'e') exitKart();
     else if (k === ' ') throwStone();
@@ -355,12 +367,12 @@ function onKeyPress(k, printed = k) {
   }
   if (k === 'e') interact();
   else if (k === 'g') grabAction();
-  else if (k === 'q') cycleWeapon();
+  else if (k === 'q') { if (!glassOwned()) cycleWeapon(); } // the spyglass: js/watch.js
   else if (k >= '1' && k <= '9') { if (!castKey(Number(k))) equipIndex(Number(k) - 1); } // on Nocturne the lantern takes 1, 2 and 3
   else if (k === 'h') drinkPotion();
   else if (k === 'f') useGadget();
   else if (k === 't') cycleGadget();
-  else if (k === 'shift') { if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
+  else if (k === 'shift') { if (lwQuiet()) return; if (G.player.dashCd > 0) G.player.bufDash = FEEL.buffer; else dash(); }
   else if (k === ' ') { if (!moonHop()) G.player.bufAtk = FEEL.buffer; }
   else if (k === 'c') cycleCamera();
   else if (k === 'v') toggleSneak();
@@ -420,10 +432,10 @@ function maxHp() {
 }
 
 function makePlayer() {
-  const home = outpostOf(G.planet.id), at = kilnSpot() || restSpot() || { x: home.cx + 60, y: home.cy + 190 };
+  const home = outpostOf(G.planet.id), S = homeOf(G.planet.id).start, at = kilnSpot() || restSpot() || (S ? { x: home.cx + S[0] * PX, y: home.cy + S[1] * PX, a: S[2] } : { x: home.cx + 60, y: home.cy + 190 });
   return {
     x: at.x, y: at.y, r: PLAYER.radius,
-    angle: -Math.PI / 2, hp: maxHp(),
+    angle: at.a === undefined ? -Math.PI / 2 : at.a, hp: maxHp(),
     atkT: -1, atkCd: 0, hitSet: new Set(), hand: 0, smashed: false, recoil: 0,
     dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
     kbx: 0, kby: 0, invuln: 0, hazardT: 0, slowT: 0, dotT: 0, dotDps: 0,
@@ -432,6 +444,7 @@ function makePlayer() {
 }
 
 function startGame(prog) {
+  pictureBack();
   G.prog = upgradeSave(prog); guideReset();
   R.eclipse = null; R.storm = 0;
   G.running = true; G.paused = false; G.modal = false; G.shopZone = null; G.dialogue = null; G.starMap = false; G.journal = false; G.arsenal = false;
@@ -439,7 +452,7 @@ function startGame(prog) {
   G.breathT = G.grabCd = 0; G.honk = -9; KN.sayT = KN.say.length = 0; KB.said = BD.yelpT = DG.peekT = MT.touchT = 0; FR.foeT = -9; // the clock starts again: whatever waits for a moment on the old clock would wait for minutes (enemies kept their peace after every jump of the captain)
   G.spawnT = 0; G.incomeT = 0; G.saveT = 0; G.thiefCd = 60; G.gadgetCd = {}; G.shieldT = 0; G.healT = 0;
   R.cam.ready = false;
-  R.cam.yaw = -Math.PI / 2; LOOK.tilt = -0.02;
+  R.cam.yaw = G.player.angle; LOOK.tilt = -0.02;
   setView(localStorage.getItem(VIEW_KEY) || 'shoulder', false);
   LOOK.want = true; LOOK.askedAt = 0; // the click that started the game may capture the mouse
   R.particles.length = 0;
@@ -468,7 +481,7 @@ function quitToMenu() {
   G.running = false;
   G.paused = false;
   G.cine = null; G.prologue = null;
-  document.body.classList.remove('cine');
+  document.body.classList.remove('cine'); pictureBack();
   hideScreen('pause-screen');
   hideScreen('hud');
   hideScreen('pause-btn');
@@ -768,7 +781,7 @@ function updatePlayer(dt) {
     }
   }
   if (!lookMode()) applyMouseAim(p, busy);
-  if (G.sneak) { mx *= 0.48; my *= 0.48; }
+  { const q = lwGait(!!(mx || my)), k = q ?? (G.sneak ? 0.48 : 1); mx *= k; my *= k; } // js/lamplighters.js: at night in the Hall one walks
   updateNoise(dt, !!(mx || my));
 
   const zone = zoneAt(p.x, p.y);
@@ -780,7 +793,7 @@ function updatePlayer(dt) {
   updateWater(p, zone, dt);
   speed *= 1 - (underWater() ? 0.42 : 0.55) * Math.min(1, p.depth / SWIM_DEPTH); if (DV.ride) speed = 0;
   if (p.slowT > 0) { p.slowT -= dt; speed *= 0.6; }
-  if (focusing()) speed *= 0.55;
+  if (focusing()) speed *= 0.55; if (typeof herdPace === 'function') speed = herdPace(speed); // js/earthjobs.js
   if (p.dotT > 0) { p.dotT -= dt; p.hp -= p.dotDps * dt; if (p.hp <= 0 && !G.modal) playerDied(); }
 
   p.dashCd -= dt;
@@ -1456,7 +1469,7 @@ function conquerZone(z) {
   shakeCamera(12);
   sfx('quest');
   saveGame();
-  if (ZONES.every(zz => prog.owned[zz.id]) && !prog.allSectors) {
+  if (ZONES.every(zz => zz.closed || prog.owned[zz.id]) && !prog.allSectors) {
     prog.allSectors = true;
     saveGame();
     setTimeout(() => banner('Every sector is yours!', `${prog.kills} kills across six worlds`), 1500);
@@ -1641,6 +1654,7 @@ function updateZoneTracking() {
   }
   const ship = shipPos();
   G.nearShip = !padEmpty() && dist(p.x, p.y, ship.x, ship.y) < (onRoad() && !convoyStands() ? 78 : G.planet.id === 'verdant' ? 330 : 215) && !(onRoad() && (p.over || LR.come > 0));
+  if (G.nearNpc && G.nearShip) { const q = currentStep(); if (q.type === 'travel' && q.planet !== G.planet.id) G.nearNpc = null; } // the way goes on by ship: beside it E is the ship, whoever stands there too
   const gp = garagePos();
   G.nearGarage = !G.kart && !onRoad() && dist(p.x, p.y, gp.x, gp.y) < 90;
   G.nearPoint = nearActivation();
@@ -1674,7 +1688,7 @@ function update(dt) {
   updateFeel(dt);
   updatePlayer(dt);
   updateZoneTracking();
-  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepFriends(dt); stepDragon(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepSkiff(dt); stepCars(dt); stepConvoy(dt);
+  stepCity(dt); stepAnomaly(dt); stepKiln(dt); stepGoodbye(dt); stepChapter(dt); stepBuddy(dt); stepEvening(dt); stepGate(); stepEnding(); stepWalk(dt); stepPage(dt); stepFriends(dt); stepDragon(dt); stepCompany(dt); DG.lure = null; stepMatch(dt); stepDive(dt); stepCars(dt); stepConvoy(dt);
   if (LAND.layout.city) stepEarth(dt); // js/earthlink.js
   updatePrologue(dt);
   storyUpdate(dt); stepGuide(dt);

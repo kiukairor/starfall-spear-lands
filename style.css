@@ -75,11 +75,11 @@ body.cine #hurt-flash { display: none; }
 .title-block { position: absolute; inset: 0; }
 .title-head { position: absolute; left: 0; right: 0; top: clamp(36px, 9vh, 120px); text-align: center; animation: dawnin 3.2s 0.5s ease-out both; }
 .logo {
-  margin: 0; font-family: var(--display); font-size: clamp(44px, 6.4vw, 96px); line-height: 1; font-weight: 700; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase;
+  margin: 0; font-family: var(--display); font-size: clamp(44px, 6.4vw, 150px); line-height: 1; font-weight: 700; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase;
   color: var(--bone); text-shadow: 0 0 2px rgba(6, 7, 10, 0.5), 0 2px 34px rgba(6, 7, 10, 0.75);
 }
 .logo::after { content: ''; display: block; width: 60px; height: 1px; margin: 0.28em auto 0; background: var(--brass); }
-.logo-sub { margin: 14px 0 0; font-size: 15px; font-weight: 500; letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: var(--brass-text); text-shadow: 0 1px 10px rgba(6, 7, 10, 0.9); }
+.logo-sub { margin: 16px 0 0; font-size: clamp(18px, 1.45vw, 24px); font-weight: 600; letter-spacing: 0.46em; text-indent: 0.46em; text-transform: uppercase; color: #ecc98c; text-shadow: 0 0 3px rgba(6, 7, 10, 0.9), 0 0 16px rgba(6, 7, 10, 0.95), 0 0 30px rgba(6, 7, 10, 0.8); }
 .title-menu { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3vh, 36px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: clamp(26px, 4.6vw, 84px); animation: dawnin 2.4s 1.5s ease-out both; }
 .title-btn { font: inherit; color: var(--bone); background: none; border: 0; cursor: pointer; text-align: center; padding: 8px 6px 12px; min-width: 120px; position: relative; text-shadow: 0 1px 10px rgba(6, 7, 10, 0.95); }
 .title-btn b { display: block; font-family: var(--display); font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase; }
@@ -90,8 +90,8 @@ body.cine #hurt-flash { display: none; }
 .title-btn:hover span, .title-btn:focus-visible span { color: var(--bone); }
 .title-small { flex-basis: 100%; display: flex; justify-content: center; gap: 44px; }
 .title-menu { row-gap: 6px; }
-.title-btn.minor { min-width: 0; padding: 4px 6px 8px; } .title-btn.minor span { margin: 0; line-height: 1.2; color: rgba(230, 223, 208, 0.62); }
-#title-place { position: absolute; right: 22px; bottom: 12px; font-size: 14px; color: rgba(230, 223, 208, 0.42); }
+.title-btn.minor { min-width: 0; padding: 4px 6px 8px; } .title-btn.minor span { margin: 0; line-height: 1.2; font-size: 19px; color: rgba(236, 230, 217, 0.92); max-width: none; }
+#title-place { position: absolute; right: 22px; bottom: 12px; font-size: 15px; color: rgba(230, 223, 208, 0.62); }
 @keyframes dawnin { from { opacity: 0; } to { opacity: 1; } }
 /* The picture comes out of the dark first, then the name, then what you can do */
 #menu-screen::before { content: ''; position: fixed; inset: 0; background: var(--ink); pointer-events: none; animation: nightout 3s 0.2s ease-out forwards; }
@@ -105,12 +105,14 @@ body.cine #cine-bars { border-width: 10.5vh 0; }
   position: fixed; left: 0; right: 0; bottom: 14.5vh; z-index: 8; text-align: center; pointer-events: none; opacity: 0;
   font-size: clamp(19px, 1.7vw, 27px); font-weight: 500; color: var(--bone); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 2px 18px rgba(0, 0, 0, 0.8);
 }
+#cine-cap.big.aside { right: 61vw; left: 3vw; } #cine-cap.big.aside-r { left: 61vw; right: 3vw; } /* somebody stands in the middle: js/cine.js cardPlace */
+#cine-cap.big:is(.aside, .aside-r) b { font-size: clamp(28px, 3.2vw, 74px); letter-spacing: 0.1em; text-indent: 0.1em; text-wrap: balance; } #cine-cap.big:is(.aside, .aside-r) span { max-width: 34vw; text-wrap: balance; }
 #cine-cap.show { animation: capin 0.8s 0.25s ease-out both; }
-#cine-cap b { display: block; font-family: var(--display); font-size: clamp(38px, 4.4vw, 64px); line-height: 1.08; font-weight: 500; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; }
+#cine-cap b { display: block; font-family: var(--display); font-size: clamp(38px, 4.4vw, 96px); line-height: 1.08; font-weight: 500; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; }
 #cine-cap b::after { content: ''; display: block; width: 60px; height: 1px; margin: 0.32em auto 0.36em; background: var(--brass); }
 #cine-cap.big.show { animation: cardin 1.1s 0.7s ease-out both; }
 body.cine:not(.on-white) #cine-cap span { text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 0, 0, 0.55); } /* readable on white lines and in the sun */
-#cine-cap.big span { color: var(--bone); display: block; max-width: 60vw; margin: 0 auto; font-size: clamp(16px, 1.3vw, 20px); letter-spacing: 0.03em; }
+#cine-cap.big span { color: var(--bone); display: block; max-width: 60vw; margin: 0 auto; font-size: clamp(16px, 1.3vw, 28px); letter-spacing: 0.03em; }
 @keyframes capin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes cardin { from { opacity: 0; } to { opacity: 1; } }
 #cine-skip { display: none; position: fixed; right: 3vw; bottom: 3.6vh; z-index: 8; font-size: 15px; color: rgba(230, 223, 208, 0.55); pointer-events: none; }
@@ -125,6 +127,8 @@ body.cine #pause-btn, body.title #pause-btn, body.cine #dialogue { display: none
   padding: 8px 40px; background: linear-gradient(90deg, transparent, rgba(10, 11, 14, 0.62) 14%, rgba(10, 11, 14, 0.62) 86%, transparent);
 }
 #lesson.show { animation: capin 0.3s ease-out both; }
+#lesson { box-sizing: border-box; max-width: 460px; }
+@media (max-width: 1420px) { body:has(#hud-messages > *) #lesson { margin-left: 130px; } } /* beside what somebody says at the left, not across it */
 
 .panel {
   position: relative;
@@ -176,15 +180,17 @@ h3 { font-size: 18px; letter-spacing: 0.03em; text-align: left; margin-top: 8px;
 
 /* ---------- Avatar creator ---------- */
 
-.panel.avatar-panel { width: 1120px; max-width: 96vw; }
-.avatar-layout { display: flex; gap: 28px; align-items: flex-start; text-align: left; }
-.preview-col { flex-shrink: 0; text-align: center; }
+.panel.avatar-panel { width: 1120px; max-width: 96vw; display: flex; flex-direction: column; overflow: hidden; } /* the choices scroll, the hero and the way on stay */
+.avatar-layout { display: flex; gap: 28px; align-items: stretch; text-align: left; flex: 1; min-height: 0; }
+.preview-col { flex-shrink: 0; text-align: center; display: flex; flex-direction: column; width: 280px; }
+.preview-col .btn { margin-top: 10px; } .preview-col #av-start { margin-top: auto; }
 #avatar-preview {
-  width: 280px; height: 336px; cursor: grab; border: 1px solid var(--line);
+  width: 280px; height: auto; flex: 0 1 411px; min-height: 240px; object-fit: cover; cursor: grab; border: 1px solid var(--line);
   background: radial-gradient(circle at 50% 38%, #2b2f38 0%, #0a0b0e 100%);
 }
-.avatar-options { display: flex; flex-direction: column; gap: 12px; flex: 1; }
-#av-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 16px; }
+.avatar-options { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow-y: auto; padding: 2px 14px 2px 2px; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
+.avatar-options.more, .panel.more { -webkit-mask: linear-gradient(#000 calc(100% - 54px), rgba(0, 0, 0, 0.12)); mask: linear-gradient(#000 calc(100% - 54px), rgba(0, 0, 0, 0.12)); } /* it goes on below */
+#av-options { columns: 3; column-gap: 18px; } #av-options .opt-group { break-inside: avoid; margin-bottom: 13px; }
 .opt-group { display: flex; flex-direction: column; gap: 6px; }
 .opt-group > span { font-size: 16px; color: var(--brass-text); font-weight: 500; }
 #av-name {
@@ -268,12 +274,14 @@ body.giant #place-card { display: none; }
 #hud-boss { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(460px, 46vw); text-align: center; }
 #hud-boss-name { font-family: var(--display); font-weight: 500; font-size: 20px; line-height: 1.1; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; }
 .boss-bar { height: 3px; margin-top: 8px; background: var(--smoke); }
-#hud-boss-fill { height: 100%; background: #a8341f; transition: width 0.15s; }
+#hud-boss-fill { height: 100%; background: #c4472c; transition: width 0.15s; }
 #hud-boss.named .boss-bar { display: none; }
 
 #hud-right { position: absolute; top: 20px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; width: 270px; text-align: right; }
 #hud-right .hud-box { position: static; }
 #minimap { width: 132px; height: 132px; opacity: 0.94; }
+#map-you { position: absolute; top: 0; right: 0; width: 132px; height: 132px; opacity: 0.94; pointer-events: none; will-change: transform; } /* you in the round map: js/explore.js */
+#map-you svg { display: block; width: 100%; height: 100%; }
 body.bigmap #minimap { position: fixed; inset: 0; margin: auto; width: min(78vh, 78vw); height: min(78vh, 78vw); opacity: 1; z-index: 5; border-radius: 6px; }
 /* A place you found: its name and a few words, low on the left, like a caption in a travel book. */
 #place-card { position: absolute; left: 26px; bottom: 25vh; max-width: 400px; opacity: 0; color: var(--bone); text-shadow: 0 1px 14px rgba(6, 7, 10, 0.85), 0 1px 3px rgba(6, 7, 10, 0.8); pointer-events: none; transition: opacity 0.7s; }
@@ -288,7 +296,7 @@ body.sneaking #hud::after { opacity: 1; }
 /* The task: large for six seconds, then one quiet line. How to do it and the key R come back when it gets long. */
 #hud-quest { margin-top: 10px; padding: 5px 10px 6px 44px; margin-right: -10px; background: linear-gradient(270deg, rgba(10, 11, 14, 0.46), rgba(10, 11, 14, 0.34) 60%, transparent); }
 #hud-chapter { display: none; font-size: 16px; color: var(--gold); }
-#hud-objective { font-size: 17px; font-weight: 500; line-height: 1.2; opacity: 0.72; transition: opacity 0.6s; white-space: nowrap; }
+#hud-objective { font-size: 19px; font-weight: 500; line-height: 1.2; opacity: 0.84; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 9px rgba(0, 0, 0, 0.85); transition: opacity 0.6s; white-space: nowrap; }
 #hud-quest:not(.hinted) :is(#hud-where, #hud-journal), #hud-quest:not(.now) #hud-side { display: none; }
 #hud-quest.hinted #hud-objective, body.awake #hud-objective { opacity: 1; }
 .hud-chip { font-size: 16px; color: rgba(255, 255, 255, 0.72); }
@@ -378,6 +386,15 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #pause-facts i { font-style: normal; font-size: 16px; color: var(--quiet); margin-right: 7px; }
 .pause-set { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; width: 100%; }
 .pause-set .btn { width: 100%; font-size: 17px; padding: 7px 4px; white-space: nowrap; text-align: left; border: 0; border-bottom: 1px solid rgba(230, 223, 208, 0.13); background: none; }
+.pause-set .bright-line { width: 100%; box-sizing: border-box; font-size: 17px; padding: 7px 4px; border-bottom: 1px solid rgba(230, 223, 208, 0.13); }
+.bright-line { display: flex; align-items: center; gap: 14px; cursor: pointer; color: var(--bone); white-space: nowrap; } .bright-line.hidden { display: none; }
+.bright-line input { -webkit-appearance: none; appearance: none; flex: 1; width: 120px; min-width: 90px; height: 22px; margin: 0; background: linear-gradient(var(--brass-text), var(--brass-text)) calc(28.57% + 2px) center / 1px 12px no-repeat, linear-gradient(var(--bone), var(--bone)) left center / var(--at, 28%) 2px no-repeat, linear-gradient(rgba(230, 223, 208, 0.34), rgba(230, 223, 208, 0.34)) left center / 100% 2px no-repeat; cursor: pointer; outline: none; }
+.bright-line input::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 18px; border: 0; border-radius: 0; background: var(--bone); box-shadow: 0 0 6px rgba(6, 7, 10, 0.9); } .bright-line input::-moz-range-thumb { width: 9px; height: 18px; border: 0; border-radius: 0; background: var(--bone); }
+.bright-line input:focus-visible::-webkit-slider-thumb, .bright-line:hover input::-webkit-slider-thumb { background: var(--brass-text); } .bright-line input:focus-visible::-moz-range-thumb, .bright-line:hover input::-moz-range-thumb { background: var(--brass-text); }
+.title-small .bright-line { font-size: 19px; line-height: 1.2; padding: 4px 6px 8px; color: rgba(236, 230, 217, 0.92); text-shadow: 0 1px 10px rgba(6, 7, 10, 0.95); }
+#too-dark { flex-basis: 100%; margin: 0; text-align: center; font-size: 17px; color: rgba(236, 230, 217, 0.78); text-shadow: 0 1px 8px rgba(6, 7, 10, 0.95); }
+#pause-screen { transition: background 0.3s; } #pause-screen .panel { transition: background 0.3s; }
+body.brightening #pause-screen { background: none; backdrop-filter: none; } body.brightening #pause-screen .panel { background: rgba(10, 11, 14, 0.3); box-shadow: none; } body.brightening #pause-screen .panel > :not(.pause-set), body.brightening .pause-set > :not(.bright-line) { opacity: 0.12; }
 .pause-set .btn:hover:not(:disabled), .pause-set .btn:focus-visible { border-color: var(--brass); background: rgba(230, 223, 208, 0.04); }
 @media (max-width: 620px) { .pause-set { grid-template-columns: 1fr; } }
 #pause-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 18px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); text-align: left; font-size: 16px; color: var(--muted); }
@@ -386,23 +403,26 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 /* ---------- Dialogue ---------- */
 
 #dialogue {
-  position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 12;
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 12;
   width: 860px; max-width: 94vw; display: flex; gap: 22px; align-items: flex-start; cursor: pointer;
-  background: rgba(10, 11, 14, 0.88); border-top: 1px solid var(--brass); padding: 20px 26px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  background: rgba(10, 11, 14, 0.88); border-top: 1px solid var(--brass); padding: 12px 24px 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 #dlg-portrait {
-  width: 78px; height: 78px; flex-shrink: 0; border: 0; border-bottom: 1px solid var(--brass);
+  width: 70px; height: 70px; flex-shrink: 0; border: 0; border-bottom: 1px solid var(--brass);
   display: flex; align-items: center; justify-content: center; font-size: 44px;
   background: radial-gradient(circle, rgba(230, 223, 208, 0.1), rgba(0, 0, 0, 0.6));
 }
-#dlg-portrait.face { width: 112px; height: 112px; margin: -8px 0 -4px -8px; background-size: cover; background-position: center; }
+#dlg-portrait.face { width: 88px; height: 88px; margin: -4px 0 -6px -8px; background-size: cover; background-position: center; }
 #dlg-portrait.transmission { animation: flicker 2s infinite; }
 @keyframes flicker { 0%, 100% { opacity: 1; } 92% { opacity: 1; } 94% { opacity: 0.4; } 96% { opacity: 0.9; } }
 .dlg-body { flex: 1; text-align: left; }
+/* As low as its text: name, title and keys share one line, so that the hands of whoever speaks stay in the picture. */
+.dlg-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 5px; white-space: nowrap; }
 #dlg-name { font-family: var(--display); font-weight: 500; font-size: 20px; line-height: 1.15; letter-spacing: 0.08em; text-transform: uppercase; }
-#dlg-title { font-size: 16px; line-height: 1.2; color: var(--muted); margin: 2px 0 8px; }
-#dlg-text { font-size: 23px; line-height: 1.32; min-height: 60px; }
-.dlg-hint { text-align: right; font-size: 15px; color: var(--quiet); margin-top: 6px; }
+#dlg-title { font-size: 16px; line-height: 1.2; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+#dlg-text { font-size: 23px; line-height: 1.32; }
+#dlg-text .unsaid { visibility: hidden; }
+.dlg-hint { margin-left: auto; font-size: 15px; color: var(--quiet); }
 
 /* ---------- Star map and warp ---------- */
 
@@ -421,7 +441,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #warp.out { animation: warpout 0.9s ease-out forwards; }
 @keyframes warpin { 0% { opacity: 0; transform: scale(3); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
 @keyframes warpout { from { opacity: 1; } to { opacity: 0; transform: scale(0.6); } }
-#warp-text { font-size: 30px; font-weight: 900; color: #fff; }
+#warp-text { font-family: var(--display); font-size: clamp(24px, 2.4vw, 38px); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone); }
 
 /* ---------- Space flight between planets ---------- */
 
@@ -436,7 +456,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #flight-fill { height: 100%; width: 0; background: var(--bone); transition: width 0.15s; }
 #flight-fill.low { background: #d9573c; }
 .flight-row { display: flex; justify-content: space-between; margin-top: 6px; font-size: 16px; color: #e8f0f8; text-shadow: 0 1px 3px #000; }
-.flight-help { position: absolute; bottom: 14px; right: 26px; font-size: 15px; color: rgba(220, 240, 255, 0.7); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.flight-help { position: absolute; bottom: 14px; right: 22px; padding: 3px 10px; font-size: 16px; color: rgba(230, 223, 208, 0.86); text-shadow: 0 1px 2px #000; white-space: nowrap; background: rgba(10, 11, 14, 0.5); }
 #flight-hud.bump { animation: bump 0.5s ease-out; }
 @keyframes bump { 0% { box-shadow: inset 0 0 120px rgba(255, 60, 40, 0.7); } 100% { box-shadow: inset 0 0 0 rgba(255, 60, 40, 0); } }
 
@@ -472,7 +492,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 .j-name { font-size: 17px; font-weight: 500; }
 #journal-content { flex: 1; overflow-y: auto; padding-right: 6px; }
 #journal-content h3 { margin: 0 0 6px; color: var(--brass-text); font-size: 18px; }
-.j-synopsis { font-size: 18px; line-height: 1.5; color: var(--bone); margin: 0 0 12px; font-style: italic; }
+.j-synopsis { font-size: 18px; line-height: 1.5; color: var(--bone); margin: 0 0 12px; }
 .j-welcome { font-size: 18px; font-weight: 500; color: var(--gold); margin-bottom: 10px; }
 .j-step { border-left: 1px solid var(--line); padding: 6px 14px; margin-bottom: 8px; }
 .j-step.done .j-title { color: var(--quiet); }
@@ -487,7 +507,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 .j-talk summary { cursor: pointer; color: var(--muted); font-size: 16px; }
 .j-line { margin: 4px 0 4px 6px; line-height: 1.45; color: var(--bone); }
 .j-who { font-weight: 500; margin-right: 4px; }
-#hud-where { color: var(--bone); margin-top: 3px; }
+#hud-where { color: var(--bone); margin-top: 3px; text-wrap: balance; }
 #hud-journal { color: var(--muted); margin-top: 3px; font-size: 16px; }
 
 /* ---------- Difficulty ---------- */
@@ -545,7 +565,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #flight-choice button { position: relative; padding: 20px 22px 20px 62px; text-align: left; border: 0; border-left: 1px solid var(--c, #ffb35c); background: rgba(9, 11, 18, 0.78); color: #fff; font: inherit; cursor: pointer; transition: background 0.2s; }
 #flight-choice button:last-child { --c: #ff6f8f; }
 #flight-choice button:hover, #flight-choice button:focus-visible, #flight-choice button.on { background: rgba(46, 38, 50, 0.92); }
-#flight-choice b { display: block; font-size: 25px; font-weight: 700; margin-bottom: 5px; }
+#flight-choice b { display: block; font-size: 25px; font-weight: 500; margin-bottom: 5px; }
 #flight-choice span { font-size: 17px; line-height: 1.3; color: rgba(255, 255, 255, 0.78); }
 #flight-choice kbd { position: absolute; left: 18px; top: 22px; }
 @media (max-width: 640px) { #flight-choice > div { grid-template-columns: 1fr; } }
@@ -564,7 +584,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 /* How long the goal will wait, always in sight. */
 #flight-clock { opacity: 0; transition: opacity 0.4s; margin-top: 5px; } #flight-clock.on { opacity: 1; }
 #flight-clock > div { width: min(220px, 40vw); height: 4px; margin: 0 auto; background: rgba(6, 9, 16, 0.55); } #flight-clock i { display: block; height: 100%; width: 100%; background: rgba(230, 240, 250, 0.8); }
-#flight-clock span { display: block; font-size: 17px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px #000; min-height: 20px; } #flight-clock.late i { background: #ff7a5a; } #flight-clock.late span { color: #ffb09a; }
+#flight-clock span { display: block; font-size: 17px; font-weight: 500; color: var(--bone); text-shadow: 0 1px 4px #000; min-height: 20px; } #flight-clock.late i { background: #ff7a5a; } #flight-clock.late span { color: #ffb09a; }
 /* The first flight shows the two things that matter. */
 #flight-teach { position: absolute; left: 0; right: 0; bottom: 92px; display: flex; justify-content: center; gap: 38px; opacity: 0; } #flight-teach.on { opacity: 1; }
 #flight-teach span { padding: 10px 18px; background: rgba(10, 11, 14, 0.55); color: var(--quiet); font-size: 17px; } #flight-teach b { display: block; margin-top: 7px; font-size: 20px; font-weight: 500; color: var(--bone); line-height: 1; }
@@ -581,14 +601,6 @@ body.on-white #cine-cap { color: #1b2330; text-shadow: none; }
 body.on-white #cine-bars { border-color: #fff; transition: border-color 0.8s; }
 body.on-white #cine-skip { opacity: 0; }
 
-/* The borrowed skiff: the Captain's patience, in snowflakes */
-#skiff-hud { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); text-align: center; color: var(--bone); background: rgba(10, 11, 14, 0.55); padding: 5px 18px 7px; white-space: nowrap; pointer-events: none; }
-#skiff-hud .sk-name { font-size: 15px; font-weight: 600; }
-#skiff-hud .sk-row { display: flex; gap: 6px; justify-content: center; margin: 3px 0; }
-#skiff-hud svg { width: 20px; height: 20px; color: var(--bone); transition: transform .3s, opacity .3s; }
-#skiff-hud svg.gone { opacity: .22; transform: scale(.8); filter: none; }
-#skiff-hud .sk-sub { font-size: 15px; }
-#skiff-hud.hot .sk-sub { color: var(--brass-text); opacity: 1; }
 
 /* A conversation takes the lower half of the screen: what lies there steps aside. */
 #hud-left, #hotbar, #hud-messages, #hud-prompt, #lesson { transition: opacity 0.25s; }
@@ -621,6 +633,8 @@ body.cine #did { visibility: hidden; }
 /* Why the hero is slow */
 #slow-chip { position: absolute; left: 50%; bottom: 174px; transform: translateX(-50%); white-space: nowrap; padding: 6px 18px 7px; font-size: 18px; font-weight: 500; color: var(--bone); background: rgba(10, 11, 14, 0.55); transition: opacity 0.25s; }
 #slow-chip kbd { margin: 0 3px; }
+body.creeping #slow-chip { bottom: 22px; background: none; text-shadow: 0 1px 3px #000, 0 0 12px rgba(0, 0, 0, 0.9); }
+body.creeping :is(#hotbar, #place-card, #sound-line) { opacity: 0; }
 body:has(#slow-chip:not(.hidden)) #lesson { bottom: max(27vh, 222px); }
 body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #pause-now { padding: 4px 0 2px; } #pause-now b { display: block; font-size: 25px; font-weight: 500; line-height: 1.15; margin: 2px 0; } #pause-now span { font-size: 18px; } #pause-now p { margin: 8px 0 0; font-size: 18px; color: var(--muted); }
@@ -731,11 +745,13 @@ body.driving #hotbar, body.driving #hud-weapon, body.driving #hud-gadget { visib
 
 /* On wheels, in a raid and against Raxa: health, one short line, the keys. Everything else waits. */
 body.road-busy :is(#hud-zone, #hud-camera, .hud-stats, #hud-where, #hud-journal, #hud-side, #hud-chapter, #hud-income, #hud-gadget, #hud-thieves) { opacity: 0; transition: opacity 0.4s; }
+body.road-busy :is(#hud-where, #hud-journal, #hud-side, #hud-chapter), body.driving #hud-keyring { display: none; }
+#pause-now p, #pause-story { text-wrap: balance; }
 body.road-busy #hud-quest { padding-top: 2px; }
 body.road-busy.driving :is(#hud-friends, #hud-status) { transform: none; }
 #ride-keys div.used { animation: keygone 0.7s 0.5s forwards; }
 @keyframes keygone { to { opacity: 0; min-width: 0; width: 0; padding-left: 0; padding-right: 0; margin-left: -14px; } }
-body.road-busy:is(.driving, .road-boss) :is(#minimap, #hud-credits) { opacity: 0 !important; }
+body.road-busy:is(.driving, .road-boss) :is(#minimap, #map-you, #hud-credits) { opacity: 0 !important; }
 /* Raxa at full speed: the row of weapons shows itself only while you change weapons */
 body.road-boss :is(#hotbar, #hud-weapon) { opacity: 0; transition: opacity 0.5s 1.6s; }
 body.road-boss :is(#hotbar, #hud-weapon).hud-new { opacity: 1; transition: none; }
@@ -771,6 +787,8 @@ body[data-blight="3"] #hud { opacity: 0; }
 body.hushed :is(#hud-banner, #hud-zone, #hud-messages, #hud-prompt, #lesson, #did, #place-card, #hud-quest, #sound-line) { opacity: 0 !important; animation: none !important; }
 /* Nocturne: the lantern with its three spells, the string of clues (js/lantern.js, js/case.js) */
 body[data-small="nocturne"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
+/* Glacius: empty hands in the Hall; Oren's plan and the snowflakes are drawn on the overlay (js/watch.js) */
+body[data-small="glacius"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] :is(.hud-stats, #hud-gadget, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }
 body[data-small="fight"] #hotbar .slot:not(.active) { display: none; }
 #hud, #toasts, #story { transition: opacity 1.6s; } body.still :is(#hud, #toasts, #story, #lesson, #banner) { opacity: 0 !important; } /* the first morning */
@@ -799,6 +817,19 @@ body[data-small="fight"] #petals { bottom: 112px; } /* above the weapon in your 
 body:has(#dialogue:not(.hidden)) :is(#petals, #clues) { opacity: 0; }
 #prism-hud.r-glass :is(.pr-bar, .pr-place, .pr-ticks, .pr-count) { display: none !important; }
 body.peaceful #hud-clock { display: none !important; }
-/* Bright paper everywhere: the words get a strip of dark paint behind them */
-body[data-small="verdant"] .toast { background: linear-gradient(90deg, rgba(38, 33, 27, 0.82), rgba(38, 33, 27, 0.7) 82%, rgba(38, 33, 27, 0)); padding: 5px 30px 5px 12px; border-radius: 9px 3px 14px 5px / 4px 12px 5px 9px; text-shadow: none; }
-body[data-small="verdant"] #hud-quest { background: linear-gradient(270deg, rgba(38, 33, 27, 0.86), rgba(38, 33, 27, 0.66) 72%, rgba(38, 33, 27, 0)); }
+/* Verdant is bright at the end: the words get a stronger shade behind them */
+body[data-small="verdant"] .toast { background: linear-gradient(90deg, rgba(10, 11, 14, 0.78), rgba(10, 11, 14, 0.62) 82%, rgba(10, 11, 14, 0)); padding: 5px 30px 5px 12px; }
+body[data-small="verdant"] #hud-quest { background: linear-gradient(270deg, rgba(10, 11, 14, 0.8), rgba(10, 11, 14, 0.58) 72%, rgba(10, 11, 14, 0)); }
+
+/* ---------- Large windows ----------
+   The words grow with the window: --ui is read by js/ui.js as well (UIK), for what is drawn or placed by hand. */
+:root { --ui: 1; }
+@media (min-width: 1880px) and (min-height: 960px) { :root { --ui: 1.14; } }
+@media (min-width: 2300px) and (min-height: 1200px) { :root { --ui: 1.34; } }
+@media (min-width: 1880px) and (min-height: 960px) {
+  :is(#hud-left, #hud-right, #hud-messages, #hotbar, #hud-prompt, #hud-zone, #hud-boss, #hud-banner, #place-card, #lesson, #did, #ride-keys, #slow-chip, #sound-line, #match-hud, #dialogue, #mouse-hint, #petals, #clues),
+  :is(.title-menu, .logo-sub, #title-place), .screen > .panel, #prism-hud > *,
+  :is(#flight-hud .flight-top, #flight-hud .flight-low, #flight-purse, #flight-radio, #flight-help, #flight-teach) { zoom: var(--ui); }
+  .screen > .panel { max-width: calc(92vw / var(--ui)); max-height: calc(92vh / var(--ui)); }
+  body.bigmap #minimap { width: calc(min(78vh, 78vw) / var(--ui)); height: calc(min(78vh, 78vw) / var(--ui)); }
+}

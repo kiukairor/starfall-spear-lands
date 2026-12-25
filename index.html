@@ -24,8 +24,10 @@
         <button id="btn-new" class="title-btn"><b>New game</b></button>
         <div class="title-small">
         <button id="btn-gfx" class="title-btn minor"><span id="gfx-info"></span></button>
+        <label class="bright-line hidden"><span>Brightness</span><input type="range" min="0.8" max="1.5" step="0.05" aria-label="Brightness"></label>
         <button id="btn-captain" class="title-btn minor low"><span></span></button>
         </div>
+        <p id="too-dark" class="hidden">Too dark? Menu, Brightness.</p>
       </nav>
     </div>
     <div id="title-place"></div>
@@ -80,6 +82,8 @@
         <div class="preview-col">
           <canvas id="avatar-preview" width="320" height="470"></canvas>
           <div class="hint">Drag to rotate</div>
+          <button id="av-start" class="btn primary">Begin the story</button>
+          <button id="av-random" class="btn">Surprise me</button>
         </div>
         <div class="avatar-options">
           <label class="opt-group">
@@ -89,10 +93,6 @@
           <div class="opt-group"><span>Difficulty</span><div id="av-challenge"></div></div>
           <div id="av-options"></div>
         </div>
-      </div>
-      <div class="row">
-        <button id="av-random" class="btn">Surprise me</button>
-        <button id="av-start" class="btn primary">Begin the story</button>
       </div>
     </div>
   </div>
@@ -150,10 +150,8 @@
   <div id="dialogue" class="hidden">
     <div id="dlg-portrait"></div>
     <div class="dlg-body">
-      <div id="dlg-name"></div>
-      <div id="dlg-title"></div>
+      <div class="dlg-head"><span id="dlg-name"></span><span id="dlg-title"></span><span class="dlg-hint" id="dlg-hint"></span></div>
       <div id="dlg-text"></div>
-      <div class="dlg-hint" id="dlg-hint"></div>
     </div>
   </div>
 
@@ -247,7 +245,7 @@
         <button id="pause-music" class="btn">Music: on</button>
         <button id="pause-voices" class="btn"></button>
         <button id="pause-gfx" class="btn"></button>
-        <button id="pause-bright" class="btn"></button>
+        <label class="bright-line hidden"><span>Brightness</span><input type="range" min="0.8" max="1.5" step="0.05" aria-label="Brightness"></label>
         <button id="pause-flash" class="btn"></button>
         <button id="pause-view" class="btn"></button>
         <button id="pause-look" class="btn"></button>
@@ -286,25 +284,27 @@
   <script src="assets/green.js"></script>
   <script src="assets/queen.js"></script>
   <script src="assets/dancers.js"></script>
+  <script src="assets/nightkart.js"></script>
   <script src="assets/moon.js"></script>
   <script src="assets/court.js"></script>
   <script src="assets/shade.js"></script>
+  <script src="assets/lamp.js"></script>
   <script src="assets/keeper.js"></script>
   <script src="assets/countess.js"></script>
-  <script src="assets/skiff.js"></script>
   <script src="assets/ship.js"></script>
+  <script src="assets/hands.js"></script>
   <script src="assets/panos.js"></script>
   <script src="assets/trees.js"></script>
   <script src="assets/places.js"></script>
   <script src="assets/kesh.js"></script>
-  <script src="assets/earth.js"></script>
-  <script src="assets/people.js"></script>
+  <script src="js/earthload.js"></script>
   <script src="assets/buggy.js"></script>
   <script src="assets/oldsmoke.js"></script>
   <script src="assets/wyrm.js"></script>
   <script src="assets/sounds.js"></script>
   <script src="assets/voices.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/light.js"></script>
   <script src="js/story.js"></script>
   <script src="js/chapter.js"></script>
   <script src="js/models.js"></script>
@@ -328,6 +328,7 @@
   <script src="js/scorebook.js"></script>
   <script src="js/score.js"></script>
   <script src="js/score11.js"></script>
+  <script src="js/score13.js"></script>
   <script src="js/nature.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/avatar.js"></script>
@@ -337,6 +338,7 @@
   <script src="js/kart.js"></script>
   <script src="js/grab.js"></script>
   <script src="js/look.js"></script>
+  <script src="js/live.js"></script>
   <script src="js/render3d.js"></script>
   <script src="js/feel.js"></script>
   <script src="js/bosses.js"></script>
@@ -349,7 +351,17 @@
   <script src="js/mood.js"></script>
   <script src="js/speed.js"></script>
   <script src="js/outposts.js"></script>
+  <script src="js/hall.js"></script>
+  <script src="js/halllight.js"></script>
   <script src="js/glacius.js"></script>
+  <script src="js/colossus.js"></script>
+  <script src="js/hallwave.js"></script>
+  <script src="js/hallbuild.js"></script>
+  <script src="js/lamplighters.js"></script>
+  <script src="js/watch.js"></script>
+  <script src="js/breakin.js"></script>
+  <script src="js/lampbody.js"></script>
+  <script src="js/lampview.js"></script>
   <script src="js/kits.js"></script>
   <script src="js/flora.js"></script>
   <script src="js/greenwood.js"></script>
@@ -362,12 +374,18 @@
   <script src="js/earthplan.js"></script>
   <script src="js/earth.js"></script>
   <script src="js/earthcity.js"></script>
-  <script src="js/earthlook.js"></script>
+  <script src="js/earthold.js"></script><script src="js/earthlook.js"></script><script src="js/earthviaduct.js"></script><script src="js/earthpieces.js"></script><script src="js/earthshade.js"></script>
   <script src="js/earthmarks.js"></script>
   <script src="js/earthstation.js"></script>
+  <script src="js/earthmason.js"></script>
+  <script src="js/earthhotel.js"></script>
+  <script src="js/earthgare.js"></script>
   <script src="js/earthstreet.js"></script>
   <script src="js/earthgold.js"></script>
   <script src="js/earthfilm.js"></script>
+  <script src="js/earthform.js"></script><script src="js/earthseat.js"></script><script src="js/earththings.js"></script>
+  <script src="js/earthquarter.js"></script>
+  <script src="js/earthmorning.js"></script>
   <script src="js/harrow.js"></script>
   <script src="js/takeoff.js"></script>
   <script src="js/mastery.js"></script>
@@ -377,10 +395,10 @@
   <script src="js/zapbody.js"></script>
   <script src="js/buddy.js"></script>
   <script src="js/evening.js"></script>
+<script src="js/starkey.js"></script>
 <script src="js/gate.js"></script>
 <script src="js/voidgate.js"></script>
   <script src="js/icewave.js"></script>
-  <script src="js/towers.js"></script>
   <script src="js/temple.js"></script>
   <script src="js/ending.js"></script>
 <script src="js/dracobody.js"></script>
@@ -394,8 +412,14 @@
   <script src="js/crash.js"></script>
   <script src="js/ride.js"></script>
   <script src="js/homecoming.js"></script>
+  <script src="js/handbody.js"></script>
+  <script src="js/filmhands.js"></script>
+  <script src="js/fifth.js"></script>
+  <script src="js/lastwords.js"></script>
+  <script src="js/page.js"></script>
+  <script src="js/walk.js"></script>
+  <script src="js/hill.js"></script>
   <script src="js/cars.js"></script>
-<script src="js/skiff.js"></script>
   <script src="js/rides.js"></script>
 <script src="js/match.js"></script>
 <script src="js/dive.js"></script>
@@ -442,12 +466,15 @@
   <script src="js/shadebody.js"></script>
   <script src="js/keeperbody.js"></script>
   <script src="js/countessbody.js"></script>
+  <script src="js/blackstone.js"></script>
   <script src="js/castle.js"></script>
   <script src="js/ballroom.js"></script>
   <script src="js/moonrise.js"></script>
   <script src="js/glass.js"></script>
+  <script src="js/nightkart.js"></script>
   <script src="js/relics.js"></script>
   <script src="js/portraits.js"></script>
+  <script src="js/company.js"></script>
   <script src="js/explore.js"></script>
   <script src="js/talkcam.js"></script>
   <script src="js/guide.js"></script>
@@ -458,20 +485,29 @@
   <script src="js/earthmood.js"></script>
   <script src="js/crowd.js"></script>
   <script src="js/passer.js"></script>
+  <script src="js/child.js"></script>
   <script src="js/passerfar.js"></script>
+  <script src="js/named.js"></script>
   <script src="js/crowdview.js"></script>
   <script src="js/earthtale.js"></script>
+  <script src="js/earthmap.js"></script>
+  <script src="js/busride.js"></script>
   <script src="js/earthjobs.js"></script>
-  <script src="js/earthjobview.js"></script>
+  <script src="js/earthbell.js"></script><script src="js/earthjobview.js"></script>
   <script src="js/inside.js"></script>
   <script src="js/under.js"></script>
-  <script src="js/root.js"></script>
+  <script src="js/earthroot.js"></script><script src="js/root.js"></script>
   <script src="js/room.js"></script>
   <script src="js/forms.js"></script>
   <script src="js/wheels.js"></script>
+  <script src="js/boats.js"></script>
+  <script src="js/carlook.js"></script>
   <script src="js/wheelshapes.js"></script>
+  <script src="js/wheelbatch.js"></script>
   <script src="js/wheelview.js"></script>
+  <script src="js/carbodies.js"></script>
   <script src="js/traffic.js"></script>
+  <script src="js/knock.js"></script>
   <script src="js/wardens.js"></script>
   <script src="js/jobs-wheels.js"></script>
   <script src="js/jumpbridge.js"></script>

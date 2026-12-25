@@ -500,7 +500,7 @@ function rimLight(view, e) {
       if (src.onBeforeCompile) src.onBeforeCompile(sh, r);
       Object.assign(sh.uniforms, u);
       sh.fragmentShader = 'uniform vec3 rimCol; uniform float rimK, hitK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), gap = smoothstep(0.8, 6.0, length(vViewPosition)); totalEmissiveRadiance += rimCol * rimK * (0.25 + 0.75 * gap) * pow(edge, 2.6) + hitK * vec3(1.0, 0.5, 0.26) * (0.1 + 0.3 * gap + 1.1 * edge * edge * (0.45 + 0.55 * gap)); }');
+        '#include <emissivemap_fragment>\n { float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), gap = smoothstep(0.8, 6.0, length(vViewPosition)); totalEmissiveRadiance += rimCol * rimK * (0.25 + 0.75 * gap) * pow(edge, 2.6) + hitK * vec3(1.0, 0.5, 0.26) * (0.05 + 0.06 * gap + 1.1 * edge * edge * (0.45 + 0.55 * gap)); }');
     };
     const key = src.customProgramCacheKey();
     m.customProgramCacheKey = () => 'rim' + key;
@@ -526,12 +526,12 @@ function poseEnemy(e, v) {
     const f = Math.cos(e.face) * e.leanX + Math.sin(e.face) * e.leanY, s = -Math.sin(e.face) * e.leanX + Math.cos(e.face) * e.leanY;
     const k = e.lean * e.lean * 0.5 / Math.max(1, e.type.mass * 0.7);
     rx += f * k; rz += s * k;
-    e.lean = Math.max(0, e.lean - R.dt * 4.2);
+    e.lean = Math.max(0, e.lean - R.ldt * 4.2);
   }
-  const w = weakK(e, R.dt); if (w > 0) { // under a quarter of its life: it sways, bends and now and then nearly falls; a machine sheds sparks and smoke
-    const q = G.time * 2.1 + (e.x0 || (e.x0 = Math.random() * 9)), trip = Math.pow(Math.max(0, Math.sin(q * 0.55)), 14), side = Math.sin(q * 0.31) > 0 ? 1 : -1, big = 1 / Math.max(1, e.type.mass * 0.5);
+  const w = weakK(e, R.ldt); if (w > 0) { // under a quarter of its life: it sways, bends and now and then nearly falls; a machine sheds sparks and smoke
+    const q = viewTime() * 2.1 + (e.x0 || (e.x0 = Math.random() * 9)), trip = Math.pow(Math.max(0, Math.sin(q * 0.55)), 14), side = Math.sin(q * 0.31) > 0 ? 1 : -1, big = 1 / Math.max(1, e.type.mass * 0.5);
     rx += w * (0.13 + 0.05 * Math.sin(q * 1.7) + 0.30 * trip * big); rz += w * (0.10 * Math.sin(q) + 0.22 * side * trip * big);
-    if (R.dt > 0 && trip > 0.6 && e.tripAt !== Math.floor(q)) {
+    if (R.ldt > 0 && trip > 0.6 && e.tripAt !== Math.floor(q)) {
       e.tripAt = Math.floor(q); const h = (e.type.fly || 0) + bodyHeight(e) * 0.6; if (surfaceOf(e.type) === 'metal') { sparks(e.x, e.y, '#ffc27a', 7, h, 0, 0, 0.8, 0.7); for (let i = 0; i < 3; i++) puff(e.x + rand(-8, 8), e.y + rand(-8, 8), '#3a3632', h + 0.2 * i); } else for (let i = 0; i < 4; i++) puff(e.x + rand(-14, 14), e.y + rand(-14, 14), '#8f8474', 0.1);
     }
   }
@@ -625,7 +625,7 @@ function updateFeelGfx(dt) {
   u.focus.value += ((G.focusT > 0 ? 1 : 0) - u.focus.value) * Math.min(1, rd * 9);
   const hp = p && G.running && !G.title ? p.hp / maxHp() : 1;
   u.danger.value = hp < 0.3 ? (0.55 + 0.35 * Math.sin(performance.now() / 260)) * (1 - hp / 0.3) + 0.2 : 0;
-  u.flash.value.w = Math.min(0.9, R.flash);
+  u.flash.value.w = typeof FLASHES !== 'undefined' && !FLASHES.on ? 0 : Math.min(0.9, R.flash); // mood: pause menu, "Lightning flashes: off" (js/storm.js): no white picture at a hard hit either; the blow, the shaking and the ring stay
   const w = R.wave;
   w.t += rd;
   if (w.t < 0.7) {

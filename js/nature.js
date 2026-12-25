@@ -14,17 +14,26 @@ const AIR = { // [filter, frequency, sharpness, loudness, speed of the gusts, de
 const NATURE = { t: 1, bed: null, id: '' };
 
 // One voice: a tone through a gain with a soft start, placed in space. k is how near it is (0 far, 1 at your ear).
-function voice(type, f0, f1, dur, vol, when, pan, attack = 0.012) {
+// Films and flights have an output of their own for these noises. It closes when the film ends or is skipped: nothing rings on into the game.
+const FILM_NOISE = 0.55;
+const filmOn = () => G.running && !G.title && (G.cine || G.flight) || null;
+function noiseOut() {
+  const N = NATURE, F = filmOn(); if (N.filmOf !== F) filmQuiet(); if (!F) return N.out;
+  if (!N.film) { N.film = AUDIO.ctx.createGain(); N.film.gain.value = FILM_NOISE; N.film.connect(AUDIO.master); N.film.connect(AUDIO.rev); N.filmOf = F; }
+  return N.film;
+}
+function filmQuiet() { const N = NATURE, g = N.film; N.film = N.filmOf = null; if (g) { g.gain.setTargetAtTime(0, AUDIO.ctx.currentTime, 0.15); setTimeout(() => g.disconnect(), 1600); } }
+function voice(type, f0, f1, dur, vol, when = 0, pan = 0, attack = 0.012) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
-  o.connect(g).connect(p).connect(NATURE.out); o.start(t); o.stop(t + dur + 0.03); return o;
+  o.connect(g).connect(p).connect(noiseOut()); o.start(t); o.stop(t + dur + 0.03); return o;
 }
-function hiss(dur, vol, kind, f0, f1, when, pan, q = 1) {
+function hiss(dur, vol, kind, f0, f1, when = 0, pan = 0, q = 1) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + when, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
   s.buffer = AUDIO.noise; s.loop = true; f.type = kind; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0002, t + dur); p.pan.value = pan;
-  s.connect(f).connect(g).connect(p).connect(NATURE.out); s.start(t, Math.random()); s.stop(t + dur + 0.03);
+  s.connect(f).connect(g).connect(p).connect(noiseOut()); s.start(t, Math.random()); s.stop(t + dur + 0.03);
 }
 const rnd2 = (a, b) => a + Math.random() * (b - a);
 const CALLS = {
@@ -62,7 +71,7 @@ const CALLS = {
 };
 // Who lives where: [by day, by night, seconds between voices].
 const VOICES = {
-  haven_outpost: [['bird', 'bird', 'dove', 'chime'], ['cricket', 'cricket', 'owl'], 3.4], glacius_base: [['gong', 'shuttle', 'cups', 'lift', 'shuttle', 'organ', 'cups'], ['shuttle', 'lift', 'organ', 'gust', 'gong'], 3.6], verdant_camp: [['bird', 'cicada', 'leaves'], ['frog', 'cricket', 'cicada'], 2.6], kesh_bazaar: [['chime', 'hawk', 'sand'], ['cricket', 'chime'], 5], nocturne_refuge: [['owl', 'chime', 'creak'], ['owl', 'chime', 'creak'], 5.5], pyra_base: [['rumble', 'clank', 'ember'], ['rumble', 'ember'], 5],
+  haven_outpost: [['bird', 'bird', 'dove', 'chime'], ['cricket', 'cricket', 'owl'], 3.4], glacius_base: [['organ', 'gust', 'gong', 'organ', 'gust'], ['gust', 'organ', 'gust', 'gong'], 7], verdant_camp: [['bird', 'cicada', 'leaves'], ['frog', 'cricket', 'cicada'], 2.6], kesh_bazaar: [['chime', 'hawk', 'sand'], ['cricket', 'chime'], 5], nocturne_refuge: [['owl', 'chime', 'creak'], ['owl', 'chime', 'creak'], 5.5], pyra_base: [['rumble', 'clank', 'ember'], ['rumble', 'ember'], 5],
   ruins: [['bird', 'dove', 'bird', 'leaves'], ['cricket', 'owl'], 3], scrap: [['creak', 'clank', 'hawk'], ['creak', 'clank', 'cricket'], 4.6], forest: [['bird', 'leaves', 'dove', 'bird'], ['owl', 'cricket', 'leaves'], 2.6],
   snow: [['gust', 'hawk', 'gust'], ['gust', 'howl'], 6], lab: [['beep', 'drip', 'clank'], ['beep', 'drip', 'creak'], 3.8], ice: [['ice', 'gust', 'ice'], ['ice', 'ice', 'howl'], 4.6],
   jungle: [['cicada', 'bird', 'bird', 'frog'], ['cicada', 'frog', 'frog', 'cricket'], 1.9], swamp: [['frog', 'bubble', 'cicada'], ['frog', 'frog', 'bubble'], 2.4], mushroom: [['drip', 'chime', 'bubble'], ['chime', 'drip', 'chime'], 3],
@@ -81,10 +90,12 @@ function startNature(ctx) {
   lfo.connect(N.depth).connect(N.g.gain); src.connect(N.f).connect(N.g).connect(N.air); src.start(); lfo.start();
   N.bed = src;
 }
+// Films and flights are deaf to all of this.
 function updateNature(dt) {
   const ctx = AUDIO.ctx, N = NATURE;
   if (!ctx || ctx.state !== 'running') return;
   if (!N.bed) startNature(ctx);
+  if (N.film && N.filmOf !== filmOn()) filmQuiet(); else if (N.film) N.film.gain.setTargetAtTime(FILM_NOISE * (G.paused ? 0.4 : 1), ctx.currentTime, 0.1);
   const t = ctx.currentTime, p = G.player, here = G.running && G.planet && p && !G.flight && !G.title && !G.cine, z = here && (G.currentZone || G.zones[0]);
   const fight = here && G.enemies.some(e => !e.dead && e.aware && dist(e.x, e.y, p.x, p.y) < 460), loud = here ? (fight ? 0.25 : 0.8) * (G.paused ? 0.4 : 1) : 0;
   N.out.gain.setTargetAtTime(loud, t, 0.8); N.air.gain.setTargetAtTime(loud * 1.12, t, 0.8);

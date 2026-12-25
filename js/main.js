@@ -1,13 +1,13 @@
 // Entry point: menu flow and boot.
 
 function showMenu() {
-  SAVE_SLOT = SAVE_KEY; captainLabels();
+  SAVE_SLOT = SAVE_KEY; captainLabels(); brightLines(); tooDarkLine();
   const save = loadSave();
   $('btn-continue').classList.toggle('hidden', !save);
   $('btn-continue').classList.toggle('minor', false);
   if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterTitle(save.story.step)}`;
   openTitle(save);
-  $('title-place').textContent = 'v0.18';
+  $('title-place').textContent = 'v0.20';
   hideScreen('hud');
   hideScreen('pause-btn');
   showScreen('menu-screen');
@@ -23,7 +23,7 @@ function boot() {
 
   $('btn-continue').onclick = () => {
     const save = loadSave();
-    if (!save) return;
+    if (!save || earthWaits(save.planet, () => $('btn-continue').onclick())) return;
     hideScreen('menu-screen');
     startGame(save);
     recapStory();

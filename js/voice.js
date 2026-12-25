@@ -52,8 +52,8 @@ const Voice = {
   way(who, text) {
     if (who === 'aria') return 'ship';
     if (who === 'tock') return 'near'; // he stands beside the road
-    if (G.flight) return 'air';
-    if (who === 'voss') return G.planet && G.planet.id === 'pyra' ? 'near' : 'air'; // he stands in front of you only once
+    if (G.flight && !G.flight.inside || who === 'radio') return 'air'; // in the places of their own on Earth one stands beside people; Radio Night comes out of a small loudspeaker
+    if (who === 'voss') return G.planet && (G.planet.id === 'pyra' || G.planet.id === 'earth') ? 'near' : 'air'; // he stands in front of you at the Gate, and sits on a bench on Earth
     if (who === 'magpie') return /^\.\.\.ple|sent me a picture|^He walked/.test(text) || G.planet && G.planet.id === 'pyra' && seraLost() ? 'air' : 'near';
     return 'near';
   },
@@ -66,7 +66,7 @@ const Voice = {
     const N = this.now = { who, clip, holds, src: null, gain: null, t0: performance.now(), on: false, asked: ctx.currentTime }, S = this.sound(clip), go = buf => {
       if (this.now !== N) return; if (!buf || ctx.currentTime - N.asked > wait) { this.now = null; return; } // too late: a voice that starts in the middle of the reading is worse than none (in a conversation, which waits for you, it may take a little longer)
       const W = this.wires(), way = this.way(who, text), s = N.src = ctx.createBufferSource(), g = N.gain = ctx.createGain(); s.buffer = buf; s.connect(g).connect(W[way]);
-      if (way === 'air') sfx('radio', 0.9); s.onended = () => { if (this.now === N) this.hush(way === 'air'); }; s.start(ctx.currentTime + (way === 'air' ? 0.05 : 0.01)); N.on = true; this.who = who; this.said++;
+      if (way === 'air' && who !== 'radio') sfx('radio', 0.9); s.onended = () => { if (this.now === N) this.hush(way === 'air'); }; s.start(ctx.currentTime + (way === 'air' ? 0.05 : 0.01)); N.on = true; this.who = who; this.said++;
     };
     if (S.buf) go(S.buf); else if (S.bad) go(null); else S.wait.push(go);
     return clip.secs;
@@ -91,6 +91,7 @@ const Voice = {
   },
   step() {
     const N = this.now; if (N && (!G.running || G.paused || !N.holds())) this.stop();
+    else if (N) { const t = performance.now(); N.age = (N.age || 0) + Math.min(250, t - (N.seen || t)); N.seen = t; if (N.age > (N.src && N.src.buffer ? N.src.buffer.duration * 1000 + 6000 : 15000)) this.stop(); } // a browser that stops the sound in the middle of a sentence never says that it ended, and nobody may wait for that (only time in which pictures are drawn counts: whoever looks at another tab hears the rest later)
     if (AUDIO.sfxGain) { const v = this.who && G.flight ? 0.32 : 0.5; if (v !== this.sfx) { this.sfx = v; AUDIO.sfxGain.gain.setTargetAtTime(v, AUDIO.ctx.currentTime, 0.12); } } // guns and engines step back a little while the radio speaks; the music does it in js/score.js
     if (!G.running || !AUDIO.ctx || !window.VOICE_INDEX || G.warping && !G.flight) return;
     // Packs, one after the other and never while something is being built: the world you are on, then the road out.

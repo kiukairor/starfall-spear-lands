@@ -43,7 +43,8 @@ function crowdMeshes() {
   }; m.customProgramCacheKey = () => 'crowd-coat';
   const own = !!window.passerFar, A = (own ? WALKERS.who : ['coat']).map(who => { const act = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3), g = geo('crowd-coat-' + who, own ? () => passerFar(who) : coatGeometry).clone(); act.setUsage(THREE.DynamicDrawUsage); g.setAttribute('act', act); const q = new THREE.InstancedMesh(g, m, max); q.userData.act = act; return q; });
   const B = new THREE.InstancedMesh(geo('crowd-umbrella', umbrellaGeometry), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.1 }), max);
-  for (const q of [...A, B]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.setColorAt(0, tmpColor.set('#fff')); q.instanceColor.setUsage(THREE.DynamicDrawUsage); } B.castShadow = GFX.quality !== 'low';
+  { const u = B.material; u.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('void main() {', 'void main() {\n if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.8, 1.5, vViewPosition.z)) discard;'); }; u.customProgramCacheKey = () => 'crowd-top'; patchOccluder(u); } // nobody's umbrella hangs before the lens, or between it and you
+  for (const q of [...A, B]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.setColorAt(0, tmpColor.set('#fff')); q.instanceColor.setUsage(THREE.DynamicDrawUsage); } B.castShadow = !earthLite();
   CV2.coats = A; CV2.tops = B; R.world.add(...A, B);
 }
 
@@ -51,19 +52,21 @@ function crowdMeshes() {
 const WALKERS = { gl: null, ask: false, who: ['tall', 'woman', 'broad', 'granny'] };
 // Which of the four somebody is: the same one far away and near.
 function whoOf(w) { if (w.who === undefined) { w.who = w.woman ? (w.id % 4 === 1 ? 3 : 1) : w.woman === false ? (w.id % 3 === 1 ? 2 : 0) : [0, 1, 2, 1, 0, 3, 1, 2, 0, 1, 3, 2][w.id % 12]; w.woman = w.who === 1 || w.who === 3; w.tall *= [1.02, 0.96, 1, 0.92][w.who]; } return w.who; }
-const PASS_HAIR = ['#2e2722', '#4a372a', '#8a8680', '#17120f', '#6a4a30', '#9a958c'], PASS_SCARF = ['#4d3a34', '#3a4a44', '#5a2c28', '#4a4a52', '#6a5a3a'], PASS_SKIN = ['#ffffff', '#ffffff', '#e6d2c4', '#d0baa8', '#b8a294', '#86746a'];
+const PASS_HAIR = ['#2e2722', '#4a372a', '#8a8680', '#17120f', '#6a4a30', '#9a958c'], PASS_SCARF = ['#4a2422', '#6e6450', '#55564e', '#2e3848', '#3a3430'], PASS_HATS = ['#262422', '#23262c', '#3c372f', '#2c282c'], PASS_SKIN = ['#ccc2b4', '#ccc2b4', '#b8a08a', '#b09a86', '#bba898', '#a8968a'];
 function passersLoad() { if (WALKERS.ask || !window.SF_ASSETS || !SF_ASSETS.passer_tall || !window.PasserBy) return; WALKERS.ask = true; Promise.all(WALKERS.who.map(w => parseGlb('passer_' + w))).then(L => { WALKERS.gl = {}; L.forEach((g, i) => { WALKERS.gl[WALKERS.who[i]] = g; SF_ASSETS['passer_' + WALKERS.who[i]] = null; }); for (const b of CV2.bodies) { if (b.w) b.w.body = null; R.world.remove(b.model); freeMade(b.model); } CV2.bodies = []; }).catch(e => console.warn('people of the rainy town', e)); }
-function passerWear(p, who, n, coat) { const r = i => earthRnd(n * 5.3 + i, i * 2.7); p.set({ coat, hat: r(2) < 0.3 ? 0 : 1 + Math.floor(r(3) * 2.99), bag: r(4) < 0.45, scarf: r(5) < 0.6, scarfColor: PASS_SCARF[Math.floor(r(6) * 4.99)], hatColor: CROWD_COATS[(n * 7 + 3) % CROWD_COATS.length], hair: who === 'granny' ? '#a8a49c' : PASS_HAIR[Math.floor(r(7) * 5.99)], skin: PASS_SKIN[Math.floor(r(8) * 5.99)] }); }
+function passerWear(p, who, n, coat) { const r = i => earthRnd(n * 5.3 + i, i * 2.7); p.set({ coat: cvC.set(coat).multiplyScalar(1.45), hat: r(2) < 0.3 ? 0 : 1 + Math.floor(r(3) * 2.99), carry: r(4) < 0.28 ? 1 : r(4) < 0.44 ? 2 : r(4) < 0.54 ? 3 : r(4) < 0.62 ? 4 : 0, scarf: r(5) < 0.6, scarfColor: PASS_SCARF[Math.floor(r(6) * 4.99)], hatColor: PASS_HATS[n % 4], hair: who === 'granny' ? '#a8a49c' : PASS_HAIR[Math.floor(r(7) * 5.99)], skin: PASS_SKIN[Math.floor(r(8) * 5.99)] }); }
 function passerBody(n) {
   const kind = [0, 1, 2, 1, 0, 3, 1, 2, 0, 1, 3, 2][n % 12], who = WALKERS.who[kind], p = new PasserBy(WALKERS.gl[who], { clone: THREE.SkeletonUtils.clone }), m = p.root, h = new THREE.Object3D(), b = { model: m, w: null, who: kind, woman: kind === 1 || kind === 3, coat: '#fff' }; m.updateMatrixWorld(true); p.bones.head.add(h); p.bones.head.getWorldQuaternion(cvQ0); h.quaternion.copy(cvQ0.invert());
-  Object.assign(m.userData, { passer: p, elbows: p.bones.fore.map(f => ({ parent: f })), hands: p.bones.hand, head: h }); b.dye = hex => p.set({ coat: hex || b.coat }); b.wear = w => { b.coat = w.coatHex || CROWD_COATS[w.coat]; passerWear(p, who, w.id, b.coat); }; return b; // the body dresses as whoever it becomes
+  Object.assign(m.userData, { passer: p, elbows: p.bones.fore.map(f => ({ parent: f })), hands: p.bones.hand, head: h }); b.dye = hex => { p.set({ coat: cvC.set(hex || b.coat).multiplyScalar(1.45) }); const M = p.material; M.userData.dry ??= M.roughness; M.roughness = M.userData.dry * (hex ? 0.62 : 1); }; /* whoever plays has been out in the rain for longer than those who pass */ b.wear = w => { b.coat = w.coatHex || CROWD_COATS[w.coat]; passerWear(p, who, w.id, b.coat); if (w.cage) { const i = w.id % 8; p.set({ carry: 0, hat: [0, 2, 0, 3, 0, 0, 2, 0][i], scarf: i % 3 === 1, hair: PASS_HAIR[i % 6], skin: PASS_SKIN[(i * 3 + 1) % 6] }); } p.umbrella(w.um >= 0 && earthNow() < 0.5); p.pockets(earthRnd(w.id, 8.1) < 0.55); p.snap(); }; stepAside(m, false, 1.8); return b; // the body dresses as whoever it becomes
 }
 const cvQ0 = new THREE.Quaternion();
+// What somebody does who only stands: shifts the weight and looks at the watch, crosses the arms, or nothing. Each for a while, nobody in step with the next.
+function manner(w, um) { const r = earthRnd(Math.floor(G.time / (8 + w.id % 5) + w.id * 0.37) * 1.7 + w.id, w.id * 0.9); return r < 0.4 ? 'wait' : r < 0.6 && !um ? 'shelter' : 'stand'; }
 function drawPasser(b, w, dt) {
   const m = b.model, p = m.userData.passer, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); p.far = d > 11 && GFX.quality !== 'high' || d > 17; if (d > 24 && (CROWD.tick + w.id) % 2) { b.dt = (b.dt || 0) + dt; return; } dt += b.dt || 0; b.dt = 0;
-  const band = w.band ?? 0, rain = G.rain ? G.rain.k : 0, up = w.look && w.look[2] > 20, um = w.um >= 0 && dawnK() < 0.5; p.mood(dawnK() > 0.5 ? 1 : [0, 0.5, 1][band]); p.umbrella(um);
-  let c = w.v > 0.16 ? 'walk' : 'stand'; if (c === 'stand') { if (up) c = 'look_up'; else if (w.talks > G.time) c = band === 0 && w.id % 2 && !um ? 'grumble' : um ? 'stand' : 'talk'; else if (w.mode === 'talk') c = !um && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0 ? 'talk' : 'stand'; else if (w.mode === 'shelter' && !um) c = 'shelter'; else if (w.queue !== undefined || w.mode === 'wait') c = 'wait'; } if (w.cage && w.kickT > 0) c = 'kick';
-  if (c !== p.now) p.play(c, { fade: 0.3 }); p.update(Math.min(dt, 0.1), w.v);
+  const band = w.band ?? 0, rain = G.rain ? G.rain.k : 0, up = w.look && w.look[2] > 20, um = w.um >= 0 && earthNow() < 0.5; p.mood(dawnK() > 0.5 ? 1 : [0, 0.5, 1][band]); p.umbrella(um);
+  let c = w.v > 0.16 ? 'walk' : 'stand'; if (c === 'stand') { if (up) c = 'look_up'; else if (w.talks > G.time) c = band === 0 && w.id % 2 && !um ? 'grumble' : um ? 'stand' : 'talk'; else if (w.mode === 'talk') c = !um && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0 ? 'talk' : 'stand'; else if (w.mode === 'shelter' && !um) c = 'shelter'; else if (w.queue !== undefined || w.mode === 'wait') c = manner(w, um); } if (w.cage && w.kickT > 0) c = 'kick';
+  if (c !== p.now) { p.play(c, { fade: 0.45 }); if (c !== 'walk') for (const n of p.fam) { const k = p.clips[n]; if (k.loop !== THREE.LoopOnce) k.time = w.id * 2.39 % k.getClip().duration; } else p.clips.walk.time = w.id * 0.41 % 1 * 1.1; } p.update(Math.min(dt, 0.1), w.v);
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
   if (d < 22 && !up) { m.updateMatrixWorld(true); const L = w.look, s = Math.sin(w.a), q = Math.cos(w.a); if (L) lookTowards(m, L[0], 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.1, w.z + q * 3, 0.7, dt); }
 }
@@ -72,12 +75,12 @@ const cvM = new THREE.Matrix4(), cvQ = new THREE.Quaternion(), cvE = new THREE.E
 // Where the hand with the umbrella is, and how the umbrella leans: low and into the rain when the mood is sour, up when somebody passes or speaks.
 function umbrellaOf(w) {
   const s = Math.sin(w.a), c = Math.cos(w.a), up = Math.max(w.lift, 1 - w.down), pair = w.mate && w.mode !== 'with' ? 0.2 : 0, sh = w.shake > 0 ? Math.sin(G.time * 42) * 0.09 * w.shake : 0, bob = w.v > 0.2 ? Math.sin(w.step * 4.4) * 0.012 : 0;
-  cvH.set(w.x - c * (0.19 + pair) + s * 0.24, (1.15 + up * (WALKERS.gl ? 0.02 : 0.1) + bob) * w.tall, w.z + s * (0.19 + pair) + c * 0.24); cvE.set(0.27 - up * 0.23 + sh, w.a, (pair ? 0 : 0.1 - up * 0.04) + sh * 0.7); return cvH;
+  cvH.set(w.x - c * (0.19 + pair) + s * 0.24, (1.15 + up * (WALKERS.gl ? 0 : 0.1) + bob) * w.tall, w.z + s * (0.19 + pair) + c * 0.24); cvE.set(0.17 - up * 0.13 + sh, w.a, (pair ? 0 : 0.06 - up * 0.03) + sh * 0.7); return cvH;
 }
 function viewCrowd(dt) {
   if (CV2.world !== R.world) { CV2.world = R.world; CV2.bodies = []; crowdMeshes(); CV2.hv = HUMANS.version; CV2.buildT = 0; }
   passersLoad(); if (CV2.hv !== HUMANS.version) { for (const b of CV2.bodies) { R.world.remove(b.model); freeMade(b.model); if (b.w) b.w.body = null; } CV2.bodies = []; CV2.hv = HUMANS.version; }
-  const most = crowdSize()[1], L = CROWD.list, B = CV2.bodies, dawn = dawnK() > 0.5;
+  const most = crowdSize()[1], L = CROWD.list, B = CV2.bodies, dawn = earthNow() > 0.5;
   if (B.length < most && HUMANS.ready && !G.kart && (CV2.buildT -= dt) < 0) { CV2.buildT = WALKERS.gl ? 0.12 : 0.35; const i = B.length % CROWD_LOOKS.length, coat = CROWD_COATS[(B.length * 5 + 1) % CROWD_COATS.length], o = CROWD_LOOKS[i], nb = WALKERS.gl ? passerBody(B.length) : { model: makeHumanoid(Object.assign({ weapon: 'none', over: coat, seed: B.length }, o)), w: null, coat, woman: o.figure === 'woman' }; nb.model.visible = false; R.world.add(nb.model); B.push(nb); } // one at a time, on foot: nobody notices
   if ((CV2.pickT -= dt) < 0) { CV2.pickT = 0.2; crowdBodies(L, B); }
   for (const b of B) { const w = b.w; if (w && (w.gone || w.off)) { b.w = null; w.body = null; } b.model.visible = !!b.w; if (b.w) drawBody(b, b.w, dt); }
@@ -103,7 +106,7 @@ function drawBody(b, w, dt) {
   const m = b.model, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); if (d > 26 && (CROWD.tick + w.id) % 2) return;
   const talk = w.talks > G.time || w.mode === 'talk' && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0; animatePerson(m, 0, G.time + w.id, { speed: w.v, idle: w.act || (talk ? 'Idle_Talking_Loop' : 'Idle_Loop') });
   const s = Math.sin(w.a), c = Math.cos(w.a);
-  if (w.um >= 0 && dawnK() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); }
+  if (w.um >= 0 && earthNow() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); }
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
   if (d < 22) { const L = w.look; if (L) lookTowards(m, L[0], L[2] || 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.5, w.z + c * 3, 0.9, dt); } // eyes on the wet stones
 }

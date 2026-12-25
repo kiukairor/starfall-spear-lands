@@ -199,7 +199,7 @@ function beast(S, o) {
   P(o.back); if (o.bushy) { S.limb('tail0', [0, h + 0.07, -0.52], [0, h + 0.03, -0.8], 0.045, 0.085, 0.05); S.limb('tail1', [0, h + 0.03, -0.8], [0, h + 0.05, -1.06], 0.085, 0.02, 0.05); } else { S.limb('tail0', [0, h + 0.07, -0.52], [0, h + 0.03, -0.82], 0.04, 0.03, 0.04); S.limb('tail1', [0, h + 0.03, -0.82], [0, h + 0.12, -1.15], 0.03, 0.018, 0.03); }
   return { type: 'quad', height: 1.1, droop: o.round ? 0.62 : 0.5 };
 }
-BODIES.frost_wolf = { cell: 0.0135, soft: 0.07, hide: 'fur', sculpt: S => beast(S, { coat: '#c3d0dc', back: '#7d8fa3', belly: '#eef3f7', eye: '#5fd8ff', mane: true, bushy: true }) };
+BODIES.frost_wolf = { cell: 0.0135, soft: 0.07, hide: 'fur', sculpt: S => beast(S, { coat: '#84929f', back: '#4a5868', belly: '#a7b2bc', eye: '#5fd8ff', mane: true, bushy: true }) };
 BODIES.panther = { cell: 0.0135, soft: 0.07, hide: 'hide', sculpt: S => beast(S, { coat: '#1d1e25', back: '#121218', belly: '#2b2c36', eye: '#e8c46a', round: true, lean: 0.92, h: 0.6 }) };
 // The cyber wolf keeps its bones and lost half its skin: plates over a dark frame, light in the joints.
 BODIES.cyber_wolf = { cell: 0.0135, soft: 0.05, hide: 'metal', sculpt(S) {
@@ -278,12 +278,12 @@ BODIES.skeleton_archer = { cell: 0.0115, soft: 0.02, hide: 'bone', sculpt(S) {
 
 // Fur, muscle and claws: the yeti and the werewolf.
 BODIES.yeti = { cell: 0.018, soft: 0.1, hide: 'fur', sculpt(S) {
-  const F = () => S.paint('#e4ebf1', { rough: 0.95 }), K = () => S.paint('#7f9cb4', { rough: 0.6, detail: 0.2 }), D = () => S.paint('#a9bccc', { rough: 0.95 }), N = () => S.paint('#30383f', { rough: 0.35, detail: 0 });
+  const F = () => S.paint('#909ba8', { rough: 0.95 }), K = () => S.paint('#50667d', { rough: 0.6, detail: 0.2 }), D = () => S.paint('#6b7c8e', { rough: 0.95 }), N = () => S.paint('#30383f', { rough: 0.35, detail: 0 });
   const leg = bipedBones(S, { hip: 0.78, chest: 1.0, head: [1.45, 0.14], sh: [0.33, 1.4, 0.03], el: [0.52, 1.05, 0], ha: [0.6, 0.66, 0.05], lg: [0.17, 0.74, 0], kn: [0.2, 0.42, 0.07], an: [0.2, 0.1, -0.02] });
   S.bone('jaw', 0, 1.47, 0.2, 'head');
   F(); S.ball('hips', [0, 0.8, 0], [0.25, 0.17, 0.2], 0.1); S.ball('chest', [0, 1.2, 0.0], [0.32, 0.27, 0.235], 0.16); D(); S.ball('chest', [0, 1.42, -0.1], [0.28, 0.16, 0.18], 0.12); K(); S.ball('chest', [0, 1.2, 0.15], [0.17, 0.13, 0.09], 0.05);
   F(); S.limb('head', [0, 1.42, 0.05], [0, 1.52, 0.16], 0.17, 0.13, 0.1); S.ball('head', [0, 1.58, 0.17], [0.135, 0.15, 0.13], 0.06); K(); S.ball('head', [0, 1.555, 0.26], [0.095, 0.1, 0.055], 0.03); S.ball('head', [0, 1.51, 0.305], [0.065, 0.045, 0.05], 0.03); S.limb('head', [-0.07, 1.625, 0.295], [0.07, 1.625, 0.295], 0.03, 0.03, 0.03); S.limb('jaw', [0, 1.455, 0.21], [0, 1.45, 0.31], 0.055, 0.05, 0.02); N(); S.ball('head', [0, 1.54, 0.35], [0.026, 0.018, 0.014], 0.01);
-  S.paint('#efe6cf', { rough: 0.35, detail: 0 }); sides((i, g) => { S.limb('jaw', [g * 0.036, 1.47, 0.335], [g * 0.042, 1.53, 0.36], 0.014, 0.004, 0.006); S.limb('head', [g * 0.1, 1.68, 0.14], [g * 0.21, 1.72, 0.12], 0.04, 0.03, 0.03); S.limb('head', [g * 0.21, 1.72, 0.12], [g * 0.24, 1.84, 0.19], 0.03, 0.005, 0.02); });
+  S.paint('#979790', { rough: 0.35, detail: 0 }); sides((i, g) => { S.limb('jaw', [g * 0.036, 1.47, 0.335], [g * 0.042, 1.53, 0.36], 0.014, 0.004, 0.006); S.limb('head', [g * 0.1, 1.68, 0.14], [g * 0.21, 1.72, 0.12], 0.04, 0.03, 0.03); S.limb('head', [g * 0.21, 1.72, 0.12], [g * 0.24, 1.84, 0.19], 0.03, 0.005, 0.02); });
   sides((i, g) => {
     S.paint('#6fe0ff', { glow: 2.6 }); S.ball('head', [g * 0.043, 1.59, 0.313], 0.0145, 0.003); F();
     S.ball('armU' + i, [g * 0.34, 1.38, 0.0], [0.17, 0.18, 0.17], 0.1); S.limb('armU' + i, [g * 0.37, 1.33, 0], [g * 0.52, 1.05, 0], 0.125, 0.095, 0.07); S.limb('armF' + i, [g * 0.52, 1.05, 0], [g * 0.59, 0.72, 0.04], 0.115, 0.1, 0.06); S.limb('armF' + i, [g * 0.55, 0.95, -0.06], [g * 0.6, 0.72, -0.09], 0.08, 0.02, 0.05);
@@ -406,12 +406,21 @@ function waspBody(S, o) {
   sides((i, g) => { for (let j = 0; j < 3; j++) { const n = `leg${i}${j}`, z = 0.14 - j * 0.09; S.bone(n, g * 0.08, 0.24, z, 'body'); D(); S.limb(n, [g * 0.07, 0.24, z], [g * 0.22, 0.2, z + 0.06 - j * 0.03], 0.024, 0.018, 0.01); Y(); S.limb(n, [g * 0.22, 0.2, z + 0.06 - j * 0.03], [g * 0.25, 0.0, z - 0.02 - j * 0.05], 0.019, 0.012, 0.008); D(); S.limb(n, [g * 0.25, 0.0, z - 0.02 - j * 0.05], [g * 0.21, -0.12, z + 0.04 - j * 0.05], 0.012, 0.004, 0.006); } });
   if (q) { S.paint('#f0c048', { rough: 0.3, metal: 0.5 }); for (let j = 0; j < 7; j++) { const a = (j - 3) * 0.36; S.limb('head', [Math.sin(a) * 0.07, 0.43, 0.29], [Math.sin(a) * 0.17, 0.6 + (j === 3 ? 0.08 : (j % 2) * 0.03), 0.21], 0.02, 0.004, 0.01); } sides((i, g) => S.limb('body', [g * 0.1, 0.42, 0.02], [g * 0.28, 0.56, -0.12], 0.04, 0.005, 0.02)); }
   return { type: 'wasp', height: 0.75, extra(u) {
-    u.wings = [];
-    for (const g of [-1, 1]) for (const [k, len, a] of [[0, q ? 1.05 : 0.72, 0.35], [1, q ? 0.75 : 0.5, 0.85]]) { const w = pivot(g * 0.07, 0.12, 0.05 - k * 0.09, u.bones.body); w.rotation.order = 'YZX'; w.rotation.y = g * a; w.userData = { g, o: k * 0.7 }; const m = new THREE.Mesh(wingGeometry(len, g), wingMaterial(o.wing)); m.castShadow = false; w.add(m); u.wings.push(w); }
+    const m = new THREE.Mesh(wingsShape(!!q), wingMaterial(o.wing)); m.castShadow = false; u.bones.body.add(m); u.wings = m;
   } };
 }
 const wingGeometry = (len, g) => geo(`wing${len}${g}`, () => { const s = new THREE.Shape(); s.moveTo(0, 0.02); s.bezierCurveTo(len * 0.3, 0.12, len * 0.8, 0.16, len, 0.03); s.bezierCurveTo(len * 1.02, -0.12, len * 0.6, -0.2, 0, -0.03); const q = new THREE.ShapeGeometry(s, 14); q.rotateX(-Math.PI / 2); if (g < 0) q.scale(-1, 1, 1); q.computeVertexNormals(); return q; });
-const wingMaterial = col => MAT_CACHE['scwing' + col] || (MAT_CACHE['scwing' + col] = new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.15, metalness: 0.2, depthWrite: false, emissive: col, emissiveIntensity: 0.22 }));
+// All four wings are one shape: every corner knows its hinge, how far the wing is swept back, its side and its place in the beat; the card does the beating.
+const WING_BEAT = { value: 0 };
+const wingsShape = q => geo('wings' + q, () => { const L = []; for (const g of [-1, 1]) for (const [k, len, a] of [[0, q ? 1.05 : 0.72, 0.35], [1, q ? 0.75 : 0.5, 0.85]]) { const w = wingGeometry(len, g).clone(), n = w.attributes.position.count, H = [], B = []; for (let i = 0; i < n; i++) { H.push(g * 0.07, 0.12, 0.05 - k * 0.09); B.push(g * a, g, k * 0.7); } w.setAttribute('hinge', new THREE.Float32BufferAttribute(H, 3)); w.setAttribute('beat', new THREE.Float32BufferAttribute(B, 3)); L.push(w); } const all = THREE.BufferGeometryUtils.mergeBufferGeometries(L); all.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.12, 0), q ? 1.2 : 0.85); for (const w of L) w.dispose(); return all; });
+function wingMaterial(col) {
+  const key = 'scwing' + col; if (MAT_CACHE[key]) return MAT_CACHE[key];
+  const m = MAT_CACHE[key] = new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.15, metalness: 0.2, depthWrite: false, emissive: col, emissiveIntensity: 0.22 });
+  m.onBeforeCompile = sh => { sh.uniforms.wingBeat = WING_BEAT;
+    sh.vertexShader = 'attribute vec3 hinge, beat; uniform float wingBeat;\nvec3 onWing(vec3 v) { float f = beat.y * (0.25 + sin(wingBeat + beat.z) * 0.75), c = cos(f), s = sin(f), d = cos(beat.x), e = sin(beat.x); v = vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z); return vec3(d * v.x + e * v.z, v.y, d * v.z - e * v.x); }\n'
+      + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = onWing(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = onWing(transformed) + hinge;'); };
+  m.customProgramCacheKey = () => 'wings'; return m;
+}
 BODIES.hive_drone = { cell: 0.0125, soft: 0.035, hide: 'chitin', veins: '#7a5a10', sculpt: S => waspBody(S, { main: '#d89a1e', dark: '#241a12', eye: '#c02a1a', wing: '#f6ecc0' }) };
 BODIES.hive_queen = { cell: 0.0115, soft: 0.04, hide: 'chitin', veins: '#8aa020', sculpt: S => waspBody(S, { main: '#c4861a', dark: '#2a1626', eye: '#d02a4a', wing: '#ffe6a0', queen: true }) };
 
@@ -552,7 +561,7 @@ BODIES.kit_raxa = { cell: 0.013, hide: 'metal', sculpt(S) {
   P(D, 0.45, 0.6); S.limb('b', [-0.22, 0.02, -0.16], [-0.27, 0.24, -0.1], 0.045, 0.04, 0.02); S.block('b', [-0.27, 0.27, -0.06], [0.07, 0.065, 0.17], 0.025, 0.012); P('#5a1d1c', 0.9, 0); S.block('b', [-0.27, 0.335, -0.06], [0.05, 0.018, 0.13], 0.01, 0.006); P('#8f9298', 0.35, 0.8); S.limb('b', [-0.27, 0.27, 0.08], [-0.27, 0.27, 0.42], 0.038, 0.034, 0.008); P(D, 0.4, 0.6); S.limb('b', [-0.27, 0.27, 0.38], [-0.27, 0.27, 0.45], 0.05, 0.05, 0.006); S.paint('#ff7a2c', { glow: 3 }); S.ball('b', [-0.27, 0.27, 0.49], [0.026, 0.026, 0.02], 0.003); return {};
 } };
 BODIES.kit_voss = { cell: 0.013, hide: 'metal', sculpt(S) {
-  S.bone('b', 0, 0, 0); const P = (c, r = 0.4, m = 0.3) => S.paint(c, { rough: r, metal: m }), I = '#5c6068', A = '#5e4a2c', R0 = '#121015';
+  S.bone('b', 0, 0, 0); const P = (c, r = 0.4, m = 0.3) => S.paint(c, { rough: r, metal: m }), I = '#44474d', A = '#5e4a2c', R0 = '#121015';
   sides((i, g) => { P(I, 0.55, 0.65); S.ball('b', [g * 0.25, 0.01, 0], [0.15, 0.1, 0.15], 0.01, [0, 0, g * -0.35]); S.carve(q => q.cutBlock('b', [g * 0.2, -0.12, 0], [0.22, 0.08, 0.3], 0.01)); P(A, 0.3, 0.8); S.hoop('b', [g * 0.255, -0.035, 0], 0.135, 0.016, 0.006, [0, 0, g * -0.12]); for (let j = 0; j < 3; j++) S.limb('b', [g * (0.25 + j * 0.045), 0.08 - j * 0.03, 0], [g * (0.33 + j * 0.07), 0.24 - j * 0.07, -0.05], 0.026, 0.004, 0.01); P(R0, 0.9, 0); S.limb('b', [g * 0.1, 0.02, -0.12], [g * 0.17, 0.2, -0.13], 0.03, 0.03, 0.03); S.limb('b', [g * 0.1, 0.02, -0.1], [g * 0.12, 0.13, 0.02], 0.025, 0.02, 0.03); });
   P(A, 0.3, 0.8); S.block('b', [0, -0.13, 0.135], [0.05, 0.06, 0.018], 0.012, 0.008, [-0.1, 0, 0.78]); S.paint('#ff6a2c', { glow: 3 }); S.ball('b', [0, -0.13, 0.158], 0.024, 0.003);
   // A broken ring of the Gate, carried like a halo.

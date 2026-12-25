@@ -17,11 +17,11 @@ const HILL_N = 20, HILL = new Float32Array(HILL_N * 4 + 12);
 const DECK = HILL_N * 4;
 function citadelDeck(x, z) {
   const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r1 = C.ramp, b = C.bridge;
+  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1.8) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1); // (first, and as far as its landing is built: beside the round rock there was a corner without a floor)
   if ((x - ax) * (x - ax) + (z - az) * (z - az) < (ar + 0.6) * (ar + 0.6)) return ah;
-  if (x > r1[0] && x < r1[2] && z > r1[1] && z < r1[3] + 1) return ah * clamp((z - r1[1]) / (r1[3] - r1[1]), 0, 1);
   if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return ah;
   const r = Math.hypot(x - tx, z - tz); if (r > R0 + 0.3) return 0; if (r < C.top) return ah + H;
-  const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * clamp(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f, 0, 3) / 3;
+  const f = (((Math.atan2(z - tz, x - tx) - C.turn) / TAU) % 1 + 1) % 1; return ah + H * stairRise(Math.floor((R0 - W / 2 - r) / W - f + 0.5) + f) / 3;
 }
 function deckAt(x, z) {
   if (HILL[DECK + 3] > 1.5) return earthHigh(x, z);
@@ -44,15 +44,17 @@ const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}]; uniform highp sampler2D uE
     if (f.x + f.y < 1.0) { float a = texelFetch(uEarthH, i, 0).r; return a + (b - a) * f.x + (c - a) * f.y; } float d = texelFetch(uEarthH, i + ivec2(1, 1), 0).r; return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y); }
   float earthR(vec2 p) { for (int i = 0; i < 10; i++) { vec4 a = uHill[i * 2], b = uHill[i * 2 + 1]; if (a.z == 0.0) break; vec2 d = p - a.xy; if (abs(d.x * b.x + d.y * b.y) < a.z && abs(d.y * b.x - d.x * b.y) < a.w) return b.z; } return earthY(p); }
   float citadelDeck(vec2 p) {
-    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
-    if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    ${(f => { const C = CITADEL, [ax, az, ar, ah] = C.arena, [tx, tz, R0, W, H] = C.tower, r = C.ramp, b = C.bridge; return `if (p.x > ${f(r[0])} && p.x < ${f(r[2])} && p.y > ${f(r[1])} && p.y < ${f(r[3] + 1.8)}) return ${f(ah)} * clamp((p.y - ${f(r[1])}) / ${f(r[3] - r[1])}, 0.0, 1.0);
+    vec2 a = p - vec2(${f(ax)}, ${f(az)}); if (dot(a, a) < ${f((ar + 0.6) ** 2)}) return ${f(ah)};
     if (p.x > ${f(b[0])} && p.x < ${f(b[2])} && p.y > ${f(b[1])} && p.y < ${f(b[3])}) return ${f(ah)};
     vec2 t = p - vec2(${f(tx)}, ${f(tz)}); float r = length(t); if (r > ${f(R0 + 0.3)}) return 0.0; if (r < ${f(C.top)}) return ${f(ah + H)};
-    float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); return ${f(ah)} + ${f(H / 3)} * clamp(floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5) + k, 0.0, 3.0);`; })(v => v.toFixed(5))}
+    float k = fract((atan(t.y, t.x) - (${f(C.turn)})) / 6.2831853); k += floor((${f(R0 - W / 2)} - r) / ${f(W)} - k + 0.5); return ${f(ah)} + ${f(H / 3)} * clamp(k + ${f(STAIR_STEEP[1])} * max(0.0, k - ${f(STAIR_STEEP[0])}), 0.0, 3.0);`; })(v => v.toFixed(5))}
   }
   float deckY(vec2 p) {
     if (uHill[${HILL_N}].w > 1.5) return earthR(p);
+#if defined( FOG_EXP2 ) || !defined( USE_FOG ) // mood: only where the Citadel is (fogKind, js/look.js)
     if (uHill[${HILL_N}].w > 0.5) return citadelDeck(p);
+#endif
     vec4 h = uHill[${HILL_N}], a = uHill[${HILL_N + 1}], b = uHill[${HILL_N + 2}];
     if (h.y != 0.0 && p.x > b.x && p.y > b.y && p.x < b.z && p.y < b.w) return h.y + h.z * (p.y - 0.5 * (b.y + b.w));
     return h.x != 0.0 && p.x > a.x && p.y > a.y && p.x < a.z && p.y < a.w ? h.x : 0.0;
@@ -66,6 +68,27 @@ const HILL_UNIFORM = { value: HILL }, EARTH_H = { value: null }; // the heights 
 // Vertex shader for flat effects lying on the ground (blade arcs, warnings, pools).
 const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
   void main() { vP = position.xy; vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); w.y += hillB(w.xz) + deckF(modelMatrix[3].xz, w.xz); gl_Position = projectionMatrix * viewMatrix * w; }`;
+
+// The card lifts every thing by the deck under its own middle: a body by the deck under its feet, the weapon by the deck under the hand. At the edge of a deck (Kesh, the Citadel)
+// that are two heights, and the club hung three metres beside its bearer. So whatever a figure holds or wears is moved by the difference: it goes with the feet.
+// Called with the matrices of this picture ready and before culling, shadows and drawing; only for figures with an edge or a ramp within reach.
+function handsOnDeck(scene) {
+  if (!HILL[DECK] && !HILL[DECK + 1] && !HILL[DECK + 3]) return;
+  for (const v of scene.children) if (v.visible && v.userData.kind === 'human') handsWithFeet(v);
+  if (HILL[DECK + 3] && LIO.V && LIO.V.visible) handsWithFeet(LIO.V); // (he hangs on the world, not on the scene)
+}
+function handsWithFeet(v) {
+  const m = v.matrixWorld.elements, x = m[12], z = m[14], feet = deckAt(x, z); let edge = v === R.hero; // (a spear in full stretch reaches four metres)
+  for (let i = 0; i < 8 && !edge; i++) edge = Math.abs(deckAt(x + HANDS_ROUND[i][0], z + HANDS_ROUND[i][1]) - feet) > 0.02; if (!edge) return;
+  const one = o => { if (o.isSkinnedMesh || !o.isMesh && !o.isSprite) return; const e = o.matrixWorld.elements; e[13] += feet - deckAt(e[12], e[14]); }; // (every drawing of the scene has worked out these matrices anew just before)
+  v.traverseVisible(one); const c = v.userData.carries; if (c && c.visible) c.traverseVisible(one); // carries: a thing in the hand that is no part of the figure (the lantern of Nocturne)
+}
+// An arrow that flies out over the edge of a deck glides down to the next floor (22 metres a second) instead of falling there from one picture to the next.
+function overEdge(q) {
+  const d = deckAt(q.x / PX, q.y / PX); if (q.floorY === undefined) { const p = G.player; q.floorY = !q.damage && Math.hypot(q.x - p.x, q.y - p.y) < 3 * PX ? deckAt(p.x / PX, p.y / PX) : d; } // (it starts at the height of the hand, wherever the tip is)
+  const s = 22 * R.dt; q.floorY += clamp(d - q.floorY, -s, s); return q.floorY - d;
+}
+const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * 1.8, Math.sin(i * Math.PI / 4) * 1.8]);
 
 (function patchHills() {
   const C = THREE.ShaderChunk;
@@ -104,7 +127,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   const S = THREE.ShaderLib.sprite, UP = new Float32Array([0, 1, 0]);
   S.uniforms.uUpV = { value: UP };
   S.vertexShader = 'uniform vec3 uUpV;\n' + S.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); \n#ifndef NO_HILL\n mvPosition.xyz += uUpV * hillY( modelMatrix[ 3 ].xz );\n#endif\n');
-  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; };
+  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; if (scene === R.scene) handsOnDeck(scene); };
   // Culling works on the unlifted position: lift its sphere too.
   const F = THREE.Frustum.prototype, ball = new THREE.Sphere();
   F.intersectsObject = function (o) {
@@ -143,6 +166,7 @@ function landField(id) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = LAND.lo + i * LAND.step, z = LAND.lo + j * LAND.step; d[j * n + i] = Math.max(Math.abs(x - 70), Math.abs(z - 70)) - L.flat; trail[j * n + i] = 99; }
     return (LAND_CACHE[id] = { d, trail, n });
   }
+  if (L.field) { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { d[j * n + i] = L.field(LAND.lo + i * LAND.step, LAND.lo + j * LAND.step); trail[j * n + i] = 99; } return (LAND_CACHE[id] = { d, trail, n }); } // R12 hall: a building has straight walls
   const segs = [];
   for (const p of L.paths) for (let i = 1; i + 3 < p.length; i += 2) segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], p[0] / 2]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -168,6 +192,7 @@ const walkable = (x, y, r = 0) => landD(x / PX, y / PX) < -r / PX;
 // Keep something round of radius r on the walkable land. True if it touched the edge.
 function keepOnLand(ent, r = ent.r) {
   if (LAND.layout && LAND.layout.flat) return roadKeep(ent, r); // js/convoy.js
+  if (LAND.layout && LAND.layout.keep) { const h = LAND.layout.keep(ent, r); if (h !== undefined) return h; } // R12 hall: closed doors, and the stair under the floor
   let hit = false;
   for (let k = 0; k < 4; k++) {
     const x = ent.x / PX, z = ent.y / PX, d = landD(x, z) + r / PX;
@@ -215,6 +240,7 @@ const inCave = (x, z) => LAND.caves.length > 0 && caveDist(x, z) < 0.2;
 // Height of cliffs, banks and drops at a point in metres (0 on walkable land).
 function wallAt(x, z) {
   const d = landD(x, z), W = WORLD.width / PX;
+  if (LAND.layout.under && LAND.layout.under(x, z)) return -0.07; // R12 hall: the snow lies lower than a floor
   if (d <= 0 || LAND.layout.flat || LAND.layout.city) return 0;
   const S = styleAt(x, z), cave = LAND.caves.length ? 1 - sstep(1.5, 5, caveDist(x, z)) : 0;
   let h = S.h, run = S.run;
@@ -322,12 +348,14 @@ function fillZone(z, rnd) {
   }
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
-  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
+  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]);
+  if (z.id === 'void_gate') for (let i = 0; i < 7; i++) keep.push([109 * M, (13 + i * 5.4) * M, 4.4 * M]); // where two people walk side by side (js/walk.js)
   if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M], [102 * M, 111.5 * M, 7 * M], [90.4 * M, 101.6 * M, 5 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
   for (const c of L.clear || []) keep.push([c[0] * M, c[1] * M, c[2] * M]);
-  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
-  const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
+  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista' && !L.solids) solidAt(p.x, p.y, 20, false); }
+  if (L.solids) L.solids(z, solidAt); // R12 hall
+  const kept = (x, y, r) => (L.swept && L.swept(x / M, y / M)) || keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
   const crowded = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
   const water = (x, y, r) => z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + r);
   const spot = () => [z.x0 + rnd() * ZS, z.y0 + rnd() * ZS];
@@ -379,7 +407,7 @@ function fillZone(z, rnd) {
   const out = kinds.filter(k => DECOR_OUTSIDE.has(k)), S = LAND.styles[z.row * 2 + z.col];
   if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
     const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
-    if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    if (d < 0.5 || d > 15 || rnd() < d / 17 || L.swept && L.swept(x, y)) continue;
     if (z.id === 'spore_grove' && x + y > 246 && Math.abs(x - y) < 26) continue; // the open sky behind her
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
@@ -411,36 +439,52 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
   const g = groundPhoto(kind) || groundPhoto('rock'), rock = groundPhoto('rock'), mud = groundPhoto(kind === 'snow' ? 'snow' : 'mud');
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'snow' ? 0.8 : 0.96, metalness: 0, side: roof ? THREE.DoubleSide : THREE.FrontSide });
   m.defines.NO_HILL = '';
+  { const q = LOOKS[LAND.id] || LOOKS.haven; if (q.rain || q.wet || LAND.id === 'verdant' || LAND.id === 'nocturne') m.defines.RAIN = ''; if (LAND.id === 'kesh') m.defines.ROAD = ''; if ((GROUND_BLOW[LAND.id] || [0, 0, 0, 0])[3] > 0) m.defines.BLOW = ''; } // mood: what this world does not have is not in its program
   if (!g || !rock) return m;
   m.map = track(groundPhotoClone(g, g.map, g.metres));
   m.map.repeat.set(1, 1);
   m.normalMap = track(groundPhotoClone(g, g.normal, g.metres));
   m.normalMap.repeat.set(1, 1);
   m.normalScale.set(0.9, 0.9);
-  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v, uWet: MOOD_WET, uTrail: { value: lookReal() ? 1 : 0 } };
+  const U = { uRock: { value: rock.map }, uRockN: { value: rock.normal }, uMud: { value: mud.map }, uRockCol: { value: new THREE.Color(rockCol) }, uM: { value: g.metres }, uGrey: { value: ROCK_GREY[LAND.id] || 0 }, uBlow: { value: new THREE.Vector4(...(GROUND_BLOW[LAND.id] || [0, 0, 0, 0])) }, uBlowT: LAVA_TIME, uRoll: ROLL_U.at, uRollV: ROLL_U.v, uWet: MOOD_WET, uTrail: { value: lookReal() ? 1 : 0 }, uRuts: { value: LAND.id === 'kesh' ? 1 : 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'attribute vec2 blend; uniform float uRoll, uM; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vBlend = blend; vWp = position; vWn = normal; vWp.x += uRoll; vUv.x += uRoll / uM;');
-    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV, uWet, uTrail; float gPool; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
+    s.fragmentShader = 'uniform sampler2D uRock, uRockN, uMud; uniform vec3 uRockCol; uniform float uM, uGrey, uBlowT, uRoll, uRollV, uWet, uTrail, uRuts; float gPool; uniform vec4 uBlow; varying vec2 vBlend; varying vec3 vWp; varying vec3 vWn; float gRock;\n float blowN(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 X = fract(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 0.1031), Y = fract(vec4(i.y, i.y, i.y + 1.0, i.y + 1.0) * 0.1031), D = X * (Y + 33.33) + Y * (X + 33.33) + X * (X + 33.33), h = fract((X + Y + D + D) * (X + D)); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
-        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0; if (uRollV > 0.0) { gBlur = uRollV / uM * 7.0 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; } vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
+        vec3 ga = texture2D(map, vUv).rgb; float gBlur = 0.0;
+        #ifdef ROAD
+        if (uRollV > 0.0) { gBlur = uRollV / uM * 1.4 * (1.0 - smoothstep(22.0, 70.0, length(vViewPosition))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); ga = (texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.5), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 - 0.25), 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * j * 0.25, 0.0)).rgb + texture2D(map, vUv + vec2(gBlur * (j * 0.25 + 0.25), 0.0)).rgb) * 0.25; }
+        #endif
+        vec3 gb = texture2D(map, vUv * 0.31 + 0.37).rgb, gc = texture2D(map, vUv * 2.7, gBlur > 0.0 ? 3.0 : 0.0).rgb; // the running ground is smeared the way it runs
         float near = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
         vec3 gnd = ga * (0.45 + 0.75 * gb) * mix(vec3(1.0), 0.55 + 0.62 * gc, near * 0.8);
         vec2 mu = vWp.xz * 0.3, mx = dFdx(mu), my = dFdy(mu);
         float trail = smoothstep(0.25, 0.75, vBlend.x + (ga.g - 0.62) * 0.7);
         if (vBlend.x > 0.02) { vec3 md = textureGrad(uMud, mu, mx, my).rgb; gnd = mix(gnd, md * md * (1.15 + 0.45 * uTrail), trail * 0.85); }
+        #ifdef FOG_EXP2
         if (uWash.z > 0.0 && uWet < 0.001 && vBlend.x > 0.02) { // a storm: the path is pale wet clay with water standing in it
           float pu = smoothstep(0.56, 0.70, blowN(vWp.xz * 0.85) * 0.65 + blowN(vWp.xz * 2.3) * 0.35) * trail, fr = pow(1.0 - clamp(normalize(cameraPosition - vWp).y, 0.0, 1.0), 2.0); gnd = mix(gnd, vec3(0.30, 0.31, 0.275) * (0.6 + 0.8 * ga.g), trail * 0.6 * uWash.z); gnd *= 1.0 - 0.75 * pu * uWash.z; totalEmissiveRadiance += vec3(0.115, 0.145, 0.150) * (0.25 + fr) * pu * uWash.z; }
+        #endif
         { vec2 v2 = vWp.xz * 0.085; float pa = sin(v2.x * 2.1 + 1.6 * sin(v2.y * 1.7)) * cos(v2.y * 2.3 + 1.2 * sin(v2.x * 1.3)) + 0.5 * sin(v2.x * 6.1 + v2.y * 4.7 + ga.g * 5.0); gnd *= mix(vec3(0.86, 0.90, 0.92), vec3(1.16, 1.06, 0.90), smoothstep(-0.9, 0.9, pa)); } // drier here, darker there: no lawn
+        #ifdef BLOW
         if (uBlow.a > 0.0) { // the wind carries sand, spindrift or ash low over the ground, in long torn ribbons that come and go
-          vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.7, wq.y * 0.86) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
+          vec2 wq = vec2(vWp.x + uRoll * 0.6, vWp.z), w = uRollV > 0.0 ? vec2(wq.x * 0.95, wq.y * 0.36) : vec2(wq.x * 0.93 + wq.y * 0.37, wq.y * 0.93 - wq.x * 0.37); w.y += 0.35 * sin(w.x * 0.21 + uBlowT * 0.5); float gust = 0.5 + 0.5 * sin(w.x * 0.09 - uBlowT * 0.8 + 1.5 * sin(w.y * 0.13)), v = blowN(vec2(w.x * 0.33 - uBlowT * 1.9, w.y * 2.6)) * 0.6 + blowN(vec2(w.x * 0.8 - uBlowT * 3.4, w.y * 6.5)) * 0.4;
           gnd *= 1.0 + uBlow.rgb * smoothstep(0.44, 0.78, v) * gust * uBlow.a * smoothstep(1.5, 5.0, length(vViewPosition)); }
-        if (uRollV > 0.0) { float far = 1.0 - smoothstep(16.0, 48.0, length(vViewPosition)), run = min(1.0, uRollV * 4.0) * far; vec2 q = vec2((vWp.x + uRoll) * 0.16, vWp.z * 5.5); gnd *= 1.0 + 0.62 * run * (blowN(q) * 0.55 + blowN(q * vec2(1.7, 2.9)) * 0.45 - 0.5); } // long smears the way it runs
+        #endif
+        #ifdef ROAD
+        float nr = uRuts > 0.0 ? 1.0 - smoothstep(14.0, 44.0, length(vViewPosition)) : 0.0; if (nr > 0.0) { // mood: what drove here before us: pairs of ruts, pressed and half blown over again, and the ripples of the wind between them
+          float X = vWp.x, lane = (vWp.z + 0.55 * sin(X * 0.021) + 0.3 * sin(X * 0.057)) / 7.3, id = floor(lane), z = (fract(lane) - 0.5) * 7.3 + 1.4 * sin(id * 4.7), d = abs(abs(z) - 0.95), old = smoothstep(0.30, 0.62, blowN(vec2(X * 0.05, id * 9.1)));
+          float rut = smoothstep(0.24, 0.13, d) * old, lip = smoothstep(0.10, 0.03, abs(d - 0.27)) * old, tread = 0.5 + 0.5 * sin(X * 11.0 + z * 6.0); gnd *= 1.0 - nr * rut * (0.30 + 0.14 * tread * (1.0 - min(1.0, uRollV * 5.0))) + nr * lip * 0.24;
+          float rp = sin(X * 3.1 + 9.6 * blowN(vWp.xz * 0.7) + vWp.z * 1.1); gnd *= 1.0 + 0.10 * nr * rp * (1.0 - rut) * (1.0 - min(1.0, uRollV * 3.2)) ; }
+        #endif
+        #ifdef RAIN
         gPool = 0.0; if (uWet > 0.01) { // rain: the ground gets darker, and in its hollows water stands
           #ifndef LITE
           float hol = blowN(vWp.xz * 0.31 + 3.0) * 0.62 + blowN(vWp.xz * 1.05) * 0.26 + (1.0 - ga.g) * 0.22; gPool = smoothstep(0.45, 0.8, uWet) * smoothstep(0.52, 0.60, hol) * (0.35 + 0.65 * trail) * (1.0 - smoothstep(0.03, 0.2, vBlend.y));
           #endif
           gnd *= mix(1.0, 0.62, uWet * 0.8) * mix(1.0, 0.45, gPool); }
+        #endif
         if (uGrey > 0.9) gnd = mix(gnd, vec3(dot(gnd, vec3(0.34))), 0.85);
         diffuseColor.rgb *= gnd;
         gRock = 0.0; gRockCol = vec3(0.0);
@@ -461,12 +505,16 @@ function terrainMaterial(kind, rockCol, roof = false, hot = false) {
         }`)
       .replace('void main() {', 'vec3 gRockCol, gSlope;\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\n { float gl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), gn = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / max(diffuseColor.g, 0.001) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gl) * vec3(0.98, 1.0, 0.72), 0.27 * gn) * mix(1.0, 0.9, gn); } diffuseColor.rgb = mix(diffuseColor.rgb, gRockCol * (0.4 + 0.6 * smoothstep(0.0, 0.5, dot(vColor.rgb, vec3(0.6)))), gRock);')
-      .replace('#include <output_fragment>', 'if (gPool > 0.0) outgoingLight *= mix(1.0, min(1.0, 0.42 / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.001)), gPool); // standing water shows the sky, it does not glare\n#include <output_fragment>')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, mix(0.62, 0.10, gPool), min(1.0, uWet * 0.7 * (1.0 - vBlend.y) + gPool)); roughnessFactor -= 0.22 * uTrail * smoothstep(0.25, 0.75, vBlend.x);')
+      .replace('#include <output_fragment>', '\n#ifdef RAIN\nif (gPool > 0.0) outgoingLight *= mix(1.0, min(1.0, 0.42 / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.001)), gPool); // standing water shows the sky, it does not glare\n#endif\n#include <output_fragment>')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef RAIN\n roughnessFactor = mix(roughnessFactor, mix(0.62, 0.10, gPool), min(1.0, uWet * 0.7 * (1.0 - vBlend.y) + gPool));\n#endif\n roughnessFactor -= 0.22 * uTrail * smoothstep(0.25, 0.75, vBlend.x);')
       .replace('#include <normal_fragment_maps>', `
         vec3 flatN = normal;
         #include <normal_fragment_maps>
+        #ifdef RAIN
         normal = normalize(mix(normal, flatN, max(max(gRock, gPool * 0.96), min(0.8, gBlur * 3.0))));
+        #else
+        normal = normalize(mix(normal, flatN, max(gRock, min(0.8, gBlur * 3.0))));
+        #endif
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1); // real relief from the scan: steady when you move, unlike relief guessed from the colours
           vec3 grad = sign(det) * (dot(gSlope, dFdx(vWp)) * r1 + dot(gSlope, dFdy(vWp)) * r2) * gRock * 0.9;
@@ -497,6 +545,7 @@ function buildTerrain(planet) {
     let y = wall + hillBase(x, z), wet = 0;
     if (d < 1) { wet = waterDepthAt(x * PX, z * PX); if (wet > 0) y -= wet + 0.05; }
     if (d < 0) y += 0.05 * landNoise(x * 2.1, z * 2.1) * Math.min(1, -d); // the ground is never quite flat
+    if (LAND.layout.under && LAND.layout.under(x, z)) y = -0.07; // R12 hall
     pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
     LAND.hgt[k] = y; if (lava) lava[k] = d > 0 ? (wall > 0.4 ? Math.exp(-wall / 2.2) : 1) : Math.exp(d / 2.4);
     const wx = sstep(ZM - 7, ZM + 7, x + landNoise(x * 0.5, z * 0.5) * 6), wz = sstep(ZM - 7, ZM + 7, z + landNoise(z * 0.5, x * 0.5) * 6), n = clamp(0.5 + 0.5 * landNoise(x * 0.8, z * 0.8), 0, 1);
@@ -516,6 +565,7 @@ function buildTerrain(planet) {
   const lists = [[], [], [], []];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = lo + (i + 0.5) * S, z = lo + (j + 0.5) * S, q = (x + landNoise(x * 0.5, z * 0.5) * 5 > ZM ? 1 : 0) + (z + landNoise(z * 0.5, x * 0.5) * 5 > ZM ? 2 : 0), a = j * V + i;
+    if (LAND.layout.hole && LAND.layout.hole(x, z)) continue; // R12 hall: the vault is under here
     lists[q].push(a, a + V, a + 1, a + 1, a + V, a + V + 1);
   }
   const base = new THREE.BufferGeometry();
@@ -606,11 +656,11 @@ function buildAbyss(planet, W) {
 function buildIce([x, z, r]) {
   const E = `vec2(${x.toFixed(1)}, ${(z + 0.8).toFixed(1)})`;
   const g = track(new THREE.CircleGeometry(r, 64)); g.rotateX(-Math.PI / 2);
-  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15 });
+  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15, transparent: true });
   m.onBeforeCompile = s => {
-    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE;
+    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE; s.uniforms.uBack = LAKE_BACK;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; uniform vec4 uBack; vec3 lakeN; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
       // Glass-clear ice, looked into: every layer below slides against the one above as you walk.
       vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition); vec2 dn = vd.xz / max(0.42, -vd.y * 0.8 + 0.3); float mid = length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)})), run = uLake.z;
       // Straight cracks between irregular plates: the distance to the border of the nearest cell.
@@ -620,7 +670,7 @@ function buildIce([x, z, r]) {
       float wall = smoothstep(0.10, 0.0, gap) * some * 0.4 + smoothstep(0.6, 0.85, n2(p2 * vec2(0.5, 1.4))) * 0.12; // cracks that go down
       vec2 cell = floor(p1 * 1.3), cf = fract(p1 * 1.3) - 0.5; float pick = h1(cell), disc = smoothstep(0.3 * pick, 0.3 * pick - 0.05, length(cf - (vec2(h1(cell + 3.0), h1(cell + 7.0)) - 0.5) * 0.4)) * step(0.86, pick) * smoothstep(0.55, 0.75, n2(q * 0.3 + 11.0)); // plates of trapped air
       float cur = n2(vec2(p3.x * 0.35 + n2(p3 * 0.2 + run * 0.1) * 3.0, p3.y * 0.35 - run * 0.25)); // the stopped current
-      vec3 deep = mix(vec3(0.05, 0.27, 0.34), vec3(0.006, 0.035, 0.065), smoothstep(16.0, 5.0, mid)); deep += vec3(0.03, 0.12, 0.14) * smoothstep(0.55, 0.8, cur);
+      vec3 deep = mix(vec3(0.028, 0.140, 0.185), vec3(0.006, 0.035, 0.065), smoothstep(16.0, 5.0, mid)); deep += vec3(0.03, 0.12, 0.14) * smoothstep(0.55, 0.8, cur);
       // The eye.
       vec2 e = p4 - ${E}; float lid = (1.0 - e.x * e.x / 42.0) * 3.7, open = lid * uLake.w, seen = smoothstep(0.0, 0.5, open - abs(e.y)) * step(abs(e.x), 6.4), brow = smoothstep(0.55, 0.0, abs(abs(e.y) - lid - 0.25)) * step(abs(e.x), 6.4);
       vec2 iv = e - uEye.xy; float ir = length(iv), an = atan(iv.y, iv.x), fib = n2(vec2(an * 11.0, ir * 1.6)) * 0.6 + n2(vec2(an * 27.0, ir * 3.0)) * 0.4, pu = 1.0 + 0.22 * uEye.z;
@@ -629,12 +679,24 @@ function buildIce([x, z, r]) {
       vec3 eyeC = mix(vec3(0.0), eye, seen); deep = mix(deep, vec3(0.02, 0.09, 0.11), brow * 0.6);
       float dim = 0.8 - 0.35 * smoothstep(0.4, 0.75, cur) - 0.3 * wall;
       float edge = smoothstep(${(r - 4).toFixed(1)}, ${(r - 0.6).toFixed(1)}, mid + n2(q * 0.8) * 2.4 - 1.2), snow = clamp(edge + smoothstep(0.7, 0.86, n2(q * 0.28 + 2.0) * 0.8 + n2(q * 2.3) * 0.2) * 0.7, 0.0, 1.0);
+      // Its shore is no circle: tongues of blown snow lie over it, and between them it runs out under the bank.
+      float bank = mid + (n2(q * 0.21 + 7.0) - 0.5) * 7.5 + (n2(q * 0.85) - 0.5) * 2.4 + (n2(vec2(q.x * 0.9 + q.y * 0.35, q.y * 3.1 - q.x * 1.2)) - 0.5) * 1.3; diffuseColor.a = 1.0 - smoothstep(${(r - 2.6).toFixed(1)}, ${(r - 1.5).toFixed(1)}, bank);
       diffuseColor.rgb = mix(deep, eyeC, seen * dim); diffuseColor.rgb += vec3(0.32, 0.5, 0.55) * wall * 0.5 + vec3(0.4, 0.55, 0.6) * disc * 0.35;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow);
-      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow);
-      float iceK = 1.0 - snow;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn;');
+      float late = step(0.9, uLake.x), drift = late * smoothstep(0.47, 0.62, n2(q * 0.31 + 9.0) * 0.62 + n2(vec2(q.x * 1.9 + q.y * 0.6, q.y * 0.7)) * 0.38); snow = max(snow, drift); diffuseColor.rgb *= 1.0 - 0.62 * late; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * (0.30 - 0.18 * late)); /* afterwards it is old ice: dull, half under snow */
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.215, 0.255, 0.335) * (1.0 - 0.45 * late) * (0.72 + 0.56 * n2(q * 1.3 + 4.0)) * (0.8 + 0.4 * n2(q * 6.0)), snow);
+      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow) * (1.0 - 0.8 * late);
+      float iceK = 1.0 - snow; lakeN = vec3(0.0); float wet = 0.0;
+      if (uLake.x > 0.9) { // R12: it moves again. Dark water in the middle, slow floes that turn in it, a shelf of old ice round the shore; the keeper pushes a wake before it.
+        float t = uLake.z * 0.9, heave = sin(t * 0.52 + 2.6 * n2(q * 0.05)), shore = smoothstep(11.6, 11.0, mid + (n2(q * 0.16 + 3.0) - 0.5) * 5.0 + (n2(q * 0.9) - 0.5) * 1.8 - 0.24 * heave); vec2 fq = q * 0.24 + vec2(t * 0.006, -t * 0.004), fi = floor(fq), ff = fract(fq); float e1 = 9.0, e2 = 9.0, id = 0.0; vec2 fw = vec2(0.0);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); float h = h1(fi + o); vec2 w = o + 0.5 + 0.34 * vec2(sin(h * 40.0 + t * 0.11), cos(h * 77.0 + t * 0.09)) - ff; float dd = dot(w, w); if (dd < e1) { e2 = e1; e1 = dd; id = h; fw = w; } else if (dd < e2) e2 = dd; }
+        float gap = sqrt(e2) - sqrt(e1) + (n2(q * 1.7) - 0.5) * 0.10, floe = smoothstep(0.24, 0.27, gap) * step(0.50, id), rimF = floe * smoothstep(0.40, 0.27, gap), hB = fract(id * 91.7), tilt = smoothstep(0.35, 0.75, hB); vec2 lean = vec2(cos(id * 61.0), sin(id * 61.0)); float low = dot(-fw, lean) + (n2(q * 1.3) - 0.5) * 0.12, under = tilt * smoothstep(0.10, 0.30, low); /* some lie askew: one side under water */ wet = shore * (1.0 - floe * (1.0 - under));
+        vec2 wk = q - uBack.xy; float wl = length(wk), ring = sin(wl * 2.6 - t * 2.4) * exp(-wl * 0.20) * uBack.z; vec2 e = vec2(0.12, 0.0); vec2 wp = q * 1.1 + vec2(t * 0.22, t * 0.13); float h0 = n2(wp) + 0.5 * n2(wp * 2.7 - t * 0.3);
+        vec2 slope = vec2(n2(wp + e.xy) + 0.5 * n2((wp + e.xy) * 2.7 - t * 0.3) - h0, n2(wp + e.yx) + 0.5 * n2((wp + e.yx) * 2.7 - t * 0.3) - h0) * 1.1 + wk / max(wl, 0.5) * ring * 0.16; slope += vec2(0.83, 0.56) * cos(dot(q, vec2(0.83, 0.56)) * 0.62 - t * 0.85) * 0.055 + vec2(-0.45, 0.89) * cos(dot(q, vec2(-0.45, 0.89)) * 0.41 - t * 0.6) * 0.05; lakeN = vec3(slope.x, 0.0, slope.y) * wet - vec3(lean.x, 0.0, lean.y) * floe * tilt * 0.30 * (1.0 + 0.10 * sin(t * 0.8 + id * 30.0)); // the slow swell: it breathes
+        vec3 water = vec3(0.004, 0.013, 0.019) + vec3(0.02, 0.07, 0.08) * smoothstep(0.5, 1.2, h0) * 0.25, cake = mix(vec3(0.10, 0.14, 0.18), vec3(0.20, 0.245, 0.30), n2(q * 2.1)) * (0.55 + 0.45 * id); float dirty = step(0.34, fract(id * 37.3)), soil = n2(q * 0.9 + id * 50.0) * 0.6 + n2(q * vec2(3.1, 4.3)) * 0.4; cake = mix(cake, mix(vec3(0.022, 0.024, 0.025), vec3(0.058, 0.062, 0.064), n2(q * 5.0)), dirty * (0.35 + 0.65 * smoothstep(0.30, 0.66, soil))); /* ash, soot and lake mud: two of three are dirty */ cake *= 1.0 + 0.5 * tilt * clamp(-low * 2.4, -0.7, 0.8); cake = mix(cake, vec3(0.05, 0.16, 0.19), rimF * (0.8 - 0.35 * dirty)); cake = mix(cake, water + vec3(0.010, 0.045, 0.055), under);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(water, cake, floe), shore); glowIn *= 1.0 - shore; iceK = mix(iceK, 1.0 - floe, shore); line *= 1.0 - shore; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.10, 0.12), 0.7 * smoothstep(0.5, 0.0, abs(shore - 0.5)) * step(0.02, shore) * step(shore, 0.98));
+      }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn; if (dot(lakeN, lakeN) > 0.0) normal = normalize(normal - (viewMatrix * vec4(lakeN, 0.0)).xyz);');
   };
-  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true;
+  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true; ice.renderOrder = -1;
   R.world.add(ice);
 }
 
@@ -686,7 +748,7 @@ const TERRAIN_DEPTH_2 = TERRAIN_DEPTH.clone(); TERRAIN_DEPTH_2.defines = { NO_HI
 
 const CRAG_COL = { haven: '#77705f', verdant: '#4a5248', kesh: '#8a5a3a', nocturne: '#6e6a64', pyra: '#2d2a30' };
 // On Pyra every stone is black basalt: the same models, much darker.
-const ASHEN = { pyra: { rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
+const ASHEN = { pyra: { tent: 0.24, rock: 0.3, pebbles: 0.07, pillar: 0.2, skull: 0.2, rune_stone: 0.3, wreck: 0.4, void_spire: 0.36, barrier: 0.34, hex_crate: 0.4, crate: 0.4, barrel: 0.45, antenna: 0.5, neon_lamp: 0.6, solar_panel: 0.5 }, haven: { pillar: 0.42, arch: 0.42, rune_stone: 0.6, pebbles: 0.55, hex_crate: 0.5, solar_panel: 0.6, scrap_pile: 0.6, wreck: 0.6, barrel: 0.6 }, kesh: { pillar: 0.6, arch: 0.6, obelisk: 0.6, rune_stone: 0.6, pebbles: 0.7, tent: 0.55, cactus: 0.55 }, glacius: { pebbles: 0.5, ice_crystal: 1 }, nocturne: { pebbles: 0.4, skull: 0.6 } };
 function ashen(m, kind) { const p = planetOfDecor(), k = ASHEN[p] && ASHEN[p][p === 'pyra' ? kind.replace(/_(haven|glacius|verdant|kesh|nocturne|pyra)$/, '') : kind.split('_' + p)[0]]; if (!k || k === 1 || !m.color) return m; const made = m._ash || (m._ash = {}); if (!made[k]) { const c = made[k] = m.clone(); c.color.multiplyScalar(m.isMeshBasicMaterial && p !== 'pyra' ? k * 0.22 : k); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (p === 'haven' && m.isMeshBasicMaterial && /pillar|arch|rune/.test(kind)) sleepingLight(c); } return made[k]; }
 const planetOfDecor = () => G.planet && G.planet.id;
 const DECOR_FAR = { crag: 110, fern: 18, flower: 26, mushroom_small: 26, pebbles: 24, bush: 46, skull: 30, reeds: 34, crystal: 60, rock: 95 };
@@ -830,11 +892,20 @@ function streamGrass(bx, bz) {
 }
 const GRASS_VERT = `
   vec2 wr = tuft.xy; float cs = cos(tuft.z), sn = sin(tuft.z), wide = 1.2 + tuft.w * 0.8;
+  #ifdef LITE
+    wide *= 0.45; // LIGHT: a third of the tufts, so each is narrower and stands up, or it lies there like a broken branch; the ground between them has their colour (js/light.js)
+  #endif
   vec2 guv = (wr - uSpan.x) / uSpan.y;
   vec4 mk = texture2D(uMask, guv);
   float grow = smoothstep(0.08, 0.5, mk.a) * (0.45 + 0.75 * mk.a) * (1.0 - smoothstep(${(GRASS_TILE * 0.34).toFixed(1)}, ${(GRASS_TILE * 0.45).toFixed(1)}, distance(wr, uCam))) * smoothstep(0.7, 2.6, distance(wr, cameraPosition.xz)); // none right in front of the lens
+  #ifdef FOG_EXP2
   if (uBare.w > 0.0) { float bd = distance(wr, uBare.xy), bk = uBare.w * (1.0 - smoothstep(uBare.z * 0.55, uBare.z * 1.0, bd)) * (uPainted > 0.0 ? smoothstep(uPainted - 1.6, uPainted + 0.2, bd) : 1.0); grow *= 1.0 - bk * step(0.16, fract(tuft.w * 53.7)) * 0.97; } // the bare grove: one tuft in six is left
   if (uFew > 0.0) grow *= (1.0 - uFew * smoothstep(3.0, 9.0, distance(wr, uPlayer))) * step(uFew * 0.62, fract(tuft.w * 91.3)); // painted: a few strokes round your feet, the rest of the meadow is one wash
+  #endif
+  for (int i = 0; i < 4; i++) if (uLie[i].z > 0.0) grow *= 1.0 - 0.86 * uLie[i].z * (1.0 - smoothstep(0.34, 0.80, distance(wr, uLie[i].xy))); // pressed flat round whatever has fallen here
+  #ifdef LITE
+    grow *= 1.3;
+  #endif
   vec3 gw = vec3(wr.x + (transformed.x * cs + transformed.z * sn) * wide, transformed.y * (0.13 + tuft.w * 0.3) * grow, wr.y + (transformed.z * cs - transformed.x * sn) * wide);
   gw.xz = mix(wr, gw.xz, step(0.01, grow));
   float hh = position.y * position.y * grow;
@@ -847,6 +918,9 @@ const GRASS_VERT = `
   gw.y -= push * 0.45 * grow;
   gw.y += texture2D(uHt, guv).r + hillY(gw.xz);
   vColor *= mk.rgb * (0.82 + 0.36 * fract(tuft.z * 7.13));
+  #ifdef LITE
+    vColor *= 0.8; // LIGHT: quieter, since fewer
+  #endif
   vec4 mvPosition = viewMatrix * vec4(gw, 1.0);
   gl_Position = projectionMatrix * mvPosition;`;
 
@@ -903,7 +977,8 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewChapter(R.dt || 0); viewRider(); viewCars(R.dt || 0); if (LAND.layout.city) viewEarth(R.dt || 0); viewChair(); viewSkiff(R.dt || 0); viewConvoy();
+  const live = R.ldt || 0; // js/live.js: the match and the games of the children count, so they get the step of the rules
+  updateCity(live); viewAnomaly(live); viewBuddy(live); viewEvening(live); viewRelics(live); viewGate(live); viewPedestals(live); viewDragon(live); viewMatch(R.dt || 0); viewDive(live); viewKiln(live); viewChapter(live); viewRider(); viewCars(live); if (LAND.layout.city) viewEarth(live); viewChair(); viewWalk(live); viewPage(); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water
@@ -925,5 +1000,5 @@ function updateLand() {
   R.hemi.intensity *= 1 - 0.62 * LAND.dark;
   if (R.rim) R.rim.intensity *= 1 - 0.75 * LAND.dark;
   R.lantern.intensity = Math.max(R.lantern.intensity, 1.3 * LAND.dark, firstPerson() ? 0.55 : 0);
-  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(R.dt || 0);
+  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(live); viewEntryLight();
 }

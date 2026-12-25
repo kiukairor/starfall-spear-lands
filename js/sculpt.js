@@ -19,6 +19,7 @@ class Sculpt {
     return this;
   }
   at(name) { return this.bones[this.index[name]].p; }
+  get last() { return this.prims[this.prims.length - 1]; } // its .far says what the light version makes of it: 'gone' or 'dot' (a ball at least one block thick)
   // Paint used by the shapes that follow. glow: gives off light. detail: strength of the surface pattern.
   paint(color, { rough = 0.7, metal = 0, glow = 0, detail = 1 } = {}) {
     const c = new THREE.Color(color);
@@ -99,7 +100,7 @@ function fieldAt(list, x, y, z) {
 
 // Turn the shapes into a mesh (naive surface nets on a sparse grid). It pauses regularly (yield), so the work can be spread
 // over many frames. It only uses the functions above and plain numbers: the same code runs in a worker, beside the game.
-function* sculptArrays(P, nb, c, soft, reach) {
+function* sculptArrays(P, nb, c, soft, reach, fine = c) { // fine: the cell of the full version; the light version must look for worn edges just as deep, or every thin plate counts as one edge and turns white (mood)
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const q of P) {
     if (q.cut) continue;
@@ -162,7 +163,7 @@ function* sculptArrays(P, nb, c, soft, reach) {
     // Baked shading in the folds, and worn edges where the surface bends sharply outwards.
     let occ = 0;
     for (const [s0, w] of [[0.03, 1.1], [0.07, 0.75], [0.14, 0.5]]) { const s = s0 * reach; occ += Math.max(0, s - fieldAt(L, x + gx * s, y + gy * s, z + gz * s)) / s * w; }
-    const ao = clamp(1 - occ * 0.42, 0.22, 1), e0 = c * 1.6, edge = clamp((fieldAt(L, x - gx * e0, y - gy * e0, z - gz * e0) + e0) / e0 * 1.5 - 0.08, 0, 1);
+    const ao = clamp(1 - occ * 0.42, 0.22, 1), e0 = fine * 1.6, edge = clamp((fieldAt(L, x - gx * e0, y - gy * e0, z - gz * e0) + e0) / e0 * 1.5 - 0.08, 0, 1);
     // Paint: the nearest shape, with a narrow blend; bones: every near joint, with a wide one.
     let best = 1e9; db.fill(1e9);
     const look = [0, 0, 0, 0, 0, 0, 0]; let wsum = 0;
@@ -198,7 +199,7 @@ function sculptWorkers() {
   SC_WORKERS.list = [];
   try {
     const code = `const clamp = ${clamp}; const SC_STEP = ${SC_STEP}; ${primDist} ${primRaw} ${fieldAt} ${sculptArrays}
-      onmessage = e => { const q = e.data, w = sculptArrays(q.P, q.nb, q.c, q.soft, q.reach); let r; do r = w.next(); while (!r.done); const A = r.value; postMessage({ name: q.name, A }, Object.values(A).map(a => a.buffer)); };`;
+      onmessage = e => { const q = e.data, w = sculptArrays(q.P, q.nb, q.c, q.soft, q.reach, q.fine); let r; do r = w.next(); while (!r.done); const A = r.value; postMessage({ name: q.name, A }, Object.values(A).map(a => a.buffer)); };`;
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     for (let i = 0; i < ((navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1); i++) {
       const w = new Worker(url);
@@ -228,20 +229,27 @@ function askSculpt(name) {
   if ((low ? SC_LIGHT[base] : SCULPTS[base]) || SC_WORKERS.asked.has(name)) return true;
   const { S } = planOf(base);
   SC_WORKERS.asked.add(name);
-  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.map(q => ({ ...q, now: 0 })), nb: S.bones.length, c: S.cell * (low ? SC_LOW : 1), soft: S.soft, reach: S.reach });
+  // LIGHT: on the coarse grid a shaft thinner than a block vanishes (the crossed spears of the armoury): standing things get it just thick enough to stay.
+  const c = S.cell * (low ? SC_LOW : 1), thin = q => { if (low && q.far === 'dot') return { a: Math.max(q.a, c * 0.95), c: Math.max(q.c, c * 0.95), d: Math.max(q.d, c * 0.95) }; const r = Math.max(q.e, q.g); return low && S.bones.length === 1 && q.t === 0 && !q.cut && r > 0 && r < c * 0.6 ? { e: q.e * c * 0.6 / r, g: q.g * c * 0.6 / r } : null; };
+  W[SC_WORKERS.turn++ % W.length].postMessage({ name, P: S.prims.filter(q => !low || q.far !== 'gone').map(q => ({ ...q, now: 0, ...thin(q) })), nb: S.bones.length, c, soft: S.soft, reach: S.reach, fine: S.cell });
   return true;
 }
 // Far away the light version is drawn. size: metres of the thing itself.
 const LODS = Object.assign([], { tick: 0 });
-function lodFor(m, name, size) { LODS.push({ m, name, at: 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; }
+function lodFor(m, name, size) { LODS.push({ m, name, at: name === 'armory' ? 24 : 7 + size * 3.2, hi: m.geometry, lost: 0 }); return m; } // LIGHT: the armoury keeps its fine body longer, its coarse one has bronze where the dark screen and shield are
 function updateLods() {
   const c = R.camera.position, k = gfxLevel().near * (G.cine ? 1.6 : 1);
   if (++LODS.tick % 120 === 0) for (let i = LODS.length - 1; i >= 0; i--) { let o = LODS[i].m; while (o.parent) o = o.parent; if (o !== R.scene && ++LODS[i].lost > 2) LODS.splice(i, 1); }
   for (const l of LODS) {
     const e = l.m.matrixWorld.elements, far = Math.hypot(e[12] - c.x, e[14] - c.z) > l.at * k, lo = l.lo || SC_LIGHT[l.name];
-    if (far && !lo) { askSculpt(l.name + '~'); continue; }
+    if (!lo) { if (far) askSculpt(l.name + '~'); else if (l.name && l.m.castShadow && !SC_WORKERS.asked.size) askSculpt(l.name + '~'); continue; } // close by it is only wanted for the shadow: after everything else
     l.m.geometry = far ? lo : l.hi;
   }
+}
+// Nobody sees in a shadow how fine a body is: while the shadows are drawn, everybody wears the light version, if it is there. The picture itself keeps the fine one, and there is no further call.
+function shadowBodies(draw) {
+  const worn = []; for (const l of LODS) { const lo = l.lo || SC_LIGHT[l.name]; if (lo && l.m.castShadow && l.m.geometry !== lo) { worn.push(l.m, l.m.geometry); l.m.geometry = lo; } }
+  try { draw(); } finally { for (let i = 0; i < worn.length; i += 2) worn[i].geometry = worn[i + 1]; }
 }
 
 // ---------- Surfaces ----------
@@ -250,8 +258,8 @@ const SC_NOISE = `
   float scH(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float scN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(scH(i), scH(i + vec3(1, 0, 0)), f.x), mix(scH(i + vec3(0, 1, 0)), scH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(scH(i + vec3(0, 0, 1)), scH(i + vec3(1, 0, 1)), f.x), mix(scH(i + vec3(0, 1, 1)), scH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-  vec2 scCell(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9.0, b = 9.0;
-    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(x, y, z); vec3 r = g + 0.5 + 0.38 * (vec3(scH(i + g), scH(i + g + 7.0), scH(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  vec2 scCell(vec3 p) { vec3 i = floor(p), f = fract(p), s = floor(f - 0.5); float a = 9.0, b = 9.0; // the eight cells round the point: the other nineteen are too far away to matter
+    for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) { vec3 g = vec3(x, y, z) + s; vec3 r = g + 0.5 + 0.38 * (vec3(scH(i + g), scH(i + g + 7.0), scH(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
     return sqrt(vec2(a, b)); }
 `;
 const SC_HIDES = {
@@ -283,13 +291,13 @@ function sculptMaterial(hide, veins = '#000000') {
   const key = hide + veins;
   if (SC_MATS[key]) return SC_MATS[key];
   const H = SC_HIDES[hide], m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 1 });
-  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, sc = scanCode(H);
+  const v = { value: new THREE.Color(veins).multiplyScalar(1.8) }, dis = { value: 0 }, glowK = m.userData.glowK = { value: 1 }, sc = scanCode(H); // glowK: how brightly its lamps burn (mood: half by day)
   const A = H.scan && scan(H.scan.use[0]), B = H.scan && scan(H.scan.metal[0]);
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { veins: v, dis, scT: SC_TIME });
+    Object.assign(sh.uniforms, { veins: v, dis, glowK, scT: SC_TIME });
     if (A) Object.assign(sh.uniforms, { scA: A.d, scAn: A.n, scB: B.d, scBn: B.n });
     sh.vertexShader = 'attribute vec4 surf; varying vec4 vSurf; varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSurf = vec4(surf.xy, surf.z * 8.0, (surf.w * 1.00394 - 0.5) * 4.0); vRest = position; vRestN = normal;');
-    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
+    sh.fragmentShader = 'uniform vec3 veins; uniform float dis, scT, glowK; varying vec4 vSurf; varying vec3 vRest;\n' + SC_NOISE + sc.pars + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 q = vRest; float h = 0.0; roughnessFactor = vSurf.x; metalnessFactor = vSurf.y;
         ${sc.read}
@@ -300,7 +308,7 @@ function sculptMaterial(hide, veins = '#000000') {
           normal = normalize(abs(det) * normal - gr); }
         ${H.paint}
         ${sc.lay}
-        totalEmissiveRadiance += vColor * vSurf.z;
+        totalEmissiveRadiance += vColor * vSurf.z * glowK; diffuseColor.rgb *= mix(1.0, glowK, step(0.05, vSurf.z));
         if (dis > 0.0) { float dn = scN(q * 11.0) * 0.7 + scN(q * 29.0) * 0.3 + (q.y - 0.8) * 0.18; if (dn < dis) discard; totalEmissiveRadiance += vec3(1.0, 0.42, 0.12) * 5.0 * smoothstep(0.09, 0.0, dn - dis); }`);
   };
   m.customProgramCacheKey = () => 'sculpt-' + hide;
@@ -490,7 +498,7 @@ const RIGS = {
     B.head.rotation.set(-0.1 - mv * 0.2 + Math.sin(time * 1.3 + k.seed) * 0.08, Math.sin(time * 0.9 + k.seed) * 0.2, 0);
     for (let i = 0; i < 3; i++) B['abd' + i].rotation.x = -0.12 - u.dive * 0.52 + Math.sin(time * 2.2 - i * 0.6) * 0.06;
     for (const i of [0, 1]) for (let j = 0; j < 3; j++) B[`leg${i}${j}`].rotation.set(0.5 * mv + Math.sin(time * 2.6 + j) * 0.1 - u.dive * 0.7, 0, (i ? 1 : -1) * 0.12);
-    for (const w of u.wings) w.rotation.z = w.userData.g * (0.25 + Math.sin(time * 70 + w.userData.o) * 0.75);
+    WING_BEAT.value = time * 70 % TAU; // (js/creatures.js)
   },
 
   wyrm(u, k, B, r) {

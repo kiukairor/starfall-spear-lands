@@ -1,5 +1,65 @@
 # What is new, version by version
 
+## New in v0.20
+
+- **Glacius is another game now.** One museum under one glass roof, 72 metres long and 30 high, beside a lake that has been in the same second
+  for three hundred years. Behind the end wall stands a wave that never fell. By day you may look at everything: an old wing, a flag, a child's
+  drawing, a spear with your own notch in it.
+- **Then you break in.** Nobody fights here. After the second bell the lamplighters walk, each with a lamp for a head; stay out of the light, wait
+  behind a pillar, walk and do not run. A map, a hen and a small friend who eats fuses help. Whoever is caught is shown to the door, politely, and may try again.
+- **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
+- **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
+- **Come back later, with friends.** One of them does not fit through the door. Look up.
+- **On the hardest level** whoever falls at a boss gets up with two medkits, from the third fall at the same boss with three. The boss stays as it is.
+- **The Star Keys are cut glass** with a light caught inside; no two are the same.
+- **By the lake stands somebody who waited a very long time.** Go near, slowly.
+- All lines of Glacius and of the last hour are spoken.
+- **Hints name the keys of your own keyboard**, now in Safari and Firefox too. Where the story waits for a key to be held, the hint grows when
+  nobody presses for a while.
+- **Life goes on while somebody speaks.** People breathe, use their hands and look at whoever talks; rain, fire and lamps go on behind them. Your
+  enemies and every clock still wait politely until you have listened.
+- **No face drowns in the dark**: whoever speaks with you in a dark place gets a little soft light. Not on Nocturne, where the dark is the story.
+- **Nobody stays a stick figure**: if you go on with a saved game at once, the people of the convoy and Skid no longer keep their old simple bodies until the next landing.
+- **Your friends come with you**: whoever met Voss, turned round and went somewhere else first had no help from Zap and Dracofour there; the two sat waiting beside him.
+- **The Black Citadel is black**: gate, towers and walls stand in dark old stone, with moss where the rain runs down.
+- **Through your own eyes**: when a voice on the radio spoke in first person, you saw your own head from inside; and in
+  scenes with a camera of their own you were missing and a pair of hands hung in the air. Not any more.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
+  weapon, credit, key and friend.
+
+## New in v0.19.1
+
+- **Verdant after the storm is an early morning**: a low sun, long shadows, mist between the trunks, bark that stays bark. The village has wet moss
+  and old planks in place of bright caps, and the drummers sit round a real fire.
+- **Faces.** Zapachou is a small animal with hair, lids, ears and a brush. The young Dracofour has a new head. The oldest of the guardians has a face
+  under all that moss, and it is worth looking for.
+- **Nocturne's kart is an old soapbox** with one amber lamp, the hedge it goes through has real leaves, and time holds its breath on the great arc.
+- **Your friends find the way**: in the forest they walk one behind the other on a real path from the first moment, whoever would hide you is seen
+  through, and whoever is left behind comes round the last corner after you.
+- **When you are lost**, twenty seconds are enough: the task then says where to go and which key to press.
+- **Breath between two remarks.** What would come much too late is not said any more, unless you need it to go on.
+- **Easier on the computer**: fewer things to draw, lamps that are out cost nothing, and old worlds are really let go when you leave them.
+- **Camp fires burn, and the tents beside them are old canvas** over a ridge pole, on every world.
+- "Lightning flashes" switched off now also means: no white picture in the flights and at hard hits.
+
+Faults of v0.19 that are repaired:
+
+- **Weapons floated in the air.** Near the edge of a deck on Kesh, and on the ramp and the stairs of the Citadel, the weapon, the lantern or the cape
+  could hang up to several metres away from the hero. They stay in the hand and on the shoulders now.
+- **Figures stood frozen after a change of world.** Raiders who had gone over the rail on Kesh, and animals of Verdant, could stand like statues in
+  the next world.
+- **The sixth page of Ilo could not be found**, since v0.18: his apple tree on Nocturne stood inside the rock. So nobody could meet Ilo or be given
+  their present. The tree stands beside the path to the Citadel now, and the pages you have already found count.
+- **The great fight on Verdant halted.** When the ground opened, the picture could stand still for up to a second, several times. It runs through now.
+  For that the first landing on Verdant takes about two seconds longer.
+- **The story could wait for ever when the sound stopped**, for example when headphones were pulled out in the middle of a sentence. It goes on now.
+- A step of a chapter could wait for ever if you had done it too early.
+- At the top of the tower stair the hero hopped up by more than a metre, and one corner of the ramp had no floor.
+- **On the Long Road the chapter could stand still if you broke the first hook very quickly**, which is easy after a fall. All three hooks come now.
+- **The ground could turn white on "Light"**: whoever went once round through the graphics levels in the pause menu and came back to "Light" stood on
+  pale sand instead of grass. The ground stays as it was now.
+- Boots stuck out of the bottom of the sail buggy, and whoever left Kesh above the hatch had a camera that stood still.
+
 ## New in v0.19
 
 - **Verdant is another game now, and it is dark.** The forest has not seen the sun since the pumps came. Rain, old trees as wide as houses,
@@ -14,7 +74,12 @@
 - **All lines of both worlds are spoken**, and older worlds got lines that tie the story together from the first morning on.
 - **A quieter screen.** No comic words, no pillars of light, no numbers flying about (they can be switched on). A new title, new lettering, one thing
   at a time. What you may do is shown by the thing itself: a glint, a lamp, footprints.
+- **Haven, Glacius, Kesh and Pyra in a new light.** Real clouds with a storm front that comes and goes, a low sun, mist that lies on the ground,
+  lightning far away, a moon that was broken long ago. The flights between the worlds are darker too. **Brightness** is on the title page
+  and in the pause menu, for screens on which that is too dark.
 - **"Light", a fourth level of graphics** for weak computers. The game finds the right level by itself.
+- Repaired: the pause menu did not open any more after the end of the story; pictures of worlds you had left stayed in the graphics card;
+  noises in films that could not be heard; very loud moments go no higher than they should.
 - Games of older versions go on where they stopped. Whoever stood in the middle of the old chapters on Verdant or Nocturne gets the new ones,
   and keeps every weapon, credit, key and friend.
 

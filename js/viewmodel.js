@@ -212,7 +212,7 @@ function poseViewModel(p, w) {
   VM.kick += ((p.recoil || 0) - VM.kick) * Math.min(1, rd * 40);
   const run = LOOK.bob * (1 - VM.aim * 0.75), ph = R.hero.userData.phase || 0, roll = p.dashT > 0 ? 1 : 0;
   VM.run += (roll - VM.run) * Math.min(1, rd * 12);
-  const bx = Math.sin(ph) * 0.016 * run + VM.sway[0] * 0.5, by = -Math.abs(Math.cos(ph)) * 0.017 * run + Math.sin(G.time * 1.7) * 0.0028 + VM.sway[1] * 0.4 - (1 - VM.up) * 0.42 - VM.run * 0.1;
+  const bx = Math.sin(ph) * 0.016 * run + VM.sway[0] * 0.5, by = -Math.abs(Math.cos(ph)) * 0.017 * run + Math.sin(viewTime() * 1.7) * 0.0028 + VM.sway[1] * 0.4 - (1 - VM.up) * 0.42 - VM.run * 0.1;
   const A = VM_POSE[cls], Z = VM_AIM[cls];
   for (let j = 0; j < 6; j++) VM_B[j] = A[j] + (Z[j] - A[j]) * VM.aim;
   VM_B[1] -= (VM.model.userData.over || 0) * VM.aim; VM_B[2] += (VM.model.userData.ahead || 0) * VM.aim; // a scope would stand in the way: look over it

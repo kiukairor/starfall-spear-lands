@@ -60,7 +60,7 @@ function dressCourt(o) {
     const S = src.material, m = track(courtCloth(Object.assign({}, col, { map: S.map, normalMap: S.normalMap, roughnessMap: S.roughnessMap, metalnessMap: S.metalnessMap, metalness: 1, roughness: 1 }), stone_, true)); if (!S.userData.kept) { S.userData.kept = true; if (S.map) S.map.encoding = THREE.sRGBEncoding; }
     const ge = track(new THREE.BufferGeometry()); ge.setIndex(src.geometry.index); for (const a in src.geometry.attributes) ge.setAttribute(a, src.geometry.attributes[a]); const pose = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); ge.setAttribute('pose', pose);
     const q = new THREE.InstancedMesh(ge, m, list.length); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.userData = { list, pose, where: o.userData.where }; o.add(q); return q;
-  }).filter(Boolean); o.count = 0; o.userData.seen = [-1, -1];
+  }).filter(Boolean); o.count = 0; if (!o.userData.where) o.layers.disableAll(); o.userData.seen = [-1, -1];
 }
 function viewCourt() { // after everybody has moved
   if (!COURT.sets.length) return; askCourt(); if (!COURT.gltf) { if (bodySoon('court', COURT)) for (const o of COURT.sets) o.count = 0; return; }
@@ -108,7 +108,7 @@ const ghM = new THREE.Matrix4(), ghQ = new THREE.Quaternion(), ghP = new THREE.V
 function viewGhosts(dt) {
   const V = GH.V; if (!V) return; const pose = V.body.userData.pose, still = Math.min(1, dt * 1.7); for (const q of GH.list) {
     if (q.st === 'none' || GH.hide) { V.body.setMatrixAt(q.i, gone); continue; }
-    const asleep = q.sleep > 0, bow = asleep ? 1 : q.pose || (q.st === 'seat' ? 0.12 + 0.55 * (q.doff || 0) : 0.06 + 0.05 * Math.sin(GH.t * 0.6 + q.seed)), kneel = q.st === 'seat' ? q.doff || 0 : 0, lean = q.st === 'blow' ? q.puff : q.st === 'come' ? 0.18 : 0;
+    const asleep = q.sleep > 0, bow = asleep ? 1 : q.pose || (q.st === 'seat' ? 0.12 + 0.55 * (q.doff || 0) : 0.06 + 0.05 * Math.sin((GH.t + LIVE.t) * 0.6 + q.seed)), kneel = q.st === 'seat' ? q.doff || 0 : 0, lean = q.st === 'blow' ? q.puff : q.st === 'come' ? 0.18 : 0;
     q.bow = (q.bow || 0) + (bow - (q.bow || 0)) * still; q.kneel = (q.kneel || 0) + (kneel - (q.kneel || 0)) * still; q.lean = (q.lean || 0) + (lean - (q.lean || 0)) * Math.min(1, dt * 3.4);
     ghE.set(0, Math.PI / 2 - q.face, 0, 'YXZ'); ghQ.setFromEuler(ghE); const tall = 0.94 + 0.16 * ((q.i * 0.618) % 1); ghP.set(q.x, q.y - 1.05 + 0.10 * (1 - q.kneel), q.z); ghS.set(1, tall, 1); V.body.setMatrixAt(q.i, ghM.compose(ghP, ghQ, ghS)); pose.setXYZW(q.i, q.bow, q.kneel, q.lean, q.i % 4);
   }

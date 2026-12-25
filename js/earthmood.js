@@ -28,11 +28,13 @@ const PIECE_LINE = [null, 'E067', 'E068', 'E069', 'E070', 'E071', 'E072'];
 // A pool is silent for a minute after it has spoken, and no line comes back within twelve minutes. Lines that are only true for a moment wait for it.
 const POOL_ALSO = { splash: 'splashed', blocked: 'driver' };
 const SAY_POOL = 60, SAY_LINE = 720, SAY_GAP = 9;
+const PIANO = { x: 404.7, y: 5, z: 458.5, far: 45, pupil: [336, 447] }; // the house where somebody teaches the piano; the pupil's went with the next town
 const LINE_FITS = { E043: () => G.rain && G.rain.k > 0.45, E044: at => earthLitAt(at.x, at.z), E045: () => (earthProg().taken || []).length > 1, E046: () => !!earthProg().done.e_bell, E047: () => Object.keys(earthProg().done).length > 0, E042: at => !at.who || at.who.still > 0 || Math.random() < 0.3 };
 const earthLitAt = (x, z) => { const L = earthProg().lit; for (const b of EC.blocks || []) if (L[b.id] && b.pts.some(q => Math.abs(q[0] - x) < 34 && Math.abs(q[1] - z) < 34)) return true; return false; };
 function poolHere(p) { return dawnK() > 0.5 ? 'morning' : ['sour', 'thawing', 'civil'][moodBand(p)]; }
 
 function say(pool, at) {
+  if (at && quietAt(at.x, at.z)) return false; // before the city hall
   const p = G.player; at = at || { x: p.x / PX, z: p.y / PX }; if (typeof at === 'string') at = earthPlaces()[at];
   if (G.cine || G.dialogue || G.flight || G.paused || !G.planet || G.planet.id !== 'earth') return false; const asked = Array.isArray(pool);
   if (remarksBusy() || !asked && G.time < MOODS.next) return false;
@@ -45,15 +47,15 @@ function say(pool, at) {
   streetVoice(id, at); return id;
 }
 const shuffled = L => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// Somebody in the street: heard, not announced. Until the voices are recorded a small line shows what was said, without a name: nobody knows theirs.
+// Somebody in the street: heard, not announced. A man's voice (street1) or a woman's (street2), as the figure is. With the voices off a small line shows what was said, without a name: nobody knows theirs.
 function streetVoice(id, at) {
-  const [, text] = EW[id], who = 'street' + (1 + ((at.who ? at.who.id : id.charCodeAt(3)) & 3)), s = Voice.slow(text); if (at.who) at.who.talks = G.time + s;
+  const [, text] = EW[id], woman = at.who ? (whoOf(at.who), at.who.woman) : id.charCodeAt(3) & 1, who = woman ? 'street2' : 'street1', s = Voice.slow(text); if (at.who) at.who.talks = G.time + s;
   if (Voice.heard(who, text)) Voice.aside(who, text); else { toast(`“${text}”`, '#c9c4b8', Math.max(5000, s * 1000), true); mutter(at, 1); }
   KN.sayT = G.time + 0.6 + s;
 }
 // The rest of what they think stays under the breath: a breath out through closed lips, a grumble without words.
 function mutter(at, k = 0.7) {
-  if (!AUDIO.ctx || !AUDIO.noise) return; const p = G.player, dx = at.x - p.x / PX, dz = at.z - p.y / PX, d = Math.hypot(dx, dz); if (d > 16) return;
+  if (!AUDIO.ctx || !AUDIO.noise || !NATURE.out) return; const p = G.player, dx = at.x - p.x / PX, dz = at.z - p.y / PX, d = Math.hypot(dx, dz); if (d > 16) return;
   const v = 0.05 * k / (1 + d * 0.35), pan = clamp((dx * -Math.sin(R.cam.yaw || 0) + dz * Math.cos(R.cam.yaw || 0)) / 8, -0.8, 0.8), low = 82 + ((at.who ? at.who.id : 1) * 37 % 70);
   if (Math.random() < 0.5) hiss(0.28, v * 1.3, 'bandpass', 760, 330, 0, pan, 1.2);
   let t = 0.1; for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) { const f = low * (0.92 + Math.random() * 0.2), l = 0.08 + Math.random() * 0.13; voice('triangle', f * 1.06, f * 0.9, l, v * 0.8, t, pan, 0.02); hiss(l, v * 0.25, 'bandpass', 420, 300, t, pan, 3); t += l + 0.03 + Math.random() * 0.05; }

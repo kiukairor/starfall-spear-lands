@@ -28,7 +28,7 @@ function swapImage(tex, image) {
 
 const imageFromAsset = key => new Promise(resolve => {
   const img = new Image();
-  img.onload = () => resolve(img);
+  img.onload = () => resolve(lightImage(img));
   img.onerror = () => resolve(null);
   img.src = `data:image/${SF_ASSETS[key].startsWith('UklGR') ? 'webp' : 'jpeg'};base64,` + SF_ASSETS[key];
 });
@@ -148,7 +148,7 @@ async function loadScenery() {
     SCENERY.ready = true;
     SCENERY.version++;
     await loadWorldTrees(); SCENERY.version++;
-    await loadIceWave(); await loadTowers(); await loadTemple(); await loadVoidGate(); lateLand(); await loadKeshModels();
+    await loadIceWave(); await loadTemple(); await loadVoidGate(); lateLand(); await loadKeshModels();
   } catch (err) {
     console.warn('Scanned scenery could not be loaded, using the sculpted one.', err);
   }

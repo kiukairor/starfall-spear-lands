@@ -6,8 +6,8 @@
 const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
 const LOOK = { tilt: -0.02, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
-const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
-const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
+const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine && !CV.cam; // where a scene has a camera of its own, you are in the picture
+const focusing = () => (input.dragging || glassUp()) && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
 const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight && !G.flight.inside;
 
 function setView(mode, say = true) {
@@ -109,6 +109,7 @@ function lookMove(p, busy, dt) {
 // The camera sits behind a shoulder, or in the hero's eyes. It never enters rock or walls: it slides in, changes shoulder, or
 // looks over the head. Posts and trunks are too thin to matter: it only avoids stopping inside one.
 function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
+  if (LAND.layout.cam) { const h = LAND.layout.cam(x, y, z); if (h !== undefined) return h; } // R12 hall: walls, floors and vaults
   if (terrainY(x, z) + 0.22 >= y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75)) return 2;
   if (G.player.deck === 2 && SMOKE.on && x < SMOKE.x - 8.1 && x > SMOKE.x - 10.9) { const dz = Math.abs(z - SMOKE.z), up = y - hillAt(G.player.x / PX, G.player.y / PX); if (dz < 3.1 && up < 2.1 || Math.abs(dz - 2.1) < 0.62 && up < 6) return 2; } // the boiler and the chimneys of Old Smoke
   const px = x * PX, py = z * PX, cx = Math.floor(px / COLLIDE_CELL), cy = Math.floor(py / COLLIDE_CELL);
@@ -165,7 +166,13 @@ function lookCamera(dt) {
     }
     const goal = at.free * LOOK.hand;
     LOOK.side = side += (goal - side) * Math.min(1, rd * (at.free < Math.abs(side) ? 16 : 5));
-    const ax = x - fz * side, az = z + fx * side, d = at.d;
+    const ax = x - fz * side, az = z + fx * side;
+    // A cliff right beside the lens would fill half the picture: come closer to the hero, slowly, where it is further away. In a gorge, rock on both sides, that would not help.
+    let clear = dMax, slot = false; const lat = LOOK.tight > 0 ? 1.25 : 0.95;
+    for (let s = 2.1; s <= dMax; s += 0.2) { const hx = ax - fx * cp * s, hz = az - fz * cp * s, hy = ay - sp * s - 0.35, r = terrainY(hx - fz * lat, hz + fx * lat) > hy, l = terrainY(hx + fz * lat, hz - fx * lat) > hy; if (r && l) slot = true; else if (r || l) { clear = s; break; } }
+    LOOK.rock = clear < dMax ? (c.ready ? LOOK.rock || 0 : 1) + rd : 0; if (!c.ready) LOOK.tight = 0; if (LOOK.rock > 0.2) { clear = LOOK.tightAt = LOOK.tight > 0 ? Math.min(LOOK.tightAt, clear) : clear; LOOK.tight = 5; } else if ((LOOK.tight = Math.max(0, (LOOK.tight || 0) - (slot ? 0 : rd))) > 0) clear = Math.min(dMax, LOOK.tightAt); else clear = dMax; // having come closer it stays there until the rock has been behind for five seconds: no going to and fro
+    LOOK.clear = LOOK.clear === undefined || !c.ready ? clear : LOOK.clear + (clear - LOOK.clear) * Math.min(1, rd * (clear < LOOK.clear ? 2.2 : 0.6));
+    const d = Math.min(at.d, LOOK.clear);
     LOOK.len = d < LOOK.len ? d + (LOOK.len - d) * Math.pow(1e-9, rd) : LOOK.len + (d - LOOK.len) * Math.min(1, rd * 5);
     // Back against a wall: look over the head instead of through it.
     let up = clamp((1.45 - LOOK.len) / 0.9, 0, 1) * 0.72;
@@ -192,7 +199,7 @@ function lookCamera(dt) {
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);
-  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
+  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (glassUp() ? (first ? 74 : 62) - 21 : focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0); // the spyglass sees a third
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, rd * 10); cam.updateProjectionMatrix(); }
   R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62 || LOOK.rise > 0.45);
 }
@@ -200,10 +207,14 @@ function lookCamera(dt) {
 // In first person the hero's body steps aside for the hands in js/viewmodel.js.
 function dressFirstPerson() {
   const first = firstPerson() && !G.dialogue && !G.kart && !G.title && !(G.cine) && G.player && !G.flight;
-  if (!first || !R.hero) { hideViewModel(); return; }
+  if (!first || !R.hero) {
+    hideViewModel(); // a voice on the radio leaves the lens where it is, behind your eyes: without this you saw your own head from inside. It is there again as soon as the lens has gone out to whoever speaks.
+    if (R.hero && G.dialogue && firstPerson() && !G.title && !G.flight) { const c = R.camera.position, h = R.hero.position; if (Math.hypot(c.x - h.x, c.z - h.z) < 0.6 && c.y - h.y < 2.4) R.hero.visible = false; }
+    return;
+  }
   if (R.aria) R.aria.visible = false;
   R.hero.visible = false;
-  if (underWater() || matchOn()) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming and for football
+  if (underWater() || matchOn() || R.handsFree) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming, for football and for the moon
 }
 
 // ---------- Quiet and noise ----------
@@ -426,13 +437,15 @@ function updatePlaces() {
   for (const z of G.zones) for (const q of z.places) {
     const d = dist(p.x, p.y, q.x, q.y);
     if (d > 200) continue;
-    if (!G.prog.found[q.id] && d < 165 && !(onRoad() && (roadBusy() || !stepPast('k_run'))) && !G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700)) findPlace(z, q);
+    if (!G.prog.found[q.id] && d < 165 && !blightHour() && !(onRoad() && (roadBusy() || !stepPast('k_run'))) && !G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700)) findPlace(z, q);
     if (d < 165) storyOnPlace(q);
     if (d < 100 && ((q.kind === 'cache' && !G.prog.opened[q.id]) || q.kind === 'rest')) G.nearPlace = q;
   }
   nearEcho();
   updateLetters();
 }
+// From the first whistle to the last word in the grove nobody points at a box in the grass: it is still there afterwards.
+function blightHour() { const Q = GREEN.Q; return G.planet.id === 'verdant' && !!Q && Q.part !== 'wait' && currentStep().id === 'v_queen'; }
 function findPlace(z, q) {
   const prog = G.prog;
   prog.found[q.id] = 1;
@@ -445,10 +458,11 @@ function findPlace(z, q) {
   placeCard(PLACE_ICON[q.kind], q.name, q.text, gain);
   sfx('quest');
   const left = placesLeft(z);
-  if (!left && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
+  if (!left && !z.closed && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
   else saveGame();
 }
-function placeCard(kind, name, text, gain) {
+function placeCard(kind, name, text, gain, n = 0) {
+  if (n < 20 && (!$('did').classList.contains('hidden') || performance.now() < CARD.until)) { setTimeout(() => { if (G.running) placeCard(kind, name, text, gain, n + 1); }, 400); return; } // one large word at a time: first "Done" or the name card, then the place
   const el = $('place-card');
   el.innerHTML = '';
   for (const [c, t] of [['pc-kind', kind], ['pc-name', name], ['pc-text', text], ['pc-gain', gain]]) { const d = document.createElement('div'); d.className = c; d.textContent = t; el.appendChild(d); }
@@ -486,8 +500,9 @@ function restSpot() {
 
 function makePlaceModel(q) {
   const g = new THREE.Group(), planet = G.planet.id, D = DECOR_DEFS;
-  const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
+  const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, kind === 'tent' ? ashen(p.material, kind) : p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
   const stone = scanMaterial(shadeHex(ROCK_COL[planet], 0.05), 'stone', 2.2, { roughness: 0.95 }), dark = scanMaterial(shadeHex(ROCK_COL[planet], -0.28), 'stone', 1.6, { roughness: 0.9 });
+  if (planet === 'glacius') return g; // R12: the Hall has built them all (js/hallbuild.js)
   if (q.id === 'g_ledge') { // ice, grown into pipes by the wind, tall in the middle
     const ice = new THREE.MeshStandardMaterial({ color: '#9fd4ea', roughness: 0.12, metalness: 0, emissive: '#1c5a80', emissiveIntensity: 0.35, flatShading: true }), pipes = new THREE.Group(), rnd = seededRandom(11);
     for (let i = 0; i < 26; i++) { const a = -1.45 + i / 25 * 2.9, ring = i % 3, k = Math.cos(a), h = 0.8 + 2.9 * Math.pow(Math.max(0, k), 1.3) * (0.75 + rnd() * 0.4) - ring * 0.35, r = 0.12 + rnd() * 0.11; const m = mesh(track(new THREE.CylinderGeometry(r * (0.75 + rnd() * 0.2), r * 1.25, h, 6)), ice, Math.sin(a) * (2.1 + ring * 0.3), h / 2 - 0.05, 1.3 - k * (2.1 + ring * 0.3), pipes); m.rotation.set((rnd() - 0.5) * 0.1, rnd() * 3, (rnd() - 0.5) * 0.1 - Math.sin(a) * 0.08); m.castShadow = m.receiveShadow = true; }
@@ -530,31 +545,47 @@ function makePlaceModel(q) {
       for (let i = 0; i < a.count; i++) { const x = a.getX(i), v = a.getY(i) / 0.14, w = x / 1.6; a.setY(i, a.getY(i) * (1 - 0.22 * w)); if (w > 0.6) a.setX(i, x - (1 - Math.abs(v)) * 0.4 * (w - 0.6) / 0.4 + 0.05 * Math.sin(v * 9) * (w - 0.6)); tmpColor.set(w < 0.04 || Math.abs(v) > 0.95 ? '#3a1214' : '#6b1f22').multiplyScalar(1 - 0.18 * w); c.push(tmpColor.r, tmpColor.g, tmpColor.b); }
       p.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return p; }), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 })); f.position.set(0.36, 2.6, 0); f.castShadow = true; g.add(f); g.userData.flag = f;
   } else {
-    decor('campfire', 0, 0, 1.1); decor('tent', -1.9, -1.4, 1, 0.9);
+    const c = decor('campfire', 0, 0, 1.1); for (const o of [...c.children]) if (o.material.isMeshBasicMaterial) o.removeFromParent(); // its two paper cones; the flames come in buildPlaces
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, m = mesh(geo('gf-stone', () => lumpy(0.16, 0.18, 5, 1)), dark, Math.cos(a) * 0.62, 0.05, Math.sin(a) * 0.62, g); m.rotation.y = a * 3; }
+    decor('tent', -1.9, -1.4, 1, 0.9);
     const log = mesh(cyl(0.16, 0.18, 1.5, 8), mat('#5a4434', { tex: 'bark', rough: 0.95 }), 1.2, 0.16, 0.5, g); log.rotation.set(Math.PI / 2, 0, 0.4);
     g.userData.fire = glow('#ff9a3a', 3.2, 0, 0.7, 0, g, 0.55);
   }
   return g;
+}
+// The Cold Hearth on Pyra: nothing burns there any more. A heap of coals that breathe a dark red, and a thread of smoke.
+function coldHearth(x, z) {
+  const g = new THREE.Group(), y = hillAt(x, z), heap = track(new THREE.IcosahedronGeometry(0.42, 4)), a = heap.attributes.position, rnd = seededRandom(31), bump = []; for (let i = 0; i < 26; i++) { const t = rnd() * TAU, r = Math.sqrt(rnd()) * 0.36; bump.push([Math.cos(t) * r, Math.sin(t) * r, 0.05 + rnd() * 0.05]); }
+  for (let i = 0; i < a.count; i++) { const px = a.getX(i), pz = a.getZ(i); let h = Math.max(-0.2, a.getY(i)) * 0.22; for (const [bx, bz, s] of bump) { const d = Math.hypot(px - bx, pz - bz) / (s * 1.3); if (d < 1) h = Math.max(h, 0.05 + s * Math.sqrt(1 - d * d) + 0.09 * (1 - Math.hypot(bx, bz) / 0.42)); } a.setY(i, h); }
+  const coals = new THREE.Mesh(heap, new THREE.ShaderMaterial({ uniforms: { time: SC_TIME }, vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vP; uniform float time; ${BL_NOISE} void main() { float n = bn(vP * vec3(17.0, 26.0, 17.0)), m = bn(vP * vec3(46.0, 40.0, 46.0)), air = bn(vec3(vP.xz * 3.6, time * 0.35)), low = 1.0 - smoothstep(0.05, 0.17, vP.y), r = 1.0 - smoothstep(0.16, 0.38, length(vP.xz)), hot = smoothstep(0.42, 0.78, low * 0.62 + n * 0.28 + air * 0.30) * r; vec3 c = mix(vec3(0.030, 0.024, 0.026), vec3(0.115, 0.098, 0.100), smoothstep(0.35, 0.85, m) * smoothstep(0.05, 0.16, vP.y)); c += vec3(0.62, 0.050, 0.006) * hot * (0.45 + 0.75 * air) + vec3(0.55, 0.16, 0.02) * pow(hot, 4.0) * m; gl_FragColor = vec4(c, 1.0); }` }));
+  coals.position.set(x, y + 0.03, z); g.add(coals);
+  const s = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1, 1, 1, 10)).translate(0, 0.5, 0), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { time: SC_TIME }, vertexShader: BL_SHEET,
+    fragmentShader: `varying vec2 vU; varying float vS; uniform float time; ${BL_NOISE} void main() { float y = vU.y, way = (bn(vec3(vS, y * 2.6 - time * 0.42, 1.0)) - 0.5) * 0.8 * y + (bn(vec3(vS + 5.0, y * 6.5 - time * 0.75, 3.0)) - 0.5) * 0.25 * y, w = mix(0.05, 0.24, y), x = abs(vU.x - 0.5 + way) / w, a = (1.0 - smoothstep(0.1, 1.0, x)) * smoothstep(0.0, 0.08, y) * pow(1.0 - y, 1.3) * (0.35 + 0.9 * bn(vec3(vU.x * 9.0, y * 7.0 - time * 1.1, vS))); gl_FragColor = vec4(mix(vec3(0.34, 0.15, 0.11), vec3(0.36, 0.29, 0.29), smoothstep(0.0, 0.3, y)), a * 0.75); }` }), 1);
+  s.setMatrixAt(0, new THREE.Matrix4().makeScale(0.9, 2.6, 2.2).setPosition(x, y + 0.12, z)); s.frustumCulled = false; g.add(s); return g;
 }
 function buildPlaces() {
   R.placeViews = [];
   for (const z of G.zones) for (const q of z.places) {
     const m = makePlaceModel(q); m.position.set(q.x / PX, 0, q.y / PX);
     m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]);
+    const u = m.userData; packTown(m, [u.mark, u.light, u.lid, u.gold, u.fire, u.flag, ...u.keep || []]); m.traverse(o => { if (o.isMesh && o.material && !o.material.length) patchOccluder(o.material); });
+    if (u.fire && q.id === 'p_fire') { u.flames = coldHearth(q.x / PX, q.y / PX); u.fire.material = glowMat('#8a1c08', 0.3); u.cold = 1; R.world.add(u.flames); }
+    else if (u.fire) { const f = u.flames = blFlames(4, true), M = new THREE.Matrix4(), x = q.x / PX, z = q.y / PX, y = hillAt(x, z) + 0.1; f.material.uniforms.time = SC_TIME; f.material.uniforms.body.value = G.planet.id === 'verdant' ? 1 : 0; [[0, 0, 0.9, 1.25], [0.16, 0.1, 0.6, 0.8], [-0.17, 0.05, 0.62, 0.9], [0.03, -0.17, 0.62, 0.7]].forEach(([a, b, w, h], i) => f.setMatrixAt(i, M.makeScale(w, h, 1 + i * 1.7 + x % 5).setPosition(x + a, y, z + b))); R.world.add(f); }
     R.world.add(m); R.placeViews.push({ q, m });
   }
 }
 function syncPlaces() {
-  const t = G.time, px = G.player.x, py = G.player.y;
+  const t = viewTime(), px = G.player.x, py = G.player.y;
   for (const { q, m } of R.placeViews || []) {
     const near = dist(q.x, q.y, px, py) < 3000 * gfxLevel().far, u = m.userData, found = G.prog.found[q.id];
-    m.visible = near;
+    m.visible = near; if (u.flames) u.flames.visible = near;
     if (!near) continue;
     if (u.mark) u.mark.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
     if (u.light) u.light.scale.setScalar((found ? 0.55 : 1) * (q.kind === 'shrine' ? 1.9 : 0.9) * (1 + Math.sin(t * 2.1) * 0.08));
-    if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.dt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
-    if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.dt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
+    if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.ldt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
+    if (u.cold) u.fire.scale.setScalar(1.5 + Math.sin(t * 0.9) * 0.12);
+    else if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.ldt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
     if (u.flag) { const a = u.flag.geometry.attributes.position, n = u.flag.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i); const y = a.getY(i), p = x * 6 - t * 7 + y * 1.6, q = x * 11 - t * 11 - y * 2; a.setZ(i, Math.sin(p) * 0.09 * x + Math.sin(q) * 0.03 * x); const s = 0.54 * x * Math.cos(p) + 0.09 * Math.sin(p) + 0.33 * x * Math.cos(q), l = 1 / Math.hypot(s, 1); n.setXYZ(i, -s * l, 0, l); } a.needsUpdate = n.needsUpdate = true; }
   }
 }
@@ -594,10 +625,21 @@ function paintLand() {
   }
   x.putImageData(im, 0, 0);
 }
+// Points of the map canvas for each unit it is drawn in, so that lines and names are as fine as the screen can show (a small map for the round one).
+const mapFine = size => Math.min(3, Math.max(1, (size > 300 ? Math.min(window.innerWidth, window.innerHeight) * 0.78 : 132 * UIK) * (window.devicePixelRatio || 1) / size));
+// The round map is painted ten times a second. What must follow every picture is you and the way you look, always in its middle: an arrow of its own that the browser only turns.
 function drawMinimap() {
-  if (onRoad() && rolling() && !MAPV.big) { roadMap(); return; } // js/roadpals.js
+  const road = !MAPV.big && onRoad() && rolling(), kind = MAPV.big ? 'big' : road ? 'road' : 'round', now = performance.now(); if (!road) { seenGrid(); revealMap(G.player.x / PX, G.player.y / PX, LAND.layout.city ? 42 : 13); }
+  mapArrow(kind === 'round'); const look = kind + MAPV.id, gap = LIGHT.on ? 160 : kind === 'round' ? 98 : 0; if (look === MAPV.look && now - MAPV.at < gap) return; MAPV.look = look; MAPV.at = now;
+  if (road) roadMap(); else paintMinimap(); // roadMap: js/roadpals.js
+}
+function mapArrow(on) {
+  let a = MAPV.arrow; if (!a) { a = MAPV.arrow = document.createElement('div'); a.id = 'map-you'; a.innerHTML = '<svg viewBox="-87 -87 174 174" aria-hidden="true"><path d="M0 0 25.58 -15.68A30 30 0 0 1 25.58 15.68Z" fill="#fff" fill-opacity=".16"/><path d="M7 0-4.5 -4.5-2.4 0-4.5 4.5Z" fill="#fff"/></svg>'; $('minimap').after(a); a.on = true; }
+  if (a.on !== on) { a.on = on; a.style.display = on ? '' : 'none'; } if (!on) return;
+  const w = lookMode() ? R.cam.yaw : G.player.angle; if (Math.abs(w - (a.w ?? 99)) > 0.004) { a.w = w; a.style.transform = `rotate(${w.toFixed(3)}rad)`; }
+}
+function paintMinimap() {
   const g = seenGrid(), S = 420, W = WORLD.width / PX;
-  revealMap(G.player.x / PX, G.player.y / PX, LAND.layout.city ? 42 : 13);
   if (MAPV.dirty) {
     MAPV.dirty = false;
     const m = MAPV.maskC || (MAPV.maskC = document.createElement('canvas')); m.width = m.height = MAPV.n;
@@ -606,8 +648,8 @@ function drawMinimap() {
     const y = v.getContext('2d'); y.drawImage(MAPV.land, 0, 0); y.globalCompositeOperation = 'destination-in'; y.imageSmoothingEnabled = true; y.drawImage(m, 0, 0, S, S);
   }
   const c = $('minimap'), m = c.getContext('2d'), size = MAPV.big ? 640 : 174;
-  if (c.width !== size) c.width = c.height = size;
-  m.setTransform(1, 0, 0, 1, 0, 0);
+  const fine = mapFine(size), wide = Math.round(size * fine); if (c.width !== wide) c.width = c.height = wide;
+  m.setTransform(fine, 0, 0, fine, 0, 0);
   m.clearRect(0, 0, size, size);
   const p = G.player, span = MAPV.big ? W + 8 : 62, sc = size / span, ox = MAPV.big ? W / 2 : p.x / PX, oy = MAPV.big ? W / 2 : p.y / PX;
   m.save();
@@ -634,10 +676,12 @@ function drawMinimap() {
     if (!MAPV.big && d > mx) { x = size / 2 + dx / d * mx; y = size / 2 + dy / d * mx; }
     m.strokeStyle = col; m.lineWidth = 2.5 * k; m.beginPath(); m.arc(x, y, (5 + Math.sin(G.time * 5)) * k, 0, TAU); m.stroke();
   }
-  // You, and the way you are looking.
-  const px = X(p.x), py = Y(p.y), a = lookMode() ? R.cam.yaw : p.angle;
-  m.fillStyle = 'rgba(255,255,255,0.16)'; m.beginPath(); m.moveTo(px, py); m.arc(px, py, 30 * k, a - 0.55, a + 0.55); m.fill();
-  m.save(); m.translate(px, py); m.rotate(a); m.fillStyle = '#fff'; m.beginPath(); m.moveTo(7 * k, 0); m.lineTo(-4.5 * k, -4.5 * k); m.lineTo(-2.4 * k, 0); m.lineTo(-4.5 * k, 4.5 * k); m.fill(); m.restore();
+  // You, and the way you are looking (in the round map: mapArrow).
+  if (MAPV.big) {
+    const px = X(p.x), py = Y(p.y), a = lookMode() ? R.cam.yaw : p.angle;
+    m.fillStyle = 'rgba(255,255,255,0.16)'; m.beginPath(); m.moveTo(px, py); m.arc(px, py, 30 * k, a - 0.55, a + 0.55); m.fill();
+    m.save(); m.translate(px, py); m.rotate(a); m.fillStyle = '#fff'; m.beginPath(); m.moveTo(7 * k, 0); m.lineTo(-4.5 * k, -4.5 * k); m.lineTo(-2.4 * k, 0); m.lineTo(-4.5 * k, 4.5 * k); m.fill(); m.restore();
+  }
   m.restore();
   if (!MAPV.big) { m.strokeStyle = 'rgba(255,255,255,0.4)'; m.lineWidth = 1.5; m.beginPath(); m.arc(size / 2, size / 2, size / 2 - 2, 0, TAU); m.stroke(); m.fillStyle = 'rgba(255,255,255,0.85)'; m.font = "600 13px 'Barlow Condensed', sans-serif"; m.fillText('N', size / 2, 14); }
 }

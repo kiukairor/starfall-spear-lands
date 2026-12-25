@@ -27,7 +27,7 @@ const R = {
   fx: null,
   weather: null, weatherKind: null, weatherOpacity: 0,
   cam: { mode: 'shoulder', yaw: -Math.PI / 2, zoom: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false, frame: { x: 0, z: 0, big: 0 } },
-  shake: 0, kick: { x: 0, z: 0 }, zoomPunch: 0, realDt: 0.016,
+  shake: 0, kick: { x: 0, z: 0 }, zoomPunch: 0, realDt: 0.016, ldt: 0,
   skyColor: new THREE.Color('#bfe3ff'),
   skyTop: new THREE.Color('#4a8ad8'),
 };
@@ -42,9 +42,11 @@ const dummy = new THREE.Object3D();
 
 function initRenderer() {
   R.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: false, powerPreference: 'high-performance' });
+  sendOnce(R.renderer.getContext()); // mood: js/mood.js
   R.renderer.debug.checkShaderErrors = !!window.SF_DEBUG; // asking after every program would make the card finish them one by one
   R.renderer.shadowMap.enabled = true;
   R.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  { const S = R.renderer.shadowMap, cast = S.render; S.render = (...a) => shadowBodies(() => cast.apply(S, a)); } // js/sculpt.js
   // Film-like tone mapping and correct colour output: natural colours instead of flat, clipped ones.
   R.renderer.outputEncoding = THREE.sRGBEncoding;
   R.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -126,8 +128,9 @@ function buildWorld(planet) {
   if (R.world) {
     R.scene.remove(R.world);
     for (const g of R.disposables) g.dispose();
-    freeWorld(R.world);
+    freeWorld(R.world); R.world.clear(); // whoever remembers the old world by its root (to notice that there is a new one) no longer keeps all of it
   }
+  raidersGone(); gfClear(); // js/raiders.js, js/greenfolk.js: whoever stands in the scene and in no list of this file stays behind with the old world
   for (const [ent, v] of R.views) { R.scene.remove(v); if (ent.type && ent.maxHp) freeView(v); else freeMade(v); }
   for (const c of R.fading || []) { R.scene.remove(c.v); freeView(c.v); }
   R.fading = [];
@@ -138,6 +141,7 @@ function buildWorld(planet) {
   R.corpses = [];
   R.disposables = [];
   LODS.length = 0;
+  hallSwitch(planet.id === 'glacius'); // js/halllight.js: before the first picture, so that nothing is made twice
   R.world = new THREE.Group();
   R.scene.add(R.world);
   R.terminals = {};
@@ -154,9 +158,9 @@ function buildWorld(planet) {
   buildFlock(planet);
   buildNpcs();
   if (onRoad()) buildConvoy(); // Kesh drives: js/convoy.js
-  else { buildLandmark(planet); buildHub(planet); buildHouses(planet); }
+  else { buildLandmark(planet); if (planet.id !== 'glacius') { buildHub(planet); buildHouses(planet); } } // R12: Glacius is one house (js/hallbuild.js)
   buildPlaces();
-  buildGate(planet); buildWreck(planet); buildMorning(); buildChair();
+  buildGate(planet); buildWreck(planet); buildMorning(); buildChair(); buildWalk(planet);
   applyLook(planet);
   buildGlacius();
   R.lookFresh = true;
@@ -364,7 +368,7 @@ function updateAtmosphere(dt) {
   const p = G.player;
   const px = p.x / PX, pz = p.y / PX;
   updateLook(dt, px, pz, theme);
-  updateHarrow(dt);
+  updateHarrow(LIVE.on && !(R.harrow && R.harrow.ring !== undefined) ? 0 : dt); // the titan on its round far away walks on in a talk; near you it is part of the fight
 
   // Weather follows the current sector; fade out before switching type.
   const want = G.planet.id === 'verdant' ? greenWeather(theme.weather) : G.planet.id === 'pyra' && theme.weather ? 'cinders' : theme.weather;
@@ -387,7 +391,7 @@ function updateAtmosphere(dt) {
   // How it falls: speed, sway and pace. The graphics card moves every flake (weatherMaterial below).
   const D = WEATHER_DRIFT[kind] || WEATHER_DRIFT.snow, U = WEATHER_U;
   U.uFall.value.x = (U.uFall.value.x + D[0] * dt) % 50; U.uFall.value.y = (U.uFall.value.y + D[1] * dt) % 16;
-  U.uMix.value.set(kind === 'cinders' ? 1 : 0, (U.uMix.value.y + 1.5 * dt) % 16, kind === 'snow' || kind === 'cinders' ? 1 : 0); U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (G.time * D[5]) % TAU;
+  U.uMix.value.set(kind === 'cinders' ? 1 : 0, (U.uMix.value.y + 1.5 * dt) % 16, kind === 'snow' || kind === 'cinders' ? 1 : 0); U.uSway.value.set(D[2], D[3], D[4]); U.uPace.value = (viewTime() * D[5]) % TAU;
 }
 const WEATHER_DRIFT = { // metres a second sideways and up, then how far it sways in x, y and z, and how quickly
   snow: [1.7, -2.4, 0.4, 0, 0.3, 1], cinders: [0.6, -0.65, 0.7, 0, 0.5, 1], embers: [0, 1.6, 0.3, 0, 0, 2], spores: [0, 0, 0, 0.3, 0.4, 1], void: [0, 0.5, 0, 0.3, 0.4, 1],
@@ -410,15 +414,9 @@ function weatherMaterial(m) {
 
 // ---------- Entities ----------
 
-function setFlash(model, on) {
-  if (model.userData.flashing === on) return;
-  model.userData.flashing = on;
-  if (model.userData.rim) { model.userData.rim.hitK.value = on ? (model.userData.scale > 1.9 ? 0.22 : 1) : 0; return; } // glows from its edges instead of turning into a white cut-out
-  model.traverse(o => {
-    if (!o.isMesh) return;
-    if (on) { o.userData.baseMat = o.material; o.material = FLASH_MAT; }
-    else if (o.userData.baseMat) o.material = o.userData.baseMat;
-  });
+function setFlash(model, on) { // a short glimmer along the edges; the blow itself is told by dust, sparks and the body (no white cut-outs)
+  if (model.userData.flashing === on) return; model.userData.flashing = on;
+  if (model.userData.rim) model.userData.rim.hitK.value = on ? (model.userData.scale > 1.9 ? 0.22 : 0.55) : 0;
 }
 
 // Walk phase advances with distance travelled so feet match speed.
@@ -583,7 +581,7 @@ function poseHero(u, w, p, t) {
 }
 
 function syncHero() {
-  CAPE.capeTime.value = G.time;
+  CAPE.capeTime.value = viewTime();
   const p = G.player, prog = G.prog;
   const key = heroKey(prog.avatar) + HUMANS.version;
   if (R.heroKey !== key) {
@@ -600,15 +598,15 @@ function syncHero() {
     R.weaponId = w.id;
   }
   const u = stepPhase(R.hero, p.x, p.y);
-  const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.dt, 0.004) / 8, 0, 1);
-  if (R.dt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(G.time * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.dt * 5); R.capeX = p.x; R.capeY = p.y; }
+  const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.ldt, 0.004) / 8, 0, 1);
+  if (R.ldt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(viewTime() * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.ldt * 5); R.capeX = p.x; R.capeY = p.y; }
   R.hero.position.set(p.x / PX, (p.lift || 0) - swimSink(p), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }
   const bare = R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater(); R.weapon.visible = !bare; // nobody plays football or dives with a spear in the hand
   if (R.weapon2) R.weapon2.visible = !bare;
   if (G.aboard || R.heroHide || (G.landT > 0.3 && G.cine)) { R.hero.visible = false; return; } // still aboard
-  R.hero.rotation.y = Math.PI / 2 - p.angle;
+  R.hero.rotation.y = Math.PI / 2 - p.angle - heroTurns(R.ldt);
   if (u.kind === 'human') { syncRealHero(u, w, p); if (R.heroNod) nodHead(R.heroNod); if (R.heroReach) reachOut(R.heroReach); return; }
   u.legs[0].rotation.x = Math.sin(u.phase) * 0.7 * u.moving;
   u.legs[1].rotation.x = -Math.sin(u.phase) * 0.7 * u.moving;
@@ -618,7 +616,7 @@ function syncHero() {
   poseHero(u, w, p, t);
   if (p.depth >= SWIM_DEPTH) {
     // Swimming strokes
-    const k = G.time * 5;
+    const k = viewTime() * 5;
     u.arms[0].rotation.set(-1.6 + Math.sin(k) * 0.6, 0, -0.5 + Math.cos(k) * 0.3);
     u.arms[1].rotation.set(-1.6 + Math.sin(k) * 0.6, 0, 0.5 - Math.cos(k) * 0.3);
     u.legs[0].rotation.x = Math.sin(k * 1.5) * 0.4;
@@ -634,11 +632,11 @@ function syncHero() {
 
 // The realistic hero: walk/run cycles from the speed, upper-body moves for aiming and attacks.
 function syncRealHero(u, w, p) {
-  const t = attackPhase(p, w);
-  const speed = modelSpeed(R.hero, G.time);
+  p = drawnHero(p, w); const t = attackPhase(p, w);
+  const speed = modelSpeed(R.hero, viewTime());
   const melee = w.cls === 'blade' || w.cls === 'axe' || w.cls === 'daggers' || w.cls === 'hammer';
-  const bare = (unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
-  const st = { speed, idle: eyes || bare ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
+  const bare = (R.handsFree || unarmed() && !G.grabbed || matchOn() || underWater()) && !firstPerson(), eyes = firstPerson() && melee; // the arms are placed by firstPersonHold instead
+  const st = { speed, idle: eyes || bare || LIVE.now > 0.6 && !(G.player.atkT >= 0) && !isRanged(w) ? 'Idle_Loop' : isRanged(w) ? 'Pistol_Idle_Loop' : w.cls === 'blade' || w.cls === 'daggers' ? 'Sword_Idle' : 'Idle_Loop' };
   if (p.depth >= SWIM_DEPTH) st.clip = speed > 0.4 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
   else if (bare) { if (FR.waveT > 0.1 || R.heroShrug > 0) { st.upper = R.heroShrug > 0 ? 'Interact' : 'Punch_Jab'; st.upperT = R.heroShrug > 0 ? 1.1 - R.heroShrug : 0.7 - FR.waveT; } } // points at what it wants attacked, or looks at an empty hand
   else if (isRanged(w)) {
@@ -649,18 +647,19 @@ function syncRealHero(u, w, p) {
   } else if (eyes) { /* nothing to add */ } else if (melee && t >= 0) {
     st.upper = w.cls === 'daggers' ? (p.hand ? 'Punch_Cross' : 'Punch_Jab') : 'Sword_Attack';
     st.upperT = w.cls === 'daggers' ? t * 0.8 : 0.12 + t * 0.62;
-  } else if (G.time - (p.hurtAt || -9) < 0.3) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.6; }
-  const rolled = (G.time - (p.dashAt ?? -9)) / 0.42;
+  } else if (viewAge(p.hurtAt || -9) < 0.3) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.6; }
+  const rolled = viewAge(p.dashAt ?? -9) / 0.42;
   if (rolled < 1 && p.atkT < 0) {
     // A real roll, facing the way you go.
     st.clip = 'Roll'; st.clipT = 0.08 + rolled * 0.72; st.upper = null;
     R.hero.rotation.y = Math.PI / 2 - Math.atan2(p.dashY, p.dashX);
   }
   if (p.fin && t >= 0) R.hero.rotation.y += easeIO(clamp((t - 0.1) / 0.75, 0, 1)) * TAU; // the finisher spins
-  animateHuman(R.hero, st, G.time); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0)); wornWeapon(); if (DRUM.on) drumArms(R.hero);
+  animateHuman(R.hero, st, viewTime()); heroListens(R.hero, R.ldt); heroCrouch(R.hero, G.player.depth >= SWIM_DEPTH ? 0 : Math.max(LOOK.crouch, DRUM.on ? 1 : 0)); wornWeapon(); if (DRUM.on) drumArms(R.hero);
   if (bare) holdLight(R.hero);
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
+  if (R.heroPose) R.heroPose(); // js/page.js
   if (!bare && !isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
     addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
@@ -678,7 +677,7 @@ function syncKart(u) {
     return;
   }
   R.heroLeans = true;
-  if (G.kart.skiff) syncSkiff(u); else syncRide(u);
+  syncRide(u);
 }
 
 // Shield bubble, comet light, ARIA.
@@ -690,19 +689,19 @@ function syncHeroExtras(p) {
   R.shield.visible = G.shieldT > 0;
   if (R.shield.visible) {
     R.shield.position.set(p.x / PX, 1.0, p.y / PX);
-    R.shield.material.opacity = 0.18 + Math.sin(G.time * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(G.time * 30) * 0.1 : 0);
+    R.shield.material.opacity = 0.18 + Math.sin(viewTime() * 12) * 0.06 + (G.shieldT < 1 ? Math.sin(viewTime() * 30) * 0.1 : 0);
   }
   // ARIA floats beside the hero once found.
-  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere()) {
+  if (storyFlag('aria') && !G.firstMorning && !ariaHeld() && !wreckHere() && !LW.quiet) { // nobody takes a lamp along to a break-in: that night she is a voice in your ear
     if (!R.aria) { R.aria = thinShadows(makeAria()); R.scene.add(R.aria); }
     const a = p.angle - 1.15; // at your shoulder, ahead of the camera
     const tx = p.x / PX + Math.cos(a) * 0.95, tz = p.y / PX + Math.sin(a) * 0.95;
     R.aria.position.x += (tx - R.aria.position.x) * 0.08;
     R.aria.position.z += (tz - R.aria.position.z) * 0.08;
-    R.aria.position.y = 1.95 + Math.sin(G.time * 2) * 0.12;
+    R.aria.position.y = 1.95 + Math.sin(viewTime() * 2) * 0.12;
     if (R.ariaAt) R.aria.position.copy(R.ariaAt);
-    R.aria.userData.ring.rotation.x = G.time * 2;
-    R.aria.userData.ring.rotation.y = G.time * 1.3;
+    R.aria.userData.ring.rotation.x = viewTime() * 2;
+    R.aria.userData.ring.rotation.y = viewTime() * 1.3;
     R.aria.visible = true;
   } else if (R.aria) R.aria.visible = false;
 }
@@ -717,14 +716,14 @@ function stepSounds(u, speed, p) {
 
 function syncEntities() {
   const seen = new Set();
-  const t = G.time;
+  const t = viewTime();
   for (const e of G.enemies) {
     let v = R.views.get(e);
     if (v && v.userData.hv !== HUMANS.version && e.type.model.kind === 'humanoid' && v.userData.kind !== 'sculpt') { R.scene.remove(v); freeView(v); v = null; }
     if (!v) {
       v = makeEnemyModel(onRoad() ? roadLook(e.type, (e.look ?? (e.look = raiderN++))) : e.type);
       if ((e.type.id === 'sand_raider' || e.type.id === 'raider_cook') && onRoad() && KESH.ready) keshRaider(v, e.type.id === 'raider_cook' ? 3 : e.look);
-      rimLight(v, e); if (onRoad()) thinShadows(v);
+      rimLight(v, e); if (!e.storyBoss && !e.type.boss && !e.type.rooted && !((v.userData.height || 0) > 2.8)) stepAside(v); if (onRoad()) thinShadows(v);
       v.userData.hv = HUMANS.version;
       v.userData.seed = e.seed;
       v.userData.baseScale = e.type.model.size || 1;
@@ -754,12 +753,12 @@ function syncEntities() {
     if (e.type.rooted) {
       // The wyrm stands in the ground: it sinks and rises instead of shrinking, in a spray of sand.
       const want = e.spawnT > 0 ? Math.min(1, e.spawnT / 0.7) : e.buried > 0 ? 1 : 0;
-      e.sink = (e.sink ?? want) + (want - (e.sink ?? want)) * Math.min(1, R.dt * (want ? 7 : 13));
+      e.sink = (e.sink ?? want) + (want - (e.sink ?? want)) * Math.min(1, R.ldt * (want ? 7 : 13));
       v.scale.setScalar(1); v.position.y = -e.sink * v.userData.height * 1.25;
-      if (R.dt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
+      if (R.ldt > 0 && Math.random() < 0.5) burst(e.x + rand(-34, 34), e.y + rand(-34, 34), '#d0a868', e.sink > 0.05 && e.sink < 0.95 ? 5 : 1, 0.15);
     }
-    poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
-    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { hurt: e.hurtT > 0 || e.stagT > 0, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
+    if (LIVE.on) e.atkAnim = Math.max(0, e.atkAnim - R.ldt); /* a blow comes to its end in the picture (nothing but drawing reads it) */ poseEnemy(e, v); if (e.bow !== undefined && e.type.id === 'dragonling') { v.rotation.order = 'YXZ'; v.rotation.x = easeIO(e.bow) * 0.42; v.position.y -= easeIO(e.bow) * 0.45; } // heads down for him
+    if (v.userData.kind === 'human') animatePerson(v, Math.max(0, e.atkAnim / 0.25), t, { rest: e.rests, hurt: e.hurtT > LIVE.now || e.stagT > LIVE.now, wind: e.windT > 0 ? 1 - e.windT / e.windMax : 0, swim: (e.depth || 0) >= SWIM_DEPTH });
     else if (v.userData.kind === 'sculpt') {
       v.userData.aim = e.type.ranged ? clamp((0.75 - e.shootT) / 0.5, 0, 1) : 0;
       animateSculpt(v, Math.max(0, e.atkAnim / 0.25), t);
@@ -768,8 +767,8 @@ function syncEntities() {
     setFlash(v, e.hurtT > 0);
     if (e.disarmed && v.userData.weaponHand) v.userData.weaponHand.visible = false;
     else if (e.disarmed && v.userData.hands && v.userData.hands[0] && v.userData.hands[0].visible) (v.userData.hands[0].visible = false, v.userData.held && (v.userData.held.visible = false));
-    if (e.burnT > 0 && Math.random() < 0.4) puff(e.x, e.y, e.dotColor || '#ff8a2a', 0.6 + Math.random());
-    if (e.stunT > 0 && Math.random() < 0.2) puff(e.x, e.y, '#ffffa0', v.userData.height + 0.2);
+    if (e.burnT > 0 && R.ldt > 0 && Math.random() < 0.4) puff(e.x, e.y, e.dotColor || '#ff8a2a', 0.6 + Math.random());
+    if (e.stunT > 0 && R.ldt > 0 && Math.random() < 0.2) puff(e.x, e.y, '#ffffa0', v.userData.height + 0.2);
   }
   for (const pk of G.pickups) {
     let v = R.views.get(pk);
@@ -781,6 +780,7 @@ function syncEntities() {
     seen.add(pk);
     layPickup(pk, v);
   }
+  pressGrass();
   for (const pr of G.projectiles) {
     let v = R.views.get(pr);
     if (!v) {
@@ -789,7 +789,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(pr);
-    v.position.set(pr.x / PX, pr.h || 1.2, pr.y / PX);
+    v.position.set(pr.x / PX, (pr.h || 1.2) + overEdge(pr), pr.y / PX);
     v.rotation.y = Math.atan2(pr.vx, pr.vy);
   }
   for (const s of G.shots) {
@@ -808,7 +808,7 @@ function syncEntities() {
       R.scene.add(v);
     }
     seen.add(s);
-    v.position.set(s.x / PX, 1.3, s.y / PX);
+    v.position.set(s.x / PX, 1.3 + overEdge(s), s.y / PX);
     v.rotation.y = Math.atan2(s.vx, s.vy);
     if (v.userData.spin) v.userData.spin.rotation.z = G.time * 25;
   }
@@ -850,20 +850,20 @@ function syncEntities() {
   }
   for (let i = R.corpses.length - 1; i >= 0; i--) {
     const c = R.corpses[i];
-    c.t += R.dt;
+    c.t += R.ldt;
     c.v.rotation.x = c.v.rotation.z = 0;
-    c.v.position.x += c.vx * R.dt; c.v.position.z += c.vz * R.dt;
-    c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
+    c.v.position.x += c.vx * R.ldt; c.v.position.z += c.vz * R.ldt;
+    c.vx *= Math.pow(0.02, R.ldt); c.vz *= Math.pow(0.02, R.ldt);
     animatePerson(c.v, 0, t, { dead: true, speed: 0 });
-    if (c.t > 2.2) c.v.position.y -= R.dt * 0.5;
+    if (c.t > 2.2) c.v.position.y -= R.ldt * 0.5;
     if (c.t > 4) { R.scene.remove(c.v); freeView(c.v); R.corpses.splice(i, 1); }
   }
 
   // Living things topple, then burn away from the top down.
   for (let i = (R.fading || []).length - 1; i >= 0; i--) {
     const c = R.fading[i], v = c.v, k = clamp(c.t / (0.34 * c.big), 0, 1);
-    c.t += R.dt;
-    v.position.x += c.vx * R.dt; v.position.z += c.vz * R.dt; c.vx *= Math.pow(0.02, R.dt); c.vz *= Math.pow(0.02, R.dt);
+    c.t += R.ldt;
+    v.position.x += c.vx * R.ldt; v.position.z += c.vz * R.ldt; c.vx *= Math.pow(0.02, R.ldt); c.vz *= Math.pow(0.02, R.ldt);
     v.position.y = c.fly * (1 - k * k) + 0.12 * k; v.rotation.x = -0.35 * k; v.rotation.z = c.side * k * k * 1.35;
     let d = clamp((c.t - 0.3 * c.big) / (0.95 * c.big), 0, 1);
     if (c.big > 1.2) { // a giant coming down on the camera burns away before it fills the picture
@@ -873,7 +873,7 @@ function syncEntities() {
     }
     v.userData.rim.dis.value = d * 1.25; v.userData.rim.rimK.value = 0.3;
     if (d > 0) v.userData.skin.castShadow = d < 0.5;
-    if (d > 0 && d < 0.9 && R.dt > 0) sparks(v.position.x * PX + rand(-22, 22) * c.big, v.position.z * PX + rand(-22, 22) * c.big, '#ff8a3a', 1, 0.3, 0, 0, 0.35);
+    if (d > 0 && d < 0.9 && R.ldt > 0) sparks(v.position.x * PX + rand(-22, 22) * c.big, v.position.z * PX + rand(-22, 22) * c.big, '#ff8a3a', 1, 0.3, 0, 0, 0.35);
     if (d >= 1) { R.scene.remove(v); freeView(v); R.fading.splice(i, 1); }
   }
 
@@ -892,6 +892,11 @@ function syncEntities() {
   }
 }
 
+// The four things nearest to the hero press the grass flat around them, so that nothing small is lost in it.
+function pressGrass() {
+  const L = GRASS.uniforms.uLie.value, p = G.player, dt = R.dt || 0, near = G.pickups.filter(q => !q.taken && q.t > 0.3).map(q => [Math.hypot(q.x - p.x, q.y - p.y), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]);
+  L.forEach((v, i) => { const q = near[i], x = q ? q.x / PX : 0, z = q ? q.y / PX : 0; if (!q || G.planet.id === 'glacius') { v.z = 0; return; } if (Math.hypot(v.x - x, v.y - z) > 0.3) v.z = q.pressed || 0; v.x = x; v.y = z; v.z = q.pressed = Math.min(1, v.z + dt * 2.5); });
+}
 // Things on the ground lie still, as things do. Every three seconds something on them catches the light; close by it can be heard.
 function layPickup(pk, v) {
   if (pk.turn === undefined) { pk.turn = (pk.x * 0.7 + pk.y * 0.3) % TAU; pk.glint = 0.6 + (pk.turn % 1) * 1.5; }
@@ -926,8 +931,7 @@ function makeProjectileModel(kind, color) {
     const tip = mesh(cone(0.05, 0.12, 4), mat('#dddddd'), 0, 0, 0.34, g);
     tip.rotation.x = Math.PI / 2;
   } else if (kind === 'laser' || kind === 'bolt' || kind === 'lightarrow') {
-    mesh(box(0.06, 0.06, kind === 'lightarrow' ? 0.9 : 0.55), neon(kind === 'bolt' || kind === 'lightarrow' ? '#ffffff' : color), 0, 0, 0, g).castShadow = false;
-    glow(color, 0.7, 0, 0, 0, g, 0.9);
+    g.add(tracer(color, kind === 'lightarrow' ? 1.7 : kind === 'laser' ? 1.35 : 1.1)); glow(color, 0.5, 0, 0, 0, g, 0.8); // mood: a white-hot head and a tail that burns out, no coloured bar
   } else {
     mesh(sphere(0.18, 10, 8), neon(color), 0, 0, 0, g).castShadow = false;
     glow(color, 1.1, 0, 0, 0, g, 0.85);
@@ -938,7 +942,7 @@ function makeProjectileModel(kind, color) {
 // Terminals, the ship and quest pylons; rebuilt only when their state changes.
 function syncOutposts() {
   const prog = G.prog;
-  for (const z of G.zones) {
+  for (const z of G.zones) { if (z.closed) continue; // R12: snow nobody walks in
     const owned = !!prog.owned[z.id];
     const key = String(owned);
     const s = R.terminals[z.id];
@@ -949,8 +953,8 @@ function syncOutposts() {
       if (!onRoad() && !LAND.layout.city) R.world.add(group); // on Kesh the shop is a wagon, on Earth nothing stands there yet
       R.terminals[z.id] = { group, key };
     }
-    R.terminals[z.id].group.userData.holo.rotation.y = G.time * 1.2;
-    R.terminals[z.id].group.userData.holo.position.y = 2.9 + Math.sin(G.time * 2 + z.col) * 0.1;
+    R.terminals[z.id].group.userData.holo.rotation.y = viewTime() * 1.2;
+    R.terminals[z.id].group.userData.holo.position.y = 2.9 + Math.sin(viewTime() * 2 + z.col) * 0.1;
   }
 
   if (!R.garage) {
@@ -964,7 +968,7 @@ function syncOutposts() {
   }
   R.garageKart.visible = !(G.kart && G.kart.garage);
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
-  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
+  { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && !LAND.layout.city && G.planet.id !== 'glacius' && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
   const repaired = storyFlag('ship');
   const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
@@ -990,7 +994,7 @@ function syncOutposts() {
     R.ship.userData.ship.position.y = 1.2 + R.shipFall; standShip(R.ship.userData.ship);
     R.ship.userData.ship.rotation.x = -(R.shipFall || 0) * 0.008;
   }
-  else if (Math.random() < 0.15) { const sp = shipPos(); puff(sp.x + rand(-30, 30), sp.y + rand(-30, 30), '#555555', 1.5); }
+  else if (R.ldt > 0 && Math.random() < 0.15) { const sp = shipPos(); puff(sp.x + rand(-30, 30), sp.y + rand(-30, 30), '#555555', 1.5); }
 
   const pts = activationPoints();
   const pkey = pts.map(p => `${p.i}${p.done}`).join(',') + (pts[0] ? pts[0].what : '');
@@ -1005,7 +1009,7 @@ function syncOutposts() {
     R.world.add(R.pylons);
     R.pylonKey = pkey;
   }
-  if (R.pylons) for (const m of R.pylons.children) m.userData.crystal.rotation[m.userData.axis || 'y'] = G.time * (m.userData.axis ? 1.1 : 0.7);
+  if (R.pylons) for (const m of R.pylons.children) m.userData.crystal.rotation[m.userData.axis || 'y'] = viewTime() * (m.userData.axis ? 1.1 : 0.7);
 
   // NPCs idle-breathe and turn towards the hero when close; the one you talk to gestures.
   if (R.npcHv !== HUMANS.version) buildNpcs();
@@ -1019,10 +1023,10 @@ function syncOutposts() {
     const np = npcPos(npc);
     const d = dist(np.x, np.y, G.player.x, G.player.y);
     if (d < 260 || d < CALLER.sees * PX && npcMarker(npc.id) === '!') model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(G.player.x - np.x, G.player.y - np.y), 0.1);
-    if (model.userData.kind === 'human') animatePerson(model, 0, G.time, { speed: 0, idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
-    else model.userData.body.position.y = Math.sin(G.time * 2 + np.x) * 0.02;
+    if (model.userData.kind === 'human') animatePerson(model, 0, viewTime(), { speed: hallPace(npc.id), idle: talking === npc.id && d < 400 ? 'Idle_Talking_Loop' : 'Idle_Loop' });
+    else model.userData.body.position.y = Math.sin(viewTime() * 2 + np.x) * 0.02;
     if (model.userData.kind === 'human' && model.userData.head && (d < 420 || model.userData.gaze)) { // and they look at you; in a conversation a little past you, towards the one who watches
-      const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.dt);
+      const h = G.player.x / PX, v = G.player.y / PX, y = hillAt(h, v) + 1.62 - hillAt(np.x / PX, np.y / PX), c = TALK.who === npc.id ? TALK.k * 0.6 : 0, q = R.camera.position; lookTowards(model, mix(h, q.x, c), mix(y, q.y - hillAt(np.x / PX, np.y / PX), c), mix(v, q.z, c), G.cine || d > 420 ? 0 : 0.85, R.ldt);
     }
     viewCaller(npc, model, np, d); // a lantern in the hand of whoever wants you: js/guide.js
   }
@@ -1108,6 +1112,7 @@ function project(x, y, z) {
 
 const BONE = '#e6dfd0', BRASS = '#cda767';
 function overlayText(c, text, x, y, color, size = 13, display = false) {
+  size *= UIK;
   c.font = display ? `600 ${size}px 'Barlow Condensed', sans-serif` : `500 ${size + 2}px 'Barlow Condensed', system-ui, sans-serif`;
   if (!display) { if (G.dialogue && !G.cine) return; const q = labelPlace(x, y, c.measureText(text).width / 2, size); if (!q) return; ({ x, y } = q); }
   c.lineWidth = 3;
@@ -1124,9 +1129,9 @@ let questBox = null, questBoxAt = -9, mapBox = null, topBox = null;
 function hudQuestBox() {
   const now = performance.now() / 1000;
   if (!questBox || now - questBoxAt > 1) {
-    questBoxAt = now; const side = $('hud-right'), place = el => { const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
+    questBoxAt = now; const side = $('hud-right'), place = el => { if (UIK !== 1) { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; } const x = side.offsetLeft + el.offsetLeft, y = side.offsetTop + el.offsetTop; return { left: x, right: x + el.offsetWidth, top: y, bottom: y + el.offsetHeight }; }, q = place($('hud-quest'));
     questBox = q; mapBox = MAPV.big ? null : place($('minimap'));
-    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight };
+    const top = $('did').classList.contains('hidden') ? $('hud-zone') : $('did'), w = top.offsetWidth / 2; topBox = top.classList.contains('away') || top.id === 'hud-zone' && !top.classList.contains('on') ? null : { left: top.offsetLeft - w, right: top.offsetLeft + w, bottom: top.offsetTop + top.offsetHeight }; if (topBox && UIK !== 1) { const r = top.getBoundingClientRect(); topBox = { left: r.left, right: r.right, bottom: r.bottom }; }
   }
   return questBox;
 }
@@ -1143,7 +1148,7 @@ const ARROW = { k: 1, t: 0, still: 0, key: '' };
 function stepArrow(dt, target) {
   const p = G.player, A = ARROW, key = target ? target.label : ''; if (key !== A.key) { A.key = key; A.t = 0; A.k = 1; } if (!target) return;
   const v = Math.hypot(p.vx || 0, p.vy || 0) > 20 || held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'), on = v && Math.abs(angleDiff(Math.atan2(target.y - p.y, target.x - p.x), p.angle)) < 0.53; A.still = v ? 0 : A.still + dt;
-  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
+  if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = hudAwake() || A.t < 6 && !walkedAhead() ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
 }
 const farSay = (label, m) => m > 60 ? `${label} · ${m} m` : label; // metres only when they mean something
 function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
@@ -1159,12 +1164,12 @@ function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   const a = Math.atan2(-ny, nx);
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
   const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
-  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.7 * alpha;
+  if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.85 * alpha;
   c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
-  for (const w of [4.5, 2]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.6)' : BONE; c.beginPath(); c.moveTo(1, -7); c.lineTo(8, 0); c.lineTo(1, 7); c.stroke(); }
-  c.restore(); c.globalAlpha = 0.9 * alpha;
-  c.font = "500 15px 'Barlow Condensed', system-ui, sans-serif"; const lw = c.measureText(label).width / 2 + 14;
-  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -20 : 28), 20, H - 10), BONE, 13); c.restore();
+  for (const w of [6, 2.6]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.65)' : BONE; c.beginPath(); c.moveTo(0, -9); c.lineTo(10, 0); c.lineTo(0, 9); c.stroke(); }
+  c.restore(); c.globalAlpha = alpha;
+  c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 7; c.font = `500 ${19 * UIK}px 'Barlow Condensed', system-ui, sans-serif`; const lw = c.measureText(label).width / 2 + 14;
+  overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 32), 20, H - 10), BONE, 17); c.restore();
   return true;
 }
 
@@ -1173,11 +1178,11 @@ function renderOverlay() {
   c.clearRect(0, 0, window.innerWidth, window.innerHeight);
   c.textAlign = 'center';
   if (G.cine) return;
-  const camPos = R.camera.position;
+  const camPos = R.camera.position, titled = performance.now() < CARD.until; // R12: while a large title stands there, the names wait
   const near = (x, z, d) => Math.hypot(x - camPos.x, z - camPos.z) < d;
   const p = G.player;
 
-  for (const z of G.zones) {
+  for (const z of G.zones) { if (z.closed || titled) continue;
     const x = z.cx / PX, zz = z.cy / PX;
     if (G.prologue || onNocturne() && nightOpen() || Math.hypot(x - p.x / PX, zz - p.y / PX) > 13 || (G.enemies.some(e => e.aware && !e.dead))) continue;
     const s = project(x, 4.0, zz);
@@ -1188,7 +1193,7 @@ function renderOverlay() {
 
   const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
-    if (!npcVisible(npc) || npc.lazy) continue; // no names over anybody on Earth
+    if (titled || !npcVisible(npc) || npc.lazy) continue; // no names over anybody on Earth
     const np = npcPos(npc);
     if (G.prologue || !near(np.x / PX, np.y / PX, 40)) continue;
     const s = project(np.x / PX, model.position.y + model.userData.height + 0.3, np.y / PX);
@@ -1239,14 +1244,14 @@ function renderOverlay() {
     }
   }
 
-  // Objective marker: label on the beacon, or an arrow at the screen edge.
-  if (target && !G.enemies.some(e => e.storyBoss && !e.dead)) {
+  // Objective marker: label on the beacon, or an arrow at the screen edge. Not while somebody talks to you.
+  if (target && !G.dialogue && !G.enemies.some(e => e.storyBoss && !e.dead)) {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     stepArrow(R.dt || 0, target);
     if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), ARROW.k)) {
       const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
-      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 15); c.globalAlpha = 1; }
+      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
     }
   }
 
@@ -1269,13 +1274,13 @@ function renderOverlay() {
     overlayText(c, f.text, fs.x, fs.y, f.color, Math.round(size * pop), !!f.kind);
   }
   c.globalAlpha = 1;
-  drawCrosshair(c);
+  drawCrosshair(c); drawWatch(c);
 }
 
 // ---------- Frame ----------
 
 function render3d(dt) {
-  R.dt = dt;
+  R.dt = dt; const live = R.ldt = liveStep(dt); // js/live.js: in a talk the rules stand still (dt = 0), the picture goes on (live)
   syncHero();
   syncEntities();
   syncOutposts();
@@ -1285,15 +1290,15 @@ function render3d(dt) {
   syncPlaces();
   updateOccluder();
   updateAimPoint();
-  updateAtmosphere(dt);
+  updateAtmosphere(live);
   updateLand();
   updateLods();
-  dimWorld(dt);
-  updateEffects(dt); viewRides(R.realDt && dt ? dt : 0);
+  dimWorld(live);
+  updateEffects(live); viewRides(R.realDt && live ? live : 0);
   syncTells();
-  updateFeelGfx(dt);
-  updateGfx(dt);
+  updateFeelGfx(live);
+  updateGfx(live);
   diveLook(dt);
-  timeCard(renderScene);
+  if (R.picture) drawPicture(); /* js/hill.js */ else { timeCard(renderScene); meterFace(); } // js/talkcam.js
   renderOverlay();
 }
