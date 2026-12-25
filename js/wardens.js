@@ -28,7 +28,7 @@ function sendWarden(colette) {
   WA.list.push({ x: q.x, z: q.z, h: Math.atan2(z - q.z, x - q.x), v: 6, st: 0, roll: 0, piece, colette, way: null, wayT: 0, lamp: Math.random() * 6, stay: 0, turn: 0, far: 0, id: WA.list.length }); return true;
 }
 // Straight to you if she can see you, else along the streets; she knows them all. But she does not know where you are: she rides to the place where one of them saw you last, and from there to the next corners.
-const wardenSees = (x, z, X, Z) => walkLine(x * PX, z * PX, X * PX, Z * PX); // walkLine wants the units of the game: given metres, it let her see through every wall within 30 m, and nothing at all beyond
+const wardenSees = (x, z, X, Z) => walkLine(x * PX, z * PX, X * PX, Z * PX); // in the units of the game: given metres she saw through every wall within 30 m and nothing at all beyond
 const WARDEN_FAR = 40; // metres she can see at night in the rain
 function wardenGoal(w, x, z) { // where to, as long as she does not see you
   const L = WA.last || (WA.last = { x, z }); if (w.no !== L) { w.no = L; w.look = null; } const g = w.look || L; if (Math.hypot(g.x - w.x, g.z - w.z) > 7) return [g.x, g.z];
