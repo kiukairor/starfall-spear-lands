@@ -445,7 +445,7 @@ function lightSteps() {
   S.intensity = oneStep(S.intensity / 4) * 4; H.intensity = oneStep(H.intensity / 4) * 4; for (let i = 0; i < 4; i++) FIG_EDGE[i] = oneStep(FIG_EDGE[i]); SUN_BARS[2] = Math.round(SUN_BARS[2] * 256) / 256; if (SUN_BARS[2] > 0) SUN_BARS[3] = Math.round(SUN_BARS[3] * 8) / 8;
 }
 // Since houses, trees and hills throw shadows, more of the dark is dark. The sky gives back what the ground lost there: measured, so that paths and enemies are as easy to find as before. By day, at night, in a storm.
-const SHADE_SKY = { none: [0, 0, 0], haven: [0.15, 0.15, 0], verdant: [0.10, 0.35, 0.18], kesh: [0.15, 0.35, 0], nocturne: [0, 0.7, 0] };
+const SHADE_SKY = { none: [0, 0, 0], haven: [0.30, 0.15, 0], verdant: [0.30, 0.35, 0.34], kesh: [0.15, 0.35, 0], nocturne: [0, 0.7, 0] };
 // The box of the shadows follows the hero, but only in whole points of its picture: between two points every edge would crawl along with each step.
 const snapX = new THREE.Vector3(), snapY = new THREE.Vector3();
 function sunSnap(at, d) { // at: where the box looks, d: towards the sun
