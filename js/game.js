@@ -504,7 +504,7 @@ function travelTo(planetId) {
 function leaveFor(planetId) {
   if (planetId === 'earth' || G.planet.id === 'earth') { earthPassage(planetId); return; } // js/earthtale.js: through the Gate, not across space
   G.warping = true;
-  startFlight(PLANET_BY_ID[planetId], () => readyLand(planetId, () => { // js/ready.js: behind the cloud
+  readyUp(planetId, () => startFlight(PLANET_BY_ID[planetId], () => readyLand(planetId, () => { // js/ready.js: behind the cloud
     loadPlanet(planetId);
     R.cam.ready = false;
     const ride = planetId === 'nocturne' && stepIs('to_nocturne'); (ride ? readyFirst : readyThen)(() => { // the ride needs nothing of the world: that is made when it is over
@@ -518,7 +518,7 @@ function leaveFor(planetId) {
     if (planetId === 'verdant') { flowerArrive(landed); return; } // js/flower.js
     arrivalShot(landed);
     }, ride ? nocturneSteps() : undefined);
-  }));
+  })));
 }
 
 // ---------- Weapons, gadgets and items ----------

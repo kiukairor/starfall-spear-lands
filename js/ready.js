@@ -42,16 +42,21 @@ function readyRender(r, scene, cam) {
   }
   r.gate.spent = r.gate.left = 0; r.render(scene, cam); return !r.gate.left;
 }
-// To be tried out (READY_BEGIN): all programs of what can be seen are begun at once, the driver finishes them side by side where the browser can do that, and the gate lets a thing pass when its program is there. No picture waits then.
-const READY_DONE = 0x91B1, BEGUN = { ext: undefined, at: '', L: [], more: false, n: 0, ms: 0 };
+// READY_BEGIN: all programs of what can be seen are begun at once and the driver finishes them side by side, where the browser can do that (KHR_parallel_shader_compile). Until they are through nothing at all is drawn behind
+// the cover, only asked, once a picture: any drawing in between would wait for all of them. (The level "Light" has always done it like this, js/light.js.) What was not begun, shadows for instance, comes through the gate as always.
+const READY_DONE = 0x91B1, BEGUN = { ext: undefined, at: '', L: [], more: false, n: 0, ms: 0, all: 0 };
 function readyBegun() {
-  const Y = READY, r = R.renderer, gl = r.getContext(); if (BEGUN.L.length) BEGUN.L = BEGUN.L.filter(P => { if (!P.program || gl.getProgramParameter(P.program, READY_DONE)) { Y.progs.add(P); return false; } return true; }); // asked once a picture
-  const S = G.flight ? G.flight.scene : R.scene, at = Y.t0 + S.uuid + Y.stage; if (BEGUN.at === at && !(BEGUN.more && !BEGUN.L.length) || !Y.pics || Y.first || !POST.rt) return; BEGUN.at = at; if (BEGUN.ext === undefined) BEGUN.ext = gl.getExtension('KHR_parallel_shader_compile'); if (!BEGUN.ext) return;
-  const was = r.getRenderTarget(), check = r.debug.checkShaderErrors, n = r.info.programs.length, t = performance.now(); r.debug.checkShaderErrors = false; try { r.setRenderTarget(POST.rt); S.traverse = f => S.traverseVisible(f); r.compile(S, G.flight ? G.flight.camera : R.camera); gl.flush(); } catch (e) { console.warn('ready, begin', e); } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
-  BEGUN.L.push(...r.info.programs.slice(n)); BEGUN.n = r.info.programs.length - n; BEGUN.ms = performance.now() - t; if (BEGUN.n) Y.log.push(['begun', BEGUN.n, Math.round(BEGUN.ms)]);
+  const Y = READY, r = R.renderer, gl = r.getContext(), S = G.flight ? G.flight.scene : R.scene, at = Y.t0 + S.uuid + Y.stage; if (BEGUN.at === at && !Y.fresh || !Y.pics || Y.first || !POST.rt) return; BEGUN.at = at; /* again when the last picture made one in the gate: something has come in the meantime (pictures of trees and stone) */
+  if (BEGUN.ext === undefined) BEGUN.ext = gl.getExtension('KHR_parallel_shader_compile'); if (!BEGUN.ext) return;
+  const was = r.getRenderTarget(), check = r.debug.checkShaderErrors, n = r.info.programs.length, t = performance.now(); r.debug.checkShaderErrors = false; try { r.setRenderTarget(POST.rt); S.traverse = f => S.traverseVisible(f); r.compile(S, G.flight ? G.flight.camera : R.camera); if (EL.mir && S === R.scene && LAYOUTS[G.planet.id].city) { r.setRenderTarget(EL.mir.rt); r.compile(EL.mir.sc, EL.mir.cam); } gl.flush(); } catch (e) { console.warn('ready, begin', e); } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  BEGUN.L = r.info.programs.slice(n); BEGUN.n = BEGUN.all = BEGUN.L.length; BEGUN.ms = performance.now() - t; if (BEGUN.n) Y.log.push(['begun', BEGUN.n, Math.round(BEGUN.ms)]);
 }
-function readyFinished(m) { // is the program of this surface there? One that has not been begun (shadows) is made in the gate as always, but only when the driver has nothing else to do, or the picture would wait for all the others
-  const P = R.renderer.properties.get(m).currentProgram; return P && P.program ? !BEGUN.L.includes(P) : !BEGUN.L.length;
+function readyWaits() { // true: this picture is not drawn
+  const Y = READY; if (LIGHT.on && LIGHT.until && lightWaits()) { Y.idle = Y.t = performance.now(); return true; }
+  if (!READY_BEGIN) return false; if (!BEGUN.L.length) readyBegun(); if (!BEGUN.L.length) return false;
+  const gl = R.renderer.getContext(), t = performance.now(); let asked = 0; BEGUN.L = BEGUN.L.filter(P => { if (asked > 5) return true; if (!P.program || gl.getProgramParameter(P.program, READY_DONE)) { Y.progs.add(P); return false; } asked++; return true; });
+  if (t - Y.t0 > Y.most * 1000) BEGUN.L = []; const now = performance.now(); const w = Y.log[Y.log.length - 1], ms = Math.round(now - Y.t); if (w && w[0] === 'waits') { w[1] += ms; w[2] = Math.max(w[2], ms); w[3]++; } else Y.log.push(['waits', ms, ms, 1]); /* all in all, the longest, how many pictures */ Y.longest = Math.max(Y.longest, now - Y.t); Y.idle = Y.t = now;
+  Y.share = Math.max(Y.share, Math.min(0.9, (Y.made + 2 * (BEGUN.all - BEGUN.L.length)) / Y.want)); Y.cover(Y.share); return BEGUN.L.length > 0;
 }
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
@@ -59,26 +64,25 @@ function readyGate() {
   { const F = THREE.Frustum.prototype, was = F.intersectsObject; F.intersectsObject = function (o) { return READY.on && !READY.open && READY.stage === 2 && !READY.full || was.call(this, o); }; } // the look around: also what stands beside and behind the camera
   const r = R.renderer, gl = r.getContext(), real = r.renderBufferDirect;
   r.renderBufferDirect = function (cam, scene, geo, m, o, group) {
-    const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera || scene === R.scene && !(cam.parent && cam.parent.type === 'CubeCamera'))) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass; the mirror in a wet floor (a camera of its own) does not
+    const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera || EL.mir && scene === EL.mir.sc || scene === R.scene && !(cam.parent && cam.parent.type === 'CubeCamera'))) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass; the mirror in a wet floor (a camera of its own; on Earth a scene of its own, js/earthlook.js) does not
     const k = readyKind(o, scene);
     let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
     if (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
-    if (READY_BEGIN && BEGUN.ext && !Y.open && !readyFinished(m)) { Y.left++; return; }
     const t = performance.now(); let P = null; try { real.call(r, cam, scene, geo, m, o, group); P = r.properties.get(m).currentProgram; if (P && !Y.progs.has(P)) { Y.progs.add(P); Y.fresh++; } else P = null;
       if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); Y.made++; Y.spent += performance.now() - t; }
   };
 }
 // What is painted once and does not go through the gate counts all the same: the panorama of the sky in the first picture, the surroundings that things mirror in the second.
 for (const n of ['moodPano', 'updateEnvironment']) { const was = window[n]; window[n] = function () { const Y = READY, on = Y.on && !Y.open; if (on && !Y.pics && n === 'updateEnvironment') { Y.left++; return; } const t = performance.now(), v = was.apply(this, arguments); if (on) Y.spent += performance.now() - t; return v; }; }
-function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ BEGUN.more = Y.fresh > 0; /* the last picture made one in the gate: something has come in the meantime (pictures of trees and stone) */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (READY_BEGIN && !Y.open) readyBegun(); if (Y.quiet < 2) GFX.shadowDue = true; }
+function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (Y.quiet < 2) GFX.shadowDue = true; }
 function readyAfter() {
   const Y = READY; if (!Y.on) return; const t = performance.now(); if (!Y.open) Y.log.push([Math.round(t - Y.t), Math.round(Math.min(Y.spent, 1e5)), Y.made - Y.n, Y.stage, Y.fresh]); /* each covered picture: ms since the last one, ms of it for new things, how many, which door, how many programs */ if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
-  if (Y.open) { if (G.cine) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
+  if (Y.open) { if (G.cine || G.flight) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
   Y.pics++; if (Y.first && Y.pics > 1) { Y.idle = t; if (Y.prep && Y.prep.length) { Y.prep.shift()(); return; } const f = Y.first; Y.first = null; Y.quiet = 0; Y.idle = t; f(); return; } /* the surroundings that things mirror are there */ if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 > Y.most * 1000;
-  if (Y.quiet < (Y.hold && Y.stage < 3 ? 1 : 2) && !late && !(Y.stage === 2 && t - Y.at > (G.flight ? 2.5 : 1) * READY_AROUND) && !(Y.stage === 3 && t - Y.at > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
+  if (Y.quiet < (Y.hold && Y.stage < 3 ? 1 : 2) && !late && !(Y.stage === 2 && t - Y.at > (G.flight ? 8 : 1) * READY_AROUND) && !(Y.stage === 3 && t - Y.at > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
   if (Y.hold && Y.stage < 3) {
-    // Doors, one after the other: 1. what is in view is there: who called goes on, and one step of the game is made (the people of a chapter are built in it) · 2. they are there, too: a look around, a second at most (in a ride longer: nobody turns the head there, all of it comes by), the
+    // Doors, one after the other: 1. what is in view is there: who called goes on, and one step of the game is made (the people of a chapter are built in it) · 2. they are there, too: a look around, a second at most (in a ride up to eight: nobody turns the head there, all of it comes by, and on a slow card it would come one stop after the other), the
     // nearest first (the next turn of the head shows it) · 3. a film sets its first picture, with its sound: a second at most, too.
     const n = ++Y.stage, L = Y.then.filter(q => q.door <= n); Y.then = Y.then.filter(q => q.door > n); Y.at = t; if (n < 3 || L.length) Y.quiet = 0;
     for (const q of L) q.f(); if (n === 1 && !G.cine || n === 3 && G.cine) readyStep(); return;
@@ -91,7 +95,7 @@ function readyAfter() {
 const readyLoading = () => !!(window.SF_ASSETS && THREE.GLTFLoader && SCENERY.version < 2 && !SCENERY.done); // done also when one of them is missing: then nobody waits for it
 { const was = frame; frame = function (ts) {
   const Y = READY; if (Y.building) { lastFrame = ts; return; } // the old world is gone, the new one is not there yet
-  if (!Y.on) { was(ts); return; } const w = G.warping;
+  if (!Y.on) { was(ts); return; } const w = G.warping; if (!Y.open && readyWaits()) { lastFrame = ts; return; }
   if (!Y.open && Y.left && Y.pics % 6 && !G.flight) { lastFrame = ts; readyBefore(); try { if (BLA.queue.length) blArriveStep(); renderScene(); } finally { readyAfter(); } return; } // nothing changes behind the cover: five pictures of six are only drawn, not reckoned anew (a film on a stage of its own is a flight: there the world would be drawn, which nobody sees)
   if (Y.hold) { G.warping = true; if (G.flight) lastFrame = ts - 1; /* a ride does not listen to that: it gets a thousandth of a second */ } readyBefore(); try { was(ts); } finally { if (Y.hold) G.warping = w; readyAfter(); } // behind the cover nothing happens yet: no enemy, no film
 }; }
@@ -120,7 +124,7 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 // The cover: the colour of the cloud, the name of the world, a bar. Every loadPlanet() of the game gets it by itself; whoever calls it may go on at once, the pictures are held until all is there.
 //   readyLand(id, go, prog)   the numbers first, step by step, then go(), which calls loadPlanet()
 //   readyThen(f, film)  f when the world is there, behind the cover (at once, if there is none); film: what is heard or read, as the very last
-function readyCover(id) { document.body.classList.remove('opening'); const el = $('landing'); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
+function readyCover(id, night = false) { document.body.classList.remove('opening'); const el = $('landing'); el.classList.toggle('night', night); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
 function readyLand(id, go, prog) { if (READY.off) { go(); return; } readyCover(id); READY.building = true; readyRun([...readySteps(id, prog), () => { READY.building = false; go(); }]); }
 // readyFirst(f, steps): f at once, before anything of the world is made (a ride goes ahead of it); before it the steps, one per picture · readyAgain(id, f): the cover once more, for the world after such a ride, then f
 function readyFirst(f, steps = []) { if (READY.hold && !READY.stage) { READY.first = f; READY.prep = steps; } else f(); }
@@ -157,6 +161,17 @@ function readyWorld(id) {
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
   readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); } });
 }
+
+// A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
+function readyUp(id, go) { // the two worlds as they look from above are painted first, one per picture (js/mood.js)
+  if (READY.off) { go(); return; } readyCover(id); $('landing').querySelector('span').textContent = 'To ' + PLANET_BY_ID[id].name; READY.building = true;
+  readyRun([() => { worldSkin(G.planet); }, () => { worldSkin(PLANET_BY_ID[id]); }, () => { buildSculpt('fighter'); }, () => { READY.building = false; go(); }]);
+}
+{ const was = window.startFlight; window.startFlight = function (to) {
+  const Y = READY; was.apply(this, arguments); if (Y.off || G.title || !G.flight || G.told) return; // what is told at the stones begins in the dark, by a clock of its own
+  readyCover(to.id, !!G.flight.beast); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; const F = G.flight, el = $('landing'); el.querySelector('span').textContent = 'To ' + to.name;
+  readyBegin('flight', { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; if (G.flight === F) el.classList.remove('on'); } });
+}; }
 
 // ---------- The title ----------
 // The name and the menu stand in the page itself and can be read before the game has loaded; index.html keeps a click that comes too early (EARLY). Behind them the world is made ready.
