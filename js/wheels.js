@@ -158,7 +158,7 @@ function bogged(k, inp, x, z, hit, dt) {
 function freeRide() { // R, js/earthtale.js
   const k = roadRide(), B = k && k.bog; if (!B || B.t < 25 || cannotFree(k) || G.cine || G.dialogue) return false; const x = G.player.x / PX, z = G.player.y / PX; let Q = null, i = 0; if (JW.guide && (k.job || LD.on)) { Q = JW.guide.P; i = JW.guide.i; }
   else { const g = earthGoal() || earthPlaces().busstop; CW.lane = null; const P = roadFrom(x, z, g), at = P[CW.lane ? CW.lane.road : 1]; if (P.length < 4 || !at) return false; Q = routeOf(P).P; let d = 1e9; Q.forEach((q, j) => { const e = Math.hypot(q[0] - at[0], q[1] - at[1]); if (e < d) { d = e; i = j; } }); }
-  k.bog = null; CW.stuck = ''; WHEELS.backs = (WHEELS.backs || 0) + 1; cutBlack(() => { if (roadRide() === k) setBack(k, Q, Math.min(Q.length - 3, i + 2)); }, 0.3); return true;
+  k.bog = null; CW.stuck = ''; WHEELS.backs = (WHEELS.backs || 0) + 1; cutBlack(() => { if (roadRide() === k) { setBack(k, Q, Math.min(Q.length - 3, i + 2)); earthHelp(); } }, 0.3); return true;
 }
 function wayOut(k, inp, dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, S = k.outing; if (S) { if (S.t < 1) return; k.outing = null; k.wedge = null; }
