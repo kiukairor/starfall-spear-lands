@@ -166,11 +166,16 @@ const FOLK_PARS = `varying vec3 vTint, vBody; varying vec4 vLook; varying float 
   vec2 plainHat(vec2 u) { if (vDye < 9.5 || vDye > 10.5 || !(u.y > 0.1465 && u.y < 0.1709 || u.y > 0.3188 && u.y < 0.3457)) return u; return u.x > 0.8105 && u.x < 0.8232 ? u + vec2(0.03057, 0.0) : u.x > 0.9893 ? u - vec2(0.03057, 0.0) : u; }
   bool starHere(vec2 u) { vec2 p = u * 2048.0, a = abs(p - vec2(267.0, 1412.5)), b = abs(p - vec2(574.0, 120.0)), c = abs(p - vec2(1366.0, 207.5)); return max(a.x, a.y) < 13.0 || max(b.x, b.y) < 13.0 || max(c.x, c.y) < 13.0; }\n`;
 const FOLK_PAINT = `
+  #ifdef FOLK_COARSE // Light: one point of the picture is half a centimetre of a body three metres away: no pores, no twill, no finest grain
+  #define FINE(p) 0.5
+  #else
+  #define FINE(p) scN(p)
+  #endif
   vec4 skinT = texture2D(map, vUv), wardT = texture2D(ward, vUv), sheet = vWard > 0.5 && vWard < 1.5 ? wardT : skinT; vec3 dyed = vTint; float wovenR = 0.0;
   if (streetOn.x > 0.5) { // street clothes have a picture of their own (js/street.js): brightness, roughness, and in alpha a scale of four colours
     vec4 sT = texture2D(street, vUv); vec2 sUx = dFdx(vUv), sUy = dFdy(vUv); if (noMark > 0.5 && vWard > 2.5) { vec2 sU = plainHat(vUv); if (sU.x != vUv.x) sT = textureGrad(street, sU, sUx, sUy); } if (vWard > 2.5) { float sl = dot(sT.rgb, vec3(0.299, 0.587, 0.114)), q = sT.a * 4.0 - 1.0; if (noMark > 0.5 && starHere(vUv)) q = 2.0; bool shoe = vDye > 6.5 && vDye < 7.5; vec3 c0 = shoe ? streetC[3] : vDye > 9.5 && vDye < 10.5 ? streetC[6] : streetC[0], c1 = shoe ? streetC[5] : streetC[2], c3 = shoe ? streetC[4] : streetC[1];
       sheet = vec4(vec3(sl * sl), 1.0); dyed = q < 1.0 ? mix(c0, c1, clamp(q, 0.0, 1.0)) : q < 2.0 ? mix(c1, vTint, q - 1.0) : mix(vTint, c3, q - 2.0); wovenR = (sT.r - sT.g) * 3.15; dyed += vec3(0.032, 0.0325, 0.0345) * (1.0 - smoothstep(0.0, 0.14, dot(dyed, vec3(0.3, 0.6, 0.1)))); // even black cloth gives back four parts in a hundred of the light
-      if (streetOn.y > 0.001) { float drip = scN(vBody * vec3(26.0, 7.0, 26.0)) * 0.6 + scN(vBody * 70.0) * 0.4, on = max(smoothstep(1.24, 1.50, vBody.y), smoothstep(0.42, 0.06, vBody.y) * 0.8), wet = streetOn.y * smoothstep(0.28, 0.62, on * 0.75 + drip * 0.5 - 0.12); dyed *= 1.0 - 0.42 * wet; wovenR -= (vLook.x + wovenR) * 0.45 * wet; } } } /* rain darkens shoulders, cap and hems, and they shine */
+      if (streetOn.y > 0.001) { float drip = scN(vBody * vec3(26.0, 7.0, 26.0)) * 0.6 + FINE(vBody * 70.0) * 0.4, on = max(smoothstep(1.24, 1.50, vBody.y), smoothstep(0.42, 0.06, vBody.y) * 0.8), wet = streetOn.y * smoothstep(0.28, 0.62, on * 0.75 + drip * 0.5 - 0.12); dyed *= 1.0 - 0.42 * wet; wovenR -= (vLook.x + wovenR) * 0.45 * wet; } } } /* rain darkens shoulders, cap and hems, and they shine */
   folkKind = floor(vLook.w + 0.5);
   #ifndef FOLK_SOLID
   if (folkKind == 3.0) { vec2 tz = vec2(textureSize(ward, 0)), du = dFdx(vUv) * tz, dv = dFdy(vUv) * tz; float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), fine = step(12.5, vDye) * step(vDye, 13.5), a = clamp((sheet.a * (1.0 + 0.28 * lod * (1.0 - fine)) - mix(0.42, 0.5 + 0.12 * lod, fine)) / max(fwidth(sheet.a), 0.02) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
@@ -182,10 +187,13 @@ const FOLK_PAINT = `
   if (folkKind == 6.0) diffuseColor.rgb = mix(sheet.rgb * vec3(0.50, 0.46, 0.40), vec3(0.055, 0.016, 0.013) * (0.5 + sheet.r), smoothstep(0.06, 0.25, sheet.r - sheet.g)); // inside the mouth it is dark; teeth are not white
   if (vWard > 1.5 && vWard < 2.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; folkRoot = clamp((rt.g * shave.x * 1.6 + rt.b - 0.85) / 0.5, 0.0, 1.0) * min(shave.x * 1.2, 0.8) + clamp((rt.r * 1.8 + rt.b - 1.05) / 0.4, 0.0, 1.0) * shave.y; diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * (0.34 + 0.40 * rt.b), clamp(folkRoot, 0.0, 0.94)); }
   if (folkKind == 1.0) { // skin: pores from very close
-    float po = scN(vBody * 260.0) * 0.6 + scN(vBody * 90.0) * 0.4, far = smoothstep(3.0, 0.6, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.10 * far; wovenR = (po - 0.5) * 0.14 * far;
+    float po = FINE(vBody * 260.0) * 0.6 + FINE(vBody * 90.0) * 0.4, far = smoothstep(3.0, 0.6, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.10 * far; wovenR = (po - 0.5) * 0.14 * far;
   } else if (folkKind == 4.0) { // cloth: a weave from close by, and wear
-    vec2 wq = vUv * 900.0; float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y))), wear = scN(vBody * 11.0) * 0.6 + scN(vBody * 31.0) * 0.4 - 0.5;
-    float twill = sin((wq.x + wq.y) * 6.283) * 0.6 + sin((wq.x - wq.y * 0.5) * 12.566) * 0.4; diffuseColor.rgb *= 1.0 + twill * 0.12 * wf * vLook.z + wear * 0.22;
+    float wf = 0.0, twill = 0.0, wear = scN(vBody * 11.0) * 0.6 + FINE(vBody * 31.0) * 0.4 - 0.5;
+    #ifndef FOLK_COARSE
+    vec2 wq = vUv * 900.0; wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y))); twill = sin((wq.x + wq.y) * 6.283) * 0.6 + sin((wq.x - wq.y * 0.5) * 12.566) * 0.4;
+    #endif
+    diffuseColor.rgb *= 1.0 + twill * 0.12 * wf * vLook.z + wear * 0.22;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * 1.08, clamp(0.10 + 0.25 * wear, 0.0, 1.0)); wovenR += twill * 0.06 * wf - wear * 0.10;
   }`;
 // Light on skin goes a little round the corner, red furthest, and shines through ears and nostrils; hair shines along its strands; wool has a soft edge.
@@ -208,6 +216,7 @@ function folkLights() {
 const folkIris = x => x.eyeAt ? [x.eyeAt[0] / 2048, x.eyeAt[1] / 2048, x.irisR * x.eyeAt[2] / 2048] : x.iris || [0.5, 0.5, 0.2];
 function folkMaterial(base, o, tints, extra) {
   const m = new THREE.MeshStandardMaterial({ map: base.look.map, normalMap: base.look.nor, metalness: 0, roughness: 1, envMapIntensity: 0.6, side: THREE.DoubleSide });
+  if (GFX.quality === 'light') m.defines = Object.assign({}, m.defines, { FOLK_COARSE: 1 });
   m.shadowSide = THREE.DoubleSide; m.outside = true; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
   const B = extra.build || {}, u = { tint: { value: tints }, stuffs: { value: STUFF_LOOK }, bodyUp: { value: base.up }, puff: { value: o.puff || 0 }, act: { value: new THREE.Vector2() }, build: { value: new THREE.Vector4(B.belly || 0, B.chest || 0, B.hips || 0, B.limbs || 0) },
     ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, street: { value: extra.street ? STREET.pic : FOLK.sheet || base.look.map }, streetN: { value: extra.street ? STREET.nor : FOLK.sheetN || base.look.nor }, streetC: { value: extra.street || FOLK.noStreet }, noMark: { value: extra.street && extra.street.plain ? 1 : 0 }, streetOn: { value: extra.street && STREET.pic ? STREET.on : FOLK.streetOff }, cover: FOLK.cover, fill: FOLK.fill, lamp: { value: 0 }, uLens: { value: 1 }, pool: { value: new THREE.Vector3() }, poolD: { value: new THREE.Vector3(0, 1, 0) }, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
