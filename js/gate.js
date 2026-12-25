@@ -7,7 +7,7 @@ const KEY_COLORS = ['#a8e4ff', '#a6ff8c', '#ffc857', '#b9a0ff', '#ff8648']; // G
 const GATE_SOCKETS = [90 + 104, 90 + 52, 90, 90 - 52, 90 - 104].map(a => a * Math.PI / 180);
 const GV = { world: null, open: 0, heat: 0, lit: 0, film: null, seen: false };
 
-const GATE_SKY = `uniform float T, open, heat, calm, dark; varying vec2 vQ; ${HZ_NOISE}
+const GATE_SKY = `uniform float T, open, heat, calm, dark, fill; varying vec2 vQ; ${HZ_NOISE}
   float trail(float r, float a, float n, float turn) { // one ring of arcs, all turning together
     float k = r * n, id = floor(k), f = fract(k) - 0.5, h = h1(vec2(id, n)), len = 0.08 + 0.5 * h1(vec2(id, n + 3.0)), many = 1.0 + floor(h * 3.0);
     float s = fract(a / 6.2831853 * many + h * 7.0 + turn * (0.35 + 0.5 * h)), arc = smoothstep(0.0, 0.02, s) * (1.0 - smoothstep(len * 0.6, len, s));
@@ -29,6 +29,9 @@ const GATE_SKY = `uniform float T, open, heat, calm, dark; varying vec2 vQ; ${HZ
     // Waiting: a black disc, and a thin rim that burns.
     float lick = 0.55 + 0.75 * n2(vec2(a * 9.0, T * 0.5)) * n2(vec2(a * 31.0 + 7.0, T * 1.3 + 3.0)) * 2.0, thin = smoothstep(0.972, 0.990, r) * lick * 2.6 + smoothstep(0.90, 1.0, r) * 0.10 * lick;
     c = mix(c, vec3(0.0025, 0.0018, 0.0030) + vec3(1.0, 0.37, 0.10) * thin, dark);
+    // The clock is whole for one stroke: light from the rim inwards, as the round place over Nocturne filled with the moon.
+    if (fill > 0.0) { float e = 1.03 - fill * 1.10 + (n2(vec2(a * 3.0, T * 0.10)) - 0.5) * 0.07 * sin(3.14159 * min(fill, 1.0)), in1 = smoothstep(e - 0.03, e + 0.05, r), veil = n2(vQ * 2.6 + vec2(T * 0.010, 3.0)) * 0.55 + n2(vQ * 6.7 + vec2(1.0, T * 0.016)) * 0.45;
+      vec3 day = mix(vec3(0.98, 0.80, 0.54), vec3(1.0, 0.93, 0.80), smoothstep(1.0, 0.15, r)) * (0.60 + 0.34 * veil); c = mix(c, day, in1) + vec3(1.0, 0.74, 0.42) * (exp(-abs(r - e) * 26.0) * 0.55 + exp(-abs(r - e) * 6.0) * 0.10) * smoothstep(0.0, 0.04, fill) * smoothstep(1.0, 0.86, fill); }
     gl_FragColor = vec4(c, mix(0.96, 1.0, dark));
     #include <tonemapping_fragment>
     #include <encodings_fragment>
@@ -54,7 +57,7 @@ function gateWedge(r0, r1, a0, a1, depth, bevel) {
 }
 // The ring itself, centred on its own middle, facing +z. Used on Pyra and, once, in the sky.
 function makeGate(R0 = GATE.r) {
-  const g = new THREE.Group(), rnd = seededRandom(41), stone = [], metal = [], N = 30, u = { T: SC_TIME, open: { value: 0 }, heat: { value: 0 }, calm: { value: 0 }, lit: { value: 0 }, glow: { value: 0 }, dark: { value: 0 } };
+  const g = new THREE.Group(), rnd = seededRandom(41), stone = [], metal = [], N = 30, u = { T: SC_TIME, open: { value: 0 }, heat: { value: 0 }, calm: { value: 0 }, lit: { value: 0 }, glow: { value: 0 }, dark: { value: 0 }, fill: { value: 0 } };
   const add = (q, m) => { const o = new THREE.Mesh(q, m); o.frustumCulled = false; g.add(o); return o; };
   g.userData.carved = !!gateBody(g, u, R0);
   if (!g.userData.carved) { // the plain ring, until the carved one is loaded
@@ -138,7 +141,7 @@ function gateMood() {
   const s = G.prog.story.step, v = G.enemies.find(e => e.type.id === 'admiral_voss' && !e.dead);
   if (GV.film) return GV.film;
   if (s > STEP.circle) return [0, 0, 0, 0.75];
-  if (s === STEP.circle) return [0.8, 0, 4, 0];
+  if (s === STEP.circle) return trueFifth() ? [0.1, 0, 5, 0] : [0.8, 0, 4, 0];
   if (s === STEP.keys) return [0.03, 0, 0, 0];
   if (v) return v.enraged ? [0.85, 1, 0, 0] : [0.3, 1, 0, 0];
   return s === STEP.voss ? [0.18, 1, 0, 0] : [0.07, 1, 0, 0];
@@ -205,7 +208,7 @@ function viewPedestals(dt) {
   const v = PED.view; if (!v || !v.parent || v.parent !== R.world || G.planet.id !== 'pyra') return;
   const { keys, beams } = v.userData, s = G.prog.story.step, on = s === STEP.circle || PED.hold && s === STEP.keys, N = keysToHome(), lit = keysLit(); // four keys, a false fifth that stays dark, or the true one (js/fifth.js)
   keys.forEach((k, i) => {
-    if (!PED.film) { k.visible = on && i < N; if (i === 4) falseKey(k, on && lit < 5); k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = on && i < lit ? PED.held ? 0.056 : 0.14 : 0; }
+    if (!PED.film && i === 4 && PED.hold && trueFifth()) { fifthKeys(); k.visible = true; } else if (!PED.film) { k.visible = on && i < N; if (i === 4) falseKey(k, on && lit < 5); k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = on && i < lit ? PED.held ? 0.056 : 0.14 : 0; }
     if (k.visible) { k.rotation.y += dt * 0.9; k.userData.ring.rotation.z += dt * 0.6; if (!PED.film) k.position.y += Math.sin(viewTime() * 1.4 + i) * 0.05; k.userData.h.scale.setScalar(1.5 + Math.sin(viewTime() * 2.2 + i * 1.3) * 0.12); }
     beams[i].visible = beams[i].material.opacity > 0.01;
   });

@@ -17,7 +17,7 @@ const FINALE = { clock: 0, home: 32, last: 139, all: 148, quiet: 212 }; // beats
 function keysScene(done) {
   const v = PED.view, p = G.player; if (!v || G.planet.id !== 'pyra') { done(); return; }
   G.enemies = G.enemies.filter(e => e.dead); G.telegraphs.length = 0; G.combatT = 0;
-  const N = keysToHome(), { keys, beams } = v.userData, stand = pedAt(0.0, 3.1), ax = Math.atan2(pedAt(0, -10)[1] - stand[1], pedAt(0, -10)[0] - stand[0]), y0 = terrainY(PED.x, PED.z), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
+  const own = trueFifth() > 0, N = keysToHome(), { keys, beams } = v.userData, stand = pedAt(0.0, 3.1), ax = Math.atan2(pedAt(0, -10)[1] - stand[1], pedAt(0, -10)[0] - stand[0]), y0 = terrainY(PED.x, PED.z), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
   p.x = stand[0] * PX; p.y = stand[1] * PX; p.angle = R.cam.yaw = ax; p.dashT = 0; input.keys.clear(); AIM.fire = false;
   R.handsFree = true; PED.film = true; GV.film = [0.03, 0, 0, 0]; GV.heat = 0; scoreHush(120); stopMusic(); G.hush = true; // four bells, and then none
   const W = (lx, ly, lz, o) => { const q = pedAt(lx, lz); return o.set(q[0], y0 + ly, q[1]); };
@@ -31,6 +31,7 @@ function keysScene(done) {
       let home = 0;
       for (let i = 0; i < N; i++) {
         const s = PED.spots[i], q = (t - out(i)) / fly, k = keys[i];
+        if (own && i === 4) { const e = easeIO(clamp((t - 0.05) / 0.4, 0, 1)); pose(4, 1 + t * 1.6); k.position.lerp(TK.a.set(0.34, 1.34, 2.72), e); k.scale.setScalar(mix(KEY_SIZE, fifthSize(0), e)); if (t > 0.3) R.heroPose = fifthArms; continue; } // the child's key goes nowhere by itself: it stays in your hands (js/fifth.js)
         if (q <= 0) { pose(i, 1 + t * 1.6); continue; }
         if (q < 1) { const e = easeIO(clamp(q, 0, 1)); if (!k.userData.go) k.userData.go = k.position.clone(); k.position.set(mix(k.userData.go.x, s[0], e), mix(k.userData.go.y, 1.62, e) + Math.sin(e * Math.PI) * 1.5, mix(k.userData.go.z, s[1], e)); const w = v.localToWorld(TK.a.copy(k.position)); sparks(w.x * PX, w.z * PX, KEY_COLORS[i], 2, w.y - y0, 0, 0, 0.3); continue; }
         k.position.set(s[0], 1.62, s[1]); if (i === 4 && !trueFifth()) { at('false', () => { sfx('impact', 0.16); falseKey(k, true); }); continue; } home++; // it lies there, and nothing rings
@@ -40,17 +41,17 @@ function keysScene(done) {
       GV.film = [0.05 + home * 0.06, 0, home, 0];
     }, at: (t, pos, look) => { const k = easeIO(t); W(1.9 - k * 0.4, 1.75 + k * 0.7, 6.3 + k * 2.6, pos); W(0.5 - k * 0.3, 1.9 + k * 2.1, -4 - k * 8, look); } },
     // The last one. Nothing falls on it, nothing sounds.
-    { dur: 9.2, fov: 30, start: () => { scoreHush(120); PED.film = 'still'; }, tick: t => { const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); for (let i = 0; i < N; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); beams[i].material.opacity = i < keysLit() ? 0.14 * (1 - 0.6 * e) : 0; } GV.film = [0.35 - 0.2 * e, 0, keysLit(), 0]; },
+    { dur: 9.2, fov: 30, start: () => { scoreHush(120); PED.film = 'still'; if (own) { FIFTH.k = FIFTH.put = 0; fifthPlace(); R.heroPose = fifthArms; } }, tick: t => { if (own) { const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); fifthKeys(); GV.film = [0.35 - 0.2 * e, 0, 4, 0]; return; } const e = easeIO(clamp((t - 0.3) / 0.42, 0, 1)); R.ariaAt = W(mix(-2.6, 0, e), mix(2.3, 1.78, e) + Math.sin(G.time * 1.6) * 0.02, mix(2.2, 0, e), R.ariaAt || new THREE.Vector3()); for (let i = 0; i < N; i++) { keys[i].position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); beams[i].material.opacity = i < keysLit() ? 0.14 * (1 - 0.6 * e) : 0; } GV.film = [0.35 - 0.2 * e, 0, keysLit(), 0]; },
       at: (t, pos, look) => { const k = easeIO(t); W(1.0 - k * 0.45, 2.0 - k * 0.2, 2.9 - k * 0.5, pos); W(0, 1.45 + k * 0.08, 0, look); } },
     { dur: 1.2, fov: 34, at: (t, pos, look) => { const k = easeIO(t); W(-0.62 + k * 0.2, 1.72, 0.35 + k * 0.12, pos); W(0, 1.62, 3.1, look); } },
-  ], () => {
-    PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < keysLit() ? 0.14 : 0; }); if (fiveKeys()) falseKey(keys[4], true);
+  ].slice(0, own ? 3 : 4), () => {
+    if (own) { fifthTalks(done); return; } PED.film = false; keys.forEach((k, i) => { k.userData.go = null; k.visible = i < N; k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = i < keysLit() ? 0.14 : 0; }); if (fiveKeys()) falseKey(keys[4], true);
     GV.film = [0.15, 0, keysLit(), 0]; PED.hold = true; PED.held = { world: R.world, k: 0 }; CV.cam = stonesCam; document.body.classList.add('look-out'); done();
   }, { rare: true });
 }
 // What she says there has a picture of its own: you, the stone that is hers, and her light on it. While she says who fell on your farm, only she is left in it; then you are beside her again.
 const STONES_AT = new THREE.Vector3();
-function stonesOff() { R.handsFree = false; R.ariaAt = null; PED.held = null; document.body.classList.remove('look-out'); if (CV.cam === stonesCam) { CV.cam = null; R.cam.ready = false; } }
+function stonesOff() { R.handsFree = false; R.ariaAt = null; PED.held = null; document.body.classList.remove('look-out'); if (CV.cam === stonesCam || CV.cam === fifthCam) { CV.cam = null; R.cam.ready = false; } }
 function stonesCam(pos, look, dt) {
   const H = PED.held, d = G.dialogue; if (!PED.hold || !H || H.world !== R.world || !d && (H.gone = (H.gone || 0) + dt) > 1.5) { stonesOff(); return CAMERA_FOV; }
   const me = d ? d.lines.findIndex(l => l[1].startsWith('It is me.')) : -1, i = d ? d.i : 99, to = me < 0 ? 0 : i < me ? 0.35 * i / me : i < me + 3 && d.lines[i] && d.lines[i][0] === 'aria' ? 1 : 0.12; H.k += (to - H.k) * Math.min(1, dt * 0.55);
@@ -227,7 +228,7 @@ function lastLegs() {
   const home = seraHome(), lost = seraLost();
   return [
     { k: 'launch', age: 'pyra', radio: [['aria', 'Hold on, {name}. Nine thousand years, the other way.'], ['ilse', 'All colonies: stop what you are doing and look up. You will want to tell your children.'], home ? ['magpie', 'This is as far as wings go, wingmate. Bring soup.'] : lost ? ['aria', 'I am leaving her channel open. Just in case.'] : null].filter(Boolean) },
-    trueFifth() ? { k: 'age', age: 'pyra', key: 4, radio: [FIFTH_SAYS.pyra] } : // js/fifth.js
+    trueFifth() ? { k: 'age', age: 'pyra', key: 4, out: 1, radio: [FIFTH_SAYS.pyra] } : // js/fifth.js
     fiveKeys() ? { k: 'age', age: 'pyra', key: 4, radio: [['aria', 'The fifth I leave here. He will find it. He always does. He needs something to hold.']] }
       : { k: 'age', age: 'pyra', radio: [['aria', 'Nothing to put down here. The fifth I threw furthest of all, the first time. Out of the circle. To somebody who looks after things.']] },
     { k: 'break', age: 'pyra', radio: [['', 1.9], ['aria', 'That was my hull. It has a long way to fall. Do not worry. It lands on a nice hill and waits for a colony.']] },
@@ -235,15 +236,15 @@ function lastLegs() {
     { k: 'age', age: 'kesh', key: 2, beat: FINALE.home + 16, radio: [['aria', 'The third. They will build nine hundred steps for this. Wave at the masons.'], ['zara', 'I saw that, my dear. I will be selling pictures of it for four thousand years.']] },
     hillLeg(), // js/hill.js
     { k: 'age', age: 'glacius', key: 0, beat: FINALE.home + 48, radio: [['aria', 'Too far. I always overshoot. The first key, into the lake. Be nice to the Colossus. It gets lonely.'], ['brann', 'Unidentified light, this is Glacius Sec... no. Never mind. Hello, friend.']] },
-    { k: 'home', age: 'haven', radio: [['', 5.5], ['aria', 'There is the farm. There is the path. And there, with the spear. Do you see?'], ['', 2.6], ['aria', 'You looked up. You look up every time. I never get used to it.'], ['', 1.8], ['aria', 'This is your stop, {name}. Yours is the morning after. Mine is this one.']] },
+    { k: 'home', age: 'haven', radio: [['', 5.5], ['aria', 'There is the farm. There is the path. And there, with the spear. Do you see?'], ['', 2.6], ['aria', 'You looked up. You look up every time. I never get used to it.'], ...(trueFifth() ? [['', 0.8]] : [['', 1.8], ['aria', 'This is your stop, {name}. Yours is the morning after. Mine is this one.']])] },
   ];
 }
 const LAST_FLIGHT = { id: 'circle', planet: 'haven', title: 'The Circle', pay: 0, missed: '' };
-const lastFlightNow = to => G.prog.story.step === STEP.circle && to.id === 'haven';
+const lastFlightNow = to => (G.prog.story.step === STEP.circle || !!G.told) && to.id === 'haven'; // G.told: js/fifth.js
 const AGE_SECS = 14.55; // four bars of the finale: every age gets one phrase of the tune
 
 function openLastFlight(F) {
-  F.last = true; F.rocks = []; F.rockMesh.count = 0; F.rockMesh.visible = false; for (const r of F.rings) F.rel.remove(r); F.rings = []; F.planet.visible = false; F.planet.scale.setScalar(0.001);
+  if (trueFifth()) windowSoon(); /* js/fifth.js */ F.last = true; F.rocks = []; F.rockMesh.count = 0; F.rockMesh.visible = false; for (const r of F.rings) F.rel.remove(r); F.rings = []; F.planet.visible = false; F.planet.scale.setScalar(0.001);
   for (const a of F.allies) F.rel.remove(a.m); F.allies = [];
   const L = F.ageLand = makeAgeLand(), S = F.ageSky = makeAgeSky(L.material.uniforms); L.visible = S.visible = false; F.rel.add(L, S);
   F.hemi = F.scene.children.find(o => o.isHemisphereLight); F.fill = F.scene.children.filter(o => o.isDirectionalLight)[1];
@@ -304,7 +305,7 @@ function stepLastFlight(F, dt) {
   // One key leaves for each age.
   if ((L.k === 'age' || L.k === 'hill') && L.key !== undefined) {
     const k = F.keys[L.key], t0 = 2.6, T = 3.4, t = F.ageT - t0;
-    if (t > 0 && !F.keyDone) {
+    if (t > 0 && L.out) keyOut(F, k, t, dt); /* js/fifth.js */ else if (t > 0 && !F.keyDone) {
       if (!F.keyTo) { const b = mk.userData.base; F.keyTo = { x: b.x * 0.55, z: 40 }; k.visible = true; sfx('dash'); bell(MOTIF_NOTES[(5 - F.stage + 5) % 5] * 2, 0.7); }
       const e = clamp(t / T, 0, 1), gz = F.markZ - 30, gy = LAND_Y - gz * gz / (LAND_BEND * 2) + 3; k.position.set(mix(F.x, F.keyTo.x, e * e * 0.6 + e * 0.4), mix(F.y - 1, gy, e * e), mix(3, gz, Math.pow(e, 1.3))); k.rotation.y += dt * 6; k.scale.setScalar(3 + e * 6); k.userData.h.scale.setScalar(5 + Math.random());
       for (let i = 0; i < 3; i++) flightFx(F, k.position.x, k.position.y, k.position.z, KEY_COLORS[L.key], 1, 0.6, 2.2 + e * 4, 1.6);
@@ -379,6 +380,7 @@ function kilnUp(sx, sz, view) { if (dragonHere() && kilnAge() === 3) dragonRests
 function landingFilm(done) {
   const p = G.player, prog = G.prog, H = firstMorningSpot(), { cx, cz } = H, hx = H.x / PX, hz = H.y / PX, hold = prog.equipped, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }; let glass = null;
   const from = new THREE.Vector3(cx - 26, 95, cz - 128), to = new THREE.Vector3(cx + 3, 0, cz - 34);
+  if (trueFifth()) { passingFilm(done); return; } // js/fifth.js: the star does not fall
   G.enemies = []; G.packs = []; G.landT = 0; G.clock = 224; G.wasNight = true; p.x = H.x; p.y = H.y; p.angle = R.cam.yaw = -Math.PI / 2; p.dashT = 0; G.firstMorning = true; G.hush = true; if (R.aria) R.aria.visible = false; scoreHush(1e4); scoreClock(0);
   if (prog.weapons.includes('scrap_spear')) equipWeapon('scrap_spear', false);
   const star = fallingStarShot(hx, hz, cx, cz), tick2 = star.tick;
@@ -420,7 +422,8 @@ function buildMorning() { // a table, a pot, five bowls
 function nightfall(k, secs = 0) { if (k > 0 && !G.running) return; /* a timer that is late: the title page is never black */ const el = $('nightfall'); el.style.transition = secs ? `opacity ${secs}s ease-in` : 'none'; el.style.opacity = k; }
 // Whoever made the picture black or white (a fall, a flight, the dancers, a morning): with a new game and on the title page it is there again.
 function pictureBack() { nightfall(0); cloudWhite(0); document.body.classList.remove('on-white'); }
-function circleCloses(done) { // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
+function circleCloses(done) { if (trueFifth()) { lineEnds(done); return; } // js/fifth.js
+  // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let gone = false;
   const rain = k => { SLITRAIN.film = k; }, seen = t => { if (R.picture) R.picture.at(t); };
   scoreAt('open', 0); G.hush = true; kilnUp(sx, sz, view);
@@ -456,10 +459,11 @@ function viewChair() { // the man himself, as soon as people can be drawn; bent 
   if (C.man.userData.kind !== 'human') return; animateHuman(C.man, { speed: 0, clip: 'Driving_Loop' }, viewTime() * 0.3); const b = C.man.userData.head && C.man.userData.head.parent; if (b) b.rotation.x += 0.42;
 }
 // The ending can be seen again: from the empty pedestal, for whoever stands there after it is all over.
-function flyAgain() { playDialogue([['aria', 'Again? Yes. I was hoping you would ask.']], () => { startStep(STEP.circle); lumenComes(); }); }
+function flyAgain() { if (trueFifth()) { toldAgain(); return; } playDialogue([['aria', 'Again? Yes. I was hoping you would ask.']], () => { startStep(STEP.circle); lumenComes(); }); }
 function stepEnding() {
-  if (G.planet.id === 'pyra' && G.prog.story.step === STEP.done && !G.nearPlace && !G.cine && !G.dialogue && !G.warping && !(G.combatT > 0) && Math.hypot(G.player.x / PX - PED.x, G.player.y / PX - PED.z) < 2.2) G.nearPlace = { kind: 'odd', text: 'fly through the Gate once more', use: flyAgain };
+  if (G.planet.id === 'pyra' && G.prog.story.step === STEP.done && !G.nearPlace && !G.cine && !G.dialogue && !G.warping && !(G.combatT > 0) && Math.hypot(G.player.x / PX - PED.x, G.player.y / PX - PED.z) < 2.2) G.nearPlace = { kind: 'odd', text: trueFifth() ? 'sit down with her' : 'fly through the Gate once more', use: flyAgain };
   if (G.planet.id !== 'pyra' || !storyOver() || G.prog.found.p_chair) return;
+  if (trueFifth() && storyFlag('line') && Math.hypot(G.player.x / PX - WALK_SEAT.x, G.player.y / PX - WALK_SEAT.z) < 2.9 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Last Stone', 'Nobody sits here now. Where the rain fell, the rock is dry.', ''); saveGame(); return; }
   if (!fiveKeys()) { if (vossSits() && Math.hypot(G.player.x / PX - WALK_SEAT.x, G.player.y / PX - WALK_SEAT.z) < 2.9 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Last Stone', 'He sits with an open hand on his knee and does not look up. Rain falls into it.', ''); saveGame(); } return; }
   if (R.chair && Math.hypot(G.player.x / PX - CHAIR.x, G.player.y / PX - CHAIR.z) < 3.4 && !(G.combatT > 0)) { G.prog.found.p_chair = 1; placeCard('Recording', 'The Admiral\'s Chair', 'He sits with the fifth key in both hands and does not look up. On the ground beside him somebody has left an apple.', ''); saveGame(); }
 }
