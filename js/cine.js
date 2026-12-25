@@ -78,7 +78,7 @@ function cineCamera() {
 function updateCine(dt) {
   const c = G.cine;
   if (!c) return;
-  c.t += dt * (c.pace || 1); c.seen = (c.seen || 0) + Math.min(dt, 0.1); skipHint();
+  c.t += dt * (c.pace ?? 1); c.seen = (c.seen || 0) + Math.min(dt, 0.1); skipHint();
   const s = c.shots[c.i];
   if (s.tick) s.tick(Math.min(1, c.t / s.dur), dt);
   if (c.place > 0) { c.place -= dt; cardPlace(); }
