@@ -95,7 +95,9 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/wardrobe.js`, `js/cloth.js`, `js/kits.js`, `js/flora.js`, `js/greenwood.js`, `js/worldtrees.js` | Clothes, the cape, what people use, small plants, the trees |
 | `js/street.js` with `assets/street.js` | Street clothes of the hero: tracksuit, hoodie, quilted jacket, cap, beanie, sneakers |
 | `js/dress.js` | "Change clothes" in the pause menu, on the page of `js/avatar.js` |
-| `js/hangout.js` | People on Earth in street clothes: six who stand about, three among those who walk by |
+| `js/hangout.js` | People on Earth in street clothes: four who stand about two by two, three among those who walk by |
+| `js/today.js`, `js/todaywear.js`, `js/todayfar.js` | Earth, the people of today in the crowd: who they are (24 looks, `TODAY_LOOKS`), how many there are in which street, their bodies, their walk and their hands, the light of the lamps on them; their clothes; their shapes from afar |
+| `js/stranded.js` | Earth, six people of today with a name and the others who wait: where they stand before and after their street comes home, what they say and when, the bench at the football court |
 | `js/ahead.js` | Asks the graphics chip early, one thing at a time, for what the last hour of the story needs, so that no picture waits for it |
 | `js/earthwake.js` | Earth wakes up in the dark of the film of the arrival: cars, wheels and passers-by are made there a step per picture, and the door of the ship waits for them |
 | `js/ready.js` | The cover at the start and at every landing: a world is made a step per picture behind a cloud with its name and a bar; a watchdog if a driver never says that it is ready |

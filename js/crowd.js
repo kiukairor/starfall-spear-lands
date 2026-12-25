@@ -29,16 +29,25 @@ const CROWD_COATS = ['#2a2b2e', '#38322b', '#2e3128', '#20262f', '#3d3a35', '#2f
 const CROWD_UMBRELLAS = ['#1e2024', '#22252a', '#1c2026', '#26272a', '#2a2c32', '#202124', '#4a1c20', '#1e3a32', '#232c40', '#574326'];
 function newWalker(x, z, more) {
   const id = CROWD.id++, r = i => earthRnd(id * 3.7 + i, i * 1.9);
-  return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.6 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, coatHex: id % 37 === 11 ? CROWD_RED : undefined, woman: r(11) < 0.5, thing: null }, more);
+  return Object.assign({ id, x, z, a: r(1) * TAU, side: r(2) < 0.5 ? 1 : -1, L: -(0.72 + r(3) * 0.5), v: 0, pace: 0.9 + r(4) * 0.35, mode: 'walk', t: 0, step: r(5) * 9, age: 0, um: r(6) < 0.42 ? Math.floor(r(7) * CROWD_UMBRELLAS.length) : -1, coat: Math.floor(r(8) * CROWD_COATS.length), tall: 0.93 + r(9) * 0.13, still: 0, dodge: 0, dl: 0, lift: 0, down: 1, look: null, talks: 0, chat: -99, px: x, pz: z, chk: r(10) * 2, seen: -99, coatHex: id % 37 === 11 ? CROWD_RED : undefined, woman: r(11) < 0.5, thing: null }, more);
 }
 // Over the open ground of a square somebody is always going somewhere, not along the wall but straight through the rain.
 function squareSpot() { const hx = CROWD.hx, hz = CROWD.hz, Q = EARTH_SQUARES.filter(s => Math.hypot(s[1] - hx, s[2] - hz) < 70 + Math.max(s[3], s[4])); if (!Q.length) return null; const s = Q[Math.floor(Math.random() * Q.length)], x = s[1] + (Math.random() * 2 - 1) * s[3], z = s[2] + (Math.random() * 2 - 1) * s[4], d = landD(x, z); return d < -5 && !crowdEdge(x, z) && Math.hypot(x - hx, z - hz) > 7 && earthY(x, z) < 36 ? [x, z] : null; }
+// The ground has a height under every roof, too: whoever was set down on one stood beside the football court without ever getting a body, a figure without a face.
+const onRoof = (x, z) => earthHigh(x, z) - earthY(x, z) > 3;
+// People stop where there is light: beside a lamp that burns, or before a lit window of a street that is home. They look out into the street. { x, z, a }, or null
+function lampSpot() {
+  if (typeof EL === 'undefined' || !EL.on) return null; const hx = CROWD.hx, hz = CROWD.hz, near = (x, z, m) => { const d = Math.hypot(x - hx, z - hz); return d > 6 && d < m; }, L = EL.on.filter(l => !l.job && !l.fixed && !l.f && !l.up && l.dx !== undefined && l.k > 0.5 && near(l.x, l.z, 80)), S = typeof EHOME === 'undefined' || !EHOME.lit ? [] : EHOME.lit.filter(q => near(q.x, q.z, 80) && homeAt(q.x, q.z)), n = Math.floor(Math.random() * (L.length + S.length)), side = Math.random() < 0.5 ? -1 : 1;
+  let x, z, a; if (n < L.length) { const l = L[n], r = (0.8 + Math.random() * 0.9) * side, o = laneFar(l.x + l.dx * 0.5, l.z + l.dz * 0.5) > 1.7 ? 0.35 + Math.random() * 0.5 : -0.5; x = l.x + l.dx * o - l.dz * r; z = l.z + l.dz * o + l.dx * r; a = Math.atan2(l.dx, l.dz) - side * (0.2 + Math.random() * 0.7); } /* turned to the head of the lamp */ else if (S.length) { const q = S[n - L.length], r = side * (0.2 + Math.random() * q.l); x = q.x + q.nx * 1.15 + q.dx * r; z = q.z + q.nz * 1.15 + q.dz * r; a = Math.atan2(q.nx, q.nz) + (Math.random() - 0.5) * 2; } else return null;
+  return landD(x, z) < -0.6 && laneFar(x, z) > 1.7 && !crowdEdge(x, z) && !onRoof(x, z) ? { x, z, a } : null;
+}
 function crowdSpawn(first) {
+  if (Math.random() < 0.5 && dawnK() < 0.5 && CROWD.list.filter(w => w.mode === 'lamp').length < crowdSize()[0] * 0.17) { const q = lampSpot(), here = q ? CROWD.list.filter(w => Math.abs(w.x - q.x) + Math.abs(w.z - q.z) < 5) : []; if (q && here.length < 2 && !here.some(w => Math.hypot(w.x - q.x, w.z - q.z) < 0.9) && (first || crowdHidden(q.x, q.z))) { const w = newWalker(q.x, q.z, { mode: 'lamp', a: q.a, a0: q.a, t: 30 + Math.random() * 90 }); w.um = -1; CROWD.list.push(w); return w; } }
   if (Math.random() < 0.3 && CROWD.list.filter(w => w.sq && w.mode === 'cross').length < crowdSize()[0] * 0.14) { const q = squareSpot(); if (q && (first || crowdHidden(q[0], q[1])) && !CROWD.list.some(w => Math.abs(w.x - q[0]) + Math.abs(w.z - q[1]) < 3)) { const a = Math.random() * TAU, w = newWalker(q[0], q[1], { mode: 'cross', sq: true, to: a, a, over: -3, t: 70 }); CROWD.list.push(w); return w; } }
-  const L = CROWD.list, a = Math.random() * TAU, r = first ? 9 + Math.random() ** 1.15 * (CROWD_R - 9) : 26 + Math.random() ** 1.3 * (CROWD_R - 26); // most of them where one can see them
+  const go = !first && Math.hypot(CROWD.hvx, CROWD.hvz) > 1.5 && Math.random() < 0.7 /* most come from where you are going */, L = CROWD.list, a = go ? Math.atan2(CROWD.hvz, CROWD.hvx) + (Math.random() - 0.5) * 2 : Math.random() * TAU, r = first ? 9 + Math.random() ** 1.5 * (CROWD_R - 9) : 26 + Math.random() ** 1.6 * (CROWD_R - 26); // most of them where one can see them
   let x = CROWD.hx + Math.cos(a) * r, z = CROWD.hz + Math.sin(a) * r;
   if (x < 8 || z < 8 || x > 952 || z > 952) return null; const w = newWalker(x, z); let d = 9; for (let i = 0; i < 6; i++) { d = crowdField(x, z); const m = w.L - d; if (Math.abs(m) < 0.12) break; if (d > 6) return null; x += cwG[0] * m; z += cwG[1] * m; }
-  if (Math.abs(d - w.L) > 0.3 || crowdEdge(x, z) || Math.random() > CROWD_PIECE[earthPiece(x, z)]) return null; if (!first && !crowdHidden(x, z)) return null; if (earthY(x, z) > 36) return null; // not on roofs
+  if (Math.abs(d - w.L) > 0.3 || crowdEdge(x, z) || Math.random() > CROWD_PIECE[earthPiece(x, z)]) return null; if (!first && !crowdHidden(x, z)) return null; if (earthY(x, z) > 36 || onRoof(x, z)) return null;
   for (const q of L) if (Math.abs(q.x - x) + Math.abs(q.z - z) < 2.4) return null; w.x = w.px = x; w.z = w.pz = z; crowdField(x, z); w.a = Math.atan2(cwG[0] * w.side, -cwG[1] * w.side); L.push(w);
   if (moodBand(earthPiece(x, z)) > 0 && w.um >= 0 && Math.random() < 0.34 && dawnK() < 0.5) { const m = newWalker(x, z, { mode: 'with', um: -1, mate: w }); w.mate = m; L.push(m); } // two under one
   return w;
@@ -81,9 +90,10 @@ function stepCrowd(dt) {
   const roof = earthHigh(hx, hz) - earthY(hx, hz) > 6; // up here the street is far below
   // as many as belong here: fewer when the morning is still far and the rain is hard
   const want = S[0] * (dawnK() > 0.5 ? 0.9 : 0.72) * (1 - 0.18 * (G.rain ? G.rain.k : 0)); let n = CROWD.first > 0 ? 90 : 5; while (n-- > 0 && L.length < want) { crowdSpawn(CROWD.first > 0); if (CROWD.first > 0) CROWD.first--; } if (L.length >= want) CROWD.first = 0;
-  CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; CROWD.up = Math.max(0, (CROWD.up || 0) - dt); const rain = G.rain ? G.rain.k : 0; let gone = false;
+  CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; CROWD.up = Math.max(0, (CROWD.up || 0) - dt); const rain = G.rain ? G.rain.k : 0, speed = Math.hypot(CROWD.hvx, CROWD.hvz); let gone = false;
   for (const w of L) {
     const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz) + (roof ? w.cage || w.court !== undefined /* who waits at the football court: js/stranded.js */ ? 0 : 60 : w.court !== undefined ? 60 : 0); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
+    if (d > 58 && !w.keep && speed > 1.5 && dx * CROWD.hvx + dz * CROWD.hvz < 0 && (CROWD.tick + w.id) % 24 === 0) { w.off = true; gone = true; continue; } // you have gone on: they are needed in the street you are coming to
     if (!w.keep && (d > CROWD_OUT || w.age > 90 && d > 62 && (CROWD.tick + w.id) % 60 === 0 && crowdHidden(w.x, w.z, 125))) { w.off = true; gone = true; continue; }
     stepWalker(w, h, d, rain);
   }
@@ -94,10 +104,10 @@ function lookUp(w) { const q = earthPlaces().hanging.at; w.look = [q[0], q[1], 9
 function stepWalker(w, dt, d, rain) {
   const band = moodBand(earthPiece(w.x, w.z)), dawn = dawnK() > 0.5, hx = CROWD.hx, hz = CROWD.hz; w.band = band; w.t -= dt; w.lift = damp(w.lift, w.wantLift || 0, 5, dt); w.wantLift = 0; w.look = null;
   if (w.mode === 'with') { const m = w.mate; if (!m || m.gone || m.off) { w.mode = 'walk'; w.um = 0; return; } const s = Math.sin(m.a), c = Math.cos(m.a), x = m.x - c * 0.44 - s * 0.06, z = m.z + s * 0.44 - c * 0.06, k = Math.min(1, dt * 7); w.x += (x - w.x) * k; w.z += (z - w.z) * k; w.a += Math.atan2(Math.sin(m.a - w.a), Math.cos(m.a - w.a)) * k; w.v = m.v; w.down = 0; w.step = m.step + 0.3; w.look = m.look; return; } // on the right, half a step behind
-  w.down = damp(w.down, dawn || band === 2 ? 0 : band === 1 ? 0.25 : 1, 2, dt); const X0 = w.x, Z0 = w.z; let wall = crowdField(w.x, w.z), gx = cwG[0], gz = cwG[1], gk = cwG[2], want = w.pace * (dawn ? 1 : band === 0 ? 1.42 : band === 1 ? 1.2 : 1.05) * (1 + rain * 0.2), aim = null, push = 0;
+  w.down = damp(w.down, dawn || band === 2 ? 0 : band === 1 ? 0.2 : w.now ? 0.3 : 0.55, 2, dt); /* heads may be down, but no face is hidden */ const X0 = w.x, Z0 = w.z; let wall = crowdField(w.x, w.z), gx = cwG[0], gz = cwG[1], gk = cwG[2], want = w.pace * (dawn ? 1 : band === 0 ? 1.42 : band === 1 ? 1.2 : 1.05) * (1 + rain * 0.2), aim = null, push = 0;
   // cars first: early, sideways, to the nearer wall
   let danger = 0; for (const c of CROWD.cars) { const rx = w.x - c.x, rz = w.z - c.z, q = Math.hypot(rx, rz); if (q > 6 + c.v * 2.4 || c.v < 0.6) continue; const ux = Math.cos(c.h), uz = Math.sin(c.h), on = rx * ux + rz * uz, off = Math.abs(rx * uz - rz * ux), half = (c.wid || 1.7) / 2 + 0.75; if (on > -(c.len || 3) / 2 - 0.4 && on < 3 + c.v * 2.2 && off < half + 0.5) danger = Math.max(danger, 1 - on / (4 + c.v * 2.2)); if (off < half && Math.abs(on) < (c.len || 3) / 2 + 0.5) { const s = rx * -uz + rz * ux < 0 ? -1 : 1; push = 1; w.pushX = -uz * s; w.pushZ = ux * s; } if (q < 5 && c.v > 6.5 && rain > 0.22 && G.time - w.seen > 12) { w.seen = G.time; w.shake = 1.2; CROWD.splash = w; } }
-  if (danger > 0 && w.mode !== 'fixed') { w.dodge = 1.1; if (w.mode === 'cross' && wall < -3) { /* nearly over: run on */ want = 3.4; } else if (w.mode !== 'cross') { w.dl = 0.45; } }
+  if (danger > 0 && w.mode !== 'fixed') { w.dodge = 1.1; if (w.mode === 'cross' && wall < -3) { /* nearly over: run on */ want = w.calm ? 1.9 : 3.4; } else if (w.mode !== 'cross') { w.dl = 0.45; } }
   w.dodge -= dt; w.shake = Math.max(0, (w.shake || 0) - dt);
   switch (w.mode) {
     case 'fixed': w.v = 0; if (d < 6 && !w.blind) w.look = [hx, hz]; if (CROWD.up > 0 && w.queue !== undefined) lookUp(w); if (w.act2) w.act2(w, dt); if (!w.keepA && w.look && d < 4) crowdTurn(w, Math.atan2(hx - w.x, hz - w.z), dt * 2); if (!push) return; break;
@@ -106,6 +116,7 @@ function stepWalker(w, dt, d, rain) {
     case 'look': want = 0; if (w.t < 0) { w.mode = 'walk'; w.side = -w.side; w.a += Math.PI; w.free = 3; } else w.down = 1; break;
     case 'shelter': want = wall < -0.5 ? 0.8 : 0; aim = Math.atan2(gx, gz); if (!want) { crowdTurn(w, Math.atan2(-gx, -gz), dt * 3); if (d < 7) w.look = [hx, hz]; } if (rain < 0.58 && w.t < 0) w.mode = 'walk'; break;
     case 'wait': want = 0; crowdTurn(w, Math.atan2(-gx, -gz), dt * 3); if (w.t < 0) w.mode = 'walk'; break;
+    case 'lamp': want = 0; crowdTurn(w, w.a0 + Math.sin(G.time * 0.23 + w.id) * 0.35, dt * 1.5); if (w.t < 0) { w.mode = 'walk'; w.free = 1; } break; // in the light, with nowhere to go
     case 'cross': aim = w.to; w.over = Math.min(w.over, wall); want *= 1.15; if (w.over < -2 && wall > w.L - 0.1 || w.t < 0) { w.mode = 'walk'; w.free = 1; } if (danger > 0 && wall > -2.2) { w.mode = 'walk'; } break;
   }
   if (w.mode === 'walk') {
@@ -130,6 +141,7 @@ function stepWalker(w, dt, d, rain) {
   if (!G.kart && d < 2.6 && w.mode !== 'fixed' && !G.cine) { const fx = Math.sin(w.a), fz = Math.cos(w.a), ahead = -(rx * fx + rz * fz) / (d || 1); if (d < 3) w.look = [hx, hz];
     if (w.mode === 'walk' && ahead > 0.55 && d < 1.7) { if (fast < 0.6) { w.still += dt; if (w.still < 1.5) want = 0; else w.pass = -1.5; w.wantLift = 1; } else { w.pass = wall > -1.3 ? -1.1 : 0.4; want *= 0.7; } } else w.still = Math.max(0, w.still - dt);
     if (d < 0.62) { const s = (0.62 - d) / (d || 1); w.x += rx * s; w.z += rz * s; } } else w.still = 0;
+  if (!w.look && d < 10 && d > 2 && !G.kart && w.id % 4 && Math.sin(G.time * 0.45 + w.id * 1.7) > -0.3) w.look = [hx, hz]; // a glance for whoever carries a spear through the rain
   if (push) { const s = Math.min(0.14, dt * 5); w.x += w.pushX * s; w.z += w.pushZ * s; w.lift = 1; w.look = [hx, hz]; }
   if (w.talks > G.time) { w.look = [hx, hz]; w.wantLift = 1; }
   if (aim !== null) crowdTurn(w, aim, dt * (w.dodge > 0 ? 9 : 4.5));
