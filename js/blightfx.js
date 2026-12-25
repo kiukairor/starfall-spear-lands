@@ -395,7 +395,7 @@ function blDue(own) {
 // that needs them. So they are fetched one by one, the first a second after the last was begun, with half a second between two.
 function blAsk() {
   const A = BLA, L = A.begun; while (L.length && !L[0].program) L.shift(); if (!L.length) return true; if (performance.now() < A.last + A.wait) return false; const gl = R.renderer.getContext(); if (A.par === undefined) A.par = gl.getExtension('KHR_parallel_shader_compile') || null;
-  if (!A.par || gl.getProgramParameter(L[0].program, A.par.COMPLETION_STATUS_KHR)) { L.shift().getUniforms(); A.last = performance.now() - A.wait + 500; } return !L.length;
+  if (!A.par || performance.now() > A.last + A.wait + 6000 /* a browser that never says it */ || gl.getProgramParameter(L[0].program, A.par.COMPLETION_STATUS_KHR)) { L.shift().getUniforms(); A.last = performance.now() - A.wait + 500; } return !L.length;
 }
 function blGive(L) { // the next one of them to the chip; false when there is none left. What makes nothing new takes no time: then the one after it, up to 3 ms
   const r = R.renderer, S = R.scene, P = r.info.programs, n = P.length, was = r.getRenderTarget(), check = r.debug.checkShaderErrors, t0 = performance.now(); let q; if (!L.length) return false;
