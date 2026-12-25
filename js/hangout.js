@@ -1,15 +1,13 @@
-// EARTH, people who are out in this rain because they like it: in tracksuits, hoodies and quilted jackets, two by two, at the football cage, at the wall of the station and before the city hall.
+// EARTH, people who are out in this rain because they like it: in tracksuits, hoodies and quilted jackets, two by two, at the wall of the station and before the city hall. (Those who wait at the football court: js/stranded.js.)
 // They wear what the hero can wear (js/street.js) and have a place of their own in the crowd (crowdPut), so everybody walks round them. Near by they have a body, from afar they are one of the many.
 //   does: warm (rubs the hands before the mouth) · pocket (both hands in the pocket of the hoodie) · zip (in the pockets of the jacket, up to the wrist: a sleeve that ends beside the pocket looks as if there were no hand) · phone; `to` is the one who stands beside, `eyes` what there is to look at
 // And a few of those who walk by wear the same things (HANG_WALK): they are walkers of the crowd like all others, only with a body of their own when one comes near.
 const HANG = { world: null, list: [], walk: [], buildT: 0, phone: null }, HANG_NEAR = 42;
 const HANG_PEOPLE = [
-  { x: 726.0, z: 246.0, a: 0.05, does: 'pocket', to: 1, eyes: [724, 256], look: { figure: 'stout', face: 'b', skin: '#c5936f', hair: 'short', hairColor: '#5f5a55', beard: 'short', suit: 'hoodie', outfit: '#535a4c', pants: '#35353a', headgear: 'cap', shoes: 'sneakers', shoeColor: '#b9b4a6' } },
-  { x: 727.1, z: 245.9, a: -0.25, does: 'warm', to: 0, eyes: [729, 257], look: { figure: 'woman', face: 'c', skin: '#6c452e', hair: 'braids', hairColor: '#17130f', suit: 'puffer', outfit: '#80684a', pants: '#343d4c', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#34373c' } },
-  { x: 546.4, z: 374.9, a: 0.45, does: 'zip', to: 3, look: { figure: 'man', face: 'd', body: 'slim', skin: '#9b6a49', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#4b5461', pants: '#bfb7a6', headgear: 'capback', shoes: 'sneakers', shoeColor: '#6d3a33' } },
-  { x: 547.6, z: 375.2, a: -0.55, does: 'pocket', to: 2, look: { temper: 'warm', figure: 'woman', face: 'b', skin: '#cfa083', hair: 'ponytail', hairColor: '#6d3d26', suit: 'hoodie', outfit: '#6b5540', pants: '#343d4c', headgear: 'none', shoes: 'sneakers', shoeColor: '#4b6672' } },
-  { x: 490.2, z: 540.2, a: 0.35, does: 'phone', to: 5, when: () => !earthProg().done.e_plates, look: { figure: 'woman', face: 'e', body: 'strong', skin: '#c5936f', hair: 'bun', hairColor: '#5f5a55', suit: 'track', outfit: '#514a58', pants: '#41372c', headgear: 'none', shoes: 'sneakers', shoeColor: '#716682' } },
-  { x: 491.5, z: 540.4, a: -0.5, does: 'zip', to: 4, when: () => !earthProg().done.e_plates, look: { temper: 'warm', figure: 'man', face: 'a', body: 'strong', skin: '#40281a', hair: 'crop', hairColor: '#17130f', beard: 'short', suit: 'puffer', outfit: '#343d4c', pants: '#4a4a48', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#5c6449' } },
+  { x: 546.4, z: 374.9, a: 0.45, does: 'zip', to: 1, look: { figure: 'man', face: 'd', body: 'slim', skin: '#9b6a49', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#4b5461', pants: '#bfb7a6', headgear: 'capback', shoes: 'sneakers', shoeColor: '#6d3a33' } },
+  { x: 547.6, z: 375.2, a: -0.55, does: 'pocket', to: 0, look: { temper: 'warm', figure: 'woman', face: 'b', skin: '#cfa083', hair: 'ponytail', hairColor: '#6d3d26', suit: 'hoodie', outfit: '#6b5540', pants: '#343d4c', headgear: 'none', shoes: 'sneakers', shoeColor: '#4b6672' } },
+  { x: 490.2, z: 540.2, a: 0.35, does: 'phone', to: 3, when: () => !earthProg().done.e_plates, look: { figure: 'woman', face: 'e', body: 'strong', skin: '#c5936f', hair: 'bun', hairColor: '#5f5a55', suit: 'track', outfit: '#514a58', pants: '#41372c', headgear: 'none', shoes: 'sneakers', shoeColor: '#716682' } },
+  { x: 491.5, z: 540.4, a: -0.5, does: 'zip', to: 2, when: () => !earthProg().done.e_plates, look: { temper: 'warm', figure: 'man', face: 'a', body: 'strong', skin: '#40281a', hair: 'crop', hairColor: '#17130f', beard: 'short', suit: 'puffer', outfit: '#343d4c', pants: '#4a4a48', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#5c6449' } },
 ];
 const HANG_WALK = [
   { figure: 'woman', face: 'd', skin: '#9b6a49', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#4d3037', pants: '#35353a', headgear: 'cap', shoes: 'sneakers', shoeColor: '#b9b4a6' },
@@ -19,7 +17,7 @@ const HANG_WALK = [
 const hgP = new THREE.Vector3(), hgE = new THREE.Vector3(), hgL = [new THREE.Vector3(), new THREE.Vector3()], hgV = Array.from({ length: 5 }, () => new THREE.Vector3()), hgM = new THREE.Matrix4(), hgN = new THREE.Matrix4(), hgQ = new THREE.Quaternion();
 function hangWarm() { streetFit(); for (const t of [STREET.pic, STREET.nor]) if (t && R.renderer.initTexture) R.renderer.initTexture(t); } // the big pictures of the clothes go to the graphics card while one lands, not when one walks round a corner
 function hangFree(o) { if (!o.m) return; o.m.removeFromParent(); freeMade(o.m); o.m = null; o.shut = false; if (o.w) o.w.noCoat = false; }
-// The mast beside the football court has four painted lamps; as long as it is night they really shine: on the wet felt, on the wire and on the two who stand there. One more entry in the town's list of lamps: no draw call, no program, no more lamps at a time than before.
+// The mast beside the football court has four painted lamps; as long as it is night they really shine: on the wet felt, on the wire and on those who wait there. One more entry in the town's list of lamps: no draw call, no program, no more lamps at a time than before.
 const HANG_MAST = [2.7, 32], hgC = new THREE.Color('#ffe2b8'); // for bodies: how strong, how far
 const HANG_COURT = [2, 8.7, -7.2, 27, [15, 12.6, 9.4]]; // along the court, over its floor, across it; how far; colour
 function hangCourt(on) { if (on === HANG.court || !EL.extra) return; HANG.court = on; if (!on) { earthLight('court', null); return; } const [u, h, v, reach, col] = HANG_COURT, [x, z] = cageFrom(u, v); earthLight('court', x, earthHigh(CAGE.x, CAGE.z) + h, z, reach, col); }
@@ -39,7 +37,7 @@ function viewHangout(dt) {
     if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic) { hangBody(o, q.look); }
     const show = !!o.m && d < HANG_NEAR; o.w.noCoat = show; if (o.m) o.m.visible = show; if (show) hangPose(o, d, dt);
   }
-  const most = GFX.quality === 'high' ? 3 : GFX.quality === 'mid' ? 2 : 0; HANG.walk.forEach((o, i) => { // on the weaker levels the six are enough
+  const most = GFX.quality === 'high' ? 3 : GFX.quality === 'mid' ? 2 : 0; HANG.walk.forEach((o, i) => { // on the weaker levels the four are enough
     let w = o.w; if (w && (w.gone || w.off || w.mode === 'with' || !CROWD.list.includes(w))) { hangFree(o); w.ownModel = false; w = o.w = null; } if (!on || i >= most) { if (w) { hangFree(o); w.ownModel = false; o.w = null; } return; }
     if (!w && (HANG.pickT = (HANG.pickT || 0) - dt) < 0) { HANG.pickT = 0.5; w = o.w = CROWD.list.find(k => k.mode === 'walk' && !k.keep && !k.body && !k.ownModel && !k.mate && k.hd > 45 && k.hd < 110 && k.woman === (o.q.figure === 'woman')) || null; if (w) Object.assign(w, { ownModel: true, coatHex: o.q.outfit }); }
     if (!w) return; const d = w.hd ?? 99; if (o.m && d > HANG_NEAR + 14) hangFree(o); if (!o.m && d < HANG_NEAR + 8 && HANG.buildT <= 0 && HUMANS.ready && STREET.pic) { hangBody(o, o.q); }
