@@ -159,12 +159,12 @@ function readySheet(id, el, night, up) {
   LANDING.told = !!G.told;
 }
 function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
-  const Y = READY, now = performance.now(), sheet = +$('cloud').style.opacity > 0.5 || dark || el.classList.contains('quiet'), wait = !sheet && readyKnown(id); Y.due = wait ? now + READY_SHORT : 0; Y.up = sheet ? 0 : now + (wait ? READY_SHORT : 0);
-  el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
+  const Y = READY, now = performance.now(), from = Y.from || now, sheet = +$('cloud').style.opacity > 0.5 || dark || el.classList.contains('quiet'), wait = !sheet && readyKnown(id) && now - from < READY_SHORT; Y.due = wait ? from + READY_SHORT : 0; Y.up = sheet ? 0 : Y.due || now;
+  el.style.animationDelay = wait ? Math.round(Y.due - now) + 'ms' : ''; el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
 }
 // Whoever has been on this world before may be through in a moment, and a cover that only flashes up is worse than none. So there the old picture stays for the first 0.4 seconds, and nothing is drawn over it (readyGate); the cover comes only if it takes longer
-// (style.css: the browser shows it by itself, even while the page is at work), and then it stays 0.6 seconds at least. When a sheet is up already, the cloud or the black, the cover is simply that one, and its name comes after 0.4 seconds.
-const READY_SHORT = 400, READY_STAY = 600, readyKnown = id => { try { return (JSON.parse(localStorage.getItem(READY_KEY)) || {})[id] > 0; } catch (e) { return false; } };
+// (style.css: the browser shows it by itself, even while the page is at work), and then it stays 0.4 seconds at least. The building of the world counts: whoever calls loadPlanet() without readyLand() has built it before the cover is asked for (READY.from). When a sheet is up already, the cloud or the black, the cover is simply that one, and its name comes after 0.4 seconds.
+const READY_SHORT = 400, READY_STAY = 400, readyKnown = id => { try { return (JSON.parse(localStorage.getItem(READY_KEY)) || {})[id] > 0; } catch (e) { return false; } };
 const readyStays = t => { const Y = READY; return !!Y.up && t >= Y.up && t < Y.up + READY_STAY; };
 function readyOff() { // the cover goes: slowly, or without a trace if nobody has seen it yet
   const Y = READY, el = $('landing'), unseen = Y.due && performance.now() < Y.due; if (unseen) el.style.transition = 'none'; el.classList.remove('on', 'late'); document.body.classList.remove('held'); if (unseen) { void el.offsetWidth; el.style.transition = ''; } Y.due = Y.up = 0;
@@ -218,7 +218,7 @@ function readySpeak(all = true) { // the cover opens
 { const was = window.onKeyPress; window.onKeyPress = function (k, printed = k) { if (!READY.hold && !READY.building) was.apply(this, arguments); else if (k === 'm' || printed === 'm') toggleMute(); else captainKey(k); }; }
 { const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
-{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
+{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; READY.from = performance.now(); const v = load.apply(this, arguments); readyWorld(id); READY.from = 0; if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
 function readyWorld(id) {
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
   readyClock(id); readyCover(id); Y.hold = true; readyHush(); const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; readyOff(); readySpeak(); } });
