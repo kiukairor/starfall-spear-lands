@@ -14,6 +14,14 @@
 - **The people are cross**, and each of them has a reason. The best thing anybody will say about you is "not bad".
 - **You cannot get lost**: **R** shows the way, on foot and at the wheel, and the map of the town is worth a look.
 - **The story goes on from the gate on Pyra.** Whoever has already seen the end finds a new first step in the old saved game. What waits there is not told here.
+- **Street clothes for your hero**: a tracksuit, a hoodie and a quilted jacket, with a cap, a cap worn backwards or a beanie. In the new row *Shoes*
+  there are boots as before, or sneakers with an air cushion in the heel, in six colours. You choose them where you make a new hero.
+- **Change clothes in the pause menu**: the hero you already play can put on something else as well: hair, beard, headgear, cape (or no cape), suit,
+  shoes and all colours. It works when you stand free on a world; otherwise the button says why not.
+- **Capes now lie on the shoulders**: they start at the neck, run over both shoulders and are held in front by two golden clasps, in every suit, for
+  women and men. If you do not want one, press *No cape*, at the top right where you choose your clothes.
+- **Whoever is stuck at the wheel gets help**: after a few seconds a line says which keys get you out, and if that does not work, **R** puts the car back
+  on the road. **R** no longer leads through houses.
 - Everybody on Earth speaks, and Radio Night plays all night.
 - *Light*, for small old laptops, works here too: the town then needs about half the memory it takes on *Balanced*.
 - Games of older versions go on where they stopped, with every weapon, credit, key and friend.

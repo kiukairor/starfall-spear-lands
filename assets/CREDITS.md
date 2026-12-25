@@ -12,6 +12,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Hood | `donitz_monk_robe_hood` by donitz, MakeHuman community assets | CC0 |
 | Long skirt (shape) | `toigo_long_full_skirt` by Toigo, MakeHuman community assets | CC0 |
 | All haircuts and beards, headband, bandana, visor, helmets, crown, coat tails, belt, scarf, mask, cloth and leather | made for this game | same as the game |
+| Street clothes, caps and sneakers (`assets/street.js`) | made for this game | same as the game |
 | "Trooper" body (Vanguard) | Adobe Mixamo, from the three.js examples | Mixamo licence (royalty-free in projects) |
 | Rocks (moon_rock_02/03), barrel, military crate, fern | Poly Haven | CC0 |
 | Ground photos (grass, mud, sand, rock, snow), stone, bark, metal textures | Poly Haven | CC0 |
