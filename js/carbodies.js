@@ -15,18 +15,19 @@ function carUnpack(root) {
 }
 function askCars() {
   if (CAR3.ask || !window.SF_ASSETS || !THREE.GLTFLoader) return; CAR3.ask = true;
-  for (const kind of ['city', 'cab', 'van', 'trolley', 'tug', 'moped', 'trike', 'boat']) { const key = 'earth_' + kind; if (SF_ASSETS[key]) parseGlb(key).then(g => { SF_ASSETS[key] = null; carMade(kind, carUnpack(g.scene)); }).catch(e => console.warn('The ' + kind + ' keeps its simple shape:', e)); }
+  for (const kind of ['city', 'cab', 'van', 'etown', 'family', 'trolley', 'tug', 'moped', 'trike', 'boat']) { const key = 'earth_' + kind; if (SF_ASSETS[key]) parseGlb(key).then(g => { SF_ASSETS[key] = null; carMade(kind, carUnpack(g.scene)); }).catch(e => console.warn('The ' + kind + ' keeps its simple shape:', e)); }
 }
 function carMade(kind, root) {
   if (kind === 'tug') { porterMade(root); return; } if (OPEN_HOLD[kind]) { openMade(kind, root); if (kind === 'moped') wardenMade(); dropRows(...['+', '-', '~', '!', 's'].map(n => kind + n)); packWheels(); return; }
   const S = roadShape(kind), file = kind === 'trolley' ? 'bus' : kind, at = n => root.getObjectByName(file + '_' + n), join = L => { const g = THREE.BufferGeometryUtils.mergeBufferGeometries(L); g.userData.keep = true; g.computeBoundingSphere(); return g; }, m4 = new THREE.Matrix4(), near = at('near'); if (kind === 'trolley') { trolleyMade(root, near, at('far'), join, m4); return; }
+  if (isToday(kind)) root.traverse(o => { const a = o.isMesh && o.geometry.attributes.aK; if (!a || o.geometry.userData.lit) return; o.geometry.userData.lit = true; for (let i = 0; i < a.count; i++) { const l = a.getY(i); if (l === 1 || l === 2) a.setY(i, l + 0.2); } }); // its lamps are white
   const run = at('run').geometry, wheel = at('wheel').geometry, round = (g, [x, z, r]) => { const w = g.clone(); if (x < 0) w.rotateY(Math.PI); w.translate(x, r, z); return w; }, K = { run, wheel, far: at('far').geometry, still: join([run, ...S.wheels.map(w => round(wheel, w))]) }, parts = [], blades = [];
   for (const o of near.children) { if (/^wheel_/.test(o.name)) { if (o.name === 'wheel_fl') K.ownWheel = o.geometry; continue; } if (/^wiper_/.test(o.name)) { blades.push(o); continue; } o.updateMatrix(); parts.push(o.geometry.clone().applyMatrix4(m4.copy(o.matrix))); }
   K.own = join(parts); if (blades.length) { K.wiper = blades[0].geometry; K.wipers = blades.map(b => ({ p: b.position.clone(), q: b.quaternion.clone() })); }
   for (const n of ['run', 'wheel', 'far', 'ownWheel', 'wiper']) if (K[n]) K[n].userData.keep = true;
   // where the lamps are: the middle of what glows, on the left side
   const P = run.attributes.position.array, A = run.attributes.aK.array, mid = kindOf => { let n = 0, x = 0, y = 0, z = 0; for (let i = 0; i < P.length / 3; i++) if (Math.round(A[i * 4 + 1]) === kindOf && P[i * 3] > 0.2) { n++; x += P[i * 3]; y += P[i * 3 + 1]; z += P[i * 3 + 2]; } return n ? [x / n, y / n, z / n + Math.sign(z) * 0.05] : null; }, two = (q, old) => (q ? [q, [-q[0], q[1], q[2]]] : old);
-  K.lamps = two(mid(1), S.lamps); K.tails = two(mid(2), S.tails); CAR3.wheel = CAR3.wheel || wheel; if (CAR3.wheel === wheel) CAR3.wheelR = S.wheels[0][2]; K.wheelK = S.wheels[0][2] / CAR3.wheelR; CAR3.kinds[kind] = K;
+  K.lamps = two(mid(1), S.lamps); K.tails = two(mid(2), S.tails); if (isToday(kind)) K.wheelR = S.wheels[0][2]; /* its own wheel */ else { CAR3.wheel = CAR3.wheel || wheel; if (CAR3.wheel === wheel) CAR3.wheelR = S.wheels[0][2]; K.wheelK = S.wheels[0][2] / CAR3.wheelR; } CAR3.kinds[kind] = K; if (kind === 'family') { CAR3.kinds.taxi = K; K.roof = 0; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < 0.35 && P[i + 2] > -0.9 && P[i + 2] < 0.4) K.roof = Math.max(K.roof, P[i + 1]); dropRows('taxi+', 'taxi-'); }
   dropRows(kind + '+', kind + '-'); packWheels(); WHEELS.dirty = true; // drawn anew with the real body
 }
 // The trolleybus: there is one in the whole town, so it is never an instance of many: the fine one near you, the simple one far away; its poles and its front door move.

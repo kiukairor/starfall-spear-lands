@@ -1,7 +1,7 @@
 // carlook.js : what fifty years and one night of rain do to a car. For the Earth cars (paint, glass), worked out from the point on the car itself: no pictures, no extra draw call.
 //   carLook(shader, { near: true, sky: { value: THREE.Color } })     call it at the END of onBeforeCompile of the paint; the paint must read aK into the varying vec4 vKn (painted | lamp | rough | metal).
 //   near: false leaves out drops and the wavy metal (cars far from you, level Fast).   sky: what one sees through the far window; without it the colour of the fog.
-// Glass knows its car by its own blue: 1 small car, 2 cab, 3 van, 0 plain dark glass. Behind it stand seats, dashboard and steering wheel, and the light of the windows opposite.
+// Glass knows its car by its own blue: 1 small car, 2 cab, 3 van, 4 the trolleybus' cab, 5 and 6 the small electric and the family car of today, 0 plain dark glass. Behind it stand seats, dashboard and steering wheel, and the light of the windows opposite.
 // The lamps of the street as the town's own materials read them (js/earthlook.js): on paint their light, its gleam on the wet and a pale rim from the sky; in the glass their picture.
 const CAR_LAMPS = { p: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -999, 0, 1)) }, c: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, out: { value: new THREE.Color(0.10, 0.125, 0.15) } };
 const CAR_LOOK = {
@@ -38,9 +38,10 @@ const CAR_LOOK = {
       return t;
     }
     vec3 lkroom(vec3 o, vec3 d, float id, vec3 sky) {   // what stands behind the glass
-      vec4 A = id < 1.5 ? vec4(0.905, 1.31, 0.665, -0.475) : id < 2.5 ? vec4(0.955, 1.36, 0.80, -0.47) : id < 3.5 ? vec4(1.31, 1.90, 0.87, 9.0) : vec4(1.38, 2.60, 1.12, 9.0);         // sill, roof, half width, pillar
-      vec4 B = id < 1.5 ? vec4(-1.52, 0.62, -0.26, -1.10) : id < 2.5 ? vec4(-1.62, 0.66, -0.22, -1.12) : id < 3.5 ? vec4(0.18, 1.62, 0.50, -9.0) : vec4(4.0, 5.36, 4.42, -9.0);       // back, front, front seats, bench
-      if (id > 2.5 && o.z < 0.0) return vec3(0.004);
+      bool now = id > 4.5 && id < 6.5, shut = id > 2.5 && !now;
+      vec4 A = now ? (id < 5.5 ? vec4(0.985, 1.405, 0.68, -0.35) : vec4(1.09, 1.56, 0.75, -0.41)) : id < 1.5 ? vec4(0.905, 1.31, 0.665, -0.475) : id < 2.5 ? vec4(0.955, 1.36, 0.80, -0.47) : id < 3.5 ? vec4(1.31, 1.90, 0.87, 9.0) : vec4(1.38, 2.60, 1.12, 9.0);         // sill, roof, half width, pillar
+      vec4 B = now ? (id < 5.5 ? vec4(-1.60, 0.84, -0.16, -1.02) : vec4(-1.86, 0.88, -0.14, -1.10)) : id < 1.5 ? vec4(-1.52, 0.62, -0.26, -1.10) : id < 2.5 ? vec4(-1.62, 0.66, -0.22, -1.12) : id < 3.5 ? vec4(0.18, 1.62, 0.50, -9.0) : vec4(4.0, 5.36, 4.42, -9.0);       // back, front, front seats, bench
+      if (shut && o.z < 0.0) return vec3(0.004);
       vec3 i = 1.0 / (d + step(abs(d), vec3(1e-4)) * 1e-4); float t = 99.0, u; vec3 c = vec3(0.0); float sx = A.z * 0.50, top = A.x + 0.13;
       for (int k = 0; k < 2; k++) { float s = k == 0 ? 1.0 : -1.0;
         u = min(lkball(o, d, vec3(s * sx, top - 0.16, B.z), vec3(0.235, 0.24, 0.085)), lkbox(o, i, vec3(s * sx, top - 0.45, B.z + 0.03), vec3(0.22, 0.32, 0.06))); if (u < t) { t = u; vec3 p = o + d * u; c = vec3(0.030, 0.024, 0.020) * (0.35 + 0.9 * smoothstep(top - 0.30, top + 0.06, p.y)) * (0.90 + 0.10 * smoothstep(0.1, 0.3, abs(fract(p.x * 14.0) - 0.5))); }
@@ -50,11 +51,12 @@ const CAR_LOOK = {
       { vec3 n = normalize(vec3(0.0, 0.42, -0.9)), q = vec3(sx, A.x + 0.035, B.y - 0.42); u = dot(q - o, n) / dot(d, n); vec3 p = o + d * u - q; float r = length(p); if (u > 0.0 && u < t && (abs(r - 0.175) < 0.013 || (abs(p.y) < 0.012 && r < 0.175))) { t = u; c = vec3(0.018); } }
       if (uDrv > 0.5 && dot(vViewPosition, vViewPosition) < 1600.0) { vec3 nn = vec3(0.0, 1.0, 0.0), cc = vec3(0.0); u = lkman(o, d, vec3(sx, A.x + 0.06, B.z + 0.02), vec3(sx, A.x + 0.035, B.y - 0.42), cc, nn, t);
         if (u < t) { t = u; float lamp = max(dot(nn, normalize(vec3(-0.25, -0.35, 0.9))), 0.0), top = 0.35 + 0.65 * max(nn.y, 0.0); return cc * (sky * (0.9 + 1.6 * top) + vec3(0.052, 0.042, 0.030) * lamp * (0.4 + 0.6 * uDrv)); } }   // the dashboard lights them a little from below
+      if (now && uDrv > 0.5) { u = min(lkbox(o, i, vec3(0.0, A.x + 0.055, B.y - 0.30), vec3(0.135, 0.070, 0.008)), lkbox(o, i, vec3(sx, A.x + 0.055, B.y - 0.27), vec3(0.11, 0.035, 0.008))); if (u < t) { vec3 p = o + d * u; return d.z < 0.0 ? vec3(0.008) : p.x < sx - 0.13 ? mix(vec3(0.030, 0.050, 0.062), vec3(0.30, 0.33, 0.30), step(0.80, lkn(vec3(p.xy * 60.0, 3.0))) + step(abs(p.x + 0.4 * (p.y - A.x - 0.05)), 0.006)) : vec3(0.05) + vec3(0.30, 0.32, 0.30) * step(0.55, lkn(vec3(p.xy * 90.0, 9.0))); } }   // the two screens of a car of today, lit while somebody drives
       { float m = lkball(o, d, vec3(0.0, A.y - 0.07, B.y - 0.36), vec3(0.11, 0.032, 0.02)); if (m < t) { t = m; c = vec3(0.03); } }
       if (t < 90.0) return c * (0.50 + 5.0 * dot(sky, vec3(0.333)));
       vec3 lo = vec3(-A.z, -0.2, B.x), hi = vec3(A.z, A.y, B.y), e = max((lo - o) * i, (hi - o) * i); float x = min(min(e.x, e.y), e.z); vec3 p = o + d * x; float open = 0.0;
       if (x == e.x) open = smoothstep(A.x, A.x + 0.015, p.y) * smoothstep(A.y - 0.02, A.y - 0.05, p.y) * smoothstep(0.045, 0.06, abs(p.z - A.w)) * smoothstep(B.x + 0.24, B.x + 0.30, p.z - (p.y - A.x) * 0.45) * smoothstep(B.y - 0.02, B.y - 0.06, p.z + (p.y - A.x) * 1.0);
-      else if (x == e.z) open = smoothstep(A.x + 0.02, A.x + 0.04, p.y) * smoothstep(A.y - 0.03, A.y - 0.06, p.y) * smoothstep(A.z - 0.10, A.z - 0.14, abs(p.x)) * (id > 2.5 && d.z < 0.0 ? 0.0 : 1.0);
+      else if (x == e.z) open = smoothstep(A.x + 0.02, A.x + 0.04, p.y) * smoothstep(A.y - 0.03, A.y - 0.06, p.y) * smoothstep(A.z - 0.10, A.z - 0.14, abs(p.x)) * (shut && d.z < 0.0 ? 0.0 : 1.0);
       return mix(vec3(0.007, 0.0075, 0.008), sky * mix(0.30, 0.75, smoothstep(-0.10, 0.12, d.y)), open);
     }
     vec3 lkdrops(vec3 p, vec3 n) {   // drops that sit on the skin: slope (two directions) and how much of a drop there is
@@ -68,22 +70,23 @@ const CAR_LOOK = {
         float mud = 1.0 - smoothstep(0.20, 0.36 + 0.34 * n1, p.y + 0.10 * (n2 - 0.5)); mud = max(mud, smoothstep(0.62, 0.80, n2 * 0.6 + n3 * 0.4) * (1.0 - smoothstep(0.35, 0.85, p.y)) * 0.8);
         float run = smoothstep(0.52, 0.86, lkn(vec3(p.x * 24.0, p.y * 1.3 + vCi * 9.0, p.z * 24.0))) * side * smoothstep(0.15, 0.6, n1 + 0.2);
         float rust = smoothstep(0.66, 0.80, lkn(p * 7.5 + vCi * 17.0) * 0.62 + n2 * 0.38) * (1.0 - smoothstep(0.34, 0.60, p.y)) + smoothstep(0.80, 0.88, lkn(p * 11.0 + 5.0) * 0.7 + n3 * 0.3) * 0.8;
-        float old = 0.55 + 0.45 * n1; diffuseColor.rgb *= mix(1.0, 0.72 + 0.4 * n1, 0.7) * (1.0 - 0.42 * run) * (1.0 - 0.10 * n3);
+        float fresh = step(vKn.z, 0.24); mud *= 1.0 - 0.72 * fresh; run *= 1.0 - 0.75 * fresh; rust *= 1.0 - fresh;   /* a car of today: a wet week, not fifty years */
+        float old = (0.55 + 0.45 * n1) * (1.0 - 0.6 * fresh); diffuseColor.rgb *= mix(1.0, 0.72 + 0.4 * n1, 0.7 - 0.55 * fresh) * (1.0 - 0.42 * run) * (1.0 - 0.10 * n3);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.030, 0.012) * (0.6 + 0.8 * n3), clamp(rust, 0.0, 0.85)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.040, 0.033, 0.026) * (0.7 + 0.6 * n2), clamp(mud * 0.88, 0.0, 0.9));
-        roughnessFactor = clamp(roughnessFactor + 0.20 * old * up + 0.10 * run + 0.45 * mud + 0.5 * rust + 0.07 * (n2 - 0.5), 0.05, 1.0);
+        roughnessFactor = clamp(roughnessFactor + 0.20 * old * up + 0.10 * run + 0.45 * mud + 0.5 * rust + 0.07 * (1.0 - fresh) * (n2 - 0.5), 0.05, 1.0);
         #ifdef CAR_NEAR
-          float hh = 0.0045 * lkn(p * vec3(4.2, 5.0, 3.4) + 3.0) + 0.0016 * lkn(p * 9.0); vec3 dq = vec3((p.x - (vCi > 0.5 ? 0.36 : -0.34)) / 0.17, (p.y - 0.70) / 0.085, p.z < -1.6 ? 0.0 : 9.0); dq.y += 0.35 * dq.x; float dd = dot(dq, dq); hh -= 0.020 * exp(-dd * 1.6) - 0.006 * exp(-pow(abs(dd - 1.5), 2.0) * 2.0) * step(dd, 5.0);
+          float hh = 0.0045 * lkn(p * vec3(4.2, 5.0, 3.4) + 3.0) + 0.0016 * lkn(p * 9.0); vec3 dq = vec3((p.x - (vCi > 0.5 ? 0.36 : -0.34)) / 0.17, (p.y - 0.70) / 0.085, p.z < -1.6 ? 0.0 : 9.0); dq.y += 0.35 * dq.x; float dd = dot(dq, dq); hh *= 1.0 - 0.85 * fresh; hh -= (1.0 - fresh * step(vCi, 0.8)) * (0.020 * exp(-dd * 1.6) - 0.006 * exp(-pow(abs(dd - 1.5), 2.0) * 2.0) * step(dd, 5.0));
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(abs(det) * normal - gr);
           vec3 dr = lkdrops(p, on); normal = normalize(normal + 0.30 * (dr.x * normalize(sx) + dr.y * normalize(sy)) * dr.z); roughnessFactor = mix(roughnessFactor, 0.06, dr.z * 0.8);
         #endif
-        vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; float rim = pow(1.0 - max(dot(lv, normal), 0.0), 3.0), clean = 1.0 - 0.85 * max(mud, clamp(rust, 0.0, 1.0)), edge = smoothstep(3.0, 14.0, length(fwidth(on)) / max(length(fwidth(p)), 1e-4)) * smoothstep(40.0, 12.0, length(vViewPosition)); lklamps(normal, rr, 70.0, l1, l2);
-        totalEmissiveRadiance += diffuseColor.rgb * l1 * 0.45 + (l2 * (0.05 + 0.5 * rim) + l1 * edge * 0.15 + lkstreet(rr, uCarOut) * (0.22 + 0.9 * rim + 1.0 * edge)) * clean;
+        vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; float rim = pow(1.0 - max(dot(lv, normal), 0.0), 3.0), glad = 1.0 + 0.7 * fresh, clean = 1.0 - 0.85 * max(mud, clamp(rust, 0.0, 1.0)), edge = smoothstep(3.0, 14.0, length(fwidth(on)) / max(length(fwidth(p)), 1e-4)) * smoothstep(40.0, 12.0, length(vViewPosition)); lklamps(normal, rr, 70.0 + 110.0 * fresh, l1, l2); diffuseColor.rgb *= mix(1.0, 0.58 + 0.62 * max(dot(lv, normal), 0.0), fresh);   /* metal in the paint: darker where one looks along it */
+        totalEmissiveRadiance += diffuseColor.rgb * l1 * 0.45 + (l2 * (0.05 * glad * glad + 0.5 * rim) + l1 * edge * 0.15 + lkstreet(rr, uCarOut) * (0.22 * glad + 0.9 * rim + 1.0 * edge)) * clean;
       } else if (glass > 0.5) {
         float id = floor(vColor.b * 255.0 + 0.5); vec3 sky = uCarSky;
         #ifdef USE_FOG
           sky = mix(fogColor, uCarSky, uCarSkyOn);
         #endif
-        if (id > 0.5) { vec3 room = lkroom(p, ed, id, sky); float film = 0.35 + 0.65 * lkn(p * 5.0); if (on.z > 0.35) { vec2 w1 = (p.xy - vec2(0.30, id < 1.5 ? 0.90 : id < 2.5 ? 0.95 : 1.30)) * vec2(1.0, 1.35), w2 = w1 + vec2(id < 1.5 ? 0.52 : 0.62, 0.0); float L = id < 1.5 ? 0.46 : 0.54; film *= min(smoothstep(L - 0.02, L + 0.03, length(w1)), smoothstep(L - 0.02, L + 0.03, length(w2))); }
+        if (id > 0.5) { vec3 room = lkroom(p, ed, id, sky); float film = 0.35 + 0.65 * lkn(p * 5.0); if (on.z > 0.35) { vec4 wp = id < 1.5 ? vec4(0.30, 0.90, 0.52, 0.46) : id < 2.5 ? vec4(0.30, 0.95, 0.62, 0.54) : id < 4.5 || id > 6.5 ? vec4(0.30, 1.30, 0.62, 0.54) : id < 5.5 ? vec4(0.36, 0.985, 0.63, 0.50) : vec4(0.40, 1.09, 0.70, 0.54); vec2 w1 = (p.xy - wp.xy) * vec2(1.0, 1.35), w2 = w1 + vec2(wp.z, 0.0); float L = wp.w; film *= min(smoothstep(L - 0.02, L + 0.03, length(w1)), smoothstep(L - 0.02, L + 0.03, length(w2))); }
           float run = smoothstep(0.62, 0.9, lkn(vec3(p.x * 30.0, p.y * 1.5, p.z * 30.0))); float fr = pow(1.0 - clamp(dot(on, -ed), 0.0, 1.0), 3.0); totalEmissiveRadiance += room * (1.0 - 0.75 * fr) * (1.0 - 0.30 * film); diffuseColor.rgb = vec3(0.004) + vec3(0.030, 0.029, 0.026) * film * (0.45 + 0.55 * run); roughnessFactor = 0.05 + 0.16 * film; }
         { vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; lklamps(normal, rr, 260.0, l1, l2); float gf = 0.06 + 0.94 * pow(1.0 - max(dot(lv, normal), 0.0), 4.0); totalEmissiveRadiance += l2 * (0.10 + 0.6 * gf) + lkstreet(rr, uCarOut) * (0.34 + 0.8 * gf); }
         #ifdef CAR_NEAR
