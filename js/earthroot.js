@@ -14,7 +14,7 @@ function rootMat(F, town) {
     s.vertexShader = 'attribute vec4 aK; varying float vKd; varying vec3 vP, vN0;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKd = aK.x; vP = position; vN0 = normal;');
     s.fragmentShader = (lite ? '#define LITE\n' : '') + (lay ? '#define LAY\nuniform highp sampler2DArray uSt;\n' : '') + `uniform float uRT; uniform mat3 normalMatrix; varying float vKd; varying vec3 vP, vN0; vec3 rN, rE; float rR;
       float s1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5); }
-      float s3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(s1(i), s1(i + vec3(1,0,0)), f.x), mix(s1(i + vec3(0,1,0)), s1(i + vec3(1,1,0)), f.x), f.y), mix(mix(s1(i + vec3(0,0,1)), s1(i + vec3(1,0,1)), f.x), mix(s1(i + vec3(0,1,1)), s1(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      float s3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 q = (i.x + vec4(0, 1, 0, 1)) * 127.1 + (i.y + vec4(0, 0, 1, 1)) * 311.7, k = fract(sin(q + i.z * 74.7) * 43758.5), l = fract(sin(q + (i.z + 1.0) * 74.7) * 43758.5); vec2 m = mix(mix(k.xz, k.yw, f.x), mix(l.xz, l.yw, f.x), f.z); return mix(m.x, m.y, f.y); }
       vec4 crag(vec3 q) { vec3 i = floor(q - 0.5), C = i; float d1 = 9.0, d2 = 9.0; for (int k = 0; k < 8; k++) { vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), r = c + 0.1 + 0.8 * vec3(s1(c), s1(c + 17.0), s1(c + 31.0)) - q; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; C = c; } else if (d < d2) d2 = d; } float e = smoothstep(0.0, 0.09, sqrt(d2) - sqrt(d1)); return vec4((vec3(s1(C + 5.0), s1(C + 9.0), s1(C + 13.0)) - 0.5) * e, e); }
       vec4 layer(vec2 q, vec2 dx, vec2 dy, float k) {
       #ifdef LAY

@@ -919,7 +919,7 @@ exports.SAY = {
   aria_57jra4: { say: 'The star that fell on Haven was us. [p=0.5] Twelve times. [p=0.45] It will not fall again. [p=0.55] I checked. [p=0.6] Once.', speed: 0.93, takes: 4 },
   aria_1e3da6a: { say: 'I was a circle. [p=0.35] Now I am a line. [p=0.4] A line has an end. [p=0.6] I find, [p=0.05] I do not mind.', speed: 0.87, takes: 4 },
   aria_18obkmp: { say: 'Thank you for waking me. [p=0.6] Every time. [p=0.8] Tomorrow I shall have to do it myself.', speed: 0.89, takes: 4 },
-  lio_kftccz: { say: 'Lumen? [p=0.4] It is Lio. [p=0.4] I am at nine. [p=0.45] Is it meant to keep going?', speed: 1.0, takes: 4 },
+  lio_kftccz: { say: 'Lumen? [p=0.4] It is Lio. [p=0.4] I am at nine. [p=0.45] Is it meant to keep going?', speed: 1.0, takes: 4 }, // c13: a real question. The voice always sinks here, so the melody of "going" is redrawn before it speaks: 6 semitones up (work folder, voices/gen/melody.py)
   aria_1lp5uw9: { say: 'Yes, Lio. [p=0.45] That is the idea.', speed: 0.96, takes: 4 },
   aria_1c6hxnv: { say: 'Again? [p=0.55] No. [p=0.6] But sit down. [p=0.45] [I](/ˈI/) will tell it.', speed: 0.88, takes: 4 },
   aria_zrk1yr: { say: 'I did not go round last night. [p=0.4] I looked at the ceiling instead. [p=0.6] I do not have a ceiling.', speed: 0.95, takes: 4 },

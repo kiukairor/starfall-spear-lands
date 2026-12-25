@@ -985,7 +985,7 @@ function buildFlock(planet) {
 
 function updateLand() {
   const live = R.ldt || 0; // js/live.js: the match and the games of the children count, so they get the step of the rules
-  updateCity(live); viewAnomaly(live); viewBuddy(live); viewEvening(live); viewRelics(live); viewGate(live); viewPedestals(live); viewDragon(live); viewMatch(R.dt || 0); viewDive(live); viewKiln(live); viewChapter(live); viewRider(); viewCars(live); if (LAND.layout.city) viewEarth(live); viewChair(); viewWalk(live); viewPage(); viewConvoy();
+  updateCity(live); viewAnomaly(live); viewBuddy(live); viewEvening(live); viewRelics(live); viewGate(live); viewPedestals(live); viewDragon(live); viewMatch(R.dt || 0); viewDive(live); viewKiln(live); viewChapter(live); viewRider(); viewCars(live); if (LAND.layout.city) viewEarth(live); viewChair(); viewWalk(live); viewFifth(); viewPage(); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water

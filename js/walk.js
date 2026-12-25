@@ -13,6 +13,7 @@ const WALK_SLIT = { x: 108.5, z: 13.3, h: 2.5 }; // between the two of you
 const WALK_STONES = [0, 1, 2, 3, 4, 5].map(i => ({ x: 112.7 + [0, 0.35, -0.1, 0.25, 0.05, -0.75][i], z: 36.6 - i * 4.62, h: i === 5 ? 0.52 : 2.35 + [0.25, -0.2, 0.4, 0, 0.15][i], a: [0.08, -0.12, 0.05, 0.16, -0.06, 0.3][i] }));
 const WALK_SEAT = WALK_STONES[5];
 const walkOwed = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && stepIs('voss') && !storyFlag('walked');
+const slitDay = () => !!G.prog && !!G.prog.earth && !!G.prog.earth.dawn; // Earth has its morning: no more rain comes through, only light
 const vossSits = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && stepPast('voss') && !fiveKeys() && !storyFlag('vossGone');
 const slitOpen = () => !!G.prog && !!G.planet && G.planet.id === 'pyra' && (stepFrom('voss') || !!WALK.film);
 // Somebody speaks, or the silence after it is not over yet: it begins when the voice ends.
@@ -40,12 +41,12 @@ function walkAir(u) { const q = easeIO(clamp(WALK.dusk || 0, 0, 1)); if (q <= 0)
 // ---------- What stands there ----------
 
 // Rain out of a gap in the air, no wider than a hand: the slit itself, the threads of rain, the wet rock and the steam are one mesh and one shader.
-const RAIN_GLSL = `uniform float T, k, wide, near; varying vec2 seen; varying vec2 vQ; varying float vKind, vSeed; ${HZ_NOISE}`;
+const RAIN_GLSL = `uniform float T, k, wide, near, morn; varying vec2 seen; varying vec2 vQ; varying float vKind, vSeed; ${HZ_NOISE}`;
 function makeSlit(steam = true, drops = 90) {
   const P = [], Q = [], E = [], I = [], quad = (kind, seed, x, z) => { const b = P.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x, 0, z); Q.push(u, v); E.push(kind, seed); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }, rnd = seededRandom(23);
   quad(3, 0, 0, 0); quad(0, 0, 0, 0); for (let i = 0; i < drops; i++) quad(1, rnd(), (rnd() - 0.5) * 0.12, 0.02 + rnd() * rnd() * 0.75); if (steam) for (let i = 0; i < 9; i++) quad(2, (i + rnd() * 0.6) / 9, (rnd() - 0.5) * 0.5, 0.1 + rnd() * 0.6);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('e', new THREE.Float32BufferAttribute(E, 2)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 0 }, near: { value: 1 }, wide: { value: 1 }, high: { value: WALK_SLIT.h }, uHill: HILL_UNIFORM },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { T: SC_TIME, k: { value: 0 }, near: { value: 1 }, morn: { value: 0 }, wide: { value: 1 }, high: { value: WALK_SLIT.h }, uHill: HILL_UNIFORM },
     vertexShader: HILL_GLSL + `uniform float T, k, wide, high; attribute vec2 q, e; varying vec2 vQ, seen; varying float vKind, vSeed;
       float h2(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       void main() { vQ = q; vKind = e.x; vSeed = e.y; vec4 w = modelMatrix * vec4(position, 1.0), o = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); float gy = o.y + hillY(o.xz); w.y += hillY(w.xz);
@@ -56,17 +57,18 @@ function makeSlit(steam = true, drops = 90) {
         else { w.xyz = o.xyz + vec3(q.x * 1.5, 0.0, (q.y - 0.36) * 2.6); w.y = gy + 0.025; }
         gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: RAIN_GLSL + `
-      void main() { vec3 day = vec3(0.62, 0.72, 0.80); vec4 c = vec4(0.0);
+      void main() { vec3 day = mix(vec3(0.62, 0.72, 0.80), vec3(1.0, 0.76, 0.46), morn); vec4 c = vec4(0.0);
         if (vKind < 0.5) { float y = vQ.y, way = (n2(vec2(y * 4.3, 2.0)) - 0.5) * 0.17 + (n2(vec2(y * 17.0, 5.0)) - 0.5) * 0.045, x = abs(vQ.x - way), end = smoothstep(0.0, 0.16, y) * smoothstep(1.0, 0.62, y);
           float w = 0.004 + 0.105 * end * (0.35 + 0.65 * n2(vec2(y * 8.0 + step(way, vQ.x) * 31.0, 1.0 + T * 0.04)) + 0.45 * n2(vec2(y * 31.0 + step(way, vQ.x) * 13.0, 3.0))), core = smoothstep(w, w - 0.018, x), rim = exp(-abs(x - w) * 46.0) * (0.25 + 0.75 * end) * smoothstep(1.0, 0.93, y) * smoothstep(0.0, 0.03, y), halo = exp(-x * 5.5) * 0.075 * end * (1.0 - smoothstep(0.6, 1.0, x));
           // What stands behind it: a grey sky, a roof, one window with a light in it, a wet street. It moves as things do that are far behind a gap.
           float X = vQ.x * 0.42 + seen.x, roof = 0.60 + 0.05 * step(0.03, X) - 0.10 * step(0.16, X) + 0.07 * step(X, -0.10); vec3 far = mix(vec3(0.190, 0.232, 0.270), vec3(0.105, 0.136, 0.170), y); far = mix(vec3(0.026, 0.032, 0.042), far, smoothstep(roof - 0.012, roof + 0.012, y));
           far += vec3(0.95, 0.52, 0.20) * smoothstep(0.022, 0.012, abs(X + 0.012)) * smoothstep(0.034, 0.024, abs(y - 0.47)); float wet = smoothstep(0.27, 0.22, y); far = mix(far, vec3(0.062, 0.078, 0.095) + vec3(0.50, 0.26, 0.10) * smoothstep(0.03, 0.0, abs(X + 0.012 + 0.008 * sin(y * 90.0 + T))) * n2(vec2(X * 30.0, y * 60.0 + T)), wet);
-          c = vec4(far * core + day * (rim * 0.34 + halo), clamp(core + rim * 0.5 + halo, 0.0, 1.0)); }
+          far = mix(far, mix(vec3(1.0, 0.80, 0.52) * (0.95 - 0.35 * y), vec3(0.20, 0.145, 0.10) + vec3(0.62, 0.40, 0.20) * wet, smoothstep(roof + 0.012, roof - 0.012, y)), morn); // Earth has its morning
+          c = vec4(far * core + day * (rim * 0.34 + halo * (1.0 + 1.2 * morn)), clamp(core + rim * 0.5 + halo, 0.0, 1.0)); }
         else if (vKind < 1.5) { float a = smoothstep(1.0, 0.2, abs(vQ.x)) * smoothstep(0.0, 0.3, vQ.y) * smoothstep(1.0, 0.7, vQ.y) * smoothstep(0.0, 0.08, vSeed); c = vec4(day * 1.15, a * 0.55); }
         else if (vKind < 2.5) { float r = length(vec2(vQ.x, vQ.y * 2.0 - 1.0)), n = n2(vQ * 2.3 + vec2(vSeed * 9.0, -T * 0.5)); c = vec4(vec3(0.50, 0.46, 0.46), smoothstep(1.0, 0.1, r) * n * 0.20 * smoothstep(0.0, 0.15, vSeed) * smoothstep(1.0, 0.45, vSeed)); }
         else { vec2 p = vec2(vQ.x, vQ.y * 2.0 - 0.9); float r = length(p * vec2(1.0, 0.8)), n = n2(p * 3.0 + 7.0), wet = smoothstep(0.95, 0.35, r + (n - 0.5) * 0.7), line = exp(-abs(p.x) * 9.0) * smoothstep(1.0, 0.0, abs(p.y)), rip = smoothstep(0.8, 1.0, n2(p * 11.0 + T * 3.0)); c = vec4(day * (line * 0.34 + rip * 0.10) * wet, wet * (0.62 + 0.3 * line)); }
-        gl_FragColor = vec4(c.rgb, c.a * k * near);
+        if (vKind > 0.5) c.a *= vKind > 2.5 ? 1.0 - 0.75 * morn : 1.0 - morn; gl_FragColor = vec4(c.rgb, c.a * k * near);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` }));
@@ -107,7 +109,7 @@ function legTo(m, s, knee, foot) { // the same for a leg: so that he sits on thi
 const SLITRAIN = { g: null, k: 0, drop: 0, film: null };
 function rainSound(dt) {
   const c = AUDIO.ctx; if (!c || c.state !== 'running' || !NATURE.out) return; const S = WALK.view && WALK.world === R.world ? WALK.view.slit : null, P = R.camera.position;
-  const k = SLITRAIN.k = SLITRAIN.film !== null ? SLITRAIN.film : S && S.visible && G.planet.id === 'pyra' && !G.flight ? S.material.uniforms.k.value * Math.pow(clamp(1 - Math.hypot(P.x - WALK_SLIT.x, P.z - WALK_SLIT.z) / 17, 0, 1), 1.3) : 0;
+  const k = SLITRAIN.k = SLITRAIN.film !== null ? SLITRAIN.film : S && S.visible && G.planet.id === 'pyra' && !G.flight && !slitDay() ? S.material.uniforms.k.value * Math.pow(clamp(1 - Math.hypot(P.x - WALK_SLIT.x, P.z - WALK_SLIT.z) / 17, 0, 1), 1.3) : 0;
   if (!SLITRAIN.g) {
     if (k <= 0) return; const s = c.createBufferSource(), lay = (type, f, q, vol) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; s.connect(b).connect(g).connect(SLITRAIN.g); };
     SLITRAIN.g = c.createGain(); SLITRAIN.g.gain.value = 0; s.buffer = AUDIO.noise; s.loop = true; lay('bandpass', 1900, 0.5, 0.085); lay('highpass', 5200, 0.6, 0.03); lay('lowpass', 420, 0.5, 0.045); s.start();
@@ -119,7 +121,7 @@ function rainSound(dt) {
 function viewWalk(dt) {
   rainSound(dt); if (WALK.on) { GUIDE.idle = 0; GUIDE.want = null; } // nobody repeats the goal while he speaks
   const V = WALK.view; if (!V || WALK.world !== R.world) return; const want = WALK.on || WALK.film ? 1 : 0; WALK.dark += (want - WALK.dark) * Math.min(1, dt * 0.55); { const to = want || (stepIs('keys') && (PED.film || G.dialogue) ? (PED.film === 'still' ? 0.97 : PED.held ? 0.92 : 0.72) : 0); WALK.dusk = (WALK.dusk || 0) + (to - (WALK.dusk || 0)) * Math.min(1, dt * 0.7); walkDim(WALK.dusk); } if (WALK.words && !Voice.now && G.time > WALK.words) walkWords('');
-  const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
+  const S = V.slit, open = slitOpen(), sk = S.material.uniforms.k; sk.value += ((open ? 1 : 0) - sk.value) * Math.min(1, dt * 1.2); S.visible = sk.value > 0.01; S.material.uniforms.morn.value = slitDay() ? 1 : 0; S.material.uniforms.near.value = clamp((Math.hypot(R.camera.position.x - WALK_SLIT.x, R.camera.position.z - WALK_SLIT.z) - 2.2) / 1.4, 0, 1); // it never stands in the lens
   if (WALK.glove && WALK.glove.g.visible) { handLight(); WALK.lit = true; } else if (WALK.lit) { WALK.lit = false; R.lantern.color.set('#9fe8ff'); }
   const here = walkOwed() || WALK.on || WALK.film || vossSits(); if (!here) { if (WALK.man) WALK.man.m.visible = false; return; } if (!FHANDS.ask) askHands();
   const M = vossMan(); if (!M) return; const m = M.m, W = WALK, sits = vossSits() || W.film === 'sit'; m.visible = !(W.film === 'gone');
@@ -255,7 +257,7 @@ function vossHand(extra, lines, done) {
       { dur: 13.5, fov: 21, start: () => { if (!H.fine && FHANDS.h) { const o = H.g; H = vossGlove(); H.g.position.copy(o.position); H.g.rotation.copy(o.rotation); R.scene.add(H.g); o.removeFromParent(); freeMade(o); W.glove = H; } H.g.visible = true; if (W.man) W.man.m.visible = false; W.film = 'gone'; }, tick: (t, dt) => { MOOD.thunder = 0; if (t > 0.10 && !H.said) { H.said = true; filmSay(...lines[2]); } { const k = clamp((t - 0.12) / 0.26, 0, 1); H.open(easeIO(k), t * 13.5, k); } },
         at: (t, pos, look) => { const k = easeIO(t); pos.set(hand.x - 0.62 + k * 0.05, hand.y + 0.34 + k * 0.03, hand.z + 0.30 - k * 0.04); look.set(hand.x - 0.06, hand.y + 0.0, hand.z + 0.01); } },
       { dur: 9.4, fov: 40, start: () => { H.g.visible = false; W.film = 'sit'; filmSay(...lines[3]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x + 1.5 - k * 0.1, y + 1.15 + k * 0.1, S.z - 1.7); look.set(S.x - 2.0, y + 1.25, S.z + 1.2); } },
-      ...(lines[4] ? [{ dur: 9.2, fov: 40, start: () => { G.prog.story.flags.vossGone = true; filmSay(...lines[4]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 1.4 - k * 0.25, y + 1.5, S.z + 1.9 - k * 0.3); look.set(WALK_SLIT.x, y + 1.7 + k * 0.5, WALK_SLIT.z); } }] : []), // R13: only rain, a hand wide. Whoever turns round finds the stone empty: he went first
+      ...(lines[4] ? [{ dur: 9.2, fov: 40, start: () => { G.prog.story.flags.vossGone = true; p.x = (S.x - 2.2) * PX; p.y = (S.z + 2.9) * PX; p.angle = R.cam.yaw = Math.atan2(WALK_SLIT.z - S.z - 2.9, WALK_SLIT.x - S.x + 2.2); filmSay(...lines[4]); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(S.x - 1.4 - k * 0.25, y + 1.5, S.z + 1.9 - k * 0.3); look.set(WALK_SLIT.x, y + 1.7 + k * 0.5, WALK_SLIT.z); } }] : []), // R13: only rain, a hand wide. Whoever turns round finds the stone empty: he went first
     ], () => { H.g.removeFromParent(); returnHands(); freeMade(H.g); W.glove = null; W.film = null; R.handsFree = false; G.hush = false; scoreRelease(); R.cam.ready = false; after(); }, { rare: true });
   };
   if (extra.length) playDialogue(extra, film); else film();

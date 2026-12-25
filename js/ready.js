@@ -78,9 +78,9 @@ function readyAfter() {
 // Models and pictures of the scenery that are still being unpacked: the world is planted again when they come.
 const readyLoading = () => !!(window.SF_ASSETS && THREE.GLTFLoader && SCENERY.version < 2 && !SCENERY.done); // done also when one of them is missing: then nobody waits for it
 { const was = frame; frame = function (ts) {
-  const Y = READY; if (Y.building) { lastFrame = ts; requestAnimationFrame(frame); return; } // the old world is gone, the new one is not there yet
+  const Y = READY; if (Y.building) { lastFrame = ts; return; } // the old world is gone, the new one is not there yet
   if (!Y.on) { was(ts); return; } const w = G.warping;
-  if (!Y.open && Y.left && Y.pics % 6 && !G.flight) { lastFrame = ts; requestAnimationFrame(frame); readyBefore(); try { if (BLA.queue.length) blArriveStep(); renderScene(); } finally { readyAfter(); } return; } // nothing changes behind the cover: five pictures of six are only drawn, not reckoned anew (a film on a stage of its own is a flight: there the world would be drawn, which nobody sees)
+  if (!Y.open && Y.left && Y.pics % 6 && !G.flight) { lastFrame = ts; readyBefore(); try { if (BLA.queue.length) blArriveStep(); renderScene(); } finally { readyAfter(); } return; } // nothing changes behind the cover: five pictures of six are only drawn, not reckoned anew (a film on a stage of its own is a flight: there the world would be drawn, which nobody sees)
   if (Y.hold) { G.warping = true; if (G.flight) lastFrame = ts - 1; /* a ride does not listen to that: it gets a thousandth of a second */ } readyBefore(); try { was(ts); } finally { if (Y.hold) G.warping = w; readyAfter(); } // behind the cover nothing happens yet: no enemy, no film
 }; }
 

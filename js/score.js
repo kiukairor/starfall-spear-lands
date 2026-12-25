@@ -247,7 +247,7 @@ function scoreEngine() {
 setInterval(() => { const E = SCORE.live; if (E && AUDIO.ctx.state === 'running') { E.muted = AUDIO.muted; E.tick(); } }, 140);
 
 const scoreCurrent = () => (SCORE.live ? SCORE.live.playing.filter(P => !P.dead).pop() : null);
-function scoreCue(name, { hold = false, soft = false } = {}) { if (!SCOREBOOK[name]) { console.warn('No such music:', name); return false; } SCORE.cue = { name, hold, soft }; SCORE.hushTill = 0; return true; }
+function scoreCue(name, { hold = false, soft = false } = {}) { if (!SCOREBOOK[name]) { console.warn('No such music:', name); return false; } if (typeof S11 !== 'undefined' && S11.opt && S11.opt.yields) scoreScene(null); /* a scene that only fills a gap makes room */ SCORE.cue = { name, hold, soft }; SCORE.hushTill = 0; SCORE.cutAt = null; /* a silence planned before this piece no longer counts: it used to wipe out the finale behind the Gate */ return true; }
 function scoreRelease() { SCORE.cue = null; SCORE.hushTill = 0; }
 function scoreHush(seconds = 1e9) { SCORE.hushTill = SCORE.time + seconds; SCORE.cue = null; if (SCORE.live) SCORE.live.quiet(scoreSlow() ? 2.6 : 0.3); }
 const scoreSlow = () => { const P = scoreCurrent(); return !!(P && P.piece.hall); }; // the long pieces of the dark worlds are led out, not cut

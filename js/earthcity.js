@@ -155,8 +155,8 @@ function earthSheet(c, P0 = earthPlan()) {
     return { ps, nr, ix, any, near };
 }
 function buildEarth(planet) {
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); earthPlan(); const F = earthFieldPicture(); T.plan = now() - t0 | 0; EC.u = { uMood: { value: null }, uFa: { value: F.a }, uFb: { value: F.b } }; earthLookInit(); const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
-  const wall = earthWallMat('wall-house'), ground = EC.ground = earthGroundMat(), bitten = earthGroundMat(true), P0 = earthPlan(), pens = earthChunks().map(() => earthPen()), sheets = takeAhead('sheets', planet, () => earthChunks().map(q => earthSheet(q, P0))); for (const h of EC.houses) earthHouseMesh(pens[clamp(Math.floor(h.z / EC.CH), 0, 5) * 6 + clamp(Math.floor(h.x / EC.CH), 0, 5)], h);
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const T = window.EARTH_T = {}, now = () => performance.now(), t0 = now(); EC.u = { uMood: { value: null }, uFa: { value: null }, uFb: { value: null } }; earthLookInit(); const wall = earthWallMat('wall-house'), ground = EC.ground = earthGroundMat(), bitten = earthGroundMat(true); earthAhead([earthWallMat(), earthSkyMat(), wall, bitten, ground]); T.ahead = now() - t0 | 0; earthPlan(); const F = earthFieldPicture(); EC.u.uFa.value = F.a; EC.u.uFb.value = F.b; T.plan = now() - t0 | 0; const root = EC.root = new THREE.Group(); R.world.add(root); earthBlocks(); T.blocks = now() - t0 | 0;
+  const P0 = earthPlan(), pens = earthChunks().map(() => earthPen()), sheets = takeAhead('sheets', planet, () => earthChunks().map(q => earthSheet(q, P0))); for (const h of EC.houses) earthHouseMesh(pens[clamp(Math.floor(h.z / EC.CH), 0, 5) * 6 + clamp(Math.floor(h.x / EC.CH), 0, 5)], h);
   earthChunks().forEach((c, k) => {
     if (pens[k].v) { const m = new THREE.Mesh(earthGeo(pens[k]), wall); m.userData.chunk = k; m.userData.town = 1; m.userData.reach = [900, 130]; root.add(m); }
     const { ps, nr, ix, any, near } = sheets[k];

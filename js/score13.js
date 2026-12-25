@@ -9,6 +9,14 @@
 //   scoreScene('thirteen', { now: true })    when the film of the clock's hand begins. The music reads the film's own time, waits with it, and goes when it is skipped
 //   earthRecord('car', loudness 0..1)        the one record, in every frame while a car radio is on (js/radio.js)
 //   earthBell('haru'|'cathedral'|'fog'|'ship'|'chapel', loudness, pan)    true if it sounded
+// The ending with the true fifth key (none of them needs a piece that is playing):
+//   nightToll(loudness)      the bell of Nocturne, once, on any world; returns how many seconds it rings
+//   starOver(secs, loudness) the star that crosses from left to right and does not fall
+//   scoreDawn(secs)          one voice, four notes of the tune, never the last
+//   scoreWindow(secs)        the last picture: one held note, the last line of the tune; secs = from now to the click of the lamp, as planned
+//   scoreLastNote()          the click itself: the tune comes home. Whenever it is called, also far too early or late
+// Afterwards there is silence until scoreScene(null), or until another piece is asked for by name (yields).
+// The piece 'finale' has two versions with the same beats; scorePiece takes the one that stays open by itself when fifthKey() is 'true'.
 // Everything else finds its moment by itself: the deep string, the drive (LD.on, LD.d), the room (G.flight.race, .act), the sets and the pupil behind the windows (PIANO).
 
 Object.assign(PLAYERS, {
@@ -27,6 +35,8 @@ Object.assign(Passage, {
     for (let bar = 0; bar < this.len / M; bar++) for (let k = 0; k < octaves; k++) { const j = bar % N, w = Math.pow(Math.sin(Math.PI * (k * N + j + 0.75) / (octaves * N + 0.5)), 1.3), w2 = Math.pow(Math.sin(Math.PI * (k * N + j + 1.5) / (octaves * N + 0.5)), 1.3); this.B.put(light13(who[k]), { lay, lead: false }, this.from + bar * M, M * 1.02, lo + 12 * k + steps[j], v * w * 0.8, v * w2 * 1.1); }
     return this;
   },
+  // Everybody at once, out of nothing to a peak after `up` beats, and away again until `end`; the high ones come in later.
+  swells(parts, b, up, end) { parts.forEach(([i, n, v], k) => { const c = b + (n > 68 ? 0.9 : 0) + 0.06 * k, p = b + up; this.long(i, c, p - c + 0.3, n, v * 0.06, v, { key: k < 4 || n === 77 ? 1 : 0 }).long(i, p, end - p - 0.1 * k, n, v, v * 0.03, { key: k < 4 || n === 77 ? 1 : 0 }); }); return this; },
 });
 
 // Bells do not listen to each other: each swings in its own time, and not even that is exact. from, to, every: seconds of the film. It begins far away
@@ -101,10 +111,36 @@ Object.assign(SCOREBOOK, {
 
   // The last room. One note, held, by a hand that does not want to wake anybody. The keys are louder. It is the C the whole night hung on.
   lastroom: [{ bpm: 60, vol: 0.9, mix: 'one', dyn: true }, B => B.sec(16, 'C5', s => { for (const b of [0, 32]) s.long('violas', b, 18, 72, 0.02, 0.14, { key: 1, lp: 1800 }).long('violas', b + 16, 18, 72, 0.14, 0.03, { key: 1, lp: 1800 }).long('silver', b + 10, 14, 72, 0.01, 0.05, { fill: 1 }); })],
+
+  // ---- The ending with the true fifth key.
+  // One thing holds it together: the star that does not fall, the day after and the window all stop on C with an E on top, the last step before home.
+  // That E waits, over three scenes and a dawn, for a small hand that turns off a lamp. Then it goes up to F.
+  // The last flight and the morning, beat for beat like 'finale' (see FINALE in js/ending.js), but neither the fourth age nor the day under the ship comes home.
+  finaleOpen: [{ bpm: 66, loop: false }, B => {
+    const BOTH = 'Dm | C/G | F/A:1 Dm:3 | Bb', clock = (s, v) => s.drum('tick', 'x.......', { v }).drum('tock', '....x...', { v }), wait = TUNE.replace('E5:1 F5:7', 'E5:7.6'), road = HOME.split('|').slice(0, 14).join('|') + '| C | C', open = { v: b => (b < 56 ? 0.7 + 0.3 * b / 56 : 1 - 0.09 * (b - 56)) };
+    return B
+      .sec(8, BOTH, s => clock(s, 0.8).line('piano', MOTIF_BACK, { v: 0.5 }).line('piano', MOTIF_BACK, { at: 16, v: 0.5 }).line('celli', MOTIF, { oct: -1, at: 16, v: 0.6 }).bass('pedal', { from: 4, lo: 36, v: 0.24 }))
+      .sec(16, road, s => clock(s, 0.5).line('flute', wait, { to: 8, v: 0.66 }).line('horn', wait, { from: 8, v: 0.66 }).arp('harp', { lo: 53, v: 0.34, pat: [0, 1, 2, 3, 4, 3, 2, 1] }).pad('violas', { lo: 53, hi: 69, v: [0.24, 0.44] }).pad('violins', { from: 8, lo: 69, hi: 84, n: 2, v: [0.1, 0.4] }).bass('basses', { lo: 29, v: [0.3, 0.5] }))
+      .sec(8, 'Dm:3 Gm:1 | A | C:1 Bb:3 | Bb | F:3 Bbm:1 | C | Eb:1 Dm:3 | A', s => s.line('trombone', MOTIF_DOWN + ' F3:3 Bb2:1 C3:4 Eb3:1 D3:3 C#3:4', { v: [0.62, 0.9] }).bass('tuba', { lo: 32, v: 0.55 }).bass('pedal', { lo: 36, v: 0.5 }).ost('cellispic', { lo: 45, v: [0.4, 0.7] }).ost('violaspic', { lo: 57, v: [0.2, 0.5], pat: [0, 2, 4, 2] }).drum('bassdrum', 'X.....x...x..x..', { v: [0.5, 0.8] }).drum('tom', '..x..x..x.x.xxx.', { from: 4, v: [0.3, 0.6] }).pad('horn', { lo: 50, hi: 64, n: 2, v: [0.2, 0.6] }).rise(32, 10, 0.85))
+      .sec(5, 'Dm', s => s.drum('tick', 'x...............', { from: 1, v: 0.6 }).line('piano', 'D4:3 A4:1 G4:4 E4:4', { at: 7, v: 0.4 }))
+      // Day. The same climb, and at its top the sky opens instead of a door closing: no blow, no bell, a wide C that grows thinner and does not go anywhere.
+      .sec(16, 'Dm | Gm/D | C/E:1 F:3 | Bbmaj7 | F/A | Gm | Gm/Bb:1 A7sus4:3 | A | Dm/F | Bb | Gm/Bb:1 C:3 | F/A | Bb | C | C | C', s => { s.line('horn', wait, open).line('violins', wait, { oct: 1, v: b => 0.85 * open.v(b), lead: false }).line('trumpet', wait, { from: 8, to: 14, v: 0.72, lead: false }).line('celli', MOTIF_BACK, { oct: -1, v: 0.55, lead: false }).pad('organ', { to: 14, lo: 50, hi: 74, n: 4, v: [0.3, 0.68] }).pad('organq', { from: 14, lo: 52, hi: 72, n: 3, v: [0.6, 0.3] }).pad('womenoo', { from: 14, lo: 64, hi: 77, n: 2, v: [0.62, 0.24] }).pad('trombone', { from: 4, to: 14, lo: 43, hi: 60, n: 2, v: [0.3, 0.8] }).bass('pedal', { lo: 36, v: b => (b < 56 ? 0.5 + 0.3 * b / 56 : 0.6) }).bass('basses', { lo: 28, v: 0.6 }).bass('tuba', { from: 8, to: 14, lo: 32, v: 0.55 })
+        .ost('violinspic', { to: 14, lo: 62, v: [0.3, 0.5] }).ost('violaspic', { to: 14, rate: 0.5, lo: 50, v: 0.42 }).drum('bassdrum', 'x.......x..x....', { to: 14, v: [0.5, 0.85] }).timp('x...x.oo', { from: 8, to: 14, v: 0.55 }).hit('crash', 0, { v: 0.6 }).hit('gong', 0, { v: 0.5 }).rise(48, 8, 0.8).hit('crash', 48, { v: 0.75 }).hit('bassdrumbig', 48, { v: 0.9 }).rise(56, 6, 0.5).hit('crash', 56, { v: 0.4 }).arp('harp', { from: 14, rate: 0.5, lo: 60, pat: [0, 1, 2, 3, 4, 5, 6, 7], v: [0.6, 0.3] }); })
+      .sec(8, 'C5 | C5 | Gm/C | C5 | C5 | C5 | C5 | C5', s => s.long('organq', 0, 15, 48, 0.3, 0.1).long('organq', 0, 15, 55, 0.26, 0.08).long('violas', 0, 28, 60, 0.3, 0.02).line('piano', 'D4:3 A4:1 G4:4 E4:9', { at: 4, v: 0.46 }).line('flute', 'G4:4', { at: 20, v: 0.22, fall: true, lead: false }).drum('tick', 'x...............', { from: 1, to: 6, v: 0.5 }));
+  }],
+  // The night over Haven becomes a day like any other. The voice that carried the moon; four notes, and it holds its breath.
+  dawn: [{ bpm: 100, vol: 1.1, loop: false, mix: 'one', hall: 'cathedral' }, B => B.sec(3, 'C5', s => s.line('solo', 'D4:3 A4:1 G4:3.4 E4:2.6', { v: 0.62, lead: false, fall: true }))],
+  // A window on Earth, in plain daylight. The note of the room where the key was given, and under it as good as nothing. Somebody has practised one line all
+  // night; now it is played slowly and without a mistake, up to the note before the last. Seconds at bpm 60; the lamp clicks at about 10.
+  window: [{ bpm: 60, vol: 1.1, loop: false, mix: 'one', dyn: true }, B => B.sec(24, 'C5', s => { s.long('violas', 0, 4.4, 72, 0.1, 0.42, { key: 1, lp: 2000 }).long('celli', 1, 4, 60, 0.04, 0.24, { fill: 1 }); for (let b = 4; b < 88; b += 8) s.long('violas', b, 8.4, 72, 0.42, 0.42, { key: 1, lp: 2000 }).long('celli', b + 0.6, 8.4, 60, 0.24, 0.24, { fill: 1 }); s.long('silver', 5, 6, 84, 0.01, 0.05, { fill: 1 }).line('piano', 'D5:2.2 A5:0.74 G5:2.96 E5:9', { at: 2.2, v: 0.46, lp: 3200 }); })],
+  // The click, and home. Half a second of E stands before it for the case that nobody has heard the E yet; otherwise it begins at 0.5.
+  lastnote: [{ bpm: 60, vol: 1.5, loop: false, mix: 'one', hall: 'cathedral', dyn: true }, B => B.sec(5, 'F', s => { const at = 0.5; s.line('piano', 'E5:0.5', { v: 0.42 });
+    s.line('piano', 'F5:9', { at, v: 0.62 }).line('piano', 'F4:9', { at, v: 0.36, lead: false }).line('harp', 'F2:8', { at: at + 0.02, v: 0.4, lead: false }).line('harp', 'C3:7', { at: at + 0.14, v: 0.34, lead: false }).line('harp', 'A3:7', { at: at + 0.27, v: 0.34, lead: false }).line('harp', 'C4:6', { at: at + 0.41, v: 0.3, lead: false })
+      .line('chime', 'F6:4', { at: at + 0.02, v: 0.12, lead: false }).swells([['basses', 29, 0.42], ['celli', 41, 0.44], ['celli', 48, 0.38], ['violas', 57, 0.3], ['violas', 60, 0.36], ['violins', 77, 0.56], ['violins', 69, 0.26], ['womenoo', 69, 0.3], ['womenoo', 72, 0.28], ['solo', 77, 0.42], ['horn', 53, 0.24], ['organq', 53, 0.2]], at + 0.5, 4.2, 12.5); })],
 });
 
 // ---------- The box of Earth ----------
-Object.assign(SCENES11, { thirteen: 1, tuesday: 1, lastroad: 1, lastroom: 1 }); SHARP11.add('lastroad');
+Object.assign(SCENES11, { thirteen: 1, tuesday: 1, lastroad: 1, lastroom: 1, dawn: 1, window: 1, lastnote: 1 }); SHARP11.add('lastroad');
 const S13 = { state: 'idle', rec: null };
 async function loadEarthBox(src = 'assets/orchestra13.js') {
   if (S13.state !== 'idle') return; S13.state = 'loading';
@@ -211,6 +247,38 @@ function earthBell(who, vol = 0.8, pan) {
 }
 // The bells step back while somebody speaks: in the job of the hundred and eight the words come with the stroke.
 function bell13() { if (S13.bell && S13.bellOf === AUDIO.ctx) S13.bell.gain.setTargetAtTime(Voice.who || G.dialogue ? 0.42 : 1, AUDIO.ctx.currentTime, Voice.who || G.dialogue ? 0.05 : 0.5); }
+// ---------- The ending with the true fifth key ----------
+// One stroke of the bell that never finished ringing on Nocturne: the same recording at the same pitch as in that morning, here with a body under it
+// as if it were as large as the Gate: one and two octaves below its note (294.7 Hz), each a little beside itself, so that the tone breathes while it dies. It is a noise, not music: it also sounds with the music off.
+const TOLL13 = 16; // seconds until it is gone
+function nightToll(v = 1) {
+  const B = bus11(); if (!B) return 0; if (!rec11('toll', 0, { vol: 0.95 * v, n: -20, wet: 1 })) air11('lowpass', 1800, 300, 0.25, 0.3 * v, { peak: 0.03, wet: 0.8 });
+  rec11('giant', 0, { vol: 0.3 * v, lp: 260, wet: 0.5 }); for (const [hz, k, d, pan] of [[73.6, 0.15, 15, 0], [73.95, 0.09, 13, 0.1], [147.3, 0.12, 13, -0.1], [147.8, 0.07, 11, 0.15], [294.3, 0.05, 14, 0]]) tone11('sine', hz, hz, d, k * v, { pan, attack: 0.012, wet: 0.35 }); return TOLL13;
+}
+// The star that does not fall. In the first film three voices came down on the earth out of this chord (E flat over G). Here, when it stands highest, two of
+// them go up by a step instead, the third stays: C with an E on top. It passes from left to right, a little higher in pitch while it comes than when it goes.
+function starOver(secs = 9, v = 1) {
+  const B = bus11(); if (!B) return false; const c = AUDIO.ctx, t = c.currentTime + 0.02, top = t + secs * 0.46, end = t + secs, p = c.createStereoPanner(), g = c.createGain(), w = c.createGain(), f = c.createBiquadFilter();
+  p.pan.setValueAtTime(-0.95, t); p.pan.linearRampToValueAtTime(-0.5, t + secs * 0.3); p.pan.linearRampToValueAtTime(0.5, t + secs * 0.62); p.pan.linearRampToValueAtTime(0.95, end);
+  f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.setValueAtTime(1100, t); f.frequency.exponentialRampToValueAtTime(7500, top); f.frequency.exponentialRampToValueAtTime(1200, end); g.gain.setValueAtTime(0.012, t); g.gain.exponentialRampToValueAtTime(0.14, t + secs * 0.25); g.gain.exponentialRampToValueAtTime(v, top); g.gain.setValueAtTime(v, top + 0.3); g.gain.exponentialRampToValueAtTime(0.2 * v, t + secs * 0.78); g.gain.exponentialRampToValueAtTime(0.012, end); g.gain.linearRampToValueAtTime(0, end + 0.6);
+  w.gain.value = 0.7; f.connect(g).connect(p); p.connect(B.out); p.connect(w).connect(B.wet);
+  const bend = (q, k) => { q.setValueAtTime(k * 1.012, t); q.setValueAtTime(k * 1.012, top - 0.9); q.linearRampToValueAtTime(k * 0.992, top + 1.1); };
+  const sing = (name, n, vol, from, to, up = 0.5, down = 0.5) => { const inst = SCORE.bank[name]; if (!inst || !inst.notes.length) return; let s = inst.notes[0]; for (const q of inst.notes) if (Math.abs(q.root - n) < Math.abs(s.root - n)) s = q; const src = c.createBufferSource(), e = c.createGain(); src.buffer = s.buf; src.loop = true; src.loopStart = s.a; src.loopEnd = s.b; bend(src.playbackRate, Math.pow(2, (n - s.root) / 12)); const x = vol * s.gain * PLAYERS[name][0]; e.gain.setValueAtTime(0, from); e.gain.linearRampToValueAtTime(x, from + up); e.gain.setValueAtTime(x, Math.max(from + up, to - down)); e.gain.linearRampToValueAtTime(0, to); src.connect(e).connect(f); src.start(from, s.start); src.stop(to + 0.05); };
+  for (const [a, b, vol] of [[67, 67, 0.55], [70, 72, 0.5], [75, 76, 0.6]]) { sing('womenoo', a, vol, t, top + 0.35, 0.8, 0.7); sing('womenoo', b, vol * 1.1, top - 0.35, end + 0.6, 0.7, 0.6); } sing('silver', 91, 0.5, t, end + 0.6, 0.3, 0.6); sing('silver', 88, 0.4, top - 0.2, end + 0.6, 0.8, 0.6); sing('glass', 79, 0.5, t, end + 0.6, 0.3, 0.6);
+  const s = c.createBufferSource(), n = c.createBiquadFilter(), e = c.createGain(); s.buffer = AUDIO.noise; s.loop = true; n.type = 'bandpass'; n.Q.value = 1.4; bend(n.frequency, 2300); e.gain.value = 0.1; s.connect(n).connect(e).connect(f); s.start(t); s.stop(end + 0.6); rec11('chime', 4, { vol: 0.13 * v, n: 4, at: secs * 0.46, wet: 0.9 }); return true;
+}
+function scoreDawn(secs = 6) { return scoreScene('dawn', { now: true, then: 'silence', yields: 1, again: true, bpm: 10 * 60 / clamp(secs, 4.5, 12) }); }
+// The last picture. The held note begins now, the line is laid out so that the note before the last has stood for two seconds when the lamp clicks. It waits
+// for more than a minute if the click is late.
+// The first picture may stand still for seconds while the graphics card builds its programs; the film waits for that, so the line does too: it begins
+// with the first even frame after it, at the latest with the seventh.
+function evenFrames() { let n = 0, last = -1e9; return () => { const t = performance.now(), even = t - last < 120; last = t; return ++n > 2 && even || n > 6; }; }
+function scoreWindow(secs = 10) { return scoreScene('window', { ready: evenFrames(), now: true, then: 'silence', yields: 1, again: true, bpm: 60 * 10 / clamp(secs, 5.5, 16) }); }
+// On the sample, not on the next frame: the ear hears the click and the note as one thing. true if it sounds.
+function scoreLastNote() {
+  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0, heard = P && P.key === 'window' && E.beatAt(P, now) > 8.3; S11.scene = 'lastnote'; S11.land = R.landN; S11.film = null; S11.opt = { then: 'silence', yields: 1 }; S11.done = ''; SCORE.cue = SCORE.cutAt = null; SCORE.hushTill = 0;
+  if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return false; for (const q of E.playing) E.stop(q, q.key === 'window' ? 2.6 : 0.3); const Q = E.start(scorePiece('lastnote'), { at: now + 0.02, from: heard ? 0.5 : 0 }); Q.key = Q.id = 'lastnote'; S11.level = 0; S11.calmT = 0; return true;
+}
 // The car radio keeps the orchestra silent for some seconds more; when the last drive begins, that silence ends at once.
 function step13() {
   if (!AUDIO.ctx) return; const go = typeof LD !== 'undefined' && !!LD.on; if (go && !S13.go) SCORE.hushTill = 0; S13.go = go; if (S13.state === 'idle' && SCORE.state === 'ready' && G.planet && G.planet.id === 'earth') loadEarthBox(); film13(); if (S13.state === 'ready') sets13(); turn13(); pupil13(); bell13();

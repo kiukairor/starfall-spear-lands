@@ -16,17 +16,17 @@ const earthL = (...ids) => ids.map(id => EW[id]);
 function earthOnce(...ids) { if (remarksBusy() || G.dialogue || G.cine || !earthSaid(ids[0])) return false; remark(...earthL(...ids)); return true; }
 
 // ---------- The nine jobs ----------
-// way: what somebody in the street says when that is where you want to go. card: the small line under the goal while the job runs.
+// way: what somebody in the street says when that is where you want to go. now: the goal while the job runs, for whoever has forgotten what they said yes to; card: the small line under it.
 const EARTH_JOBS = {
-  e_plates: { place: 'kiln', seam: 'heart-necklace', who: 'basile', near: ['E089'], ask: ['E090', 'E091', 'E092'], again: ['E093'], after: ['E099'], way: 'E058', card: 'Take the plates to the wedding by the sea. Gently.' },
-  e_bus: { place: 'busstop', seam: 'heart-avenue', who: 'odile', near: [], ask: ['E100', 'E101', 'E102', 'E103', 'E104'], again: ['E104'], after: ['E108'], way: 'E061', card: 'Catch the empty bus and bring it home.' },
-  e_lines: { place: 'sidedoor', seam: 'heart-fog', who: 'marius', near: ['E109'], ask: ['E110', 'E111', 'E112'], again: ['E114'], after: ['E116'], way: 'E059', card: 'Three times round the station. Keep up.' },
-  e_match: { place: 'cage', seam: 'avenue-hill', who: 'sana', near: ['E117'], ask: ['E118', 'E119', 'E120'], again: ['E120'], after: ['E124'], way: 'E060', card: 'Play the last minute.' },
-  e_jump: { place: 'cabin', seam: 'fog-avenue', who: 'pym', near: ['E125'], ask: ['E126', 'E127', 'E128', 'E129'], again: ['E129'], after: ['E132'], way: 'E060', card: 'Something has to pass over the raised bridge. Something fast.' },
-  e_forms: { place: 'quay', seam: 'heart-lagoon', who: 'tosca', near: [], ask: ['E133', 'E134', 'E135'], again: ['E135'], after: ['E226'], way: 'E058', card: 'In by boat, past the lamps, quietly.' },
-  e_cattle: { place: 'cattle', seam: 'heart-hill', who: 'emile', near: ['E149'], ask: ['E150', 'E151'], again: ['E151'], after: ['E156'], way: 'E058', card: 'Walk ahead with the lantern, slowly, to the garden over the river.' },
-  e_bell: { place: 'bell', seam: 'heart-lantern', who: 'haru', near: ['E157'], ask: ['E158', 'E159', 'E160'], again: ['E160'], after: ['E164'], way: 'E060', card: 'Draw the beam back. Let go when the bell comes.' },
-  e_search: { place: 'leonie', seam: undefined, who: 'leonie', near: ['E165'], ask: ['E166', 'E167', 'E168'], again: ['E168'], after: ['E176'], way: 'E060', card: 'Look for the way up, under the street.' },
+  e_plates: { place: 'kiln', now: 'Take the plates to the sea', seam: 'heart-necklace', who: 'basile', near: ['E089'], ask: ['E090', 'E091', 'E092'], again: ['E093'], after: ['E099'], way: 'E058', card: 'Take the plates to the wedding by the sea. Gently.' },
+  e_bus: { place: 'busstop', now: 'Catch the empty bus', seam: 'heart-avenue', who: 'odile', near: [], ask: ['E100', 'E101', 'E102', 'E103', 'E104'], again: ['E104'], after: ['E108'], way: 'E061', card: 'Catch the empty bus and bring it home.' },
+  e_lines: { place: 'sidedoor', now: 'Three times round the station', seam: 'heart-fog', who: 'marius', near: ['E109'], ask: ['E110', 'E111', 'E112'], again: ['E114'], after: ['E116'], way: 'E059', card: 'Three times round the station. Keep up.' },
+  e_match: { place: 'cage', now: 'Play the last minute', seam: 'avenue-hill', who: 'sana', near: ['E117'], ask: ['E118', 'E119', 'E120'], again: ['E120'], after: ['E124'], way: 'E060', card: 'Play the last minute.' },
+  e_jump: { place: 'cabin', now: 'Drive over the raised bridge, fast', seam: 'fog-avenue', who: 'pym', near: ['E125'], ask: ['E126', 'E127', 'E128', 'E129'], again: ['E129'], after: ['E132'], way: 'E060', card: 'Something has to pass over the raised bridge. Something fast.' },
+  e_forms: { place: 'quay', now: 'Fetch what the river took', seam: 'heart-lagoon', who: 'tosca', near: [], ask: ['E133', 'E134', 'E135'], again: ['E135'], after: ['E226'], way: 'E058', card: 'In by boat, past the lamps, quietly.' },
+  e_cattle: { place: 'cattle', now: 'Lead the cows to the old garden', seam: 'heart-hill', who: 'emile', near: ['E149'], ask: ['E150', 'E151'], again: ['E151'], after: ['E156'], way: 'E058', card: 'Walk ahead with the lantern, slowly, to the garden over the river.' },
+  e_bell: { place: 'bell', now: 'Ring the bell', seam: 'heart-lantern', who: 'haru', near: ['E157'], ask: ['E158', 'E159', 'E160'], again: ['E160'], after: ['E164'], way: 'E060', card: 'Draw the beam back. Let go when the bell comes.' },
+  e_search: { place: 'leonie', now: 'Find the way up, under the street', seam: undefined, who: 'leonie', near: ['E165'], ask: ['E166', 'E167', 'E168'], again: ['E168'], after: ['E176'], way: 'E060', card: 'Look for the way up, under the street.' },
 };
 const JOB_IDS = Object.keys(EARTH_JOBS), jobsDone = () => JOB_IDS.filter(id => earthProg().done[id]).length, FIVE = 5;
 function fillJobs() { for (const id of JOB_IDS) { const q = EARTH_JOBS[id], j = jobs[id] || (jobs[id] = {}); j.place = q.place; if (q.seam) j.seam = q.seam; j.who = q.who; j.ask = earthL(...q.ask); j.again = earthL(...q.again); j.after = earthL(...q.after); j.card = q.card; } }
@@ -43,7 +43,7 @@ function jobTalk(id) {
 // Quiet help, never announced: 0 at the first try, 1 at the second, 2 from the third on. Not on the hardest level. A job that is lost, or left after half a minute, calls jobTried.
 const jobHelp = id => (challenge() === CHALLENGE.breaker ? 0 : Math.min(2, (earthProg().tries || {})[id] || 0));
 function jobTried(id) { const E = earthProg(), T = E.tries || (E.tries = {}); T[id] = (T[id] || 0) + 1; return jobHelp(id); }
-function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); goalSmall(); } // a job that is not built yet is over after a breath, so that the chapter can be played
+function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); setGoal(false, 0.4); } // a job that is not built yet is over after a breath, so that the chapter can be played
 
 // Put down: by B, by walking away, or because Aldo has found you. It is said once, and it is true: nothing is lost.
 function jobLeft(id) { const w = jobs[id] && jobs[id].left; if (!earthProg().done[id]) toast(typeof w === 'function' ? w() : w || 'It waits for you. The lamp is still lit.', '#fff', 4200, true); }
@@ -94,8 +94,8 @@ for (const id in EARTH_FOLK) { const f = EARTH_FOLK[id]; NPCS.push(f.npc = { id,
 const benchSeat = (side, ahead = 0) => { const b = earthPlaces().bench, a = 1.6; return { x: b.x - Math.cos(a) * 0.4 * side + Math.sin(a) * ahead, z: b.z + Math.sin(a) * 0.4 * side + Math.cos(a) * ahead, a }; };
 const BENCHED = { k: 0 }; // 0 stands, 1 sits
 function heroSits(l) {
-  const m = R.hero, p = G.player, on = !!(G.dialogue && NPC_BY_ID.voss.when() && G.dialogue.lines.some(q => q[0] === 'voss') && !G.kart && Math.hypot(p.x / PX - earthPlaces().bench.x, p.y / PX - earthPlaces().bench.z) < 5), was = BENCHED.k; BENCHED.k = clamp(BENCHED.k + (on ? l : -l) / 0.7, 0, 1); if (!BENCHED.k || !m || !m.visible) return;
-  const q = benchSeat(-1, 0.02), f = benchSeat(-1, 0.75); if (on && !was) { BENCHED.x = p.x / PX; BENCHED.z = p.y / PX; } const e = easeIO(BENCHED.k); p.vx = p.vy = 0; if (on) { p.x = mix(BENCHED.x, f.x, e) * PX; p.y = mix(BENCHED.z, f.z, e) * PX; } p.angle = lerpAngle(p.angle, Math.PI / 2 - q.a, Math.min(1, l * 6));
+  const m = R.hero, p = G.player, on = !!(G.dialogue && NPC_BY_ID.voss.when() && G.dialogue.lines.some(q => q[0] === 'voss') && !G.kart && Math.hypot(p.x / PX - earthPlaces().bench.x, p.y / PX - earthPlaces().bench.z) < 5), was = BENCHED.k; if (on && !was) { BENCHED.x = p.x / PX; BENCHED.z = p.y / PX; } /* before the next line can return: the camera of a talk may have hidden the hero in this very picture */ BENCHED.k = clamp(BENCHED.k + (on ? l : -l) / 0.7, 0, 1); if (!BENCHED.k || !m || !m.visible) return;
+  const q = benchSeat(-1, 0.02), f = benchSeat(-1, 0.75), e = easeIO(BENCHED.k); p.vx = p.vy = 0; if (on) { p.x = mix(BENCHED.x, f.x, e) * PX; p.y = mix(BENCHED.z, f.z, e) * PX; } p.angle = lerpAngle(p.angle, Math.PI / 2 - q.a, Math.min(1, l * 6));
   m.position.set(mix(p.x / PX, q.x, e), SIT_UP * e, mix(p.y / PX, q.z, e)); m.rotation.y = lerpAngle(m.rotation.y, q.a, e); if (BENCHED.k > 0.45) { sitDown(m, talkTime()); handsOnKnees(m); } if (typeof BOW !== 'undefined' && BOW.arm) BOW.arm.visible = BENCHED.k < 0.3; // nobody sits down with a sword on the back
 }
 // Two on a bench: the first words, and whenever somebody else than Voss speaks, one sees both of them and the rain; his face for the rest.
@@ -197,31 +197,40 @@ function wayFoot(X, Z) { const p = G.player, up = earthHigh(p.x / PX, p.y / PX) 
 function waySight(P, most = 60) { let len = 0, best = P[Math.min(2, P.length - 1)]; for (let i = 1; i < P.length; i++) { len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (len > most) break; if (walkLine(P[0][0] * PX, P[0][1] * PX, P[i][0] * PX, P[i][1] * PX)) best = P[i]; else if (len > 24) break; } return best; }
 // Where you want to go now, though nobody writes it on the screen: { x, z, line }
 function earthGoal() { const g = goalPlace(), f = g && wayFoot(g.x, g.z); return f ? Object.assign(g, f) : g; }
+const RIDE_BY = 'Something to drive.';
+// Of all the lamps the one that is nearest to WALK to: as the crow flies the nearest is often across a crack, and seven streets away. Asked for with R, and kept until that lamp is out.
+function lampNearest(x, z) {
+  const P = earthPlaces(), L = JOB_IDS.filter(jobOpen).map(id => { const q = P[EARTH_JOBS[id].place], f = wayFoot(q.x, q.z) || q; return { id, x: f.x, z: f.z, d: Math.hypot(f.x - x, f.z - z) }; }).sort((a, b) => a.d - b.d); let b = null;
+  for (const q of L) { if (b && q.d >= b.len) break; const W = cityWay(x, z, q.x, q.z), len = W ? W.len : 5000 + q.d; if (!b || len < b.len) b = { id: q.id, len }; } return b && b.id;
+}
 function goalPlace() {
   const s = earthStep(), hx = G.player.x / PX, hz = G.player.y / PX, P = earthPlaces(), ship = shipPos(), at = (id, line) => ({ x: P[id].x, z: P[id].z, id, line }), J = earthJob && jobs[earthJob];
-  if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way }; }
-  if (s === 'e_ticket') { let b = null, m = 90; if (typeof WHEELS !== 'undefined') for (const c of WHEELS.list) { const d = Math.hypot(c.x - hx, c.z - hz); if (d < m && !c.dead && !c.job && c.k !== 'boat' && c.mode !== 'drive' && !(c.v > 0.3)) { m = d; b = c; } } return b ? { x: b.x, z: b.z, id: 'car', line: null } : at('taxi', null); } // Streets: "Find something to drive": then the way leads to a car
-  if (s === 'e_lamps' || s === 'e_under') { let b = null; for (const id of JOB_IDS) if (jobOpen(id)) { const q = P[EARTH_JOBS[id].place], d = Math.hypot(q.x - hx, q.z - hz) - (s === 'e_under' && id === 'e_search' ? 9999 : 0); if (!b || d < b.d) b = { d, x: q.x, z: q.z, id, line: EARTH_JOBS[id].way }; } return b; }
-  if (s === 'e_413' && LD.on && !LD.rest && !G.kart && LD.car && !LD.car.dead) return { x: LD.car.x, z: LD.car.z, id: 'car', line: null }; // js/lastdrive.js: first something to drive again
+  if (J) { const a = J.way && J.way() || J.anchor && J.anchor() || P[EARTH_JOBS[earthJob].place]; return { x: a.x, z: a.z, id: earthJob, line: EARTH_JOBS[earthJob].way, by: a.by }; }
+  if (s === 'e_ticket') { let b = null, m = 90; if (typeof WHEELS !== 'undefined') for (const c of WHEELS.list) { const d = Math.hypot(c.x - hx, c.z - hz); if (d < m && !c.dead && !c.job && c.k !== 'boat' && c.mode !== 'drive' && !(c.v > 0.3)) { m = d; b = c; } } return b ? { x: b.x, z: b.z, id: 'car', line: null, by: RIDE_BY } : at('taxi', null); } // Streets: "Find something to drive": then the way leads to a car
+  if (s === 'e_lamps' || s === 'e_under') { let b = null; if (TALE.pick && !jobOpen(TALE.pick)) TALE.pick = null; for (const id of JOB_IDS) if (jobOpen(id)) { const q = P[EARTH_JOBS[id].place], d = Math.hypot(q.x - hx, q.z - hz) - (s === 'e_under' && id === 'e_search' ? 9999 : id === TALE.pick ? 5000 : 0); if (!b || d < b.d) b = { d, x: q.x, z: q.z, id, line: EARTH_JOBS[id].way }; } return b; }
+  if (s === 'e_413' && LD.on && !LD.rest && !G.kart && LD.car && !LD.car.dead) return { x: LD.car.x, z: LD.car.z, id: 'car', line: null, by: RIDE_BY }; // js/lastdrive.js: first something to drive again
   if (s === 'e_413') return (earthProg().fin | 0) > 0 ? at('root', 'E060') : at('bench', 'E058');
   return { x: ship.x / PX, z: ship.y / PX, id: 'ship', line: 'E059' };
 }
 const WAY_SIDE = ['Straight on', 'To the right', 'Behind you', 'To the left'];
 // In a vehicle with a way laid out (js/jobs-wheels.js) that is the way; on foot, or without one, the shortest a walker can take.
 function helpWay(x, z, g) {
-  const w = G.kart && G.kart.kind !== 'boat' && typeof JW !== 'undefined' && JW.guide, q = w && w.P[Math.min(w.i, w.P.length - 1)]; if (!w || Math.hypot(q[0] - x, q[1] - z) > 14 || Math.hypot(w.at[0] - g.x, w.at[1] - g.z) > 40) return cityWay(x, z, g.x, g.z);
+  const w = G.kart && G.kart.kind !== 'boat' && typeof JW !== 'undefined' && JW.guide, q = w && w.P[Math.min(w.i, w.P.length - 1)]; if (!w || Math.hypot(q[0] - x, q[1] - z) > 14 || Math.hypot(w.at[0] - g.x, w.at[1] - g.z) > 40) return G.kart && G.kart.kind !== 'boat' && helpRoad(x, z, g) || cityWay(x, z, g.x, g.z);
   const P = [[x, z], ...w.P.slice(w.i + 1)]; let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); P.len = len; return P;
 }
+function helpRoad(x, z, g) { const P = [[x, z], ...streetWay(x, z, g.x, g.z)], e = P[P.length - 1]; if (P.length < 4) return null; let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); P.foot = Math.hypot(e[0] - g.x, e[1] - g.z); P.len = len + P.foot; return P; } // no walker's lane a car does not fit through
 function wayWords() { // for the small line on the card, and only when it is asked for
-  const g = earthGoal(); if (!g) return ''; const h = G.player, x = h.x / PX, z = h.y / PX, W = helpWay(x, z, g); if (!W) return ''; const q = waySight(W, 45), a = Math.atan2(q[1] - z, q[0] - x) - (G.kart ? h.angle : R.cam.yaw || h.angle), s = WAY_SIDE[((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4], far = W.len < 60 ? 'It is close.' : W.len < 220 ? 'A street or two.' : W.len < 500 ? 'Some way off.' : 'The other end of town.'; return `${s}. ${far}${g.by ? ' ' + g.by : ''}`; // a roof: the way goes to its stairs first
+  const g = earthGoal(); if (!g) return ''; const h = G.player, x = h.x / PX, z = h.y / PX, W = helpWay(x, z, g); if (!W) return ''; if (W.foot > 9 && W.len - W.foot < 24) return `The road ends here. Get out with ${K('e')}, the rest is on foot.`; const q = waySight(W, 45), a = Math.atan2(q[1] - z, q[0] - x) - (G.kart ? h.angle : R.cam.yaw || h.angle), s = WAY_SIDE[((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4], far = W.len < 60 ? 'It is close.' : W.len < 220 ? 'A street or two.' : W.len < 500 ? 'Some way off.' : 'The other end of town.'; return `${s}. ${far}${g.by ? ' ' + g.by : ''}`; // a roof: the way goes to its stairs first
 }
 function earthHelp() {
-  const g = earthGoal(); if (!g || G.cine || G.dialogue) return; const x = G.player.x / PX, z = G.player.y / PX, W = helpWay(x, z, g); if (!W) return; const see = waySight(W);
-  TALE.help = { P: W, i: 0, t: 24, see, turn: G.kart ? 0 : 1.1, g }; CW.words = wayWords(); questBoxAt = -9; const w = nearestWalker(x, z, 9, q => q.mode !== 'fixed' && q.mode !== 'with'); if (w && !G.kart) { crowdAsk(w, see, !remarksBusy() && !(G.time - (MOODS.line[g.line] ?? -1e9) < 40) ? g.line : null); }
+  if (!earthJob && /e_lamps|e_under/.test(earthStep())) TALE.pick = lampNearest(G.player.x / PX, G.player.y / PX); const g = earthGoal(); if (!g || G.cine || G.dialogue) return; const x = G.player.x / PX, z = G.player.y / PX, W = helpWay(x, z, g); if (!W) return; const see = waySight(W);
+  TALE.help = { P: W, i: 0, t: G.kart || earthJob === 'e_cattle' ? 75 : 24, car: G.kart, see, turn: G.kart ? 0 : 1.1, g }; CW.words = wayWords(); questBoxAt = -9; const w = nearestWalker(x, z, 9, q => q.mode !== 'fixed' && q.mode !== 'with'); if (w && !G.kart) { crowdAsk(w, see, !remarksBusy() && !(G.time - (MOODS.line[g.line] ?? -1e9) < 40) ? g.line : null); }
 }
 function stepHelp(dt) {
-  const H = TALE.help; if (!H) { if (CW.words && (CW.left = (CW.left || 0) - dt) < 0) CW.words = ''; return; } CW.left = 1.5; /* a direction is true only for as long as the help lasts */ H.t -= dt; const p = G.player, x = p.x / PX, z = p.y / PX; if (H.t < 0 || Math.hypot(x - H.g.x, z - H.g.z) < 7) { TALE.help = null; if (BD.lead && BD.lead.z === 'earth') BD.lead = null; return; }
-  let b = H.i, m = 1e9; for (let i = Math.max(0, H.i - 3); i < Math.min(H.P.length, H.i + 30); i++) { const d = Math.hypot(H.P[i][0] - x, H.P[i][1] - z); if (d < m) { m = d; b = i; } } H.i = b; if (m > 26) { TALE.help = null; return; }
+  const H = TALE.help; if (!H) { if (CW.words && (CW.left = (CW.left || 0) - dt) < 0) CW.words = ''; return; } H.t -= dt; CW.left = Math.max(1.5, H.t - 18); /* a direction is true only for as long as the help lasts, but asked for it stays six seconds */ const p = G.player, x = p.x / PX, z = p.y / PX; if (H.t < 0 || Math.hypot(x - H.g.x, z - H.g.z) < (/stairs/.test(H.g.by) ? 1.6 : 7)) { TALE.help = null; if (BD.lead && BD.lead.z === 'earth') BD.lead = null; return; }
+  if (H.car !== G.kart) { H.car = G.kart; const W = helpWay(x, z, H.g); if (W) { H.P = W; H.i = 0; } H.t = Math.min(H.t, 30); CW.words = wayWords(); } // in or out of a car: another way
+  if (G.kart && (H.n = (H.n || 0) - dt) < 0) { H.n = 1; let d = 1e9; for (const q of H.P) d = Math.min(d, Math.hypot(q[0] - x, q[1] - z)); if (d > 11) { const W = helpWay(x, z, H.g); if (W) { H.P = W; H.i = 0; } } CW.words = wayWords() || CW.words; } // what was "to the left" at the last corner is not any more
+  let b = H.i, m = 1e9; for (let i = Math.max(0, H.i - 3); i < Math.min(H.P.length, H.i + 30); i++) { const d = Math.hypot(H.P[i][0] - x, H.P[i][1] - z); if (d < m) { m = d; b = i; } } H.i = b; if (m > 26 && !G.kart) { TALE.help = null; return; }
   if (H.turn > 0 && !G.kart) { H.turn -= dt; const a = Math.atan2(H.see[1] - z, H.see[0] - x); R.cam.yaw += Math.atan2(Math.sin(a - R.cam.yaw), Math.cos(a - R.cam.yaw)) * Math.min(1, dt * 3.2); }
   if (BD.mode === 'follow' && !G.kart) { let len = 0, i = b; while (i + 1 < H.P.length && len < 13) { len += Math.hypot(H.P[i + 1][0] - H.P[i][0], H.P[i + 1][1] - H.P[i][1]); i++; } BD.lead = { x: H.P[i][0] * PX, y: H.P[i][1] * PX, t: 3, z: 'earth' }; }
 }
@@ -233,6 +242,22 @@ function askSomebody() {
   G.nearPlace = { kind: 'odd', text: 'ask the way', use() { const g = earthGoal(); if (!g || dawnK() > 0.5) { say('street', { x: w.x, z: w.z, who: w }) || mutter({ x: w.x, z: w.z, who: w }, 1); return; } const W = cityWay(x, z, g.x, g.z); if (!W) return; if (remarksBusy()) { KN.say.length = 0; Voice.stop(); } crowdAsk(w, waySight(W), g.line); } };
 }
 
+// The map is the best help there is, and nothing in the town says which key it is. Said once, when the first goal card is gone and nobody speaks; whoever has opened it already is not told.
+function mapTold(dt) {
+  if (earthJob || G.kart || remarksBusy() || NOTE.now || NOTE.list.length || GUIDE.shown > 0 || (TALE.mapT = (TALE.mapT || 0) + dt) < 5) return; TALE.mapT = 0;
+  if (!(earthProg().said || {}).E015 && earthSaid('mapkey')) toast(`${K('n')} opens the map. The dots on it are lamps.`, '#fff', 6000, true);
+}
+
+// A job that ends somewhere else (the garden is half the town away) shows that place as a ring on the small map, at once on the easiest level, after a while on the next.
+// No lamp near for a while: on the easier levels the nearest one shows at the edge of the small map (js/earthmap.js), and whoever sits in a car, where the small line under the goal never came back, gets it with the reminder of R.
+function lampLost(dt) {
+  if (G.cine || G.dialogue) return; const L = easyWay(), s = earthStep(), town = s === 'e_lamps' || s === 'e_under', busy = earthJob === 'e_lines' || earthJob === 'e_jump', to = earthJob || (s === 'e_413' && !earthProg().fin ? 'bridge' : s === 'e_dawn' ? 'ship' : null);
+  if (G.kart && !busy && (town || to) && GUIDE.idle < 60) GUIDE.idle += dt; const x = G.player.x / PX, z = G.player.y / PX;
+  if (to !== TALE.ringTo) { TALE.ringTo = to; TALE.ringT = 0; } TALE.ringT += dt; const g = to && (!earthJob || /bus|cattle|plates/.test(earthJob)) && TALE.ringT > (earthJob ? [3, 20, 1e9] : [25, 50, 1e9])[L] ? goalPlace() : null; TALE.ring = !!g && Math.hypot(g.x - x, g.z - z) > 30;
+  if (!town || earthJob || earthMapLamps().some(q => Math.hypot(q.x - x, q.z - z) < (G.kart ? 95 : 59))) { TALE.far = 0; TALE.edge = null; return; } // on the small map already
+  TALE.far = (TALE.far || 0) + dt; if (TALE.far > [25, 50, 1e9][L] && !TALE.edge) { TALE.edge = 1; TALE.pick = lampNearest(x, z); }
+}
+
 // ---------- Every step of the rules ----------
 
 function stepEarthTale(dt) {
@@ -241,7 +266,8 @@ function stepEarthTale(dt) {
   const s = earthStep(); if (s !== TALE.step) { TALE.step = s; earthLampsLit(); if (s === 'e_dawn') dawnCall(); }
   if (TALE.mock) { if (earthJob !== TALE.mock.id) TALE.mock = null; else if ((TALE.mock.t -= dt) < 0) { const id = TALE.mock.id; TALE.mock = null; jobDone(id); } }
   if (jobsDone() !== TALE.count) { TALE.count = jobsDone(); earthLampsLit(); if (TALE.count > 0 && s === 'e_lamps') radioSay('mood'); }
-  if (s === 'e_ticket') stepTicket(dt); else if (s === 'e_lamps') { if (jobsDone() >= FIVE) chapterMark('e_lamps'); } else if (s === 'e_under') { if (earthProg().done.e_search) chapterMark('e_under'); } else if (s === 'e_413') stepFinale(dt);
+  if (TALE.lost !== TL.lost) { if (TL.lost && earthJob === 'e_lines') setGoal(false, 1.5); TALE.lost = TL.lost; } // whoever came in too late is told what counts
+  if (s !== 'e_ticket') lampLost(dt); if (s === 'e_ticket') stepTicket(dt); else if (s === 'e_lamps') { mapTold(dt); if (jobsDone() >= FIVE) chapterMark('e_lamps'); } else if (s === 'e_under') { if (earthProg().done.e_search) chapterMark('e_under'); } else if (s === 'e_413') stepFinale(dt);
   stepPassing(dt); stepTremor(dt); stepHelp(dt); stepStill(dt); herdWaits(); askSomebody();
 }
 const dawnCall = () => {};
@@ -284,32 +310,36 @@ function vossOnBench() {
 function stepFinale() {
   if (typeof EJ !== 'undefined' && (EJ.bell || EJ.cage || EJ.herd)) GUIDE.idle = 0; // whoever listens for a bell is not reminded of a goal
   const E = earthProg(); if (E.fin === 1 && typeof LD !== 'undefined') { if (WHEELS.world !== R.world) return; if (TALE.running && !LD.on) TALE.running = false; } if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
-  if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) rootSeen(() => startClimb(next(3))); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (!old) { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } E.trueFifth = chapterInStory('earth') ? 2 : 1; /* js/fifth.js */ remark(EW.E200); next(4)(); }, old); }
+  if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) rootSeen(() => startClimb(next(3))); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) G.prog.story.flags.falseFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } E.trueFifth = chapterInStory('earth') ? 2 : 1; /* js/fifth.js */ remark(EW.E200); next(4)(); }, old); }
   else if (E.fin === 4 && remarksBusy() && (TALE.hush = (TALE.hush || 0) + 1) < 600) TALE.running = false; // "Listen." is heard to its end before the hand moves
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
 function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }
 // Leaving: the last thing she tells is that she has always known.
 function earthLeaves() {
-  if (earthStep() !== 'e_dawn') return false; const later = !chapterInStory('earth'), go = () => { E.said.E203 = 1; playDialogue(earthL('E206', 'E207'), () => { E.done.e_dawn = 1; if (later) { saveGame(); openStarMap(); } else { completeStep(); travelTo('pyra'); } }); }, E = earthProg(); E.said = E.said || {}; if (E.said.E203) go(); else playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215'), go); return true;
+  if (earthStep() !== 'e_dawn') return false; const later = !chapterInStory('earth'), go = () => { E.said.E203 = 1; playDialogue(earthL('E206', 'E207'), () => { E.done.e_dawn = 1; if (later) stonesOnceMore(); /* js/fifth.js */ else { completeStep(); travelTo('pyra'); } }); }, E = earthProg(); E.said = E.said || {}; if (E.said.E203) go(); else playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215'), go); return true;
 }
 
 // ---------- To Earth and back ----------
-// The Gate stands open a hand's width: no flight with a hub and an enemy, only through. The film is Streets' (earthPassFilm); until then white, and rain.
+// The Gate stands open a hand's width: no flight with a hub and an enemy, only through. Between the two worlds: the black of the flight, stars, the hum of the ship (js/earthload.js).
 function earthPassage(to) {
-  G.warping = true; const land = () => readyLand(to, () => { loadPlanet(to); R.cam.ready = false; readyThen(() => { G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); } }); }); /* js/ready.js: behind the cover */
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(go); else { cloudWhite(1, 0.7); setTimeout(go, 900); }
+  G.warping = true; const land = () => readyLand(to, () => { loadPlanet(to); R.cam.ready = false; readyThen(() => { G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthVeilSoon(); } }); }); /* js/ready.js: behind the cover, and over that the veil */
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); cloudWhite(1); hideScreen('hud'); /* the old goal and the key at the ship's door belong to the world behind; the next film brings it back */ earthWaitShow(true, to !== 'earth'); earthHum(true); setTimeout(go, 900);
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 
 OWN_STEPS.to_earth = { at: () => { const s = shipPos(); return { x: s.x, y: s.y, label: 'The Lumen' }; }, hint: () => `Walk to the Lumen and press ${K('e')}`, skip() { travelTo('earth'); } };
-const lampHint = () => (earthJob ? EARTH_JOBS[earthJob].card : CW.words || 'Where a lamp still burns, somebody is still trying.');
+// Why one is here. Voss and ARIA said it on Pyra; in the town nobody speaks of a key before the bench on the bridge, three quarters of an hour later.
+const fifthHere = () => { const k = `${FALSE_FIFTH() ? 'true ' : ''}fifth Star Key`; return jobsDone() < 3 ? `The ${k} is somewhere in this town.` : `Somebody in this town has the ${k}.`; }; // after the third job one knows its people: ARIA threw it "to somebody who looks after things"
+const ringWord = () => { const w = !TALE.ring ? '' : earthJob === 'e_cattle' ? (EJ.herd && EJ.herd.fetch ? 'the cows' : 'the garden') : earthJob === 'e_bus' && JW.bus ? (JW.bus.phase === 'home' ? 'its stop' : 'the bus') : !earthJob && earthStep() === 'e_413' ? 'the old bridge' : !earthJob && earthStep() === 'e_dawn' ? 'the Lumen' : ''; return w && ` The ring on the small map is ${w}.`; };
+const offRoof = () => { const g = !earthJob && goalPlace(), f = g && wayFoot(g.x, g.z); return f && f.by === 'Down the stairs.' ? 'First down the stairs, off this roof.' : ''; };
+const lampHint = () => CW.words || offRoof() || (earthJob === 'e_lines' && TL.lost ? 'Come in among the first three, and you have kept up.' : earthJob ? EARTH_JOBS[earthJob].card + ringWord() : TALE.edge ? 'The dot at the edge of the small map is the nearest lamp.' : `${fifthHere()} Where a lamp still burns, somebody is still trying.`), jobNow = () => (!earthJob ? '' : earthJob === 'e_bus' && JW.bus && JW.bus.phase === 'home' ? 'Bring the bus back to its stop' : earthJob === 'e_lines' && TL.on && TL.prog > TL.P.length * 0.9 ? (TL.prog < TL.P.length * 1.95 ? 'The second time round' : 'The last time round') : EARTH_JOBS[earthJob].now);
 const drove = () => !!G.kart || (earthProg().taken || []).length > 0;
-OWN_STEPS.e_ticket = { at: () => null, step() {}, now: () => (drove() ? 'See what is left of the town' : ''), hint: () => CW.words || (drove() ? 'Drive, or walk. The lamps will find you.' : `Stand beside a car and press ${K('e')}. Nobody here has locked one in a long time.`), skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
-OWN_STEPS.e_lamps = { at: () => null, step() {}, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
-OWN_STEPS.e_under = { at: () => null, step() {}, hint: lampHint, skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
-OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.'), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
-OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
+OWN_STEPS.e_ticket = { at: () => null, step() {}, now: () => (drove() ? 'See what is left of the town' : ''), hint: () => CW.words || (drove() ? `${fifthHere()} Drive, or walk. The lamps will find you.` : `Stand beside a car and press ${K('e')}. Nobody here has locked one in a long time.`), skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
+OWN_STEPS.e_lamps = { at: () => null, step() {}, now: jobNow, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
+OWN_STEPS.e_under = { at: () => null, step() {}, now: jobNow, hint: () => CW.words || offRoof() || (earthJob ? lampHint() : `She sits where the road stops. ${K('n')} opens the map.`), skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
+OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.' + ringWord()), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
+OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.' + ringWord(), skip() { earthLeaves(); } };
 Object.assign(jobs.e_search, { left: 'The candles you lit stay lit.', begin() { startUnder(r => { if (earthJob !== 'e_search') return; if (r && r.left) { jobDrop(); return; } jobDone('e_search'); remark(EW.E176); }); }, reach: 1e9 });
 
 // After Voss: he never had the fifth key (the lines are in js/earthwords.js).
