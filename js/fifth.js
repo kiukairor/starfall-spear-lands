@@ -113,7 +113,7 @@ function viewFifth() {
 
 // The way of the star, in metres from the middle of the settlement. It comes down just as it always has, and then it does not: it goes up again, until it is one star among the others.
 const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 64, -92], [-7, 45, -52], [5, 40, -10], [1, 46, 30], [-12, 62, 82], [-30, 96, 165], [-50, 138, 262], [-68, 182, 352]];
-const PASS = { star: null, k: 0, on: false, alone: false, day: null }, passP = new THREE.Vector3();
+const PASS = { star: null, k: 0, on: false, alone: false, day: null, light: false /* she comes home that morning, and the story is still at the evening before */ }, passP = new THREE.Vector3();
 const capOff = () => $('cine-cap').classList.remove('show');
 function passAt(k, c, o) { const L = PASS_WAY, n = L.length - 1, u = clamp(k, 0, 0.99999) * n, i = Math.floor(u), f = u - i, q = j => L[clamp(j, 0, n)], g = d => { const A = q(i - 1)[d], B = q(i)[d], C = q(i + 1)[d], D = q(i + 2)[d]; return 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); }; return o.set(c.cx + g(0), g(1), c.cz + g(2)); }
 // From below, and as near as this one comes, its tail is light and no rod: a ribbon that always turns to the eye, bright in the middle, nothing at the edge, less and less behind.
@@ -125,11 +125,11 @@ function passStar() {
   s.userData.trail.add(m); return s;
 }
 // That one morning Haven has a clear sky, for the first time as long as anybody there can remember, and the sun stands where it stands when one has slept in.
-const lineDay = () => !!G.prog && !!G.planet && G.planet.id === 'haven' && trueFifth() > 0 && (stepIs('morning') || !!G.told || !!FIFTH.day);
+const lineDay = () => !!G.prog && !!G.planet && G.planet.id === 'haven' && trueFifth() > 0 && (stepIs('morning') || PASS.light || !!G.told || !!FIFTH.day);
 const mornC = new THREE.Color(), mornD = new THREE.Vector3();
 // It lasts until somebody has sat down to the soup, and after the last picture until the evening of that same day.
 function viewMorning() {
-  const waits = lineDay() && !PASS.alone; if (waits && !G.cine && G.clock > 30) G.clock = 30; if (FIFTH.stay && (!G.planet || G.planet.id !== 'haven' || nightAmount() > 0.4)) FIFTH.stay = false;
+  if (PASS.light && !G.cine && !stepIs('circle')) PASS.light = false; const waits = lineDay() && !PASS.alone; if (waits && !G.cine && G.clock > 30) G.clock = 30; if (FIFTH.stay && (!G.planet || G.planet.id !== 'haven' || nightAmount() > 0.4)) FIFTH.stay = false;
   const full = waits || FIFTH.stay && !PASS.alone, k = PASS.day !== null ? PASS.day : waits ? 1 : full ? 1 - smooth01(clamp(nightAmount() / 0.4, 0, 1)) : 0; if (!(k > 0) || G.flight) return; const u = R.skyUniforms, T = R.sun.target.position, S = R.sun.position, d = passP.copy(S).sub(T).normalize();
   if (full) { d.lerp(mornD.set(-0.16, 0.52, -0.84).normalize(), k).normalize(); u.sunDir.value.copy(d); if (k < 1) GFX.shadowDue = true; } S.copy(T).addScaledVector(d, 60); if (full !== PASS.was) { PASS.was = full; GFX.shadowDue = true; }
   R.sun.color.lerp(mornC.set('#ffe6c2'), 0.8 * k); R.sun.intensity *= 1 + 0.12 * k; R.hemi.intensity *= 1 + 0.45 * k; R.hemi.color.lerp(mornC.set('#b9d2ea'), 0.5 * k);
@@ -165,7 +165,7 @@ function passingFilm(done, told) {
       const s = t * home.dur; PASS.spear = easeIO(clamp((s - 0.7) / 1.3, 0, 1)); if (s > 0.9) at('gave', () => { filmSay(...LASTWORDS.c8); F.min = lineTime(LASTWORDS.c8); F.c = 0; }); if (once.gave) { F.c += dt; if (!Voice.now && F.c > F.min + 1.2) at('capOff', capOff); } if (s > 2.0 && F.w < 1) { const v = 1.45 * clamp((s - 2.0) / 0.8, 0, 1); F.w = Math.min(1, F.w + v * dt / W.len); W.at(F.w, V); p.angle = Math.atan2(V.z * PX - p.y, V.x * PX - p.x); p.x = V.x * PX; p.y = V.z * PX; } R.heroHide = F.w >= 1;
       if (s > 13.4) at('dawn', () => scoreDawn(6.6)); const m = clamp((s - 13.2) / 6.6, 0, 1); const e = smooth01(m); G.clock = mix(224, 239.9, e); PASS.day = 0.62 * smooth01(clamp((s - 15) / 6, 0, 1)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
     at: (t, pos, look) => { const k = t; pos.set(W.eye[0] + 0.5 * k, W.eye[1] + 0.12 * k, W.eye[2]); look.set(...W.look); }, end: () => { R.heroPose = null; R.heroHide = false; dayWhite(1); } };
-  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; SKY_PANO.sig = LIGHT_PANO.sig = null; R.mornView = clearView(s.x / PX, s.y / PX); });
+  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; PASS.light = !told; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; SKY_PANO.sig = LIGHT_PANO.sig = null; R.mornView = clearView(s.x / PX, s.y / PX); });
   const S = () => { const s = shipPos(); return [s.x / PX, s.y / PX]; };
   const white = { dur: 2.6, fov: 40, start: () => { morning(); R.heroHide = true; dayWhite(1); G.landT = 0; }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
   // Day, and nobody has seen it yet. She comes down like anybody who comes home.
@@ -259,10 +259,10 @@ function toldEnd() {
   loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreScene(null); scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
   passingFilm(() => { nightfall(1); playCine(lastPictures(), home, { rare: true }); }, true);
 }
-const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
+const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.light || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
 // Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
 function fifthOff() {
-  fifthAir(null); showLift(false); FIFTH.film = FIFTH.face = null; FIFTH.stay = false; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
+  fifthAir(null); showLift(false); FIFTH.film = FIFTH.face = null; FIFTH.stay = false; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = PASS.light = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
 }
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }
