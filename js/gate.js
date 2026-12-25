@@ -7,7 +7,7 @@ const KEY_COLORS = ['#a8e4ff', '#a6ff8c', '#ffc857', '#b9a0ff', '#ff8648']; // G
 const GATE_SOCKETS = [90 + 104, 90 + 52, 90, 90 - 52, 90 - 104].map(a => a * Math.PI / 180);
 const GV = { world: null, open: 0, heat: 0, lit: 0, film: null, seen: false };
 
-const GATE_SKY = `uniform float T, open, heat, calm, dark, fill; varying vec2 vQ; ${HZ_NOISE}
+const GATE_SKY = `uniform float T, open, heat, calm, dark, fill, toll; varying vec2 vQ; ${HZ_NOISE}
   float trail(float r, float a, float n, float turn) { // one ring of arcs, all turning together
     float k = r * n, id = floor(k), f = fract(k) - 0.5, h = h1(vec2(id, n)), len = 0.08 + 0.5 * h1(vec2(id, n + 3.0)), many = 1.0 + floor(h * 3.0);
     float s = fract(a / 6.2831853 * many + h * 7.0 + turn * (0.35 + 0.5 * h)), arc = smoothstep(0.0, 0.02, s) * (1.0 - smoothstep(len * 0.6, len, s));
@@ -31,7 +31,7 @@ const GATE_SKY = `uniform float T, open, heat, calm, dark, fill; varying vec2 vQ
     c = mix(c, vec3(0.0025, 0.0018, 0.0030) + vec3(1.0, 0.37, 0.10) * thin, dark);
     // The clock is whole for one stroke: light from the rim inwards, as the round place over Nocturne filled with the moon.
     if (fill > 0.0) { float e = 1.03 - fill * 1.10 + (n2(vec2(a * 3.0, T * 0.10)) - 0.5) * 0.07 * sin(3.14159 * min(fill, 1.0)), in1 = smoothstep(e - 0.03, e + 0.05, r), veil = n2(vQ * 2.6 + vec2(T * 0.010, 3.0)) * 0.55 + n2(vQ * 6.7 + vec2(1.0, T * 0.016)) * 0.45;
-      vec3 day = mix(vec3(0.98, 0.80, 0.54), vec3(1.0, 0.93, 0.80), smoothstep(1.0, 0.15, r)) * (0.40 + 0.34 * veil) * mix(0.60, 1.20, smoothstep(1.0, 0.0, r)); c = mix(c, day, in1) + vec3(1.0, 0.74, 0.42) * (exp(-abs(r - e) * 26.0) * 0.55 + exp(-abs(r - e) * 6.0) * 0.10) * smoothstep(0.0, 0.04, fill) * smoothstep(1.0, 0.86, fill); }
+      vec3 day = mix(vec3(0.92, 0.40, 0.12), mix(vec3(1.0, 0.70, 0.36), vec3(1.0, 0.94, 0.82), smoothstep(0.66, 0.05, r)), smoothstep(1.02, 0.52, r)) * (0.42 + 0.32 * veil) * mix(0.55, 1.30, smoothstep(1.0, 0.0, r)) * (1.0 + toll * mix(0.35, 1.5, smoothstep(0.9, 0.0, r))); c = mix(c, day, in1) + vec3(1.0, 0.74, 0.42) * (exp(-abs(r - e) * 26.0) * 0.55 + exp(-abs(r - e) * 6.0) * 0.10) * smoothstep(0.0, 0.04, fill) * smoothstep(1.0, 0.86, fill); }
     gl_FragColor = vec4(c, mix(0.96, 1.0, dark));
     #include <tonemapping_fragment>
     #include <encodings_fragment>
@@ -57,7 +57,7 @@ function gateWedge(r0, r1, a0, a1, depth, bevel) {
 }
 // The ring itself, centred on its own middle, facing +z. Used on Pyra and, once, in the sky.
 function makeGate(R0 = GATE.r) {
-  const g = new THREE.Group(), rnd = seededRandom(41), stone = [], metal = [], N = 30, u = { T: SC_TIME, open: { value: 0 }, heat: { value: 0 }, calm: { value: 0 }, lit: { value: 0 }, glow: { value: 0 }, dark: { value: 0 }, fill: { value: 0 } };
+  const g = new THREE.Group(), rnd = seededRandom(41), stone = [], metal = [], N = 30, u = { T: SC_TIME, open: { value: 0 }, heat: { value: 0 }, calm: { value: 0 }, lit: { value: 0 }, glow: { value: 0 }, dark: { value: 0 }, fill: { value: 0 }, toll: { value: 0 } };
   const add = (q, m) => { const o = new THREE.Mesh(q, m); o.frustumCulled = false; g.add(o); return o; };
   g.userData.carved = !!gateBody(g, u, R0);
   if (!g.userData.carved) { // the plain ring, until the carved one is loaded

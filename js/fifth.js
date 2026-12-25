@@ -78,9 +78,9 @@ const FIFTH_HOLD = 3;
 function fifthWords(on) { showLift(on); const el = document.getElementById('lift-spear'), s = el && el.querySelector('span'); if (on && s) s.textContent = `Put in the fifth key: hold ${K('e')}`; }
 function fifthStone(done) {
   const v = PED.view, p = G.player; if (!v || !v.parent || G.planet.id !== 'pyra') { stonesOff(); done(); return; }
-  const F = FIFTH.film = { t: 0, hold: 0, idle: 0, had: false, free: false, on: false, bell: false, said: false, face: 0 }; FIFTH.k = 0; FIFTH.put = 0; FIFTH.fill = 0; PED.film = 'still'; PED.hold = true; fifthPlace(); { const p = G.player, d = pedAt(1.4, -40); F.a0 = p.angle; F.a1 = Math.atan2(d[1] - p.y / PX, d[0] - p.x / PX); } input.keys.clear(); AIM.fire = false; R.handsFree = true; R.heroPose = fifthArms; scoreHush(1e4); stopMusic(); G.hush = true; GV.film = [0.03, 0, 4, 0];
+  const F = FIFTH.film = { t: 0, hold: 0, idle: 0, had: false, free: false, on: false, bell: false, said: false, face: 0 }; FIFTH.k = 0; FIFTH.put = 0; FIFTH.fill = 0; FIFTH.toll = 0; PED.film = 'still'; PED.hold = true; fifthPlace(); { const p = G.player, d = pedAt(1.4, -40); F.a0 = p.angle; F.a1 = Math.atan2(d[1] - p.y / PX, d[0] - p.x / PX); } input.keys.clear(); AIM.fire = false; R.handsFree = true; R.heroPose = fifthArms; scoreHush(1e4); stopMusic(); G.hush = true; GV.film = [0.03, 0, 4, 0];
   const eye = (a, b, k, pos, look) => { fifthEye(pos, a.map((q, i) => mix(q, b[0][i], k))); fifthEye(look, FIFTH_EYES[2][1].map((q, i) => mix(q, b[1][i], k))); };
-  const back = [[2.55, 1.05, 8.0], [1.70, 5.9, -14]]; // how far the eye goes back while it fills, until the whole ring is in the picture
+  const back = [[2.70, 2.05, 10.2], [1.70, 3.9, -14]]; // how far the eye goes back while it fills, until the whole ring is in the picture and the square in front of it
   const wait = { dur: 1e9, fov: FIFTH_EYES[2][2], tick: (t, dt) => {
     F.t += dt; const down = held('e'); if (!down) F.free = true; if (F.t > 1.3 && !F.on) { F.on = true; fifthWords(true); } const holds = down && F.free && F.t > 1.3; // a key still down from the talk does not count
     F.hold = holds ? F.hold + dt : Math.max(0, F.hold - dt * 1.7); if (F.had && !holds) F.idle = 99; F.had = holds; if (!holds) F.idle += dt; // whoever waits long, or lets go too early, sees the line grow, and nothing else
@@ -90,9 +90,9 @@ function fifthStone(done) {
   // It lies. For two seconds nothing at all happens. Then the light comes in from the rim, and when it is full, the bell.
   const FULL = 2.2 + 6.4, fills = { dur: FULL + 8.2, fov: FIFTH_EYES[2][2], tick: (t, dt) => {
     const s = t * fills.dur; FIFTH.k = 1; FIFTH.put += dt; fifthKeys(); R.ariaAt = fifthAria(0); G.player.angle = F.a0 + angleTo(F.a0, F.a1) * easeIO(clamp((s - 3.2) / 3.4, 0, 1)); /* and then you look up */ FIFTH.fill = clamp((s - 2.2) / (FULL - 2.2), 0, 1); GV.film = [0.03, 0, 4 + clamp(s / 2, 0, 1), 0]; if (s >= FULL && !F.bell) { F.bell = true; fifthToll(); if (G.cine) { G.cine.skip = true; G.cine.seen = Math.max(G.cine.seen || 0, 7); } }
-    fills.fov = mix(FIFTH_EYES[2][2], 47, easeIO(clamp((s - 1) / (FULL - 1), 0, 1)));
+    FIFTH.toll = Math.max(0, s - FULL); fills.fov = mix(FIFTH_EYES[2][2], 49, easeIO(clamp((s - 1) / (FULL - 1), 0, 1)));
   }, at: (t, pos, look) => { const s = t * fills.dur; eye(FIFTH_EYES[2][0], back, easeIO(clamp((s - 1) / (FULL + 2), 0, 1)), pos, look); } };
-  const thanks = { dur: 12.5, fov: 30, start: () => { filmSay(...FIFTH_SAYS.thanks); }, tick: (t, dt) => { FIFTH.put += dt; fifthKeys(); FIFTH.fill = 1; F.face = t; R.ariaAt = fifthAria(easeIO(clamp((t - 0.04) / 0.34, 0, 1))); GV.film = [0.03, 0, 5, 0]; },
+  const thanks = { dur: 12.5, fov: 30, start: () => { filmSay(...FIFTH_SAYS.thanks); }, tick: (t, dt) => { FIFTH.put += dt; FIFTH.toll += dt; fifthKeys(); FIFTH.fill = 1; F.face = t; R.ariaAt = fifthAria(easeIO(clamp((t - 0.04) / 0.34, 0, 1))); GV.film = [0.03, 0, 5, 0]; },
     at: (t, pos, look) => { const k = easeIO(t); fifthEye(pos, [3.02 + 0.10 * k, 1.60, -3.95 + 0.14 * k]); fifthEye(look, [2.22, 1.50, -1.72]); } };
   playCine([wait, fills, thanks], () => {
     showLift(false); fifthAir(null); R.heroPose = null; FIFTH.film = null; FIFTH.face = null; FIFTH.k = 1; FIFTH.put = 9; FIFTH.fill = 1; FIFTH.world = R.world; PED.film = false; PED.held = null; PED.hold = false; GV.film = null; if (CV.cam === fifthCam) CV.cam = null; document.body.classList.remove('look-out'); R.handsFree = false; R.ariaAt = null; R.cam.ready = false; done();
@@ -101,12 +101,17 @@ function fifthStone(done) {
 // What the disc looks like while there is no film: full of light until you have flown through it.
 function fifthSettle() { const on = !!G.prog && !!G.planet && G.planet.id === 'pyra' && trueFifth() && stepIs('circle'); if (!FIFTH.film) { FIFTH.fill = on ? 1 : 0; if (on) FIFTH.k = 1; else if (!PED.hold) { FIFTH.k = 0; FIFTH.face = null; } } return FIFTH.fill; }
 // The light of the disc on the land: out of the Gate, low, warm white; every stone throws its shadow towards you.
+// Only bodies with bones throw a shadow in this game: three.js gives the depth material of a rigid thing no view matrix, and the hills need it (js/world.js, patchHills). In this one light the five stones must have theirs, so they bring a material that asks for it; the paving they stand on is left out, it would only stripe itself.
+const FIFTH_CAST = new THREE.ShaderMaterial({ vertexShader: 'varying float vY; void main() { vY = position.y; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }', fragmentShader: '#include <packing>\nvarying float vY; void main() { if (vY < 0.24) discard; gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }' });
+function fifthCast(on) { const v = PED.view; if (FIFTH.cast === (on ? v : null)) return; const old = FIFTH.cast; FIFTH.cast = on ? v : null; for (const g of [old, FIFTH.cast]) if (g) g.traverse(q => { if (q.isMesh && q.layers.mask === 4) q.customDepthMaterial = g === FIFTH.cast ? FIFTH_CAST : undefined; }); GFX.shadowDue = true; }
+// For one stroke the first clock is whole: then its light reaches everybody who stands there, and ebbs away with the bell.
+const fifthStroke = () => { const s = FIFTH.toll || 0; return FIFTH.film && s > 0 ? smooth01(clamp(s / 0.45, 0, 1)) * (s < 1.1 ? 1 : Math.exp(-(s - 1.1) / 2.3)) : 0; };
 function viewFifth() {
   viewPass(); if (!CV.cam && herLines()) { CV.cam = lineCam; TALK.k = 0; } viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
-  const g = GV.g, here = GV.world === R.world && g; if (!here) return; const f = fifthSettle(), q = easeIO(clamp(f, 0, 1)) * (FIFTH.film ? 1 : 0.55); g.userData.u.fill.value = f; if (FIFTH.sun !== q > 0) { FIFTH.sun = q > 0; GFX.shadowDue = true; } if (q <= 0) return;
-  const near = FIFTH.film && G.cine && G.cine.i === 2 ? 1 : 0, T = R.sun.target.position, dx = GATE.x - T.x, dz = GATE.z - T.z, l = Math.hypot(dx, dz) || 1, low = 0.42; R.sun.position.set(T.x + dx / l * 60 * Math.cos(low), T.y + 60 * Math.sin(low), T.z + dz / l * 60 * Math.cos(low));
-  R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), near ? 1.05 : 1.9, q); R.hemi.intensity = mix(R.hemi.intensity, near ? 0.42 : 0.62, q); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); }
-  if (R.scene.fog) R.scene.fog.color.lerp(fifthC.set('#4d4640'), 0.45 * q);
+  const g = GV.g, here = GV.world === R.world && g; if (!here) return; const f = fifthSettle(), q = easeIO(clamp(f, 0, 1)) * (FIFTH.film ? 1 : 0.55); g.userData.u.fill.value = f; const st = fifthStroke(); g.userData.u.toll.value = st; fifthCast(q > 0); if (FIFTH.film) OCCLUDE.uHole.value.z = 0; /* nothing is cut open around you in this picture */ if (FIFTH.sun !== q > 0) { FIFTH.sun = q > 0; GFX.shadowDue = true; } if (q <= 0) return;
+  const near = FIFTH.film && G.cine && G.cine.i === 2 ? 1 : 0, T = R.sun.target.position, dx = GATE.x - T.x, dz = GATE.z - T.z, l = Math.hypot(dx, dz) || 1, low = mix(0.42, 0.29, st), D = near ? 60 : Math.min(60, l * 0.92 / Math.cos(low)); /* from in front of the ring: neither it nor the rock behind it stands in this light */ R.sun.position.set(T.x + dx / l * D * Math.cos(low), T.y + D * Math.sin(low), T.z + dz / l * D * Math.cos(low)); if (st > 0.004 && (!LIGHT.on || GFX.frame % 2)) GFX.shadowDue = true;
+  R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), near ? 1.05 : 1.9, q) + 3.0 * st * (near ? 0.3 : 1); if (st > 0) R.sun.color.lerp(fifthC.set('#ffc98a'), 0.55 * st); R.hemi.intensity = mix(R.hemi.intensity, near ? 0.42 : 0.62, q) * (1 - 0.5 * st * (near ? 0 : 1)); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); if (!near) { R.rim.intensity = mix(R.rim.intensity, 3.4, st); if (st > 0) { const u = Math.min(1, st * 3), gx = dx / l, gz = dz / l; R.rim.position.set(T.x + (gx * 0.50 + gz * 0.86 * u) * 14, T.y + mix(8, 2.6, u), T.z + (gz * 0.50 - gx * 0.86 * u) * 14); R.rim.target.position.copy(T); } /* low and from behind on the left, where the disc stands for you: it draws an edge down one side of whatever stands, and leaves the shadows on the paving */ } }
+  if (R.scene.fog) R.scene.fog.color.lerp(fifthC.set('#4d4640'), 0.45 * q).lerp(fifthC.set('#8a6238'), 0.45 * st);
 }
 
 // ---------- Over the farm ----------
@@ -205,7 +210,7 @@ function keyOut(F, k, t, dt) {
 
 // Asleep against the hull, like a dog at a door: behind her, out of the way of the soup. [x, z, angle] (js/dragon.js asks for it)
 // Beside the nose of the ship, on the side from which the last pictures look: metres to the right of her and nearer than she is; turn: where his head lies. sr, sn: the small one, in the high grass behind his back.
-const HULL = { r: 4.5, n: 4.9, turn: 3.55, sr: 6.2, sn: -1.75 };
+const HULL = { r: 3.1, n: 5.3, turn: 4.4, sr: 6.2, sn: -1.75 };
 function hullSpot(r, n) { const s = shipPos(), x = s.x / PX, z = s.y / PX; if (HULL.x !== x || HULL.z !== z) { HULL.x = x; HULL.z = z; HULL.view = clearView(x, z).view; } const a = Math.cos(HULL.view), b = Math.sin(HULL.view); return [x + b * r + a * n, z - a * r + b * n]; }
 function hullBed() { const [x, z] = hullSpot(HULL.r, HULL.n), a = Math.cos(HULL.view), b = Math.sin(HULL.view), c = Math.cos(HULL.turn), d = Math.sin(HULL.turn); return [x, z, Math.atan2(b * c + a * d, -a * c + b * d)]; }
 // Her three lines at the soup are not said to a face: her light in front of the hull, and behind it the first clear sky.
@@ -215,6 +220,19 @@ function lineCam(pos, look, dt) {
   if (!herLines()) { CV.cam = null; R.ariaAt = null; R.cam.ready = false; document.body.classList.remove('look-out'); LINE_CAM.t = 0; return CAMERA_FOV; }
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), k = 1 - Math.exp(-(LINE_CAM.t += dt) * 0.05), a = 2.95 - 0.30 * k; document.body.classList.add('look-out'); pos.set(sx + Math.cos(a) * 5.7, y + 1.55 + 0.25 * k, sz + Math.sin(a) * 5.7); look.set(sx + 1.2, y + 2.5 + 0.5 * k, sz + 0.7);
   R.ariaAt = FIFTH_LAMP.set(sx - 3.5, y - terrainY(sx - 3.5, sz + 0.2) + 1.95 + Math.sin(G.time * 1.6) * 0.03, sz + 0.2); return 46;
+}
+// He breathes: on that morning one sees from far away that he only sleeps. In: the chest rises and the fire in his belly wakes a little. Out: it sinks, and a little smoke comes from the nostrils.
+const KIP = { t: 1.2, list: null, next: 0, left: 0, rest: null }, KIP_T = 5.4, kipP = new THREE.Vector3(), kipD = new THREE.Vector3(), kipQ = new THREE.Quaternion();
+function dragonNap(dt) {
+  const N = KIP, on = DG.mode === 'sleep' && DG.clip === 'sleep' && kilnAge() === 3 && (lineDay() || !!FIFTH.stay), b = DG.fire.bones; if (!b || !b.chest || !b.neck1) return; const parts = [b.neck1, b.wA_w1L, b.wA_w1R, b.wB_w1L, b.wB_w1R, b.armUL, b.armUR].filter(q => q && q.parent === b.chest);
+  if (!on) { DG.fire.nap.value = 0; if (N.rest) { b.chest.scale.copy(N.rest[0]); parts.forEach((q, i) => q.scale.copy(N.rest[i + 1])); N.rest = null; } if (N.list && N.list[0].parent) for (const q of N.list) q.removeFromParent(); return; }
+  if (!N.rest) N.rest = [b.chest.scale.clone(), ...parts.map(q => q.scale.clone())]; N.t += dt; const u = N.t / KIP_T % 1, k = u < 0.40 ? easeIO(u / 0.40) : u < 0.48 ? 1 : u < 0.90 ? 1 - easeIO((u - 0.48) / 0.42) : 0, s = 1 + 0.085 * k; b.chest.scale.copy(N.rest[0]).multiplyScalar(s); parts.forEach((q, i) => q.scale.copy(N.rest[i + 1]).multiplyScalar(1 / s));
+  const f = DG.fire.u.value; f.x += 0.30 * k; f.y += 0.55 * k; if (DG.fire.rim) DG.fire.rim.value.set(0.30, 0.10); DG.fire.nap.value = 1;
+  if (!N.list) { const map = glowMat('#ffffff', 0.5).map; N.list = Array.from({ length: 14 }, () => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: '#f1ece4', transparent: true, opacity: 0, depthWrite: false, fog: false })); q.visible = false; q.userData.t = 9; return q; }); } if (N.list[0].parent !== R.scene) for (const q of N.list) R.scene.add(q);
+  if (u > 0.50 && u < 0.80 && (N.next -= dt) <= 0 && dt > 0) {
+    N.next = 0.17; N.left = 1 - N.left; const q = N.list.find(o => o.userData.t >= 2.6); if (q) { DG.view.updateMatrixWorld(true); b.fire.getWorldPosition(kipP); b.head.getWorldPosition(kipD).sub(kipP).negate().setY(0).normalize(); const o = q.userData, C = R.camera.position, l = Math.hypot(C.x - kipP.x, C.z - kipP.z) || 1, cx = (C.x - kipP.x) / l, cz = (C.z - kipP.z) / l; o.t = 0; o.r = 0.8 + Math.random() * 0.5; o.d = kipD.clone().multiplyScalar(0.5); o.d.x += cx * 0.7; o.d.z += cz * 0.7; q.position.copy(kipP); q.position.y += 0.42; q.position.x += cx * 0.75 + cz * (N.left ? 0.2 : -0.2); q.position.z += cz * 0.75 - cx * (N.left ? 0.2 : -0.2); }
+  }
+  for (const q of N.list) { const o = q.userData; o.t += dt; const a = o.t / 2.6; q.visible = a < 1; if (a >= 1) continue; const slow = Math.exp(-o.t * 1.6); q.position.addScaledVector(o.d, dt * 1.1 * slow); q.position.y += dt * (0.22 + 0.46 * (1 - slow)); q.position.x += dt * 0.10; q.scale.setScalar((0.45 + 1.7 * Math.sqrt(a)) * o.r); q.material.opacity = 0.72 * smooth01(clamp(a / 0.10, 0, 1)) * (1 - a) * (1 - a); }
 }
 const FRECKLE = { m: null, k: 0 };
 // It has eleven freckles. That morning there is one more, and it stays.
@@ -235,7 +253,7 @@ function lastPictures() {
 function lineEnds(done) {
   const p = G.player, s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, F = { bird: 0.5 }, first = !storyFlag('line'), V = passP;
   G.hush = true; FIFTH.day = true; scoreHush(1e4); FRECKLE.k = first ? 0 : 1; const bed = hullBed(), kiln = dragonHere() && kilnAge() === 3, zap = buddyHere();
-  const beds = () => { if (kiln) { DG.film = true; DG.bed = bed; dragonTo('sleep', { x: bed[0], z: bed[1], y: 0, a: bed[2] }); dragonClip('sleep', false, 0.1); } if (zap) { buddyTo('nap', p.x, p.y); BD.nap = 9; BD.nx = BD.x; BD.ny = BD.y; } };
+  const beds = () => { if (kiln) { DG.film = true; DG.bed = bed; DG.peeked = true; KIP.t = 0; dragonClip('sleep', false, 0.01); /* he does not look up now, not even if he had just begun to */ dragonTo('sleep', { x: bed[0], z: bed[1], y: 0, a: bed[2] }); dragonClip('sleep', false, 0.1); } if (zap) { buddyTo('nap', p.x, p.y); BD.nap = 9; BD.nx = BD.x; BD.ny = BD.y; } };
   const lie = () => { if (!zap) return; const q = hullSpot(HULL.sr, HULL.sn); BD.x = q[0] * PX; BD.y = q[1] * PX; BD.z = 0; BD.a = -2.2; buddyClip('sleep'); }; // in the grass in front of its nose, where it is warm
   const birds = dt => { if (AUDIO.ctx && NATURE.out && (F.bird -= dt) < 0) { F.bird = 1.2 + Math.random() * 2.4; CALLS.bird(0.8, Math.random() * 1.6 - 0.8); } }, small = k => { V.set(BD.x / PX, terrainY(BD.x / PX, BD.y / PX) + BD.z + 0.12, BD.y / PX); return V; };
   const wide = (k, pos, look) => { const a = view + 0.22 - k * 0.24, r = r0 + 1.2 + k * 1.6; pos.set(sx + Math.cos(a) * r, y + 1.35 + k * 0.5, sz + Math.sin(a) * r); look.set(mix(sx, bed[0], 0.3), y + 1.95 + k * 0.25, mix(sz, bed[1], 0.3) + 0.6); };
@@ -265,7 +283,7 @@ function toldEnd() {
 const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.light || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
 // Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
 function fifthOff() {
-  fifthAir(null); showLift(false); FIFTH.film = FIFTH.face = null; FIFTH.stay = false; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = PASS.light = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
+  fifthAir(null); showLift(false); fifthCast(false); FIFTH.toll = 0; FIFTH.film = FIFTH.face = null; FIFTH.stay = false; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = PASS.light = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
 }
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }
