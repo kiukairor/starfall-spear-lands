@@ -108,6 +108,8 @@ body.opening #opening i::after, #landing.on i::after { content: ''; position: ab
 #landing { position: fixed; inset: 0; z-index: 34; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--open, 1s) var(--way, ease-out), visibility 0s var(--open, 1s); background: radial-gradient(ellipse 90% 70% at 50% 42%, #98a1ab 0%, #69727d 45%, #353c46 100%); }
 #landing.on { opacity: 1; visibility: visible; transition: none; pointer-events: auto; }
 #landing > * { opacity: 0; } #landing.on > * { opacity: 1; transition: opacity 0.5s 0.4s; }
+#landing.on.late { animation: landing-late 0.15s 0.4s linear backwards; } #landing.on.late > * { transition-delay: 0.8s; } body.held #hud { visibility: hidden; } /* js/ready.js: shown only if it takes longer than that */
+@keyframes landing-late { from { opacity: 0; } to { opacity: 1; } }
 #landing span { font-family: var(--display); font-size: clamp(26px, 2.6vw, 46px); letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: #12161c; }
 #landing i { background: rgba(18, 22, 28, 0.22); } #landing b { background: #12161c; }
 #landing.quiet > * { display: none; }

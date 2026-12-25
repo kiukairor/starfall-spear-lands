@@ -85,7 +85,7 @@ function readyLateStep() { // after every picture
 function readyGate() {
   if (READY.gate) return; READY.gate = true;
   { const F = THREE.Frustum.prototype, was = F.intersectsObject; F.intersectsObject = function (o) { return READY.on && !READY.open && READY.stage === 2 && !READY.full || was.call(this, o); }; } // the look around: also what stands beside and behind the camera
-  const r = R.renderer, gl = r.getContext(), real = r.renderBufferDirect;
+  const r = R.renderer, gl = r.getContext(), real = r.renderBufferDirect; { const was = r.render; r.render = function () { if (READY.due && !r.getRenderTarget() && (READY.hold || READY.building) && performance.now() < READY.due + 150) return; return was.apply(r, arguments); }; } // the old picture stays on the screen
   r.renderBufferDirect = function (cam, scene, geo, m, o, group) {
     const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera || EL.mir && scene === EL.mir.sc || scene === R.scene && !(cam.parent && cam.parent.type === 'CubeCamera'))) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass; the mirror in a wet floor (a camera of its own; on Earth a scene of its own, js/earthlook.js) does not
     const k = readyKind(o, scene);
@@ -112,6 +112,7 @@ function readyAfter() {
     for (const q of L) q.f(); if (n === 1 && !G.cine || n === 3 && G.cine) readyStep(); return;
   }
   if (Y.last && Y.last.length && !late) { if (Y.last[0]() !== 'again') Y.last.shift(); Y.quiet = 0; Y.idle = t; return; }
+  if (Y.hold && readyStays(t)) return;
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
   const f = Y.done; Y.done = null; if (f) f();
 }
@@ -121,7 +122,7 @@ const readyLoading = () => !!(window.SF_ASSETS && THREE.GLTFLoader && SCENERY.ve
   const Y = READY; if (Y.building) { lastFrame = ts; return; } // the old world is gone, the new one is not there yet
   if (!Y.on) { was(ts); return; } const w = G.warping; if (!Y.open && readyWaits()) { lastFrame = ts; return; }
   if (!Y.open && Y.left && Y.pics % 6 && !G.flight) { lastFrame = ts; readyBefore(); try { if (BLA.queue.length) blArriveStep(); renderScene(); } finally { readyAfter(); } return; } // nothing changes behind the cover: five pictures of six are only drawn, not reckoned anew (a film on a stage of its own is a flight: there the world would be drawn, which nobody sees)
-  if (Y.hold) { G.warping = true; if (G.flight) lastFrame = ts - 1; /* a ride does not listen to that: it gets a thousandth of a second */ } readyBefore(); try { was(ts); } finally { if (Y.hold) G.warping = w; readyAfter(); } // behind the cover nothing happens yet: no enemy, no film
+  const held = Y.hold, land = Y.land; if (held) { readyHush(); /* a film may have asked for its own silence meanwhile */ G.warping = true; if (G.flight) lastFrame = ts - 1; /* a ride does not listen to that: it gets a thousandth of a second */ } readyBefore(); try { was(ts); } finally { if (held && Y.land === land) G.warping = w; readyAfter(); } // behind the cover nothing happens yet: no enemy, no film. Whoever lands in the middle of this very picture (the ride home, js/homecoming.js) has said by himself whether the world stands still: what was true in the air is not put back then, or it would stand still for ever
 }; }
 
 // ---------- A step per picture ----------
@@ -157,7 +158,17 @@ function readySheet(id, el, night, up) {
   else set(false, $('cloud').style.background, G.flight ? 1.5 : 0.9, 'ease-out'); // as js/flight.js
   LANDING.told = !!G.told;
 }
-function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'); readySheet(id, el, night, up); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
+function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
+  const Y = READY, now = performance.now(), sheet = +$('cloud').style.opacity > 0.5 || dark, wait = !sheet && readyKnown(id); Y.due = wait ? now + READY_SHORT : 0; Y.up = sheet ? 0 : now + (wait ? READY_SHORT : 0);
+  el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
+}
+// Whoever has been on this world before may be through in a moment, and a cover that only flashes up is worse than none. So there the old picture stays for the first 0.4 seconds, and nothing is drawn over it (readyGate); the cover comes only if it takes longer
+// (style.css: the browser shows it by itself, even while the page is at work), and then it stays 0.6 seconds at least. When a sheet is up already, the cloud or the black, the cover is simply that one, and its name comes after 0.4 seconds.
+const READY_SHORT = 400, READY_STAY = 600, readyKnown = id => { try { return (JSON.parse(localStorage.getItem(READY_KEY)) || {})[id] > 0; } catch (e) { return false; } };
+const readyStays = t => { const Y = READY; return !!Y.up && t >= Y.up && t < Y.up + READY_STAY; };
+function readyOff() { // the cover goes: slowly, or without a trace if nobody has seen it yet
+  const Y = READY, el = $('landing'), unseen = Y.due && performance.now() < Y.due; if (unseen) el.style.transition = 'none'; el.classList.remove('on', 'late'); document.body.classList.remove('held'); if (unseen) { void el.offsetWidth; el.style.transition = ''; } Y.due = Y.up = 0;
+}
 function readyLand(id, go, prog) { if (READY.off) { go(); return; } readyClock(id); readyCover(id); READY.building = true; readyRun([...readySteps(id, prog), () => { READY.building = false; go(); }]); }
 // The first landing of all, for the small line in the pause menu (js/speed.js): from the cloud to the world, and the longest time in it without a new picture.
 const LANDING = { told: false, on: false, id: '', t0: 0, t: 0, longest: 0, end: 0, first: null };
@@ -195,12 +206,22 @@ function readyMissing(pr, done, L) { // the next ones that have no program yet
   if (READY.hold && READY.stage < 3) { readyThen(() => { const d = G.dialogue; if (!d) { playDialogue(lines, onDone); return; } const f = d.onDone; d.onDone = function () { if (f) f.apply(this, arguments); if (!G.dialogue && !G.cine) playDialogue(lines, onDone); }; }, true); return; }
   readyCut(true); return was.apply(this, arguments);
 }; }
+// Nothing is said, shown or done behind the cover that the player would miss. Notes, name cards and tasks wait in the queue they have anyway (hushScreen, js/ui.js), remarks and the names of places here, the radio of a flight stands still, and a key does nothing (held keys count again when the cover opens).
+function readyHush() { const Y = READY, now = performance.now(); if (NOTE.hush < now + 1e5) { Y.hushTill = NOTE.hush; NOTE.hush = now + 1e6; } if (!Y.after) Y.after = []; }
+function readySpeak(all = true) { // the cover opens
+  const Y = READY, now = performance.now(), L = Y.after; if (!L) return; Y.after = null; NOTE.hush = all && Y.hushTill > now ? Y.hushTill : 0; if (!all) { CARD.next = null; return; } for (const q of NOTE.list) q.at = now;
+  if (NOTE.hush) hushScreen((NOTE.hush - now) / 1000); else { nextNote(); if (CARD.next) { const c = CARD.next; CARD.next = null; banner(...c); } } for (const f of L) f();
+}
+{ const was = Voice.aside; Voice.aside = function (...a) { if (READY.hold && READY.after) READY.after.push(() => Voice.aside(...a)); else was.apply(this, a); }; }
+{ const was = window.placeName; window.placeName = function (...a) { if (!READY.hold || !READY.after) { was.apply(this, a); return; } READY.place = a; if (!READY.after.place) { READY.after.place = true; READY.after.push(() => placeName(...READY.place)); } }; }
+{ const was = window.updateRadio; window.updateRadio = function () { if (!READY.hold) was.apply(this, arguments); }; }
+{ const was = window.onKeyPress; window.onKeyPress = function (k, printed = k) { if (!READY.hold && !READY.building) was.apply(this, arguments); else if (k === 'm' || printed === 'm') toggleMute(); else captainKey(k); }; }
 { const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
 { const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
 function readyWorld(id) {
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
-  readyClock(id); readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); } });
+  readyClock(id); readyCover(id); Y.hold = true; readyHush(); const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; readyOff(); readySpeak(); } });
 }
 
 // A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
@@ -210,15 +231,15 @@ function readyUp(id, go) { // the two worlds as they look from above are painted
 }
 { const was = window.startFlight; window.startFlight = function (to) {
   const Y = READY; was.apply(this, arguments); if (Y.off || G.title || !G.flight || G.told) return; // what is told at the stones begins in the dark, by a clock of its own
-  readyCover(to.id, !!G.flight.beast); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; const F = G.flight, el = $('landing'); el.querySelector('span').textContent = 'To ' + to.name;
-  readyBegin('flight', { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; if (G.flight === F) el.classList.remove('on'); } });
+  readyCover(to.id, !!G.flight.beast); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; readyHush(); const F = G.flight, el = $('landing'); el.querySelector('span').textContent = 'To ' + to.name;
+  readyBegin('flight', { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; if (G.flight === F) readyOff(); readySpeak(); } });
 }; }
 
 // ---------- The title ----------
 // The name and the menu stand in the page itself and can be read before the game has loaded; index.html keeps a click that comes too early (EARLY). Behind them the world is made ready.
 function readyTitle() {
   const bar = $('opening'), end = () => { document.body.classList.remove('opening'); };
-  READY.stage = 0; LANDING.told = false; $('landing').classList.remove('on'); document.body.classList.add('opening'); readyBegin('title', { most: 25, last: [readyPaint, readyFaces], cover: k => { if (bar) bar.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: end });
+  READY.stage = 0; readySpeak(false); LANDING.told = false; readyOff(); document.body.classList.add('opening'); readyBegin('title', { most: 25, last: [readyPaint, readyFaces], cover: k => { if (bar) bar.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: end });
 }
 // The painted last pass of Verdant, Nocturne and the films is the dearest program of all (a second and more): it is made here, behind the title, and not in the cloud of a landing. Onto the screen itself, for a picture of its own it would be another program.
 function readyPaint() { if (LIGHT.on || !POST.comp || !POST.w) return; drawPass(POST.comp, null); R.renderer.getContext().getError(); }
