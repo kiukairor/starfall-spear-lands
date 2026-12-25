@@ -6,7 +6,7 @@ exports.SAY = {
   // ----- Earth (js/earthwords.js; the number behind a row is the line's name there) -----
   aria_1p67ydc: { say: 'The fifth key, Admiral. [p=0.4] Open your hand.', speed: 0.95, takes: 3 }, // E001
   voss_ki4vic: { say: 'I have looked. [p=0.5] Eleven times. [p=0.4] In every age, [p=0.2] under every stone. [p=0.6] It was never there.', speed: 0.93, takes: 6 }, // E002
-  aria_1230dvh: { say: 'No. [p=0.4] That one I threw furthest of all. [p=0.35] Out of the circle. [p=0.45] To somebody who looks after things.', speed: 0.94, takes: 3 }, // E003
+  aria_1vcc3l1: { say: '[I](/ˌI/) [have](/hˈæv/). [p=0.6] That one I threw furthest of all. [p=0.4] Out of the circle. [p=0.45] To somebody who looks after things.', speed: 0.96, takes: 4 }, // E003: it answers "She has always known", so the weight lies on "have"
   aria_702ol3: { say: 'Four keys will open it this far. [p=0.3] It is enough. [p=0.6] Do you hear that? [p=0.8] That is rain.', speed: 0.94, takes: 5 }, // E004
   aria_d8x0ak: { say: 'It is twelve minutes past four, [p=0.15] on a Tuesday. [p=0.45] I have never been anywhere so exact.', speed: 0.97, takes: 3 }, // E005
   aria_1cb73j0: { say: '[Limoges](/lɪmˈOʒ/). [p=0.35] France. [p=0.35] Earth. [p=0.4] Forty-five degrees fifty north. [p=0.35] And raining, [p=0.2] which nobody warned me about.', speed: 0.97, takes: 3 }, // E006
@@ -906,6 +906,23 @@ exports.SAY = {
   voss_17v94ms: { say: 'You cost me my ship [p=0.2] and my best pilot.', speed: 0.94, takes: 5 },
   voss_foy73f: { say: 'You brought my Magpie home.', speed: 0.94, takes: 5 },
   voss_u9f8r4: { say: 'No. [p=0.6] It is always no. [p=0.4] Good. [p=0.4] I would have thought less of you.', speed: 0.93, takes: 8 },
+  // ----- the ending with the true fifth key (v0.20): c1 to c15 of the story bible -----
+  aria_1p3ywlu: { say: 'Five. [p=0.6] I have never seen [five](/fˈIv/). [p=0.6] I made [sure](/ʃˈʊɹ/) of that.', speed: 0.88, takes: 4 },
+  aria_1c5luq4: { say: 'Put the fifth in, [p=0.2] and the first clock is whole for one stroke. [p=0.55] Then this door lets us out, [p=0.25] and never in.', speed: 0.92, takes: 4 },
+  aria_1hwiip3: { say: 'No first morning, after this one. [p=0.45] Nobody on my roof. [p=0.7] I cannot do it. [p=0.5] [You](/jˈu/) will have to.', speed: 0.85, takes: 4 },
+  aria_1b1sg9z: { say: 'Thank you. [p=0.8] Come with me as far as the morning. [p=0.5] There is a hill on the way that I have never shown you.', speed: 0.85, takes: 4 },
+  aria_8wrsed: { say: 'The fifth. [p=0.4] Furthest of all, [p=0.15] out of the circle. [p=0.4] A child will catch it. [p=0.5] We have already said thank you.', speed: 0.89, takes: 4 },
+  aria_112zzaj: { say: 'Twelve times I have gone down to that one. [p=0.5] That one does not know me yet. [p=0.6] I liked that part [too](/tˈu/) [much](/mˌʌʧ/).', speed: 0.92, takes: 4 },
+  aria_qaf3v7: { say: '[Not](/nˈɑt/) [p=0.12] today.', speed: 0.92, takes: 4 }, // c7, quiet and dry, not sad: af_heart*0.8+af_nicole*0.2; it falls evenly, without a peak on "today"
+  aria_zzvs10: { say: 'That one gets an ordinary morning. [p=0.55] I always wanted to give you one.', speed: 0.92, takes: 4 },
+  aria_1270r5m: { say: 'This is your stop. [p=0.4] Yours is the morning after. [p=0.9] [Mine](/mˈIn/) too. [p=0.6] Move over.', speed: 0.94, takes: 4 },
+  aria_57jra4: { say: 'The star that fell on Haven was us. [p=0.5] Twelve times. [p=0.45] It will not fall again. [p=0.55] I checked. [p=0.6] Once.', speed: 0.93, takes: 4 },
+  aria_1e3da6a: { say: 'I was a circle. [p=0.35] Now I am a line. [p=0.4] A line has an end. [p=0.6] I find, [p=0.05] I do not mind.', speed: 0.87, takes: 4 },
+  aria_18obkmp: { say: 'Thank you for waking me. [p=0.6] Every time. [p=0.8] Tomorrow I shall have to do it myself.', speed: 0.89, takes: 4 },
+  lio_kftccz: { say: 'Lumen? [p=0.4] It is Lio. [p=0.4] I am at nine. [p=0.45] Is it meant to keep going?', speed: 1.0, takes: 4 },
+  aria_1lp5uw9: { say: 'Yes, Lio. [p=0.45] That is the idea.', speed: 0.96, takes: 4 },
+  aria_1c6hxnv: { say: 'Again? [p=0.55] No. [p=0.6] But sit down. [p=0.45] [I](/ˈI/) will tell it.', speed: 0.88, takes: 4 },
+  aria_zrk1yr: { say: 'I did not go round last night. [p=0.4] I looked at the ceiling instead. [p=0.6] I do not have a ceiling.', speed: 0.95, takes: 4 },
   // ----- Verdant, goal lines proposed to Forest (v0.19) -----
   aria_1ol27k7: { say: 'Nalu says a panther lives in the deep ferns. [p=0.4] Crouch, [p=0.25] and let it look at you.', speed: 0.96, takes: 3 },
   aria_13s9els: { say: 'There is a hill in our way. [p=0.4] It was not there this morning.', speed: 0.95, takes: 3 },
