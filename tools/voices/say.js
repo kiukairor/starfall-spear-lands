@@ -938,15 +938,15 @@ exports.SAY = {
   kim_s556u5: { say: 'Three per cent. [p=0.45] If it dies I shall have to remember things.', speed: 1, takes: 6 }, // R010
   lurdes_19s5xyf: { say: 'The dog wanted to go out. [p=0.35] At four. [p=0.45] Then he went home without me. [p=0.55] I blame the dog.', speed: 1, takes: 6 }, // R011
   street_mxlud6: { say: 'She has been asleep for six minutes. [p=0.45] Six. [p=0.55] Touch that horn and I will find you.', speed: 0.97, takes: 6, v: 6 }, // R012
-  street_12otpna: { say: 'One pizza. [p=0.3] Fourth floor, [rue](/ɹˈu/) [des](/dA/) [Deux](/dˈʊ/) [Villes](/vˈil/). [p=0.4] There is no fourth floor. [p=0.4] There is hardly a [rue](/ɹˈu/).', speed: 1, takes: 6, v: 7 }, // R013
-  bakary_1of05uk: { say: 'I am the four-twenty relief. [p=0.4] I take over here. [p=0.45] She has never been late. [p=0.4] Not once in thirty-one years. [p=0.55] So I wait.', speed: 1, takes: 6 }, // R014
+  street_12otpna: { say: 'One pizza. [p=0.3] Fourth floor, [rue](/ɹˈu/) [des](/dA/) [Deux](/dˈə/) [Villes](/vˈiəl/). [p=0.4] There is no fourth floor. [p=0.4] There is hardly a [rue](/ɹˈu/).', speed: 1, takes: 6, v: 7 }, // R013
+  bakary_1of05uk: { say: 'I am the four twenty relief. [p=0.4] I take over here. [p=0.45] She has never been late. [p=0.4] Not once in thirty-one years. [p=0.55] So I wait.', speed: 1, takes: 6 }, // R014
   bakary_56svxb: { say: 'A bus went by an hour ago with nobody driving. [p=0.5] I did not get on. [p=0.5] I have rules.', speed: 1, takes: 6 }, // R015
   deniz_1tuxot5: { say: 'A pole jumped the wire, right here. [p=0.35] I saw the driver get out. [p=0.35] I saw the bus leave. [p=0.4] I had a spanner in my teeth. [p=0.45] I could not shout.', speed: 1, takes: 6 }, // R016
   ines_18kl8rv: { say: 'Mine is electric: [p=0.1] nine hours to cool. [p=0.3] His burns wood: [p=0.1] three days. [p=0.4] We are both still waiting. [p=0.45] It is the first thing we have agreed on.', speed: 1, takes: 6 }, // R017
   ines_mtavwr: { say: 'I came out for a coffee. [p=0.4] The machine is a horse trough. [p=0.45] I would like that noted.', speed: 1, takes: 6 }, // R018
   awa_1ak3tk0: { say: 'Network. [p=0.5] Thirty messages. [p=0.6] All sent at twelve past four.', speed: 0.96, takes: 6 }, // R019
   aria_y0lbgw: { say: 'That street has come home. [p=0.55] Do not ask me from where.', speed: 0.95, takes: 6 }, // R020
-  aria_85liup: { say: 'She has a thermometer. [p=0.5] I like her.', speed: 0.97, takes: 6 }, // R021
+  aria_85liup: { say: 'She has a thermometer. [p=0.5] I [like](/lˈIk/) [her](/hɜɹ/).', speed: 0.97, takes: 6 }, // R021
   ines_kl8dzr: { say: 'Sixty degrees an hour ago. [p=0.35] Forty now. [p=0.5] It is cooling. [p=0.5] Nothing has cooled all night.', speed: 0.97, takes: 6 }, // R022
   ines_1ph0wx5: { say: 'So something has finished. [p=0.5] Things cool when they are finished.', speed: 0.95, takes: 6 }, // R023
   odile_13exnlh: { say: 'It is longer than it was. [p=0.3] Eighteen metres. [p=0.45] I shall still be on time.', speed: 1, takes: 6 }, // R024
@@ -957,9 +957,9 @@ exports.SAY = {
   leonie_6eqmxb: { say: 'It looks the way it did when I was fourteen. [p=0.6] I did not like it then either.', speed: 1, takes: 6 }, // R029
   leonie_1fza7nz: { say: 'They have paved it. [p=0.45] Under my chair. [p=0.55] While I sat.', speed: 1, takes: 6 }, // R030
   awa_1wpylqj: { say: 'Second floor. [p=0.4] That is my kitchen. [p=0.5] I left the window open.', speed: 0.97, takes: 6 }, // R031
-  leonie_w4kvbf: { say: 'You are never at home, [p=0.2] you.', speed: 1, takes: 6 }, // R032
+  leonie_w4kvbf: { say: 'You are never at home. [p=0.1] You.', speed: 0.92, takes: 6 }, // R032
   awa_18q29ia: { say: 'You went down three floors for jam. [p=0.5] In the dark.', speed: 0.97, takes: 6 }, // R033
-  awa_9wtvyf: { say: 'The top floor never turns the lamp off. [p=0.5] On nights I can see it from the ward. [p=0.55] I look for it.', speed: 0.95, takes: 6 }, // R034
+  awa_9wtvyf: { say: 'The top floor never turns the lamp off. [p=0.5] On nights I can see it from the ward. [p=0.55] I [look](/lˈʊk/) [for](/fˌɔɹ/) it.', speed: 0.9, takes: 6 }, // R034
   radio_1fgacmp: { say: 'Listeners on the boulevard report colour. [p=0.5] We repeat: [p=0.3] colour. [p=0.5] Please do not stare. [p=0.55] It has had a long night.', speed: 1, takes: 6 }, // R035
   radio_yyakkj: { say: 'Network has returned to parts of the town. [p=0.45] Your messages are arriving. [p=0.5] They are all from twelve past four. [p=0.7] Yes. [p=0.4] We know what they say.', speed: 1, takes: 6 }, // R036
   radio_19qvvk9: { say: 'The screens at the stops now [read](/ɹˈid/) "next bus", [p=0.3] and then nothing. [p=0.6] We find that honest.', speed: 1, takes: 6 }, // R037
@@ -979,23 +979,23 @@ exports.SAY = {
   street2_5ie3vg: { say: 'They have painted a bicycle on the road. [p=0.4] Flat. [p=0.55] Somebody should tell it.', speed: 1, takes: 4 }, // R044
   street1_1ceqlkw: { say: 'It says "next bus". [p=0.5] It has said "next bus" for some time.', speed: 1, takes: 4 }, // R045
   street2_1ceqlkw: { say: 'It says "next bus". [p=0.5] It has said "next bus" for some time.', speed: 1, takes: 4 }, // R045
-  kim_1blyj4v: { say: 'It does telephones? [p=0.4] Leave it with me. [p=0.4] I shall feed it.', speed: 1, takes: 6 }, // R046
+  kim_1blyj4v: { say: 'It does telephones? [p=0.4] Leave it with me. [p=0.4] I shall feed it.', speed: 1, takes: 6 }, // R046, a real question: the melody of "telephones" is redrawn so that it rises (work folder, voices/gen/melody.py)
   street1_ljzjep: { say: 'Seven per cent. [p=0.4] From a small animal. [p=0.5] I have paid more for less.', speed: 1, takes: 4 }, // R047
   street2_ljzjep: { say: 'Seven per cent. [p=0.4] From a small animal. [p=0.5] I have paid more for less.', speed: 1, takes: 4 }, // R047
   yanis_a88rv2: { say: 'Left at the bakery! [p=0.05] The lit one!', speed: 1.03, takes: 6 }, // R048
   bakary_140sm1x: { say: 'Round her! [p=0.1] She will not move for anybody!', speed: 1.1, takes: 6 }, // R049
   awa_1wappjq: { say: 'You look as if you had been up all night.', speed: 0.96, takes: 6 }, // R050
-  street1_luesnp: { say: 'Is that a spear? [p=0.5] On a Wednesday.', speed: 1, takes: 4 }, // R051
-  street2_luesnp: { say: 'Is that a spear? [p=0.5] On a Wednesday.', speed: 1, takes: 4 }, // R051
-  bakary_2uv4ak: { say: 'No ticket? [p=0.45] Sit down. [p=0.5] I did not see you.', speed: 1, takes: 6 }, // R052
+  street1_luesnp: { say: 'Is that a spear? [p=0.5] On a Wednesday.', speed: 1, takes: 4 }, // R051, a real question: the melody of "spear" is redrawn so that it rises (work folder, voices/gen/melody.py)
+  street2_luesnp: { say: 'Is that a spear? [p=0.5] On a Wednesday.', speed: 1, takes: 4 }, // R051, a real question: the melody of "spear" is redrawn so that it rises (work folder, voices/gen/melody.py)
+  bakary_2uv4ak: { say: 'No ticket? [p=0.45] Sit down. [p=0.5] I did not see you.', speed: 1, takes: 6 }, // R052, a real question: the melody of "ticket" is redrawn so that it rises (work folder, voices/gen/melody.py)
   bakary_16bzab9: { say: 'Not the first seat. [p=0.35] She is asleep. [p=0.5] Thirty-one years. [p=0.5] Let her.', speed: 0.97, takes: 6 }, // R053
   kim_1aelwun: { say: 'Eight o\'clock. [p=0.3] Room two hundred and four. [p=0.45] I knew all of it at twelve past four.', speed: 0.97, takes: 6 }, // R054
   lurdes_zms0n2: { say: 'Who gilded that road? [p=0.45] No brush. [p=0.35] No patience. [p=0.55] It will last, [p=0.1] mind.', speed: 1, takes: 6 }, // R055
   yanis_1egh61s: { say: 'Still warm. [p=0.3] The first since yesterday. [p=0.45] Do not tell him I gave them away.', speed: 0.97, takes: 6 }, // R056
   street1_14m4ef8: { say: 'On time. [p=0.5] They will be wanting a medal.', speed: 1, takes: 4 }, // R057
   street2_14m4ef8: { say: 'On time. [p=0.5] They will be wanting a medal.', speed: 1, takes: 4 }, // R057
-  street1_x958mu: { say: '[Bonjour](/bɔ̃ʒˈʊɹ/). [p=0.5] No. [p=0.3] I take it back. [p=0.45] Too early.', speed: 1, takes: 6 }, // R058
-  street2_x958mu: { say: '[Bonjour](/bɔ̃ʒˈʊɹ/). [p=0.5] No. [p=0.3] I take it back. [p=0.45] Too early.', speed: 1, takes: 6 }, // R058
+  street1_x958mu: { say: '[Bonjour](/bɑnʒˈʊɹ/). [p=0.5] No. [p=0.3] I take it back. [p=0.45] Too early.', speed: 1, takes: 6 }, // R058
+  street2_x958mu: { say: 'Bonjour. [p=0.5] No. [p=0.3] I take it back. [p=0.45] Too early.', speed: 1, takes: 6, v: 1 }, // R058
   bus_1w5f6iv: { say: 'Next stop: [p=0.3] the station. [p=0.6] Change here for everywhere else.', speed: 1, takes: 6 }, // R059
   aria_rk3qlr: { say: 'A bus. [p=0.4] Bread. [p=0.45] People who are late for small things. [p=0.6] So this is an ordinary morning. [p=0.6] I have [read](/ɹˈɛd/) about them.', speed: 0.95, takes: 6 }, // R060
   street1_1gp382k: { say: 'They put anything in front of the station now.', speed: 1, takes: 4 }, // R061
@@ -1007,7 +1007,7 @@ exports.SAY = {
   street_w9asih: { say: 'She slept. [p=0.4] Four hours. [p=0.4] I am a new man. [p=0.5] I shall be an old one by noon.', speed: 1, takes: 6, v: 6 }, // R065
   deniz_tkt5qw: { say: 'Wire is up over the gold. [p=0.3] Do not thank me. [p=0.35] Thank the gold. [p=0.4] It holds a bolt.', speed: 1, takes: 6 }, // R066
   ines_16ocjts: { say: 'Not him. [p=0.35] He has never fired anything [that](/ðˈæt/) thin. [p=0.5] Nobody has.', speed: 1, takes: 6 }, // R067
-  ines_lkaqtg: { say: 'A piece has come off. [p=0.3] There, by the wheel. [p=0.4] May I? [p=0.55] I should know every white there is. [p=0.45] I do not know this one.', speed: 0.95, takes: 6 }, // R068
+  ines_lkaqtg: { say: 'A piece has come off. [p=0.3] There, by the wheel. [p=0.4] May I? [p=0.55] I should know every white there is. [p=0.45] I do not know this one.', speed: 0.95, takes: 6 }, // R068, a real question: the melody of "May I" is redrawn so that it rises (work folder, voices/gen/melody.py)
   aria_1agsq3f: { say: 'Keep it. [p=0.5] It is yours anyway.', speed: 0.95, takes: 6 }, // R069
   awa_grnp5s: { say: 'Do not ring. [p=0.4] The top floor is asleep. [p=0.55] At last.', speed: 0.95, takes: 6 }, // R070
   street_13gxr9c: { say: 'I plead in Paris at nine. [p=0.35] The train is at five. [p=0.5] I have never been so well prepared, [p=0.2] or so far from Paris.', speed: 1, takes: 6, v: 8 }, // R071
