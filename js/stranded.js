@@ -5,8 +5,8 @@
 //   WAITERS             the others, at the court and on the forecourt: people of the crowd, each with the part of the town they wait for
 const STRANDED = { world: null, folk: {}, later: [], wait: [], said: 0, tick: 0, ticket: false, bench: null, T: 0 };
 const strandSpot = (key, x, z, a) => openSpot('st_' + key, x, z, a), courtSpot = (key, u, v, a) => strandSpot(key, ...cageFrom(u, v), a);
-// In front of a bus shelter (EARTH_SHELTERS), wherever the town puts it: the one nearest to x, z within 25 m. f metres before its middle, s along it. Nobody stands in a car's way: a car waits behind whoever does, and the whole square behind the car.
-function shelterSpot(x, z, f, s) { const near = q => Math.hypot(q[0] - x, q[1] - z), q = EARTH_SHELTERS.slice().sort((a, b) => near(a) - near(b))[0]; return q && near(q) < 25 ? { x: q[0] + Math.sin(q[2]) * f + Math.cos(q[2]) * s, z: q[1] + Math.cos(q[2]) * f - Math.sin(q[2]) * s, a: q[2] } : null; }
+// In front of a bus shelter (EARTH_SHELTERS), wherever the town puts it: the one nearest to x, z within 25 m. f metres before its middle, s along it. t: turned to the light. Nobody stands in a car's way: a car waits behind whoever does, and the whole square behind the car.
+function shelterSpot(x, z, f, s, t = 0) { const near = q => Math.hypot(q[0] - x, q[1] - z), q = EARTH_SHELTERS.slice().sort((a, b) => near(a) - near(b))[0]; return q && near(q) < 25 ? { x: q[0] + Math.sin(q[2]) * f + Math.cos(q[2]) * s, z: q[1] + Math.cos(q[2]) * f - Math.sin(q[2]) * s, a: q[2] + t } : null; }
 const strandHome = id => { const q = typeof EHOME === 'undefined' ? null : EHOME.parts.find(p => p.id === id); return !!q && q.done; };
 const strandNow = () => !!G.planet && G.planet.id === 'earth' && dawnK() < 0.5 && !(earthProg().fin > 0);
 const strandMet = () => { const E = earthProg(); return E.met || (E.met = {}); }; // who has been spoken to: kept in the save, may be missing
@@ -25,13 +25,13 @@ const STRAND_WORDS = { corner: 'the corner by the station', e_lines: 'the statio
 STRANDED.folk = {
   awa: { does: 'phone', lines: ['R002', 'R003', 'R004', 'R005', 'R006'], // a night nurse on her way home. Her street hangs in the sky, so she is the last
     where: () => (!strandMet().awa ? 'shelter' : strandNewest() || (strandHome('corner') ? 'court' : 'shelter')),
-    places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), court: () => courtSpot('awa', 7.2, -8.6, -0.5), e_lines: () => strandSpot('awa_l', 590.5, 396.5, -0.6), e_bus: () => strandSpot('awa_b', 408, 452, 0.4) },
+    places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), court: () => courtSpot('awa', 7.2, -8.6, -1.1), e_lines: () => strandSpot('awa_l', 590.5, 396.5, 0.8), e_bus: () => strandSpot('awa_b', 408, 452, 2.0) },
     look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#465d53', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
   yanis: { does: 'pace', lines: ['R007', 'R008'], passing: 1, // seventeen, a baker's apprentice; never late before
-    where: () => (strandHome('e_bus') ? 'bakery' : 'court'), places: { court: () => courtSpot('yanis', -6.4, -8.5, 0.6), bakery: () => (homeBaker() || strandSpot('bakery', 389, 461, 0.05)) },
+    where: () => (strandHome('e_bus') ? 'bakery' : 'court'), places: { court: () => courtSpot('yanis', -6.4, -8.5, 0.6), bakery: () => { const b = homeBaker(); return b ? { x: b.x, z: b.z, a: b.a - 1.25 } : strandSpot('bakery', 389, 461, 0.05); } },
     look: { figure: 'man', face: 'e', body: 'slim', skin: '#bf8c68', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
   bakary: { does: 'wait', lines: ['R014', 'R015'], passing: 1, // the relief driver
-    where: () => (strandHome('e_bus') ? 'beside' : 'stop'), places: { stop: () => shelterSpot(441, 463, 0.8, 0.6) || strandSpot('bakary', 439.6, 465.6, 0.9), beside: () => strandSpot('bakary_b', 439.6, 465.6, 0.2) },
+    where: () => (strandHome('e_bus') ? 'beside' : 'stop'), places: { stop: () => shelterSpot(441, 463, 0.8, 0.6, -0.8) || strandSpot('bakary', 439.6, 465.6, 0.9), beside: () => strandSpot('bakary_b', 439.6, 465.6, -0.6) },
     look: { figure: 'man', face: 'b', body: 'strong', skin: '#4f3222', hair: 'crop', hairColor: '#55504a', beard: 'short', suit: 'jacket', outfit: '#2b3443', pants: '#23262c', headgear: 'none', shoes: 'boots', with: ['unbelted', 'glasses'], temper: 'plain', old: true } },
   lurdes: { does: 'sit', lines: ['R011'], passing: 1, // forty years a gilder of plates
     where: () => 'court', places: { court: () => courtSeat(-1) },
@@ -40,7 +40,7 @@ STRANDED.folk = {
     where: () => 'court', places: { court: () => courtSeat(1) },
     look: { figure: 'woman', face: 'c', body: 'slim', skin: '#b98760', hair: 'bob', hairColor: '#15110e', suit: 'hoodie', outfit: '#7a6238', pants: '#343d4c', headgear: 'none', shoes: 'sneakers', shoeColor: '#4b6672', with: ['phones', 'unbelted'], trim: '#33404c', temper: 'reading' } },
   olivier: { does: 'phone', lines: ['R071'], passing: 1, street: true, // a barrister with a train at five
-    where: () => (strandHome('e_lines') ? 'station' : 'court'), places: { court: () => courtSpot('olivier', 3.4, -8.9, -0.9), station: () => strandSpot('olivier_s', 562, 379.5, 0.5) },
+    where: () => (strandHome('e_lines') ? 'station' : 'court'), places: { court: () => courtSpot('olivier', 3.4, -8.9, -0.9), station: () => strandSpot('olivier_s', 562, 379.5, 1.6) },
     look: { figure: 'man', face: 'c', skin: '#5a3825', hair: 'short', hairColor: '#17130f', beard: 'short', suit: 'coat', outfit: '#4b4a50', pants: '#2b2e35', headgear: 'none', shoes: 'sneakers', shoeColor: '#34373c', with: ['tote'], trim: '#2a211b', temper: 'cold' } },
 };
 // The others: people of the crowd who stand about, each with the part of the town they wait for; when it is there again they are gone. At the court (u, v: along and across it), and on the forecourt, where they are the first whom one sees.
