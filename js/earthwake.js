@@ -12,19 +12,21 @@ function earthWake() { const E = EWAKE; E.dark = false; E.steps = E.away = E.ear
 function earthWakeEarly() {
   const E = EWAKE; if (!E.world || E.world !== R.world || E.steps || E.early && !E.early.length || !POST.rt) return; const now = performance.now(); if (now < E.gap) return;
   if (!E.early) {
-    if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van) return; E.dark = true; const n0 = R.renderer.info.programs.length, body = () => { CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); };
+    if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van) return; E.dark = true; const n0 = R.renderer.info.programs.length, body = () => { CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); }, give = () => { const P = R.renderer.info.programs, n = P.length; blGive(POCKET.town); E.P.push(...P.slice(n)); if (POCKET.town.length) return 'again'; E.soon = P.length - n0; };
     E.early = [() => { if (WHEELS.world !== R.world) layWheels(); }, () => { if (WV.scene !== R.world) buildWheelView(); if (WV.root) WV.root.visible = false; }, () => { stepCrowd(0.001); }, () => { stepCrowd(0.001); }, body, body, body, body, () => { E.away = CROWD.list; CROWD.list = []; viewEarthJobs(0); if (BLADE.world !== R.world) buildLeaf(); BLADE.view.visible = false; },
-      wakeAll, () => { const P = R.renderer.info.programs, n = P.length; blGive(POCKET.town); E.P.push(...P.slice(n)); if (POCKET.town.length) return 'again'; E.soon = P.length - n0; }];
+      wakeAll, give, wakeRest, give];
   }
   if (E.early[0]() !== 'again') E.early.shift(); E.gap = performance.now() + 40;
 }
+// What else is in the world and was not seen in the film: the dragon's harness, a house far away.
+function wakeRest() { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); try { const L = earthUnready(R.renderer.properties); EWAKE.rest = L.length; POCKET.town.push(...L); } finally { ERD.done = D; } }
 const wakeAll = () => { for (const o of [WV.root, CV2.tops, ...CV2.coats, ...CV2.bodies.map(b => b.model), ...HANG.list.map(q => q.m), BLADE.view, BD.view, DG.view /* these two come from another world, with programs for that one */]) if (o) townAhead(o); };
 function earthWakeDark() {
   const E = EWAKE; if (!E.world || E.world !== R.world || E.steps) return; E.dark = true; E.t0 = performance.now(); E.n = 0; E.log = []; E.early = []; E.made = R.renderer.info.programs.length; if (E.away) { CROWD.list = E.away; E.away = null; } const many = (n, f) => () => { if (f() && ++E.n < n) return 'again'; E.n = 0; }, hung = () => HANG.list.filter(o => o.m).length;
   E.steps = [() => { if (WHEELS.world !== R.world) layWheels(); }, () => { if (WV.scene !== R.world) buildWheelView(); if (WV.root) WV.root.visible = false; }, many(12, () => { stepCrowd(0.001); return !CROWD.off && CROWD.first > 0; }),
     many(24, () => { const n = CV2.bodies.length; CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); return CV2.bodies.length > n; }), // one body each time, until there are as many as this level has
     () => { viewEarthJobs(0); if (BLADE.world !== R.world) buildLeaf(); BLADE.view.visible = false; }, many(8, () => { const n = hung(); HANG.buildT = 0; viewHangout(0.001); return hung() > n; }),
-    wakeAll, wakePrograms, () => { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); /* what else is in the world and was not seen in the film: the dragon's harness, a house far away */ try { const L = earthUnready(R.renderer.properties); E.rest = L.length; POCKET.town.push(...L); } finally { ERD.done = D; } }, wakePrograms, () => { E.made = R.renderer.info.programs.length - E.made; E.away = CROWD.list; CROWD.list = []; /* or their shadows would lie on an empty square (js/earthshade.js) */ }];
+    wakeAll, wakePrograms, wakeRest, wakePrograms, () => { E.made = R.renderer.info.programs.length - E.made; E.away = CROWD.list; CROWD.list = []; /* or their shadows would lie on an empty square (js/earthshade.js) */ }];
 }
 function earthWakeStep() {
   const E = EWAKE, S = E.steps; if (!S || !S.length) return true; if (E.world !== R.world) { E.steps = []; return true; } const late = performance.now() - E.t0 > E.most; if (late) S.splice(0, S.length - 1); const t0 = performance.now(), n = S.length; if (S[0]() !== 'again') S.shift(); E.took = performance.now() - E.t0; E.log.push([n, Math.round(t0 - E.t0), Math.round(performance.now() - t0)]); /* for tests: steps left, when, how long */ return !S.length;
