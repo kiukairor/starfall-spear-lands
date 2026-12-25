@@ -24,7 +24,9 @@ function insideOwn(F) { F.own = insideOwns(F).map(([m]) => { const k = m.envMapI
 // Ready beforehand. While somebody still tells you about a place, it is built unseen (insideAhead), and its programs go to the graphics chip one at a time (insideAheadStep, once a picture, from the
 // town and from every place of its own). goInside finds it in the pocket; without this the boat trip began with four seconds of white. A build must not touch the world outside while F.ahead
 // is set: what it borrows from there it takes in F.late, a list of things to do at the start.
-const POCKET = { F: null, key: '', L: [], next: 0, probes: [] };
+const POCKET = { F: null, key: '', L: [], next: 0, probes: [], town: [], world: null };
+// The same for a thing in the town that is built long before anybody sees it (the football cage, what falls in a tremor, the hall of the race): its programs, one at a time, while one walks.
+function townAhead(root) { const Q = POCKET; if (Q.world !== R.world) { Q.world = R.world; Q.town = []; Q.next = performance.now() + 1500; /* fog and surroundings are there by then */ } root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m && m.visible) Q.town.push([o, m]); }); }
 const insideKey = id => { const E = earthProg(); return JSON.stringify([id, G.prog.avatar, GFX.quality, easyWay(), E.tries, E.forms, E.canal, R.world && R.world.uuid]); };
 function insideAhead(id, def, also = []) {
   if (!R.renderer || typeof blGive !== 'function' || !HUMANS.ready) return; const key = insideKey(id), Q = POCKET; if (Q.F && Q.key === key) return; insideDrop(); const yaw = R.cam.yaw, F = insideShell(id, def); F.ahead = true; F.late = [];
@@ -35,7 +37,10 @@ function insideAhead(id, def, also = []) {
   Q.L = L.concat(T);
 }
 function insideGive() { const Q = POCKET, S = R.scene, C = R.camera; R.scene = Q.F.scene; R.camera = Q.F.camera; try { blGive(Q.L); } finally { R.scene = S; R.camera = C; } }
-function insideAheadStep() { const Q = POCKET, now = performance.now(); if (!Q.F) return; if (Q.F.world0 && Q.F.world0 !== R.world) { insideDrop(); return; } Q.F.world0 = R.world; if (!Q.L.length || now < Q.next) return; Q.next = now + 40; insideGive(); }
+function insideAheadStep() {
+  const Q = POCKET, now = performance.now(); if (now < Q.next || !R.renderer || typeof blGive !== 'function' || typeof READY === 'object' && READY.on) return; /* behind a cover everything is made anyway */ if (Q.town.length && Q.world !== R.world) Q.town = []; if (Q.town.length && !G.flight && POST.rt) { Q.next = now + 60; blGive(Q.town); return; }
+  if (!Q.F) return; if (Q.F.world0 && Q.F.world0 !== R.world) { insideDrop(); return; } Q.F.world0 = R.world; if (!Q.L.length) return; Q.next = now + 40; insideGive();
+}
 function insideProbes(L) { for (const m of L) m.dispose(); L.length = 0; }
 function insideDrop() { const Q = POCKET, F = Q.F; Q.F = null; Q.key = ''; Q.L = []; insideProbes(Q.probes); if (!F) return; F.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); const m = o.material; if (m && m.userData && m.userData.once) { if (m.map) m.map.dispose(); m.dispose(); } }); F.scene.clear(); }
 function goInside(id, def, done = () => {}) {
