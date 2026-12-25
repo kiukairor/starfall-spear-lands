@@ -83,12 +83,12 @@ function blFall() { // the ink closes over you; the nearest friend pulls you out
 }
 function blStepDown(dt) {
   const B = BLIGHT, D = B.down, p = G.player; D.t += dt; p.kbx = p.kby = 0; p.atkT = -1; AIM.fire = false; p.bufAtk = 0;
-  if (!D.moved && D.t > 1.0) { D.moved = true; p.hp = maxHp(); blCancel(true); B.drops.length = 0;
+  if (!D.moved && D.t > 1.0) { D.moved = true; p.hp = maxHp(); D.kits = bossKits(B.falls); blCancel(true); B.drops.length = 0;
     if (B.act === 1) { const keep = blKeep(); if (keep < 1 && B.won > 0) { const lose = B.won * (1 - keep); B.won -= lose; blUnpaint(B.paint - lose); } const q = blInside(blAt(19, 0), BL_ROOM - 1.2), c = greenClear(q.x, q.z, 0.5); p.x = c.x * PX; p.y = c.z * PX; p.angle = Math.atan2(B.B.z - c.z, B.B.x - c.x); B.wait = 3; B.callT = Math.min(B.callT, 3); if (R.cam) { R.cam.yaw = p.angle; R.cam.ready = false; } }
     else if (B.act === 2) { const C = B.C; C.again = C.fell === C.from ? (C.again || 1) + 1 : 1; C.fell = C.from; C.idle = 0; C.s = C.from; C.w = 0; C.back = 0; for (const o of C.list) { if (o.s > C.from) o.hits = o.kind === 'knot' ? 0 : o.hits; if (o.kind === 'swing') o.t = Math.random() * blv('swing'); } if (blKeep() < 1) { const lose = Math.max(0, B.paint - C.paint0) * 0.5; C.lost = (C.lost || 0) + lose; blUnpaint(B.paint - lose); } }
     else if (B.act === 3) { const H = B.H; blHeartTo(H, H.got ? H.lights[H.got - 1] : null); } }
   if (D.moved && !D.seen && D.t > 1.25) { D.seen = true; blFx('getUp'); }
-  if (D.t > 2.1) { B.down = null; p.invuln = 1.6; const n = B.falls, tried = B.tried; B.tried = null; if (n >= 3 && greenLevel() > 0 && n % 3 === 0 && typeof showModal === 'function') { showModal('You are down', 'Your friends pull you out of the ink. This is a hard one. You can make it easier.', 'Get up', () => { if (blightRunning()) blHint(tried); }); if (typeof offerEasier === 'function') offerEasier(); } else if (n >= 3) blHint(tried); }
+  if (D.t > 2.1) { B.down = null; p.invuln = 1.6; const n = B.falls, tried = B.tried; B.tried = null; if (n >= 3 && greenLevel() > 0 && n % 3 === 0 && typeof showModal === 'function') { showModal('You are down', `Your friends pull you out of the ink${D.kits || ''}. This is a hard one. You can make it easier.`, 'Get up', () => { if (blightRunning()) blHint(tried); }); if (typeof offerEasier === 'function') offerEasier(); } else if (n >= 3) blHint(tried); }
 }
 // After the third fall: one line about what was used least in the last try.
 function blHint(tried) {

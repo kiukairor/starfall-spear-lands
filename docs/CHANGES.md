@@ -1,5 +1,32 @@
 # What is new, version by version
 
+## New in v0.20
+
+- **Glacius is another game now.** One museum under one glass roof, 72 metres long and 30 high, beside a lake that has been in the same second
+  for three hundred years. Behind the end wall stands a wave that never fell. By day you may look at everything: an old wing, a flag, a child's
+  drawing, a spear with your own notch in it.
+- **Then you break in.** Nobody fights here. After the second bell the lamplighters walk, each with a lamp for a head; stay out of the light, wait
+  behind a pillar, walk and do not run. A map, a hen and a small friend who eats fuses help. Whoever is caught is shown to the door, politely, and may try again.
+- **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
+- **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
+- **Come back later, with friends.** One of them does not fit through the door. Look up.
+- **On the hardest level** whoever falls at a boss gets up with two medkits, from the third fall at the same boss with three. The boss stays as it is.
+- **The Star Keys are cut glass** with a light caught inside; no two are the same.
+- **By the lake stands somebody who waited a very long time.** Go near, slowly.
+- All lines of Glacius and of the last hour are spoken.
+- **Hints name the keys of your own keyboard**, now in Safari and Firefox too. Where the story waits for a key to be held, the hint grows when
+  nobody presses for a while.
+- **Life goes on while somebody speaks.** People breathe, use their hands and look at whoever talks; rain, fire and lamps go on behind them. Your
+  enemies and every clock still wait politely until you have listened.
+- **No face drowns in the dark**: whoever speaks with you in a dark place gets a little soft light. Not on Nocturne, where the dark is the story.
+- **Nobody stays a stick figure**: if you go on with a saved game at once, the people of the convoy and Skid no longer keep their old simple bodies until the next landing.
+- **Your friends come with you**: whoever met Voss, turned round and went somewhere else first had no help from Zap and Dracofour there; the two sat waiting beside him.
+- **The Black Citadel is black**: gate, towers and walls stand in dark old stone, with moss where the rain runs down.
+- **Through your own eyes**: when a voice on the radio spoke in first person, you saw your own head from inside; and in
+  scenes with a camera of their own you were missing and a pair of hands hung in the air. Not any more.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
+  weapon, credit, key and friend.
+
 ## New in v0.19.1
 
 - **Verdant after the storm is an early morning**: a low sun, long shadows, mist between the trunks, bark that stays bark. The village has wet moss

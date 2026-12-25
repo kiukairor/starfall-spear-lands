@@ -156,7 +156,7 @@ function holdSpear(model, weapon, w, ext, mix) {
   add(mix.ease, -0.36, sy - 0.3, 0.2, -0.03, 1, 0.03, len + 0.03 - (sy - 0.3));
   if (mix.carry > 0) {
     const h = model.worldToLocal(u.hands[0].getWorldPosition(gB));
-    add(mix.carry, Math.min(h.x - 0.03, G.time - (G.player.dashAt ?? -9) < 0.42 ? -0.42 : -0.24), Math.max(h.y, 0.2), h.z, 0.03, 0.14, 1, len * 0.52);
+    add(mix.carry, Math.min(h.x - 0.03, viewAge(G.player.dashAt ?? -9) < 0.42 ? -0.42 : -0.24), Math.max(h.y, 0.2), h.z, 0.03, 0.14, 1, len * 0.52);
   }
   gDir.normalize();
   weapon.position.copy(gP).addScaledVector(gDir, s);
@@ -170,8 +170,8 @@ function holdSpear(model, weapon, w, ext, mix) {
 // Which way the hero holds a spear right now.
 const SPEAR_MIX = { ready: 0, ease: 1, carry: 0 };
 function spearMix(p, speed, dt) {
-  const busy = firstPerson() || p.atkT >= 0 || G.combatT > 0 || G.time - (p.comboAt ?? -9) < 1.5;
-  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && G.time - (p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
+  const busy = firstPerson() || G.player.atkT >= 0 || !(LIVE.now > 0.6) && (G.combatT > 0 || viewAge(p.comboAt ?? -9) < 1.5); // while somebody speaks the spear comes down, but not in the middle of a blow, which goes on after the talk
+  const want = G.title ? 'ease' : p.depth >= SWIM_DEPTH || (!firstPerson() && viewAge(p.dashAt ?? -9) < 0.42) ? 'carry' : busy ? 'ready' : speed < 0.3 ? 'ease' : 'carry';
   const rate = Math.min(1, dt * (p.atkT >= 0 ? 32 : 9));
   let sum = 0;
   for (const k in SPEAR_MIX) { SPEAR_MIX[k] += ((k === want ? 1 : 0) - SPEAR_MIX[k]) * rate; sum += SPEAR_MIX[k]; }
@@ -181,13 +181,14 @@ function spearMix(p, speed, dt) {
 
 // A gun: barrel level and straight ahead, right hand on the handle, left hand under the barrel or round the right one.
 const gFwd = new THREE.Vector3(), gUp = new THREE.Vector3();
-function holdGun(model, long, fore, recoil) {
+function holdGun(model, long, fore, recoil, low) { // low: held across the body, muzzle down
   const u = model.userData, sc = u.scale || 1;
   model.updateMatrixWorld(true);
   const sy = model.worldToLocal(gripBones(u, 'R').arm.getWorldPosition(gA)).y;
   gFwd.set(0, recoil * 0.12, 1).transformDirection(model.matrixWorld);
   gUp.set(0, 1, -recoil * 0.12).transformDirection(model.matrixWorld);
   gP.set((long ? -0.13 : -0.06) * sc, sy - 0.1 * sc, ((long ? 0.27 : 0.46) - recoil * 0.07) * sc);
+  if (low) { gFwd.set(0.5, -0.5, 0.7).normalize(); gUp.set(0, 1, 0).addScaledVector(gFwd, -gFwd.y).normalize(); gFwd.transformDirection(model.matrixWorld); gUp.transformDirection(model.matrixWorld); gP.set(-0.2 * sc, sy - 0.46 * sc, 0.22 * sc); }
   model.localToWorld(gP);
   gTip.copy(gP);
   holdShaft(u, 'R', gP, gUp, 1, gFwd);
@@ -204,7 +205,7 @@ function holdWeapon(model, weapon, w, p, dt) {
   closeFist(u, 'R');
   const eyes = firstPerson() && !isRanged(w) && p.depth < SWIM_DEPTH;
   if (w.cls === 'daggers') { closeFist(u, 'L'); return; }
-  if (p.depth >= SWIM_DEPTH || (G.time - (p.dashAt ?? -9) < 0.42 && !eyes)) return;
+  if (p.depth >= SWIM_DEPTH || (viewAge(p.dashAt ?? -9) < 0.42 && !eyes)) return;
   if (isRanged(w)) {
     if (w.kind === 'bow') return;
     const fore = weapon.userData.fore || 0;
@@ -232,7 +233,7 @@ function holdEnemyWeapon(model, busy) {
   const u = model.userData;
   if (!u.held || !u.held.visible) return;
   closeFist(u, 'R');
-  if (u.gunHeld) { holdGun(model, true, 0.28, busy ? 0.6 : 0); return; }
+  if (u.gunHeld) { holdGun(model, true, 0.28, busy ? 0.6 : 0, u.low && !busy); return; }
   if (!u.longHeld || busy) return;
   model.updateMatrixWorld(true);
   const h = model.worldToLocal(u.hands[0].getWorldPosition(gB)), sc = u.scale || 1;

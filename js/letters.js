@@ -5,7 +5,7 @@
 CHARACTERS.ilo = { name: 'Ilo', title: 'Gardener of Calder\'s Rest', color: '#b8e08a', icon: '❦' };
 const PAGES = {
   haven: { x: 21, y: 87, hint: 'north-west of the colony, where the wall bends', text: '"They say everybody on Calder\'s Rest burned. I was in the cellar with the seed jars. When I came out there was nobody left to be angry with, so I took the apples and started walking. Ilo"' },
-  glacius: { x: 25, y: 72, hint: 'behind the Snow Peaks, out of the wind', text: '"Nothing grows on Glacius, they said. I told the tree about my sister. She always stole the best apple and left me the core. It has two leaves now. Ilo"' },
+  glacius: { x: 27, y: 48.6, hint: 'on the far shore of the lake, out of the wind', text: '"Nothing grows on Glacius, they said. I told the tree about my sister. She always stole the best apple and left me the core. It has two leaves now. Ilo"' },
   verdant: { x: 58, y: 58, hint: 'on a rise between the camp and the jungle', text: '"A trader sold me her new name for a loaf of bread. She flies for the people who did it, and she does not know. I have written to her eleven times. I think they read her letters first. Ilo"' },
   kesh: { x: 51.4, y: 104, when: () => CV.still, hint: 'by the Last Well, where the convoy stops', text: '"I saw her ship today. Black wings, white belly, terrible landing. I waved like a fool until the sand got into my mouth. Sis, if you find one of these: I am not angry. I never was. Ilo"' },
   nocturne: { x: 40.4, y: 50.8, hint: 'close to the Black Citadel, where nobody would garden', text: '"It is always night here, so I read to this one instead. If they catch me, somebody else will have to water it. Whoever you are, thank you for stopping. Ilo"' },
@@ -27,12 +27,17 @@ function placeOrchard() {
 
 function appleTree(page) {
   const g = new THREE.Group(), def = DECOR_DEFS.tree, T = new THREE.Group();
-  const crown = new THREE.Box3(), size = 0.56; // the crown is the part that reaches highest: that is where the apples hang
-  for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); p.geometry.computeBoundingBox(); if (crown.isEmpty() || p.geometry.boundingBox.max.y > crown.max.y) crown.copy(p.geometry.boundingBox); }
+  let leaves = null; const crown = new THREE.Box3(), size = 0.56; // the crown is the part that reaches highest: that is where the apples hang
+  for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = true; T.add(m); p.geometry.computeBoundingBox(); if (crown.isEmpty() || p.geometry.boundingBox.max.y > crown.max.y) { crown.copy(p.geometry.boundingBox); leaves = p.geometry; } }
   T.scale.setScalar(size); g.add(T);
   const cc = crown.getCenter(new THREE.Vector3()).multiplyScalar(size), ch = crown.getSize(new THREE.Vector3()).multiplyScalar(size * 0.5);
   const red = mat('#ffffff', { rough: 0.38, vc: true }), wood = mat('#6b4a2e', { rough: 0.9, tex: 'bark' }), apples = new THREE.Group();
-  for (let i = 0; i < 13; i++) { const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e) * 0.84; mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, cc.x + Math.cos(a) * ch.x * r, cc.y + ch.y * e * 0.84, cc.z + Math.sin(a) * ch.z * r, apples); }
+  const lp = leaves.attributes.position, li = leaves.index, ln = li ? li.count : lp.count, mid = []; for (let k = 0; k + 2 < ln; k += 3) { const v = [0, 1, 2].map(j => li ? li.getX(k + j) : k + j), c = f => (f(v[0]) + f(v[1]) + f(v[2])) / 3 * size; mid.push([c(j => lp.getX(j)), c(j => lp.getY(j)), c(j => lp.getZ(j))]); } // the middles of the leaf cards: their corners are cut away
+  for (let i = 0; i < 13; i++) { // each hangs on the outermost leaf in its direction, half in front of it: the crown is not round, and an apple beside it hangs in the air
+    const a = i * 2.4, e = -0.62 + (i * 5 % 13) / 13 * 1.0, r = Math.sqrt(1 - e * e), d = new THREE.Vector3(Math.cos(a) * ch.x * r, ch.y * e, Math.sin(a) * ch.z * r).normalize(); let best = -1e9, at = null;
+    for (const m of mid) { const x = m[0] - cc.x, y = m[1] - cc.y, z = m[2] - cc.z, out = x * d.x + y * d.y + z * d.z, off = Math.sqrt(Math.max(0, x * x + y * y + z * z - out * out)), k = out - 1.6 * off; if (k > best) { best = k; at = m; } }
+    if (at) mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, at[0] + d.x * 0.045, at[1] + d.y * 0.02 - 0.03, at[2] + d.z * 0.045, apples);
+  }
   for (const [x, z] of [[0.55, 0.35], [-0.3, 0.6]]) mesh(geo('apple', () => floraApple().scale(0.05, 0.05, 0.05)), red, x, 0.06, z, apples);
   // A low fence of sticks, so that nobody steps on it.
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; const m = mesh(geo('stick', () => new THREE.CylinderGeometry(0.018, 0.024, 0.42, 5)), wood, Math.cos(a) * 0.95, 0.2, Math.sin(a) * 0.95, apples); m.rotation.set(Math.sin(i * 3) * 0.16, 0, Math.cos(i * 5) * 0.16); }

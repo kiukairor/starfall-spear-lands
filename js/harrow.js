@@ -93,7 +93,7 @@ function patrolHarrow(H, at = 0, r = 205) { // round the edge of the land, at th
 
 function footfall(H, L) {
   const c = R.camera.position, d = Math.hypot(L.foot.x - c.x, L.foot.z - c.z), v = clamp(34 / (d + 14), 0.05, 1);
-  setTimeout(() => { if (R.harrow !== H) return; sfx('colossus', v); if (d < 260 && G.running) { const k = clamp(1 - d / 150, 0, 1); R.shake = Math.max(R.shake || 0, 1.5 + 19 * k * k); } }, Math.min(900, d * 2.6)); // sound is slow
+  setTimeout(() => { if (R.harrow !== H) return; sfx('colossus', v); if (d < 260 && G.running && !G.dialogue) { const k = clamp(1 - d / 150, 0, 1); R.shake = Math.max(R.shake || 0, 1.5 + 19 * k * k); } }, Math.min(900, d * 2.6)); // sound is slow
   for (let i = 0; i < 9; i++) dustPuff(H, L.foot.x + rand(-7, 7), L.foot.y + rand(0, 2), L.foot.z + rand(-7, 7), rand(7, 13), rand(3, 6.5), i / 9 * TAU);
   if (G.running) R.rings.push({ x: L.foot.x * PX, y: L.foot.z * PX, r: 0, max: 620, life: 0.9, color: '#d8c0a0' });
 }
@@ -138,7 +138,7 @@ function updateHarrow(dt) {
     (H.eye = H.eye || new THREE.Vector3()).set(G.player.x / PX, 0, G.player.y / PX);
     if ((H.stamp = (H.stamp || 9) - dt) < 0 && !G.cine) { H.stamp = rand(11, 17); const L = H.legs[H.next]; H.next = (H.next + 1) % 4; L.from.copy(L.foot); L.to.copy(L.foot); L.k = 0; }
   }
-  if (G.player && !G.cine) for (const L of H.legs) { const p = G.player, ax = p.x / PX - L.foot.x, az = p.y / PX - L.foot.z, d = Math.hypot(ax, az); if (d < 5 && L.foot.y < 6 && d > 0.01) { p.x += ax / d * (5 - d) * PX; p.y += az / d * (5 - d) * PX; } } // nobody stands inside a foot
+  if (G.player && !G.cine && !G.dialogue) for (const L of H.legs) { const p = G.player, ax = p.x / PX - L.foot.x, az = p.y / PX - L.foot.z, d = Math.hypot(ax, az); if (d < 5 && L.foot.y < 6 && d > 0.01) { p.x += ax / d * (5 - d) * PX; p.y += az / d * (5 - d) * PX; } } // nobody stands inside a foot
   let mean = 0;
   for (const L of H.legs) {
     if (L.k < 1) {

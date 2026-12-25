@@ -63,7 +63,7 @@ const REACH = {
 // Things only a stranger to this age can do. x, z in metres; needs: see RIFT_NEEDS.
 const RIFTS = {
   glacius: [
-    { id: 'g_stop', x: 27, z: 41, needs: 'fire', name: 'Somebody Under the Ice', when: () => stepPast('g_colossus'), hint: 'Something is stopped in there. It would take a fire older than this ice.', verb: 'melt a window', color: '#ffb060', gain: 'vigor', text: 'Stopped in the middle of a step, far down: somebody with a spear. The face is turned away.' },
+    { id: 'g_stop', x: 44, z: 45.6, needs: 'fire', name: 'Somebody Under the Ice', when: () => stepPast('g_out'), hint: 'Something is stopped in there. It would take a fire older than this ice.', verb: 'melt a window', color: '#ffb060', gain: 'vigor', text: 'Stopped in the middle of a step, far down: somebody with a spear. The face is turned away.' },
   ],
   haven: [
     { id: 'h_pond', x: 27.2, z: 47.4, needs: 'cold', name: 'The Dry Shelf', hint: 'There is something on the bottom of this pond. If only it would hold still.', verb: 'freeze the pond', color: '#bfeaff', gain: 120, text: 'The whole pond stops with a crack. Under it, on a shelf of clay: a purse, and a wrench with a T scratched on it.', flag: 'wrench' },
@@ -73,7 +73,7 @@ const RIFTS = {
   kesh: [{ id: 'k_fount', x: 65.6, z: 105, needs: 'cold', when: () => CV.still, name: 'Ice in the Sun Age', hint: 'A fountain, dry for a hundred years. It would take something much colder than anything this desert has seen.', verb: 'fill the basin with ice', color: '#d8f4ff', gain: 400, text: 'A crowd gathers. Nobody has a word for it. Zara already has a price for it: "I will sell it by the gram, my dear. You get a third."' }],
 };
 
-const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step > STEP_AT.g_colossus) { a.on = 1; a.late = 1; } return a; };
+const anomState = prog => { const a = prog.anom || (prog.anom = {}); for (const k of ['said', 'cracks', 'n', 'uses', 'landed']) a[k] = a[k] || {}; if (!a.on && prog.story && prog.story.step >= STEP_AT.to_verdant) { a.on = 1; a.late = 1; } return a; };
 const ODD = { t: 0, hold: '', holdT: 0, visit: 0, land: 0, used: null, last: -99 };
 const crackWidth = id => (G.prog.anom && G.prog.anom.cracks[id]) || 0;
 
@@ -121,7 +121,7 @@ function crackMesh(planet, h, flat) {
   const o = new THREE.Mesh(geo('crack-' + h, () => new THREE.PlaneGeometry(3.2, h * 2 + 0.1)), m); o.frustumCulled = true; o.renderOrder = 3; o.userData.w = 0; o.userData.look = V[4]; return o;
 }
 // Twelve metres from the ship, on open ground, on the side of the town.
-const CRACK_AT = { glacius: { x: 116.4, z: 108.4, view: Math.PI - 0.12, far: 7.6 }, kesh: { x: 34.4, z: 68.3, view: 0, far: 7 } }; // chosen by hand where the street is full
+const CRACK_AT = { glacius: { x: HALL.crack.x, z: HALL.crack.z, view: Math.PI / 2 - 0.1, far: 7.6 }, kesh: { x: 34.4, z: 68.3, view: 0, far: 7 } }; // chosen by hand where the street is full
 function crackSpot() {
   if (CRACK_AT[G.planet.id]) return CRACK_AT[G.planet.id];
   if (ODD.spotOf === G.planet.id && ODD.spot) return ODD.spot;
@@ -164,7 +164,7 @@ function viewAnomaly(dt) {
 function stepAnomaly(dt) {
   const a = anomState(G.prog), id = G.planet.id, p = G.player, w = crackWidth(id), m = ODD.crack; if (!m || ODD.planet !== id) return;
   if (G.cine || G.dialogue || G.prologue || G.flight || G.kart) { ODD.holdT = 0; return; }
-  const px = p.x / PX, pz = p.y / PX, danger = G.combatT > 0 || G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700);
+  const px = p.x / PX, pz = p.y / PX, danger = LW.quiet || G.combatT > 0 || G.enemies.some(e => e.aware && !e.dead && dist(e.x, e.y, p.x, p.y) < 700);
   ODD.land += dt; if (ODD.busy > 0) ODD.busy -= dt;
   if (id === 'glacius') glaciusOdd(a, px, pz, danger, dt);
   // The hum of the crack.
@@ -244,18 +244,17 @@ function frostOver(q) {
 // ---------- Glacius: the calendar, the arch, the Hall of Old Things ----------
 
 function glaciusOdd(a, x, z, danger, dt) {
-  const hall = Math.hypot(x - CITY.x, z - CITY.z);
-  if (!a.date && stepFrom('g_lab') && !storyOver() && hall < 13 && !danger) { if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
-  // The scanner arch in the lab yard: Bright weapons must wait, antiques may pass.
+  if (!a.date && stepFrom('g_look') && !storyOver() && hallPart(x, z) === 'porch' && !danger && !Voice.now && !remarksBusy()) { /* whoever speaks finishes first */ if ((ODD.dateT = (ODD.dateT || 0) + dt) > 1.6) { ODD.dateT = 0; calendarScene(a); return; } }
+  // The scanner arch in the porch: Bright weapons must wait, antiques may pass.
   const da = Math.hypot(x - ARCH.x, z - ARCH.z), bar = R.city && R.city.bar, id = G.prog.equipped, old = RIFT_NEEDS.older(id);
   if (bar) { const want = da < 3.4 && (old || MADE_IN[id] === undefined) || a.uses.g_arch && da < 3.4 ? 1.25 : 0; bar.rotation.z += (want - bar.rotation.z) * Math.min(1, dt * 5); }
   if (da < 2.6 && !danger) {
     const k = old ? (MADE_IN[id] === 0 ? 'myth' : 'farm') : 'bright';
     if (ODD.arch !== k) { ODD.arch = k; sfx('ui'); toast(k === 'bright' ? 'Arch: "Registered weapon. Please holster. Have a pleasant day."' : k === 'farm' ? 'Arch: "Scanning. ... Farm tool. Proceed."' : 'Arch: "Scanning. ... Scanning. ... Myth. Proceed."', '#ffd9a0', 6000);
-      if (old && !a.uses.g_arch) { a.uses.g_arch = 1; setTimeout(() => { if (!G.running || G.planet.id !== 'glacius') return; sfx('chest'); placeCard('Wrong age, right tool', 'The Evidence Locker', 'Everything the Syndicate took off the lab staff. Including a lunch.', '+180 credits'); dropGold((ARCH.x + 1.6) * PX, (ARCH.z + 1.8) * PX, 180); dropPickup('potion', (ARCH.x + 0.8) * PX, (ARCH.z + 2.2) * PX); saveGame(); }, 1500); } }
+      if (old && !a.uses.g_arch) { a.uses.g_arch = 1; setTimeout(() => { if (!G.running || G.planet.id !== 'glacius') return; sfx('chest'); placeCard('Wrong age, right tool', 'The Evidence Locker', 'Everything the Syndicate took off the lab staff. Including a lunch.', '+180 credits'); dropGold((ARCH.x + 1.2) * PX, (ARCH.z + 2.8) * PX, 180); dropPickup('potion', (ARCH.x + 0.8) * PX, (ARCH.z + 3.4) * PX); saveGame(); }, 1500); } }
   } else if (da > 6) ODD.arch = '';
-  // Three glass cases.
-  if (!a.uses.g_hall && a.date && Math.hypot(x - 96.4, z - 113.8) < 3.4 && !danger) {
+  // Case 11 in the Long Gallery.
+  if (!a.uses.g_hall && a.date && Math.hypot(x - HALL.look.spear.x, z - HALL.look.spear.z) < 2.4 && !danger) {
     a.uses.g_hall = 1; placeCard('Hall of Old Things', 'Case 11', 'Spear, Homestead Age, maker unknown. Note the small notch below the blade. Beside it, a child\'s painting of a ship on a water tower, "artist unknown". The third case is empty. Its label says: Reserved.', '+45 credits'); G.prog.gold += 45; sfx('quest');
     if (id === 'scrap_spear') setTimeout(() => { if (G.running && !G.dialogue && !G.cine) playDialogue([['docent', 'Please return the exhibit to its case.'], ['docent', '... You say it is yours. That is what the last visitor said. Same face, too.'], ['docent', 'A loan fee, then. A hundred and fifty. Do sign for it. ... You sign exactly like them.']], () => { G.prog.gold += 150; toast('+150 credits', '#ffd54a'); saveGame(); }); }, 5200);
     saveGame();
@@ -263,7 +262,7 @@ function glaciusOdd(a, x, z, danger, dt) {
 }
 // The first time. The board turns its own date over; far off, something thin and bright opens beside the ship; somebody comes out.
 function calendarScene(a) {
-  const B = BOARD, c = crackSpot(), late = stepPast('g_colossus'); a.date = 1; a.on = 1;
+  const B = BOARD, c = crackSpot(), late = stepPast('g_out'); a.date = 1; a.on = 1;
   scoreClock(0.9);
   const flip = () => { boardWrite(['', '', '', '', '']); for (let i = 0; i < 26; i++) flapClick(i * 0.045); setTimeout(() => { boardWrite(['GLACIUS BASE', '', 'DAY 211', 'OF THE YEAR 3391', '']); for (let i = 0; i < 30; i++) flapClick(i * 0.05); }, 1100); if (R.city) R.city.pageT = 14; };
   playCine([
@@ -273,7 +272,7 @@ function calendarScene(a) {
 function crackScene(a, c) {
   const m = ODD.crack, u = m.material.uniforms, y = terrainY(c.x, c.z), { view, far } = c.view === undefined ? clearView(c.x, c.z) : c, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
   ODD.film = true; G.hush = true; stopMusic(); scoreClock(0); u.K.value = 0; u.W.value = 0; m.userData.w = 0; a.cracks.glacius = Math.max(1, a.cracks.glacius || 0);
-  setHens(); const hen = HENS.list.find(h => h.rude), ca = Math.PI / 2 - view, fx = Math.sin(ca), fz = Math.cos(ca), side = [fz, -fx]; if (hen) Object.assign(hen, { still: true, walkway: false, grow: 0, x: c.x, z: c.z, a: ca });
+  setHens(); const hen = HENS.list.find(h => h.rude), ca = Math.PI / 2 - view, fx = Math.sin(ca), fz = Math.cos(ca), side = [fz, -fx]; if (hen) Object.assign(hen, { still: true, round: 0, grow: 0, x: c.x, z: c.z, a: ca });
   const cam = (r, a2, h, pos) => pos.set(c.x + Math.cos(view + a2) * Math.min(r, far), y + h, c.z + Math.sin(view + a2) * Math.min(r, far));
   R.city.empty = true;
   playCine([
@@ -290,7 +289,7 @@ function crackScene(a, c) {
         if (hen) { hen.a = ca + (t < 0.22 ? 0 : t < 0.42 ? 0.7 : t < 0.62 ? -0.7 : 0); hen.peck = t > 0.84 && t < 0.9 ? 0.3 : 0; if (t > 0.73 && t < 0.8) { hen.y = Math.sin((t - 0.73) / 0.07 * Math.PI) * 0.22; } else hen.y = 0; if (t > 0.82) at('bok2', () => cluck(1.3, 0.8)); } } },
   ], () => {
     R.city.empty = false; ODD.film = false; u.W.value = m.userData.w = 0.045; u.K.value = 1; R.cam.ready = false; saveGame();
-    playDialogue([['aria', 'That is a chicken.'], ['brann', 'What is a chicken?'], ['aria', 'That is Mira\'s chicken, {name}. The rude one. She was in the yard this morning, two hundred and sixty-four years ago.'],
+    playDialogue([NL.G09, NL.G10,
       ['aria', 'She does not belong here, {name}. Neither does your spear. Neither, I am told, do I. It seems the air minds.'], ['brann', 'Then you are very late for something, friend. Or very early. Does it bite?']],
     () => { G.hush = false; scoreRelease(); setHens(); banner('A crack between the ages', 'It stands by your ship. Put your hand in.'); saveGame(); });
   }, { rare: true });
@@ -304,9 +303,8 @@ const NPC_LINES = [
   { who: 'tobi', when: () => G.prog.anom.said.wrench, line: [['tobi', 'My wrench! Where? IN the pond? Under it? How did you ... never mind!']] },
   { who: 'tobi', when: () => (G.prog.buddy || {}).zap === 4, line: [['tobi', 'You have a WHAT? Does it bite? Can it charge a battery? Can it charge TWO batteries? Bring it here!']] },
   { who: 'mira', when: () => crackWidth('haven') > 1, line: [['mira', 'There is a line of light by your ship. The beans near it are up already. I planted them on Tuesday.'], ['mira', 'I am not complaining. I am telling you that I have noticed.']] },
-  { who: 'brann', when: () => (G.prog.buddy || {}).zap < 4 && stepPast('g_brann'), line: [['brann', 'That is the fuse thief again. Third blackout this week. If you see something small and guilty, tell me.']] },
-  { who: 'brann', when: () => (G.prog.buddy || {}).zap === 4, line: [['brann', 'You found the fuse thief. And it likes you. Fine. It is your fuse thief now. Keep it off my skiff.']] },
-  { who: 'brann', when: () => G.prog.anom.date, line: [['brann', 'The chicken has been on the walkway since noon. It walks and walks and gets nowhere.'], ['brann', 'I have worked here nineteen years, friend. I understand that chicken.']] },
+  { who: 'brann', when: () => (G.prog.buddy || {}).zap === 4, line: [['brann', 'You found the fuse thief. And it likes you. Fine. It is your fuse thief now. Keep it off my lamps.']] },
+  { who: 'brann', when: () => G.prog.anom.date, line: [['brann', 'The chicken has been walking round my hall since noon. Always the same way round. It gets nowhere.'], ['brann', 'I have worked here nineteen years, friend. I understand that chicken.']] },
   { who: 'oren', when: () => (G.prog.buddy || {}).zap === 4, line: [['oren', 'You fed it? We tried for a year! What did you use?'], ['oren', 'Iron. Of course. It eats old electricity. The slow kind. Ours is too fast for it, poor thing.']] },
   { who: 'oren', when: () => G.prog.anom.date, line: [['oren', 'Tell me about soup. Real soup. With bits in it. Start at the beginning and leave nothing out.']] },
   { who: 'nalu', when: () => crackWidth('verdant') > 1, line: [['nalu', 'A line of light stands by your canoe. A bird came out of it, wearing a leaf. It has already chosen a hut.']] },

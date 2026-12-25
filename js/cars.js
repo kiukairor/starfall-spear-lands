@@ -1,5 +1,5 @@
 // Cars that behave like cars: a car stands where you left it, a hard crash breaks it, and another one stands a sector further on
-// under a dusty sheet. The driving itself is in js/kart.js, the Captain's skiff in js/skiff.js.
+// under a dusty sheet. The driving itself is in js/kart.js.
 //   prog.cars = { planet: [{ x, y, h }] } parked cars, two on each world · prog.crashes · prog.driving = the one you sit in
 
 const CARS = { world: null, list: [], broken: null, thupT: 0 };
@@ -65,7 +65,7 @@ function parkCar() { // you get out: it stays
 const FLAT_HIT = Math.sin(35 * Math.PI / 180);
 function carHits(k, p, nx, ny, dt, inp = DRIVE_IN) {
   const top = (VEHICLES[k.kind] || VEHICLES.kart).top * PX, v = Math.abs(k.speed) / top, dir = Math.sign(k.speed) || 1, square = -(Math.cos(k.course) * nx + Math.sin(k.course) * ny) * dir, first = !(k.touchT > 0); k.touchT = 0.22;
-  if (square > HEAD_ON && v > 0.85 && first && !k.skiff && k.kind === 'kart' && !bumperKart() && dir > 0 && !(k.air > 0.4)) { crashCar(nx, ny); return; }
+  if (square > HEAD_ON && v > 0.85 && first && k.kind === 'kart' && !bumperKart() && dir > 0 && !(k.air > 0.4)) { crashCar(nx, ny); return; }
   let t = Math.atan2(nx, -ny); if (Math.abs(angleOff(k.course + (dir < 0 ? Math.PI : 0), t)) > Math.PI / 2) t += Math.PI; if (dir < 0) t += Math.PI; // along the wall, the way you were going
   if (square > HEAD_ON && v > 0.4 && first) { k.speed *= v > 0.55 ? 0.5 : 0.6; k.boostT = 0; if (v > 0.55) { k.cough = 2; softBump(k, 0.5 + 0.5 * v); } k.slide = 0; k.drift = 0; return; } // that was the warning
   if (square > 0) {
@@ -97,10 +97,10 @@ function viewCars(dt) {
   if (CARS.world !== R.world) return; const cx = R.camera.position.x, cz = R.camera.position.z;
   for (const c of CARS.list) {
     const on = !spareHidden(c) && Math.hypot(cx - c.x / PX, cz - c.y / PX) < 62; if (!on) { if (c.v) c.v.visible = false; continue; }
-    if (!c.v) { if (c.spare) { c.v = new THREE.Mesh(carSheet(), mat('#a89c84', { rough: 0.98 })); c.v.castShadow = c.v.receiveShadow = true; } else { c.v = makeCar(true); c.v.traverse(o => { o.castShadow = o.isMesh; }); packTown(c.v); } R.world.add(c.v); c.v.position.set(c.x / PX, 0, c.y / PX); c.v.rotation.y = Math.PI / 2 - c.h; }
+    if (!c.v) { if (c.spare) { c.v = new THREE.Mesh(carSheet(), mat(G.planet.id === 'glacius' ? '#46505f' : '#a89c84', { rough: 0.98 })); c.v.castShadow = c.v.receiveShadow = true; } else { c.v = makeCar(true); c.v.traverse(o => { o.castShadow = o.isMesh; }); packTown(c.v); } R.world.add(c.v); c.v.position.set(c.x / PX, 0, c.y / PX); c.v.rotation.y = Math.PI / 2 - c.h; }
     c.v.visible = true;
   }
-  const s = CARS.sheet; if (s) { if (!s.v) { s.v = new THREE.Mesh(carSheet(), mat('#a89c84', { rough: 0.98 }).clone()); R.world.add(s.v); } s.t += dt; const k = clamp(s.t / 0.9, 0, 1); s.v.position.set(s.x - Math.cos(s.h) * k * 3.4, Math.sin(k * Math.PI) * 1.5, s.z - Math.sin(s.h) * k * 3.4); s.v.scale.set(1 + k * 0.2, Math.max(0.06, 1 - k * 0.95), 1 + k * 0.1); s.v.rotation.set(-k * 0.7, Math.PI / 2 - s.h, 0, 'YXZ'); if (s.t > 2.6) { s.v.removeFromParent(); CARS.sheet = null; } }
+  const s = CARS.sheet; if (s) { if (!s.v) { s.v = new THREE.Mesh(carSheet(), mat(G.planet.id === 'glacius' ? '#46505f' : '#a89c84', { rough: 0.98 }).clone()); R.world.add(s.v); } s.t += dt; const k = clamp(s.t / 0.9, 0, 1); s.v.position.set(s.x - Math.cos(s.h) * k * 3.4, Math.sin(k * Math.PI) * 1.5, s.z - Math.sin(s.h) * k * 3.4); s.v.scale.set(1 + k * 0.2, Math.max(0.06, 1 - k * 0.95), 1 + k * 0.1); s.v.rotation.set(-k * 0.7, Math.PI / 2 - s.h, 0, 'YXZ'); if (s.t > 2.6) { s.v.removeFromParent(); CARS.sheet = null; } }
   const b = CARS.broken; if (!b) return; b.t += dt; const x = b.x / PX, z = b.y / PX;
   if (!b.v) {
     b.v = makeCar(true); b.v.traverse(o => { o.castShadow = o.isMesh; }); const w = b.v.userData.wheels && b.v.userData.wheels[0]; if (w) { b.wheel = w.clone(); w.visible = false; R.world.add(b.wheel); } b.v.rotation.order = 'YXZ'; R.world.add(b.v); if (typeof smokeColumn === 'function') { b.smoke = smokeColumn(x + Math.cos(b.h) * 0.8, z + Math.sin(b.h) * 0.8, 1.5, 6.5, { color: '#3a3a40', dense: 0.7 }); if (b.smoke && !b.smoke.parent) R.world.add(b.smoke); } }

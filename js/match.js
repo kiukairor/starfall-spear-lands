@@ -381,7 +381,7 @@ function mtScored(M, us, by) {
 function viewMatch(dt) {
   viewKickAbout(dt);
   if (G.planet.id !== 'pyra') { if (MT.folk) for (const v of [...MT.folk, MT.ref]) v.visible = false; return; }
-  if (!MT.pitch || MT.pitch.world !== R.world) buildPitch(); const P = MT.pitch, c = R.camera.position, near = Math.hypot(c.x - MATCH.x, c.z - MATCH.z), here = matchHere() && !!MT.M && MT.mode !== 'fans', M = MT.M; P.g.visible = near < 75; const t = G.time;
+  if (!MT.pitch || MT.pitch.world !== R.world) buildPitch(); const P = MT.pitch, c = R.camera.position, near = Math.hypot(c.x - MATCH.x, c.z - MATCH.z), here = matchHere() && !!MT.M && MT.mode !== 'fans', M = MT.M; P.g.visible = near < 75; const t = viewTime();
   if (here) P.g.position.set(MT.cx, 0, MT.cz); 
   // The ball rolls the way it goes.
   P.ball.visible = here && !MT.gone; P.ring.visible = here && MT.mode === 'game' && M.phase !== 'over'; P.arrow.visible = false;

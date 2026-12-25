@@ -12,7 +12,6 @@
 // grip: how fast the path follows the nose · slip: how far the nose points into the bend in a slide
 const VEHICLES = {
   kart: { u: 40, top: 14, boost: 21, back: 5.75, brake: 37.5, slow: 3.0, turn: 1.9, turnB: 1.5, grip: 12, slip: 0.44, coast: 0.55, stones: 3 },
-  skiff: { u: 40, top: 17.5, boost: 22.5, back: 5.75, brake: 34, slow: 2.9, turn: 1.95, turnB: 1.6, grip: 6.5, slip: 0.46, coast: 0.62, stones: 0 }, // it floats: it takes longer to believe the wheel
   sail: { u: 40, top: 14, boost: 21, back: 5, brake: 26, slow: 2.6, turn: 1.7, turnB: 1.4, grip: 8, slip: 0.5, coast: 0.7, stones: 3 },
   toy: { u: 40, top: 14, boost: 21, back: 5.75, brake: 37.5, slow: 3.1, turn: 2.0, turnB: 1.6, grip: 10, slip: 0.46, coast: 0.5, stones: 0 },
 };
@@ -199,7 +198,6 @@ function driveSound(q, dt) {
   if (D.gear < 2 && u > [0.4, 0.74][D.gear]) D.gear++; else if (D.gear > 0 && u < [0.32, 0.66][D.gear - 1]) D.gear--;
   const rev = [1 + u * 2.1, 1.5 + (u - 0.36) * 1.65, 1.82 + (u - 0.7) * 1.7][D.gear] + air * 0.22 + (q.slide ? 0.08 : 0); D.rpm += (rev - D.rpm) * Math.min(1, dt * 13); D.load += ((q.boost ? 1.25 : q.throttle > 0 ? 1 : 0.25) * (air ? 0.6 : 1) - D.load) * Math.min(1, dt * 8);
   if (q.kind === 'kart') hum('drive-engine', { type: 'engine', freq: 56 * D.rpm, gain: 0.085 + 0.075 * D.load, filter: 260 + 620 * D.load * (0.4 + u), q: 1.1, rough: 0.75 - 0.5 * Math.min(1, u) });
-  if (q.kind === 'skiff') hum('drive-engine', { type: 'triangle', freq: 98 * D.rpm, gain: 0.03 + 0.025 * u, filter: 700 });
   if (q.kind === 'toy') { // clockwork: a ratchet whose clicks speed up, and a thin whirr
     hum('drive-engine', { type: 'square', freq: 3 + 17 * Math.min(1.35, u), gain: 0.10 + 0.05 * D.load, filter: 2300 + 500 * u, ftype: 'bandpass', q: 1.4 }); hum('drive-whirr', { type: 'triangle', freq: 330 * D.rpm, gain: 0.010 + 0.016 * u, filter: 2600 });
   }
@@ -208,7 +206,7 @@ function driveSound(q, dt) {
     hum('drive-wood', { type: 'square', freq: 11 + 17 * u, gain: air ? 0 : 0.05 * Math.min(1, u * 1.4), filter: 150, q: 1.4 }); D.creakT -= dt; if (q.bend > 0.55 && D.creakT <= 0 && NATURE.out) { D.creakT = 1.1 + Math.random() * 1.6; CALLS.creak(1.3, 0); }
   }
   const main = q.kind === 'sail', wind = (main ? 0.05 + 0.17 * u : 0) + 0.13 * fast * fast + (q.extra || 0); hum('drive-wind', { type: 'noise', gain: wind * (0.9 + 0.1 * Math.sin(performance.now() / 310) + 0.08 * Math.sin(performance.now() / 137)), filter: (main ? 380 : 480) + 620 * Math.min(1.5, u) + (q.boost ? 300 : 0), q: 0.7 });
-  hum('drive-wheels', { type: 'noise', gain: air || q.kind === 'skiff' ? 0 : dirt[1] * Math.min(1, u * 1.6), filter: dirt[0] * (0.7 + 0.5 * u), ftype: 'lowpass', q: 0.7 });
+  hum('drive-wheels', { type: 'noise', gain: air ? 0 : dirt[1] * Math.min(1, u * 1.6), filter: dirt[0] * (0.7 + 0.5 * u), ftype: 'lowpass', q: 0.7 });
   const st = q.slide > DRIVE.orange ? 2 : q.slide > DRIVE.blue ? 1 : 0; hum('drive-slide', { type: 'noise', gain: q.slide && !air && q.ground !== 'carpet' ? [0.06, 0.075, 0.09][st] : 0, filter: (q.ground === 'sand' ? 900 : 1500) * [1, 1.3, 1.65][st], q: 2.2 });
   hum('drive-scrape', { type: 'noise', gain: q.scrape && !air ? 0.05 * Math.min(1, u * 1.5) : 0, filter: 760, q: 2.6 });
 }
@@ -223,7 +221,7 @@ function hopSound(kind) { if (canPlay()) { hiss(0.09, 0.07, 'bandpass', 900, 170
 function hornSound(kind) {
   if (!canPlay()) return; if (kind === 'sail') { const o = voice('sawtooth', 174, 220, 0.75, 0.10, 0, 0, 0.09); void o; voice('sawtooth', 262, 330, 0.7, 0.05, 0.03, 0, 0.12); voice('triangle', 174, 220, 0.8, 0.16, 0, 0, 0.09); return; }
   if (kind === 'toy') { voice('triangle', 720, 1380, 0.11, 0.2, 0, 0, 0.004); voice('triangle', 1380, 640, 0.17, 0.18, 0.12, 0, 0.004); return; }
-  if (kind === 'skiff') { chime(); return; } for (const [f, w] of [[392, 0], [494, 0.13]]) { voice('square', f, f, 0.16, 0.05, w, 0, 0.006); voice('triangle', f, f * 1.003, 0.18, 0.14, w, 0, 0.006); }
+  for (const [f, w] of [[392, 0], [494, 0.13]]) { voice('square', f, f, 0.16, 0.05, w, 0, 0.006); voice('triangle', f, f * 1.003, 0.18, 0.14, w, 0, 0.006); }
 }
 function honk() { const k = G.kart; if (performance.now() / 1000 - (DSND.honkAt || -9) < 0.35) return; DSND.honkAt = performance.now() / 1000; G.honk = G.time; if (k && VEHICLES[k.kind].road) { WHEELS.honkAt = { x: G.player.x / PX, z: G.player.y / PX, t: G.time }; earthHorn(k.kind, 0.38); if (typeof heardHorn === 'function') heardHorn(); return; } hornSound(k ? k.kind : 'toy'); if (k && typeof scareHens === 'function') scareHens(G.player.x, G.player.y); }
 

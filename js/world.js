@@ -166,6 +166,7 @@ function landField(id) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = LAND.lo + i * LAND.step, z = LAND.lo + j * LAND.step; d[j * n + i] = Math.max(Math.abs(x - 70), Math.abs(z - 70)) - L.flat; trail[j * n + i] = 99; }
     return (LAND_CACHE[id] = { d, trail, n });
   }
+  if (L.field) { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { d[j * n + i] = L.field(LAND.lo + i * LAND.step, LAND.lo + j * LAND.step); trail[j * n + i] = 99; } return (LAND_CACHE[id] = { d, trail, n }); } // R12 hall: a building has straight walls
   const segs = [];
   for (const p of L.paths) for (let i = 1; i + 3 < p.length; i += 2) segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], p[0] / 2]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -191,6 +192,7 @@ const walkable = (x, y, r = 0) => landD(x / PX, y / PX) < -r / PX;
 // Keep something round of radius r on the walkable land. True if it touched the edge.
 function keepOnLand(ent, r = ent.r) {
   if (LAND.layout && LAND.layout.flat) return roadKeep(ent, r); // js/convoy.js
+  if (LAND.layout && LAND.layout.keep) { const h = LAND.layout.keep(ent, r); if (h !== undefined) return h; } // R12 hall: closed doors, and the stair under the floor
   let hit = false;
   for (let k = 0; k < 4; k++) {
     const x = ent.x / PX, z = ent.y / PX, d = landD(x, z) + r / PX;
@@ -238,6 +240,7 @@ const inCave = (x, z) => LAND.caves.length > 0 && caveDist(x, z) < 0.2;
 // Height of cliffs, banks and drops at a point in metres (0 on walkable land).
 function wallAt(x, z) {
   const d = landD(x, z), W = WORLD.width / PX;
+  if (LAND.layout.under && LAND.layout.under(x, z)) return -0.07; // R12 hall: the snow lies lower than a floor
   if (d <= 0 || LAND.layout.flat || LAND.layout.city) return 0;
   const S = styleAt(x, z), cave = LAND.caves.length ? 1 - sstep(1.5, 5, caveDist(x, z)) : 0;
   let h = S.h, run = S.run;
@@ -345,12 +348,14 @@ function fillZone(z, rnd) {
   }
   const keep = questSpots(z).map(s => [s[0], s[1], 190]);
   for (const st of MAIN_QUEST) if (st.type === 'boss' && st.zone === z.id) keep.push([z.cx + st.dx, z.cy + st.dy, 480]);
-  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]); if (z.id === 'glacius_base') keep.push([101 * M, 107 * M, 640]); // the hall is swept
+  keep.push([z.cx, z.cy, z.outpost ? 330 : 150]);
+  if (z.id === 'void_gate') for (let i = 0; i < 7; i++) keep.push([109 * M, (13 + i * 5.4) * M, 4.4 * M]); // where two people walk side by side (js/walk.js)
   if (z.id === 'spore_grove') keep.push([115.5 * M, 116 * M, 13.5 * M], [127 * M, 128 * M, 14 * M], [102 * M, 111.5 * M, 7 * M], [90.4 * M, 101.6 * M, 5 * M]); // the grove of the Queen: nothing stands there but her
   if (z.id === 'ember_wastes') for (const s of [-1, 0, 1]) keep.push([(MATCH.x + s * 5.5) * M, MATCH.z * M, 8 * M]); // the football pitch
   for (const c of L.clear || []) keep.push([c[0] * M, c[1] * M, c[2] * M]);
-  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista') solidAt(p.x, p.y, 20, false); }
-  const kept = (x, y, r) => keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
+  for (const p of z.places) { keep.push([p.x, p.y, 75]); if (p.kind !== 'vista' && !L.solids) solidAt(p.x, p.y, 20, false); }
+  if (L.solids) L.solids(z, solidAt); // R12 hall
+  const kept = (x, y, r) => (L.swept && L.swept(x / M, y / M)) || keep.some(k => dist(x, y, k[0], k[1]) < k[2] + r);
   const crowded = (x, y, r) => z.colliders.some(c => dist(x, y, c.x, c.y) < c.r + r);
   const water = (x, y, r) => z.hazards.some(h => dist(x, y, h.x, h.y) < h.r + r);
   const spot = () => [z.x0 + rnd() * ZS, z.y0 + rnd() * ZS];
@@ -402,7 +407,7 @@ function fillZone(z, rnd) {
   const out = kinds.filter(k => DECOR_OUTSIDE.has(k)), S = LAND.styles[z.row * 2 + z.col];
   if (out.length && S.h > 0) for (let n = 0, made = 0; n < 2600 && made < 210; n++) {
     const x = (z.col ? ZM : -14) + rnd() * (ZM + 14), y = (z.row ? ZM : -12) + rnd() * (ZM + (z.row ? 14 : 12)), d = landD(x, y);
-    if (d < 0.5 || d > 15 || rnd() < d / 17) continue;
+    if (d < 0.5 || d > 15 || rnd() < d / 17 || L.swept && L.swept(x, y)) continue;
     if (z.id === 'spore_grove' && x + y > 246 && Math.abs(x - y) < 26) continue; // the open sky behind her
     const kind = rnd() < 0.2 ? 'rock' : pickKind(out);
     if (caveDist(x, y) < 4 || (S.rock > 0.6 && d < 2.2 && !DECOR_SMALL.has(kind) && kind !== 'rock')) continue;
@@ -540,6 +545,7 @@ function buildTerrain(planet) {
     let y = wall + hillBase(x, z), wet = 0;
     if (d < 1) { wet = waterDepthAt(x * PX, z * PX); if (wet > 0) y -= wet + 0.05; }
     if (d < 0) y += 0.05 * landNoise(x * 2.1, z * 2.1) * Math.min(1, -d); // the ground is never quite flat
+    if (LAND.layout.under && LAND.layout.under(x, z)) y = -0.07; // R12 hall
     pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
     LAND.hgt[k] = y; if (lava) lava[k] = d > 0 ? (wall > 0.4 ? Math.exp(-wall / 2.2) : 1) : Math.exp(d / 2.4);
     const wx = sstep(ZM - 7, ZM + 7, x + landNoise(x * 0.5, z * 0.5) * 6), wz = sstep(ZM - 7, ZM + 7, z + landNoise(z * 0.5, x * 0.5) * 6), n = clamp(0.5 + 0.5 * landNoise(x * 0.8, z * 0.8), 0, 1);
@@ -559,6 +565,7 @@ function buildTerrain(planet) {
   const lists = [[], [], [], []];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = lo + (i + 0.5) * S, z = lo + (j + 0.5) * S, q = (x + landNoise(x * 0.5, z * 0.5) * 5 > ZM ? 1 : 0) + (z + landNoise(z * 0.5, x * 0.5) * 5 > ZM ? 2 : 0), a = j * V + i;
+    if (LAND.layout.hole && LAND.layout.hole(x, z)) continue; // R12 hall: the vault is under here
     lists[q].push(a, a + V, a + 1, a + 1, a + V, a + V + 1);
   }
   const base = new THREE.BufferGeometry();
@@ -649,11 +656,11 @@ function buildAbyss(planet, W) {
 function buildIce([x, z, r]) {
   const E = `vec2(${x.toFixed(1)}, ${(z + 0.8).toFixed(1)})`;
   const g = track(new THREE.CircleGeometry(r, 64)); g.rotateX(-Math.PI / 2);
-  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15 });
+  const m = new THREE.MeshStandardMaterial({ color: '#8fc0d6', roughness: 0.12, metalness: 0.05, envMapIntensity: 1.15, transparent: true });
   m.onBeforeCompile = s => {
-    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE;
+    s.uniforms.uLake = LAKE_TIME; s.uniforms.uEye = LAKE_EYE; s.uniforms.uBack = LAKE_BACK;
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; ${HZ_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = `varying vec3 vWp; uniform vec4 uLake; uniform vec3 uEye; uniform vec4 uBack; vec3 lakeN; ${HALL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
       // Glass-clear ice, looked into: every layer below slides against the one above as you walk.
       vec2 q = vWp.xz; vec3 vd = normalize(vWp - cameraPosition); vec2 dn = vd.xz / max(0.42, -vd.y * 0.8 + 0.3); float mid = length(q - vec2(${x.toFixed(1)}, ${z.toFixed(1)})), run = uLake.z;
       // Straight cracks between irregular plates: the distance to the border of the nearest cell.
@@ -663,7 +670,7 @@ function buildIce([x, z, r]) {
       float wall = smoothstep(0.10, 0.0, gap) * some * 0.4 + smoothstep(0.6, 0.85, n2(p2 * vec2(0.5, 1.4))) * 0.12; // cracks that go down
       vec2 cell = floor(p1 * 1.3), cf = fract(p1 * 1.3) - 0.5; float pick = h1(cell), disc = smoothstep(0.3 * pick, 0.3 * pick - 0.05, length(cf - (vec2(h1(cell + 3.0), h1(cell + 7.0)) - 0.5) * 0.4)) * step(0.86, pick) * smoothstep(0.55, 0.75, n2(q * 0.3 + 11.0)); // plates of trapped air
       float cur = n2(vec2(p3.x * 0.35 + n2(p3 * 0.2 + run * 0.1) * 3.0, p3.y * 0.35 - run * 0.25)); // the stopped current
-      vec3 deep = mix(vec3(0.05, 0.27, 0.34), vec3(0.006, 0.035, 0.065), smoothstep(16.0, 5.0, mid)); deep += vec3(0.03, 0.12, 0.14) * smoothstep(0.55, 0.8, cur);
+      vec3 deep = mix(vec3(0.028, 0.140, 0.185), vec3(0.006, 0.035, 0.065), smoothstep(16.0, 5.0, mid)); deep += vec3(0.03, 0.12, 0.14) * smoothstep(0.55, 0.8, cur);
       // The eye.
       vec2 e = p4 - ${E}; float lid = (1.0 - e.x * e.x / 42.0) * 3.7, open = lid * uLake.w, seen = smoothstep(0.0, 0.5, open - abs(e.y)) * step(abs(e.x), 6.4), brow = smoothstep(0.55, 0.0, abs(abs(e.y) - lid - 0.25)) * step(abs(e.x), 6.4);
       vec2 iv = e - uEye.xy; float ir = length(iv), an = atan(iv.y, iv.x), fib = n2(vec2(an * 11.0, ir * 1.6)) * 0.6 + n2(vec2(an * 27.0, ir * 3.0)) * 0.4, pu = 1.0 + 0.22 * uEye.z;
@@ -672,12 +679,24 @@ function buildIce([x, z, r]) {
       vec3 eyeC = mix(vec3(0.0), eye, seen); deep = mix(deep, vec3(0.02, 0.09, 0.11), brow * 0.6);
       float dim = 0.8 - 0.35 * smoothstep(0.4, 0.75, cur) - 0.3 * wall;
       float edge = smoothstep(${(r - 4).toFixed(1)}, ${(r - 0.6).toFixed(1)}, mid + n2(q * 0.8) * 2.4 - 1.2), snow = clamp(edge + smoothstep(0.7, 0.86, n2(q * 0.28 + 2.0) * 0.8 + n2(q * 2.3) * 0.2) * 0.7, 0.0, 1.0);
+      // Its shore is no circle: tongues of blown snow lie over it, and between them it runs out under the bank.
+      float bank = mid + (n2(q * 0.21 + 7.0) - 0.5) * 7.5 + (n2(q * 0.85) - 0.5) * 2.4 + (n2(vec2(q.x * 0.9 + q.y * 0.35, q.y * 3.1 - q.x * 1.2)) - 0.5) * 1.3; diffuseColor.a = 1.0 - smoothstep(${(r - 2.6).toFixed(1)}, ${(r - 1.5).toFixed(1)}, bank);
       diffuseColor.rgb = mix(deep, eyeC, seen * dim); diffuseColor.rgb += vec3(0.32, 0.5, 0.55) * wall * 0.5 + vec3(0.4, 0.55, 0.6) * disc * 0.35;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow);
-      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow);
-      float iceK = 1.0 - snow;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn;');
+      float late = step(0.9, uLake.x), drift = late * smoothstep(0.47, 0.62, n2(q * 0.31 + 9.0) * 0.62 + n2(vec2(q.x * 1.9 + q.y * 0.6, q.y * 0.7)) * 0.38); snow = max(snow, drift); diffuseColor.rgb *= 1.0 - 0.62 * late; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.92, 0.98), clamp(line, 0.0, 1.0) * (0.30 - 0.18 * late)); /* afterwards it is old ice: dull, half under snow */
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.215, 0.255, 0.335) * (1.0 - 0.45 * late) * (0.72 + 0.56 * n2(q * 1.3 + 4.0)) * (0.8 + 0.4 * n2(q * 6.0)), snow);
+      vec3 glowIn = (deep * 0.55 + eyeC * seen * dim * 0.5) * (1.0 - snow) * (1.0 - 0.8 * late);
+      float iceK = 1.0 - snow; lakeN = vec3(0.0); float wet = 0.0;
+      if (uLake.x > 0.9) { // R12: it moves again. Dark water in the middle, slow floes that turn in it, a shelf of old ice round the shore; the keeper pushes a wake before it.
+        float t = uLake.z * 0.9, heave = sin(t * 0.52 + 2.6 * n2(q * 0.05)), shore = smoothstep(11.6, 11.0, mid + (n2(q * 0.16 + 3.0) - 0.5) * 5.0 + (n2(q * 0.9) - 0.5) * 1.8 - 0.24 * heave); vec2 fq = q * 0.24 + vec2(t * 0.006, -t * 0.004), fi = floor(fq), ff = fract(fq); float e1 = 9.0, e2 = 9.0, id = 0.0; vec2 fw = vec2(0.0);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); float h = h1(fi + o); vec2 w = o + 0.5 + 0.34 * vec2(sin(h * 40.0 + t * 0.11), cos(h * 77.0 + t * 0.09)) - ff; float dd = dot(w, w); if (dd < e1) { e2 = e1; e1 = dd; id = h; fw = w; } else if (dd < e2) e2 = dd; }
+        float gap = sqrt(e2) - sqrt(e1) + (n2(q * 1.7) - 0.5) * 0.10, floe = smoothstep(0.24, 0.27, gap) * step(0.50, id), rimF = floe * smoothstep(0.40, 0.27, gap), hB = fract(id * 91.7), tilt = smoothstep(0.35, 0.75, hB); vec2 lean = vec2(cos(id * 61.0), sin(id * 61.0)); float low = dot(-fw, lean) + (n2(q * 1.3) - 0.5) * 0.12, under = tilt * smoothstep(0.10, 0.30, low); /* some lie askew: one side under water */ wet = shore * (1.0 - floe * (1.0 - under));
+        vec2 wk = q - uBack.xy; float wl = length(wk), ring = sin(wl * 2.6 - t * 2.4) * exp(-wl * 0.20) * uBack.z; vec2 e = vec2(0.12, 0.0); vec2 wp = q * 1.1 + vec2(t * 0.22, t * 0.13); float h0 = n2(wp) + 0.5 * n2(wp * 2.7 - t * 0.3);
+        vec2 slope = vec2(n2(wp + e.xy) + 0.5 * n2((wp + e.xy) * 2.7 - t * 0.3) - h0, n2(wp + e.yx) + 0.5 * n2((wp + e.yx) * 2.7 - t * 0.3) - h0) * 1.1 + wk / max(wl, 0.5) * ring * 0.16; slope += vec2(0.83, 0.56) * cos(dot(q, vec2(0.83, 0.56)) * 0.62 - t * 0.85) * 0.055 + vec2(-0.45, 0.89) * cos(dot(q, vec2(-0.45, 0.89)) * 0.41 - t * 0.6) * 0.05; lakeN = vec3(slope.x, 0.0, slope.y) * wet - vec3(lean.x, 0.0, lean.y) * floe * tilt * 0.30 * (1.0 + 0.10 * sin(t * 0.8 + id * 30.0)); // the slow swell: it breathes
+        vec3 water = vec3(0.004, 0.013, 0.019) + vec3(0.02, 0.07, 0.08) * smoothstep(0.5, 1.2, h0) * 0.25, cake = mix(vec3(0.10, 0.14, 0.18), vec3(0.20, 0.245, 0.30), n2(q * 2.1)) * (0.55 + 0.45 * id); float dirty = step(0.34, fract(id * 37.3)), soil = n2(q * 0.9 + id * 50.0) * 0.6 + n2(q * vec2(3.1, 4.3)) * 0.4; cake = mix(cake, mix(vec3(0.022, 0.024, 0.025), vec3(0.058, 0.062, 0.064), n2(q * 5.0)), dirty * (0.35 + 0.65 * smoothstep(0.30, 0.66, soil))); /* ash, soot and lake mud: two of three are dirty */ cake *= 1.0 + 0.5 * tilt * clamp(-low * 2.4, -0.7, 0.8); cake = mix(cake, vec3(0.05, 0.16, 0.19), rimF * (0.8 - 0.35 * dirty)); cake = mix(cake, water + vec3(0.010, 0.045, 0.055), under);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(water, cake, floe), shore); glowIn *= 1.0 - shore; iceK = mix(iceK, 1.0 - floe, shore); line *= 1.0 - shore; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.10, 0.12), 0.7 * smoothstep(0.5, 0.0, abs(shore - 0.5)) * step(0.02, shore) * step(shore, 0.98));
+      }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.85, 0.07 + 0.4 * clamp(line, 0.0, 1.0), iceK);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glowIn; if (dot(lakeN, lakeN) > 0.0) normal = normalize(normal - (viewMatrix * vec4(lakeN, 0.0)).xyz);');
   };
-  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true;
+  const ice = new THREE.Mesh(g, m); ice.position.set(x, 0.055, z); ice.receiveShadow = true; ice.renderOrder = -1;
   R.world.add(ice);
 }
 
@@ -958,7 +977,8 @@ function buildFlock(planet) {
 // ---------- Per frame ----------
 
 function updateLand() {
-  updateCity(R.dt || 0); viewAnomaly(R.dt || 0); viewBuddy(R.dt || 0); viewEvening(R.dt); viewRelics(R.dt || 0); viewGate(R.dt || 0); viewPedestals(R.dt || 0); viewDragon(R.dt || 0); viewMatch(R.dt || 0); viewDive(R.dt || 0); viewKiln(R.dt || 0); viewChapter(R.dt || 0); viewRider(); viewCars(R.dt || 0); if (LAND.layout.city) viewEarth(R.dt || 0); viewChair(); viewSkiff(R.dt || 0); viewConvoy();
+  const live = R.ldt || 0; // js/live.js: the match and the games of the children count, so they get the step of the rules
+  updateCity(live); viewAnomaly(live); viewBuddy(live); viewEvening(live); viewRelics(live); viewGate(live); viewPedestals(live); viewDragon(live); viewMatch(R.dt || 0); viewDive(live); viewKiln(live); viewChapter(live); viewRider(); viewCars(live); if (LAND.layout.city) viewEarth(live); viewChair(); viewWalk(live); viewPage(); viewConvoy();
   const hi = lookMode() || R.cam.mode === 'action' || G.cine || G.kart;
   if (R.roof) R.roof.visible = !!hi;
   if (R.grass && DV.sub) { R.grass.near.visible = R.grass.far.visible = false; GRASS.key = ''; } // none of it can be seen from under water
@@ -980,5 +1000,5 @@ function updateLand() {
   R.hemi.intensity *= 1 - 0.62 * LAND.dark;
   if (R.rim) R.rim.intensity *= 1 - 0.75 * LAND.dark;
   R.lantern.intensity = Math.max(R.lantern.intensity, 1.3 * LAND.dark, firstPerson() ? 0.55 : 0);
-  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(R.dt || 0);
+  R.lantern.position.y += hillAt(p.x / PX, p.y / PX); viewKilnLight(); viewAriaLight(live); viewEntryLight();
 }

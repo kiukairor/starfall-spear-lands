@@ -273,6 +273,10 @@ const SCOREBOOK = {
       .sec(8, 'D | D | G/D | D | D | D | D | D', s => s.pad('organq', { from: 1, to: 4, lo: 50, hi: 66, v: [0.34, 0.1] }).line('piano', 'D4:3 A4:1 G4:4 E4:1 F#4:7', { at: 4, v: 0.46 }).line('flute', 'A4:4', { at: 20, v: 0.24, fall: true, lead: false }).drum('tick', 'x...............', { from: 1, to: 6, v: 0.5 }));
   }],
 
+  // The very last picture: a piano alone, and the tune stops one note before its answer. The fourth note falls into the black, then there is only rain,
+  // and nothing sounds any more when the name of the game appears (13.7 s).
+  open: [{ bpm: 66, loop: false }, B => B.sec(4, 'Dm', s => s.line('piano', 'D4:3 A4:1 G4:4 E4:4', { at: 1, v: [0.6, 0.5] }))],
+
   // Karts: the theme in a good mood.
   kart: [{ bpm: 132, vol: 0.9 }, B => B
     .sec(16, HOME, s => s.bass('pizz', { pat: 'x.5.x.5.', lo: 41, v: 0.62 }).arp('marimba', { rate: 0.5, lo: 60, pat: [0, 2, 1, 3], v: 0.4 }).line('clarinet', TUNE, { v: 0.6 }).drum('shaker', 'x.o.', { v: 0.7 }).drum('snare', '....x.......x.o.', { v: 0.24 }).drum('bassdrum', 'x.......x.......', { v: 0.4 }))
@@ -284,4 +288,4 @@ const SCOREBOOK = {
       .hit('bassdrumbig', 13.7, { v: 0.9 }).drum('bassdrum', 'x...x...', { from: 4, v: 0.5 }).bass('bassspic', { from: 4, pat: 'xooo', lo: 28, v: 0.5 }))],
 };
 const SCORE_CACHE = {};
-function scorePiece(name, tr) { const [o, write] = SCOREBOOK[name], id = name + (tr || ''); return SCORE_CACHE[id] || (SCORE_CACHE[id] = write(new Sheet(tr === undefined ? o : Object.assign({}, o, { tr }))).done(name)); }
+function scorePiece(name, tr) { if (name === 'finale' && SCOREBOOK.finaleOpen && typeof fifthKey === 'function' && fifthKey() === 'true') name = 'finaleOpen'; /* js/score13.js: the same beats, but not home yet */ const [o, write] = SCOREBOOK[name], id = name + (tr || ''); return SCORE_CACHE[id] || (SCORE_CACHE[id] = write(new Sheet(tr === undefined ? o : Object.assign({}, o, { tr }))).done(name)); }

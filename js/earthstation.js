@@ -12,13 +12,13 @@ function earthArchRing(M, at, a, b, y0, y1, w, o, col, k, pointed) {
 }
 // The lamps of the hall: on every column of the ring two arms of iron with a globe of milk glass, one towards the dome and one towards the aisles; over the aisles twelve that hang on rods. Their light: hallLight in js/earthlook.js.
 const HALL_HANGS = [[28, 7.5], [28, 22], [12, 22.5]];
-function hallLamps(M) {
+function stationLamps(M) {
   const y = EARTH_HALL.y, t = y + EARTH_HALL.h, I = [38, 41, 44], K = EMK.iron, lite = earthLite(), n = lite ? 7 : 12, globe = (T, x, h, z, r) => { earthLathe(T, x, z, [[r * 0.4, h - r * 1.05], [r * 0.52, h - r * 0.85]], n, I, K); earthLathe(T, x, z, [[r * 0.5, h - r * 0.86], [r * 0.9, h - r * 0.42], [r, h], [r * 0.86, h + r * 0.5], [r * 0.45, h + r * 0.9], [0.02, h + r]], n, [255, 214, 150], [6, 5, 0, 0]); };
   EARTH_COLUMNS.forEach(([x, z], i) => { const a = (i + 0.5) / 8 * TAU; earthLathe(M, x, z, [[0.71, y + 5.2], [0.80, y + 5.24], [0.80, y + 5.46], [0.70, y + 5.5]], lite ? 12 : 20, I, K); emAt(M, x, 0, z, -a, 1, T => { for (const s of [-1, 1]) { gareBar(T, [[s * 0.7, y + 5.34, 0], [s * 1.0, y + 5.32, 0], [s * 1.2, y + 5.45, 0], [s * 1.25, y + 5.85, 0]], 0.035); gareBar(T, [[s * 0.74, y + 5.0, 0], [s * 1.02, y + 5.06, 0], [s * 1.18, y + 5.38, 0]], 0.022); globe(T, s * 1.25, y + 6.2, 0, 0.30); } }); });
   for (const [u, v] of HALL_HANGS) for (const s of [-1, 1]) for (const q of [-1, 1]) { const x = 575 + s * u, z = 340 + q * v; earthPost(M, x, z, 1, 0, 0.025, 0.025, y + 7.2, t, I, K); earthLathe(M, x, z, [[0.10, y + 7.5], [0.55, y + 7.22], [0.60, y + 7.14], [0.52, y + 7.16], [0.10, y + 7.4]], n, [58, 62, 62], EMK.iron); globe(M, x, y + 6.9, z, 0.27); }
 }
 function earthHallInside(M) {
-  hallLamps(M);
+  stationLamps(M);
   const H = EARTH_HALL, y = H.y, t = y + H.h, pale = [150, 142, 128], dark = [74, 72, 74], wood = [92, 62, 40], S = EK.ash, W = [3, 0, 0, 80], rnd = seededRandom(413), cx = 575, cz = 340;
   const bay = (ax, az, bx, bz, n, skip) => { const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, nx = -dz, nz = dx, w = l / n, at = (s, o) => [ax + dx * s + nx * o, az + dz * s + nz * o]; // seen from the hall, left to right; n points into it
     for (let i = 0; i <= n; i++) { const p = at(i * w, 0.3); if (skip(p[0], p[1], 1)) continue; earthPost(M, p[0], p[1], dx, dz, 0.62, 0.34, y, y + 1.1, dark, S); earthPost(M, p[0], p[1], dx, dz, 0.5, 0.26, y + 1.1, t - 2.3, pale, S); earthPost(M, p[0], p[1], dx, dz, 0.66, 0.36, t - 2.3, t - 1.8, EM.china, EK.smooth); }

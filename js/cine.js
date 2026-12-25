@@ -371,22 +371,29 @@ function clearView(ux, uz) {
 // Landing on a world: one slow look at its horizon and landmark, then down to the hero.
 function arrivalShot(onDone) {
   if (onRoad()) { convoyArrival(onDone); return; } // the ship cannot land on a convoy that never stops
-  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = -Math.PI / 2;
+  const W = WORLD.width / PX, p = G.player, x = p.x / PX, z = p.y / PX, a = onGlacius() ? Math.PI : -Math.PI / 2;
   R.cam.yaw = p.angle = a;
   const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX, { view, far } = clearView(ux, uz);
-  const city = onGlacius(); // the Bright Age shows its hall, its towers and the city behind them
+  const city = onGlacius(); // one house of light in the snow, and what stands behind it
   playCine([
-    city ? { dur: 4.6, fov: 50, title: G.planet.name, cap: G.planet.desc,
-      at: (t, pos, look) => { const k = easeIO(t); pos.set(135 - k * 14, 30 - k * 12, 142 - k * 15.5); look.set(99 - k * 3, 10 - k * 0.5, 101 - k * 3); } } :
+    city ? { dur: 6.4, fov: 50, title: G.planet.name, cap: G.planet.desc,
+      at: (t, pos, look) => { const k = easeIO(t); pos.set(176 - k * 27, 47 - k * 25, 98 - k * 34); look.set(72 + k * 20, 17 - k * 4, 32); } } :
     { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
     { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = far - t * 1.2; pos.set(ux + Math.cos(b) * r, 1.9, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
-    { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
+    { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); if (city) { pos.set(x + 4 + k * 3.2, 2.2 + k * 1.3, z - 2.4 * (1 - k)); look.set(x - 2 * k, 1.6 + k * 0.6, z); return; } pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },
   ], () => { R.cam.ready = false; onDone(); });
 }
 
 // ---------- Boss entrances ----------
 // name card over a slow push towards the boss, then back to you.
+// Captain Raxa stands dark against a dark sky: for her one shot a narrow warm light on her face, the weapon lower, and the small one behind you.
+const ENTRY = { e: null, h: new THREE.Vector3(), d: new THREE.Vector3() };
+function viewEntryLight() { // after every other lamp of the frame (js/world.js); js/kiln.js puts the lantern back as soon as this stops
+  const e = ENTRY.e; if (!e) return; if (!G.cine || e.dead) { e.rests = false; ENTRY.e = null; return; } const v = R.views.get(e), L = R.lantern, { h, d } = ENTRY; if (!v) return;
+  if (v.userData.head) v.userData.head.getWorldPosition(h); else h.copy(v.position).setY(v.position.y + v.userData.height * 0.92); h.y += deckAt(h.x, h.z); /* the deck under her is only in the shaders */ d.copy(R.camera.position).sub(h).normalize();
+  L.position.set(h.x + d.x * 0.85 - d.z * 0.55, h.y + 0.22, h.z + d.z * 0.85 + d.x * 0.55); L.color.set('#ffb070'); L.distance = 2.3; L.intensity = 9;
+}
 function bossEntrance(e) {
   if (e.type.id === 'scrap_titan' && !e.landed) { harrowDrop(e, () => { e.landed = true; bossEntrance(e); }); return; }
   const p = G.player;
@@ -394,11 +401,13 @@ function bossEntrance(e) {
   const base = deckAt(ex, ez), v = R.views.get(e), size = Math.max(2.6, v ? v.userData.height : (e.type.model.size || e.type.model.scale || 1.4) * 1.9), fly = e.type.fly || 0;
   if (!e.landed) e.spawnT = Math.max(e.spawnT, 0.9);
   e.face = a + Math.PI;
-  // Take the side with a clear view; if there is none, film from above the rocks.
+  if (e.type.id === 'syndicate_captain') { ENTRY.e = e; e.rests = true; if (BD.mode === 'follow') { BD.x = p.x - Math.cos(a) * 70; BD.y = p.y - Math.sin(a) * 70; } }
+  // Take the side with a clear view, also of a pillar right in front of him (it can hide a man, not a giant); if there is none, film from above the rocks.
   let turn = 0.55, lift = 0, best = 1e9;
-  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, 50)) n++; if (n < best) { best = n; turn = o; } }
+  for (const o of [0.55, -0.55, 0.9, -0.9, 0.2, 1.3, -1.3]) { let n = 0; for (const f of size < 3.8 ? [2.75, 2.4, 2.05, 1.6, 1.25, 0.95] : [2.75, 2.4, 2.05, 1.6]) if (blockedAt((ex + Math.cos(a + Math.PI + o) * size * f) * PX, (ez + Math.sin(a + Math.PI + o) * size * f) * PX, f > 1.5 ? 50 : 30)) n++; if (n < best) { best = n; turn = o; } }
   if (best) lift = 2.2;
-  playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: BOSS_TITLES[e.type.id] || 'Syndicate war machine',
+  const px = p.x / PX, pz = p.y / PX; if (R.aria) R.ariaAt = new THREE.Vector3(px - Math.cos(a) * 3.5, terrainY(px, pz) + 2, pz - Math.sin(a) * 3.5); // her light waits behind you, not in front of his face
+  playCine([{ dur: 3.1, fov: 44, title: e.type.name, cap: e.type.id in BOSS_TITLES ? BOSS_TITLES[e.type.id] : 'Syndicate war machine',
     tick: (t, dt) => {
       e.spawnT = Math.max(0, e.spawnT - dt);
       if (!e.roared && t > 0.32) { e.roared = true; shakeCamera(20); sfx('roar'); shockwave(e.x, e.y, 1); R.rings.push({ x: e.x, y: e.y, r: 0, max: 260, life: 0.6, color: e.type.color }); }
@@ -407,10 +416,10 @@ function bossEntrance(e) {
       const k = easeIO(t), r = size * (2.7 - k * 0.6), b = a + Math.PI + turn - Math.sign(turn) * k * 0.3;
       pos.set(ex + Math.cos(b) * r, base + 0.7 + size * 0.2 + fly * 0.5 + lift, ez + Math.sin(b) * r);
       look.set(ex, base + size * 0.6 + fly, ez);
-    } }], () => { e.spawnT = 0; e.bossT = 1.4; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
+    } }], () => { e.spawnT = 0; e.bossT = 1.4; R.ariaAt = null; R.cam.ready = false; R.cam.yaw = a; startMusic(); }, { hold: true });
 }
 const BOSS_TITLES = {
   scrap_titan: 'It swallowed the heart of a starship', frost_colossus: 'Three hundred years of ice around one stopped moment', hive_queen: 'The forest made her. Somebody else made her angry',
   sand_wyrm: 'It has slept under the temple since the Ancients left', syndicate_captain: 'Voss\'s right hand', shade: 'You were dead when you landed',
-  admiral_voss: 'He will burn every world to hold one gate',
+  admiral_voss: '', // his name is enough: he has just walked beside you (js/walk.js)
 };

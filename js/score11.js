@@ -233,7 +233,7 @@ const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a c
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
   if (name === S11.scene && !o.again) { S11.opt = o; return true; }
-  if (name !== S11.scene) S11.turn = 0; S11.scene = name || null; S11.land = R.landN; S11.film = null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
+  if (name !== S11.scene) S11.turn = 0; S11.scene = name || null; S11.land = R.landN; S11.film = null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') { SCORE.hushTill = 0; SCORE.cutAt = null; } } return true;
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony

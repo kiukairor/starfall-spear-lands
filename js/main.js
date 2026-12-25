@@ -7,7 +7,7 @@ function showMenu() {
   $('btn-continue').classList.toggle('minor', false);
   if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterTitle(save.story.step)}`;
   openTitle(save);
-  $('title-place').textContent = 'v0.19.1';
+  $('title-place').textContent = 'v0.20';
   hideScreen('hud');
   hideScreen('pause-btn');
   showScreen('menu-screen');

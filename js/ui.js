@@ -156,14 +156,20 @@ function nextDialogueLine() {
   $('dlg-name').textContent = ch.name;
   $('dlg-name').style.color = who === 'hero' ? 'var(--bone)' : speakerColor(ch.color);
   $('dlg-title').textContent = ch.title;
-  $('dlg-text').textContent = '';
+  dialogueText(d.full, 0);
   Voice.line(d.lines, d.i);
+}
+
+// The whole sentence has its place from the first letter on (what is not said yet cannot be seen), so the window is as high as its text and never grows while you read.
+function dialogueText(full, n) {
+  const box = $('dlg-text'); if (box.children.length !== 2) { box.textContent = ''; box.append(document.createElement('span'), document.createElement('span')); box.lastChild.className = 'unsaid'; }
+  box.firstChild.textContent = full.slice(0, n); box.lastChild.textContent = full.slice(n);
 }
 
 function advanceDialogue() {
   const d = G.dialogue;
   if (!d) return;
-  if (d.shown < d.full.length) { d.shown = d.full.length; $('dlg-text').textContent = d.full; return; }
+  if (d.shown < d.full.length) { d.shown = d.full.length; dialogueText(d.full, d.shown); return; }
   if (d.i + 1 >= d.lines.length) sfx('ui', 0.5);
   nextDialogueLine();
 }
@@ -175,7 +181,7 @@ function updateDialogue() {
   const n = Math.min(d.full.length, Math.floor((performance.now() - d.t0) / 22));
   if (n > d.shown) {
     d.shown = n;
-    $('dlg-text').textContent = d.full.slice(0, n);
+    dialogueText(d.full, n);
   }
 }
 

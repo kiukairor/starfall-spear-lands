@@ -23,9 +23,7 @@ for (let i = 1; i < 5; i++) CHARACTERS['street' + i] = CHARACTERS.street;
 
 const EW = {
   // Voss's hand (in `voss`, after ARIA's "Twelve, Admiral. You never could count.")
-  E001: ['aria', 'The fifth key, Admiral. Open your hand.'], // he is beaten
-  E002: ['voss', 'I have looked. Eleven times. In every age, under every stone. It was never there.'],
-  E003: ['aria', 'No. That one I threw furthest of all. Out of the circle. To somebody who looks after things.'],
+  E003: ['aria', 'I have. That one I threw furthest of all. Out of the circle. To somebody who looks after things.'],
   E004: ['aria', 'Four keys will open it this far. It is enough. Do you hear that? That is rain.'], // the Gate opens a hand's width
   // Arrival
   E005: ['aria', 'It is twelve minutes past four, on a Tuesday. I have never been anywhere so exact.'], // touching down
