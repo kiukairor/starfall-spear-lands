@@ -55,7 +55,7 @@ function crowdSpawn(first) {
 // Somebody who stands where the story needs them: crowdPut({ x, z, a, mode: 'fixed', um, act }). They are among the first to get a body.
 function crowdPut(o) { const w = newWalker(o.x, o.z, Object.assign({ mode: 'fixed', um: -1, keep: true }, o)); CROWD.list.push(w); return w; }
 // Queues: people who have been waiting since twelve minutes past four. For a taxi, for a bus. They keep their place.
-const CROWD_QUEUES = [[{ x: 595.6, z: 385 }, 8, -Math.PI / 2, 0.6], // for a taxi: at the far end of the painted bay, under the lamp
+const CROWD_QUEUES = [[{ x: 595.6, z: 385 }, 8, Math.PI / 2, 0.6], // for a taxi: at the far end of the painted bay, under the lamp, and away from the bay: a taxi stands in it that has to get out
   ['stationdoor', 4, 2.2, 1.6], [{ x: 437.2, z: 464.8 }, 5, 5.24, 1.4]]; // for the bus: behind Odile, up along the wall, out of everybody's lane; place, how many, which way the queue runs, how far from the place it starts
 // Room to wait: no wall, and no car's way, over a crossing either. A queue in a lane holds up the whole town.
 const queueRoom = (x, z) => landD(x, z) < -0.7 && laneFar(x, z) > 2.1;
