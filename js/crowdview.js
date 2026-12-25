@@ -97,7 +97,7 @@ function viewCrowd(dt) {
   const A = CV2.coats, U = CV2.tops, N = A.map(() => 0); let k = 0;
   for (const w of L) {
     w.fade = damp(w.fade || 0, w.body ? 1 : 0, 9, dt);
-    if (w.fade < 0.97 && !w.noCoat) { cvM.compose(cvP.set(w.x, 0, w.z), cvQ.setFromEuler(cvE.set(w.down * 0.05, w.a, 0)), cvS.setScalar(w.tall)); const now = w.now && A.length > CV2.olds, i = now ? CV2.olds + todayShape(w, A.length - CV2.olds) : CV2.olds > 1 ? whoOf(w) % CV2.olds : 0, q = A[i], n = N[i]; if (n < 180) { if (now) { cvM.scale(cvS.setScalar(q.userData.k)); q.userData.dress.setXYZW(n, ...todayFarDress(w)); } q.setMatrixAt(n, cvM); q.setColorAt(n, cvC.set(w.coatHex || CROWD_COATS[w.coat])); q.userData.act.setXYZ(n, w.step * 4.4, Math.min(0.5, w.v * 0.34), w.fade + (now && w.um >= 0 && !dawn ? 2 : 0)); N[i]++; } }
+    if (w.fade < 0.97 && !w.noCoat) { cvM.compose(cvP.set(w.x, 0, w.z), cvQ.setFromEuler(cvE.set(w.down * 0.05, w.a, 0)), cvS.setScalar(w.tall)); const now = w.now && A.length > CV2.olds, i = now ? CV2.olds + todayShape(w, A.length - CV2.olds) : CV2.olds > 1 ? whoOf(w) % CV2.olds : 0, q = A[i], n = N[i]; if (n < 180) { if (now) { cvM.scale(cvS.setScalar(q.userData.k)); q.userData.dress.setXYZW(n, ...todayFarDress(w)); } q.setMatrixAt(n, cvM); q.setColorAt(n, cvC.set(w.coatHex || CROWD_COATS[w.coat])); q.userData.act.setXYZ(n, w.step * 4.4, Math.min(0.5, w.v * (now ? 0.26 : 0.34)), w.fade + (now && w.um >= 0 && !dawn ? 2 : 0)); N[i]++; } }
     if (w.um >= 0 && !dawn) { umbrellaOf(w); cvM.compose(cvH, cvQ.setFromEuler(cvE), cvS.setScalar(w.mate && w.mode !== 'with' ? 1.16 : 1)); U.setMatrixAt(k, cvM); U.setColorAt(k, cvC.set(CROWD_UMBRELLAS[w.um])); k++; }
   }
   U.count = k; A.forEach((q, i) => { q.count = N[i]; q.visible = N[i] > 0; q.userData.act.needsUpdate = true; if (q.userData.dress) q.userData.dress.needsUpdate = true; }); for (const q of [...A, U]) { q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }
@@ -112,11 +112,11 @@ const cvT = new THREE.Vector3(), cvB = new THREE.Vector3();
 // The elbow stays low and close to the body, the forearm goes to the thing in the hand. ox, oz: away from the body.
 function bentArm(m, i, pt, ox, oz, k = 0.97) { const u = m.userData; if (!u.elbows || !u.hands) return; const fore = u.elbows[i].parent, up = fore.parent; up.getWorldPosition(cvB); cvT.copy(cvB); cvT.y -= 0.3; cvT.x += ox * 0.09 - (pt.x - cvB.x) * 0.1; cvT.z += oz * 0.09 - (pt.z - cvB.z) * 0.1; swingBone(up, fore, cvT, k); swingBone(fore, u.hands[i], pt, k); }
 function drawBody(b, w, dt) {
-  if (b.model.userData.passer) return drawPasser(b, w, dt);
+  if (b.model.userData.passer) { todayFace(b, w, w.hd ?? 9); return drawPasser(b, w, dt); }
   const m = b.model, d = w.hd ?? 9; m.position.set(w.x, 0, w.z); m.rotation.y = w.a; m.scale.setScalar(w.tall); if (d > 26 && (CROWD.tick + w.id) % 2) return;
   const talk = w.talks > G.time || w.mode === 'talk' && Math.sin(G.time * 0.7 + (w.id % 2) * Math.PI) > 0; animatePerson(m, 0, G.time + w.id, { speed: w.v, idle: w.act || (talk ? 'Idle_Talking_Loop' : 'Idle_Loop') });
-  const s = Math.sin(w.a), c = Math.cos(w.a);
-  if (w.um >= 0 && earthNow() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); } if (b.today) todayHands(b, w, d);
+  if (b.today) todayGait(b, w, d); const s = Math.sin(w.a), c = Math.cos(w.a);
+  if (w.um >= 0 && earthNow() < 0.5) { m.updateMatrixWorld(true); bentArm(m, 0, umbrellaOf(w), -c, s); } if (b.today) { todayHands(b, w, d); todayFace(b, w, d); }
   if (w.mode === 'ask' && w.point) { m.updateMatrixWorld(true); const l = Math.hypot(w.point[0] - w.x, w.point[1] - w.z) || 1; cvT.set(w.x + (w.point[0] - w.x) / l * 9, 1.55 + Math.sin(G.time * 5) * 0.05, w.z + (w.point[1] - w.z) / l * 9); aimArm(m, 1, cvT, clamp((w.t0 = (w.t0 || 0) + dt) * 3, 0, 1)); } else w.t0 = 0;
   if (d < 22) { const L = w.look; if (L) lookTowards(m, L[0], L[2] || 1.6 + hillAt(L[0], L[1]) - hillAt(w.x, w.z), L[1], 0.85, dt); else lookTowards(m, w.x + s * 3, 1.55 - w.down * 1.5, w.z + c * 3, 0.9, dt); } // eyes on the wet stones
 }

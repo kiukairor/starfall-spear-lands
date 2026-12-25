@@ -41,11 +41,21 @@ exports.CAST = {
   leonie: { voice: 'ff_siwis*0.6+af_river*0.4', speed: 0.86, pitch: -2, lang: 'a', sound: 'near' }, // very old, sharp
   radio:  { voice: 'af_nicole*0.4+am_michael*0.6', speed: 0.88, pitch: 0, lang: 'a', sound: 'air' }, // one presenter, awake too long
   sleeper: { voice: 'am_echo', speed: 0.8, pitch: -1, lang: 'a', sound: 'near' },
+  // Earth, the people of today (js/earthyear.js). Only voices that are at home in English, for everybody: chosen by age, pace and how unlike the others they are, never by where somebody comes from. No accent is put on anybody.
+  awa:    { voice: 'af_nova*0.7+af_sky*0.3', speed: 0.9, pitch: -2, lang: 'a', sound: 'near' }, // the night nurse: low, calm, exact
+  yanis:  { voice: 'am_puck', speed: 1.08, pitch: 1, lang: 'a', stir: 'am_liam', sound: 'near' }, // seventeen, quick, proud
+  bakary: { voice: 'am_onyx*0.5+bm_fable*0.5', speed: 0.88, pitch: -1, lang: 'b', stir: 'bm_george', sound: 'near' }, // the relief driver: deep, slow, formal
+  ines:   { voice: 'af_nova', speed: 1.1, pitch: 0, lang: 'a', stir: 'af_bella', sound: 'near' }, // the engineer: clear, fast, dry
+  deniz:  { voice: 'af_jessica*0.5+am_echo*0.5', speed: 0.98, pitch: 0, lang: 'a', stir: 'af_nicole', sound: 'near' }, // up at the wire: short, low
+  lurdes: { voice: 'bf_emma', speed: 0.86, pitch: -2.6, lang: 'b', stir: 'bf_lily', sound: 'near' }, // seventy, a gilder: she judges
+  kim:    { voice: 'bf_lily', speed: 1, pitch: 0.8, lang: 'b', stir: 'af_sky', sound: 'near' }, // twenty, an examination at eight
+  bus:    { voice: 'bf_emma', speed: 0.96, pitch: 0.8, lang: 'b', stir: 'bf_isabella', sound: 'air' }, // the recorded voice of the stops
   // The street: several people behind one name. Which of them says a line is fixed by the line, or by v in say.js.
   street1: { sound: 'near', many: [{ voice: 'ff_siwis*0.25+am_fenrir*0.75', speed: 0.93, pitch: -1, lang: 'a' }, { voice: 'am_echo*0.6+bm_lewis*0.4', speed: 0.88, pitch: 0, lang: 'b' }, { voice: 'am_adam*0.5+bm_george*0.5', speed: 0.85, pitch: -1.5, lang: 'a' }] },
   street2: { sound: 'near', many: [{ voice: 'ff_siwis*0.6+af_alloy*0.4', speed: 0.92, pitch: -1.5, lang: 'a' }, { voice: 'af_alloy*0.6+bf_alice*0.4', speed: 0.9, pitch: -1.5, lang: 'b' }, { voice: 'bf_lily*0.6+ff_siwis*0.4', speed: 0.92, pitch: -1.5, lang: 'b' }] },
   street3: { voice: 'am_liam*0.5+bm_lewis*0.5', speed: 0.94, pitch: 0, lang: 'b', sound: 'near' }, // the passengers: one man, one woman
   street4: { voice: 'ff_siwis*0.6+af_bella*0.4', speed: 0.94, pitch: 0, lang: 'a', sound: 'near' },
 };
-exports.CAST.street = { sound: 'near', many: [...exports.CAST.street1.many, ...exports.CAST.street2.many] }; // one figure and one line: v says who
+exports.CAST.street = { sound: 'near', many: [...exports.CAST.street1.many, ...exports.CAST.street2.many, // one figure and one line: v says who
+  { voice: 'bm_fable', speed: 0.94, pitch: 0, lang: 'b' }, { voice: 'am_liam', speed: 1.04, pitch: 0.8, lang: 'a' }, { voice: 'am_eric', speed: 0.98, pitch: -1, lang: 'a' }, { voice: 'af_aoede', speed: 0.94, pitch: -0.8, lang: 'a' }] }; // 6 the father with the pram, 7 the rider, 8 Olivier the barrister, 9 Samia the chemist
 exports.castOf = l => { const c = exports.CAST[l.who]; if (!c.many) return c; const r = require('./say.js').SAY[l.id], v = r && r.v !== undefined ? r.v : [...l.id].reduce((s, q) => s + q.charCodeAt(0), 0) % c.many.length; return { ...c, ...c.many[v] }; };
