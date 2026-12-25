@@ -1188,7 +1188,7 @@ function renderOverlay() {
     if (!LAND.layout.city && (owned || G.planet.id !== 'verdant' || chapterHas('v_queen'))) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
   }
 
-  const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > 8 ? target.label : ''; // one name is enough
+  const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > (target.look ? 2 : 8) ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
     if (titled || !npcVisible(npc) || npc.lazy) continue; // no names over anybody on Earth
     const np = npcPos(npc);
@@ -1242,13 +1242,13 @@ function renderOverlay() {
   }
 
   // Objective marker: label on the beacon, or an arrow at the screen edge. Not while somebody talks to you.
-  if (target && !G.dialogue && !G.enemies.some(e => e.storyBoss && !e.dead)) {
+  if (target && !G.dialogue && !(target.look && WT.k > 0.4) && !G.enemies.some(e => e.storyBoss && !e.dead)) { // (in the spyglass the ring says it)
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     stepArrow(R.dt || 0, target);
-    if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), ARROW.k)) {
-      const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
-      if (s && meters > 8 && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
+    if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), target.look ? 1 : ARROW.k)) {
+      const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 || target.look ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
+      if (s && meters > (target.look ? 2 : 8) && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
     }
   }
 

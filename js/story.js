@@ -124,7 +124,7 @@ const MAIN_QUEST = [
     say: ['aria', 'Walk the Hall. Look at everything twice. Visitors do.'], reward: { gold: 60 } },
   { id: 'g_plan', type: 'own', planet: 'glacius', npc: 'oren', text: 'Meet Dr. Oren at the model of the Hall',
     say: ['oren', 'The key is holding the second still. I am sure of it. I have asked to test that for nineteen years. Form refused.'] },
-  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamplighter, the Captain, and the dark', win: 'The plan!',
+  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamplighter, the fuse cupboard, and the Captain', win: 'The plan!',
     say: ['aria', 'Use the glass. Watch the lamp, watch the Captain, and wait for the lights to go.'], reward: { gold: 150 } },
   { id: 'g_thief', type: 'own', planet: 'glacius', text: 'Lay the spear down. Step back. Keep still.', win: 'A friend!',
     say: ['aria', 'It likes old iron, and it likes warmth. Your spear is an iron pipe with a blade on it. Put it down and step back.'] },

@@ -23,6 +23,8 @@ function stepHint(step) {
 
 // ---------- The card and the voice ----------
 
+const goalText = step => { const o = step.type === 'own' && OWN_STEPS[step.id]; return o && o.now && o.now() || step.text; }; // what the task is now: a step with several parts names the next one
+
 // Asked for now, shown as soon as nobody speaks and no film runs.
 function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait = wait; GUIDE.idle = 0; }
 function showGoal(speak) {
@@ -50,6 +52,19 @@ function cheer(step) {
 
 // ---------- The story so far ----------
 
+// Leading by the hand (js/breakin.js uses it on Stargazer and Explorer): no way made for 15 seconds, and the line comes again; for 40, and the view turns
+// once to the place and comes back. key: what has to be done now; q: the mark, or null; busy: he is at it. A hand on the mouse or on the keys ends the turn at once.
+const NUDGE = { key: '', t: 0, best: 1e9, said: 0, shown: 0, cam: null };
+function leadOn(dt, key, q, busy) {
+  const L = NUDGE, p = G.player, d = q ? dist(q.x, q.y, p.x, p.y) / PX : 0; if (key !== L.key) Object.assign(L, { key, t: 0, best: d, said: 0, shown: 0 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; } if (L.cam) { leadCam(dt); return; }
+  if (busy) { L.t = Math.min(L.t, 8); return; } if (G.combatT > 0 || hushed() || G.modal || Voice.now) return; L.t += dt; if (L.t > 15 && !L.said) { L.said = 1; setGoal(false, 0); }
+  if (L.t > 40 && !L.shown && q && lookMode() && !p.moving && G.time - (LOOK.hand ?? -9) > 1) { L.shown = 1; setGoal(false, 0); const x = q.x / PX, z = q.y / PX, e = R.camera.position; L.cam = { t: 0, y: R.cam.yaw, k: LOOK.tilt, a: angleTo(R.cam.yaw, Math.atan2(z - e.z, x - e.x)), up: clamp(Math.atan2(terrainY(x, z) + 1.2 - e.y, Math.hypot(x - e.x, z - e.z)), -0.5, 0.3) - LOOK.tilt }; }
+}
+function leadCam(dt) {
+  const C = NUDGE.cam; C.t += dt; if (LOOK.hand > G.time - 0.1 || G.cine || G.dialogue) { NUDGE.cam = null; return; } if (C.t < 3 && held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'q')) C.t = 3; const k = C.t < 3 ? easeIO(clamp(C.t / 1, 0, 1)) : 1 - easeIO(clamp((C.t - 3) / 0.9, 0, 1));
+  R.cam.yaw = C.y + C.a * k; LOOK.tilt = C.k + C.up * k; if (C.t >= 3.9) NUDGE.cam = null;
+}
+
 function storySoFar() { const s = G.prog.story.step, c = storyChapters().findIndex(q => s >= q.first && s <= q.last); return c === 0 && s > STEP_AT.h_hum ? SHIP_STORY : CHAPTER_STORIES[clamp(c, 0, CHAPTER_STORIES.length - 1)]; }
 // Three short sentences and the goal, spoken, when a game is taken up again.
 function recapStory() {
@@ -57,7 +72,7 @@ function recapStory() {
   const step = currentStep(); playDialogue(step.say ? [storySoFar(), step.say] : [storySoFar()], () => setGoal(false, 0.2));
 }
 function guidePause(on) {
-  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots' : titleText(step.text) + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : [calmText(stepHint(step) || ''), tiedShown() ? tiedWords() : ''].filter(Boolean).join(' · ').replace(/([.!?]) · (?=[A-Z][^·]*$)/, '$1 '); refreshHelp(); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
+  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots' : titleText(goalText(step)) + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : [calmText(stepHint(step) || ''), tiedShown() ? tiedWords() : ''].filter(Boolean).join(' · ').replace(/([.!?]) · (?=[A-Z][^·]*$)/, '$1 '); refreshHelp(); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
   else if (GUIDE.pausedAt && performance.now() - GUIDE.pausedAt > 20000) setGoal();
 }
 
@@ -83,7 +98,7 @@ function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.sto
 function goalWhere(hint = '') { // hint: what the task says anyway; if that is another key ("Press 2. Hush the ghost."), nobody is told to press E
   if (GUIDE.idle < 20 || G.kart || G.combatT > 0) return ''; const t = guideTarget(); if (!t || !t.label) return ''; const p = G.player, d = dist(t.x, t.y, p.x, p.y) / PX, a = angleTo(R.cam.yaw, Math.atan2(t.y - p.y, t.x - p.x)), name = t.label.replace(/^The /, '');
   const person = Object.values(CHARACTERS).some(c => c.name && c.name.split(' ').includes(name)) || (R.npcViews || []).some(v => v.model.visible && Math.hypot(v.model.position.x - t.x / PX, v.model.position.z - t.y / PX) < 1.5), side = Math.abs(a) < 0.7 ? 'ahead of you' : Math.abs(a) > 2.4 ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
-  if (d < 2 && !person || t.label === 'Here') return ''; return `${t.label} is ${d < 2 ? 'close,' : Math.round(d) + ' metres away,'} ${side}.` + (person && (!hint || hint.toLowerCase().includes(`press ${K('e')}`.toLowerCase())) ? ` Walk up close, then press ${K('e')}.` : '');
+  if (d < 2 && !person || t.label === 'Here') return ''; if (t.look) return `${t.label} is ${side}.`; /* to look at, not to walk to */ return `${t.label} is ${d < 2 ? 'close,' : Math.round(d) + ' metres away,'} ${side}.` + (person && (!hint || hint.toLowerCase().includes(`press ${K('e')}`.toLowerCase())) ? ` Walk up close, then press ${K('e')}.` : '');
 }
 
 // ---------- Why am I slow? ----------
@@ -149,7 +164,7 @@ function trailWay(f, x, z) { // corners of the way from (x, z), as far as the li
   const out = [cells[0]]; for (let a = 0; a < cells.length - 1;) { let b = Math.min(cells.length - 1, a + 40); while (b > a + 1 && !clear(cells[a], cells[b])) b--; out.push(cells[b]); a = b; } return out;
 }
 function stepTrail(dt, t, d) {
-  const g = GUIDE, q = LAND.layout.city ? null /* R13: no lights lead through a town, and nobody needs to look at its 921,600 squares */ : trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
+  t = t && (t.go || (t.look ? null : t)); if (t) d = dist(t.x, t.y, G.player.x, G.player.y); const g = GUIDE, q = LAND.layout.city ? null /* R13: no lights lead through a town, and nobody needs to look at its 921,600 squares */ : trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
   const want = on ? (G.combatT > 0 ? 0.25 : 1) : 0; g.k += clamp(want - g.k, -dt * 2, dt * 1.5); if (!on) return;
   if (!g.field || g.field.q !== q || Math.hypot(g.field.tx - t.x / PX, g.field.tz - t.y / PX) > 2) { g.field = trailField(q, t.x / PX, t.y / PX); g.pathT = 0; }
   if ((g.pathT -= dt) <= 0) { g.pathT = 0.2; g.path = stairWay(g.field) || trailWay(g.field, G.player.x / PX, G.player.y / PX); trailPlaces(); }

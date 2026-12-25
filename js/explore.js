@@ -21,7 +21,7 @@ function setView(mode, say = true) {
 }
 
 function turnView(dx, dy) {
-  const k = 0.0023 * LOOK.speed * (R.camera.fov / 62);
+  const k = 0.0023 * LOOK.speed * (R.camera.fov / 62); if (dx || dy) LOOK.hand = G.time; // whoever turns the view has it: nothing that helps pulls against a hand (js/watch.js, js/guide.js)
   R.cam.yaw += dx * k;
   LOOK.tilt = clamp(LOOK.tilt - dy * k, -1.1, R.cam.mode === 'first' ? 1.1 : 0.7);
 }
