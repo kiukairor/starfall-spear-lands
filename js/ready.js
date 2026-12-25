@@ -91,7 +91,8 @@ function readyGate() {
     const k = readyKind(o, scene);
     let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { S.land = Y.land; if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
     if (Y.open && readyLater(m, k, o, scene, S)) return;
-    if (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
+    const last = Y.open && scene === POST.scene; // the pass that brings the whole picture to the screen never waits once the cover has gone: it comes last in every picture, and as long as anything else was missing the screen stayed black but for the words (a landing of more than 20 seconds, a change of the lamps just after one)
+    if (!last && (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open)) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
     const t = performance.now(); let P = null; try { real.call(r, cam, scene, geo, m, o, group); P = r.properties.get(m).currentProgram; if (P && !Y.progs.has(P)) { Y.progs.add(P); Y.fresh++; } else P = null;
       if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); S.land = Y.land; Y.made++; Y.spent += performance.now() - t; }
   };
