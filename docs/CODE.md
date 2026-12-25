@@ -96,6 +96,8 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/street.js` with `assets/street.js` | Street clothes of the hero: tracksuit, hoodie, quilted jacket, cap, beanie, sneakers |
 | `js/dress.js` | "Change clothes" in the pause menu, on the page of `js/avatar.js` |
 | `js/hangout.js` | People on Earth in street clothes: six who stand about, three among those who walk by |
+| `js/ahead.js` | Asks the graphics chip early, one thing at a time, for what the last hour of the story needs, so that no picture waits for it |
+| `js/ready.js` | The cover at the start and at every landing: a world is made a step per picture behind a cloud with its name and a bar; a watchdog if a driver never says that it is ready |
 
 ## Features
 

@@ -1,5 +1,19 @@
 # What is new, version by version
 
+## New in v0.21.1
+
+- **Landings no longer freeze.** The first landing on a world now happens behind a cloud with the name of the world and a bar that moves. Until now one
+  picture could stand still for up to twelve seconds; a stop of a second or two is what may be left, also about half a minute after
+  landing on Earth. Glacius opens earlier than before, Earth a little later. The pause menu says how long your first landing took.
+- **Nightfall, sunrise and clouds change without jumps.**
+- **Limoges:** the walk with the cows is short now, over the old bridge and up to the grass under the cathedral: about 120 metres instead of 570.
+  Whoever chases the empty bus on foot on *Starbreaker* is shown by **R** where it comes past next, and it brakes for people in the road. The football
+  court has a lamp that really shines at night, and so do its puddles. The boat trip and the race begin without a long stop the first time, if you let
+  the people finish their talk before them. People keep their hands in their pockets.
+- **The last hour of the story runs without long pauses.**
+- **Change clothes:** all rows are in sight at once, from a window of 1280 x 720 on.
+- **Repaired:** a driver thrown from his cart very early on Kesh no longer disturbs the picture.
+
 ## New in v0.21
 
 - **Earth is open.** One city in one night, and it rains: wet granite, yellow lamps, a cathedral, a river far below. It is twelve minutes past four.
