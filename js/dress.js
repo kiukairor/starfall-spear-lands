@@ -22,9 +22,9 @@ function openDress() {
 function dressBehind(on) { $('hud').style.visibility = on ? 'hidden' : ''; const s = $('avatar-screen').style; s.backdropFilter = s.webkitBackdropFilter = on ? 'blur(7px)' : ''; s.background = on ? 'rgba(6, 8, 12, 0.82)' : ''; } // nothing of the game reads through the page
 function closeDress(av) {
   if (!DRESS.on) return; DRESS.on = false; if (!av) AvatarCreator.close(); AvatarCreator.release(); DRESS.back.classList.add('hidden'); dressBehind(false);
-  const old = folkMeshOf(R.hero), was = old && [...FOLK.cuts].find(q => q[1].hi === old.geometry || q[1].lo === old.geometry);
+  const old = folkMeshOf(R.hero), was = old && [...FOLK.cuts].find(q => folkShapes(q[1]).includes(old.geometry));
   if (av && JSON.stringify(av) !== JSON.stringify(G.prog.avatar)) { G.prog.avatar = av; syncHero(); for (let i = LODS.length - 1; i >= 0; i--) if (LODS[i].m === old) LODS.splice(i, 1); saveGame(); if (was) DRESS.known.delete(was[0]); }
-  for (const [key, cut] of [...FOLK.cuts]) if (!DRESS.known.has(key) && !LODS.some(l => l.m !== old && l.hi === cut.hi)) { for (const g of [cut.hi, cut.lo]) { g.dispose(); for (const k of [...CLOTH.fits.keys()]) if (k.startsWith(g.uuid)) { CLOTH.fits.get(k).clasp.dispose(); CLOTH.fits.delete(k); } } FOLK.cuts.delete(key); } // what was only tried on is given back
+  for (const [key, cut] of [...FOLK.cuts]) if (!DRESS.known.has(key) && !LODS.some(l => l.m !== old && l.hi === cut.hi)) { for (const g of folkShapes(cut)) { g.dispose(); for (const k of [...CLOTH.fits.keys()]) if (k.startsWith(g.uuid)) { CLOTH.fits.get(k).clasp.dispose(); CLOTH.fits.delete(k); } } FOLK.cuts.delete(key); } // what was only tried on is given back
   DRESS.known = null; showScreen('pause-screen'); dressLabel(); updatePauseButton(); sfx('ui', 0.5);
 }
 function folkMeshOf(model) { let m = null; if (model) model.traverse(o => { if (o.isSkinnedMesh && o.fit) m = o; }); return m; }
