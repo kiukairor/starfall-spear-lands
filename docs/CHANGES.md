@@ -1,5 +1,13 @@
 # What is new, version by version
 
+## New in v0.22.2
+
+- **The wardens of Limoges no longer see through walls.** Along an open street they see you a little farther away than before, up to about 40 metres.
+  They ride to the place where one of them saw you last, look round there, and give up when you stay out of sight for a while.
+- **R on foot leads round parked cars** in Limoges, and shows the way to a car until you can see it.
+- **The first landing on Earth:** the picture no longer stands still for a second right after the film of the arrival.
+- **Verdant:** the Silent Ones have the fine edge of light back that everybody else has there, and the light behind the Queen has no hard edge any more.
+
 ## New in v0.22.1
 
 - **Repaired:** whoever left Earth in the middle of its chapter and opened the game anew on another world saw a small line
