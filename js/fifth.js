@@ -226,6 +226,10 @@ function toldEnd() {
   loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreScene(null); scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
   passingFilm(() => { nightfall(1); playCine(lastPictures(), home, { rare: true }); }, true);
 }
+// Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
+function fifthOff() {
+  fifthAir(null); showLift(false); FIFTH.film = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; PASS.on = PASS.alone = false; if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; scoreScene(null);
+}
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }
 
