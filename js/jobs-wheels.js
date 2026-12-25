@@ -184,7 +184,9 @@ Object.assign(jobs.e_bus, {
   drop() { if (JW.bus && JW.bus.t > 30) missed('e_bus'); giveBus(); JW.bus = null; }, skip() { giveBus(); JW.bus = null; jobDone('e_bus'); },
 });
 jobs.e_plates.way = () => { const v = jobVehicle('e_plates'); return !v ? null : v.k ? earthPlaces().arch : { x: v.x, z: v.z, by: 'The van with the plates.' }; }; // R while you drive: the wedding, not the van you sit in
-jobs.e_bus.way = () => { const c = theBus(); return JW.bus && JW.bus.phase === 'hunt' && c ? { x: c.x, z: c.z, by: JW.bus.stand ? 'The bus stands and waits.' : 'The bus is on its round.' } : null; };
+// On foot, and the bus has gone past and drives on: it brakes for whoever stands before it, but nobody runs it down. Then R leads to something to drive first.
+const busGone = () => { const B = JW.bus, c = theBus(); return !!B && !!c && B.phase === 'hunt' && !B.stand && B.t > 15 && !roadRide() && Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX) > 45; };
+jobs.e_bus.way = () => { const c = theBus(), a = busGone() && rideNear(G.player.x / PX, G.player.y / PX, 160); if (a) return { ...a, by: RIDE_BY }; return JW.bus && JW.bus.phase === 'hunt' && c ? { x: c.x, z: c.z, by: JW.bus.stand ? 'The bus stands and waits.' : 'The bus is on its round.' } : null; };
 Object.defineProperty(jobs.e_bus, 'reach', { get: () => (JW.bus && JW.bus.phase === 'home' ? 60 : 1e9) }); // who walks away from it has put it down
 function giveBus() { const v = jobVehicle('e_bus'); if (!v) { WHEELS.jobDrive = false; WHEELS.onE = null; return; } const at = { x: v.x, z: v.z }; if (v.k) { getOut(); if (G.kart) { G.kart.speed = 0; getOut(true); } } const c = WHEELS.list.find(c => c.k === 'trolley' && Math.hypot(c.x - at.x, c.z - at.z) < 1.5); if (c) { earthProg().cars = earthProg().cars.filter(q => q !== c.rec); dropStanding(c); } WHEELS.jobDrive = false; WHEELS.onE = null; JW.guide = null; loopBus(at); const b = theBus(); if (b) b.v = 0; }
 function homeBus(k) { if (JW.bus.done) return; JW.bus.done = true; k.limit = 0; const end = () => { giveBus(); JW.bus = null; jobDone('e_bus'); }; if (typeof EW !== 'undefined') playDialogue([EW.E108], end); else end(); }
