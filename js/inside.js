@@ -60,8 +60,10 @@ function insideWays(F, dt) {
 }
 // For whoever wants to be guided (js/leads.js): one line that stays, what to do now (def.lead), and the small light always ahead (def.help, or def.still where R only repeats a word).
 function insideLead(F, dt) {
-  const D = F.def, on = guided() && D.lead && !F.leaving && !F.out && !F.done, A = on && !F.hold0 && F.ariaTo, off = A ? angleDiff(F.yaw, Math.atan2(A.z - F.P.z, A.x - F.P.x)) : 0; let w = on ? D.lead(F) : '';
+  const D = F.def, on = guided() && D.lead && !F.leaving && !F.out && !F.done, A = on && !F.hold0 && F.ariaTo, off = A ? angleOff(F.yaw, Math.atan2(A.z - F.P.z, A.x - F.P.x)) : 0; let w = on ? D.lead(F) : '';
   if (A && /^Follow the small light/.test(w) && (F.leadOff = Math.abs(off) > (F.leadOff ? 0.6 : 0.95))) w += Math.abs(off) > 2.3 ? '. It is behind you' : `. It is on your ${off > 0 ? 'right' : 'left'}`;
+  // Three minutes and not one thing further: it can be done for you (where def.does says so; never what is a talk or a film).
+  const got = F.H ? F.H.n : F.J ? Math.floor(F.J.s / 20) : F.level || 0; if (got !== F.gotWas) { F.gotWas = got; F.gotT = 0; } if (on && !F.hold0 && !F.talk.line) F.gotT = (F.gotT || 0) + dt; F.offer = on && D.does && F.gotT > 180; if (F.offer && w) w += `<br><i>${K('y')} · do it for me</i>`;
   if (w !== F.leadWas) { F.leadWas = w; const q = $('inside-lead'); if (q) { q.innerHTML = w || ''; q.classList.toggle('on', !!w); } }
   if (on && D.ahead && !F.hold0 && F.t > 3 && (D.live || !F.ariaTo || !F.ariaAt && Math.hypot(F.ariaTo.x - F.P.x, F.ariaTo.z - F.P.z) < 1.5)) D.ahead(F);
   if (A && !(F.turnT > 1.4)) { F.turnT = (F.turnT || 0) + dt; R.cam.yaw = F.yaw = F.yaw + off * Math.min(1, dt * 3); } // the first time you are turned to it; afterwards the words say where it is

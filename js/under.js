@@ -103,6 +103,7 @@ function heapGeometry(r, h, seed) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, b, a + m, b, b + m, a + m); } o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals(); return o;
 }
 const underDef = {
+  does: true, // js/inside.js: may be done for you after a long while
   lead(F) { const P = F.P; return F.openT ? 'Look' : F.zT && F.level === 1 && Math.hypot(P.x - F.box.position.x, P.z - F.box.position.z) < 1.7 ? `Press ${K('e')} to open the box` : F.zT ? 'Go to the box' : 'Follow the small light'; },
   live: true, ahead(F) { // along the line from the room one was in last to the next one: every passage and every stair runs straight from middle to middle
     const P = F.P; for (const k in F.rooms) { const r = F.rooms[k]; if (r.level === F.level && Math.abs(P.x - r.x) < r.w && Math.abs(P.z - r.z) < r.d) F.leadRoom = k; } const r = F.rooms[F.leadRoom || 'a1'], q = F.rooms[UNDER.next[F.leadRoom || 'a1']], a = F.ariaTo || (F.ariaTo = new THREE.Vector3()); F.ariaT = F.t + 5;

@@ -90,6 +90,7 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/light.js` | "Light", the fourth level of graphics, for small old laptops |
 | `js/giveback.js`, `js/nightstage.js` | Pictures of worlds you left go back to the graphics card; what need not be drawn on Nocturne |
 | `js/guide.js` | What do I do now: the short line for every step, the lights on the ground, whoever waves to you |
+| `js/leads.js`, `js/leadwords.js` | "Guide me": the card that says the one next thing, where it is and which key; help for whoever is stuck (Y: show me, do it for me). The words for every step, job, place inside and race. On in a new game, off in the pause menu |
 | `js/captain.js`, `js/speedtest.js` | Captain's mode, and its speed test |
 | `js/ending.js`, `js/gate.js` | The end of the story; the Void Gate |
 | `js/wardrobe.js`, `js/cloth.js`, `js/kits.js`, `js/flora.js`, `js/greenwood.js`, `js/worldtrees.js` | Clothes, the cape, what people use, small plants, the trees |
@@ -114,6 +115,9 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 - **Weapons**: 27 weapons in 6 classes (spears, blades, twin blades, axes, hammers, guns) plus 5 gadgets.
   The **Arsenal** lists everything you don't own and where to get it; "Show me" puts a gold marker on
   the way to the right terminal, even on another planet.
+- **Guide me**: a small card says the one next thing, where it is (metres and side) and which key. Whoever makes no way for
+  a while is shown the place, and after three minutes the step can be done for them, never a talk and never a film. On in every
+  new game; the pause menu switches it off, and then the game is as quiet as before.
 - **Grab weapons**: press G next to an armed enemy to disarm them. It always works on enemies below half
   health, stunned, frozen in time or facing away. Their weapon hits their own kind 50% harder, wears out
   after a number of hits, and G throws it for a big final hit. Armed enemies sometimes drop their weapon.

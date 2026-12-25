@@ -101,6 +101,7 @@ function canalBuild(F) {
   insideRain(F, { n: 2600, box: [30, 16], speed: 11, len: 0.5, k: 0.2 }); F.P.y = 0; F.yaw = canalA(3); this.move(F, 0.001, 0, 0);
 }
 const canalDef = {
+  does: true, // js/inside.js: may be done for you after a long while
   lead(F) { const J = F.J, K0 = q => { const d = q[0] - J.s; return d > -1.5 && d < 7 && Math.abs(q[1] - J.q) < 3.2 && !(q.has > 0); }; return J.lit >= 0 ? `Hold ${K('w')}. Out of the light` : J.at.some(K0) ? `Hold ${K('s')}. Let the light go by` : `Hold ${K('w')} to go on`; },
   leave: 'turn back', keep(F) { let s = F.J.s; for (const b of CANAL.boats) if (Math.abs(s - b.s) < 15) s = Math.max(3, b.s - 15); earthProg().canal = Math.round(s); }, mark: F => Math.floor(F.J.s / 6), still(F) { delete F.said['h-steer']; insideHint(F, 'steer', `${K('w')} pushes on. ${K('s')} holds the boat back: let the light go by.`); F.J.soft = Math.min(0.8, (F.J.soft || 0) + 0.15); },
   far: 260, fog: '#161d29', near: 10, end: 120, amb: 0.95, up: '#7f94b8', down: '#2a2420', hero: 0.9, lamp: 0.9, lampFar: 7, sunK: 0.85, sky: '#9fb4d6', camOpen: true, camFar: 5.2, camSide: 0, build: canalBuild, floor: () => 0,
@@ -163,6 +164,7 @@ function hallBuild(F) {
   F.P.x = CUSTOMS.gate[0]; F.P.z = CUSTOMS.gate[1]; F.P.a = F.yaw = 0;
 }
 const hallDef = {
+  does: true,
   lead(F) { const H = F.H, P = F.P, A = H.A, d = Math.hypot(A.x - P.x, A.z - P.z), last = H.n > 3; return H.write > 0 ? 'Wait. ARIA fills in the form' : H.near(P) ? `Press ${K('e')} to take it` : last && P.x < 1.5 && Math.abs(P.z - 10.6) < 1.1 ? `Press ${K('e')} to get into the boat` : d < 7 && customsSees(A.x, A.z, P.x, P.z) ? 'Stand still. Let the candle go by' : last ? 'Follow the small light back to the boat' : `Follow the small light. ${4 - H.n} thing${H.n === 3 ? '' : 's'} left`; },
   ahead(F) { this.help(F); },
   leave: 'back to the boat', leaveT: 20, mark: F => F.H.n, still(F) { F.H.soft = Math.min(0.8, (F.H.soft || 0) + 0.1); this.help(F); delete F.said['h-low']; if (F.H.n < 4) insideHint(F, 'low', 'Follow the small light. Read the signs over the shelves.'); else insideHint(F, 'low', 'The water gate is where you came in. Follow the small light.'); },

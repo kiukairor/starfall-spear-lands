@@ -45,12 +45,15 @@ function stepLeads(dt) {
   const t = questTarget(), p = G.player, d = t ? dist(t.x, t.y, p.x, p.y) / PX : 0, key = `${s.id}:${G.prog.story.count}:${guided() ? goalText(s) : ''}`, entry = leadOf(s), busy = !!(entry.busy && entry.busy()) || G.combatT > 0 || !!G.kart && Math.abs(G.kart.speed) > 60;
   if (key !== L.key) Object.assign(L, { key, t: 0, best: d, offer: '', showAt: -99 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; L.offer = ''; L.showAt = -99; } if (!busy) L.t += dt;
   if (!guided()) { const ask = G.prog.guideAsk; L.offer = ask === 1 && G.time > 12 || ask && L.t > 60 ? 'guide' : L.offer === 'guide' && G.time < L.offerT ? 'guide' : ''; if (L.offer && ask === 1) { G.prog.guideAsk = 2; L.offerT = G.time + 20; toast(`New: press ${K('y')} to be guided. You are told what to do, and where.`, BONE, 9000); saveGame(); } return; } // an old game: asked once, and again whenever it is stuck
-  if (s.type !== 'own' || !OWN_STEPS[s.id].leads) leadOn(dt, key, t, busy); L.offer = L.t > (L.did === s.id ? 10 : 180) && leadCan(s) ? 'do' : L.t > 90 && L.t - L.showAt > 20 && t && lookMode() ? 'show' : '';
+  if (s.type !== 'own' || !OWN_STEPS[s.id].leads) leadOn(dt, key, t, busy); L.offer = (L.t > (L.did === s.id ? 10 : 180) || leadJobLong(dt)) && leadCan(s) ? 'do' : L.t > 90 && L.t - L.showAt > 20 && t && lookMode() ? 'show' : '';
 }
+// A job of the town is played at the wheel, where no clock of standing still runs: after the third fall, or seven minutes in the same job, it is offered as well.
+function leadJobLong(dt) { const j = G.planet.id === 'earth' && earthJob || ''; if (LED.job !== j) { LED.job = j; LED.jobT = 0; } if (!j) return false; LED.jobT += dt; return LED.jobT > 420 || ((earthProg().tries || {})[j] || 0) >= 3; }
 const leadCan = s => leadOf(s).skip !== false && (!stepPlanet(s) || stepPlanet(s) === G.planet.id) /* from another world the Captain's way would leave this save */ && s.type !== 'talk' && s.type !== 'travel' && s.type !== 'ship' && !(s.type === 'own' && ownTalk(s)); // a talk and a flight are never taken away
 const ownTalk = s => { const t = questTarget(); return !!t && Object.values(CHARACTERS).some(c => c.name === t.label); };
 const leadOffer = () => ({ guide: 'be guided: what to do, and where', show: 'show me where it is', do: 'do it for me' })[LED.offer] || '';
 function leadKey(k) {
+  if (k === 'y' && G.flight && G.flight.offer && !G.paused && !G.modal) { sfx('ui'); G.flight.offer = false; insideSkip(G.flight); return true; } // js/inside.js
   if (k !== 'y' || !LED.offer || !G.running || G.paused || G.cine || G.dialogue || G.modal) return false; const o = LED.offer; LED.offer = ''; LED.offerT = 0; sfx('ui');
   if (o === 'guide') { setGuided(true); return true; } if (o === 'show') { LED.showAt = LED.t; const t = questTarget(); if (t) leadLook(t); return true; } LED.t = 0; LED.did = leadStep().id; /* a boss with several parts: the next one is offered soon */ stepSkip(); return true;
 }
