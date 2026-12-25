@@ -28,7 +28,7 @@ const tyreGrip = g => mix(g.dry, g.wet, sstep(0.04, 0.4, G.rain ? G.rain.k : 0.5
 function startRide(kind, car = {}) {
   const V = VEHICLES[kind]; if (!V || !V.road) { startKart(Infinity, false, true); return G.kart; }
   if (roadRide()) getOut(true); if (car.x !== undefined) { G.player.x = car.x * PX; G.player.y = car.z * PX; } if (car.h !== undefined) G.player.angle = car.h;
-  startKart(Infinity, false, true, kind); const k = G.kart; Object.assign(k, { paint: car.c || pick(PAINTS[kind]), name: RIDE_NAME[kind], load: car.load || 0, dents: car.d || 0, worn: car.worn || 0, tickets: car.n || 0, loan: car.id, pitch: 0, roll: 0, grip: 0.9, slope: 0, bank: 0, tiltX: 0, tiltZ: 0, heave: 0, heaveV: 0, vgs: 0, kerb: 0, deck: 0, sense: 0, ox: 0, oz: 0, felt: 0 }); if (V.road.hull) { k.keep = keepAfloat; k.lift = boatLift; } // js/boats.js
+  startKart(Infinity, false, true, kind); const k = G.kart; Object.assign(k, { paint: car.c || pick(PAINTS[kind]), name: RIDE_NAME[kind], load: car.load || 0, dents: car.d || 0, worn: car.worn || 0, tickets: car.n || 0, loan: car.id, pitch: 0, pitchV: 0, roll: 0, rollV: 0, grip: 0.9, slope: 0, bank: 0, tiltX: 0, tiltZ: 0, heave: 0, heaveV: 0, vgs: 0, kerb: 0, deck: 0, sense: 0, ox: 0, oz: 0, felt: 0 }); if (V.road.hull) { k.keep = keepAfloat; k.lift = boatLift; } // js/boats.js
   if (kind === 'tug' && car.trailers !== 0) { const n = car.trailers || 3; k.trail = []; let x = G.player.x / PX - Math.cos(k.heading) * 1.3, z = G.player.y / PX - Math.sin(k.heading) * 1.3; for (let i = 0; i < n; i++) { x -= Math.cos(k.heading) * 1.35; z -= Math.sin(k.heading) * 1.35; k.trail.push({ x, z, h: k.heading, vs: 0, v: 0 }); x -= Math.cos(k.heading) * 0.95; z -= Math.sin(k.heading) * 0.95; } }
   return k;
 }
