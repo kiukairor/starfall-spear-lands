@@ -81,7 +81,7 @@ function addStanding(rec, yours) { const c = { ...rec, rec: yours ? rec : null, 
 function dropStanding(rec) { const c = WHEELS.list.find(q => q === rec || q.rec === rec); if (!c) return; for (const w of c.walls) dropWall(w); WHEELS.list = WHEELS.list.filter(q => q !== c); WHEELS.dirty = true; }
 function layWheels() { // when you arrive in the town
   if (WHEELS.world === R.world) for (const c of WHEELS.list) for (const w of c.walls) dropWall(w); // laid out again in the same town: take the old ones away first
-  if (typeof lastOff === 'function') lastOff(); WHEELS.world = R.world; WHEELS.falling = null; WHEELS.list = []; WHEELS.wrecks = []; WHEELS.dirty = true; WHEELS.onE = null; const E = earthProg(), b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === 'earth' && b.k) E.cars.push({ x: b.x / PX, z: b.y / PX, h: b.h, k: b.k, c: b.c }); while (E.cars.length > 4) E.cars.shift(); }
+  if (typeof lastOff === 'function') lastOff(); WHEELS.world = R.world; WHEELS.falling = WHEELS.lost = null; WHEELS.list = []; WHEELS.wrecks = []; WHEELS.dirty = true; WHEELS.onE = null; const E = earthProg(), b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === 'earth' && b.k) E.cars.push({ x: b.x / PX, z: b.y / PX, h: b.h, k: b.k, c: b.c }); while (E.cars.length > 4) E.cars.shift(); }
   const gone = new Set([...E.taken.map(q => q.id), ...E.cars.map(q => q.id)]); for (const c of standingPlan()) if (!gone.has(c.id)) addStanding(c, false); for (const c of E.cars) addStanding(c, true); if (typeof layTraffic === 'function') layTraffic();
 }
 function borrow(c) {
@@ -158,7 +158,7 @@ function updateRoad(dt, k, raw) {
   const p = G.player, V = VEHICLES[k.kind], W = V.road, inp = DRIVE_IN; inp.throttle = raw.throttle; inp.steer = raw.steer; inp.drift = raw.drift || held(' '); k.scrapeT -= dt; k.touchT = (k.touchT || 0) - dt; WHEELS.bumpT -= dt;
   if (k.leave) { inp.throttle = k.speed > 0 ? -1 : 0; inp.steer *= 0.5; if (Math.abs(k.speed) < 1.2 * PX && !(k.air > 0)) { k.speed = 0; getOut(); return; } }
   if (k.pull) { inp.throttle = k.speed > 0 ? -1 : 0; if (Math.abs(k.speed) < 0.6 * PX) { k.speed = 0; k.pull = false; } } // somebody has their hand on the red handle
-  if (WHEELS.bot) WHEELS.bot(k, inp, dt); if (k.lead > 0 && k.job && typeof leadWheel === 'function') leadWheel(k, inp, JW.guide, k.lead); if (k.limit === 0) { inp.throttle = k.speed > 6 ? -1 : 0; inp.drift = false; if (Math.abs(k.speed) < 0.3 * PX) k.speed = 0; } if (k.dead > 0) { k.dead -= dt; inp.throttle = 0; } if (k.stick && inp.throttle > -0.5) inp.throttle = 1; // limit 0: it is to stand still; stick: the pedal of an old cab
+  if (WHEELS.bot) WHEELS.bot(k, inp, dt); if (k.lead > 0 && k.job && typeof leadWheel === 'function') leadWheel(k, inp, JW.guide, k.lead); if (!inp.drift) k.shiftOff = false; else if (inp.throttle > 0.3 && Math.abs(k.speed) < 3 * PX && Math.abs(k.vgs || 0) < 1.5) k.shiftOff = true; if (k.shiftOff) inp.drift = false; /* started off with Shift held down: no handbrake until it is let go once */ if (k.limit === 0) { inp.throttle = k.speed > 6 ? -1 : 0; inp.drift = false; if (Math.abs(k.speed) < 0.3 * PX) k.speed = 0; } if (k.dead > 0) { k.dead -= dt; inp.throttle = 0; } if (k.stick && inp.throttle > -0.5) inp.throttle = 1; // limit 0: it is to stand still; stick: the pedal of an old cab
   wayOut(k, inp, dt); if (k.outing) { inp.throttle = inp.steer = 0; k.speed = 0; }
   let x = p.x / PX, z = p.y / PX; const ch = Math.cos(k.heading), sh = Math.sin(k.heading);
   if ((k.sense -= dt) <= 0) { k.sense = 0.05; const g = k.on = k.hall ? WHEEL_GROUND.hall : wheelGround(x, z); k.grip = W.hull ? 1 : k.hall ? g.dry : tyreGrip(g); const e = Math.max(1.2, W.L / 2); k.slope = W.hull ? 0 : (hillAt(x + ch * e, z + sh * e) - hillAt(x - ch * e, z - sh * e) + (k.lift ? k.lift(x + ch * 0.5, z + sh * 0.5) - k.lift(x - ch * 0.5, z - sh * 0.5) : 0) * 2 * e) / (2 * e); k.bank = W.hull ? 0 : (hillAt(x - sh, z + ch) - hillAt(x + sh, z - ch)) / 2; k.crowd = W.hull ? null : crowdNear(x, z, 9 + Math.abs(k.speed) / PX * 1.9); }
@@ -229,7 +229,7 @@ function roadHit(k, p, T, dt, inp) {
 function breakRide(nx, ny) { // steam, the horn stuck for two seconds, then silence. You get out and take another.
   const p = G.player, k = G.kart, x = p.x / PX, z = p.y / PX; G.kart = null; delete G.prog.driving; humStopAll('drive-'); if (R.kart) R.kart.visible = false; if (R.aria) R.aria.visible = true; const rec = { x, z, h: k.heading, k: k.kind, c: k.paint, d: 9, dead: true }; const c = addStanding(rec, false); c.dead = true; c.steam = 0; WHEELS.wrecks.push(c); while (WHEELS.wrecks.length > 3) dropStanding(WHEELS.wrecks.shift()); if (k.loan !== undefined) { const E = earthProg(); if (!E.taken.some(q => q.id === k.loan)) E.taken.push({ id: k.loan, t: Math.round(G.prog.playTime || 0) }); }
   if (canPlay()) { hiss(0.4, 0.7, 'bandpass', 760, 220, 0, 0, 0.6); voice('square', 74, 30, 0.32, 0.26, 0, 0, 0.002); hiss(0.9, 0.16, 'highpass', 3400, 1500, 0.06, 0, 0.8); stuckHorn(k.kind); } shakeCamera(14); sparks(p.x + Math.cos(k.heading) * 60, p.y + Math.sin(k.heading) * 60, '#ffc06a', 22, 0.6, nx, ny, 2);
-  const s = [[nx, ny], [-ny, nx], [ny, -nx]].map(([a, b]) => freeSpot(p.x + a * PX * 2.4, p.y + b * PX * 2.4, 12)).find(Boolean); if (s) { p.x = s.x; p.y = s.y; } p.kbx = p.kby = 0; p.atkT = -1; p.invuln = Math.max(p.invuln, 1.2); R.cam.ready = true; if (k.onBreak) k.onBreak(); saveGame();
+  const s = [[nx, ny], [-ny, nx], [ny, -nx]].map(([a, b]) => freeSpot(p.x + a * PX * 2.4, p.y + b * PX * 2.4, 12)).find(Boolean); if (s) { p.x = s.x; p.y = s.y; } p.kbx = p.kby = 0; p.atkT = -1; p.invuln = Math.max(p.invuln, 1.2); R.cam.ready = true; lostRide(k); if (k.onBreak) k.onBreak(); saveGame();
 }
 // Into a seam. The dragon is always below: black, wings, and you stand where the road was still whole. In a job you stay near it, so nothing is lost but the car.
 const FIRM = []; // the last whole places under your wheels, one each half second
@@ -239,13 +239,19 @@ function seamFall(who) {
   const s = to || (LAND.safe ? { x: LAND.safe.x / PX, z: LAND.safe.y / PX } : { x, z }), put = () => { p.x = s.x * PX; p.y = s.z * PX; }; if (p !== G.player || typeof cutBlack !== 'function') { put(); return; }
   if (canPlay()) for (let i = 0; i < 5; i++) hiss(0.42, 0.2 - i * 0.03, 'lowpass', 210 - i * 14, 90, 0.35 + i * 0.46, 0); cutBlack(put, 1.5);
 }
-function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'); if (R.kart) R.kart.visible = false; if (R.aria) R.aria.visible = true; WHEELS.falling = { t: 0, x: G.player.x / PX, z: G.player.y / PX, h: k.heading, k: k.kind, c: k.paint, v: k.speed / PX }; if (k.onBreak) k.onBreak('seam'); if (earthJob === 'e_jump' && leafA(G.player.x / PX, G.player.y / PX) > 1) missed('e_jump'); seamFall(G.player); }
+function intoSeam(k) { G.kart = null; delete G.prog.driving; humStopAll('drive-'); if (R.kart) R.kart.visible = false; if (R.aria) R.aria.visible = true; WHEELS.falling = { t: 0, x: G.player.x / PX, z: G.player.y / PX, h: k.heading, k: k.kind, c: k.paint, v: k.speed / PX }; lostRide(k); if (k.onBreak) k.onBreak('seam'); if (earthJob === 'e_jump' && leafA(G.player.x / PX, G.player.y / PX) > 1) missed('e_jump'); seamFall(G.player); }
 
 // ---------- Every step ----------
 
 // Who follows you rides with you where there is a roof: the pet gets in at the door and out again with you.
 function petRides(k, p) { if (typeof BD === 'undefined') return; const inside = !!k && (!roadShape(k.kind).seat || k.kind === 'boat'); if (inside && BD.mode === 'follow') { BD.mode = 'gone'; BD.rides = true; } else if (!inside && BD.rides) { BD.rides = false; if (BD.mode === 'gone' && BD.planet === G.planet.id) buddyTo('follow', p.x - Math.cos(p.angle) * 50, p.y - Math.sin(p.angle) * 50); } }
-function stepWheels(dt) { if (WHEELS.falling && (WHEELS.falling.t += dt) > 5) WHEELS.falling = null;
+// The car is gone, broken or into a seam, and you are on foot in the open city: on the easier levels one stands within a minute's walk. Mostly it does already; if not, one is put into the nearest street that is out of sight.
+const lostRide = k => { WHEELS.lost = easyWay() < 2 && !k.job ? { t: 3, n: 0 } : null; };
+function stepLost(dt) {
+  const o = WHEELS.lost; if (!o) return; if (roadRide() || earthJob || LD.on) { WHEELS.lost = null; return; } if (WHEELS.falling || G.cine || G.dialogue || JW.cut || (o.t -= dt) > 0) return;
+  o.t = 3; if (carOnFoot(G.player.x / PX, G.player.y / PX) || carForYou(0, 12) || ++o.n > 6) WHEELS.lost = null;
+}
+function stepWheels(dt) { if (WHEELS.lost) stepLost(dt); if (WHEELS.falling && (WHEELS.falling.t += dt) > 5) WHEELS.falling = null;
   if (WHEELS.world !== R.world) layWheels(); const p = G.player, k = roadRide(), x = p.x / PX, z = p.y / PX; CARS.thupT -= dt; WHEELS.moving.length = 0;
   petRides(k, p); if (k) { const W = VEHICLES[k.kind].road; if (!W.hull) { const v = k.speed / PX, back = v < -0.1 || Math.abs(v) <= 0.1 && k.will < 0; WHEELS.moving.push({ x, z, h: back ? k.heading + Math.PI : k.heading, v: Math.max(Math.abs(v), Math.abs(k.will || 0) > 0.2 ? 0.9 : 0), len: W.len, wid: W.wid, own: true }); } // people read what you are about to do, also backwards
     if (!k.job) G.prog.driving = { w: 'earth', x: p.x, y: p.y, h: k.heading, k: k.kind, c: k.paint }; if (k.worn && !(k.cough > 0) && !(k.air > 0) && !W.hull && Math.random() < dt * 5) puff(p.x + Math.cos(k.heading) * W.len * 0.4 * PX, p.y + Math.sin(k.heading) * W.len * 0.4 * PX, '#8f9498', 0.45); if (k.cough > 0) { k.cough -= dt; if (Math.random() < dt * 20) puff(p.x + Math.cos(k.heading) * W.len * 0.42 * PX, p.y + Math.sin(k.heading) * W.len * 0.42 * PX, '#b8bcc0', 0.8); } }
