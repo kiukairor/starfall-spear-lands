@@ -67,6 +67,12 @@ const FIRST_LOOKS = [
 // Choices about the head bring the camera close; clothes and build show the whole figure.
 const CLOSE_LOOK = new Set(['skin', 'face', 'hair', 'hairColor', 'eyes', 'beard', 'headgear']);
 
+// The window with the figure is a small room of its own. But everything that is drawn stands on the hills, decks and roofs of the world one is on, and under its clouds and bands of low sun (HILL, FOGU and SUN_BARS are read by every body and by the culling, js/world.js):
+// at 0,0 of Earth the figure would hang 20 m above its window. So for as long as the room is drawn the ground is flat, and afterwards the world has its hills back, whatever happened.
+function onFlatGround(draw) {
+  const hills = HILL.slice(), sky = FOGU.cloud.slice(), bars = SUN_BARS[2], cover = FOLK.cover.value, wet = STREET.on.y;
+  try { HILL.fill(0); FOGU.cloud.fill(0); SUN_BARS[2] = 0; STREET.on.y = 0; return draw(); } finally { HILL.set(hills); FOGU.cloud.set(sky); SUN_BARS[2] = bars; FOLK.cover.value = cover; STREET.on.y = wet; }
+}
 const AvatarCreator = {
   av: null,
   onDone: null,
@@ -210,8 +216,9 @@ const AvatarCreator = {
     this.onDone(av, this.level);
   },
 
-  drawPreview(ts) {
-    if (!this.running) return;
+  drawPreview(ts) { if (this.running) onFlatGround(() => this.paint(ts)); },
+
+  paint(ts) {
     const t = ts / 1000;
     const { renderer, scene, camera, model } = this.three;
     const k = this.near += ((this.headOn ? 1 : 0) - this.near) * 0.09, tall = (model.userData.scale || 1) * (model.userData.base ? model.userData.base.size.height : 1.8);
