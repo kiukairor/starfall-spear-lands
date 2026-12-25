@@ -24,7 +24,7 @@ function wakePrograms() {
   if (!BEGUN.ext) return; while (E.P.length && (!E.P[0].program || gl.getProgramParameter(E.P[0].program, READY_DONE))) E.P.shift(); return E.P.length ? 'again' : undefined;
 }
 { const was = earthArrive; earthArrive = function (done) { was.call(this, () => { const E = EWAKE; E.dark = false; if (E.away && CROWD.world === R.world) CROWD.list = E.away.concat(CROWD.list); E.away = null; done(); }); }; }
-{ const was = viewWheels; viewWheels = function (dt) { const here = WV.scene === R.world && WV.root; if (here) WV.root.visible = !EWAKE.dark; if (EWAKE.dark && here) { WHEELS.lights.length = 0; return; } was(dt); }; }
+{ const was = viewWheels; viewWheels = function (dt) { const here = WV.scene === R.world && WV.root; if (here) WV.root.visible = !EWAKE.dark; if (EWAKE.dark) { WHEELS.lights.length = 0; return; } was(dt); }; }
 { const was = viewCrowd; viewCrowd = function (dt, make) {
   if (!EWAKE.dark || make) was(dt); if (CV2.world !== R.world || !CV2.tops) return; CV2.tops.visible = !EWAKE.dark; if (!EWAKE.dark) return;
   for (const q of CV2.coats) q.visible = false; for (const b of CV2.bodies) b.model.visible = false; for (const o of [...HANG.list, ...HANG.walk]) if (o.m) o.m.visible = false; hangCourt(false);
