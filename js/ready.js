@@ -133,7 +133,12 @@ function readyCut() {
 function readyMissing(pr, done, L) { // the next ones that have no program yet
   R.scene.traverse(o => { if (L.length > 7 || !o.material || o.isLight) return; for (const m of [].concat(o.material)) { if (!m || !m.visible || L.length > 7) continue; const k = m.uuid + readyKind(o, R.scene); if (done.has(k)) continue; done.add(k); const q = pr.get(m); if (!(q.currentProgram && q.__version === m.version && !!q.instancing === !!o.isInstancedMesh && !!q.skinning === !!o.isSkinnedMesh)) L.push([o, m]); } });
 }
-{ const was = window.playDialogue; window.playDialogue = function () { readyCut(); return was.apply(this, arguments); }; }
+// A talk that the first step of the game begins behind the cover starts when it opens; if the story so far is being told then, after that. Whoever only throws in a word has to wait for the next one.
+{ const was = window.playDialogue; window.playDialogue = function (lines, onDone) {
+  if (READY.hold && READY.stage < 3) { readyThen(() => { const d = G.dialogue; if (!d) { playDialogue(lines, onDone); return; } const f = d.onDone; d.onDone = function () { if (f) f.apply(this, arguments); if (!G.dialogue && !G.cine) playDialogue(lines, onDone); }; }, true); return; }
+  readyCut(); return was.apply(this, arguments);
+}; }
+{ const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
 { const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
 function readyWorld(id) {
