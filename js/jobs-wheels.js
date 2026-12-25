@@ -56,7 +56,7 @@ function keepWay(key, k, dt, then, g = JW.guide) { // in every step while you dr
 const STOOD = { t: 0, x: 0, z: 0, n: 0 };
 function stillHelp(k, dt, g) {
   const x = G.player.x / PX, z = G.player.y / PX; if (Math.hypot(x - STOOD.x, z - STOOD.z) > 1.5 || k.limit === 0 || JW.cut) { STOOD.x = x; STOOD.z = z; STOOD.t = STOOD.n = 0; return; } if ((STOOD.t += dt) < 30 || remarksBusy()) return; STOOD.t = 0; if (STOOD.n++ > 2) return;
-  if (typeof whatNow === 'function') whatNow(); for (const c of TR.cars) if (c.v < 0.1 && c.wait > 4 && !(c.back > 0) && Math.hypot(c.x - x, c.z - z) < 16) { c.back = 14; c.rest = 12; } const t = g && g.turns.find(t => t.i > g.i + 2); if (t && (t.i - g.i) * 2 < 70) turnSay(t.a < 0 ? 'left' : 'right');
+  if (typeof whatNow === 'function') { STOOD.auto = true; whatNow(); STOOD.auto = false; /* nobody pressed anything: words, but nobody is moved (freeRide) */ } for (const c of TR.cars) if (c.v < 0.1 && c.wait > 4 && !(c.back > 0) && Math.hypot(c.x - x, c.z - z) < 16) { c.back = 14; c.rest = 12; } const t = g && g.turns.find(t => t.i > g.i + 2); if (t && (t.i - g.i) * 2 < 70) turnSay(t.a < 0 ? 'left' : 'right');
 }
 // The place itself: a car's length free of walls and of what stands there; whoever drives there makes room while it is dark.
 function setBack(k, P, i) {

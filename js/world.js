@@ -39,7 +39,7 @@ function hillBase(x, z) {
   }
   return y;
 }
-const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}]; uniform highp sampler2D uEarthH;
+const HILL_EARTH = `uniform vec4 uHill[${HILL_N + 3}]; uniform highp sampler2D uEarthH;
   float earthY(vec2 p) { vec2 q = clamp(p * 0.25, vec2(0.0), vec2(239.99)), f = fract(q); ivec2 i = ivec2(q); float b = texelFetch(uEarthH, i + ivec2(1, 0), 0).r, c = texelFetch(uEarthH, i + ivec2(0, 1), 0).r;
     if (f.x + f.y < 1.0) { float a = texelFetch(uEarthH, i, 0).r; return a + (b - a) * f.x + (c - a) * f.y; } float d = texelFetch(uEarthH, i + ivec2(1, 1), 0).r; return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y); }
   float earthR(vec2 p) { for (int i = 0; i < 10; i++) { vec4 a = uHill[i * 2], b = uHill[i * 2 + 1]; if (a.z == 0.0) break; vec2 d = p - a.xy; if (abs(d.x * b.x + d.y * b.y) < a.z && abs(d.y * b.x - d.x * b.y) < a.w) return b.z; } return earthY(p); }
@@ -64,6 +64,14 @@ const HILL_GLSL = `uniform vec4 uHill[${HILL_N + 3}]; uniform highp sampler2D uE
   float hillB(vec2 p) { float y = 0.0; if (uHill[${HILL_N}].w > 1.5) return y; for (int i = 0; i < ${HILL_N}; i++) { vec4 b = uHill[i]; if (b.w == 0.0) break; vec2 d = p - b.xy; float k = 1.0 - dot(d, d) / (b.z * b.z); if (k > 0.0) y += b.w * k * k; } return y; }
   float hillY(vec2 p) { return hillB(p) + deckY(p); }
 `;
+// The streets of Earth are only in the programs that are made while Earth is there: every other world has the short text, or each of its programs would be made a tenth longer for nothing.
+// three.js reads the piece hill_pars when it builds a program; the world is part of a program's name; and after a change every material looks again (LIGHT.epoch, js/light.js).
+const HILL_PLAIN = [[/  float earthY\(vec2 p\) \{[^\n]*\n[^\n]*\n/, ''], [/  float earthR\(vec2 p\) \{[^\n]*\n/, ''], [/ uniform highp sampler2D uEarthH;/, ''], [/    if \(uHill\[\d+\]\.w > 1\.5\) return earthR\(p\);\n/, ''], [/uHill\[\d+\]\.w > 1\.5 \? earthR\(p\) : /, ''], [/if \(uHill\[\d+\]\.w > 1\.5\) return y; /, '']].reduce((t, [a, b]) => { if (!a.test(t)) throw new Error('the text of the hills has changed: ' + a); return t.replace(a, b); }, HILL_EARTH);
+const HILL_GLSL = '\n#include <hill_pars>\n'; THREE.ShaderChunk.hill_pars = HILL_PLAIN;
+function hillText(city) { const C = THREE.ShaderChunk, t = city ? HILL_EARTH : HILL_PLAIN; if (C.hill_pars === t) return; C.hill_pars = t; LIGHT.epoch++; }
+// A mark that stands in no other name. Many materials note the name of another once, for good (the rim, the hand's own weapon): what they noted on Earth is taken out again first, or the short and the long program would one day have the same name.
+{ const P = THREE.Material.prototype, own = P.customProgramCacheKey, MARK = '|streets|', named = k => String(k).split(MARK).join('') + (THREE.ShaderChunk.hill_pars === HILL_EARTH ? MARK : ''), plain = function () { return named(own.call(this)); }; // plain: one and the same function, js/pack.js asks whether a material has a key of its own
+  Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { const f = this.ownKey; return f ? () => named(f.call(this)) : plain; }, set(f) { this.ownKey = f; } }); }
 const HILL_UNIFORM = { value: HILL }, EARTH_H = { value: null }; // the heights of Earth as a picture, null everywhere else
 // Vertex shader for flat effects lying on the ground (blade arcs, warnings, pools).
 const GROUND_VERT = `varying vec2 vP; varying vec2 vUv; ${HILL_GLSL}
@@ -127,7 +135,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   const S = THREE.ShaderLib.sprite, UP = new Float32Array([0, 1, 0]);
   S.uniforms.uUpV = { value: UP };
   S.vertexShader = 'uniform vec3 uUpV;\n' + S.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); \n#ifndef NO_HILL\n mvPosition.xyz += uUpV * hillY( modelMatrix[ 3 ].xz );\n#endif\n');
-  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; if (scene === R.scene) handsOnDeck(scene); };
+  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera) { settleCloth(scene); const e = camera.matrixWorldInverse.elements; UP[0] = e[4]; UP[1] = e[5]; UP[2] = e[6]; if (scene === R.scene) handsOnDeck(scene); };
   // Culling works on the unlifted position: lift its sphere too.
   const F = THREE.Frustum.prototype, ball = new THREE.Sphere();
   F.intersectsObject = function (o) {
@@ -296,7 +304,7 @@ function useLand(id) {
   LAND.styles = L.city ? [] : ids.map(z => STYLE[L.style[z.id][0]](L.style[z.id][1]));
   LAND.drop = LAND.styles.some(s => s.h < 0);
   LAND.safe = { x: L.home.t[0] * PX, y: (L.home.t[1] + 3) * PX };
-  HILL.fill(0); if (L.deck) HILL[DECK + 3] = 1; if (L.city) { HILL[DECK + 3] = 2; earthRoofs(); } EARTH_H.value = L.city ? earthPicture() : null; // 1 the Citadel, 2 the city of Earth
+  hillText(!!L.city); HILL.fill(0); if (L.deck) HILL[DECK + 3] = 1; if (L.city) { HILL[DECK + 3] = 2; earthRoofs(); } EARTH_H.value = L.city ? earthPicture() : null; // 1 the Citadel, 2 the city of Earth
   L.rooms.filter(r => r[3]).slice(0, HILL_N).forEach((r, i) => HILL.set([r[0], r[1], Math.max(r[2] * 2.2, r[3] * 5.2), r[3]], i * 4));
 }
 

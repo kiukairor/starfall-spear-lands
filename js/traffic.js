@@ -144,8 +144,13 @@ function stepTraffic(dt) {
   for (const c of TR.cars) { driveTraffic(c, dt); WHEELS.moving.push({ x: c.x, z: c.z, h: c.h, v: c.what === 'foot' && c.wait > 2.5 ? Math.max(0.9, c.v) : c.v, len: c.W.len, wid: c.W.wid, own: false }); }
   if (!k && !G.cine) for (const c of TR.cars) { const W = c.W, dx = x - c.x, dz = z - c.z, e = Math.cos(c.h), s = Math.sin(c.h), a = dx * e + dz * s, b = -dx * s + dz * e, ha = W.len / 2 + 0.42, hb = W.wid / 2 + 0.42; if (Math.abs(a) < ha && Math.abs(b) < hb) { const sa = ha - Math.abs(a), sb = hb - Math.abs(b); if (sb < sa) { const m = Math.sign(b || 1) * sb; p.x -= s * m * PX; p.y += e * m * PX; } else { const m = Math.sign(a || 1) * sa; p.x += e * m * PX; p.y += s * m * PX; c.v = 0; } keepOnLand(p, p.r); } }
 }
+// Whoever stands in the road has the camera in the road as well: a car that drives through it is not drawn for that moment, else the picture is nothing but paint.
+function roundTheEye(c, e) {
+  const W = c.W, dx = e.x - c.x, dz = e.z - c.z, u = Math.cos(c.h), q = Math.sin(c.h), high = W.wid > 2.2 ? 3.4 : W.wid > 1.95 ? 2.6 : 1.8;
+  return Math.abs(dx * u + dz * q) < W.len / 2 + 0.3 && Math.abs(dz * u - dx * q) < W.wid / 2 + 0.3 && e.y - hillAt(e.x, e.z) < high;
+}
 function viewTraffic(dt) {
-  const e = R.camera.position; let n = 0; const L = TR.cars.map(c => [Math.hypot(c.x - e.x, c.z - e.z), c]).sort((a, b) => a[0] - b[0]); for (const [d, c] of L) { if (d > 170) continue; putMoving({ kind: c.kind, empty: c.empty, x: c.x, z: c.z, y: 0, h: c.h, slope: c.slope, bank: c.bank, pitch: c.pitch, roll: c.roll, st: c.st, turn: c.turn, paint: c.paint, brake: c.brake, door: c.door });
+  const e = R.camera.position; let n = 0; const L = TR.cars.map(c => [Math.hypot(c.x - e.x, c.z - e.z), c]).sort((a, b) => a[0] - b[0]); for (const [d, c] of L) { if (d > 170) continue; if (d > 9 || !roundTheEye(c, e)) putMoving({ kind: c.kind, empty: c.empty, x: c.x, z: c.z, y: 0, h: c.h, slope: c.slope, bank: c.bank, pitch: c.pitch, roll: c.roll, st: c.st, turn: c.turn, paint: c.paint, brake: c.brake, door: c.door });
     if (n < 2 && canPlay() && d < 60) { const q = nearEar(c), E = ENGINES[c.kind], u = clamp(c.v / c.V.top, 0, 1), wet = G.rain ? G.rain.k : 0.5; hum('car-tyres' + n, { type: 'noise', gain: q.k * Math.min(1, c.v / 8) * (0.05 + 0.07 * wet), filter: 1300 + 1500 * u, ftype: 'bandpass', q: 0.5, pan: q.pan }); hum('car-eng' + n, { type: E[2] ? 'engine' : 'triangle', freq: E[0] + (E[1] - E[0]) * ((u * 3) % 1 * 0.5 + 0.2 + 0.3 * u), gain: q.k * E[3] * 0.55, filter: E[4] * 0.8, q: 0.8, rough: E[2], pan: q.pan }); n++; } }
   void dt;
 }

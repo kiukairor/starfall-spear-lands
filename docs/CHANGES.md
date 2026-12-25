@@ -1,5 +1,37 @@
 # What is new, version by version
 
+## New in v0.21
+
+- **Earth is open.** One city in one night, and it rains: wet granite, yellow lamps, a cathedral, a river far below. It is twelve minutes past four.
+  It has been for some time. You arrive where a warden is on duty, so expect a parking ticket.
+- **It is the largest place in the game**, 960 by 960 metres, with pieces of other cities in it that do not belong there. At the end of some streets
+  the road stops, and under it there are stars. Look up as well.
+- **Nobody has locked a car.** Small car, cab, van, moped, three-wheeler, luggage tug, trolleybus, and a boat: each has its own weight, and wet cobbles
+  are not a race track. Press **E** beside one. Or walk.
+- **Nine jobs, no two alike, and nobody is beaten.** Where a street lamp still burns, somebody has not given up: forty-one plates that must arrive in
+  one piece, a bus without its driver, a minute of football that has not been played, cows. Five are enough for the story to go on. You can put a job
+  down whenever you like; nothing is lost.
+- **The people are cross**, and each of them has a reason. The best thing anybody will say about you is "not bad".
+- **You cannot get lost**: **R** shows the way, on foot and at the wheel, and the map of the town is worth a look.
+- **The story goes on from the gate on Pyra.** Whoever has already seen the end finds a new first step in the old saved game. What waits there is not told here.
+- **Street clothes for your hero**: a tracksuit, a hoodie and a quilted jacket, with a cap, a cap worn backwards or a beanie. In the new row *Shoes*
+  there are boots as before, or sneakers with an air cushion in the heel, in six colours. You choose them where you make a new hero.
+- **Change clothes in the pause menu**: the hero you already play can put on something else as well: hair, beard, headgear, cape (or no cape), suit,
+  shoes and all colours. Name, face, level and everything you own stay as they are. It works when you stand free on a world; otherwise the button says why not.
+- **People in Limoges wear them too.** You meet them in tracksuits, hoodies and quilted jackets at the football court, by the station, before the city
+  hall, and now and then among those who walk by. They look up when you come near.
+- **Capes now lie on both shoulders**, held in front by two golden clasps and a chain (over armour without the chain), for women and men; before, they hung
+  from a narrow strip between the shoulder blades. If you do not want one: *No cape* is now the first button of its row, at the top right where you choose your clothes.
+- **Stuck at the wheel?** After twelve seconds without getting anywhere a line says which key helps, and if that does not work, **R** puts you back on the
+  road, facing the right way. The way that **R** shows no longer leads through houses.
+- Everybody on Earth speaks, and Radio Night plays all night.
+- *Light*, for small old laptops, works here too: the town then needs about half the memory it takes on *Balanced*.
+- Games of older versions go on where they stopped, with every weapon, credit, key and friend.
+- **Repaired, most of it older than this version:** a saved game on the road of Kesh could stop beside a cart for ever. An enemy that had lost you again could
+  become invisible. The chief of Verdant was missing from the picture in front of the queen. Raiders who fall over the rail roll along the road again. After a
+  change of view at the wheel the picture could stay black. On *Light* the ground no longer turns white after a round through the graphics levels.
+- If one picture goes wrong, the game goes on with the next one instead of standing still.
+
 ## New in v0.20
 
 - **Glacius is another game now.** One museum under one glass roof, 72 metres long and 30 high, beside a lake that has been in the same second

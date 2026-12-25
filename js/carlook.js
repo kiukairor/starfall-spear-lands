@@ -2,6 +2,8 @@
 //   carLook(shader, { near: true, sky: { value: THREE.Color } })     call it at the END of onBeforeCompile of the paint; the paint must read aK into the varying vec4 vKn (painted | lamp | rough | metal).
 //   near: false leaves out drops and the wavy metal (cars far from you, level Fast).   sky: what one sees through the far window; without it the colour of the fog.
 // Glass knows its car by its own blue: 1 small car, 2 cab, 3 van, 0 plain dark glass. Behind it stand seats, dashboard and steering wheel, and the light of the windows opposite.
+// The lamps of the street as the town's own materials read them (js/earthlook.js): on paint their light, its gleam on the wet and a pale rim from the sky; in the glass their picture.
+const CAR_LAMPS = { p: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -999, 0, 1)) }, c: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, out: { value: new THREE.Color(0.10, 0.125, 0.15) } };
 const CAR_LOOK = {
   vert: 'varying vec3 vCo, vCe, vCn; varying float vCi;\n',
   vmain: `#include <begin_vertex>
@@ -14,7 +16,10 @@ const CAR_LOOK = {
       vCi = fract(dot(instanceColor, vec3(13.7, 41.3, 77.9)));
     #endif
     }`,
-  frag: `varying vec3 vCo, vCe, vCn; varying float vCi; uniform vec3 uCarSky; uniform float uCarSkyOn;
+  frag: `varying vec3 vCo, vCe, vCn; varying float vCi; uniform vec3 uCarSky; uniform float uCarSkyOn; uniform vec4 uCarLp[4]; uniform vec3 uCarLc[4], uCarOut;
+    void lklamps(vec3 n, vec3 r, float sharp, out vec3 on, out vec3 back) { on = back = vec3(0.0); for (int i = 0; i < 4; i++) { vec3 v = (viewMatrix * vec4(uCarLp[i].xyz, 1.0)).xyz + vViewPosition; float d = dot(v, v), k = 1.0 - d / (uCarLp[i].w * uCarLp[i].w); if (k <= 0.0) continue;
+      v *= inversesqrt(d); vec3 c = uCarLc[i] * k * k / (1.0 + 0.09 * d); float a = max(dot(v, r), 0.0); on += c * max(dot(v, n), 0.0); back += c * (pow(a, sharp) + 0.10 * pow(a, sharp * 0.12)); } }
+    vec3 lkstreet(vec3 r, vec3 s) { float y = dot(r, viewMatrix[1].xyz); return s * (y > 0.0 ? mix(0.30, 1.0, smoothstep(0.04, 0.50, y)) : mix(0.30, 0.60, smoothstep(0.0, -0.5, y))); }   /* what stands round about, in three words: sky, dark houses, wet road */
     float lkh(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
     float lkn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(lkh(i), lkh(i + vec3(1, 0, 0)), f.x), mix(lkh(i + vec3(0, 1, 0)), lkh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lkh(i + vec3(0, 0, 1)), lkh(i + vec3(1, 0, 1)), f.x), mix(lkh(i + vec3(0, 1, 1)), lkh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
     float lkbox(vec3 o, vec3 i, vec3 c, vec3 h) { vec3 a = (c - h - o) * i, b = (c + h - o) * i, n = min(a, b), x = max(a, b); float t = max(max(n.x, n.y), n.z), u = min(min(x.x, x.y), x.z); return t < u && u > 0.0 ? max(t, 0.0) : 99.0; }
@@ -71,6 +76,8 @@ const CAR_LOOK = {
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(abs(det) * normal - gr);
           vec3 dr = lkdrops(p, on); normal = normalize(normal + 0.30 * (dr.x * normalize(sx) + dr.y * normalize(sy)) * dr.z); roughnessFactor = mix(roughnessFactor, 0.06, dr.z * 0.8);
         #endif
+        vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; float rim = pow(1.0 - max(dot(lv, normal), 0.0), 3.0), clean = 1.0 - 0.85 * max(mud, clamp(rust, 0.0, 1.0)), edge = smoothstep(3.0, 14.0, length(fwidth(on)) / max(length(fwidth(p)), 1e-4)) * smoothstep(40.0, 12.0, length(vViewPosition)); lklamps(normal, rr, 70.0, l1, l2);
+        totalEmissiveRadiance += diffuseColor.rgb * l1 * 0.45 + (l2 * (0.05 + 0.5 * rim) + l1 * edge * 0.15 + lkstreet(rr, uCarOut) * (0.22 + 0.9 * rim + 1.0 * edge)) * clean;
       } else if (glass > 0.5) {
         float id = floor(vColor.b * 255.0 + 0.5); vec3 sky = uCarSky;
         #ifdef USE_FOG
@@ -78,6 +85,7 @@ const CAR_LOOK = {
         #endif
         if (id > 0.5) { vec3 room = lkroom(p, ed, id, sky); float film = 0.35 + 0.65 * lkn(p * 5.0); if (on.z > 0.35) { vec2 w1 = (p.xy - vec2(0.30, id < 1.5 ? 0.90 : id < 2.5 ? 0.95 : 1.30)) * vec2(1.0, 1.35), w2 = w1 + vec2(id < 1.5 ? 0.52 : 0.62, 0.0); float L = id < 1.5 ? 0.46 : 0.54; film *= min(smoothstep(L - 0.02, L + 0.03, length(w1)), smoothstep(L - 0.02, L + 0.03, length(w2))); }
           float run = smoothstep(0.62, 0.9, lkn(vec3(p.x * 30.0, p.y * 1.5, p.z * 30.0))); float fr = pow(1.0 - clamp(dot(on, -ed), 0.0, 1.0), 3.0); totalEmissiveRadiance += room * (1.0 - 0.75 * fr) * (1.0 - 0.30 * film); diffuseColor.rgb = vec3(0.004) + vec3(0.030, 0.029, 0.026) * film * (0.45 + 0.55 * run); roughnessFactor = 0.05 + 0.16 * film; }
+        { vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; lklamps(normal, rr, 260.0, l1, l2); float gf = 0.06 + 0.94 * pow(1.0 - max(dot(lv, normal), 0.0), 4.0); totalEmissiveRadiance += l2 * (0.10 + 0.6 * gf) + lkstreet(rr, uCarOut) * (0.34 + 0.8 * gf); }
         #ifdef CAR_NEAR
           vec3 dr = lkdrops(p, on), sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); normal = normalize(normal + 0.45 * (dr.x * normalize(sx) + dr.y * normalize(sy)) * dr.z); roughnessFactor = mix(roughnessFactor, 0.05, dr.z);
         #endif
@@ -90,7 +98,7 @@ const CAR_LOOK = {
 // Who sits at the wheel. A material keeps its own; the colours of yours follow your figure (js/wheelview.js).
 const carDriver = (k, coat, skin, hair) => ({ uDrv: { value: k }, uCoat: { value: new THREE.Color(coat) }, uSkin: { value: new THREE.Color(skin) }, uHair: { value: new THREE.Color(hair) } }), CAR_NOBODY = carDriver(0, '#000000', '#000000', '#000000');
 function carLook(s, o = {}) {
-  s.uniforms.uCarSky = o.sky || { value: new THREE.Color(0.10, 0.125, 0.15) }; s.uniforms.uCarSkyOn = { value: o.sky ? 1 : 0 }; const W = o.who || CAR_NOBODY; s.uniforms.uDrv = W.uDrv; s.uniforms.uCoat = W.uCoat; s.uniforms.uSkin = W.uSkin; s.uniforms.uHair = W.uHair;
+  s.uniforms.uCarLp = CAR_LAMPS.p; s.uniforms.uCarLc = CAR_LAMPS.c; s.uniforms.uCarOut = CAR_LAMPS.out; s.uniforms.uCarSky = o.sky || { value: new THREE.Color(0.10, 0.125, 0.15) }; s.uniforms.uCarSkyOn = { value: o.sky ? 1 : 0 }; const W = o.who || CAR_NOBODY; s.uniforms.uDrv = W.uDrv; s.uniforms.uCoat = W.uCoat; s.uniforms.uSkin = W.uSkin; s.uniforms.uHair = W.uHair;
   s.vertexShader = CAR_LOOK.vert + s.vertexShader.replace('#include <begin_vertex>', CAR_LOOK.vmain);
   s.fragmentShader = (o.near === false ? '' : '#define CAR_NEAR\n') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + CAR_LOOK.frag).replace('#include <lights_physical_fragment>', CAR_LOOK.look);
   return s;

@@ -360,7 +360,7 @@ function studioEnvironment(renderer) {
       c += vec3(1.0, 0.95, 0.85) * pow(max(dot(d, normalize(vec3(0.5, 0.7, 0.6))), 0.0), 20.0) * 3.0;
       gl_FragColor = vec4(c, 1.0); }`,
   })));
-  return new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04).texture;
+  return onFlatGround(() => new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04).texture); // js/avatar.js: on a hill the sphere of light would be culled
 }
 
 // ---------- Every frame ----------

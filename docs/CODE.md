@@ -57,6 +57,14 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/bonus.js` | What the box at the top says while you sit in something |
 | `js/convoy.js`, `js/longroad.js`, `js/raiders.js`, `js/oldsmoke.js` | Kesh: the moving ground and the wagons; the steps of the story; carts, raiders and jars; Captain Raxa's truck |
 | `js/roadpals.js`, `js/roadwind.js` | Kesh: the friends at road speed and the little map; smoke, dust and wind |
+| `js/earth.js`, `js/earthplan.js`, `js/earthcity.js`, `js/earthlook.js` | Earth: the world and its places; the plan of the town as a short sheet; houses, ground and water made from it; wet stone, lamps, mirror and rain |
+| `js/earthlink.js`, `js/earthload.js` | Earth: the names its parts share; its stone, models and people are fetched only when the ship sets course for it |
+| `js/earthgare.js`, `js/earthstation.js`, `js/earthhotel.js`, `js/earthmason.js`, `js/earthmarks.js`, `js/earthpieces.js`, `js/earthviaduct.js`, `js/earthquarter.js` | Earth: station, city hall, cathedral, bridges and the other great things |
+| `js/earthstreet.js`, `js/earththings.js`, `js/earthold.js`, `js/earthshade.js`, `js/earthgold.js`, `js/earthmood.js` | Earth: what stands and hangs in the streets, how it aged, shadows, the mended cracks, the mood of each quarter |
+| `js/earthtale.js`, `js/earthwords.js`, `js/earthjobs.js`, `js/earthjobview.js`, `js/earthmap.js` | Earth: the chapter, every spoken line, the jobs on foot, the map |
+| `js/wheels.js`, `js/jobs-wheels.js`, `js/wheelview.js`, `js/wheelbatch.js`, `js/carbodies.js`, `js/traffic.js`, `js/wardens.js` | Earth on wheels: what can be driven and how it feels, the jobs at a wheel, the drawing, the traffic, the wardens |
+| `js/crowd.js`, `js/crowdview.js`, `js/passer.js`, `js/passerfar.js`, `js/named.js` | Earth: everybody on foot, near and far, and the people with a name |
+| `js/inside.js` and the places in it | Earth: rooms and ways that have a scene of their own |
 | `js/kesh.js`, `js/buggy.js`, `js/smokebody.js`, `js/wyrm.js` | The modelled cart, raiders, sail buggy, body of Old Smoke and Sand Wyrm (`assets/kesh.js`, `assets/buggy.js`, `assets/oldsmoke.js`, `assets/wyrm.js`) |
 | `js/firstnight.js` | Kesh: the big brake, the first night, the well, and the convoy as it is afterwards |
 | `js/drive.js`, `js/rides.js` | One handling core for everything you drive; the sail buggy and the wind-up kart |
@@ -85,6 +93,9 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/captain.js`, `js/speedtest.js` | Captain's mode, and its speed test |
 | `js/ending.js`, `js/gate.js` | The end of the story; the Void Gate |
 | `js/wardrobe.js`, `js/cloth.js`, `js/kits.js`, `js/flora.js`, `js/greenwood.js`, `js/worldtrees.js` | Clothes, the cape, what people use, small plants, the trees |
+| `js/street.js` with `assets/street.js` | Street clothes of the hero: tracksuit, hoodie, quilted jacket, cap, beanie, sneakers |
+| `js/dress.js` | "Change clothes" in the pause menu, on the page of `js/avatar.js` |
+| `js/hangout.js` | People on Earth in street clothes: six who stand about, three among those who walk by |
 
 ## Features
 

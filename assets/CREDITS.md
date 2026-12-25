@@ -12,6 +12,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Hood | `donitz_monk_robe_hood` by donitz, MakeHuman community assets | CC0 |
 | Long skirt (shape) | `toigo_long_full_skirt` by Toigo, MakeHuman community assets | CC0 |
 | All haircuts and beards, headband, bandana, visor, helmets, crown, coat tails, belt, scarf, mask, cloth and leather | made for this game | same as the game |
+| Street clothes, caps and sneakers (`assets/street.js`) | made for this game | same as the game |
 | "Trooper" body (Vanguard) | Adobe Mixamo, from the three.js examples | Mixamo licence (royalty-free in projects) |
 | Rocks (moon_rock_02/03), barrel, military crate, fern | Poly Haven | CC0 |
 | Ground photos (grass, mud, sand, rock, snow), stone, bark, metal textures | Poly Haven | CC0 |
@@ -35,7 +36,8 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Instruments of the music: thumb piano, zither, marimba, glasses, chime, hand drums, tenor drum, shaker, claves and wood click (the clock), rising cymbal, bowed cymbal, bowed vibraphone, harpsichord | Versilian Studios and contributors, Versilian Community Sample Library (github.com/sgossner/VCSL) | CC0 1.0 |
 | Voices of the choir and the lone voice (`assets/orchestra11.js`): single notes of many singers, cut, tuned and put together as a choir | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo: VocalSet, zenodo.org/records/1193957 | CC BY 4.0 (changed) |
 | Stone of Earth (`assets/earth.js`): Cobblestone Floor 08, Asphalt 02, Stone Pavers, Dark Wooden Planks, Worn Plaster Wall, Red Brick 03, Medieval Blocks 05, Roof Slates 02; relief, brightness and height packed into one picture each | Poly Haven (polyhaven.com) | CC0 |
-| People of the rainy city on Earth (`assets/people.js`), the child of the last room (`assets/child.js`), Léonie, Voss and the other people with a name (`assets/named.js`): heads, eyes and hands (and the child's feet) started from "Body Male - Realistic", "Body Female - Realistic" and "Hand - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); faces reshaped, and hair, clothes, skeletons, movements and all textures made for this game | Blender Studio | CC0 |
+| People of the rainy city on Earth (`assets/people.js`, `assets/named.js`, `assets/child.js`): heads, eyes and hands (and one pair of feet) started from "Body Male - Realistic", "Body Female - Realistic" and "Hand - Realistic" by Dan Ulrich, "Human Base Meshes" 1.4.1 (https://download.blender.org/demo/asset-bundles/human-base-meshes/); faces reshaped, and hair, clothes, skeletons, movements and all textures made for this game | Blender Studio | CC0 |
+| Earth: cars, moped, boat and trolleybus (`cars-earth.js`), station, city hall and everything that stands in the streets (`earthforms.js`, `earthfigures.js`, `earthbell.js`, `earthroot.js`, `earthseat.js`) | made for this game | same as the game |
 | Instruments of the one record of Earth (`assets/orchestra13.js`): single notes, cut, tuned and played as one worn recording; the bells are computed | Versilian Studios and contributors, VSCO 2 Community Edition and Versilian Community Sample Library | CC0 |
 | Voices of the characters (`voices*.js`) | spoken by a computer with Kokoro-82M v1.0 by hexgrad (huggingface.co/hexgrad/Kokoro-82M) and the stock voices that come with it, some of them mixed or made a little larger or smaller; no voice was copied from a person for this game | model and voices: Apache 2.0 |
 | Bones of the dancers (`dancers.js`), re-shaped, reduced and dressed for this game | BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 |
@@ -48,6 +50,7 @@ Version 0.15 replaced the bodies of the man, the woman and the stout man (before
 Version 0.16.1 added no third-party assets: the clothes, flowers and grass are made in code. Its film curve in `js/gfx.js` uses the published AgX numbers (Troy Sobotka; short form by Benjamin Wrensch, MIT).
 Version 0.19 added the recorded singers of the choir (VocalSet), more notes from the two libraries of instruments, the bones of the dancers (BodyParts3D) and the lettering Cinzel, all named above.
 Version 0.19.1 added no third-party assets: the new Zapachou, Dracofour's new head, the face of the moss-back and the soapbox kart of Nocturne were made for this game.
+Version 0.21 added the stone, the people and the record of Earth, named above; everything else of Earth was made for this game.
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.

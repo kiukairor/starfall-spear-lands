@@ -28,7 +28,7 @@ const tyreGrip = g => mix(g.dry, g.wet, sstep(0.04, 0.4, G.rain ? G.rain.k : 0.5
 function startRide(kind, car = {}) {
   const V = VEHICLES[kind]; if (!V || !V.road) { startKart(Infinity, false, true); return G.kart; }
   if (roadRide()) getOut(true); if (car.x !== undefined) { G.player.x = car.x * PX; G.player.y = car.z * PX; } if (car.h !== undefined) G.player.angle = car.h;
-  startKart(Infinity, false, true, kind); const k = G.kart; Object.assign(k, { paint: car.c || pick(PAINTS[kind]), name: RIDE_NAME[kind], load: car.load || 0, dents: car.d || 0, worn: car.worn || 0, tickets: car.n || 0, loan: car.id, grip: 0.9, slope: 0, bank: 0, tiltX: 0, tiltZ: 0, heave: 0, heaveV: 0, vgs: 0, kerb: 0, deck: 0, sense: 0, ox: 0, oz: 0, felt: 0 }); if (V.road.hull) { k.keep = keepAfloat; k.lift = boatLift; } // js/boats.js
+  startKart(Infinity, false, true, kind); const k = G.kart; Object.assign(k, { paint: car.c || pick(PAINTS[kind]), name: RIDE_NAME[kind], load: car.load || 0, dents: car.d || 0, worn: car.worn || 0, tickets: car.n || 0, loan: car.id, pitch: 0, roll: 0, grip: 0.9, slope: 0, bank: 0, tiltX: 0, tiltZ: 0, heave: 0, heaveV: 0, vgs: 0, kerb: 0, deck: 0, sense: 0, ox: 0, oz: 0, felt: 0 }); if (V.road.hull) { k.keep = keepAfloat; k.lift = boatLift; } // js/boats.js
   if (kind === 'tug' && car.trailers !== 0) { const n = car.trailers || 3; k.trail = []; let x = G.player.x / PX - Math.cos(k.heading) * 1.3, z = G.player.y / PX - Math.sin(k.heading) * 1.3; for (let i = 0; i < n; i++) { x -= Math.cos(k.heading) * 1.35; z -= Math.sin(k.heading) * 1.35; k.trail.push({ x, z, h: k.heading, vs: 0, v: 0 }); x -= Math.cos(k.heading) * 0.95; z -= Math.sin(k.heading) * 0.95; } }
   return k;
 }
@@ -147,9 +147,22 @@ const CAR_LIVES = [3, 2, 1]; // how many such hits it takes, by level. Before th
 
 // Wedged: between two walls, across a lane, behind a post. Whoever has wanted to go on for a while and has not come three metres from the spot is brought back to the road, slowly, as if the
 // wheels had found their grip after all. Nobody mentions it. On the hardest level it takes much longer.
+// Stuck, for whatever reason: twelve seconds of pushing without getting away, and the small line under the goal says what helps, once per place. After twenty-five it says that R does it. Only R ever moves anybody: in a short dark the
+// vehicle then stands on the nearest free street, facing the way it leads; load, plates and time stay as they are. To and fro in a lane counts too, as long as it touches the walls.
+const cannotFree = k => k.kind === 'boat' || k.hall || k.air > 0 || !!k.keep || k.limit === 0 || k.stay || k.pull || k.leave || k.dead > 0 || !!JW.cut;
+function bogged(k, inp, x, z, hit, dt) {
+  const B = k.bog || (k.bog = { x, z, X: x, Z: z, t: 0, still: 0, said: 0 }); if (Math.hypot(x - B.X, z - B.Z) > 3) { B.X = x; B.Z = z; B.still = 0; } if (Math.hypot(x - B.x, z - B.z) > 9) { B.x = x; B.z = z; B.t = B.said = 0; CW.stuck = ''; }
+  if (CW.stuck && (CW.stuckT -= dt) < 0) CW.stuck = ''; if (cannotFree(k) || inp.throttle === 0) return; B.still += dt; if (hit || B.still > 2) B.t += dt; const say = t => { CW.stuck = t; CW.stuckT = 9; GUIDE.shown = Math.max(GUIDE.shown, 9); questBoxAt = -9; };
+  if (B.said < 1 && B.t > 12) { B.said = 1; const T = k.toldAt || (k.toldAt = []); if (!T.some(q => Math.hypot(q[0] - x, q[1] - z) < 9)) { T.push([x, z]); say(`Stuck? ${K('s')} backs up, ${K('e')} lets you out.`); } } else if (B.said < 2 && B.t > 25) { B.said = 2; say(`Still stuck? ${K('r')} puts you back on the road.`); }
+}
+function freeRide() { // R, js/earthtale.js
+  const k = roadRide(), B = k && k.bog; if (!B || B.t < 25 || cannotFree(k) || G.cine || G.dialogue) return false; const x = G.player.x / PX, z = G.player.y / PX; let Q = null, i = 0; if (JW.guide && (k.job || LD.on)) { Q = JW.guide.P; i = JW.guide.i; }
+  else { const g = earthGoal() || earthPlaces().busstop; CW.lane = null; const P = roadFrom(x, z, g), at = P[CW.lane ? CW.lane.road : 1]; if (P.length < 4 || !at) return false; Q = routeOf(P).P; let d = 1e9; Q.forEach((q, j) => { const e = Math.hypot(q[0] - at[0], q[1] - at[1]); if (e < d) { d = e; i = j; } }); }
+  k.bog = null; CW.stuck = ''; WHEELS.backs = (WHEELS.backs || 0) + 1; cutBlack(() => { if (roadRide() === k) { setBack(k, Q, Math.min(Q.length - 3, i + 2)); earthHelp(); } }, 0.3); return true;
+}
 function wayOut(k, inp, dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, S = k.outing; if (S) { if (S.t < 1) return; k.outing = null; k.wedge = null; }
-  const W = k.wedge || (k.wedge = { x, z, t: 0, hit: 0 }); W.hit -= dt; if (Math.hypot(x - W.x, z - W.z) > 3) { W.x = x; W.z = z; W.t = 0; } if (inp.throttle !== 0 && W.hit > 0) W.t += dt; if (W.t < [11, 15, 50][easyWay()] || k.kind === 'boat' || k.hall || k.air > 0 || k.keep) return; W.t -= 4;
+  const W = k.wedge || (k.wedge = { x, z, t: 0, hit: 0 }); W.hit -= dt; if (Math.hypot(x - W.x, z - W.z) > 3) { W.x = x; W.z = z; W.t = 0; } if (inp.throttle !== 0 && W.hit > 0) W.t += dt; bogged(k, inp, x, z, W.hit > 0, dt); if (W.t < [11, 15, 50][easyWay()] || k.kind === 'boat' || k.hall || k.air > 0 || k.keep) return; W.t -= 4;
   const g = JW.guide, L = [], see = (X, Z, h) => { if (Math.hypot(X - x, Z - z) < 18) L.push([X, Z, h]); }; if (g && k.job) for (const j of [0, 1, 2, 3, 4, -1, -2, 5, 6, -3, -4, 7, 8]) { const i = g.i + j, P = g.P; if (i > 0 && i + 1 < P.length) see(P[i][0], P[i][1], Math.atan2(P[i + 1][1] - P[i - 1][1], P[i + 1][0] - P[i - 1][0])); }
   const q = lanePoint(x, z, VEHICLES[k.kind].road.wid > 2.2 ? 5 : 0); if (q) for (const o of [0, 3, -3, 6, -6, 9, -9, 12]) { const a = alongLane(q.l, Math.max(0.1, q.s + o)); see(a.x, a.z, Math.abs(angleOff(k.heading, a.h)) > Math.PI / 2 && !k.job ? a.h + Math.PI : a.h); }
   for (const [X, Z, h] of L) { if (touchBody({ x: X * PX, y: Z * PX }, h, k.kind, k)) continue; const far = Math.hypot(X - x, Z - z), a = angleOff(k.heading, h); k.outing = { t: 0, T: Math.max(1.6, far / 1.5, Math.abs(a) / 0.5), x, z, X, Z, h: k.heading, a }; k.speed = 0; WHEELS.outs = (WHEELS.outs || 0) + 1; return; }
