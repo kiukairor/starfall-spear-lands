@@ -1,13 +1,13 @@
-// The hero's cape as real cloth. The upper rows lie on the shoulders: they are measured on the body that wears them, clothes and all, and move with chest, collarbones and arms
+// Capes as real cloth. The upper rows lie on the shoulders: they are measured on the body that wears them, clothes and all, and move with chest, collarbones and arms
 // (from the neck over both shoulders, in front to a clasp at each collarbone). Below them hangs a small net of points, pulled down by its weight and back by the wind of walking, kept out
-// of the body, the arms and the legs. Everybody else wears the painted wave of js/humans.js.
+// of the body, the arms and the legs.
 const CLOTH = { nx: 15, ny: 14, pin: 4, fits: new Map(), due: [] }; // pin: rows that lie on the body
 // The body around the shoulders as seen from a point inside the chest: how far out it goes in every direction. Everything in the space of the chest socket (x left, y up, z forward).
-function shoulderMap(root, base, bones, chest, skin) {
+function shoulderMap(root, base, bones, chest, skin, size) {
   const clip = base.clips.Idle_Loop || Object.values(base.clips)[0], list = base.ids.map(id => bones[id]), was = list.map(b => b.quaternion.clone()), hips = bones.hips.position.clone(), q = new Float32Array(list.length * 4), hp = new THREE.Vector3();
   samplePose(clip, 0, true, q, hp); list.forEach((b, i) => b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize()); bones.hips.position.copy(hp); root.updateMatrixWorld(true); // standing, arms down: that is how one puts a cape on
   const seat = chest.matrixWorld.clone(); // where x is the line of the shoulders and y is up; the socket of the armored body stands askew, so there it is made anew
-  if (!base.folk) { const p = id => bones[id].getWorldPosition(new THREE.Vector3()), l = p('armL'), r = p('armR'), X = l.clone().sub(r).setY(0).normalize(), Y = new THREE.Vector3(0, 1, 0), k = Math.cbrt(Math.abs(seat.determinant())); seat.makeBasis(X, Y, X.clone().cross(Y)).scale(new THREE.Vector3(k, k, k)).setPosition((l.x + r.x) / 2, (l.y + r.y) / 2 - 0.18 * k, (l.z + r.z) / 2); }
+  if (!base.folk) { const p = id => bones[id].getWorldPosition(new THREE.Vector3()), l = p('armL'), r = p('armR'), X = l.clone().sub(r).setY(0).normalize(), Y = new THREE.Vector3(0, 1, 0); seat.makeBasis(X, Y, X.clone().cross(Y)).scale(new THREE.Vector3(size, size, size)).setPosition((l.x + r.x) / 2, (l.y + r.y) / 2 - 0.18 * size, (l.z + r.z) / 2); }
   const back = seat.clone().invert(), at = id => bones[id].getWorldPosition(new THREE.Vector3()).applyMatrix4(back), aL = at('armL'), aR = at('armR'), nk = at('neck'), hd = at('head'), J = { x: (aL.x - aR.x) / 2, y: (aL.y + aR.y) / 2, z: (aL.z + aR.z) / 2 }, top = J.y + 0.085, C = { x: (aL.x + aR.x) / 2, y: J.y - 0.11, z: mix(J.z, nk.z, 0.4) };
   const g = skin.geometry, a = g.attributes, S = skin.skeleton, X = base.boneIx, ok = new Set(['hips', 'upLegL', 'upLegR', 'spine', 'spine1', 'spine2', 'neck', 'shoulderL', 'shoulderR', 'armL', 'armR'].map(k => X[k])), folk = a.part.itemSize > 1, n = a.position.count, M = S.bones.map((b, i) => ok.has(i) ? new THREE.Matrix4().multiplyMatrices(back, b.matrixWorld).multiply(S.boneInverses[i]).multiply(skin.bindMatrix).elements : null);
   const Q = new Float32Array(n * 3).fill(99), P = a.position.array, si = a.skinIndex.array, sw = a.skinWeight.array, own = new Int16Array(n).fill(-1);
@@ -38,9 +38,9 @@ function farOut(m, x, y, z) {
   return (m[o + a] * (1 - p) + m[o + b] * p) * (1 - q) + (m[o + MAP_A + a] * (1 - p) + m[o + MAP_A + b] * p) * q;
 }
 // Cut and place of the cape on this body: P all points of the net at rest, L the threads between them, pins which bones carry the upper rows, and the collar.
-function capeCut(root, base, bones, chest, skin, key) {
+function capeCut(root, base, bones, chest, skin, key, size) {
   if (CLOTH.fits.has(key)) return CLOTH.fits.get(key);
-  const B = shoulderMap(root, base, bones, chest, skin), { nx, ny, pin } = CLOTH, P = new Float32Array(nx * ny * 3), id = (i, j) => (j * nx + i) * 3, { J, C } = B, V = (x, y, z) => new THREE.Vector3(x, y, z), OUT = 0.015, ends = base.folk ? 2.72 : 2.05;
+  const B = shoulderMap(root, base, bones, chest, skin, size), { nx, ny, pin } = CLOTH, P = new Float32Array(nx * ny * 3), id = (i, j) => (j * nx + i) * 3, { J, C } = B, V = (x, y, z) => new THREE.Vector3(x, y, z), OUT = 0.015, ends = base.folk ? 2.72 : 2.05;
   // The neckline: where the collar of whatever is worn below ends, round the neck to both collarbones.
   const ring = []; for (let i = 0; i < nx; i++) { const f = (i / (nx - 1) * 2 - 1) * ends, sx = Math.sin(f), cz = -Math.cos(f); let r = J.x * 0.47 + 0.004; while (r < J.x * (base.folk ? 0.58 : 0.8) && B.drop(B.neck.x + sx * r, B.neck.z + cz * r) > B.top + 0.016) r += 0.004; ring.push(r); }
   for (let i = 0; i < nx >> 1; i++) ring[i] = ring[nx - 1 - i] = Math.max(ring[i], ring[nx - 1 - i]);
@@ -78,7 +78,7 @@ function capeCut(root, base, bones, chest, skin, key) {
     if (j + 2 < ny) link(at2(i, j), at2(i, j + 2), 0.22);
   }
   const down = new Float32Array(nx * ny), long = new Float32Array(nx * ny); for (let j = 1; j < ny; j++) for (let i = 0; i < nx; i++) { const a = id(i, j), b = id(i, j - 1), d = Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]); long[a / 3] = long[b / 3] + d; if (j >= pin) down[a / 3] = down[b / 3] + d; }
-  const cut = { P, ends: [P[0], P[1], P[2], P[nx * 3 - 3], P[nx * 3 - 2], P[nx * 3 - 1]], L: new Float32Array(L), down, long, pins, B: { J, C, bk: B.bk, trunk: B.trunk.map(([a, b]) => [a + 0.012, b + 0.014]), legs: [Math.min(B.leg, 0.125) + 0.012, 0.1], seat: B.seat, low: B.leg > 0.13 ? clamp(B.low + 0.06, 0.5, 0.75) : 0.5, arm: B.arm + 0.012, cap: B.cap + 0.01 }, clasp: capeClasp(P, B, base.folk) }; CLOTH.fits.set(key, cut); return cut;
+  const cut = { P, ends: [P[0], P[1], P[2], P[nx * 3 - 3], P[nx * 3 - 2], P[nx * 3 - 1]], L: new Float32Array(L), down, long, pins, B: { J, C, bk: B.bk, trunk: B.trunk.map(([a, b]) => [a + 0.012, b + 0.014]), legs: [Math.min(B.leg, 0.125) + 0.012, 0.1], seat: B.seat, low: B.leg > 0.13 ? clamp(B.low + 0.06, 0.5, 0.75) : 0.5, arm: B.arm + 0.004, cap: B.cap + 0.002, flat: !base.folk }, clasp: capeClasp(P, B, base.folk) }; CLOTH.fits.set(key, cut); return cut;
 }
 // Cloth lies on top of what it covers: in the depth of the picture (nowhere else) it is up to 3 cm nearer, so that no seam or button of a jacket comes through a fold. rest.z: how much.
 function capeNear(sh) {
@@ -113,10 +113,10 @@ function capeClasp(P, B, chain) {
 }
 // The collar, turned down over the shoulders: part of the same mesh as the cape, behind the points of the net. F: the fine net; pos, nor: where to write.
 const COLLAR = { rows: 9, stand: [[-0.004, -0.010], [-0.006, 0.010], [-0.003, 0.024], [0.004, 0.029], [0.013, 0.023]], fall: [[0.42, 0.014], [0.72, 0.012], [1, 0.0095], [1, 0.001]] };
-function drawCollar(F, X, C, pos, nor, o0) {
+function drawCollar(F, X, { C, flat }, pos, nor, o0) { // on armor it lies flat
   const put = (i, k, x, y, z) => { const o = (o0 + k * X + i) * 3; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; };
   for (let i = 0; i < X; i++) {
-    const u = Math.abs(i / (X - 1) * 2 - 1), wide = 0.05 - 0.006 * u, low = 1 - 0.4 * u ** 6, a = i * 3, bx = F[a], by = F[a + 1], bz = F[a + 2]; let qx = bx - C.x, qz = bz - C.z + 0.02, k = 0; const l = Math.hypot(qx, qz) || 1; qx /= l; qz /= l;
+    const u = Math.abs(i / (X - 1) * 2 - 1), wide = flat ? 0.045 - 0.03 * u ** 4 : 0.05 - 0.006 * u, low = flat ? 0.3 - 0.28 * u ** 4 : 1 - 0.4 * u ** 6, a = i * 3, bx = F[a], by = F[a + 1], bz = F[a + 2]; let qx = bx - C.x, qz = bz - C.z + 0.02, k = 0; const l = Math.hypot(qx, qz) || 1; qx /= l; qz /= l;
     for (const [r, h] of COLLAR.stand) put(i, k++, bx + qx * r, by + h * (h > 0 ? low : 1), bz + qz * r);
     let j = 0, was = 0, len = 0, x = bx, y = by, z = bz; // along the cape, so far down as the collar is wide
     for (const [part, h] of COLLAR.fall) {
@@ -132,9 +132,9 @@ function gridNormals(F, nor, o, X, Y) {
     const x = bz * ay - by * az, y = bx * az - bz * ax, z = by * ax - bx * ay, d = Math.sqrt(x * x + y * y + z * z) || 1; nor[k * 3] = x / d; nor[k * 3 + 1] = y / d; nor[k * 3 + 2] = z / d;
   }
 }
-// chest: the socket on the chest; skin: the drawn body, with everything that is worn on it.
-function makeCloth(color, chest, root, base, bones, skin, key) {
-  const { nx, ny, pin } = CLOTH, cut = capeCut(root, base, bones, chest, skin, key), X = nx * 2 - 1, near = (i, j) => Math.max(clamp((0.96 - Math.abs(i / (X - 1) * 2 - 1)) * 5, 0, 1), clamp((j - 1) / 2, 0, 1)), Y = ny * 2 - 1, net = X * Y, n = net + X * COLLAR.rows, g = new THREE.BufferGeometry(), rest = new Float32Array(n * 3), idx = [];
+// chest: the socket on the chest; skin: the drawn body, with everything that is worn on it; size: of the wearer, 1 is a grown-up.
+function makeCloth(color, chest, root, base, bones, skin, key, size) {
+  const { nx, ny, pin } = CLOTH, cut = capeCut(root, base, bones, chest, skin, key, size), X = nx * 2 - 1, near = (i, j) => Math.max(clamp((0.96 - Math.abs(i / (X - 1) * 2 - 1)) * 5, 0, 1), clamp((j - 1) / 2, 0, 1)), Y = ny * 2 - 1, net = X * Y, n = net + X * COLLAR.rows, g = new THREE.BufferGeometry(), rest = new Float32Array(n * 3), idx = [];
   const quads = (o, w, h) => { for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) { const a = o + j * w + i; idx.push(a - w - 1, a - w, a - 1, a - w, a, a - 1); } }; quads(0, X, Y); quads(net, X, COLLAR.rows);
   for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { const c = Math.min(nx - 1, i >> 1), a = (j >> 1) * nx + c, b = Math.min(ny - 1, (j + 1) >> 1) * nx + c, e = (ny - 1) * nx + c; rest.set([i / (X - 1) * 2 - 1, (cut.long[a] + cut.long[b]) / 2 / cut.long[e], near(i, j / 2)], (j * X + i) * 3); }
   for (const [k, s] of [['position', 3], ['normal', 3], ['dip', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('rest', new THREE.BufferAttribute(rest, 3)); g.setIndex(idx);
@@ -145,7 +145,7 @@ function makeCloth(color, chest, root, base, bones, skin, key) {
   return c;
 }
 const HF = new THREE.Vector3(); // which way the hips look
-const CL = { m: new THREE.Matrix4(), i: new THREE.Matrix4(), v: new THREE.Vector3(), o: new THREE.Vector3(), c: new THREE.Vector3(), f: new THREE.Vector3(), r: new THREE.Vector3(), legs: Array.from({ length: 6 }, () => new THREE.Vector3()), arms: Array.from({ length: 6 }, () => new THREE.Vector3()) };
+const CL = { hull: new Float32Array(CLOTH.nx * CLOTH.ny), m: new THREE.Matrix4(), i: new THREE.Matrix4(), v: new THREE.Vector3(), o: new THREE.Vector3(), c: new THREE.Vector3(), f: new THREE.Vector3(), r: new THREE.Vector3(), g: new THREE.Vector3(), up: new THREE.Vector3(), legs: Array.from({ length: 6 }, () => new THREE.Vector3()), arms: Array.from({ length: 6 }, () => new THREE.Vector3()) };
 // The cape takes its step when the picture is drawn: only then arms and chest are where they will be seen (after the pose come the hands on the spear, the wheel, the lamp).
 function clothDue(model, c, dt) { if (c.due > 0) stepCloth(model, c, c.due); c.due = dt; c.model = model; if (!c.listed) { c.listed = true; CLOTH.due.push(c); } } // not drawn since the last time? then that step is made first
 function settleCloth(scene) {
@@ -164,18 +164,20 @@ function stepCloth(model, c, dt) {
   const vx = (ox - c.at.x) / dt, vy = (oy - c.at.y) / dt, vz = (oz - c.at.z) / dt, sp = Math.hypot(vx, vy, vz), k0 = sp > 40 ? 0 : Math.min(1, 8.5 / Math.max(sp, 0.01)); c.at.copy(CL.o);
   if (c.fresh || !(P[N * 3 - 1] < 9)) { for (let k = F0; k < N; k++) put(k); hold(); Q.set(P); c.fresh = false; c.wind.set(0, 0, 0); }
   c.wind.lerp(CL.v.set(-vx * k0, -vy * k0 * 0.6, -vz * k0), Math.min(1, dt * 9)); c.t += dt;
-  const steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, W = c.wind, wsp = Math.hypot(W.x, W.z), air = 0.45, fall = u.afloat ? -9 : 0, gx = Math.sin(c.t * 0.7) * air, gz = Math.cos(c.t * 0.53 + 1) * air;
+  const steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, W = c.wind, wsp = Math.hypot(W.x, W.z), air = 0.45, wet = u.afloat ? 2 : u.anim && u.anim.base && /^Swim/.test(u.anim.base.name) ? 1 : 0, fall = wet ? -9 : 0, weight = [9.8, 1.5, 0][wet], gx = Math.sin(c.t * 0.7) * air, gz = Math.cos(c.t * 0.53 + 1) * air;
   // The body: an oval from the hips to the shoulders, and round knees and heels.
   CL.f.set(M[8], 0, M[10]).normalize(); CL.r.set(CL.f.z, 0, -CL.f.x); CL.c.setFromMatrixPosition(CL.m).sub(CL.o); const sy = CL.c.y, H = u.hipsBone; H.updateWorldMatrix(true, false); const hp = CL.v.setFromMatrixPosition(H.matrixWorld).sub(CL.o), hx = hp.x, hy = hp.y, hz = hp.z;
   if (!c.legs) c.legs = ['upLegL', 'legL', 'footL', 'upLegR', 'legR', 'footR'].map(n => u.bones[u.base.ids.indexOf(n)]); c.legs.forEach((b, i) => { b.updateWorldMatrix(true, false); CL.legs[i].setFromMatrixPosition(b.matrixWorld).sub(CL.o); }); const K = CL.legs, LG = R0.B.legs, bk = R0.B.bk, BC = R0.B.C, bx = CL.f.x, bz = CL.f.z; CL.i.copy(CL.m).invert(); const N1 = CL.i.elements;
   { const l = K[0], r = K[3], d = Math.hypot(l.x - r.x, l.z - r.z) || 1; HF.set(-(l.z - r.z) / d, 0, (l.x - r.x) / d); if (HF.x * bx + HF.z * bz < 0.2) HF.copy(CL.f); }
+  // Lying (swimming, rolling, fallen) the trunk is measured along the back and not from the ground up.
+  const ax = CL.c.x - hx, ay = CL.c.y - hy, az = CL.c.z - hz, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, lying = ay / al < 0.6, V = CL.up.set(ax / al, ay / al, az / al), Fw = CL.g; if (lying) { Fw.set(M[8], M[9], M[10]); Fw.addScaledVector(V, -Fw.dot(V)).normalize(); } else Fw.set(bx, 0, bz); const fX = Fw.x, fY = Fw.y, fZ = Fw.z, sX = V.y * fZ - V.z * fY, sY = V.z * fX - V.x * fZ, sZ = V.x * fY - V.y * fX;
   const B0 = R0.B, [T0, T1, T2] = B0.trunk;
   for (let q = 0; q < steps; q++) {
     const kk = h / c.dt * Math.exp(-h * 1.1); c.dt = h; const a2 = h * h;
     for (let k = F0; k < N; k++) {
       const i = k * 3, j = (k / nx) | 0, col = k - j * nx, x = P[i], y = P[i + 1], z = P[i + 2], dx = (x - Q[i]) * kk, dy = (y - Q[i + 1]) * kk, dz = (z - Q[i + 2]) * kk, gust = Math.sin(c.t * 11 - j * 0.85 + col * 0.45) * wsp * 0.9 + Math.sin(c.t * 1.9 - j * 0.5 + col * 0.3) * 0.5, drag = 3.1;
       Q[i] = x; Q[i + 1] = y; Q[i + 2] = z;
-      P[i] = x + dx + (fall * M[4] + (W.x + gx - dx / h) * drag + CL.r.x * gust) * a2; P[i + 1] = y + dy + (fall * M[5] + (W.y - dy / h) * drag * 0.5 + (u.afloat ? 0 : wsp * 0.5 - 9.8)) * a2; P[i + 2] = z + dz + (fall * M[6] + (W.z + gz - dz / h) * drag + CL.r.z * gust) * a2;
+      P[i] = x + dx + (fall * M[4] + (W.x + gx - dx / h) * drag + CL.r.x * gust) * a2; P[i + 1] = y + dy + (fall * M[5] + (W.y - dy / h) * drag * 0.5 + (wet ? 0 : wsp * 0.5) - weight) * a2; P[i + 2] = z + dz + (fall * M[6] + (W.z + gz - dz / h) * drag + CL.r.z * gust) * a2;
     }
     if (!q) hold();
     const L = R0.L;
@@ -185,7 +187,8 @@ function stepCloth(model, c, dt) {
     }
     for (let k = F0; k < N; k++) {
       const i = k * 3, row = (k / nx) | 0; let x = P[i], y = P[i + 1], z = P[i + 2]; const t = clamp((y - hy) / Math.max(0.1, sy - hy), 0, 1), cx = mix(hx, CL.c.x, t), cz = mix(hz, CL.c.z, t), fx0 = mix(HF.x, bx, t), fz0 = mix(HF.z, bz, t), fl = 1 / Math.sqrt(fx0 * fx0 + fz0 * fz0), fx = fx0 * fl, fz = fz0 * fl;
-      if (y > hy - B0.low * s) { const lx = (x - cx) * fz - (z - cz) * fx, lz = (x - cx) * fx + (z - cz) * fz, below = clamp((hy - y) / (0.25 * s), 0, 1), A = (y > hy ? mix(T1[0], T0[0], t) : mix(T1[0], T2[0], below)) * s, B = (y > hy ? mix(T1[1], T0[1], t) : mix(T1[1], T2[1], below)) * s, ea = lx * lx / (A * A), eb = lz * lz / (B * B), d = Math.sqrt(Math.sqrt(ea * ea + eb * eb)); if (d < 1) { const back = lz > 0 && Math.abs(lx) < A * 0.8 ? -1 : 1, g = 1 / Math.max(d, 0.08), nx2 = lx * g, nz2 = lz * g * back; x = cx + fz * nx2 + fx * nz2; z = cz - fx * nx2 + fz * nz2; } }
+      if (lying) { const dx = x - hx, dy = y - hy, dz = z - hz, v = dx * V.x + dy * V.y + dz * V.z; if (v > -B0.low * s && v < al + 0.12 * s) { const lx = dx * sX + dy * sY + dz * sZ, lz = dx * fX + dy * fY + dz * fZ, t = clamp(v / al, 0, 1), below = clamp(-v / (0.25 * s), 0, 1), A = (v > 0 ? mix(T1[0], T0[0], t) : mix(T1[0], T2[0], below)) * s, B = (v > 0 ? mix(T1[1], T0[1], t) : mix(T1[1], T2[1], below)) * s; if (Math.abs(lx) < A && lz < 0.45 * s) { const back = -B * Math.sqrt(Math.sqrt(1 - (lx / A) ** 4)); if (lz > back) { const q = back - lz; x += fX * q; y += fY * q; z += fZ * q; } } } }
+      else if (y > hy - B0.low * s) { const lx = (x - cx) * fz - (z - cz) * fx, lz = (x - cx) * fx + (z - cz) * fz, below = clamp((hy - y) / (0.25 * s), 0, 1), A = (y > hy ? mix(T1[0], T0[0], t) : mix(T1[0], T2[0], below)) * s, B = (y > hy ? mix(T1[1], T0[1], t) : mix(T1[1], T2[1], below)) * s, ea = lx * lx / (A * A), eb = lz * lz / (B * B), d = Math.sqrt(Math.sqrt(ea * ea + eb * eb)); if (d < 1) { const back = lz > 0 && Math.abs(lx) < A * 0.8 ? -1 : 1, g = 1 / Math.max(d, 0.08), nx2 = lx * g, nz2 = lz * g * back; x = cx + fz * nx2 + fx * nz2; z = cz - fx * nx2 + fz * nz2; } }
       if (row < pin + 3) { // the shoulder blades, as they were measured
         const X = x + ox, Y = y + oy, Z = z + oz, a = N1[0] * X + N1[4] * Y + N1[8] * Z + N1[12] - BC.x, b = N1[1] * X + N1[5] * Y + N1[9] * Z + N1[13] - BC.y, d = N1[2] * X + N1[6] * Y + N1[10] * Z + N1[14] - BC.z, l = Math.sqrt(a * a + b * b + d * d);
         if (l < 0.4 && l > 0.02 && d < 0.05 && b > l * -0.36) { const r = farOut(bk, a, b, d) + 0.012; if (l < r) { const g = r / l - 1; x += (M[0] * a + M[4] * b + M[8] * d) * g; y += (M[1] * a + M[5] * b + M[9] * d) * g; z += (M[2] * a + M[6] * b + M[10] * d) * g; } }
@@ -196,11 +199,11 @@ function stepCloth(model, c, dt) {
       for (let e = 0; e < 4; e++) {
         const J1 = e < 2 ? limb : K; if (!J1 || e > 1 && row < pin + 2) continue; const h = left + (e & 1), a = J1[h], b = J1[h + 1], ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, w = clamp(((x - a.x) * ux + (y - a.y) * uy + (z - a.z) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1), Y = y - a.y - uy * w, r = s * (e === 0 ? mix(B0.cap, B0.arm, Math.min(1, w * 1.8)) + Math.max(0, w - 0.7) * 0.04 : e === 1 ? B0.arm + 0.012 - 0.03 * w : e === 2 ? LG[0] : mix(LG[0], LG[1], w)); let X = x - a.x - ux * w, Z = z - a.z - uz * w;
         if (e < 2 && w > 0 && w < 1) { const o = (X * CL.r.x + Z * CL.r.z) * (left ? -1 : 1) - r; if (o > 0 && o < r) { const q = o * (left ? -0.6 : 0.6); X -= CL.r.x * q; Z -= CL.r.z * q; x -= CL.r.x * q; z -= CL.r.z * q; } } // an edge does not come round the elbow
-        const d = Math.sqrt(X * X + Y * Y + Z * Z), ahead = X * bx + Z * bz;
-        if (d >= r && ahead > 0 && ahead < 0.35 && e < 2 && row > pin && d * d - ahead * ahead < 0.5 * r * r) { const q = ahead + Math.sqrt(r * r - d * d + ahead * ahead); x -= bx * q; z -= bz * q; } // a fast elbow has gone past it: back behind the arm
-        else if (d < r) { const lz = X * bx + Z * bz, turn = lz > 0 ? 2 * lz : 0, g = r / Math.max(d, 0.01); x = a.x + ux * w + (X - bx * turn) * g; y = a.y + uy * w + Y * g; z = a.z + uz * w + (Z - bz * turn) * g; }
+        const d = Math.sqrt(X * X + Y * Y + Z * Z), ahead = X * fX + Y * fY + Z * fZ;
+        if (d >= r && ahead > 0 && ahead < 0.35 && e < 2 && row > pin && d * d - ahead * ahead < 0.5 * r * r) { const q = ahead + Math.sqrt(r * r - d * d + ahead * ahead); x -= fX * q; y -= fY * q; z -= fZ * q; } // a fast elbow has gone past it: back behind the arm
+        else if (d < r) { const turn = ahead > 0 ? 2 * ahead : 0, g = r / Math.max(d, 0.01); x = a.x + ux * w + (X - fX * turn) * g; y = a.y + uy * w + (Y - fY * turn) * g; z = a.z + uz * w + (Z - fZ * turn) * g; }
       }
-      if (y < 0.03 && !u.afloat) y = 0.03;
+      if (y < 0.03 && !wet) y = 0.03;
       const p = (A0 + k % nx) * 3, X = x - P[p], Y = y - P[p + 1], Z = z - P[p + 2], d = Math.sqrt(X * X + Y * Y + Z * Z), far = R0.down[k] * s * (row < pin + 5 ? 1.12 : 1.04); if (d > far) { const g = far / d; x = P[p] + X * g; y = P[p + 1] + Y * g; z = P[p + 2] + Z * g; } // it never stretches
       P[i] = x; P[i + 1] = y; P[i + 2] = z;
     }
@@ -211,11 +214,28 @@ function stepCloth(model, c, dt) {
 function drawCloth(c, P, I) {
   const { nx, ny } = CLOTH, { X, Y } = c, F = c.fine, g = c.m.geometry, pos = g.attributes.position.array, nor = g.attributes.normal.array, dip = g.attributes.dip.array, ox = CL.o.x, oy = CL.o.y, oz = CL.o.z;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = (j * nx + i) * 3, b = (j * 2 * X + i * 2) * 3; if (I) { const x = P[a] + ox, y = P[a + 1] + oy, z = P[a + 2] + oz; F[b] = I[0] * x + I[4] * y + I[8] * z + I[12]; F[b + 1] = I[1] * x + I[5] * y + I[9] * z + I[13]; F[b + 2] = I[2] * x + I[6] * y + I[10] * z + I[14]; } else { F[b] = P[a]; F[b + 1] = P[a + 1]; F[b + 2] = P[a + 2]; } }
+  // Heavy cloth hangs over an arm like a sheet over a chair: it goes straight from one thing that holds it out to the next, down every column and, half as much, across (z: forward).
+  if (I) {
+    const top = CLOTH.pin - 1, low = ny - 2, H = CL.hull, at = (j, i) => (j * 2 * X + i * 2) * 3;
+    for (let i = 0; i < nx; i++) {
+      for (let j = top + 1; j < low; j++) { const k = at(j, i), y = F[k + 1]; let z = F[k + 2]; for (let a = Math.max(top, j - 5); a < j; a++) for (let e = j + 1; e <= Math.min(low, j + 5); e++) { const p = at(a, i), q = at(e, i), d = F[p + 1] - F[q + 1]; if (d < 0.05) continue; const t = (F[p + 1] - y) / d; if (t > 0 && t < 1) z = Math.min(z, F[p + 2] + (F[q + 2] - F[p + 2]) * t); } H[j * nx + i] = Math.max(-0.07, z - F[k + 2]) * 0.9; }
+      for (let j = top + 1; j < low; j++) F[at(j, i) + 2] += H[j * nx + i];
+    }
+    for (let j = top + 1; j < top + 7; j++) {
+      for (let i = 1; i < nx - 1; i++) { const k = at(j, i), x = F[k]; let z = F[k + 2]; for (let a = Math.max(0, i - 5); a < i; a++) for (let e = i + 1; e <= Math.min(nx - 1, i + 5); e++) { const p = at(j, a), q = at(j, e), d = F[q] - F[p]; if (d < 0.03) continue; const t = (x - F[p]) / d; if (t > 0 && t < 1) z = Math.min(z, F[p + 2] + (F[q + 2] - F[p + 2]) * t); } H[i] = Math.max(-0.05, z - F[k + 2]) * 0.55; }
+      for (let i = 1; i < nx - 1; i++) F[at(j, i) + 2] += H[i];
+    }
+    for (let j = top + 1; j < top + 7; j++) for (let i = 0; i < nx; i++) { const k = at(j, i) + 2, u = X * 6, d = F[k] - (F[k - u] + F[k + u]) / 2; if (d < 0) F[k] -= Math.max(d * 0.5, -0.012); }
+  }
   for (let j = 0; j < Y; j += 2) for (let i = 1; i < X; i += 2) { const k = j * X + i, l = k - 1, r = k + 1, l2 = i > 2 ? k - 3 : l, r2 = i < X - 2 ? k + 3 : r; for (let e = 0; e < 3; e++) F[k * 3 + e] = (F[l * 3 + e] + F[r * 3 + e]) * 0.5625 - (F[l2 * 3 + e] + F[r2 * 3 + e]) * 0.0625; }
   for (let j = 1; j < Y; j += 2) for (let i = 0; i < X; i++) { const k = j * X + i, l = k - X, r = k + X, l2 = j > 2 ? k - 3 * X : l, r2 = j < Y - 2 ? k + 3 * X : r; for (let e = 0; e < 3; e++) F[k * 3 + e] = (F[l * 3 + e] + F[r * 3 + e]) * 0.5625 - (F[l2 * 3 + e] + F[r2 * 3 + e]) * 0.0625; }
+  if (I) for (const e of [1, 4]) { // an elbow swings back between two points of the net: the fine cloth goes round it
+    const a = CL.arms[e], b = CL.arms[e - 1], h = CL.arms[e + 1], bx = a.x - (b.x + h.x) / 2, by = a.y - (b.y + h.y) / 2, bz = a.z - (b.z + h.z) / 2, k = 0.045 / Math.max(0.08, Math.sqrt(bx * bx + by * by + bz * bz)), x = a.x + bx * k + ox, y = a.y + by * k + oy, z = a.z + bz * k + oz, ex = I[0] * x + I[4] * y + I[8] * z + I[12], ey = I[1] * x + I[5] * y + I[9] * z + I[13], ez = I[2] * x + I[6] * y + I[10] * z + I[14], R = c.cut.B.arm + 0.012, i0 = e === 1 ? X >> 1 : 0, i1 = e === 1 ? X : X + 1 >> 1;
+    for (let j = CLOTH.pin * 2 - 1; j < CLOTH.pin * 2 + 13; j++) for (let i = i0; i < i1; i++) { const q = (j * X + i) * 3, dx = F[q] - ex, dy = F[q + 1] - ey, d = R * R - dx * dx - dy * dy; if (d > 0) { const back = ez - Math.sqrt(d); if (F[q + 2] > back && F[q + 2] < ez + 0.4) F[q + 2] = back; } }
+  }
   pos.set(F); gridNormals(F, nor, 0, X, Y);
   for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { const k = j * X + i, q = k * 3, l = (i > 2 ? k - 3 : k - i) * 3, r = (i < X - 3 ? k + 3 : k - i + X - 1) * 3; dip[k] = (((F[l] + F[r]) / 2 - F[q]) * nor[q] + ((F[l + 1] + F[r + 1]) / 2 - F[q + 1]) * nor[q + 1] + ((F[l + 2] + F[r + 2]) / 2 - F[q + 2]) * nor[q + 2]) * 22; }
-  drawCollar(F, X, c.cut.B.C, pos, nor, X * Y);
+  drawCollar(F, X, c.cut.B, pos, nor, X * Y);
   { // the clasps go with the two ends of the neckline
     const E = c.cut.ends, o = (X - 1) * 3, k = c.clasp; k.position.set((F[0] + F[o] - E[0] - E[3]) / 2, (F[1] + F[o + 1] - E[1] - E[4]) / 2, (F[2] + F[o + 2] - E[2] - E[5]) / 2);
   }
