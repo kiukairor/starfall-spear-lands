@@ -210,12 +210,12 @@ function folkMaterial(base, o, tints, extra) {
   const m = new THREE.MeshStandardMaterial({ map: base.look.map, normalMap: base.look.nor, metalness: 0, roughness: 1, envMapIntensity: 0.6, side: THREE.DoubleSide });
   m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
   const B = extra.build || {}, u = { tint: { value: tints }, stuffs: { value: STUFF_LOOK }, bodyUp: { value: base.up }, puff: { value: o.puff || 0 }, act: { value: new THREE.Vector2() }, build: { value: new THREE.Vector4(B.belly || 0, B.chest || 0, B.hips || 0, B.limbs || 0) },
-    ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, street: { value: extra.street ? STREET.pic : FOLK.sheet || base.look.map }, streetN: { value: extra.street ? STREET.nor : FOLK.sheetN || base.look.nor }, streetC: { value: extra.street || FOLK.noStreet }, noMark: { value: extra.street && extra.street.plain ? 1 : 0 }, streetOn: { value: extra.street && STREET.pic ? STREET.on : FOLK.streetOff }, cover: FOLK.cover, fill: FOLK.fill, lamp: { value: 0 }, uLens: { value: 1 }, pool: { value: new THREE.Vector3() }, poolD: { value: new THREE.Vector3(0, 1, 0) }, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
+    ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, street: { value: extra.street ? STREET.pic : FOLK.sheet || base.look.map }, streetN: { value: extra.street ? STREET.nor : FOLK.sheetN || base.look.nor }, streetC: { value: extra.street || FOLK.noStreet }, noMark: { value: extra.street && extra.street.plain ? 1 : 0 }, streetOn: { value: extra.street && STREET.pic ? STREET.on : FOLK.streetOff }, cover: FOLK.cover, fill: FOLK.fill, lamp: { value: 0 }, pool: { value: new THREE.Vector3() }, poolD: { value: new THREE.Vector3(0, 1, 0) }, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = FOLK_VERT + '\n' + sh.vertexShader.replace('#include <begin_vertex>', FOLK_SHAPE)
       .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace(/shadowWorldNormal \* directionalLightShadows\[ i \]\.shadowNormalBias/, 'shadowWorldNormal * (int(part.y + 0.5) == 3 || int(part.y + 0.5) == 7 ? 0.03 : directionalLightShadows[ i ].shadowNormalBias)')); // hair looks for its shadow a little outside: locks do not blacken each other
-    sh.fragmentShader = FOLK_PARS + 'uniform vec3 glowEye;\n' + SC_NOISE + sh.fragmentShader.replace('void main() {', 'uniform float uLens;\nvoid main() {\n  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLens) discard;').replace('#include <map_fragment>', FOLK_PAINT)
+    sh.fragmentShader = FOLK_PARS + 'uniform vec3 glowEye;\n' + SC_NOISE + sh.fragmentShader.replace('#include <map_fragment>', FOLK_PAINT)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(vLook.x + wovenR, 1.0, min(folkRoot, 1.0)), 0.06, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLook.y;')
       .replace('#include <normal_fragment_maps>', `
         bool fur = vLook.x > 0.99; if (folkKind == 3.0 || fur) normal *= faceDirection; // locks (and the tufts of a fur) are lit as one mass, whichever side one sees
@@ -249,7 +249,7 @@ function folkMaterial(base, o, tints, extra) {
         gl_FragColor = vec4(outgoingLight, diffuseColor.a);`);
     sh.fragmentShader = 'uniform float bodyUpF; uniform vec4 headIn;\n' + sh.fragmentShader; Object.assign(sh.uniforms, { bodyUpF: { value: base.up }, headIn: { value: new THREE.Vector4(base.headAt.x, base.headAt.y, base.headAt.z, base.headR) } });
   };
-  m.customProgramCacheKey = () => 'lensfolk'; /* stepping aside before the lens is built in (js/look.js, stepAside, knows it by the name): the hero, whoever has a name and the people in the street are one program, and one costs half a second on a card */ m.shape = u; return m;
+  m.customProgramCacheKey = () => 'folk'; m.shape = u; return m;
 }
 
 // ---------- Dressing somebody ----------
