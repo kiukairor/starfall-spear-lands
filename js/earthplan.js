@@ -66,7 +66,7 @@ const EARTH_BRIDGES = [
 const EARTH_SOLIDS = [
   ['station', 575, 336, 47, 35, 0], ['tower', 535, 376, 5.2, 5.2, 0], ['cityhall', 486.8, 556, 24.4, 11.2, 0.19], ['cityfountain', 496.6, 504.9, 3.7, 3.7, 0], ['market', 390, 430, 30, 16, 0], ['cathedral', 614, 574, 39, 12, 0], ['belfry', 577, 556, 6, 6, 0], ['kiln', 735, 470, 4.4, 4.4, 0], ['pagoda', 170, 498, 6, 6, 0.1], ['customs', 398, 832, 14, 7, 0.3],
   ['fountain', 528, 424, 1.35, 1.35, 0], ['rail_a', 524.4, 412.4, 2.6, 0.45, 0.06], ['rail_b', 534.9, 413, 2.6, 0.45, 0.06], ['rail_c', 521.4, 451.4, 2.4, 0.45, 0.06], ['rail_d', 531.4, 452, 2.4, 0.45, 0.06], ['column_a', 506.5, 398, 0.62, 0.62, 0], ['column_b', 634, 549, 0.62, 0.62, 0], ['column_c', 420, 455, 0.62, 0.62, 0],
-  ['shelter_1', 557.2, 400.75, 2.15, 0.35, 0.902], // the bus shelter by the taxi rank (EARTH_SHELTERS, js/earthhome.js): its back and its bench
+  ['shelter_1', 557.2, 400.75, 2.15, 0.35, 0.902], ['shelter_2', 442.605, 459.617, 2.15, 0.35, 2.342], ['shelter_3', 424, 406.15, 2.15, 0.35, 0], // the bus shelters by the taxi rank, at the market stop and on the boulevard before the market hall (EARTH_SHELTERS, js/earthhome.js): their backs and benches
   ['hung_1', 871.2, 437.4, 1.55, 1.9, -0.053], ['hung_2', 886.1, 436.6, 1.55, 1.9, -0.053], ['hung_3', 873.9, 487.3, 1.55, 1.9, -0.053], ['hung_4', 888.8, 486.5, 1.55, 1.9, -0.053], ['leaf_1', 636.7, 224.5, 2.6, 2.6, 0.71], ['leaf_2', 647.3, 212.2, 2.6, 2.6, 0.71], ['arch_1', 346.5, 99.1, 3.6, 2.9, -0.343], ['arch_2', 341.5, 84.9, 3.6, 2.9, -0.343], // small ones: js/earththings.js
 ];
 // Roofs to walk on: [id, x, z, half length, half width, turn, height]. Nobody ever stands inside the footprint of a house, so a roof is simply more land, only high up:
