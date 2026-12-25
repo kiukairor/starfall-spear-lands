@@ -132,7 +132,7 @@ function linesLeave(then) { cutBlack(() => { linesOut(); if (then) then(); }); }
 function linesOut() { if (!TL.on) return; TL.on = false; WHEELS.onE = null; WHEELS.jobDrive = false; const k = roadRide(); if (k) { k.gone = true; k.job = null; getOut(true); } linesLand(false); TL.group.visible = false; if (typeof EL !== 'undefined' && EL.rain) EL.rain.visible = true; TL.tugs = []; EARTH.rainFix = undefined; WHEELS.bodies = TR.cars; TR.first = true; const q = earthPlaces().sidedoor, p = G.player; p.x = q.x * PX; p.y = q.z * PX; p.kbx = p.kby = 0; R.cam.ready = false; }
 function linesKey(k) { if (Math.abs(k.speed) > 1.4 * PX) { k.pull = true; return true; } if (!JW.cut && TL.t > 0 && !TL.end) linesLeave(() => { if (earthJob === 'e_lines') jobDrop(); }); return true; } // E standing still: you get off, and out by the side door
 Object.assign(jobs.e_lines, {
-  ahead() { linesHall(); linesNear(); }, // unseen while Marius speaks
+  ahead() { linesHall(); linesNear(); const pr = R.renderer && R.renderer.properties, L = POCKET.town; if (pr) R.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) if (m && m.visible && !pr.get(m).currentProgram && !L.some(q => q[1] === m)) L.push([o, m]); }); }, /* the tugs, trailers and cases, too: behind the cover of a landing (js/ready.js) only what can be seen gets its program */ // unseen while Marius speaks
   reach: 1e9, anchor: () => ({ x: G.player.x / PX, z: G.player.y / PX }), free: () => false,
   begin() { TL.lost = TL.lost || 0; cutBlack(() => { if (earthJob === 'e_lines') linesStart(); }, 0.8); },
   step(dt) { if (TL.on) stepLines(dt); }, drop() { linesOut(); }, skip() { linesOut(); TL.lost = 0; jobDone('e_lines'); },
