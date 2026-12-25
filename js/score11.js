@@ -295,6 +295,7 @@ function score11(dt, E, P) {
   const F = S11.film; if (F && G.paused && now - F.c > 0.3) { if (mine) E.stop(P, 1.2); return true; }
   if (F && mine && now - F.c < 0.5 && Math.abs(E.follow(P, F.t + (now - F.c) * F.rate, F.rate)) > 6) { E.stop(P, 1); return true; } // too far apart: it begins again where the picture is
   if (!mine) {
+    if (S11.opt && S11.opt.ready && !S11.opt.ready()) return true; // it waits for its picture
     E.cap = Math.max(E.cap, scoreCap(64, 48));
     const o = S11.opt, piece = o.bpm ? Object.assign({}, scorePiece(key), { bpm: o.bpm }) : scorePiece(key), sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : Math.min(held === null ? ask : held, piece.mix.length - 1);
     let at = now + (o.now ? 0.05 : 0.15), from = 0;
