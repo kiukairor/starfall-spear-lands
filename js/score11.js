@@ -284,7 +284,7 @@ function score11(dt, E, P) {
   if (S11.showFive > 0 && key === 'five') S11.showFive -= dt;
   if (key === 'silence') { if (P) E.stop(P, S11.opt.fade || 3.5); return true; }
   const mine = P && P.key === key;
-  if (mine && E.over(P)) { E.stop(P, 0.6); S11.done = key; const next = S11.opt.then; if (S11.scene === key) { if (next) scoreScene(next); else if (next === null) scoreScene(null); } return true; }
+  if (mine && E.over(P)) { E.stop(P, 0.6); S11.done = key; const next = S11.opt.then; if (S11.scene === key) { if (next) scoreScene(next, S11.opt.yields ? { yields: 1 } : {}); else if (next === null) scoreScene(null); } return true; }
   if (S11.done === key) return true;
   // The ball: it breaks off within a twentieth of a second and goes on from the same bar.
   if (key === 'waltz') {

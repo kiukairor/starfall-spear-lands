@@ -61,10 +61,10 @@ function lakeFinds(h) { return h.finds || (h.finds = FINDS.filter(f => f.lake ==
 const lakeWells = h => h.wells || (h.wells = (WELLS[h.name] || []).map(([a, d]) => lakeAt(h, a, d)));
 
 // After the ending of the four keys there is a twelfth spear in the mud, a clean one. Whoever knows the eleven may look once more.
-const twelveSpears = () => !!G.prog && !!G.prog.victory && !!G.prog.story.flags.page && !fiveKeys() && trueFifth() < 2; // R13: with the true key inside the story she never went round again, and there are eleven
-const findOver = f => !!G.prog.found[f.id] && !(f.id === 'lk_spears' && G.prog.found.lk_spears !== 12 && twelveSpears());
+const twelveSpears = () => !!G.prog && !!G.prog.victory && !!G.prog.story.flags.page && !fiveKeys() && trueFifth() < 2 && !storyFlag('falseFifth'); // R13: with the true key inside the story she never went round again, and there are eleven
+const findOver = f => !!G.prog.found[f.id] && !(f.id === 'lk_spears' && (G.prog.found.lk_spears !== 12 && twelveSpears() || G.prog.found.lk_spears !== 11 && elevenStay())); // js/fifth.js
 function takeFind(f, h) {
-  const prog = G.prog, p = G.player; if (findOver(f)) return; const again = !!prog.found[f.id]; prog.found[f.id] = f.id === 'lk_spears' && twelveSpears() ? 12 : 1; if (!f.stay) DV.took = { id: f.id, t: 0 };
+  const prog = G.prog, p = G.player; if (findOver(f)) return; const again = !!prog.found[f.id]; prog.found[f.id] = f.id !== 'lk_spears' ? 1 : twelveSpears() ? 12 : elevenStay() ? 11 : 1; if (!f.stay) DV.took = { id: f.id, t: 0 };
   for (let i = 0; i < 16; i++) dvBubble(f.x / PX + rand(-0.3, 0.3), -f.depth + rand(0.1, 0.5), f.y / PX + rand(-0.3, 0.3), rand(0.03, 0.09)); dvChime(f.pearl ? pearlsFound() : 3);
   const card = (kind = 'From the bottom of the lake') => placeCard(kind, f.name, f.text, f.gain);
   if (f.pearl) { const n = pearlsFound(); placeCard('From the bottom of the lake', `Glow pearl ${n} of 5`, n < 5 ? ['It is warm. It lights up the water all around you.', 'Another one. The lake is getting brighter.', 'The fish seem to like the light.', 'One more.'][n - 1] : 'All five. The whole lake glows. Tobi will know what to do with them.', n < 5 ? '' : 'Take them to Tobi'); }
@@ -73,7 +73,7 @@ function takeFind(f, h) {
     if (typeof stepIs === 'function' && stepIs('h_wrench')) { DV.wrench = 1.1; toast('Got it. And a boot.', '#fff', 4000, true); }
     else { prog.gold += 60; placeCard('From the bottom of the pond', 'A Boot', 'The left one. It has been down there for a long time, and it has a snail in it now. The snail stays.', '+60 credits'); }
   } else if (f.id === 'lk_box') { card(); prog.gold += 400; prog.potions = (prog.potions || 0) + 2; sfx('chest'); }
-  else if (f.id === 'lk_spears') { const all = prog.found.lk_spears === 12; if (all) placeCard('From the bottom of the lake', 'Twelve Spears', 'Twelve spears, all alike. There is no more room.', again ? '' : f.gain); else card('Nobody has ever been here'); if (!again) { prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); } if (!all && ariaUp()) DV.later = { t: 6, run: () => Voice.tell(...DIVE_LINES.spears) }; }
+  else if (f.id === 'lk_spears') { const all = prog.found.lk_spears === 12; if (all) placeCard('From the bottom of the lake', 'Twelve Spears', 'Twelve spears, all alike. There is no more room.', again ? '' : f.gain); else if (elevenStay()) placeCard('From the bottom of the lake', f.name, LASTCARD, again ? '' : f.gain); else card('Nobody has ever been here'); if (!again) { prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); } if (!all && ariaUp()) DV.later = { t: 6, run: () => Voice.tell(...DIVE_LINES.spears) }; }
   else { card(); }
   saveGame();
 }

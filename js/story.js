@@ -323,12 +323,13 @@ const MAIN_QUEST = [
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
   { id: 'circle', type: 'travel', planet: 'haven', text: 'Board the ship and fly through the Void Gate' },
   { id: 'morning', type: 'talk', npc: 'tobi', text: 'Talk to Tobi, next to the ship',
-    done: [['tobi', 'You are back! And the ship never left! But I SAW it leave! I am going to need a bigger notebook.'],
+    home: [['tobi', 'You are back! And the ship never left! But I SAW it leave! I am going to need a bigger notebook.'],
       ['mira', 'The sky is quiet. First time in my life. Sit down, {name}. There is soup.'],
       ['aria', 'The star that fell on Haven was us, {name}. We flew back to the very beginning.'],
       ['aria', 'I am a circle, {name}. A circle has no end. So I am still here.'],
       ['aria', 'Thank you for waking me. Every time.'],
       ['aria', 'There is rain coming through the Gate, {name}. A hand\'s width of it. It never used to bother me.']],
+    get done() { return trueFifth() ? [...this.home.slice(0, 2), LASTWORDS.c10, LASTWORDS.c11, LASTWORDS.c12] : this.home; }, // js/fifth.js
     reward: { gold: 500, flag: 'victory' } },
   { id: 'done', chapter: 'Epilogue · Free flight', type: 'done', text: 'Fly where you like, and find every secret' },
 ];
@@ -508,7 +509,7 @@ function storyCracks() {
 function completeStep() {
   const step = currentStep();
   if (step.type === 'done') return;
-  if (step.scene === 'keys') { keysScene(() => playDialogue(step.done, () => { startStep(STEP.circle); lumenComes(); })); return; }
+  if (step.scene === 'keys') { const comes = () => { startStep(STEP.circle); lumenComes(); }; keysScene(() => playDialogue(step.done, () => (trueFifth() ? fifthStone(comes) : comes()))); /* js/fifth.js */ return; }
   cheer(step);
   const finish = () => {
     if (G.prog.story.step === STEP.morning) { if (!G.prog.thanked) G.prog.gold += step.reward.gold; G.prog.thanked = 1; G.prog.story.flags.victory = true; } // once, and without a jingle: the last film begins
