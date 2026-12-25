@@ -167,7 +167,7 @@ function ponyTowards(tx, tz, y, speed, dt, turn, left = -1) { const d = left < 0
 // ---------- What stands in the way of the small one ----------
 // He hops or flies over low things (their feet are under him: DGW.lift) and slides along everything else: walls, houses, trees, people, the edge of the land.
 // Where he cannot see the place he wants to go to, he takes the way you have walked (COMPANY.way). What holds him for two seconds, or hides him from you, brings him back to you from behind the lens.
-const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, stuck: 0, near0: 1e9, gx: 0, gz: 0, lost: 0, backs: 0, over: false, go: 0, best: 0, chase: 0, side: 0, sideT: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
+const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, stuck: 0, near0: 1e9, gx: 0, gz: 0, lost: 0, backs: 0, path: null, rest: 0, findT: 0, fx: 0, fz: 0, over: false, go: 0, best: 0, chase: 0, side: 0, sideT: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
 const DGW_LOW = { rock: 0.64, campfire: 0.55, crate: 0.78, scrap_pile: 0.93, tombstone: 0.98 }; // metres at size 1; what is not in this list he goes round
 const dgwOver = c => { if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
 function dgwTop(c) { // how high it really is in the picture
@@ -192,16 +192,29 @@ function dgwPush(o, r) { // out of what he cannot get over
   for (let n = 0; n < 2; n++) for (const c of DGW.near) { const m = c.r + r * PX, dx = o.x - c.x, dy = o.y - c.y; if (m <= 0 || dx * dx + dy * dy >= m * m || dgwOver(c)) continue; const d = Math.hypot(dx, dy) || 1; o.x = c.x + dx / d * m; o.y = c.y + dy / d * m; }
   o.r = r * PX; keepOnLand(o, r * PX);
 }
+// When he runs and comes no nearer: the way round, from square to square (half a metre), the one nearest the goal first, 300 squares at most. The list of points, or null.
+const DGW_8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function dgwFind(tx, tz) {
+  const x0 = DG.x, z0 = DG.z, r = dgwThin() * 0.8, key = (i, j) => (i + 64) * 128 + j + 64, from = new Map([[key(0, 0), null]]), open = [[0, 0, 0, 0]];
+  for (let n = 0; n < 300 && open.length; n++) {
+    let b = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[b][0]) b = i; const q = open[b], x = x0 + q[1] / 2, z = z0 + q[2] / 2; open[b] = open[open.length - 1]; open.pop();
+    if (Math.hypot(tx - x, tz - z) < 0.75) { const L = [[tx, tz]]; for (let c = q; c; c = from.get(key(c[1], c[2]))) L.unshift([x0 + c[1] / 2, z0 + c[2] / 2]); return L; }
+    for (const [u, v] of DGW_8) { const i = q[1] + u, j = q[2] + v, k = key(i, j), a = x0 + i / 2, c = z0 + j / 2; if (Math.abs(i) > 60 || Math.abs(j) > 60 || from.has(k) || dgwHit(a, c, r) === 2 || u && v && dgwHit((a + x) / 2, (c + z) / 2, r) === 2) continue; from.set(k, q); const g = q[3] + (u && v ? 0.71 : 0.5); open.push([g + Math.hypot(tx - a, tz - c), i, j, g]); }
+  }
+  return null;
+}
 // The way to a place: straight if nothing stands between, else the last corner behind you that he can see. Gives the point he makes for.
-const dgwCalm = () => { DGW.held = DGW.stuck = DGW.backs = 0; DGW.near0 = 1e9; };
+const dgwCalm = () => { DGW.held = DGW.stuck = DGW.backs = 0; DGW.near0 = 1e9; DGW.path = null; };
 function dgwWay(tx, tz, dt) {
-  const W = DGW, w = W.w, p = G.player, d0 = Math.hypot(tx - DG.x, tz - DG.z); W.t -= dt;
-  if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 1.5) { if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 4) W.go = W.t = 0; W.gx = tx; W.gz = tz; W.near0 = 1e9; } if (d0 < W.near0 - 0.25) { W.near0 = d0; W.stuck = 0; } else W.stuck += dt; // he runs, but he comes no nearer: that is held too
+  const W = DGW, w = W.w, p = G.player, d0 = W.path && W.via ? Math.hypot(W.via[0] - DG.x, W.via[1] - DG.z) + W.rest : Math.hypot(tx - DG.x, tz - DG.z); W.t -= dt; W.findT = Math.max(0, W.findT - dt);
+  if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 1.5) { if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 4) W.go = W.t = 0; W.gx = tx; W.gz = tz; W.near0 = 1e9; W.path = null; } if (d0 < W.near0 - 0.25) { W.near0 = d0; W.stuck = 0; } else W.stuck += dt; // he runs, but he comes no nearer: that is held too
+  if (W.stuck > 0.8 && !(W.findT > 0) && !W.ghost && d0 < 25) { W.findT = 1.5; dgwLook(p.x / PX, p.y / PX); W.path = dgwFind(tx, tz); if (W.path) { W.near0 = 0; for (let i = 1; i < W.path.length; i++) W.near0 += Math.hypot(W.path[i][0] - W.path[i - 1][0], W.path[i][1] - W.path[i - 1][1]); W.t = W.go = 0; } else { W.findT = Math.hypot(DG.x - W.fx, DG.z - W.fz) > 1.5 ? 0.8 : 4; W.fx = DG.x; W.fz = DG.z; } } // stuck goes on counting until he has come nearer on this way
   W.go = Math.max(0, W.go - dt); if (W.via && Math.hypot(W.via[0] - DG.x, W.via[1] - DG.z) < 0.5) W.t = 0;
   if (W.t <= 0) {
     W.t = 0.2; dgwLook(p.x / PX, p.y / PX); W.via = null; const r = dgwThin() * 0.7; const d = Math.hypot(tx - DG.x, tz - DG.z);
     if (Math.hypot(p.x / PX - DG.x, p.y / PX - DG.z) < 0.9) { W.go = 2; W.best = d; } else if (W.go > 0 && d < W.best - 0.15) { W.go = Math.max(W.go, 1); W.best = d; } // he is with you: from here he goes straight and slides along what is there, as long as he gets nearer
-    if (!W.ghost && !(W.go > 0) && !dgwLine(DG.x, DG.z, tx, tz, r)) { const L = COMPANY.way; if (dgwLine(DG.x, DG.z, p.x / PX, p.y / PX, r)) W.via = [p.x / PX, p.y / PX]; else for (let i = L.length - 1, n = 0; i >= 0 && n < 16; i--, n++) if (dgwLine(DG.x, DG.z, L[i][0], L[i][1], r)) { W.via = Math.hypot(L[i][0] - DG.x, L[i][1] - DG.z) > 0.8 ? L[i] : L[i + 1] || [p.x / PX, p.y / PX]; break; } /* where he stands on your trail he goes on to its next point, seen or not: you walked there */ }
+    const P = W.path; if (P) { let k = P.length - 1; while (k >= 0 && !dgwLine(DG.x, DG.z, P[k][0], P[k][1], r)) k--; if (k >= 0 && k < P.length - 1) { if (Math.hypot(P[k][0] - DG.x, P[k][1] - DG.z) < 0.4) k++; W.via = P[k]; W.rest = 0; for (; k < P.length - 1; k++) W.rest += Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); W.go = 0; } else W.path = null; }
+    if (!W.path && !W.ghost && !(W.go > 0) && !dgwLine(DG.x, DG.z, tx, tz, r)) { const L = COMPANY.way; if (dgwLine(DG.x, DG.z, p.x / PX, p.y / PX, r)) W.via = [p.x / PX, p.y / PX]; else for (let i = L.length - 1, n = 0; i >= 0 && n < 16; i--, n++) if (dgwLine(DG.x, DG.z, L[i][0], L[i][1], r)) { W.via = Math.hypot(L[i][0] - DG.x, L[i][1] - DG.z) > 0.8 ? L[i] : L[i + 1] || [p.x / PX, p.y / PX]; break; } /* where he stands on your trail he goes on to its next point, seen or not: you walked there */ }
   }
   w[0] = W.via ? W.via[0] : tx; w[1] = W.via ? W.via[1] : tz; return w;
 }
@@ -242,7 +255,7 @@ function dgwSpot(px, pz, side, back, ax, az, dt) {
 // Held, hidden or left behind: he comes round the corner behind you, the second time in a row from close by. Nobody sees him go or come, unless it takes too long.
 function dgwBack(px, pz) {
   const W = DGW, L = COMPANY.way, gone = Math.hypot(DG.x - px, DG.z - pz) > 34, late = gone || Math.max(W.held, W.lost) > 5; if (!late && inPicture(DG.x, DG.z) && dgwLine(R.camera.position.x, R.camera.position.z, DG.x, DG.z, 0)) return false; dgwLook(px, pz);
-  const ok = (x, z, seen) => dgwHit(x, z, dgwThin()) === 0 && (seen || !inPicture(x, z)) && dgwLine(px, pz, x, z, 0.05), put = (x, z) => { DG.x = x; DG.z = z; DG.y = kilnFlies() ? 0.75 + DG.k * 2.4 : 0; DG.moving = true; W.backs++; Object.assign(W, { held: 0, stuck: 0, near0: 1e9, lost: 0, t: 0, spotT: 0, lift: 0, side: 0, via: null }); return true; };
+  const ok = (x, z, seen) => dgwHit(x, z, dgwThin()) === 0 && (seen || !inPicture(x, z)) && dgwLine(px, pz, x, z, 0.05), put = (x, z) => { DG.x = x; DG.z = z; DG.y = kilnFlies() ? 0.75 + DG.k * 2.4 : 0; DG.moving = true; W.backs++; Object.assign(W, { held: 0, stuck: 0, path: null, near0: 1e9, lost: 0, t: 0, spotT: 0, lift: 0, side: 0, via: null }); return true; };
   for (let i = L.length - 1; i >= 0; i--) { const d = Math.hypot(L[i][0] - px, L[i][1] - pz); if (d > 12) break; if (d > (W.backs ? 1 : 2) && ok(L[i][0], L[i][1])) return put(L[i][0], L[i][1]); }
   for (const seen of late ? [false, true] : [false]) for (const r of W.backs ? [2, 1.5, 3, 4, 5, 6] : [6, 7.5, 5, 4, 3, 2]) for (const q of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.6, -1.6, 2.4, -2.4]) { const a = R.cam.yaw + Math.PI + q, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (ok(x, z, seen)) return put(x, z); }
   return late ? put(px, pz) : false;
