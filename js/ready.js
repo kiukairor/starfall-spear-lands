@@ -12,7 +12,7 @@ const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS
 
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
-  readyGate(); let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
+  readyGate(); Y.land = (Y.land || 0) + 1; let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
   Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0, wait: 0 }); BEGUN.sum = BEGUN.idle = BEGUN.all = 0; BEGUN.L = []; BEGUN.todo = []; BEGUN.done.clear(); COMERS.clear(); if (BEGUN.off === 'slow') BEGUN.off = '';
 }
 // What asks for a program of its own: many at once, with colours, with bones, in the shadow, in which fog, under how many lamps (the ship comes along to every world, and the Hall of Glacius has one lamp more).
@@ -71,7 +71,7 @@ function readyWaits() { // true: this picture is not drawn
 const COMERS = new Map(), READY_LATE = 2500; let lateBusy = false, lateAll = 0;
 function readyLater(m, k, o, scene, seen) { // true: not yet
   const B = BEGUN; if (!READY_BEGIN || !B.ext || B.off || LIGHT.on || scene !== R.scene || G.cine || G.flight) return false; const key = m.uuid + k; let q = COMERS.get(key);
-  if (!q) { const P = R.renderer.properties.get(m).currentProgram; if (seen.size || P && READY.progs.has(P)) return false; /* what has been seen never goes away again */ COMERS.set(key, q = { m, o, t: performance.now(), P: null, ok: false }); lateBusy = true; lateAll++; }
+  if (!q) { if (seen.land === READY.land) return false; /* what has been seen since this landing never goes away again; what was seen on another world (many things share a paint) has a program for the fog and the lamps of that one */ COMERS.set(key, q = { m, o, t: performance.now(), P: null, ok: false }); lateBusy = true; lateAll++; }
   return lateBusy && performance.now() - q.t < READY_LATE;
 }
 function readyLateStep() { // after every picture
@@ -89,11 +89,11 @@ function readyGate() {
   r.renderBufferDirect = function (cam, scene, geo, m, o, group) {
     const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera || EL.mir && scene === EL.mir.sc || scene === R.scene && !(cam.parent && cam.parent.type === 'CubeCamera'))) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass; the mirror in a wet floor (a camera of its own; on Earth a scene of its own, js/earthlook.js) does not
     const k = readyKind(o, scene);
-    let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
+    let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { S.land = Y.land; if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
     if (Y.open && readyLater(m, k, o, scene, S)) return;
     if (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
     const t = performance.now(); let P = null; try { real.call(r, cam, scene, geo, m, o, group); P = r.properties.get(m).currentProgram; if (P && !Y.progs.has(P)) { Y.progs.add(P); Y.fresh++; } else P = null;
-      if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); Y.made++; Y.spent += performance.now() - t; }
+      if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); S.land = Y.land; Y.made++; Y.spent += performance.now() - t; }
   };
 }
 // What is painted once and does not go through the gate counts all the same: the panorama of the sky in the first picture, the surroundings that things mirror in the second.
