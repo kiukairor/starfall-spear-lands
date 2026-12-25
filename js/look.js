@@ -218,11 +218,11 @@ function updateOccluder() {
 const tmpSize = new THREE.Vector2();
 
 const LEAF = { uShadeDeep: { value: 119 }, uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uTrunkNear: { value: 0 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
-// A leaf in the shade of other leaves is not in the shade of a wall. The picture of the shadows knows how far behind the outermost leaf it hangs: the first metre and a half glows warm, and the heart of a crown keeps a rest. leafy: how much of a leaf this point is.
-const LEAF_DEEP = 'float leafThrough( sampler2D m, vec4 c, float s ) { vec3 p = c.xyz / c.w; if ( s > 0.99 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0 ) return 0.0; return ( 1.0 - s ) * ( 0.28 + 0.24 * exp( - max( 0.0, p.z - unpackRGBAToDepth( texture2D( m, p.xy ) ) ) * uShadeDeep / 1.5 ) ); }';
+// A leaf in the shade of other leaves is not in the shade of a wall. The picture of the shadows knows how far behind the outermost leaf it hangs: the first metre and a half glows warm, and the heart of a crown keeps a rest. A dark leaf lets through more than it throws back, hence the root. leafy: how much of a leaf this point is.
+const LEAF_DEEP = 'float leafThrough( sampler2D m, vec4 c, float s ) { vec3 p = c.xyz / c.w; if ( s > 0.99 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0 ) return 0.0; return ( 1.0 - s ) * ( 0.36 + 0.20 * exp( - max( 0.0, p.z - unpackRGBAToDepth( texture2D( m, p.xy ) ) ) * uShadeDeep / 1.5 ) ); }';
 function leafShade(sh, leafy) {
   const C = THREE.ShaderChunk, a = /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)) : 1\.0;/; if (!a.test(C.lights_fragment_begin)) throw new Error('light code of three.js has changed');
-  sh.fragmentShader = 'uniform float uShadeDeep;\n' + sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n${LEAF_DEEP}\n#endif`).replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace(a, (_, get) => `if ( directLight.visible && receiveShadow ) { float ls = ${get}; reflectedLight.directDiffuse += directLight.color * vec3( 1.0, 0.86, 0.46 ) * BRDF_Lambert( material.diffuseColor ) * ( ${leafy} ) * leafThrough( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ls ); directLight.color *= ls; }`));
+  sh.fragmentShader = 'uniform float uShadeDeep;\n' + sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n${LEAF_DEEP}\n#endif`).replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace(a, (_, get) => `if ( directLight.visible && receiveShadow ) { float ls = ${get}; reflectedLight.directDiffuse += directLight.color * vec3( 1.0, 0.86, 0.46 ) * BRDF_Lambert( 0.35 * sqrt( material.diffuseColor ) ) * ( ${leafy} ) * leafThrough( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ls ); directLight.color *= ls; }`));
 }
 function leafLight(sh) {
   Object.assign(sh.uniforms, LEAF); leafShade(sh, '1.0');
@@ -444,8 +444,8 @@ function lightSteps() {
   const S = R.sun, H = R.hemi, f = R.scene.fog; inSteps(S.color); inSteps(H.color); inSteps(H.groundColor); if (f) inSteps(f.color); inSteps(LEAF.uLeafSky.value); inSteps(LEAF.uLeafSun.value);
   S.intensity = oneStep(S.intensity / 4) * 4; H.intensity = oneStep(H.intensity / 4) * 4; for (let i = 0; i < 4; i++) FIG_EDGE[i] = oneStep(FIG_EDGE[i]); SUN_BARS[2] = Math.round(SUN_BARS[2] * 256) / 256; if (SUN_BARS[2] > 0) SUN_BARS[3] = Math.round(SUN_BARS[3] * 8) / 8;
 }
-// Since houses, trees and hills throw shadows, more of the dark is dark. The sky gives back what the ground lost there, at night and in a storm: measured, so that paths and enemies are as easy to find as before.
-const SHADE_SKY = { none: [0, 0], haven: [0.15, 0], verdant: [0.35, 0.18], kesh: [0.35, 0], nocturne: [0.7, 0] };
+// Since houses, trees and hills throw shadows, more of the dark is dark. The sky gives back what the ground lost there: measured, so that paths and enemies are as easy to find as before. By day, at night, in a storm.
+const SHADE_SKY = { none: [0, 0, 0], haven: [0.15, 0.15, 0], verdant: [0.10, 0.35, 0.18], kesh: [0.15, 0.35, 0], nocturne: [0, 0.7, 0] };
 // The box of the shadows follows the hero, but only in whole points of its picture: between two points every edge would crawl along with each step.
 const snapX = new THREE.Vector3(), snapY = new THREE.Vector3();
 function sunSnap(at, d) { // at: where the box looks, d: towards the sun
@@ -500,7 +500,7 @@ function updateLook(dt, px, pz, theme) {
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) * (L.real ? MOOD.fill || 1 : 1) + L.night.fill * night;
   const K = SHADE_SKY[G.planet && G.planet.id] || SHADE_SKY.none;
-  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) * (1 + K[0] * night + K[1] * storm) + 0.7 * MOOD.flash;
+  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) * (1 + mix(K[0], K[1], night) + K[2] * storm) + 0.7 * MOOD.flash;
   // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
   LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), L.real ? 0.12 : 0.4).multiplyScalar((L.real ? 0.55 : 0.85) * F); // bible 1.3: leaves are not lamps
   LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar((L.real ? 0.22 : 0.34) * P * (1 - 0.5 * storm));
