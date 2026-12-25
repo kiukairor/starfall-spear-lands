@@ -4,9 +4,10 @@ const DRESS = { on: false, btn: null, back: null, known: null }, DRESS_ROWS = ne
 // Why not now? Empty when the hero stands free on a world.
 function dressWhy() {
   const p = G.player; if (!G.running || !p || !G.prog || !R.hero || p.hp <= 0) return 'not now';
+  if (insideOn()) return 'not down here'; // the cellars and the root run as a flight of their own
   if (G.flight || G.warping) return 'not while you fly';
   if (G.kart) return 'get out first';
-  if (G.cine || G.dialogue || G.modal || G.title || G.prologue || G.hush || G.holdHero || R.heroHide || CV.cam) return 'not in this scene';
+  if (G.cine || G.dialogue || G.modal || G.title || G.prologue || G.hush || G.holdHero || G.grabbed || R.heroHide || CV.cam) return 'not in this scene';
   if (BLIGHT.on || DRUM.on || FIFTH.film || bkOn() && (['night', 'out'].includes(hallState()) || BK.guest || BK.cut || BK.stand)) return 'not in this scene';
   if (G.planet.id === 'earth') { const f = earthProg().fin | 0; if (f > 0 && f < 5 && !earthProg().dawn) return 'not in this hour'; if (earthJob) return 'not during a job'; }
   if (G.combatT > 0 || G.enemies.some(e => !e.dead && !e.echo && (isBoss(e) || e.aware || dist(e.x, e.y, p.x, p.y) < 14 * PX) && dist(e.x, e.y, p.x, p.y) < 40 * PX)) return 'not in a fight';
@@ -22,8 +23,8 @@ function dressBehind(on) { $('hud').style.visibility = on ? 'hidden' : ''; const
 function closeDress(av) {
   if (!DRESS.on) return; DRESS.on = false; if (!av) AvatarCreator.close(); AvatarCreator.release(); DRESS.back.classList.add('hidden'); dressBehind(false);
   const old = folkMeshOf(R.hero), was = old && [...FOLK.cuts].find(q => q[1].hi === old.geometry || q[1].lo === old.geometry);
-  if (av && JSON.stringify(av) !== JSON.stringify(G.prog.avatar)) { G.prog.avatar = av; syncHero(); saveGame(); if (was) DRESS.known.delete(was[0]); }
-  for (const [key, cut] of [...FOLK.cuts]) if (!DRESS.known.has(key) && !LODS.some(l => l.m !== old && l.hi === cut.hi)) { for (const g of [cut.hi, cut.lo]) { g.dispose(); for (const k of [...CLOTH.fits.keys()]) if (k.startsWith(g.uuid)) CLOTH.fits.delete(k); } FOLK.cuts.delete(key); } // what was only tried on is given back
+  if (av && JSON.stringify(av) !== JSON.stringify(G.prog.avatar)) { G.prog.avatar = av; syncHero(); for (let i = LODS.length - 1; i >= 0; i--) if (LODS[i].m === old) LODS.splice(i, 1); saveGame(); if (was) DRESS.known.delete(was[0]); }
+  for (const [key, cut] of [...FOLK.cuts]) if (!DRESS.known.has(key) && !LODS.some(l => l.m !== old && l.hi === cut.hi)) { for (const g of [cut.hi, cut.lo]) { g.dispose(); for (const k of [...CLOTH.fits.keys()]) if (k.startsWith(g.uuid)) { CLOTH.fits.get(k).clasp.dispose(); CLOTH.fits.delete(k); } } FOLK.cuts.delete(key); } // what was only tried on is given back
   DRESS.known = null; showScreen('pause-screen'); dressLabel(); updatePauseButton(); sfx('ui', 0.5);
 }
 function folkMeshOf(model) { let m = null; if (model) model.traverse(o => { if (o.isSkinnedMesh && o.fit) m = o; }); return m; }
