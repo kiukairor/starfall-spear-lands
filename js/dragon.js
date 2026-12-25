@@ -167,7 +167,7 @@ function ponyTowards(tx, tz, y, speed, dt, turn, left = -1) { const d = left < 0
 // ---------- What stands in the way of the small one ----------
 // He hops or flies over low things (their feet are under him: DGW.lift) and slides along everything else: walls, houses, trees, people, the edge of the land.
 // Where he cannot see the place he wants to go to, he takes the way you have walked (COMPANY.way). What holds him for two seconds, or hides him from you, brings him back to you from behind the lens.
-const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, stuck: 0, near0: 1e9, gx: 0, gz: 0, lost: 0, over: false, go: 0, best: 0, chase: 0, side: 0, sideT: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
+const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, stuck: 0, near0: 1e9, gx: 0, gz: 0, lost: 0, backs: 0, over: false, go: 0, best: 0, chase: 0, side: 0, sideT: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
 const DGW_LOW = { rock: 0.64, campfire: 0.55, crate: 0.78, scrap_pile: 0.93, tombstone: 0.98 }; // metres at size 1; what is not in this list he goes round
 const dgwOver = c => { if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
 function dgwTop(c) { // how high it really is in the picture
@@ -193,7 +193,7 @@ function dgwPush(o, r) { // out of what he cannot get over
   o.r = r * PX; keepOnLand(o, r * PX);
 }
 // The way to a place: straight if nothing stands between, else the last corner behind you that he can see. Gives the point he makes for.
-const dgwCalm = () => { DGW.held = DGW.stuck = 0; DGW.near0 = 1e9; };
+const dgwCalm = () => { DGW.held = DGW.stuck = DGW.backs = 0; DGW.near0 = 1e9; };
 function dgwWay(tx, tz, dt) {
   const W = DGW, w = W.w, p = G.player, d0 = Math.hypot(tx - DG.x, tz - DG.z); W.t -= dt;
   if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 1.5) { if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 4) W.go = W.t = 0; W.gx = tx; W.gz = tz; W.near0 = 1e9; } if (d0 < W.near0 - 0.25) { W.near0 = d0; W.stuck = 0; } else W.stuck += dt; // he runs, but he comes no nearer: that is held too
@@ -213,7 +213,7 @@ function dgwMove(dx, dz, dt) {
   else {
     const wide = dgwBody(), thin = dgwThin(), tight = thin < wide && dgwHit(x0, z0, wide) === 2;
     const go = (a, b, r) => { o.x = (x0 + a) * PX; o.y = (z0 + b) * PX; o.deck = side; dgwPush(o, r); let ex = o.x / PX - x0, ez = o.y / PX - z0; const l = Math.hypot(ex, ez); if (l > 1.6 * L) { ex *= 1.6 * L / l; ez *= 1.6 * L / l; } o.x = x0 + ex; o.y = z0 + ez; return ex * ux + ez * uz; }; // out of a wall never faster than he runs
-    got = go(dx, dz, tight ? thin : wide); if (got < 0.3 * L && !tight && thin < wide) got = go(dx, dz, thin);
+    got = go(dx, dz, tight ? thin : wide); if (got < 0.3 * L && !tight && thin < wide) got = go(dx, dz, thin); if (got < 0.3 * L && W.held > 0.5) got = go(dx, dz, thin * 0.7); // as narrow as the line he sees along (dgwWay)
     W.sideT = Math.max(0, W.sideT - dt); if (got < 0.3 * L || W.sideT > 0 && got < 0.8 * L) { if (got < 0.3 * L) W.sideT = 0.4; W.side = W.side || ((DG.hop || 0) % 2 < 1 ? 1 : -1); go(dx * 0.2 - uz * L * W.side, dz * 0.2 + ux * L * W.side, thin); if (Math.hypot(o.x - x0, o.y - z0) < 0.4 * L) W.side = -W.side; } else if (got > 0.8 * L) W.side = 0; // a side once chosen he keeps for a moment, or he trembles before the wall
     if (dgwHit(o.x, o.y, thin * 0.6) < 2 || dgwHit(x0, z0, thin * 0.6) === 2) { DG.x = o.x; DG.z = o.y; } else got = 0;
   }
@@ -239,12 +239,12 @@ function dgwSpot(px, pz, side, back, ax, az, dt) {
   }
   if (W.own) { s[0] = W.own[0]; s[1] = W.own[1]; return s; } if (W.slot >= 0) return at(W.slot); s[0] = px; s[1] = pz; if (W.here) { s[0] = DG.x; s[1] = DG.z; } return s; // no room anywhere: he stays where he is, or comes to your feet
 }
-// Held, hidden or left behind: he comes round the corner behind you. Nobody sees him go or come, unless it takes too long.
+// Held, hidden or left behind: he comes round the corner behind you, the second time in a row from close by. Nobody sees him go or come, unless it takes too long.
 function dgwBack(px, pz) {
   const W = DGW, L = COMPANY.way, gone = Math.hypot(DG.x - px, DG.z - pz) > 34, late = gone || Math.max(W.held, W.lost) > 5; if (!late && inPicture(DG.x, DG.z) && dgwLine(R.camera.position.x, R.camera.position.z, DG.x, DG.z, 0)) return false; dgwLook(px, pz);
-  const ok = (x, z, seen) => dgwHit(x, z, dgwThin()) === 0 && (seen || !inPicture(x, z)) && dgwLine(px, pz, x, z, 0.05), put = (x, z) => { DG.x = x; DG.z = z; DG.y = kilnFlies() ? 0.75 + DG.k * 2.4 : 0; DG.moving = true; Object.assign(W, { held: 0, stuck: 0, near0: 1e9, lost: 0, t: 0, spotT: 0, lift: 0, side: 0, via: null }); return true; };
-  for (let i = L.length - 1; i >= 0; i--) { const d = Math.hypot(L[i][0] - px, L[i][1] - pz); if (d > 12) break; if (d > 2 && ok(L[i][0], L[i][1])) return put(L[i][0], L[i][1]); }
-  for (const seen of late ? [false, true] : [false]) for (const r of [6, 7.5, 5, 4, 3, 2]) for (const q of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.6, -1.6, 2.4, -2.4]) { const a = R.cam.yaw + Math.PI + q, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (ok(x, z, seen)) return put(x, z); }
+  const ok = (x, z, seen) => dgwHit(x, z, dgwThin()) === 0 && (seen || !inPicture(x, z)) && dgwLine(px, pz, x, z, 0.05), put = (x, z) => { DG.x = x; DG.z = z; DG.y = kilnFlies() ? 0.75 + DG.k * 2.4 : 0; DG.moving = true; W.backs++; Object.assign(W, { held: 0, stuck: 0, near0: 1e9, lost: 0, t: 0, spotT: 0, lift: 0, side: 0, via: null }); return true; };
+  for (let i = L.length - 1; i >= 0; i--) { const d = Math.hypot(L[i][0] - px, L[i][1] - pz); if (d > 12) break; if (d > (W.backs ? 1 : 2) && ok(L[i][0], L[i][1])) return put(L[i][0], L[i][1]); }
+  for (const seen of late ? [false, true] : [false]) for (const r of W.backs ? [2, 1.5, 3, 4, 5, 6] : [6, 7.5, 5, 4, 3, 2]) for (const q of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.6, -1.6, 2.4, -2.4]) { const a = R.cam.yaw + Math.PI + q, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (ok(x, z, seen)) return put(x, z); }
   return late ? put(px, pz) : false;
 }
 function followOnFoot(dt, px, pz, age) {
