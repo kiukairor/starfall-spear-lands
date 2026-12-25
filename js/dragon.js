@@ -167,7 +167,7 @@ function ponyTowards(tx, tz, y, speed, dt, turn, left = -1) { const d = left < 0
 // ---------- What stands in the way of the small one ----------
 // He hops or flies over low things (their feet are under him: DGW.lift) and slides along everything else: walls, houses, trees, people, the edge of the land.
 // Where he cannot see the place he wants to go to, he takes the way you have walked (COMPANY.way). What holds him for two seconds, or hides him from you, brings him back to you from behind the lens.
-const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, lost: 0, go: 0, best: 0, chase: 0, side: 0, slot: 0, better: 0, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
+const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, lost: 0, go: 0, best: 0, chase: 0, side: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
 const DGW_LOW = { rock: 0.64, campfire: 0.55, crate: 0.78, scrap_pile: 0.93, tombstone: 0.98 }; // metres at size 1; what is not in this list he goes round
 const dgwOver = c => { if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
 function dgwTop(c) { // how high it really is in the picture
@@ -215,18 +215,22 @@ function dgwMove(dx, dz, dt) {
 }
 const dgwStand = () => { if (DGW.lift > 0) { if (dgwHit(DG.x, DG.z, 0.05) === 1) DG.y = Math.max(DG.y, DGW.lift); else DGW.lift = 0; } }; // he stopped on something low: then he stands on it
 // Where he waits: beside the line of your eyes, where you see him. If something stands there: nearer, on the other side, at your side, behind you.
-const DGW_SPOTS = []; for (const f of [1, 0.75, 0.55]) for (const q of [1, -1, 2, -2, 3.2, -3.2, 4.6, -4.6, 6]) DGW_SPOTS.push([q, f, Math.abs(q) * 0.5 + (q < 0 ? 0.3 : 0) + (1 - f) * 1.9]); DGW_SPOTS.sort((a, b) => a[2] - b[2]);
-function dgwFree(x, z, slim) { // room for all of him: he looks at you, so his tail lies on the far side. slim: only just room enough
-  if (dgwHit(x, z, (slim ? dgwThin() : dgwBody()) + 0.05) || waterDepthAt(x * PX, z * PX) > 0.5) return false; const p = G.player, dx = x - p.x / PX, dz = z - p.y / PX, l = Math.hypot(dx, dz) || 1, t = 3 * DG.k; return dgwHit(x + dx / l * t, z + dz / l * t, slim ? 0 : 0.05 + 0.4 * DG.k) < 2 && dgwLine(p.x / PX, p.y / PX, x, z, dgwThin() * 0.7);
+const DGW_SPOTS = []; for (const f of [1, 0.75, 0.55, 0.38, 1.3]) for (const q of [1, -1, 2, -2, 3.2, -3.2, 4.6, -4.6, 6]) DGW_SPOTS.push([q, f, Math.abs(q) * 0.5 + (q < 0 ? 0.3 : 0) + (f > 1 ? 4 : (1 - f) * 1.9)]); DGW_SPOTS.sort((a, b) => a[2] - b[2]);
+function dgwFree(x, z, slim) { // room for all of him: he looks at you, so his tail lies on the far side. slim 1: his tail may touch, 2: only just room enough
+  if (dgwHit(x, z, (slim > 1 ? dgwThin() : dgwBody()) + 0.05) || waterDepthAt(x * PX, z * PX) > 0.5) return false; const p = G.player, dx = x - p.x / PX, dz = z - p.y / PX, l = Math.hypot(dx, dz) || 1, t = 3 * DG.k; return dgwHit(x + dx / l * t, z + dz / l * t, slim ? 0 : 0.05 + 0.4 * DG.k) < 2 && dgwLine(p.x / PX, p.y / PX, x, z, dgwThin() * 0.7);
+}
+function dgwNook(px, pz) { // a narrow place: he looks for room for his whole body anywhere round you, and keeps what he finds
+  for (const r of [4, 4.7, 3.3, 5.4, 2.6, 6.2, 7, 7.8, 2, 1.5]) for (let i = 0; i < 28; i++) { const a = R.cam.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 28, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (dgwFree(x, z, 1)) return [x, z]; } return null;
 }
 function dgwSpot(px, pz, side, back, ax, az, dt) {
   const W = DGW, s = W.s, at = i => { const q = DGW_SPOTS[i], a = R.cam.yaw + side * q[0], b = back * q[1]; s[0] = px + Math.cos(a) * b + ax * q[1]; s[1] = pz + Math.sin(a) * b + az * q[1]; return s; };
   if ((W.spotT -= dt) <= 0) {
-    W.spotT = 0.25; if (W.world !== R.world) { Object.assign(W, { world: R.world, held: 0, lost: 0, slot: 0, via: null, ghost: false, lift: 0 }); } dgwLook(px, pz); const n = DGW_SPOTS.length, first = slim => { for (let i = 0; i < n; i++) { at(i); if (dgwFree(s[0], s[1], slim)) return i; } return n; }; let i = first(false); W.slim = i === n; if (W.slim) i = first(true);
-    const keep = W.slot >= 0 && dgwFree(...at(W.slot), W.slim); if (!keep) { W.slot = i < n ? i : -1; W.better = 0; } else if (i < W.slot) { if (++W.better > 3) { W.slot = i; W.better = 0; } } else W.better = 0; // a better place must be free for a second: he does not tremble between two
+    W.spotT = 0.25; if (W.world !== R.world) { Object.assign(W, { world: R.world, held: 0, lost: 0, slot: 0, own: null, via: null, ghost: false, lift: 0 }); } dgwLook(px, pz); const n = DGW_SPOTS.length, first = slim => { for (let i = 0; i < n; i++) { at(i); if (dgwFree(s[0], s[1], slim)) return i; } return n; }; let i = n; for (W.slim = 0; (i = first(W.slim)) === n && W.slim < 1;) W.slim++;
+    if (W.own && (Math.hypot(W.own[0] - px, W.own[1] - pz) > 9 || !dgwFree(W.own[0], W.own[1], 1) || i < n && ++W.better > 3)) { W.own = null; W.better = 0; } if (!W.own && i === n) { W.own = dgwNook(px, pz); if (!W.own) { W.slim = 2; i = first(2); } } if (W.own) W.slim = 1;
+    const keep = W.slot >= 0 && dgwFree(...at(W.slot), W.slim); if (W.own) W.slot = -1; else if (!keep) { W.slot = i < n ? i : -1; W.better = 0; } else if (i < W.slot) { if (++W.better > 3) { W.slot = i; W.better = 0; } } else W.better = 0; // a better place must be free for a second: he does not tremble between two
     W.here = dgwFree(DG.x, DG.z, W.slim); const hid = !dgwLine(px, pz, DG.x, DG.z, 0.05), far = Math.hypot(DG.x - px, DG.z - pz) > back + 13; W.lost = hid || far ? W.lost + 0.25 : Math.max(0, W.lost - 0.5);
   }
-  if (W.slot >= 0) return at(W.slot); s[0] = px; s[1] = pz; if (W.here) { s[0] = DG.x; s[1] = DG.z; } return s; // no room anywhere: he stays where he is, or comes to your feet
+  if (W.own) { s[0] = W.own[0]; s[1] = W.own[1]; return s; } if (W.slot >= 0) return at(W.slot); s[0] = px; s[1] = pz; if (W.here) { s[0] = DG.x; s[1] = DG.z; } return s; // no room anywhere: he stays where he is, or comes to your feet
 }
 // Held, hidden or left behind: he comes round the corner behind you. Nobody sees him go or come, unless it takes too long.
 function dgwBack(px, pz) {
