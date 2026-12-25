@@ -203,7 +203,7 @@ function readyMissing(pr, done, L) { // the next ones that have no program yet
 }
 // A talk that the first step of the game begins behind the cover starts when it opens; if the story so far is being told then, after that. Whoever only throws in a word has to wait for the next one.
 { const was = window.playDialogue; window.playDialogue = function (lines, onDone) {
-  if (READY.hold && READY.stage < 3) { readyThen(() => { const d = G.dialogue; if (!d) { playDialogue(lines, onDone); return; } const f = d.onDone; d.onDone = function () { if (f) f.apply(this, arguments); if (!G.dialogue && !G.cine) playDialogue(lines, onDone); }; }, true); return; }
+  if (READY.hold && READY.stage < 3) { readyThen(() => { const d = G.dialogue; if (!d) { playDialogue(lines, onDone); return; } const f = d.onDone; const land = READY.land, mine = () => { if (!G.running || READY.land !== land) return; if (G.dialogue || G.cine || G.flight) setTimeout(mine, 300); else playDialogue(lines, onDone); }; d.onDone = function () { if (f) f.apply(this, arguments); mine(); }; }, true); return; } /* two that want to speak at one landing: the second waits until the first is through, with all that follows from it; none is lost */
   readyCut(true); return was.apply(this, arguments);
 }; }
 // Nothing is said, shown or done behind the cover that the player would miss. Notes, name cards and tasks wait in the queue they have anyway (hushScreen, js/ui.js), remarks and the names of places here, the radio of a flight stands still, and a key does nothing (held keys count again when the cover opens).
