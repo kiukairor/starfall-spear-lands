@@ -314,7 +314,7 @@ function takeLoot(F, l) {
   if (l.pay) { payFlight(F, l.pay); sfx('coin', 0.6); }
   if (l.weapon) winWeapon(F, l.weapon);
 }
-function payFlight(F, n) { G.prog.gold += n; F.earned += n; F.payT = 1; F.payN = (F.payShow > 0 ? F.payN : 0) + n; F.payShow = 1.2; }
+function payFlight(F, n) { if (G.told) return; /* what she only tells is not paid (js/fifth.js) */ G.prog.gold += n; F.earned += n; F.payT = 1; F.payN = (F.payShow > 0 ? F.payN : 0) + n; F.payShow = 1.2; }
 function winWeapon(F, id) {
   if (!grantWeapon(id, false)) { payFlight(F, 90); return; }
   F.prizes.push(id);
