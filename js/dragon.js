@@ -152,8 +152,8 @@ function stepDragon(dt) {
 }
 // Old saves, and pages closed in the middle: it is as old as the story says.
 function dragonCatchUp() { const st = buddyState(); st.kiln = Math.max(st.kiln || 0, storyFlag('crashAgain') ? 0 : kilnAt(G.prog.story.step)); if (stepPast('p_feed')) st.fed = 3; if (stepPast('p_gate')) st.big = 1; }
-function flyTowards(x, z, y, speed, dt, turn = 3, small = 0) { // small: how far he still has to go, when walls stand in his way (the pony)
-  const a = Math.atan2(x - DG.x, z - DG.z), d = Math.hypot(x - DG.x, z - DG.z), na = lerpAngle(DG.a, a, Math.min(1, dt * turn)), da = Math.atan2(Math.sin(a - DG.a), Math.cos(a - DG.a)); DG.a = na; const v = Math.min(speed, (small || d) * 2.4); if (small) dgwMove(Math.sin(na) * v * dt, Math.cos(na) * v * dt, dt); else { DG.x += Math.sin(na) * v * dt; DG.z += Math.cos(na) * v * dt; } DG.y += (y - DG.y) * Math.min(1, dt * 2.5); DG.roll += (clamp(-da * 0.5, -0.5, 0.5) - DG.roll) * Math.min(1, dt * 3); return d;
+function flyTowards(x, z, y, speed, dt, turn = 3, small = 0) { // small: how far he still has to go, when walls stand in his way (the pony); it slows down to turn, or it would circle round a corner
+  const a = Math.atan2(x - DG.x, z - DG.z), d = Math.hypot(x - DG.x, z - DG.z), na = lerpAngle(DG.a, a, Math.min(1, dt * turn)), da = Math.atan2(Math.sin(a - DG.a), Math.cos(a - DG.a)); DG.a = na; const v = Math.min(speed, (small || d) * 2.4) * (small ? Math.max(0.2, Math.cos(a - na)) : 1); if (small) dgwMove(Math.sin(na) * v * dt, Math.cos(na) * v * dt, dt); else { DG.x += Math.sin(na) * v * dt; DG.z += Math.cos(na) * v * dt; } DG.y += (y - DG.y) * Math.min(1, dt * 2.5); DG.roll += (clamp(-da * 0.5, -0.5, 0.5) - DG.roll) * Math.min(1, dt * 3); return d;
 }
 // The hatchling cannot fly yet: it hops after you like a rabbit, over everything low in its way. The pony flies.
 const kilnFlies = () => kilnAge() > 1;
@@ -167,7 +167,7 @@ function ponyTowards(tx, tz, y, speed, dt, turn, left = -1) { const d = left < 0
 // ---------- What stands in the way of the small one ----------
 // He hops or flies over low things (their feet are under him: DGW.lift) and slides along everything else: walls, houses, trees, people, the edge of the land.
 // Where he cannot see the place he wants to go to, he takes the way you have walked (COMPANY.way). What holds him for two seconds, or hides him from you, brings him back to you from behind the lens.
-const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, lost: 0, over: false, go: 0, best: 0, chase: 0, side: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
+const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, stuck: 0, near0: 1e9, gx: 0, gz: 0, lost: 0, over: false, go: 0, best: 0, chase: 0, side: 0, sideT: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
 const DGW_LOW = { rock: 0.64, campfire: 0.55, crate: 0.78, scrap_pile: 0.93, tombstone: 0.98 }; // metres at size 1; what is not in this list he goes round
 const dgwOver = c => { if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
 function dgwTop(c) { // how high it really is in the picture
@@ -193,12 +193,15 @@ function dgwPush(o, r) { // out of what he cannot get over
   o.r = r * PX; keepOnLand(o, r * PX);
 }
 // The way to a place: straight if nothing stands between, else the last corner behind you that he can see. Gives the point he makes for.
+const dgwCalm = () => { DGW.held = DGW.stuck = 0; DGW.near0 = 1e9; };
 function dgwWay(tx, tz, dt) {
-  const W = DGW, w = W.w, p = G.player; W.t -= dt; W.go = Math.max(0, W.go - dt); if (W.via && Math.hypot(W.via[0] - DG.x, W.via[1] - DG.z) < 0.5) W.t = 0;
+  const W = DGW, w = W.w, p = G.player, d0 = Math.hypot(tx - DG.x, tz - DG.z); W.t -= dt;
+  if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 1.5) { if (Math.abs(tx - W.gx) + Math.abs(tz - W.gz) > 4) W.go = W.t = 0; W.gx = tx; W.gz = tz; W.near0 = 1e9; } if (d0 < W.near0 - 0.25) { W.near0 = d0; W.stuck = 0; } else W.stuck += dt; // he runs, but he comes no nearer: that is held too
+  W.go = Math.max(0, W.go - dt); if (W.via && Math.hypot(W.via[0] - DG.x, W.via[1] - DG.z) < 0.5) W.t = 0;
   if (W.t <= 0) {
     W.t = 0.2; dgwLook(p.x / PX, p.y / PX); W.via = null; const r = dgwThin() * 0.7; const d = Math.hypot(tx - DG.x, tz - DG.z);
     if (Math.hypot(p.x / PX - DG.x, p.y / PX - DG.z) < 0.9) { W.go = 2; W.best = d; } else if (W.go > 0 && d < W.best - 0.15) { W.go = Math.max(W.go, 1); W.best = d; } // he is with you: from here he goes straight and slides along what is there, as long as he gets nearer
-    if (!W.ghost && !(W.go > 0) && !dgwLine(DG.x, DG.z, tx, tz, r)) { const L = COMPANY.way; if (dgwLine(DG.x, DG.z, p.x / PX, p.y / PX, r)) W.via = [p.x / PX, p.y / PX]; else for (let i = L.length - 1, n = 0; i >= 0 && n < 16; i--, n++) if (dgwLine(DG.x, DG.z, L[i][0], L[i][1], r)) { W.via = L[i]; break; } }
+    if (!W.ghost && !(W.go > 0) && !dgwLine(DG.x, DG.z, tx, tz, r)) { const L = COMPANY.way; if (dgwLine(DG.x, DG.z, p.x / PX, p.y / PX, r)) W.via = [p.x / PX, p.y / PX]; else for (let i = L.length - 1, n = 0; i >= 0 && n < 16; i--, n++) if (dgwLine(DG.x, DG.z, L[i][0], L[i][1], r)) { W.via = Math.hypot(L[i][0] - DG.x, L[i][1] - DG.z) > 0.8 ? L[i] : L[i + 1] || [p.x / PX, p.y / PX]; break; } /* where he stands on your trail he goes on to its next point, seen or not: you walked there */ }
   }
   w[0] = W.via ? W.via[0] : tx; w[1] = W.via ? W.via[1] : tz; return w;
 }
@@ -211,10 +214,10 @@ function dgwMove(dx, dz, dt) {
     const wide = dgwBody(), thin = dgwThin(), tight = thin < wide && dgwHit(x0, z0, wide) === 2;
     const go = (a, b, r) => { o.x = (x0 + a) * PX; o.y = (z0 + b) * PX; o.deck = side; dgwPush(o, r); let ex = o.x / PX - x0, ez = o.y / PX - z0; const l = Math.hypot(ex, ez); if (l > 1.6 * L) { ex *= 1.6 * L / l; ez *= 1.6 * L / l; } o.x = x0 + ex; o.y = z0 + ez; return ex * ux + ez * uz; }; // out of a wall never faster than he runs
     got = go(dx, dz, tight ? thin : wide); if (got < 0.3 * L && !tight && thin < wide) got = go(dx, dz, thin);
-    if (got < 0.3 * L) { W.side = W.side || ((DG.hop || 0) % 2 < 1 ? 1 : -1); go(dx * 0.2 - uz * L * W.side, dz * 0.2 + ux * L * W.side, thin); if (Math.hypot(o.x - x0, o.y - z0) < 0.4 * L) W.side = -W.side; } else if (got > 0.8 * L) W.side = 0;
+    W.sideT = Math.max(0, W.sideT - dt); if (got < 0.3 * L || W.sideT > 0 && got < 0.8 * L) { if (got < 0.3 * L) W.sideT = 0.4; W.side = W.side || ((DG.hop || 0) % 2 < 1 ? 1 : -1); go(dx * 0.2 - uz * L * W.side, dz * 0.2 + ux * L * W.side, thin); if (Math.hypot(o.x - x0, o.y - z0) < 0.4 * L) W.side = -W.side; } else if (got > 0.8 * L) W.side = 0; // a side once chosen he keeps for a moment, or he trembles before the wall
     if (dgwHit(o.x, o.y, thin * 0.6) < 2 || dgwHit(x0, z0, thin * 0.6) === 2) { DG.x = o.x; DG.z = o.y; } else got = 0;
   }
-  W.held = got < 0.3 * L ? W.held + dt : Math.max(0, W.held - dt * 2);
+  W.held = Math.max(W.stuck - 1, got < 0.3 * L ? W.held + dt : W.held - dt * 2, 0);
   let up = 0; for (const c of W.near) if (c.low && dgwOver(c)) { const e = Math.hypot(DG.x - c.x / PX, DG.z - c.y / PX) - c.r / PX - 0.12; if (e < 0.75) up = Math.max(up, (dgwTop(c) + 0.06) * sstep(0.75, 0, e)); } W.lift += clamp(up - W.lift, -5 * dt, 14 * dt); W.over = false;
 }
 const dgwStand = () => { if (DGW.lift > 0) { if (dgwHit(DG.x, DG.z, 0.05) === 1) DG.y = Math.max(DG.y, DGW.lift); else DGW.lift = 0; } }; // he stopped on something low: then he stands on it
@@ -239,7 +242,7 @@ function dgwSpot(px, pz, side, back, ax, az, dt) {
 // Held, hidden or left behind: he comes round the corner behind you. Nobody sees him go or come, unless it takes too long.
 function dgwBack(px, pz) {
   const W = DGW, L = COMPANY.way, gone = Math.hypot(DG.x - px, DG.z - pz) > 34, late = gone || Math.max(W.held, W.lost) > 5; if (!late && inPicture(DG.x, DG.z) && dgwLine(R.camera.position.x, R.camera.position.z, DG.x, DG.z, 0)) return false; dgwLook(px, pz);
-  const ok = (x, z, seen) => dgwHit(x, z, dgwThin()) === 0 && (seen || !inPicture(x, z)) && dgwLine(px, pz, x, z, 0.05), put = (x, z) => { DG.x = x; DG.z = z; DG.y = kilnFlies() ? 0.75 + DG.k * 2.4 : 0; DG.moving = true; Object.assign(W, { held: 0, lost: 0, t: 0, spotT: 0, lift: 0, side: 0, via: null }); return true; };
+  const ok = (x, z, seen) => dgwHit(x, z, dgwThin()) === 0 && (seen || !inPicture(x, z)) && dgwLine(px, pz, x, z, 0.05), put = (x, z) => { DG.x = x; DG.z = z; DG.y = kilnFlies() ? 0.75 + DG.k * 2.4 : 0; DG.moving = true; Object.assign(W, { held: 0, stuck: 0, near0: 1e9, lost: 0, t: 0, spotT: 0, lift: 0, side: 0, via: null }); return true; };
   for (let i = L.length - 1; i >= 0; i--) { const d = Math.hypot(L[i][0] - px, L[i][1] - pz); if (d > 12) break; if (d > 2 && ok(L[i][0], L[i][1])) return put(L[i][0], L[i][1]); }
   for (const seen of late ? [false, true] : [false]) for (const r of [6, 7.5, 5, 4, 3, 2]) for (const q of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.6, -1.6, 2.4, -2.4]) { const a = R.cam.yaw + Math.PI + q, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (ok(x, z, seen)) return put(x, z); }
   return late ? put(px, pz) : false;
@@ -252,7 +255,7 @@ function followOnFoot(dt, px, pz, age) {
   if (foe) {
     const ex = foe.x / PX, ez = foe.y / PX, off = foe.r / PX + 1.1 + k * 4.2, d = Math.hypot(DG.x - ex, DG.z - ez), face = Math.atan2(ex - DG.x, ez - DG.z); DG.idleT = 0;
     if (DG.puffing) { const q = DG.puffing; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 14)); DG.pitch *= Math.pow(0.01, dt); if (flies) DG.y += ((foe.type.fly ? 0.8 : 0) - DG.y) * Math.min(1, dt * 6); else DG.y = Math.max(0, DG.y - dt * 3); dgwStand(); if ((q.t -= dt) <= 0) { DG.puffing = null; kilnPuff(q.e, q.big); } return; }
-    if (d > off + (DGW.held > 0.4 ? 5 : 0.8)) { DG.moving = true; if (flies) { dragonClip('fly'); DG.pace = 1.7; ponyTowards(ex, ez, 0.9 + k * 1.4, 13, dt, 9, d - off); } else { onFoot(d); hopTowards(ex, ez, 9.5, dt, 4, d - off); } if ((DGW.chase += dt) > 6 || DGW.held > 2 && dgwBack(px, pz)) { DGW.noFoe = 3; DGW.chase = 0; } return; } // something holds him: he blows from where he is, or comes back to you and tries again
+    if (d > off + (DGW.held > 0.4 ? 5 : 0.8)) { DG.moving = true; if (flies) { dragonClip('fly'); DG.pace = 1.7; ponyTowards(ex, ez, 0.9 + k * 1.4, 13, dt, 9, d - off); } else { onFoot(d); hopTowards(ex, ez, 9.5, dt, 4, d - off); } if ((DGW.chase += dt) > 6) { DGW.noFoe = 3; DGW.chase = 0; } else if (DGW.held > 2 && dgwBack(px, pz)) { DGW.noFoe = 0.8; DGW.chase = 0; } return; } // something holds him: he blows from where he is, or comes back to you and tries again
     DG.moving = false; DGW.chase = 0; DG.a = lerpAngle(DG.a, face, Math.min(1, dt * 10)); DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); dgwStand(); DG.pace = 1;
     if (DG.puffT <= 0) { const big = foe === DG.big && FR.ready.kiln >= 1; DG.puffT = FRIEND.kiln.every * friendPace(); DG.puffAt = G.time; DG.puffing = { e: foe, t: 0.34, big }; dragonClip('act', true, 0.08); if (DG.act) DG.act.time = 0.55; DG.clipT = 0.55; if (big) dragonRoar(0.7); }
     else if (!(DG.clip === 'act' && DG.clipT < 2)) dragonClip(age === 1 ? 'sit' : 'idle');
@@ -263,7 +266,7 @@ function followOnFoot(dt, px, pz, age) {
     d = Math.hypot(tx - DG.x, tz - DG.z), up = 0.75 + k * 2.4; DG.hx = px; DG.hz = pz;
   if ((d > 34 || DGW.held > 2 || DGW.lost > 2) && dgwBack(px, pz)) return;
   if (d > (DG.moving ? DGW.here ? 0.5 : 0.12 : !DGW.here ? 0.3 : (run || age === 1 ? 1.1 : 2.2) + k)) { DG.moving = true; DG.idleT = 0; if (flies) { dragonClip('fly'); DG.pace = 1.6 - k * 0.7; ponyTowards(tx, tz, up + Math.sin(G.time * 5) * 0.08, 9.5, dt, 6); } else { onFoot(d); hopTowards(tx, tz, 8.6, dt); } return; }
-  DG.moving = false; DGW.held = 0; DGW.lift = 0; DG.idleT = (DG.idleT || 0) + dt; if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.roll *= Math.pow(0.02, dt); DG.pitch *= Math.pow(0.02, dt); DG.pace = 1;
+  DG.moving = false; dgwCalm(); DGW.lift = 0; DG.idleT = (DG.idleT || 0) + dt; if (flies) DG.y += (0 - DG.y) * Math.min(1, dt * 5); else DG.y = Math.max(0, DG.y - dt * 3); DG.roll *= Math.pow(0.02, dt); DG.pitch *= Math.pow(0.02, dt); DG.pace = 1;
   const look = Math.atan2(px - DG.x, pz - DG.z); DG.a = lerpAngle(DG.a, look, Math.min(1, dt * 3));
   if (DG.clip === 'sneeze' && DG.clipT < 1.6 || DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'happy' && DG.clipT < 2.6) { /* let it finish */ } else if (DG.clip === 'curious' && DG.clipT < 2.7) { /* his head on one side */ } else if (DG.idleT > (age === 1 ? 5 : 9) && G.combatT <= 0) { DG.idleT = 0; if (hasClip('curious') && (DG.turnN = (DG.turnN || 0) + 1) % 2) { dragonClip('curious', true, 0.3); mrrpKiln(0.7); } else { dragonClip('sneeze', true); if (zapWith()) BD.fluff = 1.5; } } else dragonDo(age === 1 && stepIs('p_leap') && Math.hypot(DG.x - LEDGE.x, DG.z - LEDGE.z) < 7 ? 'scared' : age === 1 ? 'sit' : 'idle', age === 1 ? 'sit' : 'idle');
 }
