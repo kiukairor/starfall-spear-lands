@@ -71,9 +71,12 @@ function hangPocket(o) {
     const c = turn(hgV[2], e * p[3], p[4], p[5]).normalize(), d = turn(hgV[3], e * p[6], p[7], p[8]); d.addScaledVector(c, -d.dot(c)).normalize(); hangBasis(hgN, c, d); hand.parent.updateWorldMatrix(true, false); hand.quaternion.setFromRotationMatrix(hgN.multiply(hgM.transpose())).premultiply(hand.parent.getWorldQuaternion(hgQ).invert()); hand.updateMatrixWorld(true);
     for (let q = thumb, w = HANG_THUMB; q.children[0] && q.children[0].isBone; q = q.children[0], w = HANG_THUMB2) swingBone(q, q.children[0], q.getWorldPosition(hgP).addScaledVector(c, w[0]).addScaledVector(d, w[1]), 1); }
 }
+function hangPhoneParts() { const g = new THREE.BoxGeometry(0.072, 0.146, 0.009); g.userData.shared = true; HANG.phone = [g, metalMat('#15181d', 0.35)]; }
 function hangPhone(o) { // plain dark metal, as the game has it anyway: a material of its own would stop the picture when one walks up to the city hall
-  if (!HANG.phone) { const g = new THREE.BoxGeometry(0.072, 0.146, 0.009); g.userData.shared = true; HANG.phone = [g, metalMat('#15181d', 0.35)]; }
+  if (!HANG.phone) hangPhoneParts();
   if (!o.phone || o.phone.parent !== o.m) { o.phone = new THREE.Mesh(...HANG.phone); o.m.add(o.phone); }
   o.m.updateMatrixWorld(true); o.m.userData.hands[0].getWorldPosition(hgP); const k = o.k / (o.m.scale.x || 1); o.phone.position.copy(o.m.worldToLocal(hgP)); o.phone.position.y += 0.055 * k; o.phone.position.z += 0.02 * k; o.phone.rotation.set(0.5, 0, 0); o.phone.scale.setScalar(k);
 }
-{ const other = viewCrowd; viewCrowd = function (dt) { other(dt); viewHangout(dt); }; }
+// One telephone lies under the pavement while the town is made ready behind the cover, so that its surface has its program before anybody drives past somebody who holds one; the first open picture that would draw it puts it away.
+function hangWarmPhone() { if (HANG.warm === R.world || !(READY.on && !READY.open)) return; HANG.warm = R.world; if (!HANG.phone) hangPhoneParts(); const o = new THREE.Mesh(...HANG.phone); o.position.set(G.player.x / PX, earthY(G.player.x / PX, G.player.y / PX) - 2, G.player.y / PX); o.onAfterRender = () => { if (READY.open) o.visible = false; }; R.world.add(o); }
+{ const other = viewCrowd; viewCrowd = function (dt) { other(dt); viewHangout(dt); if (G.planet.id === 'earth') hangWarmPhone(); }; }
