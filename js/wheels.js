@@ -147,11 +147,18 @@ const CAR_LIVES = [3, 2, 1]; // how many such hits it takes, by level. Before th
 
 // Wedged: between two walls, across a lane, behind a post. Whoever has wanted to go on for a while and has not come three metres from the spot is brought back to the road, slowly, as if the
 // wheels had found their grip after all. Nobody mentions it. On the hardest level it takes much longer.
-// And whoever goes to and fro in a lane with no street within eighteen metres of it, where the help below finds nothing: first one sentence, then in the dark they stand on the street the way of R comes to first, facing along it. In a job with a way js/jobs-wheels.js (keepWay) does it.
+// Stuck, for whatever reason: twelve seconds of pushing without getting away, and the small line under the goal says what helps, once per place. After twenty-five it says that R does it. Only R ever moves anybody: in a short dark the
+// vehicle then stands on the nearest free street, facing the way it leads; load, plates and time stay as they are. To and fro in a lane counts too, as long as it touches the walls.
+const cannotFree = k => k.kind === 'boat' || k.hall || k.air > 0 || !!k.keep || k.limit === 0 || k.stay || k.pull || k.leave || k.dead > 0 || !!JW.cut;
 function bogged(k, inp, x, z, hit, dt) {
-  const B = k.bog || (k.bog = { x, z, t: 0, said: 0 }), L = easyWay(); if (Math.hypot(x - B.x, z - B.z) > 9) { B.x = x; B.z = z; B.t = B.said = 0; } if (k.kind === 'boat' || k.hall || k.air > 0 || k.keep || k.job || JW.cut || G.dialogue) return; if (inp.throttle !== 0 && hit) B.t += dt;
-  if (!B.said && B.t > [10, 14, 30][L]) { B.said = 1; toast(`Stuck? Back up with ${K('s')}, or get out with ${K('e')}.`); } if (B.t < [18, 28, 60][L]) return; B.t = B.said = 0;
-  const g = earthGoal() || earthPlaces().busstop; CW.lane = null; const P = roadFrom(x, z, g), at = P[CW.lane ? CW.lane.road : 1]; if (P.length < 4 || !at) return; const Q = routeOf(P).P; let i = 0, d = 1e9; Q.forEach((q, j) => { const e = Math.hypot(q[0] - at[0], q[1] - at[1]); if (e < d) { d = e; i = j; } }); WHEELS.backs = (WHEELS.backs || 0) + 1; cutBlack(() => { if (roadRide() === k) setBack(k, Q, Math.min(Q.length - 3, i + 3)); }, 0.5);
+  const B = k.bog || (k.bog = { x, z, X: x, Z: z, t: 0, still: 0, said: 0 }); if (Math.hypot(x - B.X, z - B.Z) > 3) { B.X = x; B.Z = z; B.still = 0; } if (Math.hypot(x - B.x, z - B.z) > 9) { B.x = x; B.z = z; B.t = B.said = 0; CW.stuck = ''; }
+  if (CW.stuck && (CW.stuckT -= dt) < 0) CW.stuck = ''; if (cannotFree(k) || inp.throttle === 0) return; B.still += dt; if (hit || B.still > 2) B.t += dt; const say = t => { CW.stuck = t; CW.stuckT = 9; GUIDE.shown = Math.max(GUIDE.shown, 9); questBoxAt = -9; };
+  if (B.said < 1 && B.t > 12) { B.said = 1; const T = k.toldAt || (k.toldAt = []); if (!T.some(q => Math.hypot(q[0] - x, q[1] - z) < 9)) { T.push([x, z]); say(`Stuck? ${K('s')} backs up, ${K('e')} lets you out.`); } } else if (B.said < 2 && B.t > 25) { B.said = 2; say(`Still stuck? ${K('r')} puts you back on the road.`); }
+}
+function freeRide() { // R, js/earthtale.js
+  const k = roadRide(), B = k && k.bog; if (!B || B.t < 25 || cannotFree(k) || G.cine || G.dialogue) return false; const x = G.player.x / PX, z = G.player.y / PX; let Q = null, i = 0; if (JW.guide && (k.job || LD.on)) { Q = JW.guide.P; i = JW.guide.i; }
+  else { const g = earthGoal() || earthPlaces().busstop; CW.lane = null; const P = roadFrom(x, z, g), at = P[CW.lane ? CW.lane.road : 1]; if (P.length < 4 || !at) return false; Q = routeOf(P).P; let d = 1e9; Q.forEach((q, j) => { const e = Math.hypot(q[0] - at[0], q[1] - at[1]); if (e < d) { d = e; i = j; } }); }
+  k.bog = null; CW.stuck = ''; WHEELS.backs = (WHEELS.backs || 0) + 1; cutBlack(() => { if (roadRide() === k) setBack(k, Q, Math.min(Q.length - 3, i + 2)); }, 0.3); return true;
 }
 function wayOut(k, inp, dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, S = k.outing; if (S) { if (S.t < 1) return; k.outing = null; k.wedge = null; }

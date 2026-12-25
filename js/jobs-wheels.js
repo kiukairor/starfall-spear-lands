@@ -56,7 +56,7 @@ function keepWay(key, k, dt, then, g = JW.guide) { // in every step while you dr
 const STOOD = { t: 0, x: 0, z: 0, n: 0 };
 function stillHelp(k, dt, g) {
   const x = G.player.x / PX, z = G.player.y / PX; if (Math.hypot(x - STOOD.x, z - STOOD.z) > 1.5 || k.limit === 0 || JW.cut) { STOOD.x = x; STOOD.z = z; STOOD.t = STOOD.n = 0; return; } if ((STOOD.t += dt) < 30 || remarksBusy()) return; STOOD.t = 0; if (STOOD.n++ > 2) return;
-  if (typeof whatNow === 'function') whatNow(); for (const c of TR.cars) if (c.v < 0.1 && c.wait > 4 && !(c.back > 0) && Math.hypot(c.x - x, c.z - z) < 16) { c.back = 14; c.rest = 12; } const t = g && g.turns.find(t => t.i > g.i + 2); if (t && (t.i - g.i) * 2 < 70) turnSay(t.a < 0 ? 'left' : 'right');
+  if (typeof whatNow === 'function') { STOOD.auto = true; whatNow(); STOOD.auto = false; /* nobody pressed anything: words, but nobody is moved (freeRide) */ } for (const c of TR.cars) if (c.v < 0.1 && c.wait > 4 && !(c.back > 0) && Math.hypot(c.x - x, c.z - z) < 16) { c.back = 14; c.rest = 12; } const t = g && g.turns.find(t => t.i > g.i + 2); if (t && (t.i - g.i) * 2 < 70) turnSay(t.a < 0 ? 'left' : 'right');
 }
 // The place itself: a car's length free of walls and of what stands there; whoever drives there makes room while it is dark.
 function setBack(k, P, i) {
@@ -184,9 +184,7 @@ Object.assign(jobs.e_bus, {
   drop() { if (JW.bus && JW.bus.t > 30) missed('e_bus'); giveBus(); JW.bus = null; }, skip() { giveBus(); JW.bus = null; jobDone('e_bus'); },
 });
 jobs.e_plates.way = () => { const v = jobVehicle('e_plates'); return !v ? null : v.k ? earthPlaces().arch : { x: v.x, z: v.z, by: 'The van with the plates.' }; }; // R while you drive: the wedding, not the van you sit in
-// On foot, and the bus has gone past and drives on: it brakes for whoever stands before it, but nobody runs it down. Then R leads to something to drive first.
-const busGone = () => { const B = JW.bus, c = theBus(); return !!B && !!c && B.phase === 'hunt' && !B.stand && B.t > 15 && !roadRide() && Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX) > 45; };
-jobs.e_bus.way = () => { const c = theBus(), a = busGone() && rideNear(G.player.x / PX, G.player.y / PX, 160); if (a) return { ...a, by: RIDE_BY }; return JW.bus && JW.bus.phase === 'hunt' && c ? { x: c.x, z: c.z, by: JW.bus.stand ? 'The bus stands and waits.' : 'The bus is on its round.' } : null; };
+jobs.e_bus.way = () => { const c = theBus(); return JW.bus && JW.bus.phase === 'hunt' && c ? { x: c.x, z: c.z, by: JW.bus.stand ? 'The bus stands and waits.' : 'The bus is on its round.' } : null; };
 Object.defineProperty(jobs.e_bus, 'reach', { get: () => (JW.bus && JW.bus.phase === 'home' ? 60 : 1e9) }); // who walks away from it has put it down
 function giveBus() { const v = jobVehicle('e_bus'); if (!v) { WHEELS.jobDrive = false; WHEELS.onE = null; return; } const at = { x: v.x, z: v.z }; if (v.k) { getOut(); if (G.kart) { G.kart.speed = 0; getOut(true); } } const c = WHEELS.list.find(c => c.k === 'trolley' && Math.hypot(c.x - at.x, c.z - at.z) < 1.5); if (c) { earthProg().cars = earthProg().cars.filter(q => q !== c.rec); dropStanding(c); } WHEELS.jobDrive = false; WHEELS.onE = null; JW.guide = null; loopBus(at); const b = theBus(); if (b) b.v = 0; }
 function homeBus(k) { if (JW.bus.done) return; JW.bus.done = true; k.limit = 0; const end = () => { giveBus(); JW.bus = null; jobDone('e_bus'); }; if (typeof EW !== 'undefined') playDialogue([EW.E108], end); else end(); }
