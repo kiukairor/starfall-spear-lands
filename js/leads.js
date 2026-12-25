@@ -20,7 +20,7 @@ const foeNear = m => G.enemies.some(e => !e.dead && !e.sleeping && dist(e.x, e.y
 // What the card says for a step nobody wrote an entry for: by its kind.
 function leadNow(s) {
   if (!guided() || G.prologue) return ''; const L = leadOf(s), own = L.now && L.now(); if (own) return own; const t = questTarget(), e = K('e'), ship = `Press ${e} at the ship`;
-  if (t && t.label === 'The Lumen' && s.type !== 'ship' && s.type !== 'circle' || t && /^Fly to /.test(t.label)) return nearMark(t, 3) ? ship : 'Go back to your ship';
+  if (t && t.label === 'The Lumen' && s.type !== 'ship' && s.type !== 'circle' || t && /^Fly to /.test(t.label)) return G.nearShip ? ship : 'Go back to your ship';
   switch (s.type) {
     case 'talk': { const n = CHARACTERS[s.npc].name; return G.nearNpc && G.nearNpc.id === s.npc ? `Press ${e} to talk to ${n}` : `Go to ${n}`; }
     case 'kill': return foeNear(9) ? 'Click to hit the machines' : 'Follow the lights to the machines';
@@ -28,7 +28,7 @@ function leadNow(s) {
     case 'reach': return `${trailSay()}`;
     case 'activate': return G.nearPoint ? `Press ${e}, and stay close` : 'Go to the mark';
     case 'boss': return foeNear(16) ? `Click to hit. ${K('shift')} rolls away from red ground` : `Go to ${ENEMY_TYPES[s.boss] ? ENEMY_TYPES[s.boss].name : 'the mark'}`;
-    case 'ship': case 'travel': return nearMark(t, 3) ? ship : 'Go to the ship';
+    case 'ship': case 'travel': return G.nearShip ? ship : 'Go to the ship';
   }
   return '';
 }

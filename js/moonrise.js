@@ -58,7 +58,7 @@ function stepMoon(dt) {
   if (MN.carry) {
     // It pulls upwards: no running, and every jump is slow and high.
     MN.hop = Math.max(0, MN.hop - dt / 2.6); p.lift = 1.5 * Math.sin(Math.PI * MN.hop) + 0.05 + 0.03 * Math.sin(G.time * 1.7); p.dashCd = Math.max(p.dashCd || 0, 0.5); walkOnly(MN.u >= 0 ? 0.52 : 0.62, dt);
-    if (free && MN.u > 2.95) G.nearPlace = { kind: 'odd', text: 'let go', use: letGo };
+    if (free && MN.u > 2.9 /* as soon as the task says so */) G.nearPlace = { kind: 'odd', text: 'let go', use: letGo };
     for (const q of GH.list) { const s = q.st === 'seat' ? 1 : 0, on = s && Math.hypot(q.x - p.x / PX, q.z - p.y / PX) < 4.2 && Math.abs((q.u || 0) - MN.u) < 0.4; q.doff = (q.doff || 0) + ((on ? 1 : 0) - (q.doff || 0)) * Math.min(1, dt * 5); if (on && !q.greeted) { q.greeted = 1; if (AUDIO.ctx && NATURE.out) voice('sine', 520 + 30 * (q.i % 5), 500, 0.9, 0.025, 0, 0, 0.2); } }
   } else if (free) {
     if (!b.moonKey && nearHero(COVER.x, COVER.z, 2.6)) G.nearPlace = { kind: 'odd', text: 'take the Star Key', use: takeMoonKey };

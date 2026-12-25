@@ -123,7 +123,7 @@ function castKey(n) {
   LN.rest[id] = SPELLS[id].rest + (id === 'glow' ? SPELLS.glow.last : 0); LN.cast = { id, t: 0 }; R.heroShrug = 0.7; SPELL_ACTS[id](); nightBook().casts = (nightBook().casts | 0) + 1; if (LN.fresh && LN.fresh.id === id) LN.fresh = null; return true;
 }
 const SPELL_ACTS = {
-  glow() { LN.glow = SPELLS.glow.last; const p = G.player; R.rings.push({ x: p.x, y: p.y, r: 30, max: 12 * PX, life: 1.1, color: '#e8efff' }); chord([784, 988, 1175, 1568, 1976], 0.08, 0.06); },
+  glow() { LN.glow = SPELLS.glow.last * (kindly() && caseIs('n_trail') ? 5 : 1); /* long enough to walk along the prints */ const p = G.player; R.rings.push({ x: p.x, y: p.y, r: 30, max: 12 * PX, life: 1.1, color: '#e8efff' }); chord([784, 988, 1175, 1568, 1976], 0.08, 0.06); },
   hush() {
     LN.blue = SPELLS.hush.last; const p = G.player, [x, z] = heroAt(); R.rings.push({ x: p.x, y: p.y, r: 20, max: 8 * PX, life: 0.9, color: '#5f9cff' }); if (AUDIO.ctx && NATURE.out) { hiss(0.75, 0.16, 'bandpass', 3400, 2200, 0, 0, 0.9); voice('sine', 330, 196, 1.4, 0.08, 0.15, 0, 0.1); }
     let hit = hushGhosts(x, z, 8); for (const f of HUSHES) if (f(x, z)) hit = true;
@@ -137,7 +137,7 @@ const SPELL_ACTS = {
 // The thing in front of you that shimmers.
 function liftTarget() {
   const [x, z] = heroAt(), a = lookMode() ? R.cam.yaw : G.player.angle; let best = null, bs = 1.1;
-  for (const q of LIFTS) { const o = q.at(); if (!o) continue; const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d > (q.far || 9)) continue; const off = d < 1.2 ? 0 : Math.abs(angleDiff(a, Math.atan2(dz, dx))), s = off + d * 0.03; if (off < 0.75 + (o.r || 0) / Math.max(1, d) && s < bs) { bs = s; best = q; } }
+  for (const q of LIFTS) { const o = q.at(); if (!o) continue; const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d > (q.far || 9)) continue; const off = d < 1.2 || q.gate && kindly() /* the gate, wherever one looks */ ? 0 : Math.abs(angleDiff(a, Math.atan2(dz, dx))), s = off + d * 0.03; if (off < 0.75 + (o.r || 0) / Math.max(1, d) && s < bs) { bs = s; best = q; } }
   return best;
 }
 

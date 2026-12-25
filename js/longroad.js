@@ -95,11 +95,11 @@ function armHere() { const p = G.player; if (p.deck !== 1 || p.over) return null
 function takeBuggy(a) { // hop in, swing out, down, and already rolling
   if (LR.drop || CV.fly) return; if (stepIs('k_back')) { ridesTheWyrm(); return; } const p = G.player, z = CV.mid + a.s * 5.2; a.back = 16; LR.drop = { a, t: 0 }; sfx('ui'); LR.stage = 'drop'; if (AUDIO.ctx && !AUDIO.muted) { kVoice('triangle', 660, 655, 0.9, 0.16, 0, 0, 0.01); kVoice('triangle', 990, 985, 0.7, 0.08, 0.02, 0, 0.01); }
   if (!keshLog().said.M15) keshOnce('M15', 'M16'); const n = keshLog().broke || 0; if (n === 3) keshOnce('M21'); else if (n >= 5) keshOnce('M22');
-  heroFlies({ x: a.x * PX, y: z * PX, h: 3.0 }, 0.5, 0.9, () => { heroFlies({ x: (a.x + 1) * PX, y: (CV.mid + a.s * 8.2) * PX, h: 0.02 }, 1.0, 0.1, () => { LR.drop = null; a.v.visible = false; p.deck = 0; p.angle = 0; startKart(Infinity, false, true, 'sail'); LR.wasKart = true; LR.sandT = 0; sandPuffs(p.x / PX, p.y / PX, 14, 1.8); sfx('thump'); }, { h0: 3.0, spin: 0 }); LR.drop.go = 1; });
+  heroFlies({ x: a.x * PX, y: z * PX, h: 3.0 }, 0.5, 0.9, () => { heroFlies({ x: (a.x + 1) * PX, y: (CV.mid + a.s * 8.2) * PX, h: 0.02 }, 1.0, 0.1, () => { LR.drop = null; a.v.visible = false; p.deck = 0; p.angle = 0; LR.inAt = G.time; startKart(Infinity, false, true, 'sail'); LR.wasKart = true; LR.sandT = 0; sandPuffs(p.x / PX, p.y / PX, 14, 1.8); sfx('thump'); }, { h0: 3.0, spin: 0 }); LR.drop.go = 1; });
 }
 // E in a buggy: only where it can be hoisted up again. Asked by exitKart (js/kart.js).
 function sailExitOk() {
-  const p = G.player, x = p.x / PX, z = p.y / PX, k = G.kart; if (skidNear(6)) { raceSkid(); return false; } if (k && k.air > 0.3) return false; const a = LR.arms.find(q => Math.abs(x - q.x) < 3.4 && Math.abs(z - CV.mid - q.s * 6) < 4.6);
+  const p = G.player, x = p.x / PX, z = p.y / PX, k = G.kart; if (skidNear(6)) { raceSkid(); return false; } if (k && k.air > 0.3 || kindly() && G.time - (LR.inAt ?? -9) < 5) return false; /* E pressed twice: nobody climbs out of what he has just climbed into */ const a = LR.arms.find(q => Math.abs(x - q.x) < 3.4 && Math.abs(z - CV.mid - q.s * 6) < 4.6);
   if (a) { LR.hoist = a; return true; } if (x < 36 && Math.abs(z - CV.mid) < 7) { LR.hoist = 'ramp'; return true; } if (!(LR.rampT > G.time)) { LR.rampT = G.time + 4; toast('Drive under a wooden arm, or to the ramp at the back', '#ffe0a0', 3500); } return false;
 }
 function hoistUp() { const p = G.player, a = LR.hoist; LR.hoist = null; if (a && a.x) { a.back = Math.min(a.back, 1.4); heroFlies({ x: a.x * PX, y: (CV.mid + a.s * 1.7) * PX, h: 3 }, 0.75, 1.8, saveGame); } else heroFlies({ x: 36.2 * PX, y: 70 * PX, h: 3 }, 0.8, 1.6, saveGame); void p; }

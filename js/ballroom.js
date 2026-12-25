@@ -8,7 +8,7 @@
 const BALLROOM = { x0: 27, z0: 17, x1: 51, z1: 32, cx: 39, cz: 24.5 }, BOX = { x: 29.7, z: 19.4, a: 0.5 };
 const BR = { st: 'play', t: 0, len: 6, run: 0, v: 1, droop: 0, n: 0, caught: 0, near: false, half: false, pairs: [], note: 0, noteT: 0, out: null, lost: 0, V: null };
 const DK = { e: null, helmet: 0, down: 0, V: null }, SH = { e: null, V: null, lamps: [], sit: 0, blows: 0 };
-const BALL = [{ droop: 1.2, grace: 0.35, play: [6.5, 8.5], stop: [2.5, 3.2] }, { droop: 0.8, grace: 0.25, play: [5.5, 8], stop: [2.5, 3.8] }, { droop: 0.5, grace: 0.15, play: [5, 7], stop: [2.8, 4] }];
+const BALL = [{ droop: 2.6, grace: 1, play: [6.5, 8.5], stop: [2.5, 3.2] }, { droop: 2.2, grace: 0.8, play: [5.5, 8], stop: [2.5, 3.8] }, { droop: 0.5, grace: 0.15, play: [5, 7], stop: [2.8, 4] }];
 
 // ---------- Two fights ----------
 
