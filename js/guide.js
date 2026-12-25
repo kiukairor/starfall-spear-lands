@@ -57,7 +57,7 @@ function recapStory() {
   const step = currentStep(); playDialogue(step.say ? [storySoFar(), step.say] : [storySoFar()], () => setGoal(false, 0.2));
 }
 function guidePause(on) {
-  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots' : titleText(step.text) + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : calmText(stepHint(step) || ''); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
+  if (on) { GUIDE.pausedAt = performance.now(); const pro = G.prologue, step = goalStep(); $('pause-goal').textContent = pro ? 'Beat the robots' : titleText(step.text) + stepProgressText(step); $('pause-hint').textContent = pro ? 'Click, or press SPACE, to strike' : [calmText(stepHint(step) || ''), tiedShown() ? tiedWords() : ''].filter(Boolean).join(' · ').replace(/([.!?]) · (?=[A-Z][^·]*$)/, '$1 '); refreshHelp(); $('pause-sofar').textContent = fillName(storySoFar()[1]); }
   else if (GUIDE.pausedAt && performance.now() - GUIDE.pausedAt > 20000) setGoal();
 }
 

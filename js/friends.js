@@ -119,11 +119,11 @@ function whistle(click) { // X. click: the left button or Space of a hero withou
   if (typeof matchAsk === 'function' && matchAsk()) return; if (typeof matchOn === 'function' && matchOn()) { matchWhistle(); return; }
   if (!G.player || G.cine || G.dialogue || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
   whistleAt = performance.now() / 1000; const Z = zapWith(), D = kilnWith(), p = G.player;
-  if (nightWhistle(click)) return; // js/breakin.js
-  if (G.planet.id === 'verdant') { if (Z && (nosePounce() || usePaw())) { whistleTune(true); return; } if (greenWhistle()) return; } // the queue answers: js/greenend.js
-  if (!Z && !D) { if (unarmed()) emptyHand(); else toast('Nobody hears you. Not yet.', '#fff', 3000, true); return; }
+  if (nightWhistle(click)) { if (click) tiedTry(); return; } // js/breakin.js
+  if (G.planet.id === 'verdant') { if (Z && (nosePounce() || usePaw())) { whistleTune(true); return; } const run = GREEN.Q && GREEN.Q.part === 'chase'; if (greenWhistle()) { if (click && !run) tiedTry(); return; } } // the queue answers: js/greenend.js
+  if (!Z && !D) { if (click) tiedTry(); if (unarmed()) emptyHand(); else toast('Nobody hears you. Not yet.', '#fff', 3000, true); return; }
   if (usePaw()) { whistleTune(true); return; }
-  const e = whistleTarget(); if (!click || e) whistleTune(!!e); FR.waveT = 0.7;
+  const e = whistleTarget(); if (click) tiedTry(!!e); if (!click || e) whistleTune(!!e); FR.waveT = 0.7;
   if (!e) { if (click) { emptyHand(); return; } FR.order = null; if (Z) { BD.call = 2; mrrp(0.8); } if (D) DG.call = 2; return; }
   FR.order = { e, until: G.time + 6 }; if (e.pack && !e.aware && !G.sneak) alarm(e, true); e.struckAt = G.time;
   if (!click && !G.kart) p.angle = Math.atan2(e.y - p.y, e.x - p.x);
