@@ -147,7 +147,7 @@ function viewPass() {
 }
 const crickets = (dt, F) => { if (AUDIO.ctx && NATURE.out && (F.cri = (F.cri ?? 1) - dt) < 0) { F.cri = 1.4 + Math.random() * 1.8; CALLS.cricket(0.9 + Math.random() * 0.5, Math.random() * 1.6 - 0.8); } };
 function passingFilm(done, told) {
-  const p = G.player, prog = G.prog, H = firstMorningSpot(), { cx, cz } = H, hx = H.x / PX, hz = H.y / PX, hold = prog.equipped, F = { t: 0, st: '', s: 0 }, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }; let glass = null;
+  const p = G.player, prog = G.prog, H = firstMorningSpot(), { cx, cz } = H, hx = H.x / PX, hz = H.y / PX, hold = prog.equipped, F = { t: 0, d: 0, up: 0, st: '', s: 0 }, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }; let glass = null;
   const from = new THREE.Vector3(cx - 26, 95, cz - 128), to = new THREE.Vector3(cx + 3, 0, cz - 34), V = passP;
   G.enemies = []; G.packs = []; G.landT = 0; G.clock = 224; G.wasNight = true; p.x = H.x; p.y = H.y; p.angle = R.cam.yaw = -Math.PI / 2; p.dashT = 0; G.firstMorning = true; PASS.alone = true; G.hush = true; if (R.aria) R.aria.visible = false; scoreHush(1e4); scoreClock(0); if (prog.weapons.includes('scrap_spear')) equipWeapon('scrap_spear', false);
   const said = () => !Voice.now && F.s > F.min, say = l => { F.s = 0; F.min = lineTime(l); filmSay(...l); };
