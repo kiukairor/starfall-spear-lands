@@ -5,7 +5,7 @@
 const WA = { k: 0, list: [], unseen: 0, piece: -1, pave: 0, wrong: 0, writing: null, whistleT: 0, said: {}, calm: 0, lane: 0 };
 const tuts = () => clamp(Math.ceil(WA.k - 0.001), 0, 3);
 function tut(n, why) {
-  if (G.cine || earthJob && jobs[earthJob] && jobs[earthJob].free && jobs[earthJob].free() === 'nowardens') return; const was = tuts(); WA.k = clamp(WA.k + n, 0, 3); WA.calm = 0; WA.why = why; const now = tuts(); if (now > was) { WA.whistleT = 0.6; if (now === 1) radioSay('tut'); }
+  if (G.cine || earthJob && jobs[earthJob] && jobs[earthJob].free && jobs[earthJob].free() === 'nowardens') return; const was = tuts(); WA.k = clamp(WA.k + n, 0, 3); WA.calm = 0; WA.why = why; WA.last = { x: G.player.x / PX, z: G.player.y / PX }; /* that is what was reported */ const now = tuts(); if (now > was) { WA.whistleT = 0.6; if (now === 1) radioSay('tut'); }
 }
 function dropWardens(calm) { for (const w of WA.list) w.leave = true; WA.k = 0; WA.unseen = 0; WA.found = false; WA.writing = null; if (calm) WA.list.length = 0; }
 // whistle: far away it is thin, near it is sharp
@@ -27,17 +27,24 @@ function sendWarden(colette) {
   const { nodes } = earthLanes(), x = G.player.x / PX, z = G.player.y / PX, piece = earthPiece(x, z), L = nodes.map((n, i) => ({ n, i, d: Math.hypot(n.x - x, n.z - z) })).filter(q => q.d > 45 && q.d < 190 && earthPiece(q.n.x, q.n.z) === piece && !(q.d < 100 && inSight(q.n.x, q.n.z))).sort((a, b) => a.d - b.d); if (!L.length) return false; const q = L[Math.floor(Math.random() * Math.min(3, L.length))].n;
   WA.list.push({ x: q.x, z: q.z, h: Math.atan2(z - q.z, x - q.x), v: 6, st: 0, roll: 0, piece, colette, way: null, wayT: 0, lamp: Math.random() * 6, stay: 0, turn: 0, far: 0, id: WA.list.length }); return true;
 }
-// Straight to you if she can see you, else along the streets; she knows them all.
+// Straight to you if she can see you, else along the streets; she knows them all. But she does not know where you are: she rides to the place where one of them saw you last, and from there to the next corners.
+const wardenSees = (x, z, X, Z) => walkLine(x * PX, z * PX, X * PX, Z * PX); // walkLine wants the units of the game: given metres, it let her see through every wall within 30 m, and nothing at all beyond
+const WARDEN_FAR = 60; // metres she can see at night in the rain
+function wardenGoal(w, x, z) { // where to, as long as she does not see you
+  const L = WA.last || (WA.last = { x, z }); if (w.no !== L) { w.no = L; w.look = null; } const g = w.look || L; if (Math.hypot(g.x - w.x, g.z - w.z) > 7) return [g.x, g.z];
+  const N = earthLanes().nodes.filter(n => { const d = Math.hypot(n.x - L.x, n.z - L.z); return n !== w.look && d > 12 && d < 75 && earthPiece(n.x, n.z) === w.piece; }); w.look = N.length ? N[Math.floor(Math.random() * N.length)] : L; w.way = null; return [w.look.x, w.look.z];
+}
 function wardenAim(w, tx, tz) {
-  if (walkLine(w.x, w.z, tx, tz, 0.5)) { w.way = null; return [tx, tz]; }
+  if (wardenSees(w.x, w.z, tx, tz)) { w.way = null; return [tx, tz]; }
   if (!w.way || w.wayT <= 0) { w.wayT = 2; w.way = streetWay(w.x, w.z, tx, tz); w.i = 0; }
-  while (w.i < w.way.length - 1 && (Math.hypot(w.way[w.i][0] - w.x, w.way[w.i][1] - w.z) < 4 || walkLine(w.x, w.z, w.way[w.i + 1][0], w.way[w.i + 1][1], 0.5))) w.i++; return w.way[w.i] || [tx, tz];
+  while (w.i < w.way.length - 1 && (Math.hypot(w.way[w.i][0] - w.x, w.way[w.i][1] - w.z) < 4 || wardenSees(w.x, w.z, w.way[w.i + 1][0], w.way[w.i + 1][1]))) w.i++; return w.way[w.i] || [tx, tz];
 }
 function stepWarden(w, dt) {
   const V = VEHICLES.moped, k = roadRide(), x = G.player.x / PX, z = G.player.y / PX, d = Math.hypot(x - w.x, z - w.z), mine = k ? Math.abs(k.speed) / PX : 0; w.lamp += dt * 7; w.wayT -= dt; w.stay -= dt;
   let tx = x, tz = z, top = (w.colette ? 14.6 : 11.8) + (d > 70 ? 2.5 : 0); if (w.leave) { if (!w.home) w.home = nodeNear(w.x + (w.x - x) * 2, w.z + (w.z - z) * 2); const n = earthLanes().nodes[w.home]; tx = n.x; tz = n.z; top = 8; if (d > 75 || Math.hypot(tx - w.x, tz - w.z) < 6 && !inSight(w.x, w.z)) return false; }
-  const gap = k && !w.leave ? VEHICLES[k.kind].road.wid / 2 + 1.1 : 2; if (!w.leave && d < VEHICLES[k ? k.kind : 'moped'].road.len / 2 + 5 && k) { const c = Math.cos(k.heading), s = Math.sin(k.heading); tx = x + c * 0.3 + s * gap; tz = z + s * 0.3 - c * gap; if (landD(tx, tz) > -0.5) { tx = x + c * 0.3 - s * gap; tz = z + s * 0.3 + c * gap; } } // to your window
-  const a = wardenAim(w, tx, tz), to = Math.hypot(a[0] - w.x, a[1] - w.z), last = !w.way, e = angleOff(w.h, Math.atan2(a[1] - w.z, a[0] - w.x)); let want = Math.min(top, last ? Math.max(0, (to - 0.25) * 1.5) + (mine > 1 ? mine : 0) : 99, 4 + 9 * Math.max(0, 1 - Math.abs(e) * 0.9)); if (WA.writing === w || w.stay > 0) want = 0; for (const q of crowdNear(w.x + Math.cos(w.h) * 3, w.z + Math.sin(w.h) * 3, 3)) { void q; want = Math.min(want, 2.2); }
+  if (!w.leave && !w.sees) [tx, tz] = wardenGoal(w, x, z);
+  const gap = k && !w.leave ? VEHICLES[k.kind].road.wid / 2 + 1.1 : 2; if (!w.leave && w.sees && d < VEHICLES[k ? k.kind : 'moped'].road.len / 2 + 5 && k) { const c = Math.cos(k.heading), s = Math.sin(k.heading); tx = x + c * 0.3 + s * gap; tz = z + s * 0.3 - c * gap; if (landD(tx, tz) > -0.5) { tx = x + c * 0.3 - s * gap; tz = z + s * 0.3 + c * gap; } } // to your window
+  const a = wardenAim(w, tx, tz), to = Math.hypot(a[0] - w.x, a[1] - w.z), last = !w.way && (w.sees || w.leave), e = angleOff(w.h, Math.atan2(a[1] - w.z, a[0] - w.x)); let want = Math.min(top, last ? Math.max(0, (to - 0.25) * 1.5) + (mine > 1 ? mine : 0) : 99, 4 + 9 * Math.max(0, 1 - Math.abs(e) * 0.9)); if (WA.writing === w || w.stay > 0) want = 0; for (const q of crowdNear(w.x + Math.cos(w.h) * 3, w.z + Math.sin(w.h) * 3, 3)) { void q; want = Math.min(want, 2.2); }
   w.v += clamp((want - w.v) * 3, -8, 4.2) * dt; const yr = clamp(e * 3.2, -1, 1) * Math.min(2.4, 6 / Math.max(2, w.v)); if (w.v > 0.2) w.h += yr * dt; const ent = w.ent || (w.ent = { r: 16 }); ent.x = (w.x + Math.cos(w.h) * w.v * dt) * PX; ent.y = (w.z + Math.sin(w.h) * w.v * dt) * PX; if (keepOnLand(ent, 16)) w.v *= 0.96; resolveCollision(ent); w.x = ent.x / PX; w.z = ent.y / PX;
   for (const c of TR.cars) if (Math.hypot(c.x - w.x, c.z - w.z) < 3 && w.v > 3) w.v *= 0.97; w.roll += (clamp(yr * w.v * 0.07, -0.5, 0.5) - w.roll) * Math.min(1, dt * 6); w.st = yr * 0.2; w.turn += w.v * dt / 0.24; w.d = d; void V; return true;
 }
@@ -48,7 +55,7 @@ function stepWardens(dt) {
   // over a seam: not her district
   if (WA.piece >= 0 && piece !== WA.piece && n > 0 && WA.list.length) { const w = WA.list.reduce((a, b) => (a.d < b.d ? a : b)); if (w.d < 60) roadLine('E083'); for (const q of WA.list) { q.leave = true; q.stay = 2.5; } WA.k = 0; WA.unseen = 0; WA.writing = null; } WA.piece = piece;
   if (n > 0 && !G.cine && !G.dialogue) { const need = n, have = WA.list.filter(w => !w.leave).length; if (have < need && (WA.sendT = (WA.sendT ?? 2.5) - dt) <= 0) { WA.sendT = 2.5; sendWarden(n === 3 && !WA.list.some(w => w.colette && !w.leave)); } }
-  let seen = false, near = null; for (let i = WA.list.length - 1; i >= 0; i--) { const w = WA.list[i]; if (!stepWarden(w, dt)) { WA.list.splice(i, 1); continue; } if (w.leave) continue; if (w.d < 95 && !(k && k.kind === 'boat') && walkLine(w.x, w.z, x, z, 0.1)) { seen = true; if (!w.saw && w.d < 40) { w.saw = 1; wardenWhistle(w.d, nearEar(w).pan); } } if (!near || w.d < near.d) near = w; }
+  let seen = false, near = null; for (let i = WA.list.length - 1; i >= 0; i--) { const w = WA.list[i]; if (!stepWarden(w, dt)) { WA.list.splice(i, 1); continue; } if (w.leave) continue; w.sees = w.d < WARDEN_FAR && !(k && k.kind === 'boat') && wardenSees(w.x, w.z, x, z); if (w.sees) { seen = true; WA.last = { x, z }; if (!w.saw && w.d < 40) { w.saw = 1; wardenWhistle(w.d, nearEar(w).pan); } } if (!near || w.d < near.d) near = w; }
   if (n > 0 && !WA.writing) { if (seen) { WA.unseen = 0; WA.found = true; } else { WA.unseen += dt; if (WA.unseen > (WA.found ? 12 : 45)) dropWardens(); } WA.calm += dt; if (WA.calm > 90) dropWardens(); }
   // caught: standing beside one for two seconds. Four seconds of writing. The ticket goes under the wiper.
   const W = WA.writing; if (!W && near && k && k.kind !== 'boat' && near.d < 3 + VEHICLES[k.kind].road.len / 2 && Math.abs(k.speed) < 0.6 * PX) { WA.beside = (WA.beside || 0) + dt; if (WA.beside > 2) { WA.writing = near; WA.writeT = 4 + (WA.longer || 0); WA.beside = 0; if (!WA.said.stay) { WA.said.stay = 1; } if (near.colette || !E.tickets) roadLine('E081'); } } else if (!W) WA.beside = 0;
