@@ -116,6 +116,7 @@ const AvatarCreator = {
       if (this.rows && !this.rows.has(opt.field)) continue;
       const group = document.createElement('div');
       group.className = 'opt-group';
+      if (opt.field === 'cape') group.style.breakBefore = 'column'; // at the head of the last column: whoever wants no cape finds it at once
       const label = document.createElement('span');
       label.textContent = opt.label;
       const row = document.createElement('div');
