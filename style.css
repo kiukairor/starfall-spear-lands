@@ -73,14 +73,14 @@ body.cine #hurt-flash { display: none; }
 
 #menu-screen { display: block; backdrop-filter: none; background: linear-gradient(0deg, rgba(6, 7, 10, 0.86) 0%, rgba(6, 7, 10, 0.5) 14%, transparent 35%); }
 .title-block { position: absolute; inset: 0; }
-.title-head { position: absolute; left: 0; right: 0; top: clamp(36px, 9vh, 120px); text-align: center; animation: dawnin 3.2s 0.5s ease-out both; }
+.title-head { position: absolute; left: 0; right: 0; top: clamp(36px, 9vh, 120px); text-align: center; }
 .logo {
   margin: 0; font-family: var(--display); font-size: clamp(44px, 6.4vw, 150px); line-height: 1; font-weight: 700; letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase;
   color: var(--bone); text-shadow: 0 0 2px rgba(6, 7, 10, 0.5), 0 2px 34px rgba(6, 7, 10, 0.75);
 }
 .logo::after { content: ''; display: block; width: 60px; height: 1px; margin: 0.28em auto 0; background: var(--brass); }
 .logo-sub { margin: 16px 0 0; font-size: clamp(18px, 1.45vw, 24px); font-weight: 600; letter-spacing: 0.46em; text-indent: 0.46em; text-transform: uppercase; color: #ecc98c; text-shadow: 0 0 3px rgba(6, 7, 10, 0.9), 0 0 16px rgba(6, 7, 10, 0.95), 0 0 30px rgba(6, 7, 10, 0.8); }
-.title-menu { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3vh, 36px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: clamp(26px, 4.6vw, 84px); animation: dawnin 2.4s 1.5s ease-out both; }
+.title-menu { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3vh, 36px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: clamp(26px, 4.6vw, 84px); }
 .title-btn { font: inherit; color: var(--bone); background: none; border: 0; cursor: pointer; text-align: center; padding: 8px 6px 12px; min-width: 120px; position: relative; text-shadow: 0 1px 10px rgba(6, 7, 10, 0.95); }
 .title-btn b { display: block; font-family: var(--display); font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: 0.1em; text-indent: 0.1em; text-transform: uppercase; }
 .title-btn span { display: block; font-size: 16px; color: var(--quiet); max-width: 250px; margin-top: 3px; }
@@ -92,13 +92,10 @@ body.cine #hurt-flash { display: none; }
 .title-menu { row-gap: 6px; }
 .title-btn.minor { min-width: 0; padding: 4px 6px 8px; } .title-btn.minor span { margin: 0; line-height: 1.2; font-size: 19px; color: rgba(236, 230, 217, 0.92); max-width: none; }
 #title-place { position: absolute; right: 22px; bottom: 12px; font-size: 15px; color: rgba(230, 223, 208, 0.62); }
-@keyframes dawnin { from { opacity: 0; } to { opacity: 1; } }
-/* The picture comes out of the dark first, then the name, then what you can do */
-#menu-screen::before { content: ''; position: fixed; inset: 0; background: var(--ink); pointer-events: none; animation: nightout 3s 0.2s ease-out forwards; }
-@keyframes nightout { to { opacity: 0; } }
+/* Name and menu stand from the first moment on and never move; only the picture comes out of the dark behind them */
+#menu-screen::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 38%, #1a2129 0%, #0d1116 55%, #06070a 100%); pointer-events: none; opacity: 0; transition: opacity 2.5s ease-in-out; }
 /* While the world is made ready (js/ready.js) the name and the menu stand on a dark page at once; the picture comes when it is there. The bar shows how far it is, the gloss on it moves by itself. */
-body.opening #menu-screen::before { animation: none; opacity: 1; background: radial-gradient(ellipse 80% 60% at 50% 38%, #1a2129 0%, #0d1116 55%, #06070a 100%); }
-body.opening .title-head, body.opening .title-menu { animation: none; }
+body.opening #menu-screen::before { opacity: 1; transition: none; }
 #opening { position: absolute; left: 0; right: 0; top: 56%; text-align: center; font-size: 17px; letter-spacing: 0.04em; color: rgba(230, 223, 208, 0.72); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
 body.opening #opening { opacity: 1; }
 #opening i, #landing i { display: block; position: relative; width: min(300px, 60vw); height: 2px; margin: 14px auto 0; background: rgba(230, 223, 208, 0.16); overflow: hidden; }

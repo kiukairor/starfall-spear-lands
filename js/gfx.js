@@ -332,7 +332,7 @@ function updateEnvironment(force = false) {
   if (!force && (sig === ENV.sig || now - ENV.t < 2.5)) return;
   ENV.sig = sig;
   ENV.t = now;
-  lightSky(u); if (LIGHT.on && ENV.target) return; // LIGHT: its materials know the colours of the sky without a picture of it
+  lightSky(u); if (LIGHT.on && ENV.target) { for (const t of [ENV.raw, ENV.pmrem._pingPongRenderTarget]) if (t) t.dispose(); return; } // LIGHT: its materials know the colours of the sky without a picture of it, so the two it was made with (14 MB) go back to the card; on another level the renderer sets them up again
   const once = force || !ENV.target || ENV.world !== G.planet; envBegin(once ? 1 : 36); if (once) while (ENV.jobs.length) envStep(); // a new world: at once, nobody sees it yet
   ENV.world = G.planet;
 }
