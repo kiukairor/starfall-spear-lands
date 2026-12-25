@@ -44,7 +44,7 @@ function viewHangout(dt) {
     const show = !!o.m && d < HANG_NEAR; w.noCoat = show; if (o.m) o.m.visible = show; if (show) { o.model = o.m; drawBody(o, w, dt); }
   });
 }
-function hangBody(o, look) { HANG.buildT = 0.4; o.m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, look)); o.m.visible = false; R.world.add(o.m); const s = folkMeshOf(o.m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; } // the fine body only for whoever really stands before them
+function hangBody(o, look) { HANG.buildT = 0.4; o.m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, look)); o.m.visible = false; R.world.add(o.m); folkInStreet(o.m); } // the fine body only for whoever really stands before them
 // A point beside, over and before the body: l to its left, y up (for somebody of 1.83 m), f forward.
 function hangAt(o, l, y, f) { const s = Math.sin(o.w.a), c = Math.cos(o.w.a), k = o.k; return hgP.set(o.w.x + (l * c + f * s) * k, y * k, o.w.z + (f * c - l * s) * k); }
 function hangPose(o, d, dt) {

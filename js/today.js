@@ -83,7 +83,7 @@ const todayShare = most => { const E = G.prog && G.prog.earth, far = TODAY.share
 function todayWanted() { const have = CV2.bodies.filter(b => b.today).map(b => b.lk), q = CROWD.list.filter(w => w.keep && w.now && w.look0 !== undefined && w.hd < 45 && !have.includes(w.look0)).sort((a, b) => a.hd - b.hd)[0]; return q ? q.look0 : -1; }
 function todayOrder(n) { const k = todayWanted(); if (k >= 0) return k; const f = TODAY.from ??= Math.floor(Math.random() * 24); return ([0, 3, 5, 2, 4, 1][(n + f) % 6]) * 4 + (n % 6 + Math.floor(n / 6) + (f >> 2)) % 4; }
 function todayBody(n) {
-  const i = todayOrder(n), q = TODAY_LOOKS[i], av = Object.assign(defaultAvatar(), q, { outfit: q.ways[0][0], pants: q.ways[0][1], shoeColor: q.ways[0][2] }), m = makeHeroModel(av), k = folkMeshOf(m), l = k && LODS.find(o => o.m === k); if (l) l.at = 5;
+  const i = todayOrder(n), q = TODAY_LOOKS[i], av = Object.assign(defaultAvatar(), q, { outfit: q.ways[0][0], pants: q.ways[0][1], shoeColor: q.ways[0][2] }), m = makeHeroModel(av), k = folkInStreet(m);
   const b = { model: m, m, today: true, lk: i, w: null, woman: q.figure === 'woman', q: { look: q }, mesh: k };
   b.wear = w => { todayAs(w, i); const [top, pants, shoe, hat] = q.ways[w.way]; b.k = (m.userData.scale || 1) * m.userData.base.size.height / 1.83 * w.tall; if (k && k.dye) k.dye({ shirt: top, over: top, pants, street: { mark: q.mark, kicks: shoe, accent: w.way === 0 ? null : shadeHex(top, 0.22), second: q.suit === 'hoodie' ? null : pants }, hatColor: hat || shadeHex(top, -0.3), trim: TODAY_BAGS[(w.id + i) % TODAY_BAGS.length] }); };
   stepAside(m, false, 1.8); return b;

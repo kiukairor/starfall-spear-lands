@@ -335,6 +335,28 @@ function folkCut(base, fit, faces) {
   };
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;
 }
+// Somebody in the street who is some steps away: corners that lie closer together than one can see become one. Three fifths of the triangles of the light form are left, and the face keeps its brows, lashes and eyes.
+// A body of seven thousand triangles two hundred points high has triangles smaller than a point of the picture, and each of them is painted four times over.
+const FOLK_STEP = { brow: 0.006, eye: 0.010, head: 0.012, body: 0.045 }; // metres. Brows, lashes and eyes are what makes a face: they keep their corners
+function folkThinned(base, g) {
+  const A = g.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, K = A.part.array, up = base.up, n = A.position.count, to = new Uint32Array(n), place = new Uint32Array(n), at = new Map(), S = [], V = []; // S: places (one position, one hold on the bones), V: corners (a place in one cloth and one spot of its picture)
+  const like = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], head = y * up > 1.44 && Math.abs(x * up) < 0.17, dye = K[i * 4], look = dye === DYE.brow || dye === DYE.lash ? 2 : dye === DYE.eye ? 3 : head ? 1 : 0, c = (look === 2 ? FOLK_STEP.brow : look === 3 ? FOLK_STEP.eye : look ? FOLK_STEP.head : FOLK_STEP.body) / up, key = (Math.floor(x / c) + 1024) * 4194304 + (Math.floor(y / c) + 1024) * 2048 + Math.floor(z / c) + 1024 + look * 8589934592;
+    let L = at.get(key); if (!L) at.set(key, L = []); let s = L.find(q => like(S[q].own, i) > -0.3); if (s === undefined) { L.push(s = S.length); S.push({ own: i, x: 0, y: 0, z: 0, n: 0, v: [] }); } // the two sides of a cloth stay two
+    const q = S[s]; q.x += x; q.y += y; q.z += z; q.n++; place[i] = s;
+    let v = q.v.find(k => { const o = V[k].own; return K[o * 4] === K[i * 4] && K[o * 4 + 1] === K[i * 4 + 1] && K[o * 4 + 2] === K[i * 4 + 2] && Math.abs(U[o * 2] - U[i * 2]) + Math.abs(U[o * 2 + 1] - U[i * 2 + 1]) < 0.05; }); if (v === undefined) { q.v.push(v = V.length); V.push({ own: i, s, a: 0, b: 0, c: 0, u: 0, w: 0, n: 0 }); }
+    const o = V[v]; o.a += N[i * 3]; o.b += N[i * 3 + 1]; o.c += N[i * 3 + 2]; o.u += U[i * 2]; o.w += U[i * 2 + 1]; o.n++; to[i] = v;
+  }
+  const G = {}, m = V.length, I = g.index.array, idx = [], seen = new Set(); for (const k in A) { const w = A[k].itemSize, from = A[k].array, b = G[k] = new from.constructor(m * w), bone = /^skin/.test(k); for (let q = 0; q < m; q++) { const o = bone ? S[V[q].s].own : V[q].own; for (let j = 0; j < w; j++) b[q * w + j] = from[o * w + j]; } }
+  V.forEach((o, q) => { const s = S[o.s], l = Math.hypot(o.a, o.b, o.c) || 1; G.position.set([s.x / s.n, s.y / s.n, s.z / s.n], q * 3); G.normal.set([o.a / l, o.b / l, o.c / l], q * 3); G.uv.set([o.u / o.n, o.w / o.n], q * 2); });
+  for (let i = 0; i < I.length; i += 3) { const a = place[I[i]], b = place[I[i + 1]], c = place[I[i + 2]]; if (a === b || b === c || a === c) continue; const lo = Math.min(a, b, c), hi = Math.max(a, b, c), k = (lo * 65536 + a + b + c - lo - hi) * 65536 + hi; if (!seen.has(k)) { seen.add(k); idx.push(to[I[i]], to[I[i + 1]], to[I[i + 2]]); } }
+  const out = new THREE.BufferGeometry(); for (const k in A) out.setAttribute(k, new THREE.BufferAttribute(G[k], A[k].itemSize, A[k].normalized)); out.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); out.boundingSphere = base.ball; out.userData.shared = true; return out;
+}
+// Whoever only stands or walks in the street: the fine body for whoever stands right before them, the thin one from some steps on.
+function folkInStreet(model) {
+  const s = folkMeshOf(model), l = s && LODS.find(q => q.m === s); if (!l) return s; l.at = 5; const cut = [...FOLK.cuts.values()].find(c => c.lo === l.lo); if (cut) { l.thin = cut.thin || (cut.thin = folkThinned(model.userData.base, cut.lo)); l.thinAt = 14; } return s;
+}
 const folkBuild = (o, figure, heavy) => { const b = buildOf(o, figure); return b && heavy ? Object.assign({}, b, { belly: 0 }) : b; };
 // The colours of somebody: the fifteen of the table, and the scale of the street clothes. Called again when a body gets other clothes of the same cut (js/today.js).
 function folkColours(base, o, figure, fit) {
