@@ -49,8 +49,8 @@ function hangPose(o, d, dt) {
   if (d > 24) return; if (hail) { o.t += dt; const nod = o.t < 1.4 ? Math.sin(Math.min(1, o.t / 1.4) * Math.PI) * 0.45 : 0; lookTowards(m, CROWD.hx, 1.6 - nod, CROWD.hz, 0.85, dt); } // a nod for whoever comes by
   else { if (d > 9) o.t = 0; if (q.does === 'phone' && turn < 0.6) { const p = hangAt(o, -0.05, 1.30, 0.36); lookTowards(m, p.x, p.y, p.z, 0.8, dt); } else if (q.eyes && !mine) lookTowards(m, q.eyes[0], 1.2, q.eyes[1], 0.8, dt); else lookTowards(m, pal.x, 1.6 * o.k, pal.z, 0.8, dt); }
 }
-function hangPhone(o) { // dark from behind, a small light for whoever holds it
-  if (!HANG.phone) { const g = new THREE.BoxGeometry(0.072, 0.146, 0.009), c = new Float32Array(72); for (let i = 0; i < 24; i++) c.set(i > 19 ? [0.30, 0.42, 0.55] : [0.012, 0.013, 0.016], i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.userData.shared = true; HANG.phone = [g, new THREE.MeshBasicMaterial({ vertexColors: true })]; }
+function hangPhone(o) { // plain dark metal, as the game has it anyway: a material of its own would stop the picture when one walks up to the city hall
+  if (!HANG.phone) { const g = new THREE.BoxGeometry(0.072, 0.146, 0.009); g.userData.shared = true; HANG.phone = [g, metalMat('#15181d', 0.35)]; }
   if (!o.phone || o.phone.parent !== o.m) { o.phone = new THREE.Mesh(...HANG.phone); o.m.add(o.phone); }
   o.m.updateMatrixWorld(true); o.m.userData.hands[0].getWorldPosition(hgP); const k = o.k / (o.m.scale.x || 1); o.phone.position.copy(o.m.worldToLocal(hgP)); o.phone.position.y += 0.055 * k; o.phone.position.z += 0.02 * k; o.phone.rotation.set(0.5, 0, 0); o.phone.scale.setScalar(k);
 }
