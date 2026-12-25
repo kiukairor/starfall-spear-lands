@@ -69,8 +69,8 @@ const LEVEL0 = new THREE.Quaternion();
 function streetColours(o, cloth) {
   const s = o.street || {}, k = KICKS[s.kicks] || KICKS[KICKS_FIRST], over = o.over || o.shirt || '#4a5d74', acc = cloth(s.accent || '#c9c2b2'), base = cloth(over); return [acc, cloth(s.second || shadeHex(over, -0.45)), acc.clone().lerp(base, 0.5), cloth(k[1], 1.25), cloth(k[0]), cloth(k[2], 1.3)];
 }
-// "Light" and "Fast" take the pictures at half size (js/light.js leaves pictures with transparency whole; here that channel is a colour scale and may be shrunk).
-function streetLight(im) { if (!LIGHT.keep || im.width <= LIGHT.keep) return im; const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c; }
+// "Fast" takes the pictures at half size, "Light" at a quarter (js/light.js leaves pictures with transparency whole; here that channel is a colour scale and may be shrunk).
+function streetLight(im) { const most = LIGHT.keep ? Math.max(512, LIGHT.keep) : 0; while (most && im.width > most) { const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); im = c; } return im; }
 // Rain soaks street clothes within a minute, and they dry slowly under a roof of sun.
 function streetRain(time) { if (time === STREET.at) return; const dt = clamp(time - (STREET.at || 0), 0, 0.1), want = typeof G !== 'undefined' && G.planet && G.planet.id === 'earth' && G.rain ? clamp(G.rain.k * 1.3, 0, 1) : 0; STREET.at = time; STREET.on.y += (want - STREET.on.y) * Math.min(1, dt / (want > STREET.on.y ? 14 : 40)); }
 async function loadStreetPics() {
