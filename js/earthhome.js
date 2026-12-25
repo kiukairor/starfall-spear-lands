@@ -14,7 +14,7 @@ const EARTH_HOME = {
   e_lines: { from: [545, 352], to: [[23, 513, 387, 618, 384], [17, 549, 408, 549, 440], [15, 566, 396, 604, 410, 640, 436, 664, 478, 676, 512]] }, // the rest of the forecourt, the avenue down from it
   e_bus: { from: [432.5, 467.5], to: [[31, 362, 430, 418, 430], [15, 505, 388, 468, 382, 430, 388, 396, 399, 348, 402, 326, 408], [15, 516, 402, 484, 432, 446, 470]] }, // the market square, both boulevards
 };
-const EHOME = { parts: [], u: null, run: null, queue: [], on: [], world: null, T: [], D: [], mend: null };
+const EHOME = { parts: [], u: null, run: null, queue: [], on: [], world: null, T: [], D: [], mend: null, halls: [] };
 const HOME_LAMP = [5.9, 4.8, 3.5], HOME_LONG = 4.9; // the light of today: white of a warm kind; seconds from the first lamp to the last
 
 // ---------- Which part ----------
@@ -69,12 +69,12 @@ function homeBaker() { const B = EHOME.baker; if (!B) return null; const c = hom
 
 // The light of a lit window lies on the pavement before it: one small picture, a point a metre, that only the ground reads (EARTH_LAMPS, js/earthlook.js). A shop's patch is laid down when the street comes home.
 function homePatchBuild() {
-  const L = EHOME.lit || [], U = EL.u, was = U.uPatch.value; if (L.length && !L.some(q => q.hall)) for (const [x, z, nx, nz, l] of [[390, 446.1, 0, 1, 28], [390, 413.9, 0, -1, 28], [420.1, 430, 1, 0, 14], [359.9, 430, -1, 0, 14]]) L.push({ x, z, dx: Math.abs(nz), dz: Math.abs(nx), nx, nz, l, hall: true, part: 3, put: false }); // out of the arches of the market hall it falls on all four sides
+  const L = EHOME.lit || [], U = EL.u, was = U.uPatch.value; EHOME.halls = []; for (const [x, z, nx, nz, l] of [[390, 446.1, 0, 1, 28], [390, 413.9, 0, -1, 28], [420.1, 430, 1, 0, 14], [359.9, 430, -1, 0, 14]]) EHOME.halls.push({ x, z, dx: Math.abs(nz), dz: Math.abs(nx), nx, nz, l, hall: true, part: 3, put: false }); // out of the arches of the market hall it falls on all four sides
   if (was) was.dispose(); if (!L.length) { U.uPatch.value = null; U.uPatchB.value.set(0, 0, 1, 0); return; } const x0 = Math.floor(Math.min(...L.map(q => q.x))) - 8, z0 = Math.floor(Math.min(...L.map(q => q.z))) - 8, w = Math.ceil(Math.max(...L.map(q => q.x))) + 8 - x0, h = Math.ceil(Math.max(...L.map(q => q.z))) + 8 - z0;
   const t = U.uPatch.value = new THREE.DataTexture(new Uint8Array(w * h * 4), w, h, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uPatchB.value.set(x0 - 0.5, z0 - 0.5, w, h); EHOME.patch = { a: new Float32Array(w * h * 3), x0, z0, w, h }; for (const q of L) q.put = false; homePatches();
 }
 function homePatches() { // lays down what has come home since the last time
-  const P = EHOME.patch, t = EL.u && EL.u.uPatch.value; if (!P || !t) return; let any = false; for (const q of EHOME.lit) { if (q.put || !homeHas(q.part, q.x, q.z)) continue; q.put = any = true; const C = q.hall ? [0.80, 0.88, 0.80] : homeLin(HOME_SHOPS[q.k]), m = 0.3 * C[0] + 0.59 * C[1] + 0.11 * C[2], c = C.map((v, i) => 2.6 * mix([1.0, 0.80, 0.56][i], v / m, q.hall ? 0.9 : 0.42) * (q.hall ? 0.8 : 1.15)), R = 6 + Math.ceil(q.l);
+  const P = EHOME.patch, t = EL.u && EL.u.uPatch.value; if (!P || !t) return; let any = false; for (const q of [...EHOME.lit, ...EHOME.halls]) { if (q.put || !homeHas(q.part, q.x, q.z)) continue; q.put = any = true; const C = q.hall ? [0.80, 0.88, 0.80] : homeLin(HOME_SHOPS[q.k]), m = 0.3 * C[0] + 0.59 * C[1] + 0.11 * C[2], c = C.map((v, i) => 2.6 * mix([1.0, 0.80, 0.56][i], v / m, q.hall ? 0.9 : 0.42) * (q.hall ? 0.8 : 1.15)), R = 6 + Math.ceil(q.l);
     for (let z = Math.floor(q.z) - R; z <= q.z + R; z++) for (let x = Math.floor(q.x) - R; x <= q.x + R; x++) { const i = x - P.x0, j = z - P.z0; if (i < 0 || j < 0 || i >= P.w || j >= P.h) continue; const ex = x - q.x, ez = z - q.z, out = ex * q.nx + ez * q.nz, al = Math.max(0, Math.abs(ex * q.dx + ez * q.dz) - q.l); if (out < -1.5) continue; const e = Math.exp(-(al * al) / (0.9 + 0.35 * Math.max(0, out))) * Math.exp(-(((Math.max(out, 0.9) - 0.9) / 1.9) ** 2)); if (e < 0.004) continue; const o = (j * P.w + i) * 3; for (let k = 0; k < 3; k++) { P.a[o + k] += c[k] * e; t.image.data[(j * P.w + i) * 4 + k] = Math.min(255, Math.sqrt(P.a[o + k] / 16) * 255); } } }
   if (any) t.needsUpdate = true;
 }
