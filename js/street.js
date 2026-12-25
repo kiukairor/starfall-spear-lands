@@ -85,7 +85,7 @@ function streetStand(u, time) {
 const LEVEL0 = new THREE.Quaternion();
 // The colours of the scale: [accent, second shade, between accent and cloth] for the clothes, [accent, second shade, sole] for the shoes, and the mark on a cap.
 function streetColours(o, cloth) {
-  const s = o.street || {}, k = KICKS[s.kicks] || KICKS[KICKS_FIRST], over = o.over || o.shirt || '#4a5d74', acc = cloth(s.accent || '#c9c2b2'), base = cloth(over); return [acc, cloth(s.second || shadeHex(over, -0.45)), acc.clone().lerp(base, 0.5), cloth(k[1], 1.25), cloth(k[0]), cloth(k[2], 1.3), s.mark === false ? cloth(shadeHex(o.hatColor || over, 0.06)) : acc]; // the last: the small star on cap and hat; whoever does not want one (mark: false) has it in the colour of the cloth
+  const s = o.street || {}, k = KICKS[s.kicks] || KICKS[KICKS_FIRST], over = o.over || o.shirt || '#4a5d74', acc = cloth(s.accent || '#c9c2b2'), base = cloth(over); return Object.assign([acc, cloth(s.second || shadeHex(over, -0.45)), acc.clone().lerp(base, 0.5), cloth(k[1], 1.25), cloth(k[0]), cloth(k[2], 1.3), s.mark === false ? cloth(shadeHex(o.hatColor || over, 0.06)) : acc], { plain: s.mark === false }); // the last: the small star on cap and hat. Whoever has none (mark: false: nearly everybody in the street, or it reads as one brand) wears plain cloth there (js/folk.js, noMark)
 }
 // "Balanced" and "Fast" take the pictures at half size (at two metres nobody can tell; 32 MB less on the card), "Light" at a quarter (js/light.js leaves pictures with transparency whole; here that channel is a colour scale and may be shrunk).
 const streetMost = () => GFX.quality === 'light' || LIGHT.small ? 512 : GFX.quality !== 'high' || LIGHT.keep ? 1024 : 0;
