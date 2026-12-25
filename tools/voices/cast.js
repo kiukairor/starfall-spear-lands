@@ -42,13 +42,13 @@ exports.CAST = {
   radio:  { voice: 'af_nicole*0.4+am_michael*0.6', speed: 0.88, pitch: 0, lang: 'a', sound: 'air' }, // one presenter, awake too long
   sleeper: { voice: 'am_echo', speed: 0.8, pitch: -1, lang: 'a', sound: 'near' },
   // Earth, the people of today (js/earthyear.js). Only voices that are at home in English, for everybody: chosen by age, pace and how unlike the others they are, never by where somebody comes from. No accent is put on anybody.
-  awa:    { voice: 'af_nova*0.7+af_sky*0.3', speed: 0.9, pitch: -2, lang: 'a', sound: 'near' }, // the night nurse: low, calm, exact
+  awa:    { voice: 'af_sky', speed: 0.9, pitch: -2, lang: 'a', sound: 'near' }, // the night nurse: low, calm, exact
   yanis:  { voice: 'am_puck', speed: 1.08, pitch: 1, lang: 'a', stir: 'am_liam', sound: 'near' }, // seventeen, quick, proud
   bakary: { voice: 'bm_george*0.65+am_eric*0.35', speed: 0.88, pitch: -1.8, lang: 'b', sound: 'near' }, // the relief driver: slow, formal, low (the deepest places were taken: Voss, Basile, Émile)
-  ines:   { voice: 'af_nova', speed: 1.1, pitch: 0, lang: 'a', stir: 'af_bella', sound: 'near' }, // the engineer: clear, fast, dry
+  ines:   { voice: 'bf_isabella', speed: 1.1, pitch: 0.6, lang: 'b', sound: 'near' }, // the engineer: clear, fast, dry
   deniz:  { voice: 'af_jessica*0.5+am_echo*0.5', speed: 0.98, pitch: 0, lang: 'a', stir: 'af_nicole', sound: 'near' }, // up at the wire: short, low
   lurdes: { voice: 'bf_emma', speed: 0.86, pitch: -2.6, lang: 'b', stir: 'bf_lily', sound: 'near' }, // seventy, a gilder: she judges
-  kim:    { voice: 'bf_lily', speed: 1, pitch: 0.8, lang: 'b', stir: 'af_sky', sound: 'near' }, // twenty, an examination at eight
+  kim:    { voice: 'bf_lily', speed: 1, pitch: 0.8, lang: 'b', sound: 'near' }, // twenty, an examination at eight
   bus:    { voice: 'bf_emma', speed: 0.96, pitch: 0.8, lang: 'b', stir: 'bf_isabella', sound: 'air' }, // the recorded voice of the stops
   // The street: several people behind one name. Which of them says a line is fixed by the line, or by v in say.js.
   street1: { sound: 'near', many: [{ voice: 'ff_siwis*0.25+am_fenrir*0.75', speed: 0.93, pitch: -1, lang: 'a' }, { voice: 'am_echo*0.6+bm_lewis*0.4', speed: 0.88, pitch: 0, lang: 'b' }, { voice: 'am_adam*0.5+bm_george*0.5', speed: 0.85, pitch: -1.5, lang: 'a' }] },
