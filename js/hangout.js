@@ -25,7 +25,7 @@ const HANG_COURT = [2, 8.7, -7.2, 27, [15, 12.6, 9.4]]; // along the court, over
 function hangCourt(on) { if (on === HANG.court || !EL.extra) return; HANG.court = on; if (!on) { earthLight('court', null); return; } const [u, h, v, reach, col] = HANG_COURT, [x, z] = cageFrom(u, v); earthLight('court', x, earthHigh(CAGE.x, CAGE.z) + h, z, reach, col); }
 // Bodies do not read that list, only the real lights of the scene. So under the mast the one light that otherwise walks with the hero hangs at the four lamps (as it does for the herd, js/earthjobview.js); js/kiln.js and js/lantern.js set it back by themselves.
 { const other = viewEntryLight; viewEntryLight = function () {
-  other(); if (!HANG.court || HANG.world !== R.world || G.planet.id !== 'earth') return; const L = R.lantern, k = 1 - smoothK(Math.hypot(CAGE.x - G.player.x / PX, CAGE.z - G.player.y / PX), 12.5, 18); if (k < 0.01) return; const [x, z] = cageFrom(HANG_COURT[0], HANG_COURT[2]);
+  other(); if (!HANG.court || HANG.world !== R.world || G.planet.id !== 'earth' || EJ.herd) return; /* with the cows the lamp is in the hand */ const L = R.lantern, k = 1 - smoothK(Math.hypot(CAGE.x - G.player.x / PX, CAGE.z - G.player.y / PX), 12.5, 18); if (k < 0.01) return; const [x, z] = cageFrom(HANG_COURT[0], HANG_COURT[2]);
   hgP.set(x, earthHigh(CAGE.x, CAGE.z) + HANG_COURT[1], z); L.position.lerp(hgP, k); L.intensity = mix(L.intensity, HANG_MAST[0], k); L.distance = mix(L.distance, HANG_MAST[1], k); L.color.lerp(hgC, k);
 }; }
 function viewHangout(dt) {
