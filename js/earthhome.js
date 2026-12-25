@@ -31,16 +31,42 @@ function homeSoon() { const q = earthJob && EHOME.parts.find(p => p.id === earth
 const HOME_CARS = {};
 const homeCar = (kind, x, z) => (HOME_CARS[kind] && homeAt(x, z) ? pick(HOME_CARS[kind]) : kind);
 
-// What the shops sell in 2026, dealt out along the fronts so that no shop is like the next ones: the numbers of the picture (0 baker ... 10 grill, 11 a shutter that is down).
-// The baker of the market square is always the same house: Yanis stands in its light (js/stranded.js). homeBaker(): { x, z, a }, a step in front of its middle, looking out (0 = south).
-const HOME_DEAL = [8, 4, 2, 9, 1, 3, 10, 5, 0, 7, 6, 11];
-function homeDeal(L) {
-  let n = 0, best = 1e9, B = null; const S = L.filter(h => h.shop); for (const h of S) { const d = Math.hypot(h.x - 390, h.z - 430); if (d >= best || h.front !== 'street' || homePart(h.x, h.z) !== 3) continue; const f = homeFront(h); if ((390 - h.x) * f[0] + (430 - h.z) * f[1] > d * 0.7) { best = d; B = h; } }
-  EHOME.baker = B; const done = B ? [B] : []; if (B) B.sells = 0;
-  for (const h of S) { if (h === B) continue; const near = done.filter(q => Math.hypot(q.x - h.x, q.z - h.z) < 34), i = HOME_DEAL.findIndex((k, i) => near.every(q => q.sells !== HOME_DEAL[(n + i) % 12])); h.sells = HOME_DEAL[(n++ + Math.max(0, i)) % 12]; done.push(h); }
-}
+// ---------- Shop fronts ----------
+// A front of 2026 is dealt out window by window: shops of one or two windows, one house door, no trade twice within 34 m, and at twelve past four one shop in three has its light on; the others have their shutters down, some with a painting.
+// They stand in rows 1 to 9 of the table uMood, a column for each house (js/earthlink.js): per window [trade 0 to 10, 12 a house door; which window of the shop + 4 x its width; 0 shut, 1 lit, 2 painted shutter; left or right half of the room], in row 9 the middle colour of the front.
+// The baker of the market square is always lit: Yanis stands before it (js/stranded.js). homeBaker(): { x, z, a }, a step in front of the window, looking out (0 = south).
+const HOME_DEAL = [8, 4, 2, 9, 1, 3, 10, 5, 0, 7, 6], homeBays = h => Math.min(8, Math.max(1, Math.round(h.w / h.S.bay)));
 function homeFront(h) { const a = h.V[0], b = h.V[h.V.length - 1], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, s = landD(h.x + nx * 1.5, h.z + nz * 1.5) < landD(h.x - nx * 1.5, h.z - nz * 1.5) ? 1 : -1; return [nx * s, nz * s]; } // which way a house looks
-function homeBaker() { const h = EHOME.baker; if (!h) return null; const [nx, nz] = homeFront(h); return { x: h.x + nx * 1.1, z: h.z + nz * 1.1, a: Math.atan2(nx, nz) }; }
+function homeAlong(h, s) { for (let i = 0; i + 1 < h.V.length; i++) { const a = h.V[i], b = h.V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); if (s <= l || i + 2 === h.V.length) return { x: a.x + (b.x - a.x) * s / l, z: a.z + (b.z - a.z) * s / l, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; s -= l; } }
+function homeCut(m, r) { return m < 1 ? [] : m === 1 ? [1] : m === 2 ? (r < 0.6 ? [2] : [1, 1]) : m === 3 ? (r < 0.5 ? [2, 1] : [1, 2]) : [r < 0.5 ? 2 : 1, ...homeCut(m - (r < 0.5 ? 2 : 1), r * 7.3 % 1)]; } // so many windows, in shops of one or two
+function homeDeal(L) {
+  const H = EHOME, rows = H.rows = {}, done = H.shops = [], used = new Set(), S = L.filter(h => h.shop && h.front === 'street' && homePart(h.x, h.z)); let n = 0, u = 0, best = 1e9, B = null; H.lit = []; H.baker = null;
+  for (const h of S) { const d = Math.hypot(h.x - 390, h.z - 430), f = homeFront(h); if (d < best && homePart(h.x, h.z) === 3 && (390 - h.x) * f[0] + (430 - h.z) * f[1] > d * 0.7) { best = d; B = h; } }
+  const rank = h => (h === B ? 0 : homePart(h.x, h.z)); for (const h of S.map((h, i) => [rank(h), i, h]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2])) {
+    // the house's own number (0 to 254) is its column in the table; a second house with the same one gets the free number that looks most like it (walls, timber)
+    if (used.has(h.seed)) { const old = s => s * 0.618 % 1; let c = -1, d = 9; for (let s = h.seed & 3; s < 255; s += 4) if (!used.has(s) && Math.abs(old(s) - old(h.seed)) < d) { d = Math.abs(old(s) - old(h.seed)); c = s; } if (c < 0) continue; h.seed = c; } used.add(h.seed);
+    const b = homeBays(h), f = homeFront(h), r = earthRnd(h.x * 1.7, h.z * 0.9), door = b < 2 || b === 2 && r < 0.5 ? -1 : r < 0.34 ? 0 : r < 0.67 ? b - 1 : 1 + Math.floor(r * 50) % Math.max(1, b - 2), W = door < 0 ? homeCut(b, r) : [...homeCut(door, r * 3.1 % 1), 0, ...homeCut(b - door - 1, r * 5.7 % 1)]; let at = 0;
+    rows[h.seed] = { b, h, units: W.map(w => { const q = { i: at, w: w || 1, k: 12, on: 0, half: 0 }; at += q.w; if (!w) return q; const c = homeAlong(h, (q.i + w / 2) / b * h.w), first = !H.baker && h === B, order = HOME_DEAL.map((k, i) => HOME_DEAL[(n + i) % 11]), room = order.map(k => { let d = 34; for (const o of done) if (o.k === k) d = Math.min(d, Math.hypot(o.x - c.x, o.z - c.z)); return d; });
+      q.k = first ? 0 : (n++, order[room.indexOf(Math.max(...room))]); q.on = first || u++ % 3 === 0 ? 1 : earthRnd(c.x, c.z * 3) < 0.34 ? 2 : 0; q.half = earthRnd(c.z, c.x) < 0.5 ? 0 : 1; if (first) H.baker = { h, s: (q.i + w / 2) / b * h.w }; done.push({ x: c.x, z: c.z, k: q.k, on: q.on, half: w > 1 ? 2 : q.half });
+      if (q.on === 1) H.lit.push({ x: c.x, z: c.z, dx: c.dx, dz: c.dz, nx: f[0], nz: f[1], l: w * h.w / b / 2 - 0.35, k: q.k, part: homePart(h.x, h.z), put: false }); return q; }) };
+  }
+}
+function homeTable(d) { // into the table; called whenever that is filled (earthMoodFill)
+  for (let r = 0; r < 256; r++) { const R = (EHOME.rows || {})[r]; if (!R) { for (let i = 0; i < 8; i++) d.set([3, 4, 0, 0], (256 * (1 + i) + r) * 4); continue; } const mid = [0, 0, 0]; let on = 0;
+    for (const q of R.units) for (let j = 0; j < q.w; j++) { d.set([q.k, j + 4 * q.w, q.on, q.on === 2 ? (q.half + j) % 2 : q.w > 1 ? j : q.half], (256 * (1 + q.i + j) + r) * 4); if (q.on === 1) { on++; homeLin(HOME_SHOPS[q.k]).forEach((v, c) => { mid[c] += v / R.b; }); } } d.set([...mid.map(v => Math.min(255, Math.round(v * 255))), Math.round(on / R.b * 255)], (256 * 9 + r) * 4); }
+}
+function homeBaker() { const B = EHOME.baker; if (!B) return null; const c = homeAlong(B.h, B.s), [nx, nz] = homeFront(B.h); return { x: c.x + nx * 1.1, z: c.z + nz * 1.1, a: Math.atan2(nx, nz) }; }
+
+// The light of a lit window lies on the pavement before it: one small picture, a point a metre, that only the ground reads (EARTH_LAMPS, js/earthlook.js). A shop's patch is laid down when the street comes home.
+function homePatchBuild() {
+  const L = EHOME.lit || [], U = EL.u, was = U.uPatch.value; if (was) was.dispose(); if (!L.length) { U.uPatch.value = null; U.uPatchB.value.set(0, 0, 1, 0); return; } const x0 = Math.floor(Math.min(...L.map(q => q.x))) - 8, z0 = Math.floor(Math.min(...L.map(q => q.z))) - 8, w = Math.ceil(Math.max(...L.map(q => q.x))) + 8 - x0, h = Math.ceil(Math.max(...L.map(q => q.z))) + 8 - z0;
+  const t = U.uPatch.value = new THREE.DataTexture(new Uint8Array(w * h * 4), w, h, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uPatchB.value.set(x0 - 0.5, z0 - 0.5, w, h); EHOME.patch = { a: new Float32Array(w * h * 3), x0, z0, w, h }; for (const q of L) q.put = false; homePatches();
+}
+function homePatches() { // lays down what has come home since the last time
+  const P = EHOME.patch, t = EL.u && EL.u.uPatch.value; if (!P || !t) return; let any = false; for (const q of EHOME.lit) { if (q.put || !homeHas(q.part, q.x, q.z)) continue; q.put = any = true; const C = homeLin(HOME_SHOPS[q.k]), m = 0.3 * C[0] + 0.59 * C[1] + 0.11 * C[2], c = C.map((v, i) => 2.6 * mix([1.0, 0.80, 0.56][i], v / m, 0.42)), R = 6;
+    for (let z = Math.floor(q.z) - R; z <= q.z + R; z++) for (let x = Math.floor(q.x) - R; x <= q.x + R; x++) { const i = x - P.x0, j = z - P.z0; if (i < 0 || j < 0 || i >= P.w || j >= P.h) continue; const ex = x - q.x, ez = z - q.z, out = ex * q.nx + ez * q.nz, al = Math.max(0, Math.abs(ex * q.dx + ez * q.dz) - q.l); if (out < -1.5) continue; const e = Math.exp(-(al * al) / (0.9 + 0.35 * Math.max(0, out))) * Math.exp(-(((Math.max(out, 0.9) - 0.9) / 1.9) ** 2)); if (e < 0.004) continue; const o = (j * P.w + i) * 3; for (let k = 0; k < 3; k++) { P.a[o + k] += c[k] * e; t.image.data[(j * P.w + i) * 4 + k] = Math.min(255, Math.sqrt(P.a[o + k] / 16) * 255); } } }
+  if (any) t.needsUpdate = true;
+}
 
 // ---------- When the town is built ----------
 const homeDone = id => { const E = earthProg(); return id === 'corner' ? earthStep() !== 'e_ticket' || JOB_IDS.some(j => E.done[j]) : !!E.done[id]; };
@@ -151,14 +177,21 @@ function homeLampHead() {
   const B = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); g.deleteAttribute('aK'); B('color', c, 3); B('normal', N, 3); B('aGlow', w, 1); B('aHead', new Float32Array(n).fill(2), 1); return [g];
 }
 // Twelve shop windows of today and the boards over them, in one picture of 2048 x 2048 (half of it on Balanced, none on Fast and Light, whose walls take the short way): js/earthlook.js cuts it.
-const HOME_SHOPS = ['#a5763f', '#4f8a6b', '#7f8fb0', '#8a5a3c', '#5f7f45', '#b0578a', '#5fa0a8', '#b08a70', '#5a4ac8', '#a87a3a', '#a8432c', '#4a5a5c'], HOME_BOARDS = ['#8a5a14', '#06402a', '#123a96', '#6a1420', '#3f6a24', '#a8145e', '#0c6270', '#cc5a0c', '#34208c', '#e0a01c', '#9c1010', '#101114']; // the middle colour of each, until the picture is read
-const homeRGB = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => (v ** 2.2).toFixed(3)).join()})`; };
-// The middle colour of a shop, for walls that read no picture: quiet, and one of them strong in each part; part -1: goods on a shelf.
+const HOME_SHOPS = ['#c08a48', '#6aa286', '#8c9cc0', '#a0704a', '#6f9050', '#a87a92', '#74a4ae', '#b8977c', '#6a5ac8', '#c09448', '#b45a3c', '#4a5a5c'], HOME_BOARDS = ['#5a3a1c', '#0f3d2a', '#16305e', '#4e1522', '#2c4a2a', '#3c2140', '#1d3a52', '#d9cfb4', '#4a2fb4', '#d8c48e', '#5c1a18', '#1a1c1e']; // the middle colour of each room, and the painted boards: quiet ones, only the telephone man is loud
+const homeLin = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v / 255) ** 2.2); }, homeRGB = h => `vec3(${homeLin(h).map(v => v.toFixed(3)).join()})`;
+// The middle colour of a shop, for walls that read no picture: quiet, and one of them strong in each part; part -1: goods on a shelf. HB: the boards. homeDoor: a house door.
+const homeTintGLSL = () => `const vec3 HT[12] = vec3[12](${HOME_SHOPS.map(homeRGB).join()}); const vec3 HB[12] = vec3[12](${HOME_BOARDS.map(homeRGB).join()});\n vec3 homeDoor(float s) { float k = fract(s * 0.377); return k < 0.3 ? vec3(0.018, 0.040, 0.030) : k < 0.55 ? vec3(0.055, 0.014, 0.016) : k < 0.8 ? vec3(0.016, 0.028, 0.060) : vec3(0.070, 0.042, 0.022); }\n vec3 homeTint(float k, float part) { vec3 c = HT[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return min(mix(vec3(l), c, part < 0.0 ? 0.45 : abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 0.85 : 0.5) / max(l, 0.05), vec3(1.7)); }\n`;
 // And the windows of flats at twelve past four: a warm lamp, a cool kitchen, a screen behind a curtain, the light in the hall. q any number of the window.
-const homeGLSL = () => `vec3 homeFlat(float q, float t) { float k = fract(q * 97.0); return k < 0.46 ? vec3(1.0, 0.63, 0.34) : k < 0.70 ? vec3(0.92, 0.93, 0.86) : k < 0.86 ? vec3(0.30, 0.46, 0.86) * (0.55 + 0.45 * fract(sin(floor(t * 2.6 + k * 40.0) * 12.9898) * 43758.5453)) : vec3(1.0, 0.72, 0.46) * 0.34; }\nconst vec3 HT[12] = vec3[12](${HOME_SHOPS.map(homeRGB).join()});\n vec3 homeTint(float k, float part) { vec3 c = HT[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return min(mix(vec3(l), c, part < 0.0 ? 0.45 : abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 0.85 : 0.5) / max(l, 0.05), vec3(1.7)); }\n`;
+const homeGLSL = () => `vec3 homeFlat(float q, float t) { float k = fract(q * 97.0); return k < 0.46 ? vec3(1.0, 0.63, 0.34) : k < 0.70 ? vec3(0.92, 0.93, 0.86) : k < 0.86 ? vec3(0.30, 0.46, 0.86) * (0.55 + 0.45 * fract(sin(floor(t * 2.6 + k * 40.0) * 12.9898) * 43758.5453)) : vec3(1.0, 0.72, 0.46) * 0.34; }\n` + homeTintGLSL();
+const HOME_WORDS = ['BOULANGERIE', 'PHARMACIE DE NUIT', 'PORCELAINE', 'LIBRAIRIE', 'FLEURS', 'COIFFURE', 'OPTIQUE', 'LAVERIE', 'TÉLÉPHONES RÉPARÉS', 'ÉPICERIE DE NUIT', 'GRILL', ''];
+// Twelve rooms, each two windows wide (1024 x 384), two in a row, and under them the boards (512 x 128), four in a row: 2048 x 2688, half of it on Balanced; Fast and Light read none.
 function homeShops(old) {
-  if (earthLite() || typeof document === 'undefined') return null; const S = GFX.quality === 'high' ? 2048 : 1024; if (old && old.image.width === S) return old;
-  const c = document.createElement('canvas'), q = S / 4, g = (c.width = c.height = S, c.getContext('2d')), t = new THREE.CanvasTexture(c); g.fillRect(0, 0, S, S); HOME_SHOPS.forEach((h, i) => { g.fillStyle = h; g.fillRect(i % 4 * q, (i >> 2) * q, q, q); g.fillStyle = HOME_BOARDS[i]; g.fillRect(i % 4 * q, S * 0.75 + (i >> 2) * q / 4, q, q / 4); });
-  t.encoding = THREE.sRGBEncoding; t.anisotropy = GFX.quality === 'high' ? 8 : 4; t.minFilter = THREE.LinearMipmapLinearFilter; imageFromAsset('earth_shops').then(i => { if (!i) return; g.drawImage(i, 0, 0, S, S); t.needsUpdate = true; t.read = true; }); return t;
+  if (earthLite() || typeof document === 'undefined') return null; const W = GFX.quality === 'high' ? 2048 : 1024, H = W * 21 / 16, k = W / 2048; if (old && old.image.width === W) return old;
+  const c = document.createElement('canvas'), g = (c.width = W, c.height = H, c.getContext('2d')), t = new THREE.CanvasTexture(c); g.scale(k, k); g.fillRect(0, 0, 2048, 2688); HOME_SHOPS.forEach((h, i) => { g.fillStyle = h; g.fillRect(i % 2 * 1024, (i >> 1) * 384, 1024, 384); g.fillStyle = HOME_BOARDS[i]; g.fillRect(i % 4 * 512, 2304 + (i >> 2) * 128, 512, 128); });
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = GFX.quality === 'high' ? 8 : 4; t.minFilter = THREE.LinearMipmapLinearFilter; imageFromAsset('earth_shops').then(im => { if (!im) return; if (im.height > im.width) g.drawImage(im, 0, 0, 2048, 2688); else homeShopsOld(g, im); t.needsUpdate = true; t.read = true; }); return t;
+}
+function homeShopsOld(g, im) { // the first rooms were one window wide (2048 x 2048): goes when the wide ones are there
+  for (let i = 0; i < 12; i++) { const x = i % 2 * 1024, y = (i >> 1) * 384, sx = i % 4 * 512, sy = (i >> 2) * 512; g.drawImage(im, sx, sy, 512, 512, x, y, 512, 384); g.save(); g.translate(x + 1024, y); g.scale(-1, 1); g.drawImage(im, sx + 40, sy + 150, 330, 330, 0, 0, 512, 384); g.restore();
+    g.fillStyle = HOME_BOARDS[i]; g.fillRect(i % 4 * 512, 2304 + (i >> 2) * 128, 512, 128); let s = 78; do { g.font = `600 ${s}px "Barlow Condensed", sans-serif`; s -= 2; } while (g.measureText(HOME_WORDS[i]).width > 420); g.fillStyle = i === 7 || i === 9 ? '#2c2418' : '#efe6d0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(HOME_WORDS[i], i % 4 * 512 + 256, 2304 + (i >> 2) * 128 + 68); }
 }
 function homeLevel() { const u = EL.u.uShop, was = u.value, t = earthLite() ? was : homeShops(was); if (t !== was) { u.value = t; if (was) was.dispose(); } homeScreenDraw(); homeThings(); } // the level has changed

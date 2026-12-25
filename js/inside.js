@@ -200,7 +200,7 @@ function townWakes(k, cx, cz) {
 // The town's walls know the ten lamps next to the camera: here the camera is somewhere else, so they are told.
 function townLamps(F, dt) {
   const q = F.lampsAt, U = EL.u; U.uMirOn.value = 0; U.uT.value = (U.uT.value + dt) % 600; if ((q.next -= dt) > 0) return; q.next = 0.25; const c = F.camera.position, L = EL.lamps.filter(l => l.k || earthProg().lit[l.b]).map(l => [(l.x - q.cx - c.x) ** 2 + (l.z - q.cz - c.z) ** 2, l]).sort((a, b) => a[0] - b[0]), n = U.uLp.value.length;
-  for (let i = 0; i < n; i++) { const l = L[i] && L[i][1]; if (!l) { U.uLp.value[i].set(0, -999, 0, 1); continue; } const k = (l.k || 1) * clamp(2 - 2 * i / n, 0, 1); U.uLp.value[i].set(l.x + l.dx * 0.92 * l.h - q.cx, l.y + 4.62 * l.h + q.dy, l.z + l.dz * 0.92 * l.h - q.cz, 24 * Math.max(1, l.h)); U.uLc.value[i].set(9.5 * k, 5.6 * k, 2.35 * k); }
+  for (let i = 0; i < n; i++) { const l = L[i] && L[i][1]; if (!l) { U.uLp.value[i].set(0, -999, 0, 1); continue; } const k = (l.k || 1) * clamp(2 - 2 * i / n, 0, 1); U.uLp.value[i].set(l.x + l.dx * 0.92 * l.h - q.cx, l.y + 4.62 * l.h + q.dy, l.z + l.dz * 0.92 * l.h - q.cz, 24 * Math.max(1, l.h)); { const C = l.col || [9.5, 5.6, 2.35]; U.uLc.value[i].set(C[0] * k, C[1] * k, C[2] * k); } }
 }
 // The town seen from above: the real one, painted once out of the plan (roofs along the streets, yards, water, the cracks and what is mended of them,
 // every lamp that burns now). y: how high its ground lies here, r: how far it reaches, cx, cz: which place of the town is under 0, 0.
