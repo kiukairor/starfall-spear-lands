@@ -281,11 +281,11 @@ function folkOutfit(base, o, figure) {
   return { list: L, hat, hair, cap: style !== 'bald' && has(base, 'hair_cap'), beard, tile, bald: style === 'bald' };
 }
 // How somebody usually looks at the world. A frown below zero is a raised, relaxed brow.
-const FOLK_CALM = { frown: -0.55, smile: 0.15 }, FOLK_MOOD = { mira: { smile: 0.6, frown: -0.95 }, tobi: { smile: 0.55, frown: -0.7 }, kiri: { smile: 0.45, frown: -0.65 }, ilo: { smile: 0.4, frown: -0.7 }, zara: { smile: 0.35, frown: -0.5 }, sera: { smile: 0.25, frown: -0.6 }, dex: { smile: 0.1, frown: -0.15 }, brann: { frown: -0.1 }, ves: { smile: 0.1, frown: -0.2 }, voss: { frown: 0.4 } };
+const FOLK_CALM = { frown: -0.55, smile: 0.15 }, FOLK_MOOD = { mira: { smile: 0.6, frown: -0.95 }, tobi: { smile: 0.55, frown: -0.7 }, kiri: { smile: 0.45, frown: -0.65 }, ilo: { smile: 0.4, frown: -0.7 }, zara: { smile: 0.35, frown: -0.5 }, sera: { smile: 0.25, frown: -0.6 }, dex: { smile: 0.1, frown: -0.15 }, brann: { frown: -0.1 }, ves: { smile: 0.1, frown: -0.2 }, voss: { frown: 0.4 }, warm: { smile: 0.55, frown: -0.9 } }; // warm: for anybody whose look says temper: 'warm'
 const folkRandom = o => seededRandom(Math.abs([...(String(o.skin) + o.shirt + o.hairColor + (o.seed ?? ''))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) + 1);
 function folkFaces(base, o) {
   const all = [...base.faces].filter(k => /^face_/.test(k)), r = folkRandom(o); if (!all.length) return {};
-  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.face] || FOLK_CALM);
+  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.temper] || FOLK_MOOD[o.face] || FOLK_CALM);
   const free = all.filter(k => /^face_[mw]_[a-z]$/.test(k)), L = free.length ? free : all, calm = o.glowEyes || o.mask ? {} : FOLK_CALM; if (o.plain) return Object.assign({}, calm);
   const a = L[Math.floor(r() * L.length)], b = L[Math.floor(r() * L.length)], t = r() * 0.5; return Object.assign(a === b ? { [a]: 1 } : { [a]: 1 - t, [b]: t }, calm);
 }
