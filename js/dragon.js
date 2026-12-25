@@ -167,7 +167,7 @@ function ponyTowards(tx, tz, y, speed, dt, turn, left = -1) { const d = left < 0
 // ---------- What stands in the way of the small one ----------
 // He hops or flies over low things (their feet are under him: DGW.lift) and slides along everything else: walls, houses, trees, people, the edge of the land.
 // Where he cannot see the place he wants to go to, he takes the way you have walked (COMPANY.way). What holds him for two seconds, or hides him from you, brings him back to you from behind the lens.
-const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, lost: 0, go: 0, best: 0, chase: 0, side: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
+const DGW = { near: [], t: 0, via: null, lift: 0, held: 0, lost: 0, over: false, go: 0, best: 0, chase: 0, side: 0, slot: 0, better: 0, own: null, here: true, spotT: 0, o: { x: 0, y: 0, r: 0 }, b: { x: 0, y: 0, r: 0 }, w: [0, 0], s: [0, 0], world: null };
 const DGW_LOW = { rock: 0.64, campfire: 0.55, crate: 0.78, scrap_pile: 0.93, tombstone: 0.98 }; // metres at size 1; what is not in this list he goes round
 const dgwOver = c => { if (!c.low || !DGW_LOW[c.low[0]]) return 0; const h = DGW_LOW[c.low[0]] * c.low[1]; return h < 1.15 ? h : 0; }; // 0: too high for him
 function dgwTop(c) { // how high it really is in the picture
@@ -179,9 +179,12 @@ function dgwLook(px, pz) { // the solids round you and round him, five times a s
   for (let i = Math.floor(x0 * q); i <= x1 * q; i++) for (let j = Math.floor(z0 * q); j <= z1 * q; j++) { const l = colliderGrid.get(`${i},${j}`); if (l) for (const c of l) N.push(c); }
 }
 const dgwBody = () => 0.1 + 1.15 * DG.k, dgwThin = () => Math.min(dgwBody(), 0.36); // the room he takes; as thin as he can make himself: he comes through wherever you do
+// The rail of the big wagon and the closed doors of the Hall: only the game's own rule for the edge knows them (keepOnLand).
+const dgwBars = () => LAND.layout && (LAND.layout.flat || LAND.layout.keep), dgwDeck = (x, z) => !LAND.layout || !LAND.layout.flat ? undefined : onDeck(x, z) ? 1 : onSmoke(x * PX, z * PX) ? 2 : 0;
+function dgwBar(x, z, r) { const b = DGW.b; b.x = x * PX; b.y = z * PX; b.r = r * PX; b.deck = dgwDeck(x, z); keepOnLand(b, b.r); return Math.abs(b.x - x * PX) + Math.abs(b.y - z * PX) > 1; }
 // 0 free, 1 something low, 2 something he cannot get over
 function dgwHit(x, z, r) {
-  if (landD(x, z) > -r) return 2; let hit = 0; const X = x * PX, Y = z * PX, R0 = r * PX;
+  if (landD(x, z) > -r || !DGW.over && dgwBars() && dgwBar(x, z, r)) return 2; let hit = 0; const X = x * PX, Y = z * PX, R0 = r * PX;
   for (const c of DGW.near) { const m = c.r + R0, dx = c.x - X, dy = c.y - Y; if (m > 0 && dx * dx + dy * dy < m * m) { if (!dgwOver(c)) return 2; hit = 1; } } return hit;
 }
 function dgwLine(ax, az, bx, bz, r) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.35); for (let i = 1; i <= n; i++) if (dgwHit(ax + (bx - ax) * i / n, az + (bz - az) * i / n, r) === 2) return false; return true; }
@@ -201,17 +204,18 @@ function dgwWay(tx, tz, dt) {
 }
 // One step. He slides along a wall like you; before a wall he turns to the side on which he gets on.
 function dgwMove(dx, dz, dt) {
-  const W = DGW, o = W.o, L = Math.hypot(dx, dz); if (L < 1e-6) return; const ux = dx / L, uz = dz / L, x0 = DG.x, z0 = DG.z; let got = L;
+  const W = DGW, o = W.o, L = Math.hypot(dx, dz); if (L < 1e-6) return; const side = dgwDeck(DG.x, DG.z), yours = side === undefined || G.player.deck === 3 ? side : G.player.deck ?? dgwDeck(G.player.x / PX, G.player.y / PX); W.over = o.over = side !== yours; // you are off the wagon and he is not, or the other way round: he hops over the rail after you
+  const ux = dx / L, uz = dz / L, x0 = DG.x, z0 = DG.z; let got = L;
   if (W.ghost) { DG.x += dx; DG.z += dz; } // a place of the story inside something solid
   else {
     const wide = dgwBody(), thin = dgwThin(), tight = thin < wide && dgwHit(x0, z0, wide) === 2;
-    const go = (a, b, r) => { o.x = (x0 + a) * PX; o.y = (z0 + b) * PX; dgwPush(o, r); let ex = o.x / PX - x0, ez = o.y / PX - z0; const l = Math.hypot(ex, ez); if (l > 1.6 * L) { ex *= 1.6 * L / l; ez *= 1.6 * L / l; } o.x = x0 + ex; o.y = z0 + ez; return ex * ux + ez * uz; }; // out of a wall never faster than he runs
+    const go = (a, b, r) => { o.x = (x0 + a) * PX; o.y = (z0 + b) * PX; o.deck = side; dgwPush(o, r); let ex = o.x / PX - x0, ez = o.y / PX - z0; const l = Math.hypot(ex, ez); if (l > 1.6 * L) { ex *= 1.6 * L / l; ez *= 1.6 * L / l; } o.x = x0 + ex; o.y = z0 + ez; return ex * ux + ez * uz; }; // out of a wall never faster than he runs
     got = go(dx, dz, tight ? thin : wide); if (got < 0.3 * L && !tight && thin < wide) got = go(dx, dz, thin);
     if (got < 0.3 * L) { W.side = W.side || ((DG.hop || 0) % 2 < 1 ? 1 : -1); go(dx * 0.2 - uz * L * W.side, dz * 0.2 + ux * L * W.side, thin); if (Math.hypot(o.x - x0, o.y - z0) < 0.4 * L) W.side = -W.side; } else if (got > 0.8 * L) W.side = 0;
     if (dgwHit(o.x, o.y, thin * 0.6) < 2 || dgwHit(x0, z0, thin * 0.6) === 2) { DG.x = o.x; DG.z = o.y; } else got = 0;
   }
   W.held = got < 0.3 * L ? W.held + dt : Math.max(0, W.held - dt * 2);
-  let up = 0; for (const c of W.near) if (c.low && dgwOver(c)) { const e = Math.hypot(DG.x - c.x / PX, DG.z - c.y / PX) - c.r / PX - 0.12; if (e < 0.75) up = Math.max(up, (dgwTop(c) + 0.06) * sstep(0.75, 0, e)); } W.lift += clamp(up - W.lift, -5 * dt, 14 * dt);
+  let up = 0; for (const c of W.near) if (c.low && dgwOver(c)) { const e = Math.hypot(DG.x - c.x / PX, DG.z - c.y / PX) - c.r / PX - 0.12; if (e < 0.75) up = Math.max(up, (dgwTop(c) + 0.06) * sstep(0.75, 0, e)); } W.lift += clamp(up - W.lift, -5 * dt, 14 * dt); W.over = false;
 }
 const dgwStand = () => { if (DGW.lift > 0) { if (dgwHit(DG.x, DG.z, 0.05) === 1) DG.y = Math.max(DG.y, DGW.lift); else DGW.lift = 0; } }; // he stopped on something low: then he stands on it
 // Where he waits: beside the line of your eyes, where you see him. If something stands there: nearer, on the other side, at your side, behind you.
