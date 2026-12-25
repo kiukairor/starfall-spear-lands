@@ -59,9 +59,12 @@ function insideWays(F, dt) {
   if (D.mark && !F.hold0) { const m = D.mark(F), c = challenge(); if (m !== F.markWas) { F.markWas = m; F.markT = 0; } else if (insideQuiet(F) && (F.markT = (F.markT || 0) + dt) > (c === CHALLENGE.gentle ? 22 : c === CHALLENGE.breaker ? 120 : 55) * (D.markK || 1)) { F.markT = 0; F.markN = (F.markN || 0) + 1; if (D.still) D.still(F); else if (D.help) D.help(F); } }
 }
 // For whoever wants to be guided (js/leads.js): one line that stays, what to do now (def.lead), and the small light always ahead (def.help, or def.still where R only repeats a word).
-function insideLead(F) {
-  const D = F.def, on = guided() && D.lead && !F.leaving && !F.out && !F.done, w = on ? D.lead(F) : ''; if (w !== F.leadWas) { F.leadWas = w; const q = $('inside-lead'); if (q) { q.innerHTML = w || ''; q.classList.toggle('on', !!w); } }
+function insideLead(F, dt) {
+  const D = F.def, on = guided() && D.lead && !F.leaving && !F.out && !F.done, A = on && !F.hold0 && F.ariaTo, off = A ? angleDiff(F.yaw, Math.atan2(A.z - F.P.z, A.x - F.P.x)) : 0; let w = on ? D.lead(F) : '';
+  if (A && /^Follow the small light/.test(w) && (F.leadOff = Math.abs(off) > (F.leadOff ? 0.6 : 0.95))) w += Math.abs(off) > 2.3 ? '. It is behind you' : `. It is on your ${off > 0 ? 'right' : 'left'}`;
+  if (w !== F.leadWas) { F.leadWas = w; const q = $('inside-lead'); if (q) { q.innerHTML = w || ''; q.classList.toggle('on', !!w); } }
   if (on && D.ahead && !F.hold0 && F.t > 3 && (D.live || !F.ariaTo || !F.ariaAt && Math.hypot(F.ariaTo.x - F.P.x, F.ariaTo.z - F.P.z) < 1.5)) D.ahead(F);
+  if (A && !(F.turnT > 1.4)) { F.turnT = (F.turnT || 0) + dt; R.cam.yaw = F.yaw = F.yaw + off * Math.min(1, dt * 3); } // the first time you are turned to it; afterwards the words say where it is
 }
 const insideQuiet = F => !F.talk.line && !F.talk.queue.length;
 function insideHint(F, k, text) { if (F.said['h-' + k] || guided() && F.def.lead && !/^(b|run|c)$/.test(k)) return; F.said['h-' + k] = 1; toast(text, '#fff', 4200, true); }
@@ -74,7 +77,7 @@ function insideWalk(F, dx, dz) {
   if (!to) return null; const k = Math.sign(to) * Math.min(l * 0.7, Math.abs(to)), y = free(P.x - v * k, P.z + u * k); if (y === null) return null; P.x -= v * k; P.z += u * k; return y;
 }
 function stepInside(F, dt) {
-  F.t += dt; F.run += dt; updateRadio(F, dt); insideLead(F); if (F.skipT > 0) F.skipT -= dt; const D = F.def, P = F.P;
+  F.t += dt; F.run += dt; updateRadio(F, dt); insideLead(F, dt); if (F.skipT > 0) F.skipT -= dt; const D = F.def, P = F.P;
   if (F.leaving) { F.leaving += dt; if (F.leaving > 0.5) { for (const p of F.lent || []) p.root.removeFromParent(); endRace(!!F.skipped, 'inside'); } return; }
   if (!F.hold0) { // walking: W goes where the picture looks
     if (R.cam.mode === 'shoulder' || R.cam.mode === 'first') F.yaw = R.cam.yaw; let u = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), v = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0); if (F.auto) [u, v] = F.auto(F, dt) || [0, 0]; const l = Math.hypot(u, v) || 1, sp = (D.speed || 3) * (held('shift') && !D.slow ? 1.5 : 1) * (F.slow || 1), c = Math.cos(F.yaw), s = Math.sin(F.yaw), tx = u || v ? (c * u - s * v) / l * sp : 0, tz = u || v ? (s * u + c * v) / l * sp : 0; P.vx = damp(P.vx || 0, tx, 9, dt); P.vz = damp(P.vz || 0, tz, 9, dt);
@@ -136,7 +139,7 @@ function viewInside(F, dt) {
   if (h.userData.anim) animateHuman(h, F.pose || { speed: P.v, clip: P.air ? 'Jump_Loop' : undefined }, F.t); h.updateMatrixWorld(true);
   // ARIA: in the hand, like a full cup, unless she has gone ahead to show you something
   const u = h.userData, A = F.aria; if (F.ariaTo) { inA.copy(F.ariaTo); A.position.lerp(inA, Math.min(1, dt * 2.6)); A.position.y += Math.sin(F.t * 2.3) * 0.002; } else if (u.elbows && u.hands && !F.pose) { const fore = u.elbows[1].parent; rdV.set(0.12, 1.16, 0.62).applyMatrix4(h.matrixWorld); swingBone(fore, u.hands[1], rdV, 0.85); u.hands[1].getWorldPosition(inA); inA.y += 0.12; A.position.lerp(inA, Math.min(1, dt * 18)); } else { inA.set(P.x + Math.cos(F.yaw + 1) * 0.5, P.y + 1.45, P.z + Math.sin(F.yaw + 1) * 0.5); A.position.lerp(inA, Math.min(1, dt * 5)); }
-  F.lamp.position.copy(A.position); F.lamp.position.y += 0.1; if (F.backL) F.backL.position.set(F.P.x - Math.cos(F.P.a) * 0.75 + Math.sin(F.P.a) * 0.45, (F.P.y || 0) + 1.95, F.P.z - Math.sin(F.P.a) * 0.75 - Math.cos(F.P.a) * 0.45);
+  F.lamp.position.copy(A.position); F.lamp.position.y += 0.1; if (F.ariaTo && guided() && F.def.lead) { inA.set(P.x, P.y + 1.6, P.z); const l = A.position.distanceTo(inA); F.lamp.position.lerpVectors(inA, A.position, Math.min(0.55, 1.5 / (l || 1))); } /* it goes ahead, but its light stays with you: nobody stands in the dark */ if (F.backL) F.backL.position.set(F.P.x - Math.cos(F.P.a) * 0.75 + Math.sin(F.P.a) * 0.45, (F.P.y || 0) + 1.95, F.P.z - Math.sin(F.P.a) * 0.75 - Math.cos(F.P.a) * 0.45);
   if (D.view) D.view(F, dt); if (F.shot) { F.shot(F, dt, cam); rainStep(F); return; }
   // over the shoulder; where a wall is in the way the camera comes in close
   const yaw = F.yaw, tilt = LOOK.tilt, c = Math.cos(yaw), s = Math.sin(yaw); F.cy = damp(F.cy, P.y, 9, dt); const far = D.camFar || 2.9, side = D.camSide ?? 0.42; let ok = far; inL.set(P.x - s * side, F.cy + 1.5, P.z + c * side);
