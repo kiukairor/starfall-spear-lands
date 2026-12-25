@@ -5,7 +5,7 @@
 const DYE = { own: 0, skin: 1, eye: 2, hair: 3, top: 4, over: 5, bottom: 6, shoes: 7, trim: 8, under: 9, hat: 10, accent: 11, armor: 12, lash: 13, brow: 14 };
 const STUFF = { plain: 0, skin: 1, eye: 2, hair: 3, cloth: 4, knit: 5, leather: 6, fur: 7, metal: 8, glass: 9, glow: 10, mouth: 11, lens: 12, poly: 13, nylon: 14, sole: 15 };
 // roughness, metal, weave, what the shader does with it (0 nothing, 1 skin, 2 eye, 3 hair, 4 cloth, 5 glow)
-const STUFF_LOOK = [[0.7, 0, 0, 0], [0.52, 0, 0, 1], [0.12, 0, 0, 2], [0.5, 0, 0, 3], [0.92, 0, 1, 4], [0.96, 0, 0.5, 4], [0.58, 0, 0, 0], [1, 0, 0, 4], [0.42, 0.9, 0, 0], [0.1, 0.35, 0, 0], [0.5, 0, 0.9, 5], [0.45, 0, 0, 6], [0.12, 0.2, 0.2, 5], [0.64, 0, 0, 0], [0.48, 0, 0, 0], [0.55, 0, 0, 0]].map(v => new THREE.Vector4(...v));
+const STUFF_LOOK = [[0.7, 0, 0, 0], [0.52, 0, 0, 1], [0.12, 0, 0, 2], [0.5, 0, 0, 3], [0.92, 0, 1, 4], [0.96, 0, 0.5, 4], [0.58, 0, 0, 0], [1, 0, 0, 4], [0.42, 0.9, 0, 0], [0.1, 0.35, 0, 0], [0.5, 0, 0.9, 5], [0.45, 0, 0, 6], [0.12, 0.2, 0.2, 5], [0.64, 0, 0, 0], [0.66, 0, 0, 0], [0.55, 0, 0, 0]].map(v => new THREE.Vector4(...v));
 const FOLK = { sheet: null, sheetN: null, hides: { top_shirt: { hides: ['torso', 'arms', 'forearms'] }, top_jacket: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, bottom_trousers: { hides: ['legs'] }, shoes_boots: { hides: ['feet'] } }, set: {}, pics: {}, cuts: new Map(), cover: { value: 0 }, fill: { value: 0 }, noStreet: Array.from({ length: 6 }, () => new THREE.Color(1, 1, 1)), streetOff: new THREE.Vector2(0, 0) }; // set: hair, beards and headgear for every head
 
 // ---------- Reading the file ----------
