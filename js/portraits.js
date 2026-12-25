@@ -6,7 +6,7 @@ function softShadow(l, half) { l.castShadow = true; l.shadow.mapSize.set(1024, 1
 function faceStudio() {
   if (FACE.studio) return FACE.studio;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(1); renderer.setSize(200, 200, false);
+  folkBacks(renderer); renderer.setPixelRatio(1); renderer.setSize(200, 200, false);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(21, 1, 0.05, 20), light = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l, l.target); return l; };
   scene.environment = studioEnvironment(renderer);

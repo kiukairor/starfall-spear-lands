@@ -159,18 +159,23 @@ const FOLK_SHAPE = `#include <begin_vertex>
     float belly = exp(-pow((b.y - 1.1) / 0.13, 2.0)), hip = exp(-pow((b.y - 0.95) / 0.12, 2.0)), chest = exp(-pow((b.y - 1.36) / 0.14, 2.0));
     transformed.x += b.x * trunk * (build.x * belly * 0.22 + build.z * hip * 0.14 + build.y * chest * 0.16);
     transformed.z += b.z * trunk * (build.x * belly * (b.z > 0.0 ? 0.42 : 0.12) + build.z * hip * 0.12 + build.y * chest * 0.12);
-    if (si != 1 && si != 3 || b.y < 1.45) transformed += normal * build.w * 0.008 * (1.0 - mid) * low;
+    if (si != 1 && si != 3 || b.y < 1.45) transformed += normal * (1.0 - 2.0 * part.w) * build.w * 0.008 * (1.0 - mid) * low; // a lining (part.w = 1) goes the way of its cloth
   }`;
 const FOLK_PARS = `varying vec3 vTint, vBody; varying vec4 vLook; varying float vWard, vDye; uniform sampler2D ward, wardN, street, streetN; uniform vec3 streetC[7]; uniform vec2 streetOn; uniform float cover, fill, lamp; uniform vec3 pool, poolD; uniform vec3 iris, hairTint; uniform vec2 shave; uniform sampler2D roots; uniform vec4 irisAt; vec3 folkSoft, folkStrand; float folkThin, folkKind, sheet_l = 0.5, folkRoot = 0.0;
   uniform float noMark; // 1: our small star is left out (js/street.js, mark: false). On cap and woollen hat the next panel of the same cloth lies there instead (a panel of the cap is as wide as eleven ribs of the knit), on chest and sleeve the colour of the cloth
   vec2 plainHat(vec2 u) { if (vDye < 9.5 || vDye > 10.5 || !(u.y > 0.1465 && u.y < 0.1709 || u.y > 0.3188 && u.y < 0.3457)) return u; return u.x > 0.8105 && u.x < 0.8232 ? u + vec2(0.03057, 0.0) : u.x > 0.9893 ? u - vec2(0.03057, 0.0) : u; }
   bool starHere(vec2 u) { vec2 p = u * 2048.0, a = abs(p - vec2(267.0, 1412.5)), b = abs(p - vec2(574.0, 120.0)), c = abs(p - vec2(1366.0, 207.5)); return max(a.x, a.y) < 13.0 || max(b.x, b.y) < 13.0 || max(c.x, c.y) < 13.0; }\n`;
 const FOLK_PAINT = `
+  #ifdef FOLK_COARSE // Light: one point of the picture is half a centimetre of a body three metres away: no pores, no twill, no finest grain
+  #define FINE(p) 0.5
+  #else
+  #define FINE(p) scN(p)
+  #endif
   vec4 skinT = texture2D(map, vUv), wardT = texture2D(ward, vUv), sheet = vWard > 0.5 && vWard < 1.5 ? wardT : skinT; vec3 dyed = vTint; float wovenR = 0.0;
   if (streetOn.x > 0.5) { // street clothes have a picture of their own (js/street.js): brightness, roughness, and in alpha a scale of four colours
     vec4 sT = texture2D(street, vUv); vec2 sUx = dFdx(vUv), sUy = dFdy(vUv); if (noMark > 0.5 && vWard > 2.5) { vec2 sU = plainHat(vUv); if (sU.x != vUv.x) sT = textureGrad(street, sU, sUx, sUy); } if (vWard > 2.5) { float sl = dot(sT.rgb, vec3(0.299, 0.587, 0.114)), q = sT.a * 4.0 - 1.0; if (noMark > 0.5 && starHere(vUv)) q = 2.0; bool shoe = vDye > 6.5 && vDye < 7.5; vec3 c0 = shoe ? streetC[3] : vDye > 9.5 && vDye < 10.5 ? streetC[6] : streetC[0], c1 = shoe ? streetC[5] : streetC[2], c3 = shoe ? streetC[4] : streetC[1];
       sheet = vec4(vec3(sl * sl), 1.0); dyed = q < 1.0 ? mix(c0, c1, clamp(q, 0.0, 1.0)) : q < 2.0 ? mix(c1, vTint, q - 1.0) : mix(vTint, c3, q - 2.0); wovenR = (sT.r - sT.g) * 3.15; dyed += vec3(0.032, 0.0325, 0.0345) * (1.0 - smoothstep(0.0, 0.14, dot(dyed, vec3(0.3, 0.6, 0.1)))); // even black cloth gives back four parts in a hundred of the light
-      if (streetOn.y > 0.001) { float drip = scN(vBody * vec3(26.0, 7.0, 26.0)) * 0.6 + scN(vBody * 70.0) * 0.4, on = max(smoothstep(1.24, 1.50, vBody.y), smoothstep(0.42, 0.06, vBody.y) * 0.8), wet = streetOn.y * smoothstep(0.28, 0.62, on * 0.75 + drip * 0.5 - 0.12); dyed *= 1.0 - 0.42 * wet; wovenR -= (vLook.x + wovenR) * 0.45 * wet; } } } /* rain darkens shoulders, cap and hems, and they shine */
+      if (streetOn.y > 0.001) { float drip = scN(vBody * vec3(26.0, 7.0, 26.0)) * 0.6 + FINE(vBody * 70.0) * 0.4, on = max(smoothstep(1.24, 1.50, vBody.y), smoothstep(0.42, 0.06, vBody.y) * 0.8), wet = streetOn.y * smoothstep(0.28, 0.62, on * 0.75 + drip * 0.5 - 0.12); dyed *= 1.0 - 0.42 * wet; wovenR -= (vLook.x + wovenR) * 0.45 * wet; } } } /* rain darkens shoulders, cap and hems, and they shine */
   folkKind = floor(vLook.w + 0.5);
   #ifndef FOLK_SOLID
   if (folkKind == 3.0) { vec2 tz = vec2(textureSize(ward, 0)), du = dFdx(vUv) * tz, dv = dFdy(vUv) * tz; float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)))), fine = step(12.5, vDye) * step(vDye, 13.5), a = clamp((sheet.a * (1.0 + 0.28 * lod * (1.0 - fine)) - mix(0.42, 0.5 + 0.12 * lod, fine)) / max(fwidth(sheet.a), 0.02) + 0.5, 0.0, 1.0); if (a < (cover > 0.5 ? 0.08 : 0.5)) discard; diffuseColor.a = cover > 0.5 ? a : 1.0; }
@@ -182,10 +187,13 @@ const FOLK_PAINT = `
   if (folkKind == 6.0) diffuseColor.rgb = mix(sheet.rgb * vec3(0.50, 0.46, 0.40), vec3(0.055, 0.016, 0.013) * (0.5 + sheet.r), smoothstep(0.06, 0.25, sheet.r - sheet.g)); // inside the mouth it is dark; teeth are not white
   if (vWard > 1.5 && vWard < 2.5) { vec3 rt = texture2D(roots, vUv * 2.0).rgb; folkRoot = clamp((rt.g * shave.x * 1.6 + rt.b - 0.85) / 0.5, 0.0, 1.0) * min(shave.x * 1.2, 0.8) + clamp((rt.r * 1.8 + rt.b - 1.05) / 0.4, 0.0, 1.0) * shave.y; diffuseColor.rgb = mix(diffuseColor.rgb, hairTint * (0.34 + 0.40 * rt.b), clamp(folkRoot, 0.0, 0.94)); }
   if (folkKind == 1.0) { // skin: pores from very close
-    float po = scN(vBody * 260.0) * 0.6 + scN(vBody * 90.0) * 0.4, far = smoothstep(3.0, 0.6, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.10 * far; wovenR = (po - 0.5) * 0.14 * far;
+    float po = FINE(vBody * 260.0) * 0.6 + FINE(vBody * 90.0) * 0.4, far = smoothstep(3.0, 0.6, length(vViewPosition)); diffuseColor.rgb *= 1.0 + (po - 0.5) * 0.10 * far; wovenR = (po - 0.5) * 0.14 * far;
   } else if (folkKind == 4.0) { // cloth: a weave from close by, and wear
-    vec2 wq = vUv * 900.0; float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y))), wear = scN(vBody * 11.0) * 0.6 + scN(vBody * 31.0) * 0.4 - 0.5;
-    float twill = sin((wq.x + wq.y) * 6.283) * 0.6 + sin((wq.x - wq.y * 0.5) * 12.566) * 0.4; diffuseColor.rgb *= 1.0 + twill * 0.12 * wf * vLook.z + wear * 0.22;
+    float wf = 0.0, twill = 0.0, wear = scN(vBody * 11.0) * 0.6 + FINE(vBody * 31.0) * 0.4 - 0.5;
+    #ifndef FOLK_COARSE
+    vec2 wq = vUv * 900.0; wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y))); twill = sin((wq.x + wq.y) * 6.283) * 0.6 + sin((wq.x - wq.y * 0.5) * 12.566) * 0.4;
+    #endif
+    diffuseColor.rgb *= 1.0 + twill * 0.12 * wf * vLook.z + wear * 0.22;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * 1.08, clamp(0.10 + 0.25 * wear, 0.0, 1.0)); wovenR += twill * 0.06 * wf - wear * 0.10;
   }`;
 // Light on skin goes a little round the corner, red furthest, and shines through ears and nostrils; hair shines along its strands; wool has a soft edge.
@@ -208,7 +216,8 @@ function folkLights() {
 const folkIris = x => x.eyeAt ? [x.eyeAt[0] / 2048, x.eyeAt[1] / 2048, x.irisR * x.eyeAt[2] / 2048] : x.iris || [0.5, 0.5, 0.2];
 function folkMaterial(base, o, tints, extra) {
   const m = new THREE.MeshStandardMaterial({ map: base.look.map, normalMap: base.look.nor, metalness: 0, roughness: 1, envMapIntensity: 0.6, side: THREE.DoubleSide });
-  m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
+  if (GFX.quality === 'light') m.defines = Object.assign({}, m.defines, { FOLK_COARSE: 1 });
+  m.shadowSide = THREE.DoubleSide; m.outside = true; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
   const B = extra.build || {}, u = { tint: { value: tints }, stuffs: { value: STUFF_LOOK }, bodyUp: { value: base.up }, puff: { value: o.puff || 0 }, act: { value: new THREE.Vector2() }, build: { value: new THREE.Vector4(B.belly || 0, B.chest || 0, B.hips || 0, B.limbs || 0) },
     ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, street: { value: extra.street ? STREET.pic : FOLK.sheet || base.look.map }, streetN: { value: extra.street ? STREET.nor : FOLK.sheetN || base.look.nor }, streetC: { value: extra.street || FOLK.noStreet }, noMark: { value: extra.street && extra.street.plain ? 1 : 0 }, streetOn: { value: extra.street && STREET.pic ? STREET.on : FOLK.streetOff }, cover: FOLK.cover, fill: FOLK.fill, lamp: { value: 0 }, uLens: { value: 1 }, pool: { value: new THREE.Vector3() }, poolD: { value: new THREE.Vector3(0, 1, 0) }, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
   m.onBeforeCompile = sh => {
@@ -301,7 +310,28 @@ const folkCan = (base, morph) => Object.values(base.pieces).some(p => p.morph &&
 function folkGeometry(p) {
   const g = new THREE.BufferGeometry(), n = p.pos.length / 3, F = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s));
   F('position', new Float32Array(p.pos), 3); F('normal', new Float32Array(p.nor), 3); F('uv', new Float32Array(p.uv), 2); F('skinIndex', new Uint8Array(p.si), 4); F('skinWeight', new Float32Array(p.sw), 4); F('part', new Uint8Array(p.part), 4); F('move', new Float32Array(p.move), 4);
-  g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(p.idx) : new Uint32Array(p.idx), 1)); g.userData.shared = true; return g;
+  g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(p.idx) : new Uint32Array(p.idx), 1)); g.userData.shared = true; g.userData.front = p.front || 0; return g;
+}
+// The same body without its lining, for its shadow: the same corners, a shorter list.
+function folkBare(g) { if (!g.userData.front) return g; let b = g.userData.bare; if (!b) { b = g.userData.bare = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(g.index); b.setDrawRange(0, g.userData.front); b.boundingSphere = g.boundingSphere; b.userData.shared = true; } return b; }
+// Light, some steps away: corners that lie closer together than one can see become one, and there is no lining. A body of seven thousand triangles seventy points high has several triangles in each point of the picture, and each of them is painted.
+const FOLK_STEP = { brow: 0.008, eye: 0.011, head: 0.016, body: 0.05 }; // metres. Brows, lashes and eyes are what makes a face: they keep more of their corners
+const folkAfar = g => (g.userData.base ? g.userData.afar || (g.userData.afar = folkThinned(g.userData.base, g)) : g);
+const folkSpeck = g => (g.userData.base ? g.userData.speck || (g.userData.speck = folkThinned(g.userData.base, g, 2.4)) : g); // beyond 25 m, forty points high: whoever has a name keeps a body as far as fifty metres
+function folkThinned(base, g, wide = 1) {
+  const A = g.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, K = A.part.array, up = base.up, n = A.position.count, to = new Uint32Array(n), place = new Uint32Array(n), at = new Map(), S = [], V = []; // S: places (one position, one hold on the bones), V: corners (a place in one cloth and one spot of its picture)
+  const like = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], head = y * up > 1.44 && Math.abs(x * up) < 0.17, dye = K[i * 4], look = dye === DYE.brow || dye === DYE.lash ? 2 : dye === DYE.eye ? 3 : head ? 1 : 0, c = (look === 2 ? FOLK_STEP.brow : look === 3 ? FOLK_STEP.eye : look ? FOLK_STEP.head : FOLK_STEP.body) * wide / up, key = (Math.floor(x / c) + 1024) * 4194304 + (Math.floor(y / c) + 1024) * 2048 + Math.floor(z / c) + 1024 + look * 8589934592;
+    let L = at.get(key); if (!L) at.set(key, L = []); let s = L.find(q => like(S[q].own, i) > -0.3); if (s === undefined) { L.push(s = S.length); S.push({ own: i, x: 0, y: 0, z: 0, n: 0, v: [] }); } // the two sides of a cloth stay two
+    const q = S[s]; q.x += x; q.y += y; q.z += z; q.n++; place[i] = s;
+    let v = q.v.find(k => { const o = V[k].own; return K[o * 4] === K[i * 4] && K[o * 4 + 1] === K[i * 4 + 1] && K[o * 4 + 2] === K[i * 4 + 2] && Math.abs(U[o * 2] - U[i * 2]) + Math.abs(U[o * 2 + 1] - U[i * 2 + 1]) < 0.05; }); if (v === undefined) { q.v.push(v = V.length); V.push({ own: i, s, a: 0, b: 0, c: 0, u: 0, w: 0, n: 0 }); }
+    const o = V[v]; o.a += N[i * 3]; o.b += N[i * 3 + 1]; o.c += N[i * 3 + 2]; o.u += U[i * 2]; o.w += U[i * 2 + 1]; o.n++; to[i] = v;
+  }
+  const G = {}, m = V.length, I = g.index.array, end = g.userData.front || I.length, idx = [], seen = new Set(); for (const k in A) { const w = A[k].itemSize, from = A[k].array, b = G[k] = new from.constructor(m * w), bone = /^skin/.test(k); for (let q = 0; q < m; q++) { const o = bone ? S[V[q].s].own : V[q].own; for (let j = 0; j < w; j++) b[q * w + j] = from[o * w + j]; } }
+  V.forEach((o, q) => { const s = S[o.s], l = Math.hypot(o.a, o.b, o.c) || 1; G.position.set([s.x / s.n, s.y / s.n, s.z / s.n], q * 3); G.normal.set([o.a / l, o.b / l, o.c / l], q * 3); G.uv.set([o.u / o.n, o.w / o.n], q * 2); });
+  for (let i = 0; i < end; i += 3) { const a = place[I[i]], b = place[I[i + 1]], c = place[I[i + 2]]; if (a === b || b === c || a === c) continue; const lo = Math.min(a, b, c), [q, w] = lo === a ? [b, c] : lo === b ? [c, a] : [a, b], k = (lo * 65536 + q) * 65536 + w; /* the same triangle the other way round is another one: a lock has two sides */ if (!seen.has(k)) { seen.add(k); idx.push(to[I[i]], to[I[i + 1]], to[I[i + 2]]); } }
+  const out = new THREE.BufferGeometry(); for (const k in A) out.setAttribute(k, new THREE.BufferAttribute(G[k], A[k].itemSize, A[k].normalized)); out.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); out.boundingSphere = base.ball; out.userData.shared = true; return out;
 }
 // The skin of the face comes in three kinds side by side: young, old, deep.
 function folkTile(p, tile) { const uv = p.uv.slice(); for (let i = 0; i < uv.length / 2; i++) if (p.part[i * 4 + 2] === 2) uv[i * 2 + (tile === 'old' ? 0 : 1)] += 0.5; return Object.assign({}, p, { uv }); }
@@ -331,10 +361,39 @@ function folkCut(base, fit, faces) {
     if (fit.cap) L.push(soft ? streetUnder(base, get('hair_cap'), hat) : get('hair_cap'));
     const flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
     if (fit.hair && flat !== false && !hidden.has('hair_*')) { const h = folkGet(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair); const pressed = flat && h.morph && h.morph[flat] && folkFaced(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair, { [flat]: 1 }); const lies = pressed ? fit.hat === 'hat_hood' ? folkPress(base, pressed, hat) : pressed : hat && (soft || /hood|helm|bandana|trooper|viking|crown|brim/.test(fit.hat)) ? folkPress(base, h, hat) : h; L.push(soft ? streetUnder(base, lies, hat) : lies); }
-    const g = folkGeometry(folkJoin(L.filter(Boolean))); g.boundingSphere = base.ball; return g;
+    const g = folkGeometry(folkOutside(folkJoin(L.filter(Boolean)), base.up, fit.list.some(k => /robe/.test(k)))); g.boundingSphere = base.ball; if (low) { g.userData.base = base; if (GFX.quality === 'light') folkAfar(g); } return g;
   };
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;
 }
+// ---------- From outside only ----------
+// Half of the triangles of a body lie on its far side, and with both sides painted each was worked out before the near side covered it: 0.24 ms of 0.54 for the hero on a small card. So the backs are left out, and where one can look inside (sleeves, collar, hood, the hem of a coat) the cloth gets a lining: the same triangles once more, the other way round.
+// How deep one can look in follows from how wide the opening is. Locks and fur are single leaves with the light of the whole head on them: both sides, but no corners of their own.
+// Under the clothes there is little to look into: a neck, a wrist, a shoe and the waist of trousers are lined for a hand's breadth, eyes and mouth not at all.
+const FOLK_DEEP = [0.20, 0.10], FOLK_BARE = new Set([DYE.eye, DYE.lash, DYE.brow]);
+const folkLeaf = si => { const q = STUFF_LOOK[si]; return !!q && (Math.round(q.w) === 3 || q.x > 0.99); };
+function folkOutside(p, up, robe) { // robe: whole panels of it are sewn in the wrong way round, light and all: it is lined from top to bottom
+  const P = p.pos, N = p.nor, I = p.idx, n = P.length / 3, m = I.length / 3, at = new Map(), own = new Uint32Array(n), one = []; let k = 0;
+  for (let i = 0; i < n; i++) { const key = (Math.round(P[i * 3] * up * 5000) + 32768) * 4294967296 + (Math.round(P[i * 3 + 1] * up * 5000) + 32768) * 65536 + Math.round(P[i * 3 + 2] * up * 5000) + 32768; let q = at.get(key); if (q === undefined) { at.set(key, q = k++); one.push(i); } own[i] = q; } // corners that lie in one place are one
+  const top = new Uint32Array(k).map((v, i) => i), root = i => { while (top[i] !== i) i = top[i] = top[top[i]]; return i; }, join = (a, b) => { a = root(a); b = root(b); if (a !== b) top[a] = b; }, edge = new Map(), far = (a, b) => Math.hypot(P[one[a] * 3] - P[one[b] * 3], P[one[a] * 3 + 1] - P[one[b] * 3 + 1], P[one[a] * 3 + 2] - P[one[b] * 3 + 2]) * up;
+  const leaf = new Uint8Array(m), turn = new Float32Array(m), sure = new Uint8Array(m); for (let t = 0; t < m; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2]; leaf[t] = folkLeaf(p.part[a * 4 + 1]) ? 1 : 0; join(own[a], own[b]); join(own[b], own[c]);
+    const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; turn[t] = (y * w - z * v) * (N[a * 3] + N[b * 3] + N[c * 3]) + (z * u - x * w) * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + (x * v - y * u) * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]); sure[t] = Math.abs(turn[t]) > 0.75 * Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) ? 1 : 0;
+    if (!leaf[t]) for (const [i, j] of [[own[a], own[b]], [own[b], own[c]], [own[c], own[a]]]) if (i !== j) { const key = Math.min(i, j) * 65536 + Math.max(i, j); edge.set(key, (edge.get(key) || 0) + 1); } }
+  // Which way a triangle looks: the way of its own light, if that is clear (robes have strips sewn in the wrong way round); in a sharp fold the way of most of its piece. Where the two disagree it is painted from both sides.
+  const yes = new Map(), all = new Map(); for (let t = 0; t < m; t++) { const r = root(own[I[t * 3]]); all.set(r, (all.get(r) || 0) + Math.abs(turn[t])); yes.set(r, (yes.get(r) || 0) + Math.max(0, turn[t])); }
+  const inside = (i, l) => { const d = p.part[i * 4]; return Math.round((STUFF_LOOK[p.part[i * 4 + 1]] || STUFF_LOOK[0]).w) === 6 || FOLK_BARE.has(d) ? 0 : l < 0.12 ? 0.03 : d === DYE.skin ? 0.05 : d === DYE.shoes ? 0.4 : d === DYE.bottom && P[i * 3 + 1] * up > 0.8 ? 0.14 : FOLK_DEEP[0] + FOLK_DEEP[1] * l; };
+  // Openings: edges with a triangle on one side only. How far round, and from there how deep.
+  const rim = new Uint32Array(k).map((v, i) => i), end = i => { while (rim[i] !== i) i = rim[i] = rim[rim[i]]; return i; }, L = []; for (const [key, c] of edge) if (c === 1) { const i = Math.floor(key / 65536), j = key % 65536, a = end(i), b = end(j); if (a !== b) rim[a] = b; L.push([i, j]); }
+  const round = new Map(), deep = new Float32Array(k); for (const [i, j] of L) { const r = end(i); round.set(r, (round.get(r) || 0) + far(i, j)); } for (const [i, j] of L) deep[i] = deep[j] = inside(one[i], round.get(end(i)));
+  const box = new Map(); for (let i = 0; i < n; i++) { const r = root(own[i]); let b = box.get(r); if (!b) box.set(r, b = [9, 9, 9, -9, -9, -9]); for (let j = 0; j < 3; j++) { const v = P[i * 3 + j] * up; if (v < b[j]) b[j] = v; if (v > b[j + 3]) b[j + 3] = v; } } const small = i => { const b = box.get(root(own[i])); return Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) < 0.2; };
+  for (let i = 0; i < n; i++) { const d = p.part[i * 4]; if (d === DYE.trim || d >= DYE.top && d < DYE.lash && small(i) || robe && d >= DYE.top && d < DYE.lash && d !== DYE.shoes) deep[own[i]] = 9; } // belts, straps and pouches are single leaves in places
+  for (let pass = 0, more = true; more && pass < 60; pass++) { more = false; for (let t = 0; t < m; t++) { if (leaf[t]) continue; const a = own[I[t * 3]], b = own[I[t * 3 + 1]], c = own[I[t * 3 + 2]], q = Math.max(deep[a], deep[b], deep[c]); if (q <= 0.001) continue; for (const [i, j] of [[a, b], [b, c], [c, a]]) { if (deep[i] <= 0 && deep[j] <= 0 || i === j) continue; const l = far(i, j); if (deep[i] - l > deep[j] + 0.002) { deep[j] = deep[i] - l; more = true; } else if (deep[j] - l > deep[i] + 0.002) { deep[i] = deep[j] - l; more = true; } } } }
+  const idx = [], out = { idx }, both = [], back = [], lined = new Map(), add = i => { let q = lined.get(i); if (q === undefined) lined.set(i, q = n + lined.size); return q; };
+  for (let t = 0; t < m; t++) { let a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2]; if (leaf[t]) { idx.push(a, b, c, a, c, b); continue; } const r = root(own[a]), s = yes.get(r) / (all.get(r) || 1); const odd = turn[t] < 0 !== s < 0.5; if (sure[t] ? turn[t] < 0 : s < 0.5) [b, c] = [c, b]; idx.push(a, b, c); if (odd) both.push(add(a), add(c), add(b)); else if (Math.max(deep[own[a]], deep[own[b]], deep[own[c]]) > 0) back.push(add(a), add(c), add(b)); }
+  for (const i of both) idx.push(i); out.front = robe ? 0 : idx.length; for (const i of back) idx.push(i); // the lining comes last: what lies before it is there already, and most of it is never worked out
+  for (const [key, size] of FOLK_KEYS) { const from = p[key], to = out[key] = new Float32Array((n + lined.size) * size), s = key === 'nor' ? -1 : 1; to.set(from); for (const [i, q] of lined) { for (let j = 0; j < size; j++) to[q * size + j] = from[i * size + j] * s; if (key === 'part') to[q * size + 3] = 1; } } return out;
+}
+// The material stays two-sided, so it stays the one program it was; the card alone is told to leave the backs out.
+function folkBacks(renderer) { const put = () => { const s = renderer.state, was = s.setMaterial, cull = renderer.getContext().CULL_FACE; s.setMaterial = (m, cw) => { was(m, cw); if (m.outside) s.enable(cull); }; }; put(); renderer.domElement.addEventListener('webglcontextrestored', put); }
 const folkBuild = (o, figure, heavy) => { const b = buildOf(o, figure); return b && heavy ? Object.assign({}, b, { belly: 0 }) : b; };
 // The colours of somebody: the fifteen of the table, and the scale of the street clothes. Called again when a body gets other clothes of the same cut (js/today.js).
 function folkColours(base, o, figure, fit) {
@@ -351,9 +410,10 @@ function dressFolk(base, root, o, figure) {
   const fit = folkOutfit(base, o, figure), heavy = figure === 'stout' ? 1 : folkCan(base, 'body_stout') ? clamp(((o.build && o.build.belly) || 0) * 0.55, 0, 1) : 0, cut = folkCut(base, fit, Object.assign(folkFaces(base, o), heavy ? { body_stout: heavy } : null)), C = h => new THREE.Color(h);
   const { T, street } = folkColours(base, o, figure, fit);
   const m = folkMaterial(base, o, T, { street, shave: new THREE.Vector2(o.beard === 'stubble' ? 0.55 : fit.beard && fit.beard !== 'beard_moustache' ? 0.9 : figure !== 'woman' && !o.plain ? 0.2 : 0, fit.bald && (!fit.hat || o.plain) ? 0.4 : 1), build: o.plain && !o.build ? null : folkBuild(o, figure === 'trooper' ? 'man' : figure, heavy), iris: C(o.eyes && !o.glowEyes ? o.eyes : '#4a3423'), glowEye: o.glowEyes ? C(o.eyes).multiplyScalar(2.2) : null });
+  if (o.build && o.wear && o.wear.includes('long')) m.outside = false; // a long coat on a body of another build (Voss, Oren, Colette): from below its hem showed a gap of one or two points; it keeps both sides
   main.geometry = cut.hi; main.material = m; main.bind(main.skeleton, base.bind); main.castShadow = false; main.receiveShadow = true; main.frustumCulled = true;
-  const sh = new THREE.SkinnedMesh(cut.lo, SHADOW_ONLY); sh.bind(main.skeleton, base.bind); sh.castShadow = true; sh.layers.set(2); sh.position.copy(main.position); sh.quaternion.copy(main.quaternion); sh.scale.copy(main.scale); main.parent.add(sh);
-  LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; main.dye = more => { const c = folkColours(base, Object.assign({}, o, more), figure, fit), u = m.shape; c.T.forEach((q, i) => u.tint.value[i].copy(q)); if (c.street) { c.street.forEach((q, i) => u.streetC.value[i].copy(q)); u.noMark.value = c.street.plain ? 1 : 0; } }; return main;
+  const sh = new THREE.SkinnedMesh(folkBare(cut.lo), SHADOW_ONLY); /* a shadow is painted from both sides anyway: no lining */ sh.bind(main.skeleton, base.bind); sh.castShadow = true; sh.layers.set(2); sh.position.copy(main.position); sh.quaternion.copy(main.quaternion); sh.scale.copy(main.scale); main.parent.add(sh);
+  LODS.push({ m: main, sh, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; main.dye = more => { const c = folkColours(base, Object.assign({}, o, more), figure, fit), u = m.shape; c.T.forEach((q, i) => u.tint.value[i].copy(q)); if (c.street) { c.street.forEach((q, i) => u.streetC.value[i].copy(q)); u.noMark.value = c.street.plain ? 1 : 0; } }; return main;
 }
 // White hair is light grey: it has to leave room for its own light.
 function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.031, 0.0225, 0.017), 0.88); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
