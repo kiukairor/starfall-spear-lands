@@ -174,10 +174,10 @@ function viewFolk() {
 }
 // The small pictures beside the words: taken from the bodies themselves (tools: r13p/faces.js) and carried along with them. Voss has a face only here; elsewhere he stays a voice.
 const FACE_BY_CODE = faceOf;
-faceOf = function (id) {
-  if (!(id in EARTH_FOLK)) return FACE_BY_CODE(id); if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
+faceOf = function (id, slowly) {
+  if (!(id in EARTH_FOLK)) return FACE_BY_CODE(id, slowly); if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
   const here = G.planet && G.planet.id === 'earth', img = here && window.SF_ASSETS && SF_ASSETS['face_' + id]; if (!here || img) return FACE.list[id] = img ? 'data:image/webp;base64,' + img : null;
-  if (FACE.list[id] === null) delete FACE.list[id]; return FACE_BY_CODE(id);
+  if (FACE.list[id] === null) delete FACE.list[id]; return FACE_BY_CODE(id, slowly);
 };
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });
 

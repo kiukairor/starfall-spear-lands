@@ -123,12 +123,12 @@ function readyAgain(id, f) { readyWorld(id); readyThen(f); }
 function readyStep() { if (!G.running || G.flight || G.dialogue || G.paused) return; if (G.cine && G.cine.hold) { updateCine(0.001); holdScene(0.001); } else update(0.001); }
 function readyThen(f, film = false) { const door = film ? 3 : 1; if (READY.hold && READY.stage < door) READY.then.push({ f, door }); else f(); }
 { const was = window.startShot; window.startShot = function () { const c = G.cine; readyThen(() => { if (G.cine === c) { readyCut(); was(); } }, true); }; } // no voice and no sound of a film behind the cover
-// What stands in the world, but has not been in the picture yet: one program at every cut (the next shot of a film, the first word of a talk). There a picture that is held for a moment is not seen; made at the first sight of the thing, or while one
-// walks, it is. Before that the great fight of Verdant, an hour ahead (js/blightfx.js).
+// What stands in the world, but has not been in the picture yet: one program at every cut of a film. There a picture that is held for a moment is not seen; made at the first sight of the thing, or while one walks, it is. Before that the
+// great fight of Verdant, an hour ahead (js/blightfx.js); its programs also come with the first word of a talk, because they have to be there in time. Nothing else does: a talk should open when the key is pressed.
 const LATER = { world: null, done: null, L: [] };
-function readyCut() {
+function readyCut(talk = false) {
   if (READY.off || READY.on || G.title || G.flight || !R.world || !R.renderer.compile || !POST.rt) return; if (LATER.world !== R.world) { LATER.world = R.world; LATER.done = new Set(); LATER.L = []; }
-  try { if (BLA.queue.length) { blArriveStep(true); return; } const L = LATER.L = LATER.L.filter(q => q[0].parent); if (!L.length) readyMissing(R.renderer.properties, LATER.done, L); if (!L.length) return; blGive(L); /* what makes no program costs nothing: then the next one */ for (const P of BLA.begun.splice(0)) if (P.program) P.getUniforms(); } catch (e) { console.warn('ready, cut', e); }
+  try { if (BLA.queue.length) { blArriveStep(true); return; } if (talk) return; const L = LATER.L = LATER.L.filter(q => q[0].parent); if (!L.length) readyMissing(R.renderer.properties, LATER.done, L); if (!L.length) return; blGive(L); /* what makes no program costs nothing: then the next one */ for (const P of BLA.begun.splice(0)) if (P.program) P.getUniforms(); } catch (e) { console.warn('ready, cut', e); }
 }
 function readyMissing(pr, done, L) { // the next ones that have no program yet
   R.scene.traverse(o => { if (L.length > 7 || !o.material || o.isLight) return; for (const m of [].concat(o.material)) { if (!m || !m.visible || L.length > 7) continue; const k = m.uuid + readyKind(o, R.scene); if (done.has(k)) continue; done.add(k); const q = pr.get(m); if (!(q.currentProgram && q.__version === m.version && !!q.instancing === !!o.isInstancedMesh && !!q.skinning === !!o.isSkinnedMesh)) L.push([o, m]); } });
@@ -136,7 +136,7 @@ function readyMissing(pr, done, L) { // the next ones that have no program yet
 // A talk that the first step of the game begins behind the cover starts when it opens; if the story so far is being told then, after that. Whoever only throws in a word has to wait for the next one.
 { const was = window.playDialogue; window.playDialogue = function (lines, onDone) {
   if (READY.hold && READY.stage < 3) { readyThen(() => { const d = G.dialogue; if (!d) { playDialogue(lines, onDone); return; } const f = d.onDone; d.onDone = function () { if (f) f.apply(this, arguments); if (!G.dialogue && !G.cine) playDialogue(lines, onDone); }; }, true); return; }
-  readyCut(); return was.apply(this, arguments);
+  readyCut(true); return was.apply(this, arguments);
 }; }
 { const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }

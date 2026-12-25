@@ -1,6 +1,6 @@
 // The faces in the conversation window: every person is photographed once, in the light of the character studio, by a small
 // renderer of its own that is thrown away afterwards. Until a picture is ready (or without WebGL to spare) the old sign shows.
-const FACE = { list: {}, v: -1, studio: null, busy: 0 };
+const FACE = { list: {}, v: -1, studio: null, busy: 0, body: null };
 // The shadow of a lamp close to a person: chin on neck, hat on brow. half: metres round the target.
 function softShadow(l, half) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 0.1, far: 14 }); l.shadow.bias = -0.0012; l.shadow.normalBias = 0.012; l.shadow.radius = 5; return l; }
 function faceStudio() {
@@ -17,7 +17,7 @@ function faceStudio() {
 function closeStudio() { if (!FACE.studio) return; FACE.studio.renderer.dispose(); FACE.studio.renderer.forceContextLoss(); FACE.studio = null; }
 const faceSlowly = id => { FACE.trying = id; const f = faceOf(id, true); if (FACE.list[id] !== undefined) FACE.trying = null; return !FACE.trying; }; // a little per call, when nobody is waiting for it (js/ready.js)
 function faceOf(id, slowly = false) {
-  if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
+  if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; FACE.body = null; }
   if (id in FACE.list) return FACE.list[id];
   const n = NPCS.find(q => q.id === id);
   if (!n || !HUMANS.ready || n.sitting && !n.sitting.ready()) return null;
@@ -25,16 +25,18 @@ function faceOf(id, slowly = false) {
   const sky = FOGU.cloud.slice(); FOGU.cloud.fill(0); // and under no cloud
   const hills = HILL.slice(); // the body shaders stand on the hills of the world you are on
   try {
-    const { renderer, scene, cam, key } = faceStudio(), m = onGlass(n.sitting ? n.sitting.make() : n.make ? n.make() : makeHumanoid(Object.assign({ weapon: 'none' }, n.model))); FOLK.cover.value = 1;
-    HILL.fill(0); scene.add(m);
+    const kept = slowly && FACE.body && FACE.body.id === id && FACE.body.v === HUMANS.version ? FACE.body : null; let m, p, folk; FOLK.cover.value = 1; HILL.fill(0);
+    if (kept) ({ m, p, folk } = kept); else { m = onGlass(n.sitting ? n.sitting.make() : n.make ? n.make() : makeHumanoid(Object.assign({ weapon: 'none' }, n.model)));
     if (m.userData.kind === 'human') animateHuman(m, { speed: 0 }, 1.3); if (m.userData.act) m.userData.act.set(0, 0); // nobody blinks in a portrait
-    m.rotation.y = -0.42; m.updateMatrixWorld(true); const folk = m.userData.base && m.userData.base.folk;
+    m.rotation.y = -0.42; m.updateMatrixWorld(true); folk = m.userData.base && m.userData.base.folk;
     let head = null; m.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
-    const p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);
-    p.y += n.sitting ? n.sitting.up : 0.045; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } cam.position.set(p.x + 0.02, p.y + 0.02, p.z + (n.sitting ? n.sitting.far : folk ? 1.2 : 1.42)); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
-    if (slowly && !readyRender(renderer, scene, cam)) delete FACE.list[id]; else { if (!slowly) renderer.render(scene, cam); FACE.list[id] = renderer.domElement.toDataURL('image/png'); }
+    p = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.6 * (n.model.scale || 1), 0);
+    p.y += n.sitting ? n.sitting.up : 0.045; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } }
+    if (slowly && !kept) { FACE.body = { id, m, p, folk, v: HUMANS.version }; delete FACE.list[id]; HILL.set(hills); FOGU.cloud.set(sky); return null; } // somebody is dressed in one picture and photographed in the next
+    const { renderer, scene, cam, key } = faceStudio(); scene.add(m); m.updateMatrixWorld(true); cam.position.set(p.x + 0.02, p.y + 0.02, p.z + (n.sitting ? n.sitting.far : folk ? 1.2 : 1.42)); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
+    if (slowly && !readyRender(renderer, scene, cam)) delete FACE.list[id]; else { if (!slowly) renderer.render(scene, cam); FACE.list[id] = renderer.domElement.toDataURL('image/png'); if (slowly) FACE.body = null; }
     scene.remove(m);
-  } catch (e) { console.info('No portrait for', id, e.message); }
+  } catch (e) { FACE.body = null; console.info('No portrait for', id, e.message); }
   HILL.set(hills); FOGU.cloud.set(sky);
   return FACE.list[id];
 }
@@ -43,5 +45,5 @@ function photographPeople() {
   if (!HUMANS.ready || (typeof G !== 'undefined' && G.running && (G.combatT > 0 || G.flight || G.cine)) || READY.on && !READY.open) { if (!HUMANS.failed) setTimeout(photographPeople, 1500); return; }
   const n = NPCS.find(q => FACE.v !== HUMANS.version || !(q.id in FACE.list) && (!q.sitting || q.sitting.ready()));
   if (!n) { closeStudio(); return; }
-  faceSlowly(n.id); setTimeout(photographPeople, 260);
+  setTimeout(photographPeople, faceSlowly(n.id) ? 260 : 60);
 }
