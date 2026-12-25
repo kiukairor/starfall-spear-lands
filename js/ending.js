@@ -421,7 +421,7 @@ function buildMorning() { // a table, a pot, five bowls
 // The picture goes to black (k = 1) and comes back.
 function nightfall(k, secs = 0) { if (k > 0 && !G.running) return; /* a timer that is late: the title page is never black */ const el = $('nightfall'); el.style.transition = secs ? `opacity ${secs}s ease-in` : 'none'; el.style.opacity = k; }
 // Whoever made the picture black or white (a fall, a flight, the dancers, a morning): with a new game and on the title page it is there again.
-function pictureBack() { if (FIFTH.film || PASS.star || G.told) fifthOff(); /* js/fifth.js */ nightfall(0); cloudWhite(0); document.body.classList.remove('on-white'); }
+function pictureBack() { if (fifthBusy()) fifthOff(); /* js/fifth.js */ nightfall(0); cloudWhite(0); document.body.classList.remove('on-white'); }
 function circleCloses(done) { if (trueFifth()) { lineEnds(done); return; } // js/fifth.js
   // the ship in the morning, black, and then what is still open: the Gate from far away, and rain (js/hill.js)
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), long = 16; let gone = false;

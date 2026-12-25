@@ -31,7 +31,7 @@ const GATE_SKY = `uniform float T, open, heat, calm, dark, fill; varying vec2 vQ
     c = mix(c, vec3(0.0025, 0.0018, 0.0030) + vec3(1.0, 0.37, 0.10) * thin, dark);
     // The clock is whole for one stroke: light from the rim inwards, as the round place over Nocturne filled with the moon.
     if (fill > 0.0) { float e = 1.03 - fill * 1.10 + (n2(vec2(a * 3.0, T * 0.10)) - 0.5) * 0.07 * sin(3.14159 * min(fill, 1.0)), in1 = smoothstep(e - 0.03, e + 0.05, r), veil = n2(vQ * 2.6 + vec2(T * 0.010, 3.0)) * 0.55 + n2(vQ * 6.7 + vec2(1.0, T * 0.016)) * 0.45;
-      vec3 day = mix(vec3(0.98, 0.80, 0.54), vec3(1.0, 0.93, 0.80), smoothstep(1.0, 0.15, r)) * (0.40 + 0.34 * veil) * mix(0.82, 1.12, smoothstep(0.95, 0.0, r)); c = mix(c, day, in1) + vec3(1.0, 0.74, 0.42) * (exp(-abs(r - e) * 26.0) * 0.55 + exp(-abs(r - e) * 6.0) * 0.10) * smoothstep(0.0, 0.04, fill) * smoothstep(1.0, 0.86, fill); }
+      vec3 day = mix(vec3(0.98, 0.80, 0.54), vec3(1.0, 0.93, 0.80), smoothstep(1.0, 0.15, r)) * (0.40 + 0.34 * veil) * mix(0.60, 1.20, smoothstep(1.0, 0.0, r)); c = mix(c, day, in1) + vec3(1.0, 0.74, 0.42) * (exp(-abs(r - e) * 26.0) * 0.55 + exp(-abs(r - e) * 6.0) * 0.10) * smoothstep(0.0, 0.04, fill) * smoothstep(1.0, 0.86, fill); }
     gl_FragColor = vec4(c, mix(0.96, 1.0, dark));
     #include <tonemapping_fragment>
     #include <encodings_fragment>

@@ -55,11 +55,11 @@ const lineTime = l => (Voice.heard(...l) ? 0.4 : Voice.slow(fillName(l[1]))); //
 
 // While she says it: you with the key, seen from her stone; the two of you under the ring; her alone, where she says who fell; and what you have to do.
 const fifthEye = (o, q) => { const s = pedAt(q[0], q[2]); return o.set(s[0], terrainY(PED.x, PED.z) + q[1], s[1]); };
-const FIFTH_EYES = [[[4.35, 1.56, 0.62], [2.42, 1.44, -1.72], 33], [[5.6, 1.35, 4.0], [1.35, 1.72, -1.5], 40], [[2.95, 1.40, 3.35], [2.35, 2.92, -6.6], 41], [[1.05, 1.62, 3.1], [0.02, 1.42, 0], 32]];
-function fifthTalks(done) { const v = PED.view; FIFTH.k = FIFTH.put = 0; v.userData.keys.forEach(k => { k.userData.go = null; }); fifthPlace(); R.handsFree = true; R.heroPose = fifthArms; PED.film = false; GV.film = [0.15, 0, 4, 0]; PED.hold = true; PED.held = { world: R.world, k: 0, i: -1, t: 0 }; fifthKeys(); CV.cam = fifthCam; document.body.classList.add('look-out'); done(); }
+const FIFTH_EYES = [[[4.35, 1.56, 0.62], [2.42, 1.44, -1.72], 33], [[5.6, 1.35, 4.0], [1.35, 1.72, -1.5], 40], [[2.95, 1.40, 3.35], [2.35, 2.62, -6.6], 41], [[1.05, 1.62, 3.1], [0.02, 1.42, 0], 32]];
+function fifthTalks(done) { const v = PED.view; FIFTH.k = FIFTH.put = 0; v.userData.keys.forEach(k => { k.userData.go = null; }); fifthPlace(); R.handsFree = true; R.heroPose = fifthArms; PED.film = false; GV.film = [0.15, 0, 4, 0]; PED.hold = true; PED.held = { world: R.world, k: 0, i: -1, t: 0 }; fifthKeys(); fifthTurn(0); CV.cam = fifthCam; document.body.classList.add('look-out'); done(); }
 function fifthCam(pos, look, dt) {
   const H = PED.held, d = G.dialogue; if (!PED.hold || !H || H.world !== R.world || !d && !G.cine && (H.gone = (H.gone || 0) + dt) > 1.5) { R.heroPose = null; stonesOff(); return CAMERA_FOV; }
-  const n = d ? d.lines.length : 0, i = !d || d.i >= n - 1 ? 2 : [0, 1, 3, 3][d.i] ?? 1; if (H.i !== i) { H.i = i; H.t = 0; } H.t += dt; const [a, b, fov] = FIFTH_EYES[i], k = 1 - Math.exp(-H.t * 0.16); fifthEye(pos, a); fifthEye(look, b);
+  const n = d ? d.lines.length : 0, i = !d || d.i >= n - 1 ? 2 : [0, 1, 3, 3][d.i] ?? 1; if (H.i !== i) { H.i = i; H.t = 0; } H.t += dt; if (d || !G.cine) fifthTurn(0); const [a, b, fov] = FIFTH_EYES[i], k = 1 - Math.exp(-H.t * 0.16); fifthEye(pos, a); fifthEye(look, b);
   if (i !== 2) pos.lerp(fifthV.copy(look).setY(pos.y), 0.07 * k); R.ariaAt = fifthAria(0); return fov;
 }
 const FIFTH_LAMP = new THREE.Vector3();
@@ -69,6 +69,11 @@ function fifthAria(k) { // on her stone, and at last beside you
 function fifthKeys() { // four at home, one on its way
   const v = PED.view; if (!v) return; const { keys, beams } = v.userData, home = FIFTH.k >= 1; keys.forEach((k, i) => { k.visible = true; if (i < 4) { k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = 0.075 * (1 - 0.8 * FIFTH.fill); } else { fifthKeyAt(FIFTH.k, k.position); k.scale.setScalar(fifthSize(FIFTH.k)); beams[i].material.opacity = home ? 0.075 * clamp(FIFTH.put, 0, 1) * (1 - 0.8 * FIFTH.fill) : 0; } });
 }
+// While she speaks you look at her and hold it before you; then you turn to the stone (k from 0 to 1), and the key with you.
+function fifthTurn(k) {
+  const p = G.player, a = pedAt(0, 0), b = pedAt(...PED.spots[4]), x = p.x / PX, z = p.y / PX, a0 = Math.atan2(a[1] - z, a[0] - x), a1 = Math.atan2(b[1] - z, b[0] - x), key = PED.view.userData.keys[4], y = fifthKeyAt(0, key.position).y;
+  p.angle = a0 + angleTo(a0, a1) * easeIO(clamp(k, 0, 1)); PED.view.worldToLocal(fifthV.set(x + Math.cos(p.angle) * 0.4, 0, z + Math.sin(p.angle) * 0.4)); key.position.set(fifthV.x, y, fifthV.z);
+}
 const FIFTH_HOLD = 3;
 function fifthWords(on) { showLift(on); const el = document.getElementById('lift-spear'), s = el && el.querySelector('span'); if (on && s) s.textContent = `Put in the fifth key: hold ${K('e')}`; }
 function fifthStone(done) {
@@ -77,9 +82,9 @@ function fifthStone(done) {
   const eye = (a, b, k, pos, look) => { fifthEye(pos, a.map((q, i) => mix(q, b[0][i], k))); fifthEye(look, FIFTH_EYES[2][1].map((q, i) => mix(q, b[1][i], k))); };
   const back = [[2.55, 1.05, 8.0], [1.70, 5.9, -14]]; // how far the eye goes back while it fills, until the whole ring is in the picture
   const wait = { dur: 1e9, fov: FIFTH_EYES[2][2], tick: (t, dt) => {
-    F.t += dt; const down = held('e'); if (!down) F.free = true; if (F.t > 0.9 && !F.on) { F.on = true; fifthWords(true); } const holds = down && F.free && F.t > 0.9; // a key still down from the talk does not count
+    F.t += dt; const down = held('e'); if (!down) F.free = true; if (F.t > 1.3 && !F.on) { F.on = true; fifthWords(true); } const holds = down && F.free && F.t > 1.3; // a key still down from the talk does not count
     F.hold = holds ? F.hold + dt : Math.max(0, F.hold - dt * 1.7); if (F.had && !holds) F.idle = 99; F.had = holds; if (!holds) F.idle += dt; // whoever waits long, or lets go too early, sees the line grow, and nothing else
-    FIFTH.k = clamp(F.hold / FIFTH_HOLD, 0, 1); fifthKeys(); R.ariaAt = fifthAria(0); const el = document.getElementById('lift-spear'); if (el && F.on) { el.style.setProperty('--h', FIFTH.k); el.classList.toggle('slow', F.idle > 20); } fifthAir(0.5 * (1 - easeIO(FIFTH.k)));
+    FIFTH.k = clamp(F.hold / FIFTH_HOLD, 0, 1); fifthKeys(); if (F.t < 1.3) fifthTurn(F.t / 1.2); R.ariaAt = fifthAria(0); const el = document.getElementById('lift-spear'); if (el && F.on) { el.style.setProperty('--h', FIFTH.k); el.classList.toggle('slow', F.idle > 20); } fifthAir(0.5 * (1 - easeIO(FIFTH.k)));
     if (FIFTH.k >= 1) { showLift(false); fifthAir(null); if (AUDIO.ctx && NATURE.out) { voice('sine', 210, 190, 0.09, 0.10, 0, 0.1, 0.002); hiss(0.05, 0.05, 'bandpass', 1400, 900, 0, 0.1, 1.2); } input.keys.delete('e'); wait.dur = G.cine.t; }
   }, at: (t, pos, look) => { eye(FIFTH_EYES[2][0], back, 0, pos, look); } };
   // It lies. For two seconds nothing at all happens. Then the light comes in from the rim, and when it is full, the bell.
@@ -99,24 +104,25 @@ function fifthSettle() { const on = !!G.prog && !!G.planet && G.planet.id === 'p
 function viewFifth() {
   viewPass(); if (!CV.cam && herLines()) CV.cam = lineCam; viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
   const g = GV.g, here = GV.world === R.world && g; if (!here) return; const f = fifthSettle(), q = easeIO(clamp(f, 0, 1)) * (FIFTH.film ? 1 : 0.55); g.userData.u.fill.value = f; if (FIFTH.sun !== q > 0) { FIFTH.sun = q > 0; GFX.shadowDue = true; } if (q <= 0) return;
-  const T = R.sun.target.position, dx = GATE.x - T.x, dz = GATE.z - T.z, l = Math.hypot(dx, dz) || 1, low = 0.42; R.sun.position.set(T.x + dx / l * 60 * Math.cos(low), T.y + 60 * Math.sin(low), T.z + dz / l * 60 * Math.cos(low));
-  R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), 1.9, q); R.hemi.intensity = mix(R.hemi.intensity, 0.62, q); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); }
+  const near = FIFTH.film && G.cine && G.cine.i === 2 ? 1 : 0, T = R.sun.target.position, dx = GATE.x - T.x, dz = GATE.z - T.z, l = Math.hypot(dx, dz) || 1, low = 0.42; R.sun.position.set(T.x + dx / l * 60 * Math.cos(low), T.y + 60 * Math.sin(low), T.z + dz / l * 60 * Math.cos(low));
+  R.sun.color.lerp(fifthC.set('#ffe9c4'), Math.min(1, q * 3)); R.sun.intensity = mix(R.sun.intensity * (1 - Math.min(1, q * 6)), near ? 1.05 : 1.9, q); R.hemi.intensity = mix(R.hemi.intensity, near ? 0.42 : 0.62, q); R.hemi.color.lerp(fifthC.set('#d9d4cc'), q * 0.7); if (R.rim) { R.rim.intensity = mix(R.rim.intensity, 0.9, q); R.rim.color.lerp(fifthC.set('#fff0d4'), q); }
   if (R.scene.fog) R.scene.fog.color.lerp(fifthC.set('#4d4640'), 0.45 * q);
 }
 
 // ---------- Over the farm ----------
 
-// The way of the star, in metres from the middle of the settlement. It comes down just as it always has, and then it does not.
-const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 64, -92], [-7, 45, -52], [5, 40, -10], [18, 45, 34], [35, 62, 92], [58, 78, 170], [88, 74, 265], [112, 46, 350]];
+// The way of the star, in metres from the middle of the settlement. It comes down just as it always has, and then it does not: it goes up again, until it is one star among the others.
+const PASS_WAY = [[-31, 118, -165], [-26, 95, -128], [-17.5, 64, -92], [-7, 45, -52], [5, 40, -10], [6, 45, 34], [0, 64, 92], [-6, 108, 170], [-11, 166, 265], [-16, 216, 350]];
 const PASS = { star: null, k: 0, on: false, alone: false, day: null }, passP = new THREE.Vector3();
 const capOff = () => $('cine-cap').classList.remove('show');
 function passAt(k, c, o) { const L = PASS_WAY, n = L.length - 1, u = clamp(k, 0, 0.99999) * n, i = Math.floor(u), f = u - i, q = j => L[clamp(j, 0, n)], g = d => { const A = q(i - 1)[d], B = q(i)[d], C = q(i + 1)[d], D = q(i + 2)[d]; return 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); }; return o.set(c.cx + g(0), g(1), c.cz + g(2)); }
-// From below, and as near as this one comes, its tail is light and no rod: bright in the middle, nothing at the edge, less and less behind.
+// From below, and as near as this one comes, its tail is light and no rod: a ribbon that always turns to the eye, bright in the middle, nothing at the edge, less and less behind.
 function passStar() {
-  const s = makeFallingStar(), m = s.userData.trail.children[0]; m.material.dispose(); m.scale.set(1.9, 1.5, 1.9); m.position.z = 46;
-  m.material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float vL; varying vec3 vN, vV; void main() { vL = 1.0 - uv.y; vN = normalMatrix * normal; vec4 m = modelViewMatrix * vec4(position, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
-    fragmentShader: 'varying float vL; varying vec3 vN, vV; void main() { float f = abs(dot(normalize(vN), normalize(vV))), a = pow(f, 2.2) * pow(vL, 1.7) * 0.62; gl_FragColor = vec4(mix(vec3(0.30, 0.72, 0.95), vec3(0.92, 0.98, 1.0), f * vL) * a, a); }' });
-  return s;
+  const s = makeFallingStar(), old = s.userData.trail.children[0]; s.userData.trail.remove(old); old.geometry.dispose(); old.material.dispose();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 1, 1, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+    vertexShader: 'varying vec2 vR; void main() { float t = uv.y; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 96.0 * t, 1.0); vec3 a = (modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz, s = cross(a, normalize(c.xyz)); float l = length(s); vR = vec2(position.x, t); c.xyz += s / max(l, 1e-4) * position.x * mix(4.6, 0.7, sqrt(t)) * smoothstep(0.02, 0.25, l); gl_Position = projectionMatrix * c; }',
+    fragmentShader: 'varying vec2 vR; void main() { float x = abs(vR.x), t = vR.y, core = exp(-x * x * 90.0), air = exp(-x * x * 9.0) * (1.0 - smoothstep(0.8, 1.0, x)), a = (core * 0.80 * pow(1.0 - t, 2.4) + air * 0.20 * pow(1.0 - t, 3.2)) * smoothstep(0.0, 0.012, t); gl_FragColor = vec4(mix(vec3(0.34, 0.74, 0.95), vec3(0.94, 0.99, 1.0), core) * a, a); }' })); m.frustumCulled = false;
+  s.userData.trail.add(m); return s;
 }
 // That one morning Haven has a clear sky, for the first time as long as anybody there can remember, and the sun stands where it stands when one has slept in.
 const lineDay = () => !!G.prog && !!G.planet && G.planet.id === 'haven' && trueFifth() > 0 && (stepIs('morning') || !!G.told || !!FIFTH.day);
@@ -125,7 +131,7 @@ function viewMorning() {
   const full = lineDay() && !PASS.alone, k = PASS.day !== null ? PASS.day : full ? 1 : 0; if (!(k > 0) || G.flight) return; const u = R.skyUniforms, T = R.sun.target.position, S = R.sun.position, d = passP.copy(S).sub(T).normalize();
   if (full) { d.set(-0.16, 0.52, -0.84).normalize(); u.sunDir.value.copy(d); } S.copy(T).addScaledVector(d, 60); if (full !== PASS.was) { PASS.was = full; GFX.shadowDue = true; }
   R.sun.color.lerp(mornC.set('#ffe6c2'), 0.8 * k); R.sun.intensity *= 1 + 0.12 * k; R.hemi.intensity *= 1 + 0.45 * k; R.hemi.color.lerp(mornC.set('#b9d2ea'), 0.5 * k);
-  u.top.value.lerp(mornC.set('#3a6494'), 0.9 * k); u.horizon.value.lerp(mornC.set('#dcc6a8'), 0.75 * k); if (R.scene.fog) R.scene.fog.color.lerp(mornC.set('#b9b4a6'), 0.6 * k);
+  u.top.value.lerp(mornC.set('#3f7ab8'), 0.92 * k); if (u.cover) u.cover.value *= 1 - 0.55 * k; u.horizon.value.lerp(mornC.set('#dcc6a8'), 0.75 * k); if (R.scene.fog) R.scene.fog.color.lerp(mornC.set('#b9b4a6'), 0.6 * k);
 }
 // Its light runs over the farm: every fence and every blade of grass turns its shadow after it.
 function viewPass() {
@@ -150,18 +156,18 @@ function passingFilm(done, told) {
   const star = (k, dt) => { const s = PASS.star; if (!s) return; passAt(k, H, s.position); passAt(k - 0.03, H, V); s.userData.trail.lookAt(V); PASS.k = k; F.look = k; };
   const comes = { dur: 5.6, fov: 52, start: () => { PASS.star = passStar(); PASS.on = true; R.heroNod = 0.5; starOver(12); /* from the left to the right, loudest over your head (js/score13.js) */ }, tick: t => { G.clock = 224; star(0.10 + 0.36 * (t * 0.86 + t * t * 0.14)); R.heroNod = mix(0.42, 0.95, easeIO(t)); },
     at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); passAt(PASS.k, H, V); const q = V.sub(pos).normalize().multiplyScalar(18).add(pos); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 0.6, hz - 14).lerp(q, 0.82 * easeIO(clamp((t - 0.12) / 0.7, 0, 1))); } };
-  const goes = { dur: 9.2, fov: 50, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.visible = k < 0.995; if (!PASS.star.visible) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.42) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
-    at: (t, pos, look) => { const k = easeIO(t), s = t * goes.dur, e = 1 - easeIO(clamp((s - 6.6) / 2.2, 0, 1)); pos.set(hx + 2.5 - k * 0.3, 1.2, hz - 5.0 + k * 0.4); look.set(hx + 4.6, mix(3.2, mix(17, 10.5, easeIO(clamp(s / 3.2, 0, 1))), e), hz + 26); }, end: () => { PASS.on = false; if (PASS.star) { R.scene.remove(PASS.star); freeMade(PASS.star); PASS.star = null; } } };
+  const goes = { dur: 9.2, fov: 56, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.scale.setScalar(mix(1, 0.16, smooth01(clamp((k - 0.66) / 0.34, 0, 1)))); if (k > 0.98) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.42) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
+    at: (t, pos, look) => { const k = easeIO(t), s = t * goes.dur, e = 1 - easeIO(clamp((s - 6.6) / 2.2, 0, 1)); pos.set(hx + 2.5 - k * 0.3, 1.2, hz - 5.0 + k * 0.4); look.set(hx + 4.6, mix(7.4, mix(12.6, 9.0, easeIO(clamp(s / 3.2, 0, 1))), e), hz + 26); }, end: () => { PASS.on = false; if (PASS.star) { R.scene.remove(PASS.star); freeMade(PASS.star); PASS.star = null; } } };
   // The spear goes up on the shoulder, and somebody walks home. The place stays; and then it is simply morning.
   const W = passHome(H), home = { dur: 22, fov: 38, start: () => { F.w = 0; F.s = 0; R.heroNod = 0; p.x = W.a[0] * PX; p.y = W.a[1] * PX; p.angle = W.face; R.heroPose = shoulderSpear; PASS.spear = 0; dayWhite(0); }, tick: (t, dt) => {
       const s = t * home.dur; PASS.spear = easeIO(clamp((s - 0.7) / 1.3, 0, 1)); if (s > 0.9) at('gave', () => { filmSay(...LASTWORDS.c8); F.min = lineTime(LASTWORDS.c8); F.c = 0; }); if (once.gave) { F.c += dt; if (!Voice.now && F.c > F.min + 1.2) at('capOff', capOff); } if (s > 2.0 && F.w < 1) { const v = 1.45 * clamp((s - 2.0) / 0.8, 0, 1); F.w = Math.min(1, F.w + v * dt / W.len); W.at(F.w, V); p.angle = Math.atan2(V.z * PX - p.y, V.x * PX - p.x); p.x = V.x * PX; p.y = V.z * PX; } R.heroHide = F.w >= 1;
       if (s > 13.4) at('dawn', () => scoreDawn(6.6)); const m = clamp((s - 13.2) / 6.6, 0, 1); const e = smooth01(m); G.clock = mix(224, 239.9, e); PASS.day = 0.62 * smooth01(clamp((s - 15) / 6, 0, 1)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
     at: (t, pos, look) => { const k = t; pos.set(W.eye[0] + 0.5 * k, W.eye[1] + 0.12 * k, W.eye[2]); look.set(...W.look); }, end: () => { R.heroPose = null; R.heroHide = false; dayWhite(1); } };
-  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; R.mornView = clearView(s.x / PX, s.y / PX); });
+  const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; PASS.alone = false; PASS.day = null; R.heroPose = null; R.heroHide = true; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; SKY_PANO.sig = null; R.mornView = clearView(s.x / PX, s.y / PX); });
   const S = () => { const s = shipPos(); return [s.x / PX, s.y / PX]; };
   const white = { dur: 2.6, fov: 40, start: () => { morning(); R.heroHide = true; dayWhite(1); G.landT = 0; }, tick: t => { if (t > 0.62) at('stop', () => filmSay(...LASTWORDS.c9)); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
   // Day, and nobody has seen it yet. She comes down like anybody who comes home.
-  const lands = { dur: 11.5, fov: 46, start: () => { morning(); R.heroHide = true; scoreAt('finale', FINALE.all); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.35 + k * 0.42, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.72, sz); } };
+  const lands = { dur: 11.5, fov: 46, start: () => { morning(); R.heroHide = true; scoreAt('finale', FINALE.all); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.10 + k * 0.30, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.50, sz); } };
   playCine(told ? [dive, comes, goes, home] : [dive, comes, goes, home, white, lands], () => {
     morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; PASS.alone = PASS.on = false; PASS.day = null; R.heroPose = null; R.heroHide = false; G.landT = 0; R.shipFall = 0; R.cam.ready = false; R.cam.yaw = p.angle; if (told) { done(); return; }
     dayWhite(0, 0.6); prog.flown = [...new Set([...(prog.flown || []), 'haven'])]; G.currentZone = zoneAt(p.x, p.y); banner('The morning after', 'Haven, 3127'); scoreCue('finale', { soft: true }); done();
@@ -251,9 +257,10 @@ function toldEnd() {
   loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreScene(null); scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
   passingFilm(() => { nightfall(1); playCine(lastPictures(), home, { rare: true }); }, true);
 }
+const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
 // Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
 function fifthOff() {
-  fifthAir(null); showLift(false); FIFTH.film = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; scoreScene(null);
+  fifthAir(null); showLift(false); FIFTH.film = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
 }
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }
