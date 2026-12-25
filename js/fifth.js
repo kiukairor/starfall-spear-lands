@@ -115,9 +115,6 @@ function viewPass() {
   const s = PASS.star; if (!s || !PASS.on || !s.visible) return; const T = R.sun.target.position, d = passP.copy(s.position).sub(T), l = d.length(), q = smooth01(clamp(1.25 - l / 150, 0, 1)); if (q <= 0) return;
   d.normalize(); d.y = Math.max(d.y, 0.16); R.sun.position.copy(T).addScaledVector(d.normalize(), 60); R.sun.color.lerp(fifthC.set('#cfeeff'), q); R.sun.intensity = mix(R.sun.intensity, 2.5, q); GFX.shadowDue = true;
 }
-function passSound() { // from the left to the right, and away
-  if (!AUDIO.ctx || !NATURE.out) return; hiss(6.5, 0.30, 'bandpass', 380, 1250, 0, -0.55, 0.7); hiss(8.5, 0.34, 'bandpass', 900, 260, 2.6, 0.1, 0.7); hiss(8, 0.16, 'highpass', 2400, 1500, 3.0, 0.45, 0.6); voice('sine', 98, 73.4, 9, 0.16, 1.2, -0.1, 3); voice('sine', 146.8, 110, 8, 0.07, 1.8, 0.25, 3);
-}
 const crickets = (dt, F) => { if (AUDIO.ctx && NATURE.out && (F.cri = (F.cri ?? 1) - dt) < 0) { F.cri = 1.4 + Math.random() * 1.8; CALLS.cricket(0.9 + Math.random() * 0.5, Math.random() * 1.6 - 0.8); } };
 function passingFilm(done, told) {
   const p = G.player, prog = G.prog, H = firstMorningSpot(), { cx, cz } = H, hx = H.x / PX, hz = H.y / PX, hold = prog.equipped, F = { t: 0, st: '', s: 0 }, once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }; let glass = null;
@@ -134,20 +131,20 @@ function passingFilm(done, told) {
     end: () => { G.clearNight = 0; glassOut(); } };
   // From below, where the story began: the same place, the same second. It comes, it is over you, it goes on.
   const star = (k, dt) => { const s = PASS.star; if (!s) return; passAt(k, H, s.position); passAt(k - 0.03, H, V); s.userData.trail.lookAt(V); PASS.k = k; F.look = k; };
-  const comes = { dur: 5.6, fov: 52, start: () => { PASS.star = makeFallingStar(); PASS.on = true; R.heroNod = 0.5; passSound(); }, tick: t => { G.clock = 224; star(0.10 + 0.36 * (t * 0.86 + t * t * 0.14)); R.heroNod = mix(0.42, 0.95, easeIO(t)); },
+  const comes = { dur: 5.6, fov: 52, start: () => { PASS.star = makeFallingStar(); PASS.on = true; R.heroNod = 0.5; starOver(12); /* from the left to the right, loudest over your head (js/score13.js) */ }, tick: t => { G.clock = 224; star(0.10 + 0.36 * (t * 0.86 + t * t * 0.14)); R.heroNod = mix(0.42, 0.95, easeIO(t)); },
     at: (t, pos, look) => { pos.set(hx + 1.7, 1.5, hz + 4.6 - t * 0.5); passAt(PASS.k, H, V); const q = V.sub(pos).normalize().multiplyScalar(18).add(pos); look.set(hx - 0.2 + t * 1.2, 4.6 - t * 0.6, hz - 14).lerp(q, 0.82 * easeIO(clamp((t - 0.12) / 0.7, 0, 1))); } };
   const goes = { dur: 9.2, fov: 50, start: () => { F.turn = 0; }, tick: (t, dt) => { G.clock = 224; const s = t * goes.dur, k = 0.44 + 0.56 * (1 - Math.pow(1 - clamp(s / 6.6, 0, 1), 1.35)); star(k); if (PASS.star) { PASS.star.visible = k < 0.995; if (!PASS.star.visible) PASS.on = false; } const a = easeIO(clamp((s - 0.1) / 2.2, 0, 1)); p.angle = -Math.PI / 2 + (Math.PI - 0.25) * a; R.heroNod = mix(0.75, 0.08, easeIO(clamp((s - 0.6) / 5.2, 0, 1))); if (s > 5.5) crickets(dt, F); },
     at: (t, pos, look) => { const k = easeIO(t); pos.set(hx - 2.5 + k * 0.5, 1.25, hz - 6.2 + k * 0.6); look.set(hx + 4.2, mix(9.0, 4.6, easeIO(clamp(t * 1.5, 0, 1))), hz + 22); }, end: () => { PASS.on = false; if (PASS.star) { R.scene.remove(PASS.star); freeMade(PASS.star); PASS.star = null; } } };
   // The spear goes up on the shoulder, and somebody walks home. The place stays; and then it is simply morning.
   const W = passHome(H), home = { dur: 22, fov: 38, start: () => { F.w = 0; F.s = 0; R.heroNod = 0; p.x = W.a[0] * PX; p.y = W.a[1] * PX; p.angle = W.face; R.heroPose = shoulderSpear; PASS.spear = 0; dayWhite(0); }, tick: (t, dt) => {
       const s = t * home.dur; PASS.spear = easeIO(clamp((s - 0.7) / 1.3, 0, 1)); if (s > 0.9) at('gave', () => { filmSay(...LASTWORDS.c8); }); if (s > 2.0 && F.w < 1) { const v = 1.45 * clamp((s - 2.0) / 0.8, 0, 1); F.w = Math.min(1, F.w + v * dt / W.len); W.at(F.w, V); p.angle = Math.atan2(V.z * PX - p.y, V.x * PX - p.x); p.x = V.x * PX; p.y = V.z * PX; } R.heroHide = F.w >= 1;
-      const m = clamp((s - 13.2) / 6.6, 0, 1); G.clock = mix(224, 236.6, m * m * (3 - 2 * m)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
+      if (s > 13.4) at('dawn', () => scoreDawn(6.6)); const m = clamp((s - 13.2) / 6.6, 0, 1); G.clock = mix(224, 236.6, m * m * (3 - 2 * m)); if (m < 0.35) crickets(dt, F); else if (AUDIO.ctx && NATURE.out && (F.bird = (F.bird ?? 0) - dt) < 0) { F.bird = 0.8 + Math.random() * 1.5; CALLS.bird(1.1, Math.random() * 1.6 - 0.8); } if (s > 20.4) dayWhite(easeIO(clamp((s - 20.4) / 1.5, 0, 1))); },
     at: (t, pos, look) => { const k = t; pos.set(W.eye[0] + 0.5 * k, W.eye[1] + 0.12 * k, W.eye[2]); look.set(...W.look); }, end: () => { R.heroPose = null; R.heroHide = false; dayWhite(1); } };
   const morning = () => at('day', () => { G.clock = 14; G.wasNight = false; G.firstMorning = false; PASS.alone = false; R.heroPose = null; R.heroHide = false; if (prog.weapons.includes(hold)) equipWeapon(hold, false); const s = shipPos(), a = Math.atan2(cz - s.y / PX, cx - s.x / PX); p.x = s.x + Math.cos(a) * 270; p.y = s.y + Math.sin(a) * 270; keepOnLand(p); p.angle = Math.atan2(s.y - p.y, s.x - p.x); R.lookFresh = true; R.mornView = clearView(s.x / PX, s.y / PX); kilnUp(s.x / PX, s.y / PX, R.mornView.view); });
   const S = () => { const s = shipPos(); return [s.x / PX, s.y / PX]; };
   const white = { dur: 2.6, fov: 40, start: () => { morning(); dayWhite(1); G.landT = 0; }, tick: t => { if (t > 0.62) at('stop', () => filmSay(...LASTWORDS.c9)); }, at: (t, pos, look) => { pos.set(cx, 9, cz + 14); look.set(cx, 3, cz); }, end: () => { dayWhite(0, 1.8); } };
   // Day, and nobody has seen it yet. She comes down like anybody who comes home.
-  const lands = { dur: 11.5, fov: 46, start: () => { morning(); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.35 + k * 0.42, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.72, sz); } };
+  const lands = { dur: 11.5, fov: 46, start: () => { morning(); scoreAt('finale', FINALE.all); G.landT = 5.4; sfx('lift', 0.5); }, at: (t, pos, look) => { const [sx, sz] = S(), { view, far } = R.mornView || (R.mornView = clearView(sx, sz)), k = easeIO(t), a = view - 0.35 + k * 0.42, r = Math.min(far, 13) - 0.4 + k * 1.6, y = terrainY(sx, sz); pos.set(sx + Math.cos(a) * r, y + 1.0 + k * 1.5, sz + Math.sin(a) * r); look.set(sx, y + 2.1 + (R.shipFall || 0) * 0.72, sz); } };
   playCine(told ? [dive, comes, goes, home] : [dive, comes, goes, home, white, lands], () => {
     morning(); R.mornView = null; R.heroNod = 0; G.hush = false; G.firstMorning = false; PASS.alone = PASS.on = false; R.heroPose = null; R.heroHide = false; G.landT = 0; R.shipFall = 0; R.cam.ready = false; R.cam.yaw = p.angle; if (told) { done(); return; }
     dayWhite(0, 0.6); prog.flown = [...new Set([...(prog.flown || []), 'haven'])]; G.currentZone = zoneAt(p.x, p.y); banner('The morning after', 'Haven, 3127'); scoreCue('finale', { soft: true }); done();
@@ -191,11 +188,11 @@ function viewFreckle(k) {
   const on = k > 0.001 && BD.view.visible; F.m.visible = on; if (!on) return; if (F.m.parent !== R.scene) R.scene.add(F.m); BD.view.updateMatrixWorld(true); const A = b[9] || b[10], B = b[10]; A.getWorldPosition(spP); B.getWorldPosition(spD); F.m.position.copy(spD).addScaledVector(spE.copy(spD).sub(spP), 0.9); F.m.scale.setScalar(k); F.g.material.opacity = 0.55 + 0.35 * Math.sin(viewTime() * 1.6);
 }
 const radioCrackle = () => { if (AUDIO.ctx && NATURE.out) { hiss(0.09, 0.22, 'highpass', 2600, 4200, 0, 0.1, 0.9); hiss(0.5, 0.07, 'bandpass', 1900, 1500, 0.12, 0.1, 0.8); hiss(0.05, 0.18, 'highpass', 3200, 2200, 0.7, 0.1, 0.9); } };
-// A window on Earth (js/window.js; until its picture is there: the rain in the Gate), the click of a lamp, one note, and the title. Black before and after.
+// A window on Earth (js/daywindow.js; until its picture is there: the rain in the Gate), the click of a lamp, one note, and the title. Black before and after.
 function lastPictures() {
-  const win = typeof windowPicture === 'function', off = win ? WINDOW_OFF + 3.5 : 5.2, long = win ? WINDOW_LEN : 17, s = shipPos(), y = terrainY(s.x / PX, s.y / PX), once = {}, show = sec => { if (R.picture) R.picture.at(win ? sec : sec / long); if (win && sec >= WINDOW_OFF && !once.n) { once.n = 1; if (typeof scoreLastNote === 'function') scoreLastNote(); } }, at = (t, pos, look) => { pos.set(s.x / PX + 9, y + 5, s.y / PX); look.set(s.x / PX, y + 2, s.y / PX); };
+  const win = typeof dayPicture === 'function', off = win ? DAY_OFF + 3.5 : 5.2, long = win ? DAY_LEN : 17, click = win ? DAY_OFF : 6, s = shipPos(), y = terrainY(s.x / PX, s.y / PX), once = {}, show = sec => { if (R.picture) R.picture.at(win ? sec : sec / long); if (sec >= click && !once.n) { once.n = 1; scoreLastNote(); } }, at = (t, pos, look) => { pos.set(s.x / PX + 9, y + 5, s.y / PX); look.set(s.x / PX, y + 2, s.y / PX); };
   return [
-    { dur: off, fov: 30, start: () => { if (win) windowPicture(); else rainPicture(); nightfall(1); dayWhite(0); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => show(t * off), at },
+    { dur: off, fov: 30, start: () => { if (win) dayPicture(); else rainPicture(); nightfall(1); dayWhite(0); scoreWindow(click); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => show(t * off), at },
     { dur: long - off, fov: 30, title: 'Starfall', cap: 'For everyone who looks up', tick: t => { show(off + t * (long - off)); nightfall(t > 0.9 ? (t - 0.9) / 0.1 : 0); }, at },
   ];
 }
@@ -211,7 +208,7 @@ function lineEnds(done) {
     { dur: 9, fov: 44, start: beds, tick: (t, dt) => { birds(dt); lie(); }, at: (t, pos, look) => wide(easeIO(t) * 0.4, pos, look) },
     ...(zap ? [{ dur: 7.5, fov: 24, tick: (t, dt) => { birds(dt); lie(); if (t > 0.42) { at('one', () => { if (first && AUDIO.ctx && NATURE.out) voice('sine', 1568, 1568, 1.4, 0.05, 0, 0, 0.02); }); FRECKLE.k = Math.max(FRECKLE.k, easeIO(clamp((t - 0.42) / 0.2, 0, 1))); } }, at: (t, pos, look) => { small(); const a = view + 0.5 - t * 0.1; look.copy(V); pos.set(V.x + Math.cos(a) * 1.9, V.y + 0.55, V.z + Math.sin(a) * 1.9); } }] : []),
     talk, ...lastPictures(),
-  ], () => { DG.film = false; if (zap) BD.mode = 'follow'; dropPicture(); SLITRAIN.film = null; storyFlagSet('line'); FRECKLE.k = 1; G.clock = 14; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true });
+  ], () => { DG.film = false; if (zap) BD.mode = 'follow'; dropPicture(); SLITRAIN.film = null; storyFlagSet('line'); FRECKLE.k = 1; G.clock = 14; G.wasNight = false; G.hush = false; R.lookFresh = true; R.cam.ready = false; scoreScene(null); scoreRelease(); done(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); }, { rare: true });
 }
 const storyFlagSet = id => { G.prog.story.flags[id] = 1; };
 
@@ -226,11 +223,11 @@ function toldAgain() {
 }
 const toldOff = () => { if (G.told) { G.told = null; nightfall(0); } };
 function toldEnd() {
-  loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
+  loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreScene(null); scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
   passingFilm(() => { nightfall(1); playCine(lastPictures(), home, { rare: true }); }, true);
 }
 // The child's hand, the bus and the lamp are asked for in time.
-function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof windowReady === 'function') windowReady(); }); }
+function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }
 
 // Whoever had seen the end before Earth was there stands at the stones once more, with the key a child has held.
 function stonesOnceMore() { const s = G.prog.story; s.flags.victory = 1; G.prog.asked = 1; s.step = STEP.keys; s.at = 'keys'; s.count = 0; s.points = []; saveGame(); travelTo('pyra'); }
