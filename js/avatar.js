@@ -11,12 +11,12 @@ const AVATAR_OPTIONS = [
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
   { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown'], ['cap', 'Cap'], ['capback', 'Cap backwards'], ['beanie', 'Beanie']] },
   { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored'], ['track', 'Tracksuit'], ['hoodie', 'Hoodie'], ['puffer', 'Puffer']] },
+  { field: 'cape', label: 'Cape', type: 'swatch', none: 'No cape', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
   { field: 'shoes', label: 'Shoes', type: 'choice', values: [['boots', 'Boots'], ['sneakers', 'Sneakers']] },
   { field: 'shoeColor', label: 'Sneakers', type: 'swatch', values: ['#b9b4a6', '#34373c', '#4b6672', '#6d3a33', '#5c6449', '#716682'] },
   { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
   { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#4a5d74', '#7c3d35', '#566548', '#574c62', '#94713f', '#35353a', '#bfb7a6', '#466668', '#6b5540'] },
   { field: 'pants', label: 'Trousers', type: 'swatch', values: ['#41372c', '#343d4c', '#4a4a48', '#5f4a34', '#3f4a38', '#a99d86'] },
-  { field: 'cape', label: 'Cape', type: 'swatch', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
 ];
 
 // Heroes made before v0.15 keep their looks in the calmer colours of today: each old swatch has its successor.
@@ -116,7 +116,7 @@ const AvatarCreator = {
         const selected = this.av[opt.field] === value;
         if (opt.type === 'swatch') {
           b.className = 'swatch' + (selected ? ' selected' : '') + (value === 'none' ? ' none' : '');
-          if (value === 'none') b.textContent = '✕'; else b.style.background = value;
+          if (value === 'none' && opt.none) { b.className = 'choice' + (selected ? ' selected' : ''); b.textContent = opt.none; } else if (value === 'none') b.textContent = '✕'; else b.style.background = value;
         } else {
           b.className = 'choice' + (selected ? ' selected' : '');
           b.textContent = text;

@@ -166,7 +166,7 @@ const FOLK_PAINT = `
   vec4 skinT = texture2D(map, vUv), wardT = texture2D(ward, vUv), sheet = vWard > 0.5 && vWard < 1.5 ? wardT : skinT; vec3 dyed = vTint; float wovenR = 0.0;
   if (streetOn.x > 0.5) { // street clothes have a picture of their own (js/street.js): brightness, roughness, and in alpha a scale of four colours
     vec4 sT = texture2D(street, vUv); if (vWard > 2.5) { float sl = dot(sT.rgb, vec3(0.299, 0.587, 0.114)), q = sT.a * 4.0 - 1.0; bool shoe = vDye > 6.5 && vDye < 7.5; vec3 c0 = shoe ? streetC[3] : streetC[0], c1 = shoe ? streetC[5] : streetC[2], c3 = shoe ? streetC[4] : streetC[1];
-      sheet = vec4(vec3(sl * sl), 1.0); dyed = q < 1.0 ? mix(c0, c1, clamp(q, 0.0, 1.0)) : q < 2.0 ? mix(c1, vTint, q - 1.0) : mix(vTint, c3, q - 2.0); wovenR = (sT.r - sT.g) * 3.15; dyed += vec3(0.020, 0.0205, 0.022) * (1.0 - smoothstep(0.0, 0.14, dot(dyed, vec3(0.3, 0.6, 0.1)))); // even black cloth gives back three parts in a hundred of the light
+      sheet = vec4(vec3(sl * sl), 1.0); dyed = q < 1.0 ? mix(c0, c1, clamp(q, 0.0, 1.0)) : q < 2.0 ? mix(c1, vTint, q - 1.0) : mix(vTint, c3, q - 2.0); wovenR = (sT.r - sT.g) * 3.15; dyed += vec3(0.032, 0.0325, 0.0345) * (1.0 - smoothstep(0.0, 0.14, dot(dyed, vec3(0.3, 0.6, 0.1)))); // even black cloth gives back four parts in a hundred of the light
       if (streetOn.y > 0.001) { float drip = scN(vBody * vec3(26.0, 7.0, 26.0)) * 0.6 + scN(vBody * 70.0) * 0.4, on = max(smoothstep(1.24, 1.50, vBody.y), smoothstep(0.42, 0.06, vBody.y) * 0.8), wet = streetOn.y * smoothstep(0.28, 0.62, on * 0.75 + drip * 0.5 - 0.12); dyed *= 1.0 - 0.42 * wet; wovenR -= (vLook.x + wovenR) * 0.45 * wet; } } } /* rain darkens shoulders, cap and hems, and they shine */
   folkKind = floor(vLook.w + 0.5);
   #ifndef FOLK_SOLID
@@ -222,7 +222,7 @@ function folkMaterial(base, o, tints, extra) {
       .replace('#include <lights_physical_pars_fragment>', folkLights())
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if (folkKind == 1.0) { material.specularColor = vec3(0.028 * (1.0 - 0.85 * min(folkRoot, 1.0))); } if (folkKind == 3.0) material.specularColor = min(vec3(0.012), material.diffuseColor * 0.12 + 0.001);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (folkKind == 5.0) totalEmissiveRadiance += vTint * vLook.z; if (folkKind == 2.0) totalEmissiveRadiance += glowEye;')
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n if (vWard > 2.5 && streetOn.x > 0.5) { float nap = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5); reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse) / max(material.diffuseColor, vec3(0.004)) * nap * (vLook.x < 0.7 ? 0.050 : 0.030); } // woven cloth shines along its edges, and folds stay to be seen at night
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n if (vWard > 2.5 && streetOn.x > 0.5) { float nap = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5); reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse) / max(material.diffuseColor, vec3(0.004)) * nap * (vLook.x < 0.7 ? 0.075 : 0.040); } // woven cloth shines along its edges, and folds stay to be seen at night
  if (folkKind > 0.5 && folkKind < 3.5) reflectedLight.indirectDiffuse += material.diffuseColor * fill * (0.35 + 0.65 * saturate(normal.z)) * vec3(1.0, 0.95, 0.9);
         #if NUM_DIR_LIGHTS > 0
         if (fill > 0.001) { // the lamp of a conversation: a big soft one from the sunny side, an edge of light from behind on the other, a spark in the eye
@@ -269,6 +269,7 @@ function folkOutfit(base, o, figure) {
     if (w.has('skirt')) add('bottom_skirt'); add(...(w.has('trackpants') ? ['bottom_track'] : w.has('loose') ? ['bottom_loose'] : []), 'bottom_trousers'); add(...(w.has('kicks') ? ['shoes_kicks'] : []), 'shoes_boots'); if (street) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'pads']) w.delete(k); if (street === 'hoodie' && !o.cape && !hood && !w.has('pack')) add('top_hood'); /* the hood let down; a cape or a pack lies where it would hang */ // legs stay under a skirt: the hem swings
   }
   if (L.includes('top_robe') || L.includes('top_parka')) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'scarf']) if (k !== 'scarf' || L.includes('top_parka')) w.delete(k); // these bring their own collar
+  if (o.cape) { w.delete('cowl'); const i = L.indexOf('top_parka'); if (i >= 0) L[i] = 'top_parka_cape'; } // the cape lies where a hood would hang
   if (L.includes('top_coat')) w.delete('apron'); // under a coat it would only show as a rag
   for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + (k === 'scarf' && base.kind === 'man' && L.some(q => /^top_(coat|jacket|vest|tails)/.test(q)) && typeof WEAR !== 'undefined' ? 'scarf_over' : k));
   if (w.has('glasses')) add('face_goggles', 'face_glasses'); if (o.mask) add('face_mask');
