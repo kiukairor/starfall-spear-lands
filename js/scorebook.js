@@ -284,4 +284,4 @@ const SCOREBOOK = {
       .hit('bassdrumbig', 13.7, { v: 0.9 }).drum('bassdrum', 'x...x...', { from: 4, v: 0.5 }).bass('bassspic', { from: 4, pat: 'xooo', lo: 28, v: 0.5 }))],
 };
 const SCORE_CACHE = {};
-function scorePiece(name, tr) { const [o, write] = SCOREBOOK[name], id = name + (tr || ''); return SCORE_CACHE[id] || (SCORE_CACHE[id] = write(new Sheet(tr === undefined ? o : Object.assign({}, o, { tr }))).done(name)); }
+function scorePiece(name, tr) { if (name === 'finale' && SCOREBOOK.finaleOpen && typeof fifthKey === 'function' && fifthKey() === 'true') name = 'finaleOpen'; /* js/score13.js: the same beats, but not home yet */ const [o, write] = SCOREBOOK[name], id = name + (tr || ''); return SCORE_CACHE[id] || (SCORE_CACHE[id] = write(new Sheet(tr === undefined ? o : Object.assign({}, o, { tr }))).done(name)); }
