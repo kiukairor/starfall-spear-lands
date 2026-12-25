@@ -117,7 +117,7 @@ function stepWalker(w, dt, d, rain) {
     case 'shelter': want = wall < -0.5 ? 0.8 : 0; aim = Math.atan2(gx, gz); if (!want) { crowdTurn(w, Math.atan2(-gx, -gz), dt * 3); if (d < 7) w.look = [hx, hz]; } if (rain < 0.58 && w.t < 0) w.mode = 'walk'; break;
     case 'wait': want = 0; crowdTurn(w, Math.atan2(-gx, -gz), dt * 3); if (w.t < 0) w.mode = 'walk'; break;
     case 'lamp': want = 0; crowdTurn(w, w.a0 + Math.sin(G.time * 0.23 + w.id) * 0.35, dt * 1.5); if (w.t < 0) { w.mode = 'walk'; w.free = 1; } break; // in the light, with nowhere to go
-    case 'cross': aim = w.to; w.over = Math.min(w.over, wall); want *= 1.15; if (w.over < -2 && wall > w.L - 0.1 || w.t < 0) { w.mode = 'walk'; w.free = 1; } if (danger > 0 && wall > -2.2) { w.mode = 'walk'; } break;
+    case 'cross': aim = w.to; w.over = Math.min(w.over, wall); want *= 1.15; if (w.calm) want = Math.min(want, 1.5); /* these look about them and do not run */ if (w.over < -2 && wall > w.L - 0.1 || w.t < 0) { w.mode = 'walk'; w.free = 1; } if (danger > 0 && wall > -2.2) { w.mode = 'walk'; } break;
   }
   if (w.mode === 'walk') {
     const level = w.L + (w.dodge > 0 ? w.dl : 0) + (w.pass || 0); w.pass = damp(w.pass || 0, 0, 1.6, dt); w.free = (w.free || 0) - dt;
