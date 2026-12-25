@@ -17,11 +17,21 @@ const HANG_WALK = [
   { figure: 'man', face: 'f', body: 'strong', skin: '#6c452e', hair: 'crop', hairColor: '#17130f', suit: 'track', outfit: '#3a4540', pants: '#35353a', headgear: 'none', shoes: 'sneakers', shoeColor: '#5c6449' },
 ];
 const hgP = new THREE.Vector3(), hgE = new THREE.Vector3(), hgL = [new THREE.Vector3(), new THREE.Vector3()], hgV = Array.from({ length: 5 }, () => new THREE.Vector3()), hgM = new THREE.Matrix4(), hgN = new THREE.Matrix4(), hgQ = new THREE.Quaternion();
-function hangWarm() { for (const t of [STREET.pic, STREET.nor]) if (t && R.renderer.initTexture) R.renderer.initTexture(t); } // the big pictures of the clothes go to the graphics card while one lands, not when one walks round a corner
+function hangWarm() { streetFit(); for (const t of [STREET.pic, STREET.nor]) if (t && R.renderer.initTexture) R.renderer.initTexture(t); } // the big pictures of the clothes go to the graphics card while one lands, not when one walks round a corner
 function hangFree(o) { if (!o.m) return; o.m.removeFromParent(); freeMade(o.m); o.m = null; o.shut = false; if (o.w) o.w.noCoat = false; }
+// The mast beside the football court has four painted lamps; as long as it is night they really shine: on the wet felt, on the wire and on the two who stand there. One more entry in the town's list of lamps: no draw call, no program, no more lamps at a time than before.
+const HANG_MAST = [2.7, 32], hgC = new THREE.Color('#ffe2b8'); // for bodies: how strong, how far
+const HANG_COURT = [2, 8.7, -7.2, 27, [15, 12.6, 9.4]]; // along the court, over its floor, across it; how far; colour
+function hangCourt(on) { if (on === HANG.court || !EL.extra) return; HANG.court = on; if (!on) { earthLight('court', null); return; } const [u, h, v, reach, col] = HANG_COURT, [x, z] = cageFrom(u, v); earthLight('court', x, earthHigh(CAGE.x, CAGE.z) + h, z, reach, col); }
+// Bodies do not read that list, only the real lights of the scene. So under the mast the one light that otherwise walks with the hero hangs at the four lamps (as it does for the herd, js/earthjobview.js); js/kiln.js and js/lantern.js set it back by themselves.
+{ const other = viewEntryLight; viewEntryLight = function () {
+  other(); if (!HANG.court) return; const L = R.lantern, k = 1 - smoothK(Math.hypot(CAGE.x - G.player.x / PX, CAGE.z - G.player.y / PX), 12.5, 18); if (k < 0.01) return; const [x, z] = cageFrom(HANG_COURT[0], HANG_COURT[2]);
+  hgP.set(x, earthHigh(CAGE.x, CAGE.z) + HANG_COURT[1], z); L.position.lerp(hgP, k); L.intensity = mix(L.intensity, HANG_MAST[0], k); L.distance = mix(L.distance, HANG_MAST[1], k); L.color.lerp(hgC, k);
+}; }
 function viewHangout(dt) {
-  if (HANG.world !== R.world) { HANG.world = R.world; HANG.list = HANG_PEOPLE.map(q => ({ q, w: null, m: null, t: 0 })); HANG.walk = HANG_WALK.map(q => ({ q, w: null, m: null })); HANG.buildT = 1; if (G.planet.id === 'earth') hangWarm(); } // the old world took its bodies along
+  if (HANG.world !== R.world) { HANG.world = R.world; HANG.list = HANG_PEOPLE.map(q => ({ q, w: null, m: null, t: 0 })); HANG.walk = HANG_WALK.map(q => ({ q, w: null, m: null })); HANG.buildT = 1; HANG.court = false; if (G.planet.id === 'earth') hangWarm(); } // the old world took its bodies along
   const fin = G.planet.id === 'earth' ? earthProg().fin | 0 : 0, on = G.planet.id === 'earth' && dawnK() < 0.5 && !(fin > 0 && fin < 5); HANG.buildT -= dt; // in the last hour they have gone in
+  hangCourt(G.planet.id === 'earth' && dawnK() < 0.5 && Math.hypot(CAGE.x - CROWD.hx, CAGE.z - CROWD.hz) < 110);
   for (const o of HANG.list) {
     const q = o.q, d = Math.hypot(q.x - CROWD.hx, q.z - CROWD.hz), here = on && (!q.when || q.when()); if (o.w && (o.w.gone || o.w.off)) o.w = null;
     if (o.w && (d > 135 || !here)) { const w = o.w; hangFree(o); o.w = null; crowdDrop(k => k === w); } else if (!o.w && here && d < 100) o.w = crowdPut({ x: q.x, z: q.z, a: q.a, keepA: true, ownModel: true, coatHex: q.look.outfit, tall: 1, um: -1 });
