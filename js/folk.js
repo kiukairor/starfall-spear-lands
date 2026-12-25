@@ -208,7 +208,7 @@ function folkLights() {
 const folkIris = x => x.eyeAt ? [x.eyeAt[0] / 2048, x.eyeAt[1] / 2048, x.irisR * x.eyeAt[2] / 2048] : x.iris || [0.5, 0.5, 0.2];
 function folkMaterial(base, o, tints, extra) {
   const m = new THREE.MeshStandardMaterial({ map: base.look.map, normalMap: base.look.nor, metalness: 0, roughness: 1, envMapIntensity: 0.6, side: THREE.DoubleSide });
-  m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
+  m.shadowSide = THREE.DoubleSide; m.outside = true; m.alphaToCoverage = true; // the edges of hair are softened by the picture's own smoothing: nothing to sort
   const B = extra.build || {}, u = { tint: { value: tints }, stuffs: { value: STUFF_LOOK }, bodyUp: { value: base.up }, puff: { value: o.puff || 0 }, act: { value: new THREE.Vector2() }, build: { value: new THREE.Vector4(B.belly || 0, B.chest || 0, B.hips || 0, B.limbs || 0) },
     ward: { value: FOLK.sheet || base.look.map }, wardN: { value: FOLK.sheetN || base.look.nor }, street: { value: extra.street ? STREET.pic : FOLK.sheet || base.look.map }, streetN: { value: extra.street ? STREET.nor : FOLK.sheetN || base.look.nor }, streetC: { value: extra.street || FOLK.noStreet }, noMark: { value: extra.street && extra.street.plain ? 1 : 0 }, streetOn: { value: extra.street && STREET.pic ? STREET.on : FOLK.streetOff }, cover: FOLK.cover, fill: FOLK.fill, lamp: { value: 0 }, uLens: { value: 1 }, pool: { value: new THREE.Vector3() }, poolD: { value: new THREE.Vector3(0, 1, 0) }, iris: { value: extra.iris }, irisAt: { value: new THREE.Vector4(...folkIris(base.extras), 2.0) }, roots: { value: base.look.roots || base.look.map }, hairTint: { value: tints[DYE.hair] }, shave: { value: base.look.roots ? extra.shave : new THREE.Vector2() }, glowEye: { value: extra.glowEye || new THREE.Color(0, 0, 0) } };
   m.onBeforeCompile = sh => {
@@ -331,10 +331,37 @@ function folkCut(base, fit, faces) {
     if (fit.cap) L.push(soft ? streetUnder(base, get('hair_cap'), hat) : get('hair_cap'));
     const flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
     if (fit.hair && flat !== false && !hidden.has('hair_*')) { const h = folkGet(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair); const pressed = flat && h.morph && h.morph[flat] && folkFaced(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair, { [flat]: 1 }); const lies = pressed ? fit.hat === 'hat_hood' ? folkPress(base, pressed, hat) : pressed : hat && (soft || /hood|helm|bandana|trooper|viking|crown|brim/.test(fit.hat)) ? folkPress(base, h, hat) : h; L.push(soft ? streetUnder(base, lies, hat) : lies); }
-    const g = folkGeometry(folkJoin(L.filter(Boolean))); g.boundingSphere = base.ball; return g;
+    const g = folkGeometry(folkOutside(folkJoin(L.filter(Boolean)), base.up)); g.boundingSphere = base.ball; return g;
   };
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;
 }
+// ---------- From outside only ----------
+// Half of the triangles of a body lie on its far side, and with both sides painted each was worked out before the near side covered it: 0.24 ms of 0.54 for the hero on a small card. So the backs are left out, and where one can look inside (sleeves, collar, hood, the hem of a coat) the cloth gets a lining: the same triangles once more, the other way round.
+// How deep one can look in follows from how wide the opening is. Locks and fur are single leaves with the light of the whole head on them: both sides, but no corners of their own.
+// Under the clothes nobody looks: a neck, a wrist, the waist of trousers and the inside of a mouth have no lining.
+const FOLK_DEEP = [0.17, 0.10], FOLK_BARE = new Set([DYE.skin, DYE.eye, DYE.lash, DYE.brow]);
+const folkLeaf = si => { const q = STUFF_LOOK[si]; return !!q && (Math.round(q.w) === 3 || q.x > 0.99); };
+function folkOutside(p, up) {
+  const P = p.pos, N = p.nor, I = p.idx, n = P.length / 3, m = I.length / 3, at = new Map(), own = new Uint32Array(n), one = []; let k = 0;
+  for (let i = 0; i < n; i++) { const key = (Math.round(P[i * 3] * up * 5000) + 32768) * 4294967296 + (Math.round(P[i * 3 + 1] * up * 5000) + 32768) * 65536 + Math.round(P[i * 3 + 2] * up * 5000) + 32768; let q = at.get(key); if (q === undefined) { at.set(key, q = k++); one.push(i); } own[i] = q; } // corners that lie in one place are one
+  const top = new Uint32Array(k).map((v, i) => i), root = i => { while (top[i] !== i) i = top[i] = top[top[i]]; return i; }, join = (a, b) => { a = root(a); b = root(b); if (a !== b) top[a] = b; }, edge = new Map(), far = (a, b) => Math.hypot(P[one[a] * 3] - P[one[b] * 3], P[one[a] * 3 + 1] - P[one[b] * 3 + 1], P[one[a] * 3 + 2] - P[one[b] * 3 + 2]) * up;
+  const leaf = new Uint8Array(m), turn = new Float32Array(m); for (let t = 0; t < m; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2]; leaf[t] = folkLeaf(p.part[a * 4 + 1]) ? 1 : 0; join(own[a], own[b]); join(own[b], own[c]);
+    const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], u = P[c * 3] - P[a * 3], v = P[c * 3 + 1] - P[a * 3 + 1], w = P[c * 3 + 2] - P[a * 3 + 2]; turn[t] = (y * w - z * v) * (N[a * 3] + N[b * 3] + N[c * 3]) + (z * u - x * w) * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + (x * v - y * u) * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
+    if (!leaf[t]) for (const [i, j] of [[own[a], own[b]], [own[b], own[c]], [own[c], own[a]]]) if (i !== j) { const key = Math.min(i, j) * 65536 + Math.max(i, j); edge.set(key, (edge.get(key) || 0) + 1); } }
+  // Which way a piece looks: all of it one way, if nearly all of it agrees with its own light; otherwise each triangle for itself.
+  const yes = new Map(), all = new Map(); for (let t = 0; t < m; t++) { const r = root(own[I[t * 3]]); all.set(r, (all.get(r) || 0) + Math.abs(turn[t])); yes.set(r, (yes.get(r) || 0) + Math.max(0, turn[t])); }
+  const inside = (i, l) => { const d = p.part[i * 4]; return FOLK_BARE.has(d) || Math.round((STUFF_LOOK[p.part[i * 4 + 1]] || STUFF_LOOK[0]).w) === 6 || d === DYE.bottom && P[i * 3 + 1] * up > 0.8 ? 0 : d === DYE.shoes ? 0.04 : l < 0.12 ? 0.03 : FOLK_DEEP[0] + FOLK_DEEP[1] * l; };
+  // Openings: edges with a triangle on one side only. How far round, and from there how deep.
+  const rim = new Uint32Array(k).map((v, i) => i), end = i => { while (rim[i] !== i) i = rim[i] = rim[rim[i]]; return i; }, L = []; for (const [key, c] of edge) if (c === 1) { const i = Math.floor(key / 65536), j = key % 65536, a = end(i), b = end(j); if (a !== b) rim[a] = b; L.push([i, j]); }
+  const round = new Map(), deep = new Float32Array(k); for (const [i, j] of L) { const r = end(i); round.set(r, (round.get(r) || 0) + far(i, j)); } for (const [i, j] of L) deep[i] = deep[j] = inside(one[i], round.get(end(i)));
+  for (let pass = 0, more = true; more && pass < 60; pass++) { more = false; for (let t = 0; t < m; t++) { if (leaf[t]) continue; const a = own[I[t * 3]], b = own[I[t * 3 + 1]], c = own[I[t * 3 + 2]], q = Math.max(deep[a], deep[b], deep[c]); if (q <= 0.001) continue; for (const [i, j] of [[a, b], [b, c], [c, a]]) { if (deep[i] <= 0 && deep[j] <= 0 || i === j) continue; const l = far(i, j); if (deep[i] - l > deep[j] + 0.002) { deep[j] = deep[i] - l; more = true; } else if (deep[j] - l > deep[i] + 0.002) { deep[i] = deep[j] - l; more = true; } } } }
+  const idx = [], back = [], lined = new Map(), add = i => { let q = lined.get(i); if (q === undefined) lined.set(i, q = n + lined.size); return q; };
+  for (let t = 0; t < m; t++) { let a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2]; if (leaf[t]) { idx.push(a, b, c, a, c, b); continue; } const r = root(own[a]), s = yes.get(r) / (all.get(r) || 1); if (s > 0.85 ? false : s < 0.15 ? true : turn[t] < 0) [b, c] = [c, b]; idx.push(a, b, c); if (Math.max(deep[own[a]], deep[own[b]], deep[own[c]]) > 0) back.push(add(a), add(c), add(b)); }
+  for (const i of back) idx.push(i); // the lining comes last: what lies before it is there already, and most of it is never worked out
+  const out = { idx }; for (const [key, size] of FOLK_KEYS) { const from = p[key], to = out[key] = new Float32Array((n + lined.size) * size), s = key === 'nor' ? -1 : 1; to.set(from); for (const [i, q] of lined) for (let j = 0; j < size; j++) to[q * size + j] = from[i * size + j] * s; } return out;
+}
+// The material stays two-sided, so it stays the one program it was; the card alone is told to leave the backs out.
+function folkBacks(renderer) { const put = () => { const s = renderer.state, was = s.setMaterial, cull = renderer.getContext().CULL_FACE; s.setMaterial = (m, cw) => { was(m, cw); if (m.outside) s.enable(cull); }; }; put(); renderer.domElement.addEventListener('webglcontextrestored', put); }
 const folkBuild = (o, figure, heavy) => { const b = buildOf(o, figure); return b && heavy ? Object.assign({}, b, { belly: 0 }) : b; };
 // The colours of somebody: the fifteen of the table, and the scale of the street clothes. Called again when a body gets other clothes of the same cut (js/today.js).
 function folkColours(base, o, figure, fit) {
