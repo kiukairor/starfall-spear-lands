@@ -321,10 +321,10 @@ function earthLeaves() {
 }
 
 // ---------- To Earth and back ----------
-// The Gate stands open a hand's width: no flight with a hub and an enemy, only through. The film is Streets' (earthPassFilm); until then white, and rain.
+// The Gate stands open a hand's width: no flight with a hub and an enemy, only through. Between the two worlds: the black of the flight, stars, the hum of the ship (js/earthload.js).
 function earthPassage(to) {
-  G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); } };
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(go); else { cloudWhite(1, 0.7); setTimeout(go, 900); }
+  G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthHum(false); earthVeilSoon(); } };
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); cloudWhite(1); hideScreen('hud'); /* the old goal and the key at the ship's door belong to the world behind; the next film brings it back */ earthWaitShow(true, to !== 'earth'); earthHum(true); setTimeout(go, 900);
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 
