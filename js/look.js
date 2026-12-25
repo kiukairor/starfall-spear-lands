@@ -445,7 +445,8 @@ function lightSteps() {
   S.intensity = oneStep(S.intensity / 4) * 4; H.intensity = oneStep(H.intensity / 4) * 4; for (let i = 0; i < 4; i++) FIG_EDGE[i] = oneStep(FIG_EDGE[i]); SUN_BARS[2] = Math.round(SUN_BARS[2] * 256) / 256; if (SUN_BARS[2] > 0) SUN_BARS[3] = Math.round(SUN_BARS[3] * 8) / 8;
 }
 // Since houses, trees and hills throw shadows, more of the dark is dark. The sky gives back what the ground lost there: measured, so that paths and enemies are as easy to find as before. By day, at night, in a storm.
-const SHADE_SKY = { none: [0, 0, 0], haven: [0.30, 0.15, 0], verdant: [0.30, 0.35, 0.34], kesh: [0.15, 0.35, 0], nocturne: [0, 0.7, 0] };
+const FIG_SHADE = { verdant: 3.3 }; // in the shade of the giant trees by day people and creatures get an edge of sky light, the ground does not: as easy to find as in the sun
+const SHADE_SKY = { none: [0, 0, 0], haven: [0.30, 0.15, 0], verdant: [0.30, 0.35, 0.34], kesh: [0.36, 0.35, 0], nocturne: [0, 0.7, 0] };
 // The box of the shadows follows the hero, but only in whole points of its picture: between two points every edge would crawl along with each step.
 const snapX = new THREE.Vector3(), snapY = new THREE.Vector3();
 function sunSnap(at, d) { // at: where the box looks, d: towards the sun
@@ -508,7 +509,7 @@ function updateLook(dt, px, pz, theme) {
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
   { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, L.real ? 0.6 : 0.38).lerp(lookC.set('#ffffff'), L.real ? 0.22 : 0.35); if (L.ambient) R.hemi.color.set(L.ambient); if (L.fillSky) R.hemi.color.set(L.fillSky).lerp(lookC.set(L.nightSky), night); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(L.real ? 1.0 : 1.5); if (L.below) R.hemi.groundColor.set(L.below).multiplyScalar(1.35); if (L.fillLand) R.hemi.groundColor.set(L.fillLand).multiplyScalar(1 - 0.4 * night); // the shade is cold: only the sun and the fires are warm
-  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.72, mix(c.g, l, 0.5) * 0.72, mix(c.b, l, 0.5) * 0.72, 0.06]); } else FIG_EDGE.fill(0);
+  { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3, k = 0.72 * (L.real ? 1 : (G.planet && FIG_SHADE[G.planet.id] || 0) * (1 - night)); FIG_EDGE.set([mix(c.r, l, 0.5) * k, mix(c.g, l, 0.5) * k, mix(c.b, l, 0.5) * k, L.real ? 0.06 : 0]); }
   // light thrown back by the ground: no black undersides
   lightSteps();
   if (R.rim) {
