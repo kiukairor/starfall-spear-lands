@@ -7,8 +7,8 @@
 //   READY.on, READY.share (0 to 1, for the bar)
 // The gate stays for a while after the cover has opened: a model that arrives late then comes a few pictures later instead of stopping them all.
 const READY = { on: false, open: true, name: '', done: null, seen: new WeakMap(), progs: new WeakSet(), fresh: 0, lamps: 0, first: null, prep: null, log: [], run: 0, hold: false, building: false, stage: 0, at: 0, then: [], spent: 0, made: 0, left: 0, quiet: 0, t0: 0, most: 20, until: 0, share: 0, want: 60, longest: 0, off: window.__ready === 0 }; // tests go the same way as players; who needs all at once sets window.__ready = 0 before the page loads
-const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS = window.__readyMs ?? 90, READY_PACK = window.__readyPack ?? 1, READY_WAIT = window.__readyWait ?? 0, // to be tried out from outside, before the page loads
-  READY_KEY = 'starfall.ready'; // so many ms of new things in one picture, or so many programs; wait for the card after every program, too; how many there were the last time (for the bar only)
+const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS = window.__readyMs ?? 90, READY_PACK = window.__readyPack ?? 1, READY_WAIT = window.__readyWait ?? 0, READY_BEGIN = window.__readyBegin ?? 0, // to be tried out from outside, before the page loads
+  READY_KEY = 'starfall.ready'; // so many ms of new things in one picture, or so many programs; wait for the card after every program, too; begin all programs of a scene at once and draw what is finished (0: no); how many there were the last time (for the bar only)
 
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
@@ -42,6 +42,17 @@ function readyRender(r, scene, cam) {
   }
   r.gate.spent = r.gate.left = 0; r.render(scene, cam); return !r.gate.left;
 }
+// To be tried out (READY_BEGIN): all programs of what can be seen are begun at once, the driver finishes them side by side where the browser can do that, and the gate lets a thing pass when its program is there. No picture waits then.
+const READY_DONE = 0x91B1, BEGUN = { ext: undefined, at: '', L: [], more: false, n: 0, ms: 0 };
+function readyBegun() {
+  const Y = READY, r = R.renderer, gl = r.getContext(); if (BEGUN.L.length) BEGUN.L = BEGUN.L.filter(P => { if (!P.program || gl.getProgramParameter(P.program, READY_DONE)) { Y.progs.add(P); return false; } return true; }); // asked once a picture
+  const S = G.flight ? G.flight.scene : R.scene, at = Y.t0 + S.uuid + Y.stage; if (BEGUN.at === at && !(BEGUN.more && !BEGUN.L.length) || !Y.pics || Y.first || !POST.rt) return; BEGUN.at = at; if (BEGUN.ext === undefined) BEGUN.ext = gl.getExtension('KHR_parallel_shader_compile'); if (!BEGUN.ext) return;
+  const was = r.getRenderTarget(), check = r.debug.checkShaderErrors, n = r.info.programs.length, t = performance.now(); r.debug.checkShaderErrors = false; try { r.setRenderTarget(POST.rt); S.traverse = f => S.traverseVisible(f); r.compile(S, G.flight ? G.flight.camera : R.camera); gl.flush(); } catch (e) { console.warn('ready, begin', e); } finally { delete S.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
+  BEGUN.L.push(...r.info.programs.slice(n)); BEGUN.n = r.info.programs.length - n; BEGUN.ms = performance.now() - t; if (BEGUN.n) Y.log.push(['begun', BEGUN.n, Math.round(BEGUN.ms)]);
+}
+function readyFinished(m) { // is the program of this surface there? One that has not been begun (shadows) is made in the gate as always, but only when the driver has nothing else to do, or the picture would wait for all the others
+  const P = R.renderer.properties.get(m).currentProgram; return P && P.program ? !BEGUN.L.includes(P) : !BEGUN.L.length;
+}
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
   if (READY.gate) return; READY.gate = true;
@@ -52,13 +63,14 @@ function readyGate() {
     const k = readyKind(o, scene);
     let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
     if (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
+    if (READY_BEGIN && BEGUN.ext && !Y.open && !readyFinished(m)) { Y.left++; return; }
     const t = performance.now(); let P = null; try { real.call(r, cam, scene, geo, m, o, group); P = r.properties.get(m).currentProgram; if (P && !Y.progs.has(P)) { Y.progs.add(P); Y.fresh++; } else P = null;
       if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); Y.made++; Y.spent += performance.now() - t; }
   };
 }
 // What is painted once and does not go through the gate counts all the same: the panorama of the sky in the first picture, the surroundings that things mirror in the second.
 for (const n of ['moodPano', 'updateEnvironment']) { const was = window[n]; window[n] = function () { const Y = READY, on = Y.on && !Y.open; if (on && !Y.pics && n === 'updateEnvironment') { Y.left++; return; } const t = performance.now(), v = was.apply(this, arguments); if (on) Y.spent += performance.now() - t; return v; }; }
-function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (Y.quiet < 2) GFX.shadowDue = true; }
+function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ BEGUN.more = Y.fresh > 0; /* the last picture made one in the gate: something has come in the meantime (pictures of trees and stone) */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (READY_BEGIN && !Y.open) readyBegun(); if (Y.quiet < 2) GFX.shadowDue = true; }
 function readyAfter() {
   const Y = READY; if (!Y.on) return; const t = performance.now(); if (!Y.open) Y.log.push([Math.round(t - Y.t), Math.round(Math.min(Y.spent, 1e5)), Y.made - Y.n, Y.stage, Y.fresh]); /* each covered picture: ms since the last one, ms of it for new things, how many, which door, how many programs */ if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
   if (Y.open) { if (G.cine) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
