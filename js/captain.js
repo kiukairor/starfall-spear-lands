@@ -32,7 +32,7 @@ function captainProg(step, planet) {
   const chapter = PLANETS.map(p => p.id).filter(id => reached.has(id));
   if (step > STEP_AT.h_lumen) g.story.flags.page = CAP.set.page; if (step > STEP.voss) g.story.flags.walked = true; // what was done with the folded page (js/page.js)
   g.captain = 1; g.prologue = 'done'; g.story.step = step; g.planet = planet; g.unlocked = PLANETS.map(p => p.id).concat(step > STEP.voss ? ['earth'] : []); g.flown = chapter; g.gold = 600 + 700 * chapter.length; g.potions = 5; g.maxHpLevel = Math.min(5, chapter.length - 1);
-  g.difficulty = CAP.level || CHALLENGE_DEFAULT;
+  g.difficulty = CAP.level || CHALLENGE_DEFAULT; g.guide = CAP.guide ?? 1;
   g.weapons = chapter.flatMap(id => CAPTAIN_ARMS[id]).filter(id => WEAPONS[id]); g.space = { seen: {}, won: {}, trips: chapter.length - 1, downed: 0 };
   for (const e of SPACE_STORY) if (reached.has(e.planet) && MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === e.planet) < step) { g.space.seen[e.id] = g.space.won[e.id] = true; if (WEAPONS[e.reward]) g.weapons.push(e.reward); if (e.id === 'blacksun') g.space.sera = CAP.set.sera; }
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';
@@ -72,7 +72,7 @@ function captainFace() { const t = questTarget(); if (t) captainStand(t.x, t.y, 
 // place: { step, planet?, set?(prog), film?() }. Without a film the step begins the way it does in the game.
 function captainGo(o) {
   if (!captainKnown() || earthWaits(o.planet || captainPlanet(o.step), () => captainGo(o))) return; const run = ++CAP.run, normal = loadSaveFrom(SAVE_KEY); if (normal) { CAP.hero = normal.avatar; CAP.level = CAP.level || normal.difficulty; }
-  if (captainOn()) CAP.level = G.prog.difficulty; closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen');
+  if (captainOn()) { CAP.level = G.prog.difficulty; CAP.guide = G.prog.guide; } closeCaptain(); captainSettle(); SAVE_SLOT = CAPTAIN_KEY; hideScreen('menu-screen');
   const planet = o.planet || captainPlanet(o.step), g = captainProg(o.step, planet); if (o.set) o.set(g); CAP.quiet = true; startGame(g); CAP.quiet = false;
   if (!G.cine && !G.prologue) captainFace(); saveGame();
   const go = f => setTimeout(() => { if (CAP.run === run && G.running && captainOn()) f(); }, 60);
@@ -206,6 +206,9 @@ function captainSkip() {
   if (G.warping || G.bossDoneT > 0) { CAP.due = performance.now() + 4000; return; } // in the dark between two worlds: the press is kept, and taken as soon as there is something to skip
   if (G.prologue) { const pr = G.prologue; if (pr.state === 'hush') pr.next = 9; else { G.enemies = []; pr.wave = prologueWaves().length - 1; pr.next = 0; } return; }
   if (matchSkip()) return;
+  stepSkip();
+}
+function stepSkip() { // what K does for a single step, and what "Do it for me" does (js/leads.js)
   const step = currentStep(), st = G.prog.story, at = stepPlanet(step); if (G.planet.id === 'earth' && !EARTH_STEPS.includes(step.id) && earthStep()) { OWN_STEPS[earthStep()].skip(); return; } if (step.type === 'done') { toast('The story is over. Press ' + K('l') + ' to go somewhere else.', '#ffd98a'); return; }
   if (step.type === 'travel') { travelTo(step.planet); return; }
   if (at && at !== G.planet.id) { captainGo({ step: st.step }); return; }

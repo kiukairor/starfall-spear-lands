@@ -31,6 +31,7 @@ function newProgress(avatar) {
     story: newStory(),
     playTime: 0,
     difficulty: CHALLENGE_DEFAULT, // js/challenge.js
+    guide: 1, guideAsk: 0, // led by the hand (js/leads.js): on in a new game
     falls: null,
     earth: null, // the town at twelve past four (js/earthtale.js)
     green: null, night: null, // the chapters of Verdant and Nocturne (js/chapter.js)
@@ -48,6 +49,7 @@ function loadSaveFrom(slot) {
     const prog = Object.assign(newProgress(data.avatar), data, { version: SAVE_VERSION });
     delete prog.newLevel; if (!data.difficulty) prog.newLevel = true; // saves from before there was a choice
     if (!CHALLENGE[prog.difficulty]) prog.difficulty = CHALLENGE_DEFAULT;
+    if (data.guide === undefined) { prog.guide = 0; prog.guideAsk = 1; } // a game from before there was a guide: asked once
     if (!data.prologue) prog.prologue = 'done'; // saves from before the opening existed
     prog.avatar = calmColours(Object.assign(defaultAvatar(), data.avatar));
     prog.story = Object.assign(newStory(), data.story);

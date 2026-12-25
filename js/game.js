@@ -319,7 +319,7 @@ const held = (...keys) => keys.some(k => input.keys.has(k));
 
 function onKeyPress(k, printed = k) {
   if (k === 'm' || printed === 'm') { toggleMute(); return; }
-  if (captainKey(k)) return;
+  if (captainKey(k) || leadKey(k)) return;
   if (!G.running) return;
   if (G.cine) { if (k === 'enter' || k === 'escape' || (k === ' ' && !G.cine.rare)) skipCine(); return; }
   if (G.flight) {

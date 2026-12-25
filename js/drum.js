@@ -2,6 +2,7 @@
 //   drumStart({ at: { x, z, a }, fire: { x, z }, who: [creatures], drums: [low, high, yours], lens: [2, 3, 4], beat, done, wrong(k), once })
 //   DrumRules                 the rules alone, no picture and no sound: tested in node
 // The answer has its own clock: it starts with your first beat, so nobody has to come in at the right moment, only keep time.
+// On Stargazer and Explorer only the right drum counts, not the moment: they wait for you.
 // After a wrong answer they stop, wait, and begin again, slower. After two, your own drum shows the beats as well. It cannot be lost.
 
 const DRUM = { on: false, who: [], R: null };
@@ -35,7 +36,7 @@ class DrumRules {
 function drumSound(low, k = 1) { gfS(() => { if (low) { voice('sine', 128, 58, 0.42, 0.55 * k, 0, 0, 0.003); voice('triangle', 180, 90, 0.12, 0.2 * k, 0, 0, 0.002); hiss(0.05, 0.12 * k, 'lowpass', 900, 300, 0, 0, 0.8); } else { voice('sine', 330, 214, 0.2, 0.34 * k, 0, 0, 0.002); voice('triangle', 660, 430, 0.07, 0.16 * k, 0, 0, 0.002); hiss(0.04, 0.16 * k, 'bandpass', 2600, 1700, 0, 0, 1.4); } }); }
 
 function drumStart(o) {
-  if (DRUM.on) return; const p = G.player; Object.assign(DRUM, { on: true, who: o.who, o, t: 0, was: { l: true, h: true, s: true }, shake: 0, R: new DrumRules({ lens: o.lens, fixed: o.fixed, half: o.half, win: o.win || DRUM_WINDOW[greenLevel()] }), cam: null, tip: 0 });
+  if (DRUM.on) return; const p = G.player; Object.assign(DRUM, { on: true, who: o.who, o, t: 0, was: { l: true, h: true, s: true }, shake: 0, R: new DrumRules({ lens: o.lens, fixed: o.fixed, half: o.half, win: kindly() ? 99 : o.win || DRUM_WINDOW[greenLevel()] }), cam: null, tip: 0 });
   toggleSneak(false); p.x = o.at.x * PX; p.y = o.at.z * PX; p.angle = o.at.a; p.kbx = p.kby = 0; G.holdHero = drumHold; CV.cam = drumCamera; input.keys.delete(' '); drumBox(true); viewDrumBox(); lesson('drum', 'Listen first. Then play it back.', 6);
 }
 function drumStop(quiet) {
@@ -54,7 +55,7 @@ function drumStep(dt) {
   const e = R1.step(dt); if (e) drumEvent(e);
 }
 function drumEvent(e) {
-  const D = DRUM, o = D.o, R1 = D.R; if (e.beat !== undefined) { drumSound(e.beat, 0.95); drumLight(e.beat ? 0 : 1); if (R1.wrong >= 2 || greenLevel() === 0) D.lit = [e.beat, 0.24]; D.who.forEach((q, i) => { if (i % 2 === 0 || o.all) q.beat = 0.13; q.nodTo = e.beat ? 0.95 : -0.65; q.nodT = 0.2; q.sit = 0; }); if (o.onBeat) o.onBeat(e.beat); }
+  const D = DRUM, o = D.o, R1 = D.R; if (e.beat !== undefined) { drumSound(e.beat, 0.95); drumLight(e.beat ? 0 : 1); if (R1.wrong >= 2 || kindly()) D.lit = [e.beat, 0.24]; D.who.forEach((q, i) => { if (i % 2 === 0 || o.all) q.beat = 0.13; q.nodTo = e.beat ? 0.95 : -0.65; q.nodT = 0.2; q.sit = 0; }); if (o.onBeat) o.onBeat(e.beat); }
   if (e.turn) { D.ask = 1; for (const q of D.who) q.nodTo = 0; }
   if (e.good) { D.who.forEach(q => { q.nodTo = D.lastLow ? 0.7 : -0.5; q.nodT = 0.16; }); if (e.all) { for (const [i, q] of D.who.entries()) { q.nodTo = 0.9; q.nodT = 0.7; } gfVoice(D.who[1], 'glad'); burst(o.fire.x * PX, o.fire.z * PX, '#ff9a40', 16, 1.2); stormBolt(0.3 + 0.2 * (R1.round || 0)); if (o.onRight) o.onRight(); } }
   if (e.wrong) { gfVoice(D.who[1], 'sigh'); if (o.wrong) o.wrong(e.wrong); D.ask = 0; }

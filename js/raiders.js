@@ -290,9 +290,9 @@ function cartMeets(e, dt) {
   const c = e.cart, k = G.kart, p = G.player, dx = (e.x - p.x) / PX, dz = (e.y - p.y) / PX; c.hitT = (c.hitT || 0) - dt; if (Math.abs(dx) > 3.6 || Math.abs(dz) > 2.15 || c.hitT > 0) return;
   const s = Math.sign(dz) || 1, lat = roadSide(), into = lat * s, slide = (k.drift > 0 || k.hop > 0) && into > 2, high = (k.air || 0) > 0.7; c.hitT = 0.55; const mid = [p.x + dx * PX / 2, p.y + dz * PX / 2];
   if (high) { damageEnemy(e, { id: 'flat', damage: 80, knockback: 0 }, 0, s); if (typeof kartJump === 'function') kartJump(5); hardKnock(e.x, e.y, 0.8); }
-  else if (slide || into > 3.2) { damageEnemy(e, { id: 'ram', damage: Math.round((slide ? 38 : 25) * gadgetPower()), knockback: 0 }, 0, s); c.vz = s * (slide ? 12 : 7); c.reel = slide ? 0.9 : 0.5; c.bull = rand(3.5, 6); if (slide) hardKnock(e.x, e.y, 0.6); keshLog().said.M18 = 1; }
+  else if (slide || into > (kindly() ? 1.5 : 3.2)) { /* a soft push counts, too */ damageEnemy(e, { id: 'ram', damage: Math.round((slide ? 38 : 25) * gadgetPower()), knockback: 0 }, 0, s); c.vz = s * (slide ? 12 : 7); c.reel = slide ? 0.9 : 0.5; c.bull = rand(3.5, 6); if (slide) hardKnock(e.x, e.y, 0.6); keshLog().said.M18 = 1; }
   else { // it hit you
-    p.kby -= s * 620; e.cart.vz = s * 3; c.bull = rand(4.5, 7); const kl = RAID.knocks = (RAID.knocks || []).filter(t => G.time - t < 10); kl.push(G.time); if (kl.length >= 3) { RAID.knocks = []; buggyBreaks('cart'); } }
+    p.kby -= s * 620; e.cart.vz = s * 3; c.bull = rand(4.5, 7); const kl = RAID.knocks = (RAID.knocks || []).filter(t => G.time - t < 10); kl.push(G.time); if (kl.length >= 3 && !kindly()) { RAID.knocks = []; buggyBreaks('cart'); } }
   sparks(mid[0], mid[1], '#ffb050', 22, 0.8, 0, s, 1); sandPuffs(mid[0] / PX, mid[1] / PX, 5); shakeCamera(slide ? 13 : 7); sfx('thump'); sfx('crit', slide ? 0.9 : 0.5); if (slide) G.hitStop = 0.05;
 }
 const roadSide = () => { const k = G.kart; return k ? (k.side !== undefined ? k.side : Math.sin(k.heading) * k.speed) / PX + 0 : 0; };

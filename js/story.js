@@ -564,7 +564,7 @@ function questTarget() {
   if (planet && planet !== here) return { x: ship.x, y: ship.y, label: `Fly to ${PLANET_BY_ID[planet].name}` };
   const z = stepZone(step);
   switch (step.type) {
-    case 'own': { const t = ownStep().at ? ownStep().at() : null; return t && Object.assign({ label: OWN_NAMES[step.id] || 'Here' }, t); }
+    case 'own': { const L = guided() && LEADS[step.id], t = L && L.at && L.at() || (ownStep().at ? ownStep().at() : null); return t && Object.assign({ label: OWN_NAMES[step.id] || 'Here' }, t); }
     case 'talk': { const p = npcPos(NPC_BY_ID[step.npc]); return { x: p.x, y: p.y, label: CHARACTERS[step.npc].name }; }
     case 'ship': return { x: ship.x, y: ship.y, label: 'The Lumen' };
     case 'reach': return { x: z.cx + step.dx, y: z.cy + step.dy, label: step.scene ? 'The pedestals' : 'Here' };

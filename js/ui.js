@@ -250,13 +250,13 @@ function updateHud() {
   const step = goalStep(), own = step.type === 'own' && OWN_STEPS[step.id];
   setText($('hud-chapter'), chapterTitle(STEP_AT[step.id] ?? prog.story.step));
   setText($('hud-objective'), G.prologue ? 'Beat the robots' : `${titleText(goalText(step))}${stepProgressText(step)}`);
-  setText($('hud-ticks'), !G.prologue && own && own.ticks ? own.ticks().map(q => `\u2713 ${q}`).join('   ') : ''); // what of it is done
+  setText($('hud-ticks'), G.prologue ? '' : (guided() ? leadDone(step) : own && own.ticks ? own.ticks() : []).map(q => `\u2713 ${q}`).join('   ')); // what of it is done
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' · done' : ''}`);
   setText($('hud-side'), sides.join('\n'));
-  $('hud-quest').classList.toggle('hinted', !!(own && own.stays && own.stays()) || GUIDE.idle > 20 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
-  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : calmText((w => (/press \S+\.$/.test(w) ? w : `${w} ${stepHint(step) || ''}`.trim()))(goalWhere(stepHint(step) || ''))).replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
-  setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : `${K('r')} · tell me again`);
+  document.body.classList.toggle('guided', guided()); $('hud-quest').classList.toggle('offer', !!LED.offer); $('hud-quest').classList.toggle('hinted', guided() || !!LED.offer || !!(own && own.stays && own.stays()) || GUIDE.idle > 20 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
+  setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : guided() && leadNow(step) ? leadPlace(step) : calmText((w => (/press \S+\.$/.test(w) ? w : `${w} ${stepHint(step) || ''}`.trim()))(goalWhere(stepHint(step) || ''))).replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
+  setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : LED.offer ? `${K('y')} · ${leadOffer()}` : guided() ? '' : `${K('r')} · tell me again`);
 
   // Boss / warlord health bar
   const boss = G.enemies.find(e => e.storyBoss) || (G.raid && G.raid.warlord && G.enemies.includes(G.raid.warlord) ? G.raid.warlord : null);
@@ -836,6 +836,7 @@ function initUi() {
   $('pause-gfx').onclick = toggleGraphics;
   const steerLabel = refreshHelp;
   steerLabel();
+  const guideLabel = () => { $('pause-guide').textContent = `Guide me: ${guided() ? 'on' : 'off'}`; }; $('pause-guide').onclick = () => { setGuided(!guided()); guideLabel(); guidePause(true); };
   const followLabel = () => { $('pause-follow').textContent = `Camera follows you: ${CAMERA_FOLLOW ? 'on' : 'off'}`; };
   followLabel();
   $('pause-view').textContent = `View: ${CAMERA_MODES[localStorage.getItem(VIEW_KEY)] ? CAMERA_MODES[localStorage.getItem(VIEW_KEY)].label : CAMERA_MODES.shoulder.label}`;
@@ -849,7 +850,7 @@ function initUi() {
   $('pause-flash').onclick = () => { FLASHES.on = !FLASHES.on; localStorage.setItem('starfall_flashes', FLASHES.on ? '1' : '0'); flashLabel(); };
   flashLabel(); brightLines(true);
   const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
-  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { oddLabel(); flashLabel(); brightLines(); pauseFacts(); };
+  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { guideLabel(); oddLabel(); flashLabel(); brightLines(); pauseFacts(); };
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();

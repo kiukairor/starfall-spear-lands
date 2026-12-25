@@ -23,7 +23,7 @@ function stepHint(step) {
 
 // ---------- The card and the voice ----------
 
-const goalText = step => { const o = step.type === 'own' && OWN_STEPS[step.id]; return o && o.now && o.now() || step.text; }; // what the task is now: a step with several parts names the next one
+const goalText = step => { const o = step.type === 'own' && OWN_STEPS[step.id]; return leadNow(step) || o && o.now && o.now() || step.text; }; // what the task is now: a step with several parts names the next one
 
 // Asked for now, shown as soon as nobody speaks and no film runs.
 function setGoal(speak = true, wait = 0.5) { GUIDE.want = { speak }; GUIDE.wait = wait; GUIDE.idle = 0; }
@@ -58,7 +58,10 @@ const NUDGE = { key: '', t: 0, best: 1e9, said: 0, shown: 0, cam: null };
 function leadOn(dt, key, q, busy) {
   const L = NUDGE, p = G.player, d = q ? dist(q.x, q.y, p.x, p.y) / PX : 0; if (key !== L.key) Object.assign(L, { key, t: 0, best: d, said: 0, shown: 0 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; } if (L.cam) { leadCam(dt); return; }
   if (busy) { L.t = Math.min(L.t, 8); return; } if (G.combatT > 0 || hushed() || G.modal || Voice.now) return; L.t += dt; if (L.t > 15 && !L.said) { L.said = 1; setGoal(false, 0); }
-  if (L.t > 40 && !L.shown && q && lookMode() && !p.moving && G.time - (LOOK.hand ?? -9) > 1) { L.shown = 1; setGoal(false, 0); const x = q.x / PX, z = q.y / PX, e = R.camera.position; L.cam = { t: 0, y: R.cam.yaw, k: LOOK.tilt, a: angleTo(R.cam.yaw, Math.atan2(z - e.z, x - e.x)), up: clamp(Math.atan2(terrainY(x, z) + 1.2 - e.y, Math.hypot(x - e.x, z - e.z)), -0.5, 0.3) - LOOK.tilt }; }
+  if (L.t > 40 && !L.shown && q && lookMode() && !p.moving && G.time - (LOOK.hand ?? -9) > 1) { L.shown = 1; setGoal(false, 0); leadLook(q); }
+}
+function leadLook(q) { // the view turns to the mark and comes back
+  const L = NUDGE, x = q.x / PX, z = q.y / PX, e = R.camera.position; L.cam = { t: 0, y: R.cam.yaw, k: LOOK.tilt, a: angleTo(R.cam.yaw, Math.atan2(z - e.z, x - e.x)), up: clamp(Math.atan2(terrainY(x, z) + 1.2 - e.y, Math.hypot(x - e.x, z - e.z)), -0.5, 0.3) - LOOK.tilt };
 }
 function leadCam(dt) {
   const C = NUDGE.cam; C.t += dt; if (LOOK.hand > G.time - 0.1 || G.cine || G.dialogue) { NUDGE.cam = null; return; } if (C.t < 3 && held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'q')) C.t = 3; const k = C.t < 3 ? easeIO(clamp(C.t / 1, 0, 1)) : 1 - easeIO(clamp((C.t - 3) / 0.9, 0, 1));
@@ -81,7 +84,7 @@ function guidePause(on) {
 function stepGuide(dt) {
   const g = GUIDE, st = G.prog.story, p = G.player;
   if (g.shown > 0 && (g.shown -= dt) <= 0) { goalSmall(); if (!G.prog.toldR) g.tellR = 1; }
-  if (g.tellR && !Voice.now && !NOTE.now && !NOTE.list.length && !G.modal && !hushed() && !(G.combatT > 0)) { g.tellR = 0; G.prog.toldR = 1; toast(`Press ${K('r')} whenever you do not know what to do.`, BONE, 8000); } // once in a whole game: the first time the task steps back into one line
+  if (g.tellR && !Voice.now && !NOTE.now && !NOTE.list.length && !G.modal && !hushed() && !(G.combatT > 0)) { g.tellR = 0; G.prog.toldR = 1; toast(guided() ? `The guide can be switched off in the pause menu.` : `Press ${K('r')} whenever you do not know what to do.`, BONE, 8000); } // once in a whole game: the first time the task steps back into one line
   g.flash = Math.max(0, g.flash - dt);
   if (!Voice.now) g.task = false;
   g.rest = Voice.now ? REMARK.rest : Math.max(0, (g.rest || 0) - dt); // after a voice a breath of silence, then the goal
@@ -89,7 +92,7 @@ function stepGuide(dt) {
   const t = G.prologue ? null : guideTarget(), key = `${st.step}:${st.count}:${st.points.length}:${G.enemies.length}`, d = t ? dist(t.x, t.y, p.x, p.y) : 0;
   if (key !== g.key) { g.key = key; g.idle = 0; g.best = d; } else if (d < g.best - 120) { g.best = d; g.idle = 0; }
   if (!(G.combatT > 0) && !G.kart && !G.prologue && (st.step < STEP.circle || goalElsewhere())) g.idle += dt; if (g.idle > 75) { g.idle = -60; setGoal(); }
-  stepTrail(dt, t, d); stepSlow(dt);
+  stepTrail(dt, t, d); stepSlow(dt); stepLeads(dt);
 }
 // Where to go: the quest marker, unless it is somewhere behind the prologue or the end of the story.
 function guideTarget() { return G.prologue || G.trial || matchOn() || G.prog.story.step >= STEP.done && !goalElsewhere() ? null : questTarget(); }
