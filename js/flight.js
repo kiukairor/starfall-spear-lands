@@ -244,7 +244,8 @@ function startFlight(to, onArrive) {
   showScreen('flight-hud');
   nextLeg(F);
   updateFlightHud();
-  requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.5))); // out of the cloud
+  if (plan.last) aheadCaught(() => G.flight === F, () => cloudWhite(0, 1.5)); // js/ahead.js
+  else requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.5))); // out of the cloud
 }
 
 function nextLeg(F) {
@@ -301,7 +302,7 @@ function arriveFlight(skipped = false) {
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   // The last cloud opens on the new world.
   cloudWhite(1);
-  if (!F.last) setTimeout(() => cloudWhite(0, 1.6), 120); else { scoreClock(0); requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 0.9))); }
+  if (!F.last) setTimeout(() => cloudWhite(0, 1.6), 120); else { scoreClock(0); aheadCaught(() => true, () => cloudWhite(0, 0.9)); }
   G.flight = null;
   const keep = new Set([...Object.values(GEO_CACHE), ...Object.values(SCULPTS).map(s => s.geometry)]);
   if (SCENERY.parts && SCENERY.parts.rock) keep.add(SCENERY.parts.rock.parts[0].geometry);
