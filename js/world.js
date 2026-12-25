@@ -100,6 +100,9 @@ const HANDS_ROUND = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 
 
 (function patchHills() {
   const C = THREE.ShaderChunk;
+  // The text below needs viewMatrix, and three.js hands it to a depth material only for a body with bones: for everything rigid it was zero, and no house, tree or hill threw a shadow.
+  // Counted among the plain materials it gets the matrix of whatever is drawing, here the sun's; nothing else hangs on that in the engine, and there is no further program.
+  THREE.MeshDepthMaterial.prototype.isMeshBasicMaterial = true;
   C.clipping_planes_pars_vertex += '\n' + HILL_GLSL;
   C.project_vertex = `vec4 mvPosition = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
@@ -611,7 +614,7 @@ function buildTerrain(planet) {
   buildCaves(planet);
   if (LAND.layout.ice) buildIce(LAND.layout.ice);
 }
-const TERRAIN_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+const TERRAIN_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, shadowSide: THREE.BackSide }); // the side is fixed: this mesh wears it itself, too, and three.js would turn it over at every renewal
 TERRAIN_DEPTH.defines = { NO_HILL: '' };
 
 // Terrain height from the mesh's own grid (metres).
