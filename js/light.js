@@ -177,8 +177,11 @@ function lightPano() {
     P.net = new THREE.Mesh(g); P.net.frustumCulled = false; P.scene = new THREE.Scene(); P.scene.add(P.net); P.mats = new Map();
     P.show = new THREE.ShaderMaterial({ uniforms: { tSky: { value: null }, tWas: { value: null }, come: { value: 1 } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: src.vertexShader,
       fragmentShader: `uniform sampler2D tSky, tWas; uniform float come; varying vec3 vDir; void main() { vec3 d = normalize(vDir); float e = asin(clamp(d.y, -1.0, 1.0)); vec2 uv = vec2(atan(d.z, d.x) * 0.15915494, sqrt(clamp((e - ${P.low.toFixed(3)}) / ${(Math.PI / 2 - P.low).toFixed(5)}, 0.0, 1.0)));
-        gl_FragColor = vec4(mix(textureLod(tWas, uv, 0.0).rgb, textureLod(tSky, uv, 0.0).rgb, come), 1.0); }` });
+        gl_FragColor = vec4(mix(textureLod(tWas, uv, 0.0).rgb, textureLod(tSky, uv, 0.0).rgb, come), 1.0); }` }); P.plain = P.show;
   }
+  // The panorama ends a little below the horizon. Where a world goes on beneath it (Earth: stars under the plate, seen through the hole and from the air) its sky says how: userData.below = { head, color }. Without that the last row of the panorama was drawn out into long white stripes.
+  if (P.for !== src) { const B = src.userData.below, F = P.plain.fragmentShader; P.for = src; if (P.under) P.under.dispose(); P.under = null; P.show = P.plain;
+    if (B) { P.show = P.under = P.plain.clone(); P.under.uniforms = Object.assign({}, src.uniforms, P.plain.uniforms); P.under.fragmentShader = B.head + F.replace('varying vec3 vDir;', '').replace('vec2 uv =', `if (e < ${P.low.toFixed(3)}) { gl_FragColor = vec4(${B.color}, 1.0); return; } vec2 uv =`); } }
   let m = P.mats.get(src); if (!m) { m = new THREE.ShaderMaterial({ uniforms: lightHold({}, src.uniforms), defines: Object.assign({}, src.defines), vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: src.fragmentShader, side: THREE.DoubleSide, depthTest: false, depthWrite: false }); P.mats.set(src, m); }
   // A new world, a jump in time, a film: all at once. Otherwise one narrow strip, and more of them when the light has gone on a good way since this round began (sunrise on a slow machine).
   const now = [U.top.value.r, U.top.value.b, U.horizon.value.r, U.horizon.value.g, U.sunDir.value.x, U.sunDir.value.y, U.sunColor.value.r, U.night.value, U.cover.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value], off = q => now.reduce((m, v, i) => Math.max(m, Math.abs(v - q[i])), 0);
