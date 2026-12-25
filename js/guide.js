@@ -140,7 +140,7 @@ const TRAIL = { from: 2.2, max: 44, looks: {
   haven: { kind: 0, gap: 1.7, n: 28, size: 0.26, color: '#ffce7a', say: 'Follow the fireflies' }, verdant: { kind: 0, gap: 1.9, n: 24, size: 0.22, color: '#d8c47a', cold: '#aebcd0', say: 'Follow the fireflies' },
   glacius: { kind: 1, gap: 0.74, n: 44, size: 0.19, color: '#ffb454', dark: '#1b2a44', say: 'Follow the footprints' }, kesh: { kind: 2, gap: 1.5, n: 30, size: 0.9, color: '#f0cf9a', say: 'Follow the sand in the wind' },
   nocturne: { kind: 0, gap: 2.6, n: 18, size: 0.30, color: '#aebcd0', slow: 0.55, say: 'Follow the pale lights' }, morning: { kind: 0, gap: 1.9, n: 24, size: 0.34, color: '#ff9238', slow: 0.7, say: 'Follow the fireflies' }, // pale lights cannot be seen on pale stone by day
-  pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' } } };
+  pyra: { kind: 3, gap: 1.5, n: 30, size: 0.20, color: '#ff7a2c', say: 'Follow the sparks' }, earth: { kind: 0, gap: 2.4, n: 20, size: 0.26, color: '#ffce7a', say: 'Follow the lights' } /* only for who is guided */ } };
 const trailLook = () => TRAIL.looks[G.planet && (G.planet.id === 'nocturne' && morningCame() ? 'morning' : G.planet.id)] || TRAIL.looks.haven, trailSay = () => trailLook().say;
 function trailGrid() {
   const g = GUIDE, n = Math.ceil(WORLD.width / PX), key = `${G.prog.story.step}:${goalStep().id}`; let q = g.grid;
@@ -166,8 +166,16 @@ function trailWay(f, x, z) { // corners of the way from (x, z), as far as the li
   const clear = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(l / 0.45); for (let k = 1; k < m; k++) if (val(Math.floor(a[0] + (b[0] - a[0]) * k / m), Math.floor(a[1] + (b[1] - a[1]) * k / m)) < 0) return false; return true; };
   const out = [cells[0]]; for (let a = 0; a < cells.length - 1;) { let b = Math.min(cells.length - 1, a + 40); while (b > a + 1 && !clear(cells[a], cells[b])) b--; out.push(cells[b]); a = b; } return out;
 }
+// Through the town no lights lead (R13), but for those who want to be guided: along the way the town itself knows (js/earthtale.js), for a car along the streets. Looked for again only when somebody has left it.
+function townTrail(dt, t, d) {
+  const g = GUIDE, p = G.player, goal = guided() && t && d > 90 && G.planet.id === 'earth' && !TALE.running && townGoal(); g.k += clamp((goal ? 1 : 0) - g.k, -dt * 2, dt * 1.5); if (!goal) { g.town = null; return; } if ((g.pathT -= dt) > 0) return; g.pathT = 0.2;
+  const x = p.x / PX, z = p.y / PX; let W = g.town; if (!W || W.world !== R.world || W.kart !== G.kart || Math.hypot(W.x - goal.x, W.z - goal.z) > 2 || W.off > (G.kart ? 8 : 4) && G.time > W.at + 1.5) W = g.town = { world: R.world, kart: G.kart, x: goal.x, z: goal.z, P: helpWay(x, z, goal) || [], i: 0, off: 0, at: G.time };
+  let best = 1e9, at = W.i; for (let i = Math.max(0, W.i - 3); i + 1 < W.P.length && i < W.i + 25; i++) { const [a, b] = W.P[i], [c, e] = W.P[i + 1], l = (c - a) ** 2 + (e - b) ** 2 || 1, k = clamp(((x - a) * (c - a) + (z - b) * (e - b)) / l, 0, 1), m = Math.hypot(a + (c - a) * k - x, b + (e - b) * k - z); if (m < best - 0.01) { best = m; at = i; } }
+  W.i = at; W.off = best; const P = [[x, z]]; let run = 0; for (let i = at + 1; i < W.P.length && run < 60; i++) { const q = P[P.length - 1]; run += Math.hypot(W.P[i][0] - q[0], W.P[i][1] - q[1]); P.push(W.P[i]); } g.path = P; trailPlaces();
+}
 function stepTrail(dt, t, d) {
-  t = t && (t.go || (t.look || t.high ? null : t)); if (t) d = dist(t.x, t.y, G.player.x, G.player.y); const g = GUIDE, q = LAND.layout.city ? null /* R13: no lights lead through a town, and nobody needs to look at its 921,600 squares */ : trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
+  t = t && (t.go || (t.look || t.high ? null : t)); if (t) d = dist(t.x, t.y, G.player.x, G.player.y); if (LAND.layout.city) { townTrail(dt, t, d); return; } // nobody needs to look at its 921,600 squares
+  const g = GUIDE, q = trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
   const want = on ? (G.combatT > 0 ? 0.25 : 1) : 0; g.k += clamp(want - g.k, -dt * 2, dt * 1.5); if (!on) return;
   if (!g.field || g.field.q !== q || Math.hypot(g.field.tx - t.x / PX, g.field.tz - t.y / PX) > 2) { g.field = trailField(q, t.x / PX, t.y / PX); g.pathT = 0; }
   if ((g.pathT -= dt) <= 0) { g.pathT = 0.2; g.path = stairWay(g.field) || trailWay(g.field, G.player.x / PX, G.player.y / PX); trailPlaces(); }

@@ -139,6 +139,8 @@ const skidNear = d => { const s = LR.skid, p = G.player; return !!s && s.k >= 1 
 function skidModel() {
   if (typeof makeSkid === 'function') return makeSkid(); const v = roadBuggy(false), a = cvActor('sand_raider'); a.position.set(0, 0.1, -0.1); v.add(a); v.userData.rider = a; const M = cvMats(), p = cvPut(v); p(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 5), M.dark, -0.4, 1.7, -1); p(new THREE.PlaneGeometry(0.7, 0.42), mat('#ff8a1a', { side: THREE.DoubleSide }), -0.4, 2.7, -1.36, 0, Math.PI / 2); return v;
 }
+// beside the buggy, on the side away from the wagons
+const skidBeside = () => ({ x: G.player.x / PX + 1.5, z: CV.mid + (G.player.y / PX > CV.mid ? 1 : -1) * Math.max(11.5, Math.abs(G.player.y / PX - CV.mid) + 3.6) });
 function skidComes(at = { x: 63.5, z: 78.6 }) { if (LR.skid) return; const v = skidModel(); CV.root.add(v); LR.skid = { v, x: -30, z: at.z + 6, k: 0, at, t: 0 }; }
 function viewSkid(dt) {
   const s = LR.skid; if (!s) return; s.t += dt; if (s.away) { s.x -= dt * 8 + s.away * dt * 6; s.away += dt; s.z += dt * 3; if (s.x < -40) { cvDrop(s.v); LR.skid = null; return; } } else { const tx = s.at.x + Math.sin(s.t * 0.6) * 1.2, tz = s.at.z + Math.sin(s.t * 0.9) * 0.5; s.x += clamp(tx - s.x, -14 * dt, 14 * dt); s.z += clamp(tz - s.z, -4 * dt, 4 * dt); if (Math.abs(tx - s.x) < 2) s.k = 1; }
@@ -331,12 +333,12 @@ Object.assign(OWN_STEPS, {
   k_buggy: {
     at: () => { if (!G.kart) return nearestArm(); const p = G.player; let b = null; for (const e of keshCarts()) { const d = dist(e.x, e.y, p.x, p.y); if (!b || d < b.d) b = { d, e }; } return b ? { x: b.e.x, y: b.e.y, label: 'Push it away!' } : null; }, hint: () => 'Press E at a wooden arm. Slide into the rust carts with Shift.',
     begin() { RAID.mode = 'waves'; RAID.quiet = 5; LR.nag = 0; RAID.plan = () => (G.kart || G.prog.story.count ? { carts: 2, crew: G.kart ? [] : undefined, only: G.kart ? 'road' : undefined, x: G.player.x / PX + 5 } : { carts: Math.min(2, raidSize().carts) }); templePasses(); },
-    step(dt) { if (!G.kart && !LR.drop && (LR.nag += dt) > 40) { LR.nag = 0; keshSay('M14'); } if (G.kart) { LR.nag = 0; if (!RAID.live) RAID.quiet = Math.min(RAID.quiet, 3.5); } },
+    step(dt) { if (!G.kart && !LR.drop && (LR.nag += dt) > 40) { LR.nag = 0; keshSay('M14'); } if (G.kart) { LR.nag = 0; if (!RAID.live) RAID.quiet = Math.min(RAID.quiet, 3.5); } const gone = G.kart && kindly() && RAID.live && !keshCarts().length; LR.noCart = gone ? (LR.noCart || 0) + dt : 0; if (LR.noCart > 5) { LR.noCart = 0; raidWave(RAID.plan()); } /* raiders still aboard kept the next carts away for two minutes */ },
     kill(e) { const s = G.prog.story; if (!e.cart || s.count >= 4) return; s.count++; toast(`${s.count} of 4 carts chased off`, '#5ff0ff', 2500); sfx('coin'); saveGame(); if (s.count >= 4) { const at = R.landN; setTimeout(() => { if (G.running && R.landN === at && stepIs('k_buggy')) { keshSay('M26'); completeStep(); } }, 1200); } },
   },
   k_race: {
     at: () => (LR.skid && LR.skid.k ? { x: LR.skid.x * PX, y: LR.skid.z * PX } : deckMark(62.5, 72)), hint: () => 'Skid drives beside the convoy, with an orange flag. Press E beside him.',
-    begin() { RAID.mode = 'waves'; RAID.plan = null; RAID.quiet = 13; LR.raceT = 3.2; LR.called = 0; }, step(dt) { LR.raceT -= dt; if (!LR.called && LR.raceT < 0 && !remarksBusy()) { LR.called = 1; keshSay('M27', 'M28', 'M29'); skidComes(); } if (LR.skid && skidNear(4.5) && !G.nearPlace && !G.kart && G.player.deck === 1) G.nearPlace = { kind: 'odd', text: 'race Skid to the Needle', use: () => raceSkid() }; },
+    begin() { RAID.mode = 'waves'; RAID.plan = null; RAID.quiet = 13; LR.raceT = 3.2; LR.called = 0; }, step(dt) { LR.raceT -= dt; if (!LR.called && LR.raceT < 0 && !remarksBusy()) { LR.called = 1; keshSay('M27', 'M28', 'M29'); skidComes(G.kart && kindly() ? skidBeside() : undefined); } if (G.kart && kindly() && LR.skid && !LR.skid.away) { const q = skidBeside(); if ((q.z > CV.mid) === (LR.skid.at.z > CV.mid)) LR.skid.at = q; } /* whoever sits in the buggy is met there */ if (LR.skid && skidNear(4.5) && !G.nearPlace && !G.kart && G.player.deck === 1) G.nearPlace = { kind: 'odd', text: 'race Skid to the Needle', use: () => raceSkid() }; },
   },
   k_chains: {
     at: () => { const p = G.player; let b = null; for (const e of LR.hooks) { const d = dist(e.x, e.y, p.x, p.y); if (!b || d < b.d) b = { d, e }; } return b ? { x: b.e.x, y: b.e.y - 60 } : LR.wants ? deckMark(HOOKS[0][0], 71.5) : null; }, hint: () => 'Hit the hooks on the right side of the convoy until they let go.',

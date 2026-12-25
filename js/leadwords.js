@@ -47,14 +47,15 @@ function blightMark() {
 
 // ---------- Kesh, the Long Road ----------
 // Beside the convoy the sand runs under the wheels: forwards and back is quicker and slower, left and right are the sides.
-function driveTo(x, z, m, who) { const p = G.player, dx = x - p.x / PX, dz = z - p.y / PX; return Math.hypot(dx, dz) < m ? '' : Math.abs(dz) > Math.max(m * 0.6, Math.abs(dx)) ? `Hold ${K(dz > 0 ? 'd' : 'a')} to steer to ${who}` : dx > 0 ? `Hold ${K('w')} to catch up with ${who}` : `Hold ${K('s')} and let ${who} come`; }
+function driveTo(x, z, m, who) { const p = G.player, px = p.x / PX, pz = p.y / PX, dx = x - px, dz = z - pz; if (px > CV.x0 - 2 && px < CV.x1 + 3 && (pz > CV.mid) !== (z > CV.mid) && Math.abs(pz - CV.mid) > 5) return `Hold ${K('w')} to pass the front of the convoy`; if (px >= CV.x1 && Math.abs(pz - CV.mid) < 9 && dx < 0) return `Hold ${K(z > CV.mid ? 'd' : 'a')} to steer to ${who}`; return Math.hypot(dx, dz) < m ? '' : Math.abs(dz) > Math.max(m * 0.6, Math.abs(dx)) ? `Hold ${K(dz > 0 ? 'd' : 'a')} to steer to ${who}` : dx > 0 ? `Hold ${K('w')} to catch up with ${who}` : `Hold ${K('s')} and let ${who} come`; }
 const raiderNear = () => boarders().filter(q => q.raider && !q.hook)[0];
 const armWords = what => (G.nearPlace && /buggy|Wyrm/.test(G.nearPlace.text || '') ? pressHere(what) : 'Go to the wooden arm at the rail');
 Object.assign(LEADS, {
   k_drop: { busy: () => !!CV.fly, now: () => (LR.hatch ? (LR.hatch.t > 2 ? pressHere('to jump') : 'Wait for the green lamp') : 'Look. You fly down') },
   k_run: { done: () => (LR.wave >= 3 ? ['The raiders'] : []), now() { const e = LR.wave < 3 && raiderNear(); return e ? (heroNear({ x: e.x / PX, z: e.y / PX }, 3) ? 'Click to push the raider over the rail' : 'Go to the raider') : G.nearNpc && G.nearNpc.id === 'zara' ? pressHere('to talk to Zara') : 'Go along the wagons to the striped roof'; } },
+  voss: { now: () => (!walkOwed() ? null : !WALK.on ? (WALK.at && heroNear(WALK.at, 9) ? 'Walk up to Voss' : 'Go to Voss. He stands under the Gate') : WALK.stage === 'lift' ? `Hold ${K(' ')} to lift your spear` : WALK.stage === 'drawn' || WALK.film ? '' : `Hold ${K('w')} and walk beside Voss`) },
   k_buggy: { now() { if (!G.kart) return armWords('to take the sail buggy'); const p = G.player, e = keshCarts().sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0], dx = e && (e.x - p.x) / PX; return !e ? 'Wait. More rust carts come' : dx > 3 ? `Hold ${K('w')} to catch up with the cart` : dx < -3 ? `Hold ${K('s')} and let the cart come` : `Hold ${K(e.y > p.y ? 'd' : 'a')} to push the cart off the road`; } },
-  k_race: { now: () => (G.nearPlace && /^race Skid/.test(G.nearPlace.text || '') ? pressHere('to race Skid') : LR.skid && LR.skid.k ? G.kart ? driveTo(LR.skid.x, LR.skid.z, 5.5, 'Skid') || pressHere('to race Skid') : 'Go to the orange flag at the rail' : 'Wait at the rail. Skid comes') },
+  k_race: { now: () => (G.nearPlace && /^race Skid/.test(G.nearPlace.text || '') ? pressHere('to race Skid') : LR.skid && LR.skid.k ? G.kart ? driveTo(LR.skid.x, LR.skid.z, 5.5, 'Skid') || pressHere('to race Skid') : 'Go to the orange flag at the rail' : G.kart ? 'Wait. Skid comes to you' : 'Wait at the rail. Skid comes') },
   k_chains: { now() { const p = G.player, e = LR.hooks.reduce((b, q) => (!b || dist(q.x, q.y, p.x, p.y) < dist(b.x, b.y, p.x, p.y) ? q : b), null); return !e ? (LR.off >= 3 ? 'Look. The road is free' : 'Go to the right rail and wait') : heroNear({ x: e.x / PX, z: e.y / PX }, 2.6) ? 'Click to hit the hook' : 'Go to the hook at the rail'; } },
   k_boss: { now: () => (raxaHere() ? (LR.swerve && LR.swerve.horn ? 'The horn. Stand in the middle of the deck' : LR.acts && LR.acts.n === 2 ? 'Click to hit the red wheel' : `Click to hit Raxa. ${K('shift')} rolls away`) : G.nearPlace && G.nearPlace.text === 'swing over' ? pressHere('to swing over') : 'Go to the right rail of the buggy wagon') },
   k_back: { busy: () => LR.rose < 1, now: () => (LR.rose < 1 && !LR.wyrm ? 'Look out over the sand' : armWords('to drive onto the Wyrm')) },
@@ -96,7 +97,12 @@ Object.assign(LEADS, {
 // ---------- Limoges ----------
 // Where to go is known already (earthGoal in js/earthtale.js); with the guide on it carries a mark and a name, and every job says its one next thing.
 const LEAD_PLACES = { kiln: 'The old kiln', busstop: 'The bus stop', sidedoor: 'The side door of the station', cage: 'The ball court', cabin: 'The cabin at the bridge', quay: 'The quay', cattle: 'The cows', bell: 'The bell', leonie: 'The end of the road' };
-const earthLead = () => { const g = G.planet.id === 'earth' && !TALE.running && earthGoal(); if (!g) return null; const J = EARTH_JOBS[g.id]; return { x: g.x * PX, y: g.z * PX, label: g.id === 'car' ? 'A car' : g.id === 'ship' ? 'The Lumen' : J ? (earthJob ? 'The next place' : LEAD_PLACES[J.place]) : 'The next place' }; };
+// One lamp is chosen and kept: the one nearest by the crow changes at every corner. Whoever has found a car is led to the first lamp at once.
+function townGoal() {
+  const s = earthStep(), on = s === 'e_ticket' && drove(), x = G.player.x / PX, z = G.player.y / PX; if (!earthJob && guided() && (on || s === 'e_lamps') && !(TALE.pick && jobOpen(TALE.pick))) TALE.pick = lampNearest(x, z);
+  if (on && TALE.pick) { const q = earthPlaces()[EARTH_JOBS[TALE.pick].place]; return { x: q.x, z: q.z, id: TALE.pick, line: null }; } return earthGoal();
+}
+const earthLead = () => { const g = G.planet.id === 'earth' && !TALE.running && townGoal(); if (!g) return null; const J = EARTH_JOBS[g.id], w = J && !earthJob && npcPos(NPC_BY_ID[J.who]), who = w && Math.hypot(w.x / PX - g.x, w.y / PX - g.z) < 12 && !G.kart; /* on foot to the one who asks, not to the spot beside */ return { x: who ? w.x : g.x * PX, y: who ? w.y : g.z * PX, label: g.id === 'car' ? 'A car' : g.id === 'ship' ? 'The Lumen' : J ? (earthJob ? 'The next place' : LEAD_PLACES[J.place]) : 'The next place' }; };
 const JOB_WORDS = {
   e_plates: () => (G.kart ? 'Drive to the sea. Gently, the plates may break' : 'Go to the van with the plates'),
   e_bus: () => (G.kart ? (JW.bus && JW.bus.phase === 'home' ? 'Drive the bus back to its stop' : 'Follow the bus') : JW.bus && JW.bus.phase === 'home' ? pressHere('at the bus to drive it') : 'Go to the bus'),
@@ -108,10 +114,13 @@ const JOB_WORDS = {
   e_bell: () => (EJ.bell && EJ.bell.near ? `Hold ${K(' ')}. Let go when the bell comes` : 'Go to the end of the beam'),
   e_search: () => 'Follow the candles. Light them',
 };
+function jobAsker() { // somebody with a job stands there
+  const id = JOB_IDS.find(q => jobOpen(q) && (G.nearNpc && G.nearNpc.id === EARTH_JOBS[q].who || G.kart && nearMark(questTarget(), 9) && TALE.pick === q)); if (!id) return ''; const n = CHARACTERS[EARTH_JOBS[id].who].name; return G.kart ? Math.abs(G.kart.speed) / PX > 1.5 ? `Hold ${K('s')} to stop here` : pressHere('to get out') : pressHere(`to talk to ${n}`);
+}
 const leadEarth = own => () => { if (G.planet.id !== 'earth') return nearMark(questTarget(), 3) ? pressHere('at the ship') : 'Go to the ship'; const near = G.nearPlace && !G.kart; return own(near) || ''; };
 const earthDone = () => JOB_IDS.filter(q => earthProg().done && earthProg().done[q]).slice(-2).map(q => LEAD_PLACES[EARTH_JOBS[q].place]);
 Object.assign(LEADS, {
-  e_ticket: { at: earthLead, now: leadEarth(near => (drove() ? 'Drive on. Follow the lights' : near ? pressHere(`to ${taskPlace().text}`) : 'Go to the car')) },
-  e_lamps: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? JOB_WORDS[earthJob]() : near ? pressHere(`to ${taskPlace().text}`) : 'Follow the lights to the next lamp')) },
-  e_under: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? JOB_WORDS[earthJob]() : near ? pressHere(`to ${taskPlace().text}`) : 'Follow the lights to the end of the road')) },
+  e_ticket: { at: earthLead, now: leadEarth(near => (drove() ? 'Follow the lights to the first lamp' : near ? pressHere(`to ${taskPlace().text}`) : 'Go to the car')) },
+  e_lamps: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? JOB_WORDS[earthJob]() : jobAsker() || (near ? pressHere(`to ${taskPlace().text}`) : 'Follow the lights to the next lamp'))) },
+  e_under: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? JOB_WORDS[earthJob]() : jobAsker() || (near ? pressHere(`to ${taskPlace().text}`) : 'Follow the lights to the end of the road'))) },
 });

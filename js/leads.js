@@ -15,7 +15,7 @@ const LEADS = {}, LED = { key: '', t: 0, best: 1e9, offer: '', offerT: 0, showAt
 const guided = () => !!G.prog && !!G.prog.guide;
 const leadStep = () => goalStep(), leadOf = s => LEADS[s.id] || {};
 const nearMark = (t, m) => !!t && dist(t.x, t.y, G.player.x, G.player.y) / PX < m;
-const foeNear = m => G.enemies.some(e => !e.dead && !e.sleeping && dist(e.x, e.y, G.player.x, G.player.y) / PX < m);
+const foeNear = (m, kind) => G.enemies.some(e => !e.dead && !e.sleeping && (!kind || e.type === ENEMY_TYPES[kind] || e.type.id === kind) && dist(e.x, e.y, G.player.x, G.player.y) / PX < m);
 
 // What the card says for a step nobody wrote an entry for: by its kind.
 function leadNow(s) {
@@ -27,7 +27,7 @@ function leadNow(s) {
     case 'collect': return foeNear(9) ? 'Click to hit the machines' : t && t.item ? `Walk over the ${s.item.toLowerCase()}` : 'Follow the lights to the next machine';
     case 'reach': return `${trailSay()}`;
     case 'activate': return G.nearPoint ? `Press ${e}, and stay close` : 'Go to the mark';
-    case 'boss': return foeNear(16) ? `Click to hit. ${K('shift')} rolls away from red ground` : `Go to ${ENEMY_TYPES[s.boss] ? ENEMY_TYPES[s.boss].name : 'the mark'}`;
+    case 'boss': return foeNear(16, s.boss) ? `Click to hit. ${K('shift')} rolls away from red ground` : foeNear(7) ? 'Click to hit the one next to you' : `Go to ${ENEMY_TYPES[s.boss] ? ENEMY_TYPES[s.boss].name : 'the mark'}`;
     case 'ship': case 'travel': return G.nearShip ? ship : 'Go to the ship';
   }
   return '';
