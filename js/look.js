@@ -115,6 +115,8 @@ const FIG_EDGE = new Float32Array(4); // released worlds: people and creatures g
   // Flat washes (Verdant, js/paint.js): what is not a figure loses the small pattern of its pictures and its relief, and tells the last pass so (alpha 0).
   C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFig; // three.js tells only the vertex shader that a thing has bones\n#endif'; const flat = '#ifdef FOG_EXP2\n if ( vFig < 0.5 )'; // mood: FOG_EXP2 is only there in a painted world (fogKind below): everywhere else these lines are not in the program at all
   const put = (chunk, a, b) => { if (!C[chunk].includes(a)) throw new Error('shader code of three.js has changed: ' + chunk); C[chunk] = C[chunk].replace(a, b); };
+  // The picture of the shadows has an end: they fade over its last metres instead of being cut off along a line.
+  { const c = C.shadowmap_pars_fragment, i = c.indexOf('float getShadow('), j = c.indexOf('return shadow;', i); if (i < 0 || j < 0) throw new Error('shadow code of three.js has changed'); C.shadowmap_pars_fragment = c.slice(0, j) + 'vec2 se = abs( shadowCoord.xy - 0.5 ); return mix( shadow, 1.0, smoothstep( 0.44, 0.5, max( se.x, se.y ) ) );' + c.slice(j + 14); }
   C.map_pars_fragment += '\nuniform vec4 uWash;'; // x: how flat, y: how much coarser the pictures are, z: how wet, w: 1 while the last pass wants to know what is a figure
   put('map_fragment', 'vec4 sampledDiffuseColor = texture2D( map, vUv );', `vec4 sampledDiffuseColor = texture2D( map, vUv );\n ${flat} if ( uWash.x > 0.0 ) sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, texture2D( map, vUv, uWash.y ).rgb, uWash.x );\n#endif`);
   put('normal_fragment_maps', 'mapN.xy *= normalScale;', `mapN.xy *= normalScale;\n ${flat} mapN.xy *= 1.0 - uWash.x;\n#endif`);
@@ -215,9 +217,15 @@ function updateOccluder() {
 }
 const tmpSize = new THREE.Vector2();
 
-const LEAF = { uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uTrunkNear: { value: 0 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+const LEAF = { uShadeDeep: { value: 119 }, uLeafTone: { value: new THREE.Color(1, 1, 1) }, uLeafNear: { value: 1.9 }, uTreeFar: { value: 1 }, uTrunkNear: { value: 0 }, uLeafSky: { value: new THREE.Color(0) }, uLeafSun: { value: new THREE.Color(0) }, uLeafDir: { value: new THREE.Vector3(0, 1, 0) } };
+// A leaf in the shade of other leaves is not in the shade of a wall. The picture of the shadows knows how far behind the outermost leaf it hangs: the first metre and a half glows warm, and the heart of a crown keeps a rest. A dark leaf lets through more than it throws back, hence the root. leafy: how much of a leaf this point is.
+const LEAF_DEEP = 'float leafThrough( sampler2D m, vec4 c, float s ) { vec3 p = c.xyz / c.w; if ( s > 0.99 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0 ) return 0.0; return ( 1.0 - s ) * ( 0.36 + 0.20 * exp( - max( 0.0, p.z - unpackRGBAToDepth( texture2D( m, p.xy ) ) ) * uShadeDeep / 1.5 ) ); }';
+function leafShade(sh, leafy) {
+  const C = THREE.ShaderChunk, a = /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)) : 1\.0;/; if (!a.test(C.lights_fragment_begin)) throw new Error('light code of three.js has changed');
+  sh.fragmentShader = 'uniform float uShadeDeep;\n' + sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n${LEAF_DEEP}\n#endif`).replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace(a, (_, get) => `if ( directLight.visible && receiveShadow ) { float ls = ${get}; reflectedLight.directDiffuse += directLight.color * vec3( 1.0, 0.86, 0.46 ) * BRDF_Lambert( 0.35 * sqrt( material.diffuseColor ) ) * ( ${leafy} ) * leafThrough( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], ls ); directLight.color *= ls; }`));
+}
 function leafLight(sh) {
-  Object.assign(sh.uniforms, LEAF);
+  Object.assign(sh.uniforms, LEAF); leafShade(sh, '1.0');
   // No two plants are the same green: some older and yellower, some darker, and the crown is lighter on its sunny side.
   sh.vertexShader = 'varying float vLeafV;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     vLeafV = 0.5;
@@ -436,6 +444,15 @@ function lightSteps() {
   const S = R.sun, H = R.hemi, f = R.scene.fog; inSteps(S.color); inSteps(H.color); inSteps(H.groundColor); if (f) inSteps(f.color); inSteps(LEAF.uLeafSky.value); inSteps(LEAF.uLeafSun.value);
   S.intensity = oneStep(S.intensity / 4) * 4; H.intensity = oneStep(H.intensity / 4) * 4; for (let i = 0; i < 4; i++) FIG_EDGE[i] = oneStep(FIG_EDGE[i]); SUN_BARS[2] = Math.round(SUN_BARS[2] * 256) / 256; if (SUN_BARS[2] > 0) SUN_BARS[3] = Math.round(SUN_BARS[3] * 8) / 8;
 }
+// Since houses, trees and hills throw shadows, more of the dark is dark. The sky gives back what the ground lost there: measured, so that paths and enemies are as easy to find as before. By day, at night, in a storm.
+const FIG_SHADE = { verdant: 3.3 }; // in the shade of the giant trees by day people and creatures get an edge of sky light, the ground does not: as easy to find as in the sun
+const SHADE_SKY = { none: [0, 0, 0], haven: [0.30, 0.15, 0], verdant: [0.30, 0.35, 0.34], kesh: [0.36, 0.35, 0], nocturne: [0, 0.7, 0] };
+// The box of the shadows follows the hero, but only in whole points of its picture: between two points every edge would crawl along with each step.
+const snapX = new THREE.Vector3(), snapY = new THREE.Vector3();
+function sunSnap(at, d) { // at: where the box looks, d: towards the sun
+  const S = R.sun.shadow, c = S.camera, t = (c.right - c.left) / S.mapSize.x; snapX.set(d.z, 0, -d.x).normalize(); snapY.crossVectors(d, snapX);
+  const x = at.dot(snapX), y = at.dot(snapY); return at.addScaledVector(snapX, Math.round(x / t) * t - x).addScaledVector(snapY, Math.round(y / t) * t - y);
+}
 function updateLook(dt, px, pz, theme) {
   LAVA_TIME.value += dt || 0; moodStep(dt || 0); const storm = MOOD.storm; // js/mood.js
   const L = lookOf(G.planet), night = nightAmount(), k = 1 - Math.pow(0.2, dt || 0.016);
@@ -478,12 +495,13 @@ function updateLook(dt, px, pz, theme) {
   { const x = FOGU.sunDir[0], z = FOGU.sunDir[2], l = Math.hypot(x, z) || 1; SUN_BARS[0] = x / l; SUN_BARS[1] = z / l; SUN_BARS[2] = L.bars && !G.flight && LAND.dark < 0.5 ? L.bars * (1 - night) * (1 - 0.4 * storm) : 0; SUN_BARS[3] = SUN_BARS[2] > 0 ? (x * px + z * pz) / l + 34 : G.flight ? 0 : L.glare || 0; }
   tmpV.set(L.sunDir[0], Math.max(L.low || 0.3, L.sunDir[1] * (1 - 0.45 * dusk) + 0.22 * night), L.sunDir[2]).normalize();
   const lift = hillAt(px, pz);
-  R.sun.target.position.set(px, lift, pz);
-  R.sun.position.set(px + tmpV.x * 60, lift + tmpV.y * 60, pz + tmpV.z * 60);
-  { const c = R.sun.shadow.camera, n = L.real && L.sunDir[1] < 0.35 ? 16 : 1; if (c.near !== n) { c.near = n; c.far = n > 1 ? 96 : 120; R.sun.shadow.bias = n > 1 ? -0.0007 : -0.0005; c.updateProjectionMatrix(); GFX.shadowDue = true; } } // under a low sun the box of the shadows lies flat and swallowed half a town
+  sunSnap(R.sun.target.position.set(px, lift, pz), tmpV);
+  R.sun.position.copy(R.sun.target.position).addScaledVector(tmpV, 60);
+  { const c = R.sun.shadow.camera, n = L.real && L.sunDir[1] < 0.35 ? 16 : 1; if (c.near !== n) { c.near = n; c.far = n > 1 ? 96 : 120; LEAF.uShadeDeep.value = c.far - c.near; R.sun.shadow.bias = n > 1 ? -0.0007 : -0.0005; c.updateProjectionMatrix(); GFX.shadowDue = true; } } // under a low sun the box of the shadows lies flat and swallowed half a town
   // Fill from the camera side and from the sky, so shaded faces keep their colour.
   const F = L.day.fill * (1 - night) * (L.real ? MOOD.fill || 1 : 1) + L.night.fill * night;
-  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) + 0.7 * MOOD.flash;
+  const K = SHADE_SKY[G.planet && G.planet.id] || SHADE_SKY.none;
+  R.hemi.intensity = 1.52 * F * (L.lit || 1) * (1 + 0.15 * storm) * (1 + mix(K[0], K[1], night) + K[2] * storm) + 0.7 * MOOD.flash;
   // Leaves let light through: a share of the sky, and a glow when the sun is behind them.
   LEAF.uLeafSky.value.copy(R.skyColor).lerp(lookC.set('#ffffff'), L.real ? 0.12 : 0.4).multiplyScalar((L.real ? 0.55 : 0.85) * F); // bible 1.3: leaves are not lamps
   LEAF.uLeafSun.value.copy(R.sun.color).multiplyScalar((L.real ? 0.22 : 0.34) * P * (1 - 0.5 * storm));
@@ -491,7 +509,7 @@ function updateLook(dt, px, pz, theme) {
   // The shade is lit by the sky above, not by the glow at the horizon: warm sun, cooler shadows.
   { const lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; lookC.copy(R.skyTop); lookC.multiplyScalar(lum(R.skyColor) / Math.max(0.01, lum(lookC))); R.hemi.color.copy(R.skyColor).lerp(lookC, L.real ? 0.6 : 0.38).lerp(lookC.set('#ffffff'), L.real ? 0.22 : 0.35); if (L.ambient) R.hemi.color.set(L.ambient); if (L.fillSky) R.hemi.color.set(L.fillSky).lerp(lookC.set(L.nightSky), night); }
   R.hemi.groundColor.set(theme.ground).lerp(lookC.set('#8a8070'), 0.65).multiplyScalar(L.real ? 1.0 : 1.5); if (L.below) R.hemi.groundColor.set(L.below).multiplyScalar(1.35); if (L.fillLand) R.hemi.groundColor.set(L.fillLand).multiplyScalar(1 - 0.4 * night); // the shade is cold: only the sun and the fires are warm
-  if (L.real) { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3; FIG_EDGE.set([mix(c.r, l, 0.5) * 0.72, mix(c.g, l, 0.5) * 0.72, mix(c.b, l, 0.5) * 0.72, 0.06]); } else FIG_EDGE.fill(0);
+  { const c = R.hemi.color, l = (c.r + c.g + c.b) / 3, k = 0.72 * (L.real ? 1 : (G.planet && FIG_SHADE[G.planet.id] || 0) * (1 - night)); FIG_EDGE.set([mix(c.r, l, 0.5) * k, mix(c.g, l, 0.5) * k, mix(c.b, l, 0.5) * k, L.real ? 0.06 : 0]); }
   // light thrown back by the ground: no black undersides
   lightSteps();
   if (R.rim) {
