@@ -454,6 +454,7 @@ function updateSpace(F, dt) {
 // ---------- After landing ----------
 
 function closeFlight(F, skipped) {
+  if (G.told) return; // a flight she only tells is none (js/fifth.js)
   const log = spaceLog();
   if (F.ep) { log.seen[F.ep.id] = true; }
   givePromised(F);

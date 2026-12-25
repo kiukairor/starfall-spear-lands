@@ -197,10 +197,15 @@ function closeHill(F) { // the flight goes on, or somebody has skipped it
 
 // ---------- The last picture ----------
 
+// Here the name of the game does not slam in: it is simply there.
+function lastTitle() {
+  if (!document.getElementById('last-title')) { const css = document.createElement('style'); css.id = 'last-title'; css.textContent = 'body.last-title #cine-cap.big { left: 0; right: 0; bottom: 45vh; padding: 0 16.6vh 0 0; text-align: center; } body.last-title #cine-cap.big.show { animation: capin 3.6s 0.9s ease-out both; } body.last-title #cine-cap b { font-style: normal; font-weight: 500; font-size: clamp(38px, 5vw, 84px); letter-spacing: 0.14em; line-height: 1.1; color: #e6dfd0; } body.last-title #cine-cap.big span { max-width: none; margin-top: 10px; font-size: clamp(17px, 1.6vw, 25px); color: #b08a4a; }'; document.head.appendChild(css); }
+  document.body.classList.add('last-title');
+}
 // Pyra, from far away: the black disc with its burning rim, six stones, somebody sitting on the last one, and a hand's width of rain.
 // It is a small scene of its own, drawn instead of the world you are standing in (js/render3d.js, R.picture).
 function rainPicture() {
-  if (!document.getElementById('last-title')) { const css = document.createElement('style'); css.id = 'last-title'; css.textContent = 'body.last-title #cine-cap.big { left: 0; right: 0; bottom: 45vh; padding: 0 16.6vh 0 0; text-align: center; } body.last-title #cine-cap.big.show { animation: capin 3.6s 0.9s ease-out both; } body.last-title #cine-cap b { font-style: normal; font-weight: 500; font-size: clamp(38px, 5vw, 84px); letter-spacing: 0.14em; line-height: 1.1; color: #e6dfd0; } body.last-title #cine-cap.big span { max-width: none; margin-top: 10px; font-size: clamp(17px, 1.6vw, 25px); color: #b08a4a; }'; document.head.appendChild(css); } document.body.classList.add('last-title'); // here the name of the game does not slam in: it is simply there
+  lastTitle();
   const s = new THREE.Scene(), O = new THREE.Vector3(-5200, 0, -5200), g = new THREE.Group(), cam = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.3, 1400), u = { T: SC_TIME }; g.position.copy(O); s.add(g);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float T; varying vec3 vD; ${HZ_NOISE} void main() { vec3 d = normalize(vD); float h = d.y, c = n2(vec2(d.x * 5.0 / (abs(h) + 0.18) + T * 0.006, 2.0 / (abs(h) + 0.18))) * 0.6 + n2(vec2(d.x * 14.0 / (abs(h) + 0.2), 5.0 / (abs(h) + 0.2) + T * 0.01)) * 0.4; vec3 col = mix(vec3(0.235, 0.085, 0.045), vec3(0.030, 0.022, 0.034), smoothstep(-0.02, 0.34, h + (c - 0.5) * 0.20)); col *= 0.75 + 0.5 * c; gl_FragColor = vec4(col, 1.0);

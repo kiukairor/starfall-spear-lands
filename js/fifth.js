@@ -25,7 +25,7 @@ const FIFTH_SAYS = {
   pyra: ['aria', 'The fifth. Furthest of all, out of the circle. A child will catch it. We have already said thank you.'],
 };
 
-const FIFTH = { film: null, k: 0, put: 0, fill: 0, fade: 0, world: null, air: null, sun: false, told: false };
+const FIFTH = { film: null, k: 0, put: 0, fill: 0, fade: 0, face: null, world: null, air: null, sun: false, told: false };
 // Where you stand to do it (in the metres of the stones, js/gate.js), and the way the key goes: out of the hand, over the stone, down.
 const FIFTH_AT = [2.40, -1.72], fifthV = new THREE.Vector3(), fifthW = new THREE.Vector3(), fifthC = new THREE.Color();
 function fifthPlace() { const [x, z] = pedAt(...FIFTH_AT), [a, b] = pedAt(...PED.spots[4]), p = G.player; p.x = x * PX; p.y = z * PX; p.angle = R.cam.yaw = Math.atan2(b - z, a - x); p.dashT = 0; }
@@ -56,10 +56,10 @@ const lineTime = l => (Voice.heard(...l) ? 0.4 : Voice.slow(fillName(l[1]))); //
 // While she says it: you with the key, seen from her stone; the two of you under the ring; her alone, where she says who fell; and what you have to do.
 const fifthEye = (o, q) => { const s = pedAt(q[0], q[2]); return o.set(s[0], terrainY(PED.x, PED.z) + q[1], s[1]); };
 const FIFTH_EYES = [[[4.35, 1.56, 0.62], [2.42, 1.44, -1.72], 33], [[5.6, 1.35, 4.0], [1.35, 1.72, -1.5], 40], [[2.95, 1.40, 3.35], [2.35, 2.62, -6.6], 41], [[1.05, 1.62, 3.1], [0.02, 1.42, 0], 32]];
-function fifthTalks(done) { const v = PED.view; FIFTH.k = FIFTH.put = 0; v.userData.keys.forEach(k => { k.userData.go = null; }); fifthPlace(); R.handsFree = true; R.heroPose = fifthArms; PED.film = false; GV.film = [0.15, 0, 4, 0]; PED.hold = true; PED.held = { world: R.world, k: 0, i: -1, t: 0 }; fifthKeys(); fifthTurn(0); CV.cam = fifthCam; document.body.classList.add('look-out'); done(); }
+function fifthTalks(done) { const v = PED.view; FIFTH.k = FIFTH.put = 0; v.userData.keys.forEach(k => { k.userData.go = null; }); fifthPlace(); R.handsFree = true; R.heroPose = fifthArms; PED.film = false; GV.film = [0.15, 0, 4, 0]; PED.hold = true; PED.held = { world: R.world, k: 0, i: -1, t: 0 }; FIFTH.face = 0; fifthKeys(); CV.cam = fifthCam; document.body.classList.add('look-out'); done(); }
 function fifthCam(pos, look, dt) {
   const H = PED.held, d = G.dialogue; if (!PED.hold || !H || H.world !== R.world || !d && !G.cine && (H.gone = (H.gone || 0) + dt) > 1.5) { R.heroPose = null; stonesOff(); return CAMERA_FOV; }
-  const n = d ? d.lines.length : 0, i = !d || d.i >= n - 1 ? 2 : [0, 1, 3, 3][d.i] ?? 1; if (H.i !== i) { H.i = i; H.t = 0; } H.t += dt; if (d || !G.cine) fifthTurn(0); const [a, b, fov] = FIFTH_EYES[i], k = 1 - Math.exp(-H.t * 0.16); fifthEye(pos, a); fifthEye(look, b);
+  const n = d ? d.lines.length : 0, i = !d || d.i >= n - 1 ? 2 : [0, 1, 3, 3][d.i] ?? 1; if (H.i !== i) { H.i = i; H.t = 0; } H.t += dt; FIFTH.face = d || !G.cine ? 0 : FIFTH.face; const [a, b, fov] = FIFTH_EYES[i], k = 1 - Math.exp(-H.t * 0.16); fifthEye(pos, a); fifthEye(look, b);
   if (i !== 2) pos.lerp(fifthV.copy(look).setY(pos.y), 0.07 * k); R.ariaAt = fifthAria(0); return fov;
 }
 const FIFTH_LAMP = new THREE.Vector3();
@@ -67,7 +67,7 @@ function fifthAria(k) { // on her stone, and at last beside you
   fifthEye(FIFTH_LAMP, [mix(0, 1.62, k), mix(1.78, 1.74, k) + Math.sin(k * Math.PI) * 0.35 + Math.sin(G.time * 1.6) * 0.02, mix(0, -1.36, k)]); return FIFTH_LAMP;
 }
 function fifthKeys() { // four at home, one on its way
-  const v = PED.view; if (!v) return; const { keys, beams } = v.userData, home = FIFTH.k >= 1; keys.forEach((k, i) => { k.visible = true; if (i < 4) { k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = 0.075 * (1 - 0.8 * FIFTH.fill); } else { fifthKeyAt(FIFTH.k, k.position); k.scale.setScalar(fifthSize(FIFTH.k)); beams[i].material.opacity = home ? 0.075 * clamp(FIFTH.put, 0, 1) * (1 - 0.8 * FIFTH.fill) : 0; } });
+  const v = PED.view; if (!v) return; const { keys, beams } = v.userData, home = FIFTH.k >= 1; keys.forEach((k, i) => { k.visible = true; if (i < 4) { k.position.set(PED.spots[i][0], 1.62, PED.spots[i][1]); k.scale.setScalar(KEY_SIZE); beams[i].material.opacity = 0.075 * (1 - 0.8 * FIFTH.fill); } else { if (FIFTH.face !== null) fifthTurn(FIFTH.face); else fifthKeyAt(FIFTH.k, k.position); k.scale.setScalar(fifthSize(FIFTH.k)); beams[i].material.opacity = home ? 0.075 * clamp(FIFTH.put, 0, 1) * (1 - 0.8 * FIFTH.fill) : 0; } });
 }
 // While she speaks you look at her and hold it before you; then you turn to the stone (k from 0 to 1), and the key with you.
 function fifthTurn(k) {
@@ -84,7 +84,7 @@ function fifthStone(done) {
   const wait = { dur: 1e9, fov: FIFTH_EYES[2][2], tick: (t, dt) => {
     F.t += dt; const down = held('e'); if (!down) F.free = true; if (F.t > 1.3 && !F.on) { F.on = true; fifthWords(true); } const holds = down && F.free && F.t > 1.3; // a key still down from the talk does not count
     F.hold = holds ? F.hold + dt : Math.max(0, F.hold - dt * 1.7); if (F.had && !holds) F.idle = 99; F.had = holds; if (!holds) F.idle += dt; // whoever waits long, or lets go too early, sees the line grow, and nothing else
-    FIFTH.k = clamp(F.hold / FIFTH_HOLD, 0, 1); fifthKeys(); if (F.t < 1.3) fifthTurn(F.t / 1.2); R.ariaAt = fifthAria(0); const el = document.getElementById('lift-spear'); if (el && F.on) { el.style.setProperty('--h', FIFTH.k); el.classList.toggle('slow', F.idle > 20); } fifthAir(0.5 * (1 - easeIO(FIFTH.k)));
+    FIFTH.k = clamp(F.hold / FIFTH_HOLD, 0, 1); FIFTH.face = F.t < 1.2 ? F.t / 1.2 : null; if (FIFTH.face === null && F.t - dt < 1.2) G.player.angle = F.a0; fifthKeys(); R.ariaAt = fifthAria(0); const el = document.getElementById('lift-spear'); if (el && F.on) { el.style.setProperty('--h', FIFTH.k); el.classList.toggle('slow', F.idle > 20); } fifthAir(0.5 * (1 - easeIO(FIFTH.k)));
     if (FIFTH.k >= 1) { showLift(false); fifthAir(null); if (AUDIO.ctx && NATURE.out) { voice('sine', 210, 190, 0.09, 0.10, 0, 0.1, 0.002); hiss(0.05, 0.05, 'bandpass', 1400, 900, 0, 0.1, 1.2); } input.keys.delete('e'); wait.dur = G.cine.t; }
   }, at: (t, pos, look) => { eye(FIFTH_EYES[2][0], back, 0, pos, look); } };
   // It lies. For two seconds nothing at all happens. Then the light comes in from the rim, and when it is full, the bell.
@@ -95,11 +95,11 @@ function fifthStone(done) {
   const thanks = { dur: 12.5, fov: 30, start: () => { filmSay(...FIFTH_SAYS.thanks); }, tick: (t, dt) => { FIFTH.put += dt; fifthKeys(); FIFTH.fill = 1; F.face = t; R.ariaAt = fifthAria(easeIO(clamp((t - 0.04) / 0.34, 0, 1))); GV.film = [0.03, 0, 5, 0]; },
     at: (t, pos, look) => { const k = easeIO(t); fifthEye(pos, [3.02 + 0.10 * k, 1.60, -3.95 + 0.14 * k]); fifthEye(look, [2.22, 1.50, -1.72]); } };
   playCine([wait, fills, thanks], () => {
-    showLift(false); fifthAir(null); R.heroPose = null; FIFTH.film = null; FIFTH.k = 1; FIFTH.put = 9; FIFTH.fill = 1; FIFTH.world = R.world; PED.film = false; PED.held = null; PED.hold = false; GV.film = null; if (CV.cam === fifthCam) CV.cam = null; document.body.classList.remove('look-out'); R.handsFree = false; R.ariaAt = null; R.cam.ready = false; done();
+    showLift(false); fifthAir(null); R.heroPose = null; FIFTH.film = null; FIFTH.face = null; FIFTH.k = 1; FIFTH.put = 9; FIFTH.fill = 1; FIFTH.world = R.world; PED.film = false; PED.held = null; PED.hold = false; GV.film = null; if (CV.cam === fifthCam) CV.cam = null; document.body.classList.remove('look-out'); R.handsFree = false; R.ariaAt = null; R.cam.ready = false; done();
   }, { skip: false, rare: true });
 }
 // What the disc looks like while there is no film: full of light until you have flown through it.
-function fifthSettle() { const on = !!G.prog && !!G.planet && G.planet.id === 'pyra' && trueFifth() && stepIs('circle'); if (!FIFTH.film) { FIFTH.fill = on ? 1 : 0; if (on) FIFTH.k = 1; else if (!PED.hold) FIFTH.k = 0; } return FIFTH.fill; }
+function fifthSettle() { const on = !!G.prog && !!G.planet && G.planet.id === 'pyra' && trueFifth() && stepIs('circle'); if (!FIFTH.film) { FIFTH.fill = on ? 1 : 0; if (on) FIFTH.k = 1; else if (!PED.hold) { FIFTH.k = 0; FIFTH.face = null; } } return FIFTH.fill; }
 // The light of the disc on the land: out of the Gate, low, warm white; every stone throws its shadow towards you.
 function viewFifth() {
   viewPass(); if (!CV.cam && herLines()) CV.cam = lineCam; viewFreckle(twelfthFreckle() ? 1 : FRECKLE.k);
@@ -223,7 +223,7 @@ const radioCrackle = () => { if (AUDIO.ctx && NATURE.out) { hiss(0.09, 0.22, 'hi
 function lastPictures() {
   const win = typeof dayPicture === 'function', off = win ? DAY_OFF + 3.5 : 5.2, long = win ? DAY_LEN : 17, click = win ? DAY_OFF : 6, s = shipPos(), y = terrainY(s.x / PX, s.y / PX), once = {}, show = sec => { if (R.picture) R.picture.at(win ? sec : sec / long); if (sec >= click && !once.n) { once.n = 1; scoreLastNote(); } }, at = (t, pos, look) => { pos.set(s.x / PX + 9, y + 5, s.y / PX); look.set(s.x / PX, y + 2, s.y / PX); };
   return [
-    { dur: off, fov: 30, start: () => { if (win) dayPicture(); else rainPicture(); nightfall(1); dayWhite(0); scoreWindow(click); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => show(t * off), at },
+    { dur: off, fov: 30, start: () => { if (win) { lastTitle(); dayPicture(); } else rainPicture(); nightfall(1); dayWhite(0); scoreWindow(click); requestAnimationFrame(() => nightfall(0, 1.2)); }, tick: t => show(t * off), at },
     { dur: long - off, fov: 30, title: 'Starfall', cap: 'For everyone who looks up', tick: t => { show(off + t * (long - off)); nightfall(t > 0.9 ? (t - 0.9) / 0.1 : 0); }, at },
   ];
 }
@@ -260,7 +260,7 @@ function toldEnd() {
 const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
 // Whoever leaves in the middle of any of it (the Captain, a new game) leaves nothing behind.
 function fifthOff() {
-  fifthAir(null); showLift(false); FIFTH.film = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
+  fifthAir(null); showLift(false); FIFTH.film = FIFTH.face = null; FIFTH.k = FIFTH.put = FIFTH.fill = 0; G.told = null; FIFTH.day = false; PASS.on = PASS.alone = false; PASS.day = null; if (CV.cam === fifthCam || CV.cam === lineCam) { CV.cam = null; R.cam.ready = false; } if (PASS.star) { PASS.star.removeFromParent(); freeMade(PASS.star); PASS.star = null; } if (R.heroPose === fifthArms || R.heroPose === shoulderSpear) R.heroPose = null; R.handsFree = R.heroHide = G.firstMorning = DG.film = false; R.ariaAt = null; R.heroNod = 0; G.clearNight = 0; if (PED.hold) { PED.film = PED.hold = false; PED.held = null; GV.film = null; } document.body.classList.remove('look-out'); scoreScene(null);
 }
 // The child's hand, the bus and the lamp are asked for in time.
 function windowSoon() { if (typeof earthFetch === 'function') earthFetch(() => { if (typeof dayReady === 'function') dayReady(); }); }
