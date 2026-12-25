@@ -134,12 +134,14 @@ function streetWay(x0, z0, x1, z1) {
 const nodeNear = (x, z) => { const N = earthLanes().nodes; let b = 0, d = 1e9; N.forEach((n, i) => { const q = Math.hypot(n.x - x, n.z - z); if (q < d) { d = q; b = i; } }); return b; };
 function trolleyLoop() { if (TR.loop) return TR.loop; const N = TROLLEY_ROUND.map(q => nodeNear(q[0], q[1])), L = []; for (let i = 0; i < N.length; i++) L.push(...laneWay(N[i], N[(i + 1) % N.length])); return (TR.loop = L); }
 
+// A car of before in a street of today, or the other way round, goes home as soon as nobody looks. What drives keeps its body.
+const strayed = c => !c.loop && c.lanes.length > 0 && (isToday(c.kind) || !!TODAY_CARS[c.kind]) && typeof homeAt === 'function' && isToday(c.kind) !== homeAt(c.lanes[0].l.pts[0], c.lanes[0].l.pts[1]);
 function stepTraffic(dt) {
   const p = G.player, x = p.x / PX, z = p.y / PX, k = roadRide(); TR.off -= dt; for (const c of TR.clear) c.t -= dt; TR.clear = TR.clear.filter(c => c.t > 0); for (const [n, B] of TR.busy) for (let i = B.length - 1; i >= 0; i--) { B[i].t += dt; if (B[i].t > 16 || !TR.cars.includes(B[i].c)) B.splice(i, 1); void n; }
   { const s = shipPos(); TR.ship = s ? { x: s.x / PX, z: s.y / PX } : null; } // nobody drives through your ship
   TR.still = WHEELS.list.filter(c => (c.rec || c.dead) && c.k !== 'boat' && Math.abs(c.x - x) < 170 && Math.abs(c.z - z) < 170);
   if (k && k.hall) { TR.cars.length = 0; return; }
-  for (let i = TR.cars.length - 1; i >= 0; i--) { const c = TR.cars[i], d = Math.hypot(c.x - x, c.z - z); if (c.keep) continue; if (d > 175 || (c.wait > 12 || TR.off > 0 || c.s > c.sum[c.sum.length - 1] - 3) && !inSight(c.x, c.z) && d > 22) TR.cars.splice(i, 1); }
+  for (let i = TR.cars.length - 1; i >= 0; i--) { const c = TR.cars[i], d = Math.hypot(c.x - x, c.z - z); if (c.keep) continue; if (d > 175 || (c.wait > 12 || strayed(c) || TR.off > 0 || c.s > c.sum[c.sum.length - 1] - 3) && !inSight(c.x, c.z) && d > 22) TR.cars.splice(i, 1); }
   const max = Math.round(TR.max * (TR.off > 0 ? 0 : 1)); if (TR.first) { for (let i = 0; i < max * 2 && TR.cars.length < max; i++) spawnTraffic(x, z); TR.first = false; } else if ((TR.spawnT -= dt) <= 0) { TR.spawnT = 0.6; if (TR.cars.length < max) spawnTraffic(x, z); }
   for (const c of TR.cars) { driveTraffic(c, dt); WHEELS.moving.push({ x: c.x, z: c.z, h: c.h, v: c.what === 'foot' && c.wait > 2.5 ? Math.max(0.9, c.v) : c.v, len: c.W.len, wid: c.W.wid, own: false }); }
   if (!k && !G.cine) for (const c of TR.cars) { const W = c.W, dx = x - c.x, dz = z - c.z, e = Math.cos(c.h), s = Math.sin(c.h), a = dx * e + dz * s, b = -dx * s + dz * e, ha = W.len / 2 + 0.42, hb = W.wid / 2 + 0.42; if (Math.abs(a) < ha && Math.abs(b) < hb) { const sa = ha - Math.abs(a), sb = hb - Math.abs(b); if (sb < sa) { const m = Math.sign(b || 1) * sb; p.x -= s * m * PX; p.y += e * m * PX; } else { const m = Math.sign(a || 1) * sa; p.x += e * m * PX; p.y += s * m * PX; c.v = 0; } keepOnLand(p, p.r); } }

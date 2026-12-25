@@ -29,8 +29,11 @@ const ROAD_ROWS = {
   bus: { u: 40, top: 11, back: 2.5, stones: 0, road: { L: 5.4, b: 2.4, len: 10, wid: 2.5, lat: 6.2, brake: 5.8, lock: 0.72, tau: 0.45, ks: 9, tail: 1, pull: 0.5, gears: [0.22, 0.46, 0.72], roll: 0.012, dip: 0.0055, hz: 0.85, damp: 0.32, cam: [11.5, 3.6] } },
   tug: { u: 40, top: 9, back: 3, stones: 0, road: { L: 1.5, b: 0.6, len: 2.5, wid: 1.25, lat: 8.6, brake: 6.4, lock: 0.75, tau: 0.09, ks: 10, tail: 0.7, pull: 0.95, gears: [], roll: 0.003, dip: 0.004, hz: 2.4, damp: 0.6, cam: [5, 1.9] } },
   trolley: { u: 40, top: 12.5, back: 2.5, stones: 0, road: { L: 5.6, b: 2.5, len: 11, wid: 2.5, lat: 6.4, brake: 6.2, lock: 0.72, tau: 0.45, ks: 9, tail: 1, pull: 0.72, gears: [], roll: 0.0105, dip: 0.006, hz: 0.8, damp: 0.34, cam: [12, 3.6] } },
+  etown: { u: 40, top: 14.5, back: 4.5, stones: 0, road: { L: 2.44, b: 1.17, len: 3.6, wid: 1.66, lat: 10.2, brake: 9, lock: 0.62, tau: 0.12, ks: 10, tail: 0.45, pull: 1.12, gears: [], roll: 0.0052, dip: 0.0058, hz: 1.6, damp: 0.46, cam: [5.2, 1.55] } }, // of today: electric, heavy and low, pulls at once
+  family: { u: 40, top: 17, back: 4.5, stones: 0, road: { L: 2.68, b: 1.32, len: 4.36, wid: 1.84, lat: 9.2, brake: 8.8, lock: 0.58, tau: 0.17, ks: 8, tail: 0.48, pull: 0.95, gears: [0.3, 0.6], roll: 0.0085, dip: 0.0078, hz: 1.35, damp: 0.4, cam: [5.9, 1.72] } }, // of today: high and soft
   boat: { u: 40, top: 9, back: 2.2, stones: 0, road: { L: 3.4, b: 1.2, len: 6, wid: 1.9, lat: 3.4, brake: 2.1, lock: 0.75, tau: 0.75, ks: 1.5, tail: 1, pull: 0.5, gears: [], roll: -0.02, dip: -0.028, hz: 0.55, damp: 0.3, hull: true, cam: [7.4, 2.4] } },
 };
+ROAD_ROWS.taxi = ROAD_ROWS.family; // the same car with a lamp on its roof
 for (const k in ROAD_ROWS) VEHICLES[k] = ROAD_ROWS[k];
 const DRIVE = { g: 14, blue: 0.7, orange: 1.5, hop: 0.12, minDrift: 0.45 };
 const newRide = (heading = 0) => ({ speed: 0, heading, course: heading, st: 0, slide: 0, drift: 0, slipA: 0, away: 0, unwind: 0, boostT: 0, boostK: 0, air: 0, vy: 0, airT: 0, hopT: 0, landT: 0, landK: 0 });

@@ -3,7 +3,7 @@
 
 const FARE = { t: 4, wait: null, who: null, last: null };
 const FARE_PLACES = [['market', 'the market'], ['stationdoor', 'the station'], ['cathedral', 'the cathedral'], ['kiln', 'the kiln'], ['garden', 'the garden'], ['customs', 'the customs house'], ['pagoda', 'the pagoda'], ['seafront', 'the sea front'], ['avenue', 'the avenue'], ['arcade', 'the arcade'], ['cabin', 'the bridge keeper']];
-const fareTaxi = k => k && !earthJob && !k.hall && !k.job && (k.kind === 'cab' || k.kind === 'trike') && !G.cine && dawnK() >= 0;
+const fareTaxi = k => k && !earthJob && !k.hall && !k.job && (k.kind === 'cab' || k.kind === 'taxi' || k.kind === 'trike') && !G.cine && dawnK() >= 0;
 const fareSmooth = [7.2, 5.6, 4.8]; // metres a second and second one may be thrown about, by level
 function fareDrop() { const F = FARE.wait; FARE.wait = null; if (F && F.w && typeof crowdDrop === 'function') crowdDrop(w => w === F.w); }
 function fareStand(x, z, k) { // a place at the edge of the pavement ahead, where the lane is wide enough to stop

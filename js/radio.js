@@ -2,7 +2,7 @@
 // traffic news, what you have just done as a small item nobody believes. Between items the one record that was on the turntable at twelve past four. The radio waits for anybody who speaks, and for a co-driver.
 //   radioSay('mood'|'tut'|'church'|'tremor'|'done_<job>'|'dawn')   news; it comes when you next sit in a car, if that is soon enough
 
-const RADIO = { t: 7, news: [], n: 0, said: {}, cars: ['city', 'cab', 'van', 'trike', 'bus', 'trolley'] };
+const RADIO = { t: 7, news: [], n: 0, said: {}, cars: ['city', 'cab', 'van', 'trike', 'bus', 'trolley', 'etown', 'family', 'taxi'] };
 const RADIO_ITEMS = ['E024', 'E025', 'E026', 'E034'];
 function radioSay(what) {
   if (typeof EW === 'undefined' || !G.prog) return; const add = (id, keep = 240) => { if (RADIO.news.some(q => q.id === id)) return; RADIO.news.push({ id, till: G.time + keep }); if (RADIO.news.length > 3) RADIO.news.shift(); RADIO.t = Math.min(RADIO.t, 6); };
