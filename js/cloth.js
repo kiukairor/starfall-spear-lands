@@ -147,9 +147,14 @@ function makeCloth(color, chest, root, base, bones, skin, key, size) {
 const HF = new THREE.Vector3(); // which way the hips look
 const CL = { hull: new Float32Array(CLOTH.nx * CLOTH.ny), m: new THREE.Matrix4(), i: new THREE.Matrix4(), v: new THREE.Vector3(), o: new THREE.Vector3(), c: new THREE.Vector3(), f: new THREE.Vector3(), r: new THREE.Vector3(), g: new THREE.Vector3(), up: new THREE.Vector3(), legs: Array.from({ length: 6 }, () => new THREE.Vector3()), arms: Array.from({ length: 6 }, () => new THREE.Vector3()) };
 // The cape takes its step when the picture is drawn: only then arms and chest are where they will be seen (after the pose come the hands on the spear, the wheel, the lamp).
-function clothDue(model, c, dt) { if (c.due > 0) stepCloth(model, c, c.due); c.due = dt; c.model = model; if (!c.listed) { c.listed = true; CLOTH.due.push(c); } } // not drawn since the last time? then that step is made first
+function clothDue(model, c, dt) { if (c.due > 0) moveCloth(c, c.due); c.due = dt; c.model = model; if (!c.listed) { c.listed = true; CLOTH.due.push(c); } } // not drawn since the last time? then that step is made first
 function settleCloth(scene) {
-  const D = CLOTH.due; for (let i = D.length - 1; i >= 0; i--) { const c = D[i]; let o = c.model; while (o.parent) o = o.parent; if (o !== scene && o.isScene) continue; D.splice(i, 1); c.listed = false; const dt = c.due; c.due = 0; if (o === scene) stepCloth(c.model, c, dt); }
+  const D = CLOTH.due; for (let i = D.length - 1; i >= 0; i--) { const c = D[i]; let o = c.model; while (o.parent) o = o.parent; if (o !== scene && o.isScene) continue; D.splice(i, 1); c.listed = false; const dt = c.due; c.due = 0; if (o === scene) moveCloth(c, dt); }
+}
+// The capes of others move every second picture from 5 metres on, every third from 14; in between they go with the chest.
+function moveCloth(c, dt) {
+  const m = c.model, d = c.fresh || typeof R === 'undefined' || !R.camera || m === R.hero || m.parent !== R.scene ? 0 : m.position.distanceTo(R.camera.position); c.late = (c.late || 0) + dt; c.turn = (c.turn || 0) + 1; c.far = d > 5; if (c.far && c.turn % (d > 14 ? 3 : 2)) return;
+  dt = Math.min(c.late, 0.06); c.late = 0; stepCloth(m, c, dt);
 }
 THREE.Scene.prototype.onBeforeRender = function (r, scene) { settleCloth(scene); }; // js/world.js has more to do here, and calls settleCloth too
 // One step. Points are kept relative to the feet of the wearer, so a jump across the map does not tear at them: moving is only wind.
@@ -164,7 +169,7 @@ function stepCloth(model, c, dt) {
   const vx = (ox - c.at.x) / dt, vy = (oy - c.at.y) / dt, vz = (oz - c.at.z) / dt, sp = Math.hypot(vx, vy, vz), k0 = sp > 40 ? 0 : Math.min(1, 8.5 / Math.max(sp, 0.01)); c.at.copy(CL.o);
   if (c.fresh || !(P[N * 3 - 1] < 9)) { for (let k = F0; k < N; k++) put(k); hold(); Q.set(P); c.fresh = false; c.wind.set(0, 0, 0); }
   c.wind.lerp(CL.v.set(-vx * k0, -vy * k0 * 0.6, -vz * k0), Math.min(1, dt * 9)); c.t += dt;
-  const steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, W = c.wind, wsp = Math.hypot(W.x, W.z), air = 0.45, wet = u.afloat ? 2 : u.anim && u.anim.base && /^Swim/.test(u.anim.base.name) ? 1 : 0, fall = wet ? -9 : 0, weight = [9.8, 1.5, 0][wet], gx = Math.sin(c.t * 0.7) * air, gz = Math.cos(c.t * 0.53 + 1) * air;
+  const steps = dt > (c.far ? 0.045 : 0.024) ? 2 : 1, h = Math.min(dt, 0.05) / steps, W = c.wind, wsp = Math.hypot(W.x, W.z), air = 0.45, wet = u.afloat ? 2 : u.anim && u.anim.base && /^Swim/.test(u.anim.base.name) ? 1 : 0, fall = wet ? -9 : 0, weight = [9.8, 1.5, 0][wet], gx = Math.sin(c.t * 0.7) * air, gz = Math.cos(c.t * 0.53 + 1) * air;
   // The body: an oval from the hips to the shoulders, and round knees and heels.
   CL.f.set(M[8], 0, M[10]).normalize(); CL.r.set(CL.f.z, 0, -CL.f.x); CL.c.setFromMatrixPosition(CL.m).sub(CL.o); const sy = CL.c.y, H = u.hipsBone; H.updateWorldMatrix(true, false); const hp = CL.v.setFromMatrixPosition(H.matrixWorld).sub(CL.o), hx = hp.x, hy = hp.y, hz = hp.z;
   if (!c.legs) c.legs = ['upLegL', 'legL', 'footL', 'upLegR', 'legR', 'footR'].map(n => u.bones[u.base.ids.indexOf(n)]); c.legs.forEach((b, i) => { b.updateWorldMatrix(true, false); CL.legs[i].setFromMatrixPosition(b.matrixWorld).sub(CL.o); }); const K = CL.legs, LG = R0.B.legs, bk = R0.B.bk, BC = R0.B.C, bx = CL.f.x, bz = CL.f.z; CL.i.copy(CL.m).invert(); const N1 = CL.i.elements;
