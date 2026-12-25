@@ -60,7 +60,7 @@ function treeMaterial(m, cold, tone, far, bark) { // bark: how dark everything i
     sh.fragmentShader = 'uniform float uLeafNear, uTrunkNear; uniform vec3 uLeafSky, uLeafSun, uLeafDir, uLeafTone; varying float vLeafV, vBig; varying vec2 vKeep;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 tx = dFdx(vUv) * 1024.0, ty = dFdy(vUv) * 1024.0; diffuseColor.a *= 1.0 + 0.3 * max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty)))); }`)
-      .replace('#include <color_fragment>', `float leafy = smoothstep(0.0, 0.015, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.22, 0.45, diffuseColor.r));${bark ? `
+      .replace('#include <color_fragment>', `float leafy = smoothstep(0.0, 0.015, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.22, 0.45, diffuseColor.r)), thin = max(leafy, ${cold ? '0.0' : 'smoothstep(0.50, 0.75, (diffuseColor.r - diffuseColor.b) / max(diffuseColor.r, 0.001)) * smoothstep(0.02, 0.10, diffuseColor.g)'}); // thin: light comes through, also through a yellow leaf${bark ? `
         { vec3 q = diffuseColor.rgb; float gold = (1.0 - leafy) * smoothstep(0.35, 0.65, (q.r - q.b) / max(q.r, 0.001)) * smoothstep(0.02, 0.10, q.g); diffuseColor.rgb = mix(q, mix(vec3(0.17, 0.17, 0.08), vec3(0.23, 0.15, 0.065), vLeafV) * (0.2 + 1.1 * dot(q, vec3(0.3, 0.6, 0.1))), gold * 0.88); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.40, 0.36), smoothstep(0.66, 0.86, q.r / max(q.g, 0.001)) * smoothstep(0.30, 0.50, (q.r - q.b) / max(q.r, 0.001))); } // no birch is a lamp: dry olive and a little rust` : ''}
         #include <color_fragment>
         diffuseColor.rgb *= mix(vec3(${(bark || [1, 1, 1]).map(v => v.toFixed(3)).join(', ')}), vec3(${t}) * mix(${cold ? 'vec3(0.56, 0.90, 0.92), vec3(0.84, 1.04, 0.92)' : bark ? 'vec3(0.68, 0.80, 0.78), vec3(0.86, 0.84, 0.68)' : 'vec3(0.76, 0.88, 0.84), vec3(1.26, 1.08, 0.80)'}, vLeafV), leafy); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.56, 0.42) * (0.65 + 0.35 * smoothstep(5.0, 18.0, length(vViewPosition))), vBig * leafy);${cold ? ' diffuseColor.rgb *= uLeafTone;' : ''}`)
@@ -75,7 +75,7 @@ function treeMaterial(m, cold, tone, far, bark) { // bark: how dark everything i
           totalEmissiveRadiance += diffuseColor.rgb * mix(uLeafSky * 0.35, ${cold ? 'uLeafSky * 0.8 + uLeafSun * bk * vec3(0.25, 0.34, 0.3)' : '(uLeafSky + uLeafSun * bk * 0.6) * vec3(1.05, 1.0, 0.7)'}, leafy); }${far ? `
         #ifdef LITE
           totalEmissiveRadiance += diffuseColor.rgb * uLeafSun * vec3(1.15, 1.0, 0.55) * 0.4 * leafy; // LIGHT: the flat pictures stand closer there, beside real crowns with the sun on them
-        #endif` : ''}`);
+        #endif` : ''}`); leafShade(sh, 'thin');
   };
   // Ours: snow in low sun is warm white, not sand.
   if (cold) { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', `{ float sw = smoothstep(0.30, 0.55, min(diffuseColor.r, diffuseColor.b)) * (1.0 - leafy), l = dot(outgoingLight, vec3(0.3, 0.55, 0.15)); outgoingLight = mix(outgoingLight, l * mix(vec3(0.94, 1.0, 1.10), vec3(1.06, 1.0, 0.94), smoothstep(-0.05, 0.25, outgoingLight.r - outgoingLight.b)), sw * 0.72); }
@@ -99,7 +99,7 @@ function treeKinds(by) {
     if (set.planet !== G.planet.id || !lib || !list || !set.far) continue; // still loading: the old trees stand until the version changes
     const put = (id, items, geometry, material, level) => {
       if (!items.length) return;
-      DECOR_DEFS[id] = DECOR_DEFS[id] || { tall: old.tall, collide: old.collide, shadow: level === 0, parts: [{ geometry, material, inst: false, shade: 'none', leaves: true }] };
+      DECOR_DEFS[id] = DECOR_DEFS[id] || { tall: old.tall, collide: old.collide, shadow: level < 2, parts: [{ geometry, material, inst: false, shade: 'none', leaves: true }] };
       const b = TREE_BLEND[1]; DECOR_MIN[id] = [0, TREE_NEAR - b, TREE_MID - b][level]; DECOR_FAR[id] = [TREE_NEAR + b, TREE_MID + b, TREE_FAR][level];
       if (level < 2 && !geometry.attributes.lvl) geometry.setAttribute('lvl', new THREE.BufferAttribute(new Uint8Array(geometry.attributes.position.count).fill(level), 1));
       by[id] = items;
