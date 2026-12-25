@@ -1,11 +1,13 @@
 // THE LAST HOUR WITHOUT A STOP. A thing that comes into sight for the first time needs its program (three.js: a shader) on the graphics chip, and the chip takes 0.2 to 0.5 seconds for one of ours.
 // Seen for the first time, the ending stood still for more than a second in several places, for three seconds in the black before the window and for ten in the white over Haven.
 // So the programs are asked for while something else is on the screen: one at a time, and the next one only when the driver has finished the last (all at once would make the next picture wait for
-// the whole lot). Pictures go over one in a frame. Nothing is drawn here, nothing of it can be seen or heard, and whatever is not ready in time is simply made when it is needed, as before.
+// the whole lot). Some drivers hold the picture for a tenth of a second or two while they make one, so there is a pause between two of them (aheadMay), and none behind a white or a black screen.
+// Pictures go over one in a frame. Nothing of it can be seen or heard, and whatever is not ready in time is simply made when it is needed, as before.
 //   what a scene has already, hidden or not   aheadPlan: again and again, for new things keep coming
 //   what the last picture will need           the window on Earth is built early (aheadWindow) and waits for its film
 //   what the next world needs                 most of it is what this world has, under the other fog (fogKind, js/look.js): aheadHaven
-const SOON = { jobs: [], begun: null, at: 0, scan: 0, had: new WeakMap(), where: '', held: [], stage: '', on: true, made: 0, par: undefined };
+//   who comes when the film is over            aheadFoes
+const SOON = { jobs: [], begun: null, at: 0, scan: 0, had: new WeakMap(), where: '', held: [], stage: '', on: true, made: 0, par: undefined, clock: 0, ts: 0, from: 0, last: -1e9, cut: null, may: false, guests: new Set(), win: null };
 const aheadDue = () => SOON.on && !!G.prog && G.running && !G.title && !G.paused && (!!G.told || stepFrom('keys') && !stepFrom('done')) && !!R.renderer && !!R.renderer.compile && !!R.renderer.info.programs && !!POST.rt;
 
 // ---------- One thing at a time ----------
@@ -14,13 +16,15 @@ const aheadMorph = o => !!(o.geometry && o.geometry.morphAttributes && o.geometr
 function aheadKind(o, m, fog) { const g = o.geometry && o.geometry.attributes || {}; return [m.transparent && m.side === THREE.DoubleSide ? 0 : m.version, LIGHT.on ? 1 : 0, fog ? fog.isFogExp2 ? 2 : 1 : 0, o.isInstancedMesh ? 1 : 0, o.isInstancedMesh && o.instanceColor ? 1 : 0, o.isSkinnedMesh ? 1 : 0, g.tangent ? 1 : 0, aheadMorph(o) ? 1 : 0, g.color ? g.color.itemSize : 0, o.isPoints ? 1 : 0].join(); }
 const aheadHas = (o, m, S) => { const q = R.renderer.properties.get(m); return !!q.currentProgram && q.__version === m.version && (!m.fog || q.fog === S.fog) && !!q.instancing === !!o.isInstancedMesh && !!q.skinning === !!o.isSkinnedMesh && !!q.morphTargets === aheadMorph(o); };
 // Everything of one scene that was not looked at yet. S: which scene (its lights are part of a program), root: only this part of it, hidden: what is switched off too, fog: another one for this once
-function aheadList(S, C, { root = S, hidden = true, fog = null, pics = false, only = null, tag = '', hold = false } = {}) {
+function aheadList(S, C, { root = S, hidden = true, fog = null, pics = false, only = null, tag = '', hold = false, skip = null } = {}) {
   const now = [], late = [], T = [], pr = R.renderer.properties, put = t => { if (t && t.isTexture && !SOON.had.has(t)) { SOON.had.set(t, ''); if (!t.isRenderTargetTexture && t.version > 0 && t.image && t.image.complete !== false && !pr.get(t).__webglTexture) T.push({ t }); } };
-  const look = (o, seen) => { seen = seen && o.visible; if (!seen && !hidden) return;
-    for (const m of o.material ? [].concat(o.material) : []) { if (!m || !m.isMaterial || !m.visible || only && !only(m, o)) continue; const k = tag + S.uuid + aheadKind(o, m, fog || S.fog); let h = SOON.had.get(m); if (!h) SOON.had.set(m, h = new Set()); if (h.has(k)) continue; h.add(k); if (!(seen && !fog && aheadHas(o, m, S))) (seen ? now : late).push({ o, m, S, C, fog, top: root, hold }); if (pics || seen && !fog) { for (const q in m) put(m[q]); if (m.uniforms) for (const q in m.uniforms) put(m.uniforms[q].value); } }
-    if (o.customDepthMaterial && o.castShadow && !only && !fog) { const m = o.customDepthMaterial, k = tag + S.uuid + 'cast' + aheadKind(o, m, null); let h = SOON.had.get(m); if (!h) SOON.had.set(m, h = new Set()); if (!h.has(k)) { h.add(k); late.push({ o, m, S, C, cast: [].concat(o.material)[0], top: root, hold }); } }
-    for (const c of o.children) look(c, seen); };
-  look(root, true); return now.concat(late, T);
+  // Much of a whole world is switched off for good (tools, waves, signs of other chapters). Of that only the dear kinds count, once, and what lies one switch away; in the dragon, the small one and the ship everything does.
+  const world = S === R.scene && root === S, rare = (o, m, off) => off > 1 || o.isInstancedMesh || !m.isMeshStandardMaterial;
+  const look = (o, seen, off) => { if (skip && skip.has(o)) return; seen = seen && o.visible; if (!seen && !hidden) return; if (!o.visible) off++; if (o === DG.view || o === BD.view || o === R.ship) off = -99;
+    for (const m of o.material ? [].concat(o.material) : []) { if (!m || !m.isMaterial || !m.visible || only && !only(m, o) || world && !seen && off > 0 && rare(o, m, off)) continue; const k = tag + S.uuid + aheadKind(o, m, fog || S.fog); let h = SOON.had.get(m); if (!h) SOON.had.set(m, h = new Set()); if (h.has(k)) continue; h.add(k); if (!(seen && !fog && aheadHas(o, m, S))) (seen ? now : late).push({ o, m, S, C, fog, top: root, hold }); if (pics || seen && !fog) { for (const q in m) put(m[q]); if (m.uniforms) for (const q in m.uniforms) put(m.uniforms[q].value); } }
+    if (o.customDepthMaterial && o.castShadow && !only && !fog && !(world && !seen)) { const m = o.customDepthMaterial, k = tag + S.uuid + 'cast' + aheadKind(o, m, null); let h = SOON.had.get(m); if (!h) SOON.had.set(m, h = new Set()); if (!h.has(k)) { h.add(k); late.push({ o, m, S, C, cast: [].concat(o.material)[0], top: root, hold }); } }
+    for (const c of o.children) look(c, seen, off); };
+  look(root, true, 0); return now.concat(late, T);
 }
 const aheadGone = j => { if (!j.top) return false; let o = j.o; while (o !== j.top) if (!(o = o.parent)) return true; return false; }; // taken away in the meantime: nobody needs it
 // Hands one material over. The program, if it is one the chip did not have.
@@ -35,37 +39,44 @@ function aheadReady(p) { // is the driver through with it? The question itself w
   const A = SOON, gl = R.renderer.getContext(), t = performance.now() - A.at; if (A.par === undefined) A.par = gl.getExtension('KHR_parallel_shader_compile') || null;
   return !p.program || (A.par ? gl.getProgramParameter(p.program, A.par.COMPLETION_STATUS_KHR) : t > 700);
 }
-function aheadForget() { SOON.jobs = []; SOON.had = new WeakMap(); } // another place: everything is looked at again. What has its program already costs next to nothing
+function aheadForget() { SOON.jobs = []; SOON.had = new WeakMap(); SOON.win = null; for (const v of SOON.guests) aheadBye(v); } // another place: everything is looked at again. What has its program already costs next to nothing
 // What was begun for the next world with the things of this one would go with them (three.js counts who uses a program): it is held until the next world stands.
 function aheadHold(p) { p.usedTimes++; SOON.held.push(p); }
 function aheadLet() { const L = R.renderer.info.programs; for (const p of SOON.held) if (p.program && --p.usedTimes === 0) { const i = L.indexOf(p); if (i >= 0) { L[i] = L[L.length - 1]; L.pop(); } p.destroy(); } SOON.held = []; }
+// How often. Behind white or black, and in the first picture after a cut, nobody can tell; in a film or a talk, where little moves, more often than in the flight. What the next world needs is never asked for while somebody walks.
+function aheadDark() { const F = G.flight, full = id => { const e = $(id); return !!e && parseFloat(e.style.opacity || 0) > 0.97; }, L = $('landing'); return !!F && F.white > 0.8 || full('cloud') || full('nightfall') || !!L && L.classList.contains('on'); }
+function aheadMay(j) { const A = SOON, still = G.cine || G.dialogue; return A.may || A.clock - A.last > (still ? 700 : G.flight ? 1000 : j.hold ? 1e9 : 1500); }
 function aheadStep() { // once in every picture, after it was drawn
-  const A = SOON; if (A.begun) { if (!aheadReady(A.begun)) return; if (A.begun.program) A.begun.getUniforms(); A.begun = null; return; }
+  const A = SOON, c = G.cine, shot = c ? c.shots[c.i] : null, cut = !!shot && shot !== A.cut; A.cut = shot;
+  if (A.begun) { if (!aheadReady(A.begun)) return; if (A.begun.program) A.begun.getUniforms(); A.begun = null; if (A.clock - A.from > 40) A.last = A.clock; /* one that the browser still had is there at once and does not count */ return; }
+  A.may = cut || aheadDark();
   const t0 = performance.now(); let j;
   while ((j = A.jobs[0]) && performance.now() - t0 < 2.5) {
-    if (j.f) { if (j.f() !== false) A.jobs.shift(); return; } // a piece of work of its own
+    if (!j.t && !j.free && !aheadMay(j)) return;
+    if (j.f) { if (!j.free) A.last = A.clock; if (j.f() !== false) A.jobs.shift(); return; } // a piece of work of its own
     A.jobs.shift();
     if (j.t) { if (R.renderer.properties.get(j.t).__webglTexture) continue; R.renderer.initTexture(j.t); return; }
-    if (aheadGone(j)) continue; const p = aheadBegin(j); if (p && j.hold) aheadHold(p); if (p) { A.begun = p; A.at = performance.now(); A.made++; return; }
+    if (aheadGone(j)) continue; const p = aheadBegin(j); if (p && j.hold) aheadHold(p); if (p) { A.begun = p; A.at = performance.now(); A.from = A.clock; A.made++; return; }
   }
 }
 
 // ---------- What is needed when ----------
 // The sky is painted on a strip as a rule, and worked out point by point only while the light changes quickly (moodPano, js/mood.js): the first time is in the middle of a film.
 const aheadSky = () => R.sky && R.skyReal && !LIGHT.on ? { visible: true, children: [], material: R.skyReal, geometry: R.sky.geometry } : null;
-// Haven, asked for in the last flight. Pyra is still there, though nobody looks at it: its walls, metal, wood and people are the same matter as at home, only under the fog of a world where it can rain.
+// Haven, asked for at the five stones and in the last flight. Pyra is still there: its walls, metal, wood and people are the same matter as at home, only under the fog of a world where it can rain.
 // What Haven has and Pyra has not: the mark of it that the flight shows, and a few things out of the tables.
-function aheadHaven(F) {
+function aheadHaven(F) { // F: the flight, if it has begun
   const S = R.scene, C = R.camera, fog = R.fogs && R.fogs[1]; if (!fog || !R.world || !G.planet || G.planet.id === 'haven' || !(lookOf(PLANET_BY_ID.haven).rain > 0)) return [];
-  const L = [], o = { fog, tag: 'haven', hold: true }, add = (root, only) => L.push(...aheadList(S, C, Object.assign({ root }, o)).filter(j => j.m && only.test(j.m.customProgramCacheKey())));
-  const sky = aheadSky(), box = SOON.geo || (SOON.geo = new THREE.BoxGeometry(1, 1, 1)), clear = SOON.geo4 || (SOON.geo4 = box.clone().setAttribute('color', new THREE.BufferAttribute(new Float32Array(96), 4))); // the second one: colours that can be seen through, as the leaves have them
+  const L = [], o = { fog, tag: 'haven', hold: true }, own = m => (!m.isShaderMaterial || m.fog) && !m.isMeshLambertMaterial && !m.isMeshDepthMaterial, add = (root, key = /./s, more) => L.push(...aheadList(S, C, Object.assign({ root, only: m => own(m) && key.test(m.customProgramCacheKey()) }, o, more))); // (what knows no fog has the same text everywhere: the browser still has it)
+  const sky = aheadSky(); if (sky) L.push(...aheadList(S, C, { root: sky, fog, tag: 'haven', hold: true }));
+  const box = SOON.geo || (SOON.geo = new THREE.BoxGeometry(1, 1, 1)), clear = SOON.geo4 || (SOON.geo4 = box.clone().setAttribute('color', new THREE.BufferAttribute(new Float32Array(96), 4))); // the second one: colours that can be seen through, as the leaves have them
   const as = (m, inst = false, o = {}) => { if (m && m.isMaterial) L.push({ o: Object.assign({ material: null, isInstancedMesh: inst, instanceColor: null, isSkinnedMesh: false, geometry: box }, o), m, S, C, fog, hold: true, cast: o.cast }); }, std = o => new THREE.MeshStandardMaterial(o);
   as(sculptMaterial('plaster')); as(sculptMaterial('giant')); as(grassMaterial()); for (const m of Object.values(MAT_CACHE)) if (/leafcard$/.test(m.customProgramCacheKey())) { as(m, true); break; }
-  const T = TREE_LIB.haven_trees; if (T) for (const m of [T.material, T.farMaterial]) { patchOccluder(m); as(m, true, { geometry: clear }); as(m, true); } // as buildDecor does (js/world.js)
+  const T = TREE_LIB.haven_trees; if (T) for (const m of [T.material, T.farMaterial]) { patchOccluder(m); as(m, true, m === T.farMaterial ? {} : { geometry: clear }); } // as buildDecor does (js/world.js)
   { const both = std({ side: THREE.DoubleSide, vertexColors: true }), sleep = sleepingLight(new THREE.MeshBasicMaterial()); as(both, true); as(both, true, { instanceColor: true }); patchOccluder(sleep); as(sleep, true); as(new THREE.MeshBasicMaterial()); as(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), true, { cast: { shadowSide: null, side: THREE.FrontSide } }); } // cloth and leaves in many copies, the old signs in the stones, and the shadows of all of them
   if (typeof HENS === 'object' && typeof henMesh === 'function') as((HENS.mesh = HENS.mesh || henMesh()).material, true);
   { const was = LAND.id; LAND.id = 'haven'; try { as(terrainMaterial('grass', ROCK_COL.haven)); as(terrainMaterial('rock', ROCK_COL.haven, true)); } finally { LAND.id = was; } } // its defines depend on the world
-  add(F.scene, /sculpt|hazy|occtown/); for (const v of [DG.view, BD.view, R.ship]) if (v) add(v, /./s); add(S, /^(?!.*(lava|voidgate|starkey|hazy|terrain))/s); if (sky) add(sky, /./s); // the surest first: whoever cuts the flight short has at least these
+  if (F) add(F.marks.haven, /sculpt|hazy|occtown/); for (const v of [DG.view, BD.view, R.ship]) if (v) add(v); add(S, /^(?!.*(lava|voidgate|starkey|hazy|terrain|sculpt-plate|weave|occscan))/s, { hidden: false, skip: new Set(R.views.values()) }); // the surest first: whoever cuts the flight short has at least these. Not the raiders: they stay here
   return L;
 }
 // Her hull when it breaks in the last flight (breakHull, js/ending.js): two kinds of matter that nothing else in the sky is made of.
@@ -75,14 +86,29 @@ function aheadBreak(F) {
 }
 // The window on Earth (js/daywindow.js) is a small world of its own. It is built in the white of the landing (js/fifth.js), where nobody sees that a picture is late.
 function aheadWindow() { if (SOON.on && typeof dayBuild === 'function' && !DW.live && !R.picture && trueFifth() && !storyFlag('line')) dayBuild(); }
+// Whoever lives here comes back when a film is over, all in one picture. One of each kind is made beforehand, only for its matter, and let go again.
+function aheadBye(v) { SOON.guests.delete(v); ASIDE.delete(v); freeView(v); }
+function aheadFoes() {
+  const here = new Set([...R.views.keys()].map(e => e.type && e.type.id)), ids = new Set(); for (const z of ZONES) if (z.planet === G.planet.id) for (const id of z.enemies || []) if (ENEMY_TYPES[id] && !here.has(id)) ids.add(id);
+  return [...ids].map(id => ({ hold: true, f: () => { const v = makeEnemyModel(ENEMY_TYPES[id]); SOON.guests.add(v); rimLight(v, { type: ENEMY_TYPES[id] }); if ((v.userData.height || 0) <= 2.8) stepAside(v); // as syncEntities does (js/render3d.js)
+    SOON.jobs.splice(1, 0, ...aheadList(R.scene, R.camera, { root: v, hold: true }), { free: true, f: () => aheadBye(v) }); } }));
+}
+// The flight goes through the ages one after the other: what the next one needs goes first.
+function aheadAge(F, o) { for (; o; o = o.parent) for (const set of [F.marks, F.woods]) for (const id in set) if (set[id] === o) { const i = F.plan.findIndex(L => L.k !== 'launch' && L.age === id); return i < 0 ? 49 : i; } return 50; }
 function aheadPlan() {
-  const A = SOON, F = G.flight, now = performance.now(), at = F ? 'flight' : G.planet.id; if (A.where !== at) { A.where = at; aheadForget(); } const S = F ? F.scene : R.scene, C = F ? F.camera : R.camera, j = A.jobs[0]; if (now < A.scan || j && (j.t || j.S === S)) return; A.scan = now + 1500; // what is only wanted later lets the others go first
-  A.jobs = aheadList(S, C).concat(A.jobs);
-  if (F) { if (F.last && !F.hull && A.stage !== 'break' && A.stage !== 'haven') { A.stage = 'break'; A.jobs.push(...aheadBreak(F)); return; } if (!A.jobs.length && !A.begun && F.last && A.stage !== 'haven') { A.stage = 'haven'; A.jobs = aheadHaven(F); } return; }
-  const sky = aheadSky(); if (sky) A.jobs.push(...aheadList(S, C, { root: sky })); if (G.planet.id !== 'haven') { A.stage = ''; return; }
+  const A = SOON, F = G.flight, now = performance.now(), at = F ? 'flight' : G.planet.id; if (A.where !== at) { A.where = at; A.stage = ''; aheadForget(); if (A.held.length && !F && at !== 'haven') aheadLet(); }
+  const S = F ? F.scene : R.scene, C = F ? F.camera : R.camera, j = A.jobs[0]; if (now < A.scan || j && (j.t || j.S === S && !j.hold)) return; A.scan = now + 1500; // what is only wanted later lets the others go first
+  const L = aheadList(S, C);
+  if (F) {
+    if (F.last && !A.stage) { A.stage = 'ages'; const at = new Map(), all = L.splice(0); for (const j of all) { const n = j.o ? aheadAge(F, j.o) : 0; if (n > 49 && (j.o.isInstancedMesh || j.m.isShaderMaterial)) continue; /* rings, rocks and smoke of ordinary flights: they stay away here */ at.set(j, n > 49 ? 1 : n); /* the keys she lets go */ L.push(j); } const B = F.hull ? [] : aheadBreak(F), brk = F.plan.findIndex(L => L.k === 'break'); for (const j of B) at.set(j, brk); L.push(...B); L.sort((a, b) => at.get(a) - at.get(b)); }
+    A.jobs = L.concat(A.jobs); if (!A.jobs.length && !A.begun && F.last && A.stage === 'ages') { A.stage = 'haven'; A.jobs = aheadHaven(F); } return;
+  }
+  A.jobs = L.concat(A.jobs); const sky = aheadSky(); if (sky) A.jobs.push(...aheadList(S, C, { root: sky }));
+  if (G.planet.id !== 'haven') { if (A.jobs.length || A.begun || G.planet.id !== 'pyra') return; if (!A.stage) { A.stage = 'foes'; A.jobs = aheadFoes(); } else if (A.stage === 'foes') { A.stage = 'haven'; A.jobs = aheadHaven(null); } return; }
   for (const v of [DG.view, BD.view]) if (v) A.jobs.push(...aheadList(R.scene, R.camera, { root: v, pics: true, tag: 'pics' }));
+  const W = typeof DW === 'object' && DW.live; if (W && !R.picture && A.win !== W) { A.win = W; A.jobs.unshift(...aheadList(W.scene, W.camera, { pics: true, tag: 'window' })); } // it has a day to be ready
   if (A.jobs.length || A.begun) return; if (A.held.length) aheadLet();
   if (stepIs('morning') && !G.cine && !G.dialogue) aheadWindow(); // whoever has skipped the landing
-  const W = typeof DW === 'object' && DW.live; if (W && !R.picture) A.jobs = aheadList(W.scene, W.camera, { pics: true, tag: 'window' });
+  if (W && !R.picture) A.jobs = aheadList(W.scene, W.camera, { pics: true, tag: 'window' });
 }
-{ const run = window.frame; window.frame = function (ts) { run(ts); if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
+{ const run = window.frame; window.frame = function (ts) { run(ts); const A = SOON; A.clock += clamp((ts || 0) - A.ts, 0, 100); A.ts = ts || 0; if (aheadDue()) { try { aheadPlan(); aheadStep(); } catch (e) { SOON.on = false; aheadForget(); console.warn('ahead', e); } } else if (SOON.where && (G.title || !G.running)) { SOON.where = ''; aheadForget(); aheadLet(); } if (typeof DW === 'object' && DW.live && !R.picture && (G.title || !G.running || !G.planet || G.planet.id !== 'haven' || stepFrom('done') && !G.cine)) dayDrop(); }; }
