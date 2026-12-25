@@ -244,6 +244,7 @@ function lightApply() {
 // a thing they turn the first minute into a slide show; here all that is in the world is given to the graphics chip at once, right after building,
 // and the next picture waits until it is through (8 seconds at most; the last picture stays on the screen meanwhile).
 function lightWarm() {
+  if (typeof READY === 'object' && READY.carries) return; // behind the cover of a landing they are begun a few at a time (js/ready.js): all in one go stopped one picture for 4.5 seconds
   if (!LIGHT.on || !R.renderer || !R.scene || !R.camera || !POST.rt) return; const r = R.renderer, gl = r.getContext(), was = r.getRenderTarget(); if (LIGHT.par === undefined) LIGHT.par = gl.getExtension('KHR_parallel_shader_compile') || null;
   const check = r.debug.checkShaderErrors; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for each one
   try { r.setRenderTarget(POST.rt); R.scene.traverse = R.scene.traverseVisible; r.compile(R.scene, R.camera); } catch (e) { console.warn('warm', e); } finally { delete R.scene.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }

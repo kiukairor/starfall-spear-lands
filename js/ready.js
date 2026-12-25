@@ -13,7 +13,7 @@ const READY_AROUND = window.__readyAround ?? 1000, READY_MODELS = 5000, READY_MS
 function readyBegin(name, o = {}) {
   const Y = READY; if (Y.off || !R.renderer) { if (o.done) o.done(); return; }
   readyGate(); let last = {}; try { last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; } catch (e) { /* private window */ }
-  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0, wait: 0 }); BEGUN.sum = BEGUN.idle = BEGUN.all = 0; BEGUN.L = []; BEGUN.todo = []; BEGUN.done.clear(); if (BEGUN.off === 'slow') BEGUN.off = '';
+  Object.assign(Y, { on: true, open: false, name, done: o.done || null, last: o.last || null, cover: o.cover || (() => {}), log: [], made: 0, left: 0, pics: 0, quiet: 0, t0: performance.now(), t: performance.now(), idle: performance.now(), most: o.most || 20, share: 0, want: last[name] || 60, longest: 0, wait: 0 }); BEGUN.sum = BEGUN.idle = BEGUN.all = 0; BEGUN.L = []; BEGUN.todo = []; BEGUN.done.clear(); COMERS.clear(); if (BEGUN.off === 'slow') BEGUN.off = '';
 }
 // What asks for a program of its own: many at once, with colours, with bones, in the shadow, in which fog, under how many lamps (the ship comes along to every world, and the Hall of Glacius has one lamp more).
 const readyKind = (o, scene) => (o.isInstancedMesh ? o.instanceColor ? 2 : 1 : o.isSkinnedMesh ? 3 : 0) + (scene === null ? 10 : 0) + (scene && scene.fog ? scene.fog.isFogExp2 ? 100 : 200 : 0) + 1e6 * READY.lamps + 1000 * (typeof LIGHT === 'object' ? LIGHT.epoch : 0);
@@ -64,8 +64,22 @@ function readyWaits() { // true: this picture is not drawn
   if (!READY_BEGIN) return false; readyBegun(); if (!B.L.length && !B.todo.length) return false;
   const gl = R.renderer.getContext(), n = B.L.length, slow = []; B.L = B.L.filter(P => { if (slow.length > 2) return true; if (!P.program || gl.getProgramParameter(P.program, READY_DONE)) Y.progs.add(P); else slow.push(P); return false; }).concat(slow); /* three that are not there are enough for one picture; the next picture asks others */
   const now = performance.now(), ms = Math.round(now - Y.t), w = B.waits, q = Math.min(ms, 3000); /* a hidden window draws nothing: that is not the driver's fault */ B.sum += q; B.idle = B.L.length < n || !n ? 0 : B.idle + q; Y.wait += ms;
-  if (w) { w[1] += ms; w[2] = Math.max(w[2], ms); w[3]++; } else Y.log.push(B.waits = ['waits', ms, ms, 1]); /* all in all, the longest, how many pictures */ if (B.idle > READY_STUCK || B.sum > READY_LONG) { B.off = B.idle > READY_STUCK ? 'stuck' : 'slow'; Y.log.push([B.off, B.L.length + B.todo.length]); B.L = []; B.todo = []; }
+  if (w) { w[1] += ms; w[2] = Math.max(w[2], ms); w[3]++; } else Y.log.push(B.waits = ['waits', ms, ms, 1]); /* all in all, the longest, how many pictures */ if (B.idle > READY_STUCK || B.sum > READY_LONG) { B.off = B.idle > READY_STUCK ? 'stuck' : 'slow'; Y.log.push([B.off, B.L.length + B.todo.length]); if (B.off === 'stuck' && LIGHT.par) LIGHT.par = null; B.L = []; B.todo = []; }
   if (!document.hidden) Y.longest = Math.max(Y.longest, now - Y.t); Y.idle = Y.t = now; Y.share = Math.max(Y.share, Math.min(0.9, (Y.made + 2 * (B.all - B.L.length)) / Y.want)); Y.cover(Y.share); return B.L.length + B.todo.length > 0;
+}
+// Who comes when the cover is open already (the lamplighter of Glacius, after the film of the arrival) is begun in the same way and stands there as soon as all of them are finished, instead of stopping the game for each program; after a second and a half in any case.
+const COMERS = new Map(), READY_LATE = 1500; let lateBusy = false, lateAll = 0;
+function readyLater(m, k, o, scene, seen) { // true: not yet
+  const B = BEGUN; if (!READY_BEGIN || !B.ext || B.off || LIGHT.on || scene !== R.scene || G.cine || G.flight) return false; const key = m.uuid + k; let q = COMERS.get(key);
+  if (!q) { const P = R.renderer.properties.get(m).currentProgram; if (seen.size || P && READY.progs.has(P)) return false; /* what has been seen never goes away again */ COMERS.set(key, q = { m, o, t: performance.now(), P: null, ok: false }); lateBusy = true; lateAll++; }
+  return lateBusy && performance.now() - q.t < READY_LATE;
+}
+function readyLateStep() { // after every picture
+  if (!COMERS.size) return; const r = R.renderer, gl = r.getContext(), S = R.scene, now = performance.now(), was = r.getRenderTarget(), check = r.debug.checkShaderErrors; let n = 0, slow = 0; r.debug.checkShaderErrors = false; r.setRenderTarget(POST.rt);
+  try { for (const [key, q] of COMERS) {
+    if (now - q.t > 2 * READY_LATE) { COMERS.delete(key); continue; } if (q.ok) continue; if (!q.P) { if (n > 1 || performance.now() - now > 8) { slow++; continue; } n++; S.traverse = f => f(q.o); try { r.compile(S, R.camera); } finally { delete S.traverse; } q.P = r.properties.get(q.m).currentProgram || {}; slow++; continue; }
+    if (slow > 2) { slow++; continue; } if (!q.P.program || gl.getProgramParameter(q.P.program, READY_DONE)) { q.ok = true; if (q.P.program) READY.progs.add(q.P); } else slow++;
+  } if (n) gl.flush(); } catch (e) { console.warn('ready, late', e); COMERS.clear(); slow = 0; } finally { r.setRenderTarget(was); r.debug.checkShaderErrors = check; } lateBusy = slow > 0;
 }
 // The gate: every drawing of the game goes through this one function of the renderer.
 function readyGate() {
@@ -76,6 +90,7 @@ function readyGate() {
     const Y = READY; if (!Y.on || !(scene === null || scene === POST.scene || cam === R.camera || EL.mir && scene === EL.mir.sc || scene === R.scene && !(cam.parent && cam.parent.type === 'CubeCamera'))) { real.call(r, cam, scene, geo, m, o, group); return; } // pictures that are painted only once always pass; the mirror in a wet floor (a camera of its own; on Earth a scene of its own, js/earthlook.js) does not
     const k = readyKind(o, scene);
     let S = Y.seen.get(m); if (!S) Y.seen.set(m, S = new Set()); if (S.has(k)) { if (Y.open || Y.full) real.call(r, cam, scene, geo, m, o, group); return; } // behind the cover nobody misses it
+    if (Y.open && readyLater(m, k, o, scene, S)) return;
     if (Y.spent > READY_MS && (!Y.fresh || Y.fresh >= READY_PACK) || (!Y.pics || Y.first) && !Y.open) { Y.left++; return; } // nothing yet in the very first picture: it has the panorama of the sky to paint, and the number of lamps is not known yet (the programs of all shadows were made twice)
     const t = performance.now(); let P = null; try { real.call(r, cam, scene, geo, m, o, group); P = r.properties.get(m).currentProgram; if (P && !Y.progs.has(P)) { Y.progs.add(P); Y.fresh++; } else P = null;
       if (!P || READY_WAIT) gl.getError(); /* waits until the card is through. Pictures and shapes cost nothing here otherwise and too much later; a program has been waited for already, and the card may finish it while the next one is written */ } finally { S.add(k); Y.made++; Y.spent += performance.now() - t; }
@@ -86,7 +101,7 @@ for (const n of ['moodPano', 'updateEnvironment']) { const was = window[n]; wind
 function readyBefore() { const Y = READY; if (!Y.on) return; Y.spent = typeof AvatarCreator === 'object' && AvatarCreator.running && !AvatarCreator.whole ? 1e9 : 0; /* the page of the hero goes first */ Y.left = Y.fresh = 0; Y.n = Y.made; Y.full = !Y.open && Y.quiet > 0; if (Y.quiet < 2) GFX.shadowDue = true; }
 function readyAfter() {
   const Y = READY; if (!Y.on) return; const t = performance.now(); if (!Y.open) Y.log.push([Math.round(t - Y.t), Math.round(Math.min(Y.spent, 1e5)), Y.made - Y.n, Y.stage, Y.fresh]); /* each covered picture: ms since the last one, ms of it for new things, how many, which door, how many programs */ if (!document.hidden) Y.longest = Math.max(Y.longest, t - Y.t); else Y.t0 += t - Y.t; Y.t = t; // a hidden window does not use up the time
-  if (Y.open) { if (G.cine || G.flight) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
+  if (Y.open) { readyLateStep(); if (G.cine || G.flight) Y.until = Math.max(Y.until, t + 5000); if (t > Y.until) { Y.on = false; GFX.shadowDue = true; } return; }
   // The models are waited for only a while when all the rest is there: they may come later, through the gate.
   Y.pics++; if (Y.first && Y.pics > 1) { Y.idle = t; if (Y.prep && Y.prep.length) { Y.prep.shift()(); return; } const f = Y.first; Y.first = null; Y.quiet = 0; Y.idle = t; f(); return; } /* the surroundings that things mirror are there */ if (Y.left || Y.made !== Y.n) Y.idle = t; const calm = !Y.left && Y.made === Y.n && (!readyLoading() || t - Y.idle > READY_MODELS); Y.quiet = calm ? Y.quiet + 1 : 0; Y.share = Math.max(Y.share, Math.min(0.97, Y.made / Y.want)); const late = t - Y.t0 - Y.wait > Y.most * 1000;
   if (Y.quiet < (Y.hold && Y.stage < 3 ? 1 : 2) && !late && !(Y.stage === 2 && t - Y.at > (G.flight ? 8 : 1) * READY_AROUND) && !(Y.stage === 3 && t - Y.at > 1200)) { Y.cover(Y.share); return; } // the last picture behind the cover is a whole one
@@ -182,7 +197,7 @@ function readyMissing(pr, done, L) { // the next ones that have no program yet
 }; }
 { const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
-{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
+{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; READY.carries = !READY.off && !G.title && !!READY_BEGIN && !!BEGUN.ext && !BEGUN.off; /* js/light.js */ let v; try { v = load.apply(this, arguments); } finally { READY.carries = false; } readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
 function readyWorld(id) {
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
   readyClock(id); readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); } });
