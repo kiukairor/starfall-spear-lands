@@ -159,7 +159,7 @@ function readySheet(id, el, night, up) {
   LANDING.told = !!G.told;
 }
 function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
-  const Y = READY, now = performance.now(), sheet = +$('cloud').style.opacity > 0.5 || dark, wait = !sheet && readyKnown(id); Y.due = wait ? now + READY_SHORT : 0; Y.up = sheet ? 0 : now + (wait ? READY_SHORT : 0);
+  const Y = READY, now = performance.now(), sheet = +$('cloud').style.opacity > 0.5 || dark || el.classList.contains('quiet'), wait = !sheet && readyKnown(id); Y.due = wait ? now + READY_SHORT : 0; Y.up = sheet ? 0 : now + (wait ? READY_SHORT : 0);
   el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
 }
 // Whoever has been on this world before may be through in a moment, and a cover that only flashes up is worse than none. So there the old picture stays for the first 0.4 seconds, and nothing is drawn over it (readyGate); the cover comes only if it takes longer
