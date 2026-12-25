@@ -339,7 +339,7 @@ function earthLeaves() {
 // ---------- To Earth and back ----------
 // The Gate stands open a hand's width: no flight with a hub and an enemy, only through. Between the two worlds: the black of the flight, stars, the hum of the ship (js/earthload.js).
 function earthPassage(to) {
-  G.warping = true; const land = () => readyLand(to, () => { loadPlanet(to); R.cam.ready = false; readyThen(() => { G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthVeilSoon(); } }); }); /* js/ready.js: behind the cover, and over that the veil */
+  G.warping = true; const land = () => readyLand(to, () => { loadPlanet(to); if (to === 'earth') earthWakeFilm(); R.cam.ready = false; readyThen(() => { G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthVeilSoon(); } }); }); /* js/ready.js: behind the cover, and over that the veil */
   if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); cloudWhite(1); hideScreen('hud'); /* the old goal and the key at the ship's door belong to the world behind; the next film brings it back */ earthWaitShow(true, to !== 'earth'); earthHum(true); setTimeout(go, 900);
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
