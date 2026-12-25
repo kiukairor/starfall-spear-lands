@@ -89,7 +89,7 @@ function stepCrowd(dt) {
   if (CROWD.off || G.cine && CROWD.first <= 0 && !G.cine.crowd) return;
   const roof = earthHigh(hx, hz) - earthY(hx, hz) > 6; // up here the street is far below
   // as many as belong here: fewer when the morning is still far and the rain is hard
-  const want = S[0] * (dawnK() > 0.5 ? 0.9 : 0.72) * (1 - 0.18 * (G.rain ? G.rain.k : 0)); let n = CROWD.first > 0 ? 90 : 5; while (n-- > 0 && L.length < want) { crowdSpawn(CROWD.first > 0); if (CROWD.first > 0) CROWD.first--; } if (L.length >= want) CROWD.first = 0;
+  const want = S[0] * (dawnK() > 0.5 ? 0.9 : 0.72) * (1 - 0.18 * (G.rain ? G.rain.k : 0)); let n = CROWD.first > 0 ? 90 : 5; const till = CROWD.ms ? performance.now() + CROWD.ms : 0 /* js/earthwake.js spreads it over many pictures */; while (n-- > 0 && L.length < want && !(till && performance.now() > till)) { crowdSpawn(CROWD.first > 0); if (CROWD.first > 0) CROWD.first--; } if (L.length >= want) CROWD.first = 0;
   CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; CROWD.up = Math.max(0, (CROWD.up || 0) - dt); const rain = G.rain ? G.rain.k : 0, speed = Math.hypot(CROWD.hvx, CROWD.hvz); let gone = false;
   for (const w of L) {
     const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz) + (roof ? w.cage || w.court !== undefined /* who waits at the football court: js/stranded.js */ ? 0 : 60 : w.court !== undefined ? 60 : 0); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
@@ -117,7 +117,7 @@ function stepWalker(w, dt, d, rain) {
     case 'shelter': want = wall < -0.5 ? 0.8 : 0; aim = Math.atan2(gx, gz); if (!want) { crowdTurn(w, Math.atan2(-gx, -gz), dt * 3); if (d < 7) w.look = [hx, hz]; } if (rain < 0.58 && w.t < 0) w.mode = 'walk'; break;
     case 'wait': want = 0; crowdTurn(w, Math.atan2(-gx, -gz), dt * 3); if (w.t < 0) w.mode = 'walk'; break;
     case 'lamp': want = 0; crowdTurn(w, w.a0 + Math.sin(G.time * 0.23 + w.id) * 0.35, dt * 1.5); if (w.t < 0) { w.mode = 'walk'; w.free = 1; } break; // in the light, with nowhere to go
-    case 'cross': aim = w.to; w.over = Math.min(w.over, wall); want *= 1.15; if (w.over < -2 && wall > w.L - 0.1 || w.t < 0) { w.mode = 'walk'; w.free = 1; } if (danger > 0 && wall > -2.2) { w.mode = 'walk'; } break;
+    case 'cross': aim = w.to; w.over = Math.min(w.over, wall); want *= 1.15; if (w.calm) want = Math.min(want, 1.5); /* these look about them and do not run */ if (w.over < -2 && wall > w.L - 0.1 || w.t < 0) { w.mode = 'walk'; w.free = 1; } if (danger > 0 && wall > -2.2) { w.mode = 'walk'; } break;
   }
   if (w.mode === 'walk') {
     const level = w.L + (w.dodge > 0 ? w.dl : 0) + (w.pass || 0); w.pass = damp(w.pass || 0, 0, 1.6, dt); w.free = (w.free || 0) - dt;

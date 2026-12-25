@@ -364,7 +364,7 @@ function earthAhead(L) {
   for (const m of L) { const n = R.renderer.info.programs.length; blGive([[new THREE.Mesh(g, m), m]]); EL.ahead.push([m, R.renderer.properties.get(m).currentProgram, R.renderer.info.programs.length - n]); }
   R.renderer.getContext().flush(); // without this the browser keeps the work back until the first picture
 }
-function earthLookBuild(root) { earthSkyMat(); earthGoldBuild(); earthStreetBuild(root); homePaintBuild(root); homePatchBuild(); earthBoard(root); earthShaft(root); earthSmoke(root, 735, earthY(735, 470) + 21, 470); earthLampBuild(root); earthRainBuild(root); earthMirrorBuild(root); earthLampState(); EL.litSeen = -1; if (dawnK() > 0.5) earthSettle(true); }
+function earthLookBuild(root) { earthSkyMat(); earthGoldBuild(); earthStreetBuild(root); HPA.mesh = null; HPA.root = root; homePatchBuild(); earthBoard(root); earthShaft(root); earthSmoke(root, 735, earthY(735, 470) + 21, 470); earthLampBuild(root); earthRainBuild(root); earthMirrorBuild(root); earthLampState(); EL.litSeen = -1; if (dawnK() > 0.5) earthSettle(true); }
 // What stands in the town but has not been drawn yet: the root behind the roofs, the paint of a car round the corner, people who come later. Its programs (and pictures, but not on the
 // weak levels) go to the graphics chip one at a time while you walk; made at the first sight of the thing, each would stop the picture for 50 to 190 ms. blGive is the one from js/blightfx.js.
 const ERD = { world: null, L: [], done: null, next: 0 };

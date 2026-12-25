@@ -26,7 +26,7 @@ STRANDED.folk = {
   awa: { does: 'phone', lines: ['R002', 'R003', 'R004', 'R005', 'R006'], // a night nurse on her way home. Her street hangs in the sky, so she is the last
     where: () => (!strandMet().awa ? 'shelter' : strandNewest() || (strandHome('corner') ? 'court' : 'shelter')),
     places: { shelter: () => shelterSpot(557.6, 400.4, 0.7, -0.3), court: () => courtSpot('awa', 7.2, -8.6, -1.1), e_lines: () => strandSpot('awa_l', 590.5, 396.5, 0.8), e_bus: () => strandSpot('awa_b', 408, 452, 2.0) },
-    look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#465d53', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
+    look: { figure: 'woman', face: 'b', skin: '#4a2f20', hair: 'braids', hairColor: '#14100d', suit: 'puffer', outfit: '#6b6660', second: '#3a4048', pants: '#5a625d', headgear: 'none', shoes: 'sneakers', shoeColor: '#b9b4a6', with: ['tote', 'unbelted'], trim: '#8d8371', temper: 'tired', mark: false } },
   yanis: { does: 'pace', lines: ['R007', 'R008'], passing: 1, // seventeen, a baker's apprentice; never late before
     where: () => (strandHome('e_bus') ? 'bakery' : 'court'), places: { court: () => courtSpot('yanis', -6.4, -8.5, 0.6), bakery: () => { const b = homeBaker(); return b ? { x: b.x, z: b.z, a: b.a - 1.25 } : strandSpot('bakery', 389, 461, 0.05); } },
     look: { figure: 'man', face: 'e', body: 'slim', skin: '#ab7853', hair: 'curly', hairColor: '#17130f', suit: 'track', outfit: '#3f5568', pants: '#b9b0a0', headgear: 'cap', headgearColor: '#2f3136', shoes: 'sneakers', shoeColor: '#6d3a33', with: ['unbelted'], temper: 'plain' } },
