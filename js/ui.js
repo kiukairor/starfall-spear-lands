@@ -287,8 +287,8 @@ function updateHud() {
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
     else if (G.nearPlace) text = G.nearPlace.kind === 'odd' ? `${G.nearPlace.hold ? 'Hold' : 'Press'} ${K('e')} to ${G.nearPlace.text}` : G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
-    else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
-    else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
+    else if (G.nearShip && !G.kart) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
+    else if (G.nearShop && !G.kart) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`; // at the wheel this key only lets you out
     else if (G.nearLockedShop && !(onNocturne() && nightOpen())) {
       const lz = G.nearLockedShop;
       const sells = lz.shop.weapons.map(id => WEAPONS[id].name).join(', ');
