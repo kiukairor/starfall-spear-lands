@@ -50,6 +50,7 @@ Object.assign(jobs.e_bell, {
 });
 
 // ---------- The cattle: they follow a light ----------
+// Over the old bridge and up to the lawn under the cathedral, a hundred metres. Until v0.21 it was the oval garden, 570 m off: nothing new came after the bridge, and people walked for 6 to 15 minutes.
 // The herd walks where the lantern has walked: along the trail it leaves, two abreast. More than eight metres ahead, and they stop.
 
 const HERD = { n: 12, gap: 8, close: 3.2, pace: 2.3, row: 2.5, home: 11 };
@@ -74,7 +75,7 @@ class HerdRules {
     this.v += (go - this.v) * Math.min(1, dt * 1.6); this.head = Math.min(this.head + this.v * dt, this.len);
     for (const c of this.cows) {
       let tx, tz, most = this.v * 1.25 + 0.7; if (c.stray) { tx = c.gx; tz = c.gz; most = 1.5; c.eat -= dt; if (c.eat < 0 || Math.hypot(lx - c.x, lz - c.z) < 2.6) { c.stray = 0; ev.push('back'); } } else { const s = this.head - Math.floor(c.i / 2) * HERD.row, q = this.at(s); tx = q[0] - Math.sin(q[2]) * c.side; tz = q[1] + Math.cos(q[2]) * c.side; if (this.land(tx, tz) > -0.5) { tx = q[0]; tz = q[1]; } }
-      if (this.home) { const a = c.i * 2.4, r = 2.5 + (c.i % 5) * 2.1; tx = this.home[0] + Math.cos(a) * r; tz = this.home[1] + Math.sin(a) * r; most = 1.2; }
+      if (this.home) { const a = c.i * 2.4, r = 1.8 + (c.i % 5) * 1.15; tx = this.home[0] + Math.cos(a) * r; tz = this.home[1] + Math.sin(a) * r; most = 1.2; }
       const dx = tx - c.x, dz = tz - c.z, e = Math.hypot(dx, dz), far = e > 4 ? 1.5 : 1, want = Math.min(e * 1.4, most * far + (e > 3 ? 1.2 : 0)); c.v += ((e > 0.25 ? want : 0) - c.v) * Math.min(1, dt * 3); if (e > 0.25) { const a = Math.atan2(dz, dx); c.a += Math.atan2(Math.sin(a - c.a), Math.cos(a - c.a)) * Math.min(1, dt * 2.6); c.x += dx / e * Math.min(e, c.v * dt); c.z += dz / e * Math.min(e, c.v * dt); } c.step += c.v * dt; c.graze = c.stray && e < 0.6 || this.home && e < 0.6 ? 1 : 0;
     }
     for (let i = 0; i < HERD.n; i++) for (let j = i + 1; j < HERD.n; j++) { const p = this.cows[i], q = this.cows[j], dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 0.01; if (l < 1.15) { const s = (1.15 - l) / 2 * Math.min(1, dt * 6); p.x -= dx / l * s; p.z -= dz / l * s; q.x += dx / l * s; q.z += dz / l * s; } }
@@ -88,8 +89,8 @@ const moo = (k, x, z) => { if (!AUDIO.ctx || !NATURE.out) return; const p = G.pl
 const REFUGES = [[682, 632.6], [701.5, 640], [721, 647.4]];
 Object.assign(jobs.e_cattle, {
   begin() { // from the start, or from where you left them
-    const q = earthPlaces().cattle, g = earthPlaces().oldbridge, a = Math.atan2(g.z - q.z, g.x - q.x), S = earthProg().herdAt, H = EJ.herd = S ? herdHere() : new HerdRules(q.x, q.z, a, landD); H.soft = softOf('e_cattle'); H.gap = HERD.gap * (1 + H.soft * 2); H.back = false; H.seen = H.seen || {}; H.garden = earthPlaces().garden; EJ.still = null; if (S) { H.said = 1; H.fetch = true; } }, reach: 46,
-  anchor() { const H = EJ.herd; return H ? H.fetch ? null : H.cows[0] : earthSpot('cattle'); }, way() { const H = EJ.herd; return H && H.fetch ? { x: H.cows[0].x, z: H.cows[0].z } : earthPlaces().garden; }, free: () => true,
+    const q = earthPlaces().cattle, g = earthPlaces().oldbridge, a = Math.atan2(g.z - q.z, g.x - q.x), S = earthProg().herdAt, H = EJ.herd = S ? herdHere() : new HerdRules(q.x, q.z, a, landD); H.soft = softOf('e_cattle'); H.gap = HERD.gap * (1 + H.soft * 2); H.back = false; H.seen = H.seen || {}; H.garden = earthPlaces().lawn; EJ.still = null; if (S) { H.said = 1; H.fetch = true; } }, reach: 46,
+  anchor() { const H = EJ.herd; return H ? H.fetch ? null : H.cows[0] : earthSpot('cattle'); }, way() { const H = EJ.herd; return H && H.fetch ? { x: H.cows[0].x, z: H.cows[0].z } : earthPlaces().lawn; }, free: () => true,
   left: 'They stay where they are and graze. Come back with the light.',
   step(dt) {
     const H = EJ.herd; if (!H) return; const p = G.player, x = p.x / PX, z = p.y / PX, c = H.cows[0]; if (H.fetch) { if (Math.hypot(c.x - x, c.z - z) > 9) return; H.fetch = false; H.again(x, z); remark(EW.E151); }
@@ -100,7 +101,7 @@ Object.assign(jobs.e_cattle, {
     for (const e of ev) { if (e === 'run' && G.time > (H.ranT || 0)) { H.ranT = G.time + 45; remark(EW.E152); } if (e === 'horn') remark(EW.E154); if (e === 'stray' || e === 'wait' && Math.random() < 0.7) moo(1, c.x, c.z); }
     if (Math.random() < dt / 11) { const q = pick(H.cows); moo(0.7, q.x, q.z); }
     REFUGES.forEach((r, i) => { if (!H.seen[i] && Math.hypot(c.x - r[0], c.z - r[1]) < 4.2) { H.seen[i] = 1; if (i !== 2) { H.stop = 6; H.look = 6; if (i === 0) remark(EW.E153); } } }); H.look = Math.max(0, (H.look || 0) - dt);
-    if (!H.seen.road && cityAt(x, z).ground === 'asphalt' && H.len > 160) { H.seen.road = 1; remark(EW.E155); }
+    if (!H.seen.road && cityAt(x, z).ground === 'asphalt' && H.len > 60) { H.seen.road = 1; remark(EW.E155); }
     if (Math.hypot(H.garden.x - c.x, H.garden.z - c.z) < HERD.home) { H.home = [H.garden.x, H.garden.z]; H.end = (H.end || 0) + dt; if (H.end > 3.5) { earthProg().herd = 1; EJ.grazing = H; EJ.herd = null; playDialogue([EW.E156], () => jobDone('e_cattle')); } }
   },
   drop() { const H = EJ.herd; EJ.herd = null; if (!H) return; if (H.t > 30) jobTried('e_cattle'); H.home0 = false; EJ.still = H; for (const c of H.cows) c.v = 0; H.back = herdOnRoad(H); }, skip() { EJ.herd = null; earthProg().herd = 1; jobDone('e_cattle'); },
@@ -111,10 +112,10 @@ function herdWaits() {
   const E = earthProg(); if (!E.herdAt || E.herd || E.done.e_cattle || earthJob || dawnK() > 0.5) return; const H = herdHere(); const c = H.cows[0], d = Math.hypot(G.player.x / PX - c.x, G.player.y / PX - c.z);
   if (H.back && d > 45) { EJ.still = null; return; } if (d < 7.5 && !G.kart && !G.nearPlace) G.nearPlace = { kind: 'odd', text: 'take the lantern, and lead them on', use: () => { G.nearPlace = null; jobGo('e_cattle'); } };
 }
-// The herd that stands about: in its steep street before the job, in the garden after it. Slow, warm, and in nobody's way.
+// The herd that stands about: in its steep street before the job, on the lawn under the cathedral after it. Slow, warm, and in nobody's way.
 function herdHere() {
-  if (EJ.herd) return EJ.herd; const E = earthProg(), home = E.done.e_cattle || E.herd, S = !home && E.herdAt, q = earthPlaces()[home ? 'garden' : 'cattle'], g = earthPlaces().oldbridge; if (EJ.still && EJ.still.home0 === !!home) return EJ.still;
-  const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 2.5 + (c.i % 5) * 2.1; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; else if (S) H.lay(S); H.home0 = !!home; EJ.still = H; return H;
+  if (EJ.herd) return EJ.herd; const E = earthProg(), home = E.done.e_cattle || E.herd, S = !home && E.herdAt, q = earthPlaces()[home ? 'lawn' : 'cattle'], g = earthPlaces().oldbridge; if (EJ.still && EJ.still.home0 === !!home) return EJ.still;
+  const H = EJ.grazing && home ? EJ.grazing : new HerdRules(q.x + (home ? 0 : 3), q.z, home ? 0.4 : Math.atan2(g.z - q.z, g.x - q.x), landD); if (home && H !== EJ.grazing) H.cows.forEach(c => { const a = c.i * 2.4, r = 1.8 + (c.i % 5) * 1.15; c.x = q.x + Math.cos(a) * r; c.z = q.z + Math.sin(a) * r; c.a = a * 1.7; }); if (home) H.home = [q.x, q.z]; else if (S) H.lay(S); H.home0 = !!home; EJ.still = H; return H;
 }
 CROWD.fixed.push(() => { const H = herdHere(), L = []; for (const c of H.cows) L.push({ x: c.x, z: c.z, vx: Math.cos(c.a) * c.v, vz: Math.sin(c.a) * c.v, id: 'cow' + c.i }); return L; });
 

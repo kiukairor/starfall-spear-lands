@@ -3,7 +3,7 @@
 // The round one in the corner is the same plate, dimmed for the night. Nothing on it moves but you. Every other world keeps the map of js/explore.js.
 const PMAP = { plate: null, view: null, key: '', big: 640 };
 const PMAP_NAMES = [ // [place, name, how far below the point, in metres]
-  ['station', 'Station', -20], ['taxi', 'Taxi rank', 21], ['market', 'Market hall', -16], ['hole', "The butchers' hole", 0], ['cathedral', 'Cathedral', 0], ['oldbridge', 'The old bridge', -17], ['kiln', 'The kiln', -20], ['garden', 'Garden', 0],
+  ['station', 'Station', -20], ['taxi', 'Taxi rank', 21], ['market', 'Market hall', -16], ['hole', "The butchers' hole", 0], ['cathedral', 'Cathedral', 0], ['oldbridge', 'The old bridge', -17], ['kiln', 'The kiln', -20], ['garden', 'Garden', 0], ['lawn', 'The old garden', 22],
   ['cage', 'The cage', -20], ['quay', 'The quay', -21], ['customs', 'Customs house', 17], ['pagoda', 'Pagoda', -22], ['hung', 'Hanging bridge', -20], ['cabin', 'The raised bridge', -21], ['cattle', 'Meadow gate', 21], ['cityhall', 'City hall', 0],
 ];
 const PMAP_QUARTERS = [['LIMOGES', 560, 480], ['THE FOG', 500, 152], ['THE AVENUE', 800, 268], ['THE HILL', 832, 640], ['THE LAGOON', 478, 872], ['THE LANTERN LANES', 176, 588], ['THE NECKLACE', 212, 268]];
