@@ -184,6 +184,7 @@ function makeCart() {
 const CART_SEAT = 0.62;
 // At the wheel, and never quiet about it: a fist for you, a wave for his friends, both arms when he is hit.
 function cartDriver(d, e) {
+  if (!d.userData.anim) return; // the simple body, until the real one is there (cvActor): it has nothing to move
   const t = viewTime() + e.seed * 7, c = e.cart, near = Math.hypot(e.x - G.player.x, e.y - G.player.y) < 26 * PX, w = t % 3.4, wave = c.reel > 0 || e.hurtT > 0 || near && w < 1.5; animateHuman(d, { speed: 0, clip: 'Driving_Loop', upper: wave ? (Math.floor(t / 3.4) % 2 && !(c.reel > 0) ? 'Spell_Simple_Shoot' : 'Sword_Attack') : undefined, upperT: wave ? 0.12 + 0.34 * Math.abs(Math.sin(w * 6.5)) : -1 }, viewTime());
   d.rotation.y = wave ? clamp(Math.sign(G.player.y - e.y) * -0.7, -0.7, 0.7) : 0; d.rotation.z = c.reel > 0 ? 0.3 * Math.sin(viewTime() * 22) : 0;
 }
