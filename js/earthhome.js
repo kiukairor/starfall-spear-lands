@@ -165,7 +165,7 @@ function homePaintMat() {
       diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;`);
   return m;
 }
-function homePaintDue() { const r = HPA.root; HPA.root = null; if (r && G.planet.id === 'earth') homePaintBuild(r); } // a third of a second of measuring where the streets are free: js/ready.js calls it behind the cover while the card is busy, or else the first who needs the paint
+function homePaintDue() { const r = HPA.root; HPA.root = null; if (r && G.planet.id === 'earth') homePaintBuild(r); } // where the streets are free is measured only when somebody has time for it: behind the cover (js/ready.js, when something is home already), in the dark of the arrival (js/earthwake.js), or whoever needs the paint first
 function homePaintBuild(root) { HPA.mesh = null; const g = homePaintGeo(), m = HPA.mesh = new THREE.Mesh(g, homePaintMat()); m.renderOrder = 2; m.frustumCulled = false; root.add(m); homePaintShow(); }
 function homePaintShow() { if (HPA.mesh) HPA.mesh.visible = EHOME.parts.some(q => q.r > 0); }
 let homePaintT = 0; function homePaintNear(now) { if (HPA.root) homePaintDue(); if (!HPA.mesh || !now && (homePaintT = (homePaintT + 1) % 20)) return; const c = R.camera.position; HPA.mesh.visible = EHOME.parts.some(q => q.r > 0 && EARTH_HOME[q.id].to.some(s => { for (let i = 1; i < s.length; i += 2) if (Math.hypot(s[i] - c.x, s[i + 1] - c.z) < s[0] + 150) return true; return false; })); }
