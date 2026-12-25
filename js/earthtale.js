@@ -224,11 +224,13 @@ function wayWords() { // for the small line on the card, and only when it is ask
 }
 function earthHelp() {
   if (!earthJob && /e_lamps|e_under/.test(earthStep())) TALE.pick = lampNearest(G.player.x / PX, G.player.y / PX); const g = earthGoal(); if (!g || G.cine || G.dialogue) return; const x = G.player.x / PX, z = G.player.y / PX, W = helpWay(x, z, g); if (!W) return; const see = waySight(W);
-  TALE.help = { P: W, i: 0, t: 24, see, turn: G.kart ? 0 : 1.1, g }; CW.words = wayWords(); questBoxAt = -9; const w = nearestWalker(x, z, 9, q => q.mode !== 'fixed' && q.mode !== 'with'); if (w && !G.kart) { crowdAsk(w, see, !remarksBusy() && !(G.time - (MOODS.line[g.line] ?? -1e9) < 40) ? g.line : null); }
+  TALE.help = { P: W, i: 0, t: G.kart ? 75 : 24, car: G.kart, see, turn: G.kart ? 0 : 1.1, g }; CW.words = wayWords(); questBoxAt = -9; const w = nearestWalker(x, z, 9, q => q.mode !== 'fixed' && q.mode !== 'with'); if (w && !G.kart) { crowdAsk(w, see, !remarksBusy() && !(G.time - (MOODS.line[g.line] ?? -1e9) < 40) ? g.line : null); }
 }
 function stepHelp(dt) {
   const H = TALE.help; if (!H) { if (CW.words && (CW.left = (CW.left || 0) - dt) < 0) CW.words = ''; return; } H.t -= dt; CW.left = Math.max(1.5, H.t - 18); /* a direction is true only for as long as the help lasts, but asked for it stays six seconds */ const p = G.player, x = p.x / PX, z = p.y / PX; if (H.t < 0 || Math.hypot(x - H.g.x, z - H.g.z) < (/stairs/.test(H.g.by) ? 1.6 : 7)) { TALE.help = null; if (BD.lead && BD.lead.z === 'earth') BD.lead = null; return; }
-  let b = H.i, m = 1e9; for (let i = Math.max(0, H.i - 3); i < Math.min(H.P.length, H.i + 30); i++) { const d = Math.hypot(H.P[i][0] - x, H.P[i][1] - z); if (d < m) { m = d; b = i; } } H.i = b; if (m > 26) { TALE.help = null; return; }
+  if (H.car !== G.kart) { H.car = G.kart; const W = helpWay(x, z, H.g); if (W) { H.P = W; H.i = 0; } H.t = Math.min(H.t, 30); CW.words = wayWords(); } // in or out of a car: another way
+  if (G.kart && (H.n = (H.n || 0) - dt) < 0) { H.n = 1; let d = 1e9; for (const q of H.P) d = Math.min(d, Math.hypot(q[0] - x, q[1] - z)); if (d > 11) { const W = helpWay(x, z, H.g); if (W) { H.P = W; H.i = 0; } } CW.words = wayWords() || CW.words; } // what was "to the left" at the last corner is not any more
+  let b = H.i, m = 1e9; for (let i = Math.max(0, H.i - 3); i < Math.min(H.P.length, H.i + 30); i++) { const d = Math.hypot(H.P[i][0] - x, H.P[i][1] - z); if (d < m) { m = d; b = i; } } H.i = b; if (m > 26 && !G.kart) { TALE.help = null; return; }
   if (H.turn > 0 && !G.kart) { H.turn -= dt; const a = Math.atan2(H.see[1] - z, H.see[0] - x); R.cam.yaw += Math.atan2(Math.sin(a - R.cam.yaw), Math.cos(a - R.cam.yaw)) * Math.min(1, dt * 3.2); }
   if (BD.mode === 'follow' && !G.kart) { let len = 0, i = b; while (i + 1 < H.P.length && len < 13) { len += Math.hypot(H.P[i + 1][0] - H.P[i][0], H.P[i + 1][1] - H.P[i][1]); i++; } BD.lead = { x: H.P[i][0] * PX, y: H.P[i][1] * PX, t: 3, z: 'earth' }; }
 }
@@ -249,9 +251,11 @@ function mapTold(dt) {
 // A job that ends somewhere else (the garden is half the town away) shows that place as a ring on the small map, at once on the easiest level, after a while on the next.
 // No lamp near for a while: on the easier levels the nearest one shows at the edge of the small map (js/earthmap.js), and whoever sits in a car, where the small line under the goal never came back, gets it with the reminder of R.
 function lampLost(dt) {
-  if (G.cine || G.dialogue) return; const busy = earthJob === 'e_lines' || earthJob === 'e_jump'; if (G.kart && !busy && GUIDE.idle < 60) GUIDE.idle += dt;
-  const x = G.player.x / PX, z = G.player.y / PX, near = earthJob || !(TALE.ring = false) && earthMapLamps().some(q => Math.hypot(q.x - x, q.z - z) < (G.kart ? 95 : 59)), most = [25, 50, 1e9][easyWay()]; if (earthJob) { const g = !busy && goalPlace(), old = TALE.ringJob === earthJob; TALE.ringT = old ? TALE.ringT + dt : 0; TALE.ringJob = earthJob; TALE.ring = !!g && TALE.ringT > [3, 20, 1e9][easyWay()] && Math.hypot(g.x - x, g.z - z) > 30; } else TALE.ringJob = null; if (near) { TALE.far = 0; TALE.edge = null; return; }
-  const was = TALE.far || 0; TALE.far = was + dt; if (TALE.far > most && (was <= most || !TALE.edge)) { TALE.edge = 1; TALE.pick = lampNearest(x, z); }
+  if (G.cine || G.dialogue) return; const L = easyWay(), s = earthStep(), town = s === 'e_lamps' || s === 'e_under', busy = earthJob === 'e_lines' || earthJob === 'e_jump', to = earthJob || (s === 'e_413' && !earthProg().fin ? 'bridge' : s === 'e_dawn' ? 'ship' : null);
+  if (G.kart && !busy && (town || to) && GUIDE.idle < 60) GUIDE.idle += dt; const x = G.player.x / PX, z = G.player.y / PX;
+  if (to !== TALE.ringTo) { TALE.ringTo = to; TALE.ringT = 0; } TALE.ringT += dt; const g = to && (!earthJob || /bus|cattle|plates/.test(earthJob)) && TALE.ringT > (earthJob ? [3, 20, 1e9] : [25, 50, 1e9])[L] ? goalPlace() : null; TALE.ring = !!g && Math.hypot(g.x - x, g.z - z) > 30;
+  if (!town || earthJob || earthMapLamps().some(q => Math.hypot(q.x - x, q.z - z) < (G.kart ? 95 : 59))) { TALE.far = 0; TALE.edge = null; return; } // on the small map already
+  TALE.far = (TALE.far || 0) + dt; if (TALE.far > [25, 50, 1e9][L] && !TALE.edge) { TALE.edge = 1; TALE.pick = lampNearest(x, z); }
 }
 
 // ---------- Every step of the rules ----------
@@ -263,7 +267,7 @@ function stepEarthTale(dt) {
   if (TALE.mock) { if (earthJob !== TALE.mock.id) TALE.mock = null; else if ((TALE.mock.t -= dt) < 0) { const id = TALE.mock.id; TALE.mock = null; jobDone(id); } }
   if (jobsDone() !== TALE.count) { TALE.count = jobsDone(); earthLampsLit(); if (TALE.count > 0 && s === 'e_lamps') radioSay('mood'); }
   if (TALE.lost !== TL.lost) { if (TL.lost && earthJob === 'e_lines') setGoal(false, 1.5); TALE.lost = TL.lost; } // whoever came in too late is told what counts
-  if (s === 'e_ticket') stepTicket(dt); else if (s === 'e_lamps') { mapTold(dt); lampLost(dt); if (jobsDone() >= FIVE) chapterMark('e_lamps'); } else if (s === 'e_under') { lampLost(dt); if (earthProg().done.e_search) chapterMark('e_under'); } else if (s === 'e_413') stepFinale(dt);
+  if (s !== 'e_ticket') lampLost(dt); if (s === 'e_ticket') stepTicket(dt); else if (s === 'e_lamps') { mapTold(dt); if (jobsDone() >= FIVE) chapterMark('e_lamps'); } else if (s === 'e_under') { if (earthProg().done.e_search) chapterMark('e_under'); } else if (s === 'e_413') stepFinale(dt);
   stepPassing(dt); stepTremor(dt); stepHelp(dt); stepStill(dt); herdWaits(); askSomebody();
 }
 const dawnCall = () => {};
@@ -325,14 +329,15 @@ function earthPassage(to) {
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 
 OWN_STEPS.to_earth = { at: () => { const s = shipPos(); return { x: s.x, y: s.y, label: 'The Lumen' }; }, hint: () => `Walk to the Lumen and press ${K('e')}`, skip() { travelTo('earth'); } };
+const ringWord = () => { const w = !TALE.ring ? '' : earthJob === 'e_cattle' ? (EJ.herd && EJ.herd.fetch ? 'the cows' : 'the garden') : earthJob === 'e_bus' && JW.bus ? (JW.bus.phase === 'home' ? 'its stop' : 'the bus') : !earthJob && earthStep() === 'e_413' ? 'the old bridge' : !earthJob && earthStep() === 'e_dawn' ? 'the Lumen' : ''; return w && ` The ring on the small map is ${w}.`; };
 const offRoof = () => { const g = !earthJob && goalPlace(), f = g && wayFoot(g.x, g.z); return f && f.by === 'Down the stairs.' ? 'First down the stairs, off this roof.' : ''; };
-const lampHint = () => CW.words || offRoof() || (earthJob === 'e_lines' && TL.lost ? 'Come in among the first three, and you have kept up.' : earthJob ? EARTH_JOBS[earthJob].card : TALE.edge ? 'The dot at the edge of the small map is the nearest lamp.' : 'Where a lamp still burns, somebody is still trying.'), jobNow = () => (!earthJob ? '' : earthJob === 'e_bus' && JW.bus && JW.bus.phase === 'home' ? 'Bring the bus back to its stop' : earthJob === 'e_lines' && TL.on && TL.prog > TL.P.length * 0.9 ? (TL.prog < TL.P.length * 1.95 ? 'The second time round' : 'The last time round') : EARTH_JOBS[earthJob].now);
+const lampHint = () => CW.words || offRoof() || (earthJob === 'e_lines' && TL.lost ? 'Come in among the first three, and you have kept up.' : earthJob ? EARTH_JOBS[earthJob].card + ringWord() : TALE.edge ? 'The dot at the edge of the small map is the nearest lamp.' : 'Where a lamp still burns, somebody is still trying.'), jobNow = () => (!earthJob ? '' : earthJob === 'e_bus' && JW.bus && JW.bus.phase === 'home' ? 'Bring the bus back to its stop' : earthJob === 'e_lines' && TL.on && TL.prog > TL.P.length * 0.9 ? (TL.prog < TL.P.length * 1.95 ? 'The second time round' : 'The last time round') : EARTH_JOBS[earthJob].now);
 const drove = () => !!G.kart || (earthProg().taken || []).length > 0;
 OWN_STEPS.e_ticket = { at: () => null, step() {}, now: () => (drove() ? 'See what is left of the town' : ''), hint: () => CW.words || (drove() ? 'Drive, or walk. The lamps will find you.' : `Stand beside a car and press ${K('e')}. Nobody here has locked one in a long time.`), skip() { const E = earthProg(); E.tickets = E.tickets || 1; chapterMark('e_ticket'); } };
 OWN_STEPS.e_lamps = { at: () => null, step() {}, now: jobNow, hint: lampHint, skip() { if (earthJob) { const id = earthJob, j = jobs[id]; TALE.mock = null; if (j.skip) j.skip(); if (!earthProg().done[id]) jobDone(id); } else { const id = JOB_IDS.find(q => jobOpen(q)); if (id) jobDone(id); } } };
 OWN_STEPS.e_under = { at: () => null, step() {}, now: jobNow, hint: () => CW.words || offRoof() || (earthJob ? lampHint() : `She sits where the road stops. ${K('n')} opens the map.`), skip() { const j = jobs.e_search; if (earthJob === 'e_search' && j.skip) j.skip(); if (!earthProg().done.e_search) jobDone('e_search'); } };
-OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.'), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
-OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.', skip() { earthLeaves(); } };
+OWN_STEPS.e_413 = { at: () => null, step() {}, now: () => { const f = earthProg().fin | 0; return f > 3 ? 'Listen' : f ? 'Get to where the hanging quarter is tied down' : ''; }, hint: () => CW.words || ((earthProg().fin | 0) > 3 ? '' : earthProg().fin ? 'Follow the lights they hold up.' : 'Down by the river.' + ringWord()), skip() { const E = earthProg(); if (!E.fin) E.fin = 1; else if (TALE.running && typeof LD !== 'undefined' && LD.on) { const q = earthPlaces().root, p = G.player; if (G.kart) exitKart('time'); p.x = q.x * PX; p.y = q.z * PX; lastEnd(); } } };
+OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where you left her, by the taxi rank.' + ringWord(), skip() { earthLeaves(); } };
 Object.assign(jobs.e_search, { left: 'The candles you lit stay lit.', begin() { startUnder(r => { if (earthJob !== 'e_search') return; if (r && r.left) { jobDrop(); return; } jobDone('e_search'); remark(EW.E176); }); }, reach: 1e9 });
 
 // After Voss: he never had the fifth key (the lines are in js/earthwords.js).

@@ -49,6 +49,9 @@ function earthMap() {
     for (const [t, x, z] of PMAP_QUARTERS) { if ('letterSpacing' in m) m.letterSpacing = '3px'; word(t, X(x), Y(z), "600 12.5px 'Barlow Condensed', sans-serif", 'rgba(236,230,214,0.92)', 'rgba(20,32,70,0.82)'); if ('letterSpacing' in m) m.letterSpacing = '0px'; }
     for (const [id, t, dz] of PMAP_NAMES) { const q = P[id]; if (q && q.at) word(id === 'hole' && dawnK() > 0.5 ? "The butchers' quarter" : t, X(q.at[0]), Y(q.at[1] + dz), "600 13.5px 'Barlow Condensed', sans-serif", '#14224e', 'rgba(238,233,220,0.9)'); }
   }
+  if (T && T.P && T.P.length > 2) { // whoever asks (R) gets the way drawn: one line in ARIA's hand, for as long as the help lasts
+    const line = (w, col) => { m.strokeStyle = col; m.lineWidth = w * k; m.beginPath(); m.moveTo(X(hx), Y(hz)); for (let i = Math.min(T.i + 2, T.P.length - 1), n = 0; i < T.P.length; i += T.P.length - 1 - i < 3 ? 1 : 3, n++) { const q = T.P[i], w = n % 2 ? 0.5 : -0.5; m.lineTo(X(q[0]) + w, Y(q[1]) - w); } m.stroke(); }; m.lineCap = m.lineJoin = 'round'; line(4, 'rgba(12,20,48,0.75)'); line(1.7, '#fbeec9'); m.lineCap = 'butt';
+  }
   const dot = (x, y, r) => { const g = m.createRadialGradient(x, y, 0, x, y, r * 3.2); g.addColorStop(0, 'rgba(255,190,80,0.75)'); g.addColorStop(1, 'rgba(255,170,60,0)'); m.fillStyle = g; m.beginPath(); m.arc(x, y, r * 3.2, 0, TAU); m.fill(); m.fillStyle = '#ffd98a'; m.strokeStyle = '#3a2408'; m.lineWidth = 1.2; m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill(); m.stroke(); };
   for (const q of lamps) dot(X(q.x), Y(q.z), big ? 5 : 4);
   if (!big && TALE.edge && !T && goal) { const x = X(goal.x) - size / 2, y = Y(goal.z) - size / 2, d = Math.hypot(x, y), far = size / 2 - 9; if (d > far) dot(size / 2 + x / d * far, size / 2 + y / d * far, 3); } // no lamp near for a while: the nearest one looks over the edge (lampLost in js/earthtale.js)
