@@ -31,5 +31,9 @@ function street(root, grab) {
   for (const id of pools) for (const who of ['street1', 'street2']) out.push([who, EW[id][1], at]);
   for (const who in own) { for (const id of own[who]) out.push([who, EW[id][1], at]); for (const [k, name] of grab(/const FARE_PLACES = (\[.*?\]);\n/, fares)) if (k !== 'market') out.push([who, name[0].toUpperCase() + name.slice(1) + ', please.', at]); }
   for (const id in EW) if (EW[id][0] === 'street' && !pools.has(id) && !own.street3.has(id) && !own.street4.has(id)) out.push(['street', EW[id][1], at]);
+  if (fs.existsSync(path.join(root, 'js/earthyear.js'))) { // the people of today: their pools like the others; the father, the rider, Olivier and Samia are one figure each ('street', v in say.js)
+    const { EW: Y, YEAR_POOLS: P } = Function('CHARACTERS', 'EW', read('earthyear.js') + ';return { EW, YEAR_POOLS }')({}, {}), any = new Set(Object.values(P).flat()), here = 'earthyear.js: the street';
+    for (const id in Y) if (Y[id][0] === 'street') for (const who of any.has(id) ? ['street1', 'street2'] : ['street']) out.push([who, Y[id][1], here]);
+  }
   return out;
 }

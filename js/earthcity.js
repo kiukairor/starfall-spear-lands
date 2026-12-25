@@ -54,6 +54,7 @@ function earthBlocks() {
     let cx = 0, cz = 0; for (const p of pts) { cx += p[0]; cz += p[1]; } cx /= pts.length; cz /= pts.length;
     const id = EC.blocks.length, piece = earthPiece(pts[0][0], pts[0][1]), B = { id, pts, area, x: cx, z: cz, piece }; EC.blocks.push(B); earthHouses(B, seededRandom(id * 31 + 7));
   }
+  homeDeal(EC.houses); // what each shop sells in 2026 (js/earthhome.js)
   return EC.blocks;
 }
 // How far one can go in from the edge before one comes nearer to another edge.
@@ -97,11 +98,11 @@ function earthQuad(M, a, b, c, d, ua, ub, uc, ud, col, k) { // seen from outside
 const earthRGB = {}; const earthCol = h => earthRGB[h] || (earthRGB[h] = (c => [c >> 16, c >> 8 & 255, c & 255])(parseInt(h.slice(1), 16)));
 // kinds of surface: 0 wall with windows, 1 ground floor, 2 roof, 3 bare wall, 4 back wall, 5 cut open (towards a crack)
 function earthHouseMesh(M, h) {
-  const V = h.V, S = h.S, [kind, slope, over] = S.roof, old = h.B.piece === 0 && h.seed * 0.618 % 1 < (Math.hypot(h.x - 385, h.z - 520) < 135 ? 0.62 : Math.hypot(h.x - 600, h.z - 575) < 80 ? 0.4 : 0.05), wall = old ? [[122, 110, 92], [136, 126, 110], [112, 96, 82], [104, 92, 80]][h.seed & 3] : earthCol(h.tint), tile = old && h.seed & 4 ? [104, 58, 42] : earthCol(h.tile), R = [h.seed, h.B.id & 255, h.B.id >> 8 | h.B.piece << 4 | (old ? 4 : 0)], y1 = h.y0 + h.g0, e = h.eave, rid = h.rid, flat = kind === 'flat', bays = Math.max(1, Math.round(h.w / S.bay)), per = bays / h.w; let s = 0;
+  const V = h.V, S = h.S, [kind, slope, over] = S.roof, old = h.B.piece === 0 && h.seed * 0.618 % 1 < (Math.hypot(h.x - 385, h.z - 520) < 135 ? 0.62 : Math.hypot(h.x - 600, h.z - 575) < 80 ? 0.4 : 0.05), wall = old ? [[122, 110, 92], [136, 126, 110], [112, 96, 82], [104, 92, 80]][h.seed & 3] : earthCol(h.tint), tile = old && h.seed & 4 ? [104, 58, 42] : earthCol(h.tile), R = [h.seed, h.B.id & 255, h.B.piece << 4 | (old ? 4 : 0) | homeBits(h.part = homePart(h.x, h.z))], y1 = h.y0 + h.g0, e = h.eave, rid = h.rid, flat = kind === 'flat', bays = Math.max(1, Math.round(h.w / S.bay)), per = bays / h.w; let s = 0;
   const cut = h.front === 'cut' && h.B.piece !== 4;
   for (let i = 0; i + 1 < V.length; i++) {
     const a = V[i], b = V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), u0 = s * per, u1 = (s + l) * per; s += l; const lowv = (h.lo - h.y0) / h.g0;
-    earthQuad(M, [a.x, h.lo, a.z], [b.x, h.lo, b.z], [b.x, y1, b.z], [a.x, y1, a.z], [u0, lowv], [u1, lowv], [u1, 1], [u0, 1], wall, [cut ? 5 : h.front === 'back' ? 4 : h.shop ? 1 : 0, ...R]);
+    earthQuad(M, [a.x, h.lo, a.z], [b.x, h.lo, b.z], [b.x, y1, b.z], [a.x, y1, a.z], [u0, lowv], [u1, lowv], [u1, 1], [u0, 1], wall, [cut ? 5 : h.front === 'back' ? 4 : h.shop ? 1 + 16 * h.sells : 0, ...R]);
     earthQuad(M, [a.x, y1, a.z], [b.x, y1, b.z], [b.x, e, b.z], [a.x, e, a.z], [u0, 1], [u1, 1], [u1, h.fl + 0.5 / h.fh], [u0, h.fl + 0.5 / h.fh], wall, [cut ? 5 : 0, ...R]);
     const I = (v, t, y) => [v.x + v.nx * t, y, v.z + v.nz * t], ra = Math.min(rid, a.t), rb = Math.min(rid, b.t), ow = over;
     if (flat) {
