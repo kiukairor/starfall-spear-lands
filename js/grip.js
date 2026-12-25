@@ -43,7 +43,7 @@ function closeFist(u, s, w = 1) { for (const f of gripBones(u, s).fist) f.bone.q
 // { hollow: where the middle of the bar is, list: [{ bone, q }] }
 const GRIP_FLESH = 0.0078; // half a finger, pressed
 function fistRound(u, s, r) {
-  const g = gripBones(u, s), G2 = g.round || (g.round = {}); if (G2[r]) return G2[r]; const at = id => u.bones[u.base.ids.indexOf(id)], F = {}, size = new THREE.Vector3().setFromMatrixScale(g.hand.matrixWorld).x, R0 = (r + GRIP_FLESH) / size, S = g.socket, list = [];
+  const g = gripBones(u, s), G2 = g.round || (g.round = {}); if (G2[r]) return G2[r]; const at = id => u.bones[u.base.ids.indexOf(id)], F = {}, size = new THREE.Vector3().setFromMatrixScale(g.hand.matrixWorld).x || 1, R0 = (r + GRIP_FLESH) / size, S = g.socket, list = [];
   const D = new THREE.Vector3(0, 1, 0).applyQuaternion(S.quaternion), W = new THREE.Vector3(0, 0, 1).applyQuaternion(S.quaternion), U = new THREE.Vector3(1, 0, 0).applyQuaternion(S.quaternion); if (S.position.dot(U) > 0) U.negate(); // D: along the bar, away from the thumb. W: the way of the knuckles. U: out of the back of the hand
   const deep = -S.position.dot(U), C = S.position.clone().addScaledVector(U, deep - Math.min(deep, deep * 0.36 + r / size)); // the flesh of the palm, then the bar
   for (const f of u.base.sockets['grip' + s].fist) F[f.id] = f; const flat = v => { const w = v.clone().sub(C); return w.addScaledVector(D, -w.dot(D)); }, gap = (a, b) => { const p = flat(a), q = flat(b).sub(p), t = clamp(-p.dot(q) / (q.lengthSq() || 1), 0, 1); return p.addScaledVector(q, t).length(); };

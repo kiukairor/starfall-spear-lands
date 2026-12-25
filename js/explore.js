@@ -396,6 +396,7 @@ function idleLife(e, dt) {
   const q = e.pack, go = (x, y, k) => { const d = dist(e.x, e.y, x, y) || 1; return d < 14 ? null : { mx: (x - e.x) / d * k, my: (y - e.y) / d * k }; };
   if (e.called) { e.alert += dt * 0.9; if (e.alert >= 1) { e.called = false; alarm(e, true); } }
   if (e.alert > 0.25) { // looks towards what it noticed, then goes to see
+    if (e.ix === undefined) { e.ix = G.player.x; e.iy = G.player.y; } // woken by a blow, never saw you: without a place to look at it had no direction and nobody could see it
     const a = Math.atan2(e.iy - e.y, e.ix - e.x);
     e.face = lerpAngle(e.face, a, 1 - Math.pow(0.02, dt));
     return e.alert > 0.5 && q.kind !== 'sleep' && q.kind !== 'ambush' ? go(e.ix, e.iy, 0.3) || { mx: 0, my: 0 } : { mx: 0, my: 0 };

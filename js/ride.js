@@ -9,7 +9,7 @@ const rdV = new THREE.Vector3(), rdP = new THREE.Vector3(), rdQ = new THREE.Quat
 
 function swingBone(bone, tip, pt, k) { // turn a bone so that its end points at pt (world space)
   const o = bone.getWorldPosition(new THREE.Vector3()), c = tip.getWorldPosition(new THREE.Vector3()).sub(o).normalize(), w = pt.clone().sub(o).normalize(), d = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(c, w), k), P = bone.parent.getWorldQuaternion(new THREE.Quaternion());
-  bone.quaternion.premultiply(P.clone().invert().multiply(d).multiply(P)); bone.updateMatrixWorld(true);
+  const q = P.clone().invert().multiply(d).multiply(P); if (!(Math.abs(q.w) < 2)) return; /* nothing to point at yet: the arm stays as it is */ bone.quaternion.premultiply(q); bone.updateMatrixWorld(true);
 }
 function aimArm(model, i, pt, k = 1) { const u = model.userData; if (!u.elbows || !u.hands) return; const fore = u.elbows[i].parent; swingBone(fore.parent, fore, pt, k); swingBone(fore, u.hands[i], pt, k); }
 function holdLight(model) { // ARIA in the left hand, carried like a full cup
