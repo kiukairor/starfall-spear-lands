@@ -10,11 +10,14 @@ function showMenu() {
   $('title-place').textContent = 'v0.20';
   hideScreen('hud');
   hideScreen('pause-btn');
-  showScreen('menu-screen');
+  showScreen('menu-screen'); readyTitle();
 }
 
-function boot() {
-  prepareZones();
+function boot() { // js/ready.js: a step per picture, so that the page lives meanwhile
+  const [ask, , ...rest] = readySteps('haven', loadSave() || {}); // the helpers carve while the land is reckoned
+  readyRun([ask, ...PLANETS.map(p => () => landField(p.id)), prepareZones, bootGame, ...rest, () => { showMenu(); requestAnimationFrame(frame); setTimeout(photographPeople, 900); readyEarly(); }]);
+}
+function bootGame() {
   initRenderer();
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);
@@ -24,10 +27,11 @@ function boot() {
   $('btn-continue').onclick = () => {
     const save = loadSave();
     if (!save || earthWaits(save.planet, () => $('btn-continue').onclick())) return;
+    readyLand(save.planet, () => {
     hideScreen('menu-screen');
     startGame(save);
-    recapStory();
-    if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a');
+    readyThen(() => { recapStory(); if (save.newLevel) toast(`Difficulty: ${challenge().name}. You can change it in the pause menu.`, '#ffd98a'); }, true);
+    }, save);
   };
   $('btn-new').onclick = () => {
     if (loadSave() && !confirm('Start a new game? Your current hero and progress will be replaced.')) return;
@@ -37,7 +41,7 @@ function boot() {
       prog.difficulty = level;
       startKit(prog);
       writeSave(prog);
-      startGame(prog);
+      readyLand(prog.planet, () => startGame(prog), prog);
     });
   };
   initCaptain();
@@ -46,9 +50,6 @@ function boot() {
   $('av-start').onclick = () => AvatarCreator.finish();
   $('av-name').addEventListener('keydown', e => { if (e.key === 'Enter') AvatarCreator.finish(); });
 
-  showMenu();
-  requestAnimationFrame(frame);
-  setTimeout(photographPeople, 900);
 }
 
 boot();

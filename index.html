@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="assets/font.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="opening">
   <canvas id="game"></canvas>
   <canvas id="overlay"></canvas>
   <div id="vignette"></div>
@@ -16,7 +16,7 @@
   <div id="water-tint"></div>
 
   <!-- Main menu -->
-  <div id="menu-screen" class="screen hidden">
+  <div id="menu-screen" class="screen">
     <div class="title-block">
       <div class="title-head"><h1 class="logo">Starfall</h1><div class="logo-sub">Spear Lands</div></div>
       <nav class="title-menu">
@@ -30,8 +30,15 @@
         <p id="too-dark" class="hidden">Too dark? Menu, Brightness.</p>
       </nav>
     </div>
+    <div id="opening"><span>Getting the world ready</span><i><b></b></i></div>
     <div id="title-place"></div>
   </div>
+  <!-- The menu can be read and clicked before the game has loaded: a click that comes too early is kept (js/ready.js) -->
+  <script>
+    window.EARLY = null;
+    try { if (localStorage.getItem('starfall.save.v3')) document.getElementById('btn-continue').classList.remove('hidden'); } catch (e) { /* private window */ }
+    for (const id of ['btn-continue', 'btn-new']) { const b = document.getElementById(id); b.onclick = () => { window.EARLY = id; for (const o of document.querySelectorAll('.title-btn')) o.classList.toggle('chosen', o === b); document.querySelector('#opening span').textContent = id === 'btn-new' ? 'One moment, your hero is on the way' : 'One moment, your world is on the way'; }; }
+  </script>
 
   <!-- Cinematics -->
   <div id="cine-bars"></div>
@@ -80,7 +87,7 @@
       <h1>Who stands for Haven?</h1>
       <div class="avatar-layout">
         <div class="preview-col">
-          <canvas id="avatar-preview" width="320" height="470"></canvas>
+          <canvas id="avatar-preview" width="320" height="470"></canvas><span id="av-wait">On the way …</span>
           <div class="hint">Drag to rotate</div>
           <button id="av-start" class="btn primary">Begin the story</button>
           <button id="av-random" class="btn">Surprise me</button>
@@ -167,6 +174,7 @@
       </div>
     </div>
   </div>
+  <div id="landing"><span></span><i><b></b></i></div>
   <div id="cloud"></div>
   <div id="nightfall"></div>
   <div id="warp" class="hidden"><div id="warp-text"></div></div>
@@ -516,6 +524,7 @@
   <script src="js/fares.js"></script>
   <script src="js/lastdrive.js"></script>
   <script src="js/earthlink.js"></script>
+  <script src="js/ready.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

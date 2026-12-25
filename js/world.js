@@ -531,9 +531,10 @@ const ROCK_COL = { haven: '#5d5a50', glacius: '#3d4a5c', verdant: '#7d8468', kes
 
 // The settlement shares the ground of this neighbour.
 const nextTo = i => i ^ (LAND.id === 'haven' ? 2 : 1);
-function buildTerrain(planet) {
+// The dear half of a world, numbers only: js/ready.js lets them be reckoned a step at a time behind the cover, before the world is built (AHEAD). Nobody asked for them: they are reckoned here.
+const AHEAD = {}, takeAhead = (key, planet, make) => { const A = AHEAD[key]; delete AHEAD[key]; return A && A.id === planet.id ? A.v : make(planet); };
+function groundData(planet) {
   const W = WORLD.width / PX;
-  buildMountains(planet, W);
   const lo = LAND.lo, N = 252, S = (W - 2 * lo) / N, V = N + 1, pos = new Float32Array(V * V * 3), col = new Float32Array(V * V * 3), uv = new Float32Array(V * V * 2), bl = new Float32Array(V * V * 2);
   const lava = planet.id === 'pyra' ? new Float32Array(V * V) : null, snowy = planet.id === 'glacius', c = new THREE.Color(), b = new THREE.Color(), mud = new THREE.Color('#6a5a3a');
   const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), t = THEMES[z.theme]; return { z, a: new THREE.Color(t.ground), b: new THREE.Color(t.ground2) }; });
@@ -577,7 +578,10 @@ function buildTerrain(planet) {
     const x = pos[k * 3], z = pos[k * 3 + 2], d = landD(x, z), rocky = d > 0 ? styleAt(x, z).rock : 0;
     bl[k * 2 + 1] = clamp((0.86 - nor.getY(k)) * 3.2, 0, 1) * (d > -0.3 ? 0.35 + 0.65 * rocky : 0.4);
   }
-  LAND.V = V; LAND.S = S;
+  LAND.V = V; LAND.S = S; return { W, V, TH, lava, pos, col, uv, bl, lists, base, nor };
+}
+function buildTerrain(planet) {
+  const { W, V, TH, lava, pos, col, uv, bl, lists, base, nor } = takeAhead('ground', planet, groundData); buildMountains(planet, W);
   for (let q = 0; q < 4; q++) {
     const z = TH[q].z, g = track(new THREE.BufferGeometry()), kind = GROUND_KIND[z.outpost ? TH[nextTo(q)].z.theme : z.theme], use = kind === 'tile' ? 'rock' : kind;
     const M = groundPhoto(use) ? groundPhoto(use).metres : 6, uq = new Float32Array(uv.length);
@@ -827,9 +831,8 @@ function filmClears(spots) {
 // One square of tufts wraps around the camera; a picture of the land says where grass grows, its colour and height.
 
 const GRASS_TILE = 40;
-function buildGrass() {
-  R.grass = null; if (LAND.layout.flat) return;
-  if (!G.zones.some(z => GRASS_THEMES[z.theme] && !z.outpost)) return;
+const hasGrass = () => !LAND.layout.flat && G.zones.some(z => GRASS_THEMES[z.theme] && !z.outpost);
+function grassData() {
   const N = 384, lo = LAND.lo, S = (WORLD.width / PX - 2 * lo) / N, px = new Uint8Array(N * N * 4), hg = new Uint16Array(N * N), hy = new Float32Array(N * N), c = new THREE.Color(), t = new THREE.Color();
   const TH = [0, 1, 2, 3].map(i => { const z = G.zones.find(q => q.row * 2 + q.col === i), nb = G.zones.find(q => q.row * 2 + q.col === nextTo(i)); return GRASS_THEMES[z.outpost ? nb.theme : z.theme] || null; });
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -851,6 +854,10 @@ function buildGrass() {
     const r = o.r / PX + 0.1, ci = Math.round((o.x / PX - lo) / S), cj = Math.round((o.y / PX - lo) / S), w = Math.ceil(r / S);
     for (let j = -w; j <= w; j++) for (let i = -w; i <= w; i++) if (Math.hypot(i, j) * S < r) { const k = (cj + j) * N + ci + i; if (px[k * 4 + 3] !== undefined) px[k * 4 + 3] = 0; }
   }
+  return { N, lo, S, px, hg };
+}
+function buildGrass() {
+  R.grass = null; if (!hasGrass()) return; const { N, lo, S, px, hg } = takeAhead('grass', G.planet, grassData);
   const mask = track(new THREE.DataTexture(px, N, N)), ht = track(new THREE.DataTexture(hg, N, N, THREE.RedFormat, THREE.HalfFloatType));
   for (const x of [mask, ht]) { x.magFilter = x.minFilter = THREE.LinearFilter; x.needsUpdate = true; }
   GRASS.uniforms.uMask.value = mask; GRASS.uniforms.uHt.value = ht; GRASS.uniforms.uSpan.value.set(lo, N * S);

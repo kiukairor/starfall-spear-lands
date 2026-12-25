@@ -58,6 +58,7 @@ const AvatarCreator = {
   av: null,
   onDone: null,
   running: false,
+  whole: false,
   three: null,
   yaw: 0.5,
   dragging: false,
@@ -145,7 +146,7 @@ const AvatarCreator = {
     scene.add(ground);
     const holder = new THREE.Group();
     scene.add(holder);
-    this.three = { renderer, scene, camera, holder, model: null };
+    this.three = { renderer, scene, camera, holder, model: null }; if (!READY.off) { Object.assign(canvas.style, { opacity: 0, transition: 'opacity 0.4s' }); canvas.parentNode.classList.add('wait'); }
 
     canvas.addEventListener('mousedown', e => { this.dragging = true; this.lastX = e.clientX; });
     window.addEventListener('mouseup', () => { this.dragging = false; });
@@ -197,7 +198,7 @@ const AvatarCreator = {
     if (u.kind === 'human') {
       animateHuman(model, { speed: 0 }, t);
       holdSpear(model, u.spear, WEAPONS.scrap_spear, 0, { ready: 0, ease: 1, carry: 0 });
-      FOLK.cover.value = 1; renderer.render(scene, camera);
+      FOLK.cover.value = 1; this.show();
       requestAnimationFrame(t2 => this.drawPreview(t2));
       return;
     }
@@ -207,7 +208,12 @@ const AvatarCreator = {
     u.arms[1].rotation.z = -0.35;
     u.body.position.y = Math.abs(Math.sin(t * 2)) * 0.03;
     u.spear.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(WEAPONS.scrap_spear, ext).tip / PX);
-    renderer.render(scene, camera);
+    this.show();
     requestAnimationFrame(t2 => this.drawPreview(t2));
+  },
+  // The first time the graphics card needs a while: the hero is shown when nothing is missing (js/ready.js).
+  show() {
+    const { renderer, scene, camera } = this.three, all = readyRender(renderer, scene, camera);
+    if (all && !this.whole) { this.whole = true; renderer.domElement.style.opacity = 1; renderer.domElement.parentNode.classList.remove('wait'); }
   },
 };
