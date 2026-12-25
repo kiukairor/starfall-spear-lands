@@ -149,7 +149,7 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 //   readyLand(id, go, prog)   the numbers first, step by step, then go(), which calls loadPlanet()
 //   readyThen(f, film)  f when the world is there, behind the cover (at once, if there is none); film: what is heard or read, as the very last
 // In the last hour (the last flight, the coming home, what is told at the stones) nobody is told that something loads: no name and no bar, only the sheet that is up at that moment, the cloud or the black, and it goes away as that sheet would have.
-const readyQuiet = id => !!G.told || LANDING.told && G.hush && id === 'pyra' || G.warping && id === 'haven' && !!G.prog && G.prog.story.step === STEP.circle;
+const readyQuiet = id => !!G.told || LANDING.told && id === 'pyra' || G.warping && id === 'haven' && !!G.prog && G.prog.story.step === STEP.circle;
 function readySheet(id, el, night) {
   const on = el.classList.contains('on') && el.classList.contains('quiet'), q = readyQuiet(id), back = q && !G.told && id === 'pyra', set = (dark, sheet, secs, way) => { if (!q || !on) { el.classList.toggle('night', dark); el.style.background = sheet; } el.style.setProperty('--open', secs + 's'); el.style.setProperty('--way', way); };
   el.classList.toggle('quiet', q); if (!q) set(night, '', 1, 'ease-out');
@@ -218,7 +218,7 @@ function readyUp(id, go) { // the two worlds as they look from above are painted
 // The name and the menu stand in the page itself and can be read before the game has loaded; index.html keeps a click that comes too early (EARLY). Behind them the world is made ready.
 function readyTitle() {
   const bar = $('opening'), end = () => { document.body.classList.remove('opening'); };
-  READY.stage = 0; $('landing').classList.remove('on'); document.body.classList.add('opening'); readyBegin('title', { most: 25, last: [readyPaint, readyFaces], cover: k => { if (bar) bar.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: end });
+  READY.stage = 0; LANDING.told = false; $('landing').classList.remove('on'); document.body.classList.add('opening'); readyBegin('title', { most: 25, last: [readyPaint, readyFaces], cover: k => { if (bar) bar.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: end });
 }
 // The painted last pass of Verdant, Nocturne and the films is the dearest program of all (a second and more): it is made here, behind the title, and not in the cloud of a landing. Onto the screen itself, for a picture of its own it would be another program.
 function readyPaint() { if (LIGHT.on || !POST.comp || !POST.w) return; drawPass(POST.comp, null); R.renderer.getContext().getError(); }
