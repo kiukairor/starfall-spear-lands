@@ -204,7 +204,10 @@ function keyOut(F, k, t, dt) {
 // ---------- The morning after, and a voice ----------
 
 // Asleep against the hull, like a dog at a door: behind her, out of the way of the soup. [x, z, angle] (js/dragon.js asks for it)
-function hullBed() { const s = shipPos(); return [s.x / PX + 5.4, s.y / PX + 0.4, -0.2]; }
+// Beside the nose of the ship, on the side from which the last pictures look: metres to the right of her and nearer than she is; turn: where his head lies. sr, sn: the small one, in the high grass behind his back.
+const HULL = { r: 4.5, n: 4.9, turn: 3.55, sr: 6.2, sn: -1.75 };
+function hullSpot(r, n) { const s = shipPos(), x = s.x / PX, z = s.y / PX; if (HULL.x !== x || HULL.z !== z) { HULL.x = x; HULL.z = z; HULL.view = clearView(x, z).view; } const a = Math.cos(HULL.view), b = Math.sin(HULL.view); return [x + b * r + a * n, z - a * r + b * n]; }
+function hullBed() { const [x, z] = hullSpot(HULL.r, HULL.n), a = Math.cos(HULL.view), b = Math.sin(HULL.view), c = Math.cos(HULL.turn), d = Math.sin(HULL.turn); return [x, z, Math.atan2(b * c + a * d, -a * c + b * d)]; }
 // Her three lines at the soup are not said to a face: her light in front of the hull, and behind it the first clear sky.
 const herLines = () => lineDay() && stepIs('morning') && !!G.dialogue && !G.cine && (G.dialogue.lines[G.dialogue.i] || [])[0] === 'aria' && G.dialogue.lines.includes(LASTWORDS.c10);
 const LINE_CAM = { t: 0 };
@@ -233,7 +236,7 @@ function lineEnds(done) {
   const p = G.player, s = shipPos(), sx = s.x / PX, sz = s.y / PX, y = terrainY(sx, sz), { view, far } = clearView(sx, sz), r0 = Math.min(far, 12.5), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, F = { bird: 0.5 }, first = !storyFlag('line'), V = passP;
   G.hush = true; FIFTH.day = true; scoreHush(1e4); FRECKLE.k = first ? 0 : 1; const bed = hullBed(), kiln = dragonHere() && kilnAge() === 3, zap = buddyHere();
   const beds = () => { if (kiln) { DG.film = true; DG.bed = bed; dragonTo('sleep', { x: bed[0], z: bed[1], y: 0, a: bed[2] }); dragonClip('sleep', false, 0.1); } if (zap) { buddyTo('nap', p.x, p.y); BD.nap = 9; BD.nx = BD.x; BD.ny = BD.y; } };
-  const lie = () => { if (!zap) return; BD.x = (bed[0] - 1.9) * PX; BD.y = (bed[1] + 5.0) * PX; BD.z = 0; BD.a = -2.2; buddyClip('sleep'); }; // in the grass in front of its nose, where it is warm
+  const lie = () => { if (!zap) return; const q = hullSpot(HULL.sr, HULL.sn); BD.x = q[0] * PX; BD.y = q[1] * PX; BD.z = 0; BD.a = -2.2; buddyClip('sleep'); }; // in the grass in front of its nose, where it is warm
   const birds = dt => { if (AUDIO.ctx && NATURE.out && (F.bird -= dt) < 0) { F.bird = 1.2 + Math.random() * 2.4; CALLS.bird(0.8, Math.random() * 1.6 - 0.8); } }, small = k => { V.set(BD.x / PX, terrainY(BD.x / PX, BD.y / PX) + BD.z + 0.12, BD.y / PX); return V; };
   const wide = (k, pos, look) => { const a = view + 0.22 - k * 0.24, r = r0 + 1.2 + k * 1.6; pos.set(sx + Math.cos(a) * r, y + 1.35 + k * 0.5, sz + Math.sin(a) * r); look.set(mix(sx, bed[0], 0.3), y + 1.95 + k * 0.25, mix(sz, bed[1], 0.3) + 0.6); };
   const talk = { dur: 24, fov: 44, tick: (t, dt) => { const q = t * talk.dur; birds(dt); lie(); if (q > 1.2) at('hiss', radioCrackle); if (q > 2.3) at('nine', () => filmSay(...LASTWORDS.c13)); F.w = once.idea ? F.w + dt : once.nine && !Voice.now && q > 2.4 + lineTime(LASTWORDS.c13) ? (F.w || 0) + dt : 0; if (!once.idea && F.w > 0.7) at('idea', () => { F.w = 0; filmSay(...LASTWORDS.c13b); }); if (once.idea && !Voice.now && F.w > lineTime(LASTWORDS.c13b)) F.e = (F.e || 0) + dt; if (F.e > 3) at('dark', () => nightfall(1, 0.75)); if (F.e > 3.9) talk.dur = G.cine.t; }, at: (t, pos, look) => { wide(0.4 + easeIO(t) * 1.2, pos, look); look.y += easeIO(clamp(t * 1.2 - 0.1, 0, 1)) * 1.6; } };
