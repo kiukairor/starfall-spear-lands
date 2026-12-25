@@ -312,8 +312,26 @@ function folkGeometry(p) {
   F('position', new Float32Array(p.pos), 3); F('normal', new Float32Array(p.nor), 3); F('uv', new Float32Array(p.uv), 2); F('skinIndex', new Uint8Array(p.si), 4); F('skinWeight', new Float32Array(p.sw), 4); F('part', new Uint8Array(p.part), 4); F('move', new Float32Array(p.move), 4);
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(p.idx) : new Uint32Array(p.idx), 1)); g.userData.shared = true; g.userData.front = p.front || 0; return g;
 }
-// The same body without its lining, for far away on Light: the same corners, a shorter list.
+// The same body without its lining, for its shadow: the same corners, a shorter list.
 function folkBare(g) { if (!g.userData.front) return g; let b = g.userData.bare; if (!b) { b = g.userData.bare = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(g.index); b.setDrawRange(0, g.userData.front); b.boundingSphere = g.boundingSphere; b.userData.shared = true; } return b; }
+// Light, some steps away: corners that lie closer together than one can see become one, and there is no lining. A body of seven thousand triangles seventy points high has several triangles in each point of the picture, and each of them is painted.
+const FOLK_STEP = { brow: 0.008, eye: 0.011, head: 0.016, body: 0.05 }; // metres. Brows, lashes and eyes are what makes a face: they keep more of their corners
+const folkAfar = g => (g.userData.base ? g.userData.afar || (g.userData.afar = folkThinned(g.userData.base, g)) : g);
+function folkThinned(base, g) {
+  const A = g.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, K = A.part.array, up = base.up, n = A.position.count, to = new Uint32Array(n), place = new Uint32Array(n), at = new Map(), S = [], V = []; // S: places (one position, one hold on the bones), V: corners (a place in one cloth and one spot of its picture)
+  const like = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], head = y * up > 1.44 && Math.abs(x * up) < 0.17, dye = K[i * 4], look = dye === DYE.brow || dye === DYE.lash ? 2 : dye === DYE.eye ? 3 : head ? 1 : 0, c = (look === 2 ? FOLK_STEP.brow : look === 3 ? FOLK_STEP.eye : look ? FOLK_STEP.head : FOLK_STEP.body) / up, key = (Math.floor(x / c) + 1024) * 4194304 + (Math.floor(y / c) + 1024) * 2048 + Math.floor(z / c) + 1024 + look * 8589934592;
+    let L = at.get(key); if (!L) at.set(key, L = []); let s = L.find(q => like(S[q].own, i) > -0.3); if (s === undefined) { L.push(s = S.length); S.push({ own: i, x: 0, y: 0, z: 0, n: 0, v: [] }); } // the two sides of a cloth stay two
+    const q = S[s]; q.x += x; q.y += y; q.z += z; q.n++; place[i] = s;
+    let v = q.v.find(k => { const o = V[k].own; return K[o * 4] === K[i * 4] && K[o * 4 + 1] === K[i * 4 + 1] && K[o * 4 + 2] === K[i * 4 + 2] && Math.abs(U[o * 2] - U[i * 2]) + Math.abs(U[o * 2 + 1] - U[i * 2 + 1]) < 0.05; }); if (v === undefined) { q.v.push(v = V.length); V.push({ own: i, s, a: 0, b: 0, c: 0, u: 0, w: 0, n: 0 }); }
+    const o = V[v]; o.a += N[i * 3]; o.b += N[i * 3 + 1]; o.c += N[i * 3 + 2]; o.u += U[i * 2]; o.w += U[i * 2 + 1]; o.n++; to[i] = v;
+  }
+  const G = {}, m = V.length, I = g.index.array, end = g.userData.front || I.length, idx = [], seen = new Set(); for (const k in A) { const w = A[k].itemSize, from = A[k].array, b = G[k] = new from.constructor(m * w), bone = /^skin/.test(k); for (let q = 0; q < m; q++) { const o = bone ? S[V[q].s].own : V[q].own; for (let j = 0; j < w; j++) b[q * w + j] = from[o * w + j]; } }
+  V.forEach((o, q) => { const s = S[o.s], l = Math.hypot(o.a, o.b, o.c) || 1; G.position.set([s.x / s.n, s.y / s.n, s.z / s.n], q * 3); G.normal.set([o.a / l, o.b / l, o.c / l], q * 3); G.uv.set([o.u / o.n, o.w / o.n], q * 2); });
+  for (let i = 0; i < end; i += 3) { const a = place[I[i]], b = place[I[i + 1]], c = place[I[i + 2]]; if (a === b || b === c || a === c) continue; const lo = Math.min(a, b, c), [q, w] = lo === a ? [b, c] : lo === b ? [c, a] : [a, b], k = (lo * 65536 + q) * 65536 + w; /* the same triangle the other way round is another one: a lock has two sides */ if (!seen.has(k)) { seen.add(k); idx.push(to[I[i]], to[I[i + 1]], to[I[i + 2]]); } }
+  const out = new THREE.BufferGeometry(); for (const k in A) out.setAttribute(k, new THREE.BufferAttribute(G[k], A[k].itemSize, A[k].normalized)); out.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); out.boundingSphere = base.ball; out.userData.shared = true; return out;
+}
 // The skin of the face comes in three kinds side by side: young, old, deep.
 function folkTile(p, tile) { const uv = p.uv.slice(); for (let i = 0; i < uv.length / 2; i++) if (p.part[i * 4 + 2] === 2) uv[i * 2 + (tile === 'old' ? 0 : 1)] += 0.5; return Object.assign({}, p, { uv }); }
 // Clothes that sit better: a man's shoulders slope and are a little narrower, a scarf lies close to the neck (closer over a shirt than over a jacket).
@@ -342,7 +360,7 @@ function folkCut(base, fit, faces) {
     if (fit.cap) L.push(soft ? streetUnder(base, get('hair_cap'), hat) : get('hair_cap'));
     const flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
     if (fit.hair && flat !== false && !hidden.has('hair_*')) { const h = folkGet(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair); const pressed = flat && h.morph && h.morph[flat] && folkFaced(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair, { [flat]: 1 }); const lies = pressed ? fit.hat === 'hat_hood' ? folkPress(base, pressed, hat) : pressed : hat && (soft || /hood|helm|bandana|trooper|viking|crown|brim/.test(fit.hat)) ? folkPress(base, h, hat) : h; L.push(soft ? streetUnder(base, lies, hat) : lies); }
-    const g = folkGeometry(folkOutside(folkJoin(L.filter(Boolean)), base.up, fit.list.some(k => /robe/.test(k)))); g.boundingSphere = base.ball; return g;
+    const g = folkGeometry(folkOutside(folkJoin(L.filter(Boolean)), base.up, fit.list.some(k => /robe/.test(k)))); g.boundingSphere = base.ball; if (low) { g.userData.base = base; if (GFX.quality === 'light') folkAfar(g); } return g;
   };
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;
 }
