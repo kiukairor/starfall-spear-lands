@@ -72,7 +72,7 @@ function gateHand(to) {
 }
 
 function crashFilm(done, again) {
-  const p = G.player, was = { x: p.x, y: p.y, angle: p.angle }, root = makeLumen(false), ship = root.userData.ship, W = { bank: 0, spin: 0, off: 0, n: 0, ax: 0 }; root.remove(ship); shipLegs(ship, false, true); if (shipBody(ship)) shipBody(ship).flying();
+  const p = G.player, was = { x: p.x, y: p.y, angle: p.angle }, root = makeLumen(false), ship = root.userData.ship, W = { bank: 0, spin: 0, off: 0, n: 0, ax: 0, x: 60, y: 58, z: 40 }; root.remove(ship); shipLegs(ship, false, true); if (shipBody(ship)) shipBody(ship).flying();
   const y0 = terrainY(13, 32), fx = new THREE.Group(), trail = [], once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } }, V = THREE.Vector3;
   R.scene.add(fx); fx.add(ship); const flames = [-1, 1].map(s => jet(ship, s * 1.12, -0.12, -3.4, 0.27, '#4aa4ff')), fire = [0, 1, 2].map(i => glow(['#ffb46a', '#ff7a2a', '#ffd9a0'][i], [7, 12, 4][i], 0, 0, -1.5 - i, ship, 0)); fire.forEach(f => { f.material = f.material.clone(); });
   const tail = new THREE.Mesh(new THREE.ConeGeometry(1.5, 46, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#9feaff', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); tail.visible = false; fx.add(tail);
