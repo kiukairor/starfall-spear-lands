@@ -980,7 +980,7 @@ function syncOutposts() {
     R.world.add(R.ship);
     R.shipKey = shipKey;
   }
-  R.ship.userData.ship.visible = !empty; syncYard(empty);
+  R.ship.userData.ship.visible = !empty && !PASS.alone; /* js/fifth.js: that night she has not come yet */ syncYard(empty);
   if (empty) { /* nothing stands here now */ }
   else if (repaired && !G.aboard && hoverShip(R.ship)) { /* Kesh: she keeps pace with the convoy (js/longroad.js) */ }
   else if (repaired && !G.aboard) {
@@ -1016,7 +1016,7 @@ function syncOutposts() {
   if (R.decorHv !== SCENERY.version) buildDecor();
   const talking = G.dialogue && G.dialogue.lines ? (G.dialogue.lines[G.dialogue.i] || [])[0] : null;
   for (const { npc, model } of R.npcViews) {
-    model.visible = !G.prologue && !HC.film && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
+    model.visible = !G.prologue && !HC.film && !PASS.alone && npcVisible(npc); // everyone takes cover during the raid; some are not here yet
     if (!model.visible) continue;
     if (npc.own) { npc.own(model); continue; }
     if (npc.pose && npc.pose(model, R.dt)) continue; // js/earthtale.js: sitting, working

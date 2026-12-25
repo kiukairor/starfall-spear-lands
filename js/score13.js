@@ -15,6 +15,7 @@
 //   scoreDawn(secs)          one voice, four notes of the tune, never the last
 //   scoreWindow(secs)        the last picture: one held note, the last line of the tune; secs = from now to the click of the lamp, as planned
 //   scoreLastNote()          the click itself: the tune comes home. Whenever it is called, also far too early or late
+// Afterwards there is silence until scoreScene(null), or until another piece is asked for by name (yields).
 // The piece 'finale' has two versions with the same beats; scorePiece takes the one that stays open by itself when fifthKey() is 'true'.
 // Everything else finds its moment by itself: the deep string, the drive (LD.on, LD.d), the room (G.flight.race, .act), the sets and the pupil behind the windows (PIANO).
 
@@ -266,13 +267,13 @@ function starOver(secs = 9, v = 1) {
   for (const [a, b, vol] of [[67, 67, 0.55], [70, 72, 0.5], [75, 76, 0.6]]) { sing('womenoo', a, vol, t, top + 0.35, 0.8, 0.7); sing('womenoo', b, vol * 1.1, top - 0.35, end + 0.6, 0.7, 0.6); } sing('silver', 91, 0.5, t, end + 0.6, 0.3, 0.6); sing('silver', 88, 0.4, top - 0.2, end + 0.6, 0.8, 0.6); sing('glass', 79, 0.5, t, end + 0.6, 0.3, 0.6);
   const s = c.createBufferSource(), n = c.createBiquadFilter(), e = c.createGain(); s.buffer = AUDIO.noise; s.loop = true; n.type = 'bandpass'; n.Q.value = 1.4; bend(n.frequency, 2300); e.gain.value = 0.1; s.connect(n).connect(e).connect(f); s.start(t); s.stop(end + 0.6); rec11('chime', 4, { vol: 0.13 * v, n: 4, at: secs * 0.46, wet: 0.9 }); return true;
 }
-function scoreDawn(secs = 6) { return scoreScene('dawn', { now: true, then: 'silence', again: true, bpm: 10 * 60 / clamp(secs, 4.5, 12) }); }
+function scoreDawn(secs = 6) { return scoreScene('dawn', { now: true, then: 'silence', yields: 1, again: true, bpm: 10 * 60 / clamp(secs, 4.5, 12) }); }
 // The last picture. The held note begins now, the line is laid out so that the note before the last has stood for two seconds when the lamp clicks. It waits
 // for more than a minute if the click is late.
-function scoreWindow(secs = 10) { return scoreScene('window', { now: true, then: 'silence', again: true, bpm: 60 * 10 / clamp(secs, 7, 16) }); }
+function scoreWindow(secs = 10) { return scoreScene('window', { now: true, then: 'silence', yields: 1, again: true, bpm: 60 * 10 / clamp(secs, 5.5, 16) }); }
 // On the sample, not on the next frame: the ear hears the click and the note as one thing. true if it sounds.
 function scoreLastNote() {
-  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0, heard = P && P.key === 'window' && E.beatAt(P, now) > 8.3; S11.scene = 'lastnote'; S11.land = R.landN; S11.film = null; S11.opt = { then: 'silence' }; S11.done = ''; SCORE.cue = SCORE.cutAt = null; SCORE.hushTill = 0;
+  const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0, heard = P && P.key === 'window' && E.beatAt(P, now) > 8.3; S11.scene = 'lastnote'; S11.land = R.landN; S11.film = null; S11.opt = { then: 'silence', yields: 1 }; S11.done = ''; SCORE.cue = SCORE.cutAt = null; SCORE.hushTill = 0;
   if (!E || SCORE.state !== 'ready' || !AUDIO.musicOn) return false; for (const q of E.playing) E.stop(q, q.key === 'window' ? 2.6 : 0.3); const Q = E.start(scorePiece('lastnote'), { at: now + 0.02, from: heard ? 0.5 : 0 }); Q.key = Q.id = 'lastnote'; S11.level = 0; S11.calmT = 0; return true;
 }
 // The car radio keeps the orchestra silent for some seconds more; when the last drive begins, that silence ends at once.

@@ -306,14 +306,14 @@ function vossOnBench() {
 function stepFinale() {
   if (typeof EJ !== 'undefined' && (EJ.bell || EJ.cage || EJ.herd)) GUIDE.idle = 0; // whoever listens for a bell is not reminded of a goal
   const E = earthProg(); if (E.fin === 1 && typeof LD !== 'undefined') { if (WHEELS.world !== R.world) return; if (TALE.running && !LD.on) TALE.running = false; } if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
-  if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) rootSeen(() => startClimb(next(3))); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (!old) { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } E.trueFifth = chapterInStory('earth') ? 2 : 1; /* js/fifth.js */ remark(EW.E200); next(4)(); }, old); }
+  if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) rootSeen(() => startClimb(next(3))); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) G.prog.story.flags.falseFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } E.trueFifth = chapterInStory('earth') ? 2 : 1; /* js/fifth.js */ remark(EW.E200); next(4)(); }, old); }
   else if (E.fin === 4 && remarksBusy() && (TALE.hush = (TALE.hush || 0) + 1) < 600) TALE.running = false; // "Listen." is heard to its end before the hand moves
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
 function dawnTickets() { const E = earthProg(); if (E.said && E.said.E203) { remark(EW.E205); return true; } earthSaid('E203'); playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215')); return true; }
 // Leaving: the last thing she tells is that she has always known.
 function earthLeaves() {
-  if (earthStep() !== 'e_dawn') return false; const later = !chapterInStory('earth'), go = () => { E.said.E203 = 1; playDialogue(earthL('E206', 'E207'), () => { E.done.e_dawn = 1; if (later) { saveGame(); openStarMap(); } else { completeStep(); travelTo('pyra'); } }); }, E = earthProg(); E.said = E.said || {}; if (E.said.E203) go(); else playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215'), go); return true;
+  if (earthStep() !== 'e_dawn') return false; const later = !chapterInStory('earth'), go = () => { E.said.E203 = 1; playDialogue(earthL('E206', 'E207'), () => { E.done.e_dawn = 1; if (later) stonesOnceMore(); /* js/fifth.js */ else { completeStep(); travelTo('pyra'); } }); }, E = earthProg(); E.said = E.said || {}; if (E.said.E203) go(); else playDialogue(earthL('E203', 'E204', 'E205', 'E214', 'E215'), go); return true;
 }
 
 // ---------- To Earth and back ----------

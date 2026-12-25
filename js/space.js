@@ -71,7 +71,7 @@ const SPACE_CHAT = [
 const SPACE_CHAT_ODD = [['tobi', 'Is it true it is the year 3391 over there? Ask them if I am famous.'], ['brann', 'Glacius Base. My grandfather was born after you left home this morning, friend. I need to sit down.'], ['aria', 'Brann asked what year it is on Haven. Then there was nothing on the line for a long time.'], ['oren', 'Question: if I send a letter to Haven, does it arrive before I was born? Do I need a different stamp?'], ['mira', 'One of my hens is still not home, {name}. I have started to set her a plate.']];
 // And after the circle has closed, once each.
 const SPACE_CHAT_AFTER = [['aria', 'I went round again last night, to check. You looked up again.'], ['tobi', 'I have worked it out! No. Wait. No, I have not.'], ['mira', 'ARIA tells me I am four thousand years younger than a snow stall. I have decided not to mind.']];
-const oddChat = () => { const a = G.prog.anom; if (!a || !a.date || (a.chat || 0) >= SPACE_CHAT_ODD.length && !storyOver()) return null; if (storyOver()) { a.after = (a.after || 0) + 1; return SPACE_CHAT_AFTER[a.after - 1] || null; } a.chat = (a.chat || 0) + 1; return SPACE_CHAT_ODD[a.chat - 1]; };
+const oddChat = () => { const a = G.prog.anom; if (!a || !a.date || (a.chat || 0) >= SPACE_CHAT_ODD.length && !storyOver()) return null; if (storyOver()) { a.after = (a.after || 0) + 1; return a.after === 1 && trueFifth() && storyFlag('line') ? LASTWORDS.c15 : SPACE_CHAT_AFTER[a.after - 1] || null; } a.chat = (a.chat || 0) + 1; return SPACE_CHAT_ODD[a.chat - 1]; };
 const SPACE_CHAT_SERA = [['magpie', 'Wingmate on your left, {name}. Try to keep up.'], ['magpie', 'I found an old picture of Calder\'s Rest. There were apple trees. I had forgotten the trees.'], ['magpie', 'Race you to the sky line. Loser buys the soup.'], ['magpie', 'I still like shiny things. I just ask first now.']];
 
 // The one choice of the chapter. Sera can put out the heart of the Black Sun and not come back, or live and leave Voss his
@@ -454,6 +454,7 @@ function updateSpace(F, dt) {
 // ---------- After landing ----------
 
 function closeFlight(F, skipped) {
+  if (G.told) return; // a flight she only tells is none (js/fifth.js)
   const log = spaceLog();
   if (F.ep) { log.seen[F.ep.id] = true; }
   givePromised(F);
