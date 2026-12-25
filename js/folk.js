@@ -5,7 +5,7 @@
 const DYE = { own: 0, skin: 1, eye: 2, hair: 3, top: 4, over: 5, bottom: 6, shoes: 7, trim: 8, under: 9, hat: 10, accent: 11, armor: 12, lash: 13, brow: 14 };
 const STUFF = { plain: 0, skin: 1, eye: 2, hair: 3, cloth: 4, knit: 5, leather: 6, fur: 7, metal: 8, glass: 9, glow: 10, mouth: 11, lens: 12, poly: 13, nylon: 14, sole: 15 };
 // roughness, metal, weave, what the shader does with it (0 nothing, 1 skin, 2 eye, 3 hair, 4 cloth, 5 glow)
-const STUFF_LOOK = [[0.7, 0, 0, 0], [0.52, 0, 0, 1], [0.12, 0, 0, 2], [0.5, 0, 0, 3], [0.92, 0, 1, 4], [0.96, 0, 0.5, 4], [0.58, 0, 0, 0], [1, 0, 0, 4], [0.42, 0.9, 0, 0], [0.1, 0.35, 0, 0], [0.5, 0, 0.9, 5], [0.45, 0, 0, 6], [0.12, 0.2, 0.2, 5], [0.64, 0, 0, 0], [0.48, 0, 0, 0], [0.55, 0, 0, 0]].map(v => new THREE.Vector4(...v));
+const STUFF_LOOK = [[0.7, 0, 0, 0], [0.52, 0, 0, 1], [0.12, 0, 0, 2], [0.5, 0, 0, 3], [0.92, 0, 1, 4], [0.96, 0, 0.5, 4], [0.58, 0, 0, 0], [1, 0, 0, 4], [0.42, 0.9, 0, 0], [0.1, 0.35, 0, 0], [0.5, 0, 0.9, 5], [0.45, 0, 0, 6], [0.12, 0.2, 0.2, 5], [0.64, 0, 0, 0], [0.66, 0, 0, 0], [0.55, 0, 0, 0]].map(v => new THREE.Vector4(...v));
 const FOLK = { sheet: null, sheetN: null, hides: { top_shirt: { hides: ['torso', 'arms', 'forearms'] }, top_jacket: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] }, bottom_trousers: { hides: ['legs'] }, shoes_boots: { hides: ['feet'] } }, set: {}, pics: {}, cuts: new Map(), cover: { value: 0 }, fill: { value: 0 }, noStreet: Array.from({ length: 6 }, () => new THREE.Color(1, 1, 1)), streetOff: new THREE.Vector2(0, 0) }; // set: hair, beards and headgear for every head
 
 // ---------- Reading the file ----------
@@ -281,11 +281,11 @@ function folkOutfit(base, o, figure) {
   return { list: L, hat, hair, cap: style !== 'bald' && has(base, 'hair_cap'), beard, tile, bald: style === 'bald' };
 }
 // How somebody usually looks at the world. A frown below zero is a raised, relaxed brow.
-const FOLK_CALM = { frown: -0.55, smile: 0.15 }, FOLK_MOOD = { mira: { smile: 0.6, frown: -0.95 }, tobi: { smile: 0.55, frown: -0.7 }, kiri: { smile: 0.45, frown: -0.65 }, ilo: { smile: 0.4, frown: -0.7 }, zara: { smile: 0.35, frown: -0.5 }, sera: { smile: 0.25, frown: -0.6 }, dex: { smile: 0.1, frown: -0.15 }, brann: { frown: -0.1 }, ves: { smile: 0.1, frown: -0.2 }, voss: { frown: 0.4 } };
+const FOLK_CALM = { frown: -0.55, smile: 0.15 }, FOLK_MOOD = { mira: { smile: 0.6, frown: -0.95 }, tobi: { smile: 0.55, frown: -0.7 }, kiri: { smile: 0.45, frown: -0.65 }, ilo: { smile: 0.4, frown: -0.7 }, zara: { smile: 0.35, frown: -0.5 }, sera: { smile: 0.25, frown: -0.6 }, dex: { smile: 0.1, frown: -0.15 }, brann: { frown: -0.1 }, ves: { smile: 0.1, frown: -0.2 }, voss: { frown: 0.4 }, warm: { smile: 0.55, frown: -0.9 } }; // warm: for anybody whose look says temper: 'warm'
 const folkRandom = o => seededRandom(Math.abs([...(String(o.skin) + o.shirt + o.hairColor + (o.seed ?? ''))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) + 1);
 function folkFaces(base, o) {
   const all = [...base.faces].filter(k => /^face_/.test(k)), r = folkRandom(o); if (!all.length) return {};
-  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.face] || FOLK_CALM);
+  const own = o.face && ['face_' + o.face, `face_${base.kind === 'woman' ? 'w' : 'm'}_${o.face}`].find(k => base.faces.has(k)); if (own) return Object.assign({ [own]: 1 }, FOLK_MOOD[o.temper] || FOLK_MOOD[o.face] || FOLK_CALM);
   const free = all.filter(k => /^face_[mw]_[a-z]$/.test(k)), L = free.length ? free : all, calm = o.glowEyes || o.mask ? {} : FOLK_CALM; if (o.plain) return Object.assign({}, calm);
   const a = L[Math.floor(r() * L.length)], b = L[Math.floor(r() * L.length)], t = r() * 0.5; return Object.assign(a === b ? { [a]: 1 } : { [a]: 1 - t, [b]: t }, calm);
 }

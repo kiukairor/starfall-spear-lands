@@ -118,11 +118,11 @@ const AvatarCreator = {
   buildOptions() {
     const box = $('av-options');
     box.innerHTML = ''; requestAnimationFrame(() => $('av-options').parentNode.onscroll());
-    for (const opt of AVATAR_OPTIONS) {
-      if (this.rows && !this.rows.has(opt.field)) continue;
+    const rows = this.rows ? [...this.rows].map(f => AVATAR_OPTIONS.find(o => o.field === f)).filter(Boolean) : AVATAR_OPTIONS; // changing clothes has an order of its own: three columns that are about as long as each other
+    for (const opt of rows) {
       const group = document.createElement('div');
       group.className = 'opt-group';
-      if (opt.field === 'cape') group.style.breakBefore = 'column'; // at the head of the last column: whoever wants no cape finds it at once
+      if (opt.field === 'cape' || this.rows && opt.field === 'headgear') group.style.breakBefore = 'column'; // at the head of the last column: whoever wants no cape finds it at once
       const label = document.createElement('span');
       label.textContent = opt.label;
       const row = document.createElement('div');
