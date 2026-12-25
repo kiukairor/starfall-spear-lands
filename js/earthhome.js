@@ -1,0 +1,153 @@
+// EARTH, streets that come home: at twelve past four the town lost its year, and with every finished job a part of it is in 2026 again (DESIGN-R15, 2 and 3).
+// What is home follows from the list of finished jobs, nothing is saved: a save with four jobs shows four parts at once.
+//   homeAt(x, z)      is this place (metres) in 2026 now?      home(block): the same for the middle of a block's longest front
+//   homeSoon()        { id, x, z, r } while the job runs that will bring a part home, or null
+//   EHOME.parts       [{ id, n, x, z, r, done }]: x, z where the light came from, r how far it has come
+//   EHOME.run         { id, n, x, z, t, len, r } during the six seconds in which a part comes home, or null
+//   EHOME.on          functions (what, run): 'soon' the job that will do it begins (then it is the part), 'start' the first lamp goes out, 'phones' a second after the last one is white, 'end'
+//   homeComes(id)     brings a part home now (jobDone does it, and the shelter's lamp for the first corner)
+// A house, a lamp and a line of paint belong to one part (a number); the shaders compare their distance with uHome[n] = (x, z, r), so the wave needs no new shapes and no new program.
+
+// Where: strips [half width, x, z, x, z ...], in metres; one point is a circle. The first part that holds a place has it.
+const EARTH_HOME = {
+  corner: { from: [563, 399], to: [[27, 572, 390]] }, // the bus shelter and the taxi rank
+  e_lines: { from: [545, 352], to: [[23, 513, 387, 618, 384], [17, 549, 408, 549, 440], [15, 566, 396, 604, 410, 640, 436, 664, 478, 676, 512]] }, // the rest of the forecourt, the avenue down from it
+  e_bus: { from: [432.5, 467.5], to: [[31, 362, 430, 418, 430], [15, 505, 388, 468, 382, 430, 388, 396, 399, 348, 402, 326, 408], [15, 516, 402, 484, 432, 446, 470]] }, // the market square, both boulevards
+};
+const EHOME = { parts: [], u: null, run: null, queue: [], on: [], world: null, T: [], D: [], mend: null };
+const HOME_LAMP = [6.6, 5.4, 4.0], HOME_BEAT = [0.22, 0.55]; // the light of today: white of a warm kind; seconds between two lamps, at least and at most
+
+// ---------- Which part ----------
+function homeInside(q, x, z) { for (const s of q.to) { if (s.length === 3) { if ((x - s[1]) ** 2 + (z - s[2]) ** 2 < s[0] * s[0]) return true; continue; } for (let i = 1; i + 3 < s.length; i += 2) if (segDist(x, z, s[i], s[i + 1], s[i + 2], s[i + 3]) < s[0]) return true; } return false; }
+const HOME_IDS = Object.keys(EARTH_HOME);
+function homePart(x, z) { for (let i = 0; i < HOME_IDS.length; i++) if (homeInside(EARTH_HOME[HOME_IDS[i]], x, z)) return i + 1; return 0; } // 0: none, 1 to 15
+const homeBits = n => n & 3 | (n & 4) << 1 | (n & 8) << 4; // the four free bits in the last number of a house (js/earthcity.js): read again in js/earthlook.js
+const homeHas = (n, x, z) => { const q = n && EHOME.parts[n - 1]; return !!q && q.r > 0 && (x - q.x) ** 2 + (z - q.z) ** 2 < q.r * q.r; };
+function homeAt(x, z) { return dawnK() > 0.5 || homeHas(homePart(x, z), x, z); }
+function home(b) { if (!b.front) { let m = 0; b.pts.forEach((p, i) => { const q = b.pts[(i + 1) % b.pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > m) { m = l; b.front = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; } }); } return homeAt(b.front[0], b.front[1]); }
+function homeSoon() { const q = earthJob && EHOME.parts.find(p => p.id === earthJob); return q && !q.done ? q : null; }
+
+// Cars of today: kind of before -> kinds of today. Empty until Wheels has bodies for them; the kinds must stand in VEHICLES, PAINTS and the forms of js/wheelshapes.js.
+const HOME_CARS = {};
+const homeCar = (kind, x, z) => (HOME_CARS[kind] && homeAt(x, z) ? pick(HOME_CARS[kind]) : kind);
+
+// ---------- When the town is built ----------
+const homeDone = id => { const E = earthProg(); return id === 'corner' ? earthStep() !== 'e_ticket' || JOB_IDS.some(j => E.done[j]) : !!E.done[id]; };
+function homeInit() { // from earthLookInit, before the first house
+  const H = EHOME; Object.assign(H, { world: R.world, run: null, queue: [], mend: null }); H.u = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0));
+  H.parts = HOME_IDS.map((id, i) => { const [x, z] = EARTH_HOME[id].from, done = homeDone(id); return { id, n: i + 1, x, z, r: done ? 9999 : 0, done }; }); homeWaves(); return H.u;
+}
+function homeWaves() { for (const q of EHOME.parts) EHOME.u[q.n].set(q.x, q.z, q.r, q.r > 0 ? 1 : 0); }
+
+// ---------- Lamps ----------
+// Called for every lamp whenever the lamps are reckoned (earthLampState, js/earthlook.js) and for a single one while the wave runs: 0 old, 1 dark between the two, 2 white.
+function homeLamp(l) {
+  if (l.part === undefined) { l.part = homePart(l.x, l.z); l.col0 = l.col; } const q = l.part && EHOME.parts[l.part - 1], run = EHOME.run; let s = 0;
+  if (q) s = run && run.n === l.part && l.ht !== undefined ? (run.t < l.ht ? 0 : run.t < l.ht + 0.34 ? 1 : 2) : q.done ? 2 : 0;
+  l.white = s === 2; if (s) { l.k = s === 2 ? 1 : 0; l.f = false; l.col = s === 2 ? HOME_LAMP : l.col0; } else l.col = l.col0; return s;
+}
+
+// ---------- Six seconds ----------
+function homeComes(id) { const q = EHOME.parts.find(p => p.id === id); if (!q || q.done || EHOME.queue.includes(id)) return false; if (id !== 'corner' && !EHOME.parts[0].done && !EHOME.queue.includes('corner')) EHOME.queue.push('corner'); EHOME.queue.push(id); return true; }
+function homeBegin(id) {
+  const H = EHOME, q = H.parts.find(p => p.id === id); if (!q || q.done) return; const E = EARTH_HOME[id], hx = G.player.x / PX, hz = G.player.y / PX; let from = E.from; if (id !== 'corner' && homeInside(E, hx, hz)) from = [hx, hz]; // it begins where you stand, if you stand in it
+  const L = EL.lamps.filter(l => (l.part === undefined ? (homeLamp(l), l.part) : l.part) === q.n).map(l => [Math.hypot(l.x - from[0], l.z - from[1]), l]).sort((a, b) => a[0] - b[0]), beat = clamp(4.6 / Math.max(1, L.length), ...HOME_BEAT); H.T = [0]; H.D = [0.5];
+  L.forEach(([d, l], i) => { l.ht = 0.25 + i * beat; l.hs = 0; H.T.push(l.ht + 0.34); H.D.push(Math.max(d + 2, H.D[H.D.length - 1] + 0.1)); }); let far = 60; for (const s of E.to) for (let i = 1; i < s.length; i += 2) far = Math.max(far, Math.hypot(s[i] - from[0], s[i + 1] - from[1]) + s[0] + 6); H.T.push(H.T[H.T.length - 1] + 0.7); H.D.push(far);
+  Object.assign(q, { x: from[0], z: from[1], r: 0.5 }); H.run = { id, n: q.n, x: q.x, z: q.z, t: 0, len: H.T[H.T.length - 1] + 1, r: 0.5, L: L.map(e => e[1]), rang: false }; homeWaves(); homePaintShow(); for (const f of H.on) f('start', H.run);
+}
+function homeStep(dt) { // once a picture (js/earthlook.js), also while somebody speaks
+  const H = EHOME; if (!H.u || H.world !== R.world || !EL.lamps.length) return; homeMendStep(dt);
+  if (!H.run) { if (H.queue.length && !G.cine && !G.dialogue && !G.warping && G.running && dawnK() < 0.5) homeBegin(H.queue.shift()); else { homePaintNear(); return; } } const r = H.run, q = r && H.parts[r.n - 1]; if (!r) return;
+  r.t += dt; let i = 1; while (i < H.T.length - 1 && r.t > H.T[i]) i++; const k = clamp((r.t - H.T[i - 1]) / Math.max(0.01, H.T[i] - H.T[i - 1]), 0, 1); q.r = r.r = mix(H.D[i - 1], H.D[i], k); homeWaves();
+  for (const l of r.L) { const s = homeLamp(l); if (s === l.hs) continue; l.hs = s; homeFlip(l); homeClick(l, s); }
+  if (!r.rang && r.t > r.len) { r.rang = true; homeBuzz(r); for (const f of H.on) f('phones', r); } if (r.t < r.len + 1.4) return;
+  q.done = true; q.r = 9999; homeWaves(); for (const l of r.L) l.ht = undefined; H.run = null; homeThings(); homePaintNear(true); for (const f of H.on) f('end', r);
+}
+// One lamp has changed: its light on the ground is taken away and laid down again, not that of the whole town.
+function homeFlip(l) { const i = EL.on.indexOf(l); if (l.k && i < 0) EL.on.push(l); else if (!l.k && i >= 0) EL.on.splice(i, 1); earthGlowOne(l); EL.next = 0; }
+function homeClick(l, s) { if (!AUDIO.ctx || !NATURE.out) return; const d = Math.hypot(l.x - R.camera.position.x, l.z - R.camera.position.z), v = 1 / (1 + d * d / 900); if (v < 0.04) return; if (s === 1) hiss(0.05, 0.16 * v, 'bandpass', 1700, 900, 0, 0, 5); else { hiss(0.04, 0.2 * v, 'bandpass', 3200, 2400, 0, 0, 6); voice('sine', 392, 396, 0.9, 0.035 * v, 0.02, 0, 0.05); } }
+// Every telephone in the street: the messages of a whole night, all sent at twelve past four.
+function homeBuzz(r) { if (!AUDIO.ctx || !NATURE.out) return; const d = Math.hypot(r.x - R.camera.position.x, r.z - R.camera.position.z), v = 1 / (1 + Math.max(0, d - 30) / 30); for (let i = 0; i < 9; i++) { const at = i ? 0.1 + Math.random() * 1.1 : 0, p = i ? Math.random() * 1.6 - 0.8 : 0, f = 148 + Math.random() * 34, k = v * (i ? 0.25 + 0.5 * Math.random() : 1); for (let j = 0; j < 2; j++) { voice('square', f, f * 0.98, 0.26, 0.020 * k, at + j * 0.40, p, 0.015); hiss(0.26, 0.035 * k, 'bandpass', 420, 400, at + j * 0.40, p, 3); } } }
+{ const was = jobStart; jobStart = function (id) { was(id); const q = G.planet && G.planet.id === 'earth' && homeSoon(); if (q) for (const f of EHOME.on) f('soon', q); }; }
+{ const was = jobDone; jobDone = function (id) { const r = was(id); if (r && G.planet && G.planet.id === 'earth') homeComes(id); return r; }; }
+
+// ---------- The first corner: a lamp that has been dying since twelve past four ----------
+// Stand under it and send Zapachou up (X). Whoever walks or drives away sees him do it alone; whoever has come without him sees the lamp make up its mind. Nothing waits for it.
+function homeMendStep(dt) {
+  const H = EHOME, q = H.parts[0]; if (!q || q.done || H.run || H.queue.length || !G.running || G.cine || G.dialogue || G.warping || dawnK() > 0.5) return; const p = G.player, x = p.x / PX, z = p.y / PX, d = Math.hypot(x - q.x, z - q.z), M = H.mend || (H.mend = { t: 0, x, z, go: 0 }); M.t += dt;
+  if (!M.paw && typeof PAWS !== 'undefined') { M.paw = true; PAWS.push({ id: 'shelterlamp', world: R.world, x: q.x * PX, y: q.z * PX, r: 9 * PX, when: () => zapWith() && !G.kart && !q.done && !M.go && !H.run, use: () => { M.go = 0.01; } }); }
+  if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || M.t > 80)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
+  M.go += dt; const at = zapWith() && !G.kart ? Math.hypot(BD.x / PX - q.x, BD.y / PX - q.z) : 0; if (at > 2.2 && M.go < 3.2) return; if (!M.up) { M.up = M.go; if (zapWith() && !G.kart) { buddyClip('charge', true); mrrp(1.1); } return; } if (M.go < M.up + 0.5) return;
+  sparks(q.x * PX, q.z * PX, '#fff4d8', 16, 4.8, 0, 0, 0.8); if (AUDIO.ctx && NATURE.out) hiss(0.18, 0.3 / (1 + d / 20), 'highpass', 2600, 5200); homeComes('corner');
+}
+
+// ---------- Paint on the road ----------
+// One mesh of plain shapes a hand above the stone (one call, only near a part that is home); it runs out with the light. Kinds: 0 white, 1 the green of the cycle lane, 2 ribbed slabs for the blind.
+const HPA = { mesh: null, box: [] };
+function homePaintGeo() {
+  const stands = standingPlan(), p = [], u = [], a = [], ix = []; let v = 0, n = 0, kind = 0; const Y = (x, z) => earthY(x, z) + 0.035;
+  const quad = (A, B, C, D) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]), w = Math.hypot(D[0] - A[0], D[1] - A[1]), m = Math.max(1, Math.ceil(l / 2)), k = Math.max(1, Math.ceil(w / 2)); for (let j = 0; j <= k; j++) for (let i = 0; i <= m; i++) { const s = i / m, t = j / k, x = mix(mix(A[0], B[0], s), mix(D[0], C[0], s), t), z = mix(mix(A[1], B[1], s), mix(D[1], C[1], s), t); p.push(x, Y(x, z), z); u.push(s * l, t * w); a.push(n, kind, w, l); } for (let j = 0; j < k; j++) for (let i = 0; i < m; i++) { const q = v + j * (m + 1) + i; ix.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2); } v += (m + 1) * (k + 1); };
+  const line = (ax, az, bx, bz, w) => { const l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * w / 2, nz = (bx - ax) / l * w / 2; quad([ax - nx, az - nz], [bx - nx, bz - nz], [bx + nx, bz + nz], [ax + nx, az + nz]); }, poly = (P, w) => { for (let i = 0; i + 1 < P.length; i++) line(...P[i], ...P[i + 1], w); };
+  const free = (x, z, r = 0.4) => landD(x, z) < -r && earthAt(earthPlan().hole, x, z) > 1.5, word = (w, x, z, c, s, h) => { let at = 0; const S = { T: [[0, 1, 1, 1], [0.5, 0, 0.5, 1]], A: [[0, 0, 0.5, 1], [0.5, 1, 1, 0], [0.22, 0.36, 0.78, 0.36]], X: [[0, 0, 1, 1], [0, 1, 1, 0]], I: [[0.5, 0, 0.5, 1]], B: [[0, 0, 0, 1], [0, 1, 0.8, 0.92], [0.8, 0.92, 0.8, 0.6], [0.8, 0.6, 0, 0.52], [0.8, 0.5, 1, 0.3], [1, 0.3, 0.8, 0.04], [0.8, 0.04, 0, 0]], U: [[0, 1, 0, 0.2], [0, 0.2, 0.3, 0], [0.3, 0, 0.7, 0], [0.7, 0, 1, 0.2], [1, 0.2, 1, 1]], S: [[1, 0.88, 0.6, 1], [0.6, 1, 0, 0.84], [0, 0.84, 0, 0.62], [0, 0.62, 1, 0.38], [1, 0.38, 1, 0.14], [1, 0.14, 0.4, 0], [0.4, 0, 0, 0.12]] }; const W = h * 0.42, tot = [...w].reduce((q, ch) => q + (ch === 'I' ? 0.5 : 1) * W * 1.35, -W * 0.35);
+    for (const ch of w) { const cw = ch === 'I' ? W * 0.5 : W; for (const [a0, b0, a1, b1] of S[ch]) { const f = (i, j) => { const e = at + i * cw - tot / 2, g = j * h - h / 2; return [x + c * e + s * g, z + s * e - c * g]; }; line(...f(a0, b0), ...f(a1, b1), h * 0.085); } at += cw * 1.35; } };
+  // the taxi rank: three bays, over the worn yellow one (gareRank, js/earthgare.js, stands at 575, 369)
+  n = 1; { const ox = 575, oz = 369, x0 = -4, x1 = 18.6, z0 = 7.4, z1 = 14.4; for (const x of [x0, 3.4, 11.2, x1]) line(ox + x, oz + z0, ox + x, oz + z1, 0.2); line(ox + x0, oz + z0, ox + x1, oz + z0, 0.2); line(ox + x0, oz + z1, ox + x1, oz + z1, 0.2); for (const x of [-0.3, 7.3, 14.9]) word('TAXI', ox + x, oz + 11.2, 1, 0, 2.6); }
+  // along the wide streets: a cycle lane on the right, a broken line in the middle, zebras where people cross, and the bus's own word before a shelter
+  const run = (part, P, w, o) => { n = part; let s = 0; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, at = (t, q) => [ax + dx * t - dz * q, az + dz * t + dx * q]; const lane = w / 2 - 3.6, ok = []; for (let t = o.from && !i ? o.from : 0.6; t < l - 0.6; t += 2) { const e = Math.min(t + 2, l - 0.6), A = at(t, lane), B = at(e, lane); ok.push(!o.zebra.some(z => z[0] === i && t + 2 > z[1] - 1.5 && t < z[1] + 4.2) && free(...A, 1.6) && free(...B, 1.6) && !stands.some(c => Math.hypot(c.x - A[0], c.z - A[1]) < 2.4 || Math.hypot(c.x - B[0], c.z - B[1]) < 2.4)); } for (let a0 = 0; a0 < ok.length;) { let b0 = a0; while (b0 < ok.length && ok[b0]) b0++; if (b0 - a0 < 5) for (let q = a0; q < b0; q++) ok[q] = false; a0 = b0 + 1; } /* a lane shorter than ten metres is none */ let part0 = -1;
+    for (let t = o.from && !i ? o.from : 0.6; t < l - 0.6; t += 2) { const e = Math.min(t + 2, l - 0.6), A = at(t, lane), B = at(e, lane); part0++; if (ok[part0]) { kind = 1; quad(at(t, lane - 0.8), at(e, lane - 0.8), at(e, lane + 0.8), at(t, lane + 0.8)); kind = 0; line(...at(t, lane - 0.95), ...at(e, lane - 0.95), 0.12); } if (Math.floor(s + t) % 6 < 2 && free(...at(t, 0), 1) && !o.zebra.some(z => z[0] === i && t + 2 > z[1] - 1.5 && t < z[1] + 4.2)) { kind = 0; line(...at(t, 0), ...at(e, 0), 0.14); } }
+    kind = 0; for (const [k, z0] of o.zebra) if (k === i) { for (let q = -w / 2 + 2.6; q < w / 2 - 2.2; q += 1) { const A = at(z0, q), B = at(z0 + 2.8, q); if (free(...A, 1) && free(...B, 1)) quad(at(z0, q), at(z0 + 2.8, q), at(z0 + 2.8, q + 0.5), at(z0, q + 0.5)); } kind = 2; for (const q of [-w / 2 + 1.5, w / 2 - 2.1]) if (free(...at(z0 + 1.4, q), 0.5)) quad(at(z0, q), at(z0 + 2.8, q), at(z0 + 2.8, q + 0.6), at(z0, q + 0.6)); kind = 0; }
+    for (const [k, t] of o.bike || []) if (k === i) { const c = at(t, lane); if (!ok[Math.floor((t - (o.from && !i ? o.from : 0.6)) / 2)]) continue; const ring = (e, f, r) => { const Q = []; for (let a0 = 0; a0 <= 10; a0++) { const b = a0 / 10 * TAU; Q.push(at(t + f + Math.sin(b) * r, lane + e + Math.cos(b) * r)); } poly(Q, 0.07); }; if (free(...c, 1)) { ring(-0.42, 0, 0.30); ring(0.42, 0, 0.30); poly([at(t, lane - 0.42), at(t + 0.42, lane - 0.12), at(t, lane + 0.05), at(t, lane - 0.42)], 0.07); poly([at(t, lane + 0.05), at(t + 0.5, lane + 0.26), at(t, lane + 0.42)], 0.07); poly([at(t + 0.42, lane - 0.12), at(t + 0.5, lane + 0.26)], 0.07); } }
+    s += l; } };
+  run(2, [[566, 396], [604, 410], [640, 436], [664, 478], [676, 512]], 22, { from: 6, zebra: [[0, 14], [1, 30], [3, 20]], bike: [[0, 26], [2, 12], [2, 34]] });
+  run(3, [[505, 388], [468, 382], [430, 388], [396, 399], [348, 402]], 24, { zebra: [[1, 8], [3, 6]], bike: [[0, 20], [2, 14], [3, 26]] }); run(3, [[516, 402], [484, 432], [446, 470]], 24, { zebra: [[0, 14], [1, 34]], bike: [[1, 10]] });
+  kind = 0; for (const [x, z, a0, part] of EARTH_SHELTERS) { n = part; const c = Math.cos(a0), s = Math.sin(a0), P = []; for (let i = 0; i <= 8; i++) { const e = -6 + i * 1.5, f = i % 2 ? 4.3 : 3.1; P.push([x + c * e + s * f, z - s * e + c * f]); } if (P.every(q => free(...q, 0.3))) poly(P, 0.13); }
+  const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('aP', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(v > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); g.computeBoundingSphere(); return g;
+}
+function homePaintMat() {
+  const m = earthMat('paint', new THREE.MeshStandardMaterial({ metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), ['attribute vec4 aP; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', ' vPa = aP; vQ = uv; vWp = position;'], 'uniform vec4 uHome[16]; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', `
+      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy) + 1.5 * (en2(vWp.xz * 1.1) - 0.5); if (hd < 0.0) discard; float kd = vPa.y; vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 5.3) * 0.55 + en2(vWp.xz * 17.0) * 0.45, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.80, 0.46, wear);
+      vec3 pc = kd < 0.5 ? vec3(0.40, 0.40, 0.385) : kd < 1.5 ? vec3(0.036, 0.074, 0.052) : vec3(0.42, 0.40, 0.34); gN = vec3(0.0, 1.0, 0.0); if (kd > 1.5) { vec2 rb = fract(vQ * vec2(5.0, 5.0)) - 0.5; float dt = smoothstep(0.32, 0.22, length(rb)) * smoothstep(0.5, 0.2, max(aa.x, aa.y) * 5.0); pc *= 0.62 + 0.75 * dt; gN = normalize(vec3(rb.x * dt, 1.0, rb.y * dt)); }
+      diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;`);
+  return m;
+}
+function homePaintBuild(root) { HPA.mesh = null; const g = homePaintGeo(), m = HPA.mesh = new THREE.Mesh(g, homePaintMat()); m.renderOrder = 2; m.frustumCulled = false; root.add(m); homePaintShow(); }
+function homePaintShow() { if (HPA.mesh) HPA.mesh.visible = EHOME.parts.some(q => q.r > 0); }
+let homePaintT = 0; function homePaintNear(now) { if (!HPA.mesh || !now && (homePaintT = (homePaintT + 1) % 20)) return; const c = R.camera.position; HPA.mesh.visible = EHOME.parts.some(q => q.r > 0 && EARTH_HOME[q.id].to.some(s => { for (let i = 1; i < s.length; i += 2) if (Math.hypot(s[i] - c.x, s[i + 1] - c.z) < s[0] + 150) return true; return false; })); }
+
+// ---------- Shelters, and the things of the street ----------
+// [x, z, the way it looks (0 = south), part]. They stand there before as well, with a dark screen: nothing solid appears around anybody.
+const EARTH_SHELTERS = [[557.6, 400.4, 2.24, 1]];
+const HOME_THINGS = ['shelter', 'bike_rack', 'bin', 'post'], HOME_SWAP = { bin: 'today_bin', bicycle: 'today_bike_rack', bollard: 'today_post' }, HOME_GONE = { awning: 1, crate: 1, plates: 1, chairs_stacked: 1 }; // what stands in the same place in 2026, and what does not
+// Asked by earthThingJob (js/earththings.js) for each thing within reach: the name of what stands there now, or null.
+function homeThing(q) { if (q.part === undefined) q.part = homePart(q.x, q.z); if (!q.part || !homeHas(q.part, q.x, q.z)) return q.name; if (HOME_GONE[q.name]) return null; return earthLite() && HOME_SWAP[q.name] ? null : HOME_SWAP[q.name] || q.name; }
+function homeThings() { const c = R.camera.position; if (typeof ETG !== 'undefined' && ETG.list) { ETG.at = [c.x, c.z]; ETG.job = earthThingJob(c.x, c.z); } } // made again in portions
+function homeThingForm(name) { // 'today_...': the artist's (assets/earthtoday.js)
+  const id = name.slice(6), l = HOME_THINGS.indexOf(id), g = earthForm('earth_today', l, EARTH_FK); if (g) R.disposables.pop(); const M = earthPen();
+  if (!g) return null; const A = g.attributes, n = A.position.count; for (let i = 0; i < n; i++) { for (let d = 0; d < 3; d++) { M.p.push(A.position.array[i * 3 + d]); M.n.push(A.normal.array[i * 3 + d]); } M.u.push(0, 0); for (let d = 0; d < 4; d++) { M.c.push(A.color.array[i * 4 + d]); M.k.push(A.aK.array[i * 4 + d]); } } M.i.push(...g.index.array); M.v = n;
+  if (id === 'shelter') { const w = 1.75, h = 0.31, y = 2.82, z = 0.812; earthQuad(M, [-w, y - h, z], [w, y - h, z], [w, y + h, z], [-w, y + h, z], [0, 0], [1, 0], [1, 1], [0, 1], [255, 255, 255], [6, 8, 0, 0]); }
+  return { p: new Float32Array(M.p), n: new Int8Array(M.n), c: new Uint8Array(M.c), k: new Uint8Array(M.k), i: M.i, u: new Float32Array(M.u), v: M.v };
+}
+// The screen over a shelter: our own letters on black. The day is on it from the moment its street is home (design 2.9).
+function homeScreen() { if (!EHOME.mark) { const c = document.createElement('canvas'); c.width = 1024; c.height = 180; EHOME.mark = new THREE.CanvasTexture(c); EHOME.mark.encoding = THREE.sRGBEncoding; EHOME.mark.anisotropy = 8; } homeScreenDraw(); return EHOME.mark; }
+function homeScreenDraw() { // the weak levels draw fewer points: there the day alone fills the whole board, in capitals
+  const T = EHOME.mark, few = earthLite(), g = T.image.getContext('2d'), say = few ? 'TUE 3 MARCH 2026' : 'Tuesday 3 March 2026'; if (T.few === few) return; T.few = few; g.fillStyle = '#05070a'; g.fillRect(0, 0, 1024, 180); g.textBaseline = 'alphabetic'; let s = 190; do { g.font = `600 ${s}px "Barlow Condensed", sans-serif`; s -= 2; } while (g.measureText(say).width > 984); g.fillStyle = '#fff6e2'; g.textAlign = 'center'; g.fillText(say, 512, few ? 90 + s * 0.35 : 98);
+  if (!few) { g.font = '600 62px "Barlow Condensed", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ffb02e'; g.fillText('04:12', 24, 164); g.textAlign = 'right'; g.fillText('next bus: --', 1000, 164); } T.needsUpdate = true;
+}
+// The lamp of today: a straight slim post, a flat head, light only from its underside. The light stands where that of the old lamp stood.
+function homeLampHead() {
+  const g = earthForm('earth_today', 4, EARTH_FK); if (!g) return []; R.disposables.pop(); const A = g.attributes, n = A.position.count, c = new Float32Array(n * 3), w = new Float32Array(n), N = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const lit = A.aK.array[i * 4] === 6; w[i] = lit ? 1.15 : 0; for (let d = 0; d < 3; d++) { c[i * 3 + d] = lit ? 0.9 : (A.color.array[i * 4 + d] / 255) ** 2; N[i * 3 + d] = A.normal.array[i * 3 + d] / 127; } }
+  const B = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); g.deleteAttribute('aK'); B('color', c, 3); B('normal', N, 3); B('aGlow', w, 1); B('aHead', new Float32Array(n).fill(2), 1); return [g];
+}
+// Twelve shop windows of today and the boards over them, in one picture of 2048 x 2048 (half of it on Balanced, none on Fast and Light, whose walls take the short way): js/earthlook.js cuts it.
+const HOME_SHOPS = ['#a5763f', '#4f8a6b', '#7f8fb0', '#8a5a3c', '#5f7f45', '#b0578a', '#5fa0a8', '#b08a70', '#5a4ac8', '#a87a3a', '#a8432c', '#4a5a5c'], HOME_BOARDS = ['#8a5a14', '#06402a', '#123a96', '#6a1420', '#3f6a24', '#a8145e', '#0c6270', '#cc5a0c', '#34208c', '#e0a01c', '#9c1010', '#101114']; // the middle colour of each, until the picture is read
+const homeRGB = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => (v ** 2.2).toFixed(3)).join()})`; };
+// The middle colour of a shop, for walls that read no picture: quiet, and one of them strong in each part.
+// And the windows of flats at twelve past four: a warm lamp, a cool kitchen, a screen behind a curtain, the light in the hall. q any number of the window.
+const homeGLSL = () => `vec3 homeFlat(float q, float t) { float k = fract(q * 97.0); return k < 0.46 ? vec3(1.0, 0.63, 0.34) : k < 0.70 ? vec3(0.92, 0.93, 0.86) : k < 0.86 ? vec3(0.30, 0.46, 0.86) * (0.55 + 0.45 * fract(sin(floor(t * 2.6 + k * 40.0) * 12.9898) * 43758.5453)) : vec3(1.0, 0.72, 0.46) * 0.34; }\nconst vec3 HT[12] = vec3[12](${HOME_SHOPS.map(homeRGB).join()});\n vec3 homeTint(float k, float part) { vec3 c = HT[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(vec3(l), c, abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 1.25 : 0.62) / max(l, 0.05); }\n`;
+function homeShops(old) {
+  if (earthLite() || typeof document === 'undefined') return null; const S = GFX.quality === 'high' ? 2048 : 1024; if (old && old.image.width === S) return old;
+  const c = document.createElement('canvas'), q = S / 4, g = (c.width = c.height = S, c.getContext('2d')), t = new THREE.CanvasTexture(c); g.fillRect(0, 0, S, S); HOME_SHOPS.forEach((h, i) => { g.fillStyle = h; g.fillRect(i % 4 * q, (i >> 2) * q, q, q); g.fillStyle = HOME_BOARDS[i]; g.fillRect(i % 4 * q, S * 0.75 + (i >> 2) * q / 4, q, q / 4); });
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = GFX.quality === 'high' ? 8 : 4; t.minFilter = THREE.LinearMipmapLinearFilter; imageFromAsset('earth_shops').then(i => { if (!i) return; g.drawImage(i, 0, 0, S, S); t.needsUpdate = true; t.read = true; }); return t;
+}
+function homeLevel() { const u = EL.u.uShop, was = u.value, t = earthLite() ? was : homeShops(was); if (t !== was) { u.value = t; if (was) was.dispose(); } homeScreenDraw(); homeThings(); } // the level has changed
