@@ -217,7 +217,7 @@ const PAINT_TAIL = `
           }
           if (paleK > 0.0) { // light and mist behind something tall
             float s_ = dot(pale.xz - eye.xz, dir.xz) / max(dot(dir.xz, dir.xz), 1e-4), beyond = sky ? 1.0 : smoothstep(s_ + 8.0, s_ + 19.0, far); if (s_ > 0.0 && beyond > 0.0) {
-              vec3 near_ = eye + dir * s_; float side = length(near_.xz - pale.xz) / pale.w, high = (near_.y - pale.y) / (pale.w * 1.25), turn = atan((near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x, near_.y - pale.y - pale.w * 1.5), ray_ = 0.62 + 0.75 * fxNoise(vec2(turn * 13.0, time * 0.06)) * fxNoise(vec2(turn * 5.0 + 7.0, -time * 0.04));
+              vec3 near_ = eye + dir * s_; float side = length(near_.xz - pale.xz) / pale.w, high = (near_.y - pale.y) / (pale.w * 1.25), turn = atan((near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x, pale.y + pale.w * 1.5 - near_.y) /* counted from straight below: where it jumps, straight above, the light has ended */, ray_ = 0.62 + 0.75 * fxNoise(vec2(turn * 13.0, time * 0.06)) * fxNoise(vec2(turn * 5.0 + 7.0, -time * 0.04));
               float roll = fxCloud(vec2((near_.x - pale.x) * dir.z - (near_.z - pale.z) * dir.x + time * 0.5, near_.y * 1.5 - time * 0.2) * 0.085), body = smoothstep(1.35, 0.05, length(vec2(side, max(high, 0.0)))); float a = body * smoothstep(0.12, 0.62, roll + body * 0.55); vec3 light_ = mix(mix(vec3(0.13, 0.17, 0.18), vec3(0.66, 0.73, 0.70), body * body), mix(vec3(0.30, 0.31, 0.32), vec3(1.0, 0.80, 0.48), body * body) * mix(1.0, 0.3, nz), paintMood.x) * ray_ * (1.0 + 1.6 * paintMood.y);
               c = mix(c, light_, clamp(a, 0.0, 0.96) * beyond * paleK * (1.0 - 0.6 * guard * (1.0 - step(0.5, float(sky)))));
             }
