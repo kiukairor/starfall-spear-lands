@@ -245,7 +245,7 @@ function updateLods() {
     const e = l.m.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[14] - c.z), far = d > l.at * k, lo = l.lo || SC_LIGHT[l.name];
     if (!lo) { if (far) askSculpt(l.name + '~'); else if (l.name && l.m.castShadow && !SC_WORKERS.asked.size) askSculpt(l.name + '~'); continue; } // close by it is only wanted for the shadow: after everything else
     l.m.geometry = far ? (town && d > 8 && lo.userData.base ? (d > (l.m.geometry === lo.userData.speck ? 23 : 25) ? folkSpeck(lo) : folkAfar(lo)) : lo) : l.hi; // js/folk.js: fewer corners, no lining
-    if (l.sh) l.sh.visible = d < 8 || !town; // Light: only people near the camera throw a shadow; it cost two more calls each, at any distance
+    if (l.sh) l.sh.visible = d < 8 || !town || earthNow() > 0.5; /* the morning after has a sun */ // Light: only people near the camera throw a shadow; it cost two more calls each, at any distance
   }
 }
 // Nobody sees in a shadow how fine a body is: while the shadows are drawn, everybody wears the light version, if it is there. The picture itself keeps the fine one, and there is no further call.
