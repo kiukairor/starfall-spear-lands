@@ -150,7 +150,7 @@ body.cine #pause-btn, body.title #pause-btn, body.cine #dialogue { display: none
   padding: 8px 40px; background: linear-gradient(90deg, transparent, rgba(10, 11, 14, 0.62) 14%, rgba(10, 11, 14, 0.62) 86%, transparent);
 }
 #lesson.show { animation: capin 0.3s ease-out both; }
-#lesson { box-sizing: border-box; max-width: 460px; }
+#lesson { box-sizing: border-box; max-width: 460px; text-wrap: balance; }
 @media (max-width: 1420px) { body:has(#hud-messages > *) #lesson { margin-left: 130px; } } /* beside what somebody says at the left, not across it */
 
 .panel {
@@ -422,6 +422,7 @@ body.brightening #pause-screen { background: none; backdrop-filter: none; } body
 @media (max-width: 620px) { .pause-set { grid-template-columns: 1fr; } }
 #pause-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 18px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); text-align: left; font-size: 16px; color: var(--muted); }
 #pause-keys kbd { margin-right: 9px; }
+#pause-keys .where { grid-column: 1 / -1; }
 
 /* ---------- Dialogue ---------- */
 

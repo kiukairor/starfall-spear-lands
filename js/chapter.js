@@ -60,6 +60,28 @@ const chapterTalk = npcId => !!(CHAPTER_TALK[npcId] && CHAPTER_TALK[npcId]());
 function handsTied(on) { HANDS.tied = !!on; }
 const peacefulWorld = () => !!G.planet && (G.planet.id === 'verdant' || G.planet.id === 'glacius' || G.planet.id === 'earth'); // nobody attacks here, by day or by night; no raids
 const tiedHands = () => !!G.planet && HANDS.world === R.world && HANDS.tied;
+// Whoever tries to strike with tied hands is told why: once on every world, once more after a minute if they go on trying, and then no more. When the weapon is back in the hand, that is said too, once for every time the story gives it back. Never over a film, a talk or another hint.
+//   tiedTry(done)   a click, Space, Tab or the number of a weapon (js/friends.js, js/game.js); done: it did something useful all the same
+const TIED = { of: null, w: '', was: false, on: {}, told: {}, back: '', n: 0 };
+const tiedShown = () => tiedHands() && !G.prog.story.flags.unarmed; // locked in the ship is another matter (emptyHand)
+const lessonFree = () => !G.cine && !G.dialogue && !G.modal && !G.flight && !hushed() && $('lesson').classList.contains('hidden') && !document.body.classList.contains('still');
+function tiedWords() { // never a reason beyond what is there: the vine, the Hall
+  const w = G.planet.id, back = 'Your weapon stays on your back', night = w === 'glacius' && hallState() !== 'visit' && hallState() !== 'after';
+  if (w === 'verdant') return `${greenChapter().bow ? 'The vine holds your weapon.' : back + '.'} Nothing to fight here${chapterNext(w) ? ' yet' : ''}.`;
+  if (w === 'glacius' && !night) return `${inHallNow() ? 'Not in the Hall' : 'Nobody fights here'}. ${back}.`;
+  return w === 'earth' ? `Nobody fights here. ${back}.` : `${back} here.${!night && (zapWith() || kilnWith()) ? ` Click or ${K('x')}: your friends help.` : ''}`;
+}
+function tiedTry(done) {
+  tiedStep(); if (!tiedShown() || MN.carry) return; const w = G.planet.id, now = G.time, T = TIED.on[w] || (TIED.on[w] = { n: 0, at: 0, tries: [] }); if (T.n > 1 || T.n && done) return;
+  T.tries = T.tries.filter(t => now - t < 10); T.tries.push(now); if (T.n && (now - T.at < 60 || T.tries.length < 3) || !lessonFree()) return;
+  T.n++; T.at = now; T.tries = []; lesson(`tied-${++TIED.n}`, tiedWords(), 7);
+}
+function tiedStep() {
+  const w = G.planet.id, t = tiedShown(); if (TIED.of !== G.prog || TIED.w !== w) { if (TIED.of !== G.prog) { TIED.on = {}; TIED.told = {}; } TIED.of = G.prog; TIED.w = w; TIED.was = t; TIED.back = ''; }
+  if (TIED.was && !t && !unarmed()) { const id = w + (chapterNext(w) || ''); if (!TIED.told[id]) TIED.back = id; } if (t) TIED.back = ''; TIED.was = t;
+  if (TIED.back && lessonFree()) { TIED.told[TIED.back] = 1; TIED.back = ''; weaponsShown(5); lesson(`tied-${++TIED.n}`, 'Your weapon is back in your hand.', 5); }
+}
+const tiedLine = () => (tiedShown() ? 'Weapon: on your back here, for now.' : unarmed() ? '' : 'Weapon: in your hand.'); // for the pause menu: always how it is now
 function smallScreen(id) { const v = id || ''; if (document.body.dataset.small !== v) document.body.dataset.small = v; }
 
 // ---------- The hero crouches ----------
@@ -83,7 +105,7 @@ function stepChapter(dt) {
   const w = G.planet.id;
   if (HANDS.world !== R.world) { HANDS.world = R.world; HANDS.tied = w === 'verdant' || w === 'earth' || (w === 'nocturne' || w === 'glacius') && !!chapterNext(w); smallScreen(w === 'verdant' ? 'verdant' : w === 'earth' ? 'nocturne' : HANDS.tied ? w : ''); }
   if (w === 'verdant') stepVerdant(dt); else if (w === 'nocturne') stepNocturne(dt); else if (w === 'earth') stepEarthTale(dt); stepBreakin(dt);
-  stepLine(dt);
+  stepLine(dt); tiedStep();
 }
 function viewChapter(dt) { const w = G.planet && G.planet.id; if (w === 'verdant' || w === 'nocturne') shadeStandIns(dt); if (w === 'verdant') viewVerdant(dt); else if (w === 'nocturne') viewNocturne(dt); else if (w === 'earth') viewEarthTale(dt); if (w !== 'nocturne' && (LN.hudOn || CS.hudOn)) { hudPetals(); hudClues(); } viewBreakin(dt); viewLine(dt); } // the lantern and the clues do not travel with you
 

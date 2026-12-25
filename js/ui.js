@@ -324,7 +324,7 @@ function refreshHelp() {
   const move = ['w', 'a', 's', 'd'].map(K).join('');
   const rows = [[move, 'move'], ['Mouse', 'look, aim'], ['Click / Space', 'strike'], [K('x'), 'whistle: your friends attack'], ['Right button', 'look closer'], ['Shift', 'roll'], [K('v'), 'sneak'], [K('n'), 'map'], [K('e'), 'talk, use'], [`1-9 / ${K('q')}`, 'weapon'], [K('tab'), 'arsenal'],
     [K('r'), 'what now?'], [K('j'), 'journal'], [K('f'), 'gadget'], [K('g'), 'grab weapon'], [K('h'), 'medkit'], [K('c'), 'camera view'], ['M', 'mute']];
-  el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
+  const where = G.prog && G.running ? tiedLine() : ''; el.innerHTML = rows.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('') + (where ? `<span class="where">${where}</span>` : '');
 }
 
 // Timed effects and breath under water, shown under the stats.

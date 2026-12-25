@@ -356,7 +356,7 @@ function onKeyPress(k, printed = k) {
   if ((k === 'escape' || k === 'n') && MAPV.big) { toggleMap(false); return; }
   if (k === 'escape' && performance.now() - (LOOK.escAt || -9e9) < 250) return; // this press already paused, by freeing the mouse
   if (k === 'escape' || k === 'p') { togglePause(); return; }
-  if (k === 'tab' && !G.paused && !G.warping) { if (unarmed()) emptyHand(); else openArsenal(); return; }
+  if (k === 'tab' && !G.paused && !G.warping) { if (unarmed()) { tiedTry(); emptyHand(); } else openArsenal(); return; }
   if (G.paused || G.warping) return;
   if (k === 'b' && typeof leaveJob === 'function' && leaveJob()) return; // Earth: puts down the job you have taken on
   if (G.kart) {
@@ -530,7 +530,7 @@ const HOTBAR_SIZE = 9;
 function hotbar() { return G.prog.hotbar.length ? G.prog.hotbar : G.prog.weapons; }
 
 function equipWeapon(id, announce = true) {
-  if (!id || !G.prog.weapons.includes(id)) return; if (unarmed()) { emptyHand(); return; }
+  if (!id || !G.prog.weapons.includes(id)) return; if (unarmed()) { tiedTry(); emptyHand(); return; }
   if (id === G.prog.equipped && !G.grabbed) return;
   if (G.grabbed) dropGrabbed();
   G.prog.equipped = id;
