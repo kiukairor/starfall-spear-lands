@@ -317,7 +317,7 @@ function folkCut(base, fit, faces) {
   if (fit.hat === 'hat_trooper') for (const k of ['eyes', 'brows', 'brows_bushy', 'lashes', 'teeth', fit.beard]) hidden.add(k);
   const make = low => {
     const L = [], get = k => { const far = low && folkFar(base, k) ? k + '_lo' : k; let p = folkFaced(base, far, shape[k] ? Object.assign({}, faces, shape[k]) : faces); if (p) p = folkFit(base, far, p, fit.list); if (p && fit.tile && /^head/.test(far)) p = folkTile(p, fit.tile); return p && folkMoves(base, far, p); };
-    const top = fit.list.find(k => /^top_(track|hoodie|puffer)$/.test(k)), over = top && get(top); for (const k of new Set(fit.list)) if (!hidden.has(k)) { const p = k === top ? over : get(k); if (p) L.push(over && k === 'head' ? streetNeck(base, p) : over && /^bottom_(track|loose)$/.test(k) ? streetTuck(base, p, over) : p); }
+    const top = fit.list.find(k => /^top_(track|hoodie|puffer)$/.test(k)), over = top && get(top); for (const k of new Set(fit.list)) if (!hidden.has(k)) { const p = k === top ? over : get(k); if (p) L.push(over && k === 'head' ? streetNeck(base, p) : over && /^bottom_(track|loose)$/.test(k) ? streetTuck(base, p, over) : p); } if (fit.list.some(k => /^bottom_(track|loose)$/.test(k))) L.push(get('wear_sock')); /* gathered trouser legs: one sees a sock */
     const hat = fit.hat && get(fit.hat), soft = hat && /^hat_(cap|capback|beanie)$/.test(fit.hat); if (fit.cap) L.push(soft ? streetUnder(base, get('hair_cap'), hat) : get('hair_cap'));
     const flat = hat && (FOLK.hides[fit.hat] || {}).hair; if (hat) L.push(hat);
     if (fit.hair && flat !== false && !hidden.has('hair_*')) { const h = folkGet(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair); const pressed = flat && h.morph && h.morph[flat] && folkFaced(base, low && folkFar(base, fit.hair) ? fit.hair + '_lo' : fit.hair, { [flat]: 1 }); const lies = pressed ? fit.hat === 'hat_hood' ? folkPress(base, pressed, hat) : pressed : hat && (soft || /hood|helm|bandana|trooper|viking|crown|brim/.test(fit.hat)) ? folkPress(base, h, hat) : h; L.push(soft ? streetUnder(base, lies, hat) : lies); }
@@ -347,7 +347,7 @@ function folkSkin(hex) {
 }
 // Everybody blinks; whoever is speaking moves the mouth with the loudness of the voice (js/voice.js).
 function moveFace(u, time) {
-  streetRain(time);
+  streetRain(time); if (u.kicks) streetStand(u, time);
   const gap = 2.6 + (u.seed % 3), t = (time + u.seed * 7) % gap, b = t < 0.16 ? Math.sin(t / 0.16 * Math.PI) : 0; u.act.y = b;
   const V = typeof Voice !== 'undefined' && u.who && Voice.who === u.who && Voice.level ? clamp(Voice.level() * 1.4, 0, 1) : 0; u.act.x += (V - u.act.x) * 0.45;
 }

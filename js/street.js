@@ -4,7 +4,7 @@
 // The picture has one brightness, one roughness and a scale of four colours in it: accent - sole - cloth - second shade. So every piece can have any colour.
 const STREET = { head: null, bytes: null, pic: null, nor: null, on: new THREE.Vector2(1, 0) }; // on: there is a picture; how wet the cloth is
 const STREET_TOPS = { track: 'top_track', hoodie: 'top_hoodie', puffer: 'top_puffer' };
-const STREET_STUFF = { top_track: 'poly', bottom_track: 'poly', top_puffer: 'nylon', shoes_kicks: 'sole', hat_cap: 'cloth', hat_capback: 'cloth', hat_beanie: 'knit', top_hoodie: 'cloth', top_hood: 'cloth', wear_tee: 'cloth', bottom_loose: 'cloth' };
+const STREET_STUFF = { top_track: 'poly', bottom_track: 'poly', top_puffer: 'nylon', shoes_kicks: 'sole', hat_cap: 'cloth', hat_capback: 'cloth', hat_beanie: 'knit', top_hoodie: 'cloth', top_hood: 'cloth', wear_tee: 'cloth', wear_sock: 'knit', bottom_loose: 'cloth' };
 const STREET_DYE = { top: 'over', bottom: 'bottom', shoes: 'shoes', hat: 'hat', wear: 'under' };
 // Colourways of the sneakers: swatch = the upper, then second shade, accent (tab, star, air cushion), sole.
 const KICKS = { '#b9b4a6': ['#2f4650', '#a4532f', '#d8d3c6'], '#34373c': ['#1f2125', '#b0673a', '#cfc9bb'], '#4b6672': ['#b3a58a', '#c9c3b4', '#d5d0c4'], '#6d3a33': ['#c2b59c', '#2b2d32', '#cdc6b6'], '#5c6449': ['#26282a', '#b98a3e', '#c9c2b0'], '#716682': ['#a5a3a6', '#7fa092', '#d6d2ca'] };
@@ -53,6 +53,18 @@ const streetSuit = suit => !!STREET_TOPS[suit];
 function streetWear(av) {
   const w = []; if (streetSuit(av.suit)) w.push(av.suit, 'jacket', av.suit === 'track' ? 'trackpants' : 'loose'); if (av.shoes === 'sneakers') w.push('kicks'); return w; // 'jacket': for a body that is not here yet
 }
+// Who stands about stands on the whole sole. The standing clip points one toe down through the ground; nobody saw that on dark boots, with a pale thick sole one does.
+const ftA = new THREE.Quaternion(), ftB = new THREE.Quaternion(), ftV = new THREE.Vector3(), ftU = new THREE.Vector3(0, 1, 0);
+function streetFeetOf(u) {
+  const B = u.base, at = id => u.bones[B.ids.indexOf(id)], up = new THREE.Vector3(0, 1, 0); let sk = null, top = at('footL'); if (!top || !at('footR')) return []; while (top.parent && top.userData !== u) top = top.parent; top.traverse(o => { if (o.isSkinnedMesh && !sk) sk = o.skeleton; }); if (!sk) return [];
+  const rest = b => { const i = sk.bones.indexOf(b); return i < 0 ? null : new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().copy(sk.boneInverses[i]).invert())); };
+  return ['L', 'R'].map(s => { const foot = at('foot' + s), toe = at('toe' + s), a = rest(foot), t = toe && rest(toe); return a && { foot, toe, top, flat: up.clone().applyQuaternion(a.clone().invert()), own: t && a.clone().invert().multiply(t) }; }).filter(Boolean);
+}
+function streetStand(u, time) {
+  const want = u.anim && u.anim.base && /^Idle/.test(u.anim.base.name) ? 1 : 0; u.level = u.levelT === undefined ? want : u.level + (want - u.level) * Math.min(1, clamp(time - u.levelT, 0, 0.1) * 6); u.levelT = time; if (u.level < 0.01) return;
+  for (const f of u.feet || (u.feet = streetFeetOf(u))) { ftA.identity(); for (let b = f.foot.parent; b && b !== f.top; b = b.parent) ftA.premultiply(b.quaternion); /* the leg, as the model stands */ ftV.copy(f.flat).applyQuaternion(ftB.copy(ftA).multiply(f.foot.quaternion)); ftB.setFromUnitVectors(ftV, ftU); ftB.slerp(LEVEL0, 1 - u.level); /* turn it in the leg's own space */ f.foot.quaternion.premultiply(ftB.premultiply(ftA.clone().invert()).multiply(ftA)); if (f.toe && f.own) f.toe.quaternion.slerp(f.own, u.level); }
+}
+const LEVEL0 = new THREE.Quaternion();
 // The colours of the scale: [accent, second shade, between accent and cloth] for the clothes, [accent, second shade, sole] for the shoes.
 function streetColours(o, cloth) {
   const s = o.street || {}, k = KICKS[s.kicks] || KICKS[KICKS_FIRST], over = o.over || o.shirt || '#4a5d74', acc = cloth(s.accent || '#c9c2b2'), base = cloth(over); return [acc, cloth(s.second || shadeHex(over, -0.45)), acc.clone().lerp(base, 0.5), cloth(k[1], 1.25), cloth(k[0]), cloth(k[2], 1.3)];
