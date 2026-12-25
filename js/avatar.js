@@ -43,16 +43,16 @@ const TODAY_HERO = { suit: 'hoodie', shoes: 'sneakers', outfit: '#35353a', pants
 const newHeroAvatar = look => Object.assign(defaultAvatar(), TODAY_HERO, look);
 
 // Who the page opens with: somebody one could meet in the street tonight. The colours are wet and quiet, one thing on each of them is clear.
-// Every step of skin, women and men, twenty and sixty; no piece belongs to anybody more than to others.
+// Skin from light to dark (not the very lightest: on "Light" it burns out in the sun), women and men, twenty and sixty; no piece belongs to anybody more than to others.
 const FIRST_LOOKS = [
   { figure: 'woman', skin: '#6c452e', face: 'b', hair: 'braids', hairColor: '#17130f', eyes: '#2b1c12', suit: 'hoodie', outfit: '#94713f', pants: '#343d4c', shoeColor: '#b9b4a6' },
-  { figure: 'man', skin: '#c5936f', face: 'e', body: 'slim', hair: 'curly', hairColor: '#17130f', suit: 'track', headgear: 'cap', outfit: '#466668', pants: '#343d4c', accent: '#d9b863', shoeColor: '#b9b4a6' },
-  { figure: 'woman', skin: '#efd0ba', face: 'f', body: 'slim', hair: 'bob', hairColor: '#5e2d1b', eyes: '#56704e', suit: 'puffer', headgear: 'beanie', outfit: '#35353a', pants: '#3f4a38', accent: '#d98f5c', shoeColor: '#6d3a33' },
+  { figure: 'man', skin: '#c5936f', face: 'e', body: 'slim', hair: 'curly', hairColor: '#17130f', suit: 'track', headgear: 'cap', outfit: '#466668', pants: '#343d4c', accent: '#d98f5c', shoeColor: '#b9b4a6' },
+  { figure: 'woman', skin: '#e4bfa2', face: 'f', body: 'slim', hair: 'bob', hairColor: '#5e2d1b', eyes: '#56704e', suit: 'puffer', headgear: 'beanie', outfit: '#35353a', pants: '#5f4a34', accent: '#9cc684', shoeColor: '#5c6449' },
   { figure: 'man', skin: '#40281a', face: 'd', body: 'strong', hair: 'crop', hairColor: '#86817a', eyes: '#2b1c12', beard: 'short', suit: 'puffer', outfit: '#7c3d35', pants: '#343d4c', shoeColor: '#34373c' },
-  { figure: 'woman', skin: '#d6a886', face: 'a', hair: 'bun', hairColor: '#86817a', suit: 'puffer', outfit: '#574c62', pants: '#41372c', shoeColor: '#b9b4a6' },
-  { figure: 'man', skin: '#e4bfa2', face: 'c', hair: 'short', hairColor: '#17130f', suit: 'hoodie', headgear: 'capback', outfit: '#566548', pants: '#41372c', shoeColor: '#4b6672' },
-  { figure: 'woman', skin: '#9b6a49', face: 'd', body: 'strong', hair: 'ponytail', hairColor: '#33241a', eyes: '#2b1c12', suit: 'track', outfit: '#35353a', pants: '#a99d86', accent: '#d86a72', shoeColor: '#6d3a33' },
-  { figure: 'man', skin: '#5b3a26', face: 'b', body: 'slim', hair: 'dreads', hairColor: '#17130f', eyes: '#2b1c12', beard: 'stubble', suit: 'hoodie', outfit: '#4a5d74', pants: '#a99d86', shoeColor: '#5c6449' },
+  { figure: 'woman', skin: '#b57f5a', face: 'a', hair: 'bun', hairColor: '#86817a', suit: 'puffer', outfit: '#574c62', pants: '#41372c', shoeColor: '#b9b4a6' },
+  { figure: 'man', skin: '#d6a886', face: 'c', hair: 'short', hairColor: '#17130f', suit: 'hoodie', headgear: 'capback', outfit: '#bfb7a6', pants: '#343d4c', shoeColor: '#4b6672' },
+  { figure: 'woman', skin: '#9b6a49', face: 'e', body: 'strong', hair: 'afro', hairColor: '#17130f', eyes: '#2b1c12', suit: 'track', outfit: '#35353a', pants: '#a99d86', accent: '#d86a72', shoeColor: '#6d3a33' },
+  { figure: 'man', skin: '#5b3a26', face: 'b', body: 'slim', hair: 'dreads', hairColor: '#17130f', eyes: '#2b1c12', beard: 'stubble', suit: 'hoodie', outfit: '#4a5d74', pants: '#a99d86', shoeColor: '#6d3a33' },
 ];
 let firstLook = -1;
 function openingAvatar() { const n = FIRST_LOOKS.length, i = Math.floor(Math.random() * n); firstLook = i === firstLook ? (i + 1) % n : i; return newHeroAvatar(FIRST_LOOKS[firstLook]); } // never the same one twice running
