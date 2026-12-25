@@ -153,19 +153,23 @@ function shipPos() {
 }
 
 // Switch the simulation to another planet. The renderer rebuilds its scene in buildWorld().
+function setZones(planet) { // after useLand(); also for the numbers reckoned ahead (js/ready.js)
+  WORLD.cols = planet.cols;
+  WORLD.rows = planet.rows;
+  WORLD.width = planet.cols * ZS;
+  WORLD.height = planet.rows * ZS; if (LAND.layout.size) WORLD.width = WORLD.height = LAND.layout.size * PX; // Earth is 960 m wide
+  G.zones = ZONES.filter(z => z.planet === planet.id);
+  ZONE_GRID = [];
+  for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
+  if (LAND.layout.flat) for (const r of ZONE_GRID) r.fill(ZONE_BY_ID[LAND.layout.road]); // Kesh is one long road
+}
+
 function loadPlanet(id) {
   const planet = PLANET_BY_ID[id];
   useLand(id); setHome(id);
   G.planet = planet;
   G.prog.planet = id;
-  WORLD.cols = planet.cols;
-  WORLD.rows = planet.rows;
-  WORLD.width = planet.cols * ZS;
-  WORLD.height = planet.rows * ZS; if (LAND.layout.size) WORLD.width = WORLD.height = LAND.layout.size * PX; // Earth is 960 m wide
-  G.zones = ZONES.filter(z => z.planet === id);
-  ZONE_GRID = [];
-  for (const z of G.zones) (ZONE_GRID[z.row] = ZONE_GRID[z.row] || [])[z.col] = z;
-  if (LAND.layout.flat) for (const r of ZONE_GRID) r.fill(ZONE_BY_ID[LAND.layout.road]); // Kesh is one long road
+  setZones(planet);
   colliderGrid.clear();
   for (const z of G.zones) for (const c of z.colliders) addCollider(c);
   if (G.prog && G.prog.space) nameSera();
@@ -500,19 +504,21 @@ function travelTo(planetId) {
 function leaveFor(planetId) {
   if (planetId === 'earth' || G.planet.id === 'earth') { earthPassage(planetId); return; } // js/earthtale.js: through the Gate, not across space
   G.warping = true;
-  startFlight(PLANET_BY_ID[planetId], () => {
+  readyUp(planetId, () => startFlight(PLANET_BY_ID[planetId], () => readyLand(planetId, () => { // js/ready.js: behind the cloud
     loadPlanet(planetId);
     R.cam.ready = false;
+    const ride = planetId === 'nocturne' && stepIs('to_nocturne'); (ride ? readyFirst : readyThen)(() => { // the ride needs nothing of the world: that is made when it is over
     G.warping = false;
     startMusic();
     saveGame();
     if (G.prog.story.step === STEP.circle && planetId === 'haven') { G.flightLog = null; landingFilm(() => { storyOnArrive(planetId); saveGame(); }); return; }
     const landed = () => { storyOnArrive(planetId); showFlightLog(); saveGame(); };
     if (crashDue(planetId)) { G.flightLog = null; const again = storyFlag('crashAgain'); crashFilm(() => { if (again) startStep(G.prog.story.step); else storyOnArrive(planetId); saveGame(); }); return; } // the Gate has pulled her out of the sky
-    if (planetId === 'nocturne' && stepIs('to_nocturne')) { nocturneArrive(landed); return; } // js/glass.js
+    if (ride) { nocturneArrive(landed); return; } // js/glass.js
     if (planetId === 'verdant') { flowerArrive(landed); return; } // js/flower.js
     arrivalShot(landed);
-  });
+    }, ride ? nocturneSteps() : undefined);
+  })));
 }
 
 // ---------- Weapons, gadgets and items ----------

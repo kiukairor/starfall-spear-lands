@@ -96,6 +96,32 @@ body.cine #hurt-flash { display: none; }
 /* The picture comes out of the dark first, then the name, then what you can do */
 #menu-screen::before { content: ''; position: fixed; inset: 0; background: var(--ink); pointer-events: none; animation: nightout 3s 0.2s ease-out forwards; }
 @keyframes nightout { to { opacity: 0; } }
+/* While the world is made ready (js/ready.js) the name and the menu stand on a dark page at once; the picture comes when it is there. The bar shows how far it is, the gloss on it moves by itself. */
+body.opening #menu-screen::before { animation: none; opacity: 1; background: radial-gradient(ellipse 80% 60% at 50% 38%, #1a2129 0%, #0d1116 55%, #06070a 100%); }
+body.opening .title-head, body.opening .title-menu { animation: none; }
+#opening { position: absolute; left: 0; right: 0; top: 56%; text-align: center; font-size: 17px; letter-spacing: 0.04em; color: rgba(230, 223, 208, 0.72); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+body.opening #opening { opacity: 1; }
+#opening i, #landing i { display: block; position: relative; width: min(300px, 60vw); height: 2px; margin: 14px auto 0; background: rgba(230, 223, 208, 0.16); overflow: hidden; }
+#opening b, #landing b { display: block; height: 100%; background: var(--brass); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.4s ease-out; }
+body.opening #opening i::after, #landing.on i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 244, 220, 0.75), transparent); animation: gloss 1.8s linear infinite; }
+/* The same at a landing: the deck of cloud, the name of the world, the bar. What is quickly there shows no words. */
+#landing { position: fixed; inset: 0; z-index: 34; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--open, 1s) var(--way, ease-out), visibility 0s var(--open, 1s); background: radial-gradient(ellipse 90% 70% at 50% 42%, #98a1ab 0%, #69727d 45%, #353c46 100%); }
+#landing.on { opacity: 1; visibility: visible; transition: none; pointer-events: auto; }
+#landing > * { opacity: 0; } #landing.on > * { opacity: 1; transition: opacity 0.5s 0.4s; }
+#landing.on.late { animation: landing-late 0.15s 0.4s linear backwards; } #landing.on.late > * { transition-delay: 0.8s; } body.held #hud { visibility: hidden; } /* js/ready.js: shown only if it takes longer than that */
+@keyframes landing-late { from { opacity: 0; } to { opacity: 1; } }
+#landing span { font-family: var(--display); font-size: clamp(26px, 2.6vw, 46px); letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: #12161c; }
+#landing i { background: rgba(18, 22, 28, 0.22); } #landing b { background: #12161c; }
+#landing.quiet > * { display: none; }
+/* coming home at the very end: the cloud before it and the film after it lie between the same two bars */
+#landing.quiet.bars::before, #landing.quiet.bars::after { content: ''; position: absolute; left: 0; right: 0; height: 10.5vh; background: #000; }
+#landing.quiet.bars::before { top: 0; } #landing.quiet.bars::after { bottom: 0; }
+#landing.night { background: #000; } #landing.night span { color: #cfc8ba; } #landing.night i { background: rgba(230, 223, 208, 0.16); } #landing.night b { background: var(--brass); }
+@keyframes gloss { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.title-btn.chosen::after { width: 72%; left: 14%; transition: none; } .title-btn.chosen b { color: var(--brass); } /* at once: while the world is made nothing moves that has to be laid out */
+.preview-col { position: relative; } #av-wait { position: absolute; left: 0; right: 0; top: 110px; color: var(--quiet); pointer-events: none; opacity: 0; } .preview-col.wait #av-wait { opacity: 1; }
+.title-btn.minor span:empty::before { content: '\00a0'; } /* the row keeps its place before its words are there */
+#menu-screen #too-dark.hidden { display: block !important; visibility: hidden; } /* and so does the line under it */
 
 /* ---------- Cinematics ---------- */
 

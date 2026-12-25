@@ -175,10 +175,10 @@ function viewFolk() {
 }
 // The small pictures beside the words: taken from the bodies themselves (tools: r13p/faces.js) and carried along with them. Voss has a face only here; elsewhere he stays a voice.
 const FACE_BY_CODE = faceOf;
-faceOf = function (id) {
-  if (!(id in EARTH_FOLK)) return FACE_BY_CODE(id); if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
+faceOf = function (id, slowly) {
+  if (!(id in EARTH_FOLK)) return FACE_BY_CODE(id, slowly); if (FACE.v !== HUMANS.version) { FACE.v = HUMANS.version; FACE.list = {}; }
   const here = G.planet && G.planet.id === 'earth', img = here && window.SF_ASSETS && SF_ASSETS['face_' + id]; if (!here || img) return FACE.list[id] = img ? 'data:image/webp;base64,' + img : null;
-  if (FACE.list[id] === null) delete FACE.list[id]; return FACE_BY_CODE(id);
+  if (FACE.list[id] === null) delete FACE.list[id]; return FACE_BY_CODE(id, slowly);
 };
 CROWD.fixed.push(() => { const L = []; for (const id in EARTH_FOLK) { const n = EARTH_FOLK[id].npc; if (npcVisible(n)) { const q = n.at(); L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } } return L; });
 
@@ -335,7 +335,7 @@ function earthLeaves() {
 // ---------- To Earth and back ----------
 // The Gate stands open a hand's width: no flight with a hub and an enemy, only through. Between the two worlds: the black of the flight, stars, the hum of the ship (js/earthload.js).
 function earthPassage(to) {
-  G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthHum(false); earthVeilSoon(); } };
+  G.warping = true; const land = () => readyLand(to, () => { loadPlanet(to); R.cam.ready = false; readyThen(() => { G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); earthVeilSoon(); } }); }); /* js/ready.js: behind the cover, and over that the veil */
   if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); cloudWhite(1); hideScreen('hud'); /* the old goal and the key at the ship's door belong to the world behind; the next film brings it back */ earthWaitShow(true, to !== 'earth'); earthHum(true); setTimeout(go, 900);
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }

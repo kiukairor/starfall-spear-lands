@@ -11,7 +11,7 @@ const GLS = { V: null }, GLASS_LINES = {
 };
 function nocturneArrive(done) {
   if (CS.world !== R.world) enterNocturne(); // the ghosts and the dancers lend their shapes to the ride
-  startRace('glass', { hold: 3.2 }, () => { hedgeFilm(done); });
+  startRace('glass', { hold: 3.2 }, () => readyAgain('nocturne', () => hedgeFilm(done))); // js/ready.js: the world comes out of the same cloud
 }
 const glassOwn = m => { m.userData.once = true; return m; }, glassMat = (color, o = {}) => glassOwn(new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85 }, o)));
 

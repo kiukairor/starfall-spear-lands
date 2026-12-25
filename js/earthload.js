@@ -11,7 +11,7 @@ function earthFetch(then) {
 }
 // The way into a game that stands on Earth: true means "not yet", and go() comes back when everything is there. The veil stays until the first pictures are out: they take the longest.
 function earthWaits(planet, go) { if (planet !== 'earth' || earthHere()) return false; earthWaitShow(true); earthFetch(() => { go(); earthVeilSoon(); }); return true; }
-function earthVeilSoon() { let n = 4; const f = () => { if (--n) requestAnimationFrame(f); else if (!(G.cine && G.cine.veil)) earthWaitShow(false); }; requestAnimationFrame(f); }
+function earthVeilSoon() { let n = 4; const f = () => { if (READY.hold || READY.building || --n > 0) requestAnimationFrame(f); else if (!(G.cine && G.cine.veil)) { earthWaitShow(false); earthHum(false); } }; requestAnimationFrame(f); } // behind the cover (js/ready.js) it stays until the world is there
 // The veil between two worlds: the black of the flight, and stars that come towards you. While the town is reckoned and its programs are made the game cannot draw, for up to ten seconds at the first landing;
 // this moves by opacity and transform alone, which a browser does without the game as long as the card has a moment for it.
 function earthWaitShow(on, mute) { // mute: without the sentence (on the way back)

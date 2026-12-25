@@ -249,14 +249,16 @@ function lightApply() {
 // a thing they turn the first minute into a slide show; here all that is in the world is given to the graphics chip at once, right after building,
 // and the next picture waits until it is through (8 seconds at most; the last picture stays on the screen meanwhile).
 function lightWarm() {
+  if (typeof READY === 'object' && READY.hold && READY_BEGIN && BEGUN.ext && !BEGUN.off) return; // behind the cover of a landing they are begun a few at a time (js/ready.js): all in one go stopped one picture for 4.5 seconds
   if (!LIGHT.on || !R.renderer || !R.scene || !R.camera || !POST.rt) return; const r = R.renderer, gl = r.getContext(), was = r.getRenderTarget(); if (LIGHT.par === undefined) LIGHT.par = gl.getExtension('KHR_parallel_shader_compile') || null;
   const check = r.debug.checkShaderErrors; if (!navigator.webdriver) r.debug.checkShaderErrors = false; // asking for errors would wait for each one
   try { r.setRenderTarget(POST.rt); R.scene.traverse = R.scene.traverseVisible; r.compile(R.scene, R.camera); } catch (e) { console.warn('warm', e); } finally { delete R.scene.traverse; r.setRenderTarget(was); r.debug.checkShaderErrors = check; }
-  if (LIGHT.par) LIGHT.until = performance.now() + 8000;
+  if (LIGHT.par) { LIGHT.moved = performance.now(); LIGHT.until = LIGHT.moved + 8000; LIGHT.through = 0; }
 }
 function lightWaits() {
-  if (!LIGHT.until) return false; const gl = R.renderer.getContext(), left = performance.now() < LIGHT.until && R.renderer.info.programs.some(p => p.program && !p.through && !(p.through = gl.getProgramParameter(p.program, LIGHT.par.COMPLETION_STATUS_KHR)));
-  if (!left) LIGHT.until = 0; return left;
+  if (!LIGHT.until) return false; const gl = R.renderer.getContext(), now = performance.now(); let left = 0, through = 0; for (const p of R.renderer.info.programs) { if (!p.program || p.through) { through++; continue; } if (left > 2) break; if (p.through = gl.getProgramParameter(p.program, LIGHT.par.COMPLETION_STATUS_KHR)) through++; else left++; }
+  if (through > LIGHT.through) { LIGHT.through = through; LIGHT.moved = now; } const stuck = left && now - LIGHT.moved > 6000; if (stuck) LIGHT.par = null; // none ready for six seconds: this browser never says it, and is not asked again
+  if (!left || stuck || now > LIGHT.until) { LIGHT.until = 0; return false; } return true;
 }
 // From initSpeed (js/speed.js), before the first program is made.
 function lightInit() {
