@@ -270,7 +270,7 @@ function starOver(secs = 9, v = 1) {
 function scoreDawn(secs = 6) { return scoreScene('dawn', { now: true, then: 'silence', yields: 1, again: true, bpm: 10 * 60 / clamp(secs, 4.5, 12) }); }
 // The last picture. The held note begins now, the line is laid out so that the note before the last has stood for two seconds when the lamp clicks. It waits
 // for more than a minute if the click is late.
-function scoreWindow(secs = 10) { return scoreScene('window', { now: true, then: 'silence', yields: 1, again: true, bpm: 60 * 10 / clamp(secs, 7, 16) }); }
+function scoreWindow(secs = 10) { return scoreScene('window', { now: true, then: 'silence', yields: 1, again: true, bpm: 60 * 10 / clamp(secs, 5.5, 16) }); }
 // On the sample, not on the next frame: the ear hears the click and the note as one thing. true if it sounds.
 function scoreLastNote() {
   const E = SCORE.live, P = scoreCurrent(), now = AUDIO.ctx ? AUDIO.ctx.currentTime : 0, heard = P && P.key === 'window' && E.beatAt(P, now) > 8.3; S11.scene = 'lastnote'; S11.land = R.landN; S11.film = null; S11.opt = { then: 'silence', yields: 1 }; S11.done = ''; SCORE.cue = SCORE.cutAt = null; SCORE.hushTill = 0;
