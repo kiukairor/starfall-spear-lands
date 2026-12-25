@@ -7,7 +7,7 @@ function showMenu() {
   $('btn-continue').classList.toggle('minor', false);
   if (save) $('continue-info').textContent = `${save.avatar.name} · ${chapterTitle(save.story.step)}`;
   openTitle(save);
-  $('title-place').textContent = 'v0.19.1';
+  $('title-place').textContent = 'v0.21';
   hideScreen('hud');
   hideScreen('pause-btn');
   showScreen('menu-screen');
@@ -23,7 +23,7 @@ function boot() {
 
   $('btn-continue').onclick = () => {
     const save = loadSave();
-    if (!save) return;
+    if (!save || earthWaits(save.planet, () => $('btn-continue').onclick())) return;
     hideScreen('menu-screen');
     startGame(save);
     recapStory();
@@ -47,7 +47,7 @@ function boot() {
   $('av-name').addEventListener('keydown', e => { if (e.key === 'Enter') AvatarCreator.finish(); });
 
   showMenu();
-  requestAnimationFrame(frame);
+  requestAnimationFrame(nextPicture);
   setTimeout(photographPeople, 900);
 }
 

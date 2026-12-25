@@ -7,7 +7,7 @@ const CHARACTERS = {
   mira: { name: 'Elder Mira', title: 'Leader of Haven Colony', color: '#ffd27a', icon: '👵' },
   tobi: { name: 'Tobi', title: 'Young mechanic', color: '#ffb060', icon: '🔧' },
   voss: { name: 'Admiral Kael Voss', title: 'Leader of the Void Syndicate · transmission', color: '#ff4a4a', icon: '☠' },
-  brann: { name: 'Captain Brann', title: 'Glacius Base security', color: '#a8e0ff', icon: '🪖' },
+  brann: { name: 'Captain Brann', title: 'Keeper of the Hall', color: '#a8e0ff', icon: '🪖' },
   oren: { name: 'Dr. Oren', title: 'Cryo scientist', color: '#d8f0ff', icon: '🔬' },
   nalu: { name: 'Chief Nalu', title: 'Verdant tribe', color: '#7dff8a', icon: '🌿' },
   kiri: { name: 'Kiri', title: 'Jungle hunter', color: '#c8ff6a', icon: '🏹' },
@@ -29,7 +29,7 @@ const NPCS = [
   { id: 'mira', zone: 'haven_outpost', dx: -190, dy: 30, model: { figure: 'woman', face: 'mira', skin: '#cfa384', shirt: '#b3a78f', pants: '#4a3d30', hair: 'bun', hairColor: '#b9b3a8', wear: ['shirt', 'skirt', 'scarf'], over: '#596049', trim: '#7f4f3b', build: { belly: 0.5, hips: 0.7, chest: 0.2, limbs: 0.4 } } },
   { id: 'tobi', zone: 'haven_outpost', dx: -90, dy: 190, model: { figure: 'man', face: 'tobi', skin: '#5f3f2b', shirt: '#8c6a3f', pants: '#3b3d42', hair: 'curly', hairColor: '#17130f', hat: 'headband', hatColor: '#4a6476', scale: 0.8, wear: ['apron', 'belt'], trim: '#4e3c2b', under: '#7f8a80', build: { belly: -0.2, chest: -0.7, limbs: -0.6, jaw: -0.9, nose: -0.7, cheeks: 0.8 } } },
   { id: 'brann', zone: 'glacius_base', dx: -190, dy: 30, model: { figure: 'stout', face: 'brann', skin: '#d3a488', shirt: '#3d4c57', pants: '#30373d', hair: 'ring', hairColor: '#75634f', beard: 'short', wear: ['coat', 'scarf', 'belt'], over: '#3d4c57', trim: '#80613a', under: '#b5ab98', build: { belly: 0.95, chest: 0.6, jaw: 0.8, nose: 0.9, cheeks: 0.6, brow: 0.6 } } },
-  { id: 'oren', zone: 'glacius_base', dx: -90, dy: 190, flag: 'oren_saved', model: { figure: 'woman', face: 'oren', skin: '#e0b99f', shirt: '#6d5a48', pants: '#474d55', hair: 'bob', hairColor: '#6a4230', wear: ['coat', 'long', 'glasses'], over: '#b9b6ad', trim: '#6f7a80', build: { chest: -0.3, limbs: -0.5 } } },
+  { id: 'oren', zone: 'glacius_base', dx: -90, dy: 190, model: { figure: 'woman', face: 'oren', skin: '#e0b99f', shirt: '#6d5a48', pants: '#474d55', hair: 'bob', hairColor: '#6a4230', wear: ['coat', 'long', 'glasses'], over: '#b9b6ad', trim: '#6f7a80', build: { chest: -0.3, limbs: -0.5 } } },
   { id: 'nalu', zone: 'verdant_camp', dx: -190, dy: 30, model: { figure: 'man', face: 'nalu', skin: '#4f3424', shirt: '#5d4a34', pants: '#4a3a2a', hair: 'dreads', hairColor: '#7d766c', hat: 'headband', hatColor: '#6f7a48', wear: ['vest', 'ruff', 'belt'], over: '#5f5038', trim: '#9b8c72', under: '#43342a', vest: '#4a3a2a', build: { chest: 0.9, belly: 0.4, jaw: 0.9, brow: 0.9, nose: 0.5 } } },
   { id: 'kiri', zone: 'verdant_camp', dx: -90, dy: 190, model: { figure: 'woman', face: 'kiri', skin: '#99694a', shirt: '#4a5839', pants: '#43392c', hair: 'braids', hairColor: '#3a281c', wear: ['vest', 'belt', 'pads'], over: '#56402b', trim: '#857350', build: { limbs: 0.5, chest: 0.2 } } },
   { id: 'zara', zone: 'kesh_bazaar', dx: -190, dy: 30, model: { figure: 'woman', face: 'zara', skin: '#b3805c', shirt: '#743536', pants: '#3a2f27', hair: 'long', hairColor: '#1c1611', wear: ['skirt', 'scarf'], over: '#743536', trim: '#94733c', build: { hips: 0.7, chest: 0.4 } } },
@@ -48,6 +48,7 @@ const STORY_INTRO = [
 ];
 
 const RATTLE = true; // the toy box (js/rattle.js) stands between Kesh and Nocturne as soon as it is there
+const lateLine = (four, five) => Object.defineProperty([four[0], ''], 1, { get: () => (keysToHome() > 4 ? five : four)[1], enumerable: true }); // four keys or five (js/fifth.js): asked when it is read
 // What each chapter is about, shown in the journal (J) once the chapter has started.
 const CHAPTER_STORIES = [
   ['mira', 'Robots attacked Haven, your home. They are digging for something in the old ruins. Find out what it is.'],
@@ -58,8 +59,9 @@ const CHAPTER_STORIES = [
   ['aria', 'We have three Star Keys. The fourth one is here on Nocturne. Somebody has stolen the moon, and it never gets morning. We are finding out who.'],
   ['aria', 'The Void Gate pulled us out of the sky. Our ship is broken, and a little dragon thinks you are its mother.'],
   ['tobi', 'The ship is broken, and ARIA is asleep. We are building her a new one, and everybody helps.'],
-  ['aria', 'We have four Star Keys. Admiral Voss has the last one. He is waiting at the Void Gate, here on Pyra.'],
-  ['aria', 'Voss is beaten, and we have all five Star Keys. Now it is time to bring them home.'],
+  ['aria', 'We have four Star Keys. Admiral Voss is waiting at the Void Gate. He says he has waited eleven times.'],
+  ['aria', 'Voss is beaten, and his hand was empty. The fifth key is in a town where it is always twelve minutes past four. It is raining there.'],
+  lateLine(['aria', 'Voss is beaten. His hand was empty. We have four Star Keys, and I have something to say at the pedestals.'], ['aria', 'We have all five Star Keys. Now it is time to bring them home.']),
   ['aria', 'Voss is gone, and every world is safe. Now we can fly wherever you like.'],
 ];
 // The first chapter has a second half: from the moment ARIA wakes up.
@@ -81,7 +83,7 @@ const MAIN_QUEST = [
   { id: 'h_hum', type: 'reach', zone: 'overgrown_ruins', dx: -260, dy: -240, text: 'Follow the strange sound in the ruins',
     say: ['mira', 'Can you hear that humming? Follow the lights. Something is down there.'], win: 'You found something!',
     done: [['aria', '... Hello? You are standing on my roof. Nobody has, for nine thousand years. I counted.'],
-      ['aria', 'I am ARIA. I am the mind of a starship, the Lumen. I was asleep, and those robots came to take me away.'],
+      ['aria', 'I am ARIA. I am the mind of a starship, the Lumen. I was asleep, and those robots came to dig me out before anybody could wake me. You were quicker.'],
       ['aria', 'You stopped them. Thank you, {name}.'],
       ['hero', 'I never told it my name.'],
       ['aria', 'My ship stands next to your colony, but it is broken. Help me fix it, and we can fly to the stars!']],
@@ -110,31 +112,31 @@ const MAIN_QUEST = [
     say: ['aria', 'Press E at the ship, and choose Glacius on the star map.'] },
 
   // ----- Chapter 2: Glacius -----
-  { id: 'g_brann', chapter: 'Chapter 2 · Frozen Signal', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann',
-    say: ['aria', 'Go and talk to Captain Brann. Follow the lights.'],
-    start: [['aria', 'This is Glacius, the ice world. The first Star Key is here somewhere. Captain Brann guards this place, and can help us.']],
-    done: [['brann', 'A visitor! In a very old ship. You come at a bad time, friend.'],
-      ['brann', 'Voss sent soldiers to our Cryo Lab, north of here. Dr. Oren is still inside. Please get the doctor out.'],
-      ['brann', 'You can buy a better weapon here first. And have a look at our calendar. Visitors say it is wrong.']] },
-  { id: 'g_lab', type: 'reach', zone: 'cryo_lab', dx: 240, dy: -230, text: 'Find Dr. Oren in the Cryo Lab',
-    say: ['aria', 'Go north to the Cryo Lab, and look for Dr. Oren.'], win: 'You found the doctor!',
-    done: [['aria', 'Dr. Oren is behind that door. Careful, {name}! Soldiers are coming. It is a trap!']] },
-  { id: 'g_free', type: 'kill', count: 5, zone: 'cryo_lab', text: 'Beat 5 soldiers and free Dr. Oren',
-    say: ['aria', 'Beat five of them, and Dr. Oren is free!'], win: 'Dr. Oren is free!',
-    done: [['oren', 'You are not a soldier. You are not even from this century! Is that a spear? A real one?'],
-      ['oren', 'You want the Star Key? It is in the Frozen Lake. A giant made of ice is holding it.'],
-      ['oren', 'Time has stopped in that lake. Switch on the three ice pylons, and time moves again. So does the giant!'],
-      ['oren', 'I will be at the Base. Come by. I have so many questions about soup.']],
-    reward: { flag: 'oren_saved' } },
-  { id: 'g_pylons', type: 'activate', zone: 'frozen_lake', what: 'ice pylon', points: [[-280, -250], [270, -220], [0, 300]], text: 'Switch on the 3 ice pylons at the Frozen Lake',
-    say: ['aria', 'Go to the Frozen Lake. Stand next to an ice pylon, and press E. There are three.'], win: 'Time is moving again!',
-    done: [['aria', 'The lake is moving again. So is the thing under it.']] },
-  { id: 'g_colossus', type: 'boss', boss: 'frost_colossus', zone: 'frozen_lake', dx: 0, dy: -300, crack: ['glacius', 2], text: 'Beat the Frost Colossus and take the Star Key',
-    say: ['aria', 'Beat the Frost Colossus, and the first Star Key is ours!'], win: 'You beat the Frost Colossus!',
+  { id: 'g_brann', chapter: 'Chapter 2 · The Hall of Old Things', type: 'talk', npc: 'brann', text: 'Talk to Captain Brann at the door',
+    say: ['aria', 'One building with its lamps lit, beside a lake that has stopped. The first key is in there.'],
+    done: [['brann', 'A visitor, in a very old ship. Welcome to the Hall of Old Things. Weapons stay in their coats. The arch will tell you which.'],
+      ['brann', 'The Star Key? Downstairs. The case marked Reserved. It has been reserved for three hundred years. Nobody knows for whom.'],
+      ['brann', 'I cannot hand it over. There is a form. The form is itself an exhibit, and may not be filled in.'],
+      ['brann', 'A man in a black coat asked, this week. Very civil. I refused. He left no form, this time. There are eleven of his in my drawer already. I have only met him once.'],
+      ['aria', 'Eleven. ... Let us look round. As visitors.']] },
+  // R12: the break-in, played by js/breakin.js. The other lines of the night stand there.
+  { id: 'g_look', type: 'own', planet: 'glacius', text: 'Walk the Hall. See the spear, the vault, the wave.', win: 'A spyglass!',
+    say: ['aria', 'Walk the Hall. Look at everything twice. Visitors do.'], reward: { gold: 60 } },
+  { id: 'g_plan', type: 'own', planet: 'glacius', npc: 'oren', text: 'Meet Dr. Oren at the model of the Hall',
+    say: ['oren', 'The key is holding the second still. I am sure of it. I have asked to test that for nineteen years. Form refused.'] },
+  { id: 'g_watch', type: 'own', planet: 'glacius', count: 3, text: 'Watch the lamplighter, the Captain, and the dark', win: 'The plan!',
+    say: ['aria', 'Use the glass. Watch the lamp, watch the Captain, and wait for the lights to go.'], reward: { gold: 150 } },
+  { id: 'g_thief', type: 'own', planet: 'glacius', text: 'Lay the spear down. Step back. Keep still.', win: 'A friend!',
+    say: ['aria', 'It likes old iron, and it likes warmth. Your spear is an iron pipe with a blade on it. Put it down and step back.'] },
+  { id: 'g_night', type: 'own', planet: 'glacius', text: 'Second bell. In by the Coal Door. Reach the vault.',
+    say: ['aria', 'The Coal Door, on the north side. Walk. Running is loud.'], reward: { gold: 200 } },
+  { id: 'g_vault', type: 'own', planet: 'glacius', text: 'Set the globe down. Lift the key.', win: 'The first Star Key!',
+    say: ['aria', 'Your breath is staying where you leave it. Nothing in this room finishes.'], reward: { gold: 300, key: true, unlock: 'verdant' } },
+  { id: 'g_out', type: 'own', planet: 'glacius', crack: ['glacius', 2], text: 'Get out by the great door. Walk.', win: 'The lake moves',
+    say: ['aria', 'They cannot see now. They can hear. Walk. Do not run until I say.'], reward: { gold: 150 },
     done: [['aria', 'The first Star Key! It is warm. Can you feel it?'],
       ['aria', 'Strange. I have held this before. That cannot be right. I was asleep.'],
-      ['aria', 'It is showing me where the next key is. We must go to Verdant, the jungle world.']],
-    reward: { gold: 300, key: true, unlock: 'verdant' } },
+      ['aria', 'It is showing me where the next key is...']] },
   { id: 'to_verdant', type: 'travel', planet: 'verdant', text: 'Fly to Verdant: press E at the ship',
     say: ['aria', 'Go back to the ship and press E. We fly to Verdant!'],
     done: [['aria', 'No radio. No machines. No metal anywhere. I think we have flown back in time, {name}. A very long way!']] },
@@ -283,31 +285,51 @@ const MAIN_QUEST = [
     say: ['aria', 'Back to Pyra. And this time we bring a dragon.'] },
 
   // ----- Chapter 8: the Void Gate -----
-  { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, text: 'Beat Admiral Voss. Your friends fight with you!',
-    say: ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.'], win: 'You beat Admiral Voss!',
-    start: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],
-      ['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.'],
-      ['voss', 'Hand over the keys. This time I write the ending.']],
-    done: [['voss', 'A thief and a farmer. I never counted you.'],
+  { id: 'voss', chapter: 'Chapter 8 · The Void Gate', type: 'boss', boss: 'admiral_voss', zone: 'void_gate', dx: 0, dy: -300, get text() { return walkOwed() ? WALK.on ? 'Walk beside him.' : 'Walk up to him. He stands under the Gate.' : 'Beat Admiral Voss. Your friends fight with you!'; },
+    get say() { return walkOwed() ? null : ['aria', 'Beat Admiral Voss! Whistle, and your friends attack him too.']; }, win: 'You beat Admiral Voss!', // she says it when the fight begins, not while he waits with empty hands
+    // js/walk.js plays these beside him, by the way walked and not by the clock; the last word before the fight depends on the page (js/page.js).
+    get start() { return stepPast('voss') || storyFlag('walked') ? this.walk : null; }, // the journal knows it only afterwards
+    walk: [['voss', 'At last. Eleven times I have stood at this gate, colonist. You do not remember. I do.'],
+      ['voss', 'Walk with me. I will not strike first. I have not, in eleven turns. She keeps records.'],
+      ['aria', '... He has not.'],
+      ['voss', 'You stopped a convoy. An old woman saw stars. She has seen them for the first time eleven times.'],
+      ['voss', 'You gave a castle its midnight. Then your ship flew down and put the evening back. Eleven times.'],
+      ['voss', 'Rain. It comes from outside. Somebody out there is paying for her days, and has never heard of us.'],
+      ['voss', 'I burned a town once, and meant it. It came back. Ten times since, I have only said the words. That is what "again" makes of a man. She is next.'],
+      ['voss', 'Give me the four. I ask the Heart one thing: that the first time never happened. No turns. No farm beside a wreck. No you. It is the only clean way.']],
+    done: [['voss', 'A farmer, a thief and a lizard. Eleven turns, and I never once counted the animals.'],
       ['aria', 'Twelve, Admiral. You never could count.'],
-      ['aria', 'The fifth key. All five, {name}. Bring them to the pedestals. There is something I have to tell you, and I would rather say it there.']],
-    reward: { gold: 1500, key: true } },
+      ['voss', 'Count this. Empty. I have looked eleven times. Ask her where the fifth is. She has always known.'],
+      ['aria', 'Four, {name}. Bring them to the pedestals. He is telling the truth. I would rather say the rest there.']],
+    reward: { gold: 1500 } }, // no key: there never was a fifth one here
 
-  // ----- Chapter 9: the ending. A save remembers the id of its step (js/save.js), so steps may be added anywhere. -----
-  { id: 'keys', chapter: 'Chapter 9 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', text: 'Put the 5 Star Keys on the stone pedestals',
-    say: ['aria', 'Take the five keys to the stone pedestals, {name}.'],
-    done: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
+  // ----- Chapter 9: Earth. What these steps do is in js/earthtale.js; the fifth key is given there, by hand, without a banner. -----
+  { id: 'to_earth', chapter: 'Chapter 9 · Twelve Past Four', type: 'own', text: 'Fly through the Gate' },
+  { id: 'e_ticket', type: 'own', zone: 'earth_city', text: 'Find something to drive' },
+  { id: 'e_lamps', type: 'own', zone: 'earth_city', text: 'Go to the lamps' },
+  { id: 'e_under', type: 'own', zone: 'earth_city', text: 'Ask the woman by the hole' },
+  { id: 'e_413', type: 'own', zone: 'earth_city', text: 'Somebody is waiting on the old bridge' },
+  { id: 'e_dawn', type: 'own', zone: 'earth_city', text: 'Go back to the Lumen' },
+
+  // ----- Chapter 10: the ending. A save remembers the id of its step (js/save.js), so steps may be added anywhere. -----
+  { id: 'keys', chapter: 'Chapter 10 · The First Morning', type: 'reach', zone: 'void_gate', dx: -520, dy: -120, scene: 'keys', get text() { return `Put the ${keysToHome()} Star Keys on the stone pedestals`; },
+    get say() { return keysToHome() > 4 ? ['aria', 'Take the five keys to the stone pedestals, {name}.'] : ['aria', 'Take the four keys to the stone pedestals, {name}.']; },
+    get done() { return trueFifth() ? FIFTH_SAYS.stones() : fiveKeys() ? this.done5 : stonesSay(); }, // js/fifth.js, js/page.js
+    done5: [['aria', 'Five keys, five pedestals. And one left over. I have known what the sixth is for since Glacius. I said nothing.'],
+      ['aria', 'Count your keys, {name}. One of the five never rang true. I cut it myself, so that he had something to hold.'],
       ['aria', 'A lock is no use while the keys hang beside the door, {name}. They have to leave. Somebody has to carry them where nobody can follow.'],
       ['aria', 'It is me. It was always me. I fell on your farm nine thousand years ago. And also on the morning we met. Raxa wrote it down, and I folded the page for you. Eleven times I have asked for this day back. I will show you why, on the way down.'],
       ['tobi', 'I said that! Forever AND last night. Nobody listens to the mechanic.'],
       ['aria', 'Come with me as far as the morning. I will set you down. I have never once dropped you.']] },
   { id: 'circle', type: 'travel', planet: 'haven', text: 'Board the ship and fly through the Void Gate' },
   { id: 'morning', type: 'talk', npc: 'tobi', text: 'Talk to Tobi, next to the ship',
-    done: [['tobi', 'You are back! And the ship never left! But I SAW it leave! I am going to need a bigger notebook.'],
+    home: [['tobi', 'You are back! And the ship never left! But I SAW it leave! I am going to need a bigger notebook.'],
       ['mira', 'The sky is quiet. First time in my life. Sit down, {name}. There is soup.'],
       ['aria', 'The star that fell on Haven was us, {name}. We flew back to the very beginning.'],
       ['aria', 'I am a circle, {name}. A circle has no end. So I am still here.'],
-      ['aria', 'Thank you for waking me. Every time.']],
+      ['aria', 'Thank you for waking me. Every time.'],
+      ['aria', 'There is rain coming through the Gate, {name}. A hand\'s width of it. It never used to bother me.']],
+    get done() { return trueFifth() ? [...this.home.slice(0, 2), LASTWORDS.c10, LASTWORDS.c11, LASTWORDS.c12] : this.home; }, // js/fifth.js
     reward: { gold: 500, flag: 'victory' } },
   { id: 'done', chapter: 'Epilogue · Free flight', type: 'done', text: 'Fly where you like, and find every secret' },
 ];
@@ -326,7 +348,7 @@ const ownStep = () => { const s = currentStep(); return s.type === 'own' ? OWN_S
 
 // The 36 steps of v0.16.1 and before, when a save knew only the number of its step. Never change this list.
 const STEPS_V3 = 'h_mira h_ruins h_hum h_cells h_titan h_ship to_glacius g_brann g_lab g_free g_pylons g_colossus to_verdant v_nalu v_spores v_pumps v_queen to_kesh k_zara k_stones k_temple k_wyrm k_raxa to_nocturne n_ves n_shards n_shade to_pyra p_ilse p_beat p_seals voss keys circle morning done'.split(' ');
-const STEPS_GONE = { p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
+const STEPS_GONE = { g_lab: 'g_look', g_free: 'g_look', g_pylons: 'g_look', g_colossus: 'g_look', p_ilse: 'p_light', p_beat: 'p_light', p_seals: 'p_light', k_zara: 'k_drop', k_stones: 'k_drop', k_temple: 'k_drop', k_wyrm: 'k_drop', k_raxa: 'k_drop', v_spores: 'v_cub', v_pumps: 'v_cub', n_shards: 'n_three' }; // steps that no longer exist, and where they lead now
 function stepOfSave(story) { // the place of a saved story in today's list
   const id = story.at || STEPS_V3[clamp(story.step | 0, 0, STEPS_V3.length - 1)], i = stepIndex(STEPS_GONE[id] || id);
   return i >= 0 ? i : clamp(story.step | 0, 0, MAIN_QUEST.length - 1);
@@ -339,10 +361,6 @@ const SIDE_QUESTS = [
     offer: [['tobi', 'That old ship hummed at me once. I only held a spanner near it.'], ['tobi', 'Can you get me robot parts? Six robots, anywhere on Haven. Then my blaster is yours. It is the only one. I made it.']],
     waiting: [['tobi', 'Still need more robot parts! Scrap bots and drones, anywhere on Haven.']],
     finish: [['tobi', 'Six! Here, my Ion Repeater. Careful, it gets hot. If it whistles, throw it.']] },
-  { id: 'oren_data', npc: 'oren', title: 'Cold Data', types: ['cryo_trooper', 'sentry_bot'], count: 5, planet: 'glacius', reward: { gold: 250, weapon: 'frost_carbine' },
-    offer: [['oren', 'The Syndicate troopers stole my data cores. Defeat 5 cryo troopers or sentries and I can rebuild my work.']],
-    waiting: [['oren', 'Cryo troopers and sentries carry my data cores. Please bring them back!']],
-    finish: [['oren', 'My research is safe! Take this Frost Carbine, I built it myself.']] },
 ];
 
 const NPC_BY_ID = {};
@@ -377,7 +395,7 @@ function npcVisible(n) { return (!n.flag || storyFlag(n.flag)) && (!n.when || n.
 
 function npcsHere() { return NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id && npcVisible(n)); }
 
-function npcPos(n) { const m = morningPos(n) || greenPos(n) || goodbyePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
+function npcPos(n) { if (n.at) { const q = n.at(); return { x: q.x * PX, y: q.z * PX }; } const m = morningPos(n) || greenPos(n) || hallPos(n) || goodbyePos(n) || pagePos(n); if (m) return m; const z = ZONE_BY_ID[n.zone]; return { x: z.cx + n.dx, y: z.cy + n.dy }; }
 
 function stepProgressText(step) {
   const s = G.prog.story;
@@ -431,7 +449,7 @@ function stepHowTo(step) {
     case 'collect': return `Defeat ${typesText} there. Each one carries a ${step.icon} ${step.item}: walk over it to pick it up.${step.at ? ' Some lie hidden: look into the places on your map.' : ''}`;
     case 'reach': return 'Follow the cyan arrow and beacon until you reach the spot.';
     case 'activate': return `Find each ${step.what} (cyan beacons), stand next to it and press ${K('e')}. Stay close while it charges, and fight off the enemies that come.`;
-    case 'boss': return `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
+    case 'boss': return walkOwed() ? 'He has no weapon in his hands.' : `Go into the sector: the marker shows the arena. Keep moving, and roll out of the warnings on the ground.`;
     case 'own': return `${trailSay()}. ${ownStep() && ownStep().hint ? ownStep().hint() : ''}`;
     case 'ship': return `Walk to the Lumen, your ship, and press ${K('e')}.`;
     case 'travel': return `Walk to your ship (it lands at every outpost) and press ${K('e')} to open the star map, then choose ${PLANET_BY_ID[step.planet].name}.`;
@@ -447,13 +465,14 @@ function startStep(index) {
   s.count = 0;
   s.points = [];
   const step = currentStep();
-  if (step.chapter && index > 0 && index !== STEP.done) banner(step.chapter.split(' · ')[1] || step.chapter, step.chapter.split(' · ')[0]);
+  if (step.id === 'g_brann') CARD.until = performance.now() + 4500; // R12: no title here, the building itself says THE HALL OF OLD THINGS over its door
+  else if (step.chapter && index > 0 && index !== STEP.done) banner(step.chapter.split(' · ')[1] || step.chapter, step.chapter.split(' · ')[0]);
   const announce = () => {
     if (index > STEP.keys) return; // the ending speaks for itself
     setGoal(); sfx('quest');
   };
   G.ownKey = ''; // js/kiln.js: an own step begins
-  const opening = step.boss === 'admiral_voss' ? [VOSS_BACK, ...vossOpens(step.start)] : step.start;
+  const opening = step.boss === 'admiral_voss' ? null : step.start; // he waits at the Gate, and speaks when you stand beside him (js/walk.js)
   if (opening) playDialogue(opening, announce); else announce();
   // Arriving on the right planet completes a travel step at once.
   if (step.type === 'travel' && G.planet && G.planet.id === step.planet) completeStep();
@@ -461,21 +480,20 @@ function startStep(index) {
 }
 
 const VOSS_BACK = ['voss', 'You came back. With a kitchen pot and a pet.'];
-// What he says when you stand in front of him depends on how the Black Sun ended.
-const VOSS_WHY = [['voss', 'They all come back, next time around. You never understood that.'], ['voss', 'With the Heart I can ask again. And again. Until the answer is yes.']];
+// What he says when you stand beside him depends on how the Black Sun ended.
 function vossOpens(lines) {
   if (!spaceLog().seen.blacksun) return lines;
-  return seraLost()
-    ? [['voss', 'You cost me my ship and my best pilot. The keys. Now.'], ['voss', 'Eleven times I have stood here. Never before without my shield. She did that. Interesting.'], ...VOSS_WHY]
-    : [['voss', 'You brought my Magpie home. I will take the keys first, and then her wings.'], ['voss', 'Eleven times, colonist. Never once with her beside you. Interesting.'], ...VOSS_WHY];
+  return [...(seraLost()
+    ? [['voss', 'You cost me my ship and my best pilot.'], ['voss', 'Eleven times I have stood here. Never before without my shield. She did that. Interesting.']]
+    : [['voss', 'You brought my Magpie home.'], ['voss', 'Eleven times, colonist. Never once with her beside you. Interesting.']]), ...lines.slice(1)];
 }
 // The end of the war, told by whoever is still there to tell it.
-function vossDone(lines) {
-  if (!spaceLog().seen.blacksun) return lines;
+function vossDone() {
+  if (!spaceLog().seen.blacksun) return [];
   const extra = seraLost()
     ? [['ilse', 'We looked for her until the fuel ran out. There was only light up there.'], ['aria', 'I have planted something behind the ship, {name}. Tobi helped. It is an apple tree.'], ['aria', '... Wait. Her channel. It is very faint. Listen.'], ['magpie', '...ple trees...']]
     : [['magpie', 'So that is what winning feels like. My knees are shaking. Do yours do that?'], ['magpie', 'Calder\'s Rest is empty, but the soil is good. I bought some seeds from Zara. Apple.'], ['magpie', 'Come and visit, {name}. Bring soup.']];
-  return [...lines.slice(0, -1), ...extra, lines[lines.length - 1]];
+  return extra;
 }
 // The morning after: one more voice, whichever one is left.
 function morningDone(lines) {
@@ -491,7 +509,7 @@ function storyCracks() {
 function completeStep() {
   const step = currentStep();
   if (step.type === 'done') return;
-  if (step.scene === 'keys') { keysScene(() => playDialogue(step.done, () => { startStep(STEP.circle); lumenComes(); })); return; }
+  if (step.scene === 'keys') { const comes = () => { startStep(STEP.circle); lumenComes(); }; keysScene(() => playDialogue(step.done, () => (trueFifth() ? fifthStone(comes) : comes()))); /* js/fifth.js */ return; }
   cheer(step);
   const finish = () => {
     if (G.prog.story.step === STEP.morning) { if (!G.prog.thanked) G.prog.gold += step.reward.gold; G.prog.thanked = 1; G.prog.story.flags.victory = true; } // once, and without a jingle: the last film begins
@@ -505,8 +523,10 @@ function completeStep() {
     }
     startStep(G.prog.story.step + 1);
   };
+  if (step.boss === 'admiral_voss') { vossHand(vossDone(), step.done, finish); return; } // js/walk.js
   if (G.prog.story.step < STEP.circle && step.id !== 'v_queen') sfx('quest'); // no jingle over the farewell
-  const said = step.boss === 'admiral_voss' ? vossDone(step.done) : G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
+  if (step.id === 'h_lumen' && !G.prog.story.flags.page) { wakesAndAsks(step.done, finish); return; } // js/page.js
+  const said = G.prog.story.step === STEP.morning ? morningDone(step.done) : step.done;
   if (said) playDialogue(said, finish); else finish();
 }
 
@@ -534,7 +554,7 @@ function giveReward(r) {
 const OWN_NAMES = { p_light: 'ARIA', p_feed: 'A coal', p_point: 'An imp', p_leap: 'The Dragon\'s Chair', p_match: 'The Cinders', p_gate: 'The Void Gate', p_ride: 'Dracofour', h_wrench: 'The old pond', h_lumen: 'Tobi' };
 function questTarget() {
   if (goalElsewhere()) { const g = goalStep(), o = g.at ? g : OWN_STEPS[g.id], t = o && o.at && o.at(); return t ? Object.assign({ label: OWN_NAMES[g.id] || 'Here' }, t) : null; } // js/chapter.js
-  const step = currentStep();
+  const step = currentStep(); if (walkOwed()) return WALK.on || !WALK.at ? null : { x: WALK.at.x * PX, y: WALK.at.z * PX, label: ENEMY_TYPES.admiral_voss.name };
   const s = G.prog.story;
   const planet = stepPlanet(step);
   const here = G.planet.id;
@@ -687,6 +707,7 @@ function storyOnTalk(npcId) {
 // What a marker above an NPC should show: '!' (new or ready), '…' (in progress) or ''.
 function npcMarker(npcId) {
   if (nightMarker(npcId)) return '!'; // js/case.js
+  if (npcId === 'tobi' && pageOwed()) return '!'; // the folded page, js/page.js
   const step = currentStep();
   if ((step.type === 'talk' || step.type === 'own' && !chapterHas(step.id)) && step.npc === npcId || goalElsewhere() && goalStep().npc === npcId) return '!';
   if (npcId === 'ilo') return storyFlag('ilo_met') ? '' : '!';
@@ -705,6 +726,7 @@ function storyOnShip() {
   if (skyFrom()) return true;
   if (step.type === 'ship') { completeStep(); return true; }
   if (G.prog.story.step === STEP.circle) { travelTo('haven'); return true; }
+  if (stepIs('to_earth')) { travelTo('earth'); return true; } if (G.planet.id === 'earth' && earthLeaves()) return true; if (lastThing()) { playDialogue([EW.E208], openStarMap); return true; } // js/earthtale.js
   if (!storyFlag('ship')) {
     playDialogue([[storyFlag('aria') ? 'aria' : 'mira', storyFlag('aria') ? 'The Lumen is too damaged to fly. We need power cells and a warp core first.' : 'That old wreck has been there since before the colony was founded. Nobody knows how to fly it.']]);
     return true;
@@ -731,7 +753,8 @@ function storyUpdate(dt) {
     if (dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 110) completeStep();
   } else if (step.type === 'boss') {
     const alive = G.enemies.some(e => e.storyBoss && !e.dead);
-    if (!alive && dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < 560 && !G.bossCd) {
+    if (walkOwed()) return; // first he walks with you (js/walk.js)
+    if (!alive && dist(p.x, p.y, z.cx + step.dx, z.cy + step.dy) < (step.boss === 'admiral_voss' ? 720 : 560) && !G.bossCd) {
       const e = spawnEnemy(step.boss, z, { storyBoss: true, label: ENEMY_TYPES[step.boss].name, labelColor: '#ff6a5a', spawnT: 1.2 }, { x: z.cx + step.dx, y: z.cy + step.dy });
       if (e) {
         e.maxHp = Math.round(e.maxHp * 1.4); // combos and counters hit harder than they used to
@@ -767,7 +790,7 @@ function storyUpdate(dt) {
       sfx('quest');
       toast(`${step.what[0].toUpperCase() + step.what.slice(1)} activated (${G.prog.story.points.length}/${step.points.length})`, '#5ff0ff');
       const all = G.prog.story.points.length >= step.points.length;
-      if (all) { if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); }
+      if (all) { completeStep(); }
       saveGame();
     }
   }

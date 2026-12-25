@@ -229,7 +229,7 @@ function startFlight(to, onArrive) {
   const plan = planFlight(to);
   buildSculpt('fighter');
   if (plan.legs.some(l => l.k === 'frigate')) buildSculpt('frigate');
-  prepareBodies(to); BODY_QUEUE.unshift('hub_' + to.id);
+  prepareBodies(to); if (BODIES['hub_' + to.id]) BODY_QUEUE.unshift('hub_' + to.id); /* R12: Glacius has no hub any more, the Hall is one */
   const F = buildFlightScene(to);
   Object.assign(F, { to, onArrive, ep: plan.ep, owed: plan.owed, loot: [], allies: [], prizes: [], earned: 0, jammers: null, ward: null, rival: null, z: 0, x: 0, y: 0, vx: 0, vy: 0, speed: 40, bumpT: 0, shake: 0, got: 0, kills: 0, t: 0, st: 0, shield: 100, down: 0, fireT: 0, side: 1, mslT: 0, done: false, hitT: 0,
     plan: plan.legs, stage: -1, leg: 'launch', talk: { queue: [], t: 3.4, line: null, age: 0, n: 0, text: '' } });
@@ -295,7 +295,7 @@ function skipFlight() {
 function arriveFlight(skipped = false) {
   const F = G.flight;
   if (!F || F.done) return;
-  F.done = true; if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
+  F.done = true; closeHill(F); if (F.beast) rideEnds(F); else if (F.wing) wingEnds(); if (G.hush) G.hush = false; $('flight-choice').classList.add('hidden');
   closeFlight(F, skipped && F.leg !== 'approach');
   hideScreen('flight-hud');
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -372,7 +372,7 @@ function updateFlight(dt) {
     const tx = -((AIM.sx / window.innerWidth) * 2 - 1) * FLIGHT.tube * 1.15, ty = -((AIM.sy / window.innerHeight) * 2 - 1) * FLIGHT.tube * 0.85;
     ax = clamp((tx - F.x) / 4, -1, 1); ay = clamp((ty - F.y) / 4, -1, 1);
   }
-  if (F.last && (leg === 'break' || leg === 'home' || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
+  if (F.last && (leg === 'break' || leg === 'home' || leg === 'hill' && F.st > 4 || F.goT)) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   if (launch && !F.last || ek > 0.3) { ax = clamp(-F.x / 6, -1, 1); ay = clamp(-F.y / 6, -1, 1); }
   F.vx += (ax * 42 - F.vx) * Math.min(1, dt * 4);
   F.vy += (ay * 32 - F.vy) * Math.min(1, dt * 4);
@@ -454,6 +454,7 @@ function updateFlight(dt) {
   cam.up.set(0, 1, 0); cam.lookAt(fv[1]); cam.rotation.z += -F.vx * 0.0045 * ck2;
   const fov = launch ? mix(44, 62, ck2) : 62 + clamp((F.speed - FLIGHT.cruise) / 110, 0, 1) * 17 + ek * 4;
   F.fov = (F.fov || fov) + (fov - (F.fov || fov)) * Math.min(1, dt * 5);
+  if (F.hill && F.hill.on) F.fov = F.hillFov;
   if (Math.abs(cam.fov - F.fov) > 0.05) { cam.fov = F.fov; cam.updateProjectionMatrix(); }
 
   if (updateLeg(F, F.plan[F.stage], dt)) nextLeg(F);

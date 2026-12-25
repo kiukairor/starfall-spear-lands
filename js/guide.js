@@ -13,7 +13,7 @@ function stepHint(step) {
     case 'collect': return `Beat them, then walk over the ${step.item.toLowerCase()} to take it`;
     case 'reach': return trailSay();
     case 'activate': return `Stand next to it, press ${e}, and stay close`;
-    case 'boss': return 'Red ground is danger: roll away with SHIFT';
+    case 'boss': return walkOwed() ? '' : 'Red ground is danger: roll away with SHIFT'; // Voss walks beside you first (js/walk.js)
     case 'ship': return `Walk up to the ship, then press ${e}`;
     case 'travel': return `Walk up to the ship, then press ${e}`;
     case 'own': { if (step.hint) return step.hint(); const o = OWN_STEPS[step.id] || {}; return o.hint ? o.hint() : ''; }
@@ -35,7 +35,7 @@ function goalSmall() { $('hud-quest').classList.remove('now'); questBoxAt = -9; 
 function guideReset() { CALLER.said = {}; Object.assign(GUIDE, { want: null, shown: 0, idle: 0, key: '', k: 0, path: [], field: null, pausedAt: 0, slowKey: '', slowT: 0 }); goalSmall(); clearTimeout(sayDone.t); clearTimeout(banner.t); $('did').classList.add('hidden'); $('flight-log').classList.add('hidden'); } // a game begins, or the ship leaves
 function whatNow() { // R
   if (G.running && G.flight && !G.paused) { G.flight.helpTill = (G.flight.t || 0) + 7; return; } if (G.kart) G.kart.helpTill = G.kart.inT + 7; // the keys of the vehicle as well
-  if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
+  if (!G.running || G.cine || G.dialogue || G.flight || G.paused) return; if (WALK.on) { walkAsk(); return; } Voice.stop(); GUIDE.idle = 0; GUIDE.want = null; wakeHud(8); showGoal(true);
   if (!G.prologue && goalStep().type === 'done') toast('The story is over. Now you can fly wherever you like.', '#ffd98a');
 }
 // "Done", and what: never across a name card. It waits until that is gone.
@@ -149,7 +149,7 @@ function trailWay(f, x, z) { // corners of the way from (x, z), as far as the li
   const out = [cells[0]]; for (let a = 0; a < cells.length - 1;) { let b = Math.min(cells.length - 1, a + 40); while (b > a + 1 && !clear(cells[a], cells[b])) b--; out.push(cells[b]); a = b; } return out;
 }
 function stepTrail(dt, t, d) {
-  const g = GUIDE, q = trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
+  const g = GUIDE, q = LAND.layout.city ? null /* R13: no lights lead through a town, and nobody needs to look at its 921,600 squares */ : trailGrid(), boss = G.enemies.some(e => e.storyBoss && !e.dead), on = q && t && !boss && d > 90;
   const want = on ? (G.combatT > 0 ? 0.25 : 1) : 0; g.k += clamp(want - g.k, -dt * 2, dt * 1.5); if (!on) return;
   if (!g.field || g.field.q !== q || Math.hypot(g.field.tx - t.x / PX, g.field.tz - t.y / PX) > 2) { g.field = trailField(q, t.x / PX, t.y / PX); g.pathT = 0; }
   if ((g.pathT -= dt) <= 0) { g.pathT = 0.2; g.path = stairWay(g.field) || trailWay(g.field, G.player.x / PX, G.player.y / PX); trailPlaces(); }
@@ -232,20 +232,21 @@ function handLamp() {
 }
 const callP = new THREE.Vector3(), callD = new THREE.Vector3(), callS = new THREE.Vector3(), callE = new THREE.Vector3(), callH = new THREE.Vector3();
 function viewCaller(npc, model, np, d) { // after the pose of the picture has been set
-  const u = model.userData, dt = R.dt || 0, m = d / PX, wants = m < CALLER.far && !G.prologue && npcMarker(npc.id) === '!', c = u.call || (wants ? (u.call = { k: 0, up: 0, t: 0, lamp: handLamp() }) : null); if (!c) return wants;
+  const u = model.userData, dt = R.ldt || 0, m = d / PX, wants = m < CALLER.far && !G.prologue && npcMarker(npc.id) === '!', c = u.call || (wants ? (u.call = { k: 0, up: 0, t: 0, lamp: handLamp() }) : null); if (!c) return wants;
   c.k += clamp((wants ? 1 : 0) - c.k, -dt * 1.5, dt * 2); c.lamp.visible = c.k > 0.01; if (c.lamp.parent !== R.world) R.world.add(c.lamp); if (!c.lamp.visible) return wants;
   if (m > CALLER.sees && c.up < 0.01 && c.k > 0.99 && (c.n = (c.n || 0) + 1) % 4) return wants; // far away nobody waves: the lamp follows the hand in every fourth picture
   const near = wants && m < CALLER.sees && m > 2.6 && !G.dialogue && !G.cine; c.t = near ? c.t + dt : 0; c.up += clamp((near ? 1 : 0) - c.up, -dt * 1.6, dt * 1.8);
   const a = model.rotation.y, fx = Math.sin(a), fz = Math.cos(a), base = hillAt(np.x / PX, np.y / PX) + (model.position.y || 0), hands = u.kind === 'human' && u.bones && u.base && u.base.sockets, tall = u.height || 1.75;
   if (hands) {
-    model.updateMatrixWorld(true); const wave = Math.sin(G.time * 4.6) * 0.15 * clamp(3.4 - c.t, 0.12, 1), k = easeIO(c.up);
+    model.updateMatrixWorld(true); const wave = Math.sin(viewTime() * 4.6) * 0.15 * clamp(3.4 - c.t, 0.12, 1), k = easeIO(c.up);
     if (k > 0.01) { // measured from this person's own shoulder and arm: out to the side, a little forward, above the head at the top of the wave
       const q = gripBones(u, 'L'), S = q.arm.getWorldPosition(callS), L = S.distanceTo(q.fore.getWorldPosition(callE)) + callE.distanceTo(q.hand.getWorldPosition(callH)), o = 0.62 + wave * 1.6, y = Math.sqrt(Math.max(0.1, 0.92 - o * o - 0.09));
       callP.set(S.x + (fz * o + fx * 0.3) * L, S.y + y * L, S.z + (fz * 0.3 - fx * o) * L); callD.set(fz * wave * 1.2, 1, -fx * wave * 1.2); holdShaft(u, 'L', callP, callD, k);
     }
-    closeFist(u, 'L', 0.9); model.updateMatrixWorld(true); u.hands[1].getWorldPosition(callP); c.lamp.position.copy(callP); c.lamp.rotation.set(Math.sin(G.time * 2.1) * 0.06, a, wave * 0.8 * k);
+    const talks = G.dialogue && G.dialogue.lines && G.dialogue.lines.some(l => l[0] === npc.id); c.down = clamp((c.down || 0) + (talks ? dt : -dt) * 2.2, 0, 1); const low = easeIO(c.down); // you have come: whoever speaks puts the lamp down beside them and has both hands free
+    closeFist(u, 'L', 0.9 * (1 - low)); model.updateMatrixWorld(true); u.hands[1].getWorldPosition(callP); if (low > 0) callP.lerp(callD.set(np.x / PX + fz * 0.5 + fx * 0.1, (model.position.y || 0) + 0.33, np.y / PX - fx * 0.5 + fz * 0.1), low); c.lamp.position.copy(callP); c.lamp.rotation.set(Math.sin(viewTime() * 2.1) * 0.06 * (1 - low), a, wave * 0.8 * k);
   } else { c.lamp.position.set(np.x / PX + fz * 0.55, 0.33, np.y / PX - fx * 0.55); c.lamp.rotation.set(0, 0, 0); } // no hand to hold it: it stands on the ground beside them
-  const far = R.camera.position.distanceTo(callD.set(c.lamp.position.x, c.lamp.position.y + base, c.lamp.position.z)); c.lamp.userData.halo.scale.setScalar(Math.max(1.25, far * 0.055) * c.k * (0.96 + 0.05 * Math.sin(G.time * 9 + np.x)));
+  const far = R.camera.position.distanceTo(callD.set(c.lamp.position.x, c.lamp.position.y + base, c.lamp.position.z)); c.lamp.userData.halo.scale.setScalar(Math.max(1.25, far * 0.055) * c.k * (0.96 + 0.05 * Math.sin(viewTime() * 9 + np.x)));
   const key = npc.id + currentStep().id; if (near && c.t > 0.7 && !CALLER.said[key] && !Voice.now && !(G.combatT > 0) && !G.paused && !(G.kart) && !GUIDE.want && !hushed()) { CALLER.said[key] = 1; if (canPlay()) { voice('triangle', 1320, 1260, 0.5, 0.05, 0, 0); voice('triangle', 1980, 1890, 0.35, 0.03, 0.09, 0); } Voice.tell(npc.id, '{name}. Over here.'); }
   return wants;
 }

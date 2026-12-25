@@ -57,7 +57,7 @@ function stepFlower(dt) {
   if (chapterLater('verdant') && !q.told && greenFree() && !remarksBusy() && GREEN.t > 2) { q.told = 1; remark(GREEN_SAYS.V49); }
 }
 function viewFlower(dt) {
-  if (FLW.world !== R.world || !FLW.g) return; FLW.k = Math.abs(FLW.to - FLW.k) < 0.002 ? FLW.to : damp(FLW.k, FLW.to, FLW.rate, dt); const breath = FLW.k === FLW.to ? Math.sin(GREEN.t * 0.8) * 0.006 : 0, k = FLW.k + breath;
+  if (FLW.world !== R.world || !FLW.g) return; FLW.k = Math.abs(FLW.to - FLW.k) < 0.002 ? FLW.to : damp(FLW.k, FLW.to, FLW.rate, dt); const breath = FLW.k === FLW.to ? Math.sin((GREEN.t + LIVE.t) * 0.8) * 0.006 : 0, k = FLW.k + breath;
   if (Math.abs(k - FLW.shape) > 0.0035) { FLW.shape = k; for (const r of FLW.rings) petalPose(r.g, r.inner ? k * 1.06 : k, r.inner); } if (FLW.vine) FLW.vine.visible = FLW.k > 0.45; viewBow(dt);
 }
 
@@ -104,13 +104,13 @@ function vineShape() {
 }
 // The weapon on the hero's back while hands are tied (both worlds); on Verdant with the vine round it.
 function wornWeapon() {
-  const tied = tiedHands() && !G.grabbed && R.hero && R.hero.userData.kind === 'human' && R.hero.userData.chest, w = tied ? WEAPONS[G.prog.equipped] : null, key = tied ? w.id : ''; if (BOW.key === key && BOW.hero === R.hero) return; if (BOW.arm) { BOW.arm.removeFromParent(); freeMade(BOW.arm); BOW.arm = BOW.g = null; } BOW.key = key; BOW.hero = R.hero; if (!tied) return;
+  const tied = tiedHands() && !G.grabbed && R.hero && R.hero.userData.kind === 'human' && R.hero.userData.chest, w = tied ? WEAPONS[G.prog.equipped] : null, key = tied ? w.id : ''; if (BOW.key === key && BOW.hero === R.hero) return; if (BOW.arm) { BOW.arm.removeFromParent(); freeMade(BOW.arm); BOW.arm = BOW.g = null; } const cape = R.hero && R.hero.userData.cloth; if (cape) cape.strap = tied; BOW.key = key; BOW.hero = R.hero; if (!tied) return;
   const u = R.hero.userData, a = BOW.arm = new THREE.Group(), m = oneShadow(makeWeaponModel(w), 'worn-' + w.id), box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), long = size.x > size.y && size.x > size.z ? 'x' : size.z > size.y ? 'z' : 'y', L = Math.max(size.x, size.y, size.z), k = Math.min(1, 1.55 / L), hold = new THREE.Group();
-  m.position.sub(mid); hold.add(m); if (long === 'x') hold.rotation.z = Math.PI / 2; else if (long === 'z') hold.rotation.x = -Math.PI / 2; hold.scale.setScalar(k); a.add(hold); a.position.set(0, 0.04, -0.21); a.rotation.set(0.06, 0, 0.62); if (G.planet.id === 'verdant') { BOW.g = vineShape(); a.add(BOW.g); } u.chest.add(a);
+  m.position.sub(mid); hold.add(m); if (long === 'x') hold.rotation.z = Math.PI / 2; else if (long === 'z') hold.rotation.x = -Math.PI / 2; hold.scale.setScalar(k); a.add(hold); a.position.set(0, 0.04, u.cloth ? -0.285 : -0.21); a.rotation.set(0.06, 0, 0.62); if (G.planet.id === 'verdant') { BOW.g = vineShape(); a.add(BOW.g); } u.chest.add(a);
 }
 function viewBow(dt) { // called on Verdant; the weapon itself is put there by js/render3d.js
-  if (!BOW.g) return; const on = greenChapter().bow ? 1 : 0, g = BOW.g; BOW.on = damp(BOW.on ?? on, on, 2.2, dt); g.visible = BOW.on > 0.03; if (AIM.fire && (BOW.t || 0) <= 0 && greenFree()) { BOW.t = 0.9; gfS(() => { hiss(0.35, 0.12, 'bandpass', 900, 500, 0, 0, 3); }); } BOW.t = Math.max(0, BOW.t - dt); const beat = heartAt(GREEN.t * 0.8) * 0.05, tight = Math.sin(Math.min(1, BOW.t * 1.6) * Math.PI) * 0.22; g.scale.set((1 + beat - tight) * (1 + (1 - BOW.on) * 1.5), BOW.on, (1 + beat - tight) * (1 + (1 - BOW.on) * 1.5));
-  let lit = false; for (const b of g.userData.buds) { b.k = damp(b.k, chapterHas(b.id) && !(GREEN.Q && ['tear', 'fight'].includes(GREEN.Q.part)) ? 1 : 0, 1.2, dt); const f = b.k * (0.8 + 0.2 * Math.sin(GREEN.t * 2.1 + b.y * 9)); b.v.set(b.c.r * f, b.c.g * f, b.c.b * f, 1 + 0.5 * b.k); if (b.k > 0.002) lit = true; } g.userData.glows.visible = lit;
+  if (!BOW.g) return; const on = greenChapter().bow ? 1 : 0, g = BOW.g; BOW.on = damp(BOW.on ?? on, on, 2.2, dt); g.visible = BOW.on > 0.03; if (AIM.fire && (BOW.t || 0) <= 0 && greenFree()) { BOW.t = 0.9; gfS(() => { hiss(0.35, 0.12, 'bandpass', 900, 500, 0, 0, 3); }); } BOW.t = Math.max(0, BOW.t - dt); const beat = heartAt((GREEN.t + LIVE.t) * 0.8) * 0.05, tight = Math.sin(Math.min(1, BOW.t * 1.6) * Math.PI) * 0.22; g.scale.set((1 + beat - tight) * (1 + (1 - BOW.on) * 1.5), BOW.on, (1 + beat - tight) * (1 + (1 - BOW.on) * 1.5));
+  let lit = false; for (const b of g.userData.buds) { b.k = damp(b.k, chapterHas(b.id) && !(GREEN.Q && ['tear', 'fight'].includes(GREEN.Q.part)) ? 1 : 0, 1.2, dt); const f = b.k * (0.8 + 0.2 * Math.sin((GREEN.t + LIVE.t) * 2.1 + b.y * 9)); b.v.set(b.c.r * f, b.c.g * f, b.c.b * f, 1 + 0.5 * b.k); if (b.k > 0.002) lit = true; } g.userData.glows.visible = lit;
 }
 function naluTies() {
   const c = greenChapter(), later = chapterLater('verdant'), p = G.player, n = npcPos(NPC_BY_ID.nalu); if (chapterHas('v_nalu')) return false;

@@ -71,7 +71,7 @@ const SPACE_CHAT = [
 const SPACE_CHAT_ODD = [['tobi', 'Is it true it is the year 3391 over there? Ask them if I am famous.'], ['brann', 'Glacius Base. My grandfather was born after you left home this morning, friend. I need to sit down.'], ['aria', 'Brann asked what year it is on Haven. Then there was nothing on the line for a long time.'], ['oren', 'Question: if I send a letter to Haven, does it arrive before I was born? Do I need a different stamp?'], ['mira', 'One of my hens is still not home, {name}. I have started to set her a plate.']];
 // And after the circle has closed, once each.
 const SPACE_CHAT_AFTER = [['aria', 'I went round again last night, to check. You looked up again.'], ['tobi', 'I have worked it out! No. Wait. No, I have not.'], ['mira', 'ARIA tells me I am four thousand years younger than a snow stall. I have decided not to mind.']];
-const oddChat = () => { const a = G.prog.anom; if (!a || !a.date || (a.chat || 0) >= SPACE_CHAT_ODD.length && !storyOver()) return null; if (storyOver()) { a.after = (a.after || 0) + 1; return SPACE_CHAT_AFTER[a.after - 1] || null; } a.chat = (a.chat || 0) + 1; return SPACE_CHAT_ODD[a.chat - 1]; };
+const oddChat = () => { const a = G.prog.anom; if (!a || !a.date || (a.chat || 0) >= SPACE_CHAT_ODD.length && !storyOver()) return null; if (storyOver()) { a.after = (a.after || 0) + 1; return a.after === 1 && trueFifth() && storyFlag('line') ? LASTWORDS.c15 : SPACE_CHAT_AFTER[a.after - 1] || null; } a.chat = (a.chat || 0) + 1; return SPACE_CHAT_ODD[a.chat - 1]; };
 const SPACE_CHAT_SERA = [['magpie', 'Wingmate on your left, {name}. Try to keep up.'], ['magpie', 'I found an old picture of Calder\'s Rest. There were apple trees. I had forgotten the trees.'], ['magpie', 'Race you to the sky line. Loser buys the soup.'], ['magpie', 'I still like shiny things. I just ask first now.']];
 
 // The one choice of the chapter. Sera can put out the heart of the Black Sun and not come back, or live and leave Voss his
@@ -91,7 +91,7 @@ function openChoice(F) {
   F.sinceHush = true; stopMusic(); G.hush = true; AIM.fire = false; input.keys.clear();
   const el = $('flight-choice'); el.classList.remove('hidden', 'picked');
   for (const b of el.querySelectorAll('button')) {
-    b.classList.remove('on'); b.style.setProperty('--h', 0);
+    b.classList.remove('on'); b.style.setProperty('--h', 0); const k = b.querySelector('kbd'); if (k) k.textContent = K(b.dataset.pick === 'lost' ? 'a' : 'd'); // the letter as it is printed on this keyboard
     b.onpointerdown = () => { if (F.choice) F.choice.press = b.dataset.pick; };
     b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (F.choice) F.choice.press = ''; };
   }
@@ -176,12 +176,12 @@ function flightPlan(to) {
   if (stepIs('p_ride')) return ridePlan();
   if (lastFlightNow(to)) return { ep: null, title: LAST_FLIGHT.title, legs: lastLegs(), last: true };
   const log = spaceLog(), next = SPACE_STORY.find(e => !log.seen[e.id]);
-  if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || stepFrom('p_light'))) return { ep: next, title: next.title, legs: next.legs };
+  if (next && (next.planet === to.id || (G.prog.flown || []).includes(next.planet) || stepFrom('p_light'))) return { ep: next, title: next.title, legs: stepIs('to_pyra2') && to.id === 'pyra' ? next.legs.map((l, i) => i === next.legs.length - 1 ? Object.assign({}, l, { radio: [...(l.radio || []), ['', 0.9], pageSays('fly')] }) : l) : next.legs };
   const owed = SPACE_STORY.find(e => log.seen[e.id] && !log.won[e.id]), sera = log.seen.blacksun && log.sera !== 'lost', gone = log.sera === 'lost', chat = gone && log.trips % 4 === 1 ? (storyFlag('victory') ? ['magpie', '...nyone there? ...ple trees... I can see...'] : ['aria', 'Her channel is still open. Only noise. I listen anyway.']) : sera && log.trips % 2 ? SPACE_CHAT_SERA[(log.trips >> 1) % SPACE_CHAT_SERA.length] : oddChat() || SPACE_CHAT[log.trips % SPACE_CHAT.length];
   const tier = clamp(PLANETS.indexOf(to) + 1, 1, 6), ace = log.trips % 3 === 2 ? aceWeapon(tier) : null, legs = [{ k: 'launch', radio: [chat] }];
   if (owed) legs.push({ k: 'foes', n: 2, courier: owed.reward, goal: true, text: `Stop the courier with the ${WEAPONS[owed.reward].name}`, radio: [['aria', `That gold ship is carrying the ${WEAPONS[owed.reward].name}. Finders, keepers.`]], win: [['aria', 'It is ours.']], lose: [['aria', 'The courier got away. It will fly this road again.']] });
   else legs.push({ k: 'foes', n: ace ? 2 : 3, courier: ace, short: true, text: ace ? 'An ace! Shoot it down' : 'Raiders on the road' });
-  if (stepIs('to_pyra2') && to.id === 'pyra') { legs[0] = { k: 'launch', radio: [...(oneDayOpen() ? [oneDaySaid(), ['-', 1.2]] : []), ['aria', 'He is flying beside my window. He keeps looking in. I think he is checking on you.']] }; legs.push({ k: 'approach', radio: [['ilse', 'Lumen, is that you? You look new. Voss is still at the Gate. He is waiting.']] }); }
+  if (stepIs('to_pyra2') && to.id === 'pyra') { legs[0] = { k: 'launch', radio: [...(oneDayOpen() ? [oneDaySaid(), ['-', 1.2]] : []), ['aria', 'He is flying beside my window. He keeps looking in. I think he is checking on you.'], ['', 0.9], pageSays('fly')] }; legs.push({ k: 'approach', radio: [['ilse', 'Lumen, is that you? You look new. Voss is still at the Gate. He is waiting.']] }); }
   else legs.push({ k: 'approach' });
   return { ep: null, owed, title: to.name, legs, sera };
 }
@@ -214,7 +214,7 @@ function updateRadio(F, dt) {
   Object.assign(A, { line: l, text: fillName(l[1]), age: 0, n: -1 }); const secs = Voice.radio(F, l);
   A.t = (1.7 + A.text.length * 0.052) * (challenge() === CHALLENGE.gentle && !F.last ? 1.35 : 1); // time to read it, whoever is reading; the last flight keeps time with its music
   if (!secs && !F.last) A.t = Math.max(A.t, Voice.slow(A.text) + A.text.length / 46); // nobody speaks it: a slow reader needs longer
-  if (secs && (!F.last || F.leg === 'launch' || F.leg === 'home' || F.age === 'nocturne')) A.t = Math.max(A.t, secs + (F.last && F.leg === 'age' ? 0.3 : 0.45)); // and never cut off by the next one: only between those two legs the music counts the seconds, and over Nocturne there is room
+  if (secs && (!F.last || F.leg === 'launch' || F.leg === 'home' || F.leg === 'hill')) A.t = Math.max(A.t, secs + 0.45); // and never cut off by the next one: only between those two legs the music counts the seconds
   if (F.road && !F.free && !F.last) A.t = secs ? secs + 0.35 : Math.min(6, 1.6 + A.text.length * 0.052); // at full speed nobody reads twice
   el.style.setProperty('--who', c.color);
   setText($('radio-who'), c.name);
@@ -314,7 +314,7 @@ function takeLoot(F, l) {
   if (l.pay) { payFlight(F, l.pay); sfx('coin', 0.6); }
   if (l.weapon) winWeapon(F, l.weapon);
 }
-function payFlight(F, n) { G.prog.gold += n; F.earned += n; F.payT = 1; F.payN = (F.payShow > 0 ? F.payN : 0) + n; F.payShow = 1.2; }
+function payFlight(F, n) { if (G.told) return; /* what she only tells is not paid (js/fifth.js) */ G.prog.gold += n; F.earned += n; F.payT = 1; F.payN = (F.payShow > 0 ? F.payN : 0) + n; F.payShow = 1.2; }
 function winWeapon(F, id) {
   if (!grantWeapon(id, false)) { payFlight(F, 90); return; }
   F.prizes.push(id);
@@ -454,6 +454,7 @@ function updateSpace(F, dt) {
 // ---------- After landing ----------
 
 function closeFlight(F, skipped) {
+  if (G.told) return; // a flight she only tells is none (js/fifth.js)
   const log = spaceLog();
   if (F.ep) { log.seen[F.ep.id] = true; }
   givePromised(F);

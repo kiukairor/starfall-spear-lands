@@ -233,7 +233,7 @@ const SHARP11 = new Set(['blight1', 'blight2', 'blight3', 'shade']); // here a c
 function scoreScene(name, o = {}) {
   if (name && !SCENES11[name]) { console.warn('No such scene:', name); return false; }
   if (name === S11.scene && !o.again) { S11.opt = o; return true; }
-  if (name !== S11.scene) S11.turn = 0; S11.scene = name || null; S11.land = R.landN; S11.film = null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') SCORE.hushTill = 0; } return true;
+  if (name !== S11.scene) S11.turn = 0; S11.scene = name || null; S11.land = R.landN; S11.film = null; S11.opt = o; S11.done = ''; S11.look = ''; if (name) { SCORE.cue = null; if (name !== 'silence') { SCORE.hushTill = 0; SCORE.cutAt = null; } } return true;
 }
 function scoreGuardian(k, on = true) { const bit = 1 << (k - 1), had = S11.five; S11.five = on ? S11.five | bit : S11.five & ~bit; if (S11.five !== had && on) S11.showFive = 108; } // two rounds of their piece, then the forest again
 function scoreGuardians(mask) { S11.five = mask & 31; } // after loading a save: who is already there, without any ceremony
@@ -270,6 +270,7 @@ function leave11() {
 // What should sound now, or null if the rest of the game may choose.
 function wanted11() {
   if (S11.scene) return S11.scene;
+  if (G.running && !G.title && G.planet && G.planet.id === 'earth' && typeof wanted13 === 'function') return wanted13(); // js/score13.js
   if (!G.running || G.title || !G.planet || G.flight || G.prologue || G.hush || SCORE.cue || G.kart) return null;
   if (G.enemies.some(e => e.storyBoss && !e.dead) || G.bossDoneT > 0 || SCORE.won) return null;
   const done = id => typeof chapterHas === 'function' && chapterHas(id);
@@ -283,17 +284,18 @@ function score11(dt, E, P) {
   if (S11.showFive > 0 && key === 'five') S11.showFive -= dt;
   if (key === 'silence') { if (P) E.stop(P, S11.opt.fade || 3.5); return true; }
   const mine = P && P.key === key;
-  if (mine && E.over(P)) { E.stop(P, 0.6); S11.done = key; const next = S11.opt.then; if (S11.scene === key) { if (next) scoreScene(next); else if (next === null) scoreScene(null); } return true; }
+  if (mine && E.over(P)) { E.stop(P, 0.6); S11.done = key; const next = S11.opt.then; if (S11.scene === key) { if (next) scoreScene(next, S11.opt.yields ? { yields: 1 } : {}); else if (next === null) scoreScene(null); } return true; }
   if (S11.done === key) return true;
   // The ball: it breaks off within a twentieth of a second and goes on from the same bar.
   if (key === 'waltz') {
     if (S11.look) { if (mine) { S11.turn++; S11.at = Math.max(0, E.beatAt(P, now)); if (S11.look === 'sag') { E.droop(P, S11.sag); } else E.stop(P, 0.05); } return true; }
   }
-  const mask = key === 'five' ? S11.five : null, held = SCORE.held, ask = key === 'waltz' ? S11.turn : 0; // at the ball one more part of the orchestra that is not there comes in after every stop
+  const mask = key === 'five' ? S11.five : null, held = SCORE.held, ask = key === 'waltz' ? S11.turn : typeof ask13 === 'function' ? ask13(key) : 0; // at the ball one more part of the orchestra that is not there comes in after every stop
   if (S11.film && !G.paused && (S11.film.idle += dt) > 2) S11.film = null; // the film is over: the rest at its own speed
   const F = S11.film; if (F && G.paused && now - F.c > 0.3) { if (mine) E.stop(P, 1.2); return true; }
   if (F && mine && now - F.c < 0.5 && Math.abs(E.follow(P, F.t + (now - F.c) * F.rate, F.rate)) > 6) { E.stop(P, 1); return true; } // too far apart: it begins again where the picture is
   if (!mine) {
+    if (S11.opt && S11.opt.ready && !S11.opt.ready()) return true; // it waits for its picture
     E.cap = Math.max(E.cap, scoreCap(64, 48));
     const o = S11.opt, piece = o.bpm ? Object.assign({}, scorePiece(key), { bpm: o.bpm }) : scorePiece(key), sharp = SHARP11.has(key) || P && SHARP11.has(P.key), lv = mask !== null ? mask : Math.min(held === null ? ask : held, piece.mix.length - 1);
     let at = now + (o.now ? 0.05 : 0.15), from = 0;

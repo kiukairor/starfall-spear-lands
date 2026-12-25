@@ -232,50 +232,11 @@ async function loadHumans() {
     }
     await loadFolkSet(); makeHeadgear(); makeHaircuts(); for (const k in HUMANS.bases) if (HUMANS.bases[k].folk) makeFaceMask(HUMANS.bases[k]);
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
-    HUMANS.version++;
+    HUMANS.version++; setTimeout(bodiesArrive, 1200); // first those who do it themselves
   } catch (err) {
     console.warn('Realistic characters could not be loaded, using the classic ones.', err);
     HUMANS.failed = true;
   }
-}
-
-// ---------- Capes ----------
-// Gathered at the shoulders, folds opening towards the hem; the vertex shader makes it hang, sway and stream.
-const CAPE = { capeTime: { value: 0 }, capeRun: { value: 0 } };
-const CAPE_MATS = {};
-function capeGeometry() {
-  return geo('realcape', () => {
-    const nx = 22, ny = 16, g = new THREE.PlaneGeometry(1, 1, nx, ny), ps = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < ps.count; i++) {
-      const u = uv.getX(i) * 2 - 1, t = 1 - uv.getY(i);
-      const half = 0.21 + 0.15 * Math.sqrt(t) + 0.06 * t;              // width
-      const wrap = u * (1.15 - 0.45 * t);                               // curls round the shoulders
-      const fold = Math.cos(u * 10.5 + 0.6 * Math.sin(t * 2)) * (0.012 + 0.034 * t);
-      ps.setXYZ(i, Math.sin(wrap) / Math.sin(1.15 - 0.45 * t) * half, -t * (1.12 + 0.05 * Math.cos(u * 3)), Math.cos(wrap) * -0.1 + 0.07 * u * u - fold - t * 0.06);
-    }
-    g.computeVertexNormals();
-    return g;
-  });
-}
-function capeMaterial(color) {
-  if (CAPE_MATS[color]) return CAPE_MATS[color];
-  const m = new THREE.MeshStandardMaterial({ color: sunBleached(new THREE.Color(color)), side: THREE.DoubleSide, roughness: 0.88 });
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, CAPE);
-    sh.fragmentShader = 'varying vec3 vCape;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 wq = vCape.xy * vec2(210.0, 210.0); float wf = 1.0 - smoothstep(0.25, 0.8, max(fwidth(wq.x), fwidth(wq.y)));
-      float wear = sin(vCape.x * 23.0 + sin(vCape.y * 9.0) * 1.7) * sin(vCape.y * 13.0 + sin(vCape.x * 11.0)) * 0.5;
-      diffuseColor.rgb *= (1.0 + sin((wq.x + wq.y) * 3.1416) * 0.14 * wf + wear * 0.12) * mix(1.0, 0.66, smoothstep(0.62, 1.2, -vCape.y + wear * 0.12)); // dust and mud towards the hem`);
-    sh.vertexShader = 'uniform float capeTime, capeRun; varying vec3 vCape;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
-      vec3 transformed = position; vCape = position;
-      float ct = clamp(-position.y / 1.15, 0.0, 1.0);
-      float wave = sin(capeTime * (2.1 + capeRun * 7.0) - ct * 4.5 + position.x * 5.0);
-      transformed.z -= pow(ct, 1.4) * (0.04 + capeRun * 0.62) + wave * ct * (0.028 + capeRun * 0.075);
-      transformed.y += pow(ct, 2.0) * capeRun * 0.3;
-      transformed.x += sin(capeTime * 1.3 - ct * 3.0) * ct * 0.03;`);
-  };
-  m.customProgramCacheKey = () => 'cape';
-  return (CAPE_MATS[color] = m);
 }
 
 // ---------- Sockets: where hair, hats, weapons and capes attach ----------
@@ -474,9 +435,24 @@ const sunBleached = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s *
 // ---------- Making a person ----------
 
 // Which body fits a character description, or null for creatures, robots and skeletons (they stay hand-built).
+const neverHuman = o => o.robot || o.skeleton || o.golem || o.fur || o.snout || o.horns || o.tusks || o.armsForward || o.hat === 'mushroom' || o.ears || o.glowEyes && !o.figure; // glowing-eyed beings (shades, the Void) stay unearthly
+// Whoever goes on with a saved game at once is there before the real bodies are (they need some seconds). Many who build a person look at HUMANS.version and do it again; whoever does not
+// (the four of the convoy, Skid) kept the old stick body until the next landing. So makeHumanoid writes down everybody it had to build in the old way, and later the same figure gets its real body:
+// the same object, so place, walk and whoever holds it stay. One at a time, and only who is still in the picture; whoever has been built anew in the meantime has no parent any more.
+const LATE_BODIES = [];
+function bodyLater(root, make, first) { // first: from makeHumanoid itself; the others only say how to make the whole of it, clothes and all
+  if (HUMANS.ready || HUMANS.failed) return root; const was = LATE_BODIES.find(q => q.root === root); if (was) was.make = make; else if (first) LATE_BODIES.push({ root, make, kids: [...root.children], keys: Object.keys(root.userData), tries: 0 }); return root;
+}
+function bodiesArrive() {
+  let done = false; for (const L of LATE_BODIES.splice(0)) {
+    let top = L.root; while (top.parent) top = top.parent; if (done || !top.isScene && top !== R.world) { /* a race has a scene of its own */ if (done || ++L.tries < 40) LATE_BODIES.push(L); continue; }
+    done = true; const m = L.root, n = L.make(); if (n.userData.kind !== 'human') continue; let shade = false; for (const c of L.kids) { c.traverse(q => { if (q.isMesh && q.castShadow) shade = true; }); m.remove(c); freeMade(c); } for (const k of L.keys) delete m.userData[k];
+    for (const c of [...n.children]) m.add(c); Object.assign(m.userData, n.userData); if (shade) m.traverse(q => { if (q.isMesh) q.castShadow = true; });
+  }
+  if (LATE_BODIES.length) setTimeout(bodiesArrive, done ? 60 : 500);
+}
 function humanFigure(o) {
-  if (!HUMANS.ready || o.robot || o.skeleton || o.golem || o.fur || o.snout || o.horns || o.tusks || o.armsForward || o.hat === 'mushroom' || o.ears) return null;
-  if (o.glowEyes && !o.figure) return null; // glowing-eyed beings (shades, the Void) stay unearthly
+  if (!HUMANS.ready || neverHuman(o)) return null;
   const has = k => HUMANS.bases[k] ? k : null;
   if (o.figure === 'trooper' || o.suit === 'armor' || ['visor', 'spacehelm', 'crownhelm', 'helmet'].includes(o.hat) && !o.figure) return has('trooper') || has('man');
   if (o.figure) return has(o.figure) || has('man');
@@ -524,13 +500,7 @@ function makeRealHuman(o, figure) {
     if (o.hat !== 'hood' || figure !== 'man') addHat(head, o.hat, o.hatColor || '#5a4a3a', o);
   }
   if (o.glowEyes && !base.folk) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
-  let cloth = null; const capeY = base.sockets.chest.shoulderY * k / s;
-  if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, capeY, -0.1, base.folk ? (base.kind === 'woman' ? 0.76 : 0.92) : 1);
-  else if (o.cape) {
-    const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, capeY, -0.1, sockets.chest);
-    cape.frustumCulled = false;
-    cape.castShadow = true;
-  }
+  const cloth = !o.cape ? null : makeCloth(o.cape, sockets.chest, root, base, bones, skin, [skin.geometry.uuid, s, b].join(), s);
   const grip = new THREE.Group(); // classic enemy weapons point along +Z
   grip.rotation.x = Math.PI / 2;
   const held = o.staff ? 'staff' : o.weapon && o.weapon !== 'none' ? o.weapon : null;
@@ -545,7 +515,7 @@ function makeRealHuman(o, figure) {
     mesh(sphere(0.045, 8, 6), o.accent ? neon(o.accent) : metalMat('#c8ccd0'), 0.1, -0.14, 0.03, sockets.foreL);
   }
   root.userData = {
-    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, who: o.face === 'sera' ? 'magpie' : o.face || null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
+    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, lamp: base.folk ? skin.material.shape.lamp : null, kicks: !!skin.fit && skin.fit.list.includes('shoes_kicks'), who: o.face === 'sera' ? 'magpie' : o.face || null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
     hands: [sockets.gripR, sockets.gripL], points: [sockets.pointR, sockets.pointL], elbows: [sockets.foreR, sockets.foreL],
     held: held ? grip : null, gunHeld: held === 'gun', longHeld: held === 'staff' || held === 'spear' ? held : null,
     head, chest: sockets.chest, height: 2.0 * s, scale: s, seed: Math.random() * 10,
@@ -634,7 +604,7 @@ function animateHuman(model, st, time) {
   u.bones.forEach((b, i) => b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize());
   u.hipsBone.position.copy(u.hips);
   if (u.act) moveFace(u, time);
-  if (u.cloth) stepCloth(model, u.cloth, dt);
+  if (u.cloth) clothDue(model, u.cloth, dt);
 }
 
 // Speed of a model over the ground (m/s), smoothed, from how far it moved since the last frame.
@@ -656,7 +626,7 @@ function animatePerson(model, attack, time, extra = {}) {
   const st = { speed, idle: extra.idle };
   if (extra.dead) { st.clip = 'Death01'; st.once = true; }
   else if (extra.swim) st.clip = speed > 0.3 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
-  if (!extra.dead && u.gun) { st.upper = attack > 0 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral'; st.upperT = attack > 0 ? 1 - attack : -1; }
+  if (!extra.dead && u.gun) { u.low = !!extra.rest && !(attack > 0); if (!u.low) { st.upper = attack > 0 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral'; st.upperT = attack > 0 ? 1 - attack : -1; } }
   else if (!extra.dead && attack > 0) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.15 + (1 - attack) * 0.6; }
   if (!extra.dead && extra.wind > 0 && !u.gun) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.04 + extra.wind * 0.2; } // weapon raised
   if (extra.hurt && !st.upper) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.7; }

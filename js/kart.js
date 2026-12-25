@@ -1,4 +1,4 @@
-// Driving on the worlds: the kart from the shed, the toy kart, the Captain's skiff, and on Kesh the sail buggy beside the convoy.
+// Driving on the worlds: the kart from the shed, the toy kart, and on Kesh the sail buggy beside the convoy.
 // The handling itself is one core for all of them (js/drive.js). W and S drive, A and D steer, Shift slides, Space (or a click)
 // throws, F is the horn, E gets you out.
 
@@ -11,7 +11,7 @@ function garagePos() {
   return { x: o.cx + GARAGE_OFFSET.x, y: o.cy + GARAGE_OFFSET.y };
 }
 
-// duration: seconds (Infinity for a kart that is yours). kind: kart, skiff, sail, toy (the table VEHICLES in js/drive.js).
+// duration: seconds (Infinity for a kart that is yours). kind: kart, sail, toy (the table VEHICLES in js/drive.js).
 function startKart(duration = Infinity, fromGarage = false, quiet = false, kind = 'kart') {
   const p = G.player, V = VEHICLES[kind] || VEHICLES.kart;
   if (G.grabbed) dropGrabbed();
@@ -25,7 +25,7 @@ function startSound(kind) { // turning the key, once
 }
 
 function exitKart(reason) {
-  if (G.kart && G.kart.skiff) { humStopAll('drive-'); leaveSkiff(); return; }
+  if (typeof roadRide === 'function' && roadRide()) { if (reason) getOut(true); else leaveRide(); return; } // Earth: js/wheels.js
   if (G.kart && G.kart.kind === 'sail' && reason === undefined && typeof sailExitOk === 'function' && !sailExitOk()) return; // only at the ramp and under a wooden arm
   const p = G.player, sail = G.kart && G.kart.kind === 'sail'; humStopAll('drive-');
   if (sail) burst(p.x, p.y, '#e8c890', 10, 0.5); else if (reason === 'time') { burst(p.x, p.y, '#ff4adf', 16, 0.5); toast('🏎️ The kart ran out of power', '#ff8ae8'); } else if (G.kart && G.kart.t === Infinity) parkCar(); else burst(p.x, p.y, '#ff4adf', 16, 0.5);
@@ -71,10 +71,10 @@ const THEME_GROUND = { desert: 'sand', temple: 'sand', snow: 'sand', ice: 'ice',
 const groundKind = p => (waterDepthAt(p.x, p.y) > 0 ? 'water' : onIce(p.x, p.y) ? 'ice' : THEME_GROUND[(G.currentZone || G.zones[0]).theme] || 'grass');
 
 function updateKart(dt) {
-  const k = G.kart, p = G.player, V = VEHICLES[k.kind] || VEHICLES.kart, inp = driveInput(); k.inT += dt;
+  const k = G.kart, p = G.player, V = VEHICLES[k.kind] || VEHICLES.kart, inp = driveInput(); k.inT += dt; if (V.road) { updateRoad(dt, k, inp); return; } // js/wheels.js
   if (k.kind === 'sail') { updateSail(dt, inp); return; }
-  const zone = zoneAt(p.x, p.y), wet = !k.skiff && waterDepthAt(p.x, p.y, zone) > 0; // it hovers over water, but drags a little
-  const did = driveStep(k, inp, dt, V, { top: (wet ? 0.85 : 1) * (1 - 0.65 * clamp(k.hold || 0, 0, 1)), grip: !k.skiff && onIce(p.x, p.y) ? 0.4 : 1 });
+  const zone = zoneAt(p.x, p.y), wet = waterDepthAt(p.x, p.y, zone) > 0;
+  const did = driveStep(k, inp, dt, V, { top: (wet ? 0.85 : 1) * (1 - 0.65 * clamp(k.hold || 0, 0, 1)), grip: onIce(p.x, p.y) ? 0.4 : 1 });
   p.angle = k.heading;
 
   const ox = p.x, oy = p.y;
@@ -155,8 +155,7 @@ function besideDecks(p, m = 1.15) {
 function softBump(k, f = 1) { shakeCamera(4 * f); if (CARS.thupT > 0) return; CARS.thupT = 2.2; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.42 * f, 0, 0, 0.004); hiss(0.1, 0.12 * f, 'lowpass', 420, 120, 0, 0, 0.7); } }
 
 function throwStone() {
-  const k = G.kart, p = G.player;
-  if (k.skiff) { chime(); return; } // it has a horn, and the horn is polite
+  const k = G.kart, p = G.player; if (VEHICLES[k.kind].road) return; // Space is the handbrake there
   if (k.kind === 'sail') { if (typeof throwPot === 'function') throwPot(); return; } // js/convoy.js knows whom to throw at
   if (!k.stones.length) { sfx('ui'); return; } // one comes back every few seconds
   const color = k.stones.shift();
@@ -228,7 +227,7 @@ function rideLook(k, dt) {
   if (!(dt > 0)) return; const ground = sail ? 'sand' : groundKind(p), flying = k.air > 0, thin = ground === 'water' || ground === 'ice' ? 0.62 : 1, tint = ground === 'water' ? '#e8f4fa' : ground === 'ice' ? '#f4faff' : sail ? '#d9a566' : groundTint();
   driveSound({ kind: k.kind, u: sail ? 0.25 + road / 30 : u, throttle: DRIVE_IN.throttle, slide: k.slide ? k.drift : 0, boost: k.boostT > 0 ? 1 : 0, air: flying, scrape: k.scrapeT > 0, ground, bend: Math.abs(k.st) * Math.min(1, u) }, dt);
   // Dust behind the wheels, longer with speed, and a wall of it in a slide.
-  const back = sail ? -G.roll.v : 0, hover = k.kind === 'skiff'; k.dustT = (k.dustT || 0) + (flying ? 0 : dt * (k.slide ? 46 : hover ? 10 * u : 26 * clamp(u - 0.18, 0, 1.2)));
+  const back = sail ? -G.roll.v : 0; k.dustT = (k.dustT || 0) + (flying ? 0 : dt * (k.slide ? 46 : 26 * clamp(u - 0.18, 0, 1.2)));
   while (k.dustT > 1) {
     k.dustT--; const e = Math.random() < 0.5 ? -1 : 1, bx = x - c * 0.75 - s * 0.55 * e, bz = z - s * 0.75 + c * 0.55 * e, out = k.slide ? -k.slide : 0, v = Math.min(9, road) * 0.16;
     if (k.slide) rideDust(bx, 0.16, bz, -c * v - s * out * rand(2, 5) + back, rand(0.5, 1.5), -s * v + c * out * rand(2, 5), rand(0.45, 0.75) * thin, rand(0.6, 1.15) * thin, tint, 0.5 * thin, 2.4);
@@ -244,6 +243,7 @@ function rideLook(k, dt) {
 function viewRides(dt) { if (DUST.world && DUST.scene === R.scene) DUST.world.step(dt, G.roll ? -G.roll.v * 0.35 : 0, 0); if (!G.kart && DUST.air && DUST.air.o.visible) DUST.air.step(dt, 0, 0, 0, 0, 0, 0); rideKeys(); }
 
 function syncRide(u) {
+  if (VEHICLES[G.kart.kind].road) { syncRoad(u); return; } // js/wheelview.js
   const p = G.player, k = G.kart, dt = R.dt, V = VEHICLES[k.kind] || VEHICLES.kart; rideLook(k, dt);
   if (!R.kart || R.kartKind !== k.kind) { if (R.kart) { R.kart.removeFromParent(); freeMade(R.kart); } R.kart = rideModel(k.kind); R.kartKind = k.kind; R.kart.rotation.order = 'YXZ'; R.kart.traverse(o => { if (o.isMesh) o.castShadow = true; }); R.scene.add(R.kart); const J = R.kart.userData.jets || (R.kart.userData.jets = k.kind === 'kart' ? [-1, 1].map(e => jet(R.kart, e * 0.28, 0.5, -1.12, 0.15, '#ff9a4a')) : []); for (const j of J) j.visible = false; }
   const M = R.kart.userData, q = clamp(k.speed / (V.top * PX), -1, 1.5), ez = Math.min(1, dt * 9), was = k.lv || 0, land = k.landT > 0 ? Math.sin((1 - k.landT / 0.25) * Math.PI) * k.landK : 0; R.kart.visible = true;
@@ -254,7 +254,7 @@ function syncRide(u) {
   for (const f of M.flames || []) f.visible = false; for (const j of M.jets) { j.visible = q > 0.25 || k.boostT > 0; j.scale.set(0.13, 0.13, (k.boostT > 0 ? 2.3 : 0.28 + 0.3 * Math.max(0, q)) * (0.85 + Math.random() * 0.3)); }
   if (M.move) M.move(k, dt);
   const seat = M.seat || KART_SEAT, human = u.kind === 'human'; R.hero.rotation.copy(R.kart.rotation); R.kart.updateMatrixWorld(true); R.hero.position.set(0, human ? seat.y : seat.y + 0.1, seat.z).applyMatrix4(R.kart.matrixWorld); // sits in it, leans with it
-  if (human) driveKart(R.hero, R.kart, k.steer, G.time);
+  if (human) driveKart(R.hero, R.kart, k.steer, viewTime());
   else { u.legs[0].rotation.set(-1.5, 0, 0.12); u.legs[1].rotation.set(-1.5, 0, -0.12); u.knees[0].rotation.x = u.knees[1].rotation.x = 1.3; u.arms[0].rotation.set(-1.0, 0, 0.15); u.arms[1].rotation.set(-1.0, 0, -0.15); u.elbows[0].rotation.x = u.elbows[1].rotation.x = -0.5; u.body.position.y = 0; }
   R.weapon.visible = false; if (R.weapon2) R.weapon2.visible = false; R.hero.visible = true;
 }
@@ -265,6 +265,7 @@ function syncRide(u) {
 // bend, leans in with you, and it only shakes when something happens.
 const KART_CAMERA = { pitch: 0.3, dist: 7.4 }, KV = new THREE.Vector3(), KL = new THREE.Vector3();
 function kartCamera(dt) {
+  if (VEHICLES[G.kart.kind].road) { wheelCamera(dt); return; } // js/wheelview.js
   const k = G.kart, p = G.player, c = R.cam, V = VEHICLES[k.kind] || VEHICLES.kart, sail = k.kind === 'sail', x = p.x / PX, z = p.y / PX; let C = R.ride;
   if (!C || C.k !== k) C = R.ride = { k, yaw: c.ready ? c.yaw : k.heading, side: 0, zoom: 0, roll: 0, q: 1, gy: hillAt(x, z), in: c.ready ? 0 : 1, pos: c.pos.clone(), look: c.look.clone(), back: 0, lean: new THREE.Vector3() };
   const v = sail ? 0.45 + 0.4 * clamp((k.along + 9) / 18, 0, 1) : clamp(Math.abs(k.speed) / (V.top * PX), 0, 1), ask = sail && G.kartView, want = sail ? k.course * 0.4 : k.speed > 60 ? k.course + angleOff(k.course, k.heading) * 0.2 : k.heading, st = k.st * v;

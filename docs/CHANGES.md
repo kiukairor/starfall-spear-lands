@@ -1,5 +1,65 @@
 # What is new, version by version
 
+## New in v0.21
+
+- **Earth is open.** One city in one night, and it rains: wet granite, yellow lamps, a cathedral, a river far below. It is twelve minutes past four.
+  It has been for some time. You arrive where a warden is on duty, so expect a parking ticket.
+- **It is the largest place in the game**, 960 by 960 metres, with pieces of other cities in it that do not belong there. At the end of some streets
+  the road stops, and under it there are stars. Look up as well.
+- **Nobody has locked a car.** Small car, cab, van, moped, three-wheeler, luggage tug, trolleybus, and a boat: each has its own weight, and wet cobbles
+  are not a race track. Press **E** beside one. Or walk.
+- **Nine jobs, no two alike, and nobody is beaten.** Where a street lamp still burns, somebody has not given up: forty-one plates that must arrive in
+  one piece, a bus without its driver, a minute of football that has not been played, cows. Five are enough for the story to go on. You can put a job
+  down whenever you like; nothing is lost.
+- **The people are cross**, and each of them has a reason. The best thing anybody will say about you is "not bad".
+- **You cannot get lost**: **R** shows the way, on foot and at the wheel, and the map of the town is worth a look.
+- **The story goes on from the gate on Pyra.** Whoever has already seen the end finds a new first step in the old saved game. What waits there is not told here.
+- **Street clothes for your hero**: a tracksuit, a hoodie and a quilted jacket, with a cap, a cap worn backwards or a beanie. In the new row *Shoes*
+  there are boots as before, or sneakers with an air cushion in the heel, in six colours. You choose them where you make a new hero.
+- **Change clothes in the pause menu**: the hero you already play can put on something else as well: hair, beard, headgear, cape (or no cape), suit,
+  shoes and all colours. Name, face, level and everything you own stay as they are. It works when you stand free on a world; otherwise the button says why not.
+- **People in Limoges wear them too.** You meet them in tracksuits, hoodies and quilted jackets at the football court, by the station, before the city
+  hall, and now and then among those who walk by. They look up when you come near.
+- **Capes now lie on both shoulders**, held in front by two golden clasps and a chain (over armour without the chain), for women and men; before, they hung
+  from a narrow strip between the shoulder blades. If you do not want one: *No cape* is now the first button of its row, at the top right where you choose your clothes.
+- **Stuck at the wheel?** After twelve seconds without getting anywhere a line says which key helps, and if that does not work, **R** puts you back on the
+  road, facing the right way. The way that **R** shows no longer leads through houses.
+- Everybody on Earth speaks, and Radio Night plays all night.
+- *Light*, for small old laptops, works here too: the town then needs about half the memory it takes on *Balanced*.
+- Games of older versions go on where they stopped, with every weapon, credit, key and friend.
+- **Repaired, most of it older than this version:** a saved game on the road of Kesh could stop beside a cart for ever. An enemy that had lost you again could
+  become invisible. The chief of Verdant was missing from the picture in front of the queen. Raiders who fall over the rail roll along the road again. After a
+  change of view at the wheel the picture could stay black. On *Light* the ground no longer turns white after a round through the graphics levels.
+- If one picture goes wrong, the game goes on with the next one instead of standing still.
+
+## New in v0.20
+
+- **Glacius is another game now.** One museum under one glass roof, 72 metres long and 30 high, beside a lake that has been in the same second
+  for three hundred years. Behind the end wall stands a wave that never fell. By day you may look at everything: an old wing, a flag, a child's
+  drawing, a spear with your own notch in it.
+- **Then you break in.** Nobody fights here. After the second bell the lamplighters walk, each with a lamp for a head; stay out of the light, wait
+  behind a pillar, walk and do not run. A map, a hen and a small friend who eats fuses help. Whoever is caught is shown to the door, politely, and may try again.
+- **Under the glass in the floor lies a key**, and what happens when you lift it is not told here.
+- **The last hour is new**: a folded page, a long walk beside somebody you did not expect to walk with, and a hill.
+- **Come back later, with friends.** One of them does not fit through the door. Look up.
+- **On the hardest level** whoever falls at a boss gets up with two medkits, from the third fall at the same boss with three. The boss stays as it is.
+- **The Star Keys are cut glass** with a light caught inside; no two are the same.
+- **By the lake stands somebody who waited a very long time.** Go near, slowly.
+- All lines of Glacius and of the last hour are spoken.
+- **Hints name the keys of your own keyboard**, now in Safari and Firefox too. Where the story waits for a key to be held, the hint grows when
+  nobody presses for a while.
+- **Life goes on while somebody speaks.** People breathe, use their hands and look at whoever talks; rain, fire and lamps go on behind them. Your
+  enemies and every clock still wait politely until you have listened.
+- **No face drowns in the dark**: whoever speaks with you in a dark place gets a little soft light. Not on Nocturne, where the dark is the story.
+- **Nobody stays a stick figure**: if you go on with a saved game at once, the people of the convoy and Skid no longer keep their old simple bodies until the next landing.
+- **Your friends come with you**: whoever met Voss, turned round and went somewhere else first had no help from Zap and Dracofour there; the two sat waiting beside him.
+- **The last flight has its music from the Gate on**: a silence planned for the moment before the Gate used to wipe out the piece that had just begun, and the first part of the flight was mute.
+- **The Black Citadel is black**: gate, towers and walls stand in dark old stone, with moss where the rain runs down.
+- **Through your own eyes**: when a voice on the radio spoke in first person, you saw your own head from inside; and in
+  scenes with a camera of their own you were missing and a pair of hands hung in the air. Not any more.
+- Games of older versions go on where they stopped. Whoever stood in the middle of the old chapter on Glacius gets the new one, and keeps every
+  weapon, credit, key and friend.
+
 ## New in v0.19.1
 
 - **Verdant after the storm is an early morning**: a low sun, long shadows, mist between the trunks, bark that stays bark. The village has wet moss

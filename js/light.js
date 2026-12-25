@@ -263,7 +263,7 @@ function lightInit() {
   // Every program made on this level begins with "#define LITE": that is how any shader of the game says what it does without (see LIGHT-MODE.md). The type of the
   // shadows is part of the name three.js files a program under, so the programs of the other levels stay their own.
   { const gl = R.renderer.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(gl, s, LIGHT.on ? t.replace(/^(#version 300 es\s*\n)?/, '$1#define LITE\n') : t); }; }
-  { const load = window.loadPlanet; window.loadPlanet = function () { LIGHT.world++; const v = load.apply(this, arguments); lightWarm(); return v; }; }
+  { const load = window.loadPlanet; window.loadPlanet = function () { LIGHT.world++; if (LIGHT.asked) { LIGHT.asked = 0; LIGHT.made = LIGHT.world; GFX.quality = 'light'; GFX.scale = 1; applyQuality(); } const v = load.apply(this, arguments); lightWarm(); return v; }; }
   { const r = R.renderer, real = r.renderBufferDirect; r.renderBufferDirect = function (cam, scene, geo, m, o, group) { if (LIGHT.epoch && (m.userData.epoch || 0) !== LIGHT.epoch) { m.userData.epoch = LIGHT.epoch; m.needsUpdate = true; } if (m.seen !== LIGHT.world) m.seen = LIGHT.world; real.call(r, cam, scene, geo, m, o, group); }; } // changing over: every material looks up its program again · seen: the last world it was drawn in
   LIGHT.ready = true; LIGHT.eye = new THREE.Vector3(); clearTimeout(LIGHT_WAIT); if (LIGHT.line) LIGHT.line.remove(); lightShaders();
   { const F = THREE.Frustum.prototype, all = F.intersectsObject, s = new THREE.Sphere(); F.intersectsObject = function (o) { // small things far away are not drawn, and only what is large in the picture throws a shadow
@@ -280,6 +280,7 @@ function lightInit() {
       const C = this.children; for (let i = 0, n = C.length; i < n; i++) { const c = C[i]; if (!c.visible && !c.isBone && alone(c)) { if (force && !c.late) c.late = true; } else if (c.matrixWorldAutoUpdate === true || force === true) c.updateMatrixWorld(force); }
     }; }
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
-    if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 25.5 || LIGHT.until && lightWaits()) { requestAnimationFrame(window.frame); return; } LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
+    lightAsked();
+    if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 25.5 || LIGHT.on && LIGHT.until && lightWaits()) return; /* nextPicture (js/game.js) has asked for the next one already */ LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
   };
 }

@@ -526,12 +526,12 @@ function poseEnemy(e, v) {
     const f = Math.cos(e.face) * e.leanX + Math.sin(e.face) * e.leanY, s = -Math.sin(e.face) * e.leanX + Math.cos(e.face) * e.leanY;
     const k = e.lean * e.lean * 0.5 / Math.max(1, e.type.mass * 0.7);
     rx += f * k; rz += s * k;
-    e.lean = Math.max(0, e.lean - R.dt * 4.2);
+    e.lean = Math.max(0, e.lean - R.ldt * 4.2);
   }
-  const w = weakK(e, R.dt); if (w > 0) { // under a quarter of its life: it sways, bends and now and then nearly falls; a machine sheds sparks and smoke
-    const q = G.time * 2.1 + (e.x0 || (e.x0 = Math.random() * 9)), trip = Math.pow(Math.max(0, Math.sin(q * 0.55)), 14), side = Math.sin(q * 0.31) > 0 ? 1 : -1, big = 1 / Math.max(1, e.type.mass * 0.5);
+  const w = weakK(e, R.ldt); if (w > 0) { // under a quarter of its life: it sways, bends and now and then nearly falls; a machine sheds sparks and smoke
+    const q = viewTime() * 2.1 + (e.x0 || (e.x0 = Math.random() * 9)), trip = Math.pow(Math.max(0, Math.sin(q * 0.55)), 14), side = Math.sin(q * 0.31) > 0 ? 1 : -1, big = 1 / Math.max(1, e.type.mass * 0.5);
     rx += w * (0.13 + 0.05 * Math.sin(q * 1.7) + 0.30 * trip * big); rz += w * (0.10 * Math.sin(q) + 0.22 * side * trip * big);
-    if (R.dt > 0 && trip > 0.6 && e.tripAt !== Math.floor(q)) {
+    if (R.ldt > 0 && trip > 0.6 && e.tripAt !== Math.floor(q)) {
       e.tripAt = Math.floor(q); const h = (e.type.fly || 0) + bodyHeight(e) * 0.6; if (surfaceOf(e.type) === 'metal') { sparks(e.x, e.y, '#ffc27a', 7, h, 0, 0, 0.8, 0.7); for (let i = 0; i < 3; i++) puff(e.x + rand(-8, 8), e.y + rand(-8, 8), '#3a3632', h + 0.2 * i); } else for (let i = 0; i < 4; i++) puff(e.x + rand(-14, 14), e.y + rand(-14, 14), '#8f8474', 0.1);
     }
   }

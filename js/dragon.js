@@ -6,7 +6,7 @@
 const DRAGON_NAME = 'Dracofour'; // the only place where its name is written: text, journal and captions read it from here
 const DG = { mode: '', x: 0, z: 0, y: 0, a: 0, pitch: 0, roll: 0, vx: 0, vz: 0, k: 1, clip: '', puffT: 0, passes: [], lines: 0 };
 const kilnAt = step => step < STEP_AT.p_light ? 0 : step <= STEP_AT.p_leap ? 1 : step <= STEP_AT.p_gate ? 2 : 3; // how old it is at a step of the story
-const dragonHere = () => !!G.planet && kilnAge() > 0 && (G.planet.id === 'pyra' || kilnAge() === 3) && !G.prologue && !storyFlag('crashAgain');
+const dragonHere = () => !!G.planet && kilnAge() > 0 && (G.planet.id === 'pyra' || kilnAge() === 3) && !G.prologue && !G.firstMorning && !storyFlag('crashAgain');
 const kilnSize = () => { const b = buddyState(), a = kilnAge(); return a === 1 ? KILN_SCALE[1] * (1 + 0.12 * (b.fed || 0)) : a === 2 ? mix(KILN_SCALE[2], 0.74, b.big || 0) : KILN_SCALE[a]; };
 const kilnAge = () => (G.prog && G.prog.buddy && G.prog.buddy.kiln) || 0;
 const KILN_SCALE = [0.1, 0.14, 0.3, 1.0], KILN_WAR = 1.75, KILN_PASS = 1.55; // in the last fight it is as large as it seems: seen from below, over a field without anything to compare it with
@@ -61,10 +61,11 @@ const hasClip = name => !!DG.clips && !!THREE.AnimationClip.findByName(DG.clips,
 const dragonDo = (name, old, once, fade) => dragonClip(hasClip(name) ? name : old, once, fade); // a move the older body does not know
 function dragonAge() { const b = buddyState(); if (DG.look !== undefined) return DG.look; if (!DG.fire.look) return kilnAge() === 2 && (b.big || 0) > 0.55 ? 2 : clamp(kilnAge() - 1, 0, 2); return kilnAge() === 1 ? 0.14 * (b.fed || 0) : kilnAge() === 2 ? 0.9 + 1.0 * (b.big || 0) : 2; }
 // What his eyes are on: the coal in your hand, then whoever he fights, then you.
-function dragonGaze() { const f = DG.fire; if (!f.look) return; const p = G.player, e = FR.aim.kiln, L = DG.lure; if (DG.mode === 'sleep' || DG.film || G.flight) { f.look(null); return; } if (L) f.look(dgG.set(L.x, 1.1 + hillAt(L.x, L.z), L.z), 1); else if (e && !e.dead) f.look(dgG.set(e.x / PX, 1 + hillAt(e.x / PX, e.y / PX), e.y / PX), 1); else if (Math.hypot(DG.x - p.x / PX, DG.z - p.y / PX) < 14) f.look(dgG.set(p.x / PX, 1.5 + hillAt(p.x / PX, p.y / PX), p.y / PX), 0.8); else f.look(null); }
+function dragonGaze() { const f = DG.fire; if (!f.look) return; const p = G.player, e = FR.aim.kiln, L = DG.lure; if (DG.mode === 'sleep' || DG.film || G.flight) { f.look(null); return; } const s = speakerAt('dracofour'); if (s) { f.look(dgG.set(s.x, s.up, s.z), 0.9); return; } if (L) f.look(dgG.set(L.x, 1.1 + hillAt(L.x, L.z), L.z), 1); else if (DG.mode === 'roof') f.look(dgG.set(p.x / PX, 1.5, p.y / PX), 1); else if (e && !e.dead) f.look(dgG.set(e.x / PX, 1 + hillAt(e.x / PX, e.y / PX), e.y / PX), 1); else if (Math.hypot(DG.x - p.x / PX, DG.z - p.y / PX) < 14) f.look(dgG.set(p.x / PX, 1.5 + hillAt(p.x / PX, p.y / PX), p.y / PX), 0.8); else f.look(null); }
 const dgG = new THREE.Vector3();
 function dragonClip(name, once, fade = 0.25) {
   if (!DG.mix || (DG.clip === name && !once)) return; const c = THREE.AnimationClip.findByName(DG.clips, name); if (!c) return;
+  if (!DG.act) DG.mix.stopAllAction(); // after a flight (js/ride.js) nobody knows his last movement any more: it went on for ever, and he slept with beating wings
   const a = DG.mix.clipAction(c); a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = !!once; a.setEffectiveWeight(1).setEffectiveTimeScale(1).play();
   if (DG.act && DG.act !== a) a.crossFadeFrom(DG.act, fade, false); DG.act = a; DG.clip = name; DG.fire.play(name); DG.clipT = 0; DG.rang = false;
 }
@@ -84,7 +85,8 @@ function viewDragon(dt) {
   v.position.set(DG.x, DG.y, DG.z); v.rotation.set(DG.pitch, DG.a, DG.roll); v.scale.setScalar(DG.k);
   if (!DG.film && !G.cine && DG.y < 3 && Math.hypot(R.camera.position.x - DG.x, R.camera.position.z - DG.z) < 0.5 + 2.7 * DG.k) v.visible = false; // never look at the world from inside a dragon
   const c = R.camera.position, d = Math.hypot(c.x - DG.x, c.z - DG.z, c.y - DG.y - terrainY(DG.x, DG.z)) / Math.max(0.3, DG.k); DG.high.visible = d < 46; DG.low.visible = !DG.high.visible;
-  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.rim) { const dark = G.planet.id === 'pyra' ? 1 : nightAmount() * 0.5, a = kilnAge(); DG.fire.rim.value.set(dark * [0, 1.1, 1.0, 0.7][a], dark * [0, G.cine ? -0.25 : -0.52, 0.06, 0.08][a]); DG.fire.warm = dark * [0, 0.7, 0.45, 0.2][a]; } if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt);
+  if (LIVE.on && (DG.clip === 'run' || DG.clip === 'walk')) { dragonClip('idle', false, 0.4); DG.pace = 1; } // while somebody speaks he stands, and does not run on the spot; his next step brings the run back
+  DG.clipT = (DG.clipT || 0) + dt; if (DG.act) DG.act.timeScale = DG.pace || 1; DG.mix.update(dt); DG.fire.age(dragonAge()); if (DG.fire.rim) { const dark = G.planet.id === 'pyra' ? 1 : nightAmount() * 0.5, a = kilnAge(); DG.fire.rim.value.set(dark * [0, 1.1, 1.0, 0.7][a], dark * [0, G.cine ? -0.25 : -0.52, 0.06, 0.08][a]); DG.fire.warm = dark * [0, 0.7, 0.45, 0.2][a]; } if (DG.fire.saddle) { DG.fire.saddle(kilnAge() === 3 && stepFrom('p_ride')); dragonGaze(); } DG.fire.update(dt); dragonNap(dt); /* js/fifth.js */
   if (dragonBreathes()) {
     v.updateMatrixWorld(true); dragonMouth(); const L = DG.line, low = DG.mode === 'pass' && L && L.t < 1.6; let len = 1.1 + 8.5 * DG.k;
     if (low) { const f = Math.min(1, L.front + 0.1), X = L.x + L.dx * (f - 0.5) * L.len, Z = L.z + L.dz * (f - 0.5) * L.len; dgD.set(X - dgP.x, 0.4 - dgP.y, Z - dgP.z); len = clamp(dgD.length() * 1.15, 6, 30); dgD.normalize(); } // over the field it goes where the ground is to burn
@@ -141,6 +143,7 @@ function stepDragon(dt) {
   else if (DG.mode === 'circle') { circleGate(dt); skyFire(dt); }
   else if (DG.mode === 'sky') { circleSky(dt, px, pz); skyFire(dt); }
   else if (DG.mode === 'home') flyHome(dt);
+  else if (DG.mode === 'roof') onTheRoof(dt, px, pz); // js/hall.js
   else if (DG.mode === 'pass') flyPass(dt);
   else if (DG.mode === 'drop') heavyLanding(dt);
   else if (DG.mode === 'sleep') sleepBeside(dt, px, pz);
@@ -200,6 +203,7 @@ function circleGate(dt) { DG.pace = 0.85; dragonClip('fly'); const w = 0.26, a =
 function circleSky(dt, px, pz) {
   if (kilnSleeps() && DG.t > 2 && !FR.fight) { DG.bed = DG.bed || sleepSpot(); if (Math.hypot(px - DG.bed[0], pz - DG.bed[1]) < 55) { dragonTo('home', { k: DG.k, x: DG.x, z: DG.z, y: DG.y }); return; } }
   if (nearArena() && !storyOver()) { dragonTo('circle', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, phase: Math.atan2((DG.z + 20) / 0.9, DG.x - DG_ARENA.x + 4) }); return; }
+  if (DG.t > 1.2 && roofOver(px, pz)) { dragonTo('roof', { k: DG.k, x: DG.x, z: DG.z, y: DG.y, seat: false, offT: 0 }); return; } // Glacius: he does not fit through the door, so he lies down on the glass (js/hall.js)
   DG.pace = 0.9; if (!(DG.spitT > 0)) dragonClip('fly'); const w = 0.34, a = DG.phase = (DG.phase === undefined ? 1 : DG.phase) + w * dt, low = FR.fight ? 1 : 0, r = low ? 15 : 25, X = px + Math.cos(a) * r, Z = pz + Math.sin(a) * r, Y = (low ? 12.5 : 23) + Math.sin(a * 1.7) * (low ? 1.5 : 3), k = Math.min(1, dt * (0.5 + DG.t * 0.5)); if (Math.hypot(X - DG.x, Z - DG.z) > 120) { DG.x = X; DG.z = Z; }
   DG.k += (KILN_SCALE[3] * 1.15 - DG.k) * Math.min(1, dt); DG.x += (X - DG.x) * k; DG.z += (Z - DG.z) * k; DG.y += (Y - DG.y) * Math.min(1, dt * (low ? 2 : 1.1)); DG.a = lerpAngle(DG.a, Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(1, dt * 2)); DG.roll += (-0.42 - DG.roll) * Math.min(1, dt); DG.pitch *= Math.pow(0.1, dt);
 }
@@ -236,6 +240,7 @@ function waitForYou(dt, px, pz) {
   if (DG.come) { const [x, z] = DG.come, d = Math.hypot(x - DG.x, z - DG.z); dragonClip('fly', false, 0.3); DG.pace = 1.1; flyTowards(x, z, clamp(d - 1, 0, 5), 15, dt, 4); if (d < 0.5) { DG.come = false; if (DG.y > 0.6) sfx('thump', 0.6); } return; }
   DG.y *= Math.pow(0.02, dt); DG.k = 1; DG.pitch *= Math.pow(0.02, dt); DG.roll *= Math.pow(0.02, dt); if (!(DG.clip === 'act' && DG.clipT < 2.4 || DG.clip === 'bow' && DG.clipT < 3.4)) dragonClip('idle', false, 0.5); if (DG.clip !== 'act') DG.a = lerpAngle(DG.a, Math.atan2(px - DG.x, pz - DG.z), Math.min(1, dt * 0.8)); }
 function sleepSpot() { // open ground near the pad, out of everybody's way: [x, z, angle]
+  if (lineDay()) return hullBed(); // js/fifth.js
   const s = shipPos(), sx = s.x / PX, sz = s.y / PX, folk = NPCS.filter(n => ZONE_BY_ID[n.zone].planet === G.planet.id).map(npcPos), hit = (x, z) => blockedAt(x * PX, z * PX, 34) ? 1 : 0; let best = [sx + 12, sz, 0], bs = 1e9;
   for (let r = 9; r <= 26; r += 1) for (let i = 0; i < 36; i++) {
     const a = i / 36 * TAU, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; let n0 = r * 0.3 + Math.max(0, landD(x, z) + 5) * 4 + hit(x, z) * 9; if (n0 >= bs) continue; for (const f of folk) if (Math.hypot(f.x / PX - x, f.y / PX - z) < 6) n0 += 8;

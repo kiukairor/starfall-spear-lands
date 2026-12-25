@@ -3,6 +3,302 @@
 // A line that is not listed is spoken as it is written, after the rules in spoken() below.
 //   'who_hash': 'spoken wording'   or   { say, speed (1 = the voice's own), pitch (semitones), takes (how many to choose from) }
 exports.SAY = {
+  // ----- Earth (js/earthwords.js; the number behind a row is the line's name there) -----
+  aria_1p67ydc: { say: 'The fifth key, Admiral. [p=0.4] Open your hand.', speed: 0.95, takes: 3 }, // E001
+  voss_ki4vic: { say: 'I have looked. [p=0.5] Eleven times. [p=0.4] In every age, [p=0.2] under every stone. [p=0.6] It was never there.', speed: 0.93, takes: 6 }, // E002
+  aria_1vcc3l1: { say: '[I](/ˌI/) [have](/hˈæv/). [p=0.6] That one I threw furthest of all. [p=0.4] Out of the circle. [p=0.45] To somebody who looks after things.', speed: 0.96, takes: 4 }, // E003: it answers "She has always known", so the weight lies on "have"
+  aria_702ol3: { say: 'Four keys will open it this far. [p=0.3] It is enough. [p=0.6] Do you hear that? [p=0.8] That is rain.', speed: 0.94, takes: 5 }, // E004
+  aria_d8x0ak: { say: 'It is twelve minutes past four, [p=0.15] on a Tuesday. [p=0.45] I have never been anywhere so exact.', speed: 0.97, takes: 3 }, // E005
+  aria_1cb73j0: { say: '[Limoges](/lɪmˈOʒ/). [p=0.35] France. [p=0.35] Earth. [p=0.4] Forty-five degrees fifty north. [p=0.35] And raining, [p=0.2] which nobody warned me about.', speed: 0.97, takes: 3 }, // E006
+  colette_1norly5: { say: 'You cannot leave that here.', speed: 1, takes: 3 }, // E007
+  colette_3ugylv: { say: 'Taxi rank. [p=0.3] Taxis only. [p=0.35] That is not a taxi. [p=0.4] I do not know what that is, [p=0.2] and I have a box for it anyway.', speed: 1, takes: 3 }, // E008
+  aria_6bgkle: { say: 'She has given us a ticket. [p=0.35] Date: [p=0.15] Tuesday. [p=0.3] Time: [p=0.15] twelve past four. [p=0.35] Offence: [p=0.3] other.', speed: 0.97, takes: 3 }, // E009
+  colette_10gr3vq: { say: 'My shift ends at five. [p=0.35] It has been twelve past four for, [p=0.45] [bof](/bˈɒf/). [p=0.4] A long while. [p=0.5] Do not be here at five.', speed: 1, takes: 3 }, // E010
+  aria_xx7l8m: { say: 'Take a car. [p=0.35] Nobody here has locked one in a long time. [p=0.35] We will bring it back. [p=0.47] More or less.', speed: 1, takes: 3 }, // E011
+  aria_vy3l84: { say: 'Stop. [p=0.5] Look down. [p=0.6] Those are stars. [p=0.5] Under the street.', speed: 0.92, takes: 5 }, // E012
+  aria_145br83: { say: 'This town has been dropped, [p=0.15] like a plate. [p=0.5] And somebody has mended it [p=0.1] with the wrong pieces.', speed: 0.94, takes: 3 }, // E013
+  aria_1qikl0f: { say: 'That part of the town should be on the ground. [p=0.9] One window is lit. [p=0.45] Somebody is awake up there.', speed: 0.93, takes: 5 }, // E014
+  aria_10fnyh0: { say: 'I have drawn you a map. [p=0.35] The dots are lamps. [p=0.35] Where a lamp still burns, somebody is still trying. [p=0.47] You are the smudge.', speed: 1, takes: 3 }, // E015
+  aria_1srn4zh: { say: 'Begun in twelve seventy-three. [p=0.35] Finished in eighteen eighty-eight. [p=0.4] Six hundred and fifteen years. [p=0.5] I like these people already.', speed: 1, takes: 3 }, // E016
+  aria_1hjvyev: { say: 'Seven arches, no two the same. [p=0.35] One half of this town built it so as not to need the other half\'s bridge. [p=0.35] It was two towns once. [p=0.47] It has practice at this.', speed: 1, takes: 3 }, // E017
+  aria_f3zjnq: { say: 'Three hundred and twenty-eight small pictures of things to eat. [p=0.35] A fish. [p=0.35] A hare. [p=0.35] A cabbage. [p=0.47] It is the most honest sign I have ever read.', speed: 1, takes: 3 }, // E018
+  aria_1kmca5r: { say: 'Four clocks. [p=0.3] Four metres across. [p=0.4] All four wrong, [p=0.25] and all four agree. [p=0.5] That is worse than one.', speed: 1, takes: 3 }, // E019
+  aria_xaphwn: { say: 'Slowly. [p=0.3] They are grumpy, [p=0.15] not skittles.', speed: 1, takes: 3 }, // E020
+  aria_1clkwde: { say: 'The road stops here. [p=0.5] So does everything else. [p=0.5] Do not lean.', speed: 0.93, takes: 3 }, // E021
+  aria_6y3gs5: { say: 'It went up. [p=0.5] A hand\'s width. [p=0.5] Eleven floors, so far. [p=0.6] One for each time I began again.', speed: 0.92, takes: 3 }, // E022
+  aria_1e7flsd: { say: 'I did this. [p=0.7] Once without knowing. [p=0.6] Eleven times knowing.', speed: 0.88, takes: 6 }, // E023
+  radio_adk03i: { say: 'Radio Night. [p=0.5] It is twelve minutes past four. [p=0.8] It is still twelve minutes past four.', speed: 1, takes: 4 }, // E024
+  radio_54ywty: { say: 'The weather, rain. [p=0.5] The outlook, rain. [p=0.5] Further outlook: [p=0.6] I have stopped looking.', speed: 1, takes: 4 }, // E025
+  radio_et7uot: { say: 'Traffic. [p=0.45] The lights are blinking amber, as they have since Tuesday began. [p=0.45] Priority to the right. [p=0.57] It is the last thing we all agree on.', speed: 1, takes: 3 }, // E026
+  radio_h57kq0: { say: 'The mood in the streets: heavy grumbling over the old town, with outbreaks of sighing near the river.', speed: 1, takes: 3 }, // E027
+  radio_1w5x4nm: { say: 'The mood: grumbling, easing later. [p=0.45] A person on the avenue was heard to say "not bad". [p=0.57] We are checking.', speed: 1, takes: 3 }, // E028
+  radio_1wjts85: { say: 'The mood: almost civil. [p=0.45] By the market a man held a door for somebody. [p=0.57] Witnesses are being comforted.', speed: 1, takes: 3 }, // E029
+  radio_2v10vm: { say: 'A small car has been seen on a pavement. [p=0.45] Colette has been told. [p=0.45] Colette is on her way. [p=0.57] Colette is always on her way.', speed: 1, takes: 3 }, // E030
+  radio_145wvpk: { say: 'To the driver with the horn by the cathedral: it took six hundred years to build. [p=0.45] It can hear you.', speed: 1, takes: 3 }, // E031
+  radio_5fzb4w: { say: 'Listeners report a line of gold in the road where a hole used to be. [p=0.45] Do not lick it. [p=0.45] We asked. [p=0.57] It is not honey.', speed: 1, takes: 3 }, // E032
+  radio_ypby5a: { say: 'Unconfirmed: something was finished tonight. [p=0.45] We will not get excited. [p=0.57] We have been hurt before.', speed: 1, takes: 3 }, // E033
+  radio_1hcmxdi: { say: 'And now, music. [p=0.45] The same record. [p=0.5] It was the one on the turntable at twelve past four. [p=0.5] You know the tune.', speed: 1, takes: 3 }, // E034
+  radio_36s812: { say: 'That was the old quarter going up another hand. [p=0.45] If you have washing on a line between here and there, it is longer now.', speed: 1, takes: 3 }, // E035
+  radio_1osdsba: { say: 'It is, [p=0.6] one moment. [p=0.8] It is thirteen minutes past four. [p=0.6] I will say that again. [p=0.4] Thirteen. [p=0.8] Good morning. [p=0.5] Good morning, everybody.', speed: 0.97, takes: 6 }, // E036
+  colette_x3dcq1: { say: 'Do not move. [p=0.35] I am writing. [p=0.45] I write slowly [p=0.1] when people move.', speed: 1, takes: 3 }, // E081
+  colette_4621np: { say: 'Pavement. [p=0.35] A horn. [p=0.35] A chair. [p=0.4] And the manner. [p=0.35] There is no box for the manner. [p=0.4] I shall use. [p=0.2] Other.', speed: 1, takes: 3 }, // E082 ("Horn." alone is heard as "torn")
+  colette_412qzx: { say: 'Eleven. [p=0.4] That is a clamp. [p=0.35] It is yellow. [p=0.45] It is the only cheerful thing I own.', speed: 1, takes: 3 }, // E084
+  colette_a2842w: { say: 'Animal. [p=0.35] Large. [p=0.35] Unattended. [p=0.35] On a monument. [p=0.35] Four boxes. [p=0.47] I have waited years to use four boxes.', speed: 1, takes: 3 }, // E085
+  sleeper_17i6fx4: { say: '[Mmf](/ˈmf/). [p=0.35] Are we moving? [p=0.5] I did not ask to be moving.', speed: 1, takes: 3 }, // E086
+  sleeper_jyp9z0: { say: 'Left here. [p=0.4] No. [p=0.25] The other left. [p=0.5] Never mind. [p=0.5] Wake me at five.', speed: 1, takes: 3 }, // E087
+  sleeper_agtkks: { say: 'You brake like my brother-in-law. [p=0.5] Good night.', speed: 1, takes: 3 }, // E088
+  basile_zsvrma: { say: 'Do not touch the door. [p=0.35] Do not look at the door. [p=0.4] It is [shut](/ʃˈʌt/). [p=0.5] It stays [shut](/ʃˈʌt/).', speed: 1, takes: 3 }, // E089
+  basile_zl0d2q: { say: 'Eight mouths, and I have fed them all night. [p=0.45] A firing must cool before you open it. [p=0.45] And nothing cools. [p=0.57] The hour will not move.', speed: 1, takes: 3 }, // E090
+  basile_16vc9ml: { say: 'Fifteen thousand pieces in there. [p=0.4] Finished. [p=0.35] Perfect. [p=0.7] Perhaps. [p=0.5] I cannot know.', speed: 1, takes: 3 }, // E091
+  basile_w43zcg: { say: 'These forty-one are from the small kiln. [p=0.45] A wedding. [p=0.45] For Wednesday. [p=0.57] They have been ready for Wednesday for a very long time.', speed: 1, takes: 3 }, // E092
+  basile_4ttq3c: { say: 'You drive. [p=0.5] [I](/ˈI/) listen. [p=0.5] Porcelain tells you everything. [p=0.45] Gently on the cobbles.', speed: 1, takes: 3 }, // E093
+  basile_17ma7of: { say: 'Ah, no. [p=0.4] Go on. [p=0.4] Do not turn round. [p=0.6] I heard which one it was.', speed: 1, takes: 5 }, // E094
+  basile_13qr1dg: { say: 'You do not fire a plate twice to make it new. [p=0.45] You mend it, and you let the seam show.', speed: 1, takes: 3 }, // E095
+  aria_12b2rje: { say: 'The road is at its worst. [p=0.35] In lighter rain it holds better. [p=0.35] We can wait. [p=0.47] Everybody else is.', speed: 1, takes: 3 }, // E096
+  basile_akn11o: { say: 'Forty-one. [p=0.4] On those roads, in that. [p=0.5] Not bad. [p=0.5] No, I will say it: [p=0.4] good. [p=0.6] Tell nobody.', speed: 1, takes: 5 }, // E098
+  basile_1ft0n: { say: 'Listen. [p=0.6] A band. [p=0.4] They have begun. [p=0.6] When morning comes, [p=0.2] come and watch me open the door.', speed: 1, takes: 3 }, // E099
+  odile_7qc9ze: { say: 'You. [p=0.25] Have you seen a bus? [p=0.25] Long, two poles, nobody driving. [p=0.37] Do not laugh.', speed: 1, takes: 3 }, // E100
+  odile_1xv58jw: { say: 'Thirty-one years. [p=0.3] Never late. [p=0.35] Not for snow, [p=0.1] not for strikes, [p=0.2] not for my own wedding.', speed: 1, takes: 3 }, // E101
+  odile_s8g6a8: { say: 'A pole came off the wire. [p=0.25] I got out with the hook. [p=0.3] Twelve past four. [p=0.4] And it left. [p=0.45] Without me. [p=0.45] My own bus.', speed: 1, takes: 3 }, // E102
+  odile_2ol9kj: { say: 'It keeps the timetable. [p=0.25] That is the worst of it. [p=0.37] It is on time, and I am not on it.', speed: 1, takes: 3 }, // E103
+  odile_1v1wywu: { say: 'Get beside the front door and jump. [p=0.25] There is a red handle. [p=0.37] Pull it as if you meant it.', speed: 1, takes: 3 }, // E104
+  aria_jzgsbm: { say: 'Level with the door. [p=0.1] Hold it there. [p=0.15] Now.', speed: 1.04, takes: 5 }, // E105
+  aria_p1443r: { say: 'Forty umbrellas. [p=0.3] One glove. [p=0.3] A cake. [p=0.5] And the seat is warm. [p=0.6] I do not like it that the seat is warm.', speed: 0.95, takes: 3 }, // E106
+  aria_1epgue0: { say: 'The poles are off. [p=0.35] Take the hook. [p=0.47] This is how the whole night began, so do it nicely.', speed: 1, takes: 3 }, // E107
+  odile_qiyu3t: { say: 'She is cold. [p=0.45] [You](/jˈu/) let her get cold. [p=0.6] Thank you. [p=0.4] Sit anywhere. [p=0.35] We leave in one minute. [p=0.55] [We](/wˈi/) leave on time.', speed: 1, takes: 5 }, // E108
+  marius_rz3jx1: { say: 'Closed. [p=0.25] The station is closed. [p=0.25] No trains. [p=0.25] Read the board. [p=0.37] It has said the same thing all night.', speed: 1, takes: 3 }, // E109
+  marius_1045feu: { say: 'Four thirteen. [p=0.2] Platform three. [p=0.25] On time. [p=0.35] On time! [p=0.3] I have a hall full of luggage that believes it.', speed: 1, takes: 3 }, // E110
+  marius_7nq8v0: { say: 'We race the tugs. [p=0.45] [It](/ˈɪt/) keeps us awake. [p=0.4] You look like somebody who thinks he is quick.', speed: 1, takes: 3 }, // E111
+  marius_b3ct5w: { say: 'Three times round. [p=0.25] The hall, the ramp, the platform, over the lines, back. [p=0.37] Keep up and I open a door for you.', speed: 1, takes: 3 }, // E112
+  marius_1wsihkd: { say: 'Mind the suitcases. [p=0.25] They are not ours. [p=0.37] Nothing in here is ours.', speed: 1, takes: 3 }, // E113
+  marius_w1dfls: { say: 'Again? [p=0.25] Good. [p=0.25] We have all night. [p=0.37] That is the trouble with it.', speed: 1, takes: 3 }, // E114
+  marius_q5rqfd: { say: '[Bon](/bˈɔːn/). [p=0.35] You kept up. [p=0.4] On my worst tug, I should say. [p=0.45] I gave you my worst tug.', speed: 1, takes: 3 }, // E115
+  marius_pdhi4k: { say: 'Every case in this hall is for the four thirteen. [p=0.25] I should like to see it leave. [p=0.25] Once. [p=0.37] I would complain about the noise.', speed: 1, takes: 3 }, // E116
+  sana_1uq4yka: { say: 'Don\'t touch the ball. [p=0.3] Nobody touches the ball. [p=0.4] It\'s two all.', speed: 1, takes: 3 }, // E117
+  sana_1vektfz: { say: 'Two all since the hour stopped. [p=0.25] The whistle went down the crack. [p=0.37] The referee went home to think.', speed: 1, takes: 3 }, // E118
+  sana_ms8v3i: { say: 'One minute left, and nobody will play it. [p=0.25] Lose that minute and you have lost it for good. [p=0.37] There is no tomorrow to win it back in.', speed: 1, takes: 3 }, // E119
+  sana_1q40ato: { say: 'We are one short. [p=0.25] Our fifth lives over the river. [p=0.25] You have legs. [p=0.37] You will do.', speed: 1, takes: 3 }, // E120
+  aria_zih7nf: { say: 'I have read the rules of this game. [p=0.35] There are seventeen. [p=0.47] People only ever shout about one.', speed: 1, takes: 3 }, // E121
+  sana_1gnx5ke: { say: 'Three two. [p=0.45] It\'s over. [p=0.45] It is actually over. [p=0.6] I don\'t know what to do with my hands.', speed: 1, takes: 5 }, // E122
+  sana_p1f5pf: { say: 'Lost. [p=0.5] At last. [p=0.45] Now we can be angry about something new.', speed: 1, takes: 3 }, // E123
+  sana_ahoj7b: { say: 'Same time tomorrow. [p=0.45] Listen to me. [p=0.3] Tomorrow. [p=0.6] Get off my roof before I say something nice.', speed: 1, takes: 3 }, // E124
+  pym_hr7hl6: { say: 'Good evening. [p=0.4] It is twelve minutes past three. [p=0.52] I am aware that you disagree.', speed: 1, takes: 3 }, // E125
+  pym_12b8c0s: { say: 'The bridge is raised. [p=0.35] The book says: [p=0.25] lower when the vessel has passed. [p=0.45] No vessel has passed. [p=0.45] I have looked very carefully.', speed: 1, takes: 3 }, // E126
+  pym_1azbjzp: { say: 'The other half is elsewhere. [p=0.4] With the other tower. [p=0.4] With my colleague, in fact. [p=0.4] Thirty years. [p=0.52] We say good night with the lamps.', speed: 1, takes: 3 }, // E127
+  pym_12cbrbh: { say: 'I have been saying good night since twelve past three. [p=0.4] He has not answered. [p=0.52] It is not like him.', speed: 1, takes: 3 }, // E128
+  pym_1pq1tas: { say: 'If something were to pass. [p=0.35] Over. [p=0.35] At some speed. [p=0.5] I could not approve. [p=0.5] I could write it down as a vessel.', speed: 1, takes: 3 }, // E129
+  pym_ik99gp: { say: 'Ah, no. [p=0.4] Not the bus. [p=0.6] One [sighs](/sˈIz/).', speed: 1, takes: 3 }, // E130
+  aria_15f7ive: { say: 'We are a vessel. [p=0.1] We are a vessel. [p=0.1] We are a vessel.', speed: 1.02, takes: 5 }, // E131
+  pym_3pn407: { say: 'A vessel has passed. [p=0.4] Lowering. [p=0.8] There. [p=0.35] A light, over there. [p=0.5] That is, [p=0.1] good night. [p=0.6] That is him.', speed: 1, takes: 6 }, // E132
+  tosca_12rz0ex: { say: 'The far side? [p=0.35] There is no far side. [p=0.35] There is the Lagoon. [p=0.47] Everything ends up in the Lagoon.', speed: 1, takes: 3 }, // E133
+  tosca_qaxr6z: { say: 'What the town loses, the river brings down. [p=0.35] Aldo fishes it out, dries it, writes a label, and gives nothing back.', speed: 1, takes: 3 }, // E134
+  tosca_16ifo7s: { say: 'He wants a form. [p=0.3] Four-twelve. [p=0.25] Stamped. [p=0.35] The stamp says Tuesday. [p=0.35] He will not stamp a wrong date. [p=0.4] So: [p=0.2] nothing. [p=0.4] All night.', speed: 1, takes: 3 }, // E135
+  tosca_69cxv2: { say: 'Engine off past the lamps. [p=0.35] Let the water carry us. [p=0.5] I have done this once before. [p=0.45] I was seven, [p=0.3] and it was plums.', speed: 1, takes: 5 }, // E136
+  aria_13b53q6: { say: 'I can fill in forms. [p=0.35] I am extremely good at forms. [p=0.35] Every box. [p=0.35] We are not stealing. [p=0.47] We are completing.', speed: 1, takes: 3 }, // E137
+  tosca_1m83i26: { say: '[Buona notte](/bwˌɔnɑ nˈɔte/), [buona notte](/bwˌɔnɑ nˈɔte/). [p=0.35] Yes. [p=0.2] We are lost. [p=0.3] Very lost. [p=0.35] We are going.', speed: 1, takes: 3 }, // E138
+  aria_14oc9u8: { say: 'One minute of dark. [p=0.4] Go.', speed: 0.97, takes: 3 }, // E139
+  aria_18bbcph: { say: 'One whistle, [p=0.1] referee\'s, [p=0.15] slightly bitten. [p=0.5] That is ours. [p=0.35] Leave the form where it lay.', speed: 1, takes: 3 }, // E140
+  aria_197hf33: { say: 'Reason for release. [p=0.5] I have written: [p=0.35] it is theirs.', speed: 0.93, takes: 5 }, // E141
+  aldo_1b6ug55: { say: '[Signore](/sinjˈɔɹe/). [p=0.45] The door is that way. [p=0.35] I will walk you. [p=0.5] I am not angry. [p=0.4] I am never angry. [p=0.5] I am disappointed, [p=0.4] in ink.', speed: 1, takes: 6 }, // E142
+  aldo_a3kp0: { say: 'Filled in. [p=0.4] Every box. [p=0.4] In capitals. [p=0.6] Who taught you this? [p=0.4] Nobody does this. [p=0.5] I have waited all night for somebody to do this.', speed: 1, takes: 6 }, // E143
+  aldo_q2rx5e: { say: 'Take it. [p=0.45] Take it all. [p=0.45] Sign here. [p=0.45] And here. [p=0.45] Tuesday will do. [p=0.57] I will initial Tuesday.', speed: 1, takes: 3 }, // E144
+  sana_unzxco: { say: 'The whistle. [p=0.25] Bitten. [p=0.25] That is his, all right. [p=0.25] Do not blow it. [p=0.37] Not ever.', speed: 1, takes: 3 }, // E145
+  odile_1g5kmxu: { say: 'My watch. [p=0.5] Stopped at twelve past four. [p=0.4] I shall keep it so. [p=0.45] To remember what late feels like.', speed: 1, takes: 3 }, // E146
+  haru_1bas3dn: { say: 'A hundred gloves. [p=0.4] All right hands. [p=0.6] Somewhere tonight [p=0.1] a hundred people have one warm hand.', speed: 1, takes: 3 }, // E147
+  pym_ytn8qf: { say: 'His lamp. [p=0.5] My colleague\'s. [p=0.6] Then I shall signal for both of us, [p=0.25] until he comes for it.', speed: 1, takes: 5 }, // E148
+  emile_487b1z: { say: 'Slowly. [p=0.5] Slowly. [p=0.5] They are thinking. [p=0.5] You do not hurry a cow that is thinking.', speed: 1, takes: 3 }, // E149
+  emile_1fop6e5: { say: 'Half a meadow, I have. [p=0.45] The grass stayed over there. [p=0.45] The gate came here. [p=0.45] A good gate. [p=0.57] No use at all.', speed: 1, takes: 3 }, // E150
+  emile_5pbkjg: { say: 'There is grass in the old garden over the river. [p=0.45] Twelve of them, one bridge, five metres wide. [p=0.45] Take the lantern. [p=0.57] They follow a light.', speed: 1, takes: 3 }, // E151
+  emile_1q9wh8z: { say: 'Do not run. [p=0.45] If you run they think you know something.', speed: 1, takes: 3 }, // E152
+  aria_nuox1h: { say: 'They have stopped to look at the river. [p=0.6] I think we are expected to look as well.', speed: 0.92, takes: 5 }, // E153
+  emile_1yw8g87: { say: 'Who sounded that? [p=0.45] Now the old one is eating a window box. [p=0.45] She will finish it. [p=0.57] She finishes things.', speed: 1, takes: 3 }, // E154
+  emile_1wjnc41: { say: 'There. [p=0.45] Grass. [p=0.45] They will not thank you. [p=0.45] Nor will I. [p=0.57] But you may come and lean on the gate, when I have somewhere to put it.', speed: 1, takes: 3 }, // E156
+  haru_1cnsjrx: { say: 'Do not touch it yet. [p=0.4] Listen first. [p=0.6] A bell goes on ringing [p=0.1] long after you stop hearing it.', speed: 1, takes: 5 }, // E157
+  haru_1n93e80: { say: 'One hundred and eight, when the year turns. [p=0.45] I had struck one hundred and seven. [p=0.5] Then noon stopped. [p=0.7] Look at it. [p=0.5] This is noon.', speed: 1, takes: 5 }, // E158
+  haru_q4q3iz: { say: 'My arms are finished, and the year has not turned. [p=0.5] One stroke short, for longer than I can say.', speed: 1, takes: 3 }, // E159
+  haru_laq7xw: { say: 'Draw the beam back. [p=0.5] Let the bell come to you. [p=0.62] Do not chase it.', speed: 1, takes: 3 }, // E160
+  haru_ozwkve: { say: 'We will both pretend that was a cart going by.', speed: 1, takes: 3 }, // E161
+  aria_k6vf26: { say: 'That was the cathedral. [p=0.6] And that is the clock in the fog. [p=0.5] They are answering. [p=0.6] Nobody has rung anything at them all night.', speed: 0.92, takes: 5 }, // E162
+  aria_m19ltw: { say: 'That one came from above. [p=0.5] From the houses in the sky. [p=0.6] Somebody up there has a rope in their hand.', speed: 0.92, takes: 5 }, // E163
+  haru_r9khbq: { say: 'The last one I keep. [p=0.5] When the hour turns. [p=0.5] You will hear it. [p=0.62] Everybody will.', speed: 1, takes: 3 }, // E164
+  leonie_9x86r0: { say: 'You are looking at my house. [p=0.4] Number nine. [p=0.4] Up there. [p=0.52] Green shutters, if it has not turned round again.', speed: 1, takes: 3 }, // E165
+  leonie_1d50fjf: { say: 'I went down for a jar. [p=0.35] One jar. [p=0.4] Plums. [p=0.6] I came up, [p=0.2] and there was sky where the kitchen was.', speed: 1, takes: 5 }, // E166
+  leonie_mnhye8: { say: 'There is a little one at number eleven who does not sleep. [p=0.4] That is the light. [p=0.4] All night, that light. [p=0.52] I used to complain about it.', speed: 1, takes: 3 }, // E167
+  leonie_rsdwvx: { say: 'Three floors of cellars under here, [p=0.15] and nobody has the whole map. [p=0.4] Take candles. [p=0.3] Light one wherever you have been. [p=0.4] Then you are never lost. [p=0.5] Only late.', speed: 1, takes: 5 }, // E168
+  aria_kkmju0: { say: 'The flames lean. [p=0.45] All the same way. [p=0.6] Something is breathing in, [p=0.25] over there.', speed: 0.92, takes: 3 }, // E169
+  aria_wemf9q: { say: 'A knife, cut above the door. [p=0.35] Hooks in the vault. [p=0.35] Salt on the floor. [p=0.47] We are under the butchers.', speed: 1, takes: 3 }, // E170
+  aria_1u3goje: { say: 'That water is running up the wall. [p=0.35] I have checked it twice. [p=0.47] I should like it noted that I checked.', speed: 1, takes: 3 }, // E171
+  aria_1n87czq: { say: 'There. [p=0.35] A stair, inside a root of rock. [p=0.47] It is all that still holds that street to the ground.', speed: 1, takes: 3 }, // E172
+  aria_5iwc1a: { say: 'Boots. [p=0.35] Large ones. [p=0.35] Three steps up, and back. [p=0.47] Somebody tried, and thought better of it.', speed: 1, takes: 3 }, // E173
+  aria_1d1nwx: { say: 'A box, [p=0.15] on a string, [p=0.15] from up there. [p=0.6] A drawing. [p=0.5] It is a ship. [p=0.8] It is us.', speed: 0.9, takes: 6 }, // E174
+  aria_zm7jsx: { say: 'Somebody up there knows we are coming.', speed: 0.9, takes: 5 }, // E175
+  leonie_tbz9e3: { say: 'Nine steps short? [p=0.4] Then wait until it moves. [p=0.4] It always moves. [p=0.4] Here: my key. [p=0.4] Number nine. [p=0.52] If you pass, turn off the soup.', speed: 1, takes: 3 }, // E176
+  voss_190u1nw: { say: '[Colonist](/kˈQlənɪst/). [p=1.0] Sit, [p=0.2] or do not. [p=0.4] The bench is wet either way.', speed: 0.97, takes: 5 }, // E177
+  voss_hi5ah7: { say: 'I have nothing to say to you yet. [p=0.45] Come back when you have been under the ground.', speed: 1, takes: 3 }, // E178
+  voss_17bslur: { say: 'You found the stair. [p=0.6] I found it eleven times.', speed: 0.95, takes: 5 }, // E179
+  voss_1fjeec3: { say: 'I went up, [p=0.15] each time. [p=0.5] There is a door at the top, [p=0.3] and a child behind it, [p=0.35] with the key in its fist.', speed: 0.95, takes: 6 }, // E180
+  voss_1bzb7cb: { say: 'I asked. [p=0.35] I ordered. [p=0.35] I offered it a fleet. [p=0.6] I have burned worlds, colonist. [p=0.6] And a child told me no.', speed: 0.94, takes: 6 }, // E181
+  voss_p58nvu: { say: 'It is not for you. [p=0.6] Eleven times. [p=0.35] The same words. [p=0.45] It did not even turn round. [p=0.7] I asked nicely, [p=0.2] the last four.', speed: 0.94, takes: 6 }, // E182
+  aria_lhaaz3: { say: 'Then who is it for, [p=0.15] Admiral?', speed: 0.93, takes: 4 }, // E183
+  voss_1qa5aab: { say: 'Do not make me say it.', speed: 0.9, takes: 6 }, // E184
+  voss_cmtn05: { say: 'I would tear the pages out. [p=0.35] All twelve. [p=0.6] You would close the book, [p=0.15] and keep it. [p=0.7] Sentimental.', speed: 0.95, takes: 6 }, // E185
+  voss_pn37of: { say: 'An apple. [p=0.6] From that farm. [p=0.7] You carried an apple across nine thousand years, [p=0.35] and you give it to me.', speed: 0.92, takes: 6 }, // E186
+  voss_1ppqchw: { say: 'It is raining. [p=0.8] I had forgotten rain.', speed: 0.9, takes: 6 }, // E187
+  voss_u97pmw: { say: 'Go. [p=0.35] It leaves tonight, that street. [p=0.45] The twelfth time, [p=0.2] it leaves. [p=0.6] Go, [p=0.2] before I think of something clever.', speed: 0.97, takes: 6 }, // E188
+  aria_1wwsn0s: { say: 'It is not stopping. [p=0.35] This one is not stopping. [p=0.45] The street is leaving.', speed: 0.99, takes: 5 }, // E189
+  colette_1nals23: { say: 'Go! [p=0.1] Go! [p=0.2] I will ticket you afterwards!', speed: 1.08, takes: 4 }, // E190
+  marius_9k3vfr: { say: 'Through the hall! [p=0.15] Mind the compass, it is original!', speed: 1.06, takes: 4 }, // E191
+  odile_rjj97y: { say: 'Nobody passes! [p=0.2] This bus is on time, [p=0.1] and it is in the way!', speed: 1.03, takes: 4 }, // E192
+  basile_1eeu1p8: { say: 'All eight! [p=0.25] Let them see what a fire is!', speed: 1.05, takes: 4 }, // E193
+  aria_15teymw: { say: 'It is breaking behind us. [p=0.4] Only behind us. [p=0.6] Somebody is being careful.', speed: 0.95, takes: 5 }, // E194
+  aria_14w79vm: { say: 'He has it. [p=0.25] He has both ends. [p=0.3] Go over him. [p=0.4] He will not thank you for waiting.', speed: 1, takes: 5 }, // E195
+  aria_1f4zts9: { say: 'The rain is falling upwards.', speed: 0.88, takes: 5 }, // E196
+  aria_161alkt: { say: 'The soup. [p=0.6] She did ask.', speed: 0.92, takes: 5 }, // E197
+  aria_72jxuc: { say: 'That is us. [p=0.7] On the screen. [p=0.9] That is this room.', speed: 0.85, takes: 8 }, // E198
+  aria_1u07eu3: { say: 'So that is who has been looking after us.', speed: 0.84, takes: 8 }, // E199
+  aria_fum58r: { say: 'Five. [p=0.6] Hold them together. [p=0.8] Listen.', speed: 0.87, takes: 8 }, // E200
+  haru_12tx259: { say: 'One hundred and eight.', speed: 0.92, takes: 8 }, // E201
+  colette_p2wqkg: { say: 'Thirteen past. [p=0.5] The date on these is wrong. [p=0.35] They are all wrong. [p=0.5] I cannot give a ticket with a wrong date.', speed: 1, takes: 5 }, // E203
+  colette_18f1w8s: { say: 'One. [p=0.5] Two. [p=0.5] Three. [p=0.6] Do not look pleased. [p=0.4] I am counting, [p=0.25] not forgiving.', speed: 1, takes: 5 }, // E204
+  colette_3cuz25: { say: 'My shift ends at five. [p=0.4] I am going to see what five looks like. [p=0.8] Not bad, by the way. [p=0.4] The driving. [p=0.6] Some of it.', speed: 1, takes: 6 }, // E205
+  aria_nessae: { say: 'I always knew where the fifth one was. [p=0.45] I never came for it. [p=0.7] Five keys end it, [p=0.3] and I did not want it to end.', speed: 0.9, takes: 8 }, // E206
+  aria_c6ihd8: { say: 'Somebody stayed awake twelve nights [p=0.1] so that it could end well. [p=0.6] I can manage one morning.', speed: 0.9, takes: 8 }, // E207
+  aria_w9a4ji: { say: 'There is one thing we never finished. [p=0.5] It is raining there. [p=0.7] And count your keys when we are home: [p=0.3] one of the five never rang true. [p=0.6] I cut it myself.', speed: 0.94, takes: 6 }, // E208
+  basile_15etj1l: { say: 'That is our white. [p=0.6] Who fired you?', speed: 1, takes: 6 }, // E214
+  aria_10zscvs: { say: 'You did. [p=0.8] Not yet.', speed: 0.88, takes: 8 }, // E215
+  basile_1o2oovt: { say: 'The door is open. [p=0.45] Nine are cracked. [p=0.45] With the rest I can find nothing wrong. [p=0.57] I have looked.', speed: 1, takes: 3 }, // E216
+  odile_114imww: { say: 'Every stop, on time, [p=0.15] and people standing at them. [p=0.4] One of them said good morning. [p=0.6] I let it pass.', speed: 1, takes: 3 }, // E217
+  marius_1gszh32: { say: 'The four thirteen has left. [p=0.25] Loud, dirty, eleven seconds late. [p=0.37] I have written to complain.', speed: 1, takes: 3 }, // E218
+  sana_pyga91: { say: 'It is Wednesday. [p=0.3] We play tonight. [p=0.4] We shall lose. [p=0.5] New game, [p=0.2] new people to blame.', speed: 1, takes: 3 }, // E219
+  pym_9o5v2l: { say: 'We agree about the hour now. [p=0.4] He walked over the bridge to tell me so. [p=0.4] We had nothing else to say. [p=0.52] It was very pleasant.', speed: 1, takes: 3 }, // E220
+  tosca_php9eo: { say: 'The river has brought nothing down this morning. [p=0.35] What am I to do with a clean river?', speed: 1, takes: 3 }, // E221
+  emile_1lbvc5j: { say: 'The grass is back where the gate is. [p=0.45] They have not thanked you. [p=0.45] But the old one has looked at you. [p=0.57] That is a great deal.', speed: 1, takes: 3 }, // E222
+  haru_1x9rftp: { say: 'It is struck. [p=0.6] My arms have gone to bed. [p=0.5] The rest of me will follow.', speed: 1, takes: 3 }, // E223
+  leonie_mx77cm: { say: 'My kitchen is where I left it. [p=0.4] I took a bowl of the soup to number eleven. [p=0.5] The lamp was on. [p=0.6] I left it on the step.', speed: 1, takes: 5 }, // E224
+  aldo_thf4uq: { say: 'The shelves are empty. [p=0.45] All those labels, and nothing to tie them to. [p=0.57] It is very light in here.', speed: 1, takes: 3 }, // E225
+  tosca_1hyqacr: { say: 'He gave it back. [p=0.4] All of it. [p=0.5] I have told nobody. [p=0.5] Nobody would believe me.', speed: 1, takes: 3 }, // E226
+  aria_nncqao: { say: 'Left here.', speed: 1.05, takes: 6 }, // LEFT
+  aria_1nthcfp: { say: 'Right here.', speed: 1.05, takes: 6 }, // RIGHT
+  aria_1ssedrh: { say: 'That was our street. [p=0.3] We turn round when we can.', speed: 1, takes: 4 }, // BACK
+  aria_rzv4e1: { say: 'There. [p=0.25] Slowly now.', speed: 1, takes: 5 }, // NEAR
+  street1_vtb471: { say: '[Pff](/pˈf/). [p=0.4] Rain. [p=0.35] Again. [p=0.5] Still.', speed: 1, takes: 3 }, // E037
+  street2_vtb471: { say: '[Pff](/pˈf/). [p=0.4] Rain. [p=0.35] Again. [p=0.5] Still.', speed: 1, takes: 3 }, // E037
+  street1_o9ikc5: { say: 'Mind your feet. [p=0.3] I have been keeping that puddle.', speed: 1, takes: 3 }, // E038
+  street2_o9ikc5: { say: 'Mind your feet. [p=0.3] I have been keeping that puddle.', speed: 1, takes: 3 }, // E038
+  street1_12w6ihh: { say: 'Do not ask me the time. [p=0.3] Everybody knows the time.', speed: 1, takes: 3 }, // E039
+  street2_12w6ihh: { say: 'Do not ask me the time. [p=0.3] Everybody knows the time.', speed: 1, takes: 3 }, // E039
+  street1_1arzqs9: { say: 'Is it still Tuesday? [p=0.3] Do not tell me. [p=0.42] I can see it in your face.', speed: 1, takes: 3 }, // E040
+  street2_1arzqs9: { say: 'Is it still Tuesday? [p=0.3] Do not tell me. [p=0.42] I can see it in your face.', speed: 1, takes: 3 }, // E040
+  street1_93wj9j: { say: 'I was going to bed. [p=0.3] I have been going to bed since twelve past four.', speed: 1, takes: 3 }, // E041
+  street2_93wj9j: { say: 'I was going to bed. [p=0.3] I have been going to bed since twelve past four.', speed: 1, takes: 3 }, // E041
+  street1_yon0fx: { say: 'You are standing in my rain.', speed: 1, takes: 3 }, // E042
+  street2_yon0fx: { say: 'You are standing in my rain.', speed: 1, takes: 3 }, // E042
+  street1_1hczfhs: { say: '[Bof](/bˈɔf/). [p=0.3] It could be worse. [p=0.35] It could be raining harder. [p=0.8] Ah. [p=0.3] There it goes.', speed: 1, takes: 3 }, // E043
+  street2_1hczfhs: { say: '[Bof](/bˈɔf/). [p=0.3] It could be worse. [p=0.35] It could be raining harder. [p=0.8] Ah. [p=0.3] There it goes.', speed: 1, takes: 3 }, // E043
+  street1_qse0wo: { say: 'Somebody has lit the street. [p=0.3] Now I can see how wet I am. [p=0.42] Thank you, I suppose.', speed: 1, takes: 3 }, // E044
+  street2_qse0wo: { say: 'Somebody has lit the street. [p=0.3] Now I can see how wet I am. [p=0.42] Thank you, I suppose.', speed: 1, takes: 3 }, // E044
+  street1_3jxvsw: { say: 'You are the one whose car is never the same car. [p=0.3] I have been watching.', speed: 1, takes: 3 }, // E045
+  street2_3jxvsw: { say: 'You are the one whose car is never the same car. [p=0.3] I have been watching.', speed: 1, takes: 3 }, // E045
+  street1_13jmjmk: { say: 'I heard a bell. [p=0.3] I did not complain. [p=0.42] Write that down.', speed: 1, takes: 3 }, // E046
+  street2_13jmjmk: { say: 'I heard a bell. [p=0.3] I did not complain. [p=0.42] Write that down.', speed: 1, takes: 3 }, // E046
+  street1_limw0x: { say: 'Not bad, what you did. [p=0.3] I said not bad. [p=0.42] Do not make a face.', speed: 1, takes: 3 }, // E047
+  street2_limw0x: { say: 'Not bad, what you did. [p=0.3] I said not bad. [p=0.42] Do not make a face.', speed: 1, takes: 3 }, // E047
+  street1_1b6x0u7: { say: 'Good evening. [p=0.3] Or whatever it is. [p=0.42] Good something.', speed: 1, takes: 3 }, // E048
+  street2_1b6x0u7: { say: 'Good evening. [p=0.3] Or whatever it is. [p=0.42] Good something.', speed: 1, takes: 3 }, // E048
+  street1_16gnkae: { say: 'My neighbour spoke to me. [p=0.3] Eleven words. [p=0.3] I counted. [p=0.42] Quite nice ones.', speed: 1, takes: 3 }, // E049
+  street2_16gnkae: { say: 'My neighbour spoke to me. [p=0.3] Eleven words. [p=0.3] I counted. [p=0.42] Quite nice ones.', speed: 1, takes: 3 }, // E049
+  street1_137nqsd: { say: 'If this goes on I shall need something new to be cross about. [p=0.3] I have a list.', speed: 1, takes: 3 }, // E050
+  street2_137nqsd: { say: 'If this goes on I shall need something new to be cross about. [p=0.3] I have a list.', speed: 1, takes: 3 }, // E050
+  street1_1fikdbn: { say: 'You look tired. [p=0.3] Sit down somewhere. [p=0.42] Not here.', speed: 1, takes: 3 }, // E051
+  street2_1fikdbn: { say: 'You look tired. [p=0.3] Sit down somewhere. [p=0.42] Not here.', speed: 1, takes: 3 }, // E051
+  street1_11baf74: { say: '[Dis donc](/di dˈɔ̃/)! I was nearly dry on that side!', speed: 1.05, takes: 3 }, // E052
+  street2_11baf74: { say: '[Dis donc](/di dˈɔ̃/)! I was nearly dry on that side!', speed: 1.05, takes: 3 }, // E052
+  street1_1tcru4u: { say: 'Bravo. [p=0.35] Really. [p=0.4] Bravo.', speed: 0.92, takes: 3 }, // E053
+  street2_1tcru4u: { say: 'Bravo. [p=0.4] Really. [p=0.45] Bravo.', speed: 0.92, takes: 3 }, // E053
+  street1_73bwtb: { say: 'We heard you. [p=0.3] The whole street heard you. [p=0.42] My grandmother heard you, and she is in a photograph.', speed: 1, takes: 3 }, // E054
+  street2_73bwtb: { say: 'We heard you. [p=0.3] The whole street heard you. [p=0.42] My grandmother heard you, and she is in a photograph.', speed: 1, takes: 3 }, // E054
+  street1_1w174b5: { say: 'Lean on it harder. [p=0.3] Perhaps the rain will stop.', speed: 1, takes: 3 }, // E055
+  street2_1w174b5: { say: 'Lean on it harder. [p=0.3] Perhaps the rain will stop.', speed: 1, takes: 3 }, // E055
+  street1_1e4zuh9: { say: 'Priority to the right! [p=0.15] I am the right! [p=0.2] I am always the right!', speed: 1.04, takes: 3 }, // E056
+  street2_1e4zuh9: { say: 'Priority to the right! [p=0.15] I am the right! [p=0.2] I am always the right!', speed: 1.04, takes: 3 }, // E056
+  street1_1v1072e: { say: 'Take your time. [p=0.35] Truly. [p=0.4] We have nothing else.', speed: 1, takes: 3 }, // E057
+  street2_1v1072e: { say: 'Take your time. [p=0.35] Truly. [p=0.4] We have nothing else.', speed: 1, takes: 3 }, // E057
+  street1_x9sn49: { say: 'And now a dragon. [p=0.4] Naturally. [p=0.4] Why not.', speed: 1, takes: 3 }, // E062
+  street2_x9sn49: { say: 'And now a dragon. [p=0.4] Naturally. [p=0.4] Why not.', speed: 1, takes: 3 }, // E062
+  street1_swktr2: { say: 'Your little animal is steaming. [p=0.3] Is it meant to do that?', speed: 1, takes: 3 }, // E063
+  street2_swktr2: { say: 'Your little animal is steaming. [p=0.3] Is it meant to do that?', speed: 1, takes: 3 }, // E063
+  street1_174mo86: { say: '[Hm](/hˈm/). [p=0.35] Thank you. [p=0.45] That was nearly kind.', speed: 1, takes: 3 }, // E064
+  street2_174mo86: { say: '[Hm](/hˈm/). [p=0.35] Thank you. [p=0.45] That was nearly kind.', speed: 1, takes: 3 }, // E064
+  street1_17ocfzf: { say: 'You did not have to. [p=0.3] I notice that you did.', speed: 1, takes: 3 }, // E065
+  street2_17ocfzf: { say: 'You did not have to. [p=0.3] I notice that you did.', speed: 1, takes: 3 }, // E065
+  street1_uokpwy: { say: '[Voilà](/vwalˈɑ/). [p=0.3] One thing mended. [p=0.42] Only the rest to go.', speed: 1, takes: 3 }, // E066
+  street2_uokpwy: { say: '[Voilà](/vwalˈɑ/). [p=0.3] One thing mended. [p=0.42] Only the rest to go.', speed: 1, takes: 3 }, // E066
+  street1_ug6wtt: { say: '[Bonjour](/bɔ̃ʒˈʊə/). [p=0.3] I said [bonjour](/bɔ̃ʒˈʊə/). [p=0.42] Do not make me regret it.', speed: 1, takes: 3 }, // E209
+  street2_ug6wtt: { say: '[Bonjour](/bɔ̃ʒˈʊə/). [p=0.3] I said [bonjour](/bɔ̃ʒˈʊə/). [p=0.42] Do not make me regret it.', speed: 1, takes: 3 }, // E209
+  street1_19pfy4s: { say: 'Sun. [p=0.3] Now it is in my eyes. [p=0.42] There is always something.', speed: 1, takes: 3 }, // E210
+  street2_19pfy4s: { say: 'Sun. [p=0.3] Now it is in my eyes. [p=0.42] There is always something.', speed: 1, takes: 3 }, // E210
+  street1_r0t6m5: { say: 'The bus was on time. [p=0.3] I had nothing to say. [p=0.42] It has quite spoiled my morning.', speed: 1, takes: 3 }, // E211
+  street2_r0t6m5: { say: 'The bus was on time. [p=0.3] I had nothing to say. [p=0.42] It has quite spoiled my morning.', speed: 1, takes: 3 }, // E211
+  street1_jcnka0: { say: 'You again. [p=0.3] The one from the night. [p=0.3] Not bad, that night. [p=0.42] In the end.', speed: 1, takes: 3 }, // E212
+  street2_jcnka0: { say: 'You again. [p=0.3] The one from the night. [p=0.3] Not bad, that night. [p=0.42] In the end.', speed: 1, takes: 3 }, // E212
+  street1_j7zpeq: { say: 'Have you seen the gold in the road? [p=0.3] They will want to charge us for that.', speed: 1, takes: 3 }, // E213
+  street2_j7zpeq: { say: 'Have you seen the gold in the road? [p=0.3] They will want to charge us for that.', speed: 1, takes: 3 }, // E213
+  street1_b2ue13: { say: 'Twelve past three, by any decent clock. [p=0.3] Yours is an hour fast. [p=0.42] I say so politely.', speed: 1, takes: 3 }, // E067
+  street2_b2ue13: { say: 'Twelve past three, by any decent clock. [p=0.3] Yours is an hour fast. [p=0.42] I say so politely.', speed: 1, takes: 3 }, // E067
+  street1_5ublr: { say: 'Twelve past ten. [p=0.3] Monday. [p=0.42] You people are living in tomorrow, and it looks terrible.', speed: 1, takes: 3 }, // E068
+  street2_5ublr: { say: 'Twelve past ten. [p=0.3] Monday. [p=0.42] You people are living in tomorrow, and it looks terrible.', speed: 1, takes: 3 }, // E068
+  street1_19szeen: { say: 'Twelve past seven, Monday evening. [p=0.3] The fog should be in by now. [p=0.3] I ordered fog. [p=0.42] You sent rain.', speed: 1, takes: 3 }, // E069
+  street2_19szeen: { say: 'Twelve past seven, Monday evening. [p=0.3] The fog should be in by now. [p=0.3] I ordered fog. [p=0.42] You sent rain.', speed: 1, takes: 3 }, // E069
+  street1_1rr5011: { say: 'Twelve past four, like you. [p=0.3] We agree on the hour. [p=0.42] On nothing else.', speed: 1, takes: 3 }, // E070
+  street2_1rr5011: { say: 'Twelve past four, like you. [p=0.3] We agree on the hour. [p=0.42] On nothing else.', speed: 1, takes: 3 }, // E070
+  street1_1uw2un: { say: 'It is twelve past noon. [p=0.3] Look at this noon. [p=0.42] I should like to speak to somebody about this noon.', speed: 1, takes: 3 }, // E071
+  street2_1uw2un: { say: 'It is twelve past noon. [p=0.3] Look at this noon. [p=0.42] I should like to speak to somebody about this noon.', speed: 1, takes: 3 }, // E071
+  street1_aag4ve: { say: 'Eight forty-two. [p=0.3] Morning. [p=0.3] You call this rain? [p=0.3] Come back in July. [p=0.42] I will show you rain.', speed: 1, takes: 3 }, // E072
+  street2_aag4ve: { say: 'Eight forty-two. [p=0.3] Morning. [p=0.3] You call this rain? [p=0.3] Come back in July. [p=0.42] I will show you rain.', speed: 1, takes: 3 }, // E072
+  street1_14cogmc: { say: 'Down. [p=0.3] Towards the river. [p=0.3] Follow the smoke. [p=0.42] Everybody follows the smoke.', speed: 1, takes: 3 }, // E058
+  street2_14cogmc: { say: 'Down. [p=0.3] Towards the river. [p=0.3] Follow the smoke. [p=0.42] Everybody follows the smoke.', speed: 1, takes: 3 }, // E058
+  street1_1pvews1: { say: 'Follow the wires. [p=0.3] They go home. [p=0.42] It is more than I can say for the bus.', speed: 1, takes: 3 }, // E061
+  street2_1pvews1: { say: 'Follow the wires. [p=0.3] They go home. [p=0.42] It is more than I can say for the bus.', speed: 1, takes: 3 }, // E061
+  street1_gxtazo: { say: 'Look up. [p=0.3] The big clock. [p=0.42] It is wrong, but it is big.', speed: 1, takes: 3 }, // E059
+  street2_gxtazo: { say: 'Look up. [p=0.3] The big clock. [p=0.42] It is wrong, but it is big.', speed: 1, takes: 3 }, // E059
+  street1_17bkase: { say: 'That way, until the road stops. [p=0.3] If you fall, you went too far.', speed: 1, takes: 3 }, // E060
+  street2_17bkase: { say: 'That way, until the road stops. [p=0.3] If you fall, you went too far.', speed: 1, takes: 3 }, // E060
+  street4_5dauyt: { say: 'The market. [p=0.35] And mind the cobbles. [p=0.7] No. [p=0.35] Too late.', speed: 1, takes: 3 }, // E073
+  street4_2o1ufu: { say: 'I have had smoother rides in a wheelbarrow. [p=0.3] Good night. [p=0.42] If it is night.', speed: 1, takes: 3 }, // E079
+  street4_qgfb9k: { say: 'Here. [p=0.25] Stop here. [p=0.45] Not bad. [p=0.4] I shall deny I said so.', speed: 1, takes: 3 }, // E080
+  street4_r0ycc8: { say: 'Do you always take corners as a surprise?', speed: 1, takes: 3 }, // E074
+  street4_o8g5pq: { say: 'My husband is across the crack. [p=0.3] Thirty years I asked him for a little space. [p=0.3] [Bof](/bˈɔf/). [p=0.42] Not this much.', speed: 1, takes: 3 }, // E075
+  street4_puneln: { say: 'I teach the piano. [p=0.3] My pupil is in the next town now. [p=0.3] We play with the windows open. [p=0.42] He is not improving.', speed: 1, takes: 3 }, // E078
+  street4_1wqoz70: { say: 'The station, please.', speed: 1, takes: 2 },
+  street4_10dmno0: { say: 'The cathedral, please.', speed: 1, takes: 2 },
+  street4_1vvpafu: { say: 'The kiln, please.', speed: 1, takes: 2 },
+  street4_11ph2hf: { say: 'The garden, please.', speed: 1, takes: 2 },
+  street4_7526xg: { say: 'The customs house, please.', speed: 1, takes: 2 },
+  street4_1vorsjy: { say: 'The pagoda, please.', speed: 1, takes: 2 },
+  street4_1be5ozc: { say: 'The sea front, please.', speed: 1, takes: 2 },
+  street4_17shkje: { say: 'The avenue, please.', speed: 1, takes: 2 },
+  street4_1fwdvyg: { say: 'The arcade, please.', speed: 1, takes: 2 },
+  street4_v7dwr: { say: 'The bridge keeper, please.', speed: 1, takes: 2 },
+  street3_5dauyt: { say: 'The market. [p=0.35] And mind the cobbles. [p=0.7] No. [p=0.35] Too late.', speed: 1, takes: 3 }, // E073
+  street3_2o1ufu: { say: 'I have had smoother rides in a wheelbarrow. [p=0.3] Good night. [p=0.42] If it is night.', speed: 1, takes: 3 }, // E079
+  street3_qgfb9k: { say: 'Here. [p=0.25] Stop here. [p=0.45] Not bad. [p=0.4] I shall deny I said so.', speed: 1, takes: 3 }, // E080
+  street3_r0ycc8: { say: 'Do you always take corners as a surprise?', speed: 1, takes: 3 }, // E074
+  street3_1c5lld6: { say: 'My shop is on this side. [p=0.3] My key is on that side. [p=0.42] I have looked at my own door all night.', speed: 1, takes: 3 }, // E076
+  street3_f4x6qy: { say: 'I bake. [p=0.3] Every hour I take out the bread for breakfast. [p=0.3] There has been no breakfast. [p=0.42] I have four hundred loaves.', speed: 1, takes: 3 }, // E077
+  street3_1wqoz70: { say: 'The station, please.', speed: 1, takes: 2 },
+  street3_10dmno0: { say: 'The cathedral, please.', speed: 1, takes: 2 },
+  street3_1vvpafu: { say: 'The kiln, please.', speed: 1, takes: 2 },
+  street3_11ph2hf: { say: 'The garden, please.', speed: 1, takes: 2 },
+  street3_7526xg: { say: 'The customs house, please.', speed: 1, takes: 2 },
+  street3_1vorsjy: { say: 'The pagoda, please.', speed: 1, takes: 2 },
+  street3_1be5ozc: { say: 'The sea front, please.', speed: 1, takes: 2 },
+  street3_17shkje: { say: 'The avenue, please.', speed: 1, takes: 2 },
+  street3_1fwdvyg: { say: 'The arcade, please.', speed: 1, takes: 2 },
+  street3_v7dwr: { say: 'The bridge keeper, please.', speed: 1, takes: 2 },
+  street_184n8ll: { say: 'Not my district! [p=0.2] But I have seen your face! [p=0.2] I have a very good memory for faces!', speed: 1.04, takes: 3, v: 0 }, // E083
+  street_ux7bky: { say: 'Twenty-nine. [p=0.3] Enough. [p=0.42] The two cousins who are not speaking can share one.', speed: 1, takes: 3, v: 4 }, // E097
+  street_jb7mv7: { say: 'Cows. [p=0.3] On the boulevard. [p=0.3] At this hour. [p=0.3] No, go on, go on. [p=0.42] It is the most that has happened all night.', speed: 1, takes: 3, v: 1 }, // E155
+  street_m5rtax: { say: '[Bon](/bˈɔːn/). [p=0.45] That is that. [p=0.5] I am going to bed.', speed: 1, takes: 6, v: 2 }, // E202
   // ----- the opening -----
   aria_1l5cdh: { say: 'Hello? [p=0.5] You are standing on my roof. [p=0.3] Nobody has, for nine thousand years. [p=0.35] I counted.', takes: 4 },
   aria_nfe1ct: { say: 'Power cells, warm. Warp core, warm. [p=0.25] The Lumen flies. [p=0.4] I had forgotten what that sounds like.', speed: 0.96, takes: 3 },
@@ -28,6 +324,86 @@ exports.SAY = {
   aria_1suf2um: 'That is a chicken.',
   aria_ewab4q: { say: 'She does not belong here. Neither does your spear. [p=0.2] Neither, I am told, do I. [p=0.45] It seems the air minds.', speed: 0.93, takes: 3 },
   brann_xbwxkp: 'Then you are very late for something, friend. Or very early. [p=0.35] Does it bite?',
+  // ----- Glacius by night (v0.20): the Hall of Old Things, a quiet theft. Nobody raises a voice -----
+  brann_runw8m: { say: 'You found the fuse thief. [p=0.4] And it likes you. [p=0.4] Fine. [p=0.4] It is your fuse thief now. [p=0.2] Keep it off my lamps.', speed: 0.97, takes: 4 },
+  brann_sbs85s: { say: 'The chicken has been walking round my hall since noon. [p=0.4] Always the same way round. [p=0.4] It gets nowhere.', speed: 0.97, takes: 4 },
+  aria_4xz8ob: { say: 'That is one of Mira\'s hens. [p=0.4] She was in your yard this morning. [p=0.6] Two hundred and sixty-four years ago.', speed: 0.95, takes: 4 },
+  brann_v7tzbj: { say: 'That hen was here before I was. [p=0.4] Nobody argues with her. [p=0.4] The lamplighters cannot take their eyes off her.', speed: 0.96, takes: 4 },
+  aria_17u5ea6: { say: 'Bread. [p=0.4] Three hundred years old [p=0.2] and still warm. [p=0.6] Things near that vault do not get older.', speed: 0.94, takes: 4 },
+  aria_18bkuro: { say: 'Spear, [p=0.2] Homestead Age, [p=0.2] maker unknown. [p=0.6] It has your notch below the blade. [p=0.4] Exactly your notch.', speed: 0.93, takes: 4 },
+  aria_43r58z: { say: 'Look down through the glass. [p=0.4] One case. [p=0.4] One card. [p=0.4] One small light.', speed: 0.93, takes: 4 },
+  oren_ww1y2c: { say: 'You are not from this century. [p=0.2] Is that a spear? [p=0.2] A real one? [p=0.4] Do not answer. [p=0.2] Look at my lake first.', speed: 0.99, takes: 4 },
+  oren_127yu8e: { say: 'It is not cold. [p=0.6] It is three hundred years of the same second.', speed: 0.94, takes: 4 },
+  oren_nb7f8u: { say: 'Take my glass. [p=0.4] Hold it still on a thing, [p=0.2] and you see what the thing does. [p=0.4] Most people only look.', speed: 0.96, takes: 4 },
+  aria_1pwvjyz: { say: 'There is something under the ice. [p=0.4] Large. [p=0.4] Its eye is shut. [p=0.6] It is in the middle of a breath.', speed: 0.92, takes: 4 },
+  aria_1tx85b: { say: 'Forty metres of water, [p=0.2] standing up. [p=0.6] I am not going to raise my voice.', speed: 0.92, takes: 4 },
+  oren_twhdvy: { say: 'So we borrow it. [p=0.4] Quietly. [p=0.4] Nobody is touched, [p=0.2] nothing is broken, [p=0.2] and I have something that weighs the same.', speed: 0.95, takes: 4 },
+  oren_1aymn3r: { say: 'Three things I do not know. [p=0.4] How long that lamplighter stands with its back turned. [p=0.4] Which door the Captain forgets. [p=0.4] And what is eating my fuses.', speed: 0.97, takes: 4 },
+  aria_1rbzwvk: { say: 'She wants us to rob her own museum. [p=0.6] I like her.', speed: 0.95, takes: 4 },
+  aria_1lnxk37: { say: 'Six ticks with its back turned, [p=0.2] at each end. [p=0.4] Look at the floor. [p=0.4] It has done that for three hundred years.', speed: 0.95, takes: 4 },
+  aria_yw6ylw: { say: 'He locked two. [p=0.4] He looked at the third for a long time, [p=0.2] and put the keys away.', speed: 0.94, takes: 4 },
+  brann_h7li2e: { say: 'I am a careful man. [p=0.6] I lock every door I remember.', speed: 0.95, takes: 4 },
+  aria_1mqyao5: { say: 'Two eyes in the fuse cupboard. [p=0.4] Small. [p=0.4] Green. [p=0.4] Chewing.', speed: 0.92, takes: 4 },
+  aria_1vcf7l6: { say: 'The lamp followed the hen the whole way across. [p=0.4] It cannot help it.', speed: 0.95, takes: 4 },
+  oren_izy2g: { say: 'Six ticks. [p=0.4] The [Coal](/kˈQəl/) [Door](/dˌɔː/). [p=0.4] And a fuse thief. [p=0.6] Then we need the thief on our side.', speed: 0.97, takes: 4 },
+  aria_17bxnx: { say: 'Keep still. [p=0.4] It is licking your spear. [p=0.6] That was a spark. [p=0.4] I think that was a yes.', speed: 0.9, takes: 4 },
+  aria_1tz8hq1: { say: 'It is on your shoulder. [p=0.4] It weighs nothing.', speed: 0.92, takes: 4 },
+  brann_k65rco: { say: 'You have found my fuse thief, [p=0.2] and it likes you. [p=0.6] Then I have not seen it. [p=0.4] I see very little, [p=0.2] some evenings.', speed: 0.95, takes: 4 },
+  oren_hrb0b9: { say: 'Second bell. [p=0.4] In by the [Coal](/kˈQəl/) [Door](/dˌɔː/). [p=0.4] Behind the lamplighter, [p=0.2] never in front. [p=0.4] The thief on the fuses, [p=0.2] the spear in the lock. [p=0.4] Out the way you came.', speed: 0.97, takes: 4 },
+  brann_1r3x7c6: { say: 'I shall be looking at the wave. [p=0.4] I look at it every evening. [p=0.6] It takes me as long as it takes.', speed: 0.94, takes: 4 },
+  aria_11sev50: { say: 'Out of the light. [p=0.4] It has not seen you. [p=0.6] It is thinking about it.', speed: 0.92, takes: 4 },
+  docent_1323uaq: { say: 'The Hall is closed. [p=0.6] This way, [please](/plˈiːs/).', speed: 0.94, takes: 5 }, // with a z this voice says "plays"; in the game: a quarter of bm_lewis
+  brann_qzyxft: { say: 'I heard nothing.', speed: 0.92, takes: 5 },
+  brann_runqfx: { say: 'I heard nothing [p=0.2] twice.', speed: 0.92, takes: 5 },
+  brann_1q4act: { say: 'I have run out of ways to look away. [p=0.6] Go to your ship. [p=0.4] Try again at the next bell.', speed: 0.93, takes: 4 },
+  aria_3x1vbu: { say: 'Behind it all the way, [p=0.2] and it never looked round. [p=0.6] Three hundred years of not looking round.', speed: 0.94, takes: 4 },
+  aria_18x1m4t: { say: 'Wait for the hen. [p=0.9] Now.', speed: 0.9, takes: 6 },
+  aria_1xp6pd1: { say: 'He is in. [p=0.4] Whistle when you want the dark. [p=0.4] It will not last.', speed: 0.92, takes: 4 },
+  aria_ygafru: { say: 'An old lock. [p=0.4] Older than the Hall. [p=0.4] Try the spear. [p=0.9] It fits. [p=0.4] Of course it fits.', speed: 0.92, takes: 4 },
+  aria_gdkc38: { say: 'Reserved. [p=0.4] In my handwriting. [p=0.6] I do not have hands.', speed: 0.9, takes: 5 },
+  oren_e4ha8g: { say: 'The globe down first. Then lift. [p=0.4] Gently.', speed: 0.9, takes: 5 }, // no pause before "Then": it brought a stray "to"
+  aria_1sdcoq5: { say: 'That drop has been falling for three hundred years. [p=0.9] That was not in the plan.', speed: 0.9, takes: 5 },
+  oren_nfwulv: { say: 'The lamps. [p=0.4] Every lamp in the Hall. [p=0.4] It was holding those too. [p=0.4] Leave by the great door. [p=0.2] Somebody has left it open.', speed: 1, takes: 4 },
+  aria_18cq40p: { say: 'They cannot see now. [p=0.4] They can hear. [p=0.6] Walk. [p=0.4] Do not run until I say.', speed: 0.92, takes: 4 },
+  aria_msmub3: { say: 'He is glowing. [p=0.4] Three hundred years of current in one small animal. [p=0.4] Keep him behind you.', speed: 0.96, takes: 4 },
+  docent_1m6x9to: { say: 'Exhibits remain in the Hall.', speed: 0.92, takes: 5 },
+  aria_r9eq3k: { say: 'Now. [p=0.4] Run.', speed: 1.05, takes: 5 },
+  // Help for whoever is shown out often (Night, G68 to G71)
+  aria_16y2iet: { say: 'It walks slower, now. [p=0.4] I have drawn its way on the plan.', speed: 0.98, takes: 4 },
+  aria_16h7tk3: { say: 'I can count their steps by now. [p=0.45] Wait. [p=0.2] And I will say [when](/wˈɛn/).', speed: 0.97, takes: 4 },
+  aria_1t9s18b: { say: 'Now.', speed: 0.9, takes: 6 }, // close to the ear, no exclamation: af_heart*0.8+af_nicole*0.2, speed 0.9, 1.5 semitones lower; her usual voice starts high and rises on a single word
+  brann_1mitowz: { say: 'There is a [draught](/dɹˈɑːft/). [p=0.5] Somebody left the Ice Door open. [p=0.6] I shall look into it. [p=0.15] In the morning.', speed: 0.94, takes: 4 },
+  aria_1czdnxk: { say: 'Turn round.', speed: 0.95, takes: 4 },
+  brann_mldrt1: { say: 'I was looking at the wave. [p=0.4] It appears to have gone. [p=0.6] I shall have to file that.', speed: 0.93, takes: 4 },
+  oren_ym9vue: { say: 'It moved. [p=0.4] All of it. [p=0.6] Nineteen years. [p=0.9] What have we done to my museum?', speed: 0.94, takes: 5 },
+  aria_1v5wzgp: { say: 'Look up, [p=0.2] through the roof. [p=0.6] The sky was waiting too.', speed: 0.9, takes: 4 },
+  docent_128heyg: { say: 'The Hall is open. [p=0.6] There is less to keep.', speed: 0.92, takes: 5 },
+  oren_ksmxy1: { say: 'Your spear has its first rust this morning. [p=0.4] I wrote the date beside it. [p=0.6] A date. [p=0.4] In this building.', speed: 0.93, takes: 4 },
+  aria_chkrk4: { say: 'Ice that grew round a stopped moment, [p=0.2] and learned to guard it alone. [p=0.6] There is nothing left to guard. [p=0.4] Be gentle, [p=0.2] or stay away.', speed: 0.92, takes: 4 },
+  aria_1sg6k79: { say: 'It is going round the lake. [p=0.4] Slowly. [p=0.6] It has three hundred years of swimming to catch up on.', speed: 0.92, takes: 4 },
+  aria_jszcav: { say: 'We took this key by force, [p=0.2] last time. [p=0.6] This time I would like nobody to be touched.', speed: 0.91, takes: 4 },
+  aria_11mb3uj: { say: 'A snow globe, [p=0.2] in a case marked Reserved. [p=0.4] It is still snowing in there. [p=0.6] Leave it.', speed: 0.93, takes: 4 },
+  docent_1xf0i1b: { say: 'Please do not breathe on the exhibits. [p=0.6] They have managed without.', speed: 0.94, takes: 4 },
+  brann_vvrq8s: { say: 'The loaf in Case 3 went stale this morning. [p=0.4] Three hundred years it was fresh. [p=0.4] The Hall is filing a complaint. [p=0.6] I am the one who files it.', speed: 0.97, takes: 4 },
+  brann_1p45p5b: { say: 'Captain Brann here. [p=0.4] Somebody handed in something of yours at Lost Property. [p=0.4] Your name was on the label. [p=0.2] I have sent it over.', speed: 0.97, takes: 4 },
+  oren_1dssnl7: { say: 'Doctor Oren. [p=0.4] You can stop looking for my data cores. [p=0.4] All five were in Lost Property.', speed: 0.98, takes: 4 },
+  oren_tzro19: { say: 'Since Tuesday. [p=0.2] I never asked. [p=0.4] A deal is a deal: [p=0.2] the Frost Carbine is yours. [p=0.4] Careful, [p=0.2] it is cold.', speed: 0.97, takes: 4 },
+  aria_14zvmbf: { say: 'Three hundred years in the middle of one breath. [p=0.6] There. [p=0.6] Out.', speed: 0.9, takes: 5 },
+  aria_1u8i4ce: { say: 'One building with its lamps lit, [p=0.2] beside a lake that has stopped. [p=0.6] The first key is in there.', speed: 0.93, takes: 4 },
+  brann_2el686: { say: 'A visitor, [p=0.2] in a very old ship. [p=0.4] Welcome to the Hall of Old Things. [p=0.4] Weapons stay in their coats. [p=0.2] The arch will tell you which.', speed: 0.97, takes: 4 },
+  brann_11vzkh4: { say: 'The Star Key? [p=0.4] Downstairs. [p=0.4] The case marked Reserved. [p=0.4] It has been reserved for three hundred years. [p=0.6] Nobody knows for whom.', speed: 0.96, takes: 4 },
+  brann_d4fdgx: { say: 'I cannot hand it over. [p=0.4] There is a form. [p=0.4] The form is itself an exhibit, [p=0.2] and may not be filled in.', speed: 0.97, takes: 4 },
+  brann_189mam6: { say: 'A man in a black coat asked, this week. [p=0.2] Very civil. [p=0.4] I refused. [p=0.4] He left no form, this time. [p=0.6] There are eleven of his in my drawer already. [p=0.4] I have only met him once.', speed: 0.97, takes: 4 },
+  aria_pjdmcn: { say: 'Eleven. [p=0.9] Let us look round. [p=0.4] As visitors.', speed: 0.9, takes: 5 },
+  aria_1shkryh: { say: 'Walk the Hall. [p=0.4] Look at everything twice. [p=0.4] Visitors do.', speed: 0.95, takes: 4 },
+  oren_1j6jj1l: { say: 'The key is holding the second still. [p=0.2] I am sure of it. [p=0.4] I have asked to test that for nineteen years. [p=0.4] Form refused.', speed: 0.97, takes: 4 },
+  aria_6hxxkl: { say: 'Use the glass. [p=0.4] Watch the lamp, [p=0.2] watch the Captain, [p=0.2] and wait for the lights to go.', speed: 0.94, takes: 4 },
+  aria_1csws46: { say: 'It likes old iron, [p=0.2] and it likes warmth. [p=0.4] Your spear is an iron pipe with a blade on it. [p=0.4] Put it down [p=0.2] and step back.', speed: 0.94, takes: 4 },
+  aria_5jzfw9: { say: 'He is lying on the roof, [p=0.25] and the snow is melting round him. [p=0.6] Nobody tell the Captain.', speed: 0.93, takes: 8 },
+  aria_16p5061: { say: 'The [Coal](/kˈOᵊl/) [Door](/dˈɔɹ/), [p=0.2] on the north side. [p=0.4] Walk. [p=0.6] Running is loud.', speed: 0.92, takes: 6 },
+  aria_1m7got3: { say: 'Your breath is staying where you leave it. [p=0.6] Nothing in this room finishes.', speed: 0.9, takes: 4 },
+  aria_1ea62jh: { say: 'It is showing me where the next key is.', speed: 0.92, takes: 4 },
+  brann_17os5bh: { say: 'The lamplighter of the Long Gallery [p=0.2] has called in sick. [p=0.4] The first in three hundred years. [p=0.6] I have filed it.', speed: 0.95, takes: 6 },
   // ----- Verdant, Kesh, Nocturne, Pyra -----
   mira_11zm55i: 'Frost in the bean rows. In summer. [p=0.35] A word, please.',
   aria_aeta3q: 'A rail gun, among people who have not met the wheel. [p=0.35] How subtle.',
@@ -481,6 +857,72 @@ exports.SAY = {
   lio_5wd1tb: { say: 'That one is not a lantern. [p=0.6] I do not count that one.', speed: 0.95, takes: 4 },
   voss_fvn8aq: { say: 'Four keys. [p=0.4] How kind of you to collect them for me, colonist.', speed: 0.97, takes: 4 },
   aria_1kzcxol: { say: 'It is a trap. [p=0.25] But we have to stop him. [p=0.25] If he opens the gate, time stops everywhere. [p=0.4] Off to Pyra.', speed: 0.97, takes: 3 },
+  // ----- the last hour (v0.20): the page, the Walk, four keys, the Hill -----
+  aria_c3wv1a: { say: 'Nothing to put down here. [p=0.3] The fifth I threw furthest of all, the first time. [p=0.25] Out of the circle. [p=0.35] To somebody who looks after things.', speed: 1, takes: 6 },
+  aria_8l1j4x: { say: 'The second. [p=0.4] I am looking down, [p=0.2] this time. [p=0.4] And there: [p=0.2] that is your face they are carving.', speed: 0.95, takes: 5 },
+  aria_f7d87e: { say: 'The second. [p=0.25] I am looking down, [p=0.1] this time. [p=0.25] And there: [p=0.15] that is your face they are carving. [p=0.3] They have made your nose too big.', speed: 1, takes: 6 },
+  aria_ckmy9c: { say: 'You looked up. [p=0.4] You look up every time. [p=0.6] I never get used to it.', speed: 0.92, takes: 6 },
+  aria_1pup22q: { say: 'A lantern, [p=0.2] a small hill, [p=0.2] a stone with your name. [p=0.6] The first time, [p=0.2] I dropped you. [p=0.6] I have not dropped you since.', speed: 0.87, takes: 8 },
+  aria_1ys9iw5: { say: 'Then I stopped their evening, [p=0.2] so that it would not be over. [p=0.6] Nine hundred years.', speed: 0.774, takes: 8 }, // in the game: a third of af_bella, pace 0.72; only so does her voice fall at the end
+  aria_yku13p: { say: 'They left the lanterns burning. [p=0.4] Forty. [p=0.4] A boy counts them. [p=0.6] Nobody has told him what they are for.', speed: 0.87, takes: 8 }, // it falls at the end: no stress on "for"
+  aria_zkx0ln: { say: 'The fourth. [p=0.6] Look down.', speed: 0.87, takes: 5 },
+  aria_jjardp: { say: 'Yes. [p=0.6] That is my fold. [p=0.6] Ask me at the Gate. [p=0.4] I will not joke there.', speed: 0.88, takes: 6 },
+  tobi_14alhq5: { say: 'That was evidence!', speed: 1.08, takes: 6 },
+  mira_1eu2j7p: { say: 'That was kindness. [p=0.6] It is not the same thing as the truth.', speed: 0.92, takes: 6 },
+  aria_1mn294p: { say: 'You have not asked again. [p=0.4] Thank you. [p=0.6] I have had eleven turns to find the words. [p=0.6] I am still looking.', speed: 0.92, takes: 5 },
+  aria_p7z6hp: { say: 'The logbook is back in my hold, [p=0.2] open at the fold. [p=0.6] Somebody is being patient with me.', speed: 0.93, takes: 5 },
+  aria_9h1psh: { say: 'There is a page missing from that logbook. [p=0.4] I know which. [p=0.6] You should not have had to.', speed: 0.92, takes: 5 },
+  voss_1vvnx32: { say: 'She knows that you know. [p=0.4] Good. [p=0.6] Then for once she fights me with her eyes open.', speed: 0.94, takes: 6 },
+  voss_r0jgig: { say: 'You read it [p=0.2] and said nothing. [p=0.6] That is how she began, too.', speed: 0.94, takes: 6 },
+  voss_1b1snib: { say: 'You tore a page out, [p=0.2] to spare her. [p=0.6] Now you know how it starts.', speed: 0.94, takes: 6 },
+  aria_6dzu6e: { say: 'You showed me my own fold. [p=0.4] Nobody ever has. [p=0.6] Eleven times I have asked for this day back. [p=0.4] I will show you why, [p=0.2] on the way down.', speed: 0.92, takes: 5 },
+  aria_ktor95: { say: 'Raxa wrote it down, [p=0.2] and I folded the page for you. [p=0.6] Eleven times I have asked for this day back. [p=0.4] I will show you why, [p=0.2] on the way down.', speed: 0.92, takes: 5 },
+  aria_163ovwu: { say: 'You tore the page out. [p=0.4] I had folded it so that somebody would not. [p=0.6] Eleven times I have asked for this day back. [p=0.4] I will show you why, [p=0.2] on the way down.', speed: 0.92, takes: 5 },
+  aria_n3upjh: { say: 'You asked. [p=0.6] This is the answer.', speed: 0.87, takes: 6 },
+  aria_x2mf0w: { say: 'You waited. [p=0.6] This is what you waited for.', speed: 0.87, takes: 6 },
+  aria_f06rir: { say: 'You tried to spare me this. [p=0.6] Nobody can.', speed: 0.87, takes: 6 },
+  tobi_fy3f49: { say: 'I found a logbook in the old hold. [p=0.4] One page folded down. [p=0.6] Come away from the ship. [p=0.6] You should hear it.', speed: 0.9, takes: 6 },
+  mira_tfa7mp: { say: 'Close it, Tobi. [p=0.6] She folded that page herself. [p=0.6] She will get to it.', speed: 0.9, takes: 6 },
+  aria_9v1q64: { say: 'Four keys. [p=0.4] Five stones. [p=0.6] One more stone, for me. [p=0.6] It has been four every time. [p=0.6] I made sure.', speed: 0.91, takes: 6 },
+  aria_13lr255: { say: 'The fifth I threw out of the circle, [p=0.2] where I would never have to fetch it. [p=0.6] With five, [p=0.2] this door shuts for good. [p=0.4] With four [p=0.2] it stays open a hand\'s width.', speed: 0.92, takes: 5 },
+  aria_tq2ic8: { say: 'It is [me](/mˈi/). [p=0.6] It was always [me](/mˈi/). [p=0.9] I fell on your farm nine thousand years ago. [p=0.6] And also on the morning we met.', speed: 0.88, takes: 8 },
+  aria_i89o0p: { say: 'A hand\'s width is enough for me to fall through and land on your farm. [p=0.6] On the morning you do not know me yet.', speed: 0.9, takes: 5 },
+  aria_1kg4lcx: { say: 'We have four Star Keys. [p=0.4] Admiral Voss is waiting at the Void Gate. [p=0.4] He says he has waited eleven times.', speed: 0.95, takes: 4 },
+  aria_tf0aqf: { say: 'Voss is beaten. [p=0.4] His hand was empty. [p=0.6] We have four Star Keys, [p=0.2] and I have something to say at the pedestals.', speed: 0.95, takes: 4 },
+  aria_hq3cqh: { say: 'I am ARIA. [p=0.2] I am the mind of a starship, the Lumen. [p=0.4] I was asleep, [p=0.2] and those robots came to dig me out before anybody could wake me. [p=0.4] You were quicker.', speed: 0.96, takes: 5 },
+  voss_eejvhm: { say: 'Walk with me. [p=0.4] I will not strike first. [p=0.6] I have not, [p=0.2] in eleven turns. [p=0.4] She keeps records.', speed: 0.95, takes: 6 },
+  aria_1n1nopt: { say: 'He has not.', speed: 0.86, takes: 6 },
+  voss_12nm9y3: { say: 'You stopped a convoy. [p=0.4] An old woman saw stars. [p=0.6] She has seen them for the first time [p=0.2] eleven times.', speed: 0.94, takes: 6 },
+  voss_1knohzj: { say: 'You gave a castle its midnight. [p=0.6] Then your ship flew down [p=0.2] and put the evening back. [p=0.6] Eleven times.', speed: 0.94, takes: 6 },
+  voss_oh4hw7: { say: 'Rain. [p=0.6] It comes from outside. [p=0.4] Somebody out there is paying for her days, [p=0.2] and has never heard of us.', speed: 0.93, takes: 6 },
+  voss_7g1ibn: { say: 'I burned a town once, [p=0.2] and meant it. [p=0.4] It came back. [p=0.6] Ten times since, [p=0.2] I have only said the words. [p=0.6] That is what "again" makes of a man. [p=0.6] She is next.', speed: 0.94, takes: 8 },
+  voss_1wu6q03: { say: 'Give me the four. [p=0.4] I ask the Heart one thing: [p=0.2] that the first time never happened. [p=0.6] No turns. [p=0.4] No farm beside a wreck. [p=0.4] No you. [p=0.6] It is the only clean way.', speed: 0.94, takes: 8 },
+  voss_13g6gkw: { say: 'A farmer, [p=0.2] a thief [p=0.2] and a lizard. [p=0.6] Eleven turns, [p=0.2] and I never once counted the animals.', speed: 0.92, takes: 6 },
+  voss_5l3n8o: { say: 'Count this. [p=2.1] Empty. [p=1.0] I have looked eleven times. [p=0.7] Ask her where the fifth is. [p=0.4] She has always known.', speed: 0.94, takes: 8 }, // the fist opens while he waits (js/walk.js): the word comes when there is something to see
+  aria_1qdpxxr: { say: 'Four. [p=0.4] Bring them to the pedestals. [p=0.4] He is telling the truth. [p=0.6] I would rather say the rest there.', speed: 0.93, takes: 5 },
+  aria_1nyytzs: { say: 'Take the four keys to the stone pedestals.', speed: 0.97, takes: 3 },
+  aria_1vk5s1b: { say: 'Count your keys. [p=0.4] One of the five never rang true. [p=0.6] I cut it myself, [p=0.2] so that he had something to hold.', speed: 0.92, takes: 5 },
+  aria_153b4a1: { say: 'There is rain coming through the Gate. [p=0.4] A hand\'s width of it. [p=0.6] It never used to bother me.', speed: 0.91, takes: 5 },
+  voss_17v94ms: { say: 'You cost me my ship [p=0.2] and my best pilot.', speed: 0.94, takes: 5 },
+  voss_foy73f: { say: 'You brought my Magpie home.', speed: 0.94, takes: 5 },
+  voss_u9f8r4: { say: 'No. [p=0.6] It is always no. [p=0.4] Good. [p=0.4] I would have thought less of you.', speed: 0.93, takes: 8 },
+  // ----- the ending with the true fifth key (v0.20): c1 to c15 of the story bible -----
+  aria_1p3ywlu: { say: 'Five. [p=0.6] I have never seen [five](/fˈIv/). [p=0.6] I made [sure](/ʃˈʊɹ/) of that.', speed: 0.88, takes: 4 },
+  aria_1c5luq4: { say: 'Put the fifth in, [p=0.2] and the first clock is whole for one stroke. [p=0.55] Then this door lets us out, [p=0.25] and never in.', speed: 0.92, takes: 4 },
+  aria_1hwiip3: { say: 'No first morning, after this one. [p=0.45] Nobody on my roof. [p=0.7] I cannot do it. [p=0.5] [You](/jˈu/) will have to.', speed: 0.85, takes: 4 },
+  aria_1b1sg9z: { say: 'Thank you. [p=0.8] Come with me as far as the morning. [p=0.5] There is a hill on the way that I have never shown you.', speed: 0.85, takes: 4 },
+  aria_8wrsed: { say: 'The fifth. [p=0.4] Furthest of all, [p=0.15] out of the circle. [p=0.4] A child will catch it. [p=0.5] We have already said thank you.', speed: 0.89, takes: 4 },
+  aria_112zzaj: { say: 'Twelve times I have gone down to that one. [p=0.5] That one does not know me yet. [p=0.6] I liked that part [too](/tˈu/) [much](/mˌʌʧ/).', speed: 0.92, takes: 4 },
+  aria_qaf3v7: { say: '[Not](/nˈɑt/) [p=0.12] today.', speed: 0.92, takes: 4 }, // c7, quiet and dry, not sad: af_heart*0.8+af_nicole*0.2; it falls evenly, without a peak on "today"
+  aria_zzvs10: { say: 'That one gets an ordinary morning. [p=0.55] I always wanted to give you one.', speed: 0.92, takes: 4 },
+  aria_1270r5m: { say: 'This is your stop. [p=0.4] Yours is the morning after. [p=0.9] [Mine](/mˈIn/) too. [p=0.6] Move over.', speed: 0.94, takes: 4 },
+  aria_57jra4: { say: 'The star that fell on Haven was us. [p=0.5] Twelve times. [p=0.45] It will not fall again. [p=0.55] I checked. [p=0.6] Once.', speed: 0.93, takes: 4 },
+  aria_1e3da6a: { say: 'I was a circle. [p=0.35] Now I am a line. [p=0.4] A line has an end. [p=0.6] I find, [p=0.05] I do not mind.', speed: 0.87, takes: 4 },
+  aria_18obkmp: { say: 'Thank you for waking me. [p=0.6] Every time. [p=0.8] Tomorrow I shall have to do it myself.', speed: 0.89, takes: 4 },
+  lio_kftccz: { say: 'Lumen? [p=0.4] It is Lio. [p=0.4] I am at nine. [p=0.45] Is it meant to keep going?', speed: 1.0, takes: 4 }, // c13: a real question. The voice always sinks here, so the melody of "going" is redrawn before it speaks: 6 semitones up (work folder, voices/gen/melody.py)
+  aria_1lp5uw9: { say: 'Yes, Lio. [p=0.45] That is the idea.', speed: 0.96, takes: 4 },
+  aria_1c6hxnv: { say: 'Again? [p=0.55] No. [p=0.6] But sit down. [p=0.45] [I](/ˈI/) will tell it.', speed: 0.88, takes: 4 },
+  aria_zrk1yr: { say: 'I did not go round last night. [p=0.4] I looked at the ceiling instead. [p=0.6] I do not have a ceiling.', speed: 0.95, takes: 4 },
   // ----- Verdant, goal lines proposed to Forest (v0.19) -----
   aria_1ol27k7: { say: 'Nalu says a panther lives in the deep ferns. [p=0.4] Crouch, [p=0.25] and let it look at you.', speed: 0.96, takes: 3 },
   aria_13s9els: { say: 'There is a hill in our way. [p=0.4] It was not there this morning.', speed: 0.95, takes: 3 },

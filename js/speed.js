@@ -57,12 +57,21 @@ function lightTell() {
 }
 // quality: 'auto', 'high', 'mid', 'low' or 'light'.
 function setQuality(q, quiet) {
-  GFX.auto = q === 'auto';
+  LIGHT.asked = 0; GFX.auto = q === 'auto';
   if (GFX.auto) { localStorage.removeItem(GFX_KEY); GFX.quality = SPEED_STEPS[SPEED.step][0]; GFX.scale = SPEED_STEPS[SPEED.step][1]; SPEED.slow = SPEED.good = 0; SPEED.capped = false; }
   else { GFX.quality = q; GFX.scale = 1; if (!quiet) localStorage.setItem(GFX_KEY, q); }
   applyQuality(); if (LIGHT.on) lightWarm();
 }
-function toggleGraphics() { const l = ['auto', 'high', 'mid', 'low', 'light']; setQuality(l[(l.indexOf(GFX.auto ? 'auto' : GFX.quality) + 1) % 5]); }
+function toggleGraphics() {
+  const l = ['auto', 'high', 'mid', 'low', 'light'], q = l[(l.indexOf(LIGHT.asked ? 'light' : GFX.auto ? 'auto' : GFX.quality) + 1) % 5]; if (q !== 'light' || LIGHT.made === LIGHT.world) { setQuality(q); return; }
+  LIGHT.asked = performance.now(); GFX.auto = false; localStorage.setItem(GFX_KEY, q); showQuality(); // see lightAsked
+}
+// Light, for the first time in this world: its programs take ten seconds. They are begun when the menu is left (on the title page: when nobody has clicked for two seconds), with a word on the screen. Whoever clicks on past Light waits for nothing.
+function lightAsked() {
+  if (!LIGHT.asked || G.paused || !G.running && performance.now() - LIGHT.asked < 2000 || $('light-veil')) return;
+  const d = document.createElement('div'); d.id = 'light-veil'; d.innerHTML = '<b>One moment</b><span>The lighter picture is being made ready.</span>'; document.body.appendChild(d);
+  setTimeout(() => { if (LIGHT.asked) { LIGHT.made = LIGHT.world; setQuality('light'); } let n = 0; const off = () => { if (LIGHT.on && (LIGHT.until || ++n < 4)) requestAnimationFrame(off); else { d.classList.add('go'); setTimeout(() => d.remove(), 700); } }; requestAnimationFrame(off); }, 80);
+}
 
 // How long the graphics card itself needs, where the browser tells (one frame in eight).
 function timeCard(draw) {
@@ -129,7 +138,7 @@ function watchTitle(gap) {
 }
 
 function showQuality() {
-  const name = gfxLevel().name, text = GFX.auto ? `Graphics: automatic (${name})` : `Graphics: ${name}`;
+  const name = LIGHT.asked ? GFX_LEVELS.light.name : gfxLevel().name, text = GFX.auto ? `Graphics: automatic (${name})` : `Graphics: ${name}`;
   for (const id of ['pause-gfx', 'gfx-info']) document.getElementById(id).textContent = text;
   const l = SPEED.secs, el = document.getElementById('speed-line'); if (!el) return;
   const avg = l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0;

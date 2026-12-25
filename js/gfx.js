@@ -286,7 +286,7 @@ function applyQuality() {
   POST.ao.uniforms.taps.value = GFX.quality === 'high' ? 12 : 8;
   { const D = POST.comp.defines, pic = GFX.quality === 'low' || GFX.quality === 'mid'; if (pic !== (D.NOISE_PIC !== undefined)) { if (pic) { D.NOISE_PIC = ''; POST.comp.uniforms.tNoise = { value: liteNoise() }; } else delete D.NOISE_PIC; POST.comp.needsUpdate = true; } } // the brush (js/paint.js) takes its noise out of a picture
   if (typeof resizeRenderer === 'function' && R.overlay) resizeRenderer();
-  LAND.seenFrom = null; GRASS.key = '';
+  LAND.seenFrom = null; GRASS.key = ''; earthLevelStep(); // EARTH: the town follows, js/earthlook.js
   if (typeof showQuality === 'function') showQuality();
 }
 
@@ -375,7 +375,7 @@ function studioEnvironment(renderer) {
       c += vec3(1.0, 0.95, 0.85) * pow(max(dot(d, normalize(vec3(0.5, 0.7, 0.6))), 0.0), 20.0) * 3.0;
       gl_FragColor = vec4(c, 1.0); }`,
   })));
-  return new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04).texture;
+  return onFlatGround(() => new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04).texture); // js/avatar.js: on a hill the sphere of light would be culled
 }
 
 // ---------- Every frame ----------
@@ -508,11 +508,11 @@ function drawAll() {
   u.tAO.value = POST.o.texture;
   u.tBloom1.value = POST.a.texture;
   u.tBloom2.value = POST.c.texture;
-  u.strength.value = L.post ? 0.6 : 0;
+  u.strength.value = L.post ? 0.6 * walkGlow() : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
   { const none = L.mist === 0, D = POST.plain.defines; if (none !== (D.NO_MIST !== undefined)) { if (none) D.NO_MIST = ''; else delete D.NO_MIST; POST.plain.needsUpdate = true; } } // mood: without mist the last pass does not read the depth at all, which costs a card more than the mist itself
-  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
+  moodUniforms(u); paintUniforms(u); drawPass(LIGHT.on ? lightComp() : u.fxOn.value > 0.5 || !lookReal() && G.planet.id !== 'earth' /* EARTH: is not painted either, and the long pass cost its first landing 1.4 s */ || G.planet.id === 'nocturne' ? POST.comp : POST.plain, null); // LIGHT: its own last pass · mood: without the brush the last pass is a third as long
 }
 
 // ---------- Ground textures ----------

@@ -156,14 +156,20 @@ function nextDialogueLine() {
   $('dlg-name').textContent = ch.name;
   $('dlg-name').style.color = who === 'hero' ? 'var(--bone)' : speakerColor(ch.color);
   $('dlg-title').textContent = ch.title;
-  $('dlg-text').textContent = '';
+  dialogueText(d.full, 0);
   Voice.line(d.lines, d.i);
+}
+
+// The whole sentence has its place from the first letter on (what is not said yet cannot be seen), so the window is as high as its text and never grows while you read.
+function dialogueText(full, n) {
+  const box = $('dlg-text'); if (box.children.length !== 2) { box.textContent = ''; box.append(document.createElement('span'), document.createElement('span')); box.lastChild.className = 'unsaid'; }
+  box.firstChild.textContent = full.slice(0, n); box.lastChild.textContent = full.slice(n);
 }
 
 function advanceDialogue() {
   const d = G.dialogue;
   if (!d) return;
-  if (d.shown < d.full.length) { d.shown = d.full.length; $('dlg-text').textContent = d.full; return; }
+  if (d.shown < d.full.length) { d.shown = d.full.length; dialogueText(d.full, d.shown); return; }
   if (d.i + 1 >= d.lines.length) sfx('ui', 0.5);
   nextDialogueLine();
 }
@@ -175,7 +181,7 @@ function updateDialogue() {
   const n = Math.min(d.full.length, Math.floor((performance.now() - d.t0) / 22));
   if (n > d.shown) {
     d.shown = n;
-    $('dlg-text').textContent = d.full.slice(0, n);
+    dialogueText(d.full, n);
   }
 }
 
@@ -281,8 +287,8 @@ function updateHud() {
     else if (G.nearPoint) text = G.charge && G.charge.i === G.nearPoint.i ? `Activating the ${G.nearPoint.what}... stay close!` : `Press ${K('e')} to activate the ${G.nearPoint.what}`;
     else if (G.nearPlace) text = G.nearPlace.kind === 'odd' ? `${G.nearPlace.hold ? 'Hold' : 'Press'} ${K('e')} to ${G.nearPlace.text}` : G.nearPlace.kind === 'echo' ? `Press ${K('e')} to call back ${G.nearPlace.name}, at full strength` : G.nearPlace.kind === 'rest' ? `Press ${K('e')} to rest here` : `Press ${K('e')} to open the cache`;
     else if (G.nearGarage) text = `Press ${K('e')} to drive the hover-kart`;
-    else if (G.nearShip) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
-    else if (G.nearShop) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`;
+    else if (G.nearShip && !G.kart) text = storyFlag('ship') ? `Press ${K('e')} to board the Lumen (star map)` : `Press ${K('e')} to inspect the old starship`;
+    else if (G.nearShop && !G.kart) text = `Press ${K('e')} to open ${G.nearShop.shop.name}`; // at the wheel this key only lets you out
     else if (G.nearLockedShop && !(onNocturne() && nightOpen())) {
       const lz = G.nearLockedShop;
       const sells = lz.shop.weapons.map(id => WEAPONS[id].name).join(', ');
@@ -617,6 +623,39 @@ function mapWorld(m, x, y, r, color, known) {
   m.fillStyle = lit; m.fillRect(x - r, y - r, 2 * r, 2 * r); m.restore();
   m.lineWidth = 1; m.strokeStyle = known ? 'rgba(230,223,208,0.5)' : 'rgba(230,223,208,0.16)'; m.beginPath(); m.arc(x, y, r - 0.5, Math.PI * 0.86, Math.PI * 1.6); m.stroke();
 }
+// What the map says about Earth before the dawn and after it (words: STORY-BIBLE.md 5(c)). It says nothing before Earth is open, and ARIA, who has a remark for every world, has none here.
+const EARTH_SAYS = {
+  night: ['Twelve past four, and it stays twelve past four.', 'One Tuesday night that never ended, in seven towns pushed into one. It rains. Nobody fights here.', 'Go through the Gate'],
+  morning: ['Wednesday.', 'Morning, after rain. The cracks are filled with gold. The bus is on time, and somebody is cross about it.', 'Fly to Earth'],
+};
+// Earth is no ball: a painted plate that broke, seen from above, its pieces a little apart. Every crack is where it is in the town (js/earthplan.js), black stars show through it, and what you have mended is gold.
+// It rains on it, and lamps burn, until the dawn; then the light comes low over the rim and all of it is gold.
+const PLATE = { r: 46, tilt: 0.7 };
+const earthMorning = () => !!(G.prog.earth && G.prog.earth.dawn); // what the town itself goes by (dawnK, js/earthlink.js)
+function mapPlate(m, x, y, fine) {
+  const r = PLATE.r, T = PLATE.tilt, day = earthMorning(), E = G.prog.earth || {}, S = Math.ceil((r + 8) * 2 * fine), c = STARMAP.plate || (STARMAP.plate = document.createElement('canvas')), g = c.getContext('2d'), k = r / EARTH.R, X = v => (v - EARTH.C) * k, seams = EARTH_SEAMS, way = (a, from, to) => { g.beginPath(); for (let n = from; n <= to; n++) g[n === from ? 'moveTo' : 'lineTo'](X(a[1 + n * 2]), X(a[2 + n * 2])); };
+  c.width = c.height = S; g.setTransform(fine, 0, 0, fine * T, S / 2, S / 2); g.lineCap = g.lineJoin = 'round';
+  for (let i = 9; i >= 0; i--) { g.fillStyle = i ? (day ? (i > 6 ? '#3a3026' : '#8d8273') : (i > 6 ? '#080a10' : '#1c2434')) : (day ? '#e6dfcd' : '#24314d'); g.beginPath(); g.arc(0, i * 0.8, r - i * 0.35, 0, TAU); g.fill(); } // the thickness of the plate
+  g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip();
+  g.strokeStyle = day ? '#4a63a0' : '#50689c'; g.lineWidth = 1.3; g.beginPath(); g.arc(0, 0, r - 2.6, 0, TAU); g.stroke(); g.lineWidth = 0.6; g.beginPath(); g.arc(0, 0, r - 5, 0, TAU); g.stroke(); // the painted rim
+  for (const [w, , ...a] of EARTH_STREETS) if (w >= 7) { g.strokeStyle = day ? 'rgba(82,104,156,0.6)' : 'rgba(150,172,214,0.42)'; g.lineWidth = Math.max(0.45, w * k * 0.5); g.beginPath(); for (let n = 0; n < a.length; n += 2) g[n ? 'lineTo' : 'moveTo'](X(a[n]), X(a[n + 1])); g.stroke(); }
+  for (const [w, ...a] of EARTH_WATER) { g.strokeStyle = day ? '#6d8fc4' : '#3d5788'; g.lineWidth = Math.max(0.8, w * 2 * k); way([0, ...a], 0, a.length / 2 - 1); g.stroke(); }
+  const L = g.createRadialGradient(-r * 0.75, -r * 0.5, 0, -r * 0.75, -r * 0.5, r * 2.1); L.addColorStop(0, day ? 'rgba(255,214,150,0.55)' : 'rgba(150,176,226,0.2)'); L.addColorStop(0.45, day ? 'rgba(255,214,150,0.08)' : 'rgba(5,7,14,0.25)'); L.addColorStop(1, day ? 'rgba(52,42,60,0.5)' : 'rgba(5,7,14,0.72)'); g.fillStyle = L; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore();
+  g.globalCompositeOperation = 'destination-out'; for (const a of seams) { g.lineWidth = Math.max(1.5, a[0] * 2 * k * 1.5); way(a, 0, (a.length - 1) / 2 - 1); g.stroke(); g.save(); g.translate(0, 4); g.lineWidth *= 0.8; g.stroke(); g.restore(); } g.globalCompositeOperation = 'source-over';
+  const gold = new Set(); for (const id in EARTH_MENDS) if (day || E.seams && E.seams[id]) for (const q of EARTH_MENDS[id]) gold.add(q);
+  g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip();
+  for (const [w, col] of [[4.5, 'rgba(255,190,90,0.22)'], [2.1, '#8a5c1a'], [1.25, '#ffd58a']]) { g.strokeStyle = col; g.lineWidth = w; for (const [i, a, b] of gold) { way(seams[i], a, b); g.stroke(); } } g.restore();
+  if (!day) for (const id in EARTH_JOBS) { const q = EARTH_PLACES[EARTH_JOBS[id].place]; if (!q) continue; const done = E.done && E.done[id], u = X(q[0]), v = X(q[1]), h = g.createRadialGradient(u, v, 0, u, v, 5); h.addColorStop(0, `rgba(255,190,96,${done ? 0.85 : 0.4})`); h.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = h; g.fillRect(u - 5, v - 5, 10, 10); g.fillStyle = done ? '#ffe3ae' : '#d99a4e'; g.beginPath(); g.arc(u, v, 0.8, 0, TAU); g.fill(); }
+  m.drawImage(c, x - S / fine / 2, y - S / fine / 2, S / fine, S / fine);
+  if (!day) { const rnd = seededRandom(413); m.strokeStyle = 'rgba(190,206,232,0.26)'; m.lineWidth = 0.6; m.beginPath(); for (let i = 0; i < 46; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.94, u = x + Math.cos(a) * d, v = y + Math.sin(a) * d * T, h = 3 + rnd() * 5; m.moveTo(u + h * 0.18, v - h); m.lineTo(u, v); } m.stroke(); } // rain
+}
+// The way to it is no line from world to world but a crack, from the Gate on Pyra: pale as rain, and gold once the morning has come.
+function mapCrack(m, a, b) {
+  const rnd = seededRandom(77), day = earthMorning(), l = Math.hypot(b.x - a.x, b.y - a.y), u = (b.x - a.x) / l, v = (b.y - a.y) / l, from = 34, to = l - PLATE.r * PLATE.tilt - 40, P = [], side = [];
+  for (let i = 0; i <= 13; i++) { const d = from + (to - from) * i / 13, w = i % 13 ? (rnd() - 0.5) * 13 : 0; P.push([a.x + u * d - v * w, a.y + v * d + u * w]); if (i % 4 === 2) side.push([i, (rnd() < 0.5 ? -1 : 1) * (7 + rnd() * 7), 6 + rnd() * 8]); }
+  const draw = (w, col) => { m.lineWidth = w; m.strokeStyle = col; m.lineJoin = 'round'; m.beginPath(); P.forEach((q, i) => m[i ? 'lineTo' : 'moveTo'](q[0], q[1])); m.stroke(); m.lineWidth = w * 0.6; m.beginPath(); for (const [i, e, d] of side) { m.moveTo(P[i][0], P[i][1]); m.lineTo(P[i][0] - v * e + u * d, P[i][1] + u * e + v * d); } m.stroke(); };
+  draw(5, day ? 'rgba(255,190,90,0.14)' : 'rgba(178,198,226,0.08)'); draw(1.2, day ? '#e9b44c' : 'rgba(190,208,232,0.55)');
+}
 function renderStarMap() {
   const c = $('starmap'), m = c.getContext('2d'), prog = G.prog, W = MAPS.w, H = MAPS.h, k = Math.min(3, Math.max(1, (c.clientWidth || W) / W * UIK * (window.devicePixelRatio || 1))); // drawn as fine as the screen can show it
   const pw = Math.round(W * k); if (c.width !== pw) { c.width = pw; c.height = Math.round(H * k); } m.setTransform(pw / W, 0, 0, pw / W, 0, 0);
@@ -630,25 +669,28 @@ function renderStarMap() {
     const a = planetMapPos(i), b = planetMapPos(i + 1), l = Math.hypot(b.x - a.x, b.y - a.y), u = (b.x - a.x) / l, v = (b.y - a.y) / l, open = prog.unlocked.includes(PLANETS[i + 1].id), g = 36;
     m.lineWidth = 1; m.strokeStyle = open ? 'rgba(176,138,74,0.95)' : 'rgba(230,223,208,0.12)'; m.beginPath(); m.moveTo(a.x + u * g, a.y + v * g); m.lineTo(b.x - u * g, b.y - v * g); m.stroke();
   }
+  { const e = stops.find(q => q.id === 'earth'); if (e) mapCrack(m, planetMapPos(PLANETS.findIndex(q => q.id === 'pyra')), stopPos(e)); }
   stops.forEach((pl, i) => {
-    const { x, y } = stopPos(pl), known = onMap(pl), r = pl.marble ? 11 : 25, sel = i === STARMAP.sel; mapWorld(m, x, y, r, pl.color, known);
-    if (sel) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.arc(x, y, r + 9, a - 0.32, a + 0.32); m.stroke(); } }
-    m.textAlign = 'center'; m.font = "500 14px Cinzel, Georgia, serif"; m.fillStyle = known ? BONE : 'rgba(230,223,208,0.4)'; m.letterSpacing = '1.6px'; m.fillText(known ? pl.name.toUpperCase() : '·  ·  ·', x + 0.8, y + r + 26); m.letterSpacing = '0px';
+    const { x, y } = stopPos(pl), known = onMap(pl), earth = pl.id === 'earth', r = pl.marble ? 11 : earth ? 34 : 25, sel = i === STARMAP.sel; if (earth) mapPlate(m, x, y, pw / W); else mapWorld(m, x, y, r, pl.color, known);
+    if (sel && earth) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.ellipse(x, y + 2, PLATE.r + 10, PLATE.r * PLATE.tilt + 12, 0, a - 0.32, a + 0.32); m.stroke(); } }
+    else if (sel) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.arc(x, y, r + 9, a - 0.32, a + 0.32); m.stroke(); } }
+    m.textAlign = 'center'; m.font = "500 14px Cinzel, Georgia, serif"; m.fillStyle = known ? BONE : 'rgba(230,223,208,0.4)'; m.letterSpacing = '1.6px'; m.strokeStyle = '#05060a'; m.lineWidth = 7; m.lineJoin = 'round'; if (known) m.strokeText(pl.name.toUpperCase(), x + 0.8, y + r + 26); m.fillText(known ? pl.name.toUpperCase() : '·  ·  ·', x + 0.8, y + r + 26); m.letterSpacing = '0px';
     if (!known) { m.font = `500 15px ${body}`; m.fillStyle = 'rgba(163,156,144,0.75)'; m.fillText('not yet', x, y + r + 43); }
     const say = pl.id === G.planet.id ? 'you are here' : pl.id === storyWorld() ? 'next' : ''; if (!say) return;
-    m.fillStyle = say === 'next' ? BRASS : '#a39c90'; m.font = `500 16px ${body}`; m.fillText(say, x, y - r - 24); if (say === 'next') { m.beginPath(); m.moveTo(x - 5, y - r - 19); m.lineTo(x + 5, y - r - 19); m.lineTo(x, y - r - 12); m.fill(); }
+    m.fillStyle = say === 'next' ? BRASS : '#a39c90'; m.font = `500 16px ${body}`; if (pl.id === 'pyra' && stops.some(q => q.id === 'earth')) { m.fillText(say, x, y + r + 45); return; } m.fillText(say, x, y - r - 24); if (say === 'next') { m.beginPath(); m.moveTo(x - 5, y - r - 19); m.lineTo(x + 5, y - r - 19); m.lineTo(x, y - r - 12); m.fill(); }
   });
 
   const pl = mapStops()[STARMAP.sel];
   const unlocked = onMap(pl);
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
-  $('starmap-info').innerHTML = pl.marble ? `<b>${pl.name}</b><br>${pl.desc}` : unlocked
+  const earth = pl.id === 'earth', says = earth && EARTH_SAYS[earthMorning() ? 'morning' : 'night'];
+  $('starmap-info').innerHTML = earth ? `<b>${pl.name}</b> · ${says[0]}<br>${says[1]}` : pl.marble ? `<b>${pl.name}</b><br>${pl.desc}` : unlocked
     ? `<b>${pl.name}</b> · ${pl.card || [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;
-  go.textContent = pl.id === G.planet.id ? 'You are here' : unlocked ? `Fly to ${pl.name} (${K('e')})` : 'Locked';
+  go.textContent = pl.id === G.planet.id ? 'You are here' : earth ? `${says[2]} (${K('e')})` : unlocked ? `Fly to ${pl.name} (${K('e')})` : 'Locked';
 }
 
 // ---------- Shop ----------

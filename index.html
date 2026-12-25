@@ -150,10 +150,8 @@
   <div id="dialogue" class="hidden">
     <div id="dlg-portrait"></div>
     <div class="dlg-body">
-      <div id="dlg-name"></div>
-      <div id="dlg-title"></div>
+      <div class="dlg-head"><span id="dlg-name"></span><span id="dlg-title"></span><span class="dlg-hint" id="dlg-hint"></span></div>
       <div id="dlg-text"></div>
-      <div class="dlg-hint" id="dlg-hint"></div>
     </div>
   </div>
 
@@ -280,6 +278,7 @@
   <script src="vendor/SkeletonUtils.js"></script>
   <script src="assets/humans.js"></script>
   <script src="assets/folk.js"></script>
+  <script src="assets/street.js"></script>
   <script src="assets/world.js"></script>
   <script src="assets/critters.js"></script>
   <script src="assets/dragon.js"></script>
@@ -290,14 +289,16 @@
   <script src="assets/moon.js"></script>
   <script src="assets/court.js"></script>
   <script src="assets/shade.js"></script>
+  <script src="assets/lamp.js"></script>
   <script src="assets/keeper.js"></script>
   <script src="assets/countess.js"></script>
-  <script src="assets/skiff.js"></script>
   <script src="assets/ship.js"></script>
+  <script src="assets/hands.js"></script>
   <script src="assets/panos.js"></script>
   <script src="assets/trees.js"></script>
   <script src="assets/places.js"></script>
   <script src="assets/kesh.js"></script>
+  <script src="js/earthload.js"></script>
   <script src="assets/buggy.js"></script>
   <script src="assets/oldsmoke.js"></script>
   <script src="assets/wyrm.js"></script>
@@ -318,6 +319,7 @@
   <script src="js/folk.js"></script>
   <script src="js/headgear.js"></script>
   <script src="js/wardrobe.js"></script>
+  <script src="js/street.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/surfaces.js"></script>
   <script src="js/pack.js"></script>
@@ -328,6 +330,7 @@
   <script src="js/scorebook.js"></script>
   <script src="js/score.js"></script>
   <script src="js/score11.js"></script>
+  <script src="js/score13.js"></script>
   <script src="js/nature.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/avatar.js"></script>
@@ -337,6 +340,7 @@
   <script src="js/kart.js"></script>
   <script src="js/grab.js"></script>
   <script src="js/look.js"></script>
+  <script src="js/live.js"></script>
   <script src="js/render3d.js"></script>
   <script src="js/feel.js"></script>
   <script src="js/bosses.js"></script>
@@ -349,7 +353,17 @@
   <script src="js/mood.js"></script>
   <script src="js/speed.js"></script>
   <script src="js/outposts.js"></script>
+  <script src="js/hall.js"></script>
+  <script src="js/halllight.js"></script>
   <script src="js/glacius.js"></script>
+  <script src="js/colossus.js"></script>
+  <script src="js/hallwave.js"></script>
+  <script src="js/hallbuild.js"></script>
+  <script src="js/lamplighters.js"></script>
+  <script src="js/watch.js"></script>
+  <script src="js/breakin.js"></script>
+  <script src="js/lampbody.js"></script>
+  <script src="js/lampview.js"></script>
   <script src="js/kits.js"></script>
   <script src="js/flora.js"></script>
   <script src="js/greenwood.js"></script>
@@ -359,6 +373,21 @@
   <script src="js/hands.js"></script>
   <script src="js/viewmodel.js"></script>
   <script src="js/world.js"></script>
+  <script src="js/earthplan.js"></script>
+  <script src="js/earth.js"></script>
+  <script src="js/earthcity.js"></script>
+  <script src="js/earthold.js"></script><script src="js/earthlook.js"></script><script src="js/earthviaduct.js"></script><script src="js/earthpieces.js"></script><script src="js/earthshade.js"></script>
+  <script src="js/earthmarks.js"></script>
+  <script src="js/earthstation.js"></script>
+  <script src="js/earthmason.js"></script>
+  <script src="js/earthhotel.js"></script>
+  <script src="js/earthgare.js"></script>
+  <script src="js/earthstreet.js"></script>
+  <script src="js/earthgold.js"></script>
+  <script src="js/earthfilm.js"></script>
+  <script src="js/earthform.js"></script><script src="js/earthseat.js"></script><script src="js/earththings.js"></script>
+  <script src="js/earthquarter.js"></script>
+  <script src="js/earthmorning.js"></script>
   <script src="js/harrow.js"></script>
   <script src="js/takeoff.js"></script>
   <script src="js/mastery.js"></script>
@@ -368,10 +397,10 @@
   <script src="js/zapbody.js"></script>
   <script src="js/buddy.js"></script>
   <script src="js/evening.js"></script>
+<script src="js/starkey.js"></script>
 <script src="js/gate.js"></script>
 <script src="js/voidgate.js"></script>
   <script src="js/icewave.js"></script>
-  <script src="js/towers.js"></script>
   <script src="js/temple.js"></script>
   <script src="js/ending.js"></script>
 <script src="js/dracobody.js"></script>
@@ -385,8 +414,14 @@
   <script src="js/crash.js"></script>
   <script src="js/ride.js"></script>
   <script src="js/homecoming.js"></script>
+  <script src="js/handbody.js"></script>
+  <script src="js/filmhands.js"></script>
+  <script src="js/fifth.js"></script>
+  <script src="js/lastwords.js"></script>
+  <script src="js/page.js"></script>
+  <script src="js/walk.js"></script>
+  <script src="js/hill.js"></script>
   <script src="js/cars.js"></script>
-<script src="js/skiff.js"></script>
   <script src="js/rides.js"></script>
 <script src="js/match.js"></script>
 <script src="js/dive.js"></script>
@@ -433,6 +468,7 @@
   <script src="js/shadebody.js"></script>
   <script src="js/keeperbody.js"></script>
   <script src="js/countessbody.js"></script>
+  <script src="js/blackstone.js"></script>
   <script src="js/castle.js"></script>
   <script src="js/ballroom.js"></script>
   <script src="js/moonrise.js"></script>
@@ -447,6 +483,44 @@
   <script src="js/captain.js"></script>
   <script src="js/speedtest.js"></script>
   <script src="js/giveback.js"></script>
+  <script src="js/earthwords.js"></script>
+  <script src="js/earthmood.js"></script>
+  <script src="js/crowd.js"></script>
+  <script src="js/passer.js"></script>
+  <script src="js/child.js"></script>
+  <script src="js/daywindow.js"></script>
+  <script src="js/passerfar.js"></script>
+  <script src="js/named.js"></script>
+  <script src="js/crowdview.js"></script>
+  <script src="js/earthtale.js"></script>
+  <script src="js/earthmap.js"></script>
+  <script src="js/busride.js"></script>
+  <script src="js/earthjobs.js"></script>
+  <script src="js/earthbell.js"></script><script src="js/earthjobview.js"></script>
+  <script src="js/inside.js"></script>
+  <script src="js/under.js"></script>
+  <script src="js/earthroot.js"></script><script src="js/root.js"></script>
+  <script src="js/room.js"></script>
+  <script src="js/forms.js"></script>
+  <script src="js/wheels.js"></script>
+  <script src="js/boats.js"></script>
+  <script src="js/carlook.js"></script>
+  <script src="js/wheelshapes.js"></script>
+  <script src="js/wheelbatch.js"></script>
+  <script src="js/wheelview.js"></script>
+  <script src="js/carbodies.js"></script>
+  <script src="js/traffic.js"></script>
+  <script src="js/knock.js"></script>
+  <script src="js/wardens.js"></script>
+  <script src="js/jobs-wheels.js"></script>
+  <script src="js/jumpbridge.js"></script>
+  <script src="js/tenlines.js"></script>
+  <script src="js/radio.js"></script>
+  <script src="js/fares.js"></script>
+  <script src="js/lastdrive.js"></script>
+  <script src="js/earthlink.js"></script>
+  <script src="js/hangout.js"></script>
+  <script src="js/dress.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
