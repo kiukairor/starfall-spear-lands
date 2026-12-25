@@ -192,7 +192,7 @@ function landProbe() {
   const work = (o, f) => { const old = r.getRenderTarget(), t = performance.now(); S.add(o); r.setRenderTarget(T); try { f(); } finally { r.setRenderTarget(old); S.remove(o); } return performance.now() - t; };
   const draw = o => { r.readRenderTargetPixels(T, 0, 0, 1, 1, px); return work(o, () => { r.render(S, C); r.readRenderTargetPixels(T, 0, 0, 1, 1, px); }).toFixed(0) + ' ms'; }; // the first look waits until the pictures before it are through
   draw(fresh()); const at = draw(fresh()), o = fresh(); work(o, () => r.compile(S, C)); r.getContext().flush();
-  setTimeout(() => { const late = draw(o); for (const m of all) m.dispose(); box.dispose(); T.dispose(); if (LANDED.text === was) LANDED.text += ` A new one at once ${at}, begun 2.5 s before ${late}.`; }, 2500);
+  setTimeout(() => { const ok = READY.off || READY.open, late = ok && draw(o); /* behind a cover the question would wait for every program that has just been begun (js/ready.js) */ for (const m of all) m.dispose(); box.dispose(); T.dispose(); if (ok && LANDED.text === was) LANDED.text += ` A new one at once ${at}, begun 2.5 s before ${late}.`; }, 2500);
 }
 
 // ---------- Skipping ----------
