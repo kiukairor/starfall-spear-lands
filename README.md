@@ -23,9 +23,14 @@ Each world is a different kind of game:
 | ![Verdant](docs/pictures/verdant.jpg) **Verdant.** A forest in a storm. Black ink eats its colours. You do not beat its guardians: you win them. | ![Nocturne](docs/pictures/nocturne.jpg) **Nocturne.** A castle under a black sun. You have a lantern, and only where its light falls is there colour. |
 | ![Pyra](docs/pictures/pyra.jpg) **Pyra.** No ship, no weapon. Somebody very small has found you, and he is hungry. He will not stay small. | ![Glacius](docs/pictures/glacius.jpg) **Glacius.** A museum of glass and iron, three hundred lamps, and a lake that has been in the same second for three hundred years. Go in by day. Come back at night. |
 
+![Earth](docs/pictures/earth.jpg)
+
+**Earth.** One city in one night, and it rains. It is twelve minutes past four, and it has been for some time. The streets stop at the edge of the stars,
+nobody has locked a car, and here and there a lamp still burns, because somebody has not given up. Nine jobs, nobody to beat. Expect a parking ticket.
+
 - **Spears, blades, hammers and guns**: 27 weapons, and you can take the ones your enemies hold.
 - **Friends who fight beside you**, and one you raise from an egg.
-- **Karts, a sail buggy, a dragon**, and your own ship.
+- **Karts, a sail buggy, a dragon**, a town full of cars, and your own ship.
 - **Everybody speaks**, and an orchestra and a choir play a score written for this game. It knows when to be quiet.
 - **Three challenges**: *Stargazer* for children and new players, *Explorer*, and *Starbreaker*. Change it at any time.
 
@@ -38,8 +43,8 @@ That is all: no build step, no server. A computer with a mouse and a keyboard is
 If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced*, *Fast* and, for small old laptops, *Light* if you want to choose.
 Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
-**This is v0.20.** Glacius is a new chapter: a museum of glass and iron beside a lake that has been in the same second for three hundred years.
-By day you may look at everything. At night you break in, and nobody fights: stay out of the lamplight. The last hour of the story is new as well.
+**This is v0.21.** Earth is open: the largest place in the game, a city in the rain with nine jobs, seven things on wheels and nobody to fight.
+The story goes on there from the gate on Pyra; whoever has already seen the end finds a new first step in the old saved game.
 [Everything that is new](docs/CHANGES.md)
 
 ## Controls
@@ -64,7 +69,7 @@ Keys are read by their **position**, so they are in the same place on QWERTY, AZ
 | Journal, map, camera | **J**, **N**, **C** |
 | Pause, sound off | **Esc**, **M** |
 
-**Driving:** W and S for speed, A and D steer, hold Shift to slide, Space throws, E gets out.
+**Driving:** W and S for speed, A and D steer, hold Shift to slide, Space throws, E gets out. On Earth, **B** puts a job down.
 **Flying:** the mouse or W A S D steer, hold the button to fire, Shift is faster.
 
 ## More
