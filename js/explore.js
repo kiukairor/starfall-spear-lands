@@ -182,6 +182,7 @@ function lookCamera(dt) {
   }
   if (p.depth > SWIM_DEPTH) { cam.position.set(px, py, pz); dvCamera(cam); py = cam.position.y; }
   if (!c.ready) { c.pos.set(px, py, pz); c.ready = true; LOOK.sy = py; }
+  if (!Number.isFinite(LOOK.sy)) LOOK.sy = py; // the camera of a car says ready too, without setting this height: who changed to the shoulder view at the wheel got out into a black picture (found by Night)
   LOOK.sy += (py - LOOK.sy) * Math.min(1, rd * 22);
   cam.position.set(px, first || Math.abs(py - LOOK.sy) > 0.5 ? (LOOK.sy = py) : LOOK.sy, pz);
   c.pos.copy(cam.position);

@@ -47,7 +47,7 @@ function boot() {
   $('av-name').addEventListener('keydown', e => { if (e.key === 'Enter') AvatarCreator.finish(); });
 
   showMenu();
-  requestAnimationFrame(frame);
+  requestAnimationFrame(nextPicture);
   setTimeout(photographPeople, 900);
 }
 

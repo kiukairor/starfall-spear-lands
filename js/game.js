@@ -1731,16 +1731,36 @@ function frame(ts) {
     updateMusic(dt); updateNature(dt);
   } else if (G.running) {
     const frozen = G.paused || G.dialogue || G.warping;
-    if (!frozen) {
+    let bad = null;
+    if (!frozen) try {
       // Hit-stop: freeze the action for a few frames on strong hits.
       if (G.cine && G.cine.hold) { updateCine(dt); holdScene(dt); }
       else if (G.hitStop > 0) G.hitStop -= dt;
       else update(gameDt(dt));
-    }
-    viewTrail(); render3d(frozen ? 0 : gameScale(dt));
-    updateHud();
-    updateMusic(dt); updateNature(dt);
+    } catch (e) { bad = e; }
+    try {
+      viewTrail(); render3d(frozen ? 0 : gameScale(dt));
+      updateHud();
+      updateMusic(dt); updateNature(dt);
+    } finally { if (bad) throw bad; } // an error in the rules: the world is drawn all the same, then nextPicture hears of it
   }
   stepCaptain(); keysSeen(); sptWorked();
-  requestAnimationFrame(frame);
+}
+// The loop itself. The next picture is asked for first, whatever happens in this one: an error is a stumble and never the end of the game.
+// Nothing is hidden: the error goes on to the browser (window.onerror, the console, the tests). Only when the same one comes in every picture does it fall silent after 20 times, or the console would fill the memory. STUMBLE counts on.
+const STUMBLE = { n: 0, kinds: new Map(), fell: false, x: 0, y: 0 };
+function nextPicture(ts) {
+  requestAnimationFrame(nextPicture); const p = G.player;
+  try {
+    if (STUMBLE.fell) { STUMBLE.fell = false; standUp(); }
+    window.frame(ts); /* js/giveback.js and js/light.js have put themselves round it */ if (p && G.running && Number.isFinite(p.x + p.y)) { STUMBLE.x = p.x; STUMBLE.y = p.y; STUMBLE.world = G.planet; }
+  } catch (e) {
+    STUMBLE.fell = true; STUMBLE.n++; const k = `${e && e.message} ${(e && e.stack || '').split('\n').find(l => /:\d+:\d+/.test(l)) || ''}`.slice(0, 300), key = STUMBLE.kinds.size < 40 || STUMBLE.kinds.has(k) ? k : 'other', n = (STUMBLE.kinds.get(key) || 0) + 1; STUMBLE.kinds.set(key, n);
+    if (n <= 20) throw e;
+  }
+}
+function standUp() { // what half a picture leaves behind
+  const r = R.renderer, p = G.player; if (r) { r.setRenderTarget(null); r.autoClear = true; r.shadowMap.autoUpdate = false; } if (typeof LIGHT !== 'undefined') LIGHT.drawing = false;
+  if (!(G.hitStop >= 0)) G.hitStop = 0; input.fresh.clear(); // a key counts once, also when nobody got as far as crossing it off
+  if (p && !Number.isFinite(p.x + p.y) && STUMBLE.world === G.planet) { p.x = STUMBLE.x; p.y = STUMBLE.y; p.vx = p.vy = p.kbx = p.kby = 0; } // a place that is no number would stay so for ever, and get into the saved game
 }
