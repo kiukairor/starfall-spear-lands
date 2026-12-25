@@ -250,7 +250,7 @@ function updateHud() {
   const step = goalStep(), own = step.type === 'own' && OWN_STEPS[step.id];
   setText($('hud-chapter'), chapterTitle(STEP_AT[step.id] ?? prog.story.step));
   setText($('hud-objective'), G.prologue ? 'Beat the robots' : `${titleText(goalText(step))}${stepProgressText(step)}`);
-  setText($('hud-ticks'), G.prologue ? '' : (guided() ? leadDone(step) : own && own.ticks ? own.ticks() : []).map(q => `\u2713 ${q}`).join('   ')); // what of it is done
+  setText($('hud-ticks'), G.prologue ? '' : (guided() ? leadDone(step).slice(-2) /* the last two: one short line */ : own && own.ticks ? own.ticks() : []).map(q => `\u2713 ${q}`).join('   ')); // what of it is done
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' · done' : ''}`);
   setText($('hud-side'), sides.join('\n'));
