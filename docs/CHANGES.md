@@ -18,6 +18,8 @@
   there are boots as before, or sneakers with an air cushion in the heel, in six colours. You choose them where you make a new hero.
 - **Change clothes in the pause menu**: the hero you already play can put on something else as well: hair, beard, headgear, cape (or no cape), suit,
   shoes and all colours. It works when you stand free on a world; otherwise the button says why not.
+- **People in Limoges wear them too.** You meet them in tracksuits, hoodies and quilted jackets at the football court, by the station, before the city
+  hall, and now and then among those who walk by. They look up when you come near.
 - **Capes now lie on the shoulders**: they start at the neck, run over both shoulders and are held in front by two golden clasps, in every suit, for
   women and men. If you do not want one, press *No cape*, at the top right where you choose your clothes.
 - **Whoever is stuck at the wheel gets help**: after a few seconds a line says which keys get you out, and if that does not work, **R** puts the car back
