@@ -79,8 +79,8 @@ const CAR_LOOK = {
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(abs(det) * normal - gr);
           vec3 dr = lkdrops(p, on); normal = normalize(normal + 0.30 * (dr.x * normalize(sx) + dr.y * normalize(sy)) * dr.z); roughnessFactor = mix(roughnessFactor, 0.06, dr.z * 0.8);
         #endif
-        vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; float rim = pow(1.0 - max(dot(lv, normal), 0.0), 3.0), clean = 1.0 - 0.85 * max(mud, clamp(rust, 0.0, 1.0)), edge = smoothstep(3.0, 14.0, length(fwidth(on)) / max(length(fwidth(p)), 1e-4)) * smoothstep(40.0, 12.0, length(vViewPosition)); lklamps(normal, rr, 70.0, l1, l2);
-        totalEmissiveRadiance += diffuseColor.rgb * l1 * 0.45 + (l2 * (0.05 + 0.5 * rim) + l1 * edge * 0.15 + lkstreet(rr, uCarOut) * (0.22 + 0.9 * rim + 1.0 * edge)) * clean;
+        vec3 lv = normalize(vViewPosition), rr = reflect(-lv, normal), l1, l2; float rim = pow(1.0 - max(dot(lv, normal), 0.0), 3.0), glad = 1.0 + 0.7 * fresh, clean = 1.0 - 0.85 * max(mud, clamp(rust, 0.0, 1.0)), edge = smoothstep(3.0, 14.0, length(fwidth(on)) / max(length(fwidth(p)), 1e-4)) * smoothstep(40.0, 12.0, length(vViewPosition)); lklamps(normal, rr, 70.0 + 110.0 * fresh, l1, l2); diffuseColor.rgb *= mix(1.0, 0.58 + 0.62 * max(dot(lv, normal), 0.0), fresh);   /* metal in the paint: darker where one looks along it */
+        totalEmissiveRadiance += diffuseColor.rgb * l1 * 0.45 + (l2 * (0.05 * glad * glad + 0.5 * rim) + l1 * edge * 0.15 + lkstreet(rr, uCarOut) * (0.22 * glad + 0.9 * rim + 1.0 * edge)) * clean;
       } else if (glass > 0.5) {
         float id = floor(vColor.b * 255.0 + 0.5); vec3 sky = uCarSky;
         #ifdef USE_FOG

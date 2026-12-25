@@ -7,7 +7,7 @@
 
 const WHEELS = { world: null, moving: [], lights: [], onE: null, honkAt: null, list: [], drawn: '', dirty: true, wrecks: [], care: 0, bodies: [], bumpT: 0 };
 const RIDE_NAME = { city: 'the small car', cab: 'the cab', van: 'the van', moped: 'the moped', trike: 'the three-wheeler', bus: 'the bus', tug: 'the tug', trolley: 'the trolleybus', boat: 'the boat', etown: 'the small electric car', family: 'the family car', taxi: 'the taxi' };
-const PAINTS = { city: ['#5d6b74', '#a89f88', '#3f4f44', '#5a2f30', '#6f7170', '#5b4c40'], cab: ['#77602e', '#6e592c', '#7d6632'], van: ['#6f7170', '#a89f88', '#3f4f44', '#5b4c40'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#5f7f68', '#8a6a3c', '#77705f'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#ffffff'], boat: ['#8a5c3a', '#7d5a40', '#8c6a48'], etown: ['#7fb39c', '#c9c8c2', '#a8321f', '#c98f22', '#2a5c94', '#1c1f24'], family: ['#24508a', '#c4c4c0', '#7c1a1c', '#2b2e33', '#1f5a44', '#80868c'], taxi: ['#c4c4c0', '#17191d', '#70767c'] };
+const PAINTS = { city: ['#5d6b74', '#a89f88', '#3f4f44', '#5a2f30', '#6f7170', '#5b4c40'], cab: ['#77602e', '#6e592c', '#7d6632'], van: ['#6f7170', '#a89f88', '#3f4f44', '#5b4c40'], moped: ['#4a5a52', '#6a3c34', '#3c4450', '#7a7462'], trike: ['#5f7f68', '#8a6a3c', '#77705f'], bus: ['#6e2a24'], tug: ['#5a4a22'], trolley: ['#ffffff'], boat: ['#8a5c3a', '#7d5a40', '#8c6a48'], etown: ['#6b8c7e', '#b5b4ae', '#8a2818', '#a37420', '#2a5079', '#1c1f24'], family: ['#213f68', '#b0b0ac', '#5f181a', '#2b2e33', '#22483a', '#70757b'], taxi: ['#b0b0ac', '#17191d', '#646a70'] };
 const onEarth = () => !!(LAND.layout && LAND.layout.city);
 const roadRide = () => (G.kart && VEHICLES[G.kart.kind] && VEHICLES[G.kart.kind].road ? G.kart : null);
 
@@ -87,9 +87,13 @@ function todayOf(c) { // the car of today in the place of this one, or null: { k
 }
 const standsNow = c => { const t = inToday(c.x, c.z) && todayOf(c); return t ? { ...c, ...t } : c; };
 function swapStanding(c, t) { for (const w of c.walls) dropWall(w); Object.assign(c, t); c.at0 = [c.x, c.z]; c.walls = wallsOf(c); WHEELS.dirty = true; WHEELS.swaps = (WHEELS.swaps || 0) + 1; }
+// One taxi waits in the last of the three bays of the rank as soon as that corner is home (nobody parked there before): it comes while you look elsewhere.
+const RANK_TODAY = [{ id: 90201, x: 589.9, z: 380.3, h: 0.03, k: 'taxi', c: PAINTS.taxi[0] }];
+function rankToday(now) { const E = earthProg(); for (const c of RANK_TODAY) if (inToday(c.x, c.z) && (now || !inSight(c.x, c.z)) && !WHEELS.list.some(q => q.id === c.id) && !E.taken.some(q => q.id === c.id) && !(G.kart && G.kart.loan === c.id) && !crowdNear(c.x, c.z, 3).length) addStanding(c, false); }
 function carsComeHome(all) { // while the light runs through a street in every step; otherwise now and then, for what nobody sees
   if (typeof EHOME === 'undefined') return; const run = EHOME.run; if (!run && !all) return; if (run && WHEELS.homing !== run) { WHEELS.homing = run; for (const c of WHEELS.list) { c.lamp = null; if (homePart(c.x, c.z) !== run.n) continue; let d = 34; for (const l of run.L) { const q = Math.hypot(l.x - c.x, l.z - c.z); if (q < d) { d = q; c.lamp = l; } } } }
   for (const c of WHEELS.list) { if (!TODAY_CARS[c.k] || !c.at0 || c.rec || c.dead || c.job || c.leaf || c.clamp || !(run && c.lamp && c.lamp.hs === 1) && !(all && inToday(c.x, c.z) && !inSight(c.x, c.z)) || Math.hypot(c.x - c.at0[0], c.z - c.at0[1]) > 0.4) continue; const p = standingPlan().find(q => q.id === c.id), t = p && todayOf(p); if (t) swapStanding(c, t); }
+  if (all) rankToday(false);
 }
 // A point on a lane, s metres after its beginning.
 function alongLane(l, s, o = {}) { const P = l.pts; for (let i = 0; i + 3 < P.length; i += 2) { const dx = P[i + 2] - P[i], dz = P[i + 3] - P[i + 1], d = Math.hypot(dx, dz); if (s <= d || i + 5 >= P.length) { const t = s / (d || 1); o.x = P[i] + dx * t; o.z = P[i + 1] + dz * t; o.h = Math.atan2(dz, dx); return o; } s -= d; } return o; }
@@ -101,7 +105,7 @@ function dropStanding(rec) { const c = WHEELS.list.find(q => q === rec || q.rec 
 function layWheels() { // when you arrive in the town
   if (WHEELS.world === R.world) for (const c of WHEELS.list) for (const w of c.walls) dropWall(w); // laid out again in the same town: take the old ones away first
   if (typeof lastOff === 'function') lastOff(); WHEELS.world = R.world; WHEELS.falling = WHEELS.lost = null; WHEELS.list = []; WHEELS.wrecks = []; WHEELS.dirty = true; WHEELS.onE = null; const E = earthProg(), b = G.prog.driving; if (b && !G.kart) { delete G.prog.driving; if (b.w === 'earth' && b.k) E.cars.push({ x: b.x / PX, z: b.y / PX, h: b.h, k: b.k, c: b.c }); while (E.cars.length > 4) E.cars.shift(); }
-  const gone = new Set([...E.taken.map(q => q.id), ...E.cars.map(q => q.id)]); if (typeof HOME_CARS !== 'undefined') Object.assign(HOME_CARS, TODAY_CARS); WHEELS.homing = null; for (const c of standingPlan()) if (!gone.has(c.id)) addStanding(standsNow(c), false); for (const c of E.cars) addStanding(c, true); if (typeof layTraffic === 'function') layTraffic();
+  const gone = new Set([...E.taken.map(q => q.id), ...E.cars.map(q => q.id)]); if (typeof HOME_CARS !== 'undefined') Object.assign(HOME_CARS, TODAY_CARS); WHEELS.homing = null; for (const c of standingPlan()) if (!gone.has(c.id)) addStanding(standsNow(c), false); for (const c of E.cars) addStanding(c, true); rankToday(true); if (typeof layTraffic === 'function') layTraffic();
 }
 function borrow(c) {
   const p = G.player, E = earthProg(); dropStanding(c); if (c.rec) E.cars = E.cars.filter(q => q !== c.rec); else if (c.id !== undefined) E.taken.push({ id: c.id, t: Math.round(G.prog.playTime || 0) });
@@ -115,7 +119,7 @@ function towAway(near = 55, now = false) {
 }
 function returnBorrowed(dt) {
   carsComeHome(false); if ((WHEELS.backT = (WHEELS.backT || 0) - dt) > 0) return; WHEELS.backT = 9; towAway(); carsComeHome(true); const E = earthProg(), now = G.prog.playTime || 0, x = G.player.x / PX, z = G.player.y / PX;
-  for (const t of E.taken.slice()) { if (now - t.t < 600 || roadRide() && G.kart.loan === t.id) continue; const c = standingPlan().find(q => q.id === t.id), mine = E.cars.find(q => q.id === t.id); if (!c || Math.hypot(c.x - x, c.z - z) < 150 || mine && Math.hypot(mine.x - x, mine.z - z) < 150) continue; if (mine) { dropStanding(mine); E.cars = E.cars.filter(q => q !== mine); } E.taken = E.taken.filter(q => q !== t); addStanding({ ...standsNow(c), n: 1 }, false); }
+  for (const t of E.taken.slice()) { if (now - t.t < 600 || roadRide() && G.kart.loan === t.id) continue; const c = standingPlan().find(q => q.id === t.id) || RANK_TODAY.find(q => q.id === t.id), mine = E.cars.find(q => q.id === t.id); if (!c || Math.hypot(c.x - x, c.z - z) < 150 || mine && Math.hypot(mine.x - x, mine.z - z) < 150) continue; if (mine) { dropStanding(mine); E.cars = E.cars.filter(q => q !== mine); } E.taken = E.taken.filter(q => q !== t); addStanding({ ...standsNow(c), n: 1 }, false); }
 }
 // One in twenty has somebody asleep on the back seat (lines E086 to E088, js/earthwords.js).
 function wakeSleeper() { G.kart.nap = { t: 2.5, n: 0 }; }

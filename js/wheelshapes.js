@@ -139,7 +139,7 @@ const WHEEL_VARY = 'attribute vec4 aK; varying vec4 vKn;\n', WHEEL_CORNER = 'vKn
 function wheelCoat(s, lamp) {
   if (s.uniforms.uHill) s.uniforms.uEarthH = EARTH_H; s.uniforms.uLampOn = WS.u.uLampOn; s.uniforms.uWet = WS.u.uWet; s.vertexShader = WHEEL_VARY + s.vertexShader.replace('#include <color_vertex>', WHEEL_CORNER);
   s.fragmentShader = 'uniform float uLampOn, uWet; varying vec4 vKn;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vKn.z * (1.0 - 0.45 * uWet * step(0.1, vKn.x));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vKn.w * 0.6;')
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += (${lamp}) * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? (gk > 2.1 ? vec3(1.0, 0.035, 0.02) * 1.9 : vec3(1.0, 0.05, 0.015) * 1.1) : gk > 0.5 ? (gk > 1.1 ? vec3(1.0, 0.955, 0.88) : vec3(1.0, 0.74, 0.36)) * 2.6 : vec3(0.0));`);
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n float gk = vKn.y; totalEmissiveRadiance += (${lamp}) * (gk > 2.5 ? vColor.rgb * 0.9 : gk > 1.5 ? (gk > 2.1 ? vec3(1.0, 0.008, 0.010) * 1.05 : vec3(1.0, 0.05, 0.015) * 1.1) : gk > 0.5 ? (gk > 1.1 ? vec3(1.0, 0.955, 0.88) : vec3(1.0, 0.74, 0.36)) * 2.6 : vec3(0.0));`);
   if (typeof carLook === 'function') carSkin(s);
 }
 function wheelPaint() {

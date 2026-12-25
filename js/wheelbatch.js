@@ -8,7 +8,7 @@ const WB_TRI = 44, WB_V = WB_TRI * 3, WB_W = 1024, WB_THINGS = 512, WB_MOST = 50
 
 const wbPicture = (d, w, h) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 function wbGrow(points) { // more room: the old numbers come along
-  const rows = Math.ceil(points / WB_W); if (rows <= WB.rows) return; WB.rows = Math.max(rows + 8, 216);
+  const rows = Math.ceil(points / WB_W); if (rows <= WB.rows) return; WB.rows = Math.max(rows + 8, 336);
   for (const n of ['a', 'b']) { const old = WB[n], d = new Float32Array(WB_W * WB.rows * 4); if (old) { d.set(old.image.data); old.dispose(); } WB[n] = wbPicture(d, WB_W, WB.rows); if (WS.u['uForm' + n]) WS.u['uForm' + n].value = WB[n]; else WS.u['uForm' + n] = { value: WB[n] }; track(WB[n]); }
 }
 // slope of the skin in one number: the ball folded onto a square, twelve bits each way; stuff in one number: painted, lamp kind, roughness, metal
