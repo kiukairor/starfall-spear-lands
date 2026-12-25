@@ -266,12 +266,12 @@ function folkOutfit(base, o, figure) {
     const street = Object.keys(STREET_TOPS).find(k => w.has(k)), coat = street ? STREET_TOPS[street] : w.has('robe') ? 'top_robe' : w.has('coat') ? o.plain || hood || w.has('long') ? 'top_coat' : 'top_jacket' : o.puff || w.has('parka') ? 'top_parka' : w.has('tails') ? 'top_tails' : w.has('jacket') ? 'top_jacket' : w.has('vest') ? 'top_vest' : null;
     add('top_shirt'); if (coat) add(coat, 'top_jacket');
     if (coat === 'top_coat') { w.add('belt'); if (!hood) w.add('cowl'); } /* a belt covers the seam at the waist of the long coat; its hood hangs down behind */ else if (coat === 'top_jacket' && (w.has('coat') || o.puff) && !hood && !w.has('scarf') && !w.has('ruff')) w.add('cowl');
-    if (w.has('skirt')) add('bottom_skirt'); add(...(w.has('trackpants') ? ['bottom_track'] : w.has('loose') ? ['bottom_loose'] : []), 'bottom_trousers'); add(...(w.has('kicks') ? ['shoes_kicks'] : []), 'shoes_boots'); if (street) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'pads']) w.delete(k); if (street === 'hoodie' && !o.cape && !hood && !w.has('pack')) add('top_hood'); /* the hood let down; a cape or a pack lies where it would hang */ // legs stay under a skirt: the hem swings
+    if (w.has('skirt')) add('bottom_skirt'); add(...(w.has('trackpants') ? ['bottom_track'] : w.has('loose') ? ['bottom_loose'] : []), 'bottom_trousers'); add(...(w.has('kicks') ? ['shoes_kicks'] : []), 'shoes_boots'); if (street) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'pads']) w.delete(k); if (street === 'hoodie' && !o.cape && !hood && !w.has('pack') && !w.has('rucksack') && o.hat !== 'headscarf') add('top_hood'); /* the hood let down; a cape or a pack lies where it would hang */ // legs stay under a skirt: the hem swings
   }
   if (L.includes('top_robe') || L.includes('top_parka')) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'scarf']) if (k !== 'scarf' || L.includes('top_parka')) w.delete(k); // these bring their own collar
   if (o.cape) { w.delete('cowl'); const i = L.indexOf('top_parka'); if (i >= 0) L[i] = 'top_parka_cape'; } // the cape lies where a hood would hang
   if (L.includes('top_coat')) w.delete('apron'); // under a coat it would only show as a rag
-  for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + (k === 'scarf' && base.kind === 'man' && L.some(q => /^top_(coat|jacket|vest|tails)/.test(q)) && typeof WEAR !== 'undefined' ? 'scarf_over' : k));
+  for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'rucksack', 'tote', 'phones', 'pads', 'apron']) if (w.has(k)) add('wear_' + (k === 'scarf' && base.kind === 'man' && L.some(q => /^top_(coat|jacket|vest|tails)/.test(q)) && typeof WEAR !== 'undefined' ? 'scarf_over' : k));
   if (w.has('glasses')) add('face_goggles', 'face_glasses'); if (o.mask) add('face_mask');
   const beard = ['short', 'long', 'moustache'].includes(o.beard) ? add('beard_' + o.beard, 'beard_short') : null;
   let hat = o.hat && o.hat !== 'none' ? FOLK_HATS[o.hat] || o.hat : w.has('hood') ? 'hood' : null; if (hat === 'visor' && figure === 'trooper' && !o.plain) hat = 'trooper';
@@ -328,18 +328,24 @@ function folkCut(base, fit, faces) {
   const cut = { hi: make(false), lo: make(true) }; FOLK.cuts.set(key, cut); return cut;
 }
 const folkBuild = (o, figure, heavy) => { const b = buildOf(o, figure); return b && heavy ? Object.assign({}, b, { belly: 0 }) : b; };
-function dressFolk(base, root, o, figure) {
-  let main = null; root.traverse(q => { if (q.isSkinnedMesh) main = q; });
-  const fit = folkOutfit(base, o, figure), heavy = figure === 'stout' ? 1 : folkCan(base, 'body_stout') ? clamp(((o.build && o.build.belly) || 0) * 0.55, 0, 1) : 0, cut = folkCut(base, fit, Object.assign(folkFaces(base, o), heavy ? { body_stout: heavy } : null)), C = h => new THREE.Color(h), man = base.kind === 'man', w = o.wear || [], outer = w.some(k => ['coat', 'robe', 'jacket', 'vest', 'tails', 'parka', 'hood'].includes(k)) || o.puff, over = o.over || o.shirt || '#4a5d74';
+// The colours of somebody: the fifteen of the table, and the scale of the street clothes. Called again when a body gets other clothes of the same cut (js/today.js).
+function folkColours(base, o, figure, fit) {
+  const C = h => new THREE.Color(h), man = base.kind === 'man', w = o.wear || [], outer = w.some(k => ['coat', 'robe', 'jacket', 'vest', 'tails', 'parka', 'hood'].includes(k)) || o.puff, over = o.over || o.shirt || '#4a5d74';
   const cloth = (h, k = 1) => { const c = sunBleached(C(h)), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; return c.multiplyScalar((l > 0.22 ? (0.22 + (l - 0.22) * 0.5) / l : 1) * 0.68 * k / (base.extras.clothMean || 0.55)); }, skin = folkSkin(o.skin || '#b57f5a').multiplyScalar(1 / (base.extras.skinMean || 0.5)), hair = folkHair(o.hairColor || '#33241a'), T = Array.from({ length: 15 }, () => C('#ffffff'));
   T[DYE.skin] = skin; T[DYE.hair] = hair.clone().multiplyScalar(1 / (base.extras.clothMean || 0.55)); T[DYE.lash] = C('#1a120d').lerp(hair, 0.15).lerp(skin, 0.06); T[DYE.brow] = hair.clone().multiplyScalar(0.75 / (base.extras.clothMean || 0.55)); if (hair.g > 0.12) T[DYE.brow].lerp(skin, 0.4).multiplyScalar(0.8); T[DYE.top] = cloth(outer && man ? o.under || '#a89d8a' : o.shirt || '#8d8472'); T[DYE.over] = cloth(over); T[DYE.bottom] = cloth(o.pants || '#41372c'); T[DYE.shoes] = cloth(o.boots || '#3a2e24'); T[DYE.trim] = cloth(o.trim || '#5a4530'); T[DYE.under] = cloth(o.under || '#a89d8a'); T[DYE.hat] = cloth(o.hatColor || shadeHex(over, -0.1)); T[DYE.accent] = o.accent && o.accent !== 'none' ? C(o.accent) : C('#1c1d20'); T[DYE.armor] = cloth(o.armor || '#5a5a60');
   const street = fit.list.some(k => /^(top_(track|hoodie|puffer)|bottom_(track|loose)|shoes_kicks)$/.test(k)) || /^hat_(cap|capback|beanie)$/.test(fit.hat || '') ? streetColours(o, cloth) : null; if (fit.list.includes('bottom_track')) T[DYE.bottom] = T[DYE.over].clone(); if (fit.list.includes('shoes_kicks')) T[DYE.shoes] = cloth(KICKS[(o.street || {}).kicks] ? o.street.kicks : KICKS_FIRST);
   if (fit.hat === 'hat_crown') T[DYE.hat] = cloth('#b48a3a', 1.25); else if (fit.hat === 'hat_viking') { T[DYE.hat] = cloth('#7c7f84'); T[DYE.trim] = cloth('#8a6f42'); T[DYE.under] = cloth('#cfc3a6'); }
   if (fit.list.includes('top_armor')) { const a = o.armor || shadeHex(over, 0.2); T[DYE.over] = cloth(a); T[DYE.under] = cloth('#34373a'); T[DYE.shoes] = cloth(shadeHex(a, -0.3)); T[DYE.trim] = cloth(o.trim || '#3f342a'); }
+  return { T, street };
+}
+function dressFolk(base, root, o, figure) {
+  let main = null; root.traverse(q => { if (q.isSkinnedMesh) main = q; });
+  const fit = folkOutfit(base, o, figure), heavy = figure === 'stout' ? 1 : folkCan(base, 'body_stout') ? clamp(((o.build && o.build.belly) || 0) * 0.55, 0, 1) : 0, cut = folkCut(base, fit, Object.assign(folkFaces(base, o), heavy ? { body_stout: heavy } : null)), C = h => new THREE.Color(h);
+  const { T, street } = folkColours(base, o, figure, fit);
   const m = folkMaterial(base, o, T, { street, shave: new THREE.Vector2(o.beard === 'stubble' ? 0.55 : fit.beard && fit.beard !== 'beard_moustache' ? 0.9 : figure !== 'woman' && !o.plain ? 0.2 : 0, fit.bald && (!fit.hat || o.plain) ? 0.4 : 1), build: o.plain && !o.build ? null : folkBuild(o, figure === 'trooper' ? 'man' : figure, heavy), iris: C(o.eyes && !o.glowEyes ? o.eyes : '#4a3423'), glowEye: o.glowEyes ? C(o.eyes).multiplyScalar(2.2) : null });
   main.geometry = cut.hi; main.material = m; main.bind(main.skeleton, base.bind); main.castShadow = false; main.receiveShadow = true; main.frustumCulled = true;
   const sh = new THREE.SkinnedMesh(cut.lo, SHADOW_ONLY); sh.bind(main.skeleton, base.bind); sh.castShadow = true; sh.layers.set(2); sh.position.copy(main.position); sh.quaternion.copy(main.quaternion); sh.scale.copy(main.scale); main.parent.add(sh);
-  LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; return main;
+  LODS.push({ m: main, lo: cut.lo, hi: cut.hi, at: 9.5, lost: 0 }); main.fit = fit; main.dye = more => { const c = folkColours(base, Object.assign({}, o, more), figure, fit), u = m.shape; c.T.forEach((q, i) => u.tint.value[i].copy(q)); if (c.street) c.street.forEach((q, i) => u.streetC.value[i].copy(q)); }; return main;
 }
 // White hair is light grey: it has to leave room for its own light.
 function folkHair(hex) { const c = new THREE.Color(hex), l = 0.25 * c.r + 0.65 * c.g + 0.1 * c.b; if (l < 0.02) c.lerp(new THREE.Color(0.031, 0.0225, 0.017), 0.88); return c.multiplyScalar(l > 0.2 ? (0.2 + (l - 0.2) * 0.55) / l : 1); } // and black hair is a very dark brown
