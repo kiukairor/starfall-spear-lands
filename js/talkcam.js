@@ -2,7 +2,7 @@
 // It glides over from whatever view you play in and back again. Radio voices (nobody there to look at) leave the view alone.
 const TALK = { k: 0, who: null, side: 1, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 62, base: 0, h: new THREE.Vector3(), a: new THREE.Vector3(), q: new THREE.Quaternion(), cam: new THREE.PerspectiveCamera() };
 function talkPartner() {
-  const d = G.dialogue; if (!d || !d.lines || pageShip((d.lines[d.i] || [])[0]) || G.cine || G.flight || G.kart || !G.running) return null;
+  const d = G.dialogue; if (!d || !d.lines || pageShip((d.lines[d.i] || [])[0]) || herLines() || G.cine || G.flight || G.kart || !G.running) return null;
   const all = R.chair && R.chair.man && R.chair.g.parent && R.chair.g.visible ? [...R.npcViews, { npc: { id: 'voss' }, model: R.chair.man }] : R.npcViews, near = id => all.find(v => v.npc.id === id && v.model.visible && v.model.userData.kind === 'human' && (v.model.getWorldPosition(TALK.h), Math.hypot(TALK.h.x - G.player.x / PX, TALK.h.z - G.player.y / PX) < (PAGE.away ? 8.5 : 6))), now = (d.lines[d.i] || [])[0];
   return near(now) || TALK.who && d.lines.some(l => l[0] === TALK.who) && near(TALK.who) || d.lines.map(l => near(l[0])).find(Boolean) || null;
 }
