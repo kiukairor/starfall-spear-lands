@@ -29,10 +29,10 @@ function sendWarden(colette) {
 }
 // Straight to you if she can see you, else along the streets; she knows them all. But she does not know where you are: she rides to the place where one of them saw you last, and from there to the next corners.
 const wardenSees = (x, z, X, Z) => walkLine(x * PX, z * PX, X * PX, Z * PX); // walkLine wants the units of the game: given metres, it let her see through every wall within 30 m, and nothing at all beyond
-const WARDEN_FAR = 60; // metres she can see at night in the rain
+const WARDEN_FAR = 45; // metres she can see at night in the rain
 function wardenGoal(w, x, z) { // where to, as long as she does not see you
   const L = WA.last || (WA.last = { x, z }); if (w.no !== L) { w.no = L; w.look = null; } const g = w.look || L; if (Math.hypot(g.x - w.x, g.z - w.z) > 7) return [g.x, g.z];
-  const N = earthLanes().nodes.filter(n => { const d = Math.hypot(n.x - L.x, n.z - L.z); return n !== w.look && d > 12 && d < 75 && earthPiece(n.x, n.z) === w.piece; }); w.look = N.length ? N[Math.floor(Math.random() * N.length)] : L; w.way = null; return [w.look.x, w.look.z];
+  const N = earthLanes().nodes.filter(n => { const d = Math.hypot(n.x - L.x, n.z - L.z); return n !== w.look && d > 12 && d < 50 && earthPiece(n.x, n.z) === w.piece; }); w.look = N.length ? N[Math.floor(Math.random() * N.length)] : L; w.way = null; w.stay = 3; /* she stops and looks round */ return [w.look.x, w.look.z];
 }
 function wardenAim(w, tx, tz) {
   if (wardenSees(w.x, w.z, tx, tz)) { w.way = null; return [tx, tz]; }
@@ -56,7 +56,7 @@ function stepWardens(dt) {
   if (WA.piece >= 0 && piece !== WA.piece && n > 0 && WA.list.length) { const w = WA.list.reduce((a, b) => (a.d < b.d ? a : b)); if (w.d < 60) roadLine('E083'); for (const q of WA.list) { q.leave = true; q.stay = 2.5; } WA.k = 0; WA.unseen = 0; WA.writing = null; } WA.piece = piece;
   if (n > 0 && !G.cine && !G.dialogue) { const need = n, have = WA.list.filter(w => !w.leave).length; if (have < need && (WA.sendT = (WA.sendT ?? 2.5) - dt) <= 0) { WA.sendT = 2.5; sendWarden(n === 3 && !WA.list.some(w => w.colette && !w.leave)); } }
   let seen = false, near = null; for (let i = WA.list.length - 1; i >= 0; i--) { const w = WA.list[i]; if (!stepWarden(w, dt)) { WA.list.splice(i, 1); continue; } if (w.leave) continue; w.sees = w.d < WARDEN_FAR && !(k && k.kind === 'boat') && wardenSees(w.x, w.z, x, z); if (w.sees) { seen = true; WA.last = { x, z }; if (!w.saw && w.d < 40) { w.saw = 1; wardenWhistle(w.d, nearEar(w).pan); } } if (!near || w.d < near.d) near = w; }
-  if (n > 0 && !WA.writing) { if (seen) { WA.unseen = 0; WA.found = true; } else { WA.unseen += dt; if (WA.unseen > (WA.found ? 12 : 45)) dropWardens(); } WA.calm += dt; if (WA.calm > 90) dropWardens(); }
+  if (n > 0 && !WA.writing) { if (seen) { WA.unseen = 0; WA.found = true; } else { WA.unseen += dt; if (WA.unseen > (WA.found ? 12 : 28)) dropWardens(); } WA.calm += dt; if (WA.calm > 90) dropWardens(); }
   // caught: standing beside one for two seconds. Four seconds of writing. The ticket goes under the wiper.
   const W = WA.writing; if (!W && near && k && k.kind !== 'boat' && near.d < 3 + VEHICLES[k.kind].road.len / 2 && Math.abs(k.speed) < 0.6 * PX) { WA.beside = (WA.beside || 0) + dt; if (WA.beside > 2) { WA.writing = near; WA.writeT = 4 + (WA.longer || 0); WA.beside = 0; if (!WA.said.stay) { WA.said.stay = 1; } if (near.colette || !E.tickets) roadLine('E081'); } } else if (!W) WA.beside = 0;
   if (W) { if (!k || Math.abs(k.speed) > 1.4 * PX) { WA.writing = null; WA.longer = Math.min(6, (WA.longer || 0) + 2); tut(1, 'away'); } else { const t0 = WA.writeT; WA.writeT -= dt; if (canPlay() && Math.floor(t0 * 5) !== Math.floor(WA.writeT * 5)) hiss(0.05, 0.03, 'highpass', 3800, 3000, 0, 0, 0.8); if (WA.writeT <= 0) { const c = WA.why; E.tickets++; k.tickets = (k.tickets || 0) + 1; WA.longer = 0; if (canPlay()) hiss(0.12, 0.12, 'bandpass', 1800, 900, 0, 0, 0.9); if (k.tickets >= 11) { roadLine('E084'); k.clamped = true; } else if (c !== 'bump' && E.tickets % 3 === 1) roadLine('E082'); dropWardens(); saveGame(); } } }
