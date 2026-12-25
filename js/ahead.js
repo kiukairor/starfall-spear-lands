@@ -7,7 +7,7 @@
 //   what the last picture will need           the window on Earth is built early (aheadWindow) and waits for its film
 //   what the next world needs                 most of it is what this world has, under the other fog (fogKind, js/look.js): aheadHaven
 //   who comes when the film is over            aheadFoes
-const SOON = { jobs: [], begun: null, at: 0, scan: 0, had: new WeakMap(), where: '', held: [], stage: '', on: true, made: 0, par: undefined, clock: 0, ts: 0, from: 0, last: -1e9, cut: null, may: false, rush: false, guests: new Set(), win: null };
+const SOON = { jobs: [], begun: null, at: 0, scan: 0, had: new WeakMap(), where: '', held: [], stage: '', on: true, made: 0, par: undefined, clock: 0, ts: 0, from: 0, last: -1e9, cut: null, may: false, rush: false, shut: false, shutAt: 0, guests: new Set(), win: null };
 const aheadDue = () => SOON.on && !!G.prog && G.running && !G.title && !G.paused && (!!G.told || stepFrom('keys') && !stepFrom('done')) && !!R.renderer && !!R.renderer.compile && !!R.renderer.info.programs && !!POST.rt;
 
 // ---------- One thing at a time ----------
@@ -46,13 +46,19 @@ function aheadLet() { const L = R.renderer.info.programs; for (const p of SOON.h
 // How often. Whoever begins the game right beside the five stones has ten seconds: what Pyra itself needs goes without a pause. Behind white or black, and in the first picture after a cut, nobody can tell; in a film or a talk, where little moves, more often than in the flight. What the next world needs is never asked for while somebody walks.
 function aheadDark() { const F = G.flight, full = id => { const e = $(id); return !!e && parseFloat(e.style.opacity || 0) > 0.97; }, L = $('landing'); return !!F && F.white > 0.8 || full('cloud') || full('nightfall') || !!L && L.classList.contains('on'); }
 function aheadMay(j) { const A = SOON, still = G.cine || G.dialogue; return A.may || A.rush && !j.hold || A.clock - A.last > (still ? 700 : G.flight ? 1000 : j.hold ? 1e9 : 1500); }
-// The last flight begins behind white, and the card has to make some twenty programs for its first picture. The white opens only when that picture is really there: the card is asked, never longer than three seconds. Till then, and for a second after, nothing else is wanted of it.
-function aheadCaught(F, go) {
-  const r = R.renderer, gl = r && r.getContext && r.getContext(), t = performance.now(); let s = null; if (gl && gl.fenceSync) { s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
-  const look = () => { const on = G.flight === F; if (on && s && performance.now() - t < 3000 && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) { requestAnimationFrame(look); return; } if (s) gl.deleteSync(s); F.shut = false; SOON.last = SOON.clock; if (on) go(); }; look();
+// The last flight and the landing after it begin behind white, and the card has to make programs for their first picture. The white opens only when that picture is really there (on Light it comes later). If it took long, the card stops once more some ten pictures after it, nobody knows why: then the white also waits for twenty pictures and five even ones at the end, never longer than two seconds. Till then, and for a second after, nothing else is wanted of the card.
+function aheadCaught(on, go) {
+  const r = R.renderer, gl = r && r.getContext && r.getContext(), info = r && r.info && r.info.render, t = performance.now(), A = SOON, gaps = []; let s = null, n = 0, f = 0, was = t, long = 0, at = 0, seen = 0; A.shut = true; Promise.resolve().then(() => { f = info ? info.frame : 0; was = performance.now(); });
+  const look = () => {
+    const now = performance.now(), ask = on() && gl && gl.fenceSync && now - t < 12000, gap = now - was; was = now; long = Math.max(long, gap); gaps.push(gap); if (gaps.length > 5) gaps.shift(); let wait = ++n < 2;
+    if (ask && !s) { wait = true; if (n > 1 && info.frame !== f && !(LIGHT.on && LIGHT.until)) { s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); at = now; } }
+    else if (ask && now - at < 2000) { seen++; const top = Math.max(...gaps); wait = gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED || long > 400 && (seen < 20 || top > 50 && top > 2 * Math.min(...gaps)); }
+    if (wait) { requestAnimationFrame(look); return; }
+    if (s) gl.deleteSync(s); A.shut = false; A.last = A.clock; if (on()) go();
+  }; requestAnimationFrame(look);
 }
 function aheadStep() { // once in every picture, after it was drawn
-  if (G.flight && G.flight.shut) return;
+  if (SOON.shut) return;
   const A = SOON, c = G.cine, shot = c ? c.shots[c.i] : null, cut = !!shot && shot !== A.cut; A.cut = shot;
   if (A.begun) { if (!aheadReady(A.begun)) return; if (A.begun.program) A.begun.getUniforms(); A.begun = null; if (A.clock - A.from > 40) A.last = A.clock; /* one that the browser still had is there at once and does not count */ return; }
   A.may = cut || aheadDark();
