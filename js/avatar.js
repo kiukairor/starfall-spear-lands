@@ -9,9 +9,11 @@ const AVATAR_OPTIONS = [
   { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#17130f', '#33241a', '#4c3423', '#6e4d31', '#9a7850', '#bfa273', '#5e2d1b', '#86482a', '#86817a', '#d2ccc0'] },
   { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#2b1c12', '#5b3d22', '#7a6238', '#56704e', '#4f7490', '#7d858a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
-  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown']] },
-  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored']] },
+  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown'], ['cap', 'Cap'], ['capback', 'Cap backwards'], ['beanie', 'Beanie']] },
+  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored'], ['track', 'Tracksuit'], ['hoodie', 'Hoodie'], ['puffer', 'Puffer']] },
   { field: 'cape', label: 'Cape', type: 'swatch', none: 'No cape', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
+  { field: 'shoes', label: 'Shoes', type: 'choice', values: [['boots', 'Boots'], ['sneakers', 'Sneakers']] },
+  { field: 'shoeColor', label: 'Sneakers', type: 'swatch', values: ['#b9b4a6', '#34373c', '#4b6672', '#6d3a33', '#5c6449', '#716682'] },
   { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
   { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#4a5d74', '#7c3d35', '#566548', '#574c62', '#94713f', '#35353a', '#bfb7a6', '#466668', '#6b5540'] },
   { field: 'pants', label: 'Trousers', type: 'swatch', values: ['#41372c', '#343d4c', '#4a4a48', '#5f4a34', '#3f4a38', '#a99d86'] },
@@ -32,7 +34,7 @@ function calmColours(av) { for (const f in OLD_COLOURS) if (av && av[f] in OLD_C
 function optionValues(opt) { return opt.values.map(v => (Array.isArray(v) ? v[0] : v)); }
 
 function defaultAvatar() {
-  return { name: 'Hero', skin: '#d6a886', figure: 'man', face: 'a', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
+  return { name: 'Hero', skin: '#d6a886', figure: 'man', face: 'a', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', shoes: 'boots', shoeColor: '#b9b4a6', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
 }
 
 function randomAvatar(name = 'Hero') {
@@ -41,8 +43,19 @@ function randomAvatar(name = 'Hero') {
   if (Math.random() < 0.5 || av.figure === 'woman') av.beard = 'none';
   if (Math.random() < 0.4) av.headgear = 'none';
   if (Math.random() < 0.5) av.cape = 'none';
+  const street = ['track', 'hoodie', 'puffer'].includes(av.suit), soft = ['cap', 'capback', 'beanie'];
+  if (street) { if (Math.random() < 0.45) return Object.assign(av, pick(STREET_LOOKS), { cape: 'none' }); if (Math.random() < 0.85) av.cape = 'none'; if (Math.random() < 0.85) av.shoes = 'sneakers'; if (!soft.includes(av.headgear) && Math.random() < 0.8) av.headgear = pick(['none', ...soft]); }
+  else if (av.suit !== 'jacket' && av.suit !== 'worker') { av.shoes = 'boots'; if (soft.includes(av.headgear)) av.headgear = 'none'; } // no cap over armour
   return av;
 }
+
+// Ready-made street looks for "Surprise me"; face, hair and build stay as they fell.
+const STREET_LOOKS = [
+  { suit: 'track', headgear: 'cap', shoes: 'sneakers', shoeColor: '#b9b4a6', outfit: '#35353a', pants: '#7c3d35', accent: 'none' },
+  { suit: 'hoodie', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#34373c', outfit: '#466668', pants: '#4a4a48', accent: 'none' },
+  { suit: 'puffer', headgear: 'none', shoes: 'sneakers', shoeColor: '#5c6449', outfit: '#6b5540', pants: '#343d4c', accent: 'none' },
+  { suit: 'track', headgear: 'capback', shoes: 'sneakers', shoeColor: '#4b6672', outfit: '#4a5d74', pants: '#343d4c', accent: 'none' },
+];
 
 // Looks the creator opens with; "Surprise me" goes fully random.
 const FIRST_LOOKS = [

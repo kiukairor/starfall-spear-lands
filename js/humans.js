@@ -515,7 +515,7 @@ function makeRealHuman(o, figure) {
     mesh(sphere(0.045, 8, 6), o.accent ? neon(o.accent) : metalMat('#c8ccd0'), 0.1, -0.14, 0.03, sockets.foreL);
   }
   root.userData = {
-    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, lamp: base.folk ? skin.material.shape.lamp : null, who: o.face === 'sera' ? 'magpie' : o.face || null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
+    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, lamp: base.folk ? skin.material.shape.lamp : null, kicks: !!skin.fit && skin.fit.list.includes('shoes_kicks'), who: o.face === 'sera' ? 'magpie' : o.face || null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
     hands: [sockets.gripR, sockets.gripL], points: [sockets.pointR, sockets.pointL], elbows: [sockets.foreR, sockets.foreL],
     held: held ? grip : null, gunHeld: held === 'gun', longHeld: held === 'staff' || held === 'spear' ? held : null,
     head, chest: sockets.chest, height: 2.0 * s, scale: s, seed: Math.random() * 10,
