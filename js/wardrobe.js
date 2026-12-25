@@ -71,11 +71,12 @@ const WEAR = {
     pen.net(k, 'cloth', 40, 12, at, false, [9, 3], null, true); const c = pen.done(); c.rim = Array.from({ length: 26 }, (_, i) => at(0.03 + 0.94 * i / 25, 0.13)); return c;
   },
   // Work jacket turned into something for the cold: thicker, stitched across, longer, with the fur of its hood round the neck.
-  top_parka(base) {
+  top_parka_cape(base) { return WEAR.top_parka(base, true); }, // without the hood on the back: there lies a cape
+  top_parka(base, capped) {
     const q = base.pieces.top_jacket, up = base.up, T = wearBody(base, true), pen = new WearPen(base), j = Object.assign({}, q, { pos: q.pos.slice() }), P = j.pos; for (let i = 0; i < P.length; i += 3) { const x = Math.abs(P[i]) * up, y = P[i + 1] * up, on = q.part[i / 3 * 4] === DYE.over ? 1 : 0, along = x > 0.24 ? x : y, w = on * (0.010 + 0.007 * Math.abs(Math.sin(along * Math.PI / 0.088))) * (x > 0.24 ? 1 - 0.7 * folkEase(0.66, 0.74, x) : 1) * folkEase(1.53, 1.44, y); for (let e = 0; e < 3; e++) P[i + e] += q.nor[i + e] * w / up; }
     if (q.morph) j.morph = q.morph; smoothPiece(j); const sk = wearSkirt(base); let hem = 9; for (let i = 1; i < q.pos.length; i += 3) hem = Math.min(hem, q.pos[i] * up);
     pen.net(WEAR_STUFF('over', 'cloth'), 'cloth', 44, 7, (s, t) => { const a = 0.10 + s * (TAU - 0.20), y = mix(hem + 0.10, 0.74, t), r = T.over(a, Math.max(y, hem + 0.03)) + 0.017 + 0.020 * t + 0.006 * Math.abs(Math.sin(t * 7)) + 0.004 * wearWave(a, 0); return [Math.sin(a) * r, y, T.zc + Math.cos(a) * r]; }, false, [10, 2], sk, true);
-    const c = WEAR.wear_cowl(base, true, 0.018), f = new WearPen(base), fur = WEAR_STUFF('under', 'fur'); f.tube(fur, 'cloth', c.rim, s => 0.014 * Math.sin(Math.PI * clamp(s * 0.96 + 0.02, 0, 1)) ** 0.4, false, 34, 6, [10, 1]); wearFur(f, fur, c.rim, 0.034, 900, 11); return folkMorphed(folkJoin([j, pen.done(), c, f.done()]), [j]);
+    if (capped) return folkMorphed(folkJoin([j, pen.done()]), [j]); const c = WEAR.wear_cowl(base, true, 0.018), f = new WearPen(base), fur = WEAR_STUFF('under', 'fur'); f.tube(fur, 'cloth', c.rim, s => 0.014 * Math.sin(Math.PI * clamp(s * 0.96 + 0.02, 0, 1)) ** 0.4, false, 34, 6, [10, 1]); wearFur(f, fur, c.rim, 0.034, 900, 11); return folkMorphed(folkJoin([j, pen.done(), c, f.done()]), [j]);
   },
   // Work clothes under a long gown with deep folds, a sash, and two bands down the front.
   top_robe(base) {
@@ -128,6 +129,6 @@ const WEAR = {
   },
 };
 function folkMorphed(j, parts) { const n = j.pos.length / 3, q = parts[0]; if (q.morph) { j.morph = {}; for (const k in q.morph) { const d = new Float32Array(n * 3); d.set(q.morph[k]); j.morph[k] = d; } } return j; } // the body's own changes of shape stay with the piece they came with
-const WEAR_HIDES = { top_robe: { hides: ['torso', 'arms', 'forearms', 'top_shirt', 'legs', 'bottom_trousers'] }, top_parka: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] } };
+const WEAR_HIDES = { top_robe: { hides: ['torso', 'arms', 'forearms', 'top_shirt', 'legs', 'bottom_trousers'] }, top_parka: { hides: ['torso', 'arms', 'forearms', 'top_shirt'] } }; WEAR_HIDES.top_parka_cape = WEAR_HIDES.top_parka;
 Object.assign(FOLK.hides, WEAR_HIDES);
 function makeWear(base, name) { if (!base.folk || !WEAR[name] || !base.pieces.top_jacket || !base.pieces.top_shirt) return null; try { return base.pieces['made_' + name] || (base.pieces['made_' + name] = WEAR[name](base)); } catch (e) { console.warn('Not made:', name, e.message); return null; } }

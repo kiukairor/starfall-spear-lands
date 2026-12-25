@@ -581,7 +581,6 @@ function poseHero(u, w, p, t) {
 }
 
 function syncHero() {
-  CAPE.capeTime.value = viewTime();
   const p = G.player, prog = G.prog;
   const key = heroKey(prog.avatar) + HUMANS.version;
   if (R.heroKey !== key) {
@@ -598,8 +597,6 @@ function syncHero() {
     R.weaponId = w.id;
   }
   const u = stepPhase(R.hero, p.x, p.y);
-  const run = clamp(Math.hypot(p.x - (R.capeX ?? p.x), p.y - (R.capeY ?? p.y)) / PX / Math.max(R.ldt, 0.004) / 8, 0, 1);
-  if (R.ldt > 0) { CAPE.capeRun.value += ((G.title ? 0.22 + 0.1 * Math.sin(viewTime() * 0.9) : run) - CAPE.capeRun.value) * Math.min(1, R.ldt * 5); R.capeX = p.x; R.capeY = p.y; }
   R.hero.position.set(p.x / PX, (p.lift || 0) - swimSink(p), p.y / PX);
   syncKart(u);
   if (G.kart) { syncHeroExtras(p); return; }

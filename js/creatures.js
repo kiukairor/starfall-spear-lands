@@ -556,9 +556,8 @@ BODY_OF.hive_egg = 'egg'; BODY_SCALE.hive_egg = 1.1;
 BODIES.kit_raxa = { cell: 0.013, hide: 'metal', sculpt(S) {
   S.bone('b', 0, 0, 0); const P = (c, r = 0.45, m = 0.3) => S.paint(c, { rough: r, metal: m }), D = '#24242a';
   P('#2a282c', 0.7, 0.55); sides((i, g) => { S.ball('b', [g * 0.24, 0.0, 0], [0.13, 0.1, 0.13], 0.01, [0, 0, g * -0.4]); S.carve(q => q.cutBlock('b', [g * 0.2, -0.12, 0], [0.2, 0.08, 0.3], 0.01)); S.block('b', [g * 0.3, 0.07, 0], [0.07, 0.02, 0.1], 0.012, 0.01, [0, 0, g * -0.5]); });
-  P(D, 0.5, 0.6); S.block('b', [0, -0.12, -0.19], [0.17, 0.18, 0.07], 0.04, 0.02); P('#5a1d1c', 0.9, 0); S.block('b', [0, -0.05, -0.26], [0.1, 0.12, 0.03], 0.02, 0.01); sides((i, g) => { P(D, 0.5, 0.6); S.limb('b', [g * 0.13, -0.05, -0.24], [g * 0.2, -0.38, -0.3], 0.062, 0.045, 0.015); S.paint('#ff8a3c', { glow: 2.6 }); S.ball('b', [g * 0.203, -0.4, -0.303], [0.034, 0.02, 0.034], 0.003); });
-  // The shoulder cannon.
-  P(D, 0.45, 0.6); S.limb('b', [-0.22, 0.02, -0.16], [-0.27, 0.24, -0.1], 0.045, 0.04, 0.02); S.block('b', [-0.27, 0.27, -0.06], [0.07, 0.065, 0.17], 0.025, 0.012); P('#5a1d1c', 0.9, 0); S.block('b', [-0.27, 0.335, -0.06], [0.05, 0.018, 0.13], 0.01, 0.006); P('#8f9298', 0.35, 0.8); S.limb('b', [-0.27, 0.27, 0.08], [-0.27, 0.27, 0.42], 0.038, 0.034, 0.008); P(D, 0.4, 0.6); S.limb('b', [-0.27, 0.27, 0.38], [-0.27, 0.27, 0.45], 0.05, 0.05, 0.006); S.paint('#ff7a2c', { glow: 3 }); S.ball('b', [-0.27, 0.27, 0.49], [0.026, 0.026, 0.02], 0.003); return {};
+  // The shoulder cannon stands on the plate of the shoulder; the back is free for the cape.
+  P(D, 0.45, 0.6); S.limb('b', [-0.265, 0.06, -0.03], [-0.27, 0.24, -0.06], 0.045, 0.04, 0.02); S.block('b', [-0.27, 0.27, -0.06], [0.07, 0.065, 0.17], 0.025, 0.012); P('#5a1d1c', 0.9, 0); S.block('b', [-0.27, 0.335, -0.06], [0.05, 0.018, 0.13], 0.01, 0.006); P('#8f9298', 0.35, 0.8); S.limb('b', [-0.27, 0.27, 0.08], [-0.27, 0.27, 0.42], 0.038, 0.034, 0.008); P(D, 0.4, 0.6); S.limb('b', [-0.27, 0.27, 0.38], [-0.27, 0.27, 0.45], 0.05, 0.05, 0.006); S.paint('#ff7a2c', { glow: 3 }); S.ball('b', [-0.27, 0.27, 0.49], [0.026, 0.026, 0.02], 0.003); return {};
 } };
 BODIES.kit_voss = { cell: 0.013, hide: 'metal', sculpt(S) {
   S.bone('b', 0, 0, 0); const P = (c, r = 0.4, m = 0.3) => S.paint(c, { rough: r, metal: m }), I = '#44474d', A = '#5e4a2c', R0 = '#121015';
@@ -572,6 +571,7 @@ function wearKit(v, name) {
   const u = v.userData;
   if (u.kind !== 'human') return v;
   const sc = buildSculpt(name), m = mesh(sc.geometry, sculptMaterial(sc.def.hide), 0, u.base.sockets.chest.shoulderY * 1.8 / u.base.size.height, 0, u.chest);
+  if (u.cloth && u.cloth.cut.B.seat) { m.matrixAutoUpdate = false; m.matrix.makeTranslation(0, 0.18, 0).premultiply(u.cloth.cut.B.seat); } // the socket of the armored body stands askew: straight on the shoulders, as the cape
   m.receiveShadow = true;
   return v;
 }

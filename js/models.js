@@ -949,7 +949,7 @@ function makeHeroModel(av) {
   const m = makeHumanoid({
     skin: av.skin, shirt: av.outfit, pants: av.pants, hair: av.hair, hairColor: av.hairColor,
     eyes: av.eyes, hat: av.headgear, hatColor: av.headgearColor || shadeHex(av.outfit, -0.3),
-    beard: av.beard, cape: av.cape && av.cape !== 'none' ? av.cape : null, realCape: true,
+    beard: av.beard, cape: av.cape && av.cape !== 'none' ? av.cape : null,
     accent: av.accent && av.accent !== 'none' ? av.accent : null,
     armor: av.suit === 'armor' ? shadeHex(av.outfit, 0.45) : null,
     bulk: BODY_BULK[av.body] || 1, weapon: 'none',
