@@ -97,7 +97,7 @@ function canalBuild(F) {
   // the house at the end of the water
   { const S = CANAL.len + 7, z = canalZ(CANAL.len), g = new THREE.Group(); mesh(new THREE.BoxGeometry(6, 11, 9), plaster, 0, 5.5, -7.5, g); mesh(new THREE.BoxGeometry(6, 11, 9), plaster, 0, 5.5, 7.5, g); mesh(new THREE.BoxGeometry(6, 7.6, 6.2), plaster, 0, 7.2, 0, g); const gate = mesh(new THREE.PlaneGeometry(6, 3.6), new THREE.MeshBasicMaterial({ color: '#020304' }), -2.2, 1.7, 0, g); gate.rotation.y = -Math.PI / 2; const w = mesh(new THREE.PlaneGeometry(1.2, 1.7), lit, -3.03, 6.4, 0, g); w.rotation.y = -Math.PI / 2; glow('#ff9a48', 6, -3.3, 6.4, 0, g, 0.5); g.position.set(S, 0, z); s.add(g); F.oneLamp = w; }
   // our boat: Tosca at the back with the oar, you on the middle bench
-  const B = F.boat = boatModel('#1f3a38'), T = F.tosca = makeHumanoid(Object.assign({ weapon: 'none' }, EARTH_FOLK.tosca.model)); T.position.set(-2.1, 0.34, 0); T.rotation.y = Math.PI / 2; B.add(T); F.oar = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.022, 0.026, 3.5, 7), mat('#7a5a3c', { rough: 0.7 }), 0, -0.55, 0, F.oar); mesh(new THREE.BoxGeometry(0.16, 0.8, 0.025), mat('#7a5a3c', { rough: 0.7 }), 0, -2.5, 0, F.oar); F.oar.position.set(-2.45, 1.5, 0.42); B.add(F.oar); s.add(B); F.bow = bowLantern(B); F.lamp.color.set('#ffca94'); F.lamp.distance = 14; F.lamp.decay = 1.9; if (zapWith() && BD.view && BD.mix) { F.zap = BD.view; s.add(BD.view); BD.view.visible = true; BD.view.scale.setScalar(0.9); }
+  const B = F.boat = boatModel('#1f3a38'), T = F.tosca = makeHumanoid(Object.assign({ weapon: 'none' }, EARTH_FOLK.tosca.model)); T.position.set(-2.1, 0.34, 0); T.rotation.y = Math.PI / 2; B.add(T); F.oar = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.022, 0.026, 3.5, 7), mat('#7a5a3c', { rough: 0.7 }), 0, -0.55, 0, F.oar); mesh(new THREE.BoxGeometry(0.16, 0.8, 0.025), mat('#7a5a3c', { rough: 0.7 }), 0, -2.5, 0, F.oar); F.oar.position.set(-2.45, 1.5, 0.42); B.add(F.oar); s.add(B); F.bow = bowLantern(B); F.lamp.color.set('#ffca94'); F.lamp.distance = 14; F.lamp.decay = 1.9; { const f = () => { if (zapWith() && BD.view && BD.mix) { F.zap = BD.view; s.add(BD.view); BD.view.visible = true; BD.view.scale.setScalar(0.9); } }; if (F.ahead) F.late.push(f); else f(); }
   insideRain(F, { n: 2600, box: [30, 16], speed: 11, len: 0.5, k: 0.2 }); F.P.y = 0; F.yaw = canalA(3); this.move(F, 0.001, 0, 0);
 }
 const canalDef = {
@@ -195,9 +195,11 @@ function customsWay(x, z, X, Z) {
 }
 function startForms(done) {
   const hall = () => { let F = null; F = goInside('customs', hallDef, r => done({ skipped: r.skipped, left: r.left, thrown: !!(F && F.thrown), got: F ? F.H.n : 4 })); return F; }; if (earthProg().rowed) return hall();
-  return goInside('canal', canalDef, r => { if (r.left) { done(r); return; } earthProg().rowed = 1; setTimeout(hall, 60); });
+  const F = goInside('canal', canalDef, r => { if (r.left) { done(r); return; } earthProg().rowed = 1; setTimeout(hall, 60); }); if (F) insideAhead('customs', hallDef, [namedRoot('aldo')]); return F; // the house at the end of the water, while one rows
 }
+const namedRoot = id => { const p = namedAsk(id).p; return p && p.root; };
 Object.assign(jobs.e_forms, {
+  ahead() { if (earthProg().rowed) insideAhead('customs', hallDef, [namedRoot('aldo')]); else insideAhead('canal', canalDef, [namedRoot('tosca'), zapWith() && BD.view]); }, // while Tosca speaks
   left: () => (Object.keys(earthProg().forms || {}).length ? 'The forms you left there stay there. Tosca waits with the boat.' : 'Tosca waits with the boat.'),
   reach: 1e9, drop() {}, skip() { const F = G.flight; if (F && F.inside) insideSkip(F); earthProg().rowed = 1; earthProg().forms = { whistle: 1, watch: 1, gloves: 1, lamp: 1 }; },
   begin() { startForms(r => { if (earthJob !== 'e_forms') return; if (r.thrown || r.left && r.got !== 4) { if (r.thrown) jobTried('e_forms'); jobDrop(); return; } playDialogue([EW.E143], () => { if (earthJob === 'e_forms') jobDone('e_forms'); }); }); },
@@ -205,4 +207,4 @@ Object.assign(jobs.e_forms, {
 // What came home, said once by whoever had lost it.
 const THING_LINES = { sana: 'E145', odile: 'E146', haru: 'E147', pym: 'E148' };
 function thingHome(who) { const id = THING_LINES[who], E = earthProg(); if (!id || !E.done.e_forms || (E.home || (E.home = {}))[who]) return false; if (earthJob || dawnK() > 0.5) return false; E.home[who] = 1;
-  const j = JOB_IDS.find(q => EARTH_JOBS[q].who === who && jobOpen(q)); if (!j) { playDialogue([EW[id]]); return true; } const old = (E.asked || (E.asked = {}))[j]; playDialogue([EW[id], ...(old ? jobs[j].again : jobs[j].ask)], () => { E.asked[j] = 1; jobGo(j); }); return true; } // the thanks, and in the same breath what they need
+  const j = JOB_IDS.find(q => EARTH_JOBS[q].who === who && jobOpen(q)); if (!j) { playDialogue([EW[id]]); return true; } const old = (E.asked || (E.asked = {}))[j]; jobAhead(j); playDialogue([EW[id], ...(old ? jobs[j].again : jobs[j].ask)], () => { E.asked[j] = 1; jobGo(j); }); return true; } // the thanks, and in the same breath what they need

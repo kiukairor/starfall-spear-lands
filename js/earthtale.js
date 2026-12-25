@@ -38,11 +38,12 @@ function jobTalk(id) {
   const j = jobs[id], q = EARTH_JOBS[id], E = earthProg(); if (E.done[id] || dawnK() > 0.5) { const m = MORNING_WORDS[q.who]; if (dawnK() < 0.5) remark(...j.after.slice(-1)); else if (!earthSaid(m)) remark(EW[m]); else say('morning', NPC_BY_ID[q.who].at()) || remark(EW[m]); return true; }
   if (!jobOpen(id)) { if (id === 'e_search') { playDialogue(earthL('E165', 'E166', 'E167')); return true; } remark(...j.ask.slice(0, 1)); return true; }
   if (earthJob === id) { if (j.talk) j.talk(); else remark(...j.again); return true; }
-  const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
+  jobAhead(id); const first = !(E.asked || (E.asked = {}))[id]; playDialogue(first ? j.ask : j.again, () => { E.asked[id] = 1; jobGo(id); }); return true;
 }
 // Quiet help, never announced: 0 at the first try, 1 at the second, 2 from the third on. Not on the hardest level. A job that is lost, or left after half a minute, calls jobTried.
 const jobHelp = id => (challenge() === CHALLENGE.breaker ? 0 : Math.min(2, (earthProg().tries || {})[id] || 0));
 function jobTried(id) { const E = earthProg(), T = E.tries || (E.tries = {}); T[id] = (T[id] || 0) + 1; return jobHelp(id); }
+function jobAhead(id) { const j = jobs[id]; if (j && j.ahead) j.ahead(); } // what a job can build and hand to the graphics chip while its talk is still running
 function jobGo(id) { const j = jobs[id]; if (!j.begin) j.begin = () => { TALE.mock = { id, t: 1.5 }; }; if (TALE.mock) TALE.mock = null; jobStart(id); setGoal(false, 0.4); } // a job that is not built yet is over after a breath, so that the chapter can be played
 
 // Put down: by B, by walking away, or because Aldo has found you. It is said once, and it is true: nothing is lost.

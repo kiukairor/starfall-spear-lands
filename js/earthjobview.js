@@ -103,7 +103,7 @@ function cageModel() {
 // The two sides are told apart by what they pulled over the coat: the coat itself is dyed for as long as the match lasts.
 function bibOn(b, hex) { if ((b.bib || '') === (hex || '')) return; b.bib = hex; if (b.dye) { b.dye(hex); return; } if (!b.tints) { b.model.traverse(o => { const u = o.isMesh && o.material.shape; if (u && u.tint) b.tints = u.tint.value; }); if (!b.tints) return; b.coat0 = b.tints.map(c => c.clone()); } for (const k of b.tints.length > DYE.over ? [PART.cloth, DYE.top, DYE.over] : [PART.cloth]) b.tints[k].copy(hex ? new THREE.Color(hex) : b.coat0[k]); }
 function viewCage(dt) {
-  const p = G.player, d = Math.hypot(CAGE.x - p.x / PX, CAGE.z - p.y / PX); if (!EJV.cage) { if (d > 130) return; const g = EJV.cage = cageModel(); g.position.set(CAGE.x, 0, CAGE.z); g.rotation.y = -CAGE.a; R.world.add(g); } EJV.cage.visible = d < 260; if (d > 260) return;
+  const p = G.player, d = Math.hypot(CAGE.x - p.x / PX, CAGE.z - p.y / PX); if (!EJV.cage) { /* at once, unseen, with the town: its four programs are then made while one walks (earthReady, js/earthlook.js). Built at the first visit they stopped the picture for 1.7 s, in sight */ const g = EJV.cage = cageModel(); g.position.set(CAGE.x, 0, CAGE.z); g.rotation.y = -CAGE.a; R.world.add(g); } EJV.cage.visible = d < 260; if (d > 260) return;
   const M = EJ.cage, u = EJV.cage.userData; u.pud.visible = !(M && M.dry);
   if (!M && EJV.zap) { EJV.zap = false; if (BD.mode === 'match') { const { x, y } = BD; BD.mode = ''; buddyTo('follow', x, y); } }
   if (!M) { if (EJV.men.length) { crowdDrop(w => EJV.men.includes(w)); EJV.men = []; for (const b of CV2.bodies) bibOn(b, null); } u.ball.position.set(0, 0.16, 0); if (EJV.shot) EJV.shot = null; return; }

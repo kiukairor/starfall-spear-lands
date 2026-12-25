@@ -117,8 +117,9 @@ function linesBuild() {
 const TL_PACE = [[0.46, 0.5, 0.54, 0.59, 0.64], [0.6, 0.66, 0.71, 0.77, 0.82], [0.76, 0.81, 0.86, 0.9, 0.95]];
 function linesPose(t) { const P = TL.P, n = P.length, i = ((Math.floor(t.s) % n) + n) % n, f = t.s - Math.floor(t.s), a = P[i], b = P[(i + 1) % n], h = a.h + angleOff(a.h, b.h) * f, x = mix(a.x, b.x, f) - Math.sin(h) * t.off, z = mix(a.z, b.z, f) + Math.cos(h) * t.off; t.x = x + TL.ox; t.z = z + TL.oz; t.h = h; t.y = mix(a.y, b.y, f); t.slope = a.dy; }
 const newTrail = (x, z, h, n = 3) => { const T = []; x -= Math.cos(h) * 1.3; z -= Math.sin(h) * 1.3; for (let i = 0; i < n; i++) { x -= Math.cos(h) * 1.35; z -= Math.sin(h) * 1.35; T.push({ x, z, h, vs: 0, v: 0 }); x -= Math.cos(h) * 0.95; z -= Math.sin(h) * 0.95; } return T; };
+function linesHall() { if (!TL.group || TL.world !== R.world) { linesTrack(); TL.world = R.world; TL.group = linesBuild(); TL.group.visible = false; R.world.add(TL.group); } }
 function linesStart() { // into the station
-  linesTrack(); linesNear(); linesLand(true); if (!TL.group || TL.world !== R.world) { TL.world = R.world; TL.group = linesBuild(); R.world.add(TL.group); } TL.group.visible = true; TL.on = true; EARTH.rainFix = 0; G.rain.k = 0; TR.cars.length = 0;
+  linesTrack(); linesNear(); linesLand(true); linesHall(); TL.group.visible = true; TL.on = true; EARTH.rainFix = 0; G.rain.k = 0; TR.cars.length = 0;
   const L = easyWay(); TL.tugs = [0, 1, 2, 3, 4].map(i => { const t = { i, s: [24, 24, 24, 11, 11][i], off: [-4.6, 0, 4.6, -4.6, 4.6][i], side: [-4.6, 0, 4.6, -4.6, 4.6][i], v: 0, pace: TL_PACE[L][i] * (L === 2 ? Math.pow(0.94, Math.min(4, TL.lost)) : 1), done: 0, kind: 'tug', paint: ['#5a4a22', '#3a4a44', '#5a3028', '#4a4a4e', '#6a5230'][i], roll: 0, turn: 0, hit: into => { t.held = Math.min(1.6, into * 0.4); roadKnock(into); } }; linesPose(t); t.trail = newTrail(t.x, t.z, t.h); return t; });
   const me = { s: 11, off: 0 }; linesPose(me); const k = jobRide('e_lines', 'tug', { x: me.x, z: me.z, h: me.h, c: '#46483a' }); Object.assign(k, { hall: true, lift: linesLift, stay: true, limit: 0, tough: true }); TL.s = 11; TL.s0 = (TL.s0 || 0) + 1; TL.prog = 0; TL.t = -4.2; TL.end = 0; TL.place = 0; TL.cases = []; TL.dropT = 9; TL.said = 0; WHEELS.onE = linesKey; R.cam.ready = false; bodyCircles.trailer = { r: 0.6, L: [-0.45, 0.45] }; saveGame(); if (TL.lost === 0) roadLine('E113');
 }
@@ -131,6 +132,7 @@ function linesLeave(then) { cutBlack(() => { linesOut(); if (then) then(); }); }
 function linesOut() { if (!TL.on) return; TL.on = false; WHEELS.onE = null; WHEELS.jobDrive = false; const k = roadRide(); if (k) { k.gone = true; k.job = null; getOut(true); } linesLand(false); TL.group.visible = false; if (typeof EL !== 'undefined' && EL.rain) EL.rain.visible = true; TL.tugs = []; EARTH.rainFix = undefined; WHEELS.bodies = TR.cars; TR.first = true; const q = earthPlaces().sidedoor, p = G.player; p.x = q.x * PX; p.y = q.z * PX; p.kbx = p.kby = 0; R.cam.ready = false; }
 function linesKey(k) { if (Math.abs(k.speed) > 1.4 * PX) { k.pull = true; return true; } if (!JW.cut && TL.t > 0 && !TL.end) linesLeave(() => { if (earthJob === 'e_lines') jobDrop(); }); return true; } // E standing still: you get off, and out by the side door
 Object.assign(jobs.e_lines, {
+  ahead() { linesHall(); linesNear(); ERD.L = earthUnready(R.renderer.properties); ERD.next = 0; }, // unseen while Marius speaks; earthReady hands its programs over
   reach: 1e9, anchor: () => ({ x: G.player.x / PX, z: G.player.y / PX }), free: () => false,
   begin() { TL.lost = TL.lost || 0; cutBlack(() => { if (earthJob === 'e_lines') linesStart(); }, 0.8); },
   step(dt) { if (TL.on) stepLines(dt); }, drop() { linesOut(); }, skip() { linesOut(); TL.lost = 0; jobDone('e_lines'); },

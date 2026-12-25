@@ -11,15 +11,37 @@
 
 const INSIDE = { r: 0.3 };
 const insideOn = () => !!(G.flight && G.flight.inside);
-function goInside(id, def, done = () => {}) {
-  if (G.flight) return null; if (G.kart) exitKart('time'); const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.06, def.far || 160);
-  const F = { road: true, inside: true, race: 'earth-' + id, caught: true, def, T: { quiet: false, shade: !!def.shade, half: 8 }, opts: {}, K: null, onDone: r => { G.earthIn = null; for (const [m, k] of F.own || []) { m.envMap = null; m.envMapIntensity = k; m.needsUpdate = true; } done({ skipped: !!r.skipped, left: !!F.left }); }, hills: HILL.slice(), scene: s, camera: cam, t: 0, run: 0, s: 0, foes: [], place: 1, ticks: 0, talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, P: { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: 0 }, yaw: 0, said: {}, tasks: [], zoom: 1 };
-  G.flight = F; HILL.fill(0); hideScreen('hud'); F.sun = new THREE.DirectionalLight(def.sky || '#8fa4c0', def.sunK ?? 0); F.sun.position.set(-20, 60, 30); F.sunAt = F.sun.position.clone().normalize(); s.add(F.sun, F.sun.target); s.add(F.amb = new THREE.HemisphereLight(def.up || '#5a6a80', def.down || '#1a1512', def.amb ?? 0.35)); s.fog = new THREE.Fog(def.fog || '#05070a', def.near ?? 6, def.end ?? 40); s.background = new THREE.Color(def.fog || '#05070a');
+function insideShell(id, def) { const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.06, def.far || 160); return { road: true, inside: true, race: 'earth-' + id, caught: true, def, T: { quiet: false, shade: !!def.shade, half: 8 }, opts: {}, K: null, hills: HILL.slice(), scene: s, camera: cam, t: 0, run: 0, s: 0, foes: [], place: 1, ticks: 0, talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, P: { x: 0, y: 0, z: 0, vy: 0, a: 0, v: 0, air: 0 }, yaw: 0, said: {}, tasks: [], zoom: 1 }; }
+function insideFill(F) {
+  const def = F.def, s = F.scene; F.sun = new THREE.DirectionalLight(def.sky || '#8fa4c0', def.sunK ?? 0); F.sun.position.set(-20, 60, 30); F.sunAt = F.sun.position.clone().normalize(); s.add(F.sun, F.sun.target); s.add(F.amb = new THREE.HemisphereLight(def.up || '#5a6a80', def.down || '#1a1512', def.amb ?? 0.35)); s.fog = new THREE.Fog(def.fog || '#05070a', def.near ?? 6, def.end ?? 40); s.background = new THREE.Color(def.fog || '#05070a');
   F.hero = makeHeroModel(G.prog.avatar); F.hero.traverse(o => { if (o.isMesh) o.castShadow = true; }); s.add(F.hero);
   F.aria = makeAriaLight(); F.aria.scale.setScalar(def.ariaSize || 0.8); s.add(F.aria); F.lamp = new THREE.PointLight(def.lampColor || '#a8dcff', def.lamp ?? 2.2, def.lampFar || 13, 1.6); s.add(F.lamp); if (def.back) { F.backL = new THREE.PointLight(def.lampColor || '#a8dcff', def.back, 1.9, 1); s.add(F.backL); } // where the lamp floats ahead of you, your own back would be a black shape
-  // what stands around the hero is dark; the hero is not: the light of the town outside, on this body only, and given back at the end
-  F.own = []; F.hero.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.isMeshStandardMaterial && !m.envMap && !F.own.some(q => q[0] === m)) { F.own.push([m, m.envMapIntensity]); m.envMap = R.scene.environment; m.envMapIntensity = def.hero ?? 0.6; m.needsUpdate = true; } });
-  def.build(F); F.cy = F.P.y; F.cp = null; R.cam.yaw = F.yaw; LOOK.tilt = 0; G.earthIn = id;
+  if (!F.ahead) insideOwn(F); def.build(F);
+}
+// what stands around the hero is dark; the hero is not: the light of the town outside, on this body only, and given back at the end
+const insideOwns = F => { const L = []; F.hero.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.isMeshStandardMaterial && !m.envMap && !L.some(q => q[0] === m)) L.push([m, o]); }); return L; };
+function insideOwn(F) { F.own = insideOwns(F).map(([m]) => { const k = m.envMapIntensity; m.envMap = R.scene.environment; m.envMapIntensity = F.def.hero ?? 0.6; m.needsUpdate = true; return [m, k]; }); }
+// Ready beforehand. While somebody still tells you about a place, it is built unseen (insideAhead), and its programs go to the graphics chip one at a time (insideAheadStep, once a picture, from the
+// town and from every place of its own). goInside finds it in the pocket; without this the boat trip began with four seconds of white. A build must not touch the world outside while F.ahead
+// is set: what it borrows from there it takes in F.late, a list of things to do at the start.
+const POCKET = { F: null, key: '', L: [], next: 0, probes: [] };
+const insideKey = id => { const E = earthProg(); return JSON.stringify([id, G.prog.avatar, GFX.quality, easyWay(), E.tries, E.forms, E.canal, R.world && R.world.uuid]); };
+function insideAhead(id, def, also = []) {
+  if (!R.renderer || typeof blGive !== 'function' || !HUMANS.ready) return; const key = insideKey(id), Q = POCKET; if (Q.F && Q.key === key) return; insideDrop(); const yaw = R.cam.yaw, F = insideShell(id, def); F.ahead = true; F.late = [];
+  try { insideFill(F); } catch (e) { console.warn('ahead', id, e); F.scene.clear(); return; } finally { R.cam.yaw = yaw; } Q.F = F; Q.key = key; Q.next = 0; const done = new Set(), L = [], T = [];
+  const put = (o, m) => { if (!m || !m.visible) return; const k = [m.uuid, !!o.isInstancedMesh, !!(o.isInstancedMesh && o.instanceColor), !!o.isSkinnedMesh].join(); if (done.has(k)) return; done.add(k); L.push([o, m]); for (const n in m) { const t = m[n]; if (t && t.isTexture && !done.has(t)) { done.add(t); if (!t.isRenderTargetTexture && t.version > 0 && t.image && t.image.complete !== false && !R.renderer.properties.get(t).__webglTexture) T.push(t); } } };
+  const own = insideOwns(F), look = o => { for (const m of o.material ? [].concat(o.material) : []) if (!own.some(q => q[0] === m)) put(o, m); }; F.scene.traverse(look); for (const g of also) if (g) g.traverse(look);
+  Q.probes = own.map(([m, o]) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = m.userData; c.envMap = R.scene.environment; L.push([Object.create(o, { material: { value: c } }), c]); return c; }); // your own body, as it will be lit there, without touching the one that stands in the town
+  Q.L = L.concat(T);
+}
+function insideGive() { const Q = POCKET, S = R.scene, C = R.camera; R.scene = Q.F.scene; R.camera = Q.F.camera; try { blGive(Q.L); } finally { R.scene = S; R.camera = C; } }
+function insideAheadStep() { const Q = POCKET, now = performance.now(); if (!Q.F) return; if (Q.F.world0 && Q.F.world0 !== R.world) { insideDrop(); return; } Q.F.world0 = R.world; if (!Q.L.length || now < Q.next) return; Q.next = now + 40; insideGive(); }
+function insideProbes(L) { for (const m of L) m.dispose(); L.length = 0; }
+function insideDrop() { const Q = POCKET, F = Q.F; Q.F = null; Q.key = ''; Q.L = []; insideProbes(Q.probes); if (!F) return; F.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); const m = o.material; if (m && m.userData && m.userData.once) { if (m.map) m.map.dispose(); m.dispose(); } }); F.scene.clear(); }
+function goInside(id, def, done = () => {}) {
+  if (G.flight) return null; if (G.kart) exitKart('time'); const Q = POCKET, was = Q.F && Q.key === insideKey(id) ? Q.F : null; if (was) { while (Q.L.length) insideGive(); /* whoever talked fast: the rest at once, the chip works on several at a time */ const probes = Q.probes.splice(0); setTimeout(() => insideProbes(probes), 4000); Q.F = null; } else if (Q.F) insideDrop();
+  const F = was || insideShell(id, def); F.hills = HILL.slice(); F.onDone = r => { G.earthIn = null; for (const [m, k] of F.own || []) { m.envMap = null; m.envMapIntensity = k; m.needsUpdate = true; } done({ skipped: !!r.skipped, left: !!F.left }); };
+  G.flight = F; HILL.fill(0); hideScreen('hud'); if (was) { F.ahead = false; insideOwn(F); for (const f of F.late) f(); } else insideFill(F); F.cy = F.P.y; F.cp = null; R.cam.yaw = F.yaw; LOOK.tilt = 0; G.earthIn = id;
   $('flight-hud').classList.remove('last', 'scene', 'quiet', 'racing'); $('flight-hud').classList.add('road'); $('flight-choice').classList.add('hidden'); $('flight-radio').classList.remove('on'); showScreen('flight-hud'); F.free = stepInside; cloudWhite(1); requestAnimationFrame(() => requestAnimationFrame(() => cloudWhite(0, 1.4))); input.keys.clear(); AIM.fire = false; G.hush = !!def.hush; return F;
 }
 function leaveInside(F, skipped) { if (F.leaving || F.done) return; F.leaving = 0.001; F.skipped = skipped; cloudWhite(1); }
@@ -50,7 +72,7 @@ function stepInside(F, dt) {
     P.v = Math.hypot(P.vx, P.vz); if (P.v > 0.3) P.a = lerpAngle(P.a, Math.atan2(P.vz, P.vx), Math.min(1, dt * 10));
   } else { P.vx = P.vz = P.v = 0; }
   if (F.tasks.length) for (const q of F.tasks.slice()) { q.t -= dt; if (q.t <= 0) { F.tasks.splice(F.tasks.indexOf(q), 1); q.f(); } }
-  D.step(F, dt); insideWays(F, dt); viewInside(F, dt);
+  D.step(F, dt); insideWays(F, dt); viewInside(F, dt); insideAheadStep();
 }
 const insideMove = (m, attack, t, o) => { if (m.userData.anim) animatePerson(m, attack, t, o); }; // as long as bodies are not loaded there is nothing to move
 // Rain as thin panes of light, moved and lit on the graphics card: faint where it is dark, bright where a lamp stands.
