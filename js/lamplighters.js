@@ -18,6 +18,7 @@
 //            LW.help = 1: the Walker stays away, its lamp stands on the floor of the Long Gallery and sees nothing (after the second time
 //            it showed somebody out, or the third in all). LW.slow[id]: that one walks slower and stops longer (after its second time, or
 //            the fifth in all): the Winder's round takes 192 ticks, the Sentry's 24. Starbreaker has none of it.
+//   WALKING  On Stargazer and Explorer nobody runs in the closed Hall, SHIFT or not, until ARIA says so: only the lock can still be heard.
 //   ECHO     The first steps of a run are only a warning (LW_LEVEL.echo seconds): one hears how loud they are before anybody else does.
 //
 //   lwSet(mode)          'visit' rounds, but nobody minds you · 'night' · 'blind' they stand and listen · 'rest' at the window · 'off'
@@ -26,8 +27,8 @@
 //   lwGait()             how fast one goes in the closed Hall: null (as everywhere), or a share of the running speed
 
 const LW_LEVEL = { // seen: seconds in the light · hear: metres · dark, chew: seconds the thief makes dark, and needs until the next · hen: ticks the lamp follows her
-  gentle: { seen: 1.8, hear: 6, dark: 14, chew: 25, hen: 10, flakes: 5, still: 5, feel: 1.1, echo: 1.2 },
-  explorer: { seen: 1.0, hear: 9, dark: 10, chew: 40, hen: 8, flakes: 3, still: 8, feel: 1.5, echo: 0.8 },
+  gentle: { seen: 3, hear: 6, dark: 14, chew: 10, hen: 10, flakes: 5, still: 5, feel: 1.1, echo: 1.2 },
+  explorer: { seen: 2, hear: 9, dark: 12, chew: 12, hen: 8, flakes: 3, still: 8, feel: 1.5, echo: 0.8 },
   breaker: { seen: 0.6, hear: 12, dark: 8, chew: 40, hen: 6, flakes: 3, still: 11, feel: 1.9, echo: 0 },
 };
 const lwLevel = () => LW_LEVEL[Object.keys(CHALLENGE).find(k => CHALLENGE[k] === challenge())] || LW_LEVEL.explorer;
@@ -35,7 +36,7 @@ const LW_ROUND = 96, LW_TURN = 12, LW_POOL = 2.4, LW_FAR = 7, LW_CATCH = 2.7, LW
 const LW_FLOOR = { x: 94, z: 19.6, on: 0.5, far: 0.5 }; // where the Walker's lamp stands while nobody carries it
 // n: times shown out this evening, by: { walker, winder, sentry } how often by whom
 function lwHelp(n, by = {}) { const none = lwLevel() === LW_LEVEL.breaker; LW.help = !none && (n >= 3 || by.walker >= 2) ? 1 : 0; LW.slow = none ? {} : { winder: n >= 5 || by.winder >= 2, sentry: n >= 5 || by.sentry >= 2 }; }
-const LW = { show: 0, t: 78, help: 0, slow: {}, ran: 0, mode: 'off', on: {}, list: [], quiet: false, run: false, mercy: 0, deaf: 0, noise: null, guest: null };
+const LW = { show: 0, safe: 0, t: 78, help: 0, slow: {}, ran: 0, mode: 'off', on: {}, list: [], quiet: false, run: false, mercy: 0, deaf: 0, noise: null, guest: null };
 
 // ---------- Where everybody is at tick t ----------
 
@@ -116,7 +117,7 @@ function lwStep(dt) {
     L.tilt += ((L.sus > 0.05 ? 0.35 * Math.min(1, L.sus * 2) : L.hear ? -0.22 : 0) - L.tilt) * Math.min(1, dt * 5);
     // The guest in the light.
     if (!night) { L.sus = L.white = 0; continue; }
-    L.lit = inHall && !(L.hen > 0) && lwLit(L, hx, hz, !!G.sneak);
+    L.lit = inHall && !(L.hen > 0) && !(LW.safe > G.time) && lwLit(L, hx, hz, !!G.sneak);
     if (L.lit) { L.sus += dt / (V.seen * (1 + LW.mercy)); L.out = 0; L.top = Math.max(L.top || 0, L.sus); if (L.sus >= 1) { L.sus = 1; if (LW.on.seen) LW.on.seen(L); } } else if (L.sus > 0) { L.out += dt; if (L.out > 0.3) L.sus = Math.max(0, L.sus - dt / (V.seen * 1.5)); if (!L.sus) { L.wait = 0.8; if ((L.top || 0) > 0.35 && LW.on.near) LW.on.near(L); L.top = 0; } }
     L.white += (Math.min(1, L.sus * 1.25) - L.white) * Math.min(1, dt * 14);
   }
@@ -142,7 +143,7 @@ function lwBlind(dt, V, hx, hz, N, inHall) {
 const lwQuiet = () => LW.quiet && !!G.player && !G.player.under && hBox(G.player.x / PX, G.player.y / PX, 56.7, 17.2, 128, 47.3) < 0;
 function lwGait(moving) {
   if (!LW.quiet || G.planet.id !== 'glacius') return null; if (G.player.under) { LW.run = false; return G.sneak ? 0.26 : 0.38; } if (!lwQuiet()) { LW.run = false; return null; }
-  const run = !G.sneak && (LW.deaf > 0 || held('shift')); LW.run = run && !(LW.deaf > 0); LW.moved = LW.moved || moving; return run ? 0.92 : G.sneak ? 0.26 : 0.38;
+  const run = !G.sneak && (LW.deaf > 0 || held('shift') && !kindly()); LW.run = run && !(LW.deaf > 0); LW.moved = LW.moved || moving; return run ? 0.92 : G.sneak ? 0.26 : 0.38;
 }
 // Nobody walks through a lamplighter.
 function lwKeepOff(p) { if (LW.mode === 'off' || p.under) return; for (const L of LW.list) { const dx = p.x / PX - L.x, dz = p.y / PX - L.z, d = Math.hypot(dx, dz), r = L.off ? 0.36 : 0.78; if (d < r && d > 1e-3) { p.x = (L.x + dx / d * r) * PX; p.y = (L.z + dz / d * r) * PX; } } }
