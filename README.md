@@ -31,6 +31,7 @@ nobody has locked a car, and here and there a lamp still burns, because somebody
 - **Spears, blades, hammers and guns**: 27 weapons, and you can take the ones your enemies hold.
 - **Friends who fight beside you**, and one you raise from an egg.
 - **Karts, a sail buggy, a dragon**, a town full of cars, and your own ship.
+- **Your own look**: from the long coat to a tracksuit and sneakers; change it later in the pause menu.
 - **Everybody speaks**, and an orchestra and a choir play a score written for this game. It knows when to be quiet.
 - **Three challenges**: *Stargazer* for children and new players, *Explorer*, and *Starbreaker*. Change it at any time.
 
