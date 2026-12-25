@@ -170,7 +170,7 @@ let homePaintT = 0; function homePaintNear(now) { if (!HPA.mesh || !now && (home
 
 // ---------- Shelters, and the things of the street ----------
 // [x, z, the way it looks (0 = south), part]. They stand there before as well, with a dark screen: nothing solid appears around anybody.
-const EARTH_SHELTERS = [[557.6, 400.4, 2.24, 1], [443, 460, 0.8, 3], [424, 405.6, 3.1416, 3]];
+const EARTH_SHELTERS = [[557, 409, 2.7, 1], [443, 460, 0.8, 3], [424, 405.6, 3.1416, 3]];
 const HOME_THINGS = ['shelter', 'bike_rack', 'bin', 'post'], HOME_SWAP = { bin: 'today_bin', bicycle: 'today_bike_rack', bollard: 'today_post' }, HOME_GONE = { awning: 1, crate: 1, plates: 1, chairs_stacked: 1 }; // what stands in the same place in 2026, and what does not
 // Asked by earthThingJob (js/earththings.js) for each thing within reach: the name of what stands there now, or null.
 function homeThing(q) { if (q.part === undefined) q.part = homePart(q.x, q.z); if (!q.part || !homeHas(q.part, q.x, q.z)) return q.name; if (HOME_GONE[q.name]) return null; return earthLite() && HOME_SWAP[q.name] ? null : HOME_SWAP[q.name] || q.name; }
