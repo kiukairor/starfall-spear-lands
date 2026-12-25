@@ -318,6 +318,7 @@ function folkBare(g) { if (!g.userData.front) return g; let b = g.userData.bare;
 const FOLK_STEP = { brow: 0.008, eye: 0.011, head: 0.016, body: 0.05 }; // metres. Brows, lashes and eyes are what makes a face: they keep more of their corners
 const folkAfar = g => (g.userData.base ? g.userData.afar || (g.userData.afar = folkThinned(g.userData.base, g)) : g);
 const folkSpeck = g => (g.userData.base ? g.userData.speck || (g.userData.speck = folkThinned(g.userData.base, g, 2.4)) : g); // beyond 25 m, forty points high: whoever has a name keeps a body as far as fifty metres
+const folkShapes = cut => [cut.hi, cut.lo].flatMap(g => [g, g.userData.bare, g.userData.afar, g.userData.speck].filter(Boolean)); // every shape that belongs to one set of clothes: js/dress.js gives them back together
 function folkThinned(base, g, wide = 1) {
   const A = g.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, K = A.part.array, up = base.up, n = A.position.count, to = new Uint32Array(n), place = new Uint32Array(n), at = new Map(), S = [], V = []; // S: places (one position, one hold on the bones), V: corners (a place in one cloth and one spot of its picture)
   const like = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
