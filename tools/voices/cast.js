@@ -44,7 +44,7 @@ exports.CAST = {
   // Earth, the people of today (js/earthyear.js). Only voices that are at home in English, for everybody: chosen by age, pace and how unlike the others they are, never by where somebody comes from. No accent is put on anybody.
   awa:    { voice: 'af_nova*0.7+af_sky*0.3', speed: 0.9, pitch: -2, lang: 'a', sound: 'near' }, // the night nurse: low, calm, exact
   yanis:  { voice: 'am_puck', speed: 1.08, pitch: 1, lang: 'a', stir: 'am_liam', sound: 'near' }, // seventeen, quick, proud
-  bakary: { voice: 'am_onyx*0.5+bm_fable*0.5', speed: 0.88, pitch: -1, lang: 'b', stir: 'bm_george', sound: 'near' }, // the relief driver: deep, slow, formal
+  bakary: { voice: 'bm_george*0.65+am_eric*0.35', speed: 0.88, pitch: -1.8, lang: 'b', sound: 'near' }, // the relief driver: slow, formal, low (the deepest places were taken: Voss, Basile, Émile)
   ines:   { voice: 'af_nova', speed: 1.1, pitch: 0, lang: 'a', stir: 'af_bella', sound: 'near' }, // the engineer: clear, fast, dry
   deniz:  { voice: 'af_jessica*0.5+am_echo*0.5', speed: 0.98, pitch: 0, lang: 'a', stir: 'af_nicole', sound: 'near' }, // up at the wire: short, low
   lurdes: { voice: 'bf_emma', speed: 0.86, pitch: -2.6, lang: 'b', stir: 'bf_lily', sound: 'near' }, // seventy, a gilder: she judges
@@ -57,5 +57,5 @@ exports.CAST = {
   street4: { voice: 'ff_siwis*0.6+af_bella*0.4', speed: 0.94, pitch: 0, lang: 'a', sound: 'near' },
 };
 exports.CAST.street = { sound: 'near', many: [...exports.CAST.street1.many, ...exports.CAST.street2.many, // one figure and one line: v says who
-  { voice: 'bm_fable', speed: 0.94, pitch: 0, lang: 'b' }, { voice: 'am_liam', speed: 1.04, pitch: 0.8, lang: 'a' }, { voice: 'am_eric', speed: 0.98, pitch: -1, lang: 'a' }, { voice: 'af_aoede', speed: 0.94, pitch: -0.8, lang: 'a' }] }; // 6 the father with the pram, 7 the rider, 8 Olivier the barrister, 9 Samia the chemist
+  { voice: 'bm_fable', speed: 0.94, pitch: 0, lang: 'b' }, { voice: 'am_liam', speed: 1.04, pitch: 0.8, lang: 'a' }, { voice: 'am_michael*0.5+bm_fable*0.5', speed: 0.98, pitch: -0.5, lang: 'b' }, { voice: 'af_aoede', speed: 0.94, pitch: -0.8, lang: 'a' }] }; // 6 the father with the pram, 7 the rider, 8 Olivier the barrister, 9 Samia the chemist
 exports.castOf = l => { const c = exports.CAST[l.who]; if (!c.many) return c; const r = require('./say.js').SAY[l.id], v = r && r.v !== undefined ? r.v : [...l.id].reduce((s, q) => s + q.charCodeAt(0), 0) % c.many.length; return { ...c, ...c.many[v] }; };
