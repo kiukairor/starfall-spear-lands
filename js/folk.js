@@ -264,6 +264,7 @@ function folkOutfit(base, o, figure) {
     if (w.has('skirt')) add('bottom_skirt'); add('bottom_trousers'); add('shoes_boots'); // legs stay under a skirt: the hem swings
   }
   if (L.includes('top_robe') || L.includes('top_parka')) for (const k of ['belt', 'cowl', 'ruff', 'apron', 'scarf']) if (k !== 'scarf' || L.includes('top_parka')) w.delete(k); // these bring their own collar
+  if (o.cape && o.realCape) { w.delete('cowl'); const i = L.indexOf('top_parka'); if (i >= 0) L[i] = 'top_parka_cape'; } // the cape lies where a hood would hang
   if (L.includes('top_coat')) w.delete('apron'); // under a coat it would only show as a rag
   for (const k of ['belt', 'cowl', 'scarf', 'ruff', 'pack', 'pads', 'apron']) if (w.has(k)) add('wear_' + (k === 'scarf' && base.kind === 'man' && L.some(q => /^top_(coat|jacket|vest|tails)/.test(q)) && typeof WEAR !== 'undefined' ? 'scarf_over' : k));
   if (w.has('glasses')) add('face_goggles', 'face_glasses'); if (o.mask) add('face_mask');

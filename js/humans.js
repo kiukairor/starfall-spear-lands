@@ -540,7 +540,7 @@ function makeRealHuman(o, figure) {
   }
   if (o.glowEyes && !base.folk) for (const g of [-1, 1]) mesh(sphere(0.012, 8, 6), neon(o.eyes), g * 0.04, 0.022, 0.118, head).scale.set(1.4, 0.8, 0.6);
   let cloth = null; const capeY = base.sockets.chest.shoulderY * k / s;
-  if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, capeY, -0.1, base.folk ? (base.kind === 'woman' ? 0.76 : 0.92) : 1);
+  if (o.cape && o.realCape) cloth = makeCloth(o.cape, sockets.chest, root, base, bones, skin, [skin.geometry.uuid, s, b].join());
   else if (o.cape) {
     const cape = mesh(capeGeometry(), capeMaterial(o.cape), 0, capeY, -0.1, sockets.chest);
     cape.frustumCulled = false;
@@ -649,7 +649,7 @@ function animateHuman(model, st, time) {
   u.bones.forEach((b, i) => b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize());
   u.hipsBone.position.copy(u.hips);
   if (u.act) moveFace(u, time);
-  if (u.cloth) stepCloth(model, u.cloth, dt);
+  if (u.cloth) clothDue(model, u.cloth, dt);
 }
 
 // Speed of a model over the ground (m/s), smoothed, from how far it moved since the last frame.
