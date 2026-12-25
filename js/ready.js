@@ -150,14 +150,14 @@ function readyRun(steps) { // one after the other, the browser may draw in betwe
 //   readyThen(f, film)  f when the world is there, behind the cover (at once, if there is none); film: what is heard or read, as the very last
 // In the last hour (the last flight, the coming home, what is told at the stones) nobody is told that something loads: no name and no bar, only the sheet that is up at that moment, the cloud or the black, and it goes away as that sheet would have.
 const readyQuiet = id => !!G.told || LANDING.told && id === 'pyra' || G.warping && id === 'haven' && !!G.prog && G.prog.story.step === STEP.circle;
-function readySheet(id, el, night) {
+function readySheet(id, el, night, up) {
   const on = el.classList.contains('on') && el.classList.contains('quiet'), q = readyQuiet(id), back = q && !G.told && id === 'pyra', set = (dark, sheet, secs, way) => { if (!q || !on) { el.classList.toggle('night', dark); el.style.background = sheet; } el.style.setProperty('--open', secs + 's'); el.style.setProperty('--way', way); };
-  el.classList.toggle('quiet', q); if (!q) set(night, '', 1, 'ease-out');
+  el.classList.toggle('quiet', q); el.classList.toggle('bars', q && !back && !up && !G.flight); if (!q) set(night, '', 1, 'ease-out');
   else if (back || (on ? el.classList.contains('night') : +$('nightfall').style.opacity > 0.5)) set(true, '', 2.8, 'ease-in'); // as home() in js/fifth.js
   else set(false, $('cloud').style.background, G.flight ? 1.5 : 0.9, 'ease-out'); // as js/flight.js
   LANDING.told = !!G.told;
 }
-function readyCover(id, night = false) { document.body.classList.remove('opening'); const el = $('landing'); readySheet(id, el, night); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
+function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'); readySheet(id, el, night, up); el.querySelector('span').textContent = PLANET_BY_ID[id].name; if (!el.classList.contains('on')) el.querySelector('b').style.transform = 'scaleX(0)'; el.classList.add('on'); }
 function readyLand(id, go, prog) { if (READY.off) { go(); return; } readyClock(id); readyCover(id); READY.building = true; readyRun([...readySteps(id, prog), () => { READY.building = false; go(); }]); }
 // The first landing of all, for the small line in the pause menu (js/speed.js): from the cloud to the world, and the longest time in it without a new picture.
 const LANDING = { told: false, on: false, id: '', t0: 0, t: 0, longest: 0, end: 0, first: null };
@@ -205,7 +205,7 @@ function readyWorld(id) {
 
 // A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
 function readyUp(id, go) { // the two worlds as they look from above are painted first, one per picture (js/mood.js)
-  if (READY.off) { go(); return; } readyCover(id); $('landing').querySelector('span').textContent = 'To ' + PLANET_BY_ID[id].name; READY.building = true;
+  if (READY.off) { go(); return; } readyCover(id, false, true); $('landing').querySelector('span').textContent = 'To ' + PLANET_BY_ID[id].name; READY.building = true;
   readyRun([() => { worldSkin(G.planet); }, () => { worldSkin(PLANET_BY_ID[id]); }, () => { buildSculpt('fighter'); }, () => { READY.building = false; go(); }]);
 }
 { const was = window.startFlight; window.startFlight = function (to) {
