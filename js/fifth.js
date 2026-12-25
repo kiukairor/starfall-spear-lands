@@ -277,7 +277,7 @@ function toldAgain() {
 }
 const toldOff = () => { if (G.told) { G.told = null; nightfall(0); } };
 function toldEnd() {
-  loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreScene(null); scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
+  loadPlanet('haven'); G.warping = false; R.cam.ready = false; nightfall(0); const o = G.told, home = () => { dropPicture(); G.told = null; G.hush = true; /* still in the story: whoever covers the making of a world tells no name here */ loadPlanet('pyra'); if (o) { const p = G.player; p.x = o.x; p.y = o.y; p.angle = R.cam.yaw = o.a; G.clock = o.clock; } G.hush = false; dayWhite(0); R.cam.ready = false; scoreScene(null); scoreRelease(); startMusic(); saveGame(); nightfall(1); requestAnimationFrame(() => nightfall(0, 2.8)); };
   passingFilm(() => { nightfall(1); playCine(lastPictures(), home, { rare: true }); }, true);
 }
 const fifthBusy = () => !!FIFTH.film || !!PASS.star || !!G.told || PASS.alone || PASS.light || PASS.day !== null || !!FIFTH.day || PED.hold && !!R.heroPose;
