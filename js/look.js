@@ -180,7 +180,7 @@ function stepAside(view, shared, tall) { // shared: others may wear the same mat
   view.traverse(o => {
     if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.transparent) return; let m = o.material; if (m.lensOf === u || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial) return;
     if (cached.has(m) || m.lensOf || shared && m.isMeshStandardMaterial) { // its colours may be changed later by whoever made it: a glowing face keeps its own material, only what is truly shared is copied
-      if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; // (rimmed: freeView gives it back)
+      if (!own.has(m)) { const src = m, c = src.clone(), key = src.customProgramCacheKey(); if (src.defines) c.defines = { ...src.defines }; /* clone() forgets them, and with FIGURE went the edge of light of the Silent Ones */ c.onBeforeCompile = (sh, r) => src.onBeforeCompile(sh, r); c.customProgramCacheKey = () => key; own.set(src, c); } m = o.material = own.get(m); o.userData.rimmed = true; // (rimmed: freeView gives it back)
     }
     if (m.lensOf === u) return; m.lensOf = u; const before = m.onBeforeCompile, base = m.customProgramCacheKey.call(m), again = base.startsWith('lens');
     m.onBeforeCompile = function (sh, r) { before.call(this, sh, r); sh.uniforms.uLens = u; if (again) return;
