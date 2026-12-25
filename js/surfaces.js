@@ -48,6 +48,13 @@ function scanCode(H) {
     lay: `{ vec3 k = pow(max(scSurf.rgb, 0.0), vec3(1.5)); diffuseColor.rgb *= mix(vec3(1.0), k, scPic); roughnessFactor = clamp(mix(roughnessFactor, roughnessFactor * 0.45 + scSurf.a * 0.62, scPic * 0.8), 0.16, 1.0); metalnessFactor *= 1.0 - 0.45 * scPic; }` };
 }
 
+// Hull plates (panelled() in js/models.js): thin dark joints with every plate a shade of its own, soot dragged back from the joints by nine thousand years of air. scPan: how small the plates are, 0 = none.
+const PANEL_CODE = `
+      if (scPan > 0.0) { vec2 q = vec2(abs(vRest.x), vRest.z) * scPan; float row = floor(q.y * 1.3), of = fract(sin(row * 12.9898) * 437.5); vec2 c = vec2(q.x * 2.1 + of, q.y * 1.3), f = abs(fract(c) - 0.5), w = fwidth(c);
+        float seam = max(smoothstep(0.488 - w.x, 0.497, f.x) * (1.0 - smoothstep(0.1, 0.4, w.x)), smoothstep(0.49 - w.y, 0.497, f.y) * (1.0 - smoothstep(0.1, 0.4, w.y))), id = fract(sin(dot(floor(c), vec2(12.98, 78.2))) * 437.5);
+        float soot = exp(-(1.0 - fract(c.y)) * 3.2) * (0.35 + 0.65 * fract(sin(floor(q.x * 34.0) * 91.7 + row) * 43.7));
+        diffuseColor.rgb *= (0.84 + 0.28 * id) * (1.0 - 0.62 * seam) * (1.0 - 0.34 * soot); roughnessFactor = clamp(roughnessFactor + (id - 0.5) * 0.16 + seam * 0.3, 0.12, 1.0); }`;
+
 // The same scans on plain meshes made of boxes and tubes: size is how many metres one copy covers.
 const SCAN_MATS = {};
 function scanMaterial(color, key, size, extra = {}) {
@@ -55,14 +62,15 @@ function scanMaterial(color, key, size, extra = {}) {
   if (SCAN_MATS[id]) return SCAN_MATS[id]; const weave = key === 'weave'; if (weave) key = 'plaster';
   const m = new THREE.MeshStandardMaterial(Object.assign({ color }, extra)), s = scan(key), k = (1 / size).toFixed(3);
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { scA: s.d, scAn: s.n });
+    Object.assign(sh.uniforms, { scA: s.d, scAn: s.n, scK: { value: +k }, scPan: { value: m.pan || 0 } }); // numbers, so that all of them share one program (js/ready.js: every program costs a tenth of a second or more)
     sh.vertexShader = 'varying vec3 vRest, vRestN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position; vRestN = normal;');
-    sh.fragmentShader = 'varying vec3 vRest;\n' + SCAN_PARS.replace(', scB, scBn', '') + sh.fragmentShader.replace('#include <normal_fragment_maps>', weave ? '#include <normal_fragment_maps>\n diffuseColor.rgb *= scWeave(vRest, vRestN);' : `#include <normal_fragment_maps>
-      { vec3 q = vRest * ${k}, w = pow(abs(normalize(vRestN)), vec3(6.0)), dx = dFdx(q), dy = dFdy(q); w /= w.x + w.y + w.z; scRead(scA, scAn, q, dx, dy, w);
+    sh.fragmentShader = 'uniform float scK, scPan; varying vec3 vRest;\n' + SCAN_PARS.replace(', scB, scBn', '') + sh.fragmentShader.replace('#include <normal_fragment_maps>', weave ? '#include <normal_fragment_maps>\n diffuseColor.rgb *= scWeave(vRest, vRestN);' : `#include <normal_fragment_maps>
+      { vec3 q = vRest * scK, w = pow(abs(normalize(vRestN)), vec3(6.0)), dx = dFdx(q), dy = dFdy(q); w /= w.x + w.y + w.z; scRead(scA, scAn, q, dx, dy, w);
         diffuseColor.rgb *= pow(max(scSurf.rgb, 0.0), vec3(1.5)); roughnessFactor = clamp(roughnessFactor * 0.6 + scSurf.a * 0.45, 0.14, 1.0);
         vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
         normal = normalize(abs(det) * normal - sign(det) * (dot(scSlope, dFdx(vRest)) * r1 + dot(scSlope, dFdy(vRest)) * r2)); }`);
+    if (!weave) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + PANEL_CODE);
   };
-  m.customProgramCacheKey = () => (weave ? 'weave' : 'scan' + k); m.userData.scan = [weave ? 'weave' : key, size];
+  m.customProgramCacheKey = () => (weave ? 'weave' : 'scan'); m.userData.scan = [weave ? 'weave' : key, size];
   return (SCAN_MATS[id] = m);
 }

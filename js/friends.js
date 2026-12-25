@@ -16,7 +16,7 @@ function friendPace() {
   const f = FR.fight; if (!f) return 1; const all = f.hero + f.friends, c = challenge().friends, want = f.boss ? 0.3 * c.boss : 0.42 * c.pack, one = zapWith() && kilnWith() ? 1 : 0.6; if (all <= 0) return one;
   const s = f.friends / all / want; if (one < 1) return s < 0.85 ? 0.35 : 0.5; return s < 0.5 ? 0.45 : s < 0.85 ? 0.65 : s > 1.4 ? 2 : s > 1.1 ? 1.4 : 1;
 }
-const friendsBusy = m => m === 'match' || m === 'lake'; // js/match.js and js/dive.js move them themselves
+const friendsBusy = m => m === 'match' || m === 'lake' || m === 'hall' || m === 'sit'; // js/match.js, js/dive.js and js/walk.js move them themselves
 const unarmed = () => !!G.prog && (!!G.prog.story.flags.unarmed || tiedHands()); // locked in the ship, or tied shut (js/chapter.js)
 const zapWith = () => BD.mode === 'follow' && buddyHere(); // running beside you now
 const kilnWith = () => !!DG.mode && !friendsBusy(DG.mode) && DG.mode !== 'nest' && !DG.film && kilnAge() > 0 && dragonHere();
@@ -117,8 +117,9 @@ let whistleAt = -9;
 function whistle(click) { // X. click: the left button or Space of a hero without weapons
   if (G.planet && G.planet.id === 'earth' && earthHands(click)) return; // js/earthjobs.js: the bell, the ball and the herd want it
   if (typeof matchAsk === 'function' && matchAsk()) return; if (typeof matchOn === 'function' && matchOn()) { matchWhistle(); return; }
-  if (!G.player || G.cine || G.dialogue || G.kart && G.kart.skiff || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
+  if (!G.player || G.cine || G.dialogue || G.prologue || G.player.depth >= SWIM_DEPTH) return; if (performance.now() / 1000 - whistleAt < (click ? 0.3 : 0.45)) return;
   whistleAt = performance.now() / 1000; const Z = zapWith(), D = kilnWith(), p = G.player;
+  if (nightWhistle(click)) return; // js/breakin.js
   if (G.planet.id === 'verdant') { if (Z && (nosePounce() || usePaw())) { whistleTune(true); return; } if (greenWhistle()) return; } // the queue answers: js/greenend.js
   if (!Z && !D) { if (unarmed()) emptyHand(); else toast('Nobody hears you. Not yet.', '#fff', 3000, true); return; }
   if (usePaw()) { whistleTune(true); return; }

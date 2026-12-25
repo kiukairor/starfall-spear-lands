@@ -493,7 +493,7 @@ function drawAll() {
   u.tAO.value = POST.o.texture;
   u.tBloom1.value = POST.a.texture;
   u.tBloom2.value = POST.c.texture;
-  u.strength.value = L.post ? 0.6 : 0;
+  u.strength.value = L.post ? 0.6 * walkGlow() : 0;
   u.tRays.value = POST.s.texture;
   u.rayCol.value.copy(R.skyUniforms.sunColor.value).multiplyScalar(ray * 0.75 * lookOf(G.planet).fogSun);
   { const none = L.mist === 0, D = POST.plain.defines; if (none !== (D.NO_MIST !== undefined)) { if (none) D.NO_MIST = ''; else delete D.NO_MIST; POST.plain.needsUpdate = true; } } // mood: without mist the last pass does not read the depth at all, which costs a card more than the mist itself

@@ -232,7 +232,7 @@ async function loadHumans() {
     }
     await loadFolkSet(); makeHeadgear(); makeHaircuts(); for (const k in HUMANS.bases) if (HUMANS.bases[k].folk) makeFaceMask(HUMANS.bases[k]);
     HUMANS.ready = Object.keys(HUMANS.bases).length > 0;
-    HUMANS.version++;
+    HUMANS.version++; setTimeout(bodiesArrive, 1200); // first those who do it themselves
   } catch (err) {
     console.warn('Realistic characters could not be loaded, using the classic ones.', err);
     HUMANS.failed = true;
@@ -474,9 +474,24 @@ const sunBleached = c => { const h = {}; c.getHSL(h); return c.setHSL(h.h, h.s *
 // ---------- Making a person ----------
 
 // Which body fits a character description, or null for creatures, robots and skeletons (they stay hand-built).
+const neverHuman = o => o.robot || o.skeleton || o.golem || o.fur || o.snout || o.horns || o.tusks || o.armsForward || o.hat === 'mushroom' || o.ears || o.glowEyes && !o.figure; // glowing-eyed beings (shades, the Void) stay unearthly
+// Whoever goes on with a saved game at once is there before the real bodies are (they need some seconds). Many who build a person look at HUMANS.version and do it again; whoever does not
+// (the four of the convoy, Skid) kept the old stick body until the next landing. So makeHumanoid writes down everybody it had to build in the old way, and later the same figure gets its real body:
+// the same object, so place, walk and whoever holds it stay. One at a time, and only who is still in the picture; whoever has been built anew in the meantime has no parent any more.
+const LATE_BODIES = [];
+function bodyLater(root, make, first) { // first: from makeHumanoid itself; the others only say how to make the whole of it, clothes and all
+  if (HUMANS.ready || HUMANS.failed) return root; const was = LATE_BODIES.find(q => q.root === root); if (was) was.make = make; else if (first) LATE_BODIES.push({ root, make, kids: [...root.children], keys: Object.keys(root.userData), tries: 0 }); return root;
+}
+function bodiesArrive() {
+  let done = false; for (const L of LATE_BODIES.splice(0)) {
+    let top = L.root; while (top.parent) top = top.parent; if (done || !top.isScene && top !== R.world) { /* a race has a scene of its own */ if (done || ++L.tries < 40) LATE_BODIES.push(L); continue; }
+    done = true; const m = L.root, n = L.make(); if (n.userData.kind !== 'human') continue; let shade = false; for (const c of L.kids) { c.traverse(q => { if (q.isMesh && q.castShadow) shade = true; }); m.remove(c); freeMade(c); } for (const k of L.keys) delete m.userData[k];
+    for (const c of [...n.children]) m.add(c); Object.assign(m.userData, n.userData); if (shade) m.traverse(q => { if (q.isMesh) q.castShadow = true; });
+  }
+  if (LATE_BODIES.length) setTimeout(bodiesArrive, done ? 60 : 500);
+}
 function humanFigure(o) {
-  if (!HUMANS.ready || o.robot || o.skeleton || o.golem || o.fur || o.snout || o.horns || o.tusks || o.armsForward || o.hat === 'mushroom' || o.ears) return null;
-  if (o.glowEyes && !o.figure) return null; // glowing-eyed beings (shades, the Void) stay unearthly
+  if (!HUMANS.ready || neverHuman(o)) return null;
   const has = k => HUMANS.bases[k] ? k : null;
   if (o.figure === 'trooper' || o.suit === 'armor' || ['visor', 'spacehelm', 'crownhelm', 'helmet'].includes(o.hat) && !o.figure) return has('trooper') || has('man');
   if (o.figure) return has(o.figure) || has('man');
@@ -545,7 +560,7 @@ function makeRealHuman(o, figure) {
     mesh(sphere(0.045, 8, 6), o.accent ? neon(o.accent) : metalMat('#c8ccd0'), 0.1, -0.14, 0.03, sockets.foreL);
   }
   root.userData = {
-    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, who: o.face === 'sera' ? 'magpie' : o.face || null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
+    kind: 'human', figure, base, cloth, act: base.folk ? skin.material.shape.act.value : null, lamp: base.folk ? skin.material.shape.lamp : null, who: o.face === 'sera' ? 'magpie' : o.face || null, bones: base.ids.map(id => bones[id]), hipsBone: bones.hips,
     hands: [sockets.gripR, sockets.gripL], points: [sockets.pointR, sockets.pointL], elbows: [sockets.foreR, sockets.foreL],
     held: held ? grip : null, gunHeld: held === 'gun', longHeld: held === 'staff' || held === 'spear' ? held : null,
     head, chest: sockets.chest, height: 2.0 * s, scale: s, seed: Math.random() * 10,
@@ -656,7 +671,7 @@ function animatePerson(model, attack, time, extra = {}) {
   const st = { speed, idle: extra.idle };
   if (extra.dead) { st.clip = 'Death01'; st.once = true; }
   else if (extra.swim) st.clip = speed > 0.3 ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
-  if (!extra.dead && u.gun) { st.upper = attack > 0 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral'; st.upperT = attack > 0 ? 1 - attack : -1; }
+  if (!extra.dead && u.gun) { u.low = !!extra.rest && !(attack > 0); if (!u.low) { st.upper = attack > 0 ? 'Pistol_Shoot' : 'Pistol_Aim_Neutral'; st.upperT = attack > 0 ? 1 - attack : -1; } }
   else if (!extra.dead && attack > 0) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.15 + (1 - attack) * 0.6; }
   if (!extra.dead && extra.wind > 0 && !u.gun) { st.upper = u.caster ? 'Spell_Simple_Shoot' : 'Sword_Attack'; st.upperT = 0.04 + extra.wind * 0.2; } // weapon raised
   if (extra.hurt && !st.upper) { st.upper = 'Hit_Chest'; st.upperT = -1; st.upperW = 0.7; }

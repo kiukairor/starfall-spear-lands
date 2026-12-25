@@ -10,7 +10,7 @@
 
 const CAPTAIN_KEY = 'starfall.captain.v1', CAPTAIN_PASS = 'starfall.pass', CAPTAIN_SET = 'starfall.captain.set';
 const CAPTAIN_LOCK = '1n8enyx';
-const CAP = { open: false, was: false, tab: 'worlds', run: 0, set: Object.assign({ sera: 'home', safe: true }, JSON.parse(localStorage.getItem(CAPTAIN_SET) || '{}')) };
+const CAP = { open: false, was: false, tab: 'worlds', run: 0, set: Object.assign({ sera: 'home', page: 'keep', safe: true }, JSON.parse(localStorage.getItem(CAPTAIN_SET) || '{}')) };
 const captainHash = t => { let h = 0x1f3d5b79; const s = 'spear lands ' + t.toLowerCase().replace(/[^a-z0-9]/g, ''); for (let k = 0; k < 300; k++) for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36); };
 const captainKnown = () => localStorage.getItem(CAPTAIN_PASS) === CAPTAIN_LOCK;
 const captainOn = () => !!(G.prog && G.prog.captain);
@@ -30,14 +30,15 @@ function captainProg(step, planet) {
     if (r.key) { g.story.keys++; g.vigor += 10; } if (r.flag) g.story.flags[r.flag] = true; if (r.gadget && GADGETS[r.gadget]) { g.gadgets.push(r.gadget); g.gadget = r.gadget; }
   });
   const chapter = PLANETS.map(p => p.id).filter(id => reached.has(id));
+  if (step > STEP_AT.h_lumen) g.story.flags.page = CAP.set.page; if (step > STEP.voss) g.story.flags.walked = true; // what was done with the folded page (js/page.js)
   g.captain = 1; g.prologue = 'done'; g.story.step = step; g.planet = planet; g.unlocked = PLANETS.map(p => p.id).concat(step > STEP.voss ? ['earth'] : []); g.flown = chapter; g.gold = 600 + 700 * chapter.length; g.potions = 5; g.maxHpLevel = Math.min(5, chapter.length - 1);
   g.difficulty = CAP.level || CHALLENGE_DEFAULT;
   g.weapons = chapter.flatMap(id => CAPTAIN_ARMS[id]).filter(id => WEAPONS[id]); g.space = { seen: {}, won: {}, trips: chapter.length - 1, downed: 0 };
   for (const e of SPACE_STORY) if (reached.has(e.planet) && MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === e.planet) < step) { g.space.seen[e.id] = g.space.won[e.id] = true; if (WEAPONS[e.reward]) g.weapons.push(e.reward); if (e.id === 'blacksun') g.space.sera = CAP.set.sera; }
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';
   g.hotbar = [...new Set(['scrap_spear', g.equipped, ...near.filter(id => g.weapons.includes(id)), ...g.weapons])].slice(0, 9).sort((a, b) => g.weapons.indexOf(a) - g.weapons.indexOf(b));
-  if (step > STEP_AT.g_lab) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_colossus ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
-  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true); if (step > STEP_AT.e_413) { if (step < STEP.done) g.earth.dawn = 1; g.story.keys++; g.vigor += 10; }
+  if (step >= STEP_AT.g_look) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_thief ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
+  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true); if (step > STEP_AT.e_413) { if (step < STEP.done) g.earth.dawn = 1; g.earth.trueFifth = 2; g.story.keys++; g.vigor += 10; } if (step > STEP.voss) g.story.flags.vossGone = true;
   if (step >= STEP.done) { g.victory = true; g.story.flags.victory = true; g.thanked = g.asked = 1; }
   return g;
 }
@@ -52,6 +53,7 @@ function captainSettle() {
     if (G.flight) { const F = G.flight; F.onArrive = () => { G.warping = false; }; if (F.road) { rattleQuit(); endPrism(true); } else { if (F.last) scoreClock(0); arriveFlight(true); } }
     else if (G.cine) endCine(); else { G.dialogue.i = G.dialogue.lines.length; nextDialogueLine(); }
   }
+  walkOff(); dropPicture(); SLITRAIN.film = null; returnHands(); G.holdHero = null; CV.cam = null; R.heroPose = null; document.body.classList.remove('look-out'); showLift(false); PED.film = PED.hold = false; PED.held = null;
   G.warping = false; G.prologue = null; G.hush = false; G.firstMorning = false; G.clearNight = 0; G.landT = 0; G.trial = null; R.shipFall = 0; R.handsFree = false; R.ariaAt = null; R.heroNod = 0; R.heroHide = false; R.camera.up.set(0, 1, 0); R.camera.rotation.order = 'XYZ'; DG.film = false; HC.film = false; KN.say.length = 0;
   scoreRelease(); scoreClock(0); cloudWhite(0, 0.8); nightfall(0); Voice.stop(); document.body.classList.remove('on-white', 'cine', 'bigmap'); MAPV.big = false; hideScreen('modal-screen'); hideScreen('pause-screen'); hideScreen('flight-hud'); hideScreen('dialogue');
 }
@@ -89,9 +91,10 @@ const CAPTAIN_FILMS = [
   ['The first night: robots attack Haven', () => captainGo({ step: 0, set: g => { g.prologue = 'raid'; } })],
   ['The giant walker steps over the village', () => captainGo({ step: 0, film: () => { G.prologue = { state: 'cine', wave: 9, taught: {} }; harrowMorning(prologueWon); } })],
   ['The walker falls', () => captainGo({ step: STEP_AT.h_titan, film: () => { const s = MAIN_QUEST[STEP_AT.h_titan], z = ZONE_BY_ID[s.zone]; captainStand(z.cx + s.dx, z.cy + s.dy, 260); summonHarrow(); harrowFalls(completeStep); } })],
-  ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_lab, film: () => { captainAt(CITY.x, CITY.z, 6); calendarScene(anomState(G.prog)); } })],
-  ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_pylons, set: g => { g.buddy.zap = 3; g.equipped = 'scrap_spear'; }, film: () => { startStep(STEP_AT.g_pylons); captainAt(BUDDY_AT[3][0], BUDDY_AT[3][1], 9); } })],
-  ['Glacius: the lake wakes up', () => captainGo({ step: STEP_AT.g_pylons, film: () => { G.prog.story.points = [0, 1, 2]; lakeWakes(completeStep); } })],
+  ['Glacius: the calendar that is wrong', () => captainGo({ step: STEP_AT.g_brann, film: () => { captainAt(HALL.arch.x, HALL.arch.z, 3); calendarScene(anomState(G.prog)); } })],
+  ['Glacius: the little electric friend', () => captainGo({ step: STEP_AT.g_thief })],
+  ['Glacius: the way out, and the eye', () => captainGo({ step: STEP_AT.g_out })],
+  ['Glacius: only the wave and the eye', () => captainGo({ step: STEP_AT.g_look, film: () => { captainAt(108, 32.6, 1); hallFilm(); } })],
   ['Kesh: the jump from the Lumen', () => captainArrive('kesh')],
   ['Kesh: the Wyrm looks at you', () => captainGo({ step: STEP_AT.k_back, film: () => wyrmLooks(completeStep) })],
   ['Kesh: the big brake, and the first night ever', () => captainGo({ step: STEP_AT.k_still, film: () => nightFilm(completeStep) })],
@@ -100,12 +103,16 @@ const CAPTAIN_FILMS = [
   ['Pyra: he grows with every step to the Gate', () => captainGo({ step: STEP_AT.p_camp, film: () => { captainAt(89, 98, 1); buddyState().big = 0; G.ownKey = ''; startStep(STEP_AT.p_gate); } })],
   ['Pyra: you ride home', () => captainGo({ step: STEP_AT.p_ride })],
   ['Haven: the night they build your ship', () => captainGo({ step: STEP_AT.h_lumen, film: () => { startStep(STEP_AT.h_lumen); const s = shipPos(); captainStand(s.x, s.y, 260); setTimeout(() => { if (stepIs('h_lumen') && captainOn() && !G.cine) { const o = ownStep(); if (o.talk) o.talk('tobi'); } }, 400); } })],
+  ['Haven: the folded page, and what you do with it', () => captainGo({ step: STEP_AT.h_lumen + 1, set: g => { delete g.story.flags.page; }, film: () => { const s = shipPos(); captainStand(s.x, s.y, 200); wakesAndAsks(MAIN_QUEST[STEP_AT.h_lumen].done, () => {}); } })],
+  ['Pyra: he stands under the Gate and does not draw', () => captainGo({ step: STEP.voss, film: () => { const p = G.player; p.x = 109 * PX; p.y = 50 * PX; p.angle = R.cam.yaw = -Math.PI / 2; R.cam.ready = false; } })],
+  ['Pyra: the empty hand', () => captainGo({ step: STEP.voss, set: g => { g.story.flags.walked = true; }, film: () => { captainAt(105, 24, 1); completeStep(); } })],
   ['Pyra: the Void Gate', () => captainGo({ step: STEP.voss, film: () => { captainAt(PED.x, PED.z, 8); gateReveal(); } })],
 ];
 const CAPTAIN_END = [
-  ['1 · Five keys, six pedestals', () => captainGo({ step: STEP.keys })],
+  ['1 · Four keys, five stones', () => captainGo({ step: STEP.keys })],
   ['2 · The ship comes to fetch you', () => captainGo({ step: STEP.circle, film: () => { const q = pedAt(0, 4.2); captainAt(q[0], q[1], 1.5); lumenComes(); } })],
   ['3 · The last flight', () => captainGo({ step: STEP.circle, film: () => travelTo('haven') })],
+  ['The Hill: the fourth world, on the last flight', () => captainGo({ step: STEP.circle, film: () => { travelTo('haven'); hillNow(); } })],
   ['4 · The star that fell', () => captainGo({ step: STEP.circle, planet: 'haven' })],
   ['5 · The morning after', () => captainGo({ step: STEP.morning })],
   ['6 · The very last film', () => captainGo({ step: STEP.morning, film: () => { G.prog.thanked = 1; G.prog.victory = true; G.prog.story.flags.victory = true; circleCloses(() => startStep(STEP.done)); } })],
@@ -114,7 +121,6 @@ const CAPTAIN_EXTRAS = [
   ['After the story: Haven, free to go anywhere', () => captainGo({ step: STEP.done })],
   ['The apple orchard and its letter', () => captainGo({ step: STEP.done, set: g => { g.pages = Object.keys(PAGES).filter(id => id !== 'haven'); }, film: () => captainAt(ORCHARD.x, ORCHARD.y, 6) })],
   ['Drive a kart on Haven', () => captainGo({ step: STEP.done, film: () => { const q = garagePos(); captainStand(q.x, q.y, 220); startKart(Infinity, true); } })],
-  ['Drive the ice skiff on Glacius', () => captainGo({ step: STEP_AT.g_free, planet: 'glacius', film: () => { if (SK.at) borrowSkiff(); else { const q = garagePos(); captainStand(q.x, q.y, 220); } } })],
   ['Football against the fire imps', () => captainGo({ step: STEP_AT.p_match, film: () => captainAt(MATCH.x, MATCH.z, 8.5) })],
   ['Dive in Mirror Lake: eight things to find', () => captainGo({ step: STEP.done, film: () => captainAt(105, 14, 12.8) })],
   ['Kesh: a raid on the convoy, on foot', () => captainGo({ step: STEP_AT.k_race, film: () => { startStep(STEP_AT.k_race); setTimeout(() => { if (onRoad()) raidWave(); }, 900); } })],
@@ -143,7 +149,8 @@ function captainDraw() {
     if (go) { el.className = 'btn'; el.onclick = () => { el.blur(); sfx('ui'); go(); }; } if (go && CAP.tab === 'story' && captainOn() && MAIN_QUEST[G.prog.story.step].text === t) el.classList.add('primary'); box.appendChild(el);
   }
   box.scrollTop = 0; const here = box.querySelector('.primary'); if (here) box.scrollTop = here.offsetTop - box.offsetTop - 120;
-  $('captain-safe').textContent = `Nothing can hurt you: ${CAP.set.safe ? 'on' : 'off'}`; $('captain-sera').textContent = `Sera, the other pilot: ${CAP.set.sera === 'home' ? 'came home' : 'was lost'}`;
+  $('captain-safe').textContent = `Nothing can hurt you: ${CAP.set.safe ? 'on' : 'off'}`; $('captain-sera').textContent = `Sera, the other pilot: ${CAP.set.sera === 'home' ? 'came home' : 'was lost'}`; $('captain-page').textContent = `The folded page: ${{ show: 'shown to ARIA', keep: 'kept', tear: 'torn out' }[CAP.set.page]}`;
+  if (!$('captain-land')) { const el = document.createElement('p'); el.id = 'captain-land'; el.style.cssText = 'margin:6px 0 0;font-size:14px;user-select:text'; $('captain-all').appendChild(el); } setText($('captain-land'), LANDED.text);
   $('captain-mine').classList.toggle('hidden', !loadSaveFrom(SAVE_KEY)); $('captain-skip').classList.toggle('hidden', !captainOn()); $('captain-back').textContent = captainOn() ? 'Leave Captain\'s mode' : 'Close';
 }
 function captainPanel() {
@@ -157,6 +164,35 @@ function captainTry() {
   localStorage.setItem(CAPTAIN_PASS, CAPTAIN_LOCK); $('captain-word').blur(); sfx('quest'); captainDraw(); captainLabels();
 }
 function captainLabels() { $('btn-captain').firstChild.textContent = captainKnown() ? 'Captain\'s mode: go anywhere' : 'Captain\'s code'; $('pause-captain').textContent = captainKnown() ? 'Captain\'s mode: go anywhere' : 'Captain\'s code'; }
+
+// ---------- What the last landing cost ----------
+
+// One line of numbers under the list (L), only in this mode: how many programs the graphics card had to get for the last landing, how long the game waited for them, and how long the picture stood still
+// in all. And whether this machine makes programs in the background: two small ones that no store can know are drawn once, the first as soon as it is begun, the second 2.5 seconds after. If both take
+// as long, beginning early does not help here. (Drawn, not only asked for: some machines do the work only when something is drawn.)
+const LANDED = { now: null, hook: false, text: '' };
+{ const load = window.loadPlanet; window.loadPlanet = function (id) { if (captainOn() && !G.title && R.renderer && !navigator.webdriver) landCount(PLANET_BY_ID[id].name); return load.apply(this, arguments); }; }
+function landCount(name) {
+  const gl = R.renderer.getContext(), L = LANDED.now = { cost: new Map(), t: performance.now(), stop: 0, still: 0, n: 0, since: 0, pics: 0 }; LANDED.text = `${name}: still counting, look again in ten seconds.`;
+  if (!LANDED.hook) {
+    LANDED.hook = true; const ask = gl.getProgramParameter; gl.getProgramParameter = function (q, k) { const t = performance.now(), v = ask.call(gl, q, k), N = LANDED.now; if (N && q) N.cost.set(q, (N.cost.get(q) || 0) + performance.now() - t); return v; };
+    document.addEventListener('visibilitychange', () => { if (LANDED.now) LANDED.now.t = performance.now(); }); // a hidden window gets no pictures: that is no stop
+  }
+  const tick = () => {
+    if (LANDED.now !== L) return; const t = performance.now(), d = t - L.t; L.t = t; L.stop = Math.max(L.stop, d); if (d > 100) L.still += d; if (L.cost.size !== L.n || !L.pics) { L.n = L.cost.size; L.since = t; } if (++L.pics < 120 || t - L.since < 5000) { requestAnimationFrame(tick); return; }
+    LANDED.now = null; const c = [...L.cost.values()], s = ms => (ms / 1000).toFixed(2) + ' s'; LANDED.text = `${name}, ${GFX.quality}: ${c.length} programs, waited ${s(c.reduce((a, b) => a + b, 0))} (dearest ${s(Math.max(0, ...c))}), picture still ${s(L.still)}, longest ${s(L.stop)}.`; landProbe();
+  };
+  requestAnimationFrame(tick);
+}
+function landProbe() {
+  const r = R.renderer, was = LANDED.text, S = new THREE.Scene(), C = new THREE.PerspectiveCamera(50, 1, 0.1, 10), T = new THREE.WebGLRenderTarget(4, 4), px = new Uint8Array(4), box = new THREE.BoxGeometry(1, 1, 1), all = [];
+  C.position.z = 3; S.environment = R.scene.environment; S.fog = R.scene.fog; S.add(new THREE.HemisphereLight(), new THREE.DirectionalLight(), new THREE.DirectionalLight(), new THREE.PointLight(), new THREE.PointLight());
+  const fresh = () => { const z = Math.random().toFixed(8), m = new THREE.MeshStandardMaterial(), o = new THREE.Mesh(box, m); m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace(/\}\s*$/, `gl_FragColor.r += gl_FragCoord.x * ${z}e-9; }`); }; m.customProgramCacheKey = () => 'land' + z; all.push(m); return o; };
+  const work = (o, f) => { const old = r.getRenderTarget(), t = performance.now(); S.add(o); r.setRenderTarget(T); try { f(); } finally { r.setRenderTarget(old); S.remove(o); } return performance.now() - t; };
+  const draw = o => { r.readRenderTargetPixels(T, 0, 0, 1, 1, px); return work(o, () => { r.render(S, C); r.readRenderTargetPixels(T, 0, 0, 1, 1, px); }).toFixed(0) + ' ms'; }; // the first look waits until the pictures before it are through
+  draw(fresh()); const at = draw(fresh()), o = fresh(); work(o, () => r.compile(S, C)); r.getContext().flush();
+  setTimeout(() => { const late = draw(o); for (const m of all) m.dispose(); box.dispose(); T.dispose(); if (LANDED.text === was) LANDED.text += ` A new one at once ${at}, begun 2.5 s before ${late}.`; }, 2500);
+}
 
 // ---------- Skipping ----------
 
@@ -172,9 +208,9 @@ function captainSkip() {
   const step = currentStep(), st = G.prog.story, at = stepPlanet(step); if (G.planet.id === 'earth' && !EARTH_STEPS.includes(step.id) && earthStep()) { OWN_STEPS[earthStep()].skip(); return; } if (step.type === 'done') { toast('The story is over. Press ' + K('l') + ' to go somewhere else.', '#ffd98a'); return; }
   if (step.type === 'travel') { travelTo(step.planet); return; }
   if (at && at !== G.planet.id) { captainGo({ step: st.step }); return; }
-  if (step.type === 'boss') { const b = G.enemies.find(e => e.storyBoss && !e.dead); if (b) killEnemy(b); else { G.bossCd = 2; completeStep(); } return; }
+  if (step.id === 'voss' && walkSkip()) return; if (step.type === 'boss') { const b = G.enemies.find(e => e.storyBoss && !e.dead); if (b) killEnemy(b); else { G.bossCd = 2; completeStep(); } return; }
   if (step.type === 'own') { const o = ownStep(); if (o && o.skip) o.skip(); else completeStep(); return; }
-  if (step.type === 'activate') { G.charge = null; st.points = step.points.map((_, i) => i); if (step.zone === 'frozen_lake') lakeWakes(completeStep); else completeStep(); return; }
+  if (step.type === 'activate') { G.charge = null; st.points = step.points.map((_, i) => i); completeStep(); return; }
   if (step.count) st.count = step.count; completeStep();
 }
 function captainKey(k) { // true: this key was for the captain
@@ -192,6 +228,7 @@ const captainSafe = () => captainOn() && CAP.set.safe;
 
 function initCaptain() {
   const keep = () => { localStorage.setItem(CAPTAIN_SET, JSON.stringify(CAP.set)); captainDraw(); sfx('ui', 0.5); };
+  if (!$('captain-page')) { const b = document.createElement('button'); b.id = 'captain-page'; b.className = 'btn'; $('captain-sera').after(b); b.onclick = () => { const l = ['keep', 'show', 'tear']; CAP.set.page = l[(l.indexOf(CAP.set.page) + 1) % 3]; keep(); }; }
   $('btn-captain').onclick = captainPanel; $('pause-captain').onclick = captainPanel; $('captain-ok').onclick = captainTry; $('captain-close').onclick = closeCaptain; $('captain-shut').onclick = closeCaptain;
   $('captain-word').addEventListener('keydown', e => { if (e.key === 'Enter') captainTry(); else if (e.key === 'Escape') closeCaptain(); });
   $('captain-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { CAP.tab = b.dataset.tab; captainDraw(); sfx('ui', 0.5); } };

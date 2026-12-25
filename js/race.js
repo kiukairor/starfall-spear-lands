@@ -67,7 +67,7 @@ function placeOn(F, m, s, x, y, turn = 0, lean = 0, squat = 0) { const f = roadA
 const raceBests = () => G.prog.best || (G.prog.best = {}); // the shortest time on every track
 const raceEase = F => challenge() === CHALLENGE.gentle || F.easy >= 2;
 function startRace(id, opts = {}, onDone = () => {}) {
-  if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(), rivals = opts.only ? T.foes.filter(q => opts.only.includes(q.id)) : T.foes; SK.told = 1; if (G.kart) exitKart('time');
+  if (G.flight) return null; const T = TRACKS[id], hills = HILL.slice(), rivals = opts.only ? T.foes.filter(q => opts.only.includes(q.id)) : T.foes; if (G.kart) exitKart('time');
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.25, 4200), K = raceTrack(T, opts.back), V = RACE_RIDES[T.ride];
   s.environment = R.scene.environment;
   const F = { road: true, race: id, T, K, V, opts, onDone, hills, scene: s, camera: cam, sun: null, s: 4, x: rivals.length ? -3 : 0, c: newRide(0), fy: 0, ticks: 0, t: 0, run: 0, fallT: 0, shake: 0, place: 1, done: false, spin: 0, shots: [], things: [], live: [], talk: { queue: [], t: 0.6, line: null, age: 0, n: 0, text: '' }, over: 0, easy: opts.easy || 0, hits: 0, stuck: 0, wAt: -9 };
@@ -112,6 +112,7 @@ const endPrism = skipped => endRace(skipped); // what js/captain.js and js/fligh
 
 // ---------- Every frame ----------
 
+function chime() { if (!AUDIO.ctx || !NATURE.out) return; voice('sine', 880, 880, 0.32, 0.1, 0, 0, 0.01); voice('sine', 698, 698, 0.5, 0.1, 0.34, 0, 0.01); } // two soft notes: back on the road, the paper world, the knight (it lived in js/skiff.js until R12)
 const sayOnce = (F, k, l, urgent) => { F.said = F.said || {}; if (!F.said[k]) { F.said[k] = 1; radio(F, Array.isArray(l[0]) ? l : [l], urgent); } };
 function raceNoise(kind) { return kind; }
 function raceBump(F, k = 1) { F.shake = Math.max(F.shake, 0.22 * k); if (CARS.thupT > 0) return; CARS.thupT = 1.5; F.bumps = (F.bumps || 0) + 1; if (canPlay()) { voice('sine', 92, 46, 0.2, 0.4 * k, 0, 0, 0.004); hiss(0.1, 0.12 * k, 'lowpass', 420, 120, 0, 0, 0.7); } }

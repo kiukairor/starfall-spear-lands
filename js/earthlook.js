@@ -22,7 +22,7 @@ const EARTH_GLSL = `
   float eh2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float en2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh2(i), eh2(i + vec2(1, 0)), f.x), mix(eh2(i + vec2(0, 1)), eh2(i + vec2(1, 1)), f.x), f.y); }
   vec3 gN; float gRough, gFlood;
-  // The lamps in the hall of the station (js/earthstation.js, hallLamps): two globes on every column of the ring, twelve hanging over the aisles. They always stand in the same places, so that their light is worked out here, on every level and from any distance.
+  // The lamps in the hall of the station (js/earthstation.js, stationLamps): two globes on every column of the ring, twelve hanging over the aisles. They always stand in the same places, so that their light is worked out here, on every level and from any distance.
   float hallLamp(vec3 v, vec3 n, float r) { float l2 = dot(v, v), k = max(0.0, 1.0 - l2 / (r * r)); float l = sqrt(l2 + 0.01); return k * k / (1.0 + 0.075 * l2) * max(0.0, dot(n, v) / l * 0.92 + 0.08) * mix(1.0, 0.30, smoothstep(0.05, 0.60, -v.y / l)); } // every globe has a cap: little of its light goes up
   vec3 hallLight(vec3 p, vec3 n) {
     vec2 c = p.xz - vec2(575.0, 340.0); float y = p.y - 24.0; if (y > 12.3 && dot(n.xz, c) > -0.02 && n.y > -0.2) return vec3(0.0); /* the roof and the dome from outside */ float s = 0.7853982, a = atan(c.y, c.x), g = mod(a + 6.2831853, s) - 0.5 * s, sg = g < 0.0 ? -1.0 : 1.0, m = a - g, r = length(c), e;

@@ -3,26 +3,27 @@
 
 // A surface with a history: fine scratches, dull patches and dirt, worked out from the point on the object itself.
 const FINISH = {};
+// The grains: [depth of the relief, the relief, the colour]. All four stand in one program and a number chooses: every program of its own costs a tenth of a second or more when it is made.
+const GRAINS = {
+  steel: ['0.0016', 'h = scN(q * vec3(420.0, 36.0, 420.0)) * 0.45 + scN(q * 150.0) * 0.35;', 'float gr = smoothstep(0.5, 0.85, scN(q * 26.0) * 0.6 + scN(q * 90.0) * 0.4); diffuseColor.rgb *= mix(1.1, 0.62, gr); roughnessFactor = clamp(roughnessFactor + gr * 0.28 + (scN(q * 60.0) - 0.5) * 0.16, 0.12, 1.0); metalnessFactor *= 1.0 - gr * 0.35;'],
+  wood: ['0.0030', 'float gn = sin((q.x + q.z) * 260.0 + scN(q * vec3(40.0, 9.0, 9.0)) * 9.0); h = gn * 0.25 + scN(q * vec3(300.0, 24.0, 24.0)) * 0.5;', 'diffuseColor.rgb *= 0.62 + 0.3 * scN(q * vec3(60.0, 7.0, 7.0)) + 0.16 * gn + 0.2 * scN(q * 8.0); roughnessFactor = clamp(roughnessFactor + 0.15 * gn, 0.3, 1.0);'],
+  wrap: ['0.0050', 'float tw = fract((q.y + q.z) * 62.0 + atan(q.x, q.y + 0.0001) * 0.159); h = smoothstep(0.0, 0.18, tw) * smoothstep(1.0, 0.8, tw) + scN(q * 300.0) * 0.2;', 'diffuseColor.rgb *= 0.5 + 0.5 * h; roughnessFactor = 0.86;'],
+  paint: ['0.0012', 'h = scN(q * 260.0) * 0.4;', 'float ch = smoothstep(0.63, 0.7, scN(q * 34.0) * 0.55 + scN(q * 110.0) * 0.45); float gr = smoothstep(0.4, 0.8, scN(q * 17.0)); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.05, 0.66, gr), vec3(0.34, 0.33, 0.32), ch); metalnessFactor = mix(metalnessFactor, 0.9, ch); roughnessFactor = clamp(mix(roughnessFactor + gr * 0.2, 0.36, ch), 0.15, 1.0);'],
+};
 function finish(color, { metal = 0.9, rough = 0.38, grain = 'steel', glow = 0 } = {}) {
   const key = [color, metal, rough, grain, glow].join();
   if (FINISH[key]) return FINISH[key];
   const m = new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough });
   if (glow) { m.emissive = new THREE.Color(color); m.emissiveIntensity = glow; }
-  const G0 = {
-    steel: ['0.0016', 'h = scN(q * vec3(420.0, 36.0, 420.0)) * 0.45 + scN(q * 150.0) * 0.35;', 'float gr = smoothstep(0.5, 0.85, scN(q * 26.0) * 0.6 + scN(q * 90.0) * 0.4); diffuseColor.rgb *= mix(1.1, 0.62, gr); roughnessFactor = clamp(roughnessFactor + gr * 0.28 + (scN(q * 60.0) - 0.5) * 0.16, 0.12, 1.0); metalnessFactor *= 1.0 - gr * 0.35;'],
-    wood: ['0.0030', 'float gn = sin((q.x + q.z) * 260.0 + scN(q * vec3(40.0, 9.0, 9.0)) * 9.0); h = gn * 0.25 + scN(q * vec3(300.0, 24.0, 24.0)) * 0.5;', 'diffuseColor.rgb *= 0.62 + 0.3 * scN(q * vec3(60.0, 7.0, 7.0)) + 0.16 * gn + 0.2 * scN(q * 8.0); roughnessFactor = clamp(roughnessFactor + 0.15 * gn, 0.3, 1.0);'],
-    wrap: ['0.0050', 'float tw = fract((q.y + q.z) * 62.0 + atan(q.x, q.y + 0.0001) * 0.159); h = smoothstep(0.0, 0.18, tw) * smoothstep(1.0, 0.8, tw) + scN(q * 300.0) * 0.2;', 'diffuseColor.rgb *= 0.5 + 0.5 * h; roughnessFactor = 0.86;'],
-    paint: ['0.0012', 'h = scN(q * 260.0) * 0.4;', 'float ch = smoothstep(0.63, 0.7, scN(q * 34.0) * 0.55 + scN(q * 110.0) * 0.45); float gr = smoothstep(0.4, 0.8, scN(q * 17.0)); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.05, 0.66, gr), vec3(0.34, 0.33, 0.32), ch); metalnessFactor = mix(metalnessFactor, 0.9, ch); roughnessFactor = clamp(mix(roughnessFactor + gr * 0.2, 0.36, ch), 0.15, 1.0);'],
-  }[grain];
   m.onBeforeCompile = sh => {
+    sh.uniforms.fin = { value: Object.keys(GRAINS).indexOf(grain) }; sh.uniforms.finB = { value: +GRAINS[grain][0] };
     sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
-    sh.fragmentShader = 'varying vec3 vRest;\n' + SC_NOISE + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec3 q = vRest; float h = 0.0; ${G0[1]}
+    sh.fragmentShader = 'uniform float fin, finB; varying vec3 vRest;\n' + SC_NOISE + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec3 q = vRest; float h = 0.0; ${Object.values(GRAINS).map((g, i) => `if (fin < ${i}.5) { ${g[1]} ${g[2]} }`).join(' else ')}
       { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * faceDirection;
-        float far = clamp(1.0 - length(vViewPosition) / 7.0, 0.0, 1.0); normal = normalize(abs(det) * normal - ${G0[0]} * far * sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
-      ${G0[2]}`);
+        float far = clamp(1.0 - length(vViewPosition) / 7.0, 0.0, 1.0); normal = normalize(abs(det) * normal - finB * far * sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
   };
-  m.customProgramCacheKey = () => 'finish-' + grain;
+  m.customProgramCacheKey = () => 'finish';
   return (FINISH[key] = m);
 }
 

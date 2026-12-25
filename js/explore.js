@@ -6,8 +6,8 @@
 const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
 const LOOK = { tilt: -0.02, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
-const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine;
-const focusing = () => input.dragging && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
+const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine && !CV.cam; // where a scene has a camera of its own, you are in the picture
+const focusing = () => (input.dragging || glassUp()) && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
 const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight && !G.flight.inside;
 
 function setView(mode, say = true) {
@@ -109,6 +109,7 @@ function lookMove(p, busy, dt) {
 // The camera sits behind a shoulder, or in the hero's eyes. It never enters rock or walls: it slides in, changes shoulder, or
 // looks over the head. Posts and trunks are too thin to matter: it only avoids stopping inside one.
 function camHit(x, y, z) { // 0 free, 1 something thin, 2 solid
+  if (LAND.layout.cam) { const h = LAND.layout.cam(x, y, z); if (h !== undefined) return h; } // R12 hall: walls, floors and vaults
   if (terrainY(x, z) + 0.22 >= y || (R.roof && caveDist(x, z) < 1.4 && y > hillAt(x, z) + 2.75)) return 2;
   if (G.player.deck === 2 && SMOKE.on && x < SMOKE.x - 8.1 && x > SMOKE.x - 10.9) { const dz = Math.abs(z - SMOKE.z), up = y - hillAt(G.player.x / PX, G.player.y / PX); if (dz < 3.1 && up < 2.1 || Math.abs(dz - 2.1) < 0.62 && up < 6) return 2; } // the boiler and the chimneys of Old Smoke
   const px = x * PX, py = z * PX, cx = Math.floor(px / COLLIDE_CELL), cy = Math.floor(py / COLLIDE_CELL);
@@ -198,7 +199,7 @@ function lookCamera(dt) {
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);
-  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0);
+  const fov = (first ? 74 : 62 + (LOOK.room || 0) * 9) + (p.dashT > 0 ? 7 : 0) - (G.focusT > 0 ? 5 : 0) - (R.zoomPunch || 0) * 5 - (glassUp() ? (first ? 74 : 62) - 21 : focusing() ? (isRanged(currentWeapon()) ? 26 : 16) : 0); // the spyglass sees a third
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, rd * 10); cam.updateProjectionMatrix(); }
   R.hero.visible = R.hero.visible && (first || LOOK.len > 0.62 || LOOK.rise > 0.45);
 }
@@ -206,7 +207,11 @@ function lookCamera(dt) {
 // In first person the hero's body steps aside for the hands in js/viewmodel.js.
 function dressFirstPerson() {
   const first = firstPerson() && !G.dialogue && !G.kart && !G.title && !(G.cine) && G.player && !G.flight;
-  if (!first || !R.hero) { hideViewModel(); return; }
+  if (!first || !R.hero) {
+    hideViewModel(); // a voice on the radio leaves the lens where it is, behind your eyes: without this you saw your own head from inside. It is there again as soon as the lens has gone out to whoever speaks.
+    if (R.hero && G.dialogue && firstPerson() && !G.title && !G.flight) { const c = R.camera.position, h = R.hero.position; if (Math.hypot(c.x - h.x, c.z - h.z) < 0.6 && c.y - h.y < 2.4) R.hero.visible = false; }
+    return;
+  }
   if (R.aria) R.aria.visible = false;
   R.hero.visible = false;
   if (underWater() || matchOn() || R.handsFree) hideViewModel(); else updateViewModel(G.player, currentWeapon()); // hands free for swimming, for football and for the moon
@@ -453,7 +458,7 @@ function findPlace(z, q) {
   placeCard(PLACE_ICON[q.kind], q.name, q.text, gain);
   sfx('quest');
   const left = placesLeft(z);
-  if (!left && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
+  if (!left && !z.closed && !prog.owned[z.id]) setTimeout(() => { if (G.running && !prog.owned[z.id]) conquerZone(z); }, 3800);
   else saveGame();
 }
 function placeCard(kind, name, text, gain, n = 0) {
@@ -497,6 +502,7 @@ function makePlaceModel(q) {
   const g = new THREE.Group(), planet = G.planet.id, D = DECOR_DEFS;
   const decor = (kind, x, z, s = 1, ry = 0) => { const def = D[kitKind(kind, q.x, q.z || q.y)]; if (!def) return null; const h = new THREE.Group(); for (const p of def.parts) { const m = new THREE.Mesh(p.geometry, kind === 'tent' ? ashen(p.material, kind) : p.material); m.castShadow = def.shadow !== false; m.receiveShadow = true; h.add(m); } h.position.set(x, 0, z); h.scale.setScalar(s); h.rotation.y = ry; g.add(h); return h; };
   const stone = scanMaterial(shadeHex(ROCK_COL[planet], 0.05), 'stone', 2.2, { roughness: 0.95 }), dark = scanMaterial(shadeHex(ROCK_COL[planet], -0.28), 'stone', 1.6, { roughness: 0.9 });
+  if (planet === 'glacius') return g; // R12: the Hall has built them all (js/hallbuild.js)
   if (q.id === 'g_ledge') { // ice, grown into pipes by the wind, tall in the middle
     const ice = new THREE.MeshStandardMaterial({ color: '#9fd4ea', roughness: 0.12, metalness: 0, emissive: '#1c5a80', emissiveIntensity: 0.35, flatShading: true }), pipes = new THREE.Group(), rnd = seededRandom(11);
     for (let i = 0; i < 26; i++) { const a = -1.45 + i / 25 * 2.9, ring = i % 3, k = Math.cos(a), h = 0.8 + 2.9 * Math.pow(Math.max(0, k), 1.3) * (0.75 + rnd() * 0.4) - ring * 0.35, r = 0.12 + rnd() * 0.11; const m = mesh(track(new THREE.CylinderGeometry(r * (0.75 + rnd() * 0.2), r * 1.25, h, 6)), ice, Math.sin(a) * (2.1 + ring * 0.3), h / 2 - 0.05, 1.3 - k * (2.1 + ring * 0.3), pipes); m.rotation.set((rnd() - 0.5) * 0.1, rnd() * 3, (rnd() - 0.5) * 0.1 - Math.sin(a) * 0.08); m.castShadow = m.receiveShadow = true; }
@@ -570,16 +576,16 @@ function buildPlaces() {
   }
 }
 function syncPlaces() {
-  const t = G.time, px = G.player.x, py = G.player.y;
+  const t = viewTime(), px = G.player.x, py = G.player.y;
   for (const { q, m } of R.placeViews || []) {
     const near = dist(q.x, q.y, px, py) < 3000 * gfxLevel().far, u = m.userData, found = G.prog.found[q.id];
     m.visible = near; if (u.flames) u.flames.visible = near;
     if (!near) continue;
     if (u.mark) u.mark.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05);
     if (u.light) u.light.scale.setScalar((found ? 0.55 : 1) * (q.kind === 'shrine' ? 1.9 : 0.9) * (1 + Math.sin(t * 2.1) * 0.08));
-    if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.dt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
+    if (u.lid) { const open = G.prog.opened[q.id] ? 1 : 0; u.open = (u.open ?? open) + (open - (u.open ?? open)) * Math.min(1, R.ldt * 6); u.lid.rotation.x = -u.open * 1.9; u.gold.visible = !open || u.open < 0.98; }
     if (u.cold) u.fire.scale.setScalar(1.5 + Math.sin(t * 0.9) * 0.12);
-    else if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.dt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
+    else if (u.fire) { u.fire.scale.setScalar(3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 7.3) * 0.2); if (R.ldt > 0 && Math.random() < 0.12) sparks(q.x, q.y, '#ff9a3a', 1, 0.5, 0, 0, 0.4); }
     if (u.flag) { const a = u.flag.geometry.attributes.position, n = u.flag.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { const x = a.getX(i); const y = a.getY(i), p = x * 6 - t * 7 + y * 1.6, q = x * 11 - t * 11 - y * 2; a.setZ(i, Math.sin(p) * 0.09 * x + Math.sin(q) * 0.03 * x); const s = 0.54 * x * Math.cos(p) + 0.09 * Math.sin(p) + 0.33 * x * Math.cos(q), l = 1 / Math.hypot(s, 1); n.setXYZ(i, -s * l, 0, l); } a.needsUpdate = n.needsUpdate = true; }
   }
 }

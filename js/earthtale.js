@@ -148,7 +148,7 @@ const heroHears = (l, own = true) => { heroSits(l); if (!own && !BENCHED.k) retu
   if (own && R.aria && R.aria.visible && !R.ariaAt) { const t = talkTime(); R.aria.position.y = 1.95 + Math.sin(t * 2) * 0.12; R.aria.userData.ring.rotation.set(t * 2, t * 1.3, R.aria.userData.ring.rotation.z); }
 };
 // While he listens and has no apple in it, his left hand lies on the knee.
-function vossHand(m, p, on, dt) { p.knee = damp(p.knee || 0, on ? 1 : 0, 5, dt); if (p.knee < 0.01 || p.far) return; const B = p.bones; m.updateMatrixWorld(true); handOnKnee(m, 1, { upper: B.arm_l, fore: B.fore_l, hand: B.hand_l, mid: B.fing_l, a: B.thumb_l, b: B.hand_l, hip: B.leg_l, knee: B.shin_l }, p.knee, 0.17, 0.115); }
+function vossKnee(m, p, on, dt) { p.knee = damp(p.knee || 0, on ? 1 : 0, 5, dt); if (p.knee < 0.01 || p.far) return; const B = p.bones; m.updateMatrixWorld(true); handOnKnee(m, 1, { upper: B.arm_l, fore: B.fore_l, hand: B.hand_l, mid: B.fing_l, a: B.thumb_l, b: B.hand_l, hip: B.leg_l, knee: B.shin_l }, p.knee, 0.17, 0.115); }
 function namedPose(m, dt) {
   const id = m.userData.named, p = NAMED[id].p, d = G.dialogue, l = d && d.lines && d.lines[d.i], c = R.camera.position, y = hillAt(m.position.x, m.position.z), far = Math.hypot(c.x - m.position.x, c.z - m.position.z), near = Math.hypot(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), here = !!l && d.lines.some(q => q[0] === id) && near < 9;
   if (l !== p.lineAt) { p.lineAt = l; p.lineT = 0; } p.lineT = (p.lineT || 0) + dt; const passing = !here && SAID.who === id && G.time < SAID.till, mine = here && l[0] === id, text = mine ? l[1] : passing ? SAID.text : null;
@@ -157,7 +157,7 @@ function namedPose(m, dt) {
   if (id === 'aldo') p.prop = dawnK() < 0.5; // in the morning there is nothing left to sign
   p.wet.value = id === 'aldo' ? 0.15 : 1; if (id === 'voss') { const E = earthProg(), i = here ? d.lines[0] === EW.E179 ? d.i : -1 : -1; p.prop = !!E.fin || i >= 7; if (E.fin && !here && !passing && (p.bite = (p.bite ?? 5) - dt) < 0) { p.bite = 11 + Math.random() * 9; p.play('eat'); } }
   talkLight(p, m, here ? (l[0] === id ? 1 : d.lines.some(q => q[0] === l[0] && q[0] !== id && EARTH_FOLK[q[0]]) ? 0.35 : 0.85) : 0, dt);
-  p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; if (!NPC_BY_ID[id].sits && near < 5.5) m.rotation.y = lerpAngle(m.rotation.y, Math.atan2(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), 1 - Math.exp(-dt * 2.4)); if (p.isFar !== far > 8) p.low(p.isFar = far > 8); p.update(dt); if (id === 'voss') vossHand(m, p, here && !p.prop && p.now === 'listen', dt); return true; // everybody's body is reckoned from the ground they stand on
+  p.talk = text && (Voice.now || (mine ? p.lineT < 0.55 * Voice.slow(text) : passing)) ? 1 : 0; p.eye = p.eye || new THREE.Vector3(); p.look = here || near < 5 ? p.eye.copy(here && TALK.k > 0.3 ? c : p.eye.set(G.player.x / PX, hillAt(G.player.x / PX, G.player.y / PX) + 1.62, G.player.y / PX)) : null; if (p.look) p.eye.y -= y; if (!NPC_BY_ID[id].sits && near < 5.5) m.rotation.y = lerpAngle(m.rotation.y, Math.atan2(G.player.x / PX - m.position.x, G.player.y / PX - m.position.z), 1 - Math.exp(-dt * 2.4)); if (p.isFar !== far > 8) p.low(p.isFar = far > 8); p.update(dt); if (id === 'voss') vossKnee(m, p, here && !p.prop && p.now === 'listen', dt); return true; // everybody's body is reckoned from the ground they stand on
 }
 // The same body lent to a scene of its own (the boat, the hall). It takes the place of the stand-in as soon as it is there; back in the street viewFolk builds it in again.
 function namedLent(F, id, old) {
@@ -274,7 +274,7 @@ function stepTremor(dt) {
 
 // ---------- Voss, the last climb, thirteen minutes past ----------
 
-const FALSE_FIFTH = () => G.prog.story.keys >= 5 && !earthProg().trueFifth && !chapterInStory('earth'); // a save that finished before Earth existed: its fifth key never rang true
+const FALSE_FIFTH = () => fiveKeys() && !chapterInStory('earth'); // a save that finished before Earth existed: its fifth key never rang true
 function vossOnBench() {
   const E = earthProg(), s = earthStep(); if (s !== 'e_413') { playDialogue(earthL(earthSaid('E177') ? 'E177' : 'E178')); return true; } if (E.fin) { remark(EW.E188); return true; }
   playDialogue(earthL('E179', 'E180', 'E181', 'E182', 'E183', 'E184', 'E185', 'E186', 'E187', 'E188'), () => { E.fin = 1; saveGame(); }); return true;
@@ -284,7 +284,7 @@ function vossOnBench() {
 function stepFinale() {
   if (typeof EJ !== 'undefined' && (EJ.bell || EJ.cage || EJ.herd)) GUIDE.idle = 0; // whoever listens for a bell is not reminded of a goal
   const E = earthProg(); if (E.fin === 1 && typeof LD !== 'undefined') { if (WHEELS.world !== R.world) return; if (TALE.running && !LD.on) TALE.running = false; } if (!E.fin || TALE.running) return; TALE.running = true; const next = n => () => { if (E.fin < n) E.fin = n; TALE.running = false; saveGame(); };
-  if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) rootSeen(() => startClimb(next(3))); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (old) E.trueFifth = 1; else { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } remark(EW.E200); next(4)(); }, old); }
+  if (E.fin === 1) { remark(EW.E189); CROWD.up = 12; finaleDrive(next(2)); } else if (E.fin === 2) rootSeen(() => startClimb(next(3))); else if (E.fin === 3) { const old = FALSE_FIFTH(); startRoom(() => { if (!old) { G.prog.story.keys++; G.prog.vigor = (G.prog.vigor || 0) + 10; } E.trueFifth = chapterInStory('earth') ? 2 : 1; /* js/fifth.js */ remark(EW.E200); next(4)(); }, old); }
   else if (E.fin === 4 && remarksBusy() && (TALE.hush = (TALE.hush || 0) + 1) < 600) TALE.running = false; // "Listen." is heard to its end before the hand moves
   else if (E.fin === 4) { const go = () => { E.dawn = 1; for (let i = 0; i < 7; i++) moodAdd(i, 0.7); for (const id of JOB_IDS) if (!E.done[id]) { E.done[id] = 1; if (EARTH_JOBS[id].seam) E.seams[EARTH_JOBS[id].seam] = 1; } E.hung = 1; earthMoodFill(); earthLampsLit(); CROWD.world = null; const s = shipPos(), p = G.player; p.x = s.x + 5.5 * PX; p.y = s.y + 4.5 * PX; R.cam.ready = false; next(5)(); chapterMark('e_413'); }; if (typeof earthHand === 'function') earthHand(go); else { remark(EW.E201, EW.E202); go(); } }
 }
@@ -298,7 +298,7 @@ function earthLeaves() {
 // The Gate stands open a hand's width: no flight with a hub and an enemy, only through. The film is Streets' (earthPassFilm); until then white, and rain.
 function earthPassage(to) {
   G.warping = true; const land = () => { loadPlanet(to); R.cam.ready = false; G.warping = false; startMusic(); saveGame(); const on = () => { storyOnArrive(to); if (to === 'earth') earthArrived(); saveGame(); }; if (to === 'earth' && typeof earthArrive === 'function') earthArrive(on); else { cloudWhite(0, 1.2); arrivalShot(on); } };
-  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(go); else { cloudWhite(1, 0.7); setTimeout(go, 900); }
+  if (!G.prog.unlocked.includes('earth')) G.prog.unlocked.push('earth'); if (to === 'earth') G.prog.story.flags.vossGone = true; /* he went through the gap first */ const go = () => { if (!earthWaits(to, go)) land(); }; if (to === 'earth') earthFetch(); if (to === 'earth' && typeof earthPassFilm === 'function') earthPassFilm(go); else { cloudWhite(1, 0.7); setTimeout(go, 900); }
 }
 function earthArrived() { if (stepIs('to_earth')) completeStep(); }
 
@@ -313,7 +313,7 @@ OWN_STEPS.e_dawn = { at: () => null, step() {}, hint: () => 'She stands where yo
 Object.assign(jobs.e_search, { left: 'The candles you lit stay lit.', begin() { startUnder(r => { if (earthJob !== 'e_search') return; if (r && r.left) { jobDrop(); return; } jobDone('e_search'); remark(EW.E176); }); }, reach: 1e9 });
 
 // After Voss: he never had the fifth key (the lines are in js/earthwords.js).
-{ const v = MAIN_QUEST[STEP_AT.voss]; v.done.splice(2, 1, EW.E001, EW.E002, EW.E003, EW.E004); }
+{ const v = MAIN_QUEST[STEP_AT.voss]; v.done.splice(3, 1, EW.E003, EW.E004); /* in place of "Four, bring them to the pedestals": the last two shots of vossHand, js/walk.js */ }
 // A game that ended before Earth existed. At the empty pedestal, or when the ship is boarded, she says so once.
 function lastThing() { const g = G.prog; if (!storyOver() || !chapterNext('earth') || g.earth && g.earth.said && g.earth.said.E208) return false; if (!g.unlocked.includes('earth')) g.unlocked.push('earth'); earthSaid('E208'); saveGame(); return true; }
 { const m = mapStops, p = stopPos; mapStops = () => { const L = m(); return G.prog && G.prog.unlocked.includes('earth') ? [...L, PLANET_BY_ID.earth] : L; }; stopPos = pl => (pl.id === 'earth' ? { x: 836, y: 108 } : p(pl)); } // outside the circle

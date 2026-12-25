@@ -28,7 +28,14 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/outposts.js`, `js/surfaces.js` | Buildings of the settlements; photo-scanned surfaces |
 | `js/nature.js` | The sound of each area |
 | `js/game.js` | Simulation: input, planets, combat, AI, bosses, thieves, raids, swimming |
-| `js/glacius.js` | The town, the towers, the traffic and the lake of Glacius |
+| `js/colossus.js` | the still figure of basalt by the lake: its body, its look, its ember |
+| `js/starkey.js` | the five star keys: cut glass with a light inside, a worn gold ring, the room in their facets |
+| `js/hall.js`, `js/hallbuild.js`, `js/halllight.js`, `js/hallwave.js` | Glacius: the Hall of Old Things: its plan and rules; the building; the light of three hundred lamps; the wave at the glass and what looks in |
+| `js/breakin.js`, `js/lamplighters.js`, `js/watch.js` | The night in the Hall: its seven steps; the rounds, light and noise of the keepers; the spyglass, Oren's plan and the snowflakes |
+| `js/lampbody.js`, `js/lampview.js` | The lamplighters' body; what one sees of the night: lamps, eyes in the dark, the case in the vault |
+| `js/page.js`, `js/walk.js`, `js/hill.js` | The last hour: the folded page, the walk with Voss, the hill with forty lights |
+| `js/handbody.js`, `js/filmhands.js` | Hands for close pictures: the model and its fingers; who holds what in which film |
+| `js/glacius.js`, `js/icewave.js` | The lake that stands still, the great model of the worlds, the wave of ice |
 | `js/anomaly.js`, `js/hens.js` | Things out of their time: who notices, the cracks, what they are good for; the hens |
 | `js/folk.js` | The people: puts head, face, hair, beard, headgear and clothes of `assets/folk.js` together into one mesh with one material; skin, hair and cloth shading; moving mouths and eyelids; eyes that follow you |
 | `js/headgear.js` | Helmets, crown, space helmet and mask, and eight haircuts made from the modelled ones |

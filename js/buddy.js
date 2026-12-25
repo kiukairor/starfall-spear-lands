@@ -1,10 +1,9 @@
 // The fuse thief: a small round creature of frost-white fur that lives on old electricity. It has been eating the lights of
-// Glacius Base. Meet it three times, offer it something made of real iron, and it follows you. It stuns what comes too close,
+// Glacius Base. Lay something made of real iron on the floor, keep still, and it comes to you (js/breakin.js). It stuns what comes too close,
 // wakes sleeping machines, finds what you walk past, and likes to be stroked. It cannot be hurt and cannot be lost.
 // On other worlds it climbs out of the crack by your ship, or out of the ship itself. In a fight: js/friends.js.
 //   prog.buddy = { zap: 0 unknown, 1 heard, 2 seen once, 3 seen twice, 4 with you, met: { planet: 1 }, nose: { sector: 1 } }
 
-const BUDDY_AT = [null, [110, 87], [110, 68], [126.6, 70.6]]; // where it sits: the junction box, the dead lamp, the ice pipes
 const BD = { mode: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, a: 0, charge: 0, clip: '', tail: 1, fluff: 1, glow: 1, rest: 0, idle: 0 };
 const buddyState = () => G.prog.buddy || (G.prog.buddy = { zap: 0 });
 const buddyHere = () => !!G.prog && buddyState().zap === 4 && !!G.planet && !G.prologue && (!stepFrom('p_light') || stepFrom('p_point') && storyFlag('zapOut') || stepFrom('h_lumen')); // it goes where you go; in the crash it was asleep in the hold
@@ -38,13 +37,14 @@ function viewBuddy(dt) {
   const d = Math.hypot(R.camera.position.x - x, R.camera.position.z - z, R.camera.position.y - terrainY(x, z)); if (BD.high && BD.low) { BD.high.visible = d < 6.5 * gfxLevel().near; BD.low.visible = !BD.high.visible; } if (d > 45) { v.visible = false; return; }
   if (BD.act && (BD.clip === 'walk' || BD.clip === 'run')) BD.act.timeScale = clamp(BD.speed / PX / (1.4 * (BD.clip === 'run' ? ZapBody.PACE.run : ZapBody.PACE.walk)), 0.6, 2.6);
   if (BD.once) { BD.once -= dt; if (BD.once <= 0) { BD.once = 0; BD.clip = ''; } }
+  if (LIVE.on && !BD.once && (!BD.clip || BD.clip === 'walk' || BD.clip === 'run')) buddyClip('idle'); // nobody walks on the spot while somebody speaks
   BD.mix.update(dt);
   const k = Math.min(1, dt * 1.5); BD.tail += ((BD.want || 1) - BD.tail) * k; BD.fluff += (1 - BD.fluff) * dt * 0.35; BD.glow += (1 - BD.glow) * Math.min(1, dt * 2.5);
-  if (st.zap === 4 && zapLevel() === 3 && Math.random() < dt * 9) { const a = G.time * 1.6 + (Math.random() < 0.5 ? 0 : Math.PI); sparks(BD.x + Math.cos(a) * 26, BD.y + Math.sin(a) * 26, '#a8ffe0', 1, 0.45, 0, 0, 0.2); }
+  if (st.zap === 4 && zapLevel() === 3 && Math.random() < dt * 9) { const a = viewTime() * 1.6 + (Math.random() < 0.5 ? 0 : Math.PI); sparks(BD.x + Math.cos(a) * 26, BD.y + Math.sin(a) * 26, '#a8ffe0', 1, 0.45, 0, 0, 0.2); }
   // Black from the hold, until it has had enough of it.
   if (BD.soot > 0) { BD.sootT = (BD.sootT ?? 24) - dt; if (BD.sootT <= 0 && BD.clip !== 'shake' && !(G.combatT > 0) && BD.speed < 14) buddyClip('shake', true); if (BD.clip === 'shake' && BD.once < 1.2) { BD.soot = Math.max(0, BD.soot - dt * 1.1); if (Math.random() < dt * 40) puff(BD.x + rand(-26, 26), BD.y + rand(-26, 26), '#2e282a', 0.4); if (!BD.soot) { BD.sootT = null; mrrp(1); } } }
   const b = BD.body; b.puff = clamp(BD.fluff, 1, 1.7); b.tail = clamp(BD.tail, 1, 2.4); b.level = zapLevel(); b.glow = BD.glow; b.soot = clamp(BD.soot || 0, 0, 1); b.charge(st.zap === 4 ? BD.charge : 0.28);
-  const eye = G.cine ? R.camera.position : BD.zapT || FR.aim.zap ? null : d < 9 ? napE.set(G.player.x / PX, 1.5 + terrainY(G.player.x / PX, G.player.y / PX), G.player.y / PX) : null; b.look(BD.clip === 'sleep' || BD.mode === 'flee' ? null : eye, 0.9); b.sad = st.zap === 4 && !G.cine && G.player.hp < maxHp() * 0.25 ? 0.8 : 0; b.update(dt);
+  const says = speakerAt('zapachou'), eye = G.cine ? R.camera.position : says ? napE.set(says.x, says.up, says.z) : BD.zapT || FR.aim.zap ? null : d < 9 ? napE.set(G.player.x / PX, 1.5 + terrainY(G.player.x / PX, G.player.y / PX), G.player.y / PX) : null; b.look(BD.clip === 'sleep' || BD.mode === 'flee' ? null : eye, 0.9); b.sad = st.zap === 4 && !G.cine && G.player.hp < maxHp() * 0.25 ? 0.8 : 0; b.update(dt);
   BD.light.material.opacity = clamp((BD.glow - 1) * 0.18, 0, 0.5);
 }
 
@@ -69,7 +69,6 @@ function stepBuddy(dt) {
   const st = buddyState(), id = G.planet.id, p = G.player, px = p.x / PX, pz = p.y / PX;
   if (BD.planet !== id || BD.world !== R.world) { BD.world = R.world; BD.mode = ''; BD.planet = id; BD.arrive = 0; BD.hint = 0; BD.dip = 0; }
   if (G.cine || G.dialogue || G.prologue || friendsBusy(BD.mode)) return;
-  if (id === 'glacius' && st.zap < 4) meetBuddy(st, dt, px, pz);
   if (st.zap === 4 && buddyHere() && !BD.mode) {
     if (id === 'glacius') buddyTo('follow', p.x - 60, p.y + 40);
     else if (onRoad()) { if ((BD.arrive += dt) > 1.5 && !CV.fly && !CV.hold && !p.over) buddyTo('follow', p.x - 60, p.y + 10); } // it was asleep in the cart shed of the convoy
@@ -90,56 +89,16 @@ function napOnDragon(dt, p, st) {
   b.getWorldPosition(napP); BD.nap += dt; const k = clamp((BD.nap - 0.2) / 1.1, 0, 1), top = napP.y - hillAt(napP.x, napP.z) + 0.62 * kilnSize(); BD.x = mix(BD.nx, napP.x * PX, k); BD.y = mix(BD.ny, napP.z * PX, k); BD.z = top * k + Math.sin(k * Math.PI) * 1.3; BD.speed = k < 1 ? 300 : 0;
   if (k < 1) { buddyClip('run'); BD.a = Math.atan2(napP.x * PX - BD.nx, napP.z * PX - BD.ny); } else { buddyClip('sleep'); if (!st.nap && BD.nap > 3) { st.nap = 1; remark(['aria', 'Look. The small one has found the warmest bed on Haven.']); saveGame(); } }
 }
-// Three meetings, and then a friend.
-function meetBuddy(st, dt, px, pz) {
-  const danger = G.combatT > 0;
-  if (!st.zap && stepFrom('g_lab') && !danger && G.prog.anom.date && Math.hypot(px - CITY.x, pz - CITY.z) < 22) { // the lights go down, twice, and something hums
-    if ((BD.dip += dt) > 6) { st.zap = 1; blackout(); setTimeout(() => { if (G.running) toast('Something is eating the lights of Glacius Base.', '#c8ffe8', 6000); }, 1900); saveGame(); }
-    return;
-  }
-  if (!st.zap && stepFrom('g_free')) st.zap = 1;
-  if (st.zap < 1) return;
-  let spot = BUDDY_AT[st.zap]; if (st.zap === 3 && stepIs('g_pylons')) { const q = activationPoints().find(o => !o.done); if (q && Math.hypot(px - spot[0], pz - spot[1]) > 30) spot = [q.x / PX + 1.6, q.y / PX + 1.6]; }
-  if (st.zap < 3 && stepIs('g_pylons') && Math.hypot(px - LAKE.x, pz - LAKE.z) < 40) { st.zap = 3; return; }
-  const d = Math.hypot(px - spot[0], pz - spot[1]);
-  if (BD.mode === 'perch' && (BD.px !== spot[0] || BD.pz !== spot[1])) BD.mode = '';
-  if (!BD.mode && d < 60 && (st.zap === 3 || d > 16)) { buddyTo('perch', spot[0] * PX, spot[1] * PX); BD.px = spot[0]; BD.pz = spot[1]; BD.z = st.zap === 1 ? 0.62 : 0; BD.a = Math.random() * TAU; perchProp(st.zap, spot); }
-  if (BD.mode !== 'perch') return;
-  if (st.zap < 3) {
-    buddyClip(st.zap === 1 ? 'act' : 'sleep'); if (st.zap === 1 && Math.random() < dt * 1.5) { BD.glow = 2.5; burst(BD.x, BD.y, '#c8ffe8', 4, 1); }
-    const bright = MADE_IN[G.prog.equipped] === 5, see = bright ? 19 : 13;
-    if (d < see && clearLine(G.player.x, G.player.y, BD.x, BD.y)) { // seen
-      const a = Math.atan2(BD.y - G.player.y, BD.x - G.player.x); BD.a = Math.atan2(G.player.x - BD.x, G.player.y - BD.y); BD.fluff = 1.35; buddyClip('startle', true); yelp(); BD.mode = 'look'; const n = st.zap;
-      if (n === 1) toast('Small. Guilty. Very fluffy.', '#fff', 5500, true); else if (bright) toast('It ran. Something about the hum of this thing.', '#fff', 5500, true); else toast('ARIA: It is not afraid of you. It is afraid of what troopers carry.', CHARACTERS.aria.color, 6000);
-      setTimeout(() => { if (BD.mode === 'look') { let b = a; for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) if (walkLine(BD.x, BD.y, BD.x + Math.cos(a + o) * 420, BD.y + Math.sin(a + o) * 420)) { b = a + o; break; } BD.mode = 'flee'; BD.t = 0; BD.z = 0; BD.vx = Math.cos(b) * 290; BD.vy = Math.sin(b) * 290; BD.a = Math.atan2(BD.vx, BD.vy); st.zap = n + 1; saveGame(); } }, 900);
-    }
-    return;
-  }
-  // The third time it does not run. It wants to know what you are holding.
-  buddyClip('idle'); const w = WEAPONS[G.prog.equipped], old = RIFT_NEEDS.older(G.prog.equipped) && !isRanged(w) || G.prog.equipped === 'scrap_spear'; BD.a = lerpAngle(BD.a, Math.atan2(G.player.x - BD.x, G.player.y - BD.y), Math.min(1, dt * 4));
-  if (d < 12 && Math.random() < dt * 0.35) mrrp(0.6);
-  if (d < 4.6 && !danger) { if (old) { if (!G.nearPlace) G.nearPlace = { kind: 'odd', text: `hold out your ${w.name}`, use: () => befriend(st) }; } else if (!BD.hint) { BD.hint = 1; toast('It keeps looking at my hand. Something older, maybe. Something of iron.', '#fff', 6000, true); } }
-}
-function perchProp(n, spot) {
-  if (BD.prop && BD.prop.parent) BD.prop.parent.remove(BD.prop); if (n > 2) return; const g = BD.prop = new THREE.Group(), M = hallMats(); g.position.set(spot[0], 0, spot[1]);
-  if (n === 1) { mesh(box(0.7, 0.6, 0.45), M.white, 0, 0.3, 0, g); mesh(box(0.74, 0.05, 0.49), M.brass, 0, 0.62, 0, g); mesh(box(0.5, 0.42, 0.03), M.dark, 0, 0.32, 0.24, g); for (const x of [-0.2, 0, 0.2]) { const c = mesh(cyl(0.02, 0.02, 0.5, 6), M.dark, x, 0.75, 0.15, g); c.rotation.set(0.6 + x, 0, x * 2); } }
-  else { mesh(cyl(0.05, 0.07, 2.6, 8), M.brass, 0.5, 1.3, 0, g).rotation.z = 0.14; mesh(cyl(0.02, 0.3, 0.25, 12), M.white, 0.32, 2.6, 0, g).rotation.z = 0.14; }
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); packTown(g); R.world.add(g);
-}
-function blackout() { // every lamp of the town, for a breath
-  const dip = (at, k) => setTimeout(() => { if (!G.running) return; R.dimT = performance.now(); R.dimK = k; }, at); dip(0, 0.7); dip(900, 0.85); if (AUDIO.ctx && NATURE.out) { voice('sine', 120, 40, 0.8, 0.22, 0, 0, 0.02); voice('sine', 60, 240, 1.3, 0.12, 1.0, 0, 0.3); voice('sine', 130, 34, 0.9, 0.22, 0.9, 0, 0.02); }
-}
-function befriend(st) {
-  const p = G.player, x = BD.x / PX, z = BD.y / PX, hx = p.x / PX, hz = p.y / PX, l = Math.hypot(x - hx, z - hz) || 1, ux = (x - hx) / l, uz = (z - hz) / l, sx = -uz, sz = ux, y = terrainY(x, z), w = WEAPONS[G.prog.equipped], tip = Math.min(1.5, l - 0.3), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
-  p.angle = Math.atan2(uz, ux); const from = [x, z], to = [hx + ux * tip, hz + uz * tip], face = Math.atan2(-ux, -uz); BD.a = face; BD.z = 0; scoreHush(8);
+// Glacius, the Lamp Room: the spear lies on the floor at o.x, o.z; he comes out, licks the iron, and climbs up. o: { x, z, line, lines, done }
+function befriend(st, o) {
+  const p = G.player, x = BD.x / PX - 0.7, z = BD.y / PX, dx = x - o.x, dz = z - o.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, s0 = o.side || Math.sign((p.x / PX - o.x) * -uz + (p.y / PX - o.z) * ux) || 1, /* o.side, o.near: where there is a wall behind it */ far = o.near || 2.5, sx = -uz * s0, sz = ux * s0, y = terrainY(x, z), once = {}, at = (k, f) => { if (!once[k]) { once[k] = 1; f(); } };
+  const from = [x, z], to = [o.x + ux * 0.34, o.z + uz * 0.34]; BD.a = Math.atan2(-ux, -uz); BD.z = 0; scoreHush(8);
   playCine([
-    { dur: 4.6, fov: 36, at: (t, pos, look) => { const k = easeIO(t); pos.set(x + sx * (2.6 - k * 0.7) - ux * 0.4, y + 0.65, z + sz * (2.6 - k * 0.7) - uz * 0.4); look.set(mix(x, to[0], 0.3 + k * 0.4), y + 0.42, mix(z, to[1], 0.3 + k * 0.4)); },
+    { dur: 4.6, fov: 34, at: (t, pos, look) => { const k = easeIO(t); pos.set(o.x + sx * (far - k * 0.7) - ux * 0.5, y + 0.62, o.z + sz * (far - k * 0.7) - uz * 0.5); look.set(mix(x, to[0], 0.4 + k * 0.5), y + 0.3, mix(z, to[1], 0.4 + k * 0.5)); },
       tick: (t, dt) => { const k = easeIO(clamp((t - 0.18) / 0.6, 0, 1)); BD.x = mix(from[0], to[0], k) * PX; BD.y = mix(from[1], to[1], k) * PX; BD.speed = 26; buddyClip(k > 0 && k < 1 ? 'walk' : 'idle'); if (t > 0.1) at('m', () => mrrp(0.6)); if (t > 0.8) at('m2', () => mrrp(0.5, 1.2)); viewBuddy(dt); } },
-    { dur: 3.4, fov: 26, at: (t, pos, look) => { pos.set(to[0] + sx * 0.9 - ux * 1.15, y + 0.42, to[1] + sz * 0.9 - uz * 1.15); look.set(to[0], y + 0.27 + easeIO(clamp(t * 2 - 0.9, 0, 1)) * 0.05, to[1]); },
-      tick: (t, dt) => { if (t > 0.12) at('act', () => buddyClip('act', true)); if (t > 0.27) at('spark', () => { sparkAt(BD.x, BD.y, 0.5, 1.6); BD.tail = 2.3; BD.fluff = 1.35; impactFlash(0.5); shakeCamera(5); }); if (t > 0.62) at('happy', () => { buddyClip('happy', true); mrrp(1.3, 1.1); scoreCue('victory', { soft: true }); }); viewBuddy(dt); } },
-  ], () => { R.cam.ready = false; st.zap = 4; BD.charge = 1; buddyTo('follow', BD.x, BD.y); BD.fluff = 1.35; BD.tail = 1.8; saveGame();
-    playDialogue([['aria', `It likes your ${w.name.toLowerCase()}. Real iron. Nobody here has made real iron in two hundred years.`], ['aria', 'It is not from this century. I am not sure it is from any. Eleven freckles. I counted. I would have liked another number.']], () => { banner('Zapachou follows you', `It fights beside you. ${K('x')} whistles for its biggest zap`); saveGame(); });
-  }, { rare: true });
+    { dur: 4.4, fov: 30, start: () => { if (o.line) filmSay(...o.line); }, at: (t, pos, look) => { pos.set(to[0] + sx * 1.75 - ux * 0.9, y + 0.5, to[1] + sz * 1.75 - uz * 0.9); look.set(to[0] - ux * 0.28, y + 0.2 + easeIO(clamp(t * 2 - 0.9, 0, 1)) * 0.05, to[1]); },
+      tick: (t, dt) => { if (t > 0.12) at('act', () => buddyClip('act', true)); if (t > 0.27) at('spark', () => { sparkAt(BD.x, BD.y, 0.3, 1.6); BD.tail = 2.3; BD.fluff = 1.35; impactFlash(0.35); }); if (t > 0.62) at('happy', () => { buddyClip('happy', true); mrrp(1.3, 1.1); scoreCue('victory', { soft: true }); }); viewBuddy(dt); } },
+  ], () => { R.cam.ready = false; st.zap = 4; BD.charge = 1; BD.fluff = 1.35; BD.tail = 1.8; saveGame(); playDialogue(o.lines, () => { o.done(); saveGame(); }); }, { rare: true });
 }
 // Stroked: it comes up on its hind legs and puts both paws on your knee. Walk away and it lets go.
 function hugHero(dt, p) {

@@ -1,5 +1,5 @@
 // What you sit in: the sail buggy of Kesh and the wind-up kart of Rattle, built here from simple shapes. (The kart from the shed is
-// makeCar in js/cars.js, the skiff js/skiff.js.) Forward is +z, metres. rideModel in js/kart.js is the one place that chooses.
+// makeCar in js/cars.js.) Forward is +z, metres. rideModel in js/kart.js is the one place that chooses.
 // userData: wheels and front (pivots that roll and steer), steer (the wheel in the driver's hands), seat, move(k, dt).
 
 function spokedWheel(r, wide, wood, iron) { // a wooden wheel with an iron tyre

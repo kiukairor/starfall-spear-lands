@@ -60,8 +60,11 @@ const pearlsFound = () => FINDS.filter(f => f.pearl && G.prog.found[f.id]).lengt
 function lakeFinds(h) { return h.finds || (h.finds = FINDS.filter(f => f.lake === h.name).map(f => { const q = lakeAt(h, f.a, f.d); return Object.assign({ x: q.x, y: q.y, depth: q.depth }, f); })); }
 const lakeWells = h => h.wells || (h.wells = (WELLS[h.name] || []).map(([a, d]) => lakeAt(h, a, d)));
 
+// After the ending of the four keys there is a twelfth spear in the mud, a clean one. Whoever knows the eleven may look once more.
+const twelveSpears = () => !!G.prog && !!G.prog.victory && !!G.prog.story.flags.page && !fiveKeys() && trueFifth() < 2; // R13: with the true key inside the story she never went round again, and there are eleven
+const findOver = f => !!G.prog.found[f.id] && !(f.id === 'lk_spears' && G.prog.found.lk_spears !== 12 && twelveSpears());
 function takeFind(f, h) {
-  const prog = G.prog, p = G.player; if (prog.found[f.id]) return; prog.found[f.id] = 1; if (!f.stay) DV.took = { id: f.id, t: 0 };
+  const prog = G.prog, p = G.player; if (findOver(f)) return; const again = !!prog.found[f.id]; prog.found[f.id] = f.id === 'lk_spears' && twelveSpears() ? 12 : 1; if (!f.stay) DV.took = { id: f.id, t: 0 };
   for (let i = 0; i < 16; i++) dvBubble(f.x / PX + rand(-0.3, 0.3), -f.depth + rand(0.1, 0.5), f.y / PX + rand(-0.3, 0.3), rand(0.03, 0.09)); dvChime(f.pearl ? pearlsFound() : 3);
   const card = (kind = 'From the bottom of the lake') => placeCard(kind, f.name, f.text, f.gain);
   if (f.pearl) { const n = pearlsFound(); placeCard('From the bottom of the lake', `Glow pearl ${n} of 5`, n < 5 ? ['It is warm. It lights up the water all around you.', 'Another one. The lake is getting brighter.', 'The fish seem to like the light.', 'One more.'][n - 1] : 'All five. The whole lake glows. Tobi will know what to do with them.', n < 5 ? '' : 'Take them to Tobi'); }
@@ -70,7 +73,7 @@ function takeFind(f, h) {
     if (typeof stepIs === 'function' && stepIs('h_wrench')) { DV.wrench = 1.1; toast('Got it. And a boot.', '#fff', 4000, true); }
     else { prog.gold += 60; placeCard('From the bottom of the pond', 'A Boot', 'The left one. It has been down there for a long time, and it has a snail in it now. The snail stays.', '+60 credits'); }
   } else if (f.id === 'lk_box') { card(); prog.gold += 400; prog.potions = (prog.potions || 0) + 2; sfx('chest'); }
-  else if (f.id === 'lk_spears') { card('Nobody has ever been here'); prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); if (ariaUp()) DV.later = { t: 6, run: () => Voice.tell(...DIVE_LINES.spears) }; }
+  else if (f.id === 'lk_spears') { const all = prog.found.lk_spears === 12; if (all) placeCard('From the bottom of the lake', 'Twelve Spears', 'Twelve spears, all alike. There is no more room.', again ? '' : f.gain); else card('Nobody has ever been here'); if (!again) { prog.vigor = (prog.vigor || 0) + 5; p.hp = maxHp(); } if (!all && ariaUp()) DV.later = { t: 6, run: () => Voice.tell(...DIVE_LINES.spears) }; }
   else { card(); }
   saveGame();
 }
@@ -164,7 +167,7 @@ function stepDive(dt) {
   stepShore(dt); if (G.kart) { p.dive = 0; return; } const h = p.depth > 0.4 ? lakeHere() : null; if (!h || !h.deep) return;
   if (h.name === 'mirror' && !G.prog.found.lk_seen && p.depth > 1) { G.prog.found.lk_seen = 1; banner('Mirror Lake', 'Seven metres deep. Something is glinting down there.'); }
   const free = !G.nearPlace && !DV.ride && !G.dialogue, b = swimSink(p) - 1; // how deep the hero hangs
-  let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (G.prog.found[f.id]) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < Math.max(bd, best ? 0 : f.near || 0)) { bd = d; best = f; } }
+  let best = null, bd = 1.5; if (underWater()) for (const f of lakeFinds(h)) { if (findOver(f)) continue; const d = Math.hypot((f.x - p.x) / PX, (f.y - p.y) / PX, Math.max(0, f.depth - b - 0.4)); if (d < Math.max(bd, best ? 0 : f.near || 0)) { bd = d; best = f; } }
   if (best && free) G.nearPlace = { kind: 'odd', text: best.pearl ? 'take the glowing pearl' : best.say, use: () => takeFind(best, h) };
   const L = DV.lakes.find(q => q.h === h), f = L && L.fish; if (f && free && !G.nearPlace && underWater() && !(f.tired > 0) && Math.hypot(f.x - p.x / PX, f.z - p.y / PX, f.y + b) < 3.2 && (Math.cos(R.cam.yaw) * (f.x - p.x / PX) + Math.sin(R.cam.yaw) * (f.z - p.y / PX) > -0.6 || !lookMode())) G.nearPlace = { kind: 'odd', text: 'hold on to the old fish', use: () => holdFish(L) };
 }
@@ -420,11 +423,12 @@ function dvThing(f) {
     metal = true; const b = new THREE.LatheGeometry([[0.02, 0.46], [0.1, 0.45], [0.15, 0.36], [0.17, 0.2], [0.24, 0.06], [0.3, 0.01], [0.27, 0], [0.2, 0.05]].map(([x, y]) => new THREE.Vector2(x, y)), 26); b.rotateZ(0.42); b.translate(0, 0.06, 0); add(b, '#6f8a5c', '#c89a4a', 0.3); const q = new THREE.TorusGeometry(0.075, 0.022, 7, 16); q.rotateZ(0.42); q.translate(-0.24, 0.55, 0); add(q, '#8a6a34', '#d8b060'); const k = new THREE.SphereGeometry(0.055, 10, 8); k.translate(0.13, 0.05, 0); add(k, '#4a4a3a', '#8a8a6a');
   } else if (f.id === 'lk_box') {
     metal = true; const bx = (w, h, d, x, y, z, a, b) => { const q = new THREE.BoxGeometry(w, h, d, 3, 3, 3); q.translate(x, y, z); add(q, a, b, 0.2); }; bx(0.7, 0.34, 0.44, 0, 0.17, 0, '#4a4f46', '#6f776a'); bx(0.72, 0.13, 0.46, 0, 0.405, 0, '#5a6056', '#868f80'); for (const x of [-0.24, 0.24]) bx(0.07, 0.5, 0.48, x, 0.235, 0, '#8a6a34', '#d0a458'); bx(0.14, 0.16, 0.05, 0, 0.32, 0.235, '#a8823e', '#f0c870'); for (const x of [-0.36, 0.36]) { const q = new THREE.TorusGeometry(0.06, 0.012, 6, 14); q.rotateY(Math.PI / 2); q.translate(x, 0.24, 0); add(q, '#c89a50'); }
-  } else { // eleven spears in a row, and a hole
+  } else { // eleven spears in a row, and a hole; at the very end the twelfth, with nothing grown on it yet
+    const twelve = f.twelve = twelveSpears();
     metal = true; for (let i = 0; i < 12; i++) { const x = (i - 5.5) * 0.4, z = 0.35 * Math.sin(i * 0.5 + 0.4), y0 = -lakeDepth(f.h, f.x + x * PX, f.y + z * PX) + f.depth, H = 1.75, lx = (rnd() - 0.5) * 0.16, lz = (rnd() - 0.5) * 0.12;
-      if (i === 11) { const q = new THREE.TorusGeometry(0.085, 0.035, 7, 18); q.rotateX(Math.PI / 2); q.scale(1, 0.7, 1); q.translate(x, y0 + 0.015, z); add(q, '#6c7a62', '#a0a684'); const k = new THREE.CircleGeometry(0.07, 16); k.rotateX(-Math.PI / 2); k.translate(x, y0 + 0.022, z); add(k, '#050a0a'); f.hole = [x, y0, z]; continue; }
-      const at = t => [x + lx * t, y0 - 0.25 + t * H, z + lz * t]; add(tube([at(0), at(0.5), at(1)], 0.02, 6, 8), '#57584a', '#9aa294', 0.3); const s = new THREE.Shape(); s.moveTo(-0.026, 0); s.lineTo(-0.06, 0.1); s.lineTo(-0.035, 0.13); s.lineTo(-0.05, 0.17); s.lineTo(0, 0.46); s.lineTo(0.05, 0.17); s.lineTo(0.06, 0.1); s.lineTo(0.026, 0); const b = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }); b.rotateY((rnd() - 0.5) * 0.5); b.translate(...at(0.97)); add(b, '#6f7a74', '#c4d0cc', 0.25);
-      const w = new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8); w.translate(...at(0.92)); add(w, '#7a5a3c', '#8f6c48'); for (let k = 0; k < 7; k++) { const t = 0.12 + rnd() * 0.75, p = at(t), q = new THREE.SphereGeometry(0.018 + rnd() * 0.022, 7, 5); q.scale(1, 0.75, 1); const a = rnd() * TAU; q.translate(p[0] + Math.cos(a) * 0.026, p[1], p[2] + Math.sin(a) * 0.026); add(q, k % 3 ? '#b8b49c' : '#5c8a4a', k % 3 ? '#ece6d2' : '#8fb65a'); } }
+      if (i === 11 && !twelve) { const q = new THREE.TorusGeometry(0.085, 0.035, 7, 18); q.rotateX(Math.PI / 2); q.scale(1, 0.7, 1); q.translate(x, y0 + 0.015, z); add(q, '#6c7a62', '#a0a684'); const k = new THREE.CircleGeometry(0.07, 16); k.rotateX(-Math.PI / 2); k.translate(x, y0 + 0.022, z); add(k, '#050a0a'); f.hole = [x, y0, z]; continue; }
+      const at = t => [x + lx * t, y0 - 0.25 + t * H, z + lz * t]; add(tube([at(0), at(0.5), at(1)], 0.02, 6, 8), i === 11 ? '#6e7276' : '#57584a', i === 11 ? '#c9ced0' : '#9aa294', 0.3); const s = new THREE.Shape(); s.moveTo(-0.026, 0); s.lineTo(-0.06, 0.1); s.lineTo(-0.035, 0.13); s.lineTo(-0.05, 0.17); s.lineTo(0, 0.46); s.lineTo(0.05, 0.17); s.lineTo(0.06, 0.1); s.lineTo(0.026, 0); const b = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }); b.rotateY((rnd() - 0.5) * 0.5); b.translate(...at(0.97)); add(b, i === 11 ? '#a9b2b4' : '#6f7a74', i === 11 ? '#f2f6f4' : '#c4d0cc', 0.25);
+      const w = new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8); w.translate(...at(0.92)); add(w, '#7a5a3c', '#8f6c48'); for (let k = 0; k < (i === 11 ? 0 : 7); k++) { const t = 0.12 + rnd() * 0.75, p = at(t), q = new THREE.SphereGeometry(0.018 + rnd() * 0.022, 7, 5); q.scale(1, 0.75, 1); const a = rnd() * TAU; q.translate(p[0] + Math.cos(a) * 0.026, p[1], p[2] + Math.sin(a) * 0.026); add(q, k % 3 ? '#b8b49c' : '#5c8a4a', k % 3 ? '#ece6d2' : '#8fb65a'); } }
   }
   const m = new THREE.Mesh(dvJoin(list), dvMat(metal ? 'metal' : 'find')); m.position.set(f.x / PX, -f.depth, f.y / PX); f.big = { lk_wrench: 1.75, lk_ladle: 1.5, lk_bottle: 1.7, lk_bell: 1.5, vl_lily: 1.9, vl_lily2: 1.5, vl_lily3: 1.5, vl_nose: 1.5 }[f.id] || (f.pearl ? 1.35 : 1); m.scale.setScalar(f.big); m.rotation.y = f.id === 'lk_spears' ? 0 : f.id === 'lk_box' ? -f.a - Math.PI / 2 + Math.PI : Math.PI / 2 - f.a + Math.PI; m.castShadow = ['lk_spears', 'lk_box', 'lk_gerald'].includes(f.id); return m;
 }
@@ -460,7 +464,8 @@ function dvStepLake(L, dt) {
   const h = L.h, c = R.camera.position, p = G.player, see = DIVE.see * (G.prog.found.lk_lamp ? 2 : 1);
   if (h.deep) { if (L.shoal) dvStepShoal(L, dt); if (L.fish) dvStepFish(L, dt); for (const [i, w] of lakeWells(h).entries()) if (dt && Math.random() < dt * 7 && Math.hypot(w.x / PX - c.x, w.y / PX - c.z) < 13) { const s = DV.t * 2 + i; dvBubble(w.x / PX + Math.sin(s) * 0.16, -w.depth + 0.1, w.y / PX + Math.cos(s * 1.3) * 0.16, rand(0.07, 0.17)); } }
   for (const t of L.things) {
-    const f = t.f, got = !!G.prog.found[f.id], d = Math.hypot(f.x / PX - c.x, -f.depth - c.y, f.y / PX - c.z), near = d < (DV.sub ? 17 : 11), /* beyond that only its glint shows */ took = DV.took && DV.took.id === f.id ? DV.took : null, stays = f.pearl || f.stay || f.id === 'lk_spears' || f.id === 'lk_gerald' || f.id === 'lk_box'; if (took) took.t += dt;
+    const f = t.f, got = findOver(f); if (f.id === 'lk_spears' && f.twelve !== twelveSpears()) { const old = t.m; t.m = dvThing(f); t.m.visible = old.visible; L.inside.add(t.m); old.removeFromParent(); old.geometry.dispose(); }
+    const d = Math.hypot(f.x / PX - c.x, -f.depth - c.y, f.y / PX - c.z), near = d < (DV.sub ? 17 : 11), /* beyond that only its glint shows */ took = DV.took && DV.took.id === f.id ? DV.took : null, stays = f.pearl || f.stay || f.id === 'lk_spears' || f.id === 'lk_gerald' || f.id === 'lk_box'; if (took) took.t += dt;
     if (!stays) { const k = got ? took ? clamp(1 - took.t * 2.2, 0, 1) : 0 : 1; t.m.visible = k > 0 && (near || !!took); t.m.scale.setScalar((k || 0.001) * f.big); if (took && k > 0) { t.m.position.x += (p.x / PX - t.m.position.x) * Math.min(1, dt * 7); t.m.position.z += (p.y / PX - t.m.position.z) * Math.min(1, dt * 7); t.m.position.y += (1 - swimSink(p) - t.m.position.y) * Math.min(1, dt * 7); } }
     else t.m.visible = near || f.id === 'lk_box' && d < 24 && DV.sub || f.id !== 'lk_gerald' && f.id !== 'lk_box' && !f.pearl && DV.sub; if (t.ledge) t.ledge.visible = t.m.visible;
     // A glint every three seconds, seen from far enough to swim towards it.
@@ -477,7 +482,7 @@ function dvHead(p) { const k = p.dive > 0.4 ? 0.62 : 0.1; return { x: p.x / PX +
 function viewDive(dt) { // from updateLand: what is there
   const p = G.player; if (!p || G.flight || G.title) { if (DV.sub) { DV.sub = false; } return; }
   if (DV.world !== R.world) { DV.world = R.world; DV.lakes = []; DV.soon = []; DV.bub = DV.specks = null; DV.ride = null; DV_BUB.list.length = 0; DV_BUB.at = 0; p.dive = 0; }
-  const rdt = R.dt || 0; if (!R.dt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
+  const rdt = R.ldt || 0; if (!rdt) dt = 0; WET.t.value += rdt; WET.lit.value = 1 - 0.78 * nightAmount(); viewLamp(p); viewRaft(); { const s = R.renderer.getDrawingBufferSize(tmpSize); WET.high.value = s.y / (2 * Math.tan(R.camera.fov * Math.PI / 360)); }
   for (const z of G.zones) for (const h of z.hazards) if (h.kind === 'water' && !h.off && (h.deep ? dist(h.x, h.y, p.x, p.y) < DV_NEAR + DV_AHEAD : p.dive > 0 && dist(h.x, h.y, p.x, p.y) < h.r)) if (!DV.lakes.some(L => L.h === h)) { if (!h.deep || dist(h.x, h.y, p.x, p.y) < DV_NEAR) DV.lakes.push(dvLake(h)); else if (!DV.soon.some(L => L.h === h)) DV.soon.push(dvBegin(h)); }
   { const L = DV.soon.find(L => L.parts && !L.whole); if (L) L.whole = !!L.parts.next().done; }
   if (!DV.bub) { DV.bub = dvBubbles(); DV.specks = dvSpecks(); DV.specks.visible = false; R.world.add(DV.bub, DV.specks); }
