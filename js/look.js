@@ -452,8 +452,8 @@ function updateLook(dt, px, pz, theme) {
   u.top.value.copy(R.skyTop); u.horizon.value.copy(R.skyColor); u.night.value = L.moonlit ? 0 : night; u.time.value = GFX.clock;
   lookB.set(L.day.sun).lerp(lookC.set(L.dusk), dusk * 0.7);
   u.sunColor.value.copy(lookB); if (L.skySun) u.sunColor.value.set(L.skySun);
-  // The sun sinks at dusk; at night the light comes from the big moon side instead.
-  tmpV.set(L.sunDir[0], L.sink ? L.sunDir[1] * (1 - L.sink * night) : L.sunDir[1] * (1 - 0.72 * dusk) - (night > 0.5 && !L.moonlit ? 0.25 : 0) * night, L.sunDir[2]).normalize();
+  // The sun sinks at dusk; at night the light comes from the big moon side instead. It goes below the horizon bit by bit: at half night it used to leap seven degrees in one picture.
+  tmpV.set(L.sunDir[0], L.sink ? L.sunDir[1] * (1 - L.sink * night) : L.sunDir[1] * (1 - 0.72 * dusk) - (L.moonlit ? 0 : 0.25 * sstep(0.3, 0.75, night)) * night, L.sunDir[2]).normalize();
   u.sunDir.value.copy(tmpV);
   FOGU.sunDir.set([tmpV.x, tmpV.y, tmpV.z]);
   const fs = L.fogSun * (1 - night * 0.75);

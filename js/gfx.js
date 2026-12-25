@@ -293,7 +293,7 @@ function applyQuality() {
 // ---------- Sky reflections ----------
 // Image-based lighting: a blurred copy of the sky lights every material softly from all sides and
 // gives metal and water their reflections. Rebuilt when the sky colours change (planet, sector, night).
-const ENV = { scene: null, uniforms: null, target: null, pmrem: null, sig: '', t: -99 };
+const ENV = { scene: null, uniforms: null, target: null, raw: null, jobs: [], world: null, pmrem: null, sig: '', t: -99 };
 
 function makeEnvScene() {
   ENV.uniforms = { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, ground: { value: new THREE.Color() },
@@ -328,25 +328,40 @@ function updateEnvironment(force = false) {
   const q = c => [c.r, c.g, c.b].map(v => Math.round(v * 14)).join(',');
   const sig = `${q(u.top.value)}|${q(u.horizon.value)}|${q(u.ground.value)}|${Math.round(night * 8)}`;
   const now = performance.now() / 1000;
+  if (ENV.jobs.length && !force) { do envStep(); while (ENV.jobs.length && ENV.world !== G.planet); return; } // one part per picture; whoever has left the world meanwhile gets the rest at once
   if (!force && (sig === ENV.sig || now - ENV.t < 2.5)) return;
   ENV.sig = sig;
   ENV.t = now;
   lightSky(u); if (LIGHT.on && ENV.target) return; // LIGHT: its materials know the colours of the sky without a picture of it
-  // The picture is copied into one that stays: a new one every time would make every material look up its program again.
-  // The library makes a background material for each of these pictures and throws it away, and its program with it: the first one is kept, so the program stays and nothing waits for a new one.
-  const off = THREE.Material.prototype.dispose, r = R.renderer; let made;
-  if (!ENV.back) THREE.Material.prototype.dispose = function () { if (this.name === 'PMREM.Background') ENV.back = this; else off.call(this); };
-  try { made = ENV.pmrem.fromScene(ENV.scene, 0.02); } finally { THREE.Material.prototype.dispose = off; }
+  const once = force || !ENV.target || ENV.world !== G.planet; envBegin(once ? 1 : 36); if (once) while (ENV.jobs.length) envStep(); // a new world: at once, nobody sees it yet
+  ENV.world = G.planet;
+}
+// The light of the surroundings is a picture of the sky, blurred a dozen times. All of it in one go made that picture of the game late, every two seconds at nightfall. Now each picture does a part, and the finished light is put in place with the last one.
+// It is copied into a picture that stays: a new one every time would make every material look up its program again.
+// The library makes a background material for each of these pictures and throws it away, and its program with it: the first one is kept, so the program stays and nothing waits for a new one.
+function envBegin(slow) { // slow: over how many pictures the finished light fades in; put in place at once, trees and houses jumped a little brighter at every renewal
+  const P = ENV.pmrem; if (!ENV.raw) { P._setSize(256); ENV.raw = P._allocateTargets(); ENV.raw.depthBuffer = true; }
+  const blur = P._blur, list = []; P._blur = (...a) => { list.push(a); }; try { P._applyPMREM(ENV.raw); } finally { P._blur = blur; } // the library says what it would do; it is done below
+  const quiet = f => () => { const r = R.renderer, was = r.autoClear; r.autoClear = false; try { f(); } finally { r.autoClear = was; } }, soft = q => quiet(() => { for (const a of q) P._blur(...a); }), A = ENV.raw, B = P._pingPongRenderTarget;
+  ENV.jobs = [envSky, quiet(() => P._halfBlur(A, B, 0, 0, 0.02, 'latitudinal')), quiet(() => P._halfBlur(B, A, 0, 0, 0.02, 'longitudinal')), soft(list.slice(0, 2)), soft(list.slice(2))]; for (let left = slow; left > 0; left--) ENV.jobs.push(() => envLay(1 / left)); // the first blur is three quarters of the work: its two halves apart
+}
+function envSky() {
+  const off = THREE.Material.prototype.dispose; if (!ENV.back) THREE.Material.prototype.dispose = function () { if (this.name === 'PMREM.Background') ENV.back = this; else off.call(this); };
+  try { ENV.pmrem._sceneToCubeUV(ENV.scene, 0.1, 100, ENV.raw); } finally { THREE.Material.prototype.dispose = off; }
+}
+function envLay(share) {
+  const r = R.renderer, t = ENV.raw.texture;
   if (!ENV.target) {
-    const t = made.texture;
-    ENV.target = new THREE.WebGLRenderTarget(made.width, made.height, { type: t.type, format: t.format, encoding: t.encoding, minFilter: t.minFilter, magFilter: t.magFilter, generateMipmaps: false, depthBuffer: false });
+    ENV.target = new THREE.WebGLRenderTarget(ENV.raw.width, ENV.raw.height, { type: t.type, format: t.format, encoding: t.encoding, minFilter: t.minFilter, magFilter: t.magFilter, generateMipmaps: false, depthBuffer: false });
     ENV.target.texture.mapping = t.mapping; ENV.target.texture.isPMREMTexture = true;
   }
-  const was = r.getRenderTarget();
-  POST.copy.uniforms.tDiffuse.value = made.texture; POST.quad.material = POST.copy;
-  r.setRenderTarget(ENV.target); r.render(POST.scene, POST.cam); r.setRenderTarget(was);
-  made.dispose();
+  if (!ENV.lay) ENV.lay = new THREE.ShaderMaterial({ uniforms: { tNew: { value: t }, share: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tNew; uniform float share; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tNew, vUv).rgb, share); }',
+    depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+  const auto = r.autoClear; r.autoClear = false; ENV.lay.uniforms.share.value = share; POST.quad.material = ENV.lay; r.setRenderTarget(ENV.target); r.render(POST.scene, POST.cam); r.autoClear = auto;
   R.scene.environment = ENV.target.texture;
+}
+function envStep() {
+  const r = R.renderer, was = r.getRenderTarget(), q = ENV.raw; ENV.jobs.shift()(); r.setRenderTarget(was); q.scissorTest = false; q.viewport.set(0, 0, q.width, q.height); q.scissor.set(0, 0, q.width, q.height);
 }
 
 // A soft studio sky for the avatar preview: light from above, a darker floor.

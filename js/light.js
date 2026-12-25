@@ -161,28 +161,33 @@ function lightLand() {
 
 // ---------- The sky as a panorama ----------
 
+// Three of them: the one before, the one of now, and the next, which is painted strip by strip with the light of one single moment. While that goes on, the one of now fades in over the one before.
+// Painted straight into the picture that is shown, strips of different age lay side by side, and at nightfall the whole sky jumped every 0.8 s.
 const LIGHT_PANO = { w: 2048, h: 512, parts: 32, at: 0, sig: null, low: -0.16 };
+const lightHold = (to, from) => { for (const k in from) { const v = from[k].value, t = to[k] || (to[k] = { value: v && v.clone && !v.isTexture ? v.clone() : v }); if (t.value && t.value.copy && !t.value.isTexture && v) t.value.copy(v); else t.value = Array.isArray(v) ? v.slice() : v; } if (to.flash) to.flash.value.w = 0; return to; }; // the lightning is not painted
 function lightPano() {
   if (window.__skip) return; // a test that counts pictures without drawing them
   const P = LIGHT_PANO, r = R.renderer, U = R.skyUniforms, src = R.sky.material; if (!src || !src.isShaderMaterial) return;
-  const wide = gfxLevel().pano; if (P.rt && P.w !== wide) { P.w = wide; P.h = wide / 4; P.rt.setSize(P.w, P.h); P.sig = null; } // the size belongs to the level (js/gfx.js, `pano`)
-  if (!P.rt) {
-    P.w = wide; P.h = wide / 4; P.rt = new THREE.WebGLRenderTarget(P.w, P.h, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const wide = gfxLevel().pano; if (P.rts && P.w !== wide) { P.w = wide; P.h = wide / 4; for (const t of P.rts) t.setSize(P.w, P.h); P.sig = null; } // the size belongs to the level (js/gfx.js, `pano`)
+  if (!P.rts) {
+    P.w = wide; P.h = wide / 4; P.rts = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(P.w, P.h, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
     // A fine net whose corners carry their direction: across = all round, up = from a little below the horizon to straight up, with more room near the horizon.
     const nx = 96, ny = 48, pos = [], dir = [], idx = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const a = i / nx * TAU, v = j / ny, e = P.low + (Math.PI / 2 - P.low) * v * v; pos.push(i / nx * 2 - 1, v * 2 - 1, 0); dir.push(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); if (i < nx && j < ny) { const k = j * (nx + 1) + i; idx.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('lookAt', new THREE.Float32BufferAttribute(dir, 3)); g.setIndex(idx);
     P.net = new THREE.Mesh(g); P.net.frustumCulled = false; P.scene = new THREE.Scene(); P.scene.add(P.net); P.mats = new Map();
-    P.show = new THREE.ShaderMaterial({ uniforms: { tSky: { value: P.rt.texture } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: src.vertexShader,
-      fragmentShader: `uniform sampler2D tSky; varying vec3 vDir; void main() { vec3 d = normalize(vDir); float e = asin(clamp(d.y, -1.0, 1.0)); vec2 uv = vec2(atan(d.z, d.x) * 0.15915494, sqrt(clamp((e - ${P.low.toFixed(3)}) / ${(Math.PI / 2 - P.low).toFixed(5)}, 0.0, 1.0)));
-        gl_FragColor = vec4(textureLod(tSky, uv, 0.0).rgb, 1.0); }` });
+    P.show = new THREE.ShaderMaterial({ uniforms: { tSky: { value: null }, tWas: { value: null }, come: { value: 1 } }, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: src.vertexShader,
+      fragmentShader: `uniform sampler2D tSky, tWas; uniform float come; varying vec3 vDir; void main() { vec3 d = normalize(vDir); float e = asin(clamp(d.y, -1.0, 1.0)); vec2 uv = vec2(atan(d.z, d.x) * 0.15915494, sqrt(clamp((e - ${P.low.toFixed(3)}) / ${(Math.PI / 2 - P.low).toFixed(5)}, 0.0, 1.0)));
+        gl_FragColor = vec4(mix(textureLod(tWas, uv, 0.0).rgb, textureLod(tSky, uv, 0.0).rgb, come), 1.0); }` });
   }
-  let m = P.mats.get(src); if (!m) { m = new THREE.ShaderMaterial({ uniforms: src.uniforms, defines: Object.assign({}, src.defines), vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: src.fragmentShader, side: THREE.DoubleSide, depthTest: false, depthWrite: false }); P.mats.set(src, m); }
-  // A new world, a jump in time, a film: all at once. Otherwise one narrow strip.
-  const now = [U.top.value.r, U.top.value.b, U.horizon.value.r, U.horizon.value.g, U.sunDir.value.x, U.sunDir.value.y, U.sunColor.value.r, U.night.value, U.cover.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value], far = !P.sig || P.src !== src || now.some((v, i) => Math.abs(v - P.sig[i]) > 0.06), n = far ? P.parts : 1;
-  if (far) { P.at = 0; P.src = src; } if (far || P.at === 0) P.sig = now;
-  const was = r.getRenderTarget(), auto = r.autoClear, flash = U.flash && U.flash.value.w; if (flash) U.flash.value.w = 0; P.net.material = m; r.autoClear = false;
-  const sw = P.w / P.parts; P.rt.scissorTest = true; P.rt.scissor.set(P.at * sw, 0, n * sw, P.h); r.setRenderTarget(P.rt); r.render(P.scene, POST.cam); r.setRenderTarget(was); r.autoClear = auto; if (flash) U.flash.value.w = flash;
-  P.at = (P.at + n) % P.parts;
+  let m = P.mats.get(src); if (!m) { m = new THREE.ShaderMaterial({ uniforms: lightHold({}, src.uniforms), defines: Object.assign({}, src.defines), vertexShader: 'attribute vec3 lookAt; varying vec3 vDir; void main() { vDir = lookAt; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: src.fragmentShader, side: THREE.DoubleSide, depthTest: false, depthWrite: false }); P.mats.set(src, m); }
+  // A new world, a jump in time, a film: all at once. Otherwise one narrow strip, and more of them when the light has gone on a good way since this round began (sunrise on a slow machine).
+  const now = [U.top.value.r, U.top.value.b, U.horizon.value.r, U.horizon.value.g, U.sunDir.value.x, U.sunDir.value.y, U.sunColor.value.r, U.night.value, U.cover.value, U.bodyA.value.x, U.bodyA.value.w, U.behind.value], off = q => now.reduce((m, v, i) => Math.max(m, Math.abs(v - q[i])), 0);
+  const far = !P.sig || P.src !== src || off(P.sig) > 0.06, late = far ? 0 : off(P.held), n = far ? P.parts : Math.min(P.parts - P.at, late > 0.15 ? 8 : late > 0.06 ? 4 : 1);
+  if (far) { P.at = 0; P.src = src; } P.sig = now; if (P.at === 0) { lightHold(m.uniforms, src.uniforms); P.held = now; }
+  const to = P.rts[2], was = r.getRenderTarget(), auto = r.autoClear, sw = P.w / P.parts; P.net.material = m; r.autoClear = false;
+  to.scissorTest = true; to.scissor.set(P.at * sw, 0, n * sw, P.h); r.setRenderTarget(to); r.render(P.scene, POST.cam); r.setRenderTarget(was); r.autoClear = auto;
+  P.at += n; if (P.at >= P.parts) { P.at = 0; P.rts.push(P.rts.shift()); } // the next becomes the one of now
+  const w = P.show.uniforms; if (far) P.once = true; else if (P.at === 0) P.once = false; w.tSky.value = P.rts[1].texture; w.tWas.value = P.rts[P.once ? 1 : 0].texture; w.come.value = P.at / P.parts;
 }
 // Round the drawing of the world: the panorama takes the place of the sky for this one picture.
 // Half the size of a thing divided by its distance: 0.006 is about seven of the 540 lines, a grown-up at 14 m has 0.07.
