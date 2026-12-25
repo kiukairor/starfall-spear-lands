@@ -15,7 +15,7 @@ const EARTH_HOME = {
   e_bus: { from: [432.5, 467.5], to: [[31, 362, 430, 418, 430], [15, 505, 388, 468, 382, 430, 388, 396, 399, 348, 402, 326, 408], [15, 516, 402, 484, 432, 446, 470]] }, // the market square, both boulevards
 };
 const EHOME = { parts: [], u: null, run: null, queue: [], on: [], world: null, T: [], D: [], mend: null };
-const HOME_LAMP = [6.6, 5.4, 4.0], HOME_BEAT = [0.22, 0.55]; // the light of today: white of a warm kind; seconds between two lamps, at least and at most
+const HOME_LAMP = [6.6, 5.4, 4.0], HOME_LONG = 4.9; // the light of today: white of a warm kind; seconds from the first lamp to the last
 
 // ---------- Which part ----------
 function homeInside(q, x, z) { for (const s of q.to) { if (s.length === 3) { if ((x - s[1]) ** 2 + (z - s[2]) ** 2 < s[0] * s[0]) return true; continue; } for (let i = 1; i + 3 < s.length; i += 2) if (segDist(x, z, s[i], s[i + 1], s[i + 2], s[i + 3]) < s[0]) return true; } return false; }
@@ -35,7 +35,7 @@ const homeCar = (kind, x, z) => (HOME_CARS[kind] && homeAt(x, z) ? pick(HOME_CAR
 // The baker of the market square is always the same house: Yanis stands in its light (js/stranded.js). homeBaker(): { x, z, a }, a step in front of its middle, looking out (0 = south).
 const HOME_DEAL = [8, 4, 2, 9, 1, 3, 10, 5, 0, 7, 6, 11];
 function homeDeal(L) {
-  let n = 0, best = 1e9; EHOME.baker = null; for (const h of L) { if (!h.shop) continue; h.sells = HOME_DEAL[n++ % 12]; if (h.front !== 'street') continue; const d = Math.hypot(h.x - 390, h.z - 430); if (d < best && homePart(h.x, h.z) === 3) { best = d; EHOME.baker = h; } }
+  const done = []; let n = 0, best = 1e9; EHOME.baker = null; for (const h of L) { if (!h.shop) continue; const near = done.filter(q => Math.hypot(q.x - h.x, q.z - h.z) < 34); const i = HOME_DEAL.findIndex((k, i) => near.every(q => q.sells !== HOME_DEAL[(n + i) % 12])); h.sells = HOME_DEAL[(n++ + Math.max(0, i)) % 12]; done.push(h); if (h.front !== 'street') continue; const d = Math.hypot(h.x - 390, h.z - 430); if (d < best && homePart(h.x, h.z) === 3) { best = d; EHOME.baker = h; } }
   const b = EHOME.baker; if (b && b.sells) { const i = L.indexOf(b); for (const q of L.slice(Math.max(0, i - 4), i + 5)) if (q.shop && q.sells === 0) q.sells = b.sells; b.sells = 0; }
 }
 function homeBaker() { const h = EHOME.baker; if (!h) return null; const a = h.V[0], b = h.V[h.V.length - 1], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, s = landD(h.x + nx * 1.5, h.z + nz * 1.5) < landD(h.x - nx * 1.5, h.z - nz * 1.5) ? 1 : -1; return { x: h.x + nx * s * 1.1, z: h.z + nz * s * 1.1, a: Math.atan2(nx * s, nz * s) }; }
@@ -60,8 +60,8 @@ function homeLamp(l) {
 function homeComes(id) { const q = EHOME.parts.find(p => p.id === id); if (!q || q.done || EHOME.queue.includes(id)) return false; if (id !== 'corner' && !EHOME.parts[0].done && !EHOME.queue.includes('corner')) EHOME.queue.push('corner'); EHOME.queue.push(id); return true; }
 function homeBegin(id) {
   const H = EHOME, q = H.parts.find(p => p.id === id); if (!q || q.done) return; const E = EARTH_HOME[id], hx = G.player.x / PX, hz = G.player.y / PX; let from = E.from; if (id !== 'corner' && homeInside(E, hx, hz)) from = [hx, hz]; // it begins where you stand, if you stand in it
-  const L = EL.lamps.filter(l => (l.part === undefined ? (homeLamp(l), l.part) : l.part) === q.n).map(l => [Math.hypot(l.x - from[0], l.z - from[1]), l]).sort((a, b) => a[0] - b[0]), beat = clamp(4.6 / Math.max(1, L.length), ...HOME_BEAT); H.T = [0]; H.D = [0.5];
-  L.forEach(([d, l], i) => { l.ht = 0.25 + i * beat; l.hs = 0; H.T.push(l.ht + 0.34); H.D.push(Math.max(d + 2, H.D[H.D.length - 1] + 0.1)); }); let far = 60; for (const s of E.to) for (let i = 1; i < s.length; i += 2) far = Math.max(far, Math.hypot(s[i] - from[0], s[i + 1] - from[1]) + s[0] + 6); H.T.push(H.T[H.T.length - 1] + 0.7); H.D.push(far);
+  const L = EL.lamps.filter(l => (l.part === undefined ? (homeLamp(l), l.part) : l.part) === q.n).map(l => [Math.hypot(l.x - from[0], l.z - from[1]), l]).sort((a, b) => a[0] - b[0]); H.T = [0]; H.D = [0.5];
+  L.forEach(([d, l], i) => { l.ht = 0.25 + HOME_LONG * (i / Math.max(6, L.length - 1)) ** 0.72; /* the ones beside you one by one, those far away faster and faster */ l.hs = 0; H.T.push(l.ht + 0.34); H.D.push(Math.max(d + 2, H.D[H.D.length - 1] + 0.1)); }); let far = 60; for (const s of E.to) for (let i = 1; i < s.length; i += 2) far = Math.max(far, Math.hypot(s[i] - from[0], s[i + 1] - from[1]) + s[0] + 6); H.T.push(H.T[H.T.length - 1] + 0.7); H.D.push(far);
   Object.assign(q, { x: from[0], z: from[1], r: 0.5 }); H.run = { id, n: q.n, x: q.x, z: q.z, t: 0, len: H.T[H.T.length - 1] + 1, r: 0.5, L: L.map(e => e[1]), rang: false }; homeWaves(); homePaintShow(); for (const f of H.on) f('start', H.run);
 }
 function homeStep(dt) { // once a picture (js/earthlook.js), also while somebody speaks
@@ -85,7 +85,7 @@ function homeBuzz(r) { if (!AUDIO.ctx || !NATURE.out) return; const d = Math.hyp
 function homeMendStep(dt) {
   const H = EHOME, q = H.parts[0]; if (!q || q.done || H.run || H.queue.length || !G.running || G.cine || G.dialogue || G.warping || dawnK() > 0.5) return; const p = G.player, x = p.x / PX, z = p.y / PX, d = Math.hypot(x - q.x, z - q.z), M = H.mend || (H.mend = { t: 0, x, z, go: 0 }); M.t += dt;
   if (!M.paw && typeof PAWS !== 'undefined') { M.paw = true; PAWS.push({ id: 'shelterlamp', world: R.world, x: q.x * PX, y: q.z * PX, r: 9 * PX, when: () => zapWith() && !G.kart && !q.done && !M.go && !H.run, use: () => { M.go = 0.01; } }); }
-  if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || M.t > 80)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
+  if (!M.go && (Math.hypot(x - M.x, z - M.z) > 25 && d > 12 || d > 34 || M.t > 80)) M.go = 0.01; if (!M.go) return; if (M.go < 0.02 && zapWith() && !G.kart) { BD.lead = { x: (q.x + 0.7) * PX, y: q.z * PX, t: 2.6, z: 'earth' }; }
   M.go += dt; const at = zapWith() && !G.kart ? Math.hypot(BD.x / PX - q.x, BD.y / PX - q.z) : 0; if (at > 2.2 && M.go < 3.2) return; if (!M.up) { M.up = M.go; if (zapWith() && !G.kart) { buddyClip('charge', true); mrrp(1.1); } return; } if (M.go < M.up + 0.5) return;
   sparks(q.x * PX, q.z * PX, '#fff4d8', 16, 4.8, 0, 0, 0.8); if (AUDIO.ctx && NATURE.out) hiss(0.18, 0.3 / (1 + d / 20), 'highpass', 2600, 5200); homeComes('corner');
 }
