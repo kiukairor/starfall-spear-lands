@@ -5,14 +5,14 @@
 //   earthWake()       behind the cover (js/ready.js): only asks for the files, they are unpacked while the film runs
 //   earthWakeDark()   the dark begins      earthWakeStep()   once a picture; true when all is there, or after EWAKE.most ms
 // Whoever leaves the film early finds things as they were before: the rest is made in the first step of the game.
-const EWAKE = { dark: false, world: null, steps: null, t0: 0, n: 0, P: [], away: null, took: 0, most: 3000 };
+const EWAKE = { dark: false, world: null, steps: null, t0: 0, n: 0, P: [], away: null, took: 0, most: 3000, rest: 0 };
 function earthWake() { const E = EWAKE; E.dark = false; E.steps = E.away = null; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
 function earthWakeDark() {
   const E = EWAKE; if (!E.world || E.world !== R.world || E.steps) return; E.dark = true; E.t0 = performance.now(); E.n = 0; E.P = []; const many = (n, f) => () => { if (f() && ++E.n < n) return 'again'; E.n = 0; }, hung = () => HANG.list.filter(o => o.m).length;
   E.steps = [() => { if (WHEELS.world !== R.world) layWheels(); }, () => { if (WV.scene !== R.world) buildWheelView(); if (WV.root) WV.root.visible = false; }, many(12, () => { stepCrowd(0.001); return !CROWD.off && CROWD.first > 0; }),
     many(24, () => { const n = CV2.bodies.length; CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); return CV2.bodies.length > n; }), // one body each time, until there are as many as this level has
-    () => { viewEarthJobs(0); }, many(8, () => { const n = hung(); HANG.buildT = 0; viewHangout(0.001); return hung() > n; }),
-    () => { for (const o of [WV.root, CV2.tops, ...CV2.coats, ...CV2.bodies.map(b => b.model), ...HANG.list.map(q => q.m)]) if (o) townAhead(o); }, wakePrograms, () => { E.away = CROWD.list; CROWD.list = []; /* or their shadows would lie on an empty square (js/earthshade.js) */ }];
+    () => { viewEarthJobs(0); if (BLADE.world !== R.world) buildLeaf(); BLADE.view.visible = false; }, many(8, () => { const n = hung(); HANG.buildT = 0; viewHangout(0.001); return hung() > n; }),
+    () => { for (const o of [WV.root, CV2.tops, ...CV2.coats, ...CV2.bodies.map(b => b.model), ...HANG.list.map(q => q.m), BLADE.view, DG.view /* he comes from another world, with programs for that one */]) if (o) townAhead(o); }, wakePrograms, () => { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); /* what else is in the world and was not seen in the film: the dragon's harness, a house far away */ const L = earthUnready(R.renderer.properties); ERD.done = D; E.rest = L.length; POCKET.town.push(...L); }, wakePrograms, () => { E.away = CROWD.list; CROWD.list = []; /* or their shadows would lie on an empty square (js/earthshade.js) */ }];
 }
 function earthWakeStep() {
   const E = EWAKE, S = E.steps; if (!S || !S.length) return true; if (E.world !== R.world) { E.steps = []; return true; } const late = performance.now() - E.t0 > E.most; if (late) S.splice(0, S.length - 1); if (S[0]() !== 'again') S.shift(); E.took = performance.now() - E.t0; return !S.length;
