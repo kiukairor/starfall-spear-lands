@@ -102,8 +102,9 @@ function todayGait(b, w, d) {
   const at = id => u.bones[u.base.ids.indexOf(id)], S = a.base ? Math.sin(a.t / a.base.duration * TAU) : 0; for (const [id, k] of [['spine1', 0.5], ['spine2', 0.5], ['neck', -0.6]]) { const q = at(id); if (q) q.quaternion.multiply(tdQ.setFromAxisAngle(tdX, g[1] * k)); } const h = at('spine'); if (h) h.quaternion.multiply(tdQ.setFromAxisAngle(tdZ, g[2] * S * walk)); b.model.position.y += Math.abs(S) * g[3] * walk;
 }
 // A face one can read: whoever is near has a little light on it, more for dark skin and on a dark spot nobody lights; with the telephone in the hand it comes from there. Costs a few numbers, no lamp.
-const TODAY_FACE = [0.05, 0.06, 0.09, 0.22, 0.60, 0.85];
+const TODAY_FACES = [[0.05, 0.06, 0.09, 0.26, 0.78, 0.96], [0.05, 0.06, 0.09, 0.34, 0.97, 0.99]]; let TODAY_FACE = TODAY_FACES[0]; // the second row for Light, where nothing else reflects on a face; below 1, above it is the telephone
 function todayFace(b, w, d) {
+  TODAY_FACE = TODAY_FACES[earthLite() ? 1 : 0];
   const k = (1 - smoothK(d, 15, 24)) * (1 - dawnK()), tone = w.tone ?? 2; if (b.today) { const L = b.mesh && b.mesh.material.shape.lamp; if (L && !(G.dialogue && L.value > 0)) L.value = k < 0.01 ? 0 : b.phone && b.phone.visible ? -1 - k * TODAY_FACE[TODAY_LOOKS[b.lk].tone] * 1.5 : -k * TODAY_FACE[TODAY_LOOKS[b.lk].tone]; }
   else if (b.model.userData.passer) b.model.userData.passer.u.ppFace.value = k * TODAY_FACE[tone];
 }
@@ -114,7 +115,7 @@ function lampAt(x, z, y, c, D) { // the light that arrives at (x, y above the gr
   c.set(0, 0, 0); D.set(0, 0.02, 0); if (typeof EL === 'undefined' || !EL.on || !EL.u) return; const h = hillAt(x, z) + y;
   const add = (X, Y, Z, r, C, k) => { const l2 = X * X + Y * Y + Z * Z, q = 1 - l2 / (r * r * 2); if (q <= 0) return; const e = k * q * q / (1 + 0.05 * l2); if (e < 0.004 || l2 > 9 && (landD(x + X * 0.35, z + Z * 0.35) > 0.3 || landD(x + X * 0.7, z + Z * 0.7) > 0.3)) return; c.x += C[0] * e; c.y += C[1] * e; c.z += C[2] * e; D.addScaledVector(laV.set(X, Y, Z), (C[0] * 0.3 + C[1] * 0.6 + C[2] * 0.1) * e / Math.sqrt(l2)); };
   for (const l of EL.on) { const X = l.x + l.dx * 0.92 * l.h - x, Z = l.z + l.dz * 0.92 * l.h - z; if (Math.abs(X) > 34 || Math.abs(Z) > 34) continue; add(X, l.y + 4.62 * l.h - h, Z, l.r || 24 * Math.max(1, l.h), l.col || [9.5, 5.6, 2.35], l.k); }
-  if (typeof EHOME !== 'undefined' && EHOME.lit) for (const q of EHOME.lit) { const X = q.x + q.nx * 0.2 - x, Z = q.z + q.nz * 0.2 - z; if (Math.abs(X) + Math.abs(Z) < 8 && homeAt(q.x, q.z)) add(X, 0.2, Z, 7, q.rgb || (q.rgb = homeLin(HOME_SHOPS[q.k]).map(v => v * 5)), 1); } // and the shop windows of a street that is home
+  if (typeof EHOME !== 'undefined' && EHOME.lit) for (const q of EHOME.lit) { const t = q.hall ? clamp((x - q.x) * q.dx + (z - q.z) * q.dz, -q.l, q.l) : 0 /* the arches of the market hall: a whole side of light, white, and no shop */, X = q.x + q.dx * t + q.nx * 0.2 - x, Z = q.z + q.dz * t + q.nz * 0.2 - z; if (Math.abs(X) + Math.abs(Z) < (q.hall ? 12 : 8) && homeAt(q.x, q.z)) add(X, q.hall ? 1.6 : 0.2, Z, q.hall ? 10 : 7, q.rgb || (q.rgb = q.hall || !HOME_SHOPS[q.k] ? [3.2, 3.5, 3.2] : homeLin(HOME_SHOPS[q.k]).map(v => v * 5)), 1); } // and the shop windows of a street that is home
   const k = EL.u.uGlowK ? EL.u.uGlowK.value.x : 1; const v = (c.x + c.y + c.z) / 3 * k * LAMP_BODY; c.multiplyScalar(k * LAMP_BODY / (1 + 0.55 * v)); /* right under a lamp nobody burns out; a little farther away than on the ground one is still seen */ D.normalize();
 }
 function lampOn(b, x, z, um, dt, who) {
