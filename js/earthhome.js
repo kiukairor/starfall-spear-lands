@@ -135,7 +135,7 @@ function homeMendStep(dt) {
 
 // ---------- Paint on the road ----------
 // One mesh of plain shapes a hand above the stone (one call, only near a part that is home); it runs out with the light. Kinds: 0 white, 1 the green of the cycle lane, 2 ribbed slabs for the blind.
-const HPA = { mesh: null, box: [] };
+const HPA = { mesh: null, root: null };
 function homePaintGeo() {
   const stands = standingPlan(), p = [], u = [], a = [], ix = []; let v = 0, n = 0, kind = 0; const Y = (x, z) => earthY(x, z) + 0.035;
   const quad = (A, B, C, D) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]), w = Math.hypot(D[0] - A[0], D[1] - A[1]), m = Math.max(1, Math.ceil(l / 2)), k = Math.max(1, Math.ceil(w / 2)); for (let j = 0; j <= k; j++) for (let i = 0; i <= m; i++) { const s = i / m, t = j / k, x = mix(mix(A[0], B[0], s), mix(D[0], C[0], s), t), z = mix(mix(A[1], B[1], s), mix(D[1], C[1], s), t); p.push(x, Y(x, z), z); u.push(s * l, t * w); a.push(n, kind, w, l); } for (let j = 0; j < k; j++) for (let i = 0; i < m; i++) { const q = v + j * (m + 1) + i; ix.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2); } v += (m + 1) * (k + 1); };
@@ -165,9 +165,10 @@ function homePaintMat() {
       diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;`);
   return m;
 }
+function homePaintDue() { const r = HPA.root; HPA.root = null; if (r && G.planet.id === 'earth') homePaintBuild(r); } // a third of a second of measuring where the streets are free: js/ready.js calls it behind the cover while the card is busy, or else the first who needs the paint
 function homePaintBuild(root) { HPA.mesh = null; const g = homePaintGeo(), m = HPA.mesh = new THREE.Mesh(g, homePaintMat()); m.renderOrder = 2; m.frustumCulled = false; root.add(m); homePaintShow(); }
 function homePaintShow() { if (HPA.mesh) HPA.mesh.visible = EHOME.parts.some(q => q.r > 0); }
-let homePaintT = 0; function homePaintNear(now) { if (!HPA.mesh || !now && (homePaintT = (homePaintT + 1) % 20)) return; const c = R.camera.position; HPA.mesh.visible = EHOME.parts.some(q => q.r > 0 && EARTH_HOME[q.id].to.some(s => { for (let i = 1; i < s.length; i += 2) if (Math.hypot(s[i] - c.x, s[i + 1] - c.z) < s[0] + 150) return true; return false; })); }
+let homePaintT = 0; function homePaintNear(now) { if (HPA.root) homePaintDue(); if (!HPA.mesh || !now && (homePaintT = (homePaintT + 1) % 20)) return; const c = R.camera.position; HPA.mesh.visible = EHOME.parts.some(q => q.r > 0 && EARTH_HOME[q.id].to.some(s => { for (let i = 1; i < s.length; i += 2) if (Math.hypot(s[i] - c.x, s[i + 1] - c.z) < s[0] + 150) return true; return false; })); }
 
 // ---------- Shelters, and the things of the street ----------
 // [x, z, the way it looks (0 = south), part]. They stand there before as well, with a dark screen: nothing solid appears around anybody.

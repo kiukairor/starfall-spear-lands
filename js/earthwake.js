@@ -3,21 +3,31 @@
 // (measured on a card by the side tester). Behind the cover of the landing the same work made the landing 3.3 seconds longer. In the dark nobody sees that a picture stands still: the work is done there, a step per picture, and the door waits for it.
 // What stands on the square stays hidden until the film is over; it is as empty as it was.
 //   earthWake()       behind the cover (js/ready.js): only asks for the files, they are unpacked while the film runs
-//   earthWakeEarly()  once a picture in the clouds and on the way past the quarter: one of everything is made, hidden, and its programs begin; the card finishes them while the film runs (R15)
+//   earthWakeEarly()  once a picture in the clouds and on the way past the quarter: one of everything is made, hidden, and its programs begin; the card finishes them while the film runs (R15); most of it is done behind the cover already, see there
 //   earthWakeDark()   the dark begins      earthWakeStep()   once a picture; true when all is there, or after EWAKE.most ms
 // Whoever leaves the film early finds things as they were before: the rest is made in the first step of the game.
-const EWAKE = { dark: false, world: null, steps: null, t0: 0, n: 0, P: [], away: null, took: 0, most: 3000, rest: 0, log: [], early: null, gap: 0, soon: 0, made: 0 };
-function earthWake() { const E = EWAKE; E.dark = false; E.steps = E.away = E.early = null; E.P = []; E.soon = E.made = 0; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
+const EWAKE = { dark: false, world: null, steps: null, t0: 0, n: 0, P: [], away: null, took: 0, most: 3000, rest: 0, log: [], early: null, gap: 0, soon: 0, made: 0, film: false, seen: 0, debt: 0, times: [] };
+function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.soon = E.made = E.seen = E.debt = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
 // The programs are what one waits for in the dark: up to three seconds on a card, though the work itself is done in less than one. They need no body and no car more than one of each kind.
-function earthWakeEarly() {
-  const E = EWAKE; if (!E.world || E.world !== R.world || E.steps || E.early && !E.early.length || !POST.rt) return; const now = performance.now(); if (now < E.gap) return;
-  if (!E.early) {
-    if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van) return; E.dark = true; const n0 = R.renderer.info.programs.length, body = () => { CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); }, give = () => { const P = R.renderer.info.programs, n = P.length; blGive(POCKET.town); E.P.push(...P.slice(n)); if (POCKET.town.length) return 'again'; E.soon = P.length - n0; };
-    E.early = [() => { if (WHEELS.world !== R.world) layWheels(); }, () => { if (WV.scene !== R.world) buildWheelView(); if (WV.root) WV.root.visible = false; }, () => { stepCrowd(0.001); }, () => { stepCrowd(0.001); }, body, body, body, body, () => { E.away = CROWD.list; CROWD.list = []; viewEarthJobs(0); if (BLADE.world !== R.world) buildLeaf(); BLADE.view.visible = false; },
-      wakeAll, give, wakeRest, give];
-  }
-  if (E.early[0]() !== 'again') E.early.shift(); E.gap = performance.now() + 40;
+// So one of everything is made early: behind the cover, while the card makes the programs of the town and the rules have nothing to do, a step in each of those pictures (earthWakeIdle, called by js/ready.js). The searching for places and the bodies cost
+// no time there, and the sixteen programs join the forty that are being waited for anyway. (On a card, 25 December 2026: begun in the clouds they made the film stand still for three seconds in full view.) What is not done by then follows in the clouds (earthWakeEarly).
+//   earthWakeFilm()   from the landing: a film will follow, so what is made now stays hidden (the film's end shows it)
+const wakeSoon = f => (f.card = true, f);
+function wakeList() {
+  const E = EWAKE, gl = () => R.renderer.info.programs, body = () => { CV2.buildT = CV2.pickT = -1; viewCrowd(0.001, true); }, give = wakeSoon(() => { const P = gl(), n = P.length; blGive(POCKET.town); E.P.push(...P.slice(n)); E.soon += P.length - n; if (POCKET.town.length) return 'again'; });
+  const crowd = () => { CROWD.ms = 30; try { stepCrowd(0.001); } finally { CROWD.ms = 0; } return !CROWD.off && CROWD.first > 0 ? 'again' : undefined; }; // the people of the town find their places: a second, if all at once
+  return [() => { if (WHEELS.world !== R.world) layWheels(); }, ...wheelForms().map(f => () => { packForms(f()); }), () => { if (WV.scene !== R.world) buildWheelView(); if (WV.root) WV.root.visible = false; }, crowd, body, body, body, body, () => { E.away = CROWD.list; CROWD.list = []; viewEarthJobs(0); if (BLADE.world !== R.world) buildLeaf(); BLADE.view.visible = false; },
+    wakeSoon(wakeAll), give, wakeSoon(wakeRest), give];
 }
+function wakeStep(film) { // the next step; false when there is none for now
+  const E = EWAKE; if (!E.early) { if (!WALKERS.gl || !CAR3.kinds.city || !CAR3.kinds.van || !HUMANS.ready) return false; E.dark = true; E.early = wakeList(); } const f = E.early[0]; if (!f || f.card && (!POST.rt || !R.scene.environment && !LIGHT.on)) return false;
+  const p = G.player, x = p.x, y = p.y, t = performance.now(), n = E.early.length; if (!film) { p.x = EARTH_STAND[0] * PX; p.y = EARTH_STAND[1] * PX; } /* where the film will put you */ try { if (f() !== 'again') E.early.shift(); } finally { p.x = x; p.y = y; } E.times.push([n, Math.round(performance.now() - t), film ? 1 : 0]); /* for tests: steps left, ms, in the film? */ if (f.card && film) E.gap = performance.now() + 40; return true;
+}
+function earthWakeFilm() { const E = EWAKE; E.film = !!E.world && E.world === R.world && !READY.off && !(G.prog.earth && G.prog.earth.dawn); }
+function earthWakeIdle() { const E = EWAKE; if (E.film && E.world === R.world && !E.steps && !G.cine && (!E.early || E.early.length)) wakeStep(false); }
+function earthWakeEarly() { const E = EWAKE; E.film = false; if (!E.world || E.world !== R.world || E.steps || E.early && !E.early.length || !POST.rt || performance.now() < E.gap) return; wakeStep(true); }
+// The film's clock counts 50 ms at most for a picture, however long it stood: what is made in the clouds would make the film longer. So the time that was lost is made good, a little with each picture: the fall is a bit faster, nobody sees a jump.
+function earthWakeClock(dt, rate) { const E = EWAKE, now = performance.now(); if (E.seen) E.debt = Math.min(6, E.debt + Math.max(0, (now - E.seen) / 1000 - dt - 0.005)); E.seen = now; const pay = Math.min(E.debt, dt * rate); E.debt -= pay; return pay; }
 // What else is in the world and was not seen in the film: the dragon's harness, a house far away.
 function wakeRest() { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); try { const L = earthUnready(R.renderer.properties); EWAKE.rest = L.length; POCKET.town.push(...L); } finally { ERD.done = D; } }
 const wakeAll = () => { for (const o of [WV.root, CV2.tops, ...CV2.coats, ...CV2.bodies.map(b => b.model), ...HANG.list.map(q => q.m), BLADE.view, BD.view, DG.view /* these two come from another world, with programs for that one */]) if (o) townAhead(o); };
