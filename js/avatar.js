@@ -1,5 +1,6 @@
 // Avatar creation screen with a rotatable 3D preview.
 
+// `old`: what comes from older times. It stays to be had, but it stands last, under a line that says so: a hero is somebody of today until the player wants otherwise.
 const AVATAR_OPTIONS = [
   { field: 'skin', label: 'Skin', type: 'swatch', values: ['#efd0ba', '#e4bfa2', '#d6a886', '#c5936f', '#b57f5a', '#9b6a49', '#845538', '#6c452e', '#5b3a26', '#4c301f', '#40281a', '#362115'] },
   { field: 'figure', label: 'Figure', type: 'choice', values: [['man', 'Man'], ['woman', 'Woman']] },
@@ -9,14 +10,14 @@ const AVATAR_OPTIONS = [
   { field: 'hairColor', label: 'Hair colour', type: 'swatch', values: ['#17130f', '#33241a', '#4c3423', '#6e4d31', '#9a7850', '#bfa273', '#5e2d1b', '#86482a', '#86817a', '#d2ccc0'] },
   { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#2b1c12', '#5b3d22', '#7a6238', '#56704e', '#4f7490', '#7d858a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
-  { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown'], ['cap', 'Cap'], ['capback', 'Cap backwards'], ['beanie', 'Beanie']] },
-  { field: 'cape', label: 'Cape', type: 'swatch', none: 'No cape', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
-  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored'], ['track', 'Tracksuit'], ['hoodie', 'Hoodie'], ['puffer', 'Puffer']] },
-  { field: 'shoes', label: 'Shoes', type: 'choice', values: [['boots', 'Boots'], ['sneakers', 'Sneakers']] },
+  { field: 'headgear', label: 'Headgear', type: 'choice', old: ['hood', 'brim', 'helmet', 'viking', 'crown'], values: [['none', 'None'], ['cap', 'Cap'], ['capback', 'Cap backwards'], ['beanie', 'Beanie'], ['headband', 'Headband'], ['bandana', 'Bandana'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['hood', 'Hood'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown']] },
+  { field: 'suit', label: 'Suit', type: 'choice', old: ['coat', 'armor'], values: [['hoodie', 'Hoodie'], ['track', 'Tracksuit'], ['puffer', 'Puffer'], ['jacket', 'Colonist jacket'], ['worker', 'Worker'], ['parka', 'Parka'], ['coat', 'Long coat'], ['armor', 'Armored']] },
+  { field: 'shoes', label: 'Shoes', type: 'choice', values: [['sneakers', 'Sneakers'], ['boots', 'Boots']] },
   { field: 'shoeColor', label: 'Sneakers', type: 'swatch', values: ['#b9b4a6', '#34373c', '#4b6672', '#6d3a33', '#5c6449', '#716682'] },
-  { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
   { field: 'outfit', label: 'Shirt', type: 'swatch', values: ['#4a5d74', '#7c3d35', '#566548', '#574c62', '#94713f', '#35353a', '#bfb7a6', '#466668', '#6b5540'] },
   { field: 'pants', label: 'Trousers', type: 'swatch', values: ['#41372c', '#343d4c', '#4a4a48', '#5f4a34', '#3f4a38', '#a99d86'] },
+  { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
+  { field: 'cape', label: 'Cape', type: 'swatch', none: 'No cape', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
 ];
 
 // Heroes made before v0.15 keep their looks in the calmer colours of today: each old swatch has its successor.
@@ -37,32 +38,43 @@ function defaultAvatar() {
   return { name: 'Hero', skin: '#d6a886', figure: 'man', face: 'a', body: 'normal', hair: 'short', hairColor: '#4c3423', eyes: '#5b3d22', beard: 'none', headgear: 'none', suit: 'jacket', shoes: 'boots', shoeColor: '#b9b4a6', accent: 'none', outfit: '#4a5d74', pants: '#41372c', cape: 'none' };
 }
 
+// A NEW hero is somebody of 2026. What stands above fills the gaps of old saves (js/save.js) and is worn by people of the towns: it stays as it was.
+const TODAY_HERO = { suit: 'hoodie', shoes: 'sneakers', outfit: '#35353a', pants: '#343d4c' };
+const newHeroAvatar = look => Object.assign(defaultAvatar(), TODAY_HERO, look);
+
+// Who the page opens with: somebody one could meet in the street tonight. The colours are wet and quiet, one thing on each of them is clear.
+// Skin from light to dark (not the two lightest: in full sun and in the cold light of Glacius they lose their colour), women and men, twenty and sixty; no piece belongs to anybody more than to others.
+const FIRST_LOOKS = [
+  { figure: 'woman', skin: '#6c452e', face: 'b', hair: 'braids', hairColor: '#17130f', eyes: '#2b1c12', suit: 'hoodie', outfit: '#94713f', pants: '#343d4c', shoeColor: '#b9b4a6' },
+  { figure: 'man', skin: '#b57f5a', face: 'e', body: 'slim', hair: 'curly', hairColor: '#17130f', suit: 'track', headgear: 'cap', outfit: '#466668', pants: '#343d4c', accent: '#d98f5c', shoeColor: '#b9b4a6' },
+  { figure: 'woman', skin: '#d6a886', face: 'f', body: 'slim', hair: 'bob', hairColor: '#5e2d1b', eyes: '#56704e', suit: 'puffer', headgear: 'beanie', outfit: '#35353a', pants: '#5f4a34', accent: '#9cc684', shoeColor: '#5c6449' },
+  { figure: 'man', skin: '#40281a', face: 'd', body: 'strong', hair: 'crop', hairColor: '#86817a', eyes: '#2b1c12', beard: 'short', suit: 'puffer', outfit: '#7c3d35', pants: '#343d4c', shoeColor: '#34373c' },
+  { figure: 'woman', skin: '#845538', face: 'a', hair: 'bun', hairColor: '#86817a', suit: 'puffer', outfit: '#574c62', pants: '#41372c', shoeColor: '#b9b4a6' },
+  { figure: 'man', skin: '#c5936f', face: 'c', hair: 'short', hairColor: '#17130f', suit: 'hoodie', headgear: 'capback', outfit: '#bfb7a6', pants: '#343d4c', shoeColor: '#4b6672' },
+  { figure: 'woman', skin: '#9b6a49', face: 'e', body: 'strong', hair: 'afro', hairColor: '#17130f', eyes: '#2b1c12', suit: 'track', outfit: '#35353a', pants: '#a99d86', accent: '#d86a72', shoeColor: '#6d3a33' },
+  { figure: 'man', skin: '#5b3a26', face: 'b', body: 'slim', hair: 'dreads', hairColor: '#17130f', eyes: '#2b1c12', beard: 'stubble', suit: 'hoodie', outfit: '#4a5d74', pants: '#a99d86', shoeColor: '#6d3a33' },
+];
+let firstLook = -1;
+function openingAvatar() { const n = FIRST_LOOKS.length, i = Math.floor(Math.random() * n); firstLook = i === firstLook ? (i + 1) % n : i; return newHeroAvatar(FIRST_LOOKS[firstLook]); } // never the same one twice running
+
+// "Surprise me": anybody at all; four times out of five in the clothes of today, else dressed out of older times, on purpose and not by accident.
+const TODAY_SUITS = ['hoodie', 'track', 'puffer'], TODAY_HATS = ['none', 'none', 'cap', 'capback', 'beanie'];
 function randomAvatar(name = 'Hero') {
-  const av = { name };
+  const av = { name }, often = (n, a, b) => pick(Math.random() < n ? a : b);
   for (const opt of AVATAR_OPTIONS) av[opt.field] = pick(optionValues(opt));
   if (Math.random() < 0.5 || av.figure === 'woman') av.beard = 'none';
-  if (Math.random() < 0.4) av.headgear = 'none';
-  if (Math.random() < 0.5) av.cape = 'none';
-  const street = ['track', 'hoodie', 'puffer'].includes(av.suit), soft = ['cap', 'capback', 'beanie'];
-  if (street) { if (Math.random() < 0.45) return Object.assign(av, pick(STREET_LOOKS), { cape: 'none' }); if (Math.random() < 0.85) av.cape = 'none'; if (Math.random() < 0.85) av.shoes = 'sneakers'; if (!soft.includes(av.headgear) && Math.random() < 0.8) av.headgear = pick(['none', ...soft]); }
-  else if (av.suit !== 'jacket' && av.suit !== 'worker') { av.shoes = 'boots'; if (soft.includes(av.headgear)) av.headgear = 'none'; } // no cap over armour
+  if (Math.random() < 0.8) {
+    Object.assign(av, { suit: often(0.8, TODAY_SUITS, ['jacket', 'worker', 'parka']), headgear: often(0.92, TODAY_HATS, ['headband', 'bandana']), shoes: 'sneakers', cape: 'none' });
+    if (Math.random() < 0.6) av.accent = 'none';
+    if (av.hair === 'dreads' && av.headgear !== 'none') av.headgear = 'none'; // these locks do not fit under a cap
+    if (Math.random() < 0.5) { const q = pick(FIRST_LOOKS); Object.assign(av, { outfit: q.outfit, pants: q.pants, shoeColor: q.shoeColor }); } // colours that go together
+    return av;
+  }
+  const old = f => AVATAR_OPTIONS.find(o => o.field === f).old, capes = optionValues(AVATAR_OPTIONS.find(o => o.field === 'cape')).slice(1);
+  Object.assign(av, { shoes: 'boots', suit: often(0.6, old('suit'), ['jacket', 'parka']), headgear: often(0.55, old('headgear'), ['none', 'visor', 'spacehelm', 'headband']), cape: 'none' });
+  if (!old('suit').includes(av.suit) || Math.random() < 0.5) av.cape = pick(capes); // something about them is old, whatever fell
   return av;
 }
-
-// Ready-made street looks for "Surprise me"; face, hair and build stay as they fell.
-const STREET_LOOKS = [
-  { suit: 'track', headgear: 'cap', shoes: 'sneakers', shoeColor: '#b9b4a6', outfit: '#35353a', pants: '#7c3d35', accent: 'none' },
-  { suit: 'hoodie', headgear: 'beanie', shoes: 'sneakers', shoeColor: '#34373c', outfit: '#466668', pants: '#4a4a48', accent: 'none' },
-  { suit: 'puffer', headgear: 'none', shoes: 'sneakers', shoeColor: '#5c6449', outfit: '#6b5540', pants: '#343d4c', accent: 'none' },
-  { suit: 'track', headgear: 'capback', shoes: 'sneakers', shoeColor: '#4b6672', outfit: '#4a5d74', pants: '#343d4c', accent: 'none' },
-];
-
-// Looks the creator opens with; "Surprise me" goes fully random.
-const FIRST_LOOKS = [
-  { cape: '#6b2b2d', outfit: '#4a5d74', pants: '#41372c' },
-  { cape: '#2f3e58', suit: 'coat', skin: '#845538', hairColor: '#17130f', hair: 'short', beard: 'short', outfit: '#566548' },
-  { cape: 'none', figure: 'woman', skin: '#c5936f', hair: 'ponytail', hairColor: '#33241a', outfit: '#6b5540' },
-];
 
 // Choices about the head bring the camera close; clothes and build show the whole figure.
 const CLOSE_LOOK = new Set(['skin', 'face', 'hair', 'hairColor', 'eyes', 'beard', 'headgear']);
@@ -87,7 +99,7 @@ const AvatarCreator = {
   // Without `own` a new hero is made. With it a hero who exists changes clothes (js/dress.js): a copy is dressed, and only the rows in `rows` are offered.
   open(onDone, own = null, rows = null) {
     this.onDone = onDone; this.rows = own ? rows : null;
-    this.av = own ? Object.assign({}, own) : Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
+    this.av = own ? Object.assign({}, own) : Object.assign(openingAvatar(), { name: '' });
     const page = $('avatar-screen'); page.querySelector('h1').textContent = own ? 'Change clothes' : 'Who stands for Haven?'; $('av-start').textContent = own ? 'Done' : 'Begin the story';
     $('av-name').parentNode.classList.toggle('hidden', !!own); $('av-challenge').parentNode.classList.toggle('hidden', !!own);
     $('av-name').value = '';
@@ -123,13 +135,14 @@ const AvatarCreator = {
     for (const opt of rows) {
       const group = document.createElement('div');
       group.className = 'opt-group';
-      if (opt.field === 'cape' || this.rows && opt.field === 'headgear') group.style.breakBefore = 'column'; // at the head of the last column: whoever wants no cape finds it at once
+      if ((this.rows ? ['headgear', 'outfit'] : ['hairColor', 'suit']).includes(opt.field)) group.style.breakBefore = 'column'; // the clothes at the head of a column of their own
       const label = document.createElement('span');
       label.textContent = opt.label;
       const row = document.createElement('div');
       row.className = opt.type === 'swatch' ? 'swatches' : 'choices';
       for (const v of opt.values) {
         const [value, text] = Array.isArray(v) ? v : [v, null];
+        if (opt.old && value === opt.old[0]) { const say = document.createElement('i'); say.className = 'older'; say.textContent = 'From older times'; row.appendChild(say); }
         const b = document.createElement('button');
         const selected = this.av[opt.field] === value;
         if (opt.type === 'swatch') {

@@ -38,7 +38,7 @@ function insideAhead(id, def, also = []) {
 }
 function insideGive() { const Q = POCKET, S = R.scene, C = R.camera; R.scene = Q.F.scene; R.camera = Q.F.camera; try { blGive(Q.L); } finally { R.scene = S; R.camera = C; } }
 function insideAheadStep() {
-  const Q = POCKET, now = performance.now(); if (now < Q.next || !R.renderer || typeof blGive !== 'function' || typeof READY === 'object' && READY.on) return; /* behind a cover everything is made anyway */ if (Q.town.length && Q.world !== R.world) Q.town = []; if (Q.town.length && !G.flight && POST.rt) { Q.next = now + 60; blGive(Q.town); return; }
+  const Q = POCKET, now = performance.now(); if (now < Q.next || !R.renderer || typeof blGive !== 'function' || typeof READY === 'object' && READY.on) return; /* behind a cover everything is made anyway */ if (Q.town.length && Q.world !== R.world) Q.town = []; if (Q.town.length && !G.flight && POST.rt) { const P = R.renderer.info.programs, n = P.length; blGive(Q.town); Q.next = now + (P.length > n ? 250 : 60); /* the card needs that long for one */ return; }
   if (!Q.F) return; if (Q.F.world0 && Q.F.world0 !== R.world) { insideDrop(); return; } Q.F.world0 = R.world; if (!Q.L.length) return; Q.next = now + 40; insideGive();
 }
 function insideProbes(L) { for (const m of L) m.dispose(); L.length = 0; }

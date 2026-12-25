@@ -198,40 +198,58 @@ const NIGHT = {
     begin(c) { c.look = c.look || {}; if (chapterLater('glacius')) nOnce('G63'); BK.lakeT = 0; },
     step(dt, c) {
       if (nearTo(HALL.look.loaf.x, HALL.look.loaf.z, 2.4)) nOnce('G12');
-      for (const k of ['spear', 'vault']) if (!c.look[k] && nearTo(HALL.look[k].x, HALL.look[k].z, 2.7)) { c.look[k] = 1; sfx('ui', 0.7); nOnce(...SIGHT_SAYS[k]); saveGame(); } // it counts at once, also while somebody is speaking; what ARIA has to say about it waits its turn
-      const o = HP.oren || HALL.oren; if (!c.glass && nearTo(o.x, o.z, 4.2) && !G.combatT) { c.glass = 1; playDialogue([NL.G15, NL.G16, NL.G17], () => { c.look.met = 1; sfx('chest'); banner('Dr. Oren\'s spyglass', `Hold the right mouse button, or ${K('q')}`); setGoal(false, 3.4); saveGame(); }); }
+      for (const k of ['spear', 'vault']) if (!c.look[k] && nearTo(HALL.look[k].x, HALL.look[k].z, 2.7)) { c.look[k] = 1; sfx('ui', 0.7); nOnce(...SIGHT_SAYS[k]); setGoal(false, 2.5); saveGame(); } // it counts at once, also while somebody is speaking; what ARIA has to say about it waits its turn
+      const o = HP.oren || HALL.oren; if (c.glass && !c.look.met) c.glass = 0; /* a game that was closed while Dr. Oren spoke (until v0.22.2 it had the glass and never heard what it is for): he says it now */
+      if (!c.glass && nearTo(o.x, o.z, 4.2) && !G.combatT) playDialogue([NL.G15, NL.G16, NL.G17], () => { c.glass = c.look.met = 1; sfx('chest'); banner('Dr. Oren\'s spyglass', `Hold the right mouse button, or ${K('q')}`); setGoal(false, 3.4); saveGame(); });
+      else if (!c.glass && (hallMe().x < 61 || hallMe().x < 72 && focusing())) { if ((BK.noGlass = (BK.noGlass || 0) + dt) > 1.2 && G.time > (BK.noGlassAt || 0)) { BK.noGlassAt = G.time + 40; toast(`Dr. Oren has a glass for the wave. She is ${sideSay(o.x, o.z)}.`, BONE, 4500); } } else BK.noGlass = 0;
       if (c.look.spear && c.look.vault && c.look.wave && bkDated() && !remarksBusy()) chapterMark('g_look');
     },
-    at(c) { const L = ['spear', 'vault', 'wave'].filter(k => !c.look[k]).map(k => HALL.look[k]); const h = hallMe(); if (!L.length) return bkDated() || nearTo(124, 31, 3) ? null : at2({ x: 124, z: 31 }, 'The calendar'); const q = L.sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (c.glass && !c.look.wave && q === HALL.look.wave && nearTo(q.x, q.z, 7)) return at2({ x: 57.2, z: 32 }, 'The lake'); /* the mark stays where one has to look */ return at2(q, q === HALL.look.spear ? 'Case 11' : q === HALL.look.vault ? 'The glass in the floor' : 'The wave'); },
-    hint: c => (c.look.spear && c.look.vault && c.look.wave ? 'Read the calendar by the great door' : c.glass && !c.look.wave ? `Hold the right mouse button, or ${K('q')}, and look at the lake` : `Still to see: ${[!c.look.spear && 'the spear in Case 11', !c.look.vault && 'the vault under the glass in the floor', !c.look.wave && 'the wave'].filter(Boolean).join(', ')}`),
+    // One thing after the other, and each by its name: first Dr. Oren, then the wave. Of the rest the nearest comes first, and stays first until it has been seen; whatever one walks past before its turn counts.
+    next(c) { const L = c.look, open = [!L.spear && 'spear', !L.vault && 'vault'].filter(Boolean); if (!L.wave) return c.glass ? 'wave' : 'oren'; if (!open.length) return bkDated() ? '' : 'date'; if (!open.includes(BK.next)) { const h = hallMe(), d = k => Math.hypot(HALL.look[k].x - h.x, HALL.look[k].z - h.z); BK.next = open.sort((a, b) => d(a) - d(b))[0]; } return BK.next; },
+    now: c => ({ spear: 'Go to Case 11, in the Long Gallery', vault: 'Go to the glass in the floor, in the middle of the Hall', oren: 'Go to Dr. Oren, at the big window', wave: hallMe().x < 70 ? `Hold ${K('q')} and look at the wave` : 'Go to the big window', date: 'Go to the calendar, by the great door' })[NIGHT.g_look.next(c)] || (kindly() ? 'Listen to ARIA' : ''),
+    at(c) { const n = NIGHT.g_look.next(c), h = hallMe(); if (n === 'date') return nearTo(124, 31, 3) ? null : at2({ x: 124, z: 31 }, 'The calendar'); if (n === 'oren') return at2(HP.oren || HALL.oren, 'Dr. Oren'); if (n === 'wave') return h.x < 70 ? Object.assign(at2({ x: 20, z: 32 }, 'The wave'), { look: 1 }) : at2({ x: 59, z: 32 }, 'The big window'); return n ? at2(HALL.look[n], n === 'spear' ? 'Case 11' : 'The glass in the floor') : null; },
+    hint: c => ({ spear: 'Walk up close to the spear', vault: 'Walk up to it and look down', oren: 'She has something for you', wave: 'The right mouse button does the same', date: 'Walk up close to it' })[NIGHT.g_look.next(c)] || '',
+    ticks: c => [c.look.spear && 'Case 11', c.look.vault && 'The glass in the floor', c.look.met && 'Dr. Oren', c.look.wave && 'The wave'],
+    talk(id, c) { if (id !== 'oren' || !c.look.met || c.look.wave) return false; playDialogue([NL.G17]); return true; },
     left(c) { c.look = { spear: 1, vault: 1, wave: 1, met: 1 }; c.glass = 1; },
   },
   g_plan: {
     begin() { const o = HP.oren || HALL.oren; if (Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 2) { if (nearTo(o.x, o.z, 40)) hpGo('oren', [[66, 33.6], [108.5, 34.2], [HALL.orenPlan.x, HALL.orenPlan.z]], 3, q => { q.a = -Math.PI / 2; }); else hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); } },
-    step() {}, at: () => at2(HP.oren || HALL.orenPlan, 'Dr. Oren'), hint: () => `Walk to the model of the Hall with Dr. Oren, then press ${K('e')}`,
+    now: () => (!kindly() ? '' : (q => (nearTo(q.x, q.z, 2) ? `Press ${K('e')} to talk to Dr. Oren` : 'Go to Dr. Oren, at the model of the Hall'))(HP.oren || HALL.orenPlan)), step() {}, at: () => at2(HP.oren || HALL.orenPlan, 'Dr. Oren'), hint: () => kindly() ? '' : `Walk to the model of the Hall with Dr. Oren, then press ${K('e')}`,
     talk(id, c) { if (id !== 'oren') return false; const o = HP.oren; if (o && o.path.length) { o.path.length = 0; o.v = 0; } playDialogue([NL.G21, NL.G22, NL.G23], () => { c.plan = 1; sfx('gold'); chapterMark('g_plan'); }); return true; },
     left(c) { c.plan = 1; },
   },
   g_watch: {
-    begin(c) { c.notes = c.notes || {}; bkCount(c); BK.bell = 14; BK.planned = 0; BK.rounds = 0; BK.stand = false; if (HP.brann) HP.brann.path.length = 0; },
+    begin(c) { c.notes = c.notes || {}; bkCount(c); BK.bell = 14; BK.planned = 0; BK.rounds = 0; BK.lead = 0; LW.show = 0; BK.stand = false; if (HP.brann) HP.brann.path.length = 0; },
     step(dt, c) {
-      if (!hallNote('brann') && (BK.bell -= dt) <= 0) { BK.bell = 1e9; brannRound(); }
+      watchLead(dt); if (wtHard() && !hallNote('brann') && (BK.bell -= dt) <= 0) { BK.bell = 1e9; brannRound(); }
       if (nearTo(118, 19, 3) && HP.brann && BK.stand) { /* he does not mind company */ }
       if (hallNote('walker') && hallNote('brann') && hallNote('dark') && !remarksBusy()) { if (!BK.planned) { BK.planned = 1; nsay('G30'); } else { BK.planned = 0; chapterMark('g_watch'); } } // first Oren's plan, then what to do for it
     },
-    at(c) { const V = !hallNote('walker') ? [92, 23.6, 'The Long Gallery'] : !hallNote('dark') ? [82.6, 45.5, 'The Lamp Room'] : !hallNote('brann') ? [106, 22.6, 'The Coal Door'] : null; return !V || nearTo(V[0], V[1], 7) ? null : { x: V[0] * PX, y: V[1] * PX, label: V[2] }; },
-    hint: () => { const m = [!hallNote('walker') && 'the lamplighter, when it faces the wall', !hallNote('dark') && 'the fuse cupboard, when the Lamp Room goes dark', !hallNote('brann') && 'the Captain, when he locks up'].filter(Boolean); return m.length ? `Hold the right mouse button, or ${K('q')}. Watch ${m.join('; ')}` : ''; },
+    // One after the other here, too. (Whatever is seen before its turn counts all the same.)
+    next: () => ['walker', 'dark', 'brann'].find(k => !hallNote(k)) || '',
+    now: () => watchNow() || ({ walker: 'Watch the lamplighter in the Long Gallery', dark: 'Watch the fuse cupboard in the Lamp Room', brann: 'Watch Captain Brann at the Coal Door' })[NIGHT.g_watch.next()] || '',
+    // The name stands on the thing itself and stays there; the lights on the floor lead to where one sees it well.
+    at() { const n = NIGHT.g_watch.next(), w = WATCH.find(q => q.id === n), q = w && w.at(), g = WATCH_FROM[n]; if (q && kindly() && !watchThere(n)) return at2({ x: g[0], z: g[1] }, 'Stand here'); return q ? Object.assign(at2(q, w.name), { look: 1, go: watchThere(n) ? null : at2({ x: n === 'walker' ? clamp(q.x, 74, 110) : g[0], z: g[1] }) }) : null; },
+    hint: () => { const n = NIGHT.g_watch.next(), w = WATCH.find(q => q.id === n), q = K('q'); if (!w) return ''; if (kindly()) return watchThere(n) ? (w.live() ? 'The right mouse button does the same' : '') : { walker: 'The Long Gallery is on the north side of the Hall', dark: 'The Lamp Room is on the south side of the Hall', brann: 'The Coal Door is at the east end of the Long Gallery' }[n]; if (watchThere(n) && w.live()) return `Now. Hold ${q} on ${{ walker: 'it', dark: 'the cupboard', brann: 'him' }[n]}`; const there = watchThere(n);
+      return { walker: there ? `${watchSoon(n) ? 'Soon' : 'At the end of the gallery'} it stands still and faces the wall. Then hold ${q} on it` : 'In the Long Gallery, on the north side of the Hall. The lamplighter walks up and down there',
+        dark: there ? `The lamps go out soon. Stay here. Then hold ${q} on the cupboard` : 'In the Lamp Room, on the south side of the Hall, at the far end. Go near the cupboard',
+        brann: there ? `${watchSoon(n) ? 'He is on his way' : 'He locks the other doors first'}. Stay here. When he stands before the Coal Door, hold ${q} on him` : 'At the east end of the Long Gallery. Go near the Coal Door' }[n]; },
+    ticks: () => [hallNote('walker') && 'The lamplighter', hallNote('dark') && 'The fuse cupboard', hallNote('brann') && 'Captain Brann'],
     talk(id, c) { if (id === 'brann' && hallNote('brann')) { playDialogue([NL.G27]); return true; } return false; },
     left(c) { c.plan = 1; c.notes = Object.assign({ walker: 1, brann: 1, dark: 1 }, c.notes); hallHours(false); BK.stand = false; hpPut('brann', HALL.brann.x, HALL.brann.z, 0); HP.brann.path = []; },
   },
   g_thief: {
     begin() { BK.thief = null; hallHours(false); if (HP.brann && HP.brann.path.length === 0 && !nearTo(HP.brann.x, HP.brann.z, 25)) hpPut('brann', HALL.brann.x, HALL.brann.z, 0); }, step: stepThief,
-    at: () => (BK.thief || nearTo(101, 44.9, 3) ? null : at2({ x: 101, z: 45.2 }, 'The Keeper\'s Lamp')),
-    hint: () => (!BK.thief ? `At the Keeper's Lamp, press ${K('e')} to lay the spear down` : nearTo(BK.thief.x, BK.thief.z, 2.4) ? 'Step back from the spear' : !G.sneak ? `Do not move. ${K('v')} · crouch down: small is better` : 'Do not move'),
+    now: () => { const T = BK.thief; if (kindly()) return !T ? (nearTo(101, 45, 3) ? `Press ${K('e')} to lay the spear down` : 'Go to the Keeper\'s Lamp') : nearTo(T.x, T.z, 2.4) ? 'Leave the spear there. Go to the mark' : 'Stand still and wait'; return !T ? 'Lay the spear down at the Keeper\'s Lamp' : nearTo(T.x, T.z, 2.4) ? 'Step back from the spear' : 'Keep still'; },
+    ticks: () => [BK.thief && 'The spear is on the floor', BK.thief && !nearTo(BK.thief.x, BK.thief.z, 2.4) && 'Stepped back'],
+    at: () => (BK.thief && kindly() && nearTo(BK.thief.x, BK.thief.z, 2.4) ? at2({ x: BK.thief.x + 3.2, z: 45.2 }, 'Stand here') : BK.thief ? Object.assign(at2(BK.thief, 'Your spear'), { look: 1 }) : at2({ x: 101, z: 45.2 }, 'The Keeper\'s Lamp')),
+    hint: () => (kindly() ? (BK.thief ? '' : nearTo(101, 45, 3) ? '' : 'It stands at the east end of the Lamp Room') : !BK.thief ? `At the Keeper's Lamp, press ${K('e')} to lay the spear down` : nearTo(BK.thief.x, BK.thief.z, 2.4) ? 'Three steps back are enough' : BK.thief.fled ? 'That was too quick. Stand still again, and wait' : !G.sneak ? `Do not walk, and wait. ${K('v')} to crouch down: then it goes faster` : 'Do not walk. Wait'),
     left() { buddyState().zap = 4; BK.thief = null; bkBare(false); if (BK.spear) BK.spear.visible = false; zapSit('shoulder'); },
   },
   g_night: {
-    now: c => { const N = c.night || {}; return !N.on ? 'Meet Dr. Oren at the model of the Hall' : N.grille ? 'Down to the vault' : inHallNow() || G.player.under ? 'Reach the vault' : N.cup || N.draught ? 'In by the Ice Door. Reach the vault' : ''; }, // what lies behind one is not a task any more
+    now: c => { const N = c.night || {}; return !N.on ? 'Meet Dr. Oren at the model of the Hall' : G.player.under || N.grille && inHallNow() ? 'Down the stair to the vault' : lwLevel() === LW_LEVEL.breaker ? (inHallNow() ? 'Reach the vault' : N.cup || N.draught ? 'In by the Ice Door. Reach the vault' : '') : !inHallNow() ? (N.cup || N.draught ? 'In by the Ice Door' : N.coal ? 'In by the Coal Door' : 'Round the corner to the Coal Door') : N.cup ? (nearTo(92, 45.6, 5) ? 'Make it dark, then open the grille' : 'Go to the grille') : hallMe().z < 25.4 && hallMe().x > 74 ? 'Go to the far end of the Long Gallery' : 'Go to the fuse cupboard'; },
+    ticks: c => { const N = c.night || {}; return N.on ? [N.coal && 'The Coal Door', N.cup && 'The fuse cupboard', N.grille && 'The grille'] : []; }, // what lies behind one is not a task any more
     begin(c) { c.night = c.night || {}; if (!zapHas()) buddyState().zap = 4; BK.lock = 0; GUIDE.want = { speak: false }; if (c.night.on) { nightFalls(c); bkDoorstep(c.night); GUIDE.want = { speak: true }; return; } zapSit('shoulder'); const o = HP.oren; if (!o || Math.hypot(o.x - HALL.orenPlan.x, o.z - HALL.orenPlan.z) > 3) hpPut('oren', HALL.orenPlan.x, HALL.orenPlan.z, -Math.PI / 2); },
     step: stepNightWay,
     at(c) {
@@ -244,7 +262,7 @@ const NIGHT = {
   },
   g_vault: {
     begin(c) { c.night = Object.assign(c.night || {}, { on: 1, coal: 1, cup: 1, grille: 1 }); if (!LW.quiet || LW.mode !== 'night') nightFalls(c); if (!G.player.under) vaultPut(); BK.hold = 0; BK.key = 0; hpPut('oren', 85.8, 33.5, Math.atan2(-1.5, 2.2)); }, // Dr. Oren on the far side: beside the case E would only talk
-    step: stepVault, at: () => null, hint: () => (nearTo(HALL.vault.x, HALL.vault.z, 2.5) ? `Hold ${K('e')}. Nothing hurries` : 'Go to the case in the middle of the vault'),
+    step: stepVault, now: () => (nearTo(HALL.vault.x, HALL.vault.z, 2.5) ? '' : 'Go to the case in the middle of the vault'), at: () => null, hint: () => (nearTo(HALL.vault.x, HALL.vault.z, 2.5) ? `Hold ${K('e')} until the key is in your hand. Nothing hurries` : 'It is marked Reserved. Walk up to it'),
     left() { BK.hold = 3; },
   },
   g_out: {
@@ -263,7 +281,7 @@ function bkNeeds(c, id) { const L = CHAPTER_STEPS.glacius, n = L.indexOf(id); if
 function brannRound() {
   bells(1); BK.stand = false; if (!HP.brann) hpPut('brann', HALL.brann.x, HALL.brann.z, 0); const rest = (s, f) => { const w = R.world; hallLater(s, () => { if (R.world === w && BK.step === 'g_watch') f(); }); }, far = (x, z) => clamp(1.2 - Math.hypot(hallMe().x - x, hallMe().z - z) / 60, 0.15, 1);
   hpGo('brann', [[126.2, 31.6]], 1.5, () => { HP.brann.a = 0; rest(2.2, () => { if (inHallNow()) hallDoor('great', false); clunk(far(126, 32)); }); const stand = () => {
-    HP.brann.a = -Math.PI / 2; BK.stand = true; rest(1.5, () => clunk(0.25 * far(118, 19))); rest(12, () => { BK.stand = false; if (bkSnd()) for (let i = 0; i < 4; i++) voice('triangle', 1700 + i * 210, 1650 + i * 190, 0.1, 0.04 * far(118, 19), i * 0.07, 0, 0.003); hpGo('brann', WAY_HOME, 1.9, () => { HP.brann.a = Math.PI; hallDoor('great', true); hallDoor('ice', true); BK.bell = 12; }); }); };
+    HP.brann.a = -Math.PI / 2; BK.stand = true; rest(1.5, () => clunk(0.25 * far(118, 19))); rest(12, brannGoes); };
   rest(3.4, () => (BK.rounds++ ? hpGo('brann', [[122, 32], [116, 29], [116, 24], [118, 19.1]], 2, stand) : hpGo('brann', WAY_TO_ICE, 2.3, () => { HP.brann.a = Math.PI / 2; rest(2, () => { if (inHallNow()) hallDoor('ice', false); clunk(far(58, 46)); }); rest(3.2, () => hpGo('brann', WAY_TO_COAL, 2.3, stand)); }))); });
 }
 
@@ -275,10 +293,10 @@ function bkBare(on) { BK.bare = on; if (BOW.arm) BOW.arm.visible = !on; } // the
 // Lay it down, step back, keep still. Eyes first, then all of him.
 function stepThief(dt, c) {
   const p = G.player, h = hallMe(), st = buddyState(); let T = BK.thief;
-  if (!T) { if (Math.hypot(h.x - 101, h.z - 45) < 3 && h.z > 43.6 && !G.nearNpc) bkUse({ kind: 'odd', text: 'lay the spear down', use: () => { const x = clamp(h.x + Math.cos(p.angle) * 0.7, 98.6, 104.4), z = clamp(h.z + Math.sin(p.angle) * 0.7, 44.5, 45.6); BK.thief = { x, z, p: 0, lx: p.x, ly: p.y, seen: 0 }; bkBare(true); clunk(0.5); if (bkSnd()) voice('triangle', 1240, 1180, 0.9, 0.06, 0.05, 0, 0.003); setGoal(false, 0.2); } }); return; }
-  const back = Math.hypot(h.x - T.x, h.z - T.z) > 2.4, moved = Math.hypot(p.x - T.lx, p.y - T.ly) > 0.5; T.lx = p.x; T.ly = p.y; const still = back && !moved, need = (st.zap === 4 ? 2.5 : lwLevel().still) * (G.sneak ? 1 : 2); // the task says "keep still": whoever only stands still has understood it, too
-  if (back && !G.sneak && !T.low && (T.up = (T.up || 0) + dt) > 3) { T.low = 1; setGoal(false, 0.1); } // small is better: once, how
-  if (still) T.p = Math.min(1, T.p + dt / need); else if (T.p > 0) { if (T.p > 0.3 && !T.fled) { T.fled = 1; yelp(); } T.p = Math.max(0, T.p - dt * 1.3); } if (T.p <= 0) T.fled = 0;
+  if (!T) { if (Math.hypot(h.x - 101, h.z - 45) < 3 && h.z > 43.6 && !G.nearNpc) bkUse({ kind: 'odd', text: 'lay the spear down', use: () => { const x = clamp(h.x + Math.cos(p.angle) * 0.7, 98.6, kindly() ? 101.2 : 104.4), z = clamp(h.z + Math.sin(p.angle) * 0.7, 44.5, 45.6); BK.thief = { x, z, p: 0, lx: p.x, ly: p.y, seen: 0 }; bkBare(true); clunk(0.5); if (bkSnd()) voice('triangle', 1240, 1180, 0.9, 0.06, 0.05, 0, 0.003); setGoal(false, 0.2); } }); return; }
+  const back = Math.hypot(h.x - T.x, h.z - T.z) > 2.4, moved = Math.hypot(p.x - T.lx, p.y - T.ly) > 0.5; T.lx = p.x; T.ly = p.y; const still = back && !moved, need = kindly() ? 5 : (st.zap === 4 ? 2.5 : lwLevel().still) * (G.sneak ? 1 : 2); // the task says "keep still": whoever only stands still has understood it, too
+  if (!kindly() && back && !G.sneak && !T.low && (T.up = (T.up || 0) + dt) > 3) { T.low = 1; setGoal(false, 0.1); } // small is better: once, how
+  if (still) T.p = Math.min(1, T.p + dt / need); else if (T.p > 0 && !kindly()) { /* (else it only waits, too) */ if (T.p > 0.3 && !T.fled) { T.fled = 1; yelp(); } T.p = Math.max(0, T.p - dt * 1.3); } if (T.p <= 0) T.fled = 0;
   if (T.p > 0.02 && !T.dim) { T.dim = 1; hallDark('lamps', 3.2); darkSound(); } if (T.p <= 0) T.dim = 0;
   if (T.p > 0.2 && T.seen < 1) { T.seen = 1; crunch(0.6); } if (T.p > 0.45 && T.seen < 2) { T.seen = 2; mrrp(0.5); }
   const from = [86.4, 45.5], k = easeIO(clamp((T.p - 0.42) / 0.45, 0, 1)), to = [T.x - 0.95, T.z]; if (BD.mode !== 'hall' || BK.zap !== 'lane') { buddyTo('hall', from[0] * PX, from[1] * PX); BK.zap = 'lane'; }
@@ -373,21 +391,51 @@ CHAPTER_TALK.brann = () => { if (!bkOn()) return false; if (BK.step === 'after')
 // ---------- What the glass can see ----------
 
 const inStep = (...L) => bkOn() && L.includes(BK.step);
+const glassWants = () => (!bkOn() ? '' : BK.step === 'g_watch' ? NIGHT.g_watch.next() : BK.step === 'g_look' && bkC().glass && !bkC().look.wave ? 'wave' : ''); // what the task is about now (js/watch.js, glassSay)
+// The wave is fifty metres high and wider than the Hall: wherever one looks at it, one looks at it. The point of it that lies nearest to the middle of the picture.
+const waveD = new THREE.Vector3();
+function waveAim() {
+  const e = R.camera.position, d = waveD.set(0, 0, -1).applyQuaternion(R.camera.quaternion), X = LAKE.x - LAKE.foot + 4, far = Math.max(6, e.x - X), flat = Math.hypot(d.x, d.z) || 1e-6;
+  const z = clamp(d.x < -0.15 ? e.z + d.z / -d.x * far : LAKE.z, LAKE.z - 30, LAKE.z + 30), up = clamp(Math.atan2(d.y, flat), -0.28, 1.15), l = Math.hypot(far, z - e.z); return { x: X, y: e.y + Math.tan(up) * l - terrainY(X, z), z };
+}
+// The three things to watch: from where one sees each, whether one is there, and whether it comes soon (a countdown in words).
+const WATCH_FROM = { walker: [92, 23.6], dark: [74, 45.5], brann: [111, 22.8] };
+function watchThere(n) { const h = hallMe(), L = LW.list[0]; if (!inHallNow() || G.player.under) return false; if (n === 'dark') return h.z > 38 && h.x < 84 && !hallShade(h.x, h.z, HALL.cupboard.x, HALL.cupboard.z - 0.8); return n === 'walker' ? h.z < 25 && !!L && Math.abs(h.x - L.x) < 30 : n === 'brann' && h.z < 25 && h.x > 98 && !hallShade(h.x, h.z, 118, 19.1); } // from there nothing stands between
+function watchSoon(n) { if (n === 'walker') return lwMod(LW.t, 48) > 28; const b = HP.brann; return n === 'brann' && !!b && !BK.stand && b.path.length > 0 && b.path[b.path.length - 1][0] === 118; }
+// The thing waits for the guest, not the guest for the thing: two seconds after one stands there (or at once, whoever has the glass on it) the lamplighter
+// stops and faces the wall, the lamps go out, the Captain comes to the door; and again and again until it has been seen. On Starbreaker the Hall keeps its own time.
+function watchLead(dt) {
+  LW.show = Math.max(0, LW.show - (WT.on === 'walker' ? 0 : dt)); if (wtHard()) return; const next = NIGHT.g_watch.next(), n = next !== 'brann' && !hallNote('brann') && watchThere('brann') && !watchThere(next) ? 'brann' : next, there = !!n && watchThere(n), on = !!n && WT.k > 0.6 && !!WT.near && WT.near.w.id === n;
+  if (BK.waitFor !== n || !there && !on) { BK.waitFor = n; BK.waitT = 0; } if (n !== 'walker') LW.show = 0; if (there || on) BK.waitT += on && BK.waitT >= 0 ? dt * 4 : dt;
+  if (n === 'walker') { if (LW.show > 0) BK.waitT = -2.5; else if (BK.waitT > 2 && (q => wtSees({ x: q.x, z: q.z }))(LW.list[0])) LW.show = 9; }
+  if (n === 'dark') { if (HS.dark.lamps > 0) { BK.waitT = -2.5; if (WT.on === 'dark') hallDark('lamps', 1.2); } else if (BK.waitT > 2) { hallDark('lamps', 9); darkSound(); } }
+  if (n === 'brann' && !BK.stand && BK.lead < 2) { const q = HP.brann || HALL.brann; if (!BK.lead) { BK.lead = 1; bells(1); hallLater(2.4, () => clunk(0.5)); hallLater(4.6, () => clunk(0.3)); let i = 0; if (q.x < 119) WAY_TO_COAL.forEach((w, k) => { if (Math.hypot(w[0] - q.x, w[1] - q.z) < Math.hypot(WAY_TO_COAL[i][0] - q.x, WAY_TO_COAL[i][1] - q.z)) i = k; }); hpGo('brann', q.x > 119 ? [[122, 32], [116, 29], [116, 26.4]] : [...WAY_TO_COAL.slice(Math.min(i, 4), 4), [116, 26.4]], 3); }
+    else if (there && BK.waitT > 0.2) { BK.lead = 2; hpGo('brann', [...HP.brann.path.filter(w => w[1] > 25), [116, 24], [118, 19.1]], 3.2, () => { HP.brann.a = -Math.PI / 2; BK.stand = true; clunk(0.4); }); } } // he waits round the corner, and comes when somebody is there to see it
+  if (BK.stand && hallNote('brann') && BK.lead === 2) { BK.lead = 3; hallLater(1.5, () => { if (BK.step === 'g_watch') brannGoes(); }); }
+}
+function brannGoes() { BK.stand = false; const v = 0.04 * clamp(1.2 - Math.hypot(hallMe().x - 118, hallMe().z - 19) / 60, 0.15, 1); if (bkSnd()) for (let i = 0; i < 4; i++) voice('triangle', 1700 + i * 210, 1650 + i * 190, 0.1, v, i * 0.07, 0, 0.003); hpGo('brann', WAY_HOME, 1.9, () => { HP.brann.a = Math.PI; hallDoor('great', true); hallDoor('ice', true); BK.bell = 12; }); }
+// What the task says on Stargazer and Explorer: go there, wait, now this key. One thing at a time, in plain words.
+function watchNow() {
+  if (!kindly()) return ''; const n = NIGHT.g_watch.next(), w = WATCH.find(q => q.id === n); if (!w) return 'Listen to Dr. Oren'; if (!watchThere(n)) return { walker: 'Go to the mark in the Long Gallery', dark: 'Go to the mark in the Lamp Room', brann: 'Go to the mark near the Coal Door' }[n];
+  return w.live() ? `Hold ${K('q')} and look at ${{ walker: 'the lamplighter', dark: 'the fuse cupboard', brann: 'the Captain' }[n]}` : { walker: 'Stay here. The lamplighter stops in a moment', dark: 'Stay here. The lamps go out in a moment', brann: 'Stay here. The Captain is coming' }[n];
+}
+// Does one see that part of it from here: from anywhere in the Hall through the west window, if no pillar and no case is in between, and from the shore.
+function waveClear(z) { const h = hallMe(); if (G.player.under || R.lakeWave && !R.lakeWave.visible) return false; if (!inHall(h.x, h.z)) return h.x < 62; if (h.x > 119) return false; const k = (h.x - 56.4) / (h.x - 20); return Math.abs(mix(h.z, z, k) - 32) < 14.4 && !hallShade(h.x, h.z, 56.4, mix(h.z, z, k)); }
 WATCH.push(
-  { id: 'wave', at: () => ({ x: LAKE.x + 5, y: 0.6, z: LAKE.z }), live: () => inStep('g_look'), on: () => inStep('g_look') && !!bkC().look && !!bkC().look.met && !bkC().look.wave, need: 2.4, size: 5, sees: () => hallMe().x < 72 },
-  { id: 'walker', at: () => { const L = LW.list[0]; return L && { x: L.x, y: 1.5, z: L.z }; }, live: () => !!LW.list[0] && LW.list[0].stand && !LW.list[0].late, on: () => inStep('g_watch') && !hallNote('walker'), need: 4.5 },
-  { id: 'brann', at: () => { const q = HP.brann; return q && { x: q.x, y: 1.2, z: q.z }; }, live: () => BK.stand, on: () => inStep('g_watch') && !hallNote('brann'), need: 6 },
-  { id: 'dark', at: () => ({ x: HALL.cupboard.x, y: 1.1, z: HALL.cupboard.z - 0.3 }), live: () => HS.dark.lamps > 0, on: () => inStep('g_watch') && !hallNote('dark'), need: 4, size: 0.9, sees: q => hallMe().z > 38 && !hallShade(hallMe().x, hallMe().z, q.x, q.z - 0.5) },
-  { id: 'hen', at: () => { const q = lwHen(LW.t); return { x: q.x, y: 0.35, z: q.z }; }, live: () => LW.list.some(L => L.hen > 0), on: () => inStep('g_watch') && !hallNote('hen'), need: 3.5, size: 0.6, sees: q => hallMe().x < 120 && !G.player.under && !hallShade(hallMe().x, hallMe().z, q.x, q.z) },
+  { id: 'wave', name: 'The wave', at: waveAim, live: () => inStep('g_look'), on: () => inStep('g_look') && !!bkC().glass && !bkC().look.wave, need: 1.5, lead: () => hallMe().x < 70, ring: 0.26, far: 160, sees: q => waveClear(q.z) },
+  { id: 'walker', name: 'The lamplighter', wait: () => (kindly() ? 'Wait. It stops in a moment' : watchSoon('walker') ? 'Soon it stands still. Stay on it' : 'Wait until it stands still and faces the wall'), at: () => { const L = LW.list[0]; return L && { x: L.x, y: 1.5, z: L.z }; }, live: () => !!LW.list[0] && LW.list[0].stand && !LW.list[0].late, on: () => inStep('g_watch') && !hallNote('walker'), need: 1.5, hard: 4.5 },
+  { id: 'brann', name: 'Captain Brann', wait: () => (kindly() ? 'Wait. He is coming' : 'Wait until he stands before the Coal Door'), at: () => { const q = HP.brann || HALL.brann; return { x: q.x, y: 1.2, z: q.z }; }, live: () => BK.stand, on: () => inStep('g_watch') && !hallNote('brann'), need: 1.5, hard: 6 },
+  { id: 'dark', name: 'The fuse cupboard', wait: () => (watchThere('dark') ? (kindly() ? 'Wait. The lamps go out in a moment' : 'The lamps go out soon. Stay here') : 'Go nearer to it'), at: () => ({ x: HALL.cupboard.x, y: 1.1, z: HALL.cupboard.z - 0.3 }), live: () => HS.dark.lamps > 0, on: () => inStep('g_watch') && !hallNote('dark'), need: 1.5, hard: 4, size: 0.9, sees: q => hallMe().z > 38 && !hallShade(hallMe().x, hallMe().z, q.x, q.z - 0.5) },
+  { id: 'hen', name: 'The hen', at: () => { const q = lwHen(LW.t); return { x: q.x, y: 0.35, z: q.z }; }, live: () => LW.list.some(L => L.hen > 0), on: () => inStep('g_watch') && !hallNote('hen'), need: 3.5, size: 0.6, sees: q => hallMe().x < 120 && !G.player.under && !hallShade(hallMe().x, hallMe().z, q.x, q.z) },
 );
-function bkNoted(id) { const c = bkC(); if (id === 'wave') { c.look.wave = 1; nOnce('G18'); saveGame(); return; } if (noteAdd(id)) { bkCount(c); setGoal(false, 7); } else return; nsay({ walker: 'G25', brann: 'G26', dark: 'G28', hen: 'G29' }[id]); }
+function bkNoted(id) { const c = bkC(); if (id === 'wave') { c.look.wave = 1; nOnce('G18'); setGoal(false, 2.5); saveGame(); return; } if (noteAdd(id)) { bkCount(c); setGoal(false, 7); } else return; nsay({ walker: 'G25', brann: 'G26', dark: 'G28', hen: 'G29' }[id]); }
 function bkCount(c) { c.n = c.n || {}; c.n.g_watch = ['walker', 'brann', 'dark'].filter(hallNote).length; } // "1/3" beside the task
 
 // ---------- Every frame of the simulation (js/chapter.js) ----------
 
 function bkStart() { // a world has been loaded
   bkBare(false);
-  Object.assign(BK, { world: R.world, why: '', hushed: 0, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, foot: {}, echoT: 0, word: 0, wordT: 0, whyT: 0, mute: 0, squeal: 0, lockAt: -99, byLock: false }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; if (BK.view) BK.view.world = null;
+  Object.assign(BK, { world: R.world, why: '', hushed: 0, step: '', t: 0, black: 0, cut: null, guest: null, stand: false, lock: 0, hold: 0, held: false, key: 0, chew: 0, zap: '', thief: null, out: null, eye: null, eyes: null, done: 0, eyeNow: 0, next: '', noGlass: 0, noGlassAt: 0, after: 0, waitFor: '', waitT: 0, lead: 0, foot: {}, echoT: 0, word: 0, wordT: 0, whyT: 0, mute: 0, squeal: 0, lockAt: -99, byLock: false }); Object.assign(HP, { world: R.world, brann: null, oren: null }); bkFree(); LW.quiet = false; LW.on = {}; LW.deaf = 0; WT.got = {}; if (BK.view) BK.view.world = null;
 }
 // Whoever waits in the dark, or holds the glass still, or keeps still for the thief is not lost: the guide does not talk into it. Only after
 // three minutes the goal shows itself once more, without a word. R answers at any time.
@@ -403,7 +451,8 @@ function stepBreakin(dt) {
   // By day something eats a fuse in the Lamp Room, twice in every round. Whoever has him for a friend already (a game from before this
   // chapter): he slips away when the watching begins, and it is he who sits there.
   if (LW.mode === 'visit' && !chapterHas('g_thief')) { const u = lwMod(LW.t, 48); if (u > 20 && (BK.bite ?? 0) < 20 && !BK.thief) { hallDark('lamps', 8); darkSound(); } BK.bite = u; BK.eyes = HS.dark.lamps > 0 && !BK.thief ? { x: HALL.cupboard.x, y: 1.1, z: HALL.cupboard.z - 0.55 } : BK.thief ? BK.eyes : null; if (BK.eyes && !BK.thief && Math.random() < dt * 1.6 && nearTo(66, 45, 20)) crunch(0.5); } else if (!BK.thief) BK.eyes = null;
-  bkHush(dt); bkTrail(); BK.chew = Math.max(0, BK.chew - dt); stepHallFolk(dt); lwStep(dt); stepGuest(dt); if (LW.quiet) lwKeepOff(G.player); if (NIGHT[s]) NIGHT[s].step(dt, c); else if (s === 'after') stepAfter(dt, c); tryDoors(s); stepCut(dt); stepZap(dt); stepWatch(dt, bkNoted); nightSounds(dt);
+  if (R.lake && R.lake.woken && NIGHT[s] && s !== 'g_out' && !LW.quiet && !BK.cut) { if ((BK.after += dt) > 6) { BK.after = 0; cutTo(() => { lakeState(true); setHall(); lakeOpen(false); hallHours(false); lwSet('visit'); }, 0.8, () => { toast('That was the end of the night. Now the wave stands again, as it did before.', BONE, 5000); setGoal(false, 2); }); } } // the Captain's film of the wave: afterwards the step it stands in can be played
+  if (kindly() && NIGHT[s] && !BK.cut && !BK.guest) { const N = NIGHT[s], q = N.at(c); leadOn(dt, `${s}:${s === 'g_watch' ? N.next() + watchThere(N.next()) : N.now ? N.now(c) : ''}`, q, WT.k > 0.3 || BK.key > 0 || s === 'g_out' || s === 'g_night' && !!c.night.on); } bkHush(dt); bkTrail(); BK.chew = Math.max(0, BK.chew - dt); stepHallFolk(dt); lwStep(dt); stepGuest(dt); if (LW.quiet) lwKeepOff(G.player); if (NIGHT[s]) NIGHT[s].step(dt, c); else if (s === 'after') stepAfter(dt, c); tryDoors(s); stepCut(dt); stepZap(dt); stepWatch(dt, bkNoted); nightSounds(dt);
 }
 // Ticks, brass feet, and the low string that begins when a light has found you.
 function nightSounds(dt) {
@@ -414,8 +463,9 @@ function nightSounds(dt) {
 
 // ---------- For the list of steps: where, how, who, and how the Captain skips ----------
 
+const STAYS = ['g_look', 'g_plan', 'g_watch', 'g_thief', 'g_vault']; // here the second line, how to do it, stays on the screen
 Object.assign(OWN_NAMES, { g_look: 'The Hall', g_plan: 'Dr. Oren', g_watch: 'The Hall', g_thief: 'The Keeper\'s Lamp', g_night: 'The Coal Door', g_vault: 'The vault', g_out: 'The great door' });
-for (const id of CHAPTER_STEPS.glacius) { const N = NIGHT[id]; OWN_STEPS[id] = { at: () => (bkOn() && BK.step === id ? N.at(bkC()) : null), hint: () => N.hint(bkC()), now: () => (N.now && bkOn() && BK.step === id ? N.now(bkC()) : ''), talk: who => !!(N.talk && bkOn() && BK.step === id && N.talk(who, bkC())), skip() { nightSkip(id); } }; }
+for (const id of CHAPTER_STEPS.glacius) { const N = NIGHT[id]; OWN_STEPS[id] = { at: () => (bkOn() && BK.step === id ? N.at(bkC()) : null), hint: () => N.hint(bkC()), stays: () => STAYS.includes(id) && bkOn() && BK.step === id, ticks: () => (N.ticks && bkOn() && BK.step === id ? N.ticks(bkC()).filter(Boolean) : []), now: () => (N.now && bkOn() && BK.step === id ? N.now(bkC()) : ''), talk: who => !!(N.talk && bkOn() && BK.step === id && N.talk(who, bkC())), skip() { nightSkip(id); } }; }
 function nightSkip(id) { // what the step would have left behind is there
   const c = bkC(); BK.cut = null; BK.black = 0; BK.guest = null; bkFree(); KN.say.length = 0; if (id !== 'g_out') { bkNeeds(c, id); NIGHT[id].left(c); if (!chapterHas(id)) chapterMark(id); return; }
   if (BK.eye || BK.done) { HS.eye = null; BK.done = 0; outOver(); return; } if (!BK.out) NIGHT.g_out.begin(c); HS.blow = null; LW.on = {}; heroPut(121.6, 32, Math.PI); BK.out.blow = 9; BK.out.door = 0.9; BK.out.up = 1; // the walk is skipped, the eye is not

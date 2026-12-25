@@ -1,13 +1,18 @@
 // Watching (Glacius, R12). Dr. Oren's spyglass: hold the right mouse button, or Q. The view narrows to a third. What is worth knowing
-// has a thin bone-white ring while it stands in the middle of the glass. Keep the glass on it while it does what it does, and the
-// pencil draws it on the plan. Looking away loses nothing: everything here comes again.
-//   WATCH              what can be watched: { id, at() -> { x, y, z } metres, live() -> true while it does it, need: seconds, on() -> does it count now?, sees() }
+// has a thin bone-white ring as soon as it is in the glass at all, and under it stands what to do: hold it still, or wait for something.
+// Keep the glass on it while it does what it does, and the pencil draws it on the plan. Looking away loses nothing: what the pencil has
+// done stays, and everything here comes again. Is the glass up and the thing nowhere in it, it says on which side it is.
+//   WATCH              what can be watched: { id, at() -> { x, y, z } metres, live() -> true while it does it, need: seconds, on() -> does it count now?, sees() -> is nothing in between?,
+//                      name: 'The wave', wait: what one waits for while it is not live, hard: need on Starbreaker, ring: how large, as a share of the window (else from size, in metres) }
 //   glassOwned(), glassUp()     has the hero the spyglass, and is it at the eye?
 //   hallNote(id)       has this been drawn on the plan?     noteAdd(id)
 //   drawWatch(c)       everything of the night that lies flat on the screen: the glass, the plan, the snowflakes, the black between two scenes
 // No numbers and no bars: the ring trembles while the pencil works, one hears it scratch, and then there is a picture.
 
-const WT = { k: 0, on: null, got: {}, off: {}, near: null, scr: 0, big: 0, page: null, key: '', boxT: 0, left: 0, top: 0, lines: [] };
+const WT = { k: 0, on: null, got: {}, near: null, off: 0, scr: 0, big: 0, page: null, key: '', boxT: 0, left: 0, top: 0, lines: [] };
+const WT_RING = 0.15, WT_HOLD = 0.075; // how far from the middle (as an angle) a thing gets its ring and is seen: anywhere in the glass. On Starbreaker it must stand in the middle of it, twice as long, and without a pause.
+const kindly = () => lwLevel() !== LW_LEVEL.breaker; // Stargazer and Explorer lead by the hand: a ten-year-old player manages every step at the first try
+const wtHard = () => !kindly() && BK.step === 'g_watch', wtHold = () => (wtHard() ? WT_HOLD : WT_RING), wtNeed = w => (wtHard() ? w.hard || w.need : w.need);
 const NOTES = ['walker', 'brann', 'dark', 'hen']; // the first three make the plan; the hen is for those who look twice
 const glassOwned = () => !!G.prog && !!G.planet && G.planet.id === 'glacius' && !!chapterOf('glacius').glass;
 const glassUp = () => glassOwned() && !G.cine && !G.dialogue && (input.dragging || held('q')) && lookMode() && !screenOpen();
@@ -24,13 +29,24 @@ const wtSees = q => { const p = G.player; return !hallShade(p.x / PX, p.y / PX, 
 
 // The simulation's part. done(id) is called when a thing has been seen through to its end.
 function stepWatch(dt, done) {
-  const up = glassUp(); WT.k += clamp((up ? 1 : 0) - WT.k, -dt * 7, dt * 5); WT.near = null; WT.big = Math.max(0, WT.big - dt); if (WT.k < 0.6) { WT.on = null; for (const k in WT.got) if (up === false) WT.off[k] = (WT.off[k] || 0) + dt; }
-  let best = null, bo = 0.075; if (WT.k >= 0.6) for (const w of WATCH) { if (w.on && !w.on()) continue; const q = w.at(); if (!q) continue; const o = wtOff(q); if (o.d > (w.far || 70) || o.a > 0.075) continue; const k = o.a * (w.live() ? 0.3 : 1); if (k > bo || !(w.sees ? w.sees(q) : wtSees(q))) continue; bo = k; best = { w, q, o }; } // what does something comes before what stands about
-  WT.near = best; const id = best && best.w.id;
-  for (const w of WATCH) { // a hand that shakes for a moment is forgiven; whoever looks away begins again with the next time
-    const live = w.live(); if (id === w.id && live) { WT.got[w.id] = (WT.got[w.id] || 0) + dt; WT.off[w.id] = 0; if ((WT.scr -= dt) <= 0) { WT.scr = 0.22 + Math.random() * 0.25; if (AUDIO.ctx && NATURE.out) hiss(0.09, 0.05, 'bandpass', 2900, 2100, 0, 0.1, 2.4); } if (WT.got[w.id] >= w.need) { WT.got[w.id] = 0; done(w.id); } }
-    else if (WT.got[w.id]) { WT.off[w.id] = (WT.off[w.id] || 0) + dt; if (WT.off[w.id] > 1.2) WT.got[w.id] = 0; }
-  }
+  if (glassOwned() && held('q') && !lookMode() && !G.kart && !CV.cam && !G.cine && !G.dialogue && !screenOpen()) setView('shoulder', false); // from high above nobody can look through a glass
+  const up = glassUp(); WT.k += clamp((up ? 1 : 0) - WT.k, -dt * 7, dt * 5); WT.big = Math.max(0, WT.big - dt); let best = null, bo = 9;
+  if (up) wtPull(dt); if (WT.k >= 0.6) for (const w of WATCH) { if (w.on && !w.on() || !w.live() && w.id !== glassWants()) continue; const q = w.at(); if (!q) continue; const o = wtOff(q); if (o.d > (w.far || 70) || o.a > WT_RING) continue; const k = o.a * (w.live() ? 0.3 : 1); if (k > bo || !(w.sees ? w.sees(q) : wtSees(q))) continue; bo = k; best = { w, q, o }; } // what does something comes before what stands about
+  WT.near = best; WT.on = best && best.o.a < wtHold() && best.w.live() ? best.w.id : null; if (!WT.on) { if (wtHard() && (WT.off += dt) > 1.2) WT.got = {}; return; } WT.off = 0;
+  const w = best.w, n = WT.got[w.id] = (WT.got[w.id] || 0) + dt; if ((WT.scr -= dt) <= 0) { WT.scr = 0.22 + Math.random() * 0.25; if (AUDIO.ctx && NATURE.out) hiss(0.09, 0.05, 'bandpass', 2900, 2100, 0, 0.1, 2.4); } if (n >= wtNeed(w)) { WT.got[w.id] = 0; done(w.id); }
+}
+// The glass is up: the view is drawn gently to what the task is about. A hand on the mouse always has it.
+function wtPull(dt) {
+  if (!kindly() || G.time - (LOOK.hand ?? -9) < 0.45 || WT.k < 0.25) return; const w = WATCH.find(q => q.id === glassWants() && (!q.on || q.on())), q = w && w.at(); if (!q || !(w.lead ? w.lead() : watchThere(w.id))) return;
+  const e = R.camera.position, a = angleTo(R.cam.yaw, Math.atan2(q.z - e.z, q.x - e.x)), up = Math.atan2(q.y + terrainY(q.x, q.z) - e.y, Math.hypot(q.x - e.x, q.z - e.z)) - LOOK.tilt; if (Math.abs(a) > 0.02) R.cam.yaw += clamp(a * 3.2, -2.4, 2.4) * dt; if (Math.abs(up) > 0.02) LOOK.tilt = clamp(LOOK.tilt + clamp(up * 3.2, -1.4, 1.4) * dt, -1.1, 0.7);
+}
+// On which side of the picture something is, in the words of somebody standing beside you.
+function sideSay(x, z) { const p = G.player, a = angleTo(R.cam.yaw, Math.atan2(z - p.y / PX, x - p.x / PX)); return Math.abs(a) < 0.5 ? 'ahead of you' : Math.abs(a) > 2.4 ? 'behind you' : a > 0 ? 'on your right' : 'on your left'; }
+// The one line under the glass. Nothing at night: there the glass is only for looking.
+function glassSay() {
+  const say = w => (typeof w.wait === 'function' ? w.wait() : w.wait) || '', n = WT.near; if (n) return n.w.live() ? (n.o.a < wtHold() ? 'Hold it still' : 'A little nearer to the middle') : say(n.w);
+  const w = WATCH.find(q => q.id === glassWants() && (!q.on || q.on())); if (!w) return ''; const live = w.live(), q = w.at(); if (!q) return ''; if (kindly() && w.id !== 'wave' && !watchThere(w.id)) return 'First go to the mark'; const name = w.name, e = R.camera.position, a = angleTo(R.cam.yaw, Math.atan2(q.z - e.z, q.x - e.x)), up = Math.atan2(q.y + terrainY(q.x, q.z) - e.y, Math.hypot(q.x - e.x, q.z - e.z)) - LOOK.tilt;
+  if (Math.abs(a) > 0.5) return `${name} is ${sideSay(q.x, q.z)}`; if (Math.abs(a) > WT_RING) return `Further to the ${a > 0 ? 'right' : 'left'}`; if (!live && say(w)) return say(w); if (wtOff(q).d > (w.far || 70)) return `${name} is too far away. Go nearer`; if (!(w.sees ? w.sees(q) : wtSees(q))) return `Something stands before ${name.replace(/^The /, 'the ')}. Go nearer`; return Math.abs(up) < WT_RING ? '' : up > 0 ? 'Look higher' : 'Look lower';
 }
 
 // ---------- What lies on the screen ----------
@@ -42,9 +58,10 @@ function drawGlass(c) {
   const g = c.createRadialGradient(x, y, r * 0.8, x, y, r); g.addColorStop(0, 'rgba(7,6,5,0)'); g.addColorStop(0.7, `rgba(7,6,5,${0.25 * k})`); g.addColorStop(1, `rgba(7,6,5,${0.9 * k})`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r + 1, 0, TAU); c.fill();
   c.strokeStyle = `rgba(150,112,58,${0.55 * k})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 3, 0, TAU); c.stroke(); c.strokeStyle = `rgba(232,196,128,${0.3 * k})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r + 6, 3.6, 5.2); c.stroke();
   const n = WT.near; if (n && k > 0.8) { const s = project(n.q.x, n.q.y, n.q.z); if (s) {
-    const R0 = clamp((n.w.size || 1.3) / n.o.d * (H / 2) / Math.tan(R.camera.fov * Math.PI / 360), 20, H * 0.33), live = n.w.live() && WT.got[n.w.id] > 0, t = performance.now() / 1000; c.lineWidth = 1.4; c.strokeStyle = `rgba(${WT_BONE},${live ? 0.95 : 0.5})`; c.beginPath(); c.arc(s.x, s.y, R0, 0, TAU); c.stroke();
+    const R0 = n.w.ring ? H * n.w.ring : clamp((n.w.size || 1.3) / n.o.d * (H / 2) / Math.tan(R.camera.fov * Math.PI / 360), 20, H * 0.33), live = WT.on === n.w.id, t = performance.now() / 1000; c.lineWidth = 1.4; c.strokeStyle = `rgba(${WT_BONE},${live ? 0.95 : 0.5})`; c.beginPath(); c.arc(s.x, s.y, R0, 0, TAU); c.stroke();
     if (live) { c.lineWidth = 1; c.strokeStyle = `rgba(${WT_BONE},0.5)`; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU + t * 0.7, q = R0 + 3 + Math.sin(i * 1.7 + Math.floor(t * 9)) * 1.8; c[i ? 'lineTo' : 'moveTo'](s.x + Math.cos(a) * q, s.y + Math.sin(a) * q); } c.stroke(); }
   } }
+  if (k > 0.8 && G.planet && !G.paused) { const l = glassSay(); if (l) { c.save(); c.textAlign = 'center'; overlayText(c, l, x, y + r * 0.78, BONE, 17); c.restore(); } }
   // At night the glass shows where a lamplighter will go next: its groove in the floor, paler and paler.
   if (LW.mode === 'night' && k > 0.8) for (const L of LW.list) { if (L.off || L.id === 'sentry' || L.on < 0.5 || wtOff({ x: L.x, y: 1.4, z: L.z }).a > 0.14) continue; const o = {}; for (let i = 1; i <= 12; i++) { lwPlan(L.id, LW.t + i, o); const s = project(o.x, 0.03, o.z); if (!s || Math.hypot(s.x - x, s.y - y) > r) continue; c.fillStyle = `rgba(${WT_BONE},${0.7 * (1 - i / 14)})`; c.beginPath(); c.ellipse(s.x, s.y, 3.4 - i * 0.14, 1.7 - i * 0.07, 0, 0, TAU); c.fill(); } }
   c.restore();

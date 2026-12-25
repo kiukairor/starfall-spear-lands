@@ -79,4 +79,9 @@ function hangPhone(o) { // plain dark metal, as the game has it anyway: a materi
 }
 // One telephone lies under the pavement while the town is made ready behind the cover, so that its surface has its program before anybody drives past somebody who holds one; the first open picture that would draw it puts it away.
 function hangWarmPhone() { if (HANG.warm === R.world || !(READY.on && !READY.open)) return; HANG.warm = R.world; if (!HANG.phone) hangPhoneParts(); const o = new THREE.Mesh(...HANG.phone); o.position.set(G.player.x / PX, earthY(G.player.x / PX, G.player.y / PX) - 2, G.player.y / PX); o.onAfterRender = () => { if (READY.open) o.visible = false; }; R.world.add(o); }
-{ const other = viewCrowd; viewCrowd = function (dt) { other(dt); viewHangout(dt); if (G.planet.id === 'earth') hangWarmPhone(); }; }
+// And one of the people in old coats: they have a program of their own, which was made when the first of them came near, at the wheel for instance. After a landing with the film js/earthwake.js has done it.
+function hangWarmCoat() {
+  if (!(READY.on && !READY.open) || EWAKE.film || !WALKERS.gl || !HUMANS.ready || !crowdSize()[1]) return; const L = CV2.bodies.filter(b => b.model.userData.passer), b = L.find(b => !b.w) || L[0]; if (!b) { CV2.buildT = -1; return; }
+  if (!b.w) b.model.position.set(G.player.x / PX, earthY(G.player.x / PX, G.player.y / PX) - 3, G.player.y / PX); b.model.visible = true; // viewCrowd hides it again in the first picture after the cover
+}
+{ const other = viewCrowd; viewCrowd = function (dt) { other(dt); viewHangout(dt); if (G.planet.id === 'earth') { hangWarmPhone(); hangWarmCoat(); } }; }

@@ -232,6 +232,7 @@ h3 { font-size: 18px; letter-spacing: 0.03em; text-align: left; margin-top: 8px;
   font: inherit; font-size: 16px; padding: 5px 9px; border-radius: 0; cursor: pointer;
   border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: var(--text);
 }
+.choices .older { flex-basis: 100%; margin-top: 2px; font-style: normal; font-size: 14px; color: var(--muted); }
 .choice.selected { background: rgba(176, 138, 74, 0.14); color: var(--brass-text); border-color: var(--brass); }
 
 /* ---------- HUD: type straight on the picture, no boxes ---------- */
@@ -320,7 +321,8 @@ body.sneaking #hud::after { opacity: 1; }
 #hud-quest { margin-top: 10px; padding: 5px 10px 6px 44px; margin-right: -10px; background: linear-gradient(270deg, rgba(10, 11, 14, 0.46), rgba(10, 11, 14, 0.34) 60%, transparent); }
 #hud-chapter { display: none; font-size: 16px; color: var(--gold); }
 #hud-objective { font-size: 19px; font-weight: 500; line-height: 1.2; opacity: 0.84; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 9px rgba(0, 0, 0, 0.85); transition: opacity 0.6s; white-space: nowrap; }
-#hud-quest:not(.hinted) :is(#hud-where, #hud-journal), #hud-quest:not(.now) #hud-side { display: none; }
+#hud-ticks { opacity: 0.6; } #hud-ticks:empty { display: none; }
+#hud-quest:not(.hinted) :is(#hud-where, #hud-ticks, #hud-journal), #hud-quest:not(.now) #hud-side { display: none; }
 #hud-quest.hinted #hud-objective, body.awake #hud-objective { opacity: 1; }
 .hud-chip { font-size: 16px; color: rgba(255, 255, 255, 0.72); }
 #hud-camera { display: none; }

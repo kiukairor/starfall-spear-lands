@@ -35,7 +35,7 @@ const LW_ROUND = 96, LW_TURN = 12, LW_POOL = 2.4, LW_FAR = 7, LW_CATCH = 2.7, LW
 const LW_FLOOR = { x: 94, z: 19.6, on: 0.5, far: 0.5 }; // where the Walker's lamp stands while nobody carries it
 // n: times shown out this evening, by: { walker, winder, sentry } how often by whom
 function lwHelp(n, by = {}) { const none = lwLevel() === LW_LEVEL.breaker; LW.help = !none && (n >= 3 || by.walker >= 2) ? 1 : 0; LW.slow = none ? {} : { winder: n >= 5 || by.winder >= 2, sentry: n >= 5 || by.sentry >= 2 }; }
-const LW = { t: 78, help: 0, slow: {}, ran: 0, mode: 'off', on: {}, list: [], quiet: false, run: false, mercy: 0, deaf: 0, noise: null, guest: null };
+const LW = { show: 0, t: 78, help: 0, slow: {}, ran: 0, mode: 'off', on: {}, list: [], quiet: false, run: false, mercy: 0, deaf: 0, noise: null, guest: null };
 
 // ---------- Where everybody is at tick t ----------
 
@@ -101,6 +101,7 @@ function lwStep(dt) {
     if (guest && guest.L !== L || L.off) continue;
     const q = lwPlan(L.id, LW.t, L.plan || (L.plan = {})), dark = lwDarkIn(L.part); L.on += clamp((dark ? 0 : 1) - L.on, -dt * 8, dt * 2.5); L.stand = q.stand; if (guest) continue; // it is showing somebody out: js/breakin.js
     if (dark) { L.dark = true; L.sus = L.white = 0; L.lit = false; L.hen = 0; L.hear = null; L.walk = 0; L.tilt += (0.5 - L.tilt) * Math.min(1, dt * 3); continue; } L.dark = false;
+    if (LW.show > 0 && !night && L.id === 'walker') { L.stand = true; L.late = false; L.walk = 0; L.sus = L.white = 0; L.body = lwTurnTo(L.body, -Math.PI / 2, dt * 3.4); L.a = lwTurnTo(L.a, -Math.PI / 2, dt * 4); L.far += (lwReach(L, L.a, LW_FAR) - L.far) * Math.min(1, dt * 6); continue; } // by day, for a guest with a spyglass (js/breakin.js, watchLead): it stands where it is and faces the wall
     // The hen.
     const dh = Math.hypot(hen.x - L.x, hen.z - L.z); if (L.hen > 0) { L.hen -= dt; if (dh > 15 || L.hen <= 0) { L.hen = 0; L.henRest = 40; } } else { L.henRest -= dt; if (L.henRest <= 0 && !L.hear && !(L.sus > 0.05) && hen.walk && lwLit(L, hen.x, hen.z, false)) { L.hen = V.hen; if (LW.on.hen) LW.on.hen(L); } }
     // A step on the stone.
