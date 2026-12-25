@@ -23,7 +23,7 @@ function captainPlanet(i) { // where you stand when step i begins
   return st.type === 'travel' || st.type === 'own' && !stepPlanet(st) ? captainPlanet(i - 1) : stepPlanet(st) || START_PLANET;
 }
 function captainProg(step, planet) {
-  const mine = CAP.hero || defaultAvatar(), g = newProgress(Object.assign(defaultAvatar(), mine)), reached = new Set(['haven', planet]);
+  const mine = CAP.hero || newHeroAvatar(), g = newProgress(Object.assign(defaultAvatar(), mine)), reached = new Set(['haven', planet]);
   if (!g.avatar.name) g.avatar.name = 'Captain';
   MAIN_QUEST.forEach((s, i) => {
     if (i >= step) return; if (s.type === 'travel') reached.add(s.planet); const r = s.reward || {};
