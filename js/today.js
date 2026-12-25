@@ -42,9 +42,14 @@ const TODAY_LOOKS = [
 ];
 const TODAY_BAGS = ['#23262c', '#6b5a34', '#2c3b46', '#4a2f2c', '#3a4436', '#8d8371'];
 for (const q of TODAY_LOOKS) { q.skin = TODAY_SKIN[q.tone]; q.shoes = 'sneakers'; q.with = ['unbelted', ...(q.with || [])]; q.temper = q.mood; }
+TODAY_LOOKS.forEach((q, i) => { q.mark = i === 5 || i === 21 ? undefined : false; }); // our small star on two caps of twenty-four, everything else is plain
 // Cloth on a wet night: of the twelve ways in each group of four people three have a clear colour, the others a quiet one.
 function todayQuiet(hex, k) { const c = new THREE.Color(hex), l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; return '#' + c.lerp(new THREE.Color(l * 1.03, l, l * 0.97), k).getHexString(); }
 TODAY_LOOKS.forEach((q, i) => q.ways.forEach((w, j) => { const loud = (i + j) % 4 === 1; w[0] = todayQuiet(w[0], loud ? 0.12 : 0.52); w[1] = todayQuiet(w[1], 0.35); }));
+// Two who walk near each other are not to look like one: what one sees from afar is the hair (or what is worn over it) and the colour of the clothes. keys: one word for that, for each of the three ways to dress.
+{ const hue = hex => { const c = new THREE.Color(hex), q = [c.r, c.g, c.b], a = Math.max(...q), b = Math.min(...q); if (a - b < a * 0.17) return 'grey'; return a === c.b ? 'blue' : a === c.g ? 'green' : c.g > (a + b) / 2 ? 'ochre' : 'red'; }, hair = hex => { const c = new THREE.Color(hex), l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b; return l > 0.18 ? 'white' : l > 0.045 ? 'fair' : 'dark'; };
+  for (const q of TODAY_LOOKS) q.keys = q.ways.map(w => (q.headgear === 'none' ? hair(q.hairColor) : q.headgear) + ' ' + hue(w[0])); }
+function todayWay(w, i, k) { const near = CROWD.list.filter(o => o !== w && o.now && Math.abs(o.x - w.x) < 15 && Math.abs(o.z - w.z) < 15).map(o => TODAY_LOOKS[o.lk].keys[o.way]); for (let j = 0; j < 3; j++) if (!near.includes(TODAY_LOOKS[i].keys[(k + j) % 3])) return (k + j) % 3; return k; }
 
 // ---------- How much of today there is ----------
 // homeAt(x, z) comes from the town (js/earthhome.js): is this place in the present now? Until that file is there, a place is home when the houses beside it have their light back.
@@ -61,7 +66,7 @@ function todayWho(w) { const L = TODAY_LOOKS.map((q, i) => i).filter(i => TODAY_
 function todayDress(w, share = townToday(w.bx, w.bz)) {
   const now = !w.cage && !w.ownModel && !w.over && w.chance < share; if (now === !!w.now) return; w.now = now; w.who = undefined;
   if (!now) { w.coatHex = w.coat0; w.um = w.um0; return; } const r = i => earthRnd(w.id * 2.9 + i, i * 4.1); w.um0 = w.um; w.coat0 = w.coatHex;
-  if (w.um >= 0 && !(w.mate && w.mate.mode === 'with') && r(2) > 0.36) w.um = -1; /* a hood or a cap is enough for most */ w.way = Math.floor(r(3) * 2.99); w.hands = r(4) < 0.45 ? 'pocket' : r(4) < 0.62 ? 'phone' : ''; todayAs(w, todayWho(w));
+  if (w.um >= 0 && !(w.mate && w.mate.mode === 'with') && r(2) > 0.36) w.um = -1; /* a hood or a cap is enough for most */ const who = todayWho(w); w.way = todayWay(w, who, Math.floor(r(3) * 2.99)); w.hands = r(4) < 0.45 ? 'pocket' : r(4) < 0.62 ? 'phone' : ''; todayAs(w, who);
 }
 const TODAY_GAIT = { calm: [1, 0.02, 0.02, 0.008], spring: [1.12, -0.05, 0.035, 0.026], firm: [1.2, 0.05, 0.015, 0.010], cold: [1.1, 0.16, 0.012, 0.004], old: [0.72, 0.13, 0.045, 0.004] }; // how fast, how far the back bends forward, how the hips roll, how far the body lifts off
 function todayAs(w, i) { const q = TODAY_LOOKS[i]; w.pace = (w.pace0 ??= w.pace) * TODAY_GAIT[q.gait][0]; w.down = Math.min(w.down, 0.35); w.lk = i; w.woman = q.figure === 'woman'; w.tall = q.tall; w.coatHex = q.ways[w.way][0]; }
@@ -80,7 +85,7 @@ function todayOrder(n) { const k = todayWanted(); if (k >= 0) return k; const f 
 function todayBody(n) {
   const i = todayOrder(n), q = TODAY_LOOKS[i], av = Object.assign(defaultAvatar(), q, { outfit: q.ways[0][0], pants: q.ways[0][1], shoeColor: q.ways[0][2] }), m = makeHeroModel(av), k = folkMeshOf(m), l = k && LODS.find(o => o.m === k); if (l) l.at = 5;
   const b = { model: m, m, today: true, lk: i, w: null, woman: q.figure === 'woman', q: { look: q }, mesh: k };
-  b.wear = w => { todayAs(w, i); const [top, pants, shoe, hat] = q.ways[w.way]; b.k = (m.userData.scale || 1) * m.userData.base.size.height / 1.83 * w.tall; if (k && k.dye) k.dye({ shirt: top, over: top, pants, street: { mark: w.way === 0 ? undefined : false, kicks: shoe, accent: w.way === 0 ? null : shadeHex(top, 0.22), second: q.suit === 'hoodie' ? null : pants }, hatColor: hat || shadeHex(top, -0.3), trim: TODAY_BAGS[(w.id + i) % TODAY_BAGS.length] }); };
+  b.wear = w => { todayAs(w, i); const [top, pants, shoe, hat] = q.ways[w.way]; b.k = (m.userData.scale || 1) * m.userData.base.size.height / 1.83 * w.tall; if (k && k.dye) k.dye({ shirt: top, over: top, pants, street: { mark: q.mark, kicks: shoe, accent: w.way === 0 ? null : shadeHex(top, 0.22), second: q.suit === 'hoodie' ? null : pants }, hatColor: hat || shadeHex(top, -0.3), trim: TODAY_BAGS[(w.id + i) % TODAY_BAGS.length] }); };
   stepAside(m, false, 1.8); return b;
 }
 // Which body somebody gets: their own look, or one of the same sex and nearly the same skin while they are still far; only right before you anybody will do.

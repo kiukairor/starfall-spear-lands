@@ -6,7 +6,7 @@
 //   the umbrella of somebody else) · fixed (put there by the story: crowdPut)
 
 const CROWD = { list: [], fixed: [], id: 1, world: null, tick: 0, cars: null, hx: 0, hz: 0, hvx: 0, hvz: 0, hurry: 0, off: false };
-const CROWD_SIZE = { high: [150, 12], mid: [130, 10], low: [90, 6] }; // everybody, and how many of them have a body of their own
+const CROWD_SIZE = { high: [150, 12], mid: [130, 10], low: [70, 6] }; // everybody, and how many of them have a body of their own
 const crowdSize = () => CROWD_SIZE[GFX.quality] || CROWD_SIZE.low;
 const CROWD_R = 118, CROWD_OUT = 142; // metres round the hero
 const CROWD_PIECE = [1, 0.75, 0.6, 0.8, 0.55, 0.9, 0.35]; // the heart is where they all end up

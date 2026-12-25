@@ -52,7 +52,7 @@ const WAITERS = [
   { x: 537.6, z: 385.0, a: 0.55, lk: 8, way: 1, part: 'e_lines', hands: '' }, { x: 539.0, z: 384.4, a: 0.10, lk: 23, way: 1, part: 'e_lines', hands: '' }, // two who have just met: neither knows the way
   { x: 545.7, z: 385.2, a: -0.45, lk: 20, way: 1, part: 'e_lines', hands: '' }, { x: 547.0, z: 385.9, a: -0.90, lk: 3, way: 1, part: 'e_lines', hands: 'pocket' }, { x: 551.2, z: 386.4, a: -1.05, lk: 5, way: 1, part: 'e_lines', hands: 'phone', few: 1 },
   // And three who have looked long enough: when Colette has done with you they walk on over the square, past you, each a little later (goes: where to; after: seconds).
-  { x: 540.8, z: 383.6, a: -0.05, lk: 9, way: 0, part: 'e_lines', hands: '', goes: [536.6, 406], after: 0 }, { x: 544.1, z: 383.3, a: -0.2, lk: 16, way: 0, part: 'e_lines', hands: '', goes: [545.4, 406], after: 0.9 }, { x: 549.0, z: 384.3, a: -0.75, lk: 4, way: 1, part: 'e_lines', hands: '', goes: [547.6, 407], after: 3.2, few: 1 },
+  { x: 540.8, z: 383.6, a: -0.05, lk: 9, way: 0, part: 'e_lines', hands: '', goes: [536.6, 406], after: 0 }, { x: 544.1, z: 383.3, a: -0.2, lk: 16, way: 0, part: 'e_lines', hands: '', goes: [545.4, 406], after: 0.9 }, { x: 549.0, z: 384.3, a: -0.75, lk: 4, way: 0, part: 'e_lines', hands: '', goes: [547.6, 407], after: 3.2, few: 1 },
 ];
 
 // ---------- Where they are ----------
@@ -66,7 +66,7 @@ for (const id in STRANDED.folk) {
   if (f.street) continue; NPCS.push(f.npc); NPC_BY_ID[id] = f.npc; CHAPTER_TALK[id] = () => (strandNow() ? (id === 'awa' ? awaTalks() : strandTalks(f)) : false);
 }
 CROWD.fixed.push(() => { const L = []; if (strandNow()) for (const id in STRANDED.folk) { const f = STRANDED.folk[id], q = f.pos && f.at(); if (q) L.push({ x: q.x, z: q.z, vx: 0, vz: 0, id }); } return L; });
-function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), f.look)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
+function strandModel(f) { const m = makeHeroModel(Object.assign(defaultAvatar(), { mark: false }, f.look)), s = folkMeshOf(m), l = s && LODS.find(q => q.m === s); if (l) l.at = 5; f.mesh = s; return m; }
 
 // ---------- What they say ----------
 function strandTalks(f) {
