@@ -121,6 +121,7 @@ function roomBuild(F) {
 const ROOM_SOLID = [[0, -1.92, 0.95, 0.42], [2.2, -1.4, 0.5, 0.98], [-2.25, 1.55, 0.42, 0.4], [0, -1.18, 0.34, 0.34], [-2.35, 0, 0.4, 2.45]];
 const roomAt = (F, t0, t1) => easeIO(clamp((F.actT - t0) / (t1 - t0), 0, 1));
 const roomDef = {
+  lead: F => (F.act === 'come' && F.t > 4 ? 'Follow the small light' : ''), ahead(F) { if (F.act !== 'come' || F.t < 4) return; F.near = 1.6; F.ariaTo = new THREE.Vector3(ROOM.chair[0] - 0.7, 1.5, ROOM.chair[1] + 0.9); },
   far: 30, fog: '#020203', near: 8, end: 26, amb: 0.035, up: '#5a6880', down: '#201610', lamp: 0.1, lampFar: 3, speed: 1.35, slow: true, camFar: 1.55, camSide: 0.36, hush: true, shade: false, ariaSize: 0.7, build: roomBuild,
   floor(x, z) { if (Math.abs(x) > ROOM.w - 0.05 || Math.abs(z) > ROOM.d - 0.05) return null; for (const q of ROOM_SOLID) if (Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[3]) return null; return 0; },
   roof: (x) => x < -ROOM.w + 1.45 ? 1.5 + (x + ROOM.w) * 0.98 : 2.85,
