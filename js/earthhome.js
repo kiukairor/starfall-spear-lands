@@ -86,7 +86,8 @@ function homeInit() { // from earthLookInit, before the first house
   const H = EHOME; Object.assign(H, { world: R.world, run: null, queue: [], mend: null }); H.u = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0));
   H.parts = HOME_IDS.map((id, i) => { const [x, z] = EARTH_HOME[id].from, done = homeDone(id); return { id, n: i + 1, x, z, r: done ? 9999 : 0, done }; }); homeWaves(); return H.u;
 }
-function homeWaves() { for (const q of EHOME.parts) EHOME.u[q.n].set(q.x, q.z, q.r, q.r > 0 ? 1 : 0); homePatches(); }
+function homeWaves() { for (const q of EHOME.parts) EHOME.u[q.n].set(q.x, q.z, q.r, q.r > 0 ? 1 : 0); if (EL.u) EL.u.uYear.value = homeAny(); homePatches(); }
+const homeAny = () => EHOME.parts.some(q => q.r > 0) ? 1 : 0; // is anything in 2026? As long as nothing is, the programs of the town step over all that belongs to it
 
 // ---------- Lamps ----------
 // Called for every lamp whenever the lamps are reckoned (earthLampState, js/earthlook.js) and for a single one while the wave runs: 0 old, 1 dark between the two, 2 white.
@@ -160,9 +161,14 @@ function homePaintGeo() {
 }
 function homePaintMat() {
   const m = earthMat('paint', new THREE.MeshStandardMaterial({ metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), ['attribute vec4 aP; flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', ' vPa = aP; vQ = uv; vWp = position;'], 'flat varying vec4 vPa; varying vec2 vQ; varying vec3 vWp;\n', `
-      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy) + 1.5 * (en2(vWp.xz * 1.1) - 0.5); if (hd < 0.0) discard; float kd = vPa.y; vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 1.3) * 0.34 + en2(vWp.xz * 23.0) * 0.40 + en2(vWp.xz * 71.0) * 0.26, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.72, 0.36, wear);
+      vec4 hq = uHome[int(vPa.x + 0.5)]; float hd = hq.z - distance(vWp.xz, hq.xy); if (hd < 0.0) discard; float kd = vPa.y;
+      #ifdef LITE
+      gN = vec3(0.0, 1.0, 0.0); gRough = 0.5; gFlood = 0.0; diffuseColor = kd < 0.5 ? vec4(0.32, 0.32, 0.31, 0.66) : kd < 1.5 ? vec4(0.031, 0.064, 0.045, 0.40) : vec4(0.30, 0.285, 0.24, 0.66); /* the weak levels: simple lines */
+      #else
+      hd += 1.5 * (en2(vWp.xz * 1.1) - 0.5); vec2 aa = fwidth(vQ) + 0.002; float ed = smoothstep(0.0, aa.y, vQ.y) * smoothstep(0.0, aa.y, vPa.z - vQ.y), wear = en2(vWp.xz * 1.3) * 0.34 + en2(vWp.xz * 23.0) * 0.40 + en2(vWp.xz * 71.0) * 0.26, worn = kd > 0.5 && kd < 1.5 ? smoothstep(0.80, 0.55, wear) : smoothstep(0.72, 0.36, wear);
       vec3 pc = kd < 0.5 ? vec3(0.40, 0.40, 0.385) : kd < 1.5 ? vec3(0.036, 0.074, 0.052) : vec3(0.42, 0.40, 0.34); gN = vec3(0.0, 1.0, 0.0); if (kd > 1.5) { vec2 rb = fract(vQ * vec2(5.0, 5.0)) - 0.5; float dt = smoothstep(0.32, 0.22, length(rb)) * smoothstep(0.5, 0.2, max(aa.x, aa.y) * 5.0); pc *= 0.62 + 0.75 * dt; gN = normalize(vec3(rb.x * dt, 1.0, rb.y * dt)); }
-      diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;`);
+      diffuseColor.rgb = pc * (0.75 + 0.35 * wear); diffuseColor.a = ed * worn * (kd > 0.5 && kd < 1.5 ? 0.55 : 0.84) * smoothstep(0.0, 0.8, hd); gRough = mix(0.55, 0.20, uWet); gFlood = 0.0;
+      #endif`);
   return m;
 }
 function homePaintDue() { const r = HPA.root; HPA.root = null; if (r && G.planet.id === 'earth') homePaintBuild(r); } // where the streets are free is measured only when somebody has time for it: behind the cover (js/ready.js, when something is home already), in the dark of the arrival (js/earthwake.js), or whoever needs the paint first
@@ -198,14 +204,20 @@ function homeLampHead() {
 const HOME_SHOPS = ['#c6975a', '#95a398', '#64799c', '#4f7c7c', '#557a60', '#96707c', '#8aabac', '#b39a86', '#6a6a90', '#8a9060', '#9c5a44', '#4a5a5c'], HOME_BOARDS = ['#5b3b1f', '#17412e', '#1b2f5d', '#5b1a22', '#17412e', '#442240', '#1b2f5d', '#e4ddc2', '#34208d', '#e7dbc2', '#5a1b22', '#151517']; // the middle colour of each room, and the painted boards: quiet ones, only the telephone man is loud
 const homeLin = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v / 255) ** 2.2); }, homeRGB = h => `vec3(${homeLin(h).map(v => v.toFixed(3)).join()})`;
 // The middle colour of a shop, for walls that read no picture: quiet, and one of them strong in each part; part -1: goods on a shelf. HB: the boards. homeDoor: a house door.
-const homeTintGLSL = () => `const vec3 HT[12] = vec3[12](${HOME_SHOPS.map(homeRGB).join()}); const vec3 HB[12] = vec3[12](${HOME_BOARDS.map(homeRGB).join()});\n vec3 homeDoor(float s) { float k = fract(s * 0.377); return k < 0.3 ? vec3(0.018, 0.040, 0.030) : k < 0.55 ? vec3(0.055, 0.014, 0.016) : k < 0.8 ? vec3(0.016, 0.028, 0.060) : vec3(0.070, 0.042, 0.022); }\n vec3 homeTint(float k, float part) { vec3 c = HT[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return min(mix(vec3(l), c, part < 0.0 ? 0.45 : abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 0.85 : 0.5) / max(l, 0.05), vec3(1.7)); }\n`;
+const homeGlass = h => { const c = homeLin(h), l = c[0] * 0.30 + c[1] * 0.55 + c[2] * 0.15, q = c.map(v => Math.min((l + (v - l) * 0.6) / Math.max(l, 0.05), 1.7)), m = Math.max(...q); return q.map((v, i) => 0.31 * [1.0, 0.94, 0.86][i] * (0.12 + 0.88 * (v / m) ** 1.6)); }; // the light of a whole pane on the weak levels
+const homeTints = () => new Float32Array([...[...HOME_SHOPS, ...HOME_BOARDS].flatMap(homeLin), ...HOME_SHOPS.flatMap(homeGlass)]); // twelve shops, twelve boards; a table that stands in the program itself is laid out anew for every point of the picture by some drivers
+const homeTintGLSL = () => `uniform vec3 uTint[36];\n vec3 homeDoor(float s) { float k = fract(s * 0.377); return k < 0.3 ? vec3(0.018, 0.040, 0.030) : k < 0.55 ? vec3(0.055, 0.014, 0.016) : k < 0.8 ? vec3(0.016, 0.028, 0.060) : vec3(0.070, 0.042, 0.022); }\n vec3 homeTint(float k, float part) { vec3 c = uTint[int(k + 0.5)]; float l = dot(c, vec3(0.30, 0.55, 0.15)); return min(mix(vec3(l), c, part < 0.0 ? 0.45 : abs(k - mod(part * 7.0 + 6.0, 12.0)) < 0.5 ? 0.85 : 0.5) / max(l, 0.05), vec3(1.7)); }\n`;
 // And the windows of flats at twelve past four: a warm lamp, a cool kitchen, a screen behind a curtain, the light in the hall. q any number of the window.
 const homeGLSL = () => `vec3 homeFlat(float q, float t) { float k = fract(q * 97.0); return k < 0.46 ? vec3(1.0, 0.63, 0.34) : k < 0.70 ? vec3(0.92, 0.93, 0.86) : k < 0.86 ? vec3(0.30, 0.46, 0.86) * (0.55 + 0.45 * fract(sin(floor(t * 2.6 + k * 40.0) * 12.9898) * 43758.5453)) : vec3(1.0, 0.72, 0.46) * 0.34; }\n` + homeTintGLSL();
 // The market hall at twelve past four in 2026: tubes of white light under the iron, the first crates on the tables, some still under their sheets, striped cloth over them; and a line of light under the porcelain that washes the brick.
 // b, f, c: place in the row of arches, in one arch, its number; the street lies at a third of the height. Only the great buildings read this (js/earthlook.js, arches).
 const homeMarketGLSL = `
   vec3 marketHall(vec2 b, vec2 f, vec2 c, float ph, float gl, float storey, vec3 p, vec3 N, vec3 T, vec3 wall) {
-    vec3 wash = wall * vec3(1.0, 0.93, 0.82) * 0.62 * exp(-max(0.94 - f.y, 0.0) * 9.0) * (1.0 - gl); vec2 id = c + floor(N.xz * 3.0 + 0.5) * 17.0; float a = eh2(id + 3.1), e = eh2(id + 8.7), d = eh2(id + 21.3);
+    vec3 wash = wall * vec3(1.0, 0.93, 0.82) * 0.62 * exp(-max(0.94 - f.y, 0.0) * 9.0) * (1.0 - gl); if (gl < 0.002) return wash;
+    #ifdef LITE
+    { vec2 il = c + floor(N.xz * 3.0 + 0.5) * 17.0; float al = eh2(il + 3.1); return al < 0.20 ? vec3(0.0) : vec3(0.80, 0.90, 0.80) * gl * (storey > 1.5 ? 0.16 : al < 0.36 ? 0.03 : f.y < 0.42 ? 0.05 : 0.17 + 0.55 * step(abs(f.y - 0.80), 0.012)); } /* the weak levels: an arch is dark, dim or lit, a tube under the iron, the tables a dark band */
+    #endif
+    /* the brick between the arches sees nothing of what lies behind them */ vec2 id = c + floor(N.xz * 3.0 + 0.5) * 17.0; float a = eh2(id + 3.1), e = eh2(id + 8.7), d = eh2(id + 21.3);
     if (storey > 1.5) return vec3(0.74, 0.86, 0.80) * gl * (0.28 - 0.14 * f.y) * (0.35 + 1.0 * a) + wash * 0.4;
     vec3 vd = normalize(p - cameraPosition); vec2 pr = vec2(dot(vd, T), vd.y) / max(-dot(vd, N), 0.18), q = vec2(b.x * 4.3, f.y * 9.0 - 3.0), w = q + pr * 4.0, s = q + pr * (1.5 + 1.4 * d); float fw = fwidth(q.y) + 0.01, far = w.y - 0.3 * e;
     float lit = a < 0.20 ? 0.0 : a < 0.36 ? 0.12 : 0.65 + 0.45 * e; /* one arch in five is dark, one in six has light far at the back only */

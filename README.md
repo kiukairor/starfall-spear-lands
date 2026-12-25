@@ -31,7 +31,7 @@ nobody has locked a car, and here and there a lamp still burns, because somebody
 - **Spears, blades, hammers and guns**: 27 weapons, and you can take the ones your enemies hold.
 - **Friends who fight beside you**, and one you raise from an egg.
 - **Karts, a sail buggy, a dragon**, a town full of cars, and your own ship.
-- **Your own look**: from the long coat to a tracksuit and sneakers; change it later in the pause menu.
+- **Your own look**: from hoodie and sneakers to a long coat and a crown; change it later in the pause menu.
 - **Everybody speaks**, and an orchestra and a choir play a score written for this game. It knows when to be quiet.
 - **Three challenges**: *Stargazer* for children and new players, *Explorer*, and *Starbreaker*. Change it at any time.
 
@@ -44,7 +44,8 @@ That is all: no build step, no server. A computer with a mouse and a keyboard is
 If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced*, *Fast* and, for small old laptops, *Light* if you want to choose.
 Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
-**This is v0.22.2.** Houses, trees and rocks throw real shadows now. Earth is open: the largest place in the game, a city in the rain with nine jobs, seven things on wheels and nobody to fight.
+**This is v0.23, "Limoges 2026".** The city on Earth has lost its year, and every job you finish brings a part of it home to today: white lamps, lit shops, people and cars of 2026. New heroes start in hoodie and sneakers, and Glacius is much easier to follow.
+Earth is the largest place in the game: a city in the rain with nine jobs, ten things on wheels, a boat, and nobody to fight.
 The story goes on there from the gate on Pyra; whoever has already seen the end finds a new first step in the old saved game.
 [Everything that is new](docs/CHANGES.md)
 
