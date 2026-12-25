@@ -175,6 +175,7 @@ function hallThings(add, slab, turn, tube, M) {
   { const k = H.keeper; add(turn([[0, 0], [1.25, 0], [1.25, 0.16], [0.95, 0.18], [0.95, 0.34], [0.42, 0.4], [0.32, 0.6], [0.3, 0.92], [0.44, 1.0], [0.44, 1.08], [0, 1.08]], 24), M.dark, k.x, 0, k.z); add(turn([[0.26, 0], [0.3, 0.04], [0.16, 0.1], [0.14, 0.16], [0.2, 0.2], [0, 0.2]], 18), M.bronze, k.x, 1.08, k.z); add(turn([[0.2, 0], [0.13, 0.08], [0.05, 0.12], [0.05, 0.2], [0, 0.2]], 18), M.bronze, k.x, 1.86, k.z); lamp(k.x, 1.56, k.z, 0.21, 3); }
   // The fuse cupboard.
   { const c = H.cupboard; slab(M.iron, c.x - 0.75, 0, c.z - 0.1, c.x + 0.75, 2.5, c.z + 0.5); for (const s of [-1, 1]) { slab(M.bronze, c.x + s * 0.37 - 0.32, 0.4, c.z - 0.16, c.x + s * 0.37 + 0.32, 2.3, c.z - 0.1); slab(M.iron, c.x + s * 0.06 - 0.02, 1.1, c.z - 0.24, c.x + s * 0.06 + 0.02, 1.5, c.z - 0.16); } for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.05, 0.05, 5, 8), M.bronze, c.x - 0.45 + i * 0.3, 4.9, c.z + 0.25); }
+  fuseFront();
   // The cage round the stair; its gate is the grille.
   { const S = H.stair, x0 = S.x - 1.2, x1 = S.x + 1.2, z0 = 40.5, z1 = S.z0; const bars = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.round(l / 0.16); for (let i = 0; i <= n; i++) add(new THREE.CylinderGeometry(0.018, 0.018, 2.5, 6), M.iron, mix(ax, bx, i / n), 1.25, mix(az, bz, i / n)); for (const y of [0.08, 1.2, 2.46]) slab(M.bronze, Math.min(ax, bx) - 0.03, y - 0.035, Math.min(az, bz) - 0.03, Math.max(ax, bx) + 0.03, y + 0.035, Math.max(az, bz) + 0.03); }; bars(x0, z0, x0, z1); bars(x1, z0, x1, z1); bars(x0, z0, x1, z0); for (const x of [x0, x1]) for (const z of [z0, z1]) { slab(M.iron, x - 0.07, 0, z - 0.07, x + 0.07, 2.7, z + 0.07); add(new THREE.SphereGeometry(0.1, 10, 8), M.bronze, x, 2.78, z); } }
   // Brann's desk with its drawer; the lockers of Lost Property behind it.
@@ -440,4 +441,26 @@ function viewHall(dt) {
   R.hall.beam.visible = R.camera.position.y < 0.6; // only for whoever is down there
   // The key under its glass, while it is there: a small cold light in the vault.
   const lit = Math.hypot(x - 88, z - 32) < 40, gone = chapterHas('g_vault');  HALL_U.g.set([88, HALL.vault.y + 1.9, 32, lit ? gone ? 6 : 17 : 0], 0); if (HS.green >= 0) HS.green += dt; const run = hallGreen(); HALL_U.r[2] = Math.max(MOOD.grace || 0, run * 0.6) + run * 1.7; HALL_U.h.set([0.75, 0.86, 1.0, 0], 0);
+}
+
+// The front of the fuse cupboard: two brass doors, a little window in the middle, a plate that says FUSES. When the lamps are out some
+// light comes through the gap of the doors, round their edges and out of the window (js/lampview.js, viewFuses), so that one finds it in the
+// dark. The same kind of material as the name over the great door, so the graphics card has nothing new to learn.
+const FUSE = { name: 'The fuse cupboard', w: 1.5, h: 2.92, eyes: 1.72, front: 0.18 };
+function fuseTexture(name, light) {
+  const k = 200, W = FUSE.w * k, H = FUSE.h * k, Y = y => H - y * k, X = x => W / 2 + x * k;
+  return cityTexture(name, W, H, c => {
+    const box = (x0, y0, x1, y1) => c.rect(X(x0), Y(y1), (x1 - x0) * k, (y1 - y0) * k), fill = (s, ...b) => { c.fillStyle = s; c.beginPath(); box(...b); c.fill(); }; c.clearRect(0, 0, W, H);
+    fill(light ? '#000' : '#2b333d', -0.75, 0, 0.75, 2.5); fill(light ? '#000' : '#33291a', -0.56, 2.54, 0.56, 2.9);
+    for (const s of [-1, 1]) { const x0 = s < 0 ? -0.69 : 0.025, x1 = s < 0 ? -0.025 : 0.69; if (!light) { fill('#80653a', x0, 0.4, x1, 2.3); fill('#6b5330', x0 + 0.09, 0.52, x1 - 0.09, 1.36); c.strokeStyle = '#a98a52'; c.lineWidth = 3; c.beginPath(); box(x0 + 0.09, 0.52, x1 - 0.09, 1.36); c.stroke(); } }
+    if (light) { // soft first, then the sharp line in it
+      c.strokeStyle = '#ffb45a'; for (const [w, a] of [[26, 0.10], [14, 0.18], [5, 1]]) { c.lineWidth = w; c.globalAlpha = a; c.beginPath(); c.moveTo(X(0), Y(0.42)); c.lineTo(X(0), Y(2.28)); c.stroke(); c.globalAlpha = a * 0.55; c.lineWidth = w * 0.7; c.beginPath(); box(-0.705, 0.385, 0.705, 2.315); c.stroke(); } c.globalAlpha = 1;
+    }
+    fill(light ? '#0a0f06' : '#07080a', -0.36, 1.48, 0.36, 1.97); c.strokeStyle = light ? '#ffb45a' : '#b0905a'; c.globalAlpha = light ? 0.75 : 1; c.lineWidth = 6; c.beginPath(); box(-0.36, 1.48, 0.36, 1.97); c.stroke(); c.globalAlpha = 1;
+    c.font = `600 ${0.27 * k}px "Barlow Condensed", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = light ? '#d89a4a' : '#e6dfd0'; c.fillText('F U S E S', X(0), Y(2.71)); if (!light) for (const s of [-0.5, 0.5]) { c.beginPath(); c.arc(X(s), Y(2.72), 4, 0, 7); c.fill(); }
+  });
+}
+function fuseFront() {
+  const c = HALL.cupboard, m = R.hall.fuses = new THREE.Mesh(track(new THREE.PlaneGeometry(FUSE.w, FUSE.h)), new THREE.MeshStandardMaterial({ map: fuseTexture('fusefront', false), alphaTest: 0.4, color: '#ffffff', roughness: 0.5, metalness: 0.45, emissive: '#ffffff', emissiveMap: fuseTexture('fuselight', true), emissiveIntensity: 0.12 }));
+  m.position.set(c.x, FUSE.h / 2, c.z - FUSE.front); m.rotation.y = Math.PI; R.hall.group.add(m);
 }
