@@ -27,7 +27,8 @@ function earthWakeIdle() {
 }
 // What else is in the world and was not seen in the film: the dragon's harness, a house far away.
 function wakeRest() { if (!POST.rt) return; const D = ERD.done; ERD.done = new Set(); try { const L = earthUnready(R.renderer.properties); EWAKE.rest = L.length; POCKET.town.push(...L); } finally { ERD.done = D; } }
-const wakeAll = () => { for (const o of [WV.root, CV2.tops, ...CV2.coats, ...CV2.bodies.map(b => b.model), ...HANG.list.map(q => q.m), BLADE.view, BD.view, DG.view /* these two come from another world, with programs for that one */]) if (o) townAhead(o); };
+// Whatever one sees first when the door opens comes first; what is far away (the football court, the leaf) last, for after three seconds the door opens anyway.
+const wakeAll = () => { for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view /* these two come from another world, with programs for that one */, ...HANG.list.map(q => q.m), BLADE.view]) if (o) townAhead(o); };
 function earthWakeDark() {
   const E = EWAKE; if (!E.world || E.world !== R.world || E.steps) return; E.dark = true; E.t0 = performance.now(); E.log = []; const left = E.early || wakeRules(0); /* what was not done behind the cover; then the bodies once more, in case their files came late */ E.early = []; E.made = R.renderer.info.programs.length; if (E.away) { CROWD.list = E.away; E.away = null; }
   E.steps = [...left, wakeBodies, wakeCourt, wakeAll, wakePrograms, wakeRest, wakePrograms, () => { E.made = R.renderer.info.programs.length - E.made; E.away = CROWD.list; CROWD.list = []; /* or their shadows would lie on an empty square (js/earthshade.js) */ }];
