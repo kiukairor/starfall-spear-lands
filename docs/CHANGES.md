@@ -1,5 +1,14 @@
 # What is new, version by version
 
+## New in v0.22
+
+- **Real shadows.** Houses, trees, rocks, walls and hills throw shadows now on the six older worlds; until now only people and creatures did.
+  They are there on every graphics level, up to about 28 metres from you, on *Fast* up to 18. The sky gives some light back to the shade.
+  Crowns of leaves close to you are much less black: light comes through them. In the streets of Earth nothing changes: it is night there.
+- **The start:** name and menu stand still while the valley comes out of the dark behind them.
+- **Repaired:** on *Light* the stars under the plate of Earth were long white stripes. *Light* also needs a little less memory
+  than in v0.21.1.
+
 ## New in v0.21.1
 
 - **Landings no longer freeze.** The first landing on a world now happens behind a cloud with the name of the world and a bar that moves. Until now one
