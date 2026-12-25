@@ -67,8 +67,8 @@ function readyWaits() { // true: this picture is not drawn
   if (w) { w[1] += ms; w[2] = Math.max(w[2], ms); w[3]++; } else Y.log.push(B.waits = ['waits', ms, ms, 1]); /* all in all, the longest, how many pictures */ if (B.idle > READY_STUCK || B.sum > READY_LONG) { B.off = B.idle > READY_STUCK ? 'stuck' : 'slow'; Y.log.push([B.off, B.L.length + B.todo.length]); if (B.off === 'stuck' && LIGHT.par) LIGHT.par = null; B.L = []; B.todo = []; }
   if (!document.hidden) Y.longest = Math.max(Y.longest, now - Y.t); Y.idle = Y.t = now; Y.share = Math.max(Y.share, Math.min(0.9, (Y.made + 2 * (B.all - B.L.length)) / Y.want)); Y.cover(Y.share); return B.L.length + B.todo.length > 0;
 }
-// Who comes when the cover is open already (the lamplighter of Glacius, after the film of the arrival) is begun in the same way and stands there as soon as all of them are finished, instead of stopping the game for each program; after a second and a half in any case.
-const COMERS = new Map(), READY_LATE = 1500; let lateBusy = false, lateAll = 0;
+// Who comes when the cover is open already (the lamplighter of Glacius, after the film of the arrival) is begun in the same way and stands there as soon as all of them are finished, instead of stopping the game; one after the other, because some drivers show no picture while they work, however few are asked for; after two and a half seconds in any case.
+const COMERS = new Map(), READY_LATE = 2500; let lateBusy = false, lateAll = 0;
 function readyLater(m, k, o, scene, seen) { // true: not yet
   const B = BEGUN; if (!READY_BEGIN || !B.ext || B.off || LIGHT.on || scene !== R.scene || G.cine || G.flight) return false; const key = m.uuid + k; let q = COMERS.get(key);
   if (!q) { const P = R.renderer.properties.get(m).currentProgram; if (seen.size || P && READY.progs.has(P)) return false; /* what has been seen never goes away again */ COMERS.set(key, q = { m, o, t: performance.now(), P: null, ok: false }); lateBusy = true; lateAll++; }
@@ -77,7 +77,7 @@ function readyLater(m, k, o, scene, seen) { // true: not yet
 function readyLateStep() { // after every picture
   if (!COMERS.size) return; const r = R.renderer, gl = r.getContext(), S = R.scene, now = performance.now(), was = r.getRenderTarget(), check = r.debug.checkShaderErrors; let n = 0, slow = 0; r.debug.checkShaderErrors = false; r.setRenderTarget(POST.rt);
   try { for (const [key, q] of COMERS) {
-    if (now - q.t > 2 * READY_LATE) { COMERS.delete(key); continue; } if (q.ok) continue; if (!q.P) { if (n > 1 || performance.now() - now > 8) { slow++; continue; } n++; S.traverse = f => f(q.o); try { r.compile(S, R.camera); } finally { delete S.traverse; } q.P = r.properties.get(q.m).currentProgram || {}; slow++; continue; }
+    if (now - q.t > 2 * READY_LATE) { COMERS.delete(key); continue; } if (q.ok) continue; if (!q.P) { if (n || slow) { slow++; continue; } n++; S.traverse = f => f(q.o); try { r.compile(S, R.camera); } finally { delete S.traverse; } q.P = r.properties.get(q.m).currentProgram || {}; slow++; continue; }
     if (slow > 2) { slow++; continue; } if (!q.P.program || gl.getProgramParameter(q.P.program, READY_DONE)) { q.ok = true; if (q.P.program) READY.progs.add(q.P); } else slow++;
   } if (n) gl.flush(); } catch (e) { console.warn('ready, late', e); COMERS.clear(); slow = 0; } finally { r.setRenderTarget(was); r.debug.checkShaderErrors = check; } lateBusy = slow > 0;
 }
@@ -197,7 +197,7 @@ function readyMissing(pr, done, L) { // the next ones that have no program yet
 }; }
 { const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
-{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; READY.carries = !READY.off && !G.title && !!READY_BEGIN && !!BEGUN.ext && !BEGUN.off; /* js/light.js */ let v; try { v = load.apply(this, arguments); } finally { READY.carries = false; } readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
+{ const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; const v = load.apply(this, arguments); readyWorld(id); if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand */ return v; }; }
 function readyWorld(id) {
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
   readyClock(id); readyCover(id); Y.hold = true; const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; el.classList.remove('on'); } });
