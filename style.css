@@ -783,6 +783,8 @@ body.road-busy:is(.driving, .road-boss) :is(#minimap, #map-you, #hud-credits) { 
 body.road-boss :is(#hotbar, #hud-weapon) { opacity: 0; transition: opacity 0.5s 1.6s; }
 body.road-boss :is(#hotbar, #hud-weapon).hud-new { opacity: 1; transition: none; }
 #flight-hud.road.flat #flight-radio { top: 84px; bottom: auto; }
+#inside-lead { display: none; position: absolute; top: 26px; right: 26px; max-width: min(400px, 40vw); padding: 8px 14px 9px 44px; font-size: clamp(18px, 1.6vw, 22px); font-weight: 500; line-height: 1.2; color: var(--bone); text-align: right; text-wrap: balance; background: linear-gradient(270deg, rgba(10, 11, 14, 0.6), rgba(10, 11, 14, 0.4) 60%, transparent); }
+#flight-hud.road > #inside-lead.on { display: block; }
 
 /* ---------- R11: Verdant ---------- */
 body[data-small="verdant"] :is(.hp-bar, .hud-stats, #hud-gadget, #hotbar, #hud-weapon, #hud-income, #hud-thieves, #hud-zone-status, .zone-bar) { display: none !important; }

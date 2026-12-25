@@ -102,25 +102,35 @@ function townGoal() {
   const s = earthStep(), on = s === 'e_ticket' && drove(), x = G.player.x / PX, z = G.player.y / PX; if (!earthJob && guided() && (on || s === 'e_lamps') && !(TALE.pick && jobOpen(TALE.pick))) TALE.pick = lampNearest(x, z);
   if (on && TALE.pick) { const q = earthPlaces()[EARTH_JOBS[TALE.pick].place]; return { x: q.x, z: q.z, id: TALE.pick, line: null }; } return earthGoal();
 }
-const earthLead = () => { const g = G.planet.id === 'earth' && !TALE.running && townGoal(); if (!g) return null; const J = EARTH_JOBS[g.id], w = J && !earthJob && npcPos(NPC_BY_ID[J.who]), who = w && Math.hypot(w.x / PX - g.x, w.y / PX - g.z) < 12 && !G.kart; /* on foot to the one who asks, not to the spot beside */ return { x: who ? w.x : g.x * PX, y: who ? w.y : g.z * PX, label: g.id === 'car' ? 'A car' : g.id === 'ship' ? 'The Lumen' : J ? (earthJob ? 'The next place' : LEAD_PLACES[J.place]) : 'The next place' }; };
+const lastWay = () => typeof LD !== 'undefined' && LD.on && !LD.rest;
+const earthLead = () => { const g = G.planet.id === 'earth' && (!TALE.running || lastWay()) && townGoal(); if (!g) return null; const J = EARTH_JOBS[g.id], w = J && !earthJob && npcPos(NPC_BY_ID[J.who]), who = w && Math.hypot(w.x / PX - g.x, w.y / PX - g.z) < 12 && !G.kart; /* on foot to the one who asks, not to the spot beside */ return { x: who ? w.x : g.x * PX, y: who ? w.y : g.z * PX, label: g.id === 'car' ? 'A car' : g.id === 'ship' ? 'The Lumen' : J ? (earthJob ? 'The next place' : LEAD_PLACES[J.place]) : 'The next place' }; };
+const nearHome = () => { const h = busHome(); return Math.hypot(h.x - G.player.x / PX, h.z - G.player.y / PX) < 14; };
+const jobPress = () => { const q = G.nearPlace, s = q && !q.hold && q.text || ''; return /^(get on|jump across|hook the poles|take the lantern)/.test(s) ? pressHere(`to ${s}`) : ''; };
 const JOB_WORDS = {
   e_plates: () => (G.kart ? 'Drive to the sea. Gently, the plates may break' : 'Go to the van with the plates'),
-  e_bus: () => (G.kart ? (JW.bus && JW.bus.phase === 'home' ? 'Drive the bus back to its stop' : 'Follow the bus') : JW.bus && JW.bus.phase === 'home' ? pressHere('at the bus to drive it') : 'Go to the bus'),
-  e_lines: () => (G.kart ? 'Drive with them, three times round the station' : 'Go to something to drive'),
-  e_match: () => 'Run into the ball. Click to kick it',
-  e_jump: () => (G.kart ? 'Drive fast, straight over the raised bridge' : 'Go to a car'),
+  e_bus: () => { const B = JW.bus, k = G.kart; return !B ? '' : B.phase === 'hunt' ? (k ? B.stand ? 'Drive up to the bus and stop beside it' : 'Drive beside the bus, close to its door' : B.stand ? 'Go to the bus. It waits for you' : 'Go after the bus. It will stop soon') : !k ? 'Go back to the bus' : k.off ? 'Drive back under the wires' : B.long && nearHome() ? `Hold ${K('s')} to stop here` : 'Follow the lights. Bring the bus home'; },
+  e_lines: () => (!G.kart ? 'Wait. It starts in a moment' : TL.t < 0 ? 'Wait for the horn' : TL.end ? 'Look. It is over' : `Follow the lights. Lap ${clamp(Math.floor((TL.prog + 11) / Math.max(1, TL.P.length)) + 1, 1, 3)} of 3`),
+  e_match: () => 'Run to the ball. Click to kick it',
+  e_jump: () => { const a = leafA(G.player.x / PX, G.player.y / PX); return !G.kart ? 'Go to the car' : a > -125 && a < 60 && Math.abs(leafB(G.player.x / PX, G.player.y / PX)) < 9 ? `Hold ${K('w')}. Straight over the raised bridge, fast` : 'Follow the lights. Drive back to the start'; },
   e_forms: () => (G.kart ? 'Drive the boat past the lamps, slowly' : 'Go to the boat'),
-  e_cattle: () => (EJ.herd && EJ.herd.fetch ? 'Go back to the cows' : 'Walk ahead slowly. The cows follow your light'),
-  e_bell: () => (EJ.bell && EJ.bell.near ? `Hold ${K(' ')}. Let go when the bell comes` : 'Go to the end of the beam'),
+  e_cattle: () => { const H = EJ.herd; return !H ? '' : H.fetch ? 'Go back to the cows' : H.home ? 'Look. They are home' : H.wait || H.stop > 0 ? 'Stand still. The cows come to you' : 'Follow the lights slowly. The cows come after you'; },
+  e_bell: () => { const B = EJ.bell; return !B || B.over ? 'Listen' : !B.near ? 'Go to the end of the beam' : B.fly >= 0 || B.rest > 0 ? 'Listen' : B.back >= 0.99 && Math.abs(B.off(B.t + BELL_FLY)) < 0.5 ? `Now. Let go of ${K(' ')}` : B.back > 0.02 ? `Keep holding ${K(' ')}` : `Hold ${K(' ')} to draw the beam back`; },
   e_search: () => 'Follow the candles. Light them',
 };
 function jobAsker() { // somebody with a job stands there
   const id = JOB_IDS.find(q => jobOpen(q) && (G.nearNpc && G.nearNpc.id === EARTH_JOBS[q].who || G.kart && nearMark(questTarget(), 9) && TALE.pick === q)); if (!id) return ''; const n = CHARACTERS[EARTH_JOBS[id].who].name; return G.kart ? Math.abs(G.kart.speed) / PX > 1.5 ? `Hold ${K('s')} to stop here` : pressHere('to get out') : pressHere(`to talk to ${n}`);
 }
-const leadEarth = own => () => { if (G.planet.id !== 'earth') return nearMark(questTarget(), 3) ? pressHere('at the ship') : 'Go to the ship'; const near = G.nearPlace && !G.kart; return own(near) || ''; };
+// What E does here, if it is on the way: a car when the way is long, a stair when the way goes over it; to ask people is not needed, the lights lead.
+function townPlace() {
+  const q = !G.kart && taskPlace(); if (!q) return null; const s = q.text || '', g = townGoal(), far = g ? Math.hypot(g.x - G.player.x / PX, g.z - G.player.y / PX) : 0;
+  return /ask the way/.test(s) ? null : /stairs|climb/.test(s) ? g && g.by && far < 5 ? q : null : /^(take|drive|get in|ride)/.test(s) && !/lantern/.test(s) ? earthStep() === 'e_ticket' || far > 70 || g && g.by === RIDE_BY && far < 9 ? q : null : q;
+}
+const leadEarth = own => () => { if (G.planet.id !== 'earth') return nearMark(questTarget(), 3) ? pressHere('at the ship') : 'Go to the ship'; const near = townPlace(); return own(near) || ''; };
 const earthDone = () => JOB_IDS.filter(q => earthProg().done && earthProg().done[q]).slice(-2).map(q => LEAD_PLACES[EARTH_JOBS[q].place]);
 Object.assign(LEADS, {
-  e_ticket: { at: earthLead, now: leadEarth(near => (drove() ? 'Follow the lights to the first lamp' : near ? pressHere(`to ${taskPlace().text}`) : 'Go to the car')) },
-  e_lamps: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? JOB_WORDS[earthJob]() : jobAsker() || (near ? pressHere(`to ${taskPlace().text}`) : 'Follow the lights to the next lamp'))) },
-  e_under: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? JOB_WORDS[earthJob]() : jobAsker() || (near ? pressHere(`to ${taskPlace().text}`) : 'Follow the lights to the end of the road'))) },
+  e_ticket: { at: earthLead, now: leadEarth(near => (drove() ? 'Follow the lights to the first lamp' : near ? pressHere(`to ${near.text}`) : 'Go to the car')) },
+  e_lamps: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? jobPress() || (near ? pressHere(`to ${near.text}`) : JOB_WORDS[earthJob]()) : jobAsker() || (near ? pressHere(`to ${near.text}`) : 'Follow the lights to the next lamp'))) },
+  e_413: { at: earthLead, done: () => [], now: leadEarth(() => { const q = !G.kart && G.nearPlace, s = q && !q.hold && q.text || '', f = earthProg().fin | 0, car = lastWay() && !G.kart; return f > 3 ? 'Listen' : !f && G.nearNpc ? pressHere('to talk') : /sit down/.test(s) || car && /^(take|drive|get in|ride)/.test(s) ? pressHere(`to ${s}`) : car ? 'Go to the car' : lastWay() ? 'Drive along the lights' : f ? 'Follow the lights they hold up' : 'Follow the lights to the old bridge'; }) },
+  e_dawn: { at: earthLead, done: () => [], now: leadEarth(() => (G.nearShip ? pressHere('at the ship') : 'Follow the lights to your ship')) },
+  e_under: { at: earthLead, busy: () => !!earthJob, done: earthDone, now: leadEarth(near => (earthJob ? jobPress() || (near ? pressHere(`to ${near.text}`) : JOB_WORDS[earthJob]()) : jobAsker() || (near ? pressHere(`to ${near.text}`) : 'Follow the lights to the end of the road'))) },
 });

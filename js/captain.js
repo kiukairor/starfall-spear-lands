@@ -38,7 +38,7 @@ function captainProg(step, planet) {
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';
   g.hotbar = [...new Set(['scrap_spear', g.equipped, ...near.filter(id => g.weapons.includes(id)), ...g.weapons])].slice(0, 9).sort((a, b) => g.weapons.indexOf(a) - g.weapons.indexOf(b));
   if (step >= STEP_AT.g_look) g.anom = { date: 1, on: 1 }; g.buddy = { zap: step > STEP_AT.g_thief ? 4 : 0, kiln: kilnAt(step) }; if (step > STEP.voss) g.gateSeen = 1;
-  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true); if (step > STEP_AT.e_413) { if (step < STEP.done) g.earth.dawn = 1; g.earth.trueFifth = 2; g.story.keys++; g.vigor += 10; } if (step > STEP.voss) g.story.flags.vossGone = true;
+  g.story.at = MAIN_QUEST[step].id; kilnFlags(g.story, step); chapterCatchUp(g, step, true); if (step > STEP_AT.e_lamps && g.earth && g.earth.done) Object.assign(g.earth.done, { e_plates: 1, e_bus: 1, e_match: 1, e_cattle: 1, e_bell: 1 }, step > STEP_AT.e_under ? { e_search: 1 } : {}); /* five lamps are out by then, or the last one asks for nobody */ if (step > STEP_AT.e_413) { if (step < STEP.done) g.earth.dawn = 1; g.earth.trueFifth = 2; g.story.keys++; g.vigor += 10; } if (step > STEP.voss) g.story.flags.vossGone = true;
   if (step >= STEP.done) { g.victory = true; g.story.flags.victory = true; g.thanked = g.asked = 1; }
   return g;
 }

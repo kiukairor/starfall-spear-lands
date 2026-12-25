@@ -103,6 +103,12 @@ function heapGeometry(r, h, seed) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, b, a + m, b, b + m, a + m); } o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals(); return o;
 }
 const underDef = {
+  lead(F) { const P = F.P; return F.openT ? 'Look' : F.zT && F.level === 1 && Math.hypot(P.x - F.box.position.x, P.z - F.box.position.z) < 1.7 ? `Press ${K('e')} to open the box` : F.zT ? 'Go to the box' : 'Follow the small light'; },
+  live: true, ahead(F) { // along the line from the room one was in last to the next one: every passage and every stair runs straight from middle to middle
+    const P = F.P; for (const k in F.rooms) { const r = F.rooms[k]; if (r.level === F.level && Math.abs(P.x - r.x) < r.w && Math.abs(P.z - r.z) < r.d) F.leadRoom = k; } const r = F.rooms[F.leadRoom || 'a1'], q = F.rooms[UNDER.next[F.leadRoom || 'a1']], a = F.ariaTo || (F.ariaTo = new THREE.Vector3()); F.ariaT = F.t + 5;
+    if (!q) { a.set(F.box.position.x, P.y + 1.5, F.box.position.z); return; } const l = Math.hypot(q.x - r.x, q.z - r.z), u = (q.x - r.x) / l, v = (q.z - r.z) / l, s = (P.x - r.x) * u + (P.z - r.z) * v, off = Math.abs((P.x - r.x) * v - (P.z - r.z) * u), e = Math.min(r.w / Math.max(1e-6, Math.abs(u)), r.d / Math.max(1e-6, Math.abs(v)));
+    const to = off > 0.5 && s < e ? Math.max(0, e - 0.7) : Math.min(l, Math.max(s, 0) + 2.6); a.set(r.x + u * to, P.y + 1.5, r.z + v * to);
+  },
   leave: 'go back up to the street', mark: F => F.count || 0, markK: 0.8, still(F) { this.help(F, F.markN > 1); insideHint(F, 's' + F.markN, 'Follow the small light. It waits in the next doorway.'); },
   keep(F) { const r = F.room; earthProg().under = { said: ['lean', 'knife', 'water'].filter(k => F.said[k]), lit: Object.keys(F.lit), at: r && r.id !== 'z' && F.lit[r.id] ? r.id : (earthProg().under || {}).at }; },
   fog: '#040405', near: 3.5, end: 21, amb: 0.05, hero: 0.7, back: 0.55, lamp: 1.25, lampFar: 11, lampColor: '#cfe2f2', speed: 2.9, build: underBuild, camFar: 2.5,
@@ -118,7 +124,7 @@ const underDef = {
     if (r && Math.abs(P.x - r.x) < r.w && Math.abs(P.z - r.z) < r.d) { if (r.kind === 'hooks' || r.id === 'a8') insideSay(F, 'knife', EW.E170); if (r.id === 'c6' && F.level === 2) insideSay(F, 'water', EW.E171); if (r.id === 'z' && F.level === 1) { if (insideSay(F, 'root', EW.E172)) F.zT = F.t; } }
     if (F.zT && F.level === 1) { const q = F.rooms.z; if (P.x > q.x + 0.6 && F.t - F.zT > 4) insideSay(F, 'boots', ['', 1], EW.E173); const d = Math.hypot(P.x - F.box.position.x, P.z - F.box.position.z); if (d < 1.7 && !F.said.box) { insideHint(F, 'e', `Press ${K('e')} to open the box`); if (held('e')) { F.said.box = 1; F.said.boots = 1; F.talk.queue.length = 0; F.paper.visible = true; F.openT = F.t; radio(F, [EW.E174, ['', 1.6], EW.E175]); cageS(() => hiss(0.25, 0.12, 'bandpass', 1800, 900, 0, 0, 1)); } } if (F.openT && F.t - F.openT > 3 && insideQuiet(F)) { F.found = true; leaveInside(F); } }
     // R, or a long time in the same place: ARIA goes to the next door and waits there
-    if (F.ariaTo && (F.t > F.ariaT || Math.hypot(P.x - F.ariaTo.x, P.z - F.ariaTo.z) < 1.1)) F.ariaTo = null; for (const s of ['r']) if (held(s) && !F.rWas) this.help(F); F.rWas = held('r');
+    if (F.ariaTo && !(guided() && F.t > 3) && (F.t > F.ariaT || Math.hypot(P.x - F.ariaTo.x, P.z - F.ariaTo.z) < 1.1)) F.ariaTo = null; for (const s of ['r']) if (held(s) && !F.rWas) this.help(F); F.rWas = held('r');
   },
   help(F, still) { const r = F.room; if (!r) return; const n = UNDER.next[r.id]; if (!n) return; const q = F.rooms[n], l = Math.hypot(q.x - r.x, q.z - r.z), u = (q.x - r.x) / l, v = (q.z - r.z) / l, e = Math.min(r.w / Math.max(1e-6, Math.abs(u)), r.d / Math.max(1e-6, Math.abs(v))) + 0.5, x = r.x + u * e, z = r.z + v * e; F.ariaTo = new THREE.Vector3(x, unBase(F.level, x, z) + 1.5, z); F.ariaT = F.t + 9; if (!still && insideQuiet(F)) radio(F, [r.kind === 'channel' || r.level === 2 ? EW.E171 : r.kind === 'hooks' || r.kind === 'salt' ? EW.E170 : EW.E169]); },
   view(F, dt) {

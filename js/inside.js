@@ -58,8 +58,13 @@ function insideWays(F, dt) {
   if (D.leave) { if (b && F.t > 1 && !F.out && !F.hold0) { if (D.keep) D.keep(F); F.left = true; leaveInside(F); return; } if (F.t > (D.leaveT || 14) && insideQuiet(F)) insideHint(F, 'b', `${K('b')}: ${D.leave}. Nothing is lost.`); if (held('r')) F.said['h-b'] = 0; }
   if (D.mark && !F.hold0) { const m = D.mark(F), c = challenge(); if (m !== F.markWas) { F.markWas = m; F.markT = 0; } else if (insideQuiet(F) && (F.markT = (F.markT || 0) + dt) > (c === CHALLENGE.gentle ? 22 : c === CHALLENGE.breaker ? 120 : 55) * (D.markK || 1)) { F.markT = 0; F.markN = (F.markN || 0) + 1; if (D.still) D.still(F); else if (D.help) D.help(F); } }
 }
+// For whoever wants to be guided (js/leads.js): one line that stays, what to do now (def.lead), and the small light always ahead (def.help, or def.still where R only repeats a word).
+function insideLead(F) {
+  const D = F.def, on = guided() && D.lead && !F.leaving && !F.out && !F.done, w = on ? D.lead(F) : ''; if (w !== F.leadWas) { F.leadWas = w; const q = $('inside-lead'); if (q) { q.innerHTML = w || ''; q.classList.toggle('on', !!w); } }
+  if (on && D.ahead && !F.hold0 && F.t > 3 && (D.live || !F.ariaTo || !F.ariaAt && Math.hypot(F.ariaTo.x - F.P.x, F.ariaTo.z - F.P.z) < 1.5)) D.ahead(F);
+}
 const insideQuiet = F => !F.talk.line && !F.talk.queue.length;
-function insideHint(F, k, text) { if (F.said['h-' + k]) return; F.said['h-' + k] = 1; toast(text, '#fff', 4200, true); }
+function insideHint(F, k, text) { if (F.said['h-' + k] || guided() && F.def.lead && !/^(b|run|c)$/.test(k)) return; F.said['h-' + k] = 1; toast(text, '#fff', 4200, true); }
 // One step of a body with a radius: straight on, or along the wall.
 function insideWalk(F, dx, dz) {
   const P = F.P, f = F.def.floor, r = INSIDE.r, free = (x, z) => { const y = f(x, z, P.y, F); if (y === null || y - P.y > 0.55 && !P.air) return null; for (let i = 0; i < 6; i++) { const a = i * TAU / 6, q = f(x + Math.cos(a) * r, z + Math.sin(a) * r, P.y, F); if (q === null) return null; } return y; };
@@ -69,7 +74,7 @@ function insideWalk(F, dx, dz) {
   if (!to) return null; const k = Math.sign(to) * Math.min(l * 0.7, Math.abs(to)), y = free(P.x - v * k, P.z + u * k); if (y === null) return null; P.x -= v * k; P.z += u * k; return y;
 }
 function stepInside(F, dt) {
-  F.t += dt; F.run += dt; updateRadio(F, dt); if (F.skipT > 0) F.skipT -= dt; const D = F.def, P = F.P;
+  F.t += dt; F.run += dt; updateRadio(F, dt); insideLead(F); if (F.skipT > 0) F.skipT -= dt; const D = F.def, P = F.P;
   if (F.leaving) { F.leaving += dt; if (F.leaving > 0.5) { for (const p of F.lent || []) p.root.removeFromParent(); endRace(!!F.skipped, 'inside'); } return; }
   if (!F.hold0) { // walking: W goes where the picture looks
     if (R.cam.mode === 'shoulder' || R.cam.mode === 'first') F.yaw = R.cam.yaw; let u = (held('w', 'arrowup') ? 1 : 0) - (held('s', 'arrowdown') ? 1 : 0), v = (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0); if (F.auto) [u, v] = F.auto(F, dt) || [0, 0]; const l = Math.hypot(u, v) || 1, sp = (D.speed || 3) * (held('shift') && !D.slow ? 1.5 : 1) * (F.slow || 1), c = Math.cos(F.yaw), s = Math.sin(F.yaw), tx = u || v ? (c * u - s * v) / l * sp : 0, tz = u || v ? (s * u + c * v) / l * sp : 0; P.vx = damp(P.vx || 0, tx, 9, dt); P.vz = damp(P.vz || 0, tz, 9, dt);

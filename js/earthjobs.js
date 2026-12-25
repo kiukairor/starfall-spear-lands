@@ -19,10 +19,11 @@ class BellRules {
   constructor(clean = 0, soft = 0) { this.soft = soft; this.t = 0; this.back = 0; this.fly = -1; this.clean = clean; this.poor = 0; this.row = 0; this.sway = 0.35; this.rest = 0; this.ev = []; this.pull = 0; this.over = false; }
   // how far the bell is from its nearest moment towards the beam, in seconds
   off(t = this.t) { const p = ((t / BELL_T) % 1 + 1) % 1; return (p < 0.5 ? p : p - 1) * BELL_T; }
-  window() { return 0.25 + this.soft + Math.min(this.soft ? 1.8 : 0.35, this.row * (0.07 + this.soft * 0.4)); } // it forgives more, the oftener it went wrong; soft: on the easiest level, and for whoever comes back to it
+  window() { return this.kind ? 1.2 : 0.25 + this.soft + Math.min(this.soft ? 1.8 : 0.35, this.row * (0.07 + this.soft * 0.4)); } // it forgives more, the oftener it went wrong; soft: on the easiest level, and for whoever comes back to it
   step(dt, hold) {
     const ev = this.ev; ev.length = 0; if (this.over) return ev; this.t += dt; this.rest = Math.max(0, this.rest - dt);
     if (this.fly >= 0) { this.fly += dt; this.back = Math.max(0, this.power * (1 - (this.fly / BELL_FLY) ** 2)); if (this.fly >= BELL_FLY) { this.fly = -1; this.back = 0; this.strike(); } return ev; }
+    if (this.kind && this.back >= 1 && hold && Math.abs(this.off(this.t + BELL_FLY)) < 0.06 && (this.held = (this.held || 0) + dt) < 8) this.t -= dt; else if (!hold) this.held = 0; // on the kinder levels the bell waits at its nearest point until somebody lets go
     if (hold && this.rest <= 0) { if (this.back === 0) ev.push('draw'); this.back = Math.min(1, this.back + dt / 1.1); this.pull += dt; }
     else if (this.back > 0) { if (this.back < (this.soft ? 0.3 : 0.45)) { this.back = Math.max(0, this.back - dt * 1.4); this.pull = 0; } else { this.power = this.back; this.fly = 0; this.pull = 0; ev.push('go'); } }
     return ev;
@@ -36,7 +37,7 @@ function bellClank() { if (!AUDIO.ctx || !NATURE.out) return; voice('triangle', 
 const BELL_ANSWERS = [[98, 0.16, 0.7, 'cathedral', 'cathedral'], [392, 0.09, -0.2, 'fog', 'fog'], [784, 0.07, -0.8, 'necklace', 'ship'], [1175, 0.08, 0, 'sky', 'chapel']];
 const bellOf = (who, k, pan) => typeof earthBell === 'function' && !!AUDIO.ctx && earthBell(who, k, pan); // the bells of js/score13.js, as soon as they are loaded
 Object.assign(jobs.e_bell, {
-  begin() { EJ.bell = new BellRules(Math.min(BELL_ALL - 1, earthProg().strokes || 0), softOf('e_bell')); EJ.bell.near = false; EJ.bell.say = 0; }, reach: 45,
+  begin() { EJ.bell = new BellRules(Math.min(BELL_ALL - 1, earthProg().strokes || 0), softOf('e_bell')); EJ.bell.near = false; EJ.bell.say = 0; EJ.bell.kind = kindly(); }, reach: 45,
   left: () => (earthProg().strokes ? 'The bell is awake now. It waits for you.' : 'The bell waits for you.'),
   step(dt) {
     const B = EJ.bell; if (!B) return; const q = BELL_AT(), p = G.player, d = Math.hypot(p.x / PX - q.x, p.y / PX - q.z); B.near = d < 5.2 && !G.kart; const ev = B.step(dt, B.near && ejHold()); if (B.near && B.back === 0 && !G.nearPlace) G.nearPlace = { kind: 'odd', hold: true, text: 'draw the beam back, and let go', use() { } };

@@ -43,6 +43,8 @@ function skyBuild(F) {
   if (zapWith() && BD.view && BD.mix) { F.zap = BD.view; s.add(BD.view); BD.view.visible = true; BD.view.scale.setScalar(1); F.zx = [skyX(1), -1]; } F.P.x = skyX(2.4); F.P.z = -2.4; F.P.a = F.yaw = -Math.PI / 2; F.sun.intensity = 0.8;
 }
 const skyDef = {
+  lead(F) { const P = F.P, s = -P.z; return Math.abs(s - SKY.eleven) < 1.5 && (P.x - skyX(SKY.eleven)) > 0.5 && s > SKY.eleven - 1.1 ? `Press ${K('e')} to go up` : 'Follow the small light to the lit window'; },
+  ahead(F) { const s = Math.min(SKY.eleven, -F.P.z + 7); F.ariaTo = new THREE.Vector3(skyX(s) + (s >= SKY.eleven ? 1.2 : 0), 1.5, -s); F.ariaT = F.t + 4; },
   far: 200, fog: '#0b1018', near: 10, end: 74, amb: 0.5, up: '#8296b8', down: '#141210', lamp: 2.4, lampFar: 10, speed: 2.7, shade: false, build: skyBuild, mark: F => Math.floor(-F.P.z / 6), markK: 0.7,
   still(F) { const s = Math.min(SKY.eleven, -F.P.z + 7); F.ariaTo = new THREE.Vector3(skyX(s) + (s >= SKY.eleven ? 1.2 : 0), 1.5, -s); F.ariaT = F.t + 9; delete F.said['h-in']; insideHint(F, 'in', 'One window in this street is lit.'); },
   floor(x, z, y, F) { const s = -z; if (s < 0.4 || s > SKY.len + 0.6) return null; if (Math.abs(x - skyX(s)) > SKY.half - 0.12) return null; if (Math.hypot(x - F.cross.x, z - F.cross.z) < 0.8) return null; return 0; },
