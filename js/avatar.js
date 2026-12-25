@@ -10,8 +10,8 @@ const AVATAR_OPTIONS = [
   { field: 'eyes', label: 'Eyes', type: 'swatch', values: ['#2b1c12', '#5b3d22', '#7a6238', '#56704e', '#4f7490', '#7d858a'] },
   { field: 'beard', label: 'Beard', type: 'choice', values: [['none', 'None'], ['stubble', 'Stubble'], ['short', 'Short'], ['long', 'Long']] },
   { field: 'headgear', label: 'Headgear', type: 'choice', values: [['none', 'None'], ['visor', 'Visor'], ['spacehelm', 'Space helmet'], ['headband', 'Headband'], ['hood', 'Hood'], ['bandana', 'Bandana'], ['brim', 'Brimmed hat'], ['helmet', 'Helmet'], ['viking', 'Viking'], ['crown', 'Crown'], ['cap', 'Cap'], ['capback', 'Cap backwards'], ['beanie', 'Beanie']] },
-  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored'], ['track', 'Tracksuit'], ['hoodie', 'Hoodie'], ['puffer', 'Puffer']] },
   { field: 'cape', label: 'Cape', type: 'swatch', none: 'No cape', values: ['none', '#6b2b2d', '#2f3e58', '#3e5039', '#45364f', '#8f7140'] },
+  { field: 'suit', label: 'Suit', type: 'choice', values: [['jacket', 'Colonist'], ['coat', 'Long coat'], ['worker', 'Worker'], ['parka', 'Parka'], ['armor', 'Armored'], ['track', 'Tracksuit'], ['hoodie', 'Hoodie'], ['puffer', 'Puffer']] },
   { field: 'shoes', label: 'Shoes', type: 'choice', values: [['boots', 'Boots'], ['sneakers', 'Sneakers']] },
   { field: 'shoeColor', label: 'Sneakers', type: 'swatch', values: ['#b9b4a6', '#34373c', '#4b6672', '#6d3a33', '#5c6449', '#716682'] },
   { field: 'accent', label: 'Small lights', type: 'swatch', values: ['none', '#8fd4dc', '#d86a72', '#9cc684', '#d9b863', '#a78fd0', '#d98f5c'] },
@@ -77,9 +77,12 @@ const AvatarCreator = {
   near: 0,
   headOn: false,
 
-  open(onDone) {
-    this.onDone = onDone;
-    this.av = Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
+  // Without `own` a new hero is made. With it a hero who exists changes clothes (js/dress.js): a copy is dressed, and only the rows in `rows` are offered.
+  open(onDone, own = null, rows = null) {
+    this.onDone = onDone; this.rows = own ? rows : null;
+    this.av = own ? Object.assign({}, own) : Object.assign(defaultAvatar(), { name: '' }, FIRST_LOOKS[Math.floor(Math.random() * FIRST_LOOKS.length)]);
+    const page = $('avatar-screen'); page.querySelector('h1').textContent = own ? 'Change clothes' : 'Who stands for Haven?'; $('av-start').textContent = own ? 'Done' : 'Begin the story';
+    $('av-name').parentNode.classList.toggle('hidden', !!own); $('av-challenge').parentNode.classList.toggle('hidden', !!own);
     $('av-name').value = '';
     this.level = CHALLENGE_DEFAULT;
     challengePicker($('av-challenge'), this.level, id => { this.level = id; sfx('ui', 0.5); });
@@ -88,22 +91,29 @@ const AvatarCreator = {
     showScreen('avatar-screen'); list.scrollTop = 0;
     this.setupPreview();
     this.rebuildModel();
-    $('av-name').focus();
+    if (!own) $('av-name').focus(); this.near = 0; this.headOn = false;
     if (!this.running) {
       this.running = true;
-      requestAnimationFrame(t => this.drawPreview(t));
+      this.raf = requestAnimationFrame(t => this.drawPreview(t));
     }
   },
 
   close() {
-    this.running = false;
+    this.running = false; cancelAnimationFrame(this.raf);
     hideScreen('avatar-screen');
+  },
+
+  // The preview has a picture card's memory of its own: all of it is given back, and the next opening begins with a fresh canvas.
+  release() {
+    const t = this.three; if (!t) return; this.three = null; if (t.model) { t.holder.remove(t.model); freeMade(t.model); }
+    if (t.scene.environment) t.scene.environment.dispose(); t.renderer.dispose(); t.renderer.forceContextLoss(); const c = $('avatar-preview'), fresh = c.cloneNode(); fresh.width = 320; fresh.height = 470; fresh.removeAttribute('style'); c.replaceWith(fresh);
   },
 
   buildOptions() {
     const box = $('av-options');
     box.innerHTML = ''; requestAnimationFrame(() => $('av-options').parentNode.onscroll());
     for (const opt of AVATAR_OPTIONS) {
+      if (this.rows && !this.rows.has(opt.field)) continue;
       const group = document.createElement('div');
       group.className = 'opt-group';
       const label = document.createElement('span');
@@ -161,6 +171,7 @@ const AvatarCreator = {
     this.three = { renderer, scene, camera, holder, model: null };
 
     canvas.addEventListener('mousedown', e => { this.dragging = true; this.lastX = e.clientX; });
+    if (this.heard) return; this.heard = true;
     window.addEventListener('mouseup', () => { this.dragging = false; });
     window.addEventListener('mousemove', e => {
       if (!this.dragging) return;
@@ -172,7 +183,7 @@ const AvatarCreator = {
   rebuildModel() {
     const t = this.three;
     if (!t) return;
-    if (t.model) t.holder.remove(t.model);
+    if (t.model) { t.holder.remove(t.model); freeMade(t.model); }
     t.model = onGlass(makeHeroModel(this.av));
     this.hv = HUMANS.version;
     const spear = makeSpearModel(WEAPONS.scrap_spear);
@@ -182,13 +193,15 @@ const AvatarCreator = {
   },
 
   randomize() {
-    const name = this.av.name;
+    const name = this.av.name, now = this.av;
+    if (this.rows) { let any = randomAvatar(name); for (let i = 0; i < 60 && any.figure !== now.figure; i++) any = randomAvatar(name); this.av = Object.assign({}, now); for (const k of this.rows) this.av[k] = any[k]; } else // the same person, other clothes
     this.av = randomAvatar(name);
     this.buildOptions();
     this.rebuildModel();
   },
 
   finish() {
+    if (this.rows) { const av = this.av; this.close(); this.onDone(av); return; }
     const name = $('av-name').value.trim() || 'Hero';
     this.av.name = name.slice(0, 16);
     const av = this.av;
@@ -206,12 +219,12 @@ const AvatarCreator = {
     model.rotation.y = this.yaw;
     camera.position.set(0, mix(1.55, tall - 0.12, k), mix(4.3, 1.5, k)); camera.lookAt(0, mix(1.08, tall - 0.17, k), 0);
     const u = model.userData;
-    if (this.hv !== HUMANS.version) { this.rebuildModel(); requestAnimationFrame(t2 => this.drawPreview(t2)); return; }
+    if (this.hv !== HUMANS.version) { this.rebuildModel(); this.raf = requestAnimationFrame(t2 => this.drawPreview(t2)); return; }
     if (u.kind === 'human') {
       animateHuman(model, { speed: 0 }, t);
       holdSpear(model, u.spear, WEAPONS.scrap_spear, 0, { ready: 0, ease: 1, carry: 0 });
       FOLK.cover.value = 1; renderer.render(scene, camera);
-      requestAnimationFrame(t2 => this.drawPreview(t2));
+      this.raf = requestAnimationFrame(t2 => this.drawPreview(t2));
       return;
     }
     const ext = Math.pow(Math.max(0, Math.sin(t * 2.2)), 6);
@@ -221,6 +234,6 @@ const AvatarCreator = {
     u.body.position.y = Math.abs(Math.sin(t * 2)) * 0.03;
     u.spear.position.set(-SPEAR_SIDE / PX, 1.18, spearGeometry(WEAPONS.scrap_spear, ext).tip / PX);
     renderer.render(scene, camera);
-    requestAnimationFrame(t2 => this.drawPreview(t2));
+    this.raf = requestAnimationFrame(t2 => this.drawPreview(t2));
   },
 };
