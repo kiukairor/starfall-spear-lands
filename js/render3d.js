@@ -1188,7 +1188,7 @@ function renderOverlay() {
     if (!LAND.layout.city && (owned || G.planet.id !== 'verdant' || chapterHas('v_queen'))) overlayText(c, owned ? z.shop.name : `${z.shop.name} · locked`, s.x, s.y, owned ? BONE : '#a39c90', 14);
   }
 
-  const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > (target.look ? 2 : 8) ? target.label : ''; // one name is enough
+  const target = G.prologue || matchOn() ? null : questTarget(), aimed = target && dist(p.x, p.y, target.x, target.y) / PX > (target.look ? 2 : target.close ? 0.5 : 8) ? target.label : ''; // one name is enough
   for (const { npc, model } of R.npcViews) {
     if (titled || !npcVisible(npc) || npc.lazy) continue; // no names over anybody on Earth
     const np = npcPos(npc);
@@ -1246,9 +1246,9 @@ function renderOverlay() {
     const x = target.x / PX, z = target.y / PX;
     const meters = Math.round(dist(p.x, p.y, target.x, target.y) / PX);
     stepArrow(R.dt || 0, target);
-    if (!drawEdgeArrow(c, x, 1.5, z, farSay(target.label, meters), target.look ? 1 : ARROW.k)) {
-      const s = project(x, 3.2, z), k = Math.max(ARROW.k, meters < 30 || target.look ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
-      if (s && meters > (target.look ? 2 : 8) && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
+    if (!drawEdgeArrow(c, x, target.high ? target.high - 1.2 : 1.5, z, farSay(target.label, meters), target.look || target.close ? 1 : ARROW.k)) {
+      const s = project(x, target.high ?? (target.close ? 2.4 : 3.2), z), k = Math.max(ARROW.k, meters < 30 || target.look || target.close ? 1 : 0); // the name stands over the goal: near by, and while the sign is wanted
+      if (s && meters > (target.look ? 2 : target.close ? 0 : 8) && k > 0.02) { c.globalAlpha = 0.85 * k; overlayText(c, farSay(target.label, meters), s.x, s.y, BONE, 16); c.globalAlpha = 1; }
     }
   }
 
