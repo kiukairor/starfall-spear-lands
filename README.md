@@ -85,5 +85,5 @@ Keys are read by their **position**, so they are in the same place on QWERTY, AZ
 ## Credits
 
 Everything that comes from others is free to share, and is listed with its source and licence in [`assets/CREDITS.md`](assets/CREDITS.md). Thank you to the people behind
-three.js, MakeHuman, Poly Haven, ambientCG, Quaternius, Mixamo, Blender's Human Base Meshes, Kenney, rubberduck, Versilian Studios, VocalSet, Kokoro, Barlow and Cinzel.
+three.js, MakeHuman, Poly Haven, ambientCG, Quaternius, Mixamo, Blender's Human Base Meshes, Kenney, rubberduck, Versilian Studios, VocalSet, Kokoro, Barlow and Mona Sans.
 The voices are made by a computer. Worlds, creatures, ships and music were made for this game.

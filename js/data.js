@@ -330,6 +330,21 @@ const ZONES = [
 ];
 
 const START_PLANET = 'haven';
+// The title of every level: a pun. It stands large wherever one sees which level it is, with the short name of the place small below it (map, landing, arrival, Captain's list, pause page).
+// All titles are here and nowhere else. The ids, the saves, the talks, the recorded lines and the steps ("Fly to Kesh") go on with the short name.
+const WORLD_TITLES = {
+  haven: 'Haven Can Wait',
+  glacius: 'Ice to Meet You',
+  verdant: 'Tree’s a Crowd',
+  kesh: 'Kesh Me If You Can',
+  nocturne: 'Fangs for Coming',
+  pyra: 'The Floor Is Lava',
+  rattle: 'The Not So Super Toy World',
+  earth: 'MogeLi',
+  space: 'I Need Some Space',
+};
+const worldTitle = id => WORLD_TITLES[id] || PLANET_BY_ID[id].name;
+const worldCard = (cap = G.planet.desc) => ({ title: worldTitle(G.planet.id), place: G.planet.name, cap }); // for a film: the card of the world one stands on
 const PLANET_BY_ID = {};
 for (const p of PLANETS) PLANET_BY_ID[p.id] = p;
 for (const id in WEAPONS) WEAPONS[id].id = id;

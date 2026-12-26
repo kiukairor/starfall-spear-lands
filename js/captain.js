@@ -139,7 +139,7 @@ const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(
 
 const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['boss', 'Bosses'], ['films', 'Films'], ['flights', 'Flights'], ['end', 'The ending'], ['extras', 'Extras']];
 function captainList() {
-  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [p.name, () => captainArrive(p.id), p.desc]).concat([['Earth, the streets of 2026', captainToday, 'Every street that is back in our time so far: the station, the avenue, the market square.']]);
+  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [worldTitle(p.id), () => captainArrive(p.id), `${p.name}. ${p.desc}`]).concat([['Earth, the streets of 2026', captainToday, 'Every street that is back in our time so far: the station, the avenue, the market square.']]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
   return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
 }
