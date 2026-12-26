@@ -52,7 +52,7 @@ function jobLeft(id) { const w = jobs[id] && jobs[id].left; if (!earthProg().don
 const STILL = { key: '', t: 0 }, STILL_AFTER = () => (challenge() === CHALLENGE.gentle ? 16 : challenge() === CHALLENGE.breaker ? 90 : 40);
 const STILL_JOBS = {
   e_bell: [() => EJ.bell && EJ.bell.clean + ':' + EJ.bell.poor, () => (EJ.bell.near ? `Hold ${K(' ')}: the beam goes back. Let go when the bell swings towards you.` : 'Stand at the end of the beam, in front of the bell.'), () => { EJ.bell.soft = Math.min(0.8, EJ.bell.soft + 0.15); }],
-  e_match: [() => EJ.cage && EJ.cage.b.by === 'me' && EJ.cage.idle < 1 ? G.time : 0, () => 'Run into the ball, towards the goal ahead of you. Click kicks it.', () => { EJ.cage.level = Math.max(0.55, EJ.cage.level - 0.08); }],
+  e_match: [() => EJ.cage && EJ.cage.b.by === 'me' && EJ.cage.idle < 1 ? G.time : 0, () => 'Run to the ball: it stays at your feet. Then towards the goal ahead of you, and click.', () => { EJ.cage.level = Math.max(0.55, EJ.cage.level - 0.08); }],
   e_cattle: [() => EJ.herd && Math.floor(EJ.herd.head / 5), () => (EJ.herd.fetch ? 'They stand where you left them. R shows the way.' : 'They follow your light. Walk ahead, slowly. R shows the way.').replace(/\bR\b/, K('r')), () => { const H = EJ.herd; H.soft = Math.min(0.8, H.soft + 0.15); H.gap = HERD.gap * (1 + H.soft * 2); }],
 };
 function stepStill(dt) {

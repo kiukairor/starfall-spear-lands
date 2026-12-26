@@ -6,7 +6,7 @@
 const VIEW_KEY = 'starfall.view', LOOK_KEY = 'starfall.look';
 const LOOK = { tilt: -0.02, len: 2.6, bob: 0, crouch: 0, locked: false, skipPause: 0, speed: Number(localStorage.getItem(LOOK_KEY)) || 1, kickUp: 0, side: 0.5, hand: 1, handT: 0, rise: 0, aimX: 0, aimY: 0, over: false };
 const lookMode = () => (R.cam.mode === 'shoulder' || R.cam.mode === 'first') && !G.kart && !CV.cam;
-const firstPerson = () => R.cam.mode === 'first' && !G.kart && !G.cine && !CV.cam; // where a scene has a camera of its own, you are in the picture
+const firstPerson = () => R.cam.mode === 'first' && !footballOn() && !G.kart && !G.cine && !CV.cam; // where a scene has a camera of its own, you are in the picture
 const focusing = () => (input.dragging || glassUp()) && lookMode() && !screenOpen() && !G.cine; // right button held: look closer, aim steadier, walk slower
 const screenOpen = () => G.paused || G.modal || G.shopZone || G.arsenal || G.journal || G.starMap || G.dialogue || G.warping || !G.running || G.title || G.flight && !G.flight.inside;
 
@@ -97,6 +97,7 @@ function lookMove(p, busy, dt) {
   let mx = f.x * fwd - f.y * side, my = f.y * fwd + f.x * side;
   const len = Math.hypot(mx, my);
   if (len) { mx /= len; my /= len; if (fwd < 0) { mx *= 0.72; my *= 0.72; } }
+  if (footballOn()) { const q = LOOK.legs || (LOOK.legs = { x: 0, y: 0 }), k = 1 - Math.exp(-dt * 15); q.x += (mx - q.x) * k; q.y += (my - q.y) * k; if (!len && Math.hypot(q.x, q.y) < 0.04) q.x = q.y = 0; p.angle = fbFace(p.angle, len ? Math.atan2(my, mx) : null, dt); return { mx: q.x, my: q.y }; } LOOK.legs = null; // a body has weight: a tenth of a second to start, to turn and to stop
   const aim = Math.atan2(AIM.y - p.y, AIM.x - p.x), acting = AIM.fire || held(' ') || p.bufAtk > 0 || p.atkT >= 0 || p.recoil > 0;
   LOOK.fightT = acting ? 1.4 : Math.max(0, (LOOK.fightT || 0) - dt);
   if (busy) { /* a swing keeps its direction */ }
@@ -129,7 +130,7 @@ function camRay(x, y, z, dx, dy, dz, max) {
   return thin || max - out < 0.9 ? Math.max(0.15, last - 0.28) : max; // never right behind a pillar either: it would fill the picture
 }
 function lookCamera(dt) {
-  const p = G.player, c = R.cam, rd = R.realDt || dt, first = R.cam.mode === 'first', cam = R.camera;
+  const p = G.player, c = R.cam, rd = R.realDt || dt, ball = footballOn(), first = R.cam.mode === 'first' && !ball, cam = R.camera; if (ball) fbTurnView(rd);
   const yaw = c.yaw, tilt = LOOK.tilt + LOOK.kickUp, fx = Math.cos(yaw), fz = Math.sin(yaw), cp = Math.cos(tilt), sp = Math.sin(tilt);
   LOOK.kickUp *= Math.pow(0.0005, rd);
   LOOK.crouch += ((G.sneak ? 1 : 0) - LOOK.crouch) * Math.min(1, rd * 9);
@@ -146,12 +147,12 @@ function lookCamera(dt) {
     let side = LOOK.side, big = 0;
     for (const e of G.enemies) if (!e.dead && (e.type.boss || e.warlord)) big = Math.max(big, 1 - dist(e.x, e.y, p.x, p.y) / 900);
     c.frame.big += (big - c.frame.big) * Math.min(1, rd * 2);
-    const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) + c.frame.big * 0.38; // a boss stays in clear view beside you
-    LOOK.match = (LOOK.match || 0) + ((matchOn() ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: a little higher and further back, so that you see the ball in front of your feet
+    const want = 0.52 * (c.zoom < 0.8 ? 0.9 : 1) * (1 - 0.6 * (LOOK.match || 0)) + c.frame.big * 0.38; // a boss stays in clear view beside you
+    LOOK.match = (LOOK.match || 0) + ((ball ? 1 : 0) - (LOOK.match || 0)) * Math.min(1, rd * 2.5); // football: higher, further back and nearly behind the hero, so that you see the ball at your feet, whoever comes, and the goal
     const room = LOOK.room = (LOOK.room || 0) + (Math.max(kilnRoom(), giantRoom()) - (LOOK.room || 0)) * Math.min(1, rd * 1.6); // a dragon as big as a house: further back and lower, so that his head is in the picture
     const over = LOOK.aloft = (LOOK.aloft || 0) + ((p.deck === 2 && SMOKE.on ? clamp((-2.6 - x + SMOKE.x) / 2.4, 0, 1) * clamp(Math.cos(yaw) * 2, 0, 1) : 0) - (LOOK.aloft || 0)) * Math.min(1, rd * 3); // Old Smoke: with the boiler behind you the camera looks over it, between the chimneys
     LOOK.calm = (LOOK.calm || 0) + ((G.combatT > 0 || c.frame.big > 0.05 || LOOK.match > 0.05 ? 0 : 1) - (LOOK.calm || 0)) * Math.min(1, rd * 1.4); // mood: nobody after you, then the hero is small and the land is large
-    const dMax = (2.75 + 0.6 * LOOK.calm) * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 1.5 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 0.75 - room * 0.45 + over * 1.75;
+    const dMax = (2.75 + 0.6 * LOOK.calm) * c.zoom + c.frame.big * 2.1 + (p.dashT > 0 ? 0.3 : 0) + LOOK.match * 2.9 + room * 2.6 - over * 0.7, ay = base + eye + 0.16 - dip * 0.35 + LOOK.match * 1.25 - room * 0.45 + over * 1.75;
     const probe = h => {
       let free = want;
       for (let s = 0.1; s <= want + 0.25; s += 0.07) if (camHit(x - fz * s * h, base + eye, z + fx * s * h)) { free = Math.max(0, s - 0.3); break; }
@@ -196,7 +197,7 @@ function lookCamera(dt) {
     R.shake = Math.max(0, R.shake - rd * 26);
   }
   if (R.zoomPunch > 0) R.zoomPunch = Math.max(0, R.zoomPunch - R.realDt * 2.2);
-  const a = yaw + jx, b = tilt + jy + (first ? 0 : (LOOK.room || 0) * 0.085 - (LOOK.aloft || 0) * 0.27);
+  const a = yaw + jx, b = tilt + jy + (first ? 0 : (LOOK.room || 0) * 0.085 - (LOOK.match || 0) * 0.17 - (LOOK.aloft || 0) * 0.27);
   c.look.set(cam.position.x + Math.cos(a) * Math.cos(b), cam.position.y + Math.sin(b), cam.position.z + Math.sin(a) * Math.cos(b));
   cam.lookAt(c.look);
   if (roll) cam.rotateZ(roll);
