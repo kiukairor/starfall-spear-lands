@@ -10,18 +10,54 @@ const lstEye = (x, z, tx, tz, pitch = 0) => { const [X, Z] = lstWorld(x, z); ret
 
 const LST_SHINE = { led: 1.25, bulb: 1.7, lamp: 2.4, neon: 1.3, sign: 1.1, signsoft: 1.0, screen: 1.1, headlamp: 1.3, taillamp: 1.1 }; // how bright a lamp looks; how much it lights has been reckoned before
 // ---------- Unpacking ----------
+// The town is made of pieces: a shop room, a window, a car, a lamp post … are written once, in the common set (assets/look-street-set.js), with the light of their own lamps and with how much of the light around reaches each corner. A street (assets/look-street-1.js) is a list of places for them, its own signs and walls, and its light: a picture for walls and ground and a coarse grid of light in its air, once for the evening and once for the night.
 async function lstBytes(b64) { const s = atob(b64), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); if (typeof DecompressionStream === 'undefined') throw new Error('this browser is too old for the street (2023 or later is needed)'); return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
-function lstPart(B, p, H) { // each number stands as its difference from the one before, all high bytes, then all low ones
-  let o = p.at; const n = p.v, wide = () => { const a = new Uint16Array(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + (B[o + i] << 8) + B[o + n + i]) & 65535; a[i] = v; } o += 2 * n; return a; }, small = () => { const a = new Uint8Array(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + B[o + i]) & 255; a[i] = v; } o += n; return a; };
-  const X = wide(), Y = wide(), Z = wide(), pos = new Float32Array(n * 3), q = 1 / 65535; for (let i = 0; i < n; i++) { pos[i * 3] = p.lo[0] + X[i] * q * p.sz[0]; pos[i * 3 + 1] = p.lo[2] + Z[i] * q * p.sz[2]; pos[i * 3 + 2] = -(p.lo[1] + Y[i] * q * p.sz[1]); }
-  const nx = small(), ny = small(), nz = small(), nor = new Int8Array(n * 4), S = v => (v > 127 ? v - 256 : v); for (let i = 0; i < n; i++) { nor[i * 4] = S(nx[i]); nor[i * 4 + 1] = S(nz[i]); nor[i * 4 + 2] = -S(ny[i]); }
-  const r = small(), g = small(), b = small(), m = small(), col = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { col[i * 4] = r[i]; col[i * 4 + 1] = g[i]; col[i * 4 + 2] = b[i]; col[i * 4 + 3] = m[i]; }
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('nor', new THREE.BufferAttribute(nor, 4, true)); G.setAttribute('col', new THREE.BufferAttribute(col, 4));
-  if (p.k === 'prop') { const a = [small(), small(), small(), small()], l = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) l[i * 4 + k] = a[k][i]; G.setAttribute('lit', new THREE.BufferAttribute(l, 4)); } else if (p.k === 'shell' || p.k === 'ground' || p.k === 'decal') { const U = wide(), V = wide(), l = new Uint16Array(n * 2); for (let i = 0; i < n; i++) { l[i * 2] = U[i]; l[i * 2 + 1] = V[i]; } G.setAttribute('luv', new THREE.BufferAttribute(l, 2, true)); }
-  const N = p.i, idx = new Uint32Array(N), glow = []; let top = 0, k = 0; for (let i = 0; i < N; i++) { const d = B[o + i] | B[o + N + i] << 8 | B[o + 2 * N + i] << 16, v = top - d; if (d === 0) top++; idx[i] = v; }
-  for (let i = 0; i < N; i += 3) { if (H.mats[m[idx[i]]][3] > 0) glow.push(idx[i], idx[i + 1], idx[i + 2]); else { idx[k++] = idx[i]; idx[k++] = idx[i + 1]; idx[k++] = idx[i + 2]; } }
-  G.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx.subarray(0, k)) : idx.slice(0, k), 1)); G.computeBoundingSphere(); let E = null; if (glow.length) { E = new THREE.BufferGeometry(); const pick = [...new Set(glow)], to = new Map(pick.map((v, i) => [v, i])), P2 = new Float32Array(pick.length * 3), C2 = new Uint8Array(pick.length * 4); pick.forEach((v, i) => { P2.set(pos.subarray(v * 3, v * 3 + 3), i * 3); C2.set(col.subarray(v * 4, v * 4 + 4), i * 4); }); E.setAttribute('position', new THREE.BufferAttribute(P2, 3)); E.setAttribute('col', new THREE.BufferAttribute(C2, 4)); E.setIndex(glow.map(v => to.get(v))); }
-  return [k ? G : null, E];
+const lstHead = async b64 => JSON.parse(new TextDecoder().decode(await lstBytes(b64)));
+const lstImage = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('the light could not be read')); im.src = src; });
+const lstLightTex = im => { const t = new THREE.Texture(im); t.encoding = THREE.sRGBEncoding; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+function lstPart(B, p) { // each number stands as its difference from the one before, all high bytes, then all low ones
+  let o = p.at; const n = p.v, wide = () => { const a = new Uint16Array(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + (B[o + i] << 8) + B[o + n + i]) & 65535; a[i] = v; } o += 2 * n; return a; }, small = () => { const a = new Uint8Array(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + B[o + i]) & 255; a[i] = v; } o += n; return a; }, has = f => p.f.includes(f);
+  const W = [wide(), wide(), wide()], P = new Float32Array(n * 3); for (let k = 0; k < 3; k++) { const q = p.sz[k] / 65535, l = p.lo[k], w = W[k]; for (let i = 0; i < n; i++) P[i * 3 + k] = l + w[i] * q; }
+  const N = new Int8Array(n * 3), C = new Uint8Array(n * 3); for (let k = 0; k < 3; k++) { const a = small(); for (let i = 0; i < n; i++) N[i * 3 + k] = a[i] > 127 ? a[i] - 256 : a[i]; } for (let k = 0; k < 3; k++) { const a = small(); for (let i = 0; i < n; i++) C[i * 3 + k] = a[i]; }
+  const m = small(), own = has('o') ? [small(), small(), small(), small()] : null, ao = has('a') ? small() : null, uv = has('u') ? [wide(), wide()] : null, grp = has('g') ? small() : null, I = new Uint32Array(p.i); let top = 0; for (let i = 0; i < p.i; i++) { const d = B[o + i] | B[o + p.i + i] << 8 | B[o + 2 * p.i + i] << 16; I[i] = top - d; if (d === 0) top++; }
+  return { n, P, N, C, m, own, ao, uv, grp, I };
+}
+function lstSift(q, want) { // only the corners that shine, or only those that do not
+  const to = new Int32Array(q.n).fill(-1), v = []; for (let i = 0; i < q.n; i++) if (want(i)) { to[i] = v.length; v.push(i); } if (!v.length) return null; if (v.length === q.n) return q; const n = v.length, three = (a, T) => { const r = new T(n * 3); for (let i = 0; i < n; i++) { const j = v[i] * 3; r[i * 3] = a[j]; r[i * 3 + 1] = a[j + 1]; r[i * 3 + 2] = a[j + 2]; } return r; }, one = a => { if (!a) return null; const r = new a.constructor(n); for (let i = 0; i < n; i++) r[i] = a[v[i]]; return r; };
+  const I = []; for (let i = 0; i < q.I.length; i += 3) if (to[q.I[i]] >= 0) I.push(to[q.I[i]], to[q.I[i + 1]], to[q.I[i + 2]]); return { n, P: three(q.P, Float32Array), N: three(q.N, Int8Array), C: three(q.C, Uint8Array), m: one(q.m), own: q.own && q.own.map(one), ao: one(q.ao), uv: q.uv && q.uv.map(one), grp: one(q.grp), I: new Uint32Array(I) };
+}
+async function lstLib(api) { // the common set, once for all streets
+  if (LST.set) return LST.set; await api.load('assets/look-street-set.js'); const S = SF_ASSETS.look_street_set, H = await lstHead(S.head), B = await lstBytes(S.geo); S.geo = ''; const [im, op] = await Promise.all([lstImage(S.light), lstImage(S.open)]), shine = H.mats.map(m => m[3] > 0), lib = {};
+  for (const [id, kind, parts] of H.lib) { const o = lib[id] = { kind }; for (const p of parts) { const q = lstPart(B, p); if (p.k === 'prop') { o.prop = lstSift(q, i => !shine[q.m[i]]); o.emit = lstSift(q, i => shine[q.m[i]]); } else o[p.k] = q; o.x = p.lo[0] + p.sz[0] / 2; o.y = p.lo[1] + p.sz[1] / 2; } }
+  return LST.set = { lib, mats: H.mats, names: H.names, shine, light: lstLightTex(im), range: S.range, open: lstLightTex(op) };
+}
+// The grid: how much light comes from six sides at points in the air of the street. Whatever stands there asks it.
+async function lstGrid(src, range, axes) {
+  const im = await lstImage(src), c = document.createElement('canvas'), [X, Y, Z] = axes, nx = X.length, ny = Y.length, nz = Z.length, W = nx * 6, H = ny * nz; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, W, H).data, lut = Float32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return range * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }), V = new Float32Array(W * H * 3);
+  for (let r = 0; r < H; r++) for (let q = 0; q < W; q++) { const a = ((H - 1 - r) * W + q) * 4, b = (r * W + q) * 3; V[b] = lut[D[a]]; V[b + 1] = lut[D[a + 1]]; V[b + 2] = lut[D[a + 2]]; }
+  const ax = a => { const lo = a[0], n = Math.ceil((a[a.length - 1] - lo) * 10) + 1, t = new Uint8Array(n); for (let i = 0, k = 0; i < n; i++) { while (k < a.length - 2 && a[k + 1] <= lo + i / 10 + 1e-6) k++; t[i] = k; } return { a, lo, hi: a[a.length - 1], t }; }; return { V, W, nx, nz, x: ax(X), y: ax(Y), z: ax(Z) };
+}
+const lstL = new Float32Array(3);
+function lstAsk(G, x, y, h, nx, ny, nz) { // the light at a place (h: above the ground) on a face that looks to n; the answer is in lstL
+  const f = (A, v) => { v = v < A.lo ? A.lo : v > A.hi ? A.hi : v; let k = A.t[Math.min(A.t.length - 1, (v - A.lo) * 10 | 0)]; if (k < A.a.length - 2 && A.a[k + 1] < v) k++; return k + (v - A.a[k]) / (A.a[k + 1] - A.a[k]); }, X = f(G.x, x), Y = f(G.y, y), Z = f(G.z, h); let i = X | 0, j = Y | 0, k = Z | 0; if (i > G.nx - 2) i = G.nx - 2; if (j > G.y.a.length - 2) j = G.y.a.length - 2; if (k > G.nz - 2) k = G.nz - 2; const a = X - i, b = Y - j, c = Z - k, V = G.V, W = G.W; let r = 0, g = 0, l = 0;
+  for (let q = 0; q < 3; q++) { const e = q === 0 ? nx : q === 1 ? ny : nz, w = e * e; if (w < 0.004) continue; const d = (q * 2 + (e < 0 ? 1 : 0)) * G.nx + i; for (let u = 0; u < 4; u++) { const o = (((j + (u & 1)) * G.nz + k + (u >> 1)) * W + d) * 3, s = w * (u & 1 ? b : 1 - b) * (u >> 1 ? c : 1 - c), s0 = s * (1 - a), s1 = s * a; r += V[o] * s0 + V[o + 3] * s1; g += V[o + 1] * s0 + V[o + 4] * s1; l += V[o + 2] * s0 + V[o + 5] * s1; } }
+  lstL[0] = r; lstL[1] = g; lstL[2] = l;
+}
+// Pieces that stand near each other and are drawn alike become one mesh. A job: q the corners, M where (rows of the plan's frame: x, y to the north, z up), k how much of its own light is on, tint, kind.
+function lstWeld(jobs, what, G, set) {
+  let n = 0, ni = 0; for (const j of jobs) { n += j.q.n; ni += j.q.I.length; } const pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), I = new Uint32Array(ni), R = new THREE.BufferGeometry(), nor = what === 'emit' ? null : new Int8Array(n * 4), lit = what === 'prop' || what === 'room' ? new Uint8Array(n * 4) : null, luv = what === 'room' || what === 'flat' ? new Uint16Array(n * 2) : null, L = lstL; let v = 0, e = 0;
+  for (const j of jobs) { const q = j.q, M = j.M, P = q.P, N = q.N, room = j.kind === 'room', T = j.tint, dark = j.dark, sk = Math.sqrt(j.k);
+    for (let i = 0; i < q.n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let X = x, Y = y, Z = z, a = N[i * 3] / 127, b = N[i * 3 + 1] / 127, c = N[i * 3 + 2] / 127; if (M) { X = M[0] * x + M[1] * y + M[2] * z + M[3]; Y = M[4] * x + M[5] * y + M[6] * z + M[7]; Z = M[8] * x + M[9] * y + M[10] * z + M[11]; const a1 = M[0] * a + M[1] * b + M[2] * c, b1 = M[4] * a + M[5] * b + M[6] * c; c = M[8] * a + M[9] * b + M[10] * c; a = a1; b = b1; }
+      const o = v + i, o3 = o * 3, o4 = o * 4; pos[o3] = X; pos[o3 + 1] = Z; pos[o3 + 2] = -Y; let m = q.m[i], kk = q.grp ? j.on[q.grp[i]] : j.k; const cr = q.C[i * 3], cg = q.C[i * 3 + 1], cb = q.C[i * 3 + 2];
+      if (what === 'emit') { const s = q.grp ? Math.sqrt(kk) : sk; col[o4] = cr * s; col[o4 + 1] = cg * s; col[o4 + 2] = cb * s; col[o4 + 3] = m; continue; }
+      const inside = room && y > 0.14; nor[o4] = Math.round(a * 127); nor[o4 + 1] = Math.round(c * 127); nor[o4 + 2] = Math.round(-b * 127); nor[o4 + 3] = what === 'room' ? Math.round(sk * 127) : inside ? 127 : 0;
+      if (dark) { const g = 0.25 * (cr * 0.3 + cg * 0.6 + cb * 0.1), s = set.names[m] === 'screen' ? 0.12 : 0.34; col[o4] = cr * s + g; col[o4 + 1] = cg * s + g; col[o4 + 2] = cb * s + g; m = set.names.indexOf(set.names[m] === 'screen' ? 'black' : 'paint'); } else if (T && set.names[m] === 'carpaint') { col[o4] = cr * T[0]; col[o4 + 1] = cg * T[1]; col[o4 + 2] = cb * T[2]; } else { col[o4] = cr; col[o4 + 1] = cg; col[o4 + 2] = cb; } col[o4 + 3] = m;
+      if (luv) { luv[o * 2] = q.uv[0][i]; luv[o * 2 + 1] = q.uv[1][i]; }
+      if (lit) { let r = 0, g = 0, l = 0; if (j.kind !== 'back') { const A = q.ao ? q.ao[i] / 255 : 1, w = A * A; if (inside || what === 'room') { lstAsk(G, M[0] * x + M[1] * -0.5 + M[3], M[4] * x + M[5] * -0.5 + M[7], z + 0.05, -M[1], -M[5], 0); } else lstAsk(G, X, Y, Z + LST.SL * X, a, b, c); r = L[0] * w; g = L[1] * w; l = L[2] * w; }
+        if (q.own) { const s = Math.pow(2, q.own[3][i] - 128) / 255, t = j.far; r += q.own[0][i] * s * (t ? t[0] : j.k); g += q.own[1][i] * s * (t ? t[1] : j.k); l += q.own[2][i] * s * (t ? t[2] : j.k); }
+        const h = Math.max(r, g, l, 1e-6), x2 = Math.max(-20, Math.ceil(Math.log2(h))), s = 255 / Math.pow(2, x2); lit[o4] = Math.min(255, r * s + 0.5); lit[o4 + 1] = Math.min(255, g * s + 0.5); lit[o4 + 2] = Math.min(255, l * s + 0.5); lit[o4 + 3] = x2 + 128; } }
+    for (let i = 0; i < q.I.length; i++) I[e + i] = q.I[i] + v; e += q.I.length; v += q.n; }
+  R.setAttribute('position', new THREE.BufferAttribute(pos, 3)); R.setAttribute('col', new THREE.BufferAttribute(col, 4)); if (nor) R.setAttribute('nor', new THREE.BufferAttribute(nor, 4, true)); if (lit) R.setAttribute('lit', new THREE.BufferAttribute(lit, 4)); if (luv) R.setAttribute('luv', new THREE.BufferAttribute(luv, 2, true)); R.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(I) : I, 1)); R.computeBoundingSphere(); return R;
 }
 
 // ---------- Shader pieces ----------
@@ -54,7 +90,7 @@ const LST_HEAD = `precision highp float; precision highp sampler2DArray; precisi
     float m = q.y / 2.7 + s * 0.8, mi = floor(m); vec2 f = vec2(p.x, (m - mi - 0.5) * 2.7); float rr = length(f), an = atan(f.y, f.x) + s * 6.0, R0 = 0.36 * (0.70 + 0.30 * abs(cos(an * 3.5))); float in2 = smoothstep(fw, -fw, rr - R0); if (in2 > 0.0) { float edge = smoothstep(-0.020 - fw, -0.012, rr - R0), vein = 0.35 * smoothstep(0.75, 1.0, abs(sin(an * 3.5))); b = mix(b, max(edge, 0.26 + 0.30 * smoothstep(0.32, 0.10, rr) + vein), in2); b *= 1.0 - smoothstep(0.075 + fw, 0.075 - fw, rr); g = smoothstep(0.070 + fw, 0.070 - fw, rr); }
     return vec2(b, g); }
   /* What stands around: a photograph of the street from its middle, turned so that it fits the place asked from. */
-  vec3 around(vec3 P, vec3 r, float lod) { vec3 q = r; if (abs(P.z) < 11.6) { float tz = abs(r.z) > 1e-3 ? (sign(r.z) * 11.0 - P.z) / r.z : 1e3, ty = r.y < -1e-3 ? (-0.03 * P.x - P.y - 0.02) / r.y : 1e3, t = min(max(tz, 0.05), max(ty, 0.05)); t = min(t, 70.0); vec3 H = P + r * t; q = mix(H - uCubeP, r * t, smoothstep(10.0, 16.0, H.y)); } return textureLod(uCube, q, lod).rgb; }
+  vec3 around(vec3 P, vec3 r, float lod) { vec3 q = r; if (abs(P.z) < 11.6) { float tz = abs(r.z) > 1e-3 ? (sign(r.z) * 11.0 - P.z) / r.z : 1e3, ty = r.y < -1e-3 ? (-SLO * P.x - P.y - 0.02) / r.y : 1e3, t = min(max(tz, 0.05), max(ty, 0.05)); t = min(t, 70.0); vec3 H = P + r * t; q = mix(H - uCubeP, r * t, smoothstep(10.0, 16.0, H.y)); } return textureLod(uCube, q, lod).rgb; }
   `;
 const LST_MOVED = `
   #ifdef MOVE
@@ -65,19 +101,29 @@ const LST_MOVED = `
   #endif
   `;
 const LST_VERT = LST_MOVED + `attribute vec4 nor; attribute vec4 col; varying vec3 vP, vN, vC; varying vec4 vM; varying vec3 vT; uniform vec4 uM0[NM]; uniform vec3 uM1[NM];
+  varying float vI;
   #ifdef LMAP
     attribute vec2 luv; varying vec2 vL;
+    #ifdef ROOM
+      attribute vec4 lit; varying vec3 vA;
+    #endif
   #else
     attribute vec4 lit; varying vec3 vL;
   #endif
-  void main() { vN = nor.xyz; vP = moved(position, vN); vC = col.rgb / 255.0; vC *= vC; int m = int(col.a + 0.5); vM = uM0[m]; vT = uM1[m];
+  void main() { vI = nor.w; vN = nor.xyz; vP = moved(position, vN); vC = col.rgb / 255.0; vC *= vC; int m = int(col.a + 0.5); vM = uM0[m]; vT = uM1[m];
   #ifdef LMAP
     vL = luv;
+    #ifdef ROOM
+      vA = lit.rgb / 255.0 * exp2(lit.a - 128.0);
+    #endif
   #else
     vL = lit.rgb / 255.0 * exp2(lit.a - 128.0);
   #endif
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.0); }`;
-const LST_FRAG = LST_HEAD + `varying vec3 vN, vC, vT; varying vec4 vM;
+const LST_FRAG = LST_HEAD + `varying vec3 vN, vC, vT; varying vec4 vM; varying float vI;
+  #ifdef ROOM
+    varying vec3 vA; uniform sampler2D uOpen;
+  #endif
   #ifdef LMAP
     varying vec2 vL;
     vec3 lm(vec2 uv) { vec2 s = vec2(textureSize(uL, 0)), p = uv * s - 0.5, i = floor(p), f = p - i, a = f; vec2 w0 = (1.0 - a) * (1.0 - a) * (1.0 - a) / 6.0, w1 = (4.0 - 6.0 * a * a + 3.0 * a * a * a) / 6.0, w3 = a * a * a / 6.0, w2 = 1.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / s, h1 = (i + 1.5 + w3 / g1) / s; return (texture2D(uL, h0).rgb * g0.x + texture2D(uL, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture2D(uL, vec2(h0.x, h1.y)).rgb * g0.x + texture2D(uL, h1).rgb * g1.x) * g1.y; }
@@ -86,12 +132,20 @@ const LST_FRAG = LST_HEAD + `varying vec3 vN, vC, vT; varying vec4 vM;
   #endif
   void main() {
     vec3 N = normalize(vN), Vd = uCam - vP; float dist = length(Vd); vec3 V = Vd / max(dist, 1e-3), alb = vC; float rough = vM.x, metal = vM.y, spec = vM.z, wet = 0.0; vec3 A = abs(N);
-    #ifdef LMAP
+    #ifdef ROOM
+      vec3 L = lm(vL) * uLR * vI * vI + texture2D(uOpen, vL).r * vA;
+    #elif defined(LMAP)
       vec3 L = lm(vL) * uLR;
     #else
       vec3 L = vL;
     #endif
-    float near = smoothstep(60.0, 20.0, dist), inside = step(11.12, abs(vP.z));
+    float near = smoothstep(60.0, 20.0, dist), inside = 0.0;
+    #ifdef ROOM
+      inside = 1.0;
+    #elif !defined(LMAP)
+      inside = step(0.5, vI);
+    #endif
+    
     if (vT.x > 15.0) { /* tiles of porcelain, each set a hair's breadth out of true, so that the lamps dance on them */
       vec2 q = A.x > A.z ? vP.zy : vP.xy, g = vec2(0.30, 0.60), t = q / g; t.y += 0.5 * mod(floor(t.x), 2.0); vec2 id = floor(t), f = min(fract(t), 1.0 - fract(t)) * g; float fw = max(fwidth(q.x), fwidth(q.y)), jo = (1.0 - smoothstep(0.003, 0.003 + fw + 0.001, min(f.x, f.y))) * clamp(0.012 / (fw + 0.004), 0.0, 1.0); vec2 pg = porcA(q); float k = h21(id); N = normalize(N + (A.x > A.z ? vec3(0.0, h21(id + 7.0) - 0.5, k - 0.5) : vec3(k - 0.5, h21(id + 7.0) - 0.5, 0.0)) * 0.05 * near);
       alb = mix(alb * (0.93 + 0.07 * k), vec3(0.016, 0.060, 0.34), pg.x); alb = mix(alb, vec3(0.70, 0.42, 0.13), pg.y); metal = pg.y * 0.8; alb *= 1.0 - 0.55 * jo; spec *= 1.0 - jo; }
@@ -99,7 +153,7 @@ const LST_FRAG = LST_HEAD + `varying vec3 vN, vC, vT; varying vec4 vM;
       alb *= mix(1.0, 0.42 + 1.16 * st.z, lay == 4.0 ? 0.16 : 0.85); rough = clamp(rough + (0.5 - st.w) * 0.25, 0.05, 1.0);
       L *= clamp(1.0 + dot(sl, vec2(0.10, 0.35)), 0.6, 1.4);
       if (inside < 0.5 && A.y < 0.7 && (lay == 4.0 || lay == 6.0 || lay == 5.0)) { /* rain has run down here for years: streaks, dark feet, pale places */
-        float s = vn(vec2(q.x * 2.6, q.y * 0.16)) * 0.6 + vn(vec2(q.x * 7.0, q.y * 0.35)) * 0.4, big = fb(q * 0.33), foot = smoothstep(1.3, 0.0, vP.y + 0.03 * vP.x + 0.35 * big); alb *= mix(1.0, 0.70 + 0.52 * s, 0.6) * (0.80 + 0.42 * big) * (1.0 - 0.38 * foot); wet = foot * 0.5; } }
+        float s = vn(vec2(q.x * 2.6, q.y * 0.16)) * 0.6 + vn(vec2(q.x * 7.0, q.y * 0.35)) * 0.4, big = fb(q * 0.33), foot = smoothstep(1.3, 0.0, vP.y + SLO * vP.x + 0.35 * big); alb *= mix(1.0, 0.70 + 0.52 * s, 0.6) * (0.80 + 0.42 * big) * (1.0 - 0.38 * foot); wet = foot * 0.5; } }
     if (metal < 0.1 && spec > 2.0) wet = 0.0;
     vec3 c = alb * (1.0 - metal) * L; vec3 r = reflect(-V, N); float nv = clamp(dot(N, V), 0.0, 1.0), F = pow(1.0 - nv, 5.0); vec3 F0 = mix(vec3(0.04 * spec), alb, metal), Fr = F0 + (max(vec3(1.0 - rough), F0) - F0) * F; float lum = dot(L, vec3(0.3, 0.6, 0.1));
     vec3 env = inside > 0.5 ? L * 0.85 : around(vP, r, rough * 6.0 + 0.4); float occ = inside > 0.5 ? 1.0 : clamp(lum * 5.0 + 0.12, 0.0, 1.0);
@@ -136,7 +190,7 @@ const LST_GROUND = LST_HEAD + `varying vec3 vN, vC, vT; varying vec4 vM; varying
     float lane = kind == 1.0 || kind == 4.0 ? 1.0 : 0.0, tr = lane * (exp(-pow((abs(abs(p.y) - 1.6) - 0.78) / 0.24, 2.0))) * (0.62 + 0.42 * vn(vec2(p.x * 0.13, p.y * 2.0))), gut = exp(-pow((abs(p.y) - 2.85) / 0.30, 2.0)) * lane, dry = smoothstep(0.54, 0.70, fb(p * 0.42 + 19.0) + 0.16 * (st.w - 0.5) + 0.20 * tr);
     float film = clamp(1.0 - 0.52 * dry - 0.30 * tr, 0.0, 1.0) * (kind == 2.0 ? 0.80 : 1.0), level = 0.10 + 0.95 * smoothstep(0.50, 0.74, big * 0.55 + mid * 0.45) + 0.55 * gut - 0.42 * tr - 0.30 * dry - (kind == 2.0 ? 0.10 : 0.0) + 0.28 * joint, flood = smoothstep(hgt - 0.07, hgt + 0.09, level) * (1.0 - 0.6 * paint);
     alb *= mix(1.45, 0.72, film) * mix(1.0, 0.75, flood) * (lane > 0.5 ? 1.35 : 1.0);
-    float a = clamp(V.y + 0.03 * V.x, 0.0, 1.0), F = 0.035 + 0.965 * pow(1.0 - a, mix(5.2, 4.4, flood)); vec2 rip = 0.0035 * vec2(sin(p.x * 3.1 + uT * 1.3 + mid * 9.0), cos(p.y * 2.7 - uT * 1.1 + big * 11.0)); vec3 N = normalize(N0 + mix(vec3(sl.x, 0.0, sl.y) * mix(0.10, 0.22, film) * near, vec3(rip.x, 0.0, rip.y), flood)); vec3 r = reflect(-V, N); r.y = abs(r.y);
+    float a = clamp(V.y + SLO * V.x, 0.0, 1.0), F = 0.035 + 0.965 * pow(1.0 - a, mix(5.2, 4.4, flood)); vec2 rip = 0.0035 * vec2(sin(p.x * 3.1 + uT * 1.3 + mid * 9.0), cos(p.y * 2.7 - uT * 1.1 + big * 11.0)); vec3 N = normalize(N0 + mix(vec3(sl.x, 0.0, sl.y) * mix(0.10, 0.22, film) * near, vec3(rip.x, 0.0, rip.y), flood)); vec3 r = reflect(-V, N); r.y = abs(r.y);
     vec3 m;
     #ifdef LITE
       m = around(vP, r, mix(3.4, 1.2, flood)) ;
@@ -162,27 +216,34 @@ const LST_PANE = ['attribute vec2 uvw; attribute vec4 aw; attribute vec2 as; var
 // The glass of the shops: what it mirrors, a breath of steam from below where it is warm inside.
 const LST_GLASS = [LST_MOVED + 'attribute vec4 nor; attribute vec4 col; varying vec3 vP, vN; varying float vMist, vTint; void main() { vN = nor.xyz; vP = moved(position, vN); vMist = pow(col.r / 255.0, 2.0); vTint = pow(col.g / 255.0, 2.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.0); }', LST_HEAD + `varying vec3 vN; varying float vMist, vTint;
   void main() { vec3 V = normalize(uCam - vP), N = normalize(vN); if (dot(N, V) < 0.0) N = -N; vec2 q = abs(N.z) > 0.5 ? vP.xy : vP.zy; vec3 n = normalize(N + vec3(vn(q * 0.7) - 0.5, vn(q.yx * 0.8 + 4.0) - 0.5, 0.0) * 0.012); vec3 r = reflect(-V, n); float F = 0.045 + 0.955 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); vec3 m = around(vP, r, 0.3) * F * 1.05; float a = F;
-    float h = vP.y + 0.03 * vP.x; if (vMist > 0.02) { float f = vMist * smoothstep(1.5, 0.1, h + 0.5 * fb(q * 1.7)) * 0.8; m += vec3(0.55, 0.50, 0.44) * f; a = max(a, f); }
+    float h = vP.y + SLO * vP.x; if (vMist > 0.02) { float f = vMist * smoothstep(1.5, 0.1, h + 0.5 * fb(q * 1.7)) * 0.8; m += vec3(0.55, 0.50, 0.44) * f; a = max(a, f); }
     a = 1.0 - (1.0 - a) * (1.0 - vTint); gl_FragColor = vec4(m, a); }`];
 const LST_GLASSY = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const LST_SKY = ['varying vec3 vP, vD; void main() { vD = position; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', LST_HEAD + 'varying vec3 vD; void main() { gl_FragColor = vec4(skyC(normalize(vD)), 1.0); }'];
 
 // ---------- Building ----------
-function lstMat(v, f, defs = {}, o = {}) { const m = new THREE.ShaderMaterial(Object.assign({ vertexShader: v, fragmentShader: f, uniforms: LST.u, defines: Object.assign({ NM: LST.H.mats.length, TAILM: LST.H.names.indexOf('taillamp'), HEADM: LST.H.names.indexOf('headlamp') }, LST.night ? { NIGHT: '' } : {}, defs) }, o)); m.extensions = { derivatives: true }; m.toneMapped = false; LST.mats.push(m); return m; }
+function lstMat(v, f, defs = {}, o = {}) { const m = new THREE.ShaderMaterial(Object.assign({ vertexShader: v, fragmentShader: f, uniforms: LST.u, defines: Object.assign({ SLO: LST.SL.toFixed(4), NM: LST.H.mats.length, TAILM: LST.H.names.indexOf('taillamp'), HEADM: LST.H.names.indexOf('headlamp') }, LST.night ? { NIGHT: '' } : {}, defs) }, o)); m.extensions = { derivatives: true }; m.toneMapped = false; LST.mats.push(m); return m; }
 function lstLevel(lite) { if (LST.lite === lite) return; LST.lite = lite; for (const m of LST.mats) { if (lite) m.defines.LITE = ''; else delete m.defines.LITE; m.needsUpdate = true; } }
 function lstPanes(list) { const n = list.length, P = new Float32Array(n * 12), U = new Float32Array(n * 8), W = new Float32Array(n * 16), S = new Float32Array(n * 8), I = []; list.forEach((q, i) => { const [x, y, z, ux, , , w, h, kind, seed] = q; for (let k = 0; k < 4; k++) { const a = k === 1 || k === 2 ? w : 0, b = k > 1 ? h : 0; P.set([x + ux * a, z + b, -y], (i * 4 + k) * 3); U.set([a - w / 2, b], (i * 4 + k) * 2); W.set([w, h, kind, 0], (i * 4 + k) * 4); S.set([seed, -ux], (i * 4 + k) * 2); } I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uvw', new THREE.BufferAttribute(U, 2)); g.setAttribute('aw', new THREE.BufferAttribute(W, 4)); g.setAttribute('as', new THREE.BufferAttribute(S, 2)); g.setIndex(I); g.computeBoundingSphere(); return g; }
 const lstNight = () => /night/.test(location.hash) || LST.wantNight; // the same avenue at twelve past four in the night
 async function lstBuild(api) {
-  const night = LST.night = !!lstNight(), FILE = 'assets/look-street' + (night ? '-night' : '') + '.js';
-  api.wait('One street: shops, windows, light …'); await Promise.all([api.load(FILE), window.SF_ASSETS && SF_ASSETS.earth_0 ? 0 : api.load('assets/earth.js')]); const D = SF_ASSETS.look_street, H = LST.H = D.head, B = await lstBytes(D.geo); D.geo = ''; const light = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('the light could not be read')); im.src = D.light; });
-  const tl = new THREE.Texture(light); tl.encoding = THREE.sRGBEncoding; tl.generateMipmaps = false; tl.minFilter = tl.magFilter = THREE.LinearFilter; tl.needsUpdate = true; const st = earthStone(); while (!st.whole) await lookBreath(2);
-  LST.u = { uCam: { value: new THREE.Vector3() }, uSt: { value: st }, uCube: { value: null }, uCubeP: { value: new THREE.Vector3(20, 3, 0) }, uL: { value: tl }, uLR: { value: D.range }, uT: { value: 0 }, uAir: { value: 0.0022 }, uGlowK: { value: 1 }, uMir: { value: null }, uMirS: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirOn: { value: 0 }, uM0: { value: new Float32Array(H.mats.flatMap((m, i) => [m[0], m[1], m[2], LST_SHINE[H.names[i]] ?? m[3]])) }, uM1: { value: new Float32Array(H.mats.flatMap((m, i) => [({ gslab: 2, gpark: 0, gasph: 1, gtrack: 5, gkerb: 4, paintw: 6 })[H.names[i]] ?? m[4], m[5], m[6]])) } };
-  const g = LST.g = new THREE.Group(), S2 = LST.S2 = new THREE.Scene(), S2g = LST.S2g = new THREE.Group(), M = { prop: lstMat(LST_VERT, LST_FRAG), shell: lstMat(LST_VERT, LST_FRAG, { LMAP: '' }), ground: lstMat(LST_VERT, LST_GROUND, { LMAP: '' }), decal: lstMat(LST_VERT, LST_GROUND, { LMAP: '', PAINT: '' }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), emit: lstMat(...LST_EMIT), pane: lstMat(...LST_PANE, {}, { side: THREE.DoubleSide }), glass: lstMat(...LST_GLASS, {}, LST_GLASSY), sky: lstMat(...LST_SKY, {}, { side: THREE.BackSide, depthWrite: false }) };
+  const night = LST.night = !!lstNight(), NR = LST.nr = 1;
+  api.wait('One street: shops, windows, light …'); await Promise.all([lstLib(api), api.load('assets/look-street-' + NR + '.js'), window.SF_ASSETS && SF_ASSETS.earth_0 ? 0 : api.load('assets/earth.js')]); const S = LST.set, D = SF_ASSETS['look_street_' + NR], Q = await lstHead(D.head), B = await lstBytes(D.geo), O = D.lights[night ? 1 : 0], H = LST.H = { mats: S.mats, names: S.names, movers: Q.movers }, air = await lstGrid(O.grid, O.grange, Q.grid), tl = lstLightTex(await lstImage(O.light)); LST.SL = Q.sl; LST.air = air;
+  const st = earthStone(); while (!st.whole) await lookBreath(2);
+  LST.u = { uCam: { value: new THREE.Vector3() }, uSt: { value: st }, uCube: { value: null }, uCubeP: { value: new THREE.Vector3(20, 3, 0) }, uL: { value: tl }, uLR: { value: O.range }, uT: { value: 0 }, uAir: { value: 0.0022 }, uGlowK: { value: 1 }, uMir: { value: null }, uMirS: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirOn: { value: 0 }, uM0: { value: new Float32Array(H.mats.flatMap((m, i) => [m[0], m[1], m[2], LST_SHINE[H.names[i]] ?? m[3]])) }, uM1: { value: new Float32Array(H.mats.flatMap((m, i) => [({ gslab: 2, gpark: 0, gasph: 1, gtrack: 5, gkerb: 4, paintw: 6 })[H.names[i]] ?? m[4], m[5], m[6]])) } };
+  const g = LST.g = new THREE.Group(), S2 = LST.S2 = new THREE.Scene(), S2g = LST.S2g = new THREE.Group(), M = { prop: lstMat(LST_VERT, LST_FRAG), shell: lstMat(LST_VERT, LST_FRAG, { LMAP: '' }), room: lstMat(LST_VERT, LST_FRAG, { LMAP: '', ROOM: '' }, { uniforms: Object.assign({}, LST.u, { uL: { value: S.light }, uLR: { value: S.range }, uOpen: { value: S.open } }) }), ground: lstMat(LST_VERT, LST_GROUND, { LMAP: '' }), decal: lstMat(LST_VERT, LST_GROUND, { LMAP: '', PAINT: '' }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), emit: lstMat(...LST_EMIT), pane: lstMat(...LST_PANE, {}, { side: THREE.DoubleSide }), glass: lstMat(...LST_GLASS, {}, LST_GLASSY), sky: lstMat(...LST_SKY, {}, { side: THREE.BackSide, depthWrite: false }) };
   M.emit.userData.glow = true; for (const k in M) if (k !== 'emit') M[k].userData.glow = false; LST.M = M; const add = (geo, mat, mirrored = true) => { const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; g.add(m); let c = null; if (mirrored !== false) { c = new THREE.Mesh(geo, mat); c.matrixAutoUpdate = false; S2g.add(c); if (mirrored === 'cube') { c.visible = false; LST.parts.push(c); } } return m; };
-  LST.go = {}; const go = {}; for (const p of H.parts) { const [G, E] = lstPart(B, p, H), mv = /^m[vg]_/.test(p.n) ? p.n.slice(3) : null; if (mv) { const Q = go[mv] || (go[mv] = lstMoverMats(mv, H.movers[mv])), o = LST.go[mv]; for (const [q, mat, r] of [[G, p.k === 'glass' ? Q.glass : Q.prop, p.k === 'glass' ? 6 : 0], [E, Q.emit, 0]]) if (q) { if (!q.boundingSphere) q.computeBoundingSphere(); const m = add(q, mat, p.k !== 'glass'); m.name = p.n; m.renderOrder = r; o.geo.push([q, q.boundingSphere.center.clone()]); } o.par.push(...S2g.children.filter(m => o.geo.some(e => e[0] === m.geometry) && !o.par.includes(m))); await lookBreath(1); continue; } if (G) { const m = add(G, M[p.k], p.k === 'glass' ? false : p.k === 'ground' || p.k === 'decal' ? 'cube' : true); m.name = p.n + p.c; if (p.k === 'glass') m.renderOrder = 5; if (p.k === 'decal') m.renderOrder = 1; } if (E) { E.computeBoundingSphere(); add(E, M.emit).name = 'emit-' + p.n + p.c; } await lookBreath(1); }
-  add(lstPanes(H.panes), M.pane).name = 'panes'; LST.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), M.sky); LST.sky.frustumCulled = false; LST.sky.renderOrder = -10; g.add(LST.sky); LST.sky2 = LST.sky.clone(); S2g.add(LST.sky2); S2.add(S2g); S2.matrixAutoUpdate = S2g.matrixAutoUpdate = false;
+  // every piece to its place: what is drawn alike and stands near each other becomes one mesh
+  const bins = new Map(), put = (what, mat, c, mv, job) => { const k = (mv || '') + '|' + mat + '|' + c; if (!bins.has(k)) bins.set(k, { what, mat, c, mv, jobs: [] }); bins.get(k).jobs.push(job); }, piece = x => { let c = 0; while (c < Q.cut.length - 2 && x >= Q.cut[c + 1]) c++; return c; }, away = mv => mv && night && mv !== 'van'; let at = 0;
+  Q.own.forEach((one, i) => { if (!one) return; const [id, M, mv, tint] = Q.place[at++], o = S.lib[id], k = O.on.k[i]; if (away(mv)) return; const c = mv ? 0 : o.kind === 'back' ? -1 : piece(M[0] * o.x + M[1] * o.y + M[3]), job = { M, k, kind: o.kind, tint: tint ? tint.map(Math.sqrt) : null, far: o.kind === 'back' ? (night ? [0.10, 0.12, 0.17] : [1, 1, 1]) : null }; let e = o.emit; if (e && o.kind === 'back' && night) e = lstSift(e, v => (v >> 2) * 7919 % 100 < 16);
+    if (o.prop) put('prop', 'prop', c, mv, { ...job, q: o.prop }); if (o.shell) put('room', 'room', c, mv, { ...job, q: o.shell }); if (o.glass) put('glass', 'glass', c, mv, { ...job, q: o.glass }); if (e) k < 0.06 ? put('prop', 'prop', c, mv, { ...job, q: e, dark: true }) : put('emit', 'emit', c, mv, { ...job, q: e }); });
+  for (const p of Q.parts) { const mv = /^m[vg]_/.test(p.n) ? p.n.slice(3) : null; if (away(mv)) continue; const q = lstPart(B, p), on = O.on.groups, c = mv ? 0 : p.c, job = { M: null, k: 1, on, kind: 'own' }; if (p.k !== 'prop') { put(p.k === 'glass' ? 'glass' : 'flat', p.k, c, mv, { ...job, q }); continue; } const a = lstSift(q, i => !S.shine[q.m[i]]), e = lstSift(q, i => S.shine[q.m[i]] && on[q.grp[i]] >= 0.06), d = lstSift(q, i => S.shine[q.m[i]] && on[q.grp[i]] < 0.06); if (a) put('prop', 'prop', c, mv, { ...job, q: a }); if (e) put('emit', 'emit', c, mv, { ...job, q: e }); if (d) put('prop', 'prop', c, mv, { ...job, q: d, dark: true }); }
+  LST.go = {}; const go = {}; for (const b of bins.values()) { const G = lstWeld(b.jobs, b.what, air, S); await lookBreath(1); if (b.mv) { const N = go[b.mv] || (go[b.mv] = lstMoverMats(b.mv, Q.movers[b.mv])), o = LST.go[b.mv], n = S2g.children.length, m = add(G, N[b.mat], b.mat !== 'glass'); m.name = b.mv; m.renderOrder = b.mat === 'glass' ? 6 : 0; o.geo.push([G, G.boundingSphere.center.clone()]); o.par.push(...S2g.children.slice(n)); continue; }
+    const m = add(G, M[b.mat], b.mat === 'glass' ? false : b.mat === 'ground' || b.mat === 'decal' ? 'cube' : true); m.name = b.mat + b.c; m.renderOrder = b.mat === 'glass' ? 5 : b.mat === 'decal' ? 1 : 0; }
+  bins.clear(); const panes = Q.panes.map((q, i) => [...q.slice(0, 8), O.on.panes[i], q[8]]);
+  add(lstPanes(panes), M.pane).name = 'panes'; LST.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), M.sky); LST.sky.frustumCulled = false; LST.sky.renderOrder = -10; g.add(LST.sky); LST.sky2 = LST.sky.clone(); S2g.add(LST.sky2); S2.add(S2g); S2.matrixAutoUpdate = S2g.matrixAutoUpdate = false;
   const [wx, wz] = LST.at; g.position.set(wx, 0, wz); g.rotation.y = -LST.a; g.updateMatrixWorld(true); { const c = Math.cos(LST.a), s = Math.sin(LST.a); g.position.set(wx - c * LST.x0, 0, wz - s * LST.x0); } g.updateMatrixWorld(true); g.matrixAutoUpdate = false; S2g.matrix.copy(g.matrixWorld); S2.updateMatrixWorld(true); LST.inv = new THREE.Matrix4();
-  const e = new THREE.WebGLCubeRenderTarget(1, { type: THREE.HalfFloatType }); LST.u.uCube.value = e.texture; lstLevel(api.lite); if (LST.night) for (const n in LST.go) if (n !== 'van') { const own = new Set(LST.go[n].geo.map(e => e[0])); for (const G of [g, S2g]) for (const m of [...G.children]) if (own.has(m.geometry)) m.removeFromParent(); delete LST.go[n]; } /* at night the baker's van is the only one about */ lstOnly(null); lstPhoto(api, 20); api.wait('The people of the street …'); await lstFolk(api); await lstCrew(); lstBoards(); g.updateMatrixWorld(true); S2.updateMatrixWorld(true); g.updateMatrixWorld = () => {}; S2.matrixWorldAutoUpdate = false; /* nothing of the street itself ever moves: the shader carries what drives, the people see to themselves */ LST.ready = true;
+  const e = new THREE.WebGLCubeRenderTarget(1, { type: THREE.HalfFloatType }); LST.u.uCube.value = e.texture; lstLevel(api.lite); lstOnly(null); lstPhoto(api, 20); api.wait('The people of the street …'); await lstFolk(api); await lstCrew(); lstBoards(); g.updateMatrixWorld(true); S2.updateMatrixWorld(true); g.updateMatrixWorld = () => {}; S2.matrixWorldAutoUpdate = false; /* nothing of the street itself ever moves: the shader carries what drives, the people see to themselves */ LST.ready = true;
   const [sx, sz] = lstWorld(3.2, -8.3); return { now: g, walk: { x: sx, z: sz, yaw: Math.atan2(26.8, -12.8) + LST.a, eye: 1.65, speed: 1.9, fov: 52, ground: lstGround, free: lstFree }, update: lstUpdate };
 }
 function lstPhoto(api, x) { // the street photographed from its middle, for everything that shines
