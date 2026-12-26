@@ -94,7 +94,7 @@ function lpicSize() { // half size for shadows and the first glow, then halves o
 }
 // What a room wants from the new picture: api.look({ pic: { exp, con, sat, local, warm, cool, glow, haze: [how thick, from where, how much], ao, size: [near, far] } }).
 const LP_USUAL = { exp: 1, con: 1.12, sat: 1.06, local: 0.2, warm: [1.02, 1, 0.975], cool: [0.94, 1, 1.09], glow: 0.075, haze: [0, 0, 0], ao: 1, size: [0.35, 1.6], edge: 0.24 }, LP_TOWN = { exp: 1.75, con: 1.32, sat: 1.22, local: 0.2, warm: [1.05, 1, 0.95], cool: [0.90, 0.99, 1.13], glow: 0.07, haze: [0.010, 6, 0.40], ao: 1, size: [0.4, 2.2], edge: 0.2 };
-const LP_ROOM = { street: { haze: [0.013, 10, 0.42], glow: 0.09 } }; // what a room gets from here, unless it says otherwise itself
+const LP_ROOM = { face: { sat: 0.86, con: 1.05, local: 0.16, warm: [1.005, 1, 0.99], cool: [0.96, 1, 1.05] }, street: { haze: [0.013, 10, 0.42], glow: 0.09 } }; // what a room gets from here, unless it says otherwise itself
 function lpicWants() { const A = LKR.draw, w = Object.assign({}, A ? LP_USUAL : LP_TOWN, A && LP_ROOM[LKR.id], A && A.film.pic), F = LPIC.film; F.exp.value = R.renderer.toneMappingExposure * w.exp; F.con.value = w.con; F.sat.value = w.sat * (A ? A.film.sat ?? 1 : 1); F.local.value = w.local; F.warm.value.set(...w.warm); F.cool.value.set(...w.cool); F.edgeDark.value = w.edge; return w; }
 const lpicOn = () => LPIC.side[lookOld() ? 'old' : 'now'] && !!POST.w && !G.flight;
 function lpicDraw() {
