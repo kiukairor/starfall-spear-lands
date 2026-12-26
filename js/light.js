@@ -277,13 +277,8 @@ function lightInit() {
     const S = R.renderer.shadowMap, cast = S.render; S.render = function () { const due = this.autoUpdate || this.needsUpdate; LIGHT.casting = true; if (due) decorShade(true); try { return cast.apply(this, arguments); } finally { LIGHT.casting = false; if (due) decorShade(false); } }; }
   { // where a hidden thing stands is not worked out while the picture is drawn: in the old wood 2,500 of 3,400 parts are hidden. Code that asks (getWorldPosition, updateMatrixWorld) gets the answer as before.
     // Bones that move a body outside their own hidden group are the exception.
-    const P = THREE.Object3D.prototype, all = P.updateMatrixWorld, alone = o => { if (o.alone === undefined) { let bone = false, skin = false; o.traverse(q => { bone = bone || !!q.isBone; skin = skin || !!q.isSkinnedMesh; }); o.alone = skin || !bone; } return o.alone; };
-    LIGHT.swap = on => { const f = on ? lite : all; if (P.updateMatrixWorld !== f) P.updateMatrixWorld = f; }; // the other levels keep three.js's own, without a detour at every one of 2,500 parts
-    const lite = function (force) {
-      if (!LIGHT.drawing) return all.call(this, force); if (this.matrixAutoUpdate) this.updateMatrix();
-      if (this.matrixWorldNeedsUpdate || force || this.late) { if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; if (this.late) this.late = false; force = true; }
-      const C = this.children; for (let i = 0, n = C.length; i < n; i++) { const c = C[i]; if (!c.visible && !c.isBone && alone(c)) { if (force && !c.late) c.late = true; } else if (c.matrixWorldAutoUpdate === true || force === true) c.updateMatrixWorld(force); }
-    }; }
+    const alone = o => { if (o.alone === undefined) { let bone = false, skin = false; o.traverse(q => { bone = bone || !!q.isBone; skin = skin || !!q.isSkinnedMesh; }); o.alone = skin || !bone; } return o.alone; };
+    const hid = o => LIGHT.drawing && !o.isBone && alone(o); LIGHT.swap = on => { PLACED.skip = on ? hid : null; }; } // js/placed.js asks; the other levels work out everything, without a detour at every one of 2,500 parts
   const run = window.frame; window.frame = function (ts) { // evenly every second picture of the screen, never 40 now and 25 then (screens of 60, 90 and 120: 30; of 75: 37)
     lightAsked();
     if (LIGHT.on && ts >= LIGHT.last && ts - LIGHT.last < 25.5 || LIGHT.on && LIGHT.until && lightWaits()) return; /* nextPicture (js/game.js) has asked for the next one already */ LIGHT.last = ts; const t = performance.now(); run(ts); SPEED.busy = (SPEED.busy || 0) * 0.9 + (performance.now() - t) * 0.1;
