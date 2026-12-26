@@ -34,9 +34,9 @@ const SKY_REAL = `
 
   // A world in the sky: only its lit side shines through the air; its dark side is the sky itself by day, and a hole in the stars by night.
   vec4 planet(vec3 d, vec4 body, vec3 c1, vec3 c2, float rings) { // rgb: its light, a: what it covers
-    vec3 C = body.xyz; float rho = body.w, b = dot(d, C), disc = b * b - (1.0 - rho * rho), ts = 1e5, edge = smoothstep(-0.0007, 0.0007, disc);
+    vec3 C = body.xyz; float rho = body.w, b = dot(d, C), disc = b * b - (1.0 - rho * rho), ts = 1e5, soft = max(0.0007, 0.0060 * rho), edge = smoothstep(-soft, soft, disc); // a large one gets a softer edge: the sky is a painted panorama, and a hard one stood in it as a staircase
     vec3 L = normalize(sunDir + vec3(0.0, 0.12, 0.0) - C * 0.35); vec4 res = vec4(0.0);
-    if (disc > -0.0007 && b > 0.0) {
+    if (disc > -soft && b > 0.0) {
       ts = b - sqrt(max(disc, 0.0)); vec3 n = (d * ts - C) / rho, ax = normalize(cross(ringN, vec3(0.0, 0.0, 1.0)));
       float lat = dot(n, ringN), lon = dot(n, ax), w = puff(vec2(lon * 2.6 + time * 0.001, lat * 8.0)) - 0.5, bands = fbm(vec2(lat * 8.0 + w * 1.3, 3.7 + lon * 0.5)), fine = puff(vec2(lon * 7.0, lat * 34.0 + w * 5.0));
       vec3 col = mix(c2, c1, smoothstep(0.28, 0.68, bands)) * (0.86 + 0.28 * fine);

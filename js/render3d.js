@@ -979,7 +979,7 @@ function syncOutposts() {
     R.world.add(R.ship);
     R.shipKey = shipKey;
   }
-  R.ship.userData.ship.visible = !empty && !PASS.alone; /* js/fifth.js: that night she has not come yet */ syncYard(empty);
+  R.ship.userData.ship.visible = !empty && !PASS.alone && !(G.title && TITLE.own); /* js/fifth.js: that night she has not come yet */ syncYard(empty);
   if (empty) { /* nothing stands here now */ }
   else if (repaired && !G.aboard && hoverShip(R.ship)) { /* Kesh: she keeps pace with the convoy (js/longroad.js) */ }
   else if (repaired && !G.aboard) {
