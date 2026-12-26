@@ -383,7 +383,7 @@ function stepVault(dt, c) {
 const HAND_GOES = { sentry: [82.6, 43.4, Math.PI], winder: [97, 34.4, Math.PI], walker: [104, 24.2, Math.PI] };
 function bkHand(L) { if (BK.cut || BK.step !== 'g_out' || BK.out.door) return; KN.say.length = 0; const H = BK.out.hands || (BK.out.hands = {}); if (!Object.keys(H).length) ntell('G53'); H[L.id] = 1; if (bkSnd()) voice('triangle', 294, 290, 1.4, 0.12, 0, 0, 0.01); cutTo(() => { heroPut(HALL.stair.x, 45.6, 0); lwSet('blind'); for (const q of LW.list) if (H[q.id]) { const g = HAND_GOES[q.id]; q.x = g[0]; q.z = g[1]; q.a = q.body = q.turn = g[2]; } BK.out.t = Math.min(BK.out.t, 25); }, 0.5); }
 function stepOut(dt, c) {
-  const O = BK.out, h = hallMe(), p = G.player; if (!O) return; O.t += dt; if (!p.under && !O.up) { O.up = O.t; nOnce('G52'); }
+  const O = BK.out, h = hallMe(), p = G.player; if (!O) return; O.t += dt; if (!p.under && !O.up) { O.up = O.t; nOnce('G52'); if (kindly()) hallDoor('grille', false); } // whoever is up stays up: the way to the door led some of them down the stair again
   if (!O.blow && O.up && (h.x > 104 && h.x < 127 || O.t - O.up > 42)) { O.blow = 0.01; waveToGlass(() => 0); }
   if (O.blow) { const was = O.blow; O.blow += dt; if (was < HALL_FILM.strike && O.blow >= HALL_FILM.strike) { LW.deaf = 8; shakeCamera(9); if (h.x < 121) { KN.say.length = 0; ntell('G54'); } } }
   if (!O.door && O.blow > HALL_FILM.struck && h.x > 116.6 && (!Voice.now || (O.hold = (O.hold || 0) + dt) > 1.6)) { // "Now. Run." is said to the end, however near the door one is
@@ -394,7 +394,7 @@ function stepOut(dt, c) {
 function eyeSeen() { if (Math.cos(R.cam.yaw) > 0.1) return false; const s = project(HALL.parts.wave[0] + 1, 9, 32); return !!s && s.x > 0 && s.y > 0 && s.x < window.innerWidth && s.y < window.innerHeight; }
 function startEye() { BK.eye = { t: 0, on: 0, n: (BK.eye ? BK.eye.n : 0) + 1 }; eyeAtGlass(() => { const E = BK.eye; if (E && E.on < 2 && E.n < 2) { const n = E.n; ntell('G55'); BK.eye = null; BK.out.door = 0.01; BK.out.told = 1; hallLater(4, () => { if (!BK.eye && BK.step === 'g_out') { startEye(); BK.eye.n = n + 1; } }); return; } outOver(); }); }
 function outOver() { // the porch: a captain with his back to the Hall, a doctor out of breath, and a sky
-  if (BK.step !== 'g_out' || BK.done) return; BK.done = 1; LW.quiet = false; lampsBack(() => 0); hallHours(false); lwSet('rest'); hpPut('brann', 126, 30.2, 0); hpPut('oren', 116, 33.4, 0); hpGo('oren', [[120, 32.6], [124.4, 33.8]], 3.4, q => { q.a = Math.PI; });
+  if (BK.step !== 'g_out' || BK.done) return; BK.done = 1; hallDoor('grille', true); LW.quiet = false; lampsBack(() => 0); hallHours(false); lwSet('rest'); hpPut('brann', 126, 30.2, 0); hpPut('oren', 116, 33.4, 0); hpGo('oren', [[120, 32.6], [124.4, 33.8]], 3.4, q => { q.a = Math.PI; });
   hallLater(2.6, () => { const end = () => { BK.done = 0; zapSit(''); scoreRelease(); chapterMark('g_out'); }; if (BK.step !== 'g_out') return; playDialogue([NL.G56, NL.G57, NL.G58], end); });
 }
 
