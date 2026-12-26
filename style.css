@@ -109,6 +109,10 @@ body.opening #opening i::after, #landing.on i::after { content: ''; position: ab
 #landing span { font-family: var(--display); font-size: clamp(34px, 5vw, 104px); line-height: 1.04; font-weight: 800; letter-spacing: -0.03em; word-spacing: 0.07em; text-align: center; text-wrap: balance; max-width: 88vw; color: #12161c; }
 #landing em { font-family: var(--display); font-style: normal; font-size: clamp(20px, 1.9vw, 38px); line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; word-spacing: 0.07em; margin: 0.35em 0 0.5em; color: #12161c; } #landing em:empty { display: none; }
 #landing i { background: rgba(18, 22, 28, 0.22); } #landing i b { background: #12161c; }
+/* the way up into space: the cloud one flew into turns into the night, with a few stars */
+#landing.up:not(.quiet)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 746px 413px, rgba(214, 224, 244, 0.75) 0.7px, transparent 1.4px), radial-gradient(circle at 76px 28px, rgba(214, 224, 244, 0.55) 1px, transparent 1.7px), radial-gradient(circle at 235px 540px, rgba(214, 224, 244, 0.75) 1px, transparent 1.7px), radial-gradient(circle at 806px 184px, rgba(244, 226, 196, 0.75) 1.4px, transparent 2.1px), radial-gradient(circle at 34px 856px, rgba(214, 224, 244, 0.75) 0.7px, transparent 1.4px), radial-gradient(circle at 176px 325px, rgba(214, 224, 244, 0.75) 0.8px, transparent 1.5px), radial-gradient(circle at 873px 628px, rgba(214, 224, 244, 0.75) 0.8px, transparent 1.5px), radial-gradient(circle at 190px 261px, rgba(214, 224, 244, 0.95) 0.8px, transparent 1.5px), radial-gradient(circle at 845px 894px, rgba(214, 224, 244, 0.75) 1px, transparent 1.7px), radial-gradient(circle at 605px 1180px, rgba(214, 224, 244, 0.75) 1.4px, transparent 2.1px), radial-gradient(circle at 875px 1234px, rgba(196, 190, 240, 0.55) 0.8px, transparent 1.5px), radial-gradient(circle at 338px 485px, rgba(196, 190, 240, 0.95) 0.8px, transparent 1.5px), radial-gradient(circle at 174px 102px, rgba(214, 224, 244, 0.75) 0.8px, transparent 1.5px), radial-gradient(circle at 710px 305px, rgba(196, 190, 240, 0.75) 1px, transparent 1.7px), radial-gradient(circle at 423px 911px, rgba(196, 190, 240, 0.4) 0.7px, transparent 1.4px), radial-gradient(circle at 900px 1213px, rgba(244, 226, 196, 0.55) 0.8px, transparent 1.5px), radial-gradient(circle at 214px 134px, rgba(244, 226, 196, 0.55) 0.8px, transparent 1.5px), radial-gradient(circle at 258px 686px, rgba(214, 224, 244, 0.75) 0.7px, transparent 1.4px), radial-gradient(circle at 60px 95px, rgba(196, 190, 240, 0.75) 0.7px, transparent 1.4px), radial-gradient(circle at 677px 45px, rgba(244, 226, 196, 0.4) 0.8px, transparent 1.5px), radial-gradient(circle at 321px 848px, rgba(244, 226, 196, 0.75) 0.8px, transparent 1.5px), radial-gradient(ellipse 90% 80% at 50% 44%, #16233f 0%, #0c1428 48%, #050811 100%); background-size: 911px 771px, 911px 771px, 911px 771px, 911px 771px, 911px 771px, 911px 771px, 911px 771px, 911px 771px, 911px 771px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 1307px 1167px, 100% 100%; animation: up-night 0.6s ease-out backwards; }
+@keyframes up-night { from { opacity: 0; } to { opacity: 1; } }
+#landing.up :is(span, em) { color: var(--paper); } #landing.up i { background: rgba(230, 223, 208, 0.16); } #landing.up i b { background: var(--paper); }
 #landing.quiet > * { display: none; }
 /* coming home at the very end: the cloud before it and the film after it lie between the same two bars */
 #landing.quiet.bars::before, #landing.quiet.bars::after { content: ''; position: absolute; left: 0; right: 0; height: 10.5vh; background: #000; }
@@ -437,7 +441,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #too-dark { margin: 0; font-size: clamp(18px, 1.35vw, 22px); line-height: 1.2; white-space: nowrap; color: rgba(236, 230, 217, 0.78); text-shadow: 0 1px 8px rgba(6, 7, 10, 0.95); }
 #pause-screen { transition: background 0.3s; }
 body:has(#pause-screen:not(.hidden)):not(.brightening) :is(#hud, #overlay, #flight-hud, #prism-hud, #lesson, #captain-chip) { visibility: hidden; } /* nothing of the game reads through the page */
-body.brightening #pause-screen { background: none; } body.brightening :is(.pause-side, .pause-challenge, .pause-set, #speed-line) { opacity: 0; } body.brightening .pause-bright { text-shadow: 0 1px 8px #000, 0 0 3px #000; }
+body.brightening #pause-screen { background: none !important; } body.brightening :is(.pause-side, .pause-challenge, .pause-set, #speed-line) { opacity: 0; } body.brightening .pause-bright { text-shadow: 0 1px 8px #000, 0 0 3px #000; }
 .pause-set .btn:hover:not(:disabled), .pause-set .btn:focus-visible { border-color: var(--brass-text); background: none; }
 @media (max-width: 620px) { .pause-set { grid-template-columns: 1fr; } }
 #pause-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(9px, 1.7vh, 16px) 26px; text-align: left; font-size: clamp(20px, 1.4vw, 24px); color: var(--bone); }
@@ -688,19 +692,19 @@ body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 
 /* ---------- Captain's mode (js/captain.js) ---------- */
 #captain-screen { z-index: 36; }
-#captain-screen .panel { width: 860px; }
-#captain-screen p { margin: 0 0 10px; color: var(--muted); font-size: 18px; }
+#captain-screen .panel { width: min(980px, 94vw); }
+#captain-screen p { margin: 0 0 10px; color: var(--muted); font-size: 20px; }
 #captain-shut { position: absolute; right: 14px; top: 10px; font: inherit; font-size: 32px; line-height: 1; color: #fff; background: none; border: 0; cursor: pointer; }
 #captain-word { font: inherit; font-size: 28px; text-align: left; width: 280px; padding: 8px 14px; margin: 6px 10px 6px 0; color: #fff; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); border-radius: 6px; text-transform: uppercase; }
 #captain-word::placeholder { text-transform: none; color: rgba(255, 255, 255, 0.45); font-size: 21px; }
 #captain-no { min-height: 26px; color: #ff9a8a; font-size: 19px; }
 #captain-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-#captain-list { height: 44vh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
+#captain-list { height: 50vh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
 #captain-list.end, #captain-list.films { grid-template-columns: 1fr; }
 #captain-list h3 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 21px; color: var(--gold); }
-#captain-list .btn { text-align: left; margin: 0; } #captain-list.worlds .btn { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; word-spacing: 0.07em; } #captain-list.worlds small { font: 400 17px/1.3 var(--face); letter-spacing: 0; word-spacing: 0; margin-top: 3px; }
-#captain-list small { display: block; font-size: 15px; font-weight: 400; opacity: 0.75; }
-#captain-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } #captain-set .btn { font-size: 16px; padding: 6px 12px; margin: 0; }
+#captain-list .btn { text-align: left; margin: 0; } #captain-list.worlds .btn { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; word-spacing: 0.07em; } #captain-list.worlds small { font: 400 clamp(18px, 1.3vw, 21px)/1.3 var(--face); letter-spacing: 0; word-spacing: 0; margin-top: 3px; }
+#captain-list small { display: block; font-size: 18px; font-weight: 400; opacity: 0.75; }
+#captain-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } #captain-set .btn { font-size: 18px; padding: 6px 12px; margin: 0; }
 #captain-chip { position: fixed; left: 76px; top: 24px; z-index: 9; pointer-events: none; white-space: pre; font-size: 16px; font-weight: 500; color: var(--brass-text); background: rgba(10, 11, 14, 0.6); padding: 3px 16px; }
 #starmap { width: auto; max-width: 100%; max-height: 50vh; margin: 0 auto; }
 /* The Gate pulls the ship down: the cockpit goes red. */

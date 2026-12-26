@@ -161,8 +161,8 @@ function readySheet(id, el, night, up) {
   LANDING.told = !!G.told;
 }
 // What stands on the cover: the title of the world, its name below; on the way up the title of the way between them, and where it goes.
-function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; }
-function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); landWords(id); if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
+function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); }
+function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); landWords(id, up); if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
   const Y = READY, now = performance.now(), from = Y.from || now, sheet = +$('cloud').style.opacity > 0.5 || dark || el.classList.contains('quiet'), wait = !sheet && readyKnown(id) && now - from < READY_SHORT; Y.due = wait ? from + READY_SHORT : 0; Y.up = sheet ? 0 : Y.due || now;
   el.style.animationDelay = wait ? Math.round(Y.due - now) + 'ms' : ''; el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
 }
@@ -230,12 +230,12 @@ function readyWorld(id, { name = id, bar = 0 } = {}) { // name: under which the 
 
 // A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
 function readyUp(id, go) { // the two worlds as they look from above are painted first, one per picture (js/mood.js)
-  if (READY.off) { go(); return; } readyCover(id, false, true); landWords(id, true); READY.building = true;
+  if (READY.off) { go(); return; } readyCover(id, false, true); READY.building = true;
   readyRun([() => { worldSkin(G.planet); }, () => { worldSkin(PLANET_BY_ID[id]); }, () => { buildSculpt('fighter'); }, () => { READY.building = false; go(); }]);
 }
 { const was = window.startFlight; window.startFlight = function (to) {
   const Y = READY; was.apply(this, arguments); if (Y.off || G.title || !G.flight || G.told) return; // what is told at the stones begins in the dark, by a clock of its own
-  readyCover(to.id, !!G.flight.beast); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; readyHush(); const F = G.flight, el = $('landing'); landWords(to.id, true);
+  readyCover(to.id, !!G.flight.beast, true); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; readyHush(); const F = G.flight, el = $('landing');
   readyBegin('flight', { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; if (G.flight === F) readyOff(); readySpeak(); } });
 }; }
 
