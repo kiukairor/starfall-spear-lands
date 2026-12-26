@@ -12,6 +12,7 @@
 const WT = { k: 0, on: null, got: {}, near: null, off: 0, scr: 0, big: 0, page: null, key: '', boxT: 0, left: 0, top: 0, lines: [] };
 const WT_RING = 0.15, WT_HOLD = 0.075; // how far from the middle (as an angle) a thing gets its ring and is seen: anywhere in the glass. On Starbreaker it must stand in the middle of it, twice as long, and without a pause.
 const kindly = () => lwLevel() !== LW_LEVEL.breaker; // Stargazer and Explorer lead by the hand: a ten-year-old player manages every step at the first try
+const ledHere = () => kindly() || guided(); // the words, the marks and the lights: also on Starbreaker for whoever is guided. What the Hall allows stays a matter of the level
 const wtHard = () => !kindly() && BK.step === 'g_watch', wtHold = () => (wtHard() ? WT_HOLD : WT_RING), wtNeed = w => (wtHard() ? w.hard || w.need : w.need);
 const NOTES = ['walker', 'brann', 'dark', 'hen']; // the first three make the plan; the hen is for those who look twice
 const glassOwned = () => !!G.prog && !!G.planet && G.planet.id === 'glacius' && !!chapterOf('glacius').glass;
