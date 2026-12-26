@@ -264,6 +264,8 @@ function syncRide(u) {
 // It follows the way you go, not the nose, so in a slide you see the side of your own kart. It hangs back a little, looks into the
 // bend, leans in with you, and it only shakes when something happens.
 const KART_CAMERA = { pitch: 0.3, dist: 7.4 }, KV = new THREE.Vector3(), KL = new THREE.Vector3();
+// How far a point is inside the convoy, or inside Old Smoke beside it, with room round them for a lens; below zero outside. Round at both ends, so that a lens swings round a corner and does not have to choose a side.
+function wagonWall(x, z) { const round = (a, b, m, r) => r - Math.hypot(x - clamp(x, a + r, Math.max(a, b - r)), z - m); let d = round(CV.x0 - 2.8, CV.x1 + 3, CV.mid, 5.2); if (SMOKE.on) d = Math.max(d, round(SMOKE.x - SMOKE.half[0] - 1.8, SMOKE.x + SMOKE.half[0] + 1.8, SMOKE.z, SMOKE.half[1] + 1.5)); return d; }
 function kartCamera(dt) {
   if (VEHICLES[G.kart.kind].road) { wheelCamera(dt); return; } // js/wheelview.js
   const k = G.kart, p = G.player, c = R.cam, V = VEHICLES[k.kind] || VEHICLES.kart, sail = k.kind === 'sail', x = p.x / PX, z = p.y / PX; let C = R.ride;
@@ -275,10 +277,11 @@ function kartCamera(dt) {
   const look = KL.set(x + fx * 2.6 * v + rx * C.side * 1.5, 1.15 + C.gy + air * 0.75 + dip * 0.6, z + fz * 2.6 * v + rz * C.side * 1.5);
   C.lean.x += ((ask && ask.towards ? clamp((ask.towards.x / PX - x) / 3, -4, 4) : 0) - C.lean.x) * Math.min(1, dt * 2); C.lean.z += ((ask && ask.towards ? clamp((ask.towards.y / PX - z) / 3, -4, 4) : 0) - C.lean.z) * Math.min(1, dt * 2); look.x += C.lean.x; look.z += C.lean.z;
   // Not through rock or a roof: slide closer, quickly in and slowly out.
-  const flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist; let q = 1; for (let s = 0.6; s <= flat; s += 0.35) { const X = look.x - fx * s, Z = look.z - fz * s, y = look.y + height * s / flat; if (terrainY(X, Z) + 0.5 > y || (R.roof && caveDist(X, Z) < 1.4 && y > hillAt(X, Z) + 2.6)) { q = Math.max(1.6, s - 0.7) / flat; break; } }
+  const flat = Math.cos(pitch) * dist, height = Math.sin(pitch) * dist, road = sail && typeof CV !== 'undefined' && onRoad(), ahead = road ? Math.hypot(look.x - x, look.z - z) : 0, ground = (X, Z) => terrainY(X, Z) - (road ? deckAt(X, Z) : 0) /* the wagons are taken care of below */; let q = 1; for (let s = ahead + 0.6; s <= flat; s += 0.35) { const X = look.x - fx * s, Z = look.z - fz * s, y = look.y + height * s / flat; if (ground(X, Z) + 0.5 > y || (R.roof && caveDist(X, Z) < 1.4 && y > hillAt(X, Z) + 2.6)) { q = Math.max(ahead + 1.6, s - 0.7) / flat; break; } }
   C.q += (q - C.q) * Math.min(1, dt * (q < C.q ? 16 : 2.4));
-  const pos = KV.set(look.x - fx * flat * C.q - rx * C.side * 1.2, look.y + height * C.q - air * 0.3 + dip, look.z - fz * flat * C.q - rz * C.side * 1.2); pos.y = Math.max(pos.y, terrainY(pos.x, pos.z) + 0.6);
-  if (sail && typeof CV !== 'undefined' && onRoad() && pos.x > CV.x0 - 3 && pos.x < CV.x1 + 4 && Math.abs(pos.z - CV.mid) < 5.6) pos.z = CV.mid + (Math.sign(z - CV.mid) || 1) * 5.6; // the camera does not climb aboard either
+  const pos = KV.set(look.x - fx * flat * C.q - rx * C.side * 1.2, look.y + height * C.q - air * 0.3 + dip, look.z - fz * flat * C.q - rz * C.side * 1.2); pos.y = Math.max(pos.y, ground(pos.x, pos.z) + 0.6);
+  if (road) { // beside the convoy the lens slides along the wagons and never climbs aboard; steering at them it stays behind you, because what you look at is no longer inside a wagon
+    const dx = x - pos.x, dz = z - pos.z, l = Math.hypot(dx, dz) || 1, L = C.lens || (C.lens = {}), at = lensAlong(L, x, z, dx / l, dz / l, l, wagonWall, dt, pos.y, 4.2); pos.set(at[0], pos.y + L.up, at[1]); }
   if (C.in < 1) { const e = easeIO(C.in); pos.lerpVectors(C.pos, pos, e); look.lerpVectors(C.look, look, e); }
   c.pos.copy(pos); c.look.copy(look); c.ready = true; const u = sail ? 0.55 + v * 0.6 : Math.abs(k.speed) / (V.top * PX);
   aimCamera(c, dt, CAMERA_FOV + 16 * Math.min(1, u) + (k.boostT > 0 ? 9 : 0) - (G.focusT > 0 ? 5 : 0), k.boostT > 0 ? 9 : 5, C.roll);
