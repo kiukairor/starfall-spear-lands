@@ -3,18 +3,20 @@
 LKR.order = ['toy'];
 const TOY_LEVELS = ['high', 'mid', 'low', 'light'];
 function toyCount() { const e = lookE('toy-got'); e.querySelector('b').textContent = TC.got; e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); }
-function toyWords(more) { const k = (a, b) => `<kbd>${a}</kbd>${b}`; lookE('toy-keys').innerHTML = k('W A S D', 'run') + k('Space', 'jump, longer is higher') + k('Shift', 'faster') + k('Mouse', document.pointerLockElement ? 'look round' : 'click, then look round') + '<small>' + k('C', 'he or she') + k('R', 'from the start') + k('G', `graphics: ${gfxLevel().name}`) + k('H', 'words off') + '</small>'; lookE('toy-keys').classList.toggle('less', !more); }
+function toyWords(more) { const k = (a, b) => `<kbd>${a}</kbd>${b}`; lookE('toy-keys').innerHTML = k('W A S D', 'run') + k('Space', 'jump, longer is higher') + k('Shift', 'faster') + k('Mouse', document.pointerLockElement ? 'look round' : 'click, then look round') + '<small>' + k('C', 'he or she') + k('R', 'from the start') + k('G', `graphics: ${gfxLevel().name}`) + k('H', 'words') + '</small>'; lookE('toy-keys').classList.toggle('less', !more); }
 function toyWon() { const t = TC.clock, m = Math.floor(t / 60), s = Math.floor(t % 60), n = TC.marbles.length; setTimeout(() => { const e = lookE('toy-end'); e.innerHTML = `<b>${TC.got === n ? 'Every single marble!' : 'You made it!'}</b><span>${TC.got} of ${n} marbles, ${m ? m + ' min ' : ''}${s} s. The box has a new dancer.</span><span>R plays again${TC.got < n ? ', and there are more marbles' : ''}.</span>`; e.classList.add('on'); }, 1500); }
 function toyAgain() { // everything back to its place
-  const T = TC; T.p.set(0, 0.1, 7.2); T.v.set(0, 0, 0); T.face = Math.PI; T.safe.copy(T.p); T.state = 'go'; T.clock = 0; T.begun = false; T.got = 0; T.next = 0; T.ground = true; T.on = null; T.cam.yaw = 0; T.cam.pitch = 0.07; T.cam.gy = 0; T.cam.d = undefined; T.cam.tx = T.cam.tz = undefined; for (const q of T.marbles) { q.got = 0; q.t = 0; } T.zip.state = 'wait'; T.zip.v = 0; toyZipSet(T.zip.from); T.jack.state = 'wait'; T.box.on = false; T.box.t = 0; for (const o of T.dolls) o.visible = false; T.top.init = false; for (const f of TOY.u.uFeet.value) f.w = 0; lookE('toy-end').classList.remove('on'); toyCount(); T.met = performance.now(); toyWords(true);
+  const T = TC; T.p.set(0, 0.1, 7.2); T.v.set(0, 0, 0); T.face = Math.PI; T.safe.copy(T.p); T.state = 'go'; T.clock = 0; T.begun = false; T.got = 0; T.next = 0; T.ground = true; T.on = null; T.cam.yaw = 0; T.cam.pitch = 0.07; T.cam.gy = 0; T.cam.d = undefined; T.cam.tx = T.cam.tz = undefined; for (const q of T.marbles) { q.got = 0; q.t = 0; } T.zip.state = 'wait'; T.zip.v = 0; toyZipSet(T.zip.from); T.jack.state = 'wait'; T.box.on = false; T.box.t = 0; for (const o of T.dolls) o.visible = false; T.top.init = false; for (const f of TOY.u.uFeet.value) f.w = 0; lookE('toy-end').classList.remove('on'); toyCount(); toyShowWords();
 }
 async function toySwap() { // she or he
   const T = TC; if (T.busy) return; T.busy = true; const i = 1 - T.who; T.heroes[i] = T.heroes[i] || await toyHero(i); const old = T.hero, h = T.heroes[i]; TOY.group.add(h); h.visible = true; if (old) { old.visible = false; } T.hero = h; T.who = i; T.busy = false; toyBurst(T.p.x, T.p.y + 0.9, T.p.z, { r: 1, g: 0.9, b: 0.6 }, 16); toySound('top');
 }
 window.lookTag = function () { const f = lookE('look-fps'); if (f && LKR.now) f.textContent = `${LKR.sec.fps} pictures a second${SPEED.gpu ? `, card ${SPEED.gpu.toFixed(1)} ms` : ''}`; };
-window.lookLine = function () { toyWords(!(TC.met && performance.now() - TC.met > 14000)); lookTag(); };
+window.lookLine = function () { toyWords(!(TC.met && performance.now() > TC.met)); lookTag(); };
+function toyShowWords(s = 10) { TC.met = performance.now() + s * 1000; LKR.bare = false; document.body.classList.remove('bare'); toyWords(true); }
+function toyHelpWords() { if (LKR.bare || performance.now() > TC.met) toyShowWords(); else { LKR.bare = true; document.body.classList.add('bare'); } } // key H: the keys come back for ten seconds; pressed while they are there, all words go
 window.lookKey = function (k) {
-  if (k === 'h') { LKR.bare = !LKR.bare; document.body.classList.toggle('bare', LKR.bare); } else if (k === 'c') toySwap(); else if (k === 'r') toyAgain(); else if (k === 'g') { lookLevel(TOY_LEVELS[(TOY_LEVELS.indexOf(GFX.quality) + 1) % 4]); TC.met = performance.now() - 9000; toyWords(true); } else return false; return true;
+  if (k === 'h') toyHelpWords(); else if (k === 'c') toySwap(); else if (k === 'r') toyAgain(); else if (k === 'g') { lookLevel(TOY_LEVELS[(TOY_LEVELS.indexOf(GFX.quality) + 1) % 4]); toyShowWords(5); } else return false; return true;
 };
 window.lookHands = function () { // before anybody else: the game itself hears no key and no click on this page
   const eat = e => { e.stopImmediatePropagation(); }, name = e => (/^Key[WASD]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.code === 'Space' ? ' ' : e.key.toLowerCase()), letter = e => (e.key.length === 1 ? e.key.toLowerCase() : ''), cv = R.renderer.domElement, C = TC.cam;
@@ -36,7 +38,7 @@ lookRoom({
   id: 'toy', name: 'The Not So Super Toy World', wait: 'Setting up the toys',
   async build(api) {
     while (!HUMANS.ready) await lookBreath(3); const g = await toyBuild(api); api.scene.background = null; g.add(toyCourse(api)); api.scene.add(g); TC.heroes = []; TC.heroes[0] = TC.hero = await toyHero(0); g.add(TC.hero); toyMirrorCube(api, [0, 2.2, 4]); api.env(toyMirrorRoom()); TOY.env = api.scene.environment; // what the surroundings throw onto the hero: a photograph of this world
-    TC.cam.pitch = 0.07; TC.met = performance.now() + 4000; setInterval(() => { if (TC.met && performance.now() - TC.met > 14000 && TC.p.z < 1) lookE('toy-keys').classList.add('less'); }, 1000);
+    TC.cam.pitch = 0.07; toyShowWords(12); setInterval(() => { if (performance.now() > TC.met) lookE('toy-keys').classList.add('less'); }, 500);
     return { now: g, cam: { at: [0, 1.4, 0], dist: 4 }, update: toyUpdate };
   },
   light: toyLight,
