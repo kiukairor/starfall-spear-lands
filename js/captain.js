@@ -85,7 +85,7 @@ function captainArrive(id) { // a world the way the story reaches it: the landin
 const captainFlight = id => captainGo({ step: MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id), film: () => travelTo(id) });
 const captainAt = (x, z, d) => captainStand(x * PX, z * PX, d * PX);
 // The town with everything home that can come home (js/earthhome.js): whoever only looks round finishes no job and would see the old streets alone.
-const captainToday = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }, Object.fromEntries(HOME_IDS.filter(id => id !== 'corner').map(id => [id, 1]))); }, film: () => captainAt(563, 392, 5) });
+const captainToday = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }, Object.fromEntries(HOME_IDS.filter(id => id !== 'corner').map(id => [id, 1]))); }, film: () => { captainAt(563, 392, 5); G.player.angle = R.cam.yaw = 1.78; R.cam.ready = false; } }); // the first look goes to the lit shop and the shelter with the date, not to the old station
 
 // ---------- What there is to see ----------
 
