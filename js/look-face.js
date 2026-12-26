@@ -502,7 +502,7 @@ const FACE_SAID = {
   leonie: ['You are looking at my house. Number nine. Up there. Green shutters, if it has not turned round again.', 'I went down for a jar. One jar. Plums. I came up, and there was sky where the kitchen was.', 'It looks the way it did when I was fourteen. I did not like it then either.'],
 };
 function faceSay(api) {
-  const P = LKF.now; L = P && FACE_SAID[P.name]; if (!L) return; if (window.LOOK_SAID && (!Voice.packs.earth || LKF.voices)) { LKF.voices = (window.VOICE_DATA = window.VOICE_DATA || {}).earth = LOOK_SAID; Voice.packs.earth = { state: 'here', wait: [] }; } // the page brings these few recordings itself, not the ten megabytes of the whole town
+  const P = LKF.now, L = P && FACE_SAID[P.name]; if (!L) return; if (window.LOOK_SAID && (!Voice.packs.earth || LKF.voices)) { LKF.voices = (window.VOICE_DATA = window.VOICE_DATA || {}).earth = LOOK_SAID; Voice.packs.earth = { state: 'here', wait: [] }; } // the page brings these few recordings itself, not the ten megabytes of the whole town
   try { audioCtx(); } catch (e) { return; } // a key can be the first thing that wakes the sound
   const go = () => { P.said = ((P.said ?? -1) + 1) % L.length; api.say(P.who, L[P.said]); }; if (AUDIO.ctx.state === 'running') go(); else AUDIO.ctx.resume().then(go, () => {});
 }
