@@ -182,7 +182,7 @@ function readyClock(id) {
 const readyLine = () => LANDING.first ? [`first landing: ${PLANET_BY_ID[LANDING.first.id].name}, ${LANDING.first.secs.toFixed(1)} s, longest stop ${LANDING.first.longest.toFixed(1)} s, ${!READY_BEGIN || !BEGUN.ext ? 'programs one by one' : BEGUN.off ? `programs one by one (${BEGUN.off})` : 'programs side by side'}`] : [];
 // readyFirst(f, steps): f at once, before anything of the world is made (a ride goes ahead of it); before it the steps, one per picture · readyAgain(id, f): the cover once more, for the world after such a ride, then f
 function readyFirst(f, steps = []) { if (READY.hold && !READY.stage) { READY.first = f; READY.prep = steps; } else f(); }
-function readyAgain(id, f) { readyWorld(id); readyThen(f); }
+function readyAgain(id, f, o) { readyWorld(id, o); readyThen(f); }
 // The look around also makes what is hidden still: in a ride all of it (a friend who joins, the finish), in a world the dust in the air, which comes after some seconds. Lamps stay as they are, their number is in every program.
 { const was = window.drawAll; window.drawAll = function () {
   const Y = READY, H = []; if (Y.on) { let n = 0; R.scene.traverseVisible(o => { if (o.isLight) n += o.isPointLight ? 1 : o.isDirectionalLight ? 8 : o.isSpotLight ? 64 : 512; }); Y.lamps = n; }
@@ -221,9 +221,9 @@ function readySpeak(all = true) { // the cover opens
 { const was = Voice.start; Voice.start = function () { return READY.hold && READY.stage < 3 ? 0 : was.apply(this, arguments); }; }
 { const was = window.skipCine; window.skipCine = function () { if (!READY.hold) was.apply(this, arguments); }; }
 { const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; READY.from = performance.now(); const v = load.apply(this, arguments); readyWorld(id); READY.from = 0; if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; earthWake(); readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand; the files of its cars and passers-by are asked for (js/earthwake.js) */ return v; }; }
-function readyWorld(id) {
+function readyWorld(id, { name = id, bar = 0 } = {}) { // name: under which the number of new things is remembered, for the bar; bar: how far it is already
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
-  readyClock(id); readyCover(id); Y.hold = true; readyHush(); const el = $('landing'); readyBegin(id, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; readyOff(); readySpeak(); } });
+  readyClock(id); readyCover(id); Y.hold = true; readyHush(); const el = $('landing'); readyBegin(name, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${(bar + (1 - bar) * k).toFixed(3)})`; }, done: () => { Y.hold = false; readyOff(); readySpeak(); } });
 }
 
 // A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
