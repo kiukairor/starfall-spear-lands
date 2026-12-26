@@ -35,11 +35,11 @@ const LOOKS = {
   verdant: {
     day: { top: '#1b5f7c', horizon: '#b4bc94', sun: '#ffe0a0', power: 2.9, fill: 1.0 },
     night: { top: '#02100f', horizon: '#14433a', sun: '#8affd0', power: 0.75, fill: 0.55 },
-    dusk: '#ffb04a', sunDir: [0.34, 0.4, -0.8], fog: [0.0092, 0.18], fogSun: 0.75, exp: 0.92,
+    dusk: '#ffb04a', sunDir: [0.34, 0.4, -0.8], fog: [0.0078, 0.18], fogSun: 0.75, exp: 1.08,
     body: { dir: [-0.5, 0.33, -0.8], size: 0.085, a: '#f4e2a8', b: '#a87f4a' },
     body2: { dir: [-0.33, 0.42, -0.85], size: 0.035, a: '#c8f4dc', b: '#5a9a88' },
     stars: 0.8, band: 0.3, meteors: 0, clouds: 0.62, aurora: 0,
-    grade: { lift: [0.0, 0.004, 0.006], gain: [1.03, 0.99, 0.95], sat: 0.88, con: 1.03 }, landmark: 'worldtree', shade: [0.32, 0.36],
+    grade: { lift: [0.0, 0.004, 0.006], gain: [1.03, 0.99, 0.95], sat: 1.00, con: 1.08 }, landmark: 'worldtree', shade: [0.32, 0.36],
   },
   kesh: {
     real: 1, cloud: ['#2c2830', '#a08c82'], gap: 0.7, front: [-0.95, 0, 0.3], air: [0.016, 0.42, 0.9], airLum: 0.75, airTint: '#e6d2bf', tone: [0.24, 0.035, 0.72], shadeCol: '#2a1c2c', rain: 0, wet: 0, bolts: 1,

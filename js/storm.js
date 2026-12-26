@@ -4,8 +4,8 @@
 //   stormBuild()       giants and shafts (from js/verdant.js, once per visit)     stepStorm(dt), viewStorm(dt)
 const STORM = { t: 0, next: 9, bolt: 0, seq: null, k: -1, giants: [], beams: null, mats: null };
 const STORM_LOOK = {
-  dark: { top: '#0a1417', horizon: '#26332f', sun: '#b9cbbd', power: 1.75, fill: 0.5, ntop: '#02080a', nhor: '#101c1a', nsun: '#86aab4', npower: 1.0, nfill: 0.42, dusk: '#a89a78', sunY: 0.3, fog: [0.0150, 0.15], fogSun: 0.8, exp: 0.9, shade: [0.6, 0.62], sat: 0.86, con: 1.08 },
-  day: { top: '#203c4c', horizon: '#77858c', sun: '#ffb272', power: 3.0, fill: 0.62, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.75, nfill: 0.55, dusk: '#d8964e', sunY: 0.21, fog: [0.0110, 0.15], fogSun: 0.85, exp: 0.94, shade: [0.30, 0.40], sat: 0.88, con: 1.08 }, // mood: the first hour after the storm: low sun, long shadows, mist between the trunks
+  dark: { top: '#0a1417', horizon: '#26332f', sun: '#b9cbbd', power: 1.75, fill: 0.5, ntop: '#02080a', nhor: '#101c1a', nsun: '#86aab4', npower: 1.0, nfill: 0.48, dusk: '#a89a78', sunY: 0.3, fog: [0.0145, 0.15], fogSun: 0.8, exp: 0.88, shade: [0.6, 0.62], sat: 0.88, con: 1.08 },
+  day: { top: '#203c4c', horizon: '#77858c', sun: '#ffb272', power: 3.0, fill: 0.62, ntop: '#02100f', nhor: '#14433a', nsun: '#8affd0', npower: 0.85, nfill: 0.64, dusk: '#d8964e', sunY: 0.21, fog: [0.0088, 0.15], fogSun: 0.85, exp: 1.08, shade: [0.30, 0.40], sat: 1.00, con: 1.08 }, // mood: the first hour after the storm: low sun, long shadows, mist between the trunks
 };
 const stormA = new THREE.Color(), stormB = new THREE.Color();
 function stormLight(k) {
