@@ -116,7 +116,7 @@ function endPlates(k) {
 
 const BUSJ = { least: 60, speed: [0.62, 0.86, 1], hold: [0.7, 1.2, 1.5], match: [4.5, 3, 2.3], stray: [6, 4.4, 4], reach: [3.4, 2.7, 2.5] };
 // The same quiet help; the hunt and the poles have no try that ends, so there it grows with the time and with every pole that comes off.
-function busHelp() { const h = helpOf('e_bus'), B = JW.bus; if (!B || easyWay() === 2) return h; return Math.max(h, B.phase === 'hunt' ? (B.t > 220 ? 2 : B.t > 120 ? 1 : 0) : B.downs > 3 ? 2 : B.downs > 1 ? 1 : 0); }
+function busHelp() { const h = helpOf('e_bus'), B = JW.bus; if (!B || easyWay() === 2 && !guided()) return h; return Math.max(h, B.phase === 'hunt' ? (B.t > 220 ? 2 : B.t > 120 ? 1 : 0) : B.downs > 3 ? 2 : B.downs > 1 ? 1 : 0); }
 const holdOf = () => BUSJ.hold[easyWay()] * [1, 0.75, 0.5][busHelp()];
 const strayOf = () => BUSJ.stray[easyWay()] + [0, 0.8, 1.6][busHelp()];
 // The wires: the whole round as points three metres apart. w.i: the point nearest to (x, z); w.d: how far away it is
@@ -133,11 +133,11 @@ function busComes() { const c = theBus(), W = wirePath(), i = busHome().i, n = W
 // It keeps its timetable. On the two easier levels it is early: it rolls more slowly, and after a minute and a half, or before it gets too near the end of its round, it stands at a kerb
 // with its door open and waits for its minute, as long as it takes. On the hardest it only dawdles for somebody who has lost it.
 function busDawdle(c) {
-  const L = easyWay(), B = JW.bus; if (B.phase !== 'hunt') return 1; if (L === 2) return B.t < 200 ? 1 : 1 - 0.25 * sstep(55, 110, Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX));
-  const n = wirePath().length, rest = (busHome().i - wireNear(c.x, c.z).i + n) % n * 3, N = earthLanes().nodes[nodeNear(c.x, c.z)]; if (!B.stand && (B.t > (guided() || easyWay() === 0 ? [15, 30] : [80, 95])[L] || rest > 200 && rest < 440) && Math.hypot(N.x - c.x, N.z - c.z) > 15) B.stand = true;
-  return B.stand ? 0 : 1 - 0.5 * sstep([35, 50][L], [80, 95][L], B.t);
+  const L = easyWay(), B = JW.bus; if (B.phase !== 'hunt') return 1; if (L === 2 && !guided()) return B.t < 200 ? 1 : 1 - 0.25 * sstep(55, 110, Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX));
+  const n = wirePath().length, rest = (busHome().i - wireNear(c.x, c.z).i + n) % n * 3, N = earthLanes().nodes[nodeNear(c.x, c.z)]; if (!B.stand && (B.t > (guided() || easyWay() === 0 ? [15, 30, 50] /* on Starbreaker only for who is guided */ : [80, 95])[L] || rest > 200 && rest < 440) && Math.hypot(N.x - c.x, N.z - c.z) > 15) B.stand = true;
+  return B.stand ? 0 : 1 - 0.5 * sstep([35, 50, 50][L], [80, 95, 95][L], B.t);
 }
-const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, s = Math.sin(c.h), q = Math.cos(c.h); return Math.abs(x * q + z * s) < (kindly() ? 8.6 : 7) && Math.abs(z * q - x * s) < 3.4; }; // on foot, anywhere along it; on the kinder levels at its ends, too: who came from behind stood at the bumper for 80 s
+const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, s = Math.sin(c.h), q = Math.cos(c.h); return Math.abs(x * q + z * s) < (kindly() || guided() ? 8.6 : 7) && Math.abs(z * q - x * s) < 3.4; }; // on foot, anywhere along it; on the kinder levels at its ends, too: who came from behind stood at the bumper for 80 s
 const theBus = () => TR.cars.find(c => c.keep && c.kind === 'trolley');
 function stepBus(dt) { // always, job or not
   const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus ? (JW.bus.t > 240 ? 0.8 : 1) * busDawdle(c) * [1, 0.88, 0.75][busHelp()] : 1) : 0.8; }

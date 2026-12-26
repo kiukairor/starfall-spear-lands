@@ -331,7 +331,7 @@ function stepNightWay(dt, c) {
   if (!N.on) { const o = HP.oren; if (o && !o.path.length && nearTo(o.x, o.z, 3) && !G.dialogue && !remarksBusy()) goSecondBell(c); return; }
   if (BK.guest) return;
   if (p.under) { if (h.z < HALL.stair.z1 + 1.6) { hallDoor('grille', true); chapterMark('g_night'); } return; }
-  bkReached(); bkCrumb(dt); if (BK.whyT > 0) BK.whyT -= dt; bkCrossing(dt, c); if (HP.brann && nearTo(HP.brann.x, HP.brann.z, 4) && !inHallNow()) nOnce('G36');
+  if (guided() && challenge() === CHALLENGE.breaker) N.slow = (N.slow || 0) + dt; /* js/lamplighters.js, lwYields */ bkReached(); bkCrumb(dt); if (BK.whyT > 0) BK.whyT -= dt; bkCrossing(dt, c); if (HP.brann && nearTo(HP.brann.x, HP.brann.z, 4) && !inHallNow()) nOnce('G36');
   if (!N.coal && coalNear()) bkUse({ kind: 'odd', text: 'open the Coal Door', use: () => { N.coal = 1; hallDoor('coal', true); hallDoor('coal', true); if (bkSnd()) { hiss(0.7, 0.05, 'bandpass', 420, 300, 0, 0, 6); voice('sawtooth', 90, 74, 0.6, 0.03, 0, 0, 0.1); } saveGame(); } });
   if (h.z > 18 && h.z < 25.4 && h.x < 74 && !LW.help) nOnce('G43');
   // The hen comes into the light at tick 47.8. The word "Now" begins 2.36 s into the recording; whoever only reads sees it at once.

@@ -31,7 +31,9 @@ const LW_LEVEL = { // seen: seconds in the light · hear: metres · dark, chew: 
   explorer: { seen: 2, hear: 9, dark: 12, chew: 12, hen: 8, flakes: 3, still: 8, feel: 1.5, echo: 0.8 },
   breaker: { seen: 0.6, hear: 12, dark: 8, chew: 40, hen: 6, flakes: 3, still: 11, feel: 1.9, echo: 0 },
 };
-const lwLevel = () => LW_LEVEL[Object.keys(CHALLENGE).find(k => CHALLENGE[k] === challenge())] || LW_LEVEL.explorer;
+// Starbreaker gives nothing away, but whoever is guided there (js/leads.js) and was shown out twice, or walks about for four minutes, gets the Hall of Explorer for the rest of this night. Without the guide it stays as hard as it is.
+const lwYields = () => { const c = challenge() === CHALLENGE.breaker && guided() && G.planet && G.planet.id === 'glacius' ? bkC() : null; return !!c && ((c.caught | 0) > 1 || !!c.night && c.night.slow > 240); };
+const lwLevel = () => (lwYields() ? LW_LEVEL.explorer : LW_LEVEL[Object.keys(CHALLENGE).find(k => CHALLENGE[k] === challenge())] || LW_LEVEL.explorer);
 const LW_ROUND = 96, LW_TURN = 12, LW_POOL = 2.4, LW_FAR = 7, LW_CATCH = 2.7, LW_LISTEN = 14;
 const LW_FLOOR = { x: 94, z: 19.6, on: 0.5, far: 0.5 }; // where the Walker's lamp stands while nobody carries it
 // n: times shown out this evening, by: { walker, winder, sentry } how often by whom
