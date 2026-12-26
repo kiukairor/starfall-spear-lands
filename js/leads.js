@@ -29,7 +29,9 @@ const foeNear = (m, kind) => G.enemies.some(e => !e.dead && !e.sleeping && (!kin
 
 // What the card says for a step nobody wrote an entry for: by its kind.
 function leadNow(s) {
-  if (!guided() || G.prologue) return ''; const L = leadOf(s), own = L.now && L.now(); if (own) return own; const t = questTarget(), e = K('e'), ship = `Press ${e} at the ship`;
+  if (!guided() || G.prologue) return ''; const L = leadOf(s), e = K('e'), ship = `Press ${e} at the ship`, there = !/^(ship|travel)$/.test(s.type) && !/^r_/.test(s.id) && stepPlanet(s);
+  if (there && there !== G.planet.id) return G.nearShip ? ship : 'Go back to your ship'; // flown away in the middle of a step: its own words speak of things that are not on this world
+  const own = L.now && L.now(); if (own) return own; const t = questTarget();
   if (t && t.label === 'The Lumen' && s.type !== 'ship' && s.type !== 'circle' || t && /^Fly to /.test(t.label)) return G.nearShip ? ship : 'Go back to your ship';
   switch (s.type) {
     case 'talk': { const n = CHARACTERS[s.npc].name; return G.nearNpc && G.nearNpc.id === s.npc ? `Press ${e} to talk to ${n}` : `Go to ${n}`; }
