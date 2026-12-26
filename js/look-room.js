@@ -134,7 +134,7 @@ function lookLamps(q) {
   const A = q.api; for (const l of [...A.lamps.children]) { if (l.shadow && l.shadow.map) l.shadow.map.dispose(); A.lamps.remove(l); } A.film = {}; A.haze = null; A.scene.fog = null; if (q.def.light) q.def.light(A); GFX.shadowDue = true;
   if (A.liteSky) { const [t, h, g, s] = A.liteSky, C = c => (Array.isArray(c) ? new THREE.Color(...c) : new THREE.Color(c)); lightSky({ top: { value: C(t) }, horizon: { value: C(h) }, ground: { value: C(g) }, sunColor: { value: s ? C(s.color).multiplyScalar((s.power ?? 4) * (s.size ?? 0.05) * 2) : new THREE.Color(0) }, sunDir: { value: s ? new THREE.Vector3(...s.dir).normalize() : new THREE.Vector3(0, 1, 0) } }); }
 }
-async function lookLight(q, i) { // key L
+async function lookNextLight(q, i) { // key L
   const was = q.api.lightNo; q.api.lightNo = i; if (q.def.relight) { LKR.busy = 'light'; lookCover(`${q.def.lights[i]} …`, 0.1); try { await lookBreath(); await q.def.relight(q.api); q.warm = false; lookLamps(q); lookSides(q); await lookWarm(q); } catch (e) { console.error('Look 1, light:', e); q.api.lightNo = was; } LKR.busy = ''; lookCover(null); } else lookLamps(q); lookLine();
 }
 async function lookFlip() { // key O
@@ -250,7 +250,7 @@ function lookLine() {
 function lookKey(k) {
   if ('123o'.includes(k)) document.body.classList.add('met'); const q = LKR.now, i = '123'.indexOf(k); if (i >= 0) { lookGo(LKR.order[i]); return true; } if (k === 'h') { LKR.bare = !LKR.bare; document.body.classList.toggle('bare', LKR.bare); return true; } if (!q || LKR.busy) return false;
   const own = (q.def.acts || q.acts || []).find(a => a.key === k && (!a.when || a.when(q.api))); if (own) { own.run(q.api); lookLine(); return true; } const n = q.def.lights;
-  if (k === 'o') lookFlip(); else if (k === 'p' && window.lookPicture) { lookPicture(!lookPicture()); lookLine(); } else if (k === 'l' && n && !lookInTown()) lookLight(q, (q.api.lightNo + 1) % n.length); else if (k === 'v') lookView(q.view + 1);
+  if (k === 'o') lookFlip(); else if (k === 'p' && window.lookPicture) { lookPicture(!lookPicture()); lookLine(); } else if (k === 'l' && n && !lookInTown()) lookNextLight(q, (q.api.lightNo + 1) % n.length); else if (k === 'v') lookView(q.view + 1);
   else if (k === 'g') { const L = ['high', 'mid', 'low', 'light']; lookLevel(L[(L.indexOf(GFX.quality) + 1) % 4]); } else return false; return true;
 }
 function lookLevel(id) { GFX.auto = false; GFX.quality = id; GFX.scale = 1; applyQuality(); SPEED.gpu = 0; if (LKR.now) lookLamps(LKR.now); lookLine(); }
