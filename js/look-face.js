@@ -55,6 +55,27 @@ function faceLights(sh, pars, direct, shade) {
 const FACE_BASIS = `
   vec3 fcTangent(vec3 N, vec2 uv, vec3 m, out vec3 T, out vec3 B) { // the frame of the picture on the surface
     vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a1 = cross(q1, N), a0 = cross(N, q0); T = a1 * s0.x + a0 * s1.x; B = a1 * s0.y + a0 * s1.y; float d = max(dot(T, T), dot(B, B)), k = d == 0.0 ? 0.0 : inversesqrt(d); T *= k; B *= k; return normalize(T * m.x + B * m.y + N * m.z); }`;
+// What the game gives a person beside its real lamps (js/folk.js, on the old figures): the lamp of a conversation (fill), more of it for one who speaks in the dark (lamp above 0, most 1.5), the nearest window or the
+// telephone in a dark street (lamp below 0) and the street lamps round somebody (pool). The very same numbers as on the body below: F.gift is the list of the figure's own.
+const FACE_GIFT = `
+  uniform float lamp, fill; uniform vec3 pool, poolD;
+  bool fcGiven() { return lamp != 0.0 || fill > 0.001 || pool.x > 0.001; }
+  vec3 fcKey() { float sd = 1.0;
+    #if NUM_DIR_LIGHTS > 0
+    if (directionalLights[0].direction.x < 0.0) sd = -1.0;
+    #endif
+    return normalize(vec3(sd * 0.62, 0.42, 0.66)); }
+  vec3 fcGift(vec3 n) { vec3 g = vec3(0.0);
+    if (lamp < -0.001) { bool tel = lamp < -1.0; float ky = saturate((dot(n, normalize(tel ? vec3(0.10, -0.55, 0.80) : vec3(0.42, 0.40, 0.80))) + 0.15) / 1.15); g += (tel ? -lamp - 1.0 : -lamp) * (0.18 + 0.82 * ky * ky) * (tel ? vec3(0.80, 0.93, 1.10) : vec3(1.0, 0.94, 0.86)); }
+    if (pool.x > 0.001) { float pl = saturate((dot(n, normalize((viewMatrix * vec4(poolD, 0.0)).xyz)) + 0.25) / 1.25); g += pool * (0.10 + 0.90 * pl * pl); }
+    if (fill > 0.001 || lamp > 0.001) { float ky = saturate((dot(n, fcKey()) + 0.22) / 1.22); g += fill * ((0.35 + 0.65 * saturate(n.z)) * vec3(1.0, 0.95, 0.9) + 2.6 * ky * ky * ky * vec3(1.0, 0.93, 0.84)) + max(0.0, lamp) * (0.12 + ky * ky) * vec3(1.0, 0.94, 0.86); }
+    return g; }
+  float fcGleam(vec3 n, vec3 v, float e) { float g = 0.0; // its reflection
+    if (fill > 0.001 || lamp > 0.001) g += (fill * 2.6 + max(0.0, lamp)) * pow(saturate(dot(n, normalize(fcKey() + v))), e); if (lamp < -0.001) g += (lamp < -1.0 ? -lamp - 1.0 : -lamp) * pow(saturate(dot(n, normalize((lamp < -1.0 ? normalize(vec3(0.10, -0.55, 0.80)) : vec3(0.42, 0.40, 0.80)) + v))), e); if (pool.x > 0.001) g += pool.y * pow(saturate(dot(n, normalize(normalize((viewMatrix * vec4(poolD, 0.0)).xyz) + v))), e); return g; }`;
+const FACE_NOGIFT = { lamp: { value: 0 }, fill: { value: 0 }, pool: { value: new THREE.Vector3() }, poolD: { value: new THREE.Vector3(0, 1, 0) } };
+function faceGift(F, sh, how) { // how: what is added to the light that leaves this point
+  const G = F.gift || FACE_NOGIFT; for (const k in FACE_NOGIFT) sh.uniforms[k] = G[k] || FACE_NOGIFT[k]; const at = sh.fragmentShader.includes('/*given*/') ? '/*given*/' : '#include <output_fragment>'; sh.fragmentShader = sh.fragmentShader.replace('void main() {', FACE_GIFT + '\nvoid main() {').replace(at, `if (fcGiven()) { vec3 gv = normalize(vViewPosition); ${how} }\n${at}`);
+}
 function faceSkin(F, lite) {
   const m = new THREE.MeshStandardMaterial({ map: F.pic.c, metalness: 0, roughness: 1, envMapIntensity: 1 }), u = { tN: { value: F.pic.n }, tM: { value: F.pic.m }, tF: { value: faceGrain() }, relief: { value: 1 }, ear: { value: F.skin.ear ?? 1 }, blood: { value: new THREE.Vector3(...(F.skin.blood)) }, deep: { value: F.skin.deep }, oil: { value: F.skin.oil }, tone: { value: new THREE.Vector3(...F.skin.tone) }, calm: { value: 0 }, quiet: { value: 0 }, brim: { value: new THREE.Vector2(9, 0.04) }, wrinkle: { value: new THREE.Vector4() } }; m.shape = u; if (F.worn) m.defines = Object.assign({ WORN: '' }, F.worn.hood ? { HOOD: '' } : {}, m.defines); if (lite) m.defines = Object.assign({ LITE: '' }, m.defines);
   m.onBeforeCompile = sh => {
@@ -96,8 +117,15 @@ function faceSkin(F, lite) {
           vec3 a3 = mix(vec3(ao), pow(vec3(ao), vec3(0.76, 0.94, 1.0)), 0.8); reflectedLight.indirectDiffuse *= a3 * 1.3; reflectedLight.indirectSpecular *= saturate(pow(nv + ao, 1.0 + ao) - 1.0 + ao) * 0.7 * smoothstep(0.0, 0.5, ao) * mix(0.55, 1.0, fcM.g);
           reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse * pow(1.0 - nv, 3.5) * 0.5; } // down on the cheek: a little light along the edge
         #endif`)
-      .replace('#include <output_fragment>', 'outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.30, 0.59, 0.11))), quiet); // the film curve of the game makes skin orange in dim light: as much as it adds is taken out here, the brightness stays\n#include <output_fragment>')
+      .replace('#include <output_fragment>', '/*given*/ outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.30, 0.59, 0.11))), quiet); // the film curve of the game makes skin orange in dim light: as much as it adds is taken out here, the brightness stays\n#include <output_fragment>')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.028); material.specularF90 = 0.75;');
+    faceGift(F, sh, `
+      #ifdef LITE
+      vec3 gl = fcGift(normal);
+      #else
+      vec3 g0 = fcGift(fcSoft), g1 = fcGift(normal), gl = vec3(g0.r, mix(g0.gb, g1.gb, 0.7)); // red goes furthest under the skin, here too
+      #endif
+      outgoingLight += diffuseColor.rgb * gl * fcHollow * mix(1.0, fcSky, 0.5) + vec3(0.90, 1.0, 1.12) * (0.055 * fcGleam(normal, gv, 26.0) * (1.2 - roughnessFactor) + 0.014 * fcGleam(normal, gv, 5.0)) * oil * fcHollow;`);
   };
   m.customProgramCacheKey = () => 'lookskin'; return m;
 }
@@ -131,6 +159,7 @@ function faceEye(F, lid) {
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>');
     // these are set while the colour is made, before the light code names them
     sh.fragmentShader = sh.fragmentShader.replace('vec3 fcWhiteN; vec3 fcBowl; float fcIris, fcShade;', '').replace('varying vec3 vEye, vSee, vHead;', 'varying vec3 vEye, vSee, vHead; vec3 fcWhiteN, fcBowl; float fcIris, fcShade;');
+    faceGift(F, sh, 'outgoingLight += diffuseColor.rgb * mix(fcGift(fcWhiteN) * 0.85, fcGift(fcBowl) * 1.15, fcIris) * fcShade + vec3(1.0, 0.95, 0.88) * 0.55 * fcGleam(normal, gv, 900.0) * smoothstep(0.1, 0.5, fcShade);');
   };
   m.customProgramCacheKey = () => 'lookeye'; return m;
 }
@@ -138,7 +167,7 @@ function faceMouth(F) { // teeth, gums and tongue: wet, and dark the deeper they
   const m = new THREE.MeshStandardMaterial({ metalness: 0, roughness: 0.28, envMapIntensity: 0.5, side: THREE.DoubleSide }), u = { open: { value: 0 }, teeth: { value: new THREE.Color(...F.teeth) } }; m.shape = u;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = 'attribute vec4 mark; varying vec4 vMark; varying vec3 vFront; varying float vSide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMark = mark; vSide = abs(position.x);').replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n vFront = vec3(0.0, 0.0, 1.0);\n#ifdef USE_SKINNING\n vFront = mat3(skinMatrix) * vFront;\n#endif\n vFront = normalMatrix * vFront;');
     faceLights(sh, 'float fcDeep; varying vec3 vFront;', 'float from = smoothstep(0.10, 0.75, dot(normalize(vFront), directLight.direction)); /* light comes into a mouth only from the front */ float nl = from * saturate((dot(geometry.normal, directLight.direction) + 0.2) / 1.2); reflectedLight.directDiffuse += directLight.color * nl * fcDeep * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * from * saturate(dot(geometry.normal, directLight.direction)) * fcDeep * BRDF_GGX(directLight.direction, geometry.viewDir, geometry.normal, vec3(0.04), 1.0, 0.32);');
-    sh.fragmentShader = 'varying vec4 vMark; varying float vSide; uniform float open; uniform vec3 teeth;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = mix(mix(vec3(0.21, 0.055, 0.05), teeth, smoothstep(0.4, 0.6, vMark.x)), vec3(0.23, 0.085, 0.08), vMark.y);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= fcDeep; reflectedLight.indirectSpecular *= fcDeep;').replace('#include <normal_fragment_maps>', 'fcDeep = pow(vMark.z, 1.5) * (0.12 + 0.75 * open); fcDeep *= mix(1.0, 0.35, smoothstep(0.010, 0.024, vSide)); // the corners of the mouth lie in the shade of the cheeks'); };
+    sh.fragmentShader = 'varying vec4 vMark; varying float vSide; uniform float open; uniform vec3 teeth;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = mix(mix(vec3(0.21, 0.055, 0.05), teeth, smoothstep(0.4, 0.6, vMark.x)), vec3(0.23, 0.085, 0.08), vMark.y);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= fcDeep; reflectedLight.indirectSpecular *= fcDeep;').replace('#include <normal_fragment_maps>', 'fcDeep = pow(vMark.z, 1.5) * (0.12 + 0.75 * open); fcDeep *= mix(1.0, 0.35, smoothstep(0.010, 0.024, vSide)); // the corners of the mouth lie in the shade of the cheeks'); faceGift(F, sh, 'outgoingLight += diffuseColor.rgb * fcGift(normalize(mix(normal, vFront, 0.5))) * fcDeep;'); };
   m.customProgramCacheKey = () => 'lookmouth'; return m;
 }
 // Hair: light runs in bands across it. flow: which way it lies. kind 0: single hairs painted on strips (lashes, brows, down at the hairline), 1: plaits.
@@ -176,6 +205,7 @@ function faceHair(F, kind, o = {}) {
         #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= fcOcc; { vec3 r = geometry.viewDir; float tv = dot(fcFlow, r);\n#ifdef GREY\n reflectedLight.indirectSpecular *= min(1.0, shine);\n#endif\n reflectedLight.indirectSpecular *= 0.62 * fcOcc * fcOcc * sqrt(max(0.0, 1.0 - tv * tv)); }')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.03);\n#ifdef GREY\n material.specularF90 = 0.3; // the sky does not paint the edge of the head blue\n#endif');
+    faceGift(F, sh, '{ vec3 h = normalize(fcKey() + gv); float t = dot(fcFlow, h); outgoingLight += diffuseColor.rgb * fcGift(normal) * fcOcc * 0.8 + (vec3(0.05) + diffuseColor.rgb * 0.5) * shine * pow(sqrt(max(0.0, 1.0 - t * t)), 60.0) * (fill * 2.6 + max(0.0, lamp)) * saturate(dot(normal, h)) * fcOcc; }');
   };
   m.customProgramCacheKey = () => 'lookhair' + kind; return m;
 }
@@ -196,6 +226,7 @@ function faceCloth(F, under) { // under: the top in the opening of the jacket
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(det) * normal - gr); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= fcOcc; reflectedLight.indirectSpecular *= fcOcc * mix(1.0, 0.3, fcKnit); { float e = pow(1.0 - saturate(dot(normal, geometry.viewDir)), 3.0); reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse * e * mix(0.6, 1.6, fcKnit); }');
     sh.fragmentShader = sh.fragmentShader.replace('float fcOcc, fcKnit;', '').replace('varying vec3 vAt;', 'varying vec3 vAt; float fcOcc, fcKnit;');
+    faceGift(F, sh, 'outgoingLight += diffuseColor.rgb * fcGift(normal) * fcOcc * 0.8;');
   };
   m.under = under; m.customProgramCacheKey = () => 'lookcloth' + (under ? 'u' : '') + (F.worn && F.worn.hood ? 'h' : ''); return m;
 }
@@ -354,7 +385,7 @@ function faceTwinPlaits(P, D, api) {
 
 // ---------- Putting somebody together ----------
 const FACE_WHO = {
-  awa: { file: 'assets/look-face-awa.js', voice: 'assets/look-face-voice.js', up: 1.25, worn: { size: 0.985, at: [0, 0.092, 0.012], lean: -0.10 }, skin: { tone: [0.57, 0.565, 0.53], blood: [0.34, 0.17, 0.12], deep: 0.62, oil: 0.42 }, hair: [0.030, 0.023, 0.019], teeth: [0.62, 0.55, 0.44] },
+  awa: { file: 'assets/look-face-awa.js', voice: 'assets/look-face-voice.js', up: 1.25, worn: { size: 0.985, at: [0, 0.092, 0.012], lean: -0.10 }, skin: { tone: [0.57, 0.565, 0.53], blood: [0.34, 0.17, 0.12], deep: 0.62, oil: 0.42, ear: 0.35 }, hair: [0.030, 0.023, 0.019], teeth: [0.62, 0.55, 0.44] },
   // the hero, a woman and a man of today
   heroW: { file: 'assets/look-face-heroW.js', up: 1.25, worn: { size: 0.985, at: [0, 0.092, 0.012], lean: -0.10, slim: [0.050, 0.35], hood: [0.21, 0.22, 0.23], top: [0.055, 0.058, 0.066] }, skin: { tone: [0.71, 0.75, 0.77], blood: [0.40, 0.17, 0.11], deep: 0.75, oil: 0.42, ear: 0.1 }, hair: [0.026, 0.018, 0.013], brow: [0.020, 0.014, 0.010], teeth: [0.66, 0.60, 0.50], shine: 0.34, lash: [0.004, 0.003, 0.002], lashes: [2.8, 1.7], rest: { lid: 0, wide: 0.30, smile: 0.27, cheek: 0.05, brow: 0.26, browOut: 0.18 }, plait: { len: 0.36, wide: 0.0165, body: [0.125, 0.182, 0.155] },
     body: { hero: true, hand: [0.92, 0.82, 0.76], look: { figure: 'woman', skin: '#9b6a49', face: 'b', suit: 'hoodie', outfit: '#b9bcbe', pants: '#46597a', headgear: 'none', shoes: 'sneakers', shoeColor: '#efece4', mark: false, cape: 'none' } } },
@@ -380,7 +411,7 @@ const FACE_WHO = {
     body: { look: { figure: 'man', face: 'c', body: 'strong', skin: '#c39a80', hair: 'none', suit: 'jacket', outfit: '#3a3f3a', second: '#33363c', pants: '#2b2e35', headgear: 'none', shoes: 'boots', with: ['unbelted'], temper: 'tired', old: true } } },
 };
 async function faceMake(name, api, model) {
-  const W = FACE_WHO[name]; await api.load(FACE_KIT); await api.load(W.file); if (W.voice) await api.load(W.voice); const D = window.LOOK_FACE[name], buf = faceBytes(D.bin), F = Object.assign({ pic: {} }, W), K = faceKit(D), pics = Object.assign({}, K.pics, D.pics); for (const k in pics) F.pic[k] = facePic(pics[k], k === 'c' || k === 'e' || /^c_/.test(k), { repeat: k === 'plait' || /^t_/.test(k) }); await Promise.all(Object.values(F.pic).map(t => t.ready));
+  const W = FACE_WHO[name]; await api.load(FACE_KIT); await api.load(W.file); if (W.voice) await api.load(W.voice); const D = window.LOOK_FACE[name], buf = faceBytes(D.bin), F = Object.assign({ pic: {} }, W), K = faceKit(D), figure = model && !W.closed ? folkMeshOf(model) : null, pics = Object.assign({}, K.pics, D.pics); F.gift = figure && figure.material.shape; for (const k in pics) F.pic[k] = facePic(pics[k], k === 'c' || k === 'e' || /^c_/.test(k), { repeat: k === 'plait' || /^t_/.test(k) }); await Promise.all(Object.values(F.pic).map(t => t.ready));
   const folk = W.closed && !model ? await faceFolk(W.closed) : null, names = Object.keys(D.parts.skin.morph), g = new THREE.Group(), J = D.joints, B = {}, bone = (n, p, up) => { const b = B[n] = new THREE.Bone(), o = up ? up.at : [0, 0, 0]; b.at = p; b.name = n; b.position.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); b.home = b.position.clone(); (up || g).add(b); return b; };
   const list = D.bones || [['chest', [0, 0.02, -0.01], null], ['neck', J.neck, 'chest'], ['head', J.head, 'neck']]; for (const [n, p, up] of list) bone(n, p, up ? B[up] : null); g.updateMatrixWorld(true); const sk = new THREE.Skeleton(list.map(b => B[b[0]])), infl = new Array(names.length).fill(0), P = { name, who: W.who || (W.body && W.body.hero ? 'hero' : name), group: g, joints: J, bones: B, names, infl, F, mesh: {}, shape: {} };
   const add = (k, mat, o = {}) => { if (!D.parts[k]) return null; const s = new THREE.SkinnedMesh(facePart(buf, D.parts[k], names), mat); if (D.parts[k].morph) { s.morphTargetInfluences = infl; s.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i])); } s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = o.cast !== false; s.receiveShadow = o.receive !== false; if (s.castShadow && s.morphTargetInfluences) s.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); /* its own, so that the shade moves with the face */ s.renderOrder = o.order || 0; g.add(s); P.mesh[k] = s; return s; };
