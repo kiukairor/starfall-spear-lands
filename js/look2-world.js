@@ -40,6 +40,9 @@ const TOY_KIND = [
 const TOY_SKY = `vec3 toySky(vec3 d) { float h = clamp(d.y, -0.02, 1.0), e = max(h, 0.0); vec3 c = mix(uHor, uTop, 1.0 - exp(-e * 3.4)); float s = max(dot(d, uSunD), 0.0); c += uSunC * (0.10 * pow(s, 5.0) + 0.05 * pow(s, 24.0)); return c; }`;
 const TOY_VERT = `
   attribute vec4 col; attribute float wear; uniform vec4 uK0[17], uK1[17]; uniform float uT, uBig; varying vec3 vP, vO, vN, vON; varying vec3 vC; varying vec4 vA, vB; varying float vW;
+  #ifdef SHELL
+    varying float vH, vNo; uniform vec3 uCam; uniform float uUp;
+  #endif
   #ifdef LMAP
     attribute vec2 luv; varying vec2 vL;
   #else
@@ -62,7 +65,10 @@ const TOY_VERT = `
     #ifdef ZIP
       { float side = sign(p.x), a = zuv.y - uZip.x, open = smoothstep(-0.2, 5.2, a) * (1.0 - 0.45 * smoothstep(uZip.y - 4.0, uZip.y, zuv.y)); p.x += side * open * 1.75; p.y -= open * (0.55 + 0.25 * sin(zuv.y * 1.7)); n = normalize(n + vec3(-side * open * 0.5, 0.0, 0.0)); }
     #endif
-    #ifdef USE_INSTANCING
+    #ifdef SHELL
+      { int k = int(col.a + 0.5); float d = distance((modelMatrix * vec4(p, 1.0)).xyz, uCam); vNo = k != 0 && k != 2 ? 1.0 : 0.0; vH = float(gl_InstanceID + 1) / float(SHELL); if (d > SHELLFAR + 5.0) { vP = (modelMatrix * vec4(p, 1.0)).xyz; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } p += n * vH * (k == 0 ? 0.034 : 0.014) * uUp; } // a triangle with one corner put away is stretched over the picture: the far ones are thrown out point by point below
+    #endif
+    #if defined(USE_INSTANCING) && !defined(SHELL)
       p = (instanceMatrix * vec4(p, 1.0)).xyz; n = mat3(instanceMatrix) * n;
     #endif
     vO = position; vON = normal; vec4 w = modelMatrix * vec4(p, 1.0); vN = mat3(modelMatrix) * n;
@@ -88,6 +94,9 @@ const TOY_VERT = `
 const TOY_FRAG = `
   precision highp sampler2DArray; uniform sampler2DArray uSt; uniform sampler2D uGI, uSU, uTape; uniform samplerCube uCube; uniform vec3 uSunD, uSunC, uTop, uHor, uCam; uniform float uT, uFog, uPow; uniform vec4 uBlob, uBlob2, uFeet[FEET]; uniform vec2 uFeetD[FEET];
   varying vec3 vP, vO, vN, vON, vC; varying vec4 vA, vB; varying float vW;
+  #ifdef SHELL
+    varying float vH, vNo;
+  #endif
   #ifdef LMAP
     varying vec2 vL;
   #else
@@ -105,7 +114,19 @@ const TOY_FRAG = `
   float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
   void main() {
-    vec3 Ng = normalize(vN); if (!gl_FrontFacing) Ng = -Ng; vec3 Vd = uCam - vP; float dist = length(Vd); vec3 V = Vd / dist, alb = vC, N = Ng; float rough = vA.z, shine = vA.w, fuzz = vB.y, metal = vB.z, coat = vB.w, lay = floor(vA.x + 0.5);
+    vec3 Ng = normalize(vN); if (!gl_FrontFacing) Ng = -Ng;
+    #ifdef SHELL /* a thin layer above the cloth: only where a fibre reaches that high */
+      { vec3 A = abs(vON), q = vO * vA.y; float lay = floor(vA.x + 0.5), dist = distance(uCam, vP); if (vNo > 0.001 || dist > SHELLFAR) discard; vec2 st = A.y > max(A.x, A.z) ? q.xz : A.x > A.z ? q.zy : q.xy; vec4 t = texture(uSt, vec3(st, lay)); float e = 1.0 - abs(dot(Ng, normalize(uCam - vP))), press = 0.0;
+        for (int i = 0; i < FEET; i++) { vec4 f = uFeet[i]; vec2 d = vP.xz - f.xz; if (f.w > 0.01 && dot(d, d) < 0.05 && abs(vP.y - f.y) < 0.4) { vec2 o = uFeetD[i], l = vec2(dot(d, o), dot(d, vec2(-o.y, o.x))) / vec2(0.165, 0.076); press = max(press, smoothstep(1.2, 0.8, length(l)) * f.w); } }
+        if (t.z < 0.38 + 0.44 * vH + 0.6 * press + 0.5 * smoothstep(SHELLFAR * 0.55, SHELLFAR, dist) - 0.16 * e) discard;
+        #ifdef LMAP
+          vec3 gi = texture2D(uGI, vL).rgb; gi *= gi * 2.0; float su = texture2D(uSU, vL).r; su *= su * 2.0;
+        #else
+          vec3 gi = vL.rgb * vL.rgb * 2.0; float su = vL.a * vL.a * 2.0;
+        #endif
+        vec2 bd = vP.xz - uBlob.xz; float bk = uBlob.w * smoothstep(1.0, 0.15, length(bd) / uBlob2.x) * smoothstep(0.35, 0.1, abs(vP.y - uBlob.y)); vec3 c = vC * (0.75 + 0.75 * vH) * mix(0.75, 1.35, t.z); c = c * (gi * (1.0 - 0.7 * bk) * 1.05 + uSunC * su * getShadowMask() * (1.0 - 0.7 * bk) * (0.95 + 0.35 * vH)) + c * (gi + uSunC * su) * 0.5 * pow(e, 2.0); gl_FragColor = vec4(c, 1.0); return; }
+    #endif
+    vec3 Vd = uCam - vP; float dist = length(Vd); vec3 V = Vd / dist, alb = vC, N = Ng; float rough = vA.z, shine = vA.w, fuzz = vB.y, metal = vB.z, coat = vB.w, lay = floor(vA.x + 0.5);
     // the surface: its tile laid on from the three sides
     vec3 A = abs(vON), q = vO * vA.y, qx = dFdx(q), qy = dFdy(q); vec4 t = vec4(0.0); vec3 tilt = vec3(0.0); float relief = vB.x * smoothstep(70.0, 6.0, dist);
     #ifdef LITE
@@ -133,6 +154,12 @@ const TOY_FRAG = `
       vec3 gi = texture2D(uGI, vL).rgb; gi *= gi * 2.0; float su = texture2D(uSU, vL).r; su *= su * 2.0;
     #else
       vec3 gi = vL.rgb * vL.rgb * 2.0; float su = vL.a * vL.a * 2.0;
+    #endif
+    #ifdef SEA
+      gi = max(gi, vec3(0.10, 0.15, 0.24)); // where it goes in under the cloth of the land
+    #endif
+    #ifdef TOPSUN /* seen from above: how much of the sun gets here */
+      gl_FragColor = vec4(vec3(clamp(su / (max(dot(Ng, uSunD), 0.12) * uPow), 0.0, 1.0)), 1.0); return;
     #endif
     // feet press the felt down, and the shadow under who jumps says where they will land
     float press = 0.0;
@@ -176,8 +203,9 @@ function toyStuff(def, o = {}) {
 }
 function toyLite(on) { if (TOY.lite === on) return; TOY.lite = on; for (const m of TOY.mats) { if (on) m.defines.LITE = ''; else delete m.defines.LITE; m.needsUpdate = true; } }
 const toyImage = data => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('a picture of the toy world cannot be read')); i.src = data; });
+const toyBits = (data, flip) => fetch(data).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).catch(() => null); // unpacked beside the page, which goes on meanwhile; null where a browser cannot
 async function toyTiles(list, n) { // all tiles in one stack
-  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), all = new Uint8Array(n * n * 4 * list.length); c.width = c.height = n; for (let i = 0; i < list.length; i++) { const im = await toyImage(list[i]); x.drawImage(im, 0, 0, n, n); all.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); }
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), all = new Uint8Array(n * n * 4 * list.length); c.width = c.height = n; const got = list.map(d => toyBits(d)); for (let i = 0; i < list.length; i++) { const im = await got[i] || await toyImage(list[i]); x.drawImage(im, 0, 0, n, n); all.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); }
   const t = new THREE.DataArrayTexture(all, n, n, list.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
 }
 function toyTape() { // eight metres of it, then it begins again; the large numbers are laid on by toyNumbers
@@ -187,7 +215,7 @@ function toyTape() { // eight metres of it, then it begins again; the large numb
 }
 async function toyBuild(api) {
   await Promise.all([api.load('assets/look2-toy.js'), api.load('assets/look2-stuff.js')]); const D = SF_ASSETS.look2, S = SF_ASSETS.look2_stuff, H = TOY.H = D.head, g = TOY.group = new THREE.Group();
-  const tex = async (d, f) => { const t = new THREE.Texture(await toyImage(d)); t.flipY = true; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }, [gi, su, tiles, bytes] = await Promise.all([tex(D.gi), tex(D.su), toyTiles(S, 1024), toyBytes(D.geo)]);
+  const tex = async (d, f) => { const im = await toyBits(d, true), t = new THREE.Texture(im || await toyImage(d)); t.flipY = !im; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }, [gi, su, tiles, bytes] = await Promise.all([tex(D.gi), tex(D.su), toyTiles(S, 1024), toyBytes(D.geo)]);
   const s = H.co.sun, V4 = (a, i) => a.map(r => new THREE.Vector4(r[i], r[i + 1], r[i + 2], r[i + 3])), U = v => ({ value: v });
   const cube = new THREE.WebGLCubeRenderTarget(4); TOY.u = { uSt: U(tiles), uGI: U(gi), uSU: U(su), uTape: U(toyTape()), uCube: U(cube.texture), uK0: U(V4(TOY_KIND, 0)), uK1: U(V4(TOY_KIND, 4)), uSunD: U(new THREE.Vector3(s[0], s[2], -s[1])), uSunC: U(new THREE.Color(1, 0.752, 0.503)), uTop: U(new THREE.Color(0.016, 0.125, 0.60)), uHor: U(new THREE.Color(0.36, 0.66, 1.0)), uCam: U(new THREE.Vector3()), uT: U(0), uFog: U(0.0024), uBlob: U(new THREE.Vector4(0, -99, 0, 0)), uBlob2: U(new THREE.Vector2(0.42, 0)), uFeet: U(Array.from({ length: 14 }, () => new THREE.Vector4(0, -99, 0, 0))), uFeetD: U(Array.from({ length: 14 }, () => new THREE.Vector2(0, 1))), uPlop: U(new THREE.Vector4(0, 0, -9, 0)) };
   TOY.u.uPow = U(H.sun); TOY.sunPower = H.sun;
@@ -195,9 +223,22 @@ async function toyBuild(api) {
   for (const p of H.parts) { const G = toyPart(bytes, p), k = p.n.slice(0, 2); TOY.parts[p.n] = G; if (k === 'm_') continue; const m = new THREE.Mesh(G, p.n === 'sea' ? M.sea : p.n === 'l_far' ? M.far : p.n === 'v_far' ? M.vfar : p.tape ? M.lt : k === 'l_' ? M.l : M.v); m.name = p.n; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; g.add(m); }
   g.add(toySkyDome()); return g;
 }
+// How much of the sun reaches a place: the light that lies on the ground, photographed once from above. So the hero darkens under a tree, though the trees throw no moving shadow.
+const TOY_TOP = { x: -17, z: -76, w: 40, h: 124, k: 6 };
+function toySunMap() {
+  const T = TOY_TOP, W = T.w * T.k, H = T.h * T.k, rt = new THREE.WebGLRenderTarget(W, H), S = new THREE.Scene(), c = new THREE.OrthographicCamera(-T.w / 2, T.w / 2, T.h / 2, -T.h / 2, 1, 200), m = toyStuff({ LMAP: '', STILL: '', TOPSUN: '' }), r = R.renderer, was = r.getRenderTarget(), col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(); c.position.set(T.x + T.w / 2, 100, T.z + T.h / 2); c.up.set(0, 0, -1); c.lookAt(c.position.x, 0, c.position.z); c.updateMatrixWorld(); for (const p of TOY.H.parts) if (p.lm && p.n !== 'l_far') S.add(new THREE.Mesh(TOY.parts[p.n], m));
+  r.setRenderTarget(rt); r.setClearColor(0xffffff, 1); r.clear(); onFlatGround(() => r.render(S, c)); const a = new Uint8Array(W * H * 4); r.readRenderTargetPixels(rt, 0, 0, W, H, a); r.setClearColor(col, al); r.setRenderTarget(was); rt.dispose(); TOY.mats.splice(TOY.mats.indexOf(m), 1); m.dispose(); T.a = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) T.a[i] = a[i * 4]; T.W = W; T.H = H;
+}
+function toySunAt(x, y, z) { // does the sun reach this point? Asked at the place on the ground where the same ray would land; the ground below is taken as level with the feet
+  const T = TOY_TOP, s = TOY.u.uSunD.value, q = y / s.y, u = (x - s.x * q - T.x) * T.k, v = T.H - (z - s.z * q - T.z) * T.k; if (!T.a || u < 0 || v < 0 || u >= T.W || v >= T.H) return 1; return T.a[Math.floor(v) * T.W + Math.floor(u)] / 255;
+}
+function toyShells(on) { // the fibres of the cloth near the eye: the same cloth a few times more, each a little higher and with more holes
+  if (!TOY.shells) { TOY.shells = []; for (const p of TOY.H.parts) if (p.lm && !/far|sea|m_/.test(p.n)) { const G = new THREE.InstancedBufferGeometry().copy(TOY.parts[p.n]); const m = new THREE.Mesh(G, null); m.name = 'shell'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; TOY.group.add(m); TOY.shells.push(m); } }
+  if (TOY.shellsOn === on) return; TOY.shellsOn = on; const mat = on ? TOY['sh' + on] || (TOY['sh' + on] = toyStuff({ LMAP: '', STILL: '', SHELL: on, SHELLFAR: on > 3 ? '9.0' : '7.0' }, { uniforms: { uUp: { value: 1 } } })) : null; for (const m of TOY.shells) { m.visible = !!on; if (on) { m.material = mat; m.geometry.instanceCount = on; } }
+}
 function toySkyDome() { const m = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({ uniforms: { uTop: TOY.u.uTop, uHor: TOY.u.uHor, uSunD: TOY.u.uSunD, uSunC: TOY.u.uSunC }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }', fragmentShader: `uniform vec3 uTop, uHor, uSunD, uSunC; varying vec3 vD; ${TOY_SKY} void main() { vec3 d = normalize(vD); vec3 c = toySky(d); c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.004; gl_FragColor = vec4(c, 1.0); }` })); m.frustumCulled = false; m.renderOrder = 5; m.name = 'sky'; return m; }
 function toyMover(name, o = {}) { const m = new THREE.Mesh(TOY.parts['m_' + name], o.mat || TOY.M.move); m.castShadow = o.shadow !== false; m.receiveShadow = true; m.name = name; return m; }
 function toyMirrorCube(api, at) { // what shining things mirror: a photograph of this world from its middle, taken once
   const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(0.3, 600, rt), r = R.renderer, was = r.getRenderTarget(), cam = TOY.u.uCam.value.clone(), s = r.shadowMap.autoUpdate; c.position.set(...at); TOY.u.uCam.value.set(...at); r.shadowMap.autoUpdate = false; onFlatGround(() => c.update(r, api.scene)); r.shadowMap.autoUpdate = s; r.setRenderTarget(was); TOY.u.uCam.value.copy(cam); TOY.u.uCube.value = rt.texture; return rt;
 }
-function toyMirrorRoom() { const S = new THREE.Scene(), m = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: TOY.u.uCube }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform samplerCube c; varying vec3 d; void main() { gl_FragColor = vec4(textureLod(c, normalize(d), 1.0).rgb * 1.15, 1.0); }' })); m.frustumCulled = false; S.add(m); return S; }
+function toyMirrorRoom() { const S = new THREE.Scene(), m = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: TOY.u.uCube }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform samplerCube c; varying vec3 d; void main() { vec3 a = textureLod(c, normalize(d), 1.0).rgb; gl_FragColor = vec4(mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.62) * 1.15, 1.0); }' })); m.frustumCulled = false; S.add(m); return S; }

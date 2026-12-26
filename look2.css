@@ -13,3 +13,4 @@ html.look #look-cover { background: linear-gradient(#2a6fcf, #9fd0ff 62%, #4f9a3
 #toy-keys.less { opacity: 0; } #toy-keys small { display: block; font-size: 17px; font-weight: 500; opacity: 0.95; }
 #toy-end { position: fixed; left: 0; right: 0; top: 7vh; z-index: 3; flex-direction: column; align-items: center; gap: 4px; text-align: center; pointer-events: none; color: #fff; font: 600 25px/1.35 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 2px 0 rgba(20, 40, 70, 0.5), 0 0 18px rgba(10, 30, 60, 0.45); opacity: 0; transform: translateY(-10px); transition: opacity 0.6s, transform 0.6s; }
 #toy-end.on { opacity: 1; transform: none; } #toy-end b { font-size: 54px; line-height: 1.05; font-weight: 700; }
+html.look #look-cover i { width: 260px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.35); } html.look #look-cover u { width: 6%; border-radius: 3px; background: #fff; animation: none; transition: width 0.4s; }
