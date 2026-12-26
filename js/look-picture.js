@@ -35,8 +35,14 @@ function lpicMake() {
       gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`);
   P.down = M({ t: U(null), px: U(new THREE.Vector2()), first: U(0) }, `uniform sampler2D t; uniform vec2 px; uniform float first; varying vec2 vUv; // thirteen looks; the first step holds single hot points down, or they flicker
     vec3 q(vec2 o) { return min(texture2D(t, vUv + o * px).rgb, vec3(24.0)); } vec4 g(vec3 a) { float w = mix(1.0, 1.0 / (1.0 + dot(a, vec3(0.2, 0.7, 0.1))), first); return vec4(a * w, w); }
-    void main() { vec3 a = q(vec2(-2.0, 2.0)), b = q(vec2(0.0, 2.0)), c = q(vec2(2.0, 2.0)), d = q(vec2(-2.0, 0.0)), e = q(vec2(0.0)), f = q(vec2(2.0, 0.0)), h = q(vec2(-2.0, -2.0)), i = q(vec2(0.0, -2.0)), j = q(vec2(2.0, -2.0));
-      vec4 s = g((q(vec2(-1.0, 1.0)) + q(vec2(1.0, 1.0)) + q(vec2(-1.0, -1.0)) + q(vec2(1.0, -1.0))) * 0.25) * 0.5 + (g((a + b + d + e) * 0.25) + g((b + c + e + f) * 0.25) + g((d + e + h + i) * 0.25) + g((e + f + i + j) * 0.25)) * 0.125; gl_FragColor = vec4(max(s.rgb / s.a, 0.0), 1.0); }`);
+    void main() {
+#ifdef FEW
+      vec4 z = g(q(vec2(-1.0, 1.0))) + g(q(vec2(1.0, 1.0))) + g(q(vec2(-1.0, -1.0))) + g(q(vec2(1.0, -1.0))); gl_FragColor = vec4(max(z.rgb / z.a, 0.0), 1.0);
+#else
+      vec3 a = q(vec2(-2.0, 2.0)), b = q(vec2(0.0, 2.0)), c = q(vec2(2.0, 2.0)), d = q(vec2(-2.0, 0.0)), e = q(vec2(0.0)), f = q(vec2(2.0, 0.0)), h = q(vec2(-2.0, -2.0)), i = q(vec2(0.0, -2.0)), j = q(vec2(2.0, -2.0));
+      vec4 s = g((q(vec2(-1.0, 1.0)) + q(vec2(1.0, 1.0)) + q(vec2(-1.0, -1.0)) + q(vec2(1.0, -1.0))) * 0.25) * 0.5 + (g((a + b + d + e) * 0.25) + g((b + c + e + f) * 0.25) + g((d + e + h + i) * 0.25) + g((e + f + i + j) * 0.25)) * 0.125; gl_FragColor = vec4(max(s.rgb / s.a, 0.0), 1.0);
+#endif
+    }`); P.down4 = new THREE.ShaderMaterial({ uniforms: P.down.uniforms, vertexShader: LP_VERT, fragmentShader: P.down.fragmentShader, defines: { FEW: '' }, depthTest: false, depthWrite: false, toneMapped: false });
   P.up = M({ t: U(null), tB: U(null), px: U(new THREE.Vector2()), mixK: U(0.5) }, `uniform sampler2D t, tB; uniform vec2 px; uniform float mixK; varying vec2 vUv;
     void main() { vec2 a = px, b = vec2(px.x, -px.y); vec3 s = texture2D(t, vUv).rgb * 4.0 + (texture2D(t, vUv + vec2(px.x, 0.0)).rgb + texture2D(t, vUv - vec2(px.x, 0.0)).rgb + texture2D(t, vUv + vec2(0.0, px.y)).rgb + texture2D(t, vUv - vec2(0.0, px.y)).rgb) * 2.0 + texture2D(t, vUv + a).rgb + texture2D(t, vUv - a).rgb + texture2D(t, vUv + b).rgb + texture2D(t, vUv - b).rgb;
       gl_FragColor = vec4(mix(texture2D(tB, vUv).rgb, s / 16.0, mixK), 1.0); }`);
@@ -76,7 +82,7 @@ function lpicMake() {
 #else
       vec3 g1 = texture2D(tG1, vUv).rgb, g2 = texture2D(tG2, vUv).rgb; float around = dot(g2, vec3(0.2126, 0.7152, 0.0722)) * exp0;
       if (haze.x > 0.0) { float a = (1.0 - exp(-max(d - haze.y, 0.0) * haze.x)) * haze.z; c = mix(c, g2, a); }
-      c = mix(c, g1, glow);
+      c = mix(c, g1, glow) + max(g1 + g2 * 0.5 - 0.55 / exp0, 0.0) * glow * 1.5; // the air round a lamp
 #endif
       c = lpFilm(c, around); c *= 1.0 - smoothstep(0.16, 0.72, r2) * edgeDark;
       c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain * (1.6 - dot(c, vec3(0.33))); c = mix(c, flash.rgb, flash.a); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -99,8 +105,9 @@ function lpicDraw() {
   const ao = !off.ao && w.ao > 0 && !low, edge = !off.edge, D = P.last.defines; if (ao !== (D.AO !== undefined)) { if (ao) D.AO = ''; else delete D.AO; P.last.needsUpdate = true; } if (plain !== (D.PLAIN !== undefined)) { if (plain) D.PLAIN = ''; else delete D.PLAIN; P.last.needsUpdate = true; } if (edge !== (D.EDGE !== undefined)) { if (edge) D.EDGE = ''; else delete D.EDGE; P.last.needsUpdate = true; }
   if (ao) { const a = P.aoM, b = P.aoB.uniforms, s = high ? 3 : 2, n = high ? 5 : 4; if (a.defines.SLICES !== s) { a.defines.SLICES = s; a.defines.STEPS = n; a.needsUpdate = true; } a.uniforms.tDepth.value = POST.rt.depthTexture; a.uniforms.px.value.set(1 / P.rt.ao.width, 1 / P.rt.ao.height); a.uniforms.size.value.set(w.size[0], w.size[1], 0, Math.min(c.far * 0.95, 90)); drawPass(a, P.rt.ao);
     b.tAO.value = P.rt.ao.texture; b.dir.value.set(1 / P.rt.ao.width, 0); drawPass(P.aoB, P.rt.ao2); b.tAO.value = P.rt.ao2.texture; b.dir.value.set(0, 1 / P.rt.ao.height); drawPass(P.aoB, P.rt.ao); u.tAO.value = P.rt.ao.texture; u.aoK.value = w.ao; }
-  if (!plain) { const d = P.down.uniforms, p = P.up.uniforms, g = P.rt.g, n = low ? 5 : 6; let src = POST.rt; for (let i = low ? 1 : 0; i < 6; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = src === POST.rt ? 1 : 0; drawPass(P.down, g[i]); src = g[i]; }
-    for (let i = 4; i >= (low ? 1 : 0); i--) { p.t.value = src.texture; p.tB.value = g[i].texture; p.px.value.set(1 / src.width, 1 / src.height); p.mixK.value = i > 2 ? 0.62 : 0.5; drawPass(P.up, P.rt.u[i]); src = P.rt.u[i]; } u.tG1.value = src.texture; u.tG2.value = P.rt.u[3].texture; }
+  if (!plain) { const d = P.down.uniforms, p = P.up.uniforms, g = P.rt.g, last = high ? 0 : 1; let src = POST.rt; // Balanced and Fast: fewer looks for the first step, and the glow stays at a quarter
+    for (let i = 0; i < 6; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = src === POST.rt ? 1 : 0; drawPass(high || i ? P.down : P.down4, g[i]); src = g[i]; }
+    for (let i = 4; i >= last; i--) { p.t.value = src.texture; p.tB.value = g[i].texture; p.px.value.set(1 / src.width, 1 / src.height); p.mixK.value = i > 2 ? 0.62 : 0.5; drawPass(P.up, P.rt.u[i]); src = P.rt.u[i]; } u.tG1.value = src.texture; u.tG2.value = P.rt.u[3].texture; }
   // the lens of a conversation, as before (js/gfx.js)
   const A = LKR.draw, B = A && A.film.blur, lens = L.post && (B || typeof TALK !== 'undefined' && !A && TALK.k > 0.15) ? B ? B.much ?? 1 : TALK.k * TALK.k : 0; u.lens.value = lens > 0.02 ? 1 : 0;
   if (lens > 0.02) { if (!POST.f) POST.f = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }); if (POST.f.width !== POST.g.width || POST.f.height !== POST.g.height) POST.f.setSize(POST.g.width, POST.g.height); const q = POST.lens.uniforms; q.tDiffuse.value = POST.rt.texture; q.tDepth.value = POST.rt.depthTexture; q.px.value.set(1 / POST.f.width, 1 / POST.f.height); q.proj.value.set(c.near, c.far); q.at.value.set(Math.max(0.3, B ? B.at : c.position.distanceTo(TALK.look)), lens, 0.02); drawPass(POST.lens, POST.f); u.tLens.value = POST.f.texture; }
