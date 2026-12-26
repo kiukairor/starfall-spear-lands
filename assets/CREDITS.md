@@ -42,13 +42,13 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Voices of the characters (`voices*.js`) | spoken by a computer with Kokoro-82M v1.0 by hexgrad (huggingface.co/hexgrad/Kokoro-82M) and the stock voices that come with it, some of them mixed or made a little larger or smaller; no voice was copied from a person for this game | model and voices: Apache 2.0 |
 | Bones of the dancers (`dancers.js`), re-shaped, reduced and dressed for this game | BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 |
 | Barlow Condensed (Latin subset) | The Barlow Project Authors | SIL Open Font Licence 1.1 (`assets/OFL.txt`) |
-| Cinzel (Latin subset, weights 500 and 700) | The Cinzel Project Authors | SIL Open Font Licence 1.1 (`assets/OFL-Cinzel.txt`) |
+| Mona Sans (three cuts, Latin subset; it stands in the game as "Starfall Display", because a cut version may not carry the reserved name) | The Mona Sans Project Authors (https://github.com/github/mona-sans) | SIL Open Font Licence 1.1 (`assets/OFL-Display.txt`) |
 | GLTFLoader, SkeletonUtils, BufferGeometryUtils | three.js r149 | MIT |
 
 Versions 0.10 and 0.11 added no third-party assets. Version 0.12 added the building surfaces and leaves above, version 0.13 the hands, ears and stout body, the sculpted hair, Zapachou and the instruments. Version 0.14 added no third-party assets. Version 0.17 added no third-party assets: Dracofour, Zapachou, the Lumen and her wreck, the football match and the finds in the lakes were made for this game. Version 0.18 added the surfaces of the rust carts above; vehicles, raiders, the Wyrm and the toys were made for this game.
 Version 0.15 replaced the bodies of the man, the woman and the stout man (before: Ready Player Me, Mixamo and Blender Studio) with the MakeHuman people above.
 Version 0.16.1 added no third-party assets: the clothes, flowers and grass are made in code. Its film curve in `js/gfx.js` uses the published AgX numbers (Troy Sobotka; short form by Benjamin Wrensch, MIT).
-Version 0.19 added the recorded singers of the choir (VocalSet), more notes from the two libraries of instruments, the bones of the dancers (BodyParts3D) and the lettering Cinzel, all named above.
+Version 0.19 added the recorded singers of the choir (VocalSet), more notes from the two libraries of instruments, the bones of the dancers (BodyParts3D) and the lettering Cinzel (gone since version 0.25, Mona Sans stands in its place), all named above.
 Version 0.19.1 added no third-party assets: the new Zapachou, Dracofour's new head, the face of the moss-back and the soapbox kart of Nocturne were made for this game.
 Version 0.21 added the stone, the people and the record of Earth, named above; everything else of Earth was made for this game.
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was

@@ -19,6 +19,7 @@ function startShot() {
   void cap.offsetWidth;
   cap.innerHTML = '';
   if (s.title) { const h = document.createElement('b'); h.textContent = titleText(s.title); cap.appendChild(h); }
+  if (s.place) { const n = document.createElement('em'); n.textContent = s.place; cap.appendChild(n); } // under the title of a world: its name
   if (s.cap) { const e = document.createElement('span'); e.textContent = calmText(s.cap); cap.appendChild(e); }
   cap.classList.remove('aside', 'aside-r'); cap.classList.toggle('big', !!s.title); c.place = s.title ? 0.65 : 0;
   if (s.cap || s.title) cap.classList.add('show');
@@ -211,6 +212,8 @@ function startPrologue() {
   G.prologue.home = { x: p.x, y: p.y };
   const hx = p.x / PX, hz = p.y / PX;
   const shots = [
+    { dur: 3.8, fov: 40, ...worldCard(''), // the title of the first world, alone, before anybody speaks; the next shot goes on from here without a cut
+      at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 6, 5 + e * 2, cz - 8); look.set(cx - 34, 41 + e * 5, cz - 100); } },
     { dur: 5.2, fov: 40, cap: 'The year is 3127. The Ancients ruled these stars once. Then, in a single night, they were gone.',
       at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 6, 7 + e * 2, cz - 8); look.set(cx - 34 + e * 12, 46 - e * 17, cz - 100); } },
     { dur: 5.2, fov: 34, cap: 'They left five Star Keys, and one gate that must never open.',
@@ -376,9 +379,9 @@ function arrivalShot(onDone) {
   const ship = shipPos(), ux = ship.x / PX, uz = ship.y / PX, { view, far } = clearView(ux, uz);
   const city = onGlacius(); // one house of light in the snow, and what stands behind it
   playCine([
-    city ? { dur: 6.4, fov: 50, title: G.planet.name, cap: G.planet.desc,
+    city ? { dur: 6.4, fov: 50, ...worldCard(),
       at: (t, pos, look) => { const k = easeIO(t); pos.set(176 - k * 27, 47 - k * 25, 98 - k * 34); look.set(72 + k * 20, 17 - k * 4, 32); } } :
-    { dur: 2.8, fov: 46, title: G.planet.name, cap: G.planet.desc,
+    { dur: 2.8, fov: 46, ...worldCard(),
       at: (t, pos, look) => { const k = easeIO(t); pos.set(W * 0.5 - 7 + k * 9, 9.5 - k * 1.5, 6 - k * 4); look.set(W * 0.5 - 4 + k * 3, 17 - k * 1.5, -60); } },
     { dur: 2.6, fov: 44, at: (t, pos, look) => { const b = view - t * 0.06, r = far - t * 1.2; pos.set(ux + Math.cos(b) * r, 1.9, uz + Math.sin(b) * r); look.set(ux, 1.6 + (R.shipFall || 0) * 0.92, uz); } },
     { dur: 1.5, fov: 52, at: (t, pos, look) => { const k = 1 - Math.pow(1 - t, 3); if (city) { pos.set(x + 4 + k * 3.2, 2.2 + k * 1.3, z - 2.4 * (1 - k)); look.set(x - 2 * k, 1.6 + k * 0.6, z); return; } pos.set(x + 2.4 * (1 - k), 2.2 + k * 1.6, z + 4 + k * 3.6); look.set(x, 1.6, z - 1.3 * k); } },

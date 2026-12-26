@@ -237,13 +237,13 @@ function startHome() { if (RTL.quit) return null; return startRace('home', {}, r
 
 // A save that stands in the middle of the toy box opens there. Whoever left it by hand (away, in the save) finds the way at the ship.
 function rattleHere() { return RATTLE && (inRattleStep() >= 0 || stepIs('r_flat')); }
-function flyToRattle() { if (G.flight || G.warping || G.cine) return false; const next = inRattleStep() >= 0 || stepIs('r_flat'); $('lesson').classList.add('hidden'); guideReset(); saveGame(); G.warping = true; stopMusic(); foldPicture(); setTimeout(() => startRattle(() => { G.warping = false; if (stepIs('to_nocturne') && next) leaveFor('nocturne'); else { startMusic(); R.cam.ready = false; } }), 950); return true; } // the picture folds, three seconds, no Flat Minute
+function flyToRattle() { if (G.flight || G.warping || G.cine) return false; const next = inRattleStep() >= 0 || stepIs('r_flat'); $('lesson').classList.add('hidden'); guideReset(); saveGame(); G.warping = true; stopMusic(); foldPicture(); sayWorld(TOY_DOT); setTimeout(() => startRattle(() => { G.warping = false; if (stepIs('to_nocturne') && next) leaveFor('nocturne'); else { startMusic(); R.cam.ready = false; } }), 950); return true; } // the picture folds, three seconds, no Flat Minute
 for (const id of ['r_flat', ...RATTLE_STEPS]) OWN_STEPS[id] = { at: () => { const s = shipPos(); return { x: s.x, y: s.y }; }, hint: () => 'The toy box is still there. Press E at the ship.', begin() { RTL.wait = 1.2; }, step(dt) { if (G.flight || G.warping || G.cine || G.dialogue || rattleProg().away || G.paused) return; RTL.wait = (RTL.wait ?? 1.2) - dt; if (RTL.wait < 0) { RTL.wait = 1.2; flyToRattle(); } } };
 const captainRattle = (n, go) => () => captainGo({ step: STEP.done, set: g => { g.rattle = { seen: 1, stage: 6, cup: 0 }; void n; }, film: () => { RTL.quit = false; RTL.onLeave = () => { G.warping = false; startMusic(); }; go(); } });
 const R10_EXTRAS = [ // { tab, name, go }: what Captain's mode offers of the races and the toy box (js/captain.js)
   { tab: 'extras', name: 'The Needle Dash: a race with sails', go: () => captainGo({ step: STEP.done, film: () => startRace('needle', {}, () => 0) }) },
   { tab: 'extras', name: 'The Long Back: along the Wyrm', go: () => captainGo({ step: STEP.done, film: () => startRace('wyrm', { calm: true }, () => 0) }) },
-  { tab: 'extras', name: 'The toy box: the Shelf', go: captainRattle(0, () => startHome()) },
+  { tab: 'extras', name: 'The toy box: the Shelf', go: captainRattle(0, () => { sayWorld(TOY_DOT); startHome(); }) },
   { tab: 'extras', name: 'The Bedtime Cup: all three races', go: captainRattle(0, () => cupGo(0)) },
   { tab: 'extras', name: 'Shelf Drop', go: captainRattle(0, () => startRace('shelf', {}, () => startHome())) },
   { tab: 'extras', name: 'Carpet Sea', go: captainRattle(0, () => startRace('carpet', {}, () => startHome())) },

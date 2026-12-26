@@ -67,6 +67,8 @@ function banner(title, subtitle = '') {
   const el = $('hud-banner'); cardInto(el, title, subtitle); CARD.until = performance.now() + 3500; $('hud-zone').classList.remove('on');
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); el.onanimationend = e => { if (e.target === el) el.classList.remove('show'); }; // restart the CSS animation
 }
+// The title of a world where no film and no cover says it: the toy box (js/rattle.js). It comes on the folded paper and stays for the first seconds behind it.
+function sayWorld(w) { if ($('landing').classList.contains('on')) { setTimeout(() => sayWorld(w), 200); return; } const el = document.createElement('div'); el.id = 'world-say'; cardInto(el, worldTitle(w.id), w.name); if ($('world-say')) $('world-say').remove(); document.body.append(el); setTimeout(() => el.remove(), 5600); }
 // Where you are: said for four seconds when you come in, then gone. How much is left to find stands on the map and on the pause page.
 function placeName(name, sub = '') {
   if (hushed() || performance.now() < CARD.until) return; const el = $('hud-zone'); setText($('hud-zone-name'), titleText(name)); setText($('hud-zone-status'), calmText(sub)); el.classList.add('on'); clearTimeout(placeName.t); placeName.t = setTimeout(() => el.classList.remove('on'), 4000);
@@ -198,10 +200,12 @@ function zoneSay(z) {
   if (z.outpost) return 'safe ground'; const n = placesLeft(z), hard = z.tier && !peacefulWorld() ? WILD[z.tier] : ''; if (peacefulWorld() && !chapterHas('v_queen')) return hard;
   return [hard, n ? `${n} place${n === 1 ? '' : 's'} still to find` : 'nothing left to find'].filter(Boolean).join(' · ');
 }
+// The right half of the pause page: one thing at a time. It opens with what to do now.
+function pauseShow(pane) { for (const q of document.querySelectorAll('#pause-screen [data-pane]')) q.classList.toggle('on', q.dataset.pane === pane); const p = $('pause-screen').querySelector('.panel'); p.scrollTop = 0; panelMore(p); }
 // The pause page keeps what left the screen: health in numbers, credits, keys, medkits, the hour, and what is left to find here.
 function pauseFacts() {
   const p = G.player, prog = G.prog, z = G.currentZone, rows = [['Health', `${Math.ceil(Math.max(0, p.hp))} of ${maxHp()}`], ['Medkits', `${prog.potions} of ${ECONOMY.maxPotions}`], ['Credits', `${prog.gold}`], ['Star Keys', `${prog.story.keys} of 5`]];
-  if (z) rows.push(['Place', titleText(z.name) + (z.tier && !peacefulWorld() ? `, ${WILD[z.tier]}` : '')]); if (z && !z.outpost && z.places.length) rows.push(['Found here', `${zoneFound(z)} of ${z.places.length} places`]); rows.push(['Hour', clockLabel()]);
+  rows.push(['World', worldTitle(G.planet.id)]); if (z) rows.push(['Place', titleText(z.name) + (z.tier && !peacefulWorld() ? `, ${WILD[z.tier]}` : '')]); if (z && !z.outpost && z.places.length) rows.push(['Found here', `${zoneFound(z)} of ${z.places.length} places`]); rows.push(['Hour', clockLabel()]);
   $('pause-facts').innerHTML = rows.map(([k, v]) => `<span><i>${k}</i>${esc(v)}</span>`).join('');
 }
 
@@ -675,10 +679,10 @@ function renderStarMap() {
     const { x, y } = stopPos(pl), known = onMap(pl), earth = pl.id === 'earth', r = pl.marble ? 11 : earth ? 34 : 25, sel = i === STARMAP.sel; if (earth) mapPlate(m, x, y, pw / W); else mapWorld(m, x, y, r, pl.color, known);
     if (sel && earth) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.ellipse(x, y + 2, PLATE.r + 10, PLATE.r * PLATE.tilt + 12, 0, a - 0.32, a + 0.32); m.stroke(); } }
     else if (sel) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.arc(x, y, r + 9, a - 0.32, a + 0.32); m.stroke(); } }
-    m.textAlign = 'center'; m.font = "500 14px Cinzel, Georgia, serif"; m.fillStyle = known ? BONE : 'rgba(230,223,208,0.4)'; m.letterSpacing = '1.6px'; m.strokeStyle = '#05060a'; m.lineWidth = 7; m.lineJoin = 'round'; if (known) m.strokeText(pl.name.toUpperCase(), x + 0.8, y + r + 26); m.fillText(known ? pl.name.toUpperCase() : '·  ·  ·', x + 0.8, y + r + 26); m.letterSpacing = '0px';
-    if (!known) { m.font = `500 15px ${body}`; m.fillStyle = 'rgba(163,156,144,0.75)'; m.fillText('not yet', x, y + r + 43); }
+    m.textAlign = 'center'; m.font = "700 20px 'Starfall Display', 'Barlow Condensed', sans-serif"; m.fillStyle = known ? '#f6f2ea' : 'rgba(230,223,208,0.4)'; m.strokeStyle = '#05060a'; m.lineWidth = 7; m.lineJoin = 'round'; if (known) m.strokeText(pl.name, x, y + r + 27); m.fillText(known ? pl.name : '·  ·  ·', x, y + r + 27); // the short name, as the steps say it ("Fly to Kesh"); the title of the chosen one stands large below the map
+    if (!known) { m.font = `500 15px ${body}`; m.fillStyle = 'rgba(163,156,144,0.75)'; m.fillText('not yet', x, y + r + 45); }
     const say = pl.id === G.planet.id ? 'you are here' : pl.id === storyWorld() ? 'next' : ''; if (!say) return;
-    m.fillStyle = say === 'next' ? BRASS : '#a39c90'; m.font = `500 16px ${body}`; if (pl.id === 'pyra' && stops.some(q => q.id === 'earth')) { m.fillText(say, x, y + r + 45); return; } m.fillText(say, x, y - r - 24); if (say === 'next') { m.beginPath(); m.moveTo(x - 5, y - r - 19); m.lineTo(x + 5, y - r - 19); m.lineTo(x, y - r - 12); m.fill(); }
+    m.fillStyle = say === 'next' ? BRASS : '#a39c90'; m.font = `500 16px ${body}`; if (pl.id === 'pyra' && stops.some(q => q.id === 'earth')) { m.fillText(say, x, y + r + 47); return; } m.fillText(say, x, y - r - 24); if (say === 'next') { m.beginPath(); m.moveTo(x - 5, y - r - 19); m.lineTo(x + 5, y - r - 19); m.lineTo(x, y - r - 12); m.fill(); }
   });
 
   const pl = mapStops()[STARMAP.sel];
@@ -686,8 +690,8 @@ function renderStarMap() {
   const zones = ZONES.filter(z => z.planet === pl.id && !z.outpost);
   const tiers = zones.map(z => z.tier);
   const earth = pl.id === 'earth', says = earth && EARTH_SAYS[earthMorning() ? 'morning' : 'night'];
-  $('starmap-info').innerHTML = earth ? `<b>${pl.name}</b> · ${says[0]}<br>${says[1]}` : pl.marble ? `<b>${pl.name}</b><br>${pl.desc}` : unlocked
-    ? `<b>${pl.name}</b> · ${pl.card || [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
+  $('starmap-info').innerHTML = earth ? `<b>${worldTitle(pl.id)}</b><span>${pl.name}</span> · ${says[0]}<br>${says[1]}` : pl.marble ? `<b>${worldTitle(pl.id)}</b><span>${pl.name}</span><br>${pl.desc}` : unlocked
+    ? `<b>${worldTitle(pl.id)}</b><span>${pl.name}</span> · ${pl.card || [...new Set([WILD[Math.min(...tiers)], WILD[Math.max(...tiers)]])].join(' to ')}${pl.alwaysNight ? ` · ${pl.noDay || 'Eternal night'}` : ''}<br>${pl.desc}`
     : '<b>Unknown world</b><br>Follow the story to discover its coordinates.';
   const go = $('starmap-go');
   go.disabled = !unlocked || pl.id === G.planet.id;
@@ -850,10 +854,11 @@ function initUi() {
   $('pause-flash').onclick = () => { FLASHES.on = !FLASHES.on; localStorage.setItem('starfall_flashes', FLASHES.on ? '1' : '0'); flashLabel(); };
   flashLabel(); brightLines(true);
   const oddLabel = () => { $('pause-odd').textContent = `ARIA comments on odd things: ${G.prog && G.prog.anom && G.prog.anom.mute ? 'off' : 'on'}`; };
-  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { guideLabel(); oddLabel(); flashLabel(); brightLines(); pauseFacts(); };
+  $('pause-odd').onclick = () => { const a = anomState(G.prog); a.mute = a.mute ? 0 : 1; oddLabel(); saveGame(); }; UI_ODD.label = () => { guideLabel(); oddLabel(); flashLabel(); brightLines(); pauseFacts(); pauseShow('now'); };
   $('pause-follow').onclick = () => { toggleFollow(); followLabel(); };
   $('pause-steer').onclick = () => { toggleSteering(); steerLabel(); };
   applyQuality();
+  $('pause-screen').addEventListener('click', e => { const b = e.target.closest('button[data-pane]'); if (b) { pauseShow(b.dataset.pane); sfx('ui', 0.5); } }); if ($('pause-dress')) $('pause-journal').after($('pause-dress')); // js/dress.js makes its button by itself
   $('pause-journal').onclick = () => { G.paused = false; hideScreen('pause-screen'); openJournal(); };
   $('journal-close').onclick = closeJournal;
   $('journal-replay').onclick = replayLastConversation;
@@ -898,5 +903,3 @@ function brightLines(first) {
     i.onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter') { i.blur(); if (e.key === 'Escape' && G.running) onKeyPress('escape', 'escape'); } }; // the game does not listen while a line like this has the keys
   }
 }
-const TOO_DARK_KEY = 'starfall.toodark';
-function tooDarkLine() { const on = typeof setBrightness === 'function' && !localStorage.getItem(TOO_DARK_KEY); $('too-dark').classList.toggle('hidden', !on); if (on) localStorage.setItem(TOO_DARK_KEY, '1'); } // once, at the very first start

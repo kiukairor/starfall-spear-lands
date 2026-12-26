@@ -65,10 +65,10 @@ function buildHatch() { // a ramp hanging out under her nose, a lamp beside it, 
 
 // In place of the usual landing (js/cine.js): from far above, a line of dust and five sails; then the Lumen comes down behind them.
 function convoyArrival(onDone) {
-  const first = stepIs('to_kesh') || stepIs('k_drop'); G.landT = 0; R.shipFall = 0; if (stepIs('k_sky') && convoyStands()) { G.landT = 0; LR.come = 6; playCine([{ dur: 6.4, fov: 48, title: G.planet.name, cap: G.planet.desc, at: (t, pos, look) => { const w = WELL.ship; pos.set(w[0] + 15 - 3 * t, 2.2, w[1] + 13 - 2 * t); look.set(w[0] - 2, 2 + 9 * (1 - easeIO(Math.min(1, t * 1.2))), w[1]); } }], () => { LR.come = 0; R.cam.ready = false; standHero(); onDone(); }); return; }
+  const first = stepIs('to_kesh') || stepIs('k_drop'); G.landT = 0; R.shipFall = 0; if (stepIs('k_sky') && convoyStands()) { G.landT = 0; LR.come = 6; playCine([{ dur: 6.4, fov: 48, ...worldCard(), at: (t, pos, look) => { const w = WELL.ship; pos.set(w[0] + 15 - 3 * t, 2.2, w[1] + 13 - 2 * t); look.set(w[0] - 2, 2 + 9 * (1 - easeIO(Math.min(1, t * 1.2))), w[1]); } }], () => { LR.come = 0; R.cam.ready = false; standHero(); onDone(); }); return; }
   setStand(false); const p = G.player; enterHatch(); LR.dive = 34; R.heroHide = true;
   playCine([
-    { dur: first ? 5.4 : 3.2, fov: 40, title: G.planet.name, cap: G.planet.desc, at: (t, pos, look) => { const k = easeIO(t); pos.set(-22 + 14 * k, 31 - 9 * k, 118 - 12 * k); look.set(64 + 10 * k, 2, 66); } },
+    { dur: first ? 5.4 : 3.2, fov: 40, ...worldCard(), at: (t, pos, look) => { const k = easeIO(t); pos.set(-22 + 14 * k, 31 - 9 * k, 118 - 12 * k); look.set(64 + 10 * k, 2, 66); } },
     { dur: first ? 4.8 : 2.6, fov: 46, start: () => { if (first) filmSay(...KESH_SAYS.M01); }, tick: t => { LR.dive = 34 * Math.pow(1 - easeIO(t), 1.6); }, at: (t, pos, look) => { const k = easeIO(t); pos.set(56 - 6 * k, 8.4 + k, 96 - 6 * k); look.set(32 + 3 * k, 8 + 17 * Math.pow(1 - k, 2), 70); } },
   ], () => { LR.dive = 0; R.heroHide = false; R.cam.ready = false; onDone(); });
   void p;
