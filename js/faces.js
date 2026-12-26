@@ -27,12 +27,13 @@ async function facesMake(q) {
 
 // ---------- Programs and pictures for the card, one in each picture, long before anybody sees them ----------
 function facesTodo(q) { // [kind, thing]
-  const L = [], T = new Set(); for (const part of [q.head, q.body]) if (part) { const pics = part.F && part.F.pic ? Object.values(part.F.pic) : []; pics.forEach(t => T.add(t)); for (const o of part.meshes()) for (const m of [].concat(o.material)) for (const k in m) if (m[k] && m[k].isTexture) T.add(m[k]); }
+  const L = [], T = new Set(); for (const part of [q.head, q.body]) if (part) { if (part.touch) L.push(['touch', part]); else for (const o of part.meshes()) for (const m of [].concat(o.material)) for (const k in m) if (m[k] && m[k].isTexture) T.add(m[k]); }
   for (const t of T) L.push(['pic', t]); const fine = faceFine(FACES.api); for (const s of [2, 1, 0]) { L.push(['level', [fine, s]]); L.push(['progs']); } return L;
 }
 function facesWarm(q) { // true: everything is there
   const r = R.renderer, gl = r.getContext(), P = r.properties; if (q.asked) { if (!gl.getExtension('KHR_parallel_shader_compile')) q.asked = null; else { q.asked = q.asked.filter(m => { const c = P.get(m).currentProgram; return c && c.program && !gl.getProgramParameter(c.program, READY_DONE); }); if (q.asked.length) return false; q.asked = null; } }
   for (let n; (n = q.todo.shift());) {
+    if (n[0] === 'touch') { const t = performance.now(); let more = true; while (more && performance.now() - t < 3) more = n[1].touch(); if (more) q.todo.unshift(n); return false; } // nets, shapes and pictures go to the card in slices (js/look-face.js)
     if (n[0] === 'pic') { if (!n[1].image) continue; r.initTexture(n[1]); return false; }
     if (n[0] === 'level') { for (const part of [q.head, q.body]) if (part && part.level) part.level(...n[1]); continue; }
     if (n[0] === 'progs') { for (const part of [q.head, q.body]) if (part) q.todo.unshift(...part.meshes().map(o => ['prog', o])); continue; }
