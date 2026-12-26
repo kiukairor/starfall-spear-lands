@@ -283,11 +283,12 @@ const NIGHT = {
   },
 };
 // The night on Stargazer and Explorer: always the one next thing, and at a crossing when to wait and when to go.
+const grilleNear = () => nearTo(HALL.grille.x, HALL.grille.z, kindly() ? 2.2 : 1.4);
 const coalNear = () => nearTo(118, 16.4, kindly() ? 2.4 : 1.5); // the key and the words for it from the same place
 function nightNow(c, N) {
   if (!ledHere()) return ''; const h = hallMe(), e = K('e'), go = G.time < (BK.goT || 0); if (!N.on) return 'Go to Dr. Oren, at the model of the Hall'; if (G.player.under) return 'Go down the stair'; if (G.time < (BK.sawT || 0)) return BK.why === 'lock' ? 'Wait here for a moment' : 'Wait here until the lamp turns'; if (LW.list.some(L => L.lit)) return 'Step out of the light';
   if (N.grille) return inHallNow() ? 'Go down the stair, behind the grille' : 'Go in by the Ice Door'; if (!inHallNow()) return N.cup || N.draught ? 'Go in by the Ice Door' : N.coal ? 'Go in by the Coal Door' : coalNear() ? `Press ${e} to open the door` : 'Go round the corner to the Coal Door';
-  if (N.cup) return nearTo(HALL.grille.x, HALL.grille.z, 1.4) ? (HS.dark.lamps > 0 ? `Hold ${e} to open the grille` : BK.chew > 0 ? 'Wait. He is still chewing' : `Press ${K('x')} to make it dark`) : HS.dark.lamps > 0 ? 'Now. Walk to the grille' : CROSSING[1].at(h) ? (BK.chew > 0 ? 'Wait here. He is still chewing' : go ? `Now. Press ${K('x')} and walk to the grille` : 'Wait here. ARIA says when') : 'Go to the grille';
+  if (N.cup) return grilleNear() ? (HS.dark.lamps > 0 ? `Hold ${e} to open the grille` : BK.chew > 0 ? 'Wait. He is still chewing' : `Press ${K('x')} to make it dark`) : HS.dark.lamps > 0 ? 'Now. Walk to the grille' : CROSSING[1].at(h) ? (BK.chew > 0 ? 'Wait here. He is still chewing' : go ? `Now. Press ${K('x')} and walk to the grille` : 'Wait here. ARIA says when') : 'Go to the grille';
   if (nearTo(HALL.cupboard.x, HALL.cupboard.z - 0.4, kindly() ? 2.7 : 2.1)) return `Press ${e} to open the fuse cupboard`; if (CROSSING[0].at(h)) return go ? 'Now. Walk to the fuse cupboard' : 'Wait here. ARIA says when';
   if (h.z < 25.4 && h.x > 74) { const L = LW.list[0], off = LW.help || !L || L.off, d = off ? 99 : h.x - L.x; return off ? 'Walk to the far end' : d < 0 ? 'Walk to the far end' : d < 4 ? 'Wait. Let the lamplighter walk ahead' : 'Walk behind the lamplighter'; } return 'Go to the fuse cupboard';
 }
@@ -336,7 +337,7 @@ function stepNightWay(dt, c) {
   // The hen comes into the light at tick 47.8. The word "Now" begins 2.36 s into the recording; whoever only reads sees it at once.
   const u = lwMod(LW.t, LW_ROUND); if (h.x < 80 && h.z > 22.5 && h.z < 27 && !(c.said || {}).G44 && u > (Voice.heard(...NL.G44) ? 45.6 : 47.9) && u < 49.5 && (!LW.slow.winder || lwMod(LW.t - LW_WIND.from, LW_ROUND * 2) < LW_ROUND)) { if (!LW.help) nOnce('G43'); KN.say.length = 0; (c.said = c.said || {}).G44 = 1; sayHen(); }
   if (!N.cup && nearTo(HALL.cupboard.x, HALL.cupboard.z - 0.4, kindly() ? 2.7 : 2.1)) bkUse({ kind: 'odd', text: 'let him into the fuse cupboard', use: () => { N.cup = 1; zapSit('cup'); mrrp(0.7); crunch(0.8); nOnce('G45'); setGoal(false, 5.5); /* which key is the whistle */ saveGame(); } });
-  const at = nearTo(HALL.grille.x, HALL.grille.z, 1.4); if (at && !N.grille) {
+  const at = grilleNear(); if (at && !N.grille) {
     nOnce('G46'); bkUse({ kind: 'odd', hold: true, text: 'turn the spear in the lock', use() {} });
     if (held('e')) {
       if (!(HS.dark.lamps > 0)) { // it squeals: the first moment of it is a warning, like the first steps of a run
