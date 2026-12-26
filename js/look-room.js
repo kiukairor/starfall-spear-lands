@@ -6,7 +6,7 @@
 //     id      'face', 'ship' or 'street' (keys 1, 2, 3). Called again with the same id it takes the place of the room that was there; what it leaves out stays (the old side, for instance).
 //     build   once, when the room is first entered. now: the new thing, old: the old one (left out: the game's own, which this file brings). Both are hung into api.scene and shown in turn (key O).
 //     cam     { at: [x, y, z], yaw, pitch, dist, fov, near, far, low, high }: the camera turns round `at` (drag), between near and far (wheel), between low and high (pitch, radians). yaw 0 looks from +Z.
-//     views   [{ name, ...cam }]: places to stand, key V goes round them. The first one is where one begins.
+//     views   [{ name, ...cam }]: places to stand, key V goes round them (with old: true only on the old side). The first one is where one begins.
 //     walk    instead of cam: { x, z, yaw, eye, speed, ground(x, z) -> height, free(x, z) -> may one stand there }: W A S D, drag turns the head.
 //     lights  ['Lamp at night', 'Grey daylight', ...]: key L goes round them, api.lightNo says which.
 //     light   sets lamps, sky, fog and film for old and new alike; called after build and whenever O, L or the graphics level change. What it put there before is taken away first. Keep the NUMBER of lamps the same
@@ -127,12 +127,12 @@ function lookLamps(q) {
 async function lookFlip() { // key O
   const q = LKR.now; if (!q || LKR.busy || q.def.work) return; LKR.old = !LKR.old;
   if (LKR.old && q.def.town && LKR.town.state !== 'here') { LKR.busy = 'town'; try { await lookTown(); } catch (e) { console.error(e); LKR.old = false; } LKR.busy = ''; lookCover(null); }
-  lookSides(q); lookLamps(q); lookLine();
+  lookSides(q); lookLamps(q); { const V = q.def.views || q.views; if (V && V[q.view] && V[q.view].old && !lookOld(q)) lookStand(q, 0); } lookLine();
 }
 
 // ---------- Standing, turning, walking ----------
 function lookStand(q, i) { const V = q.def.views || q.views, c = Object.assign({}, q.cam, V && V[i]); q.view = i; if (q.walk && !q.pos) q.pos = { x: q.walk.x, z: q.walk.z, yaw: q.walk.yaw || 0, pitch: 0 }; if (V && V[i] && q.walk) Object.assign(q.pos, V[i]); q.want = { yaw: 0, pitch: 0.05, dist: 2, fov: 32, near: 0.3, far: 20, low: -0.3, high: 1.3, ...c, at: [...(c.at || [0, 1, 0])] }; if (!q.is) q.is = { ...q.want, at: [...q.want.at] }; else { const t = Math.PI * 2; q.is.yaw = q.want.yaw + ((q.is.yaw - q.want.yaw + Math.PI) % t + t) % t - Math.PI; } }
-function lookView(i) { const q = LKR.now, V = q && (q.def.views || q.views); if (V) { lookStand(q, (i + V.length) % V.length); lookLine(); } }
+function lookView(i) { const q = LKR.now, V = q && (q.def.views || q.views); if (V) { const n = V.length, d = i < q.view ? -1 : 1; i = (i + n) % n; for (let k = 0; k < n && V[i].old && !lookOld(q); k++) i = (i + d + n) % n; lookStand(q, i); lookLine(); } } // a view with `old: true` is only there for the old thing
 function lookEye(q, dt) {
   const c = q.api.camera, W = q.walk, asp = window.innerWidth / window.innerHeight; if (c.aspect !== asp) c.aspect = asp;
   if (W) { const P = q.pos, K = LKR.keys, f = (K.has('w') || K.has('arrowup') ? 1 : 0) - (K.has('s') || K.has('arrowdown') ? 1 : 0), s = (K.has('d') ? 1 : 0) - (K.has('a') ? 1 : 0), v = (W.speed || 1.7) * (K.has('shift') ? 2.6 : 1), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw); P.yaw += ((K.has('arrowright') ? 1 : 0) - (K.has('arrowleft') ? 1 : 0)) * dt * 1.4;
@@ -197,7 +197,7 @@ async function lookOldShip() { loadShip(); while (NS.load && !NS.g) await lookBr
 function lookBlank(text, h, r) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#8b8f94'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#23262a'; x.font = '600 46px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillText(text, 256, 80); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.y = h / 2; m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); return g; }
 function lookFloor(r, color) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); m.receiveShadow = true; return m; }
 lookRoom({ id: 'face', name: 'Awa', work: true, air: true, wait: 'One face', lights: ['Street lamp at night', 'Grey daylight', 'By her telephone'],
-  views: [{ name: 'As in a talk', at: [0, 1.50, 0], yaw: 0.42, pitch: 0.03, dist: 1.35, fov: 31 }, { name: 'Three metres', at: [0, 1.32, 0], yaw: 0.3, pitch: 0.03, dist: 3, fov: 31 }, { name: 'From the side', at: [0, 1.52, 0], yaw: 1.5, pitch: 0.02, dist: 1.2, fov: 31 }, { name: 'Very close', at: [0, 1.54, 0.02], yaw: 0.25, pitch: 0, dist: 0.72, fov: 31 }],
+  views: [{ name: 'As in a talk', at: [0, 1.50, 0], yaw: 0.42, pitch: 0.03, dist: 1.35, fov: 31 }, { name: 'Three metres', old: true, at: [0, 1.32, 0], yaw: 0.3, pitch: 0.03, dist: 3, fov: 31 }, { name: 'From the side', at: [0, 1.52, 0], yaw: 1.5, pitch: 0.02, dist: 1.2, fov: 31 }, { name: 'Very close', at: [0, 1.54, 0.02], yaw: 0.25, pitch: 0, dist: 0.72, fov: 31 }],
   before: lookOldFace, async build() { return { now: null, cam: { near: 0.4, far: 6, low: -0.4, high: 0.9 } }; }, light: lookFaceLight });
 function lookFaceLight(api) { // the street at night, a day without sun, and the dark with nothing but a telephone
   const n = api.lightNo; if (n === 0) api.air('night', { gain: 0.16, seen: 2.6, turn: 2.6, sat: 0.62, tint: '#e6eeff', cap: 30 }); if (n === 1) api.air('grey', { gain: 1.2, seen: 0.27, turn: 1.1, sat: 0.8, tint: '#eef3ff' }); if (n === 2) api.air('night', { gain: 0.05, seen: 1.1, turn: 0.4, sat: 0.55, tint: '#dfe9ff', cap: 30 });
