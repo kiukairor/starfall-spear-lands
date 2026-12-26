@@ -66,7 +66,7 @@ function faceGrain() {
 // The light code of three.js with our own answer in it. shade: what is done with the picture of the shadows (skin lets red through at their edge).
 function faceLights(sh, pars, direct, shade) {
   const C = THREE.ShaderChunk, c = C.lights_physical_pars_fragment, i = c.indexOf('void RE_Direct_Physical('), j = c.indexOf('void RE_IndirectDiffuse_Physical'); if (i < 0 || j < 0) throw new Error('light code of three.js has changed');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', c.slice(0, i) + pars + `\nvoid RE_Direct_Physical( const in IncidentLight directLight, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n${direct}\n}\n` + c.slice(j));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', c.slice(0, i) + pars + `\nvoid RE_Direct_Physical( const in IncidentLight directLight, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n if ( ! directLight.visible ) return; // a lamp too far away: three.js would work it out all the same\n${direct}\n}\n` + c.slice(j));
   if (shade) { let L = C.lights_fragment_begin, k = 0; L = L.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (get(?:Point)?Shadow\([^;]*?\)) : 1\.0;/g, (_, g) => { k++; return `{ float sh_ = ( directLight.visible && receiveShadow ) ? ${g} : 1.0; directLight.color *= ${shade}; }`; }); if (!k) throw new Error('light code of three.js has changed'); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', L); }
 }
 const FACE_BASIS = `
@@ -143,7 +143,13 @@ function faceSkin(F, lite) {
       #else
       vec3 g0 = fcGift(fcSoft), g1 = fcGift(normal), gl = vec3(g0.r, mix(g0.gb, g1.gb, 0.7)); // red goes furthest under the skin, here too
       #endif
-      outgoingLight += diffuseColor.rgb * gl * fcHollow * mix(1.0, fcSky, 0.5) + vec3(0.90, 1.0, 1.12) * (0.055 * fcGleam(normal, gv, 26.0) * (1.2 - roughnessFactor) + 0.014 * fcGleam(normal, gv, 5.0)) * oil * fcHollow;`);
+      outgoingLight += diffuseColor.rgb * gl * fcHollow * mix(1.0, fcSky, 0.5) ;
+      #ifdef LITE
+      outgoingLight += vec3(0.90, 1.0, 1.12) * 0.062 * fcGleam(normal, gv, 18.0) * (1.2 - roughnessFactor) * oil * fcHollow;
+      #else
+      outgoingLight += vec3(0.90, 1.0, 1.12) * (0.055 * fcGleam(normal, gv, 26.0) * (1.2 - roughnessFactor) + 0.014 * fcGleam(normal, gv, 5.0)) * oil * fcHollow;
+      #endif
+`);
   };
   m.customProgramCacheKey = () => 'lookskin'; return m;
 }
@@ -194,6 +200,10 @@ function faceHair(F, kind, o = {}) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u); sh.vertexShader = '#ifdef PLAIT\nattribute vec3 flow; attribute vec4 mark; varying vec3 vFlow; varying vec4 vMark;\n#endif\n#ifdef GREY\nattribute float layer; varying float vLayer;\n#endif\nvarying vec2 vHv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHv = uv;\n#ifdef GREY\n vLayer = layer;\n#endif\n#ifdef PLAIT\n vMark = mark;\n#endif').replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n#ifdef PLAIT\n vec3 fl = flow;\n#ifdef USE_SKINNING\n fl = (mat3(skinMatrix) * fl);\n#endif\n vFlow = normalMatrix * fl;\n#endif').replace('#include <shadowmap_vertex>', '#if defined(GREY) && defined(USE_SHADOWMAP)\n worldPosition.xyz += inverseTransformDirection(transformedNormal, viewMatrix) * 0.032; // asks for its shade a little further out: else the skull below would throw a hard edge on it\n#endif\n#include <shadowmap_vertex>');
     faceLights(sh, 'vec3 fcFlow; float fcOcc, fcVar; uniform float shine, soft;', `
+      #ifdef LITE
+      { vec3 L = directLight.direction, H = normalize(L + geometry.viewDir); float nl = dot(geometry.normal, L), sw = 0.3 + 0.45 * soft, w = saturate((nl + sw) / (1.0 + sw)), t = dot(fcFlow, H) - 0.10 * dot(geometry.normal, H), s = max(0.0, 1.0 - t * t); s *= s; s *= s; s *= s * s; // one band instead of two
+        reflectedLight.directDiffuse += directLight.color * w * w * fcOcc * 0.86 * BRDF_Lambert(material.diffuseColor); reflectedLight.directSpecular += directLight.color * saturate(nl + 0.12) * fcOcc * shine * (material.diffuseColor * 0.9 + 0.050) * s; return; }
+      #endif
       vec3 L = directLight.direction, H = normalize(L + geometry.viewDir); float nl = dot(geometry.normal, L), sw = 0.3 + 0.45 * soft, wrap = saturate((nl + sw) / (1.0 + sw)) * (1.0 - 0.14 * soft), t1 = dot(normalize(fcFlow + geometry.normal * (0.10 + 0.10 * fcVar)), H), t2 = dot(normalize(fcFlow - geometry.normal * (0.16 - 0.12 * fcVar)), H), s1 = pow(sqrt(max(0.0, 1.0 - t1 * t1)), 95.0), s2 = pow(sqrt(max(0.0, 1.0 - t2 * t2)), 22.0), tl = dot(fcFlow, L);
       reflectedLight.directDiffuse += directLight.color * wrap * wrap * fcOcc * BRDF_Lambert(material.diffuseColor) * (0.5 + 0.5 * sqrt(max(0.0, 1.0 - tl * tl)));
       reflectedLight.directSpecular += directLight.color * saturate(nl + 0.12) * fcOcc * shine * (vec3(0.075) * s1 + (material.diffuseColor * 0.9 + 0.022) * s2);`);
