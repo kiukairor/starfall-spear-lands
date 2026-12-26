@@ -398,10 +398,10 @@ function folkOutside(p, up, robe) { // robe: whole panels of it are sewn in the 
 }
 // The material stays two-sided, so it stays the one program it was; the card alone is told to leave the backs out.
 function folkBacks(renderer) { const put = () => { const s = renderer.state, was = s.setMaterial, cull = renderer.getContext().CULL_FACE; s.setMaterial = (m, cw) => { was(m, cw); if (m.outside) s.enable(cull); }; }; put(); renderer.domElement.addEventListener('webglcontextrestored', put); }
-// Where the bones of everybody in the picture stand goes to the graphics card once a picture, as a small texture for each body. three.js sends it at the moment the body is drawn, and every time the card has to end what it is doing: ten people near by
-// cost 0.4 of 3.3 ms that way (Tesla T4, level Fast, 26 December 2026). All of them sent together, before anything is drawn, cost next to nothing; what is drawn stays the same.
-const BONES = []; { const P = THREE.Skeleton.prototype, was = P.update; P.update = function () { BONES.push(this); return was.call(this); }; }
-function bonesFirst(renderer) { const put = () => { const M = renderer.shadowMap, was = M.render; M.render = function () { for (const s of BONES) if (s.boneTexture && s.frame === renderer.info.render.frame) renderer.initTexture(s.boneTexture); BONES.length = 0; return was.apply(this, arguments); }; }; put(); renderer.domElement.addEventListener('webglcontextrestored', put); } // the shadows are the first thing render() draws
+// Where the bones of a body stand goes to the graphics card once a picture, as a small texture. three.js sends it at the moment the body is drawn, and every time the card has to end what it is doing: ten people near by cost 0.4 of 3.3 ms
+// that way (Tesla T4, level Fast, 26 December 2026). Those of all bodies in the picture sent together, before anything is drawn, cost next to nothing. It is the same picture's list of what will be drawn, so none is late and none is sent for nothing;
+// whoever only throws a shadow into it is sent when that is drawn, as before.
+function bonesFirst(renderer) { const put = () => { const M = renderer.shadowMap, was = M.render; M.render = function (lamps, scene) { const L = renderer.renderLists.get(scene, 0); for (const l of [L.opaque, L.transmissive, L.transparent]) for (const q of l) { const s = q.object.skeleton; if (s && s.boneTexture) renderer.initTexture(s.boneTexture); } return was.apply(this, arguments); }; }; put(); renderer.domElement.addEventListener('webglcontextrestored', put); } // the shadows are the first thing render() draws, the list is made just before
 const folkBuild = (o, figure, heavy) => { const b = buildOf(o, figure); return b && heavy ? Object.assign({}, b, { belly: 0 }) : b; };
 // The colours of somebody: the fifteen of the table, and the scale of the street clothes. Called again when a body gets other clothes of the same cut (js/today.js).
 function folkColours(base, o, figure, fit) {
