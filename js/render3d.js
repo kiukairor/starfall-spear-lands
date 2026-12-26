@@ -1076,7 +1076,9 @@ function updateEffects(dt) {
   for (const r of R.rings) {
     r.life -= dt;
     r.r += (r.max - r.r) * Math.min(1, dt * 14);
-    const m = new THREE.Mesh(geo('fx-ring', () => new THREE.RingGeometry(0.85, 1, 40)), new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: Math.max(0, r.life * 2), side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    // One mesh for the whole life of a ring. A new material in every picture kept the cover of a landing up for its full twenty seconds: behind it no time passes, so the ring did not end, and every picture had something new (js/ready.js).
+    const m = r.m || (r.m = new THREE.Mesh(geo('fx-ring', () => new THREE.RingGeometry(0.85, 1, 40)), new THREE.MeshBasicMaterial({ color: r.color, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })));
+    m.material.opacity = Math.max(0, r.life * 2);
     m.rotation.x = -Math.PI / 2;
     const s = Math.max(0.01, r.r / PX);
     m.scale.set(s, s, 1);
@@ -1093,7 +1095,8 @@ function updateEffects(dt) {
   R.flashes = R.flashes.filter(f => f.life > 0);
   for (const b of G.beams) {
     const len = dist(b.x1, b.y1, b.x2, b.y2) / PX;
-    const m = new THREE.Mesh(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: b.life / b.max, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const m = b.m || (b.m = new THREE.Mesh(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+    m.material.opacity = b.life / b.max;
     m.scale.set(0.12 * (b.life / b.max) + 0.03, 0.12 * (b.life / b.max) + 0.03, len);
     m.position.set((b.x1 + b.x2) / 2 / PX, 1.3, (b.y1 + b.y2) / 2 / PX);
     m.rotation.y = Math.atan2(b.x2 - b.x1, b.y2 - b.y1);
