@@ -14,10 +14,12 @@ function shipAir(s) {
   const E = s.environment, S = LOOKSHIP_SKY.value; let neb = SHIP_DARK; if (E && ENV.target && E === ENV.target.texture) { LOOKSHIP_AIRON.value = 2; for (let i = 0; i < 5; i++) S[i].fromArray(LIGHT_SKY, 9 + i * 3); }
   else if (E && E === SPACE_ENV) { LOOKSHIP_AIRON.value = 2; SHIP_SPACE.forEach((q, i) => S[i].copy(q)); S[4].copy(SPACE_SUN); neb = SHIP_NEBULA; } else LOOKSHIP_AIRON.value = 0; LOOKSHIP_NEBULA.value.copy(neb);
 }
+// Behind the cover of a landing (js/ready.js) she is whole, however far away: cabin, pane and flames too. Made only when one came near they stopped the game there, and on Earth they stood in the queue before the things of the race.
+const shipCover = () => typeof READY === 'object' && READY.on && !READY.open;
 // Every copy moves itself while somebody looks at it: gear, canopy, engines, near and far.
 function newBody(look) {
-  const L = new LookShip(look === 'broken' ? shipSoot(0.55) : null), at = new THREE.Vector3(); let last = 0; L.look(look).coarse(LIGHT.on); L.down = true;
-  const tick = (r, s, cam) => { shipAir(s); const now = SC_TIME.value; if (now === last) return; const dt = clamp(now - last, 0, 0.1); last = now; L.power.air = L.inFlight ? 1 : nightAmount(); L.distance(cam.position.distanceTo(at.setFromMatrixPosition(L.root.matrixWorld)) * (cam.isPerspectiveCamera ? cam.fov / 50 : 1)); L.update(dt); };
+  const L = new LookShip(look === 'broken' ? shipSoot(0.55) : null), at = new THREE.Vector3(); let last = 0; L.look(look).coarse(LIGHT.on); L.down = true; L.whole(shipCover());
+  const tick = (r, s, cam) => { shipAir(s); const now = SC_TIME.value; if (now === last) return; const dt = clamp(now - last, 0, 0.1); last = now; L.power.air = L.inFlight ? 1 : nightAmount(); const all = shipCover(); L.whole(all); L.distance(all ? 0 : cam.position.distanceTo(at.setFromMatrixPosition(L.root.matrixWorld)) * (cam.isPerspectiveCamera ? cam.fov / 50 : 1)); L.update(dt); };
   L.root.traverse(o => { if (o.isMesh) { o.frustumCulled = true; o.onBeforeRender = tick; } }); if (look !== 'broken') L.root.add(potLid(L, look !== 'plain')); return L;
 }
 // In her side, since before anybody can remember: the lid of a pot. Who mends a starship with a pot lid? On the old hull it is rust; the one of Mira's best pot is glazed, and sits in a ring of gold.
