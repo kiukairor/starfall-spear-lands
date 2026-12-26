@@ -700,7 +700,7 @@ body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #captain-word::placeholder { text-transform: none; color: rgba(255, 255, 255, 0.45); font-size: 21px; }
 #captain-no { min-height: 26px; color: #ff9a8a; font-size: 19px; }
 #captain-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-#captain-list { height: max(264px, 92vh / var(--ui) - 385px); overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
+#captain-list { height: max(224px, 92vh / var(--ui) - 385px); overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
 #captain-list.end, #captain-list.films { grid-template-columns: 1fr; }
 #captain-list h3 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 21px; color: var(--gold); }
 #captain-list .btn { text-align: left; margin: 0; } #captain-list.worlds .btn { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; word-spacing: 0.07em; } #captain-list.worlds small { font: 400 clamp(18px, 1.2vw, 20px)/1.25 var(--face); letter-spacing: 0; word-spacing: 0; margin-top: 3px; }
