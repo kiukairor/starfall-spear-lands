@@ -11,15 +11,17 @@
 - **Dracofour and Zap walk round walls, trees and rocks** instead of through them. When they lose you, they come back from behind you.
 - **Limoges at the wheel:** people no longer gather right in front of your car. Bringing the bus home and delivering the plates take as long as before v0.23 again.
 - **Quicker** where many people are about, above all on *Fast* and *Light*. The pictures of people in the menu are ready sooner.
+- **Captain's mode** has a new entry under *Worlds*: Earth, the streets of 2026.
 - **Leaving the arrival film early** in Captain's mode shows a short loading cover instead of a picture that stands still.
 - **Repaired:** a game saved in the toy box opens there again. On Kesh a chest took the key E from the wooden arm beside it, and a game saved right after the
   fourth cart waited for ever. In Limoges you can see that the bus shelter has glass.
 
 ## New in v0.23, "Limoges 2026"
 
-- **Limoges comes home to 2026.** Something took the year away from the city. Each job you finish brings a part of it back: the lamps turn white, shops light up,
+- **Limoges comes home to 2026.** Something took the year away from the city, and the first streets get it back: the lamps turn white, shops light up,
   flats wake, lines and a cycle lane are painted on the road, and the shelter shows the date again: Tuesday 3 March 2026. The first corner, by the station,
-  comes home by itself soon after you land. Old saves get every street they have earned.
+  comes home by itself soon after you land. The race round the station brings back the forecourt and the avenue, the empty bus the market square and both
+  boulevards. The other quarters follow in later versions. Old saves get every street they have earned.
 - **People of today.** They come from everywhere, old and young, and wear hoodies, puffers, tracksuits and sneakers. You meet them right after the landing.
   Some have a name, a voice and something to tell. People now appear where you are going, not behind your back.
 - **Cars of today** between the old ones: an electric car, a family car and a taxi whose lamp is green when it is free. Traffic no longer stands still for

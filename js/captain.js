@@ -84,6 +84,8 @@ function captainArrive(id) { // a world the way the story reaches it: the landin
 }
 const captainFlight = id => captainGo({ step: MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === id), film: () => travelTo(id) });
 const captainAt = (x, z, d) => captainStand(x * PX, z * PX, d * PX);
+// The town with everything home that can come home (js/earthhome.js): whoever only looks round finishes no job and would see the old streets alone.
+const captainToday = () => captainGo({ step: STEP_AT.e_lamps, planet: 'earth', set: g => { g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }, Object.fromEntries(HOME_IDS.filter(id => id !== 'corner').map(id => [id, 1]))); }, film: () => captainAt(563, 392, 5) });
 
 // ---------- What there is to see ----------
 
@@ -137,7 +139,7 @@ const captainFlights = () => SPACE_STORY.map(e => [e.title, () => captainFlight(
 
 const CAPTAIN_TABS = [['worlds', 'Worlds'], ['story', 'Story, step by step'], ['boss', 'Bosses'], ['films', 'Films'], ['flights', 'Flights'], ['end', 'The ending'], ['extras', 'Extras']];
 function captainList() {
-  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [p.name, () => captainArrive(p.id), p.desc]);
+  if (CAP.tab === 'worlds') return [...PLANETS, PLANET_BY_ID.earth].map(p => [p.name, () => captainArrive(p.id), p.desc]).concat([['Earth, the streets of 2026', captainToday, 'Every street that is back in our time so far: the station, the avenue, the market square.']]);
   if (CAP.tab === 'story') return storyChapters().flatMap(c => [[c.title], ...MAIN_QUEST.slice(c.first, c.last + 1).map((s, k) => [s.text, () => captainGo({ step: c.first + k })])]);
   return { boss: captainBosses(), films: CAPTAIN_FILMS, flights: captainFlights(), end: CAPTAIN_END, extras: CAPTAIN_EXTRAS }[CAP.tab].concat(R10_EXTRAS.filter(q => q.tab === CAP.tab).map(q => [q.name, q.go])).sort((a, b) => /^Speed test/.test(b[0]) - /^Speed test/.test(a[0]));
 }

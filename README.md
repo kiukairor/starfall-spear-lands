@@ -45,7 +45,7 @@ If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Bala
 Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
 **This is v0.24, "Guide me".** The game now tells you what to do, one thing at a time: a card says where to go and which key to press, small lights lead the way, and **Y** helps when you are stuck. It is on in every new game except on the hardest level; the pause menu switches it off.
-New in v0.23: the city on Earth has lost its year, and every job you finish brings a part of it home to today, with white lamps, lit shops, people and cars of 2026.
+New in v0.23: the city on Earth has lost its year, and its first streets come home to today while you play: the station, the avenue and the market square, with white lamps, lit shops, people and cars of 2026.
 Earth is the largest place in the game: a city in the rain with nine jobs, ten things on wheels, a boat, and nobody to fight.
 The story goes on there from the gate on Pyra; whoever has already seen the end finds a new first step in the old saved game.
 [Everything that is new](docs/CHANGES.md)
