@@ -34,7 +34,7 @@ function takeOff(planetId, go) {
   }
   clouds.visible = false; R.scene.add(clouds);
   const flames = [-1, 1].map(g => { const f = glow('#8fd4ff', 3, g * 1.12, -0.12, -3.7, ship, 0.95); f.jet = jet(ship, g * 1.12, -0.12, -3.4, 0.27, '#4aa4ff'); return f; }), blast = glow('#bfe6ff', 9, 0, 0.4, 0, root, 0);
-  const place = () => {
+  engineFit(ship, flames); shipPilot(ship); const place = () => {
     ship.position.set(T.pos.x - sx, T.pos.y - hillAt(T.pos.x, T.pos.z), T.pos.z - sz).applyAxisAngle(TK.v.set(0, 1, 0), -root.rotation.y);
     ship.rotation.set(T.pitch, T.yaw - root.rotation.y, T.roll, 'YXZ');
     for (const f of flames) { f.scale.setScalar(2.2 + T.v * 0.01 + Math.random() * 0.4); f.jet.scale.set(0.29, 0.29, 0.3 + T.v * 0.036 + Math.random() * 0.4); }
@@ -55,7 +55,7 @@ function takeOff(planetId, go) {
   };
   playCine([
     // On the pad, at the height of a wheel: the engines spool up, the grass lies flat.
-    { dur: D[0], fov: 40, start: () => { sfx('spool'); cloudWhite(0); const L = shipBody(ship); if (L) L.canopy(false); },
+    { dur: D[0], fov: 40, start: () => { sfx('spool'); cloudWhite(0); const L = shipBody(ship); if (L) L.canopy(false).engines(1); },
       tick: (t, dt) => { T.pos.y = base + 1.2 + bez(clamp((t - 0.55) / 0.45, 0, 1)) * 2.4 + Math.sin(G.time * 31) * 0.02 * t; T.v = t * 26; blast.material.opacity = 0.75 * t; R.shake = Math.max(R.shake, 5 * t); dust(t > 0.2 ? 3 : 0); place(); beside(0, t); },
       at: (t, pos, look) => { const a = view - t * 0.1, r = Math.min(far, 12.5) - t * 1.2; pos.set(sx + Math.cos(a) * r, base + 1.35, sz + Math.sin(a) * r); look.set(sx, base + 1.8 + t * 1.3, sz); } },
     // Up past the roofs. Everything you did down there gets small.

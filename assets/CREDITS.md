@@ -24,7 +24,7 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Hands in the film (`hands.js`): shape based on "Hand - Realistic" by Dan Ulrich, from "Human Base Meshes" 1.4.1, Blender Studio (https://download.blender.org/demo/asset-bundles/human-base-meshes/); reshaped, jointed and painted for this game | Blender Studio | CC0 |
 | The lamplighters (`lamp.js`): shape, brass hands, cloth, textures, skeleton and animations | made for this game | same as the game |
 | Dracofour, the dragon: model, skin, skeleton and animations | made for this game | same as the game |
-| The Lumen and her wreck: model, paint, skeleton and animations | made for this game | same as the game |
+| The Lumen and her wreck: shape, glaze, cockpit and movement | made for this game | same as the game |
 | Trees of Haven, Glacius and Verdant, the frozen wave, the Void Gate, the Sun Temple | made for this game | same as the game |
 | Kesh: rust cart, raiders with their pans and forks, sail buggy, Old Smoke (the truck of the raiders), the Sand Wyrm and its skin. The bodies under the raiders' clothes are the MakeHuman man above | made for this game | same as the game |
 | Verdant: the Queen (`queen.js`), the moss-back and the young panther (`green.js`), the ink and the giant trees; the moon of Nocturne (`moon.js`): models, skins, skeletons and animations | made for this game | same as the game |

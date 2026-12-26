@@ -51,7 +51,7 @@ function hoverShip(root) { // from js/render3d.js, every frame. True: she flies,
   const t = CV.t, H = LR.hatch ? 1 : 0; LR.up = LR.up === undefined ? 0 : LR.up; let x = 21.5, y = 11.6, z = 70, yaw = Math.PI / 2, pitch = 0;
   if (LR.come > 0) { const k = clamp(LR.come / 6, 0, 1), w = WELL.ship; x = w[0] - 30 * k * k; z = w[1] + 14 * k; y = 1.2 + 24 * k * k * (3 - 2 * k); yaw = Math.PI / 2 - 0.5 * k; }
   else { y += (LR.dive || 0) * 1 + 0.22 * Math.sin(t * 1.3) + 0.1 * Math.sin(t * 3.1); z += 0.3 * Math.sin(t * 0.8); pitch = 0.05; x -= (LR.dive || 0) * 0.8; void H; }
-  shipLegs(ship, LR.come > 0 && LR.come < 2.6); root.position.set(x, 0, z); root.rotation.y = yaw; ship.position.set(0, y, 0); ship.rotation.set(pitch, 0, 0.03 * Math.sin(t * 0.9)); return true;
+  shipLegs(ship, LR.come > 0 && LR.come < 2.6); if (shipBody(ship)) shipBody(ship).engines(0.6); root.position.set(x, 0, z); root.rotation.y = yaw; ship.position.set(0, y, 0); ship.rotation.set(pitch, 0, 0.03 * Math.sin(t * 0.9)); return true;
 }
 function buildHatch() { // a ramp hanging out under her nose, a lamp beside it, and the rope ladder
   const g = LR.ramp = new THREE.Group(), p = cvPut(g), M = cvMats(), steel = scanMaterial('#8d96a0', 'paint', 1.2, { metalness: 0.6, roughness: 0.45 }), dark = scanMaterial('#4c545e', 'paint', 1.2, { metalness: 0.6, roughness: 0.5 });
