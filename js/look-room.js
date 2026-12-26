@@ -50,7 +50,7 @@ function lookApi(q) {
     // Files. Pictures and models have to come as base64 inside a script, as everything in assets/ does: a page opened from a folder may not hand other pictures to the graphics card.
     load: src => lookLoad(src), model: name => parseGlb(name),
     picture(data, o = {}) { return new Promise((ok, no) => new THREE.TextureLoader().load(data, t => { if (o.color !== false) t.encoding = THREE.sRGBEncoding; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = o.flipY ?? true; t.anisotropy = Math.min(8, R.renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no)); },
-    wait(text) { lookCover(text); }, view(i) { lookView(i); }, relight() { lookLamps(q); }, say(who, text) { return Voice.start(who, text, null, 6); }, level_(q) { setQuality(q, true); },
+    wait(text) { lookCover(text, Math.min(0.5, (LKR.part || 0) + 0.12)); }, view(i) { lookView(i); }, relight() { lookLamps(q); }, say(who, text) { return Voice.start(who, text, null, 6); }, level_(q) { setQuality(q, true); },
   };
   return api;
 }
@@ -104,20 +104,24 @@ function lookEnv(api, s, o, seen) { // photographs the little scene and keeps th
 
 // ---------- Going from room to room ----------
 async function lookGo(id) {
-  const def = LKR.rooms[id]; if (!def || LKR.busy) return; let q = def.made; LKR.busy = id; lookCover(q ? '' : def.wait || `${def.name} …`);
+  const def = LKR.rooms[id]; if (!def || LKR.busy) return; let q = def.made; LKR.busy = id; lookCover(q ? '' : def.wait || `${def.name} …`, 0.08);
   try {
-    if (!q) { await lookBreath(); q = { def, api: null, view: 0 }; q.api = lookApi(q); if (def.air) await lookAir(); Object.assign(q, await def.build(q.api)); if (!q.old && def.before) q.old = await def.before(q.api); for (const k of ['now', 'old']) if (q[k] && q[k].isObject3D && !q[k].parent) q.api.scene.add(q[k]); def.made = q; lookStand(q, 0); }
+    if (!q) { await lookBreath(); q = { def, api: null, view: 0 }; q.api = lookApi(q); if (def.air) await lookAir(); lookCover(undefined, 0.15); await lookBreath(); Object.assign(q, await def.build(q.api)); lookCover(undefined, 0.5); await lookBreath(); if (!q.old && def.before) q.old = await def.before(q.api); for (const k of ['now', 'old']) if (q[k] && q[k].isObject3D && !q[k].parent) q.api.scene.add(q[k]); def.made = q; lookStand(q, 0); }
     if (lookOld(q) && def.town) await lookTown();
     LKR.now = q; LKR.id = id; lookLamps(q); lookSides(q); await lookBreath(); await lookWarm(q);
   } catch (e) { console.error('Look 1, room ' + id + ':', e); lookCover(`This room could not be built: ${e.message}`); LKR.busy = ''; return; }
   LKR.busy = ''; lookCover(null); lookLine();
 }
 const lookBreath = (n = 2) => new Promise(ok => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : ok()); f(); });
-// All programs of a room are made behind the cover, side by side where the browser can do that.
+// All programs of a room are made behind the cover: a few materials at a time (these side by side, where the browser can do that), so that the page can say how far it is.
 async function lookWarm(q) {
-  if (lookInTown()) return; const r = R.renderer, gl = r.getContext(), S = q.api.scene, ext = gl.getExtension('KHR_parallel_shader_compile'), was = r.getRenderTarget(), check = r.debug.checkShaderErrors; r.debug.checkShaderErrors = false;
-  r.setRenderTarget(POST.rt); try { r.compile(S, q.api.camera); } catch (e) { console.warn('warm', e); } finally { r.setRenderTarget(was); r.debug.checkShaderErrors = check; } if (ext) { const t = performance.now(); while (performance.now() - t < 15000 && r.info.programs.some(p => p.program && !gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR))) await lookBreath(1); }
-  lookDraw(q, 0); lookDraw(q, 0); gl.getError(); await lookBreath(1);
+  if (lookInTown()) return; const r = R.renderer, gl = r.getContext(), S = q.api.scene, ext = gl.getExtension('KHR_parallel_shader_compile'), check = r.debug.checkShaderErrors, all = new Map(), first = !q.warm;
+  S.traverse(o => { if (o.material && !Array.isArray(o.material)) { if (!all.has(o.material)) all.set(o.material, []); all.get(o.material).push(o); } }); const M = first ? [...all.keys()] : [], n = M.length;
+  for (let i = 0; i < n; i += 6) { lookCover(`Materials for the graphics card: ${i} of ${n}. The first time this takes a few seconds`, 0.5 + 0.35 * i / n); await lookBreath();
+    const now = new Set(M.slice(i, i + 6)), was = r.getRenderTarget(); for (const [m, L] of all) if (!now.has(m)) for (const o of L) o.material = undefined;
+    r.debug.checkShaderErrors = false; r.setRenderTarget(POST.rt); try { r.compile(S, q.api.camera); } catch (e) { console.warn('warm', e); } finally { r.setRenderTarget(was); r.debug.checkShaderErrors = check; for (const [m, L] of all) for (const o of L) o.material = m; }
+    if (ext) { const t = performance.now(); while (performance.now() - t < 15000 && r.info.programs.some(p => p.program && !gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR))) await lookBreath(1); } }
+  if (first) { lookCover('The first picture', 0.87); await lookBreath(); } q.warm = true; lookDraw(q, 0); lookDraw(q, 0); gl.getError(); await lookBreath(1);
 }
 function lookSides(q) { const old = lookOld(q), town = old && q.def.town; if (q.now && q.now !== q.old) q.now.visible = !old; if (q.old && q.old.isObject3D && q.old !== q.now) q.old.visible = old && !town; GFX.shadowDue = true; }
 function lookLamps(q) {
@@ -169,7 +173,7 @@ function lookDraw(q) { // a room of its own: the game's picture of another place
 // ---------- The old street: the town of the game, as it stands ----------
 function lookTown() {
   const T = LKR.town; if (T.state === 'here') return Promise.resolve(); return new Promise((ok, no) => {
-    T.wait.push(ok); if (T.state !== 'none') return; T.state = 'fetching'; const say = setInterval(() => { let a = 0, b = 0; for (const [n, mb] of Object.entries(EARTH_FILES)) { b += mb; if (ELD.got[n]) a += mb; } lookCover(T.state === 'fetching' ? `The old avenue, as it is in the game: ${Math.round(a / b * 100)} %` : 'The old avenue is being built: ten seconds, only once'); }, 200);
+    T.wait.push(ok); if (T.state !== 'none') return; T.state = 'fetching'; const say = setInterval(() => { let a = 0, b = 0; for (const [n, mb] of Object.entries(EARTH_FILES)) { b += mb; if (ELD.got[n]) a += mb; } lookCover(T.state === 'fetching' ? `The old avenue, as it is in the game: ${Math.round(a / b * 100)} %` : 'The old avenue is being built: ten seconds or more, only once', T.state === 'fetching' ? 0.05 + 0.35 * a / b : 0.45); }, 200);
     lookCover('The old avenue, as it is in the game'); earthFetch(() => { T.state = 'building'; const g = captainProg(STEP_AT.e_lamps, 'earth'); g.captain = 1; g.guide = 0; g.earth = g.earth || earthNew(); g.earth.done = Object.assign(g.earth.done || {}, { e_ticket: 1 }, Object.fromEntries(HOME_IDS.filter(id => id !== 'corner').map(id => [id, 1]))); // every street that can come home has done so: the best the old one has to show
       CAP.quiet = true; { const D = DECOR_DEFS, make = window.buildDecorDefs; window.buildDecorDefs = () => D; for (const p of PLANETS) landField(p.id); prepareZones(); window.buildDecorDefs = make; } readyLand('earth', () => { G.prog = g; G.player = G.player || makePlayer(); startGame(g); CAP.quiet = false; }, g); const t0 = performance.now(), look = () => { if (G.running && R.world && !READY.hold && !READY.building && READY.open || performance.now() - t0 > 90000) { clearInterval(say); T.state = 'here'; T.ms = performance.now() - t0; for (const f of T.wait.splice(0)) f(); } else requestAnimationFrame(look); }; look(); });
   });
@@ -225,7 +229,10 @@ lookRoom({ id: 'street', name: 'The avenue', town: true, work: true, at: { x: 59
   light(api) { api.sky([0.05, 0.09, 0.22], [0.30, 0.30, 0.38], [0.04, 0.04, 0.05], [{ dir: [-0.8, 0.08, -0.5], size: 0.05, color: '#ffb27c', power: 1.6 }], { show: true }); api.sun('#a9c0ff', 0.7, 0.3, 1, 0.2, { shadow: 40, at: [604, 0, 408], far: 60 }); api.fog('#3b4152', 0.004); api.look({ exp: 1.05, sat: 1.02, con: 1.05 }); } });
 
 // ---------- The page ----------
-function lookCover(text) { const c = lookE('look-cover'); if (text === null) { c.classList.remove('on'); return; } c.classList.add('on'); lookE('look-wait').textContent = text; }
+function lookCover(text, part) { // text: null takes the cover away, undefined leaves the words. part: how much of the way is really done, 0 to 1; it never goes back
+  const c = lookE('look-cover'), u = lookE('look-part'), L = LKR; if (text === null) { c.classList.remove('on'); L.part = 0; u.style.transform = 'scaleX(0)'; return; }
+  c.classList.add('on'); if (text !== undefined) lookE('look-wait').textContent = text; if (part) L.part = Math.max(L.part || 0, part); u.style.transform = `scaleX(${L.part || 0})`;
+}
 function lookTag() { const q = LKR.now; if (!q) return; lookE('look-name').textContent = q.def.name; const was = lookOld(q); lookE('look-mark').textContent = was ? 'OLD' : 'NEW'; document.body.classList.toggle('was', !!was); lookE('look-side').textContent = q.def.work ? 'as it is in the game today; the new one comes in the next version' : LKR.old ? 'as it is in the game today' : 'how it could be'; const f = lookE('look-fps'); if (f) f.textContent = performance.now() < LKR.calm ? '' : `${LKR.sec.fps} pictures a second${SPEED.gpu ? `, card ${SPEED.gpu.toFixed(1)} ms` : ''}`; }
 function lookLine() {
   const q = LKR.now, L = lookE('look-line'); if (!q) return; const D = q.def, k = (key, name, on) => `<button data-k="${key}"${on ? ' class="on"' : ''}><kbd>${key === ' ' ? 'Space' : key.toUpperCase()}</kbd>${name}</button>`, V = D.views || q.views, W = q.walk;
