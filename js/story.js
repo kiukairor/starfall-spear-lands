@@ -592,7 +592,7 @@ function questTarget() {
         for (const q of G.packs) {
           if ((z && q.zone !== z.id) || (step.types && !q.types.some(t => step.types.includes(t))) || packCleared(q)) continue;
           const d = dist(q.x, q.y, G.player.x, G.player.y);
-          if (!best || d < best.d) best = { x: q.x, y: q.y, d, label: 'Tracks' };
+          if (!best || d < best.d) best = { x: q.x, y: q.y, d, label: guided() ? 'The machines' : 'Tracks' };
         }
         return best || (z && zoneAt(p.x, p.y) !== z ? { x: z.cx, y: z.cy, label: z.name } : null);
       }
