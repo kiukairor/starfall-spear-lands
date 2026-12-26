@@ -138,8 +138,8 @@ class CageRules {
   hit(by, vx, vy, vz) { fbKick(this, by, vx, vy, vz, CAGE.r); }
   // I: { x, z, a, hold, dash, step } the hero, in metres on the pitch; x towards the goal one shoots at
   step(dt, I) {
-    const ev = this.ev, b = this.b, me = this.me; ev.length = 0; this.phT += dt; me.vx = clamp((I.x - me.x) / dt, -14, 14); me.vz = clamp((I.z - me.z) / dt, -14, 14); me.x = I.x; me.z = I.z; me.a = I.a; for (const q of [me, ...this.men]) if (q.act) { if (!q.act.held) q.act.t += dt; if (q.act.t > 0.8) q.act = null; }
-    if (this.phase === 'set') { b.x = b.z = b.vx = b.vz = b.vy = 0; b.y = CAGE.r; me.down = I.hold; if (this.phT > 2.6) { this.phase = 'play'; this.say('kickoff'); this.rest = this.start; } this.move(dt, true); return ev; }
+    const ev = this.ev, b = this.b, me = this.me; ev.length = 0; this.phT += dt; me.vx = clamp((I.x - me.x) / dt, -14, 14); me.vz = clamp((I.z - me.z) / dt, -14, 14); me.x = I.x; me.z = I.z; me.a = I.a; for (const q of [me, ...this.men]) if (q.act) { if (!q.act.held) q.act.t += dt; if (q.act.t > fbLast(q.act)) q.act = null; }
+    if (this.phase === 'set') { b.x = b.z = b.vx = b.vz = b.vy = 0; b.y = CAGE.r; me.down = I.hold; if (this.phT > 2.4 || this.phT > 1.2 && Math.hypot(I.x, I.z) < 1) { this.phase = 'play'; this.say('kickoff'); this.rest = this.start; } this.move(dt, true); return ev; }
     if (this.phase === 'over') { this.own = this.aim = null; me.hold = -1; this.move(dt, true); this.ball(dt); return ev; }
     this.t += dt; this.idle += dt; if (this.t > CAGE.secs && !this.late) { this.late = true; this.say('late'); }
     fbHero(this, I, dt, this.pitch); this.start = this.own ? 0 : Math.max(0, this.start - dt); 
@@ -191,7 +191,7 @@ class CageRules {
           else { tx = q.hx + clamp(b.x * 0.55, -4.5, 4.5); tz = clamp(q.hz + b.z * 0.3, -W + 0.9, W - 0.9); } tz += Math.sin(this.t * 0.7 + q.hx * 3 + q.hz) * 0.5; tx = clamp(tx, -L + 1.6, L - 1.6); tz = clamp(tz, -W + 0.9, W - 0.9); sp = 3.7 * slow; const d = Math.hypot(q.x - b.x, q.z - b.z), h = Math.hypot(q.x - me.x, q.z - me.z); if (own && d < 2.4) { tx = q.x + (q.x - b.x) / (d || 1) * 1.5; tz = q.z + (q.z - b.z) / (d || 1) * 1.5; } else if (h < 1.6) { tx = q.x + (q.x - me.x) / (h || 1); tz = q.z + (q.z - me.z) / (h || 1); }
           if (Math.hypot(tx - q.x, tz - q.z) < 0.5) look = Math.atan2(b.z - q.z, b.x - q.x);
         }
-      } else if (this.phase === 'over') { const glad = (q.team === 0) === !!this.won; if (glad && q.role !== 'keeper') { tx = (this.won ? me.x : 0) + q.hz * 0.35; tz = (this.won ? me.z : 0) + q.hx * 0.2; sp = 4; } else { sp = 0.6; tx = q.x; tz = q.z; } if (!q.act) fbDo(q, glad ? 'cheer' : 'sad', 0); }
+      } else if (this.phase === 'over') { const glad = (q.team === 0) === !!this.won; if (glad && q.role !== 'keeper') { tx = (this.won ? me.x : 0) + q.hz * 0.35; tz = (this.won ? me.z : 0) + q.hx * 0.2; sp = 5.6; } else { sp = 0.6; tx = q.x; tz = q.z; } if (!q.act && (!glad || q.role === 'keeper' || Math.hypot(tx - q.x, tz - q.z) < 1.5)) fbDo(q, glad ? 'cheer' : 'sad', 0); } // the team runs to you, and then they jump
       const dx = tx - q.x, dz = tz - q.z, e = Math.hypot(dx, dz), v = Math.min(sp, e * 4), k = Math.min(1, dt * 5.5); q.vx += ((e > 0.05 ? dx / e * v : 0) - q.vx) * k; q.vz += ((e > 0.05 ? dz / e * v : 0) - q.vz) * k; q.x += q.vx * dt; q.z += q.vz * dt; const w = Math.hypot(q.vx, q.vz); q.step += w * dt; const a = look !== null && w < 2.6 ? look : w > 0.7 ? Math.atan2(q.vz, q.vx) : Math.atan2(b.z - q.z, b.x - q.x); q.a += fbAn(a - q.a) * Math.min(1, dt * 8);
       for (const o of this.men) if (o !== q) { const ox = q.x - o.x, oz = q.z - o.z, l = Math.hypot(ox, oz) || 0.01; if (l < 0.8) { q.x += ox / l * (0.8 - l) * 0.5; q.z += oz / l * (0.8 - l) * 0.5; } } const mx = q.x - me.x, mz = q.z - me.z, ml = Math.hypot(mx, mz) || 0.01; if (ml < 0.7) { q.x += mx / ml * (0.7 - ml); q.z += mz / ml * (0.7 - ml); } if (q.role === 'keeper') { q.x = clamp(q.x, -L + 0.3, L - 0.3); q.z = clamp(q.z, -W + 0.3, W - 0.3); } else [q.x, q.z] = this.out(q.x, q.z, 0.3);
     }
@@ -234,7 +234,7 @@ Object.assign(jobs.e_match, {
     p.bufAtk = 0; const look = (lookMode() ? R.cam.yaw : p.angle) - CAGE.a, ev = M.step(dt, { x, z, a: look, hold: !!(AIM.fire || held(' ')) && !(G.dialogueGrace > 0), dash: p.dashT > 0, step: hu && hu.anim && hu.anim.base && GAIT[hu.anim.base.name] && M.me.vx ** 2 + M.me.vz ** 2 > 1 ? hu.anim.t / hu.anim.base.duration * 2 % 1 : undefined });
     if (M.whistle) { M.whistle = false; if (!M.dry && dragonHere() && kilnAge() > 0) { M.dry = 1; const [u, v] = cageFrom(0, 0); for (let i = 0; i < 18; i++) puff(u * PX, v * PX, '#c8ccd0', 0.4); flashLight(u * PX, v * PX, '#ff9a3a', 5); cageS(() => hiss(1.6, 0.13, 'highpass', 2500, 5200, 0, 0, 0.7)); } }
     for (const e of ev) cageEvent(M, e);
-    if (M.phase === 'over' && M.phT > 2.8) { const won = M.won; EJ.cage = null; earthProg().cage = won ? 1 : 2; playDialogue(earthL(won ? 'E122' : 'E123', 'E124'), () => jobDone('e_match')); }
+    if (M.phase === 'over' && M.phT > (M.won ? 3.4 : 2.6)) { const won = M.won; EJ.cage = null; earthProg().cage = won ? 1 : 2; playDialogue(earthL(won ? 'E122' : 'E123', 'E124'), () => jobDone('e_match')); }
   },
   drop() { if (EJ.cage && EJ.cage.t > 30) jobTried('e_match'); EJ.cage = null; }, skip() { EJ.cage = null; jobDone('e_match'); },
 });
