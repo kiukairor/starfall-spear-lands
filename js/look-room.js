@@ -145,7 +145,7 @@ function lookEye(q, dt) {
 
 // ---------- Every picture ----------
 function lookFrame(ts) {
-  requestAnimationFrame(lookFrame); const L = LKR, gap = ts - L.ts; if (GFX.quality === 'light' && gap < 25.5 && gap >= 0) return; L.ts = ts; const dt = Math.min(0.05, Math.max(0, gap / 1000 || 0)), q = L.now; if (gap > 90 || L.busy || !q) L.calm = performance.now() + 1500; /* something was being made: no number yet */ L.sec.n++; L.sec.t += Math.min(gap, 1000) || 0; if (L.sec.t > 700) { L.sec.fps = Math.round(L.sec.n * 1000 / L.sec.t); L.sec.n = L.sec.t = 0; lookTag(); }
+  requestAnimationFrame(lookFrame); const L = LKR, gap = ts - L.ts; if (GFX.quality === 'light' && gap < 25.5 && gap >= 0) return; L.ts = ts; const dt = Math.min(0.05, Math.max(0, gap / 1000 || 0)), q = L.now; if (gap > 90 || L.busy || !q) L.calm = performance.now() + 1500; /* something was being made: no number yet */ if (performance.now() < L.calm) SPEED.gpu = 0; L.sec.n++; L.sec.t += Math.min(gap, 1000) || 0; if (L.sec.t > 700) { L.sec.fps = Math.round(L.sec.n * 1000 / L.sec.t); L.sec.n = L.sec.t = 0; lookTag(); }
   if (L.town.state === 'building') { window.frame(ts); return; } if (!q || L.busy) return; q.api.time += dt; q.api.dt = dt; lookStep(q, dt, ts);
 }
 function lookStep(q, dt, ts) {
