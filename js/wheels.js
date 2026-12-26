@@ -224,10 +224,12 @@ function updateRoad(dt, k, raw) {
 }
 // Somebody stands there. The car holds back by itself, as anybody would: walking pace beside people, and time to stop in front of them.
 // Somebody stands before a bumper that wants to move and has nowhere to go but where they are: they take the nearest free piece of pavement, at a walk.
-function makeRoom(w, x, z, c, s, W, dt) {
-  if (w.fixedPlace) return; let best = null, most = 1e9; const inWay = (X, Z) => { const a = (X - x) * c + (Z - z) * s, b = Math.abs(-(X - x) * s + (Z - z) * c); return a > -W.len / 2 - 0.4 && a < W.len / 2 + 7 && b < W.wid / 2 + 0.55; };
-  if (w.room && !inWay(...w.room)) best = w.room; else for (let r = 0.8; r < 7 && !best; r += 0.6) for (let i = 0; i < 16; i++) { const X = w.x + Math.cos(i * TAU / 16) * r, Z = w.z + Math.sin(i * TAU / 16) * r; if (landD(X, Z) > -0.45 || inWay(X, Z)) continue; const e = r - 0.05 * Math.min(6, -landD(X, Z)); if (e < most) { most = e; best = [X, Z]; } }
-  w.room = best; if (!best) return; const dx = best[0] - w.x, dz = best[1] - w.z, d = Math.hypot(dx, dz) || 1, g = Math.min(d, 1.9 * dt); w.x += dx / d * g; w.z += dz / d * g; w.a = Math.atan2(dx, dz); w.v = 1.9; w.step += g; w.lift = 1;
+function makeRoom(w, x, z, c, s, W, dt, way) {
+  if (w.fixedPlace || !(dt > 0)) return; const at = (X, Z, e, f, m) => { const a = (X - x) * c + (Z - z) * s, b = Math.abs(-(X - x) * s + (Z - z) * c); return a > -W.len / 2 - e && a < W.len / 2 + f && b < W.wid / 2 + m; };
+  const inWay = (X, Z) => at(X, Z, 0.4, way ? 0.4 : 7, 0.55) || !!way && way.some(q => Math.hypot(X - q[0], Z - q[1]) < q[2]); if (way && !inWay(w.x, w.z)) return; // way: the line it will take, and those of others that wait. In a bend that is not straight ahead, and whoever is beside it walks on
+  let best = null, most = 1e9; const reach = (X, Z) => [0.3, 0.6, 0.9].every(k => { const u = mix(w.x, X, k), v = mix(w.z, Z, k); return landD(u, v) < -0.3 && !at(u, v, 0, 0, 0.1); }); // nobody walks through it to get out of its way
+  if (w.room && w.led > 0 && !inWay(...w.room)) best = w.room; /* once chosen it stays, or they step to and fro between two */ else for (let r = 0.8; r < 7 && !best; r += 0.6) for (let i = 0; i < 16; i++) { const X = w.x + Math.cos(i * TAU / 16) * r, Z = w.z + Math.sin(i * TAU / 16) * r; if (landD(X, Z) > -0.45 || inWay(X, Z)) continue; const e = r - 0.05 * Math.min(6, -landD(X, Z)); if (e < most && reach(X, Z)) { most = e; best = [X, Z]; } }
+  w.room = best; if (!best) return; w.led = 0.3; const dx = best[0] - w.x, dz = best[1] - w.z, d = Math.hypot(dx, dz) || 1, g = Math.min(d, 1.9 * dt); w.x += dx / d * g; w.z += dz / d * g; w.v = g / dt; if (w.v > 0.2) w.a = Math.atan2(dx, dz); w.step += g; w.lift = 1; // and stands still when it is there
 }
 // The last rule, whatever went wrong before it: nobody is ever under something that rolls. Whoever would be springs sideways, off its line, as people do.
 function springAside(L, x, z, h, W, v, dt, car) {
