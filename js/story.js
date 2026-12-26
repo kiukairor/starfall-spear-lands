@@ -744,6 +744,7 @@ function storyUpdate(dt) {
   if (G.dialogue || G.cine || G.prologue || G.bossDoneT > 0) return;
   const step = currentStep();
   const p = G.player;
+  if (rattleHere()) { stepOwn(ownStep(), dt); return; } // the toy box lies in no zone of a world
   const z = stepZone(step);
   if (!z || z.planet !== G.planet.id) return;
   // Done already, and the story still stands on it (a friend made before its step came, a save written in a bad moment): after two seconds it goes on by itself.

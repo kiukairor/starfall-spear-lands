@@ -32,7 +32,7 @@ const GREEN_SAYS = {
 };
 const GREEN = { world: null, t: 0, cub: null, lizards: [], drones: [], spores: [], moss: null, queen: null, props: [], walls: [] };
 const greenChapter = () => chapterOf('verdant');
-const greenLevel = () => (challenge() === CHALLENGE.gentle ? 0 : challenge() === CHALLENGE.breaker ? 2 : 1); // 4 / 6 / 9 seconds, 3 / 4 / 5 beats ...
+const greenLevel = () => (challenge() === CHALLENGE.gentle ? 0 : challenge() === CHALLENGE.breaker && !stepYields() ? 2 : 1); // 4 / 6 / 9 seconds, 3 / 4 / 5 beats ...
 function greenSay(id) { const c = greenChapter(), s = c.said || (c.said = {}); if (s[id]) return false; s[id] = 1; remark(GREEN_SAYS[id]); return true; }
 const greenHero = () => ({ x: G.player.x / PX, z: G.player.y / PX });
 const greenFree = () => !G.cine && !G.dialogue && !G.flight && !G.aboard && !(G.landT > 0) && !G.kart;

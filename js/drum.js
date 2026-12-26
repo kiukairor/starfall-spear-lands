@@ -48,7 +48,7 @@ function drumCamera(pos, look, dt) { // over your shoulder and a little from abo
   if (!DRUM.cam) { DRUM.cam = [R.cam.pos.x, R.cam.pos.y, R.cam.pos.z, lx, y + 1, lz]; } const C = DRUM.cam; [X, Y, Z, lx, y + 0.72, lz].forEach((v, i) => { C[i] += (v - C[i]) * k; }); pos.set(C[0], C[1], C[2]); look.set(C[3], C[4], C[5]); return 52;
 }
 function drumStep(dt) {
-  const D = DRUM; if (!D.on) return; if (G.cine || G.dialogue || G.flight || G.planet.id !== 'verdant') { if (G.flight || G.planet.id !== 'verdant') drumStop(true); return; } D.t += dt; const o = D.o, R1 = D.R;
+  const D = DRUM; if (!D.on) return; if (G.cine || G.dialogue || G.flight || G.planet.id !== 'verdant') { if (G.flight || G.planet.id !== 'verdant') drumStop(true); return; } D.t += dt; const o = D.o, R1 = D.R; if (R1.win < 9 && stepYields()) R1.win = 99; /* js/leads.js: also in the middle of the drumming */
   const press = { l: held('a', 'arrowleft'), h: held('d', 'arrowright'), s: held('s', 'arrowdown') }; if (press.s && !D.was.s && D.t > 0.8) { D.was = press; drumStop(); return; }
   for (const k of ['l', 'h']) if (press[k] && !D.was[k] && D.t > 0.3) drumHit(k === 'l'); D.was = press; if (!D.on) return;
   D.who.forEach((q, i) => { if (!lineHas(q) || o.all) { q.drum = R1.phase !== 'wait' && R1.phase !== 'right'; q.look = R1.phase === 'answer' ? greenHero() : null; q.sit = damp(q.sit, 0, 6, dt); if (o.fire) gfTurn(q, Math.atan2(o.fire.z - q.z, o.fire.x - q.x), dt); if (R1.phase === 'wait') { q.nodTo = -0.3; q.nodT = 0.1; } } });

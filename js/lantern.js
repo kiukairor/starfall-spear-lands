@@ -15,7 +15,7 @@ const LIFTS = [], HUSHES = [];
 const onNocturne = () => !!G.planet && G.planet.id === 'nocturne';
 function nightBook() { const n = chapterOf('nocturne'); for (const k of ['lamps', 'spells', 'clues']) n[k] = n[k] || {}; return n; }
 const nightOpen = () => !!G.prog && !!chapterNext('nocturne'); // the moon is still missing
-const nightLevel = () => (challenge() === CHALLENGE.gentle ? 0 : challenge() === CHALLENGE.breaker ? 2 : 1);
+const nightLevel = () => (challenge() === CHALLENGE.gentle ? 0 : challenge() === CHALLENGE.breaker && !stepYields() ? 2 : 1);
 const hasLantern = () => !!G.prog && onNocturne() && (chapterHas('n_ves') || !!nightBook().lantern);
 const lanternHeld = () => hasLantern() && !G.kart && !(typeof MN !== 'undefined' && MN.carry) && !LN.hide;
 const heroAt = () => [G.player.x / PX, G.player.y / PX];

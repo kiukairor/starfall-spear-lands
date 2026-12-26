@@ -11,7 +11,7 @@
 
 const WT = { k: 0, on: null, got: {}, near: null, off: 0, scr: 0, big: 0, page: null, key: '', boxT: 0, left: 0, top: 0, lines: [] };
 const WT_RING = 0.15, WT_HOLD = 0.075; // how far from the middle (as an angle) a thing gets its ring and is seen: anywhere in the glass. On Starbreaker it must stand in the middle of it, twice as long, and without a pause.
-const kindly = () => lwLevel() !== LW_LEVEL.breaker; // Stargazer and Explorer lead by the hand: a ten-year-old player manages every step at the first try
+const kindly = () => lwLevel() !== LW_LEVEL.breaker || stepYields() /* js/leads.js */; // Stargazer and Explorer lead by the hand: a ten-year-old player manages every step at the first try
 const ledHere = () => kindly() || guided(); // the words, the marks and the lights: also on Starbreaker for whoever is guided. What the Hall allows stays a matter of the level
 const wtHard = () => !kindly() && BK.step === 'g_watch', wtHold = () => (wtHard() ? WT_HOLD : WT_RING), wtNeed = w => (wtHard() ? w.hard || w.need : w.need);
 const NOTES = ['walker', 'brann', 'dark', 'hen']; // the first three make the plan; the hen is for those who look twice
@@ -62,7 +62,7 @@ function drawGlass(c) {
     const R0 = n.w.ring ? H * n.w.ring : clamp((n.w.size || 1.3) / n.o.d * (H / 2) / Math.tan(R.camera.fov * Math.PI / 360), 20, H * 0.33), live = WT.on === n.w.id, t = performance.now() / 1000; c.lineWidth = 1.4; c.strokeStyle = `rgba(${WT_BONE},${live ? 0.95 : 0.5})`; c.beginPath(); c.arc(s.x, s.y, R0, 0, TAU); c.stroke();
     if (live) { c.lineWidth = 1; c.strokeStyle = `rgba(${WT_BONE},0.5)`; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU + t * 0.7, q = R0 + 3 + Math.sin(i * 1.7 + Math.floor(t * 9)) * 1.8; c[i ? 'lineTo' : 'moveTo'](s.x + Math.cos(a) * q, s.y + Math.sin(a) * q); } c.stroke(); }
   } }
-  if (k > 0.8 && G.planet && !G.paused) { const l = glassSay(); if (l) { c.save(); c.textAlign = 'center'; overlayText(c, l, x, y + r * 0.78, BONE, 17); c.restore(); } }
+  if (k > 0.8 && G.planet && !G.paused) { const l = glassSay(); if (l) { const s = leadPx(), v = y + r * 0.78; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `500 ${s}px 'Barlow Condensed', system-ui, sans-serif`; const w = c.measureText(l).width / 2 + s * 1.6, d = c.createLinearGradient(x - w, 0, x + w, 0); d.addColorStop(0, 'rgba(10,11,14,0)'); d.addColorStop(0.14, 'rgba(10,11,14,0.84)'); d.addColorStop(0.86, 'rgba(10,11,14,0.84)'); d.addColorStop(1, 'rgba(10,11,14,0)'); c.fillStyle = d; c.fillRect(x - w, v - s * 0.85, w * 2, s * 1.7); c.fillStyle = BONE; c.fillText(l, x, v + s * 0.04); c.restore(); } }
   // At night the glass shows where a lamplighter will go next: its groove in the floor, paler and paler.
   if (LW.mode === 'night' && k > 0.8) for (const L of LW.list) { if (L.off || L.id === 'sentry' || L.on < 0.5 || wtOff({ x: L.x, y: 1.4, z: L.z }).a > 0.14) continue; const o = {}; for (let i = 1; i <= 12; i++) { lwPlan(L.id, LW.t + i, o); const s = project(o.x, 0.03, o.z); if (!s || Math.hypot(s.x - x, s.y - y) > r) continue; c.fillStyle = `rgba(${WT_BONE},${0.7 * (1 - i / 14)})`; c.beginPath(); c.ellipse(s.x, s.y, 3.4 - i * 0.14, 1.7 - i * 0.07, 0, 0, TAU); c.fill(); } }
   c.restore();

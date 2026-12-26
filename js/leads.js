@@ -20,6 +20,7 @@ function keyCaps(text) {
 function setWords(el, text) { const t = 'k' + text; if (el._text !== t) { el.innerHTML = keyCaps(text); el._text = t; } } // beside setText of js/ui.js
 const leadOfferHtml = () => `<kbd>${esc(K('y'))}</kbd>${esc(leadOffer().replace(/^./, c => c.toUpperCase()))}`;
 
+const leadPx = () => (UIK > 1 ? 22 : clamp(window.innerHeight * 0.0135 + 11.4, 18.5, 25)) * UIK; // the second line of the card, for words that are drawn (js/watch.js); the same numbers as --lead2 in style.css
 const LEADS = {}, LED = { key: '', t: 0, best: 1e9, offer: '', offerT: 0, showAt: -99 }; // t: seconds without any way made
 const guided = () => !!G.prog && !!G.prog.guide;
 const leadStep = () => goalStep(), leadOf = s => LEADS[s.id] || {};
@@ -57,9 +58,14 @@ function talkOwed() { const s = !G.prologue && G.prog && currentStep(); if (!s |
 // Has the task something for the key E right here: the beam of the bell, the cloth, the back of the dragon? Then nobody who stands beside it is spoken to instead.
 function handsOwed() { if (EJ.bell && EJ.bell.near) return true; const q = G.nearPlace, s = !G.prologue && G.prog && currentStep(); if (!q || q.kind !== 'odd' || q.text === 'ask the way' || !s || s.type !== 'own' || G.kart) return false; const t = questTarget(), p = G.player; return !!t && dist(t.x, t.y, p.x, p.y) < 280; }
 
+// Starbreaker with the guide on: whoever is four minutes in the same task, or the same job of the town, gets its riddle as gentle as on Explorer: longer time at the drums, footprints that shine again, a longer grace at the ball. The fights stay as they are, and without the guide everything does.
+const slowKey = () => currentStep().id + ':' + (earthJob || '');
+const stepYields = () => !!G.prog && guided() && !G.trial && challenge() === CHALLENGE.breaker && LED.slow > 240 && LED.slowAt === slowKey() && !/^(v_queen|n_door|n_shade)$/.test(currentStep().id);
+
 // Help for whoever makes no way.
 function stepLeads(dt) {
   const L = LED; if (!G.prog || G.prologue || G.flight || G.cine || G.dialogue || G.modal || G.paused || hushed()) return; const s = leadStep(); if (s.type === 'done') { L.offer = ''; return; }
+  if (L.slowAt !== slowKey()) { L.slowAt = slowKey(); L.slow = 0; } if (guided()) L.slow += dt;
   const t = questTarget(), p = G.player, d = t ? dist(t.x, t.y, p.x, p.y) / PX : 0, key = `${s.id}:${G.prog.story.count}:${guided() ? goalText(s) : ''}`, entry = leadOf(s), busy = !!(entry.busy && entry.busy()) || G.combatT > 0, drives = !!G.kart && Math.abs(G.kart.speed) > 60; // who drives and comes no nearer is stuck as well, only later
   if (key !== L.key) Object.assign(L, { key, t: 0, best: d, offer: '', showAt: -99 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; L.offer = ''; L.showAt = -99; } if (!busy) L.t += drives ? dt / 2 : dt;
   if (!guided()) { const ask = G.prog.guideAsk; L.offer = ask === 1 && G.time > 12 || ask && L.t > 60 ? 'guide' : L.offer === 'guide' && G.time < L.offerT ? 'guide' : ''; if (L.offer && ask === 1) { G.prog.guideAsk = 2; L.offerT = G.time + 20; toast(`${G.prog.playTime < 1200 ? 'Press' /* a new game on Starbreaker */ : 'New: press'} ${K('y')} to be guided. You are told what to do, and where.`, BONE, 9000); saveGame(); } return; } // an old game: asked once, and again whenever it is stuck
