@@ -83,7 +83,9 @@ function facesStep(dt) {
 function facesLive(q, dt, A) {
   const e = q.d * Math.tan(R.camera.fov * Math.PI / 360) / 0.287, s = e < 1.9 ? 0 : e < 12 ? 1 : 2, f = faceFine(A), k = f + ' ' + s; // how near it looks through this lens (the numbers of js/look-face.js are for one of 32 degrees)
   for (const part of [q.body, q.head]) if (part) { if (q.lv !== k) part.level(f, s); if (typeof part.step === 'function') part.step(dt, A); } q.lv = k; const P = q.head; if (!P || !P.life) return;
-  const at = P.state.at || (P.state.at = new THREE.Vector3()); const c = R.camera.position, x = G.player.x / PX, z = G.player.y / PX, h = hillAt(q.m.position.x, q.m.position.z); /* the hill is only in the picture: figures stand at height 0 */ if (TALK.who === q.id && TALK.k > 0.3) at.set(c.x, c.y - h, c.z); else at.set(x, hillAt(x, z) - h + 1.6, z); q.m.updateMatrixWorld(true); P.life(dt, A); P.hang();
+  // She looks at you when you speak with her or stand near; from further off at what the figure looks at (her telephone, say).
+  const at = q.at || (q.at = new THREE.Vector3()), c = R.camera.position, x = G.player.x / PX, z = G.player.y / PX, h = hillAt(q.m.position.x, q.m.position.z), talk = TALK.who === q.id && TALK.k > 0.3; /* the hill is only in the picture: figures stand at height 0 */
+  if (talk) at.set(c.x, c.y - h, c.z); else at.set(x, hillAt(x, z) - h + 1.6, z); P.state.at = talk || Math.hypot(x - q.m.position.x, z - q.m.position.z) < 5.5 ? at : null; q.m.updateMatrixWorld(true); P.life(dt, A); P.hang();
 }
 { const was = updateLods; updateLods = function () { const t = performance.now(); facesStep(Math.min(0.05, R.realDt || 0)); FACES.ms = performance.now() - t; was(); }; }
 // On a sloping street the card lifts everything by the height under its own middle: the body by that under the feet, an eye by that ten centimetres further on, and there it looked out of the brow. js/world.js puts that right for
