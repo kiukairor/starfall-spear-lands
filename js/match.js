@@ -205,9 +205,9 @@ function mtKeeper(M, q, dt, dx, dz, d, base) {
   const b = M.b, { L } = MATCH, w = M.gw[1];
   if (M.drag > 0) { M.drag -= dt; mtRun(q, L - 0.2, w + 0.35, base * 1.6, dt); if (M.drag < 1.1) { M.gw[1] = Math.max(M.dragTo, w - dt * 0.55); q.a = -Math.PI / 2; } return; } // two goals down: he makes his goal smaller. Nobody is supposed to look.
   if (M.score[0] - M.score[1] >= 2 && !M.dragged && M.need > 1) { M.dragged = 1; M.drag = 2.0; M.dragTo = Math.max(1.15, w * 0.76); M.ev.push(['posts', q]); return; }
-  const H = M.help, S = M.shot, sure = k => mtLim(H.wall + (M.t < 13 ? 1 : 0.6) * Math.exp(-M.since / H.fresh) + (Math.hypot(L - b.x, b.z) > 7 ? 0.2 : 0) - k * 0.1 - Math.max(0, M.saves - 2) * 0.05 + 0.08 * Math.max(0, M.score[0] - M.score[1]), 0.05, 0.96), k = fbKeep(M, q, S ? sure(S.k) : 1, L - 0.55, 0.68), far = q.z; // fresh after every kick-off; the more he has to do, the slower he gets
-  if (M.own !== M.me || b.x < L - 3.4) q.grip = null; else if (b.x > L - 2.5 && Math.abs(b.z) < w + 0.8 && !q.dive) { // you come with the ball at your feet: he throws himself at it, or past it
-    if (q.grip === null) { q.grip = Math.random() < Math.min(0.96, sure(0) + 0.2); q.side = Math.sign(b.z - q.z) || 1; if (!q.grip) { q.dive = 0.9; q.y = 0.01; q.vy = 2.2; q.side = -q.side; M.ev.push(['dive', q]); } }
+  const H = M.help, S = M.shot, early = M.t < 17, /* the first quarter of a minute belongs to him */ sure = k => early ? 1 : mtLim(H.wall + 0.6 * Math.exp(-M.since / H.fresh) + (Math.hypot(L - b.x, b.z) > 7 ? 0.2 : 0) - k * 0.1 - Math.max(0, M.saves - 2) * 0.05 + 0.08 * Math.max(0, M.score[0] - M.score[1]), 0.05, 0.96), k = fbKeep(M, q, S ? sure(S.k) : 1, L - 0.55, 0.68), far = q.z; // fresh after every kick-off; the more he has to do, the slower he gets
+  if (M.own !== M.me || b.x < L - 3.4) q.grip = null; else if (b.x > L - 2.5 && Math.abs(b.z) < w + 0.8 && (!q.dive || early || q.dive < 0.3)) { // you come with the ball at your feet: he throws himself at it, or past it
+    if (q.grip === null || q.grip === undefined) { q.grip = early || Math.random() < Math.min(0.96, sure(0) + 0.2); q.side = Math.sign(b.z - q.z) || 1; if (!q.grip) { q.dive = 0.9; q.y = 0.01; q.vy = 2.2; q.side = -q.side; M.ev.push(['dive', q]); } }
     if (q.grip) { mtRun(q, b.x, b.z, 7.5, dt, 14); if (Math.hypot(b.x - q.x, b.z - q.z) < 0.8) { q.dive = 0.6; mtHit(M, 'keeper', -mtRnd(8, 10.5), 3, (Math.sign(b.z) || 1) * mtRnd(3, 6)); M.lock = M.me; M.lockT = 0.8; q.grip = null; q.cd = 0.6; M.ev.push(['save', q]); } return; }
   }
   if (k) { if (!q.dive) { q.dive = 0.75; q.side = Math.sign(k.to - q.z) || 1; } q.z += Math.sign(k.to - q.z) * Math.min(Math.abs(k.to - q.z), k.v * dt); if (q.y <= 0 && Math.abs(k.to - far) > 0.3 && q.dive > 0.4) { q.y = 0.01; q.vy = 2.4; M.ev.push(['dive', q]); } }
@@ -216,7 +216,7 @@ function mtKeeper(M, q, dt, dx, dz, d, base) {
   else { mtRun(q, L - 0.5, mtLim(b.z * 0.42, -w + 0.35, w - 0.35), 2.5 * M.slow, dt); q.a = Math.atan2(dz, dx); }
   q.z = mtLim(q.z, -w - 0.4, w + 0.4); q.x = mtLim(q.x, L - 3.4, L - 0.25);
   if (Math.hypot(b.x - q.x, b.z - q.z) < (q.shot && q.shot === M.shot && !q.will ? 0.42 : 0.68) && b.y < 1.25 + q.y && b.by !== 'keeper' && M.own !== M.me) {
-    M.shot = null; if (Math.hypot(b.vx, b.vz) > 4) { M.saves++; mtHit(M, 'keeper', -mtRnd(2.5, 5.5), 2.6, (Math.sign(b.z - q.z) || 1) * mtRnd(3.5, 7)); M.ev.push(['save', q]); } else { mtHit(M, 'keeper', -mtRnd(7, 9), 3.2, mtRnd(-5, 5)); M.ev.push(['impkick', q]); } q.cd = 0.6;
+    M.shot = null; if (Math.hypot(b.vx, b.vz) > 4) { M.saves++; mtHit(M, 'keeper', -mtRnd(2.5, 5.5) * (early ? 1.7 : 1), 2.6, (Math.sign(b.z - q.z) || 1) * mtRnd(3.5, 7)); M.ev.push(['save', q]); } else { mtHit(M, 'keeper', -mtRnd(7, 9), 3.2, mtRnd(-5, 5)); M.ev.push(['impkick', q]); } q.cd = 0.6;
   }
   if (b.by === 'keeper' && q.cd <= 0) b.by = 'gone';
 }
