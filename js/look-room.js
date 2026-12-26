@@ -135,7 +135,7 @@ function lookLamps(q) {
   if (A.liteSky) { const [t, h, g, s] = A.liteSky, C = c => (Array.isArray(c) ? new THREE.Color(...c) : new THREE.Color(c)); lightSky({ top: { value: C(t) }, horizon: { value: C(h) }, ground: { value: C(g) }, sunColor: { value: s ? C(s.color).multiplyScalar((s.power ?? 4) * (s.size ?? 0.05) * 2) : new THREE.Color(0) }, sunDir: { value: s ? new THREE.Vector3(...s.dir).normalize() : new THREE.Vector3(0, 1, 0) } }); }
 }
 async function lookNextLight(q, i) { // key L
-  const was = q.api.lightNo; q.api.lightNo = i; if (q.def.relight) { LKR.busy = 'light'; lookCover(`${q.def.lights[i]} …`, 0.1); try { await lookBreath(); await q.def.relight(q.api); q.warm = false; lookLamps(q); lookSides(q); await lookWarm(q); } catch (e) { console.error('Look 1, light:', e); q.api.lightNo = was; } LKR.busy = ''; lookCover(null); } else lookLamps(q); lookLine();
+  const was = q.api.lightNo; q.api.lightNo = i; if (q.def.relight) { LKR.busy = 'light'; lookCover(`${q.def.lights[i]} …`, 0.1); try { await lookBreath(); await q.def.relight(q.api); q.warm = false; lookLamps(q); lookSides(q); await lookWarm(q); } catch (e) { console.error('Look 1, light:', e); q.api.lightNo = was; try { await q.def.relight(q.api); } catch (e2) { lookCover('This light could not be made. Another room, and back here'); LKR.busy = ''; return; } } LKR.busy = ''; lookCover(null); } else lookLamps(q); lookLine();
 }
 async function lookFlip() { // key O
   const q = LKR.now; if (!q || LKR.busy || q.def.work) return; LKR.old = !LKR.old;
