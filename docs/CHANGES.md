@@ -1,5 +1,10 @@
 # What is new, version by version
 
+## New in v0.24.1
+
+- **Repaired: the camera stays behind you.** Since v0.23 it slid away sideways as soon as you moved the mouse, a little further for every second of play. On open ground
+  you were out of the picture after about ten seconds; between walls and trees one hardly noticed. Football on Pyra suffered most.
+
 ## New in v0.24, "Guide me"
 
 - **The game now tells you what to do, one thing at a time.** A card under the round map says where to go, how far it is and on which side, and it shows the key to
