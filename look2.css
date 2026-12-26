@@ -1,8 +1,8 @@
 /* The Not So Super Toy World (look2.html): nothing but the picture, a count of marbles and the keys. */
 html.look body { background: #2f7fd6; }
-html.look body > #toy-got, html.look body > #toy-end { display: flex !important; }
-html.look body > #toy-keys { display: block !important; }
-html.look body > #look-tag, html.look body > #look-line { display: none !important; }
+html.look body #look-hello, html.look body.met #look-hello { position: fixed; inset: 0; transform: none; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; opacity: 1; text-shadow: none; transition: none; }
+html.look body #look-tag, html.look body #look-line { display: none !important; }
+#toy-got, #toy-end { display: flex; }
 html.look #look-cover { background: linear-gradient(#2a6fcf, #9fd0ff 62%, #4f9a3a 62.2%, #3c7f2c); color: #fff; }
 #look-cover b { font-size: 46px; font-weight: 700; color: #fff; } #look-cover p { font-size: 24px; color: #fff; } #look-cover span { color: #eaf5ff; }
 #toy-got { position: fixed; left: 26px; top: 20px; z-index: 3; align-items: baseline; gap: 8px; pointer-events: none; color: #fff; font: 700 40px/1 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 2px 0 rgba(20, 40, 70, 0.55), 0 1px 10px rgba(10, 30, 60, 0.35); }
@@ -13,4 +13,3 @@ html.look #look-cover { background: linear-gradient(#2a6fcf, #9fd0ff 62%, #4f9a3
 #toy-keys.less { opacity: 0; } #toy-keys small { display: block; font-size: 17px; font-weight: 500; opacity: 0.95; }
 #toy-end { position: fixed; left: 0; right: 0; top: 7vh; z-index: 3; flex-direction: column; align-items: center; gap: 4px; text-align: center; pointer-events: none; color: #fff; font: 600 25px/1.35 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 2px 0 rgba(20, 40, 70, 0.5), 0 0 18px rgba(10, 30, 60, 0.45); opacity: 0; transform: translateY(-10px); transition: opacity 0.6s, transform 0.6s; }
 #toy-end.on { opacity: 1; transform: none; } #toy-end b { font-size: 54px; line-height: 1.05; font-weight: 700; }
-html.look body.bare #toy-got, html.look body.bare #toy-keys, html.look body.bare #toy-end { display: none !important; }

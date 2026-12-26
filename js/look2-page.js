@@ -29,13 +29,13 @@ window.lookHands = function () { // before anybody else: the game itself hears n
 };
 function toyLight(api) {
   const d = TOY.u.uSunD.value, H = GFX.quality === 'high' ? 2048 : api.lite ? 512 : 1024; TC.sun = api.sun(new THREE.Color(1, 0.752, 0.503), TOY.sunPower, d.x, d.y, d.z, { shadow: 6.5, size: H, far: 26, soft: api.lite ? 1.5 : 2.5, bias: -0.0006, normalBias: 0.02 }); TC.sunSize = 13 / H; api.sunAt.copy(d);
-  api.liteSky = [[0.25, 0.42, 0.85], [0.75, 0.85, 1.0], [0.22, 0.34, 0.12], { dir: d.toArray(), size: 0.05, color: '#ffe0b0', power: 3 }]; if (TOY.env) api.scene.environment = TOY.env.texture; // what the surroundings throw onto the hero: a photograph of this world
-  api.look({ exp: 0.92, sat: 1.08, con: 1.06, edge: 0.12, blur: api.lite ? null : { at: 5, much: 0.55 }, pic: { haze: [0, 0, 0], edge: 0.10, glow: 0.05, local: 0.12 } });
+  api.liteSky = [[0.25, 0.42, 0.85], [0.75, 0.85, 1.0], [0.22, 0.34, 0.12], { dir: d.toArray(), size: 0.05, color: '#ffe0b0', power: 3 }]; if (TOY.env) api.scene.environment = TOY.env;
+  api.look({ exp: 0.92, sat: 0.96, con: 1.02, edge: 0.12, blur: api.lite ? null : { at: 6, much: 0.28 }, pic: { haze: [0, 0, 0], edge: 0.10, glow: 0.05, local: 0.04, con: 1.08, sat: 1.0 } });
 }
 lookRoom({
   id: 'toy', name: 'The Not So Super Toy World', wait: 'Setting up the toys',
   async build(api) {
-    while (!HUMANS.ready) await lookBreath(3); const g = await toyBuild(api); api.scene.background = null; g.add(toyCourse(api)); api.scene.add(g); TC.heroes = []; TC.heroes[0] = TC.hero = await toyHero(0); g.add(TC.hero); toyMirrorCube(api, [0, 2.2, 4]); { const P = LKR.pmrem || (LKR.pmrem = new THREE.PMREMGenerator(R.renderer)), t = R.renderer.getRenderTarget(); TOY.env = onFlatGround(() => P.fromCubemap(TOY.u.uCube.value)); R.renderer.setRenderTarget(t); }
+    while (!HUMANS.ready) await lookBreath(3); const g = await toyBuild(api); api.scene.background = null; g.add(toyCourse(api)); api.scene.add(g); TC.heroes = []; TC.heroes[0] = TC.hero = await toyHero(0); g.add(TC.hero); toyMirrorCube(api, [0, 2.2, 4]); api.env(toyMirrorRoom()); TOY.env = api.scene.environment; // what the surroundings throw onto the hero: a photograph of this world
     TC.cam.pitch = 0.07; TC.met = performance.now() + 4000; setInterval(() => { if (TC.met && performance.now() - TC.met > 14000 && TC.p.z < 1) lookE('toy-keys').classList.add('less'); }, 1000);
     return { now: g, cam: { at: [0, 1.4, 0], dist: 4 }, update: toyUpdate };
   },

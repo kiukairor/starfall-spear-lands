@@ -22,7 +22,7 @@ const TOY_KIND = [
   [1, 0.80, 0.95, 0.15, 0.80, 0.35, 0, 0],    // 1 (free)
   [1, 0.80, 0.90, 0.20, 0.75, 0.30, 0, 0],    // 2 woven cloth
   [2, 0.55, 0.55, 0.80, 0.55, 0.00, 0, 0.1],  // 3 planed wood
-  [3, 0.42, 0.34, 1.00, 0.42, 0.00, 0, 0.55], // 4 painted wood
+  [3, 0.42, 0.34, 1.00, 0.17, 0.00, 0, 0.55], // 4 painted wood
   [4, 0.60, 0.26, 1.00, 0.18, 0.00, 0, 0.7],  // 5 plastic, porcelain
   [4, 0.50, 0.20, 1.00, 0.14, 0.00, 0, 1.0],  // 6 enamel on tin
   [5, 0.80, 0.85, 0.40, 0.50, 0.00, 0, 0],    // 7 board
@@ -159,7 +159,7 @@ const TOY_FRAG = `
       #else
         vec3 env = rough > 0.75 ? vec3(lum) : textureLod(uCube, r, rough * 6.0).rgb;
       #endif
-      float occ = clamp(lum * 2.2 + 0.05, 0.0, 1.0); c += env * Fr * occ * (metal > 0.5 ? 1.0 : 1.0 - 0.6 * rough);
+      if (metal > 0.5) env = mix(env, vec3(dot(env, vec3(0.34))), 0.55) * 1.3 + 0.10; float occ = clamp(lum * 2.2 + 0.05, 0.0, 1.0); c += env * Fr * occ * (metal > 0.5 ? 1.0 : 1.0 - 0.6 * rough);
       float d = nh * nh * (a * a - 1.0) + 1.0, D = a * a / (d * d); c += sunL * Fr * min(D * 0.25, 40.0) / (0.4 + 0.6 * a + 0.2);
       if (coat > 0.0) { vec3 r2 = reflect(-V, Ng); float fc = (0.04 + 0.96 * pow(1.0 - clamp(dot(Ng, V), 0.0, 1.0), 5.0)) * coat, nh2 = max(dot(Ng, H), 0.0), d2 = nh2 * nh2 * (0.0016 - 1.0) + 1.0;
         #ifdef LITE
@@ -189,7 +189,7 @@ async function toyBuild(api) {
   await Promise.all([api.load('assets/look2-toy.js'), api.load('assets/look2-stuff.js')]); const D = SF_ASSETS.look2, S = SF_ASSETS.look2_stuff, H = TOY.H = D.head, g = TOY.group = new THREE.Group();
   const tex = async (d, f) => { const t = new THREE.Texture(await toyImage(d)); t.flipY = true; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }, [gi, su, tiles, bytes] = await Promise.all([tex(D.gi), tex(D.su), toyTiles(S, 1024), toyBytes(D.geo)]);
   const s = H.co.sun, V4 = (a, i) => a.map(r => new THREE.Vector4(r[i], r[i + 1], r[i + 2], r[i + 3])), U = v => ({ value: v });
-  const cube = new THREE.WebGLCubeRenderTarget(4); TOY.u = { uSt: U(tiles), uGI: U(gi), uSU: U(su), uTape: U(toyTape()), uCube: U(cube.texture), uK0: U(V4(TOY_KIND, 0)), uK1: U(V4(TOY_KIND, 4)), uSunD: U(new THREE.Vector3(s[0], s[2], -s[1])), uSunC: U(new THREE.Color(1, 0.752, 0.503)), uTop: U(new THREE.Color(0.030, 0.150, 0.56)), uHor: U(new THREE.Color(0.52, 0.74, 1.0)), uCam: U(new THREE.Vector3()), uT: U(0), uFog: U(0.0024), uBlob: U(new THREE.Vector4(0, -99, 0, 0)), uBlob2: U(new THREE.Vector2(0.42, 0)), uFeet: U(Array.from({ length: 14 }, () => new THREE.Vector4(0, -99, 0, 0))), uFeetD: U(Array.from({ length: 14 }, () => new THREE.Vector2(0, 1))), uPlop: U(new THREE.Vector4(0, 0, -9, 0)) };
+  const cube = new THREE.WebGLCubeRenderTarget(4); TOY.u = { uSt: U(tiles), uGI: U(gi), uSU: U(su), uTape: U(toyTape()), uCube: U(cube.texture), uK0: U(V4(TOY_KIND, 0)), uK1: U(V4(TOY_KIND, 4)), uSunD: U(new THREE.Vector3(s[0], s[2], -s[1])), uSunC: U(new THREE.Color(1, 0.752, 0.503)), uTop: U(new THREE.Color(0.016, 0.125, 0.60)), uHor: U(new THREE.Color(0.36, 0.66, 1.0)), uCam: U(new THREE.Vector3()), uT: U(0), uFog: U(0.0024), uBlob: U(new THREE.Vector4(0, -99, 0, 0)), uBlob2: U(new THREE.Vector2(0.42, 0)), uFeet: U(Array.from({ length: 14 }, () => new THREE.Vector4(0, -99, 0, 0))), uFeetD: U(Array.from({ length: 14 }, () => new THREE.Vector2(0, 1))), uPlop: U(new THREE.Vector4(0, 0, -9, 0)) };
   TOY.u.uPow = U(H.sun); TOY.sunPower = H.sun;
   const M = { l: toyStuff({ LMAP: '', STILL: '' }), lt: toyStuff({ LMAP: '', STILL: '', TAPE: '' }), v: toyStuff({ STILL: '' }), far: toyStuff({ LMAP: '', STILL: '' }, { big: 0.14 }), vfar: toyStuff({ STILL: '' }, { big: 0.5 }), sea: toyStuff({ LMAP: '', STILL: '', SEA: '' }), move: toyStuff({}, { side: THREE.DoubleSide }) }; TOY.M = M;
   for (const p of H.parts) { const G = toyPart(bytes, p), k = p.n.slice(0, 2); TOY.parts[p.n] = G; if (k === 'm_') continue; const m = new THREE.Mesh(G, p.n === 'sea' ? M.sea : p.n === 'l_far' ? M.far : p.n === 'v_far' ? M.vfar : p.tape ? M.lt : k === 'l_' ? M.l : M.v); m.name = p.n; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; g.add(m); }
@@ -200,3 +200,4 @@ function toyMover(name, o = {}) { const m = new THREE.Mesh(TOY.parts['m_' + name
 function toyMirrorCube(api, at) { // what shining things mirror: a photograph of this world from its middle, taken once
   const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(0.3, 600, rt), r = R.renderer, was = r.getRenderTarget(), cam = TOY.u.uCam.value.clone(), s = r.shadowMap.autoUpdate; c.position.set(...at); TOY.u.uCam.value.set(...at); r.shadowMap.autoUpdate = false; onFlatGround(() => c.update(r, api.scene)); r.shadowMap.autoUpdate = s; r.setRenderTarget(was); TOY.u.uCam.value.copy(cam); TOY.u.uCube.value = rt.texture; return rt;
 }
+function toyMirrorRoom() { const S = new THREE.Scene(), m = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: TOY.u.uCube }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform samplerCube c; varying vec3 d; void main() { gl_FragColor = vec4(textureLod(c, normalize(d), 1.0).rgb * 1.15, 1.0); }' })); m.frustumCulled = false; S.add(m); return S; }
