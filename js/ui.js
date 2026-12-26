@@ -68,7 +68,7 @@ function banner(title, subtitle = '') {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); el.onanimationend = e => { if (e.target === el) el.classList.remove('show'); }; // restart the CSS animation
 }
 // The title of a world where no film and no cover says it: the toy box (js/rattle.js). It comes on the folded paper and stays for the first seconds behind it.
-function sayWorld(w) { const el = document.createElement('div'); el.id = 'world-say'; cardInto(el, worldTitle(w.id), w.name); if ($('world-say')) $('world-say').remove(); document.body.append(el); setTimeout(() => el.remove(), 5600); }
+function sayWorld(w) { if ($('landing').classList.contains('on')) { setTimeout(() => sayWorld(w), 200); return; } const el = document.createElement('div'); el.id = 'world-say'; cardInto(el, worldTitle(w.id), w.name); if ($('world-say')) $('world-say').remove(); document.body.append(el); setTimeout(() => el.remove(), 5600); }
 // Where you are: said for four seconds when you come in, then gone. How much is left to find stands on the map and on the pause page.
 function placeName(name, sub = '') {
   if (hushed() || performance.now() < CARD.until) return; const el = $('hud-zone'); setText($('hud-zone-name'), titleText(name)); setText($('hud-zone-status'), calmText(sub)); el.classList.add('on'); clearTimeout(placeName.t); placeName.t = setTimeout(() => el.classList.remove('on'), 4000);
@@ -679,10 +679,10 @@ function renderStarMap() {
     const { x, y } = stopPos(pl), known = onMap(pl), earth = pl.id === 'earth', r = pl.marble ? 11 : earth ? 34 : 25, sel = i === STARMAP.sel; if (earth) mapPlate(m, x, y, pw / W); else mapWorld(m, x, y, r, pl.color, known);
     if (sel && earth) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.ellipse(x, y + 2, PLATE.r + 10, PLATE.r * PLATE.tilt + 12, 0, a - 0.32, a + 0.32); m.stroke(); } }
     else if (sel) { m.strokeStyle = BONE; m.lineWidth = 1; for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; m.beginPath(); m.arc(x, y, r + 9, a - 0.32, a + 0.32); m.stroke(); } }
-    m.textAlign = 'center'; m.font = "700 17px 'Starfall Display', 'Barlow Condensed', sans-serif"; m.fillStyle = known ? '#f6f2ea' : 'rgba(230,223,208,0.4)'; m.strokeStyle = '#05060a'; m.lineWidth = 7; m.lineJoin = 'round'; if (known) m.strokeText(pl.name, x, y + r + 26); m.fillText(known ? pl.name : '·  ·  ·', x, y + r + 26); // the short name, as the steps say it ("Fly to Kesh"); the title of the chosen one stands large below the map
-    if (!known) { m.font = `500 15px ${body}`; m.fillStyle = 'rgba(163,156,144,0.75)'; m.fillText('not yet', x, y + r + 43); }
+    m.textAlign = 'center'; m.font = "700 20px 'Starfall Display', 'Barlow Condensed', sans-serif"; m.fillStyle = known ? '#f6f2ea' : 'rgba(230,223,208,0.4)'; m.strokeStyle = '#05060a'; m.lineWidth = 7; m.lineJoin = 'round'; if (known) m.strokeText(pl.name, x, y + r + 27); m.fillText(known ? pl.name : '·  ·  ·', x, y + r + 27); // the short name, as the steps say it ("Fly to Kesh"); the title of the chosen one stands large below the map
+    if (!known) { m.font = `500 15px ${body}`; m.fillStyle = 'rgba(163,156,144,0.75)'; m.fillText('not yet', x, y + r + 45); }
     const say = pl.id === G.planet.id ? 'you are here' : pl.id === storyWorld() ? 'next' : ''; if (!say) return;
-    m.fillStyle = say === 'next' ? BRASS : '#a39c90'; m.font = `500 16px ${body}`; if (pl.id === 'pyra' && stops.some(q => q.id === 'earth')) { m.fillText(say, x, y + r + 45); return; } m.fillText(say, x, y - r - 24); if (say === 'next') { m.beginPath(); m.moveTo(x - 5, y - r - 19); m.lineTo(x + 5, y - r - 19); m.lineTo(x, y - r - 12); m.fill(); }
+    m.fillStyle = say === 'next' ? BRASS : '#a39c90'; m.font = `500 16px ${body}`; if (pl.id === 'pyra' && stops.some(q => q.id === 'earth')) { m.fillText(say, x, y + r + 47); return; } m.fillText(say, x, y - r - 24); if (say === 'next') { m.beginPath(); m.moveTo(x - 5, y - r - 19); m.lineTo(x + 5, y - r - 19); m.lineTo(x, y - r - 12); m.fill(); }
   });
 
   const pl = mapStops()[STARMAP.sel];
