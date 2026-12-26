@@ -137,7 +137,7 @@ function busDawdle(c) {
   const n = wirePath().length, rest = (busHome().i - wireNear(c.x, c.z).i + n) % n * 3, N = earthLanes().nodes[nodeNear(c.x, c.z)]; if (!B.stand && (B.t > (guided() || easyWay() === 0 ? [15, 30] : [80, 95])[L] || rest > 200 && rest < 440) && Math.hypot(N.x - c.x, N.z - c.z) > 15) B.stand = true;
   return B.stand ? 0 : 1 - 0.5 * sstep([35, 50][L], [80, 95][L], B.t);
 }
-const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, s = Math.sin(c.h), q = Math.cos(c.h); return Math.abs(x * q + z * s) < 7 && Math.abs(z * q - x * s) < 3.4; }; // on foot, anywhere along it
+const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, s = Math.sin(c.h), q = Math.cos(c.h); return Math.abs(x * q + z * s) < (kindly() ? 8.6 : 7) && Math.abs(z * q - x * s) < 3.4; }; // on foot, anywhere along it; on the kinder levels at its ends, too: who came from behind stood at the bumper for 80 s
 const theBus = () => TR.cars.find(c => c.keep && c.kind === 'trolley');
 function stepBus(dt) { // always, job or not
   const mine = jobVehicle('e_bus'); if (!mine && !theBus() && !(G.kart && G.kart.hall) && (JW.loopT -= dt) <= 0) { JW.loopT = 1; loopBus(); } const c = theBus(); if (c) { const E = earthProg(); c.empty = !E.done.e_bus; c.pace = c.empty ? BUSJ.speed[easyWay()] * (earthJob === 'e_bus' && JW.bus ? (JW.bus.t > 240 ? 0.8 : 1) * busDawdle(c) * [1, 0.88, 0.75][busHelp()] : 1) : 0.8; }
