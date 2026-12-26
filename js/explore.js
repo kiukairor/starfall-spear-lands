@@ -635,8 +635,11 @@ function drawMinimap() {
   mapArrow(kind === 'round'); const look = kind + MAPV.id, gap = LIGHT.on ? 160 : kind === 'round' ? 98 : 0; if (look === MAPV.look && now - MAPV.at < gap) return; MAPV.look = look; MAPV.at = now;
   if (road) roadMap(); else paintMinimap(); // roadMap: js/roadpals.js
 }
-function mapArrow(on) {
-  let a = MAPV.arrow; if (!a) { a = MAPV.arrow = document.createElement('div'); a.id = 'map-you'; a.innerHTML = '<svg viewBox="-87 -87 174 174" aria-hidden="true"><path d="M0 0 25.58 -15.68A30 30 0 0 1 25.58 15.68Z" fill="#fff" fill-opacity=".16"/><path d="M7 0-4.5 -4.5-2.4 0-4.5 4.5Z" fill="#fff"/></svg>'; $('minimap').after(a); a.on = true; }
+const MAP_YOU = ['<path d="M0 0 25.58 -15.68A30 30 0 0 1 25.58 15.68Z" fill="#fff" fill-opacity=".16"/><path d="M7 0-4.5 -4.5-2.4 0-4.5 4.5Z" fill="#fff"/>',
+  '<path d="M0 0 22.82 -12.47A26 26 0 0 1 22.82 12.47Z" fill="#e8742c" fill-opacity=".22"/><path d="M10 0-5 -4.6-3 0-5 4.6Z" fill="none" stroke="#180b04" stroke-width="1.5"/><path d="M10 0-5 -4.6-3 0-5 4.6Z" fill="#f08a3c"/>']; // everywhere · on Earth: the smudge (js/earthmap.js)
+function mapArrow(on, kind = 0) {
+  let a = MAPV.arrow; if (!a) { a = MAPV.arrow = document.createElement('div'); a.id = 'map-you'; $('minimap').after(a); a.on = true; }
+  if (a.kind !== kind) { a.kind = kind; a.innerHTML = `<svg viewBox="-87 -87 174 174" aria-hidden="true">${MAP_YOU[kind]}</svg>`; }
   if (a.on !== on) { a.on = on; a.style.display = on ? '' : 'none'; } if (!on) return;
   const w = lookMode() ? R.cam.yaw : G.player.angle; if (Math.abs(w - (a.w ?? 99)) > 0.004) { a.w = w; a.style.transform = `rotate(${w.toFixed(3)}rad)`; }
 }
