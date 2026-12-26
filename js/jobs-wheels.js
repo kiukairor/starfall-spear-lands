@@ -134,7 +134,7 @@ function busComes() { const c = theBus(), W = wirePath(), i = busHome().i, n = W
 // with its door open and waits for its minute, as long as it takes. On the hardest it only dawdles for somebody who has lost it.
 function busDawdle(c) {
   const L = easyWay(), B = JW.bus; if (B.phase !== 'hunt') return 1; if (L === 2) return B.t < 200 ? 1 : 1 - 0.25 * sstep(55, 110, Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX));
-  const n = wirePath().length, rest = (busHome().i - wireNear(c.x, c.z).i + n) % n * 3, N = earthLanes().nodes[nodeNear(c.x, c.z)]; if (!B.stand && (B.t > (guided() ? [15, 30] : [80, 95])[L] || rest > 200 && rest < 440) && Math.hypot(N.x - c.x, N.z - c.z) > 15) B.stand = true;
+  const n = wirePath().length, rest = (busHome().i - wireNear(c.x, c.z).i + n) % n * 3, N = earthLanes().nodes[nodeNear(c.x, c.z)]; if (!B.stand && (B.t > (guided() || easyWay() === 0 ? [15, 30] : [80, 95])[L] || rest > 200 && rest < 440) && Math.hypot(N.x - c.x, N.z - c.z) > 15) B.stand = true;
   return B.stand ? 0 : 1 - 0.5 * sstep([35, 50][L], [80, 95][L], B.t);
 }
 const atBus = c => { const x = G.player.x / PX - c.x, z = G.player.y / PX - c.z, s = Math.sin(c.h), q = Math.cos(c.h); return Math.abs(x * q + z * s) < 7 && Math.abs(z * q - x * s) < 3.4; }; // on foot, anywhere along it

@@ -32,10 +32,13 @@ function leadNow(s) {
   }
   return '';
 }
+// What it looks like, where its name alone does not say it. The mark over it carries the name.
+const LEAD_LOOKS = { 'Case 11': 'The spear behind glass', 'The calendar': 'The big board on the wall', 'The Keeper\'s Lamp': 'The lamp that stands alone', 'The Quiet Ring': 'The tall mushrooms with hoods', 'The red light': 'The hood that glows red', 'Its tail': 'The tail of the moss-back',
+  Tracks: 'The machines', Skid: 'The orange flag', 'Old Smoke': 'The truck with the chimneys', 'The Doorkeeper': 'The tall armour', 'The Dragon\'s Chair': 'The ledge in the rock', 'The Cinders': 'The round field' };
 // Where it is, in metres and in words. Not for what is in the hand already.
 function leadPlace(s) {
-  if (!guided() || G.prologue || G.kart || G.flight) return ''; const t = questTarget(); if (!t || !t.label) return ''; const d = dist(t.x, t.y, G.player.x, G.player.y) / PX, side = sideSay(t.x / PX, t.y / PX); if (d < 3) return '';
-  const name = /^(Stand here|Here|In here|Down here)$/.test(t.label) ? 'The mark' : t.label.replace(/^Fly to .*/, 'The ship'); return t.look ? `${name} is ${side}` : `${name}: ${Math.round(d)} metres, ${side}`;
+  if (!guided() || G.prologue || G.kart || G.flight) return ''; const t = questTarget(); if (!t || !t.label) return ''; const d = dist(t.x, t.y, G.player.x, G.player.y) / PX, side = sideSay(t.x / PX, t.y / PX); if (d < 3) return ''; if (t.along) return `${t.label}: ${Math.max(10, Math.round(t.along / 10) * 10)} metres along the wires`;
+  const name = /^(Stand here|Here|In here|Down here)$/.test(t.label) ? 'The mark' : LEAD_LOOKS[t.label] || t.label.replace(/^Fly to .*/, 'The ship'); return t.look ? `${name} is ${side}` : `${name}: ${Math.round(d)} metres, ${side}`;
 }
 const leadDone = s => { const L = leadOf(s), o = s.type === 'own' && OWN_STEPS[s.id]; return L.done ? L.done().filter(Boolean) : o && o.ticks ? o.ticks() : []; };
 

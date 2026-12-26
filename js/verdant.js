@@ -246,7 +246,7 @@ function stepMoss(dt) {
   const n = thornLeft(), spot = n === null ? null : MOSS_THORN[n]; q.ear = down && spot ? mossWorld(q, spot[0], spot[1]) : null; q.look = d < 14 && !M.on ? h : null; M.pained = Math.max(0, (M.pained || 0) - dt); if (down) mossClip(q, M.pained > 0 ? 'pulled' : M.pulling > 0 ? 'thump' : 'low', M.pained > 0); if (d > 38) return; const k = q.size;
   if (!M.on) { // the tail is a stair: walk up, or press E and be there
     const up = () => { M.on = true; M.lift = 0; M.wz = undefined; greenWalls(false); };
-    if (down && greenFree() && !p.over && l.z < -3.6 && l.z > MOSS.tail - 0.1 && Math.abs(l.x) < 0.8) up();
+    if (down && greenFree() && !p.over && l.z < -3.6 && l.z > MOSS.tail - 0.1 && Math.abs(l.x) < 0.8) { up(); if (kindly()) { M.walk = 1; M.wz = Math.max(l.z, MOSS.tail + 0.2); } } // whoever steps on the tail is carried up it, as with the key
     else if (down && greenFree() && !G.nearPlace && !p.over && l.z < -1.6 && l.z > MOSS.tail - 1.9 && Math.abs(l.x) < 2.4) G.nearPlace = { kind: 'odd', text: 'climb', use: () => { up(); const w = mossWorld(q, 0, MOSS.tail + 0.2); p.x = w.x * PX; p.y = w.z * PX; p.angle = R.cam.yaw = q.a; M.walk = 1; } }; return; }
   if (CV.fly) return; // stepping off
   let { x: lx, z: lz } = l; if (M.walk) { lz = Math.min(-0.9, (M.wz ?? MOSS.tail + 0.2) + dt * 1.9); lx = 0; M.wz = lz; if (lz >= -0.9) { M.walk = 0; M.wz = undefined; } } // up the tail by itself
