@@ -35,6 +35,10 @@ The original files of the animations, the trooper and the world pieces are in `a
 | Instruments of the music: organ, strings, brass, woodwinds, piano, harp, glockenspiel, timpani, bass drum, large drum, string tremolo, snare, crash cymbal, gong, tubular bell, anvil | Versilian Studios and contributors, VSCO 2 Community Edition (github.com/sgossner/VSCO-2-CE) | CC0 1.0 |
 | Instruments of the music: thumb piano, zither, marimba, glasses, chime, hand drums, tenor drum, shaker, claves and wood click (the clock), rising cymbal, bowed cymbal, bowed vibraphone, harpsichord | Versilian Studios and contributors, Versilian Community Sample Library (github.com/sgossner/VCSL) | CC0 1.0 |
 | Voices of the choir and the lone voice (`assets/orchestra11.js`): single notes of many singers, cut, tuned and put together as a choir | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo: VocalSet, zenodo.org/records/1193957 | CC BY 4.0 (changed) |
+| Look 1, the head of the night nurse (`assets/look-face-awa.js`): form of head, eyes, mouth and teeth and the movements of the face from GNM Head v4 (Generative aNthropometric Model), Copyright Google LLC, github.com/google/GNM, read on 26 December 2026. Changed: a head of our own mixed from the statistics of many consented people (no particular person), 34 movements chosen and packed, own layout of the skin | Google LLC | Apache License 2.0 (www.apache.org/licenses/LICENSE-2.0) |
+| Look 1, fine relief of that skin (pores and small creases only; no form, no colour and no likeness is used): from "Infinite, 3D Head Scan" by Lee Perry-Smith, based on a work at www.triplegangers.com, distributed by Morgan McGuire and Guedis Cardenas (graphics.cs.williams.edu/data, casual-effects.com/data), read on 26 December 2026. Changed: only the finest detail kept, damped, laid on another head | Lee Perry-Smith | CC BY 3.0 (creativecommons.org/licenses/by/3.0) |
+| Look 1, veins in the white of the eyes: from the eye picture of "Einar Rig" (CC-BY) Blender Foundation, studio.blender.org, read on 26 December 2026. Changed: only the veins kept, colour our own; the iris is drawn for this game | Blender Foundation, Blender Studio | CC BY 4.0 (creativecommons.org/licenses/by/4.0) |
+| Look 1, colour of skin and lips, iris, lashes, brows, plaits, and how skin, eyes and hair answer the light (`js/look-face.js`) | made for this game | same as the game |
 | Light and far background of `look.html` (`assets/look-air.js`): panoramas Cobblestone Street Night (Greg Zaal, Jenelle van Heerden), Cobblestone Parish Road (Elvis Posa), Qwantani Dusk 2 (Greg Zaal, Jarod Guest); reduced, evened, blurred | Poly Haven (polyhaven.com) | CC0 |
 | The new Lumen (`assets/look-ship.js`): one mathematical skin, cut into porcelain, glass, gold and light | Made for this game | MIT, as the game |
 | Stone of Earth (`assets/earth.js`): Cobblestone Floor 08, Asphalt 02, Stone Pavers, Dark Wooden Planks, Worn Plaster Wall, Red Brick 03, Medieval Blocks 05, Roof Slates 02; relief, brightness and height packed into one picture each | Poly Haven (polyhaven.com) | CC0 |
@@ -56,3 +60,16 @@ Version 0.21 added the stone, the people and the record of Earth, named above; e
 The other creatures, buildings, ships, weapons and terrain shapes are made in code, and so are the area sounds. The music was
 written for this game (`js/scorebook.js`) and is played live on the recorded notes above; two of its instruments, a soft pad and a
 pulse, are made in code. `tools/score/` cuts the notes out of the two libraries and measures the result.
+
+## Look 1, the avenue (`js/look-street.js`, `assets/look-street.js`)
+
+Everything seen there was drawn for this game with tools of our own in Blender (GPL; the pictures and forms made with it are ours): houses, shops, cars, bicycles, furniture; the light on them was reckoned with Cycles and cleaned with Intel Open Image Denoise 2.3.3 (Apache 2.0, a tool, not part of the game). Shop names are plain words. Only the outlines of the letters on the shop signs come from these fonts (as forms, not as font files), taken from Google Fonts, https://fonts.google.com, on 26 December 2026:
+
+| Font | Copyright | Licence |
+| --- | --- | --- |
+| Bebas Neue (https://fonts.google.com/specimen/Bebas+Neue) | 2010 by Dharma Type | SIL Open Font Licence 1.1 |
+| DM Serif Display (https://fonts.google.com/specimen/DM+Serif+Display) | 2014-2018 Adobe | SIL Open Font Licence 1.1 |
+| Krona One (https://fonts.google.com/specimen/Krona+One) | 2011 by Sorkin Type Co | SIL Open Font Licence 1.1 |
+| Pacifico (https://fonts.google.com/specimen/Pacifico) | 2018 The Pacifico Project Authors | SIL Open Font Licence 1.1 |
+| Poppins (https://fonts.google.com/specimen/Poppins) | 2020 The Poppins Project Authors | SIL Open Font Licence 1.1 |
+| Space Mono (https://fonts.google.com/specimen/Space+Mono) | 2016 The Space Mono Project Authors | SIL Open Font Licence 1.1 |

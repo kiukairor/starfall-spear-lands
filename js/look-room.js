@@ -6,13 +6,13 @@
 //     id      'face', 'ship' or 'street' (keys 1, 2, 3). Called again with the same id it takes the place of the room that was there; what it leaves out stays (the old side, for instance).
 //     build   once, when the room is first entered. now: the new thing, old: the old one (left out: the game's own, which this file brings). Both are hung into api.scene and shown in turn (key O).
 //     cam     { at: [x, y, z], yaw, pitch, dist, fov, near, far, low, high }: the camera turns round `at` (drag), between near and far (wheel), between low and high (pitch, radians). yaw 0 looks from +Z.
-//     views   [{ name, ...cam }]: places to stand, key V goes round them. The first one is where one begins.
+//     views   [{ name, ...cam }]: places to stand, key V goes round them (with old: true only on the old side). The first one is where one begins.
 //     walk    instead of cam: { x, z, yaw, eye, speed, ground(x, z) -> height, free(x, z) -> may one stand there }: W A S D, drag turns the head.
 //     lights  ['Lamp at night', 'Grey daylight', ...]: key L goes round them, api.lightNo says which.
 //     light   sets lamps, sky, fog and film for old and new alike; called after build and whenever O, L or the graphics level change. What it put there before is taken away first. Keep the NUMBER of lamps the same
 //             in all lights (intensity 0 is out): another number means another program for every material, and a stop of a second.
 //     work    true: the new thing is not ready yet; the room then shows the old one and says so.
-//     acts    [{ key: 'c', name: 'Canopy', run(api) }]: further keys of the room. Taken already: 1 2 3 O P L V G H F M, W A S D and the arrows.
+//     acts    [{ key: 'c', name: 'Canopy', run(api) }]: further keys of the room. when(api): only then. Taken already: 1 2 3 O P L V G H F M, W A S D and the arrows.
 //     update  every picture, dt in seconds; also while the old side is shown (api.old).
 const LKR = { rooms: {}, order: ['face', 'ship', 'street'], now: null, id: '', old: false, bare: false, ts: 0, town: { state: 'none', wait: [] }, drag: null, keys: new Set(), yaw: 0, pitch: 0, dist: 1, moved: 0, ms: 0, sec: { n: 0, t: 0, fps: 0 }, wipe: 0 };
 const lookE = id => document.getElementById(id);
@@ -21,7 +21,7 @@ function lookRoom(def) { LKR.rooms[def.id] = Object.assign({}, LKR.rooms[def.id]
 
 // ---------- What a room is given ----------
 function lookApi(q) {
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.03, 600), lamps = new THREE.Group(); scene.add(lamps); scene.background = new THREE.Color('#0b0d11');
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 600), lamps = new THREE.Group(); scene.add(lamps); scene.background = new THREE.Color('#0b0d11');
   const api = {
     scene, camera: cam, lamps, renderer: R.renderer, time: 0, dt: 0, lightNo: 0, room: q, film: {}, sunAt: new THREE.Vector3(0.4, 0.6, 0.5),
     get old() { return lookOld(q); }, get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; }, get hidden() { return LKR.bare; }, get canvas() { return R.renderer.domElement; },
@@ -66,15 +66,16 @@ function lookDome(top, horizon, ground, spots) {
         gl_FragColor = vec4(c, 1.0); }` })));
   return s;
 }
-const LOOK_SKY = {}; // the pictures of assets/look-air.js, once they are pictures
+const LOOK_FINE = { dusk: 1 }, LOOK_SKY = {}; // the pictures of assets/look-air.js, once they are pictures
 async function lookAir() {
-  await lookLoad('assets/look-air.js'); for (const n in LOOK_AIR) if (!LOOK_SKY[n]) { const t = {}; for (const k of ['light', 'back']) { const x = t[k] = await new Promise((ok, no) => new THREE.TextureLoader().load(`data:image/${k === 'light' ? 'png' : 'jpeg'};base64,${LOOK_AIR[n][k]}`, ok, undefined, no)); x.wrapS = THREE.RepeatWrapping; x.generateMipmaps = false; x.minFilter = x.magFilter = k === 'light' ? THREE.NearestFilter : THREE.LinearFilter; } LOOK_SKY[n] = t; }
+  await lookLoad('assets/look-air.js'); const A = window.LOOK_AIR; for (const n in A) if (!LOOK_SKY[n]) { const t = {}; for (const k of ['light', 'back']) { const x = t[k] = await new Promise((ok, no) => new THREE.TextureLoader().load(`data:image/${k === 'light' ? 'png' : 'jpeg'};base64,${A[n][k]}`, ok, undefined, no)); x.wrapS = THREE.RepeatWrapping; x.generateMipmaps = false; x.minFilter = x.magFilter = k === 'light' ? THREE.NearestFilter : THREE.LinearFilter; } LOOK_SKY[n] = t; }
 }
 function lookAirDome(name, o, seen) {
-  const t = LOOK_SKY[name], g = o.gain ?? 1, tint = new THREE.Color(o.tint || '#ffffff').multiplyScalar(seen ? g * (o.seen ?? 1) : g), u = { map: { value: seen ? t.back : t.light }, tint: { value: tint }, turn: { value: o.turn || 0 }, sat: { value: o.sat ?? 1 }, cap: { value: o.cap ?? 60 }, gro: { value: o.ground ? new THREE.Color(...o.ground) : new THREE.Color(0, 0, 0) }, own: { value: o.ground ? 1 : 0 }, band: { value: o.band || 0 } };
-  const m = new THREE.Mesh(new THREE.SphereGeometry(40, 64, 40), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform sampler2D map; uniform vec3 tint, gro; uniform float turn, sat, cap, own, band; varying vec3 vDir;
+  const t = LOOK_SKY[name], g = o.gain ?? 1, tint = new THREE.Color(o.tint || '#ffffff').multiplyScalar(seen ? g * (o.seen ?? 1) : g), u = { map: { value: seen ? t.back : t.light }, base: { value: t.light }, tint: { value: tint }, turn: { value: o.turn || 0 }, sat: { value: o.sat ?? 1 }, cap: { value: o.cap ?? 60 }, gro: { value: o.ground ? new THREE.Color(...o.ground) : new THREE.Color(0, 0, 0) }, own: { value: o.ground ? 1 : 0 }, band: { value: o.band || 0 } };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(40, 64, 40), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform highp sampler2D map, base; uniform vec3 tint, gro; uniform float turn, sat, cap, own, band; varying vec3 vDir;
+      vec3 rgbe(vec2 p) { p = vec2(fract(p.x), clamp(p.y, 0.002, 0.998) * 0.5); return texture2D(base, p + vec2(0.0, 0.5)).rgb * exp2(floor(texture2D(base, p).r * 255.0 + 0.5) - 128.0); }
       void main() { vec3 d = normalize(vDir); vec2 q = vec2(fract((atan(d.x, d.z) + turn) / 6.2831853), 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.14159265); vec3 c;
-        ${seen ? 'c = pow(texture2D(map, q, -20.0).rgb, vec3(2.2)); c = c / max(1.0 - c, vec3(0.12));' : 'vec2 p = vec2(q.x, clamp(q.y, 0.004, 0.996) * 0.5); c = texture2D(map, p + vec2(0.0, 0.5)).rgb * exp2(floor(texture2D(map, p).r * 255.0 + 0.5) - 128.0);'}
+        ${seen && LOOK_FINE[name] ? 'vec2 g = q * vec2(512.0, 256.0) - 0.5, f = fract(g), o = (floor(g) + 0.5) / vec2(512.0, 256.0), s = 1.0 / vec2(512.0, 256.0); c = mix(mix(rgbe(o), rgbe(o + vec2(s.x, 0.0)), f.x), mix(rgbe(o + vec2(0.0, s.y)), rgbe(o + s), f.x), f.y) * exp2((texture2D(map, vec2(q.x, max(1.0 - (1.0 - q.y) * 16.0 / 9.0, 0.002)), -20.0).rgb - 0.5) * 4.0);' : seen ? 'c = pow(texture2D(map, q, -20.0).rgb, vec3(2.2)); c = c / max(1.0 - c, vec3(0.12));' : 'vec2 p = vec2(q.x, clamp(q.y, 0.004, 0.996) * 0.5); c = texture2D(map, p + vec2(0.0, 0.5)).rgb * exp2(floor(texture2D(map, p).r * 255.0 + 0.5) - 128.0);'}
         c = min(c, vec3(cap)); c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat), 0.0) * tint; if (band > 0.0) { float g = dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(tint, vec3(0.3, 0.6, 0.1)), 1e-4), y = max(d.y, 0.0), w = exp(-y * 9.0) * smoothstep(0.5, 2.4, g); c = mix(c * mix(1.0, 0.42, smoothstep(0.02, 0.6, y)), c * vec3(2.7, 1.45, 0.72), w * band); } if (own > 0.5) c = mix(c, gro, smoothstep(0.004, -0.012, d.y)); gl_FragColor = vec4(c, 1.0); }` })); m.frustumCulled = false; m.renderOrder = -10; return m;
 }
 // What stands behind the things, far away and never sharp: clouds, a line of hills, stars, or the lights of a street at night as a lens sees them that looks at somebody near. o: { clouds, hills, stars, town: 0 to 1 }
@@ -126,12 +127,12 @@ function lookLamps(q) {
 async function lookFlip() { // key O
   const q = LKR.now; if (!q || LKR.busy || q.def.work) return; LKR.old = !LKR.old;
   if (LKR.old && q.def.town && LKR.town.state !== 'here') { LKR.busy = 'town'; try { await lookTown(); } catch (e) { console.error(e); LKR.old = false; } LKR.busy = ''; lookCover(null); }
-  lookSides(q); lookLamps(q); lookLine();
+  lookSides(q); lookLamps(q); { const V = q.def.views || q.views; if (V && V[q.view] && V[q.view].old && !lookOld(q)) lookStand(q, 0); } lookLine();
 }
 
 // ---------- Standing, turning, walking ----------
 function lookStand(q, i) { const V = q.def.views || q.views, c = Object.assign({}, q.cam, V && V[i]); q.view = i; if (q.walk && !q.pos) q.pos = { x: q.walk.x, z: q.walk.z, yaw: q.walk.yaw || 0, pitch: 0 }; if (V && V[i] && q.walk) Object.assign(q.pos, V[i]); q.want = { yaw: 0, pitch: 0.05, dist: 2, fov: 32, near: 0.3, far: 20, low: -0.3, high: 1.3, ...c, at: [...(c.at || [0, 1, 0])] }; if (!q.is) q.is = { ...q.want, at: [...q.want.at] }; else { const t = Math.PI * 2; q.is.yaw = q.want.yaw + ((q.is.yaw - q.want.yaw + Math.PI) % t + t) % t - Math.PI; } }
-function lookView(i) { const q = LKR.now, V = q && (q.def.views || q.views); if (V) { lookStand(q, (i + V.length) % V.length); lookLine(); } }
+function lookView(i) { const q = LKR.now, V = q && (q.def.views || q.views); if (V) { const n = V.length, d = i < q.view ? -1 : 1; i = (i + n) % n; for (let k = 0; k < n && V[i].old && !lookOld(q); k++) i = (i + d + n) % n; lookStand(q, i); lookLine(); } } // a view with `old: true` is only there for the old thing
 function lookEye(q, dt) {
   const c = q.api.camera, W = q.walk, asp = window.innerWidth / window.innerHeight; if (c.aspect !== asp) c.aspect = asp;
   if (W) { const P = q.pos, K = LKR.keys, f = (K.has('w') || K.has('arrowup') ? 1 : 0) - (K.has('s') || K.has('arrowdown') ? 1 : 0), s = (K.has('d') ? 1 : 0) - (K.has('a') ? 1 : 0), v = (W.speed || 1.7) * (K.has('shift') ? 2.6 : 1), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw); P.yaw += ((K.has('arrowright') ? 1 : 0) - (K.has('arrowleft') ? 1 : 0)) * dt * 1.4;
@@ -179,6 +180,7 @@ function lookTownFrame(q, ts) { // the whole game goes on in the town, only that
 }
 { const was = window.updateCamera; window.updateCamera = function (dt) { if (!lookInTown()) return was(dt); const P = LKR.now.pos, c = R.camera; c.position.set(P.x, hillAt(P.x, P.z) + 1.65, P.z); c.rotation.set(P.pitch, -P.yaw, 0, 'YXZ'); if (Math.abs(c.fov - 58) > 0.01) { c.fov = 58; c.updateProjectionMatrix(); } R.cam.pos.copy(c.position); R.cam.ready = true; }; }
 { const was = window.syncHero; window.syncHero = function () { was.apply(this, arguments); if (LKR.now) for (const k of ['hero', 'aria', 'weapon']) if (R[k]) R[k].visible = false; }; }
+{ const was = window.drawPasser; window.drawPasser = function (b, w) { was.apply(this, arguments); if (!lookInTown()) return; const P = LKR.now.pos, near = Math.hypot(w.x - P.x, w.z - P.z) < 1.8; if (near) b.model.visible = false; else if (b.lookNear) b.model.visible = true; b.lookNear = near; }; } // nobody walks through the one who looks
 { const was = window.renderOverlay; window.renderOverlay = function () { if (!window.LOOK_PAGE) was(); }; }
 // Nobody tells a story here: no talk, no remark, no notice, no film, no music.
 for (const n of ['playDialogue', 'remark', 'toast', 'banner', 'startStep', 'startMusic', 'saveGame', 'setGoal', 'recapStory', 'storyUpdate', 'updateMusic', 'showMenu', 'placeName', 'playCine']) if (typeof window[n] === 'function') window[n] = function () {};
@@ -195,7 +197,7 @@ async function lookOldShip() { loadShip(); while (NS.load && !NS.g) await lookBr
 function lookBlank(text, h, r) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#8b8f94'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#23262a'; x.font = '600 46px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillText(text, 256, 80); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.y = h / 2; m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); return g; }
 function lookFloor(r, color) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); m.receiveShadow = true; return m; }
 lookRoom({ id: 'face', name: 'Awa', work: true, air: true, wait: 'One face', lights: ['Street lamp at night', 'Grey daylight', 'By her telephone'],
-  views: [{ name: 'As in a talk', at: [0, 1.50, 0], yaw: 0.42, pitch: 0.03, dist: 1.35, fov: 31 }, { name: 'Three metres', at: [0, 1.32, 0], yaw: 0.3, pitch: 0.03, dist: 3, fov: 31 }, { name: 'From the side', at: [0, 1.52, 0], yaw: 1.5, pitch: 0.02, dist: 1.2, fov: 31 }, { name: 'Very close', at: [0, 1.54, 0.02], yaw: 0.25, pitch: 0, dist: 0.72, fov: 31 }],
+  views: [{ name: 'As in a talk', at: [0, 1.50, 0], yaw: 0.42, pitch: 0.03, dist: 1.35, fov: 31 }, { name: 'Three metres', old: true, at: [0, 1.32, 0], yaw: 0.3, pitch: 0.03, dist: 3, fov: 31 }, { name: 'From the side', at: [0, 1.52, 0], yaw: 1.5, pitch: 0.02, dist: 1.2, fov: 31 }, { name: 'Very close', at: [0, 1.54, 0.02], yaw: 0.25, pitch: 0, dist: 0.72, fov: 31 }],
   before: lookOldFace, async build() { return { now: null, cam: { near: 0.4, far: 6, low: -0.4, high: 0.9 } }; }, light: lookFaceLight });
 function lookFaceLight(api) { // the street at night, a day without sun, and the dark with nothing but a telephone
   const n = api.lightNo; if (n === 0) api.air('night', { gain: 0.16, seen: 2.6, turn: 2.6, sat: 0.62, tint: '#e6eeff', cap: 30 }); if (n === 1) api.air('grey', { gain: 1.2, seen: 0.27, turn: 1.1, sat: 0.8, tint: '#eef3ff' }); if (n === 2) api.air('night', { gain: 0.05, seen: 1.1, turn: 0.4, sat: 0.55, tint: '#dfe9ff', cap: 30 });
@@ -224,14 +226,14 @@ lookRoom({ id: 'street', name: 'The avenue', town: true, work: true, at: { x: 59
 
 // ---------- The page ----------
 function lookCover(text) { const c = lookE('look-cover'); if (text === null) { c.classList.remove('on'); return; } c.classList.add('on'); lookE('look-wait').textContent = text; }
-function lookTag() { const q = LKR.now; if (!q) return; lookE('look-name').textContent = q.def.name; lookE('look-side').textContent = q.def.work ? 'as it is in the game today; the new one comes in the next version' : LKR.old ? 'old: as it is in the game today' : 'new'; const f = lookE('look-fps'); if (f) f.textContent = performance.now() < LKR.calm ? '' : `${LKR.sec.fps} pictures a second${SPEED.gpu ? `, card ${SPEED.gpu.toFixed(1)} ms` : ''}`; }
+function lookTag() { const q = LKR.now; if (!q) return; lookE('look-name').textContent = q.def.name; lookE('look-side').textContent = q.def.work ? 'as it is in the game today; the new one comes in the next version' : LKR.old ? 'old: as it is in the game today' : 'new: how it could be'; const f = lookE('look-fps'); if (f) f.textContent = performance.now() < LKR.calm ? '' : `${LKR.sec.fps} pictures a second${SPEED.gpu ? `, card ${SPEED.gpu.toFixed(1)} ms` : ''}`; }
 function lookLine() {
   const q = LKR.now, L = lookE('look-line'); if (!q) return; const D = q.def, k = (key, name, on) => `<button data-k="${key}"${on ? ' class="on"' : ''}><kbd>${key === ' ' ? 'Space' : key.toUpperCase()}</kbd>${name}</button>`, V = D.views || q.views, W = q.walk;
-  L.innerHTML = '<div>' + LKR.order.map((id, i) => k(String(i + 1), LKR.rooms[id].name, id === LKR.id)).join('') + '<i></i>' + (D.work ? '' : k('o', LKR.old ? 'Back to the new' : 'See the old', LKR.old)) + '<i></i>' + (W ? '<span><kbd>W A S D</kbd>walk</span><span><kbd>Drag</kbd>look round</span>' : '<span><kbd>Drag</kbd>turn</span><span><kbd>Wheel</kbd>nearer</span>') + '</div><div class="less">' + (window.lookPicture ? k('p', lookPicture() ? 'Picture: new' : 'Picture: old') : '') + (D.lights && !(lookOld(q) && D.town) ? k('l', D.lights[q.api.lightNo]) : '') + (V ? k('v', V[q.view].name) : '') + (D.acts || q.acts || []).map(a => k(a.key, typeof a.name === 'function' ? a.name(q.api) : a.name)).join('') + k('g', `Graphics: ${gfxLevel().name}`) + k('h', 'Hide all words') + '<span id="look-fps"></span></div>'; lookTag();
+  L.innerHTML = '<div>' + LKR.order.map((id, i) => k(String(i + 1), LKR.rooms[id].name, id === LKR.id)).join('') + '<i></i>' + (D.work ? '' : k('o', LKR.old ? 'Back to the new' : 'See the old', LKR.old)) + '<i></i>' + (W ? '<span><kbd>W A S D</kbd>walk</span><span><kbd>Drag</kbd>look round</span>' : '<span><kbd>Drag</kbd>turn</span><span><kbd>Wheel</kbd>nearer</span>') + '</div><div class="less">' + (window.lookPicture ? k('p', lookPicture() ? 'Picture: new' : 'Picture: old') : '') + (D.lights && !(lookOld(q) && D.town) ? k('l', D.lights[q.api.lightNo]) : '') + (V ? k('v', V[q.view].name) : '') + (D.acts || q.acts || []).filter(a => !a.when || a.when(q.api)).map(a => k(a.key, typeof a.name === 'function' ? a.name(q.api) : a.name)).join('') + k('g', `Graphics: ${gfxLevel().name}`) + k('h', 'Hide all words') + '<span id="look-fps"></span></div>'; lookTag();
 }
 function lookKey(k) {
   if ('123o'.includes(k)) document.body.classList.add('met'); const q = LKR.now, i = '123'.indexOf(k); if (i >= 0) { lookGo(LKR.order[i]); return true; } if (k === 'h') { LKR.bare = !LKR.bare; document.body.classList.toggle('bare', LKR.bare); return true; } if (!q || LKR.busy) return false;
-  const own = (q.def.acts || q.acts || []).find(a => a.key === k); if (own) { own.run(q.api); lookLine(); return true; } const n = q.def.lights;
+  const own = (q.def.acts || q.acts || []).find(a => a.key === k && (!a.when || a.when(q.api))); if (own) { own.run(q.api); lookLine(); return true; } const n = q.def.lights;
   if (k === 'o') lookFlip(); else if (k === 'p' && window.lookPicture) { lookPicture(!lookPicture()); lookLine(); } else if (k === 'l' && n) { q.api.lightNo = (q.api.lightNo + 1) % n.length; lookLamps(q); lookLine(); } else if (k === 'v') lookView(q.view + 1);
   else if (k === 'g') { const L = ['high', 'mid', 'low', 'light']; lookLevel(L[(L.indexOf(GFX.quality) + 1) % 4]); } else return false; return true;
 }
@@ -249,5 +251,5 @@ function lookHands() { // before anybody else: the game itself hears no key and 
 }
 function lookBegin() { // from look.html, when every file is there
   if (!window.LOOK_PAGE) return; useLand('haven'); DECOR_DEFS = buildDecorDefs(); initRenderer(); samePrograms(R.renderer); lookHands(); resizeRenderer(); addEventListener('resize', resizeRenderer); initUi(); G.planet = PLANET_BY_ID.earth; applyLook(G.planet); LOOK.never = true; GFX.auto = false; if (LIGHT.weak || LIGHT.asked) { LIGHT.asked = 0; GFX.quality = 'light'; } applyQuality();
-  document.body.classList.remove('opening'); const m = /[#&?]room=(\w+)/.exec(location.href), old = /[#&?]old\b/.test(location.href), l = /[#&?]level=(\w+)/.exec(location.href); if (l && GFX_LEVELS[l[1]]) lookLevel(l[1]); if (old) LKR.old = true; requestAnimationFrame(lookFrame); lookGo(m && LKR.rooms[m[1]] ? m[1] : 'face');
+  document.body.classList.remove('opening'); const m = /[#&?]room=(\w+)/.exec(location.href), old = /[#&?]old\b/.test(location.href), l = /[#&?]level=(\w+)/.exec(location.href); if (l && GFX_LEVELS[l[1]]) lookLevel(l[1]); if (old) LKR.old = true; requestAnimationFrame(lookFrame); lookGo(m && LKR.rooms[m[1]] ? m[1] : LKR.order.find(id => !LKR.rooms[id].work) || 'face'); setTimeout(() => document.body.classList.add('met'), 20000); // the first room with something new in it; the greeting goes by itself
 }
