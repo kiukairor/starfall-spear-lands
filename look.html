@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" class="look">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starfall: Spear Lands · Look 1</title>
+  <!-- Made from index.html: the same page and the same scripts, without title, story and save. Whatever the game's files keep or ask for in the browser's store goes into a box that is thrown away with the page: no saved game is read or written. -->
+  <script>
+    (function () {
+      const box = () => { const m = new Map(); return { getItem: k => (m.has(String(k)) ? m.get(String(k)) : null), setItem(k, v) { m.set(String(k), String(v)); }, removeItem(k) { m.delete(String(k)); }, clear() { m.clear(); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+      for (const n of ['localStorage', 'sessionStorage']) Object.defineProperty(window, n, { value: box(), configurable: false, writable: false });
+      if (Object.prototype.toString.call(window.localStorage) !== '[object Object]') { window.stop(); throw new Error('This browser does not let the page look away from the saved game: stopped.'); }
+      window.LOOK_PAGE = true; window.SF_LAZY = true; // the town comes when somebody looks at the old street, not before
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Cpath d='M7 26 L20 13' stroke='%23c9a06a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M18 9 L27 5 L23 14 L18.500 13.500 Z' fill='%23ffd98a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/font.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="look.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="overlay"></canvas>
+  <div id="vignette"></div>
+  <div id="hurt-flash"></div>
+  <div id="water-tint"></div>
+
+  <!-- Main menu -->
+  <div id="menu-screen" class="screen">
+    <div class="title-block">
+      <div class="title-head"><h1 class="logo">Starfall</h1><div class="logo-sub">Spear Lands</div></div>
+      <nav class="title-menu">
+        <button id="btn-continue" class="title-btn hidden"><b>Continue</b><span id="continue-info"></span></button>
+        <button id="btn-new" class="title-btn"><b>New game</b></button>
+        <div class="title-small">
+        <button id="btn-gfx" class="title-btn minor"><span id="gfx-info"></span></button>
+        <label class="bright-line hidden"><span>Brightness</span><input type="range" min="0.8" max="1.5" step="0.05" aria-label="Brightness"></label>
+        <button id="btn-captain" class="title-btn minor low"><span></span></button>
+        </div>
+        <p id="too-dark" class="hidden">Too dark? Menu, Brightness.</p>
+      </nav>
+    </div>
+    <div id="opening"><span>Getting the world ready</span><i><b></b></i></div>
+    <div id="title-place"></div>
+  </div>
+
+  <!-- Cinematics -->
+  <div id="cine-bars"></div>
+  <div id="cine-cap"></div>
+  <div id="cine-skip"></div>
+  <div id="lesson" class="hidden"></div>
+  <div id="did" class="hidden"><i>Done</i><b id="did-text"></b></div>
+  <div id="captain-chip" class="hidden"></div>
+
+  <!-- The speed test (js/speedtest.js) -->
+  <div id="speed-bar" class="hidden"></div>
+  <div id="speed-page" class="screen hidden"><div class="panel">
+    <h2>Speed test</h2><pre id="speed-text"></pre>
+    <div><button id="speed-copy" class="btn primary">Copy as text</button><button id="speed-again" class="btn">Once more</button><button id="speed-close" class="btn">Close</button></div>
+  </div></div>
+
+  <!-- Captain's mode: go anywhere (js/captain.js) -->
+  <div id="captain-screen" class="screen hidden">
+    <div class="panel wide">
+      <button id="captain-shut" title="Close (Esc)">×</button>
+      <h2>Captain's mode</h2>
+      <div id="captain-code">
+        <p>For grown-ups: with the code you can visit every world, every boss and every film, even if you have not finished a single level.</p>
+        <input id="captain-word" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Type the code">
+        <button id="captain-ok" class="btn primary">Open</button>
+        <div id="captain-no"></div>
+      </div>
+      <div id="captain-all">
+        <p>Your normal game stays exactly as it is. This is a second one, just for looking around.</p>
+        <div id="captain-tabs"></div>
+        <div id="captain-list"></div>
+        <div id="captain-set">
+          <button id="captain-safe" class="btn"></button><button id="captain-sera" class="btn"></button><button id="captain-mine" class="btn">Play a copy of my own game</button>
+          <button id="captain-skip" class="btn">Skip what is happening now</button><button id="captain-lock" class="btn">Lock with the code again</button>
+        </div>
+        <button id="captain-back" class="btn">Close</button>
+      </div>
+      <button id="captain-close" class="hidden"></button>
+    </div>
+  </div>
+  <div id="mouse-hint" class="hidden">Click to look around with the mouse</div>
+
+  <!-- Avatar creation -->
+  <div id="avatar-screen" class="screen hidden">
+    <div class="panel wide avatar-panel">
+      <h1>Who stands for Haven?</h1>
+      <div class="avatar-layout">
+        <div class="preview-col">
+          <canvas id="avatar-preview" width="320" height="470"></canvas><span id="av-wait">On the way …</span>
+          <div class="hint">Drag to rotate</div>
+          <button id="av-start" class="btn primary">Begin the story</button>
+          <button id="av-random" class="btn">Surprise me</button>
+        </div>
+        <div class="avatar-options">
+          <label class="opt-group">
+            <span>Name</span>
+            <input id="av-name" maxlength="16" placeholder="Hero" autocomplete="off">
+          </label>
+          <div class="opt-group"><span>Difficulty</span><div id="av-challenge"></div></div>
+          <div id="av-options"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="hud-box">
+      <div id="hud-lamps" class="hidden"></div>
+      <div id="hud-name"></div>
+      <div class="bar hp-bar"><div id="hud-hp-lag"></div><div id="hud-hp-fill"></div><span id="hud-hp-text"></span></div>
+      <div class="hud-stats">
+        <span id="hud-kits" title="Medkits"><b id="hud-potions"></b><kbd id="hud-kit-key">H</kbd></span>
+        <span id="hud-purse" title="Credits"><b id="hud-gold"></b> credits</span>
+        <span id="hud-keyring" title="Star Keys"><b id="hud-keys"></b> Star Keys</span>
+        <b id="hud-kills" class="hidden"></b>
+      </div>
+      <div id="hud-friends"></div>
+      <div id="hud-gadget" class="gadget-slot"></div>
+      <div id="hud-income" class="hud-small"></div>
+      <div id="hud-bonus"></div>
+      <div id="hud-thieves" class="hud-small thieves"></div>
+    </div>
+    <div id="hud-zone" class="hud-box">
+      <div id="hud-planet"></div>
+      <div id="hud-zone-name"></div>
+      <div id="hud-zone-status"></div>
+    </div>
+    <div id="hud-boss" class="hidden">
+      <div id="hud-boss-name"></div>
+      <div class="bar boss-bar"><div id="hud-boss-fill"></div></div>
+    </div>
+    <div id="hud-raid" class="hidden"></div>
+    <div id="hud-right">
+      <canvas id="minimap" class="hud-box" width="174" height="174"></canvas>
+      <div id="hud-quest" class="hud-box">
+        <div id="hud-chapter"></div>
+        <div id="hud-objective"></div>
+        <div id="hud-where" class="hud-small"></div>
+        <div id="hud-ticks" class="hud-small"></div>
+        <div id="hud-side" class="hud-small"></div>
+        <div id="hud-journal" class="hud-small"></div>
+      </div>
+      <div id="hud-camera" class="hud-box hud-chip"></div>
+    </div>
+    <div id="hud-banner"></div>
+    <div id="place-card" class="hidden"></div>
+    <div id="hud-prompt" class="hidden"></div>
+    <div id="slow-chip" class="hidden"></div>
+    <div id="hud-messages"></div>
+    <div id="sound-line" class="hidden"></div>
+    <div id="hotbar"></div>
+    <div id="hud-help"></div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue" class="hidden">
+    <div id="dlg-portrait"></div>
+    <div class="dlg-body">
+      <div class="dlg-head"><span id="dlg-name"></span><span id="dlg-title"></span><span class="dlg-hint" id="dlg-hint"></span></div>
+      <div id="dlg-text"></div>
+    </div>
+  </div>
+
+  <!-- Star map -->
+  <div id="starmap-screen" class="screen hidden">
+    <div class="panel wide starmap-panel">
+      <h2>Star map</h2>
+      <canvas id="starmap" width="900" height="460"></canvas>
+      <div id="starmap-info"></div>
+      <div class="row">
+        <button id="starmap-go" class="btn primary">Travel</button>
+        <button id="starmap-close" class="btn">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+  <div id="landing"><span></span><i><b></b></i></div>
+  <div id="cloud"></div>
+  <div id="nightfall"></div>
+  <div id="warp" class="hidden"><div id="warp-text"></div></div>
+  <div id="flight-hud" class="hidden">
+    <div class="flight-top hud-box">
+      <div id="flight-to"></div>
+      <div id="flight-stats"></div>
+      <div id="flight-count"></div>
+      <div id="flight-clock"><div><i id="flight-clock-fill"></i></div><span id="flight-clock-text"></span></div>
+      <div id="flight-foe"><span id="flight-foe-name"></span><div class="flight-foe-bar"><div id="flight-foe-fill"></div></div></div>
+    </div>
+    <div id="flight-purse"><div><b id="flight-gold">0</b> credits <span id="flight-pay"></span></div><div><b id="flight-kills">0</b> shot down</div></div>
+    <div id="flight-radio"><div class="radio-wave"><i></i><i></i><i></i><i></i><i></i></div><div><div id="radio-who"></div><div id="radio-text"></div></div></div>
+    <div id="flight-prize" class="hidden"><div class="prize-card"><span id="flight-prize-icon"></span><div><small>New weapon</small><b id="flight-prize-name"></b></div></div></div>
+    <div class="flight-low"><div class="bar flight-bar"><div id="flight-fill"></div></div><div class="flight-row"><span>Shield</span><span id="flight-msl"></span></div></div>
+    <div id="flight-choice" class="hidden"><p>The Black Sun is dying. Sera is waiting for your word.<small>Hold a key, or press and hold, to decide</small></p><div><button data-pick="lost"><kbd>A</kbd><b>Let her go</b><span>She puts out its heart. Voss loses his shield. She will not come back.</span></button><button data-pick="home"><kbd>D</kbd><b>Call her back</b><span>She lives, and fights beside you. Voss keeps his shield, and only she can break it.</span></button></div></div>
+    <div id="flight-teach"><span><kbd>W A S D</kbd> or the mouse<b>Steer</b></span><span><kbd>Space</kbd> or hold the button<b>Shoot</b></span></div>
+    <div id="inside-lead"></div>
+    <div id="flight-help" class="flight-help">Mouse or WASD: steer · Click or Space: fire · E: missiles · Shift: boost · Enter: skip</div>
+  </div>
+
+  <div id="flight-log" class="hidden"></div>
+
+  <!-- Arsenal: your weapons, the hotbar, and where to find everything else -->
+  <div id="arsenal-screen" class="screen hidden">
+    <div class="panel wide arsenal-panel">
+      <h2>Arsenal</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="mine">My weapons</button>
+        <button class="tab" data-tab="catalog">Where to find more</button>
+        <button class="tab" data-tab="gadgets">Gadgets</button>
+      </div>
+      <p id="arsenal-hint" class="subtitle"></p>
+      <div id="arsenal-items"></div>
+      <div class="row"><button id="arsenal-close" class="btn">Close (Tab)</button></div>
+    </div>
+  </div>
+
+  <!-- Journal: the story so far, what to do now, side quests -->
+  <div id="journal-screen" class="screen hidden">
+    <div class="panel wide journal-panel">
+      <h2>Journal</h2>
+      <div id="journal-keys"></div>
+      <div class="journal-body">
+        <div id="journal-chapters"></div>
+        <div id="journal-content"></div>
+      </div>
+      <div class="row">
+        <button id="journal-replay" class="btn">Replay the last conversation</button>
+        <button id="journal-close" class="btn primary">Close (J)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop -->
+  <div id="shop-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2 id="shop-title"></h2>
+      <p id="shop-gold" class="subtitle"></p>
+      <div id="shop-items"></div>
+      <div class="row"><button id="shop-find" class="btn">Where to find other weapons</button><button id="shop-close" class="btn">Close (E)</button></div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <button id="pause-btn" class="hidden" title="Pause / play (Esc or P)"></button>
+  <div id="pause-screen" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <div id="pause-now"><i>What to do now</i><b id="pause-goal"></b><span id="pause-hint"></span><p id="pause-sofar"></p></div>
+      <button id="pause-resume" class="btn primary">Resume</button>
+      <button id="pause-again" class="btn">Resume, and tell me again</button>
+      <div id="pause-story"></div>
+      <div id="pause-facts"></div>
+      <div class="pause-challenge"><span>Difficulty</span><div id="pause-challenge"></div></div>
+      <div class="pause-set">
+        <button id="pause-guide" class="btn"></button>
+        <button id="pause-music" class="btn">Music: on</button>
+        <button id="pause-voices" class="btn"></button>
+        <button id="pause-gfx" class="btn"></button>
+        <label class="bright-line hidden"><span>Brightness</span><input type="range" min="0.8" max="1.5" step="0.05" aria-label="Brightness"></label>
+        <button id="pause-flash" class="btn"></button>
+        <button id="pause-view" class="btn"></button>
+        <button id="pause-look" class="btn"></button>
+        <button id="pause-follow" class="btn"></button>
+        <button id="pause-steer" class="btn"></button>
+        <button id="pause-numbers" class="btn"></button>
+        <button id="pause-odd" class="btn"></button>
+        <button id="pause-journal" class="btn">Journal</button>
+      </div>
+      <div id="speed-line"></div>
+      <button id="pause-captain" class="btn"></button>
+      <button id="pause-quit" class="btn">Save &amp; quit to title</button>
+      <div id="pause-keys"></div>
+    </div>
+  </div>
+
+  <!-- Generic modal (death, victory) -->
+  <div id="modal-screen" class="screen hidden">
+    <div class="panel">
+      <h2 id="modal-title"></h2>
+      <p id="modal-text"></p>
+      <button id="modal-btn" class="btn primary"></button>
+      <button id="modal-easier" class="btn hidden"></button>
+    </div>
+  </div>
+
+  <!-- Look 1 -->
+  <div id="look-cover"><b>Look 1</b><span id="look-wait">Getting the rooms ready</span><i><u></u></i></div>
+  <div id="look-tag"><b id="look-name"></b><span id="look-side"></span></div>
+  <div id="look-line"></div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/BufferGeometryUtils.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="vendor/SkeletonUtils.js"></script>
+  <script src="assets/humans.js"></script>
+  <script src="assets/folk.js"></script>
+  <script src="assets/street.js"></script>
+  <script src="assets/world.js"></script>
+  <script src="assets/critters.js"></script>
+  <script src="assets/dragon.js"></script>
+  <script src="assets/green.js"></script>
+  <script src="assets/queen.js"></script>
+  <script src="assets/dancers.js"></script>
+  <script src="assets/nightkart.js"></script>
+  <script src="assets/moon.js"></script>
+  <script src="assets/court.js"></script>
+  <script src="assets/shade.js"></script>
+  <script src="assets/lamp.js"></script>
+  <script src="assets/keeper.js"></script>
+  <script src="assets/countess.js"></script>
+  <script src="assets/ship.js"></script>
+  <script src="assets/hands.js"></script>
+  <script src="assets/panos.js"></script>
+  <script src="assets/trees.js"></script>
+  <script src="assets/places.js"></script>
+  <script src="assets/kesh.js"></script>
+  <script src="js/earthload.js"></script>
+  <script src="assets/buggy.js"></script>
+  <script src="assets/oldsmoke.js"></script>
+  <script src="assets/wyrm.js"></script>
+  <script src="assets/sounds.js"></script>
+  <script src="assets/voices.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/light.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/chapter.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/sculpt.js"></script>
+  <script src="js/creatures.js"></script>
+  <script src="js/grip.js"></script>
+  <script src="js/arms.js"></script>
+  <script src="js/people.js"></script>
+  <script src="js/humans.js"></script>
+  <script src="js/cloth.js"></script>
+  <script src="js/folk.js"></script>
+  <script src="js/headgear.js"></script>
+  <script src="js/wardrobe.js"></script>
+  <script src="js/street.js"></script>
+  <script src="js/todaywear.js"></script>
+  <script src="js/scenery.js"></script>
+  <script src="js/surfaces.js"></script>
+  <script src="js/pack.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/challenge.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/scorebook.js"></script>
+  <script src="js/score.js"></script>
+  <script src="js/score11.js"></script>
+  <script src="js/score13.js"></script>
+  <script src="js/nature.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/bonus.js"></script>
+  <script src="js/drive.js"></script>
+  <script src="js/kart.js"></script>
+  <script src="js/grab.js"></script>
+  <script src="js/look.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/render3d.js"></script>
+  <script src="js/feel.js"></script>
+  <script src="js/bosses.js"></script>
+  <script src="js/flight.js"></script>
+  <script src="js/space.js"></script>
+  <script src="js/cine.js"></script>
+  <script src="js/aim.js"></script>
+  <script src="js/paint.js"></script>
+  <script src="js/gfx.js"></script>
+  <script src="js/mood.js"></script>
+  <script src="js/speed.js"></script>
+  <script src="js/outposts.js"></script>
+  <script src="js/hall.js"></script>
+  <script src="js/halllight.js"></script>
+  <script src="js/glacius.js"></script>
+  <script src="js/colossus.js"></script>
+  <script src="js/hallwave.js"></script>
+  <script src="js/hallbuild.js"></script>
+  <script src="js/lamplighters.js"></script>
+  <script src="js/watch.js"></script>
+  <script src="js/breakin.js"></script>
+  <script src="js/lampbody.js"></script>
+  <script src="js/lampview.js"></script>
+  <script src="js/kits.js"></script>
+  <script src="js/flora.js"></script>
+  <script src="js/greenwood.js"></script>
+  <script src="js/pylons.js"></script>
+  <script src="js/worldtrees.js"></script>
+  <script src="js/layouts.js"></script>
+  <script src="js/hands.js"></script>
+  <script src="js/viewmodel.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/earthplan.js"></script>
+  <script src="js/earth.js"></script>
+  <script src="js/earthcity.js"></script>
+  <script src="js/earthold.js"></script><script src="js/earthlook.js"></script><script src="js/earthviaduct.js"></script><script src="js/earthpieces.js"></script><script src="js/earthshade.js"></script>
+  <script src="js/earthmarks.js"></script>
+  <script src="js/earthstation.js"></script>
+  <script src="js/earthmason.js"></script>
+  <script src="js/earthhotel.js"></script>
+  <script src="js/earthgare.js"></script>
+  <script src="js/earthstreet.js"></script>
+  <script src="js/earthgold.js"></script>
+  <script src="js/earthfilm.js"></script>
+  <script src="js/earthform.js"></script><script src="js/earthseat.js"></script><script src="js/earththings.js"></script>
+  <script src="js/earthquarter.js"></script>
+  <script src="js/earthmorning.js"></script>
+  <script src="js/harrow.js"></script>
+  <script src="js/takeoff.js"></script>
+  <script src="js/mastery.js"></script>
+  <script src="js/letters.js"></script>
+  <script src="js/hens.js"></script>
+  <script src="js/anomaly.js"></script>
+  <script src="js/zapbody.js"></script>
+  <script src="js/buddy.js"></script>
+  <script src="js/evening.js"></script>
+<script src="js/starkey.js"></script>
+<script src="js/gate.js"></script>
+<script src="js/voidgate.js"></script>
+  <script src="js/icewave.js"></script>
+  <script src="js/temple.js"></script>
+  <script src="js/ending.js"></script>
+<script src="js/dracobody.js"></script>
+<script src="js/breath.js"></script>
+<script src="js/dragon.js"></script>
+  <script src="js/friends.js"></script>
+  <script src="js/kiln.js"></script>
+  <script src="js/forge.js"></script>
+  <script src="js/lumen.js"></script>
+  <script src="js/newship.js"></script>
+  <script src="js/crash.js"></script>
+  <script src="js/ride.js"></script>
+  <script src="js/homecoming.js"></script>
+  <script src="js/handbody.js"></script>
+  <script src="js/filmhands.js"></script>
+  <script src="js/fifth.js"></script>
+  <script src="js/lastwords.js"></script>
+  <script src="js/page.js"></script>
+  <script src="js/walk.js"></script>
+  <script src="js/hill.js"></script>
+  <script src="js/cars.js"></script>
+  <script src="js/rides.js"></script>
+<script src="js/match.js"></script>
+<script src="js/dive.js"></script>
+  <script src="js/race.js"></script>
+  <script src="js/tracks.js"></script>
+  <script src="js/tracks-kesh.js"></script>
+  <script src="js/toys.js"></script>
+  <script src="js/tracks-rattle.js"></script>
+  <script src="js/rattle.js"></script>
+  <script src="js/flat.js"></script>
+  <script src="js/convoy.js"></script>
+  <script src="js/kesh.js"></script>
+  <script src="js/buggy.js"></script>
+  <script src="js/wyrm.js"></script>
+  <script src="js/raiders.js"></script>
+  <script src="js/longroad.js"></script>
+  <script src="js/smokebody.js"></script>
+  <script src="js/roadwind.js"></script>
+  <script src="js/oldsmoke.js"></script>
+  <script src="js/roadpals.js"></script>
+  <script src="js/firstnight.js"></script>
+  <script src="js/greenfolk.js"></script>
+  <script src="js/mossbody.js"></script>
+  <script src="js/greenmoss.js"></script>
+  <script src="js/cubbody.js"></script>
+  <script src="js/greencub.js"></script>
+  <script src="js/queenbody.js"></script>
+  <script src="js/greenqueen.js"></script>
+  <script src="js/line.js"></script>
+  <script src="js/drum.js"></script>
+  <script src="js/storm.js"></script>
+  <script src="js/verdant.js"></script>
+  <script src="js/greenend.js"></script>
+  <script src="js/flower.js"></script>
+  <script src="js/greenmore.js"></script>
+  <script src="js/blightfx.js"></script>
+  <script src="js/blight.js"></script>
+  <script src="js/lantern.js"></script>
+  <script src="js/ghosts.js"></script>
+  <script src="js/case.js"></script>
+  <script src="js/smallcases.js"></script>
+  <script src="js/nightstage.js"></script>
+  <script src="js/dancerbody.js"></script>
+  <script src="js/shadebody.js"></script>
+  <script src="js/keeperbody.js"></script>
+  <script src="js/countessbody.js"></script>
+  <script src="js/blackstone.js"></script>
+  <script src="js/castle.js"></script>
+  <script src="js/ballroom.js"></script>
+  <script src="js/moonrise.js"></script>
+  <script src="js/glass.js"></script>
+  <script src="js/nightkart.js"></script>
+  <script src="js/relics.js"></script>
+  <script src="js/portraits.js"></script>
+  <script src="js/company.js"></script>
+  <script src="js/explore.js"></script>
+  <script src="js/talkcam.js"></script>
+  <script src="js/guide.js"></script>
+  <script src="js/leads.js"></script>
+  <script src="js/captain.js"></script>
+  <script src="js/speedtest.js"></script>
+  <script src="js/giveback.js"></script>
+  <script src="js/ahead.js"></script>
+  <script src="js/earthwords.js"></script>
+  <script src="js/earthyear.js"></script>
+  <script src="js/earthmood.js"></script>
+  <script src="js/crowd.js"></script>
+  <script src="js/passer.js"></script>
+  <script src="js/child.js"></script>
+  <script src="js/daywindow.js"></script>
+  <script src="js/passerfar.js"></script>
+  <script src="js/todayfar.js"></script>
+  <script src="js/named.js"></script>
+  <script src="js/crowdview.js"></script>
+  <script src="js/earthtale.js"></script>
+  <script src="js/earthmap.js"></script>
+  <script src="js/busride.js"></script>
+  <script src="js/earthjobs.js"></script>
+  <script src="js/earthbell.js"></script><script src="js/earthjobview.js"></script>
+  <script src="js/inside.js"></script>
+  <script src="js/under.js"></script>
+  <script src="js/earthroot.js"></script><script src="js/root.js"></script>
+  <script src="js/room.js"></script>
+  <script src="js/forms.js"></script>
+  <script src="js/wheels.js"></script>
+  <script src="js/boats.js"></script>
+  <script src="js/carlook.js"></script>
+  <script src="js/wheelshapes.js"></script>
+  <script src="js/wheelbatch.js"></script>
+  <script src="js/wheelview.js"></script>
+  <script src="js/carbodies.js"></script>
+  <script src="js/traffic.js"></script>
+  <script src="js/knock.js"></script>
+  <script src="js/wardens.js"></script>
+  <script src="js/jobs-wheels.js"></script>
+  <script src="js/jumpbridge.js"></script>
+  <script src="js/tenlines.js"></script>
+  <script src="js/radio.js"></script>
+  <script src="js/fares.js"></script>
+  <script src="js/lastdrive.js"></script>
+  <script src="js/earthlink.js"></script>
+  <script src="js/hangout.js"></script>
+  <script src="js/today.js"></script>
+  <script src="js/earthwake.js"></script>
+  <script src="js/earthhome.js"></script>
+  <script src="js/stranded.js"></script>
+  <script src="js/dress.js"></script>
+  <script src="js/leadwords.js"></script>
+  <script src="js/ready.js"></script>
+  <script src="js/look-room.js"></script>
+  <script src="js/look-picture.js"></script>
+  <script src="js/look-face.js"></script>
+  <script src="js/look-ship.js"></script>
+  <script src="js/look-street.js"></script>
+  <script>lookBegin();</script>
+</body>
+</html>
