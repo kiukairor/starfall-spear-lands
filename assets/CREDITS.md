@@ -73,3 +73,7 @@ Everything seen there was drawn for this game with tools of our own in Blender (
 | Pacifico (https://fonts.google.com/specimen/Pacifico) | 2018 The Pacifico Project Authors | SIL Open Font Licence 1.1 |
 | Poppins (https://fonts.google.com/specimen/Poppins) | 2020 The Poppins Project Authors | SIL Open Font Licence 1.1 |
 | Space Mono (https://fonts.google.com/specimen/Space+Mono) | 2016 The Space Mono Project Authors | SIL Open Font Licence 1.1 |
+
+## Look 2, the toy world (`look2.html`, `js/look2-*.js`, `assets/look2-*.js`)
+
+Everything seen there was made for this game with tools of our own in Blender (GPL; the pictures and forms made with it are ours): the meadows, toys, hills, clouds and the sea; the light on them was reckoned with Cycles and cleaned with Intel Open Image Denoise 2 (Apache 2.0, not part of the game). The surfaces (felt, cloth, wood, paint, enamel, board, satin) were reckoned from single fibres, threads and grains by a script; there is no photograph in them. The hero, the sounds and the tune are those of the game (see above). No picture, form, sound or name of another game was used. Licence: as the game.
