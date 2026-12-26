@@ -53,7 +53,7 @@ const PAINT_UNIFORMS = () => ({ tDepth: { value: null }, fxOn: { value: 0 }, fx:
 
 // Functions of the final pass. fx: paper, pool, ink, wet · dot1: size of one stroke in points of this screen · lines: strokes for one degree, how many halvings, how soft an edge.
 const PAINT_HEAD = `
-  uniform sampler2D tDepth, tMask, tPig; uniform vec4 stain; uniform float stainY, stainH; uniform vec4 stainG, stainR[4]; uniform float fxOn, paleK, painted, inkTop, dot1, mistY; uniform vec3 lines; uniform vec4 fx, bare, pale, paintSky, paintMood; uniform vec3 sunAt; uniform vec4 lampC[6]; uniform vec4 lamps[6], flame; uniform float scratch, dim, yaw0; uniform vec2 lid; uniform vec3 flameC, eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
+  uniform highp sampler2D tDepth; uniform sampler2D tMask, tPig; uniform vec4 stain; uniform float stainY, stainH; uniform vec4 stainG, stainR[4]; uniform float fxOn, paleK, painted, inkTop, dot1, mistY; uniform vec3 lines; uniform vec4 fx, bare, pale, paintSky, paintMood; uniform vec3 sunAt; uniform vec4 lampC[6]; uniform vec4 lamps[6], flame; uniform float scratch, dim, yaw0; uniform vec2 lid; uniform vec3 flameC, eye, eyeX, eyeY, eyeZ; uniform vec2 nearFar;
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 #ifdef LITE
   float fxNoise(vec2 p) { return 0.5 + 0.23 * sin(p.x * 2.1 + p.y * 0.7) + 0.23 * sin(p.y * 2.3 - p.x * 0.9); } // two waves in place of noise

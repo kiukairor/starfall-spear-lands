@@ -100,7 +100,7 @@ function initGfx() {
     depthTest: false, depthWrite: false,
   });
   POST.depth = new THREE.ShaderMaterial({ uniforms: { tDepth: { value: null } }, vertexShader: vert, depthFunc: THREE.AlwaysDepth,
-    fragmentShader: 'uniform sampler2D tDepth; varying vec2 vUv; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); gl_FragDepthEXT = texture2D(tDepth, vUv).r; }' });
+    fragmentShader: 'uniform highp sampler2D tDepth; varying vec2 vUv; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); gl_FragDepthEXT = texture2D(tDepth, vUv).r; }' });
   POST.depth.extensions.fragDepth = true;
   POST.copy = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: vert,
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = texture2D(tDiffuse, vUv); }', depthTest: false, depthWrite: false });
@@ -108,7 +108,7 @@ function initGfx() {
   // feet and ground, walls and floor, leaves inside a bush, fingers round a grip. r = light, g = distance (for the soft edge).
   POST.ao = new THREE.ShaderMaterial({
     uniforms: { tDepth: { value: null }, px: { value: new THREE.Vector2() }, proj: { value: new THREE.Vector4() }, taps: { value: 12 } }, vertexShader: vert,
-    fragmentShader: `uniform sampler2D tDepth; uniform vec2 px; uniform vec4 proj; uniform float taps; varying vec2 vUv; // proj: tan x, tan y, near, far
+    fragmentShader: `uniform highp sampler2D tDepth; uniform vec2 px; uniform vec4 proj; uniform float taps; varying vec2 vUv; // proj: tan x, tan y, near, far
       float dist(vec2 uv) { float z = texture2D(tDepth, uv).r * 2.0 - 1.0; return 2.0 * proj.z * proj.w / (proj.w + proj.z - z * (proj.w - proj.z)); }
       vec3 at(vec2 uv) { float d = dist(uv); return vec3((uv * 2.0 - 1.0) * proj.xy * d, -d); }
       void main() {
@@ -136,7 +136,7 @@ function initGfx() {
         gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, depthTest: false, depthWrite: false });
   // The lens of a conversation: whoever speaks is sharp, what lies far behind melts into soft discs. Half size, only while somebody talks.
   POST.lens = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, px: { value: new THREE.Vector2() }, proj: { value: new THREE.Vector2() }, at: { value: new THREE.Vector3() } }, vertexShader: vert,
-    fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 px, proj; uniform vec3 at; varying vec2 vUv; // proj: near, far; at: sharp distance, how much, largest disc (share of the height)
+    fragmentShader: `uniform sampler2D tDiffuse; uniform highp sampler2D tDepth; uniform vec2 px, proj; uniform vec3 at; varying vec2 vUv; // proj: near, far; at: sharp distance, how much, largest disc (share of the height)
       float soft(vec2 uv) { float z = texture2D(tDepth, uv).r * 2.0 - 1.0, d = 2.0 * proj.x * proj.y / (proj.y + proj.x - z * (proj.y - proj.x)); return clamp((1.0 - at.x / d - 0.16) * 1.35, 0.0, 1.0) * at.y; }
       void main() {
         float c0 = soft(vUv), spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); vec3 s = min(texture2D(tDiffuse, vUv).rgb, 6.0); float w = 1.0, aspect = px.y / px.x;
