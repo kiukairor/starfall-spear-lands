@@ -15,7 +15,8 @@
   way round. At night you walk behind the lamplighter, and being seen costs a few steps, not the whole way. *Starbreaker* is as hard as before.
 - **When your weapon stays on your back,** the game says why.
 - **Repaired:** a saved game in which the wave on Glacius could never count is healed by itself. On slow computers the screen could stay black behind the
-  words for some seconds after a landing. In Limoges some walkers stood on roofs.
+  words for some seconds after a landing. In Limoges some walkers stood on roofs. A car or a bus and somebody on foot could wait for each other
+  for minutes; now the one on foot goes first, and after three seconds the car.
 
 ## New in v0.22.2
 
