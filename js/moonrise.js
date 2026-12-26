@@ -125,10 +125,10 @@ function filmOfMorning(F, dt) {
 const SKY_NIGHT = [0.36, 0.42, -0.84], SKY_DAY = [0.93, 0.17, 0.12];
 // From the first morning on the ink is gone, and Nocturne has the sky, the mist and the low sun of a real world (js/mood.js): black stone, wet grass, long gold light.
 const MORNING_LOOK = {
-  real: 1, cloud: ['#1d2330', '#b09a88'], gap: 1.05, front: [-0.9, 0, -0.4], air: [0.019, 0.20, 0.95], airLum: 0.52, tone: [0.24, 0.035, 0.86], shadeCol: '#16233c', rain: 0, wet: 0.3, leaf: 0.6, bolts: 0, low: 0.17,
+  real: 1, cloud: ['#1d2330', '#b09a88'], gap: 1.05, front: [-0.9, 0, -0.4], air: [0.013, 0.20, 0.95], airLum: 0.52, tone: [0.16, 0.025, 0.98], shadeCol: '#16233c', rain: 0, wet: 0.3, leaf: 0.6, bolts: 0, low: 0.17,
   haze: '#75818f', fillSky: '#939eae', fillLand: '#4e4a3e', nightSky: '#5f7fb8', lit: 4, moonlit: false,
-  day: { top: '#263a58', horizon: '#c98a58', sun: '#ffb066', power: 3.2, fill: 0.46 }, night: { top: '#03060f', horizon: '#17223a', sun: '#a9b6d8', power: 1.3, fill: 0.40 }, dusk: '#b86a3c',
-  fog: [0.0088, 0.16], fogSun: 0.95, exp: 0.92, clouds: 0.46, stars: 1.2, band: 0.7, meteors: 0.2, sunSize: 1.7, grade: { lift: [-0.004, 0.0, 0.010], gain: [1.03, 1.0, 0.96], sat: 0.88, con: 1.12 }, shade: [0.5, 0],
+  day: { top: '#263a58', horizon: '#c98a58', sun: '#ffb066', power: 3.2, fill: 0.46 }, night: { top: '#03060f', horizon: '#17223a', sun: '#a9b6d8', power: 1.45, fill: 0.52 }, dusk: '#b86a3c',
+  fog: [0.0076, 0.16], fogSun: 0.95, exp: 1.05, clouds: 0.46, stars: 1.2, band: 0.7, meteors: 0.2, sunSize: 1.7, grade: { lift: [-0.004, 0.0, 0.010], gain: [1.03, 1.0, 0.96], sat: 1.00, con: 1.08 }, shade: [0.5, 0],
 }, NIGHT_LOOK = {};
 function morningLook(on, quiet) {
   const L = LOOKS.nocturne; if (!!L.real === !!on) return; if (on) for (const k in MORNING_LOOK) { NIGHT_LOOK[k] = L[k]; L[k] = MORNING_LOOK[k]; } else for (const k in MORNING_LOOK) if (NIGHT_LOOK[k] === undefined) delete L[k]; else L[k] = NIGHT_LOOK[k];

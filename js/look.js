@@ -55,10 +55,10 @@ const LOOKS = {
   nocturne: { // moonlit and sunDir change with the first morning (nocturneSky, js/moonrise.js)
     day: { top: '#3f6fae', horizon: '#f0b89c', sun: '#ffd9a0', power: 2.7, fill: 1.05 },
     night: { top: '#070313', horizon: '#46337e', sun: '#b8a4ff', power: 1.5, fill: 0.7 },
-    dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0085, 0.18], fogSun: 0.75, moonlit: true,
+    dusk: '#e0708a', sunDir: [0.36, 0.42, -0.84], fog: [0.0076, 0.18], fogSun: 0.75, moonlit: true, exp: 1.04,
     body: { dir: [0.36, 0.42, -0.84], size: 0.0001, a: '#fff4dc', b: '#d9d2c4' },
     stars: 1, band: 0.4, meteors: 0.4, clouds: 0.2, aurora: 0, sunHaze: 1,
-    grade: { lift: [0.006, 0.003, 0.010], gain: [1.02, 0.99, 0.98], sat: 1.05, con: 1.04 }, landmark: 'citadel', shade: [0.4, 0],
+    grade: { lift: [0.006, 0.003, 0.010], gain: [1.02, 0.99, 0.98], sat: 1.08, con: 1.06 }, landmark: 'citadel', shade: [0.4, 0],
   },
   // Black rock and fire. The sky is ash, lit from below by the lava: copper bellies, dark backs, never black; there is no day and no night, and the Gate is the only sun.
   pyra: {
