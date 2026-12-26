@@ -312,7 +312,8 @@ body.giant #place-card { display: none; }
 #map-you svg { display: block; width: 100%; height: 100%; }
 body.bigmap #minimap { position: fixed; inset: 0; margin: auto; width: min(78vh, 78vw); height: min(78vh, 78vw); opacity: 1; z-index: 5; border-radius: 6px; }
 /* A place you found: its name and a few words, low on the left, like a caption in a travel book. */
-#place-card { position: absolute; left: 26px; bottom: 25vh; max-width: 400px; opacity: 0; color: var(--bone); text-shadow: 0 1px 14px rgba(6, 7, 10, 0.85), 0 1px 3px rgba(6, 7, 10, 0.8); pointer-events: none; transition: opacity 0.7s; }
+#place-card::before { content: ''; position: absolute; z-index: -1; inset: -14px -70px -14px -26px; background: linear-gradient(90deg, rgba(8, 10, 14, 0.62), rgba(8, 10, 14, 0.44) 60%, transparent); } /* words over a lamp or a lit door can be read as well */
+#place-card { isolation: isolate; position: absolute; left: 26px; bottom: 25vh; max-width: 400px; opacity: 0; color: var(--bone); text-shadow: 0 1px 14px rgba(6, 7, 10, 0.85), 0 1px 3px rgba(6, 7, 10, 0.8); pointer-events: none; transition: opacity 0.7s; }
 #place-card.show { opacity: 1; animation: placein 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
 #place-card .pc-kind { font-size: 16px; color: var(--gold); }
 #place-card .pc-name { font-family: var(--display); font-size: 28px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; word-spacing: 0.07em; color: var(--paper); margin: 2px 0 7px; }
