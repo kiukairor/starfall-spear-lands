@@ -25,11 +25,31 @@ function leafFree(dt) {
     const free = s => landD(w.x - BLADE.s * s * 1.2, w.z + BLADE.c * s * 1.2) < -0.3, s = on ? 0 : b < 1.2 && free(-1) || !free(1) && free(-1) ? -1 : free(1) ? 1 : 0, back = s ? 0 : -1, g = 1.9 * dt, dx = BLADE.c * back - BLADE.s * s, dz = BLADE.s * back + BLADE.c * s; // to the nearer side; from the leaf itself back into the street
     w.x += dx * g; w.z += dz * g; w.v = 1.9; w.a = Math.atan2(dx, dz); w.step += g; w.lift = 1; w.led = 0.3; }
 }
+// The roadway of the run-up is kept free of people while the job runs: a car goes at a walk beside anybody who is nearer than a metre and a half, and nobody gets over at a walk. On the hardest level only after the first
+// fall in this job: the first go is as wild as the street is. Whoever stands in the roadway is led to a side once; after that its edge is like a wall: they go on along it, and wait with crossing until the job is over.
+const LEAFP = { on: false, tries: 0 }, inLeafWay = (a, b) => a > -124 && (a > -3 ? a < 40 && Math.abs(b) < 7 : b > -2.6 && b < 3.45);
+const leafFalls = () => (earthProg().tries || {}).e_jump || 0; // counted on every level (js/earthtale.js, jobTried); helpOf is always 0 on the hardest
+function leafPeople(dt) {
+  if (!(dt > 0)) return; const on = LEAFP.on = LEAFP.on || easyWay() < 2 || leafFalls() > LEAFP.tries; if (!on) return;
+  for (const w of CROWD.list) {
+    const x0 = w.leafX, z0 = w.leafZ; w.leafX = w.x; w.leafZ = w.z; if (w.fixedPlace || w.mode === 'with') continue; const a = leafA(w.x, w.z), b = leafB(w.x, w.z); if (!inLeafWay(a, b)) { w.leafT = 0; continue; }
+    const a0 = x0 === undefined ? a : leafA(x0, z0), b0 = x0 === undefined ? b : leafB(x0, z0);
+    if (!inLeafWay(a0, b0)) { // the step before this one was outside: it is held at the edge, and the feet with it
+      const along = !inLeafWay(a, b0), to = along ? [a, b0] : [a0, b0], d = Math.hypot(a - a0, b - b0), left = along ? Math.abs(a - a0) : 0; w.x = w.leafX = BLADE.x + BLADE.c * to[0] - BLADE.s * to[1]; w.z = w.leafZ = BLADE.z + BLADE.s * to[0] + BLADE.c * to[1]; w.step -= d - left; w.v = left / dt; leafSide(w);
+      { const da = along ? Math.sign(a - a0) : Math.sign(a0 - a), db = along ? Math.sign(b0 - b) * 0.6 : 0; crowdTurn(w, Math.atan2(BLADE.c * da - BLADE.s * db, BLADE.s * da + BLADE.c * db), dt * 7); } // in the middle of a crossing they only follow their nose: it is turned along the edge
+      if (left < d * 0.4 && (w.leafT = (w.leafT || 0) + dt) > 0.5) { w.leafT = 0; w.side = -w.side; w.free = 3; } continue; // no way on: they turn round
+    }
+    const free = s => [1.2, 2.4].every(q => landD(w.x - BLADE.s * s * q, w.z + BLADE.c * s * q) < -0.3), way = a > -3 ? 0 : (w.leafGo = w.leafGo || (b < 0.4 ? (free(-1) ? -1 : 1) : free(1) ? 1 : -1)), back = way ? 0 : -1, g = 1.9 * dt, dx = BLADE.c * back - BLADE.s * way, dz = BLADE.s * back + BLADE.c * way; // led out: to the nearer side, from the leaf back into the street
+    if (landD(w.x + dx * 0.5, w.z + dz * 0.5) > -0.3) { w.leafGo = -way; continue; } w.x = w.leafX = w.x + dx * g; w.z = w.leafZ = w.z + dz * g; w.v = 1.9; crowdTurn(w, Math.atan2(dx, dz), dt * 9); w.step += g; w.lift = 1; w.led = 0.1; leafSide(w);
+  }
+}
+function leafSide(w) { if (w.mode === 'cross' || w.mode === 'look') w.mode = 'walk'; if (w.leafL === undefined) w.leafL = w.L; w.L = clamp(landD(w.x, w.z), w.leafL, -0.6); } // as near to the houses as it is here
+function leafAsBefore() { LEAFP.on = false; LEAFP.tries = leafFalls(); for (const w of CROWD.list) { if (w.leafL !== undefined) w.L = w.leafL; w.leafL = w.leafX = w.leafZ = w.leafGo = undefined; } } // the job begins, is over or is put down
 const stepPassed = dt => { if (BLADE.done > 0 && (BLADE.done -= dt) <= 0) leafPassed(); }; // also when the car did not survive its landing: a vessel has passed
-function leafPassed() { if (earthProg().done.e_jump) return; leafOpen(true); if (canPlay()) for (let i = 0; i < 4; i++) { voice('sine', 880, 874, 1.5, 0.07, i * 0.55, 0.3, 0.003); voice('sine', 2210, 2190, 0.7, 0.025, i * 0.55, 0.3, 0.002); } if (typeof EW !== 'undefined') remark(EW.E132); if (earthJob && earthJob !== 'e_jump') { const was = earthJob; void was; } jobDone('e_jump'); }
+function leafPassed() { if (earthProg().done.e_jump) return; leafAsBefore(); leafOpen(true); if (canPlay()) for (let i = 0; i < 4; i++) { voice('sine', 880, 874, 1.5, 0.07, i * 0.55, 0.3, 0.003); voice('sine', 2210, 2190, 0.7, 0.025, i * 0.55, 0.3, 0.002); } if (typeof EW !== 'undefined') remark(EW.E132); if (earthJob && earthJob !== 'e_jump') { const was = earthJob; void was; } jobDone('e_jump'); }
 // The run-up begins in the street of the warehouses. Something with enough under its bonnet stands there.
 function leafCar() { // it stands in the line itself, nose to the bridge: one only has to go straight on
-  if (WHEELS.list.some(c => c.leaf && !c.dead)) return; const a = -116, b = 1.2, x = BLADE.x + BLADE.c * a - BLADE.s * b, z = BLADE.z + BLADE.s * a + BLADE.c * b;
+  if (WHEELS.list.some(c => c.leaf && !c.dead)) return; const a = -116, b = 0.4, x = BLADE.x + BLADE.c * a - BLADE.s * b, z = BLADE.z + BLADE.s * a + BLADE.c * b;
   for (const c of WHEELS.list.slice()) if (!c.job && !c.leaf && Math.abs(leafB(c.x, c.z)) < 5.4 && leafA(c.x, c.z) > -128 && leafA(c.x, c.z) < 2 && Math.hypot(c.x - G.player.x / PX, c.z - G.player.y / PX) > 25) { if (c.rec) { const E = earthProg(); E.cars = E.cars.filter(q => q !== c.rec); } dropStanding(c); }
   if (WHEELS.list.some(c => Math.hypot(c.x - x, c.z - z) < 6) || roadRide() && Math.hypot(G.player.x / PX - x, G.player.y / PX - z) < 9) return; // the place is taken: later
   const c = addStanding({ x, z, h: BLADE.a, k: 'cab', c: PAINTS.cab[1] }, false); if (c) c.leaf = true;
@@ -44,11 +64,11 @@ function leafWay(dt) {
 }
 Object.assign(jobs.e_jump, {
   reach: 230, anchor: () => ({ x: BLADE.x - BLADE.c * 60, z: BLADE.z - BLADE.s * 60 }), free: () => true,
-  begin() { if (BLADE.open) leafOpen(false); leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) wheelOnce('E096'); }, // in lighter rain it holds better
-  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafFree(dt); leafWay(dt); if (roadRide() || WHEELS.falling || JW.cut) { this.foot = this.told = 0; this.car = null; return; } if ((this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); }
+  begin() { if (BLADE.open) leafOpen(false); leafAsBefore(); leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) wheelOnce('E096'); }, // in lighter rain it holds better
+  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafPeople(dt); leafWay(dt); if (roadRide() || WHEELS.falling || JW.cut) { this.foot = this.told = 0; this.car = null; return; } if ((this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); }
     if ((this.foot = (this.foot || 0) + dt) > 2.5 && !this.told) { this.told = 1; const x = G.player.x / PX, z = G.player.y / PX, c = WHEELS.list.find(c => c.leaf && !c.dead), W = c && cityWay(x, z, c.x, c.z, 170); this.car = W && W.len < 150 ? c : carOnFoot(x, z) || (carForYou(0, 12) ? carOnFoot(x, z) : null); if (this.car) earthHelp(); } }, // the cab is broken, or left: the way to the next one is shown, once. On the far side of the water any car will do
   way() { const c = this.car; return roadRide() || !c || c.dead ? null : { x: c.x, z: c.z, by: RIDE_BY }; },
-  drop() { WHEELS.jobDrive = false; }, skip() { WHEELS.jobDrive = false; leafOpen(true); jobDone('e_jump'); },
+  drop() { WHEELS.jobDrive = false; leafAsBefore(); }, skip() { WHEELS.jobDrive = false; leafAsBefore(); leafOpen(true); jobDone('e_jump'); },
 });
 
 // ---------- What is seen of it: the steel leaf at 30 degrees, two red lamps at its lip, and the stone tower it hangs from ----------
