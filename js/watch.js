@@ -38,7 +38,7 @@ function stepWatch(dt, done) {
 }
 // The glass is up: the view is drawn gently to what the task is about. A hand on the mouse always has it.
 function wtPull(dt) {
-  if (!kindly() || G.time - (LOOK.hand ?? -9) < 0.45 || WT.k < 0.25) return; const w = WATCH.find(q => q.id === glassWants() && (!q.on || q.on())), q = w && w.at(); if (!q || !(w.lead ? w.lead() : watchThere(w.id))) return;
+  if (!kindly() || G.time - (LOOK.handAt ?? -9) < 0.45 || WT.k < 0.25) return; const w = WATCH.find(q => q.id === glassWants() && (!q.on || q.on())), q = w && w.at(); if (!q || !(w.lead ? w.lead() : watchThere(w.id))) return;
   const e = R.camera.position, a = angleTo(R.cam.yaw, Math.atan2(q.z - e.z, q.x - e.x)), up = Math.atan2(q.y + terrainY(q.x, q.z) - e.y, Math.hypot(q.x - e.x, q.z - e.z)) - LOOK.tilt; if (Math.abs(a) > 0.02) R.cam.yaw += clamp(a * 3.2, -2.4, 2.4) * dt; if (Math.abs(up) > 0.02) LOOK.tilt = clamp(LOOK.tilt + clamp(up * 3.2, -1.4, 1.4) * dt, -1.1, 0.7);
 }
 // On which side of the picture something is, in the words of somebody standing beside you.

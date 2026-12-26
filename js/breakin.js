@@ -390,7 +390,7 @@ function stepOut(dt, c) {
   if (O.blow) { const was = O.blow; O.blow += dt; if (was < HALL_FILM.strike && O.blow >= HALL_FILM.strike) { LW.deaf = 8; shakeCamera(9); if (h.x < 121) { KN.say.length = 0; ntell('G54'); } } }
   if (!O.door && O.blow > HALL_FILM.struck && h.x > 116.6 && (!Voice.now || (O.hold = (O.hold || 0) + dt) > 1.6)) { // "Now. Run." is said to the end, however near the door one is
     O.door = 0.01; LW.on = {}; KN.say.length = 0; ntell('G55'); scoreHush(); }
-  if (O.door && !BK.eye) { O.door += dt; const see = eyeSeen(); if (see && O.door > 0.8 || O.door > 16) startEye(); else if (O.door > 7 && !O.told) { O.told = 1; ntell('G55'); } if (kindly() && O.door > 9 && !see && G.time - (LOOK.hand ?? -9) > 0.6) R.cam.yaw += clamp(angleTo(R.cam.yaw, Math.PI) * 2, -1.3, 1.3) * dt; /* nobody has to know how */ }
+  if (O.door && !BK.eye) { O.door += dt; const see = eyeSeen(); if (see && O.door > 0.8 || O.door > 16) startEye(); else if (O.door > 7 && !O.told) { O.told = 1; ntell('G55'); } if (kindly() && O.door > 9 && !see && G.time - (LOOK.handAt ?? -9) > 0.6) R.cam.yaw += clamp(angleTo(R.cam.yaw, Math.PI) * 2, -1.3, 1.3) * dt; /* nobody has to know how */ }
   if (BK.eye) { const E = BK.eye; E.t += dt; if (E.t > 1 && E.t < 10 && eyeSeen()) E.on += dt; if (E.t > 3.5 && E.on < 0.2 && !E.told) { E.told = 1; ntell('G55'); } }
 }
 function eyeSeen() { if (Math.cos(R.cam.yaw) > 0.1) return false; const s = project(HALL.parts.wave[0] + 1, 9, 32); return !!s && s.x > 0 && s.y > 0 && s.x < window.innerWidth && s.y < window.innerHeight; }
