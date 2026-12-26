@@ -410,7 +410,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #pause-btn.paused::before { left: 13px; width: 0; height: 0; top: 10px; background: none; box-shadow: none; border: solid transparent; border-width: 10px 0 10px 17px; border-left-color: var(--bone); } #pause-btn.paused::after { display: none; } /* the same button goes on */
 /* Paused: at the left what you can do, beside it one thing at a time (js/ui.js, pauseShow): what to do now, the settings, or the keys. No box: the page is the screen. */
 #pause-screen { align-items: stretch; justify-content: flex-start; background: radial-gradient(ellipse 72% 62% at 100% 100%, rgba(9, 11, 15, 0.06) 0%, rgba(9, 11, 15, 0.2) 45%, rgba(9, 11, 15, 0.92) 100%); backdrop-filter: none; } /* at the lower right, where nothing is written, stands the game you left */
-#pause-screen:not(:has(.pause-pane[data-pane="now"].on)) { background: rgba(9, 11, 15, 0.92); }
+#pause-screen:not(:has(.pause-pane[data-pane="now"].on)) { background: radial-gradient(ellipse 76% 34% at 100% 100%, rgba(9, 11, 15, 0.06) 0%, rgba(9, 11, 15, 0.24) 45%, rgba(9, 11, 15, 0.92) 100%); } /* the settings and the keys reach further down */
 #pause-screen > .panel { width: calc(100vw / var(--ui)); height: calc(100vh / var(--ui)); max-width: none; max-height: none; background: none; border-radius: 0; box-shadow: none; padding: clamp(62px, 9.5vh, 100px) calc(var(--edge) / var(--ui)) 24px; display: grid; grid-template-columns: clamp(250px, 23vw, 400px) minmax(0, 1fr); gap: clamp(34px, 6vw, 110px); align-items: start; }
 #pause-screen h2 { font-size: clamp(46px, 4.6vw, 84px); line-height: 1; letter-spacing: -0.035em; word-spacing: 0.07em; margin: 0 0 clamp(12px, 3vh, 34px) -0.04em; }
 .pause-side { position: sticky; top: 0; display: flex; flex-direction: column; }
@@ -418,7 +418,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 .pause-side .btn:hover:not(:disabled) { background: none; color: #fff; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .pause-side #pause-resume { font-family: var(--display); font-weight: 700; letter-spacing: -0.015em; word-spacing: 0.07em; font-size: clamp(24px, 1.95vw, 34px); line-height: 1.2; background: var(--paper); color: #12151b; border-radius: 6px; padding: clamp(9px, 1.5vh, 15px) 24px; } .pause-side #pause-resume:hover { background: #fff; color: #000; text-decoration: none; }
 #pause-again { margin-top: 5px; } .pause-list { display: flex; flex-direction: column; margin-top: clamp(8px, 2.2vh, 24px); } #pause-quit { margin-top: clamp(6px, 1.8vh, 20px); }
-.pause-side .btn.on { color: var(--brass-text); }
+.pause-side .btn.on, .pause-side .btn.on:is(:hover, :focus) { color: var(--brass-text); text-decoration: none; }
 .pause-main { max-width: 940px; padding-top: clamp(4px, 1vh, 14px); } .pause-pane:not(.on) { display: none; }
 #pause-now i { display: block; font-style: normal; font-size: clamp(20px, 1.4vw, 24px); color: var(--quiet); }
 #pause-now b { display: block; font-family: var(--display); font-weight: 700; font-size: clamp(28px, 2.7vw, 48px); line-height: 1.14; letter-spacing: -0.025em; word-spacing: 0.07em; margin: 0.18em 0 0.42em; color: var(--paper); text-wrap: balance; }
