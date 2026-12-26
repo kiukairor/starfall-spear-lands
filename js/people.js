@@ -203,14 +203,22 @@ function shellPiece(base, cut, part) {
   smoothPiece(out);
   return out;
 }
+// Corners that lie in the same place are one: own[i] = the number of the place of corner i, one[q] = the first corner there, k = how many places. A table of numbers: with texts as keys this was a third of the time of dressing somebody.
+function samePlaces(P, up, fine) {
+  const n = P.length / 3, size = 1 << (33 - Math.clz32(n | 1)), mask = size - 1, T = new Int32Array(size).fill(-1), own = new Uint32Array(n), one = new Uint32Array(n), X = new Int32Array(n), Y = new Int32Array(n), Z = new Int32Array(n); let k = 0;
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(P[i * 3] * up * fine), y = Math.round(P[i * 3 + 1] * up * fine), z = Math.round(P[i * 3 + 2] * up * fine); let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791), q; h = (h ^ h >>> 15) & mask;
+    while ((q = T[h]) >= 0 && (X[q] !== x || Y[q] !== y || Z[q] !== z)) h = h + 1 & mask; if (q < 0) { T[h] = q = k++; X[q] = x; Y[q] = y; Z[q] = z; one[q] = i; } own[i] = q;
+  } return { own, one, k };
+}
 // Normals from the shape itself, shared by points in the same place.
 function smoothPiece(p) {
-  const acc = new Map(), key = i => Math.round(p.pos[i * 3] * 2000) + ',' + Math.round(p.pos[i * 3 + 1] * 2000) + ',' + Math.round(p.pos[i * 3 + 2] * 2000), P = p.pos;
-  for (let t = 0; t < p.idx.length; t += 3) {
-    const [a, b, c] = [p.idx[t] * 3, p.idx[t + 1] * 3, p.idx[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    for (const i of [a / 3, b / 3, c / 3]) { const k = key(i); let q = acc.get(k); if (!q) acc.set(k, q = [0, 0, 0]); q[0] += nx; q[1] += ny; q[2] += nz; }
+  const P = p.pos, I = p.idx, N = p.nor, n = P.length / 3, { own, k } = samePlaces(P, 1, 2000), A = new Float64Array(k * 3), hit = new Uint8Array(k);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (let e = 0; e < 3; e++) { const q = own[I[t + e]], o = q * 3; hit[q] = 1; A[o] += nx; A[o + 1] += ny; A[o + 2] += nz; }
   }
-  for (let i = 0; i < P.length / 3; i++) { const q = acc.get(key(i)); if (!q) continue; const l = Math.hypot(...q) || 1; for (let k = 0; k < 3; k++) p.nor[i * 3 + k] = q[k] / l; }
+  for (let i = 0; i < n; i++) { const q = own[i], o = q * 3; if (!hit[q]) continue; const l = Math.hypot(A[o], A[o + 1], A[o + 2]) || 1; N[i * 3] = A[o] / l; N[i * 3 + 1] = A[o + 1] / l; N[i * 3 + 2] = A[o + 2] / l; }
 }
 // Any solid shape, tied to one bone (or two). m: its place in body space.
 function solidPiece(g, m, part, bones) {
