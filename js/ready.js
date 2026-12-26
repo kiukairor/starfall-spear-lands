@@ -114,10 +114,16 @@ function readyAfter() {
   }
   if (Y.last && Y.last.length && !late) { if (Y.last[0]() !== 'again') Y.last.shift(); Y.quiet = 0; Y.idle = t; return; }
   if (Y.hold && readyStays(t)) return;
-  if (late && !Y.whole) { Y.whole = true; return; } // the clock opens the cover: one picture more behind it, a whole one with all there is, or it fades over a black one
+  // The cover opens over a picture with everything in it, never over an empty one. A picture in which nothing was missing, drawn after a calm one, is that already. Whenever a clock opens instead (twenty seconds in all, or a film that has
+  // not been calm for 1.2 seconds), what was drawn last may be only what was new, and that is black: then one more comes behind the cover, a whole one. One and no more, so nobody waits here for good.
+  if ((!Y.full || Y.left) && !Y.whole) { Y.whole = true; return; }
+  readyDrawn();
   Y.open = true; Y.until = t + 15000; Y.took = t - Y.t0; Y.late = late; Y.share = 1; Y.cover(1); try { const last = JSON.parse(localStorage.getItem(READY_KEY)) || {}; last[Y.name] = Y.made; localStorage.setItem(READY_KEY, JSON.stringify(last)); } catch (e) { /* private window */ }
   const f = Y.done; Y.done = null; if (f) f();
 }
+// Drawn and not only asked for: one point of the picture is read back, and that answer comes when the card is through with it. A slow card is waited for behind the cover, not in front of an old or an empty picture.
+const READY_POINT = new Uint8Array(4);
+function readyDrawn() { const r = R.renderer, gl = r.getContext(), was = r.getRenderTarget(); if (window.__skip || gl.isContextLost()) return; if (was) r.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, READY_POINT); if (was) r.setRenderTarget(was); }
 // Models and pictures of the scenery that are still being unpacked: the world is planted again when they come.
 const readyLoading = () => !!(window.SF_ASSETS && THREE.GLTFLoader && SCENERY.version < 2 && !SCENERY.done); // done also when one of them is missing: then nobody waits for it
 { const was = frame; frame = function (ts) {
