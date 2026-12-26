@@ -12,6 +12,7 @@ FACES.api = {
   // Between two pieces of work: goes on at once while this picture has time left, otherwise in the next one.
   breath: () => (performance.now() - FACES.t < FACES.piece ? Promise.resolve() : new Promise(ok => FACES.waits.push(() => Promise.resolve().then(() => { const F = FACES, t = performance.now(); const d = Math.min(80, (R.realDt || 0) * 1000); F.piece = F.near ? clamp(12 - (t - F.began), Math.max(6, d * 0.25), Math.max(9, d * 0.25)) : clamp(9 - (t - F.began), Math.max(2.5, d * 0.15), Math.max(5, d * 0.15)); F.t = t; ok(); }) /* once the picture is drawn: what is left of its sixtieth of a second is for the next pieces; where pictures take long, a like share of them */))),
 };
+for (const k in FACE_WHO) if (FACE_WHO[k].voice) FACE_WHO[k].voice = 'assets/look-face-say.js'; // what the mouth does in every line of Earth; the recordings themselves are in voices*.js already
 const facesUnseen = m => { const s = FACES.ball; m.getWorldPosition(s.center); s.center.y += hillAt(s.center.x, s.center.z) + 1.1; s.radius = 1.6; return !FACES.sees.intersectsSphere(s); };
 const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'object' && !!Voice.now && Voice.now.who === id;
 
@@ -19,10 +20,10 @@ const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'obj
 async function facesMake(q) {
   const F = FACES, A = F.api, t0 = performance.now(); q.state = 'making'; F.making = q;
   try {
-    q.lod = LODS.find(l => q.parts.has(l.m)) || null; if (q.w.head) { if (q.lod) q.lod.m.geometry = q.lod.hi; /* the fine net is the one that is cut */ q.head = await faceMake(q.w.head, A, q.m); if (q.gone) return facesFree(q); }
+    q.lod = LODS.find(l => q.parts.has(l.m)) || null; if (q.lod) { const i = LODS.indexOf(q.lod); if (i >= 0) LODS.splice(i, 1); q.lod.m.geometry = q.lod.hi; } /* the fine net is the one that is cut: until that is done nobody may put the coarse one in its place */ if (q.w.head) { q.head = await faceMake(q.w.head, A, q.m); if (q.gone) return facesFree(q); }
     if (q.w.body && typeof bodyMake === 'function') { q.body = await bodyMake(q.w.body, A, q.m); if (q.gone) return facesFree(q); }
     q.state = 'warm'; q.todo = facesTodo(q); F.log.push([q.id, 'made', Math.round(performance.now() - t0)]);
-  } catch (e) { console.warn('faces: the old one stays,', q.id, e); q.state = 'none'; facesBare(q); } finally { if (F.making === q) F.making = null; }
+  } catch (e) { console.warn('faces: the old one stays,', q.id, e); q.state = 'none'; } finally { facesBare(q); if (F.making === q) F.making = null; }
 }
 
 // ---------- Programs and pictures for the card, one in each picture, long before anybody sees them ----------
