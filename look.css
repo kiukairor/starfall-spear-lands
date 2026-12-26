@@ -12,14 +12,16 @@ html.look body.dragging #game { cursor: grabbing; }
 #look-cover u { display: block; width: 40%; height: 100%; background: #dfe5ee; animation: look-run 1.3s ease-in-out infinite alternate; }
 @keyframes look-run { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
 #look-tag { position: fixed; left: 26px; top: 20px; z-index: 3; pointer-events: none; color: #f2f4f7; font: 600 25px/1.15 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75); }
+#look-tag em { margin-left: 12px; font-style: normal; font-weight: 700; font-size: 34px; letter-spacing: 0.04em; color: #a9e6cf; }
+body.was #look-tag em { color: #ffb02e; }
 #look-tag span { display: block; font-weight: 500; font-size: 17px; color: #cdd4de; }
-#look-line { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 30px 18px 12px; pointer-events: none; color: #dbe1ea; font: 500 19px/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; background: linear-gradient(transparent, rgba(8, 10, 14, 0.72)); }
+#look-line { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 30px 18px 12px; pointer-events: none; color: #dbe1ea; font: 500 19px/1.2 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; background: linear-gradient(transparent, rgba(8, 10, 14, 0.80) 34px, rgba(8, 10, 14, 0.86)); }
 #look-line div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 6px; } #look-line .less { margin-top: 3px; font-size: 15px; color: #b9c2ce; }
 #look-line button { all: unset; pointer-events: auto; cursor: pointer; padding: 5px 9px 5px 6px; border-radius: 5px; white-space: nowrap; }
 #look-line button:hover { background: rgba(255, 255, 255, 0.12); } #look-line button:focus-visible { outline: 2px solid #fff; }
 #look-line button.on { background: rgba(255, 255, 255, 0.16); color: #fff; }
 #look-line kbd { display: inline-block; min-width: 15px; margin-right: 6px; padding: 1px 5px; border: 1px solid rgba(255, 255, 255, 0.38); border-radius: 4px; text-align: center; font: 600 14px/1.25 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color: #fff; }
 #look-line span { white-space: nowrap; padding: 0 5px; } #look-line i { width: 18px; } #look-line .less kbd { font-size: 12px; } #look-fps { min-width: 175px; }
-#look-hello { position: fixed; left: 0; right: 0; bottom: 118px; z-index: 3; pointer-events: none; text-align: center; color: #f2f4f7; font: 500 23px/1.4 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); transition: opacity 0.6s; }
+#look-hello { position: fixed; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; box-sizing: border-box; padding: 9px 22px 10px; border-radius: 6px; background: rgba(8, 10, 14, 0.74); bottom: 122px; z-index: 3; pointer-events: none; text-align: center; color: #f2f4f7; font: 500 23px/1.4 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); transition: opacity 0.6s; }
 body.met #look-hello { opacity: 0; }
 html.look body.bare #look-line, html.look body.bare #look-hello, html.look body.bare #look-tag { display: none !important; }
