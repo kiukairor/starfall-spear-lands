@@ -94,33 +94,39 @@ window.addEventListener('mousedown', e => { if (G.cine && !G.cine.rare && e.butt
 // ---------- Title ----------
 // The title is the game itself: your hero on the last planet you visited, looking at the horizon.
 
-// The title: Haven in the storm evening, seen from the ridge in the south. In front the hero, small, on a rock; below, the lit
-// windows of the colony, the only warm thing; behind, the ring, its top in the clouds. All numbers in metres and degrees.
-const TITLE = { hero: [14.6, 146], rock: 9.6, back: 21.5, side: 5.2, up: 3.7, fov: 38, look: [0.04, 0.035], sway: 4, storm: 0.8, bolt: 0, every: 25, ring: [40, 62, -165] };
+// The title: Haven on the evening the clouds tear open, seen from the ridge in the south. The ship stands on a shelf of wet rock, the hero beside her, both in the water under them once more; below, the lit windows of the colony;
+// behind, the ring before the great planet. On the left there is room for the name and the buttons. All numbers in metres and degrees.
+const TITLE = { hero: [37.3, 133.5], face: 0.50, rock: 4.6, ship: [40.3, 131.6], turn: -0.27, clock: 145.4, eye: [41.7, 145.0], up: 1.8, way: -17.2, tilt: 4.4, fov: 38, sway: 3, storm: 0.3, ring: [40, 62, -165], lamp: [1.8, 1.9, -0.3, 3.2] };
 function openTitle(prog) {
   const T = TITLE; titleBack(); T.kept = titleClear(T); // stays so until the title closes: the scenery is built again whenever a picture or a model has been decoded
   G.title = true;
   G.prog = Object.assign({}, prog || newProgress(newHeroAvatar({ name: '', body: 'strong', suit: 'puffer', headgear: 'hood', outfit: '#1e1f23', pants: '#17171a' }))); // a copy: the title is always Haven, the saved game stays where it is
-  if (typeof MOOD !== 'undefined') { MOOD.force = T.storm; MOOD.fresh = true; }
+  if (typeof MOOD !== 'undefined') { MOOD.force = T.storm; MOOD.fresh = true; MOOD.grace = 1; }
   loadPlanet('haven');
-  G.clock = 40;
+  G.clock = T.clock;
   G.wasNight = false;
   const p = G.player;
-  p.x = T.hero[0] * PX; p.y = T.hero[1] * PX; p.angle = -Math.PI / 2 + 0.16; p.lift = T.rock - hillAt(T.hero[0], T.hero[1]);
-  titleRock(T.hero[0], T.hero[1], T.rock); titleWindows();
+  p.x = T.hero[0] * PX; p.y = T.hero[1] * PX; p.angle = T.face; p.lift = T.rock - hillAt(T.hero[0], T.hero[1]);
+  titleShelf(T); titleShip(T); titleWindows();
   R.particles.length = 0;
-  G.time = 0; T.bolt = 7;
+  G.time = 0;
   updateZoneTrackingQuiet();
   document.body.classList.add('title');
 }
-// The rock: a spur that comes in from the left and ends under the hero's feet. Shelves in the wall, wet and dark.
-function titleRock(x, z, h) {
-  const g = track(new THREE.PlaneGeometry(30, 15, 170, 90)); g.rotateX(-Math.PI / 2); g.translate(-10, 0, 1.5); const pos = g.attributes.position;
+// The ship of the title: whole and mended, whatever the story says of her: it is a picture, not a chapter. She goes back with the world (freeWorld).
+function titleShip(T) {
+  T.own = null; if (!NS.g) loadShip(); if (!NS.g) return; const g = makeLumen(true), s = g.userData.ship; g.children[0].visible = false; g.position.set(T.ship[0], 0, T.ship[1]); g.rotation.y = T.turn; s.position.y = T.rock + 1.026; /* on the pad of the game there are 16 cm of stone under her feet */ T.own = g; R.world.add(g);
+}
+// The shelf of rock: flat on top, with water standing in its hollows, broken off in steps towards the valley.
+const titleRise = (x, z, T) => { const k = sstep(5.6, 3.4, Math.hypot(x - T.ship[0], z - T.ship[1])); return mix(titleBumps(x, z), -0.022, k); }; // she stands in a wide, shallow pool
+const titleBumps = (x, z) => 0.035 * landNoise(x * 0.62 + 4, z * 0.62) + 0.022 * landNoise(x * 1.9, z * 1.7 + 5) + 0.012 * landNoise(x * 5.1 + 2, z * 4.7);
+const TMIR = { k: new Float32Array(1), m: new THREE.Matrix4(), cam: new THREE.PerspectiveCamera(), rt: null, tex: { value: null }, high: { value: 0 }, n: 0 };
+function titleShelf(T) {
+  const h = T.rock, wide = 46, deep = 24, [sx, sz] = T.ship, cx = sx - 6, cz = sz + 4, g = track(new THREE.PlaneGeometry(wide, deep, 230, 120)); g.rotateX(-Math.PI / 2); const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
-    const px = pos.getX(i), pz = pos.getZ(i), u = clamp(-px / 20, 0, 1), cz = 0.4 + 3.4 * u * u, wide = 1.75 + 2.6 * u, n1 = landNoise(px * 1.1 + 7, pz * 1.1), n2 = landNoise(px * 3.1, pz * 2.7 + 3), n3 = landNoise(px * 6.7 + 2, pz * 7.3);
-    const d = Math.hypot(Math.max(0, px), (pz - cz) * (px > 0 ? 1 : 0.92)) - wide + 0.42 * n1 + 0.2 * n2, near = Math.min(1, Math.hypot(px, pz) / 1.6);
-    const top = h + (0.10 * n2 + 0.05 * n3) * near - 0.9 * u + 0.35 * u * n1, t = Math.max(0, d);
-    // Down in steps: wall, shelf, wall. The shelves lie at the same height all round, as in layered stone.
+    const x = pos.getX(i) + cx, z = pos.getZ(i) + cz, n1 = landNoise(x * 0.9 + 7, z * 0.9), n2 = landNoise(x * 2.7, z * 2.3 + 3), n3 = landNoise(x * 6.7 + 2, z * 7.3);
+    let d = sz - 5.0 - 0.10 * (sx - x) - z; // how far outside the edge
+    d += 0.42 * n1 + 0.2 * n2; const t = Math.max(0, d), top = h + titleRise(x, z, T) + 0.10 * Math.max(0, -n1) * Math.max(0, 1 - Math.abs(d + 0.6) / 0.9);
     let drop = 5.2 * Math.pow(Math.min(1.6, t), 0.8) + Math.max(0, t - 1.6) * 1.2; const q = drop / 1.25, f = q - Math.floor(q); drop = 1.25 * (Math.floor(q) + sstep(0.12, 0.62, f) * 0.92 + f * 0.08) + 0.14 * n3 * Math.min(1, t * 2);
     pos.setY(i, top - Math.min(drop, h + 4));
   }
@@ -128,7 +134,31 @@ function titleRock(x, z, h) {
   if (!SCANS.cliff) { // the photographed rock of the ground, laid on from three sides
     const c = scan('cliff'); if (window.SF_ASSETS && SF_ASSETS.ground_rock_diff) { imageFromAsset('ground_rock_diff').then(i => i && swapImage(c.d.value, greyDetail(i, 122, 0.5))); imageFromAsset('ground_rock_nor').then(i => i && swapImage(c.n.value, i)); }
   }
-  const m = new THREE.Mesh(g, scanMaterial('#5f5a54', 'cliff', 4.6, { roughness: 0.5 })); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; R.world.add(m);
+  const base = scanMaterial('#3b3a39', 'cliff', 6.2, { roughness: 0.40 }), m = track(new THREE.MeshStandardMaterial({ color: '#3b3a39', roughness: 0.40, envMapIntensity: 0.7 })); TMIR.high.value = h;
+  m.onBeforeCompile = s => {
+    base.onBeforeCompile(s); Object.assign(s.uniforms, { tMir: TMIR.tex, uMirK: { value: TMIR.k }, uMirM: { value: TMIR.m }, uHigh: TMIR.high });
+    s.vertexShader = 'uniform mat4 uMirM; varying vec4 vMir; varying vec3 vFl;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vFl = (modelMatrix * vec4(position, 1.0)).xyz; vMir = uMirM * vec4(vFl, 1.0);');
+    s.fragmentShader = `uniform sampler2D tMir; uniform float uMirK[1], uHigh; varying vec4 vMir; varying vec3 vFl;
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }\n` + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec2 p = vFl.xz; float flat_ = smoothstep(-0.16, -0.09, vFl.y - uHigh), low = uHigh - 0.004 - vFl.y + (n2(p * 7.0) - 0.5) * 0.010, pool = smoothstep(-0.006, 0.010, low) * flat_, rim = smoothstep(-0.040, 0.0, low) * flat_; vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, own = normal;
+        normal = normalize(mix(normal, up, pool)); roughnessFactor = mix(mix(roughnessFactor, 0.30, rim * 0.6), 0.05, pool); diffuseColor.rgb *= mix(1.0, 0.55, rim) * mix(1.0, 0.30, pool);
+        if (uMirK[0] > 0.0) { vec2 u = vMir.xy / vMir.w; vec3 dn = own - up; float gl = 1.0 - clamp(dot(normalize(vViewPosition), up), 0.0, 1.0), fr = 0.04 + 0.96 * pow(gl, 3.0); vec2 wob = (vec2(n2(p * 3.0 + 3.0), n2(p * 3.0 + 9.0)) - 0.5) * 0.0025;
+          vec3 calm = texture2D(tMir, u + wob).rgb; vec2 v = u + dn.xy * 0.05 + wob; vec3 rough = texture2D(tMir, v, 2.0).rgb * 0.4 + texture2D(tMir, v - vec2(0.0, 0.016), 3.0).rgb * 0.34 + texture2D(tMir, v - vec2(0.0, 0.042), 3.6).rgb * 0.26;
+          totalEmissiveRadiance += (min(calm, vec3(4.0)) * 1.25 * pool + min(rough, vec3(3.0)) * 0.8 * (1.0 - pool)) * fr * flat_;
+          vec3 far_ = texture2D(tMir, v - vec2(0.0, 0.02), 4.2).rgb * 0.5 + texture2D(tMir, v - vec2(0.0, 0.075), 5.0).rgb * 0.5; totalEmissiveRadiance += max(far_ - 0.32, vec3(0.0)) * 0.55 * fr * flat_; } } // her lines of light run out over the wet stone`);
+  };
+  m.customProgramCacheKey = () => 'titleshelf'; const o = new THREE.Mesh(g, m); o.position.set(cx, 0, cz); o.castShadow = o.receiveShadow = true; o.onBeforeRender = titleMirror; R.world.add(o); T.shelf = o;
+}
+// What stands on the shelf stands in its water too: the ship, the hero, the sky and the colony once more, seen from below, at half the size. As in the hall (hallMirror, js/hallbuild.js).
+function titleMirror(r, scene, camera) {
+  if (camera !== R.camera || LIGHT.on || !gfxLevel().post || !POST.w || READY.on && !READY.open) { TMIR.k[0] = 0; return; } const M = TMIR, h = TITLE.rock - 0.004, w = Math.max(64, Math.round(POST.w * 0.5)), v = Math.max(64, Math.round(POST.h * 0.5));
+  if (!M.rt) { M.rt = new THREE.WebGLRenderTarget(w, v, { type: THREE.HalfFloatType, samples: POST.rt.samples ? 4 : 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); M.tex.value = M.rt.texture; } else if (M.rt.width !== w || M.rt.height !== v) M.rt.setSize(w, v);
+  if (M.n++ % 30 === 0) { const on = o => o && o.traverse(q => { if (q.layers.mask & 1) q.layers.enable(MIRROR.layer); }); for (const o of [R.sky, R.hero, R.hub, TITLE.own]) on(o); R.world.children.forEach(o => { if (o.userData.landmark || o.userData.title) on(o); }); R.scene.traverse(o => { if (o.isLight) o.layers.enable(MIRROR.layer); }); }
+  const c = M.cam; camera.updateMatrixWorld(); mirP.setFromMatrixPosition(camera.matrixWorld); mirT.set(0, 0, -1).transformDirection(camera.matrixWorld); mirU.set(0, 1, 0).transformDirection(camera.matrixWorld);
+  c.position.set(mirP.x, 2 * h - mirP.y, mirP.z); c.up.set(-mirU.x, mirU.y, -mirU.z); mirT.y *= -1; mirT.add(c.position); c.lookAt(mirT); c.near = camera.near; c.far = camera.far; c.updateMatrixWorld(); c.projectionMatrix.copy(camera.projectionMatrix); c.layers.set(MIRROR.layer);
+  M.m.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+  mirPlane.set(mirU.set(0, 1, 0), -h).applyMatrix4(c.matrixWorldInverse); mirC.set(mirPlane.normal.x, mirPlane.normal.y, mirPlane.normal.z, mirPlane.constant); const e = c.projectionMatrix.elements; mirQ.set((Math.sign(mirC.x) + e[8]) / e[0], (Math.sign(mirC.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); mirC.multiplyScalar(2 / mirC.dot(mirQ)); e[2] = mirC.x; e[6] = mirC.y; e[10] = mirC.z + 1; e[14] = mirC.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  const was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(M.rt); r.clear(); r.render(scene, c); r.setRenderTarget(was); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; M.k[0] = 1;
 }
 // Light in the windows of the colony: a pane, a bar across it, a soft glow round it. One picture for all of them, no real light.
 function titleWindows() {
@@ -140,48 +170,40 @@ function titleWindows() {
   const m = new THREE.Mesh(g, track(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME },
     vertexShader: 'attribute vec2 kind; varying vec2 vUv, vK; void main() { vUv = uv; vK = kind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec2 vUv, vK; uniform float T; void main() { float f = 0.9 + 0.07 * sin(T * 5.1 + vK.y * 9.0) * sin(T * 2.3 + vK.y * 4.0); vec3 c; if (vK.x < 0.5) { float bar = smoothstep(0.05, 0.10, abs(vUv.x)) * smoothstep(0.04, 0.10, abs(vUv.y - 0.1)); c = vec3(2.3, 1.05, 0.34) * bar; } else { float r = length(vUv); float a = max(0.0, 1.0 - r); c = vec3(1.0, 0.36, 0.08) * (0.55 * a * a * a + 0.16 * a * a); } gl_FragColor = vec4(c * f, 1.0); }' })));
-  m.frustumCulled = false; m.renderOrder = 4; R.world.add(m);
+  m.frustumCulled = false; m.renderOrder = 4; m.userData.title = true; R.world.add(m);
 }
-// No tree may stand between the lens and the valley: the tall things inside the view are left out while the title is built.
+// No tree may stand between the lens and the valley, and none behind the name: the tall things inside the view are left out while the title is built.
 function titleBack() { for (const [z, list] of TITLE.kept || []) z.decorItems = list; TITLE.kept = null; } // the woods as they were, before anybody plays in them
 function titleClear(T) {
-  const cx = T.hero[0] + T.side, cz = T.hero[1] + T.back, kept = [];
+  const kept = [];
   for (const z of ZONES.filter(q => q.planet === 'haven')) {
     kept.push([z, z.decorItems]);
     z.decorItems = z.decorItems.filter(d => {
-      if (!/tree|pine|crag|pillar|arch/.test(d.kind)) return true; const x = d.x / PX - cx, y = cz - d.y / PX, a = Math.atan2(x, y), home = Math.hypot(d.x / PX - 30, d.y / PX - 107);
-      if (y < -6) return true; if (y < 60) return a > 0.62 && y > 34; // the ridge itself is bare, only the right edge has a frame of trees
-      if (/arch|pillar/.test(d.kind) && a > 0.34 && a < 0.66) return false; // a pale block there caught the eye
-      if (y < 78 && home < 17) return false; return y > 150 || a < -0.62 || a > -0.02 && (home > 17 || y > 78); // behind the hero nothing but hills, mist and sky
+      const x = d.x / PX - T.eye[0], y = T.eye[1] - d.y / PX, r = Math.hypot(x, y), a = Math.atan2(x, y) * 180 / Math.PI - T.way; if (Math.abs(a) > (r < 60 ? 75 : 46) || y < -4) return true;
+      if (!/tree|pine|crag|pillar|arch/.test(d.kind)) return r > 30; if (/arch|pillar/.test(d.kind)) return r > 150; return a > 9 ? r > 92 : r > 150;
     });
   }
   return kept;
-}
-// Far lightning behind the ring, so that for one breath it stands black against the sky.
-function titleBolt() {
-  if (typeof moodBolt !== 'function') return; moodBolt(); const T = TITLE, c = R.camera.position, x = T.ring[0] - c.x + (Math.random() - 0.35) * 60, z = T.ring[2] - c.z, l = Math.hypot(x, z);
-  MOOD.bolt.set(x / l, 0.12 + Math.random() * 0.05, z / l, MOOD.bolt.w);
 }
 function updateZoneTrackingQuiet() { G.currentZone = zoneAt(G.player.x, G.player.y); }
 
 function renderTitle(dt) {
   G.time += dt;
   R.realDt = dt;
-  const T = TITLE, x = T.hero[0], z = T.hero[1];
+  const T = TITLE, x = T.hero[0], z = T.hero[1]; R.grace = 1;
   G.cine = G.cine || { title: true, shots: [{ dur: 1e9, fov: T.fov, at: (_, pos, look) => {
-    // From behind and a little above; a slow walk to the side and back, a third of a degree a second. In a high window the hero stays as large as in a wide one.
-    const a = Math.sin(G.time * 0.075 - 0.6) * T.sway * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), wide = Math.min(1, R.camera.aspect / 1.6), side = T.side * wide;
-    pos.set(x + side * c + T.back * s, T.rock + T.up + Math.sin(G.time * 0.13) * 0.12, z + T.back * c - side * s);
-    look.set(pos.x + (T.look[0] - s * 0.8) * 100, pos.y + T.look[1] * 100, pos.z - 100);
+    // A slow walk to the side and back round the place between the two; a narrow window opens the lens, so that both stay in it.
+    const a = Math.sin(G.time * 0.075 - 0.6) * T.sway * Math.PI / 180, mx = (T.hero[0] + T.ship[0]) / 2, mz = (T.hero[1] + T.ship[1]) / 2, ex = T.eye[0] - mx, ez = T.eye[1] - mz, c = Math.cos(a), s = Math.sin(a), w = T.way * Math.PI / 180 - a;
+    pos.set(mx + ex * c + ez * s, T.rock + T.up + Math.sin(G.time * 0.13) * 0.06, mz + ez * c - ex * s); look.set(pos.x + Math.sin(w) * 100, pos.y + Math.tan(T.tilt * Math.PI / 180) * 100, pos.z - Math.cos(w) * 100);
+    if (G.cine && G.cine.title) G.cine.shots[0].fov = Math.min(62, Math.max(T.fov, Math.atan(0.6 / R.camera.aspect) * 360 / Math.PI));
   } }], i: 0, t: 0 };
   for (const d of R.decor || []) if (d.far > 60 && !d.title) { d.title = true; d.far *= 3.2; LAND.seenFrom = null; } // the woods on the far hills, which nobody sees from the ground
   if (R.flock) R.flock.material.uniforms.uMid.value.set(x + 26, z - 64); // far from the lens
-  if (!document.hidden && (T.bolt -= dt) <= 0) { T.bolt = T.every * (0.85 + Math.random() * 0.3); titleBolt(); }
   render3d(dt);
   R.octx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 }
 function closeTitle() {
-  G.title = false; titleBack(); if (typeof MOOD !== 'undefined') { MOOD.force = null; MOOD.fresh = true; }
+  G.title = false; titleBack(); TITLE.own = TITLE.shelf = null; if (TMIR.rt) { TMIR.rt.dispose(); TMIR.rt = null; TMIR.tex.value = null; } TMIR.k[0] = 0; if (typeof MOOD !== 'undefined') MOOD.grace = R.grace = 0; if (typeof MOOD !== 'undefined') { MOOD.force = null; MOOD.fresh = true; }
   G.cine = null;
   document.body.classList.remove('title');
 }
@@ -392,8 +414,10 @@ function arrivalShot(onDone) {
 // name card over a slow push towards the boss, then back to you.
 // Captain Raxa stands dark against a dark sky: for her one shot a narrow warm light on her face, the weapon lower, and the small one behind you.
 const ENTRY = { e: null, h: new THREE.Vector3(), d: new THREE.Vector3() };
+// Her lines of light fall on you: the one lamp of the game, lent to the title.
+function titleLamp(T) { const L = R.lantern, q = T.lamp; L.position.set(T.hero[0] + q[0], T.rock + q[1], T.hero[1] + q[2]); L.color.set('#bfe4ff'); L.distance = 9; L.intensity = q[3]; }
 function viewEntryLight() { // after every other lamp of the frame (js/world.js); js/kiln.js puts the lantern back as soon as this stops
-  const e = ENTRY.e; if (!e) return; if (!G.cine || e.dead) { e.rests = false; ENTRY.e = null; return; } const v = R.views.get(e), L = R.lantern, { h, d } = ENTRY; if (!v) return;
+  if (G.title && TITLE.own) { titleLamp(TITLE); return; } const e = ENTRY.e; if (!e) return; if (!G.cine || e.dead) { e.rests = false; ENTRY.e = null; return; } const v = R.views.get(e), L = R.lantern, { h, d } = ENTRY; if (!v) return;
   if (v.userData.head) v.userData.head.getWorldPosition(h); else h.copy(v.position).setY(v.position.y + v.userData.height * 0.92); h.y += deckAt(h.x, h.z); /* the deck under her is only in the shaders */ d.copy(R.camera.position).sub(h).normalize();
   L.position.set(h.x + d.x * 0.85 - d.z * 0.55, h.y + 0.22, h.z + d.z * 0.85 + d.x * 0.55); L.color.set('#ffb070'); L.distance = 2.3; L.intensity = 9;
 }
