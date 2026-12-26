@@ -21,7 +21,7 @@ function lookRoom(def) { LKR.rooms[def.id] = Object.assign({}, LKR.rooms[def.id]
 
 // ---------- What a room is given ----------
 function lookApi(q) {
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.03, 600), lamps = new THREE.Group(); scene.add(lamps); scene.background = new THREE.Color('#0b0d11');
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 600), lamps = new THREE.Group(); scene.add(lamps); scene.background = new THREE.Color('#0b0d11');
   const api = {
     scene, camera: cam, lamps, renderer: R.renderer, time: 0, dt: 0, lightNo: 0, room: q, film: {}, sunAt: new THREE.Vector3(0.4, 0.6, 0.5),
     get old() { return lookOld(q); }, get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; }, get hidden() { return LKR.bare; }, get canvas() { return R.renderer.domElement; },
@@ -66,15 +66,16 @@ function lookDome(top, horizon, ground, spots) {
         gl_FragColor = vec4(c, 1.0); }` })));
   return s;
 }
-const LOOK_SKY = {}; // the pictures of assets/look-air.js, once they are pictures
+const LOOK_FINE = { dusk: 1 }, LOOK_SKY = {}; // the pictures of assets/look-air.js, once they are pictures
 async function lookAir() {
   await lookLoad('assets/look-air.js'); for (const n in LOOK_AIR) if (!LOOK_SKY[n]) { const t = {}; for (const k of ['light', 'back']) { const x = t[k] = await new Promise((ok, no) => new THREE.TextureLoader().load(`data:image/${k === 'light' ? 'png' : 'jpeg'};base64,${LOOK_AIR[n][k]}`, ok, undefined, no)); x.wrapS = THREE.RepeatWrapping; x.generateMipmaps = false; x.minFilter = x.magFilter = k === 'light' ? THREE.NearestFilter : THREE.LinearFilter; } LOOK_SKY[n] = t; }
 }
 function lookAirDome(name, o, seen) {
-  const t = LOOK_SKY[name], g = o.gain ?? 1, tint = new THREE.Color(o.tint || '#ffffff').multiplyScalar(seen ? g * (o.seen ?? 1) : g), u = { map: { value: seen ? t.back : t.light }, tint: { value: tint }, turn: { value: o.turn || 0 }, sat: { value: o.sat ?? 1 }, cap: { value: o.cap ?? 60 }, gro: { value: o.ground ? new THREE.Color(...o.ground) : new THREE.Color(0, 0, 0) }, own: { value: o.ground ? 1 : 0 }, band: { value: o.band || 0 } };
-  const m = new THREE.Mesh(new THREE.SphereGeometry(40, 64, 40), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform sampler2D map; uniform vec3 tint, gro; uniform float turn, sat, cap, own, band; varying vec3 vDir;
+  const t = LOOK_SKY[name], g = o.gain ?? 1, tint = new THREE.Color(o.tint || '#ffffff').multiplyScalar(seen ? g * (o.seen ?? 1) : g), u = { map: { value: seen ? t.back : t.light }, base: { value: t.light }, tint: { value: tint }, turn: { value: o.turn || 0 }, sat: { value: o.sat ?? 1 }, cap: { value: o.cap ?? 60 }, gro: { value: o.ground ? new THREE.Color(...o.ground) : new THREE.Color(0, 0, 0) }, own: { value: o.ground ? 1 : 0 }, band: { value: o.band || 0 } };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(40, 64, 40), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform highp sampler2D map, base; uniform vec3 tint, gro; uniform float turn, sat, cap, own, band; varying vec3 vDir;
+      vec3 rgbe(vec2 p) { p = vec2(fract(p.x), clamp(p.y, 0.002, 0.998) * 0.5); return texture2D(base, p + vec2(0.0, 0.5)).rgb * exp2(floor(texture2D(base, p).r * 255.0 + 0.5) - 128.0); }
       void main() { vec3 d = normalize(vDir); vec2 q = vec2(fract((atan(d.x, d.z) + turn) / 6.2831853), 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.14159265); vec3 c;
-        ${seen ? 'c = pow(texture2D(map, q, -20.0).rgb, vec3(2.2)); c = c / max(1.0 - c, vec3(0.12));' : 'vec2 p = vec2(q.x, clamp(q.y, 0.004, 0.996) * 0.5); c = texture2D(map, p + vec2(0.0, 0.5)).rgb * exp2(floor(texture2D(map, p).r * 255.0 + 0.5) - 128.0);'}
+        ${seen && LOOK_FINE[name] ? 'vec2 g = q * vec2(512.0, 256.0) - 0.5, f = fract(g), o = (floor(g) + 0.5) / vec2(512.0, 256.0), s = 1.0 / vec2(512.0, 256.0); c = mix(mix(rgbe(o), rgbe(o + vec2(s.x, 0.0)), f.x), mix(rgbe(o + vec2(0.0, s.y)), rgbe(o + s), f.x), f.y) * exp2((texture2D(map, vec2(q.x, max(1.0 - (1.0 - q.y) * 16.0 / 9.0, 0.002)), -20.0).rgb - 0.5) * 4.0);' : seen ? 'c = pow(texture2D(map, q, -20.0).rgb, vec3(2.2)); c = c / max(1.0 - c, vec3(0.12));' : 'vec2 p = vec2(q.x, clamp(q.y, 0.004, 0.996) * 0.5); c = texture2D(map, p + vec2(0.0, 0.5)).rgb * exp2(floor(texture2D(map, p).r * 255.0 + 0.5) - 128.0);'}
         c = min(c, vec3(cap)); c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat), 0.0) * tint; if (band > 0.0) { float g = dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(tint, vec3(0.3, 0.6, 0.1)), 1e-4), y = max(d.y, 0.0), w = exp(-y * 9.0) * smoothstep(0.5, 2.4, g); c = mix(c * mix(1.0, 0.42, smoothstep(0.02, 0.6, y)), c * vec3(2.7, 1.45, 0.72), w * band); } if (own > 0.5) c = mix(c, gro, smoothstep(0.004, -0.012, d.y)); gl_FragColor = vec4(c, 1.0); }` })); m.frustumCulled = false; m.renderOrder = -10; return m;
 }
 // What stands behind the things, far away and never sharp: clouds, a line of hills, stars, or the lights of a street at night as a lens sees them that looks at somebody near. o: { clouds, hills, stars, town: 0 to 1 }
@@ -250,5 +251,5 @@ function lookHands() { // before anybody else: the game itself hears no key and 
 }
 function lookBegin() { // from look.html, when every file is there
   if (!window.LOOK_PAGE) return; useLand('haven'); DECOR_DEFS = buildDecorDefs(); initRenderer(); samePrograms(R.renderer); lookHands(); resizeRenderer(); addEventListener('resize', resizeRenderer); initUi(); G.planet = PLANET_BY_ID.earth; applyLook(G.planet); LOOK.never = true; GFX.auto = false; if (LIGHT.weak || LIGHT.asked) { LIGHT.asked = 0; GFX.quality = 'light'; } applyQuality();
-  document.body.classList.remove('opening'); const m = /[#&?]room=(\w+)/.exec(location.href), old = /[#&?]old\b/.test(location.href), l = /[#&?]level=(\w+)/.exec(location.href); if (l && GFX_LEVELS[l[1]]) lookLevel(l[1]); if (old) LKR.old = true; requestAnimationFrame(lookFrame); lookGo(m && LKR.rooms[m[1]] ? m[1] : 'face');
+  document.body.classList.remove('opening'); const m = /[#&?]room=(\w+)/.exec(location.href), old = /[#&?]old\b/.test(location.href), l = /[#&?]level=(\w+)/.exec(location.href); if (l && GFX_LEVELS[l[1]]) lookLevel(l[1]); if (old) LKR.old = true; requestAnimationFrame(lookFrame); lookGo(m && LKR.rooms[m[1]] ? m[1] : LKR.order.find(id => !LKR.rooms[id].work) || 'face'); setTimeout(() => document.body.classList.add('met'), 20000); // the first room with something new in it; the greeting goes by itself
 }

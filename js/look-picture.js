@@ -92,6 +92,7 @@ const LP_ROOM = { street: { haze: [0.013, 10, 0.42], glow: 0.09 } }; // what a r
 function lpicWants() { const A = LKR.draw, w = Object.assign({}, A ? LP_USUAL : LP_TOWN, A && LP_ROOM[LKR.id], A && A.film.pic), F = LPIC.film; F.exp.value = R.renderer.toneMappingExposure * w.exp; F.con.value = w.con; F.sat.value = w.sat * (A ? A.film.sat ?? 1 : 1); F.local.value = w.local; F.warm.value.set(...w.warm); F.cool.value.set(...w.cool); F.edgeDark.value = w.edge; return w; }
 const lpicOn = () => LPIC.side[lookOld() ? 'old' : 'now'] && !!POST.w && !G.flight;
 function lpicDraw() {
+  if (typeof LST === 'object' && LST.ao) { LST.ao[0].ao = LST.ao[1]; LST.ao = null; } // the street sends the old contact shadows away (js/look-street.js); the new ones may stay
   const P = LPIC, r = R.renderer, L = gfxLevel(), c = R.camera, off = P.off; if (!P.made) lpicMake(); lpicSize(); GFX.frame++; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = GFX.shadowDue || GFX.frame % L.every === 0 || !R.sun.shadow.map; GFX.shadowDue = false;
   paintMix(r, false); moodPano(); fogKind(); r.setRenderTarget(POST.rt); FOLK.cover.value = POST.rt.samples ? 1 : 0; lightDraw(() => r.render(R.scene, R.camera)); r.shadowMap.needsUpdate = false;
   const w = lpicWants(), th = Math.tan(c.fov * Math.PI / 360), u = P.last.uniforms, high = GFX.quality === 'high', low = !L.ao, plain = LIGHT.on; P.proj.set(th * c.aspect, th, c.near, c.far);
