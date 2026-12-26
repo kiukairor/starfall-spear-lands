@@ -68,7 +68,7 @@ function lookDome(top, horizon, ground, spots) {
 }
 const LOOK_FINE = { dusk: 1 }, LOOK_SKY = {}; // the pictures of assets/look-air.js, once they are pictures
 async function lookAir() {
-  await lookLoad('assets/look-air.js'); for (const n in LOOK_AIR) if (!LOOK_SKY[n]) { const t = {}; for (const k of ['light', 'back']) { const x = t[k] = await new Promise((ok, no) => new THREE.TextureLoader().load(`data:image/${k === 'light' ? 'png' : 'jpeg'};base64,${LOOK_AIR[n][k]}`, ok, undefined, no)); x.wrapS = THREE.RepeatWrapping; x.generateMipmaps = false; x.minFilter = x.magFilter = k === 'light' ? THREE.NearestFilter : THREE.LinearFilter; } LOOK_SKY[n] = t; }
+  await lookLoad('assets/look-air.js'); const A = window.LOOK_AIR; for (const n in A) if (!LOOK_SKY[n]) { const t = {}; for (const k of ['light', 'back']) { const x = t[k] = await new Promise((ok, no) => new THREE.TextureLoader().load(`data:image/${k === 'light' ? 'png' : 'jpeg'};base64,${A[n][k]}`, ok, undefined, no)); x.wrapS = THREE.RepeatWrapping; x.generateMipmaps = false; x.minFilter = x.magFilter = k === 'light' ? THREE.NearestFilter : THREE.LinearFilter; } LOOK_SKY[n] = t; }
 }
 function lookAirDome(name, o, seen) {
   const t = LOOK_SKY[name], g = o.gain ?? 1, tint = new THREE.Color(o.tint || '#ffffff').multiplyScalar(seen ? g * (o.seen ?? 1) : g), u = { map: { value: seen ? t.back : t.light }, base: { value: t.light }, tint: { value: tint }, turn: { value: o.turn || 0 }, sat: { value: o.sat ?? 1 }, cap: { value: o.cap ?? 60 }, gro: { value: o.ground ? new THREE.Color(...o.ground) : new THREE.Color(0, 0, 0) }, own: { value: o.ground ? 1 : 0 }, band: { value: o.band || 0 } };
