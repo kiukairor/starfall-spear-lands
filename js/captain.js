@@ -32,7 +32,7 @@ function captainProg(step, planet) {
   const chapter = PLANETS.map(p => p.id).filter(id => reached.has(id));
   if (step > STEP_AT.h_lumen) g.story.flags.page = CAP.set.page; if (step > STEP.voss) g.story.flags.walked = true; // what was done with the folded page (js/page.js)
   g.captain = 1; g.prologue = 'done'; g.story.step = step; g.planet = planet; g.unlocked = PLANETS.map(p => p.id).concat(step > STEP.voss ? ['earth'] : []); g.flown = chapter; g.gold = 600 + 700 * chapter.length; g.potions = 5; g.maxHpLevel = Math.min(5, chapter.length - 1);
-  g.difficulty = CAP.level || CHALLENGE_DEFAULT; g.guide = CAP.guide ?? 1;
+  g.difficulty = CAP.level || CHALLENGE_DEFAULT; g.guide = CAP.guide ?? (CAP.level === 'breaker' ? 0 : 1);
   g.weapons = chapter.flatMap(id => CAPTAIN_ARMS[id]).filter(id => WEAPONS[id]); g.space = { seen: {}, won: {}, trips: chapter.length - 1, downed: 0 };
   for (const e of SPACE_STORY) if (reached.has(e.planet) && MAIN_QUEST.findIndex(s => s.type === 'travel' && s.planet === e.planet) < step) { g.space.seen[e.id] = g.space.won[e.id] = true; if (WEAPONS[e.reward]) g.weapons.push(e.reward); if (e.id === 'blacksun') g.space.sera = CAP.set.sera; }
   g.weapons = [...new Set(g.weapons)]; const near = CAPTAIN_ARMS[planet]; g.equipped = g.weapons.includes(near[0]) ? near[0] : 'scrap_spear';

@@ -38,7 +38,7 @@ function bootGame() {
     hideScreen('menu-screen');
     AvatarCreator.open((avatar, level) => {
       const prog = newProgress(avatar);
-      prog.difficulty = level;
+      prog.difficulty = level; if (level === 'breaker') { prog.guide = 0; prog.guideAsk = 1; } // Starbreaker begins without the guide and offers it once, quietly (js/leads.js)
       startKit(prog);
       writeSave(prog);
       readyLand(prog.planet, () => startGame(prog), prog);

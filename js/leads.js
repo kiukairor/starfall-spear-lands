@@ -1,4 +1,4 @@
-// "Guide me" (R15): whoever plays for the wonder and not for the puzzle is led by the hand. On in every new game, off in the pause menu.
+// "Guide me" (R15): whoever plays for the wonder and not for the puzzle is led by the hand. On in every new game but one on Starbreaker, which offers it; off in the pause menu.
 // The level (js/challenge.js) says how much a task gives way; this file only says what to do. Off, it is the quiet game: the task steps
 // back into one line, the way shows when it is asked for.
 //   guided()           is it on?
@@ -10,6 +10,15 @@
 //                      180 s: "Do it for me" on Y; never a talk and never a film
 //   leadKey(k)         Y: to be guided (an old game is asked once, and again when it is stuck), show me, do it for me
 // A step that is done for the player leaves the same save as one that was played: it goes the Captain's way (stepSkip in js/captain.js).
+
+// The words of the card with their keys drawn as keys, like the E in the middle of the screen (js/ui.js, promptHtml). A key is what K() prints on this player's keyboard;
+// a single "A" is a key only where the words use it as one ("Hold A", "A, D", "A and D steer"), else it is the little word. A number is a key only after "Press".
+function keyCaps(text) {
+  const keys = new Set([...'abcdefghijklmnopqrstuvwxyz'].map(k => K(k))), long = [' ', 'shift', 'tab', 'enter', 'escape'].map(k => K(k)), w = String(text).split(' '), bare = q => (q || '').replace(/[.,:;]+$/, ''), was = [];
+  return w.map((q, i) => { const b = bare(q), prev = w[i - 1] || '', key = long.includes(b) || /^\d$/.test(b) && /^press$/i.test(prev) || keys.has(b) && (!/^[AI]$/.test(b) || /^(press|hold|holding|of|with)$/i.test(prev) || was[i - 1] && /,$/.test(prev) || prev === 'and' && was[i - 2] || w[i + 1] === 'and' && keys.has(bare(w[i + 2])) || /[.,]$/.test(q)); was[i] = key; return key ? `<kbd>${esc(b)}</kbd>${esc(q.slice(b.length))}` : esc(q); }).join(' ');
+}
+function setWords(el, text) { const t = 'k' + text; if (el._text !== t) { el.innerHTML = keyCaps(text); el._text = t; } } // beside setText of js/ui.js
+const leadOfferHtml = () => `<kbd>${esc(K('y'))}</kbd>${esc(leadOffer().replace(/^./, c => c.toUpperCase()))}`;
 
 const LEADS = {}, LED = { key: '', t: 0, best: 1e9, offer: '', offerT: 0, showAt: -99 }; // t: seconds without any way made
 const guided = () => !!G.prog && !!G.prog.guide;
@@ -37,17 +46,23 @@ const LEAD_LOOKS = { 'Case 11': 'The spear behind glass', 'The calendar': 'The b
   Skid: 'The orange flag', 'Old Smoke': 'The truck with the chimneys', 'The Doorkeeper': 'The tall armour', 'The Dragon\'s Chair': 'The ledge in the rock', 'The Cinders': 'The round field' };
 // Where it is, in metres and in words. Not for what is in the hand already.
 function leadPlace(s) {
-  if (!guided() || G.prologue || G.flight) return ''; const t = questTarget(); if (!t || !t.label || G.kart && !t.along) return ''; const d = dist(t.x, t.y, G.player.x, G.player.y) / PX, side = sideSay(t.x / PX, t.y / PX); if (d < 3) return ''; if (t.along) return `${t.label}: ${Math.max(10, Math.round(t.along / 10) * 10)} metres along the wires`;
-  const name = /^(Stand here|Here|In here|Down here)$/.test(t.label) ? 'The mark' : LEAD_LOOKS[t.label] || t.label.replace(/^Fly to .*/, 'The ship'); return t.look ? `${name} is ${side}` : `${name}: ${Math.round(d)} metres, ${side}`;
+  if (!guided() || G.prologue || G.flight) return ''; const t = questTarget(); if (!t || !t.label || G.kart && !t.along) return ''; const d = dist(t.x, t.y, G.player.x, G.player.y) / PX, side = sideSay(t.x / PX, t.y / PX); if (d < 3) return ''; if (t.along) return `${t.label}: ${Math.max(10, Math.round(t.along / 10) * 10)}\u00a0metres along the wires`;
+  const name = /^(Stand here|Here|In here|Down here)$/.test(t.label) ? 'The mark' : LEAD_LOOKS[t.label] || t.label.replace(/^Fly to .*/, 'The ship'); return t.look ? `${name} is ${side}` : `${name}: ${Math.round(d)}\u00a0metres, ${side}`;
 }
 const leadDone = s => { const L = leadOf(s), o = s.type === 'own' && OWN_STEPS[s.id]; return L.done ? L.done().filter(Boolean) : o && o.ticks ? o.ticks() : []; };
+
+// Whom the task is waiting for: the one its mark stands on (js/game.js, updateZoneTracking). On every level, guided or not.
+function talkOwed() { const s = !G.prologue && G.prog && currentStep(); if (!s || G.kart || s.type !== 'talk' && s.type !== 'own') return null; const p = G.player; if (/^e_(lamps|under)$/.test(s.id) && G.planet.id === 'earth') return earthJob ? null : npcsHere().find(n => JOB_IDS.some(q => EARTH_JOBS[q].who === n.id && jobOpen(q)) && dist(npcPos(n).x, npcPos(n).y, p.x, p.y) < 125) || null; /* in Limoges: whoever has a job, not a passer-by one could ask the way */ const t = questTarget(); return t && npcsHere().find(n => { const q = npcPos(n); return dist(q.x, q.y, t.x, t.y) < 30; }) || null; }
+
+// Has the task something for the key E right here: the beam of the bell, the cloth, the back of the dragon? Then nobody who stands beside it is spoken to instead.
+function handsOwed() { if (EJ.bell && EJ.bell.near) return true; const q = G.nearPlace, s = !G.prologue && G.prog && currentStep(); if (!q || q.kind !== 'odd' || q.text === 'ask the way' || !s || s.type !== 'own' || G.kart) return false; const t = questTarget(), p = G.player; return !!t && dist(t.x, t.y, p.x, p.y) < 280; }
 
 // Help for whoever makes no way.
 function stepLeads(dt) {
   const L = LED; if (!G.prog || G.prologue || G.flight || G.cine || G.dialogue || G.modal || G.paused || hushed()) return; const s = leadStep(); if (s.type === 'done') { L.offer = ''; return; }
   const t = questTarget(), p = G.player, d = t ? dist(t.x, t.y, p.x, p.y) / PX : 0, key = `${s.id}:${G.prog.story.count}:${guided() ? goalText(s) : ''}`, entry = leadOf(s), busy = !!(entry.busy && entry.busy()) || G.combatT > 0, drives = !!G.kart && Math.abs(G.kart.speed) > 60; // who drives and comes no nearer is stuck as well, only later
   if (key !== L.key) Object.assign(L, { key, t: 0, best: d, offer: '', showAt: -99 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; L.offer = ''; L.showAt = -99; } if (!busy) L.t += drives ? dt / 2 : dt;
-  if (!guided()) { const ask = G.prog.guideAsk; L.offer = ask === 1 && G.time > 12 || ask && L.t > 60 ? 'guide' : L.offer === 'guide' && G.time < L.offerT ? 'guide' : ''; if (L.offer && ask === 1) { G.prog.guideAsk = 2; L.offerT = G.time + 20; toast(`New: press ${K('y')} to be guided. You are told what to do, and where.`, BONE, 9000); saveGame(); } return; } // an old game: asked once, and again whenever it is stuck
+  if (!guided()) { const ask = G.prog.guideAsk; L.offer = ask === 1 && G.time > 12 || ask && L.t > 60 ? 'guide' : L.offer === 'guide' && G.time < L.offerT ? 'guide' : ''; if (L.offer && ask === 1) { G.prog.guideAsk = 2; L.offerT = G.time + 20; toast(`${G.prog.playTime < 1200 ? 'Press' /* a new game on Starbreaker */ : 'New: press'} ${K('y')} to be guided. You are told what to do, and where.`, BONE, 9000); saveGame(); } return; } // an old game: asked once, and again whenever it is stuck
   if (s.type !== 'own' || !OWN_STEPS[s.id].leads) leadOn(dt, key, t, busy); L.offer = (L.t > (L.did === s.id ? 10 : 180) || leadJobLong(dt)) && leadCan(s) ? 'do' : L.t > 90 && L.t - L.showAt > 20 && t && lookMode() ? 'show' : '';
 }
 // A job of the town is played at the wheel, where no clock of standing still runs: after the third fall, or seven minutes in the same job, it is offered as well.

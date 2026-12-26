@@ -249,14 +249,14 @@ function updateHud() {
   // Quest tracker
   const step = goalStep(), own = step.type === 'own' && OWN_STEPS[step.id];
   setText($('hud-chapter'), chapterTitle(STEP_AT[step.id] ?? prog.story.step));
-  setText($('hud-objective'), G.prologue ? 'Beat the robots' : `${titleText(goalText(step))}${stepProgressText(step)}`);
+  const led = guided() && !G.prologue; $('hud-quest').classList.toggle('led', led); (led ? setWords : setText)($('hud-objective'), G.prologue ? 'Beat the robots' : `${titleText(goalText(step))}${stepProgressText(step)}`);
   setText($('hud-ticks'), G.prologue ? '' : (guided() ? leadDone(step).slice(-2) /* the last two: one short line */ : own && own.ticks ? own.ticks() : []).map(q => `\u2713 ${q}`).join('   ')); // what of it is done
   const sides = SIDE_QUESTS.filter(q => prog.story.side[q.id] && prog.story.side[q.id].state === 'active')
     .map(q => `• ${q.title} (${prog.story.side[q.id].count}/${q.count})${prog.story.side[q.id].count >= q.count ? ' · done' : ''}`);
   setText($('hud-side'), sides.join('\n'));
-  document.body.classList.toggle('guided', guided()); $('hud-quest').classList.toggle('offer', !!LED.offer); $('hud-quest').classList.toggle('hinted', guided() || !!LED.offer || !!(own && own.stays && own.stays()) || GUIDE.idle > 20 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
+  document.body.classList.toggle('guided', guided()); $('hud-quest').classList.toggle('offer', !!LED.offer); $('hud-quest').classList.toggle('slim', glassUp()); $('hud-quest').classList.toggle('hinted', guided() || !!LED.offer || !!(own && own.stays && own.stays()) || GUIDE.idle > 20 || GUIDE.shown > 0 || !!G.prologue); // the how-to returns when it gets long, and on R
   setText($('hud-where'), G.prologue ? 'Click, or press SPACE, to strike' : guided() && leadNow(step) ? leadPlace(step) : calmText((w => (/press \S+\.$/.test(w) ? w : `${w} ${stepHint(step) || ''}`.trim()))(goalWhere(stepHint(step) || ''))).replace(/(press|at) (\S{1,5}\.?)$/i, '$1\u00a0$2').replace(/([Pp]ress) ([A-Z0-9])\b/g, '$1\u00a0$2'));
-  setText($('hud-journal'), G.prologue || step.type === 'done' ? '' : LED.offer ? `${K('y')} · ${leadOffer()}` : guided() ? '' : `${K('r')} · tell me again`);
+  { const q = $('hud-journal'), offer = !G.prologue && step.type !== 'done' && LED.offer; if (!offer) setText(q, G.prologue || step.type === 'done' || guided() ? '' : `${K('r')} · tell me again`); else if (q._text !== 'k' + LED.offer + K('y')) { q.innerHTML = leadOfferHtml(); q._text = 'k' + LED.offer + K('y'); } }
 
   // Boss / warlord health bar
   const boss = G.enemies.find(e => e.storyBoss) || (G.raid && G.raid.warlord && G.enemies.includes(G.raid.warlord) ? G.raid.warlord : null);

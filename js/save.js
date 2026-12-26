@@ -31,7 +31,7 @@ function newProgress(avatar) {
     story: newStory(),
     playTime: 0,
     difficulty: CHALLENGE_DEFAULT, // js/challenge.js
-    guide: 1, guideAsk: 0, // led by the hand (js/leads.js): on in a new game
+    guide: 1, guideAsk: 0, // led by the hand (js/leads.js): on in a new game, but for Starbreaker (js/main.js)
     falls: null,
     earth: null, // the town at twelve past four (js/earthtale.js)
     green: null, night: null, // the chapters of Verdant and Nocturne (js/chapter.js)
