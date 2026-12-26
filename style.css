@@ -670,6 +670,7 @@ body.face-to-face #dlg-portrait { display: none; } /* the face itself is in view
 #did.show { animation: didit 3.5s ease-out both; }
 #did.hidden, #slow-chip.hidden, #captain-chip.hidden { display: none; }
 @keyframes didit { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 1500px) { body:has(#hud-quest.led) #hud-banner { right: 41vw; } body:has(#hud-quest.led) #did { left: 29.5vw; max-width: 57vw; } } /* in a narrow window in the middle of what the guide card leaves free */
 body.cine #did { visibility: hidden; }
 /* The goal, said aloud: the same box beside the map, large for a moment */
 #hud-quest { box-sizing: border-box; } #hud-quest.now #hud-objective { text-wrap: balance; }
