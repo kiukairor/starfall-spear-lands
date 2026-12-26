@@ -22,7 +22,7 @@ const TOY_KIND = [
   [1, 0.80, 0.95, 0.15, 0.80, 0.35, 0, 0],    // 1 (free)
   [1, 0.80, 0.90, 0.20, 0.75, 0.30, 0, 0],    // 2 woven cloth
   [2, 0.55, 0.55, 0.80, 0.55, 0.00, 0, 0.1],  // 3 planed wood
-  [3, 0.42, 0.34, 1.00, 0.17, 0.00, 0, 0.55], // 4 painted wood
+  [3, 0.42, 0.32, 1.00, 0.10, 0.00, 0, 0.65], // 4 painted wood
   [4, 0.60, 0.26, 1.00, 0.18, 0.00, 0, 0.7],  // 5 plastic, porcelain
   [4, 0.50, 0.20, 1.00, 0.14, 0.00, 0, 1.0],  // 6 enamel on tin
   [5, 0.80, 0.85, 0.40, 0.50, 0.00, 0, 0],    // 7 board
@@ -128,12 +128,12 @@ const TOY_FRAG = `
     #endif
     vec3 Vd = uCam - vP; float dist = length(Vd); vec3 V = Vd / dist, alb = vC, N = Ng; float rough = vA.z, shine = vA.w, fuzz = vB.y, metal = vB.z, coat = vB.w, lay = floor(vA.x + 0.5);
     // the surface: its tile laid on from the three sides
-    vec3 A = abs(vON), q = vO * vA.y, qx = dFdx(q), qy = dFdy(q); vec4 t = vec4(0.0); vec3 tilt = vec3(0.0); float relief = vB.x * smoothstep(70.0, 6.0, dist);
+    vec3 A = abs(vON), q = vO * vA.y; vec2 up = vec2(1.0); if (lay == 3.0) { q *= vec3(0.42, 1.35, 0.42); up.y = 3.2; } /* paint on wood: brush and grain run along, not across */ vec3 qx = dFdx(q), qy = dFdy(q); vec4 t = vec4(0.0); vec3 tilt = vec3(0.0); float relief = vB.x * smoothstep(70.0, 6.0, dist);
     #ifdef LITE
-      vec2 st = A.y > A.x && A.y > A.z ? q.xz : A.x > A.z ? q.zy : q.xy; t = texture(uSt, vec3(st, lay)); vec2 sl = (t.xy * 2.0 - 1.0) * relief; tilt = A.y > A.x && A.y > A.z ? vec3(sl.x, 0.0, sl.y) : A.x > A.z ? vec3(0.0, sl.y, sl.x) : vec3(sl, 0.0);
+      vec2 st = A.y > A.x && A.y > A.z ? q.xz * up : A.x > A.z ? q.zy : q.xy; t = texture(uSt, vec3(st, lay)); vec2 sl = (t.xy * 2.0 - 1.0) * relief; tilt = A.y > A.x && A.y > A.z ? vec3(sl.x, 0.0, sl.y) : A.x > A.z ? vec3(0.0, sl.y, sl.x) : vec3(sl, 0.0);
     #else
       { vec3 w = A * A; w *= w; w /= w.x + w.y + w.z;
-        if (w.y > 0.03) { vec4 s = textureGrad(uSt, vec3(q.xz, lay), qx.xz, qy.xz); vec2 l = s.xy * 2.0 - 1.0; t += s * w.y; tilt += vec3(l.x, 0.0, l.y) * w.y; }
+        if (w.y > 0.03) { vec4 s = textureGrad(uSt, vec3(q.xz * up, lay), qx.xz * up, qy.xz * up); vec2 l = s.xy * 2.0 - 1.0; t += s * w.y; tilt += vec3(l.x, 0.0, l.y) * w.y; }
         if (w.x > 0.03) { vec4 s = textureGrad(uSt, vec3(q.zy, lay), qx.zy, qy.zy); vec2 l = s.xy * 2.0 - 1.0; t += s * w.x; tilt += vec3(0.0, l.y, l.x) * w.x; }
         if (w.z > 0.03) { vec4 s = textureGrad(uSt, vec3(q.xy, lay), qx.xy, qy.xy); vec2 l = s.xy * 2.0 - 1.0; t += s * w.z; tilt += vec3(l, 0.0) * w.z; } tilt *= relief; }
     #endif
@@ -160,6 +160,9 @@ const TOY_FRAG = `
     #endif
     #ifdef TOPSUN /* seen from above: how much of the sun gets here */
       gl_FragColor = vec4(vec3(clamp(su / (max(dot(Ng, uSunD), 0.12) * uPow), 0.0, 1.0)), 1.0); return;
+    #endif
+    #if !defined(SEA) && !defined(LITE)
+      if (lay > 1.5 && lay < 5.5 && metal < 0.5) { float g1 = dot(gi, vec3(0.34, 0.5, 0.16)), q1 = 1.0 - smoothstep(0.0, 0.5, su); gi = mix(gi, mix(vec3(g1) * vec3(1.05, 1.0, 0.95), gi, 0.45) * 1.25, q1); } // what is painted keeps its colour in the shade: there the light comes from cloth and toys all round, not from the sky alone
     #endif
     // feet press the felt down, and the shadow under who jumps says where they will land
     float press = 0.0;
