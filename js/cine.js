@@ -212,6 +212,8 @@ function startPrologue() {
   G.prologue.home = { x: p.x, y: p.y };
   const hx = p.x / PX, hz = p.y / PX;
   const shots = [
+    { dur: 3.8, fov: 40, ...worldCard(''), // the title of the first world, alone, before anybody speaks; the next shot goes on from here without a cut
+      at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 6, 5 + e * 2, cz - 8); look.set(cx - 34, 41 + e * 5, cz - 100); } },
     { dur: 5.2, fov: 40, cap: 'The year is 3127. The Ancients ruled these stars once. Then, in a single night, they were gone.',
       at: (t, pos, look) => { const e = easeIO(t); pos.set(cx + 6, 7 + e * 2, cz - 8); look.set(cx - 34 + e * 12, 46 - e * 17, cz - 100); } },
     { dur: 5.2, fov: 34, cap: 'They left five Star Keys, and one gate that must never open.',
