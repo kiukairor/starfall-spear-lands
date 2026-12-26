@@ -83,6 +83,7 @@ body.cine #hurt-flash { display: none; }
 .title-btn { font: inherit; color: var(--paper); background: rgba(10, 12, 16, 0.66); border: 0; border-radius: 6px; cursor: pointer; text-align: left; padding: clamp(6px, 1.4vh, 15px) 24px clamp(7px, 1.5vh, 16px); min-width: 210px; position: relative; display: flex; flex-direction: column; justify-content: center; transition: background 0.15s; }
 .title-btn b { display: block; font-family: var(--display); font-size: clamp(23px, 1.7vw, 32px); font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; word-spacing: 0.07em; }
 .title-btn span { display: block; font-size: clamp(18px, 1.35vw, 22px); line-height: 1.25; color: rgba(230, 223, 208, 0.86); max-width: 440px; margin-top: 1px; }
+@media (max-height: 680px) { .title-btn:not(.minor) { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 16px; padding: 7px 22px 8px; } } /* a low window: name and place in one line, the picture above stays free */
 .title-btn:not(.minor):is(:hover, :focus-visible) { background: rgba(34, 39, 49, 0.92); }
 /* the way on is one solid sheet of paper: "Continue" if there is a game, "New game" if there is none */
 #btn-continue:not(.hidden), #btn-continue.hidden + #btn-new { background: var(--paper); color: #12151b; } #btn-continue span { color: #4a4d55; }
@@ -207,7 +208,7 @@ h3 { font-size: 19px; text-align: left; margin-top: 8px; color: var(--gold); }
 
 /* ---------- Avatar creator ---------- */
 
-.panel.avatar-panel { width: 1120px; max-width: 96vw; display: flex; flex-direction: column; overflow: hidden; } /* the choices scroll, the hero and the way on stay */
+.panel.avatar-panel { width: 1120px; max-width: 92vw; display: flex; flex-direction: column; overflow: hidden; } /* the choices scroll, the hero and the way on stay */
 .avatar-layout { display: flex; gap: 28px; align-items: stretch; text-align: left; flex: 1; min-height: 0; }
 .preview-col { flex-shrink: 0; text-align: center; display: flex; flex-direction: column; width: 280px; }
 .preview-col .btn { margin-top: 10px; } .preview-col #av-start { margin-top: auto; }
@@ -699,14 +700,15 @@ body:has(#dialogue:not(.hidden)) #slow-chip { opacity: 0; }
 #captain-word::placeholder { text-transform: none; color: rgba(255, 255, 255, 0.45); font-size: 21px; }
 #captain-no { min-height: 26px; color: #ff9a8a; font-size: 19px; }
 #captain-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-#captain-list { height: 50vh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
+#captain-list { height: max(264px, 92vh / var(--ui) - 385px); overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-content: start; text-align: left; padding-right: 6px; }
 #captain-list.end, #captain-list.films { grid-template-columns: 1fr; }
 #captain-list h3 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 21px; color: var(--gold); }
-#captain-list .btn { text-align: left; margin: 0; } #captain-list.worlds .btn { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; word-spacing: 0.07em; } #captain-list.worlds small { font: 400 clamp(18px, 1.3vw, 21px)/1.3 var(--face); letter-spacing: 0; word-spacing: 0; margin-top: 3px; }
+#captain-list .btn { text-align: left; margin: 0; } #captain-list.worlds .btn { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; word-spacing: 0.07em; } #captain-list.worlds small { font: 400 clamp(18px, 1.2vw, 20px)/1.25 var(--face); letter-spacing: 0; word-spacing: 0; margin-top: 3px; }
 #captain-list small { display: block; font-size: 18px; font-weight: 400; opacity: 0.75; }
 #captain-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } #captain-set .btn { font-size: 18px; padding: 6px 12px; margin: 0; }
 #captain-chip { position: fixed; left: 76px; top: 24px; z-index: 9; pointer-events: none; white-space: pre; font-size: 16px; font-weight: 500; color: var(--brass-text); background: rgba(10, 11, 14, 0.6); padding: 3px 16px; }
-#starmap { width: auto; max-width: 100%; max-height: 50vh; margin: 0 auto; }
+#starmap { display: block; width: auto; max-width: 100%; max-height: 50vh; margin: 8px 0 14px; }
+@media (max-height: 680px) { .screen:not(#pause-screen) > .panel { padding-top: 22px; padding-bottom: 18px; } .screen:not(#pause-screen) h2 { font-size: 28px; } #starmap { max-height: 46vh; margin: 6px 0 10px; } #starmap-info { min-height: 84px; } .journal-body { height: 56vh; } } /* so that the way out stands in a low window as well */
 /* The Gate pulls the ship down: the cockpit goes red. */
 #flight-hud.doom::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 26vmin 7vmin rgba(255, 34, 12, 0.6); animation: doom 0.8s ease-in-out infinite alternate; }
 @keyframes doom { from { opacity: 0.25; } to { opacity: 1; } }
