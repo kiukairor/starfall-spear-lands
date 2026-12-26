@@ -1148,6 +1148,13 @@ function stepArrow(dt, target) {
   const v = Math.hypot(p.vx || 0, p.vy || 0) > 20 || held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'), on = v && Math.abs(angleDiff(Math.atan2(target.y - p.y, target.x - p.x), p.angle)) < 0.53; A.still = v ? 0 : A.still + dt;
   if (on) A.t += dt; else if (v) A.t = Math.max(0, A.t - dt * 2); if (A.still > 4) A.t = 0; const want = guided() || hudAwake() || A.t < 6 && !walkedAhead() ? 1 : 0; A.k += clamp(want - A.k, -dt * 0.8, dt * 2);
 }
+// Its chevron is drawn once and then put there as a small picture: two strokes on the full-screen layer in every picture took about 2.8 ms of a slow card, the picture takes nothing that can be measured. 64 points for 32, so that it is sharp on a fine screen.
+let edgePic = null;
+function edgeSign() {
+  if (edgePic) return edgePic; const q = edgePic = document.createElement('canvas'), d = q.getContext('2d'); q.width = q.height = 64; d.scale(2, 2); d.translate(11, 16); d.lineCap = d.lineJoin = 'round';
+  for (const w of [6, 2.6]) { d.lineWidth = w; d.strokeStyle = w > 3 ? 'rgba(6,7,10,0.65)' : BONE; d.beginPath(); d.moveTo(0, -9); d.lineTo(10, 0); d.lineTo(0, 9); d.stroke(); }
+  return q;
+}
 const farSay = (label, m) => m > 60 ? `${label} · ${m} m` : label; // metres only when they mean something
 function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   y += hillAt(x, z);
@@ -1163,9 +1170,7 @@ function drawEdgeArrow(c, x, y, z, label, alpha = 1) {
   const m = Math.max(Math.abs(nx) / 0.92, Math.abs(ny) / 0.85, 0.001);
   const sx = (nx / m + 1) / 2 * W, sy0 = Math.min((1 - ny / m) / 2 * H, (nx / m + 1) / 2 * W < 360 ? H - 300 : H), box = hudQuestBox(), sy = sx > box.left - 90 && sy0 < box.bottom + 78 ? box.bottom + 78 : sy0; // clear of the map and the objective
   if (alpha <= 0.02) return true; c.save(); c.globalAlpha = 0.85 * alpha;
-  c.save(); c.translate(sx, sy); c.rotate(a); c.lineWidth = 2; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,7,10,0.8)';
-  for (const w of [6, 2.6]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(6,7,10,0.65)' : BONE; c.beginPath(); c.moveTo(0, -9); c.lineTo(10, 0); c.lineTo(0, 9); c.stroke(); }
-  c.restore(); c.globalAlpha = alpha;
+  c.save(); c.translate(sx, sy); c.rotate(a); c.drawImage(edgeSign(), -11, -16, 32, 32); c.restore(); c.globalAlpha = alpha;
   c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 7; c.font = `500 ${19 * UIK}px 'Barlow Condensed', system-ui, sans-serif`; const lw = c.measureText(label).width / 2 + 14;
   overlayText(c, label, clamp(sx, lw, W - lw), clamp(sy + (sy > H / 2 ? -22 : 32), 20, H - 10), BONE, 17); c.restore();
   return true;
