@@ -658,6 +658,7 @@ function syncRealHero(u, w, p) {
   else if (w.cls === 'spear') holdSpear(R.hero, R.weapon, w, p.fin ? 0.8 : spearExtension(p, w), SPEAR_MIX);
   else holdWeapon(R.hero, R.weapon, w, p, R.realDt);
   if (R.heroPose) R.heroPose(); // js/page.js
+  if (footballOn()) fbHeroBody(); // js/match.js
   if (!bare && !isRanged(w) && w.cls !== 'hammer' && t > (p.fin ? 0.12 : w.cls === 'spear' ? 0.05 : 0.22) && R.swingSeen !== p.swingId) {
     R.swingSeen = p.swingId;
     addArc(p, w, p.fin ? 'spin' : w.cls === 'spear' ? 'thrust' : 'arc');
