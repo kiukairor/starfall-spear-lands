@@ -5,12 +5,15 @@
 - **A new Lumen.** Your ship is built anew: white porcelain, black glass, thin gold seams where she was mended, and two wings like the handles of a cup.
   She is the same new ship in every place and film of the game, with a real cockpit.
 - **Modern screens.** New lettering in the whole game, a new title page and a new pause page: *What to do now* comes first, and brightness is the first setting.
+  On the title page your hero now stands beside the new ship, before the great planet.
 - **Every world has a title of its own:** Haven Can Wait, Ice to Meet You, Kesh Me If You Can, Tree's a Crowd, Fangs for Coming, The Floor Is Lava, The Not So Super
   Toy World, MogeLi, and I Need Some Space. People still call the places by their old names.
 - **Football that feels right,** on Pyra and on the roof in MogeLi. The ball stays at your feet while you run and turn, every click does something, and a mark shows
   where the ball will go. You wear a bright red bib, your team passes to you, and a goal is worth seeing. A match on Pyra lasts about a minute or two.
 - **Better light on the older worlds.** Nights are no longer so black, colours are fuller, and things stand more firmly on the ground.
 - **Repaired:** after *Continue* or a landing the picture could be black for a moment. The red part of the health bar could run across the whole screen.
+  In the rowing boat the shore could hide the boat, and behind the sail buggy on Kesh other vehicles could stand before the camera; now you see where you go.
+  A landing right after a fight could keep the loading cover up for twenty seconds, because a last shockwave never ended behind it.
 
 ## New in v0.24.1
 
