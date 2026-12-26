@@ -58,13 +58,13 @@ const NUDGE = { key: '', t: 0, best: 1e9, said: 0, shown: 0, cam: null };
 function leadOn(dt, key, q, busy) {
   const L = NUDGE, p = G.player, d = q ? dist(q.x, q.y, p.x, p.y) / PX : 0; if (key !== L.key) Object.assign(L, { key, t: 0, best: d, said: 0, shown: 0 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; } if (L.cam) { leadCam(dt); return; }
   if (busy) { L.t = Math.min(L.t, 8); return; } if (G.combatT > 0 || hushed() || G.modal || Voice.now) return; L.t += dt; if (L.t > 15 && !L.said) { L.said = 1; setGoal(false, 0); }
-  if (L.t > 40 && !L.shown && q && lookMode() && !p.moving && G.time - (LOOK.hand ?? -9) > 1) { L.shown = 1; setGoal(false, 0); leadLook(q); }
+  if (L.t > 40 && !L.shown && q && lookMode() && !p.moving && G.time - (LOOK.handAt ?? -9) > 1) { L.shown = 1; setGoal(false, 0); leadLook(q); }
 }
 function leadLook(q) { // the view turns to the mark and comes back
   const L = NUDGE, x = q.x / PX, z = q.y / PX, e = R.camera.position; L.cam = { t: 0, y: R.cam.yaw, k: LOOK.tilt, a: angleTo(R.cam.yaw, Math.atan2(z - e.z, x - e.x)), up: clamp(Math.atan2(terrainY(x, z) + 1.2 - e.y, Math.hypot(x - e.x, z - e.z)), -0.5, 0.3) - LOOK.tilt };
 }
 function leadCam(dt) {
-  const C = NUDGE.cam; C.t += dt; if (LOOK.hand > G.time - 0.1 || G.cine || G.dialogue) { NUDGE.cam = null; return; } if (C.t < 3 && held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'q')) C.t = 3; const k = C.t < 3 ? easeIO(clamp(C.t / 1, 0, 1)) : 1 - easeIO(clamp((C.t - 3) / 0.9, 0, 1));
+  const C = NUDGE.cam; C.t += dt; if (LOOK.handAt > G.time - 0.1 || G.cine || G.dialogue) { NUDGE.cam = null; return; } if (C.t < 3 && held('w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'q')) C.t = 3; const k = C.t < 3 ? easeIO(clamp(C.t / 1, 0, 1)) : 1 - easeIO(clamp((C.t - 3) / 0.9, 0, 1));
   R.cam.yaw = C.y + C.a * k; LOOK.tilt = C.k + C.up * k; if (C.t >= 3.9) NUDGE.cam = null;
 }
 
