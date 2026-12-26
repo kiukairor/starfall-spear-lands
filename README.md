@@ -44,7 +44,8 @@ That is all: no build step, no server. A computer with a mouse and a keyboard is
 If it runs slowly it draws less by itself; the pause menu has *Beautiful*, *Balanced*, *Fast* and, for small old laptops, *Light* if you want to choose.
 Too dark on your screen? *Brightness* is on the title page and in the pause menu.
 
-**This is v0.23, "Limoges 2026".** The city on Earth has lost its year, and every job you finish brings a part of it home to today: white lamps, lit shops, people and cars of 2026. New heroes start in hoodie and sneakers, and Glacius is much easier to follow.
+**This is v0.24, "Guide me".** The game now tells you what to do, one thing at a time: a card says where to go and which key to press, small lights lead the way, and **Y** helps when you are stuck. It is on in every new game except on the hardest level; the pause menu switches it off.
+New in v0.23: the city on Earth has lost its year, and every job you finish brings a part of it home to today, with white lamps, lit shops, people and cars of 2026.
 Earth is the largest place in the game: a city in the rain with nine jobs, ten things on wheels, a boat, and nobody to fight.
 The story goes on there from the gate on Pyra; whoever has already seen the end finds a new first step in the old saved game.
 [Everything that is new](docs/CHANGES.md)
@@ -63,6 +64,7 @@ Keys are read by their **position**, so they are in the same place on QWERTY, AZ
 | Sneak | **V** |
 | Send your friends | **X** |
 | What do I do now? | **R** |
+| Show me where it is, help me (with the guide on) | **Y** |
 | Weapons | **1 to 9**, **Q** for the next one, **Tab** for all of them |
 | Gadget, change gadget | **F**, **T** |
 | Take an enemy's weapon, throw it | **G** |

@@ -1,5 +1,20 @@
 # What is new, version by version
 
+## New in v0.24, "Guide me"
+
+- **The game now tells you what to do, one thing at a time.** A card under the round map says where to go, how far it is and on which side, and it shows the key to
+  press as a key. Small lights on the ground lead the way. **Y** shows you the place. When you are really stuck, or have fallen three times, **Y** does the step for you.
+  It is on in every new game on *Stargazer* and *Explorer*; on *Starbreaker* it is offered once. A game you already have is asked once. The pause menu switches it on and off.
+- **The riddles wait for you** on *Stargazer* and *Explorer*, on every world: they are all still there, but they need no steady hand and hardly ever the right moment.
+  *Starbreaker* without the guide is as hard as before.
+- **E talks to the person the game sends you to,** also when a shop, the ship or somebody else is just as near.
+- **Dracofour and Zap walk round walls, trees and rocks** instead of through them. When they lose you, they come back from behind you.
+- **Limoges at the wheel:** people no longer gather right in front of your car. Bringing the bus home and delivering the plates take as long as before v0.23 again.
+- **Quicker** where many people are about, above all on *Fast* and *Light*. The pictures of people in the menu are ready sooner.
+- **Leaving the arrival film early** in Captain's mode shows a short loading cover instead of a picture that stands still.
+- **Repaired:** a game saved in the toy box opens there again. On Kesh a chest took the key E from the wooden arm beside it, and a game saved right after the
+  fourth cart waited for ever. In Limoges you can see that the bus shelter has glass.
+
 ## New in v0.23, "Limoges 2026"
 
 - **Limoges comes home to 2026.** Something took the year away from the city. Each job you finish brings a part of it back: the lamps turn white, shops light up,
