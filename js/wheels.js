@@ -222,7 +222,7 @@ function updateRoad(dt, k, raw) {
   if (k.kind !== 'boat' && earthAt(earthPlan().hole, x, z) < -0.2 && earthPlan().over[cellOf(x, z)] > 0.6 && !(k.air > 0.2) && !(k.deck > 0.3) && !k.hall && (landD(x, z) > 0.4 || k.overGap)) { k.gone = true; intoSeam(k); return; }
   stepSleeper(k, dt); p.hazardT -= dt; p.invuln -= dt; p.depth = 0; p.breath = BREATH;
 }
-// Somebody stands there. The car holds back by itself, as anybody would: walking pace beside people, and time to stop in front of them.
+// Somebody stands there. The car holds back by itself, as anybody would: walking pace close beside people, somewhat faster past those on the pavement, and time to stop in front of them.
 // Somebody stands before a bumper that wants to move and has nowhere to go but where they are: they take the nearest free piece of pavement, at a walk.
 function makeRoom(w, x, z, c, s, W, dt, way) {
   if (w.fixedPlace || !(dt > 0)) return; const at = (X, Z, e, f, m) => { const a = (X - x) * c + (Z - z) * s, b = Math.abs(-(X - x) * s + (Z - z) * c); return a > -W.len / 2 - e && a < W.len / 2 + f && b < W.wid / 2 + m; };

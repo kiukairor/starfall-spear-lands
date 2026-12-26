@@ -97,7 +97,7 @@ function stepCrowd(dt) {
   CROWD.cars = crowdCars(); if (CROWD.tick % 40 === 0) crowdQueues(); CROWD.tick++; CROWD.up = Math.max(0, (CROWD.up || 0) - dt); const rain = G.rain ? G.rain.k : 0, speed = Math.hypot(CROWD.hvx, CROWD.hvz); let gone = false;
   for (const w of L) {
     const dx = w.x - hx, dz = w.z - hz, d = w.hd = Math.hypot(dx, dz) + (roof ? w.cage || w.court !== undefined /* who waits at the football court: js/stranded.js */ ? 0 : 60 : w.court !== undefined ? 60 : 0); if (d > 55 && (CROWD.tick + w.id) % 4) continue; const h = d > 55 ? dt * 4 : dt; w.age += h;
-    if (d > 42 && !w.keep && !atWheel() && speed > 1.5 && dx * CROWD.hvx + dz * CROWD.hvz < 0 && (CROWD.tick + w.id) % 24 === 0) { w.off = true; gone = true; continue; } // you have gone on: they are needed in the street you are coming to
+    if (d > 42 && !w.keep && !atWheel() && speed > 1.5 && dx * CROWD.hvx + dz * CROWD.hvz < 0 && (CROWD.tick + w.id) % 24 === 0 && w.mode !== 'fixed' && crowdHidden(w.x, w.z)) { w.off = true; gone = true; continue; } // you have gone on: they are needed in the street you are coming to; but nobody goes while you look, and a queue stays whole
     if (!w.keep && (d > CROWD_OUT || w.age > 90 && d > 62 && (CROWD.tick + w.id) % 60 === 0 && crowdHidden(w.x, w.z, 125))) { w.off = true; gone = true; continue; }
     stepWalker(w, h, d, rain);
   }
