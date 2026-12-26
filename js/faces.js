@@ -50,9 +50,11 @@ const facesNamed = id => Object.values(FACES.who).filter(w => w.head && (w.world
 function facesCover(id) {
   const F = FACES, L = facesNamed(id); if (!L.length || !F.use || typeof faceWarm !== 'function' || READY.off) return; const t = performance.now(), key = GFX.quality + L.join(), g = F.kinds && F.kinds.key === key ? F.kinds.g : faceWarm(F.api, L);
   F.kinds = { key, g, n: 0 }; g.position.set(G.player.x / PX, -4, G.player.y / PX); g.traverse(o => { o.frustumCulled = false; }); R.scene.add(g); F.log.push(['cover', Math.round(performance.now() - t)]);
+  // Not before the surroundings are painted that shining things mirror: they are part of a program's name, and every one would be made twice.
+  const scene = R.scene, show = () => { g.visible = !!scene.environment || LIGHT.on; if (!g.visible && g.parent === scene) requestAnimationFrame(show); }; show();
 }
 function facesCoverOver() { const g = FACES.kinds && FACES.kinds.g; if (g && g.parent) g.parent.remove(g); }
-{ const was = window.readyBegin; window.readyBegin = function (name, o = {}) { const mine = facesNamed(name).length > 0; was(name, mine ? Object.assign({}, o, { last: [...o.last || [], facesCoverOver] }) : o); if (mine) try { facesCover(name); } catch (e) { console.warn('faces, behind the cover', e); facesCoverOver(); } }; }
+{ const was = window.readyBegin; window.readyBegin = function (name, o = {}) { const mine = facesNamed(name).length > 0; was(name, mine ? Object.assign({}, o, { last: [...o.last || [], () => { const g = FACES.kinds && FACES.kinds.g; if (g && !g.visible) { g.visible = true; return 'again'; } facesCoverOver(); }] }) : o); if (mine) try { facesCover(name); } catch (e) { console.warn('faces, behind the cover', e); facesCoverOver(); } }; }
 
 // ---------- On, off, and given back ----------
 function facesOn(q) { if (q.on) return; const i = q.lod ? LODS.indexOf(q.lod) : -1; if (i >= 0) LODS.splice(i, 1); if (q.lod) { q.lod.m.geometry = q.lod.hi; if (q.lod.sh) q.lod.sh.visible = false; } if (q.body) q.body.on(); if (q.head) q.head.on(); q.on = true; q.lv = ''; FACES.log.push([q.id, 'on', +q.d.toFixed(1)]); }
@@ -65,6 +67,7 @@ function facesFiles(name) { const F = FACES, W = FACE_WHO[name], L = [FACE_KIT, 
 function facesStep(dt) {
   const F = FACES, cam = R.camera, c = cam.position, A = F.api; F.began = performance.now(); if (F.waits.length) F.waits.splice(0).forEach(ok => ok()); if (!HUMANS.ready || typeof faceMake !== 'function') return;
   F.sees.setFromProjectionMatrix(F.cam.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const v of F.use && R.npcViews || []) { const w = F.who[v.npc.id], m = v.model; if (!w || m.userData.kind !== 'human') continue; m.getWorldPosition(F.p); L.push({ v, w, m, d: m.visible ? Math.hypot(F.p.x - c.x, F.p.y + hillAt(F.p.x, F.p.z) + 1.5 - c.y, F.p.z - c.z) : 99 }); }
+  if (!F.heard) { F.heard = true; R.renderer.domElement.addEventListener('webglcontextrestored', () => { F.level = ''; }); } // the card has forgotten everything, and the pictures are only there: all anew
   if (F.level !== GFX.quality) { F.level = GFX.quality; L.length = 0; } // another level of graphics: everybody is made anew for it
   for (const [m, q] of [...F.list]) if (!L.some(l => l.m === m)) { q.gone = true; if (q.state !== 'making') facesFree(q); } // the figure itself is gone: another world, or far away
   L.sort((a, b) => a.d - (F.list.get(a.m) && F.list.get(a.m).on ? 1.5 : 0) - b.d + (F.list.get(b.m) && F.list.get(b.m).on ? 1.5 : 0)); const most = F.most[GFX.quality] ?? 1; let warm = false;
