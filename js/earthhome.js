@@ -186,7 +186,10 @@ function homeThings() { const c = R.camera.position; if (typeof ETG !== 'undefin
 function homeThingForm(name) { // 'today_...': the artist's (assets/earthtoday.js)
   const id = name.slice(6), l = HOME_THINGS.indexOf(id), g = earthForm('earth_today', l, EARTH_FK); if (g) R.disposables.pop(); const M = earthPen();
   if (!g) return null; const A = g.attributes, n = A.position.count; for (let i = 0; i < n; i++) { for (let d = 0; d < 3; d++) { M.p.push(A.position.array[i * 3 + d]); M.n.push(A.normal.array[i * 3 + d]); } M.u.push(0, 0); for (let d = 0; d < 4; d++) { M.c.push(A.color.array[i * 4 + d]); M.k.push(A.aK.array[i * 4 + d]); } } M.i.push(...g.index.array); M.v = n;
-  if (id === 'shelter') { const w = 1.75, h = 0.31, y = 2.82, z = 0.812; earthQuad(M, [-w, y - h, z], [w, y - h, z], [w, y + h, z], [-w, y + h, z], [0, 0], [1, 0], [1, 1], [0, 1], [255, 255, 255], [6, 8, 0, 0]); }
+  if (id === 'shelter') { // nobody sees the glass (it would be a drawing of its own), so its white marks hung in the air beside people's heads: they are dim now and sit on a thin dark rail across each pane
+    for (let i = 0; i < n; i++) if (M.c[i * 4] === 188 && M.c[i * 4 + 1] === 194) for (let d = 0; d < 3; d++) M.c[i * 4 + d] = [116, 120, 124][d];
+    const rail = (x0, z0, x1, z1) => earthQuad(M, [x0, 1.035, z0], [x1, 1.035, z1], [x1, 1.072, z1], [x0, 1.072, z0], [0, 0], [1, 0], [1, 1], [0, 1], [50, 53, 57], [9, 0, 0, 0]); rail(-1.95, -0.67, 1.95, -0.67); rail(1.95, -0.682, -1.95, -0.682); rail(-1.976, 0.56, -1.976, -0.65); rail(-1.988, -0.65, -1.988, 0.56);
+    const w = 1.75, h = 0.31, y = 2.82, z = 0.812; earthQuad(M, [-w, y - h, z], [w, y - h, z], [w, y + h, z], [-w, y + h, z], [0, 0], [1, 0], [1, 1], [0, 1], [255, 255, 255], [6, 8, 0, 0]); }
   return { p: new Float32Array(M.p), n: new Int8Array(M.n), c: new Uint8Array(M.c), k: new Uint8Array(M.k), i: M.i, u: new Float32Array(M.u), v: M.v };
 }
 // The screen over a shelter: our own letters on black. The day is on it from the moment its street is home (design 2.9).
