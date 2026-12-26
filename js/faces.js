@@ -4,13 +4,13 @@
 //   FACES.who[id] = { head: 'awa', body: null }     people of R.npcViews who have something new
 //   facesStep()                                     once per picture, after everybody has been moved and before the picture is drawn
 //   A part (js/look-face.js: faceMake, js/look-body.js: bodyMake) has: meshes() as a list of now, on(), off(), step(dt, api), level(fine, step), free()
-// Distances in metres from the camera. load: fetched and made. on: exchanged where one can see it. hid: exchanged while the person is outside the picture. off: back to the old one, a little earlier while nobody looks (so never to and fro at one place). drop: given back
-const FACES = { who: { awa: { head: 'awa' } }, load: 34, on: 9, hid: 14, off: 16, drop: 44, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 8, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
+// Distances in metres from the camera. file: its file is read. load: made. on: exchanged where one can see it. hid: exchanged while the person is outside the picture. off: back to the old one, a little earlier while nobody looks (so never to and fro at one place). drop: given back
+const FACES = { who: { awa: { head: 'awa' } }, file: 70, load: 46, on: 18, hid: 24, off: 26, drop: 56, most: { light: 1, low: 2, mid: 2, high: 3 }, piece: 6, began: 0, list: new Map(), making: null, t: 0, waits: [], files: {}, use: true, log: [], cam: new THREE.Matrix4(), sees: new THREE.Frustum(), ball: new THREE.Sphere(new THREE.Vector3(), 0.7), p: new THREE.Vector3() };
 FACES.api = {
   load: src => FACES.files[src] || (FACES.files[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => { delete FACES.files[src]; no(new Error('not there: ' + src)); }; document.head.appendChild(s); })),
   get level() { return GFX.quality; }, get lite() { return GFX.quality === 'light'; },
   // Between two pieces of work: goes on at once while this picture has time left, otherwise in the next one.
-  breath: () => (performance.now() - FACES.t < FACES.piece ? Promise.resolve() : new Promise(ok => FACES.waits.push(() => Promise.resolve().then(() => { FACES.t = performance.now(); ok(); }) /* once the picture is drawn: then the time of the next pieces begins */))),
+  breath: () => (performance.now() - FACES.t < FACES.piece ? Promise.resolve() : new Promise(ok => FACES.waits.push(() => Promise.resolve().then(() => { const F = FACES, t = performance.now(); F.piece = clamp(12 - (t - F.began), F.near ? 6 : 3, 9); F.t = t; ok(); }) /* once the picture is drawn: what is left of its sixtieth of a second is for the next pieces */))),
 };
 const facesUnseen = m => { const s = FACES.ball; m.getWorldPosition(s.center); s.center.y += hillAt(s.center.x, s.center.z) + 1.1; s.radius = 1.6; return !FACES.sees.intersectsSphere(s); };
 const facesSpeaks = id => TALK.who === id && TALK.k > 0 || typeof Voice === 'object' && !!Voice.now && Voice.now.who === id;
@@ -61,19 +61,21 @@ function facesBare(q) { if (q.lod && !LODS.includes(q.lod)) { q.lod.lost = 0; LO
 function facesFree(q) { if (q.on) facesOff(q); for (const k of ['head', 'body']) { if (q[k]) q[k].free(); q[k] = null; } q.gone = true; if (FACES.list.get(q.m) === q) FACES.list.delete(q.m); FACES.log.push([q.id, 'free']); }
 
 // ---------- Every picture ----------
+function facesFiles(name) { const F = FACES, W = FACE_WHO[name], L = [FACE_KIT, W.file, W.voice].filter(f => f && !F.files[f]); if (L.length && !F.reading) { F.reading = true; const over = () => { F.reading = false; }; F.api.load(L[0]).then(over, over); } } // one after the other: each is read in one go
 function facesStep(dt) {
-  const F = FACES, cam = R.camera, c = cam.position, A = F.api; if (F.waits.length) F.waits.splice(0).forEach(ok => ok()); if (!HUMANS.ready || typeof faceMake !== 'function') return;
+  const F = FACES, cam = R.camera, c = cam.position, A = F.api; F.began = performance.now(); if (F.waits.length) F.waits.splice(0).forEach(ok => ok()); if (!HUMANS.ready || typeof faceMake !== 'function') return;
   F.sees.setFromProjectionMatrix(F.cam.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const v of F.use && R.npcViews || []) { const w = F.who[v.npc.id], m = v.model; if (!w || m.userData.kind !== 'human') continue; m.getWorldPosition(F.p); L.push({ v, w, m, d: m.visible ? Math.hypot(F.p.x - c.x, F.p.y + hillAt(F.p.x, F.p.z) + 1.5 - c.y, F.p.z - c.z) : 99 }); }
+  if (F.level !== GFX.quality) { F.level = GFX.quality; L.length = 0; } // another level of graphics: everybody is made anew for it
   for (const [m, q] of [...F.list]) if (!L.some(l => l.m === m)) { q.gone = true; if (q.state !== 'making') facesFree(q); } // the figure itself is gone: another world, or far away
   L.sort((a, b) => a.d - (F.list.get(a.m) && F.list.get(a.m).on ? 1.5 : 0) - b.d + (F.list.get(b.m) && F.list.get(b.m).on ? 1.5 : 0)); const most = F.most[GFX.quality] ?? 1; let warm = false;
   L.forEach((l, i) => {
-    let q = F.list.get(l.m); const mine = i < most; if (!q) { if (!mine || l.d > F.load || F.making) return; const parts = new Set(); l.m.traverse(o => { if (o.isMesh) parts.add(o); }); q = { id: l.v.npc.id, m: l.m, w: l.w, parts, on: false, d: l.d }; F.list.set(l.m, q); facesMake(q); }
+    let q = F.list.get(l.m); const mine = i < most; if (i < most + 1 && l.d < F.file && l.w.head && FACE_WHO[l.w.head]) facesFiles(l.w.head); if (!q) { if (!mine || l.d > F.load || F.making) return; const parts = new Set(); l.m.traverse(o => { if (o.isMesh) parts.add(o); }); q = { id: l.v.npc.id, m: l.m, w: l.w, parts, on: false, d: l.d }; F.list.set(l.m, q); facesMake(q); }
     q.d = l.d; if (q.state === 'warm' && !warm) { warm = true; if (facesWarm(q)) { q.state = 'ready'; F.log.push([q.id, 'ready', +q.d.toFixed(1)]); } } if (q.state !== 'ready') return;
     if (!q.on) { if (mine && !(TALK.k > 0 && TALK.who === q.id && !facesUnseen(q.m)) && (q.d < F.on || q.d < F.hid && facesUnseen(q.m))) facesOn(q); else if (q.d > F.drop || !mine && L.length > most && performance.now() - q.left > 20000) { facesFree(q); return; } }
     else if (!facesSpeaks(q.id) && (!mine || q.d > F.off || q.d > F.hid + 0.7 && facesUnseen(q.m))) facesOff(q);
     if (q.on) facesLive(q, dt, A);
   });
-  if (L.length || F.list.size) LKF.time.value += dt;
+  F.near = !!F.making && F.making.d < 18; if (L.length || F.list.size) LKF.time.value += dt;
 }
 function facesLive(q, dt, A) {
   const e = q.d * Math.tan(R.camera.fov * Math.PI / 360) / 0.287, s = e < 1.9 ? 0 : e < 12 ? 1 : 2, f = faceFine(A), k = f + ' ' + s; // how near it looks through this lens (the numbers of js/look-face.js are for one of 32 degrees)
