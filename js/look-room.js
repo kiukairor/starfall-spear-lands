@@ -1,4 +1,4 @@
-// LOOK 1, the side release that shows five faces, one ship and two streets, made as well as we can, beside what the game has today.
+// LOOK 1, the side release that shows nine faces, one ship and two streets, made as well as we can, beside what the game has today.
 // look.html loads all the files of the game and then this one. No title, no story, and no save: look.html gives the page a store of its own that is thrown away with it.
 // Everything is drawn by the game's own renderer and its own chain of pictures (js/gfx.js: renderScene), so what is seen here is what the game would show.
 //
