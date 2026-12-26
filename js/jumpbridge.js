@@ -19,6 +19,12 @@ function stepLeaf(k, dt) {
   k.stick = (easyWay() === 0 || helpOf('e_jump') > 0) && !heavy && earthJob === 'e_jump' && a > -14 && a < BLADE.far && along > 3; // on the easiest level, and for whoever has fallen once, the old cab's pedal sticks: whoever has started gets over
   k.overGap = a > BLADE.tip && a < BLADE.far - 0.6; if (k.air > 0.4 && a > BLADE.tip - 1.5) { k.airG = BLADE.g[helpOf('e_jump') > 1 ? 0 : easyWay()]; if (!k.fly) { k.fly = 1; k.v0 = v; k.tough = true; roadNow('E131'); if (typeof scoreHush === 'function') scoreHush(2.4); } } else if (k.fly === 1 && !(k.air > 0)) { if (a > BLADE.far - 0.6) { k.fly = 2; BLADE.done = 1.3; } k.airG = undefined; if (k.job !== 'e_bus') k.tough = false; }
 }
+// The run-up is kept free of people: a car goes at a walk beside anybody who is nearer than a metre and a half, and nobody gets over at a walk. On the two easier levels, and for whoever has fallen once, they stand at the sides and watch.
+function leafFree(dt) {
+  if (!(dt > 0) || easyWay() > 1 && !(helpOf('e_jump') > 0)) return; for (const w of CROWD.list) { if (w.fixedPlace || w.mode === 'with') continue; const a = leafA(w.x, w.z), b = leafB(w.x, w.z), on = a > -3 && a < 40 && Math.abs(b) < 7; if (!on && (a < -124 || a > -3 || b < -2.5 || b > 4.9)) continue;
+    const free = s => landD(w.x - BLADE.s * s * 1.2, w.z + BLADE.c * s * 1.2) < -0.3, s = on ? 0 : b < 1.2 && free(-1) || !free(1) && free(-1) ? -1 : free(1) ? 1 : 0, back = s ? 0 : -1, g = 1.9 * dt, dx = BLADE.c * back - BLADE.s * s, dz = BLADE.s * back + BLADE.c * s; // to the nearer side; from the leaf itself back into the street
+    w.x += dx * g; w.z += dz * g; w.v = 1.9; w.a = Math.atan2(dx, dz); w.step += g; w.lift = 1; w.led = 0.3; }
+}
 const stepPassed = dt => { if (BLADE.done > 0 && (BLADE.done -= dt) <= 0) leafPassed(); }; // also when the car did not survive its landing: a vessel has passed
 function leafPassed() { if (earthProg().done.e_jump) return; leafOpen(true); if (canPlay()) for (let i = 0; i < 4; i++) { voice('sine', 880, 874, 1.5, 0.07, i * 0.55, 0.3, 0.003); voice('sine', 2210, 2190, 0.7, 0.025, i * 0.55, 0.3, 0.002); } if (typeof EW !== 'undefined') remark(EW.E132); if (earthJob && earthJob !== 'e_jump') { const was = earthJob; void was; } jobDone('e_jump'); }
 // The run-up begins in the street of the warehouses. Something with enough under its bonnet stands there.
@@ -39,7 +45,7 @@ function leafWay(dt) {
 Object.assign(jobs.e_jump, {
   reach: 230, anchor: () => ({ x: BLADE.x - BLADE.c * 60, z: BLADE.z - BLADE.s * 60 }), free: () => true,
   begin() { if (BLADE.open) leafOpen(false); leafCar(); WHEELS.jobDrive = true; if (G.rain.k > 0.72) wheelOnce('E096'); }, // in lighter rain it holds better
-  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafWay(dt); if (roadRide() || WHEELS.falling || JW.cut) { this.foot = this.told = 0; this.car = null; return; } if ((this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); }
+  step(dt) { if ((this.c = (this.c || 0) - dt) <= 0) { this.c = 1; for (let a = 8; a < 130; a += 16) trafficClear(BLADE.x - BLADE.c * a, BLADE.z - BLADE.s * a, 9, 1.6); trafficClear(674, 246, 14, 1.6); } leafFree(dt); leafWay(dt); if (roadRide() || WHEELS.falling || JW.cut) { this.foot = this.told = 0; this.car = null; return; } if ((this.t = (this.t || 0) - dt) <= 0) { this.t = 6; leafCar(); }
     if ((this.foot = (this.foot || 0) + dt) > 2.5 && !this.told) { this.told = 1; const x = G.player.x / PX, z = G.player.y / PX, c = WHEELS.list.find(c => c.leaf && !c.dead), W = c && cityWay(x, z, c.x, c.z, 170); this.car = W && W.len < 150 ? c : carOnFoot(x, z) || (carForYou(0, 12) ? carOnFoot(x, z) : null); if (this.car) earthHelp(); } }, // the cab is broken, or left: the way to the next one is shown, once. On the far side of the water any car will do
   way() { const c = this.car; return roadRide() || !c || c.dead ? null : { x: c.x, z: c.z, by: RIDE_BY }; },
   drop() { WHEELS.jobDrive = false; }, skip() { WHEELS.jobDrive = false; leafOpen(true); jobDone('e_jump'); },
