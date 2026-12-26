@@ -389,7 +389,7 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 #hotbar:not(.open) .slot.active .slot-name { opacity: 0.8; }
 .slot-uses { position: absolute; bottom: 65px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 15px; color: var(--gold); }
 #hud-bonus { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
-.bonus-row { font-size: 16px; font-weight: 500; padding-left: 9px; border-left: 1px solid var(--brass); }
+.bonus-row { font-size: var(--lead2); font-weight: 500; line-height: 1.25; width: max-content; max-width: 44vw; padding: 3px 11px 4px 9px; border-left: 1px solid var(--brass); background: rgba(10, 11, 14, 0.62); }
 
 .arsenal-panel { width: 900px; }
 .tabs { display: flex; gap: 6px; }
