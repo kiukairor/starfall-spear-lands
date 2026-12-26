@@ -54,8 +54,8 @@ function lpicMake() {
       float gl = pow(clamp(0.18 / max(around, 0.004), 0.12, 12.0), local); c *= exp0 * gl; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, sat0), 0.0);
       c = 0.18 * pow(c / 0.18 + 1e-5, vec3(con)); float m = max(c.r, max(c.g, c.b)) + 1e-5; vec3 a = lpCurve(c * 0.72), b = c / m * lpCurve(vec3(m * 0.72)); b = mix(b, vec3(1.0), pow(clamp(b.r * 0.33 + b.g * 0.34 + b.b * 0.33, 0.0, 1.0), 4.0) * 0.5); c = clamp(mix(a, b, 0.45), 0.0, 1.0);
       float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(cool, warm, smoothstep(0.02, 0.45, y)); c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }`;
-  const F = P.film; P.last = M({ tScene: U(null), tAO: U(null), tDepth: U(null), proj: U(P.proj), px: U(P.px), tG1: U(null), tG2: U(null), glow: U(0.05), haze: U(new THREE.Vector4(0, 0, 0, 0)), aoK: U(1), time: U(0), exp0: F.exp, con: F.con, sat0: F.sat, local: F.local, warm: F.warm, cool: F.cool, toe: F.toe, edgeDark: F.edgeDark, grain: F.grain, tLens: U(null), lens: U(0), aoPx: U(new THREE.Vector2()), flash: U(new THREE.Vector4()) }, `${LP_DEPTH} ${P.head}
-    uniform highp sampler2D tAO; uniform sampler2D tScene, tG1, tG2, tLens; uniform vec2 px, aoPx; uniform vec4 haze, flash; uniform float glow, aoK, lens; varying vec2 vUv;
+  const F = P.film; P.last = M({ tScene: U(null), tAO: U(null), tDepth: U(null), proj: U(P.proj), px: U(P.px), tG1: U(null), tG2: U(null), glow: U(0.05), halo: U(new THREE.Vector2(0.11, 0.55)), haze: U(new THREE.Vector4(0, 0, 0, 0)), aoK: U(1), time: U(0), exp0: F.exp, con: F.con, sat0: F.sat, local: F.local, warm: F.warm, cool: F.cool, toe: F.toe, edgeDark: F.edgeDark, grain: F.grain, tLens: U(null), lens: U(0), aoPx: U(new THREE.Vector2()), flash: U(new THREE.Vector4()) }, `${LP_DEPTH} ${P.head}
+    uniform highp sampler2D tAO; uniform sampler2D tScene, tG1, tG2, tLens; uniform vec2 px, aoPx; uniform vec4 haze, flash; uniform float glow, aoK, lens; uniform vec2 halo; varying vec2 vUv;
     float lpL(vec2 o) { vec3 q = texture2D(tScene, vUv + o * px).rgb * exp0; float l = dot(q, vec3(0.3, 0.6, 0.1)); return l / (0.22 + l); }
     vec3 lpT(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); } vec3 lpI(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.004); }
     void main() {
@@ -82,7 +82,7 @@ function lpicMake() {
 #else
       vec3 g1 = texture2D(tG1, vUv).rgb, g2 = texture2D(tG2, vUv).rgb; float around = dot(g2, vec3(0.2126, 0.7152, 0.0722)) * exp0;
       if (haze.x > 0.0) { float a = (1.0 - exp(-max(d - haze.y, 0.0) * haze.x)) * haze.z; c = mix(c, g2, a); }
-      c = mix(c, g1, glow) + max(g1 + g2 * 0.5 - 0.55 / exp0, 0.0) * glow * 1.5; // the air round a lamp
+      c = mix(c, g1, glow) + max(g1 + g2 * 0.5 - halo.y / exp0, 0.0) * halo.x; // the air round a lamp
 #endif
       c = lpFilm(c, around); c *= 1.0 - smoothstep(0.16, 0.72, r2) * edgeDark;
       c += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain * (1.6 - dot(c, vec3(0.33))); c = mix(c, flash.rgb, flash.a); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -92,9 +92,9 @@ function lpicSize() { // half size for shadows and the first glow, then halves o
   const P = LPIC, w = POST.w, h = POST.h, R2 = P.rt; if (P.w === w && P.h === h) return; P.w = w; P.h = h; const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2); R2.ao.setSize(hw, hh); R2.ao2.setSize(hw, hh); let a = hw, b = hh; for (let i = 0; i < 6; i++) { R2.g[i].setSize(Math.max(2, a), Math.max(2, b)); if (i < 5) R2.u[i].setSize(Math.max(2, a), Math.max(2, b)); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
   P.px.set(1 / w, 1 / h); P.last.uniforms.aoPx.value.set(1 / hw, 1 / hh);
 }
-// What a room wants from the new picture: api.look({ pic: { exp, con, sat, local, warm, cool, glow, haze: [how thick, from where, how much], ao, size: [near, far] } }).
-const LP_USUAL = { exp: 1, con: 1.12, sat: 1.06, local: 0.2, warm: [1.02, 1, 0.975], cool: [0.94, 1, 1.09], glow: 0.075, haze: [0, 0, 0], ao: 1, size: [0.35, 1.6], edge: 0.24 }, LP_TOWN = { exp: 1.75, con: 1.32, sat: 1.22, local: 0.2, warm: [1.05, 1, 0.95], cool: [0.90, 0.99, 1.13], glow: 0.07, haze: [0.010, 6, 0.40], ao: 1, size: [0.4, 2.2], edge: 0.2 };
-const LP_ROOM = { face: { sat: 0.86, con: 1.05, local: 0.16, warm: [1.005, 1, 0.99], cool: [0.96, 1, 1.05] }, street: { haze: [0.013, 10, 0.42], glow: 0.09 } }; // what a room gets from here, unless it says otherwise itself
+// What a room wants from the new picture: api.look({ pic: { exp, con, sat, local, warm, cool, glow, halo: [how strong the light round a lamp, from which brightness on], haze: [how thick, from where, how much], ao, size: [near, far] } }).
+const LP_USUAL = { exp: 1, con: 1.12, sat: 1.06, local: 0.2, warm: [1.02, 1, 0.975], cool: [0.94, 1, 1.09], glow: 0.075, halo: [0.11, 0.55], haze: [0, 0, 0], ao: 1, size: [0.35, 1.6], edge: 0.24 }, LP_TOWN = { exp: 1.75, con: 1.32, sat: 1.22, local: 0.2, warm: [1.05, 1, 0.95], cool: [0.90, 0.99, 1.13], glow: 0.07, halo: [0.11, 0.55], haze: [0.010, 6, 0.40], ao: 1, size: [0.4, 2.2], edge: 0.2 };
+const LP_ROOM = { ship: { local: 0.04, glow: 0.05, halo: [0.7, 0.22] }, face: { sat: 0.86, con: 1.05, local: 0.16, warm: [1.005, 1, 0.99], cool: [0.96, 1, 1.05] }, street: { haze: [0.013, 10, 0.42], glow: 0.09 } }; // what a room gets from here, unless it says otherwise itself
 function lpicWants() { const A = LKR.draw, w = Object.assign({}, A ? LP_USUAL : LP_TOWN, A && LP_ROOM[LKR.id], A && A.film.pic), F = LPIC.film; F.exp.value = R.renderer.toneMappingExposure * w.exp; F.con.value = w.con; F.sat.value = w.sat * (A ? A.film.sat ?? 1 : 1); F.local.value = w.local; F.warm.value.set(...w.warm); F.cool.value.set(...w.cool); F.edgeDark.value = w.edge; return w; }
 const lpicOn = () => LPIC.side[lookOld() ? 'old' : 'now'] && !!POST.w && !G.flight;
 function lpicDraw() {
@@ -111,7 +111,7 @@ function lpicDraw() {
   // the lens of a conversation, as before (js/gfx.js)
   const A = LKR.draw, B = A && A.film.blur, lens = L.post && (B || typeof TALK !== 'undefined' && !A && TALK.k > 0.15) ? B ? B.much ?? 1 : TALK.k * TALK.k : 0; u.lens.value = lens > 0.02 ? 1 : 0;
   if (lens > 0.02) { if (!POST.f) POST.f = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }); if (POST.f.width !== POST.g.width || POST.f.height !== POST.g.height) POST.f.setSize(POST.g.width, POST.g.height); const q = POST.lens.uniforms; q.tDiffuse.value = POST.rt.texture; q.tDepth.value = POST.rt.depthTexture; q.px.value.set(1 / POST.f.width, 1 / POST.f.height); q.proj.value.set(c.near, c.far); q.at.value.set(Math.max(0.3, B ? B.at : c.position.distanceTo(TALK.look)), lens, 0.02); drawPass(POST.lens, POST.f); u.tLens.value = POST.f.texture; }
-  u.tScene.value = POST.rt.texture; u.tDepth.value = POST.rt.depthTexture; u.glow.value = off.glow ? 0 : w.glow; u.haze.value.set(off.air ? 0 : w.haze[0], w.haze[1], w.haze[2], 0); u.time.value = GFX.clock; { const f = POST.comp.uniforms.flash; if (f) u.flash.value.copy(f.value); }
+  u.tScene.value = POST.rt.texture; u.tDepth.value = POST.rt.depthTexture; u.glow.value = off.glow ? 0 : w.glow; u.halo.value.set(off.glow ? 0 : w.halo[0], w.halo[1]); u.haze.value.set(off.air ? 0 : w.haze[0], w.haze[1], w.haze[2], 0); u.time.value = GFX.clock; { const f = POST.comp.uniforms.flash; if (f) u.flash.value.copy(f.value); }
   if (off.film) P.film.local.value = 0; if (P.show) { if (!P.grey) P.grey = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: LP_VERT, fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(t, vUv).rrr, 1.0); }', depthTest: false, depthWrite: false }); P.grey.uniforms.t.value = P.show === 'old' ? POST.o.texture : P.rt.ao.texture; drawPass(P.grey, null); return; } /* the contact shadows alone */ drawPass(P.last, null);
 }
 { const was = window.drawAll; window.drawAll = function () { if (lpicOn()) lpicDraw(); else was.apply(this, arguments); }; }
