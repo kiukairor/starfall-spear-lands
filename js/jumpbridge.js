@@ -26,12 +26,12 @@ const leafFalls = () => (earthProg().tries || {}).e_jump || 0; // counted on eve
 function leafPeople(dt) {
   if (!(dt > 0)) return; const on = LEAFP.on = LEAFP.on || easyWay() < 2 || leafFalls() > LEAFP.tries; if (!on) return;
   for (const w of CROWD.list) {
-    const x0 = w.leafX, z0 = w.leafZ; w.leafX = w.x; w.leafZ = w.z; if (w.fixedPlace || w.mode === 'with') continue; const a = leafA(w.x, w.z), b = leafB(w.x, w.z); if (!inLeafWay(a, b)) { w.leafT = 0; continue; }
+    const x0 = w.leafX, z0 = w.leafZ; w.leafX = w.x; w.leafZ = w.z; if (w.fixedPlace || w.mode === 'with') continue; const a = leafA(w.x, w.z), b = leafB(w.x, w.z); if (!inLeafWay(a, b)) continue;
     const a0 = x0 === undefined ? a : leafA(x0, z0), b0 = x0 === undefined ? b : leafB(x0, z0);
     if (!inLeafWay(a0, b0)) { // the step before this one was outside: it is held at the edge, and the feet with it
       const along = !inLeafWay(a, b0), to = along ? [a, b0] : [a0, b0], d = Math.hypot(a - a0, b - b0), left = along ? Math.abs(a - a0) : 0; w.x = w.leafX = BLADE.x + BLADE.c * to[0] - BLADE.s * to[1]; w.z = w.leafZ = BLADE.z + BLADE.s * to[0] + BLADE.c * to[1]; w.step -= d - left; w.v = left / dt; leafSide(w);
-      { const da = along ? Math.sign(a - a0) : Math.sign(a0 - a), db = along ? Math.sign(b0 - b) * 0.6 : 0; crowdTurn(w, Math.atan2(BLADE.c * da - BLADE.s * db, BLADE.s * da + BLADE.c * db), dt * 7); } // in the middle of a crossing they only follow their nose: it is turned along the edge
-      if (left < d * 0.4 && (w.leafT = (w.leafT || 0) + dt) > 0.5) { w.leafT = 0; w.side = -w.side; w.free = 3; } continue; // no way on: they turn round
+      const da = along ? Math.sign(a - a0) : Math.sign(a0 - a), db = along ? Math.sign(b0 - b) * 0.6 : 0, dx = BLADE.c * da - BLADE.s * db, dz = BLADE.s * da + BLADE.c * db; crowdTurn(w, Math.atan2(dx, dz), dt * 7); // in the middle of a crossing they only follow their nose: it is turned along the edge
+      if (left < d * 0.4) { crowdField(w.x, w.z); w.side = cwG[0] * dz - cwG[1] * dx < 0 ? -1 : 1; w.free = 3; } continue; // no way on: they turn round, and from now on their own way along the houses leads back as well
     }
     const free = s => [1.2, 2.4].every(q => landD(w.x - BLADE.s * s * q, w.z + BLADE.c * s * q) < -0.3), way = a > -3 ? 0 : (w.leafGo = w.leafGo || (b < 0.4 ? (free(-1) ? -1 : 1) : free(1) ? 1 : -1)), back = way ? 0 : -1, g = 1.9 * dt, dx = BLADE.c * back - BLADE.s * way, dz = BLADE.s * back + BLADE.c * way; // led out: to the nearer side, from the leaf back into the street
     if (landD(w.x + dx * 0.5, w.z + dz * 0.5) > -0.3) { w.leafGo = -way; continue; } w.x = w.leafX = w.x + dx * g; w.z = w.leafZ = w.z + dz * g; w.v = 1.9; crowdTurn(w, Math.atan2(dx, dz), dt * 9); w.step += g; w.lift = 1; w.led = 0.1; leafSide(w);

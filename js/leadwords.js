@@ -2,6 +2,7 @@
 // done already. Nothing here says what will happen. Where a light or a sound is the task itself, the words say so and the mark waits a little.
 const heroNear = (q, m) => !!q && Math.hypot(G.player.x / PX - q.x, G.player.y / PX - q.z) < m;
 const pressHere = what => `Press ${K('e')} ${what}`;
+const signIs = re => !!G.nearPlace && re.test(G.nearPlace.text || ''); // "press E" stands here exactly when the game offers it: a reach of its own (1.7 m here, 1.75 m there) left whoever does what the line says standing before the thing
 // The place at hand, if it belongs to the task: not the kart under its sheet, not a lamp on the way.
 const taskPlace = () => { const q = G.nearPlace; return q && !/sheet|and drive|lantern|light it|sit down|play a/.test(q.text || '') ? q : null; };
 
@@ -15,18 +16,18 @@ Object.assign(LEADS, {
   v_cub: { busy: () => greenThere() && !!GREEN.C && (GREEN.C.pass > 0 || G.sneak), done: () => greenDone('v_cub'), now() {
     if (!greenThere()) return ''; const C = GREEN.C || {}, q = GREEN.cub; if (C.pass || C.gone > 0) return C.pass ? 'Keep still. It walks past you' : 'Wait. It comes back'; if (!heroNear({ x: q.hx, z: q.hz }, 9)) return 'Go to the eyes in the ferns';
     return !G.sneak ? `Press ${K('v')} to crouch` : LINE.heroV > 0.35 ? 'Stop. Do not move' : 'Keep still. It comes closer'; } },
-  v_drum: { busy: () => DRUM.on, done: () => greenDone('v_drum'), now: () => (DRUM.on ? drumWords() : greenThere() && heroNear(greenDrumAt(), 1.7) ? pressHere('to sit down and drum') : 'Go to the free drum') },
+  v_drum: { busy: () => DRUM.on, done: () => greenDone('v_drum'), now: () => (DRUM.on ? drumWords() : greenThere() && signIs(/^sit down/) ? pressHere('to sit down and drum') : 'Go to the free drum') },
   v_lily: { busy: () => underWater(), done: () => (greenChapter().lily ? ['The blue lily', ...greenDone('v_lily')] : greenDone('v_lily')), now() {
     if (!greenThere()) return ''; const c = greenChapter(), H = GREEN.H; if (c.lily) return c.lily === 1 ? 'Carry the lily to the hive' : 'Look. They wake up'; if (!(H && H.saw) && !underWater()) return 'Go to the hive';
     const L = greenLake(), f = L && lakeFinds(L).find(o => o.id === 'vl_lily'), at = f && { x: f.x / PX, z: f.y / PX }; if (G.nearPlace && /lily/.test(G.nearPlace.text || '')) return pressHere('to pick the blue lily'); return !heroNear(at, 2.2) ? (G.player.depth > 0.6 ? 'Swim to the drone over the water' : 'Follow the drone to the lake') : `Hold ${K(' ')} to dive`; } },
-  v_hide: { done: () => greenDone('v_hide'), at() { const q = redHood(); return greenThere() && heroNear(greenSpot('ring'), 9) && q && LED.t > 14 ? at2(q, 'The red light') : null; }, now() {
-    if (!greenThere() || !heroNear(greenSpot('ring'), 9)) return 'Go to the Quiet Ring'; const q = redHood(); return q && heroNear(q, 1.7) ? pressHere('to kneel') : 'Go to a hood with a red light in it'; } },
+  v_hide: { done: () => greenDone('v_hide'), at() { const q = redHood(); if (!greenThere() || !heroNear(greenSpot('ring'), 9) || !q) return null; if (LED.t > 14) LEADS.v_hide.red = q; const r = LEADS.v_hide.red; /* once shown it stays until this one is found: the clock starts anew with every step towards it */ return r && !r.found && !lineHas(r) && GREEN.spores.includes(r) ? at2(r, 'The red light') : null; }, now() {
+    if (!greenThere() || !heroNear(greenSpot('ring'), 9)) return 'Go to the Quiet Ring'; const q = redHood(); return q && heroNear(q, 1.75) && signIs(/^kneel/) ? pressHere('to kneel') : 'Go to a hood with a red light in it'; } },
   v_itch: { busy: () => !!GREEN.M && (GREEN.M.pulling > 0 || GREEN.M.kneel > 0), done: () => greenDone('v_itch'), now() {
-    const M = GREEN.M, s = greenThere() && mossSpotNow(); if (M && M.kneel) return 'Look. It goes down'; if (M && M.on) return s && heroNear(s, 1.5) ? `Hold ${K('e')} to pull the thorn out` : 'Go to the thorn'; return G.nearPlace && G.nearPlace.text === 'climb' ? pressHere('to climb its tail') : M && M.tail > 0 && M.tail < 2.6 ? 'Wait. The tail comes down' : 'Go to its tail'; } },
+    const M = GREEN.M, s = greenThere() && mossSpotNow(); if (M && M.kneel) return 'Look. It goes down'; if (M && M.on) return s && signIs(/^hold on, and pull/) ? `Hold ${K('e')} to pull the thorn out` : 'Go to the thorn'; return G.nearPlace && G.nearPlace.text === 'climb' ? pressHere('to climb its tail') : M && M.tail > 0 && M.tail < 2.6 ? 'Wait. The tail comes down' : 'Go to its tail'; } },
   v_pot: { done: () => greenDone(''), now: () => (GREEN.Pt && GREEN.Pt.on ? 'Wait. They stand round the pot' : 'Go to the pot') },
   v_queen: { at: () => (GREEN.Q && GREEN.Q.part === 'fight' ? blightMark() : null), busy: () => !!GREEN.Q && !['wait', 'chase', 'drum', 'pull'].includes(GREEN.Q.part) || DRUM.on, now() {
-    const Q = GREEN.Q; if (!Q || Q.part === 'wait') return 'Go to the Queen'; if (Q.part === 'chase') return Q.run || Q.after ? 'Look. The panther runs' : `Press ${K('x')} to whistle`; if (Q.part === 'drum') return DRUM.on ? drumWords() : Q.slowed ? 'Listen. She grows calm' : heroNear(Q.drumAt, 1.9) ? pressHere('to drum') : 'Go to your drum';
-    if (Q.part === 'pull') return !Q.rope ? 'Wait. A vine comes down' : heroNear({ x: GREEN.vine.position.x, z: GREEN.vine.position.z }, 2.1) ? pressHere('to pull the vine') : 'Go to the vine'; if (Q.part === 'fight') return blightWords(); return 'Look at the Queen'; } },
+    const Q = GREEN.Q; if (!Q || Q.part === 'wait') return 'Go to the Queen'; if (Q.part === 'chase') return Q.run || Q.after ? 'Look. The panther runs' : `Press ${K('x')} to whistle`; if (Q.part === 'drum') return DRUM.on ? drumWords() : Q.slowed ? 'Listen. She grows calm' : signIs(/^drum/) ? pressHere('to drum') : 'Go to your drum';
+    if (Q.part === 'pull') return !Q.rope ? 'Wait. A vine comes down' : signIs(/^pull/) ? pressHere('to pull the vine') : 'Go to the vine'; if (Q.part === 'fight') return blightWords(); return 'Look at the Queen'; } },
 });
 function redHood() { const h = greenHero(); return GREEN.spores ? GREEN.spores.filter(q => q && !q.found && !lineHas(q)).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0] : null; }
 // The fight for the grove (js/blight.js): what the card says and where the mark stands. Its shadow, its leg, its head; the climb; the light.
@@ -60,7 +61,7 @@ Object.assign(LEADS, {
   k_boss: { now: () => (raxaHere() ? (LR.swerve && LR.swerve.horn ? 'The horn. Stand in the middle of the deck' : LR.acts && LR.acts.n === 2 ? 'Click to hit the red wheel' : `Click to hit Raxa. ${K('shift')} rolls away`) : G.nearPlace && G.nearPlace.text === 'swing over' ? pressHere('to swing over') : 'Go to the right rail of the buggy wagon') },
   k_back: { busy: () => LR.rose < 1, now: () => (LR.rose < 1 && !LR.wyrm ? 'Look out over the sand' : armWords('to drive onto the Wyrm')) },
   k_still: { now: () => (G.nearPlace && /brake/.test(G.nearPlace.text || '') ? `Hold ${K('e')} to pull the big brake` : 'Go to the big lever on the front wagon') },
-  k_sky: { now: () => (nearMark(questTarget(), 3) ? pressHere('at the ship') : 'Go to the Lumen, your ship') },
+  k_sky: { now: () => (G.nearShip ? pressHere('at the ship') : 'Go to the Lumen, your ship') },
 });
 
 // ---------- Nocturne, the stolen moon ----------
@@ -89,7 +90,7 @@ Object.assign(LEADS, {
   p_leap: { now: () => (KN.onLedge ? (taskPlace() ? pressHere('to throw the coal') : 'Look. He thinks about it') : 'Climb up to the ledge') },
   p_match: { busy: () => matchOn(), now: () => (matchOn() ? 'Run to the ball. Click to kick it' : !near2(88, 104, 13) ? 'Go to the round field' : MT.mode === 'ask' ? 'Look. He asks for it' : G.nearPlace && /^play again/.test(G.nearPlace.text || '') ? pressHere('to play again') : 'Stay here. It goes on in a moment') },
   p_gate: { now: () => 'Follow the lights to the Gate' },
-  p_ride: { now: () => (nearMark(questTarget(), 4) ? pressHere('to climb on Dracofour') : 'Go to Dracofour') },
+  p_ride: { now: () => (signIs(/^climb on/) ? pressHere('to climb on Dracofour') : 'Go to Dracofour') },
   h_wrench: { busy: () => underWater(), now: () => (G.nearPlace && underWater() ? pressHere('to pick up the wrench') : G.player.depth < SWIM_DEPTH ? 'Swim to the middle of the pond' : nearMark(questTarget(), 1.6) ? `Hold ${K(' ')} to dive` : 'Swim to the shining thing') },
   h_lumen: { skip: false, now: () => (G.nearNpc && G.nearNpc.id === 'tobi' ? pressHere('to talk to Tobi') : 'Go to Tobi') },
 });
@@ -120,15 +121,21 @@ const JOB_WORDS = {
   e_bell: () => { const B = EJ.bell; return !B || B.over ? 'Listen' : !B.near ? 'Go to the end of the beam' : B.fly >= 0 || B.rest > 0 ? 'Listen' : B.back >= 0.99 && Math.abs(B.off(B.t + BELL_FLY)) < 0.5 ? `Now. Let go of ${K('e')}` : B.back > 0.02 ? `Keep holding ${K('e')}` : `Hold ${K('e')} to draw the beam back`; },
   e_search: () => 'Follow the candles. Light them',
 };
+// Some stand in a yard with one narrow way in. Whoever drives about within 30 m of them for 10 s is told to get out: the rest is a few steps.
+const YARD = { id: '', at: 0, out: false };
+function yardNear(id) {
+  const t = questTarget(); if (!G.kart || !id || !nearMark(t, YARD.id === id ? 45 : 30)) { YARD.id = ''; YARD.out = false; return false; } if (YARD.id !== id) Object.assign(YARD, { id, at: G.time, out: false }); return YARD.out = YARD.out || G.time - YARD.at > 10 || G.time < YARD.at;
+}
 function jobAsker() { // somebody with a job stands there
-  const id = JOB_IDS.find(q => jobOpen(q) && (G.nearNpc && G.nearNpc.id === EARTH_JOBS[q].who || G.kart && nearMark(questTarget(), 9) && TALE.pick === q)); if (!id) return ''; const n = CHARACTERS[EARTH_JOBS[id].who].name; return G.kart ? Math.abs(G.kart.speed) / PX > 1.5 ? `Hold ${K('s')} to stop here` : pressHere('to get out') : pressHere(`to talk to ${n}`);
+  const yard = yardNear(jobOpen(TALE.pick) && TALE.pick);
+  const id = JOB_IDS.find(q => jobOpen(q) && (G.nearNpc && G.nearNpc.id === EARTH_JOBS[q].who || G.kart && (yard || nearMark(questTarget(), 9)) && TALE.pick === q)); if (!id) return ''; const n = CHARACTERS[EARTH_JOBS[id].who].name; return G.kart ? Math.abs(G.kart.speed) / PX > 1.5 ? `Hold ${K('s')} to stop here` : pressHere('to get out') : pressHere(`to talk to ${n}`);
 }
 // What E does here, if it is on the way: a car when the way is long, a stair when the way goes over it; to ask people is not needed, the lights lead.
 function townPlace() {
   const q = !G.kart && taskPlace(); if (!q) return null; const s = q.text || '', g = townGoal(), far = g ? Math.hypot(g.x - G.player.x / PX, g.z - G.player.y / PX) : 0;
   return /ask the way/.test(s) || q.hold && earthJob === 'e_bell' /* the job has better words for it */ ? null : /stairs|climb/.test(s) ? g && g.by && far < 5 ? q : null : /^(take|drive|get in|ride)/.test(s) && !/lantern/.test(s) ? earthStep() === 'e_ticket' || far > 70 || g && g.by === RIDE_BY && far < 9 ? q : null : q;
 }
-const leadEarth = own => () => { if (G.planet.id !== 'earth') return nearMark(questTarget(), 3) ? pressHere('at the ship') : 'Go to the ship'; const near = townPlace(); return own(near) || ''; };
+const leadEarth = own => () => { if (G.planet.id !== 'earth') return G.nearShip ? pressHere('at the ship') : 'Go to the ship'; const near = townPlace(); return own(near) || ''; };
 const earthDone = () => JOB_IDS.filter(q => earthProg().done && earthProg().done[q]).slice(-2).map(q => LEAD_PLACES[EARTH_JOBS[q].place]);
 Object.assign(LEADS, {
   e_ticket: { at: earthLead, now: leadEarth(near => (drove() ? 'Follow the lights to the first lamp' : near ? pressHere(`to ${near.text}`) : 'Go to the car')) },

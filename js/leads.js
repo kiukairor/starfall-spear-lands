@@ -45,8 +45,8 @@ const leadDone = s => { const L = leadOf(s), o = s.type === 'own' && OWN_STEPS[s
 // Help for whoever makes no way.
 function stepLeads(dt) {
   const L = LED; if (!G.prog || G.prologue || G.flight || G.cine || G.dialogue || G.modal || G.paused || hushed()) return; const s = leadStep(); if (s.type === 'done') { L.offer = ''; return; }
-  const t = questTarget(), p = G.player, d = t ? dist(t.x, t.y, p.x, p.y) / PX : 0, key = `${s.id}:${G.prog.story.count}:${guided() ? goalText(s) : ''}`, entry = leadOf(s), busy = !!(entry.busy && entry.busy()) || G.combatT > 0 || !!G.kart && Math.abs(G.kart.speed) > 60;
-  if (key !== L.key) Object.assign(L, { key, t: 0, best: d, offer: '', showAt: -99 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; L.offer = ''; L.showAt = -99; } if (!busy) L.t += dt;
+  const t = questTarget(), p = G.player, d = t ? dist(t.x, t.y, p.x, p.y) / PX : 0, key = `${s.id}:${G.prog.story.count}:${guided() ? goalText(s) : ''}`, entry = leadOf(s), busy = !!(entry.busy && entry.busy()) || G.combatT > 0, drives = !!G.kart && Math.abs(G.kart.speed) > 60; // who drives and comes no nearer is stuck as well, only later
+  if (key !== L.key) Object.assign(L, { key, t: 0, best: d, offer: '', showAt: -99 }); else if (d < L.best - 1.5) { L.best = d; L.t = 0; L.offer = ''; L.showAt = -99; } if (!busy) L.t += drives ? dt / 2 : dt;
   if (!guided()) { const ask = G.prog.guideAsk; L.offer = ask === 1 && G.time > 12 || ask && L.t > 60 ? 'guide' : L.offer === 'guide' && G.time < L.offerT ? 'guide' : ''; if (L.offer && ask === 1) { G.prog.guideAsk = 2; L.offerT = G.time + 20; toast(`New: press ${K('y')} to be guided. You are told what to do, and where.`, BONE, 9000); saveGame(); } return; } // an old game: asked once, and again whenever it is stuck
   if (s.type !== 'own' || !OWN_STEPS[s.id].leads) leadOn(dt, key, t, busy); L.offer = (L.t > (L.did === s.id ? 10 : 180) || leadJobLong(dt)) && leadCan(s) ? 'do' : L.t > 90 && L.t - L.showAt > 20 && t && lookMode() ? 'show' : '';
 }
