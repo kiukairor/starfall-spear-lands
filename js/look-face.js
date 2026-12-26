@@ -499,9 +499,10 @@ function faceWarm(api, who = ['awa']) {
     kind('eye', 0, 0, 0, () => faceEye(F, 1)); kind('mouth', 1, FACE_SHAPES, 1, () => faceMouth(F)); kind('brow', 1, FACE_SHAPES, 0, hair(0)); kind('wet', 1, FACE_SHAPES, 0, faceWet); kind('hair', 1, 0, 0, hair(2)); if (W.beard) kind('beard', 1, FACE_BEARD, 0, hair(2));
     if (W.worn && !W.worn.bare) { kind('top' + hood, 1, 0, 0, () => faceCloth(F, true)); if (!hood && !W.worn.open) kind('lining', 1, 0, 0, () => new THREE.MeshBasicMaterial({ color: 0x030606, side: THREE.DoubleSide })); }
     if (X === 'rows') kind('edge', 0, 0, 0, hair(0)); if (X || W.bun) kind('coil', 0, 0, 0, hair(1), { cast: 1 }); if (X || W.plait) kind('hang', 1, 0, 0, hair(1), { cast: 1 });
-    kind('body', 1, 0, 0, () => new THREE.MeshBasicMaterial({ map: dot(true), side: THREE.DoubleSide }), { cast: 1, only: 1 }); /* from now on the fine body itself throws the shade */ if (W.worn && W.worn.hat) kind('hat', 0, 0, 0, () => new THREE.MeshBasicMaterial({ map: dot(true), side: THREE.DoubleSide }), { cast: 1, only: 1 });
     if (W.glasses) { kind('frame', 0, 0, 0, () => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { cast: 1 }); kind('lens', 0, 0, 0, () => faceLens(0.8)); } if (W.studs) kind('studs', 0, 0, 0, () => new THREE.MeshStandardMaterial({ metalness: 1 }));
-  } for (const o of g.children) faceTouch(o); return g;
+  }
+  ['1m', '0m', '1', '0', '1m '].forEach(k => kind('shade ' + k, k[0] === '1', 0, 0, () => new THREE.MeshBasicMaterial({ map: k[1] ? dot(true) : null, side: THREE.DoubleSide }), { cast: 1, only: 1 })); // the shade of everything without movements, the fine body too: with and without bones, with and without a picture, in this order (three.js looks for a program only when the bones change)
+  for (const o of g.children) faceTouch(o); return g;
 }
 
 // The body of the figure the game has today, without its head: what is hers above the collar comes from the new one.
