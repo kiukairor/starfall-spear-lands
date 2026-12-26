@@ -133,6 +133,17 @@ function zapKeep(x0, y0, p) {
   for (const k of [0.5, 1]) { const x = zapB.x = mix(x0, x1, k), y = zapB.y = mix(y0, y1, k); zapB.deck = deck; keepOnLand(zapB, 5); if (Math.abs(zapB.x - x) + Math.abs(zapB.y - y) > 1) { BD.x = zapB.x; BD.y = zapB.y; return; } }
 }
 const zapFree = (x0, y0, x1, y1) => { const n = Math.ceil(dist(x0, y0, x1, y1) / 8); for (let i = 1; i < n; i++) if (blockedAt(mix(x0, x1, i / n), mix(y0, y1, i / n), 2)) return false; return true; }; // it rams only where nothing stands between; else the bolt does it from where it is
+// Something stands between: it runs to you, or along your trail, or, held there too, round about (dgwFind, js/dragon.js). Nobody sets it down in the picture: is it lost all the same, js/company.js brings it round the corner behind you.
+const ZW = { t: 0, via: null, path: null, stuck: 0, findT: 0, x: 0, y: 0, bars: false }, zapStop = (x, z) => blockedAt(x * PX, z * PX, 5) || ZW.bars && dgwBar(x, z, 5 / PX);
+const zapSees = (x, y) => { const n = Math.ceil(dist(BD.x, BD.y, x, y) / 9); for (let i = 1; i <= n; i++) if (zapStop(mix(BD.x, x, i / n) / PX, mix(BD.y, y, i / n) / PX)) return false; return true; };
+function zapWay(tx, ty, own, p, dt) { // the point it makes for, or null: straight on. own: a place of its own (a pylon, what it has smelled), not you
+  const W = ZW, at = q => dist(BD.x, BD.y, q[0] * PX, q[1] * PX), you = [p.x / PX, p.y / PX]; W.t -= dt; W.findT -= dt;
+  if (dist(BD.x, BD.y, W.x, W.y) > 40) { W.x = BD.x; W.y = BD.y; W.stuck = 0; } else W.stuck = W.via || own ? W.stuck + dt : 0; if (W.t > 0 && !(W.via && at(W.via) < 16)) return W.via;
+  W.t = 0.2; W.via = null; W.bars = dgwBars() && !p.under && dgwDeck(BD.x / PX, BD.y / PX) === dgwDeck(...you); if (zapSees(tx, ty)) { W.path = null; return null; } if (!own && zapSees(p.x, p.y)) { W.path = null; return W.via = you; }
+  const L = COMPANY.way; if (W.stuck > 0.6 && W.findT <= 0) { let g = own ? [tx / PX, ty / PX] : you; if (!own && at(g) > 480) for (const q of L) if (at(q) < at(g)) g = q; W.path = dgwFind(g[0], g[1], BD.x / PX, BD.y / PX, zapStop); W.findT = W.path ? 1.5 : 3; if (!W.path && own && own === BD.lead) own.t = 0; }
+  const far = P => { for (let i = P.length - 1; i >= 0; i--) if (zapSees(P[i][0] * PX, P[i][1] * PX)) return at(P[i]) < 16 ? P[i + 1] || null : P[i]; return null; }; // the farthest it sees; does it stand there, the next one
+  if (W.path && !(W.via = far(W.path))) W.path = null; return W.via = W.via || (own ? null : far(L) || you);
+}
 function followHero(dt, p, st) {
   if (roadPal(dt, p, st)) return; // js/roadpals.js
   let tx = p.x - Math.cos(p.angle) * 62 - Math.sin(p.angle) * 34, ty = p.y - Math.sin(p.angle) * 62 + Math.cos(p.angle) * 34, top = 0; if ((R.camBack || 0) > 1) { tx = p.x + Math.cos(p.angle) * 26 - Math.sin(p.angle) * 78; ty = p.y + Math.sin(p.angle) * 26 + Math.cos(p.angle) * 78; } /* the lens stands far back: beside you, not before it */ const C = G.charge, still = Math.hypot(p.x - (BD.lx || 0), p.y - (BD.ly || 0)) < 0.6; BD.lx = p.x; BD.ly = p.y;
@@ -150,12 +161,13 @@ function followHero(dt, p, st) {
   if (BD.big && (BD.big.dead || G.time > (BD.bigEnd || 0) && !FR.order)) BD.big = null; if (BD.big && !BD.bigEnd) BD.bigEnd = G.time + 6; if (!BD.big) BD.bigEnd = 0;
   const foe = pt || BD.call > 0 ? null : BD.big || friendFoe('zap'); FR.aim.zap = foe;
   if (foe) { BD.lead = null; const a = Math.atan2(BD.y - foe.y, BD.x - foe.x), k = 145 + foe.r; if (dist(BD.x, BD.y, foe.x, foe.y) > k + 40 || !clearLine(BD.x, BD.y, foe.x, foe.y)) { tx = foe.x + Math.cos(a) * k; ty = foe.y + Math.sin(a) * k; } else { tx = BD.x; ty = BD.y; } }
-  const d = dist(BD.x, BD.y, tx, ty), dp = dist(BD.x, BD.y, p.x, p.y), ice = onIce(BD.x, BD.y);
-  BD.held = (BD.speed || 0) < 14 && dp > 420 && !pt ? (BD.held || 0) + dt : 0; // something holds it back; js/company.js brings it after you
+  const own = pt || BD.lead, gx = own ? tx : p.x, gy = own ? ty : p.y, way = foe ? null : zapWay(tx, ty, own, p, dt); if (way) { tx = way[0] * PX; ty = way[1] * PX; }
+  const l = dist(BD.x, BD.y, tx, ty), d = l + (way ? dist(tx, ty, gx, gy) : 0), dp = dist(BD.x, BD.y, p.x, p.y), ice = onIce(BD.x, BD.y);
+  BD.held = ((BD.speed || 0) < 14 || ZW.stuck > 1) && dp > 420 && !pt ? (BD.held || 0) + dt : 0; // something holds it back; js/company.js brings it after you
   // Runs, skids, cannot stop on ice, bumps into your boots.
-  const near = BD.lead || pt || foe ? 14 : BD.idle > 1 ? 30 : 46, sp = d > near ? clamp((d - near) * 3.2, 40, G.kart ? 900 : foe ? 540 : 430) : 0, ux = d > 1 ? (tx - BD.x) / d : 0, uy = d > 1 ? (ty - BD.y) / d : 0, grip = Math.min(1, dt * (ice ? 1.5 : 9));
+  const near = BD.lead || pt || foe ? 14 : BD.idle > 1 ? 30 : 46, sp = d > near ? clamp((d - near) * 3.2, 40, G.kart ? 900 : foe ? 540 : 430 + clamp(d - 420, 0, 200)) : 0, ux = l > 1 ? (tx - BD.x) / l : 0, uy = l > 1 ? (ty - BD.y) / l : 0, grip = Math.min(1, dt * (ice ? 1.5 : 9));
   BD.vx += (ux * sp - BD.vx) * grip; BD.vy += (uy * sp - BD.vy) * grip; const nx = BD.x + BD.vx * dt, ny = BD.y + BD.vy * dt, x0 = BD.x, y0 = BD.y;
-  if (!blockedAt(nx, ny, 5) || blockedAt(BD.x, BD.y, 5)) { BD.x = nx; BD.y = ny; } else if (!blockedAt(nx, BD.y, 5)) { BD.x = nx; BD.vy *= 0.5; } else if (!blockedAt(BD.x, ny, 5)) { BD.y = ny; BD.vx *= 0.5; } else { BD.vx = BD.vy = 0; if (foe && d > 60 && (BD.stuck = (BD.stuck || 0) + dt) > 0.7) { BD.stuck = 0; const a = Math.atan2(p.y - foe.y, p.x - foe.x), s = freeSpot(foe.x + Math.cos(a) * 130, foe.y + Math.sin(a) * 130, 60); if (s) { arc(BD.x, BD.y, s.x, s.y); BD.x = s.x; BD.y = s.y; sparkAt(BD.x, BD.y, 0.4, 0.6); } } else if (!foe && dp > 420) { for (const k of [50, 25, 0]) { BD.x = p.x - Math.cos(p.angle) * k; BD.y = p.y - Math.sin(p.angle) * k; if (!blockedAt(BD.x, BD.y, 5) && zapFree(p.x, p.y, BD.x, BD.y)) break; } zapKeep(p.x, p.y, p); } } // behind you, but not behind the wall or the door at your back
+  if (!blockedAt(nx, ny, 5) || blockedAt(BD.x, BD.y, 5)) { BD.x = nx; BD.y = ny; } else if (!blockedAt(nx, BD.y, 5)) { BD.x = nx; BD.vy *= 0.5; } else if (!blockedAt(BD.x, ny, 5)) { BD.y = ny; BD.vx *= 0.5; } else { BD.vx = BD.vy = 0; if (foe && d > 60 && (BD.stuck = (BD.stuck || 0) + dt) > 0.7) { BD.stuck = 0; const a = Math.atan2(p.y - foe.y, p.x - foe.x), s = freeSpot(foe.x + Math.cos(a) * 130, foe.y + Math.sin(a) * 130, 60); if (s) { arc(BD.x, BD.y, s.x, s.y); BD.x = s.x; BD.y = s.y; sparkAt(BD.x, BD.y, 0.4, 0.6); } } }
   if (Math.hypot(BD.x - x0, BD.y - y0) < 40) zapKeep(x0, y0, p);
   BD.speed = Math.hypot(BD.vx, BD.vy); const run = BD.speed > 14;
   if (run) BD.a = lerpAngle(BD.a, Math.atan2(BD.vx, BD.vy), Math.min(1, dt * 10)); else BD.a = lerpAngle(BD.a, foe ? Math.atan2(foe.x - BD.x, foe.y - BD.y) : Math.atan2(p.x - BD.x, p.y - BD.y), Math.min(1, dt * (foe ? 9 : 4)));

@@ -194,12 +194,12 @@ function dgwPush(o, r) { // out of what he cannot get over
 }
 // When he runs and comes no nearer: the way round, from square to square (half a metre), the one nearest the goal first, 300 squares at most. The list of points, or null.
 const DGW_8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-function dgwFind(tx, tz) {
-  const x0 = DG.x, z0 = DG.z, r = dgwThin() * 0.8, key = (i, j) => (i + 64) * 128 + j + 64, from = new Map([[key(0, 0), null]]), open = [[0, 0, 0, 0]];
+function dgwFind(tx, tz, x0 = DG.x, z0 = DG.z, no = null) { // no(x, z): what stops somebody else (Zapachou, js/buddy.js)
+  const r = dgwThin() * 0.8, wall = no || ((x, z) => dgwHit(x, z, r) === 2), key = (i, j) => (i + 64) * 128 + j + 64, from = new Map([[key(0, 0), null]]), open = [[0, 0, 0, 0]];
   for (let n = 0; n < 300 && open.length; n++) {
     let b = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[b][0]) b = i; const q = open[b], x = x0 + q[1] / 2, z = z0 + q[2] / 2; open[b] = open[open.length - 1]; open.pop();
     if (Math.hypot(tx - x, tz - z) < 0.75) { const L = [[tx, tz]]; for (let c = q; c; c = from.get(key(c[1], c[2]))) L.unshift([x0 + c[1] / 2, z0 + c[2] / 2]); return L; }
-    for (const [u, v] of DGW_8) { const i = q[1] + u, j = q[2] + v, k = key(i, j), a = x0 + i / 2, c = z0 + j / 2; if (Math.abs(i) > 60 || Math.abs(j) > 60 || from.has(k) || dgwHit(a, c, r) === 2 || u && v && dgwHit((a + x) / 2, (c + z) / 2, r) === 2) continue; from.set(k, q); const g = q[3] + (u && v ? 0.71 : 0.5); open.push([g + Math.hypot(tx - a, tz - c), i, j, g]); }
+    for (const [u, v] of DGW_8) { const i = q[1] + u, j = q[2] + v, k = key(i, j), a = x0 + i / 2, c = z0 + j / 2; if (Math.abs(i) > 60 || Math.abs(j) > 60 || from.has(k) || wall(a, c) || u && v && wall((a + x) / 2, (c + z) / 2)) continue; from.set(k, q); const g = q[3] + (u && v ? 0.71 : 0.5); open.push([g + Math.hypot(tx - a, tz - c), i, j, g]); }
   }
   return null;
 }
