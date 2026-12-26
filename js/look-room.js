@@ -1,4 +1,4 @@
-// LOOK 1, the side release that shows one face, one ship and one street, made as well as we can, beside what the game has today.
+// LOOK 1, the side release that shows five faces, one ship and two streets, made as well as we can, beside what the game has today.
 // look.html loads all the files of the game and then this one. No title, no story, and no save: look.html gives the page a store of its own that is thrown away with it.
 // Everything is drawn by the game's own renderer and its own chain of pictures (js/gfx.js: renderScene), so what is seen here is what the game would show.
 //
@@ -201,7 +201,7 @@ async function lookOldShip() { loadShip(); while (NS.load && !NS.g) await lookBr
 // ---------- The three rooms, until the new things come ----------
 function lookBlank(text, h, r) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#8b8f94'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#23262a'; x.font = '600 46px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillText(text, 256, 80); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.y = h / 2; m.castShadow = m.receiveShadow = true; const g = new THREE.Group(); g.add(m); return g; }
 function lookFloor(r, color) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 0.55 })); m.receiveShadow = true; return m; }
-lookRoom({ id: 'face', name: 'Awa', work: true, air: true, wait: 'One face', lights: ['Street lamp at night', 'Grey daylight', 'By her telephone'],
+lookRoom({ id: 'face', name: 'Awa', work: true, air: true, wait: 'The faces', lights: ['Street lamp at night', 'Grey daylight', 'By her telephone'],
   views: [{ name: 'As in a talk', at: [0, 1.50, 0], yaw: 0.42, pitch: 0.03, dist: 1.35, fov: 31 }, { name: 'Three metres', old: true, at: [0, 1.32, 0], yaw: 0.3, pitch: 0.03, dist: 3, fov: 31 }, { name: 'From the side', at: [0, 1.52, 0], yaw: 1.5, pitch: 0.02, dist: 1.2, fov: 31 }, { name: 'Very close', at: [0, 1.54, 0.02], yaw: 0.25, pitch: 0, dist: 0.72, fov: 31 }],
   before: lookOldFace, async build() { return { now: null, cam: { near: 0.4, far: 6, low: -0.4, high: 0.9 } }; }, light: lookFaceLight });
 function lookFaceLight(api) { // the street at night, a day without sun, and the dark with nothing but a telephone
@@ -209,7 +209,7 @@ function lookFaceLight(api) { // the street at night, a day without sun, and the
   api.lamp('#ffd2a0', n === 0 ? 9 : 0, 1.6, 3.1, 1.7, { cone: 0.7, edge: 0.8, to: [0, 1.45, 0], reach: 9, shadow: true }); api.lamp('#9fc4ff', n === 0 ? 2.6 : n === 2 ? 0.8 : 0, -1.7, 2.0, -1.6, { reach: 8 }); api.lamp('#cfe2ff', n === 2 ? 5 : 0, 0.03, 1.27, 0.38, { reach: 1.1 });
   api.sun('#f2f5ff', n === 1 ? 1.5 : 0, 0.35, 0.8, 0.9, { shadow: 1.4, at: [0, 1.2, 0] }); api.look({ exp: n === 1 ? 0.9 : 1.05, sat: 1, con: 1.05 });
 }
-lookRoom({ id: 'ship', name: 'The Lumen', work: true, air: true, wait: 'One ship', views: [{ name: 'From the front, left', yaw: 0.7, pitch: 0.13, dist: 13 }, { name: 'From the side', yaw: Math.PI / 2, pitch: 0.05, dist: 13 }, { name: 'From behind', yaw: 2.6, pitch: 0.16, dist: 13 }, { name: 'Close by', yaw: 0.4, pitch: 0.12, dist: 5.5 }], lights: ['On the field at dusk', 'In space'],
+lookRoom({ id: 'ship', name: 'The Lumen', work: true, air: true, wait: 'The ship', views: [{ name: 'From the front, left', yaw: 0.7, pitch: 0.13, dist: 13 }, { name: 'From the side', yaw: Math.PI / 2, pitch: 0.05, dist: 13 }, { name: 'From behind', yaw: 2.6, pitch: 0.16, dist: 13 }, { name: 'Close by', yaw: 0.4, pitch: 0.12, dist: 5.5 }], lights: ['On the field at dusk', 'In space'],
   before: lookOldShip, async build(api) { api.scene.add(api.field = lookField(160)); return { now: null, cam: { at: [0, 1.5, 0], fov: 34, near: 2.5, far: 40, low: -0.06, high: 1.4 } }; }, light: lookShipLight });
 function lookShipLight(api) { // api.field: the ground, only there on the field
   const n = api.lightNo; if (api.field) api.field.visible = !n; const sun = n ? [-0.6, 0.35, 0.75] : [-0.976, 0.2, 0.22];
@@ -224,7 +224,7 @@ function lookField(r) { // concrete slabs after rain: dark where water stands, j
       float wet = smoothstep(0.50, 0.62, n + 0.05 * joint), l = length(vF), ring = smoothstep(0.11 + w, 0.09, abs(l - 6.6)) * smoothstep(0.25, 0.5, fn(vF * 6.0) * 0.6 + g * 0.5); diffuseColor.rgb *= (0.82 + 0.26 * fh(sl)) * mix(1.0, 0.72 + 0.56 * g, fine) * (1.0 - 0.55 * joint); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.47, 0.40), ring * 0.7); diffuseColor.rgb *= mix(1.0, 0.42, wet); roughnessFactor = mix(0.86, 0.13, wet); }`); };
   m.customProgramCacheKey = () => 'look-field'; m.extensions = { derivatives: true }; const g = new THREE.Mesh(new THREE.CircleGeometry(r, 96).rotateX(-Math.PI / 2), m); g.receiveShadow = true; return g;
 }
-lookRoom({ id: 'street', name: 'The avenue', town: true, work: true, at: { x: 598.5, z: 416.8 }, wait: 'One street', async build(api) {
+lookRoom({ id: 'street', name: 'The avenue', town: true, work: true, at: { x: 598.5, z: 416.8 }, wait: 'The streets', async build(api) {
   const x0 = 604, z0 = 408, g = new THREE.Group(), box = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); }; g.add(lookFloor(90, '#33363a')); g.children[0].position.set(x0, 0, z0);
   for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const a = 0.6, u = i * 11 - 6, v = s * 13, h = 11 + (i * 7 + s * 3) % 5; box(10, h, 10, x0 + Math.cos(a) * u - Math.sin(a) * v, h / 2, z0 + Math.sin(a) * u + Math.cos(a) * v, '#8f8a80'); g.children[g.children.length - 1].rotation.y = -a; } return { now: g, walk: { x: 598.5, z: 416.8, yaw: 2.0, eye: 1.65, free: (x, z) => Math.hypot(x - x0, z - z0) < 60 } }; },
   light(api) { api.sky([0.05, 0.09, 0.22], [0.30, 0.30, 0.38], [0.04, 0.04, 0.05], [{ dir: [-0.8, 0.08, -0.5], size: 0.05, color: '#ffb27c', power: 1.6 }], { show: true }); api.sun('#a9c0ff', 0.7, 0.3, 1, 0.2, { shadow: 40, at: [604, 0, 408], far: 60 }); api.fog('#3b4152', 0.004); api.look({ exp: 1.05, sat: 1.02, con: 1.05 }); } });
