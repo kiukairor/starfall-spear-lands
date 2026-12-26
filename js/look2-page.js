@@ -32,7 +32,7 @@ window.lookHands = function () { // before anybody else: the game itself hears n
 // While one waits: what is being made, and how far it is.
 async function toyWait(text, k) { TOY.times = TOY.times || []; TOY.times.push([text, Math.round(performance.now())]); lookE('look-wait').textContent = text; const u = document.querySelector('#look-cover u'); if (u) u.style.width = Math.round(k * 100) + '%'; await lookBreath(2); }
 function toyFetch(api, i) { // a head: its file, and its pictures already unpacked
-  const n = TOY_HEROES[i].head, got = TOY.got = TOY.got || {}; return got[n] = got[n] || Promise.all(['assets/look-face-kit.js', FACE_WHO[n].file].map(f => api.load(f))).then(async () => { const D = window.LOOK_FACE[n], o = Object.assign({}, faceKit(D).pics, D.pics), k = Object.keys(o), b = await Promise.all(k.map(x => toyBits(o[x], true))); return Object.fromEntries(k.map((x, i) => [x, b[i]])); });
+  const n = TOY_HEROES[i].head, got = TOY.got = TOY.got || {}; if (!n) return Promise.resolve({}); /* the game's own head: nothing to fetch */ return got[n] = got[n] || Promise.all(['assets/look-face-kit.js', FACE_WHO[n].file].map(f => api.load(f))).then(async () => { const D = window.LOOK_FACE[n], o = Object.assign({}, faceKit(D).pics, D.pics), k = Object.keys(o), b = await Promise.all(k.map(x => toyBits(o[x], true))); return Object.fromEntries(k.map((x, i) => [x, b[i]])); });
 }
 function toyLight(api) {
   const d = TOY.u.uSunD.value, H = GFX.quality === 'high' ? 2048 : api.lite ? 512 : 1024; TC.sun = api.sun(new THREE.Color(1, 0.752, 0.503), TOY.sunPower, d.x, d.y, d.z, { shadow: 6.5, size: H, far: 26, soft: api.lite ? 1.5 : 2.5, bias: -0.0006, normalBias: 0.02 }); TC.sunSize = 13 / H; api.sunAt.copy(d);
