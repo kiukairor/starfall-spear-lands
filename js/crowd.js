@@ -104,14 +104,16 @@ function stepCrowd(dt) {
   if (gone) crowdDrop(w => w.off);
   stepStreetTalk(dt);
 }
+const hasPassed = (c, w) => !TR.cars.includes(c) || c.back > 0 || (w.x - c.x) * Math.cos(c.h) + (w.z - c.z) * Math.sin(c.h) < -c.W.len / 2 - 0.4 || Math.hypot(w.x - c.x, w.z - c.z) > c.W.len / 2 + 9;
 function lookUp(w) { const q = earthPlaces().hanging.at; w.look = [q[0], q[1], 95]; w.wantLift = 1; w.down = 0; }
 function stepWalker(w, dt, d, rain) {
   const band = moodBand(earthPiece(w.x, w.z)), dawn = dawnK() > 0.5, hx = CROWD.hx, hz = CROWD.hz; w.band = band; w.t -= dt; w.lift = damp(w.lift, w.wantLift || 0, 5, dt); w.wantLift = 0; w.look = null;
   if (w.mode === 'with') { const m = w.mate; if (!m || m.gone || m.off) { w.mode = 'walk'; w.um = 0; return; } const s = Math.sin(m.a), c = Math.cos(m.a), x = m.x - c * 0.44 - s * 0.06, z = m.z + s * 0.44 - c * 0.06, k = Math.min(1, dt * 7); w.x += (x - w.x) * k; w.z += (z - w.z) * k; w.a += Math.atan2(Math.sin(m.a - w.a), Math.cos(m.a - w.a)) * k; w.v = m.v; w.down = 0; w.step = m.step + 0.3; w.look = m.look; return; } // on the right, half a step behind
   if (w.led > 0) { w.led -= dt; return; } // js/wheels.js, makeRoom, is taking them out of the way of something that has waited for them. For 0.3 s after its last step they have no will of their own, or they walk back as fast as they are led away
+  if (w.lets && ((w.letsT -= dt) < 0 || hasPassed(w.lets, w))) w.lets = null; // and then they let it go by, or they step before it again as soon as it rolls
   w.down = damp(w.down, dawn || band === 2 ? 0 : band === 1 ? 0.2 : w.now ? 0.3 : 0.55, 2, dt); /* heads may be down, but no face is hidden */ const X0 = w.x, Z0 = w.z; let wall = crowdField(w.x, w.z), gx = cwG[0], gz = cwG[1], gk = cwG[2], want = w.pace * (dawn ? 1 : band === 0 ? 1.42 : band === 1 ? 1.2 : 1.05) * (1 + rain * 0.2), aim = null, push = 0;
   // cars first: early, sideways, to the nearer wall
-  let danger = 0; for (const c of CROWD.cars) { const rx = w.x - c.x, rz = w.z - c.z, q = Math.hypot(rx, rz); if (q > 6 + c.v * 2.4 || c.v < 0.6) continue; const ux = Math.cos(c.h), uz = Math.sin(c.h), on = rx * ux + rz * uz, off = Math.abs(rx * uz - rz * ux), half = (c.wid || 1.7) / 2 + 0.75; if (on > -(c.len || 3) / 2 - 0.4 && on < 3 + c.v * 2.2 && off < half + 0.5) danger = Math.max(danger, 1 - on / (4 + c.v * 2.2)); if (off < half && Math.abs(on) < (c.len || 3) / 2 + 0.5) { const s = rx * -uz + rz * ux < 0 ? -1 : 1; push = 1; w.pushX = -uz * s; w.pushZ = ux * s; } if (q < 5 && c.v > 6.5 && rain > 0.22 && G.time - w.seen > 12) { w.seen = G.time; w.shake = 1.2; CROWD.splash = w; } }
+  let danger = 0; for (const c of CROWD.cars) { const rx = w.x - c.x, rz = w.z - c.z, q = Math.hypot(rx, rz); if (q > 6 + c.v * 2.4 || c.v < 0.6) continue; const ux = Math.cos(c.h), uz = Math.sin(c.h), on = rx * ux + rz * uz, off = Math.abs(rx * uz - rz * ux), half = (c.wid || 1.7) / 2 + 0.75; if (!(w.lets && c.car === w.lets) && on > -(c.len || 3) / 2 - 0.4 && on < 3 + c.v * 2.2 && off < half + 0.5) danger = Math.max(danger, 1 - on / (4 + c.v * 2.2)); if (off < half && Math.abs(on) < (c.len || 3) / 2 + 0.5) { const s = rx * -uz + rz * ux < 0 ? -1 : 1; push = 1; w.pushX = -uz * s; w.pushZ = ux * s; } if (q < 5 && c.v > 6.5 && rain > 0.22 && G.time - w.seen > 12) { w.seen = G.time; w.shake = 1.2; CROWD.splash = w; } }
   if (danger > 0 && w.mode !== 'fixed') { w.dodge = 1.1; if (w.mode === 'cross' && wall < -3) { /* nearly over: run on */ want = w.calm ? 1.55 : 3.4; } else if (w.mode !== 'cross') { w.dl = 0.45; } }
   w.dodge -= dt; w.shake = Math.max(0, (w.shake || 0) - dt);
   switch (w.mode) {
@@ -141,6 +143,7 @@ function stepWalker(w, dt, d, rain) {
   }
   // the quarter in the sky goes up another hand, or a bell is heard: everybody stops, the umbrella goes back, and they look up
   if (CROWD.up > 0 && !push && w.mode !== 'cross' && w.dodge < 0 && w.mode !== 'ask') { want = 0; aim = null; lookUp(w); }
+  if (danger > 0) w.lets = null; else if (w.lets) { want = 0; aim = null; w.chk = 2.4; w.wantLift = 1; }
   // you: they step aside, or look at you until you do
   const rx = w.x - hx, rz = w.z - hz, fast = Math.hypot(CROWD.hvx, CROWD.hvz);
   if (!G.kart && d < 2.6 && w.mode !== 'fixed' && !G.cine) { const fx = Math.sin(w.a), fz = Math.cos(w.a), ahead = -(rx * fx + rz * fz) / (d || 1); if (d < 3) w.look = [hx, hz];
