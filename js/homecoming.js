@@ -35,10 +35,15 @@ const yardOn = () => padEmpty() && G.planet.id === 'haven';
 function yardSkeleton() { // ribs on trestles, a keel, plates in heaps: the drawing of a ship, in wood and steel
   const g = new THREE.Group(), steel = mat('#8a9098', { rough: 0.45, metal: 0.6 }), wood = mat('#8a6238', { rough: 0.9, tex: 'wood' }), plate = mat('#c8bfae', { rough: 0.6, metal: 0.2 }), rope = mat('#d8c49a', { rough: 1 }), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const S = new THREE.Group(); S.position.y = 1.55; g.add(S);
+  if (NS.g) { // the ship they are going to build: ribs, a keel, and on each side a hoop of bent wood
+    S.position.y = 1.2; const line = (l, m, r) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l, false, 'centripetal'), l.length * 3, r, 6), m, 0, 0, 0, S), both = (l, m, r) => { line(l, m, r); line(l.map(v => new THREE.Vector3(-v.x, v.y, v.z)), m, r); };
+    [3.9, 3.2, 2.5, 1.8, 1.1, 0.4, -0.3, -1.0, -1.7, -2.4, -3.0].forEach((z, i) => { for (const l of shipRibs(z)) both(l, i % 3 === 1 ? wood : steel, 0.026); }); both(shipHoop(), wood, 0.05); mesh(B(0.12, 0.1, 6.9), steel, 0, -0.42, 0.5, S);
+  } else {
   mesh(B(0.14, 0.12, 6.6), steel, 0, -0.36, 0.3, S); for (const y of [0.1, 0.42]) for (const s of [-1, 1]) mesh(B(0.05, 0.05, 4.4), steel, s * (0.8 - y * 0.5), y, -0.5, S);
   for (const z of [3.0, 2.1, 1.2, 0.3, -0.6, -1.5, -2.4]) { const l = []; for (let i = 0; i < 28; i++) l.push(hullPoint(z, i / 28 * TAU + 0.05, -0.02)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l, true, 'centripetal'), 56, 0.035, 6, true), z > 1 || z < -2 ? wood : steel, 0, 0, 0, S); }
   for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) { const b = mesh(B(3.3, 0.05, 0.09), wood, s * 2.35, -0.18, 0.7 - i * 0.75, S); b.rotation.z = s * -0.1; b.rotation.y = s * -0.24; } mesh(B(0.07, 0.07, 1.9), wood, s * 3.7, -0.36, 0.2, S); }
-  for (const z of [2.2, -0.2, -2.2]) { mesh(B(2.6, 0.12, 0.14), wood, 0, 1.06, z, g); for (const s of [-1, 1]) for (const q of [-1, 1]) { const l = mesh(B(0.09, 1.12, 0.09), wood, s * 1.15 + q * 0.16, 0.55, z + q * 0.16, g); l.rotation.z = q * -0.26 * s; l.rotation.x = q * 0.2; } }
+  }
+  for (const z of [2.2, -0.2, -2.2]) { mesh(B(2.6, 0.12, 0.14), wood, 0, NS.g ? 0.72 : 1.06, z, g); for (const s of [-1, 1]) for (const q of [-1, 1]) { const l = mesh(B(0.09, 1.12, 0.09), wood, s * 1.15 + q * 0.16, 0.55, z + q * 0.16, g); l.rotation.z = q * -0.26 * s; l.rotation.x = q * 0.2; } }
   // Heaps, crates, a ladder that leans on nothing much.
   const rnd = seededRandom(4); for (let i = 0; i < 9; i++) { const p = mesh(B(1.0 + rnd() * 0.7, 0.05, 0.7 + rnd() * 0.5), i % 4 === 1 ? mat('#3f9a92', { rough: 0.5 }) : i % 4 === 3 ? mat('#e2622e', { rough: 0.5 }) : plate, 3.1 + rnd() * 0.5, 0.2 + i * 0.055, 2.6 + rnd() * 0.5, g); p.rotation.y = rnd() * 1.4; }
   for (const [x, z, r] of [[-3.2, 2.9, 0.3], [-3.5, 2.0, 0.9], [-2.9, -2.9, 0.1]]) { const c = mesh(B(0.8, 0.62, 0.8), wood, x, 0.45, z, g); c.rotation.y = r; } mesh(new THREE.TorusGeometry(0.28, 0.07, 8, 20), rope, -3.2, 0.82, 2.9, g).rotation.x = Math.PI / 2;

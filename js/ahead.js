@@ -94,6 +94,7 @@ function aheadHaven(F) { // F: the flight, if it has begun
 // Her hull when it breaks in the last flight (breakHull, js/ending.js): two kinds of matter that nothing else in the sky is made of.
 function aheadBreak(F) {
   const L = [], seen = new Set(), M = [scanMaterial('#8a7a68', 'paint', 2, { roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide }), SHIP_LIGHT()];
+  if (shipBody(F.model)) { NS.half = NS.half || brokenShip(); NS.half.traverse(o => { if (o.isMesh) L.push({ o: { isInstancedMesh: false, instanceColor: null, isSkinnedMesh: false, geometry: o.geometry }, m: o.material, S: F.scene, C: F.camera, hold: true }); }); M.shift(); }
   F.model.traverse(o => { if (o.isMesh && o.material && !o.material.isShaderMaterial) for (const m of M) { const k = aheadKind(o, m, F.scene.fog) + m.id; if (!seen.has(k)) { seen.add(k); L.push({ o: { isInstancedMesh: false, instanceColor: null, isSkinnedMesh: o.isSkinnedMesh, geometry: o.geometry }, m, S: F.scene, C: F.camera, hold: true }); } } }); return L;
 }
 // The window on Earth (js/daywindow.js) is a small world of its own. It is built in the white of the landing (js/fifth.js), where nobody sees that a picture is late.

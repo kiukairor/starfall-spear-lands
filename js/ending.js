@@ -270,12 +270,12 @@ function enterAge(F, id, L) {
 }
 function ageFlash(F, k = 1) { F.white = Math.max(F.white, 1.15 * k); F.shake = Math.max(F.shake, 1.1 * k); sfx('warp', 0.5 * k); sfx('boom', 0.4 * k); if (AUDIO.ctx && NATURE.out) hiss(2.6, 0.5 * k, 'bandpass', 2400, 300, 0, 0, 0.6); }
 
-const SHIP_LIGHT = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { T: SC_TIME }, vertexShader: '#include <skinning_pars_vertex>\nvarying vec3 vN, vV, vP; void main() { vec3 transformed = position, objectNormal = normal;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\n vP = transformed; vN = normalMatrix * objectNormal; vec4 m = modelViewMatrix * vec4(transformed, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
+const SHIP_LIGHT = () => new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { T: SC_TIME }, vertexShader: '#include <skinning_pars_vertex>\n#include <morphtarget_pars_vertex>\nvarying vec3 vN, vV, vP; void main() { vec3 transformed = position, objectNormal = normal;\n#include <morphnormal_vertex>\n#include <morphtarget_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\n vP = transformed; vN = normalMatrix * objectNormal; vec4 m = modelViewMatrix * vec4(transformed, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }',
   fragmentShader: 'uniform float T; varying vec3 vN, vV, vP; ' + HZ_NOISE + ' void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5), s = n2(vec2(vP.x * 4.0 + vP.y * 7.0, vP.z * 1.2 + T * 4.0)), v = smoothstep(0.62, 0.9, n2(vec2(vP.x * 9.0 + vP.y * 5.0, vP.z * 0.7 + T * 2.2))); vec3 c = mix(vec3(0.03, 0.26, 0.58), vec3(0.45, 0.88, 1.0), clamp(f * 1.25 + s * 0.25, 0.0, 1.0)) + vec3(0.7, 0.9, 1.0) * v * 0.7 + vec3(0.35) * pow(f, 3.0); gl_FragColor = vec4(c, 0.62 + 0.38 * clamp(f + v, 0.0, 1.0));\n#include <encodings_fragment>\n}' });
 // The dark half goes home the long way. What is left of the ship is light.
 function breakHull(F) {
   const hull = F.hull = shipBody(F.model) ? brokenShip() : F.model.clone(true), dark = scanMaterial('#8a7a68', 'paint', 2, { roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide });
-  hull.traverse(o => { if (o.isSprite) o.visible = false; else if (o.isMesh) { if (o.material.isShaderMaterial) o.visible = false; else o.material = dark; } });
+  if (!shipBody(F.model)) hull.traverse(o => { if (o.isSprite) o.visible = false; else if (o.isMesh) { if (o.material.isShaderMaterial) o.visible = false; else o.material = dark; } });
   hull.position.set(F.x, F.y, 0); hull.rotation.copy(F.ship.rotation); F.rel.add(hull); F.hullT = 0;
   const m = F.shellMat = SHIP_LIGHT(); m.userData.glow = true; F.model.traverse(o => { if (o.isMesh && !o.material.isShaderMaterial) o.material = m; }); if (shipBody(F.model)) shipBody(F.model).look('plain');
   F.halo = [glow('#dff6ff', 9, 0, 0.1, 0.2, F.ship, 0.55), glow('#5fd8ff', 24, 0, 0, -1, F.ship, 0.4)];
@@ -318,7 +318,7 @@ function stepLastFlight(F, dt) {
     if (q.shut) { q.shut += dt; q.g.position.z -= mv * 0.15; q.g.scale.setScalar(Math.max(0.001, 1 - q.shut * 2.4)); continue; } q.g.position.z -= mv; q.g.rotation.z += dt * 0.7; if (q.g.position.z > 1) continue;
     q.shut = 0.001; const near = Math.hypot(q.g.position.x - F.x, q.g.position.y - F.y) < 7.4; bell(MOTIF_NOTES[q.i % 5] * 2, near ? 0.6 : 0.25); if (near) { payFlight(F, 40); flightFx(F, F.x, F.y, 2, '#ffe0ea', 26, 14, 0.9, 0.6); }
   }
-  if (L.k === 'break' && !F.hull && F.st > 1.1) breakHull(F);
+  if (L.k === 'break' && !F.hull && !F.hullGone && F.st > 1.1) breakHull(F); // once: ARIA may still be speaking when the old hull is out of sight
   if (L.k === 'break' && F.st < 1.1) { F.shake = Math.max(F.shake, 0.3 + F.st * 0.7); if (Math.random() < 0.6) flightFx(F, F.x + rand(-3, 3), F.y - 0.4, rand(-3, 3), '#bfeaff', 3, 9, 0.8, 0.4); }
   if (F.hull) { F.hullT += dt; const t = F.hullT, h = F.hull; h.position.y -= (0.5 + t * 2.7) * dt; h.position.z -= (0.8 + t * 1.7) * dt; h.position.x -= dt * 0.7; h.rotation.x += dt * 0.22; h.rotation.z += dt * 0.42; if (t < 3.5 && Math.random() < 0.7) flightFx(F, h.position.x + rand(-2, 2), h.position.y + 0.4, h.position.z + rand(-3, 3), Math.random() < 0.4 ? '#ffb060' : '#8a7a70', 1, 1.4, 1.4, 1.3); if (t > 11) { F.rel.remove(h); F.hull = null; F.hullGone = true; } }
   if (L.k === 'hill') { stepHill(F, dt); if (F.hill.on) return; }
@@ -355,16 +355,15 @@ function startLastLeg(F, L) {
 
 // ---------- The first morning, seen from the other side ----------
 
-// The glass of the cockpit: a dark frame, and our own light tearing past it.
+// From her seat: one pane without a strut, the black sill under it with its hairline of gold, and our own light tearing past.
 function cockpitGlass() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { T: SC_TIME, k: { value: 0.4 }, asp: { value: window.innerWidth / window.innerHeight } }, vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `uniform float T, k, asp; varying vec2 vP; ${HZ_NOISE} void main() {
       vec2 p = vP * vec2(asp, 1.0); vec2 c = p - vec2(0.0, 0.05); float r = length(c), a = atan(c.y, c.x);
       float s = n2(vec2(a * 26.0, r * 1.4 - T * 5.0)) * n2(vec2(a * 61.0, r * 3.0 - T * 9.0)), l = smoothstep(0.35, 1.5, r) * smoothstep(0.18, 0.6, s) * k;
       vec3 light = mix(vec3(0.35, 0.82, 1.0), vec3(1.0), smoothstep(0.5, 0.9, s)) * l * 1.7 + vec3(0.25, 0.6, 0.9) * smoothstep(0.9, 1.9, r) * k * 0.5;
-      float side = abs(p.x) - (asp * 0.94 - 0.30 * smoothstep(-0.2, 1.0, p.y)), low = -p.y - 0.80 + 0.10 * p.x * p.x, topb = p.y - 0.93 + 0.03 * p.x * p.x, strut = abs(abs(p.x) - 0.62 - 0.42 * (p.y + 0.9) * 0.35) - 0.022;
-      float f = max(max(side, low), max(topb, p.y > 0.3 ? -strut : -1.0)), frame = smoothstep(-0.004, 0.004, f), edge = smoothstep(0.03, 0.0, abs(f)) * 0.5;
-      vec3 metal = vec3(0.012, 0.016, 0.022) + vec3(0.22, 0.55, 0.8) * edge * (0.35 + 0.8 * k) * (0.7 + 0.5 * n2(vec2(a * 9.0, T * 7.0)));
+      float f = -p.y - 0.84 + 0.13 * p.x * p.x + 0.035 * p.x * p.x * p.x * p.x, frame = smoothstep(-0.004, 0.004, f), edge = smoothstep(0.03, 0.0, abs(f)) * 0.5;
+      vec3 metal = vec3(0.008, 0.009, 0.012) + vec3(0.95, 0.60, 0.22) * smoothstep(0.0045, 0.002, abs(f - 0.012)) * 0.7 + vec3(0.22, 0.55, 0.8) * edge * (0.35 + 0.8 * k) * (0.7 + 0.5 * n2(vec2(a * 9.0, T * 7.0)));
       float dim = mix(0.34, 0.0, smoothstep(0.1, 0.9, k)) + smoothstep(0.22, 1.25, r) * 0.6; // night, and in the middle the light that falls with the ship
       dim = min(dim, 0.9); gl_FragColor = vec4(mix(mix(vec3(0.012, 0.03, 0.07), light, clamp(l * 1.3 + 0.15 * k, 0.0, 1.0)), metal, frame), max(frame, max(dim, clamp(l * 0.75, 0.0, 0.9)))); }` })); m.frustumCulled = false; m.renderOrder = 999; return m;
 }

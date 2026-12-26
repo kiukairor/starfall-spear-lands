@@ -67,7 +67,7 @@ const LAYOUTS = {
       ['g_isle', 'glacius_base', 'shrine', 102, 42.4, 'The Keeper\'s Lamp', 'A lamp that has burned for nine thousand years. Your hands stop shaking. The glass is the same as in the lights of the Lumen.'],
       ['g_core', 'frozen_lake', 'log', 60.6, 24.2, 'Lab Terminal Seven', '"The thing under the lake is not frozen. It is waiting. I asked for a transfer."'],
       ['g_boat', 'frozen_lake', 'log', 60.4, 40.6, 'The Ice Boat', '"We saw a light under us, moving. Then we saw that it was following the boat."'],
-      ['g_wing', 'glacius_base', 'log', 100, 27.5, 'A Wing', '"Wing, right. Found beside a furrow of black glass. The left one was never handed in."'],
+      ['g_wing', 'glacius_base', 'log', 100, 27.5, 'A Handle', '"Handle, right. Found beside a furrow of black glass. The left one was never handed in."'],
       ['g_flag', 'glacius_base', 'log', 84, 36.5, 'A Flag', '"Two eyes, nine teeth. Found on the terrace. Nobody had seen a ship. It smells of smoke, and it is still wet."'],
       ['g_draw', 'glacius_base', 'log', 108, 36.5, 'A Drawing, Wax on Paper', '"Haven. The artist was six, and would like it back."'],
       ['g_ledge', 'glacius_base', 'shrine', 76, 32, 'The Frozen Hymn', 'Wind plays the iron ribs like pipes. Stand still and it becomes a tune.'],

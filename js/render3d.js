@@ -968,7 +968,7 @@ function syncOutposts() {
   // Driving off, the camera starts under the garage's own roof: leave the roof out until it is clear.
   { const c = R.camera.position, g = R.garage.position; R.garage.visible = !onRoad() && !LAND.layout.city && G.planet.id !== 'glacius' && (!G.kart || Math.hypot(c.x - g.x, c.z - g.z) > 6.5); }
   const repaired = storyFlag('ship');
-  const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g; loadShip();
+  loadShip(); const empty = padEmpty(), shipKey = String(repaired) + (repaired && newLumen()) + !!NS.g;
   if (R.shipKey !== shipKey && !(R.ship && (G.aboard || G.cine))) {
     if (R.ship) { R.world.remove(R.ship); freeMade(R.ship); }
     R.ship = repaired ? makeLumen() : NS.g ? makeNewShip('plain', true) : makeShipModel(false);

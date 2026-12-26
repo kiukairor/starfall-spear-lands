@@ -46,7 +46,7 @@ Plain JavaScript in one shared scope, loaded by `index.html` in order. No build 
 | `js/dracobody.js`, `js/zapbody.js` | Their bodies: fires, eyes, fur, age, soot |
 | `js/crash.js`, `js/kiln.js`, `js/forge.js`, `js/ride.js` | The Pyra chapter: the fall and the wreck, the small dragon, the smith's forge, the ride home |
 | `js/homecoming.js` | Haven after Pyra: the landing, the building night |
-| `js/newship.js`, `js/lumen.js` | The Lumen and her wreck: loading, legs, canopy, breaking |
+| `js/newship.js`, `js/newlumen.js` | The Lumen and her wreck: her shapes, glaze, glass and light lines, the cockpit with its pane; legs, canopy, engines, the pilot, breaking |
 | `js/match.js`, `js/dive.js` | Football against the imps; the lakes, diving and what lies in them |
 | `js/cars.js` | Where karts stand, what breaks them, and where the next one is |
 | `js/buddy.js`, `js/evening.js`, `js/relics.js` | The fuse thief; dusk at Halfway Rock; what stands where the wrong tool is the right one |

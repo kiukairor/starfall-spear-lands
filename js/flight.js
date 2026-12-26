@@ -159,9 +159,10 @@ function buildFlightScene(to) {
     const f = glow('#7ac8ff', 2.4, side * 1.12, -0.12, -3.6, ship, 0.9); f.jet = jet(ship, side * 1.12, -0.12, -3.4, 0.27, '#4aa4ff');
     flame.push(f);
   }
+  engineFit(ship, flame);
   const holder = new THREE.Group();
   holder.add(ship);
-  rel.add(holder);
+  rel.add(holder); shipPilot(ship);
 
   // Asteroids: the scanned rocks when they are loaded, drawn in one go.
   const rockParts = SCENERY.ready && SCENERY.parts.rock ? SCENERY.parts.rock.parts : null;
