@@ -333,7 +333,7 @@ Object.assign(OWN_STEPS, {
   k_buggy: {
     at: () => { if (!G.kart) return nearestArm(); const p = G.player; let b = null; for (const e of keshCarts()) { const d = dist(e.x, e.y, p.x, p.y); if (!b || d < b.d) b = { d, e }; } return b ? { x: b.e.x, y: b.e.y, label: 'Push it away!' } : null; }, hint: () => 'Press E at a wooden arm. Slide into the rust carts with Shift.',
     begin() { RAID.mode = 'waves'; RAID.quiet = 5; LR.nag = 0; RAID.plan = () => (G.kart || G.prog.story.count ? { carts: 2, crew: G.kart ? [] : undefined, only: G.kart ? 'road' : undefined, x: G.player.x / PX + 5 } : { carts: Math.min(2, raidSize().carts) }); templePasses(); },
-    step(dt) { if (!G.kart && !LR.drop && (LR.nag += dt) > 40) { LR.nag = 0; keshSay('M14'); } if (G.kart) { LR.nag = 0; if (!RAID.live) RAID.quiet = Math.min(RAID.quiet, 3.5); } const gone = G.kart && kindly() && RAID.live && !keshCarts().length; LR.noCart = gone ? (LR.noCart || 0) + dt : 0; if (LR.noCart > 5) { LR.noCart = 0; raidWave(RAID.plan()); } /* raiders still aboard kept the next carts away for two minutes */ },
+    step(dt) { if (G.prog.story.count >= 4) { if ((LR.fourT = (LR.fourT || 0) + dt) > 2.5) { LR.fourT = 0; completeStep(); } return; } LR.fourT = 0; /* a game closed in the second after the fourth cart waited for a fifth for ever */ if (!G.kart && !LR.drop && (LR.nag += dt) > 40) { LR.nag = 0; keshSay('M14'); } if (G.kart) { LR.nag = 0; if (!RAID.live) RAID.quiet = Math.min(RAID.quiet, 3.5); } const gone = G.kart && kindly() && RAID.live && !keshCarts().length; LR.noCart = gone ? (LR.noCart || 0) + dt : 0; if (LR.noCart > 5) { LR.noCart = 0; raidWave(RAID.plan()); } /* raiders still aboard kept the next carts away for two minutes */ },
     kill(e) { const s = G.prog.story; if (!e.cart || s.count >= 4) return; s.count++; toast(`${s.count} of 4 carts chased off`, '#5ff0ff', 2500); sfx('coin'); saveGame(); if (s.count >= 4) { const at = R.landN; setTimeout(() => { if (G.running && R.landN === at && stepIs('k_buggy')) { keshSay('M26'); completeStep(); } }, 1200); } },
   },
   k_race: {
@@ -375,7 +375,7 @@ function stepLongRoad(dt) {
   for (const e of G.enemies) if (e.deck === undefined && !e.dead) { e.deck = SMOKE.on && raxaHere() ? 2 : onDeck(e.x / PX, e.y / PX) ? 1 : 0; if (e.deck === 2 && !e.type.boss) e.raider = 1; }
   for (const a of LR.arms) if (a.back > 0) a.back -= dt;
   if (G.kart) { LR.wasKart = true; p.deck = 0; stepSand(dt); } else if (p.deck === 0 && rolling() && !p.over && !LR.drop && p.hp > 0) { if (LR.hoist) hoistUp(); else { LR.hoist = 'ramp'; hoistUp(); } LR.wasKart = false; } else { LR.wasKart = false; LR.hoist = null; }
-  if (!G.kart && !G.nearPlace && buggyFree()) { const a = armHere(); if (a) G.nearPlace = { kind: 'odd', text: stepIs('k_back') ? 'drive onto the Wyrm' : 'take the sail buggy', use: () => takeBuggy(a) }; }
+  if (!G.kart && (!G.nearPlace || G.nearPlace.kind !== 'odd' && (stepIs('k_buggy') || stepIs('k_back'))) && buggyFree()) { /* a chest stands at one of the arms: while the task is the arm, the arm comes first */ const a = armHere(); if (a) G.nearPlace = { kind: 'odd', text: stepIs('k_back') ? 'drive onto the Wyrm' : 'take the sail buggy', use: () => takeBuggy(a) }; }
   friendsOnDeck(); stepNight(dt); if (chapterOver()) stepAfterwards(dt);
 }
 // The small ones keep to the planks; the large one has the whole sky.
