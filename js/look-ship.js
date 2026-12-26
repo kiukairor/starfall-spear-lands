@@ -89,7 +89,7 @@ function lookShipFloor() { // dark and a little wet: what stands on it shows thr
 async function lookBeside(g, nose) { // somebody in front of her nose, feet on the wet ground, with a mirror image and a shadow at the feet; not in space
   while (!HUMANS.ready && !HUMANS.failed) await lookBreath(3); const all = new THREE.Group(), under = new THREE.Group(), two = [0, 1].map(() => onGlass(strandModel(Object.assign({}, STRANDED.folk.olivier)))); under.scale.y = -1; all.add(two[0], under); under.add(two[1]); all.position.set(0.25, 0, nose + 1.1); all.rotation.y = 1.9;
   const foot = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 q; void main() { q = position.xz / 0.62; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 q; void main() { float r = 1.0 - min(length(q), 1.0); gl_FragColor = vec4(0.0, 0.0, 0.0, 0.62 * r * r * (3.0 - 2.0 * r)); }' })); foot.position.y = 0.006; foot.renderOrder = 2; all.add(foot);
-  g.add(all); return { on: false, all, go(dt, t, on) { all.visible = on; if (on) for (const m of two) animatePerson(m, dt, t, { speed: 0, idle: 'Idle_Loop' }); } };
+  g.add(all); return { on: false, all, go(dt, t, on) { all.visible = on; if (on) for (const m of two) animatePerson(m, 0, t, { speed: 0, idle: 'Idle_Loop' }); } };
 }
 function lookShipSpace() { // a blue world far below
   const g = new THREE.Group();
