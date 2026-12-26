@@ -137,14 +137,16 @@ function townPlace() {
   const q = !G.kart && taskPlace(); if (!q) return null; const s = q.text || '', g = townGoal(), far = g ? Math.hypot(g.x - G.player.x / PX, g.z - G.player.y / PX) : 0;
   return /ask the way/.test(s) || q.hold && earthJob === 'e_bell' /* the job has better words for it */ ? null : /stairs|climb/.test(s) ? g && g.by && far < 5 ? q : null : /^(take|drive|get in|ride)/.test(s) && !/lantern/.test(s) ? earthStep() === 'e_ticket' || far > 70 || g && g.by === RIDE_BY && far < 9 ? q : null : q;
 }
-const leadEarth = own => () => { if (G.planet.id !== 'earth') return G.nearShip ? pressHere('at the ship') : 'Go to the ship'; const near = townPlace(); return own(near) || ''; };
+// What a driver has to know before anything else: wedged (js/wheels.js, bogged), or no way on for a car (js/earthtale.js, wayWords). The small line that says so in the quiet game is not on the card.
+const roadWords = () => (!G.kart ? '' : CW.stuck || (/^No way out/.test(CW.said) ? `No way for a car. Get out with ${K('e')}` : /^The road ends/.test(CW.said) ? `The road ends here. Get out with ${K('e')}` : ''));
+const leadEarth = own => () => { if (G.planet.id !== 'earth') return G.nearShip ? pressHere('at the ship') : 'Go to the ship'; const road = roadWords(); if (road) return road; const near = townPlace(); return own(near) || ''; };
 const earthDone = () => JOB_IDS.filter(q => earthProg().done && earthProg().done[q]).slice(-2).map(q => LEAD_PLACES[EARTH_JOBS[q].place]);
 Object.assign(LEADS, {
   e_ticket: { at: earthLead, now: leadEarth(near => (drove() ? 'Follow the lights to the first lamp' : near ? pressHere(`to ${near.text}`) : 'Go to the car')) },
-  e_lamps: { at: earthLead, busy: () => !!earthJob && !!G.kart, done: earthDone, now: leadEarth(near => (earthJob ? jobPress() || (near ? pressHere(`to ${near.text}`) : JOB_WORDS[earthJob]()) : jobAsker() || (near ? pressHere(`to ${near.text}`) : 'Follow the lights to the next lamp'))) },
+  e_lamps: { at: earthLead, busy: () => !!earthJob && !!G.kart, done: earthDone, now: leadEarth(near => (earthJob ? jobPress() || (near ? pressHere(`to ${near.text}`) : JOB_WORDS[earthJob]()) : jobAsker() || (near ? pressHere(`to ${near.text}`) : offRoof().replace(/\.$/, '') || 'Follow the lights to the next lamp'))) },
   e_413: { at: earthLead, done: () => [], now: leadEarth(() => { const q = !G.kart && G.nearPlace, s = q && !q.hold && q.text || '', f = earthProg().fin | 0, car = lastWay() && !G.kart; return f > 3 ? 'Listen' : !f && G.nearNpc ? pressHere('to talk') : /sit down/.test(s) || car && /^(take|drive|get in|ride)/.test(s) ? pressHere(`to ${s}`) : car ? 'Go to the car' : lastWay() ? 'Drive along the lights' : f ? 'Follow the lights they hold up' : 'Follow the lights to the old bridge'; }) },
   e_dawn: { at: earthLead, done: () => [], now: leadEarth(() => (G.nearShip ? pressHere('at the ship') : 'Follow the lights to your ship')) },
-  e_under: { at: earthLead, busy: () => !!earthJob && !!G.kart, done: earthDone, now: leadEarth(near => (earthJob ? jobPress() || (near ? pressHere(`to ${near.text}`) : JOB_WORDS[earthJob]()) : jobAsker() || (near ? pressHere(`to ${near.text}`) : 'Follow the lights to the end of the road'))) },
+  e_under: { at: earthLead, busy: () => !!earthJob && !!G.kart, done: earthDone, now: leadEarth(near => (earthJob ? jobPress() || (near ? pressHere(`to ${near.text}`) : JOB_WORDS[earthJob]()) : jobAsker() || (near ? pressHere(`to ${near.text}`) : offRoof().replace(/\.$/, '') || 'Follow the lights to the end of the road'))) },
 });
 
 // The toy box: one line for each of its places. The karts drive by themselves; one steers.
