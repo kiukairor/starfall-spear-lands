@@ -213,7 +213,7 @@ function dimWorld(dt) {
   const q = R.eclipse;
   if (!q) return;
   q.k += (q.want - q.k) * Math.min(1, dt * 1.6);
-  if (q.want === 0 && q.k < 0.01) { R.eclipse = null; R.renderer.toneMappingExposure = 0.95; return; }
+  if (q.want === 0 && q.k < 0.01) { R.eclipse = null; R.renderer.toneMappingExposure = lookOf(G.planet).exp || 0.92; return; }
   R.sun.intensity *= 1 - q.k * 0.92; R.hemi.intensity *= 1 - q.k * 0.62; R.sun.color.lerp(tmpColor.set(q.color), q.k * 0.7);
   if (R.scene.fog) R.scene.fog.color.lerp(tmpColor.set(q.color).multiplyScalar(0.2), q.k);
 }
