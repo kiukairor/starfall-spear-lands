@@ -29,6 +29,11 @@ const FB_HELP = {
   breaker: { cone: 0.5, fix: 0.6, miss: 0.32, tell: 0.36, rest: 0.7, grab: 0.85, safe: 0.35, steal: 0.45, start: 0, wall: 0.78, fresh: 22, wake: 60, hold: 0.88, ours: 0.6 },
 };
 const fbHelp = () => { const c = challenge(); return c === CHALLENGE.breaker ? FB_HELP.breaker : c === CHALLENGE.gentle ? FB_HELP.gentle : FB_HELP.explorer; };
+// Before the kick-off the ball on the spot is as solid as a stone: how far you are pushed back out of it. After a goal it rolls away from your feet instead.
+function fbAside(M, x, z, r) { const d = Math.hypot(x, z), m = r + 0.4; if (M.phase !== 'set' || M.b.y > r + 0.8 || d >= m) return [0, 0]; return d < 0.02 ? [-m, 0] : [x / d * (m - d), z / d * (m - d)]; }
+// Two pictures at the same moment, or a number that is none: the match goes on, and the ball lies at your feet.
+function fbSane(M, r) { const b = M.b; if (isFinite(b.x + b.y + b.z + b.vx + b.vy + b.vz)) return; b.x = mtLim(M.me.x, -7, 7) || 0; b.z = mtLim(M.me.z, -4, 4) || 0; b.y = r; b.vx = b.vy = b.vz = 0; M.own = M.shot = M.aim = null; }
+function fbNudge(M, r) { const b = M.b, x = b.x - M.me.x, z = b.z - M.me.z, d = Math.hypot(x, z) || 0.01; if (d < r + 0.35 && b.y < r + 0.8) { b.vx = x / d * 3.2 + M.me.vx * 0.5; b.vz = z / d * 3.2 + M.me.vz * 0.5; } }
 const fbLast = A => (A.n === 'cheer' ? 2.6 : A.n === 'sad' ? 2 : 0.8); // how long a movement lasts at most
 const fbAn = v => Math.atan2(Math.sin(v), Math.cos(v)), fbDo = (q, n, t = 0, more) => { q.act = Object.assign({ n, t }, more); };
 function fbKick(M, by, vx, vy, vz, r) { const b = M.b; if (M.own) { M.lock = M.own; M.lockT = FB.back; } M.own = M.to = M.shot = null; b.vx = vx; b.vz = vz; b.vy = vy; if (b.y <= r && vy > 0) b.y = r + 0.02; b.by = by; M.idle = 0; }
@@ -92,7 +97,7 @@ function fbPress0(M, q, dt, E) {
   const b = M.b, me = M.me, H = M.help, dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz) || 0.01;
   if (q.rec > 0) { q.rec -= dt; const k = Math.exp(-6 * dt); q.vx *= k; q.vz *= k; q.x += q.vx * dt; q.z += q.vz * dt; return true; }
   if (q.tell > 0) { q.tell -= dt; q.a += fbAn(Math.atan2(dz, dx) - q.a) * Math.min(1, dt * 10); const k = Math.exp(-7 * dt); q.vx *= k; q.vz *= k; q.x += q.vx * dt; q.z += q.vz * dt; if (M.own !== me) { q.tell = 0; return false; } fbDo(q, 'tackle', -q.tell); if (q.tell <= 0) { const x = dx + me.vx * 0.1, z = dz + me.vz * 0.1, l = Math.hypot(x, z) || 1; q.lunge = 0.24; q.lx = x / l * Math.min(7, l / 0.2); q.lz = z / l * Math.min(7, l / 0.2); } return true; }
-  if (q.lunge > 0) { q.lunge -= dt; q.vx = q.lx; q.vz = q.lz; q.x += q.vx * dt; q.z += q.vz * dt; if (M.own === me && d < H.grab + E.r && M.safe <= 0) { const a = Math.atan2(q.lz, q.lx) + mtRnd(-0.7, 0.7); q.lunge = 0; q.rec = 0.35; M.rest = H.rest; if (M.help === FB_HELP.breaker && Math.random() < 0.6) { M.lock = me; M.lockT = 0.45; M.own = null; fbTake(M, q); q.rec = 0; } else { fbKick(M, q.id || q, Math.cos(a) * 4.6, 0.6, Math.sin(a) * 4.6, E.r); M.lockT = 0.4; } M.say('lost', q); return true; } if (q.lunge <= 0) { q.rec = 0.75; M.rest = H.rest; M.say('missed', q); } return true; }
+  if (q.lunge > 0) { q.lunge -= dt; q.vx = q.lx; q.vz = q.lz; q.x += q.vx * dt; q.z += q.vz * dt; if (M.own === me && d < H.grab + E.r + 0.3 * (M.bold || 0) && M.safe <= 0) { const a = Math.atan2(q.lz, q.lx) + mtRnd(-0.7, 0.7); q.lunge = 0; q.rec = 0.35; M.rest = H.rest * (1 - 0.6 * (M.bold || 0)); if (Math.random() < Math.max(M.help === FB_HELP.breaker ? 0.6 : 0, 0.85 * (M.bold || 0))) { M.lock = me; M.lockT = 0.45; M.own = null; fbTake(M, q); q.rec = 0; } else { fbKick(M, q.id || q, Math.cos(a) * 4.6, 0.6, Math.sin(a) * 4.6, E.r); M.lockT = 0.4; } M.say('lost', q); return true; } if (q.lunge <= 0) { q.rec = 0.75; M.rest = H.rest * (1 - 0.6 * (M.bold || 0)); M.say('missed', q); } return true; }
   if (M.own === me && d < 1.5 + E.r && M.safe <= 0 && M.rest <= 0 && !E.foes.some(f => f !== q && (f.tell > 0 || f.lunge > 0))) { q.tell = H.tell; M.say('tell', q); return true; }
   return false;
 }
@@ -121,13 +126,13 @@ const mtOut = q => q.spin + q.fall + q.stun + q.dance + q.rec > 0;
 
 function matchSim(M, dt, I) {
   const b = M.b, me = M.me, ev = M.ev; ev.length = 0; M.t += dt; M.phT += dt; const play = M.phase === 'play';
-  me.vx = mtLim((I.x - me.x) / dt, -14, 14); me.vz = mtLim((I.z - me.z) / dt, -14, 14); me.x = I.x; me.z = I.z; me.a = I.a;
+  if (!(dt > 0)) return M.ev; fbSane(M, MATCH.r); me.vx = mtLim((I.x - me.x) / dt, -14, 14); me.vz = mtLim((I.z - me.z) / dt, -14, 14); me.x = I.x; me.z = I.z; me.a = I.a;
   for (const q of [me, ...M.imps]) if (q.act) { if (!q.act.held) q.act.t += dt; if (q.act.t > fbLast(q.act)) q.act = null; }
   if (M.phase === 'set') {
     M.own = M.to = M.aim = M.fire = null; me.hold = -1; me.want = 0; me.down = I.hold; b.vx = b.vy = b.vz = 0; b.x = b.z = 0; b.fire = 0; b.y = MATCH.r + Math.pow(Math.max(0, 1 - M.phT / Math.min(1.2, M.wait)), 2) * 5;
-    if (M.phT > M.wait || M.phT > 1.3 && M.phT > M.wait - 1.6 && Math.hypot(I.x, I.z) < 1) { M.phase = 'play'; M.phT = 0; M.idle = M.jam = 0; M.rest = M.start = M.help.start; ev.push(['kickoff']); }
+    if (M.phT > M.wait || M.phT > Math.min(1.25, M.wait) && Math.hypot(I.x, I.z) < 1.2) { M.phase = 'play'; M.phT = 0; M.idle = M.jam = 0; M.rest = M.start = M.help.start; ev.push(['kickoff']); }
   } else {
-    if (play) { const wide = I.wide || 0.45; fbHero(M, I, dt, Object.assign(M.pitch, { half: M.gw[1], touch: wide + 0.5, nose: wide - 0.08, foes: M.imps, keeper: M.imps[2] })); M.start = M.own ? 0 : Math.max(0, M.start - dt); if (M.own) fbCarry(M, M.own, dt, M.pitch); else fbBend(M, dt); fbShot(M, dt, M.pitch); M.since += dt; } else { M.own = M.aim = M.fire = null; me.hold = -1; me.down = I.hold; }
+    if (play) { const wide = I.wide || 0.45; fbHero(M, I, dt, Object.assign(M.pitch, { half: M.gw[1], touch: wide + 0.5, nose: wide - 0.08, foes: M.imps, keeper: M.imps[2] })); M.start = M.own ? 0 : Math.max(0, M.start - dt); if (M.own) fbCarry(M, M.own, dt, M.pitch); else fbBend(M, dt); fbShot(M, dt, M.pitch); M.since += dt; } else { M.own = M.aim = M.fire = null; me.hold = -1; me.down = I.hold; fbNudge(M, MATCH.r); }
     const n = Math.ceil(Math.hypot(b.vx, b.vy, b.vz) * dt / 0.2) || 1; for (let i = 0; i < n && M.phase !== 'over'; i++) mtBall(M, dt / n);
     if (play) mtClock(M, dt);
     if (M.phase === 'goal' && M.phT > 2.6) { if (Math.max(...M.score) >= M.need || M.golden) mtEnd(M); else { M.phase = 'set'; M.phT = 0; M.wait = 1.7; ev.push(['again']); } }
@@ -192,7 +197,7 @@ function mtImp(M, q, dt) {
   if (!mine || M.start > 0) { const z = Math.abs(b.z) > 0.6 ? -Math.sign(b.z) * 2.4 : q.role === 'chief' ? -2.2 : 2.4, x = M.own === mate ? b.x - 1.5 : b.x + 3.4; if (M.start > 0) { mtRun(q, Math.max(q.x, 2.2), q.z, base * 0.5, dt); q.a = Math.atan2(dz, dx); } else if (M.own === me && Math.hypot(q.x - me.x, q.z - me.z) < 2.4) { const l = Math.hypot(q.x - me.x, q.z - me.z) || 1, s = Math.abs(q.z + (q.z - me.z) / l * 2) > W - 0.8 ? -0.3 : 1; mtRun(q, mtLim(q.x + (q.x - me.x) / l * 2 + 0.8, -L + 1, L - 1), mtLim(q.z + (q.z - me.z) / l * 2 * s, -W + 0.8, W - 0.8), base, dt); q.a = Math.atan2(dz, dx); } // room for the one whose turn it is
     else mtRun(q, mtLim(x, -L + 3, L - 2), mtLim(z, -W + 0.8, W - 0.8), base * 0.8, dt); return; }
   if (M.own === me) { // between you and his goal; when he may, he comes for it
-    const near = M.rest > 0 || M.safe > 0 ? 2.0 : 0.9, gx = L - b.x, gz = -b.z, l = Math.hypot(gx, gz) || 1; mtRun(q, b.x + gx / l * near, b.z + gz / l * near, base * (near > 1 ? 0.85 : 1), dt); if (d < 3) q.a = Math.atan2(dz, dx); return;
+    const near = M.rest > 0 || M.safe > 0 || Math.hypot(mate.x - me.x, mate.z - me.z) < 1.8 ? 2.2 : 0.9, gx = L - b.x, gz = -b.z, l = Math.hypot(gx, gz) || 1; mtRun(q, b.x + gx / l * near, b.z + gz / l * near, base * (near > 1 ? 0.85 : 1), dt); if (d < 3) q.a = Math.atan2(dz, dx); return;
   }
   mtRun(q, b.x + b.vx * 0.12, b.z + b.vz * 0.12, base, dt); if (d < 0.85 && b.y < 1 && !M.own && !fbLocked(M, q) && b.fire <= 0) { fbTake(M, q); M.ev.push(['tackle', q]); } // his
 }
@@ -200,13 +205,17 @@ function mtKeeper(M, q, dt, dx, dz, d, base) {
   const b = M.b, { L } = MATCH, w = M.gw[1];
   if (M.drag > 0) { M.drag -= dt; mtRun(q, L - 0.2, w + 0.35, base * 1.6, dt); if (M.drag < 1.1) { M.gw[1] = Math.max(M.dragTo, w - dt * 0.55); q.a = -Math.PI / 2; } return; } // two goals down: he makes his goal smaller. Nobody is supposed to look.
   if (M.score[0] - M.score[1] >= 2 && !M.dragged && M.need > 1) { M.dragged = 1; M.drag = 2.0; M.dragTo = Math.max(1.15, w * 0.76); M.ev.push(['posts', q]); return; }
-  const H = M.help, S = M.shot, k = fbKeep(M, q, S ? mtLim(H.wall + (M.t < 13 ? 1 : 0.6) * Math.exp(-M.since / H.fresh) + (Math.hypot(L - b.x, b.z) > 7 ? 0.2 : 0) - S.k * 0.1 - Math.max(0, M.saves - 2) * 0.05 + 0.08 * Math.max(0, M.score[0] - M.score[1]), 0.05, 0.96) : 1, L - 0.55, 0.68), far = q.z; // fresh after every kick-off; the more he has to do, the slower he gets
+  const H = M.help, S = M.shot, sure = k => mtLim(H.wall + (M.t < 13 ? 1 : 0.6) * Math.exp(-M.since / H.fresh) + (Math.hypot(L - b.x, b.z) > 7 ? 0.2 : 0) - k * 0.1 - Math.max(0, M.saves - 2) * 0.05 + 0.08 * Math.max(0, M.score[0] - M.score[1]), 0.05, 0.96), k = fbKeep(M, q, S ? sure(S.k) : 1, L - 0.55, 0.68), far = q.z; // fresh after every kick-off; the more he has to do, the slower he gets
+  if (M.own !== M.me || b.x < L - 3.4) q.grip = null; else if (b.x > L - 2.5 && Math.abs(b.z) < w + 0.8 && !q.dive) { // you come with the ball at your feet: he throws himself at it, or past it
+    if (q.grip === null) { q.grip = Math.random() < Math.min(0.96, sure(0) + 0.2); q.side = Math.sign(b.z - q.z) || 1; if (!q.grip) { q.dive = 0.9; q.y = 0.01; q.vy = 2.2; q.side = -q.side; M.ev.push(['dive', q]); } }
+    if (q.grip) { mtRun(q, b.x, b.z, 7.5, dt, 14); if (Math.hypot(b.x - q.x, b.z - q.z) < 0.8) { q.dive = 0.6; mtHit(M, 'keeper', -mtRnd(8, 10.5), 3, (Math.sign(b.z) || 1) * mtRnd(3, 6)); M.lock = M.me; M.lockT = 0.8; q.grip = null; q.cd = 0.6; M.ev.push(['save', q]); } return; }
+  }
   if (k) { if (!q.dive) { q.dive = 0.75; q.side = Math.sign(k.to - q.z) || 1; } q.z += Math.sign(k.to - q.z) * Math.min(Math.abs(k.to - q.z), k.v * dt); if (q.y <= 0 && Math.abs(k.to - far) > 0.3 && q.dive > 0.4) { q.y = 0.01; q.vy = 2.4; M.ev.push(['dive', q]); } }
   else if (q.dive > 0) q.dive = Math.max(0, q.dive - dt);
   else if (b.x > L - 3.2 && !M.own && Math.hypot(b.vx, b.vz) < 3 && d < 3) mtRun(q, b.x + 0.2, b.z, base, dt); // comes out for a slow one
   else { mtRun(q, L - 0.5, mtLim(b.z * 0.42, -w + 0.35, w - 0.35), 2.5 * M.slow, dt); q.a = Math.atan2(dz, dx); }
   q.z = mtLim(q.z, -w - 0.4, w + 0.4); q.x = mtLim(q.x, L - 3.4, L - 0.25);
-  if (Math.hypot(b.x - q.x, b.z - q.z) < (M.own ? 0.5 : q.shot && q.shot === M.shot && !q.will ? 0.42 : 0.68) && b.y < 1.25 + q.y && b.by !== 'keeper' && !(M.own === M.me && M.safe > 0)) {
+  if (Math.hypot(b.x - q.x, b.z - q.z) < (q.shot && q.shot === M.shot && !q.will ? 0.42 : 0.68) && b.y < 1.25 + q.y && b.by !== 'keeper' && M.own !== M.me) {
     M.shot = null; if (Math.hypot(b.vx, b.vz) > 4) { M.saves++; mtHit(M, 'keeper', -mtRnd(2.5, 5.5), 2.6, (Math.sign(b.z - q.z) || 1) * mtRnd(3.5, 7)); M.ev.push(['save', q]); } else { mtHit(M, 'keeper', -mtRnd(7, 9), 3.2, mtRnd(-5, 5)); M.ev.push(['impkick', q]); } q.cd = 0.6;
   }
   if (b.by === 'keeper' && q.cd <= 0) b.by = 'gone';
@@ -266,7 +275,7 @@ function fbBody(m, q, ball, dt) {
   else if (A.n === 'tackle') { const k = t < 0 ? fbEase(1 + t / 0.5) : 0, w = t < 0 ? 0 : t < 0.22 ? fbEase(t / 0.08) : 1 - fbEase((t - 0.22) / 0.35); if (k > 0.02) { heroCrouch(m, 0.55 * k); aimArm(m, 0, fbL(m, sx * 0.8, 0.95, 0.35, 1), 0.7 * k); aimArm(m, 1, fbL(m, -sx * 0.8, 0.95, 0.35, 2), 0.7 * k); } if (w > 0.02) { u.hipsBone.position.y -= 0.16 * w; u.hipsBone.updateMatrixWorld(true); fbTwist(m, 'spine', 'x', -0.25 * w); fbLeg(m, 'R', fbL(m, 0, 0.12, 0.92), w, 0.2); aimArm(m, 1, fbL(m, -sx * 0.8, 1.1, -0.3, 2), 0.7 * w); } }
   else if (A.n === 'call') { const w = fbEase(t / 0.12) * (1 - fbEase((t - 0.45) / 0.25)); aimArm(m, 1, fbL(m, -sx * (0.22 + 0.12 * Math.sin(t * 22)), 2.4, 0.2), w); }
   else if (A.n === 'cheer') { const w = fbEase(t / 0.2), j = Math.abs(Math.sin(t * 7.5 + (q.hz || 0))); m.position.y += 0.16 * j * w; m.updateMatrixWorld(true); aimArm(m, 0, fbL(m, sx * 0.4, 2.3 + 0.2 * j, 0.1, 1), w); aimArm(m, 1, fbL(m, -sx * 0.4, 2.3 + 0.2 * j, 0.1, 2), w); }
-  else if (A.n === 'sad') { const w = fbEase(t / 0.35); fbTwist(m, 'spine1', 'x', 0.22 * w); fbTwist(m, 'neck', 'x', 0.35 * w); aimArm(m, 0, fbL(m, sx * 0.12, 1.78, 0.05, 1), 0.95 * w); aimArm(m, 1, fbL(m, -sx * 0.12, 1.78, 0.05, 2), 0.95 * w); }
+  else if (A.n === 'sad') { const w = fbEase(t / 0.35), bent = (A.k || 0) > 0.5; /* hands on the knees, or arms down and the head hangs: from afar nobody takes that for a cheer */ if (bent) { heroCrouch(m, 0.4 * w); fbTwist(m, 'spine', 'x', 0.5 * w); fbTwist(m, 'spine1', 'x', 0.25 * w); aimArm(m, 0, fbL(m, sx * 0.2, 0.55, 0.36, 1), 0.95 * w); aimArm(m, 1, fbL(m, -sx * 0.2, 0.55, 0.36, 2), 0.95 * w); fbTwist(m, 'neck', 'x', 0.2 * w); } else { fbTwist(m, 'spine1', 'x', 0.3 * w); fbTwist(m, 'neck', 'x', 0.5 * w); aimArm(m, 0, fbL(m, sx * 0.24, 0.6, 0.12, 1), 0.8 * w); aimArm(m, 1, fbL(m, -sx * 0.24, 0.6, 0.12, 2), 0.8 * w); } }
 }
 // A keeper: awake on bent knees; when he goes for a ball the whole body goes, and gets up again.
 function fbKeeper(m, q, ball, dt) {
@@ -426,7 +435,7 @@ function stepMatch(dt) {
   const far = Math.hypot(px - MT.cx, pz - MT.cz);
   if (MT.mode === 'game') {
     if (far > 32) { MT.mode = 'wait'; MT.pos = null; mtHud(false); mtFree(); toast('The imps sit down and wait for you.', '#ffb08a', 5000); return; }
-    if (G.combatT > 0) G.combatT = 0; p.bufAtk = 0; const press = (AIM.fire || held(' ')) && !(G.dialogueGrace > 0), look = lookMode() ? R.cam.yaw : p.angle, [sx, sz] = fbStep(M, dt); if (sx || sz) { p.x += sx * PX; p.y += sz * PX; } const hu = R.hero && R.hero.userData;
+    if (G.combatT > 0) G.combatT = 0; p.bufAtk = 0; const press = (AIM.fire || held(' ')) && !(G.dialogueGrace > 0), look = lookMode() ? R.cam.yaw : p.angle, [sx, sz] = fbStep(M, dt); if (sx || sz) { p.x += sx * PX; p.y += sz * PX; } { const [ax, az] = fbAside(M, p.x / PX - MT.cx, p.y / PX - MT.cz, MATCH.r); p.x += ax * PX; p.y += az * PX; } const hu = R.hero && R.hero.userData;
     const ev = matchSim(M, dt, { x: p.x / PX - MT.cx, z: p.y / PX - MT.cz, a: look, hold: press, dash: p.dashT > 0, step: hu && hu.anim && hu.anim.base && GAIT[hu.anim.base.name] && M.me.vx ** 2 + M.me.vz ** 2 > 1 ? hu.anim.t / hu.anim.base.duration * 2 % 1 : undefined, whistle: MT.whistled, wide: G.kart ? 0.95 : 0.45 }); MT.whistled = false; for (const e of ev) mtEvent(M, e);
     if (M.phase === 'over' && M.phT > 2.4) { MT.pos = M.imps.map(q => [q.x, q.z]); if (M.won) { MT.mode = 'gift'; MT.t = 0; mtHud(false); } else mtLostIt(); }
   } else if (MT.mode === 'wait') { if (far < 13) startMatch({}); }
