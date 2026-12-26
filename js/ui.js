@@ -215,10 +215,10 @@ function updateHud() {
   const prog = G.prog, awake = hudAwake(), clock = performance.now();
   const max = maxHp();
   updateDialogue(); stepGlints(R.dt || 0.016); document.body.classList.toggle('awake', awake);
-  $('hud-hp-fill').style.width = `${Math.max(0, p.hp / max) * 100}%`;
+  $('hud-hp-fill').style.width = `${clamp(p.hp / max, 0, 1) * 100}%`;
   setText($('hud-hp-text'), `${Math.ceil(Math.max(0, p.hp))}`);
   $('hud-left').classList.toggle('low', p.hp < max * 0.3);
-  $('hud-hp-lag').style.width = `${Math.max(0, p.hp / max) * 100}%`;
+  $('hud-hp-lag').style.width = `${clamp(p.hp / max, 0, 1) * 100}%`;
   setText($('hud-name'), prog.avatar.name);
   // Credits: they count to the new sum before your eyes, and leave.
   if (HUDV.gold === null || HUDV.of !== prog) { HUDV.of = prog; HUDV.gold = HUDV.goldShown = prog.gold; HUDV.goldT = 0; }
