@@ -13,6 +13,7 @@
 - **Better light on the older worlds.** Nights are no longer so black, colours are fuller, and things stand more firmly on the ground.
 - **Repaired:** after *Continue* or a landing the picture could be black for a moment. The red part of the health bar could run across the whole screen.
   In the rowing boat the shore could hide the boat, and behind the sail buggy on Kesh other vehicles could stand before the camera; now you see where you go.
+  A landing right after a fight could keep the loading cover up for twenty seconds, because a last shockwave never ended behind it.
 
 ## New in v0.24.1
 
