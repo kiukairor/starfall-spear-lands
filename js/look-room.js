@@ -179,6 +179,7 @@ function lookTownFrame(q, ts) { // the whole game goes on in the town, only that
 }
 { const was = window.updateCamera; window.updateCamera = function (dt) { if (!lookInTown()) return was(dt); const P = LKR.now.pos, c = R.camera; c.position.set(P.x, hillAt(P.x, P.z) + 1.65, P.z); c.rotation.set(P.pitch, -P.yaw, 0, 'YXZ'); if (Math.abs(c.fov - 58) > 0.01) { c.fov = 58; c.updateProjectionMatrix(); } R.cam.pos.copy(c.position); R.cam.ready = true; }; }
 { const was = window.syncHero; window.syncHero = function () { was.apply(this, arguments); if (LKR.now) for (const k of ['hero', 'aria', 'weapon']) if (R[k]) R[k].visible = false; }; }
+{ const was = window.drawPasser; window.drawPasser = function (b, w) { was.apply(this, arguments); if (!lookInTown()) return; const P = LKR.now.pos, near = Math.hypot(w.x - P.x, w.z - P.z) < 1.8; if (near) b.model.visible = false; else if (b.lookNear) b.model.visible = true; b.lookNear = near; }; } // nobody walks through the one who looks
 { const was = window.renderOverlay; window.renderOverlay = function () { if (!window.LOOK_PAGE) was(); }; }
 // Nobody tells a story here: no talk, no remark, no notice, no film, no music.
 for (const n of ['playDialogue', 'remark', 'toast', 'banner', 'startStep', 'startMusic', 'saveGame', 'setGoal', 'recapStory', 'storyUpdate', 'updateMusic', 'showMenu', 'placeName', 'playCine']) if (typeof window[n] === 'function') window[n] = function () {};
