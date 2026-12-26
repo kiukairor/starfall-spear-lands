@@ -5,7 +5,7 @@
 //   earthWake()       behind the cover (js/ready.js): only asks for the files, they are unpacked while the film runs
 //   earthWakeIdle()   behind the cover, in every picture that only waits for the card (R15): what the rules have to do is done there, hidden
 //   earthWakeDark()   the dark begins      earthWakeStep()   once a picture; true when all is there, or after EWAKE.most ms
-// Whoever leaves the film early finds things as they were before: the rest is made in the first step of the game.
+// Whoever leaves the film before that (the captain's key, enter twice) gets the cover of the landing once more and the rest is made behind it (wakeLeft). It used to be made in the first steps of the game: up to a second in which the picture stood still.
 const EWAKE = { dark: false, world: null, steps: null, t0: 0, P: [], away: null, took: 0, most: 2400, rest: 0, log: [], early: null, made: 0, film: false, times: [] };
 function earthWake() { const E = EWAKE; E.dark = E.film = false; E.steps = E.away = E.early = null; E.P = []; E.made = 0; E.times = []; E.world = G.planet && G.planet.id === 'earth' ? R.world : null; if (E.world) { askCars(); passersLoad(); } }
 // What only the rules do (places for everybody, forms of the cars, the first bodies: a second) is done behind the cover, in the pictures in which the page only waits for the programs of the town: a step in each of them (earthWakeIdle, called by js/ready.js), so it costs little time.
@@ -46,7 +46,15 @@ function wakeGive() {
 function wakePrograms() {
   const E = EWAKE, gl = R.renderer.getContext(); if (wakeGive()) return 'again'; if (!BEGUN.ext) return; while (E.P.length && (!E.P[0].program || gl.getProgramParameter(E.P[0].program, READY_DONE))) E.P.shift(); return E.P.length ? 'again' : undefined;
 }
-{ const was = earthArrive; earthArrive = function (done) { const W = EWAKE; W.film = false; if (W.early && !W.away && CROWD.world === R.world) { W.away = CROWD.list; CROWD.list = []; } /* the cover opened before all was done */ was.call(this, () => { const E = EWAKE; E.dark = false; E.early = []; if (E.away && CROWD.world === R.world) CROWD.list = E.away.concat(CROWD.list); E.away = null; done(); }); }; }
+function wakeOver() { const E = EWAKE; E.dark = false; E.early = []; if (E.away && CROWD.world === R.world) CROWD.list = E.away.concat(CROWD.list); E.away = null; } // everybody shows
+const wakeSeen = () => { const Q = POCKET, was = Q.town; Q.town = []; for (const o of [...CV2.bodies.map(b => b.model), CV2.tops, ...CV2.coats, WV.root, BD.view, DG.view]) if (o) townAhead(o); const L = Q.town; Q.town = was; return L; }; // who stands there at the first step, and the hero's companions (made for the fog of another world: they came one by one at the opening, 0.3 s each)
+function wakeLeft(go) { // the film was left and not all is there: the cover, the rest of the steps one per picture, then the look around of a landing, which makes what is seen first
+  const E = EWAKE, id = G.planet.id, el = $('landing'); READY.from = performance.now() - READY_SHORT; /* the cover at once: the old picture is the film */ readyCover(id); READY.from = 0; READY.building = G.warping = true; /* a second press of the key waits */
+  if (!E.steps && E.away) { CROWD.list = E.away; E.away = null; } const rest = E.steps || [...(E.early || wakeRules(30)), wakeBodies, wakeCourt, () => { if (HPA.root) homePaintDue(); }], give = () => { let L = null; return () => { L = L || wakeSeen(); for (let i = 0; i < 4 && L.length; i++) blGive(L); return L.length ? 'again' : undefined; }; }, S = [give(), ...rest, give()], n = S.length; let k = 0; E.dark = true; E.early = []; E.steps = []; // the card begins at once with what is there and works while the rules do the rest
+  readyRun([...S.map(f => () => { if (f() === 'again') return 'again'; el.querySelector('b').style.transform = `scaleX(${(0.4 * ++k / n).toFixed(3)})`; }), () => { READY.building = false; wakeOver(); readyAgain(id, () => { G.warping = false; go(); }, { name: id + ' again', bar: 0.4 }); }]);
+}
+{ const was = earthArrive; earthArrive = function (done) { const W = EWAKE; W.film = false; if (W.early && !W.away && CROWD.world === R.world) { W.away = CROWD.list; CROWD.list = []; } /* the cover opened before all was done */ let film = null; was.call(this, () => {
+  if (film && film.i < film.shots.length && W.world === R.world && !READY.off && !READY.hold && !(W.steps && !W.steps.length)) wakeLeft(done); else { wakeOver(); done(); } }); film = G.cine; }; }
 { const was = viewWheels; viewWheels = function (dt) { const here = WV.scene === R.world && WV.root; if (here) WV.root.visible = !EWAKE.dark; if (EWAKE.dark) { WHEELS.lights.length = 0; return; } was(dt); }; }
 { const was = viewCrowd; viewCrowd = function (dt, make) {
   if (!EWAKE.dark || make) was(dt); if (CV2.world !== R.world || !CV2.tops) return; CV2.tops.visible = !EWAKE.dark; if (!EWAKE.dark) return;

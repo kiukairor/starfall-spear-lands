@@ -6,13 +6,20 @@ function softShadow(l, half) { l.castShadow = true; l.shadow.mapSize.set(1024, 1
 function faceStudio() {
   if (FACE.studio) return FACE.studio;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  folkBacks(renderer); renderer.setPixelRatio(1); renderer.setSize(200, 200, false);
+  folkBacks(renderer); renderer.debug.checkShaderErrors = !!window.SF_DEBUG; renderer.setPixelRatio(1); renderer.setSize(200, 200, false);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(21, 1, 0.05, 20), light = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l, l.target); return l; };
   scene.environment = studioEnvironment(renderer);
   // A window to one side, the room's light from the other, a thin edge from behind.
   const key = softShadow(light('#ffeedd', 1.55, 2.0, 1.7, 2.6), 0.75); light('#b9cbe0', 0.35, -2.6, 0.6, 2.2); light('#cfdcec', 0.9, -2.0, 2.2, -2.6);
   return FACE.studio = { renderer, scene, cam, key };
+}
+// The programs of a portrait are begun one after the other, one each time, and the picture is taken when the driver has finished them all: somebody who carries a thing nobody had before needs up to five, and that was a stop of 0.3 s (js/ready.js does the like behind its cover).
+function faceBegun(S) {
+  const r = S.renderer, gl = r.getContext(), P = r.info.programs, n = P.length, T = S.scene; if (S.ext === undefined) S.ext = READY_BEGIN ? gl.getExtension('KHR_parallel_shader_compile') : null; if (!S.ext) return true;
+  if (S.waits !== FACE.body) { S.waits = FACE.body; S.t = performance.now(); S.todo = []; FACE.body.m.traverse(o => { if (o.material && !o.isLight) S.todo.push(o); }); } if (performance.now() - S.t > 4000) return true;
+  if (!P.every(q => !q.program || gl.getProgramParameter(q.program, READY_DONE))) return false;
+  while (S.todo.length && P.length === n) { const o = S.todo.shift(); T.traverse = f => f(o); try { r.compile(T, S.cam); } finally { delete T.traverse; } } if (P.length === n) return true; gl.flush(); return false;
 }
 function closeStudio() { if (!FACE.studio) return; FACE.studio.renderer.dispose(); FACE.studio.renderer.forceContextLoss(); FACE.studio = null; }
 const faceSlowly = id => { FACE.trying = id; const f = faceOf(id, true); if (FACE.list[id] !== undefined) FACE.trying = null; return !FACE.trying; }; // a little per call, when nobody is waiting for it (js/ready.js)
@@ -34,7 +41,7 @@ function faceOf(id, slowly = false) {
     p.y += n.sitting ? n.sitting.up : 0.045; if (folk) { m.userData.head.getWorldPosition(p); lookTowards(m, p.x + 0.12, p.y, p.z + 1.3, 0.75, -1); p.y -= 0.03; } }
     if (slowly && !kept) { FACE.body = { id, m, p, folk, v: HUMANS.version }; delete FACE.list[id]; HILL.set(hills); FOGU.cloud.set(sky); return null; } // somebody is dressed in one picture and photographed in the next
     const { renderer, scene, cam, key } = faceStudio(); scene.add(m); m.updateMatrixWorld(true); cam.position.set(p.x + 0.02, p.y + 0.02, p.z + (n.sitting ? n.sitting.far : folk ? 1.2 : 1.42)); cam.lookAt(p.x, p.y - 0.015, p.z); key.target.position.copy(p); key.position.set(p.x + 2.0, p.y + 1.7, p.z + 2.6);
-    if (slowly && !readyRender(renderer, scene, cam)) delete FACE.list[id]; else { if (!slowly) renderer.render(scene, cam); FACE.list[id] = renderer.domElement.toDataURL('image/png'); if (slowly) FACE.body = null; }
+    if (slowly && !(faceBegun(FACE.studio) && readyRender(renderer, scene, cam))) delete FACE.list[id]; else { if (!slowly) renderer.render(scene, cam); FACE.list[id] = renderer.domElement.toDataURL('image/png'); if (slowly) FACE.body = null; }
     scene.remove(m);
   } catch (e) { FACE.body = null; console.info('No portrait for', id, e.message); }
   HILL.set(hills); FOGU.cloud.set(sky);

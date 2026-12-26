@@ -495,7 +495,7 @@ function rimLight(view, e) {
   view.userData.rim = u;
   view.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.rimmed) return; // (a driver came with his own)
-    const src = o.material, m = src.clone();
+    const src = o.material, m = src.clone(); m.outside = src.outside; if (src.defines && src.defines.FOLK_COARSE) m.defines.FOLK_COARSE = 1; // js/folk.js: clone() forgets that a human body is painted from outside only, and that Light has the shorter program
     m.onBeforeCompile = (sh, r) => {
       if (src.onBeforeCompile) src.onBeforeCompile(sh, r);
       Object.assign(sh.uniforms, u);
