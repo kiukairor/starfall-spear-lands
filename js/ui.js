@@ -903,5 +903,3 @@ function brightLines(first) {
     i.onkeydown = e => { if (e.key === 'Escape' || e.key === 'Enter') { i.blur(); if (e.key === 'Escape' && G.running) onKeyPress('escape', 'escape'); } }; // the game does not listen while a line like this has the keys
   }
 }
-const TOO_DARK_KEY = 'starfall.toodark';
-function tooDarkLine() { const on = typeof setBrightness === 'function' && !localStorage.getItem(TOO_DARK_KEY); $('too-dark').classList.toggle('hidden', !on); if (on) localStorage.setItem(TOO_DARK_KEY, '1'); } // once, at the very first start

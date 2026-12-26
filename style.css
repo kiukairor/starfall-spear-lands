@@ -123,7 +123,6 @@ body.opening #opening i::after, #landing.on i::after { content: ''; position: ab
 .title-btn.chosen { box-shadow: 0 0 0 3px var(--brass-text); transition: none; } /* at once: while the world is made nothing moves that has to be laid out */
 .preview-col { position: relative; } #av-wait { position: absolute; left: 0; right: 0; top: 110px; color: var(--quiet); pointer-events: none; opacity: 0; } .preview-col.wait #av-wait { opacity: 1; }
 .title-btn.minor span:empty::before { content: '\00a0'; } /* the row keeps its place before its words are there */
-#menu-screen #too-dark.hidden { display: block !important; visibility: hidden; } /* and so does the line under it */
 
 /* ---------- Cinematics ---------- */
 
@@ -440,7 +439,6 @@ svg[viewBox="0 0 24 24"] { fill: var(--bone); }
 .bright-line input::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 18px; border: 0; border-radius: 0; background: var(--bone); box-shadow: 0 0 6px rgba(6, 7, 10, 0.9); } .bright-line input::-moz-range-thumb { width: 9px; height: 18px; border: 0; border-radius: 0; background: var(--bone); }
 .bright-line input:focus-visible::-webkit-slider-thumb, .bright-line:hover input::-webkit-slider-thumb { background: var(--brass-text); } .bright-line input:focus-visible::-moz-range-thumb, .bright-line:hover input::-moz-range-thumb { background: var(--brass-text); }
 .title-small .bright-line { font-size: clamp(20px, 1.5vw, 25px); line-height: 1.2; padding: 4px 0; color: rgba(236, 230, 217, 0.92); text-shadow: 0 1px 10px rgba(6, 7, 10, 0.95); }
-#too-dark { margin: 0; font-size: clamp(18px, 1.35vw, 22px); line-height: 1.2; white-space: nowrap; color: rgba(236, 230, 217, 0.78); text-shadow: 0 1px 8px rgba(6, 7, 10, 0.95); }
 #pause-screen { transition: background 0.3s; }
 body:has(#pause-screen:not(.hidden)):not(.brightening) :is(#hud, #overlay, #flight-hud, #prism-hud, #lesson, #captain-chip) { visibility: hidden; } /* nothing of the game reads through the page */
 body.brightening #pause-screen { background: none !important; } body.brightening :is(.pause-side, .pause-challenge, .pause-set, #speed-line) { opacity: 0; } body.brightening .pause-bright { text-shadow: 0 1px 8px #000, 0 0 3px #000; }
