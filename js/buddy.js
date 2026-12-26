@@ -64,7 +64,7 @@ function arc(x1, y1, x2, y2) { // a small crooked bolt
 
 // ---------- What it does ----------
 
-function buddyTo(mode, x, y) { Object.assign(BD, { mode, x, y, z: 0, vx: 0, vy: 0, planet: G.planet.id, speed: 0, want: 1, t: 0, lead: null, clip: BD.clip === 'gone' ? '' : BD.clip }); }
+function buddyTo(mode, x, y) { Object.assign(BD, { mode, x, y, z: 0, leap: null, vx: 0, vy: 0, planet: G.planet.id, speed: 0, want: 1, t: 0, lead: null, clip: BD.clip === 'gone' ? '' : BD.clip }); }
 function stepBuddy(dt) {
   const st = buddyState(), id = G.planet.id, p = G.player, px = p.x / PX, pz = p.y / PX;
   if (BD.planet !== id || BD.world !== R.world) { BD.world = R.world; BD.mode = ''; BD.planet = id; BD.arrive = 0; BD.hint = 0; BD.dip = 0; }
@@ -72,9 +72,9 @@ function stepBuddy(dt) {
   if (st.zap === 4 && buddyHere() && !BD.mode) {
     if (id === 'glacius') buddyTo('follow', p.x - 60, p.y + 40);
     else if (onRoad()) { if ((BD.arrive += dt) > 1.5 && !CV.fly && !CV.hold && !p.over) buddyTo('follow', p.x - 60, p.y + 10); } // it was asleep in the cart shed of the convoy
-    else if (!ODD.crack || !(crackWidth(id) > 0)) { if ((BD.arrive += dt) > 1.2) { const s = shipPos(), near = dist(p.x, p.y, s.x, s.y) < 700 && (!unarmed() || tiedHands()), a = Math.atan2(p.y - s.y, p.x - s.x); if (near) { buddyTo('follow', s.x + Math.cos(a) * 130, s.y + Math.sin(a) * 130); mrrp(1.2); burst(BD.x, BD.y, '#c8ffe8', 14, 0.5); } else buddyTo('follow', p.x - Math.cos(p.angle) * 70, p.y - Math.sin(p.angle) * 70); } }
+    else if (!ODD.crack || !(crackWidth(id) > 0)) { if ((BD.arrive += dt) > 1.2) { const s = shipPos(), near = dist(p.x, p.y, s.x, s.y) < 700 && (!unarmed() || tiedHands()), a = Math.atan2(p.y - s.y, p.x - s.x); if (near) { buddyTo('follow', s.x + Math.cos(a) * 130, s.y + Math.sin(a) * 130); mrrp(1.2); burst(BD.x, BD.y, '#c8ffe8', 14, 0.5); } else zapJoins(px, pz); } }
     else if (ODD.crack && (BD.arrive += dt) > 1 && Math.hypot(px - ODD.crack.position.x, pz - ODD.crack.position.z) < 16) { const c = ODD.crack.position; buddyTo('follow', c.x * PX, c.z * PX); BD.fluff = 1.3; burst(BD.x, BD.y, '#eef8ff', 24, 0.6); mrrp(1.4); buddyClip('happy', true); if (!(st.met || (st.met = {}))[id]) { st.met[id] = 1; toast('Somebody small climbs out of the crack, shakes off the snow and runs to your boots.', '#c8ffe8', 6500); saveGame(); } }
-    else if (BD.arrive > 1 && Math.hypot(px - ODD.crack.position.x, pz - ODD.crack.position.z) > 40) buddyTo('follow', p.x - 60, p.y + 40);
+    else if (BD.arrive > 1 && Math.hypot(px - ODD.crack.position.x, pz - ODD.crack.position.z) > 40) zapJoins(px, pz);
   }
   if (!BD.mode) return;
   if (BD.mode === 'flee') { BD.t += dt; BD.x += BD.vx * dt; BD.y += BD.vy * dt; BD.speed = 300; buddyClip('run'); if (Math.random() < dt * 14) puff(BD.x, BD.y, '#eef6ff', 0.1); if (BD.t > 1.5) { burst(BD.x, BD.y, '#eef6ff', 18, 0.4); BD.mode = ''; } return; }
@@ -144,8 +144,21 @@ function zapWay(tx, ty, own, p, dt) { // the point it makes for, or null: straig
   const far = P => { for (let i = P.length - 1; i >= 0; i--) if (zapSees(P[i][0] * PX, P[i][1] * PX)) return at(P[i]) < 16 ? P[i + 1] || null : P[i]; return null; }; // the farthest it sees; does it stand there, the next one
   if (W.path && !(W.via = far(W.path))) W.path = null; return W.via = W.via || (own ? null : far(L) || you);
 }
+// Through the air to a place near you (metres), over whatever stands between: when there is no corner to come round (js/company.js). It starts where nobody looks and lands before your eyes, crackling.
+function zapFly(x, z) {
+  const x0 = BD.x / PX, z0 = BD.y / PX, l = Math.hypot(x - x0, z - z0); let h = 1.6; for (let i = 1; i < 12; i++) { const k = i / 12, X = mix(x0, x, k), Z = mix(z0, z, k); h = Math.max(h, (Math.min(9, terrainY(X, Z) - hillAt(X, Z)) + 1) / Math.sin(k * Math.PI)); }
+  BD.leap = { x0, z0, x, z, h: Math.min(h, 8), t: 0, d: clamp((l + 1.5 * Math.min(h, 8)) / 15, 0.8, 3.4) }; BD.lead = null; BD.held = 0; BD.vx = BD.vy = 0; ZW.path = ZW.via = null; ZW.stuck = 0;
+}
+function zapJoins(x, z) { // in the middle of a world: it runs up from behind the lens; is there no room, it comes flying
+  const q = cornerBehind(x, z); if (q) { buddyTo('follow', q[0] * PX, q[1] * PX); return; } const d = COMPANY.dir, l = d ? Math.hypot(d.x, d.z) || 1 : 1; buddyTo('follow', (x - (d ? d.x / l : 1) * 14) * PX, (z - (d ? d.z / l : 0) * 14) * PX); zapFly(x, z);
+}
+function zapInAir(dt) {
+  const L = BD.leap; L.t += dt; const k = Math.min(1, L.t / L.d); BD.x = mix(L.x0, L.x, k) * PX; BD.y = mix(L.z0, L.z, k) * PX; BD.z = Math.sin(k * Math.PI) * L.h; BD.a = lerpAngle(BD.a, Math.atan2(L.x - L.x0, L.z - L.z0), Math.min(1, dt * 12)); BD.speed = 300; BD.want = 1.6; BD.glow = 2.4; BD.tail = 2; buddyClip('run');
+  if (Math.random() < dt * 16) sparkAt(BD.x, BD.y, BD.z + 0.3, 0.5); if (k < 1) return; BD.leap = null; BD.z = 0; BD.want = 1; BD.fluff = 1.2; sparkAt(BD.x, BD.y, 0.2, 0.9); mrrp(1.2, 1.1);
+}
 function followHero(dt, p, st) {
-  if (roadPal(dt, p, st)) return; // js/roadpals.js
+  if (roadPal(dt, p, st)) { BD.leap = null; return; } // js/roadpals.js
+  if (BD.leap) { zapInAir(dt); return; }
   let tx = p.x - Math.cos(p.angle) * 62 - Math.sin(p.angle) * 34, ty = p.y - Math.sin(p.angle) * 62 + Math.cos(p.angle) * 34, top = 0; if ((R.camBack || 0) > 1) { tx = p.x + Math.cos(p.angle) * 26 - Math.sin(p.angle) * 78; ty = p.y + Math.sin(p.angle) * 26 + Math.cos(p.angle) * 78; } /* the lens stands far back: beside you, not before it */ const C = G.charge, still = Math.hypot(p.x - (BD.lx || 0), p.y - (BD.ly || 0)) < 0.6; BD.lx = p.x; BD.ly = p.y;
   BD.idle = still && !(G.combatT > 0) ? BD.idle + dt : 0; BD.rest = Math.max(0, BD.rest - dt); const gentle = challenge() === CHALLENGE.gentle;
   { const was = BD.charge; BD.charge = FR.ready.zap; if (was < 1 && BD.charge >= 1) { BD.glow = 2.4; BD.fluff = 1.15; } } // its eleven freckles are the rest it still needs before the big zap
