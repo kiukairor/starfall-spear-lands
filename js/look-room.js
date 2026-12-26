@@ -105,7 +105,7 @@ function lookEnv(api, s, o, seen) { // photographs the little scene and keeps th
 
 // ---------- Going from room to room ----------
 async function lookGo(id) {
-  const def = LKR.rooms[id]; if (!def || LKR.busy) return; let q = def.made; LKR.busy = id; lookCover(q ? '' : def.wait || `${def.name} …`, 0.08);
+  const def = LKR.rooms[id]; if (!def) return; if (LKR.busy) { LKR.next = id; return; } /* the last wish is kept (lookFrame) */ LKR.next = ''; let q = def.made; LKR.busy = id; lookCover(q ? '' : def.wait || `${def.name} …`, 0.08);
   try {
     if (!q) { await lookBreath(); q = { def, api: null, view: 0 }; q.api = lookApi(q); if (def.air) await lookAir(); lookCover(undefined, 0.15); await lookBreath(); Object.assign(q, await def.build(q.api)); lookCover(undefined, 0.5); await lookBreath(); if (!q.old && def.before) q.old = await def.before(q.api); for (const k of ['now', 'old']) if (q[k] && q[k].isObject3D && !q[k].parent) q.api.scene.add(q[k]); def.made = q; lookStand(q, 0); }
     if (lookOld(q) && def.town) await lookTown();
@@ -150,7 +150,7 @@ function lookEye(q, dt) {
 
 // ---------- Every picture ----------
 function lookFrame(ts) {
-  requestAnimationFrame(lookFrame); const L = LKR, gap = ts - L.ts; if (GFX.quality === 'light' && gap < 25.5 && gap >= 0) return; L.ts = ts; const dt = Math.min(0.05, Math.max(0, gap / 1000 || 0)), q = L.now; if (gap > 90 || L.busy || !q) L.calm = performance.now() + 1500; /* something was being made: no number yet */ if (performance.now() < L.calm) SPEED.gpu = 0; L.sec.n++; L.sec.t += Math.min(gap, 1000) || 0; if (L.sec.t > 700) { L.sec.fps = Math.round(L.sec.n * 1000 / L.sec.t); L.sec.n = L.sec.t = 0; lookTag(); }
+  requestAnimationFrame(lookFrame); if (LKR.next && !LKR.busy) { const id = LKR.next; LKR.next = ''; if (id !== LKR.id) lookGo(id); } const L = LKR, gap = ts - L.ts; if (GFX.quality === 'light' && gap < 25.5 && gap >= 0) return; L.ts = ts; const dt = Math.min(0.05, Math.max(0, gap / 1000 || 0)), q = L.now; if (gap > 90 || L.busy || !q) L.calm = performance.now() + 1500; /* something was being made: no number yet */ if (performance.now() < L.calm) SPEED.gpu = 0; L.sec.n++; L.sec.t += Math.min(gap, 1000) || 0; if (L.sec.t > 700) { L.sec.fps = Math.round(L.sec.n * 1000 / L.sec.t); L.sec.n = L.sec.t = 0; lookTag(); }
   if (L.town.state === 'building') { window.frame(ts); return; } if (!q || L.busy) return; q.api.time += dt; q.api.dt = dt; lookStep(q, dt, ts);
 }
 function lookStep(q, dt, ts) {
