@@ -167,9 +167,10 @@ function readySheet(id, el, night, up) {
   LANDING.told = !!G.told;
 }
 // What stands on the cover: the title of the world, its name below; on the way up the title of the way between them, and where it goes.
-function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); }
+function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); coverGround(el, id); }
 function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); landWords(id, up); if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
   const Y = READY, now = performance.now(), from = Y.from || now, sheet = +$('cloud').style.opacity > 0.5 || dark || el.classList.contains('quiet'), wait = !sheet && readyKnown(id) && now - from < READY_SHORT; Y.due = wait ? from + READY_SHORT : 0; Y.up = sheet ? 0 : Y.due || now;
+  el.classList.toggle('over', +$('cloud').style.opacity > 0.5); // out of the grey of the cloud the colour comes softly
   el.style.animationDelay = wait ? Math.round(Y.due - now) + 'ms' : ''; el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
 }
 // Whoever has been on this world before may be through in a moment, and a cover that only flashes up is worse than none. So there the old picture stays for the first 0.4 seconds, and nothing is drawn over it (readyGate); the cover comes only if it takes longer

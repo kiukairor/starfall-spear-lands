@@ -343,6 +343,18 @@ const WORLD_TITLES = {
   earth: 'MogeLi',
   space: 'I Need Some Space',
 };
+// The ground of the cover behind the title (js/ready.js; for the toy world the paper that folds, js/rattle.js): each world in its own colour, from the light in the middle to the edge. Dark enough for the light letters of the titles, with a contrast of 4.5 and more.
+const WORLD_COVERS = {
+  haven: ['#5a7236', '#3d5023', '#161e0d'],
+  glacius: ['#38728f', '#234e69', '#0f2536'],
+  verdant: ['#2c7a55', '#1b563b', '#0a261a'],
+  kesh: ['#8b672e', '#6d4f24', '#30220f'],
+  nocturne: ['#8a3557', '#5e2242', '#260f20'],
+  pyra: ['#a83f1e', '#762612', '#2c0c08'],
+  rattle: ['#2a74a2', '#1f5c86', '#123c5c'],
+  earth: ['#53689c', '#364775', '#151d38'],
+};
+const coverGround = (el, id) => (WORLD_COVERS[id] || WORLD_COVERS.haven).forEach((c, i) => el.style.setProperty('--c' + i, c));
 const worldTitle = id => WORLD_TITLES[id] || PLANET_BY_ID[id].name;
 const worldCard = (cap = G.planet.desc) => ({ title: worldTitle(G.planet.id), place: G.planet.name, cap }); // for a film: the card of the world one stands on
 const PLANET_BY_ID = {};
