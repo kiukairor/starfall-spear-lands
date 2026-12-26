@@ -524,7 +524,7 @@ function diveLook(dt) {
   const night = nightAmount(), cd = clamp(-R.camera.position.y / 6.5, 0, 1), lamp = G.prog.found.lk_lamp, pearls = pearlsFound() / 5, H = WET.haze.value.set('#2b9d9f').lerp(dvC.set('#08405a'), Math.pow(cd, 0.8)).multiplyScalar(1 - 0.62 * night); if (G.zones && lakeHere() && lakeHere().name === 'mirror') H.lerp(dvC.set('#6f9a70'), pearls * 0.22);
   WET.thick.value = (lamp ? 0.032 : 0.055) * (1 + 0.25 * cd); R.sky.visible = false; R.scene.background.copy(H); R.scene.fog.color.copy(H); R.scene.fog.near = 0.6; FOGU.a[0] = WET.thick.value; FOGU.a[1] = 0; FOGU.a[2] = 0.5 * (1 - 0.7 * night); FOGU.sunDir.set([0.22, 0.95, 0.2]); FOGU.sunCol.set([0.35, 0.75, 0.62]);
   FOGU.cloud[2] = 0; FOGU.cloud[3] = 0; R.sun.color.lerp(dvC.set('#7fe0cc'), 0.55); R.sun.intensity *= 0.78 - 0.34 * cd; R.hemi.color.lerp(dvC.set('#6fd8d0'), 0.6); R.hemi.groundColor.lerp(dvC.set('#2f6a5c'), 0.6); R.hemi.intensity *= 1.05 - 0.3 * cd; if (R.rim) R.rim.intensity *= 0.8;
-  u.gain.value.set(DV.gain.x * 0.94, DV.gain.y * 1.02, DV.gain.z * 1.03); u.saturation.value = DV.sat * 1.08;
+  u.gain.value.set(DV.gain.x * 0.84, DV.gain.y * 0.91, DV.gain.z * 0.92); u.saturation.value = DV.sat * 1.08;
 }
 
 // ---------- Ten bubbles over the head ----------

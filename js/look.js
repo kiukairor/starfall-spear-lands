@@ -11,16 +11,16 @@ const LOOKS = {
   // low: smoke over the ground on Fast, where the last pass has no mist
   // air: [mist, how quickly it ends with height, how torn it is], tone: [depth of the shadows, how cold they are, how quiet the colours are]
   haven: {
-    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.020, 0.34, 0.85], airLum: 0.62, tone: [0.28, 0.045, 0.86], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
+    real: 1, cloud: ['#232b36', '#a0a8b2'], gap: 0.95, front: [-0.75, 0, -0.66], broken: 1, air: [0.013, 0.34, 0.85], airLum: 0.62, tone: [0.16, 0.030, 0.98], shadeCol: '#1c3038', rain: 1, wet: 0.35, leaf: 0.6, bars: 0.82,
     haze: '#6f8196', fillSky: '#8ea6bf', fillLand: '#4a4a3c', nightSky: '#5f7fb8', lit: 4,
-    grace: { clouds: 0.36, exp: 1.04, fill: 0.75, sat: 0.95 },
+    grace: { clouds: 0.36, exp: 1.18, fill: 0.75, sat: 1.04 },
     day: { top: '#141c2c', horizon: '#8f6c54', sun: '#ffb878', power: 3.3, fill: 0.55 },
-    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 0.8, fill: 0.38 },
-    dusk: '#8f4a28', sunDir: [0.66, 0.16, -0.7], fog: [0.0090, 0.16], fogSun: 0.8, exp: 0.88,
+    night: { top: '#03060f', horizon: '#141e30', sun: '#8fb4ff', power: 1.0, fill: 0.52 },
+    dusk: '#8f4a28', sunDir: [0.66, 0.16, -0.7], fog: [0.0078, 0.16], fogSun: 0.8, exp: 1.02,
     body: { dir: [-0.42, 0.12, -0.88], size: 0.30, a: '#6a5a66', b: '#1c1a2e', ring: '#8a7f8f', tilt: [0.32, 0.93, 0.2] },
     body2: { dir: [0.16, 0.40, -0.9], size: 0.055, a: '#b9b2a4', b: '#5c5750' },
     stars: 1, band: 0.7, meteors: 1, clouds: 0.62, aurora: 0,
-    grade: { lift: [-0.006, 0.0, 0.012], gain: [1.03, 1.0, 0.96], sat: 0.82, con: 1.16 }, landmark: 'ring', shade: [0.75, 0],
+    grade: { lift: [-0.006, 0.0, 0.012], gain: [1.03, 1.0, 0.96], sat: 0.96, con: 1.10 }, landmark: 'ring', shade: [0.75, 0],
   },
   glacius: {
     real: 1, cloud: ['#121c34', '#6f88ae'], gap: 0.8, front: [0.85, 0, -0.5], air: [0.018, 0.30, 0.8], airLum: 0.75, tone: [0.26, 0.016, 0.62], shadeCol: '#122846', rain: 0, wet: 0, leaf: 0.6, bolts: 0,
