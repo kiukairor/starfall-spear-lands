@@ -167,8 +167,21 @@ function readySheet(id, el, night, up) {
   LANDING.told = !!G.told;
 }
 // What stands on the cover: the title of the world, its name below; on the way up the title of the way between them, and where it goes.
-function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); coverGround(el, id); }
-function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); landWords(id, up); if (el.classList.contains('on')) return; el.querySelector('b').style.transform = 'scaleX(0)';
+function landWords(id, up) { const el = $('landing'); el.querySelector('span').textContent = worldTitle(up ? 'space' : id); el.querySelector('em').textContent = (up ? 'To ' : '') + PLANET_BY_ID[id].name; el.classList.toggle('up', !!up); coverGround(el, id); landOnce(el, undefined, !up && !!LAYOUTS[id].city); }
+// The first landing in the streets of 2026 takes longer than any after it: the driver of the graphics card makes their programs once and keeps them. That is said in one line, when it takes longer than three seconds (the browser shows it by itself, even while the page is at work).
+const streetsKnown = () => { const n = streetsNote(); return !n || Object.keys(n.seen).length > 0; }; // private window: said to nobody rather than every time
+function landOnce(el, how = 'margin: 1.1em 0 0', on = true) { // el: the cover; the veil of the way to Earth has it, too (js/earthload.js)
+  const was = el.querySelector('small'); if (!on || streetsKnown()) { if (was) was.remove(); return; } if (was) return; const l = document.createElement('small'); l.textContent = 'First visit: preparing the streets. Next time it is quicker.';
+  l.style.cssText = `font-family: var(--display); font-size: clamp(16px, 1.2vw, 25px); font-weight: 500; line-height: 1.3; text-align: center; color: var(--paper); animation: landing-late 0.8s 3s linear backwards; ${how}`; el.append(l);
+}
+// The bar never stands still: while nothing can be counted (the numbers of a world, a program that takes a second) it creeps on by itself, slower and slower, up to two fifths of what is left. The browser moves it, so it goes on while the page is at work. What is counted takes over as soon as it is further; it never goes back.
+const BAR = { k: 0, a: null, t: 0 };
+function readyBar(k, anew) {
+  const b = $('landing').querySelector('b'); const t = performance.now(); if (!anew && (k === BAR.k || k < 1 && t < BAR.t)) return; /* one stride at a time: whoever counts asks again with the next picture */ BAR.k = k; if (BAR.a && !anew && BAR.a.currentTime !== null) BAR.a.currentTime += Math.max(0, t - document.timeline.currentTime); /* after a long piece of work the page still thinks of the picture before it, the browser has moved the bar on */ const now = anew ? 0 : +(getComputedStyle(b).transform.match(/\d[\d.e-]*/) || [0])[0]; if (!anew && k < 1 && k <= now) return; if (BAR.a) BAR.a.cancel(); BAR.a = null;
+  const x = v => `scaleX(${v.toFixed(4)})`; b.style.transform = x(k); if (!b.animate) return; if (k >= 1) { BAR.a = b.animate([{ transform: x(now) }, { transform: x(1) }], { duration: 400, easing: 'ease-out' }); return; }
+  BAR.t = anew ? 0 : t + 400; BAR.a = b.animate([{ transform: x(now), easing: 'ease-out' }, { transform: x(k), offset: 0.02, easing: 'cubic-bezier(0.2, 0.5, 0.5, 1)' }, { transform: x(k + (1 - k) * 0.4) }], { duration: 20000, fill: 'forwards' });
+}
+function readyCover(id, night = false, up = false) { document.body.classList.remove('opening'); const el = $('landing'), dark = +$('nightfall').style.opacity > 0.5; readySheet(id, el, night || dark, up); landWords(id, up); if (el.classList.contains('on')) return; readyBar(0, true);
   const Y = READY, now = performance.now(), from = Y.from || now, sheet = +$('cloud').style.opacity > 0.5 || dark || el.classList.contains('quiet'), wait = !sheet && readyKnown(id) && now - from < READY_SHORT; Y.due = wait ? from + READY_SHORT : 0; Y.up = sheet ? 0 : Y.due || now;
   el.classList.toggle('over', +$('cloud').style.opacity > 0.5); // out of the grey of the cloud the colour comes softly
   el.style.animationDelay = wait ? Math.round(Y.due - now) + 'ms' : ''; el.classList.toggle('late', wait); document.body.classList.toggle('held', wait); el.classList.add('on');
@@ -239,7 +252,7 @@ function readySpeak(all = true) { // the cover opens
 { const load = window.loadPlanet; window.loadPlanet = function (id) { READY.run++; READY.building = READY.hold = false; READY.from = performance.now(); const v = load.apply(this, arguments); readyWorld(id); READY.from = 0; if (READY.hold && LAYOUTS[id].city) { const L = Object.values(EARTH_FOLK).map(q => () => { q.npc.at(); }); READY.building = true; earthWake(); readyRun([() => readyFew(L), () => { READY.building = false; }]); } /* everybody in the town looks for a place to stand; the files of its cars and passers-by are asked for (js/earthwake.js) */ return v; }; }
 function readyWorld(id, { name = id, bar = 0 } = {}) { // name: under which the number of new things is remembered, for the bar; bar: how far it is already
   const Y = READY; Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; if (Y.off || G.title) return;
-  readyClock(id); readyCover(id); Y.hold = true; readyHush(); const el = $('landing'); readyBegin(name, { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${(bar + (1 - bar) * k).toFixed(3)})`; }, done: () => { Y.hold = false; readyOff(); readySpeak(); } });
+  readyClock(id); readyCover(id); Y.hold = true; readyHush(); readyBegin(name, { most: 20, cover: k => readyBar(bar + (1 - bar) * k), done: () => { Y.hold = false; if (LAYOUTS[id].city && !Y.late) streetsNote([]); /* not when its time ran out: then some are still missing */ readyOff(); readySpeak(); } });
 }
 
 // A flight between two worlds begins in the white of the cloud the ship went up into. The cloud stays until the stars, the ship and its light are made, one program per picture: that was one stop before, when the last landing was long ago.
@@ -249,8 +262,8 @@ function readyUp(id, go) { // the two worlds as they look from above are painted
 }
 { const was = window.startFlight; window.startFlight = function (to) {
   const Y = READY; was.apply(this, arguments); if (Y.off || G.title || !G.flight || G.told) return; // what is told at the stones begins in the dark, by a clock of its own
-  readyCover(to.id, !!G.flight.beast, true); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; readyHush(); const F = G.flight, el = $('landing');
-  readyBegin('flight', { most: 20, cover: k => { el.querySelector('b').style.transform = `scaleX(${k.toFixed(3)})`; }, done: () => { Y.hold = false; if (G.flight === F) readyOff(); readySpeak(); } });
+  readyCover(to.id, !!G.flight.beast, true); /* on his back one flies into the night */ Y.stage = Y.at = 0; Y.then = []; Y.first = Y.prep = null; Y.hold = true; readyHush(); const F = G.flight;
+  readyBegin('flight', { most: 20, cover: k => readyBar(k), done: () => { Y.hold = false; if (G.flight === F) readyOff(); readySpeak(); } });
 }; }
 
 // ---------- The title ----------
