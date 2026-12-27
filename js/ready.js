@@ -204,11 +204,12 @@ function readyThen(f, film = false) { const door = film ? 3 : 1; if (READY.hold 
 { const was = window.startShot; window.startShot = function () { const c = G.cine; readyThen(() => { if (G.cine === c) { readyCut(); was(); } }, true); }; } // no voice and no sound of a film behind the cover
 // What stands in the world, but has not been in the picture yet: one program at every cut of a film. There a picture that is held for a moment is not seen; made at the first sight of the thing, or while one walks, it is. Before that the
 // great fight of Verdant, an hour ahead (js/blightfx.js); its programs also come with the first word of a talk, because they have to be there in time. Nothing else does: a talk should open when the key is pressed.
-const LATER = { world: null, done: null, L: [] };
+const LATER = { world: null, done: null, L: [], P: [] };
 function readyCut(talk = false) {
   if (READY.off || READY.on || G.title || G.flight || !R.world || !R.renderer.compile || !POST.rt) return; if (LATER.world !== R.world) { LATER.world = R.world; LATER.done = new Set(); LATER.L = []; }
-  try { if (BLA.queue.length) { blArriveStep(true); return; } if (talk) return; const L = LATER.L = LATER.L.filter(q => q[0].parent); if (!L.length) readyMissing(R.renderer.properties, LATER.done, L); if (!L.length) return; blGive(L); /* what makes no program costs nothing: then the next one */ for (const P of BLA.begun.splice(0)) if (P.program) P.getUniforms(); } catch (e) { console.warn('ready, cut', e); }
+  try { if (BLA.queue.length) { blArriveStep(true); return; } if (talk) return; const L = LATER.L = LATER.L.filter(q => q[0].parent); if (!L.length) readyMissing(R.renderer.properties, LATER.done, L); if (!L.length) return; blGive(L); /* what makes no program costs nothing: then the next one */ for (const P of BLA.begun.splice(0)) if (BEGUN.ext && !BEGUN.off) LATER.P.push(P); else if (P.program) P.getUniforms(); } catch (e) { console.warn('ready, cut', e); }
 }
+function readyCutStep() { const L = LATER.P; if (!L.length) return; const p = L[0]; if (p.program && !R.renderer.getContext().getProgramParameter(p.program, READY_DONE)) return; L.shift(); if (p.program) p.getUniforms(); } // in every picture: is the card through with it? To wait for it at the cut held the picture for 0.1 to 0.2 seconds
 function readyMissing(pr, done, L) { // the next ones that have no program yet
   R.scene.traverse(o => { if (L.length > 7 || !o.material || o.isLight) return; for (const m of [].concat(o.material)) { if (!m || !m.visible || L.length > 7) continue; const k = m.uuid + readyKind(o, R.scene); if (done.has(k)) continue; done.add(k); const q = pr.get(m); if (!(q.currentProgram && q.__version === m.version && !!q.instancing === !!o.isInstancedMesh && !!q.skinning === !!o.isSkinnedMesh)) L.push([o, m]); } });
 }

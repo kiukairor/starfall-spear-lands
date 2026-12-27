@@ -232,6 +232,7 @@ function startPrologue() {
   p.x = o.cx + 40; p.y = o.cy + 190; p.angle = -Math.PI / 2;
   R.cam.yaw = -Math.PI / 2;
   G.prologue.home = { x: p.x, y: p.y };
+  aheadRaid(); // js/ahead.js: whoever comes stands here once, behind the cover
   const hx = p.x / PX, hz = p.y / PX;
   const shots = [
     { dur: 3.8, fov: 40, ...worldCard(''), // the title of the first world, alone, before anybody speaks; the next shot goes on from here without a cut
