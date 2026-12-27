@@ -340,7 +340,7 @@ function hearthLight(mats) {
   const g = track(THREE.BufferGeometryUtils.mergeBufferGeometries(mats.map(q => one.clone().applyMatrix4(q)))), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hillAt(p.getX(i), p.getZ(i)) + 0.12);
   const m = MOOD.hearth || (MOOD.hearth = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, blending: THREE.AdditiveBlending, uniforms: { T: SC_TIME },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vUv; uniform float T; void main() { vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y); float run = 1.0 - p.y, w = 0.30 + 0.62 * run, a = smoothstep(w, w * 0.25, abs(p.x)) * pow(p.y, 1.7) * smoothstep(1.0, 0.9, p.y); gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * a * (0.85 + 0.08 * sin(T * 7.0) * sin(T * 3.1)), 1.0); }' }));
+    fragmentShader: 'varying vec2 vUv; uniform float T; void main() { vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y); float run = 1.0 - p.y, w = 0.30 + 0.62 * run, a = smoothstep(w, w * 0.25, abs(p.x)) * pow(max(p.y, 0.0), 1.7) * smoothstep(1.0, 0.9, p.y); gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * a * (0.85 + 0.08 * sin(T * 7.0) * sin(T * 3.1)), 1.0); }' }));
   const o = new THREE.Mesh(g, m); o.renderOrder = 2; o.frustumCulled = false; R.world.add(o);
 }
 // The old signs in the stones: almost dark, and every ten seconds a slow breath of light, as if something slept inside.
@@ -377,7 +377,7 @@ function makeBeacon(color) {
     vertexShader: `uniform float T, uTall; varying vec2 vP; varying float vD; void main() { float h = position.y * uTall, w = uTall < 10.0 ? 0.55 : 0.9 + 6.5 * pow(position.y, 0.8); vec3 o = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec3 to = cameraPosition - o; vec2 r = normalize(vec2(-to.z, to.x) + 1e-4); vD = length(to.xz);
       vec3 q = o; q.xz += r * position.x * w * 2.0; q.xz += vec2(0.22, 0.11) * h * (0.35 + 0.65 * position.y) + vec2(sin(h * 0.16 - T * 0.5), cos(h * 0.13 - T * 0.4)) * 1.1 * position.y; q.y += h; vP = vec2(position.x * 2.0, position.y); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`,
     fragmentShader: `uniform float T, uKind, uAmt, uAsk, uTall; uniform vec3 uCol, uSun, uFire; varying vec2 vP; varying float vD; ${SMOKE_NOISE}
-      void main() { float h = vP.y * uTall, w = uTall < 10.0 ? 0.55 : 0.9 + 6.5 * pow(vP.y, 0.8); vec2 q = vec2(vP.x * w, h); float a = 0.0; vec3 c = uCol;
+      void main() { float h = vP.y * uTall, w = uTall < 10.0 ? 0.55 : 0.9 + 6.5 * pow(max(vP.y, 0.0), 0.8); vec2 q = vec2(vP.x * w, h); float a = 0.0; vec3 c = uCol;
         float n = sN(vec2(q.x * 0.55, q.y * 0.30 - T * 0.75)) * 0.55 + sN(vec2(q.x * 1.3 + 4.0, q.y * 0.75 - T * 1.35)) * 0.30 + sN(vec2(q.x * 3.1, q.y * 1.7 - T * 2.0)) * 0.15, edge = 1.0 - abs(vP.x);
         a = smoothstep(0.34, 0.70, n * smoothstep(0.0, 0.55, edge) + 0.16 * (1.0 - vP.y)) * smoothstep(1.0, 0.45, vP.y) * uAmt * (1.0 + 0.6 * uAsk); c = uCol * (0.35 + 0.95 * n) + uSun * smoothstep(0.1, 0.9, vP.x * 0.5 + 0.5) * 0.35 * n;
         float fl = 0.72 + 0.28 * sin(T * 9.0) * sin(T * 5.3 + 1.0), near = exp(-h * (uKind > 0.5 && uKind < 1.5 ? 0.55 : 0.38)) * smoothstep(1.0, 0.45, vP.y); c += uFire * near * fl * (1.6 + 2.0 * uAsk) * edge; a = max(a, near * edge * edge * 0.75);
