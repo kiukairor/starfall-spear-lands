@@ -1,7 +1,7 @@
 // WHAT THE FIRST MINUTES OF A SAVED GAME WILL NEED OF THE GRAPHICS CHIP, world by world. Only lists: when and how often it is asked stands in js/ahead.js.
 // A saved game goes on anywhere in the story, and the first animal of a kind, the first blow, the first shot each stopped it there, up to 0.7 seconds on a computer whose driver has none of the programs yet (27 Dec 2026).
 // aheadWanted(q, night) is for the title, while that world is not there yet; q: the saved game (loadSave). The soonest and dearest first. An entry: { who, ms, page, scene, real, ready, make }
-//   who    for the log                          ms     what its programs cost together on the measuring card with an empty store
+//   who    for the log                          ms     roughly what its programs cost together with an empty store (on a card with other work beside it; on a quiet one about half)
 //   page   what make() costs the page, in ms    scene  'world': its lamps, its haze, its light round about; 'shadow': its lamps, no haze
 //   real   make() gives the thing itself, not one more of its kind: it is not taken away again
 //   ready  () => is its body carved? If not, the workers are asked for it, and it is asked again later
@@ -12,7 +12,7 @@ const AHEAD_GREEN = { v_nalu: ['lizard', 'drone'], v_cub: ['lizard', 'drone'], v
 const aheadFolk = kind => gfBuild({ kind, pack: kind === 'lizard' ? '#7a3a16' : null, /* one of them carries the drum, and its hide is a program of its own */ size: GF_INFO[kind].size, len: GF_INFO[kind].len, seed: 1, x: 0, y: 0, z: 0, a: 0 }).g;
 const aheadShade = m => (m.shadowSide !== null ? m.shadowSide : [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side]); // the side three.js draws into a shadow
 // A bare thing with this surface. Only what three.js writes into the name of a program counts: many at once, each with a colour of its own, a colour at every corner
-function aheadDot(m, { many = false, tinted = false, coloured = false } = {}) { const g = geo('ahead-dot' + coloured, () => { const g = new THREE.PlaneGeometry(1, 1); if (coloured) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); return g; }); return { material: m, isMesh: true, isInstancedMesh: many, instanceColor: tinted ? {} : null, geometry: g }; }
+function aheadDot(m, { many = false, tinted = false, coloured = false } = {}) { const g = geo('ahead-dot' + coloured, () => { const g = new THREE.PlaneGeometry(1, 1); if (coloured) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); return g; }); return Object.assign(new THREE.Mesh(g, m), { isInstancedMesh: many, instanceColor: tinted ? {} : null }); }
 // Everywhere else the zones say it: the kinds of the task and its boss, then the zones round about, and who comes at night.
 function aheadWho(planet, step, night) {
   const L = [], add = id => { if (ENEMY_TYPES[id] && !L.includes(id)) L.push(id); }, i = MAIN_QUEST.findIndex(q => q.id === step), here = ZONES.filter(z => z.planet === planet && !z.closed); let at = null;
@@ -25,6 +25,7 @@ function aheadWanted(q, night = false) {
     const here = () => { loadBuddy(); return !!BD.view; }; put('Zapachou', 820, 2, () => BD.view, here, { real: true });
     put('his shadow', 160, 1, () => { const o = BD.high, m = o.customDepthMaterial; m.side = aheadShade(o.material); return { material: m, isMesh: true, isSkinnedMesh: true, geometry: o.geometry }; }, here, { real: true, scene: 'shadow' });
   }
+  if (q.buddy && q.buddy.kiln > 0) { put('the breath of the dragon', 140, 3, () => makeBreath().m); if (q.buddy.kiln > 2) put('his line of fire', 170, 1, () => aheadDot(fireLineLook())); } // they fight beside the hero
   if (planet === 'verdant') for (const k of AHEAD_GREEN[step] || ['drone', 'lizard', 'spore']) { const [body, ms, page] = AHEAD_FOLK[k]; put(k, ms, page, () => aheadFolk(k), () => !body || bodiesReady([body])); }
   if (planet === 'glacius' && ['g_brann', 'g_look', 'g_plan', 'g_watch', 'g_thief', 'g_night', 'g_vault'].includes(step)) { // the walk through the Hall: the key in its case, and the lake that stands still
     put('the key', 1780, 25, () => makeStarKey(KEY_COLORS[0])); put('the drops', 460, 1, () => aheadDot(lakeBead(), { many: true })); put('the flakes', 430, 1, () => aheadDot(lakeFlake(new THREE.Texture()), { many: true }));
