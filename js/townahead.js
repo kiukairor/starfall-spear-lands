@@ -57,3 +57,4 @@ function tahAsk() { // the next one of the list
     tahAside(() => { const L = [].concat(f() || []); if (L.length) TAH.had.add(f); for (const o of L) { TAH.seeds.push(o); const S = o.S === 'none' ? TAH.none || (TAH.none = new THREE.Scene()) : ntBare(); S.environment = o.S ? null : R.scene.environment; S.traverse = g => g(o); try { r.compile(S, R.camera); } finally { delete S.traverse; } } }); r.getContext().flush(); }
   catch (e) { console.warn('the town, programs ahead', e); } finally { r.setRenderTarget(was); r.debug.checkShaderErrors = check; } for (let i = had; i < P.length; i++) TAH.asked.push(P[i]);
 }
+TAH.busy = () => false; // js/faces.js asks whether something dearer is still on its way after the cover: not yet, everything here is asked for before it opens
