@@ -91,7 +91,7 @@ function todayOf(c) { // the car of today in the place of this one, or null: { k
 const standsNow = c => { const t = inToday(c.x, c.z) && todayOf(c); return t ? { ...c, ...t } : c; };
 function swapStanding(c, t) { for (const w of c.walls) dropWall(w); Object.assign(c, t); c.at0 = [c.x, c.z]; c.walls = wallsOf(c); WHEELS.dirty = true; WHEELS.swaps = (WHEELS.swaps || 0) + 1; }
 // One taxi waits in the last of the three bays of the rank as soon as that corner is home (nobody parked there before): it comes while you look elsewhere.
-const RANK_TODAY = [{ id: 90201, x: 589.9, z: 380.3, h: 0.03, k: 'taxi', c: PAINTS.taxi[0] }];
+const RANK_TODAY = [{ id: 90201, x: 584.1, z: 393.65, h: 0, k: 'taxi', c: PAINTS.taxi[0] }];
 function rankToday(now) { const E = earthProg(); for (const c of RANK_TODAY) if (inToday(c.x, c.z) && (now || !inSight(c.x, c.z)) && !WHEELS.list.some(q => q.id === c.id) && !E.taken.some(q => q.id === c.id) && !(G.kart && G.kart.loan === c.id) && !crowdNear(c.x, c.z, 3).length) addStanding(c, false); }
 function carsComeHome(all) { // while the light runs through a street in every step; otherwise now and then, for what nobody sees
   if (typeof EHOME === 'undefined') return; const run = EHOME.run; if (!run && !all) return; if (run && WHEELS.homing !== run) { WHEELS.homing = run; for (const c of WHEELS.list) { c.lamp = null; if (homePart(c.x, c.z) !== run.n) continue; let d = 34; for (const l of run.L) { const q = Math.hypot(l.x - c.x, l.z - c.z); if (q < d) { d = q; c.lamp = l; } } } }
